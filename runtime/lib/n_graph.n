@@ -113,12 +113,12 @@ ng_parse_signed_int(s) @ U₀ := {
   }
 }
 
-ng_indent(depth, acc) @ ↑↑(U₀) := match (depth <= 0) {
+ng_indent(depth, acc) @ ↑(↑(U₀)) := match (depth <= 0) {
   true => acc
   _ => ng_indent((depth - 1), (acc + "  "))
 }
 
-ng_vec_join_loop(v, sep, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
+ng_vec_join_loop(v, sep, i, n, acc) @ ↑(↑(U₀)) := match (i >= n) {
   true => acc
   _ => {
     _pg5 := vec_get(v, i)
@@ -130,12 +130,12 @@ ng_vec_join_loop(v, sep, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_vec_join(v, sep) @ ↑↑(U₀) := {
+ng_vec_join(v, sep) @ ↑(↑(U₀)) := {
   _pg7 := vec_len(v)
   ng_vec_join_loop(v, sep, 0, _pg7, "")
 }
 
-ng_bytes_to_str_range(bs, lo, hi) @ ↑↑(U₀) := {
+ng_bytes_to_str_range(bs, lo, hi) @ ↑(↑(U₀)) := {
   _pg8 := (hi - lo)
   match (_pg8 <= 0) {
     true => ""
@@ -154,12 +154,12 @@ ng_bytes_to_str_range(bs, lo, hi) @ ↑↑(U₀) := {
   }
 }
 
-ng_bytes_to_str(bs) @ ↑↑(U₀) := {
+ng_bytes_to_str(bs) @ ↑(↑(U₀)) := {
   _pg13 := vec_len(bs)
   ng_bytes_to_str_range(bs, 0, _pg13)
 }
 
-ng_str_join_range(parts, lo, hi) @ ↑↑(U₀) := {
+ng_str_join_range(parts, lo, hi) @ ↑(↑(U₀)) := {
   _pg14 := (hi - lo)
   match (_pg14 <= 0) {
     true => ""
@@ -175,17 +175,17 @@ ng_str_join_range(parts, lo, hi) @ ↑↑(U₀) := {
   }
 }
 
-ng_str_join(parts) @ ↑↑(U₀) := {
+ng_str_join(parts) @ ↑(↑(U₀)) := {
   _pg18 := vec_len(parts)
   ng_str_join_range(parts, 0, _pg18)
 }
 
-ng_push_byte(bs, b) @ ↑↑(U₀) := {
+ng_push_byte(bs, b) @ ↑(↑(U₀)) := {
   vec_push(bs, u64_band(b, 255))
   0
 }
 
-ng_push_u32(bs, v) @ ↑↑(U₀) := {
+ng_push_u32(bs, v) @ ↑(↑(U₀)) := {
   vec_push(bs, u64_band(v, 255))
   vec_push(bs, u64_band(u64_shr(v, 8), 255))
   vec_push(bs, u64_band(u64_shr(v, 16), 255))
@@ -193,12 +193,12 @@ ng_push_u32(bs, v) @ ↑↑(U₀) := {
   0
 }
 
-ng_push_u64(bs, v) @ ↑↑(U₀) := {
+ng_push_u64(bs, v) @ ↑(↑(U₀)) := {
   ng_push_u32(bs, v)
   ng_push_u32(bs, u64_shr(v, 32))
 }
 
-ng_push_str_bytes_loop(bs, s, i, n) @ ↑↑(U₀) := match (i >= n) {
+ng_push_str_bytes_loop(bs, s, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     vec_push(bs, str_byte_at(s, i))
@@ -206,9 +206,9 @@ ng_push_str_bytes_loop(bs, s, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_push_str_bytes(bs, s) @ ↑↑(U₀) := ng_push_str_bytes_loop(bs, s, 0, str_len(s))
+ng_push_str_bytes(bs, s) @ ↑(↑(U₀)) := ng_push_str_bytes_loop(bs, s, 0, str_len(s))
 
-ng_pad_align(bs, align) @ ↑↑(U₀) := {
+ng_pad_align(bs, align) @ ↑(↑(U₀)) := {
   _pg19 := vec_len(bs)
   match ((_pg19 % align) == 0) {
     true => 0
@@ -236,7 +236,7 @@ ng_str_lt_loop(a, b, i, na, nb) @ U₀ := {
 
 ng_str_lt(a, b) @ U₀ := ng_str_lt_loop(a, b, 0, str_len(a), str_len(b))
 
-ng_sort_str_insert(out, val, i) @ ↑↑(U₀) := match (i <= 0) {
+ng_sort_str_insert(out, val, i) @ ↑(↑(U₀)) := match (i <= 0) {
   true => vec_set(out, 0, val)
   _ => {
     _pg23 := vec_get(out, (i - 1))
@@ -250,7 +250,7 @@ ng_sort_str_insert(out, val, i) @ ↑↑(U₀) := match (i <= 0) {
   }
 }
 
-ng_sort_str_loop(src, out, i, n) @ ↑↑(U₀) := match (i >= n) {
+ng_sort_str_loop(src, out, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => out
   _ => {
     _pg24 := vec_get(src, i)
@@ -260,7 +260,7 @@ ng_sort_str_loop(src, out, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_sort_strs(v) @ ↑↑(U₀) := {
+ng_sort_strs(v) @ ↑(↑(U₀)) := {
   _pg25 := vec_new()
   _pg26 := vec_len(v)
   ng_sort_str_loop(v, _pg25, 0, _pg26)
@@ -278,11 +278,11 @@ op_comp() @ U₀ := "∘"
 
 op_up() @ U₀ := "↑"
 
-ng_ok(val) @ ↑↑(U₀) := ["ok", val]
+ng_ok(val) @ ↑(↑(U₀)) := ["ok", val]
 
-ng_err(code, msg) @ ↑↑(U₀) := ["err", code, msg]
+ng_err(code, msg) @ ↑(↑(U₀)) := ["err", code, msg]
 
-ng_is_err(r) @ ↑↑(U₀) := {
+ng_is_err(r) @ ↑(↑(U₀)) := {
   _pg27 := vec_get(r, 0)
   (_pg27 == "err")
 }
@@ -329,7 +329,7 @@ ng_scan_ident_end(s, i, n) @ U₀ := match (i >= n) {
   }
 }
 
-ng_lex_loop(s, i, n, toks) @ ↑↑(U₀) := match (i >= n) {
+ng_lex_loop(s, i, n, toks) @ ↑(↑(U₀)) := match (i >= n) {
   true => toks
   _ => {
     _pg37 := str_byte_at(s, i)
@@ -365,12 +365,12 @@ ng_lex_loop(s, i, n, toks) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_lex(s) @ ↑↑(U₀) := {
+ng_lex(s) @ ↑(↑(U₀)) := {
   _pg39 := vec_new()
   ng_lex_loop(s, 0, str_len(s), _pg39)
 }
 
-ng_tok_at(toks, pos) @ ↑↑(U₀) := {
+ng_tok_at(toks, pos) @ ↑(↑(U₀)) := {
   _pg40 := vec_len(toks)
   match (pos < _pg40) {
     true => vec_get(toks, pos)
@@ -400,7 +400,7 @@ ng_is_reserved_ident(t) @ U₀ := {
   (_pg58 || (t == "->"))
 }
 
-ng_parse_port_list_loop(toks, pos, dir, stop_tok, acc) @ ↑↑(U₀) := {
+ng_parse_port_list_loop(toks, pos, dir, stop_tok, acc) @ ↑(↑(U₀)) := {
   _pg59 := ng_tok_at(toks, pos)
   match (_pg59 == stop_tok) {
     true => {
@@ -459,12 +459,12 @@ ng_parse_port_list_loop(toks, pos, dir, stop_tok, acc) @ ↑↑(U₀) := {
   }
 }
 
-ng_parse_port_list(toks, pos, dir, stop_tok) @ ↑↑(U₀) := {
+ng_parse_port_list(toks, pos, dir, stop_tok) @ ↑(↑(U₀)) := {
   _pg72 := vec_new()
   ng_parse_port_list_loop(toks, pos, dir, stop_tok, _pg72)
 }
 
-ng_parse_up_spec(toks, pos) @ ↑↑(U₀) := {
+ng_parse_up_spec(toks, pos) @ ↑(↑(U₀)) := {
   _pg73 := ng_tok_at(toks, pos)
   match (_pg73 == "[") {
     true => {
@@ -554,7 +554,7 @@ ng_parse_up_spec(toks, pos) @ ↑↑(U₀) := {
   }
 }
 
-ng_parse_node_op(toks, pos) @ ↑↑(U₀) := {
+ng_parse_node_op(toks, pos) @ ↑(↑(U₀)) := {
   _pg95 := ng_tok_at(toks, pos)
   match (_pg95 == op_top()) {
     true => {
@@ -704,7 +704,7 @@ ng_parse_node_op(toks, pos) @ ↑↑(U₀) := {
   }
 }
 
-ng_parse_node_decl(toks, pos) @ ↑↑(U₀) := {
+ng_parse_node_decl(toks, pos) @ ↑(↑(U₀)) := {
   _pg129 := ng_tok_at(toks, (pos + 1))
   _pg130 := ((_pg129 == "") || (_pg129 == ":"))
   match _pg130 {
@@ -787,7 +787,7 @@ ng_parse_node_decl(toks, pos) @ ↑↑(U₀) := {
   }
 }
 
-ng_parse_wire_decl(toks, pos) @ ↑↑(U₀) := {
+ng_parse_wire_decl(toks, pos) @ ↑(↑(U₀)) := {
   _pg164 := ng_tok_at(toks, (pos + 1))
   _pg165 := ng_tok_at(toks, (pos + 2))
   match (_pg165 == ".") {
@@ -821,7 +821,7 @@ ng_parse_wire_decl(toks, pos) @ ↑↑(U₀) := {
   }
 }
 
-ng_parse_diagram_body(toks, pos, nodes, wires) @ ↑↑(U₀) := {
+ng_parse_diagram_body(toks, pos, nodes, wires) @ ↑(↑(U₀)) := {
   _pg174 := ng_tok_at(toks, pos)
   match (_pg174 == "}") {
     true => {
@@ -864,7 +864,7 @@ ng_parse_diagram_body(toks, pos, nodes, wires) @ ↑↑(U₀) := {
   }
 }
 
-ng_parse_diagram(toks, pos) @ ↑↑(U₀) := {
+ng_parse_diagram(toks, pos) @ ↑(↑(U₀)) := {
   _pg186 := ng_tok_at(toks, pos)
   match (_pg186 == "{") {
     true => {
@@ -959,7 +959,7 @@ ng_parse_diagram(toks, pos) @ ↑↑(U₀) := {
   }
 }
 
-ng_parse_module_loop(toks, pos, n, chips, diags) @ ↑↑(U₀) := match (pos >= n) {
+ng_parse_module_loop(toks, pos, n, chips, diags) @ ↑(↑(U₀)) := match (pos >= n) {
   true => {
     _pg220 := [chips, diags]
     ng_ok(_pg220)
@@ -1154,7 +1154,7 @@ ng_is_6prim_text(s) @ U₀ := {
   ng_6p_starts_at(s, p, op_seal())
 }
 
-ng_6p_expect(s, p, n, tok) @ ↑↑(U₀) := {
+ng_6p_expect(s, p, n, tok) @ ↑(↑(U₀)) := {
   p1 := ng_6p_skip_ws(s, p, n)
   match ng_6p_starts_at(s, p1, tok) {
     true => ng_ok((p1 + str_len(tok)))
@@ -1170,7 +1170,7 @@ ng_6p_scan_digits(s, p, n) @ U₀ := match (p >= n) {
   }
 }
 
-ng_6p_read_nat_raw(s, p, n) @ ↑↑(U₀) := {
+ng_6p_read_nat_raw(s, p, n) @ ↑(↑(U₀)) := {
   e := ng_6p_scan_digits(s, p, n)
   match (e == p) {
     true => ng_err("ERR_PARSE_ERROR", ("expected integer at byte " + int_to_str(p)))
@@ -1178,7 +1178,7 @@ ng_6p_read_nat_raw(s, p, n) @ ↑↑(U₀) := {
   }
 }
 
-ng_6p_read_nat(s, p, n) @ ↑↑(U₀) := ng_6p_read_nat_raw(s, ng_6p_skip_ws(s, p, n), n)
+ng_6p_read_nat(s, p, n) @ ↑(↑(U₀)) := ng_6p_read_nat_raw(s, ng_6p_skip_ws(s, p, n), n)
 
 ng_6p_is_sub_digit_at(s, p, n) @ U₀ := match ((p + 2) >= n) {
   true => false
@@ -1205,7 +1205,7 @@ ng_6p_scan_ident_tail(s, p, n) @ U₀ := match (p >= n) {
   }
 }
 
-ng_6p_read_ident_raw(s, p, n) @ ↑↑(U₀) := match (p >= n) {
+ng_6p_read_ident_raw(s, p, n) @ ↑(↑(U₀)) := match (p >= n) {
   true => [p, ""]
   _ => match ng_6p_starts_at(s, p, "⊤₀") {
     true => {
@@ -1228,9 +1228,9 @@ ng_6p_read_ident_raw(s, p, n) @ ↑↑(U₀) := match (p >= n) {
   }
 }
 
-ng_6p_read_ident(s, p, n) @ ↑↑(U₀) := ng_6p_read_ident_raw(s, ng_6p_skip_ws(s, p, n), n)
+ng_6p_read_ident(s, p, n) @ ↑(↑(U₀)) := ng_6p_read_ident_raw(s, ng_6p_skip_ws(s, p, n), n)
 
-ng_6p_parse_one_port(s, p, n, dir) @ ↑↑(U₀) := {
+ng_6p_parse_one_port(s, p, n, dir) @ ↑(↑(U₀)) := {
   id_r := ng_6p_read_ident(s, p, n)
   p1 := vec_get(id_r, 0)
   pname := vec_get(id_r, 1)
@@ -1274,7 +1274,7 @@ ng_6p_parse_one_port(s, p, n, dir) @ ↑↑(U₀) := {
   }
 }
 
-ng_6p_parse_ports_loop(s, p, n, dir, acc) @ ↑↑(U₀) := {
+ng_6p_parse_ports_loop(s, p, n, dir, acc) @ ↑(↑(U₀)) := {
   r1 := ng_6p_parse_one_port(s, p, n, dir)
   match ng_is_err(r1) {
     true => r1
@@ -1293,7 +1293,7 @@ ng_6p_parse_ports_loop(s, p, n, dir, acc) @ ↑↑(U₀) := {
   }
 }
 
-ng_6p_parse_paren_ports(s, p, n, dir) @ ↑↑(U₀) := {
+ng_6p_parse_paren_ports(s, p, n, dir) @ ↑(↑(U₀)) := {
   lp := ng_6p_expect(s, p, n, "(")
   match ng_is_err(lp) {
     true => lp
@@ -1307,7 +1307,7 @@ ng_6p_parse_paren_ports(s, p, n, dir) @ ↑↑(U₀) := {
   }
 }
 
-ng_6p_clone_ports_loop(ports, new_dir, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_clone_ports_loop(ports, new_dir, i, n, acc) @ ↑(↑(U₀)) := match (i >= n) {
   true => acc
   _ => {
     pt := vec_get(ports, i)
@@ -1316,11 +1316,11 @@ ng_6p_clone_ports_loop(ports, new_dir, i, n, acc) @ ↑↑(U₀) := match (i >= 
   }
 }
 
-ng_6p_clone_ports(ports, new_dir) @ ↑↑(U₀) := ng_6p_clone_ports_loop(ports, new_dir, 0, vec_len(ports), vec_new())
+ng_6p_clone_ports(ports, new_dir) @ ↑(↑(U₀)) := ng_6p_clone_ports_loop(ports, new_dir, 0, vec_len(ports), vec_new())
 
-ng_6p_fresh_nid(nodes) @ ↑↑(U₀) := ("n" + int_to_str(vec_len(nodes)))
+ng_6p_fresh_nid(nodes) @ ↑(↑(U₀)) := ("n" + int_to_str(vec_len(nodes)))
 
-ng_6p_looks_like_sig(s, p, n) @ ↑↑(U₀) := {
+ng_6p_looks_like_sig(s, p, n) @ ↑(↑(U₀)) := {
   p1 := ng_6p_skip_ws(s, p, n)
   match ng_6p_starts_at(s, p1, "(") {
     true => {
@@ -1349,7 +1349,7 @@ ng_6p_looks_like_sig(s, p, n) @ ↑↑(U₀) := {
   }
 }
 
-ng_6p_find_port(ports, pname, i, n) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_find_port(ports, pname, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => ng_err("ERR_WIRE_UNKNOWN_ENDPOINT", ("unknown port " + pname))
   _ => {
     pt := vec_get(ports, i)
@@ -1360,7 +1360,7 @@ ng_6p_find_port(ports, pname, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_6p_chain_up_loop(src_st, rem, cur_sn, cur_sp, pol, cur_u, nodes, wires) @ ↑↑(U₀) := match (rem <= 0) {
+ng_6p_chain_up_loop(src_st, rem, cur_sn, cur_sp, pol, cur_u, nodes, wires) @ ↑(↑(U₀)) := match (rem <= 0) {
   true => [cur_sn, cur_sp, pol, cur_u]
   _ => {
     nid := ng_6p_fresh_nid(nodes)
@@ -1373,7 +1373,7 @@ ng_6p_chain_up_loop(src_st, rem, cur_sn, cur_sp, pol, cur_u, nodes, wires) @ ↑
   }
 }
 
-ng_6p_wire_args_loop(nid, ins, args, i, n, wires) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_wire_args_loop(nid, ins, args, i, n, wires) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     in_pt := vec_get(ins, i)
@@ -1383,7 +1383,7 @@ ng_6p_wire_args_loop(nid, ins, args, i, n, wires) @ ↑↑(U₀) := match (i >= 
   }
 }
 
-ng_6p_parse_call_args(s, p, n, d_stage, sym_name, expected_ins, i, arity, nodes, wires, env, sym_map, chips, acc) @ ↑↑(U₀) := match (i >= arity) {
+ng_6p_parse_call_args(s, p, n, d_stage, sym_name, expected_ins, i, arity, nodes, wires, env, sym_map, chips, acc) @ ↑(↑(U₀)) := match (i >= arity) {
   true => {
     rp := ng_6p_expect(s, p, n, ")")
     match ng_is_err(rp) {
@@ -1427,7 +1427,7 @@ ng_6p_parse_call_args(s, p, n, d_stage, sym_name, expected_ins, i, arity, nodes,
   }
 }
 
-ng_6p_finish_sig_node(pos_after, d_stage, op, arg, sig_ins, sig_outs, args, nodes, wires, sym_map, chips) @ ↑↑(U₀) := {
+ng_6p_finish_sig_node(pos_after, d_stage, op, arg, sig_ins, sig_outs, args, nodes, wires, sym_map, chips) @ ↑(↑(U₀)) := {
   match (op == "↑") {
     true => {
       k := ng_parse_nat(arg)
@@ -1502,7 +1502,7 @@ ng_6p_finish_sig_node(pos_after, d_stage, op, arg, sig_ins, sig_outs, args, node
   }
 }
 
-ng_6p_parse_explicit_sig(s, p_lp, n, d_stage, op, arg, nodes, wires, env, sym_map, chips) @ ↑↑(U₀) := {
+ng_6p_parse_explicit_sig(s, p_lp, n, d_stage, op, arg, nodes, wires, env, sym_map, chips) @ ↑(↑(U₀)) := {
   lp := ng_6p_expect(s, p_lp, n, "(")
   match ng_is_err(lp) {
     true => lp
@@ -1553,7 +1553,7 @@ ng_6p_parse_explicit_sig(s, p_lp, n, d_stage, op, arg, nodes, wires, env, sym_ma
   }
 }
 
-ng_6p_parse_expr(s, p, n, d_stage, nodes, wires, env, sym_map, chips) @ ↑↑(U₀) := {
+ng_6p_parse_expr(s, p, n, d_stage, nodes, wires, env, sym_map, chips) @ ↑(↑(U₀)) := {
   p0 := ng_6p_skip_ws(s, p, n)
   match ng_6p_starts_at(s, p0, "⊤_0") {
     true => {
@@ -1802,7 +1802,7 @@ ng_6p_parse_expr(s, p, n, d_stage, nodes, wires, env, sym_map, chips) @ ↑↑(U
   }
 }
 
-ng_6p_seed_env(ins, i, n, env) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_seed_env(ins, i, n, env) @ ↑(↑(U₀)) := match (i >= n) {
   true => env
   _ => {
     pt := vec_get(ins, i)
@@ -1812,7 +1812,7 @@ ng_6p_seed_env(ins, i, n, env) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_6p_parse_lifts(s, p, n, d_stage, nodes, wires, env, sym_map, chips) @ ↑↑(U₀) := {
+ng_6p_parse_lifts(s, p, n, d_stage, nodes, wires, env, sym_map, chips) @ ↑(↑(U₀)) := {
   p0 := ng_6p_skip_ws(s, p, n)
   id_r := ng_6p_read_ident_raw(s, p0, n)
   vname := vec_get(id_r, 1)
@@ -1838,7 +1838,7 @@ ng_6p_parse_lifts(s, p, n, d_stage, nodes, wires, env, sym_map, chips) @ ↑↑(
   }
 }
 
-ng_6p_parse_multi_outs(s, p, n, d_stage, cname, outs, i, nouts, nodes, wires, env, sym_map, chips) @ ↑↑(U₀) := match (i >= nouts) {
+ng_6p_parse_multi_outs(s, p, n, d_stage, cname, outs, i, nouts, nodes, wires, env, sym_map, chips) @ ↑(↑(U₀)) := match (i >= nouts) {
   true => ng_6p_expect(s, p, n, ")")
   _ => {
     p_cur := match (i == 0) {
@@ -1868,7 +1868,7 @@ ng_6p_parse_multi_outs(s, p, n, d_stage, cname, outs, i, nouts, nodes, wires, en
   }
 }
 
-ng_6p_collect_wire_indices(wires, i, n, key_map, keys_order) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_collect_wire_indices(wires, i, n, key_map, keys_order) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     w := vec_get(wires, i)
@@ -1889,7 +1889,7 @@ ng_6p_collect_wire_indices(wires, i, n, key_map, keys_order) @ ↑↑(U₀) := m
   }
 }
 
-ng_6p_split_fanout_chain(idxs, pos, total, cur_sn, cur_sp, pol, uv, nodes, wires) @ ↑↑(U₀) := match (pos >= (total - 1)) {
+ng_6p_split_fanout_chain(idxs, pos, total, cur_sn, cur_sp, pol, uv, nodes, wires) @ ↑(↑(U₀)) := match (pos >= (total - 1)) {
   true => {
     wi := vec_get(idxs, pos)
     old_w := vec_get(wires, wi)
@@ -1907,7 +1907,7 @@ ng_6p_split_fanout_chain(idxs, pos, total, cur_sn, cur_sp, pol, uv, nodes, wires
   }
 }
 
-ng_6p_linearize_keys_loop(keys, i, n, key_map, src_ep_map, nodes, wires) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_linearize_keys_loop(keys, i, n, key_map, src_ep_map, nodes, wires) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     k := vec_get(keys, i)
@@ -1927,7 +1927,7 @@ ng_6p_linearize_keys_loop(keys, i, n, key_map, src_ep_map, nodes, wires) @ ↑�
   }
 }
 
-ng_6p_register_node_srcs(nodes, i, n, src_ep_map) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_register_node_srcs(nodes, i, n, src_ep_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     nd := vec_get(nodes, i)
@@ -1936,7 +1936,7 @@ ng_6p_register_node_srcs(nodes, i, n, src_ep_map) @ ↑↑(U₀) := match (i >= 
   }
 }
 
-ng_6p_linearize_fanout(ins, nodes, wires) @ ↑↑(U₀) := {
+ng_6p_linearize_fanout(ins, nodes, wires) @ ↑(↑(U₀)) := {
   src_ep_map := map_new()
   ng_register_port_endpoints("$in", ins, 0, vec_len(ins), src_ep_map)
   ng_6p_register_node_srcs(nodes, 0, vec_len(nodes), src_ep_map)
@@ -1946,7 +1946,7 @@ ng_6p_linearize_fanout(ins, nodes, wires) @ ↑↑(U₀) := {
   ng_6p_linearize_keys_loop(keys_order, 0, vec_len(keys_order), key_map, src_ep_map, nodes, wires)
 }
 
-ng_6p_parse_chip(s, p, n, sym_map, chips) @ ↑↑(U₀) := {
+ng_6p_parse_chip(s, p, n, sym_map, chips) @ ↑(↑(U₀)) := {
   r_seal := ng_6p_expect(s, p, n, op_seal())
   match ng_is_err(r_seal) {
     true => r_seal
@@ -2060,7 +2060,7 @@ ng_6p_parse_chip(s, p, n, sym_map, chips) @ ↑↑(U₀) := {
   }
 }
 
-ng_6p_parse_loop(s, p, n, sym_map, chips) @ ↑↑(U₀) := {
+ng_6p_parse_loop(s, p, n, sym_map, chips) @ ↑(↑(U₀)) := {
   p0 := ng_6p_skip_ws(s, p, n)
   match (p0 >= n) {
     true => ng_ok([chips, vec_new()])
@@ -2074,13 +2074,13 @@ ng_6p_parse_loop(s, p, n, sym_map, chips) @ ↑↑(U₀) := {
   }
 }
 
-ng_6p_parse_module(text) @ ↑↑(U₀) := {
+ng_6p_parse_module(text) @ ↑(↑(U₀)) := {
   n := str_len(text)
   p0 := ng_6p_skip_proof_blocks(text, 0, n)
   ng_6p_parse_loop(text, p0, n, map_new(), vec_new())
 }
 
-ng_parse_module(text) @ ↑↑(U₀) := match ng_is_6prim_text(text) {
+ng_parse_module(text) @ ↑(↑(U₀)) := match ng_is_6prim_text(text) {
   true => ng_6p_parse_module(text)
   _ => {
     _pg230 := ng_lex(text)
@@ -2091,14 +2091,14 @@ ng_parse_module(text) @ ↑↑(U₀) := match ng_is_6prim_text(text) {
   }
 }
 
-ng_print_port(p) @ ↑↑(U₀) := {
+ng_print_port(p) @ ↑(↑(U₀)) := {
   _pg234 := vec_get(p, 0)
   _pg235 := vec_get(p, 2)
   _pg236 := vec_get(p, 3)
   ((((_pg234 + ":") + _pg235) + "@") + int_to_str(_pg236))
 }
 
-ng_print_ports_loop(ports, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
+ng_print_ports_loop(ports, i, n, acc) @ ↑(↑(U₀)) := match (i >= n) {
   true => ng_vec_join(acc, ", ")
   _ => {
     _pg237 := vec_get(ports, i)
@@ -2108,13 +2108,13 @@ ng_print_ports_loop(ports, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_print_ports(ports) @ ↑↑(U₀) := {
+ng_print_ports(ports) @ ↑(↑(U₀)) := {
   _pg239 := vec_len(ports)
   _pg240 := vec_new()
   ng_print_ports_loop(ports, 0, _pg239, _pg240)
 }
 
-ng_print_node_op(node) @ ↑↑(U₀) := {
+ng_print_node_op(node) @ ↑(↑(U₀)) := {
   _pg241 := vec_get(node, 1)
   _pg242 := vec_get(node, 2)
   _pg243 := match (_pg242 == "-") {
@@ -2153,7 +2153,7 @@ ng_print_node_op(node) @ ↑↑(U₀) := {
   }
 }
 
-ng_print_nodes_loop(nodes, i, n, depth, out) @ ↑↑(U₀) := match (i >= n) {
+ng_print_nodes_loop(nodes, i, n, depth, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg248 := vec_get(nodes, i)
@@ -2185,7 +2185,7 @@ ng_print_nodes_loop(nodes, i, n, depth, out) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_print_wires_loop(wires, i, n, depth, out) @ ↑↑(U₀) := match (i >= n) {
+ng_print_wires_loop(wires, i, n, depth, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg260 := vec_get(wires, i)
@@ -2198,7 +2198,7 @@ ng_print_wires_loop(wires, i, n, depth, out) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_print_diagram_into(diag, depth, out) @ ↑↑(U₀) := {
+ng_print_diagram_into(diag, depth, out) @ ↑(↑(U₀)) := {
   vec_push(out, "{\n")
   _pg265 := vec_get(diag, 0)
   _pg266 := ng_indent((depth + 1), "")
@@ -2221,7 +2221,7 @@ ng_print_diagram_into(diag, depth, out) @ ↑↑(U₀) := {
   0
 }
 
-ng_print_chips_loop(chips, i, n, out) @ ↑↑(U₀) := match (i >= n) {
+ng_print_chips_loop(chips, i, n, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg277 := vec_get(chips, i)
@@ -2240,7 +2240,7 @@ ng_print_chips_loop(chips, i, n, out) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_print_diags_loop(diags, i, n, has_prev, out) @ ↑↑(U₀) := match (i >= n) {
+ng_print_diags_loop(diags, i, n, has_prev, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg281 := (has_prev || (i > 0))
@@ -2258,7 +2258,7 @@ ng_print_diags_loop(diags, i, n, has_prev, out) @ ↑↑(U₀) := match (i >= n)
   }
 }
 
-ng_print_module(mod) @ ↑↑(U₀) := {
+ng_print_module(mod) @ ↑(↑(U₀)) := {
   _pg284 := vec_new()
   _pg285 := vec_get(mod, 0)
   _pg286 := vec_get(mod, 1)
@@ -2270,7 +2270,7 @@ ng_print_module(mod) @ ↑↑(U₀) := {
   ng_str_join(_pg284)
 }
 
-ng_6p_can_print_nodes(nodes, i, n) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_can_print_nodes(nodes, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => true
   _ => {
     nd := vec_get(nodes, i)
@@ -2284,7 +2284,7 @@ ng_6p_can_print_nodes(nodes, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_6p_can_print_chips(chips, i, n) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_can_print_chips(chips, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => true
   _ => {
     d := vec_get(vec_get(chips, i), 2)
@@ -2296,13 +2296,13 @@ ng_6p_can_print_chips(chips, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_can_print_6prim(mod) @ ↑↑(U₀) := {
+ng_can_print_6prim(mod) @ ↑(↑(U₀)) := {
   chips := vec_get(mod, 0)
   diags := vec_get(mod, 1)
   ((vec_len(diags) == 0) && ng_6p_can_print_chips(chips, 0, vec_len(chips)))
 }
 
-ng_6p_seed_in_exprs(ins, i, n, expr_map) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_seed_in_exprs(ins, i, n, expr_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     pnm := vec_get(vec_get(ins, i), 0)
@@ -2311,7 +2311,7 @@ ng_6p_seed_in_exprs(ins, i, n, expr_map) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_6p_count_src_uses(wires, i, n, cnt_map) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_count_src_uses(wires, i, n, cnt_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     w := vec_get(wires, i)
@@ -2325,7 +2325,7 @@ ng_6p_count_src_uses(wires, i, n, cnt_map) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_6p_collect_in_args(nid, ins, i, n, w_in, expr_map, acc) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_collect_in_args(nid, ins, i, n, w_in, expr_map, acc) @ ↑(↑(U₀)) := match (i >= n) {
   true => ng_vec_join(acc, ", ")
   _ => {
     pnm := vec_get(vec_get(ins, i), 0)
@@ -2335,7 +2335,7 @@ ng_6p_collect_in_args(nid, ins, i, n, w_in, expr_map, acc) @ ↑↑(U₀) := mat
   }
 }
 
-ng_6p_bind_multi_outs(nid, outs, i, n, expr_map) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_bind_multi_outs(nid, outs, i, n, expr_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     pnm := vec_get(vec_get(outs, i), 0)
@@ -2344,7 +2344,7 @@ ng_6p_bind_multi_outs(nid, outs, i, n, expr_map) @ ↑↑(U₀) := match (i >= n
   }
 }
 
-ng_6p_emit_topo_exprs(q, i, n, nmap, w_in, src_cnt, expr_map, lifts) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_emit_topo_exprs(q, i, n, nmap, w_in, src_cnt, expr_map, lifts) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     nid := vec_get(q, i)
@@ -2403,7 +2403,7 @@ ng_6p_emit_topo_exprs(q, i, n, nmap, w_in, src_cnt, expr_map, lifts) @ ↑↑(U�
   }
 }
 
-ng_6p_collect_out_exprs(outs, i, n, w_in, expr_map, acc) @ ↑↑(U₀) := match (i >= n) {
+ng_6p_collect_out_exprs(outs, i, n, w_in, expr_map, acc) @ ↑(↑(U₀)) := match (i >= n) {
   true => ng_vec_join(acc, ", ")
   _ => {
     pnm := vec_get(vec_get(outs, i), 0)
@@ -2412,7 +2412,7 @@ ng_6p_collect_out_exprs(outs, i, n, w_in, expr_map, acc) @ ↑↑(U₀) := match
   }
 }
 
-ng_print_6prim_chip(ch, out) @ ↑↑(U₀) := {
+ng_print_6prim_chip(ch, out) @ ↑(↑(U₀)) := {
   cname := vec_get(ch, 0)
   cst := vec_get(ch, 1)
   diag := vec_get(ch, 2)
@@ -2452,7 +2452,7 @@ ng_print_6prim_chip(ch, out) @ ↑↑(U₀) := {
   0
 }
 
-ng_print_6prim_chips_loop(chips, i, n, out) @ ↑↑(U₀) := match (i >= n) {
+ng_print_6prim_chips_loop(chips, i, n, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     match (i > 0) {
@@ -2468,7 +2468,7 @@ ng_print_6prim_chips_loop(chips, i, n, out) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_print_6prim_module(mod) @ ↑↑(U₀) := {
+ng_print_6prim_module(mod) @ ↑(↑(U₀)) := {
   out := vec_new()
   chips := vec_get(mod, 0)
   ng_print_6prim_chips_loop(chips, 0, vec_len(chips), out)
@@ -2480,7 +2480,7 @@ ng_flip_pol(p) @ U₀ := match (p == "+") {
   _ => "+"
 }
 
-ng_check_ports_unique_and_valid(ports, dir, i, n, seen) @ ↑↑(U₀) := match (i >= n) {
+ng_check_ports_unique_and_valid(ports, dir, i, n, seen) @ ↑(↑(U₀)) := match (i >= n) {
   true => ng_ok(0)
   _ => {
     _pg290 := vec_get(ports, i)
@@ -2513,7 +2513,7 @@ ng_check_ports_unique_and_valid(ports, dir, i, n, seen) @ ↑↑(U₀) := match 
   }
 }
 
-ng_dual_ports_loop(ports, new_dir, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
+ng_dual_ports_loop(ports, new_dir, i, n, acc) @ ↑(↑(U₀)) := match (i >= n) {
   true => acc
   _ => {
     _pg297 := vec_get(ports, i)
@@ -2526,13 +2526,13 @@ ng_dual_ports_loop(ports, new_dir, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_dual_ports(ports, new_dir) @ ↑↑(U₀) := {
+ng_dual_ports(ports, new_dir) @ ↑(↑(U₀)) := {
   _pg302 := vec_len(ports)
   _pg303 := vec_new()
   ng_dual_ports_loop(ports, new_dir, 0, _pg302, _pg303)
 }
 
-ng_match_port_list(actual, expected, u_delta, i, n, ctx) @ ↑↑(U₀) := match (i >= n) {
+ng_match_port_list(actual, expected, u_delta, i, n, ctx) @ ↑(↑(U₀)) := match (i >= n) {
   true => ng_ok(0)
   _ => {
     _pg304 := vec_get(actual, i)
@@ -2568,7 +2568,7 @@ ng_match_port_list(actual, expected, u_delta, i, n, ctx) @ ↑↑(U₀) := match
   }
 }
 
-ng_match_interface(in_act, out_act, diag, orient, u_delta, ctx) @ ↑↑(U₀) := {
+ng_match_interface(in_act, out_act, diag, orient, u_delta, ctx) @ ↑(↑(U₀)) := {
   _pg315 := match (orient == "+") {
     true => {
       _pg312 := vec_get(diag, 1)
@@ -2618,7 +2618,7 @@ ng_match_interface(in_act, out_act, diag, orient, u_delta, ctx) @ ↑↑(U₀) :
   }
 }
 
-ng_verify_node(node, d_stage, lib_map) @ ↑↑(U₀) := {
+ng_verify_node(node, d_stage, lib_map) @ ↑(↑(U₀)) := {
   _pg329 := vec_get(node, 0)
   _pg330 := vec_get(node, 1)
   _pg331 := vec_get(node, 2)
@@ -2975,7 +2975,7 @@ ng_verify_node(node, d_stage, lib_map) @ ↑↑(U₀) := {
   }
 }
 
-ng_register_port_endpoints(prefix, ports, i, n, ep_map) @ ↑↑(U₀) := match (i >= n) {
+ng_register_port_endpoints(prefix, ports, i, n, ep_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg429 := vec_get(ports, i)
@@ -2988,7 +2988,7 @@ ng_register_port_endpoints(prefix, ports, i, n, ep_map) @ ↑↑(U₀) := match 
   }
 }
 
-ng_verify_nodes_and_collect(nodes, i, n, d_stage, lib_map, node_ids, src_map, dst_map) @ ↑↑(U₀) := match (i >= n) {
+ng_verify_nodes_and_collect(nodes, i, n, d_stage, lib_map, node_ids, src_map, dst_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => ng_ok(0)
   _ => {
     _pg434 := vec_get(nodes, i)
@@ -3026,7 +3026,7 @@ ng_verify_nodes_and_collect(nodes, i, n, d_stage, lib_map, node_ids, src_map, ds
   }
 }
 
-ng_check_all_used(keys, i, n, used_map, role) @ ↑↑(U₀) := match (i >= n) {
+ng_check_all_used(keys, i, n, used_map, role) @ ↑(↑(U₀)) := match (i >= n) {
   true => ng_ok(0)
   _ => {
     _pg447 := vec_get(keys, i)
@@ -3038,7 +3038,7 @@ ng_check_all_used(keys, i, n, used_map, role) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_verify_wires_loop(wires, i, n, src_map, dst_map, src_used, dst_used, adj, indeg) @ ↑↑(U₀) := match (i >= n) {
+ng_verify_wires_loop(wires, i, n, src_map, dst_map, src_used, dst_used, adj, indeg) @ ↑(↑(U₀)) := match (i >= n) {
   true => ng_ok(0)
   _ => {
     _pg449 := vec_get(wires, i)
@@ -3136,7 +3136,7 @@ ng_verify_wires_loop(wires, i, n, src_map, dst_map, src_used, dst_used, adj, ind
   }
 }
 
-ng_kahn_init(nodes, i, n, indeg, q) @ ↑↑(U₀) := match (i >= n) {
+ng_kahn_init(nodes, i, n, indeg, q) @ ↑(↑(U₀)) := match (i >= n) {
   true => q
   _ => {
     _pg477 := vec_get(nodes, i)
@@ -3160,7 +3160,7 @@ ng_kahn_init(nodes, i, n, indeg, q) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_kahn_relax(nbrs, i, n, indeg, q) @ ↑↑(U₀) := match (i >= n) {
+ng_kahn_relax(nbrs, i, n, indeg, q) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg482 := vec_get(nbrs, i)
@@ -3178,7 +3178,7 @@ ng_kahn_relax(nbrs, i, n, indeg, q) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_kahn_bfs(q, head, adj, indeg) @ ↑↑(U₀) := {
+ng_kahn_bfs(q, head, adj, indeg) @ ↑(↑(U₀)) := {
   _pg485 := vec_len(q)
   match (head >= _pg485) {
     true => head
@@ -3199,7 +3199,7 @@ ng_kahn_bfs(q, head, adj, indeg) @ ↑↑(U₀) := {
   }
 }
 
-ng_verify_diagram(diag, lib_map) @ ↑↑(U₀) := {
+ng_verify_diagram(diag, lib_map) @ ↑(↑(U₀)) := {
   _pg491 := vec_get(diag, 0)
   _pg492 := vec_get(diag, 1)
   _pg493 := vec_get(diag, 2)
@@ -3284,7 +3284,7 @@ ng_verify_diagram(diag, lib_map) @ ↑↑(U₀) := {
   }
 }
 
-ng_unseal_nodes_count(nodes, i, n, lib_map, chip_counts, visiting) @ ↑↑(U₀) := match (i >= n) {
+ng_unseal_nodes_count(nodes, i, n, lib_map, chip_counts, visiting) @ ↑(↑(U₀)) := match (i >= n) {
   true => ng_ok(0)
   _ => {
     _pg532 := vec_get(nodes, i)
@@ -3369,7 +3369,7 @@ ng_unseal_nodes_count(nodes, i, n, lib_map, chip_counts, visiting) @ ↑↑(U₀
   }
 }
 
-ng_unseal_chip_count(cname, lib_map, chip_counts, visiting) @ ↑↑(U₀) := {
+ng_unseal_chip_count(cname, lib_map, chip_counts, visiting) @ ↑(↑(U₀)) := {
   _pg562 := map_has(chip_counts, cname)
   match _pg562 {
     true => {
@@ -3409,7 +3409,7 @@ ng_unseal_chip_count(cname, lib_map, chip_counts, visiting) @ ↑↑(U₀) := {
   }
 }
 
-ng_verify_chips_loop(chips, i, n, lib_map, total_nodes, total_wires, chip_counts) @ ↑↑(U₀) := match (i >= n) {
+ng_verify_chips_loop(chips, i, n, lib_map, total_nodes, total_wires, chip_counts) @ ↑(↑(U₀)) := match (i >= n) {
   true => {
     _pg574 := [lib_map, total_nodes, total_wires, chip_counts]
     ng_ok(_pg574)
@@ -3448,7 +3448,7 @@ ng_verify_chips_loop(chips, i, n, lib_map, total_nodes, total_wires, chip_counts
   }
 }
 
-ng_verify_diags_loop(diags, i, n, lib_map, total_nodes, total_wires, chip_counts) @ ↑↑(U₀) := match (i >= n) {
+ng_verify_diags_loop(diags, i, n, lib_map, total_nodes, total_wires, chip_counts) @ ↑(↑(U₀)) := match (i >= n) {
   true => {
     _pg588 := [total_nodes, total_wires]
     ng_ok(_pg588)
@@ -3481,7 +3481,7 @@ ng_verify_diags_loop(diags, i, n, lib_map, total_nodes, total_wires, chip_counts
   }
 }
 
-ng_verify_module(mod) @ ↑↑(U₀) := {
+ng_verify_module(mod) @ ↑(↑(U₀)) := {
   _pg602 := vec_get(mod, 0)
   _pg603 := vec_get(mod, 1)
   _pg604 := vec_len(_pg602)
@@ -3520,7 +3520,7 @@ ng_pol_int(p) @ U₀ := match (p == "+") {
   _ => 1
 }
 
-ng_build_node_map(nodes, i, n, m) @ ↑↑(U₀) := match (i >= n) {
+ng_build_node_map(nodes, i, n, m) @ ↑(↑(U₀)) := match (i >= n) {
   true => m
   _ => {
     _pg622 := vec_get(nodes, i)
@@ -3530,7 +3530,7 @@ ng_build_node_map(nodes, i, n, m) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_build_wire_in_map(wires, i, n, m) @ ↑↑(U₀) := match (i >= n) {
+ng_build_wire_in_map(wires, i, n, m) @ ↑(↑(U₀)) := match (i >= n) {
   true => m
   _ => {
     _pg624 := vec_get(wires, i)
@@ -3543,7 +3543,7 @@ ng_build_wire_in_map(wires, i, n, m) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_eval_diagram(diag, in_vals, lib_map, depth) @ ↑↑(U₀) := match (depth > 24) {
+ng_eval_diagram(diag, in_vals, lib_map, depth) @ ↑(↑(U₀)) := match (depth > 24) {
   true => [false, map_new()]
   _ => {
     _pg629 := vec_get(diag, 3)
@@ -3582,7 +3582,7 @@ ng_eval_diagram(diag, in_vals, lib_map, depth) @ ↑↑(U₀) := match (depth > 
   }
 }
 
-ng_topo_edges(wires, i, n, adj, indeg) @ ↑↑(U₀) := match (i >= n) {
+ng_topo_edges(wires, i, n, adj, indeg) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg652 := vec_get(wires, i)
@@ -3621,7 +3621,7 @@ ng_topo_edges(wires, i, n, adj, indeg) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_copy_map_keys(src, ks, i, n, dst) @ ↑↑(U₀) := match (i >= n) {
+ng_copy_map_keys(src, ks, i, n, dst) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg663 := vec_get(ks, i)
@@ -3631,7 +3631,7 @@ ng_copy_map_keys(src, ks, i, n, dst) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_collect_diag_outs(outs, i, n, w_in, vals, out_m) @ ↑↑(U₀) := match (i >= n) {
+ng_collect_diag_outs(outs, i, n, w_in, vals, out_m) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg665 := vec_get(outs, i)
@@ -3650,7 +3650,7 @@ ng_collect_diag_outs(outs, i, n, w_in, vals, out_m) @ ↑↑(U₀) := match (i >
   }
 }
 
-ng_bind_chip_ins(nid, ins, i, n, w_in, vals, sub_in) @ ↑↑(U₀) := match (i >= n) {
+ng_bind_chip_ins(nid, ins, i, n, w_in, vals, sub_in) @ ↑(↑(U₀)) := match (i >= n) {
   true => true
   _ => {
     _pg670 := vec_get(ins, i)
@@ -3668,7 +3668,7 @@ ng_bind_chip_ins(nid, ins, i, n, w_in, vals, sub_in) @ ↑↑(U₀) := match (i 
   }
 }
 
-ng_store_chip_outs(nid, outs, i, n, sub_out, u_lift, vals) @ ↑↑(U₀) := match (i >= n) {
+ng_store_chip_outs(nid, outs, i, n, sub_out, u_lift, vals) @ ↑(↑(U₀)) := match (i >= n) {
   true => true
   _ => {
     _pg675 := vec_get(outs, i)
@@ -3690,7 +3690,7 @@ ng_store_chip_outs(nid, outs, i, n, sub_out, u_lift, vals) @ ↑↑(U₀) := mat
   }
 }
 
-ng_eval_topo_nodes(q, i, n, nmap, w_in, vals, lib_map, depth) @ ↑↑(U₀) := match (i >= n) {
+ng_eval_topo_nodes(q, i, n, nmap, w_in, vals, lib_map, depth) @ ↑(↑(U₀)) := match (i >= n) {
   true => true
   _ => {
     _pg684 := vec_get(q, i)
@@ -3922,7 +3922,7 @@ ng_eval_topo_nodes(q, i, n, nmap, w_in, vals, lib_map, depth) @ ↑↑(U₀) := 
   }
 }
 
-ng_eval_closed_chips_loop(chips, i, n, lib_map, out) @ ↑↑(U₀) := match (i >= n) {
+ng_eval_closed_chips_loop(chips, i, n, lib_map, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => out
   _ => {
     _pg789 := vec_get(chips, i)
@@ -3975,7 +3975,7 @@ ng_eval_closed_chips_loop(chips, i, n, lib_map, out) @ ↑↑(U₀) := match (i 
   }
 }
 
-ng_eval_closed_chips(mod, lib_map) @ ↑↑(U₀) := {
+ng_eval_closed_chips(mod, lib_map) @ ↑(↑(U₀)) := {
   _pg812 := vec_get(mod, 0)
   _pg813 := vec_get(mod, 0)
   _pg814 := vec_len(_pg813)
@@ -3983,7 +3983,7 @@ ng_eval_closed_chips(mod, lib_map) @ ↑↑(U₀) := {
   ng_eval_closed_chips_loop(_pg812, 0, _pg814, lib_map, _pg815)
 }
 
-ng_count_module_nodes_loop(chips, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
+ng_count_module_nodes_loop(chips, i, n, acc) @ ↑(↑(U₀)) := match (i >= n) {
   true => acc
   _ => {
     _pg816 := vec_get(chips, i)
@@ -3994,7 +3994,7 @@ ng_count_module_nodes_loop(chips, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_count_diags_nodes_loop(diags, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
+ng_count_diags_nodes_loop(diags, i, n, acc) @ ↑(↑(U₀)) := match (i >= n) {
   true => acc
   _ => {
     d := vec_get(diags, i)
@@ -4002,7 +4002,7 @@ ng_count_diags_nodes_loop(diags, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_count_module_nodes(mod) @ ↑↑(U₀) := {
+ng_count_module_nodes(mod) @ ↑(↑(U₀)) := {
   _pg820 := vec_get(mod, 0)
   _pg822 := vec_len(_pg820)
   c_nodes := ng_count_module_nodes_loop(_pg820, 0, _pg822, 0)
@@ -4010,7 +4010,7 @@ ng_count_module_nodes(mod) @ ↑↑(U₀) := {
   ng_count_diags_nodes_loop(diags, 0, vec_len(diags), c_nodes)
 }
 
-ng_build_wire_stats(wires, i, n, out_cnt, in_wires, out_wire_to) @ ↑↑(U₀) := match (i >= n) {
+ng_build_wire_stats(wires, i, n, out_cnt, in_wires, out_wire_to) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg823 := vec_get(wires, i)
@@ -4055,7 +4055,7 @@ ng_build_wire_stats(wires, i, n, out_cnt, in_wires, out_wire_to) @ ↑↑(U₀) 
   }
 }
 
-ng_node_sig_ports(ports, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
+ng_node_sig_ports(ports, i, n, acc) @ ↑(↑(U₀)) := match (i >= n) {
   true => ng_vec_join(acc, ",")
   _ => {
     _pg833 := vec_get(ports, i)
@@ -4067,7 +4067,7 @@ ng_node_sig_ports(ports, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_node_sig(nd) @ ↑↑(U₀) := {
+ng_node_sig(nd) @ ↑(↑(U₀)) := {
   _pg837 := vec_get(nd, 1)
   _pg838 := vec_get(nd, 2)
   _pg839 := vec_get(nd, 5)
@@ -4086,12 +4086,12 @@ ng_node_sig(nd) @ ↑↑(U₀) := {
   ((((((((((((_pg837 + "|") + _pg838) + "|") + _pg839) + "|") + int_to_str(_pg840)) + "|") + _pg841) + "|") + _pg846) + "->") + _pg851)
 }
 
-ng_node_has_inline_diag(nd) @ ↑↑(U₀) := {
+ng_node_has_inline_diag(nd) @ ↑(↑(U₀)) := {
   _pg852 := vec_get(nd, 8)
   (vec_len(_pg852) > 0)
 }
 
-ng_collect_cone_preds(nid, ins, i, n, w_in, nmap, out_cnt, seen, preds) @ ↑↑(U₀) := match (i >= n) {
+ng_collect_cone_preds(nid, ins, i, n, w_in, nmap, out_cnt, seen, preds) @ ↑(↑(U₀)) := match (i >= n) {
   true => preds
   _ => {
     _pg853 := vec_get(ins, i)
@@ -4148,7 +4148,7 @@ ng_find_byte_pos(s, b, i, n) @ U₀ := match (i >= n) {
   }
 }
 
-ng_motif_dep_info(nd, chip_idx_map, chip_stage_map) @ ↑↑(U₀) := {
+ng_motif_dep_info(nd, chip_idx_map, chip_stage_map) @ ↑(↑(U₀)) := {
   _pg867 := vec_get(nd, 1)
   match (_pg867 == "CHIP") {
     true => {
@@ -4185,7 +4185,7 @@ ng_max_int(a, b) @ U₀ := match (a >= b) {
   _ => b
 }
 
-ng_build_motif_candidate(anchor_id, preds, nmap, w_in, chip_idx_map, chip_stage_map) @ ↑↑(U₀) := {
+ng_build_motif_candidate(anchor_id, preds, nmap, w_in, chip_idx_map, chip_stage_map) @ ↑(↑(U₀)) := {
   _pg875 := vec_new()
   _pg876 := vec_len(preds)
   ng_append_vec(preds, 0, _pg876, _pg875)
@@ -4219,7 +4219,7 @@ ng_build_motif_candidate(anchor_id, preds, nmap, w_in, chip_idx_map, chip_stage_
   [((((int_to_str(_pg882) + "#") + _pg899) + "#") + _pg900), _pg882, _pg883, _pg875, _pg898, _pg887]
 }
 
-ng_append_vec(src, i, n, dst) @ ↑↑(U₀) := match (i >= n) {
+ng_append_vec(src, i, n, dst) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg901 := vec_get(src, i)
@@ -4228,7 +4228,7 @@ ng_append_vec(src, i, n, dst) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_build_cone_id_map(cone, i, n, id_map) @ ↑↑(U₀) := match (i >= n) {
+ng_build_cone_id_map(cone, i, n, id_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg902 := vec_get(cone, i)
@@ -4237,7 +4237,7 @@ ng_build_cone_id_map(cone, i, n, id_map) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_build_motif_nodes(cone, i, n, nmap, chip_idx_map, chip_stage_map, m_nodes, sig_parts, min_st, max_dep) @ ↑↑(U₀) := match (i >= n) {
+ng_build_motif_nodes(cone, i, n, nmap, chip_idx_map, chip_stage_map, m_nodes, sig_parts, min_st, max_dep) @ ↑(↑(U₀)) := match (i >= n) {
   true => [min_st, max_dep]
   _ => {
     _pg903 := vec_get(cone, i)
@@ -4261,7 +4261,7 @@ ng_build_motif_nodes(cone, i, n, nmap, chip_idx_map, chip_stage_map, m_nodes, si
   }
 }
 
-ng_build_motif_wires_ports(oid, mid, ins, j, m, w_in, id_map, m_ins, m_wires, w_sig, ext_idx) @ ↑↑(U₀) := match (j >= m) {
+ng_build_motif_wires_ports(oid, mid, ins, j, m, w_in, id_map, m_ins, m_wires, w_sig, ext_idx) @ ↑(↑(U₀)) := match (j >= m) {
   true => ext_idx
   _ => {
     _pg918 := vec_get(ins, j)
@@ -4294,7 +4294,7 @@ ng_build_motif_wires_ports(oid, mid, ins, j, m, w_in, id_map, m_ins, m_wires, w_
   }
 }
 
-ng_build_motif_wires(cone, i, n, nmap, w_in, id_map, m_ins, m_wires, w_sig, ext_idx) @ ↑↑(U₀) := match (i >= n) {
+ng_build_motif_wires(cone, i, n, nmap, w_in, id_map, m_ins, m_wires, w_sig, ext_idx) @ ↑(↑(U₀)) := match (i >= n) {
   true => ext_idx
   _ => {
     _pg932 := vec_get(cone, i)
@@ -4306,7 +4306,7 @@ ng_build_motif_wires(cone, i, n, nmap, w_in, id_map, m_ins, m_wires, w_sig, ext_
   }
 }
 
-ng_scan_chip_motifs(nodes, i, n, nmap, w_in, out_cnt, chip_idx_map, chip_stage_map, sig_counts, sig_exemplar) @ ↑↑(U₀) := match (i >= n) {
+ng_scan_chip_motifs(nodes, i, n, nmap, w_in, out_cnt, chip_idx_map, chip_stage_map, sig_counts, sig_exemplar) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg937 := vec_get(nodes, i)
@@ -4362,7 +4362,7 @@ ng_scan_chip_motifs(nodes, i, n, nmap, w_in, out_cnt, chip_idx_map, chip_stage_m
   }
 }
 
-ng_scan_all_chips_motifs(chips, i, n, chip_idx_map, chip_stage_map, sig_counts, sig_exemplar) @ ↑↑(U₀) := match (i >= n) {
+ng_scan_all_chips_motifs(chips, i, n, chip_idx_map, chip_stage_map, sig_counts, sig_exemplar) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg957 := vec_get(chips, i)
@@ -4386,7 +4386,7 @@ ng_scan_all_chips_motifs(chips, i, n, chip_idx_map, chip_stage_map, sig_counts, 
   }
 }
 
-ng_pick_best_motif(sigs, i, n, sig_counts, sig_exemplar, best_sig, best_gain) @ ↑↑(U₀) := match (i >= n) {
+ng_pick_best_motif(sigs, i, n, sig_counts, sig_exemplar, best_sig, best_gain) @ ↑(↑(U₀)) := match (i >= n) {
   true => [best_sig, best_gain]
   _ => {
     _pg972 := vec_get(sigs, i)
@@ -4402,7 +4402,7 @@ ng_pick_best_motif(sigs, i, n, sig_counts, sig_exemplar, best_sig, best_gain) @ 
   }
 }
 
-ng_cone_disjoint(cone, i, n, consumed) @ ↑↑(U₀) := match (i >= n) {
+ng_cone_disjoint(cone, i, n, consumed) @ ↑(↑(U₀)) := match (i >= n) {
   true => true
   _ => {
     _pg978 := vec_get(cone, i)
@@ -4414,7 +4414,7 @@ ng_cone_disjoint(cone, i, n, consumed) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_mark_cone_consumed(cone, i, n, consumed, rep_id) @ ↑↑(U₀) := match (i >= n) {
+ng_mark_cone_consumed(cone, i, n, consumed, rep_id) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg980 := vec_get(cone, i)
@@ -4423,7 +4423,7 @@ ng_mark_cone_consumed(cone, i, n, consumed, rep_id) @ ↑↑(U₀) := match (i >
   }
 }
 
-ng_find_disjoint_matches(nodes, i, n, nmap, w_in, out_cnt, chip_idx_map, chip_stage_map, target_sig, consumed, matches, seq) @ ↑↑(U₀) := match (i >= n) {
+ng_find_disjoint_matches(nodes, i, n, nmap, w_in, out_cnt, chip_idx_map, chip_stage_map, target_sig, consumed, matches, seq) @ ↑(↑(U₀)) := match (i >= n) {
   true => matches
   _ => {
     _pg981 := vec_get(nodes, i)
@@ -4487,7 +4487,7 @@ ng_find_disjoint_matches(nodes, i, n, nmap, w_in, out_cnt, chip_idx_map, chip_st
   }
 }
 
-ng_register_match_in_ports(cone, i, n, nmap, w_in, cone_set, rep_id, ext_in_map, ext_idx) @ ↑↑(U₀) := match (i >= n) {
+ng_register_match_in_ports(cone, i, n, nmap, w_in, cone_set, rep_id, ext_in_map, ext_idx) @ ↑(↑(U₀)) := match (i >= n) {
   true => ext_idx
   _ => {
     _pg1006 := vec_get(cone, i)
@@ -4499,7 +4499,7 @@ ng_register_match_in_ports(cone, i, n, nmap, w_in, cone_set, rep_id, ext_in_map,
   }
 }
 
-ng_register_match_node_ins(oid, ins, j, m, w_in, cone_set, rep_id, ext_in_map, ext_idx) @ ↑↑(U₀) := match (j >= m) {
+ng_register_match_node_ins(oid, ins, j, m, w_in, cone_set, rep_id, ext_in_map, ext_idx) @ ↑(↑(U₀)) := match (j >= m) {
   true => ext_idx
   _ => {
     _pg1011 := vec_get(ins, j)
@@ -4517,7 +4517,7 @@ ng_register_match_node_ins(oid, ins, j, m, w_in, cone_set, rep_id, ext_in_map, e
   }
 }
 
-ng_build_match_maps(matches, i, n, nmap, w_in, ext_in_map, anc_out_map, rep_nodes, motif_name) @ ↑↑(U₀) := match (i >= n) {
+ng_build_match_maps(matches, i, n, nmap, w_in, ext_in_map, anc_out_map, rep_nodes, motif_name) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1016 := vec_get(matches, i)
@@ -4544,7 +4544,7 @@ ng_build_match_maps(matches, i, n, nmap, w_in, ext_in_map, anc_out_map, rep_node
   }
 }
 
-ng_filter_kept_nodes(nodes, i, n, consumed, out_nodes) @ ↑↑(U₀) := match (i >= n) {
+ng_filter_kept_nodes(nodes, i, n, consumed, out_nodes) @ ↑(↑(U₀)) := match (i >= n) {
   true => out_nodes
   _ => {
     _pg1032 := vec_get(nodes, i)
@@ -4561,7 +4561,7 @@ ng_filter_kept_nodes(nodes, i, n, consumed, out_nodes) @ ↑↑(U₀) := match (
   }
 }
 
-ng_rewrite_wires(wires, i, n, consumed, ext_in_map, anc_out_map, out_wires) @ ↑↑(U₀) := match (i >= n) {
+ng_rewrite_wires(wires, i, n, consumed, ext_in_map, anc_out_map, out_wires) @ ↑(↑(U₀)) := match (i >= n) {
   true => out_wires
   _ => {
     _pg1035 := vec_get(wires, i)
@@ -4625,7 +4625,7 @@ ng_rewrite_wires(wires, i, n, consumed, ext_in_map, anc_out_map, out_wires) @ �
   }
 }
 
-ng_rewrite_diagram_with_motif(diag, chip_idx_map, chip_stage_map, target_sig, motif_name) @ ↑↑(U₀) := {
+ng_rewrite_diagram_with_motif(diag, chip_idx_map, chip_stage_map, target_sig, motif_name) @ ↑(↑(U₀)) := {
   _pg1061 := vec_get(diag, 3)
   _pg1062 := vec_get(diag, 4)
   _pg1063 := vec_len(_pg1061)
@@ -4670,7 +4670,7 @@ ng_rewrite_diagram_with_motif(diag, chip_idx_map, chip_stage_map, target_sig, mo
   }
 }
 
-ng_build_chip_meta_maps(chips, i, n, idx_m, st_m) @ ↑↑(U₀) := match (i >= n) {
+ng_build_chip_meta_maps(chips, i, n, idx_m, st_m) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1094 := vec_get(chips, i)
@@ -4683,7 +4683,7 @@ ng_build_chip_meta_maps(chips, i, n, idx_m, st_m) @ ↑↑(U₀) := match (i >= 
   }
 }
 
-ng_apply_motif_to_chips(chips, i, n, insert_idx, motif_chip, motif_name, min_st, target_sig, idx_m, st_m, out_chips, hits) @ ↑↑(U₀) := match (i >= n) {
+ng_apply_motif_to_chips(chips, i, n, insert_idx, motif_chip, motif_name, min_st, target_sig, idx_m, st_m, out_chips, hits) @ ↑(↑(U₀)) := match (i >= n) {
   true => {
     match (insert_idx == n) {
       true => {
@@ -4724,7 +4724,7 @@ ng_apply_motif_to_chips(chips, i, n, insert_idx, motif_chip, motif_name, min_st,
   }
 }
 
-ng_fresh_motif_name(idx_m, seq) @ ↑↑(U₀) := {
+ng_fresh_motif_name(idx_m, seq) @ ↑(↑(U₀)) := {
   _pg1107 := ("motif_" + int_to_str(seq))
   _pg1108 := map_has(idx_m, _pg1107)
   match _pg1108 {
@@ -4733,7 +4733,7 @@ ng_fresh_motif_name(idx_m, seq) @ ↑↑(U₀) := {
   }
 }
 
-ng_compress_rounds(mod, round, max_rounds, minted) @ ↑↑(U₀) := match (round >= max_rounds) {
+ng_compress_rounds(mod, round, max_rounds, minted) @ ↑(↑(U₀)) := match (round >= max_rounds) {
   true => [mod, minted]
   _ => {
     _pg1109 := vec_get(mod, 0)
@@ -4807,7 +4807,7 @@ ng_kind_to_inet_tag(kind, orient) @ U₀ := match (kind == "TOP") {
   }
 }
 
-ng_flatten_nodes_in_chip(nodes, i, n, chip_id, stage, out) @ ↑↑(U₀) := match (i >= n) {
+ng_flatten_nodes_in_chip(nodes, i, n, chip_id, stage, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1141 := vec_get(nodes, i)
@@ -4823,7 +4823,7 @@ ng_flatten_nodes_in_chip(nodes, i, n, chip_id, stage, out) @ ↑↑(U₀) := mat
   }
 }
 
-ng_flatten_inet_nodes(chips, i, n, out) @ ↑↑(U₀) := match (i >= n) {
+ng_flatten_inet_nodes(chips, i, n, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => out
   _ => {
     _pg1149 := vec_get(chips, i)
@@ -4837,7 +4837,7 @@ ng_flatten_inet_nodes(chips, i, n, out) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_build_chu_batch_loop(closed, i, n, out) @ ↑↑(U₀) := {
+ng_build_chu_batch_loop(closed, i, n, out) @ ↑(↑(U₀)) := {
   _pg1156 := match (i >= n) {
     true => true
     _ => {
@@ -4890,7 +4890,7 @@ ng_build_chu_batch_loop(closed, i, n, out) @ ↑↑(U₀) := {
   }
 }
 
-ng_build_chu_batch(closed) @ ↑↑(U₀) := {
+ng_build_chu_batch(closed) @ ↑(↑(U₀)) := {
   _pg1175 := vec_len(closed)
   _pg1176 := vec_new()
   _pg1177 := ng_build_chu_batch_loop(closed, 0, _pg1175, _pg1176)
@@ -4910,16 +4910,16 @@ ng_build_chu_batch(closed) @ ↑↑(U₀) := {
   _pg1177
 }
 
-a64_emit(words, w) @ ↑↑(U₀) := {
+a64_emit(words, w) @ ↑(↑(U₀)) := {
   vec_push(words, u64_band(w, 4294967295))
   0
 }
 
-a64_movz(words, rd, imm16, shift) @ ↑↑(U₀) := a64_emit(words, u64_bor(3531603968, u64_bor(u64_shl(shift, 21), u64_bor(u64_shl(u64_band(imm16, 65535), 5), rd))))
+a64_movz(words, rd, imm16, shift) @ ↑(↑(U₀)) := a64_emit(words, u64_bor(3531603968, u64_bor(u64_shl(shift, 21), u64_bor(u64_shl(u64_band(imm16, 65535), 5), rd))))
 
-a64_movk(words, rd, imm16, shift) @ ↑↑(U₀) := a64_emit(words, u64_bor(4068474880, u64_bor(u64_shl(shift, 21), u64_bor(u64_shl(u64_band(imm16, 65535), 5), rd))))
+a64_movk(words, rd, imm16, shift) @ ↑(↑(U₀)) := a64_emit(words, u64_bor(4068474880, u64_bor(u64_shl(shift, 21), u64_bor(u64_shl(u64_band(imm16, 65535), 5), rd))))
 
-a64_mov_imm64(words, rd, val) @ ↑↑(U₀) := {
+a64_mov_imm64(words, rd, val) @ ↑(↑(U₀)) := {
   a64_movz(words, rd, u64_band(val, 65535), 0)
   _pg1182 := u64_band(u64_shr(val, 16), 65535)
   _pg1183 := u64_band(u64_shr(val, 32), 65535)
@@ -4948,14 +4948,14 @@ a64_mov_imm64(words, rd, val) @ ↑↑(U₀) := {
   0
 }
 
-a64_mov_imm64_fixed(words, rd, val) @ ↑↑(U₀) := {
+a64_mov_imm64_fixed(words, rd, val) @ ↑(↑(U₀)) := {
   a64_movz(words, rd, u64_band(val, 65535), 0)
   a64_movk(words, rd, u64_band(u64_shr(val, 16), 65535), 1)
   a64_movk(words, rd, u64_band(u64_shr(val, 32), 65535), 2)
   a64_movk(words, rd, u64_band(u64_shr(val, 48), 65535), 3)
 }
 
-a64_patch_imm64_fixed(words, idx, rd, val) @ ↑↑(U₀) := {
+a64_patch_imm64_fixed(words, idx, rd, val) @ ↑(↑(U₀)) := {
   vec_set(words, idx, u64_bor(3531603968, u64_bor(u64_shl(u64_band(val, 65535), 5), rd)))
   vec_set(words, (idx + 1), u64_bor(4068474880, u64_bor(u64_shl(1, 21), u64_bor(u64_shl(u64_band(u64_shr(val, 16), 65535), 5), rd))))
   vec_set(words, (idx + 2), u64_bor(4068474880, u64_bor(u64_shl(2, 21), u64_bor(u64_shl(u64_band(u64_shr(val, 32), 65535), 5), rd))))
@@ -4963,23 +4963,23 @@ a64_patch_imm64_fixed(words, idx, rd, val) @ ↑↑(U₀) := {
   0
 }
 
-a64_mov_reg(words, rd, rm) @ ↑↑(U₀) := a64_emit(words, u64_bor(2852127712, u64_bor(u64_shl(rm, 16), rd)))
+a64_mov_reg(words, rd, rm) @ ↑(↑(U₀)) := a64_emit(words, u64_bor(2852127712, u64_bor(u64_shl(rm, 16), rd)))
 
-a64_add_imm(words, rd, rn, imm12) @ ↑↑(U₀) := a64_emit(words, u64_bor(2432696320, u64_bor(u64_shl(u64_band(imm12, 4095), 10), u64_bor(u64_shl(rn, 5), rd))))
+a64_add_imm(words, rd, rn, imm12) @ ↑(↑(U₀)) := a64_emit(words, u64_bor(2432696320, u64_bor(u64_shl(u64_band(imm12, 4095), 10), u64_bor(u64_shl(rn, 5), rd))))
 
-a64_ldr_uimm(words, rt, rn, byte_off) @ ↑↑(U₀) := a64_emit(words, u64_bor(4181721088, u64_bor(u64_shl((byte_off / 8), 10), u64_bor(u64_shl(rn, 5), rt))))
+a64_ldr_uimm(words, rt, rn, byte_off) @ ↑(↑(U₀)) := a64_emit(words, u64_bor(4181721088, u64_bor(u64_shl((byte_off / 8), 10), u64_bor(u64_shl(rn, 5), rt))))
 
-a64_cmp_imm(words, rn, imm12) @ ↑↑(U₀) := a64_emit(words, u64_bor(4043309087, u64_bor(u64_shl(u64_band(imm12, 4095), 10), u64_shl(rn, 5))))
+a64_cmp_imm(words, rn, imm12) @ ↑(↑(U₀)) := a64_emit(words, u64_bor(4043309087, u64_bor(u64_shl(u64_band(imm12, 4095), 10), u64_shl(rn, 5))))
 
-a64_cmp_reg(words, rn, rm) @ ↑↑(U₀) := a64_emit(words, u64_bor(3942645791, u64_bor(u64_shl(rm, 16), u64_shl(rn, 5))))
+a64_cmp_reg(words, rn, rm) @ ↑(↑(U₀)) := a64_emit(words, u64_bor(3942645791, u64_bor(u64_shl(rm, 16), u64_shl(rn, 5))))
 
-a64_mrs_current_el(words, rt) @ ↑↑(U₀) := a64_emit(words, u64_bor(3577233984, rt))
+a64_mrs_current_el(words, rt) @ ↑(↑(U₀)) := a64_emit(words, u64_bor(3577233984, rt))
 
-a64_ubfm_el(words, rd, rn) @ ↑↑(U₀) := a64_emit(words, u64_bor(3544321024, u64_bor(u64_shl(rn, 5), rd)))
+a64_ubfm_el(words, rd, rn) @ ↑(↑(U₀)) := a64_emit(words, u64_bor(3544321024, u64_bor(u64_shl(rn, 5), rd)))
 
-a64_hvc0(words) @ ↑↑(U₀) := a64_emit(words, 3556769794)
+a64_hvc0(words) @ ↑(↑(U₀)) := a64_emit(words, 3556769794)
 
-a64_b_cond_placeholder(words, cond, fixups) @ ↑↑(U₀) := {
+a64_b_cond_placeholder(words, cond, fixups) @ ↑(↑(U₀)) := {
   _pg1188 := vec_len(words)
   a64_emit(words, u64_bor(1409286144, cond))
   _pg1189 := [_pg1188, cond]
@@ -4987,7 +4987,7 @@ a64_b_cond_placeholder(words, cond, fixups) @ ↑↑(U₀) := {
   0
 }
 
-a64_patch_b_conds(words, fixups, i, n, target_idx) @ ↑↑(U₀) := match (i >= n) {
+a64_patch_b_conds(words, fixups, i, n, target_idx) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1190 := vec_get(fixups, i)
@@ -4998,14 +4998,14 @@ a64_patch_b_conds(words, fixups, i, n, target_idx) @ ↑↑(U₀) := match (i >=
   }
 }
 
-a64_emit_check_ne(words, r_lhs, r_rhs, fail_code, fixups) @ ↑↑(U₀) := {
+a64_emit_check_ne(words, r_lhs, r_rhs, fail_code, fixups) @ ↑(↑(U₀)) := {
   a64_cmp_reg(words, r_lhs, r_rhs)
   a64_emit(words, u64_bor(1409286144, u64_bor(u64_shl(3, 5), 0)))
   a64_movz(words, 28, fail_code, 0)
   a64_b_cond_placeholder(words, 14, fixups)
 }
 
-a64_emit_check_chu_results(words, batch, i, n, fixups) @ ↑↑(U₀) := match (i >= n) {
+a64_emit_check_chu_results(words, batch, i, n, fixups) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1193 := vec_get(batch, i)
@@ -5026,7 +5026,7 @@ a64_emit_check_chu_results(words, batch, i, n, fixups) @ ↑↑(U₀) := match (
   }
 }
 
-ng_words_to_bytes_loop(words, i, n, bs) @ ↑↑(U₀) := match (i >= n) {
+ng_words_to_bytes_loop(words, i, n, bs) @ ↑(↑(U₀)) := match (i >= n) {
   true => bs
   _ => {
     _pg1198 := vec_get(words, i)
@@ -5035,7 +5035,7 @@ ng_words_to_bytes_loop(words, i, n, bs) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_pack_chu_batch_bytes(batch, i, n, bs) @ ↑↑(U₀) := match (i >= n) {
+ng_pack_chu_batch_bytes(batch, i, n, bs) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1199 := vec_get(batch, i)
@@ -5057,7 +5057,7 @@ ng_pack_chu_batch_bytes(batch, i, n, bs) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_compile_hv_arm64(mod, lib_map, n_chips, n_nodes) @ ↑↑(U₀) := {
+ng_compile_hv_arm64(mod, lib_map, n_chips, n_nodes) @ ↑(↑(U₀)) := {
   _pg1207 := ng_eval_closed_chips(mod, lib_map)
   _pg1208 := ng_build_chu_batch(_pg1207)
   _pg1209 := vec_len(_pg1208)
@@ -5173,50 +5173,50 @@ ng_compile_hv_arm64(mod, lib_map, n_chips, n_nodes) @ ↑↑(U₀) := {
 
 x64_rex(w, r, x, b) @ U₀ := ((((64 + (8 * w)) + (4 * u64_shr(r, 3))) + (2 * u64_shr(x, 3))) + u64_band(u64_shr(b, 3), 1))
 
-x64_mov_imm64(bs, rd, val) @ ↑↑(U₀) := {
+x64_mov_imm64(bs, rd, val) @ ↑(↑(U₀)) := {
   ng_push_byte(bs, x64_rex(1, 0, 0, rd))
   ng_push_byte(bs, (184 + u64_band(rd, 7)))
   ng_push_u64(bs, val)
 }
 
-x64_mov_rr(bs, rd, rs) @ ↑↑(U₀) := {
+x64_mov_rr(bs, rd, rs) @ ↑(↑(U₀)) := {
   ng_push_byte(bs, x64_rex(1, rs, 0, rd))
   ng_push_byte(bs, 137)
   ng_push_byte(bs, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
 }
 
-x64_add_rr(bs, rd, rs) @ ↑↑(U₀) := {
+x64_add_rr(bs, rd, rs) @ ↑(↑(U₀)) := {
   ng_push_byte(bs, x64_rex(1, rs, 0, rd))
   ng_push_byte(bs, 1)
   ng_push_byte(bs, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
 }
 
-x64_imul_rr(bs, rd, rs) @ ↑↑(U₀) := {
+x64_imul_rr(bs, rd, rs) @ ↑(↑(U₀)) := {
   ng_push_byte(bs, x64_rex(1, rd, 0, rs))
   ng_push_byte(bs, 15)
   ng_push_byte(bs, 175)
   ng_push_byte(bs, ((192 + (8 * u64_band(rd, 7))) + u64_band(rs, 7)))
 }
 
-x64_xor_imm8(bs, rd, imm) @ ↑↑(U₀) := {
+x64_xor_imm8(bs, rd, imm) @ ↑(↑(U₀)) := {
   ng_push_byte(bs, x64_rex(1, 0, 0, rd))
   ng_push_byte(bs, 131)
   ng_push_byte(bs, (240 + u64_band(rd, 7)))
   ng_push_byte(bs, imm)
 }
 
-x64_cmp_rr(bs, rd, rs) @ ↑↑(U₀) := {
+x64_cmp_rr(bs, rd, rs) @ ↑(↑(U₀)) := {
   ng_push_byte(bs, x64_rex(1, rs, 0, rd))
   ng_push_byte(bs, 57)
   ng_push_byte(bs, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
 }
 
-x64_out_e9(bs) @ ↑↑(U₀) := {
+x64_out_e9(bs) @ ↑(↑(U₀)) := {
   ng_push_byte(bs, 230)
   ng_push_byte(bs, 233)
 }
 
-x64_jne_rel32_placeholder(bs, fixups) @ ↑↑(U₀) := {
+x64_jne_rel32_placeholder(bs, fixups) @ ↑(↑(U₀)) := {
   ng_push_byte(bs, 15)
   ng_push_byte(bs, 133)
   _pg1228 := vec_len(bs)
@@ -5225,7 +5225,7 @@ x64_jne_rel32_placeholder(bs, fixups) @ ↑↑(U₀) := {
   0
 }
 
-x64_patch_u32(bs, pos, val) @ ↑↑(U₀) := {
+x64_patch_u32(bs, pos, val) @ ↑(↑(U₀)) := {
   vec_set(bs, pos, u64_band(val, 255))
   vec_set(bs, (pos + 1), u64_band(u64_shr(val, 8), 255))
   vec_set(bs, (pos + 2), u64_band(u64_shr(val, 16), 255))
@@ -5233,12 +5233,12 @@ x64_patch_u32(bs, pos, val) @ ↑↑(U₀) := {
   0
 }
 
-x64_patch_u64(bs, pos, val) @ ↑↑(U₀) := {
+x64_patch_u64(bs, pos, val) @ ↑(↑(U₀)) := {
   x64_patch_u32(bs, pos, val)
   x64_patch_u32(bs, (pos + 4), u64_shr(val, 32))
 }
 
-x64_patch_fixups(bs, fixups, i, n, target) @ ↑↑(U₀) := match (i >= n) {
+x64_patch_fixups(bs, fixups, i, n, target) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1229 := vec_get(fixups, i)
@@ -5247,7 +5247,7 @@ x64_patch_fixups(bs, fixups, i, n, target) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-x64_emit_chu_checks(bs, batch, i, n, fixups) @ ↑↑(U₀) := match (i >= n) {
+x64_emit_chu_checks(bs, batch, i, n, fixups) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1230 := vec_get(batch, i)
@@ -5305,7 +5305,7 @@ x64_emit_chu_checks(bs, batch, i, n, fixups) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_compile_hv_x86_64(mod, lib_map, n_chips, n_nodes) @ ↑↑(U₀) := {
+ng_compile_hv_x86_64(mod, lib_map, n_chips, n_nodes) @ ↑(↑(U₀)) := {
   _pg1241 := ng_eval_closed_chips(mod, lib_map)
   _pg1242 := ng_build_chu_batch(_pg1241)
   _pg1243 := vec_len(_pg1242)
@@ -5354,7 +5354,7 @@ ng_compile_hv_x86_64(mod, lib_map, n_chips, n_nodes) @ ↑↑(U₀) := {
   [_pg1252, _pg1243]
 }
 
-ng_metal_nodes_table(inets, i, n, parts) @ ↑↑(U₀) := match (i >= n) {
+ng_metal_nodes_table(inets, i, n, parts) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1253 := vec_get(inets, i)
@@ -5371,7 +5371,7 @@ ng_metal_nodes_table(inets, i, n, parts) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_metal_chu_table(closed, i, n, parts) @ ↑↑(U₀) := match (i >= n) {
+ng_metal_chu_table(closed, i, n, parts) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1259 := vec_get(closed, i)
@@ -5388,7 +5388,7 @@ ng_metal_chu_table(closed, i, n, parts) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_emit_metal_source(mod, lib_map) @ ↑↑(U₀) := {
+ng_emit_metal_source(mod, lib_map) @ ↑(↑(U₀)) := {
   _pg1265 := vec_get(mod, 0)
   _pg1266 := vec_get(mod, 0)
   _pg1267 := vec_len(_pg1266)
@@ -5487,7 +5487,7 @@ ng_emit_metal_source(mod, lib_map) @ ↑↑(U₀) := {
   ng_str_join(_pg1275)
 }
 
-ng_ptx_u32_table(inets, i, n, parts) @ ↑↑(U₀) := match (i >= n) {
+ng_ptx_u32_table(inets, i, n, parts) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1282 := vec_get(inets, i)
@@ -5504,7 +5504,7 @@ ng_ptx_u32_table(inets, i, n, parts) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_ptx_u64_table(closed, i, n, parts) @ ↑↑(U₀) := match (i >= n) {
+ng_ptx_u64_table(closed, i, n, parts) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1288 := vec_get(closed, i)
@@ -5521,7 +5521,7 @@ ng_ptx_u64_table(closed, i, n, parts) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_emit_ptx_source(mod, lib_map) @ ↑↑(U₀) := {
+ng_emit_ptx_source(mod, lib_map) @ ↑(↑(U₀)) := {
   _pg1294 := vec_get(mod, 0)
   _pg1295 := vec_get(mod, 0)
   _pg1296 := vec_len(_pg1295)
@@ -5679,12 +5679,45 @@ ng_emit_ptx_source(mod, lib_map) @ ↑↑(U₀) := {
   ng_str_join(_pg1304)
 }
 
-ng_usage() @ ↑(↑(U₀)) := {
-  print("⊥ ∂Cmd[parse | print | verify | compress | decompress | compile-hv-arm64 | compile-hv-x86_64 | compile-metal | compile-ptx]")
+ng_hole_err(hole_msg) @ ↑(↑(U₀)) := {
+  print(hole_msg)
   1
 }
 
-ng_load_and_parse(path) @ ↑↑(U₀) := {
+ng_usage() @ ↑(↑(U₀)) := ng_hole_err("⊥ ∂Cmd[--self-test | parse | print | verify | compress | decompress | compile-hv-arm64 | compile-hv-x86_64 | compile-metal | compile-ptx]")
+
+ng_run_self_test() @ ↑(↑(U₀)) := {
+  src := "▸0 ↑ chip_unit(() ∘ (out0:+@0))\n  ∘(⊤_0)\n\n▸0 ↑ chip_pair(() ∘ (out0:+@0))\n  ∘((chip_unit() ⊗ chip_unit()))\n"
+  pr := ng_parse_module(src)
+  ok := match ng_is_err(pr) {
+    true => false
+    _ => {
+      mod0 := vec_get(pr, 1)
+      vr := ng_verify_module(mod0)
+      match ng_is_err(vr) {
+        true => false
+        _ => {
+          vinfo := vec_get(vr, 1)
+          chips_n := vec_get(vinfo, 0)
+          nodes_n := vec_get(vinfo, 1)
+          order_v := vec_get(vinfo, 3)
+          printed := ng_print_module(mod0)
+          pr2 := ng_parse_module(printed)
+          ptx_s := ng_emit_ptx_source(mod0, order_v)
+          metal_s := ng_emit_metal_source(mod0, order_v)
+          ((((chips_n == 2) && (nodes_n >= 2)) && !ng_is_err(pr2)) && ((str_len(ptx_s) > 100) && (str_len(metal_s) > 100)))
+        }
+      }
+    }
+  }
+  print(("[N_GRAPH SELFTEST] 6prim_parse_verify_roundtrip=" + int_to_str(match ok { true => 1 _ => 0 }) + " STATUS=" + match ok { true => "PASS" _ => "FAIL" }))
+  match ok {
+    true => 0
+    _ => 1
+  }
+}
+
+ng_load_and_parse(path) @ ↑(↑(U₀)) := {
   _pg1309 := read_file(path)
   match is_nil(_pg1309) {
     true => ng_err("ERR_IO", ("cannot read file: " + path))
@@ -5692,14 +5725,14 @@ ng_load_and_parse(path) @ ↑↑(U₀) := {
   }
 }
 
-ng_report_err(r) @ ↑↑(U₀) := {
+ng_report_err(r) @ ↑(↑(U₀)) := {
   _pg1310 := vec_get(r, 1)
   _pg1311 := vec_get(r, 2)
   eprint(((("ERROR: " + _pg1310) + ": ") + _pg1311))
   1
 }
 
-ng_cmd_parse(path) @ ↑↑(U₀) := {
+ng_cmd_parse(path) @ ↑(↑(U₀)) := {
   _pg1312 := ng_load_and_parse(path)
   _pg1313 := ng_is_err(_pg1312)
   match _pg1313 {
@@ -5716,7 +5749,7 @@ ng_cmd_parse(path) @ ↑↑(U₀) := {
   }
 }
 
-ng_cmd_print(path) @ ↑↑(U₀) := {
+ng_cmd_print(path) @ ↑(↑(U₀)) := {
   _pg1319 := ng_load_and_parse(path)
   _pg1320 := ng_is_err(_pg1319)
   match _pg1320 {
@@ -5730,7 +5763,7 @@ ng_cmd_print(path) @ ↑↑(U₀) := {
   }
 }
 
-ng_cmd_verify(path) @ ↑↑(U₀) := {
+ng_cmd_verify(path) @ ↑(↑(U₀)) := {
   _pg1323 := ng_load_and_parse(path)
   _pg1324 := ng_is_err(_pg1323)
   match _pg1324 {
@@ -5754,7 +5787,7 @@ ng_cmd_verify(path) @ ↑↑(U₀) := {
   }
 }
 
-ng_expand_wires_rewrite(wires, i, n, in_remap, out_remap, pass_src, out_wires) @ ↑↑(U₀) := match (i >= n) {
+ng_expand_wires_rewrite(wires, i, n, in_remap, out_remap, pass_src, out_wires) @ ↑(↑(U₀)) := match (i >= n) {
   true => out_wires
   _ => {
     w := vec_get(wires, i)
@@ -5790,7 +5823,7 @@ ng_expand_wires_rewrite(wires, i, n, in_remap, out_remap, pass_src, out_wires) @
   }
 }
 
-ng_resolve_out_src(sn, sp, out_remap, pass_src, depth) @ ↑↑(U₀) := match (depth >= 32) {
+ng_resolve_out_src(sn, sp, out_remap, pass_src, depth) @ ↑(↑(U₀)) := match (depth >= 32) {
   true => [sn, sp]
   _ => {
     k := ((sn + ".") + sp)
@@ -5807,7 +5840,7 @@ ng_resolve_out_src(sn, sp, out_remap, pass_src, depth) @ ↑↑(U₀) := match (
   }
 }
 
-ng_collect_pass_wires(wires, i, n, in_remap, out_remap, pass_src) @ ↑↑(U₀) := match (i >= n) {
+ng_collect_pass_wires(wires, i, n, in_remap, out_remap, pass_src) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     w := vec_get(wires, i)
@@ -5837,7 +5870,7 @@ ng_collect_pass_wires(wires, i, n, in_remap, out_remap, pass_src) @ ↑↑(U₀)
   }
 }
 
-ng_inline_motif_nodes(mnodes, i, n, pfx, out_nodes) @ ↑↑(U₀) := match (i >= n) {
+ng_inline_motif_nodes(mnodes, i, n, pfx, out_nodes) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     nd := vec_get(mnodes, i)
@@ -5847,7 +5880,7 @@ ng_inline_motif_nodes(mnodes, i, n, pfx, out_nodes) @ ↑↑(U₀) := match (i >
   }
 }
 
-ng_build_motif_nid_map(mnodes, i, n, pfx, m) @ ↑↑(U₀) := match (i >= n) {
+ng_build_motif_nid_map(mnodes, i, n, pfx, m) @ ↑(↑(U₀)) := match (i >= n) {
   true => m
   _ => {
     nd := vec_get(mnodes, i)
@@ -5856,7 +5889,7 @@ ng_build_motif_nid_map(mnodes, i, n, pfx, m) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_inline_motif_wires(mwires, i, n, call_id, nid_map, in_remap, out_remap, out_wires) @ ↑↑(U₀) := match (i >= n) {
+ng_inline_motif_wires(mwires, i, n, call_id, nid_map, in_remap, out_remap, out_wires) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     w := vec_get(mwires, i)
@@ -5890,7 +5923,7 @@ ng_inline_motif_wires(mwires, i, n, call_id, nid_map, in_remap, out_remap, out_w
   }
 }
 
-ng_expand_diag_nodes(nodes, i, n, motif_map, out_nodes, in_remap, out_remap, extra_wires, expanded_cnt, seq_box) @ ↑↑(U₀) := match (i >= n) {
+ng_expand_diag_nodes(nodes, i, n, motif_map, out_nodes, in_remap, out_remap, extra_wires, expanded_cnt, seq_box) @ ↑(↑(U₀)) := match (i >= n) {
   true => expanded_cnt
   _ => {
     nd := vec_get(nodes, i)
@@ -5930,7 +5963,7 @@ ng_expand_diag_nodes(nodes, i, n, motif_map, out_nodes, in_remap, out_remap, ext
   }
 }
 
-ng_expand_diagram_once(diag, motif_map, seq_box) @ ↑↑(U₀) := {
+ng_expand_diagram_once(diag, motif_map, seq_box) @ ↑(↑(U₀)) := {
   st := vec_get(diag, 0)
   ins := vec_get(diag, 1)
   outs := vec_get(diag, 2)
@@ -5953,7 +5986,7 @@ ng_expand_diagram_once(diag, motif_map, seq_box) @ ↑↑(U₀) := {
   }
 }
 
-ng_collect_motif_map(chips, i, n, motif_map) @ ↑↑(U₀) := match (i >= n) {
+ng_collect_motif_map(chips, i, n, motif_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     ch := vec_get(chips, i)
@@ -5968,7 +6001,7 @@ ng_collect_motif_map(chips, i, n, motif_map) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_expand_chips_once(chips, i, n, motif_map, out_chips, total_exp, seq_box) @ ↑↑(U₀) := match (i >= n) {
+ng_expand_chips_once(chips, i, n, motif_map, out_chips, total_exp, seq_box) @ ↑(↑(U₀)) := match (i >= n) {
   true => [out_chips, total_exp]
   _ => {
     ch := vec_get(chips, i)
@@ -5981,7 +6014,7 @@ ng_expand_chips_once(chips, i, n, motif_map, out_chips, total_exp, seq_box) @ �
   }
 }
 
-ng_expand_diags_once(diags, i, n, motif_map, out_diags, total_exp, seq_box) @ ↑↑(U₀) := match (i >= n) {
+ng_expand_diags_once(diags, i, n, motif_map, out_diags, total_exp, seq_box) @ ↑(↑(U₀)) := match (i >= n) {
   true => [out_diags, total_exp]
   _ => {
     d := vec_get(diags, i)
@@ -5992,7 +6025,7 @@ ng_expand_diags_once(diags, i, n, motif_map, out_diags, total_exp, seq_box) @ �
 }
 
 # Collect all chip names still referenced anywhere (including dual CHIP, UP, and inline diagrams)
-ng_mark_refs_nodes(nodes, i, n, used_map) @ ↑↑(U₀) := match (i >= n) {
+ng_mark_refs_nodes(nodes, i, n, used_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     nd := vec_get(nodes, i)
@@ -6022,7 +6055,7 @@ ng_mark_refs_nodes(nodes, i, n, used_map) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_mark_refs_chips(chips, i, n, used_map) @ ↑↑(U₀) := match (i >= n) {
+ng_mark_refs_chips(chips, i, n, used_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     ch := vec_get(chips, i)
@@ -6038,7 +6071,7 @@ ng_mark_refs_chips(chips, i, n, used_map) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_mark_refs_diags(diags, i, n, used_map) @ ↑↑(U₀) := match (i >= n) {
+ng_mark_refs_diags(diags, i, n, used_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     d := vec_get(diags, i)
@@ -6047,7 +6080,7 @@ ng_mark_refs_diags(diags, i, n, used_map) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ng_mark_motif_closure_loop(chips, i, n, used_map, changed) @ ↑↑(U₀) := match (i >= n) {
+ng_mark_motif_closure_loop(chips, i, n, used_map, changed) @ ↑(↑(U₀)) := match (i >= n) {
   true => changed
   _ => {
     ch := vec_get(chips, i)
@@ -6065,7 +6098,7 @@ ng_mark_motif_closure_loop(chips, i, n, used_map, changed) @ ↑↑(U₀) := mat
   }
 }
 
-ng_mark_motif_closure(chips, used_map, step) @ ↑↑(U₀) := match (step >= 32) {
+ng_mark_motif_closure(chips, used_map, step) @ ↑(↑(U₀)) := match (step >= 32) {
   true => 0
   _ => match ng_mark_motif_closure_loop(chips, 0, vec_len(chips), used_map, false) {
     true => ng_mark_motif_closure(chips, used_map, (step + 1))
@@ -6073,7 +6106,7 @@ ng_mark_motif_closure(chips, used_map, step) @ ↑↑(U₀) := match (step >= 32
   }
 }
 
-ng_strip_unused_motif_chips(chips, i, n, used_map, out_chips) @ ↑↑(U₀) := match (i >= n) {
+ng_strip_unused_motif_chips(chips, i, n, used_map, out_chips) @ ↑(↑(U₀)) := match (i >= n) {
   true => out_chips
   _ => {
     ch := vec_get(chips, i)
@@ -6088,7 +6121,7 @@ ng_strip_unused_motif_chips(chips, i, n, used_map, out_chips) @ ↑↑(U₀) := 
   }
 }
 
-ng_decompress_rounds(mod, round, max_rounds, total_exp, seq_box) @ ↑↑(U₀) := match (round >= max_rounds) {
+ng_decompress_rounds(mod, round, max_rounds, total_exp, seq_box) @ ↑(↑(U₀)) := match (round >= max_rounds) {
   true => ng_err("ERR_DECOMPRESS_LIMIT", "decompression exceeded max_rounds limit with unexpanded motifs")
   _ => {
     chips := vec_get(mod, 0)
@@ -6116,7 +6149,7 @@ ng_decompress_rounds(mod, round, max_rounds, total_exp, seq_box) @ ↑↑(U₀) 
   }
 }
 
-ng_cmd_decompress(in_path, out_path) @ ↑↑(U₀) := {
+ng_cmd_decompress(in_path, out_path) @ ↑(↑(U₀)) := {
   loaded := ng_load_and_parse(in_path)
   match ng_is_err(loaded) {
     true => ng_report_err(loaded)
@@ -6168,7 +6201,7 @@ ng_cmd_decompress(in_path, out_path) @ ↑↑(U₀) := {
   }
 }
 
-ng_cmd_compress(in_path, out_path) @ ↑↑(U₀) := {
+ng_cmd_compress(in_path, out_path) @ ↑(↑(U₀)) := {
   _pg1332 := ng_load_and_parse(in_path)
   _pg1333 := ng_is_err(_pg1332)
   match _pg1333 {
@@ -6221,7 +6254,7 @@ ng_cmd_compress(in_path, out_path) @ ↑↑(U₀) := {
   }
 }
 
-ng_cmd_compile_hv_arm64(in_path, out_path) @ ↑↑(U₀) := {
+ng_cmd_compile_hv_arm64(in_path, out_path) @ ↑(↑(U₀)) := {
   _pg1349 := ng_load_and_parse(in_path)
   _pg1350 := ng_is_err(_pg1349)
   match _pg1350 {
@@ -6259,7 +6292,7 @@ ng_cmd_compile_hv_arm64(in_path, out_path) @ ↑↑(U₀) := {
   }
 }
 
-ng_cmd_compile_hv_x86_64(in_path, out_path) @ ↑↑(U₀) := {
+ng_cmd_compile_hv_x86_64(in_path, out_path) @ ↑(↑(U₀)) := {
   _pg1364 := ng_load_and_parse(in_path)
   _pg1365 := ng_is_err(_pg1364)
   match _pg1365 {
@@ -6297,7 +6330,7 @@ ng_cmd_compile_hv_x86_64(in_path, out_path) @ ↑↑(U₀) := {
   }
 }
 
-ng_cmd_compile_metal(in_path, out_path) @ ↑↑(U₀) := {
+ng_cmd_compile_metal(in_path, out_path) @ ↑(↑(U₀)) := {
   _pg1379 := ng_load_and_parse(in_path)
   _pg1380 := ng_is_err(_pg1379)
   match _pg1380 {
@@ -6369,7 +6402,7 @@ ng_cmd_compile_metal(in_path, out_path) @ ↑↑(U₀) := {
   }
 }
 
-ng_cmd_compile_ptx(in_path, out_path) @ ↑↑(U₀) := {
+ng_cmd_compile_ptx(in_path, out_path) @ ↑(↑(U₀)) := {
   _pg1400 := ng_load_and_parse(in_path)
   _pg1401 := ng_is_err(_pg1400)
   match _pg1401 {
@@ -6403,172 +6436,151 @@ ng_cmd_compile_ptx(in_path, out_path) @ ↑↑(U₀) := {
   }
 }
 
-ng_dispatch_cmd(cmd, args) @ ↑↑(U₀) := {
+ng_dispatch_cmd(cmd, args) @ ↑(↑(U₀)) := {
   _pg1411 := ((cmd == "help") || (cmd == "-h"))
   _pg1412 := (_pg1411 || (cmd == "--help"))
   match _pg1412 {
     true => ng_usage()
-    _ => match (cmd == "parse") {
-      true => {
-        _pg1413 := vec_len(args)
-        match (_pg1413 >= 3) {
-          true => {
-            _pg1414 := vec_get(args, 2)
-            ng_cmd_parse(_pg1414)
-          }
-          _ => {
-            eprint("usage: n-graph parse <in.n>")
-            2
-          }
-        }
+    _ => match (cmd == "--self-test") {
+      true => match (vec_len(args) == 2) {
+        true => ng_run_self_test()
+        _ => ng_hole_err("⊥ ∂Cmd[--self-test]")
       }
-      _ => match (cmd == "print") {
+      _ => match (cmd == "parse") {
         true => {
-          _pg1415 := vec_len(args)
-          match (_pg1415 >= 3) {
+          _pg1413 := vec_len(args)
+          match (_pg1413 >= 3) {
             true => {
-              _pg1416 := vec_get(args, 2)
-              ng_cmd_print(_pg1416)
+              _pg1414 := vec_get(args, 2)
+              ng_cmd_parse(_pg1414)
             }
-            _ => {
-              eprint("usage: n-graph print <in.n>")
-              2
-            }
+            _ => ng_hole_err("⊥ ∂Cmd[parse <in.n>]")
           }
         }
-        _ => match (cmd == "verify") {
+        _ => match (cmd == "print") {
           true => {
-            _pg1417 := vec_len(args)
-            match (_pg1417 >= 3) {
+            _pg1415 := vec_len(args)
+            match (_pg1415 >= 3) {
               true => {
-                _pg1418 := vec_get(args, 2)
-                ng_cmd_verify(_pg1418)
+                _pg1416 := vec_get(args, 2)
+                ng_cmd_print(_pg1416)
               }
-              _ => {
-                eprint("usage: n-graph verify <in.n>")
-                2
-              }
+              _ => ng_hole_err("⊥ ∂Cmd[print <in.n>]")
             }
           }
-          _ => match (cmd == "compress") {
+          _ => match (cmd == "verify") {
             true => {
-              _pg1419 := vec_len(args)
-              match (_pg1419 >= 4) {
+              _pg1417 := vec_len(args)
+              match (_pg1417 >= 3) {
                 true => {
-                  _pg1420 := vec_get(args, 2)
-                  _pg1421 := vec_get(args, 3)
-                  ng_cmd_compress(_pg1420, _pg1421)
+                  _pg1418 := vec_get(args, 2)
+                  ng_cmd_verify(_pg1418)
                 }
-                _ => {
-                  eprint("usage: n-graph compress <in.n> <out.n>")
-                  2
-                }
+                _ => ng_hole_err("⊥ ∂Cmd[verify <in.n>]")
               }
             }
-            _ => match (cmd == "decompress") {
+            _ => match (cmd == "compress") {
               true => {
-                _pg1419d := vec_len(args)
-                match (_pg1419d >= 4) {
-                  true => ng_cmd_decompress(vec_get(args, 2), vec_get(args, 3))
-                  _ => {
-                    eprint("usage: n-graph decompress <in.nc> <out.nc>")
-                    2
+                _pg1419 := vec_len(args)
+                match (_pg1419 >= 4) {
+                  true => {
+                    _pg1420 := vec_get(args, 2)
+                    _pg1421 := vec_get(args, 3)
+                    ng_cmd_compress(_pg1420, _pg1421)
                   }
+                  _ => ng_hole_err("⊥ ∂Cmd[compress <in.n> <out.n>]")
                 }
               }
-              _ => match (cmd == "compile-hv-arm64") {
-              true => {
-                _pg1422 := vec_len(args)
-                _pg1424 := match (_pg1422 >= 5) {
-                  true => {
-                    _pg1423 := vec_get(args, 3)
-                    (_pg1423 == "-o")
-                  }
-                  _ => false
-                }
-                match _pg1424 {
-                  true => {
-                    _pg1425 := vec_get(args, 2)
-                    _pg1426 := vec_get(args, 4)
-                    ng_cmd_compile_hv_arm64(_pg1425, _pg1426)
-                  }
-                  _ => {
-                    eprint("usage: n-graph compile-hv-arm64 <in.n> -o <guest.bin>")
-                    2
-                  }
-                }
-              }
-              _ => match (cmd == "compile-hv-x86_64") {
+              _ => match (cmd == "decompress") {
                 true => {
-                  _pg1427 := vec_len(args)
-                  _pg1429 := match (_pg1427 >= 5) {
-                    true => {
-                      _pg1428 := vec_get(args, 3)
-                      (_pg1428 == "-o")
-                    }
-                    _ => false
-                  }
-                  match _pg1429 {
-                    true => {
-                      _pg1430 := vec_get(args, 2)
-                      _pg1431 := vec_get(args, 4)
-                      ng_cmd_compile_hv_x86_64(_pg1430, _pg1431)
-                    }
-                    _ => {
-                      eprint("usage: n-graph compile-hv-x86_64 <in.n> -o <guest_x86.bin>")
-                      2
-                    }
+                  _pg1419d := vec_len(args)
+                  match (_pg1419d >= 4) {
+                    true => ng_cmd_decompress(vec_get(args, 2), vec_get(args, 3))
+                    _ => ng_hole_err("⊥ ∂Cmd[decompress <in.nc> <out.nc>]")
                   }
                 }
-                _ => match (cmd == "compile-metal") {
+                _ => match (cmd == "compile-hv-arm64") {
                   true => {
-                    _pg1432 := vec_len(args)
-                    _pg1434 := match (_pg1432 >= 5) {
+                    _pg1422 := vec_len(args)
+                    _pg1424 := match (_pg1422 >= 5) {
                       true => {
-                        _pg1433 := vec_get(args, 3)
-                        (_pg1433 == "-o")
+                        _pg1423 := vec_get(args, 3)
+                        (_pg1423 == "-o")
                       }
                       _ => false
                     }
-                    match _pg1434 {
+                    match _pg1424 {
                       true => {
-                        _pg1435 := vec_get(args, 2)
-                        _pg1436 := vec_get(args, 4)
-                        ng_cmd_compile_metal(_pg1435, _pg1436)
+                        _pg1425 := vec_get(args, 2)
+                        _pg1426 := vec_get(args, 4)
+                        ng_cmd_compile_hv_arm64(_pg1425, _pg1426)
                       }
-                      _ => {
-                        eprint("usage: n-graph compile-metal <in.n> -o <out.metallib>")
-                        2
-                      }
+                      _ => ng_hole_err("⊥ ∂Cmd[compile-hv-arm64 <in.n> -o <guest.bin>]")
                     }
                   }
-                  _ => match (cmd == "compile-ptx") {
+                  _ => match (cmd == "compile-hv-x86_64") {
                     true => {
-                      _pg1437 := vec_len(args)
-                      _pg1439 := match (_pg1437 >= 5) {
+                      _pg1427 := vec_len(args)
+                      _pg1429 := match (_pg1427 >= 5) {
                         true => {
-                          _pg1438 := vec_get(args, 3)
-                          (_pg1438 == "-o")
+                          _pg1428 := vec_get(args, 3)
+                          (_pg1428 == "-o")
                         }
                         _ => false
                       }
-                      match _pg1439 {
+                      match _pg1429 {
                         true => {
-                          _pg1440 := vec_get(args, 2)
-                          _pg1441 := vec_get(args, 4)
-                          ng_cmd_compile_ptx(_pg1440, _pg1441)
+                          _pg1430 := vec_get(args, 2)
+                          _pg1431 := vec_get(args, 4)
+                          ng_cmd_compile_hv_x86_64(_pg1430, _pg1431)
                         }
-                        _ => {
-                          eprint("usage: n-graph compile-ptx <in.n> -o <out.ptx>")
-                          2
-                        }
+                        _ => ng_hole_err("⊥ ∂Cmd[compile-hv-x86_64 <in.n> -o <guest_x86.bin>]")
                       }
                     }
-                    _ => ng_usage()
+                    _ => match (cmd == "compile-metal") {
+                      true => {
+                        _pg1432 := vec_len(args)
+                        _pg1434 := match (_pg1432 >= 5) {
+                          true => {
+                            _pg1433 := vec_get(args, 3)
+                            (_pg1433 == "-o")
+                          }
+                          _ => false
+                        }
+                        match _pg1434 {
+                          true => {
+                            _pg1435 := vec_get(args, 2)
+                            _pg1436 := vec_get(args, 4)
+                            ng_cmd_compile_metal(_pg1435, _pg1436)
+                          }
+                          _ => ng_hole_err("⊥ ∂Cmd[compile-metal <in.n> -o <out.metallib>]")
+                        }
+                      }
+                      _ => match (cmd == "compile-ptx") {
+                        true => {
+                          _pg1437 := vec_len(args)
+                          _pg1439 := match (_pg1437 >= 5) {
+                            true => {
+                              _pg1438 := vec_get(args, 3)
+                              (_pg1438 == "-o")
+                            }
+                            _ => false
+                          }
+                          match _pg1439 {
+                            true => {
+                              _pg1440 := vec_get(args, 2)
+                              _pg1441 := vec_get(args, 4)
+                              ng_cmd_compile_ptx(_pg1440, _pg1441)
+                            }
+                            _ => ng_hole_err("⊥ ∂Cmd[compile-ptx <in.n> -o <out.ptx>]")
+                          }
+                        }
+                        _ => ng_usage()
+                      }
+                    }
                   }
                 }
               }
-            }
             }
           }
         }
@@ -6577,7 +6589,7 @@ ng_dispatch_cmd(cmd, args) @ ↑↑(U₀) := {
   }
 }
 
-ng_dispatch(args) @ ↑↑(U₀) := {
+ng_dispatch(args) @ ↑(↑(U₀)) := {
   _pg1442 := vec_len(args)
   match (_pg1442 < 2) {
     true => ng_usage()
@@ -6588,7 +6600,7 @@ ng_dispatch(args) @ ↑↑(U₀) := {
   }
 }
 
-main() @ ↑↑(U₀) := {
+main() @ ↑(↑(U₀)) := {
   _pg1444 := cli_args()
   _pg1445 := ng_dispatch(_pg1444)
   exit_code(_pg1445)

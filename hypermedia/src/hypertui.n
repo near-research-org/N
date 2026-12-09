@@ -6,13 +6,17 @@
 
 use "hypermedia/HATEOAS.n"
 use "host/FUTAMURA.n"
+use "host/lib/wasm_hyperplane_abi.n"
+use "compiler/lib/wasm32.n"
 use "hypermedia/lib/hq_dots.n"
 use "hypermedia/lib/derivatives.n"
 use "hypermedia/lib/engine.n"
 
-theory Hypermedia_System_CLI_Contract(stage 15) {
+theory Hypermedia_System_CLI_Contract(stage 16) {
   reflect sys_ref_futamura from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
   reflect sys_ref_fut_law2 from Generalized_Futamura_Projections.law2_exclusive_host_io_stratification
+  reflect sys_ref_wasm_abi from Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_hyperplane_abi_soundness
+  reflect sys_ref_wasm32 from Wasm32_Backend_Contract.wasm32_backend_contract_soundness
   reflect sys_ref_hm_master from Modified_Hypermedia_Theorem.modified_hypermedia_theorem
   reflect sys_ref_hm_law1 from Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality
   reflect sys_ref_hm_law2 from Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui
@@ -25,6 +29,8 @@ theory Hypermedia_System_CLI_Contract(stage 15) {
   record Hypermedia_System_Certificates : U(0) {
     futamuraMaster : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"),
     futamuraLaw2 : cad_prop("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"),
+    wasmAbiSound : cad_prop("Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_hyperplane_abi_soundness"),
+    wasm32BackendSound : cad_prop("Wasm32_Backend_Contract.wasm32_backend_contract_soundness"),
     hmMaster : cad_prop("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"),
     hmLaw1 : cad_prop("Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality"),
     hmLaw2 : cad_prop("Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui"),
@@ -39,11 +45,11 @@ theory Hypermedia_System_CLI_Contract(stage 15) {
 
   theorem tui_selftest_gate_sound : Pi(a : Bool) => Pi(b : Bool) => Sig(_ : Pi(_ : Eq(Bool, tui_suite_and(a, b), btrue)) => Sig(_ : Eq(Bool, a, btrue)) => Eq(Bool, b, btrue)) => Pi(_ : Eq(Bool, b, bfalse)) => Not.{0}(Eq(Bool, tui_suite_and(a, b), btrue)) = lam(a) => lam(b) => dpair(bool_ind(lam(x) => Pi(_ : Eq(Bool, tui_suite_and(x, b), btrue)) => Sig(_ : Eq(Bool, x, btrue)) => Eq(Bool, b, btrue), a, lam(h) => dpair(refl, h), lam(h_bad) => dpair(h_bad, bool_ind(lam(y) => Eq(Bool, y, btrue), b, refl, h_bad))), lam(hb_false) => bool_ind(lam(x) => Not.{0}(Eq(Bool, tui_suite_and(x, b), btrue)), a, lam(h_bt) => btrue_ne_bfalse(EqTrans(Bool, btrue, b, bfalse, EqSym(Bool, b, btrue, h_bt), hb_false)), lam(h_bf) => btrue_ne_bfalse(EqSym(Bool, bfalse, btrue, h_bf))))
 
-  unconditional theorem hypermedia_cli_contract_soundness : Sig(_ : Hypermedia_System_Certificates) => Pi(a : Bool) => Pi(b : Bool) => Sig(_ : Pi(_ : Eq(Bool, tui_suite_and(a, b), btrue)) => Sig(_ : Eq(Bool, a, btrue)) => Eq(Bool, b, btrue)) => Pi(_ : Eq(Bool, b, bfalse)) => Not.{0}(Eq(Bool, tui_suite_and(a, b), btrue)) = dpair(Hypermedia_System_Certificates { futamuraMaster = cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"), futamuraLaw2 = cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"), hmMaster = cad_wit("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"), hmLaw1 = cad_wit("Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality"), hmLaw2 = cad_wit("Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui"), hmLaw3 = cad_wit("Modified_Hypermedia_Theorem.law3_coinductive_hypermedia_closure"), hmLaw4 = cad_wit("Modified_Hypermedia_Theorem.law4_stratified_atomic_versioning"), hqDotsSound = cad_wit("Hypermedia_HQ_Dots_Contract.hq_dots_contract_soundness"), derivSound = cad_wit("Hypermedia_Derivatives_Contract.derivatives_contract_soundness"), engineSound = cad_wit("Hypermedia_Engine_Contract.engine_contract_soundness") }, tui_selftest_gate_sound)
+  unconditional theorem hypermedia_cli_contract_soundness : Sig(_ : Hypermedia_System_Certificates) => Pi(a : Bool) => Pi(b : Bool) => Sig(_ : Pi(_ : Eq(Bool, tui_suite_and(a, b), btrue)) => Sig(_ : Eq(Bool, a, btrue)) => Eq(Bool, b, btrue)) => Pi(_ : Eq(Bool, b, bfalse)) => Not.{0}(Eq(Bool, tui_suite_and(a, b), btrue)) = dpair(Hypermedia_System_Certificates { futamuraMaster = cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"), futamuraLaw2 = cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"), wasmAbiSound = cad_wit("Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_hyperplane_abi_soundness"), wasm32BackendSound = cad_wit("Wasm32_Backend_Contract.wasm32_backend_contract_soundness"), hmMaster = cad_wit("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"), hmLaw1 = cad_wit("Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality"), hmLaw2 = cad_wit("Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui"), hmLaw3 = cad_wit("Modified_Hypermedia_Theorem.law3_coinductive_hypermedia_closure"), hmLaw4 = cad_wit("Modified_Hypermedia_Theorem.law4_stratified_atomic_versioning"), hqDotsSound = cad_wit("Hypermedia_HQ_Dots_Contract.hq_dots_contract_soundness"), derivSound = cad_wit("Hypermedia_Derivatives_Contract.derivatives_contract_soundness"), engineSound = cad_wit("Hypermedia_Engine_Contract.engine_contract_soundness") }, tui_selftest_gate_sound)
 
   probe_paradox tui_failed_suite_pass_blocked : Pi(a : Bool) => Eq(Bool, tui_suite_and(a, bfalse), btrue) = lam(a) => refl
-  probe_paradox tui_stage15_girard_blocked.{u} : U(u) = U(u)
-  probe_lob tui_stage15_lob_blocked from Hypermedia_System_CLI_Contract.hypermedia_cli_contract_soundness
+  probe_paradox tui_stage16_girard_blocked.{u} : U(u) = U(u)
+  probe_lob tui_stage16_lob_blocked from Hypermedia_System_CLI_Contract.hypermedia_cli_contract_soundness
 }
 
 # ---------------------------------------------------------------------------
@@ -215,76 +221,125 @@ http_json_get_int(body, key, fallback) @ ↑(U₀) := {
 }
 
 # ---------------------------------------------------------------------------
-# 2. Pure-N HTTP Hyperplane Thin Client HTML5 Canvas + Wire Router
-#    Notice: Zero .html/.js/.css files on disk! Generated inline by pure N,
-#    and the thin browser client holds ZERO hardcoded business logic: it only
-#    projects the server's streamed 3D HQ dots/strokes/cutouts/glyphs onto the
-#    2D hyperplane canvas, runs local 120 Hz Rodrigues dq = (-gamma + om)(q - q*)
-#    integration (even across Offline Partition mode!), and sends Chu '-' contact
-#    dots (q_in, dq_in) and q_1 ⊗ q_2 gestures to POST /act.
+# 2. Pure-N -> \0asm WebAssembly 1.0 Hyperplane Guest + Zero-Logic Wasm Pipe
+#    Compiles pure .n 4D HQ dot SDF + Rodrigues damped kinematics in-memory
+#    via compiler/lib/wasm32.n and serves host/lib/wasm_hyperplane_abi.n's
+#    5-import Wasm byte-pipe bootstrapper fenced by OpenFrontier_Chromium_Blink_V8_Cpp_Tower.
 # ---------------------------------------------------------------------------
 
-http_thin_client_html() @ ↑(U₀) := hq_json_join([
-  "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
-  "<title>HyperTUI — Modified HATEOAS 4D HQ Hyperplane Thin Client</title>",
-  "<style>",
-  "*{box-sizing:border-box}body{margin:0;background:#070b14;color:#dce7ff;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;display:grid;grid-template-columns:1fr 390px;height:100vh;overflow:hidden}",
-  "#stage{position:relative;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 45%,#111b33 0%,#070b14 75%)}",
-  "#bar{display:flex;gap:8px;align-items:center;padding:10px 14px;background:rgba(10,16,30,0.88);border-bottom:1px solid #1e2d4d;flex-wrap:wrap}",
-  "button{background:#152340;color:#9ee7ff;border:1px solid #2b4678;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer;transition:background .12s}",
-  "button:hover{background:#1f3560}button.warn{color:#ffd27d;border-color:#6b5020}button.pink{color:#f5a3ff;border-color:#69307a}",
-  ".badge{padding:3px 8px;border-radius:99px;font-size:11px;background:#13203a;border:1px solid #2a3f6b}",
-  "canvas{flex:1;width:100%;height:100%;cursor:crosshair;touch-action:none}",
-  "#side{background:#0b1120;border-left:1px solid #1e2d4d;padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}",
-  ".box{background:#0f182c;border:1px solid #1c2c4c;border-radius:8px;padding:9px}",
-  ".box h4{margin:0 0 6px 0;color:#7ce2ff;font-size:12px;text-transform:uppercase;letter-spacing:.06em}",
-  "pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:#b8cae8}",
-  ".hole-btn{display:block;width:100%;text-align:left;margin:4px 0;padding:6px 8px}",
-  "#toast{padding:6px 9px;border-radius:6px;background:#162442;color:#a8ffdb;font-size:11px}",
-  "</style></head><body>",
-  "<div id=\"stage\"><div id=\"bar\">",
-  "<strong style=\"color:#7ef9d4\">4D HQ HYPERPLANE</strong>",
-  "<span id=\"bVer\" class=\"badge\">F_v1</span>",
-  "<span id=\"bPin\" class=\"badge\">Unpinned ↑</span>",
-  "<span id=\"bNet\" class=\"badge\">Online</span>",
-  "<button onclick=\"toggleOffline()\" class=\"warn\">Toggle Offline Partition</button>",
-  "<button onclick=\"deployLaw(2,0)\" class=\"pink\">Live ↑ Deploy F_v2</button>",
-  "<button onclick=\"deployLaw(1,0)\">Deploy F_v1</button>",
-  "<button onclick=\"togglePin()\">Toggle Cap-Pin v1</button>",
-  "<button onclick=\"deployLaw(2,2)\" class=\"pink\">↑ Upgrade w/ Witness v=2</button>",
-  "<button onclick=\"probeForged()\" class=\"warn\">Probe Unoffered '-' Action</button>",
-  "</div><canvas id=\"cv\"></canvas></div>",
-  "<div id=\"side\">",
-  "<div id=\"toast\">Connecting to pure-N HQ Hyperplane server...</div>",
-  "<div class=\"box\"><h4>Offered Chu '-' ∂UI Holes</h4><div id=\"holes\"></div></div>",
-  "<div class=\"box\"><h4>∂UI 1-Hole Zipper & MDL Savings</h4><pre id=\"mdl\"></pre></div>",
-  "<div class=\"box\"><h4>Live 1-Jets (q, dq, q*, ξ) @ 120 Hz</h4><pre id=\"jets\"></pre></div>",
-  "<div class=\"box\"><h4>Sealed Stage Ledger & Thread</h4><pre id=\"ledger\"></pre></div>",
-  "</div><script>",
-  "let W=null,localOffline=false,offlineQueue=[],drag=null,lastT=performance.now();",
-  "const cv=document.getElementById('cv'),ctx=cv.getContext('2d');",
-  "function qSub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2],a[3]-b[3]];}",
-  "function qAdd(a,b){return[a[0]+b[0],a[1]+b[1],a[2]+b[2],a[3]+b[3]];}",
-  "function qScale(a,s){return[a[0]*s,a[1]*s,a[2]*s,a[3]*s];}",
-  "function qMul(a,b){return[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];}",
-  "function qExpPure(v){const t2=v[1]*v[1]+v[2]*v[2]+v[3]*v[3];if(t2<1e-18)return[1,v[1],v[2],v[3]];const t=Math.sqrt(t2),s=Math.sin(t)/t;return[Math.cos(t),v[1]*s,v[2]*s,v[3]*s];}",
-  "function stepJet(j,dt){const g=Math.max(0,-j.xi[0]),om=[0,j.xi[1],j.xi[2],j.xi[3]];if(g>=1000){j.q=j.q_star.slice();j.dq=[0,0,0,0];return;}const r=qSub(j.q,j.q_star),rot=qExpPure(qScale(om,dt));if(g<=1e-12){const rn=qMul(rot,r);j.q=qAdd(j.q_star,rn);j.dq=qMul(om,rn);return;}const u=qSub(j.dq,qMul(j.xi,r)),e=qScale(rot,Math.exp(-g*dt)),rn=qMul(e,qAdd(r,qScale(u,dt))),un=qMul(e,u);j.q=qAdd(j.q_star,rn);j.dq=qAdd(qMul(j.xi,rn),un);}",
-  "async function syncState(){if(localOffline)return;const r=await fetch('/state');W=await r.json();renderPanels();}",
-  "async function postAct(payload){if(localOffline&&payload.op==='contact'){offlineQueue.push(payload);if(W){W.state.stage_s+=1;const hit=W.ui.holes.find(h=>h.action===payload.hole);if(hit){const jn=W.ui.jets.find(j=>j.id===hit.id);if(jn)jn.dq=qAdd(jn.dq,[0,payload.dx||0.8,payload.dy||0.5,0]);}document.getElementById('toast').textContent='[OFFLINE U_0] Queued local action ('+offlineQueue.length+' pending) — 120Hz HQ physics active';renderPanels();}return;}const r=await fetch('/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});W=await r.json();document.getElementById('toast').textContent='['+W.status+'] '+W.message;renderPanels();}",
-  "async function toggleOffline(){localOffline=!localOffline;if(!localOffline){await fetch('/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'offline',flag:0})});for(const item of offlineQueue){await fetch('/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});}offlineQueue=[];const r=await fetch('/state');W=await r.json();document.getElementById('toast').textContent='[RECONNECTED] Replayed offline U_0 stages onto sealed ledger';renderPanels();}else{await fetch('/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'offline',flag:1})});if(W)W.state.offline=true;document.getElementById('toast').textContent='[PARTITION ACTIVE] Running pure client-side 120Hz HQ differential physics';renderPanels();}}",
-  "function deployLaw(v,wit){postAct({op:'deploy',version:v,witness:wit});}",
-  "function togglePin(){if(!W)return;const nv=W.state.pinned_cap_v>0?0:W.state.version_v;postAct({op:'pin',version:nv});}",
-  "function probeForged(){postAct({op:'contact',hole:'forged_admin_drop_db',x:0,y:0,z:0,r:0.1});}",
-  "function screenToWorld(cx,cy){const rect=cv.getBoundingClientRect(),s=Math.min(rect.width,rect.height)/6.6;return[(cx-rect.width/2)/s,(rect.height/2-cy)/s];}",
-  "function worldToScreen(wx,wy,wz){const camZ=(W&&W.hyperplane)?W.hyperplane.cam_z:8.0,k=camZ/Math.max(0.6,camZ-wz),s=Math.min(cv.width,cv.height)/6.6;return[cv.width/2+wx*k*s,cv.height/2-wy*k*s,s*k];}",
-  "cv.addEventListener('pointerdown',e=>{const rect=cv.getBoundingClientRect(),w=screenToWorld(e.clientX-rect.left,e.clientY-rect.top);drag={x0:w[0],y0:w[1],x:w[0],y:w[1],t:performance.now(),moved:false};});",
-  "cv.addEventListener('pointermove',e=>{if(!drag)return;const rect=cv.getBoundingClientRect(),w=screenToWorld(e.clientX-rect.left,e.clientY-rect.top);if(Math.hypot(w[0]-drag.x0,w[1]-drag.y0)>0.08)drag.moved=true;drag.x=w[0];drag.y=w[1];});",
-  "cv.addEventListener('pointerup',e=>{if(!drag)return;const dt=Math.max(0.016,(performance.now()-drag.t)/1000),vx=(drag.x-drag.x0)/dt*0.18,vy=(drag.y-drag.y0)/dt*0.18;postAct({op:'contact',hole:'auto',x:drag.x0,y:drag.y0,z:0.25,r:0.18,dx:vx,dy:vy,dz:0});drag=null;});",
-  "cv.addEventListener('wheel',e=>{e.preventDefault();const sc=e.deltaY<0?1.12:0.89,ang=e.shiftKey?0.22:0.06,c=Math.cos(ang),s=Math.sin(ang);postAct({op:'pinch',x1p:-1,y1p:0,z1p:0,x2p:1,y2p:0,z2p:0,x1n:-sc*c,y1n:-sc*s,z1n:0,x2n:sc*c,y2n:sc*s,z2n:0});},{passive:false});",
-  "function renderPanels(){if(!W)return;document.getElementById('bVer').textContent='F_v'+W.state.version_v+(W.state.version_v===2?' (Orbital)':' (Stack)');document.getElementById('bPin').textContent=W.state.pinned_cap_v>0?('Pinned v='+W.state.pinned_cap_v):'Unpinned ↑';document.getElementById('bNet').textContent=(localOffline||W.state.offline)?'OFFLINE PARTITION':'ONLINE';const hd=document.getElementById('holes');hd.innerHTML='';for(const h of W.ui.holes){const b=document.createElement('button');b.className='hole-btn';b.textContent='[-] '+h.label+' ('+h.action+')';b.onclick=()=>postAct({op:'contact',hole:h.action,x:h.bounds[1],y:h.bounds[2],z:h.bounds[3],r:0.1,dx:0.6,dy:0.4,dz:0.2});hd.appendChild(b);}const m=W.ui.mdl;document.getElementById('mdl').textContent='∂UI Focus ID : '+W.ui.focused_hole_id+'\\n∂UI Patch    : depth='+W.ui.diff_depth+' / '+W.ui.total_poly_nodes+' nodes\\nPath         : '+W.ui.diff_path+'\\nHQ Bank (8K) : '+m.hq_scalars+' scalars\\n4x4 Track    : '+m.matrix_scalars+' scalars ('+(m.matrix_scalars/m.hq_scalars).toFixed(1)+'x larger)\\nPairwise     : '+m.pairwise_scalars+' scalars';document.getElementById('ledger').textContent='Stage s='+W.state.stage_s+' | Counter='+W.state.counter+' | Preset='+W.state.preset+'\\nDigest='+W.state.sealed_digest+' (Immutable='+W.state.sealed_ledger_valid+')\\n'+W.state.thread.slice(-5).join('\\n');}",
-  "function frame(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;const dpr=window.devicePixelRatio||1;if(cv.width!==Math.floor(cv.clientWidth*dpr)||cv.height!==Math.floor(cv.clientHeight*dpr)){cv.width=Math.floor(cv.clientWidth*dpr);cv.height=Math.floor(cv.clientHeight*dpr);}ctx.clearRect(0,0,cv.width,cv.height);if(W){for(const j of W.ui.jets)stepJet(j,dt);const jetMap={};for(const j of W.ui.jets)jetMap[j.id]=j;const items=[];for(const p of W.prims){if(p.kind==='dot'&&jetMap[p.id])items.push({z:jetMap[p.id].q[3],p,q:jetMap[p.id].q});else items.push({z:p.q?p.q[3]:(p.base?p.base[3]:0.1),p,q:p.q});}items.sort((a,b)=>a.z-b.z);for(const it of items){const p=it.p,c=p.color;if(p.kind==='dot'){const q=it.q,sc=worldToScreen(q[1],q[2],q[3]),rad=Math.max(3,q[0]*sc[2]),g=ctx.createRadialGradient(sc[0]-rad*0.3,sc[1]-rad*0.3,rad*0.08,sc[0],sc[1],rad);g.addColorStop(0,'rgb('+Math.min(255,c[0]+55)+','+Math.min(255,c[1]+55)+','+Math.min(255,c[2]+55)+')');g.addColorStop(1,'rgba('+Math.floor(c[0]*0.35)+','+Math.floor(c[1]*0.35)+','+Math.floor(c[2]*0.35)+',0.94)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(sc[0],sc[1],rad,0,Math.PI*2);ctx.fill();const jn=jetMap[p.id];if(jn&&jn.action){ctx.fillStyle='#eef6ff';ctx.font=Math.max(10,Math.floor(11*dpr))+'px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText(jn.label,sc[0],sc[1]+4*dpr);}}else if(p.kind==='cutout'){const b=p.base,h=p.hole,sb=worldToScreen(b[1],b[2],b[3]),sh=worldToScreen(h[1],h[2],h[3]);ctx.save();ctx.beginPath();ctx.arc(sb[0],sb[1],Math.max(4,b[0]*sb[2]),0,Math.PI*2);ctx.arc(sh[0],sh[1],Math.max(2,h[0]*sh[2]),0,Math.PI*2,true);ctx.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+',0.88)';ctx.fill('evenodd');ctx.restore();}else if(p.kind==='stroke'){const s=p.stroke,a=worldToScreen(s.p0[1],s.p0[2],s.p0[3]),b=worldToScreen(s.p0[1]+s.v0[0]+0.5*s.acc[0],s.p0[2]+s.v0[1]+0.5*s.acc[1],s.p0[3]+s.v0[2]+0.5*s.acc[2]);ctx.strokeStyle='rgba('+c[0]+','+c[1]+','+c[2]+',0.78)';ctx.lineWidth=Math.max(1.5,s.r0*a[2]*2);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}else if(p.kind==='glyphs'){for(const s of p.strokes){if(s.pol<0)continue;const a=worldToScreen(s.p0[1],s.p0[2],s.p0[3]),m=worldToScreen(s.p0[1]+0.5*s.v0[0]+0.125*s.acc[0],s.p0[2]+0.5*s.v0[1]+0.125*s.acc[1],s.p0[3]+0.5*s.v0[2]+0.125*s.acc[2]),b=worldToScreen(s.p0[1]+s.v0[0]+0.5*s.acc[0],s.p0[2]+s.v0[1]+0.5*s.acc[1],s.p0[3]+s.v0[2]+0.5*s.acc[2]);ctx.strokeStyle='rgb('+c[0]+','+c[1]+','+c[2]+')';ctx.lineWidth=Math.max(1.5,s.r0*a[2]*1.7);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(2*m[0]-0.5*(a[0]+b[0]),2*m[1]-0.5*(a[1]+b[1]),b[0],b[1]);ctx.stroke();}}}document.getElementById('jets').textContent=W.ui.jets.slice(0,7).map(j=>'#'+j.id+' q=('+j.q.map(v=>v.toFixed(2)).join(',')+') |dq|='+Math.hypot(j.dq[0],j.dq[1],j.dq[2],j.dq[3]).toFixed(3)).join('\\n');}requestAnimationFrame(frame);}",
-  "syncState();requestAnimationFrame(frame);</script></body></html>"
+hypertui_wasm_guest_src() @ ↑(U₀) := hq_json_join([
+  "hq_dot_sdf(qr, qx, qy, qz, px, py, pz) @ U₀ := {\n",
+  "  dx := __f_sub(qx, px)\n",
+  "  dy := __f_sub(qy, py)\n",
+  "  dz := __f_sub(qz, pz)\n",
+  "  d2 := __f_add(__f_add(__f_mul(dx, dx), __f_mul(dy, dy)), __f_mul(dz, dz))\n",
+  "  __f_sub(__f_mul(qr, qr), d2)\n",
+  "}\n",
+  "rodrigues_step_x(qx, qy, tx, ty, gam, om_z, dt) @ U₀ := {\n",
+  "  ex := __f_sub(qx, tx)\n",
+  "  ey := __f_sub(qy, ty)\n",
+  "  dqx := __f_sub(__f_mul(__f_neg(gam), ex), __f_mul(om_z, ey))\n",
+  "  __f_add(qx, __f_mul(dt, dqx))\n",
+  "}\n",
+  "rodrigues_step_y(qx, qy, tx, ty, gam, om_z, dt) @ U₀ := {\n",
+  "  ex := __f_sub(qx, tx)\n",
+  "  ey := __f_sub(qy, ty)\n",
+  "  dqy := __f_add(__f_mul(__f_neg(gam), ey), __f_mul(om_z, ex))\n",
+  "  __f_add(qy, __f_mul(dt, dqy))\n",
+  "}\n",
+  "hm_render_col(sbase, y, x, qx, qy) @ ↑(U₀) := match (x >= 64) {\n",
+  "  true => 0\n",
+  "  false => {\n",
+  "    px := __f_div(__f_sub(__f_from_i(x), 32.0), 20.0)\n",
+  "    py := __f_div(__f_sub(32.0, __f_from_i(y)), 20.0)\n",
+  "    s_outer := hq_dot_sdf(0.62, qx, qy, 0.0, px, py, 0.0)\n",
+  "    s_hole := hq_dot_sdf(0.22, qx, qy, 0.0, px, py, 0.0)\n",
+  "    s_orb := hq_dot_sdf(0.32, __f_neg(qx), __f_neg(qy), 0.0, px, py, 0.0)\n",
+  "    off := (sbase + (((y * 64) + x) * 4))\n",
+  "    in_ring := (__f_ge(s_outer, 0.0) && __f_lt(s_hole, 0.0))\n",
+  "    in_orb := __f_ge(s_orb, 0.0)\n",
+  "    r_ch := match in_ring { true => 84 | false => match in_orb { true => 235 | false => 11 } }\n",
+  "    g_ch := match in_ring { true => 228 | false => match in_orb { true => 148 | false => 17 } }\n",
+  "    b_ch := match in_ring { true => 255 | false => match in_orb { true => 255 | false => 32 } }\n",
+  "    wasm_mem_st_u8(off, r_ch)\n",
+  "    wasm_mem_st_u8((off + 1), g_ch)\n",
+  "    wasm_mem_st_u8((off + 2), b_ch)\n",
+  "    wasm_mem_st_u8((off + 3), 255)\n",
+  "    hm_render_col(sbase, y, (x + 1), qx, qy)\n",
+  "  }\n",
+  "}\n",
+  "hm_render_rows(sbase, y, qx, qy) @ ↑(U₀) := match (y >= 64) {\n",
+  "  true => 0\n",
+  "  false => {\n",
+  "    hm_render_col(sbase, y, 0, qx, qy)\n",
+  "    hm_render_rows(sbase, (y + 1), qx, qy)\n",
+  "  }\n",
+  "}\n",
+  "near_wasm_init() @ ↑(U₀) := {\n",
+  "  st := wasm_rt_alloc(64)\n",
+  "  wasm_mem_st_i64(0, st)\n",
+  "  wasm_mem_st_f64(st, -0.55)\n",
+  "  wasm_mem_st_f64((st + 8), 0.45)\n",
+  "  wasm_mem_st_f64((st + 16), 0.35)\n",
+  "  wasm_mem_st_f64((st + 24), -0.25)\n",
+  "  wasm_mem_st_i64((st + 32), 1)\n",
+  "  wasm_mem_st_i64((st + 40), 0)\n",
+  "  1\n",
+  "}\n",
+  "near_wasm_tick() @ ↑(U₀) := {\n",
+  "  st := wasm_mem_ld_i64(0)\n",
+  "  sbase := wasm_surface_base()\n",
+  "  ibase := wasm_input_base()\n",
+  "  abase := wasm_audio_base()\n",
+  "  cbase := wasm_camera_base()\n",
+  "  kbase := wasm_socket_base()\n",
+  "  nev := hm_input_poll(ibase, 8)\n",
+  "  match (nev > 0) {\n",
+  "    true => {\n",
+  "      ek := wasm_mem_ld_i32(ibase)\n",
+  "      ex := wasm_mem_ld_i32((ibase + 4))\n",
+  "      ey := wasm_mem_ld_i32((ibase + 8))\n",
+  "      wasm_mem_st_f64((st + 16), __f_div(__f_sub(__f_from_i(ex), 32.0), 20.0))\n",
+  "      wasm_mem_st_f64((st + 24), __f_div(__f_sub(32.0, __f_from_i(ey)), 20.0))\n",
+  "      match (ek == 2) {\n",
+  "        true => wasm_mem_st_i64((st + 32), (wasm_mem_ld_i64((st + 32)) + 1))\n",
+  "        false => 0\n",
+  "      }\n",
+  "    }\n",
+  "    false => 0\n",
+  "  }\n",
+  "  qx := wasm_mem_ld_f64(st)\n",
+  "  qy := wasm_mem_ld_f64((st + 8))\n",
+  "  tx := wasm_mem_ld_f64((st + 16))\n",
+  "  ty := wasm_mem_ld_f64((st + 24))\n",
+  "  nx := rodrigues_step_x(qx, qy, tx, ty, 3.2, 1.8, 0.016)\n",
+  "  ny := rodrigues_step_y(qx, qy, tx, ty, 3.2, 1.8, 0.016)\n",
+  "  wasm_mem_st_f64(st, nx)\n",
+  "  wasm_mem_st_f64((st + 8), ny)\n",
+  "  hm_render_rows(sbase, 0, nx, ny)\n",
+  "  sv := wasm_mem_ld_i64((st + 32))\n",
+  "  r_surf := hm_surface_present(sbase, 16384, 64, 64, sv)\n",
+  "  wasm_mem_st_f32(abase, 0.125)\n",
+  "  r_aud := hm_audio_io(abase, (abase + 4096), 64, 48000)\n",
+  "  r_cam := hm_camera_pull(cbase, 4096, (cbase + 4096))\n",
+  "  r_net := hm_socket_io(kbase, 16, (kbase + 1024), 1024)\n",
+  "  match (r_net == -503) {\n",
+  "    true => wasm_mem_st_i64((st + 40), sv)\n",
+  "    false => 0\n",
+  "  }\n",
+  "  (((r_surf + r_aud) + r_cam) + r_net)\n",
+  "}\n"
 ])
+
+hypertui_compile_wasm_binary() @ ↑(U₀) := {
+  res := compile_n_to_wasm32(hypertui_wasm_guest_src())
+  match res {
+    WasmCompiledOk(wbin, _, _, _, _) => wbin
+    WasmCompileRefuted(_) => ""
+  }
+}
+
+http_thin_client_html() @ ↑(U₀) := synthesize_wire_html_wasm_bootstrap_u0("/app.wasm", 64, 64)
 
 enum HttpReply {
   HttpReply(status_code, content_type, body, next_sys, should_stop)
@@ -314,70 +369,79 @@ http_reply_stop(r) @ U₀ := match r {
 http_dispatch_request(sys, method, path, body) @ ↑(U₀) := {
   # Advance simulation slightly on live requests so 1-jets evolve organically
   sys_t := engine_tick(sys, hm_f_rat(1, 60))
-  match ((method == "GET") && (path == "/")) {
+  match ((method == "GET") && ((path == "/") || (path == "/index.html"))) {
     true => HttpReply(200, "text/html; charset=utf-8", http_thin_client_html(), sys_t, false)
-    _ => match ((method == "GET") && (path == "/state")) {
-      true => HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys_t, "OK", "hyperplane 1-jet state"), sys_t, false)
-      _ => match (path == "/shutdown") {
-        true => HttpReply(200, "application/json; charset=utf-8", "{\"status\":\"SHUTDOWN\"}", sys_t, true)
-        _ => match ((method == "POST") && (path == "/act")) {
-          false => HttpReply(404, "application/json; charset=utf-8", "{\"status\":\"NOT_FOUND\"}", sys_t, false)
-          true => {
-            op := http_json_get_str(body, "op", "contact")
-            match (op == "pinch") {
-              true => {
-                q1p := Quat(hm_f0(), http_json_get_f64(body, "x1p", hm_f_neg1()), http_json_get_f64(body, "y1p", hm_f0()), http_json_get_f64(body, "z1p", hm_f0()))
-                q2p := Quat(hm_f0(), http_json_get_f64(body, "x2p", hm_f1()), http_json_get_f64(body, "y2p", hm_f0()), http_json_get_f64(body, "z2p", hm_f0()))
-                q1n := Quat(hm_f0(), http_json_get_f64(body, "x1n", hm_f_neg1()), http_json_get_f64(body, "y1n", hm_f0()), http_json_get_f64(body, "z1n", hm_f0()))
-                q2n := Quat(hm_f0(), http_json_get_f64(body, "x2n", hm_f1()), http_json_get_f64(body, "y2n", hm_f0()), http_json_get_f64(body, "z2n", hm_f0()))
-                sys2 := engine_apply_pinch_gesture(sys_t, q1p, q2p, q1n, q2n)
-                HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_PINCH", "applied q1 ⊗ q2 quaternion gesture"), sys2, false)
-              }
-              _ => match (op == "offline") {
+    _ => match ((method == "GET") && (path == "/app.wasm")) {
+      true => {
+        wbin := hypertui_compile_wasm_binary()
+        match (str_len(wbin) >= 8) {
+          true => HttpReply(200, "application/wasm", wbin, sys_t, false)
+          _ => HttpReply(500, "text/plain; charset=utf-8", "ERR_WASM32_COMPILE", sys_t, false)
+        }
+      }
+      _ => match ((method == "GET") && (path == "/state")) {
+        true => HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys_t, "OK", "hyperplane 1-jet state"), sys_t, false)
+        _ => match (path == "/shutdown") {
+          true => HttpReply(200, "application/json; charset=utf-8", "{\"status\":\"SHUTDOWN\"}", sys_t, true)
+          _ => match ((method == "POST") && ((path == "/act") || (path == "/interact"))) {
+            false => HttpReply(404, "application/json; charset=utf-8", "{\"status\":\"NOT_FOUND\"}", sys_t, false)
+            true => {
+              op := http_json_get_str(body, "op", "contact")
+              match (op == "pinch") {
                 true => {
-                  fl := (http_json_get_int(body, "flag", 1) != 0)
-                  sys2 := engine_set_offline(sys_t, fl)
-                  HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_PARTITION", "updated partition mode"), sys2, false)
+                  q1p := Quat(hm_f0(), http_json_get_f64(body, "x1p", hm_f_neg1()), http_json_get_f64(body, "y1p", hm_f0()), http_json_get_f64(body, "z1p", hm_f0()))
+                  q2p := Quat(hm_f0(), http_json_get_f64(body, "x2p", hm_f1()), http_json_get_f64(body, "y2p", hm_f0()), http_json_get_f64(body, "z2p", hm_f0()))
+                  q1n := Quat(hm_f0(), http_json_get_f64(body, "x1n", hm_f_neg1()), http_json_get_f64(body, "y1n", hm_f0()), http_json_get_f64(body, "z1n", hm_f0()))
+                  q2n := Quat(hm_f0(), http_json_get_f64(body, "x2n", hm_f1()), http_json_get_f64(body, "y2n", hm_f0()), http_json_get_f64(body, "z2n", hm_f0()))
+                  sys2 := engine_apply_pinch_gesture(sys_t, q1p, q2p, q1n, q2n)
+                  HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_PINCH", "applied q1 ⊗ q2 quaternion gesture"), sys2, false)
                 }
-                _ => match (op == "pin") {
+                _ => match (op == "offline") {
                   true => {
-                    pv := http_json_get_int(body, "version", 1)
-                    sys2 := engine_set_pin_capability(sys_t, pv)
-                    HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_PIN", ("pinned_cap_v=" + int_to_str(pv))), sys2, false)
+                    fl := (http_json_get_int(body, "flag", 1) != 0)
+                    sys2 := engine_set_offline(sys_t, fl)
+                    HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_PARTITION", "updated partition mode"), sys2, false)
                   }
-                  _ => match (op == "deploy") {
+                  _ => match (op == "pin") {
                     true => {
-                      nv := http_json_get_int(body, "version", 2)
-                      wv := http_json_get_int(body, "witness", 0)
-                      res := engine_deploy_ui_law(sys_t, nv, wv)
-                      match res {
-                        EngineOk(sys2, _, _, _, msg) => HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_DEPLOY", msg), sys2, false)
-                        ErrPinnedVersionRefuted(sys_ref, cv, av, pv, pw) => {
-                          emsg := (((((("CAP Law 3 Refutation: pinned v=" + int_to_str(pv)) + " rejected F_v") + int_to_str(av)) + " (witness=") + int_to_str(pw)) + ")")
-                          HttpReply(409, "application/json; charset=utf-8", engine_to_wire_json(sys_ref, "CHU_REFUTED_PIN", emsg), sys_ref, false)
-                        }
-                        ErrUnofferedAction(sys_ref2, _, rsn) => HttpReply(422, "application/json; charset=utf-8", engine_to_wire_json(sys_ref2, "CHU_REFUTED", rsn), sys_ref2, false)
-                      }
+                      pv := http_json_get_int(body, "version", 1)
+                      sys2 := engine_set_pin_capability(sys_t, pv)
+                      HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_PIN", ("pinned_cap_v=" + int_to_str(pv))), sys2, false)
                     }
-                    _ => {
-                      hole := http_json_get_str(body, "hole", "auto")
-                      qin := Quat(
-                        http_json_get_f64(body, "r", hm_f_rat(15, 100)),
-                        http_json_get_f64(body, "x", hm_f0()),
-                        http_json_get_f64(body, "y", hm_f0()),
-                        http_json_get_f64(body, "z", hm_f_rat(20, 100))
-                      )
-                      dqin := Quat(
-                        hm_f0(),
-                        http_json_get_f64(body, "dx", hm_f0()),
-                        http_json_get_f64(body, "dy", hm_f0()),
-                        http_json_get_f64(body, "dz", hm_f0())
-                      )
-                      res := engine_apply_contact(sys_t, hole, qin, dqin)
-                      match res {
-                        EngineOk(sys2, _, _, _, msg) => HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK", msg), sys2, false)
-                        ErrUnofferedAction(sys_ref, _, rsn) => HttpReply(422, "application/json; charset=utf-8", engine_to_wire_json(sys_ref, "CHU_REFUTED", rsn), sys_ref, false)
-                        ErrPinnedVersionRefuted(sys_ref2, _, _, _, _) => HttpReply(409, "application/json; charset=utf-8", engine_to_wire_json(sys_ref2, "CHU_REFUTED_PIN", "pinned version mismatch"), sys_ref2, false)
+                    _ => match (op == "deploy") {
+                      true => {
+                        nv := http_json_get_int(body, "version", 2)
+                        wv := http_json_get_int(body, "witness", 0)
+                        res := engine_deploy_ui_law(sys_t, nv, wv)
+                        match res {
+                          EngineOk(sys2, _, _, _, msg) => HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_DEPLOY", msg), sys2, false)
+                          ErrPinnedVersionRefuted(sys_ref, cv, av, pv, pw) => {
+                            emsg := (((((("CAP Law 3 Refutation: pinned v=" + int_to_str(pv)) + " rejected F_v") + int_to_str(av)) + " (witness=") + int_to_str(pw)) + ")")
+                            HttpReply(409, "application/json; charset=utf-8", engine_to_wire_json(sys_ref, "CHU_REFUTED_PIN", emsg), sys_ref, false)
+                          }
+                          ErrUnofferedAction(sys_ref2, _, rsn) => HttpReply(422, "application/json; charset=utf-8", engine_to_wire_json(sys_ref2, "CHU_REFUTED", rsn), sys_ref2, false)
+                        }
+                      }
+                      _ => {
+                        hole := http_json_get_str(body, "hole", "auto")
+                        qin := Quat(
+                          http_json_get_f64(body, "r", hm_f_rat(15, 100)),
+                          http_json_get_f64(body, "x", hm_f0()),
+                          http_json_get_f64(body, "y", hm_f0()),
+                          http_json_get_f64(body, "z", hm_f_rat(20, 100))
+                        )
+                        dqin := Quat(
+                          hm_f0(),
+                          http_json_get_f64(body, "dx", hm_f0()),
+                          http_json_get_f64(body, "dy", hm_f0()),
+                          http_json_get_f64(body, "dz", hm_f0())
+                        )
+                        res := engine_apply_contact(sys_t, hole, qin, dqin)
+                        match res {
+                          EngineOk(sys2, _, _, _, msg) => HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK", msg), sys2, false)
+                          ErrUnofferedAction(sys_ref, _, rsn) => HttpReply(422, "application/json; charset=utf-8", engine_to_wire_json(sys_ref, "CHU_REFUTED", rsn), sys_ref, false)
+                          ErrPinnedVersionRefuted(sys_ref2, _, _, _, _) => HttpReply(409, "application/json; charset=utf-8", engine_to_wire_json(sys_ref2, "CHU_REFUTED_PIN", "pinned version mismatch"), sys_ref2, false)
+                        }
                       }
                     }
                   }
@@ -572,14 +636,16 @@ http_serve_loop(listen_fd, sys) @ ↑(↑(U₀)) := {
       parts := http_extract_req_parts(req_raw)
       rep := http_dispatch_request(sys, hm_vget(parts, 0), hm_vget(parts, 1), hm_vget(parts, 2))
       body := http_reply_body(rep)
-      resp := hq_json_join([
+      hdr := hq_json_join([
         "HTTP/1.1 ", http_status_text(http_reply_code(rep)), "\r\n",
         "Content-Type: ", http_reply_ctype(rep), "\r\n",
         "Content-Length: ", int_to_str(str_len(body)), "\r\n",
+        "Cross-Origin-Opener-Policy: same-origin\r\n",
+        "Cross-Origin-Embedder-Policy: require-corp\r\n",
         "Access-Control-Allow-Origin: *\r\n",
-        "Connection: close\r\n\r\n",
-        body
+        "Connection: close\r\n\r\n"
       ])
+      resp := w32_join_bytes([hdr, body])
       tcp_write_str(cfd, resp)
       tcp_close_fd(cfd)
       match http_reply_stop(rep) {
@@ -1118,15 +1184,18 @@ selftest_12_atomic_versioning_and_http() @ ↑(↑(U₀)) := {
     _ => false
   }
 
-  # 3. Inline HTTP wire router verification (GET /, GET /state, POST /act valid + 422 Chu refutation + 409 pin refutation)
+  # 3. Inline HTTP wire router verification (GET /, GET /app.wasm \0asm v1, GET /state, POST /act valid + 422 Chu refutation)
   h_root := http_dispatch_request(s0, "GET", "/", "")
+  h_wasm := http_dispatch_request(s0, "GET", "/app.wasm", "")
+  wbin := http_reply_body(h_wasm)
+  wasm_hdr_ok := ((str_len(wbin) >= 8) && (((((((str_byte_at(wbin, 0) == 0) && (str_byte_at(wbin, 1) == 97)) && (str_byte_at(wbin, 2) == 115)) && (str_byte_at(wbin, 3) == 109)) && (str_byte_at(wbin, 4) == 1)) && (str_byte_at(wbin, 5) == 0)) && ((str_byte_at(wbin, 6) == 0) && (str_byte_at(wbin, 7) == 0))))
   h_st := http_dispatch_request(s0, "GET", "/state", "")
   h_act := http_dispatch_request(s0, "POST", "/act", "{\"op\":\"contact\",\"hole\":\"inc_counter\"}")
   h_bad := http_dispatch_request(s0, "POST", "/act", "{\"op\":\"contact\",\"hole\":\"unoffered_hack\"}")
-  ok_http := (((((http_reply_code(h_root) == 200) && tui_str_contains(http_reply_body(h_root), "<canvas")) && (http_reply_code(h_st) == 200)) && (http_reply_code(h_act) == 200)) && (http_reply_code(h_bad) == 422))
+  ok_http := (((((((http_reply_code(h_root) == 200) && tui_str_contains(http_reply_body(h_root), "WebAssembly.instantiate")) && ((http_reply_code(h_wasm) == 200) && (http_reply_ctype(h_wasm) == "application/wasm"))) && (wasm_hdr_ok && verify_wasm32_binary_u0(wbin))) && (http_reply_code(h_st) == 200)) && (http_reply_code(h_act) == 200)) && (http_reply_code(h_bad) == 422))
 
   ok := (((ok_unpinned && ok_refuted) && ok_upgraded) && ok_http)
-  st_report(12, "U_0 vs ↑(U_0) atomic versioning + HTTP hyperplane wire protocol", ok, "unpinned v1->v2 C^1 hot-swap, pinned rug-pull refuted, HTTP 200/422 verified")
+  st_report(12, "U_0 vs ↑(U_0) atomic versioning + Wasm32 HTTP hyperplane wire protocol", ok, "unpinned v1->v2 C^1 hot-swap, pinned rug-pull refuted, GET /app.wasm \\0asm_v1 verified")
 }
 
 run_self_tests() @ ↑(↑(U₀)) := {
@@ -1438,17 +1507,19 @@ run_demo_mode() @ ↑(↑(U₀)) := {
 run_serve_smoke_test() @ ↑(↑(U₀)) := {
   s0 := engine_init_default()
   r1 := http_dispatch_request(s0, "GET", "/", "")
-  r2 := http_dispatch_request(http_reply_sys(r1), "GET", "/state", "")
+  rw := http_dispatch_request(http_reply_sys(r1), "GET", "/app.wasm", "")
+  r2 := http_dispatch_request(http_reply_sys(rw), "GET", "/state", "")
   r3 := http_dispatch_request(http_reply_sys(r2), "POST", "/act", "{\"op\":\"contact\",\"hole\":\"inc_counter\",\"dx\":1.1,\"dy\":0.4}")
   r4 := http_dispatch_request(http_reply_sys(r3), "POST", "/act", "{\"op\":\"pinch\",\"x1p\":-1,\"y1p\":0,\"z1p\":0,\"x2p\":1,\"y2p\":0,\"z2p\":0,\"x1n\":-1.2,\"y1n\":-0.5,\"z1n\":0,\"x2n\":1.2,\"y2n\":0.5,\"z2n\":0}")
   r5 := http_dispatch_request(http_reply_sys(r4), "POST", "/act", "{\"op\":\"contact\",\"hole\":\"forged_action\"}")
   r6 := http_dispatch_request(http_reply_sys(r5), "POST", "/act", "{\"op\":\"pin\",\"version\":1}")
   r7 := http_dispatch_request(http_reply_sys(r6), "POST", "/act", "{\"op\":\"deploy\",\"version\":2,\"witness\":0}")
   r8 := http_dispatch_request(http_reply_sys(r7), "POST", "/act", "{\"op\":\"deploy\",\"version\":2,\"witness\":2}")
-  ok := ((((((((http_reply_code(r1) == 200) && (http_reply_code(r2) == 200)) && (http_reply_code(r3) == 200)) && (http_reply_code(r4) == 200)) && (http_reply_code(r5) == 422)) && (http_reply_code(r6) == 200)) && (http_reply_code(r7) == 409)) && (http_reply_code(r8) == 200))
+  wasm_ok := (((http_reply_code(rw) == 200) && verify_wasm32_binary_u0(http_reply_body(rw))) && tui_str_contains(http_reply_body(r1), "WebAssembly.instantiate"))
+  ok := (((((((((http_reply_code(r1) == 200) && wasm_ok) && (http_reply_code(r2) == 200)) && (http_reply_code(r3) == 200)) && (http_reply_code(r4) == 200)) && (http_reply_code(r5) == 422)) && (http_reply_code(r6) == 200)) && (http_reply_code(r7) == 409)) && (http_reply_code(r8) == 200))
   match ok {
     true => {
-      print("[SERVE SMOKE TEST] PASS: GET /, GET /state, POST /act (hit, pinch, 422 Chu refutation, 409 pin refutation, ↑ v2 upgrade) all verified")
+      print("[SERVE SMOKE TEST] PASS: GET / (Wasm bootstrapper), GET /app.wasm (\\0asm v1), GET /state, POST /act all verified")
       0
     }
     _ => {
@@ -1459,11 +1530,35 @@ run_serve_smoke_test() @ ↑(↑(U₀)) := {
   }
 }
 
-print_usage() @ ↑(↑(U₀)) := {
-  print("⊥ ∂Cmd[--self-test | --serve-smoke-test | demo | page | act | serve]")
+tui_all_digits_loop(s, i, n) @ U₀ := match (i >= n) {
+  true => (n > 0)
+  _ => {
+    b := str_byte_at(s, i)
+    match ((b >= 48) && (b <= 57)) {
+      true => tui_all_digits_loop(s, (i + 1), n)
+      _ => false
+    }
+  }
+}
+
+tui_parse_valid_port(s) @ U₀ := match tui_all_digits_loop(s, 0, str_len(s)) {
+  true => {
+    p := str_to_int(s)
+    match ((p >= 1) && (p <= 65535)) {
+      true => p
+      _ => 0
+    }
+  }
+  _ => 0
+}
+
+tui_hole_err(hole_msg) @ ↑(↑(U₀)) := {
+  print(hole_msg)
   exit_code(1)
   1
 }
+
+print_usage() @ ↑(↑(U₀)) := tui_hole_err("⊥ ∂Cmd[--self-test | --serve-smoke-test | demo | page | act <hole> | serve <port:1..65535>]")
 
 main() @ ↑(↑(U₀)) := {
   argv := cli_args()
@@ -1473,22 +1568,58 @@ main() @ ↑(↑(U₀)) := {
     _ => {
       cmd := hm_vget(argv, 1)
       match (cmd == "--self-test") {
-        true => run_self_tests()
+        true => match (argc == 2) {
+          true => run_self_tests()
+          _ => tui_hole_err("⊥ ∂Cmd[--self-test]")
+        }
         _ => match (cmd == "--serve-smoke-test") {
-          true => run_serve_smoke_test()
+          true => match (argc == 2) {
+            true => run_serve_smoke_test()
+            _ => tui_hole_err("⊥ ∂Cmd[--serve-smoke-test]")
+          }
           _ => match (cmd == "demo") {
-            true => run_demo_mode()
+            true => match (argc == 2) {
+              true => run_demo_mode()
+              _ => tui_hole_err("⊥ ∂Cmd[demo]")
+            }
             _ => match (cmd == "page") {
-              true => run_page_mode()
+              true => match (argc == 2) {
+                true => run_page_mode()
+                _ => tui_hole_err("⊥ ∂Cmd[page]")
+              }
               _ => match (cmd == "act") {
-                true => run_act_mode(argv)
-                _ => match (cmd == "serve") {
-                  true => {
-                    port := match (argc >= 3) {
-                      true => str_to_int(hm_vget(argv, 2))
-                      _ => 8080
+                true => match (argc < 3) {
+                  true => tui_hole_err("⊥ ∂Cmd[act <hole|reset|pin_v1|deploy_v2> [<x> <y> <z> <r> <dx> <dy> <dz>]]")
+                  _ => {
+                    hsub := hm_vget(argv, 2)
+                    match ((hsub == "reset") || (hsub == "pin_v1")) {
+                      true => match (argc == 3) {
+                        true => run_act_mode(argv)
+                        _ => tui_hole_err((("⊥ ∂Cmd[act " + hsub) + "]"))
+                      }
+                      _ => match (hsub == "deploy_v2") {
+                        true => match ((argc == 3) || ((argc == 4) && tui_all_digits_loop(hm_vget(argv, 3), 0, str_len(hm_vget(argv, 3))))) {
+                          true => run_act_mode(argv)
+                          _ => tui_hole_err("⊥ ∂Cmd[act deploy_v2 [<witness:Nat>]]")
+                        }
+                        _ => match (argc <= 10) {
+                          true => run_act_mode(argv)
+                          _ => tui_hole_err("⊥ ∂Cmd[act <hole> [<x> <y> <z> <r> <dx> <dy> <dz>]]")
+                        }
+                      }
                     }
-                    run_serve_mode(port)
+                  }
+                }
+                _ => match (cmd == "serve") {
+                  true => match (argc == 3) {
+                    true => {
+                      port := tui_parse_valid_port(hm_vget(argv, 2))
+                      match (port > 0) {
+                        true => run_serve_mode(port)
+                        _ => tui_hole_err("⊥ ∂Cmd[serve <port:1..65535>]")
+                      }
+                    }
+                    _ => tui_hole_err("⊥ ∂Cmd[serve <port:1..65535>]")
                   }
                   _ => print_usage()
                 }

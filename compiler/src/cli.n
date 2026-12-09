@@ -3,8 +3,9 @@ use "language/AST.n"
 use "compiler/lib/TargetBackendContract.n"
 use "host/FUTAMURA.n"
 use "compiler/src/verifier.n"
+use "compiler/lib/wasm32.n"
 
-theory Cli_Bootstrap_Contract(stage 14) {
+theory Cli_Bootstrap_Contract(stage 16) {
   reflect cli_ref_futamura from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
   reflect cli_ref_fut_law2 from Generalized_Futamura_Projections.law2_exclusive_host_io_stratification
   reflect cli_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
@@ -12,13 +13,14 @@ theory Cli_Bootstrap_Contract(stage 14) {
   reflect cli_ref_shannon from Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem
   reflect cli_ref_tgt from TargetBackendContract.target_backend_contract_soundness
   reflect cli_ref_conf from TargetBackendContract.macho_arm64_elf64_x86_64_abi_confluence
+  reflect cli_ref_wasm32 from Wasm32_Backend_Contract.wasm32_backend_contract_soundness
   theorem cli_bootstrap_three_stage_fixed_point : Pi(Bin : U(0)) => Pi(Digest : U(0)) => Pi(compile_self : Pi(_ : Bin) => Bin) => Pi(sha256 : Pi(_ : Bin) => Digest) => Pi(s0 : Bin) => Pi(h12 : Eq(Bin, compile_self(s0), compile_self(compile_self(s0)))) => Sig(_ : Eq(Bin, compile_self(compile_self(s0)), compile_self(compile_self(compile_self(s0))))) => Sig(_ : Eq(Bin, compile_self(s0), compile_self(compile_self(compile_self(s0))))) => Eq(Digest, sha256(compile_self(s0)), sha256(compile_self(compile_self(compile_self(s0))))) = lam(Bin) => lam(Digest) => lam(compile_self) => lam(sha256) => lam(s0) => lam(h12) => (let h23 : Eq(Bin, compile_self(compile_self(s0)), compile_self(compile_self(compile_self(s0)))) = CapEqCong(Bin, Bin, compile_self, compile_self(s0), compile_self(compile_self(s0)), h12) in (let h13 : Eq(Bin, compile_self(s0), compile_self(compile_self(compile_self(s0)))) = CapEqTrans(Bin, compile_self(s0), compile_self(compile_self(s0)), compile_self(compile_self(compile_self(s0))), h12, h23) in dpair(h23, dpair(h13, CapEqCong(Bin, Digest, sha256, compile_self(s0), compile_self(compile_self(compile_self(s0))), h13)))))
   theorem cli_bootstrap_canonical_import_idempotent : Pi(Path : U(0)) => Pi(Env : U(0)) => Pi(canon : Pi(_ : Path) => Path) => Pi(load_once : Pi(_ : Path) => Env) => Pi(h_idem : Pi(p : Path) => Eq(Path, canon(canon(p)), canon(p))) => Pi(p_raw : Path) => Pi(p_rel : Path) => Pi(h_same : Eq(Path, canon(p_raw), canon(p_rel))) => Eq(Env, load_once(canon(p_raw)), load_once(canon(canon(p_rel)))) = lam(Path) => lam(Env) => lam(canon) => lam(load_once) => lam(h_idem) => lam(p_raw) => lam(p_rel) => lam(h_same) => CapEqCong(Path, Env, load_once, canon(p_raw), canon(canon(p_rel)), CapEqTrans(Path, canon(p_raw), canon(p_rel), canon(canon(p_rel)), h_same, CapEqSym(Path, canon(canon(p_rel)), canon(p_rel), h_idem(p_rel))))
   theorem cli_bootstrap_multitarget_confluence : Pi(IR : U(0)) => Pi(Val : U(0)) => Pi(Trap : U(0)) => Pi(MachOImg : U(0)) => Pi(Elf64Img : U(0)) => Pi(enc_arm64 : Pi(_ : IR) => MachOImg) => Pi(enc_x86_64 : Pi(_ : IR) => Elf64Img) => Pi(run_arm64 : Pi(_ : MachOImg) => Sum(Val, Trap)) => Pi(run_x86_64 : Pi(_ : Elf64Img) => Sum(Val, Trap)) => Pi(sem_ir : Pi(_ : IR) => Sum(Val, Trap)) => Pi(h_arm64 : Pi(p : IR) => Eq(Sum(Val, Trap), run_arm64(enc_arm64(p)), sem_ir(p))) => Pi(h_x86_64 : Pi(p : IR) => Eq(Sum(Val, Trap), run_x86_64(enc_x86_64(p)), sem_ir(p))) => Pi(p : IR) => Eq(Sum(Val, Trap), run_arm64(enc_arm64(p)), run_x86_64(enc_x86_64(p))) = macho_arm64_elf64_x86_64_abi_confluence
   unconditional theorem cli_bootstrap_contract_soundness : Sig(_ : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem")) => Sig(_ : cad_prop("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification")) => Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.distributed_pipeline_composition_sound")) => Sig(_ : cad_prop("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem")) => Sig(_ : cad_prop("TargetBackendContract.target_backend_contract_soundness")) => Sig(_ : cad_prop("TargetBackendContract.macho_arm64_elf64_x86_64_abi_confluence")) => Sig(_ : Pi(Bin : U(0)) => Pi(Digest : U(0)) => Pi(compile_self : Pi(_ : Bin) => Bin) => Pi(sha256 : Pi(_ : Bin) => Digest) => Pi(s0 : Bin) => Pi(h12 : Eq(Bin, compile_self(s0), compile_self(compile_self(s0)))) => Sig(_ : Eq(Bin, compile_self(compile_self(s0)), compile_self(compile_self(compile_self(s0))))) => Sig(_ : Eq(Bin, compile_self(s0), compile_self(compile_self(compile_self(s0))))) => Eq(Digest, sha256(compile_self(s0)), sha256(compile_self(compile_self(compile_self(s0)))))) => Pi(Path : U(0)) => Pi(Env : U(0)) => Pi(canon : Pi(_ : Path) => Path) => Pi(load_once : Pi(_ : Path) => Env) => Pi(h_idem : Pi(p : Path) => Eq(Path, canon(canon(p)), canon(p))) => Pi(p_raw : Path) => Pi(p_rel : Path) => Pi(h_same : Eq(Path, canon(p_raw), canon(p_rel))) => Eq(Env, load_once(canon(p_raw)), load_once(canon(canon(p_rel)))) = dpair(cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"), dpair(cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"), dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.distributed_pipeline_composition_sound"), dpair(cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"), dpair(cad_wit("TargetBackendContract.target_backend_contract_soundness"), dpair(cad_wit("TargetBackendContract.macho_arm64_elf64_x86_64_abi_confluence"), dpair(cli_bootstrap_three_stage_fixed_point, cli_bootstrap_canonical_import_idempotent))))))))
   probe_paradox cli_bootstrap_unverified_fixed_point_blocked : Pi(Bin : U(0)) => Pi(compile_self : Pi(_ : Bin) => Bin) => Pi(s0 : Bin) => Eq(Bin, compile_self(s0), compile_self(compile_self(s0))) = lam(Bin) => lam(compile_self) => lam(s0) => refl
   probe_paradox cli_bootstrap_girard_blocked.{u} : U(u) = U(u)
-  probe_lob cli_bootstrap_lob_stage14_blocked from Cli_Bootstrap_Contract.cli_bootstrap_contract_soundness
+  probe_lob cli_bootstrap_lob_stage16_blocked from Cli_Bootstrap_Contract.cli_bootstrap_contract_soundness
 }
 
 enum UnitProgress {
@@ -6197,7 +6199,16 @@ paper_pdf_audit(path, work, pdf_out) @ ↑(↑(U₀)) := {
   _pg2148
 }
 
-paper_review_usage() @ U₀ := "nc peer-review-paper <paper.tex> <spec.n> [--commit <40-hex>] [--no-pdf] [--pdf-out <path>]"
+nc_refute_cmd_hole(hole) @ ↑(↑(U₀)) := {
+  print(hole)
+  exit_code(1)
+  __pack(0, 0)
+}
+
+paper_cmd_hole_u0(exporting) @ U₀ := match exporting {
+  true => "⊥ ∂Cmd[<spec.n> -o <out.tex> [--md <out.md>] [--commit <sha>] [--title <title>]]"
+  false => "⊥ ∂Cmd[<paper.tex> <spec.n> [--commit <40-hex>] [--no-pdf] [--pdf-out <path>]]"
+}
 
 paper_command__loop_180(no_pdf, i, commit, tex, md, pdf_out, title, n, args, exporting) @ ↑(↑(U₀)) := match (i < n) {
   true => {
@@ -6230,7 +6241,7 @@ paper_command__loop_180(no_pdf, i, commit, tex, md, pdf_out, title, n, args, exp
             })
             match _pg2160 {
               true => {
-                paper_command_fail(("missing value for " + _pg2149), exporting)
+                nc_refute_cmd_hole(paper_cmd_hole_u0(exporting))
                 __pack(0, 0)
               }
               false => __pack(0, 0)
@@ -6288,7 +6299,7 @@ paper_command__loop_180(no_pdf, i, commit, tex, md, pdf_out, title, n, args, exp
             paper_command__loop_180(no_pdf, (i + 2), _pg2171, _pg2172, _pg2173, _pg2174, _pg2175, n, args, exporting)
           }
           false => {
-            paper_command_fail(("unknown paper option " + _pg2149), exporting)
+            nc_refute_cmd_hole(paper_cmd_hole_u0(exporting))
             paper_command__loop_180(no_pdf, i, commit, tex, md, pdf_out, title, n, args, exporting)
           }
         }
@@ -6339,17 +6350,8 @@ paper_command(args, exporting) @ ↑(↑(U₀)) := {
   _pg2195 := (!_pg2188 && (_pg2193 != ""))
   match _pg2192 {
     true => {
-      _pg2196 := match exporting {
-        true => {
-          paper_command_fail("Usage: nc export-paper <spec.n> -o <out.tex> [--md <out.md>] [--commit <sha>] [--title <title>]", true)
-          __pack(0, 0)
-        }
-        false => {
-          paper_fail(("Usage: " + paper_review_usage()))
-          __pack(0, 0)
-        }
-      }
-      _pg2196
+      nc_refute_cmd_hole(paper_cmd_hole_u0(exporting))
+      __pack(0, 0)
     }
     false => __pack(0, 0)
   }
@@ -6941,7 +6943,7 @@ compile_options(args, i, paths, output, runtime, strict, runtime_flag) @ ↑(↑
       _pg2367 := ((_pg2359 == "--pure-morphisms") || strict_no_if(_pg2359))
       match _pg2364 {
         true => {
-          _pg2368 := arm_error("unexpected -o for check")
+          _pg2368 := nc_refute_cmd_hole("⊥ ∂Cmd[[--graded-io | --no-if | --pure-morphisms] <in.n> [in2.n ...]]")
           _pg2368
         }
         false => 0
@@ -6960,12 +6962,22 @@ compile_options(args, i, paths, output, runtime, strict, runtime_flag) @ ↑(↑
       })
       match _pg2370 {
         true => {
-          _pg2374 := arm_error(("missing value for " + _pg2359))
+          _pg2374 := match (_pg2359 == "-o") {
+            true => nc_refute_cmd_hole("⊥ ∂Cmd[-o <out>]")
+            false => nc_refute_cmd_hole(("⊥ ∂Cmd[" + (_pg2359 + " <runtime.n>]")))
+          }
           _pg2374
         }
         false => 0
       }
       _pg2375 := (!_pg2366 && !_pg2367)
+      match (_pg2375 && str_starts_with(_pg2359, "-")) {
+        true => {
+          nc_refute_cmd_hole("⊥ ∂Cmd[[--graded-io | --no-if] <in.n> [in2.n ...] [-o <out>]]")
+          0
+        }
+        false => 0
+      }
       _pg2376 := match _pg2373 {
         true => _pg2359
         false => strict
@@ -6997,34 +7009,52 @@ compile_options(args, i, paths, output, runtime, strict, runtime_flag) @ ↑(↑
   }
 }
 
-compile_c_inputs(paths, output, rt_path, strict) @ ↑(↑(U₀)) := {
-  _pg2383 := ((output == "") || {
-    _pg2382 := vec_len(paths)
-    (_pg2382 == 0)
-  })
-  match _pg2383 {
-    true => {
-      _pg2384 := arm_error("expected input and -o output")
-      _pg2384
+wasm32_build(args) @ ↑(↑(U₀)) := {
+  w_opts := compile_options(args, 2, vec_new(), "", "", "", "")
+  match w_opts {
+    Inputs(w_paths, w_output, _, w_strict) => {
+      match ((w_output == "") || (vec_len(w_paths) == 0)) {
+        true => {
+          nc_refute_cmd_hole("⊥ ∂Cmd[[--graded-io | --no-if] <in.n> [in2.n ...] -o <out.wasm>]")
+          __pack(0, 0)
+        }
+        false => __pack(0, 0)
+      }
+      w_cl := w32_collect_use_closure_io(w_paths)
+      match !w32_vget_u0(w_cl, 0) {
+        true => {
+          arm_error(w32_vget_u0(w_cl, 1))
+          __pack(0, 0)
+        }
+        false => __pack(0, 0)
+      }
+      w_ordered := w32_vget_u0(w_cl, 2)
+      match (w_strict != "") {
+        true => {
+          strict_program_items(w_ordered, "", w_strict)
+          __pack(0, 0)
+        }
+        false => __pack(0, 0)
+      }
+      w_res := compile_n_to_wasm32(w32_vget_u0(w_cl, 3))
+      match w_res {
+        WasmCompileRefuted(w_err) => {
+          arm_error(w_err)
+          __pack(0, 0)
+        }
+        WasmCompiledOk(w_bin, _, _, _, _) => {
+          w_ok := write_file(w_output, w_bin)
+          match !w_ok {
+            true => {
+              arm_error(("cannot write " + w_output))
+              __pack(0, 0)
+            }
+            false => __pack(0, 0)
+          }
+        }
+      }
     }
-    false => 0
-  }
-  _pg2384_rt := cap_default_runtime_for_paths(paths, "")
-  _pg2387 := match (strict == "") {
-    true => {
-      _pg2385 := cap_load_mixed_c(paths, _pg2384_rt)
-      _pg2385
-    }
-    false => {
-      _pg2386 := cap_strict_program_items_c(paths, _pg2384_rt, strict)
-      _pg2386
-    }
-  }
-  _pg2388 := emit_c_program(_pg2387, rt_path)
-  _pg2389 := write_file(output, _pg2388)
-  match _pg2389 {
-    true => 0
-    false => arm_error(("cannot write " + output))
+    _ => __pack(0, 0)
   }
 }
 
@@ -7078,7 +7108,7 @@ check_command(paths, strict, cad) @ ↑(↑(U₀)) := {
   _pg2400 := (strict != "")
   match (_pg2399 == 0) {
     true => {
-      _pg2401 := arm_error("expected input for check")
+      _pg2401 := nc_refute_cmd_hole("⊥ ∂Cmd[[--graded-io | --no-if | --pure-morphisms] <in.n> [in2.n ...]]")
       _pg2401
     }
     false => 0
@@ -7246,7 +7276,7 @@ arm64_build_hv(args) @ ↑(↑(U₀)) := {
   })
   match _pg2437 {
     true => {
-      _pg2438 := arm_error("usage: nc build-hv -o <nc-hv>")
+      _pg2438 := nc_refute_cmd_hole("⊥ ∂Cmd[-o <nc-hv>]")
       _pg2438
     }
     false => 0
@@ -7289,7 +7319,7 @@ x86_64_build(args) @ ↑(↑(U₀)) := {
       }
       match _pg2454 {
         true => {
-          _pg2456 := x86_error("usage: nc build-x86_64 [--graded-io | --no-if] <in.n> [in2.n ...] -o <out>")
+          _pg2456 := nc_refute_cmd_hole("⊥ ∂Cmd[[--graded-io | --no-if] <in.n> [in2.n ...] -o <out>]")
           _pg2456
         }
         false => 0
@@ -7324,7 +7354,7 @@ x86_64_build_hv(args) @ ↑(↑(U₀)) := {
   })
   match _pg2466 {
     true => {
-      _pg2467 := x86_error("usage: nc build-hv-x86_64 -o <n3-hv-x86_64>")
+      _pg2467 := nc_refute_cmd_hole("⊥ ∂Cmd[-o <n3-hv-x86_64>]")
       _pg2467
     }
     false => 0
@@ -7351,7 +7381,7 @@ arm64_guest_inputs(paths, output, mode) @ ↑(↑(U₀)) := {
   _pg2479 := ((_pg2478 != 1) || (output == ""))
   match _pg2479 {
     true => {
-      _pg2480 := arm_error("usage: nc compile-hv [--graded-io | --no-if] <src.n> -o <guest.bin>")
+      _pg2480 := nc_refute_cmd_hole("⊥ ∂Cmd[[--graded-io | --no-if] <src.n> -o <guest.bin>]")
       _pg2480
     }
     false => 0
@@ -7391,7 +7421,7 @@ arm64_compile_inputs(sources, output, runtime_arg, strict, signed) @ ↑(↑(U�
   }
   match _pg2493 {
     true => {
-      _pg2495 := arm_error("expected input and -o output")
+      _pg2495 := nc_refute_cmd_hole("⊥ ∂Cmd[[--graded-io | --no-if] <in.n> [in2.n ...] -o <out>]")
       _pg2495
     }
     false => 0
@@ -7610,8 +7640,7 @@ main__loop_223(out_file, i, print_axioms, spec_path, n, args) @ ↑(↑(U₀)) :
       true => {
         match ((i + 1) >= n) {
           true => {
-            eprint("Missing output path after -o")
-            exit_code(1)
+            nc_refute_cmd_hole("⊥ ∂Cmd[<spec.n> [-o <out.lean>] [--print-axioms]]")
             __pack(0, 0)
           }
           false => __pack(0, 0)
@@ -7621,7 +7650,13 @@ main__loop_223(out_file, i, print_axioms, spec_path, n, args) @ ↑(↑(U₀)) :
       }
       false => match (_pg2554 == "--print-axioms") {
         true => main__loop_223(out_file, (i + 1), true, spec_path, n, args)
-        false => main__loop_223(out_file, (i + 1), print_axioms, _pg2554, n, args)
+        false => match str_starts_with(_pg2554, "-") {
+          true => {
+            nc_refute_cmd_hole("⊥ ∂Cmd[<spec.n> [-o <out.lean>] [--print-axioms]]")
+            [out_file, i, print_axioms, spec_path]
+          }
+          false => main__loop_223(out_file, (i + 1), print_axioms, _pg2554, n, args)
+        }
       }
     }
   }
@@ -7635,8 +7670,7 @@ main__loop_225(out_file, i, spec_path, n, args) @ ↑(↑(U₀)) := match (i < n
       true => {
         match ((i + 1) >= n) {
           true => {
-            eprint("Missing output path after -o")
-            exit_code(1)
+            nc_refute_cmd_hole("⊥ ∂Cmd[<spec.n> [-o <out.tex>]]")
             __pack(0, 0)
           }
           false => __pack(0, 0)
@@ -7644,15 +7678,21 @@ main__loop_225(out_file, i, spec_path, n, args) @ ↑(↑(U₀)) := match (i < n
         _pg2557 := vec_get(args, (i + 1))
         main__loop_225(_pg2557, (i + 2), spec_path, n, args)
       }
-      false => main__loop_225(out_file, (i + 1), _pg2556, n, args)
+      false => match str_starts_with(_pg2556, "-") {
+        true => {
+          nc_refute_cmd_hole("⊥ ∂Cmd[<spec.n> [-o <out.tex>]]")
+          [out_file, i, spec_path]
+        }
+        false => main__loop_225(out_file, (i + 1), _pg2556, n, args)
+      }
     }
   }
   false => [out_file, i, spec_path]
 }
 
-nc_cmd_hole_1d_u0() @ U₀ := "⊥ ∂Cmd[check | compile | compile-nc | compile-arm64 | build-x86_64 | build-hv | build-hv-x86_64 | bootstrap-arm64 | project-ast | export-lean]"
+nc_cmd_hole_1d_u0() @ U₀ := "⊥ ∂Cmd[check | compile-nc | lift-port-graph | decompile | project-ast | emit-arm64 | compile-arm64 | build-x86_64 | build-wasm32 | compile-wasm32 | compile-hv | build-hv | build-hv-x86_64 | bootstrap-arm64 | cad-json | export-lean | lean | export-tex-table | check-tex | export-paper | peer-review-paper]"
 
-nc_is_known_subcmd_u0(cmd) @ U₀ := (((((((((((((((((((cmd == "export-paper") || (cmd == "peer-review-paper")) || (cmd == "emit-arm64")) || (cmd == "compile-arm64")) || (cmd == "compile-hv")) || (cmd == "build-hv")) || (cmd == "build-x86_64")) || (cmd == "build-hv-x86_64")) || (cmd == "compile-nc")) || (cmd == "lift-port-graph")) || (cmd == "decompile")) || (cmd == "project-ast")) || (cmd == "bootstrap-arm64")) || (cmd == "compile")) || (cmd == "check")) || (cmd == "cad-json")) || (cmd == "export-lean")) || (cmd == "lean")) || ((cmd == "export-tex-table") || (cmd == "check-tex")))
+nc_is_known_subcmd_u0(cmd) @ U₀ := ((((((((((((((((((((cmd == "export-paper") || (cmd == "peer-review-paper")) || (cmd == "emit-arm64")) || (cmd == "compile-arm64")) || (cmd == "compile-hv")) || (cmd == "build-hv")) || (cmd == "build-x86_64")) || (cmd == "build-hv-x86_64")) || (cmd == "compile-nc")) || (cmd == "lift-port-graph")) || (cmd == "decompile")) || (cmd == "project-ast")) || (cmd == "bootstrap-arm64")) || (cmd == "build-wasm32")) || (cmd == "compile-wasm32")) || (cmd == "check")) || (cmd == "cad-json")) || (cmd == "export-lean")) || (cmd == "lean")) || ((cmd == "export-tex-table") || (cmd == "check-tex")))
 
 main() @ ↑(↑(U₀)) := {
   _pg2558 := cli_args()
@@ -7672,14 +7712,7 @@ main() @ ↑(↑(U₀)) := {
       exit_code(1)
       0
     }
-    false => match ((_pg2559 < 3) && (_pg2563 != "bootstrap-arm64")) {
-      true => {
-        print("⊥ ∂Cmd[<in.n>]")
-        exit_code(1)
-        0
-      }
-      false => 0
-    }
+    false => 0
   }
   _pg2564 := ((_pg2563 == "export-paper") || (_pg2563 == "peer-review-paper"))
   match _pg2564 {
@@ -7752,18 +7785,10 @@ main() @ ↑(↑(U₀)) := {
                               __pack(0, 0)
                             }
                             false => {
-                              _pg2626 := match (_pg2563 == "compile") {
+                              _pg2626 := match ((_pg2563 == "build-wasm32") || (_pg2563 == "compile-wasm32")) {
                                 true => {
-                                  _pg2570 := vec_new()
-                                  _pg2571 := compile_options(_pg2558, 2, _pg2570, "", "n_rt.h", "", "--rt")
-                                  _pg2576 := match _pg2571 {
-                                    Inputs(_pg2572, _pg2573, _pg2574, _pg2575) => {
-                                      compile_c_inputs(_pg2572, _pg2573, _pg2574, _pg2575)
-                                      __pack(0, 0)
-                                    }
-                                    _ => __pack(0, 0)
-                                  }
-                                  _pg2576
+                                  wasm32_build(_pg2558)
+                                  __pack(0, 0)
                                 }
                                 false => {
                                   _pg2577 := ((_pg2563 == "check") || (_pg2563 == "cad-json"))
@@ -7791,8 +7816,7 @@ main() @ ↑(↑(U₀)) := {
                                           _pg2587 := vec_get(_pg2584, 3)
                                           match (_pg2587 == "") {
                                             true => {
-                                              eprint("Missing <spec.n> input file")
-                                              exit_code(1)
+                                              nc_refute_cmd_hole("⊥ ∂Cmd[<spec.n> [-o <out.lean>] [--print-axioms]]")
                                               __pack(0, 0)
                                             }
                                             false => __pack(0, 0)
@@ -7848,8 +7872,7 @@ main() @ ↑(↑(U₀)) := {
                                               _pg2602 := vec_get(_pg2600, 2)
                                               match (_pg2602 == "") {
                                                 true => {
-                                                  eprint("Missing <spec.n> input file")
-                                                  exit_code(1)
+                                                  nc_refute_cmd_hole("⊥ ∂Cmd[<spec.n> [-o <out.tex>]]")
                                                   __pack(0, 0)
                                                 }
                                                 false => __pack(0, 0)
@@ -7897,10 +7920,9 @@ main() @ ↑(↑(U₀)) := {
                                             false => {
                                               _pg2622 := match (_pg2563 == "check-tex") {
                                                 true => {
-                                                  match (_pg2559 < 4) {
+                                                  match (_pg2559 != 4) {
                                                     true => {
-                                                      eprint("Usage: nc check-tex <paper.tex> <spec.n>")
-                                                      exit_code(1)
+                                                      nc_refute_cmd_hole("⊥ ∂Cmd[<paper.tex> <spec.n>]")
                                                       __pack(0, 0)
                                                     }
                                                     false => __pack(0, 0)

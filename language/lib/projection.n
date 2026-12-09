@@ -1,7 +1,8 @@
 # Generalized Shannon Source Coding — Reference 3D+time <-> 1D Projector Library
 #
 # Constructive Stage-10/12 verified implementation of the six-primitive Chu
-# projection codec anchored directly to language/AST.n (Laws 1-6).
+# projection codec anchored directly to language/AST.n (Laws 1-5, with Law 5A
+# Motif Minting and Law 5B Six-Primitive Alphabet Minimality & No Opaque Sublanguage).
 
 use "language/AST.n"
 
@@ -70,7 +71,7 @@ theory Shannon_Projection_Contract(stage 12) {
   theorem shadowed_or_duplicate_lift_refuted : Pi(in_ports : Pi(_ : Nat) => Bool) => Pi(seen_lifts : Pi(_ : Nat) => Bool) => Pi(v : Nat) => Sig(_ : Pi(_ : Eq(Bool, in_ports(v), btrue)) => Sig(_ : Eq(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inr(tt))) => Not.{0}(Eq(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inl(tt)))) => Pi(_ : Eq(Bool, seen_lifts(v), btrue)) => Not.{0}(Eq(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inl(tt))) = lam(in_ports) => lam(seen_lifts) => lam(v) => dpair(lam(h_in) => (let h_eq : Eq(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inr(tt)) = EqCong(Bool, Sum(Unit, Unit), lam(b) => bool_ind(lam(_) => Sum(Unit, Unit), b, inr(tt), bool_ind(lam(_) => Sum(Unit, Unit), seen_lifts(v), inr(tt), inl(tt))), in_ports(v), btrue, h_in) in dpair(h_eq, lam(h_ok) => inl_ne_inr(Unit, Unit, tt, tt, EqTrans(Sum(Unit, Unit), inl(tt), try_bind_lift(in_ports, seen_lifts, v), inr(tt), EqSym(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inl(tt), h_ok), h_eq)))), lam(h_seen) => (let h_step : Eq(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), bool_ind(lam(_) => Sum(Unit, Unit), in_ports(v), inr(tt), inr(tt))) = EqCong(Bool, Sum(Unit, Unit), lam(b) => bool_ind(lam(_) => Sum(Unit, Unit), in_ports(v), inr(tt), bool_ind(lam(_) => Sum(Unit, Unit), b, inr(tt), inl(tt))), seen_lifts(v), btrue, h_seen) in (let h_collapse : Eq(Sum(Unit, Unit), bool_ind(lam(_) => Sum(Unit, Unit), in_ports(v), inr(tt), inr(tt)), inr(tt)) = bool_ind(lam(b) => Eq(Sum(Unit, Unit), bool_ind(lam(_) => Sum(Unit, Unit), b, inr(tt), inr(tt)), inr(tt)), in_ports(v), refl, refl) in (let h_inr = EqTrans(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), bool_ind(lam(_) => Sum(Unit, Unit), in_ports(v), inr(tt), inr(tt)), inr(tt), h_step, h_collapse) in lam(h_ok) => inl_ne_inr(Unit, Unit, tt, tt, EqTrans(Sum(Unit, Unit), inl(tt), try_bind_lift(in_ports, seen_lifts, v), inr(tt), EqSym(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inl(tt), h_ok), h_inr))))))
   def le_one_to_pos : Pi(a : Nat) => Pi(_ : LE(succ(zero), a)) => LT(zero, a) = lam(a) => lam(h) => (let k = fst(h) in (let e = snd(h) in (let p1 : Eq(Nat, succ(add(k, zero)), succ(k)) = EqCong(Nat, Nat, lam(t) => succ(t), add(k, zero), k, add_zero_r(k)) in (let p2 : Eq(Nat, succ(k), add(k, succ(zero))) = EqTrans(Nat, succ(k), succ(add(k, zero)), add(k, succ(zero)), EqSym(Nat, succ(add(k, zero)), succ(k), p1), EqSym(Nat, add(k, succ(zero)), succ(add(k, zero)), add_succ_r(k, zero))) in dpair(k, EqTrans(Nat, succ(add(k, zero)), add(k, succ(zero)), a, EqTrans(Nat, succ(add(k, zero)), succ(k), add(k, succ(zero)), p1, p2), e))))))
   theorem nondegenerate_wired_span_and_shuffle_penalty : Pi(W_boundary : Nat) => Pi(W_internal : Nat) => Pi(m : Nat) => Pi(n : Nat) => Pi(_ : LE(succ(zero), W_boundary)) => Pi(_ : LE(succ(zero), m)) => Pi(_ : LE(succ(zero), n)) => Sig(_ : LT(zero, add(W_boundary, W_internal))) => Sig(_ : Not.{0}(Eq(Nat, add(W_boundary, W_internal), zero))) => LT(add(W_boundary, W_internal), add(add(W_boundary, W_internal), mul(m, n))) = lam(W_boundary) => lam(W_internal) => lam(m) => lam(n) => lam(h_wb) => lam(hm) => lam(hn) => (let h_pos : LT(zero, add(W_boundary, W_internal)) = pos_add_any(W_boundary, W_internal, le_one_to_pos(W_boundary, h_wb)) in dpair(h_pos, dpair(lam(h_zero) => zero_ne_succ(add(fst(h_pos), zero), EqSym(Nat, succ(add(fst(h_pos), zero)), zero, EqTrans(Nat, succ(add(fst(h_pos), zero)), add(W_boundary, W_internal), zero, snd(h_pos), h_zero))), contiguous_beats_shuffled_nat(add(W_boundary, W_internal), m, n, hm, hn))))
-  theorem transparent_exec_strings_preserve_law6_soundness : Pi(T : TransparentCodec) => Pi(L_raw : Nat) => Pi(_ : LT(zero, L_raw)) => Sig(_ : Pi(s : T.Sym) => Sig(_ : Eq(Nat, T.sym_opaque_bytes(s), zero)) => Not.{0}(Eq(Nat, T.sym_opaque_bytes(s), L_raw))) => Sig(_ : LT(L_raw, add(L_raw, L_raw))) => Pi(extra_ops : Nat) => Pi(_ : LE(add(six, extra_ops), six)) => Not.{0}(LT(zero, extra_ops)) = lam(T) => lam(L_raw) => lam(h_pos) => dpair(lam(s) => (let gp = grounded_symbol_has_zero_opaque_payload(T, s) in dpair(fst(gp), lam(h_eq_raw) => (snd(gp))(eq_ind(Nat, L_raw, lam(w) => lam(_) => LT(zero, w), h_pos, T.sym_opaque_bytes(s), EqSym(Nat, T.sym_opaque_bytes(s), L_raw, h_eq_raw))))), dpair(snd((snd(opaque_sublanguage_smuggling_refuted))(L_raw, h_pos)), snd(alphabet_minimality_refutes_extra_ops)))
+  theorem transparent_exec_strings_preserve_law5b_soundness : Pi(T : TransparentCodec) => Pi(L_raw : Nat) => Pi(_ : LT(zero, L_raw)) => Sig(_ : Pi(s : T.Sym) => Sig(_ : Eq(Nat, T.sym_opaque_bytes(s), zero)) => Not.{0}(Eq(Nat, T.sym_opaque_bytes(s), L_raw))) => Sig(_ : LT(L_raw, add(L_raw, L_raw))) => Pi(extra_ops : Nat) => Pi(_ : LE(add(six, extra_ops), six)) => Not.{0}(LT(zero, extra_ops)) = lam(T) => lam(L_raw) => lam(h_pos) => dpair(lam(s) => (let gp = grounded_symbol_has_zero_opaque_payload(T, s) in dpair(fst(gp), lam(h_eq_raw) => (snd(gp))(eq_ind(Nat, L_raw, lam(w) => lam(_) => LT(zero, w), h_pos, T.sym_opaque_bytes(s), EqSym(Nat, T.sym_opaque_bytes(s), L_raw, h_eq_raw))))), dpair(snd((snd(opaque_sublanguage_smuggling_refuted))(L_raw, h_pos)), snd(alphabet_minimality_refutes_extra_ops)))
   record Shannon_Projection_Impl_Anchors : U(0) {
     gsscShuffleSos : cad_prop("Shannon_Projection_HQ.shuffle_penalty_sos"),
     gsscInlineSos : cad_prop("Shannon_Projection_HQ.inlining_span_drop_sos"),
@@ -85,7 +86,7 @@ theory Shannon_Projection_Contract(stage 12) {
     interleavedExact : cad_prop("Shannon_Projection_Impl_HQ.interleaved_branch_penalty_exact"),
     interleavedSos : cad_prop("Shannon_Projection_Impl_HQ.interleaved_branch_penalty_sos")
   }
-  unconditional theorem shannon_projection_impl_soundness : Sig(_ : Shannon_Projection_Impl_Anchors) => Sig(_ : Pi(L : LinearizedDAGCodec) => Sig(_ : Pi(g : L.codec.IR) => Eq(Sum(L.codec.IR, L.codec.Err), bind_codec_res(L.codec.IR, L.codec.IR, L.codec.Err, L.fold_dup(L.linearize(g)), lam(g1) => L.codec.parse_fn(L.codec.print_fn(g1))), inl(g))) => Sig(_ : Pi(g1 : L.codec.IR) => Pi(g2 : L.codec.IR) => Pi(_ : Eq(L.LinPG, L.linearize(g1), L.linearize(g2))) => Eq(L.codec.IR, g1, g2)) => Pi(pg : L.LinPG) => Pi(e : L.codec.Err) => Pi(_ : Eq(Sum(L.codec.IR, L.codec.Err), L.fold_dup(pg), inr(e))) => Not.{0}(Sig(g : L.codec.IR) => Eq(L.LinPG, pg, L.linearize(g)))) => Sig(_ : Pi(in_ports : Pi(_ : Nat) => Bool) => Pi(seen_lifts : Pi(_ : Nat) => Bool) => Pi(v : Nat) => Sig(_ : Pi(_ : Eq(Bool, in_ports(v), btrue)) => Sig(_ : Eq(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inr(tt))) => Not.{0}(Eq(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inl(tt)))) => Pi(_ : Eq(Bool, seen_lifts(v), btrue)) => Not.{0}(Eq(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inl(tt)))) => Sig(_ : Pi(W_boundary : Nat) => Pi(W_internal : Nat) => Pi(m : Nat) => Pi(n : Nat) => Pi(_ : LE(succ(zero), W_boundary)) => Pi(_ : LE(succ(zero), m)) => Pi(_ : LE(succ(zero), n)) => Sig(_ : LT(zero, add(W_boundary, W_internal))) => Sig(_ : Not.{0}(Eq(Nat, add(W_boundary, W_internal), zero))) => LT(add(W_boundary, W_internal), add(add(W_boundary, W_internal), mul(m, n)))) => Pi(T : TransparentCodec) => Pi(L_raw : Nat) => Pi(_ : LT(zero, L_raw)) => Sig(_ : Pi(s : T.Sym) => Sig(_ : Eq(Nat, T.sym_opaque_bytes(s), zero)) => Not.{0}(Eq(Nat, T.sym_opaque_bytes(s), L_raw))) => Sig(_ : LT(L_raw, add(L_raw, L_raw))) => Pi(extra_ops : Nat) => Pi(_ : LE(add(six, extra_ops), six)) => Not.{0}(LT(zero, extra_ops)) = dpair(Shannon_Projection_Impl_Anchors { gsscShuffleSos = cad_wit("Shannon_Projection_HQ.shuffle_penalty_sos"), gsscInlineSos = cad_wit("Shannon_Projection_HQ.inlining_span_drop_sos"), gsscLiftSos = cad_wit("Shannon_Projection_HQ.lift_sharing_savings_sos"), gsscAlphaSos = cad_wit("Shannon_Projection_HQ.alphabet_inflation_sos"), gsscHexSos = cad_wit("Shannon_Projection_HQ.opaque_hex_inflation_sos"), dupFoldExact = cad_wit("Shannon_Projection_Impl_HQ.dup_fold_wire_drop_exact"), dupFanoutSos = cad_wit("Shannon_Projection_Impl_HQ.dup_fanout_at_least_two_sos"), scopeGrowthExact = cad_wit("Shannon_Projection_Impl_HQ.disjoint_scope_growth_exact"), scopeGrowthSos = cad_wit("Shannon_Projection_Impl_HQ.disjoint_scope_growth_sos"), nondegSpanSos = cad_wit("Shannon_Projection_Impl_HQ.nondegenerate_contig_span_sos"), interleavedExact = cad_wit("Shannon_Projection_Impl_HQ.interleaved_branch_penalty_exact"), interleavedSos = cad_wit("Shannon_Projection_Impl_HQ.interleaved_branch_penalty_sos") }, dpair(linear_dag_roundtrip_and_refutation, dpair(shadowed_or_duplicate_lift_refuted, dpair(nondegenerate_wired_span_and_shuffle_penalty, transparent_exec_strings_preserve_law6_soundness))))
+  unconditional theorem shannon_projection_impl_soundness : Sig(_ : Shannon_Projection_Impl_Anchors) => Sig(_ : Pi(L : LinearizedDAGCodec) => Sig(_ : Pi(g : L.codec.IR) => Eq(Sum(L.codec.IR, L.codec.Err), bind_codec_res(L.codec.IR, L.codec.IR, L.codec.Err, L.fold_dup(L.linearize(g)), lam(g1) => L.codec.parse_fn(L.codec.print_fn(g1))), inl(g))) => Sig(_ : Pi(g1 : L.codec.IR) => Pi(g2 : L.codec.IR) => Pi(_ : Eq(L.LinPG, L.linearize(g1), L.linearize(g2))) => Eq(L.codec.IR, g1, g2)) => Pi(pg : L.LinPG) => Pi(e : L.codec.Err) => Pi(_ : Eq(Sum(L.codec.IR, L.codec.Err), L.fold_dup(pg), inr(e))) => Not.{0}(Sig(g : L.codec.IR) => Eq(L.LinPG, pg, L.linearize(g)))) => Sig(_ : Pi(in_ports : Pi(_ : Nat) => Bool) => Pi(seen_lifts : Pi(_ : Nat) => Bool) => Pi(v : Nat) => Sig(_ : Pi(_ : Eq(Bool, in_ports(v), btrue)) => Sig(_ : Eq(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inr(tt))) => Not.{0}(Eq(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inl(tt)))) => Pi(_ : Eq(Bool, seen_lifts(v), btrue)) => Not.{0}(Eq(Sum(Unit, Unit), try_bind_lift(in_ports, seen_lifts, v), inl(tt)))) => Sig(_ : Pi(W_boundary : Nat) => Pi(W_internal : Nat) => Pi(m : Nat) => Pi(n : Nat) => Pi(_ : LE(succ(zero), W_boundary)) => Pi(_ : LE(succ(zero), m)) => Pi(_ : LE(succ(zero), n)) => Sig(_ : LT(zero, add(W_boundary, W_internal))) => Sig(_ : Not.{0}(Eq(Nat, add(W_boundary, W_internal), zero))) => LT(add(W_boundary, W_internal), add(add(W_boundary, W_internal), mul(m, n)))) => Pi(T : TransparentCodec) => Pi(L_raw : Nat) => Pi(_ : LT(zero, L_raw)) => Sig(_ : Pi(s : T.Sym) => Sig(_ : Eq(Nat, T.sym_opaque_bytes(s), zero)) => Not.{0}(Eq(Nat, T.sym_opaque_bytes(s), L_raw))) => Sig(_ : LT(L_raw, add(L_raw, L_raw))) => Pi(extra_ops : Nat) => Pi(_ : LE(add(six, extra_ops), six)) => Not.{0}(LT(zero, extra_ops)) = dpair(Shannon_Projection_Impl_Anchors { gsscShuffleSos = cad_wit("Shannon_Projection_HQ.shuffle_penalty_sos"), gsscInlineSos = cad_wit("Shannon_Projection_HQ.inlining_span_drop_sos"), gsscLiftSos = cad_wit("Shannon_Projection_HQ.lift_sharing_savings_sos"), gsscAlphaSos = cad_wit("Shannon_Projection_HQ.alphabet_inflation_sos"), gsscHexSos = cad_wit("Shannon_Projection_HQ.opaque_hex_inflation_sos"), dupFoldExact = cad_wit("Shannon_Projection_Impl_HQ.dup_fold_wire_drop_exact"), dupFanoutSos = cad_wit("Shannon_Projection_Impl_HQ.dup_fanout_at_least_two_sos"), scopeGrowthExact = cad_wit("Shannon_Projection_Impl_HQ.disjoint_scope_growth_exact"), scopeGrowthSos = cad_wit("Shannon_Projection_Impl_HQ.disjoint_scope_growth_sos"), nondegSpanSos = cad_wit("Shannon_Projection_Impl_HQ.nondegenerate_contig_span_sos"), interleavedExact = cad_wit("Shannon_Projection_Impl_HQ.interleaved_branch_penalty_exact"), interleavedSos = cad_wit("Shannon_Projection_Impl_HQ.interleaved_branch_penalty_sos") }, dpair(linear_dag_roundtrip_and_refutation, dpair(shadowed_or_duplicate_lift_refuted, dpair(nondegenerate_wired_span_and_shuffle_penalty, transparent_exec_strings_preserve_law5b_soundness))))
   probe_paradox impl_shadowed_input_accepted_blocked : Pi(seen : Pi(_ : Nat) => Bool) => Pi(v : Nat) => Eq(Sum(Unit, Unit), try_bind_lift(lam(_) => btrue, seen, v), inl(tt)) = lam(seen) => lam(v) => refl
   probe_paradox impl_zero_wired_span_blocked : Pi(wb : Nat) => Pi(wi : Nat) => Eq(Nat, add(succ(wb), wi), zero) = lam(wb) => lam(wi) => refl
   probe_paradox impl_forged_linear_fold_blocked : Pi(IR : U(0)) => Pi(Err : U(0)) => Pi(g : IR) => Pi(e : Err) => Eq(Sum(IR, Err), inr(e), inl(g)) = lam(IR) => lam(Err) => lam(g) => lam(e) => refl
@@ -571,7 +572,7 @@ sh_parse_pg_up_op(s, p_after_up, n) @ ↑(↑(U₀)) := {
                       match ((str_len(ch_nm) == 0) || sh_is_forbidden_kw(ch_nm)) {
                         true => sh_err(("invalid sealed chip name inside ↑[stage, 𝒩[...]] at byte " + int_to_str(p_id_end)))
                         _ => match sh_is_opaque_sublanguage_sym_ex(ch_nm, true) {
-                          true => sh_err((("Law 6 structural transparency violation: opaque hex-encoded sub-language symbol '" + ch_nm) + "'"))
+                          true => sh_err((("Law 5B structural transparency violation: opaque hex-encoded sub-language symbol '" + ch_nm) + "'"))
                           _ => {
                             r_rb1 := sh_expect(s, p_id_end, n, "]")
                             match map_get(r_rb1, "ok") {
@@ -685,7 +686,7 @@ sh_parse_pg_op(s, p, n) @ ↑(↑(U₀)) := {
                           sh_err(("expected symbol inside 𝒩[...] at byte " + int_to_str(_pg95)))
                         }
                         _ => match sh_is_opaque_sublanguage_sym_ex(_pg94, true) {
-                          true => sh_err((("Law 6 structural transparency violation: opaque hex-encoded sub-language symbol '" + _pg94) + "'"))
+                          true => sh_err((("Law 5B structural transparency violation: opaque hex-encoded sub-language symbol '" + _pg94) + "'"))
                           _ => {
                             _pg96 := vec_get(_pg93, 0)
                             _pg97 := sh_expect(s, _pg96, n, "]")
@@ -932,7 +933,7 @@ sh_parse_pg_chip(s, p, n) @ ↑(↑(U₀)) := {
                                       _pg206 := vec_get(_pg186, 1)
                                       _pg207 := vec_get(_pg193, 1)
                                       _pg208 := sh_make_chip(_pg204, _pg205, _pg206, _pg207, _pg194, _pg195)
-                                      _pg209 := sh_validate_chip_law6(_pg208)
+                                      _pg209 := sh_validate_chip_law5b(_pg208)
                                       _pg210 := map_get(_pg209, "ok")
                                       match _pg210 {
                                         true => {
@@ -1093,7 +1094,7 @@ parse_port_graph(src) @ ↑(↑(U₀)) := {
   match _pg221 {
     true => {
       _pg222 := map_get(_pg220, "val")
-      _pg223 := sh_validate_module_law6(_pg222)
+      _pg223 := sh_validate_module_law5b(_pg222)
       _pg224 := map_get(_pg223, "ok")
       match _pg224 {
         true => sh_ok(sh_fold_dup_chips(_pg222))
@@ -2308,35 +2309,35 @@ sh_is_opaque_sublanguage_sym_ex(word, allow_exec_lit) @ U₀ := match sh_starts_
 
 sh_is_opaque_sublanguage_sym(word) @ U₀ := sh_is_opaque_sublanguage_sym_ex(word, true)
 
-sh_validate_ports_law6(ports, i, n) @ ↑(↑(U₀)) := match (i >= n) {
+sh_validate_ports_law5b(ports, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => sh_ok(0)
   _ => {
     _pg522 := vec_get(ports, i)
     _pg523 := map_get(_pg522, "name")
     match sh_is_opaque_sublanguage_sym_ex(_pg523, false) {
-      true => sh_err((("Law 6 structural transparency violation: opaque hex-encoded sub-language port '" + _pg523) + "'"))
-      _ => sh_validate_ports_law6(ports, (i + 1), n)
+      true => sh_err((("Law 5B structural transparency violation: opaque hex-encoded sub-language port '" + _pg523) + "'"))
+      _ => sh_validate_ports_law5b(ports, (i + 1), n)
     }
   }
 }
 
-sh_validate_nodes_law6(nodes, i, n, allow_exec_lit) @ ↑(↑(U₀)) := match (i >= n) {
+sh_validate_nodes_law5b(nodes, i, n, allow_exec_lit) @ ↑(↑(U₀)) := match (i >= n) {
   true => sh_ok(0)
   _ => {
     _pg524 := vec_get(nodes, i)
     _pg525 := map_get(_pg524, "id")
     match sh_is_opaque_sublanguage_sym_ex(_pg525, false) {
-      true => sh_err((("Law 6 structural transparency violation: opaque hex-encoded sub-language node id '" + _pg525) + "'"))
+      true => sh_err((("Law 5B structural transparency violation: opaque hex-encoded sub-language node id '" + _pg525) + "'"))
       _ => {
         _pg526 := map_get(_pg524, "ins")
         _pg527 := vec_len(_pg526)
-        _pg528 := sh_validate_ports_law6(_pg526, 0, _pg527)
+        _pg528 := sh_validate_ports_law5b(_pg526, 0, _pg527)
         _pg529 := map_get(_pg528, "ok")
         match _pg529 {
           true => {
             _pg530 := map_get(_pg524, "outs")
             _pg531 := vec_len(_pg530)
-            _pg532 := sh_validate_ports_law6(_pg530, 0, _pg531)
+            _pg532 := sh_validate_ports_law5b(_pg530, 0, _pg531)
             _pg533 := map_get(_pg532, "ok")
             match _pg533 {
               true => {
@@ -2345,8 +2346,8 @@ sh_validate_nodes_law6(nodes, i, n, allow_exec_lit) @ ↑(↑(U₀)) := match (i
                   true => {
                     _pg535 := map_get(_pg524, "arg")
                     match sh_is_opaque_sublanguage_sym_ex(_pg535, allow_exec_lit) {
-                      true => sh_err((("Law 6 structural transparency violation: opaque hex-encoded sub-language symbol '" + _pg535) + "'"))
-                      _ => sh_validate_nodes_law6(nodes, (i + 1), n, allow_exec_lit)
+                      true => sh_err((("Law 5B structural transparency violation: opaque hex-encoded sub-language symbol '" + _pg535) + "'"))
+                      _ => sh_validate_nodes_law5b(nodes, (i + 1), n, allow_exec_lit)
                     }
                   }
                   _ => match ((_pg534 == "↑𝒩") || (_pg534 == "↑𝒩⊥")) {
@@ -2355,11 +2356,11 @@ sh_validate_nodes_law6(nodes, i, n, allow_exec_lit) @ ↑(↑(U₀)) := match (i
                       ci := sh_find_byte(raw_arg, 44, 0, str_len(raw_arg))
                       ch_sym := str_slice(raw_arg, (ci + 1), str_len(raw_arg))
                       match sh_is_opaque_sublanguage_sym_ex(ch_sym, allow_exec_lit) {
-                        true => sh_err((("Law 6 structural transparency violation: opaque hex-encoded sub-language symbol '" + ch_sym) + "'"))
-                        _ => sh_validate_nodes_law6(nodes, (i + 1), n, allow_exec_lit)
+                        true => sh_err((("Law 5B structural transparency violation: opaque hex-encoded sub-language symbol '" + ch_sym) + "'"))
+                        _ => sh_validate_nodes_law5b(nodes, (i + 1), n, allow_exec_lit)
                       }
                     }
-                    _ => sh_validate_nodes_law6(nodes, (i + 1), n, allow_exec_lit)
+                    _ => sh_validate_nodes_law5b(nodes, (i + 1), n, allow_exec_lit)
                   }
                 }
               }
@@ -2373,26 +2374,26 @@ sh_validate_nodes_law6(nodes, i, n, allow_exec_lit) @ ↑(↑(U₀)) := match (i
   }
 }
 
-sh_validate_chip_law6_ex(ch, allow_exec_lit) @ ↑(↑(U₀)) := {
+sh_validate_chip_law5b_ex(ch, allow_exec_lit) @ ↑(↑(U₀)) := {
   _pg536 := map_get(ch, "name")
   match sh_is_opaque_sublanguage_sym_ex(_pg536, false) {
-    true => sh_err((("Law 6 structural transparency violation: opaque hex-encoded sub-language chip '" + _pg536) + "'"))
+    true => sh_err((("Law 5B structural transparency violation: opaque hex-encoded sub-language chip '" + _pg536) + "'"))
     _ => {
       _pg537 := map_get(ch, "ins")
       _pg538 := vec_len(_pg537)
-      _pg539 := sh_validate_ports_law6(_pg537, 0, _pg538)
+      _pg539 := sh_validate_ports_law5b(_pg537, 0, _pg538)
       _pg540 := map_get(_pg539, "ok")
       match _pg540 {
         true => {
           _pg541 := map_get(ch, "outs")
           _pg542 := vec_len(_pg541)
-          _pg543 := sh_validate_ports_law6(_pg541, 0, _pg542)
+          _pg543 := sh_validate_ports_law5b(_pg541, 0, _pg542)
           _pg544 := map_get(_pg543, "ok")
           match _pg544 {
             true => {
               _pg545 := map_get(ch, "nodes")
               _pg546 := vec_len(_pg545)
-              sh_validate_nodes_law6(_pg545, 0, _pg546, allow_exec_lit)
+              sh_validate_nodes_law5b(_pg545, 0, _pg546, allow_exec_lit)
             }
             _ => _pg543
           }
@@ -2403,13 +2404,13 @@ sh_validate_chip_law6_ex(ch, allow_exec_lit) @ ↑(↑(U₀)) := {
   }
 }
 
-sh_validate_chip_law6(ch) @ ↑(↑(U₀)) := {
+sh_validate_chip_law5b(ch) @ ↑(↑(U₀)) := {
   _pg547 := map_get(ch, "name")
   _pg548 := match sh_is_proof_chip_name(_pg547) {
     true => false
     _ => true
   }
-  sh_validate_chip_law6_ex(ch, _pg548)
+  sh_validate_chip_law5b_ex(ch, _pg548)
 }
 
 sh_any_proof_chip_loop(chips, i, n) @ ↑(↑(U₀)) := match (i >= n) {
@@ -2448,14 +2449,14 @@ sh_format_bad_tok(s, p) @ ↑(U₀) := {
 }
 
 sh_audit_bracket_end(s, p1, n) @ ↑(↑(U₀)) := match (p1 >= n) {
-  true => sh_err(("Law 5 alphabet minimality violation: unclosed '[' at byte " + int_to_str(p1)))
+  true => sh_err(("Law 5B alphabet minimality violation: unclosed '[' at byte " + int_to_str(p1)))
   _ => {
     _pg552 := str_byte_at(s, p1)
     match (_pg552 == 93) {
       true => sh_audit_whitelist_loop(s, (p1 + 1), n)
       _ => match (_pg552 == 35) {
-        true => sh_err(("Law 5 alphabet minimality violation: comment '#' forbidden inside '[...]' at byte " + int_to_str(p1)))
-        _ => sh_err(((("Law 5 alphabet minimality violation: non-whitelisted token '" + sh_format_bad_tok(s, p1)) + "' inside '[...]' at byte ") + int_to_str(p1)))
+        true => sh_err(("Law 5B alphabet minimality violation: comment '#' forbidden inside '[...]' at byte " + int_to_str(p1)))
+        _ => sh_err(((("Law 5B alphabet minimality violation: non-whitelisted token '" + sh_format_bad_tok(s, p1)) + "' inside '[...]' at byte ") + int_to_str(p1)))
       }
     }
   }
@@ -2481,14 +2482,14 @@ sh_audit_cross_stage_up_tail(s, p_after_int, n) @ ↑(↑(U₀)) := {
           p_end := vec_get(id_pair, 0)
           nm := vec_get(id_pair, 1)
           match (str_len(nm) == 0) {
-            true => sh_err(("Law 5 alphabet minimality violation: expected symbol inside 𝒩[...] at byte " + int_to_str(p_id)))
+            true => sh_err(("Law 5B alphabet minimality violation: expected symbol inside 𝒩[...] at byte " + int_to_str(p_id)))
             _ => match sh_is_forbidden_kw(nm) {
-              true => sh_err(((("Law 5 alphabet minimality violation: forbidden keyword '" + nm) + "' inside '[...]' at byte ") + int_to_str(p_id)))
+              true => sh_err(((("Law 5B alphabet minimality violation: forbidden keyword '" + nm) + "' inside '[...]' at byte ") + int_to_str(p_id)))
               _ => match sh_is_opaque_sublanguage_sym(nm) {
-                true => sh_err(((("Law 6 structural transparency violation: opaque hex-encoded sub-language symbol '" + nm) + "' inside '[...]' at byte ") + int_to_str(p_id)))
+                true => sh_err(((("Law 5B structural transparency violation: opaque hex-encoded sub-language symbol '" + nm) + "' inside '[...]' at byte ") + int_to_str(p_id)))
                 _ => match ((p_end < n) && (str_byte_at(s, p_end) == 93)) {
                   true => sh_audit_bracket_end(s, sh_skip_ws_no_comment(s, (p_end + 1), n), n)
-                  _ => sh_err(("Law 5 alphabet minimality violation: unclosed '𝒩[...]' at byte " + int_to_str(p_end)))
+                  _ => sh_err(("Law 5B alphabet minimality violation: unclosed '𝒩[...]' at byte " + int_to_str(p_end)))
                 }
               }
             }
@@ -2502,11 +2503,11 @@ sh_audit_cross_stage_up_tail(s, p_after_int, n) @ ↑(↑(U₀)) := {
 }
 
 sh_audit_bracket_content(s, p, n) @ ↑(↑(U₀)) := match (p >= n) {
-  true => sh_err(("Law 5 alphabet minimality violation: unclosed '[' at byte " + int_to_str(p)))
+  true => sh_err(("Law 5B alphabet minimality violation: unclosed '[' at byte " + int_to_str(p)))
   _ => {
     _pg553 := str_byte_at(s, p)
     match (_pg553 == 35) {
-      true => sh_err(("Law 5 alphabet minimality violation: comment '#' forbidden inside '[...]' at byte " + int_to_str(p)))
+      true => sh_err(("Law 5B alphabet minimality violation: comment '#' forbidden inside '[...]' at byte " + int_to_str(p)))
       _ => match sh_is_digit(_pg553) {
         true => sh_audit_cross_stage_up_tail(s, sh_scan_int_end(s, p, n), n)
         _ => match sh_starts_at(s, p, "⊤₀") {
@@ -2518,14 +2519,14 @@ sh_audit_bracket_content(s, p, n) @ ↑(↑(U₀)) := match (p >= n) {
                 _pg554 := sh_scan_ident_tail(s, (p + 1), n)
                 _pg555 := str_slice(s, p, _pg554)
                 match sh_is_forbidden_kw(_pg555) {
-                  true => sh_err(((("Law 5 alphabet minimality violation: forbidden keyword '" + _pg555) + "' inside '[...]' at byte ") + int_to_str(p)))
+                  true => sh_err(((("Law 5B alphabet minimality violation: forbidden keyword '" + _pg555) + "' inside '[...]' at byte ") + int_to_str(p)))
                   _ => match sh_is_opaque_sublanguage_sym(_pg555) {
-                    true => sh_err(((("Law 6 structural transparency violation: opaque hex-encoded sub-language symbol '" + _pg555) + "' inside '[...]' at byte ") + int_to_str(p)))
+                    true => sh_err(((("Law 5B structural transparency violation: opaque hex-encoded sub-language symbol '" + _pg555) + "' inside '[...]' at byte ") + int_to_str(p)))
                     _ => sh_audit_bracket_end(s, _pg554, n)
                   }
                 }
               }
-              _ => sh_err(((("Law 5 alphabet minimality violation: non-whitelisted token '" + sh_format_bad_tok(s, p)) + "' inside '[...]' at byte ") + int_to_str(p)))
+              _ => sh_err(((("Law 5B alphabet minimality violation: non-whitelisted token '" + sh_format_bad_tok(s, p)) + "' inside '[...]' at byte ") + int_to_str(p)))
             }
           }
         }
@@ -2549,7 +2550,7 @@ sh_audit_whitelist_loop(s, p, n) @ ↑(↑(U₀)) := match (p >= n) {
             _ => match (_pg556 == 91) {
               true => sh_audit_bracket_content(s, (p + 1), n)
               _ => match (_pg556 == 93) {
-                true => sh_err(("Law 5 alphabet minimality violation: unmatched ']' at byte " + int_to_str(p)))
+                true => sh_err(("Law 5B alphabet minimality violation: unmatched ']' at byte " + int_to_str(p)))
                 _ => match (_pg556 == 44) {
                   true => sh_audit_whitelist_loop(s, (p + 1), n)
                   _ => match sh_is_digit(_pg556) {
@@ -2581,14 +2582,14 @@ sh_audit_whitelist_loop(s, p, n) @ ↑(↑(U₀)) := match (p >= n) {
                                               _pg557 := sh_scan_ident_tail(s, (p + 1), n)
                                               _pg558 := str_slice(s, p, _pg557)
                                               match sh_is_forbidden_kw(_pg558) {
-                                                true => sh_err(((("Law 5 alphabet minimality violation: forbidden keyword '" + _pg558) + "' at byte ") + int_to_str(p)))
+                                                true => sh_err(((("Law 5B alphabet minimality violation: forbidden keyword '" + _pg558) + "' at byte ") + int_to_str(p)))
                                                 _ => match sh_is_opaque_sublanguage_sym_ex(_pg558, false) {
-                                                  true => sh_err(((("Law 6 structural transparency violation: opaque hex-encoded sub-language symbol '" + _pg558) + "' at byte ") + int_to_str(p)))
+                                                  true => sh_err(((("Law 5B structural transparency violation: opaque hex-encoded sub-language symbol '" + _pg558) + "' at byte ") + int_to_str(p)))
                                                   _ => sh_audit_whitelist_loop(s, _pg557, n)
                                                 }
                                               }
                                             }
-                                            _ => sh_err(((("Law 5 alphabet minimality violation: non-whitelisted token '" + sh_format_bad_tok(s, p)) + "' at byte ") + int_to_str(p)))
+                                            _ => sh_err(((("Law 5B alphabet minimality violation: non-whitelisted token '" + sh_format_bad_tok(s, p)) + "' at byte ") + int_to_str(p)))
                                           }
                                         }
                                       }
@@ -3797,7 +3798,7 @@ sh_parse_ast_loop(s, p, n, sym_map, acc) @ ↑(↑(U₀)) := {
         true => {
           _pg946 := map_get(_pg944, "val")
           _pg947 := vec_get(_pg946, 1)
-          _pg948 := sh_validate_chip_law6(_pg947)
+          _pg948 := sh_validate_chip_law5b(_pg947)
           _pg949 := map_get(_pg948, "ok")
           match _pg949 {
             true => {
@@ -3826,7 +3827,7 @@ parse_ast(ast_text) @ ↑(↑(U₀)) := {
       match _pg956 {
         true => {
           _pg957 := map_get(_pg955, "val")
-          _pg958 := sh_validate_module_law6(_pg957)
+          _pg958 := sh_validate_module_law5b(_pg957)
           _pg959 := map_get(_pg958, "ok")
           match _pg959 {
             true => _pg955
@@ -5128,7 +5129,7 @@ sh_v2_check_exec_lit_and_smuggle__loop_23(res, failed, i, n, nodes, cname, has_p
               _pg1351 := sh_v2_hex_is_valid(_pg1350)
               _pg1363 := match !_pg1351 {
                 true => {
-                  _pg1352 := sh_err((((("Law 6 structural transparency violation: malformed non-hex or odd-length Str literal '" + _pg1348) + "' in chip '") + cname) + "'"))
+                  _pg1352 := sh_err((((("Law 5B structural transparency violation: malformed non-hex or odd-length Str literal '" + _pg1348) + "' in chip '") + cname) + "'"))
                   _pg1353 := [_pg1352, true]
                   _pg1353
                 }
@@ -5140,7 +5141,7 @@ sh_v2_check_exec_lit_and_smuggle__loop_23(res, failed, i, n, nodes, cname, has_p
                       _pg1356 := sh_v2_smuggles_proof_sublang(_pg1355)
                       _pg1360 := match _pg1356 {
                         true => {
-                          _pg1357 := sh_err((((("Law 6 structural transparency violation: sibling chip '" + cname) + "' smuggles proof sub-language payload inside '") + _pg1348) + "'"))
+                          _pg1357 := sh_err((((("Law 5B structural transparency violation: sibling chip '" + cname) + "' smuggles proof sub-language payload inside '") + _pg1348) + "'"))
                           _pg1358 := [_pg1357, true]
                           _pg1358
                         }
@@ -5168,7 +5169,7 @@ sh_v2_check_exec_lit_and_smuggle__loop_23(res, failed, i, n, nodes, cname, has_p
                   _pg1365 := sh_v2_is_float_hex_valid(str_slice(_pg1348, 6, str_len(_pg1348)))
                   _pg1369 := match !_pg1365 {
                     true => {
-                      _pg1366 := sh_err((((("Law 6 structural transparency violation: non-numeric Float_ payload '" + _pg1348) + "' in chip '") + cname) + "'"))
+                      _pg1366 := sh_err((((("Law 5B structural transparency violation: non-numeric Float_ payload '" + _pg1348) + "' in chip '") + cname) + "'"))
                       _pg1367 := [_pg1366, true]
                       _pg1367
                     }
@@ -5186,7 +5187,7 @@ sh_v2_check_exec_lit_and_smuggle__loop_23(res, failed, i, n, nodes, cname, has_p
                       _pg1371 := sh_v2_is_case_sym_valid(_pg1348)
                       _pg1375 := match !_pg1371 {
                         true => {
-                          _pg1372 := sh_err((((("Law 6 structural transparency violation: malformed Case_ payload '" + _pg1348) + "' in chip '") + cname) + "'"))
+                          _pg1372 := sh_err((((("Law 5B structural transparency violation: malformed Case_ payload '" + _pg1348) + "' in chip '") + cname) + "'"))
                           _pg1373 := [_pg1372, true]
                           _pg1373
                         }
@@ -5204,7 +5205,7 @@ sh_v2_check_exec_lit_and_smuggle__loop_23(res, failed, i, n, nodes, cname, has_p
                           _pg1377 := sh_v2_is_int_sym_valid(_pg1348)
                           _pg1381 := match !_pg1377 {
                             true => {
-                              _pg1378 := sh_err((((("Law 6 structural transparency violation: non-decimal Int_ payload '" + _pg1348) + "' in chip '") + cname) + "'"))
+                              _pg1378 := sh_err((((("Law 5B structural transparency violation: non-decimal Int_ payload '" + _pg1348) + "' in chip '") + cname) + "'"))
                               _pg1379 := [_pg1378, true]
                               _pg1379
                             }
@@ -6255,14 +6256,14 @@ sh_v2_validate_module_graph(chips) @ ↑(↑(U₀)) := {
   _pg1695
 }
 
-sh_validate_module_law6__loop_60(res, failed, i, n, chips, has_proof) @ ↑(↑(U₀)) := {
+sh_validate_module_law5b__loop_60(res, failed, i, n, chips, has_proof) @ ↑(↑(U₀)) := {
   _pg1696 := ((i < n) && !failed)
   match _pg1696 {
     true => {
       _pg1697 := vec_get(chips, i)
       _pg1698 := map_get(_pg1697, "name")
       _pg1699 := sh_v2_is_proof_chip_name(_pg1698)
-      _pg1700 := sh_validate_chip_law6_ex(_pg1697, !_pg1699)
+      _pg1700 := sh_validate_chip_law5b_ex(_pg1697, !_pg1699)
       _pg1701 := map_get(_pg1700, "ok")
       _pg1710 := match !_pg1701 {
         true => {
@@ -6296,20 +6297,20 @@ sh_validate_module_law6__loop_60(res, failed, i, n, chips, has_proof) @ ↑(↑(
       }
       _pg1711 := vec_get(_pg1710, 0)
       _pg1712 := vec_get(_pg1710, 1)
-      sh_validate_module_law6__loop_60(_pg1711, _pg1712, (i + 1), n, chips, has_proof)
+      sh_validate_module_law5b__loop_60(_pg1711, _pg1712, (i + 1), n, chips, has_proof)
     }
     _ => [res, failed, i]
   }
 }
 
-sh_validate_module_law6(chips) @ ↑(↑(U₀)) := {
+sh_validate_module_law5b(chips) @ ↑(↑(U₀)) := {
   _pg1713 := sh_v2_validate_module_graph(chips)
   _pg1714 := map_get(_pg1713, "ok")
   match _pg1714 {
     true => {
       _pg1715 := vec_len(chips)
       _pg1716 := sh_any_proof_chip_loop(chips, 0, _pg1715)
-      _pg1717 := sh_validate_module_law6__loop_60(_pg1713, false, 0, _pg1715, chips, _pg1716)
+      _pg1717 := sh_validate_module_law5b__loop_60(_pg1713, false, 0, _pg1715, chips, _pg1716)
       _pg1718 := vec_get(_pg1717, 0)
       vec_get(_pg1717, 1)
       vec_get(_pg1717, 2)
@@ -6849,7 +6850,7 @@ measure_projection_metrics(chips) @ ↑(↑(U₀)) := {
 }
 
 # ============================================================================
-# Law 5 (symbol_minting_sound): Recurring Multi-Node Sub-DAG Motif Minting
+# Law 5A (symbol_minting_sound): Recurring Multi-Node Sub-DAG Motif Minting
 # and Lossless Inverse Expansion under Strict MDL Threshold Gating
 # ============================================================================
 
@@ -7278,7 +7279,7 @@ sh_motif_pick_best_loop(sig_list, i, n, exemplars, chips, nc, first_exec, chip_i
     motif_def_overhead := motif_cost
     arity := map_get(ex, "arity")
     hits := sh_motif_count_disjoint_hits_chips(chips, 0, nc, insert_idx, min_st, sig, chip_idx_map, chip_stage_map, 0)
-    # Strict Law 5 MDL threshold gate: hits * (motif_cost - 1) > motif_def_overhead AND net (node + wire) MDL gain > 0
+    # Strict Law 5A MDL threshold gate: hits * (motif_cost - 1) > motif_def_overhead AND net (node + wire) MDL gain > 0
     node_gain := ((hits * (motif_cost - 1)) - motif_def_overhead)
     wire_gain := ((hits * (motif_cost - 1)) - (arity + motif_cost))
     mdl_gain := (node_gain + wire_gain)
@@ -7531,7 +7532,7 @@ sh_mint_motifs_rounds(chips, round, max_rounds, minted_cnt) @ ↑(↑(U₀)) := 
         match (!strictly_smaller) {
           true => chips
           _ => {
-            v_res := sh_validate_module_law6(new_chips)
+            v_res := sh_validate_module_law5b(new_chips)
             match map_get(v_res, "ok") {
               true => sh_mint_motifs_rounds(new_chips, (round + 1), max_rounds, (minted_cnt + 1))
               _ => chips
@@ -7793,7 +7794,7 @@ sh_expand_motifs_rounds(chips, round, max_rounds, seq_box) @ ↑(↑(U₀)) := {
   match (vec_len(map_keys(motif_map)) == 0) {
     true => sh_ok(chips)
     _ => match (round >= max_rounds) {
-      true => sh_err("Law 5 motif expansion exceeded recursion bound")
+      true => sh_err("Law 5A motif expansion exceeded recursion bound")
       _ => {
         r := sh_expand_all_chips_once(chips, 0, vec_len(chips), motif_map, seq_box, vec_new(), 0)
         next_chips := vec_get(r, 0)
@@ -7820,7 +7821,7 @@ expand_motifs_ast(src) @ ↑(↑(U₀)) := {
         true => exp_res
         _ => {
           clean_chips := map_get(exp_res, "val")
-          v_res := sh_validate_module_law6(clean_chips)
+          v_res := sh_validate_module_law5b(clean_chips)
           match (!map_get(v_res, "ok")) {
             true => v_res
             _ => {

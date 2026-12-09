@@ -178,7 +178,7 @@ arch_tau_eff(a, measured_tau_us) @ U₀ := match (measured_tau_us >= 0) {
   _ => arch_tau(a)
 }
 
-arch_tau_at(a, taus) @ ↑↑(U₀) := match ((a >= 0) && (a < vec_len(taus))) {
+arch_tau_at(a, taus) @ ↑(↑(U₀)) := match ((a >= 0) && (a < vec_len(taus))) {
   true => arch_tau_eff(a, vec_get(taus, a))
   _ => arch_tau(a)
 }
@@ -233,7 +233,7 @@ eval_time_with_tau_us(a, tau_us, work_ops, span_ops, bytes_kb, div_pct, mem_gb) 
   _ => (arch_tau_eff(a, tau_us) + max3(ceil_div(span_ops, arch_s(a)), ceil_div(work_ops, eff_c(a, div_pct)), ceil_div(bytes_kb, arch_bw(a))))
 }
 
-eval_time_measured_us(a, taus, work_ops, span_ops, bytes_kb, div_pct, mem_gb) @ ↑↑(U₀) := eval_time_with_tau_us(a, arch_tau_at(a, taus), work_ops, span_ops, bytes_kb, div_pct, mem_gb)
+eval_time_measured_us(a, taus, work_ops, span_ops, bytes_kb, div_pct, mem_gb) @ ↑(↑(U₀)) := eval_time_with_tau_us(a, arch_tau_at(a, taus), work_ops, span_ops, bytes_kb, div_pct, mem_gb)
 
 eval_time_us(a, work_ops, span_ops, bytes_kb, div_pct, mem_gb) @ U₀ := eval_time_with_tau_us(a, arch_tau(a), work_ops, span_ops, bytes_kb, div_pct, mem_gb)
 
@@ -242,7 +242,7 @@ eval_cost_pd(a, t_us) @ U₀ := match (t_us >= 999999999999) {
   _ => ceil_div(((t_us * arch_cost_cents(a)) * 1000), 360)
 }
 
-best_fast_measured_loop(i, best_a, best_t, taus, w, d, kb, div, mem) @ ↑↑(U₀) := match (i >= 4) {
+best_fast_measured_loop(i, best_a, best_t, taus, w, d, kb, div, mem) @ ↑(↑(U₀)) := match (i >= 4) {
   true => best_a
   _ => {
     ti := eval_time_measured_us(i, taus, w, d, kb, div, mem)
@@ -253,7 +253,7 @@ best_fast_measured_loop(i, best_a, best_t, taus, w, d, kb, div, mem) @ ↑↑(U�
   }
 }
 
-best_fast_measured(taus, w, d, kb, div, mem) @ ↑↑(U₀) := best_fast_measured_loop(0, 0, eval_time_measured_us(0, taus, w, d, kb, div, mem), taus, w, d, kb, div, mem)
+best_fast_measured(taus, w, d, kb, div, mem) @ ↑(↑(U₀)) := best_fast_measured_loop(0, 0, eval_time_measured_us(0, taus, w, d, kb, div, mem), taus, w, d, kb, div, mem)
 
 best_fast_loop(i, best_a, best_t, w, d, kb, div, mem) @ U₀ := match (i >= 4) {
   true => best_a
@@ -265,7 +265,7 @@ best_fast_loop(i, best_a, best_t, w, d, kb, div, mem) @ U₀ := match (i >= 4) {
 
 best_fast(w, d, kb, div, mem) @ U₀ := best_fast_loop(0, 0, eval_time_us(0, w, d, kb, div, mem), w, d, kb, div, mem)
 
-best_cheap_measured_loop(i, best_a, best_c, taus, w, d, kb, div, mem) @ ↑↑(U₀) := match (i >= 4) {
+best_cheap_measured_loop(i, best_a, best_c, taus, w, d, kb, div, mem) @ ↑(↑(U₀)) := match (i >= 4) {
   true => best_a
   _ => {
     ci := eval_cost_pd(i, eval_time_measured_us(i, taus, w, d, kb, div, mem))
@@ -276,7 +276,7 @@ best_cheap_measured_loop(i, best_a, best_c, taus, w, d, kb, div, mem) @ ↑↑(U
   }
 }
 
-best_cheap_measured(taus, w, d, kb, div, mem) @ ↑↑(U₀) := best_cheap_measured_loop(0, 0, eval_cost_pd(0, eval_time_measured_us(0, taus, w, d, kb, div, mem)), taus, w, d, kb, div, mem)
+best_cheap_measured(taus, w, d, kb, div, mem) @ ↑(↑(U₀)) := best_cheap_measured_loop(0, 0, eval_cost_pd(0, eval_time_measured_us(0, taus, w, d, kb, div, mem)), taus, w, d, kb, div, mem)
 
 best_cheap_loop(i, best_a, best_c, w, d, kb, div, mem) @ U₀ := match (i >= 4) {
   true => best_a
@@ -288,7 +288,7 @@ best_cheap_loop(i, best_a, best_c, w, d, kb, div, mem) @ U₀ := match (i >= 4) 
 
 best_cheap(w, d, kb, div, mem) @ U₀ := best_cheap_loop(0, 0, eval_cost_pd(0, eval_time_us(0, w, d, kb, div, mem)), w, d, kb, div, mem)
 
-fmt_us(t) @ ↑↑(U₀) := match (t >= 999999999999) {
+fmt_us(t) @ ↑(↑(U₀)) := match (t >= 999999999999) {
   true => "OOM"
   _ => match (t >= 1000000) {
     true => (int_to_str((t / 1000)) + "ms")
@@ -312,7 +312,7 @@ parse_nat_or_neg1(s) @ U₀ := match (str_len(s) <= 0) {
   _ => parse_nat_loop(s, 0, str_len(s), 0)
 }
 
-measure_host_clock_tau_us() @ ↑↑(U₀) := {
+measure_host_clock_tau_us() @ ↑(↑(U₀)) := {
   tv0 := __alloc(32)
   tv1 := __alloc(32)
   __st64(tv0, 0)
@@ -342,7 +342,7 @@ measure_host_clock_tau_us() @ ↑↑(U₀) := {
   }
 }
 
-build_tau_profile(args, host_tau_us) @ ↑↑(U₀) := {
+build_tau_profile(args, host_tau_us) @ ↑(↑(U₀)) := {
   argc := vec_len(args)
   match ((argc >= 6) && (vec_get(args, 1) == "--tau")) {
     true => [parse_nat_or_neg1(vec_get(args, 2)), parse_nat_or_neg1(vec_get(args, 3)), parse_nat_or_neg1(vec_get(args, 4)), parse_nat_or_neg1(vec_get(args, 5))]
@@ -350,7 +350,7 @@ build_tau_profile(args, host_tau_us) @ ↑↑(U₀) := {
   }
 }
 
-run_case_measured(label, taus, w, d, kb, div, mem) @ ↑↑(U₀) := {
+run_case_measured(label, taus, w, d, kb, div, mem) @ ↑(↑(U₀)) := {
   print(("WORKLOAD: " + label))
   t0 := eval_time_measured_us(0, taus, w, d, kb, div, mem)
   t1 := eval_time_measured_us(1, taus, w, d, kb, div, mem)
@@ -364,12 +364,12 @@ run_case_measured(label, taus, w, d, kb, div, mem) @ ↑↑(U₀) := {
   0
 }
 
-run_case(label, w, d, kb, div, mem) @ ↑↑(U₀) := {
+run_case(label, w, d, kb, div, mem) @ ↑(↑(U₀)) := {
   taus := [arch_tau(0), arch_tau(1), arch_tau(2), arch_tau(3)]
   run_case_measured(label, taus, w, d, kb, div, mem)
 }
 
-find_metal_crossover_measured(taus, n) @ ↑↑(U₀) := match (n > 100000) {
+find_metal_crossover_measured(taus, n) @ ↑(↑(U₀)) := match (n > 100000) {
   true => n
   _ => match (eval_time_measured_us(1, taus, (n * 200), 200, ((n * 16) / 1024), 5, 1) < eval_time_measured_us(0, taus, (n * 200), 200, ((n * 16) / 1024), 5, 1)) {
     true => n
@@ -385,7 +385,7 @@ find_metal_crossover(n) @ U₀ := match (n > 100000) {
   }
 }
 
-find_h100_crossover_measured(taus, n) @ ↑↑(U₀) := match (n > 50000000) {
+find_h100_crossover_measured(taus, n) @ ↑(↑(U₀)) := match (n > 50000000) {
   true => n
   _ => match (eval_time_measured_us(3, taus, (n * 200), 200, ((n * 16) / 1024), 5, 1) < eval_time_measured_us(1, taus, (n * 200), 200, ((n * 16) / 1024), 5, 1)) {
     true => n
@@ -403,8 +403,8 @@ find_h100_crossover(n) @ U₀ := match (n > 50000000) {
 
 arch_args_valid(args) @ ↑(↑(U₀)) := {
   argc := vec_len(args)
-  match (argc == 1) {
-    true => true
+  match (argc < 2) {
+    true => false
     _ => match ((argc == 2) && (vec_get(args, 1) == "--self-test")) {
       true => true
       _ => match ((argc == 6) && (vec_get(args, 1) == "--tau")) {
@@ -437,7 +437,11 @@ main() @ ↑(↑(U₀)) := {
   match arch_args_valid(args) {
     true => run_router_bench(args)
     _ => {
-      print("⊥ ∂Cmd[--self-test | --tau <m4_cpu_us> <m4_metal_us> <r7a_us> <h100_us>]")
+      hole := match ((vec_len(args) >= 2) && (vec_get(args, 1) == "--tau")) {
+        true => "⊥ ∂Cmd[--tau <m4_cpu_us> <m4_metal_us> <r7a_us> <h100_us>]"
+        _ => "⊥ ∂Cmd[--self-test | --tau <m4_cpu_us> <m4_metal_us> <r7a_us> <h100_us>]"
+      }
+      print(hole)
       exit_code(1)
     }
   }

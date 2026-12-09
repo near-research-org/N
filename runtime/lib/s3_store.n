@@ -122,7 +122,7 @@ s3_trim_end(s, i) @ U₀ := match (i <= 0) {
   }
 }
 
-s3_trim(s) @ ↑↑(U₀) := {
+s3_trim(s) @ ↑(↑(U₀)) := {
   _pg2 := str_len(s)
   _pg3 := s3_trim_start(s, 0, _pg2)
   _pg4 := s3_trim_end(s, _pg2)
@@ -205,7 +205,7 @@ s3_digits_end(s, i, n) @ U₀ := match (i >= n) {
   }
 }
 
-s3_extract_json_str_from(text, key, from_pos) @ ↑↑(U₀) := {
+s3_extract_json_str_from(text, key, from_pos) @ ↑(↑(U₀)) := {
   _pg13 := (("\"" + key) + "\"")
   _pg14 := s3_find_sub_from(text, _pg13, from_pos)
   match (_pg14 < 0) {
@@ -228,7 +228,7 @@ s3_extract_json_str_from(text, key, from_pos) @ ↑↑(U₀) := {
   }
 }
 
-s3_extract_json_int_from(text, key, from_pos) @ ↑↑(U₀) := {
+s3_extract_json_int_from(text, key, from_pos) @ ↑(↑(U₀)) := {
   _pg19 := (("\"" + key) + "\"")
   _pg20 := s3_find_sub_from(text, _pg19, from_pos)
   match (_pg20 < 0) {
@@ -267,7 +267,7 @@ s3_etag_end(s, i, n) @ U₀ := match (i >= n) {
   }
 }
 
-s3_extract_etag(text) @ ↑↑(U₀) := {
+s3_extract_etag(text) @ ↑(↑(U₀)) := {
   _pg26 := s3_find_sub_from(text, "\"ETag\"", 0)
   match (_pg26 < 0) {
     true => ""
@@ -283,12 +283,12 @@ s3_extract_etag(text) @ ↑↑(U₀) := {
   }
 }
 
-s3_tmp_path(tag) @ ↑↑(U₀) := {
+s3_tmp_path(tag) @ ↑(↑(U₀)) := {
   _pg30 := rt_process_id()
   ((("/tmp/n3_s3_" + int_to_str(_pg30)) + "_") + tag)
 }
 
-s3_read_and_unlink(path) @ ↑↑(U₀) := {
+s3_read_and_unlink(path) @ ↑(↑(U₀)) := {
   _pg31 := read_file(path)
   rt_unlink(path)
   match is_nil(_pg31) {
@@ -297,7 +297,7 @@ s3_read_and_unlink(path) @ ↑↑(U₀) := {
   }
 }
 
-s3_aws_base_argv(op, bucket, key) @ ↑↑(U₀) := {
+s3_aws_base_argv(op, bucket, key) @ ↑(↑(U₀)) := {
   _pg32 := vec_new()
   vec_push(_pg32, "/usr/bin/env")
   vec_push(_pg32, s3_aws_bin())
@@ -312,13 +312,13 @@ s3_aws_base_argv(op, bucket, key) @ ↑↑(U₀) := {
   _pg32
 }
 
-s3_push2(v, a, b) @ ↑↑(U₀) := {
+s3_push2(v, a, b) @ ↑(↑(U₀)) := {
   vec_push(v, a)
   vec_push(v, b)
   v
 }
 
-s3_sha256_file(path) @ ↑↑(U₀) := {
+s3_sha256_file(path) @ ↑(↑(U₀)) := {
   _pg33 := file_exists(path)
   match _pg33 {
     true => {
@@ -342,9 +342,9 @@ s3_sha256_file(path) @ ↑↑(U₀) := {
   }
 }
 
-s3_make_shard(sid, h, decls, thms, saved) @ ↑↑(U₀) := [sid, h, decls, thms, saved]
+s3_make_shard(sid, h, decls, thms, saved) @ ↑(↑(U₀)) := [sid, h, decls, thms, saved]
 
-s3_parse_shards_loop(text, pos, out_vec) @ ↑↑(U₀) := {
+s3_parse_shards_loop(text, pos, out_vec) @ ↑(↑(U₀)) := {
   _pg40 := s3_find_sub_from(text, "\"shard_id\"", pos)
   match (_pg40 < 0) {
     true => out_vec
@@ -368,12 +368,12 @@ s3_parse_shards_loop(text, pos, out_vec) @ ↑↑(U₀) := {
   }
 }
 
-s3_parse_shards(text) @ ↑↑(U₀) := {
+s3_parse_shards(text) @ ↑(↑(U₀)) := {
   _pg49 := vec_new()
   s3_parse_shards_loop(text, 0, _pg49)
 }
 
-s3_shards_equal(a, b) @ ↑↑(U₀) := {
+s3_shards_equal(a, b) @ ↑(↑(U₀)) := {
   _pg50 := vec_get(a, 0)
   _pg51 := vec_get(b, 0)
   _pg54 := match (_pg50 == _pg51) {
@@ -410,7 +410,7 @@ s3_shards_equal(a, b) @ ↑↑(U₀) := {
   }
 }
 
-s3_find_shard_idx(shards, sid, i) @ ↑↑(U₀) := {
+s3_find_shard_idx(shards, sid, i) @ ↑(↑(U₀)) := {
   _pg63 := vec_len(shards)
   match (i >= _pg63) {
     true => -1
@@ -425,7 +425,7 @@ s3_find_shard_idx(shards, sid, i) @ ↑↑(U₀) := {
   }
 }
 
-s3_merge_shard_vec(dst, src, i) @ ↑↑(U₀) := {
+s3_merge_shard_vec(dst, src, i) @ ↑(↑(U₀)) := {
   _pg66 := vec_len(src)
   match (i >= _pg66) {
     true => 0
@@ -451,7 +451,7 @@ s3_merge_shard_vec(dst, src, i) @ ↑↑(U₀) := {
   }
 }
 
-s3_append_rest(src, i, out) @ ↑↑(U₀) := {
+s3_append_rest(src, i, out) @ ↑(↑(U₀)) := {
   _pg72 := vec_len(src)
   match (i >= _pg72) {
     true => out
@@ -463,7 +463,7 @@ s3_append_rest(src, i, out) @ ↑↑(U₀) := {
   }
 }
 
-s3_insert_sorted(sorted, rec, i, out) @ ↑↑(U₀) := {
+s3_insert_sorted(sorted, rec, i, out) @ ↑(↑(U₀)) := {
   _pg74 := vec_len(sorted)
   match (i >= _pg74) {
     true => {
@@ -488,7 +488,7 @@ s3_insert_sorted(sorted, rec, i, out) @ ↑↑(U₀) := {
   }
 }
 
-s3_sort_shards_loop(shards, i, acc) @ ↑↑(U₀) := {
+s3_sort_shards_loop(shards, i, acc) @ ↑(↑(U₀)) := {
   _pg78 := vec_len(shards)
   match (i >= _pg78) {
     true => acc
@@ -501,12 +501,12 @@ s3_sort_shards_loop(shards, i, acc) @ ↑↑(U₀) := {
   }
 }
 
-s3_sort_shards(shards) @ ↑↑(U₀) := {
+s3_sort_shards(shards) @ ↑(↑(U₀)) := {
   _pg82 := vec_new()
   s3_sort_shards_loop(shards, 0, _pg82)
 }
 
-s3_sum_tally_loop(shards, i, d_acc, t_acc, n_acc) @ ↑↑(U₀) := {
+s3_sum_tally_loop(shards, i, d_acc, t_acc, n_acc) @ ↑(↑(U₀)) := {
   _pg83 := vec_len(shards)
   match (i >= _pg83) {
     true => {
@@ -523,7 +523,7 @@ s3_sum_tally_loop(shards, i, d_acc, t_acc, n_acc) @ ↑↑(U₀) := {
   }
 }
 
-s3_format_shard_lines(shards, i, acc) @ ↑↑(U₀) := {
+s3_format_shard_lines(shards, i, acc) @ ↑(↑(U₀)) := {
   _pg89 := vec_len(shards)
   match (i >= _pg89) {
     true => acc
@@ -544,7 +544,7 @@ s3_format_shard_lines(shards, i, acc) @ ↑↑(U₀) := {
   }
 }
 
-s3_render_manifest(corpus, sorted_shards) @ ↑↑(U₀) := {
+s3_render_manifest(corpus, sorted_shards) @ ↑(↑(U₀)) := {
   _pg98 := s3_sum_tally_loop(sorted_shards, 0, 0, 0, 0)
   _pg99 := s3_format_shard_lines(sorted_shards, 0, "")
   _pg100 := vec_get(_pg98, 0)
@@ -554,7 +554,7 @@ s3_render_manifest(corpus, sorted_shards) @ ↑↑(U₀) := {
   (((("{\n  \"schema\": \"n3.s3.manifest.v1\",\n  \"corpus\": \"" + corpus) + "\",\n  \"shards\": {\n") + _pg99) + (((((((("  },\n  \"tally\": {\n    \"shard_count\": " + int_to_str(_pg100)) + ",\n    \"declarations\": ") + int_to_str(_pg101)) + ",\n    \"theorems\": ") + int_to_str(_pg102)) + ",\n    \"nodes_saved\": ") + int_to_str(_pg103)) + "\n  }\n}\n"))
 }
 
-s3_head_blob(bucket, digest) @ ↑↑(U₀) := match s3_is_valid_sha256(digest) {
+s3_head_blob(bucket, digest) @ ↑(↑(U₀)) := match s3_is_valid_sha256(digest) {
   true => {
     _pg104 := s3_tmp_path("head.log")
     _pg105 := s3_aws_base_argv("head-object", bucket, ("blobs/" + digest))
@@ -565,7 +565,7 @@ s3_head_blob(bucket, digest) @ ↑↑(U₀) := match s3_is_valid_sha256(digest) 
   _ => false
 }
 
-s3_cmd_put_blob(file_path, bucket) @ ↑↑(U₀) := {
+s3_cmd_put_blob(file_path, bucket) @ ↑(↑(U₀)) := {
   _pg107 := s3_sha256_file(file_path)
   match (str_len(_pg107) == 64) {
     true => {
@@ -612,7 +612,7 @@ s3_cmd_put_blob(file_path, bucket) @ ↑↑(U₀) := {
   }
 }
 
-s3_cmd_get_blob(digest, out_path, bucket) @ ↑↑(U₀) := match s3_is_valid_sha256(digest) {
+s3_cmd_get_blob(digest, out_path, bucket) @ ↑(↑(U₀)) := match s3_is_valid_sha256(digest) {
   true => {
     _pg115 := s3_tmp_path("get.log")
     _pg116 := ("blobs/" + digest)
@@ -647,7 +647,7 @@ s3_cmd_get_blob(digest, out_path, bucket) @ ↑↑(U₀) := match s3_is_valid_sh
   }
 }
 
-s3_cmd_verify_hash(file_path, expected) @ ↑↑(U₀) := match s3_is_valid_sha256(expected) {
+s3_cmd_verify_hash(file_path, expected) @ ↑(↑(U₀)) := match s3_is_valid_sha256(expected) {
   true => {
     _pg121 := s3_sha256_file(file_path)
     match (_pg121 == expected) {
@@ -667,7 +667,7 @@ s3_cmd_verify_hash(file_path, expected) @ ↑↑(U₀) := match s3_is_valid_sha2
   }
 }
 
-s3_cmd_merge_manifests(left_path, right_path, out_path) @ ↑↑(U₀) := {
+s3_cmd_merge_manifests(left_path, right_path, out_path) @ ↑(↑(U₀)) := {
   _pg122 := read_file(left_path)
   _pg123 := read_file(right_path)
   _pg124 := (is_nil(_pg122) || is_nil(_pg123))
@@ -708,7 +708,7 @@ s3_cmd_merge_manifests(left_path, right_path, out_path) @ ↑↑(U₀) := {
   }
 }
 
-s3_commit_retry_loop(bucket, corpus, new_rec, attempt) @ ↑↑(U₀) := match (attempt >= 8) {
+s3_commit_retry_loop(bucket, corpus, new_rec, attempt) @ ↑(↑(U₀)) := match (attempt >= 8) {
   true => {
     eprint(("n3-s3: manifest commit exhausted 8 ETag retries for " + corpus))
     6
@@ -795,7 +795,7 @@ s3_commit_retry_loop(bucket, corpus, new_rec, attempt) @ ↑↑(U₀) := match (
   }
 }
 
-s3_cmd_commit_shard(corpus, sid, digest, decls, thms, saved, bucket) @ ↑↑(U₀) := match s3_is_valid_sha256(digest) {
+s3_cmd_commit_shard(corpus, sid, digest, decls, thms, saved, bucket) @ ↑(↑(U₀)) := match s3_is_valid_sha256(digest) {
   true => {
     _pg168 := s3_head_blob(bucket, digest)
     match _pg168 {
@@ -815,7 +815,7 @@ s3_cmd_commit_shard(corpus, sid, digest, decls, thms, saved, bucket) @ ↑↑(U�
   }
 }
 
-s3_cmd_get_manifest(corpus, out_path, bucket) @ ↑↑(U₀) := {
+s3_cmd_get_manifest(corpus, out_path, bucket) @ ↑(↑(U₀)) := {
   _pg170 := s3_tmp_path("getm.log")
   _pg171 := (("manifests/" + corpus) + "/latest.json")
   _pg172 := s3_aws_base_argv("get-object", bucket, _pg171)
@@ -834,12 +834,34 @@ s3_cmd_get_manifest(corpus, out_path, bucket) @ ↑↑(U₀) := {
   }
 }
 
-s3_usage() @ ↑(↑(U₀)) := {
-  print("⊥ ∂Cmd[sha256 | verify-hash | put-blob | get-blob | head-blob | commit-shard | get-manifest | merge-manifests | check-n3]")
+s3_hole_err(hole_msg) @ ↑(↑(U₀)) := {
+  print(hole_msg)
   1
 }
 
-s3_opt_bucket(args, idx) @ ↑↑(U₀) := {
+s3_usage() @ ↑(↑(U₀)) := s3_hole_err("⊥ ∂Cmd[--self-test | sha256 | verify-hash | put-blob | get-blob | head-blob | commit-shard | get-manifest | merge-manifests | check-n3]")
+
+s3_run_self_test() @ ↑(↑(U₀)) := {
+  h_good := "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  h_alt := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  ok_hex := ((s3_is_valid_sha256(h_good) && !s3_is_valid_sha256("not_a_sha")) && !s3_is_valid_sha256("e3b0c442"))
+  m_json := ((("{\"shards\":[{\"shard_id\":\"s0\",\"blob_sha256\":\"" + h_good) + "\",\"declarations\":12,\"theorems\":5,\"nodes_saved\":40}]}"))
+  parsed := s3_parse_shards(m_json)
+  ok_parse := ((vec_len(parsed) == 1) && s3_shards_equal(vec_get(parsed, 0), s3_make_shard("s0", h_good, 12, 5, 40)))
+  idem_rc := s3_merge_shard_vec(parsed, [s3_make_shard("s0", h_good, 12, 5, 40)], 0)
+  conf_rc := s3_merge_shard_vec(parsed, [s3_make_shard("s0", h_alt, 12, 5, 40)], 0)
+  ok_merge := (((idem_rc == 0) && (vec_len(parsed) == 1)) && (conf_rc == 5))
+  h_n4 := s3_sha256_file("runtime/N4.n")
+  ok_file := s3_is_valid_sha256(h_n4)
+  all_ok := (((ok_hex && ok_parse) && ok_merge) && ok_file)
+  print(("[S3_STORE SELFTEST] sha256_validator=" + int_to_str(match ok_hex { true => 1 _ => 0 }) + " manifest_cas_merge=" + int_to_str(match (ok_parse && ok_merge) { true => 1 _ => 0 }) + " runtime_n4_sha256=" + int_to_str(match ok_file { true => 1 _ => 0 }) + " STATUS=" + match all_ok { true => "PASS" _ => "FAIL" }))
+  match all_ok {
+    true => 0
+    _ => 1
+  }
+}
+
+s3_opt_bucket(args, idx) @ ↑(↑(U₀)) := {
   _pg175 := vec_len(args)
   match (_pg175 > idx) {
     true => vec_get(args, idx)
@@ -847,176 +869,155 @@ s3_opt_bucket(args, idx) @ ↑↑(U₀) := {
   }
 }
 
-s3_dispatch_cmd(cmd, args) @ ↑↑(U₀) := {
+s3_dispatch_cmd(cmd, args) @ ↑(↑(U₀)) := {
   _pg176 := ((cmd == "help") || (cmd == "-h"))
   _pg177 := (_pg176 || (cmd == "--help"))
   match _pg177 {
     true => s3_usage()
-    _ => match (cmd == "sha256") {
-      true => {
-        _pg178 := vec_len(args)
-        match (_pg178 >= 3) {
-          true => {
-            _pg179 := vec_get(args, 2)
-            _pg180 := s3_sha256_file(_pg179)
-            match (str_len(_pg180) == 64) {
-              true => {
-                print(_pg180)
-                0
-              }
-              _ => {
-                eprint("n3-s3: sha256 failed")
-                1
-              }
-            }
-          }
-          _ => {
-            eprint("usage: build/n3-s3 sha256 <file>")
-            2
-          }
-        }
+    _ => match (cmd == "--self-test") {
+      true => match (vec_len(args) == 2) {
+        true => s3_run_self_test()
+        _ => s3_hole_err("⊥ ∂Cmd[--self-test]")
       }
-      _ => match (cmd == "verify-hash") {
+      _ => match (cmd == "sha256") {
         true => {
-          _pg181 := vec_len(args)
-          match (_pg181 >= 4) {
+          _pg178 := vec_len(args)
+          match (_pg178 >= 3) {
             true => {
-              _pg182 := vec_get(args, 2)
-              _pg183 := vec_get(args, 3)
-              s3_cmd_verify_hash(_pg182, _pg183)
-            }
-            _ => {
-              eprint("usage: build/n3-s3 verify-hash <file> <sha256>")
-              2
-            }
-          }
-        }
-        _ => match (cmd == "put-blob") {
-          true => {
-            _pg184 := vec_len(args)
-            match (_pg184 >= 3) {
-              true => {
-                _pg185 := vec_get(args, 2)
-                _pg186 := s3_opt_bucket(args, 3)
-                s3_cmd_put_blob(_pg185, _pg186)
-              }
-              _ => {
-                eprint("usage: build/n3-s3 put-blob <file> [bucket]")
-                2
-              }
-            }
-          }
-          _ => match (cmd == "get-blob") {
-            true => {
-              _pg187 := vec_len(args)
-              match (_pg187 >= 4) {
+              _pg179 := vec_get(args, 2)
+              _pg180 := s3_sha256_file(_pg179)
+              match (str_len(_pg180) == 64) {
                 true => {
-                  _pg188 := vec_get(args, 2)
-                  _pg189 := vec_get(args, 3)
-                  _pg190 := s3_opt_bucket(args, 4)
-                  s3_cmd_get_blob(_pg188, _pg189, _pg190)
+                  print(_pg180)
+                  0
                 }
                 _ => {
-                  eprint("usage: build/n3-s3 get-blob <sha256> <out_file> [bucket]")
-                  2
+                  eprint("n3-s3: sha256 failed")
+                  1
                 }
               }
             }
-            _ => match (cmd == "head-blob") {
+            _ => s3_hole_err("⊥ ∂Cmd[sha256 <file>]")
+          }
+        }
+        _ => match (cmd == "verify-hash") {
+          true => {
+            _pg181 := vec_len(args)
+            match (_pg181 >= 4) {
               true => {
-                _pg191 := vec_len(args)
-                match (_pg191 >= 3) {
+                _pg182 := vec_get(args, 2)
+                _pg183 := vec_get(args, 3)
+                s3_cmd_verify_hash(_pg182, _pg183)
+              }
+              _ => s3_hole_err("⊥ ∂Cmd[verify-hash <file> <sha256>]")
+            }
+          }
+          _ => match (cmd == "put-blob") {
+            true => {
+              _pg184 := vec_len(args)
+              match (_pg184 >= 3) {
+                true => {
+                  _pg185 := vec_get(args, 2)
+                  _pg186 := s3_opt_bucket(args, 3)
+                  s3_cmd_put_blob(_pg185, _pg186)
+                }
+                _ => s3_hole_err("⊥ ∂Cmd[put-blob <file> [bucket]]")
+              }
+            }
+            _ => match (cmd == "get-blob") {
+              true => {
+                _pg187 := vec_len(args)
+                match (_pg187 >= 4) {
                   true => {
-                    _pg192 := s3_opt_bucket(args, 3)
-                    _pg193 := vec_get(args, 2)
-                    _pg194 := s3_head_blob(_pg192, _pg193)
-                    match _pg194 {
-                      true => {
-                        _pg195 := vec_get(args, 2)
-                        print(("EXISTS blobs/" + _pg195))
-                        0
-                      }
-                      _ => {
-                        _pg196 := vec_get(args, 2)
-                        print(("MISSING blobs/" + _pg196))
-                        4
-                      }
-                    }
+                    _pg188 := vec_get(args, 2)
+                    _pg189 := vec_get(args, 3)
+                    _pg190 := s3_opt_bucket(args, 4)
+                    s3_cmd_get_blob(_pg188, _pg189, _pg190)
                   }
-                  _ => {
-                    eprint("usage: build/n3-s3 head-blob <sha256> [bucket]")
-                    2
-                  }
+                  _ => s3_hole_err("⊥ ∂Cmd[get-blob <sha256> <out_file> [bucket]]")
                 }
               }
-              _ => match (cmd == "commit-shard") {
+              _ => match (cmd == "head-blob") {
                 true => {
-                  _pg197 := vec_len(args)
-                  match (_pg197 >= 8) {
+                  _pg191 := vec_len(args)
+                  match (_pg191 >= 3) {
                     true => {
-                      _pg198 := vec_get(args, 2)
-                      _pg199 := vec_get(args, 3)
-                      _pg200 := vec_get(args, 4)
-                      _pg201 := vec_get(args, 5)
-                      _pg202 := vec_get(args, 6)
-                      _pg203 := vec_get(args, 7)
-                      _pg204 := s3_opt_bucket(args, 8)
-                      s3_cmd_commit_shard(_pg198, _pg199, _pg200, str_to_int(_pg201), str_to_int(_pg202), str_to_int(_pg203), _pg204)
-                    }
-                    _ => {
-                      eprint("usage: build/n3-s3 commit-shard <corpus> <sid> <sha256> <decls> <thms> <saved> [bucket]")
-                      2
-                    }
-                  }
-                }
-                _ => match (cmd == "get-manifest") {
-                  true => {
-                    _pg205 := vec_len(args)
-                    match (_pg205 >= 4) {
-                      true => {
-                        _pg206 := vec_get(args, 2)
-                        _pg207 := vec_get(args, 3)
-                        _pg208 := s3_opt_bucket(args, 4)
-                        s3_cmd_get_manifest(_pg206, _pg207, _pg208)
-                      }
-                      _ => {
-                        eprint("usage: build/n3-s3 get-manifest <corpus> <out.json> [bucket]")
-                        2
-                      }
-                    }
-                  }
-                  _ => match (cmd == "merge-manifests") {
-                    true => {
-                      _pg209 := vec_len(args)
-                      match (_pg209 >= 5) {
+                      _pg192 := s3_opt_bucket(args, 3)
+                      _pg193 := vec_get(args, 2)
+                      _pg194 := s3_head_blob(_pg192, _pg193)
+                      match _pg194 {
                         true => {
-                          _pg210 := vec_get(args, 2)
-                          _pg211 := vec_get(args, 3)
-                          _pg212 := vec_get(args, 4)
-                          s3_cmd_merge_manifests(_pg210, _pg211, _pg212)
+                          _pg195 := vec_get(args, 2)
+                          print(("EXISTS blobs/" + _pg195))
+                          0
                         }
                         _ => {
-                          eprint("usage: build/n3-s3 merge-manifests <left.json> <right.json> <out.json>")
-                          2
+                          _pg196 := vec_get(args, 2)
+                          print(("MISSING blobs/" + _pg196))
+                          4
                         }
                       }
                     }
-                    _ => match (cmd == "check-n3") {
+                    _ => s3_hole_err("⊥ ∂Cmd[head-blob <sha256> [bucket]]")
+                  }
+                }
+                _ => match (cmd == "commit-shard") {
+                  true => {
+                    _pg197 := vec_len(args)
+                    match (_pg197 >= 8) {
                       true => {
-                        _pg213 := vec_len(args)
-                        match (_pg213 >= 3) {
+                        _pg198 := vec_get(args, 2)
+                        _pg199 := vec_get(args, 3)
+                        _pg200 := vec_get(args, 4)
+                        _pg201 := vec_get(args, 5)
+                        _pg202 := vec_get(args, 6)
+                        _pg203 := vec_get(args, 7)
+                        _pg204 := s3_opt_bucket(args, 8)
+                        s3_cmd_commit_shard(_pg198, _pg199, _pg200, str_to_int(_pg201), str_to_int(_pg202), str_to_int(_pg203), _pg204)
+                      }
+                      _ => s3_hole_err("⊥ ∂Cmd[commit-shard <corpus> <sid> <sha256> <decls> <thms> <saved> [bucket]]")
+                    }
+                  }
+                  _ => match (cmd == "get-manifest") {
+                    true => {
+                      _pg205 := vec_len(args)
+                      match (_pg205 >= 4) {
+                        true => {
+                          _pg206 := vec_get(args, 2)
+                          _pg207 := vec_get(args, 3)
+                          _pg208 := s3_opt_bucket(args, 4)
+                          s3_cmd_get_manifest(_pg206, _pg207, _pg208)
+                        }
+                        _ => s3_hole_err("⊥ ∂Cmd[get-manifest <corpus> <out.json> [bucket]]")
+                      }
+                    }
+                    _ => match (cmd == "merge-manifests") {
+                      true => {
+                        _pg209 := vec_len(args)
+                        match (_pg209 >= 5) {
                           true => {
-                            _pg214 := vec_get(args, 2)
-                            _pg215 := ["/usr/bin/env", s3_nc_bin(), "check", _pg214]
-                            rt_run_process(_pg215)
+                            _pg210 := vec_get(args, 2)
+                            _pg211 := vec_get(args, 3)
+                            _pg212 := vec_get(args, 4)
+                            s3_cmd_merge_manifests(_pg210, _pg211, _pg212)
                           }
-                          _ => {
-                            eprint("usage: build/n3-s3 check-n3 <file.n>")
-                            2
-                          }
+                          _ => s3_hole_err("⊥ ∂Cmd[merge-manifests <left.json> <right.json> <out.json>]")
                         }
                       }
-                      _ => s3_usage()
+                      _ => match (cmd == "check-n3") {
+                        true => {
+                          _pg213 := vec_len(args)
+                          match (_pg213 >= 3) {
+                            true => {
+                              _pg214 := vec_get(args, 2)
+                              _pg215 := ["/usr/bin/env", s3_nc_bin(), "check", _pg214]
+                              rt_run_process(_pg215)
+                            }
+                            _ => s3_hole_err("⊥ ∂Cmd[check-n3 <file.n>]")
+                          }
+                        }
+                        _ => s3_usage()
+                      }
                     }
                   }
                 }
@@ -1029,7 +1030,7 @@ s3_dispatch_cmd(cmd, args) @ ↑↑(U₀) := {
   }
 }
 
-s3_dispatch(args) @ ↑↑(U₀) := {
+s3_dispatch(args) @ ↑(↑(U₀)) := {
   _pg216 := vec_len(args)
   match (_pg216 < 2) {
     true => s3_usage()
@@ -1040,7 +1041,7 @@ s3_dispatch(args) @ ↑↑(U₀) := {
   }
 }
 
-main() @ ↑↑(U₀) := {
+main() @ ↑(↑(U₀)) := {
   _pg218 := cli_args()
   _pg219 := s3_dispatch(_pg218)
   exit_code(_pg219)

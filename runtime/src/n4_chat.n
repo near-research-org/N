@@ -100,7 +100,71 @@ theory N4_Chat_Impl_Verification(stage 15) {
     sparseKrouteExact : cad_prop("N4_Chat_Runtime_HQ.sparse_kroute_saves_specialist_queries_exact"),
     sparseKrouteSos : cad_prop("N4_Chat_Runtime_HQ.sparse_kroute_saves_specialist_queries_sos")
   }
-  unconditional theorem n4_chat_impl_verified : Sig(_ : N4_Chat_Impl_Certificates) => N4_Civilization_Runtime_Obligations = dpair(N4_Chat_Impl_Certificates { futamuraMaster = cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"), futamuraLaw2 = cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"), contractSound = cad_wit("N4_Chat_Contract.n4_chat_contract_soundness"), n4Master = cad_wit("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"), astMaster = cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"), capMaster = cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), simplexExact = cad_wit("N4_Chat_Runtime_HQ.solomonoff_mixture_simplex_exact"), simplexPosSos = cad_wit("N4_Chat_Runtime_HQ.solomonoff_mixture_denom_pos_sos"), royaltyExact = cad_wit("N4_Chat_Runtime_HQ.multifirm_lindahl_sidney_royalty_exact"), royaltySos = cad_wit("N4_Chat_Runtime_HQ.multifirm_lindahl_sidney_royalty_sos"), sparseKrouteExact = cad_wit("N4_Chat_Runtime_HQ.sparse_kroute_saves_specialist_queries_exact"), sparseKrouteSos = cad_wit("N4_Chat_Runtime_HQ.sparse_kroute_saves_specialist_queries_sos") }, snd(n4_chat_contract_soundness))
+  def StageLedger : Pi(_ : U(0)) => U(0) = lam(Chip) => Pi(_ : Nat) => Chip
+  def stage_read : Pi(Chip : U(0)) => Pi(_ : StageLedger(Chip)) => Pi(_ : Nat) => Chip = lam(Chip) => lam(L) => lam(s) => L(s)
+  def seal_append : Pi(Chip : U(0)) => Pi(_ : StageLedger(Chip)) => Pi(_ : Nat) => Pi(_ : Chip) => StageLedger(Chip) = lam(Chip) => lam(L) => lam(t) => lam(chip) => lam(u) => bool_ind(lam(_) => Chip, n4_nat_eq_bool(u, t), chip, L(u))
+  def iter_seal_append : Pi(Chip : U(0)) => Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Chip) => Pi(_ : StageLedger(Chip)) => StageLedger(Chip) = lam(Chip) => lam(steps) => lam(t0) => lam(stream) => lam(L0) => nat_ind(lam(_) => StageLedger(Chip), steps, L0, lam(k) => lam(Lk) => seal_append(Chip, Lk, add(k, t0), stream(k)))
+
+  theorem sealed_stage_read_invariant :
+    Pi(Chip : U(0)) => Pi(L : StageLedger(Chip)) => Pi(s : Nat) => Pi(t : Nat) => Pi(_ : LT(s, t)) => Pi(chip : Chip) =>
+      Sig(_ : Eq(Chip, stage_read(Chip, seal_append(Chip, L, t, chip), s), stage_read(Chip, L, s))) =>
+      Sig(_ : Eq(Chip, stage_read(Chip, seal_append(Chip, L, t, chip), t), chip)) =>
+        Pi(steps : Nat) => Pi(stream : Pi(_ : Nat) => Chip) =>
+          Eq(Chip, stage_read(Chip, iter_seal_append(Chip, steps, t, stream, L), s), stage_read(Chip, L, s))
+  =
+    lam(Chip) => lam(L) => lam(s) => lam(t) => lam(h_lt) => lam(chip) =>
+      (let single_inv = lam(Lcur : StageLedger(Chip)) => lam(tf : Nat) => lam(h_st : LT(s, tf)) => lam(c : Chip) =>
+        eq_ind(Bool, bfalse, lam(b) => lam(_) => Eq(Chip, bool_ind(lam(_) => Chip, b, c, Lcur(s)), Lcur(s)), refl, n4_nat_eq_bool(s, tf), EqSym(Bool, n4_nat_eq_bool(s, tf), bfalse, n4_lt_implies_nat_eq_bfalse(s, tf, h_st))) in
+      dpair(
+        single_inv(L, t, h_lt, chip),
+        dpair(
+          eq_ind(Bool, btrue, lam(b) => lam(_) => Eq(Chip, bool_ind(lam(_) => Chip, b, chip, L(t)), chip), refl, n4_nat_eq_bool(t, t), EqSym(Bool, n4_nat_eq_bool(t, t), btrue, n4_nat_eq_bool_refl(t))),
+          lam(steps) => lam(stream) =>
+            nat_ind(
+              lam(k) => Eq(Chip, stage_read(Chip, iter_seal_append(Chip, k, t, stream, L), s), stage_read(Chip, L, s)),
+              steps,
+              refl,
+              lam(k) => lam(ih) =>
+                (let h_lt_k : LT(s, add(k, t)) = lt_le_trans(s, t, add(k, t), h_lt, dpair(k, refl)) in
+                  EqTrans(
+                    Chip,
+                    stage_read(Chip, seal_append(Chip, iter_seal_append(Chip, k, t, stream, L), add(k, t), stream(k)), s),
+                    stage_read(Chip, iter_seal_append(Chip, k, t, stream, L), s),
+                    stage_read(Chip, L, s),
+                    single_inv(iter_seal_append(Chip, k, t, stream, L), add(k, t), h_lt_k, stream(k)),
+                    ih))))))
+
+  theorem complementary_slackness_zero_product :
+    Pi(mu : Nat) => Pi(slack : Nat) =>
+      Sig(_ : Eq(Nat, mul(zero, slack), zero)) =>
+      Sig(_ : Eq(Nat, mul(mu, zero), zero)) =>
+        Pi(_ : Sum(Eq(Nat, mu, zero), Eq(Nat, slack, zero))) => Eq(Nat, mul(mu, slack), zero)
+  =
+    lam(mu) => lam(slack) =>
+      dpair(
+        refl,
+        dpair(
+          mul_zero_r(mu),
+          lam(h_cs) =>
+            sum_ind(
+              lam(_) => Eq(Nat, mul(mu, slack), zero),
+              h_cs,
+              lam(h_mu0) => EqCong(Nat, Nat, lam(m) => mul(m, slack), mu, zero, h_mu0),
+              lam(h_sl0) => EqTrans(Nat, mul(mu, slack), mul(mu, zero), zero, EqCong(Nat, Nat, lam(u) => mul(mu, u), slack, zero, h_sl0), mul_zero_r(mu)))))
+
+  unconditional theorem n4_chat_impl_verified :
+    Sig(_ : N4_Chat_Impl_Certificates) =>
+    Sig(_ : Pi(Chip : U(0)) => Pi(L : StageLedger(Chip)) => Pi(s : Nat) => Pi(t : Nat) => Pi(_ : LT(s, t)) => Pi(chip : Chip) =>
+              Sig(_ : Eq(Chip, stage_read(Chip, seal_append(Chip, L, t, chip), s), stage_read(Chip, L, s))) =>
+              Sig(_ : Eq(Chip, stage_read(Chip, seal_append(Chip, L, t, chip), t), chip)) =>
+                Pi(steps : Nat) => Pi(stream : Pi(_ : Nat) => Chip) =>
+                  Eq(Chip, stage_read(Chip, iter_seal_append(Chip, steps, t, stream, L), s), stage_read(Chip, L, s))) =>
+    Sig(_ : Pi(mu : Nat) => Pi(slack : Nat) =>
+              Sig(_ : Eq(Nat, mul(zero, slack), zero)) =>
+              Sig(_ : Eq(Nat, mul(mu, zero), zero)) =>
+                Pi(_ : Sum(Eq(Nat, mu, zero), Eq(Nat, slack, zero))) => Eq(Nat, mul(mu, slack), zero)) =>
+      N4_Civilization_Runtime_Obligations
+  = dpair(N4_Chat_Impl_Certificates { futamuraMaster = cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"), futamuraLaw2 = cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"), contractSound = cad_wit("N4_Chat_Contract.n4_chat_contract_soundness"), n4Master = cad_wit("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"), astMaster = cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"), capMaster = cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), simplexExact = cad_wit("N4_Chat_Runtime_HQ.solomonoff_mixture_simplex_exact"), simplexPosSos = cad_wit("N4_Chat_Runtime_HQ.solomonoff_mixture_denom_pos_sos"), royaltyExact = cad_wit("N4_Chat_Runtime_HQ.multifirm_lindahl_sidney_royalty_exact"), royaltySos = cad_wit("N4_Chat_Runtime_HQ.multifirm_lindahl_sidney_royalty_sos"), sparseKrouteExact = cad_wit("N4_Chat_Runtime_HQ.sparse_kroute_saves_specialist_queries_exact"), sparseKrouteSos = cad_wit("N4_Chat_Runtime_HQ.sparse_kroute_saves_specialist_queries_sos") }, dpair(sealed_stage_read_invariant, dpair(complementary_slackness_zero_product, snd(n4_chat_contract_soundness))))
   probe_paradox n4_impl_retroactive_stage_mutation_blocked : Pi(s : Nat) => LT(s, s) = lam(s) => dpair(zero, refl)
   probe_paradox n4_impl_girard_blocked.{u} : U(u) = U(u)
   probe_lob n4_chat_impl_lob_stage15_blocked from N4_Chat_Impl_Verification.n4_chat_impl_verified

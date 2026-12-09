@@ -456,7 +456,7 @@ run_native_selftest() @ ↑(↑(U₀)) := {
 main() @ ↑(↑(U₀)) := {
   args := cli_args()
   argc := vec_len(args)
-  ok_cmd := ((argc == 1) || ((argc == 2) && (vec_get(args, 1) == "--self-test")))
+  ok_cmd := ((argc == 2) && (vec_get(args, 1) == "--self-test"))
   match ok_cmd {
     true => run_native_selftest()
     _ => {

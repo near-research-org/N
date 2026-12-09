@@ -1869,6 +1869,8 @@ cap_bootstrap_sources() @ ↑(U₀) := {
   vec_push(_pg503, "compiler/lib/lean_theory_export.n")
   vec_push(_pg503, "compiler/lib/apple_silicon.n")
   vec_push(_pg503, "compiler/lib/x86_64.n")
+  vec_push(_pg503, "host/lib/wasm_hyperplane_abi.n")
+  vec_push(_pg503, "compiler/lib/wasm32.n")
   vec_push(_pg503, "compiler/src/cli.n")
   _pg503
 }

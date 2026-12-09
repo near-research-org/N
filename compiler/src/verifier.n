@@ -3092,6 +3092,33 @@ chu_scan_arms(arms, i, ctors, prim_u, str_vars, locals, acc) @ ↑(↑(U₀)) :=
   false => i
 }
 
+chu_expr_is_int_str(e, target) @ U₀ := match e {
+  ExInt(s) => (s == target)
+  ExUn(op, sub) => match ((op == "-") && (target == "-1")) {
+    true => match sub {
+      ExInt(s2) => (s2 == "1")
+      _ => false
+    }
+    false => false
+  }
+  _ => false
+}
+
+chu_is_anon_heap_svc(args) @ ↑(↑(U₀)) := match (vec_len(args) != 7) {
+  true => false
+  false => {
+    a0 := vec_get(args, 0)
+    a1 := vec_get(args, 1)
+    a3 := vec_get(args, 3)
+    a4 := vec_get(args, 4)
+    a5 := vec_get(args, 5)
+    a6 := vec_get(args, 6)
+    is_mmap_anon := (((((chu_expr_is_int_str(a0, "197") && chu_expr_is_int_str(a1, "0")) && chu_expr_is_int_str(a3, "3")) && chu_expr_is_int_str(a4, "4098")) && chu_expr_is_int_str(a5, "-1")) && chu_expr_is_int_str(a6, "0"))
+    is_munmap := ((((chu_expr_is_int_str(a0, "73") && chu_expr_is_int_str(a3, "0")) && chu_expr_is_int_str(a4, "0")) && chu_expr_is_int_str(a5, "0")) && chu_expr_is_int_str(a6, "0"))
+    (is_mmap_anon || is_munmap)
+  }
+}
+
 chu_scan_expr(e, ctors, prim_u, str_vars, locals, acc) @ ↑(↑(U₀)) := match e {
   ExVar(v) => match (!map_has(locals, v) && chu_is_ctor(ctors, v)) {
     true => chu_bump(acc, 1, (("ADT constructor '" + v) + "' (n_adt_alloc)"))
@@ -3115,21 +3142,24 @@ chu_scan_expr(e, ctors, prim_u, str_vars, locals, acc) @ ↑(↑(U₀)) := match
     chu_scan_exprs(args, 0, ctors, prim_u, str_vars, locals, acc)
     match chu_is_ctor(ctors, nm) {
       true => chu_bump(acc, 1, (("ADT constructor '" + nm) + "' (n_adt_alloc)"))
-      false => match map_has(prim_u, nm) {
-        true => {
-          user_calls := vec_get(acc, 3)
-          synth_trap := (((nm == "exit_code") && (!is_nil(user_calls))) && (!map_has(user_calls, "exit_code")))
-          match synth_trap {
-            true => __pack(0, 0)
-            false => {
-              pi := map_get(prim_u, nm)
-              chu_bump(acc, vec_get(pi, 0), vec_get(pi, 1))
+      false => {
+        user_calls := vec_get(acc, 3)
+        synth_trap := (((nm == "exit_code") && (!is_nil(user_calls))) && (!map_has(user_calls, "exit_code")))
+        match synth_trap {
+          true => __pack(0, 0)
+          false => {
+            map_set(vec_get(acc, 2), nm, true)
+            match ((nm == "__svc") && chu_is_anon_heap_svc(args)) {
+              true => chu_bump(acc, 1, "anonymous heap mmap/munmap (CapAlloc)")
+              false => match map_has(prim_u, nm) {
+                true => {
+                  pi := map_get(prim_u, nm)
+                  chu_bump(acc, vec_get(pi, 0), vec_get(pi, 1))
+                }
+                false => __pack(0, 0)
+              }
             }
           }
-        }
-        false => {
-          map_set(vec_get(acc, 2), nm, true)
-          __pack(0, 0)
         }
       }
     }
@@ -3219,35 +3249,31 @@ chu_scan_stmts(stmts, i, ctors, prim_u, str_vars, locals, acc) @ ↑(↑(U₀)) 
 chu_init_fns(fn_names, i, fns_map, graph, ctors, prim_u, inferred_u, inferred_why, call_edges) @ ↑(↑(U₀)) := match (i < vec_len(fn_names)) {
   true => {
     fname := vec_get(fn_names, i)
-    match map_has(prim_u, fname) {
-      true => {
-        pi := map_get(prim_u, fname)
-        map_set(inferred_u, fname, vec_get(pi, 0))
-        map_set(inferred_why, fname, vec_get(pi, 1))
-        map_set(call_edges, fname, [])
+    fn_item := map_get(fns_map, fname)
+    match fn_item {
+      TopFn(_, params, stmts) => {
+        locals := map_new()
+        chu_add_names(params, 0, locals)
+        str_vars := map_new()
+        ucalls := match map_has(graph, fname) {
+          true => map_get(graph, fname)
+          false => __pack(0, 0)
+        }
+        acc := [0, "pure U(0)", map_new(), ucalls]
+        match map_has(prim_u, fname) {
+          true => {
+            pi := map_get(prim_u, fname)
+            chu_bump(acc, vec_get(pi, 0), vec_get(pi, 1))
+          }
+          false => __pack(0, 0)
+        }
+        chu_scan_stmts(stmts, 0, ctors, prim_u, str_vars, locals, acc)
+        map_set(inferred_u, fname, vec_get(acc, 0))
+        map_set(inferred_why, fname, vec_get(acc, 1))
+        map_set(call_edges, fname, map_keys(vec_get(acc, 2)))
         __pack(0, 0)
       }
-      false => {
-        fn_item := map_get(fns_map, fname)
-        match fn_item {
-          TopFn(_, params, stmts) => {
-            locals := map_new()
-            chu_add_names(params, 0, locals)
-            str_vars := map_new()
-            ucalls := match map_has(graph, fname) {
-              true => map_get(graph, fname)
-              false => __pack(0, 0)
-            }
-            acc := [0, "pure U(0)", map_new(), ucalls]
-            chu_scan_stmts(stmts, 0, ctors, prim_u, str_vars, locals, acc)
-            map_set(inferred_u, fname, vec_get(acc, 0))
-            map_set(inferred_why, fname, vec_get(acc, 1))
-            map_set(call_edges, fname, map_keys(vec_get(acc, 2)))
-            __pack(0, 0)
-          }
-          _ => __pack(0, 0)
-        }
-      }
+      _ => __pack(0, 0)
     }
     chu_init_fns(fn_names, (i + 1), fns_map, graph, ctors, prim_u, inferred_u, inferred_why, call_edges)
   }
@@ -3328,6 +3354,32 @@ chu_verify_declared(roots, i, declared, inferred_u, inferred_why, count) @ ↑(�
   false => count
 }
 
+chu_selftest_prim_bypass_closed(prim_u) @ ↑(↑(U₀)) := {
+  t_ctors := map_new()
+  t_fns := map_new()
+  t_bad_fn := TopFn("fl_sin", ["x"], [StRet(ExCall("write_file", [ExStr("/tmp/x"), ExStr("y")]))])
+  t_sneak_fn := TopFn("sneak_caller", ["x"], [StRet(ExCall("fl_sin", [ExVar("x")]))])
+  map_set(t_fns, "fl_sin", t_bad_fn)
+  map_set(t_fns, "sneak_caller", t_sneak_fn)
+  t_names := ["fl_sin", "sneak_caller"]
+  t_graph := map_new()
+  t_inf_u := map_new()
+  t_inf_why := map_new()
+  t_edges := map_new()
+  chu_init_fns(t_names, 0, t_fns, t_graph, t_ctors, prim_u, t_inf_u, t_inf_why, t_edges)
+  chu_fixpoint(t_names, t_edges, t_inf_u, t_inf_why)
+  u_fl := map_get(t_inf_u, "fl_sin")
+  u_sn := map_get(t_inf_u, "sneak_caller")
+  match ((u_fl < 2) || (u_sn < 2)) {
+    true => {
+      eprint("[FAIL | CHU-UNIVERSE-SELFTEST] primitive override bypass was not closed")
+      exit_code(1)
+      0
+    }
+    false => 1
+  }
+}
+
 chu_check_universes(st) @ ↑(↑(U₀)) := {
   ctors := vec_get(st, 5)
   fns_map := map_get(ctors, "#fns")
@@ -3340,6 +3392,7 @@ chu_check_universes(st) @ ↑(↑(U₀)) := {
         true => 0
         false => {
           prim_u := chu_prim_universe()
+          chu_selftest_prim_bypass_closed(prim_u)
           inferred_u := map_new()
           inferred_why := map_new()
           call_edges := map_new()
@@ -35190,6 +35243,12 @@ pg_count_lines(s) @ ↑(↑(U₀)) := {
   _pg12079
 }
 
+pg_refute_cmd_hole(hole) @ ↑(↑(U₀)) := {
+  print(hole)
+  exit_code(1)
+  __pack(0, 0)
+}
+
 pg_lift_command(args) @ ↑(↑(U₀)) := {
   _pg12080 := vec_len(args)
   _pg12082 := ((_pg12080 != 5) || {
@@ -35198,7 +35257,7 @@ pg_lift_command(args) @ ↑(↑(U₀)) := {
   })
   match _pg12082 {
     true => {
-      pg_error("usage: nc compile-nc <in.n> -o <out.nc>")
+      pg_refute_cmd_hole("⊥ ∂Cmd[<in.n> -o <out.nc>]")
       __pack(0, 0)
     }
     false => __pack(0, 0)
@@ -38701,7 +38760,7 @@ pg_project_ast_command(args) @ ↑(↑(U₀)) := {
   bad := ((nargs != 5) || (vec_get(args, 3) != "-o"))
   match bad {
     true => {
-      pg_error("usage: nc project-ast <in.n|in.nc> -o <out.n>")
+      pg_refute_cmd_hole("⊥ ∂Cmd[<in.n|in.nc> -o <out.n>]")
       __pack(0, 0)
     }
     false => __pack(0, 0)
@@ -38738,7 +38797,7 @@ pg_decompile_command(args) @ ↑(↑(U₀)) := {
   bad := ((!is_plain && !is_6prim_pre) && !is_6prim_post)
   match bad {
     true => {
-      pg_error("usage: nc decompile [--6prim] <in.nc> -o <out.n>")
+      pg_refute_cmd_hole("⊥ ∂Cmd[[--6prim] <in.nc> -o <out.n>]")
       __pack(0, 0)
     }
     false => __pack(0, 0)

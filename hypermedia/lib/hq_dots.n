@@ -26,9 +26,89 @@ theory Hypermedia_HQ_Dots_Contract(stage 13) {
 
   theorem hqd_cutout_preserves_exterior_base : Pi(in_base : Bool) => Eq(Bool, hqd_cutout_occ(in_base, bfalse), in_base) = lam(in_base) => bool_ind(lam(b) => Eq(Bool, hqd_cutout_occ(b, bfalse), b), in_base, refl, refl)
 
-  theorem hqd_motif_compression_strict_gain : Pi(comp_n : Nat) => Pi(gap : Nat) => LT(comp_n, add(succ(gap), comp_n)) = lam(comp_n) => lam(gap) => dpair(gap, refl)
+  def hqd_eq_sym : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(A, y, x) = lam(A) => lam(x) => lam(y) => lam(h) => eq_ind(A, x, lam(w) => lam(_) => Eq(A, w, x), refl, y, h)
+  def hqd_eq_trans : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(z : A) => Pi(_ : Eq(A, x, y)) => Pi(_ : Eq(A, y, z)) => Eq(A, x, z) = lam(A) => lam(x) => lam(y) => lam(z) => lam(h1) => lam(h2) => eq_ind(A, y, lam(w) => lam(_) => Eq(A, x, w), h1, z, h2)
+  def hqd_eq_cong : Pi(A : U(0)) => Pi(B : U(0)) => Pi(f : Pi(_ : A) => B) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(B, f(x), f(y)) = lam(A) => lam(B) => lam(f) => lam(x) => lam(y) => lam(h) => eq_ind(A, x, lam(w) => lam(_) => Eq(B, f(x), f(w)), refl, y, h)
 
-  unconditional theorem hq_dots_contract_soundness : Sig(_ : Hypermedia_HQ_Dots_Anchors) => Sig(_ : Pi(in_base : Bool) => Eq(Bool, hqd_cutout_occ(in_base, btrue), bfalse)) => Sig(_ : Pi(in_base : Bool) => Eq(Bool, hqd_cutout_occ(in_base, bfalse), in_base)) => Pi(comp_n : Nat) => Pi(gap : Nat) => LT(comp_n, add(succ(gap), comp_n)) = dpair(Hypermedia_HQ_Dots_Anchors { hmMaster = cad_wit("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"), hmLaw1 = cad_wit("Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality"), ftnFourPillars = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), shannonAst = cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem") }, dpair(hqd_cutout_excludes_hole, dpair(hqd_cutout_preserves_exterior_base, hqd_motif_compression_strict_gain)))
+  def hqd_bitmap_cost : Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(hits) => lam(prim_len) => mul(succ(succ(hits)), succ(succ(prim_len)))
+  def hqd_motif_cost : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(header) => lam(hits) => lam(prim_len) => add(header, add(succ(succ(prim_len)), succ(succ(hits))))
+  def hqd_motif_surplus : Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(hits) => lam(prim_len) => add(mul(hits, succ(prim_len)), prim_len)
+
+  theorem hqd_bitmap_motif_exact_split :
+    Pi(hits : Nat) => Pi(prim_len : Nat) =>
+      Eq(Nat, hqd_bitmap_cost(hits, prim_len), add(hqd_motif_surplus(hits, prim_len), add(succ(succ(prim_len)), succ(succ(hits)))))
+  =
+    lam(hits) => lam(prim_len) =>
+      (let P = succ(succ(prim_len)) in
+        nat_ind(
+          lam(k) => Eq(Nat, hqd_bitmap_cost(k, prim_len), add(hqd_motif_surplus(k, prim_len), add(P, succ(succ(k))))),
+          hits,
+          (let e_lhs : Eq(Nat, hqd_bitmap_cost(zero, prim_len), succ(succ(add(prim_len, P)))) =
+            hqd_eq_cong(Nat, Nat, lam(t) => add(P, t), add(P, zero), P, add_zero_r(P)) in
+          (let e_p1 : Eq(Nat, add(P, succ(zero)), succ(P)) =
+            hqd_eq_trans(Nat, add(P, succ(zero)), succ(add(P, zero)), succ(P), add_succ_r(P, zero), hqd_eq_cong(Nat, Nat, lam(t) => succ(t), add(P, zero), P, add_zero_r(P))) in
+          (let e_p2 : Eq(Nat, add(P, succ(succ(zero))), succ(succ(P))) =
+            hqd_eq_trans(Nat, add(P, succ(succ(zero))), succ(add(P, succ(zero))), succ(succ(P)), add_succ_r(P, succ(zero)), hqd_eq_cong(Nat, Nat, lam(t) => succ(t), add(P, succ(zero)), succ(P), e_p1)) in
+          (let e_rhs1 : Eq(Nat, add(prim_len, add(P, succ(succ(zero)))), add(prim_len, succ(succ(P)))) =
+            hqd_eq_cong(Nat, Nat, lam(t) => add(prim_len, t), add(P, succ(succ(zero))), succ(succ(P)), e_p2) in
+          (let e_rhs2 : Eq(Nat, add(prim_len, succ(succ(P))), succ(succ(add(prim_len, P)))) =
+            hqd_eq_trans(Nat, add(prim_len, succ(succ(P))), succ(add(prim_len, succ(P))), succ(succ(add(prim_len, P))), add_succ_r(prim_len, succ(P)), hqd_eq_cong(Nat, Nat, lam(t) => succ(t), add(prim_len, succ(P)), succ(add(prim_len, P)), add_succ_r(prim_len, P))) in
+            hqd_eq_trans(Nat, hqd_bitmap_cost(zero, prim_len), succ(succ(add(prim_len, P))), add(prim_len, add(P, succ(succ(zero)))), e_lhs, hqd_eq_sym(Nat, add(prim_len, add(P, succ(succ(zero)))), succ(succ(add(prim_len, P))), hqd_eq_trans(Nat, add(prim_len, add(P, succ(succ(zero)))), add(prim_len, succ(succ(P))), succ(succ(add(prim_len, P))), e_rhs1, e_rhs2)))))))),
+          lam(k) => lam(ih) =>
+            (let Sk = hqd_motif_surplus(k, prim_len) in
+            (let Mk = add(P, succ(succ(k))) in
+            (let e_lhs_k : Eq(Nat, hqd_bitmap_cost(succ(k), prim_len), succ(succ(add(prim_len, add(Sk, Mk))))) =
+              hqd_eq_cong(Nat, Nat, lam(t) => add(P, t), hqd_bitmap_cost(k, prim_len), add(Sk, Mk), ih) in
+            (let e_sk : Eq(Nat, hqd_motif_surplus(succ(k), prim_len), succ(add(prim_len, Sk))) =
+              hqd_eq_cong(Nat, Nat, lam(t) => succ(t), add(add(prim_len, mul(k, succ(prim_len))), prim_len), add(prim_len, Sk), add_assoc(prim_len, mul(k, succ(prim_len)), prim_len)) in
+            (let e_mk : Eq(Nat, add(P, succ(succ(succ(k)))), succ(Mk)) = add_succ_r(P, succ(succ(k))) in
+            (let e_r1 : Eq(Nat, add(hqd_motif_surplus(succ(k), prim_len), add(P, succ(succ(succ(k))))), add(succ(add(prim_len, Sk)), succ(Mk))) =
+              hqd_eq_trans(Nat, add(hqd_motif_surplus(succ(k), prim_len), add(P, succ(succ(succ(k))))), add(succ(add(prim_len, Sk)), add(P, succ(succ(succ(k))))), add(succ(add(prim_len, Sk)), succ(Mk)), hqd_eq_cong(Nat, Nat, lam(t) => add(t, add(P, succ(succ(succ(k))))), hqd_motif_surplus(succ(k), prim_len), succ(add(prim_len, Sk)), e_sk), hqd_eq_cong(Nat, Nat, lam(t) => add(succ(add(prim_len, Sk)), t), add(P, succ(succ(succ(k)))), succ(Mk), e_mk)) in
+            (let e_r2 : Eq(Nat, add(succ(add(prim_len, Sk)), succ(Mk)), succ(succ(add(prim_len, add(Sk, Mk))))) =
+              hqd_eq_trans(Nat, succ(add(add(prim_len, Sk), succ(Mk))), succ(succ(add(add(prim_len, Sk), Mk))), succ(succ(add(prim_len, add(Sk, Mk)))), hqd_eq_cong(Nat, Nat, lam(t) => succ(t), add(add(prim_len, Sk), succ(Mk)), succ(add(add(prim_len, Sk), Mk)), add_succ_r(add(prim_len, Sk), Mk)), hqd_eq_cong(Nat, Nat, lam(t) => succ(succ(t)), add(add(prim_len, Sk), Mk), add(prim_len, add(Sk, Mk)), add_assoc(prim_len, Sk, Mk))) in
+              hqd_eq_trans(Nat, hqd_bitmap_cost(succ(k), prim_len), succ(succ(add(prim_len, add(Sk, Mk)))), add(hqd_motif_surplus(succ(k), prim_len), add(P, succ(succ(succ(k))))), e_lhs_k, hqd_eq_sym(Nat, add(hqd_motif_surplus(succ(k), prim_len), add(P, succ(succ(succ(k))))), succ(succ(add(prim_len, add(Sk, Mk)))), hqd_eq_trans(Nat, add(hqd_motif_surplus(succ(k), prim_len), add(P, succ(succ(succ(k))))), add(succ(add(prim_len, Sk)), succ(Mk)), succ(succ(add(prim_len, add(Sk, Mk)))), e_r1, e_r2))))))))))))
+
+  def hqd_lt_from_surplus :
+    Pi(header : Nat) => Pi(hits : Nat) => Pi(prim_len : Nat) =>
+    Pi(_ : LT(header, hqd_motif_surplus(hits, prim_len))) =>
+      LT(hqd_motif_cost(header, hits, prim_len), hqd_bitmap_cost(hits, prim_len))
+  =
+    lam(header) => lam(hits) => lam(prim_len) => lam(h_lt) =>
+      (let g = fst(h_lt) in
+      (let B = add(succ(succ(prim_len)), succ(succ(hits))) in
+      (let e1 : Eq(Nat, succ(add(g, add(header, B))), add(succ(add(g, header)), B)) =
+        hqd_eq_cong(Nat, Nat, lam(t) => succ(t), add(g, add(header, B)), add(add(g, header), B), hqd_eq_sym(Nat, add(add(g, header), B), add(g, add(header, B)), add_assoc(g, header, B))) in
+      (let e2 : Eq(Nat, add(succ(add(g, header)), B), add(hqd_motif_surplus(hits, prim_len), B)) =
+        hqd_eq_cong(Nat, Nat, lam(t) => add(t, B), succ(add(g, header)), hqd_motif_surplus(hits, prim_len), snd(h_lt)) in
+      (let e3 : Eq(Nat, add(hqd_motif_surplus(hits, prim_len), B), hqd_bitmap_cost(hits, prim_len)) =
+        hqd_eq_sym(Nat, hqd_bitmap_cost(hits, prim_len), add(hqd_motif_surplus(hits, prim_len), B), hqd_bitmap_motif_exact_split(hits, prim_len)) in
+        dpair(g, hqd_eq_trans(Nat, succ(add(g, add(header, B))), add(hqd_motif_surplus(hits, prim_len), B), hqd_bitmap_cost(hits, prim_len), hqd_eq_trans(Nat, succ(add(g, add(header, B))), add(succ(add(g, header)), B), add(hqd_motif_surplus(hits, prim_len), B), e1, e2), e3)))))))
+
+  theorem hqd_motif_compression_strict_gain :
+    Sig(_ : Pi(header : Nat) => Pi(hits : Nat) => Pi(prim_len : Nat) =>
+              Pi(_ : LT(header, hqd_motif_surplus(hits, prim_len))) =>
+                LT(hqd_motif_cost(header, hits, prim_len), hqd_bitmap_cost(hits, prim_len))) =>
+      Pi(h0 : Nat) => Pi(p0 : Nat) =>
+        LT(hqd_motif_cost(one_nat, succ(succ(h0)), succ(succ(p0))), hqd_bitmap_cost(succ(succ(h0)), succ(succ(p0))))
+  =
+    dpair(
+      hqd_lt_from_surplus,
+      lam(h0) => lam(p0) =>
+        (let R = add(add(p0, mul(succ(h0), succ(succ(succ(p0))))), succ(succ(p0))) in
+        (let e_r : Eq(Nat, succ(add(succ(R), one_nat)), succ(succ(succ(R)))) =
+          hqd_eq_trans(Nat, succ(succ(add(R, one_nat))), succ(succ(succ(add(R, zero)))), succ(succ(succ(R))), hqd_eq_cong(Nat, Nat, lam(t) => succ(succ(t)), add(R, one_nat), succ(add(R, zero)), add_succ_r(R, zero)), hqd_eq_cong(Nat, Nat, lam(t) => succ(succ(succ(t))), add(R, zero), R, add_zero_r(R))) in
+          hqd_lt_from_surplus(one_nat, succ(succ(h0)), succ(succ(p0)), dpair(succ(R), e_r)))))
+
+  unconditional theorem hq_dots_contract_soundness :
+    Sig(_ : Hypermedia_HQ_Dots_Anchors) =>
+    Sig(_ : Pi(in_base : Bool) => Eq(Bool, hqd_cutout_occ(in_base, btrue), bfalse)) =>
+    Sig(_ : Pi(in_base : Bool) => Eq(Bool, hqd_cutout_occ(in_base, bfalse), in_base)) =>
+    Sig(_ : Pi(header : Nat) => Pi(hits : Nat) => Pi(prim_len : Nat) =>
+              Pi(_ : LT(header, hqd_motif_surplus(hits, prim_len))) =>
+                LT(hqd_motif_cost(header, hits, prim_len), hqd_bitmap_cost(hits, prim_len))) =>
+      Pi(h0 : Nat) => Pi(p0 : Nat) =>
+        LT(hqd_motif_cost(one_nat, succ(succ(h0)), succ(succ(p0))), hqd_bitmap_cost(succ(succ(h0)), succ(succ(p0))))
+  = dpair(Hypermedia_HQ_Dots_Anchors { hmMaster = cad_wit("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"), hmLaw1 = cad_wit("Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality"), ftnFourPillars = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), shannonAst = cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem") }, dpair(hqd_cutout_excludes_hole, dpair(hqd_cutout_preserves_exterior_base, hqd_motif_compression_strict_gain)))
 
   probe_paradox hqd_cutout_hole_leak_blocked : Eq(Bool, hqd_cutout_occ(btrue, btrue), btrue) = refl
   probe_paradox hqd_stage13_girard_blocked.{u} : U(u) = U(u)

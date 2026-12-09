@@ -27,9 +27,54 @@ theory Hypermedia_Derivatives_Contract(stage 13) {
 
   theorem der_one_hole_plug_right_exact : Pi(A : U(0)) => Pi(B : U(0)) => Pi(p : Sig(_ : A) => B) => Eq(Sig(_ : A) => B, der_plug_right(A, B, fst(p), snd(p)), dpair(fst(p), snd(p))) = lam(A) => lam(B) => lam(p) => refl
 
-  theorem der_mdl_hq_strict_dominance : Pi(hq_cost : Nat) => Pi(excess : Nat) => LT(hq_cost, add(succ(excess), hq_cost)) = lam(hq_cost) => lam(excess) => dpair(excess, refl)
+  def Prod2 : Pi(_ : U(0)) => Pi(_ : U(0)) => U(0) = lam(A) => lam(B) => Sig(_ : A) => B
+  def Zipper2 : Pi(_ : U(0)) => Pi(_ : U(0)) => U(0) = lam(A) => lam(B) => Sum(Prod2(A, Unit), Prod2(Unit, B))
+  def Zipper2Hole : Pi(A : U(0)) => Pi(B : U(0)) => Pi(_ : Zipper2(A, B)) => U(0) = lam(A) => lam(B) => lam(z) => sum_ind(lam(_) => U(0), z, lam(_) => B, lam(_) => A)
+  def plug_zipper2 : Pi(A : U(0)) => Pi(B : U(0)) => Pi(z : Zipper2(A, B)) => Pi(_ : Zipper2Hole(A, B, z)) => Prod2(A, B) = lam(A) => lam(B) => lam(z) => sum_ind(lam(w) => Pi(_ : Zipper2Hole(A, B, w)) => Prod2(A, B), z, lam(au) => lam(foc_b) => dpair(fst(au), foc_b), lam(ub) => lam(foc_a) => dpair(foc_a, snd(ub)))
+  def read_zipper2_focus : Pi(A : U(0)) => Pi(B : U(0)) => Pi(z : Zipper2(A, B)) => Pi(_ : Prod2(A, B)) => Zipper2Hole(A, B, z) = lam(A) => lam(B) => lam(z) => sum_ind(lam(w) => Pi(_ : Prod2(A, B)) => Zipper2Hole(A, B, w), z, lam(_) => lam(p) => snd(p), lam(_) => lam(p) => fst(p))
 
-  unconditional theorem derivatives_contract_soundness : Sig(_ : Hypermedia_Derivatives_Anchors) => Sig(_ : Pi(A : U(0)) => Pi(B : U(0)) => Pi(p : Sig(_ : A) => B) => Eq(Sig(_ : A) => B, der_plug_left(A, B, snd(p), fst(p)), dpair(fst(p), snd(p)))) => Sig(_ : Pi(A : U(0)) => Pi(B : U(0)) => Pi(p : Sig(_ : A) => B) => Eq(Sig(_ : A) => B, der_plug_right(A, B, fst(p), snd(p)), dpair(fst(p), snd(p)))) => Pi(hq_cost : Nat) => Pi(excess : Nat) => LT(hq_cost, add(succ(excess), hq_cost)) = dpair(Hypermedia_Derivatives_Anchors { hmMaster = cad_wit("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"), hmLaw2 = cad_wit("Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui"), ftnRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem") }, dpair(der_one_hole_plug_left_exact, dpair(der_one_hole_plug_right_exact, der_mdl_hq_strict_dominance)))
+  def three_nat_der : Nat = succ(succ(succ(zero)))
+  def four_nat : Nat = succ(three_nat_der)
+  def keyframe_table_cost : Pi(_ : Nat) => Nat = lam(frames) => mul(succ(frames), four_nat)
+
+  theorem der_mdl_hq_strict_dominance :
+    Sig(_ : Pi(A : U(0)) => Pi(B : U(0)) => Pi(z : Zipper2(A, B)) => Pi(foc : Zipper2Hole(A, B, z)) =>
+              Eq(Zipper2Hole(A, B, z), read_zipper2_focus(A, B, z, plug_zipper2(A, B, z, foc)), foc)) =>
+      Pi(frames : Nat) =>
+        Sig(_ : LT(four_nat, keyframe_table_cost(succ(frames)))) =>
+          Not.{0}(LE(keyframe_table_cost(succ(frames)), four_nat))
+  =
+    dpair(
+      lam(A) => lam(B) => lam(z) =>
+        sum_ind(
+          lam(w) => Pi(foc : Zipper2Hole(A, B, w)) => Eq(Zipper2Hole(A, B, w), read_zipper2_focus(A, B, w, plug_zipper2(A, B, w, foc)), foc),
+          z,
+          lam(_) => lam(_) => refl,
+          lam(_) => lam(_) => refl),
+      lam(frames) =>
+        (let h_lt : LT(four_nat, keyframe_table_cost(succ(frames))) =
+          nat_ind(
+            lam(f0) => LT(four_nat, keyframe_table_cost(succ(f0))),
+            frames,
+            dpair(three_nat_der, refl),
+            lam(f0) => lam(ih) =>
+              dpair(
+                add(four_nat, fst(ih)),
+                hqd_eq_cong(Nat, Nat, lam(t) => add(four_nat, t), succ(add(fst(ih), four_nat)), keyframe_table_cost(succ(f0)), snd(ih)))) in
+          dpair(
+            h_lt,
+            lam(h_le) => strict_stage_irreflexive(four_nat, cap_lt_le_trans(four_nat, keyframe_table_cost(succ(frames)), four_nat, h_lt, h_le)))))
+
+  unconditional theorem derivatives_contract_soundness :
+    Sig(_ : Hypermedia_Derivatives_Anchors) =>
+    Sig(_ : Pi(A : U(0)) => Pi(B : U(0)) => Pi(p : Sig(_ : A) => B) => Eq(Sig(_ : A) => B, der_plug_left(A, B, snd(p), fst(p)), dpair(fst(p), snd(p)))) =>
+    Sig(_ : Pi(A : U(0)) => Pi(B : U(0)) => Pi(p : Sig(_ : A) => B) => Eq(Sig(_ : A) => B, der_plug_right(A, B, fst(p), snd(p)), dpair(fst(p), snd(p)))) =>
+    Sig(_ : Pi(A : U(0)) => Pi(B : U(0)) => Pi(z : Zipper2(A, B)) => Pi(foc : Zipper2Hole(A, B, z)) =>
+              Eq(Zipper2Hole(A, B, z), read_zipper2_focus(A, B, z, plug_zipper2(A, B, z, foc)), foc)) =>
+      Pi(frames : Nat) =>
+        Sig(_ : LT(four_nat, keyframe_table_cost(succ(frames)))) =>
+          Not.{0}(LE(keyframe_table_cost(succ(frames)), four_nat))
+  = dpair(Hypermedia_Derivatives_Anchors { hmMaster = cad_wit("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"), hmLaw2 = cad_wit("Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui"), ftnRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem") }, dpair(der_one_hole_plug_left_exact, dpair(der_one_hole_plug_right_exact, der_mdl_hq_strict_dominance)))
 
   probe_paradox der_stage13_self_lt_blocked : Pi(n : Nat) => LT(n, n) = lam(n) => dpair(zero, refl)
   probe_paradox der_stage13_girard_blocked.{u} : U(u) = U(u)

@@ -22,9 +22,36 @@ theory Near_N4_Curriculum_Contract(stage 15) {
     astRoot : cad_prop("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem")
   }
 
-  theorem cur_ordered_bpb_strictly_dominates : Pi(bpb_ord : Nat) => Pi(gap_shuf : Nat) => Pi(gap_rev : Nat) => Sig(_ : LT(bpb_ord, add(succ(gap_shuf), bpb_ord))) => LT(add(succ(gap_shuf), bpb_ord), add(succ(gap_rev), add(succ(gap_shuf), bpb_ord))) = lam(bpb_ord) => lam(gap_shuf) => lam(gap_rev) => dpair(dpair(gap_shuf, refl), dpair(gap_rev, refl))
+  def curriculum_mdl_cost : Pi(_ : Bool) => Pi(_ : Nat) => Pi(_ : Nat) => Nat =
+    lam(order_is_prereq_first) => lam(base_cost) => lam(transfer_saving) =>
+      bool_ind(lam(_) => Nat, order_is_prereq_first, base_cost, add(base_cost, transfer_saving))
 
-  unconditional theorem n4_curriculum_contract_soundness : Sig(_ : Near_N4_Curriculum_Anchors) => Pi(bpb_ord : Nat) => Pi(gap_shuf : Nat) => Pi(gap_rev : Nat) => Sig(_ : LT(bpb_ord, add(succ(gap_shuf), bpb_ord))) => LT(add(succ(gap_shuf), bpb_ord), add(succ(gap_rev), add(succ(gap_shuf), bpb_ord))) = dpair(Near_N4_Curriculum_Anchors {
+  theorem cur_ordered_bpb_strictly_dominates :
+    Pi(base_cost : Nat) => Pi(transfer_saving : Nat) => Pi(_ : LT(zero, transfer_saving)) =>
+      Sig(_ : LT(curriculum_mdl_cost(btrue, base_cost, transfer_saving), curriculum_mdl_cost(bfalse, base_cost, transfer_saving))) =>
+      Sig(_ : Not.{0}(Eq(Nat, curriculum_mdl_cost(bfalse, base_cost, transfer_saving), curriculum_mdl_cost(btrue, base_cost, transfer_saving)))) =>
+        Pi(ord : Bool) => Pi(_ : LE(curriculum_mdl_cost(ord, base_cost, transfer_saving), base_cost)) => Eq(Bool, ord, btrue)
+  =
+    lam(base_cost) => lam(transfer_saving) => lam(h_pos) =>
+      (let h_lt : LT(base_cost, add(base_cost, transfer_saving)) = lt_add_pos_right(base_cost, transfer_saving, h_pos) in
+        dpair(
+          h_lt,
+          dpair(
+            lt_not_eq(base_cost, add(base_cost, transfer_saving), h_lt),
+            lam(ord) =>
+              bool_ind(
+                lam(b) => Pi(_ : LE(curriculum_mdl_cost(b, base_cost, transfer_saving), base_cost)) => Eq(Bool, b, btrue),
+                ord,
+                lam(_) => refl,
+                lam(h_le) => empty_elim(lt_not_le(base_cost, add(base_cost, transfer_saving), h_lt, h_le))))))
+
+  unconditional theorem n4_curriculum_contract_soundness :
+    Sig(_ : Near_N4_Curriculum_Anchors) =>
+      Pi(base_cost : Nat) => Pi(transfer_saving : Nat) => Pi(_ : LT(zero, transfer_saving)) =>
+        Sig(_ : LT(curriculum_mdl_cost(btrue, base_cost, transfer_saving), curriculum_mdl_cost(bfalse, base_cost, transfer_saving))) =>
+        Sig(_ : Not.{0}(Eq(Nat, curriculum_mdl_cost(bfalse, base_cost, transfer_saving), curriculum_mdl_cost(btrue, base_cost, transfer_saving)))) =>
+          Pi(ord : Bool) => Pi(_ : LE(curriculum_mdl_cost(ord, base_cost, transfer_saving), base_cost)) => Eq(Bool, ord, btrue)
+  = dpair(Near_N4_Curriculum_Anchors {
     nearMaster = cad_wit("Positive_Sum_Theory_Of_Mind.positive_sum_theory_of_mind_theorem"),
     nearLaw4 = cad_wit("Positive_Sum_Theory_Of_Mind.law4_bounded_n4_curriculum_ordering"),
     n4Root = cad_wit("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"),

@@ -8,8 +8,9 @@
 #     Browser Hyperplane Imports, and `[NEON-MARKED OPEN FRONTIER]` Honesty Guard)
 #
 # Strict Law 2 Stratification:
-#   100% of functions in this module are pure `@ U₀` or lifted pure `@ ↑(U₀)`
-#   with ZERO host OS file/socket/console/process I/O and ZERO `n-i-l` tokens.
+#   `compile_n_to_wasm32` and `compile_n_file_map_to_wasm32` are 100% pure
+#   `@ U₀` / `@ ↑(U₀)`, while `compile_n_files_to_wasm32_io` confines disk
+#   recursive `use "..."` loading strictly to `@ ↑(↑(U₀))`.
 
 use "compiler/CAP.n"
 use "compiler/lib/TargetBackendContract.n"
@@ -26,19 +27,70 @@ theory Wasm32_Backend_Contract(stage 15) {
   reflect w32_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
   reflect w32_ref_zero_amb from Modified_CAP_Theorem.zero_ambient_authority
 
+  def wasm_uleb_len_groups : Pi(_ : Nat) => Nat =
+    lam(cont_groups) => nat_ind(lam(_) => Nat, cont_groups, one_nat, lam(_) => lam(ih) => succ(ih))
+
+  def wasm_uleb_len_pos : Pi(cont_groups : Nat) => LT(zero, wasm_uleb_len_groups(cont_groups)) =
+    lam(cont_groups) =>
+      nat_ind(
+        lam(k) => LT(zero, wasm_uleb_len_groups(k)),
+        cont_groups,
+        dpair(zero, refl),
+        lam(k) => lam(ih) =>
+          dpair(succ(fst(ih)), CapEqCong(Nat, Nat, lam(t) => succ(t), succ(add(fst(ih), zero)), wasm_uleb_len_groups(k), snd(ih))))
+
+  def wasm_frame_section_len : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Nat =
+    lam(_sec_id) => lam(cont_groups) => lam(payload_len) =>
+      add(succ(wasm_uleb_len_groups(cont_groups)), payload_len)
+
+  def wasm_advance_section_cursor : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Nat =
+    lam(cursor) => lam(sec_id) => lam(cont_groups) => lam(payload_len) =>
+      add(cursor, wasm_frame_section_len(sec_id, cont_groups, payload_len))
+
   theorem wasm32_section_cursor_monotone :
-    Pi(cursor : Nat) => Pi(payload_bytes : Nat) =>
-      Sig(_ : LT(cursor, add(succ(payload_bytes), cursor))) =>
-        Not.{0}(Eq(Nat, add(succ(payload_bytes), cursor), cursor))
+    Pi(cursor : Nat) => Pi(sec_id : Nat) => Pi(cont_groups : Nat) => Pi(payload_len : Nat) =>
+      Sig(_ : LT(zero, wasm_uleb_len_groups(cont_groups))) =>
+      Sig(_ : LT(cursor, wasm_advance_section_cursor(cursor, sec_id, cont_groups, payload_len))) =>
+      Sig(_ : Not.{0}(Eq(Nat, wasm_advance_section_cursor(cursor, sec_id, cont_groups, payload_len), cursor))) =>
+        Pi(pages : Nat) => Pi(extra_pages : Nat) => Pi(page_bytes : Nat) =>
+          Pi(_ : LE(wasm_advance_section_cursor(cursor, sec_id, cont_groups, payload_len), mul(pages, page_bytes))) =>
+            LE(wasm_advance_section_cursor(cursor, sec_id, cont_groups, payload_len), mul(add(pages, extra_pages), page_bytes))
   =
-    lam(cursor) => lam(payload_bytes) =>
-      (let h_lt : LT(cursor, add(succ(payload_bytes), cursor)) = dpair(payload_bytes, refl) in
+    lam(cursor) => lam(sec_id) => lam(cont_groups) => lam(payload_len) =>
+      (let step_pred : Nat = add(wasm_uleb_len_groups(cont_groups), payload_len) in
+      (let next_cur : Nat = wasm_advance_section_cursor(cursor, sec_id, cont_groups, payload_len) in
+      (let h_comm : Eq(Nat, succ(add(step_pred, cursor)), succ(add(cursor, step_pred))) =
+        CapEqCong(Nat, Nat, lam(t) => succ(t), add(step_pred, cursor), add(cursor, step_pred), add_comm(step_pred, cursor)) in
+      (let h_succ : Eq(Nat, succ(add(cursor, step_pred)), add(cursor, succ(step_pred))) =
+        CapEqSym(Nat, add(cursor, succ(step_pred)), succ(add(cursor, step_pred)), add_succ_r(cursor, step_pred)) in
+      (let h_lt : LT(cursor, next_cur) =
+        dpair(step_pred, CapEqTrans(Nat, succ(add(step_pred, cursor)), succ(add(cursor, step_pred)), add(cursor, succ(step_pred)), h_comm, h_succ)) in
+      dpair(
+        wasm_uleb_len_pos(cont_groups),
         dpair(
           h_lt,
-          lam(h_eq) =>
-            strict_stage_irreflexive(
-              cursor,
-              eq_ind(Nat, add(succ(payload_bytes), cursor), lam(w) => lam(_) => LT(cursor, w), h_lt, cursor, h_eq))))
+          dpair(
+            lam(h_eq) =>
+              strict_stage_irreflexive(
+                cursor,
+                eq_ind(Nat, next_cur, lam(w) => lam(_) => LT(cursor, w), h_lt, cursor, h_eq)),
+            lam(pages) => lam(extra_pages) => lam(page_bytes) => lam(h_fit) =>
+              (let slack : Nat = fst(h_fit) in
+              (let e_fit : Eq(Nat, add(slack, next_cur), mul(pages, page_bytes)) = snd(h_fit) in
+              (let ex_bytes : Nat = mul(extra_pages, page_bytes) in
+              (let p1 : Eq(Nat, add(add(ex_bytes, slack), next_cur), add(ex_bytes, add(slack, next_cur))) =
+                add_assoc(ex_bytes, slack, next_cur) in
+              (let p2 : Eq(Nat, add(ex_bytes, add(slack, next_cur)), add(ex_bytes, mul(pages, page_bytes))) =
+                CapEqCong(Nat, Nat, lam(t) => add(ex_bytes, t), add(slack, next_cur), mul(pages, page_bytes), e_fit) in
+              (let p3 : Eq(Nat, add(ex_bytes, mul(pages, page_bytes)), add(mul(pages, page_bytes), ex_bytes)) =
+                add_comm(ex_bytes, mul(pages, page_bytes)) in
+              (let p4 : Eq(Nat, add(mul(pages, page_bytes), ex_bytes), mul(add(pages, extra_pages), page_bytes)) =
+                CapEqSym(Nat, mul(add(pages, extra_pages), page_bytes), add(mul(pages, page_bytes), ex_bytes), mul_dist_l(pages, extra_pages, page_bytes)) in
+              dpair(
+                add(ex_bytes, slack),
+                CapEqTrans(Nat, add(add(ex_bytes, slack), next_cur), add(ex_bytes, mul(pages, page_bytes)), mul(add(pages, extra_pages), page_bytes),
+                  CapEqTrans(Nat, add(add(ex_bytes, slack), next_cur), add(ex_bytes, add(slack, next_cur)), add(ex_bytes, mul(pages, page_bytes)), p1, p2),
+                  CapEqTrans(Nat, add(ex_bytes, mul(pages, page_bytes)), add(mul(pages, page_bytes), ex_bytes), mul(add(pages, extra_pages), page_bytes), p3, p4))))))))))))))))))
 
   theorem wasm32_cap_law3_gate_blocks_raw_os :
     Pi(B : WasmBrowserCapBundle) =>
@@ -65,9 +117,13 @@ theory Wasm32_Backend_Contract(stage 15) {
     Sig(_ : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem")) =>
     Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) =>
     Sig(_ : cad_prop("Modified_CAP_Theorem.zero_ambient_authority")) =>
-    Sig(_ : Pi(cursor : Nat) => Pi(payload_bytes : Nat) =>
-              Sig(_ : LT(cursor, add(succ(payload_bytes), cursor))) =>
-                Not.{0}(Eq(Nat, add(succ(payload_bytes), cursor), cursor))) =>
+    Sig(_ : Pi(cursor : Nat) => Pi(sec_id : Nat) => Pi(cont_groups : Nat) => Pi(payload_len : Nat) =>
+              Sig(_ : LT(zero, wasm_uleb_len_groups(cont_groups))) =>
+              Sig(_ : LT(cursor, wasm_advance_section_cursor(cursor, sec_id, cont_groups, payload_len))) =>
+              Sig(_ : Not.{0}(Eq(Nat, wasm_advance_section_cursor(cursor, sec_id, cont_groups, payload_len), cursor))) =>
+                Pi(pages : Nat) => Pi(extra_pages : Nat) => Pi(page_bytes : Nat) =>
+                  Pi(_ : LE(wasm_advance_section_cursor(cursor, sec_id, cont_groups, payload_len), mul(pages, page_bytes))) =>
+                    LE(wasm_advance_section_cursor(cursor, sec_id, cont_groups, payload_len), mul(add(pages, extra_pages), page_bytes))) =>
     Sig(_ : Pi(F : FutamuraSpecializer) => Pi(p : F.Prog) => Pi(x : F.In) =>
               Eq(Sum(F.Out, F.Trap), F.run_compiled(F.project1(p), x), F.Interp(p, x))) =>
       Pi(B : WasmBrowserCapBundle) =>
@@ -1238,13 +1294,14 @@ w32_intern_string(s, str_map, str_list, cursor_box) @ ↑(U₀) := match map_has
   true => map_get(str_map, s)
   false => {
     cur := w32_vget_u0(cursor_box, 0)
-    # 8-byte aligned string record: [i32 byte_len][raw_bytes...]
-    rec_bytes := (4 + str_len(s))
+    str_off := (cur + 8)
+    # 8-byte aligned string record at cur: [i32 0][i32 1314083922 ("NSTR")][i32 byte_len][raw_bytes...]
+    rec_bytes := (12 + str_len(s))
     aligned := u64_band((rec_bytes + 7), -8)
     w32_vset_u0(cursor_box, 0, (cur + aligned))
-    map_set(str_map, s, cur)
+    map_set(str_map, s, str_off)
     vec_push(str_list, [cur, s])
-    cur
+    str_off
   }
 }
 
@@ -1473,6 +1530,207 @@ w32_build_rt_vec_push_code(idx_alloc) @ ↑(U₀) := {
   w32_encode_func_body(0, 6, w32_join_bytes(c))
 }
 
+# Helper 8: $rt_str_slice(s: i64, start_v: i64, end_v: i64) -> i64 (type 8)
+w32_build_rt_str_slice_code(idx_alloc) @ ↑(U₀) := {
+  c := vec_new()
+  # locals: 0=s, 1=start_v, 2=end_v | i32: 3=$p, 4=$slen, 5=$st, 6=$en, 7=$nlen, 8=$blk, 9=$k
+  vec_push(c, (w32_b2(32, 0) + (w32_b1(167) + w32_b2(33, 3))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b3(40, 0, 0) + w32_b2(33, 4))))
+  # $st = clamp(start_v, 0, $slen)
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(66, 0) + (w32_b1(83) + (w32_b2(4, 127) + (w32_b2(65, 0) + w32_b1(5)))))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(32, 4) + (w32_b1(173) + (w32_b1(85) + (w32_b2(4, 127) + (w32_b2(32, 4) + (w32_b1(5) + (w32_b2(32, 1) + (w32_b1(167) + (w32_b2(11, 11) + w32_b2(33, 5))))))))))))
+  # $en = clamp(end_v, $st, $slen)
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(32, 4) + (w32_b1(173) + (w32_b1(85) + (w32_b2(4, 127) + (w32_b2(32, 4) + w32_b1(5))))))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(32, 5) + (w32_b1(172) + (w32_b1(83) + (w32_b2(4, 127) + (w32_b2(32, 5) + (w32_b1(5) + (w32_b2(32, 2) + (w32_b1(167) + (w32_b2(11, 11) + w32_b2(33, 6))))))))))))
+  # $nlen = $en - $st; $blk = $rt_alloc(12 + $nlen)
+  vec_push(c, (w32_b2(32, 6) + (w32_b2(32, 5) + (w32_b1(107) + w32_b2(33, 7)))))
+  vec_push(c, (w32_b2(65, 12) + (w32_b2(32, 7) + (w32_b1(106) + (w32_op_call(idx_alloc) + w32_b2(33, 8))))))
+  vec_push(c, (w32_b2(32, 8) + (w32_b2(65, 4) + (w32_b1(106) + (w32_op_i32_const(1314083922) + w32_b3(54, 0, 0))))))
+  vec_push(c, (w32_b2(32, 8) + (w32_b2(65, 8) + (w32_b1(106) + (w32_b2(32, 7) + w32_b3(54, 0, 0))))))
+  vec_push(c, (w32_b2(65, 0) + w32_b2(33, 9)))
+  vec_push(c, (w32_b2(2, 64) + w32_b2(3, 64)))
+  vec_push(c, (w32_b2(32, 9) + (w32_b2(32, 7) + (w32_b1(78) + w32_b2(13, 1)))))
+  vec_push(c, (w32_b2(32, 8) + (w32_b2(65, 12) + (w32_b1(106) + (w32_b2(32, 9) + w32_b1(106))))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(65, 4) + (w32_b1(106) + (w32_b2(32, 5) + (w32_b1(106) + (w32_b2(32, 9) + (w32_b1(106) + w32_b3(45, 0, 0)))))))))
+  vec_push(c, w32_b3(58, 0, 0))
+  vec_push(c, (w32_b2(32, 9) + (w32_b2(65, 1) + (w32_b1(106) + w32_b2(33, 9)))))
+  vec_push(c, (w32_b2(12, 0) + w32_b2(11, 11)))
+  vec_push(c, (w32_b2(32, 8) + (w32_b2(65, 8) + (w32_b1(106) + w32_b1(173)))))
+  w32_encode_func_body(0, 7, w32_join_bytes(c))
+}
+
+# Helper 9: $rt_str_concat(a: i64, b: i64) -> i64 (type 7)
+w32_build_rt_str_concat_code(idx_alloc) @ ↑(U₀) := {
+  c := vec_new()
+  # locals: 0=a, 1=b | i32: 2=$pa, 3=$pb, 4=$la, 5=$lb, 6=$tot, 7=$blk, 8=$k
+  vec_push(c, (w32_b2(32, 0) + (w32_b1(167) + w32_b2(33, 2))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b1(167) + w32_b2(33, 3))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b3(40, 0, 0) + w32_b2(33, 4))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b3(40, 0, 0) + w32_b2(33, 5))))
+  vec_push(c, (w32_b2(32, 4) + (w32_b2(32, 5) + (w32_b1(106) + w32_b2(33, 6)))))
+  vec_push(c, (w32_b2(65, 12) + (w32_b2(32, 6) + (w32_b1(106) + (w32_op_call(idx_alloc) + w32_b2(33, 7))))))
+  vec_push(c, (w32_b2(32, 7) + (w32_b2(65, 4) + (w32_b1(106) + (w32_op_i32_const(1314083922) + w32_b3(54, 0, 0))))))
+  vec_push(c, (w32_b2(32, 7) + (w32_b2(65, 8) + (w32_b1(106) + (w32_b2(32, 6) + w32_b3(54, 0, 0))))))
+  vec_push(c, (w32_b2(65, 0) + w32_b2(33, 8)))
+  vec_push(c, (w32_b2(2, 64) + w32_b2(3, 64)))
+  vec_push(c, (w32_b2(32, 8) + (w32_b2(32, 4) + (w32_b1(78) + w32_b2(13, 1)))))
+  vec_push(c, (w32_b2(32, 7) + (w32_b2(65, 12) + (w32_b1(106) + (w32_b2(32, 8) + w32_b1(106))))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(65, 4) + (w32_b1(106) + (w32_b2(32, 8) + (w32_b1(106) + w32_b3(45, 0, 0)))))))
+  vec_push(c, w32_b3(58, 0, 0))
+  vec_push(c, (w32_b2(32, 8) + (w32_b2(65, 1) + (w32_b1(106) + w32_b2(33, 8)))))
+  vec_push(c, (w32_b2(12, 0) + w32_b2(11, 11)))
+  vec_push(c, (w32_b2(65, 0) + w32_b2(33, 8)))
+  vec_push(c, (w32_b2(2, 64) + w32_b2(3, 64)))
+  vec_push(c, (w32_b2(32, 8) + (w32_b2(32, 5) + (w32_b1(78) + w32_b2(13, 1)))))
+  vec_push(c, (w32_b2(32, 7) + (w32_b2(65, 12) + (w32_b1(106) + (w32_b2(32, 4) + (w32_b1(106) + (w32_b2(32, 8) + w32_b1(106))))))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(65, 4) + (w32_b1(106) + (w32_b2(32, 8) + (w32_b1(106) + w32_b3(45, 0, 0)))))))
+  vec_push(c, w32_b3(58, 0, 0))
+  vec_push(c, (w32_b2(32, 8) + (w32_b2(65, 1) + (w32_b1(106) + w32_b2(33, 8)))))
+  vec_push(c, (w32_b2(12, 0) + w32_b2(11, 11)))
+  vec_push(c, (w32_b2(32, 7) + (w32_b2(65, 8) + (w32_b1(106) + w32_b1(173)))))
+  w32_encode_func_body(0, 7, w32_join_bytes(c))
+}
+
+# Helper 10: $rt_str_from_byte(bv: i64) -> i64 (type 6)
+w32_build_rt_str_from_byte_code(idx_alloc) @ ↑(U₀) := {
+  c := vec_new()
+  vec_push(c, (w32_b2(65, 13) + (w32_op_call(idx_alloc) + w32_b2(33, 1))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(65, 4) + (w32_b1(106) + (w32_op_i32_const(1314083922) + w32_b3(54, 0, 0))))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(65, 8) + (w32_b1(106) + (w32_b2(65, 1) + w32_b3(54, 0, 0))))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(65, 12) + (w32_b1(106) + (w32_b2(32, 0) + (w32_b1(167) + (w32_op_i32_const(255) + (w32_b1(113) + w32_b3(58, 0, 0)))))))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(65, 8) + (w32_b1(106) + w32_b1(173)))))
+  w32_encode_func_body(0, 1, w32_join_bytes(c))
+}
+
+# Helper 11: $rt_int_to_str(xv: i64) -> i64 (type 6)
+w32_build_rt_int_to_str_code(idx_alloc, idx_from_byte) @ ↑(U₀) := {
+  c := vec_new()
+  # param 0=xv | extra i64: 1=$ux | extra i32: 2=$neg, 3=$tmp, 4=$cnt, 5=$blk, 6=$k, 7=$off
+  vec_push(c, (w32_b2(32, 0) + (w32_b1(80) + (w32_b2(4, 64) + (w32_b2(66, 48) + (w32_op_call(idx_from_byte) + w32_b2(15, 11)))))))
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(66, 0) + (w32_b1(83) + w32_b2(33, 2)))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(4, 126) + (w32_b2(66, 0) + (w32_b2(32, 0) + (w32_b1(125) + (w32_b1(5) + (w32_b2(32, 0) + (w32_b1(11) + w32_b2(33, 1))))))))))
+  vec_push(c, (w32_b2(65, 24) + (w32_op_call(idx_alloc) + w32_b2(33, 3))))
+  vec_push(c, (w32_b2(65, 0) + w32_b2(33, 4)))
+  vec_push(c, (w32_b2(2, 64) + w32_b2(3, 64)))
+  vec_push(c, (w32_b2(32, 1) + (w32_b1(80) + w32_b2(13, 1))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(32, 4) + w32_b1(106))))
+  vec_push(c, (w32_b2(65, 48) + (w32_b2(32, 1) + (w32_b2(66, 10) + (w32_b1(130) + (w32_b1(167) + w32_b1(106)))))))
+  vec_push(c, w32_b3(58, 0, 0))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(66, 10) + (w32_b1(128) + w32_b2(33, 1)))))
+  vec_push(c, (w32_b2(32, 4) + (w32_b2(65, 1) + (w32_b1(106) + w32_b2(33, 4)))))
+  vec_push(c, (w32_b2(12, 0) + w32_b2(11, 11)))
+  vec_push(c, (w32_b2(65, 12) + (w32_b2(32, 4) + (w32_b1(106) + (w32_b2(32, 2) + (w32_b1(106) + (w32_op_call(idx_alloc) + w32_b2(33, 5))))))))
+  vec_push(c, (w32_b2(32, 5) + (w32_b2(65, 4) + (w32_b1(106) + (w32_op_i32_const(1314083922) + w32_b3(54, 0, 0))))))
+  vec_push(c, (w32_b2(32, 5) + (w32_b2(65, 8) + (w32_b1(106) + (w32_b2(32, 4) + (w32_b2(32, 2) + (w32_b1(106) + w32_b3(54, 0, 0))))))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(4, 64) + (w32_b2(32, 5) + (w32_b2(65, 12) + (w32_b1(106) + (w32_b2(65, 45) + (w32_b3(58, 0, 0) + w32_b1(11)))))))))
+  vec_push(c, (w32_b2(32, 5) + (w32_b2(65, 12) + (w32_b1(106) + (w32_b2(32, 2) + (w32_b1(106) + w32_b2(33, 7)))))))
+  vec_push(c, (w32_b2(65, 0) + w32_b2(33, 6)))
+  vec_push(c, (w32_b2(2, 64) + w32_b2(3, 64)))
+  vec_push(c, (w32_b2(32, 6) + (w32_b2(32, 4) + (w32_b1(78) + w32_b2(13, 1)))))
+  vec_push(c, (w32_b2(32, 7) + (w32_b2(32, 6) + w32_b1(106))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(32, 4) + (w32_b2(65, 1) + (w32_b1(107) + (w32_b2(32, 6) + (w32_b1(107) + (w32_b1(106) + w32_b3(45, 0, 0)))))))))
+  vec_push(c, w32_b3(58, 0, 0))
+  vec_push(c, (w32_b2(32, 6) + (w32_b2(65, 1) + (w32_b1(106) + w32_b2(33, 6)))))
+  vec_push(c, (w32_b2(12, 0) + w32_b2(11, 11)))
+  vec_push(c, (w32_b2(32, 5) + (w32_b2(65, 8) + (w32_b1(106) + w32_b1(173)))))
+  w32_encode_func_body(1, 6, w32_join_bytes(c))
+}
+
+# Helper 12: $rt_val_eq(a: i64, b: i64) -> i64 (type 7)
+w32_build_rt_val_eq_code() @ ↑(U₀) := {
+  c := vec_new()
+  # locals: 0=a, 1=b | i32: 2=$pa, 3=$pb, 4=$lena, 5=$hlim, 6=$k
+  ret_zero := (w32_b2(4, 64) + (w32_b2(66, 0) + w32_b2(15, 11)))
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(32, 1) + (w32_b1(81) + (w32_b2(4, 64) + (w32_b2(66, 1) + w32_b2(15, 11)))))))
+  vec_push(c, (w32_b2(35, 0) + w32_b2(33, 5)))
+  vec_push(c, (w32_b2(32, 0) + (w32_op_i64_const(72) + (w32_b1(84) + ret_zero))))
+  vec_push(c, (w32_b2(32, 1) + (w32_op_i64_const(72) + (w32_b1(84) + ret_zero))))
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(32, 5) + (w32_b1(173) + (w32_b1(90) + ret_zero)))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(32, 5) + (w32_b1(173) + (w32_b1(90) + ret_zero)))))
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(66, 7) + (w32_b1(131) + (w32_b2(66, 0) + (w32_b1(82) + ret_zero))))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(66, 7) + (w32_b1(131) + (w32_b2(66, 0) + (w32_b1(82) + ret_zero))))))
+  vec_push(c, (w32_b2(32, 0) + (w32_b1(167) + w32_b2(33, 2))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b1(167) + w32_b2(33, 3))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(65, 4) + (w32_b1(107) + (w32_b3(40, 0, 0) + (w32_op_i32_const(1314083922) + (w32_b1(71) + ret_zero)))))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(65, 4) + (w32_b1(107) + (w32_b3(40, 0, 0) + (w32_op_i32_const(1314083922) + (w32_b1(71) + ret_zero)))))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b3(40, 0, 0) + w32_b2(33, 4))))
+  vec_push(c, (w32_b2(32, 4) + (w32_b2(32, 3) + (w32_b3(40, 0, 0) + (w32_b1(71) + ret_zero)))))
+  vec_push(c, (w32_b2(32, 4) + (w32_b2(65, 0) + (w32_b1(72) + ret_zero))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(65, 4) + (w32_b1(106) + (w32_b2(32, 4) + (w32_b1(106) + (w32_b2(32, 5) + (w32_b1(75) + ret_zero))))))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(65, 4) + (w32_b1(106) + (w32_b2(32, 4) + (w32_b1(106) + (w32_b2(32, 5) + (w32_b1(75) + ret_zero))))))))
+  vec_push(c, (w32_b2(65, 0) + w32_b2(33, 6)))
+  vec_push(c, (w32_b2(2, 64) + w32_b2(3, 64)))
+  vec_push(c, (w32_b2(32, 6) + (w32_b2(32, 4) + (w32_b1(78) + w32_b2(13, 1)))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(65, 4) + (w32_b1(106) + (w32_b2(32, 6) + (w32_b1(106) + w32_b3(45, 0, 0)))))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(65, 4) + (w32_b1(106) + (w32_b2(32, 6) + (w32_b1(106) + w32_b3(45, 0, 0)))))))
+  vec_push(c, (w32_b1(71) + ret_zero))
+  vec_push(c, (w32_b2(32, 6) + (w32_b2(65, 1) + (w32_b1(106) + w32_b2(33, 6)))))
+  vec_push(c, (w32_b2(12, 0) + w32_b2(11, 11)))
+  vec_push(c, w32_b2(66, 1))
+  w32_encode_func_body(0, 5, w32_join_bytes(c))
+}
+
+# Helper 13: $rt_map_find_idx(m: i64, key: i64) -> i64 (type 7)
+w32_build_rt_map_find_idx_code(idx_vec_len, idx_vec_get, idx_val_eq) @ ↑(U₀) := {
+  c := vec_new()
+  # locals: 0=m, 1=key | i32: 2=$n, 3=$i
+  vec_push(c, (w32_b2(32, 0) + (w32_op_call(idx_vec_len) + (w32_b1(167) + w32_b2(33, 2)))))
+  vec_push(c, (w32_b2(65, 0) + w32_b2(33, 3)))
+  vec_push(c, (w32_b2(2, 64) + w32_b2(3, 64)))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(32, 2) + (w32_b1(78) + w32_b2(13, 1)))))
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(32, 3) + (w32_b1(173) + (w32_op_call(idx_vec_get) + (w32_b2(32, 1) + (w32_op_call(idx_val_eq) + w32_b1(167))))))))
+  vec_push(c, (w32_b2(4, 64) + (w32_b2(32, 3) + (w32_b1(172) + w32_b2(15, 11)))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(65, 2) + (w32_b1(106) + w32_b2(33, 3)))))
+  vec_push(c, (w32_b2(12, 0) + w32_b2(11, 11)))
+  vec_push(c, w32_op_i64_const(-1))
+  w32_encode_func_body(0, 2, w32_join_bytes(c))
+}
+
+# Helper 14: $rt_map_has(m: i64, key: i64) -> i64 (type 7)
+w32_build_rt_map_has_code(idx_find) @ ↑(U₀) := {
+  ops := (w32_b2(32, 0) + (w32_b2(32, 1) + (w32_op_call(idx_find) + (w32_b2(66, 0) + (w32_b1(89) + w32_b1(173))))))
+  w32_encode_func_body(0, 0, ops)
+}
+
+# Helper 15: $rt_map_get(m: i64, key: i64) -> i64 (type 7)
+w32_build_rt_map_get_code(idx_find, idx_vec_get) @ ↑(U₀) := {
+  c := vec_new()
+  # local 2 ($idx: i64)
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(32, 1) + (w32_op_call(idx_find) + (w32_b2(34, 2) + (w32_b2(66, 0) + w32_b1(83)))))))
+  vec_push(c, (w32_b2(4, 126) + (w32_b2(66, 0) + (w32_b1(5) + (w32_b2(32, 0) + (w32_b2(32, 2) + (w32_b2(66, 1) + (w32_b1(124) + (w32_op_call(idx_vec_get) + w32_b1(11))))))))))
+  w32_encode_func_body(1, 0, w32_join_bytes(c))
+}
+
+# Helper 16: $rt_map_set(m: i64, key: i64, val: i64) -> i64 (type 8)
+w32_build_rt_map_set_code(idx_find, idx_vec_set, idx_vec_push) @ ↑(U₀) := {
+  c := vec_new()
+  # local 3 ($idx: i64)
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(32, 1) + (w32_op_call(idx_find) + (w32_b2(34, 3) + (w32_b2(66, 0) + w32_b1(89)))))))
+  vec_push(c, w32_b2(4, 64))
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(32, 3) + (w32_b2(66, 1) + (w32_b1(124) + (w32_b2(32, 2) + (w32_op_call(idx_vec_set) + w32_b1(26))))))))
+  vec_push(c, w32_b1(5))
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(32, 1) + (w32_op_call(idx_vec_push) + w32_b1(26)))))
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(32, 2) + (w32_op_call(idx_vec_push) + (w32_b1(26) + w32_b1(11))))))
+  vec_push(c, w32_b2(32, 2))
+  w32_encode_func_body(1, 0, w32_join_bytes(c))
+}
+
+# Helper 17: $rt_map_keys(m: i64) -> i64 (type 6)
+w32_build_rt_map_keys_code(idx_vec_new, idx_vec_len, idx_vec_get, idx_vec_push) @ ↑(U₀) := {
+  c := vec_new()
+  # param 0=m | extra i64: 1=$out | extra i32: 2=$n, 3=$i
+  vec_push(c, (w32_b2(65, 8) + (w32_op_call(idx_vec_new) + w32_b2(33, 1))))
+  vec_push(c, (w32_b2(32, 0) + (w32_op_call(idx_vec_len) + (w32_b1(167) + w32_b2(33, 2)))))
+  vec_push(c, (w32_b2(65, 0) + w32_b2(33, 3)))
+  vec_push(c, (w32_b2(2, 64) + w32_b2(3, 64)))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(32, 2) + (w32_b1(78) + w32_b2(13, 1)))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(32, 0) + (w32_b2(32, 3) + (w32_b1(173) + (w32_op_call(idx_vec_get) + (w32_op_call(idx_vec_push) + w32_b1(26))))))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(65, 2) + (w32_b1(106) + w32_b2(33, 3)))))
+  vec_push(c, (w32_b2(12, 0) + w32_b2(11, 11)))
+  vec_push(c, w32_b2(32, 1))
+  w32_encode_func_body(1, 2, w32_join_bytes(c))
+}
+
 # ==============================================================================
 # 6. Function Body Lowering to W3C WebAssembly 1.0 Bytecode (`@ U₀` + `@ ↑(U₀)`)
 # ==============================================================================
@@ -1594,6 +1852,26 @@ w32_emit_arr_items_loop(cg, t_vec, items, j, k, idx_push, out) @ ↑(U₀) := ma
   }
 }
 
+w32_is_str_returning_call_u0(nm) @ U₀ := (((((nm == "str_slice") || (nm == "str_concat")) || (nm == "n_str_concat")) || (nm == "str_from_byte")) || (nm == "int_to_str"))
+
+w32_expr_is_str_u0(e, str_vars) @ U₀ := match e {
+  WExStr(_) => true
+  WExVar(nm) => map_has(str_vars, nm)
+  WExCall(nm, _) => w32_is_str_returning_call_u0(nm)
+  WExBin(op, l, r) => match (op == "+") {
+    true => (w32_expr_is_str_u0(l, str_vars) || w32_expr_is_str_u0(r, str_vars))
+    false => false
+  }
+  WExBlock(stmts) => match (vec_len(stmts) == 0) {
+    true => false
+    false => match w32_vget_u0(stmts, (vec_len(stmts) - 1)) {
+      WStLet(_, rhs) => w32_expr_is_str_u0(rhs, str_vars)
+      WStExpr(tail_e) => w32_expr_is_str_u0(tail_e, str_vars)
+    }
+  }
+  _ => false
+}
+
 w32_emit_block_stmts_loop(cg, stmts, i, n, out) @ ↑(U₀) := match (i >= n) {
   true => {
     vec_push(out, w32_op_i64_const(0))
@@ -1605,6 +1883,14 @@ w32_emit_block_stmts_loop(cg, stmts, i, n, out) @ ↑(U₀) := match (i >= n) {
     match st {
       WStLet(vname, rhs) => {
         w32_emit_expr(cg, rhs, out)
+        str_vars := w32_vget_u0(cg, 9)
+        match w32_expr_is_str_u0(rhs, str_vars) {
+          true => {
+            map_set(str_vars, vname, true)
+            0
+          }
+          false => 0
+        }
         existing := w32_cg_lookup_local_u0(cg, vname)
         lidx := match (existing >= 0) {
           true => existing
@@ -2074,6 +2360,127 @@ w32_try_emit_builtin_linear_mem(cg, callee, args, rt_base, out) @ ↑(U₀) := {
                       }
                       true
                     }
+                    false => w32_try_emit_str_and_map_ops(cg, callee, args, rt_base, out)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_try_emit_str_and_map_ops(cg, callee, args, rt_base, out) @ ↑(U₀) := {
+  match (callee == "str_slice") {
+    true => {
+      match w32_check_arity(cg, callee, args, 3) {
+        true => {
+          w32_emit_args_i64_loop(cg, args, 0, 3, out)
+          vec_push(out, w32_op_call((rt_base + 8)))
+          0
+        }
+        false => 0
+      }
+      true
+    }
+    false => match ((callee == "str_concat") || (callee == "n_str_concat")) {
+      true => {
+        match w32_check_arity(cg, callee, args, 2) {
+          true => {
+            w32_emit_args_i64_loop(cg, args, 0, 2, out)
+            vec_push(out, w32_op_call((rt_base + 9)))
+            0
+          }
+          false => 0
+        }
+        true
+      }
+      false => match (callee == "str_from_byte") {
+        true => {
+          match w32_check_arity(cg, callee, args, 1) {
+            true => {
+              w32_emit_args_i64_loop(cg, args, 0, 1, out)
+              vec_push(out, w32_op_call((rt_base + 10)))
+              0
+            }
+            false => 0
+          }
+          true
+        }
+        false => match (callee == "int_to_str") {
+          true => {
+            match w32_check_arity(cg, callee, args, 1) {
+              true => {
+                w32_emit_args_i64_loop(cg, args, 0, 1, out)
+                vec_push(out, w32_op_call((rt_base + 11)))
+                0
+              }
+              false => 0
+            }
+            true
+          }
+          false => match (callee == "map_new") {
+            true => {
+              match w32_check_arity(cg, callee, args, 0) {
+                true => {
+                  vec_push(out, w32_op_i32_const(16))
+                  vec_push(out, w32_op_call((rt_base + 3)))
+                  0
+                }
+                false => 0
+              }
+              true
+            }
+            false => match (callee == "map_has") {
+              true => {
+                match w32_check_arity(cg, callee, args, 2) {
+                  true => {
+                    w32_emit_args_i64_loop(cg, args, 0, 2, out)
+                    vec_push(out, w32_op_call((rt_base + 14)))
+                    0
+                  }
+                  false => 0
+                }
+                true
+              }
+              false => match (callee == "map_get") {
+                true => {
+                  match w32_check_arity(cg, callee, args, 2) {
+                    true => {
+                      w32_emit_args_i64_loop(cg, args, 0, 2, out)
+                      vec_push(out, w32_op_call((rt_base + 15)))
+                      0
+                    }
+                    false => 0
+                  }
+                  true
+                }
+                false => match (callee == "map_set") {
+                  true => {
+                    match w32_check_arity(cg, callee, args, 3) {
+                      true => {
+                        w32_emit_args_i64_loop(cg, args, 0, 3, out)
+                        vec_push(out, w32_op_call((rt_base + 16)))
+                        0
+                      }
+                      false => 0
+                    }
+                    true
+                  }
+                  false => match (callee == "map_keys") {
+                    true => {
+                      match w32_check_arity(cg, callee, args, 1) {
+                        true => {
+                          w32_emit_args_i64_loop(cg, args, 0, 1, out)
+                          vec_push(out, w32_op_call((rt_base + 17)))
+                          0
+                        }
+                        false => 0
+                      }
+                      true
+                    }
                     false => w32_try_emit_raw_mem_ops(cg, callee, args, out)
                   }
                 }
@@ -2378,8 +2785,13 @@ w32_emit_expr(cg, expr, out) @ ↑(U₀) := match w32_cg_has_err_u0(cg) {
         false => {
           w32_emit_expr(cg, lhs, out)
           w32_emit_expr(cg, rhs, out)
+          rt_base_bin := w32_vget_u0(cg, 4)
+          str_vars_bin := w32_vget_u0(cg, 9)
           op_bytes := match (op == "+") {
-            true => w32_b1(124)
+            true => match (w32_expr_is_str_u0(lhs, str_vars_bin) || w32_expr_is_str_u0(rhs, str_vars_bin)) {
+              true => w32_op_call((rt_base_bin + 9))
+              false => w32_b1(124)
+            }
             false => match (op == "-") {
               true => w32_b1(125)
               false => match (op == "*") {
@@ -2389,9 +2801,9 @@ w32_emit_expr(cg, expr, out) @ ↑(U₀) := match w32_cg_has_err_u0(cg) {
                   false => match (op == "%") {
                     true => w32_b1(129)
                     false => match (op == "==") {
-                      true => w32_b2(81, 173)
+                      true => w32_op_call((rt_base_bin + 12))
                       false => match (op == "!=") {
-                        true => w32_b2(82, 173)
+                        true => (w32_op_call((rt_base_bin + 12)) + w32_b2(80, 173))
                         false => match (op == "<") {
                           true => w32_b2(83, 173)
                           false => match (op == ">") {
@@ -2636,7 +3048,7 @@ w32_compile_user_fns_loop(fns, i, n, cmap, fn_idx_map, fn_arity_map, imp_idx_map
           false => {
             scopes := [param_scope]
             next_local_box := [ar, ar]
-            cg := [cmap, fn_idx_map, fn_arity_map, imp_idx_map, rt_base, str_map, scopes, next_local_box, err_box]
+            cg := [cmap, fn_idx_map, fn_arity_map, imp_idx_map, rt_base, str_map, scopes, next_local_box, err_box, map_new()]
             ops_chunks := vec_new()
             w32_emit_expr(cg, body, ops_chunks)
             match (w32_vget_u0(err_box, 0) != 0) {
@@ -2676,7 +3088,7 @@ w32_build_data_segs_loop(str_list, i, n, data_entries) @ ↑(U₀) := match (i >
     item := w32_vget_u0(str_list, i)
     off := w32_vget_u0(item, 0)
     txt := w32_vget_u0(item, 1)
-    rec := (w32_u32_le4(str_len(txt)) + txt)
+    rec := (((w32_u32_le4(0) + w32_u32_le4(1314083922)) + w32_u32_le4(str_len(txt))) + txt)
     vec_push(data_entries, w32_encode_data_seg(off, rec))
     w32_build_data_segs_loop(str_list, (i + 1), n, data_entries)
   }
@@ -2734,7 +3146,7 @@ compile_n_to_wasm32(src) @ ↑(U₀) := {
                     w32_collect_imports_loop(used_imp, 1, imp_idx_map, imp_entries, imp_names, next_fidx_box)
                     num_imports := w32_vget_u0(next_fidx_box, 0)
 
-                    # Internal Runtime Helpers: indices num_imports .. num_imports + 7
+                    # Internal Runtime Helpers: indices num_imports .. num_imports + 17
                     rt_base := num_imports
                     fn_type_indices := vec_new()
                     vec_push(fn_type_indices, wasm_uleb128(4))
@@ -2745,6 +3157,16 @@ compile_n_to_wasm32(src) @ ↑(U₀) := {
                     vec_push(fn_type_indices, wasm_uleb128(7))
                     vec_push(fn_type_indices, wasm_uleb128(8))
                     vec_push(fn_type_indices, wasm_uleb128(7))
+                    vec_push(fn_type_indices, wasm_uleb128(8))
+                    vec_push(fn_type_indices, wasm_uleb128(7))
+                    vec_push(fn_type_indices, wasm_uleb128(6))
+                    vec_push(fn_type_indices, wasm_uleb128(6))
+                    vec_push(fn_type_indices, wasm_uleb128(7))
+                    vec_push(fn_type_indices, wasm_uleb128(7))
+                    vec_push(fn_type_indices, wasm_uleb128(7))
+                    vec_push(fn_type_indices, wasm_uleb128(7))
+                    vec_push(fn_type_indices, wasm_uleb128(8))
+                    vec_push(fn_type_indices, wasm_uleb128(6))
 
                     # Exports: "memory" (mem 0) + all user functions
                     exp_entries := vec_new()
@@ -2753,12 +3175,12 @@ compile_n_to_wasm32(src) @ ↑(U₀) := {
 
                     fn_idx_map := map_new()
                     fn_arity_map := map_new()
-                    user_base := (rt_base + 8)
+                    user_base := (rt_base + 18)
                     w32_register_user_fns_loop(fns_vec, 0, vec_len(fns_vec), user_base, fn_idx_map, fn_arity_map, arity_tmap, type_entries, fn_type_indices, exp_entries, exp_names, err_box)
                     match (w32_vget_u0(err_box, 0) != 0) {
                       true => WasmCompileRefuted(("ERR_WASM32_SYMBOL: " + w32_vget_u0(err_box, 1)))
                       false => {
-                        # Section 10 (Code): 8 runtime helpers + N user functions
+                        # Section 10 (Code): 18 runtime helpers + N user functions
                         code_entries := vec_new()
                         vec_push(code_entries, w32_build_rt_alloc_code())
                         vec_push(code_entries, w32_build_rt_str_len_code())
@@ -2768,6 +3190,16 @@ compile_n_to_wasm32(src) @ ↑(U₀) := {
                         vec_push(code_entries, w32_build_rt_vec_get_code())
                         vec_push(code_entries, w32_build_rt_vec_set_code())
                         vec_push(code_entries, w32_build_rt_vec_push_code(rt_base))
+                        vec_push(code_entries, w32_build_rt_str_slice_code(rt_base))
+                        vec_push(code_entries, w32_build_rt_str_concat_code(rt_base))
+                        vec_push(code_entries, w32_build_rt_str_from_byte_code(rt_base))
+                        vec_push(code_entries, w32_build_rt_int_to_str_code(rt_base, (rt_base + 10)))
+                        vec_push(code_entries, w32_build_rt_val_eq_code())
+                        vec_push(code_entries, w32_build_rt_map_find_idx_code((rt_base + 4), (rt_base + 5), (rt_base + 12)))
+                        vec_push(code_entries, w32_build_rt_map_has_code((rt_base + 13)))
+                        vec_push(code_entries, w32_build_rt_map_get_code((rt_base + 13), (rt_base + 5)))
+                        vec_push(code_entries, w32_build_rt_map_set_code((rt_base + 13), (rt_base + 6), (rt_base + 7)))
+                        vec_push(code_entries, w32_build_rt_map_keys_code((rt_base + 3), (rt_base + 4), (rt_base + 5), (rt_base + 7)))
 
                         w32_compile_user_fns_loop(fns_vec, 0, vec_len(fns_vec), cmap, fn_idx_map, fn_arity_map, imp_idx_map, rt_base, str_map, code_entries, err_box)
                         match (w32_vget_u0(err_box, 0) != 0) {
@@ -2846,5 +3278,228 @@ compile_n_to_wasm32(src) @ ↑(U₀) := {
         }
       }
     }
+  }
+}
+
+# ==============================================================================
+# 8. Multi-File Recursive `use "<path.n>"` Resolution & Deduplication
+# ==============================================================================
+
+w32_norm_use_path(p) @ ↑(U₀) := match ((str_len(p) >= 2) && ((str_byte_at(p, 0) == 46) && (str_byte_at(p, 1) == 47))) {
+  true => w32_norm_use_path(str_slice(p, 2, str_len(p)))
+  false => p
+}
+
+w32_last_slash_u0(p, i) @ U₀ := match (i < 0) {
+  true => -1
+  false => match (str_byte_at(p, i) == 47) {
+    true => i
+    false => w32_last_slash_u0(p, (i - 1))
+  }
+}
+
+w32_dir_of_use_path(p) @ ↑(U₀) := {
+  idx := w32_last_slash_u0(p, (str_len(p) - 1))
+  match (idx < 0) {
+    true => ""
+    false => str_slice(p, 0, (idx + 1))
+  }
+}
+
+w32_collect_top_uses_loop(toks, i, nt, depth, out) @ ↑(U₀) := match (i >= nt) {
+  true => out
+  false => {
+    k := w32_tok_kind_u0(toks, i)
+    txt := w32_tok_text_u0(toks, i)
+    match (txt == "{") {
+      true => w32_collect_top_uses_loop(toks, (i + 1), nt, (depth + 1), out)
+      false => match (txt == "}") {
+        true => {
+          nd := match (depth > 0) {
+            true => (depth - 1)
+            false => 0
+          }
+          w32_collect_top_uses_loop(toks, (i + 1), nt, nd, out)
+        }
+        false => match (((depth == 0) && (k == 1)) && ((txt == "use") && (((i + 1) < nt) && (w32_tok_kind_u0(toks, (i + 1)) == 4)))) {
+          true => {
+            vec_push(out, w32_tok_text_u0(toks, (i + 1)))
+            w32_collect_top_uses_loop(toks, (i + 2), nt, depth, out)
+          }
+          false => w32_collect_top_uses_loop(toks, (i + 1), nt, depth, out)
+        }
+      }
+    }
+  }
+}
+
+w32_extract_use_paths(src) @ ↑(U₀) := {
+  lx := w32_lex_loop(src, 0, str_len(src), 1, vec_new())
+  match !w32_vget_u0(lx, 0) {
+    true => vec_new()
+    false => {
+      toks := w32_vget_u0(lx, 2)
+      w32_collect_top_uses_loop(toks, 0, w32_tok_count_u0(toks), 0, vec_new())
+    }
+  }
+}
+
+w32_resolve_in_file_map(base_path, raw_use, file_map) @ ↑(U₀) := {
+  direct := w32_norm_use_path(raw_use)
+  match map_has(file_map, direct) {
+    true => direct
+    false => {
+      rel := w32_norm_use_path((w32_dir_of_use_path(base_path) + raw_use))
+      match map_has(file_map, rel) {
+        true => rel
+        false => ""
+      }
+    }
+  }
+}
+
+w32_visit_map_deps_loop(base_path, uses, i, n, file_map, seen, chunks, err_box) @ ↑(U₀) := match ((i >= n) || (w32_vget_u0(err_box, 0) != 0)) {
+  true => 0
+  false => {
+    u := w32_vget_u0(uses, i)
+    rk := w32_resolve_in_file_map(base_path, u, file_map)
+    match (rk == "") {
+      true => {
+        w32_vset_u0(err_box, 0, 1)
+        w32_vset_u0(err_box, 1, ((("ERR_WASM32_USE: unresolved module '" + u) + "' imported from '") + (base_path + "'")))
+        0
+      }
+      false => {
+        w32_visit_map_file(rk, file_map, seen, chunks, err_box)
+        w32_visit_map_deps_loop(base_path, uses, (i + 1), n, file_map, seen, chunks, err_box)
+      }
+    }
+  }
+}
+
+w32_visit_map_file(path, file_map, seen, chunks, err_box) @ ↑(U₀) := {
+  np := w32_norm_use_path(path)
+  match ((w32_vget_u0(err_box, 0) != 0) || map_has(seen, np)) {
+    true => 0
+    false => match !map_has(file_map, np) {
+      true => {
+        w32_vset_u0(err_box, 0, 1)
+        w32_vset_u0(err_box, 1, (("ERR_WASM32_USE: input module not in file map '" + np) + "'"))
+        0
+      }
+      false => {
+        map_set(seen, np, true)
+        src := map_get(file_map, np)
+        uses := w32_extract_use_paths(src)
+        w32_visit_map_deps_loop(np, uses, 0, vec_len(uses), file_map, seen, chunks, err_box)
+        vec_push(chunks, src)
+        vec_push(chunks, "\n")
+        0
+      }
+    }
+  }
+}
+
+w32_visit_map_roots_loop(paths, i, n, file_map, seen, chunks, err_box) @ ↑(U₀) := match ((i >= n) || (w32_vget_u0(err_box, 0) != 0)) {
+  true => 0
+  false => {
+    w32_visit_map_file(w32_vget_u0(paths, i), file_map, seen, chunks, err_box)
+    w32_visit_map_roots_loop(paths, (i + 1), n, file_map, seen, chunks, err_box)
+  }
+}
+
+compile_n_file_map_to_wasm32(entry_paths, file_map) @ ↑(U₀) := {
+  seen := map_new()
+  chunks := vec_new()
+  err_box := [0, ""]
+  w32_visit_map_roots_loop(entry_paths, 0, vec_len(entry_paths), file_map, seen, chunks, err_box)
+  match (w32_vget_u0(err_box, 0) != 0) {
+    true => WasmCompileRefuted(w32_vget_u0(err_box, 1))
+    false => compile_n_to_wasm32(w32_join_bytes(chunks))
+  }
+}
+
+w32_resolve_on_disk_io(base_path, raw_use) @ ↑(↑(U₀)) := {
+  rel := w32_norm_use_path((w32_dir_of_use_path(base_path) + raw_use))
+  match ((w32_dir_of_use_path(base_path) != "") && file_exists(rel)) {
+    true => rel
+    false => {
+      direct := w32_norm_use_path(raw_use)
+      match file_exists(direct) {
+        true => direct
+        false => ""
+      }
+    }
+  }
+}
+
+w32_load_deps_disk_loop_io(base_path, uses, i, n, seen, ordered_paths, chunks, err_box) @ ↑(↑(U₀)) := match ((i >= n) || (w32_vget_u0(err_box, 0) != 0)) {
+  true => 0
+  false => {
+    u := w32_vget_u0(uses, i)
+    rk := w32_resolve_on_disk_io(base_path, u)
+    match (rk == "") {
+      true => {
+        w32_vset_u0(err_box, 0, 1)
+        w32_vset_u0(err_box, 1, ((("ERR_WASM32_USE_IO: cannot locate imported file '" + u) + "' from '") + (base_path + "'")))
+        0
+      }
+      false => {
+        w32_load_file_disk_io(rk, seen, ordered_paths, chunks, err_box)
+        w32_load_deps_disk_loop_io(base_path, uses, (i + 1), n, seen, ordered_paths, chunks, err_box)
+      }
+    }
+  }
+}
+
+w32_load_file_disk_io(path, seen, ordered_paths, chunks, err_box) @ ↑(↑(U₀)) := {
+  np := w32_norm_use_path(path)
+  match ((w32_vget_u0(err_box, 0) != 0) || map_has(seen, np)) {
+    true => 0
+    false => match !file_exists(np) {
+      true => {
+        w32_vset_u0(err_box, 0, 1)
+        w32_vset_u0(err_box, 1, (("ERR_WASM32_IO: input file not found '" + np) + "'"))
+        0
+      }
+      false => {
+        map_set(seen, np, true)
+        src := read_file(np)
+        uses := w32_extract_use_paths(src)
+        w32_load_deps_disk_loop_io(np, uses, 0, vec_len(uses), seen, ordered_paths, chunks, err_box)
+        vec_push(ordered_paths, np)
+        vec_push(chunks, src)
+        vec_push(chunks, "\n")
+        0
+      }
+    }
+  }
+}
+
+w32_load_roots_disk_loop_io(paths, i, n, seen, ordered_paths, chunks, err_box) @ ↑(↑(U₀)) := match ((i >= n) || (w32_vget_u0(err_box, 0) != 0)) {
+  true => 0
+  false => {
+    w32_load_file_disk_io(w32_vget_u0(paths, i), seen, ordered_paths, chunks, err_box)
+    w32_load_roots_disk_loop_io(paths, (i + 1), n, seen, ordered_paths, chunks, err_box)
+  }
+}
+
+w32_collect_use_closure_io(entry_paths) @ ↑(↑(U₀)) := {
+  seen := map_new()
+  ordered_paths := vec_new()
+  chunks := vec_new()
+  err_box := [0, ""]
+  w32_load_roots_disk_loop_io(entry_paths, 0, vec_len(entry_paths), seen, ordered_paths, chunks, err_box)
+  match (w32_vget_u0(err_box, 0) != 0) {
+    true => [false, w32_vget_u0(err_box, 1), ordered_paths, ""]
+    false => [true, "", ordered_paths, w32_join_bytes(chunks)]
+  }
+}
+
+compile_n_files_to_wasm32_io(entry_paths) @ ↑(↑(U₀)) := {
+  cl := w32_collect_use_closure_io(entry_paths)
+  match !w32_vget_u0(cl, 0) {
+    true => WasmCompileRefuted(w32_vget_u0(cl, 1))
+    false => compile_n_to_wasm32(w32_vget_u0(cl, 3))
   }
 }

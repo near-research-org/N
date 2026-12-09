@@ -11,6 +11,8 @@
 
 use "near/NEAR.n"
 use "host/FUTAMURA.n"
+use "host/lib/wasm_hyperplane_abi.n"
+use "compiler/lib/wasm32.n"
 use "near/lib/ricardo_tom.n"
 use "near/lib/non_defection.n"
 use "near/lib/curriculum.n"
@@ -23,6 +25,8 @@ theory Near_Application_Host_Contract(stage 16) {
   reflect host_ref_near_law4 from Positive_Sum_Theory_Of_Mind.law4_bounded_n4_curriculum_ordering
   reflect host_ref_futamura_master from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
   reflect host_ref_futamura_law2 from Generalized_Futamura_Projections.law2_exclusive_host_io_stratification
+  reflect host_ref_wasm_abi from Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_hyperplane_abi_soundness
+  reflect host_ref_wasm32 from Wasm32_Backend_Contract.wasm32_backend_contract_soundness
   reflect host_ref_ricardo_contract from Near_Ricardo_ToM_Contract.ricardo_tom_contract_soundness
   reflect host_ref_vault_contract from Near_NonDefection_Vault_Contract.non_defection_vault_contract_soundness
   reflect host_ref_curr_contract from Near_N4_Curriculum_Contract.n4_curriculum_contract_soundness
@@ -35,6 +39,8 @@ theory Near_Application_Host_Contract(stage 16) {
     nearLaw4 : cad_prop("Positive_Sum_Theory_Of_Mind.law4_bounded_n4_curriculum_ordering"),
     futamuraMaster : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"),
     futamuraLaw2 : cad_prop("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"),
+    wasmAbiSound : cad_prop("Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_hyperplane_abi_soundness"),
+    wasm32BackendSound : cad_prop("Wasm32_Backend_Contract.wasm32_backend_contract_soundness"),
     ricardoSound : cad_prop("Near_Ricardo_ToM_Contract.ricardo_tom_contract_soundness"),
     vaultSound : cad_prop("Near_NonDefection_Vault_Contract.non_defection_vault_contract_soundness"),
     curriculumSound : cad_prop("Near_N4_Curriculum_Contract.n4_curriculum_contract_soundness")
@@ -52,6 +58,8 @@ theory Near_Application_Host_Contract(stage 16) {
     nearLaw4 = cad_wit("Positive_Sum_Theory_Of_Mind.law4_bounded_n4_curriculum_ordering"),
     futamuraMaster = cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"),
     futamuraLaw2 = cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"),
+    wasmAbiSound = cad_wit("Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_hyperplane_abi_soundness"),
+    wasm32BackendSound = cad_wit("Wasm32_Backend_Contract.wasm32_backend_contract_soundness"),
     ricardoSound = cad_wit("Near_Ricardo_ToM_Contract.ricardo_tom_contract_soundness"),
     vaultSound = cad_wit("Near_NonDefection_Vault_Contract.non_defection_vault_contract_soundness"),
     curriculumSound = cad_wit("Near_N4_Curriculum_Contract.n4_curriculum_contract_soundness")
@@ -702,79 +710,133 @@ near_server_state_json(srv, event_note) @ ↑(U₀) := {
   ])
 }
 
-near_hyperplane_html() @ ↑(U₀) := nr_join([
-  "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
-  "<title>Near — Calm Attention-Priced 4D HQ Hyperplane</title>",
-  "<style>",
-  "*{box-sizing:border-box}body{margin:0;background:#0a0f1a;color:#e4ecfa;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;display:grid;grid-template-columns:1fr 410px;height:100vh;overflow:hidden}",
-  "#plane{display:flex;flex-direction:column;padding:16px;gap:12px;background:radial-gradient(circle at 45% 40%,#132038 0%,#0a0f1a 76%)}",
-  "#hdr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}",
-  ".pill{padding:4px 10px;border-radius:999px;font-size:11px;background:#121e36;border:1px solid #294370;color:#9fe8ff}",
-  ".pill.ok{color:#8dffcb;border-color:#23664b}.pill.warn{color:#ffd584;border-color:#755720}",
-  "canvas{flex:1;width:100%;border-radius:12px;border:1px solid #1e3154;background:rgba(9,14,26,0.75);cursor:pointer}",
-  "#side{background:#0d1424;border-left:1px solid #1d2d4e;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:11px}",
-  ".card{background:#111b30;border:1px solid #203459;border-radius:10px;padding:11px}",
-  ".card h3{margin:0 0 6px 0;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#7fd8ff}",
-  "button{background:#17294a;color:#c2f0ff;border:1px solid #2f518a;border-radius:7px;padding:6px 10px;font:inherit;cursor:pointer;margin:3px 4px 3px 0}",
-  "button:hover{background:#213a68}button.pos{border-color:#2b7a58;color:#9effcf}button.neg{border-color:#7d3a46;color:#ffb4c0}",
-  "pre{margin:0;font-size:11px;white-space:pre-wrap;color:#b7c9e8}",
-  "</style></head><body>",
-  "<div id=\"plane\"><div id=\"hdr\">",
-  "<strong style=\"color:#8dffcb;font-size:15px\">NEAR ⊗ HUMAN</strong>",
-  "<span id=\"bVault\" class=\"pill ok\">▸-Sealed Vault: 0 bits leaked</span>",
-  "<span id=\"bCalm\" class=\"pill\">Calm Index: --</span>",
-  "<span id=\"bMdl\" class=\"pill\">K(H|N): -- bits</span>",
-  "<span id=\"bJets\" class=\"pill warn\">Active ∂UI Jets: --</span>",
-  "</div>",
-  "<canvas id=\"cv\"></canvas>",
-  "<div style=\"display:flex;gap:8px;flex-wrap:wrap\">",
-  "<button onclick=\"sendKin(0.15,0.08,0.75,0,'↑motif_calm_turn')\">Calm Contact Turn (▸ Compress M_H)</button>",
-  "<button onclick=\"sendKin(2.50,-1.80,3.60,1,'↑motif_busy_recovery')\">Simulate High-Load Flick (Auto-Calm UI)</button>",
-  "<button class=\"neg\" onclick=\"probeLeak()\">Probe Private->Public Leak (Expect 403)</button>",
-  "<button class=\"neg\" onclick=\"probeHarm()\">Probe Base-Harm Ceiling (Expect 403)</button>",
-  "</div></div>",
-  "<div id=\"side\">",
-  "<div class=\"card\"><h3>Theory-of-Mind Mutual-MDL Meter</h3><pre id=\"pMdl\">Loading...</pre></div>",
-  "<div class=\"card\"><h3>∂UI One-Hole Authorship Card (io_bracket)</h3><pre id=\"pHole\"></pre>",
-  "<div style=\"margin-top:8px\">",
-  "<button onclick=\"gateAct(0)\">Stage Irreversible</button>",
-  "<button class=\"pos\" onclick=\"gateAct(1)\">+ Approve Authorship</button>",
-  "<button class=\"neg\" onclick=\"gateAct(-1)\">- Decline &amp; Rollback</button>",
-  "</div></div>",
-  "<div class=\"card\"><h3>Ricardian Background ⊗ Task Tray</h3><pre id=\"pRic\"></pre></div>",
-  "<div class=\"card\"><h3>▸-Sealed Non-Interference Vault Badge</h3><pre id=\"pVault\"></pre></div>",
-  "</div>",
-  "<script>",
-  "let S=null;const cv=document.getElementById('cv'),ctx=cv.getContext('2d');",
-  "async function refresh(){const r=await fetch('/state');S=await r.json();renderUI();}",
-  "async function post(p){const r=await fetch('/interact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});S=await r.json();renderUI();}",
-  "function sendKin(dqx,dqy,dt,cf,tag){post({op:'kinematics',qx:0.7,qy:0.35,qz:0.35,dqx,dqy,dqz:0.05,latency_dt:dt,correction_flag:cf,mint_tag:tag});}",
-  "function gateAct(w){post({op:'stage_irreversible',action_id:6,label:'authorize_irreversible_deploy',confirm_witness:w});}",
-  "function probeLeak(){post({op:'probe_leak'});}function probeHarm(){post({op:'probe_harm'});}",
-  "function renderUI(){if(!S)return;",
-  "document.getElementById('bVault').textContent='▸-Vault '+S.vault_seal.slice(0,8)+' | Leaked: '+S.leaked_bits+'b';",
-  "document.getElementById('bCalm').textContent='Calm: '+S.calm_index+' (Load '+S.cognitive_load+')';",
-  "document.getElementById('bMdl').textContent='K(Intent|M_H): '+S.k_intent_bits+'b';",
-  "document.getElementById('bJets').textContent='∂UI Jets: '+S.optimal_ui_jets;",
-  "document.getElementById('pMdl').textContent='Turn ▸'+S.stage_turn+' | Lexicon: '+S.lexicon_chips+' ↑-chips\\nK(Intent|M_H): '+S.k_intent_bits+' bits\\nK(Near_UI|M_H): '+S.k_ui_bits+' bits\\nBelief 4D HQ: ['+S.belief_hq.join(', ')+']';",
-  "document.getElementById('pHole').textContent='Gate: '+S.gate_status+'\\n'+(S.pending_one_hole||'No pending irreversible pause.')+'\\nCommitted: '+S.bracket_committed+' | Active Handles: '+S.bracket_active_handles+' | Leaked: '+S.bracket_leaked_handles;",
-  "document.getElementById('pRic').textContent='V(H ⊗ N): '+S.v_partnership+' > V(H)+V(N): '+(S.v_human_alone+S.v_near_alone).toFixed(2)+'\\nSurplus: +'+S.superadditive_surplus+'\\nSilent Background ⊗ Tasks: '+S.background_tasks+'\\nHyperplane Authorship Cards: '+S.hyperplane_cards;",
-  "document.getElementById('pVault').textContent='Private M_H Seal: '+S.vault_seal+'\\nPublic N4 Seal:   '+S.public_n4_seal+'\\nBlocked Leaks: '+S.blocked_leaks+' | Leaked Bits: '+S.leaked_bits+'\\nLast Event: '+S.note;",
-  "drawCanvas();}",
-  "function drawCanvas(){cv.width=cv.clientWidth;cv.height=cv.clientHeight;ctx.clearRect(0,0,cv.width,cv.height);if(!S)return;",
-  "const cx=cv.width/2,cy=cv.height/2,n=S.optimal_ui_jets;for(let i=0;i<n;i++){const a=(i/n)*Math.PI*2,rx=cx+Math.cos(a)*120,ry=cy+Math.sin(a)*85;",
-  "ctx.beginPath();ctx.arc(rx,ry,26,0,Math.PI*2);ctx.fillStyle='rgba(85,195,255,0.18)';ctx.fill();ctx.strokeStyle='#7fd8ff';ctx.stroke();",
-  "ctx.fillStyle='#e4ecfa';ctx.fillText('∂UI #'+(i+1),rx-20,ry+4);}}",
-  "cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();const x=((e.clientX-r.left)/r.width)*2-1,y=((e.clientY-r.top)/r.height)*2-1;",
-  "post({op:'kinematics',qx:x,qy:y,qz:0.25,dqx:0.12,dqy:0.09,dqz:0.0,latency_dt:0.75,correction_flag:0,mint_tag:'↑motif_canvas_dot'});});",
-  "refresh();</script></body></html>"
+near_wasm_guest_src() @ ↑(U₀) := nr_join([
+  "hq_dot_sdf(qr, qx, qy, qz, px, py, pz) @ U₀ := {\n",
+  "  dx := __f_sub(qx, px)\n",
+  "  dy := __f_sub(qy, py)\n",
+  "  dz := __f_sub(qz, pz)\n",
+  "  d2 := __f_add(__f_add(__f_mul(dx, dx), __f_mul(dy, dy)), __f_mul(dz, dz))\n",
+  "  __f_sub(__f_mul(qr, qr), d2)\n",
+  "}\n",
+  "rodrigues_step_x(qx, qy, tx, ty, gam, om_z, dt) @ U₀ := {\n",
+  "  ex := __f_sub(qx, tx)\n",
+  "  ey := __f_sub(qy, ty)\n",
+  "  dqx := __f_sub(__f_mul(__f_neg(gam), ex), __f_mul(om_z, ey))\n",
+  "  __f_add(qx, __f_mul(dt, dqx))\n",
+  "}\n",
+  "rodrigues_step_y(qx, qy, tx, ty, gam, om_z, dt) @ U₀ := {\n",
+  "  ex := __f_sub(qx, tx)\n",
+  "  ey := __f_sub(qy, ty)\n",
+  "  dqy := __f_add(__f_mul(__f_neg(gam), ey), __f_mul(om_z, ex))\n",
+  "  __f_add(qy, __f_mul(dt, dqy))\n",
+  "}\n",
+  "near_render_col(sbase, y, x, qx, qy) @ ↑(U₀) := match (x >= 64) {\n",
+  "  true => 0\n",
+  "  false => {\n",
+  "    px := __f_div(__f_sub(__f_from_i(x), 32.0), 20.0)\n",
+  "    py := __f_div(__f_sub(32.0, __f_from_i(y)), 20.0)\n",
+  "    s_belief := hq_dot_sdf(0.54, qx, qy, 0.0, px, py, 0.0)\n",
+  "    s_vault := hq_dot_sdf(0.18, qx, qy, 0.0, px, py, 0.0)\n",
+  "    s_partner := hq_dot_sdf(0.30, __f_neg(qx), __f_neg(qy), 0.0, px, py, 0.0)\n",
+  "    off := (sbase + (((y * 64) + x) * 4))\n",
+  "    in_belief := (__f_ge(s_belief, 0.0) && __f_lt(s_vault, 0.0))\n",
+  "    in_partner := __f_ge(s_partner, 0.0)\n",
+  "    r_ch := match in_belief { true => 141 | false => match in_partner { true => 127 | false => 10 } }\n",
+  "    g_ch := match in_belief { true => 255 | false => match in_partner { true => 216 | false => 15 } }\n",
+  "    b_ch := match in_belief { true => 203 | false => match in_partner { true => 255 | false => 26 } }\n",
+  "    wasm_mem_st_u8(off, r_ch)\n",
+  "    wasm_mem_st_u8((off + 1), g_ch)\n",
+  "    wasm_mem_st_u8((off + 2), b_ch)\n",
+  "    wasm_mem_st_u8((off + 3), 255)\n",
+  "    near_render_col(sbase, y, (x + 1), qx, qy)\n",
+  "  }\n",
+  "}\n",
+  "near_render_rows(sbase, y, qx, qy) @ ↑(U₀) := match (y >= 64) {\n",
+  "  true => 0\n",
+  "  false => {\n",
+  "    near_render_col(sbase, y, 0, qx, qy)\n",
+  "    near_render_rows(sbase, (y + 1), qx, qy)\n",
+  "  }\n",
+  "}\n",
+  "near_wasm_init() @ ↑(U₀) := {\n",
+  "  st := wasm_rt_alloc(64)\n",
+  "  wasm_mem_st_i64(0, st)\n",
+  "  wasm_mem_st_f64(st, 0.45)\n",
+  "  wasm_mem_st_f64((st + 8), 0.35)\n",
+  "  wasm_mem_st_f64((st + 16), -0.30)\n",
+  "  wasm_mem_st_f64((st + 24), 0.25)\n",
+  "  wasm_mem_st_i64((st + 32), 1)\n",
+  "  wasm_mem_st_i64((st + 40), 0)\n",
+  "  1\n",
+  "}\n",
+  "near_wasm_tick() @ ↑(U₀) := {\n",
+  "  st := wasm_mem_ld_i64(0)\n",
+  "  sbase := wasm_surface_base()\n",
+  "  ibase := wasm_input_base()\n",
+  "  abase := wasm_audio_base()\n",
+  "  cbase := wasm_camera_base()\n",
+  "  kbase := wasm_socket_base()\n",
+  "  nev := hm_input_poll(ibase, 8)\n",
+  "  match (nev > 0) {\n",
+  "    true => {\n",
+  "      ek := wasm_mem_ld_i32(ibase)\n",
+  "      ex := wasm_mem_ld_i32((ibase + 4))\n",
+  "      ey := wasm_mem_ld_i32((ibase + 8))\n",
+  "      wasm_mem_st_f64((st + 16), __f_div(__f_sub(__f_from_i(ex), 32.0), 20.0))\n",
+  "      wasm_mem_st_f64((st + 24), __f_div(__f_sub(32.0, __f_from_i(ey)), 20.0))\n",
+  "      match (ek == 2) {\n",
+  "        true => wasm_mem_st_i64((st + 32), (wasm_mem_ld_i64((st + 32)) + 1))\n",
+  "        false => 0\n",
+  "      }\n",
+  "    }\n",
+  "    false => 0\n",
+  "  }\n",
+  "  qx := wasm_mem_ld_f64(st)\n",
+  "  qy := wasm_mem_ld_f64((st + 8))\n",
+  "  tx := wasm_mem_ld_f64((st + 16))\n",
+  "  ty := wasm_mem_ld_f64((st + 24))\n",
+  "  nx := rodrigues_step_x(qx, qy, tx, ty, 2.8, 1.4, 0.016)\n",
+  "  ny := rodrigues_step_y(qx, qy, tx, ty, 2.8, 1.4, 0.016)\n",
+  "  wasm_mem_st_f64(st, nx)\n",
+  "  wasm_mem_st_f64((st + 8), ny)\n",
+  "  near_render_rows(sbase, 0, nx, ny)\n",
+  "  sv := wasm_mem_ld_i64((st + 32))\n",
+  "  r_surf := hm_surface_present(sbase, 16384, 64, 64, sv)\n",
+  "  wasm_mem_st_f32(abase, 0.125)\n",
+  "  r_aud := hm_audio_io(abase, (abase + 4096), 64, 48000)\n",
+  "  r_cam := hm_camera_pull(cbase, 4096, (cbase + 4096))\n",
+  "  r_net := hm_socket_io(kbase, 16, (kbase + 1024), 1024)\n",
+  "  match (r_net == -503) {\n",
+  "    true => wasm_mem_st_i64((st + 40), sv)\n",
+  "    false => 0\n",
+  "  }\n",
+  "  (((r_surf + r_aud) + r_cam) + r_net)\n",
+  "}\n"
 ])
+
+near_compile_wasm_binary() @ ↑(U₀) := {
+  res := compile_n_to_wasm32(near_wasm_guest_src())
+  match res {
+    WasmCompiledOk(wbin, _, _, _, _) => wbin
+    WasmCompileRefuted(_) => ""
+  }
+}
+
+near_hyperplane_html() @ ↑(U₀) := synthesize_wire_html_wasm_bootstrap_u0("/app.wasm", 64, 64)
 
 # Pure @ ↑(U₀) HTTP Request Dispatcher (tested directly in Suite [12/12] AND live TCP server!)
 near_http_dispatch(srv, method, path, body) @ ↑(U₀) := {
-  match ((method == "GET") && (path == "/")) {
+  match ((method == "GET") && ((path == "/") || (path == "/index.html"))) {
     true => NearHttpReply(200, "text/html; charset=utf-8", near_hyperplane_html(), srv, false)
-    _ => match ((method == "GET") && (path == "/state")) {
+    _ => match ((method == "GET") && (path == "/app.wasm")) {
+      true => {
+        wbin := near_compile_wasm_binary()
+        match (str_len(wbin) >= 8) {
+          true => NearHttpReply(200, "application/wasm", wbin, srv, false)
+          _ => NearHttpReply(500, "text/plain; charset=utf-8", "ERR_WASM32_COMPILE", srv, false)
+        }
+      }
+      _ => match ((method == "GET") && (path == "/state")) {
       true => NearHttpReply(200, "application/json; charset=utf-8", near_server_state_json(srv, "state_snapshot"), srv, false)
       _ => match ((method == "POST") && (path == "/interact")) {
         true => {
@@ -874,7 +936,11 @@ near_http_dispatch(srv, method, path, body) @ ↑(U₀) := {
             }
           }
         }
-        _ => NearHttpReply(404, "application/json; charset=utf-8", "{\"status\":\"NOT_FOUND\"}", srv, false)
+        _ => match (path == "/shutdown") {
+          true => NearHttpReply(200, "application/json; charset=utf-8", near_server_state_json(srv, "clean_shutdown"), srv, true)
+          _ => NearHttpReply(404, "application/json; charset=utf-8", "{\"status\":\"NOT_FOUND\"}", srv, false)
+        }
+      }
       }
     }
   }
@@ -1146,7 +1212,10 @@ suite_11_futamura_law2_1d_cmd_holes_and_pipe(bench) @ ↑(U₀) := {
 suite_12_http_hyperplane_protocol_smoke() @ ↑(U₀) := {
   s0 := near_server_init()
   r1 := near_http_dispatch(s0, "GET", "/", "")
-  r2 := near_http_dispatch(nhrep_state(r1), "GET", "/state", "")
+  rw := near_http_dispatch(nhrep_state(r1), "GET", "/app.wasm", "")
+  wbin := nhrep_body(rw)
+  wasm_hdr_ok := ((str_len(wbin) >= 8) && (((((((str_byte_at(wbin, 0) == 0) && (str_byte_at(wbin, 1) == 97)) && (str_byte_at(wbin, 2) == 115)) && (str_byte_at(wbin, 3) == 109)) && (str_byte_at(wbin, 4) == 1)) && (str_byte_at(wbin, 5) == 0)) && ((str_byte_at(wbin, 6) == 0) && (str_byte_at(wbin, 7) == 0))))
+  r2 := near_http_dispatch(nhrep_state(rw), "GET", "/state", "")
   k0 := mdl_k_intent(nsrv_mdl(nhrep_state(r2)))
 
   # POST /interact kinematics -> advances turn and shrinks K(Intent | M_H)
@@ -1168,17 +1237,19 @@ suite_12_http_hyperplane_protocol_smoke() @ ↑(U₀) := {
   r8 := near_http_dispatch(nhrep_state(r7), "POST", "/interact", "{\"op\":\"probe_leak\"}")
 
   sf := nhrep_state(r8)
-  ok := (((((((((nhrep_code(r1) == 200) && nd_str_contains(nhrep_body(r1), "NEAR ⊗ HUMAN")) &&
+  ok := ((((((((((nhrep_code(r1) == 200) && nd_str_contains(nhrep_body(r1), "WebAssembly.instantiate")) &&
+                 ((nhrep_code(rw) == 200) && (nhrep_ctype(rw) == "application/wasm"))) &&
+                (wasm_hdr_ok && verify_wasm32_binary_u0(wbin))) &&
                (nhrep_code(r2) == 200)) &&
               ((nhrep_code(r3) == 200) && __f_lt(k1, k0))) &&
              (nhrep_code(r4) == 200)) &&
             ((nhrep_code(r5) == 200) && (nhrep_code(r6) == 200))) &&
            ((nhrep_code(r7) == 403) && (nhrep_code(r8) == 403))) &&
-          (vault_leaked_bits(nsrv_vault(sf)) == 0)) &&
-         ((bstate_leaked(nsrv_bracket(sf)) == 0) && (bstate_committed(nsrv_bracket(sf)) == 5)))
+          ((vault_leaked_bits(nsrv_vault(sf)) == 0) &&
+           ((bstate_leaked(nsrv_bracket(sf)) == 0) && (bstate_committed(nsrv_bracket(sf)) == 5))))
 
   detail := nr_join([
-    "GET /, GET /state, POST /interact (K: ", nr_fmt_f1_local(k0), "->", nr_fmt_f1_local(k1),
+    "GET / (Wasm pipe), GET /app.wasm (\\0asm v1), GET /state, POST /interact (K: ", nr_fmt_f1_local(k0), "->", nr_fmt_f1_local(k1),
     "b, io_bracket +commit, 403 harm/leak=0b)"
   ])
   [ok, detail]
@@ -1436,14 +1507,17 @@ near_serve_accept_loop_io(listen_fd, srv, scratch_buf) @ ↑(↑(U₀)) := {
       parts := nh_extract_http_req(raw_req)
       rep := near_http_dispatch(srv, nr_vget(parts, 0), nr_vget(parts, 1), nr_vget(parts, 2))
       body := nhrep_body(rep)
-      wire := nr_join([
+      hdr := nr_join([
         "HTTP/1.1 ", nh_http_status_line(nhrep_code(rep)), "\r\n",
         "Content-Type: ", nhrep_ctype(rep), "\r\n",
         "Content-Length: ", int_to_str(str_len(body)), "\r\n",
+        "Cross-Origin-Opener-Policy: same-origin\r\n",
+        "Cross-Origin-Embedder-Policy: require-corp\r\n",
+        "Access-Control-Allow-Origin: *\r\n",
         "Cache-Control: no-store\r\n",
-        "Connection: close\r\n\r\n",
-        body
+        "Connection: close\r\n\r\n"
       ])
+      wire := w32_join_bytes([hdr, body])
       near_tcp_write_str_io(cfd, wire)
       near_tcp_close_io(cfd)
       match nhrep_stop(rep) {

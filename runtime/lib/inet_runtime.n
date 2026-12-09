@@ -75,7 +75,7 @@ bool_str(b) @ U₀ := match b {
   _ => "false"
 }
 
-presence_str(path) @ ↑↑(U₀) := {
+presence_str(path) @ ↑(↑(U₀)) := {
   _pg0 := file_exists(path)
   match _pg0 {
     true => "OK"
@@ -83,7 +83,7 @@ presence_str(path) @ ↑↑(U₀) := {
   }
 }
 
-pool_fill(pool, rem) @ ↑↑(U₀) := match (rem <= 0) {
+pool_fill(pool, rem) @ ↑(↑(U₀)) := match (rem <= 0) {
   true => pool
   _ => {
     vec_push(pool, 0)
@@ -94,12 +94,12 @@ pool_fill(pool, rem) @ ↑↑(U₀) := match (rem <= 0) {
   }
 }
 
-pool_new(cap) @ ↑↑(U₀) := {
+pool_new(cap) @ ↑(↑(U₀)) := {
   _pg1 := vec_new()
   pool_fill(_pg1, cap)
 }
 
-stats_new(init_cursor) @ ↑↑(U₀) := {
+stats_new(init_cursor) @ ↑(↑(U₀)) := {
   _pg2 := vec_new()
   vec_push(_pg2, 0)
   vec_push(_pg2, 0)
@@ -112,12 +112,12 @@ stats_new(init_cursor) @ ↑↑(U₀) := {
   _pg2
 }
 
-stat_inc(stats, idx, delta) @ ↑↑(U₀) := {
+stat_inc(stats, idx, delta) @ ↑(↑(U₀)) := {
   _pg3 := vec_get(stats, idx)
   vec_set(stats, idx, (_pg3 + delta))
 }
 
-node_set(pool, idx, tag, label, p1, p2) @ ↑↑(U₀) := {
+node_set(pool, idx, tag, label, p1, p2) @ ↑(↑(U₀)) := {
   _pg4 := (idx * 4)
   vec_set(pool, _pg4, tag)
   vec_set(pool, (_pg4 + 1), label)
@@ -126,17 +126,17 @@ node_set(pool, idx, tag, label, p1, p2) @ ↑↑(U₀) := {
   idx
 }
 
-node_free(pool, idx) @ ↑↑(U₀) := node_set(pool, idx, 0, 0, 0, 0)
+node_free(pool, idx) @ ↑(↑(U₀)) := node_set(pool, idx, 0, 0, 0, 0)
 
-node_tag(pool, idx) @ ↑↑(U₀) := vec_get(pool, (idx * 4))
+node_tag(pool, idx) @ ↑(↑(U₀)) := vec_get(pool, (idx * 4))
 
-node_label(pool, idx) @ ↑↑(U₀) := vec_get(pool, ((idx * 4) + 1))
+node_label(pool, idx) @ ↑(↑(U₀)) := vec_get(pool, ((idx * 4) + 1))
 
-node_p1(pool, idx) @ ↑↑(U₀) := vec_get(pool, ((idx * 4) + 2))
+node_p1(pool, idx) @ ↑(↑(U₀)) := vec_get(pool, ((idx * 4) + 2))
 
-node_p2(pool, idx) @ ↑↑(U₀) := vec_get(pool, ((idx * 4) + 3))
+node_p2(pool, idx) @ ↑(↑(U₀)) := vec_get(pool, ((idx * 4) + 3))
 
-pool_alloc(pool, stats, cap, tag, label, p1, p2) @ ↑↑(U₀) := {
+pool_alloc(pool, stats, cap, tag, label, p1, p2) @ ↑(↑(U₀)) := {
   _pg5 := vec_get(stats, 6)
   match (_pg5 >= cap) {
     true => {
@@ -150,7 +150,7 @@ pool_alloc(pool, stats, cap, tag, label, p1, p2) @ ↑↑(U₀) := {
   }
 }
 
-redex_push(bag, stats, a, b) @ ↑↑(U₀) := {
+redex_push(bag, stats, a, b) @ ↑(↑(U₀)) := {
   _pg6 := ((a > 0) && (b > 0))
   match _pg6 {
     true => {
@@ -163,7 +163,7 @@ redex_push(bag, stats, a, b) @ ↑↑(U₀) := {
   }
 }
 
-inet_erase_children(pool, out_bag, stats, cap, xtag, xp1, xp2) @ ↑↑(U₀) := {
+inet_erase_children(pool, out_bag, stats, cap, xtag, xp1, xp2) @ ↑(↑(U₀)) := {
   _pg7 := ((xtag == tag_con()) || (xtag == tag_dup()))
   match _pg7 {
     true => {
@@ -186,7 +186,7 @@ inet_erase_children(pool, out_bag, stats, cap, xtag, xp1, xp2) @ ↑↑(U₀) :=
   }
 }
 
-inet_step_pair(pool, out_bag, stats, cap, a, b) @ ↑↑(U₀) := {
+inet_step_pair(pool, out_bag, stats, cap, a, b) @ ↑(↑(U₀)) := {
   _pg11 := ((a <= 0) || (b <= 0))
   _pg12 := (_pg11 || (a >= cap))
   _pg13 := (_pg12 || (b >= cap))
@@ -317,7 +317,7 @@ inet_step_pair(pool, out_bag, stats, cap, a, b) @ ↑↑(U₀) := {
   }
 }
 
-inet_batch_fwd(pool, in_bag, out_bag, stats, cap, idx, count) @ ↑↑(U₀) := match (idx >= count) {
+inet_batch_fwd(pool, in_bag, out_bag, stats, cap, idx, count) @ ↑(↑(U₀)) := match (idx >= count) {
   true => 0
   _ => {
     _pg37 := vec_get(in_bag, (idx * 2))
@@ -327,7 +327,7 @@ inet_batch_fwd(pool, in_bag, out_bag, stats, cap, idx, count) @ ↑↑(U₀) := 
   }
 }
 
-inet_batch_rev(pool, in_bag, out_bag, stats, cap, idx) @ ↑↑(U₀) := match (idx < 0) {
+inet_batch_rev(pool, in_bag, out_bag, stats, cap, idx) @ ↑(↑(U₀)) := match (idx < 0) {
   true => 0
   _ => {
     _pg39 := vec_get(in_bag, (idx * 2))
@@ -337,7 +337,7 @@ inet_batch_rev(pool, in_bag, out_bag, stats, cap, idx) @ ↑↑(U₀) := match (
   }
 }
 
-inet_reduce_loop(pool, bag, stats, cap, reverse_mode, max_rounds) @ ↑↑(U₀) := {
+inet_reduce_loop(pool, bag, stats, cap, reverse_mode, max_rounds) @ ↑(↑(U₀)) := {
   _pg41 := vec_len(bag)
   _pg42 := (_pg41 / 2)
   _pg43 := ((_pg42 <= 0) || (max_rounds <= 0))
@@ -366,7 +366,7 @@ node_mix_u64(t, l, hp1, hp2) @ U₀ := {
   u64_bxor(_pg47, u64_shr(_pg47, 16))
 }
 
-pool_hash_scan(pool, idx, limit, acc_xor, live_cnt) @ ↑↑(U₀) := match (idx >= limit) {
+pool_hash_scan(pool, idx, limit, acc_xor, live_cnt) @ ↑(↑(U₀)) := match (idx >= limit) {
   true => [acc_xor, live_cnt]
   _ => {
     _pg48 := node_tag(pool, idx)
@@ -390,7 +390,7 @@ pool_hash_scan(pool, idx, limit, acc_xor, live_cnt) @ ↑↑(U₀) := match (idx
   }
 }
 
-run_scenario_annihilate() @ ↑↑(U₀) := {
+run_scenario_annihilate() @ ↑(↑(U₀)) := {
   _pg54 := pool_new(64)
   _pg55 := stats_new(1)
   _pg56 := pool_alloc(_pg54, _pg55, 64, tag_num(), 11, 0, 0)
@@ -427,7 +427,7 @@ run_scenario_annihilate() @ ↑↑(U₀) := {
   _pg69
 }
 
-run_scenario_commute() @ ↑↑(U₀) := {
+run_scenario_commute() @ ↑(↑(U₀)) := {
   _pg74 := pool_new(64)
   _pg75 := stats_new(1)
   _pg76 := pool_alloc(_pg74, _pg75, 64, tag_era(), 0, 0, 0)
@@ -472,7 +472,7 @@ run_scenario_commute() @ ↑↑(U₀) := {
   _pg91
 }
 
-run_scenario_erasure() @ ↑↑(U₀) := {
+run_scenario_erasure() @ ↑(↑(U₀)) := {
   _pg97 := pool_new(64)
   _pg98 := stats_new(1)
   _pg99 := pool_alloc(_pg97, _pg98, 64, tag_num(), 7, 0, 0)
@@ -507,7 +507,7 @@ run_scenario_erasure() @ ↑↑(U₀) := {
   _pg110
 }
 
-run_scenario_chu() @ ↑↑(U₀) := {
+run_scenario_chu() @ ↑(↑(U₀)) := {
   _pg115 := pool_new(64)
   _pg116 := stats_new(1)
   _pg117 := pool_alloc(_pg115, _pg116, 64, tag_chu_pos(), 42, 0, 0)
@@ -540,7 +540,7 @@ run_scenario_chu() @ ↑↑(U₀) := {
   _pg126
 }
 
-run_confluence_trial(reverse_mode) @ ↑↑(U₀) := {
+run_confluence_trial(reverse_mode) @ ↑(↑(U₀)) := {
   _pg131 := pool_new(128)
   _pg132 := stats_new(1)
   _pg133 := pool_alloc(_pg131, _pg132, 128, tag_num(), 101, 0, 0)
@@ -571,7 +571,7 @@ run_confluence_trial(reverse_mode) @ ↑↑(U₀) := {
   [_pg150, _pg151, _pg152, _pg153]
 }
 
-run_scenario_confluence() @ ↑↑(U₀) := {
+run_scenario_confluence() @ ↑(↑(U₀)) := {
   _pg154 := run_confluence_trial(false)
   _pg155 := run_confluence_trial(true)
   _pg156 := vec_get(_pg154, 0)
@@ -600,7 +600,7 @@ run_scenario_confluence() @ ↑↑(U₀) := {
   _pg167
 }
 
-cmd_eval() @ ↑↑(U₀) := {
+cmd_eval() @ ↑(↑(U₀)) := {
   _pg168 := run_scenario_annihilate()
   _pg169 := run_scenario_commute()
   _pg170 := (_pg168 && _pg169)
@@ -622,7 +622,7 @@ cmd_eval() @ ↑↑(U₀) := {
   }
 }
 
-bench_seed_pairs(pool, bag, stats, cap, rem) @ ↑↑(U₀) := match (rem <= 0) {
+bench_seed_pairs(pool, bag, stats, cap, rem) @ ↑(↑(U₀)) := match (rem <= 0) {
   true => 0
   _ => {
     _pg177 := pool_alloc(pool, stats, cap, tag_con(), 0, 0, 0)
@@ -632,7 +632,7 @@ bench_seed_pairs(pool, bag, stats, cap, rem) @ ↑↑(U₀) := match (rem <= 0) 
   }
 }
 
-cmd_bench(n_pairs) @ ↑↑(U₀) := {
+cmd_bench(n_pairs) @ ↑(↑(U₀)) := {
   _pg179 := match (n_pairs <= 0) {
     true => 10000
     _ => n_pairs
@@ -654,7 +654,7 @@ cmd_bench(n_pairs) @ ↑↑(U₀) := {
   0
 }
 
-join_lines(lines, idx, n, acc) @ ↑↑(U₀) := match (idx >= n) {
+join_lines(lines, idx, n, acc) @ ↑(↑(U₀)) := match (idx >= n) {
   true => acc
   _ => {
     _pg191 := vec_get(lines, idx)
@@ -662,7 +662,7 @@ join_lines(lines, idx, n, acc) @ ↑↑(U₀) := match (idx >= n) {
   }
 }
 
-push_metal_header(ls) @ ↑↑(U₀) := {
+push_metal_header(ls) @ ↑(↑(U₀)) := {
   vec_push(ls, "// Auto-generated by Pure-N3 Apple M4 Metal Interaction-Net Runtime")
   vec_push(ls, "// Formally verified by compiler/lib/GpuInetContract.n (Stage 11, zero axioms)")
   vec_push(ls, "#include <metal_stdlib>")
@@ -725,7 +725,7 @@ push_metal_header(ls) @ ↑↑(U₀) := {
   ls
 }
 
-push_metal_step_kernel(ls) @ ↑↑(U₀) := {
+push_metal_step_kernel(ls) @ ↑(↑(U₀)) := {
   vec_push(ls, "kernel void n3_inet_step(")
   vec_push(ls, "    device InetNode*        pool      [[buffer(0)]],")
   vec_push(ls, "    device const RedexPair* in_redex  [[buffer(1)]],")
@@ -814,7 +814,7 @@ push_metal_step_kernel(ls) @ ↑↑(U₀) := {
   ls
 }
 
-push_metal_hash_kernel(ls) @ ↑↑(U₀) := {
+push_metal_hash_kernel(ls) @ ↑(↑(U₀)) := {
   vec_push(ls, "kernel void n3_inet_hash(")
   vec_push(ls, "    device const InetNode* pool      [[buffer(0)]],")
   vec_push(ls, "    device atomic_uint*    out_hash  [[buffer(1)]],")
@@ -847,7 +847,7 @@ push_metal_hash_kernel(ls) @ ↑↑(U₀) := {
   ls
 }
 
-metal_shader_source() @ ↑↑(U₀) := {
+metal_shader_source() @ ↑(↑(U₀)) := {
   _pg192 := vec_new()
   push_metal_header(_pg192)
   push_metal_step_kernel(_pg192)
@@ -856,7 +856,7 @@ metal_shader_source() @ ↑↑(U₀) := {
   join_lines(_pg192, 0, _pg193, "")
 }
 
-cmd_emit_metal(args) @ ↑↑(U₀) := {
+cmd_emit_metal(args) @ ↑(↑(U₀)) := {
   _pg194 := metal_shader_source()
   _pg195 := vec_len(args)
   _pg197 := match (_pg195 >= 4) {
@@ -880,56 +880,58 @@ cmd_emit_metal(args) @ ↑↑(U₀) := {
   }
 }
 
-cmd_compile_metal(args) @ ↑↑(U₀) := {
+cmd_compile_metal(args) @ ↑(↑(U₀)) := {
   _pg199 := vec_len(args)
-  _pg201 := match (_pg199 >= 4) {
+  _pg201 := match (_pg199 == 4) {
     true => {
       _pg200 := vec_get(args, 2)
       (_pg200 == "-o")
     }
     _ => false
   }
-  _pg203 := match _pg201 {
+  match !_pg201 {
     true => {
-      _pg202 := vec_get(args, 3)
-      _pg202
-    }
-    _ => "build/n3_inet.metallib"
-  }
-  _pg204 := rt_process_id()
-  _pg205 := metal_shader_source()
-  _pg206 := int_to_str(_pg204)
-  _pg207 := (("/tmp/n3_inet_" + _pg206) + ".metal")
-  _pg208 := (("/tmp/n3_inet_" + _pg206) + ".air")
-  write_file(_pg207, _pg205)
-  _pg209 := ["/usr/bin/xcrun", "-sdk", "macosx", "metal", "-std=metal3.1", "-O2", "-Wall", "-Wextra", "-c", _pg207, "-o", _pg208]
-  _pg210 := rt_run_process(_pg209)
-  match (_pg210 == 0) {
-    true => {
-      _pg211 := ["/usr/bin/xcrun", "-sdk", "macosx", "metallib", _pg208, "-o", _pg203]
-      _pg212 := rt_run_process(_pg211)
-      rt_unlink(_pg207)
-      rt_unlink(_pg208)
-      match (_pg212 == 0) {
-        true => {
-          print(("[metal] METAL_COMPILE_OK -> " + _pg203))
-          0
-        }
-        _ => {
-          eprint(("[metal] xcrun metallib link failed rc=" + int_to_str(_pg212)))
-          _pg212
-        }
-      }
+      print("⊥ ∂Cmd[compile-metal -o <out.metallib>]")
+      1
     }
     _ => {
-      rt_unlink(_pg207)
-      eprint(("[metal] xcrun metal compilation failed rc=" + int_to_str(_pg210)))
-      _pg210
+      _pg203 := vec_get(args, 3)
+      _pg204 := rt_process_id()
+      _pg205 := metal_shader_source()
+      _pg206 := int_to_str(_pg204)
+      _pg207 := (("/tmp/n3_inet_" + _pg206) + ".metal")
+      _pg208 := (("/tmp/n3_inet_" + _pg206) + ".air")
+      write_file(_pg207, _pg205)
+      _pg209 := ["/usr/bin/xcrun", "-sdk", "macosx", "metal", "-std=metal3.1", "-O2", "-Wall", "-Wextra", "-c", _pg207, "-o", _pg208]
+      _pg210 := rt_run_process(_pg209)
+      match (_pg210 == 0) {
+        true => {
+          _pg211 := ["/usr/bin/xcrun", "-sdk", "macosx", "metallib", _pg208, "-o", _pg203]
+          _pg212 := rt_run_process(_pg211)
+          rt_unlink(_pg207)
+          rt_unlink(_pg208)
+          match (_pg212 == 0) {
+            true => {
+              print(("[metal] METAL_COMPILE_OK -> " + _pg203))
+              0
+            }
+            _ => {
+              eprint(("[metal] xcrun metallib link failed rc=" + int_to_str(_pg212)))
+              _pg212
+            }
+          }
+        }
+        _ => {
+          rt_unlink(_pg207)
+          eprint(("[metal] xcrun metal compilation failed rc=" + int_to_str(_pg210)))
+          _pg210
+        }
+      }
     }
   }
 }
 
-cmd_status() @ ↑↑(U₀) := {
+cmd_status() @ ↑(↑(U₀)) := {
   print("N3 Apple M4 Metal Interaction-Net GPU Runtime (0-dylib ARM64 Mach-O)")
   _pg213 := presence_str("compiler/lib/GpuInetContract.n")
   print((("  contract   : compiler/lib/GpuInetContract.n [" + _pg213) + "]"))
@@ -941,7 +943,7 @@ cmd_status() @ ↑↑(U₀) := {
 }
 
 inet_usage() @ ↑(↑(U₀)) := {
-  print("⊥ ∂Cmd[status | eval | bench | emit-metal | compile-metal]")
+  print("⊥ ∂Cmd[--self-test | status | eval | bench | emit-metal | compile-metal -o <out.metallib>]")
   1
 }
 
@@ -978,7 +980,7 @@ inet_dispatch_cmd(cmd, args) @ ↑(↑(U₀)) := {
   }
 }
 
-inet_dispatch(args) @ ↑↑(U₀) := {
+inet_dispatch(args) @ ↑(↑(U₀)) := {
   _pg219 := vec_len(args)
   match (_pg219 < 2) {
     true => inet_usage()
@@ -989,7 +991,7 @@ inet_dispatch(args) @ ↑↑(U₀) := {
   }
 }
 
-main() @ ↑↑(U₀) := {
+main() @ ↑(↑(U₀)) := {
   _pg221 := cli_args()
   _pg222 := inet_dispatch(_pg221)
   exit_code(_pg222)

@@ -371,14 +371,17 @@ wc_test_9_enum_match_codegen() @ ↑(U₀) := {
   }
 }
 
-# [10/12] Linear-memory bump allocator, interned Data strings, [...] vectors & raw wasm_mem_* ops
+# [10/12] Linear-memory bump allocator, interned Data strings, str_slice, map_*, [...] vectors & multi-file use
 wc_test_10_mem_strings_vectors() @ ↑(U₀) := {
-  src := "pack_vec_and_str() @ ↑(U₀) := { msg := \"NEAR_HQ_V1\"; xs := [10, 20, 30]; vec_push(xs, str_len(msg)); ptr := wasm_rt_alloc(16); wasm_mem_st_i32(ptr, str_byte_at(msg, 0)); wasm_mem_st_f32((ptr + 4), 0.5); ((vec_get(xs, 3) + wasm_mem_ld_i32(ptr)) + vec_len(xs)) }\n"
-  res := compile_n_to_wasm32(src)
+  fmap := map_new()
+  map_set(fmap, "shared/kv.n", "kv_put_sliced(m, raw_k, v) @ ↑(U₀) := { k := str_slice(raw_k, 0, 4); map_set(m, k, v) }\n")
+  map_set(fmap, "sub/mid.n", "use \"shared/kv.n\"\nmid_lookup(m) @ ↑(U₀) := match map_has(m, \"NEAR\") { true => map_get(m, \"NEAR\") | false => -1 }\n")
+  map_set(fmap, "app.n", "use \"shared/kv.n\"\nuse \"sub/mid.n\"\npack_vec_and_str() @ ↑(U₀) := { msg := \"NEAR_HQ_V1\"; xs := [10, 20, 30]; vec_push(xs, str_len(msg)); tbl := map_new(); kv_put_sliced(tbl, msg, 77); ptr := wasm_rt_alloc(16); wasm_mem_st_i32(ptr, str_byte_at(msg, 0)); wasm_mem_st_f32((ptr + 4), 0.5); (((vec_get(xs, 3) + wasm_mem_ld_i32(ptr)) + vec_len(xs)) + mid_lookup(tbl)) }\n")
+  res := compile_n_file_map_to_wasm32(["app.n"], fmap)
   match res {
     WasmCompiledOk(wbin, exps, _, static_end, _) => {
-      ok := ((verify_wasm32_binary_u0(wbin) && (vec_len(exps) == 1)) && (static_end > 64))
-      [ok, ((("data_end=" + int_to_str(static_end)) + " wasm_bytes=") + int_to_str(str_len(wbin)))]
+      ok := ((verify_wasm32_binary_u0(wbin) && (vec_len(exps) == 3)) && (static_end > 64))
+      [ok, ((("multi_use_dedup=3_fns data_end=" + int_to_str(static_end)) + " wasm_bytes=") + int_to_str(str_len(wbin)))]
     }
     WasmCompileRefuted(err) => [false, err]
   }
@@ -413,8 +416,18 @@ wc_test_12_futamura_audit_and_html_io() @ ↑(↑(U₀)) := {
   }
   html := synthesize_wire_html_wasm_bootstrap_u0("/app.wasm", 256, 256)
   html_ok := ((str_len(html) > 400) && ((c1d_find_sub_u0(html, "WebAssembly.instantiate", 0, str_len(html)) > 0) && (c1d_find_sub_u0(html, "hm_surface_present", 0, str_len(html)) > 0)))
-  ok := ((cli_ok && libs_ok) && html_ok)
-  [ok, (("futamura_audit=3/3_CLEAN html_bootstrap_bytes=" + int_to_str(str_len(html))))]
+  bad_ungraded := audit_n_source("ungraded.n", "use \"host/FUTAMURA.n\"\nunannotated_fn(x) := (x + 1)\nmain() @ ↑(↑(U₀)) := unannotated_fn(1)\n")
+  bad_prim_io := audit_n_source("prim_io.n", "use \"host/FUTAMURA.n\"\nfl_sin(x) @ ↑(U₀) := { write_file(\"/tmp/x\", \"y\") }\nmain() @ ↑(↑(U₀)) := fl_sin(1)\n")
+  bad_print_u1 := audit_n_source("print_u1.n", "use \"host/FUTAMURA.n\"\nsneak_print(x) @ ↑(U₀) := print(\"leak\")\nmain() @ ↑(↑(U₀)) := sneak_print(1)\n")
+  neg_ok := ((match bad_ungraded {
+    FileAuditResult(_, _, _, _, sv1, fn1, _, ok1) => (((sv1 == 1) && (fn1 == "unannotated_fn")) && !ok1)
+  } && match bad_prim_io {
+    FileAuditResult(_, _, _, _, sv2, fn2, _, ok2) => (((sv2 == 1) && (fn2 == "fl_sin")) && !ok2)
+  }) && match bad_print_u1 {
+    FileAuditResult(_, _, _, _, sv3, fn3, _, ok3) => (((sv3 == 1) && (fn3 == "sneak_print")) && !ok3)
+  })
+  ok := (((cli_ok && libs_ok) && html_ok) && neg_ok)
+  [ok, (("futamura_audit=3/3_CLEAN neg_strat_guards=3/3 html_bootstrap_bytes=" + int_to_str(str_len(html))))]
 }
 
 # ==============================================================================
@@ -512,37 +525,26 @@ wc_join_csv(items, i, n, out) @ ↑(U₀) := match (i >= n) {
 }
 
 wc_run_compile_io(input_paths, out_wasm_path) @ ↑(↑(U₀)) := {
-  rd := wc_read_sources_loop_io(input_paths, 0, vec_len(input_paths), vec_new())
-  match !w32_vget_u0(rd, 0) {
-    true => {
-      eprint(w32_vget_u0(rd, 1))
+  res := compile_n_files_to_wasm32_io(input_paths)
+  match res {
+    WasmCompileRefuted(reason) => {
+      eprint(("⊥ ∂WasmCompile[" + (reason + "]")))
       exit_code(1)
       1
     }
-    false => {
-      combined := w32_vget_u0(rd, 1)
-      res := compile_n_to_wasm32(combined)
-      match res {
-        WasmCompileRefuted(reason) => {
-          eprint(("⊥ ∂WasmCompile[" + (reason + "]")))
+    WasmCompiledOk(wasm_bin, exps, imps, static_end, pages) => {
+      wrote := write_file(out_wasm_path, wasm_bin)
+      match !wrote {
+        true => {
+          eprint((("ERR_WASMC_IO: failed to write output binary '" + out_wasm_path) + "'"))
           exit_code(1)
           1
         }
-        WasmCompiledOk(wasm_bin, exps, imps, static_end, pages) => {
-          wrote := write_file(out_wasm_path, wasm_bin)
-          match !wrote {
-            true => {
-              eprint((("ERR_WASMC_IO: failed to write output binary '" + out_wasm_path) + "'"))
-              exit_code(1)
-              1
-            }
-            false => {
-              exp_csv := wc_join_csv(exps, 0, vec_len(exps), "")
-              imp_csv := wc_join_csv(imps, 0, vec_len(imps), "")
-              print((((((((((("▸WASMC_COMPILE STATUS=PASS OUT=" + out_wasm_path) + " BYTES=") + int_to_str(str_len(wasm_bin))) + " PAGES=") + int_to_str(pages)) + " DATA_END=") + int_to_str(static_end)) + " EXPORTS=") + exp_csv) + (" IMPORTS=" + imp_csv)))
-              0
-            }
-          }
+        false => {
+          exp_csv := wc_join_csv(exps, 0, vec_len(exps), "")
+          imp_csv := wc_join_csv(imps, 0, vec_len(imps), "")
+          print((((((((((("▸WASMC_COMPILE STATUS=PASS OUT=" + out_wasm_path) + " BYTES=") + int_to_str(str_len(wasm_bin))) + " PAGES=") + int_to_str(pages)) + " DATA_END=") + int_to_str(static_end)) + " EXPORTS=") + exp_csv) + (" IMPORTS=" + imp_csv)))
+          0
         }
       }
     }
@@ -694,36 +696,26 @@ wc_serve_http_loop_io(listen_fd, html_body, wasm_body, abi_json) @ ↑(↑(U₀)
 }
 
 wc_run_serve_wasm_io(input_paths, port_num) @ ↑(↑(U₀)) := {
-  rd := wc_read_sources_loop_io(input_paths, 0, vec_len(input_paths), vec_new())
-  match !w32_vget_u0(rd, 0) {
-    true => {
-      eprint(w32_vget_u0(rd, 1))
+  res := compile_n_files_to_wasm32_io(input_paths)
+  match res {
+    WasmCompileRefuted(reason) => {
+      eprint(("⊥ ∂WasmCompile[" + (reason + "]")))
       exit_code(1)
       1
     }
-    false => {
-      res := compile_n_to_wasm32(w32_vget_u0(rd, 1))
-      match res {
-        WasmCompileRefuted(reason) => {
-          eprint(("⊥ ∂WasmCompile[" + (reason + "]")))
+    WasmCompiledOk(wasm_bin, _, _, static_end, pages) => {
+      lfd := wc_tcp_listen_io(port_num)
+      match (lfd < 0) {
+        true => {
+          eprint(("ERR_WASMC_SERVE: failed to bind 127.0.0.1:" + int_to_str(port_num)))
           exit_code(1)
           1
         }
-        WasmCompiledOk(wasm_bin, _, _, static_end, pages) => {
-          lfd := wc_tcp_listen_io(port_num)
-          match (lfd < 0) {
-            true => {
-              eprint(("ERR_WASMC_SERVE: failed to bind 127.0.0.1:" + int_to_str(port_num)))
-              exit_code(1)
-              1
-            }
-            false => {
-              html_page := synthesize_wire_html_wasm_bootstrap_u0("/app.wasm", 256, 256)
-              abi_json := (((("{\"openFrontier\":\"OpenFrontier_Chromium_Blink_V8_Cpp_Tower\",\"uninhabitedForTimesSake\":true,\"wasmBytes\":" + int_to_str(str_len(wasm_bin))) + ",\"pages\":") + int_to_str(pages)) + ((",\"staticDataEnd\":" + int_to_str(static_end)) + "}\n"))
-              print((((("▸WASMC_SERVE URL=http://127.0.0.1:" + int_to_str(port_num)) + "/ WASM_BYTES=") + int_to_str(str_len(wasm_bin))) + " SHUTDOWN=/shutdown"))
-              wc_serve_http_loop_io(lfd, html_page, wasm_bin, abi_json)
-            }
-          }
+        false => {
+          html_page := synthesize_wire_html_wasm_bootstrap_u0("/app.wasm", 256, 256)
+          abi_json := (((("{\"openFrontier\":\"OpenFrontier_Chromium_Blink_V8_Cpp_Tower\",\"uninhabitedForTimesSake\":true,\"wasmBytes\":" + int_to_str(str_len(wasm_bin))) + ",\"pages\":") + int_to_str(pages)) + ((",\"staticDataEnd\":" + int_to_str(static_end)) + "}\n"))
+          print((((("▸WASMC_SERVE URL=http://127.0.0.1:" + int_to_str(port_num)) + "/ WASM_BYTES=") + int_to_str(str_len(wasm_bin))) + " SHUTDOWN=/shutdown"))
+          wc_serve_http_loop_io(lfd, html_page, wasm_bin, abi_json)
         }
       }
     }

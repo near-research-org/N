@@ -62,7 +62,7 @@ ing_max_reg_ax() @ U₀ := 61
 
 ing_max_dense_id() @ U₀ := 50000000
 
-i64a_new(cap) @ ↑↑(U₀) := {
+i64a_new(cap) @ ↑(↑(U₀)) := {
   _pg1 := __alloc(24)
   _pg2 := __i_mul(cap, 8)
   _pg3 := __alloc(_pg2)
@@ -87,7 +87,7 @@ i64a_grow_cap(cap, idx) @ U₀ := {
   }
 }
 
-i64a_ensure(a, idx) @ ↑↑(U₀) := {
+i64a_ensure(a, idx) @ ↑(↑(U₀)) := {
   _pg9 := __i_add(a, 8)
   _pg10 := __ld64(_pg9)
   _pg11 := __i_lt(idx, _pg10)
@@ -116,7 +116,7 @@ i64a_ensure(a, idx) @ ↑↑(U₀) := {
   }
 }
 
-i64a_set(a, idx, val) @ ↑↑(U₀) := {
+i64a_set(a, idx, val) @ ↑(↑(U₀)) := {
   _pg23 := i64a_ensure(a, idx)
   _pg24 := __i_mul(idx, 8)
   _pg25 := __i_add(_pg23, _pg24)
@@ -157,7 +157,7 @@ i64a_get(a, idx) @ U₀ := {
   }
 }
 
-i64a_push(a, val) @ ↑↑(U₀) := {
+i64a_push(a, val) @ ↑(↑(U₀)) := {
   _pg39 := __ld64(a)
   _pg40 := i64a_ensure(a, _pg39)
   _pg41 := __i_mul(_pg39, 8)
@@ -170,13 +170,13 @@ i64a_push(a, val) @ ↑↑(U₀) := {
 
 i64a_len(a) @ U₀ := __ld64(a)
 
-i64a_inc(a, idx) @ ↑↑(U₀) := {
+i64a_inc(a, idx) @ ↑(↑(U₀)) := {
   _pg44 := i64a_get(a, idx)
   _pg45 := __i_add(_pg44, 1)
   i64a_set(a, idx, _pg45)
 }
 
-sbuf_new(cap) @ ↑↑(U₀) := {
+sbuf_new(cap) @ ↑(↑(U₀)) := {
   _pg46 := __alloc(24)
   _pg47 := __alloc(cap)
   __st64(_pg46, 0)
@@ -198,7 +198,7 @@ sbuf_grow_cap(cap, need) @ U₀ := {
   }
 }
 
-sbuf_ensure(sb, extra) @ ↑↑(U₀) := {
+sbuf_ensure(sb, extra) @ ↑(↑(U₀)) := {
   _pg52 := __ld64(sb)
   _pg53 := __i_add(_pg52, extra)
   _pg54 := __i_add(sb, 8)
@@ -224,7 +224,7 @@ sbuf_ensure(sb, extra) @ ↑↑(U₀) := {
   }
 }
 
-sbuf_push_byte(sb, b) @ ↑↑(U₀) := {
+sbuf_push_byte(sb, b) @ ↑(↑(U₀)) := {
   _pg64 := sbuf_ensure(sb, 1)
   _pg65 := __ld64(sb)
   _pg66 := __i_add(_pg64, _pg65)
@@ -234,7 +234,7 @@ sbuf_push_byte(sb, b) @ ↑↑(U₀) := {
   0
 }
 
-sbuf_push_mem(sb, src, slen) @ ↑↑(U₀) := {
+sbuf_push_mem(sb, src, slen) @ ↑(↑(U₀)) := {
   _pg68 := __i_le(slen, 0)
   match _pg68 {
     true => 0
@@ -250,15 +250,15 @@ sbuf_push_mem(sb, src, slen) @ ↑↑(U₀) := {
   }
 }
 
-sbuf_push_str(sb, s) @ ↑↑(U₀) := {
+sbuf_push_str(sb, s) @ ↑(↑(U₀)) := {
   _pg73 := __raw(s)
   _pg74 := __i_add(_pg73, 16)
   sbuf_push_mem(sb, _pg74, str_len(s))
 }
 
-sbuf_push_int(sb, x) @ ↑↑(U₀) := sbuf_push_str(sb, int_to_str(x))
+sbuf_push_int(sb, x) @ ↑(↑(U₀)) := sbuf_push_str(sb, int_to_str(x))
 
-sbuf_push_json_scan(sb, ptr, i, run_start, n) @ ↑↑(U₀) := {
+sbuf_push_json_scan(sb, ptr, i, run_start, n) @ ↑(↑(U₀)) := {
   _pg75 := __i_le(n, i)
   match _pg75 {
     true => {
@@ -311,7 +311,7 @@ sbuf_push_json_scan(sb, ptr, i, run_start, n) @ ↑↑(U₀) := {
   }
 }
 
-sbuf_push_json_str(sb, s) @ ↑↑(U₀) := {
+sbuf_push_json_str(sb, s) @ ↑(↑(U₀)) := {
   sbuf_push_byte(sb, 34)
   _pg89 := __raw(s)
   _pg90 := __i_add(_pg89, 16)
@@ -319,7 +319,7 @@ sbuf_push_json_str(sb, s) @ ↑↑(U₀) := {
   sbuf_push_byte(sb, 34)
 }
 
-sbuf_push_json_str_vec_loop(sb, v, i, n) @ ↑↑(U₀) := match (i >= n) {
+sbuf_push_json_str_vec_loop(sb, v, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => sbuf_push_byte(sb, 93)
   _ => {
     match (i == 0) {
@@ -335,13 +335,13 @@ sbuf_push_json_str_vec_loop(sb, v, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-sbuf_push_json_str_vec(sb, v) @ ↑↑(U₀) := {
+sbuf_push_json_str_vec(sb, v) @ ↑(↑(U₀)) := {
   sbuf_push_byte(sb, 91)
   _pg93 := vec_len(v)
   sbuf_push_json_str_vec_loop(sb, v, 0, _pg93)
 }
 
-sbuf_finish(sb) @ ↑↑(U₀) := {
+sbuf_finish(sb) @ ↑(↑(U₀)) := {
   _pg94 := __ld64(sb)
   _pg95 := n_str_alloc(_pg94)
   _pg96 := __i_add(_pg95, 16)
@@ -407,7 +407,7 @@ ing_trim_end(s, i) @ U₀ := match (i <= 0) {
   }
 }
 
-ing_trim(s) @ ↑↑(U₀) := {
+ing_trim(s) @ ↑(↑(U₀)) := {
   _pg106 := str_len(s)
   _pg107 := ing_trim_start(s, 0, _pg106)
   _pg108 := ing_trim_end(s, _pg106)
@@ -433,7 +433,7 @@ ing_scan_non_ws(s, i, n) @ U₀ := match (i >= n) {
   }
 }
 
-ing_split_ws_loop(s, i, n, acc) @ ↑↑(U₀) := {
+ing_split_ws_loop(s, i, n, acc) @ ↑(↑(U₀)) := {
   _pg109 := ing_skip_ws(s, i, n)
   match (_pg109 >= n) {
     true => acc
@@ -445,12 +445,12 @@ ing_split_ws_loop(s, i, n, acc) @ ↑↑(U₀) := {
   }
 }
 
-ing_split_ws(s) @ ↑↑(U₀) := {
+ing_split_ws(s) @ ↑(↑(U₀)) := {
   _pg111 := vec_new()
   ing_split_ws_loop(s, 0, str_len(s), _pg111)
 }
 
-ing_split_byte_loop(s, b, i, n, acc) @ ↑↑(U₀) := match (i > n) {
+ing_split_byte_loop(s, b, i, n, acc) @ ↑(↑(U₀)) := match (i > n) {
   true => acc
   _ => {
     _pg112 := ing_find_byte(s, b, i, n)
@@ -469,7 +469,7 @@ ing_split_byte_loop(s, b, i, n, acc) @ ↑↑(U₀) := match (i > n) {
   }
 }
 
-ing_split_comma(s) @ ↑↑(U₀) := {
+ing_split_comma(s) @ ↑(↑(U₀)) := {
   _pg115 := vec_new()
   ing_split_byte_loop(s, 44, 0, str_len(s), _pg115)
 }
@@ -514,13 +514,13 @@ ing_str_lt_loop(a, b, i, na, nb) @ U₀ := {
 
 ing_str_lt(a, b) @ U₀ := ing_str_lt_loop(a, b, 0, str_len(a), str_len(b))
 
-ing_json_str(s) @ ↑↑(U₀) := {
+ing_json_str(s) @ ↑(↑(U₀)) := {
   _pg124 := sbuf_new(64)
   sbuf_push_json_str(_pg124, s)
   sbuf_finish(_pg124)
 }
 
-ing_sort_str_insert(out, val, i) @ ↑↑(U₀) := match (i <= 0) {
+ing_sort_str_insert(out, val, i) @ ↑(↑(U₀)) := match (i <= 0) {
   true => vec_set(out, 0, val)
   _ => {
     _pg125 := vec_get(out, (i - 1))
@@ -534,7 +534,7 @@ ing_sort_str_insert(out, val, i) @ ↑↑(U₀) := match (i <= 0) {
   }
 }
 
-ing_sort_str_loop(src, out, i, n) @ ↑↑(U₀) := match (i >= n) {
+ing_sort_str_loop(src, out, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => out
   _ => {
     _pg126 := vec_get(src, i)
@@ -544,7 +544,7 @@ ing_sort_str_loop(src, out, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-ing_sort_strs(v) @ ↑↑(U₀) := {
+ing_sort_strs(v) @ ↑(↑(U₀)) := {
   _pg127 := vec_new()
   _pg128 := vec_len(v)
   ing_sort_str_loop(v, _pg127, 0, _pg128)
@@ -628,7 +628,7 @@ nd_scan_uint_loop(base, p, eol, acc) @ U₀ := {
   }
 }
 
-nd_parse_uint_acc(base, p, eol, acc, sc, slot) @ ↑↑(U₀) := {
+nd_parse_uint_acc(base, p, eol, acc, sc, slot) @ ↑(↑(U₀)) := {
   _pg150 := __i_le(eol, p)
   match _pg150 {
     true => {
@@ -663,7 +663,7 @@ nd_parse_uint_acc(base, p, eol, acc, sc, slot) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_uint(base, p, eol, sc, slot) @ ↑↑(U₀) := {
+nd_parse_uint(base, p, eol, sc, slot) @ ↑(↑(U₀)) := {
   _pg160 := nd_skip_ws(base, p, eol)
   _pg161 := __i_le(eol, _pg160)
   match _pg161 {
@@ -691,7 +691,7 @@ nd_parse_uint(base, p, eol, sc, slot) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_id(base, p, eol, sc, slot) @ ↑↑(U₀) := {
+nd_parse_id(base, p, eol, sc, slot) @ ↑(↑(U₀)) := {
   _pg169 := nd_skip_ws(base, p, eol)
   _pg170 := __i_le(eol, _pg169)
   match _pg170 {
@@ -1090,7 +1090,7 @@ nd_skip_val(base, p, eol) @ U₀ := {
   }
 }
 
-nd_new(text) @ ↑↑(U₀) := {
+nd_new(text) @ ↑(↑(U₀)) := {
   _pg292 := __raw(text)
   _pg293 := __i_add(_pg292, 16)
   _pg294 := i64a_new(256)
@@ -1126,19 +1126,19 @@ nd_new(text) @ ↑↑(U₀) := {
   ["lean4export_ndjson", "3.1.0", _pg296, _pg297, _pg293, str_len(text), _pg294, _pg298, _pg299, _pg300, _pg301, _pg302, _pg295, _pg303, _pg304, _pg305, _pg306, _pg307, _pg308, _pg309, _pg310, _pg311, _pg312, _pg313, _pg314, _pg315, _pg316, _pg317, _pg318, _pg319, _pg320, _pg321]
 }
 
-nd_err(nd, msg) @ ↑↑(U₀) := {
+nd_err(nd, msg) @ ↑(↑(U₀)) := {
   _pg322 := vec_get(nd, 3)
   vec_push(_pg322, msg)
   0
 }
 
-nd_has_err(nd) @ ↑↑(U₀) := {
+nd_has_err(nd) @ ↑(↑(U₀)) := {
   _pg323 := vec_get(nd, 3)
   _pg324 := vec_len(_pg323)
   (_pg324 > 0)
 }
 
-nd_unescape_push(sb, base, i, end) @ ↑↑(U₀) := {
+nd_unescape_push(sb, base, i, end) @ ↑(↑(U₀)) := {
   _pg325 := __i_le(end, i)
   match _pg325 {
     true => 0
@@ -1207,7 +1207,7 @@ nd_unescape_push(sb, base, i, end) @ ↑↑(U₀) := {
   }
 }
 
-nd_resolve_name_into(nd, nid, sb) @ ↑↑(U₀) := {
+nd_resolve_name_into(nd, nid, sb) @ ↑(↑(U₀)) := {
   _pg343 := __i_le(nid, 0)
   match _pg343 {
     true => 0
@@ -1241,7 +1241,7 @@ nd_resolve_name_into(nd, nid, sb) @ ↑↑(U₀) := {
   }
 }
 
-nd_resolve_name(nd, nid) @ ↑↑(U₀) := {
+nd_resolve_name(nd, nid) @ ↑(↑(U₀)) := {
   _pg356 := sbuf_new(64)
   nd_resolve_name_into(nd, nid, _pg356)
   sbuf_finish(_pg356)
@@ -1345,7 +1345,7 @@ nd_compute_name_tag(base, pre, pre_tag, off, end) @ U₀ := {
   }
 }
 
-nd_commit_name(nd, nid, sub_kind, pre, off, end) @ ↑↑(U₀) := {
+nd_commit_name(nd, nid, sub_kind, pre, off, end) @ ↑(↑(U₀)) := {
   _pg372 := __i_lt(nid, 0)
   _pg374 := match _pg372 {
     true => true
@@ -1509,7 +1509,7 @@ nd_valid_child(expr_kind, cur_ie, child_ie) @ U₀ := {
   }
 }
 
-nd_commit_expr(nd, eid, ekind, a, b, c) @ ↑↑(U₀) := {
+nd_commit_expr(nd, eid, ekind, a, b, c) @ ↑(↑(U₀)) := {
   _pg430 := __i_lt(eid, 0)
   _pg432 := match _pg430 {
     true => true
@@ -1780,7 +1780,7 @@ nd_commit_expr(nd, eid, ekind, a, b, c) @ ↑↑(U₀) := {
   }
 }
 
-nd_commit_decl(nd, nid, dkind, tid, vid) @ ↑↑(U₀) := {
+nd_commit_decl(nd, nid, dkind, tid, vid) @ ↑(↑(U₀)) := {
   _pg503 := __i_lt(nid, 0)
   _pg507 := match _pg503 {
     true => true
@@ -1926,7 +1926,7 @@ nd_commit_decl(nd, nid, dkind, tid, vid) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_str_obj_loop(base, p, eol, sc) @ ↑↑(U₀) := {
+nd_parse_str_obj_loop(base, p, eol, sc) @ ↑(↑(U₀)) := {
   _pg564 := nd_skip_ws(base, p, eol)
   _pg565 := __i_le(eol, _pg564)
   match _pg565 {
@@ -2053,7 +2053,7 @@ nd_parse_str_obj_loop(base, p, eol, sc) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_num_obj_loop(base, p, eol, sc) @ ↑↑(U₀) := {
+nd_parse_num_obj_loop(base, p, eol, sc) @ ↑(↑(U₀)) := {
   _pg608 := nd_skip_ws(base, p, eol)
   _pg609 := __i_le(eol, _pg608)
   match _pg609 {
@@ -2151,7 +2151,7 @@ nd_parse_num_obj_loop(base, p, eol, sc) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_expr_obj_loop(base, p, eol, sc, ekind) @ ↑↑(U₀) := {
+nd_parse_expr_obj_loop(base, p, eol, sc, ekind) @ ↑(↑(U₀)) := {
   _pg640 := nd_skip_ws(base, p, eol)
   _pg641 := __i_le(eol, _pg640)
   match _pg641 {
@@ -2454,7 +2454,7 @@ nd_parse_expr_obj_loop(base, p, eol, sc, ekind) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_decl_obj_loop(base, p, eol, sc) @ ↑↑(U₀) := {
+nd_parse_decl_obj_loop(base, p, eol, sc) @ ↑(↑(U₀)) := {
   _pg729 := nd_skip_ws(base, p, eol)
   _pg730 := __i_le(eol, _pg729)
   match _pg730 {
@@ -2584,7 +2584,7 @@ nd_parse_decl_obj_loop(base, p, eol, sc) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_ind_arr_loop(nd, base, p, eol, sc, dkind) @ ↑↑(U₀) := {
+nd_parse_ind_arr_loop(nd, base, p, eol, sc, dkind) @ ↑(↑(U₀)) := {
   _pg771 := nd_skip_ws(base, p, eol)
   _pg772 := __i_le(eol, _pg771)
   _pg774 := match _pg772 {
@@ -2650,7 +2650,7 @@ nd_parse_ind_arr_loop(nd, base, p, eol, sc, dkind) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_ind_obj_loop(nd, base, p, eol, sc) @ ↑↑(U₀) := {
+nd_parse_ind_obj_loop(nd, base, p, eol, sc) @ ↑(↑(U₀)) := {
   _pg791 := nd_skip_ws(base, p, eol)
   _pg792 := __i_le(eol, _pg791)
   _pg794 := match _pg792 {
@@ -2782,7 +2782,7 @@ nd_parse_ind_obj_loop(nd, base, p, eol, sc) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_meta_fmt_loop(nd, base, p, eol) @ ↑↑(U₀) := {
+nd_parse_meta_fmt_loop(nd, base, p, eol) @ ↑(↑(U₀)) := {
   _pg836 := nd_skip_ws(base, p, eol)
   _pg837 := __i_le(eol, _pg836)
   match _pg837 {
@@ -2904,7 +2904,7 @@ nd_parse_meta_fmt_loop(nd, base, p, eol) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_meta_loop(nd, base, p, eol) @ ↑↑(U₀) := {
+nd_parse_meta_loop(nd, base, p, eol) @ ↑(↑(U₀)) := {
   _pg882 := nd_skip_ws(base, p, eol)
   _pg883 := __i_le(eol, _pg882)
   match _pg883 {
@@ -3010,7 +3010,7 @@ nd_parse_meta_loop(nd, base, p, eol) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_top_kv(nd, base, ks, ke, vp, eol, sc) @ ↑↑(U₀) := {
+nd_parse_top_kv(nd, base, ks, ke, vp, eol, sc) @ ↑(↑(U₀)) := {
   _pg919 := __i_sub(ke, ks)
   _pg920 := nd_skip_ws(base, vp, eol)
   match (_pg919 == 2) {
@@ -3528,7 +3528,7 @@ nd_parse_top_kv(nd, base, ks, ke, vp, eol, sc) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_top_obj_loop(nd, base, p, eol, sc) @ ↑↑(U₀) := {
+nd_parse_top_obj_loop(nd, base, p, eol, sc) @ ↑(↑(U₀)) := {
   _pg1040 := nd_skip_ws(base, p, eol)
   _pg1041 := __i_le(eol, _pg1040)
   _pg1043 := match _pg1041 {
@@ -3613,7 +3613,7 @@ nd_parse_top_obj_loop(nd, base, p, eol, sc) @ ↑↑(U₀) := {
   }
 }
 
-nd_commit_line(nd, sc) @ ↑↑(U₀) := {
+nd_commit_line(nd, sc) @ ↑(↑(U₀)) := {
   _pg1068 := i64a_get(sc, 0)
   match (_pg1068 == 1) {
     true => {
@@ -3715,7 +3715,7 @@ nd_commit_line(nd, sc) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_one_line(nd, base, pos, eol) @ ↑↑(U₀) := {
+nd_parse_one_line(nd, base, pos, eol) @ ↑(↑(U₀)) := {
   _pg1099 := nd_skip_ws(base, pos, eol)
   _pg1100 := __i_le(eol, _pg1099)
   match _pg1100 {
@@ -3766,7 +3766,7 @@ nd_parse_one_line(nd, base, pos, eol) @ ↑↑(U₀) := {
   }
 }
 
-nd_stream_loop(nd, base, pos, n) @ ↑↑(U₀) := {
+nd_stream_loop(nd, base, pos, n) @ ↑(↑(U₀)) := {
   _pg1112 := __i_le(n, pos)
   _pg1114 := match _pg1112 {
     true => true
@@ -3793,7 +3793,7 @@ nd_stream_loop(nd, base, pos, n) @ ↑↑(U₀) := {
   }
 }
 
-nd_fwd_expr_mask(nd, eid, stamp, vis, color, ddone) @ ↑↑(U₀) := {
+nd_fwd_expr_mask(nd, eid, stamp, vis, color, ddone) @ ↑(↑(U₀)) := {
   _pg1119 := __i_lt(eid, 0)
   _pg1121 := match _pg1119 {
     true => true
@@ -3871,7 +3871,7 @@ nd_fwd_expr_mask(nd, eid, stamp, vis, color, ddone) @ ↑↑(U₀) := {
   }
 }
 
-nd_fwd_resolve_decl(nd, didx, color, ddone) @ ↑↑(U₀) := {
+nd_fwd_resolve_decl(nd, didx, color, ddone) @ ↑(↑(U₀)) := {
   _pg1145 := nd_has_err(nd)
   match _pg1145 {
     true => 0
@@ -3924,7 +3924,7 @@ nd_fwd_resolve_decl(nd, didx, color, ddone) @ ↑↑(U₀) := {
   }
 }
 
-nd_fwd_resolve_all_loop(nd, i, n, color, ddone) @ ↑↑(U₀) := {
+nd_fwd_resolve_all_loop(nd, i, n, color, ddone) @ ↑(↑(U₀)) := {
   _pg1166 := __i_le(n, i)
   _pg1168 := match _pg1166 {
     true => true
@@ -3943,7 +3943,7 @@ nd_fwd_resolve_all_loop(nd, i, n, color, ddone) @ ↑↑(U₀) := {
   }
 }
 
-nd_parse_and_validate(text) @ ↑↑(U₀) := {
+nd_parse_and_validate(text) @ ↑(↑(U₀)) := {
   _pg1170 := nd_new(text)
   _pg1171 := vec_get(_pg1170, 4)
   _pg1172 := vec_get(_pg1170, 5)
@@ -4000,7 +4000,7 @@ nd_kind_str(dk) @ U₀ := match (dk == 1) {
   }
 }
 
-nd_peel_mask_loop(nd, peeled, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
+nd_peel_mask_loop(nd, peeled, i, n, acc) @ ↑(↑(U₀)) := match (i >= n) {
   true => acc
   _ => {
     _pg1186 := vec_get(nd, 29)
@@ -4018,7 +4018,7 @@ nd_peel_mask_loop(nd, peeled, i, n, acc) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-nd_build_peel_mask(nd, peeled) @ ↑↑(U₀) := {
+nd_build_peel_mask(nd, peeled) @ ↑(↑(U₀)) := {
   _pg1192 := vec_get(nd, 29)
   _pg1193 := vec_len(_pg1192)
   nd_peel_mask_loop(nd, peeled, 0, _pg1193, 0)
@@ -4084,7 +4084,7 @@ nd_lane_str(lc) @ U₀ := match (lc == 0) {
   }
 }
 
-nd_is_peeled_ax(nd, nid, dk, peel_mask) @ ↑↑(U₀) := {
+nd_is_peeled_ax(nd, nid, dk, peel_mask) @ ↑(↑(U₀)) := {
   _pg1212 := __i_eq(dk, 1)
   match _pg1212 {
     true => {
@@ -4109,7 +4109,7 @@ nd_is_peeled_ax(nd, nid, dk, peel_mask) @ ↑↑(U₀) := {
   }
 }
 
-nd_mask_cone_loop(ax_names, mask, i, n, out) @ ↑↑(U₀) := match (i >= n) {
+nd_mask_cone_loop(ax_names, mask, i, n, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => {
     _pg1220 := ing_bit_sorry()
     _pg1221 := __i_and(mask, _pg1220)
@@ -4139,7 +4139,7 @@ nd_mask_cone_loop(ax_names, mask, i, n, out) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-nd_bounty_bits_loop(reg, b, ax_n, is_single, fanout, unlock) @ ↑↑(U₀) := {
+nd_bounty_bits_loop(reg, b, ax_n, is_single, fanout, unlock) @ ↑(↑(U₀)) := {
   _pg1229 := __i_le(ax_n, b)
   _pg1231 := match _pg1229 {
     true => true
@@ -4177,7 +4177,7 @@ nd_bounty_bits_loop(reg, b, ax_n, is_single, fanout, unlock) @ ↑↑(U₀) := {
   }
 }
 
-nd_stats_loop(nd, i, n, peel_mask, ax_n, counts, fanout, unlock) @ ↑↑(U₀) := {
+nd_stats_loop(nd, i, n, peel_mask, ax_n, counts, fanout, unlock) @ ↑(↑(U₀)) := {
   _pg1239 := __i_le(n, i)
   match _pg1239 {
     true => 0
@@ -4256,7 +4256,7 @@ nd_stats_loop(nd, i, n, peel_mask, ax_n, counts, fanout, unlock) @ ↑↑(U₀) 
   }
 }
 
-nd_build_bounties_loop(ax_names, fanout, unlock, i, n, out) @ ↑↑(U₀) := match (i >= n) {
+nd_build_bounties_loop(ax_names, fanout, unlock, i, n, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => {
     _pg1275 := vec_new()
     _pg1276 := vec_len(out)
@@ -4278,7 +4278,7 @@ nd_build_bounties_loop(ax_names, fanout, unlock, i, n, out) @ ↑↑(U₀) := ma
   }
 }
 
-nd_emit_decls_json_loop(nd, sb, i, n, peel_mask) @ ↑↑(U₀) := {
+nd_emit_decls_json_loop(nd, sb, i, n, peel_mask) @ ↑(↑(U₀)) := {
   _pg1282 := __i_le(n, i)
   match _pg1282 {
     true => sbuf_push_byte(sb, 93)
@@ -4379,7 +4379,7 @@ nd_emit_decls_json_loop(nd, sb, i, n, peel_mask) @ ↑↑(U₀) := {
   }
 }
 
-st_new(wire_fmt) @ ↑↑(U₀) := {
+st_new(wire_fmt) @ ↑(↑(U₀)) := {
   _pg1327 := map_new()
   map_set(_pg1327, "0", "")
   _pg1328 := map_new()
@@ -4394,19 +4394,19 @@ st_new(wire_fmt) @ ↑↑(U₀) := {
   [wire_fmt, "0.1.0", _pg1327, _pg1328, _pg1329, _pg1330, _pg1331, _pg1332, _pg1333, _pg1334, _pg1335]
 }
 
-st_add_err(st, msg) @ ↑↑(U₀) := {
+st_add_err(st, msg) @ ↑(↑(U₀)) := {
   _pg1336 := vec_get(st, 8)
   vec_push(_pg1336, msg)
   0
 }
 
-st_has_err(st) @ ↑↑(U₀) := {
+st_has_err(st) @ ↑(↑(U₀)) := {
   _pg1337 := vec_get(st, 8)
   _pg1338 := vec_len(_pg1337)
   (_pg1338 > 0)
 }
 
-st_add_name(st, id_str, parent_str, seg) @ ↑↑(U₀) := {
+st_add_name(st, id_str, parent_str, seg) @ ↑(↑(U₀)) := {
   _pg1339 := vec_get(st, 2)
   _pg1340 := map_has(_pg1339, id_str)
   match _pg1340 {
@@ -4429,7 +4429,7 @@ st_add_name(st, id_str, parent_str, seg) @ ↑↑(U₀) := {
   }
 }
 
-st_add_expr(st, id_str, node) @ ↑↑(U₀) := {
+st_add_expr(st, id_str, node) @ ↑(↑(U₀)) := {
   _pg1344 := vec_get(st, 4)
   _pg1345 := map_has(_pg1344, id_str)
   match _pg1345 {
@@ -4443,7 +4443,7 @@ st_add_expr(st, id_str, node) @ ↑↑(U₀) := {
   }
 }
 
-st_add_decl(st, name_id, kind, type_id, val_id) @ ↑↑(U₀) := {
+st_add_decl(st, name_id, kind, type_id, val_id) @ ↑(↑(U₀)) := {
   _pg1347 := vec_get(st, 2)
   _pg1348 := map_has(_pg1347, name_id)
   match _pg1348 {
@@ -4461,7 +4461,7 @@ st_add_decl(st, name_id, kind, type_id, val_id) @ ↑↑(U₀) := {
   }
 }
 
-classic_check_hex_loop(toks, i, n) @ ↑↑(U₀) := match (i >= n) {
+classic_check_hex_loop(toks, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => true
   _ => {
     _pg1354 := vec_get(toks, i)
@@ -4478,7 +4478,7 @@ classic_is_binder_info(bi) @ U₀ := {
   (_pg1356 || (bi == "#BS"))
 }
 
-classic_parse_directive(st, toks) @ ↑↑(U₀) := {
+classic_parse_directive(st, toks) @ ↑(↑(U₀)) := {
   _pg1357 := vec_get(toks, 0)
   _pg1358 := vec_len(toks)
   match (_pg1357 == "#QUOT") {
@@ -4572,7 +4572,7 @@ classic_parse_directive(st, toks) @ ↑↑(U₀) := {
   }
 }
 
-classic_parse_indexed(st, toks) @ ↑↑(U₀) := {
+classic_parse_indexed(st, toks) @ ↑(↑(U₀)) := {
   _pg1380 := vec_len(toks)
   match (_pg1380 < 2) {
     true => st_add_err(st, "malformed indexed line")
@@ -4847,7 +4847,7 @@ classic_parse_indexed(st, toks) @ ↑↑(U₀) := {
   }
 }
 
-classic_parse_lines(st, text, pos, n, first_seen) @ ↑↑(U₀) := {
+classic_parse_lines(st, text, pos, n, first_seen) @ ↑(↑(U₀)) := {
   _pg1451 := match (pos >= n) {
     true => true
     _ => {
@@ -4902,7 +4902,7 @@ classic_parse_lines(st, text, pos, n, first_seen) @ ↑↑(U₀) := {
   }
 }
 
-expr_children(node) @ ↑↑(U₀) := {
+expr_children(node) @ ↑(↑(U₀)) := {
   _pg1462 := vec_get(node, 0)
   match (_pg1462 == "EA") {
     true => {
@@ -4938,7 +4938,7 @@ expr_children(node) @ ↑↑(U₀) := {
   }
 }
 
-expr_dfs_children(st, kids, i, n, color) @ ↑↑(U₀) := {
+expr_dfs_children(st, kids, i, n, color) @ ↑(↑(U₀)) := {
   _pg1473 := match (i >= n) {
     true => true
     _ => {
@@ -4956,7 +4956,7 @@ expr_dfs_children(st, kids, i, n, color) @ ↑↑(U₀) := {
   }
 }
 
-expr_dfs(st, eid, color) @ ↑↑(U₀) := {
+expr_dfs(st, eid, color) @ ↑(↑(U₀)) := {
   _pg1475 := st_has_err(st)
   match _pg1475 {
     true => 0
@@ -4991,7 +4991,7 @@ expr_dfs(st, eid, color) @ ↑↑(U₀) := {
   }
 }
 
-validate_expr_dag_loop(st, eids, i, n, color) @ ↑↑(U₀) := {
+validate_expr_dag_loop(st, eids, i, n, color) @ ↑(↑(U₀)) := {
   _pg1484 := match (i >= n) {
     true => true
     _ => {
@@ -5009,7 +5009,7 @@ validate_expr_dag_loop(st, eids, i, n, color) @ ↑↑(U₀) := {
   }
 }
 
-collect_expr_consts_kids(st, kids, i, n, visited, out_map) @ ↑↑(U₀) := match (i >= n) {
+collect_expr_consts_kids(st, kids, i, n, visited, out_map) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1486 := vec_get(kids, i)
@@ -5018,7 +5018,7 @@ collect_expr_consts_kids(st, kids, i, n, visited, out_map) @ ↑↑(U₀) := mat
   }
 }
 
-collect_expr_consts(st, eid, visited, out_map) @ ↑↑(U₀) := {
+collect_expr_consts(st, eid, visited, out_map) @ ↑(↑(U₀)) := {
   _pg1488 := match (str_len(eid) == 0) {
     true => true
     _ => {
@@ -5056,7 +5056,7 @@ collect_expr_consts(st, eid, visited, out_map) @ ↑↑(U₀) := {
   }
 }
 
-decl_direct_deps(st, decl) @ ↑↑(U₀) := {
+decl_direct_deps(st, decl) @ ↑(↑(U₀)) := {
   _pg1499 := map_new()
   _pg1500 := map_new()
   _pg1501 := vec_get(decl, 2)
@@ -5066,7 +5066,7 @@ decl_direct_deps(st, decl) @ ↑↑(U₀) := {
   map_keys(_pg1500)
 }
 
-decl_dfs_deps(st, deps, i, n, color, deps_cache) @ ↑↑(U₀) := {
+decl_dfs_deps(st, deps, i, n, color, deps_cache) @ ↑(↑(U₀)) := {
   _pg1504 := match (i >= n) {
     true => true
     _ => {
@@ -5092,7 +5092,7 @@ decl_dfs_deps(st, deps, i, n, color, deps_cache) @ ↑↑(U₀) := {
   }
 }
 
-decl_dfs(st, dname, color, deps_cache) @ ↑↑(U₀) := {
+decl_dfs(st, dname, color, deps_cache) @ ↑(↑(U₀)) := {
   _pg1509 := st_has_err(st)
   match _pg1509 {
     true => 0
@@ -5119,7 +5119,7 @@ decl_dfs(st, dname, color, deps_cache) @ ↑↑(U₀) := {
   }
 }
 
-build_deps_cache_loop(st, decls, i, n, cache) @ ↑↑(U₀) := match (i >= n) {
+build_deps_cache_loop(st, decls, i, n, cache) @ ↑(↑(U₀)) := match (i >= n) {
   true => cache
   _ => {
     _pg1514 := vec_get(decls, i)
@@ -5130,7 +5130,7 @@ build_deps_cache_loop(st, decls, i, n, cache) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-validate_decl_dag_loop(st, decls, i, n, color, deps_cache) @ ↑↑(U₀) := {
+validate_decl_dag_loop(st, decls, i, n, color, deps_cache) @ ↑(↑(U₀)) := {
   _pg1518 := match (i >= n) {
     true => true
     _ => {
@@ -5158,7 +5158,7 @@ validate_decl_dag_loop(st, decls, i, n, color, deps_cache) @ ↑↑(U₀) := {
   }
 }
 
-app_head_and_args_loop(st, eid, args) @ ↑↑(U₀) := {
+app_head_and_args_loop(st, eid, args) @ ↑(↑(U₀)) := {
   _pg1525 := vec_get(st, 4)
   _pg1526 := map_has(_pg1525, eid)
   match _pg1526 {
@@ -5187,7 +5187,7 @@ app_head_and_args_loop(st, eid, args) @ ↑↑(U₀) := {
   }
 }
 
-expr_const_name(st, eid) @ ↑↑(U₀) := {
+expr_const_name(st, eid) @ ↑(↑(U₀)) := {
   _pg1534 := vec_get(st, 4)
   _pg1535 := map_has(_pg1534, eid)
   match _pg1535 {
@@ -5207,7 +5207,7 @@ expr_const_name(st, eid) @ ↑↑(U₀) := {
   }
 }
 
-is_pi01_loop(st, eid, saw_quant) @ ↑↑(U₀) := {
+is_pi01_loop(st, eid, saw_quant) @ ↑(↑(U₀)) := {
   _pg1540 := vec_get(st, 4)
   _pg1541 := map_has(_pg1540, eid)
   match _pg1541 {
@@ -5257,7 +5257,7 @@ is_pi01_loop(st, eid, saw_quant) @ ↑↑(U₀) := {
   }
 }
 
-is_existential_loop(st, eid) @ ↑↑(U₀) := {
+is_existential_loop(st, eid) @ ↑(↑(U₀)) := {
   _pg1558 := vec_get(st, 4)
   _pg1559 := map_has(_pg1558, eid)
   match _pg1559 {
@@ -5282,7 +5282,7 @@ is_existential_loop(st, eid) @ ↑↑(U₀) := {
   }
 }
 
-map_union_keys_loop(dst, keys, i, n) @ ↑↑(U₀) := match (i >= n) {
+map_union_keys_loop(dst, keys, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1567 := vec_get(keys, i)
@@ -5291,7 +5291,7 @@ map_union_keys_loop(dst, keys, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-compute_cone_deps_loop(st, deps, i, n, deps_cache, peeled, memo, non_em, em_flag, sorry_flag) @ ↑↑(U₀) := match (i >= n) {
+compute_cone_deps_loop(st, deps, i, n, deps_cache, peeled, memo, non_em, em_flag, sorry_flag) @ ↑(↑(U₀)) := match (i >= n) {
   true => [non_em, em_flag, sorry_flag]
   _ => {
     _pg1568 := vec_get(deps, i)
@@ -5344,7 +5344,7 @@ compute_cone_deps_loop(st, deps, i, n, deps_cache, peeled, memo, non_em, em_flag
   }
 }
 
-compute_decl_cone(st, dname, deps_cache, peeled, memo) @ ↑↑(U₀) := {
+compute_decl_cone(st, dname, deps_cache, peeled, memo) @ ↑(↑(U₀)) := {
   _pg1581 := map_has(memo, dname)
   match _pg1581 {
     true => map_get(memo, dname)
@@ -5407,7 +5407,7 @@ compute_decl_cone(st, dname, deps_cache, peeled, memo) @ ↑↑(U₀) := {
   }
 }
 
-classify_decl(st, d, cone_info, peeled) @ ↑↑(U₀) := {
+classify_decl(st, d, cone_info, peeled) @ ↑(↑(U₀)) := {
   _pg1603 := vec_get(d, 0)
   _pg1604 := vec_get(d, 1)
   _pg1605 := vec_get(d, 2)
@@ -5465,7 +5465,7 @@ classify_decl(st, d, cone_info, peeled) @ ↑↑(U₀) := {
   [_pg1603, _pg1604, _pg1622, _pg1610, _pg1607, _pg1608, _pg1612, _pg1614]
 }
 
-classify_all_loop(st, decls, i, n, deps_cache, peeled, memo, out) @ ↑↑(U₀) := match (i >= n) {
+classify_all_loop(st, decls, i, n, deps_cache, peeled, memo, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => out
   _ => {
     _pg1623 := vec_get(decls, i)
@@ -5477,7 +5477,7 @@ classify_all_loop(st, decls, i, n, deps_cache, peeled, memo, out) @ ↑↑(U₀)
   }
 }
 
-bounty_better(a, b) @ ↑↑(U₀) := {
+bounty_better(a, b) @ ↑(↑(U₀)) := {
   _pg1627 := vec_get(a, 2)
   _pg1628 := vec_get(b, 2)
   match (_pg1627 != _pg1628) {
@@ -5497,7 +5497,7 @@ bounty_better(a, b) @ ↑↑(U₀) := {
   }
 }
 
-sort_bounties_insert(out, val, i) @ ↑↑(U₀) := match (i <= 0) {
+sort_bounties_insert(out, val, i) @ ↑(↑(U₀)) := match (i <= 0) {
   true => vec_set(out, 0, val)
   _ => {
     _pg1633 := vec_get(out, (i - 1))
@@ -5512,7 +5512,7 @@ sort_bounties_insert(out, val, i) @ ↑↑(U₀) := match (i <= 0) {
   }
 }
 
-sort_bounties_loop(src, out, i, n) @ ↑↑(U₀) := match (i >= n) {
+sort_bounties_loop(src, out, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => out
   _ => {
     _pg1635 := vec_get(src, i)
@@ -5522,7 +5522,7 @@ sort_bounties_loop(src, out, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-count_ax_for_decl_loop(ax_list, i, n, uses_em, fanout_m, unlock_m) @ ↑↑(U₀) := match (i >= n) {
+count_ax_for_decl_loop(ax_list, i, n, uses_em, fanout_m, unlock_m) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1636 := vec_get(ax_list, i)
@@ -5565,7 +5565,7 @@ count_ax_for_decl_loop(ax_list, i, n, uses_em, fanout_m, unlock_m) @ ↑↑(U₀
   }
 }
 
-collect_bounties_decls(classified, i, n, fanout_m, unlock_m) @ ↑↑(U₀) := match (i >= n) {
+collect_bounties_decls(classified, i, n, fanout_m, unlock_m) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1648 := vec_get(classified, i)
@@ -5584,7 +5584,7 @@ collect_bounties_decls(classified, i, n, fanout_m, unlock_m) @ ↑↑(U₀) := m
   }
 }
 
-build_bounties_vec(keys, i, n, fanout_m, unlock_m, out) @ ↑↑(U₀) := match (i >= n) {
+build_bounties_vec(keys, i, n, fanout_m, unlock_m, out) @ ↑(↑(U₀)) := match (i >= n) {
   true => out
   _ => {
     _pg1654 := vec_get(keys, i)
@@ -5596,7 +5596,7 @@ build_bounties_vec(keys, i, n, fanout_m, unlock_m, out) @ ↑↑(U₀) := match 
   }
 }
 
-compute_lindahl_bounties(classified) @ ↑↑(U₀) := {
+compute_lindahl_bounties(classified) @ ↑(↑(U₀)) := {
   _pg1658 := map_new()
   _pg1659 := map_new()
   _pg1660 := vec_len(classified)
@@ -5610,7 +5610,7 @@ compute_lindahl_bounties(classified) @ ↑↑(U₀) := {
   sort_bounties_loop(_pg1664, _pg1665, 0, _pg1666)
 }
 
-classic_parse_and_validate(text) @ ↑↑(U₀) := {
+classic_parse_and_validate(text) @ ↑(↑(U₀)) := {
   _pg1667 := st_new("lean4export_classic")
   _pg1668 := classic_parse_lines(_pg1667, text, 0, str_len(text), 0)
   _pg1669 := st_has_err(_pg1668)
@@ -5646,7 +5646,7 @@ classic_parse_and_validate(text) @ ↑↑(U₀) := {
   }
 }
 
-count_lanes_loop(classified, i, n, l0, l1, l2, l3, sr, thm_c) @ ↑↑(U₀) := match (i >= n) {
+count_lanes_loop(classified, i, n, l0, l1, l2, l3, sr, thm_c) @ ↑(↑(U₀)) := match (i >= n) {
   true => [l0, l1, l2, l3, sr, thm_c]
   _ => {
     _pg1683 := vec_get(classified, i)
@@ -5728,7 +5728,7 @@ n_is_ident_byte(b) @ U₀ := {
   }
 }
 
-n_sanitize_scan(sb, ptr, i, n) @ ↑↑(U₀) := {
+n_sanitize_scan(sb, ptr, i, n) @ ↑(↑(U₀)) := {
   _pg1706 := __i_le(n, i)
   match _pg1706 {
     true => 0
@@ -5747,7 +5747,7 @@ n_sanitize_scan(sb, ptr, i, n) @ ↑↑(U₀) := {
   }
 }
 
-n_unique_ident_loop(base_id, k, used) @ ↑↑(U₀) := {
+n_unique_ident_loop(base_id, k, used) @ ↑(↑(U₀)) := {
   _pg1712 := ((base_id + "_") + int_to_str(k))
   _pg1713 := map_has(used, _pg1712)
   match _pg1713 {
@@ -5771,7 +5771,7 @@ n_starts_with_digit(w) @ U₀ := match (str_len(w) == 0) {
   }
 }
 
-n_sanitize_ident(raw, used) @ ↑↑(U₀) := {
+n_sanitize_ident(raw, used) @ ↑(↑(U₀)) := {
   _pg1714 := sbuf_new(64)
   _pg1715 := __raw(raw)
   _pg1716 := __i_add(_pg1715, 16)
@@ -5792,7 +5792,7 @@ n_sanitize_ident(raw, used) @ ↑↑(U₀) := {
   }
 }
 
-n_emit_open_parens(sb, i, count) @ ↑↑(U₀) := match (i >= count) {
+n_emit_open_parens(sb, i, count) @ ↑(↑(U₀)) := match (i >= count) {
   true => 0
   _ => {
     sbuf_push_byte(sb, 40)
@@ -5800,7 +5800,7 @@ n_emit_open_parens(sb, i, count) @ ↑↑(U₀) := match (i >= count) {
   }
 }
 
-n_emit_dep_tensor_tail(sb, deps, i, k) @ ↑↑(U₀) := match (i >= k) {
+n_emit_dep_tensor_tail(sb, deps, i, k) @ ↑(↑(U₀)) := match (i >= k) {
   true => 0
   _ => {
     sbuf_push_str(sb, " ⊗ ")
@@ -5810,7 +5810,7 @@ n_emit_dep_tensor_tail(sb, deps, i, k) @ ↑↑(U₀) := match (i >= k) {
   }
 }
 
-n_emit_dep_chain_expr(sb, deps, k) @ ↑↑(U₀) := match (k <= 0) {
+n_emit_dep_chain_expr(sb, deps, k) @ ↑(↑(U₀)) := match (k <= 0) {
   true => sbuf_push_str(sb, "⊤_0")
   _ => {
     n_emit_open_parens(sb, 0, (k - 1))
@@ -5820,7 +5820,7 @@ n_emit_dep_chain_expr(sb, deps, k) @ ↑↑(U₀) := match (k <= 0) {
   }
 }
 
-n_emit_ax_ports_loop(sb, i, m) @ ↑↑(U₀) := match (i >= m) {
+n_emit_ax_ports_loop(sb, i, m) @ ↑(↑(U₀)) := match (i >= m) {
   true => 0
   _ => {
     match (i == 0) {
@@ -5834,7 +5834,7 @@ n_emit_ax_ports_loop(sb, i, m) @ ↑↑(U₀) := match (i >= m) {
   }
 }
 
-n_emit_ax_tensor_tail(sb, i, m) @ ↑↑(U₀) := match (i >= m) {
+n_emit_ax_tensor_tail(sb, i, m) @ ↑(↑(U₀)) := match (i >= m) {
   true => 0
   _ => {
     sbuf_push_str(sb, " ⊗ ax")
@@ -5844,13 +5844,13 @@ n_emit_ax_tensor_tail(sb, i, m) @ ↑↑(U₀) := match (i >= m) {
   }
 }
 
-n_emit_ax_chain_expr(sb, m) @ ↑↑(U₀) := {
+n_emit_ax_chain_expr(sb, m) @ ↑(↑(U₀)) := {
   n_emit_open_parens(sb, 0, (m - 1))
   sbuf_push_str(sb, "ax0")
   n_emit_ax_tensor_tail(sb, 1, m)
 }
 
-n_emit_chip(sb, raw_name, chip_id, kind_str, lane_code, dep_chips, ax_count) @ ↑↑(U₀) := {
+n_emit_chip(sb, raw_name, chip_id, kind_str, lane_code, dep_chips, ax_count) @ ↑(↑(U₀)) := {
   sbuf_push_str(sb, "# lean4: ")
   sbuf_push_str(sb, raw_name)
   sbuf_push_str(sb, " | kind=")
@@ -5913,7 +5913,7 @@ n_emit_chip(sb, raw_name, chip_id, kind_str, lane_code, dep_chips, ax_count) @ �
   }
 }
 
-nd_collect_l0_deps(nd, eid, cur_didx, stamp, vis, chip_names, l0_flag, out_deps, dep_seen) @ ↑↑(U₀) := {
+nd_collect_l0_deps(nd, eid, cur_didx, stamp, vis, chip_names, l0_flag, out_deps, dep_seen) @ ↑(↑(U₀)) := {
   _pg1747 := __i_lt(eid, 0)
   _pg1749 := match _pg1747 {
     true => true
@@ -6014,7 +6014,7 @@ nd_count_bits_loop(m, acc) @ U₀ := {
   }
 }
 
-nd_emit_n_loop(nd, sb, i, n, peel_mask, used, chip_names, l0_flag, vis, dep_seen) @ ↑↑(U₀) := {
+nd_emit_n_loop(nd, sb, i, n, peel_mask, used, chip_names, l0_flag, vis, dep_seen) @ ↑(↑(U₀)) := {
   _pg1776 := __i_le(n, i)
   match _pg1776 {
     true => 0
@@ -6067,7 +6067,7 @@ nd_emit_n_loop(nd, sb, i, n, peel_mask, used, chip_names, l0_flag, vis, dep_seen
   }
 }
 
-nd_write_n_file(path, cname, nd, peel_mask) @ ↑↑(U₀) := {
+nd_write_n_file(path, cname, nd, peel_mask) @ ↑(↑(U₀)) := {
   _pg1807 := vec_get(nd, 20)
   _pg1808 := i64a_len(_pg1807)
   _pg1809 := vec_get(nd, 19)
@@ -6109,7 +6109,7 @@ classic_lane_code(lane) @ U₀ := match (lane == "CONSTRUCTIVE_0AX") {
   }
 }
 
-classic_filter_l0_deps(deps, i, n, cur_idx, name_to_idx, l0_chips, seen, out) @ ↑↑(U₀) := {
+classic_filter_l0_deps(deps, i, n, cur_idx, name_to_idx, l0_chips, seen, out) @ ↑(↑(U₀)) := {
   _pg1823 := match (i >= n) {
     true => true
     _ => {
@@ -6157,7 +6157,7 @@ classic_filter_l0_deps(deps, i, n, cur_idx, name_to_idx, l0_chips, seen, out) @ 
   }
 }
 
-classic_emit_n_loop(sb, classified, i, n, deps_cache, used, name_to_idx, l0_chips) @ ↑↑(U₀) := match (i >= n) {
+classic_emit_n_loop(sb, classified, i, n, deps_cache, used, name_to_idx, l0_chips) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1833 := vec_get(classified, i)
@@ -6202,7 +6202,7 @@ classic_emit_n_loop(sb, classified, i, n, deps_cache, used, name_to_idx, l0_chip
   }
 }
 
-classic_write_n_file(path, cname, classified, deps_cache) @ ↑↑(U₀) := {
+classic_write_n_file(path, cname, classified, deps_cache) @ ↑(↑(U₀)) := {
   _pg1850 := sbuf_new(16384)
   sbuf_push_str(_pg1850, "# N4 Canonical 6-Primitive Polarized Chu Library emitted by lean4_ingest\n# Corpus: ")
   sbuf_push_str(_pg1850, cname)
@@ -6226,7 +6226,7 @@ classic_write_n_file(path, cname, classified, deps_cache) @ ↑↑(U₀) := {
   }
 }
 
-emit_bounties_sb_loop(sb, bounties, i, n) @ ↑↑(U₀) := match (i >= n) {
+emit_bounties_sb_loop(sb, bounties, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => sbuf_push_byte(sb, 93)
   _ => {
     _pg1858 := vec_get(bounties, i)
@@ -6254,7 +6254,7 @@ emit_bounties_sb_loop(sb, bounties, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-emit_decls_sb_loop(sb, classified, i, n) @ ↑↑(U₀) := match (i >= n) {
+emit_decls_sb_loop(sb, classified, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => sbuf_push_byte(sb, 93)
   _ => {
     _pg1864 := vec_get(classified, i)
@@ -6325,7 +6325,7 @@ emit_decls_sb_loop(sb, classified, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-emit_tally_md_bounties_sb(sb, bounties, i, n) @ ↑↑(U₀) := match (i >= n) {
+emit_tally_md_bounties_sb(sb, bounties, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   _ => {
     _pg1883 := vec_get(bounties, i)
@@ -6346,7 +6346,7 @@ emit_tally_md_bounties_sb(sb, bounties, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-write_tally_files_common(tally_dir, cname, source_path, wf, ver, total_d, l0, l1, l2, l3, sr, thm_c, bounties) @ ↑↑(U₀) := {
+write_tally_files_common(tally_dir, cname, source_path, wf, ver, total_d, l0, l1, l2, l3, sr, thm_c, bounties) @ ↑(↑(U₀)) := {
   _pg1888 := sbuf_new(4096)
   sbuf_push_str(_pg1888, "{\n  \"schema\": \"n3.ingest.tally.v2\",\n  \"engine\": \"build/n3-ingest (pure-N3 0-dylib)\",\n  \"totals\": {\n    \"corpora_count\": 1,\n    \"total_declarations\": ")
   sbuf_push_int(_pg1888, total_d)
@@ -6456,7 +6456,7 @@ is_ndjson_input(text) @ U₀ := {
   }
 }
 
-parse_peel_set_loop(parts, i, n, m) @ ↑↑(U₀) := match (i >= n) {
+parse_peel_set_loop(parts, i, n, m) @ ↑(↑(U₀)) := match (i >= n) {
   true => m
   _ => {
     _pg1908 := vec_get(parts, i)
@@ -6465,14 +6465,14 @@ parse_peel_set_loop(parts, i, n, m) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-parse_peel_set(csv) @ ↑↑(U₀) := {
+parse_peel_set(csv) @ ↑(↑(U₀)) := {
   _pg1909 := ing_split_comma(csv)
   _pg1910 := vec_len(_pg1909)
   _pg1911 := map_new()
   parse_peel_set_loop(_pg1909, 0, _pg1910, _pg1911)
 }
 
-find_flag_val(args, flag, i, n) @ ↑↑(U₀) := match ((i + 1) >= n) {
+find_flag_val(args, flag, i, n) @ ↑(↑(U₀)) := match ((i + 1) >= n) {
   true => ""
   _ => {
     _pg1912 := vec_get(args, i)
@@ -6483,7 +6483,7 @@ find_flag_val(args, flag, i, n) @ ↑↑(U₀) := match ((i + 1) >= n) {
   }
 }
 
-has_flag(args, flag, i, n) @ ↑↑(U₀) := match (i >= n) {
+has_flag(args, flag, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => false
   _ => {
     _pg1913 := vec_get(args, i)
@@ -6494,7 +6494,7 @@ has_flag(args, flag, i, n) @ ↑↑(U₀) := match (i >= n) {
   }
 }
 
-cmd_ingest_ndjson(text, path, cname, tally_dir, emit_n, summary_only) @ ↑↑(U₀) := {
+cmd_ingest_ndjson(text, path, cname, tally_dir, emit_n, summary_only) @ ↑(↑(U₀)) := {
   _pg1914 := nd_parse_and_validate(text)
   _pg1915 := nd_has_err(_pg1914)
   match _pg1915 {
@@ -6591,7 +6591,7 @@ cmd_ingest_ndjson(text, path, cname, tally_dir, emit_n, summary_only) @ ↑↑(U
   }
 }
 
-cmd_ingest_classic(text, path, cname, tally_dir, emit_n, summary_only) @ ↑↑(U₀) := {
+cmd_ingest_classic(text, path, cname, tally_dir, emit_n, summary_only) @ ↑(↑(U₀)) := {
   _pg1951 := classic_parse_and_validate(text)
   _pg1952 := vec_get(_pg1951, 0)
   _pg1953 := vec_get(_pg1951, 1)
@@ -6697,12 +6697,12 @@ cmd_ingest_classic(text, path, cname, tally_dir, emit_n, summary_only) @ ↑↑(
   }
 }
 
-cmd_ingest(args) @ ↑↑(U₀) := {
+cmd_ingest(args) @ ↑(↑(U₀)) := {
   _pg1998 := vec_len(args)
   match (_pg1998 < 3) {
     true => {
-      eprint("usage: build/n3-ingest ingest <input> [--name <name>] [--tally-dir <dir>] [--emit-n <out.n>] [--summary-only]")
-      2
+      print("⊥ ∂Cmd[ingest <input> [--name <name>] [--tally-dir <dir>] [--emit-n <out.n>] [--summary-only]]")
+      1
     }
     _ => {
       _pg1999 := vec_get(args, 2)
@@ -6742,7 +6742,7 @@ cmd_ingest(args) @ ↑↑(U₀) := {
   }
 }
 
-nd_diff_peel_loop(nd, i, n, peel_mask, grad, shrunk, counts) @ ↑↑(U₀) := {
+nd_diff_peel_loop(nd, i, n, peel_mask, grad, shrunk, counts) @ ↑(↑(U₀)) := {
   _pg2011 := __i_le(n, i)
   match _pg2011 {
     true => 0
@@ -6797,7 +6797,7 @@ nd_diff_peel_loop(nd, i, n, peel_mask, grad, shrunk, counts) @ ↑↑(U₀) := {
   }
 }
 
-cmd_peel_ndjson(text, peeled) @ ↑↑(U₀) := {
+cmd_peel_ndjson(text, peeled) @ ↑(↑(U₀)) := {
   _pg2038 := nd_parse_and_validate(text)
   _pg2039 := nd_has_err(_pg2038)
   match _pg2039 {
@@ -6842,7 +6842,7 @@ cmd_peel_ndjson(text, peeled) @ ↑↑(U₀) := {
   }
 }
 
-diff_peel_loop(before, after, i, n, grad, shrunk) @ ↑↑(U₀) := match (i >= n) {
+diff_peel_loop(before, after, i, n, grad, shrunk) @ ↑(↑(U₀)) := match (i >= n) {
   true => [grad, shrunk]
   _ => {
     _pg2054 := vec_get(before, i)
@@ -6875,7 +6875,7 @@ diff_peel_loop(before, after, i, n, grad, shrunk) @ ↑↑(U₀) := match (i >= 
   }
 }
 
-cmd_peel_classic(text, peeled) @ ↑↑(U₀) := {
+cmd_peel_classic(text, peeled) @ ↑(↑(U₀)) := {
   _pg2067 := classic_parse_and_validate(text)
   _pg2068 := vec_get(_pg2067, 0)
   _pg2069 := vec_get(_pg2067, 1)
@@ -6934,12 +6934,12 @@ cmd_peel_classic(text, peeled) @ ↑↑(U₀) := {
   }
 }
 
-cmd_peel(args) @ ↑↑(U₀) := {
+cmd_peel(args) @ ↑(↑(U₀)) := {
   _pg2098 := vec_len(args)
   match (_pg2098 < 4) {
     true => {
-      eprint("usage: build/n3-ingest peel <input> <ax1,ax2,...>")
-      2
+      print("⊥ ∂Cmd[peel <input> <ax1,ax2,...>]")
+      1
     }
     _ => {
       _pg2099 := vec_get(args, 2)
@@ -6978,7 +6978,7 @@ cmd_peel(args) @ ↑↑(U₀) := {
   }
 }
 
-nd_find_decl_loop(nd, target, i, n) @ ↑↑(U₀) := {
+nd_find_decl_loop(nd, target, i, n) @ ↑(↑(U₀)) := {
   _pg2105 := __i_le(n, i)
   match _pg2105 {
     true => -1
@@ -6997,7 +6997,7 @@ nd_find_decl_loop(nd, target, i, n) @ ↑↑(U₀) := {
   }
 }
 
-cmd_promote_ndjson(text, target, peeled) @ ↑↑(U₀) := {
+cmd_promote_ndjson(text, target, peeled) @ ↑(↑(U₀)) := {
   _pg2110 := nd_parse_and_validate(text)
   _pg2111 := nd_has_err(_pg2110)
   match _pg2111 {
@@ -7076,7 +7076,7 @@ cmd_promote_ndjson(text, target, peeled) @ ↑↑(U₀) := {
   }
 }
 
-find_classified_loop(classified, target, i, n) @ ↑↑(U₀) := match (i >= n) {
+find_classified_loop(classified, target, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => []
   _ => {
     _pg2141 := vec_get(classified, i)
@@ -7088,7 +7088,7 @@ find_classified_loop(classified, target, i, n) @ ↑↑(U₀) := match (i >= n) 
   }
 }
 
-cmd_promote_classic(text, target, peeled) @ ↑↑(U₀) := {
+cmd_promote_classic(text, target, peeled) @ ↑(↑(U₀)) := {
   _pg2143 := classic_parse_and_validate(text)
   _pg2144 := vec_get(_pg2143, 0)
   _pg2145 := vec_get(_pg2143, 1)
@@ -7151,12 +7151,12 @@ cmd_promote_classic(text, target, peeled) @ ↑↑(U₀) := {
   }
 }
 
-cmd_promote(args) @ ↑↑(U₀) := {
+cmd_promote(args) @ ↑(↑(U₀)) := {
   _pg2163 := vec_len(args)
   match (_pg2163 < 4) {
     true => {
-      eprint("usage: build/n3-ingest promote <input> <decl_name> [--peel <ax1,ax2>]")
-      2
+      print("⊥ ∂Cmd[promote <input> <decl_name> [--peel <ax1,ax2>]]")
+      1
     }
     _ => {
       _pg2164 := vec_get(args, 2)
@@ -7198,8 +7198,33 @@ cmd_promote(args) @ ↑↑(U₀) := {
 }
 
 ing_usage() @ ↑(↑(U₀)) := {
-  print("⊥ ∂Cmd[ingest | peel | promote]")
+  print("⊥ ∂Cmd[--self-test | ingest | peel | promote]")
   1
+}
+
+ing_run_self_test() @ ↑(↑(U₀)) := {
+  fixture := "2.0.0\n1 #NS 0 ConstructiveId\n2 #NS 0 sorryAx\n3 #NS 0 SorryQuarantined\n1 #US 0\n0 #ES 0\n1 #ES 1\n2 #EC 2\n#DEF 1 1 0 R\n#AX 2 0\n#THM 3 0 2\n"
+  pv := classic_parse_and_validate(fixture)
+  st := vec_get(pv, 0)
+  dcache := vec_get(pv, 1)
+  ok := match st_has_err(st) {
+    true => false
+    _ => {
+      decls := vec_get(st, 5)
+      cls := classify_all_loop(st, decls, 0, vec_len(decls), dcache, map_new(), map_new(), vec_new())
+      cnts := count_lanes_loop(cls, 0, vec_len(cls), 0, 0, 0, 0, 0, 0)
+      l0 := vec_get(cnts, 0)
+      l3 := vec_get(cnts, 3)
+      sr := vec_get(cnts, 4)
+      peel_blocks_sorry := map_has(parse_peel_set("Classical.choice,sorryAx"), "sorryAx")
+      ((((l0 == 1) && (l3 == 2)) && (sr == 1)) && peel_blocks_sorry)
+    }
+  }
+  print(("[LEAN4_INGEST SELFTEST] lane0_constructive_and_sorry_quarantine=" + int_to_str(match ok { true => 1 _ => 0 }) + " STATUS=" + match ok { true => "PASS" _ => "FAIL" }))
+  match ok {
+    true => 0
+    _ => 1
+  }
 }
 
 ing_dispatch(args) @ ↑(↑(U₀)) := {
@@ -7212,13 +7237,22 @@ ing_dispatch(args) @ ↑(↑(U₀)) := {
       _pg2175 := (_pg2174 || (_pg2173 == "--help"))
       match _pg2175 {
         true => ing_usage()
-        _ => match (_pg2173 == "ingest") {
-          true => cmd_ingest(args)
-          _ => match (_pg2173 == "peel") {
-            true => cmd_peel(args)
-            _ => match (_pg2173 == "promote") {
-              true => cmd_promote(args)
-              _ => ing_usage()
+        _ => match (_pg2173 == "--self-test") {
+          true => match (_pg2172 == 2) {
+            true => ing_run_self_test()
+            _ => {
+              print("⊥ ∂Cmd[--self-test]")
+              1
+            }
+          }
+          _ => match (_pg2173 == "ingest") {
+            true => cmd_ingest(args)
+            _ => match (_pg2173 == "peel") {
+              true => cmd_peel(args)
+              _ => match (_pg2173 == "promote") {
+                true => cmd_promote(args)
+                _ => ing_usage()
+              }
             }
           }
         }
@@ -7227,7 +7261,7 @@ ing_dispatch(args) @ ↑(↑(U₀)) := {
   }
 }
 
-main() @ ↑↑(U₀) := {
+main() @ ↑(↑(U₀)) := {
   _pg2176 := cli_args()
   _pg2177 := ing_dispatch(_pg2176)
   exit_code(_pg2177)

@@ -25,9 +25,51 @@ theory Near_NonDefection_Vault_Contract(stage 15) {
 
   theorem ndv_base_harm_unforgeable : Not.{0}(Morphism.{0}(Truth.{0}, ZeroObj.{0})) = absent_cap_unforgeable.{0}
 
-  theorem ndv_chu_coop_strictly_beats_dd : Pi(p_dd : Nat) => Pi(coop_delta : Nat) => LT(p_dd, add(succ(coop_delta), p_dd)) = lam(p_dd) => lam(coop_delta) => dpair(coop_delta, refl)
+  def iter_pd_payoff : Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(stages) => lam(per_stage) => nat_ind(lam(_) => Nat, stages, zero, lam(_) => lam(acc) => add(per_stage, acc))
 
-  unconditional theorem non_defection_vault_contract_soundness : Sig(_ : Near_NonDefection_Anchors) => Sig(_ : Not.{0}(Morphism.{0}(Truth.{0}, ZeroObj.{0}))) => Pi(p_dd : Nat) => Pi(coop_delta : Nat) => LT(p_dd, add(succ(coop_delta), p_dd)) = dpair(Near_NonDefection_Anchors {
+  def MultiVault : Pi(_ : U(0)) => Pi(_ : U(0)) => U(0) = lam(PublicLedger) => lam(Secret) => Sig(_ : PublicLedger) => Pi(_ : Nat) => Secret
+  def public_view : Pi(PublicLedger : U(0)) => Pi(Secret : U(0)) => Pi(_ : MultiVault(PublicLedger, Secret)) => PublicLedger = lam(PublicLedger) => lam(Secret) => lam(v) => fst(v)
+  def private_slot : Pi(PublicLedger : U(0)) => Pi(Secret : U(0)) => Pi(_ : MultiVault(PublicLedger, Secret)) => Pi(_ : Nat) => Secret = lam(PublicLedger) => lam(Secret) => lam(v) => lam(q) => (snd(v))(q)
+  def write_private : Pi(PublicLedger : U(0)) => Pi(Secret : U(0)) => Pi(_ : MultiVault(PublicLedger, Secret)) => Pi(_ : Nat) => Pi(_ : Secret) => MultiVault(PublicLedger, Secret) = lam(PublicLedger) => lam(Secret) => lam(v) => lam(p) => lam(secret) => dpair(fst(v), lam(q) => bool_ind(lam(_) => Secret, n4_nat_eq_bool(q, p), secret, (snd(v))(q)))
+
+  theorem ndv_chu_coop_strictly_beats_dd :
+    Sig(_ : Pi(k : Nat) => Pi(p : Nat) => Pi(r_excess : Nat) =>
+              LT(iter_pd_payoff(succ(k), p), iter_pd_payoff(succ(k), add(succ(r_excess), p)))) =>
+      Pi(PublicLedger : U(0)) => Pi(Secret : U(0)) => Pi(v : MultiVault(PublicLedger, Secret)) =>
+      Pi(p : Nat) => Pi(q : Nat) => Pi(_ : LT(q, p)) => Pi(secret : Secret) =>
+        Sig(_ : Eq(PublicLedger, public_view(PublicLedger, Secret, write_private(PublicLedger, Secret, v, p, secret)), public_view(PublicLedger, Secret, v))) =>
+        Sig(_ : Eq(Secret, private_slot(PublicLedger, Secret, write_private(PublicLedger, Secret, v, p, secret), p), secret)) =>
+          Eq(Secret, private_slot(PublicLedger, Secret, write_private(PublicLedger, Secret, v, p, secret), q), private_slot(PublicLedger, Secret, v, q))
+  =
+    dpair(
+      lam(k) => lam(p) => lam(r_excess) =>
+        (let r_coop = add(succ(r_excess), p) in
+        (let h_one : LT(p, r_coop) = dpair(r_excess, refl) in
+        (let h_b1 : LT(add(p, zero), r_coop) = eq_ind(Nat, p, lam(w) => lam(_) => LT(w, r_coop), h_one, add(p, zero), EqSym(Nat, add(p, zero), p, add_zero_r(p))) in
+        (let h_base : LT(add(p, zero), add(r_coop, zero)) = eq_ind(Nat, r_coop, lam(w) => lam(_) => LT(add(p, zero), w), h_b1, add(r_coop, zero), EqSym(Nat, add(r_coop, zero), r_coop, add_zero_r(r_coop))) in
+          nat_ind(
+            lam(m) => LT(iter_pd_payoff(succ(m), p), iter_pd_payoff(succ(m), r_coop)),
+            k,
+            h_base,
+            lam(m) => lam(ih) => lt_add_compat(p, r_coop, iter_pd_payoff(succ(m), p), iter_pd_payoff(succ(m), r_coop), h_one, ih)))))),
+      lam(PublicLedger) => lam(Secret) => lam(v) => lam(p) => lam(q) => lam(h_qp) => lam(secret) =>
+        dpair(
+          refl,
+          dpair(
+            eq_ind(Bool, btrue, lam(b) => lam(_) => Eq(Secret, bool_ind(lam(_) => Secret, b, secret, (snd(v))(p)), secret), refl, n4_nat_eq_bool(p, p), EqSym(Bool, n4_nat_eq_bool(p, p), btrue, n4_nat_eq_bool_refl(p))),
+            eq_ind(Bool, bfalse, lam(b) => lam(_) => Eq(Secret, bool_ind(lam(_) => Secret, b, secret, (snd(v))(q)), (snd(v))(q)), refl, n4_nat_eq_bool(q, p), EqSym(Bool, n4_nat_eq_bool(q, p), bfalse, n4_lt_implies_nat_eq_bfalse(q, p, h_qp))))))
+
+  unconditional theorem non_defection_vault_contract_soundness :
+    Sig(_ : Near_NonDefection_Anchors) =>
+    Sig(_ : Not.{0}(Morphism.{0}(Truth.{0}, ZeroObj.{0}))) =>
+    Sig(_ : Pi(k : Nat) => Pi(p : Nat) => Pi(r_excess : Nat) =>
+              LT(iter_pd_payoff(succ(k), p), iter_pd_payoff(succ(k), add(succ(r_excess), p)))) =>
+      Pi(PublicLedger : U(0)) => Pi(Secret : U(0)) => Pi(v : MultiVault(PublicLedger, Secret)) =>
+      Pi(p : Nat) => Pi(q : Nat) => Pi(_ : LT(q, p)) => Pi(secret : Secret) =>
+        Sig(_ : Eq(PublicLedger, public_view(PublicLedger, Secret, write_private(PublicLedger, Secret, v, p, secret)), public_view(PublicLedger, Secret, v))) =>
+        Sig(_ : Eq(Secret, private_slot(PublicLedger, Secret, write_private(PublicLedger, Secret, v, p, secret), p), secret)) =>
+          Eq(Secret, private_slot(PublicLedger, Secret, write_private(PublicLedger, Secret, v, p, secret), q), private_slot(PublicLedger, Secret, v, q))
+  = dpair(Near_NonDefection_Anchors {
     nearMaster = cad_wit("Positive_Sum_Theory_Of_Mind.positive_sum_theory_of_mind_theorem"),
     nearLaw3 = cad_wit("Positive_Sum_Theory_Of_Mind.law3_structural_non_defection_and_non_interference"),
     capMaster = cad_wit("Modified_CAP_Theorem.modified_cap_theorem"),

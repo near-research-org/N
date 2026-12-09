@@ -10,10 +10,15 @@ theory Core_ChuIO_Runtime_Contract(stage 12) {
   theorem core_chu_io_syscall_ok_fault_disjoint : Pi(Req : U(0)) => Pi(Resp : U(0)) => Pi(Fault : U(0)) => Pi(ResOk : U(0)) => Pi(InvOk : U(0)) => Pi(sys : ChuIO.{0}(Req, Resp, Fault, ResOk, InvOk)) => Pi(req : Req) => Pi(fault : Fault) => Empty = chu_io_mutual_exclusion.{0}
   theorem core_chu_io_fd_bracket_releases_both_branches : Pi(Req : U(0)) => Pi(Fd : U(0)) => Pi(Resp : U(0)) => Pi(Fault : U(0)) => Pi(Closed : U(0)) => Pi(ResOk : U(0)) => Pi(InvOk : U(0)) => Pi(open_fd : Pi(_ : Req) => Fd) => Pi(rw_fd : Pi(_ : Fd) => Sum(Resp, Fault)) => Pi(close_fd : Pi(_ : Fd) => Closed) => Pi(res : ResOk) => Pi(inv : InvOk) => Pi(req : Req) => Sig(_ : Closed) => Sig(_ : Pi(resp : Resp) => Pi(_ : Eq(Sum(Resp, Fault), rw_fd(open_fd(req)), inl(resp))) => Eq(Closed, io_bracket_totality.{0}(Req, Fd, Resp, Fault, Closed, ResOk, InvOk, open_fd, rw_fd, close_fd, res, inv, req), close_fd(open_fd(req)))) => Pi(fault : Fault) => Pi(_ : Eq(Sum(Resp, Fault), rw_fd(open_fd(req)), inr(fault))) => Eq(Closed, io_bracket_totality.{0}(Req, Fd, Resp, Fault, Closed, ResOk, InvOk, open_fd, rw_fd, close_fd, res, inv, req), close_fd(open_fd(req))) = lam(Req) => lam(Fd) => lam(Resp) => lam(Fault) => lam(Closed) => lam(ResOk) => lam(InvOk) => lam(open_fd) => lam(rw_fd) => lam(close_fd) => lam(res) => lam(inv) => lam(req) => dpair(io_bracket_totality.{0}(Req, Fd, Resp, Fault, Closed, ResOk, InvOk, open_fd, rw_fd, close_fd, res, inv, req), dpair(lam(resp) => lam(h_ok) => io_bracket_releases_on_pos.{0}(Req, Fd, Resp, Fault, Closed, ResOk, InvOk, open_fd, rw_fd, close_fd, res, inv, req, resp, h_ok), lam(fault) => lam(h_err) => io_bracket_releases_on_neg.{0}(Req, Fd, Resp, Fault, Closed, ResOk, InvOk, open_fd, rw_fd, close_fd, res, inv, req, fault, h_err)))
   theorem core_chu_io_sequential_pipeline_pullback : Pi(Cap1 : NAlg.{0}) => Pi(Cap2 : NAlg.{0}) => Pi(A : NAlg.{0}) => Pi(B : NAlg.{0}) => Pi(C : NAlg.{0}) => Pi(Res1 : U(0)) => Pi(Res2 : U(0)) => Pi(Inv1 : U(0)) => Pi(Inv2 : U(0)) => Pi(io1 : CapChuIO.{0}(Cap1, A, B, Res1, Inv1)) => Pi(io2 : CapChuIO.{0}(Cap2, B, C, Res2, Inv2)) => CapChuIO.{0}(ChuTensor.{0}(Cap1, Cap2), A, C, Sig(_ : Res1) => Res2, Sig(_ : Inv1) => Inv2) = io_comp.{0}
-  theorem core_chu_io_arena_bump_monotonic : Pi(cursor : Nat) => Pi(bytes : Nat) => Sig(_ : LT(cursor, add(succ(bytes), cursor))) => Not.{0}(Eq(Nat, add(succ(bytes), cursor), cursor)) = lam(cursor) => lam(bytes) => (let h_lt : LT(cursor, add(succ(bytes), cursor)) = dpair(bytes, refl) in dpair(h_lt, lam(h_eq) => strict_stage_irreflexive(cursor, eq_ind(Nat, add(succ(bytes), cursor), lam(w) => lam(_) => LT(cursor, w), h_lt, cursor, h_eq))))
-  unconditional theorem core_chu_io_runtime_soundness : Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.chu_io_mutual_exclusion")) => Sig(_ : cad_prop("Modified_CAP_Theorem.io_bracket_totality")) => Sig(_ : cad_prop("Modified_CAP_Theorem.io_comp")) => Sig(_ : cad_prop("Modified_CAP_Theorem.untracked_io_uninhabitable")) => Sig(_ : cad_prop("Modified_CAP_Theorem.zero_ambient_authority")) => Sig(_ : Pi(Req : U(0)) => Pi(Resp : U(0)) => Pi(Fault : U(0)) => Pi(ResOk : U(0)) => Pi(InvOk : U(0)) => Pi(sys : ChuIO.{0}(Req, Resp, Fault, ResOk, InvOk)) => Pi(req : Req) => Pi(fault : Fault) => Empty) => Sig(_ : Pi(cursor : Nat) => Pi(bytes : Nat) => Sig(_ : LT(cursor, add(succ(bytes), cursor))) => Not.{0}(Eq(Nat, add(succ(bytes), cursor), cursor))) => Not.{0}(CapChuIO.{0}(CapPure.{0}, Truth.{0}, ZeroObj.{0}, Unit, Unit)) = dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.chu_io_mutual_exclusion"), dpair(cad_wit("Modified_CAP_Theorem.io_bracket_totality"), dpair(cad_wit("Modified_CAP_Theorem.io_comp"), dpair(cad_wit("Modified_CAP_Theorem.untracked_io_uninhabitable"), dpair(cad_wit("Modified_CAP_Theorem.zero_ambient_authority"), dpair(core_chu_io_syscall_ok_fault_disjoint, dpair(core_chu_io_arena_bump_monotonic, untracked_io_uninhabitable.{0}))))))))
+  def four_nat : Nat = mul(two_nat, two_nat)
+  def sixteen_nat : Nat = mul(four_nat, four_nat)
+  def fifteen_nat : Nat = pred_nat(sixteen_nat)
+  def arena_align16_bump : Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(cursor) => lam(slot_pairs) => add(cursor, mul(succ(slot_pairs), sixteen_nat))
+  theorem core_chu_io_arena_bump_monotonic : Pi(cursor : Nat) => Pi(slot_pairs : Nat) => Sig(_ : LT(cursor, arena_align16_bump(cursor, slot_pairs))) => Sig(_ : Not.{0}(Eq(Nat, arena_align16_bump(cursor, slot_pairs), cursor))) => Pi(_ : Divides(sixteen_nat, cursor)) => Divides(sixteen_nat, arena_align16_bump(cursor, slot_pairs)) = lam(cursor) => lam(slot_pairs) => (let gap : Nat = add(fifteen_nat, mul(slot_pairs, sixteen_nat)) in (let h_lt : LT(cursor, arena_align16_bump(cursor, slot_pairs)) = dpair(gap, add_comm(succ(gap), cursor)) in dpair(h_lt, dpair(lam(h_eq) => strict_stage_irreflexive(cursor, eq_ind(Nat, arena_align16_bump(cursor, slot_pairs), lam(w) => lam(_) => LT(cursor, w), h_lt, cursor, h_eq)), lam(h_div) => (let q : Nat = fst(h_div) in (let hq : Eq(Nat, mul(q, sixteen_nat), cursor) = snd(h_div) in dpair(add(q, succ(slot_pairs)), CapEqTrans(Nat, mul(add(q, succ(slot_pairs)), sixteen_nat), add(mul(q, sixteen_nat), mul(succ(slot_pairs), sixteen_nat)), arena_align16_bump(cursor, slot_pairs), mul_dist_l(q, succ(slot_pairs), sixteen_nat), CapEqCong(Nat, Nat, lam(c) => add(c, mul(succ(slot_pairs), sixteen_nat)), mul(q, sixteen_nat), cursor, hq)))))))))
+  unconditional theorem core_chu_io_runtime_soundness : Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.chu_io_mutual_exclusion")) => Sig(_ : cad_prop("Modified_CAP_Theorem.io_bracket_totality")) => Sig(_ : cad_prop("Modified_CAP_Theorem.io_comp")) => Sig(_ : cad_prop("Modified_CAP_Theorem.untracked_io_uninhabitable")) => Sig(_ : cad_prop("Modified_CAP_Theorem.zero_ambient_authority")) => Sig(_ : Pi(Req : U(0)) => Pi(Resp : U(0)) => Pi(Fault : U(0)) => Pi(ResOk : U(0)) => Pi(InvOk : U(0)) => Pi(sys : ChuIO.{0}(Req, Resp, Fault, ResOk, InvOk)) => Pi(req : Req) => Pi(fault : Fault) => Empty) => Sig(_ : Pi(cursor : Nat) => Pi(slot_pairs : Nat) => Sig(_ : LT(cursor, arena_align16_bump(cursor, slot_pairs))) => Sig(_ : Not.{0}(Eq(Nat, arena_align16_bump(cursor, slot_pairs), cursor))) => Pi(_ : Divides(sixteen_nat, cursor)) => Divides(sixteen_nat, arena_align16_bump(cursor, slot_pairs))) => Not.{0}(CapChuIO.{0}(CapPure.{0}, Truth.{0}, ZeroObj.{0}, Unit, Unit)) = dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.chu_io_mutual_exclusion"), dpair(cad_wit("Modified_CAP_Theorem.io_bracket_totality"), dpair(cad_wit("Modified_CAP_Theorem.io_comp"), dpair(cad_wit("Modified_CAP_Theorem.untracked_io_uninhabitable"), dpair(cad_wit("Modified_CAP_Theorem.zero_ambient_authority"), dpair(core_chu_io_syscall_ok_fault_disjoint, dpair(core_chu_io_arena_bump_monotonic, untracked_io_uninhabitable.{0}))))))))
   probe_paradox core_chu_io_untracked_syscall_blocked : CapChuIO.{0}(CapPure.{0}, Truth.{0}, ZeroObj.{0}, Unit, Unit) = dpair(dpair(lam(p) => tt, dpair(lam(r) => inl(tt), lam(p) => lam(r) => refl)), dpair(tt, tt))
   probe_paradox core_chu_io_arena_zero_advance_blocked : Pi(cursor : Nat) => LT(cursor, cursor) = lam(cursor) => dpair(zero, refl)
+  probe_paradox core_chu_io_unaligned_bump_blocked : Divides(sixteen_nat, one_nat) = dpair(one_nat, refl)
   probe_paradox core_chu_io_girard_blocked.{u} : U(u) = U(u)
   probe_lob core_chu_io_lob_stage12_blocked from Core_ChuIO_Runtime_Contract.core_chu_io_runtime_soundness
 }
@@ -30,6 +35,25 @@ rt_i_ge(a, b) @ U₀ := __i_le(b, a)
 is_nil(v) @ U₀ := {
   _pg1 := __tag(v)
   __i_eq(_pg1, 0)
+}
+
+rt_trap_oom_u0() @ U₀ := {
+  __st64(0, 0)
+  __pack(0, 0)
+}
+
+rt_vec_get_u0(rv, idx) @ U₀ := {
+  _p := __raw(rv)
+  _i := __raw(idx)
+  _n := __ld64(_p)
+  _oob := match __i_lt(_i, 0) {
+    true => true
+    false => __i_le(_n, _i)
+  }
+  match _oob {
+    true => __pack(0, 0)
+    false => __ld_val(__i_add(__ld64(__i_add(_p, 16)), __i_mul(_i, 16)))
+  }
 }
 
 n_truthy(v) @ U₀ := {
@@ -605,7 +629,7 @@ rt_product_error(a, b, product) @ U₀ := {
   __f_add(_pg206, _pg207)
 }
 
-rt_quadrant(x) @ ↑(↑(U₀)) := {
+rt_quadrant(x) @ ↑(U₀) := {
   _pg208 := __f_from_i(524288)
   _pg209 := __f_lt(x, _pg208)
   match _pg209 {
@@ -676,7 +700,7 @@ rt_quadrant(x) @ ↑(↑(U₀)) := {
   }
 }
 
-rt_trig(xv, cosine) @ ↑(↑(U₀)) := {
+rt_trig(xv, cosine) @ ↑(U₀) := {
   _pg260 := fl_from_int(xv)
   _pg261 := __raw(_pg260)
   _pg262 := __i_ushr(_pg261, 52)
@@ -699,11 +723,11 @@ rt_trig(xv, cosine) @ ↑(↑(U₀)) := {
             true => 1
             false => 0
           }
-          _pg270 := vec_get(_pg268, 0)
+          _pg270 := rt_vec_get_u0(_pg268, 0)
           _pg271 := __i_add(_pg270, _pg269)
           _pg272 := __i_and(_pg271, 3)
-          _pg273 := vec_get(_pg268, 1)
-          _pg274 := vec_get(_pg268, 2)
+          _pg273 := rt_vec_get_u0(_pg268, 1)
+          _pg274 := rt_vec_get_u0(_pg268, 2)
           _pg275 := __f_mul(_pg273, _pg273)
           _pg276 := __f_neg(_pg275)
           _pg277 := rt_product_error(_pg273, _pg273, _pg275)
@@ -849,7 +873,7 @@ rt_float_space(s, i) @ U₀ := {
   }
 }
 
-rt_float_digits(s, i, len, sign, ten, frac, power, significant, digits) @ ↑(↑(U₀)) := {
+rt_float_digits(s, i, len, sign, ten, frac, power, significant, digits) @ ↑(U₀) := {
   _pg331 := str_byte_at(s, i)
   _pg332 := ((i < len) && (_pg331 == 46))
   _pg333 := (_pg332 && !frac)
@@ -917,7 +941,7 @@ rt_float_exp_digits(s, i, limit, exp) @ U₀ := {
   }
 }
 
-rt_float_convert(digits, power, significant, sign) @ ↑(↑(U₀)) := {
+rt_float_convert(digits, power, significant, sign) @ ↑(U₀) := {
   _pg352 := __i_shl(2047, 52)
   _pg353 := __i_or(sign, _pg352)
   match ((significant + power) > 309) {
@@ -981,7 +1005,7 @@ rt_float_convert(digits, power, significant, sign) @ ↑(↑(U₀)) := {
   }
 }
 
-rt_float_round(numerator, den, e, sign, inf) @ ↑(↑(U₀)) := {
+rt_float_round(numerator, den, e, sign, inf) @ ↑(U₀) := {
   _pg374 := (52 - e)
   _pg377 := match (_pg374 >= 0) {
     true => {
@@ -2592,50 +2616,52 @@ nbig_set_bit(pa, bit) @ U₀ := {
   __pack(0, 0)
 }
 
-nbig_divmod_abs(pa, pb) @ ↑(↑(U₀)) := {
+nbig_divmod_abs(pa, pb) @ ↑(U₀) := {
   _pg1013 := __ld64(pb)
   _pg1014 := __i_eq(_pg1013, 0)
   match _pg1014 {
     true => {
-      eprint("BigInt division by zero")
-      exit_code(1)
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
-  }
-  _pg1015 := nbig_cmp_abs(pa, pb)
-  _pg1016 := __alloc(16)
-  _pg1017 := __i_add(pa, 8)
-  _pg1018 := __ld64(_pg1017)
-  _pg1019 := __i_lt(_pg1015, 0)
-  match _pg1019 {
-    true => {
-      _pg1020 := nbig_new(0, 0)
-      __st64(_pg1016, _pg1020)
-      _pg1021 := nbig_new(1, _pg1018)
-      _pg1022 := __i_add(_pg1021, 16)
-      _pg1023 := __ld64(_pg1022)
-      _pg1024 := __i_add(pa, 16)
-      _pg1025 := __ld64(_pg1024)
-      _pg1026 := __i_mul(_pg1018, 8)
-      n_memcpy(_pg1023, _pg1025, _pg1026)
-      _pg1027 := __i_add(_pg1016, 8)
-      _pg1028 := nbig_trim(_pg1021)
-      __st64(_pg1027, _pg1028)
-      _pg1016
+      _zpair := __alloc(16)
+      __st64(_zpair, nbig_new(0, 0))
+      __st64(__i_add(_zpair, 8), nbig_new(0, 0))
+      _zpair
     }
     false => {
-      _pg1029 := nbig_new(1, _pg1018)
-      _pg1030 := nbig_new(0, 0)
-      _pg1031 := nbig_bit_len(pa)
-      _pg1032 := __i_sub(_pg1031, 1)
-      _pg1033 := rt_big_divide_bits(pa, pb, _pg1029, _pg1030, _pg1032)
-      _pg1034 := nbig_trim(_pg1029)
-      __st64(_pg1016, _pg1034)
-      _pg1035 := __i_add(_pg1016, 8)
-      _pg1036 := nbig_trim(_pg1033)
-      __st64(_pg1035, _pg1036)
-      _pg1016
+      _pg1015 := nbig_cmp_abs(pa, pb)
+      _pg1016 := __alloc(16)
+      _pg1017 := __i_add(pa, 8)
+      _pg1018 := __ld64(_pg1017)
+      _pg1019 := __i_lt(_pg1015, 0)
+      match _pg1019 {
+        true => {
+          _pg1020 := nbig_new(0, 0)
+          __st64(_pg1016, _pg1020)
+          _pg1021 := nbig_new(1, _pg1018)
+          _pg1022 := __i_add(_pg1021, 16)
+          _pg1023 := __ld64(_pg1022)
+          _pg1024 := __i_add(pa, 16)
+          _pg1025 := __ld64(_pg1024)
+          _pg1026 := __i_mul(_pg1018, 8)
+          n_memcpy(_pg1023, _pg1025, _pg1026)
+          _pg1027 := __i_add(_pg1016, 8)
+          _pg1028 := nbig_trim(_pg1021)
+          __st64(_pg1027, _pg1028)
+          _pg1016
+        }
+        false => {
+          _pg1029 := nbig_new(1, _pg1018)
+          _pg1030 := nbig_new(0, 0)
+          _pg1031 := nbig_bit_len(pa)
+          _pg1032 := __i_sub(_pg1031, 1)
+          _pg1033 := rt_big_divide_bits(pa, pb, _pg1029, _pg1030, _pg1032)
+          _pg1034 := nbig_trim(_pg1029)
+          __st64(_pg1016, _pg1034)
+          _pg1035 := __i_add(_pg1016, 8)
+          _pg1036 := nbig_trim(_pg1033)
+          __st64(_pg1035, _pg1036)
+          _pg1016
+        }
+      }
     }
   }
 }
@@ -2662,7 +2688,7 @@ rt_big_divide_bits(pa, pb, q, r, bit) @ ↑(U₀) := {
   }
 }
 
-nbig_gcd_raw(pa, pb) @ ↑(↑(U₀)) := {
+nbig_gcd_raw(pa, pb) @ ↑(U₀) := {
   _pg1044 := __ld64(pa)
   _pg1045 := __i_lt(_pg1044, 0)
   _pg1047 := match _pg1045 {
@@ -2684,7 +2710,7 @@ nbig_gcd_raw(pa, pb) @ ↑(↑(U₀)) := {
   rt_big_gcd(_pg1047, _pg1051)
 }
 
-rt_big_gcd(x, y) @ ↑(↑(U₀)) := {
+rt_big_gcd(x, y) @ ↑(U₀) := {
   _pg1052 := __ld64(y)
   _pg1053 := __i_eq(_pg1052, 0)
   match _pg1053 {
@@ -2921,7 +2947,7 @@ bi_to_str(bv) @ ↑(U₀) := {
       _pg1149 := rt_big_decimal_chunks(_pg1145, _pg1147, _pg1148)
       _pg1150 := vec_len(_pg1149)
       _pg1151 := __i_sub(_pg1150, 1)
-      _pg1152 := vec_get(_pg1149, _pg1151)
+      _pg1152 := rt_vec_get_u0(_pg1149, _pg1151)
       _pg1153 := int_to_str(_pg1152)
       _pg1154 := __i_lt(_pg1141, 0)
       _pg1156 := match _pg1154 {
@@ -2937,7 +2963,7 @@ bi_to_str(bv) @ ↑(U₀) := {
   }
 }
 
-rt_big_decimal_chunks(cur, billion, chunks) @ ↑(↑(U₀)) := {
+rt_big_decimal_chunks(cur, billion, chunks) @ ↑(U₀) := {
   _pg1158 := __ld64(cur)
   _pg1159 := __i_eq(_pg1158, 0)
   match _pg1159 {
@@ -2965,12 +2991,12 @@ rt_big_decimal_chunks(cur, billion, chunks) @ ↑(↑(U₀)) := {
   }
 }
 
-rt_big_decimal_join(chunks, i, text) @ ↑(↑(U₀)) := {
+rt_big_decimal_join(chunks, i, text) @ ↑(U₀) := {
   _pg1171 := __i_lt(i, 0)
   match _pg1171 {
     true => text
     false => {
-      _pg1172 := vec_get(chunks, i)
+      _pg1172 := rt_vec_get_u0(chunks, i)
       _pg1173 := int_to_str(_pg1172)
       _pg1174 := str_len(_pg1173)
       _pg1175 := rt_big_decimal_pad(_pg1173, _pg1174)
@@ -3430,80 +3456,6 @@ rt_process_wait(pid, status_ptr) @ ↑(↑(U₀)) := {
   }
 }
 
-rt_acquire_chunk(g, size, temp) @ ↑(↑(U₀)) := {
-  _pg1330 := __i_add(g, 72)
-  _pg1331 := __ld64(_pg1330)
-  _pg1333 := match temp {
-    true => {
-      _pg1332 := __i_eq(size, 65536)
-      _pg1332
-    }
-    false => false
-  }
-  _pg1335 := match _pg1333 {
-    true => {
-      _pg1334 := __i_eq(_pg1331, 0)
-      !_pg1334
-    }
-    false => false
-  }
-  match _pg1335 {
-    true => {
-      _pg1336 := __i_add(g, 72)
-      _pg1337 := __ld64(_pg1331)
-      __st64(_pg1336, _pg1337)
-      _pg1338 := __i_add(g, 80)
-      _pg1339 := __ld64(_pg1338)
-      _pg1340 := __i_sub(_pg1339, 1)
-      __st64(_pg1338, _pg1340)
-      _pg1331
-    }
-    false => __svc(197, 0, size, 3, 4098, -1, 0)
-  }
-}
-
-rt_release_chunk(g, chunk, used) @ ↑(↑(U₀)) := {
-  _pg1341 := __i_add(chunk, 8)
-  _pg1342 := __ld64(_pg1341)
-  _pg1343 := __i_add(g, 80)
-  _pg1344 := __i_eq(_pg1342, 65536)
-  _pg1347 := match _pg1344 {
-    true => {
-      _pg1345 := __ld64(_pg1343)
-      _pg1346 := __i_lt(_pg1345, 32)
-      _pg1346
-    }
-    false => false
-  }
-  match _pg1347 {
-    true => {
-      _pg1348 := __i_add(chunk, 16)
-      __zero16(_pg1348, used)
-      _pg1349 := __i_add(g, 72)
-      _pg1350 := __ld64(_pg1349)
-      __st64(chunk, _pg1350)
-      __st64(_pg1349, chunk)
-      _pg1351 := __ld64(_pg1343)
-      _pg1352 := __i_add(_pg1351, 1)
-      __st64(_pg1343, _pg1352)
-      __pack(0, 0)
-    }
-    false => {
-      _pg1353 := __svc(73, chunk, _pg1342, 0, 0, 0, 0)
-      _pg1354 := __i_lt(_pg1353, 0)
-      _pg1355 := match _pg1354 {
-        true => {
-          exit_code(70)
-          __pack(0, 0)
-        }
-        false => __pack(0, 0)
-      }
-      _pg1355
-    }
-  }
-  __pack(0, 0)
-}
-
 rt_alloc_in(arena, bytes) @ ↑(U₀) := {
   _pg1356 := __globals()
   _pg1357 := __i_eq(arena, _pg1356)
@@ -3526,10 +3478,7 @@ rt_alloc_in(arena, bytes) @ ↑(U₀) := {
     }
   }
   match _pg1365 {
-    true => {
-      _pg1366 := exit_code(70)
-      _pg1366
-    }
+    true => rt_trap_oom_u0()
     false => 0
   }
   _pg1367 := __ld64(arena)
@@ -3546,8 +3495,59 @@ rt_alloc_in(arena, bytes) @ ↑(U₀) := {
   }
   _pg1375 := match _pg1373 {
     true => {
-      _pg1374 := rt_extend_arena(_pg1356, arena, _pg1362, _pg1359)
-      _pg1374
+      _pg1377 := match _pg1359 {
+        true => 65536
+        false => 1048576
+      }
+      _pg1379 := match _pg1359 {
+        true => __i_add(_pg1362, 16)
+        false => _pg1362
+      }
+      match __i_lt(_pg1379, _pg1362) {
+        true => rt_trap_oom_u0()
+        false => 0
+      }
+      _pg1383 := match __i_lt(_pg1377, _pg1379) {
+        true => _pg1379
+        false => _pg1377
+      }
+      _pg1330 := __i_add(_pg1356, 72)
+      _pg1331 := __ld64(_pg1330)
+      _pg1335 := match _pg1359 {
+        true => match __i_eq(_pg1383, 65536) {
+          true => !__i_eq(_pg1331, 0)
+          false => false
+        }
+        false => false
+      }
+      _pg1384 := match _pg1335 {
+        true => {
+          _pg1337 := __ld64(_pg1331)
+          __st64(_pg1330, _pg1337)
+          _pg1338 := __i_add(_pg1356, 80)
+          _pg1339 := __ld64(_pg1338)
+          __st64(_pg1338, __i_sub(_pg1339, 1))
+          _pg1331
+        }
+        false => __svc(197, 0, _pg1383, 3, 4098, -1, 0)
+      }
+      match __i_lt(_pg1384, 0) {
+        true => rt_trap_oom_u0()
+        false => 0
+      }
+      _pg1387 := __i_add(arena, 8)
+      __st64(_pg1387, __i_add(_pg1384, _pg1383))
+      match _pg1359 {
+        true => {
+          _pg1389 := __i_add(arena, 16)
+          _pg1390 := __ld64(_pg1389)
+          __st64(_pg1384, _pg1390)
+          __st64(__i_add(_pg1384, 8), _pg1383)
+          __st64(_pg1389, _pg1384)
+          __i_add(_pg1384, 16)
+        }
+        false => _pg1384
+      }
     }
     false => _pg1367
   }
@@ -3556,58 +3556,6 @@ rt_alloc_in(arena, bytes) @ ↑(U₀) := {
   match _pg1359 {
     true => __i_add(_pg1375, 16)
     false => _pg1375
-  }
-}
-
-rt_extend_arena(g, arena, size, temp) @ ↑(↑(U₀)) := {
-  _pg1377 := match temp {
-    true => 65536
-    false => 1048576
-  }
-  _pg1379 := match temp {
-    true => {
-      _pg1378 := __i_add(size, 16)
-      _pg1378
-    }
-    false => size
-  }
-  _pg1380 := __i_lt(_pg1379, size)
-  match _pg1380 {
-    true => {
-      _pg1381 := exit_code(70)
-      _pg1381
-    }
-    false => 0
-  }
-  _pg1382 := __i_lt(_pg1377, _pg1379)
-  _pg1383 := match _pg1382 {
-    true => _pg1379
-    false => _pg1377
-  }
-  _pg1384 := rt_acquire_chunk(g, _pg1383, temp)
-  _pg1385 := __i_lt(_pg1384, 0)
-  match _pg1385 {
-    true => {
-      _pg1386 := exit_code(70)
-      _pg1386
-    }
-    false => 0
-  }
-  _pg1387 := __i_add(arena, 8)
-  _pg1388 := __i_add(_pg1384, _pg1383)
-  __st64(_pg1387, _pg1388)
-  match temp {
-    true => {
-      _pg1389 := __i_add(arena, 16)
-      _pg1390 := __ld64(_pg1389)
-      __st64(_pg1384, _pg1390)
-      _pg1391 := __i_add(_pg1384, 8)
-      __st64(_pg1391, _pg1383)
-      _pg1392 := __i_add(arena, 16)
-      __st64(_pg1392, _pg1384)
-      __i_add(_pg1384, 16)
-    }
-    false => _pg1384
   }
 }
 
@@ -3727,48 +3675,53 @@ rt_end_temp_allocations() @ ↑(U₀) := {
   _pg1435 := __globals()
   _pg1436 := __i_add(_pg1435, 32)
   _pg1437 := __ld64(_pg1436)
-  _pg1438 := __i_eq(_pg1437, 0)
-  match _pg1438 {
-    true => {
-      _pg1439 := exit_code(70)
-      _pg1439
-    }
+  match __i_eq(_pg1437, 0) {
+    true => rt_trap_oom_u0()
     false => 0
   }
   _pg1440 := __i_add(_pg1437, 16)
   _pg1441 := __ld64(_pg1440)
-  _pg1442 := __i_eq(_pg1441, 0)
-  match !_pg1442 {
+  match __i_eq(_pg1441, 0) {
     true => {
-      _pg1443 := __ld64(_pg1437)
-      rt_release_chunks(_pg1435, _pg1441, _pg1443)
       __st64(_pg1437, 0)
-      _pg1444 := __i_add(_pg1437, 8)
-      __st64(_pg1444, 0)
-      _pg1445 := __i_add(_pg1437, 16)
-      __st64(_pg1445, 0)
+      __st64(__i_add(_pg1437, 8), 0)
+      _pg1448 := __ld64(__i_add(_pg1437, 24))
+      __st64(_pg1436, _pg1448)
       __pack(0, 0)
     }
-    false => __pack(0, 0)
-  }
-  _pg1446 := __i_add(_pg1435, 32)
-  _pg1447 := __i_add(_pg1437, 24)
-  _pg1448 := __ld64(_pg1447)
-  __st64(_pg1446, _pg1448)
-  __pack(0, 0)
-}
-
-rt_release_chunks(g, chunk, used) @ ↑(↑(U₀)) := {
-  _pg1449 := __ld64(chunk)
-  rt_release_chunk(g, chunk, used)
-  _pg1450 := __i_eq(_pg1449, 0)
-  match _pg1450 {
-    true => 0
     false => {
-      _pg1451 := __i_add(_pg1449, 8)
-      _pg1452 := __ld64(_pg1451)
-      _pg1453 := __i_add(_pg1449, _pg1452)
-      rt_release_chunks(g, _pg1449, _pg1453)
+      _pg1449 := __ld64(_pg1441)
+      _pg1342 := __ld64(__i_add(_pg1441, 8))
+      _cur_p := __ld64(_pg1437)
+      _used := match __i_eq(_cur_p, 0) {
+        true => __i_add(_pg1441, _pg1342)
+        false => _cur_p
+      }
+      _pg1343 := __i_add(_pg1435, 80)
+      _pg1347 := match __i_eq(_pg1342, 65536) {
+        true => __i_lt(__ld64(_pg1343), 32)
+        false => false
+      }
+      match _pg1347 {
+        true => {
+          __zero16(__i_add(_pg1441, 16), _used)
+          _pg1349 := __i_add(_pg1435, 72)
+          __st64(_pg1441, __ld64(_pg1349))
+          __st64(_pg1349, _pg1441)
+          __st64(_pg1343, __i_add(__ld64(_pg1343), 1))
+          __pack(0, 0)
+        }
+        false => {
+          _pg1353 := __svc(73, _pg1441, _pg1342, 0, 0, 0, 0)
+          match __i_lt(_pg1353, 0) {
+            true => rt_trap_oom_u0()
+            false => __pack(0, 0)
+          }
+        }
+      }
+      __st64(_pg1437, 0)
+      __st64(_pg1440, _pg1449)
+      rt_end_temp_allocations()
     }
   }
 }
@@ -3886,7 +3839,7 @@ rt_persist_allocate(tag, p) @ ↑(U₀) := {
                       _pg1500 := __ld64(_pg1499)
                       n_adt_alloc(_pg1498, _pg1500)
                     }
-                    false => exit_code(70)
+                    false => rt_trap_oom_u0()
                   }
                 }
               }
@@ -3898,13 +3851,13 @@ rt_persist_allocate(tag, p) @ ↑(U₀) := {
   }
 }
 
-rt_persist_vector(src, dst, generation, i) @ ↑(↑(U₀)) := {
+rt_persist_vector(src, dst, generation, i) @ ↑(U₀) := {
   _pg1501 := vec_len(src)
   _pg1502 := __i_le(_pg1501, i)
   match _pg1502 {
     true => 0
     false => {
-      _pg1503 := vec_get(src, i)
+      _pg1503 := rt_vec_get_u0(src, i)
       _pg1504 := rt_persist_copy(_pg1503, generation)
       vec_push(dst, _pg1504)
       _pg1505 := __i_add(i, 1)
@@ -3913,13 +3866,13 @@ rt_persist_vector(src, dst, generation, i) @ ↑(↑(U₀)) := {
   }
 }
 
-rt_persist_map(src, dst, generation, keys, i) @ ↑(↑(U₀)) := {
+rt_persist_map(src, dst, generation, keys, i) @ ↑(U₀) := {
   _pg1506 := vec_len(keys)
   _pg1507 := __i_le(_pg1506, i)
   match _pg1507 {
     true => 0
     false => {
-      _pg1508 := vec_get(keys, i)
+      _pg1508 := rt_vec_get_u0(keys, i)
       _pg1509 := rt_persist_copy(_pg1508, generation)
       _pg1510 := map_get(src, _pg1508)
       _pg1511 := rt_persist_copy(_pg1510, generation)
@@ -3957,10 +3910,7 @@ rt_persist(v) @ ↑(U₀) := {
       _pg1523 := __i_add(_pg1522, 1)
       _pg1524 := __i_eq(_pg1523, 0)
       match _pg1524 {
-        true => {
-          exit_code(70)
-          __pack(0, 0)
-        }
+        true => rt_trap_oom_u0()
         false => __pack(0, 0)
       }
       __st64(_pg1521, _pg1523)

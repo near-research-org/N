@@ -20,11 +20,9 @@ theory N3_Autonomous_CLI_Contract(stage 14) {
   probe_lob n3_cli_lob_stage14_blocked from N3_Autonomous_CLI_Contract.n3_autonomous_cli_soundness
 }
 
-n3_default_hv() @ U₀ := "/tmp/n3-hv"
+n3_cmd_hole_u0() @ U₀ := "⊥ ∂Cmd[--self-test | status | verify | check | bootstrap | build-hv | build-hv-x86_64 | compile-hv | project]"
 
-n3_default_hv_x86() @ U₀ := "/tmp/n3-hv-x86_64"
-
-n3_default_nc_out() @ U₀ := "/tmp/nc-arm64"
+n3_is_flag_str_u0(s) @ U₀ := ((str_len(s) > 0) && (str_byte_at(s, 0) == 45))
 
 n3_at_from(s, pat, i, j, plen) @ U₀ := match (j >= plen) {
   true => true
@@ -128,31 +126,62 @@ n3_nc_presence() @ ↑(↑(U₀)) := {
 }
 
 n3_usage() @ ↑(↑(U₀)) := {
-  print("⊥ ∂Cmd[status | verify | check | bootstrap | build-hv | build-hv-x86_64 | compile-hv | project]")
+  print(n3_cmd_hole_u0())
   1
+}
+
+n3_refute_hole(hole) @ ↑(↑(U₀)) := {
+  print(hole)
+  1
+}
+
+n3_root_proofs_u1() @ ↑(U₀) := [
+  ["FTN      ", "verified_model/FTN.n"],
+  ["AST      ", "language/AST.n"],
+  ["CAP      ", "compiler/CAP.n"],
+  ["N4       ", "runtime/N4.n"],
+  ["ToE      ", "world_model/ToE.n"],
+  ["HATEOAS  ", "hypermedia/HATEOAS.n"],
+  ["FUTAMURA ", "host/FUTAMURA.n"],
+  ["NEAR     ", "near/NEAR.n"]
+]
+
+n3_status_roots_loop(roots, i, n, ok_count) @ ↑(↑(U₀)) := match (i >= n) {
+  true => ok_count
+  false => {
+    pair := vec_get(roots, i)
+    lbl := vec_get(pair, 0)
+    pth := vec_get(pair, 1)
+    st := n3_presence(pth)
+    print((((("  " + lbl) + "  : ") + pth) + ((" [" + st) + "]")))
+    next_ok := match (st == "OK") {
+      true => (ok_count + 1)
+      false => ok_count
+    }
+    n3_status_roots_loop(roots, (i + 1), n, next_ok)
+  }
 }
 
 n3_status() @ ↑(↑(U₀)) := {
   print("N3 Autonomous Toolchain Status")
   _pg15 := n3_nc_presence()
   print((("  compiler   : nc (PATH) [" + _pg15) + "]"))
-  _pg16 := n3_presence("verified_model/FTN.n")
-  print((("  FTN        : verified_model/FTN.n [" + _pg16) + "]"))
-  _pg17 := n3_presence("language/AST.n")
-  print((("  AST        : language/AST.n [" + _pg17) + "]"))
+  roots := n3_root_proofs_u1()
+  n_roots := vec_len(roots)
+  ok_roots := n3_status_roots_loop(roots, 0, n_roots, 0)
   _pg18 := n3_presence("language/lib/projection.n")
   print((("  Projection : language/lib/projection.n [" + _pg18) + "]"))
-  _pg19 := n3_presence("compiler/CAP.n")
-  print((("  CAP        : compiler/CAP.n [" + _pg19) + "]"))
   _pg21 := n3_presence("compiler/lib/apple_hypervisor.n")
   print((("  AppleHV    : compiler/lib/apple_hypervisor.n [" + _pg21) + "]"))
   _pg22 := n3_presence("compiler/lib/nitro_hypervisor.n")
   print((("  NitroHV    : compiler/lib/nitro_hypervisor.n [" + _pg22) + "]"))
-  _pg23 := n3_presence("runtime/N4.n")
-  print((("  N4         : runtime/N4.n [" + _pg23) + "]"))
-  _pg24 := n3_presence("world_model/ToE.n")
-  print((("  ToE        : world_model/ToE.n [" + _pg24) + "]"))
-  0
+  _pg23 := n3_presence("compiler/lib/wasm32.n")
+  print((("  Wasm32     : compiler/lib/wasm32.n [" + _pg23) + "]"))
+  print(((("  RootProofs : " + int_to_str(ok_roots)) + "/") + (int_to_str(n_roots) + " governing root proofs present")))
+  match (ok_roots == n_roots) {
+    true => 0
+    false => 1
+  }
 }
 
 n3_nc_argv2(a1, a2) @ ↑(U₀) := {
@@ -185,6 +214,18 @@ n3_nc_argv4(a1, a2, a3, a4) @ ↑(U₀) := {
   _pg27
 }
 
+n3_nc_argv5(a1, a2, a3, a4, a5) @ ↑(U₀) := {
+  _pg27b := vec_new()
+  vec_push(_pg27b, "/usr/bin/env")
+  vec_push(_pg27b, "nc")
+  vec_push(_pg27b, a1)
+  vec_push(_pg27b, a2)
+  vec_push(_pg27b, a3)
+  vec_push(_pg27b, a4)
+  vec_push(_pg27b, a5)
+  _pg27b
+}
+
 n3_run_step(label, argv) @ ↑(↑(U₀)) := {
   print(("[n3] " + label))
   _pg28 := rt_run_process(argv)
@@ -197,44 +238,25 @@ n3_run_step(label, argv) @ ↑(↑(U₀)) := {
   }
 }
 
-n3_verify_all() @ ↑(↑(U₀)) := {
-  _pg29 := n3_nc_argv2("check", "verified_model/FTN.n")
-  _pg30 := n3_run_step("check verified_model/FTN.n", _pg29)
-  match (_pg30 == 0) {
-    true => {
-      _pg31 := n3_nc_argv2("check", "language/AST.n")
-      _pg32 := n3_run_step("check language/AST.n", _pg31)
-      match (_pg32 == 0) {
-        true => {
-          _pg35 := n3_nc_argv2("check", "compiler/CAP.n")
-          _pg36 := n3_run_step("check compiler/CAP.n", _pg35)
-          match (_pg36 == 0) {
-            true => {
-              _pg37 := n3_nc_argv2("check", "runtime/N4.n")
-              _pg38 := n3_run_step("check runtime/N4.n", _pg37)
-              match (_pg38 == 0) {
-                true => {
-                  _pg33 := n3_nc_argv2("check", "world_model/ToE.n")
-                  _pg34 := n3_run_step("check world_model/ToE.n", _pg33)
-                  match (_pg34 == 0) {
-                    true => {
-                      print("[n3] ALL AUTONOMOUS VERIFICATION CHECKS PASSED")
-                      0
-                    }
-                    false => _pg34
-                  }
-                }
-                false => _pg38
-              }
-            }
-            false => _pg36
-          }
-        }
-        false => _pg32
-      }
-    }
-    false => _pg30
+n3_verify_roots_loop(roots, i, n) @ ↑(↑(U₀)) := match (i >= n) {
+  true => {
+    print("[n3] ALL 8/8 AUTONOMOUS ROOT VERIFICATION CHECKS PASSED")
+    0
   }
+  false => {
+    pair := vec_get(roots, i)
+    pth := vec_get(pair, 1)
+    rc := n3_run_step(("check " + pth), n3_nc_argv2("check", pth))
+    match (rc == 0) {
+      true => n3_verify_roots_loop(roots, (i + 1), n)
+      false => rc
+    }
+  }
+}
+
+n3_verify_all() @ ↑(↑(U₀)) := {
+  roots := n3_root_proofs_u1()
+  n3_verify_roots_loop(roots, 0, vec_len(roots))
 }
 
 n3_extract_stage_from_header(hdr) @ ↑(U₀) := {
@@ -551,53 +573,116 @@ n3_project_chips(path) @ ↑(↑(U₀)) := {
   }
 }
 
+n3_parse_only_out_u1(args, i, n, out_p, hole) @ ↑(U₀) := match (i >= n) {
+  true => match (out_p == "") {
+    true => [false, hole, ""]
+    false => [true, "", out_p]
+  }
+  false => {
+    cur := vec_get(args, i)
+    match ((cur == "-o") && (((i + 1) < n) && (out_p == ""))) {
+      true => {
+        nxt := vec_get(args, (i + 1))
+        match ((nxt == "") || n3_is_flag_str_u0(nxt)) {
+          true => [false, hole, ""]
+          false => n3_parse_only_out_u1(args, (i + 2), n, nxt, hole)
+        }
+      }
+      false => [false, hole, ""]
+    }
+  }
+}
+
+n3_parse_bootstrap_args_u1(args, i, n, out_p, graded) @ ↑(U₀) := match (i >= n) {
+  true => match (out_p == "") {
+    true => [false, "⊥ ∂Cmd[[--graded-io] -o <nc-out>]", "", false]
+    false => [true, "", out_p, graded]
+  }
+  false => {
+    cur := vec_get(args, i)
+    match ((cur == "--graded-io") && (!graded)) {
+      true => n3_parse_bootstrap_args_u1(args, (i + 1), n, out_p, true)
+      false => match ((cur == "-o") && (((i + 1) < n) && (out_p == ""))) {
+        true => {
+          nxt := vec_get(args, (i + 1))
+          match ((nxt == "") || n3_is_flag_str_u0(nxt)) {
+            true => [false, "⊥ ∂Cmd[[--graded-io] -o <nc-out>]", "", false]
+            false => n3_parse_bootstrap_args_u1(args, (i + 2), n, nxt, graded)
+          }
+        }
+        false => [false, "⊥ ∂Cmd[[--graded-io] -o <nc-out>]", "", false]
+      }
+    }
+  }
+}
+
+n3_is_strict_flag_u0(s) @ U₀ := (((s == "--graded-io") || (s == "--no-if")) || (s == "--pure-morphisms"))
+
+n3_parse_check_args_u1(args, i, n, strict_f, file_p) @ ↑(U₀) := match (i >= n) {
+  true => match (file_p == "") {
+    true => [false, "⊥ ∂Cmd[[--graded-io | --no-if | --pure-morphisms] <file.n>]", "", ""]
+    false => [true, "", strict_f, file_p]
+  }
+  false => {
+    cur := vec_get(args, i)
+    match (n3_is_strict_flag_u0(cur) && (strict_f == "")) {
+      true => n3_parse_check_args_u1(args, (i + 1), n, cur, file_p)
+      false => match (((!n3_is_flag_str_u0(cur)) && (cur != "")) && (file_p == "")) {
+        true => n3_parse_check_args_u1(args, (i + 1), n, strict_f, cur)
+        false => [false, "⊥ ∂Cmd[[--graded-io | --no-if | --pure-morphisms] <file.n>]", "", ""]
+      }
+    }
+  }
+}
+
+n3_parse_compile_hv_args_u1(args, i, n, strict_f, src_p, out_p) @ ↑(U₀) := match (i >= n) {
+  true => match ((src_p == "") || (out_p == "")) {
+    true => [false, "⊥ ∂Cmd[[--graded-io | --no-if] <src.n> -o <guest.bin>]", "", "", ""]
+    false => [true, "", strict_f, src_p, out_p]
+  }
+  false => {
+    cur := vec_get(args, i)
+    match (((cur == "--graded-io") || (cur == "--no-if")) && (strict_f == "")) {
+      true => n3_parse_compile_hv_args_u1(args, (i + 1), n, cur, src_p, out_p)
+      false => match ((cur == "-o") && (((i + 1) < n) && (out_p == ""))) {
+        true => {
+          nxt := vec_get(args, (i + 1))
+          match ((nxt == "") || n3_is_flag_str_u0(nxt)) {
+            true => [false, "⊥ ∂Cmd[[--graded-io | --no-if] <src.n> -o <guest.bin>]", "", "", ""]
+            false => n3_parse_compile_hv_args_u1(args, (i + 2), n, strict_f, src_p, nxt)
+          }
+        }
+        false => match (((!n3_is_flag_str_u0(cur)) && (cur != "")) && (src_p == "")) {
+          true => n3_parse_compile_hv_args_u1(args, (i + 1), n, strict_f, cur, out_p)
+          false => [false, "⊥ ∂Cmd[[--graded-io | --no-if] <src.n> -o <guest.bin>]", "", "", ""]
+        }
+      }
+    }
+  }
+}
+
 n3_project(args) @ ↑(↑(U₀)) := {
   _pg45 := vec_len(args)
   match (_pg45 < 3) {
-    true => {
-      print("⊥ ∂Cmd[chips | cad | lean]")
-      1
-    }
+    true => n3_refute_hole("⊥ ∂Cmd[chips | cad | lean]")
     false => {
       _pg46 := vec_get(args, 2)
-      match (_pg46 == "chips") {
-        true => match (_pg45 < 4) {
-          true => {
-            print("⊥ ∂Cmd[<file.n>]")
-            1
-          }
+      valid_mode := (((_pg46 == "chips") || (_pg46 == "cad")) || (_pg46 == "lean"))
+      match (!valid_mode) {
+        true => n3_refute_hole("⊥ ∂Cmd[chips | cad | lean]")
+        false => match (_pg45 != 4) {
+          true => n3_refute_hole("⊥ ∂Cmd[<file.n>]")
           false => {
             _pg47 := vec_get(args, 3)
-            n3_project_chips(_pg47)
-          }
-        }
-        false => match (_pg46 == "cad") {
-          true => match (_pg45 < 4) {
-            true => {
-              print("⊥ ∂Cmd[<file.n>]")
-              1
-            }
-            false => {
-              _pg48 := vec_get(args, 3)
-              _pg49 := n3_nc_argv2("cad-json", _pg48)
-              rt_run_process(_pg49)
-            }
-          }
-          false => match (_pg46 == "lean") {
-            true => match (_pg45 < 4) {
-              true => {
-                print("⊥ ∂Cmd[<file.n>]")
-                1
+            match ((_pg47 == "") || n3_is_flag_str_u0(_pg47)) {
+              true => n3_refute_hole("⊥ ∂Cmd[<file.n>]")
+              false => match (_pg46 == "chips") {
+                true => n3_project_chips(_pg47)
+                false => match (_pg46 == "cad") {
+                  true => rt_run_process(n3_nc_argv2("cad-json", _pg47))
+                  false => rt_run_process(n3_nc_argv2("export-lean", _pg47))
+                }
               }
-              false => {
-                _pg50 := vec_get(args, 3)
-                _pg51 := n3_nc_argv2("export-lean", _pg50)
-                rt_run_process(_pg51)
-              }
-            }
-            false => {
-              print("⊥ ∂Cmd[chips | cad | lean]")
-              1
             }
           }
         }
@@ -606,90 +691,151 @@ n3_project(args) @ ↑(↑(U₀)) := {
   }
 }
 
-n3_dispatch_cmd(cmd, args, argc) @ ↑(↑(U₀)) := match (cmd == "help") {
+n3_check_roots_present_loop(roots, i, n) @ ↑(↑(U₀)) := match (i >= n) {
+  true => true
+  false => {
+    pair := vec_get(roots, i)
+    pth := vec_get(pair, 1)
+    match file_exists(pth) {
+      true => n3_check_roots_present_loop(roots, (i + 1), n)
+      false => false
+    }
+  }
+}
+
+n3_self_test() @ ↑(↑(U₀)) := {
+  roots := n3_root_proofs_u1()
+  ok_roots := ((vec_len(roots) == 8) && n3_check_roots_present_loop(roots, 0, 8))
+
+  # Negative 1D Cmd hole tests (no silent /tmp fallbacks, dangling -o, unknown flags)
+  b_empty := n3_parse_bootstrap_args_u1(["n3", "bootstrap"], 2, 2, "", false)
+  b_dangling := n3_parse_bootstrap_args_u1(["n3", "bootstrap", "-o"], 2, 3, "", false)
+  b_badflag := n3_parse_bootstrap_args_u1(["n3", "bootstrap", "--bogus", "-o", "/tmp/x"], 2, 5, "", false)
+  b_flagval := n3_parse_bootstrap_args_u1(["n3", "bootstrap", "-o", "--graded-io"], 2, 4, "", false)
+  b_valid := n3_parse_bootstrap_args_u1(["n3", "bootstrap", "--graded-io", "-o", "build/nc"], 2, 5, "", false)
+  ok_boot := (((((!vec_get(b_empty, 0)) && (!vec_get(b_dangling, 0))) && (!vec_get(b_badflag, 0))) && (!vec_get(b_flagval, 0))) && ((vec_get(b_valid, 0) && (vec_get(b_valid, 2) == "build/nc")) && vec_get(b_valid, 3)))
+
+  hv_empty := n3_parse_only_out_u1(["n3", "build-hv"], 2, 2, "", "⊥ ∂Cmd[-o <nc-hv>]")
+  hv_dangle := n3_parse_only_out_u1(["n3", "build-hv", "-o"], 2, 3, "", "⊥ ∂Cmd[-o <nc-hv>]")
+  hv_extra := n3_parse_only_out_u1(["n3", "build-hv", "-o", "a", "b"], 2, 5, "", "⊥ ∂Cmd[-o <nc-hv>]")
+  hv_valid := n3_parse_only_out_u1(["n3", "build-hv", "-o", "build/hv"], 2, 4, "", "⊥ ∂Cmd[-o <nc-hv>]")
+  ok_hv := ((((!vec_get(hv_empty, 0)) && (!vec_get(hv_dangle, 0))) && (!vec_get(hv_extra, 0))) && (vec_get(hv_valid, 0) && (vec_get(hv_valid, 2) == "build/hv")))
+
+  chk_bad := n3_parse_check_args_u1(["n3", "check", "--unknown", "a.n"], 2, 4, "", "")
+  chk_ok := n3_parse_check_args_u1(["n3", "check", "--graded-io", "compiler/CAP.n"], 2, 4, "", "")
+  ok_chk := ((!vec_get(chk_bad, 0)) && ((vec_get(chk_ok, 0) && (vec_get(chk_ok, 2) == "--graded-io")) && (vec_get(chk_ok, 3) == "compiler/CAP.n")))
+
+  chv_dangle := n3_parse_compile_hv_args_u1(["n3", "compile-hv", "g.n", "-o"], 2, 4, "", "", "")
+  chv_ok := n3_parse_compile_hv_args_u1(["n3", "compile-hv", "--graded-io", "g.n", "-o", "g.bin"], 2, 6, "", "", "")
+  ok_chv := ((!vec_get(chv_dangle, 0)) && ((vec_get(chv_ok, 0) && (vec_get(chv_ok, 3) == "g.n")) && (vec_get(chv_ok, 4) == "g.bin")))
+
+  sample_src := "use \"verified_model/FTN.n\"\ntheory T(stage 2) {\n}\nf(x) @ U₀ := x\n"
+  skip_p := n3_skip_leading_proof_blocks(sample_src, 0, str_len(sample_src))
+  ok_scan := ((skip_p > 0) && n3_starts(sample_src, "f(x)", n3_skip_ws_comments(sample_src, skip_p, str_len(sample_src))))
+
+  all_ok := (((((ok_roots && ok_boot) && ok_hv) && ok_chk) && ok_chv) && ok_scan)
+  print("=== N3 AUTONOMOUS CLI — SELF-TEST SUITE ===")
+  print(("  Governing Root Proofs (8/8 present): " + match ok_roots { true => "PASS" false => "FAIL" }))
+  print(("  1D Cmd Continuations (bootstrap/hv/check/compile-hv): " + match (((ok_boot && ok_hv) && ok_chk) && ok_chv) { true => "PASS" false => "FAIL" }))
+  print(("  Proof-Block & Chip Scanner: " + match ok_scan { true => "PASS" false => "FAIL" }))
+  print(("SELF-TEST SUMMARY: " + match all_ok { true => "PASS" false => "FAIL" }))
+  match all_ok {
+    true => 0
+    false => 1
+  }
+}
+
+n3_dispatch_cmd(cmd, args, argc) @ ↑(↑(U₀)) := match (((cmd == "help") || (cmd == "-h")) || (cmd == "--help")) {
   true => n3_usage()
-  false => match (cmd == "-h") {
-    true => n3_usage()
-    false => match (cmd == "--help") {
-      true => n3_usage()
-      false => match (cmd == "status") {
+  false => match (cmd == "--self-test") {
+    true => match (argc == 2) {
+      true => n3_self_test()
+      false => n3_refute_hole("⊥ ∂Cmd[⊣]")
+    }
+    false => match (cmd == "status") {
+      true => match (argc == 2) {
         true => n3_status()
-        false => match (cmd == "verify") {
+        false => n3_refute_hole("⊥ ∂Cmd[⊣]")
+      }
+      false => match (cmd == "verify") {
+        true => match (argc == 2) {
           true => n3_verify_all()
-          false => match (cmd == "check") {
-            true => match (argc < 3) {
-              true => {
-                print("⊥ ∂Cmd[<file.n>]")
-                1
-              }
+          false => n3_refute_hole("⊥ ∂Cmd[⊣]")
+        }
+        false => match (cmd == "check") {
+          true => {
+            parsed := n3_parse_check_args_u1(args, 2, argc, "", "")
+            match (!vec_get(parsed, 0)) {
+              true => n3_refute_hole(vec_get(parsed, 1))
               false => {
-                _pg52 := vec_get(args, 2)
-                _pg53 := n3_nc_argv2("check", _pg52)
-                rt_run_process(_pg53)
+                st_flag := vec_get(parsed, 2)
+                fp := vec_get(parsed, 3)
+                argv := match (st_flag == "") {
+                  true => n3_nc_argv2("check", fp)
+                  false => n3_nc_argv3("check", st_flag, fp)
+                }
+                rt_run_process(argv)
               }
             }
-            false => match (cmd == "bootstrap") {
-              true => {
-                _pg57 := match (argc >= 4) {
-                  true => {
-                    _pg54 := vec_get(args, 2)
-                    match (_pg54 == "-o") {
-                      true => vec_get(args, 3)
-                      false => n3_default_nc_out()
-                    }
+          }
+          false => match (cmd == "bootstrap") {
+            true => {
+              parsed := n3_parse_bootstrap_args_u1(args, 2, argc, "", false)
+              match (!vec_get(parsed, 0)) {
+                true => n3_refute_hole(vec_get(parsed, 1))
+                false => {
+                  out_p := vec_get(parsed, 2)
+                  graded := vec_get(parsed, 3)
+                  argv := match graded {
+                    true => n3_nc_argv4("bootstrap-arm64", "--graded-io", "-o", out_p)
+                    false => n3_nc_argv3("bootstrap-arm64", "-o", out_p)
                   }
-                  false => n3_default_nc_out()
+                  n3_run_step(("3-stage fixed-point bootstrap -> " + out_p), argv)
                 }
-                _pg58 := n3_nc_argv3("bootstrap-arm64", "-o", _pg57)
-                n3_run_step(("3-stage fixed-point bootstrap -> " + _pg57), _pg58)
               }
-              false => match (cmd == "build-hv") {
-                true => {
-                  _pg62 := match (argc >= 4) {
-                    true => {
-                      _pg59 := vec_get(args, 2)
-                      match (_pg59 == "-o") {
-                        true => vec_get(args, 3)
-                        false => n3_default_hv()
-                      }
-                    }
-                    false => n3_default_hv()
+            }
+            false => match (cmd == "build-hv") {
+              true => {
+                parsed := n3_parse_only_out_u1(args, 2, argc, "", "⊥ ∂Cmd[-o <nc-hv>]")
+                match (!vec_get(parsed, 0)) {
+                  true => n3_refute_hole(vec_get(parsed, 1))
+                  false => {
+                    out_p := vec_get(parsed, 2)
+                    n3_run_step(("build Apple Silicon EL1 hypervisor -> " + out_p), n3_nc_argv3("build-hv", "-o", out_p))
                   }
-                  _pg63 := n3_nc_argv3("build-hv", "-o", _pg62)
-                  n3_run_step(("build Apple Silicon EL1 hypervisor -> " + _pg62), _pg63)
                 }
-                false => match (cmd == "build-hv-x86_64") {
-                  true => {
-                    _pg67 := match (argc >= 4) {
-                      true => {
-                        _pg64 := vec_get(args, 2)
-                        match (_pg64 == "-o") {
-                          true => vec_get(args, 3)
-                          false => n3_default_hv_x86()
-                        }
-                      }
-                      false => n3_default_hv_x86()
+              }
+              false => match (cmd == "build-hv-x86_64") {
+                true => {
+                  parsed := n3_parse_only_out_u1(args, 2, argc, "", "⊥ ∂Cmd[-o <n3-hv-x86_64>]")
+                  match (!vec_get(parsed, 0)) {
+                    true => n3_refute_hole(vec_get(parsed, 1))
+                    false => {
+                      out_p := vec_get(parsed, 2)
+                      n3_run_step(("build x86_64 Nitro KVM hypervisor -> " + out_p), n3_nc_argv3("build-hv-x86_64", "-o", out_p))
                     }
-                    _pg68 := n3_nc_argv3("build-hv-x86_64", "-o", _pg67)
-                    n3_run_step(("build x86_64 Nitro KVM hypervisor -> " + _pg67), _pg68)
                   }
-                  false => match (cmd == "compile-hv") {
-                    true => match (argc < 5) {
-                      true => {
-                        print("⊥ ∂Cmd[<src.n> -o <guest.bin>]")
-                        1
-                      }
+                }
+                false => match (cmd == "compile-hv") {
+                  true => {
+                    parsed := n3_parse_compile_hv_args_u1(args, 2, argc, "", "", "")
+                    match (!vec_get(parsed, 0)) {
+                      true => n3_refute_hole(vec_get(parsed, 1))
                       false => {
-                        _pg69 := vec_get(args, 2)
-                        _pg70 := vec_get(args, 4)
-                        _pg71 := n3_nc_argv4("compile-hv", _pg69, "-o", _pg70)
-                        rt_run_process(_pg71)
+                        st_flag := vec_get(parsed, 2)
+                        src_p := vec_get(parsed, 3)
+                        out_p := vec_get(parsed, 4)
+                        argv := match (st_flag == "") {
+                          true => n3_nc_argv4("compile-hv", src_p, "-o", out_p)
+                          false => n3_nc_argv5("compile-hv", st_flag, src_p, "-o", out_p)
+                        }
+                        rt_run_process(argv)
                       }
                     }
-                    false => match (cmd == "project") {
-                      true => n3_project(args)
-                      false => n3_usage()
-                    }
+                  }
+                  false => match (cmd == "project") {
+                    true => n3_project(args)
+                    false => n3_usage()
                   }
                 }
               }

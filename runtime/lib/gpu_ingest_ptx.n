@@ -100,7 +100,7 @@ theory N4_GpuIngest_PTX_Contract(stage 14) {
 # Pure-N PTX 8.0 Emitter (sm_80+, cuModuleLoadData-ready, zero C / zero nvcc)
 # ---------------------------------------------------------------------------
 
-ptx_join_range(v, lo, hi) @ ↑↑(U₀) := match (lo >= hi) {
+ptx_join_range(v, lo, hi) @ ↑(↑(U₀)) := match (lo >= hi) {
   true => ""
   _ => match ((lo + 1) == hi) {
     true => vec_get(v, lo)
@@ -111,7 +111,7 @@ ptx_join_range(v, lo, hi) @ ↑↑(U₀) := match (lo >= hi) {
   }
 }
 
-ptx_push_header(out_v, chip_cnt, s0_hash) @ ↑↑(U₀) := {
+ptx_push_header(out_v, chip_cnt, s0_hash) @ ↑(↑(U₀)) := {
   vec_push(out_v, "// N4 Parallel Tensor Ingestion + 4x4 4D HQ Chu-Delta GPU Kernels\n")
   vec_push(out_v, "// Emitted by pure-N runtime/lib/gpu_ingest_ptx.n (PTX 8.0, sm_80+, zero C, zero nvcc)\n")
   vec_push(out_v, ((("// ledger_chips=" + int_to_str(chip_cnt)) + (" stage0_seal_hash=" + int_to_str(s0_hash))) + "\n"))
@@ -132,7 +132,7 @@ ptx_push_header(out_v, chip_cnt, s0_hash) @ ↑↑(U₀) := {
 #   p_mode:
 #     0 = sparse 3-obs/byte (exact 1..7 + wildcard/2-skip + deep 8/12/16/24/32B ↑-context)
 #     1 = dense 14-obs/byte (all exact 1..7 + wildcard + 2-skip + all 5 deep 8/12/16/24/32B)
-ptx_push_ingest_kernel(out_v) @ ↑↑(U₀) := {
+ptx_push_ingest_kernel(out_v) @ ↑(↑(U₀)) := {
   vec_push(out_v, ".visible .entry n4_tensor_ingest_obs(\n")
   vec_push(out_v, "  .param .u64 p_bytes,\n")
   vec_push(out_v, "  .param .u64 p_nbytes,\n")
@@ -357,7 +357,7 @@ ptx_push_ingest_kernel(out_v) @ ↑↑(U₀) := {
 #     S_mat[tid][4][4] (256 B/stream), k[tid][4] (64 B), v[tid][4] (64 B),
 #     gates[tid] = float4(alpha, beta, eta, is_barrier) (16 B),
 #     out[tid][4] = post-step readout S_next * k_hat (64 B).
-ptx_push_hq_kernel(out_v) @ ↑↑(U₀) := {
+ptx_push_hq_kernel(out_v) @ ↑(↑(U₀)) := {
   vec_push(out_v, ".visible .entry n4_chu_delta_hq_step(\n")
   vec_push(out_v, "  .param .u64 p_s,\n")
   vec_push(out_v, "  .param .u64 p_k,\n")
@@ -478,7 +478,7 @@ ptx_push_hq_kernel(out_v) @ ↑↑(U₀) := {
   0
 }
 
-emit_n4_ingest_ptx_with_meta(chip_cnt, s0_hash) @ ↑↑(U₀) := {
+emit_n4_ingest_ptx_with_meta(chip_cnt, s0_hash) @ ↑(↑(U₀)) := {
   out_v := vec_new()
   ptx_push_header(out_v, chip_cnt, s0_hash)
   ptx_push_ingest_kernel(out_v)
@@ -486,7 +486,7 @@ emit_n4_ingest_ptx_with_meta(chip_cnt, s0_hash) @ ↑↑(U₀) := {
   ptx_join_range(out_v, 0, vec_len(out_v))
 }
 
-emit_n4_ingest_ptx() @ ↑↑(U₀) := emit_n4_ingest_ptx_with_meta(0, 0)
+emit_n4_ingest_ptx() @ ↑(↑(U₀)) := emit_n4_ingest_ptx_with_meta(0, 0)
 
 # ---------------------------------------------------------------------------
 # Pure-N CLI entrypoint: --emit <out.ptx> | --self-test | stdout
@@ -517,7 +517,7 @@ ptx_str_contains(hay, ned) @ U₀ := {
   }
 }
 
-ptx_run_self_test() @ ↑↑(U₀) := {
+ptx_run_self_test() @ ↑(↑(U₀)) := {
   ptx := emit_n4_ingest_ptx()
   ok := (((((((((ptx_str_contains(ptx, ".version 8.0") && ptx_str_contains(ptx, ".target sm_80")) && ptx_str_contains(ptx, ".visible .entry n4_tensor_ingest_obs")) && ptx_str_contains(ptx, ".visible .entry n4_chu_delta_hq_step")) && ptx_str_contains(ptx, "atom.global.cas.b64")) && ptx_str_contains(ptx, "atom.global.add.u64")) && ptx_str_contains(ptx, "1099511628211")) && ptx_str_contains(ptx, "setp.lt.u64 %p1, %rd10, 1;")) && !ptx_str_contains(ptx, "setp.lt.u64 %p1, %rd10, 7;")) && ptx_str_contains(ptx, "L_HASH_OBS:\n  setp.lt.u64 %p5, %rd10, %rd32;"))
   print(("[N4 PTX 8.0 EMITTER] bytes=" + int_to_str(str_len(ptx)) + " self_test=" + match ok { true => "PASS" false => "FAIL" }))

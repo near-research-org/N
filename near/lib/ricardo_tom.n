@@ -19,11 +19,41 @@ theory Near_Ricardo_ToM_Contract(stage 15) {
     ftnRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem")
   }
 
-  theorem rtom_superadditive_surplus_strict : Pi(v_h : Nat) => Pi(v_n : Nat) => Pi(surplus : Nat) => LT(add(v_h, v_n), add(succ(surplus), add(v_h, v_n))) = lam(v_h) => lam(v_n) => lam(surplus) => dpair(surplus, refl)
+  def ricardo_joint_val : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(hA) => lam(_) => lam(_) => lam(nE) => add(mul(hA, nE), mul(nE, hA))
+  def ricardo_autarky_val : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(_) => lam(hE) => lam(nA) => lam(_) => add(mul(hE, nA), mul(nA, hE))
+  def mutual_mdl_cost : Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(k_irred) => lam(coase_tax) => add(k_irred, coase_tax)
 
-  theorem rtom_mutual_mdl_beats_minimax_noise : Pi(mdl_coop : Nat) => Pi(minimax_noise : Nat) => LT(mdl_coop, add(succ(minimax_noise), mdl_coop)) = lam(mdl_coop) => lam(minimax_noise) => dpair(minimax_noise, refl)
+  theorem rtom_superadditive_surplus_strict :
+    Pi(hA : Nat) => Pi(hE : Nat) => Pi(nA : Nat) => Pi(nE : Nat) =>
+    Pi(_ : LT(mul(hE, nA), mul(hA, nE))) =>
+      Sig(_ : LT(ricardo_autarky_val(hA, hE, nA, nE), ricardo_joint_val(hA, hE, nA, nE))) =>
+        Not.{0}(LE(ricardo_joint_val(hA, hE, nA, nE), ricardo_autarky_val(hA, hE, nA, nE)))
+  =
+    lam(hA) => lam(hE) => lam(nA) => lam(nE) => lam(h_ca) =>
+      (let h_ca_l : LT(mul(nA, hE), mul(hA, nE)) = eq_ind(Nat, mul(hE, nA), lam(w) => lam(_) => LT(w, mul(hA, nE)), h_ca, mul(nA, hE), mul_comm(hE, nA)) in
+      (let h_ca_r : LT(mul(nA, hE), mul(nE, hA)) = eq_ind(Nat, mul(hA, nE), lam(w) => lam(_) => LT(mul(nA, hE), w), h_ca_l, mul(nE, hA), mul_comm(hA, nE)) in
+      (let h_dom : LT(ricardo_autarky_val(hA, hE, nA, nE), ricardo_joint_val(hA, hE, nA, nE)) = lt_add_compat(mul(hE, nA), mul(hA, nE), mul(nA, hE), mul(nE, hA), h_ca, h_ca_r) in
+        dpair(h_dom, lt_not_le(ricardo_autarky_val(hA, hE, nA, nE), ricardo_joint_val(hA, hE, nA, nE), h_dom)))))
 
-  unconditional theorem ricardo_tom_contract_soundness : Sig(_ : Near_Ricardo_ToM_Anchors) => Sig(_ : Pi(v_h : Nat) => Pi(v_n : Nat) => Pi(surplus : Nat) => LT(add(v_h, v_n), add(succ(surplus), add(v_h, v_n)))) => Pi(mdl_coop : Nat) => Pi(minimax_noise : Nat) => LT(mdl_coop, add(succ(minimax_noise), mdl_coop)) = dpair(Near_Ricardo_ToM_Anchors {
+  theorem rtom_mutual_mdl_beats_minimax_noise :
+    Pi(k_irred : Nat) => Pi(coase_tax : Nat) => Pi(_ : LT(zero, coase_tax)) =>
+      Sig(_ : LT(mutual_mdl_cost(k_irred, zero), mutual_mdl_cost(k_irred, coase_tax))) =>
+        Not.{0}(LE(mutual_mdl_cost(k_irred, coase_tax), mutual_mdl_cost(k_irred, zero)))
+  =
+    lam(k_irred) => lam(coase_tax) => lam(h_tax) =>
+      (let h_lt : LT(mutual_mdl_cost(k_irred, zero), mutual_mdl_cost(k_irred, coase_tax)) = lt_add_left_mono(k_irred, zero, coase_tax, h_tax) in
+        dpair(h_lt, lt_not_le(mutual_mdl_cost(k_irred, zero), mutual_mdl_cost(k_irred, coase_tax), h_lt)))
+
+  unconditional theorem ricardo_tom_contract_soundness :
+    Sig(_ : Near_Ricardo_ToM_Anchors) =>
+    Sig(_ : Pi(hA : Nat) => Pi(hE : Nat) => Pi(nA : Nat) => Pi(nE : Nat) =>
+              Pi(_ : LT(mul(hE, nA), mul(hA, nE))) =>
+                Sig(_ : LT(ricardo_autarky_val(hA, hE, nA, nE), ricardo_joint_val(hA, hE, nA, nE))) =>
+                  Not.{0}(LE(ricardo_joint_val(hA, hE, nA, nE), ricardo_autarky_val(hA, hE, nA, nE)))) =>
+      Pi(k_irred : Nat) => Pi(coase_tax : Nat) => Pi(_ : LT(zero, coase_tax)) =>
+        Sig(_ : LT(mutual_mdl_cost(k_irred, zero), mutual_mdl_cost(k_irred, coase_tax))) =>
+          Not.{0}(LE(mutual_mdl_cost(k_irred, coase_tax), mutual_mdl_cost(k_irred, zero)))
+  = dpair(Near_Ricardo_ToM_Anchors {
     nearMaster = cad_wit("Positive_Sum_Theory_Of_Mind.positive_sum_theory_of_mind_theorem"),
     nearLaw1 = cad_wit("Positive_Sum_Theory_Of_Mind.law1_ricardian_attention_pricing_superadditivity"),
     nearLaw2 = cad_wit("Positive_Sum_Theory_Of_Mind.law2_bilateral_theory_of_mind_minimax_dual"),

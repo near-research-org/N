@@ -762,8 +762,12 @@ c1d_count_nil_u0(toks, i, ntoks, acc) @ U₀ := match (i >= ntoks) {
   }
 }
 
-# Raw host syscall / socket / file-write / process intrinsics governed by Law 2
-c1d_is_raw_host_io_u0(nm) @ U₀ := (((((((((((nm == "__svc") || (nm == "__linux_syscall")) || (nm == "tcp_listen")) || (nm == "write_file_bytes")) || (nm == "write_file")) || (nm == "read_file")) || (nm == "rt_run_process")) || (nm == "rt_run_process_logged")) || (nm == "read_fd_all")) || (nm == "__hv_vm_create")) || (nm == "__hv_vcpu_run"))
+# Raw host syscall / socket / file / console / process / exit intrinsics governed by Law 2
+c1d_is_raw_host_io_u0(nm) @ U₀ := {
+  g1 := ((((((((((nm == "__svc") || (nm == "__linux_syscall")) || (nm == "tcp_listen")) || (nm == "write_file_bytes")) || (nm == "write_file")) || (nm == "read_file")) || (nm == "rt_run_process")) || (nm == "rt_run_process_logged")) || (nm == "read_fd_all")) || ((nm == "__hv_vm_create") || (nm == "__hv_vcpu_run")))
+  g2 := (((((((((nm == "exit_code") || (nm == "print")) || (nm == "eprint")) || (nm == "cli_args")) || (nm == "file_exists")) || (nm == "dir_list")) || (nm == "rt_mkdir")) || (nm == "rt_unlink")) || ((nm == "n_write_all") || (nm == "rt_read_syscall")))
+  (g1 || g2)
+}
 
 c1d_is_host_entry_name_u0(nm) @ U₀ := (((((nm == "main") || (nm == "hv_entry")) || (nm == "_start")) || (nm == "guest_entry")) || (nm == "hypervisor_entry"))
 
@@ -809,13 +813,19 @@ c1d_scan_fn_grade_packed_u0(toks, i, ntoks, saw_at, up_cnt, saw_u0) @ U₀ := ma
         false => match ((txt == "{") || (txt == "=")) {
           true => c1d_pack_grade_pos_u0(-2, (i + 1))
           false => {
-            n_at := (saw_at || (txt == "@"))
-            n_up := match (txt == "↑") {
-              true => (up_cnt + 1)
-              false => up_cnt
+            is_grade_tok := ((((txt == "@") || (txt == "↑")) || (txt == "U₀")) || (saw_at && ((txt == "(") || (txt == ")"))))
+            match !is_grade_tok {
+              true => c1d_pack_grade_pos_u0(-2, (i + 1))
+              false => {
+                n_at := (saw_at || (txt == "@"))
+                n_up := match (txt == "↑") {
+                  true => (up_cnt + 1)
+                  false => up_cnt
+                }
+                n_u0 := (saw_u0 || (txt == "U₀"))
+                c1d_scan_fn_grade_packed_u0(toks, (i + 1), ntoks, n_at, n_up, n_u0)
+              }
             }
-            n_u0 := (saw_u0 || (txt == "U₀"))
-            c1d_scan_fn_grade_packed_u0(toks, (i + 1), ntoks, n_at, n_up, n_u0)
           }
         }
       }
@@ -912,10 +922,11 @@ c1d_audit_fns_loop_u0(toks, i, ntoks, state_box, bad_fn_box) @ U₀ := match (i 
                       false => c1d_find_expr_fn_end_u0(toks, (bstart + 1), ntoks)
                     }
                     # Law 2 Host-IO Stratification:
-                    # Pure `@ U₀` (grade 0), `@ ↑(U₀)` (grade 1), or ungraded (-1) functions MUST NOT invoke
-                    # raw host syscall/socket/file-write/process intrinsics (strictly confined to `@ ↑(↑(U₀))` grade >= 2)!
+                    # 1) Every executable `:=` function MUST carry an explicit `@ U₀` / `@ ↑(U₀)` / `@ ↑(↑(U₀))` grade (`grade >= 0`).
+                    # 2) Pure `@ U₀` (grade 0) and `@ ↑(U₀)` (grade 1) functions MUST NOT invoke any of the 21
+                    #    raw host syscall/socket/file/console/process/exit intrinsics (`grade >= 2` required)!
                     io_hits := c1d_count_raw_io_in_range_u0(toks, bstart, bend, 0)
-                    viol := ((grade < 2) && (io_hits > 0))
+                    viol := ((grade < 0) || ((grade < 2) && (io_hits > 0)))
                     match viol {
                       true => {
                         c1d_vset_u0(state_box, 0, (c1d_vget_u0(state_box, 0) + 1))
