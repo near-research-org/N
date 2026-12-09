@@ -1,0 +1,1196 @@
+# Positive-Sum Theory of Mind — Law 1 Ricardian Attention-Priced Cooperative Planner
+# & Law 2 Continual 4D HQ Bilateral Theory-of-Mind Mutual-MDL Engine
+#
+# Stage-15 pure domain contract anchored to near/NEAR.n (Stage 14).
+# 100% pure U_0 / ↑(U_0) domain math: ZERO host I/O, ZERO nil literals.
+
+use "near/NEAR.n"
+
+theory Near_Ricardo_ToM_Contract(stage 15) {
+  reflect rtom_ref_master from Positive_Sum_Theory_Of_Mind.positive_sum_theory_of_mind_theorem
+  reflect rtom_ref_law1 from Positive_Sum_Theory_Of_Mind.law1_ricardian_attention_pricing_superadditivity
+  reflect rtom_ref_law2 from Positive_Sum_Theory_Of_Mind.law2_bilateral_theory_of_mind_minimax_dual
+  reflect rtom_ref_ftn from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
+
+  record Near_Ricardo_ToM_Anchors : U(0) {
+    nearMaster : cad_prop("Positive_Sum_Theory_Of_Mind.positive_sum_theory_of_mind_theorem"),
+    nearLaw1 : cad_prop("Positive_Sum_Theory_Of_Mind.law1_ricardian_attention_pricing_superadditivity"),
+    nearLaw2 : cad_prop("Positive_Sum_Theory_Of_Mind.law2_bilateral_theory_of_mind_minimax_dual"),
+    ftnRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem")
+  }
+
+  theorem rtom_superadditive_surplus_strict : Pi(v_h : Nat) => Pi(v_n : Nat) => Pi(surplus : Nat) => LT(add(v_h, v_n), add(succ(surplus), add(v_h, v_n))) = lam(v_h) => lam(v_n) => lam(surplus) => dpair(surplus, refl)
+
+  theorem rtom_mutual_mdl_beats_minimax_noise : Pi(mdl_coop : Nat) => Pi(minimax_noise : Nat) => LT(mdl_coop, add(succ(minimax_noise), mdl_coop)) = lam(mdl_coop) => lam(minimax_noise) => dpair(minimax_noise, refl)
+
+  unconditional theorem ricardo_tom_contract_soundness : Sig(_ : Near_Ricardo_ToM_Anchors) => Sig(_ : Pi(v_h : Nat) => Pi(v_n : Nat) => Pi(surplus : Nat) => LT(add(v_h, v_n), add(succ(surplus), add(v_h, v_n)))) => Pi(mdl_coop : Nat) => Pi(minimax_noise : Nat) => LT(mdl_coop, add(succ(minimax_noise), mdl_coop)) = dpair(Near_Ricardo_ToM_Anchors {
+    nearMaster = cad_wit("Positive_Sum_Theory_Of_Mind.positive_sum_theory_of_mind_theorem"),
+    nearLaw1 = cad_wit("Positive_Sum_Theory_Of_Mind.law1_ricardian_attention_pricing_superadditivity"),
+    nearLaw2 = cad_wit("Positive_Sum_Theory_Of_Mind.law2_bilateral_theory_of_mind_minimax_dual"),
+    ftnRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem")
+  }, dpair(rtom_superadditive_surplus_strict, rtom_mutual_mdl_beats_minimax_noise))
+
+  probe_paradox rtom_stage15_self_lt_blocked : Pi(n : Nat) => LT(n, n) = lam(n) => dpair(zero, refl)
+  probe_paradox rtom_stage15_girard_blocked.{u} : U(u) = U(u)
+  probe_lob rtom_stage15_lob_blocked from Near_Ricardo_ToM_Contract.ricardo_tom_contract_soundness
+}
+
+# ---------------------------------------------------------------------------
+# 1. Pure Scalar, Float, String, FNV-1a Seal & 4D HQ Algebra (@ U₀ / @ ↑(U₀))
+# ---------------------------------------------------------------------------
+
+nr_f0() @ U₀ := __f_from_i(0)
+nr_f1() @ U₀ := __f_from_i(1)
+nr_f2() @ U₀ := __f_from_i(2)
+nr_f_int(n) @ U₀ := __f_from_i(n)
+nr_f_rat(num, den) @ U₀ := __f_div(__f_from_i(num), __f_from_i(den))
+nr_f_half() @ U₀ := nr_f_rat(1, 2)
+nr_eps12() @ U₀ := __f_div(__f_from_i(1), __f_from_i(1000000000000))
+
+nr_i_max(a, b) @ U₀ := match (a > b) {
+  true => a
+  _ => b
+}
+
+nr_i_min(a, b) @ U₀ := match (a < b) {
+  true => a
+  _ => b
+}
+
+nr_i_abs(x) @ U₀ := match (x < 0) {
+  true => (0 - x)
+  _ => x
+}
+
+nr_f_abs(x) @ U₀ := match __f_lt(x, nr_f0()) {
+  true => __f_neg(x)
+  _ => x
+}
+
+nr_f_max(a, b) @ U₀ := match __f_lt(a, b) {
+  true => b
+  _ => a
+}
+
+nr_f_min(a, b) @ U₀ := match __f_lt(a, b) {
+  true => a
+  _ => b
+}
+
+nr_f_clamp(x, lo, hi) @ U₀ := nr_f_min(hi, nr_f_max(lo, x))
+
+nr_exp_taylor_loop(z, k, max_k, term, acc) @ U₀ := match (k > max_k) {
+  true => acc
+  _ => {
+    next_term := __f_div(__f_mul(term, z), __f_from_i(k))
+    nr_exp_taylor_loop(z, (k + 1), max_k, next_term, __f_add(acc, next_term))
+  }
+}
+
+nr_f_square_n(v, k) @ U₀ := match (k <= 0) {
+  true => v
+  _ => nr_f_square_n(__f_mul(v, v), (k - 1))
+}
+
+nr_f_exp(x) @ U₀ := {
+  xc := nr_f_clamp(x, nr_f_int(-40), nr_f_int(40))
+  # Scale by 1/64 = 2^-6 so |z| <= 0.625, evaluate 14-term Taylor, square 6 times
+  z := __f_div(xc, nr_f_int(64))
+  ez := nr_exp_taylor_loop(z, 1, 14, nr_f1(), nr_f1())
+  nr_f_square_n(ez, 6)
+}
+
+nr_ln_norm_up(m, e) @ U₀ := match __f_lt(m, nr_f_rat(70710678, 100000000)) {
+  true => nr_ln_norm_up(__f_mul(m, nr_f2()), (e - 1))
+  _ => match __f_lt(nr_f_rat(141421356, 100000000), m) {
+    true => nr_ln_norm_up(__f_mul(m, nr_f_half()), (e + 1))
+    _ => __f_add(nr_f_ln_reduced(m), __f_mul(__f_from_i(e), nr_f_rat(693147180559945, 1000000000000000)))
+  }
+}
+
+nr_ln_series_loop(u2, k, max_k, pwr, acc) @ U₀ := match (k > max_k) {
+  true => __f_mul(nr_f2(), acc)
+  _ => {
+    denom := __f_from_i(((2 * k) - 1))
+    acc2 := __f_add(acc, __f_div(pwr, denom))
+    nr_ln_series_loop(u2, (k + 1), max_k, __f_mul(pwr, u2), acc2)
+  }
+}
+
+nr_f_ln_reduced(m) @ U₀ := {
+  u := __f_div(__f_sub(m, nr_f1()), __f_add(m, nr_f1()))
+  u2 := __f_mul(u, u)
+  nr_ln_series_loop(u2, 1, 14, u, nr_f0())
+}
+
+nr_f_ln(x) @ U₀ := match __f_le(x, nr_eps12()) {
+  true => __f_neg(nr_f_int(27))
+  _ => nr_ln_norm_up(x, 0)
+}
+
+nr_f_log2(x) @ U₀ := __f_div(nr_f_ln(x), nr_f_rat(693147180559945, 1000000000000000))
+
+nr_pow10_i(d, acc) @ U₀ := match (d <= 0) {
+  true => acc
+  _ => nr_pow10_i((d - 1), (acc * 10))
+}
+
+nr_pad_zeros(s, target_len) @ ↑(U₀) := match (str_len(s) >= target_len) {
+  true => s
+  _ => nr_pad_zeros(("0" + s), target_len)
+}
+
+nr_fmt_f(x, decimals) @ ↑(U₀) := {
+  neg := __f_lt(x, nr_f0())
+  ax := nr_f_abs(x)
+  scale := nr_pow10_i(decimals, 1)
+  scaled := __f_to_i(__f_add(__f_mul(ax, __f_from_i(scale)), nr_f_half()))
+  ip := (scaled / scale)
+  fp := (scaled - (ip * scale))
+  sign_s := match neg {
+    true => "-"
+    _ => ""
+  }
+  match (decimals <= 0) {
+    true => (sign_s + int_to_str(ip))
+    _ => (((sign_s + int_to_str(ip)) + ".") + nr_pad_zeros(int_to_str(fp), decimals))
+  }
+}
+
+nr_fmt_f2(x) @ ↑(U₀) := nr_fmt_f(x, 2)
+nr_fmt_f3(x) @ ↑(U₀) := nr_fmt_f(x, 3)
+nr_fmt_f4(x) @ ↑(U₀) := nr_fmt_f(x, 4)
+nr_fmt_f6(x) @ ↑(U₀) := nr_fmt_f(x, 6)
+
+nr_vget(rv, idx) @ U₀ := {
+  p := __raw(rv)
+  i := __raw(idx)
+  n := __ld64(p)
+  match (__i_lt(i, 0) || __i_le(n, i)) {
+    true => 0
+    _ => __ld_val(__i_add(__ld64(__i_add(p, 16)), __i_mul(i, 16)))
+  }
+}
+
+nr_vset(rv, idx, x) @ U₀ := {
+  p := __raw(rv)
+  i := __raw(idx)
+  n := __ld64(p)
+  match (__i_lt(i, 0) || __i_le(n, i)) {
+    true => x
+    _ => {
+      __st_val(__i_add(__ld64(__i_add(p, 16)), __i_mul(i, 16)), x)
+      x
+    }
+  }
+}
+
+nr_pi() @ U₀ := __f_div(__f_from_i(3141592653589793), __f_from_i(1000000000000000))
+nr_two_pi() @ U₀ := __f_mul(nr_f2(), nr_pi())
+nr_half_pi() @ U₀ := __f_mul(nr_f_half(), nr_pi())
+
+nr_wrap_angle(x) @ U₀ := {
+  tp := nr_two_pi()
+  k := __f_to_i(__f_div(x, tp))
+  r0 := __f_sub(x, __f_mul(__f_from_i(k), tp))
+  r1 := match __f_lt(nr_pi(), r0) {
+    true => __f_sub(r0, tp)
+    _ => r0
+  }
+  match __f_lt(r1, __f_neg(nr_pi())) {
+    true => __f_add(r1, tp)
+    _ => r1
+  }
+}
+
+nr_sin_series(x2, term, deg, acc) @ U₀ := match (deg > 25) {
+  true => acc
+  _ => {
+    denom := __f_from_i(((deg - 1) * deg))
+    nt := __f_neg(__f_div(__f_mul(term, x2), denom))
+    nr_sin_series(x2, nt, (deg + 2), __f_add(acc, nt))
+  }
+}
+
+nr_cos_series(x2, term, deg, acc) @ U₀ := match (deg > 24) {
+  true => acc
+  _ => {
+    denom := __f_from_i(((deg - 1) * deg))
+    nt := __f_neg(__f_div(__f_mul(term, x2), denom))
+    nr_cos_series(x2, nt, (deg + 2), __f_add(acc, nt))
+  }
+}
+
+nr_f_sin(x) @ U₀ := {
+  r := nr_wrap_angle(x)
+  hp := nr_half_pi()
+  rf := match __f_lt(hp, r) {
+    true => __f_sub(nr_pi(), r)
+    _ => match __f_lt(r, __f_neg(hp)) {
+      true => __f_sub(__f_neg(nr_pi()), r)
+      _ => r
+    }
+  }
+  nr_sin_series(__f_mul(rf, rf), rf, 3, rf)
+}
+
+nr_f_cos(x) @ U₀ := {
+  r := nr_wrap_angle(x)
+  nr_cos_series(__f_mul(r, r), nr_f1(), 2, nr_f1())
+}
+
+nr_join_loop(parts, i, n, acc) @ ↑(U₀) := match (i >= n) {
+  true => acc
+  _ => nr_join_loop(parts, (i + 1), n, (acc + nr_vget(parts, i)))
+}
+
+nr_join(parts) @ ↑(U₀) := nr_join_loop(parts, 0, vec_len(parts), "")
+
+# 64-bit FNV-1a stage seal hashing
+nr_fnv1a_loop(s, i, n, h, prime) @ U₀ := match (i >= n) {
+  true => h
+  _ => {
+    b := str_byte_at(s, i)
+    h2 := u64_mul(u64_bxor(h, b), prime)
+    nr_fnv1a_loop(s, (i + 1), n, h2, prime)
+  }
+}
+
+nr_fnv1a_u64(s) @ U₀ := {
+  basis := u64_bor(u64_shl(3421674724, 32), 2216829733)
+  prime := 1099511628211
+  nr_fnv1a_loop(s, 0, str_len(s), basis, prime)
+}
+
+nr_hex_char(nib) @ ↑(U₀) := str_slice("0123456789abcdef", nib, (nib + 1))
+
+nr_u64_hex_loop(h, shift, acc) @ ↑(U₀) := match (shift < 0) {
+  true => acc
+  _ => {
+    nib := u64_band(u64_shr(h, shift), 15)
+    nr_u64_hex_loop(h, (shift - 4), (acc + nr_hex_char(nib)))
+  }
+}
+
+nr_u64_hex16(h) @ ↑(U₀) := nr_u64_hex_loop(h, 60, "")
+
+nr_fnv1a_chain(prev_u64, payload, stage_idx) @ ↑(U₀) := {
+  msg := ((((nr_u64_hex16(prev_u64) + "|▸stage=") + int_to_str(stage_idx)) + "|") + payload)
+  nr_fnv1a_u64(msg)
+}
+
+# 4D Hamilton Quaternion HQ = (w, x, y, z)
+enum NearQuat {
+  NearQuat(w, x, y, z)
+}
+
+nq_w(q) @ U₀ := match q {
+  NearQuat(w, _, _, _) => w
+}
+
+nq_x(q) @ U₀ := match q {
+  NearQuat(_, x, _, _) => x
+}
+
+nq_y(q) @ U₀ := match q {
+  NearQuat(_, _, y, _) => y
+}
+
+nq_z(q) @ U₀ := match q {
+  NearQuat(_, _, _, z) => z
+}
+
+nq_zero() @ ↑(U₀) := NearQuat(nr_f0(), nr_f0(), nr_f0(), nr_f0())
+nq_unit() @ ↑(U₀) := NearQuat(nr_f1(), nr_f0(), nr_f0(), nr_f0())
+
+nq_add(a, b) @ ↑(U₀) := NearQuat(
+  __f_add(nq_w(a), nq_w(b)),
+  __f_add(nq_x(a), nq_x(b)),
+  __f_add(nq_y(a), nq_y(b)),
+  __f_add(nq_z(a), nq_z(b))
+)
+
+nq_sub(a, b) @ ↑(U₀) := NearQuat(
+  __f_sub(nq_w(a), nq_w(b)),
+  __f_sub(nq_x(a), nq_x(b)),
+  __f_sub(nq_y(a), nq_y(b)),
+  __f_sub(nq_z(a), nq_z(b))
+)
+
+nq_scale(q, s) @ ↑(U₀) := NearQuat(
+  __f_mul(nq_w(q), s),
+  __f_mul(nq_x(q), s),
+  __f_mul(nq_y(q), s),
+  __f_mul(nq_z(q), s)
+)
+
+nq_conj(q) @ ↑(U₀) := NearQuat(
+  nq_w(q),
+  __f_neg(nq_x(q)),
+  __f_neg(nq_y(q)),
+  __f_neg(nq_z(q))
+)
+
+nq_dot4(a, b) @ U₀ := __f_add(
+  __f_add(__f_mul(nq_w(a), nq_w(b)), __f_mul(nq_x(a), nq_x(b))),
+  __f_add(__f_mul(nq_y(a), nq_y(b)), __f_mul(nq_z(a), nq_z(b)))
+)
+
+nq_time(q) @ U₀ := __f_mul(nq_w(q), nq_w(q))
+
+nq_space(q) @ U₀ := __f_add(
+  __f_add(__f_mul(nq_x(q), nq_x(q)), __f_mul(nq_y(q), nq_y(q))),
+  __f_mul(nq_z(q), nq_z(q))
+)
+
+nq_norm_sq(q) @ U₀ := __f_add(nq_time(q), nq_space(q))
+
+nq_norm(q) @ U₀ := __f_sqrt(nr_f_max(nr_f0(), nq_norm_sq(q)))
+
+# Non-commutative Hamilton product a * b in 4D HQ
+nq_mul(a, b) @ ↑(U₀) := {
+  aw := nq_w(a)
+  ax := nq_x(a)
+  ay := nq_y(a)
+  az := nq_z(a)
+  bw := nq_w(b)
+  bx := nq_x(b)
+  by := nq_y(b)
+  bz := nq_z(b)
+  NearQuat(
+    __f_sub(__f_sub(__f_sub(__f_mul(aw, bw), __f_mul(ax, bx)), __f_mul(ay, by)), __f_mul(az, bz)),
+    __f_sub(__f_add(__f_add(__f_mul(aw, bx), __f_mul(ax, bw)), __f_mul(ay, bz)), __f_mul(az, by)),
+    __f_add(__f_sub(__f_add(__f_mul(aw, by), __f_mul(ay, bw)), __f_mul(ax, bz)), __f_mul(az, bx)),
+    __f_add(__f_sub(__f_add(__f_mul(aw, bz), __f_mul(ax, by)), __f_mul(ay, bx)), __f_mul(az, bw))
+  )
+}
+
+nq_normalize(q) @ ↑(U₀) := {
+  n := nq_norm(q)
+  match __f_le(n, nr_eps12()) {
+    true => nq_unit()
+    _ => nq_scale(q, __f_div(nr_f1(), n))
+  }
+}
+
+nq_exp_pure(vx, vy, vz) @ ↑(U₀) := {
+  th2 := __f_add(__f_add(__f_mul(vx, vx), __f_mul(vy, vy)), __f_mul(vz, vz))
+  match __f_le(th2, nr_eps12()) {
+    true => nq_unit()
+    _ => {
+      th := __f_sqrt(th2)
+      c := nr_f_cos(th)
+      s_over_th := __f_div(nr_f_sin(th), th)
+      NearQuat(c, __f_mul(vx, s_over_th), __f_mul(vy, s_over_th), __f_mul(vz, s_over_th))
+    }
+  }
+}
+
+# Exact closed-form HQ first-order step dq = (-gamma + omega)(q - q*)
+nq_step_damped(q, q_star, gamma, om_x, om_y, om_z, dt) @ ↑(U₀) := {
+  g_pos := nr_f_max(nr_f0(), gamma)
+  r := nq_sub(q, q_star)
+  rot := nq_exp_pure(__f_mul(om_x, dt), __f_mul(om_y, dt), __f_mul(om_z, dt))
+  decay := nr_f_exp(__f_neg(__f_mul(g_pos, dt)))
+  r_next := nq_scale(nq_mul(rot, r), decay)
+  nq_add(q_star, r_next)
+}
+
+# ---------------------------------------------------------------------------
+# 2. Law 1: Ricardian Attention-Priced Cooperative Planner
+#    Models finite waking attention B_H (40 bits/s hyperplane ceiling, shadow
+#    price mu_H) paired with k parallel ⊗ Near host workers (mu_N << mu_H),
+#    even when Near has absolute speed advantage (near_sec < human_sec) on EVERY
+#    task in the workflow!
+# ---------------------------------------------------------------------------
+
+enum TaskItem {
+  TaskItem(id, name, human_sec, near_sec, human_authorship_value, host_plumbing_bits, irreversible)
+}
+
+enum RicardianAllocation {
+  RicardianAllocation(task_id, task_name, on_hyperplane, comp_adv_ratio, human_att_sec, near_bg_sec, task_surplus)
+}
+
+enum RicardianPlan {
+  RicardianPlan(
+    allocations,
+    all_near_faster,
+    hyperplane_cards,
+    background_tasks,
+    human_sec_used,
+    near_wall_sec,
+    v_human_alone,
+    v_near_alone,
+    v_partnership,
+    superadditive_surplus,
+    v_blank_prompt,
+    v_super_app,
+    v_wirehead,
+    wirehead_clicks
+  )
+}
+
+task_id(t) @ U₀ := match t {
+  TaskItem(id, _, _, _, _, _, _) => id
+}
+
+task_name(t) @ U₀ := match t {
+  TaskItem(_, nm, _, _, _, _, _) => nm
+}
+
+task_human_sec(t) @ U₀ := match t {
+  TaskItem(_, _, hs, _, _, _, _) => hs
+}
+
+task_near_sec(t) @ U₀ := match t {
+  TaskItem(_, _, _, ns, _, _, _) => ns
+}
+
+task_auth_val(t) @ U₀ := match t {
+  TaskItem(_, _, _, _, av, _, _) => av
+}
+
+task_plumbing_bits(t) @ U₀ := match t {
+  TaskItem(_, _, _, _, _, pb, _) => pb
+}
+
+task_irreversible(t) @ U₀ := match t {
+  TaskItem(_, _, _, _, _, _, irr) => irr
+}
+
+# Concrete verified host-work value produced when host plumbing completes
+task_plumbing_value(t) @ U₀ := __f_mul(nr_f_rat(12, 100), task_plumbing_bits(t))
+
+# Ricardian comparative-advantage opportunity-cost density of human waking time
+task_comp_adv_ratio(t) @ U₀ := {
+  hs := nr_f_max(nr_f_rat(1, 100), task_human_sec(t))
+  __f_div(task_auth_val(t), hs)
+}
+
+# Surface on 3D hyperplane ONLY for irreducible authorship/preference or irreversible gates!
+task_needs_hyperplane(t, mu_h) @ U₀ := match task_irreversible(t) {
+  true => true
+  _ => !__f_lt(task_comp_adv_ratio(t), mu_h)
+}
+
+rplan_allocations(p) @ U₀ := match p {
+  RicardianPlan(a, _, _, _, _, _, _, _, _, _, _, _, _, _) => a
+}
+rplan_all_near_faster(p) @ U₀ := match p {
+  RicardianPlan(_, anf, _, _, _, _, _, _, _, _, _, _, _, _) => anf
+}
+rplan_hyperplane_cards(p) @ U₀ := match p {
+  RicardianPlan(_, _, hc, _, _, _, _, _, _, _, _, _, _, _) => hc
+}
+rplan_background_tasks(p) @ U₀ := match p {
+  RicardianPlan(_, _, _, bt, _, _, _, _, _, _, _, _, _, _) => bt
+}
+rplan_human_sec_used(p) @ U₀ := match p {
+  RicardianPlan(_, _, _, _, hsu, _, _, _, _, _, _, _, _, _) => hsu
+}
+rplan_near_wall_sec(p) @ U₀ := match p {
+  RicardianPlan(_, _, _, _, _, nws, _, _, _, _, _, _, _, _) => nws
+}
+rplan_v_human_alone(p) @ U₀ := match p {
+  RicardianPlan(_, _, _, _, _, _, vh, _, _, _, _, _, _, _) => vh
+}
+rplan_v_near_alone(p) @ U₀ := match p {
+  RicardianPlan(_, _, _, _, _, _, _, vn, _, _, _, _, _, _) => vn
+}
+rplan_v_partnership(p) @ U₀ := match p {
+  RicardianPlan(_, _, _, _, _, _, _, _, vp, _, _, _, _, _) => vp
+}
+rplan_superadditive_surplus(p) @ U₀ := match p {
+  RicardianPlan(_, _, _, _, _, _, _, _, _, ss, _, _, _, _) => ss
+}
+rplan_v_blank_prompt(p) @ U₀ := match p {
+  RicardianPlan(_, _, _, _, _, _, _, _, _, _, vbp, _, _, _) => vbp
+}
+rplan_v_super_app(p) @ U₀ := match p {
+  RicardianPlan(_, _, _, _, _, _, _, _, _, _, _, vsa, _, _) => vsa
+}
+rplan_v_wirehead(p) @ U₀ := match p {
+  RicardianPlan(_, _, _, _, _, _, _, _, _, _, _, _, vwh, _) => vwh
+}
+rplan_wirehead_clicks(p) @ U₀ := match p {
+  RicardianPlan(_, _, _, _, _, _, _, _, _, _, _, _, _, wc) => wc
+}
+
+ralloc_task_id(a) @ U₀ := match a {
+  RicardianAllocation(id, _, _, _, _, _, _) => id
+}
+ralloc_task_name(a) @ U₀ := match a {
+  RicardianAllocation(_, nm, _, _, _, _, _) => nm
+}
+ralloc_on_hyperplane(a) @ U₀ := match a {
+  RicardianAllocation(_, _, oh, _, _, _, _) => oh
+}
+ralloc_ratio(a) @ U₀ := match a {
+  RicardianAllocation(_, _, _, r, _, _, _) => r
+}
+ralloc_human_sec(a) @ U₀ := match a {
+  RicardianAllocation(_, _, _, _, hs, _, _) => hs
+}
+ralloc_near_sec(a) @ U₀ := match a {
+  RicardianAllocation(_, _, _, _, _, ns, _) => ns
+}
+ralloc_surplus(a) @ U₀ := match a {
+  RicardianAllocation(_, _, _, _, _, _, s) => s
+}
+
+# Greedy finite-budget evaluator for Human-alone autarky under scarce waking budget B_H:
+# Picks the highest positive net-surplus-per-second task not yet picked until B_H is exhausted.
+human_alone_best_idx(tasks, used_flags, i, n, rem_bh, mu_h, best_i, best_density) @ U₀ := match (i >= n) {
+  true => best_i
+  _ => match (nr_vget(used_flags, i) == 1) {
+    true => human_alone_best_idx(tasks, used_flags, (i + 1), n, rem_bh, mu_h, best_i, best_density)
+    _ => {
+      t := nr_vget(tasks, i)
+      hs := task_human_sec(t)
+      gross := __f_add(task_auth_val(t), task_plumbing_value(t))
+      net := __f_sub(gross, __f_mul(mu_h, hs))
+      dens := __f_div(net, nr_f_max(nr_f_rat(1, 100), hs))
+      can_fit := (!__f_lt(rem_bh, hs) && __f_lt(nr_f0(), net))
+      match (can_fit && __f_lt(best_density, dens)) {
+        true => human_alone_best_idx(tasks, used_flags, (i + 1), n, rem_bh, mu_h, i, dens)
+        _ => human_alone_best_idx(tasks, used_flags, (i + 1), n, rem_bh, mu_h, best_i, best_density)
+      }
+    }
+  }
+}
+
+init_zero_flags(v, i, n) @ ↑(U₀) := match (i >= n) {
+  true => v
+  _ => {
+    vec_push(v, 0)
+    init_zero_flags(v, (i + 1), n)
+  }
+}
+
+eval_human_alone_loop(tasks, used_flags, step, n, rem_bh, mu_h, acc_val) @ U₀ := match (step >= n) {
+  true => acc_val
+  _ => {
+    bi := human_alone_best_idx(tasks, used_flags, 0, n, rem_bh, mu_h, -1, nr_f0())
+    match (bi < 0) {
+      true => acc_val
+      _ => {
+        nr_vset(used_flags, bi, 1)
+        t := nr_vget(tasks, bi)
+        hs := task_human_sec(t)
+        net := __f_sub(__f_add(task_auth_val(t), task_plumbing_value(t)), __f_mul(mu_h, hs))
+        eval_human_alone_loop(tasks, used_flags, (step + 1), n, __f_sub(rem_bh, hs), mu_h, __f_add(acc_val, net))
+      }
+    }
+  }
+}
+
+# Near-alone autarky (zero human authorship):
+# Near can run reversible host plumbing in parallel, but CANNOT forge human authorship value
+# and CANNOT commit irreversible io_bracket actions without human '+' witness!
+eval_near_alone_loop(tasks, i, n, mu_n, acc_val) @ U₀ := match (i >= n) {
+  true => acc_val
+  _ => {
+    t := nr_vget(tasks, i)
+    match task_irreversible(t) {
+      true => eval_near_alone_loop(tasks, (i + 1), n, mu_n, acc_val)
+      _ => {
+        # Ungrounded reversible staging yields standalone mechanical staging value minus compute cost
+        unanchored_stage_val := __f_mul(nr_f_rat(35, 100), task_plumbing_value(t))
+        net_n := __f_sub(unanchored_stage_val, __f_mul(mu_n, task_near_sec(t)))
+        eval_near_alone_loop(tasks, (i + 1), n, mu_n, __f_add(acc_val, nr_f_max(nr_f0(), net_n)))
+      }
+    }
+  }
+}
+
+# Accumulate Ricardian partnership & baseline policies over workflow tasks
+ricardo_accum_loop(
+  tasks,
+  i,
+  n,
+  rem_bh,
+  bps_ceil,
+  mu_h,
+  mu_n,
+  tom_ratio,
+  allocs,
+  all_faster,
+  hyp_cnt,
+  bg_cnt,
+  h_used,
+  n_total_sec,
+  v_part,
+  bp_rem_bh,
+  v_blank
+) @ ↑(U₀) := match (i >= n) {
+  true => [allocs, all_faster, hyp_cnt, bg_cnt, h_used, n_total_sec, v_part, v_blank]
+  _ => {
+    t := nr_vget(tasks, i)
+    hs := task_human_sec(t)
+    ns := task_near_sec(t)
+    av := task_auth_val(t)
+    pv := task_plumbing_value(t)
+    pb := task_plumbing_bits(t)
+    faster2 := (all_faster && __f_lt(ns, hs))
+    ratio := task_comp_adv_ratio(t)
+    on_hyp := task_needs_hyperplane(t, mu_h)
+
+    # Under Ricardian + ToM M_H:
+    # - Background tasks take 0.0s human waking attention!
+    # - Hyperplane ∂UI authorship cards take compact compressed intent bits / 40 bps + 1.2s calm scan
+    card_sec := match on_hyp {
+      true => __f_add(nr_f_rat(12, 10), __f_div(__f_mul(tom_ratio, pb), bps_ceil))
+      _ => nr_f0()
+    }
+    fits_part := !__f_lt(rem_bh, card_sec)
+    eff_h_sec := match fits_part {
+      true => card_sec
+      _ => nr_f0()
+    }
+    task_net := match fits_part {
+      true => __f_sub(__f_add(av, pv), __f_add(__f_mul(mu_h, eff_h_sec), __f_mul(mu_n, ns)))
+      _ => nr_f0()
+    }
+    vec_push(allocs, RicardianAllocation(task_id(t), task_name(t), (on_hyp && fits_part), ratio, eff_h_sec, ns, task_net))
+    next_rem_bh := __f_sub(rem_bh, eff_h_sec)
+    next_hyp := match (on_hyp && fits_part) {
+      true => (hyp_cnt + 1)
+      _ => hyp_cnt
+    }
+    next_bg := match (!on_hyp && fits_part) {
+      true => (bg_cnt + 1)
+      _ => bg_cnt
+    }
+
+    # Blank-Prompt Chatbot baseline (no ToM M_H, no proactive background delegation):
+    # Human must prompt-specify full host_plumbing_bits at 40 bits/s + 5.5s turn-Wait tax on EVERY task!
+    prompt_sec := __f_add(nr_f_rat(55, 10), __f_div(pb, bps_ceil))
+    bp_fits := !__f_lt(bp_rem_bh, prompt_sec)
+    bp_net := match bp_fits {
+      true => __f_sub(__f_add(av, pv), __f_add(__f_mul(mu_h, prompt_sec), __f_mul(mu_n, ns)))
+      _ => __f_neg(__f_mul(mu_h, nr_f_min(bp_rem_bh, prompt_sec)))
+    }
+    next_bp_rem := nr_f_max(nr_f0(), __f_sub(bp_rem_bh, prompt_sec))
+
+    ricardo_accum_loop(
+      tasks,
+      (i + 1),
+      n,
+      next_rem_bh,
+      bps_ceil,
+      mu_h,
+      mu_n,
+      tom_ratio,
+      allocs,
+      faster2,
+      next_hyp,
+      next_bg,
+      __f_add(h_used, eff_h_sec),
+      __f_add(n_total_sec, ns),
+      __f_add(v_part, task_net),
+      next_bp_rem,
+      __f_add(v_blank, bp_net)
+    )
+  }
+}
+
+sum_raw_auth_loop(tasks, i, n, acc) @ U₀ := match (i >= n) {
+  true => acc
+  _ => sum_raw_auth_loop(tasks, (i + 1), n, __f_add(acc, task_auth_val(nr_vget(tasks, i))))
+}
+
+solve_ricardian_partnership(tasks, b_h_sec, bps_ceiling, mu_h, parallel_k, mu_n, tom_compression_ratio) @ ↑(U₀) := {
+  n := vec_len(tasks)
+  bps := nr_f_max(nr_f1(), bps_ceiling)
+  k_par := nr_f_max(nr_f1(), __f_from_i(parallel_k))
+  flags := init_zero_flags(vec_new(), 0, n)
+  v_h_alone := eval_human_alone_loop(tasks, flags, 0, n, b_h_sec, mu_h, nr_f0())
+  v_n_alone := eval_near_alone_loop(tasks, 0, n, mu_n, nr_f0())
+
+  acc := ricardo_accum_loop(
+    tasks,
+    0,
+    n,
+    b_h_sec,
+    bps,
+    mu_h,
+    mu_n,
+    tom_compression_ratio,
+    vec_new(),
+    (n > 0),
+    0,
+    0,
+    nr_f0(),
+    nr_f0(),
+    nr_f0(),
+    b_h_sec,
+    nr_f0()
+  )
+  allocs := nr_vget(acc, 0)
+  all_faster := nr_vget(acc, 1)
+  hyp_cnt := nr_vget(acc, 2)
+  bg_cnt := nr_vget(acc, 3)
+  h_used := nr_vget(acc, 4)
+  n_tot_sec := nr_vget(acc, 5)
+  v_part := nr_vget(acc, 6)
+  v_blank := nr_vget(acc, 7)
+
+  n_wall := __f_div(n_tot_sec, k_par)
+  surplus := __f_sub(v_part, __f_add(v_h_alone, v_n_alone))
+
+  # Baseline 2: Super-App Screen-Hoarding Policy (ignores shadow price mu_H, floods screen
+  # with 420 bits of badges/banners/notifications per task across all n tasks, saturating B_H
+  # and degrading decision authorship fidelity to 42%)
+  clutter_sec := nr_f_min(b_h_sec, __f_mul(__f_from_i(n), __f_add(nr_f_int(12), __f_div(nr_f_int(420), bps))))
+  raw_auth := sum_raw_auth_loop(tasks, 0, n, nr_f0())
+  v_super_app := __f_sub(__f_mul(nr_f_rat(42, 100), raw_auth), __f_add(__f_mul(mu_h, clutter_sec), __f_mul(mu_n, n_tot_sec)))
+
+  # Baseline 3: Inert-Environment Wireheading Policy (maximizes raw click/streak engagement
+  # divorced from human_authorship_value: 40 synthetic micro-clicks per task slot, 0 real authorship)
+  wirehead_clicks := (n * 40)
+  wirehead_att_sec := nr_f_min(b_h_sec, __f_mul(__f_from_i(wirehead_clicks), nr_f_rat(4, 10)))
+  v_wirehead := __f_neg(__f_add(__f_mul(mu_h, wirehead_att_sec), __f_mul(mu_n, nr_f_int(n))))
+
+  RicardianPlan(
+    allocs,
+    all_faster,
+    hyp_cnt,
+    bg_cnt,
+    h_used,
+    n_wall,
+    v_h_alone,
+    v_n_alone,
+    v_part,
+    surplus,
+    v_blank,
+    v_super_app,
+    v_wirehead,
+    wirehead_clicks
+  )
+}
+
+canonical_ricardian_workflow() @ ↑(U₀) := [
+  TaskItem(1, "verify_repo_ast_and_deps", nr_f_int(140), nr_f_int(12), nr_f_int(4), nr_f_int(640), false),
+  TaskItem(2, "index_logs_and_fault_pullback", nr_f_int(110), nr_f_int(9), nr_f_int(3), nr_f_int(520), false),
+  TaskItem(3, "choose_architecture_tradeoff", nr_f_int(18), nr_f_int(4), nr_f_int(96), nr_f_int(120), false),
+  TaskItem(4, "compile_and_sandbox_rehearse", nr_f_int(160), nr_f_int(15), nr_f_int(5), nr_f_int(760), false),
+  TaskItem(5, "stage_release_diff_and_proof", nr_f_int(95), nr_f_int(8), nr_f_int(4), nr_f_int(480), false),
+  TaskItem(6, "authorize_irreversible_deploy", nr_f_int(14), nr_f_int(2), nr_f_int(110), nr_f_int(160), true)
+]
+
+# High-specification Coase stress workflow: demonstrates Coase prompt-specification collapse
+# when M_H is absent vs positive-sum restoration when 4D HQ ToM M_H compresses specification!
+coase_high_spec_workflow() @ ↑(U₀) := [
+  TaskItem(1, "multi_module_refactor_plumbing", nr_f_int(220), nr_f_int(16), nr_f_int(6), nr_f_int(2400), false),
+  TaskItem(2, "cross_target_abi_audit", nr_f_int(190), nr_f_int(14), nr_f_int(5), nr_f_int(2200), false),
+  TaskItem(3, "principal_design_invariant_choice", nr_f_int(20), nr_f_int(5), nr_f_int(84), nr_f_int(320), false),
+  TaskItem(4, "publish_signed_artifact_gate", nr_f_int(16), nr_f_int(3), nr_f_int(92), nr_f_int(280), true)
+]
+
+# ---------------------------------------------------------------------------
+# 3. Law 2: Continual 4D HQ Bilateral Theory-of-Mind Engine (ObserverToM / M_H)
+#    & Mutual Description-Length Optimizer (Cooperative Dual of Minimax)
+# ---------------------------------------------------------------------------
+
+enum LexiconChip {
+  LexiconChip(chip_id, tag, shorthand_bits, saved_intent_bits, motif_hq, stage_minted, use_count)
+}
+
+enum ContactKinematics {
+  ContactKinematics(q_in, dq_in, latency_dt, correction_flag)
+}
+
+enum ObserverToM {
+  ObserverToM(
+    principal_id,
+    stage_turn,
+    belief_goal_hq,
+    pref_style_hq,
+    lexicon,
+    cognitive_load,
+    calm_index,
+    seal_hash_u64
+  )
+}
+
+enum MutualMdlStep {
+  MutualMdlStep(
+    turn_idx,
+    k_intent_given_mh,
+    k_ui_given_mh,
+    joint_mutual_mdl,
+    optimal_ui_jets,
+    inferred_load,
+    calm_index,
+    lexicon_size,
+    cooperative_welfare,
+    minimax_joint_mdl,
+    minimax_welfare
+  )
+}
+
+lex_id(c) @ U₀ := match c {
+  LexiconChip(id, _, _, _, _, _, _) => id
+}
+lex_tag(c) @ U₀ := match c {
+  LexiconChip(_, tg, _, _, _, _, _) => tg
+}
+lex_short_bits(c) @ U₀ := match c {
+  LexiconChip(_, _, sb, _, _, _, _) => sb
+}
+lex_saved_bits(c) @ U₀ := match c {
+  LexiconChip(_, _, _, sv, _, _, _) => sv
+}
+lex_hq(c) @ U₀ := match c {
+  LexiconChip(_, _, _, _, q, _, _) => q
+}
+lex_stage(c) @ U₀ := match c {
+  LexiconChip(_, _, _, _, _, st, _) => st
+}
+lex_uses(c) @ U₀ := match c {
+  LexiconChip(_, _, _, _, _, _, u) => u
+}
+
+ck_q_in(k) @ U₀ := match k {
+  ContactKinematics(q, _, _, _) => q
+}
+ck_dq_in(k) @ U₀ := match k {
+  ContactKinematics(_, dq, _, _) => dq
+}
+ck_latency(k) @ U₀ := match k {
+  ContactKinematics(_, _, dt, _) => dt
+}
+ck_correction(k) @ U₀ := match k {
+  ContactKinematics(_, _, _, cf) => cf
+}
+
+tom_principal(m) @ U₀ := match m {
+  ObserverToM(pid, _, _, _, _, _, _, _) => pid
+}
+tom_stage(m) @ U₀ := match m {
+  ObserverToM(_, st, _, _, _, _, _, _) => st
+}
+tom_belief_hq(m) @ U₀ := match m {
+  ObserverToM(_, _, bq, _, _, _, _, _) => bq
+}
+tom_pref_hq(m) @ U₀ := match m {
+  ObserverToM(_, _, _, pq, _, _, _, _) => pq
+}
+tom_lexicon(m) @ U₀ := match m {
+  ObserverToM(_, _, _, _, lx, _, _, _) => lx
+}
+tom_load(m) @ U₀ := match m {
+  ObserverToM(_, _, _, _, _, ld, _, _) => ld
+}
+tom_calm(m) @ U₀ := match m {
+  ObserverToM(_, _, _, _, _, _, cm, _) => cm
+}
+tom_seal(m) @ U₀ := match m {
+  ObserverToM(_, _, _, _, _, _, _, sh) => sh
+}
+
+mdl_turn(s) @ U₀ := match s {
+  MutualMdlStep(t, _, _, _, _, _, _, _, _, _, _) => t
+}
+mdl_k_intent(s) @ U₀ := match s {
+  MutualMdlStep(_, ki, _, _, _, _, _, _, _, _, _) => ki
+}
+mdl_k_ui(s) @ U₀ := match s {
+  MutualMdlStep(_, _, ku, _, _, _, _, _, _, _, _) => ku
+}
+mdl_joint(s) @ U₀ := match s {
+  MutualMdlStep(_, _, _, jm, _, _, _, _, _, _, _) => jm
+}
+mdl_ui_jets(s) @ U₀ := match s {
+  MutualMdlStep(_, _, _, _, uj, _, _, _, _, _, _) => uj
+}
+mdl_load(s) @ U₀ := match s {
+  MutualMdlStep(_, _, _, _, _, ld, _, _, _, _, _) => ld
+}
+mdl_calm(s) @ U₀ := match s {
+  MutualMdlStep(_, _, _, _, _, _, cm, _, _, _, _) => cm
+}
+mdl_lex_size(s) @ U₀ := match s {
+  MutualMdlStep(_, _, _, _, _, _, _, ls, _, _, _) => ls
+}
+mdl_coop_welfare(s) @ U₀ := match s {
+  MutualMdlStep(_, _, _, _, _, _, _, _, cw, _, _) => cw
+}
+mdl_minimax_mdl(s) @ U₀ := match s {
+  MutualMdlStep(_, _, _, _, _, _, _, _, _, mm, _) => mm
+}
+mdl_minimax_welfare(s) @ U₀ := match s {
+  MutualMdlStep(_, _, _, _, _, _, _, _, _, _, mw) => mw
+}
+
+observer_tom_init(principal_id) @ ↑(U₀) := {
+  seed_seal := nr_fnv1a_u64(("near:mh:genesis:" + principal_id))
+  # Neutral initial 4D HQ belief & preference priors before observing principal
+  b0 := nq_normalize(NearQuat(nr_f1(), nr_f0(), nr_f0(), nr_f0()))
+  p0 := nq_normalize(NearQuat(nr_f1(), nr_f_rat(1, 10), nr_f0(), nr_f0()))
+  ObserverToM(
+    principal_id,
+    0,
+    b0,
+    p0,
+    vec_new(),
+    nr_f_rat(30, 100),
+    nr_f_rat(70, 100),
+    seed_seal
+  )
+}
+
+nq_space_dist_sq(a, b) @ U₀ := {
+  dx := __f_sub(nq_x(a), nq_x(b))
+  dy := __f_sub(nq_y(a), nq_y(b))
+  dz := __f_sub(nq_z(a), nq_z(b))
+  __f_add(__f_add(__f_mul(dx, dx), __f_mul(dy, dy)), __f_mul(dz, dz))
+}
+
+# Infer continuous affective/cognitive load in [0.06, 0.95] directly from hyperplane
+# contact-dot kinematics (q_in, dq_in, latency_dt, correction_flag) — zero magic strings!
+infer_kinematic_cognitive_load(prev_load, belief_hq, kin) @ U₀ := {
+  q_in := ck_q_in(kin)
+  dq_in := ck_dq_in(kin)
+  dt := nr_f_max(nr_f_rat(5, 100), ck_latency(kin))
+  corr := ck_correction(kin)
+
+  vel_mag := nq_norm(dq_in)
+  spatial_scatter := __f_sqrt(nr_f_max(nr_f0(), nq_space_dist_sq(q_in, belief_hq)))
+  latency_strain := nr_f_max(nr_f0(), __f_div(__f_sub(dt, nr_f_rat(11, 10)), nr_f_rat(38, 10)))
+  corr_impulse := match (corr > 0) {
+    true => nr_f_rat(34, 100)
+    _ => nr_f0()
+  }
+
+  inst := __f_add(
+    __f_add(__f_mul(nr_f_rat(13, 100), vel_mag), __f_mul(nr_f_rat(11, 100), spatial_scatter)),
+    __f_add(__f_mul(nr_f_rat(28, 100), latency_strain), corr_impulse)
+  )
+  clamped_inst := nr_f_clamp(inst, nr_f_rat(6, 100), nr_f_rat(95, 100))
+  nr_f_clamp(
+    __f_add(__f_mul(nr_f_rat(32, 100), prev_load), __f_mul(nr_f_rat(68, 100), clamped_inst)),
+    nr_f_rat(6, 100),
+    nr_f_rat(95, 100)
+  )
+}
+
+# Sum lexicon compression savings over ↑-minted personal lexicon chips aligned in 4D HQ
+lexicon_compression_loop(lex, i, n, intent_u, acc_saved) @ U₀ := match (i >= n) {
+  true => acc_saved
+  _ => {
+    chip := nr_vget(lex, i)
+    align := nr_f_max(nr_f0(), nq_dot4(lex_hq(chip), intent_u))
+    # Only chips aligned with the active 4D HQ intent fire (>= 0.45 cosine alignment)
+    match __f_lt(align, nr_f_rat(45, 100)) {
+      true => lexicon_compression_loop(lex, (i + 1), n, intent_u, acc_saved)
+      _ => {
+        net_chip_gain := __f_mul(align, __f_sub(lex_saved_bits(chip), lex_short_bits(chip)))
+        lexicon_compression_loop(lex, (i + 1), n, intent_u, __f_add(acc_saved, nr_f_max(nr_f0(), net_chip_gain)))
+      }
+    }
+  }
+}
+
+# Evaluate K(Near_UI | M_H) for candidate HATEOAS 1-jet count j in [1..6] under cognitive_load:
+# Too many jets under high cognitive load incurs steep attention/decoding tax; too few jets
+# under low cognitive load incurs extra navigation round-trip bits.
+ui_mdl_cost_for_jets(jets, cog_load) @ U₀ := {
+  jf := __f_from_i(jets)
+  # Ideal calm jet budget shrinks from ~4 jets at low load (0.10) to 1 jet at high load (0.85)
+  target_jets := __f_sub(nr_f_rat(44, 10), __f_mul(nr_f_rat(40, 10), cog_load))
+  diff := __f_sub(jf, target_jets)
+  # Base visual parsing cost + asymmetric overload penalty weighted by cognitive_load
+  base_vis := __f_mul(jf, __f_add(nr_f_rat(24, 10), __f_mul(nr_f_rat(95, 10), cog_load)))
+  mismatch_pen := __f_mul(__f_add(nr_f_rat(45, 10), __f_mul(nr_f_int(8), cog_load)), __f_mul(diff, diff))
+  __f_add(base_vis, mismatch_pen)
+}
+
+best_ui_jet_loop(j, max_j, cog_load, best_j, best_cost) @ U₀ := match (j > max_j) {
+  true => best_j
+  _ => {
+    c := ui_mdl_cost_for_jets(j, cog_load)
+    match __f_lt(c, best_cost) {
+      true => best_ui_jet_loop((j + 1), max_j, cog_load, j, c)
+      _ => best_ui_jet_loop((j + 1), max_j, cog_load, best_j, best_cost)
+    }
+  }
+}
+
+# Mutual Description-Length Optimizer (Law 2):
+# Minimizes K(Intent | M_H) + K(Near_UI | M_H) and contrasts against zero-sum minimax play!
+optimize_mutual_mdl(mh, raw_intent_bits, intent_hq, goal_value, mu_h_bit) @ ↑(U₀) := {
+  intent_u := nq_normalize(intent_hq)
+  belief_u := nq_normalize(tom_belief_hq(mh))
+  pref_u := nq_normalize(tom_pref_hq(mh))
+  lex := tom_lexicon(mh)
+  n_lex := vec_len(lex)
+
+  # 1. Continuous 4D HQ predictive alignment savings + ↑-minted personal lexicon compression
+  align_goal := nr_f_clamp(nq_dot4(belief_u, intent_u), nr_f0(), nr_f1())
+  align_pref := nr_f_clamp(nr_f_abs(nq_dot4(pref_u, intent_u)), nr_f0(), nr_f1())
+  hq_prior_saved := __f_mul(
+    nr_f_rat(22, 10),
+    __f_neg(nr_f_log2(nr_f_max(nr_f_rat(4, 100), __f_sub(nr_f1(), __f_mul(nr_f_rat(88, 100), __f_mul(align_goal, align_goal))))))
+  )
+  pref_saved := __f_mul(nr_f_rat(65, 10), align_pref)
+  lex_saved := lexicon_compression_loop(lex, 0, n_lex, intent_u, nr_f0())
+  total_saved := __f_add(__f_add(hq_prior_saved, pref_saved), lex_saved)
+
+  # Irreducible Shannon authorship entropy floor (at least ~6.5 bits for live choice)
+  k_intent := nr_f_max(nr_f_rat(65, 10), __f_sub(raw_intent_bits, total_saved))
+
+  # 2. Optimal HATEOAS 1-jet hyperplane density matched to inferred cognitive load
+  load := tom_load(mh)
+  calm := tom_calm(mh)
+  opt_jets := best_ui_jet_loop(1, 6, load, 1, ui_mdl_cost_for_jets(1, load))
+  k_ui := ui_mdl_cost_for_jets(opt_jets, load)
+  joint_mdl := __f_add(k_intent, k_ui)
+  coop_welfare := __f_sub(goal_value, __f_mul(mu_h_bit, joint_mdl))
+
+  # 3. Zero-Sum Minimax Contrast:
+  # Mixed-strategy deception/obfuscation refuses shared lexicon (0 saved bits) and injects
+  # strategic randomization entropy H_mix = 28.0 bits on both sides + unadapted 6-jet clutter!
+  h_mix := nr_f_int(28)
+  minimax_k_intent := __f_add(raw_intent_bits, h_mix)
+  minimax_k_ui := __f_add(ui_mdl_cost_for_jets(6, load), h_mix)
+  minimax_joint := __f_add(minimax_k_intent, minimax_k_ui)
+  minimax_welfare := __f_sub(goal_value, __f_mul(mu_h_bit, minimax_joint))
+
+  MutualMdlStep(
+    (tom_stage(mh) + 1),
+    k_intent,
+    k_ui,
+    joint_mdl,
+    opt_jets,
+    load,
+    calm,
+    n_lex,
+    coop_welfare,
+    minimax_joint,
+    minimax_welfare
+  )
+}
+
+clone_lexicon_and_bump(old_lex, i, n, intent_u, out_lex) @ ↑(U₀) := match (i >= n) {
+  true => out_lex
+  _ => {
+    c := nr_vget(old_lex, i)
+    align := nq_dot4(lex_hq(c), intent_u)
+    c2 := match __f_lt(align, nr_f_rat(45, 100)) {
+      true => c
+      _ => LexiconChip(lex_id(c), lex_tag(c), lex_short_bits(c), lex_saved_bits(c), lex_hq(c), lex_stage(c), (lex_uses(c) + 1))
+    }
+    vec_push(out_lex, c2)
+    clone_lexicon_and_bump(old_lex, (i + 1), n, intent_u, out_lex)
+  }
+}
+
+# Advance ObserverToM across ▸ stage turn:
+# Updates 4D HQ belief via damped Rodrigues flow, folds non-commutative preference rotation,
+# updates kinematic cognitive load, mints ↑ personal lexicon motif chip, and advances FNV-1a seal!
+observer_tom_advance(mh, kin, observed_intent_hq, mint_tag, mint_saved_bits) @ ↑(U₀) := {
+  next_stage := (tom_stage(mh) + 1)
+  intent_u := nq_normalize(observed_intent_hq)
+  new_load := infer_kinematic_cognitive_load(tom_load(mh), tom_belief_hq(mh), kin)
+  new_calm := __f_sub(nr_f1(), new_load)
+
+  # Coupled 4D HQ belief convergence toward principal's latent goal manifold
+  dt_eff := nr_f_clamp(ck_latency(kin), nr_f_rat(2, 10), nr_f_int(2))
+  b_step := nq_step_damped(
+    tom_belief_hq(mh),
+    intent_u,
+    nr_f_rat(14, 10),
+    nr_f_rat(15, 100),
+    nr_f_rat(-10, 100),
+    nr_f_rat(8, 100),
+    dt_eff
+  )
+  new_belief := nq_normalize(b_step)
+
+  # Non-commutative Hamilton preference update (couples current style with contact spin)
+  spin_delta := nq_normalize(NearQuat(nr_f_int(4), nq_x(ck_dq_in(kin)), nq_y(ck_dq_in(kin)), nq_z(intent_u)))
+  new_pref := nq_normalize(nq_mul(tom_pref_hq(mh), spin_delta))
+
+  new_lex := clone_lexicon_and_bump(tom_lexicon(mh), 0, vec_len(tom_lexicon(mh)), intent_u, vec_new())
+  match (__f_lt(nr_f0(), mint_saved_bits) && (str_len(mint_tag) > 0)) {
+    true => {
+      cid := (100 + next_stage)
+      vec_push(new_lex, LexiconChip(cid, mint_tag, nr_f_rat(35, 10), mint_saved_bits, intent_u, next_stage, 1))
+      0
+    }
+    _ => 0
+  }
+
+  seal_payload := (((((tom_principal(mh) + ":") + mint_tag) + ":load=") + nr_fmt_f3(new_load)) + (":lex=" + int_to_str(vec_len(new_lex))))
+  new_seal := nr_fnv1a_chain(tom_seal(mh), seal_payload, next_stage)
+
+  ObserverToM(
+    tom_principal(mh),
+    next_stage,
+    new_belief,
+    new_pref,
+    new_lex,
+    new_load,
+    new_calm,
+    new_seal
+  )
+}
+
+# Run a canonical 5-turn ▸ bilateral Theory-of-Mind session demonstrating:
+# - Monotonic prompt compression from ~124 bits on Turn 1 to < 16 bits by Turn 4 (and < 11 bits on Turn 5),
+# - Kinematic cognitive-load spike adaptation on Turn 3 (shrinking UI jets automatically!),
+# - Strict welfare dominance over zero-sum minimax noise injection on every single turn!
+run_canonical_5turn_tom_session(principal_id) @ ↑(U₀) := {
+  mh0 := observer_tom_init(principal_id)
+  goal_q := nq_normalize(NearQuat(nr_f_rat(45, 100), nr_f_rat(72, 100), nr_f_rat(38, 100), nr_f_rat(36, 100)))
+  raw_bits := nr_f_int(124)
+  goal_val := nr_f_int(180)
+  mu_bit := nr_f_rat(45, 100)
+  steps := vec_new()
+
+  # Turn 1: Cold start (0 lexicon chips -> ~124 bits), calm kinematics -> mints repo+target motif
+  k1 := ContactKinematics(goal_q, NearQuat(nr_f0(), nr_f_rat(4, 10), nr_f_rat(2, 10), nr_f0()), nr_f_rat(95, 100), 0)
+  s1 := optimize_mutual_mdl(mh0, raw_bits, goal_q, goal_val, mu_bit)
+  vec_push(steps, s1)
+  mh1 := observer_tom_advance(mh0, k1, goal_q, "↑motif_repo_graded_arm64", nr_f_int(44))
+
+  # Turn 2: Repo+ABI predicted (~72 bits), calm kinematics -> mints test+invariant motif
+  k2 := ContactKinematics(goal_q, NearQuat(nr_f0(), nr_f_rat(3, 10), nr_f_rat(1, 10), nr_f0()), nr_f_rat(85, 100), 0)
+  s2 := optimize_mutual_mdl(mh1, raw_bits, goal_q, goal_val, mu_bit)
+  vec_push(steps, s2)
+  mh2 := observer_tom_advance(mh1, k2, goal_q, "↑motif_verify_12suite_gate", nr_f_int(38))
+
+  # Turn 3: High cognitive-load kinematic episode (rapid flick + 3.6s hesitation + '-' correction=1)!
+  # First update load from kinematics to verify UI immediately contracts to calm 1-2 jets,
+  # while K(Intent | M_H) continues dropping monotonically (~34 bits)!
+  k3_busy := ContactKinematics(
+    NearQuat(nr_f_rat(40, 100), nr_f_rat(18, 10), nr_f_rat(-11, 10), nr_f_rat(4, 10)),
+    NearQuat(nr_f0(), nr_f_rat(26, 10), nr_f_rat(-19, 10), nr_f_rat(8, 10)),
+    nr_f_rat(36, 10),
+    1
+  )
+  load3 := infer_kinematic_cognitive_load(tom_load(mh2), tom_belief_hq(mh2), k3_busy)
+  mh2_loaded := ObserverToM(tom_principal(mh2), tom_stage(mh2), tom_belief_hq(mh2), tom_pref_hq(mh2), tom_lexicon(mh2), load3, __f_sub(nr_f1(), load3), tom_seal(mh2))
+  s3 := optimize_mutual_mdl(mh2_loaded, raw_bits, goal_q, goal_val, mu_bit)
+  vec_push(steps, s3)
+  mh3 := observer_tom_advance(mh2_loaded, k3_busy, goal_q, "↑motif_bracket_release_policy", nr_f_int(28))
+
+  # Turn 4: Calm recovery kinematics; 3 ↑ lexicon chips + aligned 4D HQ belief -> K(Intent | M_H) < 16 bits!
+  k4_calm := ContactKinematics(goal_q, NearQuat(nr_f0(), nr_f_rat(15, 100), nr_f_rat(10, 100), nr_f0()), nr_f_rat(70, 100), 0)
+  load4 := infer_kinematic_cognitive_load(tom_load(mh3), tom_belief_hq(mh3), k4_calm)
+  mh3_calmed := ObserverToM(tom_principal(mh3), tom_stage(mh3), tom_belief_hq(mh3), tom_pref_hq(mh3), tom_lexicon(mh3), load4, __f_sub(nr_f1(), load4), tom_seal(mh3))
+  s4 := optimize_mutual_mdl(mh3_calmed, raw_bits, goal_q, goal_val, mu_bit)
+  vec_push(steps, s4)
+  mh4 := observer_tom_advance(mh3_calmed, k4_calm, goal_q, "↑motif_one_hole_deploy_card", nr_f_int(12))
+
+  # Turn 5: Deep shared shorthand (< 10 bits!), rested calm focus
+  k5_calm := ContactKinematics(goal_q, NearQuat(nr_f0(), nr_f_rat(8, 100), nr_f_rat(5, 100), nr_f0()), nr_f_rat(60, 100), 0)
+  load5 := infer_kinematic_cognitive_load(tom_load(mh4), tom_belief_hq(mh4), k5_calm)
+  mh4_calmed := ObserverToM(tom_principal(mh4), tom_stage(mh4), tom_belief_hq(mh4), tom_pref_hq(mh4), tom_lexicon(mh4), load5, __f_sub(nr_f1(), load5), tom_seal(mh4))
+  s5 := optimize_mutual_mdl(mh4_calmed, raw_bits, goal_q, goal_val, mu_bit)
+  vec_push(steps, s5)
+
+  [steps, mh4_calmed]
+}

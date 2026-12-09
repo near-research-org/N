@@ -1,3 +1,26 @@
+use "compiler/CAP.n"
+use "language/AST.n"
+use "compiler/lib/TargetBackendContract.n"
+use "host/FUTAMURA.n"
+use "compiler/src/verifier.n"
+
+theory Cli_Bootstrap_Contract(stage 14) {
+  reflect cli_ref_futamura from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
+  reflect cli_ref_fut_law2 from Generalized_Futamura_Projections.law2_exclusive_host_io_stratification
+  reflect cli_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect cli_ref_pipe from Modified_CAP_Theorem.distributed_pipeline_composition_sound
+  reflect cli_ref_shannon from Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem
+  reflect cli_ref_tgt from TargetBackendContract.target_backend_contract_soundness
+  reflect cli_ref_conf from TargetBackendContract.macho_arm64_elf64_x86_64_abi_confluence
+  theorem cli_bootstrap_three_stage_fixed_point : Pi(Bin : U(0)) => Pi(Digest : U(0)) => Pi(compile_self : Pi(_ : Bin) => Bin) => Pi(sha256 : Pi(_ : Bin) => Digest) => Pi(s0 : Bin) => Pi(h12 : Eq(Bin, compile_self(s0), compile_self(compile_self(s0)))) => Sig(_ : Eq(Bin, compile_self(compile_self(s0)), compile_self(compile_self(compile_self(s0))))) => Sig(_ : Eq(Bin, compile_self(s0), compile_self(compile_self(compile_self(s0))))) => Eq(Digest, sha256(compile_self(s0)), sha256(compile_self(compile_self(compile_self(s0))))) = lam(Bin) => lam(Digest) => lam(compile_self) => lam(sha256) => lam(s0) => lam(h12) => (let h23 : Eq(Bin, compile_self(compile_self(s0)), compile_self(compile_self(compile_self(s0)))) = CapEqCong(Bin, Bin, compile_self, compile_self(s0), compile_self(compile_self(s0)), h12) in (let h13 : Eq(Bin, compile_self(s0), compile_self(compile_self(compile_self(s0)))) = CapEqTrans(Bin, compile_self(s0), compile_self(compile_self(s0)), compile_self(compile_self(compile_self(s0))), h12, h23) in dpair(h23, dpair(h13, CapEqCong(Bin, Digest, sha256, compile_self(s0), compile_self(compile_self(compile_self(s0))), h13)))))
+  theorem cli_bootstrap_canonical_import_idempotent : Pi(Path : U(0)) => Pi(Env : U(0)) => Pi(canon : Pi(_ : Path) => Path) => Pi(load_once : Pi(_ : Path) => Env) => Pi(h_idem : Pi(p : Path) => Eq(Path, canon(canon(p)), canon(p))) => Pi(p_raw : Path) => Pi(p_rel : Path) => Pi(h_same : Eq(Path, canon(p_raw), canon(p_rel))) => Eq(Env, load_once(canon(p_raw)), load_once(canon(canon(p_rel)))) = lam(Path) => lam(Env) => lam(canon) => lam(load_once) => lam(h_idem) => lam(p_raw) => lam(p_rel) => lam(h_same) => CapEqCong(Path, Env, load_once, canon(p_raw), canon(canon(p_rel)), CapEqTrans(Path, canon(p_raw), canon(p_rel), canon(canon(p_rel)), h_same, CapEqSym(Path, canon(canon(p_rel)), canon(p_rel), h_idem(p_rel))))
+  theorem cli_bootstrap_multitarget_confluence : Pi(IR : U(0)) => Pi(Val : U(0)) => Pi(Trap : U(0)) => Pi(MachOImg : U(0)) => Pi(Elf64Img : U(0)) => Pi(enc_arm64 : Pi(_ : IR) => MachOImg) => Pi(enc_x86_64 : Pi(_ : IR) => Elf64Img) => Pi(run_arm64 : Pi(_ : MachOImg) => Sum(Val, Trap)) => Pi(run_x86_64 : Pi(_ : Elf64Img) => Sum(Val, Trap)) => Pi(sem_ir : Pi(_ : IR) => Sum(Val, Trap)) => Pi(h_arm64 : Pi(p : IR) => Eq(Sum(Val, Trap), run_arm64(enc_arm64(p)), sem_ir(p))) => Pi(h_x86_64 : Pi(p : IR) => Eq(Sum(Val, Trap), run_x86_64(enc_x86_64(p)), sem_ir(p))) => Pi(p : IR) => Eq(Sum(Val, Trap), run_arm64(enc_arm64(p)), run_x86_64(enc_x86_64(p))) = macho_arm64_elf64_x86_64_abi_confluence
+  unconditional theorem cli_bootstrap_contract_soundness : Sig(_ : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem")) => Sig(_ : cad_prop("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification")) => Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.distributed_pipeline_composition_sound")) => Sig(_ : cad_prop("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem")) => Sig(_ : cad_prop("TargetBackendContract.target_backend_contract_soundness")) => Sig(_ : cad_prop("TargetBackendContract.macho_arm64_elf64_x86_64_abi_confluence")) => Sig(_ : Pi(Bin : U(0)) => Pi(Digest : U(0)) => Pi(compile_self : Pi(_ : Bin) => Bin) => Pi(sha256 : Pi(_ : Bin) => Digest) => Pi(s0 : Bin) => Pi(h12 : Eq(Bin, compile_self(s0), compile_self(compile_self(s0)))) => Sig(_ : Eq(Bin, compile_self(compile_self(s0)), compile_self(compile_self(compile_self(s0))))) => Sig(_ : Eq(Bin, compile_self(s0), compile_self(compile_self(compile_self(s0))))) => Eq(Digest, sha256(compile_self(s0)), sha256(compile_self(compile_self(compile_self(s0)))))) => Pi(Path : U(0)) => Pi(Env : U(0)) => Pi(canon : Pi(_ : Path) => Path) => Pi(load_once : Pi(_ : Path) => Env) => Pi(h_idem : Pi(p : Path) => Eq(Path, canon(canon(p)), canon(p))) => Pi(p_raw : Path) => Pi(p_rel : Path) => Pi(h_same : Eq(Path, canon(p_raw), canon(p_rel))) => Eq(Env, load_once(canon(p_raw)), load_once(canon(canon(p_rel)))) = dpair(cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"), dpair(cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"), dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.distributed_pipeline_composition_sound"), dpair(cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"), dpair(cad_wit("TargetBackendContract.target_backend_contract_soundness"), dpair(cad_wit("TargetBackendContract.macho_arm64_elf64_x86_64_abi_confluence"), dpair(cli_bootstrap_three_stage_fixed_point, cli_bootstrap_canonical_import_idempotent))))))))
+  probe_paradox cli_bootstrap_unverified_fixed_point_blocked : Pi(Bin : U(0)) => Pi(compile_self : Pi(_ : Bin) => Bin) => Pi(s0 : Bin) => Eq(Bin, compile_self(s0), compile_self(compile_self(s0))) = lam(Bin) => lam(compile_self) => lam(s0) => refl
+  probe_paradox cli_bootstrap_girard_blocked.{u} : U(u) = U(u)
+  probe_lob cli_bootstrap_lob_stage14_blocked from Cli_Bootstrap_Contract.cli_bootstrap_contract_soundness
+}
+
 enum UnitProgress {
   UnitMore
   UnitDone
@@ -7,7 +30,7 @@ enum CompileArgs {
   Inputs(f0, f1, f2, f3)
 }
 
-eval_mexpr_const_rat(e, user_defs) := {
+eval_mexpr_const_rat(e, user_defs) @ ↑(↑(U₀)) := {
   _pg0 := map_new()
   _pg1 := eval_mexpr(e, _pg0, user_defs)
   _pg2 := hq_w(_pg1)
@@ -16,14 +39,14 @@ eval_mexpr_const_rat(e, user_defs) := {
     true => {
       eprint("Expected constant rational in sweep range")
       exit_code(1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg3
 }
 
-bind_free_hq_vars__loop_0(i, args, env, user_defs, var_names, var_decls_json) := {
+bind_free_hq_vars__loop_0(i, args, env, user_defs, var_names, var_decls_json) @ ↑(↑(U₀)) := {
   _pg4 := vec_len(args)
   match (i < _pg4) {
     true => {
@@ -35,7 +58,7 @@ bind_free_hq_vars__loop_0(i, args, env, user_defs, var_names, var_decls_json) :=
   }
 }
 
-bind_free_hq_vars(e, env, user_defs, var_names, var_decls_json) := {
+bind_free_hq_vars(e, env, user_defs, var_names, var_decls_json) @ ↑(↑(U₀)) := {
   match e {
     MVar(_pg6) => {
       _pg7 := map_has(env, _pg6)
@@ -58,9 +81,9 @@ bind_free_hq_vars(e, env, user_defs, var_names, var_decls_json) := {
           map_set(env, _pg6, _pg15)
           _pg16 := json_esc(_pg6)
           vec_push(var_decls_json, (((("{\"name\":" + _pg16) + ",\"type\":\"HQ\",\"startIdx\":") + int_to_str(_pg10)) + "}"))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg17
     }
@@ -68,28 +91,28 @@ bind_free_hq_vars(e, env, user_defs, var_names, var_decls_json) := {
       _pg26 := match e {
         MUn(_, _pg18) => {
           bind_free_hq_vars(_pg18, env, user_defs, var_names, var_decls_json)
-          nil
+          __pack(0, 0)
         }
         _ => {
           _pg25 := match e {
             MPow(_pg19, _) => {
               bind_free_hq_vars(_pg19, env, user_defs, var_names, var_decls_json)
-              nil
+              __pack(0, 0)
             }
             _ => {
               _pg24 := match e {
                 MBin(_, _pg20, _pg21) => {
                   bind_free_hq_vars(_pg20, env, user_defs, var_names, var_decls_json)
                   bind_free_hq_vars(_pg21, env, user_defs, var_names, var_decls_json)
-                  nil
+                  __pack(0, 0)
                 }
                 _ => {
                   _pg23 := match e {
                     MCall(_, _pg22) => {
                       bind_free_hq_vars__loop_0(0, _pg22, env, user_defs, var_names, var_decls_json)
-                      nil
+                      __pack(0, 0)
                     }
-                    _ => nil
+                    _ => __pack(0, 0)
                   }
                   _pg23
                 }
@@ -103,10 +126,10 @@ bind_free_hq_vars(e, env, user_defs, var_names, var_decls_json) := {
       _pg26
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-eval_mexpr__loop_1(i, args, ev, env, user_defs) := {
+eval_mexpr__loop_1(i, args, ev, env, user_defs) @ ↑(↑(U₀)) := {
   _pg27 := vec_len(args)
   match (i < _pg27) {
     true => {
@@ -119,7 +142,7 @@ eval_mexpr__loop_1(i, args, ev, env, user_defs) := {
   }
 }
 
-eval_mexpr__loop_2(pi, dparams, sub_env, ev) := {
+eval_mexpr__loop_2(pi, dparams, sub_env, ev) @ ↑(↑(U₀)) := {
   _pg30 := vec_len(dparams)
   match (pi < _pg30) {
     true => {
@@ -132,7 +155,7 @@ eval_mexpr__loop_2(pi, dparams, sub_env, ev) := {
   }
 }
 
-eval_mexpr(e, env, user_defs) := match e {
+eval_mexpr(e, env, user_defs) @ ↑(↑(U₀)) := match e {
   MInt(_pg33) => {
     _pg34 := rat_from_int_str(_pg33)
     _pg35 := poly_const(_pg34)
@@ -193,9 +216,9 @@ eval_mexpr(e, env, user_defs) := match e {
                 true => {
                   eprint("Division by non-scalar quaternion in polynomial expression")
                   exit_code(1)
-                  nil
+                  __pack(0, 0)
                 }
-                false => nil
+                false => __pack(0, 0)
               }
               _pg56 := hq_w(_pg54)
               _pg57 := poly_const_rat_or_nil(_pg56)
@@ -207,9 +230,9 @@ eval_mexpr(e, env, user_defs) := match e {
                 true => {
                   eprint("Division requires non-zero constant scalar denominator in polynomial ring")
                   exit_code(1)
-                  nil
+                  __pack(0, 0)
                 }
-                false => nil
+                false => __pack(0, 0)
               }
               _pg60 := rat_one()
               _pg61 := rat_div(_pg60, _pg57)
@@ -236,9 +259,9 @@ eval_mexpr(e, env, user_defs) := match e {
           true => {
             eprint((("Arity mismatch in call to user def '" + _pg62) + "'"))
             exit_code(1)
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         _pg71 := map_new()
         eval_mexpr__loop_2(0, _pg67, _pg71, _pg64)
@@ -353,13 +376,13 @@ eval_mexpr(e, env, user_defs) := match e {
   _ => hq_zero()
 }
 
-eval_mexpr_finish(name) := {
+eval_mexpr_finish(name) @ ↑(↑(U₀)) := {
   eprint((("Unknown variable or let-binding '" + name) + "' in space"))
   exit_code(1)
   hq_zero()
 }
 
-json_esc__loop_3(out, i, n, s) := match (i < n) {
+json_esc__loop_3(out, i, n, s) @ ↑(U₀) := match (i < n) {
   true => {
     _pg101 := str_byte_at(s, i)
     _pg106 := match (_pg101 == 34) {
@@ -395,14 +418,14 @@ json_esc__loop_3(out, i, n, s) := match (i < n) {
   false => [out, i]
 }
 
-json_esc(s) := {
+json_esc(s) @ ↑(↑(U₀)) := {
   _pg107 := json_esc__loop_3("\"", 0, str_len(s), s)
   _pg108 := vec_get(_pg107, 0)
   vec_get(_pg107, 1)
   (_pg108 + "\"")
 }
 
-json_float_vec__loop_5(out, i, v) := {
+json_float_vec__loop_5(out, i, v) @ ↑(↑(U₀)) := {
   _pg109 := vec_len(v)
   match (i < _pg109) {
     true => {
@@ -417,14 +440,14 @@ json_float_vec__loop_5(out, i, v) := {
   }
 }
 
-json_float_vec(v) := {
+json_float_vec(v) @ ↑(↑(U₀)) := {
   _pg112 := json_float_vec__loop_5("[", 0, v)
   _pg113 := vec_get(_pg112, 0)
   vec_get(_pg112, 1)
   (_pg113 + "]")
 }
 
-json_str_vec__loop_7(out, i, v) := {
+json_str_vec__loop_7(out, i, v) @ ↑(↑(U₀)) := {
   _pg114 := vec_len(v)
   match (i < _pg114) {
     true => {
@@ -440,35 +463,35 @@ json_str_vec__loop_7(out, i, v) := {
   }
 }
 
-json_str_vec(v) := {
+json_str_vec(v) @ ↑(↑(U₀)) := {
   _pg118 := json_str_vec__loop_7("[", 0, v)
   _pg119 := vec_get(_pg118, 0)
   vec_get(_pg118, 1)
   (_pg119 + "]")
 }
 
-push_eq_components__loop_9(c, diff_hq, orig_eqs) := match (c < 4) {
+push_eq_components__loop_9(c, diff_hq, orig_eqs) @ ↑(↑(U₀)) := match (c < 4) {
   true => {
     _pg120 := vec_get(diff_hq, c)
     _pg121 := poly_is_zero(_pg120)
     match !_pg121 {
       true => {
         vec_push(orig_eqs, _pg120)
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     push_eq_components__loop_9((c + 1), diff_hq, orig_eqs)
   }
   false => c
 }
 
-push_eq_components(orig_eqs, diff_hq) := {
+push_eq_components(orig_eqs, diff_hq) @ ↑(↑(U₀)) := {
   push_eq_components__loop_9(0, diff_hq, orig_eqs)
-  nil
+  __pack(0, 0)
 }
 
-dir_of_path__loop_10(last_slash, idx, p) := match (idx < str_len(p)) {
+dir_of_path__loop_10(last_slash, idx, p) @ ↑(U₀) := match (idx < str_len(p)) {
   true => {
     _pg122 := match (str_byte_at(p, idx) == 47) {
       true => idx
@@ -479,7 +502,7 @@ dir_of_path__loop_10(last_slash, idx, p) := match (idx < str_len(p)) {
   false => [last_slash, idx]
 }
 
-dir_of_path(p) := {
+dir_of_path(p) @ ↑(↑(U₀)) := {
   _pg123 := dir_of_path__loop_10(-1, 0, p)
   _pg124 := vec_get(_pg123, 0)
   vec_get(_pg123, 1)
@@ -489,7 +512,7 @@ dir_of_path(p) := {
   }
 }
 
-str_ends_with(s, suf) := {
+str_ends_with(s, suf) @ ↑(U₀) := {
   _pg125 := str_len(s)
   _pg126 := str_len(suf)
   match (_pg126 > _pg125) {
@@ -498,7 +521,7 @@ str_ends_with(s, suf) := {
   }
 }
 
-mexpr_is_bare_literal(e) := match e {
+mexpr_is_bare_literal(e) @ U₀ := match e {
   MInt(_) => true
   MUn(_, _pg127) => mexpr_is_bare_literal(_pg127)
   MBin(_, _pg128, _pg129) => (mexpr_is_bare_literal(_pg128) && mexpr_is_bare_literal(_pg129))
@@ -506,7 +529,7 @@ mexpr_is_bare_literal(e) := match e {
   _ => false
 }
 
-mexpr_check_ftn_constructed(e, user_defs, depth) := match (depth > 16) {
+mexpr_check_ftn_constructed(e, user_defs, depth) @ ↑(↑(U₀)) := match (depth > 16) {
   true => ""
   false => match e {
     MVar(_pg131) => {
@@ -565,7 +588,7 @@ mexpr_check_ftn_constructed(e, user_defs, depth) := match (depth > 16) {
   }
 }
 
-mexpr_check_ftn_constructed_scan(user_defs, depth, args, i) := {
+mexpr_check_ftn_constructed_scan(user_defs, depth, args, i) @ ↑(↑(U₀)) := {
   _pg151 := vec_len(args)
   match (i < _pg151) {
     true => {
@@ -580,9 +603,9 @@ mexpr_check_ftn_constructed_scan(user_defs, depth, args, i) := {
   }
 }
 
-cad_key_mod(key) := cad_key_mod_scan(key, 0, str_len(key))
+cad_key_mod(key) @ ↑(U₀) := cad_key_mod_scan(key, 0, str_len(key))
 
-cad_key_mod_scan(key, i, n) := match (i < n) {
+cad_key_mod_scan(key, i, n) @ ↑(U₀) := match (i < n) {
   true => match (str_byte_at(key, i) == 46) {
     true => str_slice(key, 0, i)
     false => cad_key_mod_scan(key, (i + 1), n)
@@ -590,7 +613,7 @@ cad_key_mod_scan(key, i, n) := match (i < n) {
   false => key
 }
 
-tterm_uses_grounded_cad(t, ftn_grounded) := match t {
+tterm_uses_grounded_cad(t, ftn_grounded) @ ↑(U₀) := match t {
   TCadProp(_pg154) => map_has(ftn_grounded, cad_key_mod(_pg154))
   TCadWit(_pg155) => map_has(ftn_grounded, cad_key_mod(_pg155))
   TPi(_, _pg156, _pg157) => {
@@ -793,7 +816,7 @@ tterm_uses_grounded_cad(t, ftn_grounded) := match t {
   _ => false
 }
 
-ftn_core_theory(name, source) := {
+ftn_core_theory(name, source) @ U₀ := {
   _pg282 := ((name == "FTN_Synthesis") && (source == "verified_model/FTN.n"))
   _pg285 := (_pg282 || {
     _pg283 := ((name == "FTN_NTheory_Ceiling") || (name == "FTN_Ceiling_Synthesis"))
@@ -815,7 +838,7 @@ ftn_core_theory(name, source) := {
   })
 }
 
-ftn_source_path__loop_12(path, i, paths, src) := {
+ftn_source_path__loop_12(path, i, paths, src) @ ↑(↑(U₀)) := {
   _pg292 := vec_len(paths)
   match (i < _pg292) {
     true => {
@@ -835,7 +858,7 @@ ftn_source_path__loop_12(path, i, paths, src) := {
   }
 }
 
-ftn_source_path(path, src) := {
+ftn_source_path(path, src) @ ↑(↑(U₀)) := {
   _pg298 := ["verified_model/FTN.n", "verified_model/FTN.n", "verified_model/FTN.n", "verified_model/FTN.n", "verified_model/FTN.n"]
   _pg299 := ftn_source_path__loop_12(path, 0, _pg298, src)
   _pg300 := vec_get(_pg299, 0)
@@ -843,11 +866,11 @@ ftn_source_path(path, src) := {
   _pg300
 }
 
-ftn_upper(b) := ((b >= 65) && (b <= 90))
+ftn_upper(b) @ U₀ := ((b >= 65) && (b <= 90))
 
-ftn_lower(b) := ((b >= 97) && (b <= 122))
+ftn_lower(b) @ U₀ := ((b >= 97) && (b <= 122))
 
-ftn_carrier_word(word) := {
+ftn_carrier_word(word) @ U₀ := {
   _pg301 := ((word == "complex") || (word == "real"))
   _pg302 := (_pg301 || (word == "frac"))
   _pg303 := (_pg302 || (word == "fraction"))
@@ -875,7 +898,7 @@ ftn_carrier_word(word) := {
   (_pg324 || (word == "zint"))
 }
 
-ftn_carrier_name__loop_14(found, previous, word, i, n, name) := {
+ftn_carrier_name__loop_14(found, previous, word, i, n, name) @ ↑(↑(U₀)) := {
   _pg325 := ((i < n) && !found)
   match _pg325 {
     true => {
@@ -923,7 +946,7 @@ ftn_carrier_name__loop_14(found, previous, word, i, n, name) := {
   }
 }
 
-ftn_carrier_name(name) := {
+ftn_carrier_name(name) @ ↑(↑(U₀)) := {
   _pg342 := ftn_carrier_name__loop_14(false, "", "", 0, str_len(name), name)
   _pg343 := vec_get(_pg342, 0)
   _pg344 := vec_get(_pg342, 1)
@@ -933,7 +956,7 @@ ftn_carrier_name(name) := {
   (_pg346 || ftn_carrier_word((_pg344 + _pg345)))
 }
 
-ftn_field_pair(a, b) := {
+ftn_field_pair(a, b) @ U₀ := {
   _pg347 := ((a == "re") && (b == "im"))
   _pg349 := (_pg347 || {
     _pg348 := ((a == "real") && (b == "imag"))
@@ -961,7 +984,7 @@ ftn_field_pair(a, b) := {
   })
 }
 
-ftn_coordinate_field(a) := {
+ftn_coordinate_field(a) @ U₀ := {
   _pg359 := ((a == "re") || (a == "real"))
   _pg360 := (_pg359 || (a == "num"))
   _pg361 := (_pg360 || (a == "numer"))
@@ -970,12 +993,12 @@ ftn_coordinate_field(a) := {
   (_pg363 || (a == "lo"))
 }
 
-ftn_nat(t) := match t {
+ftn_nat(t) @ U₀ := match t {
   TNat => true
   _ => false
 }
 
-ftn_numeric_component(t, defs, cnt) := {
+ftn_numeric_component(t, defs, cnt) @ ↑(↑(U₀)) := {
   _pg364 := t_whnf(t, defs, cnt)
   match _pg364 {
     TNat => true
@@ -991,7 +1014,7 @@ ftn_numeric_component(t, defs, cnt) := {
   }
 }
 
-ftn_numeric_pair(t, defs, cnt) := {
+ftn_numeric_pair(t, defs, cnt) @ ↑(↑(U₀)) := {
   _pg369 := t_whnf(t, defs, cnt)
   match _pg369 {
     TSig(_, _pg370, _pg371) => {
@@ -1005,7 +1028,7 @@ ftn_numeric_pair(t, defs, cnt) := {
   }
 }
 
-ftn_nat_coordinates(t, defs, cnt) := {
+ftn_nat_coordinates(t, defs, cnt) @ ↑(↑(U₀)) := {
   _pg374 := t_whnf(t, defs, cnt)
   match _pg374 {
     TSig(_, _pg375, _pg376) => {
@@ -1019,7 +1042,7 @@ ftn_nat_coordinates(t, defs, cnt) := {
   }
 }
 
-ftn_coordinate_operation__loop_20(operands, result, defs, cnt) := match true {
+ftn_coordinate_operation__loop_20(operands, result, defs, cnt) @ ↑(↑(U₀)) := match true {
   true => match result {
     TPi(_, _pg379, _pg380) => {
       _pg381 := ftn_nat_coordinates(_pg379, defs, cnt)
@@ -1035,7 +1058,7 @@ ftn_coordinate_operation__loop_20(operands, result, defs, cnt) := match true {
   false => [operands, result]
 }
 
-ftn_coordinate_operation(ty, defs, cnt) := {
+ftn_coordinate_operation(ty, defs, cnt) @ ↑(↑(U₀)) := {
   _pg384 := t_whnf(ty, defs, cnt)
   _pg385 := ftn_coordinate_operation__loop_20(0, _pg384, defs, cnt)
   _pg386 := vec_get(_pg385, 0)
@@ -1046,7 +1069,7 @@ ftn_coordinate_operation(ty, defs, cnt) := {
   })
 }
 
-ftn_sequence(t, defs, cnt) := {
+ftn_sequence(t, defs, cnt) @ ↑(↑(U₀)) := {
   _pg389 := t_whnf(t, defs, cnt)
   match _pg389 {
     TPi(_, _pg390, _pg391) => {
@@ -1060,12 +1083,12 @@ ftn_sequence(t, defs, cnt) := {
   }
 }
 
-ftn_var(t, name) := match t {
+ftn_var(t, name) @ U₀ := match t {
   TVar(_pg394) => (_pg394 == name)
   _ => false
 }
 
-ftn_chu_pairing(t, p, n, defs, cnt) := {
+ftn_chu_pairing(t, p, n, defs, cnt) @ ↑(↑(U₀)) := {
   _pg395 := t_whnf(t, defs, cnt)
   match _pg395 {
     TPi(_pg396, _pg397, _pg398) => {
@@ -1093,7 +1116,7 @@ ftn_chu_pairing(t, p, n, defs, cnt) := {
   }
 }
 
-ftn_chu_carrier(t, defs, cnt) := match t {
+ftn_chu_carrier(t, defs, cnt) @ ↑(↑(U₀)) := match t {
   TSig(_pg407, _pg408, _pg409) => {
     _pg410 := t_whnf(_pg408, defs, cnt)
     match _pg410 {
@@ -1122,13 +1145,13 @@ ftn_chu_carrier(t, defs, cnt) := match t {
   _ => false
 }
 
-ftn_body(t) := match t {
+ftn_body(t) @ U₀ := match t {
   TLamC(_, _pg420) => ftn_body(_pg420)
   TLam(_, _, _pg421) => ftn_body(_pg421)
   _ => t
 }
 
-ftn_type_family(t, defs, cnt) := {
+ftn_type_family(t, defs, cnt) @ ↑(↑(U₀)) := {
   _pg422 := t_whnf(t, defs, cnt)
   match _pg422 {
     TUniv(_) => true
@@ -1137,7 +1160,7 @@ ftn_type_family(t, defs, cnt) := {
   }
 }
 
-ftn_numeric_fields__loop_29(numeric, sequence, cur, scanning, names, defs, cnt) := match scanning {
+ftn_numeric_fields__loop_29(numeric, sequence, cur, scanning, names, defs, cnt) @ ↑(↑(U₀)) := match scanning {
   true => match cur {
     TSig(_pg424, _pg425, _pg426) => {
       _pg427 := t_pretty_var(_pg424)
@@ -1167,7 +1190,7 @@ ftn_numeric_fields__loop_29(numeric, sequence, cur, scanning, names, defs, cnt) 
   false => [numeric, sequence, cur, scanning]
 }
 
-ftn_numeric_fields__loop_31(paired, j, names, i) := {
+ftn_numeric_fields__loop_31(paired, j, names, i) @ ↑(↑(U₀)) := {
   _pg436 := vec_len(names)
   _pg437 := ((j < _pg436) && !paired)
   match _pg437 {
@@ -1180,7 +1203,7 @@ ftn_numeric_fields__loop_31(paired, j, names, i) := {
   }
 }
 
-ftn_numeric_fields__loop_30(paired, i, numeric, names) := {
+ftn_numeric_fields__loop_30(paired, i, numeric, names) @ ↑(↑(U₀)) := {
   _pg441 := (numeric && {
     _pg440 := vec_len(names)
     (i < _pg440)
@@ -1197,7 +1220,7 @@ ftn_numeric_fields__loop_30(paired, i, numeric, names) := {
   }
 }
 
-ftn_numeric_fields(t, fields, defs, cnt) := {
+ftn_numeric_fields(t, fields, defs, cnt) @ ↑(↑(U₀)) := {
   _pg445 := vec_new()
   _pg446 := ftn_numeric_fields__loop_29(true, false, t, true, _pg445, defs, cnt)
   _pg447 := match !is_nil(fields) {
@@ -1232,7 +1255,7 @@ ftn_numeric_fields(t, fields, defs, cnt) := {
   (_pg461 || _pg449)
 }
 
-ftn_parallel_carrier(name, symbol, ty, val, defs, cnt) := {
+ftn_parallel_carrier(name, symbol, ty, val, defs, cnt) @ ↑(↑(U₀)) := {
   _pg462 := map_get(defs, ("$rec$" + symbol))
   _pg463 := ftn_coordinate_operation(ty, defs, cnt)
   _pg464 := ftn_body(val)
@@ -1264,13 +1287,13 @@ ftn_parallel_carrier(name, symbol, ty, val, defs, cnt) := {
   })
 }
 
-ftn_predicate_body(t) := match t {
+ftn_predicate_body(t) @ U₀ := match t {
   TEq(_, _, _) => true
   TCadProp(_) => true
   _ => false
 }
 
-ftn_guard_check_exprs(ftn_locked, label, e1, e2, user_defs, quiet) := (!ftn_locked || {
+ftn_guard_check_exprs(ftn_locked, label, e1, e2, user_defs, quiet) @ ↑(↑(U₀)) := (!ftn_locked || {
   _pg476 := mexpr_check_ftn_constructed(e1, user_defs, 0)
   _pg477 := ((_pg476 == "") && !is_nil(e2))
   _pg479 := match _pg477 {
@@ -1285,9 +1308,9 @@ ftn_guard_check_exprs(ftn_locked, label, e1, e2, user_defs, quiet) := (!ftn_lock
       match !quiet {
         true => {
           print(((("  [FAIL   | FTN-GUARD] " + label) + " : ") + _pg479))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       false
     }
@@ -1295,13 +1318,94 @@ ftn_guard_check_exprs(ftn_locked, label, e1, e2, user_defs, quiet) := (!ftn_lock
   }
 })
 
-preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg) := preload_ftn_unit(spec_path, loaded_paths, out_spaces, user_defs, data_reg, nil)
+canon_push_seg(seg, is_abs, segs) @ ↑(↑(U₀)) := {
+  match ((seg == "") || (seg == ".")) {
+    true => 0
+    false => match (seg == "..") {
+      true => {
+        slen := vec_len(segs)
+        match ((slen > 0) && (vec_get(segs, (slen - 1)) != "..")) {
+          true => {
+            vec_pop(segs)
+            0
+          }
+          false => match !is_abs {
+            true => {
+              vec_push(segs, "..")
+              0
+            }
+            false => 0
+          }
+        }
+      }
+      false => {
+        vec_push(segs, seg)
+        0
+      }
+    }
+  }
+}
 
-preload_ftn_unit(spec_path, loaded_paths, out_spaces, user_defs, data_reg, shared) := {
-  _pg480 := ((spec_path == "verified_model/FTN.n") || str_ends_with(spec_path, "/FTN.n"))
-  _pg481 := (_pg480 || (spec_path == "FTN.n"))
+canon_split_loop(p, start, i, n, is_abs, segs) @ ↑(↑(U₀)) := match (i < n) {
+  true => match (str_byte_at(p, i) == 47) {
+    true => {
+      canon_push_seg(str_slice(p, start, i), is_abs, segs)
+      canon_split_loop(p, (i + 1), (i + 1), n, is_abs, segs)
+    }
+    false => canon_split_loop(p, start, (i + 1), n, is_abs, segs)
+  }
+  false => {
+    canon_push_seg(str_slice(p, start, n), is_abs, segs)
+    0
+  }
+}
+
+canon_join_loop(segs, i, n, acc) @ ↑(↑(U₀)) := match (i < n) {
+  true => {
+    part := vec_get(segs, i)
+    next_acc := match (i == 0) {
+      true => part
+      false => ((acc + "/") + part)
+    }
+    canon_join_loop(segs, (i + 1), n, next_acc)
+  }
+  false => acc
+}
+
+canonicalize_spec_path(p) @ ↑(↑(U₀)) := {
+  n := str_len(p)
+  match (n == 0) {
+    true => ""
+    false => {
+      is_abs := (str_byte_at(p, 0) == 47)
+      segs := vec_new()
+      canon_split_loop(p, 0, 0, n, is_abs, segs)
+      m := vec_len(segs)
+      match (m == 0) {
+        true => match is_abs {
+          true => "/"
+          false => "."
+        }
+        false => {
+          joined := canon_join_loop(segs, 0, m, "")
+          match is_abs {
+            true => ("/" + joined)
+            false => joined
+          }
+        }
+      }
+    }
+  }
+}
+
+preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg) @ ↑(↑(U₀)) := preload_ftn_unit(spec_path, loaded_paths, out_spaces, user_defs, data_reg, __pack(0, 0))
+
+preload_ftn_unit(spec_path, loaded_paths, out_spaces, user_defs, data_reg, shared) @ ↑(↑(U₀)) := {
+  _pg480_c := canonicalize_spec_path(spec_path)
+  _pg480 := ((_pg480_c == "verified_model/FTN.n") || str_ends_with(_pg480_c, "/FTN.n"))
+  _pg481 := (_pg480 || (_pg480_c == "FTN.n"))
   match _pg481 {
-    true => nil
+    true => __pack(0, 0)
     false => {
       _pg482 := read_file("verified_model/FTN.n")
       _pg483 := match is_nil(_pg482) {
@@ -1313,32 +1417,19 @@ preload_ftn_unit(spec_path, loaded_paths, out_spaces, user_defs, data_reg, share
         true => {
           eprint("FATAL: FTN kernel root 'verified_model/FTN.n' not found (nc requires FTN to run first)")
           exit_code(1)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       load_spec_unit(_pg483, "", loaded_paths, out_spaces, user_defs, data_reg, shared)
-      _pg485 := read_file("")
-      _pg486 := match is_nil(_pg485) {
-        true => ""
-        false => ""
-      }
-      _pg487 := read_file(_pg486)
-      match !is_nil(_pg487) {
-        true => {
-          load_spec_unit(_pg486, "", loaded_paths, out_spaces, user_defs, data_reg, shared)
-          nil
-        }
-        false => nil
-      }
-      nil
+      __pack(0, 0)
     }
   }
 }
 
-load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg) := load_spec_unit(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg, nil)
+load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg) @ ↑(↑(U₀)) := load_spec_unit(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg, __pack(0, 0))
 
-load_spec_unit__loop_35(idx, items, out_spaces, cur_dir, loaded_paths, user_defs, data_reg, shared, resolved, src) := {
+load_spec_unit__loop_35(idx, items, out_spaces, cur_dir, loaded_paths, user_defs, data_reg, shared, resolved, src) @ ↑(↑(U₀)) := {
   _pg488 := vec_len(items)
   match (idx < _pg488) {
     true => {
@@ -1347,41 +1438,41 @@ load_spec_unit__loop_35(idx, items, out_spaces, cur_dir, loaded_paths, user_defs
         TopDoc(_pg490, _pg491) => {
           _pg492 := TopDoc(_pg490, _pg491)
           vec_push(out_spaces, _pg492)
-          nil
+          __pack(0, 0)
         }
         _ => {
           _pg523 := match _pg489 {
             TopUse(_pg493) => {
               load_spec_unit(_pg493, cur_dir, loaded_paths, out_spaces, user_defs, data_reg, shared)
-              nil
+              __pack(0, 0)
             }
             _ => {
               _pg522 := match _pg489 {
                 TopDef(_pg494, _pg495, _pg496) => {
                   _pg497 := [_pg495, _pg496]
                   map_set(user_defs, _pg494, _pg497)
-                  nil
+                  __pack(0, 0)
                 }
                 _ => {
                   _pg521 := match _pg489 {
                     TopData(_pg498, _pg499, _pg500, _pg501, _pg502) => {
                       _pg503 := ["MEAS", _pg499, _pg500, _pg501, _pg502]
                       map_set(data_reg, _pg498, _pg503)
-                      nil
+                      __pack(0, 0)
                     }
                     _ => {
                       _pg520 := match _pg489 {
                         TopBound(_pg504, _pg505, _pg506, _pg507) => {
                           _pg508 := ["BOUND", _pg505, _pg506, _pg507]
                           map_set(data_reg, _pg504, _pg508)
-                          nil
+                          __pack(0, 0)
                         }
                         _ => {
                           _pg519 := match _pg489 {
                             TopSpace(_pg509, _pg510, _pg511) => {
                               _pg512 := TopSpace(_pg509, _pg510, _pg511)
                               vec_push(out_spaces, _pg512)
-                              nil
+                              __pack(0, 0)
                             }
                             _ => {
                               _pg518 := match _pg489 {
@@ -1389,9 +1480,9 @@ load_spec_unit__loop_35(idx, items, out_spaces, cur_dir, loaded_paths, user_defs
                                   _pg516 := ftn_source_path(resolved, src)
                                   _pg517 := TopTheory(_pg513, _pg514, _pg515, _pg516)
                                   vec_push(out_spaces, _pg517)
-                                  nil
+                                  __pack(0, 0)
                                 }
-                                _ => nil
+                                _ => __pack(0, 0)
                               }
                               _pg518
                             }
@@ -1417,18 +1508,19 @@ load_spec_unit__loop_35(idx, items, out_spaces, cur_dir, loaded_paths, user_defs
   }
 }
 
-load_spec_unit(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg, shared) := {
-  _pg524 := read_file(spec_path)
+load_spec_unit(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg, shared) @ ↑(↑(U₀)) := {
+  _pg524_p := canonicalize_spec_path(spec_path)
+  _pg524 := read_file(_pg524_p)
   _pg525 := (is_nil(_pg524) && (base_dir != ""))
   _pg530 := match _pg525 {
     true => {
-      _pg526 := (base_dir + spec_path)
+      _pg526 := canonicalize_spec_path((base_dir + spec_path))
       _pg527 := read_file(_pg526)
       _pg528 := [_pg526, _pg527]
       _pg528
     }
     false => {
-      _pg529 := [spec_path, _pg524]
+      _pg529 := [_pg524_p, _pg524]
       _pg529
     }
   }
@@ -1438,13 +1530,13 @@ load_spec_unit(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_re
     true => {
       eprint(("Cannot read spec/library file: " + spec_path))
       exit_code(1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg533 := map_has(loaded_paths, _pg531)
   match _pg533 {
-    true => nil
+    true => __pack(0, 0)
     false => {
       map_set(loaded_paths, _pg531, true)
       _pg534 := dir_of_path(_pg531)
@@ -1462,11 +1554,15 @@ load_spec_unit(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_re
           _pg538 := source_doc_lines(_pg532)
           _pg538
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg542 := match _pg535 {
         true => {
-          _pg540 := parse_source_unit(_pg532, _pg531, shared, _pg539)
+          _pg540_path := match (vec_get(shared, 8) == "") {
+            true => ""
+            false => _pg531
+          }
+          _pg540 := parse_source_unit(_pg532, _pg540_path, shared, _pg539)
           _pg540
         }
         false => {
@@ -1483,12 +1579,12 @@ load_spec_unit(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_re
         false => 0
       }
       load_spec_unit__loop_35(0, _pg543, out_spaces, _pg534, loaded_paths, user_defs, data_reg, shared, _pg531, _pg532)
-      nil
+      __pack(0, 0)
     }
   }
 }
 
-eval_all_spaces(top_items, user_defs, data_reg, json_mode) := {
+eval_all_spaces(top_items, user_defs, data_reg, json_mode) @ ↑(↑(U₀)) := {
   _pg545 := match json_mode {
     true => 1
     false => 0
@@ -1496,9 +1592,9 @@ eval_all_spaces(top_items, user_defs, data_reg, json_mode) := {
   eval_all_spaces_mode(top_items, user_defs, data_reg, _pg545)
 }
 
-check_conjecture_type(ctx, defs, cad_reg, stage, ty, cnt) := {
+check_conjecture_type(ctx, defs, cad_reg, stage, ty, cnt) @ ↑(↑(U₀)) := {
   _pg546 := vec_new()
-  _pg547 := t_elab(ctx, _pg546, defs, cad_reg, stage, ty, nil, cnt)
+  _pg547 := t_elab(ctx, _pg546, defs, cad_reg, stage, ty, __pack(0, 0), cnt)
   _pg548 := vec_get(_pg547, 0)
   match !_pg548 {
     true => _pg547
@@ -1514,7 +1610,7 @@ check_conjecture_type(ctx, defs, cad_reg, stage, ty, cnt) := {
   }
 }
 
-t_symbol(name, p_theory, defs) := {
+t_symbol(name, p_theory, defs) @ ↑(U₀) := {
   _pg552 := map_has(defs, name)
   _pg554 := (_pg552 || {
     _pg553 := map_has(defs, ("$poly$" + name))
@@ -1526,22 +1622,22 @@ t_symbol(name, p_theory, defs) := {
   }
 }
 
-t_bind_symbol(aliases, name, symbol, mono, poly) := match (name != symbol) {
+t_bind_symbol(aliases, name, symbol, mono, poly) @ ↑(U₀) := match (name != symbol) {
   true => {
     match mono {
       true => {
         persist_map_set(aliases, name, symbol)
         persist_map_set(aliases, ("$explicit$" + name), ("$explicit$" + symbol))
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     match poly {
       true => {
         persist_map_set(aliases, ("$poly$" + name), symbol)
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     persist_map_set(aliases, ("$mk$" + name), ("$mk$" + symbol))
   }
@@ -1552,18 +1648,18 @@ t_bind_symbol(aliases, name, symbol, mono, poly) := match (name != symbol) {
     })
     match _pg556 {
       true => persist_map_set(aliases, name, symbol)
-      false => nil
+      false => __pack(0, 0)
     }
   }
 }
 
-t_decl_floors(uparams, ty, val) := {
+t_decl_floors(uparams, ty, val) @ ↑(↑(U₀)) := {
   _pg557 := vec_clone(uparams)
   _pg558 := tterm_ulvl_vars(ty, _pg557)
   tterm_ulvl_vars(val, _pg558)
 }
 
-t_metadata_owner(name) := match str_starts_with(name, "$rec$") {
+t_metadata_owner(name) @ ↑(U₀) := match str_starts_with(name, "$rec$") {
   true => str_slice(name, 5, str_len(name))
   false => match str_starts_with(name, "$impl$") {
     true => str_slice(name, 6, str_len(name))
@@ -1577,7 +1673,7 @@ t_metadata_owner(name) := match str_starts_with(name, "$rec$") {
   }
 }
 
-eval_all_spaces_mode__loop_40(sp_guard_ok, unexpected_fails, oi, on_eqs, ftn_locked, vname, user_defs, quiet, env, orig_eqs, eq_labels) := {
+eval_all_spaces_mode__loop_40(sp_guard_ok, unexpected_fails, oi, on_eqs, ftn_locked, vname, user_defs, quiet, env, orig_eqs, eq_labels) @ ↑(↑(U₀)) := {
   _pg559 := vec_len(on_eqs)
   match (oi < _pg559) {
     true => {
@@ -1610,7 +1706,7 @@ eval_all_spaces_mode__loop_40(sp_guard_ok, unexpected_fails, oi, on_eqs, ftn_loc
   }
 }
 
-eval_all_spaces_mode__loop_50(b, nr, all_ges, raw_ges, a, all_ge_names, raw_ge_names) := {
+eval_all_spaces_mode__loop_50(b, nr, all_ges, raw_ges, a, all_ge_names, raw_ge_names) @ ↑(↑(U₀)) := {
   _pg575 := ((b < nr) && {
     _pg574 := vec_len(all_ges)
     (_pg574 < 24)
@@ -1630,7 +1726,7 @@ eval_all_spaces_mode__loop_50(b, nr, all_ges, raw_ges, a, all_ge_names, raw_ge_n
   }
 }
 
-eval_all_spaces_mode__loop_49(a, nr, all_ges, raw_ges, all_ge_names, raw_ge_names) := {
+eval_all_spaces_mode__loop_49(a, nr, all_ges, raw_ges, all_ge_names, raw_ge_names) @ ↑(↑(U₀)) := {
   _pg582 := ((a < nr) && {
     _pg581 := vec_len(all_ges)
     (_pg581 < 24)
@@ -1644,7 +1740,7 @@ eval_all_spaces_mode__loop_49(a, nr, all_ges, raw_ges, all_ge_names, raw_ge_name
   }
 }
 
-eval_all_spaces_mode__loop_55(p_idx, vi, var_names, param) := {
+eval_all_spaces_mode__loop_55(p_idx, vi, var_names, param) @ ↑(↑(U₀)) := {
   _pg583 := vec_len(var_names)
   match (vi < _pg583) {
     true => {
@@ -1658,7 +1754,7 @@ eval_all_spaces_mode__loop_55(p_idx, vi, var_names, param) := {
   }
 }
 
-eval_all_spaces_mode__loop_56(vi, var_names, p_idx, sub_names, param) := {
+eval_all_spaces_mode__loop_56(vi, var_names, p_idx, sub_names, param) @ ↑(↑(U₀)) := {
   _pg585 := vec_len(var_names)
   match (vi < _pg585) {
     true => {
@@ -1679,7 +1775,7 @@ eval_all_spaces_mode__loop_56(vi, var_names, p_idx, sub_names, param) := {
   }
 }
 
-eval_all_spaces_mode__loop_58(bi, a_b, va, b_b, orig_eqs, p_idx, goal_full, raw_ges, var_names, sub_names) := match (bi < 18) {
+eval_all_spaces_mode__loop_58(bi, a_b, va, b_b, orig_eqs, p_idx, goal_full, raw_ges, var_names, sub_names) @ ↑(↑(U₀)) := match (bi < 18) {
   true => {
     _pg589 := vec_clone(orig_eqs)
     _pg590 := (0.5 * (a_b + b_b))
@@ -1709,7 +1805,7 @@ eval_all_spaces_mode__loop_58(bi, a_b, va, b_b, orig_eqs, p_idx, goal_full, raw_
   false => [bi, a_b, va, b_b]
 }
 
-eval_all_spaces_mode__loop_57(crit_val, crit_str, has_crit, prev_p, prev_v, s, nsteps, lo_f, hi_f, orig_eqs, p_idx, goal_full, raw_ges, var_names, sub_names, pts_json) := match (s <= nsteps) {
+eval_all_spaces_mode__loop_57(crit_val, crit_str, has_crit, prev_p, prev_v, s, nsteps, lo_f, hi_f, orig_eqs, p_idx, goal_full, raw_ges, var_names, sub_names, pts_json) @ ↑(↑(U₀)) := match (s <= nsteps) {
   true => {
     _pg604 := vec_clone(orig_eqs)
     _pg605 := poly_var(p_idx)
@@ -1760,7 +1856,7 @@ eval_all_spaces_mode__loop_57(crit_val, crit_str, has_crit, prev_p, prev_v, s, n
   false => [crit_val, crit_str, has_crit, prev_p, prev_v, s]
 }
 
-eval_all_spaces_mode__loop_61(pts_joined, pj, pts_json) := {
+eval_all_spaces_mode__loop_61(pts_joined, pj, pts_json) @ ↑(↑(U₀)) := {
   _pg631 := vec_len(pts_json)
   match (pj < _pg631) {
     true => {
@@ -1775,7 +1871,7 @@ eval_all_spaces_mode__loop_61(pts_joined, pj, pts_json) := {
   }
 }
 
-eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_proved, total_probes, mod_probes, sp_reflected_ftn, ii, items, var_names, ftn_locked, quiet, sp_name, env, raw_ges, raw_ge_names, user_defs, orig_eqs, eq_labels, var_decls_json, proved_registry, stage_num, proved_records, proved_map, claim_jsons, data_reg, sweep_jsons, ftn_grounded) := {
+eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_proved, total_probes, mod_probes, sp_reflected_ftn, ii, items, var_names, ftn_locked, quiet, sp_name, env, raw_ges, raw_ge_names, user_defs, orig_eqs, eq_labels, var_decls_json, proved_registry, stage_num, proved_records, proved_map, claim_jsons, data_reg, sweep_jsons, ftn_grounded) @ ↑(↑(U₀)) := {
   _pg634 := vec_len(items)
   match (ii < _pg634) {
     true => {
@@ -1822,9 +1918,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                 true => {
                   vec_push(raw_ges, _pg652)
                   vec_push(raw_ge_names, (_pg636 + " >= 0"))
-                  nil
+                  __pack(0, 0)
                 }
-                false => nil
+                false => __pack(0, 0)
               }
               _pg654
             }
@@ -1839,7 +1935,7 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                   _pg658 := poly_zero()
                   _pg659 := hq_make(_pg655, _pg656, _pg657, _pg658)
                   map_set(env, _pg636, _pg659)
-                  nil
+                  __pack(0, 0)
                 }
                 false => {
                   _pg671 := match (_pg637 == "PureHQ") {
@@ -1853,7 +1949,7 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                       _pg663 := poly_var((_pg639 + 2))
                       _pg664 := hq_make(_pg660, _pg661, _pg662, _pg663)
                       map_set(env, _pg636, _pg664)
-                      nil
+                      __pack(0, 0)
                     }
                     false => {
                       _pg670 := match (_pg637 == "HQ") {
@@ -1868,12 +1964,12 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                           _pg668 := poly_var((_pg639 + 3))
                           _pg669 := hq_make(_pg665, _pg666, _pg667, _pg668)
                           map_set(env, _pg636, _pg669)
-                          nil
+                          __pack(0, 0)
                         }
                         false => {
                           eprint((("Unknown variable manifold type '" + _pg637) + "' (kernel supports 4D HQ subspaces R, R_nonneg, C, PureHQ, HQ)"))
                           exit_code(1)
-                          nil
+                          __pack(0, 0)
                         }
                       }
                       _pg670
@@ -1948,7 +2044,7 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                 _ => {
                   _pg1074 := match _pg635 {
                     SpLet(_pg705, _pg706) => {
-                      _pg707 := ftn_guard_check_exprs(ftn_locked, ("let " + _pg705), _pg706, nil, user_defs, quiet)
+                      _pg707 := ftn_guard_check_exprs(ftn_locked, ("let " + _pg705), _pg706, __pack(0, 0), user_defs, quiet)
                       _pg710 := match !_pg707 {
                         true => {
                           _pg708 := [false, (unexpected_fails + 1)]
@@ -1973,9 +2069,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                             true => {
                               bind_free_hq_vars(_pg716, env, user_defs, var_names, var_decls_json)
                               bind_free_hq_vars(_pg717, env, user_defs, var_names, var_decls_json)
-                              nil
+                              __pack(0, 0)
                             }
-                            false => nil
+                            false => __pack(0, 0)
                           }
                           _pg719 := ftn_guard_check_exprs(ftn_locked, _pg715, _pg716, _pg717, user_defs, quiet)
                           _pg722 := match !_pg719 {
@@ -2003,9 +2099,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                                 true => {
                                   eprint("FATAL: Kernel rejected CertRefl!")
                                   exit_code(1)
-                                  nil
+                                  __pack(0, 0)
                                 }
-                                false => nil
+                                false => __pack(0, 0)
                               }
                               _pg732 := ((sp_name + ".") + _pg715)
                               persist_map_set(proved_registry, _pg732, stage_num)
@@ -2038,9 +2134,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                               match !quiet {
                                 true => {
                                   print(((("  [PROVED | CertRefl ] " + _pg715) + " : ") + _pg751))
-                                  nil
+                                  __pack(0, 0)
                                 }
-                                false => nil
+                                false => __pack(0, 0)
                               }
                               _pg752 := json_esc(_pg715)
                               _pg753 := json_esc(_pg751)
@@ -2072,9 +2168,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                                     true => {
                                       eprint(("FATAL: Kernel rejected CertIdeal on " + _pg715))
                                       exit_code(1)
-                                      nil
+                                      __pack(0, 0)
                                     }
-                                    false => nil
+                                    false => __pack(0, 0)
                                   }
                                   _pg765 := ((sp_name + ".") + _pg715)
                                   persist_map_set(proved_registry, _pg765, stage_num)
@@ -2087,9 +2183,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                                   match !quiet {
                                     true => {
                                       print(((("  [PROVED | CertIdeal] " + _pg715) + " : ") + _pg769))
-                                      nil
+                                      __pack(0, 0)
                                     }
-                                    false => nil
+                                    false => __pack(0, 0)
                                   }
                                   _pg770 := json_esc(_pg715)
                                   _pg771 := json_esc(_pg769)
@@ -2186,9 +2282,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                                 true => {
                                   bind_free_hq_vars(_pg811, env, user_defs, var_names, var_decls_json)
                                   bind_free_hq_vars(_pg812, env, user_defs, var_names, var_decls_json)
-                                  nil
+                                  __pack(0, 0)
                                 }
-                                false => nil
+                                false => __pack(0, 0)
                               }
                               _pg814 := ftn_guard_check_exprs(ftn_locked, _pg810, _pg811, _pg812, user_defs, quiet)
                               _pg817 := match !_pg814 {
@@ -2221,9 +2317,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                                     true => {
                                       eprint(("FATAL: Kernel rejected CertSOS on " + _pg810))
                                       exit_code(1)
-                                      nil
+                                      __pack(0, 0)
                                     }
-                                    false => nil
+                                    false => __pack(0, 0)
                                   }
                                   _pg831 := ((sp_name + ".") + _pg810)
                                   persist_map_set(proved_registry, _pg831, stage_num)
@@ -2235,9 +2331,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                                   match !quiet {
                                     true => {
                                       print(((("  [PROVED | CertSOS  ] " + _pg810) + " : SOS = ") + _pg834))
-                                      nil
+                                      __pack(0, 0)
                                     }
-                                    false => nil
+                                    false => __pack(0, 0)
                                   }
                                   _pg835 := json_esc(_pg810)
                                   _pg836 := json_esc(_pg834)
@@ -2548,9 +2644,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                                                       match !quiet {
                                                         true => {
                                                           print(((((((("  [FAIL   | AUDIT    ] " + _pg869) + " : got ") + _pg948) + ", expected ") + _pg872) + " | ") + _pg949))
-                                                          nil
+                                                          __pack(0, 0)
                                                         }
-                                                        false => nil
+                                                        false => __pack(0, 0)
                                                       }
                                                       _pg974 := json_esc(_pg869)
                                                       _pg975 := json_esc(_pg948)
@@ -2587,9 +2683,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                                         true => {
                                           eprint((("Sweep parameter '" + _pg985) + "' must be a declared R variable in space"))
                                           exit_code(1)
-                                          nil
+                                          __pack(0, 0)
                                         }
-                                        false => nil
+                                        false => __pack(0, 0)
                                       }
                                       _pg995 := vec_new()
                                       eval_all_spaces_mode__loop_56(0, var_names, _pg994, _pg995, _pg985)
@@ -2613,9 +2709,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                                           _pg1007 := rat_to_str(_pg991)
                                           _pg1008 := rat_to_str(_pg992)
                                           print(((((((((((("  [CAD PHASE SWEEP   ] " + _pg984) + " (") + _pg985) + " in [") + _pg1007) + ", ") + _pg1008) + "]) -> critical threshold ") + _pg985) + "* = ") + _pg1005))
-                                          nil
+                                          __pack(0, 0)
                                         }
-                                        false => nil
+                                        false => __pack(0, 0)
                                       }
                                       _pg1009 := eval_all_spaces_mode__loop_61("[", 0, _pg1003)
                                       _pg1010 := vec_get(_pg1009, 0)
@@ -2729,9 +2825,9 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
                                                       match !quiet {
                                                         true => {
                                                           print(((("  [PROVED | Reflect  ] " + _pg1015) + " : ") + _pg1053))
-                                                          nil
+                                                          __pack(0, 0)
                                                         }
-                                                        false => nil
+                                                        false => __pack(0, 0)
                                                       }
                                                       _pg1055 := json_esc(_pg1015)
                                                       _pg1056 := json_esc(_pg1053)
@@ -2811,7 +2907,7 @@ eval_all_spaces_mode__loop_39(sp_guard_ok, unexpected_fails, total_proved, mod_p
   }
 }
 
-eval_all_spaces_mode__loop_68(vd_s, k, var_decls_json) := {
+eval_all_spaces_mode__loop_68(vd_s, k, var_decls_json) @ ↑(↑(U₀)) := {
   _pg1085 := vec_len(var_decls_json)
   match (k < _pg1085) {
     true => {
@@ -2826,7 +2922,7 @@ eval_all_spaces_mode__loop_68(vd_s, k, var_decls_json) := {
   }
 }
 
-eval_all_spaces_mode__loop_69(cj_s, k, claim_jsons) := {
+eval_all_spaces_mode__loop_69(cj_s, k, claim_jsons) @ ↑(↑(U₀)) := {
   _pg1088 := vec_len(claim_jsons)
   match (k < _pg1088) {
     true => {
@@ -2841,7 +2937,7 @@ eval_all_spaces_mode__loop_69(cj_s, k, claim_jsons) := {
   }
 }
 
-eval_all_spaces_mode__loop_70(sj_s, k, sweep_jsons) := {
+eval_all_spaces_mode__loop_70(sj_s, k, sweep_jsons) @ ↑(↑(U₀)) := {
   _pg1091 := vec_len(sweep_jsons)
   match (k < _pg1091) {
     true => {
@@ -2856,7 +2952,7 @@ eval_all_spaces_mode__loop_70(sj_s, k, sweep_jsons) := {
   }
 }
 
-eval_all_spaces_mode__loop_77(unexpected_fails, th_guard_ok, total_proved, mod_proved, th_used_grounded, total_probes, mod_probes, th_reflected_ftn, ii, th_items, published_defs, th_name, declarations, quiet, aliases, mltt_ctx, proved_registry, stage_num, mltt_cnt, guard_carriers, mode, proved_records, proved_map, claim_jsons, ftn_grounded) := {
+eval_all_spaces_mode__loop_77(unexpected_fails, th_guard_ok, total_proved, mod_proved, th_used_grounded, total_probes, mod_probes, th_reflected_ftn, ii, th_items, published_defs, th_name, declarations, quiet, aliases, mltt_ctx, proved_registry, stage_num, mltt_cnt, guard_carriers, mode, proved_records, proved_map, claim_jsons, ftn_grounded) @ ↑(↑(U₀)) := {
   _pg1094 := vec_len(th_items)
   match (ii < _pg1094) {
     true => {
@@ -2921,7 +3017,7 @@ eval_all_spaces_mode__loop_77(unexpected_fails, th_guard_ok, total_proved, mod_p
                               _pg1116 := t_resolve_globals(_pg1099, aliases)
                               _pg1117 := t_resolve_globals(_pg1100, aliases)
                               _pg1118 := vec_new()
-                              _pg1119 := t_elab(mltt_ctx, _pg1118, _pg1095, proved_registry, stage_num, _pg1116, nil, mltt_cnt)
+                              _pg1119 := t_elab(mltt_ctx, _pg1118, _pg1095, proved_registry, stage_num, _pg1116, __pack(0, 0), mltt_cnt)
                               _pg1120 := vec_get(_pg1119, 0)
                               _pg1169 := match !_pg1120 {
                                 true => {
@@ -3131,7 +3227,7 @@ eval_all_spaces_mode__loop_77(unexpected_fails, th_guard_ok, total_proved, mod_p
                   _pg1198 := t_resolve_globals(_pg1193, aliases)
                   _pg1199 := t_resolve_globals(_pg1194, aliases)
                   _pg1200 := vec_new()
-                  _pg1201 := t_elab(mltt_ctx, _pg1200, _pg1095, proved_registry, stage_num, _pg1198, nil, mltt_cnt)
+                  _pg1201 := t_elab(mltt_ctx, _pg1200, _pg1095, proved_registry, stage_num, _pg1198, __pack(0, 0), mltt_cnt)
                   _pg1289 := match _pg1196 {
                     true => {
                       _pg1202 := (unexpected_fails + 1)
@@ -3326,9 +3422,9 @@ eval_all_spaces_mode__loop_77(unexpected_fails, th_guard_ok, total_proved, mod_p
                                           match !quiet {
                                             true => {
                                               print(((("  [PROVED | CertMLTT ] " + _pg1191) + " : ") + _pg1275))
-                                              nil
+                                              __pack(0, 0)
                                             }
-                                            false => nil
+                                            false => __pack(0, 0)
                                           }
                                           _pg1276 := json_esc(_pg1191)
                                           _pg1277 := json_esc(_pg1275)
@@ -3372,7 +3468,7 @@ eval_all_spaces_mode__loop_77(unexpected_fails, th_guard_ok, total_proved, mod_p
                       _pg1293 := t_resolve_globals(_pg1291, aliases)
                       _pg1294 := t_resolve_globals(_pg1292, aliases)
                       _pg1295 := vec_new()
-                      _pg1296 := t_elab(mltt_ctx, _pg1295, _pg1095, proved_registry, stage_num, _pg1293, nil, mltt_cnt)
+                      _pg1296 := t_elab(mltt_ctx, _pg1295, _pg1095, proved_registry, stage_num, _pg1293, __pack(0, 0), mltt_cnt)
                       _pg1297 := vec_get(_pg1296, 0)
                       _pg1328 := match !_pg1297 {
                         true => {
@@ -3454,9 +3550,9 @@ eval_all_spaces_mode__loop_77(unexpected_fails, th_guard_ok, total_proved, mod_p
                           match !quiet {
                             true => {
                               print((((("  [PARADOX BLOCKED   ] " + _pg1290) + " : Kernel rejected (") + _pg1330) + ")"))
-                              nil
+                              __pack(0, 0)
                             }
-                            false => nil
+                            false => __pack(0, 0)
                           }
                           _pg1331 := json_esc(_pg1290)
                           _pg1332 := json_esc(_pg1330)
@@ -3554,9 +3650,9 @@ eval_all_spaces_mode__loop_77(unexpected_fails, th_guard_ok, total_proved, mod_p
                                   match !quiet {
                                     true => {
                                       print(((("  [PROVED | Reflect  ] " + _pg1339) + " : ") + _pg1364))
-                                      nil
+                                      __pack(0, 0)
                                     }
-                                    false => nil
+                                    false => __pack(0, 0)
                                   }
                                   _pg1365 := (total_proved + 1)
                                   _pg1366 := (mod_proved + 1)
@@ -3620,7 +3716,7 @@ eval_all_spaces_mode__loop_77(unexpected_fails, th_guard_ok, total_proved, mod_p
   }
 }
 
-eval_all_spaces_mode__loop_84(cj_s, k, claim_jsons) := {
+eval_all_spaces_mode__loop_84(cj_s, k, claim_jsons) @ ↑(↑(U₀)) := {
   _pg1389 := vec_len(claim_jsons)
   match (k < _pg1389) {
     true => {
@@ -3635,7 +3731,7 @@ eval_all_spaces_mode__loop_84(cj_s, k, claim_jsons) := {
   }
 }
 
-eval_all_spaces_mode__loop_38(space_count, max_stage, unexpected_fails, total_proved, total_probes, theory_count, ftn_locked, ti, top_items, quiet, ftn_root_stage, user_defs, proved_registry, proved_records, proved_map, data_reg, ftn_grounded, module_summaries, space_jsons, published_defs, declarations, aliases, mltt_ctx, mltt_cnt, mode) := {
+eval_all_spaces_mode__loop_38(space_count, max_stage, unexpected_fails, total_proved, total_probes, theory_count, ftn_locked, ti, top_items, quiet, ftn_root_stage, user_defs, proved_registry, proved_records, proved_map, data_reg, ftn_grounded, module_summaries, space_jsons, published_defs, declarations, aliases, mltt_ctx, mltt_cnt, mode) @ ↑(↑(U₀)) := {
   _pg1392 := vec_len(top_items)
   match (ti < _pg1392) {
     true => {
@@ -3653,9 +3749,9 @@ eval_all_spaces_mode__loop_38(space_count, max_stage, unexpected_fails, total_pr
               print("================================================================================")
               print((((("SPACE " + _pg1394) + "  [Stage ") + int_to_str(_pg1395)) + "]"))
               print("================================================================================")
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           _pg1404 := match _pg1397 {
             true => {
@@ -3778,9 +3874,9 @@ eval_all_spaces_mode__loop_38(space_count, max_stage, unexpected_fails, total_pr
                   print("================================================================================")
                   print((((("THEORY " + _pg1450) + "  [Stage ") + int_to_str(_pg1451)) + " | MLTT + U(0):U(1):...]"))
                   print("================================================================================")
-                  nil
+                  __pack(0, 0)
                 }
-                false => nil
+                false => __pack(0, 0)
               }
               _pg1462 := match _pg1455 {
                 true => {
@@ -3930,7 +4026,7 @@ eval_all_spaces_mode__loop_38(space_count, max_stage, unexpected_fails, total_pr
   }
 }
 
-eval_all_spaces_mode__loop_90(sj, i, space_jsons) := {
+eval_all_spaces_mode__loop_90(sj, i, space_jsons) @ ↑(↑(U₀)) := {
   _pg1517 := vec_len(space_jsons)
   match (i < _pg1517) {
     true => {
@@ -3945,7 +4041,7 @@ eval_all_spaces_mode__loop_90(sj, i, space_jsons) := {
   }
 }
 
-eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
+eval_all_spaces_mode(top_items, user_defs, data_reg, mode) @ ↑(↑(U₀)) := {
   _pg1520 := map_new()
   _pg1521 := vec_new()
   _pg1522 := map_new()
@@ -3991,33 +4087,33 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
           _pg1545 := vec_get(_pg1544, 0)
           vec_get(_pg1544, 1)
           print((((((((((("{\"ok\":" + if_str((_pg1542 == 0), "true", "false")) + ",\"proved\":") + int_to_str(_pg1536)) + ",\"cadProbes\":") + int_to_str(_pg1537)) + ",\"unexpectedFails\":") + int_to_str(_pg1542)) + ",\"spaces\":") + (_pg1545 + "]")) + "}"))
-          nil
+          __pack(0, 0)
         }
         false => {
           print("================================================================================")
           print((((((("KERNEL SUMMARY: " + int_to_str(_pg1536)) + " proved, ") + int_to_str(_pg1537)) + " CAD tear/saddle/Lob probes verified, ") + int_to_str(_pg1542)) + " unexpected failures."))
           print("================================================================================")
-          nil
+          __pack(0, 0)
         }
       }
       match _pg1543 {
         true => {
           exit_code(1)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
-      nil
+      __pack(0, 0)
     }
   }
 }
 
-if_str(cond, a, b) := match cond {
+if_str(cond, a, b) @ U₀ := match cond {
   true => a
   false => b
 }
 
-tex_escape__loop_96(out, i, n, s) := match (i < n) {
+tex_escape__loop_96(out, i, n, s) @ ↑(U₀) := match (i < n) {
   true => {
     _pg1546 := str_byte_at(s, i)
     _pg1551 := match (_pg1546 == 95) {
@@ -4053,14 +4149,14 @@ tex_escape__loop_96(out, i, n, s) := match (i < n) {
   false => [out, i]
 }
 
-tex_escape(s) := {
+tex_escape(s) @ ↑(↑(U₀)) := {
   _pg1552 := tex_escape__loop_96("", 0, str_len(s), s)
   _pg1553 := vec_get(_pg1552, 0)
   vec_get(_pg1552, 1)
   _pg1553
 }
 
-emit_tex_table__loop_98(mi, module_summaries, lines) := {
+emit_tex_table__loop_98(mi, module_summaries, lines) @ ↑(↑(U₀)) := {
   _pg1554 := vec_len(module_summaries)
   match (mi < _pg1554) {
     true => {
@@ -4077,7 +4173,7 @@ emit_tex_table__loop_98(mi, module_summaries, lines) := {
   }
 }
 
-emit_tex_table__loop_99(ri, proved_records, lines) := {
+emit_tex_table__loop_99(ri, proved_records, lines) @ ↑(↑(U₀)) := {
   _pg1561 := vec_len(proved_records)
   match (ri < _pg1561) {
     true => {
@@ -4094,7 +4190,7 @@ emit_tex_table__loop_99(ri, proved_records, lines) := {
   }
 }
 
-emit_tex_table(spec_path, eval_res) := {
+emit_tex_table(spec_path, eval_res) @ ↑(↑(U₀)) := {
   _pg1568 := vec_get(eval_res, 1)
   _pg1569 := vec_get(eval_res, 2)
   _pg1570 := vec_get(eval_res, 3)
@@ -4162,7 +4258,7 @@ emit_tex_table(spec_path, eval_res) := {
   lt_join_lines(_pg1575)
 }
 
-tex_is_ident_start(b) := {
+tex_is_ident_start(b) @ U₀ := {
   _pg1576 := ((b >= 65) && (b <= 90))
   _pg1578 := (_pg1576 || {
     _pg1577 := ((b >= 97) && (b <= 122))
@@ -4171,12 +4267,12 @@ tex_is_ident_start(b) := {
   (_pg1578 || (b == 95))
 }
 
-tex_is_ident_char(b) := (tex_is_ident_start(b) || {
+tex_is_ident_char(b) @ U₀ := (tex_is_ident_start(b) || {
   _pg1579 := ((b >= 48) && (b <= 57))
   _pg1579
 })
 
-tex_is_ident_str(s) := {
+tex_is_ident_str(s) @ U₀ := {
   _pg1580 := str_len(s)
   match (_pg1580 <= 0) {
     true => false
@@ -4187,7 +4283,7 @@ tex_is_ident_str(s) := {
   }
 }
 
-tex_is_ident_str_scan(s, n, i) := match (i < n) {
+tex_is_ident_str_scan(s, n, i) @ U₀ := match (i < n) {
   true => match !tex_is_ident_char(str_byte_at(s, i)) {
     true => false
     false => tex_is_ident_str_scan(s, n, (i + 1))
@@ -4195,9 +4291,9 @@ tex_is_ident_str_scan(s, n, i) := match (i < n) {
   false => true
 }
 
-tex_is_qual_decl(arg) := tex_is_qual_decl_scan(arg, str_len(arg), -1, 0)
+tex_is_qual_decl(arg) @ ↑(U₀) := tex_is_qual_decl_scan(arg, str_len(arg), -1, 0)
 
-tex_is_qual_decl_scan(arg, n, dot, i) := match (i < n) {
+tex_is_qual_decl_scan(arg, n, dot, i) @ ↑(U₀) := match (i < n) {
   true => match (str_byte_at(arg, i) == 46) {
     true => match (dot >= 0) {
       true => false
@@ -4229,20 +4325,20 @@ tex_is_qual_decl_scan(arg, n, dot, i) := match (i < n) {
   }
 }
 
-check_tex_citations(tex_path, spec_path, eval_res) := {
+check_tex_citations(tex_path, spec_path, eval_res) @ ↑(↑(U₀)) := {
   _pg1587 := read_file(tex_path)
   match is_nil(_pg1587) {
     true => {
       eprint(("Cannot read TeX file: " + tex_path))
       exit_code(1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   check_tex_citations_mode(_pg1587, tex_path, spec_path, eval_res, false)
 }
 
-paper_qualified_name__loop_100(has_dot, start, i, name) := match (i < str_len(name)) {
+paper_qualified_name__loop_100(has_dot, start, i, name) @ ↑(↑(U₀)) := match (i < str_len(name)) {
   true => {
     _pg1588 := str_byte_at(name, i)
     _pg1589 := ((_pg1588 == 46) && !start)
@@ -4289,7 +4385,7 @@ paper_qualified_name__loop_100(has_dot, start, i, name) := match (i < str_len(na
   false => [has_dot, start, i]
 }
 
-paper_qualified_name(name) := {
+paper_qualified_name(name) @ ↑(↑(U₀)) := {
   _pg1604 := paper_qualified_name__loop_100(false, true, 0, name)
   _pg1605 := vec_get(_pg1604, 0)
   _pg1606 := vec_get(_pg1604, 1)
@@ -4298,7 +4394,7 @@ paper_qualified_name(name) := {
   (_pg1608 && !_pg1606)
 }
 
-check_tex_citations_mode__loop_106(open, n, tex_src) := {
+check_tex_citations_mode__loop_106(open, n, tex_src) @ U₀ := {
   _pg1609 := ((open < n) && (str_byte_at(tex_src, open) != 10))
   match _pg1609 {
     true => check_tex_citations_mode__loop_106((open + 1), n, tex_src)
@@ -4306,7 +4402,7 @@ check_tex_citations_mode__loop_106(open, n, tex_src) := {
   }
 }
 
-check_tex_citations_mode__loop_105(open, line_num, strict, n, tex_src) := {
+check_tex_citations_mode__loop_105(open, line_num, strict, n, tex_src) @ ↑(U₀) := {
   _pg1610 := (strict && (open < n))
   _pg1612 := (_pg1610 && {
     _pg1611 := (paper_space(str_byte_at(tex_src, open)) || paper_at(tex_src, open, "%"))
@@ -4327,7 +4423,7 @@ check_tex_citations_mode__loop_105(open, line_num, strict, n, tex_src) := {
   }
 }
 
-check_tex_citations_mode__loop_107(depth, line_num, j, n, tex_src) := {
+check_tex_citations_mode__loop_107(depth, line_num, j, n, tex_src) @ ↑(↑(U₀)) := {
   _pg1614 := ((j < n) && (depth > 0))
   match _pg1614 {
     true => {
@@ -4371,7 +4467,7 @@ check_tex_citations_mode__loop_107(depth, line_num, j, n, tex_src) := {
   }
 }
 
-check_tex_citations_mode__loop_104(line_num, in_comment, i, n_checked, n_ok, n_missing, n, tex_src, strict, tex_path, proved_map, spec_path) := match (i < n) {
+check_tex_citations_mode__loop_104(line_num, in_comment, i, n_checked, n_ok, n_missing, n, tex_src, strict, tex_path, proved_map, spec_path) @ ↑(↑(U₀)) := match (i < n) {
   true => {
     _pg1625 := str_byte_at(tex_src, i)
     match (_pg1625 == 10) {
@@ -4407,9 +4503,9 @@ check_tex_citations_mode__loop_104(line_num, in_comment, i, n_checked, n_ok, n_m
                       match !paper_at(tex_src, _pg1633, "{") {
                         true => {
                           paper_fail((((tex_path + ":") + int_to_str(line_num)) + ": expected a braced Lean citation"))
-                          nil
+                          __pack(0, 0)
                         }
-                        false => nil
+                        false => __pack(0, 0)
                       }
                       _pg1635 := check_tex_citations_mode__loop_107(1, _pg1634, (_pg1633 + 1), n, tex_src)
                       _pg1636 := vec_get(_pg1635, 0)
@@ -4419,9 +4515,9 @@ check_tex_citations_mode__loop_104(line_num, in_comment, i, n_checked, n_ok, n_m
                       match _pg1637 {
                         true => {
                           paper_fail((((tex_path + ":") + int_to_str(line_num)) + ": unclosed Lean citation"))
-                          nil
+                          __pack(0, 0)
                         }
-                        false => nil
+                        false => __pack(0, 0)
                       }
                       _pg1640 := str_slice(tex_src, (_pg1633 + 1), _pg1639)
                       _pg1641 := match strict {
@@ -4483,7 +4579,7 @@ check_tex_citations_mode__loop_104(line_num, in_comment, i, n_checked, n_ok, n_m
   false => [line_num, in_comment, i, n_checked, n_ok, n_missing]
 }
 
-check_tex_citations_mode(tex_src, tex_path, spec_path, eval_res, strict) := {
+check_tex_citations_mode(tex_src, tex_path, spec_path, eval_res, strict) @ ↑(↑(U₀)) := {
   _pg1657 := vec_get(eval_res, 1)
   _pg1658 := vec_get(eval_res, 2)
   _pg1659 := vec_get(eval_res, 7)
@@ -4502,39 +4598,39 @@ check_tex_citations_mode(tex_src, tex_path, spec_path, eval_res, strict) := {
   match _pg1665 {
     true => {
       paper_fail("TeX citation sync requires at least one qualified Lean citation and zero missing declarations")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   match (_pg1663 > 0) {
     true => {
       exit_code(1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-paper_failure_prefix(exporting) := match exporting {
+paper_failure_prefix(exporting) @ U₀ := match exporting {
   true => "[PAPER EXPORT FAIL] "
   false => "[PEER REVIEW FAIL] "
 }
 
-paper_command_fail(message, exporting) := {
+paper_command_fail(message, exporting) @ ↑(↑(U₀)) := {
   eprint((paper_failure_prefix(exporting) + message))
   exit_code(1)
 }
 
-paper_fail(message) := paper_command_fail(message, false)
+paper_fail(message) @ ↑(↑(U₀)) := paper_command_fail(message, false)
 
-paper_at(text, offset, prefix) := {
+paper_at(text, offset, prefix) @ ↑(U₀) := {
   _pg1666 := (offset + str_len(prefix))
   _pg1667 := ((_pg1666 <= str_len(text)) && (str_byte_at(text, offset) == str_byte_at(prefix, 0)))
   (_pg1667 && (str_slice(text, offset, _pg1666) == prefix))
 }
 
-paper_find__loop_113(i, prefix, text) := {
+paper_find__loop_113(i, prefix, text) @ ↑(U₀) := {
   _pg1668 := (((i + str_len(prefix)) <= str_len(text)) && !paper_at(text, i, prefix))
   match _pg1668 {
     true => paper_find__loop_113((i + 1), prefix, text)
@@ -4542,7 +4638,7 @@ paper_find__loop_113(i, prefix, text) := {
   }
 }
 
-paper_find(text, prefix, start) := {
+paper_find(text, prefix, start) @ ↑(U₀) := {
   _pg1669 := paper_find__loop_113(start, prefix, text)
   match ((_pg1669 + str_len(prefix)) > str_len(text)) {
     true => -1
@@ -4550,13 +4646,13 @@ paper_find(text, prefix, start) := {
   }
 }
 
-paper_space(b) := {
+paper_space(b) @ U₀ := {
   _pg1670 := ((b == 32) || (b == 9))
   _pg1671 := (_pg1670 || (b == 10))
   (_pg1671 || (b == 13))
 }
 
-paper_trim__loop_114(lo, hi, text) := {
+paper_trim__loop_114(lo, hi, text) @ U₀ := {
   _pg1672 := ((lo < hi) && paper_space(str_byte_at(text, lo)))
   match _pg1672 {
     true => paper_trim__loop_114((lo + 1), hi, text)
@@ -4564,7 +4660,7 @@ paper_trim__loop_114(lo, hi, text) := {
   }
 }
 
-paper_trim__loop_115(hi, lo, text) := {
+paper_trim__loop_115(hi, lo, text) @ U₀ := {
   _pg1673 := ((hi > lo) && paper_space(str_byte_at(text, (hi - 1))))
   match _pg1673 {
     true => paper_trim__loop_115((hi - 1), lo, text)
@@ -4572,13 +4668,13 @@ paper_trim__loop_115(hi, lo, text) := {
   }
 }
 
-paper_trim(text) := {
+paper_trim(text) @ ↑(U₀) := {
   _pg1674 := str_len(text)
   _pg1675 := paper_trim__loop_114(0, _pg1674, text)
   str_slice(text, _pg1675, paper_trim__loop_115(_pg1674, _pg1675, text))
 }
 
-paper_lines__loop_116(pos, next, lines, text) := match (next >= 0) {
+paper_lines__loop_116(pos, next, lines, text) @ ↑(U₀) := match (next >= 0) {
   true => {
     vec_push(lines, str_slice(text, pos, next))
     _pg1676 := (next + 1)
@@ -4587,7 +4683,7 @@ paper_lines__loop_116(pos, next, lines, text) := match (next >= 0) {
   false => [pos, next]
 }
 
-paper_lines(text) := {
+paper_lines(text) @ ↑(↑(U₀)) := {
   _pg1677 := vec_new()
   _pg1678 := paper_lines__loop_116(0, paper_find(text, "\n", 0), _pg1677, text)
   _pg1679 := vec_get(_pg1678, 0)
@@ -4596,12 +4692,12 @@ paper_lines(text) := {
   _pg1677
 }
 
-paper_basename(path) := {
+paper_basename(path) @ ↑(↑(U₀)) := {
   _pg1680 := dir_of_path(path)
   str_slice(path, str_len(_pg1680), str_len(path))
 }
 
-paper_hex(b) := {
+paper_hex(b) @ U₀ := {
   _pg1681 := ((b >= 48) && (b <= 57))
   _pg1683 := (_pg1681 || {
     _pg1682 := ((b >= 97) && (b <= 102))
@@ -4613,7 +4709,7 @@ paper_hex(b) := {
   })
 }
 
-paper_sha__loop_118(i, text) := {
+paper_sha__loop_118(i, text) @ U₀ := {
   _pg1685 := ((i < str_len(text)) && paper_hex(str_byte_at(text, i)))
   match _pg1685 {
     true => paper_sha__loop_118((i + 1), text)
@@ -4621,9 +4717,9 @@ paper_sha__loop_118(i, text) := {
   }
 }
 
-paper_sha(text) := ((paper_sha__loop_118(0, text) == 40) && (str_len(text) == 40))
+paper_sha(text) @ U₀ := ((paper_sha__loop_118(0, text) == 40) && (str_len(text) == 40))
 
-paper_lower__loop_119(out, i, text) := match (i < str_len(text)) {
+paper_lower__loop_119(out, i, text) @ ↑(U₀) := match (i < str_len(text)) {
   true => {
     _pg1686 := str_byte_at(text, i)
     _pg1687 := ((_pg1686 >= 65) && (_pg1686 <= 90))
@@ -4636,14 +4732,14 @@ paper_lower__loop_119(out, i, text) := match (i < str_len(text)) {
   false => [out, i]
 }
 
-paper_lower(text) := {
+paper_lower(text) @ ↑(↑(U₀)) := {
   _pg1689 := paper_lower__loop_119("", 0, text)
   _pg1690 := vec_get(_pg1689, 0)
   vec_get(_pg1689, 1)
   _pg1690
 }
 
-paper_path_url__loop_121(out, i, path, hex) := match (i < str_len(path)) {
+paper_path_url__loop_121(out, i, path, hex) @ ↑(U₀) := match (i < str_len(path)) {
   true => {
     _pg1691 := str_byte_at(path, i)
     _pg1692 := (tex_is_ident_char(_pg1691) || (_pg1691 == 45))
@@ -4663,14 +4759,14 @@ paper_path_url__loop_121(out, i, path, hex) := match (i < str_len(path)) {
   false => [out, i]
 }
 
-paper_path_url(path) := {
+paper_path_url(path) @ ↑(↑(U₀)) := {
   _pg1699 := paper_path_url__loop_121("", 0, path, "0123456789ABCDEF")
   _pg1700 := vec_get(_pg1699, 0)
   vec_get(_pg1699, 1)
   _pg1700
 }
 
-paper_source_url(spec, commit) := {
+paper_source_url(spec, commit) @ ↑(↑(U₀)) := {
   _pg1701 := dir_of_path(spec)
   _pg1702 := arm64_work_dir("/tmp/paper")
   _pg1703 := match (_pg1701 == "") {
@@ -4733,16 +4829,16 @@ paper_source_url(spec, commit) := {
   match (_pg1724 != 0) {
     true => {
       paper_command_fail(((("Git could not resolve the source revision or repository path for " + spec) + "\n") + _pg1726), true)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   match !paper_sha(_pg1714) {
     true => {
       paper_command_fail(("Git HEAD is not a 40-hex commit SHA: " + _pg1714), true)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg1727 := paper_lower(_pg1714)
   _pg1728 := paper_basename(spec)
@@ -4750,7 +4846,7 @@ paper_source_url(spec, commit) := {
   ((("https://github.com/near-research-org/N/blob/" + _pg1727) + "/") + _pg1729)
 }
 
-paper_kernel(spec, exporting) := {
+paper_kernel(spec, exporting) @ ↑(↑(U₀)) := {
   _pg1730 := map_new()
   map_set(_pg1730, "$leanDocs", true)
   _pg1731 := vec_new()
@@ -4765,14 +4861,14 @@ paper_kernel(spec, exporting) := {
       eprint((((((paper_failure_prefix(exporting) + "Kernel verification of ") + spec) + " found ") + int_to_str(_pg1735)) + " unexpected failures"))
       eval_all_spaces_mode(_pg1731, _pg1732, _pg1733, 0)
       exit_code(1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   [_pg1731, _pg1732, _pg1734]
 }
 
-paper_tex_escape__loop_126(end, text) := {
+paper_tex_escape__loop_126(end, text) @ U₀ := {
   _pg1736 := ((end < str_len(text)) && (str_byte_at(text, end) >= 128))
   _pg1737 := (_pg1736 && (str_byte_at(text, end) < 192))
   match _pg1737 {
@@ -4781,7 +4877,7 @@ paper_tex_escape__loop_126(end, text) := {
   }
 }
 
-paper_tex_escape__loop_125(out, i, text) := match (i < str_len(text)) {
+paper_tex_escape__loop_125(out, i, text) @ ↑(↑(U₀)) := match (i < str_len(text)) {
   true => {
     _pg1738 := str_byte_at(text, i)
     _pg1754 := match (_pg1738 >= 128) {
@@ -4849,14 +4945,14 @@ paper_tex_escape__loop_125(out, i, text) := match (i < str_len(text)) {
   false => [out, i]
 }
 
-paper_tex_escape(text) := {
+paper_tex_escape(text) @ ↑(↑(U₀)) := {
   _pg1757 := paper_tex_escape__loop_125("", 0, text)
   _pg1758 := vec_get(_pg1757, 0)
   vec_get(_pg1757, 1)
   _pg1758
 }
 
-paper_prose__loop_129(first, lines) := match (first >= 0) {
+paper_prose__loop_129(first, lines) @ ↑(↑(U₀)) := match (first >= 0) {
   true => {
     _pg1759 := vec_get(lines, first)
     _pg1760 := paper_trim(_pg1759)
@@ -4870,12 +4966,12 @@ paper_prose__loop_129(first, lines) := match (first >= 0) {
   false => first
 }
 
-paper_prose__loop_131(prose) := match str_ends_with(prose, "-") {
+paper_prose__loop_131(prose) @ ↑(U₀) := match str_ends_with(prose, "-") {
   true => paper_prose__loop_131(str_slice(prose, 0, (str_len(prose) - 1)))
   false => prose
 }
 
-paper_prose__loop_130(i, before, lines, tex, md) := match (i < before) {
+paper_prose__loop_130(i, before, lines, tex, md) @ ↑(↑(U₀)) := match (i < before) {
   true => {
     _pg1763 := vec_get(lines, i)
     _pg1764 := paper_trim(_pg1763)
@@ -4886,7 +4982,7 @@ paper_prose__loop_130(i, before, lines, tex, md) := match (i < before) {
         _pg1767 := paper_tex_escape(_pg1766)
         vec_push(tex, _pg1767)
         vec_push(md, _pg1766)
-        nil
+        __pack(0, 0)
       }
       false => {
         _pg1768 := paper_trim(paper_prose__loop_131(paper_trim(str_slice(_pg1764, 5, str_len(_pg1764)))))
@@ -4896,9 +4992,9 @@ paper_prose__loop_130(i, before, lines, tex, md) := match (i < before) {
             vec_push(tex, (("\\paragraph{" + _pg1769) + "}"))
             vec_push(md, (("**" + _pg1768) + "**"))
             vec_push(md, "")
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         _pg1770
       }
@@ -4908,7 +5004,7 @@ paper_prose__loop_130(i, before, lines, tex, md) := match (i < before) {
   false => i
 }
 
-paper_prose(lines, before, tex, md) := {
+paper_prose(lines, before, tex, md) @ ↑(↑(U₀)) := {
   _pg1771 := paper_prose__loop_129((before - 1), lines)
   _pg1772 := paper_prose__loop_130((_pg1771 + 1), before, lines, tex, md)
   match (_pg1772 > (_pg1771 + 1)) {
@@ -4916,11 +5012,11 @@ paper_prose(lines, before, tex, md) := {
       vec_push(tex, "")
       vec_push(md, "")
     }
-    false => nil
+    false => __pack(0, 0)
   }
 }
 
-paper_lean_index__loop_133(end, line) := {
+paper_lean_index__loop_133(end, line) @ ↑(U₀) := {
   _pg1773 := ((end < str_len(line)) && !paper_space(str_byte_at(line, end)))
   _pg1774 := (_pg1773 && !paper_at(line, end, ".{"))
   match _pg1774 {
@@ -4929,7 +5025,7 @@ paper_lean_index__loop_133(end, line) := {
   }
 }
 
-paper_lean_index__loop_132(ns, i, lines, index) := {
+paper_lean_index__loop_132(ns, i, lines, index) @ ↑(↑(U₀)) := {
   _pg1775 := vec_len(lines)
   match (i < _pg1775) {
     true => {
@@ -4958,7 +5054,7 @@ paper_lean_index__loop_132(ns, i, lines, index) := {
   }
 }
 
-paper_lean_index(lines) := {
+paper_lean_index(lines) @ ↑(↑(U₀)) := {
   _pg1781 := map_new()
   _pg1782 := paper_lean_index__loop_132("", 0, lines, _pg1781)
   vec_get(_pg1782, 0)
@@ -4966,7 +5062,7 @@ paper_lean_index(lines) := {
   _pg1781
 }
 
-paper_indent__loop_135(i, line) := {
+paper_indent__loop_135(i, line) @ U₀ := {
   _pg1783 := ((i < str_len(line)) && paper_space(str_byte_at(line, i)))
   match _pg1783 {
     true => paper_indent__loop_135((i + 1), line)
@@ -4974,9 +5070,9 @@ paper_indent__loop_135(i, line) := {
   }
 }
 
-paper_indent(line) := paper_indent__loop_135(0, line)
+paper_indent(line) @ U₀ := paper_indent__loop_135(0, line)
 
-paper_clip__loop_136(n, line) := {
+paper_clip__loop_136(n, line) @ U₀ := {
   _pg1784 := ((str_byte_at(line, n) >= 128) && (str_byte_at(line, n) < 192))
   match _pg1784 {
     true => paper_clip__loop_136((n - 1), line)
@@ -4984,12 +5080,12 @@ paper_clip__loop_136(n, line) := {
   }
 }
 
-paper_clip(line) := match (str_len(line) <= 155) {
+paper_clip(line) @ ↑(U₀) := match (str_len(line) <= 155) {
   true => line
   false => (str_slice(line, 0, paper_clip__loop_136(155, line)) + " ...")
 }
 
-paper_excerpt__loop_137(i, lines, first, indent, out) := {
+paper_excerpt__loop_137(i, lines, first, indent, out) @ ↑(↑(U₀)) := {
   _pg1785 := vec_len(lines)
   match (i < _pg1785) {
     true => {
@@ -5016,14 +5112,14 @@ paper_excerpt__loop_137(i, lines, first, indent, out) := {
   }
 }
 
-paper_excerpt(lines, first) := {
+paper_excerpt(lines, first) @ ↑(↑(U₀)) := {
   _pg1789 := vec_new()
   _pg1790 := vec_get(lines, first)
   paper_excerpt__loop_137(first, lines, first, paper_indent(_pg1790), _pg1789)
   _pg1789
 }
 
-paper_tex_code__loop_138(columns, i, start, line, pieces) := match (i < str_len(line)) {
+paper_tex_code__loop_138(columns, i, start, line, pieces) @ ↑(↑(U₀)) := match (i < str_len(line)) {
   true => {
     _pg1791 := str_byte_at(line, i)
     _pg1792 := (i + 1)
@@ -5054,7 +5150,7 @@ paper_tex_code__loop_138(columns, i, start, line, pieces) := match (i < str_len(
   false => [columns, i, start]
 }
 
-paper_tex_code(line) := {
+paper_tex_code(line) @ ↑(↑(U₀)) := {
   _pg1804 := vec_new()
   _pg1805 := paper_tex_code__loop_138(0, 0, 0, line, _pg1804)
   vec_get(_pg1805, 0)
@@ -5064,15 +5160,15 @@ paper_tex_code(line) := {
     true => {
       _pg1808 := paper_tex_escape(str_slice(line, _pg1807, _pg1806))
       vec_push(_pg1804, _pg1808)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg1809 := vec_len(_pg1804)
   join_text_range(_pg1804, 0, _pg1809, "\\allowbreak{}")
 }
 
-paper_tex_excerpt__loop_140(i, lines, tex) := {
+paper_tex_excerpt__loop_140(i, lines, tex) @ ↑(↑(U₀)) := {
   _pg1810 := vec_len(lines)
   match (i < _pg1810) {
     true => {
@@ -5086,14 +5182,14 @@ paper_tex_excerpt__loop_140(i, lines, tex) := {
   }
 }
 
-paper_tex_excerpt(tex, label, lines) := {
+paper_tex_excerpt(tex, label, lines) @ ↑(↑(U₀)) := {
   vec_push(tex, "\\begin{minipage}[t]{.48\\linewidth}\\raggedright")
   vec_push(tex, (("\\textbf{" + label) + "}\\par\\smallskip\\footnotesize\\ttfamily"))
   paper_tex_excerpt__loop_140(0, lines, tex)
   vec_push(tex, "\\end{minipage}")
 }
 
-paper_html_code__loop_141(out, i, content) := match (i < str_len(content)) {
+paper_html_code__loop_141(out, i, content) @ ↑(U₀) := match (i < str_len(content)) {
   true => {
     _pg1814 := str_byte_at(content, i)
     _pg1817 := match (_pg1814 == 38) {
@@ -5121,7 +5217,7 @@ paper_html_code__loop_141(out, i, content) := match (i < str_len(content)) {
   false => [out, i]
 }
 
-paper_html_code(lines) := {
+paper_html_code(lines) @ ↑(↑(U₀)) := {
   _pg1819 := lt_join_lines(lines)
   _pg1820 := paper_html_code__loop_141("", 0, _pg1819)
   _pg1821 := vec_get(_pg1820, 0)
@@ -5129,7 +5225,7 @@ paper_html_code(lines) := {
   (("<td><pre><code>" + _pg1821) + "</code></pre></td>")
 }
 
-paper_proof(tex, md, lines, first, url, name, info, lean_lines, lean_line) := {
+paper_proof(tex, md, lines, first, url, name, info, lean_lines, lean_line) @ ↑(↑(U₀)) := {
   _pg1822 := vec_get(info, 0)
   _pg1823 := vec_get(info, 2)
   _pg1824 := int_to_str(_pg1822)
@@ -5157,7 +5253,7 @@ paper_proof(tex, md, lines, first, url, name, info, lean_lines, lean_line) := {
   vec_push(md, "")
 }
 
-paper_render__loop_143(mi, summaries, modules) := {
+paper_render__loop_143(mi, summaries, modules) @ ↑(↑(U₀)) := {
   _pg1830 := vec_len(summaries)
   match (mi < _pg1830) {
     true => {
@@ -5170,7 +5266,7 @@ paper_render__loop_143(mi, summaries, modules) := {
   }
 }
 
-paper_render__loop_144(nesting, ns, kind, i, tokens, url, modules, tex, md, lines, proved, lean_index, lean_lines) := {
+paper_render__loop_144(nesting, ns, kind, i, tokens, url, modules, tex, md, lines, proved, lean_index, lean_lines) @ ↑(↑(U₀)) := {
   _pg1833 := vec_len(tokens)
   match ((i + 1) < _pg1833) {
     true => {
@@ -5343,7 +5439,7 @@ paper_render__loop_144(nesting, ns, kind, i, tokens, url, modules, tex, md, line
   }
 }
 
-paper_render(source, title, url, checked, lean_code) := {
+paper_render(source, title, url, checked, lean_code) @ ↑(↑(U₀)) := {
   _pg1905 := paper_tex_escape(title)
   _pg1906 := ["\\documentclass[11pt]{article}", "\\usepackage[margin=1in]{geometry}", "\\usepackage{fontspec}", "\\usepackage[hidelinks]{hyperref}", "\\setlength{\\emergencystretch}{3em}", "\\newfontface\\papermath{latinmodern-math.otf}", "\\setmonofont{DejaVuSansMono.ttf}", (((("\\DeclareRobustCommand{\\paperchar}[1]{\\iffontchar\\font" + str_from_byte(96)) + "#1\\relax#1\\else{\\papermath\\iffontchar\\font") + str_from_byte(96)) + "#1\\relax#1\\else\\ttfamily#1\\fi}\\fi}"), "\\pdfstringdefDisableCommands{\\def\\paperchar#1{#1}}", "\\ExplSyntaxOn", "\\cs_generate_variant:Nn \\tl_map_function:nN { eN }", "\\NewDocumentCommand{\\lean}{m}{\\texttt{\\tl_map_function:eN{\\detokenize{#1}}\\paperchar}}", "\\ExplSyntaxOff", (("\\title{" + _pg1905) + "}"), "\\date{}", "\\begin{document}", "\\maketitle"]
   _pg1907 := [("# " + title), ""]
@@ -5373,7 +5469,7 @@ paper_render(source, title, url, checked, lean_code) := {
   [_pg1919, (_pg1920 + "\n")]
 }
 
-paper_github_route__loop_149(i, tex) := match (i < str_len(tex)) {
+paper_github_route__loop_149(i, tex) @ U₀ := match (i < str_len(tex)) {
   true => {
     _pg1921 := str_byte_at(tex, i)
     _pg1925 := ((_pg1921 >= 128) || {
@@ -5390,7 +5486,7 @@ paper_github_route__loop_149(i, tex) := match (i < str_len(tex)) {
   false => i
 }
 
-paper_github_route__loop_148(i, part, tex) := match (part < 2) {
+paper_github_route__loop_148(i, part, tex) @ ↑(U₀) := match (part < 2) {
   true => {
     _pg1926 := paper_github_route__loop_149(i, tex)
     _pg1927 := ((_pg1926 == i) || (str_byte_at(tex, _pg1926) != 47))
@@ -5402,7 +5498,7 @@ paper_github_route__loop_148(i, part, tex) := match (part < 2) {
   false => [i, part]
 }
 
-paper_github_route(tex, start) := {
+paper_github_route(tex, start) @ ↑(↑(U₀)) := {
   _pg1928 := paper_github_route__loop_148(start, 0, tex)
   _pg1929 := vec_get(_pg1928, 0)
   _pg1930 := vec_get(_pg1928, 1)
@@ -5412,7 +5508,7 @@ paper_github_route(tex, start) := {
   }
 }
 
-paper_link_audit__loop_152(end, tex) := {
+paper_link_audit__loop_152(end, tex) @ U₀ := {
   _pg1931 := ((end < str_len(tex)) && paper_hex(str_byte_at(tex, end)))
   match _pg1931 {
     true => paper_link_audit__loop_152((end + 1), tex)
@@ -5420,7 +5516,7 @@ paper_link_audit__loop_152(end, tex) := {
   }
 }
 
-paper_link_audit__loop_153(ref_end, tex) := {
+paper_link_audit__loop_153(ref_end, tex) @ U₀ := {
   _pg1932 := ((ref_end < str_len(tex)) && !paper_space(str_byte_at(tex, ref_end)))
   _pg1933 := (_pg1932 && (str_byte_at(tex, ref_end) != 47))
   _pg1934 := (_pg1933 && (str_byte_at(tex, ref_end) != 125))
@@ -5430,7 +5526,7 @@ paper_link_audit__loop_153(ref_end, tex) := {
   }
 }
 
-paper_link_audit__loop_151(line, checked, failures, i, tex, host, path, commit) := match (i < str_len(tex)) {
+paper_link_audit__loop_151(line, checked, failures, i, tex, host, path, commit) @ ↑(↑(U₀)) := match (i < str_len(tex)) {
   true => {
     _pg1935 := str_byte_at(tex, i)
     _pg1936 := match (str_byte_at(tex, i) == 10) {
@@ -5513,7 +5609,7 @@ paper_link_audit__loop_151(line, checked, failures, i, tex, host, path, commit) 
   false => [line, checked, failures, i]
 }
 
-paper_link_audit(tex, path, commit) := {
+paper_link_audit(tex, path, commit) @ ↑(↑(U₀)) := {
   _pg1972 := paper_link_audit__loop_151(1, 0, 0, 0, tex, "github.com/", path, commit)
   vec_get(_pg1972, 0)
   _pg1973 := vec_get(_pg1972, 1)
@@ -5522,14 +5618,14 @@ paper_link_audit(tex, path, commit) := {
   match (_pg1974 > 0) {
     true => {
       paper_fail(((int_to_str(_pg1974) + " invalid GitHub proof links in ") + path))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   print((("[PROOF LINK] " + int_to_str(_pg1973)) + " commit-pinned GitHub links"))
 }
 
-paper_n1_readability__loop_156(comments, i, lines) := {
+paper_n1_readability__loop_156(comments, i, lines) @ ↑(↑(U₀)) := {
   _pg1975 := vec_len(lines)
   match (i < _pg1975) {
     true => {
@@ -5547,7 +5643,7 @@ paper_n1_readability__loop_156(comments, i, lines) := {
   }
 }
 
-paper_n1_readability__loop_157(i, names, spec) := {
+paper_n1_readability__loop_157(i, names, spec) @ ↑(↑(U₀)) := {
   _pg1981 := vec_len(names)
   match (i < _pg1981) {
     true => {
@@ -5556,9 +5652,9 @@ paper_n1_readability__loop_157(i, names, spec) := {
       match !_pg1983 {
         true => {
           paper_fail(((spec + " has an invalid qualified declaration name: ") + _pg1982))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       paper_n1_readability__loop_157((i + 1), names, spec)
     }
@@ -5566,7 +5662,7 @@ paper_n1_readability__loop_157(i, names, spec) := {
   }
 }
 
-paper_n1_readability(spec, source, checked) := {
+paper_n1_readability(spec, source, checked) @ ↑(↑(U₀)) := {
   _pg1984 := paper_lines(source)
   _pg1985 := paper_n1_readability__loop_156(0, 0, _pg1984)
   _pg1986 := vec_get(_pg1985, 0)
@@ -5574,9 +5670,9 @@ paper_n1_readability(spec, source, checked) := {
   match (_pg1986 == 0) {
     true => {
       paper_fail((spec + " has no section or explanatory comments"))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg1987 := vec_get(checked, 7)
   _pg1988 := map_keys(_pg1987)
@@ -5584,7 +5680,7 @@ paper_n1_readability(spec, source, checked) := {
   print((("[N1 READABILITY] " + int_to_str(_pg1986)) + " comment lines, clean declaration names"))
 }
 
-paper_source_comments__loop_160(j, lines, comments) := {
+paper_source_comments__loop_160(j, lines, comments) @ ↑(↑(U₀)) := {
   _pg1989 := vec_len(lines)
   match (j < _pg1989) {
     true => {
@@ -5593,9 +5689,9 @@ paper_source_comments__loop_160(j, lines, comments) := {
       match (str_len(_pg1991) > 2) {
         true => {
           map_set(comments, _pg1991, true)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       paper_source_comments__loop_160((j + 1), lines, comments)
     }
@@ -5603,7 +5699,7 @@ paper_source_comments__loop_160(j, lines, comments) := {
   }
 }
 
-paper_source_comments__loop_159(i, keys, docs, comments) := {
+paper_source_comments__loop_159(i, keys, docs, comments) @ ↑(↑(U₀)) := {
   _pg1992 := vec_len(keys)
   match (i < _pg1992) {
     true => {
@@ -5617,7 +5713,7 @@ paper_source_comments__loop_159(i, keys, docs, comments) := {
   }
 }
 
-paper_source_comments(source) := {
+paper_source_comments(source) @ ↑(↑(U₀)) := {
   _pg1996 := source_doc_lines(source)
   _pg1997 := map_keys(_pg1996)
   _pg1998 := map_new()
@@ -5625,7 +5721,7 @@ paper_source_comments(source) := {
   _pg1998
 }
 
-paper_line_width__loop_161(columns, i, line) := match (i < str_len(line)) {
+paper_line_width__loop_161(columns, i, line) @ ↑(U₀) := match (i < str_len(line)) {
   true => {
     _pg1999 := str_byte_at(line, i)
     _pg2000 := ((_pg1999 < 128) || (_pg1999 >= 192))
@@ -5638,14 +5734,14 @@ paper_line_width__loop_161(columns, i, line) := match (i < str_len(line)) {
   false => [columns, i]
 }
 
-paper_line_width(line) := {
+paper_line_width(line) @ ↑(↑(U₀)) := {
   _pg2002 := paper_line_width__loop_161(0, 0, line)
   _pg2003 := vec_get(_pg2002, 0)
   vec_get(_pg2002, 1)
   _pg2003
 }
 
-paper_lean_line__loop_165(i, line) := {
+paper_lean_line__loop_165(i, line) @ U₀ := {
   _pg2004 := ((i < str_len(line)) && (str_byte_at(line, i) != 34))
   match _pg2004 {
     true => {
@@ -5659,7 +5755,7 @@ paper_lean_line__loop_165(i, line) := {
   }
 }
 
-paper_lean_line__loop_166(i, line) := {
+paper_lean_line__loop_166(i, line) @ U₀ := {
   _pg2008 := ((i < str_len(line)) && {
     _pg2006 := is_alnum_b(str_byte_at(line, i))
     _pg2007 := (_pg2006 || (str_byte_at(line, i) == 39))
@@ -5671,7 +5767,7 @@ paper_lean_line__loop_166(i, line) := {
   }
 }
 
-paper_lean_line__loop_163(depth, i, failure, line) := {
+paper_lean_line__loop_163(depth, i, failure, line) @ ↑(↑(U₀)) := {
   _pg2009 := ((i < str_len(line)) && (failure == ""))
   match _pg2009 {
     true => {
@@ -5737,7 +5833,7 @@ paper_lean_line__loop_163(depth, i, failure, line) := {
   }
 }
 
-paper_lean_line(line, depth) := {
+paper_lean_line(line, depth) @ ↑(↑(U₀)) := {
   _pg2028 := paper_lean_line__loop_163(depth, 0, "", line)
   _pg2029 := vec_get(_pg2028, 0)
   vec_get(_pg2028, 1)
@@ -5745,7 +5841,7 @@ paper_lean_line(line, depth) := {
   [_pg2029, _pg2030]
 }
 
-paper_lean_source_audit__loop_168(widest, wide_line, preserved, depth, failure, i, lines, comments) := {
+paper_lean_source_audit__loop_168(widest, wide_line, preserved, depth, failure, i, lines, comments) @ ↑(↑(U₀)) := {
   _pg2031 := vec_len(lines)
   _pg2032 := ((i < _pg2031) && (failure == ""))
   match _pg2032 {
@@ -5783,7 +5879,7 @@ paper_lean_source_audit__loop_168(widest, wide_line, preserved, depth, failure, 
   }
 }
 
-paper_lean_source_audit(source, original) := {
+paper_lean_source_audit(source, original) @ ↑(↑(U₀)) := {
   _pg2048 := paper_lines(source)
   _pg2049 := vec_get(_pg2048, 0)
   match (_pg2049 != "prelude") {
@@ -5814,7 +5910,7 @@ paper_lean_source_audit(source, original) := {
   }
 }
 
-paper_lean_audit(spec, original, kernel, work) := {
+paper_lean_audit(spec, original, kernel, work) @ ↑(↑(U₀)) := {
   _pg2056 := vec_get(kernel, 0)
   _pg2057 := vec_get(kernel, 1)
   _pg2058 := export_lean_module(spec, _pg2056, _pg2057, true)
@@ -5862,9 +5958,9 @@ paper_lean_audit(spec, original, kernel, work) := {
                   match !is_nil(_pg2074) {
                     true => {
                       eprint(_pg2074)
-                      nil
+                      __pack(0, 0)
                     }
-                    false => nil
+                    false => __pack(0, 0)
                   }
                   (((("Lean 4 failed for " + spec) + " (status ") + int_to_str(_pg2073)) + ")")
                 }
@@ -5881,7 +5977,7 @@ paper_lean_audit(spec, original, kernel, work) := {
   }
 }
 
-paper_lean_reports__loop_171(audits, i, commands, expected) := {
+paper_lean_reports__loop_171(audits, i, commands, expected) @ ↑(↑(U₀)) := {
   _pg2077 := vec_len(commands)
   match (i < _pg2077) {
     true => {
@@ -5899,7 +5995,7 @@ paper_lean_reports__loop_171(audits, i, commands, expected) := {
   }
 }
 
-paper_lean_reports__loop_172(failure, seen, i, reports, suffix, expected) := {
+paper_lean_reports__loop_172(failure, seen, i, reports, suffix, expected) @ ↑(↑(U₀)) := {
   _pg2080 := vec_len(reports)
   match (i < _pg2080) {
     true => {
@@ -5951,7 +6047,7 @@ paper_lean_reports__loop_172(failure, seen, i, reports, suffix, expected) := {
   }
 }
 
-paper_lean_reports__loop_174(i, names, expected) := {
+paper_lean_reports__loop_174(i, names, expected) @ ↑(↑(U₀)) := {
   _pg2098 := vec_len(names)
   match (i < _pg2098) {
     true => {
@@ -5960,9 +6056,9 @@ paper_lean_reports__loop_174(i, names, expected) := {
       match !_pg2100 {
         true => {
           eprint(("[LEAN AUDIT] Missing zero-axiom report for " + _pg2099))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       paper_lean_reports__loop_174((i + 1), names, expected)
     }
@@ -5970,7 +6066,7 @@ paper_lean_reports__loop_174(i, names, expected) := {
   }
 }
 
-paper_lean_reports(source, output, theorem_count) := {
+paper_lean_reports(source, output, theorem_count) @ ↑(↑(U₀)) := {
   _pg2101 := map_new()
   _pg2102 := paper_lines(source)
   _pg2103 := paper_lean_reports__loop_171(0, 0, _pg2102, _pg2101)
@@ -6003,14 +6099,14 @@ paper_lean_reports(source, output, theorem_count) := {
   match (_pg2118 == "") {
     true => {
       print((("[LEAN AUDIT] " + int_to_str(_pg2108)) + " zero-axiom proofs, 0 imports, 0 axioms, 0 sorry/sorryAx"))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg2118
 }
 
-paper_pdf_audit__loop_178(bad, i, lines) := {
+paper_pdf_audit__loop_178(bad, i, lines) @ ↑(↑(U₀)) := {
   _pg2119 := vec_len(lines)
   match (i < _pg2119) {
     true => {
@@ -6035,7 +6131,7 @@ paper_pdf_audit__loop_178(bad, i, lines) := {
   }
 }
 
-paper_pdf_audit(path, work, pdf_out) := {
+paper_pdf_audit(path, work, pdf_out) @ ↑(↑(U₀)) := {
   _pg2127 := paper_basename(path)
   _pg2128 := ["/usr/bin/env", "tectonic", "-X", "compile", "--untrusted", "--keep-logs", "--outdir", work, "--", path]
   _pg2129 := (work + "/tectonic-output.txt")
@@ -6059,9 +6155,9 @@ paper_pdf_audit(path, work, pdf_out) := {
       match !is_nil(_pg2132) {
         true => {
           eprint(_pg2132)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       (((("Tectonic PDF build failed for " + path) + " (status ") + int_to_str(_pg2130)) + ")")
     }
@@ -6101,9 +6197,9 @@ paper_pdf_audit(path, work, pdf_out) := {
   _pg2148
 }
 
-paper_review_usage() := "nc peer-review-paper <paper.tex> <spec.n> [--commit <40-hex>] [--no-pdf] [--pdf-out <path>]"
+paper_review_usage() @ U₀ := "nc peer-review-paper <paper.tex> <spec.n> [--commit <40-hex>] [--no-pdf] [--pdf-out <path>]"
 
-paper_command__loop_180(no_pdf, i, commit, tex, md, pdf_out, title, n, args, exporting) := match (i < n) {
+paper_command__loop_180(no_pdf, i, commit, tex, md, pdf_out, title, n, args, exporting) @ ↑(↑(U₀)) := match (i < n) {
   true => {
     _pg2149 := vec_get(args, i)
     _pg2150 := (!exporting && (_pg2149 == "--no-pdf"))
@@ -6135,9 +6231,9 @@ paper_command__loop_180(no_pdf, i, commit, tex, md, pdf_out, title, n, args, exp
             match _pg2160 {
               true => {
                 paper_command_fail(("missing value for " + _pg2149), exporting)
-                nil
+                __pack(0, 0)
               }
-              false => nil
+              false => __pack(0, 0)
             }
             _pg2161 := vec_get(args, (i + 1))
             _pg2170 := match (_pg2149 == "--commit") {
@@ -6145,9 +6241,9 @@ paper_command__loop_180(no_pdf, i, commit, tex, md, pdf_out, title, n, args, exp
                 match !paper_sha(_pg2161) {
                   true => {
                     paper_command_fail(("--commit must be a 40-hex SHA: " + _pg2161), exporting)
-                    nil
+                    __pack(0, 0)
                   }
-                  false => nil
+                  false => __pack(0, 0)
                 }
                 _pg2162 := [_pg2161, tex, md, pdf_out, title]
                 _pg2162
@@ -6202,7 +6298,7 @@ paper_command__loop_180(no_pdf, i, commit, tex, md, pdf_out, title, n, args, exp
   false => [no_pdf, i, commit, tex, md, pdf_out, title]
 }
 
-paper_command(args, exporting) := {
+paper_command(args, exporting) @ ↑(↑(U₀)) := {
   _pg2176 := vec_len(args)
   _pg2177 := match exporting {
     true => 3
@@ -6246,16 +6342,16 @@ paper_command(args, exporting) := {
       _pg2196 := match exporting {
         true => {
           paper_command_fail("Usage: nc export-paper <spec.n> -o <out.tex> [--md <out.md>] [--commit <sha>] [--title <title>]", true)
-          nil
+          __pack(0, 0)
         }
         false => {
           paper_fail(("Usage: " + paper_review_usage()))
-          nil
+          __pack(0, 0)
         }
       }
       _pg2196
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg2198 := (_pg2195 && {
     _pg2197 := ((_pg2193 == _pg2190) || (_pg2193 == _pg2185))
@@ -6264,17 +6360,17 @@ paper_command(args, exporting) := {
   match _pg2198 {
     true => {
       paper_fail("PDF output path must differ from the source paths")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg2199 := read_file(_pg2185)
   match is_nil(_pg2199) {
     true => {
       paper_command_fail(("cannot read " + _pg2185), exporting)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg2201 := match exporting {
     true => ""
@@ -6286,16 +6382,16 @@ paper_command(args, exporting) := {
   match is_nil(_pg2201) {
     true => {
       paper_fail(("cannot read " + _pg2190))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   match !exporting {
     true => {
       paper_link_audit(_pg2201, _pg2190, _pg2189)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg2202 := paper_kernel(_pg2185, exporting)
   _pg2203 := vec_get(_pg2202, 2)
@@ -6313,9 +6409,9 @@ paper_command(args, exporting) := {
       match _pg2208 {
         true => {
           paper_command_fail("source, TeX and Markdown paths must differ", true)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg2209 := paper_source_url(_pg2185, _pg2189)
       _pg2210 := vec_get(_pg2202, 0)
@@ -6335,9 +6431,9 @@ paper_command(args, exporting) := {
       match !_pg2218 {
         true => {
           paper_command_fail(("cannot write " + _pg2190), true)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg2221 := ((_pg2191 != "") && {
         _pg2219 := vec_get(_pg2216, 1)
@@ -6347,9 +6443,9 @@ paper_command(args, exporting) := {
       match _pg2221 {
         true => {
           paper_command_fail(("cannot write " + _pg2191), true)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       print((((("[PAPER EXPORT] " + _pg2185) + " -> ") + _pg2190) + _pg2207))
       _pg2214
@@ -6376,29 +6472,29 @@ paper_command(args, exporting) := {
       match (_pg2228 != "") {
         true => {
           paper_fail(_pg2228)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       match _pg2188 {
         true => {
           print("[PDF AUDIT] Skipped by --no-pdf")
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       print(("[PEER REVIEW PASSED] " + _pg2190))
       _pg2194
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-sha256_rotr(word, count) := u64_band(u64_bor(u64_shr(word, count), u64_shl(word, (32 - count))), 4294967295)
+sha256_rotr(word, count) @ U₀ := u64_band(u64_bor(u64_shr(word, count), u64_shl(word, (32 - count))), 4294967295)
 
-sha256_xor3(a, b, c) := u64_bxor(u64_bxor(a, b), c)
+sha256_xor3(a, b, c) @ U₀ := u64_bxor(u64_bxor(a, b), c)
 
-sha256_hex__loop_184(i, k, constants, w) := match (i < 64) {
+sha256_hex__loop_184(i, k, constants, w) @ ↑(U₀) := match (i < 64) {
   true => {
     vec_push(k, u64_from_str(("0x" + str_slice(constants, (i * 8), ((i + 1) * 8)))))
     vec_push(w, 0)
@@ -6407,12 +6503,12 @@ sha256_hex__loop_184(i, k, constants, w) := match (i < 64) {
   false => i
 }
 
-sha256_hex__loop_185(padded, shift, len) := match (shift >= 0) {
+sha256_hex__loop_185(padded, shift, len) @ ↑(U₀) := match (shift >= 0) {
   true => sha256_hex__loop_185((padded + str_from_byte(u64_band(u64_shr((len * 8), shift), 255))), (shift - 8), len)
   false => [padded, shift]
 }
 
-sha256_hex__loop_187(i, offset, w, padded) := match (i < 16) {
+sha256_hex__loop_187(i, offset, w, padded) @ ↑(↑(U₀)) := match (i < 16) {
   true => {
     _pg2229 := (offset + (i * 4))
     vec_set(w, i, ((((str_byte_at(padded, _pg2229) * 16777216) + (str_byte_at(padded, (_pg2229 + 1)) * 65536)) + (str_byte_at(padded, (_pg2229 + 2)) * 256)) + str_byte_at(padded, (_pg2229 + 3))))
@@ -6421,7 +6517,7 @@ sha256_hex__loop_187(i, offset, w, padded) := match (i < 16) {
   false => i
 }
 
-sha256_hex__loop_188(i, w) := match (i < 64) {
+sha256_hex__loop_188(i, w) @ ↑(↑(U₀)) := match (i < 64) {
   true => {
     _pg2230 := vec_get(w, (i - 15))
     _pg2231 := vec_get(w, (i - 2))
@@ -6433,7 +6529,7 @@ sha256_hex__loop_188(i, w) := match (i < 64) {
   false => i
 }
 
-sha256_hex__loop_189(h, g, f, e, d, c, b, a, i, k, w) := match (i < 64) {
+sha256_hex__loop_189(h, g, f, e, d, c, b, a, i, k, w) @ ↑(↑(U₀)) := match (i < 64) {
   true => {
     _pg2234 := vec_get(k, i)
     _pg2235 := vec_get(w, i)
@@ -6443,7 +6539,7 @@ sha256_hex__loop_189(h, g, f, e, d, c, b, a, i, k, w) := match (i < 64) {
   false => [h, g, f, e, d, c, b, a, i]
 }
 
-sha256_hex__loop_190(i, state, words) := match (i < 8) {
+sha256_hex__loop_190(i, state, words) @ ↑(↑(U₀)) := match (i < 8) {
   true => {
     _pg2237 := vec_get(state, i)
     _pg2238 := vec_get(words, i)
@@ -6453,7 +6549,7 @@ sha256_hex__loop_190(i, state, words) := match (i < 8) {
   false => i
 }
 
-sha256_hex__loop_186(i, offset, padded, w, state, k) := match (offset < str_len(padded)) {
+sha256_hex__loop_186(i, offset, padded, w, state, k) @ ↑(↑(U₀)) := match (offset < str_len(padded)) {
   true => {
     _pg2239 := sha256_hex__loop_187(0, offset, w, padded)
     sha256_hex__loop_188(_pg2239, w)
@@ -6482,7 +6578,7 @@ sha256_hex__loop_186(i, offset, padded, w, state, k) := match (offset < str_len(
   false => [i, offset]
 }
 
-sha256_hex__loop_193(digest, shift, state, i, hex) := match (shift >= 0) {
+sha256_hex__loop_193(digest, shift, state, i, hex) @ ↑(↑(U₀)) := match (shift >= 0) {
   true => {
     _pg2259 := vec_get(state, i)
     _pg2260 := u64_band(u64_shr(_pg2259, shift), 15)
@@ -6491,7 +6587,7 @@ sha256_hex__loop_193(digest, shift, state, i, hex) := match (shift >= 0) {
   false => [digest, shift]
 }
 
-sha256_hex__loop_192(shift, digest, i, state, hex) := match (i < 8) {
+sha256_hex__loop_192(shift, digest, i, state, hex) @ ↑(↑(U₀)) := match (i < 8) {
   true => {
     _pg2261 := sha256_hex__loop_193(digest, 28, state, i, hex)
     _pg2262 := vec_get(_pg2261, 0)
@@ -6501,7 +6597,7 @@ sha256_hex__loop_192(shift, digest, i, state, hex) := match (i < 8) {
   false => [shift, digest, i]
 }
 
-sha256_hex(bytes) := {
+sha256_hex(bytes) @ ↑(↑(U₀)) := {
   _pg2264 := [u64_from_str("0x6a09e667"), u64_from_str("0xbb67ae85"), u64_from_str("0x3c6ef372"), u64_from_str("0xa54ff53a"), u64_from_str("0x510e527f"), u64_from_str("0x9b05688c"), u64_from_str("0x1f83d9ab"), u64_from_str("0x5be0cd19")]
   _pg2265 := str_len(bytes)
   _pg2266 := vec_new()
@@ -6521,7 +6617,7 @@ sha256_hex(bytes) := {
   _pg2275
 }
 
-syntax_unit(mode) := {
+syntax_unit(mode) @ ↑(U₀) := {
   _pg2276 := []
   _pg2277 := p_new(_pg2276)
   vec_push(_pg2277, mode)
@@ -6530,14 +6626,14 @@ syntax_unit(mode) := {
   _pg2277
 }
 
-check_syntax_unit(shared) := {
+check_syntax_unit(shared) @ ↑(↑(U₀)) := {
   _pg2279 := vec_get(shared, 5)
   _pg2280 := vec_get(shared, 9)
   check_match_domains(_pg2279, _pg2280, 0)
   check_universe(shared)
 }
 
-parse_source_unit__loop_198(i, items, graph) := {
+parse_source_unit__loop_198(i, items, graph) @ ↑(↑(U₀)) := {
   _pg2281 := vec_len(items)
   match (i < _pg2281) {
     true => {
@@ -6546,9 +6642,9 @@ parse_source_unit__loop_198(i, items, graph) := {
         TopFn(_pg2283, _, _) => {
           _pg2284 := map_new()
           map_set(graph, _pg2283, _pg2284)
-          nil
+          __pack(0, 0)
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
       parse_source_unit__loop_198((i + 1), items, graph)
     }
@@ -6556,7 +6652,7 @@ parse_source_unit__loop_198(i, items, graph) := {
   }
 }
 
-parse_source_unit(src, strict_path, shared, docs) := {
+parse_source_unit(src, strict_path, shared, docs) @ ↑(↑(U₀)) := {
   _pg2285 := pg_is_port_graph_source(src)
   match _pg2285 {
     true => {
@@ -6588,7 +6684,7 @@ parse_source_unit(src, strict_path, shared, docs) := {
   }
 }
 
-load_mixed_program_items__loop_200(text_1d, has_1d, i, sources, pg_batches) := {
+load_mixed_program_items__loop_200(text_1d, has_1d, i, sources, pg_batches) @ ↑(↑(U₀)) := {
   _pg2298 := vec_len(sources)
   match (i < _pg2298) {
     true => {
@@ -6597,9 +6693,9 @@ load_mixed_program_items__loop_200(text_1d, has_1d, i, sources, pg_batches) := {
       match is_nil(_pg2300) {
         true => {
           arm_error(("cannot read " + _pg2299))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg2301 := pg_is_port_graph_source(_pg2300)
       _pg2306 := match _pg2301 {
@@ -6626,7 +6722,7 @@ load_mixed_program_items__loop_200(text_1d, has_1d, i, sources, pg_batches) := {
   }
 }
 
-load_mixed_program_items__loop_202(ei, items, seen_enums) := {
+load_mixed_program_items__loop_202(ei, items, seen_enums) @ ↑(↑(U₀)) := {
   _pg2309 := vec_len(items)
   match (ei < _pg2309) {
     true => {
@@ -6634,9 +6730,9 @@ load_mixed_program_items__loop_202(ei, items, seen_enums) := {
       match _pg2310 {
         TopEnum(_pg2311, _) => {
           map_set(seen_enums, _pg2311, true)
-          nil
+          __pack(0, 0)
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
       load_mixed_program_items__loop_202((ei + 1), items, seen_enums)
     }
@@ -6644,7 +6740,7 @@ load_mixed_program_items__loop_202(ei, items, seen_enums) := {
   }
 }
 
-load_mixed_program_items__loop_204(ji, batch, seen_enums, items) := {
+load_mixed_program_items__loop_204(ji, batch, seen_enums, items) @ ↑(↑(U₀)) := {
   _pg2312 := vec_len(batch)
   match (ji < _pg2312) {
     true => {
@@ -6666,9 +6762,9 @@ load_mixed_program_items__loop_204(ji, batch, seen_enums, items) := {
       match !_pg2318 {
         true => {
           vec_push(items, _pg2313)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       load_mixed_program_items__loop_204((ji + 1), batch, seen_enums, items)
     }
@@ -6676,7 +6772,7 @@ load_mixed_program_items__loop_204(ji, batch, seen_enums, items) := {
   }
 }
 
-load_mixed_program_items__loop_203(bi, pg_batches, seen_enums, items) := {
+load_mixed_program_items__loop_203(bi, pg_batches, seen_enums, items) @ ↑(↑(U₀)) := {
   _pg2319 := vec_len(pg_batches)
   match (bi < _pg2319) {
     true => {
@@ -6688,7 +6784,7 @@ load_mixed_program_items__loop_203(bi, pg_batches, seen_enums, items) := {
   }
 }
 
-load_mixed_program_items(sources, runtime) := {
+load_mixed_program_items(sources, runtime) @ ↑(↑(U₀)) := {
   _pg2321 := vec_new()
   _pg2329 := match (runtime != "") {
     true => {
@@ -6696,9 +6792,9 @@ load_mixed_program_items(sources, runtime) := {
       match is_nil(_pg2322) {
         true => {
           arm_error(("cannot read native runtime " + runtime))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg2323 := pg_is_port_graph_source(_pg2322)
       _pg2327 := match _pg2323 {
@@ -6742,7 +6838,7 @@ load_mixed_program_items(sources, runtime) := {
   _pg2337
 }
 
-append_items(items, more, i) := {
+append_items(items, more, i) @ ↑(↑(U₀)) := {
   _pg2339 := vec_len(more)
   _pg2340 := match (i < _pg2339) {
     true => UnitMore
@@ -6755,30 +6851,30 @@ append_items(items, more, i) := {
       vec_push(items, _pg2341)
       append_items(items, more, (i + 1))
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
 }
 
-read_unit_file(path, shared) := {
+read_unit_file(path, shared) @ ↑(↑(U₀)) := {
   _pg2342 := read_file(path)
   _pg2343 := is_nil(_pg2342)
   match (_pg2343 == true) {
     true => {
       arm_error(("cannot read " + path))
-      nil
+      __pack(0, 0)
     }
     false => {
       _pg2344 := match (_pg2343 == false) {
-        true => nil
-        false => nil
+        true => __pack(0, 0)
+        false => __pack(0, 0)
       }
       _pg2344
     }
   }
-  parse_source_unit(_pg2342, path, shared, nil)
+  parse_source_unit(_pg2342, path, shared, __pack(0, 0))
 }
 
-read_unit_inputs(paths, i, shared, items) := {
+read_unit_inputs(paths, i, shared, items) @ ↑(↑(U₀)) := {
   _pg2345 := vec_len(paths)
   _pg2346 := match (i < _pg2345) {
     true => UnitMore
@@ -6792,31 +6888,15 @@ read_unit_inputs(paths, i, shared, items) := {
       append_items(items, _pg2348, 0)
       read_unit_inputs(paths, (i + 1), shared, items)
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
 }
 
-strict_no_if(mode) := ((mode == "--no-if") || (mode == "--graded-io"))
+strict_no_if(mode) @ U₀ := ((mode == "--no-if") || (mode == "--graded-io"))
 
-runtime_syntax_mode(runtime, mode) := {
-  _pg2349 := (strict_no_if(mode) && (runtime != ""))
-  match _pg2349 {
-    true => match (runtime == arm64_default_runtime()) {
-      true => "--pure-morphisms"
-      false => {
-        _pg2350 := ["/bin/test", runtime, "-ef", arm64_default_runtime()]
-        _pg2351 := rt_run_process(_pg2350)
-        match (_pg2351 == 0) {
-          true => "--pure-morphisms"
-          false => mode
-        }
-      }
-    }
-    false => mode
-  }
-}
+runtime_syntax_mode(runtime, mode) @ U₀ := mode
 
-strict_program_items(paths, runtime, mode) := {
+strict_program_items(paths, runtime, mode) @ ↑(↑(U₀)) := {
   _pg2352 := runtime_syntax_mode(runtime, mode)
   _pg2353 := syntax_unit(_pg2352)
   _pg2356 := match (runtime == "") {
@@ -6835,7 +6915,7 @@ strict_program_items(paths, runtime, mode) := {
   _pg2356
 }
 
-compile_options(args, i, paths, output, runtime, strict, runtime_flag) := {
+compile_options(args, i, paths, output, runtime, strict, runtime_flag) @ ↑(↑(U₀)) := {
   _pg2357 := vec_len(args)
   _pg2358 := match (i < _pg2357) {
     true => UnitMore
@@ -6913,11 +6993,11 @@ compile_options(args, i, paths, output, runtime, strict, runtime_flag) := {
       }
       compile_options(args, _pg2371, paths, _pg2379, _pg2381, _pg2376, runtime_flag)
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
 }
 
-compile_c_inputs(paths, output, rt_path, strict) := {
+compile_c_inputs(paths, output, rt_path, strict) @ ↑(↑(U₀)) := {
   _pg2383 := ((output == "") || {
     _pg2382 := vec_len(paths)
     (_pg2382 == 0)
@@ -6929,13 +7009,14 @@ compile_c_inputs(paths, output, rt_path, strict) := {
     }
     false => 0
   }
+  _pg2384_rt := cap_default_runtime_for_paths(paths, "")
   _pg2387 := match (strict == "") {
     true => {
-      _pg2385 := cap_load_mixed_c(paths, "")
+      _pg2385 := cap_load_mixed_c(paths, _pg2384_rt)
       _pg2385
     }
     false => {
-      _pg2386 := cap_strict_program_items_c(paths, "", strict)
+      _pg2386 := cap_strict_program_items_c(paths, _pg2384_rt, strict)
       _pg2386
     }
   }
@@ -6947,7 +7028,7 @@ compile_c_inputs(paths, output, rt_path, strict) := {
   }
 }
 
-collect_source_text(paths, i, text) := {
+collect_source_text(paths, i, text) @ ↑(↑(U₀)) := {
   _pg2390 := vec_len(paths)
   _pg2391 := match (i < _pg2390) {
     true => UnitMore
@@ -6971,11 +7052,11 @@ collect_source_text(paths, i, text) := {
       }
       collect_source_text(paths, (i + 1), _pg2394)
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
 }
 
-check_inputs(paths, i, loaded, spaces, defs, data_reg, shared) := {
+check_inputs(paths, i, loaded, spaces, defs, data_reg, shared) @ ↑(↑(U₀)) := {
   _pg2396 := vec_len(paths)
   _pg2397 := match (i < _pg2396) {
     true => UnitMore
@@ -6988,11 +7069,11 @@ check_inputs(paths, i, loaded, spaces, defs, data_reg, shared) := {
       load_spec_unit(_pg2398, "", loaded, spaces, defs, data_reg, shared)
       check_inputs(paths, (i + 1), loaded, spaces, defs, data_reg, shared)
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
 }
 
-check_command(paths, strict, cad) := {
+check_command(paths, strict, cad) @ ↑(↑(U₀)) := {
   _pg2399 := vec_len(paths)
   _pg2400 := (strict != "")
   match (_pg2399 == 0) {
@@ -7006,48 +7087,40 @@ check_command(paths, strict, cad) := {
   _pg2403 := vec_new()
   _pg2404 := map_new()
   _pg2405 := map_new()
-  _pg2407 := match (strict != "") {
-    true => {
-      _pg2406 := syntax_unit(strict)
-      _pg2406
-    }
-    false => nil
-  }
+  _pg2407 := syntax_unit(strict)
   _pg2408 := vec_get(paths, 0)
   preload_ftn_unit(_pg2408, _pg2402, _pg2403, _pg2404, _pg2405, _pg2407)
   cap_check_inputs(paths, 0, _pg2402, _pg2403, _pg2404, _pg2405, _pg2407)
-  match (_pg2400 == true) {
+  _pg2409_chu := match (_pg2400 == true) {
+    true => check_syntax_unit(_pg2407)
+    false => check_universe(_pg2407)
+  }
+  match ((!cad) && (_pg2409_chu > 0)) {
     true => {
-      check_syntax_unit(_pg2407)
-      nil
+      print((("  [PROVED | ChuUniv  ] " + int_to_str(_pg2409_chu)) + " annotated := maps verified against FTN/CAP Chu universe cumulativity (↑-escalation impossible)"))
+      __pack(0, 0)
     }
-    false => {
-      _pg2409 := match (_pg2400 == false) {
-        true => nil
-        false => nil
-      }
-      _pg2409
-    }
+    false => __pack(0, 0)
   }
   eval_all_spaces(_pg2403, _pg2404, _pg2405, cad)
 }
 
-arm64_default_runtime() := "compiler/lib/core.n"
+arm64_default_runtime() @ U₀ := "compiler/lib/core.n"
 
-arm64_image(sources, runtime) := arm64_target_image(sources, runtime, "darwin")
+arm64_image(sources, runtime) @ ↑(↑(U₀)) := arm64_target_image(sources, runtime, "darwin")
 
-arm64_target_image(sources, runtime, target) := {
+arm64_target_image(sources, runtime, target) @ ↑(↑(U₀)) := {
   _pg2410 := cap_load_mixed_program_items(sources, runtime, target)
   emit_arm64_target(_pg2410, target)
 }
 
-arm64_work_dir(output) := {
+arm64_work_dir(output) @ ↑(↑(U₀)) := {
   _pg2411 := dir_of_path(output)
   _pg2412 := rt_process_id()
   arm64_work_dir_scan(output, (((_pg2411 + ".nc-arm64.") + int_to_str(_pg2412)) + "."), 0)
 }
 
-arm64_work_dir_scan(output, prefix, i) := match (i < 128) {
+arm64_work_dir_scan(output, prefix, i) @ ↑(↑(U₀)) := match (i < 128) {
   true => {
     _pg2413 := (prefix + int_to_str(i))
     _pg2414 := rt_mkdir(_pg2413, 448)
@@ -7056,7 +7129,7 @@ arm64_work_dir_scan(output, prefix, i) := match (i < 128) {
       false => match (_pg2414 != 1) {
         true => {
           arm_error(("cannot create temporary directory next to " + output))
-          nil
+          __pack(0, 0)
         }
         false => arm64_work_dir_scan(output, prefix, (i + 1))
       }
@@ -7064,13 +7137,13 @@ arm64_work_dir_scan(output, prefix, i) := match (i < 128) {
   }
   false => {
     arm_error(("cannot create temporary directory next to " + output))
-    nil
+    __pack(0, 0)
   }
 }
 
-arm64_write_signed(path, image) := arm64_write_signed_with(path, image, "")
+arm64_write_signed(path, image) @ ↑(↑(U₀)) := arm64_write_signed_with(path, image, "")
 
-arm64_write_signed_with(path, image, entitlements) := {
+arm64_write_signed_with(path, image, entitlements) @ ↑(↑(U₀)) := {
   _pg2415 := write_file(path, image)
   match !_pg2415 {
     true => ("cannot write " + path)
@@ -7084,9 +7157,9 @@ arm64_write_signed_with(path, image, entitlements) := {
             true => {
               vec_push(_pg2417, "--entitlements")
               vec_push(_pg2417, entitlements)
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           vec_push(_pg2417, "--")
           vec_push(_pg2417, path)
@@ -7108,9 +7181,9 @@ arm64_write_signed_with(path, image, entitlements) := {
   }
 }
 
-arm64_hv_entitlements() := ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" + "<plist version=\"1.0\"><dict><key>com.apple.security.hypervisor</key><true/></dict></plist>\n")
+arm64_hv_entitlements() @ ↑(U₀) := ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" + "<plist version=\"1.0\"><dict><key>com.apple.security.hypervisor</key><true/></dict></plist>\n")
 
-arm64_stage_image(pending, image, work, target) := match (target == "hv-host") {
+arm64_stage_image(pending, image, work, target) @ ↑(↑(U₀)) := match (target == "hv-host") {
   true => {
     _pg2421 := (work + "/entitlements.plist")
     _pg2422 := write_file(_pg2421, arm64_hv_entitlements())
@@ -7136,7 +7209,7 @@ arm64_stage_image(pending, image, work, target) := match (target == "hv-host") {
   }
 }
 
-arm64_publish(output, image, target) := {
+arm64_publish(output, image, target) @ ↑(↑(U₀)) := {
   _pg2426 := arm64_work_dir(output)
   _pg2427 := (_pg2426 + "/image")
   _pg2428 := arm64_stage_image(_pg2427, image, _pg2426, target)
@@ -7153,14 +7226,14 @@ arm64_publish(output, image, target) := {
   match (_pg2431 != "") {
     true => {
       arm_error(_pg2431)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-arm64_build_hv(args) := {
+arm64_build_hv(args) @ ↑(↑(U₀)) := {
   _pg2432 := arm64_default_runtime()
   _pg2433 := vec_len(args)
   _pg2435 := ((_pg2433 != 4) || {
@@ -7194,14 +7267,14 @@ arm64_build_hv(args) := {
   arm64_publish(_pg2445, _pg2444, "hv-host")
 }
 
-x86_64_write_elf(output, image) := cap_write_elf_atomic(output, image)
+x86_64_write_elf(output, image) @ ↑(↑(U₀)) := cap_write_elf_atomic(output, image)
 
-x86_64_source_image(sources, runtime) := {
+x86_64_source_image(sources, runtime) @ ↑(↑(U₀)) := {
   _pg2446 := cap_load_mixed_x86(sources, runtime)
   emit_x86_64_elf(_pg2446)
 }
 
-x86_64_build(args) := {
+x86_64_build(args) @ ↑(↑(U₀)) := {
   _pg2447 := vec_new()
   _pg2448 := compile_options(args, 2, _pg2447, "", "", "", "--runtime")
   match _pg2448 {
@@ -7234,11 +7307,11 @@ x86_64_build(args) := {
       }
       x86_64_write_elf(_pg2450, _pg2460)
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
 }
 
-x86_64_build_hv(args) := {
+x86_64_build_hv(args) @ ↑(↑(U₀)) := {
   _pg2461 := arm64_default_runtime()
   _pg2462 := vec_len(args)
   _pg2464 := ((_pg2462 != 4) || {
@@ -7264,16 +7337,16 @@ x86_64_build_hv(args) := {
   x86_64_write_elf(_pg2472, _pg2471)
 }
 
-arm64_compile_guest(args) := {
+arm64_compile_guest(args) @ ↑(↑(U₀)) := {
   _pg2473 := vec_new()
   _pg2474 := compile_options(args, 2, _pg2473, "", "", "", "")
   match _pg2474 {
     Inputs(_pg2475, _pg2476, _, _pg2477) => arm64_guest_inputs(_pg2475, _pg2476, _pg2477)
-    _ => nil
+    _ => __pack(0, 0)
   }
 }
 
-arm64_guest_inputs(paths, output, mode) := {
+arm64_guest_inputs(paths, output, mode) @ ↑(↑(U₀)) := {
   _pg2478 := vec_len(paths)
   _pg2479 := ((_pg2478 != 1) || (output == ""))
   match _pg2479 {
@@ -7298,16 +7371,16 @@ arm64_guest_inputs(paths, output, mode) := {
   arm64_publish(output, _pg2485, "guest")
 }
 
-arm64_compile(args, signed) := {
+arm64_compile(args, signed) @ ↑(↑(U₀)) := {
   _pg2486 := vec_new()
   _pg2487 := compile_options(args, 2, _pg2486, "", "", "", "--runtime")
   match _pg2487 {
     Inputs(_pg2488, _pg2489, _pg2490, _pg2491) => arm64_compile_inputs(_pg2488, _pg2489, _pg2490, _pg2491, signed)
-    _ => nil
+    _ => __pack(0, 0)
   }
 }
 
-arm64_compile_inputs(sources, output, runtime_arg, strict, signed) := {
+arm64_compile_inputs(sources, output, runtime_arg, strict, signed) @ ↑(↑(U₀)) := {
   _pg2493 := ((output == "") || {
     _pg2492 := vec_len(sources)
     (_pg2492 == 0)
@@ -7351,17 +7424,17 @@ arm64_compile_inputs(sources, output, runtime_arg, strict, signed) := {
       match !_pg2503 {
         true => {
           arm_error(("cannot write " + output))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
-      nil
+      __pack(0, 0)
     }
     false => arm64_publish(output, _pg2502, "darwin")
   }
 }
 
-arm64_bootstrap__loop_219(i, sources, command) := {
+arm64_bootstrap__loop_219(i, sources, command) @ ↑(↑(U₀)) := {
   _pg2504 := vec_len(sources)
   match (i < _pg2504) {
     true => {
@@ -7373,26 +7446,29 @@ arm64_bootstrap__loop_219(i, sources, command) := {
   }
 }
 
-arm64_bootstrap__loop_218(failure, stage, stages, runtime, sources) := {
+arm64_bootstrap__loop_218(failure, stage, stages, runtime, sources, graded) @ ↑(↑(U₀)) := {
   _pg2506 := ((stage < 3) && (failure == ""))
   match _pg2506 {
     true => {
       _pg2507 := vec_get(stages, (stage - 1))
       _pg2508 := vec_get(stages, stage)
-      _pg2509 := [_pg2507, "compile-arm64", "-o", _pg2508, "--runtime", runtime]
+      _pg2509 := match graded {
+        true => [_pg2507, "compile-arm64", "--graded-io", "-o", _pg2508, "--runtime", runtime]
+        false => [_pg2507, "compile-arm64", "-o", _pg2508, "--runtime", runtime]
+      }
       arm64_bootstrap__loop_219(0, sources, _pg2509)
       _pg2510 := rt_run_process(_pg2509)
       _pg2511 := match (_pg2510 != 0) {
         true => (((("stage" + int_to_str((stage + 1))) + " build failed (status ") + int_to_str(_pg2510)) + ")")
         false => failure
       }
-      arm64_bootstrap__loop_218(_pg2511, (stage + 1), stages, runtime, sources)
+      arm64_bootstrap__loop_218(_pg2511, (stage + 1), stages, runtime, sources, graded)
     }
     false => [failure, stage]
   }
 }
 
-arm64_bootstrap__loop_220(stage, stages) := {
+arm64_bootstrap__loop_220(stage, stages) @ ↑(↑(U₀)) := {
   _pg2512 := vec_len(stages)
   match (stage < _pg2512) {
     true => {
@@ -7404,44 +7480,57 @@ arm64_bootstrap__loop_220(stage, stages) := {
   }
 }
 
-arm64_bootstrap(args) := {
-  _pg2514 := arm64_default_runtime()
-  _pg2515 := vec_len(args)
-  _pg2517 := ((_pg2515 == 4) && {
-    _pg2516 := vec_get(args, 2)
-    (_pg2516 == "-o")
-  })
-  _pg2519 := (_pg2517 && {
-    _pg2518 := vec_get(args, 3)
-    (_pg2518 != "")
-  })
-  _pg2523 := match _pg2519 {
-    true => {
-      _pg2520 := vec_get(args, 3)
-      _pg2520
-    }
-    false => {
-      _pg2521 := vec_len(args)
-      _pg2522 := match (_pg2521 != 2) {
+arm64_bootstrap_parse_args(args, i, n, out_path, graded) @ ↑(↑(U₀)) := match (i >= n) {
+  true => [out_path, graded]
+  false => {
+    cur := vec_get(args, i)
+    match (cur == "--graded-io") {
+      true => arm64_bootstrap_parse_args(args, (i + 1), n, out_path, true)
+      false => match ((cur == "-o") && ((i + 1) < n)) {
         true => {
-          arm_error("usage: nc bootstrap-arm64 [-o <out>]")
-          "/tmp/nc-arm64"
+          nxt := vec_get(args, (i + 1))
+          match (nxt != "") {
+            true => arm64_bootstrap_parse_args(args, (i + 2), n, nxt, graded)
+            false => {
+              print("⊥ ∂Cmd[--graded-io | -o <out>]")
+              exit_code(1)
+              [out_path, graded]
+            }
+          }
         }
-        false => "/tmp/nc-arm64"
+        false => {
+          print("⊥ ∂Cmd[--graded-io | -o <out>]")
+          exit_code(1)
+          [out_path, graded]
+        }
       }
-      _pg2522
     }
   }
+}
+
+arm64_bootstrap(args) @ ↑(↑(U₀)) := {
+  _pg2514 := arm64_default_runtime()
+  _pg2515 := vec_len(args)
+  _pg2523_pair := arm64_bootstrap_parse_args(args, 2, _pg2515, "/tmp/nc-arm64", false)
+  _pg2523 := vec_get(_pg2523_pair, 0)
+  _pg2523_graded := vec_get(_pg2523_pair, 1)
   _pg2524 := rt_is_darwin_arm64()
   match !_pg2524 {
     true => {
       arm_error("bootstrap-arm64 requires Apple Silicon macOS")
-      nil
+      0
     }
-    false => nil
+    false => 0
   }
   _pg2525 := cap_bootstrap_sources()
-  _pg2526 := arm64_image(_pg2525, _pg2514)
+  strict_program_items(_pg2525, _pg2514, "--graded-io")
+  _pg2526 := match _pg2523_graded {
+    true => {
+      _pg2526_items := cap_strict_program_items_darwin(_pg2525, _pg2514, "--graded-io")
+      emit_arm64_target(_pg2526_items, "darwin")
+    }
+    false => arm64_image(_pg2525, _pg2514)
+  }
   _pg2527 := dir_of_path(_pg2523)
   _pg2529 := ((_pg2527 == "/tmp/nc-bin/") && {
     _pg2528 := rt_mkdir("/tmp/nc-bin", 493)
@@ -7450,15 +7539,15 @@ arm64_bootstrap(args) := {
   match _pg2529 {
     true => {
       arm_error("cannot create /tmp/nc-bin")
-      nil
+      0
     }
-    false => nil
+    false => 0
   }
   _pg2530 := arm64_work_dir(_pg2523)
   _pg2531 := [(_pg2530 + "/stage1"), (_pg2530 + "/stage2"), (_pg2530 + "/stage3")]
   _pg2532 := vec_get(_pg2531, 0)
   _pg2533 := arm64_write_signed(_pg2532, _pg2526)
-  _pg2534 := arm64_bootstrap__loop_218(_pg2533, 1, _pg2531, _pg2514, _pg2525)
+  _pg2534 := arm64_bootstrap__loop_218(_pg2533, 1, _pg2531, _pg2514, _pg2525, _pg2523_graded)
   _pg2535 := vec_get(_pg2534, 0)
   vec_get(_pg2534, 1)
   _pg2551 := match (_pg2535 == "") {
@@ -7505,16 +7594,16 @@ arm64_bootstrap(args) := {
   match (_pg2552 != "") {
     true => {
       arm_error(_pg2552)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   print(("SHA-256 " + _pg2553))
   print(("Native fixed point verified: stage1 == stage2 == stage3 -> " + _pg2523))
-  nil
+  __pack(0, 0)
 }
 
-main__loop_223(out_file, i, print_axioms, spec_path, n, args) := match (i < n) {
+main__loop_223(out_file, i, print_axioms, spec_path, n, args) @ ↑(↑(U₀)) := match (i < n) {
   true => {
     _pg2554 := vec_get(args, i)
     match (_pg2554 == "-o") {
@@ -7523,9 +7612,9 @@ main__loop_223(out_file, i, print_axioms, spec_path, n, args) := match (i < n) {
           true => {
             eprint("Missing output path after -o")
             exit_code(1)
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         _pg2555 := vec_get(args, (i + 1))
         main__loop_223(_pg2555, (i + 2), print_axioms, spec_path, n, args)
@@ -7539,7 +7628,7 @@ main__loop_223(out_file, i, print_axioms, spec_path, n, args) := match (i < n) {
   false => [out_file, i, print_axioms, spec_path]
 }
 
-main__loop_225(out_file, i, spec_path, n, args) := match (i < n) {
+main__loop_225(out_file, i, spec_path, n, args) @ ↑(↑(U₀)) := match (i < n) {
   true => {
     _pg2556 := vec_get(args, i)
     match (_pg2556 == "-o") {
@@ -7548,9 +7637,9 @@ main__loop_225(out_file, i, spec_path, n, args) := match (i < n) {
           true => {
             eprint("Missing output path after -o")
             exit_code(1)
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         _pg2557 := vec_get(args, (i + 1))
         main__loop_225(_pg2557, (i + 2), spec_path, n, args)
@@ -7561,57 +7650,49 @@ main__loop_225(out_file, i, spec_path, n, args) := match (i < n) {
   false => [out_file, i, spec_path]
 }
 
-main() := {
+nc_cmd_hole_1d_u0() @ U₀ := "⊥ ∂Cmd[check | compile | compile-nc | compile-arm64 | build-x86_64 | build-hv | build-hv-x86_64 | bootstrap-arm64 | project-ast | export-lean]"
+
+nc_is_known_subcmd_u0(cmd) @ U₀ := (((((((((((((((((((cmd == "export-paper") || (cmd == "peer-review-paper")) || (cmd == "emit-arm64")) || (cmd == "compile-arm64")) || (cmd == "compile-hv")) || (cmd == "build-hv")) || (cmd == "build-x86_64")) || (cmd == "build-hv-x86_64")) || (cmd == "compile-nc")) || (cmd == "lift-port-graph")) || (cmd == "decompile")) || (cmd == "project-ast")) || (cmd == "bootstrap-arm64")) || (cmd == "compile")) || (cmd == "check")) || (cmd == "cad-json")) || (cmd == "export-lean")) || (cmd == "lean")) || ((cmd == "export-tex-table") || (cmd == "check-tex")))
+
+main() @ ↑(↑(U₀)) := {
   _pg2558 := cli_args()
   _pg2559 := vec_len(_pg2558)
-  _pg2562 := ((_pg2559 < 2) || {
-    _pg2561 := ((_pg2559 < 3) && {
-      _pg2560 := vec_get(_pg2558, 1)
-      (_pg2560 != "bootstrap-arm64")
-    })
-    _pg2561
-  })
-  match _pg2562 {
+  match (_pg2559 < 2) {
     true => {
-      print("N Self-Hosted Compiler & Continuous Quaternionic CAD Prover (nc)")
-      print("Usage:")
-      print("  nc compile [--pure-morphisms | --no-if | --graded-io] <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]")
-      print("  nc emit-arm64 <in.n> [in2.n ...] -o <unsigned-mach-o> [--runtime <runtime.n>]")
-      print("  nc compile-arm64 [--pure-morphisms | --no-if | --graded-io] <in.n> [in2.n ...] -o <executable> [--runtime <runtime.n>]")
-      print("  nc compile-hv [--pure-morphisms | --no-if | --graded-io] <src.n> -o <guest.bin>")
-      print("  nc build-hv -o <nc-hv>")
-      print("  nc build-x86_64 [--pure-morphisms | --no-if | --graded-io] <in.n> [in2.n ...] -o <elf64> [--runtime <runtime.n>]")
-      print("  nc build-hv-x86_64 -o <n3-hv-x86_64>")
-      print("  nc compile-nc <in.n> -o <out.nc>")
-      print("  nc decompile <in.nc> -o <out.n>")
-      print("  nc lift-port-graph <in.n> -o <out.nc>")
-      print("  nc bootstrap-arm64 [-o <out>]")
-      print("  nc check [--pure-morphisms | --no-if | --graded-io] <spec.n> [spec2.n ...]")
-      print("  nc cad-json <spec.n>")
-      print("  nc export-lean <spec.n> -o <out.lean> [--print-axioms]")
-      print("  nc lean <spec.n> [-o <out.lean>] [--print-axioms]")
-      print("  nc export-tex-table <spec.n> [-o <out.tex>]")
-      print("  nc check-tex <paper.tex> <spec.n>")
-      print("  nc export-paper <spec.n> -o <out.tex> [--md <out.md>] [--commit <sha>] [--title <title>]")
-      print(("  " + paper_review_usage()))
+      print(nc_cmd_hole_1d_u0())
       exit_code(1)
-      nil
+      0
     }
-    false => nil
+    false => 0
   }
   _pg2563 := vec_get(_pg2558, 1)
+  match !nc_is_known_subcmd_u0(_pg2563) {
+    true => {
+      print(nc_cmd_hole_1d_u0())
+      exit_code(1)
+      0
+    }
+    false => match ((_pg2559 < 3) && (_pg2563 != "bootstrap-arm64")) {
+      true => {
+        print("⊥ ∂Cmd[<in.n>]")
+        exit_code(1)
+        0
+      }
+      false => 0
+    }
+  }
   _pg2564 := ((_pg2563 == "export-paper") || (_pg2563 == "peer-review-paper"))
   match _pg2564 {
     true => {
       paper_command(_pg2558, (_pg2563 == "export-paper"))
-      nil
+      __pack(0, 0)
     }
     false => {
       _pg2565 := ((_pg2563 == "emit-arm64") || (_pg2563 == "compile-arm64"))
       _pg2632 := match _pg2565 {
         true => {
           arm64_compile(_pg2558, (_pg2563 == "compile-arm64"))
-          nil
+          __pack(0, 0)
         }
         false => {
           _pg2566 := ((_pg2563 == "compile-hv") || (_pg2563 == "build-hv"))
@@ -7621,15 +7702,15 @@ main() := {
               _pg2569 := match (_pg2567 == true) {
                 true => {
                   arm64_build_hv(_pg2558)
-                  nil
+                  __pack(0, 0)
                 }
                 false => {
                   _pg2568 := match (_pg2567 == false) {
                     true => {
                       arm64_compile_guest(_pg2558)
-                      nil
+                      __pack(0, 0)
                     }
-                    false => nil
+                    false => __pack(0, 0)
                   }
                   _pg2568
                 }
@@ -7640,30 +7721,35 @@ main() := {
               _pg2630 := match (_pg2563 == "build-x86_64") {
                 true => {
                   x86_64_build(_pg2558)
-                  nil
+                  __pack(0, 0)
                 }
                 false => {
                   _pg2629 := match (_pg2563 == "build-hv-x86_64") {
                     true => {
                       x86_64_build_hv(_pg2558)
-                      nil
+                      __pack(0, 0)
                     }
                     false => {
                       _pg2628 := match ((_pg2563 == "compile-nc") || (_pg2563 == "lift-port-graph")) {
                         true => {
                           pg_lift_command(_pg2558)
-                          nil
+                          __pack(0, 0)
                         }
                         false => match (_pg2563 == "decompile") {
                           true => {
                             pg_decompile_command(_pg2558)
-                            nil
+                            __pack(0, 0)
                           }
-                          false => {
+                          false => match (_pg2563 == "project-ast") {
+                            true => {
+                              pg_project_ast_command(_pg2558)
+                              __pack(0, 0)
+                            }
+                            false => {
                             _pg2627 := match (_pg2563 == "bootstrap-arm64") {
                             true => {
                               arm64_bootstrap(_pg2558)
-                              nil
+                              __pack(0, 0)
                             }
                             false => {
                               _pg2626 := match (_pg2563 == "compile") {
@@ -7673,9 +7759,9 @@ main() := {
                                   _pg2576 := match _pg2571 {
                                     Inputs(_pg2572, _pg2573, _pg2574, _pg2575) => {
                                       compile_c_inputs(_pg2572, _pg2573, _pg2574, _pg2575)
-                                      nil
+                                      __pack(0, 0)
                                     }
-                                    _ => nil
+                                    _ => __pack(0, 0)
                                   }
                                   _pg2576
                                 }
@@ -7688,9 +7774,9 @@ main() := {
                                       _pg2582 := match _pg2579 {
                                         Inputs(_pg2580, _, _, _pg2581) => {
                                           check_command(_pg2580, _pg2581, (_pg2563 == "cad-json"))
-                                          nil
+                                          __pack(0, 0)
                                         }
-                                        _ => nil
+                                        _ => __pack(0, 0)
                                       }
                                       _pg2582
                                     }
@@ -7707,9 +7793,9 @@ main() := {
                                             true => {
                                               eprint("Missing <spec.n> input file")
                                               exit_code(1)
-                                              nil
+                                              __pack(0, 0)
                                             }
-                                            false => nil
+                                            false => __pack(0, 0)
                                           }
                                           _pg2588 := map_new()
                                           map_set(_pg2588, "$leanDocs", true)
@@ -7724,9 +7810,9 @@ main() := {
                                             true => {
                                               eprint(((("Lean export aborted: " + int_to_str(_pg2593)) + " kernel / FTN-guard failures in ") + _pg2587))
                                               exit_code(1)
-                                              nil
+                                              __pack(0, 0)
                                             }
-                                            false => nil
+                                            false => __pack(0, 0)
                                           }
                                           _pg2594 := export_lean_module(_pg2587, _pg2589, _pg2590, _pg2586)
                                           _pg2595 := vec_get(_pg2594, 0)
@@ -7739,16 +7825,16 @@ main() := {
                                                 true => {
                                                   eprint(("Cannot write output Lean file: " + _pg2585))
                                                   exit_code(1)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
-                                                false => nil
+                                                false => __pack(0, 0)
                                               }
                                               print((((((((("[LEAN 4 EXPORT] " + _pg2587) + " -> ") + _pg2585) + " (") + int_to_str(_pg2596)) + " theorems, ") + int_to_str(_pg2597)) + " CAD probes)"))
-                                              nil
+                                              __pack(0, 0)
                                             }
                                             false => {
                                               print(str_slice(_pg2595, 0, (str_len(_pg2595) - 1)))
-                                              nil
+                                              __pack(0, 0)
                                             }
                                           }
                                           _pg2599
@@ -7764,9 +7850,9 @@ main() := {
                                                 true => {
                                                   eprint("Missing <spec.n> input file")
                                                   exit_code(1)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
-                                                false => nil
+                                                false => __pack(0, 0)
                                               }
                                               _pg2603 := map_new()
                                               _pg2604 := vec_new()
@@ -7780,9 +7866,9 @@ main() := {
                                                 true => {
                                                   eprint(((("TeX table export aborted: " + int_to_str(_pg2608)) + " unexpected kernel failures in ") + _pg2602))
                                                   exit_code(1)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
-                                                false => nil
+                                                false => __pack(0, 0)
                                               }
                                               _pg2609 := emit_tex_table(_pg2602, _pg2607)
                                               _pg2610 := vec_get(_pg2607, 1)
@@ -7794,16 +7880,16 @@ main() := {
                                                     true => {
                                                       eprint(("Cannot write output TeX file: " + _pg2601))
                                                       exit_code(1)
-                                                      nil
+                                                      __pack(0, 0)
                                                     }
-                                                    false => nil
+                                                    false => __pack(0, 0)
                                                   }
                                                   print((((((((("[TEX TABLE EXPORT] " + _pg2602) + " -> ") + _pg2601) + " (") + int_to_str(_pg2610)) + " proved declarations, ") + int_to_str(_pg2611)) + " probes)"))
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
                                                 false => {
                                                   print(_pg2609)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
                                               }
                                               _pg2613
@@ -7815,9 +7901,9 @@ main() := {
                                                     true => {
                                                       eprint("Usage: nc check-tex <paper.tex> <spec.n>")
                                                       exit_code(1)
-                                                      nil
+                                                      __pack(0, 0)
                                                     }
-                                                    false => nil
+                                                    false => __pack(0, 0)
                                                   }
                                                   _pg2614 := vec_get(_pg2558, 2)
                                                   _pg2615 := vec_get(_pg2558, 3)
@@ -7833,17 +7919,17 @@ main() := {
                                                     true => {
                                                       eprint(((("TeX sync check aborted: " + int_to_str(_pg2621)) + " unexpected kernel failures in ") + _pg2615))
                                                       exit_code(1)
-                                                      nil
+                                                      __pack(0, 0)
                                                     }
-                                                    false => nil
+                                                    false => __pack(0, 0)
                                                   }
                                                   check_tex_citations(_pg2614, _pg2615, _pg2620)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
                                                 false => {
-                                                  eprint(("Unknown command: " + _pg2563))
+                                                  print(nc_cmd_hole_1d_u0())
                                                   exit_code(1)
-                                                  nil
+                                                  0
                                                 }
                                               }
                                               _pg2622
@@ -7862,6 +7948,7 @@ main() := {
                             }
                           }
                             _pg2627
+                            }
                           }
                         }
                       }
@@ -7880,5 +7967,5 @@ main() := {
       _pg2632
     }
   }
-  nil
+  __pack(0, 0)
 }

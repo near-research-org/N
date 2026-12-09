@@ -1,0 +1,1245 @@
+# Modified Hypermedia — Co-Inductive (State', UI') = F_v(State, UI) Engine,
+# Chu '-' Contact-Dot Interaction, q_1 ⊗ q_2 Gesture Solver, Offline Sealed
+# Stage Sync & Stratified U_0 vs ↑(U_0) Atomic Capability Versioning
+#
+# Stage-13 constructive runtime contract anchored to hypermedia/HATEOAS.n
+# (Modified_Hypermedia_Theorem, Laws 3 & 4) and compiler/CAP.n.
+
+use "hypermedia/HATEOAS.n"
+use "hypermedia/lib/hq_dots.n"
+use "hypermedia/lib/derivatives.n"
+
+theory Hypermedia_Engine_Contract(stage 13) {
+  reflect eng_ref_master from Modified_Hypermedia_Theorem.modified_hypermedia_theorem
+  reflect eng_ref_law3 from Modified_Hypermedia_Theorem.law3_coinductive_hypermedia_closure
+  reflect eng_ref_law4 from Modified_Hypermedia_Theorem.law4_stratified_atomic_versioning
+  reflect eng_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+
+  record Hypermedia_Engine_Anchors : U(0) {
+    hmMaster : cad_prop("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"),
+    hmLaw3 : cad_prop("Modified_Hypermedia_Theorem.law3_coinductive_hypermedia_closure"),
+    hmLaw4 : cad_prop("Modified_Hypermedia_Theorem.law4_stratified_atomic_versioning"),
+    capMaster : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")
+  }
+
+  # Co-inductive sensitivity witness: identical State with distinct UI focus produces distinct next State'
+  def eng_coinductive_model : Pi(_ : Nat) => Pi(_ : Bool) => Nat = lam(st) => lam(ui_focus) => bool_ind(lam(_) => Nat, ui_focus, succ(st), succ(succ(st)))
+
+  theorem eng_coinductive_ui_sensitivity : Eq(Bool, cap_nat_eq_bool(eng_coinductive_model(zero, btrue), eng_coinductive_model(zero, bfalse)), bfalse) = refl
+
+  # Unoffered Chu '-' action refutation leaves State identically unchanged
+  def eng_guarded_transition : Pi(S : U(0)) => Pi(_ : Bool) => Pi(_ : S) => Pi(_ : S) => S = lam(S) => lam(offered) => lam(s_cur) => lam(s_next) => bool_ind(lam(_) => S, offered, s_next, s_cur)
+
+  theorem eng_unoffered_action_preserves_state : Pi(S : U(0)) => Pi(s_cur : S) => Pi(s_next : S) => Eq(S, eng_guarded_transition(S, bfalse, s_cur, s_next), s_cur) = lam(S) => lam(s_cur) => lam(s_next) => refl
+
+  # Sealed lower stages s < t remain immutable across offline partition frontier writes (CAP Law 2)
+  theorem eng_offline_sealed_stage_immutable : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t : Nat) => Pi(patch : Pi(_ : K) => V) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Pi(h_lt : LT(s, t)) => Eq(V, ephemeral_write(K, V, t, patch, H, s, k), H(s, k)) = lam(K) => lam(V) => lam(s) => lam(t) => lam(patch) => lam(H) => lam(k) => lam(h_lt) => ephemeral_write_seals_lower(K, V, t, patch, H, s, k, h_lt)
+
+  # Capability-pinned client refutes unauthorized UI law hot-swap when witness mismatch
+  def eng_version_gate : Pi(_ : Bool) => Pi(_ : Bool) => Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(is_pinned) => lam(wit_ok) => lam(cur_v) => lam(new_v) => bool_ind(lam(_) => Nat, is_pinned, bool_ind(lam(_) => Nat, wit_ok, new_v, cur_v), new_v)
+
+  theorem eng_unpinned_hotswaps_live : Pi(cur_v : Nat) => Pi(new_v : Nat) => Pi(wit_ok : Bool) => Eq(Nat, eng_version_gate(bfalse, wit_ok, cur_v, new_v), new_v) = lam(cur_v) => lam(new_v) => lam(wit_ok) => refl
+
+  theorem eng_pinned_refutes_unauthorized_rugpull : Pi(cur_v : Nat) => Pi(new_v : Nat) => Eq(Nat, eng_version_gate(btrue, bfalse, cur_v, new_v), cur_v) = lam(cur_v) => lam(new_v) => refl
+
+  unconditional theorem engine_contract_soundness : Sig(_ : Hypermedia_Engine_Anchors) => Sig(_ : Eq(Bool, cap_nat_eq_bool(eng_coinductive_model(zero, btrue), eng_coinductive_model(zero, bfalse)), bfalse)) => Sig(_ : Pi(S : U(0)) => Pi(s_cur : S) => Pi(s_next : S) => Eq(S, eng_guarded_transition(S, bfalse, s_cur, s_next), s_cur)) => Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t : Nat) => Pi(patch : Pi(_ : K) => V) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Pi(h_lt : LT(s, t)) => Eq(V, ephemeral_write(K, V, t, patch, H, s, k), H(s, k))) => Sig(_ : Pi(cur_v : Nat) => Pi(new_v : Nat) => Pi(wit_ok : Bool) => Eq(Nat, eng_version_gate(bfalse, wit_ok, cur_v, new_v), new_v)) => Pi(cur_v : Nat) => Pi(new_v : Nat) => Eq(Nat, eng_version_gate(btrue, bfalse, cur_v, new_v), cur_v) = dpair(Hypermedia_Engine_Anchors { hmMaster = cad_wit("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"), hmLaw3 = cad_wit("Modified_Hypermedia_Theorem.law3_coinductive_hypermedia_closure"), hmLaw4 = cad_wit("Modified_Hypermedia_Theorem.law4_stratified_atomic_versioning"), capMaster = cad_wit("Modified_CAP_Theorem.modified_cap_theorem") }, dpair(eng_coinductive_ui_sensitivity, dpair(eng_unoffered_action_preserves_state, dpair(eng_offline_sealed_stage_immutable, dpair(eng_unpinned_hotswaps_live, eng_pinned_refutes_unauthorized_rugpull)))))
+
+  probe_paradox eng_pinned_rugpull_blocked : Eq(Nat, eng_version_gate(btrue, bfalse, zero, succ(zero)), succ(zero)) = refl
+  probe_paradox eng_stage13_girard_blocked.{u} : U(u) = U(u)
+  probe_lob eng_stage13_lob_blocked from Hypermedia_Engine_Contract.engine_contract_soundness
+}
+
+# ---------------------------------------------------------------------------
+# 1. Core Hypermedia Application State, Live UI 1-Jets & Sealed Stage Ledger
+# ---------------------------------------------------------------------------
+
+enum MotionPreset {
+  PresetSettling
+  PresetSpring3D
+  PresetOrbitLoop
+  PresetSnap
+}
+
+enum SealedStageEntry {
+  SealedStageEntry(stage_id, action_tag, counter_val, version_v, offline_flag, prev_digest, digest)
+}
+
+enum AppState {
+  AppState(counter_val, selected_obj, thread_items, motion_preset, stage_s, offline, version_v, pinned_cap_v, rig_rot_q, rig_scale, rig_trans)
+}
+
+enum UiNodeJet {
+  UiNodeJet(node_id, label, icon_name, action_tag, enabled, jet, color)
+}
+
+enum LiveUI {
+  LiveUI(focused_hole_id, node_jets, poly_tree, offered_holes, last_diff_depth, last_diff_path, sim_time)
+}
+
+enum HyperSystem {
+  HyperSystem(state, ui, sealed_ledger)
+}
+
+enum GestureDelta {
+  GestureDelta(translation, scale_ratio, rotation_q, rotation_angle_rad)
+}
+
+enum EngineOutcome {
+  EngineOk(sys, matched_hole, diff_depth, diff_path, summary)
+  ErrUnofferedAction(sys, attempted_action, reason)
+  ErrPinnedVersionRefuted(sys, current_v, attempted_v, pinned_v, provided_witness_v)
+}
+
+# Field accessors (@ U₀)
+eng_sys_state(sys) @ U₀ := match sys {
+  HyperSystem(st, _, _) => st
+}
+
+eng_sys_ui(sys) @ U₀ := match sys {
+  HyperSystem(_, ui, _) => ui
+}
+
+eng_sys_ledger(sys) @ U₀ := match sys {
+  HyperSystem(_, _, led) => led
+}
+
+eng_state_counter(st) @ U₀ := match st {
+  AppState(c, _, _, _, _, _, _, _, _, _, _) => c
+}
+
+eng_state_selected(st) @ U₀ := match st {
+  AppState(_, sel, _, _, _, _, _, _, _, _, _) => sel
+}
+
+eng_state_thread(st) @ U₀ := match st {
+  AppState(_, _, th, _, _, _, _, _, _, _, _) => th
+}
+
+eng_state_preset(st) @ U₀ := match st {
+  AppState(_, _, _, pr, _, _, _, _, _, _, _) => pr
+}
+
+eng_state_stage(st) @ U₀ := match st {
+  AppState(_, _, _, _, s, _, _, _, _, _, _) => s
+}
+
+eng_state_offline(st) @ U₀ := match st {
+  AppState(_, _, _, _, _, off, _, _, _, _, _) => off
+}
+
+eng_state_version(st) @ U₀ := match st {
+  AppState(_, _, _, _, _, _, v, _, _, _, _) => v
+}
+
+eng_state_pinned_cap(st) @ U₀ := match st {
+  AppState(_, _, _, _, _, _, _, pv, _, _, _) => pv
+}
+
+eng_state_rig_rot(st) @ U₀ := match st {
+  AppState(_, _, _, _, _, _, _, _, rq, _, _) => rq
+}
+
+eng_state_rig_scale(st) @ U₀ := match st {
+  AppState(_, _, _, _, _, _, _, _, _, sc, _) => sc
+}
+
+eng_state_rig_trans(st) @ U₀ := match st {
+  AppState(_, _, _, _, _, _, _, _, _, _, tr) => tr
+}
+
+eng_ui_focus_id(ui) @ U₀ := match ui {
+  LiveUI(fid, _, _, _, _, _, _) => fid
+}
+
+eng_ui_jets(ui) @ U₀ := match ui {
+  LiveUI(_, jets, _, _, _, _, _) => jets
+}
+
+eng_ui_tree(ui) @ U₀ := match ui {
+  LiveUI(_, _, tr, _, _, _, _) => tr
+}
+
+eng_ui_holes(ui) @ U₀ := match ui {
+  LiveUI(_, _, _, hs, _, _, _) => hs
+}
+
+eng_ui_diff_depth(ui) @ U₀ := match ui {
+  LiveUI(_, _, _, _, dd, _, _) => dd
+}
+
+eng_ui_diff_path(ui) @ U₀ := match ui {
+  LiveUI(_, _, _, _, _, dp, _) => dp
+}
+
+eng_ui_time(ui) @ U₀ := match ui {
+  LiveUI(_, _, _, _, _, _, t) => t
+}
+
+eng_node_id(nj) @ U₀ := match nj {
+  UiNodeJet(nid, _, _, _, _, _, _) => nid
+}
+
+eng_node_label(nj) @ U₀ := match nj {
+  UiNodeJet(_, lbl, _, _, _, _, _) => lbl
+}
+
+eng_node_icon(nj) @ U₀ := match nj {
+  UiNodeJet(_, _, ic, _, _, _, _) => ic
+}
+
+eng_node_action(nj) @ U₀ := match nj {
+  UiNodeJet(_, _, _, act, _, _, _) => act
+}
+
+eng_node_enabled(nj) @ U₀ := match nj {
+  UiNodeJet(_, _, _, _, en, _, _) => en
+}
+
+eng_node_jet(nj) @ U₀ := match nj {
+  UiNodeJet(_, _, _, _, _, j, _) => j
+}
+
+eng_node_color(nj) @ U₀ := match nj {
+  UiNodeJet(_, _, _, _, _, _, col) => col
+}
+
+# ---------------------------------------------------------------------------
+# 2. Sealed Stage Digest Chain (CAP Law 2 Immutability Across Partitions)
+# ---------------------------------------------------------------------------
+
+eng_fnv_mask() @ U₀ := 4611686018427387903
+
+eng_fnv_mix(h, v) @ U₀ := {
+  x := __i_xor(h, (v + 31))
+  __i_and(((x * 1099511628211) + 1469598103934665603), eng_fnv_mask())
+}
+
+eng_fnv_str_loop(s, i, n, h) @ U₀ := match (i >= n) {
+  true => h
+  _ => eng_fnv_str_loop(s, (i + 1), n, eng_fnv_mix(h, str_byte_at(s, i)))
+}
+
+eng_stage_digest(prev_digest, stage_id, action_tag, counter_val, version_v, offline_flag) @ U₀ := {
+  h0 := eng_fnv_mix(1469598103934665603, prev_digest)
+  h1 := eng_fnv_mix(h0, stage_id)
+  h2 := eng_fnv_str_loop(action_tag, 0, str_len(action_tag), h1)
+  h3 := eng_fnv_mix(h2, counter_val)
+  h4 := eng_fnv_mix(h3, version_v)
+  off_i := match offline_flag {
+    true => 1
+    _ => 0
+  }
+  eng_fnv_mix(h4, off_i)
+}
+
+eng_ledger_last_digest(ledger) @ U₀ := {
+  n := vec_len(ledger)
+  match (n <= 0) {
+    true => 1469598103934665603
+    _ => match hm_vget(ledger, (n - 1)) {
+      SealedStageEntry(_, _, _, _, _, _, d) => d
+    }
+  }
+}
+
+eng_append_sealed_stage(ledger, stage_id, action_tag, counter_val, version_v, offline_flag) @ ↑(U₀) := {
+  out := vec_clone(ledger)
+  prev_d := eng_ledger_last_digest(out)
+  d := eng_stage_digest(prev_d, stage_id, action_tag, counter_val, version_v, offline_flag)
+  vec_push(out, SealedStageEntry(stage_id, action_tag, counter_val, version_v, offline_flag, prev_d, d))
+  out
+}
+
+eng_verify_ledger_loop(ledger, i, n, expected_prev) @ U₀ := match (i >= n) {
+  true => true
+  _ => match hm_vget(ledger, i) {
+    SealedStageEntry(sid, act, cval, vv, off, prev_d, d) => {
+      recomp := eng_stage_digest(expected_prev, sid, act, cval, vv, off)
+      match (((sid == i) && (prev_d == expected_prev)) && (d == recomp)) {
+        true => eng_verify_ledger_loop(ledger, (i + 1), n, d)
+        _ => false
+      }
+    }
+  }
+}
+
+# Verifies cryptographic/structural chain integrity across all sealed stages 0..stage_s-1
+engine_verify_sealed_ledger(sys) @ U₀ := {
+  led := eng_sys_ledger(sys)
+  eng_verify_ledger_loop(led, 0, vec_len(led), 1469598103934665603)
+}
+
+eng_ledger_prefix_matches_loop(old_led, new_led, i, n_old) @ U₀ := match (i >= n_old) {
+  true => true
+  _ => match hm_vget(old_led, i) {
+    SealedStageEntry(s1, a1, c1, v1, o1, p1, d1) => match hm_vget(new_led, i) {
+      SealedStageEntry(s2, a2, c2, v2, o2, p2, d2) => {
+        ok := (((((((s1 == s2) && (a1 == a2)) && (c1 == c2)) && (v1 == v2)) && (o1 == o2)) && (p1 == p2)) && (d1 == d2))
+        match ok {
+          true => eng_ledger_prefix_matches_loop(old_led, new_led, (i + 1), n_old)
+          _ => false
+        }
+      }
+    }
+  }
+}
+
+# Verifies that every sealed stage s < n_old in old_ledger is 100% immutable in new_ledger
+engine_sealed_prefix_immutable(old_sys, new_sys) @ U₀ := {
+  old_led := eng_sys_ledger(old_sys)
+  new_led := eng_sys_ledger(new_sys)
+  n_old := vec_len(old_led)
+  match (vec_len(new_led) < n_old) {
+    true => false
+    _ => eng_ledger_prefix_matches_loop(old_led, new_led, 0, n_old)
+  }
+}
+
+# ---------------------------------------------------------------------------
+# 3. Motion Presets & Co-Inductive UI Laws F_v1 (Spatial Stack) and F_v2 (Orbital Ring)
+# ---------------------------------------------------------------------------
+
+eng_preset_name(p) @ U₀ := match p {
+  PresetSettling => "Settling"
+  PresetSpring3D => "Spring3D"
+  PresetOrbitLoop => "OrbitLoop"
+  PresetSnap => "Snap"
+}
+
+eng_next_preset(p) @ ↑(U₀) := match p {
+  PresetSettling => PresetSpring3D
+  PresetSpring3D => PresetOrbitLoop
+  PresetOrbitLoop => PresetSnap
+  PresetSnap => PresetSettling
+}
+
+eng_preset_xi(preset, version_v) @ ↑(U₀) := match preset {
+  PresetSettling => match (version_v == 2) {
+    true => hq_xi_make(hm_f_rat(48, 10), hm_f0(), hm_f0(), hm_f_rat(35, 100))
+    _ => hq_xi_make(hm_f_rat(55, 10), hm_f0(), hm_f0(), hm_f0())
+  }
+  PresetSpring3D => match (version_v == 2) {
+    true => hq_xi_make(hm_f_rat(28, 10), hm_f_rat(14, 10), hm_f_rat(46, 10), hm_f_rat(18, 10))
+    _ => hq_xi_make(hm_f_rat(32, 10), hm_f_rat(16, 10), hm_f_rat(42, 10), hm_f_rat(11, 10))
+  }
+  PresetOrbitLoop => hq_xi_make(hm_f0(), hm_f0(), hm_f_rat(24, 10), hm_f_rat(9, 10))
+  PresetSnap => hq_xi_make(hm_f_int(2000), hm_f0(), hm_f0(), hm_f0())
+}
+
+eng_find_prev_jet_loop(jets, i, n, target_id) @ ↑(U₀) := match (i >= n) {
+  true => HmNone
+  _ => {
+    nj := hm_vget(jets, i)
+    match (eng_node_id(nj) == target_id) {
+      true => HmSome(eng_node_jet(nj))
+      _ => eng_find_prev_jet_loop(jets, (i + 1), n, target_id)
+    }
+  }
+}
+
+# Seamless C^1 jet continuity: preserves live (q, dq) if node already exists in UI, else spawns cleanly!
+eng_materialize_node(prev_jets, nid, label, icon_name, action_tag, enabled, q_target, xi, color) @ ↑(U₀) := {
+  found := eng_find_prev_jet_loop(prev_jets, 0, vec_len(prev_jets), nid)
+  next_jet := match found {
+    HmSome(old_j) => hq_jet_retarget(old_j, q_target, xi)
+    HmNone => hq_jet_stationary(q_target, xi)
+  }
+  UiNodeJet(nid, label, icon_name, action_tag, enabled, next_jet, color)
+}
+
+eng_pill_color(nid, focused_id, version_v) @ ↑(U₀) := match (nid == focused_id) {
+  true => HqColor(255, 212, 74)
+  _ => match (version_v == 2) {
+    true => match (nid == 107) {
+      true => HqColor(244, 114, 255)
+      _ => HqColor(82, 224, 255)
+    }
+    _ => HqColor(76, 186, 255)
+  }
+}
+
+# Target 3D dot Quat(r*, cx*, cy*, cz*) for pill k (0..5 in v1, 0..6 in v2)
+# Notice how UI focus_id directly modulates target radius r* and hyperplane depth cz*!
+eng_pill_target_v1(idx, nid, focused_id) @ ↑(U₀) := {
+  is_foc := (nid == focused_id)
+  r := match is_foc {
+    true => hm_f_rat(54, 100)
+    _ => hm_f_rat(42, 100)
+  }
+  cx := match is_foc {
+    true => hm_f_rat(-225, 100)
+    _ => hm_f_rat(-255, 100)
+  }
+  cy := __f_sub(hm_f_rat(205, 100), __f_mul(__f_from_i(idx), hm_f_rat(82, 100)))
+  cz := match is_foc {
+    true => hm_f_rat(65, 100)
+    _ => hm_f_rat(20, 100)
+  }
+  Quat(r, cx, cy, cz)
+}
+
+eng_pill_target_v2(idx, total_n, nid, focused_id) @ ↑(U₀) := {
+  is_foc := (nid == focused_id)
+  ang := __f_sub(__f_mul(hm_two_pi(), __f_div(__f_from_i(idx), __f_from_i(total_n))), hm_half_pi())
+  r := match is_foc {
+    true => hm_f_rat(56, 100)
+    _ => hm_f_rat(44, 100)
+  }
+  rad_xy := match is_foc {
+    true => hm_f_rat(275, 100)
+    _ => hm_f_rat(250, 100)
+  }
+  cx := __f_mul(rad_xy, hm_cos(ang))
+  cy := __f_mul(__f_mul(rad_xy, hm_f_rat(78, 100)), hm_sin(ang))
+  cz_base := __f_mul(hm_f_rat(55, 100), hm_sin(__f_add(ang, hm_f_rat(7, 10))))
+  cz := match is_foc {
+    true => __f_add(cz_base, hm_f_rat(45, 100))
+    _ => cz_base
+  }
+  Quat(r, cx, cy, cz)
+}
+
+# Hurwitz 6-vertex 3D crystal vertices transformed by state's rig SE(3) + scale
+eng_crystal_local_vertex(k) @ ↑(U₀) := match (k == 0) {
+  true => Quat(hm_f0(), hm_f1(), hm_f0(), hm_f0())
+  _ => match (k == 1) {
+    true => Quat(hm_f0(), hm_f_neg1(), hm_f0(), hm_f0())
+    _ => match (k == 2) {
+      true => Quat(hm_f0(), hm_f0(), hm_f1(), hm_f0())
+      _ => match (k == 3) {
+        true => Quat(hm_f0(), hm_f0(), hm_f_neg1(), hm_f0())
+        _ => match (k == 4) {
+          true => Quat(hm_f0(), hm_f0(), hm_f0(), hm_f1())
+          _ => Quat(hm_f0(), hm_f0(), hm_f0(), hm_f_neg1())
+        }
+      }
+    }
+  }
+}
+
+eng_append_crystal_jets(prev_jets, st, version_v, xi, k, out) @ ↑(U₀) := match (k >= 6) {
+  true => out
+  _ => {
+    nid := (201 + k)
+    lv := hq_scale(eng_crystal_local_vertex(k), __f_mul(hm_f_rat(115, 100), eng_state_rig_scale(st)))
+    center_off := match (version_v == 2) {
+      true => Quat(hm_f0(), hm_f0(), hm_f_rat(-10, 100), hm_f0())
+      _ => Quat(hm_f0(), hm_f_rat(105, 100), hm_f_rat(-20, 100), hm_f0())
+    }
+    tr := hq_add(center_off, eng_state_rig_trans(st))
+    pose := dq_from_rot_trans(eng_state_rig_rot(st), hq_x(tr), hq_y(tr), hq_z(tr))
+    wv := dq_transform_vec3(pose, hq_x(lv), hq_y(lv), hq_z(lv))
+    v_rad := __f_mul(hm_f_rat(24, 100), hm_f_clamp(eng_state_rig_scale(st), hm_f_rat(6, 10), hm_f_rat(18, 10)))
+    q_targ := Quat(v_rad, hq_x(wv), hq_y(wv), hq_z(wv))
+    col := match (k < 2) {
+      true => HqColor(255, 118, 136)
+      _ => match (k < 4) {
+        true => HqColor(110, 242, 178)
+        _ => HqColor(148, 168, 255)
+      }
+    }
+    vec_push(out, eng_materialize_node(prev_jets, nid, ("CrystalV" + int_to_str(k)), "", "", false, q_targ, xi, col))
+    eng_append_crystal_jets(prev_jets, st, version_v, xi, (k + 1), out)
+  }
+}
+
+eng_atom_from_node(nj) @ ↑(U₀) := UiAtom(
+  eng_node_id(nj),
+  eng_node_label(nj),
+  jet_q(eng_node_jet(nj)),
+  eng_node_action(nj),
+  eng_node_enabled(nj)
+)
+
+# Balanced Polynomial UI Tree (⊤_0, ⊥, ⊗, ⊕) so McBride ∂UI diffs have depth O(log N) << N!
+eng_build_poly_tree_v1(nodes, offline) @ ↑(U₀) := {
+  # Left action subtree: ((101 ⊗ 102) ⊗ (103 ⊗ 104)) ⊗ (105 ⊗ 106)
+  p12 := UiTensor(eng_atom_from_node(hm_vget(nodes, 0)), eng_atom_from_node(hm_vget(nodes, 1)))
+  p34 := UiTensor(eng_atom_from_node(hm_vget(nodes, 2)), eng_atom_from_node(hm_vget(nodes, 3)))
+  p56 := UiTensor(eng_atom_from_node(hm_vget(nodes, 4)), eng_atom_from_node(hm_vget(nodes, 5)))
+  actions_sub := UiPlus(0, UiTensor(UiTensor(p12, p34), p56))
+  # Right 3D rig + status subtree (uses ⊤_0 and ⊥ explicitly for partition badge!)
+  c01 := UiTensor(eng_atom_from_node(hm_vget(nodes, 6)), eng_atom_from_node(hm_vget(nodes, 7)))
+  c23 := UiTensor(eng_atom_from_node(hm_vget(nodes, 8)), eng_atom_from_node(hm_vget(nodes, 9)))
+  c45 := UiTensor(eng_atom_from_node(hm_vget(nodes, 10)), eng_atom_from_node(hm_vget(nodes, 11)))
+  net_branch := match offline {
+    true => UiPlus(1, UiTop0)
+    _ => UiPlus(0, UiTop0)
+  }
+  rig_sub := UiTensor(UiTensor(c01, UiTensor(c23, c45)), UiTensor(eng_atom_from_node(hm_vget(nodes, 12)), net_branch))
+  UiTensor(actions_sub, rig_sub)
+}
+
+eng_build_poly_tree_v2(nodes, offline) @ ↑(U₀) := {
+  # Version 2 switches outer action coproduct to UiPlus(1, ...) and adds minted ↑ hole 107!
+  p12 := UiTensor(eng_atom_from_node(hm_vget(nodes, 0)), eng_atom_from_node(hm_vget(nodes, 1)))
+  p34 := UiTensor(eng_atom_from_node(hm_vget(nodes, 2)), eng_atom_from_node(hm_vget(nodes, 3)))
+  p56 := UiTensor(eng_atom_from_node(hm_vget(nodes, 4)), eng_atom_from_node(hm_vget(nodes, 5)))
+  p7 := UiTensor(eng_atom_from_node(hm_vget(nodes, 6)), UiBot0)
+  actions_sub := UiPlus(1, UiTensor(UiTensor(p12, p34), UiTensor(p56, p7)))
+  c01 := UiTensor(eng_atom_from_node(hm_vget(nodes, 7)), eng_atom_from_node(hm_vget(nodes, 8)))
+  c23 := UiTensor(eng_atom_from_node(hm_vget(nodes, 9)), eng_atom_from_node(hm_vget(nodes, 10)))
+  c45 := UiTensor(eng_atom_from_node(hm_vget(nodes, 11)), eng_atom_from_node(hm_vget(nodes, 12)))
+  net_branch := match offline {
+    true => UiPlus(1, UiTop0)
+    _ => UiPlus(0, UiTop0)
+  }
+  rig_sub := UiTensor(UiTensor(c01, UiTensor(c23, c45)), UiTensor(eng_atom_from_node(hm_vget(nodes, 13)), net_branch))
+  UiTensor(actions_sub, rig_sub)
+}
+
+# Materializes UI' under law F_v1 (Spatial Stack) or F_v2 (Orbital Radial Ring),
+# carrying live (q, dq) 1-jets from prev_ui with C^1 velocity continuity!
+eng_eval_ui_law(st, prev_ui) @ ↑(U₀) := {
+  vv := eng_state_version(st)
+  foc := eng_ui_focus_id(prev_ui)
+  prev_jets := eng_ui_jets(prev_ui)
+  xi := eng_preset_xi(eng_state_preset(st), vv)
+  nodes := vec_new()
+  cnt_lbl := ("Pulse +" + int_to_str(eng_state_counter(st)))
+  pr_lbl := ("Xi:" + eng_preset_name(eng_state_preset(st)))
+  rig_lbl := ("Rig#" + int_to_str(eng_state_selected(st)))
+  match (vv == 2) {
+    false => {
+      vec_push(nodes, eng_materialize_node(prev_jets, 101, cnt_lbl, "Play", "inc_counter", true, eng_pill_target_v1(0, 101, foc), xi, eng_pill_color(101, foc, 1)))
+      vec_push(nodes, eng_materialize_node(prev_jets, 102, pr_lbl, "Sync", "cycle_preset", true, eng_pill_target_v1(1, 102, foc), xi, eng_pill_color(102, foc, 1)))
+      vec_push(nodes, eng_materialize_node(prev_jets, 103, rig_lbl, "Pin", "select_object", true, eng_pill_target_v1(2, 103, foc), xi, eng_pill_color(103, foc, 1)))
+      vec_push(nodes, eng_materialize_node(prev_jets, 104, "Send Note", "Send", "send_note", true, eng_pill_target_v1(3, 104, foc), xi, eng_pill_color(104, foc, 1)))
+      vec_push(nodes, eng_materialize_node(prev_jets, 105, "Focus dUI", "Sync", "focus_next", true, eng_pill_target_v1(4, 105, foc), xi, eng_pill_color(105, foc, 1)))
+      vec_push(nodes, eng_materialize_node(prev_jets, 106, "Act Focus", "Play", "trigger_focused", true, eng_pill_target_v1(5, 106, foc), xi, eng_pill_color(106, foc, 1)))
+      eng_append_crystal_jets(prev_jets, st, 1, xi, 0, nodes)
+      hdr_q := Quat(hm_f_rat(36, 100), hm_f_rat(105, 100), hm_f_rat(210, 100), hm_f_rat(15, 100))
+      vec_push(nodes, eng_materialize_node(prev_jets, 301, ("Stage " + int_to_str(eng_state_stage(st))), "", "", false, hdr_q, xi, HqColor(190, 210, 255)))
+      tree := eng_build_poly_tree_v1(nodes, eng_state_offline(st))
+      holes := ui_collect_offered_holes(tree)
+      diff := ui_structural_diff(eng_ui_tree(prev_ui), tree)
+      dd := match diff {
+        HmSome(fp) => ui_deriv_depth(ui_focus_pair_ctx(fp))
+        HmNone => 0
+      }
+      dp := match diff {
+        HmSome(fp2) => ui_deriv_path_str(ui_focus_pair_ctx(fp2))
+        HmNone => "∅"
+      }
+      LiveUI(foc, nodes, tree, holes, dd, dp, eng_ui_time(prev_ui))
+    }
+    true => {
+      vec_push(nodes, eng_materialize_node(prev_jets, 101, cnt_lbl, "Play", "inc_counter", true, eng_pill_target_v2(0, 7, 101, foc), xi, eng_pill_color(101, foc, 2)))
+      vec_push(nodes, eng_materialize_node(prev_jets, 102, pr_lbl, "Sync", "cycle_preset", true, eng_pill_target_v2(1, 7, 102, foc), xi, eng_pill_color(102, foc, 2)))
+      vec_push(nodes, eng_materialize_node(prev_jets, 103, rig_lbl, "Pin", "select_object", true, eng_pill_target_v2(2, 7, 103, foc), xi, eng_pill_color(103, foc, 2)))
+      vec_push(nodes, eng_materialize_node(prev_jets, 104, "Send Note", "Send", "send_note", true, eng_pill_target_v2(3, 7, 104, foc), xi, eng_pill_color(104, foc, 2)))
+      vec_push(nodes, eng_materialize_node(prev_jets, 105, "Focus dUI", "Sync", "focus_next", true, eng_pill_target_v2(4, 7, 105, foc), xi, eng_pill_color(105, foc, 2)))
+      vec_push(nodes, eng_materialize_node(prev_jets, 106, "Act Focus", "Play", "trigger_focused", true, eng_pill_target_v2(5, 7, 106, foc), xi, eng_pill_color(106, foc, 2)))
+      vec_push(nodes, eng_materialize_node(prev_jets, 107, "Orbit Insp", "Pin", "inspect_orbit", true, eng_pill_target_v2(6, 7, 107, foc), xi, eng_pill_color(107, foc, 2)))
+      eng_append_crystal_jets(prev_jets, st, 2, xi, 0, nodes)
+      hdr_q := Quat(hm_f_rat(38, 100), hm_f0(), hm_f_rat(245, 100), hm_f_rat(25, 100))
+      vec_push(nodes, eng_materialize_node(prev_jets, 301, ("Orbital v2 s=" + int_to_str(eng_state_stage(st))), "", "", false, hdr_q, xi, HqColor(235, 185, 255)))
+      tree := eng_build_poly_tree_v2(nodes, eng_state_offline(st))
+      holes := ui_collect_offered_holes(tree)
+      diff := ui_structural_diff(eng_ui_tree(prev_ui), tree)
+      dd := match diff {
+        HmSome(fp) => ui_deriv_depth(ui_focus_pair_ctx(fp))
+        HmNone => 0
+      }
+      dp := match diff {
+        HmSome(fp2) => ui_deriv_path_str(ui_focus_pair_ctx(fp2))
+        HmNone => "∅"
+      }
+      LiveUI(foc, nodes, tree, holes, dd, dp, eng_ui_time(prev_ui))
+    }
+  }
+}
+
+# Initialize a fresh co-inductive HyperSystem at Stage 0, Version 1
+engine_init_default() @ ↑(U₀) := {
+  rot0 := hq_axis_angle(hm_f_rat(3, 10), hm_f1(), hm_f_rat(2, 10), hm_f_rat(45, 100))
+  st0 := AppState(
+    1,
+    0,
+    ["s0: Hyperplane Chu Engine online"],
+    PresetSpring3D,
+    1,
+    false,
+    1,
+    0,
+    rot0,
+    hm_f1(),
+    hq_zero()
+  )
+  empty_ui := LiveUI(101, vec_new(), UiTop0, vec_new(), 0, "●", hm_f0())
+  ui0 := eng_eval_ui_law(st0, empty_ui)
+  led0 := eng_append_sealed_stage(vec_new(), 0, "genesis", 1, 1, false)
+  HyperSystem(st0, ui0, led0)
+}
+
+# 120 Hz differential integration step across all live UI 1-jets (runs identically online and offline!)
+eng_step_jets_loop(jets, i, n, dt, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    nj := hm_vget(jets, i)
+    match nj {
+      UiNodeJet(nid, lbl, ic, act, en, j, col) => {
+        vec_push(out, UiNodeJet(nid, lbl, ic, act, en, hq_step_derivative(j, dt), col))
+        eng_step_jets_loop(jets, (i + 1), n, dt, out)
+      }
+    }
+  }
+}
+
+engine_tick(sys, dt) @ ↑(U₀) := {
+  st := eng_sys_state(sys)
+  ui := eng_sys_ui(sys)
+  stepped := eng_step_jets_loop(eng_ui_jets(ui), 0, vec_len(eng_ui_jets(ui)), dt, vec_new())
+  tree := match (eng_state_version(st) == 2) {
+    true => eng_build_poly_tree_v2(stepped, eng_state_offline(st))
+    _ => eng_build_poly_tree_v1(stepped, eng_state_offline(st))
+  }
+  holes := ui_collect_offered_holes(tree)
+  ui_next := LiveUI(eng_ui_focus_id(ui), stepped, tree, holes, eng_ui_diff_depth(ui), eng_ui_diff_path(ui), __f_add(eng_ui_time(ui), dt))
+  HyperSystem(st, ui_next, eng_sys_ledger(sys))
+}
+
+engine_tick_n_loop(sys, dt, i, steps) @ ↑(U₀) := match (i >= steps) {
+  true => sys
+  _ => engine_tick_n_loop(engine_tick(sys, dt), dt, (i + 1), steps)
+}
+
+# ---------------------------------------------------------------------------
+# 4. Chu '-' Contact-Dot Hit-Testing & Co-Inductive Action Execution
+# ---------------------------------------------------------------------------
+
+eng_hit_holes_loop(holes, i, n, q_in, best_idx, best_z) @ U₀ := match (i >= n) {
+  true => best_idx
+  _ => {
+    h := hm_vget(holes, i)
+    qb := ui_hole_bounds(h)
+    r_eff := __f_add(hq_w(qb), hm_f_max(hm_f0(), hq_w(q_in)))
+    q_eff := hq_dot_field(qb, hq_x(q_in), hq_y(q_in), hq_z(q_in))
+    # Exact 3D dot contact overlap: (r_node + max(0, r_in))^2 - ||c_node - p_in||^2 >= 0
+    dx := __f_sub(hq_x(qb), hq_x(q_in))
+    dy := __f_sub(hq_y(qb), hq_y(q_in))
+    dz := __f_sub(hq_z(qb), hq_z(q_in))
+    d2 := __f_add(__f_add(__f_mul(dx, dx), __f_mul(dy, dy)), __f_mul(dz, dz))
+    inside := (__f_le(hm_f0(), q_eff) || __f_le(d2, __f_mul(r_eff, r_eff)))
+    cz := hq_z(qb)
+    take := match inside {
+      true => ((best_idx < 0) || __f_lt(best_z, cz))
+      _ => false
+    }
+    match take {
+      true => eng_hit_holes_loop(holes, (i + 1), n, q_in, i, cz)
+      _ => eng_hit_holes_loop(holes, (i + 1), n, q_in, best_idx, best_z)
+    }
+  }
+}
+
+# Evaluates 𝒩_ds2 >= 0 across offered '-' ∂UI holes in front-to-back hyperplane depth order!
+engine_hit_test_dot(ui, q_in) @ ↑(U₀) := {
+  holes := eng_ui_holes(ui)
+  idx := eng_hit_holes_loop(holes, 0, vec_len(holes), q_in, -1, __f_from_i(-1000000))
+  match (idx < 0) {
+    true => HmNone
+    _ => HmSome(hm_vget(holes, idx))
+  }
+}
+
+eng_find_offered_by_action(holes, i, n, act_name) @ ↑(U₀) := match (i >= n) {
+  true => HmNone
+  _ => {
+    h := hm_vget(holes, i)
+    match (ui_hole_action(h) == act_name) {
+      true => HmSome(h)
+      _ => eng_find_offered_by_action(holes, (i + 1), n, act_name)
+    }
+  }
+}
+
+eng_inject_momentum_at_id(jets, i, n, target_id, dq_in, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    nj := hm_vget(jets, i)
+    match nj {
+      UiNodeJet(nid, lbl, ic, act, en, j, col) => {
+        j2 := match (nid == target_id) {
+          true => hq_jet_inject_momentum(j, dq_in)
+          _ => j
+        }
+        vec_push(out, UiNodeJet(nid, lbl, ic, act, en, j2, col))
+        eng_inject_momentum_at_id(jets, (i + 1), n, target_id, dq_in, out)
+      }
+    }
+  }
+}
+
+eng_next_focus_id(holes, cur_focus_id) @ U₀ := {
+  n := vec_len(holes)
+  match (n <= 0) {
+    true => cur_focus_id
+    _ => eng_next_focus_scan(holes, 0, n, cur_focus_id)
+  }
+}
+
+eng_next_focus_scan(holes, i, n, cur_focus_id) @ U₀ := match (i >= n) {
+  true => ui_hole_id(hm_vget(holes, 0))
+  _ => match (ui_hole_id(hm_vget(holes, i)) == cur_focus_id) {
+    true => {
+      nxt := ((i + 1) - (((i + 1) / n) * n))
+      ui_hole_id(hm_vget(holes, nxt))
+    }
+    _ => eng_next_focus_scan(holes, (i + 1), n, cur_focus_id)
+  }
+}
+
+eng_focused_kinetic_boost(jets, focus_id) @ ↑(U₀) := {
+  mj := eng_find_prev_jet_loop(jets, 0, vec_len(jets), focus_id)
+  match mj {
+    HmNone => 0
+    HmSome(j) => {
+      speed := hq_norm(jet_dq(j))
+      match __f_lt(hm_f_rat(5, 10), speed) {
+        true => 2
+        _ => 0
+      }
+    }
+  }
+}
+
+# Core co-inductive step (State', UI') = F_v(State, UI) triggered by a validated '-' hole contact!
+eng_execute_valid_hole(sys, hole, dq_in) @ ↑(U₀) := {
+  st := eng_sys_state(sys)
+  ui := eng_sys_ui(sys)
+  led := eng_sys_ledger(sys)
+  act := ui_hole_action(hole)
+  hid := ui_hole_id(hole)
+  # Inject Chu '-' contact momentum dq_in smoothly into touched node's HQ 1-jet
+  jets_mom := eng_inject_momentum_at_id(eng_ui_jets(ui), 0, vec_len(eng_ui_jets(ui)), hid, dq_in, vec_new())
+  cur_foc := eng_ui_focus_id(ui)
+  new_foc := match (act == "focus_next") {
+    true => eng_next_focus_id(eng_ui_holes(ui), cur_foc)
+    _ => cur_foc
+  }
+  ui_with_mom := LiveUI(new_foc, jets_mom, eng_ui_tree(ui), eng_ui_holes(ui), eng_ui_diff_depth(ui), eng_ui_diff_path(ui), eng_ui_time(ui))
+
+  c_old := eng_state_counter(st)
+  sel_old := eng_state_selected(st)
+  th_old := eng_state_thread(st)
+  pr_old := eng_state_preset(st)
+  s_old := eng_state_stage(st)
+  off := eng_state_offline(st)
+  vv := eng_state_version(st)
+  pin_v := eng_state_pinned_cap(st)
+  r_rot := eng_state_rig_rot(st)
+  r_sc := eng_state_rig_scale(st)
+  r_tr := eng_state_rig_trans(st)
+
+  # Co-inductive coupling: "trigger_focused" depends directly on UI's focused_hole_id AND UI's live kinetic momentum!
+  kin_bonus := eng_focused_kinetic_boost(jets_mom, cur_foc)
+  c_new := match (act == "inc_counter") {
+    true => ((c_old + 1) + kin_bonus)
+    _ => match (act == "trigger_focused") {
+      true => match (cur_foc == 101) {
+        true => ((c_old + 5) + kin_bonus)
+        _ => match (cur_foc == 103) {
+          true => ((c_old + 10) + kin_bonus)
+          _ => ((c_old + 2) + kin_bonus)
+        }
+      }
+      _ => match (act == "inspect_orbit") {
+        true => (c_old + 3)
+        _ => c_old
+      }
+    }
+  }
+
+  sel_new := match (act == "select_object") {
+    true => ((sel_old + 1) - (((sel_old + 1) / 3) * 3))
+    _ => match ((act == "trigger_focused") && (cur_foc == 103)) {
+      true => ((sel_old + 1) - (((sel_old + 1) / 3) * 3))
+      _ => sel_old
+    }
+  }
+
+  pr_new := match (act == "cycle_preset") {
+    true => eng_next_preset(pr_old)
+    _ => match ((act == "trigger_focused") && (cur_foc == 102)) {
+      true => eng_next_preset(pr_old)
+      _ => pr_old
+    }
+  }
+
+  th_new := match ((act == "send_note") || (act == "inspect_orbit")) {
+    true => {
+      tc := vec_clone(th_old)
+      tag := match off {
+        true => "[offline-stage-"
+        _ => "[stage-"
+      }
+      vec_push(tc, ((((tag + int_to_str(s_old)) + "] ") + act) + (" c=" + int_to_str(c_new))))
+      tc
+    }
+    _ => th_old
+  }
+
+  # Spin the 3D crystal slightly on interaction, coupling contact momentum dq_in into rig rotation!
+  spin_step := hq_axis_angle(
+    __f_add(hm_f_rat(25, 100), hq_y(dq_in)),
+    __f_add(hm_f1(), hm_f_abs(hq_x(dq_in))),
+    __f_add(hm_f_rat(35, 100), hq_z(dq_in)),
+    hm_f_rat(32, 100)
+  )
+  r_rot_new := hq_normalize(hq_mul(spin_step, r_rot))
+
+  s_new := (s_old + 1)
+  st_new := AppState(c_new, sel_new, th_new, pr_new, s_new, off, vv, pin_v, r_rot_new, r_sc, r_tr)
+  led_new := eng_append_sealed_stage(led, s_old, act, c_new, vv, off)
+  ui_new := eng_eval_ui_law(st_new, ui_with_mom)
+  sys_new := HyperSystem(st_new, ui_new, led_new)
+  EngineOk(sys_new, act, eng_ui_diff_depth(ui_new), eng_ui_diff_path(ui_new), (("applied '-' hole '" + act) + ("' at stage " + int_to_str(s_old))))
+}
+
+# Applies a Chu '-' contact event (either explicit hole action name or "auto" spatial hit-test via q_in):
+#   - Refutes unoffered / forged actions with ErrUnofferedAction leaving State 100% unchanged!
+engine_apply_contact(sys, hole_name_or_auto, q_in, dq_in) @ ↑(U₀) := {
+  ui := eng_sys_ui(sys)
+  is_auto := ((hole_name_or_auto == "") || (hole_name_or_auto == "auto"))
+  m_hole := match is_auto {
+    true => engine_hit_test_dot(ui, q_in)
+    _ => eng_find_offered_by_action(eng_ui_holes(ui), 0, vec_len(eng_ui_holes(ui)), hole_name_or_auto)
+  }
+  match m_hole {
+    HmNone => ErrUnofferedAction(sys, hole_name_or_auto, "Chu '-' refutation: action unoffered in current ∂UI or contact dot outside 𝒩_ds2 >= 0")
+    HmSome(h) => eng_execute_valid_hole(sys, h, dq_in)
+  }
+}
+
+# Sets focused hole in UI directly (for testing co-inductive sensitivity F_v(State, UI_1) != F_v(State, UI_2)!)
+engine_with_ui_focus(sys, new_focus_id, extra_momentum) @ ↑(U₀) := {
+  st := eng_sys_state(sys)
+  ui := eng_sys_ui(sys)
+  jets2 := eng_inject_momentum_at_id(eng_ui_jets(ui), 0, vec_len(eng_ui_jets(ui)), new_focus_id, extra_momentum, vec_new())
+  ui_pre := LiveUI(new_focus_id, jets2, eng_ui_tree(ui), eng_ui_holes(ui), eng_ui_diff_depth(ui), eng_ui_diff_path(ui), eng_ui_time(ui))
+  ui2 := eng_eval_ui_law(st, ui_pre)
+  HyperSystem(st, ui2, eng_sys_ledger(sys))
+}
+
+# ---------------------------------------------------------------------------
+# 5. Two-Point q_1 ⊗ q_2 Quaternion Ratio Gesture Solver (Zero Heuristics!)
+#    Extracts exact 3D translation delta, uniform scale ratio, and 3D rotor
+# ---------------------------------------------------------------------------
+
+engine_solve_pinch_delta(q1_prev, q2_prev, q1_now, q2_now) @ ↑(U₀) := {
+  m_prev := hq_scale(hq_add(q1_prev, q2_prev), hm_f_half())
+  m_now := hq_scale(hq_add(q1_now, q2_now), hm_f_half())
+  d_sub := hq_sub(m_now, m_prev)
+  trans := Quat(hm_f0(), hq_x(d_sub), hq_y(d_sub), hq_z(d_sub))
+
+  c_prev := Quat(hm_f0(), __f_sub(hq_x(q2_prev), hq_x(q1_prev)), __f_sub(hq_y(q2_prev), hq_y(q1_prev)), __f_sub(hq_z(q2_prev), hq_z(q1_prev)))
+  c_now := Quat(hm_f0(), __f_sub(hq_x(q2_now), hq_x(q1_now)), __f_sub(hq_y(q2_now), hq_y(q1_now)), __f_sub(hq_z(q2_now), hq_z(q1_now)))
+  len_prev := hq_vec_norm(c_prev)
+  len_now := hq_vec_norm(c_now)
+
+  match (__f_lt(len_prev, hm_eps12()) || __f_lt(len_now, hm_eps12())) {
+    true => GestureDelta(trans, hm_f1(), hq_one(), hm_f0())
+    _ => {
+      scale_ratio := __f_div(len_now, len_prev)
+      e1 := hq_scale(c_prev, __f_div(hm_f1(), len_prev))
+      e2 := hq_scale(c_now, __f_div(hm_f1(), len_now))
+      # Exact quaternion ratio e2 * conj(e1) = cos(theta) + sin(theta)*axis;
+      # Half-angle Sp(1) rotor r = normalize(1 + e2 * conj(e1)) = cos(theta/2) + sin(theta/2)*axis!
+      q_full := hq_mul(e2, hq_conj(e1))
+      q_sum := hq_add(hq_one(), q_full)
+      rot_q := match __f_lt(hq_norm_sq(q_sum), hm_eps12()) {
+        # Antipodal 180-deg rotation fallback orthogonal to e1
+        true => {
+          px := match __f_lt(hm_f_abs(hq_x(e1)), hm_f_rat(8, 10)) {
+            true => hm_f1()
+            _ => hm_f0()
+          }
+          py := match __f_lt(hm_f_abs(hq_x(e1)), hm_f_rat(8, 10)) {
+            true => hm_f0()
+            _ => hm_f1()
+          }
+          # Pure cross product e1 x p
+          perp := Quat(hm_f0(), __f_neg(__f_mul(hq_z(e1), py)), __f_mul(hq_z(e1), px), __f_sub(__f_mul(hq_x(e1), py), __f_mul(hq_y(e1), px)))
+          hq_normalize(perp)
+        }
+        _ => hq_normalize(q_sum)
+      }
+      ang := __f_mul(hm_f2(), hm_atan2(hq_vec_norm(rot_q), hm_f_abs(hq_w(rot_q))))
+      GestureDelta(trans, scale_ratio, rot_q, ang)
+    }
+  }
+}
+
+engine_apply_pinch_gesture(sys, q1_prev, q2_prev, q1_now, q2_now) @ ↑(U₀) := {
+  gd := engine_solve_pinch_delta(q1_prev, q2_prev, q1_now, q2_now)
+  st := eng_sys_state(sys)
+  ui := eng_sys_ui(sys)
+  led := eng_sys_ledger(sys)
+  match gd {
+    GestureDelta(d_tr, s_rat, d_rot, _) => {
+      new_rot := hq_normalize(hq_mul(d_rot, eng_state_rig_rot(st)))
+      new_sc := hm_f_clamp(__f_mul(eng_state_rig_scale(st), s_rat), hm_f_rat(35, 100), hm_f_rat(260, 100))
+      new_tr := hq_add(eng_state_rig_trans(st), d_tr)
+      s_old := eng_state_stage(st)
+      st_new := AppState(
+        eng_state_counter(st),
+        eng_state_selected(st),
+        eng_state_thread(st),
+        eng_state_preset(st),
+        (s_old + 1),
+        eng_state_offline(st),
+        eng_state_version(st),
+        eng_state_pinned_cap(st),
+        new_rot,
+        new_sc,
+        new_tr
+      )
+      led_new := eng_append_sealed_stage(led, s_old, "pinch_q1_x_q2", eng_state_counter(st), eng_state_version(st), eng_state_offline(st))
+      ui_new := eng_eval_ui_law(st_new, ui)
+      HyperSystem(st_new, ui_new, led_new)
+    }
+  }
+}
+
+# ---------------------------------------------------------------------------
+# 6. Offline Partition Sync (CAP Law 2) & U_0 vs ↑(U_0) Atomic Versioning (CAP Law 3)
+# ---------------------------------------------------------------------------
+
+engine_set_offline(sys, is_offline) @ ↑(U₀) := {
+  st := eng_sys_state(sys)
+  ui := eng_sys_ui(sys)
+  led := eng_sys_ledger(sys)
+  s_old := eng_state_stage(st)
+  st_new := AppState(
+    eng_state_counter(st),
+    eng_state_selected(st),
+    eng_state_thread(st),
+    eng_state_preset(st),
+    (s_old + 1),
+    is_offline,
+    eng_state_version(st),
+    eng_state_pinned_cap(st),
+    eng_state_rig_rot(st),
+    eng_state_rig_scale(st),
+    eng_state_rig_trans(st)
+  )
+  tag := match is_offline {
+    true => "partition_offline"
+    _ => "partition_reconnect"
+  }
+  led_new := eng_append_sealed_stage(led, s_old, tag, eng_state_counter(st), eng_state_version(st), is_offline)
+  ui_new := eng_eval_ui_law(st_new, ui)
+  HyperSystem(st_new, ui_new, led_new)
+}
+
+engine_set_pin_capability(sys, pinned_v) @ ↑(U₀) := {
+  st := eng_sys_state(sys)
+  st_new := AppState(
+    eng_state_counter(st),
+    eng_state_selected(st),
+    eng_state_thread(st),
+    eng_state_preset(st),
+    eng_state_stage(st),
+    eng_state_offline(st),
+    eng_state_version(st),
+    pinned_v,
+    eng_state_rig_rot(st),
+    eng_state_rig_scale(st),
+    eng_state_rig_trans(st)
+  )
+  HyperSystem(st_new, eng_sys_ui(sys), eng_sys_ledger(sys))
+}
+
+# Stratified U_0 vs ↑(U_0) UI Law Deployment:
+#   - Unpinned Virtualized Client (pinned_cap_v == 0): hot-swaps F_v -> F_{new_v} live with C^1 velocity continuity!
+#   - Capability-Pinned Client (pinned_cap_v > 0): refutes rug-pull unless explicit ↑ capability witness cap_witness_v == new_v!
+engine_deploy_ui_law(sys, new_v, cap_witness_v) @ ↑(U₀) := {
+  st := eng_sys_state(sys)
+  ui := eng_sys_ui(sys)
+  led := eng_sys_ledger(sys)
+  cur_v := eng_state_version(st)
+  pin_v := eng_state_pinned_cap(st)
+  authorized := ((pin_v == 0) || (cap_witness_v == new_v))
+  match authorized {
+    false => ErrPinnedVersionRefuted(sys, cur_v, new_v, pin_v, cap_witness_v)
+    true => {
+      next_pin := match (pin_v == 0) {
+        true => 0
+        _ => new_v
+      }
+      s_old := eng_state_stage(st)
+      st_new := AppState(
+        eng_state_counter(st),
+        eng_state_selected(st),
+        eng_state_thread(st),
+        eng_state_preset(st),
+        (s_old + 1),
+        eng_state_offline(st),
+        new_v,
+        next_pin,
+        eng_state_rig_rot(st),
+        eng_state_rig_scale(st),
+        eng_state_rig_trans(st)
+      )
+      led_new := eng_append_sealed_stage(led, s_old, ("deploy_F_v" + int_to_str(new_v)), eng_state_counter(st), new_v, eng_state_offline(st))
+      ui_new := eng_eval_ui_law(st_new, ui)
+      sys_new := HyperSystem(st_new, ui_new, led_new)
+      EngineOk(sys_new, ("deploy_F_v" + int_to_str(new_v)), eng_ui_diff_depth(ui_new), eng_ui_diff_path(ui_new), ("hot-swapped UI law to F_v" + int_to_str(new_v)))
+    }
+  }
+}
+
+# ---------------------------------------------------------------------------
+# 7. Hyperplane 3D Scene Builder from Live HyperSystem State & 1-Jets
+# ---------------------------------------------------------------------------
+
+eng_crystal_edge_pair(prims, jets, idx_a, idx_b, edge_id) @ ↑(U₀) := {
+  qa := jet_q(eng_node_jet(hm_vget(jets, idx_a)))
+  qb := jet_q(eng_node_jet(hm_vget(jets, idx_b)))
+  p0 := Quat(hm_f0(), hq_x(qa), hq_y(qa), hq_z(qa))
+  v0 := Quat(hm_f0(), __f_sub(hq_x(qb), hq_x(qa)), __f_sub(hq_y(qb), hq_y(qa)), __f_sub(hq_z(qb), hq_z(qa)))
+  r := hm_f_rat(7, 100)
+  vec_push(prims, PrimStroke(edge_id, HqStroke(p0, v0, hq_zero(), r, r, 1), HqColor(92, 146, 235)))
+  0
+}
+
+eng_emit_pill_prims_loop(jets, i, n_pills, prims) @ ↑(U₀) := match (i >= n_pills) {
+  true => 0
+  _ => {
+    nj := hm_vget(jets, i)
+    nid := eng_node_id(nj)
+    qd := jet_q(eng_node_jet(nj))
+    col := eng_node_color(nj)
+    vec_push(prims, PrimDot(nid, qd, col, hm_f_rat(12, 100)))
+    ic := eng_node_icon(nj)
+    match (str_len(ic) > 0) {
+      true => {
+        ist := hq_icon_strokes(ic, hm_f_rat(10, 100))
+        sc := __f_mul(hq_w(qd), hm_f_rat(95, 100))
+        pose := dq_from_rot_trans(
+          hq_one(),
+          __f_sub(hq_x(qd), __f_mul(sc, hm_f_rat(42, 100))),
+          __f_sub(hq_y(qd), __f_mul(sc, hm_f_half())),
+          __f_add(hq_z(qd), __f_add(hq_w(qd), hm_f_rat(4, 100)))
+        )
+        vec_push(prims, PrimGlyphGroup((nid + 500), ist, pose, sc, HqColor(250, 252, 255)))
+        0
+      }
+      _ => 0
+    }
+    eng_emit_pill_prims_loop(jets, (i + 1), n_pills, prims)
+  }
+}
+
+eng_emit_crystal_prims(st, jets, base_idx, prims) @ ↑(U₀) := {
+  # 12 octahedron edges connecting opposite-free pairs of (0=+X,1=-X, 2=+Y,3=-Y, 4=+Z,5=-Z)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 0), (base_idx + 2), 701)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 0), (base_idx + 3), 702)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 0), (base_idx + 4), 703)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 0), (base_idx + 5), 704)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 1), (base_idx + 2), 705)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 1), (base_idx + 3), 706)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 1), (base_idx + 4), 707)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 1), (base_idx + 5), 708)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 2), (base_idx + 4), 709)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 4), (base_idx + 3), 710)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 3), (base_idx + 5), 711)
+  eng_crystal_edge_pair(prims, jets, (base_idx + 5), (base_idx + 2), 712)
+  # 6 Hurwitz crystal vertex spheres + central CSG ⊥ cutout core!
+  eng_emit_crystal_verts_loop(jets, base_idx, 0, prims)
+  cx := match (eng_state_version(st) == 2) {
+    true => hq_x(eng_state_rig_trans(st))
+    _ => __f_add(hm_f_rat(105, 100), hq_x(eng_state_rig_trans(st)))
+  }
+  cy := __f_add(hm_f_rat(-15, 100), hq_y(eng_state_rig_trans(st)))
+  cz := hq_z(eng_state_rig_trans(st))
+  sc := eng_state_rig_scale(st)
+  base_core := Quat(__f_mul(hm_f_rat(58, 100), sc), cx, cy, cz)
+  hole_core := Quat(__f_mul(hm_f_rat(34, 100), sc), cx, cy, __f_add(cz, __f_mul(hm_f_rat(32, 100), sc)))
+  vec_push(prims, PrimCutoutDot(799, base_core, hole_core, HqColor(255, 168, 76)))
+  0
+}
+
+eng_emit_crystal_verts_loop(jets, base_idx, k, prims) @ ↑(U₀) := match (k >= 6) {
+  true => 0
+  _ => {
+    nj := hm_vget(jets, (base_idx + k))
+    vec_push(prims, PrimDot(eng_node_id(nj), jet_q(eng_node_jet(nj)), eng_node_color(nj), hm_f_rat(8, 100)))
+    eng_emit_crystal_verts_loop(jets, base_idx, (k + 1), prims)
+  }
+}
+
+engine_build_hyperplane_scene(sys) @ ↑(U₀) := {
+  st := eng_sys_state(sys)
+  ui := eng_sys_ui(sys)
+  jets := eng_ui_jets(ui)
+  vv := eng_state_version(st)
+  n_pills := match (vv == 2) {
+    true => 7
+    _ => 6
+  }
+  prims := vec_new()
+  eng_emit_pill_prims_loop(jets, 0, n_pills, prims)
+  eng_emit_crystal_prims(st, jets, n_pills, prims)
+  # 3D-oriented procedural HQ swept-font title banner!
+  title := match (vv == 2) {
+    true => ("HQ V2+" + int_to_str(eng_state_counter(st)))
+    _ => ("HQ V1+" + int_to_str(eng_state_counter(st)))
+  }
+  t_strokes := hq_layout_text_local_loop(title, 0, str_len(title), hm_f0(), hm_f_rat(10, 100), vec_new())
+  t_rot := hq_axis_angle(hm_f1(), hm_f_rat(4, 10), hm_f0(), hm_f_rat(-14, 100))
+  tx := match (vv == 2) {
+    true => hm_f_rat(-165, 100)
+    _ => hm_f_rat(-40, 100)
+  }
+  ty := match (vv == 2) {
+    true => hm_f_rat(218, 100)
+    _ => hm_f_rat(188, 100)
+  }
+  t_pose := dq_from_rot_trans(t_rot, tx, ty, hm_f_rat(35, 100))
+  vec_push(prims, PrimGlyphGroup(900, t_strokes, t_pose, hm_f_rat(62, 100), HqColor(130, 255, 214)))
+  HqHyperplaneScene(Quat(hm_f0(), hm_f0(), hm_f0(), hm_f1()), hm_f0(), hm_f_int(8), true, prims)
+}
+
+# Serializes full 1-jet + ∂UI holes + state ledger metadata as JSON key-value pairs for render_hyperplane_wire_json
+eng_json_escape_loop(s, i, n, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    b := str_byte_at(s, i)
+    ch := match (b == 34) {
+      true => "\\\""
+      _ => match (b == 92) {
+        true => "\\\\"
+        _ => match (b == 10) {
+          true => "\\n"
+          _ => str_from_byte(b)
+        }
+      }
+    }
+    vec_push(out, ch)
+    eng_json_escape_loop(s, (i + 1), n, out)
+  }
+}
+
+eng_json_str(s) @ ↑(U₀) := {
+  parts := eng_json_escape_loop(s, 0, str_len(s), vec_new())
+  (("\"" + proj_join_vec(parts, 0, vec_len(parts))) + "\"")
+}
+
+eng_json_jet_node(nj) @ ↑(U₀) := match nj {
+  UiNodeJet(nid, lbl, ic, act, en, j, col) => {
+    en_s := match en {
+      true => "true"
+      _ => "false"
+    }
+    hq_json_join([
+      "{\"id\":", int_to_str(nid),
+      ",\"label\":", eng_json_str(lbl),
+      ",\"icon\":", eng_json_str(ic),
+      ",\"action\":", eng_json_str(act),
+      ",\"enabled\":", en_s,
+      ",\"q\":", hq_json_quat(jet_q(j)),
+      ",\"dq\":", hq_json_quat(jet_dq(j)),
+      ",\"q_star\":", hq_json_quat(jet_q_star(j)),
+      ",\"xi\":", hq_json_quat(jet_xi(j)),
+      ",\"color\":", hq_json_color(col), "}"
+    ])
+  }
+}
+
+eng_json_jets_loop(jets, i, n, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    sep := match (i == 0) {
+      true => ""
+      _ => ","
+    }
+    vec_push(out, (sep + eng_json_jet_node(hm_vget(jets, i))))
+    eng_json_jets_loop(jets, (i + 1), n, out)
+  }
+}
+
+eng_json_hole(h) @ ↑(U₀) := match h {
+  OfferedHole(nid, lbl, db, act) => hq_json_join([
+    "{\"id\":", int_to_str(nid),
+    ",\"label\":", eng_json_str(lbl),
+    ",\"action\":", eng_json_str(act),
+    ",\"bounds\":", hq_json_quat(db), "}"
+  ])
+}
+
+eng_json_holes_loop(holes, i, n, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    sep := match (i == 0) {
+      true => ""
+      _ => ","
+    }
+    vec_push(out, (sep + eng_json_hole(hm_vget(holes, i))))
+    eng_json_holes_loop(holes, (i + 1), n, out)
+  }
+}
+
+eng_json_thread_loop(th, i, n, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    sep := match (i == 0) {
+      true => ""
+      _ => ","
+    }
+    vec_push(out, (sep + eng_json_str(hm_vget(th, i))))
+    eng_json_thread_loop(th, (i + 1), n, out)
+  }
+}
+
+engine_to_wire_json(sys, last_status, last_msg) @ ↑(U₀) := {
+  st := eng_sys_state(sys)
+  ui := eng_sys_ui(sys)
+  scene := engine_build_hyperplane_scene(sys)
+  j_parts := eng_json_jets_loop(eng_ui_jets(ui), 0, vec_len(eng_ui_jets(ui)), vec_new())
+  h_parts := eng_json_holes_loop(eng_ui_holes(ui), 0, vec_len(eng_ui_holes(ui)), vec_new())
+  th_parts := eng_json_thread_loop(eng_state_thread(st), 0, vec_len(eng_state_thread(st)), vec_new())
+  off_s := match eng_state_offline(st) {
+    true => "true"
+    _ => "false"
+  }
+  led_ok := match engine_verify_sealed_ledger(sys) {
+    true => "true"
+    _ => "false"
+  }
+  mdl := mdl_evaluate_comparison(7, 120)
+  mdl_json := match mdl {
+    MdlAudit(ks, ts, hqs, mats, pairs) => hq_json_join([
+      "{\"k_states\":", int_to_str(ks),
+      ",\"t_frames\":", int_to_str(ts),
+      ",\"hq_scalars\":", int_to_str(hqs),
+      ",\"matrix_scalars\":", int_to_str(mats),
+      ",\"pairwise_scalars\":", int_to_str(pairs), "}"
+    ])
+  }
+  extra := hq_json_join([
+    "\"status\":", eng_json_str(last_status),
+    ",\"message\":", eng_json_str(last_msg),
+    ",\"state\":{\"counter\":", int_to_str(eng_state_counter(st)),
+    ",\"selected_obj\":", int_to_str(eng_state_selected(st)),
+    ",\"preset\":", eng_json_str(eng_preset_name(eng_state_preset(st))),
+    ",\"stage_s\":", int_to_str(eng_state_stage(st)),
+    ",\"offline\":", off_s,
+    ",\"version_v\":", int_to_str(eng_state_version(st)),
+    ",\"pinned_cap_v\":", int_to_str(eng_state_pinned_cap(st)),
+    ",\"rig_scale\":", hm_f_str3(eng_state_rig_scale(st)),
+    ",\"sealed_ledger_valid\":", led_ok,
+    ",\"sealed_digest\":", int_to_str(eng_ledger_last_digest(eng_sys_ledger(sys))),
+    ",\"thread\":[", proj_join_vec(th_parts, 0, vec_len(th_parts)), "]}",
+    ",\"ui\":{\"focused_hole_id\":", int_to_str(eng_ui_focus_id(ui)),
+    ",\"total_poly_nodes\":", int_to_str(ui_node_count(eng_ui_tree(ui))),
+    ",\"diff_depth\":", int_to_str(eng_ui_diff_depth(ui)),
+    ",\"diff_path\":", eng_json_str(eng_ui_diff_path(ui)),
+    ",\"sim_time\":", hm_f_str3(eng_ui_time(ui)),
+    ",\"mdl\":", mdl_json,
+    ",\"holes\":[", proj_join_vec(h_parts, 0, vec_len(h_parts)), "]",
+    ",\"jets\":[", proj_join_vec(j_parts, 0, vec_len(j_parts)), "]}"
+  ])
+  render_hyperplane_wire_json(scene, extra)
+}

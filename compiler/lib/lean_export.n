@@ -1,4 +1,22 @@
-lean_prelude_str__loop_0(out, i, parts) := {
+use "compiler/CAP.n"
+use "compiler/src/verifier.n"
+
+theory LeanExport_Soundness_Contract(stage 12) {
+  reflect lean_exp_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect lean_exp_ref_comp from Modified_CAP_Theorem.NComp
+  reflect lean_exp_ref_dual from Modified_CAP_Theorem.NDual
+  reflect lean_exp_ref_pull from Modified_CAP_Theorem.boundary_contravariant_pullback
+  reflect lean_exp_ref_noforge from Modified_CAP_Theorem.boundary_no_forged_witness
+  theorem lean_export_cert_pipeline_morphism : Pi(Spec : NAlg.{0}) => Pi(CertIR : NAlg.{0}) => Pi(LeanCIC : NAlg.{0}) => Pi(m_cert : Morphism.{0}(Spec, CertIR)) => Pi(m_cic : Morphism.{0}(CertIR, LeanCIC)) => Sig(_ : Morphism.{0}(Spec, LeanCIC)) => Morphism.{0}(ChuDual.{0}(LeanCIC), ChuDual.{0}(Spec)) = lam(Spec) => lam(CertIR) => lam(LeanCIC) => lam(m_cert) => lam(m_cic) => (let pipe = NComp.{0}(Spec, CertIR, LeanCIC, m_cert, m_cic) in dpair(pipe, NDual.{0}(Spec, LeanCIC, pipe)))
+  theorem lean_export_failed_kernel_aborts_export : Pi(Spec : NAlg.{0}) => Pi(CertIR : NAlg.{0}) => Pi(m_cert : Morphism.{0}(Spec, CertIR)) => Pi(r_cert : NNeg.{0}(CertIR)) => Sig(_ : NNeg.{0}(Spec)) => Not.{0}(NPos.{0}(Spec)) = lam(Spec) => lam(CertIR) => lam(m_cert) => lam(r_cert) => dpair((fst(snd(m_cert)))(r_cert), (snd(snd(boundary_contravariant_pullback.{0}(Spec, CertIR, m_cert))))(r_cert))
+  theorem lean_export_cannot_forge_axiom_witness : Not.{1}(Pi(Spec : NAlg.{0}) => Pi(LeanCIC : NAlg.{0}) => Pi(_ : Morphism.{0}(Spec, LeanCIC)) => NPos.{0}(LeanCIC)) = boundary_no_forged_witness.{0}
+  unconditional theorem lean_export_contract_soundness : Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.NComp")) => Sig(_ : cad_prop("Modified_CAP_Theorem.NDual")) => Sig(_ : cad_prop("Modified_CAP_Theorem.boundary_contravariant_pullback")) => Sig(_ : cad_prop("Modified_CAP_Theorem.boundary_no_forged_witness")) => Sig(_ : Pi(Spec : NAlg.{0}) => Pi(CertIR : NAlg.{0}) => Pi(LeanCIC : NAlg.{0}) => Pi(m_cert : Morphism.{0}(Spec, CertIR)) => Pi(m_cic : Morphism.{0}(CertIR, LeanCIC)) => Sig(_ : Morphism.{0}(Spec, LeanCIC)) => Morphism.{0}(ChuDual.{0}(LeanCIC), ChuDual.{0}(Spec))) => Sig(_ : Pi(Spec : NAlg.{0}) => Pi(CertIR : NAlg.{0}) => Pi(m_cert : Morphism.{0}(Spec, CertIR)) => Pi(r_cert : NNeg.{0}(CertIR)) => Sig(_ : NNeg.{0}(Spec)) => Not.{0}(NPos.{0}(Spec))) => Not.{1}(Pi(Spec : NAlg.{0}) => Pi(LeanCIC : NAlg.{0}) => Pi(_ : Morphism.{0}(Spec, LeanCIC)) => NPos.{0}(LeanCIC)) = dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.NComp"), dpair(cad_wit("Modified_CAP_Theorem.NDual"), dpair(cad_wit("Modified_CAP_Theorem.boundary_contravariant_pullback"), dpair(cad_wit("Modified_CAP_Theorem.boundary_no_forged_witness"), dpair(lean_export_cert_pipeline_morphism, dpair(lean_export_failed_kernel_aborts_export, lean_export_cannot_forge_axiom_witness)))))))
+  probe_paradox lean_export_forged_cic_witness_blocked : Pi(Spec : NAlg.{0}) => Pi(LeanCIC : NAlg.{0}) => Pi(_ : Morphism.{0}(Spec, LeanCIC)) => NPos.{0}(LeanCIC) = lam(Spec) => lam(LeanCIC) => lam(m) => m
+  probe_paradox lean_export_girard_blocked.{u} : U(u) = U(u)
+  probe_lob lean_export_lob_stage12_blocked from LeanExport_Soundness_Contract.lean_export_contract_soundness
+}
+
+lean_prelude_str__loop_0(out, i, parts) @ ↑(↑(U₀)) := {
   _pg0 := vec_len(parts)
   match (i < _pg0) {
     true => {
@@ -9,7 +27,7 @@ lean_prelude_str__loop_0(out, i, parts) := {
   }
 }
 
-lean_prelude_str() := {
+lean_prelude_str() @ ↑(↑(U₀)) := {
   _pg2 := vec_new()
   vec_push(_pg2, "universe u v w\n\nnoncomputable section\n\n/-! ## 0. Raw CIC Bootstrap (Zero Imports, Zero `Init`, Zero Mathlib, Zero Axioms) -/\n\nset_option bootstrap.inductiveCheckResultingUniverse false in\ninductive PUnit : Sort u where\n  | unit : PUnit\n\ndef lcErased : Type := PUnit\ndef lcAny : Type := PUnit\ndef lcVoid : Type := PUnit\n\nabbrev Unit : Type := PUnit\n@[match_pattern] abbrev Unit.unit : Unit := PUnit.unit\n\n@[inline, implicit_reducible] def id {alpha : Sort u} (a : alpha) : alpha := a\n\ninductive Empty : Type where\n\ninductive Eq : alpha -> alpha -> Prop where\n  | refl (a : alpha) : Eq a a\n\nabbrev Eq.ndrec.{u1, u2} {alpha : Sort u2} {a : alpha} {motive : alpha -> Sort u1} (m : motive a) {b : alpha} (h : Eq a b) : motive b :=\n  h.rec m\n\nabbrev Eq.subst {alpha : Sort u} {motive : alpha -> Prop} {a b : alpha} (h1 : Eq a b) (h2 : motive a) : motive b :=\n  Eq.ndrec h2 h1\n\nabbrev cast {alpha beta : Sort u} (h : Eq alpha beta) (a : alpha) : beta :=\n  @Eq.ndrec (Sort u) alpha (fun x => x) a beta h\n\ntheorem Eq.symm {alpha : Sort u} {a b : alpha} (h : Eq a b) : Eq b a :=\n  h.rec (Eq.refl a)\n\ntheorem Eq.trans {alpha : Sort u} {a b c : alpha} (h1 : Eq a b) (h2 : Eq b c) : Eq a c :=\n  h2.rec h1\n\ntheorem congrArg {alpha : Sort u} {beta : Sort v} {a1 a2 : alpha} (f : alpha -> beta) (h : Eq a1 a2) : Eq (f a1) (f a2) :=\n  h.rec (Eq.refl (f a1))\n\ntheorem congr {alpha : Sort u} {beta : Sort v} {f1 f2 : alpha -> beta} {a1 a2 : alpha} (h1 : Eq f1 f2) (h2 : Eq a1 a2) : Eq (f1 a1) (f2 a2) :=\n  h1.rec (h2.rec (Eq.refl (f1 a1)))\n\ntheorem congrArg2 {alpha : Sort u} {beta : Sort v} {gamma : Sort w} {a1 a2 : alpha} {b1 b2 : beta}\n    (f : alpha -> beta -> gamma) (ha : Eq a1 a2) (hb : Eq b1 b2) : Eq (f a1 b1) (f a2 b2) :=\n  congr (congrArg f ha) hb\n\n")
   vec_push(_pg2, "inductive HEq : {alpha : Sort u} -> alpha -> {beta : Sort u} -> beta -> Prop where\n  | refl (a : alpha) : HEq a a\n\ntheorem eq_of_heq {alpha : Sort u} {a a' : alpha} (h : HEq a a') : Eq a a' :=\n  have : (alpha beta : Sort u) -> (a : alpha) -> (b : beta) -> HEq a b -> (h : Eq alpha beta) -> Eq (cast h a) b :=\n    fun _ _ _ _ h1 => h1.rec (fun _ => Eq.refl _)\n  this alpha alpha a a' h (Eq.refl _)\n\ntheorem heq_of_eq {alpha : Sort u} {a a' : alpha} (h : Eq a a') : HEq a a' :=\n  Eq.subst h (HEq.refl a)\n\ninductive Bool : Type where\n  | false : Bool\n  | true : Bool\n\ninductive Ordering : Type where\n  | lt : Ordering\n  | eq : Ordering\n  | gt : Ordering\n\ninductive True : Prop where\n  | intro : True\n\ninductive False : Prop where\n\ndef False.elim {C : Sort u} (h : False) : C :=\n  h.rec\n\nstructure And (a b : Prop) : Prop where\n  intro ::\n  left : a\n  right : b\n\ninductive Or (a b : Prop) : Prop where\n  | inl (h : a) : Or a b\n  | inr (h : b) : Or a b\n\ndef Not (a : Prop) : Prop := a -> False\n\ndef Ne {alpha : Sort u} (a b : alpha) : Prop := Not (Eq a b)\n\nstructure Prod (alpha : Type u) (beta : Type v) where\n  fst : alpha\n  snd : beta\n\nset_option bootstrap.inductiveCheckResultingUniverse false in\nstructure PProd (alpha : Sort u) (beta : Sort v) where\n  fst : alpha\n  snd : beta\n\ninductive PSigma {alpha : Sort u} (beta : alpha -> Sort v) : Sort (max 1 u v) where\n  | mk (fst : alpha) (snd : beta fst) : PSigma beta\n\ninductive PSum (alpha : Sort u) (beta : Sort v) : Sort (max 1 u v) where\n  | inl (val : alpha) : PSum alpha beta\n  | inr (val : beta) : PSum alpha beta\n\ndef cond {alpha : Type u} (b : Bool) (a c : alpha) : alpha :=\n  Bool.casesOn b c a\n\ninductive PNat : Type where\n  | zero : PNat\n  | succ (n : PNat) : PNat\n\ninductive List (alpha : Type u) : Type u where\n  | nil : List alpha\n")
@@ -134,7 +152,7 @@ lean_prelude_str() := {
   _pg4
 }
 
-lean_is_reserved(w) := {
+lean_is_reserved(w) @ U₀ := {
   _pg5 := ((w == "end") || (w == "in"))
   _pg6 := (_pg5 || (w == "def"))
   _pg7 := (_pg6 || (w == "let"))
@@ -211,12 +229,12 @@ lean_is_reserved(w) := {
   }
 }
 
-lean_ident(w) := match lean_is_reserved(w) {
+lean_ident(w) @ ↑(U₀) := match lean_is_reserved(w) {
   true => (w + "_n")
   false => w
 }
 
-lean_int_arg(s) := {
+lean_int_arg(s) @ ↑(U₀) := {
   _pg38 := ((str_len(s) > 0) && (str_byte_at(s, 0) == 45))
   match _pg38 {
     true => (("(" + s) + ")")
@@ -224,24 +242,24 @@ lean_int_arg(s) := {
   }
 }
 
-lean_emit_pnat(k) := match (k <= 0) {
+lean_emit_pnat(k) @ ↑(U₀) := match (k <= 0) {
   true => "0"
   false => int_to_str(k)
 }
 
-lean_emit_pnat_lt_proof__loop_2(acc, i, steps) := match (i < steps) {
+lean_emit_pnat_lt_proof__loop_2(acc, i, steps) @ ↑(U₀) := match (i < steps) {
   true => lean_emit_pnat_lt_proof__loop_2((("(PNat.le.step " + acc) + ")"), (i + 1), steps)
   false => [acc, i]
 }
 
-lean_emit_pnat_lt_proof(s, t) := {
+lean_emit_pnat_lt_proof(s, t) @ ↑(↑(U₀)) := {
   _pg39 := lean_emit_pnat_lt_proof__loop_2("PNat.le.refl", 0, ((t - s) - 1))
   _pg40 := vec_get(_pg39, 0)
   vec_get(_pg39, 1)
   _pg40
 }
 
-lean_emit_pos_bi(x) := {
+lean_emit_pos_bi(x) @ ↑(U₀) := {
   _pg41 := bi_from_int(1)
   _pg42 := bi_cmp(x, _pg41)
   match (_pg42 <= 0) {
@@ -266,7 +284,7 @@ lean_emit_pos_bi(x) := {
   }
 }
 
-lean_emit_zint_bi(x) := {
+lean_emit_zint_bi(x) @ ↑(U₀) := {
   _pg50 := bi_sign(x)
   match (_pg50 == 0) {
     true => "ZInt.zero"
@@ -284,17 +302,17 @@ lean_emit_zint_bi(x) := {
   }
 }
 
-lean_emit_pos_str(s) := {
+lean_emit_pos_str(s) @ ↑(U₀) := {
   _pg54 := bi_from_str(s)
   lean_emit_pos_bi(_pg54)
 }
 
-lean_emit_zint_str(s) := {
+lean_emit_zint_str(s) @ ↑(U₀) := {
   _pg55 := bi_from_str(s)
   lean_emit_zint_bi(_pg55)
 }
 
-lean_emit_list__loop_4(acc, i, items) := match (i >= 0) {
+lean_emit_list__loop_4(acc, i, items) @ ↑(↑(U₀)) := match (i >= 0) {
   true => {
     _pg56 := vec_get(items, i)
     lean_emit_list__loop_4((((("(List.cons " + _pg56) + " ") + acc) + ")"), (i - 1), items)
@@ -302,7 +320,7 @@ lean_emit_list__loop_4(acc, i, items) := match (i >= 0) {
   false => [acc, i]
 }
 
-lean_emit_list(items) := {
+lean_emit_list(items) @ ↑(↑(U₀)) := {
   _pg57 := vec_len(items)
   _pg58 := lean_emit_list__loop_4("List.nil", (_pg57 - 1), items)
   _pg59 := vec_get(_pg58, 0)
@@ -310,13 +328,13 @@ lean_emit_list(items) := {
   _pg59
 }
 
-lean_mono_lex_cmp(a, b) := {
+lean_mono_lex_cmp(a, b) @ ↑(↑(U₀)) := {
   _pg60 := vec_len(a)
   _pg61 := vec_len(b)
   lean_mono_lex_cmp_scan(a, b, 0, _pg60, _pg61)
 }
 
-lean_mono_lex_cmp_scan(a, b, i, na, nb) := {
+lean_mono_lex_cmp_scan(a, b, i, na, nb) @ ↑(↑(U₀)) := {
   _pg62 := ((i < na) && (i < nb))
   match _pg62 {
     true => {
@@ -352,7 +370,7 @@ lean_mono_lex_cmp_scan(a, b, i, na, nb) := {
   }
 }
 
-lean_merge_terms_lex__loop_6(i, j, nl, nr, left, right, out) := {
+lean_merge_terms_lex__loop_6(i, j, nl, nr, left, right, out) @ ↑(↑(U₀)) := {
   _pg69 := ((i < nl) && (j < nr))
   match _pg69 {
     true => {
@@ -376,7 +394,7 @@ lean_merge_terms_lex__loop_6(i, j, nl, nr, left, right, out) := {
   }
 }
 
-lean_merge_terms_lex__loop_7(i, nl, out, left) := match (i < nl) {
+lean_merge_terms_lex__loop_7(i, nl, out, left) @ ↑(↑(U₀)) := match (i < nl) {
   true => {
     _pg75 := vec_get(left, i)
     vec_push(out, _pg75)
@@ -385,7 +403,7 @@ lean_merge_terms_lex__loop_7(i, nl, out, left) := match (i < nl) {
   false => i
 }
 
-lean_merge_terms_lex__loop_8(j, nr, out, right) := match (j < nr) {
+lean_merge_terms_lex__loop_8(j, nr, out, right) @ ↑(↑(U₀)) := match (j < nr) {
   true => {
     _pg76 := vec_get(right, j)
     vec_push(out, _pg76)
@@ -394,16 +412,16 @@ lean_merge_terms_lex__loop_8(j, nr, out, right) := match (j < nr) {
   false => j
 }
 
-lean_merge_terms_lex(arr, lo, hi) := match ((hi - lo) <= 1) {
+lean_merge_terms_lex(arr, lo, hi) @ ↑(↑(U₀)) := match ((hi - lo) <= 1) {
   true => {
     _pg77 := vec_new()
     match (hi > lo) {
       true => {
         _pg78 := vec_get(arr, lo)
         vec_push(_pg77, _pg78)
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     _pg77
   }
@@ -423,7 +441,7 @@ lean_merge_terms_lex(arr, lo, hi) := match ((hi - lo) <= 1) {
   }
 }
 
-lean_emit_mono__loop_10(i, m, parts) := {
+lean_emit_mono__loop_10(i, m, parts) @ ↑(↑(U₀)) := {
   _pg88 := vec_len(m)
   match (i < _pg88) {
     true => {
@@ -437,13 +455,13 @@ lean_emit_mono__loop_10(i, m, parts) := {
   }
 }
 
-lean_emit_mono(m) := {
+lean_emit_mono(m) @ ↑(↑(U₀)) := {
   _pg92 := vec_new()
   lean_emit_mono__loop_10(0, m, _pg92)
   lean_emit_list(_pg92)
 }
 
-lean_emit_qpoly__loop_11(lcm_d, i, n, ents) := match (i < n) {
+lean_emit_qpoly__loop_11(lcm_d, i, n, ents) @ ↑(↑(U₀)) := match (i < n) {
   true => {
     _pg93 := vec_get(ents, i)
     _pg94 := vec_get(_pg93, 1)
@@ -456,7 +474,7 @@ lean_emit_qpoly__loop_11(lcm_d, i, n, ents) := match (i < n) {
   false => [lcm_d, i]
 }
 
-lean_emit_qpoly__loop_12(i, n, ents, lcm_d, t_strs) := match (i < n) {
+lean_emit_qpoly__loop_12(i, n, ents, lcm_d, t_strs) @ ↑(↑(U₀)) := match (i < n) {
   true => {
     _pg99 := vec_get(ents, i)
     _pg100 := vec_get(_pg99, 0)
@@ -473,7 +491,7 @@ lean_emit_qpoly__loop_12(i, n, ents, lcm_d, t_strs) := match (i < n) {
   false => i
 }
 
-lean_emit_qpoly(p) := {
+lean_emit_qpoly(p) @ ↑(↑(U₀)) := {
   _pg108 := poly_nonzero_entries(p)
   _pg109 := vec_len(_pg108)
   _pg110 := lean_merge_terms_lex(_pg108, 0, _pg109)
@@ -494,7 +512,7 @@ lean_emit_qpoly(p) := {
   }
 }
 
-lean_emit_qpoly_vec__loop_14(i, polys, out) := {
+lean_emit_qpoly_vec__loop_14(i, polys, out) @ ↑(↑(U₀)) := {
   _pg118 := vec_len(polys)
   match (i < _pg118) {
     true => {
@@ -507,13 +525,13 @@ lean_emit_qpoly_vec__loop_14(i, polys, out) := {
   }
 }
 
-lean_emit_qpoly_vec(polys) := {
+lean_emit_qpoly_vec(polys) @ ↑(↑(U₀)) := {
   _pg121 := vec_new()
   lean_emit_qpoly_vec__loop_14(0, polys, _pg121)
   lean_emit_list(_pg121)
 }
 
-lean_emit_sq_cert__loop_15(i, sqs, out) := {
+lean_emit_sq_cert__loop_15(i, sqs, out) @ ↑(↑(U₀)) := {
   _pg122 := vec_len(sqs)
   match (i < _pg122) {
     true => {
@@ -526,9 +544,9 @@ lean_emit_sq_cert__loop_15(i, sqs, out) := {
           _pg129 := lean_emit_pos_bi(_pg128)
           _pg130 := lean_emit_qpoly(_pg125)
           vec_push(out, (((((("(Prod.mk " + _pg127) + " (Prod.mk ") + _pg129) + " ") + _pg130) + "))"))
-          nil
+          __pack(0, 0)
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
       lean_emit_sq_cert__loop_15((i + 1), sqs, out)
     }
@@ -536,13 +554,13 @@ lean_emit_sq_cert__loop_15(i, sqs, out) := {
   }
 }
 
-lean_emit_sq_cert(sqs) := {
+lean_emit_sq_cert(sqs) @ ↑(↑(U₀)) := {
   _pg131 := vec_new()
   lean_emit_sq_cert__loop_15(0, sqs, _pg131)
   lean_emit_list(_pg131)
 }
 
-lean_emit_hyp_cert__loop_17(i, hyps, out) := {
+lean_emit_hyp_cert__loop_17(i, hyps, out) @ ↑(↑(U₀)) := {
   _pg132 := vec_len(hyps)
   match (i < _pg132) {
     true => {
@@ -555,9 +573,9 @@ lean_emit_hyp_cert__loop_17(i, hyps, out) := {
           _pg140 := lean_emit_pos_bi(_pg139)
           _pg141 := lean_emit_sq_cert(_pg136)
           vec_push(out, (((((((("(Prod.mk " + lean_emit_pnat(_pg134)) + " (Prod.mk ") + _pg138) + " (Prod.mk ") + _pg140) + " ") + _pg141) + ")))"))
-          nil
+          __pack(0, 0)
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
       lean_emit_hyp_cert__loop_17((i + 1), hyps, out)
     }
@@ -565,13 +583,13 @@ lean_emit_hyp_cert__loop_17(i, hyps, out) := {
   }
 }
 
-lean_emit_hyp_cert(hyps) := {
+lean_emit_hyp_cert(hyps) @ ↑(↑(U₀)) := {
   _pg142 := vec_new()
   lean_emit_hyp_cert__loop_17(0, hyps, _pg142)
   lean_emit_list(_pg142)
 }
 
-lean_And_chain__loop_19(acc, i, proofs) := match (i >= 0) {
+lean_And_chain__loop_19(acc, i, proofs) @ ↑(↑(U₀)) := match (i >= 0) {
   true => {
     _pg143 := vec_get(proofs, i)
     lean_And_chain__loop_19((((("(And.intro " + _pg143) + " ") + acc) + ")"), (i - 1), proofs)
@@ -579,7 +597,7 @@ lean_And_chain__loop_19(acc, i, proofs) := match (i >= 0) {
   false => [acc, i]
 }
 
-lean_And_chain(proofs) := {
+lean_And_chain(proofs) @ ↑(↑(U₀)) := {
   _pg144 := vec_len(proofs)
   _pg145 := lean_And_chain__loop_19("True.intro", (_pg144 - 1), proofs)
   _pg146 := vec_get(_pg145, 0)
@@ -587,7 +605,7 @@ lean_And_chain(proofs) := {
   _pg146
 }
 
-lean_builtin_hq_fn(fname) := match (fname == "conj") {
+lean_builtin_hq_fn(fname) @ U₀ := match (fname == "conj") {
   true => "HQ.conj"
   false => match (fname == "re") {
     true => "HQ.re"
@@ -631,7 +649,7 @@ lean_builtin_hq_fn(fname) := match (fname == "conj") {
   }
 }
 
-lean_builtin_ast_ctor(fname) := match (fname == "conj") {
+lean_builtin_ast_ctor(fname) @ U₀ := match (fname == "conj") {
   true => "HQExpr.conj"
   false => match (fname == "re") {
     true => "HQExpr.re"
@@ -675,7 +693,7 @@ lean_builtin_ast_ctor(fname) := match (fname == "conj") {
   }
 }
 
-lean_is_pos_mint(e) := match e {
+lean_is_pos_mint(e) @ ↑(U₀) := match e {
   MInt(_pg147) => {
     _pg148 := bi_from_str(_pg147)
     _pg149 := bi_sign(_pg148)
@@ -684,12 +702,12 @@ lean_is_pos_mint(e) := match e {
   _ => false
 }
 
-lean_mint_str(e) := match e {
+lean_mint_str(e) @ U₀ := match e {
   MInt(_pg150) => _pg150
   _ => "1"
 }
 
-lean_is_atomic_mexpr(e) := match e {
+lean_is_atomic_mexpr(e) @ U₀ := match e {
   MInt(_) => true
   MVar(_) => true
   MBasisI => true
@@ -698,7 +716,7 @@ lean_is_atomic_mexpr(e) := match e {
   _ => false
 }
 
-lean_emit_mexpr_term__loop_21(out, i, args, user_defs) := {
+lean_emit_mexpr_term__loop_21(out, i, args, user_defs) @ ↑(↑(U₀)) := {
   _pg151 := vec_len(args)
   match (i < _pg151) {
     true => {
@@ -710,7 +728,7 @@ lean_emit_mexpr_term__loop_21(out, i, args, user_defs) := {
   }
 }
 
-lean_emit_mexpr_term(e, user_defs) := match e {
+lean_emit_mexpr_term(e, user_defs) @ ↑(↑(U₀)) := match e {
   MInt(_pg154) => {
     _pg155 := lean_emit_zint_str(_pg154)
     (("(HQ.ofZInt " + _pg155) + ")")
@@ -794,7 +812,7 @@ lean_emit_mexpr_term(e, user_defs) := match e {
   _ => "HQ.zero"
 }
 
-lean_emit_mexpr_ast__loop_23(out, i, args, is_def_mode, var_info_map, let_map, let_depth, def_param_map, user_defs) := {
+lean_emit_mexpr_ast__loop_23(out, i, args, is_def_mode, var_info_map, let_map, let_depth, def_param_map, user_defs) @ ↑(↑(U₀)) := {
   _pg189 := vec_len(args)
   match (i < _pg189) {
     true => {
@@ -806,7 +824,7 @@ lean_emit_mexpr_ast__loop_23(out, i, args, is_def_mode, var_info_map, let_map, l
   }
 }
 
-lean_emit_mexpr_ast(e, is_def_mode, var_info_map, let_map, let_depth, def_param_map, user_defs) := match e {
+lean_emit_mexpr_ast(e, is_def_mode, var_info_map, let_map, let_depth, def_param_map, user_defs) @ ↑(↑(U₀)) := match e {
   MInt(_pg192) => {
     _pg193 := lean_emit_zint_str(_pg192)
     (("(HQExpr.constZInt " + _pg193) + ")")
@@ -901,7 +919,7 @@ lean_emit_mexpr_ast(e, is_def_mode, var_info_map, let_map, let_depth, def_param_
   _ => "(HQExpr.constZInt ZInt.zero)"
 }
 
-lean_emit_mexpr_ast_finish(var_info_map, let_map, let_depth, user_defs, name) := {
+lean_emit_mexpr_ast_finish(var_info_map, let_map, let_depth, user_defs, name) @ ↑(↑(U₀)) := {
   _pg225 := map_has(let_map, name)
   match _pg225 {
     true => {
@@ -940,7 +958,7 @@ lean_emit_mexpr_ast_finish(var_info_map, let_map, let_depth, user_defs, name) :=
   }
 }
 
-is_uni_hq_mexpr(e, qname, uni_defs) := match e {
+is_uni_hq_mexpr(e, qname, uni_defs) @ ↑(↑(U₀)) := match e {
   MInt(_) => true
   MVar(_pg234) => (_pg234 == qname)
   MUn(_pg235, _pg236) => match (_pg235 == "-") {
@@ -994,7 +1012,7 @@ is_uni_hq_mexpr(e, qname, uni_defs) := match e {
   _ => false
 }
 
-find_first_space_var(e, var_info_map, let_map) := match e {
+find_first_space_var(e, var_info_map, let_map) @ ↑(↑(U₀)) := match e {
   MVar(_pg254) => {
     _pg255 := map_has(let_map, _pg254)
     _pg257 := match !_pg255 {
@@ -1022,7 +1040,7 @@ find_first_space_var(e, var_info_map, let_map) := match e {
   _ => ""
 }
 
-find_first_space_var_scan(var_info_map, let_map, args, i) := {
+find_first_space_var_scan(var_info_map, let_map, args, i) @ ↑(↑(U₀)) := {
   _pg264 := vec_len(args)
   match (i < _pg264) {
     true => {
@@ -1037,7 +1055,7 @@ find_first_space_var_scan(var_info_map, let_map, args, i) := {
   }
 }
 
-lean_emit_uhq_ast(e) := match e {
+lean_emit_uhq_ast(e) @ ↑(↑(U₀)) := match e {
   MInt(_pg267) => {
     _pg268 := lean_emit_zint_str(_pg267)
     (("(UHQExpr.constZInt " + _pg268) + ")")
@@ -1073,7 +1091,7 @@ lean_emit_uhq_ast(e) := match e {
   _ => "(UHQExpr.constZInt ZInt.zero)"
 }
 
-lean_var_hq_ctor_expr(vname, vtype) := {
+lean_var_hq_ctor_expr(vname, vtype) @ ↑(U₀) := {
   _pg284 := ((vtype == "R") || (vtype == "R_nonneg"))
   _pg285 := lean_ident(vname)
   match _pg284 {
@@ -1088,7 +1106,7 @@ lean_var_hq_ctor_expr(vname, vtype) := {
   }
 }
 
-mexpr_mark_vars__loop_25(i, args, needed) := {
+mexpr_mark_vars__loop_25(i, args, needed) @ ↑(↑(U₀)) := {
   _pg286 := vec_len(args)
   match (i < _pg286) {
     true => {
@@ -1100,38 +1118,38 @@ mexpr_mark_vars__loop_25(i, args, needed) := {
   }
 }
 
-mexpr_mark_vars(e, needed) := {
+mexpr_mark_vars(e, needed) @ ↑(↑(U₀)) := {
   match e {
     MVar(_pg288) => {
       map_set(needed, _pg288, true)
-      nil
+      __pack(0, 0)
     }
     _ => {
       _pg297 := match e {
         MUn(_, _pg289) => {
           mexpr_mark_vars(_pg289, needed)
-          nil
+          __pack(0, 0)
         }
         _ => {
           _pg296 := match e {
             MPow(_pg290, _) => {
               mexpr_mark_vars(_pg290, needed)
-              nil
+              __pack(0, 0)
             }
             _ => {
               _pg295 := match e {
                 MBin(_, _pg291, _pg292) => {
                   mexpr_mark_vars(_pg291, needed)
                   mexpr_mark_vars(_pg292, needed)
-                  nil
+                  __pack(0, 0)
                 }
                 _ => {
                   _pg294 := match e {
                     MCall(_, _pg293) => {
                       mexpr_mark_vars__loop_25(0, _pg293, needed)
-                      nil
+                      __pack(0, 0)
                     }
-                    _ => nil
+                    _ => __pack(0, 0)
                   }
                   _pg294
                 }
@@ -1145,10 +1163,10 @@ mexpr_mark_vars(e, needed) := {
       _pg297
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-filter_used_lets_pair__loop_26(i, n, keep) := match (i < n) {
+filter_used_lets_pair__loop_26(i, n, keep) @ ↑(U₀) := match (i < n) {
   true => {
     vec_push(keep, false)
     filter_used_lets_pair__loop_26((i + 1), n, keep)
@@ -1156,7 +1174,7 @@ filter_used_lets_pair__loop_26(i, n, keep) := match (i < n) {
   false => i
 }
 
-filter_used_lets_pair__loop_27(k, let_decls, needed, keep) := match (k >= 0) {
+filter_used_lets_pair__loop_27(k, let_decls, needed, keep) @ ↑(↑(U₀)) := match (k >= 0) {
   true => {
     _pg298 := vec_get(let_decls, k)
     _pg299 := vec_get(_pg298, 0)
@@ -1166,40 +1184,40 @@ filter_used_lets_pair__loop_27(k, let_decls, needed, keep) := match (k >= 0) {
         vec_set(keep, k, true)
         _pg301 := vec_get(_pg298, 1)
         mexpr_mark_vars(_pg301, needed)
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     filter_used_lets_pair__loop_27((k - 1), let_decls, needed, keep)
   }
   false => k
 }
 
-filter_used_lets_pair__loop_28(i, n, keep, out_lets, let_decls) := match (i < n) {
+filter_used_lets_pair__loop_28(i, n, keep, out_lets, let_decls) @ ↑(↑(U₀)) := match (i < n) {
   true => {
     _pg302 := vec_get(keep, i)
     match _pg302 {
       true => {
         _pg303 := vec_get(let_decls, i)
         vec_push(out_lets, _pg303)
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     filter_used_lets_pair__loop_28((i + 1), n, keep, out_lets, let_decls)
   }
   false => i
 }
 
-filter_used_lets_pair(e1, e2, let_decls) := {
+filter_used_lets_pair(e1, e2, let_decls) @ ↑(↑(U₀)) := {
   _pg304 := map_new()
   mexpr_mark_vars(e1, _pg304)
   match !is_nil(e2) {
     true => {
       mexpr_mark_vars(e2, _pg304)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg305 := vec_len(let_decls)
   _pg306 := vec_new()
@@ -1210,7 +1228,7 @@ filter_used_lets_pair(e1, e2, let_decls) := {
   [_pg307, _pg304]
 }
 
-lean_wrap_lets_term_pair__loop_29(out, i, var_decls, needed, sep) := {
+lean_wrap_lets_term_pair__loop_29(out, i, var_decls, needed, sep) @ ↑(↑(U₀)) := {
   _pg308 := vec_len(var_decls)
   match (i < _pg308) {
     true => {
@@ -1235,7 +1253,7 @@ lean_wrap_lets_term_pair__loop_29(out, i, var_decls, needed, sep) := {
   }
 }
 
-lean_wrap_lets_term_pair__loop_30(out, j, used_lets, user_defs, sep) := {
+lean_wrap_lets_term_pair__loop_30(out, j, used_lets, user_defs, sep) @ ↑(↑(U₀)) := {
   _pg316 := vec_len(used_lets)
   match (j < _pg316) {
     true => {
@@ -1254,7 +1272,7 @@ lean_wrap_lets_term_pair__loop_30(out, j, used_lets, user_defs, sep) := {
   }
 }
 
-lean_wrap_lets_term_pair(e1, e2, var_decls, let_decls, inner_s, multiline, ind, user_defs) := {
+lean_wrap_lets_term_pair(e1, e2, var_decls, let_decls, inner_s, multiline, ind, user_defs) @ ↑(↑(U₀)) := {
   _pg323 := filter_used_lets_pair(e1, e2, let_decls)
   _pg324 := match multiline {
     true => ("\n" + ind)
@@ -1274,7 +1292,7 @@ lean_wrap_lets_term_pair(e1, e2, var_decls, let_decls, inner_s, multiline, ind, 
   }
 }
 
-lean_wrap_lets_ast__loop_33(i, d, full_lmap, used_lets) := match (i < d) {
+lean_wrap_lets_ast__loop_33(i, d, full_lmap, used_lets) @ ↑(↑(U₀)) := match (i < d) {
   true => {
     _pg331 := vec_get(used_lets, i)
     _pg332 := vec_get(_pg331, 0)
@@ -1284,7 +1302,7 @@ lean_wrap_lets_ast__loop_33(i, d, full_lmap, used_lets) := match (i < d) {
   false => i
 }
 
-lean_wrap_lets_ast__loop_35(j, k, sub_lmap, used_lets) := match (j < k) {
+lean_wrap_lets_ast__loop_35(j, k, sub_lmap, used_lets) @ ↑(↑(U₀)) := match (j < k) {
   true => {
     _pg333 := vec_get(used_lets, j)
     _pg334 := vec_get(_pg333, 0)
@@ -1294,7 +1312,7 @@ lean_wrap_lets_ast__loop_35(j, k, sub_lmap, used_lets) := match (j < k) {
   false => j
 }
 
-lean_wrap_lets_ast__loop_34(acc, k, used_lets, var_info_map, user_defs) := match (k >= 0) {
+lean_wrap_lets_ast__loop_34(acc, k, used_lets, var_info_map, user_defs) @ ↑(↑(U₀)) := match (k >= 0) {
   true => {
     _pg335 := map_new()
     lean_wrap_lets_ast__loop_35(0, k, _pg335, used_lets)
@@ -1307,8 +1325,8 @@ lean_wrap_lets_ast__loop_34(acc, k, used_lets, var_info_map, user_defs) := match
   false => [acc, k]
 }
 
-lean_wrap_lets_ast(expr, var_info_map, let_decls, user_defs) := {
-  _pg340 := filter_used_lets_pair(expr, nil, let_decls)
+lean_wrap_lets_ast(expr, var_info_map, let_decls, user_defs) @ ↑(↑(U₀)) := {
+  _pg340 := filter_used_lets_pair(expr, __pack(0, 0), let_decls)
   _pg341 := vec_get(_pg340, 0)
   _pg342 := vec_len(_pg341)
   _pg343 := map_new()
@@ -1321,7 +1339,7 @@ lean_wrap_lets_ast(expr, var_info_map, let_decls, user_defs) := {
   _pg347
 }
 
-hq_total_terms(hq) := {
+hq_total_terms(hq) @ ↑(↑(U₀)) := {
   _pg348 := hq_w(hq)
   _pg349 := poly_nonzero_entries(_pg348)
   _pg350 := vec_len(_pg349)
@@ -1337,7 +1355,7 @@ hq_total_terms(hq) := {
   (((_pg350 + _pg353) + _pg356) + _pg359)
 }
 
-lean_emit_qpoly4(hq) := {
+lean_emit_qpoly4(hq) @ ↑(↑(U₀)) := {
   _pg360 := hq_w(hq)
   _pg361 := lean_emit_qpoly(_pg360)
   _pg362 := hq_x(hq)
@@ -1349,7 +1367,7 @@ lean_emit_qpoly4(hq) := {
   (((((((("(QPoly4.mk " + _pg361) + " ") + _pg363) + " ") + _pg365) + " ") + _pg367) + ")")
 }
 
-lean_maybe_reduce_ie(ie_str, cur_hq, gb, m_eqs, orig_eqs, threshold) := match (m_eqs <= 0) {
+lean_maybe_reduce_ie(ie_str, cur_hq, gb, m_eqs, orig_eqs, threshold) @ ↑(↑(U₀)) := match (m_eqs <= 0) {
   true => [ie_str, cur_hq]
   false => {
     _pg368 := hq_total_terms(cur_hq)
@@ -1387,7 +1405,7 @@ lean_maybe_reduce_ie(ie_str, cur_hq, gb, m_eqs, orig_eqs, threshold) := match (m
   }
 }
 
-lean_build_ideal_expr(e, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, allow_top_reduce) := match e {
+lean_build_ideal_expr(e, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, allow_top_reduce) @ ↑(↑(U₀)) := match e {
   MInt(_pg384) => {
     _pg385 := rat_from_int_str(_pg384)
     _pg386 := poly_const(_pg385)
@@ -1613,7 +1631,7 @@ lean_build_ideal_expr(e, var_info_map, let_decls, let_expr_map, ie_memo, env, gb
   }
 }
 
-lean_build_ideal_expr_finish(e, var_info_map, let_decls, env, gb, m_eqs, orig_eqs, user_defs, allow_top_reduce) := {
+lean_build_ideal_expr_finish(e, var_info_map, let_decls, env, gb, m_eqs, orig_eqs, user_defs, allow_top_reduce) @ ↑(↑(U₀)) := {
   _pg471 := lean_wrap_lets_ast(e, var_info_map, let_decls, user_defs)
   _pg472 := eval_mexpr(e, env, user_defs)
   match !allow_top_reduce {
@@ -1622,7 +1640,7 @@ lean_build_ideal_expr_finish(e, var_info_map, let_decls, env, gb, m_eqs, orig_eq
   }
 }
 
-lean_build_ideal_expr_finish2(e, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, allow_top_reduce, fname, args) := {
+lean_build_ideal_expr_finish2(e, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, allow_top_reduce, fname, args) @ ↑(↑(U₀)) := {
   _pg473 := vec_len(args)
   _pg474 := ((_pg473 == 2) && (fname == "plaquette"))
   match _pg474 {
@@ -1646,7 +1664,7 @@ lean_build_ideal_expr_finish2(e, var_info_map, let_decls, let_expr_map, ie_memo,
   }
 }
 
-lean_build_thm_header__loop_37(out, i, hyps) := {
+lean_build_thm_header__loop_37(out, i, hyps) @ ↑(↑(U₀)) := {
   _pg485 := vec_len(hyps)
   match (i < _pg485) {
     true => {
@@ -1659,7 +1677,7 @@ lean_build_thm_header__loop_37(out, i, hyps) := {
   }
 }
 
-lean_build_thm_header(tname, coord_idents, hyps, goal_multiline) := {
+lean_build_thm_header(tname, coord_idents, hyps, goal_multiline) @ ↑(↑(U₀)) := {
   _pg489 := vec_len(coord_idents)
   _pg490 := ("theorem " + tname)
   _pg492 := match (_pg489 > 0) {
@@ -1675,7 +1693,7 @@ lean_build_thm_header(tname, coord_idents, hyps, goal_multiline) := {
   (((_pg494 + " :\n    ") + goal_multiline) + " :=")
 }
 
-lean_build_closed_prop__loop_39(acc, i, hyps) := match (i >= 0) {
+lean_build_closed_prop__loop_39(acc, i, hyps) @ ↑(↑(U₀)) := match (i >= 0) {
   true => {
     _pg495 := vec_get(hyps, i)
     _pg496 := vec_get(_pg495, 1)
@@ -1684,7 +1702,7 @@ lean_build_closed_prop__loop_39(acc, i, hyps) := match (i >= 0) {
   false => [acc, i]
 }
 
-lean_build_closed_prop(coord_idents, hyps, goal_inline) := {
+lean_build_closed_prop(coord_idents, hyps, goal_inline) @ ↑(↑(U₀)) := {
   _pg497 := vec_len(hyps)
   _pg498 := lean_build_closed_prop__loop_39((("(" + goal_inline) + ")"), (_pg497 - 1), hyps)
   _pg499 := vec_get(_pg498, 0)
@@ -1699,7 +1717,7 @@ lean_build_closed_prop(coord_idents, hyps, goal_inline) := {
   }
 }
 
-join_spaces__loop_41(out, i, arr) := {
+join_spaces__loop_41(out, i, arr) @ ↑(↑(U₀)) := {
   _pg502 := vec_len(arr)
   match (i < _pg502) {
     true => {
@@ -1714,14 +1732,14 @@ join_spaces__loop_41(out, i, arr) := {
   }
 }
 
-join_spaces(arr) := {
+join_spaces(arr) @ ↑(↑(U₀)) := {
   _pg505 := join_spaces__loop_41("", 0, arr)
   _pg506 := vec_get(_pg505, 0)
   vec_get(_pg505, 1)
   _pg506
 }
 
-lean_docs__loop_43(i, items, docs) := {
+lean_docs__loop_43(i, items, docs) @ ↑(↑(U₀)) := {
   _pg507 := vec_len(items)
   match (i < _pg507) {
     true => {
@@ -1729,9 +1747,9 @@ lean_docs__loop_43(i, items, docs) := {
       match _pg508 {
         TopDoc(_pg509, _pg510) => {
           map_set(docs, _pg509, _pg510)
-          nil
+          __pack(0, 0)
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
       lean_docs__loop_43((i + 1), items, docs)
     }
@@ -1739,25 +1757,25 @@ lean_docs__loop_43(i, items, docs) := {
   }
 }
 
-lean_docs(items) := {
+lean_docs(items) @ ↑(↑(U₀)) := {
   _pg511 := map_new()
   lean_docs__loop_43(0, items, _pg511)
   _pg511
 }
 
-lean_add_doc(lines, docs, key) := {
+lean_add_doc(lines, docs, key) @ ↑(U₀) := {
   _pg512 := map_get(docs, key)
   match !is_nil(_pg512) {
     true => {
       vec_push(lines, _pg512)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-lean_layout_line__loop_45(base, size, line) := {
+lean_layout_line__loop_45(base, size, line) @ U₀ := {
   _pg513 := ((base < size) && (str_byte_at(line, base) == 32))
   match _pg513 {
     true => lean_layout_line__loop_45((base + 1), size, line)
@@ -1765,7 +1783,7 @@ lean_layout_line__loop_45(base, size, line) := {
   }
 }
 
-lean_layout_line__loop_47(level, best, best_level, best_rank, i, size, indent, start, line) := {
+lean_layout_line__loop_47(level, best, best_level, best_rank, i, size, indent, start, line) @ ↑(↑(U₀)) := {
   _pg515 := match (i < size) {
     true => {
       _pg514 := ((((indent + i) - start) < 112) || (best < 0))
@@ -1837,7 +1855,7 @@ lean_layout_line__loop_47(level, best, best_level, best_rank, i, size, indent, s
   }
 }
 
-lean_layout_line__loop_46(start, depth, indent, size, line, lines, base) := match (((indent + size) - start) > 112) {
+lean_layout_line__loop_46(start, depth, indent, size, line, lines, base) @ ↑(↑(U₀)) := match (((indent + size) - start) > 112) {
   true => {
     _pg536 := lean_layout_line__loop_47(depth, -1, 0, 0, start, size, indent, start, line)
     vec_get(_pg536, 0)
@@ -1865,7 +1883,7 @@ lean_layout_line__loop_46(start, depth, indent, size, line, lines, base) := matc
   false => [start, depth, indent]
 }
 
-lean_layout_line(lines, line) := {
+lean_layout_line(lines, line) @ ↑(↑(U₀)) := {
   _pg542 := str_len(line)
   _pg543 := ((_pg542 <= 112) || str_starts_with(line, "--"))
   _pg544 := (_pg543 || str_starts_with(line, "/-"))
@@ -1873,7 +1891,7 @@ lean_layout_line(lines, line) := {
   match _pg544 {
     true => {
       vec_push(lines, line)
-      nil
+      __pack(0, 0)
     }
     false => {
       _pg546 := lean_layout_line__loop_46(_pg545, 0, _pg545, _pg542, line, lines, _pg545)
@@ -1882,13 +1900,13 @@ lean_layout_line(lines, line) := {
       _pg548 := vec_get(_pg546, 2)
       _pg549 := lt_spaces(_pg548)
       vec_push(lines, (_pg549 + str_slice(line, _pg547, _pg542)))
-      nil
+      __pack(0, 0)
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-lean_layout__loop_52(stop, size, fragment) := {
+lean_layout__loop_52(stop, size, fragment) @ U₀ := {
   _pg550 := ((stop < size) && (str_byte_at(fragment, stop) != 10))
   match _pg550 {
     true => lean_layout__loop_52((stop + 1), size, fragment)
@@ -1896,7 +1914,7 @@ lean_layout__loop_52(stop, size, fragment) := {
   }
 }
 
-lean_layout__loop_51(start, size, fragment, lines) := match (start <= size) {
+lean_layout__loop_51(start, size, fragment, lines) @ ↑(↑(U₀)) := match (start <= size) {
   true => {
     _pg551 := lean_layout__loop_52(start, size, fragment)
     lean_layout_line(lines, str_slice(fragment, start, _pg551))
@@ -1905,7 +1923,7 @@ lean_layout__loop_51(start, size, fragment, lines) := match (start <= size) {
   false => start
 }
 
-lean_layout(fragment) := match (str_len(fragment) <= 112) {
+lean_layout(fragment) @ ↑(↑(U₀)) := match (str_len(fragment) <= 112) {
   true => fragment
   false => {
     _pg552 := vec_new()
@@ -1914,7 +1932,7 @@ lean_layout(fragment) := match (str_len(fragment) <= 112) {
   }
 }
 
-lean_publish_lines__loop_53(i, lines, output) := {
+lean_publish_lines__loop_53(i, lines, output) @ ↑(↑(U₀)) := {
   _pg553 := vec_len(lines)
   match (i < _pg553) {
     true => {
@@ -1927,12 +1945,12 @@ lean_publish_lines__loop_53(i, lines, output) := {
   }
 }
 
-lean_publish_lines(output, lines) := {
+lean_publish_lines(output, lines) @ ↑(↑(U₀)) := {
   lean_publish_lines__loop_53(0, lines, output)
-  nil
+  __pack(0, 0)
 }
 
-export_lean_module__loop_55(pi, dparams, p_hq, p_ast, p_list, pmap) := {
+export_lean_module__loop_55(pi, dparams, p_hq, p_ast, p_list, pmap) @ ↑(↑(U₀)) := {
   _pg556 := vec_len(dparams)
   match (pi < _pg556) {
     true => {
@@ -1949,7 +1967,7 @@ export_lean_module__loop_55(pi, dparams, p_hq, p_ast, p_list, pmap) := {
   }
 }
 
-export_lean_module__loop_54(di, def_keys, user_defs, output, docs, uni_defs) := {
+export_lean_module__loop_54(di, def_keys, user_defs, output, docs, uni_defs) @ ↑(↑(U₀)) := {
   _pg560 := vec_len(def_keys)
   match (di < _pg560) {
     true => {
@@ -2013,9 +2031,9 @@ export_lean_module__loop_54(di, def_keys, user_defs, output, docs, uni_defs) := 
           _pg594 := lean_layout(((("  UHQExpr.call1 " + _pg593) + " ") + _pg592))
           vec_push(output, _pg594)
           vec_push(output, "")
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       export_lean_module__loop_54((di + 1), def_keys, user_defs, output, docs, uni_defs)
     }
@@ -2023,7 +2041,7 @@ export_lean_module__loop_54(di, def_keys, user_defs, output, docs, uni_defs) := 
   }
 }
 
-export_lean_module__loop_60(c, diff, orig_eqs, eq_records, lw_ast, rw_ast, hn) := match (c < 4) {
+export_lean_module__loop_60(c, diff, orig_eqs, eq_records, lw_ast, rw_ast, hn) @ ↑(↑(U₀)) := match (c < 4) {
   true => {
     _pg595 := vec_get(diff, c)
     _pg596 := poly_is_zero(_pg595)
@@ -2032,16 +2050,16 @@ export_lean_module__loop_60(c, diff, orig_eqs, eq_records, lw_ast, rw_ast, hn) :
         vec_push(orig_eqs, _pg595)
         _pg597 := [lw_ast, rw_ast, c, hn]
         vec_push(eq_records, _pg597)
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     export_lean_module__loop_60((c + 1), diff, orig_eqs, eq_records, lw_ast, rw_ast, hn)
   }
   false => c
 }
 
-export_lean_module__loop_59(eq_hyp_ctr, oi, on_eqs, env, user_defs, var_decls, let_decls, eq_hyps, var_info_map, orig_eqs, eq_records) := {
+export_lean_module__loop_59(eq_hyp_ctr, oi, on_eqs, env, user_defs, var_decls, let_decls, eq_hyps, var_info_map, orig_eqs, eq_records) @ ↑(↑(U₀)) := {
   _pg598 := vec_len(on_eqs)
   match (oi < _pg598) {
     true => {
@@ -2066,7 +2084,7 @@ export_lean_module__loop_59(eq_hyp_ctr, oi, on_eqs, env, user_defs, var_decls, l
   }
 }
 
-export_lean_module__loop_62(c, diff, orig_eqs, eq_records, lw_ast, rw_ast, hn) := match (c < 4) {
+export_lean_module__loop_62(c, diff, orig_eqs, eq_records, lw_ast, rw_ast, hn) @ ↑(↑(U₀)) := match (c < 4) {
   true => {
     _pg612 := vec_get(diff, c)
     _pg613 := poly_is_zero(_pg612)
@@ -2075,16 +2093,16 @@ export_lean_module__loop_62(c, diff, orig_eqs, eq_records, lw_ast, rw_ast, hn) :
         vec_push(orig_eqs, _pg612)
         _pg614 := [lw_ast, rw_ast, c, hn]
         vec_push(eq_records, _pg614)
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     export_lean_module__loop_62((c + 1), diff, orig_eqs, eq_records, lw_ast, rw_ast, hn)
   }
   false => c
 }
 
-export_lean_module__loop_63(ghi, ge_hyps, all_hyps) := {
+export_lean_module__loop_63(ghi, ge_hyps, all_hyps) @ ↑(↑(U₀)) := {
   _pg615 := vec_len(ge_hyps)
   match (ghi < _pg615) {
     true => {
@@ -2096,7 +2114,7 @@ export_lean_module__loop_63(ghi, ge_hyps, all_hyps) := {
   }
 }
 
-export_lean_module__loop_65(eri, eq_records, eq_ast_list, eq_prf_list, vars_term) := {
+export_lean_module__loop_65(eri, eq_records, eq_ast_list, eq_prf_list, vars_term) @ ↑(↑(U₀)) := {
   _pg617 := vec_len(eq_records)
   match (eri < _pg617) {
     true => {
@@ -2113,7 +2131,7 @@ export_lean_module__loop_65(eri, eq_records, eq_ast_list, eq_prf_list, vars_term
   }
 }
 
-export_lean_module__loop_67(ghi, ge_hyps, all_hyps) := {
+export_lean_module__loop_67(ghi, ge_hyps, all_hyps) @ ↑(↑(U₀)) := {
   _pg623 := vec_len(ge_hyps)
   match (ghi < _pg623) {
     true => {
@@ -2125,7 +2143,7 @@ export_lean_module__loop_67(ghi, ge_hyps, all_hyps) := {
   }
 }
 
-export_lean_module__loop_68(gri, raw_ge_records, raw_ge_exprs, all_ge_atoms, all_ge_prfs, vars_term) := {
+export_lean_module__loop_68(gri, raw_ge_records, raw_ge_exprs, all_ge_atoms, all_ge_prfs, vars_term) @ ↑(↑(U₀)) := {
   _pg625 := vec_len(raw_ge_records)
   match (gri < _pg625) {
     true => {
@@ -2140,7 +2158,7 @@ export_lean_module__loop_68(gri, raw_ge_records, raw_ge_exprs, all_ge_atoms, all
           vec_push(raw_ge_exprs, _pg631)
           vec_push(all_ge_atoms, (("(GeAtom.hyp " + _pg631) + ")"))
           vec_push(all_ge_prfs, (((((("(@ge_from_var_nonneg " + vars_term) + " ") + _pg630) + " ") + _pg629) + ")"))
-          nil
+          __pack(0, 0)
         }
         false => {
           _pg632 := vec_get(_pg626, 1)
@@ -2150,7 +2168,7 @@ export_lean_module__loop_68(gri, raw_ge_records, raw_ge_exprs, all_ge_atoms, all
           vec_push(raw_ge_exprs, _pg635)
           vec_push(all_ge_atoms, (("(GeAtom.hyp " + _pg635) + ")"))
           vec_push(all_ge_prfs, (((((((("(@ge_from_hq_le " + vars_term) + " ") + _pg633) + " ") + _pg632) + " ") + _pg634) + ")"))
-          nil
+          __pack(0, 0)
         }
       }
       export_lean_module__loop_68((gri + 1), raw_ge_records, raw_ge_exprs, all_ge_atoms, all_ge_prfs, vars_term)
@@ -2159,7 +2177,7 @@ export_lean_module__loop_68(gri, raw_ge_records, raw_ge_exprs, all_ge_atoms, all
   }
 }
 
-export_lean_module__loop_70(b, nr, all_ges, raw_ges, a, all_ge_names, raw_ge_names, all_ge_atoms, raw_ge_exprs, all_ge_prfs) := {
+export_lean_module__loop_70(b, nr, all_ges, raw_ges, a, all_ge_names, raw_ge_names, all_ge_atoms, raw_ge_exprs, all_ge_prfs) @ ↑(↑(U₀)) := {
   _pg637 := match (b < nr) {
     true => {
       _pg636 := vec_len(all_ges)
@@ -2188,7 +2206,7 @@ export_lean_module__loop_70(b, nr, all_ges, raw_ges, a, all_ge_names, raw_ge_nam
   }
 }
 
-export_lean_module__loop_69(a, nr, all_ges, raw_ges, all_ge_names, raw_ge_names, all_ge_atoms, raw_ge_exprs, all_ge_prfs) := {
+export_lean_module__loop_69(a, nr, all_ges, raw_ges, all_ge_names, raw_ge_names, all_ge_atoms, raw_ge_exprs, all_ge_prfs) @ ↑(↑(U₀)) := {
   _pg648 := match (a < nr) {
     true => {
       _pg647 := vec_len(all_ges)
@@ -2205,7 +2223,7 @@ export_lean_module__loop_69(a, nr, all_ges, raw_ges, all_ge_names, raw_ge_names,
   }
 }
 
-export_lean_module__loop_71(eri, eq_records, eq_ast_list, eq_prf_list, vars_term) := {
+export_lean_module__loop_71(eri, eq_records, eq_ast_list, eq_prf_list, vars_term) @ ↑(↑(U₀)) := {
   _pg649 := vec_len(eq_records)
   match (eri < _pg649) {
     true => {
@@ -2222,7 +2240,7 @@ export_lean_module__loop_71(eri, eq_records, eq_ast_list, eq_prf_list, vars_term
   }
 }
 
-export_lean_module__loop_72(dsi, denom_sqs, d_eqs) := {
+export_lean_module__loop_72(dsi, denom_sqs, d_eqs) @ ↑(↑(U₀)) := {
   _pg655 := vec_len(denom_sqs)
   match (dsi < _pg655) {
     true => {
@@ -2230,9 +2248,9 @@ export_lean_module__loop_72(dsi, denom_sqs, d_eqs) := {
       match _pg656 {
         SqTerm(_, _pg657) => {
           vec_push(d_eqs, _pg657)
-          nil
+          __pack(0, 0)
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
       export_lean_module__loop_72((dsi + 1), denom_sqs, d_eqs)
     }
@@ -2240,7 +2258,7 @@ export_lean_module__loop_72(dsi, denom_sqs, d_eqs) := {
   }
 }
 
-export_lean_module__loop_58(ge_hyp_ctr, eq_hyp_ctr, unexpected_fails, total_proved, total_probes, ii, items, var_names, coord_idents, env, raw_ges, raw_ge_names, ge_hyps, raw_ge_records, var_decls, var_info_map, user_defs, let_decls, eq_hyps, orig_eqs, eq_records, let_map, let_expr_map, uni_defs, lines, docs, sp_name, stage_num, proved_registry, sp_lid, axiom_check_names) := {
+export_lean_module__loop_58(ge_hyp_ctr, eq_hyp_ctr, unexpected_fails, total_proved, total_probes, ii, items, var_names, coord_idents, env, raw_ges, raw_ge_names, ge_hyps, raw_ge_records, var_decls, var_info_map, user_defs, let_decls, eq_hyps, orig_eqs, eq_records, let_map, let_expr_map, uni_defs, lines, docs, sp_name, stage_num, proved_registry, sp_lid, axiom_check_names) @ ↑(↑(U₀)) := {
   _pg658 := vec_len(items)
   match (ii < _pg658) {
     true => {
@@ -2431,9 +2449,9 @@ export_lean_module__loop_58(ge_hyp_ctr, eq_hyp_ctr, unexpected_fails, total_prov
                                 true => {
                                   eprint(("FATAL: Kernel rejected CertRefl on " + _pg730))
                                   exit_code(1)
-                                  nil
+                                  __pack(0, 0)
                                 }
-                                false => nil
+                                false => __pack(0, 0)
                               }
                               _pg751 := vec_len(let_decls)
                               _pg767 := match (_pg751 == 0) {
@@ -2524,9 +2542,9 @@ export_lean_module__loop_58(ge_hyp_ctr, eq_hyp_ctr, unexpected_fails, total_prov
                                     true => {
                                       eprint(("FATAL: Kernel rejected CertIdeal on " + _pg730))
                                       exit_code(1)
-                                      nil
+                                      __pack(0, 0)
                                     }
-                                    false => nil
+                                    false => __pack(0, 0)
                                   }
                                   _pg784 := vec_new()
                                   _pg785 := vec_new()
@@ -2598,7 +2616,7 @@ export_lean_module__loop_58(ge_hyp_ctr, eq_hyp_ctr, unexpected_fails, total_prov
                                       vec_push(lines, ("  verify_ideal_stepped " + _pg747))
                                       vec_push(lines, ("    " + _pg812))
                                       vec_push(lines, ("    " + _pg813))
-                                      nil
+                                      __pack(0, 0)
                                     }
                                     false => {
                                       _pg824 := lean_wrap_lets_ast(_pg731, var_info_map, let_decls, user_defs)
@@ -2606,7 +2624,7 @@ export_lean_module__loop_58(ge_hyp_ctr, eq_hyp_ctr, unexpected_fails, total_prov
                                       vec_push(lines, ("  verify_ideal_hq " + _pg747))
                                       vec_push(lines, ("    " + _pg824))
                                       vec_push(lines, ("    " + _pg825))
-                                      nil
+                                      __pack(0, 0)
                                     }
                                   }
                                   _pg826 := lean_emit_list(_pg784)
@@ -2706,9 +2724,9 @@ export_lean_module__loop_58(ge_hyp_ctr, eq_hyp_ctr, unexpected_fails, total_prov
                                     true => {
                                       eprint(("FATAL: Kernel rejected CertSOS on " + _pg845))
                                       exit_code(1)
-                                      nil
+                                      __pack(0, 0)
                                     }
-                                    false => nil
+                                    false => __pack(0, 0)
                                   }
                                   _pg873 := lean_wrap_lets_ast(_pg846, var_info_map, let_decls, user_defs)
                                   _pg874 := lean_wrap_lets_ast(_pg847, var_info_map, let_decls, user_defs)
@@ -2741,7 +2759,7 @@ export_lean_module__loop_58(ge_hyp_ctr, eq_hyp_ctr, unexpected_fails, total_prov
                                       vec_push(lines, ("    " + _pg888))
                                       vec_push(lines, "    (Eq.refl Bool.true)")
                                       vec_push(lines, "")
-                                      nil
+                                      __pack(0, 0)
                                     }
                                     _ => {
                                       _pg912 := match _pg869 {
@@ -2792,9 +2810,9 @@ export_lean_module__loop_58(ge_hyp_ctr, eq_hyp_ctr, unexpected_fails, total_prov
                                           vec_push(lines, ("    " + _pg911))
                                           vec_push(lines, "    (Eq.refl Bool.true)")
                                           vec_push(lines, "")
-                                          nil
+                                          __pack(0, 0)
                                         }
-                                        _ => nil
+                                        _ => __pack(0, 0)
                                       }
                                       _pg912
                                     }
@@ -2863,9 +2881,9 @@ export_lean_module__loop_58(ge_hyp_ctr, eq_hyp_ctr, unexpected_fails, total_prov
                                         true => {
                                           eprint(("Cannot reflect unproved claim: " + _pg940))
                                           exit_code(1)
-                                          nil
+                                          __pack(0, 0)
                                         }
-                                        false => nil
+                                        false => __pack(0, 0)
                                       }
                                       _pg942 := map_get(proved_registry, _pg940)
                                       _pg943 := vec_get(_pg942, 0)
@@ -2948,7 +2966,7 @@ export_lean_module__loop_58(ge_hyp_ctr, eq_hyp_ctr, unexpected_fails, total_prov
   }
 }
 
-export_lean_module__loop_57(unexpected_fails, total_proved, total_probes, ti, top_items, docs, user_defs, uni_defs, proved_registry, axiom_check_names, output) := {
+export_lean_module__loop_57(unexpected_fails, total_proved, total_probes, ti, top_items, docs, user_defs, uni_defs, proved_registry, axiom_check_names, output) @ ↑(↑(U₀)) := {
   _pg968 := vec_len(top_items)
   match (ti < _pg968) {
     true => {
@@ -3007,7 +3025,7 @@ export_lean_module__loop_57(unexpected_fails, total_proved, total_probes, ti, to
   }
 }
 
-export_lean_module__loop_77(ai, axiom_check_names, output) := {
+export_lean_module__loop_77(ai, axiom_check_names, output) @ ↑(↑(U₀)) := {
   _pg1000 := vec_len(axiom_check_names)
   match (ai < _pg1000) {
     true => {
@@ -3019,7 +3037,7 @@ export_lean_module__loop_77(ai, axiom_check_names, output) := {
   }
 }
 
-export_lean_module__loop_78(has_theory, hi_t, top_items) := {
+export_lean_module__loop_78(has_theory, hi_t, top_items) @ ↑(↑(U₀)) := {
   _pg1002 := vec_len(top_items)
   match (hi_t < _pg1002) {
     true => {
@@ -3034,7 +3052,7 @@ export_lean_module__loop_78(has_theory, hi_t, top_items) := {
   }
 }
 
-export_lean_module__loop_79(pki, pkeys, proved_registry, cad_hooks) := {
+export_lean_module__loop_79(pki, pkeys, proved_registry, cad_hooks) @ ↑(↑(U₀)) := {
   _pg1005 := vec_len(pkeys)
   match (pki < _pg1005) {
     true => {
@@ -3050,7 +3068,7 @@ export_lean_module__loop_79(pki, pkeys, proved_registry, cad_hooks) := {
   }
 }
 
-export_lean_module(spec_path, top_items, user_defs, print_axioms) := {
+export_lean_module(spec_path, top_items, user_defs, print_axioms) @ ↑(↑(U₀)) := {
   _pg1011 := vec_new()
   vec_push(_pg1011, "prelude")
   vec_push(_pg1011, "")
@@ -3078,9 +3096,9 @@ export_lean_module(spec_path, top_items, user_defs, print_axioms) := {
     true => {
       vec_push(_pg1011, "/-! ## User-Space Continuous Quaternionic Category Definitions -/")
       vec_push(_pg1011, "")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   export_lean_module__loop_54(0, _pg1017, user_defs, _pg1011, _pg1015, _pg1016)
   _pg1019 := map_new()
@@ -3094,9 +3112,9 @@ export_lean_module(spec_path, top_items, user_defs, print_axioms) := {
     true => {
       eprint((("Lean export aborted due to " + int_to_str(_pg1022)) + " unexpected claim failures."))
       exit_code(1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   vec_push(_pg1011, "end")
   vec_push(_pg1011, "")
@@ -3112,9 +3130,9 @@ export_lean_module(spec_path, top_items, user_defs, print_axioms) := {
       vec_push(_pg1011, "/-! ## Space Axiom Audit (`#print axioms`) -/")
       export_lean_module__loop_77(0, _pg1020, _pg1011)
       vec_push(_pg1011, "")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg1027 := export_lean_module__loop_78(false, 0, top_items)
   _pg1028 := vec_get(_pg1027, 0)

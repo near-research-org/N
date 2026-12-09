@@ -1,3 +1,27 @@
+use "compiler/CAP.n"
+use "host/FUTAMURA.n"
+
+theory Nitro_KVM_Hypervisor_Contract(stage 14) {
+  reflect kvm_ref_futamura from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
+  reflect kvm_ref_fut_law2 from Generalized_Futamura_Projections.law2_exclusive_host_io_stratification
+  reflect kvm_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect kvm_ref_dual from Modified_CAP_Theorem.dual_host_guest_symmetry
+  reflect kvm_ref_zero_amb from Modified_CAP_Theorem.zero_ambient_authority
+  reflect kvm_ref_bracket from Modified_CAP_Theorem.io_bracket_totality
+  reflect kvm_ref_sealed from Modified_CAP_Theorem.sealed_stage_immutable_under_partition
+  theorem kvm_guest_host_chu_symmetry.{u} : Pi(Guest : NAlg.{u}) => Pi(Host : NAlg.{u}) => Pi(pio_port : Morphism.{u}(Guest, Host)) => Morphism.{u}(ChuDual.{u}(Host), ChuDual.{u}(Guest)) = NDual.{u}
+  theorem kvm_missing_nitro_cap_unforgeable.{u} : Pi(CapGPU : NAlg.{u}) => Pi(CapHTTP : NAlg.{u}) => Pi(CapCPU : NAlg.{u}) => Pi(CapEL1 : NAlg.{u}) => Pi(CapOrch : NAlg.{u}) => Not.{u}(Morphism.{u}(CapPure.{u}, CapBundle.{u}(CapGPU, CapHTTP, CapCPU, CapAbsent.{u}, CapEL1, CapOrch))) = missing_nitro_cap_unforgeable.{u}
+  theorem kvm_cpu_only_absent_gpu_pullback.{u} : Pi(GuestReq : NAlg.{u}) => Pi(gpu_call : Morphism.{u}(GuestReq, CapAbsent.{u})) => Not.{u}(NPos.{u}(GuestReq)) = lam(GuestReq) => lam(gpu_call) => lam(p) => NClash.{u}(GuestReq, p, (fst(snd(gpu_call)))(tt))
+  theorem kvm_fd_mmap_bracket_totality.{u} : Pi(Req : U(u)) => Pi(KvmHandle : U(u)) => Pi(GuestExit : U(u)) => Pi(HostFault : U(u)) => Pi(ClosedFds : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(open_kvm : Pi(_ : Req) => KvmHandle) => Pi(run_kvm : Pi(_ : KvmHandle) => Sum(GuestExit, HostFault)) => Pi(close_kvm : Pi(_ : KvmHandle) => ClosedFds) => Pi(res : ResOk) => Pi(inv : InvOk) => Pi(req : Req) => Sig(_ : ClosedFds) => Eq(ClosedFds, io_bracket_totality.{u}(Req, KvmHandle, GuestExit, HostFault, ClosedFds, ResOk, InvOk, open_kvm, run_kvm, close_kvm, res, inv, req), close_kvm(open_kvm(req))) = lam(Req) => lam(KvmHandle) => lam(GuestExit) => lam(HostFault) => lam(ClosedFds) => lam(ResOk) => lam(InvOk) => lam(open_kvm) => lam(run_kvm) => lam(close_kvm) => lam(res) => lam(inv) => lam(req) => dpair(io_bracket_totality.{u}(Req, KvmHandle, GuestExit, HostFault, ClosedFds, ResOk, InvOk, open_kvm, run_kvm, close_kvm, res, inv, req), refl)
+  theorem kvm_sealed_guest_text_immutable : Pi(GPA : U(0)) => Pi(Word : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(part_step : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : GPA) => Word) => Pi(_ : Nat) => Pi(_ : GPA) => Word) => Pi(h_seal : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : GPA) => Word) => Pi(u_st : Nat) => Pi(k : GPA) => Pi(_ : LT(u_st, t)) => Eq(Word, part_step(t, H, u_st, k), H(u_st, k))) => Pi(n : Nat) => Pi(hist0 : Pi(_ : Nat) => Pi(_ : GPA) => Word) => Pi(gpa : GPA) => Eq(Word, iter_partition(GPA, Word, n, part_step, t0, hist0, s, gpa), hist0(s, gpa)) = sealed_stage_immutable_under_partition
+  def Nitro_KVM_Anchors : U(0) = Sig(_ : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem")) => Sig(_ : cad_prop("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification")) => Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.dual_host_guest_symmetry")) => Sig(_ : cad_prop("Modified_CAP_Theorem.zero_ambient_authority")) => Sig(_ : cad_prop("Modified_CAP_Theorem.io_bracket_totality")) => cad_prop("Modified_CAP_Theorem.sealed_stage_immutable_under_partition")
+  unconditional theorem nitro_kvm_hypervisor_soundness : Sig(_ : Nitro_KVM_Anchors) => Sig(_ : Pi(Guest : NAlg.{0}) => Pi(Host : NAlg.{0}) => Pi(_ : Morphism.{0}(Guest, Host)) => Morphism.{0}(ChuDual.{0}(Host), ChuDual.{0}(Guest))) => Sig(_ : Pi(GuestReq : NAlg.{0}) => Pi(_ : Morphism.{0}(GuestReq, CapAbsent.{0})) => Not.{0}(NPos.{0}(GuestReq))) => Pi(CapGPU : NAlg.{0}) => Pi(CapHTTP : NAlg.{0}) => Pi(CapCPU : NAlg.{0}) => Pi(CapEL1 : NAlg.{0}) => Pi(CapOrch : NAlg.{0}) => Not.{0}(Morphism.{0}(CapPure.{0}, CapBundle.{0}(CapGPU, CapHTTP, CapCPU, CapAbsent.{0}, CapEL1, CapOrch))) = dpair(dpair(cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"), dpair(cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"), dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.dual_host_guest_symmetry"), dpair(cad_wit("Modified_CAP_Theorem.zero_ambient_authority"), dpair(cad_wit("Modified_CAP_Theorem.io_bracket_totality"), cad_wit("Modified_CAP_Theorem.sealed_stage_immutable_under_partition"))))))), dpair(kvm_guest_host_chu_symmetry.{0}, dpair(kvm_cpu_only_absent_gpu_pullback.{0}, kvm_missing_nitro_cap_unforgeable.{0})))
+  probe_paradox kvm_forged_gpu_on_cpu_host_blocked : Morphism.{0}(CapPure.{0}, CapAbsent.{0}) = dpair(lam(u) => u, dpair(lam(u) => u, lam(u) => lam(_) => refl))
+  probe_paradox kvm_leaked_dev_kvm_fd_blocked : Pi(Fd : U(0)) => Pi(Closed : U(0)) => Pi(_ : Fd) => Closed = lam(Fd) => lam(Closed) => lam(fd) => fd
+  probe_paradox kvm_girard_blocked.{u} : U(u) = U(u)
+  probe_lob kvm_lob_stage14_blocked from Nitro_KVM_Hypervisor_Contract.nitro_kvm_hypervisor_soundness
+}
+
 enum KvmOutcome {
   KvmGuestExit(f0)
   KvmHostFault(f0)
@@ -28,29 +52,29 @@ enum KvmVm {
   KvmVm(f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10)
 }
 
-kvm_image_gpa() := 1073741824
+kvm_image_gpa() @ U₀ := 1073741824
 
-kvm_image_limit() := 8388608
+kvm_image_limit() @ U₀ := 8388608
 
-kvm_ram_gpa() := (kvm_image_gpa() + kvm_image_limit())
+kvm_ram_gpa() @ U₀ := (kvm_image_gpa() + kvm_image_limit())
 
-kvm_ram_size() := 58720256
+kvm_ram_size() @ U₀ := 58720256
 
-kvm_stack_top() := (kvm_ram_gpa() + kvm_ram_size())
+kvm_stack_top() @ U₀ := (kvm_ram_gpa() + kvm_ram_size())
 
-kvm_heap_start() := (kvm_ram_gpa() + 81920)
+kvm_heap_start() @ U₀ := (kvm_ram_gpa() + 81920)
 
-kvm_heap_end() := (kvm_stack_top() - 8388608)
+kvm_heap_end() @ U₀ := (kvm_stack_top() - 8388608)
 
-kvm_page() := 16384
+kvm_page() @ U₀ := 16384
 
-kvm_page_up(size) := ((((size + kvm_page()) - 1) / kvm_page()) * kvm_page())
+kvm_page_up(size) @ U₀ := ((((size + kvm_page()) - 1) / kvm_page()) * kvm_page())
 
-kvm_pt_size() := 2097152
+kvm_pt_size() @ U₀ := 2097152
 
-kvm_hc_port() := 233
+kvm_hc_port() @ U₀ := 233
 
-kvm_os_result(value, message) := match (value < 0) {
+kvm_os_result(value, message) @ ↑(U₀) := match (value < 0) {
   true => {
     _pg0 := KvmHostFault((((message + " (") + int_to_str(value)) + ")"))
     Neg(_pg0)
@@ -58,43 +82,43 @@ kvm_os_result(value, message) := match (value < 0) {
   false => Pos(value)
 }
 
-kvm_cstr(s) := {
+kvm_cstr(s) @ U₀ := {
   _pg1 := __raw(s)
   (_pg1 + 16)
 }
 
-kvm_open(path, flags) := {
+kvm_open(path, flags) @ ↑(↑(U₀)) := {
   _pg2 := kvm_cstr(path)
   _pg3 := __linux_syscall(257, -100, _pg2, flags, 0, 0, 0)
   kvm_os_result(_pg3, (("openat " + path) + " failed"))
 }
 
-kvm_close(fd) := {
+kvm_close(fd) @ ↑(↑(U₀)) := {
   _pg4 := __linux_syscall(3, fd, 0, 0, 0, 0, 0)
   kvm_os_result(_pg4, "close failed")
 }
 
-kvm_ioctl(fd, req, arg, name) := {
+kvm_ioctl(fd, req, arg, name) @ ↑(↑(U₀)) := {
   _pg5 := __linux_syscall(16, fd, req, arg, 0, 0, 0)
   kvm_os_result(_pg5, (("ioctl " + name) + " failed"))
 }
 
-kvm_mmap_anon(size, message) := {
+kvm_mmap_anon(size, message) @ ↑(↑(U₀)) := {
   _pg6 := __linux_syscall(9, 0, size, 3, 34, -1, 0)
   kvm_os_result(_pg6, message)
 }
 
-kvm_mmap_fd(fd, size, message) := {
+kvm_mmap_fd(fd, size, message) @ ↑(↑(U₀)) := {
   _pg7 := __linux_syscall(9, 0, size, 3, 1, fd, 0)
   kvm_os_result(_pg7, message)
 }
 
-kvm_munmap(addr, size) := {
+kvm_munmap(addr, size) @ ↑(↑(U₀)) := {
   _pg8 := __linux_syscall(11, addr, size, 0, 0, 0, 0)
   kvm_os_result(_pg8, "munmap failed")
 }
 
-kvm_guest_ptr(addr, len, gpa, host, size) := {
+kvm_guest_ptr(addr, len, gpa, host, size) @ ↑(U₀) := {
   _pg9 := (u64_le(gpa, addr) && u64_le((addr - gpa), size))
   _pg10 := (_pg9 && u64_le(len, (size - (addr - gpa))))
   match _pg10 {
@@ -103,20 +127,12 @@ kvm_guest_ptr(addr, len, gpa, host, size) := {
   }
 }
 
-kvm_translate(addr, len, vm) := {
+kvm_translate(addr, len, vm) @ ↑(U₀) := {
   _pg13 := match vm {
     KvmVm(_, _, _, _, _, _, _, _, _pg11, _, _) => _pg11
-    _ => {
-      _pg12 := exit_code(1)
-      _pg12
-    }
   }
   _pg16 := match vm {
     KvmVm(_, _, _, _, _, _, _, _, _, _pg14, _) => _pg14
-    _ => {
-      _pg15 := exit_code(1)
-      _pg15
-    }
   }
   _pg17 := kvm_guest_ptr(addr, len, kvm_image_gpa(), _pg13, _pg16)
   match _pg17 {
@@ -124,23 +140,18 @@ kvm_translate(addr, len, vm) := {
     KvmUnmapped => {
       _pg21 := match vm {
         KvmVm(_, _, _, _, _, _, _, _, _, _, _pg19) => _pg19
-        _ => {
-          _pg20 := exit_code(1)
-          _pg20
-        }
       }
       kvm_guest_ptr(addr, len, kvm_ram_gpa(), _pg21, kvm_ram_size())
     }
-    _ => nil
   }
 }
 
-kvm_write_result(count) := match (count < 0) {
+kvm_write_result(count) @ ↑(U₀) := match (count < 0) {
   true => KvmSysError(-count)
   false => KvmWord(count)
 }
 
-kvm_write(fd, addr, len, vm) := match ((fd == 1) || (fd == 2)) {
+kvm_write(fd, addr, len, vm) @ ↑(↑(U₀)) := match ((fd == 1) || (fd == 2)) {
   true => match (len == 0) {
     true => KvmWord(0)
     false => {
@@ -151,38 +162,25 @@ kvm_write(fd, addr, len, vm) := match ((fd == 1) || (fd == 2)) {
           _pg24 := __linux_syscall(1, fd, _pg23, len, 0, 0, 0)
           kvm_write_result(_pg24)
         }
-        _ => nil
       }
     }
   }
   false => KvmBadFd
 }
 
-kvm_clock_ns(vm) := {
+kvm_clock_ns(vm) @ ↑(↑(U₀)) := {
   _pg27 := match vm {
     KvmVm(_, _, _, _, _, _, _, _pg25, _, _, _) => _pg25
-    _ => {
-      _pg26 := exit_code(1)
-      _pg26
-    }
   }
   _pg28 := __linux_syscall(228, 1, _pg27, 0, 0, 0, 0)
   match (_pg28 == 0) {
     true => {
       _pg31 := match vm {
         KvmVm(_, _, _, _, _, _, _, _pg29, _, _, _) => _pg29
-        _ => {
-          _pg30 := exit_code(1)
-          _pg30
-        }
       }
       _pg32 := __ld64(_pg31)
       _pg35 := match vm {
         KvmVm(_, _, _, _, _, _, _, _pg33, _, _, _) => _pg33
-        _ => {
-          _pg34 := exit_code(1)
-          _pg34
-        }
       }
       _pg36 := __ld64((_pg35 + 8))
       KvmWord(((_pg32 * 1000000000) + _pg36))
@@ -191,7 +189,7 @@ kvm_clock_ns(vm) := {
   }
 }
 
-kvm_reply_rax(reply) := match reply {
+kvm_reply_rax(reply) @ U₀ := match reply {
   KvmWord(_pg37) => _pg37
   KvmBadFd => -9
   KvmNoMemory => -12
@@ -199,31 +197,18 @@ kvm_reply_rax(reply) := match reply {
   KvmNoDev => -19
   KvmNoSys => -78
   KvmSysError(_pg38) => -_pg38
-  _ => nil
 }
 
-kvm_resume(vm, reply, cursor) := {
+kvm_resume(vm, reply, cursor) @ ↑(↑(U₀)) := {
   _pg41 := match vm {
     KvmVm(_, _, _, _, _, _pg39, _, _, _, _, _) => _pg39
-    _ => {
-      _pg40 := exit_code(1)
-      _pg40
-    }
   }
   __st64(_pg41, kvm_reply_rax(reply))
   _pg44 := match vm {
     KvmVm(_, _, _pg42, _, _, _, _, _, _, _, _) => _pg42
-    _ => {
-      _pg43 := exit_code(1)
-      _pg43
-    }
   }
   _pg47 := match vm {
     KvmVm(_, _, _, _, _, _pg45, _, _, _, _, _) => _pg45
-    _ => {
-      _pg46 := exit_code(1)
-      _pg46
-    }
   }
   _pg48 := kvm_ioctl(_pg44, 1083223682, _pg47, "KVM_SET_REGS")
   match _pg48 {
@@ -232,11 +217,10 @@ kvm_resume(vm, reply, cursor) := {
       Pos(_pg49)
     }
     Neg(_pg50) => Neg(_pg50)
-    _ => nil
   }
 }
 
-kvm_allocate(vm, size, cursor) := {
+kvm_allocate(vm, size, cursor) @ ↑(↑(U₀)) := {
   _pg51 := ((size != 0) && u64_le(size, (kvm_heap_end() - cursor)))
   match _pg51 {
     true => {
@@ -247,54 +231,30 @@ kvm_allocate(vm, size, cursor) := {
   }
 }
 
-kvm_hypercall(vm, cursor) := {
+kvm_hypercall(vm, cursor) @ ↑(↑(U₀)) := {
   _pg55 := match vm {
     KvmVm(_, _, _pg53, _, _, _, _, _, _, _, _) => _pg53
-    _ => {
-      _pg54 := exit_code(1)
-      _pg54
-    }
   }
   _pg58 := match vm {
     KvmVm(_, _, _, _, _, _pg56, _, _, _, _, _) => _pg56
-    _ => {
-      _pg57 := exit_code(1)
-      _pg57
-    }
   }
   _pg59 := kvm_ioctl(_pg55, 2156965505, _pg58, "KVM_GET_REGS")
   match _pg59 {
     Pos(_) => {
       _pg62 := match vm {
         KvmVm(_, _, _, _, _, _pg60, _, _, _, _, _) => _pg60
-        _ => {
-          _pg61 := exit_code(1)
-          _pg61
-        }
       }
       _pg63 := __ld64(_pg62)
       _pg66 := match vm {
         KvmVm(_, _, _, _, _, _pg64, _, _, _, _, _) => _pg64
-        _ => {
-          _pg65 := exit_code(1)
-          _pg65
-        }
       }
       _pg67 := __ld64((_pg66 + 40))
       _pg70 := match vm {
         KvmVm(_, _, _, _, _, _pg68, _, _, _, _, _) => _pg68
-        _ => {
-          _pg69 := exit_code(1)
-          _pg69
-        }
       }
       _pg71 := __ld64((_pg70 + 32))
       _pg74 := match vm {
         KvmVm(_, _, _, _, _, _pg72, _, _, _, _, _) => _pg72
-        _ => {
-          _pg73 := exit_code(1)
-          _pg73
-        }
       }
       _pg75 := __ld64((_pg74 + 24))
       match (_pg63 == 1) {
@@ -325,17 +285,12 @@ kvm_hypercall(vm, cursor) := {
       }
     }
     Neg(_pg80) => Neg(_pg80)
-    _ => nil
   }
 }
 
-kvm_dispatch_io(vm, cursor) := {
+kvm_dispatch_io(vm, cursor) @ ↑(↑(U₀)) := {
   _pg83 := match vm {
     KvmVm(_, _, _, _pg81, _, _, _, _, _, _, _) => _pg81
-    _ => {
-      _pg82 := exit_code(1)
-      _pg82
-    }
   }
   _pg84 := __ld64((_pg83 + 32))
   _pg85 := u64_band(u64_shr(_pg84, 16), 65535)
@@ -348,33 +303,21 @@ kvm_dispatch_io(vm, cursor) := {
   }
 }
 
-kvm_dispatch(reason, vm, cursor) := match (reason == 2) {
+kvm_dispatch(reason, vm, cursor) @ ↑(↑(U₀)) := match (reason == 2) {
   true => kvm_dispatch_io(vm, cursor)
   false => match (reason == 5) {
     true => {
       _pg89 := match vm {
         KvmVm(_, _, _pg87, _, _, _, _, _, _, _, _) => _pg87
-        _ => {
-          _pg88 := exit_code(1)
-          _pg88
-        }
       }
       _pg92 := match vm {
         KvmVm(_, _, _, _, _, _pg90, _, _, _, _, _) => _pg90
-        _ => {
-          _pg91 := exit_code(1)
-          _pg91
-        }
       }
       _pg93 := kvm_ioctl(_pg89, 2156965505, _pg92, "KVM_GET_REGS")
       match _pg93 {
         Pos(_) => {
           _pg96 := match vm {
             KvmVm(_, _, _, _, _, _pg94, _, _, _, _, _) => _pg94
-            _ => {
-              _pg95 := exit_code(1)
-              _pg95
-            }
           }
           _pg97 := __ld64((_pg96 + 40))
           _pg98 := KvmGuestExit(_pg97)
@@ -382,7 +325,6 @@ kvm_dispatch(reason, vm, cursor) := match (reason == 2) {
           Pos(_pg99)
         }
         Neg(_pg100) => Neg(_pg100)
-        _ => nil
       }
     }
     false => match (reason == 8) {
@@ -398,45 +340,31 @@ kvm_dispatch(reason, vm, cursor) := match (reason == 2) {
   }
 }
 
-kvm_leave(outcome) := {
+kvm_leave(outcome) @ ↑(U₀) := {
   _pg103 := rt_persist(outcome)
   rt_end_temp_allocations()
   _pg103
 }
 
-kvm_run(vm, cursor) := {
+kvm_run(vm, cursor) @ ↑(↑(U₀)) := {
   rt_begin_temp_allocations()
   _pg106 := match vm {
     KvmVm(_, _, _pg104, _, _, _, _, _, _, _, _) => _pg104
-    _ => {
-      _pg105 := exit_code(1)
-      _pg105
-    }
   }
   _pg107 := kvm_ioctl(_pg106, 44672, 0, "KVM_RUN")
   _pg116 := match _pg107 {
     Pos(_) => {
       _pg110 := match vm {
         KvmVm(_, _, _, _pg108, _, _, _, _, _, _, _) => _pg108
-        _ => {
-          _pg109 := exit_code(1)
-          _pg109
-        }
       }
       _pg111 := __ld64((_pg110 + 8))
       _pg112 := kvm_dispatch(u64_band(_pg111, 4294967295), vm, cursor)
       _pg112
     }
-    _ => {
-      _pg115 := match _pg107 {
-        Neg(_pg113) => {
+    Neg(_pg113) => {
           _pg114 := Neg(_pg113)
           _pg114
         }
-        _ => nil
-      }
-      _pg115
-    }
   }
   match _pg116 {
     Pos(_pg117) => match _pg117 {
@@ -448,17 +376,15 @@ kvm_run(vm, cursor) := {
         _pg120 := Pos(_pg119)
         kvm_leave(_pg120)
       }
-      _ => nil
     }
     Neg(_pg121) => {
       _pg122 := Neg(_pg121)
       kvm_leave(_pg122)
     }
-    _ => nil
   }
 }
 
-kvm_fill_pd1(pd1, i) := match (i == 32) {
+kvm_fill_pd1(pd1, i) @ U₀ := match (i == 32) {
   true => 0
   false => {
     __st64((pd1 + (8 * i)), ((kvm_image_gpa() + (i * 2097152)) + 131))
@@ -466,7 +392,7 @@ kvm_fill_pd1(pd1, i) := match (i == 32) {
   }
 }
 
-kvm_init_pagetables(pt_host) := {
+kvm_init_pagetables(pt_host) @ U₀ := {
   __st64((pt_host + 4096), 8195)
   __st64((pt_host + 8192), 12291)
   __st64((pt_host + 8200), 16387)
@@ -475,7 +401,7 @@ kvm_init_pagetables(pt_host) := {
   0
 }
 
-kvm_set_mem_region(vm_fd, slot, gpa, size, host_ptr) := {
+kvm_set_mem_region(vm_fd, slot, gpa, size, host_ptr) @ ↑(↑(U₀)) := {
   _pg123 := __alloc(32)
   __st64(_pg123, slot)
   __st64((_pg123 + 8), gpa)
@@ -484,28 +410,28 @@ kvm_set_mem_region(vm_fd, slot, gpa, size, host_ptr) := {
   kvm_ioctl(vm_fd, 1075883590, _pg123, "KVM_SET_USER_MEMORY_REGION")
 }
 
-kvm_write_seg(base_ptr, selector, typ, db, l) := {
+kvm_write_seg(base_ptr, selector, typ, db, l) @ U₀ := {
   __st64(base_ptr, 0)
   __st64((base_ptr + 8), (((4294967295 + (selector * 4294967296)) + (typ * 281474976710656)) + 72057594037927936))
   __st64((base_ptr + 16), ((((db * 256) + 65536) + (l * 16777216)) + 4294967296))
   0
 }
 
-kvm_write_tr(base_ptr) := {
+kvm_write_tr(base_ptr) @ U₀ := {
   __st64(base_ptr, 0)
   __st64((base_ptr + 8), 75153818781745255)
   __st64((base_ptr + 16), 0)
   0
 }
 
-kvm_write_ldt(base_ptr) := {
+kvm_write_ldt(base_ptr) @ U₀ := {
   __st64(base_ptr, 0)
   __st64((base_ptr + 8), 562949953421312)
   __st64((base_ptr + 16), 281474976710656)
   0
 }
 
-kvm_init_cpuid(kvm_fd, vcpu_fd) := {
+kvm_init_cpuid(kvm_fd, vcpu_fd) @ ↑(↑(U₀)) := {
   _pg124 := __alloc(20496)
   __zero16(_pg124, (_pg124 + 20496))
   __st64(_pg124, 512)
@@ -513,11 +439,10 @@ kvm_init_cpuid(kvm_fd, vcpu_fd) := {
   match _pg125 {
     Pos(_) => kvm_ioctl(vcpu_fd, 1074310800, _pg124, "KVM_SET_CPUID2")
     Neg(_pg126) => Neg(_pg126)
-    _ => nil
   }
 }
 
-kvm_init_vcpu(kvm_fd, vcpu_fd, regs, sregs) := {
+kvm_init_vcpu(kvm_fd, vcpu_fd, regs, sregs) @ ↑(↑(U₀)) := {
   _pg127 := kvm_init_cpuid(kvm_fd, vcpu_fd)
   match _pg127 {
     Pos(_) => {
@@ -548,24 +473,21 @@ kvm_init_vcpu(kvm_fd, vcpu_fd, regs, sregs) := {
               kvm_ioctl(vcpu_fd, 1083223682, regs, "KVM_SET_REGS")
             }
             Neg(_pg130) => Neg(_pg130)
-            _ => nil
           }
         }
         Neg(_pg131) => Neg(_pg131)
-        _ => nil
       }
     }
     Neg(_pg132) => Neg(_pg132)
-    _ => nil
   }
 }
 
-kvm_eintr(count) := match (count == -4) {
+kvm_eintr(count) @ U₀ := match (count == -4) {
   true => 0
   false => count
 }
 
-kvm_read_image(fd, text, size, limit, path) := {
+kvm_read_image(fd, text, size, limit, path) @ ↑(↑(U₀)) := {
   _pg134 := match ((limit - size) == 0) {
     true => 0
     false => {
@@ -586,7 +508,7 @@ kvm_read_image(fd, text, size, limit, path) := {
   }
 }
 
-kvm_image_size(size) := {
+kvm_image_size(size) @ ↑(U₀) := {
   _pg137 := ((size >= 1) && (size <= kvm_image_limit()))
   match _pg137 {
     true => Pos(kvm_page_up(size))
@@ -597,7 +519,7 @@ kvm_image_size(size) := {
   }
 }
 
-kvm_load_image(path, text) := {
+kvm_load_image(path, text) @ ↑(↑(U₀)) := {
   _pg139 := kvm_open(path, 0)
   match _pg139 {
     Pos(_pg140) => {
@@ -607,18 +529,15 @@ kvm_load_image(path, text) := {
         Pos(_pg143) => match _pg142 {
           Pos(_) => Pos(_pg143)
           Neg(_pg144) => Neg(_pg144)
-          _ => nil
         }
         Neg(_pg145) => Neg(_pg145)
-        _ => nil
       }
     }
     Neg(_pg146) => Neg(_pg146)
-    _ => nil
   }
 }
 
-kvm_check_api(ver) := match (ver == 12) {
+kvm_check_api(ver) @ ↑(U₀) := match (ver == 12) {
   true => Pos(ver)
   false => {
     _pg147 := KvmHostFault(("unsupported KVM API version " + int_to_str(ver)))
@@ -626,7 +545,7 @@ kvm_check_api(ver) := match (ver == 12) {
   }
 }
 
-kvm_run_image(path) := {
+kvm_run_image(path) @ ↑(↑(U₀)) := {
   _pg148 := (kvm_image_limit() + kvm_page())
   _pg149 := kvm_mmap_anon(_pg148, "cannot allocate guest image backing")
   match _pg149 {
@@ -637,16 +556,10 @@ kvm_run_image(path) := {
           _pg153 := kvm_image_size(_pg152)
           _pg153
         }
-        _ => {
-          _pg156 := match _pg151 {
-            Neg(_pg154) => {
+        Neg(_pg154) => {
               _pg155 := Neg(_pg154)
               _pg155
             }
-            _ => nil
-          }
-          _pg156
-        }
       }
       _pg306 := match _pg157 {
         Pos(_pg158) => {
@@ -666,16 +579,10 @@ kvm_run_image(path) := {
                           _pg167 := kvm_check_api(_pg166)
                           _pg167
                         }
-                        _ => {
-                          _pg170 := match _pg165 {
-                            Neg(_pg168) => {
+                        Neg(_pg168) => {
                               _pg169 := Neg(_pg168)
                               _pg169
                             }
-                            _ => nil
-                          }
-                          _pg170
-                        }
                       }
                       _pg257 := match _pg171 {
                         Pos(_) => {
@@ -710,16 +617,10 @@ kvm_run_image(path) := {
                                                           _pg188 := kvm_run(_pg187, kvm_heap_start())
                                                           _pg188
                                                         }
-                                                        _ => {
-                                                          _pg191 := match _pg186 {
-                                                            Neg(_pg189) => {
+                                                        Neg(_pg189) => {
                                                               _pg190 := Neg(_pg189)
                                                               _pg190
                                                             }
-                                                            _ => nil
-                                                          }
-                                                          _pg191
-                                                        }
                                                       }
                                                       _pg193 := kvm_munmap(_pg182, _pg173)
                                                       _pg203 := match _pg192 {
@@ -729,42 +630,24 @@ kvm_run_image(path) := {
                                                               _pg195 := Pos(_pg194)
                                                               _pg195
                                                             }
-                                                            _ => {
-                                                              _pg198 := match _pg193 {
-                                                                Neg(_pg196) => {
+                                                            Neg(_pg196) => {
                                                                   _pg197 := Neg(_pg196)
                                                                   _pg197
                                                                 }
-                                                                _ => nil
-                                                              }
-                                                              _pg198
-                                                            }
                                                           }
                                                           _pg199
                                                         }
-                                                        _ => {
-                                                          _pg202 := match _pg192 {
-                                                            Neg(_pg200) => {
+                                                        Neg(_pg200) => {
                                                               _pg201 := Neg(_pg200)
                                                               _pg201
                                                             }
-                                                            _ => nil
-                                                          }
-                                                          _pg202
-                                                        }
                                                       }
                                                       _pg203
                                                     }
-                                                    _ => {
-                                                      _pg206 := match _pg181 {
-                                                        Neg(_pg204) => {
+                                                    Neg(_pg204) => {
                                                           _pg205 := Neg(_pg204)
                                                           _pg205
                                                         }
-                                                        _ => nil
-                                                      }
-                                                      _pg206
-                                                    }
                                                   }
                                                   _pg208 := kvm_close(_pg180)
                                                   _pg218 := match _pg207 {
@@ -774,81 +657,45 @@ kvm_run_image(path) := {
                                                           _pg210 := Pos(_pg209)
                                                           _pg210
                                                         }
-                                                        _ => {
-                                                          _pg213 := match _pg208 {
-                                                            Neg(_pg211) => {
+                                                        Neg(_pg211) => {
                                                               _pg212 := Neg(_pg211)
                                                               _pg212
                                                             }
-                                                            _ => nil
-                                                          }
-                                                          _pg213
-                                                        }
                                                       }
                                                       _pg214
                                                     }
-                                                    _ => {
-                                                      _pg217 := match _pg207 {
-                                                        Neg(_pg215) => {
+                                                    Neg(_pg215) => {
                                                           _pg216 := Neg(_pg215)
                                                           _pg216
                                                         }
-                                                        _ => nil
-                                                      }
-                                                      _pg217
-                                                    }
                                                   }
                                                   _pg218
                                                 }
-                                                _ => {
-                                                  _pg221 := match _pg179 {
-                                                    Neg(_pg219) => {
+                                                Neg(_pg219) => {
                                                       _pg220 := Neg(_pg219)
                                                       _pg220
                                                     }
-                                                    _ => nil
-                                                  }
-                                                  _pg221
-                                                }
                                               }
                                               _pg222
                                             }
-                                            _ => {
-                                              _pg225 := match _pg178 {
-                                                Neg(_pg223) => {
+                                            Neg(_pg223) => {
                                                   _pg224 := Neg(_pg223)
                                                   _pg224
                                                 }
-                                                _ => nil
-                                              }
-                                              _pg225
-                                            }
                                           }
                                           _pg226
                                         }
-                                        _ => {
-                                          _pg229 := match _pg177 {
-                                            Neg(_pg227) => {
+                                        Neg(_pg227) => {
                                               _pg228 := Neg(_pg227)
                                               _pg228
                                             }
-                                            _ => nil
-                                          }
-                                          _pg229
-                                        }
                                       }
                                       _pg230
                                     }
-                                    _ => {
-                                      _pg233 := match _pg176 {
-                                        Neg(_pg231) => {
+                                    Neg(_pg231) => {
                                           _pg232 := Neg(_pg231)
                                           _pg232
                                         }
-                                        _ => nil
-                                      }
-                                      _pg233
-                                    }
                                   }
                                   _pg235 := kvm_close(_pg175)
                                   _pg245 := match _pg234 {
@@ -858,68 +705,38 @@ kvm_run_image(path) := {
                                           _pg237 := Pos(_pg236)
                                           _pg237
                                         }
-                                        _ => {
-                                          _pg240 := match _pg235 {
-                                            Neg(_pg238) => {
+                                        Neg(_pg238) => {
                                               _pg239 := Neg(_pg238)
                                               _pg239
                                             }
-                                            _ => nil
-                                          }
-                                          _pg240
-                                        }
                                       }
                                       _pg241
                                     }
-                                    _ => {
-                                      _pg244 := match _pg234 {
-                                        Neg(_pg242) => {
+                                    Neg(_pg242) => {
                                           _pg243 := Neg(_pg242)
                                           _pg243
                                         }
-                                        _ => nil
-                                      }
-                                      _pg244
-                                    }
                                   }
                                   _pg245
                                 }
-                                _ => {
-                                  _pg248 := match _pg174 {
-                                    Neg(_pg246) => {
+                                Neg(_pg246) => {
                                       _pg247 := Neg(_pg246)
                                       _pg247
                                     }
-                                    _ => nil
-                                  }
-                                  _pg248
-                                }
                               }
                               _pg249
                             }
-                            _ => {
-                              _pg252 := match _pg172 {
-                                Neg(_pg250) => {
+                            Neg(_pg250) => {
                                   _pg251 := Neg(_pg250)
                                   _pg251
                                 }
-                                _ => nil
-                              }
-                              _pg252
-                            }
                           }
                           _pg253
                         }
-                        _ => {
-                          _pg256 := match _pg171 {
-                            Neg(_pg254) => {
+                        Neg(_pg254) => {
                               _pg255 := Neg(_pg254)
                               _pg255
                             }
-                            _ => nil
-                          }
-                          _pg256
-                        }
                       }
                       _pg258 := kvm_close(_pg164)
                       _pg268 := match _pg257 {
@@ -929,42 +746,24 @@ kvm_run_image(path) := {
                               _pg260 := Pos(_pg259)
                               _pg260
                             }
-                            _ => {
-                              _pg263 := match _pg258 {
-                                Neg(_pg261) => {
+                            Neg(_pg261) => {
                                   _pg262 := Neg(_pg261)
                                   _pg262
                                 }
-                                _ => nil
-                              }
-                              _pg263
-                            }
                           }
                           _pg264
                         }
-                        _ => {
-                          _pg267 := match _pg257 {
-                            Neg(_pg265) => {
+                        Neg(_pg265) => {
                               _pg266 := Neg(_pg265)
                               _pg266
                             }
-                            _ => nil
-                          }
-                          _pg267
-                        }
                       }
                       _pg268
                     }
-                    _ => {
-                      _pg271 := match _pg163 {
-                        Neg(_pg269) => {
+                    Neg(_pg269) => {
                           _pg270 := Neg(_pg269)
                           _pg270
                         }
-                        _ => nil
-                      }
-                      _pg271
-                    }
                   }
                   _pg273 := kvm_munmap(_pg162, kvm_pt_size())
                   _pg283 := match _pg272 {
@@ -974,42 +773,24 @@ kvm_run_image(path) := {
                           _pg275 := Pos(_pg274)
                           _pg275
                         }
-                        _ => {
-                          _pg278 := match _pg273 {
-                            Neg(_pg276) => {
+                        Neg(_pg276) => {
                               _pg277 := Neg(_pg276)
                               _pg277
                             }
-                            _ => nil
-                          }
-                          _pg278
-                        }
                       }
                       _pg279
                     }
-                    _ => {
-                      _pg282 := match _pg272 {
-                        Neg(_pg280) => {
+                    Neg(_pg280) => {
                           _pg281 := Neg(_pg280)
                           _pg281
                         }
-                        _ => nil
-                      }
-                      _pg282
-                    }
                   }
                   _pg283
                 }
-                _ => {
-                  _pg286 := match _pg161 {
-                    Neg(_pg284) => {
+                Neg(_pg284) => {
                       _pg285 := Neg(_pg284)
                       _pg285
                     }
-                    _ => nil
-                  }
-                  _pg286
-                }
               }
               _pg288 := kvm_munmap(_pg160, kvm_ram_size())
               _pg298 := match _pg287 {
@@ -1019,95 +800,69 @@ kvm_run_image(path) := {
                       _pg290 := Pos(_pg289)
                       _pg290
                     }
-                    _ => {
-                      _pg293 := match _pg288 {
-                        Neg(_pg291) => {
+                    Neg(_pg291) => {
                           _pg292 := Neg(_pg291)
                           _pg292
                         }
-                        _ => nil
-                      }
-                      _pg293
-                    }
                   }
                   _pg294
                 }
-                _ => {
-                  _pg297 := match _pg287 {
-                    Neg(_pg295) => {
+                Neg(_pg295) => {
                       _pg296 := Neg(_pg295)
                       _pg296
                     }
-                    _ => nil
-                  }
-                  _pg297
-                }
               }
               _pg298
             }
-            _ => {
-              _pg301 := match _pg159 {
-                Neg(_pg299) => {
+            Neg(_pg299) => {
                   _pg300 := Neg(_pg299)
                   _pg300
                 }
-                _ => nil
-              }
-              _pg301
-            }
           }
           _pg302
         }
-        _ => {
-          _pg305 := match _pg157 {
-            Neg(_pg303) => {
+        Neg(_pg303) => {
               _pg304 := Neg(_pg303)
               _pg304
             }
-            _ => nil
-          }
-          _pg305
-        }
       }
       _pg307 := kvm_munmap(_pg150, _pg148)
       match _pg306 {
         Pos(_pg308) => match _pg307 {
           Pos(_) => Pos(_pg308)
           Neg(_pg309) => Neg(_pg309)
-          _ => nil
         }
         Neg(_pg310) => Neg(_pg310)
-        _ => nil
       }
     }
     Neg(_pg311) => Neg(_pg311)
-    _ => nil
   }
 }
 
-kvm_usage() := {
-  eprint("usage: n3-hv-x86_64 <guest_x86_64.bin>")
+kvm_usage() @ ↑(↑(U₀)) := {
+  print("⊥ ∂Cmd[<guest_x86_64.bin>]")
   Neg(KvmUsage)
 }
 
-kvm_exit_status(outcome) := match outcome {
+kvm_exit_status(outcome) @ ↑(↑(U₀)) := match outcome {
   KvmGuestExit(_pg312) => u64_band(_pg312, 255)
   KvmHostFault(_pg313) => {
     eprint(("n3-hv-x86_64: " + _pg313))
     70
   }
   KvmUsage => 64
-  _ => nil
 }
 
-main() := {
+main() @ ↑(↑(U₀)) := {
   _pg314 := cli_args()
   _pg315 := vec_len(_pg314)
   _pg319 := match (_pg315 == 2) {
     true => {
       _pg316 := vec_get(_pg314, 1)
-      _pg317 := kvm_run_image(_pg316)
-      _pg317
+      match ((str_len(_pg316) > 0) && (str_byte_at(_pg316, 0) == 45)) {
+        true => kvm_usage()
+        false => kvm_run_image(_pg316)
+      }
     }
     false => {
       _pg318 := kvm_usage()
@@ -1119,16 +874,10 @@ main() := {
       _pg321 := kvm_exit_status(_pg320)
       _pg321
     }
-    _ => {
-      _pg324 := match _pg319 {
-        Neg(_pg322) => {
+    Neg(_pg322) => {
           _pg323 := kvm_exit_status(_pg322)
           _pg323
         }
-        _ => nil
-      }
-      _pg324
-    }
   }
   exit_code(_pg325)
 }

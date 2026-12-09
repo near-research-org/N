@@ -1,3 +1,29 @@
+use "compiler/CAP.n"
+use "compiler/lib/GpuInetContract.n"
+use "host/FUTAMURA.n"
+
+theory Apple_EL1_Hypervisor_Contract(stage 14) {
+  reflect el1_ref_futamura from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
+  reflect el1_ref_fut_law2 from Generalized_Futamura_Projections.law2_exclusive_host_io_stratification
+  reflect el1_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect el1_ref_dual from Modified_CAP_Theorem.dual_host_guest_symmetry
+  reflect el1_ref_zero_amb from Modified_CAP_Theorem.zero_ambient_authority
+  reflect el1_ref_bracket from Modified_CAP_Theorem.io_bracket_totality
+  reflect el1_ref_latency from Modified_CAP_Theorem.env_boundary_response_and_latency_pullback
+  reflect el1_ref_gpu_inet from GpuInetContract.gpu_inet_contract_soundness
+  theorem el1_guest_host_chu_symmetry.{u} : Pi(Guest : NAlg.{u}) => Pi(Host : NAlg.{u}) => Pi(hvc_port : Morphism.{u}(Guest, Host)) => Morphism.{u}(ChuDual.{u}(Host), ChuDual.{u}(Guest)) = NDual.{u}
+  theorem el1_unmapped_ipa_trap_refutes_guest.{u} : Pi(Guest : NAlg.{u}) => Pi(Host : NAlg.{u}) => Pi(hvc_port : Morphism.{u}(Guest, Host)) => Pi(data_abort : NNeg.{u}(Host)) => Sig(_ : NNeg.{u}(Guest)) => Not.{u}(NPos.{u}(Guest)) = lam(Guest) => lam(Host) => lam(hvc_port) => lam(data_abort) => dpair((fst(snd(hvc_port)))(data_abort), (snd(snd(boundary_contravariant_pullback.{u}(Guest, Host, hvc_port))))(data_abort))
+  theorem el1_missing_hypervisor_cap_unforgeable.{u} : Pi(CapGPU : NAlg.{u}) => Pi(CapHTTP : NAlg.{u}) => Pi(CapCPU : NAlg.{u}) => Pi(CapNitro : NAlg.{u}) => Pi(CapOrch : NAlg.{u}) => Not.{u}(Morphism.{u}(CapPure.{u}, CapBundle.{u}(CapGPU, CapHTTP, CapCPU, CapNitro, CapAbsent.{u}, CapOrch))) = missing_el1_cap_unforgeable.{u}
+  theorem el1_vm_vcpu_mmap_bracket_totality.{u} : Pi(Req : U(u)) => Pi(VmHandle : U(u)) => Pi(GuestExit : U(u)) => Pi(HostFault : U(u)) => Pi(Unmapped : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(create_vm : Pi(_ : Req) => VmHandle) => Pi(run_vcpu : Pi(_ : VmHandle) => Sum(GuestExit, HostFault)) => Pi(destroy_vm : Pi(_ : VmHandle) => Unmapped) => Pi(res : ResOk) => Pi(inv : InvOk) => Pi(req : Req) => Sig(_ : Unmapped) => Eq(Unmapped, io_bracket_totality.{u}(Req, VmHandle, GuestExit, HostFault, Unmapped, ResOk, InvOk, create_vm, run_vcpu, destroy_vm, res, inv, req), destroy_vm(create_vm(req))) = lam(Req) => lam(VmHandle) => lam(GuestExit) => lam(HostFault) => lam(Unmapped) => lam(ResOk) => lam(InvOk) => lam(create_vm) => lam(run_vcpu) => lam(destroy_vm) => lam(res) => lam(inv) => lam(req) => dpair(io_bracket_totality.{u}(Req, VmHandle, GuestExit, HostFault, Unmapped, ResOk, InvOk, create_vm, run_vcpu, destroy_vm, res, inv, req), refl)
+  theorem el1_clocked_esr_trap_strict_causal : Pi(Guest : NAlg.{0}) => Pi(Host : NAlg.{0}) => Pi(port : Morphism.{0}(Guest, Host)) => Pi(s_emit : Nat) => Pi(Fault : U(0)) => Pi(EsrTrap : U(0)) => Pi(env_neg : Pi(_ : Sum(Fault, EnvClockedTrap.{0}(s_emit, EsrTrap))) => NNeg.{0}(Host)) => Pi(ct : EnvClockedTrap.{0}(s_emit, EsrTrap)) => Sig(_ : Not.{0}(Eq(Nat, fst(ct), s_emit))) => Sig(_ : Not.{0}(LT(fst(ct), s_emit))) => Sig(_ : NNeg.{0}(Guest)) => Not.{0}(NPos.{0}(Guest)) = lam(Guest) => lam(Host) => lam(port) => lam(s_emit) => lam(Fault) => lam(EsrTrap) => lam(env_neg) => snd(snd(snd(env_boundary_response_and_latency_pullback.{0}(Guest, Host, port, s_emit, Fault, EsrTrap, env_neg))))
+  def Apple_EL1_Anchors : U(0) = Sig(_ : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem")) => Sig(_ : cad_prop("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification")) => Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.dual_host_guest_symmetry")) => Sig(_ : cad_prop("Modified_CAP_Theorem.zero_ambient_authority")) => Sig(_ : cad_prop("Modified_CAP_Theorem.io_bracket_totality")) => Sig(_ : cad_prop("Modified_CAP_Theorem.env_boundary_response_and_latency_pullback")) => cad_prop("GpuInetContract.gpu_inet_contract_soundness")
+  unconditional theorem apple_el1_hypervisor_soundness : Sig(_ : Apple_EL1_Anchors) => Sig(_ : Pi(Guest : NAlg.{0}) => Pi(Host : NAlg.{0}) => Pi(_ : Morphism.{0}(Guest, Host)) => Morphism.{0}(ChuDual.{0}(Host), ChuDual.{0}(Guest))) => Sig(_ : Pi(Guest : NAlg.{0}) => Pi(Host : NAlg.{0}) => Pi(_ : Morphism.{0}(Guest, Host)) => Pi(_ : NNeg.{0}(Host)) => Sig(_ : NNeg.{0}(Guest)) => Not.{0}(NPos.{0}(Guest))) => Pi(CapGPU : NAlg.{0}) => Pi(CapHTTP : NAlg.{0}) => Pi(CapCPU : NAlg.{0}) => Pi(CapNitro : NAlg.{0}) => Pi(CapOrch : NAlg.{0}) => Not.{0}(Morphism.{0}(CapPure.{0}, CapBundle.{0}(CapGPU, CapHTTP, CapCPU, CapNitro, CapAbsent.{0}, CapOrch))) = dpair(dpair(cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"), dpair(cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"), dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.dual_host_guest_symmetry"), dpair(cad_wit("Modified_CAP_Theorem.zero_ambient_authority"), dpair(cad_wit("Modified_CAP_Theorem.io_bracket_totality"), dpair(cad_wit("Modified_CAP_Theorem.env_boundary_response_and_latency_pullback"), cad_wit("GpuInetContract.gpu_inet_contract_soundness")))))))), dpair(el1_guest_host_chu_symmetry.{0}, dpair(el1_unmapped_ipa_trap_refutes_guest.{0}, el1_missing_hypervisor_cap_unforgeable.{0})))
+  probe_paradox el1_forged_entitlement_blocked : Morphism.{0}(CapPure.{0}, CapAbsent.{0}) = dpair(lam(u) => u, dpair(lam(u) => u, lam(u) => lam(_) => refl))
+  probe_paradox el1_leaked_vcpu_handle_blocked : Pi(VmH : U(0)) => Pi(Unmapped : U(0)) => Pi(_ : VmH) => Unmapped = lam(VmH) => lam(Unmapped) => lam(h) => h
+  probe_paradox el1_girard_blocked.{u} : U(u) = U(u)
+  probe_lob el1_lob_stage14_blocked from Apple_EL1_Hypervisor_Contract.apple_el1_hypervisor_soundness
+}
+
 enum HvOutcome {
   HvGuestExit(f0)
   HvHostFault(f0)
@@ -35,25 +61,25 @@ enum HvRegister {
   HvReg(f0, f1, f2)
 }
 
-hv_image_ipa() := 1073741824
+hv_image_ipa() @ U₀ := 1073741824
 
-hv_image_limit() := 8388608
+hv_image_limit() @ U₀ := 8388608
 
-hv_ram_ipa() := (hv_image_ipa() + hv_image_limit())
+hv_ram_ipa() @ U₀ := (hv_image_ipa() + hv_image_limit())
 
-hv_ram_size() := 58720256
+hv_ram_size() @ U₀ := 58720256
 
-hv_stack_top() := (hv_ram_ipa() + hv_ram_size())
+hv_stack_top() @ U₀ := (hv_ram_ipa() + hv_ram_size())
 
-hv_heap_start() := (hv_ram_ipa() + 81920)
+hv_heap_start() @ U₀ := (hv_ram_ipa() + 81920)
 
-hv_heap_end() := (hv_stack_top() - 8388608)
+hv_heap_end() @ U₀ := (hv_stack_top() - 8388608)
 
-hv_page() := 16384
+hv_page() @ U₀ := 16384
 
-hv_page_up(size) := ((((size + hv_page()) - 1) / hv_page()) * hv_page())
+hv_page_up(size) @ U₀ := ((((size + hv_page()) - 1) / hv_page()) * hv_page())
 
-hv_framework(status, operation) := match (status == 0) {
+hv_framework(status, operation) @ ↑(U₀) := match (status == 0) {
   true => Pos(status)
   false => {
     _pg0 := HvHostFault((((operation + " failed (") + int_to_str(status)) + ")"))
@@ -61,7 +87,7 @@ hv_framework(status, operation) := match (status == 0) {
   }
 }
 
-hv_os_result(value, message) := match (value < 0) {
+hv_os_result(value, message) @ ↑(U₀) := match (value < 0) {
   true => {
     _pg1 := HvHostFault(message)
     Neg(_pg1)
@@ -69,22 +95,22 @@ hv_os_result(value, message) := match (value < 0) {
   false => Pos(value)
 }
 
-hv_map_host(size, message) := {
+hv_map_host(size, message) @ ↑(↑(U₀)) := {
   _pg2 := __svc(197, 0, size, 3, 4098, -1, 0)
   hv_os_result(_pg2, message)
 }
 
-hv_unmap(addr, size) := {
+hv_unmap(addr, size) @ ↑(↑(U₀)) := {
   _pg3 := __svc(73, addr, size, 0, 0, 0, 0)
   hv_os_result(_pg3, "munmap failed")
 }
 
-hv_close(fd) := {
+hv_close(fd) @ ↑(↑(U₀)) := {
   _pg4 := __svc(6, fd, 0, 0, 0, 0, 0)
   hv_os_result(_pg4, "close failed")
 }
 
-hv_guest_ptr(addr, len, ipa, host, size) := {
+hv_guest_ptr(addr, len, ipa, host, size) @ ↑(U₀) := {
   _pg5 := (u64_le(ipa, addr) && u64_le((addr - ipa), size))
   _pg6 := (_pg5 && u64_le(len, (size - (addr - ipa))))
   match _pg6 {
@@ -93,46 +119,33 @@ hv_guest_ptr(addr, len, ipa, host, size) := {
   }
 }
 
-hv_ram_ptr(addr, len, vm) := {
+hv_ram_ptr(addr, len, vm) @ ↑(U₀) := {
   _pg9 := match vm {
     Vm(_, _, _, _, _, _pg7) => _pg7
-    _ => {
-      _pg8 := exit_code(1)
-      _pg8
-    }
   }
   hv_guest_ptr(addr, len, hv_ram_ipa(), _pg9, hv_ram_size())
 }
 
-hv_translate(addr, len, vm) := {
+hv_translate(addr, len, vm) @ ↑(U₀) := {
   _pg12 := match vm {
     Vm(_, _, _, _pg10, _, _) => _pg10
-    _ => {
-      _pg11 := exit_code(1)
-      _pg11
-    }
   }
   _pg15 := match vm {
     Vm(_, _, _, _, _pg13, _) => _pg13
-    _ => {
-      _pg14 := exit_code(1)
-      _pg14
-    }
   }
   _pg16 := hv_guest_ptr(addr, len, hv_image_ipa(), _pg12, _pg15)
   match _pg16 {
     HvMapped(_pg17) => HvMapped(_pg17)
     HvUnmapped => hv_ram_ptr(addr, len, vm)
-    _ => nil
   }
 }
 
-hv_write(fd, addr, len, vm) := match ((fd == 1) || (fd == 2)) {
+hv_write(fd, addr, len, vm) @ ↑(↑(U₀)) := match ((fd == 1) || (fd == 2)) {
   true => hv_write_fd(fd, addr, len, vm)
   false => HvBadFd
 }
 
-hv_write_fd(fd, addr, len, vm) := match (len == 0) {
+hv_write_fd(fd, addr, len, vm) @ ↑(↑(U₀)) := match (len == 0) {
   true => HvWord(0)
   false => {
     _pg18 := hv_translate(addr, len, vm)
@@ -142,17 +155,16 @@ hv_write_fd(fd, addr, len, vm) := match (len == 0) {
         _pg20 := __svc(4, fd, _pg19, len, 0, 0, 0)
         hv_write_result(_pg20)
       }
-      _ => nil
     }
   }
 }
 
-hv_write_result(count) := match (count < 0) {
+hv_write_result(count) @ ↑(U₀) := match (count < 0) {
   true => HvSysError(-count)
   false => HvWord(count)
 }
 
-hv_gpu_clock_ns() := {
+hv_gpu_clock_ns() @ ↑(↑(U₀)) := {
   _pg21 := __clock_gettime_nsec_np(6)
   match (_pg21 == 0) {
     true => HvNoSys
@@ -160,30 +172,26 @@ hv_gpu_clock_ns() := {
   }
 }
 
-hv_gpu_ptr(vm) := {
+hv_gpu_ptr(vm) @ U₀ := {
   _pg24 := match vm {
     Vm(_, _, _pg22, _, _, _) => _pg22
-    _ => {
-      _pg23 := exit_code(1)
-      _pg23
-    }
   }
   __ld64((_pg24 + 32))
 }
 
-hv_cstr(s) := {
+hv_cstr(s) @ U₀ := {
   _pg25 := __raw(s)
   (_pg25 + 16)
 }
 
-hv_sel(reg_fn, name) := {
+hv_sel(reg_fn, name) @ ↑(↑(U₀)) := {
   _pg26 := hv_cstr(name)
   __call_c1(reg_fn, _pg26)
 }
 
-hv_gpu_msl_source() := (((((((((((((((((((((((((((((((("#include <metal_stdlib>\n" + "using namespace metal;\n") + "kernel void gpu_hq_norm_sq(device const float4* inp [[buffer(0)]], device float* out [[buffer(1)]], uint gid [[thread_position_in_grid]]) {\n") + "  float4 q = inp[gid];\n") + "  out[gid] = q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w;\n") + "}\n") + "kernel void gpu_hq_mul(device const float4* inp [[buffer(0)]], device float4* out [[buffer(1)]], uint gid [[thread_position_in_grid]]) {\n") + "  float4 a = inp[2 * gid];\n") + "  float4 b = inp[2 * gid + 1];\n") + "  out[gid] = float4(\n") + "    a.x*b.x - a.y*b.y - a.z*b.z - a.w*b.w,\n") + "    a.x*b.y + a.y*b.x + a.z*b.w - a.w*b.z,\n") + "    a.x*b.z - a.y*b.w + a.z*b.x + a.w*b.y,\n") + "    a.x*b.w + a.y*b.z - a.z*b.y + a.w*b.x);\n") + "}\n") + "kernel void gpu_hq_compass_disc(device const float4* inp [[buffer(0)]], device float* out [[buffer(1)]], uint gid [[thread_position_in_grid]]) {\n") + "  float4 u = inp[2 * gid];\n") + "  float4 w = inp[2 * gid + 1];\n") + "  float3 c = 2.0f * cross(u.yzw, w.yzw);\n") + "  out[gid] = dot(c, c);\n") + "}\n") + "kernel void gpu_chu_eval_batch(device const ulong* inp [[buffer(0)]], device ulong* out [[buffer(1)]], uint gid [[thread_position_in_grid]]) {\n") + "  uint bi = gid * 7;\n") + "  uint bo = gid * 3;\n") + "  ulong p0 = inp[bi]; ulong n0 = inp[bi+1]; ulong pol0 = inp[bi+2];\n") + "  ulong p1 = inp[bi+3]; ulong n1 = inp[bi+4]; ulong pol1 = inp[bi+5];\n") + "  ulong op = inp[bi+6];\n") + "  ulong rp = 0; ulong rn = 0; ulong rpol = ~0UL;\n") + "  if (op == 0UL) { rp = n0; rn = p0; rpol = pol0 ^ 1UL; }\n") + "  else if (op == 1UL) { if (pol0 == pol1) { rp = p0 * p1; rn = n0 + n1; rpol = pol0; } }\n") + "  else if (op == 2UL) { if (pol0 == pol1) { rp = p0 + p1; rn = n0 * n1; rpol = pol0; } }\n") + "  out[bo] = rp; out[bo+1] = rn; out[bo+2] = rpol;\n") + "}\n")
+hv_gpu_msl_source() @ ↑(U₀) := (((((((((((((((((((((((((((((((("#include <metal_stdlib>\n" + "using namespace metal;\n") + "kernel void gpu_hq_norm_sq(device const float4* inp [[buffer(0)]], device float* out [[buffer(1)]], uint gid [[thread_position_in_grid]]) {\n") + "  float4 q = inp[gid];\n") + "  out[gid] = q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w;\n") + "}\n") + "kernel void gpu_hq_mul(device const float4* inp [[buffer(0)]], device float4* out [[buffer(1)]], uint gid [[thread_position_in_grid]]) {\n") + "  float4 a = inp[2 * gid];\n") + "  float4 b = inp[2 * gid + 1];\n") + "  out[gid] = float4(\n") + "    a.x*b.x - a.y*b.y - a.z*b.z - a.w*b.w,\n") + "    a.x*b.y + a.y*b.x + a.z*b.w - a.w*b.z,\n") + "    a.x*b.z - a.y*b.w + a.z*b.x + a.w*b.y,\n") + "    a.x*b.w + a.y*b.z - a.z*b.y + a.w*b.x);\n") + "}\n") + "kernel void gpu_hq_compass_disc(device const float4* inp [[buffer(0)]], device float* out [[buffer(1)]], uint gid [[thread_position_in_grid]]) {\n") + "  float4 u = inp[2 * gid];\n") + "  float4 w = inp[2 * gid + 1];\n") + "  float3 c = 2.0f * cross(u.yzw, w.yzw);\n") + "  out[gid] = dot(c, c);\n") + "}\n") + "kernel void gpu_chu_eval_batch(device const ulong* inp [[buffer(0)]], device ulong* out [[buffer(1)]], uint gid [[thread_position_in_grid]]) {\n") + "  uint bi = gid * 7;\n") + "  uint bo = gid * 3;\n") + "  ulong p0 = inp[bi]; ulong n0 = inp[bi+1]; ulong pol0 = inp[bi+2];\n") + "  ulong p1 = inp[bi+3]; ulong n1 = inp[bi+4]; ulong pol1 = inp[bi+5];\n") + "  ulong op = inp[bi+6];\n") + "  ulong rp = 0; ulong rn = 0; ulong rpol = ~0UL;\n") + "  if (op == 0UL) { rp = n0; rn = p0; rpol = pol0 ^ 1UL; }\n") + "  else if (op == 1UL) { if (pol0 == pol1) { rp = p0 * p1; rn = n0 + n1; rpol = pol0; } }\n") + "  else if (op == 2UL) { if (pol0 == pol1) { rp = p0 + p1; rn = n0 * n1; rpol = pol0; } }\n") + "  out[bo] = rp; out[bo+1] = rn; out[bo+2] = rpol;\n") + "}\n")
 
-hv_gpu_make_pso(gpu, dev, lib, ns_cls, sel_utf8, sel_fn_name, sel_pso, kname) := {
+hv_gpu_make_pso(gpu, dev, lib, ns_cls, sel_utf8, sel_fn_name, sel_pso, kname) @ ↑(↑(U₀)) := {
   __ld64((gpu + 32))
   _pg27 := __ld64((gpu + 40))
   _pg28 := __ld64((gpu + 2320))
@@ -199,7 +207,7 @@ hv_gpu_make_pso(gpu, dev, lib, ns_cls, sel_utf8, sel_fn_name, sel_pso, kname) :=
   }
 }
 
-hv_gpu_init_metal(gpu) := {
+hv_gpu_init_metal(gpu) @ ↑(↑(U₀)) := {
   _pg32 := hv_cstr("/usr/lib/libobjc.A.dylib")
   _pg33 := __dlopen(_pg32, 1)
   _pg34 := hv_cstr("/System/Library/Frameworks/Metal.framework/Metal")
@@ -246,7 +254,7 @@ hv_gpu_init_metal(gpu) := {
   }
 }
 
-hv_gpu_init_pipeline(gpu, get_cls, reg, msg, ppush, ppop, mk_dev) := {
+hv_gpu_init_pipeline(gpu, get_cls, reg, msg, ppush, ppop, mk_dev) @ ↑(↑(U₀)) := {
   _pg54 := __call_c0(ppush)
   _pg55 := __call_c0(mk_dev)
   _pg56 := hv_cstr("NSString")
@@ -349,7 +357,7 @@ hv_gpu_init_pipeline(gpu, get_cls, reg, msg, ppush, ppop, mk_dev) := {
   _pg97
 }
 
-hv_gpu_ensure(gpu) := {
+hv_gpu_ensure(gpu) @ ↑(↑(U₀)) := {
   _pg98 := __ld64(gpu)
   match (_pg98 == 1) {
     true => 1
@@ -360,7 +368,7 @@ hv_gpu_ensure(gpu) := {
   }
 }
 
-hv_gpu_find_free_bit(bm) := match (bm == u64_from_str("0xffffffffffffffff")) {
+hv_gpu_find_free_bit(bm) @ U₀ := match (bm == u64_from_str("0xffffffffffffffff")) {
   true => -1
   false => {
     _pg99 := match (u64_band(bm, 4294967295) == 4294967295) {
@@ -395,9 +403,9 @@ hv_gpu_find_free_bit(bm) := match (bm == u64_from_str("0xffffffffffffffff")) {
   }
 }
 
-hv_gpu_slot_ptr(gpu, handle) := ((gpu + 256) + (32 * (handle - 1)))
+hv_gpu_slot_ptr(gpu, handle) @ U₀ := ((gpu + 256) + (32 * (handle - 1)))
 
-hv_gpu_valid_slot(gpu, handle) := {
+hv_gpu_valid_slot(gpu, handle) @ U₀ := {
   _pg109 := ((handle >= 1) && (handle <= 64))
   match _pg109 {
     true => {
@@ -412,7 +420,7 @@ hv_gpu_valid_slot(gpu, handle) := {
   }
 }
 
-hv_gpu_info(out_ipa, vm) := {
+hv_gpu_info(out_ipa, vm) @ ↑(↑(U₀)) := {
   _pg112 := hv_gpu_ptr(vm)
   _pg113 := hv_gpu_ensure(_pg112)
   match (_pg113 == 1) {
@@ -431,7 +439,6 @@ hv_gpu_info(out_ipa, vm) := {
             __st64((_pg115 + 24), 1)
             HvWord(1)
           }
-          _ => nil
         }
       }
     }
@@ -439,7 +446,7 @@ hv_gpu_info(out_ipa, vm) := {
   }
 }
 
-hv_gpu_alloc(byte_len, vm) := {
+hv_gpu_alloc(byte_len, vm) @ ↑(↑(U₀)) := {
   _pg118 := hv_gpu_ptr(vm)
   _pg119 := ((byte_len >= 1) && (byte_len <= 16777216))
   match _pg119 {
@@ -479,7 +486,7 @@ hv_gpu_alloc(byte_len, vm) := {
   }
 }
 
-hv_gpu_upload(handle, gpu_off, guest_ipa, len, vm) := {
+hv_gpu_upload(handle, gpu_off, guest_ipa, len, vm) @ ↑(U₀) := {
   _pg130 := hv_gpu_ptr(vm)
   _pg131 := hv_gpu_valid_slot(_pg130, handle)
   match (_pg131 == 0) {
@@ -499,7 +506,6 @@ hv_gpu_upload(handle, gpu_off, guest_ipa, len, vm) := {
                 __copy_bytes((_pg136 + gpu_off), _pg135, len)
                 HvWord(len)
               }
-              _ => nil
             }
           }
         }
@@ -509,7 +515,7 @@ hv_gpu_upload(handle, gpu_off, guest_ipa, len, vm) := {
   }
 }
 
-hv_gpu_download(handle, gpu_off, guest_ram_ipa, len, vm) := {
+hv_gpu_download(handle, gpu_off, guest_ram_ipa, len, vm) @ ↑(U₀) := {
   _pg137 := hv_gpu_ptr(vm)
   _pg138 := hv_gpu_valid_slot(_pg137, handle)
   match (_pg138 == 0) {
@@ -529,7 +535,6 @@ hv_gpu_download(handle, gpu_off, guest_ram_ipa, len, vm) := {
                 __copy_bytes(_pg142, (_pg143 + gpu_off), len)
                 HvWord(len)
               }
-              _ => nil
             }
           }
         }
@@ -539,7 +544,7 @@ hv_gpu_download(handle, gpu_off, guest_ram_ipa, len, vm) := {
   }
 }
 
-hv_gpu_kernel_pso(gpu, kernel_id) := match (kernel_id == 1) {
+hv_gpu_kernel_pso(gpu, kernel_id) @ U₀ := match (kernel_id == 1) {
   true => __ld64((gpu + 88))
   false => match (kernel_id == 2) {
     true => __ld64((gpu + 96))
@@ -553,7 +558,7 @@ hv_gpu_kernel_pso(gpu, kernel_id) := match (kernel_id == 1) {
   }
 }
 
-hv_gpu_in_stride(kernel_id) := match (kernel_id == 1) {
+hv_gpu_in_stride(kernel_id) @ U₀ := match (kernel_id == 1) {
   true => 16
   false => match (kernel_id == 2) {
     true => 32
@@ -567,7 +572,7 @@ hv_gpu_in_stride(kernel_id) := match (kernel_id == 1) {
   }
 }
 
-hv_gpu_out_stride(kernel_id) := match (kernel_id == 1) {
+hv_gpu_out_stride(kernel_id) @ U₀ := match (kernel_id == 1) {
   true => 4
   false => match (kernel_id == 2) {
     true => 16
@@ -581,7 +586,7 @@ hv_gpu_out_stride(kernel_id) := match (kernel_id == 1) {
   }
 }
 
-hv_gpu_dispatch(kernel_id, count, in_h, out_h, vm) := {
+hv_gpu_dispatch(kernel_id, count, in_h, out_h, vm) @ ↑(↑(U₀)) := {
   _pg144 := hv_gpu_ptr(vm)
   _pg145 := hv_gpu_ensure(_pg144)
   match (_pg145 == 1) {
@@ -630,7 +635,7 @@ hv_gpu_dispatch(kernel_id, count, in_h, out_h, vm) := {
   }
 }
 
-hv_gpu_run_kernel(gpu, pso, count, in_buf, out_buf) := {
+hv_gpu_run_kernel(gpu, pso, count, in_buf, out_buf) @ ↑(↑(U₀)) := {
   _pg159 := __ld64((gpu + 48))
   _pg160 := __call_c0(_pg159)
   _pg161 := __ld64((gpu + 40))
@@ -692,7 +697,7 @@ hv_gpu_run_kernel(gpu, pso, count, in_buf, out_buf) := {
   _pg183
 }
 
-hv_gpu_free(handle, vm) := {
+hv_gpu_free(handle, vm) @ ↑(↑(U₀)) := {
   _pg185 := hv_gpu_ptr(vm)
   _pg186 := hv_gpu_valid_slot(_pg185, handle)
   match (_pg186 == 0) {
@@ -712,7 +717,7 @@ hv_gpu_free(handle, vm) := {
   }
 }
 
-hv_gpu_alloc_state() := {
+hv_gpu_alloc_state() @ ↑(U₀) := {
   _pg191 := __alloc(2368)
   __zero16(_pg191, (_pg191 + 2368))
   _pg192 := __alloc(24)
@@ -724,12 +729,12 @@ hv_gpu_alloc_state() := {
   Pos(_pg191)
 }
 
-hv_gpu_rel_obj(msg, rel, obj) := match (obj == 0) {
+hv_gpu_rel_obj(msg, rel, obj) @ ↑(↑(U₀)) := match (obj == 0) {
   true => 0
   false => __call_c2(msg, obj, rel)
 }
 
-hv_gpu_rel_slot(gpu, msg, rel, idx) := {
+hv_gpu_rel_slot(gpu, msg, rel, idx) @ ↑(↑(U₀)) := {
   _pg195 := ((gpu + 256) + (32 * idx))
   _pg196 := __ld64(_pg195)
   match (_pg196 == 0) {
@@ -742,21 +747,21 @@ hv_gpu_rel_slot(gpu, msg, rel, idx) := {
   }
 }
 
-hv_gpu_rel_4(gpu, msg, rel, base) := {
+hv_gpu_rel_4(gpu, msg, rel, base) @ ↑(↑(U₀)) := {
   hv_gpu_rel_slot(gpu, msg, rel, base)
   hv_gpu_rel_slot(gpu, msg, rel, (base + 1))
   hv_gpu_rel_slot(gpu, msg, rel, (base + 2))
   hv_gpu_rel_slot(gpu, msg, rel, (base + 3))
 }
 
-hv_gpu_rel_16(gpu, msg, rel, base) := {
+hv_gpu_rel_16(gpu, msg, rel, base) @ ↑(↑(U₀)) := {
   hv_gpu_rel_4(gpu, msg, rel, base)
   hv_gpu_rel_4(gpu, msg, rel, (base + 4))
   hv_gpu_rel_4(gpu, msg, rel, (base + 8))
   hv_gpu_rel_4(gpu, msg, rel, (base + 12))
 }
 
-hv_gpu_cleanup(gpu) := {
+hv_gpu_cleanup(gpu) @ ↑(↑(U₀)) := {
   _pg197 := __ld64((gpu + 40))
   _pg198 := __ld64((gpu + 224))
   _pg199 := ((_pg197 != 0) && (_pg198 != 0))
@@ -803,7 +808,7 @@ hv_gpu_cleanup(gpu) := {
   Pos(0)
 }
 
-hv_x0(reply) := match reply {
+hv_x0(reply) @ U₀ := match reply {
   HvWord(_pg212) => _pg212
   HvIoError => -5
   HvBadFd => -9
@@ -813,10 +818,9 @@ hv_x0(reply) := match reply {
   HvInval => -22
   HvNoSys => -78
   HvSysError(_pg213) => -_pg213
-  _ => nil
 }
 
-hv_resume(cpu, reply, cursor) := {
+hv_resume(cpu, reply, cursor) @ ↑(↑(U₀)) := {
   _pg214 := __hv_vcpu_set_reg(cpu, 0, hv_x0(reply))
   _pg215 := hv_framework(_pg214, "hv_vcpu_set_reg(X0)")
   match _pg215 {
@@ -825,11 +829,10 @@ hv_resume(cpu, reply, cursor) := {
       Pos(_pg216)
     }
     Neg(_pg217) => Neg(_pg217)
-    _ => nil
   }
 }
 
-hv_allocate(cpu, size, cursor) := {
+hv_allocate(cpu, size, cursor) @ ↑(↑(U₀)) := {
   _pg218 := ((size != 0) && u64_le(size, (hv_heap_end() - cursor)))
   match _pg218 {
     true => {
@@ -840,7 +843,7 @@ hv_allocate(cpu, size, cursor) := {
   }
 }
 
-hv_read_reg(cpu, reg, slot) := {
+hv_read_reg(cpu, reg, slot) @ ↑(↑(U₀)) := {
   _pg220 := __hv_vcpu_get_reg(cpu, reg, slot)
   _pg221 := hv_framework(_pg220, "hv_vcpu_get_reg")
   match _pg221 {
@@ -849,63 +852,41 @@ hv_read_reg(cpu, reg, slot) := {
       Pos(_pg222)
     }
     Neg(_pg223) => Neg(_pg223)
-    _ => nil
   }
 }
 
-hv_write_regs(vm, reg, count) := match (reg == count) {
+hv_write_regs(vm, reg, count) @ ↑(↑(U₀)) := match (reg == count) {
   true => {
     _pg226 := match vm {
       Vm(_, _, _pg224, _, _, _) => _pg224
-      _ => {
-        _pg225 := exit_code(1)
-        _pg225
-      }
     }
     Pos(_pg226)
   }
   false => {
     _pg229 := match vm {
       Vm(_pg227, _, _, _, _, _) => _pg227
-      _ => {
-        _pg228 := exit_code(1)
-        _pg228
-      }
     }
     _pg232 := match vm {
       Vm(_, _, _pg230, _, _, _) => _pg230
-      _ => {
-        _pg231 := exit_code(1)
-        _pg231
-      }
     }
     _pg233 := __hv_vcpu_get_reg(_pg229, reg, (_pg232 + (8 * reg)))
     _pg234 := hv_framework(_pg233, "hv_vcpu_get_reg")
     match _pg234 {
       Pos(_) => hv_write_regs(vm, (reg + 1), count)
       Neg(_pg235) => Neg(_pg235)
-      _ => nil
     }
   }
 }
 
-hv_read_args(vm, count) := hv_write_regs(vm, 0, count)
+hv_read_args(vm, count) @ ↑(↑(U₀)) := hv_write_regs(vm, 0, count)
 
-hv_hvc(op, vm, cursor) := match (op == 1) {
+hv_hvc(op, vm, cursor) @ ↑(↑(U₀)) := match (op == 1) {
   true => {
     _pg238 := match vm {
       Vm(_pg236, _, _, _, _, _) => _pg236
-      _ => {
-        _pg237 := exit_code(1)
-        _pg237
-      }
     }
     _pg241 := match vm {
       Vm(_, _, _pg239, _, _, _) => _pg239
-      _ => {
-        _pg240 := exit_code(1)
-        _pg240
-      }
     }
     _pg242 := hv_read_reg(_pg238, 0, _pg241)
     match _pg242 {
@@ -915,7 +896,6 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
         Pos(_pg245)
       }
       Neg(_pg246) => Neg(_pg246)
-      _ => nil
     }
   }
   false => match (op == 4) {
@@ -925,10 +905,6 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
         Pos(_pg248) => {
           _pg251 := match vm {
             Vm(_pg249, _, _, _, _, _) => _pg249
-            _ => {
-              _pg250 := exit_code(1)
-              _pg250
-            }
           }
           _pg252 := __ld64(_pg248)
           _pg253 := __ld64((_pg248 + 8))
@@ -937,17 +913,12 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
           hv_resume(_pg251, _pg255, cursor)
         }
         Neg(_pg256) => Neg(_pg256)
-        _ => nil
       }
     }
     false => match (op == 116) {
       true => {
         _pg259 := match vm {
           Vm(_pg257, _, _, _, _, _) => _pg257
-          _ => {
-            _pg258 := exit_code(1)
-            _pg258
-          }
         }
         _pg260 := hv_gpu_clock_ns()
         hv_resume(_pg259, _pg260, cursor)
@@ -956,32 +927,19 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
         true => {
           _pg263 := match vm {
             Vm(_pg261, _, _, _, _, _) => _pg261
-            _ => {
-              _pg262 := exit_code(1)
-              _pg262
-            }
           }
           _pg266 := match vm {
             Vm(_, _, _pg264, _, _, _) => _pg264
-            _ => {
-              _pg265 := exit_code(1)
-              _pg265
-            }
           }
           _pg267 := hv_read_reg(_pg263, 1, _pg266)
           match _pg267 {
             Pos(_pg268) => {
               _pg271 := match vm {
                 Vm(_pg269, _, _, _, _, _) => _pg269
-                _ => {
-                  _pg270 := exit_code(1)
-                  _pg270
-                }
               }
               hv_allocate(_pg271, _pg268, cursor)
             }
             Neg(_pg272) => Neg(_pg272)
-            _ => nil
           }
         }
         false => match (op == 300) {
@@ -991,17 +949,12 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
               Pos(_pg274) => {
                 _pg277 := match vm {
                   Vm(_pg275, _, _, _, _, _) => _pg275
-                  _ => {
-                    _pg276 := exit_code(1)
-                    _pg276
-                  }
                 }
                 _pg278 := __ld64(_pg274)
                 _pg279 := hv_gpu_info(_pg278, vm)
                 hv_resume(_pg277, _pg279, cursor)
               }
               Neg(_pg280) => Neg(_pg280)
-              _ => nil
             }
           }
           false => match (op == 301) {
@@ -1011,17 +964,12 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
                 Pos(_pg282) => {
                   _pg285 := match vm {
                     Vm(_pg283, _, _, _, _, _) => _pg283
-                    _ => {
-                      _pg284 := exit_code(1)
-                      _pg284
-                    }
                   }
                   _pg286 := __ld64(_pg282)
                   _pg287 := hv_gpu_alloc(_pg286, vm)
                   hv_resume(_pg285, _pg287, cursor)
                 }
                 Neg(_pg288) => Neg(_pg288)
-                _ => nil
               }
             }
             false => match (op == 302) {
@@ -1031,10 +979,6 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
                   Pos(_pg290) => {
                     _pg293 := match vm {
                       Vm(_pg291, _, _, _, _, _) => _pg291
-                      _ => {
-                        _pg292 := exit_code(1)
-                        _pg292
-                      }
                     }
                     _pg294 := __ld64(_pg290)
                     _pg295 := __ld64((_pg290 + 8))
@@ -1044,7 +988,6 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
                     hv_resume(_pg293, _pg298, cursor)
                   }
                   Neg(_pg299) => Neg(_pg299)
-                  _ => nil
                 }
               }
               false => match (op == 303) {
@@ -1054,10 +997,6 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
                     Pos(_pg301) => {
                       _pg304 := match vm {
                         Vm(_pg302, _, _, _, _, _) => _pg302
-                        _ => {
-                          _pg303 := exit_code(1)
-                          _pg303
-                        }
                       }
                       _pg305 := __ld64(_pg301)
                       _pg306 := __ld64((_pg301 + 8))
@@ -1067,7 +1006,6 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
                       hv_resume(_pg304, _pg309, cursor)
                     }
                     Neg(_pg310) => Neg(_pg310)
-                    _ => nil
                   }
                 }
                 false => match (op == 304) {
@@ -1077,10 +1015,6 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
                       Pos(_pg312) => {
                         _pg315 := match vm {
                           Vm(_pg313, _, _, _, _, _) => _pg313
-                          _ => {
-                            _pg314 := exit_code(1)
-                            _pg314
-                          }
                         }
                         _pg316 := __ld64(_pg312)
                         _pg317 := __ld64((_pg312 + 8))
@@ -1090,7 +1024,6 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
                         hv_resume(_pg315, _pg320, cursor)
                       }
                       Neg(_pg321) => Neg(_pg321)
-                      _ => nil
                     }
                   }
                   false => match (op == 305) {
@@ -1100,26 +1033,17 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
                         Pos(_pg323) => {
                           _pg326 := match vm {
                             Vm(_pg324, _, _, _, _, _) => _pg324
-                            _ => {
-                              _pg325 := exit_code(1)
-                              _pg325
-                            }
                           }
                           _pg327 := __ld64(_pg323)
                           _pg328 := hv_gpu_free(_pg327, vm)
                           hv_resume(_pg326, _pg328, cursor)
                         }
                         Neg(_pg329) => Neg(_pg329)
-                        _ => nil
                       }
                     }
                     false => {
                       _pg332 := match vm {
                         Vm(_pg330, _, _, _, _, _) => _pg330
-                        _ => {
-                          _pg331 := exit_code(1)
-                          _pg331
-                        }
                       }
                       hv_resume(_pg332, HvNoSys, cursor)
                     }
@@ -1134,19 +1058,15 @@ hv_hvc(op, vm, cursor) := match (op == 1) {
   }
 }
 
-hv_data_abort(event) := {
+hv_data_abort(event) @ ↑(U₀) := {
   _pg333 := __ld64((event + 24))
   _pg334 := HvHostFault(("guest data abort or unmapped MMIO at IPA " + int_to_str(_pg333)))
   Neg(_pg334)
 }
 
-hv_exception(vm, cursor) := {
+hv_exception(vm, cursor) @ ↑(↑(U₀)) := {
   _pg337 := match vm {
     Vm(_, _pg335, _, _, _, _) => _pg335
-    _ => {
-      _pg336 := exit_code(1)
-      _pg336
-    }
   }
   _pg338 := __ld64((_pg337 + 8))
   _pg339 := u64_band(u64_shr(_pg338, 26), 63)
@@ -1156,23 +1076,14 @@ hv_exception(vm, cursor) := {
       true => {
         _pg343 := match vm {
           Vm(_pg341, _, _, _, _, _) => _pg341
-          _ => {
-            _pg342 := exit_code(1)
-            _pg342
-          }
         }
         _pg346 := match vm {
           Vm(_, _, _pg344, _, _, _) => _pg344
-          _ => {
-            _pg345 := exit_code(1)
-            _pg345
-          }
         }
         _pg347 := hv_read_reg(_pg343, 16, _pg346)
         match _pg347 {
           Pos(_pg348) => hv_hvc(_pg348, vm, cursor)
           Neg(_pg349) => Neg(_pg349)
-          _ => nil
         }
       }
       false => {
@@ -1189,10 +1100,6 @@ hv_exception(vm, cursor) := {
         true => {
           _pg354 := match vm {
             Vm(_, _pg352, _, _, _, _) => _pg352
-            _ => {
-              _pg353 := exit_code(1)
-              _pg353
-            }
           }
           hv_data_abort(_pg354)
         }
@@ -1205,7 +1112,7 @@ hv_exception(vm, cursor) := {
   }
 }
 
-hv_dispatch(reason, vm, cursor) := match (reason == 1) {
+hv_dispatch(reason, vm, cursor) @ ↑(↑(U₀)) := match (reason == 1) {
   true => hv_exception(vm, cursor)
   false => {
     _pg356 := HvHostFault(("unexpected vCPU exit reason " + int_to_str(reason)))
@@ -1213,14 +1120,10 @@ hv_dispatch(reason, vm, cursor) := match (reason == 1) {
   }
 }
 
-hv_run(vm, cursor) := {
+hv_run(vm, cursor) @ ↑(↑(U₀)) := {
   rt_begin_temp_allocations()
   _pg359 := match vm {
     Vm(_pg357, _, _, _, _, _) => _pg357
-    _ => {
-      _pg358 := exit_code(1)
-      _pg358
-    }
   }
   _pg360 := __hv_vcpu_run(_pg359)
   _pg361 := hv_framework(_pg360, "hv_vcpu_run")
@@ -1228,25 +1131,15 @@ hv_run(vm, cursor) := {
     Pos(_) => {
       _pg364 := match vm {
         Vm(_, _pg362, _, _, _, _) => _pg362
-        _ => {
-          _pg363 := exit_code(1)
-          _pg363
-        }
       }
       _pg365 := __ld64(_pg364)
       _pg366 := hv_dispatch(u64_band(_pg365, 4294967295), vm, cursor)
       _pg366
     }
-    _ => {
-      _pg369 := match _pg361 {
-        Neg(_pg367) => {
+    Neg(_pg367) => {
           _pg368 := Neg(_pg367)
           _pg368
         }
-        _ => nil
-      }
-      _pg369
-    }
   }
   match _pg370 {
     Pos(_pg371) => match _pg371 {
@@ -1258,23 +1151,21 @@ hv_run(vm, cursor) := {
         _pg374 := Pos(_pg373)
         hv_leave(_pg374)
       }
-      _ => nil
     }
     Neg(_pg375) => {
       _pg376 := Neg(_pg375)
       hv_leave(_pg376)
     }
-    _ => nil
   }
 }
 
-hv_leave(outcome) := {
+hv_leave(outcome) @ ↑(U₀) := {
   _pg377 := rt_persist(outcome)
   rt_end_temp_allocations()
   _pg377
 }
 
-hv_install(cpu, setting) := match setting {
+hv_install(cpu, setting) @ ↑(↑(U₀)) := match setting {
   HvSysReg(_pg378, _pg379, _pg380) => {
     _pg381 := __hv_vcpu_set_sys_reg(cpu, _pg378, _pg379)
     hv_framework(_pg381, _pg380)
@@ -1283,10 +1174,9 @@ hv_install(cpu, setting) := match setting {
     _pg385 := __hv_vcpu_set_reg(cpu, _pg382, _pg383)
     hv_framework(_pg385, _pg384)
   }
-  _ => nil
 }
 
-hv_boot(cpu, settings, i) := {
+hv_boot(cpu, settings, i) @ ↑(↑(U₀)) := {
   _pg386 := vec_len(settings)
   match (i == _pg386) {
     true => Pos(cpu)
@@ -1296,18 +1186,17 @@ hv_boot(cpu, settings, i) := {
       match _pg388 {
         Pos(_) => hv_boot(cpu, settings, (i + 1))
         Neg(_pg389) => Neg(_pg389)
-        _ => nil
       }
     }
   }
 }
 
-hv_eintr(count) := match (count == -4) {
+hv_eintr(count) @ U₀ := match (count == -4) {
   true => 0
   false => count
 }
 
-hv_read_image(fd, text, size, limit, path) := {
+hv_read_image(fd, text, size, limit, path) @ ↑(↑(U₀)) := {
   _pg391 := match ((limit - size) == 0) {
     true => 0
     false => {
@@ -1328,7 +1217,7 @@ hv_read_image(fd, text, size, limit, path) := {
   }
 }
 
-hv_settings() := {
+hv_settings() @ ↑(U₀) := {
   _pg394 := HvSysReg(49280, 818939904, "SCTLR_EL1")
   _pg395 := HvSysReg(49282, 3145728, "CPACR_EL1")
   _pg396 := HvSysReg(57864, hv_stack_top(), "SP_EL1")
@@ -1338,7 +1227,7 @@ hv_settings() := {
   [_pg394, _pg395, _pg396, _pg397, _pg398, _pg399]
 }
 
-hv_image_size(size) := {
+hv_image_size(size) @ ↑(U₀) := {
   _pg400 := ((size >= 4) && (size <= hv_image_limit()))
   _pg401 := (_pg400 && ((size % 4) == 0))
   match _pg401 {
@@ -1350,13 +1239,13 @@ hv_image_size(size) := {
   }
 }
 
-hv_open(path) := {
+hv_open(path) @ ↑(↑(U₀)) := {
   _pg403 := __raw(path)
   _pg404 := __svc(5, (_pg403 + 16), 0, 0, 0, 0, 0)
   hv_os_result(_pg404, ("cannot open " + path))
 }
 
-hv_load_image(path, text) := {
+hv_load_image(path, text) @ ↑(↑(U₀)) := {
   _pg405 := hv_open(path)
   match _pg405 {
     Pos(_pg406) => {
@@ -1366,18 +1255,15 @@ hv_load_image(path, text) := {
         Pos(_pg409) => match _pg408 {
           Pos(_) => Pos(_pg409)
           Neg(_pg410) => Neg(_pg410)
-          _ => nil
         }
         Neg(_pg411) => Neg(_pg411)
-        _ => nil
       }
     }
     Neg(_pg412) => Neg(_pg412)
-    _ => nil
   }
 }
 
-hv_run_image(path) := {
+hv_run_image(path) @ ↑(↑(U₀)) := {
   _pg413 := (hv_image_limit() + hv_page())
   _pg414 := hv_map_host(_pg413, "cannot allocate guest image backing")
   match _pg414 {
@@ -1388,16 +1274,10 @@ hv_run_image(path) := {
           _pg418 := hv_image_size(_pg417)
           _pg418
         }
-        _ => {
-          _pg421 := match _pg416 {
-            Neg(_pg419) => {
+        Neg(_pg419) => {
               _pg420 := Neg(_pg419)
               _pg420
             }
-            _ => nil
-          }
-          _pg421
-        }
       }
       _pg525 := match _pg422 {
         Pos(_pg423) => {
@@ -1431,10 +1311,6 @@ hv_run_image(path) := {
                                   _pg440 := Vm(_pg438, _pg439, _pg437, _pg415, _pg423, _pg425)
                                   _pg443 := match _pg440 {
                                     Vm(_pg441, _, _, _, _, _) => _pg441
-                                    _ => {
-                                      _pg442 := exit_code(1)
-                                      _pg442
-                                    }
                                   }
                                   _pg444 := hv_settings()
                                   _pg445 := hv_boot(_pg443, _pg444, 0)
@@ -1443,16 +1319,10 @@ hv_run_image(path) := {
                                       _pg446 := hv_run(_pg440, hv_heap_start())
                                       _pg446
                                     }
-                                    _ => {
-                                      _pg449 := match _pg445 {
-                                        Neg(_pg447) => {
+                                    Neg(_pg447) => {
                                           _pg448 := Neg(_pg447)
                                           _pg448
                                         }
-                                        _ => nil
-                                      }
-                                      _pg449
-                                    }
                                   }
                                   _pg451 := __ld64(_pg434)
                                   _pg452 := __hv_vcpu_destroy(_pg451)
@@ -1464,68 +1334,38 @@ hv_run_image(path) := {
                                           _pg455 := Pos(_pg454)
                                           _pg455
                                         }
-                                        _ => {
-                                          _pg458 := match _pg453 {
-                                            Neg(_pg456) => {
+                                        Neg(_pg456) => {
                                               _pg457 := Neg(_pg456)
                                               _pg457
                                             }
-                                            _ => nil
-                                          }
-                                          _pg458
-                                        }
                                       }
                                       _pg459
                                     }
-                                    _ => {
-                                      _pg462 := match _pg450 {
-                                        Neg(_pg460) => {
+                                    Neg(_pg460) => {
                                           _pg461 := Neg(_pg460)
                                           _pg461
                                         }
-                                        _ => nil
-                                      }
-                                      _pg462
-                                    }
                                   }
                                   _pg463
                                 }
-                                _ => {
-                                  _pg466 := match _pg436 {
-                                    Neg(_pg464) => {
+                                Neg(_pg464) => {
                                       _pg465 := Neg(_pg464)
                                       _pg465
                                     }
-                                    _ => nil
-                                  }
-                                  _pg466
-                                }
                               }
                               _pg467
                             }
-                            _ => {
-                              _pg470 := match _pg433 {
-                                Neg(_pg468) => {
+                            Neg(_pg468) => {
                                   _pg469 := Neg(_pg468)
                                   _pg469
                                 }
-                                _ => nil
-                              }
-                              _pg470
-                            }
                           }
                           _pg471
                         }
-                        _ => {
-                          _pg474 := match _pg431 {
-                            Neg(_pg472) => {
+                        Neg(_pg472) => {
                               _pg473 := Neg(_pg472)
                               _pg473
                             }
-                            _ => nil
-                          }
-                          _pg474
-                        }
                       }
                       _pg476 := __hv_vm_destroy()
                       _pg477 := hv_framework(_pg476, "hv_vm_destroy")
@@ -1536,42 +1376,24 @@ hv_run_image(path) := {
                               _pg479 := Pos(_pg478)
                               _pg479
                             }
-                            _ => {
-                              _pg482 := match _pg477 {
-                                Neg(_pg480) => {
+                            Neg(_pg480) => {
                                   _pg481 := Neg(_pg480)
                                   _pg481
                                 }
-                                _ => nil
-                              }
-                              _pg482
-                            }
                           }
                           _pg483
                         }
-                        _ => {
-                          _pg486 := match _pg475 {
-                            Neg(_pg484) => {
+                        Neg(_pg484) => {
                               _pg485 := Neg(_pg484)
                               _pg485
                             }
-                            _ => nil
-                          }
-                          _pg486
-                        }
                       }
                       _pg487
                     }
-                    _ => {
-                      _pg490 := match _pg429 {
-                        Neg(_pg488) => {
+                    Neg(_pg488) => {
                           _pg489 := Neg(_pg488)
                           _pg489
                         }
-                        _ => nil
-                      }
-                      _pg490
-                    }
                   }
                   _pg492 := hv_gpu_cleanup(_pg427)
                   _pg502 := match _pg491 {
@@ -1581,42 +1403,24 @@ hv_run_image(path) := {
                           _pg494 := Pos(_pg493)
                           _pg494
                         }
-                        _ => {
-                          _pg497 := match _pg492 {
-                            Neg(_pg495) => {
+                        Neg(_pg495) => {
                               _pg496 := Neg(_pg495)
                               _pg496
                             }
-                            _ => nil
-                          }
-                          _pg497
-                        }
                       }
                       _pg498
                     }
-                    _ => {
-                      _pg501 := match _pg491 {
-                        Neg(_pg499) => {
+                    Neg(_pg499) => {
                           _pg500 := Neg(_pg499)
                           _pg500
                         }
-                        _ => nil
-                      }
-                      _pg501
-                    }
                   }
                   _pg502
                 }
-                _ => {
-                  _pg505 := match _pg426 {
-                    Neg(_pg503) => {
+                Neg(_pg503) => {
                       _pg504 := Neg(_pg503)
                       _pg504
                     }
-                    _ => nil
-                  }
-                  _pg505
-                }
               }
               _pg507 := hv_unmap(_pg425, hv_ram_size())
               _pg517 := match _pg506 {
@@ -1626,95 +1430,69 @@ hv_run_image(path) := {
                       _pg509 := Pos(_pg508)
                       _pg509
                     }
-                    _ => {
-                      _pg512 := match _pg507 {
-                        Neg(_pg510) => {
+                    Neg(_pg510) => {
                           _pg511 := Neg(_pg510)
                           _pg511
                         }
-                        _ => nil
-                      }
-                      _pg512
-                    }
                   }
                   _pg513
                 }
-                _ => {
-                  _pg516 := match _pg506 {
-                    Neg(_pg514) => {
+                Neg(_pg514) => {
                       _pg515 := Neg(_pg514)
                       _pg515
                     }
-                    _ => nil
-                  }
-                  _pg516
-                }
               }
               _pg517
             }
-            _ => {
-              _pg520 := match _pg424 {
-                Neg(_pg518) => {
+            Neg(_pg518) => {
                   _pg519 := Neg(_pg518)
                   _pg519
                 }
-                _ => nil
-              }
-              _pg520
-            }
           }
           _pg521
         }
-        _ => {
-          _pg524 := match _pg422 {
-            Neg(_pg522) => {
+        Neg(_pg522) => {
               _pg523 := Neg(_pg522)
               _pg523
             }
-            _ => nil
-          }
-          _pg524
-        }
       }
       _pg526 := hv_unmap(_pg415, _pg413)
       match _pg525 {
         Pos(_pg527) => match _pg526 {
           Pos(_) => Pos(_pg527)
           Neg(_pg528) => Neg(_pg528)
-          _ => nil
         }
         Neg(_pg529) => Neg(_pg529)
-        _ => nil
       }
     }
     Neg(_pg530) => Neg(_pg530)
-    _ => nil
   }
 }
 
-hv_usage() := {
-  eprint("usage: nc-hv <guest.bin>")
+hv_usage() @ ↑(↑(U₀)) := {
+  print("⊥ ∂Cmd[<guest.bin>]")
   Neg(HvUsage)
 }
 
-hv_exit_status(outcome) := match outcome {
+hv_exit_status(outcome) @ ↑(↑(U₀)) := match outcome {
   HvGuestExit(_pg531) => u64_band(_pg531, 255)
   HvHostFault(_pg532) => {
     eprint(("nc-hv: " + _pg532))
     70
   }
   HvUsage => 64
-  _ => nil
 }
 
-main() := {
+main() @ ↑(↑(U₀)) := {
   _pg533 := cli_args()
   _pg534 := vec_len(_pg533)
   _pg538 := match (_pg534 == 2) {
     true => {
       _pg535 := vec_get(_pg533, 1)
-      _pg536 := hv_run_image(_pg535)
-      _pg536
+      match ((str_len(_pg535) > 0) && (str_byte_at(_pg535, 0) == 45)) {
+        true => hv_usage()
+        false => hv_run_image(_pg535)
+      }
     }
     false => {
       _pg537 := hv_usage()
@@ -1726,16 +1504,10 @@ main() := {
       _pg540 := hv_exit_status(_pg539)
       _pg540
     }
-    _ => {
-      _pg543 := match _pg538 {
-        Neg(_pg541) => {
+    Neg(_pg541) => {
           _pg542 := hv_exit_status(_pg541)
           _pg542
         }
-        _ => nil
-      }
-      _pg543
-    }
   }
   exit_code(_pg544)
 }

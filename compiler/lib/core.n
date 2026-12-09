@@ -1,18 +1,38 @@
-rt_i_ne(a, b) := {
+use "compiler/CAP.n"
+
+theory Core_ChuIO_Runtime_Contract(stage 12) {
+  reflect core_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect core_ref_excl from Modified_CAP_Theorem.chu_io_mutual_exclusion
+  reflect core_ref_bracket from Modified_CAP_Theorem.io_bracket_totality
+  reflect core_ref_comp from Modified_CAP_Theorem.io_comp
+  reflect core_ref_untracked from Modified_CAP_Theorem.untracked_io_uninhabitable
+  reflect core_ref_zero_amb from Modified_CAP_Theorem.zero_ambient_authority
+  theorem core_chu_io_syscall_ok_fault_disjoint : Pi(Req : U(0)) => Pi(Resp : U(0)) => Pi(Fault : U(0)) => Pi(ResOk : U(0)) => Pi(InvOk : U(0)) => Pi(sys : ChuIO.{0}(Req, Resp, Fault, ResOk, InvOk)) => Pi(req : Req) => Pi(fault : Fault) => Empty = chu_io_mutual_exclusion.{0}
+  theorem core_chu_io_fd_bracket_releases_both_branches : Pi(Req : U(0)) => Pi(Fd : U(0)) => Pi(Resp : U(0)) => Pi(Fault : U(0)) => Pi(Closed : U(0)) => Pi(ResOk : U(0)) => Pi(InvOk : U(0)) => Pi(open_fd : Pi(_ : Req) => Fd) => Pi(rw_fd : Pi(_ : Fd) => Sum(Resp, Fault)) => Pi(close_fd : Pi(_ : Fd) => Closed) => Pi(res : ResOk) => Pi(inv : InvOk) => Pi(req : Req) => Sig(_ : Closed) => Sig(_ : Pi(resp : Resp) => Pi(_ : Eq(Sum(Resp, Fault), rw_fd(open_fd(req)), inl(resp))) => Eq(Closed, io_bracket_totality.{0}(Req, Fd, Resp, Fault, Closed, ResOk, InvOk, open_fd, rw_fd, close_fd, res, inv, req), close_fd(open_fd(req)))) => Pi(fault : Fault) => Pi(_ : Eq(Sum(Resp, Fault), rw_fd(open_fd(req)), inr(fault))) => Eq(Closed, io_bracket_totality.{0}(Req, Fd, Resp, Fault, Closed, ResOk, InvOk, open_fd, rw_fd, close_fd, res, inv, req), close_fd(open_fd(req))) = lam(Req) => lam(Fd) => lam(Resp) => lam(Fault) => lam(Closed) => lam(ResOk) => lam(InvOk) => lam(open_fd) => lam(rw_fd) => lam(close_fd) => lam(res) => lam(inv) => lam(req) => dpair(io_bracket_totality.{0}(Req, Fd, Resp, Fault, Closed, ResOk, InvOk, open_fd, rw_fd, close_fd, res, inv, req), dpair(lam(resp) => lam(h_ok) => io_bracket_releases_on_pos.{0}(Req, Fd, Resp, Fault, Closed, ResOk, InvOk, open_fd, rw_fd, close_fd, res, inv, req, resp, h_ok), lam(fault) => lam(h_err) => io_bracket_releases_on_neg.{0}(Req, Fd, Resp, Fault, Closed, ResOk, InvOk, open_fd, rw_fd, close_fd, res, inv, req, fault, h_err)))
+  theorem core_chu_io_sequential_pipeline_pullback : Pi(Cap1 : NAlg.{0}) => Pi(Cap2 : NAlg.{0}) => Pi(A : NAlg.{0}) => Pi(B : NAlg.{0}) => Pi(C : NAlg.{0}) => Pi(Res1 : U(0)) => Pi(Res2 : U(0)) => Pi(Inv1 : U(0)) => Pi(Inv2 : U(0)) => Pi(io1 : CapChuIO.{0}(Cap1, A, B, Res1, Inv1)) => Pi(io2 : CapChuIO.{0}(Cap2, B, C, Res2, Inv2)) => CapChuIO.{0}(ChuTensor.{0}(Cap1, Cap2), A, C, Sig(_ : Res1) => Res2, Sig(_ : Inv1) => Inv2) = io_comp.{0}
+  theorem core_chu_io_arena_bump_monotonic : Pi(cursor : Nat) => Pi(bytes : Nat) => Sig(_ : LT(cursor, add(succ(bytes), cursor))) => Not.{0}(Eq(Nat, add(succ(bytes), cursor), cursor)) = lam(cursor) => lam(bytes) => (let h_lt : LT(cursor, add(succ(bytes), cursor)) = dpair(bytes, refl) in dpair(h_lt, lam(h_eq) => strict_stage_irreflexive(cursor, eq_ind(Nat, add(succ(bytes), cursor), lam(w) => lam(_) => LT(cursor, w), h_lt, cursor, h_eq))))
+  unconditional theorem core_chu_io_runtime_soundness : Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.chu_io_mutual_exclusion")) => Sig(_ : cad_prop("Modified_CAP_Theorem.io_bracket_totality")) => Sig(_ : cad_prop("Modified_CAP_Theorem.io_comp")) => Sig(_ : cad_prop("Modified_CAP_Theorem.untracked_io_uninhabitable")) => Sig(_ : cad_prop("Modified_CAP_Theorem.zero_ambient_authority")) => Sig(_ : Pi(Req : U(0)) => Pi(Resp : U(0)) => Pi(Fault : U(0)) => Pi(ResOk : U(0)) => Pi(InvOk : U(0)) => Pi(sys : ChuIO.{0}(Req, Resp, Fault, ResOk, InvOk)) => Pi(req : Req) => Pi(fault : Fault) => Empty) => Sig(_ : Pi(cursor : Nat) => Pi(bytes : Nat) => Sig(_ : LT(cursor, add(succ(bytes), cursor))) => Not.{0}(Eq(Nat, add(succ(bytes), cursor), cursor))) => Not.{0}(CapChuIO.{0}(CapPure.{0}, Truth.{0}, ZeroObj.{0}, Unit, Unit)) = dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.chu_io_mutual_exclusion"), dpair(cad_wit("Modified_CAP_Theorem.io_bracket_totality"), dpair(cad_wit("Modified_CAP_Theorem.io_comp"), dpair(cad_wit("Modified_CAP_Theorem.untracked_io_uninhabitable"), dpair(cad_wit("Modified_CAP_Theorem.zero_ambient_authority"), dpair(core_chu_io_syscall_ok_fault_disjoint, dpair(core_chu_io_arena_bump_monotonic, untracked_io_uninhabitable.{0}))))))))
+  probe_paradox core_chu_io_untracked_syscall_blocked : CapChuIO.{0}(CapPure.{0}, Truth.{0}, ZeroObj.{0}, Unit, Unit) = dpair(dpair(lam(p) => tt, dpair(lam(r) => inl(tt), lam(p) => lam(r) => refl)), dpair(tt, tt))
+  probe_paradox core_chu_io_arena_zero_advance_blocked : Pi(cursor : Nat) => LT(cursor, cursor) = lam(cursor) => dpair(zero, refl)
+  probe_paradox core_chu_io_girard_blocked.{u} : U(u) = U(u)
+  probe_lob core_chu_io_lob_stage12_blocked from Core_ChuIO_Runtime_Contract.core_chu_io_runtime_soundness
+}
+
+rt_i_ne(a, b) @ U₀ := {
   _pg0 := __i_eq(a, b)
   !_pg0
 }
 
-rt_i_gt(a, b) := __i_lt(b, a)
+rt_i_gt(a, b) @ U₀ := __i_lt(b, a)
 
-rt_i_ge(a, b) := __i_le(b, a)
+rt_i_ge(a, b) @ U₀ := __i_le(b, a)
 
-is_nil(v) := {
+is_nil(v) @ U₀ := {
   _pg1 := __tag(v)
   __i_eq(_pg1, 0)
 }
 
-n_truthy(v) := {
+n_truthy(v) @ U₀ := {
   _pg2 := __tag(v)
   _pg3 := __i_eq(_pg2, 0)
   match _pg3 {
@@ -41,7 +61,7 @@ n_truthy(v) := {
   }
 }
 
-n_not(v) := {
+n_not(v) @ U₀ := {
   _pg10 := n_truthy(v)
   match _pg10 {
     true => false
@@ -49,9 +69,9 @@ n_not(v) := {
   }
 }
 
-n_hash_mem(ptr, len) := __hash_bytes(ptr, len)
+n_hash_mem(ptr, len) @ U₀ := __hash_bytes(ptr, len)
 
-n_str_alloc(len) := {
+n_str_alloc(len) @ ↑(U₀) := {
   _pg11 := __i_add(len, 24)
   _pg12 := __alloc(_pg11)
   __st64(_pg12, len)
@@ -63,7 +83,7 @@ n_str_alloc(len) := {
   _pg12
 }
 
-n_str_finish(p) := {
+n_str_finish(p) @ U₀ := {
   _pg16 := __ld64(p)
   _pg17 := __i_add(p, 16)
   _pg18 := __i_add(_pg17, _pg16)
@@ -75,9 +95,9 @@ n_str_finish(p) := {
   __pack(4, p)
 }
 
-n_memcpy(dst, src, len) := __copy_bytes(dst, src, len)
+n_memcpy(dst, src, len) @ U₀ := __copy_bytes(dst, src, len)
 
-n_str_eq_ptr(pa, pb) := {
+n_str_eq_ptr(pa, pb) @ U₀ := {
   _pg22 := __i_eq(pa, pb)
   match _pg22 {
     true => true
@@ -107,7 +127,7 @@ n_str_eq_ptr(pa, pb) := {
   }
 }
 
-n_str_concat(a, b) := {
+n_str_concat(a, b) @ ↑(U₀) := {
   _pg33 := __raw(a)
   _pg34 := __raw(b)
   _pg35 := __ld64(_pg33)
@@ -124,12 +144,12 @@ n_str_concat(a, b) := {
   n_str_finish(_pg38)
 }
 
-str_len(s) := {
+str_len(s) @ U₀ := {
   _pg44 := __raw(s)
   __ld64(_pg44)
 }
 
-str_byte_at(s, idx) := {
+str_byte_at(s, idx) @ U₀ := {
   _pg45 := __raw(s)
   _pg46 := __ld64(_pg45)
   _pg47 := __raw(idx)
@@ -150,7 +170,7 @@ str_byte_at(s, idx) := {
   }
 }
 
-str_slice(s, start_v, end_v) := {
+str_slice(s, start_v, end_v) @ ↑(U₀) := {
   _pg52 := __raw(s)
   _pg53 := __ld64(_pg52)
   _pg54 := __raw(start_v)
@@ -183,7 +203,7 @@ str_slice(s, start_v, end_v) := {
   }
 }
 
-str_from_byte(bv) := {
+str_from_byte(bv) @ ↑(U₀) := {
   _pg67 := n_str_alloc(1)
   _pg68 := __i_add(_pg67, 16)
   _pg69 := __raw(bv)
@@ -192,7 +212,7 @@ str_from_byte(bv) := {
   n_str_finish(_pg67)
 }
 
-int_to_str(xv) := {
+int_to_str(xv) @ ↑(U₀) := {
   _pg71 := __raw(xv)
   _pg72 := __i_eq(_pg71, 0)
   match _pg72 {
@@ -244,7 +264,7 @@ int_to_str(xv) := {
   }
 }
 
-rt_decimal_width_small(ux) := {
+rt_decimal_width_small(ux) @ U₀ := {
   _pg89 := __i_lt(ux, 100000)
   match _pg89 {
     true => {
@@ -300,7 +320,7 @@ rt_decimal_width_small(ux) := {
   }
 }
 
-rt_decimal_digits(end, ux) := {
+rt_decimal_digits(end, ux) @ U₀ := {
   _pg98 := __i_sub(end, 1)
   _pg99 := __i_ult(ux, 10)
   match _pg99 {
@@ -329,7 +349,7 @@ rt_decimal_digits(end, ux) := {
   }
 }
 
-str_to_int(sv) := {
+str_to_int(sv) @ U₀ := {
   _pg111 := __raw(sv)
   _pg112 := __ld64(_pg111)
   _pg113 := __i_add(_pg111, 16)
@@ -366,7 +386,7 @@ str_to_int(sv) := {
   }
 }
 
-rt_skip_number_space(p_data, len, i, multiline) := {
+rt_skip_number_space(p_data, len, i, multiline) @ U₀ := {
   _pg126 := __i_le(len, i)
   match _pg126 {
     true => i
@@ -412,7 +432,7 @@ rt_skip_number_space(p_data, len, i, multiline) := {
   }
 }
 
-rt_scan_int(p_data, len, i, acc) := {
+rt_scan_int(p_data, len, i, acc) @ U₀ := {
   _pg138 := __i_le(len, i)
   match _pg138 {
     true => acc
@@ -441,7 +461,7 @@ rt_scan_int(p_data, len, i, acc) := {
   }
 }
 
-u64_from_str(sv) := {
+u64_from_str(sv) @ U₀ := {
   _pg148 := __raw(sv)
   _pg149 := __ld64(_pg148)
   _pg150 := __i_add(_pg148, 16)
@@ -477,7 +497,7 @@ u64_from_str(sv) := {
   }
 }
 
-rt_scan_u64(p_data, len, i, base, acc) := {
+rt_scan_u64(p_data, len, i, base, acc) @ U₀ := {
   _pg165 := __i_le(len, i)
   match _pg165 {
     true => acc
@@ -538,7 +558,7 @@ rt_scan_u64(p_data, len, i, base, acc) := {
   }
 }
 
-fl_from_int(xv) := {
+fl_from_int(xv) @ U₀ := {
   _pg185 := __tag(xv)
   _pg186 := __i_eq(_pg185, 3)
   match _pg186 {
@@ -550,7 +570,7 @@ fl_from_int(xv) := {
   }
 }
 
-fl_sqrt(xv) := {
+fl_sqrt(xv) @ U₀ := {
   _pg188 := fl_from_int(xv)
   _pg189 := __f_from_i(0)
   _pg190 := __f_lt(_pg188, _pg189)
@@ -560,12 +580,12 @@ fl_sqrt(xv) := {
   }
 }
 
-fl_abs(xv) := {
+fl_abs(xv) @ U₀ := {
   _pg191 := fl_from_int(xv)
   __f_abs(_pg191)
 }
 
-rt_product_error(a, b, product) := {
+rt_product_error(a, b, product) @ U₀ := {
   _pg192 := __f_from_i(134217729)
   _pg193 := __f_mul(_pg192, a)
   _pg194 := __f_sub(_pg193, a)
@@ -585,7 +605,7 @@ rt_product_error(a, b, product) := {
   __f_add(_pg206, _pg207)
 }
 
-rt_quadrant(x) := {
+rt_quadrant(x) @ ↑(↑(U₀)) := {
   _pg208 := __f_from_i(524288)
   _pg209 := __f_lt(x, _pg208)
   match _pg209 {
@@ -656,7 +676,7 @@ rt_quadrant(x) := {
   }
 }
 
-rt_trig(xv, cosine) := {
+rt_trig(xv, cosine) @ ↑(↑(U₀)) := {
   _pg260 := fl_from_int(xv)
   _pg261 := __raw(_pg260)
   _pg262 := __i_ushr(_pg261, 52)
@@ -736,7 +756,7 @@ rt_trig(xv, cosine) := {
   }
 }
 
-rt_trig_series(square, square_lo, degree, term, term_lo, sum, sum_lo) := match (degree >= 24) {
+rt_trig_series(square, square_lo, degree, term, term_lo, sum, sum_lo) @ U₀ := match (degree >= 24) {
   true => __f_add(sum, sum_lo)
   false => {
     _pg294 := __f_from_i(((degree + 1) * (degree + 2)))
@@ -762,17 +782,17 @@ rt_trig_series(square, square_lo, degree, term, term_lo, sum, sum_lo) := match (
   }
 }
 
-fl_sin(x) := rt_trig(x, false)
+fl_sin(x) @ ↑(U₀) := rt_trig(x, false)
 
-fl_cos(x) := rt_trig(x, true)
+fl_cos(x) @ ↑(U₀) := rt_trig(x, true)
 
-rt_big_pow(base, exponent) := {
+rt_big_pow(base, exponent) @ ↑(U₀) := {
   _pg313 := bi_from_int(base)
   _pg314 := bi_from_int(1)
   rt_big_pow_scan(_pg313, exponent, _pg314)
 }
 
-rt_big_pow_scan(val, exponent, out) := match (exponent <= 0) {
+rt_big_pow_scan(val, exponent, out) @ ↑(U₀) := match (exponent <= 0) {
   true => out
   false => {
     _pg315 := (exponent / 2)
@@ -793,7 +813,7 @@ rt_big_pow_scan(val, exponent, out) := match (exponent <= 0) {
   }
 }
 
-str_to_float(s) := {
+str_to_float(s) @ ↑(U₀) := {
   _pg319 := rt_float_space(s, 0)
   _pg320 := str_byte_at(s, _pg319)
   _pg322 := match (_pg320 == 45) {
@@ -814,7 +834,7 @@ str_to_float(s) := {
   rt_float_digits(s, _pg325, _pg324, _pg322, _pg326, false, 0, 0, _pg327)
 }
 
-rt_float_space(s, i) := {
+rt_float_space(s, i) @ U₀ := {
   _pg328 := str_byte_at(s, i)
   _pg330 := match (_pg328 == 32) {
     true => true
@@ -829,7 +849,7 @@ rt_float_space(s, i) := {
   }
 }
 
-rt_float_digits(s, i, len, sign, ten, frac, power, significant, digits) := {
+rt_float_digits(s, i, len, sign, ten, frac, power, significant, digits) @ ↑(↑(U₀)) := {
   _pg331 := str_byte_at(s, i)
   _pg332 := ((i < len) && (_pg331 == 46))
   _pg333 := (_pg332 && !frac)
@@ -873,7 +893,7 @@ rt_float_digits(s, i, len, sign, ten, frac, power, significant, digits) := {
   }
 }
 
-rt_float_exponent(s, i, len) := {
+rt_float_exponent(s, i, len) @ U₀ := {
   _pg345 := str_byte_at(s, i)
   _pg346 := ((_pg345 == 45) || (_pg345 == 43))
   _pg347 := match _pg346 {
@@ -887,7 +907,7 @@ rt_float_exponent(s, i, len) := {
   }
 }
 
-rt_float_exp_digits(s, i, limit, exp) := {
+rt_float_exp_digits(s, i, limit, exp) @ U₀ := {
   _pg349 := str_byte_at(s, i)
   _pg350 := ((_pg349 < 48) || (_pg349 > 57))
   _pg351 := (_pg350 || (exp >= limit))
@@ -897,7 +917,7 @@ rt_float_exp_digits(s, i, limit, exp) := {
   }
 }
 
-rt_float_convert(digits, power, significant, sign) := {
+rt_float_convert(digits, power, significant, sign) @ ↑(↑(U₀)) := {
   _pg352 := __i_shl(2047, 52)
   _pg353 := __i_or(sign, _pg352)
   match ((significant + power) > 309) {
@@ -961,7 +981,7 @@ rt_float_convert(digits, power, significant, sign) := {
   }
 }
 
-rt_float_round(numerator, den, e, sign, inf) := {
+rt_float_round(numerator, den, e, sign, inf) @ ↑(↑(U₀)) := {
   _pg374 := (52 - e)
   _pg377 := match (_pg374 >= 0) {
     true => {
@@ -1030,7 +1050,7 @@ rt_float_round(numerator, den, e, sign, inf) := {
   }
 }
 
-rt_float_mantissa(limbs, count, acc) := match (count <= 0) {
+rt_float_mantissa(limbs, count, acc) @ U₀ := match (count <= 0) {
   true => acc
   false => {
     _pg405 := __i_shl(acc, 30)
@@ -1042,7 +1062,7 @@ rt_float_mantissa(limbs, count, acc) := match (count <= 0) {
   }
 }
 
-float_to_str(v) := {
+float_to_str(v) @ ↑(U₀) := {
   _pg410 := fl_from_int(v)
   _pg411 := __raw(_pg410)
   _pg412 := __i_lt(_pg411, 0)
@@ -1147,7 +1167,7 @@ float_to_str(v) := {
   }
 }
 
-rt_float_sticky(ds, i, len) := match (i >= len) {
+rt_float_sticky(ds, i, len) @ U₀ := match (i >= len) {
   true => false
   false => {
     _pg446 := str_byte_at(ds, i)
@@ -1158,7 +1178,7 @@ rt_float_sticky(ds, i, len) := match (i >= len) {
   }
 }
 
-rt_trim_decimal_zeros(ds, end) := {
+rt_trim_decimal_zeros(ds, end) @ U₀ := {
   _pg448 := match (end > 1) {
     true => {
       _pg447 := str_byte_at(ds, (end - 1))
@@ -1172,12 +1192,12 @@ rt_trim_decimal_zeros(ds, end) := {
   }
 }
 
-rt_decimal_pad(text, len, target) := match (len >= target) {
+rt_decimal_pad(text, len, target) @ ↑(U₀) := match (len >= target) {
   true => text
   false => rt_decimal_pad((text + "0"), (len + 1), target)
 }
 
-rt_float_format(prefix, digits, k) := {
+rt_float_format(prefix, digits, k) @ ↑(U₀) := {
   _pg449 := str_len(digits)
   _pg450 := rt_trim_decimal_zeros(digits, _pg449)
   _pg451 := ((k < -4) || (k >= 6))
@@ -1221,7 +1241,7 @@ rt_float_format(prefix, digits, k) := {
   }
 }
 
-n_eq_raw(a, b) := {
+n_eq_raw(a, b) @ U₀ := {
   _pg462 := __tag(a)
   _pg463 := __tag(b)
   _pg464 := __i_eq(_pg462, _pg463)
@@ -1258,9 +1278,9 @@ n_eq_raw(a, b) := {
   }
 }
 
-n_eq(a, b) := n_eq_raw(a, b)
+n_eq(a, b) @ U₀ := n_eq_raw(a, b)
 
-n_neq(a, b) := {
+n_neq(a, b) @ U₀ := {
   _pg473 := n_eq_raw(a, b)
   match _pg473 {
     true => false
@@ -1268,7 +1288,7 @@ n_neq(a, b) := {
   }
 }
 
-n_add(a, b) := {
+n_add(a, b) @ ↑(U₀) := {
   _pg474 := __tag(a)
   _pg475 := __tag(b)
   _pg476 := __i_eq(_pg474, 4)
@@ -1306,7 +1326,7 @@ n_add(a, b) := {
   }
 }
 
-n_sub(a, b) := {
+n_sub(a, b) @ U₀ := {
   _pg486 := __tag(a)
   _pg487 := __i_eq(_pg486, 3)
   _pg490 := match _pg487 {
@@ -1331,7 +1351,7 @@ n_sub(a, b) := {
   }
 }
 
-n_mul(a, b) := {
+n_mul(a, b) @ U₀ := {
   _pg495 := __tag(a)
   _pg496 := __i_eq(_pg495, 3)
   _pg499 := match _pg496 {
@@ -1356,7 +1376,7 @@ n_mul(a, b) := {
   }
 }
 
-n_div(a, b) := {
+n_div(a, b) @ U₀ := {
   _pg504 := __tag(a)
   _pg505 := __i_eq(_pg504, 3)
   _pg508 := match _pg505 {
@@ -1381,13 +1401,13 @@ n_div(a, b) := {
   }
 }
 
-n_mod(a, b) := {
+n_mod(a, b) @ U₀ := {
   _pg513 := __raw(a)
   _pg514 := __raw(b)
   __i_mod(_pg513, _pg514)
 }
 
-n_neg(a) := {
+n_neg(a) @ U₀ := {
   _pg515 := __tag(a)
   _pg516 := __i_eq(_pg515, 3)
   match _pg516 {
@@ -1399,7 +1419,7 @@ n_neg(a) := {
   }
 }
 
-rt_str_cmp(a, b) := {
+rt_str_cmp(a, b) @ U₀ := {
   _pg518 := __raw(a)
   _pg519 := __i_add(_pg518, 16)
   _pg520 := __raw(b)
@@ -1407,7 +1427,7 @@ rt_str_cmp(a, b) := {
   rt_str_cmp_scan(_pg519, _pg521)
 }
 
-rt_str_cmp_scan(a, b) := {
+rt_str_cmp_scan(a, b) @ U₀ := {
   _pg522 := __ld8(a)
   _pg523 := __ld8(b)
   _pg524 := __i_eq(_pg522, _pg523)
@@ -1427,7 +1447,7 @@ rt_str_cmp_scan(a, b) := {
   }
 }
 
-n_lt(a, b) := {
+n_lt(a, b) @ U₀ := {
   _pg528 := __tag(a)
   _pg529 := __i_eq(_pg528, 4)
   _pg532 := match _pg529 {
@@ -1470,7 +1490,7 @@ n_lt(a, b) := {
   }
 }
 
-n_le(a, b) := {
+n_le(a, b) @ U₀ := {
   _pg543 := __tag(a)
   _pg544 := __i_eq(_pg543, 4)
   _pg547 := match _pg544 {
@@ -1513,29 +1533,29 @@ n_le(a, b) := {
   }
 }
 
-n_gt(a, b) := n_lt(b, a)
+n_gt(a, b) @ U₀ := n_lt(b, a)
 
-n_ge(a, b) := n_le(b, a)
+n_ge(a, b) @ U₀ := n_le(b, a)
 
-u64_add(a, b) := {
+u64_add(a, b) @ U₀ := {
   _pg558 := __raw(a)
   _pg559 := __raw(b)
   __i_add(_pg558, _pg559)
 }
 
-u64_sub(a, b) := {
+u64_sub(a, b) @ U₀ := {
   _pg560 := __raw(a)
   _pg561 := __raw(b)
   __i_sub(_pg560, _pg561)
 }
 
-u64_mul(a, b) := {
+u64_mul(a, b) @ U₀ := {
   _pg562 := __raw(a)
   _pg563 := __raw(b)
   __i_mul(_pg562, _pg563)
 }
 
-u64_div(a, b) := {
+u64_div(a, b) @ U₀ := {
   _pg564 := __raw(b)
   _pg565 := __i_eq(_pg564, 0)
   match _pg565 {
@@ -1547,7 +1567,7 @@ u64_div(a, b) := {
   }
 }
 
-u64_mod(a, b) := {
+u64_mod(a, b) @ U₀ := {
   _pg567 := __raw(b)
   _pg568 := __i_eq(_pg567, 0)
   match _pg568 {
@@ -1559,69 +1579,69 @@ u64_mod(a, b) := {
   }
 }
 
-u64_band(a, b) := {
+u64_band(a, b) @ U₀ := {
   _pg570 := __raw(a)
   _pg571 := __raw(b)
   __i_and(_pg570, _pg571)
 }
 
-u64_bor(a, b) := {
+u64_bor(a, b) @ U₀ := {
   _pg572 := __raw(a)
   _pg573 := __raw(b)
   __i_or(_pg572, _pg573)
 }
 
-u64_bxor(a, b) := {
+u64_bxor(a, b) @ U₀ := {
   _pg574 := __raw(a)
   _pg575 := __raw(b)
   __i_xor(_pg574, _pg575)
 }
 
-u64_shl(a, b) := {
+u64_shl(a, b) @ U₀ := {
   _pg576 := __raw(a)
   _pg577 := __raw(b)
   _pg578 := __i_and(_pg577, 63)
   __i_shl(_pg576, _pg578)
 }
 
-u64_shr(a, b) := {
+u64_shr(a, b) @ U₀ := {
   _pg579 := __raw(a)
   _pg580 := __raw(b)
   _pg581 := __i_and(_pg580, 63)
   __i_ushr(_pg579, _pg581)
 }
 
-u64_lt(a, b) := {
+u64_lt(a, b) @ U₀ := {
   _pg582 := __raw(a)
   _pg583 := __raw(b)
   __i_ult(_pg582, _pg583)
 }
 
-u64_le(a, b) := {
+u64_le(a, b) @ U₀ := {
   _pg584 := __raw(a)
   _pg585 := __raw(b)
   __i_ule(_pg584, _pg585)
 }
 
-u64_gt(a, b) := {
+u64_gt(a, b) @ U₀ := {
   _pg586 := __raw(b)
   _pg587 := __raw(a)
   __i_ult(_pg586, _pg587)
 }
 
-u64_ge(a, b) := {
+u64_ge(a, b) @ U₀ := {
   _pg588 := __raw(b)
   _pg589 := __raw(a)
   __i_ule(_pg588, _pg589)
 }
 
-u64_pow(a, b) := {
+u64_pow(a, b) @ U₀ := {
   _pg590 := __raw(a)
   _pg591 := __raw(b)
   rt_u64_pow(_pg590, _pg591, 1)
 }
 
-rt_u64_pow(base, e, r) := {
+rt_u64_pow(base, e, r) @ U₀ := {
   _pg592 := __i_eq(e, 0)
   match _pg592 {
     true => r
@@ -1642,7 +1662,7 @@ rt_u64_pow(base, e, r) := {
   }
 }
 
-vec_new() := {
+vec_new() @ ↑(U₀) := {
   _pg599 := __alloc(24)
   __st64(_pg599, 0)
   _pg600 := __i_add(_pg599, 8)
@@ -1653,12 +1673,12 @@ vec_new() := {
   __pack(6, _pg599)
 }
 
-vec_len(rv) := {
+vec_len(rv) @ U₀ := {
   _pg603 := __raw(rv)
   __ld64(_pg603)
 }
 
-vec_push(rv, x) := {
+vec_push(rv, x) @ ↑(U₀) := {
   _pg604 := __raw(rv)
   _pg605 := __ld64(_pg604)
   _pg606 := __i_add(_pg604, 8)
@@ -1681,7 +1701,7 @@ vec_push(rv, x) := {
   rv
 }
 
-rt_vec_grow(p, p_data, len, cap) := {
+rt_vec_grow(p, p_data, len, cap) @ ↑(U₀) := {
   _pg616 := __i_mul(cap, 2)
   _pg617 := rt_owner(p)
   _pg618 := __i_mul(_pg616, 16)
@@ -1695,7 +1715,7 @@ rt_vec_grow(p, p_data, len, cap) := {
   _pg619
 }
 
-vec_get(rv, idx) := {
+vec_get(rv, idx) @ ↑(↑(U₀)) := {
   _pg623 := __raw(rv)
   _pg624 := __raw(idx)
   _pg625 := __ld64(_pg623)
@@ -1711,9 +1731,9 @@ vec_get(rv, idx) := {
     true => {
       eprint("vec_get index out of bounds")
       exit_code(1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg629 := __i_add(_pg623, 16)
   _pg630 := __ld64(_pg629)
@@ -1722,7 +1742,7 @@ vec_get(rv, idx) := {
   __ld_val(_pg632)
 }
 
-vec_set(rv, idx, x) := {
+vec_set(rv, idx, x) @ ↑(↑(U₀)) := {
   _pg633 := __raw(rv)
   _pg634 := __raw(idx)
   _pg635 := __ld64(_pg633)
@@ -1738,9 +1758,9 @@ vec_set(rv, idx, x) := {
     true => {
       eprint("vec_set index out of bounds")
       exit_code(1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg639 := __i_add(_pg633, 16)
   _pg640 := __ld64(_pg639)
@@ -1750,7 +1770,7 @@ vec_set(rv, idx, x) := {
   x
 }
 
-vec_pop(rv) := {
+vec_pop(rv) @ U₀ := {
   _pg643 := __raw(rv)
   _pg644 := __ld64(_pg643)
   _pg645 := __i_le(_pg644, 0)
@@ -1768,7 +1788,7 @@ vec_pop(rv) := {
   }
 }
 
-vec_clone(rv) := {
+vec_clone(rv) @ ↑(U₀) := {
   _pg651 := __raw(rv)
   _pg652 := __ld64(_pg651)
   _pg653 := __i_add(_pg651, 16)
@@ -1791,7 +1811,7 @@ vec_clone(rv) := {
   __pack(6, _pg657)
 }
 
-n_val_hash(k) := {
+n_val_hash(k) @ U₀ := {
   _pg663 := __tag(k)
   _pg664 := __i_eq(_pg663, 4)
   match _pg664 {
@@ -1807,7 +1827,7 @@ n_val_hash(k) := {
   }
 }
 
-map_new() := {
+map_new() @ ↑(U₀) := {
   _pg668 := __alloc(40)
   _pg669 := __i_add(_pg668, 24)
   _pg670 := vec_new()
@@ -1821,7 +1841,7 @@ map_new() := {
   __pack(7, _pg668)
 }
 
-n_map_grow(p, cap) := {
+n_map_grow(p, cap) @ ↑(U₀) := {
   _pg674 := __i_add(p, 16)
   _pg675 := __ld64(_pg674)
   _pg676 := __i_mul(cap, 2)
@@ -1837,7 +1857,7 @@ n_map_grow(p, cap) := {
   _pg676
 }
 
-rt_map_rehash(old, buckets, cap, mask, i) := {
+rt_map_rehash(old, buckets, cap, mask, i) @ U₀ := {
   _pg683 := __i_le(cap, i)
   match _pg683 {
     true => 0
@@ -1854,9 +1874,9 @@ rt_map_rehash(old, buckets, cap, mask, i) := {
           _pg691 := __i_and(_pg690, mask)
           _pg692 := rt_map_empty(buckets, mask, _pg691)
           n_memcpy(_pg692, _pg685, 40)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg693 := __i_add(i, 1)
       rt_map_rehash(old, buckets, cap, mask, _pg693)
@@ -1864,7 +1884,7 @@ rt_map_rehash(old, buckets, cap, mask, i) := {
   }
 }
 
-rt_map_empty(buckets, mask, idx) := {
+rt_map_empty(buckets, mask, idx) @ U₀ := {
   _pg694 := __i_mul(idx, 40)
   _pg695 := __i_add(buckets, _pg694)
   _pg696 := __ld64(_pg695)
@@ -1879,7 +1899,7 @@ rt_map_empty(buckets, mask, idx) := {
   }
 }
 
-map_set(rm, k, val) := {
+map_set(rm, k, val) @ ↑(U₀) := {
   _pg700 := __raw(rm)
   _pg701 := __ld64(_pg700)
   _pg702 := __i_add(_pg700, 8)
@@ -1903,7 +1923,7 @@ map_set(rm, k, val) := {
   map_set_scan(k, val, _pg700, _pg701, _pg711, _pg712, _pg714)
 }
 
-map_set_scan(k, val, p, len, buckets, mask, idx) := {
+map_set_scan(k, val, p, len, buckets, mask, idx) @ ↑(U₀) := {
   _pg715 := __i_mul(idx, 40)
   _pg716 := __i_add(buckets, _pg715)
   _pg717 := __ld64(_pg716)
@@ -1942,7 +1962,7 @@ map_set_scan(k, val, p, len, buckets, mask, idx) := {
   }
 }
 
-map_has(rm, k) := {
+map_has(rm, k) @ U₀ := {
   _pg730 := __raw(rm)
   _pg731 := __i_add(_pg730, 8)
   _pg732 := __ld64(_pg731)
@@ -1954,7 +1974,7 @@ map_has(rm, k) := {
   map_has_scan(k, _pg734, _pg735, _pg737)
 }
 
-map_has_scan(k, buckets, mask, idx) := {
+map_has_scan(k, buckets, mask, idx) @ U₀ := {
   _pg738 := __i_mul(idx, 40)
   _pg739 := __i_add(buckets, _pg738)
   _pg740 := __ld64(_pg739)
@@ -1977,7 +1997,7 @@ map_has_scan(k, buckets, mask, idx) := {
   }
 }
 
-map_get(rm, k) := {
+map_get(rm, k) @ U₀ := {
   _pg747 := __raw(rm)
   _pg748 := __i_add(_pg747, 8)
   _pg749 := __ld64(_pg748)
@@ -1989,7 +2009,7 @@ map_get(rm, k) := {
   map_get_scan(k, _pg751, _pg752, _pg754)
 }
 
-map_get_scan(k, buckets, mask, idx) := {
+map_get_scan(k, buckets, mask, idx) @ U₀ := {
   _pg755 := __i_mul(idx, 40)
   _pg756 := __i_add(buckets, _pg755)
   _pg757 := __ld64(_pg756)
@@ -2015,14 +2035,14 @@ map_get_scan(k, buckets, mask, idx) := {
   }
 }
 
-map_keys(rm) := {
+map_keys(rm) @ ↑(U₀) := {
   _pg765 := __raw(rm)
   _pg766 := __i_add(_pg765, 24)
   _pg767 := __ld_val(_pg766)
   vec_clone(_pg767)
 }
 
-n_adt_alloc(ctor_id, arity) := {
+n_adt_alloc(ctor_id, arity) @ ↑(U₀) := {
   _pg768 := __i_mul(arity, 16)
   _pg769 := __i_add(16, _pg768)
   _pg770 := __alloc(_pg769)
@@ -2032,7 +2052,7 @@ n_adt_alloc(ctor_id, arity) := {
   __pack(8, _pg770)
 }
 
-n_adt_set(adt, idx, val) := {
+n_adt_set(adt, idx, val) @ U₀ := {
   _pg772 := __raw(adt)
   _pg773 := __i_add(_pg772, 16)
   _pg774 := __i_mul(idx, 16)
@@ -2041,7 +2061,7 @@ n_adt_set(adt, idx, val) := {
   adt
 }
 
-n_adt_ctor(v) := {
+n_adt_ctor(v) @ U₀ := {
   _pg776 := __tag(v)
   _pg777 := __i_eq(_pg776, 8)
   match !_pg777 {
@@ -2053,7 +2073,7 @@ n_adt_ctor(v) := {
   }
 }
 
-n_adt_field(v, idx) := {
+n_adt_field(v, idx) @ U₀ := {
   _pg779 := __raw(v)
   _pg780 := __i_add(_pg779, 16)
   _pg781 := __i_mul(idx, 16)
@@ -2061,7 +2081,7 @@ n_adt_field(v, idx) := {
   __ld_val(_pg782)
 }
 
-nbig_new(sign, len) := {
+nbig_new(sign, len) @ ↑(U₀) := {
   _pg783 := __alloc(24)
   _pg784 := __i_lt(0, len)
   _pg787 := match _pg784 {
@@ -2080,7 +2100,7 @@ nbig_new(sign, len) := {
   _pg783
 }
 
-nbig_trim(p) := {
+nbig_trim(p) @ U₀ := {
   _pg790 := __i_add(p, 16)
   _pg791 := __ld64(_pg790)
   _pg792 := __i_add(p, 8)
@@ -2099,7 +2119,7 @@ nbig_trim(p) := {
   p
 }
 
-rt_big_trim_len(limbs, len) := {
+rt_big_trim_len(limbs, len) @ U₀ := {
   _pg798 := __i_le(len, 0)
   match _pg798 {
     true => len
@@ -2117,7 +2137,7 @@ rt_big_trim_len(limbs, len) := {
   }
 }
 
-bi_from_int(xv) := {
+bi_from_int(xv) @ ↑(U₀) := {
   _pg804 := __raw(xv)
   _pg805 := __i_eq(_pg804, 0)
   match _pg805 {
@@ -2156,7 +2176,7 @@ bi_from_int(xv) := {
   }
 }
 
-nbig_cmp_abs(pa, pb) := {
+nbig_cmp_abs(pa, pb) @ U₀ := {
   _pg821 := __i_add(pa, 8)
   _pg822 := __ld64(_pg821)
   _pg823 := __i_add(pb, 8)
@@ -2181,7 +2201,7 @@ nbig_cmp_abs(pa, pb) := {
   }
 }
 
-nbig_cmp_abs_scan(da, db, i) := {
+nbig_cmp_abs_scan(da, db, i) @ U₀ := {
   _pg832 := __i_le(0, i)
   match _pg832 {
     true => {
@@ -2210,7 +2230,7 @@ nbig_cmp_abs_scan(da, db, i) := {
   }
 }
 
-nbig_cmp_raw(pa, pb) := {
+nbig_cmp_raw(pa, pb) @ U₀ := {
   _pg842 := __ld64(pa)
   _pg843 := __ld64(pb)
   _pg844 := __i_eq(_pg842, _pg843)
@@ -2239,7 +2259,7 @@ nbig_cmp_raw(pa, pb) := {
   }
 }
 
-nbig_add_abs(pa, pb, sign) := {
+nbig_add_abs(pa, pb, sign) @ ↑(U₀) := {
   _pg849 := __i_add(pa, 8)
   _pg850 := __ld64(_pg849)
   _pg851 := __i_add(pb, 8)
@@ -2264,7 +2284,7 @@ nbig_add_abs(pa, pb, sign) := {
   nbig_trim(_pg856)
 }
 
-rt_big_add_digits(da, db, dst, la, lb, n, i, carry) := {
+rt_big_add_digits(da, db, dst, la, lb, n, i, carry) @ U₀ := {
   _pg866 := __i_le(n, i)
   match _pg866 {
     true => carry
@@ -2300,7 +2320,7 @@ rt_big_add_digits(da, db, dst, la, lb, n, i, carry) := {
   }
 }
 
-nbig_sub_abs(pa, pb, sign) := {
+nbig_sub_abs(pa, pb, sign) @ ↑(U₀) := {
   _pg882 := __i_add(pa, 8)
   _pg883 := __ld64(_pg882)
   _pg884 := __i_add(pb, 8)
@@ -2316,7 +2336,7 @@ nbig_sub_abs(pa, pb, sign) := {
   nbig_trim(_pg890)
 }
 
-rt_big_sub_digits(da, db, dst, la, lb, i, borrow) := {
+rt_big_sub_digits(da, db, dst, la, lb, i, borrow) @ U₀ := {
   _pg893 := __i_le(la, i)
   match _pg893 {
     true => 0
@@ -2345,7 +2365,7 @@ rt_big_sub_digits(da, db, dst, la, lb, i, borrow) := {
   }
 }
 
-nbig_add_raw(pa, pb) := {
+nbig_add_raw(pa, pb) @ ↑(U₀) := {
   _pg907 := __ld64(pa)
   _pg908 := __ld64(pb)
   _pg909 := __i_eq(_pg907, 0)
@@ -2380,7 +2400,7 @@ nbig_add_raw(pa, pb) := {
   }
 }
 
-nbig_neg_raw(pa) := {
+nbig_neg_raw(pa) @ ↑(U₀) := {
   _pg915 := __ld64(pa)
   _pg916 := __i_eq(_pg915, 0)
   match _pg916 {
@@ -2401,7 +2421,7 @@ nbig_neg_raw(pa) := {
   }
 }
 
-nbig_mul_raw(pa, pb) := {
+nbig_mul_raw(pa, pb) @ ↑(U₀) := {
   _pg926 := __ld64(pa)
   _pg927 := __ld64(pb)
   _pg928 := __i_eq(_pg926, 0)
@@ -2434,7 +2454,7 @@ nbig_mul_raw(pa, pb) := {
   }
 }
 
-rt_big_mul_rows(da, db, dst, remaining, lb) := {
+rt_big_mul_rows(da, db, dst, remaining, lb) @ U₀ := {
   _pg944 := __i_le(remaining, 0)
   match _pg944 {
     true => 0
@@ -2449,7 +2469,7 @@ rt_big_mul_rows(da, db, dst, remaining, lb) := {
   }
 }
 
-rt_big_mul_digits(db, dst, remaining, a, carry) := {
+rt_big_mul_digits(db, dst, remaining, a, carry) @ U₀ := {
   _pg949 := __i_le(remaining, 0)
   match _pg949 {
     true => {
@@ -2474,7 +2494,7 @@ rt_big_mul_digits(db, dst, remaining, a, carry) := {
   }
 }
 
-nbig_bit_len(pa) := {
+nbig_bit_len(pa) @ U₀ := {
   _pg962 := __i_add(pa, 8)
   _pg963 := __ld64(_pg962)
   _pg964 := __i_eq(_pg963, 0)
@@ -2493,7 +2513,7 @@ nbig_bit_len(pa) := {
   }
 }
 
-rt_big_count_bits(top, bits) := {
+rt_big_count_bits(top, bits) @ U₀ := {
   _pg972 := __i_eq(top, 0)
   match _pg972 {
     true => bits
@@ -2505,7 +2525,7 @@ rt_big_count_bits(top, bits) := {
   }
 }
 
-nbig_get_bit(pa, bit) := {
+nbig_get_bit(pa, bit) @ U₀ := {
   _pg975 := __i_div(bit, 30)
   _pg976 := __i_add(pa, 8)
   _pg977 := __ld64(_pg976)
@@ -2525,7 +2545,7 @@ nbig_get_bit(pa, bit) := {
   }
 }
 
-nbig_shl1_add(pa, bit) := {
+nbig_shl1_add(pa, bit) @ ↑(U₀) := {
   _pg986 := __i_add(pa, 8)
   _pg987 := __ld64(_pg986)
   _pg988 := __i_add(pa, 16)
@@ -2538,7 +2558,7 @@ nbig_shl1_add(pa, bit) := {
   nbig_trim(_pg991)
 }
 
-rt_big_shift_digits(src, dst, remaining, carry) := {
+rt_big_shift_digits(src, dst, remaining, carry) @ U₀ := {
   _pg994 := __i_le(remaining, 0)
   match _pg994 {
     true => __st64(dst, carry)
@@ -2557,7 +2577,7 @@ rt_big_shift_digits(src, dst, remaining, carry) := {
   }
 }
 
-nbig_set_bit(pa, bit) := {
+nbig_set_bit(pa, bit) @ U₀ := {
   _pg1003 := __i_div(bit, 30)
   _pg1004 := __i_add(pa, 16)
   _pg1005 := __ld64(_pg1004)
@@ -2572,16 +2592,16 @@ nbig_set_bit(pa, bit) := {
   __pack(0, 0)
 }
 
-nbig_divmod_abs(pa, pb) := {
+nbig_divmod_abs(pa, pb) @ ↑(↑(U₀)) := {
   _pg1013 := __ld64(pb)
   _pg1014 := __i_eq(_pg1013, 0)
   match _pg1014 {
     true => {
       eprint("BigInt division by zero")
       exit_code(1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg1015 := nbig_cmp_abs(pa, pb)
   _pg1016 := __alloc(16)
@@ -2620,7 +2640,7 @@ nbig_divmod_abs(pa, pb) := {
   }
 }
 
-rt_big_divide_bits(pa, pb, q, r, bit) := {
+rt_big_divide_bits(pa, pb, q, r, bit) @ ↑(U₀) := {
   _pg1037 := __i_lt(bit, 0)
   match _pg1037 {
     true => r
@@ -2642,7 +2662,7 @@ rt_big_divide_bits(pa, pb, q, r, bit) := {
   }
 }
 
-nbig_gcd_raw(pa, pb) := {
+nbig_gcd_raw(pa, pb) @ ↑(↑(U₀)) := {
   _pg1044 := __ld64(pa)
   _pg1045 := __i_lt(_pg1044, 0)
   _pg1047 := match _pg1045 {
@@ -2664,7 +2684,7 @@ nbig_gcd_raw(pa, pb) := {
   rt_big_gcd(_pg1047, _pg1051)
 }
 
-rt_big_gcd(x, y) := {
+rt_big_gcd(x, y) @ ↑(↑(U₀)) := {
   _pg1052 := __ld64(y)
   _pg1053 := __i_eq(_pg1052, 0)
   match _pg1053 {
@@ -2678,20 +2698,20 @@ rt_big_gcd(x, y) := {
   }
 }
 
-bi_add(a, b) := {
+bi_add(a, b) @ ↑(U₀) := {
   _pg1057 := __raw(a)
   _pg1058 := __raw(b)
   _pg1059 := nbig_add_raw(_pg1057, _pg1058)
   __pack(5, _pg1059)
 }
 
-bi_neg(a) := {
+bi_neg(a) @ ↑(U₀) := {
   _pg1060 := __raw(a)
   _pg1061 := nbig_neg_raw(_pg1060)
   __pack(5, _pg1061)
 }
 
-bi_sub(a, b) := {
+bi_sub(a, b) @ ↑(U₀) := {
   _pg1062 := __raw(a)
   _pg1063 := __raw(b)
   _pg1064 := nbig_neg_raw(_pg1063)
@@ -2699,14 +2719,14 @@ bi_sub(a, b) := {
   __pack(5, _pg1065)
 }
 
-bi_mul(a, b) := {
+bi_mul(a, b) @ ↑(U₀) := {
   _pg1066 := __raw(a)
   _pg1067 := __raw(b)
   _pg1068 := nbig_mul_raw(_pg1066, _pg1067)
   __pack(5, _pg1068)
 }
 
-bi_div(a, b) := {
+bi_div(a, b) @ ↑(U₀) := {
   _pg1069 := __raw(a)
   _pg1070 := __raw(b)
   _pg1071 := nbig_divmod_abs(_pg1069, _pg1070)
@@ -2719,14 +2739,14 @@ bi_div(a, b) := {
       _pg1076 := __ld64(_pg1070)
       _pg1077 := __i_mul(_pg1075, _pg1076)
       __st64(_pg1072, _pg1077)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   __pack(5, _pg1072)
 }
 
-bi_mod(a, b) := {
+bi_mod(a, b) @ ↑(U₀) := {
   _pg1078 := __raw(a)
   _pg1079 := __raw(b)
   _pg1080 := nbig_divmod_abs(_pg1078, _pg1079)
@@ -2738,32 +2758,32 @@ bi_mod(a, b) := {
     true => {
       _pg1085 := __ld64(_pg1078)
       __st64(_pg1082, _pg1085)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   __pack(5, _pg1082)
 }
 
-bi_gcd(a, b) := {
+bi_gcd(a, b) @ ↑(U₀) := {
   _pg1086 := __raw(a)
   _pg1087 := __raw(b)
   _pg1088 := nbig_gcd_raw(_pg1086, _pg1087)
   __pack(5, _pg1088)
 }
 
-bi_cmp(a, b) := {
+bi_cmp(a, b) @ U₀ := {
   _pg1089 := __raw(a)
   _pg1090 := __raw(b)
   nbig_cmp_raw(_pg1089, _pg1090)
 }
 
-bi_sign(a) := {
+bi_sign(a) @ U₀ := {
   _pg1091 := __raw(a)
   __ld64(_pg1091)
 }
 
-bi_abs(a) := {
+bi_abs(a) @ ↑(U₀) := {
   _pg1092 := __raw(a)
   _pg1093 := __ld64(_pg1092)
   _pg1094 := __i_lt(_pg1093, 0)
@@ -2776,7 +2796,7 @@ bi_abs(a) := {
   }
 }
 
-bi_to_float(a) := {
+bi_to_float(a) @ U₀ := {
   _pg1096 := __raw(a)
   _pg1097 := __ld64(_pg1096)
   _pg1098 := __i_eq(_pg1097, 0)
@@ -2799,7 +2819,7 @@ bi_to_float(a) := {
   }
 }
 
-rt_big_float_digits(limbs, count, base, acc) := {
+rt_big_float_digits(limbs, count, base, acc) @ U₀ := {
   _pg1107 := __i_le(count, 0)
   match _pg1107 {
     true => acc
@@ -2816,7 +2836,7 @@ rt_big_float_digits(limbs, count, base, acc) := {
   }
 }
 
-bi_from_str(sv) := {
+bi_from_str(sv) @ ↑(U₀) := {
   _pg1115 := __raw(sv)
   _pg1116 := __ld64(_pg1115)
   _pg1117 := __i_add(_pg1115, 16)
@@ -2850,7 +2870,7 @@ bi_from_str(sv) := {
   }
 }
 
-rt_big_decimal_input(p_data, len, i, acc, ten) := {
+rt_big_decimal_input(p_data, len, i, acc, ten) @ ↑(U₀) := {
   _pg1129 := __i_le(len, i)
   match _pg1129 {
     true => acc
@@ -2880,7 +2900,7 @@ rt_big_decimal_input(p_data, len, i, acc, ten) := {
   }
 }
 
-bi_to_str(bv) := {
+bi_to_str(bv) @ ↑(U₀) := {
   _pg1140 := __raw(bv)
   _pg1141 := __ld64(_pg1140)
   _pg1142 := __i_eq(_pg1141, 0)
@@ -2917,7 +2937,7 @@ bi_to_str(bv) := {
   }
 }
 
-rt_big_decimal_chunks(cur, billion, chunks) := {
+rt_big_decimal_chunks(cur, billion, chunks) @ ↑(↑(U₀)) := {
   _pg1158 := __ld64(cur)
   _pg1159 := __i_eq(_pg1158, 0)
   match _pg1159 {
@@ -2945,7 +2965,7 @@ rt_big_decimal_chunks(cur, billion, chunks) := {
   }
 }
 
-rt_big_decimal_join(chunks, i, text) := {
+rt_big_decimal_join(chunks, i, text) @ ↑(↑(U₀)) := {
   _pg1171 := __i_lt(i, 0)
   match _pg1171 {
     true => text
@@ -2961,7 +2981,7 @@ rt_big_decimal_join(chunks, i, text) := {
   }
 }
 
-rt_big_decimal_pad(text, len) := {
+rt_big_decimal_pad(text, len) @ ↑(U₀) := {
   _pg1178 := __i_le(9, len)
   match _pg1178 {
     true => text
@@ -2973,9 +2993,9 @@ rt_big_decimal_pad(text, len) := {
   }
 }
 
-n_write_all(fd, ptr, len) := n_write_all_scan(fd, ptr, len, 0)
+n_write_all(fd, ptr, len) @ ↑(↑(U₀)) := n_write_all_scan(fd, ptr, len, 0)
 
-n_write_all_scan(fd, ptr, len, off) := {
+n_write_all_scan(fd, ptr, len, off) @ ↑(↑(U₀)) := {
   _pg1181 := __i_lt(off, len)
   match _pg1181 {
     true => {
@@ -3001,7 +3021,7 @@ n_write_all_scan(fd, ptr, len, off) := {
   }
 }
 
-print(s) := {
+print(s) @ ↑(↑(U₀)) := {
   _pg1188 := __tag(s)
   _pg1189 := __i_eq(_pg1188, 1)
   _pg1201 := match _pg1189 {
@@ -3055,7 +3075,7 @@ print(s) := {
   __pack(0, 0)
 }
 
-eprint(s) := {
+eprint(s) @ ↑(↑(U₀)) := {
   _pg1206 := __tag(s)
   _pg1207 := __i_eq(_pg1206, 4)
   match !_pg1207 {
@@ -3073,7 +3093,7 @@ eprint(s) := {
   }
 }
 
-write_stdout_raw(s) := {
+write_stdout_raw(s) @ ↑(↑(U₀)) := {
   _pg1212 := __raw(s)
   _pg1213 := __i_add(_pg1212, 16)
   _pg1214 := __ld64(_pg1212)
@@ -3081,13 +3101,13 @@ write_stdout_raw(s) := {
   __pack(0, 0)
 }
 
-exit_code(c) := {
+exit_code(c) @ ↑(↑(U₀)) := {
   _pg1215 := __raw(c)
   __svc(1, _pg1215, 0, 0, 0, 0, 0)
   __pack(0, 0)
 }
 
-cli_args() := {
+cli_args() @ ↑(↑(U₀)) := {
   _pg1216 := __globals()
   _pg1217 := __i_add(_pg1216, 16)
   _pg1218 := __ld64(_pg1217)
@@ -3097,7 +3117,7 @@ cli_args() := {
   rt_cli_args(_pg1220, _pg1218, _pg1221, 0)
 }
 
-rt_cli_args(argv, argc, out, i) := {
+rt_cli_args(argv, argc, out, i) @ ↑(U₀) := {
   _pg1222 := __i_le(argc, i)
   match _pg1222 {
     true => out
@@ -3117,7 +3137,7 @@ rt_cli_args(argv, argc, out, i) := {
   }
 }
 
-rt_cstr_len(ptr, len) := {
+rt_cstr_len(ptr, len) @ U₀ := {
   _pg1231 := __i_add(ptr, len)
   _pg1232 := __ld8(_pg1231)
   _pg1233 := __i_eq(_pg1232, 0)
@@ -3130,12 +3150,12 @@ rt_cstr_len(ptr, len) := {
   }
 }
 
-read_fd_all(fd) := {
+read_fd_all(fd) @ ↑(↑(U₀)) := {
   _pg1235 := __alloc(65536)
   read_fd_all_scan(fd, 65536, _pg1235, 0)
 }
 
-read_fd_all_scan(fd, cap, buf, len) := {
+read_fd_all_scan(fd, cap, buf, len) @ ↑(↑(U₀)) := {
   _pg1236 := __i_add(len, 16384)
   _pg1237 := __i_le(cap, _pg1236)
   match _pg1237 {
@@ -3178,7 +3198,7 @@ read_fd_all_scan(fd, cap, buf, len) := {
   }
 }
 
-read_file(path_v) := {
+read_file(path_v) @ ↑(↑(U₀)) := {
   _pg1249 := __raw(path_v)
   _pg1250 := __i_add(_pg1249, 16)
   _pg1251 := __svc(5, _pg1250, 0, 0, 0, 0, 0)
@@ -3193,7 +3213,7 @@ read_file(path_v) := {
   }
 }
 
-file_exists(path_v) := {
+file_exists(path_v) @ ↑(↑(U₀)) := {
   _pg1254 := __raw(path_v)
   _pg1255 := __i_add(_pg1254, 16)
   _pg1256 := __svc(5, _pg1255, 0, 0, 0, 0, 0)
@@ -3207,7 +3227,7 @@ file_exists(path_v) := {
   }
 }
 
-write_file(path_v, content_v) := {
+write_file(path_v, content_v) @ ↑(↑(U₀)) := {
   _pg1258 := __raw(path_v)
   _pg1259 := __raw(content_v)
   _pg1260 := __i_add(_pg1258, 16)
@@ -3231,11 +3251,11 @@ write_file(path_v, content_v) := {
   }
 }
 
-rt_is_darwin_arm64() := true
+rt_is_darwin_arm64() @ U₀ := true
 
-rt_process_id() := __svc(20, 0, 0, 0, 0, 0, 0)
+rt_process_id() @ ↑(↑(U₀)) := __svc(20, 0, 0, 0, 0, 0, 0)
 
-rt_mkdir(path, mode) := {
+rt_mkdir(path, mode) @ ↑(↑(U₀)) := {
   _pg1268 := __raw(path)
   _pg1269 := __i_add(_pg1268, 16)
   _pg1270 := __raw(mode)
@@ -3253,21 +3273,21 @@ rt_mkdir(path, mode) := {
   }
 }
 
-rt_remove_dir(path) := {
+rt_remove_dir(path) @ ↑(↑(U₀)) := {
   _pg1274 := __raw(path)
   _pg1275 := __i_add(_pg1274, 16)
   _pg1276 := __svc(137, _pg1275, 0, 0, 0, 0, 0)
   __i_eq(_pg1276, 0)
 }
 
-rt_unlink(path) := {
+rt_unlink(path) @ ↑(↑(U₀)) := {
   _pg1277 := __raw(path)
   _pg1278 := __i_add(_pg1277, 16)
   _pg1279 := __svc(10, _pg1278, 0, 0, 0, 0, 0)
   __i_eq(_pg1279, 0)
 }
 
-rt_rename(p_from, to) := {
+rt_rename(p_from, to) @ ↑(↑(U₀)) := {
   _pg1280 := __raw(p_from)
   _pg1281 := __i_add(_pg1280, 16)
   _pg1282 := __raw(to)
@@ -3276,21 +3296,21 @@ rt_rename(p_from, to) := {
   __i_eq(_pg1284, 0)
 }
 
-rt_chmod_executable(path) := {
+rt_chmod_executable(path) @ ↑(↑(U₀)) := {
   _pg1285 := __raw(path)
   _pg1286 := __i_add(_pg1285, 16)
   _pg1287 := __svc(15, _pg1286, 493, 0, 0, 0, 0)
   __i_eq(_pg1287, 0)
 }
 
-rt_run_process(args) := {
+rt_run_process(args) @ ↑(↑(U₀)) := {
   _pg1288 := __pack(0, 0)
   rt_run_process_impl(args, _pg1288)
 }
 
-rt_run_process_logged(args, log) := rt_run_process_impl(args, log)
+rt_run_process_logged(args, log) @ ↑(↑(U₀)) := rt_run_process_impl(args, log)
 
-rt_run_process_impl(args, log) := {
+rt_run_process_impl(args, log) @ ↑(↑(U₀)) := {
   _pg1289 := vec_len(args)
   _pg1290 := __i_eq(_pg1289, 0)
   match _pg1290 {
@@ -3337,28 +3357,28 @@ rt_run_process_impl(args, log) := {
                   match _pg1310 {
                     true => {
                       exit_code(126)
-                      nil
+                      __pack(0, 0)
                     }
-                    false => nil
+                    false => __pack(0, 0)
                   }
                   _pg1311 := __i_lt(2, _pg1303)
                   _pg1312 := match _pg1311 {
                     true => {
                       __svc(6, _pg1303, 0, 0, 0, 0, 0)
-                      nil
+                      __pack(0, 0)
                     }
-                    false => nil
+                    false => __pack(0, 0)
                   }
                   _pg1312
                 }
-                false => nil
+                false => __pack(0, 0)
               }
               _pg1313 := __ld64(_pg1293)
               __svc(59, _pg1313, _pg1293, _pg1296, 0, 0, 0)
               exit_code(127)
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           _pg1314 := __alloc(8)
           _pg1315 := rt_process_wait(_pg1297, _pg1314)
@@ -3384,7 +3404,7 @@ rt_run_process_impl(args, log) := {
   }
 }
 
-rt_process_argv(args, argv, count, i) := {
+rt_process_argv(args, argv, count, i) @ ↑(↑(U₀)) := {
   _pg1321 := __i_mul(i, 8)
   _pg1322 := __i_add(argv, _pg1321)
   _pg1323 := __i_le(count, i)
@@ -3401,7 +3421,7 @@ rt_process_argv(args, argv, count, i) := {
   }
 }
 
-rt_process_wait(pid, status_ptr) := {
+rt_process_wait(pid, status_ptr) @ ↑(↑(U₀)) := {
   _pg1328 := __svc(7, pid, status_ptr, 0, 0, 0, 0)
   _pg1329 := __i_eq(_pg1328, -4)
   match _pg1329 {
@@ -3410,7 +3430,7 @@ rt_process_wait(pid, status_ptr) := {
   }
 }
 
-rt_acquire_chunk(g, size, temp) := {
+rt_acquire_chunk(g, size, temp) @ ↑(↑(U₀)) := {
   _pg1330 := __i_add(g, 72)
   _pg1331 := __ld64(_pg1330)
   _pg1333 := match temp {
@@ -3442,7 +3462,7 @@ rt_acquire_chunk(g, size, temp) := {
   }
 }
 
-rt_release_chunk(g, chunk, used) := {
+rt_release_chunk(g, chunk, used) @ ↑(↑(U₀)) := {
   _pg1341 := __i_add(chunk, 8)
   _pg1342 := __ld64(_pg1341)
   _pg1343 := __i_add(g, 80)
@@ -3466,7 +3486,7 @@ rt_release_chunk(g, chunk, used) := {
       _pg1351 := __ld64(_pg1343)
       _pg1352 := __i_add(_pg1351, 1)
       __st64(_pg1343, _pg1352)
-      nil
+      __pack(0, 0)
     }
     false => {
       _pg1353 := __svc(73, chunk, _pg1342, 0, 0, 0, 0)
@@ -3474,9 +3494,9 @@ rt_release_chunk(g, chunk, used) := {
       _pg1355 := match _pg1354 {
         true => {
           exit_code(70)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg1355
     }
@@ -3484,7 +3504,7 @@ rt_release_chunk(g, chunk, used) := {
   __pack(0, 0)
 }
 
-rt_alloc_in(arena, bytes) := {
+rt_alloc_in(arena, bytes) @ ↑(U₀) := {
   _pg1356 := __globals()
   _pg1357 := __i_eq(arena, _pg1356)
   _pg1358 := __i_add(bytes, 15)
@@ -3539,7 +3559,7 @@ rt_alloc_in(arena, bytes) := {
   }
 }
 
-rt_extend_arena(g, arena, size, temp) := {
+rt_extend_arena(g, arena, size, temp) @ ↑(↑(U₀)) := {
   _pg1377 := match temp {
     true => 65536
     false => 1048576
@@ -3591,7 +3611,7 @@ rt_extend_arena(g, arena, size, temp) := {
   }
 }
 
-__alloc(bytes) := {
+__alloc(bytes) @ ↑(U₀) := {
   _pg1393 := __globals()
   _pg1394 := __i_add(_pg1393, 32)
   _pg1395 := __ld64(_pg1394)
@@ -3611,7 +3631,7 @@ __alloc(bytes) := {
   rt_alloc_in(_pg1400, bytes)
 }
 
-rt_owner(ptr) := {
+rt_owner(ptr) @ U₀ := {
   _pg1401 := __globals()
   _pg1402 := __i_add(_pg1401, 32)
   _pg1403 := __ld64(_pg1402)
@@ -3627,7 +3647,7 @@ rt_owner(ptr) := {
   rt_owner_scan(ptr, _pg1401, _pg1403, _pg1407)
 }
 
-rt_owner_scan(ptr, g, arena, block) := {
+rt_owner_scan(ptr, g, arena, block) @ U₀ := {
   _pg1408 := __i_eq(arena, 0)
   match _pg1408 {
     true => g
@@ -3666,7 +3686,7 @@ rt_owner_scan(ptr, g, arena, block) := {
   }
 }
 
-rt_begin_temp_allocations() := {
+rt_begin_temp_allocations() @ ↑(U₀) := {
   _pg1421 := __globals()
   _pg1422 := __i_add(_pg1421, 32)
   _pg1423 := __ld64(_pg1422)
@@ -3695,7 +3715,7 @@ rt_begin_temp_allocations() := {
   __pack(0, 0)
 }
 
-rt_new_temp_arena(g, slot, parent) := {
+rt_new_temp_arena(g, slot, parent) @ ↑(U₀) := {
   _pg1433 := rt_alloc_in(g, 40)
   __st64(slot, _pg1433)
   _pg1434 := __i_add(_pg1433, 24)
@@ -3703,7 +3723,7 @@ rt_new_temp_arena(g, slot, parent) := {
   _pg1433
 }
 
-rt_end_temp_allocations() := {
+rt_end_temp_allocations() @ ↑(U₀) := {
   _pg1435 := __globals()
   _pg1436 := __i_add(_pg1435, 32)
   _pg1437 := __ld64(_pg1436)
@@ -3727,9 +3747,9 @@ rt_end_temp_allocations() := {
       __st64(_pg1444, 0)
       _pg1445 := __i_add(_pg1437, 16)
       __st64(_pg1445, 0)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg1446 := __i_add(_pg1435, 32)
   _pg1447 := __i_add(_pg1437, 24)
@@ -3738,7 +3758,7 @@ rt_end_temp_allocations() := {
   __pack(0, 0)
 }
 
-rt_release_chunks(g, chunk, used) := {
+rt_release_chunks(g, chunk, used) @ ↑(↑(U₀)) := {
   _pg1449 := __ld64(chunk)
   rt_release_chunk(g, chunk, used)
   _pg1450 := __i_eq(_pg1449, 0)
@@ -3753,7 +3773,7 @@ rt_release_chunks(g, chunk, used) := {
   }
 }
 
-rt_persist_copy(v, generation) := {
+rt_persist_copy(v, generation) @ ↑(U₀) := {
   _pg1454 := __tag(v)
   _pg1455 := __i_lt(_pg1454, 4)
   match _pg1455 {
@@ -3823,7 +3843,7 @@ rt_persist_copy(v, generation) := {
   }
 }
 
-rt_persist_allocate(tag, p) := {
+rt_persist_allocate(tag, p) @ ↑(U₀) := {
   _pg1481 := __i_eq(tag, 4)
   match _pg1481 {
     true => {
@@ -3878,7 +3898,7 @@ rt_persist_allocate(tag, p) := {
   }
 }
 
-rt_persist_vector(src, dst, generation, i) := {
+rt_persist_vector(src, dst, generation, i) @ ↑(↑(U₀)) := {
   _pg1501 := vec_len(src)
   _pg1502 := __i_le(_pg1501, i)
   match _pg1502 {
@@ -3893,7 +3913,7 @@ rt_persist_vector(src, dst, generation, i) := {
   }
 }
 
-rt_persist_map(src, dst, generation, keys, i) := {
+rt_persist_map(src, dst, generation, keys, i) @ ↑(↑(U₀)) := {
   _pg1506 := vec_len(keys)
   _pg1507 := __i_le(_pg1506, i)
   match _pg1507 {
@@ -3910,7 +3930,7 @@ rt_persist_map(src, dst, generation, keys, i) := {
   }
 }
 
-rt_persist_fields(src, dst, generation, count, i) := {
+rt_persist_fields(src, dst, generation, count, i) @ ↑(U₀) := {
   _pg1513 := __i_le(count, i)
   match _pg1513 {
     true => 0
@@ -3924,7 +3944,7 @@ rt_persist_fields(src, dst, generation, count, i) := {
   }
 }
 
-rt_persist(v) := {
+rt_persist(v) @ ↑(U₀) := {
   _pg1517 := __globals()
   _pg1518 := __i_add(_pg1517, 32)
   _pg1519 := __ld64(_pg1518)
@@ -3939,9 +3959,9 @@ rt_persist(v) := {
       match _pg1524 {
         true => {
           exit_code(70)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       __st64(_pg1521, _pg1523)
       _pg1525 := __i_add(_pg1517, 40)
@@ -3954,7 +3974,7 @@ rt_persist(v) := {
   }
 }
 
-rt_ram(addr, size) := {
+rt_ram(addr, size) @ ↑(↑(U₀)) := {
   _pg1528 := __i_ult(65536, addr)
   _pg1531 := match _pg1528 {
     true => true
@@ -3968,38 +3988,38 @@ rt_ram(addr, size) := {
     true => {
       eprint("RAM address out of bounds")
       exit_code(2)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg1532 := __globals()
   _pg1533 := __i_add(_pg1532, 1024)
   __i_add(_pg1533, addr)
 }
 
-uio_load8(addr) := {
+uio_load8(addr) @ ↑(↑(U₀)) := {
   _pg1534 := rt_ram(addr, 1)
   __ld8(_pg1534)
 }
 
-uio_store8(addr, val) := {
+uio_store8(addr, val) @ ↑(↑(U₀)) := {
   _pg1535 := rt_ram(addr, 1)
   __st8(_pg1535, val)
   0
 }
 
-uio_load64(addr) := {
+uio_load64(addr) @ ↑(↑(U₀)) := {
   _pg1536 := rt_ram(addr, 8)
   __ld64(_pg1536)
 }
 
-uio_store64(addr, val) := {
+uio_store64(addr, val) @ ↑(↑(U₀)) := {
   _pg1537 := rt_ram(addr, 8)
   __st64(_pg1537, val)
   0
 }
 
-rt_read_syscall(fd, base, size) := {
+rt_read_syscall(fd, base, size) @ ↑(↑(U₀)) := {
   _pg1538 := __svc(3, fd, base, size, 0, 0, 0)
   _pg1539 := __i_eq(_pg1538, -4)
   match _pg1539 {
@@ -4008,7 +4028,7 @@ rt_read_syscall(fd, base, size) := {
   }
 }
 
-uio_sys_in(addr, size) := {
+uio_sys_in(addr, size) @ ↑(↑(U₀)) := {
   _pg1540 := rt_ram(addr, size)
   _pg1541 := rt_read_syscall(0, _pg1540, size)
   _pg1542 := __i_lt(_pg1541, 0)
@@ -4018,7 +4038,7 @@ uio_sys_in(addr, size) := {
   }
 }
 
-uio_sys_out(addr, len) := {
+uio_sys_out(addr, len) @ ↑(↑(U₀)) := {
   _pg1543 := rt_ram(addr, len)
   _pg1544 := n_write_all(1, _pg1543, len)
   match _pg1544 {
@@ -4027,7 +4047,7 @@ uio_sys_out(addr, len) := {
   }
 }
 
-uio_sys_out_str(s) := {
+uio_sys_out_str(s) @ ↑(↑(U₀)) := {
   _pg1545 := str_len(s)
   _pg1546 := __raw(s)
   _pg1547 := __i_add(_pg1546, 16)
@@ -4038,7 +4058,7 @@ uio_sys_out_str(s) := {
   }
 }
 
-dir_list(path) := {
+dir_list(path) @ ↑(↑(U₀)) := {
   _pg1549 := __raw(path)
   _pg1550 := __i_add(_pg1549, 16)
   _pg1551 := __svc(5, _pg1550, 1048576, 0, 0, 0, 0)
@@ -4056,7 +4076,7 @@ dir_list(path) := {
   }
 }
 
-dir_list_scan(fd, names, buf, base, count, off) := {
+dir_list_scan(fd, names, buf, base, count, off) @ ↑(↑(U₀)) := {
   _pg1557 := __i_le(count, off)
   match _pg1557 {
     true => {

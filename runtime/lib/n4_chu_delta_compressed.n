@@ -1,3 +1,45 @@
+use "runtime/N4.n"
+
+theory N4_ChuDelta_Compressed_Contract(stage 12) {
+  reflect comp_ref_ftn from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
+  reflect comp_ref_n4 from N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem
+  reflect comp_ref_pinch from N4_ChuDelta_Coupled_HQ.quat_order_sensitivity
+  reflect comp_ref_bind from N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall
+  reflect comp_ref_hh from N4_ChuDelta_Coupled_HQ.householder_contraction_sos
+  reflect comp_ref_mdl from N4_Civilization_Pricing_HQ.parameterized_lift_mdl_gap_sos
+  reflect comp_ref_scale from N4_Civilization_Pricing_HQ.economies_of_scale_sos
+  reflect comp_ref_dag from N4_Civilization_Speciation_HQ.dag_pooling_surplus_sos
+
+  theorem n4_compressed_motif_strict_descent.{u} : Pi(Old : Polar.{u}) => Pi(New : Polar.{u}) => Pi(m : Morphism.{u}(Old, New)) => Pi(d_old : Nat) => Pi(e_old : Nat) => Pi(d_new : Nat) => Pi(e_new : Nat) => Pi(R : Nat) => Pi(h_env : LE(add(d_old, e_old), R)) => Pi(h_drop : LT(add(d_new, e_new), add(d_old, e_old))) => Sig(_ : Pi(_ : fst(Old)) => fst(New)) => Sig(_ : Pi(_ : Not.{u}(fst(snd(Old)))) => Not.{u}(fst(snd(New)))) => Sig(_ : LT(add(d_new, e_new), R)) => Not.{0}(Eq(Nat, add(d_new, e_new), add(d_old, e_old))) = self_compression_strict_descent.{u}
+
+  theorem n4_compressed_depth_beats_flat : Pi(m : Nat) => LT(add(succ(succ(succ(m))), succ(succ(succ(m)))), pow2(succ(succ(succ(m))))) = compositional_depth_beats_flat_lookup_nat
+
+  unconditional theorem n4_chu_delta_compressed_soundness :
+    Sig(_ : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem")) =>
+    Sig(_ : cad_prop("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.quat_order_sensitivity")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.householder_contraction_sos")) =>
+    Sig(_ : cad_prop("N4_Civilization_Pricing_HQ.parameterized_lift_mdl_gap_sos")) =>
+    Sig(_ : cad_prop("N4_Civilization_Pricing_HQ.economies_of_scale_sos")) =>
+    Sig(_ : cad_prop("N4_Civilization_Speciation_HQ.dag_pooling_surplus_sos")) =>
+      Pi(m : Nat) => LT(add(succ(succ(succ(m))), succ(succ(succ(m)))), pow2(succ(succ(succ(m)))))
+  =
+    dpair(cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
+    dpair(cad_wit("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.quat_order_sensitivity"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.householder_contraction_sos"),
+    dpair(cad_wit("N4_Civilization_Pricing_HQ.parameterized_lift_mdl_gap_sos"),
+    dpair(cad_wit("N4_Civilization_Pricing_HQ.economies_of_scale_sos"),
+    dpair(cad_wit("N4_Civilization_Speciation_HQ.dag_pooling_surplus_sos"),
+      compositional_depth_beats_flat_lookup_nat))))))))
+
+  probe_paradox n4_compressed_zero_mdl_drop_blocked : Pi(c : Nat) => LT(c, c) = lam(c) => dpair(zero, refl)
+  probe_paradox n4_compressed_girard_blocked.{u} : U(u) = U(u)
+  probe_lob n4_compressed_lob_stage12_blocked from N4_ChuDelta_Compressed_Contract.n4_chu_delta_compressed_soundness
+}
+
 ▸0 ↑ id₀((in0:+@0) ∘ (out0:+@0))
   ∘(in0)
 

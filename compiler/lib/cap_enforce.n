@@ -1,10 +1,32 @@
-cap_error(msg) := {
+use "compiler/CAP.n"
+use "language/AST.n"
+use "compiler/src/verifier.n"
+
+theory CapEnforce_Boundary_Contract(stage 12) {
+  reflect cap_enf_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect cap_enf_ref_zero_amb from Modified_CAP_Theorem.zero_ambient_authority
+  reflect cap_enf_ref_perm_pull from Modified_CAP_Theorem.permission_denial_chu_pullback
+  reflect cap_enf_ref_no_leak from Modified_CAP_Theorem.obligation_leak_impossible
+  reflect cap_enf_ref_shannon from Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem
+  reflect cap_enf_ref_no_smuggle from Generalized_Shannon_Source_Coding.opaque_sublanguage_smuggling_refuted
+  theorem cap_enforce_cross_chip_ambient_call_refuted : Pi(Caller : NAlg.{1}) => Pi(InObj : NAlg.{1}) => Pi(call : Morphism.{1}(Caller, ChuTensor.{1}(StratifiedCapability.{0}(CapAbsent.{0}), InObj))) => Sig(_ : NNeg.{1}(Caller)) => Not.{1}(NPos.{1}(Caller)) = missing_permission_immediate_refutation.{0}
+  theorem cap_enforce_sealed_chip_stage_immutable : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t : Nat) => Pi(h_lt : LT(s, t)) => Pi(patch : Pi(_ : K) => V) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Sig(_ : Not.{0}(Eq(Nat, s, t))) => Eq(V, ephemeral_write(K, V, t, patch, H, s, k), H(s, k)) = lam(K) => lam(V) => lam(s) => lam(t) => lam(h_lt) => lam(patch) => lam(H) => lam(k) => dpair(lam(h_eq) => strict_stage_irreflexive(t, eq_ind(Nat, s, lam(w) => lam(_) => LT(w, t), h_lt, t, h_eq)), ephemeral_write_seals_lower(K, V, t, patch, H, s, k, h_lt))
+  theorem cap_enforce_shared_dag_dup_drop_chu_morphisms : Pi(X : NAlg.{0}) => Sig(_ : Morphism.{0}(X, ChuTensor.{0}(X, X))) => Morphism.{0}(X, CapPure.{0}) = lam(X) => dpair(dpair(lam(p) => dpair(p, p), dpair(lam(r) => sum_ind(lam(_) => NNeg.{0}(X), r, lam(r1) => r1, lam(r2) => r2), lam(p) => lam(r) => sum_ind(lam(r0) => Eq(Empty, NClash.{0}(ChuTensor.{0}(X, X), dpair(p, p), r0), NClash.{0}(X, p, sum_ind(lam(_) => NNeg.{0}(X), r0, lam(r1) => r1, lam(r2) => r2))), r, lam(_) => refl, lam(_) => refl))), cap_weaken_pure.{0}(X))
+  theorem cap_enforce_law6_transparent_symbols : Pi(T : TransparentCodec) => Not.{0}(Sig(s : T.Sym) => LT(zero, T.sym_opaque_bytes(s))) = fst(opaque_sublanguage_smuggling_refuted)
+  unconditional theorem cap_enforce_boundary_soundness : Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.zero_ambient_authority")) => Sig(_ : cad_prop("Modified_CAP_Theorem.permission_denial_chu_pullback")) => Sig(_ : cad_prop("Modified_CAP_Theorem.obligation_leak_impossible")) => Sig(_ : cad_prop("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem")) => Sig(_ : cad_prop("Generalized_Shannon_Source_Coding.opaque_sublanguage_smuggling_refuted")) => Sig(_ : Pi(Caller : NAlg.{1}) => Pi(InObj : NAlg.{1}) => Pi(call : Morphism.{1}(Caller, ChuTensor.{1}(StratifiedCapability.{0}(CapAbsent.{0}), InObj))) => Sig(_ : NNeg.{1}(Caller)) => Not.{1}(NPos.{1}(Caller))) => Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t : Nat) => Pi(h_lt : LT(s, t)) => Pi(patch : Pi(_ : K) => V) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Sig(_ : Not.{0}(Eq(Nat, s, t))) => Eq(V, ephemeral_write(K, V, t, patch, H, s, k), H(s, k))) => Sig(_ : Pi(X : NAlg.{0}) => Sig(_ : Morphism.{0}(X, ChuTensor.{0}(X, X))) => Morphism.{0}(X, CapPure.{0})) => Pi(T : TransparentCodec) => Not.{0}(Sig(s : T.Sym) => LT(zero, T.sym_opaque_bytes(s))) = dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.zero_ambient_authority"), dpair(cad_wit("Modified_CAP_Theorem.permission_denial_chu_pullback"), dpair(cad_wit("Modified_CAP_Theorem.obligation_leak_impossible"), dpair(cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"), dpair(cad_wit("Generalized_Shannon_Source_Coding.opaque_sublanguage_smuggling_refuted"), dpair(cap_enforce_cross_chip_ambient_call_refuted, dpair(cap_enforce_sealed_chip_stage_immutable, dpair(cap_enforce_shared_dag_dup_drop_chu_morphisms, cap_enforce_law6_transparent_symbols)))))))))
+  probe_paradox cap_enforce_ambient_escalation_blocked : Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapAbsent.{0})) = dpair(lam(u) => dpair(Empty, u), dpair(lam(r) => snd(r), lam(u) => lam(r) => refl))
+  probe_paradox cap_enforce_sealed_stage_self_lt_blocked : Pi(s : Nat) => LT(s, s) = lam(s) => dpair(zero, refl)
+  probe_paradox cap_enforce_girard_blocked.{u} : U(u) = U(u)
+  probe_lob cap_enforce_lob_stage12_blocked from CapEnforce_Boundary_Contract.cap_enforce_boundary_soundness
+}
+
+cap_error(msg) @ ↑(↑(U₀)) := {
   eprint(("CAP Error: " + msg))
   exit_code(1)
   0
 }
 
-cap_is_proof_chip_name(nm) := {
+cap_is_proof_chip_name(nm) @ ↑(U₀) := {
   _pg0 := (str_starts_with(nm, "ProofUse__") || str_starts_with(nm, "ProofDef__"))
   _pg1 := (_pg0 || str_starts_with(nm, "ProofData__"))
   _pg2 := (_pg1 || str_starts_with(nm, "ProofBound__"))
@@ -13,7 +35,7 @@ cap_is_proof_chip_name(nm) := {
   (_pg4 || str_starts_with(nm, "ProofItem__"))
 }
 
-cap_hex_nibble(b) := {
+cap_hex_nibble(b) @ U₀ := {
   _pg5 := ((b >= 48) && (b <= 57))
   _pg6 := -1
   match _pg5 {
@@ -34,7 +56,7 @@ cap_hex_nibble(b) := {
   }
 }
 
-cap_hex_is_valid__loop_0(ok, i, n, hex) := {
+cap_hex_is_valid__loop_0(ok, i, n, hex) @ ↑(U₀) := {
   _pg9 := ((i < n) && ok)
   match _pg9 {
     true => {
@@ -48,7 +70,7 @@ cap_hex_is_valid__loop_0(ok, i, n, hex) := {
   }
 }
 
-cap_hex_is_valid(hex) := {
+cap_hex_is_valid(hex) @ ↑(↑(U₀)) := {
   _pg11 := str_len(hex)
   _pg12 := cap_hex_is_valid__loop_0(((_pg11 - ((_pg11 / 2) * 2)) == 0), 0, _pg11, hex)
   _pg13 := vec_get(_pg12, 0)
@@ -56,7 +78,7 @@ cap_hex_is_valid(hex) := {
   _pg13
 }
 
-cap_hex_decode_norm__loop_2(ok, out, i, n, hex) := {
+cap_hex_decode_norm__loop_2(ok, out, i, n, hex) @ ↑(U₀) := {
   _pg14 := (((i + 1) < n) && ok)
   match _pg14 {
     true => {
@@ -88,7 +110,7 @@ cap_hex_decode_norm__loop_2(ok, out, i, n, hex) := {
   }
 }
 
-cap_hex_decode_norm(hex) := {
+cap_hex_decode_norm(hex) @ ↑(↑(U₀)) := {
   _pg24 := cap_hex_decode_norm__loop_2(true, "", 0, str_len(hex), hex)
   vec_get(_pg24, 0)
   _pg25 := vec_get(_pg24, 1)
@@ -96,7 +118,7 @@ cap_hex_decode_norm(hex) := {
   _pg25
 }
 
-cap_is_float_hex_valid__loop_4(ok, i, n, hex) := {
+cap_is_float_hex_valid__loop_4(ok, i, n, hex) @ ↑(U₀) := {
   _pg26 := (((i + 1) < n) && ok)
   match _pg26 {
     true => {
@@ -117,7 +139,7 @@ cap_is_float_hex_valid__loop_4(ok, i, n, hex) := {
   }
 }
 
-cap_is_float_hex_valid(hex) := {
+cap_is_float_hex_valid(hex) @ ↑(↑(U₀)) := {
   _pg35 := str_len(hex)
   _pg37 := match (_pg35 > 0) {
     true => {
@@ -132,7 +154,7 @@ cap_is_float_hex_valid(hex) := {
   _pg39
 }
 
-cap_is_ident_hex_valid__loop_6(ok, i, n, hex) := {
+cap_is_ident_hex_valid__loop_6(ok, i, n, hex) @ ↑(U₀) := {
   _pg40 := (((i + 1) < n) && ok)
   match _pg40 {
     true => {
@@ -164,7 +186,7 @@ cap_is_ident_hex_valid__loop_6(ok, i, n, hex) := {
   }
 }
 
-cap_is_ident_hex_valid(hex) := {
+cap_is_ident_hex_valid(hex) @ ↑(↑(U₀)) := {
   _pg50 := str_len(hex)
   _pg52 := match (_pg50 > 0) {
     true => {
@@ -179,7 +201,7 @@ cap_is_ident_hex_valid(hex) := {
   _pg54
 }
 
-cap_is_case_sym_valid__loop_8(arity_digits, i, n, sym) := {
+cap_is_case_sym_valid__loop_8(arity_digits, i, n, sym) @ ↑(U₀) := {
   _pg55 := ((i < n) && (str_byte_at(sym, i) >= 48))
   _pg56 := (_pg55 && (str_byte_at(sym, i) <= 57))
   match _pg56 {
@@ -188,7 +210,7 @@ cap_is_case_sym_valid__loop_8(arity_digits, i, n, sym) := {
   }
 }
 
-cap_is_case_sym_valid__loop_9(found_du, hend, n, sym) := {
+cap_is_case_sym_valid__loop_9(found_du, hend, n, sym) @ ↑(U₀) := {
   _pg57 := (((hend + 1) < n) && !found_du)
   match _pg57 {
     true => {
@@ -202,7 +224,7 @@ cap_is_case_sym_valid__loop_9(found_du, hend, n, sym) := {
   }
 }
 
-cap_is_case_sym_valid(sym) := {
+cap_is_case_sym_valid(sym) @ ↑(↑(U₀)) := {
   _pg59 := cap_str_starts_at(sym, 0, "Case_")
   _pg60 := str_len(sym)
   _pg61 := (_pg59 && (_pg60 > 9))
@@ -236,7 +258,7 @@ cap_is_case_sym_valid(sym) := {
   }
 }
 
-cap_is_int_sym_valid__loop_12(all_d, i, n, sym) := {
+cap_is_int_sym_valid__loop_12(all_d, i, n, sym) @ ↑(U₀) := {
   _pg74 := ((i < n) && all_d)
   match _pg74 {
     true => {
@@ -252,7 +274,7 @@ cap_is_int_sym_valid__loop_12(all_d, i, n, sym) := {
   }
 }
 
-cap_is_int_sym_valid(sym) := {
+cap_is_int_sym_valid(sym) @ ↑(↑(U₀)) := {
   _pg78 := cap_str_starts_at(sym, 0, "Int_")
   _pg79 := str_len(sym)
   _pg80 := (_pg78 && (_pg79 > 4))
@@ -283,7 +305,7 @@ cap_is_int_sym_valid(sym) := {
   }
 }
 
-cap_str_starts_at__loop_14(ok, i, pn, s, pos, pref) := {
+cap_str_starts_at__loop_14(ok, i, pn, s, pos, pref) @ ↑(U₀) := {
   _pg86 := ((i < pn) && ok)
   match _pg86 {
     true => {
@@ -297,7 +319,7 @@ cap_str_starts_at__loop_14(ok, i, pn, s, pos, pref) := {
   }
 }
 
-cap_str_starts_at(s, pos, pref) := {
+cap_str_starts_at(s, pos, pref) @ ↑(↑(U₀)) := {
   _pg88 := str_len(pref)
   _pg89 := str_len(s)
   _pg90 := ((pos < 0) || ((pos + _pg88) > _pg89))
@@ -312,7 +334,7 @@ cap_str_starts_at(s, pos, pref) := {
   }
 }
 
-cap_str_contains__loop_16(found, i, nn, hn, hay, needle) := {
+cap_str_contains__loop_16(found, i, nn, hn, hay, needle) @ ↑(↑(U₀)) := {
   _pg93 := (((i + nn) <= hn) && !found)
   match _pg93 {
     true => {
@@ -327,7 +349,7 @@ cap_str_contains__loop_16(found, i, nn, hn, hay, needle) := {
   }
 }
 
-cap_str_contains(hay, needle) := {
+cap_str_contains(hay, needle) @ ↑(↑(U₀)) := {
   _pg96 := str_len(needle)
   _pg97 := str_len(hay)
   match (_pg96 == 0) {
@@ -341,95 +363,18 @@ cap_str_contains(hay, needle) := {
   }
 }
 
-cap_smuggles_proof_sublang(decoded_norm) := {
-  _pg100 := cap_str_contains(decoded_norm, "space ")
-  _pg102 := match _pg100 {
-    true => true
-    false => {
-      _pg101 := cap_str_contains(decoded_norm, "theory ")
-      _pg101
-    }
-  }
-  _pg104 := match _pg102 {
-    true => true
-    false => {
-      _pg103 := cap_str_contains(decoded_norm, "theorem ")
-      _pg103
-    }
-  }
-  _pg106 := match _pg104 {
-    true => true
-    false => {
-      _pg105 := cap_str_contains(decoded_norm, "claim ")
-      _pg105
-    }
-  }
-  _pg108 := match _pg106 {
-    true => true
-    false => {
-      _pg107 := cap_str_contains(decoded_norm, "axiom ")
-      _pg107
-    }
-  }
-  _pg110 := match _pg108 {
-    true => true
-    false => {
-      _pg109 := cap_str_contains(decoded_norm, "spacehdr__")
-      _pg109
-    }
-  }
-  _pg112 := match _pg110 {
-    true => true
-    false => {
-      _pg111 := cap_str_contains(decoded_norm, "theoryhdr__")
-      _pg111
-    }
-  }
-  _pg114 := match _pg112 {
-    true => true
-    false => {
-      _pg113 := cap_str_contains(decoded_norm, "speccont__")
-      _pg113
-    }
-  }
-  _pg116 := match _pg114 {
-    true => true
-    false => {
-      _pg115 := cap_str_contains(decoded_norm, "specdef__")
-      _pg115
-    }
-  }
-  _pg118 := match _pg116 {
-    true => true
-    false => {
-      _pg117 := cap_str_contains(decoded_norm, "specraw__")
-      _pg117
-    }
-  }
-  _pg120 := match _pg118 {
-    true => true
-    false => {
-      _pg119 := cap_str_contains(decoded_norm, "usepath__")
-      _pg119
-    }
-  }
-  _pg122 := match _pg120 {
-    true => true
-    false => {
-      _pg121 := cap_str_contains(decoded_norm, "spitem_")
-      _pg121
-    }
-  }
-  match _pg122 {
-    true => true
-    false => {
-      _pg123 := cap_str_contains(decoded_norm, "thitem_")
-      _pg123
-    }
-  }
+cap_is_smuggled_proof_tag(op) @ ↑(↑(U₀)) := {
+  _pg100 := (cap_str_starts_at(op, 0, "SpaceHdr__") || cap_str_starts_at(op, 0, "TheoryHdr__"))
+  _pg101 := (_pg100 || cap_str_starts_at(op, 0, "SpecCont__"))
+  _pg102 := (_pg101 || cap_str_starts_at(op, 0, "SpecDef__"))
+  _pg103 := (_pg102 || cap_str_starts_at(op, 0, "SpecRaw__"))
+  _pg104 := (_pg103 || cap_str_starts_at(op, 0, "UsePath__"))
+  _pg105 := (_pg104 || cap_str_starts_at(op, 0, "SpItem_"))
+  _pg106 := (_pg105 || cap_str_starts_at(op, 0, "ThItem_"))
+  (_pg106 || cap_is_proof_chip_name(op))
 }
 
-cap_nodes_smuggle_proof_sublang__loop_18(found, i, n, nodes, has_proof) := {
+cap_nodes_smuggle_proof_sublang__loop_18(found, i, n, nodes, has_proof) @ ↑(↑(U₀)) := {
   _pg124 := ((i < n) && !found)
   match _pg124 {
     true => {
@@ -438,77 +383,59 @@ cap_nodes_smuggle_proof_sublang__loop_18(found, i, n, nodes, has_proof) := {
       _pg150 := match (_pg126 == "CHIP") {
         true => {
           _pg127 := vec_get(_pg125, 5)
-          _pg128 := cap_str_starts_at(_pg127, 0, "Str_")
-          _pg149 := match _pg128 {
-            true => {
-              _pg129 := str_slice(_pg127, 4, str_len(_pg127))
-              _pg130 := cap_hex_is_valid(_pg129)
-              _pg136 := match !_pg130 {
-                true => true
-                false => {
-                  _pg131 := (has_proof && (str_len(_pg129) > 0))
-                  _pg135 := match _pg131 {
-                    true => {
-                      _pg132 := cap_hex_decode_norm(_pg129)
-                      _pg133 := cap_smuggles_proof_sublang(_pg132)
-                      _pg134 := match _pg133 {
-                        true => true
-                        false => found
-                      }
-                      _pg134
-                    }
-                    false => found
-                  }
-                  _pg135
-                }
-              }
-              _pg136
-            }
+          match cap_is_smuggled_proof_tag(_pg127) {
+            true => true
             false => {
-              _pg137 := cap_str_starts_at(_pg127, 0, "Float_")
-              _pg148 := match _pg137 {
+              _pg128 := cap_str_starts_at(_pg127, 0, "Str_")
+              match _pg128 {
                 true => {
-                  _pg138 := cap_is_float_hex_valid(str_slice(_pg127, 6, str_len(_pg127)))
-                  _pg139 := match !_pg138 {
+                  _pg129 := str_slice(_pg127, 4, str_len(_pg127))
+                  _pg130 := cap_hex_is_valid(_pg129)
+                  match !_pg130 {
                     true => true
                     false => found
                   }
-                  _pg139
                 }
                 false => {
-                  _pg140 := cap_str_starts_at(_pg127, 0, "Case_")
-                  _pg147 := match _pg140 {
+                  _pg137 := cap_str_starts_at(_pg127, 0, "Float_")
+                  match _pg137 {
                     true => {
-                      _pg141 := cap_is_case_sym_valid(_pg127)
-                      _pg142 := match !_pg141 {
+                      _pg138 := cap_is_float_hex_valid(str_slice(_pg127, 6, str_len(_pg127)))
+                      match !_pg138 {
                         true => true
                         false => found
                       }
-                      _pg142
                     }
                     false => {
-                      _pg143 := cap_str_starts_at(_pg127, 0, "Int_")
-                      _pg146 := match _pg143 {
+                      _pg140 := cap_str_starts_at(_pg127, 0, "Case_")
+                      match _pg140 {
                         true => {
-                          _pg144 := cap_is_int_sym_valid(_pg127)
-                          _pg145 := match !_pg144 {
+                          _pg141 := cap_is_case_sym_valid(_pg127)
+                          match !_pg141 {
                             true => true
                             false => found
                           }
-                          _pg145
                         }
-                        false => found
+                        false => {
+                          _pg143 := cap_str_starts_at(_pg127, 0, "Int_")
+                          match _pg143 {
+                            true => {
+                              _pg144 := cap_is_int_sym_valid(_pg127)
+                              match !_pg144 {
+                                true => true
+                                false => found
+                              }
+                            }
+                            false => found
+                          }
+                        }
                       }
-                      _pg146
                     }
                   }
-                  _pg147
                 }
               }
-              _pg148
             }
           }
-          _pg149
         }
         false => found
       }
@@ -518,7 +445,7 @@ cap_nodes_smuggle_proof_sublang__loop_18(found, i, n, nodes, has_proof) := {
   }
 }
 
-cap_nodes_smuggle_proof_sublang(nodes, has_proof) := {
+cap_nodes_smuggle_proof_sublang(nodes, has_proof) @ ↑(↑(U₀)) := {
   _pg151 := vec_len(nodes)
   _pg152 := cap_nodes_smuggle_proof_sublang__loop_18(false, 0, _pg151, nodes, has_proof)
   _pg153 := vec_get(_pg152, 0)
@@ -526,7 +453,7 @@ cap_nodes_smuggle_proof_sublang(nodes, has_proof) := {
   _pg153
 }
 
-cap_proof_has_opaque_hex_chips__loop_20(has_proof, i0, n, chips) := {
+cap_proof_has_opaque_hex_chips__loop_20(has_proof, i0, n, chips) @ ↑(↑(U₀)) := {
   _pg154 := ((i0 < n) && !has_proof)
   match _pg154 {
     true => {
@@ -542,7 +469,7 @@ cap_proof_has_opaque_hex_chips__loop_20(has_proof, i0, n, chips) := {
   }
 }
 
-cap_proof_has_opaque_hex_chips__loop_21(found, i, n, chips, has_proof) := {
+cap_proof_has_opaque_hex_chips__loop_21(found, i, n, chips, has_proof) @ ↑(↑(U₀)) := {
   _pg158 := ((i < n) && !found)
   match _pg158 {
     true => {
@@ -601,7 +528,7 @@ cap_proof_has_opaque_hex_chips__loop_21(found, i, n, chips, has_proof) := {
   }
 }
 
-cap_proof_has_opaque_hex_chips(chips) := {
+cap_proof_has_opaque_hex_chips(chips) @ ↑(↑(U₀)) := {
   _pg180 := vec_len(chips)
   _pg181 := cap_proof_has_opaque_hex_chips__loop_20(false, 0, _pg180, chips)
   _pg182 := vec_get(_pg181, 0)
@@ -612,18 +539,18 @@ cap_proof_has_opaque_hex_chips(chips) := {
   _pg184
 }
 
-cap_proof_dispatch_lower__loop_24(i, n, chips, proof_chips, exec_chips) := match (i < n) {
+cap_proof_dispatch_lower__loop_24(i, n, chips, proof_chips, exec_chips) @ ↑(↑(U₀)) := match (i < n) {
   true => {
     _pg185 := vec_get(chips, i)
     _pg186 := vec_get(_pg185, 0)
     match cap_is_proof_chip_name(_pg186) {
       true => {
         vec_push(proof_chips, _pg185)
-        nil
+        __pack(0, 0)
       }
       false => {
         vec_push(exec_chips, _pg185)
-        nil
+        __pack(0, 0)
       }
     }
     cap_proof_dispatch_lower__loop_24((i + 1), n, chips, proof_chips, exec_chips)
@@ -631,7 +558,7 @@ cap_proof_dispatch_lower__loop_24(i, n, chips, proof_chips, exec_chips) := match
   false => i
 }
 
-cap_proof_dispatch_lower__loop_25(pi, pn, out, p_items) := match (pi < pn) {
+cap_proof_dispatch_lower__loop_25(pi, pn, out, p_items) @ ↑(↑(U₀)) := match (pi < pn) {
   true => {
     _pg187 := vec_get(p_items, pi)
     vec_push(out, _pg187)
@@ -640,7 +567,7 @@ cap_proof_dispatch_lower__loop_25(pi, pn, out, p_items) := match (pi < pn) {
   false => pi
 }
 
-cap_proof_dispatch_lower__loop_26(ei, en, out, e_items) := match (ei < en) {
+cap_proof_dispatch_lower__loop_26(ei, en, out, e_items) @ ↑(↑(U₀)) := match (ei < en) {
   true => {
     _pg188 := vec_get(e_items, ei)
     vec_push(out, _pg188)
@@ -649,14 +576,14 @@ cap_proof_dispatch_lower__loop_26(ei, en, out, e_items) := match (ei < en) {
   false => ei
 }
 
-cap_proof_dispatch_lower(chips, topo_map, docs, chips_map) := {
+cap_proof_dispatch_lower(chips, topo_map, docs, chips_map) @ ↑(↑(U₀)) := {
   _pg189 := cap_proof_has_opaque_hex_chips(chips)
   match _pg189 {
     true => {
       pg_error("ERR_LAW6_OPAQUE_SUBLANGUAGE: hex-encoded legacy spec chips (SpaceHdr__/TheoryHdr__/SpecCont__/SpecDef__/SpecRaw__/UsePath__) are forbidden by Law 6")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg190 := vec_new()
   _pg191 := vec_new()
@@ -669,9 +596,9 @@ cap_proof_dispatch_lower(chips, topo_map, docs, chips_map) := {
       _pg195 := pg_proof_lower_chips(_pg190, topo_map)
       _pg196 := vec_len(_pg195)
       cap_proof_dispatch_lower__loop_25(0, _pg196, _pg193, _pg195)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg197 := vec_len(_pg191)
   match (_pg197 > 0) {
@@ -679,14 +606,14 @@ cap_proof_dispatch_lower(chips, topo_map, docs, chips_map) := {
       _pg198 := pg_lower_exec_chips(_pg191, chips_map, topo_map)
       _pg199 := vec_len(_pg198)
       cap_proof_dispatch_lower__loop_26(0, _pg199, _pg193, _pg198)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg193
 }
 
-cap_ports_have_io__loop_27(found, i, n, ports) := {
+cap_ports_have_io__loop_27(found, i, n, ports) @ ↑(↑(U₀)) := {
   _pg200 := ((i < n) && !found)
   match _pg200 {
     true => {
@@ -702,7 +629,7 @@ cap_ports_have_io__loop_27(found, i, n, ports) := {
   }
 }
 
-cap_ports_have_io(ports) := {
+cap_ports_have_io(ports) @ ↑(↑(U₀)) := {
   _pg204 := vec_len(ports)
   _pg205 := cap_ports_have_io__loop_27(false, 0, _pg204, ports)
   _pg206 := vec_get(_pg205, 0)
@@ -710,7 +637,7 @@ cap_ports_have_io(ports) := {
   _pg206
 }
 
-cap_is_hv_host_only(op) := {
+cap_is_hv_host_only(op) @ U₀ := {
   _pg207 := ((op == "hv_vm_create") || (op == "hv_vcpu_create"))
   _pg208 := (_pg207 || (op == "hv_vm_map"))
   _pg209 := (_pg208 || (op == "hv_vcpu_run"))
@@ -726,7 +653,177 @@ cap_is_hv_host_only(op) := {
   (_pg218 || (op == "__hv_vcpu_set_sys_reg"))
 }
 
-cap_is_effectful_primitive(op) := {
+cap_is_ffi_primitive(op) @ U₀ := {
+  _pg218_a := ((op == "__dlopen") || (op == "__dlsym"))
+  _pg218_b := (_pg218_a || (op == "__dlclose"))
+  _pg218_c := (_pg218_b || (op == "__call_c0"))
+  _pg218_d := (_pg218_c || (op == "__call_c1"))
+  _pg218_e := (_pg218_d || (op == "__call_c2"))
+  _pg218_f := (_pg218_e || (op == "__call_c3"))
+  _pg218_g := (_pg218_f || (op == "__call_c4"))
+  (_pg218_g || (op == "__call_c5"))
+}
+
+cap_is_raw_or_el_intrinsic(op) @ U₀ := {
+  _pg_raw0 := ((op == "__guest_current_el") || (op == "__equal_bytes"))
+  _pg_raw1 := (_pg_raw0 || (op == "__hash_bytes"))
+  _pg_raw2 := (_pg_raw1 || (op == "__raw"))
+  (_pg_raw2 || (op == "__pack"))
+}
+
+cap_is_core_runtime_effectful(op) @ U₀ := {
+  _c0 := ((op == "n_write_all_scan") || (op == "rt_cli_args"))
+  _c1 := (_c0 || (op == "rt_cstr_len"))
+  _c2 := (_c1 || (op == "read_fd_all_scan"))
+  _c3 := (_c2 || (op == "rt_run_process_impl"))
+  _c4 := (_c3 || (op == "rt_process_argv"))
+  _c5 := (_c4 || (op == "rt_process_wait"))
+  _c6 := (_c5 || (op == "dir_list_scan"))
+  _c7 := (_c6 || (op == "rt_ram"))
+  _c8 := (_c7 || (op == "rt_acquire_chunk"))
+  _c9 := (_c8 || (op == "rt_release_chunk"))
+  _c10 := (_c9 || (op == "rt_release_chunks"))
+  _c11 := (_c10 || (op == "rt_extend_arena"))
+  _c12 := (_c11 || (op == "rt_owner"))
+  _c13 := (_c12 || (op == "rt_owner_scan"))
+  _c14 := (_c13 || (op == "rt_new_temp_arena"))
+  _c15 := (_c14 || (op == "rt_persist_copy"))
+  _c16 := (_c15 || (op == "rt_persist_allocate"))
+  _c17 := (_c16 || (op == "rt_persist_vector"))
+  _c18 := (_c17 || (op == "rt_persist_map"))
+  _c19 := (_c18 || (op == "rt_persist_fields"))
+  _c20 := (_c19 || (op == "n_hash_mem"))
+  _c21 := (_c20 || (op == "n_str_alloc"))
+  _c22 := (_c21 || (op == "n_str_finish"))
+  _c23 := (_c22 || (op == "n_memcpy"))
+  _c24 := (_c23 || (op == "n_str_eq_ptr"))
+  _c25 := (_c24 || (op == "n_str_concat"))
+  _c26 := (_c25 || (op == "rt_decimal_digits"))
+  _c27 := (_c26 || (op == "rt_skip_number_space"))
+  _c28 := (_c27 || (op == "rt_scan_int"))
+  _c29 := (_c28 || (op == "rt_scan_u64"))
+  _c30 := (_c29 || (op == "rt_trig"))
+  _c31 := (_c30 || (op == "rt_big_pow"))
+  _c32 := (_c31 || (op == "rt_big_pow_scan"))
+  _c33 := (_c32 || (op == "rt_float_space"))
+  _c34 := (_c33 || (op == "rt_float_digits"))
+  _c35 := (_c34 || (op == "rt_float_exponent"))
+  _c36 := (_c35 || (op == "rt_float_exp_digits"))
+  _c37 := (_c36 || (op == "rt_float_convert"))
+  _c38 := (_c37 || (op == "rt_float_round"))
+  _c39 := (_c38 || (op == "rt_float_mantissa"))
+  _c40 := (_c39 || (op == "rt_float_sticky"))
+  _c41 := (_c40 || (op == "rt_trim_decimal_zeros"))
+  _c42 := (_c41 || (op == "rt_i_ne"))
+  _c43 := (_c42 || (op == "rt_float_format"))
+  _c44 := (_c43 || (op == "n_eq_raw"))
+  _c45 := (_c44 || (op == "n_eq"))
+  _c46 := (_c45 || (op == "n_neq"))
+  _c47 := (_c46 || (op == "n_add"))
+  _c48 := (_c47 || (op == "n_sub"))
+  _c49 := (_c48 || (op == "n_mul"))
+  _c50 := (_c49 || (op == "n_div"))
+  _c51 := (_c50 || (op == "n_mod"))
+  _c52 := (_c51 || (op == "n_neg"))
+  _c53 := (_c52 || (op == "rt_str_cmp"))
+  _c54 := (_c53 || (op == "rt_str_cmp_scan"))
+  _c55 := (_c54 || (op == "n_lt"))
+  _c56 := (_c55 || (op == "n_le"))
+  _c57 := (_c56 || (op == "n_gt"))
+  _c58 := (_c57 || (op == "n_ge"))
+  _c59 := (_c58 || (op == "rt_vec_grow"))
+  _c60 := (_c59 || (op == "n_val_hash"))
+  _c61 := (_c60 || (op == "n_map_grow"))
+  _c62 := (_c61 || (op == "rt_map_rehash"))
+  _c63 := (_c62 || (op == "rt_map_empty"))
+  _c64 := (_c63 || (op == "map_set_scan"))
+  _c65 := (_c64 || (op == "map_has_scan"))
+  _c66 := (_c65 || (op == "map_get_scan"))
+  _c67 := (_c66 || (op == "n_adt_alloc"))
+  _c68 := (_c67 || (op == "n_adt_set"))
+  _c69 := (_c68 || (op == "n_adt_ctor"))
+  _c70 := (_c69 || (op == "n_adt_field"))
+  _c71 := (_c70 || (op == "nbig_new"))
+  _c72 := (_c71 || (op == "nbig_trim"))
+  _c73 := (_c72 || (op == "rt_big_trim_len"))
+  _c74 := (_c73 || (op == "nbig_cmp_abs"))
+  _c75 := (_c74 || (op == "nbig_cmp_abs_scan"))
+  _c76 := (_c75 || (op == "nbig_cmp_raw"))
+  _c77 := (_c76 || (op == "nbig_add_abs"))
+  _c78 := (_c77 || (op == "rt_big_add_digits"))
+  _c79 := (_c78 || (op == "nbig_sub_abs"))
+  _c80 := (_c79 || (op == "rt_big_sub_digits"))
+  _c81 := (_c80 || (op == "nbig_add_raw"))
+  _c82 := (_c81 || (op == "nbig_neg_raw"))
+  _c83 := (_c82 || (op == "nbig_mul_raw"))
+  _c84 := (_c83 || (op == "rt_big_mul_rows"))
+  _c85 := (_c84 || (op == "rt_big_mul_digits"))
+  _c86 := (_c85 || (op == "nbig_bit_len"))
+  _c87 := (_c86 || (op == "nbig_get_bit"))
+  _c88 := (_c87 || (op == "nbig_shl1_add"))
+  _c89 := (_c88 || (op == "rt_big_shift_digits"))
+  _c90 := (_c89 || (op == "nbig_set_bit"))
+  _c91 := (_c90 || (op == "nbig_divmod_abs"))
+  _c92 := (_c91 || (op == "rt_big_divide_bits"))
+  _c93 := (_c92 || (op == "nbig_gcd_raw"))
+  _c94 := (_c93 || (op == "rt_big_gcd"))
+  _c95 := (_c94 || (op == "bi_from_int"))
+  _c96 := (_c95 || (op == "bi_add"))
+  _c97 := (_c96 || (op == "bi_neg"))
+  _c98 := (_c97 || (op == "bi_sub"))
+  _c99 := (_c98 || (op == "bi_mul"))
+  _c100 := (_c99 || (op == "bi_div"))
+  _c101 := (_c100 || (op == "bi_mod"))
+  _c102 := (_c101 || (op == "bi_gcd"))
+  _c103 := (_c102 || (op == "bi_cmp"))
+  _c104 := (_c103 || (op == "bi_sign"))
+  _c105 := (_c104 || (op == "bi_abs"))
+  _c106 := (_c105 || (op == "bi_to_float"))
+  _c107 := (_c106 || (op == "rt_big_float_digits"))
+  _c108 := (_c107 || (op == "bi_from_str"))
+  _c109 := (_c108 || (op == "rt_big_decimal_input"))
+  _c110 := (_c109 || (op == "bi_to_str"))
+  _c111 := (_c110 || (op == "rt_big_decimal_chunks"))
+  _c112 := (_c111 || (op == "rt_big_decimal_join"))
+  _c113 := (_c112 || (op == "rt_big_decimal_pad"))
+  _c114 := (_c113 || (op == "rt_i_gt"))
+  _c115 := (_c114 || (op == "rt_i_ge"))
+  _c116 := (_c115 || (op == "n_truthy"))
+  _c117 := (_c116 || (op == "n_not"))
+  _c118 := (_c117 || (op == "rt_decimal_width_small"))
+  _c119 := (_c118 || (op == "rt_product_error"))
+  _c120 := (_c119 || (op == "rt_quadrant"))
+  _c121 := (_c120 || (op == "rt_trig_series"))
+  _c122 := (_c121 || (op == "rt_u64_pow"))
+  (_c122 || (op == "rt_big_count_bits"))
+}
+
+cap_is_core_guest_forbidden(op) @ U₀ := {
+  _g0 := ((op == "n_write_all_scan") || (op == "rt_cli_args"))
+  _g1 := (_g0 || (op == "read_fd_all_scan"))
+  _g2 := (_g1 || (op == "rt_run_process_impl"))
+  _g3 := (_g2 || (op == "rt_process_argv"))
+  _g4 := (_g3 || (op == "rt_process_wait"))
+  _g5 := (_g4 || (op == "dir_list_scan"))
+  _g6 := (_g5 || (op == "rt_acquire_chunk"))
+  _g7 := (_g6 || (op == "rt_release_chunk"))
+  (_g7 || (op == "rt_release_chunks"))
+}
+cap_is_uio_primitive(op) @ U₀ := {
+  _pg218_h := ((op == "uio_clock_ns") || (op == "uio_disk_commit"))
+  _pg218_i := (_pg218_h || (op == "uio_disk_fsync"))
+  _pg218_j := (_pg218_i || (op == "uio_disk_read"))
+  _pg218_k := (_pg218_j || (op == "uio_disk_write"))
+  _pg218_l := (_pg218_k || (op == "uio_load64"))
+  _pg218_m := (_pg218_l || (op == "uio_load8"))
+  _pg218_n := (_pg218_m || (op == "uio_store64"))
+  _pg218_o := (_pg218_n || (op == "uio_store8"))
+  _pg218_p := (_pg218_o || (op == "uio_sys_in"))
+  _pg218_q := (_pg218_p || (op == "uio_sys_out"))
+  (_pg218_q || (op == "uio_sys_out_str"))
+}
+
+cap_is_effectful_primitive(op) @ U₀ := {
   _pg219 := ((op == "__alloc") || (op == "__st64"))
   _pg220 := ((op == "write_file") || (op == "read_file"))
   _pg221 := ((op == "rt_run_process") || (op == "rt_unlink"))
@@ -755,7 +852,25 @@ cap_is_effectful_primitive(op) := {
   _pg244 := (_pg239 || (op == "__copy_bytes"))
   _pg245 := (_pg241 || (op == "rt_chmod_executable"))
   _pg246 := (_pg244 || (op == "__syscall"))
-  _pg247 := (_pg246 || false)
+  _pg247_a := (_pg246 || (op == "__svc"))
+  _pg247_b := (_pg247_a || (op == "__linux_syscall"))
+  _pg247_c := (_pg247_b || (op == "__fork"))
+  _pg247_d := (_pg247_c || (op == "__clock_gettime_nsec_np"))
+  _pg247_e := (_pg247_d || (op == "__zero16"))
+  _pg247_f := (_pg247_e || (op == "__st_val"))
+  _pg247_g := (_pg247_f || (op == "__ld_val"))
+  _pg247_h := (_pg247_g || (op == "__globals"))
+  _pg247_i := (_pg247_h || (op == "file_exists"))
+  _pg247_j := (_pg247_i || (op == "dir_list"))
+  _pg247_k := (_pg247_j || (op == "cli_args"))
+  _pg247_l := (_pg247_k || (op == "write_stdout_raw"))
+  _pg247_m := (_pg247_l || (op == "rt_run_process_logged"))
+  _pg247_n := (_pg247_m || (op == "rt_read_syscall"))
+  _pg247_o := (_pg247_n || (op == "rt_alloc_in"))
+  _pg247_p := (_pg247_o || (op == "vec_clone"))
+  _pg247_q := (_pg247_p || (op == "vec_pop"))
+  _pg247_r := (_pg247_q || (op == "n_write_all"))
+  _pg247 := (_pg247_r || (op == "read_fd_all"))
   _pg248 := match _pg240 {
     true => true
     false => _pg247
@@ -780,13 +895,13 @@ cap_is_effectful_primitive(op) := {
     true => true
     false => _pg252
   }
-  match cap_is_hv_host_only(op) {
+  match ((cap_is_hv_host_only(op) || (cap_is_ffi_primitive(op) || cap_is_uio_primitive(op))) || (cap_is_raw_or_el_intrinsic(op) || cap_is_core_runtime_effectful(op))) {
     true => true
     false => _pg253
   }
 }
 
-cap_is_guest_forbidden(op) := {
+cap_is_guest_forbidden(op) @ U₀ := {
   _pg254 := ((op == "__syscall") || (op == "rt_run_process"))
   _pg255 := ((op == "read_file") || (op == "write_file"))
   _pg256 := (_pg254 || (op == "rt_mkdir"))
@@ -798,18 +913,28 @@ cap_is_guest_forbidden(op) := {
   _pg262 := (_pg260 || (op == "rt_remove_dir"))
   _pg263 := (_pg261 || (op == "rt_is_darwin_arm64"))
   _pg264 := (_pg262 || (op == "rt_chmod_executable"))
-  _pg265 := (_pg264 || false)
+  _pg265_a := (_pg264 || (op == "__svc"))
+  _pg265_b := (_pg265_a || (op == "__linux_syscall"))
+  _pg265_c := (_pg265_b || (op == "__fork"))
+  _pg265_d := (_pg265_c || (op == "__clock_gettime_nsec_np"))
+  _pg265_e := (_pg265_d || (op == "file_exists"))
+  _pg265_f := (_pg265_e || (op == "dir_list"))
+  _pg265_g := (_pg265_f || (op == "cli_args"))
+  _pg265_h := (_pg265_g || (op == "rt_run_process_logged"))
+  _pg265_i := (_pg265_h || (op == "rt_read_syscall"))
+  _pg265_j := (_pg265_i || (op == "n_write_all"))
+  _pg265 := (_pg265_j || (op == "read_fd_all"))
   _pg266 := match _pg263 {
     true => true
     false => _pg265
   }
-  match cap_is_hv_host_only(op) {
+  match ((cap_is_hv_host_only(op) || cap_is_ffi_primitive(op)) || cap_is_core_guest_forbidden(op)) {
     true => true
     false => _pg266
   }
 }
 
-cap_extract_node_targets(op, chips_map) := {
+cap_extract_node_targets(op, chips_map) @ ↑(↑(U₀)) := {
   _pg267 := vec_new()
   match str_starts_with(op, "If_") {
     true => {
@@ -820,9 +945,9 @@ cap_extract_node_targets(op, chips_map) := {
           vec_push(_pg267, _pg269)
           _pg270 := vec_get(_pg268, 1)
           vec_push(_pg267, _pg270)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg271
     }
@@ -836,9 +961,9 @@ cap_extract_node_targets(op, chips_map) := {
               vec_push(_pg267, _pg273)
               _pg274 := vec_get(_pg272, 3)
               vec_push(_pg267, _pg274)
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           _pg275
         }
@@ -846,11 +971,11 @@ cap_extract_node_targets(op, chips_map) := {
           _pg276 := match str_starts_with(op, "Rec_") {
             true => {
               vec_push(_pg267, str_slice(op, 4, str_len(op)))
-              nil
+              __pack(0, 0)
             }
             false => {
               vec_push(_pg267, op)
-              nil
+              __pack(0, 0)
             }
           }
           _pg276
@@ -862,66 +987,88 @@ cap_extract_node_targets(op, chips_map) := {
   _pg267
 }
 
-cap_check_chip_laws__loop_30(ti, tn, targets, chip_stage, stage, cname, has_io_in, chip_io_in) := match (ti < tn) {
+cap_callee_chip_has_io(callee, chips_map, chip_io_in) @ ↑(↑(U₀)) := {
+  match map_has(chips_map, callee) {
+    true => {
+      _pg_ch := map_get(chips_map, callee)
+      _pg_dg := vec_get(_pg_ch, 2)
+      (cap_ports_have_io(vec_get(_pg_dg, 1)) || cap_ports_have_io(vec_get(_pg_dg, 2)))
+    }
+    false => match map_has(chip_io_in, callee) {
+      true => map_get(chip_io_in, callee)
+      false => false
+    }
+  }
+}
+
+cap_check_target_laws(callee, chip_stage, stage, cname, has_io_in, node_has_io_in, is_user_source, target, chips_map, chip_io_in) @ ↑(↑(U₀)) := {
+  _pg279 := ((cname != "main") && !has_io_in)
+  match map_has(chip_stage, callee) {
+    true => {
+      _pg281 := map_get(chip_stage, callee)
+      match (_pg281 > stage) {
+        true => {
+          cap_error((((((((("ERR_CAP_LAW2_STAGE_VIOLATION: chip '" + cname) + "' (stage ") + int_to_str(stage)) + ") cannot depend on later-stage chip '") + callee) + "' (stage ") + int_to_str(_pg281)) + ")"))
+          __pack(0, 0)
+        }
+        false => __pack(0, 0)
+      }
+    }
+    false => __pack(0, 0)
+  }
+  _pg_pure_bi := pg_is_pure_builtin(callee)
+  _pg_eff_prim := (cap_is_effectful_primitive(callee) && !_pg_pure_bi)
+  _pg_eff_chip := ((callee == "main") || (cap_callee_chip_has_io(callee, chips_map, chip_io_in) && !_pg_pure_bi))
+  match (_pg279 || !node_has_io_in) {
+    true => {
+      match _pg_eff_prim {
+        true => {
+          cap_error((((("ERR_CAP_LAW3_AMBIENT_AUTHORITY: chip '" + cname) + "' cannot invoke effectful primitive '") + callee) + "' without threading an explicit io capability"))
+          __pack(0, 0)
+        }
+        false => match _pg_eff_chip {
+          true => {
+            cap_error((((("ERR_CAP_LAW3_AMBIENT_AUTHORITY: chip '" + cname) + "' cannot call effectful chip '") + callee) + "' without threading an explicit io capability"))
+            __pack(0, 0)
+          }
+          false => __pack(0, 0)
+        }
+      }
+    }
+    false => __pack(0, 0)
+  }
+  match is_user_source {
+    true => {
+      match ((target == "guest") && cap_is_guest_forbidden(callee)) {
+        true => {
+          cap_error((((("ERR_CAP_LAW3_ABSENT_TARGET_CAPABILITY: target 'guest' forbids host capability '" + callee) + "' in chip '") + cname) + "'"))
+          __pack(0, 0)
+        }
+        false => __pack(0, 0)
+      }
+      match (((target != "hv-host") && (target != "check")) && cap_is_hv_host_only(callee)) {
+        true => {
+          cap_error((((((("ERR_CAP_LAW3_ABSENT_TARGET_CAPABILITY: target '" + target) + "' forbids hypervisor-host capability '") + callee) + "' in chip '") + cname) + "'"))
+          __pack(0, 0)
+        }
+        false => __pack(0, 0)
+      }
+    }
+    false => __pack(0, 0)
+  }
+  0
+}
+
+cap_check_chip_laws__loop_30(ti, tn, targets, chip_stage, stage, cname, has_io_in, node_has_io_in, is_user_source, target, chips_map, chip_io_in) @ ↑(↑(U₀)) := match (ti < tn) {
   true => {
     _pg278 := vec_get(targets, ti)
-    _pg279 := ((cname != "main") && !has_io_in)
-    _pg280 := map_has(chip_stage, _pg278)
-    match _pg280 {
-      true => {
-        _pg281 := map_get(chip_stage, _pg278)
-        _pg282 := match (_pg281 > stage) {
-          true => {
-            cap_error((((((((("ERR_CAP_LAW2_STAGE_VIOLATION: chip '" + cname) + "' (stage ") + int_to_str(stage)) + ") cannot depend on later-stage chip '") + _pg278) + "' (stage ") + int_to_str(_pg281)) + ")"))
-            nil
-          }
-          false => nil
-        }
-        _pg282
-      }
-      false => nil
-    }
-    match _pg279 {
-      true => {
-        match (_pg278 == "main") {
-          true => {
-            cap_error((("ERR_CAP_LAW3_MISSING_CAPABILITY: pure chip '" + cname) + "' cannot call 'main' without an explicit io capability"))
-            nil
-          }
-          false => nil
-        }
-        _pg283 := map_has(chip_io_in, _pg278)
-        _pg288 := match _pg283 {
-          true => {
-            _pg284 := map_get(chip_io_in, _pg278)
-            _pg286 := match _pg284 {
-              true => {
-                _pg285 := pg_is_pure_builtin(_pg278)
-                !_pg285
-              }
-              false => false
-            }
-            _pg287 := match _pg286 {
-              true => {
-                cap_error((((("ERR_CAP_LAW3_MISSING_CAPABILITY: pure chip '" + cname) + "' cannot call effectful chip '") + _pg278) + "' without an explicit io capability"))
-                nil
-              }
-              false => nil
-            }
-            _pg287
-          }
-          false => nil
-        }
-        _pg288
-      }
-      false => nil
-    }
-    cap_check_chip_laws__loop_30((ti + 1), tn, targets, chip_stage, stage, cname, has_io_in, chip_io_in)
+    cap_check_target_laws(_pg278, chip_stage, stage, cname, has_io_in, node_has_io_in, is_user_source, target, chips_map, chip_io_in)
+    cap_check_chip_laws__loop_30((ti + 1), tn, targets, chip_stage, stage, cname, has_io_in, node_has_io_in, is_user_source, target, chips_map, chip_io_in)
   }
   false => ti
 }
 
-cap_check_chip_laws__loop_29(ni, nn, nodes, node_op, pass_nodes, top_nodes, cname, stage, chip_stage, has_io_in, is_user_source, target, chips_map, chip_io_in) := match (ni < nn) {
+cap_check_chip_laws__loop_29(ni, nn, nodes, node_op, pass_nodes, top_nodes, cname, stage, chip_stage, has_io_in, is_user_source, target, chips_map, chip_io_in) @ ↑(↑(U₀)) := match (ni < nn) {
   true => {
     _pg289 := vec_get(nodes, ni)
     _pg290 := ((cname != "main") && !has_io_in)
@@ -937,17 +1084,17 @@ cap_check_chip_laws__loop_29(ni, nn, nodes, node_op, pass_nodes, top_nodes, cnam
     match (_pg292 == "COMP") {
       true => {
         map_set(pass_nodes, _pg291, true)
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     _pg299 := ((_pg298 != "") && (_pg297 > stage))
     match (_pg292 == "TOP") {
       true => {
         map_set(top_nodes, _pg291, true)
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     _pg300 := cap_ports_have_io(_pg293)
     _pg301 := cap_ports_have_io(_pg295)
@@ -956,16 +1103,16 @@ cap_check_chip_laws__loop_29(ni, nn, nodes, node_op, pass_nodes, top_nodes, cnam
         match _pg300 {
           true => {
             cap_error((((("ERR_CAP_LAW4_IO_SMUGGLE: primitive node '" + _pg291) + "' in chip '") + cname) + "' cannot accept an io port"))
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         _pg302 := match _pg301 {
           true => {
             cap_error((((("ERR_CAP_LAW3_FORGED_IO: primitive node '" + _pg291) + "' in chip '") + cname) + "' cannot produce an io port"))
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         _pg302
       }
@@ -975,16 +1122,16 @@ cap_check_chip_laws__loop_29(ni, nn, nodes, node_op, pass_nodes, top_nodes, cnam
         match _pg303 {
           true => {
             cap_error((((((("ERR_CAP_LAW4_IO_DROP: chip node '" + _pg291) + "' (") + _pg296) + ") in chip '") + cname) + "' consumes io without returning io"))
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         _pg305 := match _pg304 {
           true => {
             cap_error((((((("ERR_CAP_LAW3_FORGED_IO: chip node '" + _pg291) + "' (") + _pg296) + ") in chip '") + cname) + "' produces io without an io input"))
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         _pg305
       }
@@ -992,90 +1139,44 @@ cap_check_chip_laws__loop_29(ni, nn, nodes, node_op, pass_nodes, top_nodes, cnam
     match _pg299 {
       true => {
         cap_error(((((("ERR_CAP_LAW2_STAGE_VIOLATION: chip '" + cname) + "' (stage ") + int_to_str(stage)) + ") references later stage ") + int_to_str(_pg297)))
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
-    _pg307 := match (_pg298 != "") {
+    match (_pg298 != "") {
       true => {
-        _pg306 := map_has(chip_stage, _pg298)
-        _pg306
+        cap_check_target_laws(_pg298, chip_stage, stage, cname, has_io_in, _pg300, is_user_source, target, chips_map, chip_io_in)
+        __pack(0, 0)
       }
-      false => false
-    }
-    match _pg307 {
-      true => {
-        _pg308 := map_get(chip_stage, _pg298)
-        _pg309 := match (_pg308 > stage) {
-          true => {
-            cap_error((((((((("ERR_CAP_LAW2_STAGE_VIOLATION: chip '" + cname) + "' (stage ") + int_to_str(stage)) + ") cannot depend on later-stage chip '") + _pg298) + "' (stage ") + int_to_str(_pg308)) + ")"))
-            nil
-          }
-          false => nil
-        }
-        _pg309
-      }
-      false => nil
+      false => __pack(0, 0)
     }
     match _pg290 {
       true => {
         match _pg300 {
           true => {
             cap_error((((("ERR_CAP_LAW3_AMBIENT_AUTHORITY: pure chip '" + cname) + "' cannot thread io into node '") + _pg296) + "' without an explicit io capability"))
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
-        _pg310 := ((_pg292 == "CHIP") && cap_is_effectful_primitive(_pg296))
-        _pg311 := match _pg310 {
-          true => {
-            cap_error((((("ERR_CAP_LAW3_AMBIENT_AUTHORITY: pure chip '" + cname) + "' cannot invoke effectful primitive '") + _pg296) + "' without an explicit io capability"))
-            nil
-          }
-          false => nil
-        }
-        _pg311
       }
-      false => nil
-    }
-    match _pg294 {
-      true => {
-        _pg312 := ((target == "guest") && cap_is_guest_forbidden(_pg296))
-        _pg313 := ((target != "hv-host") && (target != "check"))
-        match _pg312 {
-          true => {
-            cap_error((((("ERR_CAP_LAW3_ABSENT_TARGET_CAPABILITY: target 'guest' forbids host capability '" + _pg296) + "' in chip '") + cname) + "'"))
-            nil
-          }
-          false => nil
-        }
-        _pg314 := (_pg313 && cap_is_hv_host_only(_pg296))
-        _pg315 := match _pg314 {
-          true => {
-            cap_error((((((("ERR_CAP_LAW3_ABSENT_TARGET_CAPABILITY: target '" + target) + "' forbids hypervisor-host capability '") + _pg296) + "' in chip '") + cname) + "'"))
-            nil
-          }
-          false => nil
-        }
-        _pg315
-      }
-      false => nil
+      false => __pack(0, 0)
     }
     match (_pg292 == "CHIP") {
       true => {
         _pg316 := cap_extract_node_targets(_pg296, chips_map)
         _pg317 := vec_len(_pg316)
-        cap_check_chip_laws__loop_30(0, _pg317, _pg316, chip_stage, stage, cname, has_io_in, chip_io_in)
-        nil
+        cap_check_chip_laws__loop_30(0, _pg317, _pg316, chip_stage, stage, cname, has_io_in, _pg300, is_user_source, target, chips_map, chip_io_in)
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     cap_check_chip_laws__loop_29((ni + 1), nn, nodes, node_op, pass_nodes, top_nodes, cname, stage, chip_stage, has_io_in, is_user_source, target, chips_map, chip_io_in)
   }
   false => ni
 }
 
-cap_check_chip_laws__loop_32(changed, wi, wn, wires, io_pass, pass_nodes) := match (wi < wn) {
+cap_check_chip_laws__loop_32(changed, wi, wn, wires, io_pass, pass_nodes) @ ↑(↑(U₀)) := match (wi < wn) {
   true => {
     _pg318 := vec_get(wires, wi)
     _pg319 := vec_get(_pg318, 0)
@@ -1114,7 +1215,7 @@ cap_check_chip_laws__loop_32(changed, wi, wn, wires, io_pass, pass_nodes) := mat
   false => [changed, wi]
 }
 
-cap_check_chip_laws__loop_31(changed, wn, wires, io_pass, pass_nodes) := match changed {
+cap_check_chip_laws__loop_31(changed, wn, wires, io_pass, pass_nodes) @ ↑(↑(U₀)) := match changed {
   true => {
     _pg329 := cap_check_chip_laws__loop_32(false, 0, wn, wires, io_pass, pass_nodes)
     _pg330 := vec_get(_pg329, 0)
@@ -1124,7 +1225,7 @@ cap_check_chip_laws__loop_31(changed, wn, wires, io_pass, pass_nodes) := match c
   false => changed
 }
 
-cap_check_chip_laws__loop_34(main_top_io_count, wi2, wn, wires, io_pass, pass_nodes, io_src_used, cname, node_op, top_nodes) := match (wi2 < wn) {
+cap_check_chip_laws__loop_34(main_top_io_count, wi2, wn, wires, io_pass, pass_nodes, io_src_used, cname, node_op, top_nodes) @ ↑(↑(U₀)) := match (wi2 < wn) {
   true => {
     _pg331 := vec_get(wires, wi2)
     _pg332 := vec_get(_pg331, 0)
@@ -1153,9 +1254,9 @@ cap_check_chip_laws__loop_34(main_top_io_count, wi2, wn, wires, io_pass, pass_no
         match _pg342 {
           true => {
             cap_error((((("ERR_CAP_LAW4_IO_DUP: chip '" + cname) + "' duplicates linear io wire '") + _pg341) + "'"))
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         map_set(io_src_used, _pg341, true)
         _pg349 := match !_pg339 {
@@ -1171,7 +1272,7 @@ cap_check_chip_laws__loop_34(main_top_io_count, wi2, wn, wires, io_pass, pass_no
             _pg348 := match str_starts_with(_pg345, "Dup_") {
               true => {
                 cap_error((((("ERR_CAP_LAW4_IO_DUP: chip '" + cname) + "' cannot duplicate linear io via '") + _pg345) + "'"))
-                nil
+                __pack(0, 0)
               }
               false => {
                 _pg347 := match (_pg345 == "Drop") {
@@ -1179,15 +1280,15 @@ cap_check_chip_laws__loop_34(main_top_io_count, wi2, wn, wires, io_pass, pass_no
                     _pg346 := match (cname != "main") {
                       true => {
                         cap_error((("ERR_CAP_LAW4_IO_DROP: chip '" + cname) + "' cannot drop linear io capability"))
-                        nil
+                        __pack(0, 0)
                       }
-                      false => nil
+                      false => __pack(0, 0)
                     }
                     _pg346
                   }
                   false => {
                     cap_error((((((((("ERR_CAP_LAW4_IO_SMUGGLE: chip '" + cname) + "' cannot route linear io wire '") + _pg341) + "' into non-io port '") + _pg334) + ".") + _pg335) + "'"))
-                    nil
+                    __pack(0, 0)
                   }
                 }
                 _pg347
@@ -1195,11 +1296,11 @@ cap_check_chip_laws__loop_34(main_top_io_count, wi2, wn, wires, io_pass, pass_no
             }
             _pg348
           }
-          false => nil
+          false => __pack(0, 0)
         }
         _pg349
       }
-      false => nil
+      false => __pack(0, 0)
     }
     _pg355 := match _pg340 {
       true => {
@@ -1236,7 +1337,7 @@ cap_check_chip_laws__loop_34(main_top_io_count, wi2, wn, wires, io_pass, pass_no
   false => [main_top_io_count, wi2]
 }
 
-cap_check_chip_laws(ch, is_user_source, target, chips_map, chip_stage, chip_io_in) := {
+cap_check_chip_laws(ch, is_user_source, target, chips_map, chip_stage, chip_io_in) @ ↑(↑(U₀)) := {
   _pg356 := vec_get(ch, 0)
   match !cap_is_proof_chip_name(_pg356) {
     true => {
@@ -1252,9 +1353,9 @@ cap_check_chip_laws(ch, is_user_source, target, chips_map, chip_stage, chip_io_i
       match _pg365 {
         true => {
           cap_error((("ERR_CAP_LAW4_IO_ASYMMETRY: chip '" + _pg356) + "' violates linear polarized Chu io conservation (io_in != io_out)"))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg366 := map_new()
       _pg367 := map_new()
@@ -1268,21 +1369,21 @@ cap_check_chip_laws(ch, is_user_source, target, chips_map, chip_stage, chip_io_i
       _pg373 := cap_check_chip_laws__loop_34(0, 0, _pg371, _pg362, _pg370, _pg367, _pg372, _pg356, _pg366, _pg368)
       vec_get(_pg373, 0)
       vec_get(_pg373, 1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   0
 }
 
-cap_verify_embedded_proofs(proof_paths) := {
+cap_verify_embedded_proofs(proof_paths) @ ↑(↑(U₀)) := {
   _pg374 := map_new()
   _pg375 := vec_new()
   _pg376 := map_new()
   _pg377 := map_new()
   _pg378 := vec_get(proof_paths, 0)
-  preload_ftn_unit(_pg378, _pg374, _pg375, _pg376, _pg377, nil)
-  check_inputs(proof_paths, 0, _pg374, _pg375, _pg376, _pg377, nil)
+  preload_ftn_unit(_pg378, _pg374, _pg375, _pg376, _pg377, __pack(0, 0))
+  check_inputs(proof_paths, 0, _pg374, _pg375, _pg376, _pg377, __pack(0, 0))
   _pg379 := eval_all_spaces_mode(_pg375, _pg376, _pg377, 2)
   _pg380 := vec_get(_pg379, 0)
   match (_pg380 > 0) {
@@ -1290,14 +1391,14 @@ cap_verify_embedded_proofs(proof_paths) := {
       eprint((("CAP Error: ERR_CAP_PROOF_GATE: " + int_to_str(_pg380)) + " embedded proof failure(s) — compilation aborted"))
       eval_all_spaces_mode(_pg375, _pg376, _pg377, 0)
       exit_code(1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   0
 }
 
-cap_parse_file_chips(path, src) := {
+cap_parse_file_chips(path, src) @ ↑(↑(U₀)) := {
   _pg381 := pg_is_port_graph_source(src)
   match _pg381 {
     true => {
@@ -1308,7 +1409,7 @@ cap_parse_file_chips(path, src) := {
       _pg383 := tokenize_n(src)
       _pg384 := p_new(_pg383)
       _pg385 := []
-      _pg386 := parse_program_unit(_pg384, nil, "", false, _pg385, false)
+      _pg386 := parse_program_unit(_pg384, __pack(0, 0), "", false, _pg385, false)
       _pg387 := pg_lift_program(_pg386)
       _pg388 := vec_get(_pg387, 0)
       _pg389 := pg_parse_module(_pg388)
@@ -1317,7 +1418,7 @@ cap_parse_file_chips(path, src) := {
   }
 }
 
-cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
+cap_check_prim_nodes__loop_36(i, n, nodes, cname) @ ↑(↑(U₀)) := match (i < n) {
   true => {
     _pg390 := vec_get(nodes, i)
     _pg391 := vec_get(_pg390, 0)
@@ -1335,16 +1436,16 @@ cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
         match (_pg395 <= 0) {
           true => {
             cap_error((((("ERR_LAW1_ZERO_LIFT: universe lift ↑[" + int_to_str(_pg395)) + "] in chip '") + cname) + "' must have strictly positive shift k > 0 (excludes U_k : U_k)"))
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         match _pg400 {
           true => {
             cap_error((((("ERR_LAW1_LIFT_ARITY: universe lift node '" + _pg391) + "' in chip '") + cname) + "' must have 1 input and 1 output"))
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         _pg401 := vec_get(_pg393, 0)
         _pg402 := vec_get(_pg394, 0)
@@ -1361,9 +1462,9 @@ cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
         _pg408 := match _pg407 {
           true => {
             cap_error((((("ERR_LAW1_LIFT_UNIVERSE: universe lift ↑[" + int_to_str(_pg395)) + "] in chip '") + cname) + "' violates polarity preservation or universe shift"))
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         _pg408
       }
@@ -1374,9 +1475,9 @@ cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
             match _pg409 {
               true => {
                 cap_error((((("ERR_LAW1_PRIM_SIG: ⊤ node '" + _pg391) + "' in chip '") + cname) + "' must have 0 inputs and 1 output"))
-                nil
+                __pack(0, 0)
               }
-              false => nil
+              false => __pack(0, 0)
             }
             _pg410 := vec_get(_pg394, 0)
             _pg411 := vec_get(_pg410, 2)
@@ -1390,9 +1491,9 @@ cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
             _pg414 := match _pg413 {
               true => {
                 cap_error((((("ERR_LAW1_PRIM_SIG: ⊤ node '" + _pg391) + "' in chip '") + cname) + "' must output +@0"))
-                nil
+                __pack(0, 0)
               }
-              false => nil
+              false => __pack(0, 0)
             }
             _pg414
           }
@@ -1403,9 +1504,9 @@ cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
                 match _pg415 {
                   true => {
                     cap_error((((("ERR_LAW1_PRIM_SIG: ⊥ node '" + _pg391) + "' in chip '") + cname) + "' must have 1 input and 1 output"))
-                    nil
+                    __pack(0, 0)
                   }
-                  false => nil
+                  false => __pack(0, 0)
                 }
                 _pg416 := vec_get(_pg393, 0)
                 _pg417 := vec_get(_pg394, 0)
@@ -1422,9 +1523,9 @@ cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
                 _pg423 := match _pg422 {
                   true => {
                     cap_error((((("ERR_LAW1_PRIM_SIG: ⊥ node '" + _pg391) + "' in chip '") + cname) + "' must invert polarity and preserve universe"))
-                    nil
+                    __pack(0, 0)
                   }
-                  false => nil
+                  false => __pack(0, 0)
                 }
                 _pg423
               }
@@ -1435,9 +1536,9 @@ cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
                     match _pg424 {
                       true => {
                         cap_error((((("ERR_LAW1_PRIM_SIG: ∘ node '" + _pg391) + "' in chip '") + cname) + "' must have 1 input and 1 output"))
-                        nil
+                        __pack(0, 0)
                       }
-                      false => nil
+                      false => __pack(0, 0)
                     }
                     _pg425 := vec_get(_pg393, 0)
                     _pg426 := vec_get(_pg394, 0)
@@ -1454,9 +1555,9 @@ cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
                     _pg432 := match _pg431 {
                       true => {
                         cap_error((((("ERR_LAW1_PRIM_SIG: ∘ node '" + _pg391) + "' in chip '") + cname) + "' must preserve polarity and universe"))
-                        nil
+                        __pack(0, 0)
                       }
-                      false => nil
+                      false => __pack(0, 0)
                     }
                     _pg432
                   }
@@ -1467,9 +1568,9 @@ cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
                         match _pg433 {
                           true => {
                             cap_error((((("ERR_LAW1_PRIM_SIG: ⊗ node '" + _pg391) + "' in chip '") + cname) + "' must have 2 inputs and 1 output"))
-                            nil
+                            __pack(0, 0)
                           }
-                          false => nil
+                          false => __pack(0, 0)
                         }
                         _pg434 := vec_get(_pg393, 0)
                         _pg435 := vec_get(_pg393, 1)
@@ -1503,13 +1604,13 @@ cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
                         _pg448 := match _pg447 {
                           true => {
                             cap_error((((("ERR_LAW1_PRIM_SIG: ⊗ node '" + _pg391) + "' in chip '") + cname) + "' polarity/universe mismatch"))
-                            nil
+                            __pack(0, 0)
                           }
-                          false => nil
+                          false => __pack(0, 0)
                         }
                         _pg448
                       }
-                      false => nil
+                      false => __pack(0, 0)
                     }
                     _pg449
                   }
@@ -1528,14 +1629,14 @@ cap_check_prim_nodes__loop_36(i, n, nodes, cname) := match (i < n) {
   false => i
 }
 
-cap_check_prim_nodes(diag, cname) := {
+cap_check_prim_nodes(diag, cname) @ ↑(↑(U₀)) := {
   _pg453 := vec_get(diag, 3)
   _pg454 := vec_len(_pg453)
   cap_check_prim_nodes__loop_36(0, _pg454, _pg453, cname)
   0
 }
 
-cap_enforce_impl__loop_37(si, sn, entries, sources) := match (si < sn) {
+cap_enforce_impl__loop_37(si, sn, entries, sources) @ ↑(↑(U₀)) := match (si < sn) {
   true => {
     _pg455 := vec_get(sources, si)
     _pg456 := [_pg455, true]
@@ -1545,7 +1646,7 @@ cap_enforce_impl__loop_37(si, sn, entries, sources) := match (si < sn) {
   false => si
 }
 
-cap_enforce_impl__loop_39(has_proof, ci, cn, chips, chip_stage, chips_map, chip_io_in, all_exec, is_user) := match (ci < cn) {
+cap_enforce_impl__loop_39(has_proof, ci, cn, chips, chip_stage, chips_map, chip_io_in, all_exec, is_user) @ ↑(↑(U₀)) := match (ci < cn) {
   true => {
     _pg457 := vec_get(chips, ci)
     _pg458 := vec_get(_pg457, 0)
@@ -1563,22 +1664,22 @@ cap_enforce_impl__loop_39(has_proof, ci, cn, chips, chip_stage, chips_map, chip_
             _pg464 := match (_pg459 != _pg462) {
               true => {
                 cap_error(((((("ERR_CAP_LAW2_SEALED_OVERWRITE: chip '" + _pg458) + "' already sealed at stage ") + int_to_str(_pg462)) + ", cannot redefine at stage ") + int_to_str(_pg459)))
-                nil
+                __pack(0, 0)
               }
               false => {
                 _pg463 := match (_pg458 != "Enum__$Tuple") {
                   true => {
                     cap_error((((("ERR_CAP_LAW1_DUPLICATE_CHIP: duplicate chip '" + _pg458) + "' across compilation units (stage ") + int_to_str(_pg459)) + ")"))
-                    nil
+                    __pack(0, 0)
                   }
-                  false => nil
+                  false => __pack(0, 0)
                 }
                 _pg463
               }
             }
             _pg464
           }
-          false => nil
+          false => __pack(0, 0)
         }
         map_set(chip_stage, _pg458, _pg459)
         map_set(chips_map, _pg458, _pg457)
@@ -1595,7 +1696,7 @@ cap_enforce_impl__loop_39(has_proof, ci, cn, chips, chip_stage, chips_map, chip_
   false => [has_proof, ci]
 }
 
-cap_enforce_impl__loop_38(ei, en, entries, chip_stage, chips_map, chip_io_in, all_exec, proof_paths) := match (ei < en) {
+cap_enforce_impl__loop_38(ei, en, entries, chip_stage, chips_map, chip_io_in, all_exec, proof_paths) @ ↑(↑(U₀)) := match (ei < en) {
   true => {
     _pg469 := vec_get(entries, ei)
     _pg470 := vec_get(_pg469, 0)
@@ -1604,36 +1705,35 @@ cap_enforce_impl__loop_38(ei, en, entries, chip_stage, chips_map, chip_io_in, al
     match is_nil(_pg472) {
       true => {
         cap_error((("cannot read source file '" + _pg470) + "'"))
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     _pg473 := cap_parse_file_chips(_pg470, _pg472)
     match cap_proof_has_opaque_hex_chips(_pg473) {
       true => {
         cap_error("ERR_LAW6_OPAQUE_SUBLANGUAGE: hex-encoded legacy spec chips (SpaceHdr__/TheoryHdr__/SpecCont__/SpecDef__/SpecRaw__/UsePath__) or opaque hex payloads are forbidden by Law 6")
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     _pg474 := vec_len(_pg473)
     _pg475 := cap_enforce_impl__loop_39(false, 0, _pg474, _pg473, chip_stage, chips_map, chip_io_in, all_exec, _pg471)
     _pg476 := vec_get(_pg475, 0)
-    _pg477 := (_pg471 && _pg476)
     vec_get(_pg475, 1)
-    match _pg477 {
+    match _pg476 {
       true => {
         vec_push(proof_paths, _pg470)
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     cap_enforce_impl__loop_38((ei + 1), en, entries, chip_stage, chips_map, chip_io_in, all_exec, proof_paths)
   }
   false => ei
 }
 
-cap_enforce_impl__loop_41(xi, xn, all_exec, target, chips_map, chip_stage, chip_io_in) := match (xi < xn) {
+cap_enforce_impl__loop_41(xi, xn, all_exec, target, chips_map, chip_stage, chip_io_in) @ ↑(↑(U₀)) := match (xi < xn) {
   true => {
     _pg478 := vec_get(all_exec, xi)
     _pg479 := vec_get(_pg478, 0)
@@ -1644,16 +1744,16 @@ cap_enforce_impl__loop_41(xi, xn, all_exec, target, chips_map, chip_stage, chip_
   false => xi
 }
 
-cap_enforce_impl(sources, runtime, target, run_proof_gate) := {
+cap_enforce_impl(sources, runtime, target, run_proof_gate) @ ↑(↑(U₀)) := {
   rt_begin_temp_allocations()
   _pg481 := vec_new()
   match (runtime != "") {
     true => {
       _pg482 := [runtime, false]
       vec_push(_pg481, _pg482)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg483 := vec_len(sources)
   cap_enforce_impl__loop_37(0, _pg483, _pg481, sources)
@@ -1678,18 +1778,40 @@ cap_enforce_impl(sources, runtime, target, run_proof_gate) := {
   match _pg493 {
     true => {
       cap_verify_embedded_proofs(_pg491)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   0
 }
 
-cap_enforce_sources(sources, runtime, target) := cap_enforce_impl(sources, runtime, target, true)
+cap_paths_include_core_loop(paths, i, n) @ ↑(↑(U₀)) := match (i < n) {
+  true => {
+    p := vec_get(paths, i)
+    match (((p == "compiler/lib/core.n") || (p == "./compiler/lib/core.n")) || str_ends_with(p, "/compiler/lib/core.n")) {
+      true => true
+      false => cap_paths_include_core_loop(paths, (i + 1), n)
+    }
+  }
+  false => false
+}
 
-cap_enforce_check_paths(paths) := cap_enforce_impl(paths, "", "check", false)
+cap_default_runtime_for_paths(paths, runtime) @ ↑(↑(U₀)) := match (runtime != "") {
+  true => runtime
+  false => match cap_paths_include_core_loop(paths, 0, vec_len(paths)) {
+    true => ""
+    false => match file_exists("compiler/lib/core.n") {
+      true => "compiler/lib/core.n"
+      false => ""
+    }
+  }
+}
 
-cap_write_elf_atomic(output, image) := {
+cap_enforce_sources(sources, runtime, target) @ ↑(↑(U₀)) := cap_enforce_impl(sources, cap_default_runtime_for_paths(sources, runtime), target, true)
+
+cap_enforce_check_paths(paths) @ ↑(↑(U₀)) := cap_enforce_impl(paths, cap_default_runtime_for_paths(paths, ""), "check", false)
+
+cap_write_elf_atomic(output, image) @ ↑(↑(U₀)) := {
   _pg494 := rt_process_id()
   _pg495 := ((output + ".cap.tmp.") + int_to_str(_pg494))
   _pg496 := write_file(_pg495, image)
@@ -1697,32 +1819,32 @@ cap_write_elf_atomic(output, image) := {
     true => {
       rt_unlink(_pg495)
       x86_error(("cannot write " + output))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg497 := rt_chmod_executable(_pg495)
   match !_pg497 {
     true => {
       rt_unlink(_pg495)
       x86_error((("cannot make " + output) + " executable"))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg498 := rt_rename(_pg495, output)
   match !_pg498 {
     true => {
       rt_unlink(_pg495)
       x86_error(("cannot publish " + output))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-cap_verify_bootstrap_cap(stage3_path) := {
+cap_verify_bootstrap_cap(stage3_path) @ ↑(↑(U₀)) := {
   _pg499 := [stage3_path, "check", "compiler/CAP.n"]
   _pg500 := rt_run_process(_pg499)
   match (_pg500 != 0) {
@@ -1738,7 +1860,7 @@ cap_verify_bootstrap_cap(stage3_path) := {
   }
 }
 
-cap_bootstrap_sources() := {
+cap_bootstrap_sources() @ ↑(U₀) := {
   _pg503 := vec_new()
   vec_push(_pg503, "language/lib/projection.n")
   vec_push(_pg503, "compiler/src/verifier.n")
@@ -1751,7 +1873,7 @@ cap_bootstrap_sources() := {
   _pg503
 }
 
-cap_skip_line_comment__loop_42(cur, n, src) := {
+cap_skip_line_comment__loop_42(cur, n, src) @ U₀ := {
   _pg504 := ((cur < n) && (str_byte_at(src, cur) != 10))
   match _pg504 {
     true => cap_skip_line_comment__loop_42((cur + 1), n, src)
@@ -1759,9 +1881,9 @@ cap_skip_line_comment__loop_42(cur, n, src) := {
   }
 }
 
-cap_skip_line_comment(src, pos, n) := cap_skip_line_comment__loop_42(pos, n, src)
+cap_skip_line_comment(src, pos, n) @ U₀ := cap_skip_line_comment__loop_42(pos, n, src)
 
-cap_skip_ws__loop_43(cur, going, n, src) := {
+cap_skip_ws__loop_43(cur, going, n, src) @ ↑(U₀) := {
   _pg505 := ((cur < n) && going)
   match _pg505 {
     true => {
@@ -1781,64 +1903,447 @@ cap_skip_ws__loop_43(cur, going, n, src) := {
   }
 }
 
-cap_skip_ws(src, pos, n) := {
+cap_skip_ws(src, pos, n) @ ↑(↑(U₀)) := {
   _pg510 := cap_skip_ws__loop_43(pos, true, n, src)
   _pg511 := vec_get(_pg510, 0)
   vec_get(_pg510, 1)
   _pg511
 }
 
-cap_is_6prim_ast_source(src) := {
-  _pg512 := str_len(src)
-  _pg513 := cap_skip_ws(src, 0, _pg512)
-  match ((_pg513 + 2) < _pg512) {
-    true => {
-      _pg514 := ((str_byte_at(src, _pg513) == 226) && (str_byte_at(src, (_pg513 + 1)) == 150))
-      _pg515 := (_pg514 && (str_byte_at(src, (_pg513 + 2)) == 184))
-      (_pg515 || false)
+cap_is_seal_at(src, pos, n) @ U₀ := match ((pos + 2) < n) {
+  true => {
+    _pg514 := ((str_byte_at(src, pos) == 226) && (str_byte_at(src, (pos + 1)) == 150))
+    _pg515 := (_pg514 && (str_byte_at(src, (pos + 2)) == 184))
+    (_pg515 || false)
+  }
+  false => false
+}
+
+cap_skip_quoted_str(src, pos, n) @ U₀ := match (pos >= n) {
+  true => -1
+  false => {
+    b := str_byte_at(src, pos)
+    match (b == 92) {
+      true => match ((pos + 1) >= n) {
+        true => -1
+        false => cap_skip_quoted_str(src, (pos + 2), n)
+      }
+      false => match (b == 34) {
+        true => (pos + 1)
+        false => cap_skip_quoted_str(src, (pos + 1), n)
+      }
     }
-    false => false
   }
 }
 
-cap_is_port_graph_or_ast_source(src) := {
-  _pg516 := pg_is_port_graph_source_raw(src)
-  match !_pg516 {
-    true => {
-      _pg517 := cap_is_6prim_ast_source(src)
-      match _pg517 {
-        true => true
-        false => _pg516
+cap_skip_balanced_braces(src, pos, n, depth) @ U₀ := match (depth <= 0) {
+  true => pos
+  false => match (pos >= n) {
+    true => -1
+    false => {
+      b := str_byte_at(src, pos)
+      match (b == 35) {
+        true => cap_skip_balanced_braces(src, cap_skip_line_comment(src, (pos + 1), n), n, depth)
+        false => match (b == 34) {
+          true => {
+            qend := cap_skip_quoted_str(src, (pos + 1), n)
+            match (qend < 0) {
+              true => -1
+              false => cap_skip_balanced_braces(src, qend, n, depth)
+            }
+          }
+          false => match (b == 123) {
+            true => cap_skip_balanced_braces(src, (pos + 1), n, (depth + 1))
+            false => match (b == 125) {
+              true => cap_skip_balanced_braces(src, (pos + 1), n, (depth - 1))
+              false => cap_skip_balanced_braces(src, (pos + 1), n, depth)
+            }
+          }
+        }
       }
     }
+  }
+}
+
+cap_find_open_brace(src, pos, n) @ ↑(↑(U₀)) := {
+  p := cap_skip_ws(src, pos, n)
+  match (p >= n) {
+    true => -1
+    false => {
+      b := str_byte_at(src, p)
+      match (b == 123) {
+        true => p
+        false => match (b == 34) {
+          true => {
+            qend := cap_skip_quoted_str(src, (p + 1), n)
+            match (qend < 0) {
+              true => -1
+              false => cap_find_open_brace(src, qend, n)
+            }
+          }
+          false => cap_find_open_brace(src, (p + 1), n)
+        }
+      }
+    }
+  }
+}
+
+cap_is_kw_boundary(src, pos, kw_len, n) @ U₀ := {
+  e := (pos + kw_len)
+  match (e >= n) {
+    true => true
+    false => {
+      b := str_byte_at(src, e)
+      is_alnum := (((b >= 48) && (b <= 57)) || (((b >= 65) && (b <= 90)) || (((b >= 97) && (b <= 122)) || (b == 95))))
+      !is_alnum
+    }
+  }
+}
+
+cap_find_6prim_tail_loop(src, pos, n) @ ↑(↑(U₀)) := {
+  p := cap_skip_ws(src, pos, n)
+  match (p >= n) {
+    true => -1
+    false => match cap_is_seal_at(src, p, n) {
+      true => p
+      false => match (cap_str_starts_at(src, p, "use") && cap_is_kw_boundary(src, p, 3, n)) {
+        true => {
+          q0 := cap_skip_ws(src, (p + 3), n)
+          match ((q0 >= n) || (str_byte_at(src, q0) != 34)) {
+            true => -1
+            false => {
+              q1 := cap_skip_quoted_str(src, (q0 + 1), n)
+              match (q1 < 0) {
+                true => -1
+                false => cap_find_6prim_tail_loop(src, q1, n)
+              }
+            }
+          }
+        }
+        false => {
+          is_space := (cap_str_starts_at(src, p, "space") && cap_is_kw_boundary(src, p, 5, n))
+          is_theory := (cap_str_starts_at(src, p, "theory") && cap_is_kw_boundary(src, p, 6, n))
+          match (is_space || is_theory) {
+            false => -1
+            true => {
+              kw_end := match is_space {
+                true => (p + 5)
+                false => (p + 6)
+              }
+              ob := cap_find_open_brace(src, kw_end, n)
+              match (ob < 0) {
+                true => -1
+                false => {
+                  cb := cap_skip_balanced_braces(src, (ob + 1), n, 1)
+                  match (cb < 0) {
+                    true => -1
+                    false => cap_find_6prim_tail_loop(src, cb, n)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+cap_find_6prim_tail_offset(src) @ ↑(↑(U₀)) := cap_find_6prim_tail_loop(src, 0, str_len(src))
+
+cap_has_6prim_ast_section(src) @ ↑(↑(U₀)) := (cap_find_6prim_tail_offset(src) >= 0)
+
+cap_is_6prim_ast_source(src) @ ↑(↑(U₀)) := {
+  _pg512 := str_len(src)
+  _pg513 := cap_skip_ws(src, 0, _pg512)
+  cap_is_seal_at(src, _pg513, _pg512)
+}
+
+cap_is_port_graph_or_ast_source(src) @ ↑(↑(U₀)) := {
+  _pg516 := pg_is_port_graph_source_raw(src)
+  match !_pg516 {
+    true => cap_has_6prim_ast_section(src)
     false => _pg516
   }
 }
 
-cap_parse_module(src) := {
-  _pg518 := cap_is_6prim_ast_source(src)
-  match _pg518 {
-    true => {
-      _pg519 := parse_ast(src)
-      _pg520 := map_get(_pg519, "ok")
-      match !_pg520 {
-        true => {
-          _pg521 := map_get(_pg519, "err")
-          pg_error(("[CHU - REFUTATION] " + _pg521))
-          nil
-        }
-        false => {
-          _pg522 := map_get(_pg519, "val")
-          _pg523 := emit_port_graph(_pg522)
-          pg_parse_module_raw(_pg523)
-        }
-      }
+cap_lin_make_port(pname, pol, univ) @ ↑(U₀) := {
+  p := map_new()
+  map_set(p, "name", pname)
+  map_set(p, "pol", pol)
+  map_set(p, "univ", univ)
+  p
+}
+
+cap_lin_make_wire(sn, sp, dn, dp) @ ↑(U₀) := {
+  w := map_new()
+  map_set(w, "sn", sn)
+  map_set(w, "sp", sp)
+  map_set(w, "dn", dn)
+  map_set(w, "dp", dp)
+  w
+}
+
+cap_lin_make_node(nid, op, arg, ins, outs) @ ↑(U₀) := {
+  nd := map_new()
+  map_set(nd, "id", nid)
+  map_set(nd, "op", op)
+  map_set(nd, "arg", arg)
+  map_set(nd, "ins", ins)
+  map_set(nd, "outs", outs)
+  nd
+}
+
+cap_lin_fresh_nid(seen_nids, prefix, box) @ ↑(↑(U₀)) := {
+  k := vec_get(box, 0)
+  vec_set(box, 0, (k + 1))
+  cand := (prefix + int_to_str(k))
+  match map_has(seen_nids, cand) {
+    true => cap_lin_fresh_nid(seen_nids, prefix, box)
+    false => {
+      map_set(seen_nids, cand, true)
+      cand
     }
-    false => pg_parse_module_raw(src)
   }
 }
 
-cap_bootstrap_publish_stage3(old_digest, stage3_bytes, stages, output, failure) := {
+cap_lin_collect_in_ports(ports, i, n, src_list, src_map) @ ↑(↑(U₀)) := match (i < n) {
+  true => {
+    pt := vec_get(ports, i)
+    pn := map_get(pt, "name")
+    key := ("$in." + pn)
+    match !map_has(src_map, key) {
+      true => {
+        entry := ["$in", pn, map_get(pt, "pol"), map_get(pt, "univ"), vec_new()]
+        map_set(src_map, key, entry)
+        vec_push(src_list, key)
+        __pack(0, 0)
+      }
+      false => __pack(0, 0)
+    }
+    cap_lin_collect_in_ports(ports, (i + 1), n, src_list, src_map)
+  }
+  false => i
+}
+
+cap_lin_collect_node_outs(nid, outs, j, m, src_list, src_map) @ ↑(↑(U₀)) := match (j < m) {
+  true => {
+    pt := vec_get(outs, j)
+    pn := map_get(pt, "name")
+    key := ((nid + ".") + pn)
+    match !map_has(src_map, key) {
+      true => {
+        entry := [nid, pn, map_get(pt, "pol"), map_get(pt, "univ"), vec_new()]
+        map_set(src_map, key, entry)
+        vec_push(src_list, key)
+        __pack(0, 0)
+      }
+      false => __pack(0, 0)
+    }
+    cap_lin_collect_node_outs(nid, outs, (j + 1), m, src_list, src_map)
+  }
+  false => j
+}
+
+cap_lin_collect_nodes(nodes, i, n, seen_nids, src_list, src_map) @ ↑(↑(U₀)) := match (i < n) {
+  true => {
+    nd := vec_get(nodes, i)
+    nid := map_get(nd, "id")
+    map_set(seen_nids, nid, true)
+    outs := map_get(nd, "outs")
+    cap_lin_collect_node_outs(nid, outs, 0, vec_len(outs), src_list, src_map)
+    cap_lin_collect_nodes(nodes, (i + 1), n, seen_nids, src_list, src_map)
+  }
+  false => i
+}
+
+cap_lin_bucket_wires(wires, i, n, src_map, extra_wires) @ ↑(↑(U₀)) := match (i < n) {
+  true => {
+    w := vec_get(wires, i)
+    key := ((map_get(w, "sn") + ".") + map_get(w, "sp"))
+    match map_has(src_map, key) {
+      true => {
+        entry := map_get(src_map, key)
+        vec_push(vec_get(entry, 4), w)
+        __pack(0, 0)
+      }
+      false => {
+        vec_push(extra_wires, w)
+        __pack(0, 0)
+      }
+    }
+    cap_lin_bucket_wires(wires, (i + 1), n, src_map, extra_wires)
+  }
+  false => i
+}
+
+cap_lin_dup_outs(j, m, pol, univ, outs) @ ↑(U₀) := match (j < m) {
+  true => {
+    vec_push(outs, cap_lin_make_port(("out" + int_to_str(j)), pol, univ))
+    cap_lin_dup_outs((j + 1), m, pol, univ, outs)
+  }
+  false => j
+}
+
+cap_lin_dup_wires(j, m, dup_id, consumers, new_wires) @ ↑(↑(U₀)) := match (j < m) {
+  true => {
+    cw := vec_get(consumers, j)
+    vec_push(new_wires, cap_lin_make_wire(dup_id, ("out" + int_to_str(j)), map_get(cw, "dn"), map_get(cw, "dp")))
+    cap_lin_dup_wires((j + 1), m, dup_id, consumers, new_wires)
+  }
+  false => j
+}
+
+cap_lin_emit_sources(src_list, i, n, src_map, nodes, seen_nids, box, new_wires) @ ↑(↑(U₀)) := match (i < n) {
+  true => {
+    key := vec_get(src_list, i)
+    entry := map_get(src_map, key)
+    sn := vec_get(entry, 0)
+    sp := vec_get(entry, 1)
+    pol := vec_get(entry, 2)
+    univ := vec_get(entry, 3)
+    consumers := vec_get(entry, 4)
+    m := vec_len(consumers)
+    match (m == 0) {
+      true => match (pol == "+") {
+        true => {
+          drop_id := cap_lin_fresh_nid(seen_nids, "lin_drop_", box)
+          drop_ins := [cap_lin_make_port("in0", pol, univ)]
+          drop_outs := vec_new()
+          vec_push(nodes, cap_lin_make_node(drop_id, "𝒩", "Drop", drop_ins, drop_outs))
+          vec_push(new_wires, cap_lin_make_wire(sn, sp, drop_id, "in0"))
+          __pack(0, 0)
+        }
+        false => __pack(0, 0)
+      }
+      false => match (m == 1) {
+        true => {
+          vec_push(new_wires, vec_get(consumers, 0))
+          __pack(0, 0)
+        }
+        false => {
+          dup_id := cap_lin_fresh_nid(seen_nids, "lin_dup_", box)
+          dup_ins := [cap_lin_make_port("in0", pol, univ)]
+          dup_outs := vec_new()
+          cap_lin_dup_outs(0, m, pol, univ, dup_outs)
+          vec_push(nodes, cap_lin_make_node(dup_id, "𝒩", ("Dup_" + int_to_str(m)), dup_ins, dup_outs))
+          vec_push(new_wires, cap_lin_make_wire(sn, sp, dup_id, "in0"))
+          cap_lin_dup_wires(0, m, dup_id, consumers, new_wires)
+          __pack(0, 0)
+        }
+      }
+    }
+    cap_lin_emit_sources(src_list, (i + 1), n, src_map, nodes, seen_nids, box, new_wires)
+  }
+  false => i
+}
+
+cap_lin_append_wires(ws, i, n, dst) @ ↑(↑(U₀)) := match (i < n) {
+  true => {
+    vec_push(dst, vec_get(ws, i))
+    cap_lin_append_wires(ws, (i + 1), n, dst)
+  }
+  false => i
+}
+
+cap_linearize_ast_chip(ch) @ ↑(↑(U₀)) := {
+  ins := map_get(ch, "ins")
+  nodes := map_get(ch, "nodes")
+  wires := map_get(ch, "wires")
+  seen_nids := map_new()
+  src_list := vec_new()
+  src_map := map_new()
+  cap_lin_collect_in_ports(ins, 0, vec_len(ins), src_list, src_map)
+  cap_lin_collect_nodes(nodes, 0, vec_len(nodes), seen_nids, src_list, src_map)
+  extra_wires := vec_new()
+  cap_lin_bucket_wires(wires, 0, vec_len(wires), src_map, extra_wires)
+  new_wires := vec_new()
+  box := [0]
+  cap_lin_emit_sources(src_list, 0, vec_len(src_list), src_map, nodes, seen_nids, box, new_wires)
+  cap_lin_append_wires(extra_wires, 0, vec_len(extra_wires), new_wires)
+  map_set(ch, "wires", new_wires)
+  0
+}
+
+cap_linearize_ast_chips__loop(chips, i, n) @ ↑(↑(U₀)) := match (i < n) {
+  true => {
+    cap_linearize_ast_chip(vec_get(chips, i))
+    cap_linearize_ast_chips__loop(chips, (i + 1), n)
+  }
+  false => i
+}
+
+cap_linearize_ast_chips(chips) @ ↑(↑(U₀)) := {
+  cap_linearize_ast_chips__loop(chips, 0, vec_len(chips))
+  chips
+}
+
+cap_check_ast_sibling_proof_smuggle_loop(chips, i, n) @ ↑(↑(U₀)) := match (i < n) {
+  true => {
+    r := sh_v2_check_exec_lit_and_smuggle(vec_get(chips, i), true)
+    match !map_get(r, "ok") {
+      true => {
+        pg_error(("[CHU - REFUTATION] " + map_get(r, "err")))
+        __pack(0, 0)
+      }
+      false => cap_check_ast_sibling_proof_smuggle_loop(chips, (i + 1), n)
+    }
+  }
+  false => i
+}
+
+cap_src_to_port_graph_text(src) @ ↑(↑(U₀)) := {
+  n := str_len(src)
+  first_tok := cap_skip_ws(src, 0, n)
+  off := cap_find_6prim_tail_offset(src)
+  match (off < 0) {
+    true => src
+    false => match (off == first_tok) {
+      true => {
+        _pg519 := parse_ast(src)
+        match !map_get(_pg519, "ok") {
+          true => {
+            pg_error(("[CHU - REFUTATION] " + map_get(_pg519, "err")))
+            ""
+          }
+          false => {
+            _pg522 := cap_linearize_ast_chips(map_get(_pg519, "val"))
+            emit_port_graph(_pg522)
+          }
+        }
+      }
+      false => {
+        proof_part := str_slice(src, 0, off)
+        ast_part := str_slice(src, off, n)
+        p_toks := tokenize_n(proof_part)
+        p_st := p_new(p_toks)
+        p_items := parse_program_unit(p_st, __pack(0, 0), "", false, [], false)
+        proof_pg := vec_get(pg_lift_program(p_items), 0)
+        r_ast := parse_ast(ast_part)
+        match !map_get(r_ast, "ok") {
+          true => {
+            pg_error(("[CHU - REFUTATION] " + map_get(r_ast, "err")))
+            ""
+          }
+          false => {
+            ast_raw_chips := map_get(r_ast, "val")
+            cap_check_ast_sibling_proof_smuggle_loop(ast_raw_chips, 0, vec_len(ast_raw_chips))
+            ast_lin := cap_linearize_ast_chips(ast_raw_chips)
+            ast_pg := emit_port_graph(ast_lin)
+            ((proof_pg + "\n") + ast_pg)
+          }
+        }
+      }
+    }
+  }
+}
+
+cap_parse_module(src) @ ↑(↑(U₀)) := match cap_has_6prim_ast_section(src) {
+  true => pg_parse_module_raw(cap_src_to_port_graph_text(src))
+  false => pg_parse_module_raw(src)
+}
+
+cap_bootstrap_publish_stage3(old_digest, stage3_bytes, stages, output, failure) @ ↑(↑(U₀)) := {
   _pg524 := sha256_hex(stage3_bytes)
   _pg525 := vec_get(stages, 2)
   _pg526 := cap_verify_bootstrap_cap(_pg525)
@@ -1854,21 +2359,21 @@ cap_bootstrap_publish_stage3(old_digest, stage3_bytes, stages, output, failure) 
   }
 }
 
-cap_filter_exec_items__loop_45(i, n, items, out) := match (i < n) {
+cap_filter_exec_items__loop_45(i, n, items, out) @ ↑(↑(U₀)) := match (i < n) {
   true => {
     _pg528 := vec_get(items, i)
     match _pg528 {
       TopEnum(_, _) => {
         vec_push(out, _pg528)
-        nil
+        __pack(0, 0)
       }
       _ => {
         _pg529 := match _pg528 {
           TopFn(_, _, _) => {
             vec_push(out, _pg528)
-            nil
+            __pack(0, 0)
           }
-          _ => nil
+          _ => __pack(0, 0)
         }
         _pg529
       }
@@ -1878,60 +2383,64 @@ cap_filter_exec_items__loop_45(i, n, items, out) := match (i < n) {
   false => i
 }
 
-cap_filter_exec_items(items) := {
+cap_filter_exec_items(items) @ ↑(↑(U₀)) := {
   _pg530 := vec_new()
   _pg531 := vec_len(items)
   cap_filter_exec_items__loop_45(0, _pg531, items, _pg530)
   _pg530
 }
 
-cap_load_mixed_program_items(sources, runtime, target) := {
+cap_load_mixed_program_items(sources, runtime, target) @ ↑(↑(U₀)) := {
   cap_enforce_sources(sources, runtime, target)
   _pg532 := load_mixed_program_items(sources, runtime)
   cap_filter_exec_items(_pg532)
 }
 
-cap_load_mixed_x86(sources, runtime) := cap_load_mixed_program_items(sources, runtime, "linux-x86_64")
+cap_load_mixed_x86(sources, runtime) @ ↑(↑(U₀)) := cap_load_mixed_program_items(sources, runtime, "linux-x86_64")
 
-cap_load_mixed_c(sources, runtime) := cap_load_mixed_program_items(sources, runtime, "c")
+cap_load_mixed_c(sources, runtime) @ ↑(↑(U₀)) := {
+  cap_enforce_sources(sources, cap_default_runtime_for_paths(sources, runtime), "c")
+  _pg532_c := load_mixed_program_items(sources, "")
+  cap_filter_exec_items(_pg532_c)
+}
 
-cap_strict_program_items_darwin(paths, runtime, mode) := {
+cap_strict_program_items_darwin(paths, runtime, mode) @ ↑(↑(U₀)) := {
   cap_enforce_sources(paths, runtime, "darwin")
   _pg533 := strict_program_items(paths, runtime, mode)
   cap_filter_exec_items(_pg533)
 }
 
-cap_strict_program_items_guest(paths, runtime, mode) := {
+cap_strict_program_items_guest(paths, runtime, mode) @ ↑(↑(U₀)) := {
   cap_enforce_sources(paths, runtime, "guest")
   _pg534 := strict_program_items(paths, runtime, mode)
   cap_filter_exec_items(_pg534)
 }
 
-cap_strict_program_items_hv(paths, runtime, mode) := {
+cap_strict_program_items_hv(paths, runtime, mode) @ ↑(↑(U₀)) := {
   cap_enforce_sources(paths, runtime, "hv-host")
   _pg535 := strict_program_items(paths, runtime, mode)
   cap_filter_exec_items(_pg535)
 }
 
-cap_strict_program_items_x86(paths, runtime, mode) := {
+cap_strict_program_items_x86(paths, runtime, mode) @ ↑(↑(U₀)) := {
   cap_enforce_sources(paths, runtime, "linux-x86_64")
   _pg536 := strict_program_items(paths, runtime, mode)
   cap_filter_exec_items(_pg536)
 }
 
-cap_strict_program_items_c(paths, runtime, mode) := {
-  cap_enforce_sources(paths, runtime, "c")
-  _pg537 := strict_program_items(paths, runtime, mode)
+cap_strict_program_items_c(paths, runtime, mode) @ ↑(↑(U₀)) := {
+  cap_enforce_sources(paths, cap_default_runtime_for_paths(paths, runtime), "c")
+  _pg537 := strict_program_items(paths, "", mode)
   cap_filter_exec_items(_pg537)
 }
 
-cap_check_inputs(paths, i, loaded, spaces, defs, data_reg, shared) := {
+cap_check_inputs(paths, i, loaded, spaces, defs, data_reg, shared) @ ↑(↑(U₀)) := {
   match (i == 0) {
     true => {
       cap_enforce_check_paths(paths)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   check_inputs(paths, i, loaded, spaces, defs, data_reg, shared)
 }

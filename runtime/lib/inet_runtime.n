@@ -1,35 +1,91 @@
-tag_free() := 0
+# N4 Parallel ⊗ Interaction-Net Runtime & Apple M4 Metal 3.1 Lowering
+#
+# Anchored strictly to Resource-Bounded Solomonoff Induction (runtime/N4.n),
+# the Modified CAP Theorem (compiler/CAP.n), and the Metal GPU Interaction-Net
+# Soundness Contract (compiler/lib/GpuInetContract.n), with zero axioms and
+# zero external non-N4 heuristics.
 
-tag_era() := 1
+use "runtime/N4.n"
 
-tag_con() := 2
+use "compiler/lib/GpuInetContract.n"
 
-tag_dup() := 3
+use "compiler/CAP.n"
 
-tag_num() := 4
+use "host/FUTAMURA.n"
 
-tag_chu_pos() := 5
-
-tag_chu_neg() := 6
-
-tag_wire() := 7
-
-bool_str(b) := match b {
-  true => "true"
-  false => "false"
+theory Inet_Runtime_Contract(stage 14) {
+  reflect ref_futamura from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
+  reflect ref_fut_law2 from Generalized_Futamura_Projections.law2_exclusive_host_io_stratification
+  reflect ref_ftn from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
+  reflect ref_n4 from N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem
+  reflect ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect ref_gpuinet from GpuInetContract.gpu_inet_contract_soundness
+  reflect ref_sparse from N4_Civilization_Speciation_HQ.sparse_vs_dense_attention_sos
+  reflect ref_mres from N4_Civilization_Speciation_HQ.multires_dual_slack_sos
+  reflect ref_pool_sos from GpuInet_Metal_Bounds_HQ.m4_node_pool_cap_sos
+  reflect ref_tg_sos from GpuInet_Metal_Bounds_HQ.m4_threadgroup_mem_sos
+  reflect ref_comm_eq from GpuInet_Metal_Bounds_HQ.inet_commutation_footprint_exact
+  record Inet_Runtime_Anchors : U(0) {
+    futamuraRoot : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"),
+    futamuraLaw2 : cad_prop("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"),
+    ftnRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
+    n4Root : cad_prop("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"),
+    capRoot : cad_prop("Modified_CAP_Theorem.modified_cap_theorem"),
+    gpuInetRoot : cad_prop("GpuInetContract.gpu_inet_contract_soundness"),
+    n4SparseSos : cad_prop("N4_Civilization_Speciation_HQ.sparse_vs_dense_attention_sos"),
+    n4MultiResSos : cad_prop("N4_Civilization_Speciation_HQ.multires_dual_slack_sos"),
+    metalPoolSos : cad_prop("GpuInet_Metal_Bounds_HQ.m4_node_pool_cap_sos"),
+    metalTgSos : cad_prop("GpuInet_Metal_Bounds_HQ.m4_threadgroup_mem_sos"),
+    commFootprint : cad_prop("GpuInet_Metal_Bounds_HQ.inet_commutation_footprint_exact")
+  }
+  theorem inet_runtime_tensor_parallel_lowering : Pi(Cap1 : NAlg.{0}) => Pi(Cap2 : NAlg.{0}) => Pi(A1 : NAlg.{0}) => Pi(B1 : NAlg.{0}) => Pi(A2 : NAlg.{0}) => Pi(B2 : NAlg.{0}) => Pi(Res1 : U(0)) => Pi(Res2 : U(0)) => Pi(Inv1 : U(0)) => Pi(Inv2 : U(0)) => Pi(io1 : CapChuIO.{0}(Cap1, A1, B1, Res1, Inv1)) => Pi(io2 : CapChuIO.{0}(Cap2, A2, B2, Res2, Inv2)) => Sig(_ : CapChuIO.{0}(ChuTensor.{0}(Cap1, Cap2), ChuTensor.{0}(A1, A2), ChuTensor.{0}(B1, B2), Sig(_ : Res1) => Res2, Sig(_ : Inv1) => Inv2)) => Sig(_ : Pi(c1 : NPos.{0}(Cap1)) => Pi(c2 : NPos.{0}(Cap2)) => Pi(a1 : NPos.{0}(A1)) => Pi(a2 : NPos.{0}(A2)) => Eq(Sig(_ : NPos.{0}(B1)) => NPos.{0}(B2), (fst(fst(io_tensor.{0}(Cap1, Cap2, A1, B1, A2, B2, Res1, Res2, Inv1, Inv2, io1, io2))))(dpair(dpair(c1, c2), dpair(a1, a2))), dpair((fst(fst(io1)))(dpair(c1, a1)), (fst(fst(io2)))(dpair(c2, a2))))) => Sig(_ : Pi(c1 : NPos.{0}(Cap1)) => Pi(a1 : NPos.{0}(A1)) => Pi(rB1 : NNeg.{0}(B1)) => Empty) => Pi(c2 : NPos.{0}(Cap2)) => Pi(a2 : NPos.{0}(A2)) => Pi(rB2 : NNeg.{0}(B2)) => Empty = tensor_parallel_lowering_sound.{0}
+  theorem inet_runtime_batch3_confluent : Pi(S : InetRuleSystem) => Pi(g : S.Net) => Pi(r1 : S.Redex) => Pi(r2 : S.Redex) => Pi(r3 : S.Redex) => Pi(_ : S.disjoint(r1, r2)) => Pi(_ : S.disjoint(r1, r3)) => Pi(_ : S.disjoint(r2, r3)) => Eq(S.Net, S.step(S.step(S.step(g, r1), r2), r3), S.step(S.step(S.step(g, r3), r2), r1)) = inet_parallel_batch3_confluent
+  theorem inet_runtime_confluent_semantics : Pi(S : InetRuleSystem) => Pi(g : S.Net) => Pi(trace1 : Pi(_ : Nat) => S.Redex) => Pi(trace2 : Pi(_ : Nat) => S.Redex) => Pi(h_disj : Pi(i : Nat) => Pi(j : Nat) => S.disjoint(trace1(i), trace2(j))) => Pi(m : Nat) => Pi(n : Nat) => Pi(_ : S.isNormal(inet_iter_steps(S, g, trace1, m))) => Pi(_ : S.isNormal(inet_iter_steps(S, g, trace2, n))) => Sig(_ : Eq(S.Net, inet_iter_steps(S, g, trace1, m), inet_iter_steps(S, g, trace2, n))) => Eq(S.Val, S.sem(inet_iter_steps(S, g, trace1, m)), S.sem(g)) = inet_confluent_traces_agree_on_semantics
+  theorem inet_runtime_no_infinite_reduction : Pi(S : InetRuleSystem) => Pi(g : S.Net) => Pi(trace : Pi(_ : Nat) => S.Redex) => Not.{0}(Pi(k : Nat) => S.isActive(inet_iter_steps(S, g, trace, k), trace(k))) = inet_no_infinite_active_reduction
+  theorem inet_runtime_traces_unique_nf : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(trace1 : Pi(_ : Nat) => S.Redex) => Pi(trace2 : Pi(_ : Nat) => S.Redex) => Pi(h_disj : Pi(i : Nat) => Pi(j : Nat) => S.disjoint(trace1(i), trace2(j))) => Pi(m : Nat) => Pi(n : Nat) => Pi(_ : S.isNormal(iter_steps(S, g, trace1, m))) => Pi(_ : S.isNormal(iter_steps(S, g, trace2, n))) => Eq(S.State, iter_steps(S, g, trace1, m), iter_steps(S, g, trace2, n)) = disjoint_traces_normal_form_unique
+  theorem inet_runtime_sealed_stage_zero_forgetting : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(step_stage : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal_all : Pi(t : Nat) => Pi(L : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, step_stage(t, L, u_st, k), L(u_st, k))) => Pi(n : Nat) => Pi(ledger0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_stage(K, V, n, step_stage, t0, ledger0, s, k), ledger0(s, k)) = sealed_stage_zero_forgetting_nat
+  theorem inet_runtime_pool_pi01_upgrade : Pi(pool_ok : Pi(_ : Nat) => Bool) => Pi(_ : DN.{0}(Pi(n : Nat) => Eq(Bool, pool_ok(n), btrue))) => Pi(n : Nat) => Eq(Bool, pool_ok(n), btrue) = metal_pool_invariant_pi01_upgrade
+  def Inet_Runtime_Obligations : U(3) = Sig(_ : Pi(Cap1 : NAlg.{0}) => Pi(Cap2 : NAlg.{0}) => Pi(A1 : NAlg.{0}) => Pi(B1 : NAlg.{0}) => Pi(A2 : NAlg.{0}) => Pi(B2 : NAlg.{0}) => Pi(Res1 : U(0)) => Pi(Res2 : U(0)) => Pi(Inv1 : U(0)) => Pi(Inv2 : U(0)) => Pi(io1 : CapChuIO.{0}(Cap1, A1, B1, Res1, Inv1)) => Pi(io2 : CapChuIO.{0}(Cap2, A2, B2, Res2, Inv2)) => Sig(_ : CapChuIO.{0}(ChuTensor.{0}(Cap1, Cap2), ChuTensor.{0}(A1, A2), ChuTensor.{0}(B1, B2), Sig(_ : Res1) => Res2, Sig(_ : Inv1) => Inv2)) => Sig(_ : Pi(c1 : NPos.{0}(Cap1)) => Pi(c2 : NPos.{0}(Cap2)) => Pi(a1 : NPos.{0}(A1)) => Pi(a2 : NPos.{0}(A2)) => Eq(Sig(_ : NPos.{0}(B1)) => NPos.{0}(B2), (fst(fst(io_tensor.{0}(Cap1, Cap2, A1, B1, A2, B2, Res1, Res2, Inv1, Inv2, io1, io2))))(dpair(dpair(c1, c2), dpair(a1, a2))), dpair((fst(fst(io1)))(dpair(c1, a1)), (fst(fst(io2)))(dpair(c2, a2))))) => Sig(_ : Pi(c1 : NPos.{0}(Cap1)) => Pi(a1 : NPos.{0}(A1)) => Pi(rB1 : NNeg.{0}(B1)) => Empty) => Pi(c2 : NPos.{0}(Cap2)) => Pi(a2 : NPos.{0}(A2)) => Pi(rB2 : NNeg.{0}(B2)) => Empty) => Sig(_ : Pi(S : InetRuleSystem) => Pi(g : S.Net) => Pi(r1 : S.Redex) => Pi(r2 : S.Redex) => Pi(r3 : S.Redex) => Pi(_ : S.disjoint(r1, r2)) => Pi(_ : S.disjoint(r1, r3)) => Pi(_ : S.disjoint(r2, r3)) => Eq(S.Net, S.step(S.step(S.step(g, r1), r2), r3), S.step(S.step(S.step(g, r3), r2), r1))) => Sig(_ : Pi(S : InetRuleSystem) => Pi(g : S.Net) => Pi(trace1 : Pi(_ : Nat) => S.Redex) => Pi(trace2 : Pi(_ : Nat) => S.Redex) => Pi(h_disj : Pi(i : Nat) => Pi(j : Nat) => S.disjoint(trace1(i), trace2(j))) => Pi(m : Nat) => Pi(n : Nat) => Pi(_ : S.isNormal(inet_iter_steps(S, g, trace1, m))) => Pi(_ : S.isNormal(inet_iter_steps(S, g, trace2, n))) => Sig(_ : Eq(S.Net, inet_iter_steps(S, g, trace1, m), inet_iter_steps(S, g, trace2, n))) => Eq(S.Val, S.sem(inet_iter_steps(S, g, trace1, m)), S.sem(g))) => Sig(_ : Pi(S : InetRuleSystem) => Pi(g : S.Net) => Pi(trace : Pi(_ : Nat) => S.Redex) => Not.{0}(Pi(k : Nat) => S.isActive(inet_iter_steps(S, g, trace, k), trace(k)))) => Sig(_ : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(trace1 : Pi(_ : Nat) => S.Redex) => Pi(trace2 : Pi(_ : Nat) => S.Redex) => Pi(h_disj : Pi(i : Nat) => Pi(j : Nat) => S.disjoint(trace1(i), trace2(j))) => Pi(m : Nat) => Pi(n : Nat) => Pi(_ : S.isNormal(iter_steps(S, g, trace1, m))) => Pi(_ : S.isNormal(iter_steps(S, g, trace2, n))) => Eq(S.State, iter_steps(S, g, trace1, m), iter_steps(S, g, trace2, n))) => Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(step_stage : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal_all : Pi(t : Nat) => Pi(L : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, step_stage(t, L, u_st, k), L(u_st, k))) => Pi(n : Nat) => Pi(ledger0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_stage(K, V, n, step_stage, t0, ledger0, s, k), ledger0(s, k))) => Pi(pool_ok : Pi(_ : Nat) => Bool) => Pi(_ : DN.{0}(Pi(n : Nat) => Eq(Bool, pool_ok(n), btrue))) => Pi(n : Nat) => Eq(Bool, pool_ok(n), btrue)
+  unconditional theorem inet_runtime_contract_soundness : Sig(_ : Inet_Runtime_Anchors) => Inet_Runtime_Obligations = dpair(Inet_Runtime_Anchors { futamuraRoot = cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"), futamuraLaw2 = cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"), ftnRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), n4Root = cad_wit("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"), capRoot = cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), gpuInetRoot = cad_wit("GpuInetContract.gpu_inet_contract_soundness"), n4SparseSos = cad_wit("N4_Civilization_Speciation_HQ.sparse_vs_dense_attention_sos"), n4MultiResSos = cad_wit("N4_Civilization_Speciation_HQ.multires_dual_slack_sos"), metalPoolSos = cad_wit("GpuInet_Metal_Bounds_HQ.m4_node_pool_cap_sos"), metalTgSos = cad_wit("GpuInet_Metal_Bounds_HQ.m4_threadgroup_mem_sos"), commFootprint = cad_wit("GpuInet_Metal_Bounds_HQ.inet_commutation_footprint_exact") }, dpair(inet_runtime_tensor_parallel_lowering, dpair(inet_runtime_batch3_confluent, dpair(inet_runtime_confluent_semantics, dpair(inet_runtime_no_infinite_reduction, dpair(inet_runtime_traces_unique_nf, dpair(inet_runtime_sealed_stage_zero_forgetting, inet_runtime_pool_pi01_upgrade)))))))
+  probe_paradox inet_runtime_undisjoint_commute_blocked : Pi(S : InetRuleSystem) => Pi(g : S.Net) => Pi(r1 : S.Redex) => Pi(r2 : S.Redex) => Eq(S.Net, S.step(S.step(g, r1), r2), S.step(S.step(g, r2), r1)) = lam(S) => lam(g) => lam(r1) => lam(r2) => refl
+  probe_paradox inet_runtime_forged_nf_blocked : Pi(S : InetRuleSystem) => Pi(g : S.Net) => S.isNormal(g) = lam(S) => lam(g) => g
+  probe_paradox inet_runtime_same_stage_overwrite_blocked : Pi(s : Nat) => LT(s, s) = lam(s) => dpair(zero, refl)
+  probe_paradox inet_runtime_girard_blocked.{u} : U(u) = U(u)
+  probe_lob inet_runtime_lob_stage14_blocked from Inet_Runtime_Contract.inet_runtime_contract_soundness
 }
 
-presence_str(path) := {
+tag_free() @ U₀ := 0
+
+tag_era() @ U₀ := 1
+
+tag_con() @ U₀ := 2
+
+tag_dup() @ U₀ := 3
+
+tag_num() @ U₀ := 4
+
+tag_chu_pos() @ U₀ := 5
+
+tag_chu_neg() @ U₀ := 6
+
+tag_wire() @ U₀ := 7
+
+bool_str(b) @ U₀ := match b {
+  true => "true"
+  _ => "false"
+}
+
+presence_str(path) @ ↑↑(U₀) := {
   _pg0 := file_exists(path)
   match _pg0 {
     true => "OK"
-    false => "MISSING"
+    _ => "MISSING"
   }
 }
 
-pool_fill(pool, rem) := match (rem <= 0) {
+pool_fill(pool, rem) @ ↑↑(U₀) := match (rem <= 0) {
   true => pool
-  false => {
+  _ => {
     vec_push(pool, 0)
     vec_push(pool, 0)
     vec_push(pool, 0)
@@ -38,12 +94,12 @@ pool_fill(pool, rem) := match (rem <= 0) {
   }
 }
 
-pool_new(cap) := {
+pool_new(cap) @ ↑↑(U₀) := {
   _pg1 := vec_new()
   pool_fill(_pg1, cap)
 }
 
-stats_new(init_cursor) := {
+stats_new(init_cursor) @ ↑↑(U₀) := {
   _pg2 := vec_new()
   vec_push(_pg2, 0)
   vec_push(_pg2, 0)
@@ -56,12 +112,12 @@ stats_new(init_cursor) := {
   _pg2
 }
 
-stat_inc(stats, idx, delta) := {
+stat_inc(stats, idx, delta) @ ↑↑(U₀) := {
   _pg3 := vec_get(stats, idx)
   vec_set(stats, idx, (_pg3 + delta))
 }
 
-node_set(pool, idx, tag, label, p1, p2) := {
+node_set(pool, idx, tag, label, p1, p2) @ ↑↑(U₀) := {
   _pg4 := (idx * 4)
   vec_set(pool, _pg4, tag)
   vec_set(pool, (_pg4 + 1), label)
@@ -70,31 +126,31 @@ node_set(pool, idx, tag, label, p1, p2) := {
   idx
 }
 
-node_free(pool, idx) := node_set(pool, idx, 0, 0, 0, 0)
+node_free(pool, idx) @ ↑↑(U₀) := node_set(pool, idx, 0, 0, 0, 0)
 
-node_tag(pool, idx) := vec_get(pool, (idx * 4))
+node_tag(pool, idx) @ ↑↑(U₀) := vec_get(pool, (idx * 4))
 
-node_label(pool, idx) := vec_get(pool, ((idx * 4) + 1))
+node_label(pool, idx) @ ↑↑(U₀) := vec_get(pool, ((idx * 4) + 1))
 
-node_p1(pool, idx) := vec_get(pool, ((idx * 4) + 2))
+node_p1(pool, idx) @ ↑↑(U₀) := vec_get(pool, ((idx * 4) + 2))
 
-node_p2(pool, idx) := vec_get(pool, ((idx * 4) + 3))
+node_p2(pool, idx) @ ↑↑(U₀) := vec_get(pool, ((idx * 4) + 3))
 
-pool_alloc(pool, stats, cap, tag, label, p1, p2) := {
+pool_alloc(pool, stats, cap, tag, label, p1, p2) @ ↑↑(U₀) := {
   _pg5 := vec_get(stats, 6)
   match (_pg5 >= cap) {
     true => {
       stat_inc(stats, 5, 1)
       0
     }
-    false => {
+    _ => {
       vec_set(stats, 6, (_pg5 + 1))
       node_set(pool, _pg5, tag, label, p1, p2)
     }
   }
 }
 
-redex_push(bag, stats, a, b) := {
+redex_push(bag, stats, a, b) @ ↑↑(U₀) := {
   _pg6 := ((a > 0) && (b > 0))
   match _pg6 {
     true => {
@@ -103,11 +159,11 @@ redex_push(bag, stats, a, b) := {
       stat_inc(stats, 7, 1)
       1
     }
-    false => 0
+    _ => 0
   }
 }
 
-inet_erase_children(pool, out_bag, stats, cap, xtag, xp1, xp2) := {
+inet_erase_children(pool, out_bag, stats, cap, xtag, xp1, xp2) @ ↑↑(U₀) := {
   _pg7 := ((xtag == tag_con()) || (xtag == tag_dup()))
   match _pg7 {
     true => {
@@ -117,7 +173,7 @@ inet_erase_children(pool, out_bag, stats, cap, xtag, xp1, xp2) := {
           stat_inc(stats, 5, 1)
           0
         }
-        false => {
+        _ => {
           _pg9 := pool_alloc(pool, stats, cap, tag_era(), 0, 0, 0)
           _pg10 := pool_alloc(pool, stats, cap, tag_era(), 0, 0, 0)
           redex_push(out_bag, stats, _pg9, xp1)
@@ -126,11 +182,11 @@ inet_erase_children(pool, out_bag, stats, cap, xtag, xp1, xp2) := {
         }
       }
     }
-    false => 0
+    _ => 0
   }
 }
 
-inet_step_pair(pool, out_bag, stats, cap, a, b) := {
+inet_step_pair(pool, out_bag, stats, cap, a, b) @ ↑↑(U₀) := {
   _pg11 := ((a <= 0) || (b <= 0))
   _pg12 := (_pg11 || (a >= cap))
   _pg13 := (_pg12 || (b >= cap))
@@ -139,7 +195,7 @@ inet_step_pair(pool, out_bag, stats, cap, a, b) := {
       stat_inc(stats, 5, 1)
       0
     }
-    false => {
+    _ => {
       _pg14 := node_tag(pool, a)
       _pg15 := node_label(pool, a)
       _pg16 := node_p1(pool, a)
@@ -156,18 +212,18 @@ inet_step_pair(pool, out_bag, stats, cap, a, b) := {
               _pg23 := node_free(pool, a)
               _pg23
             }
-            false => 0
+            _ => 0
           }
           match (_pg18 == tag_era()) {
             true => {
               _pg24 := node_free(pool, b)
               _pg24
             }
-            false => 0
+            _ => 0
           }
           0
         }
-        false => {
+        _ => {
           _pg25 := ((_pg14 == tag_era()) || (_pg18 == tag_era()))
           match _pg25 {
             true => {
@@ -177,14 +233,14 @@ inet_step_pair(pool, out_bag, stats, cap, a, b) := {
               stat_inc(stats, 3, 1)
               match (_pg14 == tag_era()) {
                 true => inet_erase_children(pool, out_bag, stats, cap, _pg18, _pg21, _pg22)
-                false => inet_erase_children(pool, out_bag, stats, cap, _pg14, _pg16, _pg17)
+                _ => inet_erase_children(pool, out_bag, stats, cap, _pg14, _pg16, _pg17)
               }
             }
-            false => {
+            _ => {
               _pg26 := ((_pg14 == tag_chu_pos()) && (_pg18 == tag_chu_neg()))
               _pg28 := match _pg26 {
                 true => true
-                false => {
+                _ => {
                   _pg27 := ((_pg14 == tag_chu_neg()) && (_pg18 == tag_chu_pos()))
                   _pg27
                 }
@@ -197,14 +253,14 @@ inet_step_pair(pool, out_bag, stats, cap, a, b) := {
                   stat_inc(stats, 4, 1)
                   1
                 }
-                false => {
+                _ => {
                   _pg29 := ((_pg14 == tag_con()) || (_pg14 == tag_dup()))
                   _pg31 := match _pg29 {
                     true => {
                       _pg30 := ((_pg18 == tag_con()) || (_pg18 == tag_dup()))
                       _pg30
                     }
-                    false => false
+                    _ => false
                   }
                   match _pg31 {
                     true => {
@@ -219,14 +275,14 @@ inet_step_pair(pool, out_bag, stats, cap, a, b) := {
                           redex_push(out_bag, stats, _pg17, _pg22)
                           1
                         }
-                        false => {
+                        _ => {
                           _pg33 := vec_get(stats, 6)
                           match ((_pg33 + 4) > cap) {
                             true => {
                               stat_inc(stats, 5, 1)
                               0
                             }
-                            false => {
+                            _ => {
                               node_free(pool, a)
                               node_free(pool, b)
                               _pg34 := (_pg33 + 1)
@@ -249,7 +305,7 @@ inet_step_pair(pool, out_bag, stats, cap, a, b) := {
                         }
                       }
                     }
-                    false => 0
+                    _ => 0
                   }
                 }
               }
@@ -261,9 +317,9 @@ inet_step_pair(pool, out_bag, stats, cap, a, b) := {
   }
 }
 
-inet_batch_fwd(pool, in_bag, out_bag, stats, cap, idx, count) := match (idx >= count) {
+inet_batch_fwd(pool, in_bag, out_bag, stats, cap, idx, count) @ ↑↑(U₀) := match (idx >= count) {
   true => 0
-  false => {
+  _ => {
     _pg37 := vec_get(in_bag, (idx * 2))
     _pg38 := vec_get(in_bag, ((idx * 2) + 1))
     inet_step_pair(pool, out_bag, stats, cap, _pg37, _pg38)
@@ -271,9 +327,9 @@ inet_batch_fwd(pool, in_bag, out_bag, stats, cap, idx, count) := match (idx >= c
   }
 }
 
-inet_batch_rev(pool, in_bag, out_bag, stats, cap, idx) := match (idx < 0) {
+inet_batch_rev(pool, in_bag, out_bag, stats, cap, idx) @ ↑↑(U₀) := match (idx < 0) {
   true => 0
-  false => {
+  _ => {
     _pg39 := vec_get(in_bag, (idx * 2))
     _pg40 := vec_get(in_bag, ((idx * 2) + 1))
     inet_step_pair(pool, out_bag, stats, cap, _pg39, _pg40)
@@ -281,13 +337,13 @@ inet_batch_rev(pool, in_bag, out_bag, stats, cap, idx) := match (idx < 0) {
   }
 }
 
-inet_reduce_loop(pool, bag, stats, cap, reverse_mode, max_rounds) := {
+inet_reduce_loop(pool, bag, stats, cap, reverse_mode, max_rounds) @ ↑↑(U₀) := {
   _pg41 := vec_len(bag)
   _pg42 := (_pg41 / 2)
   _pg43 := ((_pg42 <= 0) || (max_rounds <= 0))
   match _pg43 {
     true => stats
-    false => {
+    _ => {
       _pg44 := vec_new()
       vec_set(stats, 7, 0)
       match reverse_mode {
@@ -295,7 +351,7 @@ inet_reduce_loop(pool, bag, stats, cap, reverse_mode, max_rounds) := {
           _pg45 := inet_batch_rev(pool, bag, _pg44, stats, cap, (_pg42 - 1))
           _pg45
         }
-        false => {
+        _ => {
           _pg46 := inet_batch_fwd(pool, bag, _pg44, stats, cap, 0, _pg42)
           _pg46
         }
@@ -305,28 +361,28 @@ inet_reduce_loop(pool, bag, stats, cap, reverse_mode, max_rounds) := {
   }
 }
 
-node_mix_u64(t, l, hp1, hp2) := {
+node_mix_u64(t, l, hp1, hp2) @ U₀ := {
   _pg47 := u64_bxor(u64_add(u64_mul(t, 2654435761), u64_mul(l, 2246822519)), u64_add(u64_add(u64_mul(hp1, 3266489917), u64_mul(hp2, 668265263)), 374761393))
   u64_bxor(_pg47, u64_shr(_pg47, 16))
 }
 
-pool_hash_scan(pool, idx, limit, acc_xor, live_cnt) := match (idx >= limit) {
+pool_hash_scan(pool, idx, limit, acc_xor, live_cnt) @ ↑↑(U₀) := match (idx >= limit) {
   true => [acc_xor, live_cnt]
-  false => {
+  _ => {
     _pg48 := node_tag(pool, idx)
     match (_pg48 == tag_free()) {
       true => pool_hash_scan(pool, (idx + 1), limit, acc_xor, live_cnt)
-      false => {
+      _ => {
         _pg49 := node_label(pool, idx)
         _pg50 := node_p1(pool, idx)
         _pg51 := node_p2(pool, idx)
         _pg52 := match (_pg50 > 0) {
           true => 1
-          false => 0
+          _ => 0
         }
         _pg53 := match (_pg51 > 0) {
           true => 1
-          false => 0
+          _ => 0
         }
         pool_hash_scan(pool, (idx + 1), limit, u64_bxor(acc_xor, node_mix_u64(_pg48, _pg49, _pg52, _pg53)), (live_cnt + 1))
       }
@@ -334,7 +390,7 @@ pool_hash_scan(pool, idx, limit, acc_xor, live_cnt) := match (idx >= limit) {
   }
 }
 
-run_scenario_annihilate() := {
+run_scenario_annihilate() @ ↑↑(U₀) := {
   _pg54 := pool_new(64)
   _pg55 := stats_new(1)
   _pg56 := pool_alloc(_pg54, _pg55, 64, tag_num(), 11, 0, 0)
@@ -354,14 +410,14 @@ run_scenario_annihilate() := {
       _pg66 := vec_get(_pg55, 5)
       (_pg66 == 0)
     }
-    false => false
+    _ => false
   }
   _pg69 := match _pg67 {
     true => {
       _pg68 := vec_get(_pg64, 1)
       (_pg68 == 4)
     }
-    false => false
+    _ => false
   }
   _pg70 := vec_get(_pg55, 0)
   _pg71 := vec_get(_pg55, 1)
@@ -371,7 +427,7 @@ run_scenario_annihilate() := {
   _pg69
 }
 
-run_scenario_commute() := {
+run_scenario_commute() @ ↑↑(U₀) := {
   _pg74 := pool_new(64)
   _pg75 := stats_new(1)
   _pg76 := pool_alloc(_pg74, _pg75, 64, tag_era(), 0, 0, 0)
@@ -391,21 +447,21 @@ run_scenario_commute() := {
       _pg86 := vec_get(_pg75, 3)
       (_pg86 >= 4)
     }
-    false => false
+    _ => false
   }
   _pg89 := match _pg87 {
     true => {
       _pg88 := vec_get(_pg75, 5)
       (_pg88 == 0)
     }
-    false => false
+    _ => false
   }
   _pg91 := match _pg89 {
     true => {
       _pg90 := vec_get(_pg84, 1)
       (_pg90 == 0)
     }
-    false => false
+    _ => false
   }
   _pg92 := vec_get(_pg75, 0)
   _pg93 := vec_get(_pg75, 2)
@@ -416,7 +472,7 @@ run_scenario_commute() := {
   _pg91
 }
 
-run_scenario_erasure() := {
+run_scenario_erasure() @ ↑↑(U₀) := {
   _pg97 := pool_new(64)
   _pg98 := stats_new(1)
   _pg99 := pool_alloc(_pg97, _pg98, 64, tag_num(), 7, 0, 0)
@@ -434,14 +490,14 @@ run_scenario_erasure() := {
       _pg107 := vec_get(_pg98, 5)
       (_pg107 == 0)
     }
-    false => false
+    _ => false
   }
   _pg110 := match _pg108 {
     true => {
       _pg109 := vec_get(_pg105, 1)
       (_pg109 == 0)
     }
-    false => false
+    _ => false
   }
   _pg111 := vec_get(_pg98, 0)
   _pg112 := vec_get(_pg98, 3)
@@ -451,7 +507,7 @@ run_scenario_erasure() := {
   _pg110
 }
 
-run_scenario_chu() := {
+run_scenario_chu() @ ↑↑(U₀) := {
   _pg115 := pool_new(64)
   _pg116 := stats_new(1)
   _pg117 := pool_alloc(_pg115, _pg116, 64, tag_chu_pos(), 42, 0, 0)
@@ -467,14 +523,14 @@ run_scenario_chu() := {
       _pg123 := vec_get(_pg116, 5)
       (_pg123 == 0)
     }
-    false => false
+    _ => false
   }
   _pg126 := match _pg124 {
     true => {
       _pg125 := vec_get(_pg121, 1)
       (_pg125 == 0)
     }
-    false => false
+    _ => false
   }
   _pg127 := vec_get(_pg116, 0)
   _pg128 := vec_get(_pg116, 4)
@@ -484,7 +540,7 @@ run_scenario_chu() := {
   _pg126
 }
 
-run_confluence_trial(reverse_mode) := {
+run_confluence_trial(reverse_mode) @ ↑↑(U₀) := {
   _pg131 := pool_new(128)
   _pg132 := stats_new(1)
   _pg133 := pool_alloc(_pg131, _pg132, 128, tag_num(), 101, 0, 0)
@@ -515,7 +571,7 @@ run_confluence_trial(reverse_mode) := {
   [_pg150, _pg151, _pg152, _pg153]
 }
 
-run_scenario_confluence() := {
+run_scenario_confluence() @ ↑↑(U₀) := {
   _pg154 := run_confluence_trial(false)
   _pg155 := run_confluence_trial(true)
   _pg156 := vec_get(_pg154, 0)
@@ -531,20 +587,20 @@ run_scenario_confluence() := {
       _pg164 := vec_get(_pg154, 3)
       (_pg164 == 0)
     }
-    false => false
+    _ => false
   }
   _pg167 := match _pg165 {
     true => {
       _pg166 := vec_get(_pg155, 3)
       (_pg166 == 0)
     }
-    false => false
+    _ => false
   }
   print(((((((((("[eval] confluence_diamond_3  fwd_hash=" + int_to_str(_pg156)) + " rev_hash=") + int_to_str(_pg157)) + " live=") + int_to_str(_pg158)) + " rewrites=") + int_to_str(_pg161)) + " CONFLUENCE_VERIFIED=") + bool_str(_pg167)))
   _pg167
 }
 
-cmd_eval() := {
+cmd_eval() @ ↑↑(U₀) := {
   _pg168 := run_scenario_annihilate()
   _pg169 := run_scenario_commute()
   _pg170 := (_pg168 && _pg169)
@@ -559,16 +615,16 @@ cmd_eval() := {
       print("ALL_INET_EVAL_PASS")
       0
     }
-    false => {
+    _ => {
       eprint("INET_EVAL_FAILED")
       1
     }
   }
 }
 
-bench_seed_pairs(pool, bag, stats, cap, rem) := match (rem <= 0) {
+bench_seed_pairs(pool, bag, stats, cap, rem) @ ↑↑(U₀) := match (rem <= 0) {
   true => 0
-  false => {
+  _ => {
     _pg177 := pool_alloc(pool, stats, cap, tag_con(), 0, 0, 0)
     _pg178 := pool_alloc(pool, stats, cap, tag_con(), 0, 0, 0)
     redex_push(bag, stats, _pg177, _pg178)
@@ -576,10 +632,10 @@ bench_seed_pairs(pool, bag, stats, cap, rem) := match (rem <= 0) {
   }
 }
 
-cmd_bench(n_pairs) := {
+cmd_bench(n_pairs) @ ↑↑(U₀) := {
   _pg179 := match (n_pairs <= 0) {
     true => 10000
-    false => n_pairs
+    _ => n_pairs
   }
   _pg180 := ((_pg179 * 2) + 16)
   _pg181 := pool_new(_pg180)
@@ -598,15 +654,15 @@ cmd_bench(n_pairs) := {
   0
 }
 
-join_lines(lines, idx, n, acc) := match (idx >= n) {
+join_lines(lines, idx, n, acc) @ ↑↑(U₀) := match (idx >= n) {
   true => acc
-  false => {
+  _ => {
     _pg191 := vec_get(lines, idx)
     join_lines(lines, (idx + 1), n, ((acc + _pg191) + "\n"))
   }
 }
 
-push_metal_header(ls) := {
+push_metal_header(ls) @ ↑↑(U₀) := {
   vec_push(ls, "// Auto-generated by Pure-N3 Apple M4 Metal Interaction-Net Runtime")
   vec_push(ls, "// Formally verified by compiler/lib/GpuInetContract.n (Stage 11, zero axioms)")
   vec_push(ls, "#include <metal_stdlib>")
@@ -669,7 +725,7 @@ push_metal_header(ls) := {
   ls
 }
 
-push_metal_step_kernel(ls) := {
+push_metal_step_kernel(ls) @ ↑↑(U₀) := {
   vec_push(ls, "kernel void n3_inet_step(")
   vec_push(ls, "    device InetNode*        pool      [[buffer(0)]],")
   vec_push(ls, "    device const RedexPair* in_redex  [[buffer(1)]],")
@@ -758,7 +814,7 @@ push_metal_step_kernel(ls) := {
   ls
 }
 
-push_metal_hash_kernel(ls) := {
+push_metal_hash_kernel(ls) @ ↑↑(U₀) := {
   vec_push(ls, "kernel void n3_inet_hash(")
   vec_push(ls, "    device const InetNode* pool      [[buffer(0)]],")
   vec_push(ls, "    device atomic_uint*    out_hash  [[buffer(1)]],")
@@ -791,7 +847,7 @@ push_metal_hash_kernel(ls) := {
   ls
 }
 
-metal_shader_source() := {
+metal_shader_source() @ ↑↑(U₀) := {
   _pg192 := vec_new()
   push_metal_header(_pg192)
   push_metal_step_kernel(_pg192)
@@ -800,7 +856,7 @@ metal_shader_source() := {
   join_lines(_pg192, 0, _pg193, "")
 }
 
-cmd_emit_metal(args) := {
+cmd_emit_metal(args) @ ↑↑(U₀) := {
   _pg194 := metal_shader_source()
   _pg195 := vec_len(args)
   _pg197 := match (_pg195 >= 4) {
@@ -808,7 +864,7 @@ cmd_emit_metal(args) := {
       _pg196 := vec_get(args, 2)
       (_pg196 == "-o")
     }
-    false => false
+    _ => false
   }
   match _pg197 {
     true => {
@@ -817,28 +873,28 @@ cmd_emit_metal(args) := {
       print((((("[metal] wrote " + _pg198) + " (") + int_to_str(str_len(_pg194))) + " bytes)"))
       0
     }
-    false => {
+    _ => {
       write_stdout_raw(_pg194)
       0
     }
   }
 }
 
-cmd_compile_metal(args) := {
+cmd_compile_metal(args) @ ↑↑(U₀) := {
   _pg199 := vec_len(args)
   _pg201 := match (_pg199 >= 4) {
     true => {
       _pg200 := vec_get(args, 2)
       (_pg200 == "-o")
     }
-    false => false
+    _ => false
   }
   _pg203 := match _pg201 {
     true => {
       _pg202 := vec_get(args, 3)
       _pg202
     }
-    false => "build/n3_inet.metallib"
+    _ => "build/n3_inet.metallib"
   }
   _pg204 := rt_process_id()
   _pg205 := metal_shader_source()
@@ -859,13 +915,13 @@ cmd_compile_metal(args) := {
           print(("[metal] METAL_COMPILE_OK -> " + _pg203))
           0
         }
-        false => {
+        _ => {
           eprint(("[metal] xcrun metallib link failed rc=" + int_to_str(_pg212)))
           _pg212
         }
       }
     }
-    false => {
+    _ => {
       rt_unlink(_pg207)
       eprint(("[metal] xcrun metal compilation failed rc=" + int_to_str(_pg210)))
       _pg210
@@ -873,7 +929,7 @@ cmd_compile_metal(args) := {
   }
 }
 
-cmd_status() := {
+cmd_status() @ ↑↑(U₀) := {
   print("N3 Apple M4 Metal Interaction-Net GPU Runtime (0-dylib ARM64 Mach-O)")
   _pg213 := presence_str("compiler/lib/GpuInetContract.n")
   print((("  contract   : compiler/lib/GpuInetContract.n [" + _pg213) + "]"))
@@ -884,27 +940,21 @@ cmd_status() := {
   0
 }
 
-inet_usage() := {
-  print("N3 Apple M4 Metal Interaction-Net Runtime (0-dylib pure N3)")
-  print("Usage: build/n3-gpu-inet <command> [args...]")
-  print("  status                     Show contract, target, and rule status")
-  print("  eval                       Run interaction-net & confluence verification suite")
-  print("  bench [N]                  Benchmark N parallel interaction-net reductions")
-  print("  emit-metal [-o <file>]     Emit Apple Metal 3.1 compute shader (n3_inet_step + n3_inet_hash)")
-  print("  compile-metal [-o <lib>]   Compile Metal shader to Apple M4 .metallib via xcrun")
-  0
+inet_usage() @ ↑(↑(U₀)) := {
+  print("⊥ ∂Cmd[status | eval | bench | emit-metal | compile-metal]")
+  1
 }
 
-inet_dispatch_cmd(cmd, args) := {
+inet_dispatch_cmd(cmd, args) @ ↑(↑(U₀)) := {
   _pg215 := ((cmd == "help") || (cmd == "-h"))
   _pg216 := (_pg215 || (cmd == "--help"))
   match _pg216 {
     true => inet_usage()
-    false => match (cmd == "status") {
+    _ => match (cmd == "status") {
       true => cmd_status()
-      false => match (cmd == "eval") {
+      _ => match ((cmd == "eval") || (cmd == "--self-test")) {
         true => cmd_eval()
-        false => match (cmd == "bench") {
+        _ => match (cmd == "bench") {
           true => {
             _pg217 := vec_len(args)
             match (_pg217 >= 3) {
@@ -912,17 +962,14 @@ inet_dispatch_cmd(cmd, args) := {
                 _pg218 := vec_get(args, 2)
                 cmd_bench(str_to_int(_pg218))
               }
-              false => cmd_bench(10000)
+              _ => cmd_bench(10000)
             }
           }
-          false => match (cmd == "emit-metal") {
+          _ => match (cmd == "emit-metal") {
             true => cmd_emit_metal(args)
-            false => match (cmd == "compile-metal") {
+            _ => match (cmd == "compile-metal") {
               true => cmd_compile_metal(args)
-              false => {
-                eprint(("n3-gpu-inet: unknown command: " + cmd))
-                2
-              }
+              _ => inet_usage()
             }
           }
         }
@@ -931,18 +978,18 @@ inet_dispatch_cmd(cmd, args) := {
   }
 }
 
-inet_dispatch(args) := {
+inet_dispatch(args) @ ↑↑(U₀) := {
   _pg219 := vec_len(args)
   match (_pg219 < 2) {
     true => inet_usage()
-    false => {
+    _ => {
       _pg220 := vec_get(args, 1)
       inet_dispatch_cmd(_pg220, args)
     }
   }
 }
 
-main() := {
+main() @ ↑↑(U₀) := {
   _pg221 := cli_args()
   _pg222 := inet_dispatch(_pg221)
   exit_code(_pg222)

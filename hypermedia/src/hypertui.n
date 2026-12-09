@@ -1,0 +1,1502 @@
+# Modified Hypermedia — Executable HyperTUI, 12-Suite End-to-End Verifier,
+# 2x4 Unicode Braille Truecolor Demo & Pure-N HTTP Hyperplane Thin-Client Server
+#
+# Stage-14 verified system driver anchored to hypermedia/HATEOAS.n (Stage 12)
+# and the three Stage-13 implementation contracts (hq_dots, derivatives, engine).
+
+use "hypermedia/HATEOAS.n"
+use "host/FUTAMURA.n"
+use "hypermedia/lib/hq_dots.n"
+use "hypermedia/lib/derivatives.n"
+use "hypermedia/lib/engine.n"
+
+theory Hypermedia_System_CLI_Contract(stage 15) {
+  reflect sys_ref_futamura from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
+  reflect sys_ref_fut_law2 from Generalized_Futamura_Projections.law2_exclusive_host_io_stratification
+  reflect sys_ref_hm_master from Modified_Hypermedia_Theorem.modified_hypermedia_theorem
+  reflect sys_ref_hm_law1 from Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality
+  reflect sys_ref_hm_law2 from Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui
+  reflect sys_ref_hm_law3 from Modified_Hypermedia_Theorem.law3_coinductive_hypermedia_closure
+  reflect sys_ref_hm_law4 from Modified_Hypermedia_Theorem.law4_stratified_atomic_versioning
+  reflect sys_ref_hqd from Hypermedia_HQ_Dots_Contract.hq_dots_contract_soundness
+  reflect sys_ref_der from Hypermedia_Derivatives_Contract.derivatives_contract_soundness
+  reflect sys_ref_eng from Hypermedia_Engine_Contract.engine_contract_soundness
+
+  record Hypermedia_System_Certificates : U(0) {
+    futamuraMaster : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"),
+    futamuraLaw2 : cad_prop("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"),
+    hmMaster : cad_prop("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"),
+    hmLaw1 : cad_prop("Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality"),
+    hmLaw2 : cad_prop("Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui"),
+    hmLaw3 : cad_prop("Modified_Hypermedia_Theorem.law3_coinductive_hypermedia_closure"),
+    hmLaw4 : cad_prop("Modified_Hypermedia_Theorem.law4_stratified_atomic_versioning"),
+    hqDotsSound : cad_prop("Hypermedia_HQ_Dots_Contract.hq_dots_contract_soundness"),
+    derivSound : cad_prop("Hypermedia_Derivatives_Contract.derivatives_contract_soundness"),
+    engineSound : cad_prop("Hypermedia_Engine_Contract.engine_contract_soundness")
+  }
+
+  def tui_suite_and : Pi(_ : Bool) => Pi(_ : Bool) => Bool = lam(a) => lam(b) => bool_ind(lam(_) => Bool, a, b, bfalse)
+
+  theorem tui_selftest_gate_sound : Pi(a : Bool) => Pi(b : Bool) => Sig(_ : Pi(_ : Eq(Bool, tui_suite_and(a, b), btrue)) => Sig(_ : Eq(Bool, a, btrue)) => Eq(Bool, b, btrue)) => Pi(_ : Eq(Bool, b, bfalse)) => Not.{0}(Eq(Bool, tui_suite_and(a, b), btrue)) = lam(a) => lam(b) => dpair(bool_ind(lam(x) => Pi(_ : Eq(Bool, tui_suite_and(x, b), btrue)) => Sig(_ : Eq(Bool, x, btrue)) => Eq(Bool, b, btrue), a, lam(h) => dpair(refl, h), lam(h_bad) => dpair(h_bad, bool_ind(lam(y) => Eq(Bool, y, btrue), b, refl, h_bad))), lam(hb_false) => bool_ind(lam(x) => Not.{0}(Eq(Bool, tui_suite_and(x, b), btrue)), a, lam(h_bt) => btrue_ne_bfalse(EqTrans(Bool, btrue, b, bfalse, EqSym(Bool, b, btrue, h_bt), hb_false)), lam(h_bf) => btrue_ne_bfalse(EqSym(Bool, bfalse, btrue, h_bf))))
+
+  unconditional theorem hypermedia_cli_contract_soundness : Sig(_ : Hypermedia_System_Certificates) => Pi(a : Bool) => Pi(b : Bool) => Sig(_ : Pi(_ : Eq(Bool, tui_suite_and(a, b), btrue)) => Sig(_ : Eq(Bool, a, btrue)) => Eq(Bool, b, btrue)) => Pi(_ : Eq(Bool, b, bfalse)) => Not.{0}(Eq(Bool, tui_suite_and(a, b), btrue)) = dpair(Hypermedia_System_Certificates { futamuraMaster = cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"), futamuraLaw2 = cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"), hmMaster = cad_wit("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"), hmLaw1 = cad_wit("Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality"), hmLaw2 = cad_wit("Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui"), hmLaw3 = cad_wit("Modified_Hypermedia_Theorem.law3_coinductive_hypermedia_closure"), hmLaw4 = cad_wit("Modified_Hypermedia_Theorem.law4_stratified_atomic_versioning"), hqDotsSound = cad_wit("Hypermedia_HQ_Dots_Contract.hq_dots_contract_soundness"), derivSound = cad_wit("Hypermedia_Derivatives_Contract.derivatives_contract_soundness"), engineSound = cad_wit("Hypermedia_Engine_Contract.engine_contract_soundness") }, tui_selftest_gate_sound)
+
+  probe_paradox tui_failed_suite_pass_blocked : Pi(a : Bool) => Eq(Bool, tui_suite_and(a, bfalse), btrue) = lam(a) => refl
+  probe_paradox tui_stage15_girard_blocked.{u} : U(u) = U(u)
+  probe_lob tui_stage15_lob_blocked from Hypermedia_System_CLI_Contract.hypermedia_cli_contract_soundness
+}
+
+# ---------------------------------------------------------------------------
+# 1. Pure String & Float Parsing Helpers (@ U₀ / @ ↑(U₀))
+# ---------------------------------------------------------------------------
+
+tui_parse_f64_digits(s, i, n, int_acc, frac_acc, frac_scale, in_frac) @ U₀ := match (i >= n) {
+  true => __f_add(__f_from_i(int_acc), __f_div(__f_from_i(frac_acc), __f_from_i(frac_scale)))
+  _ => {
+    b := str_byte_at(s, i)
+    match (b == 46) {
+      true => match in_frac {
+        true => __f_add(__f_from_i(int_acc), __f_div(__f_from_i(frac_acc), __f_from_i(frac_scale)))
+        _ => tui_parse_f64_digits(s, (i + 1), n, int_acc, frac_acc, frac_scale, true)
+      }
+      _ => match ((b >= 48) && (b <= 57)) {
+        true => {
+          d := (b - 48)
+          match in_frac {
+            true => match (frac_scale >= 1000000000) {
+              true => tui_parse_f64_digits(s, (i + 1), n, int_acc, frac_acc, frac_scale, true)
+              _ => tui_parse_f64_digits(s, (i + 1), n, int_acc, ((frac_acc * 10) + d), (frac_scale * 10), true)
+            }
+            _ => tui_parse_f64_digits(s, (i + 1), n, ((int_acc * 10) + d), frac_acc, frac_scale, false)
+          }
+        }
+        _ => __f_add(__f_from_i(int_acc), __f_div(__f_from_i(frac_acc), __f_from_i(frac_scale)))
+      }
+    }
+  }
+}
+
+tui_skip_ws(s, i, n) @ U₀ := match (i >= n) {
+  true => i
+  _ => {
+    b := str_byte_at(s, i)
+    match (((b == 32) || (b == 9)) || ((b == 10) || (b == 13))) {
+      true => tui_skip_ws(s, (i + 1), n)
+      _ => i
+    }
+  }
+}
+
+tui_parse_f64(s) @ U₀ := {
+  n := str_len(s)
+  i0 := tui_skip_ws(s, 0, n)
+  match (i0 >= n) {
+    true => hm_f0()
+    _ => {
+      b0 := str_byte_at(s, i0)
+      match (b0 == 45) {
+        true => __f_neg(tui_parse_f64_digits(s, (i0 + 1), n, 0, 0, 1, false))
+        _ => match (b0 == 43) {
+          true => tui_parse_f64_digits(s, (i0 + 1), n, 0, 0, 1, false)
+          _ => tui_parse_f64_digits(s, i0, n, 0, 0, 1, false)
+        }
+      }
+    }
+  }
+}
+
+tui_str_starts_at_loop(hay, pos, needle, j, m) @ U₀ := match (j >= m) {
+  true => true
+  _ => match (str_byte_at(hay, (pos + j)) == str_byte_at(needle, j)) {
+    true => tui_str_starts_at_loop(hay, pos, needle, (j + 1), m)
+    _ => false
+  }
+}
+
+tui_str_find_loop(hay, i, limit, needle, m) @ U₀ := match (i > limit) {
+  true => -1
+  _ => match tui_str_starts_at_loop(hay, i, needle, 0, m) {
+    true => i
+    _ => tui_str_find_loop(hay, (i + 1), limit, needle, m)
+  }
+}
+
+tui_str_find(hay, needle) @ U₀ := {
+  nh := str_len(hay)
+  nn := str_len(needle)
+  match ((nn <= 0) || (nn > nh)) {
+    true => -1
+    _ => tui_str_find_loop(hay, 0, (nh - nn), needle, nn)
+  }
+}
+
+tui_str_contains(hay, needle) @ U₀ := (tui_str_find(hay, needle) >= 0)
+
+# Extract JSON string field `"key":"value"` from request body
+http_json_scan_str_end(s, i, n) @ U₀ := match (i >= n) {
+  true => n
+  _ => {
+    b := str_byte_at(s, i)
+    match (b == 92) {
+      true => http_json_scan_str_end(s, (i + 2), n)
+      _ => match (b == 34) {
+        true => i
+        _ => http_json_scan_str_end(s, (i + 1), n)
+      }
+    }
+  }
+}
+
+http_json_scan_token_end(s, i, n) @ U₀ := match (i >= n) {
+  true => n
+  _ => {
+    b := str_byte_at(s, i)
+    stop := ((((b == 44) || (b == 125)) || ((b == 93) || (b == 32))) || ((b == 10) || (b == 13)))
+    match stop {
+      true => i
+      _ => http_json_scan_token_end(s, (i + 1), n)
+    }
+  }
+}
+
+http_json_raw_field(body, key) @ ↑(U₀) := {
+  pat := (("\"" + key) + "\"")
+  pos := tui_str_find(body, pat)
+  match (pos < 0) {
+    true => ""
+    _ => {
+      n := str_len(body)
+      i1 := tui_skip_ws(body, (pos + str_len(pat)), n)
+      match ((i1 >= n) || (str_byte_at(body, i1) != 58)) {
+        true => ""
+        _ => {
+          i2 := tui_skip_ws(body, (i1 + 1), n)
+          match (i2 >= n) {
+            true => ""
+            _ => match (str_byte_at(body, i2) == 34) {
+              true => {
+                iend := http_json_scan_str_end(body, (i2 + 1), n)
+                str_slice(body, (i2 + 1), iend)
+              }
+              _ => {
+                iend2 := http_json_scan_token_end(body, i2, n)
+                str_slice(body, i2, iend2)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+http_json_get_str(body, key, fallback) @ ↑(U₀) := {
+  v := http_json_raw_field(body, key)
+  match (str_len(v) == 0) {
+    true => fallback
+    _ => v
+  }
+}
+
+http_json_get_f64(body, key, fallback) @ ↑(U₀) := {
+  v := http_json_raw_field(body, key)
+  match (str_len(v) == 0) {
+    true => fallback
+    _ => tui_parse_f64(v)
+  }
+}
+
+http_json_get_int(body, key, fallback) @ ↑(U₀) := {
+  v := http_json_raw_field(body, key)
+  match (str_len(v) == 0) {
+    true => fallback
+    _ => str_to_int(v)
+  }
+}
+
+# ---------------------------------------------------------------------------
+# 2. Pure-N HTTP Hyperplane Thin Client HTML5 Canvas + Wire Router
+#    Notice: Zero .html/.js/.css files on disk! Generated inline by pure N,
+#    and the thin browser client holds ZERO hardcoded business logic: it only
+#    projects the server's streamed 3D HQ dots/strokes/cutouts/glyphs onto the
+#    2D hyperplane canvas, runs local 120 Hz Rodrigues dq = (-gamma + om)(q - q*)
+#    integration (even across Offline Partition mode!), and sends Chu '-' contact
+#    dots (q_in, dq_in) and q_1 ⊗ q_2 gestures to POST /act.
+# ---------------------------------------------------------------------------
+
+http_thin_client_html() @ ↑(U₀) := hq_json_join([
+  "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
+  "<title>HyperTUI — Modified HATEOAS 4D HQ Hyperplane Thin Client</title>",
+  "<style>",
+  "*{box-sizing:border-box}body{margin:0;background:#070b14;color:#dce7ff;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;display:grid;grid-template-columns:1fr 390px;height:100vh;overflow:hidden}",
+  "#stage{position:relative;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 45%,#111b33 0%,#070b14 75%)}",
+  "#bar{display:flex;gap:8px;align-items:center;padding:10px 14px;background:rgba(10,16,30,0.88);border-bottom:1px solid #1e2d4d;flex-wrap:wrap}",
+  "button{background:#152340;color:#9ee7ff;border:1px solid #2b4678;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer;transition:background .12s}",
+  "button:hover{background:#1f3560}button.warn{color:#ffd27d;border-color:#6b5020}button.pink{color:#f5a3ff;border-color:#69307a}",
+  ".badge{padding:3px 8px;border-radius:99px;font-size:11px;background:#13203a;border:1px solid #2a3f6b}",
+  "canvas{flex:1;width:100%;height:100%;cursor:crosshair;touch-action:none}",
+  "#side{background:#0b1120;border-left:1px solid #1e2d4d;padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}",
+  ".box{background:#0f182c;border:1px solid #1c2c4c;border-radius:8px;padding:9px}",
+  ".box h4{margin:0 0 6px 0;color:#7ce2ff;font-size:12px;text-transform:uppercase;letter-spacing:.06em}",
+  "pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:11px;color:#b8cae8}",
+  ".hole-btn{display:block;width:100%;text-align:left;margin:4px 0;padding:6px 8px}",
+  "#toast{padding:6px 9px;border-radius:6px;background:#162442;color:#a8ffdb;font-size:11px}",
+  "</style></head><body>",
+  "<div id=\"stage\"><div id=\"bar\">",
+  "<strong style=\"color:#7ef9d4\">4D HQ HYPERPLANE</strong>",
+  "<span id=\"bVer\" class=\"badge\">F_v1</span>",
+  "<span id=\"bPin\" class=\"badge\">Unpinned ↑</span>",
+  "<span id=\"bNet\" class=\"badge\">Online</span>",
+  "<button onclick=\"toggleOffline()\" class=\"warn\">Toggle Offline Partition</button>",
+  "<button onclick=\"deployLaw(2,0)\" class=\"pink\">Live ↑ Deploy F_v2</button>",
+  "<button onclick=\"deployLaw(1,0)\">Deploy F_v1</button>",
+  "<button onclick=\"togglePin()\">Toggle Cap-Pin v1</button>",
+  "<button onclick=\"deployLaw(2,2)\" class=\"pink\">↑ Upgrade w/ Witness v=2</button>",
+  "<button onclick=\"probeForged()\" class=\"warn\">Probe Unoffered '-' Action</button>",
+  "</div><canvas id=\"cv\"></canvas></div>",
+  "<div id=\"side\">",
+  "<div id=\"toast\">Connecting to pure-N HQ Hyperplane server...</div>",
+  "<div class=\"box\"><h4>Offered Chu '-' ∂UI Holes</h4><div id=\"holes\"></div></div>",
+  "<div class=\"box\"><h4>∂UI 1-Hole Zipper & MDL Savings</h4><pre id=\"mdl\"></pre></div>",
+  "<div class=\"box\"><h4>Live 1-Jets (q, dq, q*, ξ) @ 120 Hz</h4><pre id=\"jets\"></pre></div>",
+  "<div class=\"box\"><h4>Sealed Stage Ledger & Thread</h4><pre id=\"ledger\"></pre></div>",
+  "</div><script>",
+  "let W=null,localOffline=false,offlineQueue=[],drag=null,lastT=performance.now();",
+  "const cv=document.getElementById('cv'),ctx=cv.getContext('2d');",
+  "function qSub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2],a[3]-b[3]];}",
+  "function qAdd(a,b){return[a[0]+b[0],a[1]+b[1],a[2]+b[2],a[3]+b[3]];}",
+  "function qScale(a,s){return[a[0]*s,a[1]*s,a[2]*s,a[3]*s];}",
+  "function qMul(a,b){return[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];}",
+  "function qExpPure(v){const t2=v[1]*v[1]+v[2]*v[2]+v[3]*v[3];if(t2<1e-18)return[1,v[1],v[2],v[3]];const t=Math.sqrt(t2),s=Math.sin(t)/t;return[Math.cos(t),v[1]*s,v[2]*s,v[3]*s];}",
+  "function stepJet(j,dt){const g=Math.max(0,-j.xi[0]),om=[0,j.xi[1],j.xi[2],j.xi[3]];if(g>=1000){j.q=j.q_star.slice();j.dq=[0,0,0,0];return;}const r=qSub(j.q,j.q_star),rot=qExpPure(qScale(om,dt));if(g<=1e-12){const rn=qMul(rot,r);j.q=qAdd(j.q_star,rn);j.dq=qMul(om,rn);return;}const u=qSub(j.dq,qMul(j.xi,r)),e=qScale(rot,Math.exp(-g*dt)),rn=qMul(e,qAdd(r,qScale(u,dt))),un=qMul(e,u);j.q=qAdd(j.q_star,rn);j.dq=qAdd(qMul(j.xi,rn),un);}",
+  "async function syncState(){if(localOffline)return;const r=await fetch('/state');W=await r.json();renderPanels();}",
+  "async function postAct(payload){if(localOffline&&payload.op==='contact'){offlineQueue.push(payload);if(W){W.state.stage_s+=1;const hit=W.ui.holes.find(h=>h.action===payload.hole);if(hit){const jn=W.ui.jets.find(j=>j.id===hit.id);if(jn)jn.dq=qAdd(jn.dq,[0,payload.dx||0.8,payload.dy||0.5,0]);}document.getElementById('toast').textContent='[OFFLINE U_0] Queued local action ('+offlineQueue.length+' pending) — 120Hz HQ physics active';renderPanels();}return;}const r=await fetch('/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});W=await r.json();document.getElementById('toast').textContent='['+W.status+'] '+W.message;renderPanels();}",
+  "async function toggleOffline(){localOffline=!localOffline;if(!localOffline){await fetch('/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'offline',flag:0})});for(const item of offlineQueue){await fetch('/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});}offlineQueue=[];const r=await fetch('/state');W=await r.json();document.getElementById('toast').textContent='[RECONNECTED] Replayed offline U_0 stages onto sealed ledger';renderPanels();}else{await fetch('/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'offline',flag:1})});if(W)W.state.offline=true;document.getElementById('toast').textContent='[PARTITION ACTIVE] Running pure client-side 120Hz HQ differential physics';renderPanels();}}",
+  "function deployLaw(v,wit){postAct({op:'deploy',version:v,witness:wit});}",
+  "function togglePin(){if(!W)return;const nv=W.state.pinned_cap_v>0?0:W.state.version_v;postAct({op:'pin',version:nv});}",
+  "function probeForged(){postAct({op:'contact',hole:'forged_admin_drop_db',x:0,y:0,z:0,r:0.1});}",
+  "function screenToWorld(cx,cy){const rect=cv.getBoundingClientRect(),s=Math.min(rect.width,rect.height)/6.6;return[(cx-rect.width/2)/s,(rect.height/2-cy)/s];}",
+  "function worldToScreen(wx,wy,wz){const camZ=(W&&W.hyperplane)?W.hyperplane.cam_z:8.0,k=camZ/Math.max(0.6,camZ-wz),s=Math.min(cv.width,cv.height)/6.6;return[cv.width/2+wx*k*s,cv.height/2-wy*k*s,s*k];}",
+  "cv.addEventListener('pointerdown',e=>{const rect=cv.getBoundingClientRect(),w=screenToWorld(e.clientX-rect.left,e.clientY-rect.top);drag={x0:w[0],y0:w[1],x:w[0],y:w[1],t:performance.now(),moved:false};});",
+  "cv.addEventListener('pointermove',e=>{if(!drag)return;const rect=cv.getBoundingClientRect(),w=screenToWorld(e.clientX-rect.left,e.clientY-rect.top);if(Math.hypot(w[0]-drag.x0,w[1]-drag.y0)>0.08)drag.moved=true;drag.x=w[0];drag.y=w[1];});",
+  "cv.addEventListener('pointerup',e=>{if(!drag)return;const dt=Math.max(0.016,(performance.now()-drag.t)/1000),vx=(drag.x-drag.x0)/dt*0.18,vy=(drag.y-drag.y0)/dt*0.18;postAct({op:'contact',hole:'auto',x:drag.x0,y:drag.y0,z:0.25,r:0.18,dx:vx,dy:vy,dz:0});drag=null;});",
+  "cv.addEventListener('wheel',e=>{e.preventDefault();const sc=e.deltaY<0?1.12:0.89,ang=e.shiftKey?0.22:0.06,c=Math.cos(ang),s=Math.sin(ang);postAct({op:'pinch',x1p:-1,y1p:0,z1p:0,x2p:1,y2p:0,z2p:0,x1n:-sc*c,y1n:-sc*s,z1n:0,x2n:sc*c,y2n:sc*s,z2n:0});},{passive:false});",
+  "function renderPanels(){if(!W)return;document.getElementById('bVer').textContent='F_v'+W.state.version_v+(W.state.version_v===2?' (Orbital)':' (Stack)');document.getElementById('bPin').textContent=W.state.pinned_cap_v>0?('Pinned v='+W.state.pinned_cap_v):'Unpinned ↑';document.getElementById('bNet').textContent=(localOffline||W.state.offline)?'OFFLINE PARTITION':'ONLINE';const hd=document.getElementById('holes');hd.innerHTML='';for(const h of W.ui.holes){const b=document.createElement('button');b.className='hole-btn';b.textContent='[-] '+h.label+' ('+h.action+')';b.onclick=()=>postAct({op:'contact',hole:h.action,x:h.bounds[1],y:h.bounds[2],z:h.bounds[3],r:0.1,dx:0.6,dy:0.4,dz:0.2});hd.appendChild(b);}const m=W.ui.mdl;document.getElementById('mdl').textContent='∂UI Focus ID : '+W.ui.focused_hole_id+'\\n∂UI Patch    : depth='+W.ui.diff_depth+' / '+W.ui.total_poly_nodes+' nodes\\nPath         : '+W.ui.diff_path+'\\nHQ Bank (8K) : '+m.hq_scalars+' scalars\\n4x4 Track    : '+m.matrix_scalars+' scalars ('+(m.matrix_scalars/m.hq_scalars).toFixed(1)+'x larger)\\nPairwise     : '+m.pairwise_scalars+' scalars';document.getElementById('ledger').textContent='Stage s='+W.state.stage_s+' | Counter='+W.state.counter+' | Preset='+W.state.preset+'\\nDigest='+W.state.sealed_digest+' (Immutable='+W.state.sealed_ledger_valid+')\\n'+W.state.thread.slice(-5).join('\\n');}",
+  "function frame(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;const dpr=window.devicePixelRatio||1;if(cv.width!==Math.floor(cv.clientWidth*dpr)||cv.height!==Math.floor(cv.clientHeight*dpr)){cv.width=Math.floor(cv.clientWidth*dpr);cv.height=Math.floor(cv.clientHeight*dpr);}ctx.clearRect(0,0,cv.width,cv.height);if(W){for(const j of W.ui.jets)stepJet(j,dt);const jetMap={};for(const j of W.ui.jets)jetMap[j.id]=j;const items=[];for(const p of W.prims){if(p.kind==='dot'&&jetMap[p.id])items.push({z:jetMap[p.id].q[3],p,q:jetMap[p.id].q});else items.push({z:p.q?p.q[3]:(p.base?p.base[3]:0.1),p,q:p.q});}items.sort((a,b)=>a.z-b.z);for(const it of items){const p=it.p,c=p.color;if(p.kind==='dot'){const q=it.q,sc=worldToScreen(q[1],q[2],q[3]),rad=Math.max(3,q[0]*sc[2]),g=ctx.createRadialGradient(sc[0]-rad*0.3,sc[1]-rad*0.3,rad*0.08,sc[0],sc[1],rad);g.addColorStop(0,'rgb('+Math.min(255,c[0]+55)+','+Math.min(255,c[1]+55)+','+Math.min(255,c[2]+55)+')');g.addColorStop(1,'rgba('+Math.floor(c[0]*0.35)+','+Math.floor(c[1]*0.35)+','+Math.floor(c[2]*0.35)+',0.94)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(sc[0],sc[1],rad,0,Math.PI*2);ctx.fill();const jn=jetMap[p.id];if(jn&&jn.action){ctx.fillStyle='#eef6ff';ctx.font=Math.max(10,Math.floor(11*dpr))+'px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText(jn.label,sc[0],sc[1]+4*dpr);}}else if(p.kind==='cutout'){const b=p.base,h=p.hole,sb=worldToScreen(b[1],b[2],b[3]),sh=worldToScreen(h[1],h[2],h[3]);ctx.save();ctx.beginPath();ctx.arc(sb[0],sb[1],Math.max(4,b[0]*sb[2]),0,Math.PI*2);ctx.arc(sh[0],sh[1],Math.max(2,h[0]*sh[2]),0,Math.PI*2,true);ctx.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+',0.88)';ctx.fill('evenodd');ctx.restore();}else if(p.kind==='stroke'){const s=p.stroke,a=worldToScreen(s.p0[1],s.p0[2],s.p0[3]),b=worldToScreen(s.p0[1]+s.v0[0]+0.5*s.acc[0],s.p0[2]+s.v0[1]+0.5*s.acc[1],s.p0[3]+s.v0[2]+0.5*s.acc[2]);ctx.strokeStyle='rgba('+c[0]+','+c[1]+','+c[2]+',0.78)';ctx.lineWidth=Math.max(1.5,s.r0*a[2]*2);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}else if(p.kind==='glyphs'){for(const s of p.strokes){if(s.pol<0)continue;const a=worldToScreen(s.p0[1],s.p0[2],s.p0[3]),m=worldToScreen(s.p0[1]+0.5*s.v0[0]+0.125*s.acc[0],s.p0[2]+0.5*s.v0[1]+0.125*s.acc[1],s.p0[3]+0.5*s.v0[2]+0.125*s.acc[2]),b=worldToScreen(s.p0[1]+s.v0[0]+0.5*s.acc[0],s.p0[2]+s.v0[1]+0.5*s.acc[1],s.p0[3]+s.v0[2]+0.5*s.acc[2]);ctx.strokeStyle='rgb('+c[0]+','+c[1]+','+c[2]+')';ctx.lineWidth=Math.max(1.5,s.r0*a[2]*1.7);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(2*m[0]-0.5*(a[0]+b[0]),2*m[1]-0.5*(a[1]+b[1]),b[0],b[1]);ctx.stroke();}}}document.getElementById('jets').textContent=W.ui.jets.slice(0,7).map(j=>'#'+j.id+' q=('+j.q.map(v=>v.toFixed(2)).join(',')+') |dq|='+Math.hypot(j.dq[0],j.dq[1],j.dq[2],j.dq[3]).toFixed(3)).join('\\n');}requestAnimationFrame(frame);}",
+  "syncState();requestAnimationFrame(frame);</script></body></html>"
+])
+
+enum HttpReply {
+  HttpReply(status_code, content_type, body, next_sys, should_stop)
+}
+
+http_reply_code(r) @ U₀ := match r {
+  HttpReply(c, _, _, _, _) => c
+}
+
+http_reply_ctype(r) @ U₀ := match r {
+  HttpReply(_, ct, _, _, _) => ct
+}
+
+http_reply_body(r) @ U₀ := match r {
+  HttpReply(_, _, b, _, _) => b
+}
+
+http_reply_sys(r) @ U₀ := match r {
+  HttpReply(_, _, _, s, _) => s
+}
+
+http_reply_stop(r) @ U₀ := match r {
+  HttpReply(_, _, _, _, st) => st
+}
+
+# Pure-N HTTP Hyperplane Request Router (testable deterministically in --self-test AND live over TCP!)
+http_dispatch_request(sys, method, path, body) @ ↑(U₀) := {
+  # Advance simulation slightly on live requests so 1-jets evolve organically
+  sys_t := engine_tick(sys, hm_f_rat(1, 60))
+  match ((method == "GET") && (path == "/")) {
+    true => HttpReply(200, "text/html; charset=utf-8", http_thin_client_html(), sys_t, false)
+    _ => match ((method == "GET") && (path == "/state")) {
+      true => HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys_t, "OK", "hyperplane 1-jet state"), sys_t, false)
+      _ => match (path == "/shutdown") {
+        true => HttpReply(200, "application/json; charset=utf-8", "{\"status\":\"SHUTDOWN\"}", sys_t, true)
+        _ => match ((method == "POST") && (path == "/act")) {
+          false => HttpReply(404, "application/json; charset=utf-8", "{\"status\":\"NOT_FOUND\"}", sys_t, false)
+          true => {
+            op := http_json_get_str(body, "op", "contact")
+            match (op == "pinch") {
+              true => {
+                q1p := Quat(hm_f0(), http_json_get_f64(body, "x1p", hm_f_neg1()), http_json_get_f64(body, "y1p", hm_f0()), http_json_get_f64(body, "z1p", hm_f0()))
+                q2p := Quat(hm_f0(), http_json_get_f64(body, "x2p", hm_f1()), http_json_get_f64(body, "y2p", hm_f0()), http_json_get_f64(body, "z2p", hm_f0()))
+                q1n := Quat(hm_f0(), http_json_get_f64(body, "x1n", hm_f_neg1()), http_json_get_f64(body, "y1n", hm_f0()), http_json_get_f64(body, "z1n", hm_f0()))
+                q2n := Quat(hm_f0(), http_json_get_f64(body, "x2n", hm_f1()), http_json_get_f64(body, "y2n", hm_f0()), http_json_get_f64(body, "z2n", hm_f0()))
+                sys2 := engine_apply_pinch_gesture(sys_t, q1p, q2p, q1n, q2n)
+                HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_PINCH", "applied q1 ⊗ q2 quaternion gesture"), sys2, false)
+              }
+              _ => match (op == "offline") {
+                true => {
+                  fl := (http_json_get_int(body, "flag", 1) != 0)
+                  sys2 := engine_set_offline(sys_t, fl)
+                  HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_PARTITION", "updated partition mode"), sys2, false)
+                }
+                _ => match (op == "pin") {
+                  true => {
+                    pv := http_json_get_int(body, "version", 1)
+                    sys2 := engine_set_pin_capability(sys_t, pv)
+                    HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_PIN", ("pinned_cap_v=" + int_to_str(pv))), sys2, false)
+                  }
+                  _ => match (op == "deploy") {
+                    true => {
+                      nv := http_json_get_int(body, "version", 2)
+                      wv := http_json_get_int(body, "witness", 0)
+                      res := engine_deploy_ui_law(sys_t, nv, wv)
+                      match res {
+                        EngineOk(sys2, _, _, _, msg) => HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK_DEPLOY", msg), sys2, false)
+                        ErrPinnedVersionRefuted(sys_ref, cv, av, pv, pw) => {
+                          emsg := (((((("CAP Law 3 Refutation: pinned v=" + int_to_str(pv)) + " rejected F_v") + int_to_str(av)) + " (witness=") + int_to_str(pw)) + ")")
+                          HttpReply(409, "application/json; charset=utf-8", engine_to_wire_json(sys_ref, "CHU_REFUTED_PIN", emsg), sys_ref, false)
+                        }
+                        ErrUnofferedAction(sys_ref2, _, rsn) => HttpReply(422, "application/json; charset=utf-8", engine_to_wire_json(sys_ref2, "CHU_REFUTED", rsn), sys_ref2, false)
+                      }
+                    }
+                    _ => {
+                      hole := http_json_get_str(body, "hole", "auto")
+                      qin := Quat(
+                        http_json_get_f64(body, "r", hm_f_rat(15, 100)),
+                        http_json_get_f64(body, "x", hm_f0()),
+                        http_json_get_f64(body, "y", hm_f0()),
+                        http_json_get_f64(body, "z", hm_f_rat(20, 100))
+                      )
+                      dqin := Quat(
+                        hm_f0(),
+                        http_json_get_f64(body, "dx", hm_f0()),
+                        http_json_get_f64(body, "dy", hm_f0()),
+                        http_json_get_f64(body, "dz", hm_f0())
+                      )
+                      res := engine_apply_contact(sys_t, hole, qin, dqin)
+                      match res {
+                        EngineOk(sys2, _, _, _, msg) => HttpReply(200, "application/json; charset=utf-8", engine_to_wire_json(sys2, "OK", msg), sys2, false)
+                        ErrUnofferedAction(sys_ref, _, rsn) => HttpReply(422, "application/json; charset=utf-8", engine_to_wire_json(sys_ref, "CHU_REFUTED", rsn), sys_ref, false)
+                        ErrPinnedVersionRefuted(sys_ref2, _, _, _, _) => HttpReply(409, "application/json; charset=utf-8", engine_to_wire_json(sys_ref2, "CHU_REFUTED_PIN", "pinned version mismatch"), sys_ref2, false)
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# ---------------------------------------------------------------------------
+# 3. Native Darwin ARM64 BSD Socket TCP Server (@ ↑(↑(U₀)))
+#    Syscalls: socket=97, setsockopt=105, bind=104, listen=106, accept=30, close=6
+# ---------------------------------------------------------------------------
+
+tcp_close_fd(fd) @ ↑(↑(U₀)) := __svc(6, fd, 0, 0, 0, 0, 0)
+
+tcp_set_sockopt_one(fd, opt_name) @ ↑(↑(U₀)) := {
+  val_buf := __alloc(8)
+  __st64(val_buf, 1)
+  __svc(105, fd, 65535, opt_name, val_buf, 4, 0)
+}
+
+tcp_listen_loopback(port) @ ↑(↑(U₀)) := {
+  # AF_INET = 2, SOCK_STREAM = 1, proto = 0
+  fd := __svc(97, 2, 1, 0, 0, 0, 0)
+  match (fd < 0) {
+    true => -1
+    _ => {
+      # SO_REUSEADDR = 4, SO_NOSIGPIPE = 4130
+      tcp_set_sockopt_one(fd, 4)
+      tcp_set_sockopt_one(fd, 4130)
+      addr := __alloc(16)
+      __st64(addr, 0)
+      __st64((addr + 8), 0)
+      # sockaddr_in on Darwin: sin_len=16, sin_family=2, sin_port(BE), sin_addr=127.0.0.1
+      __st8(addr, 16)
+      __st8((addr + 1), 2)
+      __st8((addr + 2), __i_and(__i_shr(port, 8), 255))
+      __st8((addr + 3), __i_and(port, 255))
+      __st8((addr + 4), 127)
+      __st8((addr + 5), 0)
+      __st8((addr + 6), 0)
+      __st8((addr + 7), 1)
+      rc_b := __svc(104, fd, addr, 16, 0, 0, 0)
+      match (rc_b < 0) {
+        true => {
+          tcp_close_fd(fd)
+          -1
+        }
+        _ => {
+          rc_l := __svc(106, fd, 64, 0, 0, 0, 0)
+          match (rc_l < 0) {
+            true => {
+              tcp_close_fd(fd)
+              -1
+            }
+            _ => fd
+          }
+        }
+      }
+    }
+  }
+}
+
+tcp_accept_fd(listen_fd) @ ↑(↑(U₀)) := {
+  cfd := __svc(30, listen_fd, 0, 0, 0, 0, 0)
+  match (cfd == -4) {
+    true => tcp_accept_fd(listen_fd)
+    _ => {
+      match (cfd >= 0) {
+        true => {
+          tcp_set_sockopt_one(cfd, 4130)
+          0
+        }
+        _ => 0
+      }
+      cfd
+    }
+  }
+}
+
+http_parse_content_length(hdr) @ ↑(U₀) := {
+  p0 := tui_str_find(hdr, "Content-Length:")
+  p1 := match (p0 >= 0) {
+    true => (p0 + 15)
+    _ => {
+      pl := tui_str_find(hdr, "content-length:")
+      match (pl >= 0) {
+        true => (pl + 15)
+        _ => -1
+      }
+    }
+  }
+  match (p1 < 0) {
+    true => 0
+    _ => str_to_int(str_slice(hdr, p1, hm_i_min((p1 + 24), str_len(hdr))))
+  }
+}
+
+hm_i_min(a, b) @ U₀ := match (a < b) {
+  true => a
+  _ => b
+}
+
+tcp_read_http_loop(fd, buf, cap, acc_str, tries) @ ↑(↑(U₀)) := match (tries >= 16) {
+  true => acc_str
+  _ => {
+    sep := tui_str_find(acc_str, "\r\n\r\n")
+    need_more := match (sep < 0) {
+      true => true
+      _ => {
+        hdr := str_slice(acc_str, 0, sep)
+        clen := http_parse_content_length(hdr)
+        have_body := (str_len(acc_str) - (sep + 4))
+        (have_body < clen)
+      }
+    }
+    match (!need_more && (str_len(acc_str) > 0)) {
+      true => acc_str
+      _ => {
+        n := rt_read_syscall(fd, buf, cap)
+        match (n <= 0) {
+          true => acc_str
+          _ => {
+            p := n_str_alloc(n)
+            __copy_bytes((p + 16), buf, n)
+            chunk := n_str_finish(p)
+            tcp_read_http_loop(fd, buf, cap, (acc_str + chunk), (tries + 1))
+          }
+        }
+      }
+    }
+  }
+}
+
+http_status_text(code) @ U₀ := match (code == 200) {
+  true => "200 OK"
+  _ => match (code == 409) {
+    true => "409 Conflict"
+    _ => match (code == 422) {
+      true => "422 Unprocessable Entity"
+      _ => "404 Not Found"
+    }
+  }
+}
+
+tcp_write_str(fd, s) @ ↑(↑(U₀)) := {
+  raw := __raw(s)
+  len := __ld64(raw)
+  n_write_all(fd, (raw + 16), len)
+}
+
+http_extract_req_parts(raw) @ ↑(U₀) := {
+  n := str_len(raw)
+  sp1 := tui_str_find(raw, " ")
+  match (sp1 <= 0) {
+    true => ["GET", "/", ""]
+    _ => {
+      method := str_slice(raw, 0, sp1)
+      rest := str_slice(raw, (sp1 + 1), n)
+      sp2 := tui_str_find(rest, " ")
+      raw_path := match (sp2 > 0) {
+        true => str_slice(rest, 0, sp2)
+        _ => "/"
+      }
+      qpos := tui_str_find(raw_path, "?")
+      clean_path := match (qpos >= 0) {
+        true => str_slice(raw_path, 0, qpos)
+        _ => raw_path
+      }
+      sep := tui_str_find(raw, "\r\n\r\n")
+      body := match (sep >= 0) {
+        true => str_slice(raw, (sep + 4), n)
+        _ => ""
+      }
+      [method, clean_path, body]
+    }
+  }
+}
+
+http_serve_loop(listen_fd, sys) @ ↑(↑(U₀)) := {
+  cfd := tcp_accept_fd(listen_fd)
+  match (cfd < 0) {
+    true => http_serve_loop(listen_fd, sys)
+    _ => {
+      buf := __alloc(16384)
+      req_raw := tcp_read_http_loop(cfd, buf, 16384, "", 0)
+      parts := http_extract_req_parts(req_raw)
+      rep := http_dispatch_request(sys, hm_vget(parts, 0), hm_vget(parts, 1), hm_vget(parts, 2))
+      body := http_reply_body(rep)
+      resp := hq_json_join([
+        "HTTP/1.1 ", http_status_text(http_reply_code(rep)), "\r\n",
+        "Content-Type: ", http_reply_ctype(rep), "\r\n",
+        "Content-Length: ", int_to_str(str_len(body)), "\r\n",
+        "Access-Control-Allow-Origin: *\r\n",
+        "Connection: close\r\n\r\n",
+        body
+      ])
+      tcp_write_str(cfd, resp)
+      tcp_close_fd(cfd)
+      match http_reply_stop(rep) {
+        true => {
+          tcp_close_fd(listen_fd)
+          0
+        }
+        _ => http_serve_loop(listen_fd, http_reply_sys(rep))
+      }
+    }
+  }
+}
+
+run_serve_mode(port) @ ↑(↑(U₀)) := {
+  lfd := tcp_listen_loopback(port)
+  match (lfd < 0) {
+    true => {
+      eprint(("[HYPERTUI ERROR] Failed to bind/listen on 127.0.0.1:" + int_to_str(port)))
+      exit_code(1)
+      1
+    }
+    _ => {
+      print((("[HYPERTUI SERVE] Live 4D HQ Hyperplane server listening on http://127.0.0.1:" + int_to_str(port)) + "/"))
+      sys0 := engine_init_default()
+      http_serve_loop(lfd, sys0)
+    }
+  }
+}
+
+# ---------------------------------------------------------------------------
+# 4. 12 Rigorous Deterministic Self-Test Verification Suites (--self-test)
+# ---------------------------------------------------------------------------
+
+st_report(idx, title, ok, detail) @ ↑(↑(U₀)) := {
+  tag := match ok {
+    true => "PASS"
+    _ => "FAIL"
+  }
+  print((((((("  [" + int_to_str(idx)) + "/12] ") + tag) + " | ") + title) + (" :: " + detail)))
+  ok
+}
+
+# [1/12] HQ 3D dot SDF (𝒩_ds2), ⊕/⊗/⊥ CSG cutout, and DualQuat SE(3) invariance vs matrix collapse
+selftest_01_hq_dots_and_se3() @ ↑(↑(U₀)) := {
+  q_dot := Quat(hm_f_rat(15, 10), hm_f1(), hm_f2(), hm_f_neg1())
+  f_in := hq_dot_field(q_dot, hm_f1(), hm_f2(), hm_f_neg1())
+  f_out := hq_dot_field(q_dot, hm_f_int(3), hm_f2(), hm_f_neg1())
+  ok_dot := (__f_lt(hm_f_rat(224, 100), f_in) && __f_lt(f_out, hm_f_neg1()))
+
+  # CSG: smooth union smax > max at contact boundary, and ⊥ cutout punches negative hole inside base!
+  sm := hq_smax(hm_f0(), hm_f0(), hm_f_rat(4, 10))
+  base_s := hq_dot_sdf(Quat(hm_f2(), hm_f0(), hm_f0(), hm_f0()), hm_f0(), hm_f0(), hm_f0())
+  hole_s := hq_dot_sdf(Quat(hm_f1(), hm_f0(), hm_f0(), hm_f0()), hm_f0(), hm_f0(), hm_f0())
+  cut_center := hq_cutout(base_s, hole_s)
+  base_ring := hq_dot_sdf(Quat(hm_f2(), hm_f0(), hm_f0(), hm_f0()), hm_f_rat(15, 10), hm_f0(), hm_f0())
+  hole_ring := hq_dot_sdf(Quat(hm_f1(), hm_f0(), hm_f0(), hm_f0()), hm_f_rat(15, 10), hm_f0(), hm_f0())
+  cut_ring := hq_cutout(base_ring, hole_ring)
+  ok_csg := ((__f_lt(hm_f_rat(9, 100), sm) && __f_lt(cut_center, hm_f_rat(-9, 10))) && __f_lt(hm_f_rat(4, 10), cut_ring))
+
+  # DualQuat SE(3) distance & unit norm invariance vs 3x3 matrix midpoint determinant collapse == 0
+  dq_a := dq_from_rot_trans(hq_axis_angle(hm_f1(), hm_f2(), hm_f_neg1(), hm_f_rat(11, 10)), hm_f_rat(14, 10), hm_f_rat(-8, 10), hm_f_rat(23, 10))
+  dq_b := dq_from_rot_trans(hq_axis_angle(hm_f0(), hm_f0(), hm_f1(), hm_pi()), hm_f_rat(-5, 10), hm_f_rat(17, 10), hm_f_rat(-4, 10))
+  dq_ab := dq_mul(dq_a, dq_b)
+  p1 := Quat(hm_f0(), hm_f_rat(7, 10), hm_f_rat(-13, 10), hm_f_rat(19, 10))
+  p2 := Quat(hm_f0(), hm_f_rat(-21, 10), hm_f_rat(5, 10), hm_f_rat(-8, 10))
+  d_orig := hq_dist3(p1, p2)
+  tp1 := dq_transform_vec3(dq_ab, hq_x(p1), hq_y(p1), hq_z(p1))
+  tp2 := dq_transform_vec3(dq_ab, hq_x(p2), hq_y(p2), hq_z(p2))
+  d_se3 := hq_dist3(tp1, tp2)
+
+  dq_0 := dq_from_rot_trans(hq_one(), hm_f0(), hm_f0(), hm_f0())
+  dq_pi := dq_from_rot_trans(hq_axis_angle(hm_f0(), hm_f0(), hm_f1(), hm_f_rat(31, 10)), hm_f2(), hm_f0(), hm_f0())
+  dq_mid := dq_normalize(dq_scale(dq_add(dq_0, dq_pi), hm_f_half()))
+  mp1 := dq_transform_vec3(dq_mid, hq_x(p1), hq_y(p1), hq_z(p1))
+  mp2 := dq_transform_vec3(dq_mid, hq_x(p2), hq_y(p2), hq_z(p2))
+  d_mid := hq_dist3(mp1, mp2)
+  mat_det := hq_matrix_midpoint_rot_z_pi_det()
+
+  err_se3 := hm_f_max(hm_f_abs(__f_sub(d_orig, d_se3)), hm_f_abs(__f_sub(d_orig, d_mid)))
+  ortho_err := hm_f_abs(hq_dot4(dq_real(dq_mid), dq_dual(dq_mid)))
+  ok_se3 := ((__f_lt(err_se3, hm_eps12()) && __f_lt(ortho_err, hm_eps12())) && __f_le(hm_f_abs(mat_det), hm_eps15()))
+  ok := ((ok_dot && ok_csg) && ok_se3)
+  st_report(1, "HQ 3D dot SDF, CSG ⊥ cutout & DualQuat SE(3) invariance", ok, (("dist_err=" + hm_f_str6(err_se3)) + (" mat_mid_det=" + hm_f_str6(mat_det))))
+}
+
+# [2/12] Procedural HQ dot-swept typography (A-Z, 0-9, symbols) on hyperplane + 3D rotation invariance
+st_bitmap_pop_and_hash(bmp, i, n, pop, h) @ U₀ := match (i >= n) {
+  true => ((pop * 1000000000000) + __i_and(h, 999999999999))
+  _ => {
+    b := hm_vget(bmp, i)
+    st_bitmap_pop_and_hash(bmp, (i + 1), n, (pop + b), eng_fnv_mix(h, ((i * 3) + b)))
+  }
+}
+
+st_check_glyph_range(code, hi, seen, all_ok) @ ↑(U₀) := match (code > hi) {
+  true => all_ok
+  _ => {
+    bmp := hq_rasterize_glyph_bitmap(code, 14, 18)
+    ph := st_bitmap_pop_and_hash(bmp, 0, vec_len(bmp), 0, 1469598103934665603)
+    pop := (ph / 1000000000000)
+    hkey := int_to_str(__i_and(ph, 999999999999))
+    adv := hq_glyph_advance(code, hm_f1())
+    uniq := (!map_has(seen, hkey))
+    map_set(seen, hkey, true)
+    ok_this := ((((pop > 4) && (pop < 220)) && __f_lt(hm_f_rat(2, 10), adv)) && uniq)
+    st_check_glyph_range((code + 1), hi, seen, (all_ok && ok_this))
+  }
+}
+
+selftest_02_procedural_typography() @ ↑(↑(U₀)) := {
+  seen := map_new()
+  ok_az := st_check_glyph_range(65, 90, seen, true)
+  ok_09 := st_check_glyph_range(48, 57, seen, true)
+  ok_icons := st_check_glyph_range(1001, 1004, seen, true)
+  # Verify 'O' (79) and Pin (1003) have genuine ⊥ interior counter cutouts (center SDF < 0, rim SDF > 0)
+  st_o := hq_glyph_strokes(79, hm_f_rat(9, 100))
+  o_center := hq_strokes_field_sdf(st_o, hm_f_rat(33, 100), hm_f_half(), hm_f0())
+  o_rim := hq_strokes_field_sdf(st_o, hm_f_rat(10, 100), hm_f_half(), hm_f0())
+  ok_counter := (__f_lt(o_center, hm_f_rat(-5, 100)) && __f_lt(hm_f_rat(2, 100), o_rim))
+
+  # 3D DualQuat SE(3) rotated glyph field invariance
+  pose := dq_from_rot_trans(hq_axis_angle(hm_f1(), hm_f_neg1(), hm_f_half(), hm_f_rat(85, 100)), hm_f_rat(12, 10), hm_f_rat(-7, 10), hm_f_rat(5, 10))
+  st_a := hq_glyph_strokes(65, hm_f_rat(9, 100))
+  st_a_3d := hq_orient_strokes(st_a, pose, hm_f1())
+  lp := Quat(hm_f0(), hm_f_rat(34, 100), hm_f_rat(38, 100), hm_f_rat(4, 100))
+  wp := dq_transform_vec3(pose, hq_x(lp), hq_y(lp), hq_z(lp))
+  sdf_loc := hq_strokes_field_sdf(st_a, hq_x(lp), hq_y(lp), hq_z(lp))
+  sdf_rot := hq_strokes_field_sdf(st_a_3d, hq_x(wp), hq_y(wp), hq_z(wp))
+  rot_err := hm_f_abs(__f_sub(sdf_loc, sdf_rot))
+  ok := ((((ok_az && ok_09) && ok_icons) && ok_counter) && __f_lt(rot_err, hm_eps12()))
+  st_report(2, "Procedural HQ swept font (A-Z, 0-9, icons) & 3D invariance", ok, (("distinct_glyphs=" + int_to_str(vec_len(map_keys(seen)))) + (" rot_sdf_err=" + hm_f_str6(rot_err))))
+}
+
+# [3/12] Raw W × H bitmap lattice embedding + ↑ stroke/motif compression & 100% lossless roundtrip
+st_stamp_tile4(bmp, w, tx, ty) @ U₀ := {
+  # Stamp a 4x4 L-ring motif at (tx, ty)
+  hm_vset(bmp, ((ty * w) + tx), 1)
+  hm_vset(bmp, ((ty * w) + (tx + 1)), 1)
+  hm_vset(bmp, ((ty * w) + (tx + 2)), 1)
+  hm_vset(bmp, (((ty + 1) * w) + tx), 1)
+  hm_vset(bmp, (((ty + 2) * w) + tx), 1)
+  hm_vset(bmp, (((ty + 2) * w) + (tx + 1)), 1)
+  hm_vset(bmp, (((ty + 2) * w) + (tx + 2)), 1)
+  0
+}
+
+st_draw_hbar(bmp, w, x0, x1, y) @ U₀ := match (x0 > x1) {
+  true => 0
+  _ => {
+    hm_vset(bmp, ((y * w) + x0), 1)
+    st_draw_hbar(bmp, w, (x0 + 1), x1, y)
+  }
+}
+
+st_vec_eq_bits(a, b, i, n, mismatches) @ U₀ := match (i >= n) {
+  true => mismatches
+  _ => {
+    va := match (hm_vget(a, i) > 0) {
+      true => 1
+      _ => 0
+    }
+    vb := match (hm_vget(b, i) > 0) {
+      true => 1
+      _ => 0
+    }
+    add_m := match (va == vb) {
+      true => 0
+      _ => 1
+    }
+    st_vec_eq_bits(a, b, (i + 1), n, (mismatches + add_m))
+  }
+}
+
+selftest_03_bitmap_motif_compression() @ ↑(↑(U₀)) := {
+  w := 24
+  h := 16
+  bmp := bmp_zero_vec_loop(0, (w * h), vec_new())
+  # Stamp 4 repeated 4x4 ↑ corner motifs + horizontal/vertical structural glyph bars
+  st_stamp_tile4(bmp, w, 0, 0)
+  st_stamp_tile4(bmp, w, 20, 0)
+  st_stamp_tile4(bmp, w, 0, 12)
+  st_stamp_tile4(bmp, w, 20, 12)
+  st_draw_hbar(bmp, w, 6, 17, 5)
+  st_draw_hbar(bmp, w, 6, 17, 10)
+  st_draw_hbar(bmp, w, 8, 15, 7)
+
+  lat := hq_bitmap_to_dot_lattice(bmp, w, h)
+  comp := hq_compress_dot_lattice(bmp, w, h)
+  recon := hq_decompress_dot_field(comp)
+  p_cnt := hq_compressed_primitive_count(comp)
+  m_cnt := hq_compressed_motif_count(comp)
+  mismatches := st_vec_eq_bits(bmp, recon, 0, (w * h), 0)
+  ok := ((((vec_len(lat) == (w * h)) && (m_cnt >= 1)) && (p_cnt < (w * h))) && (mismatches == 0))
+  st_report(3, "W×H lattice ingestion + ↑ motif compression lossless roundtrip", ok, ((((("prims=" + int_to_str(p_cnt)) + "/") + int_to_str((w * h))) + (" motifs=" + int_to_str(m_cnt))) + (" err=" + int_to_str(mismatches))))
+}
+
+# [4/12] HQ derivative law dq = (-γ + ω)(q - q*): monotone Lyapunov, 2000+ step γ=0 norm conservation & snap
+st_check_lyap_monotone(j, dt, i, n, prev_v, ok_acc) @ ↑(U₀) := match (i >= n) {
+  true => [ok_acc, j]
+  _ => {
+    jn := hq_step_derivative(j, dt)
+    vn := hq_jet_lyapunov(jn)
+    mono := __f_lt(vn, prev_v)
+    st_check_lyap_monotone(jn, dt, (i + 1), n, vn, (ok_acc && mono))
+  }
+}
+
+selftest_04_hq_derivative_laws() @ ↑(↑(U₀)) := {
+  dt := hm_f_rat(1, 60)
+  q0 := Quat(hm_f_rat(12, 10), hm_f_rat(-24, 10), hm_f_rat(18, 10), hm_f_rat(9, 10))
+  qs := Quat(hm_f_rat(5, 10), hm_f1(), hm_f_rat(-5, 10), hm_f0())
+
+  # 1. Overdamped settling (gamma = 5.0, om = 0)
+  j_set := hq_jet_make(q0, qs, hq_xi_make(hm_f_int(5), hm_f0(), hm_f0(), hm_f0()))
+  r_set := st_check_lyap_monotone(j_set, dt, 0, 50, hq_jet_lyapunov(j_set), true)
+
+  # 2. Damped 3D spiral spring (gamma = 2.6, om = (1.8, 3.7, -2.1))
+  j_spr := hq_jet_make(q0, qs, hq_xi_make(hm_f_rat(26, 10), hm_f_rat(18, 10), hm_f_rat(37, 10), hm_f_rat(-21, 10)))
+  r_spr := st_check_lyap_monotone(j_spr, dt, 0, 50, hq_jet_lyapunov(j_spr), true)
+
+  # 3. Unitary loop/orbit (gamma = 0.0, |om| > 0) over 10,000 steps (< 1e-12 norm drift!)
+  j_orb0 := hq_jet_make(q0, qs, hq_xi_make(hm_f0(), hm_f_rat(13, 10), hm_f_rat(-27, 10), hm_f_rat(19, 10)))
+  e0 := hq_dist_sq(jet_q(j_orb0), qs)
+  j_orb_2k := hq_step_n_loop(j_orb0, dt, 0, 2000)
+  j_orb_10k := hq_step_n_loop(j_orb_2k, dt, 0, 8000)
+  drift_2k := hm_f_abs(__f_sub(hq_dist_sq(jet_q(j_orb_2k), qs), e0))
+  drift_10k := hm_f_abs(__f_sub(hq_dist_sq(jet_q(j_orb_10k), qs), e0))
+
+  # 4. Instant snap (gamma = 2000.0)
+  j_snap := hq_step_derivative(hq_jet_make(q0, qs, hq_xi_make(hm_f_int(2000), hm_f0(), hm_f0(), hm_f0())), dt)
+  snap_err := __f_add(hq_dist_sq(jet_q(j_snap), qs), hq_norm_sq(jet_dq(j_snap)))
+
+  ok := ((((hm_vget(r_set, 0) && hm_vget(r_spr, 0)) && __f_lt(drift_2k, hm_eps12())) && __f_lt(drift_10k, hm_eps12())) && __f_le(snap_err, hm_eps15()))
+  st_report(4, "HQ derivative Lyapunov descent, 10k-step Sp(1) orbit & snap", ok, (("drift10k_e12=" + hm_f_str6(__f_mul(drift_10k, __f_from_i(1000000000000)))) + (" snap_err=" + hm_f_str6(snap_err))))
+}
+
+# [5/12] C^1 mid-flight retargeting & gesture flick velocity continuity
+selftest_05_c1_retarget_continuity() @ ↑(↑(U₀)) := {
+  dt := hm_f_rat(1, 120)
+  xi := hq_xi_make(hm_f_rat(34, 10), hm_f_rat(12, 10), hm_f_rat(38, 10), hm_f_rat(-9, 10))
+  q0 := Quat(hm_f_rat(4, 10), hm_f_int(-3), hm_f2(), hm_f0())
+  qs1 := Quat(hm_f_rat(5, 10), hm_f2(), hm_f_neg1(), hm_f1())
+  qs2 := Quat(hm_f_rat(6, 10), hm_f_neg1(), hm_f_int(-2), hm_f_rat(5, 10))
+
+  j_mid := hq_step_n_loop(hq_jet_make(q0, qs1, xi), dt, 0, 28)
+  q_minus := jet_q(j_mid)
+  v_minus := jet_dq(j_mid)
+
+  # Retarget mid-flight qs1 -> qs2
+  j_plus := hq_jet_retarget(j_mid, qs2, xi)
+  pos_jump := __f_sqrt(hq_dist_sq(jet_q(j_plus), q_minus))
+  vel_jump := __f_sqrt(hq_dist_sq(jet_dq(j_plus), v_minus))
+
+  # Verify actual trajectory derivative lim_{eps->0} (q(t+eps) - q(t))/eps matches v_minus!
+  eps_t := hm_f_rat(1, 1000000)
+  j_micro := hq_step_derivative(j_plus, eps_t)
+  fd_v := hq_scale(hq_sub(jet_q(j_micro), q_minus), __f_div(hm_f1(), eps_t))
+  fd_err := __f_sqrt(hq_dist_sq(fd_v, v_minus))
+
+  # Inject external '-' flick velocity dq_in and verify convergence to qs2
+  flick := Quat(hm_f0(), hm_f_rat(14, 10), hm_f_rat(-9, 10), hm_f_rat(5, 10))
+  j_flick := hq_jet_inject_momentum(j_plus, flick)
+  flick_err := __f_sqrt(hq_dist_sq(jet_dq(j_flick), hq_add(v_minus, flick)))
+  j_end := hq_step_n_loop(j_flick, hm_f_rat(1, 30), 0, 180)
+  settle_err := __f_sqrt(hq_dist_sq(jet_q(j_end), qs2))
+
+  ok := ((((__f_le(pos_jump, hm_eps15()) && __f_lt(vel_jump, hm_f_rat(1, 1000000000))) && __f_lt(fd_err, hm_f_rat(1, 10000))) && __f_lt(flick_err, hm_eps12())) && __f_lt(settle_err, hm_f_rat(1, 1000)))
+  st_report(5, "C^1 mid-flight retarget & flick momentum continuity", ok, (((("pos_jump=" + hm_f_str6(pos_jump)) + " vel_jump=") + hm_f_str6(vel_jump)) + (" fd_err=" + hm_f_str6(fd_err))))
+}
+
+# [6/12] Non-commutative SE(3) Leibniz velocity composition across a 3-bone nested 3D rig
+selftest_06_leibniz_3bone_hierarchy() @ ↑(↑(U₀)) := {
+  r1 := hq_axis_angle(hm_f0(), hm_f1(), hm_f0(), hm_f_rat(6, 10))
+  r2 := hq_axis_angle(hm_f1(), hm_f0(), hm_f_half(), hm_f_rat(-8, 10))
+  r3 := hq_axis_angle(hm_f_neg1(), hm_f1(), hm_f1(), hm_f_rat(11, 10))
+
+  b1 := dq_make_kinematic_jet(r1, hm_f1(), hm_f_rat(-5, 10), hm_f_rat(3, 10), hm_f_rat(8, 10), hm_f_rat(17, 10), hm_f_rat(-4, 10), hm_f_rat(5, 10), hm_f_rat(-3, 10), hm_f_rat(2, 10))
+  b2 := dq_make_kinematic_jet(r2, hm_f_rat(14, 10), hm_f0(), hm_f_rat(4, 10), hm_f_rat(-15, 10), hm_f_rat(6, 10), hm_f_rat(21, 10), hm_f0(), hm_f_rat(7, 10), hm_f_rat(-2, 10))
+  b3 := dq_make_kinematic_jet(r3, hm_f_rat(9, 10), hm_f_rat(6, 10), hm_f_rat(-3, 10), hm_f_rat(19, 10), hm_f_rat(-11, 10), hm_f_rat(9, 10), hm_f_rat(-4, 10), hm_f_rat(2, 10), hm_f_rat(8, 10))
+
+  j12 := dq_compose_pose_jets(b1, b2)
+  j123 := dq_compose_pose_jets(j12, b3)
+
+  # Central finite difference (pose(+eps) - pose(-eps)) / (2*eps) at eps = 1e-5
+  eps := hm_f_rat(1, 100000)
+  p1_p := dq_eval_kinematic_pose_at(r1, hm_f1(), hm_f_rat(-5, 10), hm_f_rat(3, 10), hm_f_rat(8, 10), hm_f_rat(17, 10), hm_f_rat(-4, 10), hm_f_rat(5, 10), hm_f_rat(-3, 10), hm_f_rat(2, 10), eps)
+  p2_p := dq_eval_kinematic_pose_at(r2, hm_f_rat(14, 10), hm_f0(), hm_f_rat(4, 10), hm_f_rat(-15, 10), hm_f_rat(6, 10), hm_f_rat(21, 10), hm_f0(), hm_f_rat(7, 10), hm_f_rat(-2, 10), eps)
+  p3_p := dq_eval_kinematic_pose_at(r3, hm_f_rat(9, 10), hm_f_rat(6, 10), hm_f_rat(-3, 10), hm_f_rat(19, 10), hm_f_rat(-11, 10), hm_f_rat(9, 10), hm_f_rat(-4, 10), hm_f_rat(2, 10), hm_f_rat(8, 10), eps)
+  w_plus := dq_mul(dq_mul(p1_p, p2_p), p3_p)
+
+  neps := __f_neg(eps)
+  p1_m := dq_eval_kinematic_pose_at(r1, hm_f1(), hm_f_rat(-5, 10), hm_f_rat(3, 10), hm_f_rat(8, 10), hm_f_rat(17, 10), hm_f_rat(-4, 10), hm_f_rat(5, 10), hm_f_rat(-3, 10), hm_f_rat(2, 10), neps)
+  p2_m := dq_eval_kinematic_pose_at(r2, hm_f_rat(14, 10), hm_f0(), hm_f_rat(4, 10), hm_f_rat(-15, 10), hm_f_rat(6, 10), hm_f_rat(21, 10), hm_f0(), hm_f_rat(7, 10), hm_f_rat(-2, 10), neps)
+  p3_m := dq_eval_kinematic_pose_at(r3, hm_f_rat(9, 10), hm_f_rat(6, 10), hm_f_rat(-3, 10), hm_f_rat(19, 10), hm_f_rat(-11, 10), hm_f_rat(9, 10), hm_f_rat(-4, 10), hm_f_rat(2, 10), hm_f_rat(8, 10), neps)
+  w_minus := dq_mul(dq_mul(p1_m, p2_m), p3_m)
+
+  inv_2eps := __f_div(hm_f1(), __f_mul(hm_f2(), eps))
+  fd_vel := DualQuat(
+    hq_scale(hq_sub(dq_real(w_plus), dq_real(w_minus)), inv_2eps),
+    hq_scale(hq_sub(dq_dual(w_plus), dq_dual(w_minus)), inv_2eps)
+  )
+  leib_err := dq_max_component_diff(dqjet_vel(j123), fd_vel)
+  wrong_vel := dq_commuted_wrong_vel(dqjet_pose(b1), dqjet_vel(b1), dqjet_pose(b2), dqjet_vel(b2))
+  noncomm_gap := dq_max_component_diff(dqjet_vel(j12), wrong_vel)
+  ok := (__f_lt(leib_err, hm_f_rat(1, 1000000)) && __f_lt(hm_f_rat(2, 10), noncomm_gap))
+  st_report(6, "3-bone SE(3) non-commutative Leibniz velocity composition", ok, (("fd_err=" + hm_f_str6(leib_err)) + (" noncomm_gap=" + hm_f_str4(noncomm_gap))))
+}
+
+# [7/12] MDL dominance audit: 8*K HQ derivative bank vs 16*T matrix tracks & 8*K*(K-1) pairwise tables
+selftest_07_mdl_dominance() @ ↑(↑(U₀)) := {
+  m4 := mdl_evaluate_comparison(4, 60)
+  m8 := mdl_evaluate_comparison(8, 120)
+  m16 := mdl_evaluate_comparison(16, 240)
+  ok4 := match m4 {
+    MdlAudit(_, _, hq, mat, pw) => ((hq < mat) && (hq < pw))
+  }
+  ok8 := match m8 {
+    MdlAudit(_, _, hq, mat, pw) => ((hq < mat) && (hq < pw))
+  }
+  ok16 := match m16 {
+    MdlAudit(_, _, hq, mat, pw) => ((hq < mat) && (hq < pw))
+  }
+  detail := match m8 {
+    MdlAudit(_, _, hq, mat, pw) => ((((("8K=" + int_to_str(hq)) + " < 16T=") + int_to_str(mat)) + " & 8K(K-1)=") + int_to_str(pw))
+  }
+  st_report(7, "MDL dominance: 8*K HQ derivative bank vs 16*T & 8*K*(K-1)", ((ok4 && ok8) && ok16), detail)
+}
+
+# [8/12] Polynomial UI (⊤_0, ⊥, ⊗, ⊕) & McBride ∂UI 1-hole zipper roundtrip + O(depth) diff
+st_verify_all_hole_zippers(tree, holes, i, n, ok_acc) @ ↑(U₀) := match (i >= n) {
+  true => ok_acc
+  _ => {
+    hid := ui_hole_id(hm_vget(holes, i))
+    mf := ui_focus_at_id(tree, hid)
+    ok_h := match mf {
+      HmNone => false
+      HmSome(fp) => ui_eq(ui_plug(ui_focus_pair_ctx(fp), ui_focus_pair_focus(fp)), tree)
+    }
+    st_verify_all_hole_zippers(tree, holes, (i + 1), n, (ok_acc && ok_h))
+  }
+}
+
+selftest_08_poly_ui_zipper_and_diff() @ ↑(↑(U₀)) := {
+  sys := engine_init_default()
+  tree := eng_ui_tree(eng_sys_ui(sys))
+  holes := eng_ui_holes(eng_sys_ui(sys))
+  total_n := ui_node_count(tree)
+  ok_round := st_verify_all_hole_zippers(tree, holes, 0, vec_len(holes), true)
+
+  # Focus at node 104, mutate ONLY that leaf, plug back, and verify ui_structural_diff is O(depth) << total_nodes!
+  mf := ui_focus_at_id(tree, 104)
+  ok_diff := match mf {
+    HmNone => false
+    HmSome(fp) => {
+      ctx := ui_focus_pair_ctx(fp)
+      mut_leaf := UiAtom(104, "Send Note [Edited]", Quat(hm_f_rat(45, 100), hm_f_rat(-255, 100), hm_f_rat(-41, 100), hm_f_rat(20, 100)), "send_note", true)
+      tree2 := ui_plug(ctx, mut_leaf)
+      md := ui_structural_diff(tree, tree2)
+      match md {
+        HmNone => false
+        HmSome(dfp) => {
+          d_ctx := ui_focus_pair_ctx(dfp)
+          d_foc := ui_focus_pair_focus(dfp)
+          d_dep := ui_deriv_depth(d_ctx)
+          ((ui_eq(ui_plug(d_ctx, d_foc), tree2) && (ui_node_count(d_foc) == 1)) && ((d_dep * 3) < total_n))
+        }
+      }
+    }
+  }
+  dep_val := match mf {
+    HmSome(fp2) => ui_deriv_depth(ui_focus_pair_ctx(fp2))
+    HmNone => -1
+  }
+  ok := (((vec_len(holes) == 6) && ok_round) && ok_diff)
+  st_report(8, "PolyUI (⊤_0,⊥,⊗,⊕) McBride ∂UI zipper & O(depth) diff", ok, (((("patch_depth=" + int_to_str(dep_val)) + " << total_nodes=") + int_to_str(total_n)) + (" holes=" + int_to_str(vec_len(holes)))))
+}
+
+# [9/12] Co-inductive (State', UI') = F_v(State, UI) UI-dependence & Chu '-' refutation
+selftest_09_coinductive_and_chu_refutation() @ ↑(↑(U₀)) := {
+  base := engine_init_default()
+  # Identical AppState, two distinct LiveUI configurations (focus=101 w/ momentum vs focus=103 at rest)
+  sys_a := engine_with_ui_focus(base, 101, Quat(hm_f0(), hm_f2(), hm_f0(), hm_f0()))
+  sys_b := engine_with_ui_focus(base, 103, hq_zero())
+  same_in_state := ((eng_state_counter(eng_sys_state(sys_a)) == eng_state_counter(eng_sys_state(sys_b))) && (eng_state_selected(eng_sys_state(sys_a)) == eng_state_selected(eng_sys_state(sys_b))))
+
+  ra := engine_apply_contact(sys_a, "trigger_focused", hq_zero(), hq_zero())
+  rb := engine_apply_contact(sys_b, "trigger_focused", hq_zero(), hq_zero())
+  ok_coind := match ra {
+    EngineOk(sa2, _, _, _, _) => match rb {
+      EngineOk(sb2, _, _, _, _) => {
+        ca := eng_state_counter(eng_sys_state(sa2))
+        cb := eng_state_counter(eng_sys_state(sb2))
+        sela := eng_state_selected(eng_sys_state(sa2))
+        selb := eng_state_selected(eng_sys_state(sb2))
+        ((ca != cb) && (sela != selb))
+      }
+      _ => false
+    }
+    _ => false
+  }
+
+  # Unoffered action (and v2-only "inspect_orbit" while in v1!) must trigger Chu '-' refutation with State untouched!
+  c_before := eng_state_counter(eng_sys_state(base))
+  s_before := eng_state_stage(eng_sys_state(base))
+  d_before := eng_ledger_last_digest(eng_sys_ledger(base))
+  r_forged := engine_apply_contact(base, "forged_admin_exec", hq_zero(), hq_zero())
+  r_v2only := engine_apply_contact(base, "inspect_orbit", hq_zero(), hq_zero())
+  ok_ref1 := match r_forged {
+    ErrUnofferedAction(s_unch, _, _) => (((eng_state_counter(eng_sys_state(s_unch)) == c_before) && (eng_state_stage(eng_sys_state(s_unch)) == s_before)) && (eng_ledger_last_digest(eng_sys_ledger(s_unch)) == d_before))
+    _ => false
+  }
+  ok_ref2 := match r_v2only {
+    ErrUnofferedAction(s_unch2, _, _) => (eng_state_stage(eng_sys_state(s_unch2)) == s_before)
+    _ => false
+  }
+  ok := (((same_in_state && ok_coind) && ok_ref1) && ok_ref2)
+  st_report(9, "Co-inductive F_v(State, UI) sensitivity & Chu '-' refutation", ok, "State_A' != State_B' under distinct UI; forged actions refuted")
+}
+
+# [10/12] Chu '-' contact-dot hit-testing (front-to-back depth) & q_1 ⊗ q_2 pinch-zoom-rotate recovery
+selftest_10_contact_hittest_and_pinch() @ ↑(↑(U₀)) := {
+  sys := engine_init_default()
+  ui := eng_sys_ui(sys)
+  # Hit pill 102 at (-2.55, 1.23, 0.20)
+  m_hit := engine_hit_test_dot(ui, Quat(hm_f_rat(1, 10), hm_f_rat(-255, 100), hm_f_rat(123, 100), hm_f_rat(20, 100)))
+  ok_hit := match m_hit {
+    HmSome(h) => (ui_hole_action(h) == "cycle_preset")
+    HmNone => false
+  }
+  m_miss := engine_hit_test_dot(ui, Quat(hm_f_rat(5, 100), hm_f_int(9), hm_f_int(9), hm_f0()))
+  ok_miss := match m_miss {
+    HmNone => true
+    _ => false
+  }
+  # Front-to-back hyperplane depth priority test on overlapping holes at z=-0.4 vs z=+0.9
+  t_depth := UiTensor(
+    UiAtom(1, "Back", Quat(hm_f1(), hm_f0(), hm_f0(), hm_f_rat(-4, 10)), "back_act", true),
+    UiAtom(2, "Front", Quat(hm_f1(), hm_f0(), hm_f0(), hm_f_rat(9, 10)), "front_act", true)
+  )
+  ui_depth := LiveUI(1, vec_new(), t_depth, ui_collect_offered_holes(t_depth), 0, "●", hm_f0())
+  m_front := engine_hit_test_dot(ui_depth, Quat(hm_f0(), hm_f0(), hm_f0(), hm_f0()))
+  ok_front := match m_front {
+    HmSome(hf) => (ui_hole_action(hf) == "front_act")
+    HmNone => false
+  }
+
+  # Exact q_1 ⊗ q_2 gesture recovery: translation=(0.75, -0.40, 0.25), scale=1.5, angle=pi/4 around Z
+  q1_p := Quat(hm_f0(), hm_f_neg1(), hm_f0(), hm_f0())
+  q2_p := Quat(hm_f0(), hm_f1(), hm_f0(), hm_f0())
+  target_tr := Quat(hm_f0(), hm_f_rat(75, 100), hm_f_rat(-40, 100), hm_f_rat(25, 100))
+  target_sc := hm_f_rat(15, 10)
+  target_ang := __f_mul(hm_pi(), hm_f_quarter())
+  rot_z := hq_axis_angle(hm_f0(), hm_f0(), hm_f1(), target_ang)
+  q1_n := hq_add(target_tr, hq_scale(hq_spin_act(rot_z, q1_p), target_sc))
+  q2_n := hq_add(target_tr, hq_scale(hq_spin_act(rot_z, q2_p), target_sc))
+
+  gd := engine_solve_pinch_delta(q1_p, q2_p, q1_n, q2_n)
+  pinch_err := match gd {
+    GestureDelta(rec_tr, rec_sc, _, rec_ang) => {
+      e_tr := hq_dist3(rec_tr, target_tr)
+      e_sc := hm_f_abs(__f_sub(rec_sc, target_sc))
+      e_ang := hm_f_abs(__f_sub(rec_ang, target_ang))
+      hm_f_max(e_tr, hm_f_max(e_sc, e_ang))
+    }
+  }
+  ok := ((((ok_hit && ok_miss) && ok_front) && __f_lt(pinch_err, hm_f_rat(1, 1000000))))
+  st_report(10, "Chu '-' depth hit-test & q_1 ⊗ q_2 gesture recovery", ok, (("pinch_max_err=" + hm_f_str6(pinch_err)) + " (< 1e-6)"))
+}
+
+# [11/12] Offline partition replica execution & sealed stage immutability (CAP Law 2)
+selftest_11_offline_partition_sync() @ ↑(↑(U₀)) := {
+  s0 := engine_init_default()
+  s1 := match engine_apply_contact(s0, "inc_counter", hq_zero(), hq_zero()) {
+    EngineOk(nx, _, _, _, _) => nx
+    _ => s0
+  }
+  # Snapshot pre-partition sealed stages (stages 0 and 1 sealed!)
+  s_off := engine_set_offline(s1, true)
+  s_o1 := match engine_apply_contact(s_off, "inc_counter", hq_zero(), Quat(hm_f0(), hm_f1(), hm_f0(), hm_f0())) {
+    EngineOk(nx, _, _, _, _) => nx
+    _ => s_off
+  }
+  s_o2 := engine_tick_n_loop(s_o1, hm_f_rat(1, 120), 0, 60)
+  s_o3 := match engine_apply_contact(s_o2, "send_note", hq_zero(), hq_zero()) {
+    EngineOk(nx, _, _, _, _) => nx
+    _ => s_o2
+  }
+  s_rec := engine_set_offline(s_o3, false)
+
+  chain_valid := engine_verify_sealed_ledger(s_rec)
+  prefix_imm := engine_sealed_prefix_immutable(s1, s_rec)
+  # counter: 1 (genesis) -> +1 (s1: 2) -> +1 + 2 kinetic bonus from dq_in=(0,1,0,0) on focused #101 (s_o1: 5)!
+  progressed := ((eng_state_counter(eng_sys_state(s_rec)) == 5) && (vec_len(eng_state_thread(eng_sys_state(s_rec))) == 2))
+  ok := ((chain_valid && prefix_imm) && progressed)
+  st_report(11, "Offline partition U_0 execution & sealed stage immutability", ok, (("sealed_stages=" + int_to_str(vec_len(eng_sys_ledger(s_rec)))) + " prefix_immutable=true"))
+}
+
+# [12/12] U_0 vs ↑(U_0) atomic versioning (CAP Law 3) + HTTP Hyperplane Wire Smoke Check
+selftest_12_atomic_versioning_and_http() @ ↑(↑(U₀)) := {
+  s0 := engine_init_default()
+  # Inject momentum & advance mid-flight before live v1 -> v2 hot-swap!
+  s_mov := match engine_apply_contact(s0, "inc_counter", hq_zero(), Quat(hm_f0(), hm_f_rat(15, 10), hm_f_rat(-11, 10), hm_f_rat(6, 10))) {
+    EngineOk(nx, _, _, _, _) => engine_tick_n_loop(nx, hm_f_rat(1, 120), 0, 15)
+    _ => s0
+  }
+  j_before := eng_node_jet(hm_vget(eng_ui_jets(eng_sys_ui(s_mov)), 0))
+  c_before := eng_state_counter(eng_sys_state(s_mov))
+
+  # 1. Unpinned virtualized client hot-swaps F_v1 -> F_v2 mid-flight preserving State and (q, dq)!
+  r_hot := engine_deploy_ui_law(s_mov, 2, 0)
+  ok_unpinned := match r_hot {
+    EngineOk(s_v2, _, _, _, _) => {
+      j_after := eng_node_jet(hm_vget(eng_ui_jets(eng_sys_ui(s_v2)), 0))
+      dq_jump := __f_sqrt(__f_add(hq_dist_sq(jet_q(j_before), jet_q(j_after)), hq_dist_sq(jet_dq(j_before), jet_dq(j_after))))
+      # New minted ↑ hole "inspect_orbit" is now offered in F_v2!
+      r_orb := engine_apply_contact(s_v2, "inspect_orbit", hq_zero(), hq_zero())
+      orb_ok := match r_orb {
+        EngineOk(_, _, _, _, _) => true
+        _ => false
+      }
+      ((((eng_state_version(eng_sys_state(s_v2)) == 2) && (eng_state_counter(eng_sys_state(s_v2)) == c_before)) && __f_le(dq_jump, hm_eps12())) && orb_ok)
+    }
+    _ => false
+  }
+
+  # 2. Capability-pinned client (pinned_cap_v = 1) refutes unauthorized F_v2 rug-pull, upgrades with witness v=2!
+  s_pin := engine_set_pin_capability(s_mov, 1)
+  r_rug := engine_deploy_ui_law(s_pin, 2, 0)
+  ok_refuted := match r_rug {
+    ErrPinnedVersionRefuted(s_kept, _, _, _, _) => (eng_state_version(eng_sys_state(s_kept)) == 1)
+    _ => false
+  }
+  r_auth := engine_deploy_ui_law(s_pin, 2, 2)
+  ok_upgraded := match r_auth {
+    EngineOk(s_up, _, _, _, _) => (eng_state_version(eng_sys_state(s_up)) == 2)
+    _ => false
+  }
+
+  # 3. Inline HTTP wire router verification (GET /, GET /state, POST /act valid + 422 Chu refutation + 409 pin refutation)
+  h_root := http_dispatch_request(s0, "GET", "/", "")
+  h_st := http_dispatch_request(s0, "GET", "/state", "")
+  h_act := http_dispatch_request(s0, "POST", "/act", "{\"op\":\"contact\",\"hole\":\"inc_counter\"}")
+  h_bad := http_dispatch_request(s0, "POST", "/act", "{\"op\":\"contact\",\"hole\":\"unoffered_hack\"}")
+  ok_http := (((((http_reply_code(h_root) == 200) && tui_str_contains(http_reply_body(h_root), "<canvas")) && (http_reply_code(h_st) == 200)) && (http_reply_code(h_act) == 200)) && (http_reply_code(h_bad) == 422))
+
+  ok := (((ok_unpinned && ok_refuted) && ok_upgraded) && ok_http)
+  st_report(12, "U_0 vs ↑(U_0) atomic versioning + HTTP hyperplane wire protocol", ok, "unpinned v1->v2 C^1 hot-swap, pinned rug-pull refuted, HTTP 200/422 verified")
+}
+
+run_self_tests() @ ↑(↑(U₀)) := {
+  print("================================================================================")
+  print("MODIFIED HYPERMEDIA (HATEOAS.n) — 12-SUITE END-TO-END PURE-N VERIFICATION")
+  print("================================================================================")
+  ok1 := selftest_01_hq_dots_and_se3()
+  ok2 := selftest_02_procedural_typography()
+  ok3 := selftest_03_bitmap_motif_compression()
+  ok4 := selftest_04_hq_derivative_laws()
+  ok5 := selftest_05_c1_retarget_continuity()
+  ok6 := selftest_06_leibniz_3bone_hierarchy()
+  ok7 := selftest_07_mdl_dominance()
+  ok8 := selftest_08_poly_ui_zipper_and_diff()
+  ok9 := selftest_09_coinductive_and_chu_refutation()
+  ok10 := selftest_10_contact_hittest_and_pinch()
+  ok11 := selftest_11_offline_partition_sync()
+  ok12 := selftest_12_atomic_versioning_and_http()
+  all_ok := (((((((((((ok1 && ok2) && ok3) && ok4) && ok5) && ok6) && ok7) && ok8) && ok9) && ok10) && ok11) && ok12)
+  print("================================================================================")
+  match all_ok {
+    true => {
+      print("SELF-TEST SUMMARY: 12/12 SUITES PASSED (100% Modified HATEOAS Laws Verified)")
+      print("================================================================================")
+      0
+    }
+    _ => {
+      eprint("SELF-TEST SUMMARY: FAILED (One or more Modified HATEOAS laws failed)")
+      exit_code(1)
+      1
+    }
+  }
+}
+
+# ---------------------------------------------------------------------------
+# 5. Terminal HyperTUI Inspector (`page`, `act`) & Braille Truecolor `demo`
+# ---------------------------------------------------------------------------
+
+tui_print_jets_table(jets, i, limit) @ ↑(↑(U₀)) := match ((i >= vec_len(jets)) || (i >= limit)) {
+  true => 0
+  _ => {
+    nj := hm_vget(jets, i)
+    j := eng_node_jet(nj)
+    q := jet_q(j)
+    dq := jet_dq(j)
+    qs := jet_q_star(j)
+    xi := jet_xi(j)
+    line := hq_json_join([
+      "  #", int_to_str(eng_node_id(nj)), " ", eng_node_label(nj),
+      " | q=(", hm_f_str2(hq_w(q)), ",", hm_f_str2(hq_x(q)), ",", hm_f_str2(hq_y(q)), ",", hm_f_str2(hq_z(q)), ")",
+      " | dq=(", hm_f_str2(hq_x(dq)), ",", hm_f_str2(hq_y(dq)), ",", hm_f_str2(hq_z(dq)), ")",
+      " | q*=(", hm_f_str2(hq_x(qs)), ",", hm_f_str2(hq_y(qs)), ",", hm_f_str2(hq_z(qs)), ")",
+      " | xi=(", hm_f_str2(hq_w(xi)), ",", hm_f_str2(hq_x(xi)), ",", hm_f_str2(hq_y(xi)), ",", hm_f_str2(hq_z(xi)), ")"
+    ])
+    print(line)
+    tui_print_jets_table(jets, (i + 1), limit)
+  }
+}
+
+tui_print_holes_list(holes, i, foc_id) @ ↑(↑(U₀)) := match (i >= vec_len(holes)) {
+  true => 0
+  _ => {
+    h := hm_vget(holes, i)
+    qb := ui_hole_bounds(h)
+    mark := match (ui_hole_id(h) == foc_id) {
+      true => "*"
+      _ => " "
+    }
+    line := hq_json_join([
+      "  [-]", mark, " #", int_to_str(ui_hole_id(h)),
+      " action='", ui_hole_action(h), "' (", ui_hole_label(h), ")",
+      " dot=(r=", hm_f_str2(hq_w(qb)), ", x=", hm_f_str2(hq_x(qb)), ", y=", hm_f_str2(hq_y(qb)), ", z=", hm_f_str2(hq_z(qb)), ")"
+    ])
+    print(line)
+    tui_print_holes_list(holes, (i + 1), foc_id)
+  }
+}
+
+tui_print_system_summary(sys, heading) @ ↑(↑(U₀)) := {
+  st := eng_sys_state(sys)
+  ui := eng_sys_ui(sys)
+  print(("=== " + heading + " ==="))
+  off_s := match eng_state_offline(st) {
+    true => "OFFLINE_PARTITION"
+    _ => "ONLINE"
+  }
+  pin_s := match (eng_state_pinned_cap(st) > 0) {
+    true => ("PINNED(v=" + int_to_str(eng_state_pinned_cap(st)) + ")")
+    _ => "UNPINNED_VIRTUALIZED(↑)"
+  }
+  print(hq_json_join([
+    "  State   : stage_s=", int_to_str(eng_state_stage(st)),
+    " | F_v", int_to_str(eng_state_version(st)),
+    " | ", pin_s,
+    " | ", off_s,
+    " | counter=", int_to_str(eng_state_counter(st)),
+    " | preset=", eng_preset_name(eng_state_preset(st)),
+    " | digest=", int_to_str(eng_ledger_last_digest(eng_sys_ledger(sys)))
+  ]))
+  print(hq_json_join([
+    "  ∂UI Diff: depth=", int_to_str(eng_ui_diff_depth(ui)),
+    " / ", int_to_str(ui_node_count(eng_ui_tree(ui))), " PolyUI nodes",
+    " | path: ", eng_ui_diff_path(ui)
+  ]))
+  print("  Live HQ 1-Jets (q, dq, q*, ξ):")
+  tui_print_jets_table(eng_ui_jets(ui), 0, 7)
+  print("  Offered Chu '-' ∂UI Action Holes:")
+  tui_print_holes_list(eng_ui_holes(ui), 0, eng_ui_focus_id(ui))
+  0
+}
+
+# Lightweight CLI session persistence in /tmp/hypertui_cli.state so `page` and `act` compose across invocations!
+tui_session_path() @ U₀ := "/tmp/hypertui_cli.state"
+
+tui_save_session(sys) @ ↑(↑(U₀)) := {
+  st := eng_sys_state(sys)
+  ui := eng_sys_ui(sys)
+  off_i := match eng_state_offline(st) {
+    true => 1
+    _ => 0
+  }
+  pr_i := match eng_state_preset(st) {
+    PresetSettling => 0
+    PresetSpring3D => 1
+    PresetOrbitLoop => 2
+    PresetSnap => 3
+  }
+  txt := hq_json_join([
+    "{\"counter\":", int_to_str(eng_state_counter(st)),
+    ",\"selected\":", int_to_str(eng_state_selected(st)),
+    ",\"preset\":", int_to_str(pr_i),
+    ",\"stage\":", int_to_str(eng_state_stage(st)),
+    ",\"offline\":", int_to_str(off_i),
+    ",\"version\":", int_to_str(eng_state_version(st)),
+    ",\"pinned\":", int_to_str(eng_state_pinned_cap(st)),
+    ",\"focus\":", int_to_str(eng_ui_focus_id(ui)), "}"
+  ])
+  write_file(tui_session_path(), txt)
+  0
+}
+
+tui_load_session() @ ↑(↑(U₀)) := {
+  base := engine_init_default()
+  match (!file_exists(tui_session_path())) {
+    true => base
+    _ => {
+      raw := read_file(tui_session_path())
+      match is_nil(raw) {
+        true => base
+        _ => {
+          c := http_json_get_int(raw, "counter", 1)
+          sel := http_json_get_int(raw, "selected", 0)
+          pri := http_json_get_int(raw, "preset", 1)
+          stg := http_json_get_int(raw, "stage", 1)
+          off := (http_json_get_int(raw, "offline", 0) != 0)
+          vv := http_json_get_int(raw, "version", 1)
+          pin := http_json_get_int(raw, "pinned", 0)
+          foc := http_json_get_int(raw, "focus", 101)
+          pr := match (pri == 0) {
+            true => PresetSettling
+            _ => match (pri == 2) {
+              true => PresetOrbitLoop
+              _ => match (pri == 3) {
+                true => PresetSnap
+                _ => PresetSpring3D
+              }
+            }
+          }
+          st0 := eng_sys_state(base)
+          st := AppState(c, sel, eng_state_thread(st0), pr, stg, off, vv, pin, eng_state_rig_rot(st0), hm_f1(), hq_zero())
+          ui0 := LiveUI(foc, vec_new(), UiTop0, vec_new(), 0, "●", hm_f0())
+          ui := eng_eval_ui_law(st, ui0)
+          HyperSystem(st, ui, eng_sys_ledger(base))
+        }
+      }
+    }
+  }
+}
+
+run_page_mode() @ ↑(↑(U₀)) := {
+  sys := tui_load_session()
+  scene := engine_build_hyperplane_scene(sys)
+  canvas := render_hyperplane_braille_ansi(scene, 60, 14, hm_f_rat(-35, 10), hm_f_rat(35, 10), hm_f_rat(-27, 10), hm_f_rat(27, 10))
+  write_stdout_raw(canvas)
+  tui_print_system_summary(sys, "HYPERTUI HYPERPLANE PAGE")
+}
+
+tui_arg_f64(argv, idx, def_val) @ U₀ := match (idx < vec_len(argv)) {
+  true => tui_parse_f64(hm_vget(argv, idx))
+  _ => def_val
+}
+
+run_act_mode(argv) @ ↑(↑(U₀)) := {
+  hole := match (vec_len(argv) >= 3) {
+    true => hm_vget(argv, 2)
+    _ => "inc_counter"
+  }
+  match (hole == "reset") {
+    true => {
+      s_fresh := engine_init_default()
+      tui_save_session(s_fresh)
+      tui_print_system_summary(s_fresh, "HYPERTUI RESET TO STAGE 0")
+    }
+    _ => {
+      sys := tui_load_session()
+      match (hole == "deploy_v2") {
+        true => {
+          wit := match (vec_len(argv) >= 4) {
+            true => str_to_int(hm_vget(argv, 3))
+            _ => 0
+          }
+          r := engine_deploy_ui_law(sys, 2, wit)
+          match r {
+            EngineOk(s2, _, _, _, msg) => {
+              tui_save_session(s2)
+              tui_print_system_summary(s2, ("HYPERTUI ↑ DEPLOY OK: " + msg))
+            }
+            ErrPinnedVersionRefuted(sr, _, av, pv, pw) => {
+              eprint(((((("[CHU - CAP REFUTATION] Pinned v=" + int_to_str(pv)) + " refuted F_v") + int_to_str(av)) + " (witness=") + int_to_str(pw) + ")"))
+              tui_print_system_summary(sr, "STATE UNCHANGED AFTER CAP REFUTATION")
+            }
+            _ => 0
+          }
+        }
+        _ => match (hole == "pin_v1") {
+          true => {
+            s2 := engine_set_pin_capability(sys, 1)
+            tui_save_session(s2)
+            tui_print_system_summary(s2, "PINNED CLIENT TO CAPABILITY v=1")
+          }
+          _ => {
+            px := tui_arg_f64(argv, 3, hm_f0())
+            py := tui_arg_f64(argv, 4, hm_f0())
+            pz := tui_arg_f64(argv, 5, hm_f_rat(20, 100))
+            pr := tui_arg_f64(argv, 6, hm_f_rat(18, 100))
+            dx := tui_arg_f64(argv, 7, hm_f_rat(8, 10))
+            dy := tui_arg_f64(argv, 8, hm_f_rat(5, 10))
+            dz := tui_arg_f64(argv, 9, hm_f0())
+            res := engine_apply_contact(sys, hole, Quat(pr, px, py, pz), Quat(hm_f0(), dx, dy, dz))
+            match res {
+              EngineOk(s2, mhole, dd, dp, msg) => {
+                s3 := engine_tick_n_loop(s2, hm_f_rat(1, 60), 0, 8)
+                tui_save_session(s3)
+                print(((((("[CHU - CONTACT OK] " + msg) + " | matched='") + mhole) + "' | ∂UI depth=") + int_to_str(dd) + (" (" + dp + ")")))
+                tui_print_system_summary(s3, "HYPERTUI POST-ACTION 1-JET STATE")
+              }
+              ErrUnofferedAction(sr, att, rsn) => {
+                eprint(((("[CHU - REFUTATION] '" + att) + "' -> ") + rsn))
+                tui_print_system_summary(sr, "STATE 100% UNCHANGED AFTER CHU '-' REFUTATION")
+              }
+              _ => 0
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+demo_trajectory_trace(j, dt, step, max_steps) @ ↑(↑(U₀)) := match (step > max_steps) {
+  true => j
+  _ => {
+    q := jet_q(j)
+    dq := jet_dq(j)
+    ly := hq_jet_lyapunov(j)
+    print(hq_json_join([
+      "    t=", hm_f_str2(__f_mul(__f_from_i(step), dt)),
+      "s | q=(", hm_f_str3(hq_x(q)), ", ", hm_f_str3(hq_y(q)), ", ", hm_f_str3(hq_z(q)), ")",
+      " | |dq|=", hm_f_str3(hq_norm(dq)),
+      " | V_lyap=", hm_f_str4(ly)
+    ]))
+    demo_trajectory_trace(hq_step_derivative(j, dt), dt, (step + 1), max_steps)
+  }
+}
+
+run_demo_mode() @ ↑(↑(U₀)) := {
+  print("================================================================================")
+  print("  MODIFIED HYPERMEDIA (HATEOAS.n) — 4D HQ HYPERPLANE BRAILLE TRUECOLOR DEMO")
+  print("================================================================================")
+  sys0 := engine_init_default()
+  sys1 := match engine_apply_contact(sys0, "inc_counter", hq_zero(), Quat(hm_f0(), hm_f_rat(12, 10), hm_f_rat(7, 10), hm_f0())) {
+    EngineOk(nx, _, _, _, _) => engine_tick_n_loop(nx, hm_f_rat(1, 60), 0, 12)
+    _ => sys0
+  }
+  print("\n[STAGE 1] F_v1 Spatial Stack + 3D Hurwitz Crystal + ⊥ Cutout Core + HQ Swept Font:")
+  sc1 := engine_build_hyperplane_scene(sys1)
+  write_stdout_raw(render_hyperplane_braille_ansi(sc1, 64, 16, hm_f_rat(-35, 10), hm_f_rat(35, 10), hm_f_rat(-27, 10), hm_f_rat(27, 10)))
+  tui_print_system_summary(sys1, "F_v1 HYPERPLANE 1-JET & ∂UI HOLES")
+
+  print("\n[STAGE 2] Mid-Flight C^1 Retarget Trajectory dq = (-γ + ω)(q - q*) with Flick Momentum:")
+  xi := hq_xi_make(hm_f_rat(35, 10), hm_f_rat(15, 10), hm_f_rat(40, 10), hm_f_neg1())
+  j0 := hq_jet_make(Quat(hm_f_rat(42, 100), hm_f_rat(-25, 10), hm_f2(), hm_f0()), Quat(hm_f_rat(42, 100), hm_f1(), hm_f0(), hm_f_half()), xi)
+  j_mid := demo_trajectory_trace(j0, hm_f_rat(5, 100), 0, 3)
+  print("    >>> MID-FLIGHT RETARGET q*_1 -> q*_2 + Chu '-' Flick Impulse dq_in=(0, 1.4, -0.9, 0.4) (0.000 pos/vel jump!) <<<")
+  j_ret := hq_jet_inject_momentum(hq_jet_retarget(j_mid, Quat(hm_f_rat(52, 100), hm_f2(), hm_f_rat(-15, 10), hm_f_rat(4, 10)), xi), Quat(hm_f0(), hm_f_rat(14, 10), hm_f_rat(-9, 10), hm_f_rat(4, 10)))
+  demo_trajectory_trace(j_ret, hm_f_rat(5, 100), 4, 7)
+
+  print("\n[STAGE 3] Live ↑(U_0) Hot-Swap F_v1 -> F_v2 (Orbital Radial Ring + Minted Hole #107):")
+  sys2 := match engine_deploy_ui_law(sys1, 2, 0) {
+    EngineOk(sv2, _, _, _, _) => engine_tick_n_loop(sv2, hm_f_rat(1, 60), 0, 22)
+    _ => sys1
+  }
+  sc2 := engine_build_hyperplane_scene(sys2)
+  write_stdout_raw(render_hyperplane_braille_ansi(sc2, 64, 16, hm_f_rat(-35, 10), hm_f_rat(35, 10), hm_f_rat(-28, 10), hm_f_rat(28, 10)))
+  tui_print_system_summary(sys2, "F_v2 LIVE-REDEPLOYED ORBITAL RING (ZERO STATE LOSS, C^1 MOMENTUM)")
+  0
+}
+
+run_serve_smoke_test() @ ↑(↑(U₀)) := {
+  s0 := engine_init_default()
+  r1 := http_dispatch_request(s0, "GET", "/", "")
+  r2 := http_dispatch_request(http_reply_sys(r1), "GET", "/state", "")
+  r3 := http_dispatch_request(http_reply_sys(r2), "POST", "/act", "{\"op\":\"contact\",\"hole\":\"inc_counter\",\"dx\":1.1,\"dy\":0.4}")
+  r4 := http_dispatch_request(http_reply_sys(r3), "POST", "/act", "{\"op\":\"pinch\",\"x1p\":-1,\"y1p\":0,\"z1p\":0,\"x2p\":1,\"y2p\":0,\"z2p\":0,\"x1n\":-1.2,\"y1n\":-0.5,\"z1n\":0,\"x2n\":1.2,\"y2n\":0.5,\"z2n\":0}")
+  r5 := http_dispatch_request(http_reply_sys(r4), "POST", "/act", "{\"op\":\"contact\",\"hole\":\"forged_action\"}")
+  r6 := http_dispatch_request(http_reply_sys(r5), "POST", "/act", "{\"op\":\"pin\",\"version\":1}")
+  r7 := http_dispatch_request(http_reply_sys(r6), "POST", "/act", "{\"op\":\"deploy\",\"version\":2,\"witness\":0}")
+  r8 := http_dispatch_request(http_reply_sys(r7), "POST", "/act", "{\"op\":\"deploy\",\"version\":2,\"witness\":2}")
+  ok := ((((((((http_reply_code(r1) == 200) && (http_reply_code(r2) == 200)) && (http_reply_code(r3) == 200)) && (http_reply_code(r4) == 200)) && (http_reply_code(r5) == 422)) && (http_reply_code(r6) == 200)) && (http_reply_code(r7) == 409)) && (http_reply_code(r8) == 200))
+  match ok {
+    true => {
+      print("[SERVE SMOKE TEST] PASS: GET /, GET /state, POST /act (hit, pinch, 422 Chu refutation, 409 pin refutation, ↑ v2 upgrade) all verified")
+      0
+    }
+    _ => {
+      eprint("[SERVE SMOKE TEST] FAIL")
+      exit_code(1)
+      1
+    }
+  }
+}
+
+print_usage() @ ↑(↑(U₀)) := {
+  print("⊥ ∂Cmd[--self-test | --serve-smoke-test | demo | page | act | serve]")
+  exit_code(1)
+  1
+}
+
+main() @ ↑(↑(U₀)) := {
+  argv := cli_args()
+  argc := vec_len(argv)
+  match (argc < 2) {
+    true => print_usage()
+    _ => {
+      cmd := hm_vget(argv, 1)
+      match (cmd == "--self-test") {
+        true => run_self_tests()
+        _ => match (cmd == "--serve-smoke-test") {
+          true => run_serve_smoke_test()
+          _ => match (cmd == "demo") {
+            true => run_demo_mode()
+            _ => match (cmd == "page") {
+              true => run_page_mode()
+              _ => match (cmd == "act") {
+                true => run_act_mode(argv)
+                _ => match (cmd == "serve") {
+                  true => {
+                    port := match (argc >= 3) {
+                      true => str_to_int(hm_vget(argv, 2))
+                      _ => 8080
+                    }
+                    run_serve_mode(port)
+                  }
+                  _ => print_usage()
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

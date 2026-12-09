@@ -1,97 +1,119 @@
+use "compiler/CAP.n"
+use "compiler/lib/TargetBackendContract.n"
+use "compiler/src/verifier.n"
+
+theory Arm64_Backend_Contract(stage 13) {
+  reflect arm_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect arm_ref_zero_amb from Modified_CAP_Theorem.zero_ambient_authority
+  reflect arm_ref_dual from Modified_CAP_Theorem.dual_host_guest_symmetry
+  reflect arm_ref_tgt from TargetBackendContract.target_backend_contract_soundness
+  reflect arm_ref_word from TargetBackendContract.macho_arm64_insn_word_aligned
+  reflect arm_ref_frame from TargetBackendContract.abi_sp_frame_16byte_aligned
+  reflect arm_ref_enc from TargetBackendContract.macho_elf_encoding_preserves_abi
+  theorem arm_backend_pc_word_stream_aligned : Pi(k : Nat) => Pi(n : Nat) => Sig(_ : Divides(tgt_four_bytes, macho_arm64_insn_bytes(add(k, n)))) => Eq(Nat, macho_arm64_insn_bytes(add(k, n)), add(macho_arm64_insn_bytes(k), macho_arm64_insn_bytes(n))) = lam(k) => lam(n) => dpair(dpair(add(k, n), refl), mul_dist_l(k, n, tgt_four_bytes))
+  theorem arm_backend_aapcs64_nested_frame_aligned : Pi(p1 : Nat) => Pi(p2 : Nat) => Sig(_ : Divides(tgt_sixteen_bytes, abi_sp_frame16_bytes(add(p1, p2)))) => Eq(Nat, abi_sp_frame16_bytes(add(p1, p2)), add(abi_sp_frame16_bytes(p1), abi_sp_frame16_bytes(p2))) = lam(p1) => lam(p2) => dpair(dpair(add(p1, p2), refl), mul_dist_l(p1, p2, tgt_sixteen_bytes))
+  theorem arm_backend_macho_abi_and_trap_pullback : Pi(E : TargetBinaryEncoder) => Pi(ir : E.IR) => Pi(st : E.ABIState) => Pi(G : NAlg.{0}) => Pi(H : NAlg.{0}) => Pi(m : Morphism.{0}(G, H)) => Sig(_ : Eq(Nat, E.decode_magic(E.encode(ir)), E.expected_magic)) => Sig(_ : Eq(Sum(E.ABIState, E.Trap), E.exec_image(E.encode(ir), st), E.eval_ir(ir, st))) => Pi(_ : NNeg.{0}(H)) => Not.{0}(NPos.{0}(G)) = lam(E) => lam(ir) => lam(st) => lam(G) => lam(H) => lam(m) => dpair(E.magic_sound(ir), dpair(E.abi_eval_sound(ir, st), mapSlice_trap_refutes_guest.{0}(G, H, m)))
+  unconditional theorem arm_backend_contract_soundness : Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.zero_ambient_authority")) => Sig(_ : cad_prop("Modified_CAP_Theorem.dual_host_guest_symmetry")) => Sig(_ : cad_prop("TargetBackendContract.target_backend_contract_soundness")) => Sig(_ : cad_prop("TargetBackendContract.macho_arm64_insn_word_aligned")) => Sig(_ : cad_prop("TargetBackendContract.abi_sp_frame_16byte_aligned")) => Sig(_ : cad_prop("TargetBackendContract.macho_elf_encoding_preserves_abi")) => Sig(_ : Pi(k : Nat) => Pi(n : Nat) => Sig(_ : Divides(tgt_four_bytes, macho_arm64_insn_bytes(add(k, n)))) => Eq(Nat, macho_arm64_insn_bytes(add(k, n)), add(macho_arm64_insn_bytes(k), macho_arm64_insn_bytes(n)))) => Sig(_ : Pi(p1 : Nat) => Pi(p2 : Nat) => Sig(_ : Divides(tgt_sixteen_bytes, abi_sp_frame16_bytes(add(p1, p2)))) => Eq(Nat, abi_sp_frame16_bytes(add(p1, p2)), add(abi_sp_frame16_bytes(p1), abi_sp_frame16_bytes(p2)))) => Pi(E : TargetBinaryEncoder) => Pi(ir : E.IR) => Pi(st : E.ABIState) => Pi(G : NAlg.{0}) => Pi(H : NAlg.{0}) => Pi(m : Morphism.{0}(G, H)) => Sig(_ : Eq(Nat, E.decode_magic(E.encode(ir)), E.expected_magic)) => Sig(_ : Eq(Sum(E.ABIState, E.Trap), E.exec_image(E.encode(ir), st), E.eval_ir(ir, st))) => Pi(_ : NNeg.{0}(H)) => Not.{0}(NPos.{0}(G)) = dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.zero_ambient_authority"), dpair(cad_wit("Modified_CAP_Theorem.dual_host_guest_symmetry"), dpair(cad_wit("TargetBackendContract.target_backend_contract_soundness"), dpair(cad_wit("TargetBackendContract.macho_arm64_insn_word_aligned"), dpair(cad_wit("TargetBackendContract.abi_sp_frame_16byte_aligned"), dpair(cad_wit("TargetBackendContract.macho_elf_encoding_preserves_abi"), dpair(arm_backend_pc_word_stream_aligned, dpair(arm_backend_aapcs64_nested_frame_aligned, arm_backend_macho_abi_and_trap_pullback)))))))))
+  probe_paradox arm_backend_odd_byte_pc_blocked : Divides(tgt_four_bytes, succ(succ(zero))) = dpair(succ(zero), refl)
+  probe_paradox arm_backend_unaligned_sp_blocked : Divides(tgt_sixteen_bytes, succ(succ(succ(succ(zero))))) = dpair(succ(zero), refl)
+  probe_paradox arm_backend_girard_blocked.{u} : U(u) = U(u)
+  probe_lob arm_backend_lob_stage13_blocked from Arm64_Backend_Contract.arm_backend_contract_soundness
+}
+
 enum ArmImage {
   ArmImage(f0, f1, f2, f3, f4, f5, f6, f7)
 }
 
-arm_error(msg) := {
+arm_error(msg) @ ↑(↑(U₀)) := {
   eprint(("arm64: " + msg))
   exit_code(1)
-  nil
+  __pack(0, 0)
 }
 
-arm_words(image) := match image {
+arm_words(image) @ U₀ := match image {
   ArmImage(_pg0, _, _, _, _, _, _, _) => _pg0
-  _ => nil
+  _ => __pack(0, 0)
 }
 
-arm_pc(image) := vec_len(arm_words(image))
+arm_pc(image) @ U₀ := vec_len(arm_words(image))
 
-arm_word(image, word) := {
+arm_word(image, word) @ ↑(U₀) := {
   vec_push(arm_words(image), word)
-  nil
+  __pack(0, 0)
 }
 
-arm_mark(image, name, arity) := {
+arm_mark(image, name, arity) @ ↑(↑(U₀)) := {
   match image {
     ArmImage(_, _pg1, _pg2, _, _, _, _, _) => {
       _pg3 := map_has(_pg1, name)
       match _pg3 {
         true => {
           arm_error(("duplicate function " + name))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg4 := arm_pc(image)
       map_set(_pg1, name, _pg4)
       map_set(_pg2, name, arity)
-      nil
+      __pack(0, 0)
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-arm_imm__loop_0(k, value, image, rd) := match (k < 4) {
+arm_imm__loop_0(k, value, image, rd) @ ↑(U₀) := match (k < 4) {
   true => {
     _pg5 := u64_band(u64_shr(value, (16 * k)), 65535)
     match (_pg5 != 0) {
       true => {
         arm_word(image, (((u64_from_str("0xf2800000") + (k * 2097152)) + rd) + (32 * _pg5)))
-        nil
+        __pack(0, 0)
       }
-      false => nil
+      false => __pack(0, 0)
     }
     arm_imm__loop_0((k + 1), value, image, rd)
   }
   false => k
 }
 
-arm_imm(image, rd, value) := {
+arm_imm(image, rd, value) @ ↑(U₀) := {
   arm_word(image, ((u64_from_str("0xd2800000") + rd) + (32 * u64_band(value, 65535))))
   arm_imm__loop_0(1, value, image, rd)
-  nil
+  __pack(0, 0)
 }
 
-arm_mov(image, rd, rn) := arm_word(image, ((u64_from_str("0xaa0003e0") + (65536 * rn)) + rd))
+arm_mov(image, rd, rn) @ ↑(U₀) := arm_word(image, ((u64_from_str("0xaa0003e0") + (65536 * rn)) + rd))
 
-arm_val_at(image, rd, value, tag, tagged) := {
+arm_val_at(image, rd, value, tag, tagged) @ ↑(U₀) := {
   arm_imm(image, rd, value)
   match tagged {
     true => {
       arm_imm(image, (rd + 1), tag)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-arm_val(image, value, tag) := arm_val_at(image, 0, value, tag, true)
+arm_val(image, value, tag) @ ↑(U₀) := arm_val_at(image, 0, value, tag, true)
 
-arm_push(image) := {
+arm_push(image) @ ↑(U₀) := {
   arm_word(image, u64_from_str("0xa9bf07e0"))
-  nil
+  __pack(0, 0)
 }
 
-arm_call(image, name, nargs) := {
+arm_call(image, name, nargs) @ ↑(U₀) := {
   match image {
     ArmImage(_, _, _, _pg6, _, _, _, _) => {
       _pg7 := arm_pc(image)
       _pg8 := [_pg7, name, nargs]
       vec_push(_pg6, _pg8)
-      nil
+      __pack(0, 0)
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
   arm_word(image, u64_from_str("0x94000000"))
   match (nargs > 0) {
@@ -99,28 +121,28 @@ arm_call(image, name, nargs) := {
       _pg9 := match (nargs < 256) {
         true => {
           arm_word(image, (u64_from_str("0x910003ff") + (16384 * nargs)))
-          nil
+          __pack(0, 0)
         }
         false => {
           arm_imm(image, 9, (16 * nargs))
           arm_word(image, u64_from_str("0x8b2963ff"))
-          nil
+          __pack(0, 0)
         }
       }
       _pg9
     }
-    false => nil
+    false => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-arm_jump(image, opcode) := {
+arm_jump(image, opcode) @ ↑(U₀) := {
   _pg10 := arm_pc(image)
   arm_word(image, opcode)
   _pg10
 }
 
-arm_patch(image, pos, dest) := {
+arm_patch(image, pos, dest) @ ↑(↑(U₀)) := {
   _pg11 := arm_words(image)
   _pg12 := vec_get(_pg11, pos)
   _pg13 := ((_pg12 == u64_from_str("0x14000000")) || (_pg12 == u64_from_str("0x94000000")))
@@ -131,64 +153,64 @@ arm_patch(image, pos, dest) := {
       match _pg15 {
         true => {
           arm_error("branch beyond 128 MiB")
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       vec_set(_pg11, pos, (_pg12 + u64_band(_pg14, 67108863)))
-      nil
+      __pack(0, 0)
     }
     false => {
       _pg16 := ((_pg14 < -262144) || (_pg14 >= 262144))
       match _pg16 {
         true => {
           arm_error("conditional branch beyond 1 MiB")
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       vec_set(_pg11, pos, (_pg12 + (32 * u64_band(_pg14, 524287))))
-      nil
+      __pack(0, 0)
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-arm_truth_flags(image) := {
+arm_truth_flags(image) @ ↑(U₀) := {
   arm_word(image, u64_from_str("0xf1000c3f"))
   arm_word(image, u64_from_str("0xfa403800"))
 }
 
-arm_truth(image) := {
+arm_truth(image) @ ↑(U₀) := {
   arm_truth_flags(image)
   arm_word(image, u64_from_str("0x9a9f07e0"))
   arm_imm(image, 1, 1)
-  nil
+  __pack(0, 0)
 }
 
-arm_branch_false(image) := {
+arm_branch_false(image) @ ↑(U₀) := {
   arm_truth_flags(image)
   arm_jump(image, u64_from_str("0x54000000"))
 }
 
-arm_string(image, s) := {
+arm_string(image, s) @ ↑(U₀) := {
   match image {
     ArmImage(_, _, _, _, _pg17, _pg18, _, _) => {
       map_set(_pg17, s, 0)
       _pg19 := arm_pc(image)
       _pg20 := [_pg19, s]
       vec_push(_pg18, _pg20)
-      nil
+      __pack(0, 0)
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
   arm_word(image, u64_from_str("0x90000000"))
   arm_word(image, u64_from_str("0x91000000"))
   arm_imm(image, 1, 4)
-  nil
+  __pack(0, 0)
 }
 
-arm_create_local(frame, name) := {
+arm_create_local(frame, name) @ ↑(↑(U₀)) := {
   _pg21 := vec_get(frame, 0)
   _pg22 := vec_len(_pg21)
   _pg23 := vec_get(_pg21, (_pg22 - 1))
@@ -196,31 +218,31 @@ arm_create_local(frame, name) := {
   match _pg24 {
     true => {
       arm_error(("duplicate local " + name))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg25 := vec_get(frame, 1)
   _pg26 := (_pg25 + 16)
   match (_pg26 > 65520) {
     true => {
       arm_error("stack frame exceeds 65520 bytes")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   vec_set(frame, 1, _pg26)
   map_set(_pg23, name, (0 - _pg26))
   (0 - _pg26)
 }
 
-arm_local_offset(frame, name) := {
+arm_local_offset(frame, name) @ ↑(↑(U₀)) := {
   _pg27 := vec_get(frame, 0)
   _pg28 := vec_len(_pg27)
   arm_local_scan(_pg27, _pg28, name)
 }
 
-arm_local_scan(scopes, depth, name) := match (depth == 0) {
+arm_local_scan(scopes, depth, name) @ ↑(↑(U₀)) := match (depth == 0) {
   true => 0
   false => {
     _pg29 := vec_get(scopes, (depth - 1))
@@ -232,7 +254,7 @@ arm_local_scan(scopes, depth, name) := match (depth == 0) {
   }
 }
 
-arm_find_local(frame, name) := {
+arm_find_local(frame, name) @ ↑(↑(U₀)) := {
   _pg31 := arm_local_offset(frame, name)
   match (_pg31 == 0) {
     true => arm_error(("unknown local " + name))
@@ -240,7 +262,7 @@ arm_find_local(frame, name) := {
   }
 }
 
-arm_pair(image, offset, rn, rd, second, store_value) := {
+arm_pair(image, offset, rn, rd, second, store_value) @ ↑(U₀) := {
   _pg32 := match store_value {
     true => u64_from_str("0xa9000000")
     false => u64_from_str("0xa9400000")
@@ -248,7 +270,7 @@ arm_pair(image, offset, rn, rd, second, store_value) := {
   arm_word(image, ((((_pg32 + (32768 * u64_band((offset / 8), 127))) + (1024 * second)) + (32 * rn)) + rd))
 }
 
-arm_slot_at(image, offset, rd, store_value, tagged) := {
+arm_slot_at(image, offset, rd, store_value, tagged) @ ↑(↑(U₀)) := {
   _pg33 := ((offset < -512) || (offset > 496))
   _pg36 := match _pg33 {
     true => {
@@ -256,12 +278,12 @@ arm_slot_at(image, offset, rd, store_value, tagged) := {
         true => {
           arm_imm(image, 9, (0 - offset))
           arm_word(image, u64_from_str("0xcb0903a9"))
-          nil
+          __pack(0, 0)
         }
         false => {
           arm_imm(image, 9, offset)
           arm_word(image, u64_from_str("0x8b0903a9"))
-          nil
+          __pack(0, 0)
         }
       }
       _pg34 := [9, 0]
@@ -277,23 +299,23 @@ arm_slot_at(image, offset, rd, store_value, tagged) := {
   match tagged {
     true => {
       arm_pair(image, _pg38, _pg37, rd, (rd + 1), store_value)
-      nil
+      __pack(0, 0)
     }
     false => {
       _pg40 := match (_pg38 < -256) {
         true => {
           arm_pair(image, _pg38, _pg37, rd, (rd + 1), false)
-          nil
+          __pack(0, 0)
         }
         false => {
           _pg39 := match (_pg38 < 0) {
             true => {
               arm_word(image, (((u64_from_str("0xf8400000") + (4096 * u64_band(_pg38, 511))) + (32 * _pg37)) + rd))
-              nil
+              __pack(0, 0)
             }
             false => {
               arm_word(image, (((u64_from_str("0xf9400000") + (1024 * (_pg38 / 8))) + (32 * _pg37)) + rd))
-              nil
+              __pack(0, 0)
             }
           }
           _pg39
@@ -302,12 +324,12 @@ arm_slot_at(image, offset, rd, store_value, tagged) := {
       _pg40
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-arm_slot(image, offset, store_value) := arm_slot_at(image, offset, 0, store_value, true)
+arm_slot(image, offset, store_value) @ ↑(↑(U₀)) := arm_slot_at(image, offset, 0, store_value, true)
 
-arm_adt_field(image, index, rn, store_value) := {
+arm_adt_field(image, index, rn, store_value) @ ↑(↑(U₀)) := {
   _pg41 := (16 * (index + 1))
   _pg44 := match (_pg41 > 496) {
     true => {
@@ -326,19 +348,19 @@ arm_adt_field(image, index, rn, store_value) := {
   arm_pair(image, _pg46, _pg45, 0, 1, store_value)
 }
 
-arm_adt_probe(image) := {
+arm_adt_probe(image) @ ↑(U₀) := {
   arm_word(image, u64_from_str("0x92800009"))
   arm_word(image, u64_from_str("0xf100203f"))
   arm_word(image, u64_from_str("0x54000041"))
   arm_word(image, u64_from_str("0xf9400009"))
 }
 
-arm_ctor(image, name) := match image {
+arm_ctor(image, name) @ U₀ := match image {
   ArmImage(_, _, _, _, _, _, _pg47, _) => map_get(_pg47, name)
-  _ => nil
+  _ => __pack(0, 0)
 }
 
-arm_invoke__loop_5(i, args, image, frame) := {
+arm_invoke__loop_5(i, args, image, frame) @ ↑(↑(U₀)) := {
   _pg48 := vec_len(args)
   match (i < _pg48) {
     true => {
@@ -355,7 +377,7 @@ arm_invoke__loop_5(i, args, image, frame) := {
   }
 }
 
-arm_invoke(image, frame, name, args) := {
+arm_invoke(image, frame, name, args) @ ↑(↑(U₀)) := {
   _pg50 := arm_ctor(image, name)
   match !is_nil(_pg50) {
     true => {
@@ -364,9 +386,9 @@ arm_invoke(image, frame, name, args) := {
       match (_pg51 != _pg52) {
         true => {
           arm_error(("wrong arity for " + name))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg53 := vec_get(_pg50, 0)
       arm_val(image, _pg53, 2)
@@ -395,15 +417,15 @@ arm_invoke(image, frame, name, args) := {
       _pg58
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-arm_inline_info(image, name) := match image {
+arm_inline_info(image, name) @ U₀ := match image {
   ArmImage(_, _, _, _, _, _, _, _pg59) => map_get(_pg59, name)
-  _ => nil
+  _ => __pack(0, 0)
 }
 
-arm_inline_rhs(image, frame, expr, tagged) := match expr {
+arm_inline_rhs(image, frame, expr, tagged) @ ↑(↑(U₀)) := match expr {
   ExInt(_pg60) => {
     arm_val_at(image, 1, u64_from_str(_pg60), 2, tagged)
     true
@@ -433,23 +455,23 @@ arm_inline_rhs(image, frame, expr, tagged) := match expr {
   _ => false
 }
 
-arm_inline_call(image, frame, name, args, info) := {
+arm_inline_call(image, frame, name, args, info) @ ↑(↑(U₀)) := {
   _pg65 := vec_get(info, 0)
   _pg66 := vec_len(args)
   match (_pg66 != _pg65) {
     true => {
       arm_error(("wrong argument count for " + name))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   match (_pg65 > 0) {
     true => {
       _pg67 := vec_get(args, 0)
       arm_expr(image, frame, _pg67)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   match (_pg65 == 2) {
     true => {
@@ -463,26 +485,26 @@ arm_inline_call(image, frame, name, args, info) := {
           match _pg69 {
             true => {
               arm_mov(image, 2, 1)
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           arm_mov(image, 1, 0)
           arm_word(image, u64_from_str("0xf84107e0"))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg71
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg72 := vec_get(info, 1)
   _pg73 := vec_get(info, 2)
   arm_intrinsic_body(image, _pg72, _pg73)
 }
 
-arm_operator(op) := match (op == "+") {
+arm_operator(op) @ ↑(↑(U₀)) := match (op == "+") {
   true => "n_add"
   false => match (op == "-") {
     true => "n_sub"
@@ -506,7 +528,7 @@ arm_operator(op) := match (op == "+") {
                       true => "n_ge"
                       false => {
                         arm_error(("unknown binary operator " + op))
-                        nil
+                        __pack(0, 0)
                       }
                     }
                   }
@@ -520,7 +542,7 @@ arm_operator(op) := match (op == "+") {
   }
 }
 
-arm_bind(image, frame, name, value, body, tail) := {
+arm_bind(image, frame, name, value, body, tail) @ ↑(↑(U₀)) := {
   _pg74 := vec_get(frame, 0)
   arm_expr(image, frame, value)
   _pg75 := ((name != "") && (name != "_"))
@@ -530,9 +552,9 @@ arm_bind(image, frame, name, value, body, tail) := {
     true => {
       _pg77 := arm_create_local(frame, name)
       arm_slot(image, _pg77, true)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   match tail {
     true => {
@@ -547,7 +569,7 @@ arm_bind(image, frame, name, value, body, tail) := {
   vec_pop(_pg74)
 }
 
-arm_expr__loop_7(i, elems, image, frame) := {
+arm_expr__loop_7(i, elems, image, frame) @ ↑(↑(U₀)) := {
   _pg80 := vec_len(elems)
   match (i < _pg80) {
     true => {
@@ -562,7 +584,7 @@ arm_expr__loop_7(i, elems, image, frame) := {
   }
 }
 
-arm_expr(image, frame, expr) := {
+arm_expr(image, frame, expr) @ ↑(↑(U₀)) := {
   match expr {
     ExSelect(_pg82, _pg83, _pg84) => {
       arm_expr(image, frame, _pg82)
@@ -574,26 +596,26 @@ arm_expr(image, frame, expr) := {
       arm_expr(image, frame, _pg84)
       _pg88 := arm_pc(image)
       arm_patch(image, _pg86, _pg88)
-      nil
+      __pack(0, 0)
     }
     _ => {
       _pg135 := match expr {
         ExBind(_pg89, _pg90, _pg91) => {
           arm_bind(image, frame, _pg89, _pg90, _pg91, false)
-          nil
+          __pack(0, 0)
         }
         _ => {
           _pg134 := match expr {
             ExCases(_pg92, _pg93) => {
               _pg94 := StMatch(_pg92, _pg93)
-              arm_stmt(image, frame, _pg94, nil)
-              nil
+              arm_stmt(image, frame, _pg94, __pack(0, 0))
+              __pack(0, 0)
             }
             _ => {
               _pg133 := match expr {
                 ExInt(_pg95) => {
                   arm_val(image, u64_from_str(_pg95), 2)
-                  nil
+                  __pack(0, 0)
                 }
                 _ => {
                   _pg132 := match expr {
@@ -601,13 +623,13 @@ arm_expr(image, frame, expr) := {
                       arm_string(image, _pg96)
                       arm_push(image)
                       arm_call(image, "str_to_float", 1)
-                      nil
+                      __pack(0, 0)
                     }
                     _ => {
                       _pg131 := match expr {
                         ExStr(_pg97) => {
                           arm_string(image, _pg97)
-                          nil
+                          __pack(0, 0)
                         }
                         _ => {
                           _pg130 := match expr {
@@ -622,13 +644,13 @@ arm_expr(image, frame, expr) := {
                                   _pg100
                                 }
                               }
-                              nil
+                              __pack(0, 0)
                             }
                             _ => {
                               _pg129 := match expr {
                                 ExNil => {
                                   arm_val(image, 0, 0)
-                                  nil
+                                  __pack(0, 0)
                                 }
                                 _ => {
                                   _pg128 := match expr {
@@ -648,11 +670,11 @@ arm_expr(image, frame, expr) := {
                                               _pg106
                                             }
                                           }
-                                          nil
+                                          __pack(0, 0)
                                         }
                                         false => {
                                           arm_slot(image, _pg102, false)
-                                          nil
+                                          __pack(0, 0)
                                         }
                                       }
                                       _pg107
@@ -662,7 +684,7 @@ arm_expr(image, frame, expr) := {
                                         ExArr(_pg108) => {
                                           arm_call(image, "vec_new", 0)
                                           arm_expr__loop_7(0, _pg108, image, frame)
-                                          nil
+                                          __pack(0, 0)
                                         }
                                         _ => {
                                           _pg126 := match expr {
@@ -672,7 +694,7 @@ arm_expr(image, frame, expr) := {
                                                 true => {
                                                   arm_push(image)
                                                   arm_call(image, "n_neg", 1)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
                                                 false => {
                                                   arm_truth_flags(image)
@@ -680,7 +702,7 @@ arm_expr(image, frame, expr) := {
                                                   arm_word(image, u64_from_str("0xf100003f"))
                                                   arm_word(image, u64_from_str("0x9a9f1400"))
                                                   arm_imm(image, 1, 1)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
                                               }
                                               _pg111
@@ -703,7 +725,7 @@ arm_expr(image, frame, expr) := {
                                                       arm_truth(image)
                                                       _pg119 := arm_pc(image)
                                                       arm_patch(image, _pg118, _pg119)
-                                                      nil
+                                                      __pack(0, 0)
                                                     }
                                                     false => {
                                                       arm_push(image)
@@ -711,7 +733,7 @@ arm_expr(image, frame, expr) := {
                                                       arm_push(image)
                                                       _pg120 := arm_operator(_pg112)
                                                       arm_call(image, _pg120, 2)
-                                                      nil
+                                                      __pack(0, 0)
                                                     }
                                                   }
                                                   _pg121
@@ -720,9 +742,9 @@ arm_expr(image, frame, expr) := {
                                                   _pg124 := match expr {
                                                     ExCall(_pg122, _pg123) => {
                                                       arm_invoke(image, frame, _pg122, _pg123)
-                                                      nil
+                                                      __pack(0, 0)
                                                     }
-                                                    _ => nil
+                                                    _ => __pack(0, 0)
                                                   }
                                                   _pg124
                                                 }
@@ -760,10 +782,10 @@ arm_expr(image, frame, expr) := {
       _pg135
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-arm_push_call_args(image, frame, args, i) := {
+arm_push_call_args(image, frame, args, i) @ ↑(↑(U₀)) := {
   _pg136 := vec_len(args)
   match (i < _pg136) {
     true => {
@@ -788,7 +810,7 @@ arm_push_call_args(image, frame, args, i) := {
   }
 }
 
-arm_rebind_tail_args(image, count, offset) := {
+arm_rebind_tail_args(image, count, offset) @ ↑(↑(U₀)) := {
   match (count > 0) {
     true => {
       _pg142 := arm_word(image, u64_from_str("0xa8c107e0"))
@@ -809,7 +831,7 @@ arm_rebind_tail_args(image, count, offset) := {
   }
 }
 
-arm_tail(image, frame, expr) := match expr {
+arm_tail(image, frame, expr) @ ↑(↑(U₀)) := match expr {
   ExCall(_pg144, _pg145) => {
     _pg146 := vec_get(frame, 2)
     _pg150 := match (_pg144 == _pg146) {
@@ -829,7 +851,7 @@ arm_tail(image, frame, expr) := match expr {
         _pg152 := arm_jump(image, u64_from_str("0x14000000"))
         _pg153 := vec_get(frame, 4)
         arm_patch(image, _pg152, _pg153)
-        nil
+        __pack(0, 0)
       }
       false => arm_tail_finish(image, frame, expr)
     }
@@ -838,9 +860,9 @@ arm_tail(image, frame, expr) := match expr {
   ExCases(_pg157, _pg158) => {
     _pg159 := tail_arms(_pg158)
     _pg160 := StMatch(_pg157, _pg159)
-    arm_stmt(image, frame, _pg160, nil)
+    arm_stmt(image, frame, _pg160, __pack(0, 0))
     arm_return(image)
-    nil
+    __pack(0, 0)
   }
   ExSelect(_pg161, _pg162, _pg163) => {
     arm_expr(image, frame, _pg161)
@@ -849,25 +871,25 @@ arm_tail(image, frame, expr) := match expr {
     _pg165 := arm_pc(image)
     arm_patch(image, _pg164, _pg165)
     arm_tail(image, frame, _pg163)
-    nil
+    __pack(0, 0)
   }
   _ => arm_tail_finish(image, frame, expr)
 }
 
-arm_tail_finish(image, frame, expr) := {
+arm_tail_finish(image, frame, expr) @ ↑(↑(U₀)) := {
   arm_expr(image, frame, expr)
   arm_return(image)
-  nil
+  __pack(0, 0)
 }
 
-arm_return(image) := {
+arm_return(image) @ ↑(U₀) := {
   arm_word(image, u64_from_str("0x910003bf"))
   arm_word(image, u64_from_str("0xa8c17bfd"))
   arm_word(image, u64_from_str("0xd65f03c0"))
-  nil
+  __pack(0, 0)
 }
 
-arm_resolve_list__loop_9(i, sites, image) := {
+arm_resolve_list__loop_9(i, sites, image) @ ↑(↑(U₀)) := {
   _pg166 := vec_len(sites)
   match (i < _pg166) {
     true => {
@@ -880,12 +902,12 @@ arm_resolve_list__loop_9(i, sites, image) := {
   }
 }
 
-arm_resolve_list(image, sites) := {
+arm_resolve_list(image, sites) @ ↑(↑(U₀)) := {
   arm_resolve_list__loop_9(0, sites, image)
-  nil
+  __pack(0, 0)
 }
 
-arm_block__loop_10(i, stmts, image, frame, loop_info) := {
+arm_block__loop_10(i, stmts, image, frame, loop_info) @ ↑(↑(U₀)) := {
   _pg169 := vec_len(stmts)
   match (i < _pg169) {
     true => {
@@ -897,17 +919,17 @@ arm_block__loop_10(i, stmts, image, frame, loop_info) := {
   }
 }
 
-arm_block(image, frame, stmts, loop_info) := {
+arm_block(image, frame, stmts, loop_info) @ ↑(↑(U₀)) := {
   _pg171 := vec_get(frame, 0)
   _pg172 := map_new()
   vec_push(_pg171, _pg172)
   arm_block__loop_10(0, stmts, image, frame, loop_info)
   _pg173 := vec_get(frame, 0)
   vec_pop(_pg173)
-  nil
+  __pack(0, 0)
 }
 
-arm_match_slot(image, frame, needs_adt) := match needs_adt {
+arm_match_slot(image, frame, needs_adt) @ ↑(↑(U₀)) := match needs_adt {
   true => {
     _pg174 := arm_create_local(frame, "#match")
     arm_slot(image, _pg174, true)
@@ -917,7 +939,7 @@ arm_match_slot(image, frame, needs_adt) := match needs_adt {
   false => 0
 }
 
-arm_final_wildcard(arms) := {
+arm_final_wildcard(arms) @ ↑(↑(U₀)) := {
   _pg175 := vec_len(arms)
   match (_pg175 == 0) {
     true => false
@@ -926,13 +948,13 @@ arm_final_wildcard(arms) := {
       _pg177 := vec_get(arms, (_pg176 - 1))
       match _pg177 {
         MatchArm(_pg178, _, _) => (_pg178 == "_")
-        _ => nil
+        _ => __pack(0, 0)
       }
     }
   }
 }
 
-arm_match_needs_adt(arms, i) := {
+arm_match_needs_adt(arms, i) @ ↑(↑(U₀)) := {
   _pg179 := vec_len(arms)
   match (i == _pg179) {
     true => false
@@ -952,13 +974,13 @@ arm_match_needs_adt(arms, i) := {
             false => true
           }
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
     }
   }
 }
 
-pattern_is_scalar__loop_14(i, pats) := {
+pattern_is_scalar__loop_14(i, pats) @ ↑(↑(U₀)) := {
   _pg184 := vec_len(pats)
   _pg187 := match (i < _pg184) {
     true => {
@@ -974,7 +996,7 @@ pattern_is_scalar__loop_14(i, pats) := {
   }
 }
 
-pattern_is_scalar(name) := match (str_byte_at(name, 0) != 124) {
+pattern_is_scalar(name) @ ↑(↑(U₀)) := match (str_byte_at(name, 0) != 124) {
   true => scalar_pattern(name)
   false => {
     _pg188 := or_patterns(name)
@@ -984,7 +1006,7 @@ pattern_is_scalar(name) := match (str_byte_at(name, 0) != 124) {
   }
 }
 
-arm_pattern_branch__loop_15(i, pats, image, binders, hits) := {
+arm_pattern_branch__loop_15(i, pats, image, binders, hits) @ ↑(↑(U₀)) := {
   _pg191 := vec_len(pats)
   match (i < _pg191) {
     true => {
@@ -995,9 +1017,9 @@ arm_pattern_branch__loop_15(i, pats, image, binders, hits) := {
         true => {
           _pg194 := arm_jump(image, u64_from_str("0x54000000"))
           vec_push(hits, _pg194)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       arm_pattern_branch__loop_15((i + 1), pats, image, binders, hits)
     }
@@ -1005,24 +1027,24 @@ arm_pattern_branch__loop_15(i, pats, image, binders, hits) := {
   }
 }
 
-arm_pattern_branch(image, name, binders) := {
+arm_pattern_branch(image, name, binders) @ ↑(↑(U₀)) := {
   match (str_byte_at(name, 0) != 124) {
     true => {
       arm_pattern_compare(image, name, binders)
-      nil
+      __pack(0, 0)
     }
     false => {
       _pg195 := or_patterns(name)
       _pg196 := vec_new()
       arm_pattern_branch__loop_15(0, _pg195, image, binders, _pg196)
       arm_resolve_list(image, _pg196)
-      nil
+      __pack(0, 0)
     }
   }
   arm_jump(image, u64_from_str("0x54000001"))
 }
 
-arm_pattern_compare(image, name, binders) := {
+arm_pattern_compare(image, name, binders) @ ↑(↑(U₀)) := {
   _pg197 := scalar_pattern(name)
   match _pg197 {
     true => {
@@ -1051,12 +1073,12 @@ arm_pattern_compare(image, name, binders) := {
       match (_pg203 == true) {
         true => {
           arm_error(("unknown match constructor " + name))
-          nil
+          __pack(0, 0)
         }
         false => {
           _pg204 := match (_pg203 == false) {
-            true => nil
-            false => nil
+            true => __pack(0, 0)
+            false => __pack(0, 0)
           }
           _pg204
         }
@@ -1067,12 +1089,12 @@ arm_pattern_compare(image, name, binders) := {
       match (_pg207 == true) {
         true => {
           arm_error(("wrong binder count for " + name))
-          nil
+          __pack(0, 0)
         }
         false => {
           _pg208 := match (_pg207 == false) {
-            true => nil
-            false => nil
+            true => __pack(0, 0)
+            false => __pack(0, 0)
           }
           _pg208
         }
@@ -1089,7 +1111,7 @@ arm_pattern_compare(image, name, binders) := {
   }
 }
 
-arm_stmt__loop_19(j, binders, image, slot, frame) := {
+arm_stmt__loop_19(j, binders, image, slot, frame) @ ↑(↑(U₀)) := {
   _pg210 := vec_len(binders)
   match (j < _pg210) {
     true => {
@@ -1100,9 +1122,9 @@ arm_stmt__loop_19(j, binders, image, slot, frame) := {
           arm_adt_field(image, j, 0, false)
           _pg212 := arm_create_local(frame, _pg211)
           arm_slot(image, _pg212, true)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       arm_stmt__loop_19((j + 1), binders, image, slot, frame)
     }
@@ -1110,7 +1132,7 @@ arm_stmt__loop_19(j, binders, image, slot, frame) := {
   }
 }
 
-arm_stmt__loop_18(i, arms, scopes, image, slot, frame, loop_info, ends) := {
+arm_stmt__loop_18(i, arms, scopes, image, slot, frame, loop_info, ends) @ ↑(↑(U₀)) := {
   _pg213 := vec_len(arms)
   match (i < _pg213) {
     true => {
@@ -1129,9 +1151,9 @@ arm_stmt__loop_18(i, arms, scopes, image, slot, frame, loop_info, ends) := {
           match (_pg215 != "_") {
             true => {
               arm_stmt__loop_19(0, _pg216, image, slot, frame)
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           arm_block(image, frame, _pg217, loop_info)
           vec_pop(scopes)
@@ -1143,15 +1165,15 @@ arm_stmt__loop_18(i, arms, scopes, image, slot, frame, loop_info, ends) := {
             false => false
           }
           match (_pg222 == true) {
-            true => nil
+            true => __pack(0, 0)
             false => {
               _pg224 := match (_pg222 == false) {
                 true => {
                   _pg223 := arm_jump(image, u64_from_str("0x14000000"))
                   vec_push(ends, _pg223)
-                  nil
+                  __pack(0, 0)
                 }
-                false => nil
+                false => __pack(0, 0)
               }
               _pg224
             }
@@ -1160,13 +1182,13 @@ arm_stmt__loop_18(i, arms, scopes, image, slot, frame, loop_info, ends) := {
             true => {
               _pg225 := arm_pc(image)
               arm_patch(image, _pg220, _pg225)
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           _pg226
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
       arm_stmt__loop_18((i + 1), arms, scopes, image, slot, frame, loop_info, ends)
     }
@@ -1174,13 +1196,13 @@ arm_stmt__loop_18(i, arms, scopes, image, slot, frame, loop_info, ends) := {
   }
 }
 
-arm_stmt(image, frame, stmt, loop_info) := {
+arm_stmt(image, frame, stmt, loop_info) @ ↑(↑(U₀)) := {
   match stmt {
     StLet(_pg227, _pg228) => {
       arm_expr(image, frame, _pg228)
       _pg229 := arm_create_local(frame, _pg227)
       arm_slot(image, _pg229, true)
-      nil
+      __pack(0, 0)
     }
     _ => {
       _pg273 := match stmt {
@@ -1188,25 +1210,25 @@ arm_stmt(image, frame, stmt, loop_info) := {
           arm_expr(image, frame, _pg231)
           _pg232 := arm_find_local(frame, _pg230)
           arm_slot(image, _pg232, true)
-          nil
+          __pack(0, 0)
         }
         _ => {
           _pg272 := match stmt {
             StTail(_pg233) => {
               arm_expr(image, frame, _pg233)
-              nil
+              __pack(0, 0)
             }
             _ => {
               _pg271 := match stmt {
                 StExpr(_pg234) => {
                   arm_expr(image, frame, _pg234)
-                  nil
+                  __pack(0, 0)
                 }
                 _ => {
                   _pg270 := match stmt {
                     StRet(_pg235) => {
                       arm_tail(image, frame, _pg235)
-                      nil
+                      __pack(0, 0)
                     }
                     _ => {
                       _pg269 := match stmt {
@@ -1218,7 +1240,7 @@ arm_stmt(image, frame, stmt, loop_info) := {
                             true => {
                               _pg240 := arm_pc(image)
                               arm_patch(image, _pg239, _pg240)
-                              nil
+                              __pack(0, 0)
                             }
                             false => {
                               _pg241 := arm_jump(image, u64_from_str("0x14000000"))
@@ -1227,7 +1249,7 @@ arm_stmt(image, frame, stmt, loop_info) := {
                               arm_block(image, frame, _pg238, loop_info)
                               _pg243 := arm_pc(image)
                               arm_patch(image, _pg241, _pg243)
-                              nil
+                              __pack(0, 0)
                             }
                           }
                           _pg244
@@ -1244,7 +1266,7 @@ arm_stmt(image, frame, stmt, loop_info) := {
                               _pg251 := arm_jump(image, u64_from_str("0x14000000"))
                               arm_patch(image, _pg251, _pg247)
                               arm_resolve_list(image, _pg249)
-                              nil
+                              __pack(0, 0)
                             }
                             _ => {
                               _pg267 := match stmt {
@@ -1252,14 +1274,14 @@ arm_stmt(image, frame, stmt, loop_info) := {
                                   match is_nil(loop_info) {
                                     true => {
                                       arm_error("break outside loop")
-                                      nil
+                                      __pack(0, 0)
                                     }
-                                    false => nil
+                                    false => __pack(0, 0)
                                   }
                                   _pg252 := vec_get(loop_info, 1)
                                   _pg253 := arm_jump(image, u64_from_str("0x14000000"))
                                   vec_push(_pg252, _pg253)
-                                  nil
+                                  __pack(0, 0)
                                 }
                                 _ => {
                                   _pg266 := match stmt {
@@ -1267,14 +1289,14 @@ arm_stmt(image, frame, stmt, loop_info) := {
                                       match is_nil(loop_info) {
                                         true => {
                                           arm_error("continue outside loop")
-                                          nil
+                                          __pack(0, 0)
                                         }
-                                        false => nil
+                                        false => __pack(0, 0)
                                       }
                                       _pg254 := arm_jump(image, u64_from_str("0x14000000"))
                                       _pg255 := vec_get(loop_info, 0)
                                       arm_patch(image, _pg254, _pg255)
-                                      nil
+                                      __pack(0, 0)
                                     }
                                     _ => {
                                       _pg265 := match stmt {
@@ -1289,23 +1311,23 @@ arm_stmt(image, frame, stmt, loop_info) := {
                                           arm_stmt__loop_18(0, _pg257, _pg258, image, _pg261, frame, loop_info, _pg262)
                                           _pg263 := arm_final_wildcard(_pg257)
                                           match (_pg263 == true) {
-                                            true => nil
+                                            true => __pack(0, 0)
                                             false => {
                                               _pg264 := match (_pg263 == false) {
                                                 true => {
                                                   arm_val(image, 0, 0)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
-                                                false => nil
+                                                false => __pack(0, 0)
                                               }
                                               _pg264
                                             }
                                           }
                                           arm_resolve_list(image, _pg262)
                                           vec_pop(_pg258)
-                                          nil
+                                          __pack(0, 0)
                                         }
-                                        _ => nil
+                                        _ => __pack(0, 0)
                                       }
                                       _pg265
                                     }
@@ -1334,10 +1356,10 @@ arm_stmt(image, frame, stmt, loop_info) := {
       _pg273
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-arm_function__loop_23(i, params, scope) := {
+arm_function__loop_23(i, params, scope) @ ↑(↑(U₀)) := {
   _pg274 := vec_len(params)
   match (i < _pg274) {
     true => {
@@ -1350,7 +1372,7 @@ arm_function__loop_23(i, params, scope) := {
   }
 }
 
-arm_function(image, name, params, body) := {
+arm_function(image, name, params, body) @ ↑(↑(U₀)) := {
   _pg277 := vec_len(params)
   arm_mark(image, name, _pg277)
   arm_word(image, u64_from_str("0xa9bf7bfd"))
@@ -1363,15 +1385,15 @@ arm_function(image, name, params, body) := {
   _pg280 := [_pg279]
   _pg281 := arm_pc(image)
   _pg282 := [_pg280, 0, name, params, _pg281]
-  arm_block(image, _pg282, body, nil)
+  arm_block(image, _pg282, body, __pack(0, 0))
   arm_val(image, 0, 0)
   arm_return(image)
   _pg283 := vec_get(_pg282, 1)
   vec_set(arm_words(image), _pg278, (u64_from_str("0xd2800009") + (32 * _pg283)))
-  nil
+  __pack(0, 0)
 }
 
-arm_intrinsic_body__loop_24(i, instructions, image) := {
+arm_intrinsic_body__loop_24(i, instructions, image) @ ↑(↑(U₀)) := {
   _pg284 := vec_len(instructions)
   match (i < _pg284) {
     true => {
@@ -1383,35 +1405,35 @@ arm_intrinsic_body__loop_24(i, instructions, image) := {
   }
 }
 
-arm_intrinsic_body(image, tag, instructions) := {
+arm_intrinsic_body(image, tag, instructions) @ ↑(↑(U₀)) := {
   arm_intrinsic_body__loop_24(0, instructions, image)
   match (tag >= 0) {
     true => {
       arm_imm(image, 1, tag)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-arm_intrinsic__loop_25(i, argc, name, image) := match (i < argc) {
+arm_intrinsic__loop_25(i, argc, name, image) @ ↑(U₀) := match (i < argc) {
   true => {
     match (name == "__tag") {
       true => {
         arm_word(image, u64_from_str("0xf94007e1"))
-        nil
+        __pack(0, 0)
       }
       false => {
         _pg286 := ((name == "__st_val") && (i == 1))
         _pg287 := match _pg286 {
           true => {
             arm_word(image, u64_from_str("0xa9400be1"))
-            nil
+            __pack(0, 0)
           }
           false => {
             arm_word(image, ((u64_from_str("0xf94003e0") + (2048 * ((argc - 1) - i))) + i))
-            nil
+            __pack(0, 0)
           }
         }
         _pg287
@@ -1422,7 +1444,7 @@ arm_intrinsic__loop_25(i, argc, name, image) := match (i < argc) {
   false => i
 }
 
-arm_intrinsic(image, name, argc, tag, instructions) := {
+arm_intrinsic(image, name, argc, tag, instructions) @ ↑(↑(U₀)) := {
   arm_mark(image, name, argc)
   _pg289 := match (argc <= 2) {
     true => {
@@ -1437,21 +1459,21 @@ arm_intrinsic(image, name, argc, tag, instructions) := {
         ArmImage(_, _, _, _, _, _, _, _pg290) => {
           _pg291 := [argc, tag, instructions]
           map_set(_pg290, name, _pg291)
-          nil
+          __pack(0, 0)
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
       _pg292
     }
-    false => nil
+    false => __pack(0, 0)
   }
   arm_intrinsic__loop_25(0, argc, name, image)
   arm_intrinsic_body(image, tag, instructions)
   arm_word(image, u64_from_str("0xd65f03c0"))
-  nil
+  __pack(0, 0)
 }
 
-arm_intrinsics(image, guest) := {
+arm_intrinsics(image, guest) @ ↑(↑(U₀)) := {
   _pg293 := [u64_from_str("0xaa0103e0")]
   arm_intrinsic(image, "__tag", 1, 2, _pg293)
   _pg294 := []
@@ -1534,10 +1556,10 @@ arm_intrinsics(image, guest) := {
   arm_intrinsic(image, "__f_le", 2, 1, _pg332)
   arm_os_intrinsics(image, guest)
   arm_bulk_intrinsics(image)
-  nil
+  __pack(0, 0)
 }
 
-arm_os_intrinsics(image, guest) := {
+arm_os_intrinsics(image, guest) @ ↑(↑(U₀)) := {
   _pg333 := [u64_from_str("0xaa0003f0"), u64_from_str("0xaa0103e0"), u64_from_str("0xaa0203e1"), u64_from_str("0xaa0303e2"), u64_from_str("0xaa0403e3"), u64_from_str("0xaa0503e4"), u64_from_str("0xaa0603e5")]
   match guest {
     true => {
@@ -1547,7 +1569,7 @@ arm_os_intrinsics(image, guest) := {
       arm_intrinsic(image, "__fork", 0, 2, _pg334)
       _pg335 := [u64_from_str("0xd5384240")]
       arm_intrinsic(image, "__guest_current_el", 0, 2, _pg335)
-      nil
+      __pack(0, 0)
     }
     false => {
       vec_push(_pg333, u64_from_str("0xd4001001"))
@@ -1555,13 +1577,13 @@ arm_os_intrinsics(image, guest) := {
       arm_intrinsic(image, "__svc", 7, 2, _pg333)
       _pg336 := [u64_from_str("0xd2800050"), u64_from_str("0xd4001001"), u64_from_str("0x54000063"), u64_from_str("0xcb0003e0"), u64_from_str("0x14000003"), u64_from_str("0xf100003f"), u64_from_str("0x9a9f0000")]
       arm_intrinsic(image, "__fork", 0, 2, _pg336)
-      nil
+      __pack(0, 0)
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-arm_bulk_intrinsics(image) := {
+arm_bulk_intrinsics(image) @ ↑(↑(U₀)) := {
   _pg337 := [u64_from_str("0xf100805f"), u64_from_str("0x5400010b"), u64_from_str("0xa8c11023"), u64_from_str("0xa8c11825"), u64_from_str("0xa8811003"), u64_from_str("0xa8811805"), u64_from_str("0xd1008042"), u64_from_str("0xf100805f"), u64_from_str("0x54ffff4a"), u64_from_str("0xf100205f"), u64_from_str("0x540000cb"), u64_from_str("0xf8408423"), u64_from_str("0xf8008403"), u64_from_str("0xd1002042"), u64_from_str("0xf100205f"), u64_from_str("0x54ffff8a"), u64_from_str("0xf100005f"), u64_from_str("0x540000ad"), u64_from_str("0x38401423"), u64_from_str("0x38001403"), u64_from_str("0xf1000442"), u64_from_str("0x54ffffa1"), u64_from_str("0xd2800000")]
   arm_intrinsic(image, "__copy_bytes", 3, 0, _pg337)
   _pg338 := [u64_from_str("0xf100205f"), u64_from_str("0x5400010b"), u64_from_str("0xf8408403"), u64_from_str("0xf8408424"), u64_from_str("0xeb04007f"), u64_from_str("0x540001c1"), u64_from_str("0xd1002042"), u64_from_str("0xf100205f"), u64_from_str("0x54ffff4a"), u64_from_str("0xf100005f"), u64_from_str("0x540000ed"), u64_from_str("0x38401403"), u64_from_str("0x38401424"), u64_from_str("0x6b04007f"), u64_from_str("0x540000a1"), u64_from_str("0xf1000442"), u64_from_str("0x54ffff61"), u64_from_str("0xd2800020"), u64_from_str("0x14000002"), u64_from_str("0xd2800000")]
@@ -1570,10 +1592,10 @@ arm_bulk_intrinsics(image) := {
   arm_intrinsic(image, "__hash_bytes", 2, 2, _pg339)
   _pg340 := [u64_from_str("0xeb01001f"), u64_from_str("0x54000082"), u64_from_str("0xa8817c1f"), u64_from_str("0xeb01001f"), u64_from_str("0x54ffffc3"), u64_from_str("0xd2800000")]
   arm_intrinsic(image, "__zero16", 2, 0, _pg340)
-  nil
+  __pack(0, 0)
 }
 
-arm_entry(image) := {
+arm_entry(image) @ ↑(↑(U₀)) := {
   arm_word(image, u64_from_str("0xa9bf7fe2"))
   arm_word(image, u64_from_str("0xa9bf07e0"))
   arm_imm(image, 0, 0)
@@ -1600,24 +1622,24 @@ arm_entry(image) := {
   arm_patch(image, _pg342, _pg344)
   arm_imm(image, 16, 1)
   arm_word(image, u64_from_str("0xd4001001"))
-  nil
+  __pack(0, 0)
 }
 
-arm_guest_entry(image) := {
+arm_guest_entry(image) @ ↑(U₀) := {
   arm_mov(image, 28, 0)
   arm_call(image, "main", 0)
   arm_imm(image, 0, 0)
   arm_imm(image, 16, 1)
   arm_word(image, u64_from_str("0xd4000002"))
-  nil
+  __pack(0, 0)
 }
 
-arm_le__loop_26(s, value, i, width) := match (i < width) {
+arm_le__loop_26(s, value, i, width) @ ↑(U₀) := match (i < width) {
   true => arm_le__loop_26((s + str_from_byte(u64_band(value, 255))), u64_shr(value, 8), (i + 1), width)
   false => [s, value, i]
 }
 
-arm_le(value, width) := {
+arm_le(value, width) @ ↑(↑(U₀)) := {
   _pg345 := arm_le__loop_26("", value, 0, width)
   _pg346 := vec_get(_pg345, 0)
   vec_get(_pg345, 1)
@@ -1625,7 +1647,7 @@ arm_le(value, width) := {
   _pg346
 }
 
-arm_zeros__loop_28(s, count, block) := match (count > 0) {
+arm_zeros__loop_28(s, count, block) @ ↑(U₀) := match (count > 0) {
   true => {
     _pg347 := (count / 2)
     _pg348 := match ((count % 2) == 1) {
@@ -1640,7 +1662,7 @@ arm_zeros__loop_28(s, count, block) := match (count > 0) {
   false => [s, count, block]
 }
 
-arm_zeros(count) := {
+arm_zeros(count) @ ↑(↑(U₀)) := {
   _pg349 := arm_zeros__loop_28("", count, str_from_byte(0))
   _pg350 := vec_get(_pg349, 0)
   vec_get(_pg349, 1)
@@ -1648,7 +1670,7 @@ arm_zeros(count) := {
   _pg350
 }
 
-arm_join(parts, lo, hi) := match (hi == lo) {
+arm_join(parts, lo, hi) @ ↑(↑(U₀)) := match (hi == lo) {
   true => ""
   false => match (hi == (lo + 1)) {
     true => vec_get(parts, lo)
@@ -1661,14 +1683,14 @@ arm_join(parts, lo, hi) := match (hi == lo) {
   }
 }
 
-arm_align(n, size) := ((((n + size) - 1) / size) * size)
+arm_align(n, size) @ U₀ := ((((n + size) - 1) / size) * size)
 
-arm_name(s) := {
+arm_name(s) @ ↑(↑(U₀)) := {
   _pg354 := arm_zeros((16 - str_len(s)))
   (s + _pg354)
 }
 
-arm_segment(name, vmaddr, vmsize, fileoff, filesize, prot, section) := {
+arm_segment(name, vmaddr, vmsize, fileoff, filesize, prot, section) @ ↑(↑(U₀)) := {
   _pg355 := arm_le(25, 4)
   _pg356 := match (str_len(section) != 0) {
     true => 1
@@ -1687,7 +1709,7 @@ arm_segment(name, vmaddr, vmsize, fileoff, filesize, prot, section) := {
   (((((((((((_pg355 + _pg357) + _pg358) + _pg359) + _pg360) + _pg361) + _pg362) + _pg363) + _pg364) + _pg365) + _pg366) + section)
 }
 
-arm_section(name, segment, addr, size, offset, align, flags) := {
+arm_section(name, segment, addr, size, offset, align, flags) @ ↑(↑(U₀)) := {
   _pg367 := arm_name(name)
   _pg368 := arm_name(segment)
   _pg369 := arm_le(addr, 8)
@@ -1700,7 +1722,7 @@ arm_section(name, segment, addr, size, offset, align, flags) := {
   ((((((((_pg367 + _pg368) + _pg369) + _pg370) + _pg371) + _pg372) + _pg373) + _pg374) + _pg375)
 }
 
-arm_exec_commands(start) := {
+arm_exec_commands(start) @ ↑(↑(U₀)) := {
   _pg376 := arm_le(14, 4)
   _pg377 := arm_le(32, 4)
   _pg378 := arm_le(12, 4)
@@ -1718,7 +1740,7 @@ arm_exec_commands(start) := {
   ((((((((((((((_pg376 + _pg377) + _pg378) + "/usr/lib/dyld") + _pg379) + _pg380) + _pg381) + _pg382) + _pg383) + _pg384) + _pg385) + _pg386) + _pg387) + _pg388) + _pg389)
 }
 
-arm_exec_header(cmds, count, flags, start) := {
+arm_exec_header(cmds, count, flags, start) @ ↑(↑(U₀)) := {
   _pg390 := arm_le(u64_from_str("0xfeedfacf"), 4)
   _pg391 := arm_le(u64_from_str("0x0100000c"), 4)
   _pg392 := arm_le(0, 4)
@@ -1732,7 +1754,7 @@ arm_exec_header(cmds, count, flags, start) := {
   (_pg398 + _pg399)
 }
 
-arm_macho(code, literals) := {
+arm_macho(code, literals) @ ↑(↑(U₀)) := {
   _pg400 := arm_section("__text", "__TEXT", (4294967296 + 1024), str_len(code), 1024, 2, u64_from_str("0x80000400"))
   _pg401 := arm_segment("__PAGEZERO", 0, 4294967296, 0, 0, 0, "")
   _pg402 := arm_align(((1024 + str_len(code)) + str_len(literals)), 16384)
@@ -1744,7 +1766,7 @@ arm_macho(code, literals) := {
   (((_pg406 + code) + literals) + _pg407)
 }
 
-arm_hv_imports() := {
+arm_hv_imports() @ ↑(U₀) := {
   _pg408 := ["dlopen", 2, 1, true]
   _pg409 := ["dlsym", 2, 1, true]
   _pg410 := ["dlclose", 1, 1, false]
@@ -1761,7 +1783,7 @@ arm_hv_imports() := {
   [_pg408, _pg409, _pg410, _pg411, _pg412, _pg413, _pg414, _pg415, _pg416, _pg417, _pg418, _pg419, _pg420]
 }
 
-arm_hv_stubs__loop_30(i, imports, image) := {
+arm_hv_stubs__loop_30(i, imports, image) @ ↑(↑(U₀)) := {
   _pg421 := vec_len(imports)
   match (i < _pg421) {
     true => {
@@ -1771,9 +1793,9 @@ arm_hv_stubs__loop_30(i, imports, image) := {
       match !_pg424 {
         true => {
           vec_push(_pg423, u64_from_str("0x93407c00"))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg425 := vec_get(_pg422, 0)
       _pg426 := vec_get(_pg422, 1)
@@ -1784,7 +1806,7 @@ arm_hv_stubs__loop_30(i, imports, image) := {
   }
 }
 
-arm_hv_stubs(image) := {
+arm_hv_stubs(image) @ ↑(↑(U₀)) := {
   _pg427 := arm_hv_imports()
   arm_hv_stubs__loop_30(0, _pg427, image)
   _pg428 := [u64_from_str("0xaa0003f0"), u64_from_str("0xa9bf7ffe"), u64_from_str("0xd63f0200"), u64_from_str("0xa8c17ffe")]
@@ -1799,10 +1821,10 @@ arm_hv_stubs(image) := {
   arm_intrinsic(image, "__call_c4", 5, 2, _pg432)
   _pg433 := [u64_from_str("0xaa0003f0"), u64_from_str("0xaa0103e0"), u64_from_str("0xaa0203e1"), u64_from_str("0xaa0303e2"), u64_from_str("0xaa0403e3"), u64_from_str("0xaa0503e4"), u64_from_str("0xa9bf7ffe"), u64_from_str("0xd63f0200"), u64_from_str("0xa8c17ffe")]
   arm_intrinsic(image, "__call_c5", 6, 2, _pg433)
-  nil
+  __pack(0, 0)
 }
 
-arm_hv_patch_stubs__loop_31(i, imports, symbols, data_offset, start, words) := {
+arm_hv_patch_stubs__loop_31(i, imports, symbols, data_offset, start, words) @ ↑(↑(U₀)) := {
   _pg434 := vec_len(imports)
   match (i < _pg434) {
     true => {
@@ -1819,24 +1841,24 @@ arm_hv_patch_stubs__loop_31(i, imports, symbols, data_offset, start, words) := {
   }
 }
 
-arm_hv_patch_stubs(words, symbols, start, data_offset) := {
+arm_hv_patch_stubs(words, symbols, start, data_offset) @ ↑(↑(U₀)) := {
   _pg441 := arm_hv_imports()
   arm_hv_patch_stubs__loop_31(0, _pg441, symbols, data_offset, start, words)
-  nil
+  __pack(0, 0)
 }
 
-arm_adrp(pages, reg) := {
+arm_adrp(pages, reg) @ ↑(↑(U₀)) := {
   match (pages >= 1048576) {
     true => {
       arm_error("data out of adrp range")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   (((u64_from_str("0x90000000") + ((pages % 4) * 536870912)) + ((pages / 4) * 32)) + reg)
 }
 
-arm_load_dylib(path) := {
+arm_load_dylib(path) @ ↑(↑(U₀)) := {
   _pg442 := arm_le(12, 4)
   _pg443 := arm_align(((24 + str_len(path)) + 1), 8)
   _pg444 := arm_le(_pg443, 4)
@@ -1846,7 +1868,7 @@ arm_load_dylib(path) := {
   (((((_pg442 + _pg444) + _pg445) + _pg446) + path) + _pg447)
 }
 
-arm_hv_bindings__loop_32(binds, i, imports) := {
+arm_hv_bindings__loop_32(binds, i, imports) @ ↑(↑(U₀)) := {
   _pg448 := vec_len(imports)
   match (i < _pg448) {
     true => {
@@ -1859,7 +1881,7 @@ arm_hv_bindings__loop_32(binds, i, imports) := {
   }
 }
 
-arm_hv_bindings() := {
+arm_hv_bindings() @ ↑(↑(U₀)) := {
   _pg452 := arm_hv_imports()
   _pg453 := arm_hv_bindings__loop_32(((str_from_byte(81) + str_from_byte(114)) + str_from_byte(0)), 0, _pg452)
   _pg454 := vec_get(_pg453, 0)
@@ -1867,7 +1889,7 @@ arm_hv_bindings() := {
   (_pg454 + str_from_byte(0))
 }
 
-arm_hv_linkedit__loop_34(symbols, names, indices, i, count, imports) := match (i < count) {
+arm_hv_linkedit__loop_34(symbols, names, indices, i, count, imports) @ ↑(↑(U₀)) := match (i < count) {
   true => {
     _pg455 := vec_get(imports, i)
     _pg456 := arm_le(str_len(names), 4)
@@ -1883,7 +1905,7 @@ arm_hv_linkedit__loop_34(symbols, names, indices, i, count, imports) := match (i
   false => [symbols, names, indices, i]
 }
 
-arm_hv_linkedit(offset) := {
+arm_hv_linkedit(offset) @ ↑(↑(U₀)) := {
   _pg464 := arm_hv_imports()
   _pg465 := vec_len(_pg464)
   _pg466 := arm_hv_bindings()
@@ -1919,7 +1941,7 @@ arm_hv_linkedit(offset) := {
   [(((((((((((((((((((_pg473 + _pg474) + _pg476) + _pg477) + _pg478) + _pg479) + _pg480) + _pg481) + _pg482) + _pg483) + _pg484) + _pg485) + _pg486) + _pg487) + _pg488) + _pg489) + _pg490) + _pg491) + _pg492) + _pg493), ((((_pg466 + _pg494) + _pg468) + _pg471) + _pg469)]
 }
 
-arm_hv_macho(code, literals, start, data_offset) := {
+arm_hv_macho(code, literals, start, data_offset) @ ↑(↑(U₀)) := {
   _pg495 := (data_offset + 16384)
   _pg496 := arm_hv_linkedit(_pg495)
   _pg497 := vec_get(_pg496, 1)
@@ -1940,7 +1962,7 @@ arm_hv_macho(code, literals, start, data_offset) := {
   ((((_pg510 + code) + literals) + _pg511) + _pg497)
 }
 
-arm_pack_image__loop_36(i, calls, symbols, arities, image) := {
+arm_pack_image__loop_36(i, calls, symbols, arities, image) @ ↑(↑(U₀)) := {
   _pg512 := vec_len(calls)
   match (i < _pg512) {
     true => {
@@ -1950,18 +1972,18 @@ arm_pack_image__loop_36(i, calls, symbols, arities, image) := {
       match !_pg515 {
         true => {
           arm_error(("unimplemented or unknown function " + _pg514))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg516 := vec_get(_pg513, 2)
       _pg517 := map_get(arities, _pg514)
       match (_pg516 != _pg517) {
         true => {
           arm_error(("wrong argument count for " + _pg514))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg518 := vec_get(_pg513, 0)
       _pg519 := map_get(symbols, _pg514)
@@ -1972,12 +1994,12 @@ arm_pack_image__loop_36(i, calls, symbols, arities, image) := {
   }
 }
 
-arm_pack_image__loop_38(h, j, s) := match (j < str_len(s)) {
+arm_pack_image__loop_38(h, j, s) @ ↑(U₀) := match (j < str_len(s)) {
   true => arm_pack_image__loop_38(u64_mul(u64_bxor(h, str_byte_at(s, j)), 1099511628211), (j + 1), s)
   false => [h, j]
 }
 
-arm_pack_image__loop_37(cursor, i, keys, literals, p_data) := {
+arm_pack_image__loop_37(cursor, i, keys, literals, p_data) @ ↑(↑(U₀)) := {
   _pg520 := vec_len(keys)
   match (i < _pg520) {
     true => {
@@ -1997,7 +2019,7 @@ arm_pack_image__loop_37(cursor, i, keys, literals, p_data) := {
   }
 }
 
-arm_pack_image__loop_40(i, uses, literals, start, words) := {
+arm_pack_image__loop_40(i, uses, literals, start, words) @ ↑(↑(U₀)) := {
   _pg528 := vec_len(uses)
   match (i < _pg528) {
     true => {
@@ -2014,7 +2036,7 @@ arm_pack_image__loop_40(i, uses, literals, start, words) := {
   }
 }
 
-arm_pack_image__loop_41(i, octets) := match (i < 256) {
+arm_pack_image__loop_41(i, octets) @ ↑(U₀) := match (i < 256) {
   true => {
     vec_push(octets, str_from_byte(i))
     arm_pack_image__loop_41((i + 1), octets)
@@ -2022,7 +2044,7 @@ arm_pack_image__loop_41(i, octets) := match (i < 256) {
   false => i
 }
 
-arm_pack_image__loop_42(i, words, parts, octets) := {
+arm_pack_image__loop_42(i, words, parts, octets) @ ↑(↑(U₀)) := {
   _pg534 := vec_len(words)
   match (i < _pg534) {
     true => {
@@ -2038,8 +2060,26 @@ arm_pack_image__loop_42(i, words, parts, octets) := {
   }
 }
 
-arm_pack_image(image, target) := match image {
+arm_calls_has_name(calls, i, n, target_name) @ ↑(↑(U₀)) := match (i < n) {
+  true => {
+    entry := vec_get(calls, i)
+    match (vec_get(entry, 1) == target_name) {
+      true => true
+      false => arm_calls_has_name(calls, (i + 1), n, target_name)
+    }
+  }
+  false => false
+}
+
+arm_pack_image(image, target) @ ↑(↑(U₀)) := match image {
   ArmImage(_pg540, _pg541, _pg542, _pg543, _pg544, _pg545, _, _) => {
+    match (((target != "guest") && (!map_has(_pg541, "__linux_syscall"))) && arm_calls_has_name(_pg543, 0, vec_len(_pg543), "__linux_syscall")) {
+      true => {
+        arm_intrinsic(image, "__linux_syscall", 7, 2, [u64_from_str("0x928004a0")])
+        __pack(0, 0)
+      }
+      false => __pack(0, 0)
+    }
     arm_pack_image__loop_36(0, _pg543, _pg541, _pg542, image)
     _pg546 := vec_len(_pg540)
     _pg547 := match (target == "guest") {
@@ -2079,10 +2119,10 @@ arm_pack_image(image, target) := match image {
       }
     }
   }
-  _ => nil
+  _ => __pack(0, 0)
 }
 
-emit_arm64_target__loop_45(count, j, variants, ctors) := {
+emit_arm64_target__loop_45(count, j, variants, ctors) @ ↑(↑(U₀)) := {
   _pg563 := vec_len(variants)
   match (j < _pg563) {
     true => {
@@ -2093,9 +2133,9 @@ emit_arm64_target__loop_45(count, j, variants, ctors) := {
           match _pg567 {
             true => {
               arm_error(("duplicate constructor " + _pg565))
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           _pg568 := [count, _pg566]
           map_set(ctors, _pg565, _pg568)
@@ -2109,7 +2149,7 @@ emit_arm64_target__loop_45(count, j, variants, ctors) := {
   }
 }
 
-emit_arm64_target__loop_44(count, i, items, ctors) := {
+emit_arm64_target__loop_44(count, i, items, ctors) @ ↑(↑(U₀)) := {
   _pg570 := vec_len(items)
   match (i < _pg570) {
     true => {
@@ -2138,7 +2178,7 @@ emit_arm64_target__loop_44(count, i, items, ctors) := {
   }
 }
 
-emit_arm64_target__loop_47(i, items, image) := {
+emit_arm64_target__loop_47(i, items, image) @ ↑(↑(U₀)) := {
   _pg577 := vec_len(items)
   match (i < _pg577) {
     true => {
@@ -2146,9 +2186,9 @@ emit_arm64_target__loop_47(i, items, image) := {
       match _pg578 {
         TopFn(_pg579, _pg580, _pg581) => {
           arm_function(image, _pg579, _pg580, _pg581)
-          nil
+          __pack(0, 0)
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
       emit_arm64_target__loop_47((i + 1), items, image)
     }
@@ -2156,7 +2196,7 @@ emit_arm64_target__loop_47(i, items, image) := {
   }
 }
 
-emit_arm64_target(input, target) := {
+emit_arm64_target(input, target) @ ↑(↑(U₀)) := {
   _pg582 := with_chu_carrier(input)
   _pg583 := map_new()
   _pg584 := vec_new()
@@ -2171,20 +2211,20 @@ emit_arm64_target(input, target) := {
   match _pg585 {
     true => {
       arm_guest_entry(_pg592)
-      nil
+      __pack(0, 0)
     }
     false => {
       arm_entry(_pg592)
-      nil
+      __pack(0, 0)
     }
   }
   arm_intrinsics(_pg592, _pg585)
   match (target == "hv-host") {
     true => {
       arm_hv_stubs(_pg592)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg593 := emit_arm64_target__loop_44(0, 0, _pg582, _pg583)
   vec_get(_pg593, 0)

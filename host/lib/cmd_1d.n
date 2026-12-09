@@ -1,0 +1,980 @@
+use "host/FUTAMURA.n"
+
+theory Futamura_1D_Stream_And_Audit_Contract(stage 14) {
+  reflect c1d_ref_law1 from Generalized_Futamura_Projections.law1_inductive_base_grounding_dichotomy
+  reflect c1d_ref_law2 from Generalized_Futamura_Projections.law2_exclusive_host_io_stratification
+  reflect c1d_ref_law3 from Generalized_Futamura_Projections.law3_negative_boundary_self_wiring
+  reflect c1d_ref_law4 from Generalized_Futamura_Projections.law4_contravariant_fault_folding_and_futamura_collapse
+  reflect c1d_ref_root from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
+  reflect c1d_ref_shannon from Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem
+  reflect c1d_ref_pp_iso from Generalized_Shannon_Source_Coding.parse_print_iso
+  reflect c1d_ref_malformed from Generalized_Shannon_Source_Coding.malformed_input_chu_refutation
+  reflect c1d_ref_io_comp from Modified_CAP_Theorem.io_comp
+  reflect c1d_ref_zero_amb from Modified_CAP_Theorem.zero_ambient_authority
+
+  theorem cmd_1d_codec_parse_print_sound :
+    Pi(C : PolarizedCodec) =>
+      Sig(_ : Pi(g : C.IR) => Eq(Sum(C.IR, C.Err), C.parse_fn(C.print_fn(g)), inl(g))) =>
+        Morphism.{0}(dpair(C.IR, dpair(Not.{0}(C.IR), lam(g) => lam(r) => r(g))),
+                     dpair(C.Stream, dpair(Not.{0}(C.Stream), lam(s) => lam(r) => r(s))))
+  = parse_print_iso
+
+  theorem cmd_1d_pipe_composition_sound :
+    Pi(Cap1 : NAlg.{0}) => Pi(Cap2 : NAlg.{0}) =>
+    Pi(A : NAlg.{0}) => Pi(B : NAlg.{0}) => Pi(C : NAlg.{0}) =>
+    Pi(Res1 : U(0)) => Pi(Res2 : U(0)) => Pi(Inv1 : U(0)) => Pi(Inv2 : U(0)) =>
+    Pi(_ : CapChuIO.{0}(Cap1, A, B, Res1, Inv1)) =>
+    Pi(_ : CapChuIO.{0}(Cap2, B, C, Res2, Inv2)) =>
+      CapChuIO.{0}(ChuTensor.{0}(Cap1, Cap2), A, C, Sig(_ : Res1) => Res2, Sig(_ : Inv1) => Inv2)
+  = io_comp.{0}
+
+  theorem cmd_1d_host_io_stratification_enforced :
+    Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapAbsent.{0})))
+  = fst(zero_ambient_authority.{0})
+
+  unconditional theorem futamura_1d_stream_and_audit_soundness :
+    Sig(_ : cad_prop("Generalized_Futamura_Projections.law1_inductive_base_grounding_dichotomy")) =>
+    Sig(_ : cad_prop("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification")) =>
+    Sig(_ : cad_prop("Generalized_Futamura_Projections.law3_negative_boundary_self_wiring")) =>
+    Sig(_ : cad_prop("Generalized_Futamura_Projections.law4_contravariant_fault_folding_and_futamura_collapse")) =>
+    Sig(_ : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem")) =>
+    Sig(_ : cad_prop("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem")) =>
+    Sig(_ : cad_prop("Generalized_Shannon_Source_Coding.malformed_input_chu_refutation")) =>
+    Sig(_ : Pi(C : PolarizedCodec) =>
+            Sig(_ : Pi(g : C.IR) => Eq(Sum(C.IR, C.Err), C.parse_fn(C.print_fn(g)), inl(g))) =>
+              Morphism.{0}(dpair(C.IR, dpair(Not.{0}(C.IR), lam(g) => lam(r) => r(g))),
+                           dpair(C.Stream, dpair(Not.{0}(C.Stream), lam(s) => lam(r) => r(s))))) =>
+      Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapAbsent.{0})))
+  =
+    dpair(cad_wit("Generalized_Futamura_Projections.law1_inductive_base_grounding_dichotomy"),
+    dpair(cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"),
+    dpair(cad_wit("Generalized_Futamura_Projections.law3_negative_boundary_self_wiring"),
+    dpair(cad_wit("Generalized_Futamura_Projections.law4_contravariant_fault_folding_and_futamura_collapse"),
+    dpair(cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"),
+    dpair(cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"),
+    dpair(cad_wit("Generalized_Shannon_Source_Coding.malformed_input_chu_refutation"),
+    dpair(cmd_1d_codec_parse_print_sound,
+      cmd_1d_host_io_stratification_enforced))))))))
+
+  probe_paradox c1d_forged_io_in_u0_blocked : Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapAbsent.{0})) = dpair(lam(u) => dpair(Empty, u), dpair(lam(r) => snd(r), lam(u) => lam(r) => refl))
+  probe_paradox c1d_girard_stage14_blocked.{u} : U(u) = U(u)
+  probe_lob c1d_lob_stage14_blocked from Futamura_1D_Stream_And_Audit_Contract.futamura_1d_stream_and_audit_soundness
+}
+
+# ==============================================================================
+# Pure String & Byte Primitives (@ U₀ and @ ↑(U₀))
+# ==============================================================================
+
+c1d_vget_u0(rv, idx) @ U₀ := {
+  p := __raw(rv)
+  i := __raw(idx)
+  n := __ld64(p)
+  oob := match __i_lt(i, 0) {
+    true => true
+    false => __i_le(n, i)
+  }
+  match oob {
+    true => 0
+    false => __ld_val(__i_add(__ld64(__i_add(p, 16)), __i_mul(i, 16)))
+  }
+}
+
+c1d_vset_u0(rv, idx, x) @ U₀ := {
+  p := __raw(rv)
+  i := __raw(idx)
+  n := __ld64(p)
+  oob := match __i_lt(i, 0) {
+    true => true
+    false => __i_le(n, i)
+  }
+  match oob {
+    true => 0
+    false => {
+      __st_val(__i_add(__ld64(__i_add(p, 16)), __i_mul(i, 16)), x)
+      x
+    }
+  }
+}
+
+c1d_is_ws_u0(b) @ U₀ := ((((b == 32) || (b == 9)) || (b == 10)) || (b == 13))
+
+c1d_at_from_u0(s, pat, i, j, plen) @ U₀ := match (j >= plen) {
+  true => true
+  false => match (str_byte_at(s, (i + j)) == str_byte_at(pat, j)) {
+    true => c1d_at_from_u0(s, pat, i, (j + 1), plen)
+    false => false
+  }
+}
+
+c1d_starts_at_u0(s, pat, i) @ U₀ := {
+  plen := str_len(pat)
+  match ((i + plen) > str_len(s)) {
+    true => false
+    false => c1d_at_from_u0(s, pat, i, 0, plen)
+  }
+}
+
+c1d_starts_with_u0(s, pat) @ U₀ := c1d_starts_at_u0(s, pat, 0)
+
+c1d_find_byte_u0(s, target, i, n) @ U₀ := match (i >= n) {
+  true => -1
+  false => match (str_byte_at(s, i) == target) {
+    true => i
+    false => c1d_find_byte_u0(s, target, (i + 1), n)
+  }
+}
+
+c1d_trim_left_u0(s, i, n) @ U₀ := match (i >= n) {
+  true => i
+  false => match c1d_is_ws_u0(str_byte_at(s, i)) {
+    true => c1d_trim_left_u0(s, (i + 1), n)
+    false => i
+  }
+}
+
+c1d_trim_right_u0(s, i) @ U₀ := match (i <= 0) {
+  true => 0
+  false => match c1d_is_ws_u0(str_byte_at(s, (i - 1))) {
+    true => c1d_trim_right_u0(s, (i - 1))
+    false => i
+  }
+}
+
+c1d_trim(s) @ ↑(U₀) := {
+  n := str_len(s)
+  l := c1d_trim_left_u0(s, 0, n)
+  r := c1d_trim_right_u0(s, n)
+  match (r <= l) {
+    true => ""
+    false => str_slice(s, l, r)
+  }
+}
+
+c1d_fnv_step_u0(h, b) @ U₀ := u64_mul(u64_bxor(h, b), 1099511628211)
+
+c1d_fnv_loop_u0(s, i, n, h) @ U₀ := match (i >= n) {
+  true => u64_band(h, 2147483647)
+  false => c1d_fnv_loop_u0(s, (i + 1), n, c1d_fnv_step_u0(h, str_byte_at(s, i)))
+}
+
+c1d_fnv64_u0(s) @ U₀ := c1d_fnv_loop_u0(s, 0, str_len(s), 1469598103934665603)
+
+# ==============================================================================
+# Law 2a: Canonical 1D Command Host Schema & One-Hole Continuations `⊥ ∂Cmd[...]`
+# ==============================================================================
+
+enum CmdArgHole {
+  CmdHoleEnum(hole_name, choices)
+  CmdHoleToken(hole_name, placeholder)
+}
+
+enum CmdSubSpec {
+  SubCmdSpec(sub_name, holes)
+}
+
+enum CmdSpec {
+  CmdHostSchema(prog_name, subcommands)
+}
+
+enum Canonical1DCmd {
+  CmdInstance(prog_name, sub_name, args_vec)
+}
+
+enum CmdParseResult {
+  CmdParseOk(cmd)
+  CmdParseRefuted(hole_continuation)
+}
+
+futamura_cmd_schema() @ ↑(U₀) := {
+  subs := vec_new()
+  vec_push(subs, SubCmdSpec("--self-test", vec_new()))
+  vec_push(subs, SubCmdSpec("tower", vec_new()))
+  vec_push(subs, SubCmdSpec("specialize", [CmdHoleEnum("host", ["bare-metal", "cli-1d", "hyperplane-wasm", "protocol"])]))
+  vec_push(subs, SubCmdSpec("verify-target", vec_new()))
+  vec_push(subs, SubCmdSpec("self-wire", vec_new()))
+  vec_push(subs, SubCmdSpec("audit-file", [CmdHoleToken("path", "<path.n>")]))
+  vec_push(subs, SubCmdSpec("audit-repo", vec_new()))
+  CmdHostSchema("futamura", subs)
+}
+
+c1d_join_bar_loop(items, i, n, acc) @ ↑(U₀) := match (i >= n) {
+  true => acc
+  false => {
+    sep := match (i == 0) {
+      true => ""
+      false => " | "
+    }
+    c1d_join_bar_loop(items, (i + 1), n, ((acc + sep) + c1d_vget_u0(items, i)))
+  }
+}
+
+c1d_wrap_hole_deriv(inner) @ ↑(U₀) := (("⊥ ∂Cmd[" + inner) + "]")
+
+c1d_subcmd_names_loop(subs, i, n, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  false => {
+    sc := c1d_vget_u0(subs, i)
+    match sc {
+      SubCmdSpec(nm, _) => vec_push(out, nm)
+    }
+    c1d_subcmd_names_loop(subs, (i + 1), n, out)
+  }
+}
+
+c1d_find_subcmd_u0(subs, target_nm, i, n) @ U₀ := match (i >= n) {
+  true => -1
+  false => {
+    sc := c1d_vget_u0(subs, i)
+    nm := match sc {
+      SubCmdSpec(sn, _) => sn
+    }
+    match (nm == target_nm) {
+      true => i
+      false => c1d_find_subcmd_u0(subs, target_nm, (i + 1), n)
+    }
+  }
+}
+
+c1d_vec_has_str_u0(xs, target, i, n) @ U₀ := match (i >= n) {
+  true => false
+  false => match (c1d_vget_u0(xs, i) == target) {
+    true => true
+    false => c1d_vec_has_str_u0(xs, target, (i + 1), n)
+  }
+}
+
+c1d_hole_Valid_u0(hole, tok) @ U₀ := match hole {
+  CmdHoleEnum(_, choices) => c1d_vec_has_str_u0(choices, tok, 0, vec_len(choices))
+  CmdHoleToken(_, _) => ((str_len(tok) > 0) && (c1d_find_byte_u0(tok, 32, 0, str_len(tok)) < 0))
+}
+
+c1d_hole_options_str(hole) @ ↑(U₀) := match hole {
+  CmdHoleEnum(_, choices) => c1d_join_bar_loop(choices, 0, vec_len(choices), "")
+  CmdHoleToken(_, placeholder) => placeholder
+}
+
+c1d_check_holes_loop(holes, user_args, idx, nholes, nargs) @ ↑(U₀) := match (idx >= nholes) {
+  true => match (nargs > nholes) {
+    true => [false, c1d_wrap_hole_deriv("⊣")]
+    false => [true, ""]
+  }
+  false => {
+    h := c1d_vget_u0(holes, idx)
+    match (idx >= nargs) {
+      true => [false, c1d_wrap_hole_deriv(c1d_hole_options_str(h))]
+      false => {
+        tok := c1d_vget_u0(user_args, idx)
+        match c1d_hole_Valid_u0(h, tok) {
+          true => c1d_check_holes_loop(holes, user_args, (idx + 1), nholes, nargs)
+          false => [false, c1d_wrap_hole_deriv(c1d_hole_options_str(h))]
+        }
+      }
+    }
+  }
+}
+
+# Compute exact one-hole command derivative `⊥ ∂Cmd[...]` for partial/empty/invalid user_argv (excluding argv[0] binary path)
+derive_cmd_holes(schema, partial_argv) @ ↑(U₀) := match schema {
+  CmdHostSchema(_, subs) => {
+    sub_names := c1d_subcmd_names_loop(subs, 0, vec_len(subs), vec_new())
+    root_hole := c1d_wrap_hole_deriv(c1d_join_bar_loop(sub_names, 0, vec_len(sub_names), ""))
+    n := vec_len(partial_argv)
+    match (n == 0) {
+      true => root_hole
+      false => {
+        sub_tok := c1d_vget_u0(partial_argv, 0)
+        sidx := c1d_find_subcmd_u0(subs, sub_tok, 0, vec_len(subs))
+        match (sidx < 0) {
+          true => root_hole
+          false => {
+            sc := c1d_vget_u0(subs, sidx)
+            holes := match sc {
+              SubCmdSpec(_, hs) => hs
+            }
+            tail_args := c1d_slice_vec(partial_argv, 1, n, vec_new())
+            chk := c1d_check_holes_loop(holes, tail_args, 0, vec_len(holes), vec_len(tail_args))
+            match c1d_vget_u0(chk, 0) {
+              true => ""
+              false => c1d_vget_u0(chk, 1)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+c1d_slice_vec(v, i, n, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  false => {
+    vec_push(out, c1d_vget_u0(v, i))
+    c1d_slice_vec(v, (i + 1), n, out)
+  }
+}
+
+# Print canonical 1D command stream
+c1d_append_args_str(args, i, n, acc) @ ↑(U₀) := match (i >= n) {
+  true => acc
+  false => c1d_append_args_str(args, (i + 1), n, ((acc + " ") + c1d_vget_u0(args, i)))
+}
+
+print_1d_cmd(cmd) @ ↑(U₀) := match cmd {
+  CmdInstance(prog, sub, args) => c1d_append_args_str(args, 0, vec_len(args), ((prog + " ") + sub))
+}
+
+# Split 1D whitespace-separated tokens (strictly rejecting multi-line noise!)
+c1d_scan_tok_end_u0(s, i, n) @ U₀ := match (i >= n) {
+  true => i
+  false => {
+    b := str_byte_at(s, i)
+    match (b == 32) {
+      true => i
+      false => c1d_scan_tok_end_u0(s, (i + 1), n)
+    }
+  }
+}
+
+c1d_split_single_spaces_loop(s, i, n, toks) @ ↑(U₀) := match (i >= n) {
+  true => [true, toks]
+  false => {
+    b := str_byte_at(s, i)
+    match (((b == 32) || (b == 10)) || ((b == 13) || (b == 9))) {
+      true => [false, toks]
+      false => {
+        tend := c1d_scan_tok_end_u0(s, i, n)
+        vec_push(toks, str_slice(s, i, tend))
+        match (tend == n) {
+          true => [true, toks]
+          false => match ((tend + 1) >= n) {
+            true => [false, toks]
+            false => c1d_split_single_spaces_loop(s, (tend + 1), n, toks)
+          }
+        }
+      }
+    }
+  }
+}
+
+parse_1d_argv(schema, user_argv) @ ↑(U₀) := match schema {
+  CmdHostSchema(prog_nm, _) => {
+    deriv := derive_cmd_holes(schema, user_argv)
+    match (deriv != "") {
+      true => CmdParseRefuted(deriv)
+      false => {
+        sub := c1d_vget_u0(user_argv, 0)
+        args := c1d_slice_vec(user_argv, 1, vec_len(user_argv), vec_new())
+        CmdParseOk(CmdInstance(prog_nm, sub, args))
+      }
+    }
+  }
+}
+
+parse_1d_cmd(schema, stream_line) @ ↑(U₀) := match schema {
+  CmdHostSchema(prog_nm, _) => {
+    match (str_len(stream_line) == 0) {
+      true => CmdParseRefuted(derive_cmd_holes(schema, vec_new()))
+      false => {
+        sp := c1d_split_single_spaces_loop(stream_line, 0, str_len(stream_line), vec_new())
+        match !c1d_vget_u0(sp, 0) {
+          true => CmdParseRefuted("⊥ ∂Cmd[malformed-1d-whitespace]")
+          false => {
+            toks := c1d_vget_u0(sp, 1)
+            match ((vec_len(toks) == 0) || (c1d_vget_u0(toks, 0) != prog_nm)) {
+              true => CmdParseRefuted((("⊥ ∂Cmd[" + prog_nm) + "]"))
+              false => {
+                uargv := c1d_slice_vec(toks, 1, vec_len(toks), vec_new())
+                parse_1d_argv(schema, uargv)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+cmds_1d_equal_u0(c1, c2) @ U₀ := match c1 {
+  CmdInstance(p1, s1, a1) => match c2 {
+    CmdInstance(p2, s2, a2) => (((p1 == p2) && (s1 == s2)) && c1d_str_vecs_eq_u0(a1, a2, 0, vec_len(a1)))
+  }
+}
+
+c1d_str_vecs_eq_u0(v1, v2, i, n) @ U₀ := match (vec_len(v1) != vec_len(v2)) {
+  true => false
+  false => match (i >= n) {
+    true => true
+    false => match (c1d_vget_u0(v1, i) == c1d_vget_u0(v2, i)) {
+      true => c1d_str_vecs_eq_u0(v1, v2, (i + 1), n)
+      false => false
+    }
+  }
+}
+
+# ==============================================================================
+# Law 2b: Contiguous 1D Pipe Stream Codec (`emit_1d_target_frame` / `compose_1d_pipe`)
+# ==============================================================================
+
+enum PipeVerifyOutcome {
+  PipeVerifiedOk(target_kind, module_name, byte_len, digest, wasm_magic_verified)
+  PipeRefuted(hole_err)
+}
+
+emit_1d_target_frame(target_kind, byte_len, digest, payload) @ ↑(U₀) := {
+  ((((((("▸1D BYTES=" + int_to_str(byte_len)) + " DIGEST=") + int_to_str(digest)) + " ") + payload)) + "")
+}
+
+c1d_extract_kv_val(tokens, prefix, i, n) @ ↑(U₀) := match (i >= n) {
+  true => ""
+  false => {
+    tk := c1d_vget_u0(tokens, i)
+    match c1d_starts_with_u0(tk, prefix) {
+      true => str_slice(tk, str_len(prefix), str_len(tk))
+      false => c1d_extract_kv_val(tokens, prefix, (i + 1), n)
+    }
+  }
+}
+
+c1d_hex_val_u0(b) @ U₀ := match ((b >= 48) && (b <= 57)) {
+  true => (b - 48)
+  false => match ((b >= 97) && (b <= 102)) {
+    true => (b - 87)
+    false => match ((b >= 65) && (b <= 70)) {
+      true => (b - 55)
+      false => -1
+    }
+  }
+}
+
+c1d_hex_decode_loop(hex, i, n, acc) @ ↑(U₀) := match ((i + 1) >= n) {
+  true => [true, acc]
+  false => {
+    hi := c1d_hex_val_u0(str_byte_at(hex, i))
+    lo := c1d_hex_val_u0(str_byte_at(hex, (i + 1)))
+    match ((hi < 0) || (lo < 0)) {
+      true => [false, ""]
+      false => c1d_hex_decode_loop(hex, (i + 2), n, (acc + str_from_byte(((hi * 16) + lo))))
+    }
+  }
+}
+
+c1d_check_wasm_hdr_u0(bin) @ U₀ := match (str_len(bin) >= 8) {
+  true => ((((((((str_byte_at(bin, 0) == 0) && (str_byte_at(bin, 1) == 97)) && (str_byte_at(bin, 2) == 115)) && (str_byte_at(bin, 3) == 109)) && (str_byte_at(bin, 4) == 1)) && (str_byte_at(bin, 5) == 0)) && (str_byte_at(bin, 6) == 0)) && (str_byte_at(bin, 7) == 0))
+  false => false
+}
+
+verify_1d_target_frame(raw_input) @ ↑(U₀) := {
+  line := c1d_trim(raw_input)
+  # Reject multi-line unstructured noise or missing `▸1D ` header!
+  has_inner_nl := (c1d_find_byte_u0(line, 10, 0, str_len(line)) >= 0)
+  match (has_inner_nl || !c1d_starts_with_u0(line, "▸1D ")) {
+    true => PipeRefuted("⊥ ∂Pipe[expected single-line contiguous ▸1D target frame]")
+    false => {
+      sp := c1d_split_single_spaces_loop(line, 0, str_len(line), vec_new())
+      match !c1d_vget_u0(sp, 0) {
+        true => PipeRefuted("⊥ ∂Pipe[non-canonical whitespace in 1D stream]")
+        false => {
+          toks := c1d_vget_u0(sp, 1)
+          nt := vec_len(toks)
+          b_str := c1d_extract_kv_val(toks, "BYTES=", 0, nt)
+          d_str := c1d_extract_kv_val(toks, "DIGEST=", 0, nt)
+          t_str := c1d_extract_kv_val(toks, "TARGET=", 0, nt)
+          m_str := c1d_extract_kv_val(toks, "MODULE=", 0, nt)
+          match (((b_str == "") || (d_str == "")) || ((t_str == "") || (m_str == ""))) {
+            true => PipeRefuted("⊥ ∂Pipe[missing BYTES/DIGEST/TARGET/MODULE field]")
+            false => {
+              decl_bytes := str_to_int(b_str)
+              decl_digest := str_to_int(d_str)
+              match (t_str == "hyperplane-wasm") {
+                true => {
+                  whex := c1d_extract_kv_val(toks, "WASM_HEX=", 0, nt)
+                  match ((whex == "") || ((str_len(whex) % 2) != 0)) {
+                    true => PipeRefuted("⊥ ∂Pipe[missing or odd-length WASM_HEX]")
+                    false => {
+                      dec := c1d_hex_decode_loop(whex, 0, str_len(whex), "")
+                      match !c1d_vget_u0(dec, 0) {
+                        true => PipeRefuted("⊥ ∂Pipe[invalid hex in WASM_HEX]")
+                        false => {
+                          wbin := c1d_vget_u0(dec, 1)
+                          magic_ok := c1d_check_wasm_hdr_u0(wbin)
+                          actual_d := c1d_fnv64_u0(wbin)
+                          match (((str_len(wbin) == decl_bytes) && (actual_d == decl_digest)) && magic_ok) {
+                            true => PipeVerifiedOk(t_str, m_str, decl_bytes, decl_digest, true)
+                            false => PipeRefuted("⊥ ∂Pipe[WASM magic or digest verification failed]")
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+                false => {
+                  # Find start of `TARGET=` payload slice and verify FNV64 digest!
+                  t_pos := c1d_find_sub_u0(line, "TARGET=", 0, str_len(line))
+                  match (t_pos < 0) {
+                    true => PipeRefuted("⊥ ∂Pipe[missing TARGET payload]")
+                    false => {
+                      pay_slice := str_slice(line, t_pos, str_len(line))
+                      actual_d := c1d_fnv64_u0(pay_slice)
+                      match (actual_d == decl_digest) {
+                        true => PipeVerifiedOk(t_str, m_str, decl_bytes, decl_digest, false)
+                        false => PipeRefuted("⊥ ∂Pipe[payload digest mismatch]")
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+c1d_find_sub_u0(s, pat, i, n) @ U₀ := {
+  plen := str_len(pat)
+  match ((i + plen) > n) {
+    true => -1
+    false => match c1d_at_from_u0(s, pat, i, 0, plen) {
+      true => i
+      false => c1d_find_sub_u0(s, pat, (i + 1), n)
+    }
+  }
+}
+
+compose_1d_pipe(out_stage1, cmd_stage2_line, schema) @ ↑(U₀) := {
+  p2 := parse_1d_cmd(schema, cmd_stage2_line)
+  match p2 {
+    CmdParseRefuted(herr) => PipeRefuted(herr)
+    CmdParseOk(c2) => match c2 {
+      CmdInstance(_, sub, _) => match (sub == "verify-target") {
+        true => verify_1d_target_frame(out_stage1)
+        false => PipeRefuted((("⊥ ∂Pipe[stage-2 command '" + sub) + "' is not a pipe consumer]"))
+      }
+    }
+  }
+}
+
+# ==============================================================================
+# Law 1 & Law 2 Repo-Wide Runnable Program Compliance Auditor
+# ==============================================================================
+#
+# Checks 4 invariants on every runnable .n source file:
+#   1) Anchored to `use "host/FUTAMURA.n"` (or defines `theory Generalized_Futamura_Projections`)
+#   2) Zero `nil` (`ExNil`) tokens in executable code
+#   3) Law 2 Host-IO stratification: `@ U₀` / `@ ↑(U₀)` / ungraded functions NEVER directly call
+#      raw host syscall/socket/file-write/process intrinsics (`__svc`, `__linux_syscall`,
+#      `tcp_listen`, `write_file_bytes`, `write_file`, `read_file`, `rt_run_process`, etc.) —
+#      keeping raw host I/O strictly confined to `@ ↑(↑(U₀))` host boundary functions!
+#   4) Explicit host entry/target binding (`main`, `hv_entry`, `_start`, `guest_entry`, `hypervisor_entry`)
+
+enum FileAuditReport {
+  FileAuditResult(path, file_found, has_futamura_anchor, nil_count, stratification_violations, first_violating_fn, has_host_entry, passed)
+}
+
+default_repo_runnable_paths() @ ↑(↑(U₀)) := {
+  paths := [
+    "language/src/project.n",
+    "compiler/src/cli.n",
+    "compiler/src/n3_cli.n",
+    "compiler/lib/apple_hypervisor.n",
+    "compiler/lib/nitro_hypervisor.n",
+    "hypermedia/src/hypertui.n",
+    "host/src/futamura.n",
+    "runtime/src/n4_chat.n",
+    "runtime/src/n4_chu_delta_io.n",
+    "runtime/src/n4_chu_delta_native.n",
+    "runtime/lib/arch_router.n",
+    "runtime/lib/inet_runtime.n",
+    "runtime/lib/s3_store.n",
+    "runtime/lib/n_graph.n",
+    "runtime/lib/lean4_ingest.n",
+    "runtime/lib/gpu_ingest_ptx.n"
+  ]
+  match file_exists("near/src/near.n") {
+    true => {
+      vec_push(paths, "near/src/near.n")
+      paths
+    }
+    false => paths
+  }
+}
+
+c1d_is_ident_ascii_u0(b) @ U₀ := (((((b >= 97) && (b <= 122)) || ((b >= 65) && (b <= 90))) || ((b >= 48) && (b <= 57))) || (b == 95))
+
+c1d_skip_comment_u0(src, i, n) @ U₀ := match (i >= n) {
+  true => n
+  false => match (str_byte_at(src, i) == 10) {
+    true => (i + 1)
+    false => c1d_skip_comment_u0(src, (i + 1), n)
+  }
+}
+
+c1d_scan_str_end_u0(src, i, n) @ U₀ := match (i >= n) {
+  true => n
+  false => {
+    b := str_byte_at(src, i)
+    match (b == 92) {
+      true => c1d_scan_str_end_u0(src, (i + 2), n)
+      false => match (b == 34) {
+        true => i
+        false => c1d_scan_str_end_u0(src, (i + 1), n)
+      }
+    }
+  }
+}
+
+c1d_scan_ident_end_u0(src, i, n) @ U₀ := match (i >= n) {
+  true => i
+  false => {
+    b := str_byte_at(src, i)
+    match c1d_is_ident_ascii_u0(b) {
+      true => c1d_scan_ident_end_u0(src, (i + 1), n)
+      false => match (((b == 226) && ((i + 2) < n)) && ((str_byte_at(src, (i + 1)) == 130) && (str_byte_at(src, (i + 2)) == 128))) {
+        true => c1d_scan_ident_end_u0(src, (i + 3), n)
+        false => i
+      }
+    }
+  }
+}
+
+# Flat token stream: 3 entries per token -> [kind, text, brace_depth_before]
+# kind: 1 = IDENT, 2 = STRING, 3 = PUNCT/ARROW
+c1d_push_tok(toks, kind, text, depth) @ ↑(U₀) := {
+  vec_push(toks, kind)
+  vec_push(toks, text)
+  vec_push(toks, depth)
+  0
+}
+
+c1d_lex_loop(src, i, n, depth, toks) @ ↑(U₀) := match (i >= n) {
+  true => toks
+  false => {
+    b := str_byte_at(src, i)
+    match c1d_is_ws_u0(b) {
+      true => c1d_lex_loop(src, (i + 1), n, depth, toks)
+      false => match (b == 35) {
+        true => c1d_lex_loop(src, c1d_skip_comment_u0(src, (i + 1), n), n, depth, toks)
+        false => match (b == 34) {
+          true => {
+            send := c1d_scan_str_end_u0(src, (i + 1), n)
+            c1d_push_tok(toks, 2, str_slice(src, (i + 1), send), depth)
+            next_i := match (send < n) {
+              true => (send + 1)
+              false => n
+            }
+            c1d_lex_loop(src, next_i, n, depth, toks)
+          }
+          false => match (((b == 226) && ((i + 2) < n)) && ((str_byte_at(src, (i + 1)) == 134) && (str_byte_at(src, (i + 2)) == 145))) {
+            true => {
+              c1d_push_tok(toks, 3, "↑", depth)
+              c1d_lex_loop(src, (i + 3), n, depth, toks)
+            }
+            false => match (((b >= 97) && (b <= 122)) || (((b >= 65) && (b <= 90)) || (b == 95))) {
+              true => {
+                iend := c1d_scan_ident_end_u0(src, (i + 1), n)
+                c1d_push_tok(toks, 1, str_slice(src, i, iend), depth)
+                c1d_lex_loop(src, iend, n, depth, toks)
+              }
+              false => match (((b == 58) && ((i + 1) < n)) && (str_byte_at(src, (i + 1)) == 61)) {
+                true => {
+                  c1d_push_tok(toks, 3, ":=", depth)
+                  c1d_lex_loop(src, (i + 2), n, depth, toks)
+                }
+                false => match (b == 123) {
+                  true => {
+                    c1d_push_tok(toks, 3, "{", depth)
+                    c1d_lex_loop(src, (i + 1), n, (depth + 1), toks)
+                  }
+                  false => match (b == 125) {
+                    true => {
+                      nd := match (depth > 0) {
+                        true => (depth - 1)
+                        false => 0
+                      }
+                      c1d_push_tok(toks, 3, "}", depth)
+                      c1d_lex_loop(src, (i + 1), n, nd, toks)
+                    }
+                    false => match (b >= 128) {
+                      true => c1d_lex_loop(src, (i + 1), n, depth, toks)
+                      false => {
+                        c1d_push_tok(toks, 3, str_slice(src, i, (i + 1)), depth)
+                        c1d_lex_loop(src, (i + 1), n, depth, toks)
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+c1d_tok_kind_u0(toks, tidx) @ U₀ := c1d_vget_u0(toks, (tidx * 3))
+c1d_tok_text_u0(toks, tidx) @ U₀ := c1d_vget_u0(toks, ((tidx * 3) + 1))
+c1d_tok_depth_u0(toks, tidx) @ U₀ := c1d_vget_u0(toks, ((tidx * 3) + 2))
+
+# Invariant 1: top-level `use "host/FUTAMURA.n"` OR `theory Generalized_Futamura_Projections`
+c1d_has_futamura_anchor_u0(toks, i, ntoks) @ U₀ := match ((i + 1) >= ntoks) {
+  true => false
+  false => {
+    d0 := (c1d_tok_depth_u0(toks, i) == 0)
+    k0 := c1d_tok_kind_u0(toks, i)
+    t0 := c1d_tok_text_u0(toks, i)
+    k1 := c1d_tok_kind_u0(toks, (i + 1))
+    t1 := c1d_tok_text_u0(toks, (i + 1))
+    is_use := (((d0 && (k0 == 1)) && (t0 == "use")) && ((k1 == 2) && (t1 == "host/FUTAMURA.n")))
+    is_theory := (((d0 && (k0 == 1)) && (t0 == "theory")) && ((k1 == 1) && (t1 == "Generalized_Futamura_Projections")))
+    match (is_use || is_theory) {
+      true => true
+      false => c1d_has_futamura_anchor_u0(toks, (i + 1), ntoks)
+    }
+  }
+}
+
+# Invariant 2: count exact `nil` identifier tokens in executable code
+c1d_count_nil_u0(toks, i, ntoks, acc) @ U₀ := match (i >= ntoks) {
+  true => acc
+  false => {
+    hit := ((c1d_tok_kind_u0(toks, i) == 1) && (c1d_tok_text_u0(toks, i) == "nil"))
+    next_acc := match hit {
+      true => (acc + 1)
+      false => acc
+    }
+    c1d_count_nil_u0(toks, (i + 1), ntoks, next_acc)
+  }
+}
+
+# Raw host syscall / socket / file-write / process intrinsics governed by Law 2
+c1d_is_raw_host_io_u0(nm) @ U₀ := (((((((((((nm == "__svc") || (nm == "__linux_syscall")) || (nm == "tcp_listen")) || (nm == "write_file_bytes")) || (nm == "write_file")) || (nm == "read_file")) || (nm == "rt_run_process")) || (nm == "rt_run_process_logged")) || (nm == "read_fd_all")) || (nm == "__hv_vm_create")) || (nm == "__hv_vcpu_run"))
+
+c1d_is_host_entry_name_u0(nm) @ U₀ := (((((nm == "main") || (nm == "hv_entry")) || (nm == "_start")) || (nm == "guest_entry")) || (nm == "hypervisor_entry"))
+
+c1d_find_close_paren_u0(toks, i, ntoks, pdepth) @ U₀ := match (i >= ntoks) {
+  true => -1
+  false => {
+    txt := c1d_tok_text_u0(toks, i)
+    match (txt == "(") {
+      true => c1d_find_close_paren_u0(toks, (i + 1), ntoks, (pdepth + 1))
+      false => match (txt == ")") {
+        true => match (pdepth <= 1) {
+          true => i
+          false => c1d_find_close_paren_u0(toks, (i + 1), ntoks, (pdepth - 1))
+        }
+        false => c1d_find_close_paren_u0(toks, (i + 1), ntoks, pdepth)
+      }
+    }
+  }
+}
+
+# Pack `(grade + 10) + (pos * 100)` as a single Int so grade scanning is 100% `@ U₀` with ZERO allocation
+c1d_pack_grade_pos_u0(grade, pos) @ U₀ := ((pos * 100) + (grade + 10))
+c1d_unpack_grade_u0(packed) @ U₀ := ((packed % 100) - 10)
+c1d_unpack_pos_u0(packed) @ U₀ := (packed / 100)
+
+c1d_scan_fn_grade_packed_u0(toks, i, ntoks, saw_at, up_cnt, saw_u0) @ U₀ := match (i >= ntoks) {
+  true => c1d_pack_grade_pos_u0(-2, ntoks)
+  false => match (c1d_tok_depth_u0(toks, i) != 0) {
+    true => c1d_pack_grade_pos_u0(-2, i)
+    false => {
+      txt := c1d_tok_text_u0(toks, i)
+      match (txt == ":=") {
+        true => {
+          g := match !saw_at {
+            true => -1
+            false => match saw_u0 {
+              true => up_cnt
+              false => -1
+            }
+          }
+          c1d_pack_grade_pos_u0(g, (i + 1))
+        }
+        false => match ((txt == "{") || (txt == "=")) {
+          true => c1d_pack_grade_pos_u0(-2, (i + 1))
+          false => {
+            n_at := (saw_at || (txt == "@"))
+            n_up := match (txt == "↑") {
+              true => (up_cnt + 1)
+              false => up_cnt
+            }
+            n_u0 := (saw_u0 || (txt == "U₀"))
+            c1d_scan_fn_grade_packed_u0(toks, (i + 1), ntoks, n_at, n_up, n_u0)
+          }
+        }
+      }
+    }
+  }
+}
+
+c1d_is_top_decl_head_u0(toks, i, ntoks) @ U₀ := match (i >= ntoks) {
+  true => true
+  false => match (c1d_tok_depth_u0(toks, i) != 0) {
+    true => false
+    false => match (c1d_tok_kind_u0(toks, i) != 1) {
+      true => false
+      false => {
+        w := c1d_tok_text_u0(toks, i)
+        match (((((w == "enum") || (w == "theory")) || ((w == "space") || (w == "record"))) || (w == "use")) || (w == "def")) {
+          true => true
+          false => match (((i + 1) < ntoks) && (c1d_tok_text_u0(toks, (i + 1)) == "(")) {
+            true => {
+              cp := c1d_find_close_paren_u0(toks, (i + 1), ntoks, 0)
+              match (cp < 0) {
+                true => false
+                false => {
+                  pk := c1d_scan_fn_grade_packed_u0(toks, (cp + 1), ntoks, false, 0, false)
+                  (c1d_unpack_grade_u0(pk) >= -1)
+                }
+              }
+            }
+            false => false
+          }
+        }
+      }
+    }
+  }
+}
+
+c1d_find_block_end_u0(toks, i, ntoks) @ U₀ := match (i >= ntoks) {
+  true => ntoks
+  false => match ((c1d_tok_text_u0(toks, i) == "}") && (c1d_tok_depth_u0(toks, i) == 1)) {
+    true => (i + 1)
+    false => c1d_find_block_end_u0(toks, (i + 1), ntoks)
+  }
+}
+
+c1d_find_expr_fn_end_u0(toks, i, ntoks) @ U₀ := match (i >= ntoks) {
+  true => ntoks
+  false => match c1d_is_top_decl_head_u0(toks, i, ntoks) {
+    true => i
+    false => c1d_find_expr_fn_end_u0(toks, (i + 1), ntoks)
+  }
+}
+
+c1d_count_raw_io_in_range_u0(toks, i, end_i, acc) @ U₀ := match (i >= end_i) {
+  true => acc
+  false => {
+    hit := ((c1d_tok_kind_u0(toks, i) == 1) && c1d_is_raw_host_io_u0(c1d_tok_text_u0(toks, i)))
+    nacc := match hit {
+      true => (acc + 1)
+      false => acc
+    }
+    c1d_count_raw_io_in_range_u0(toks, (i + 1), end_i, nacc)
+  }
+}
+
+# Scan all top-level functions: state_box = [strat_violations, has_entry_int], bad_fn_box = [""]
+c1d_audit_fns_loop_u0(toks, i, ntoks, state_box, bad_fn_box) @ U₀ := match (i >= ntoks) {
+  true => 0
+  false => {
+    is_cand := (((c1d_tok_depth_u0(toks, i) == 0) && (c1d_tok_kind_u0(toks, i) == 1)) && (((i + 1) < ntoks) && (c1d_tok_text_u0(toks, (i + 1)) == "(")))
+    match !is_cand {
+      true => c1d_audit_fns_loop_u0(toks, (i + 1), ntoks, state_box, bad_fn_box)
+      false => {
+        fname := c1d_tok_text_u0(toks, i)
+        # Skip `fn foo(...)` keyword if `fn` was used; `foo` at i+1 will be scanned next!
+        match ((fname == "fn") || ((fname == "theory") || (fname == "space"))) {
+          true => c1d_audit_fns_loop_u0(toks, (i + 1), ntoks, state_box, bad_fn_box)
+          false => {
+            cp := c1d_find_close_paren_u0(toks, (i + 1), ntoks, 0)
+            match (cp < 0) {
+              true => c1d_audit_fns_loop_u0(toks, (i + 1), ntoks, state_box, bad_fn_box)
+              false => {
+                pk := c1d_scan_fn_grade_packed_u0(toks, (cp + 1), ntoks, false, 0, false)
+                grade := c1d_unpack_grade_u0(pk)
+                bstart := c1d_unpack_pos_u0(pk)
+                match (grade < -1) {
+                  true => c1d_audit_fns_loop_u0(toks, (i + 1), ntoks, state_box, bad_fn_box)
+                  false => {
+                    match c1d_is_host_entry_name_u0(fname) {
+                      true => c1d_vset_u0(state_box, 1, 1)
+                      false => 0
+                    }
+                    bend := match ((bstart < ntoks) && (c1d_tok_text_u0(toks, bstart) == "{")) {
+                      true => c1d_find_block_end_u0(toks, (bstart + 1), ntoks)
+                      false => c1d_find_expr_fn_end_u0(toks, (bstart + 1), ntoks)
+                    }
+                    # Law 2 Host-IO Stratification:
+                    # Pure `@ U₀` (grade 0), `@ ↑(U₀)` (grade 1), or ungraded (-1) functions MUST NOT invoke
+                    # raw host syscall/socket/file-write/process intrinsics (strictly confined to `@ ↑(↑(U₀))` grade >= 2)!
+                    io_hits := c1d_count_raw_io_in_range_u0(toks, bstart, bend, 0)
+                    viol := ((grade < 2) && (io_hits > 0))
+                    match viol {
+                      true => {
+                        c1d_vset_u0(state_box, 0, (c1d_vget_u0(state_box, 0) + 1))
+                        match (c1d_vget_u0(bad_fn_box, 0) == "") {
+                          true => c1d_vset_u0(bad_fn_box, 0, fname)
+                          false => 0
+                        }
+                        0
+                      }
+                      false => 0
+                    }
+                    next_pos := match (bend > i) {
+                      true => bend
+                      false => (i + 1)
+                    }
+                    c1d_audit_fns_loop_u0(toks, next_pos, ntoks, state_box, bad_fn_box)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+audit_n_source(path, src) @ ↑(U₀) := {
+  toks := c1d_lex_loop(src, 0, str_len(src), 0, vec_new())
+  ntoks := (vec_len(toks) / 3)
+  has_anchor := c1d_has_futamura_anchor_u0(toks, 0, ntoks)
+  nils := c1d_count_nil_u0(toks, 0, ntoks, 0)
+  state_box := [0, 0]
+  bad_fn_box := [""]
+  c1d_audit_fns_loop_u0(toks, 0, ntoks, state_box, bad_fn_box)
+  sviol := c1d_vget_u0(state_box, 0)
+  has_entry := (c1d_vget_u0(state_box, 1) == 1)
+  ok := (((has_anchor && (nils == 0)) && (sviol == 0)) && has_entry)
+  FileAuditResult(path, true, has_anchor, nils, sviol, c1d_vget_u0(bad_fn_box, 0), has_entry, ok)
+}
+
+audit_file_io(path) @ ↑(↑(U₀)) := match file_exists(path) {
+  false => FileAuditResult(path, false, false, 0, 0, "<missing-file>", false, false)
+  true => {
+    src := read_file(path)
+    audit_n_source(path, src)
+  }
+}
+
+c1d_audit_paths_loop_io(paths, i, n, out) @ ↑(↑(U₀)) := match (i >= n) {
+  true => out
+  false => {
+    vec_push(out, audit_file_io(c1d_vget_u0(paths, i)))
+    c1d_audit_paths_loop_io(paths, (i + 1), n, out)
+  }
+}
+
+audit_repo_runnables_io(paths) @ ↑(↑(U₀)) := c1d_audit_paths_loop_io(paths, 0, vec_len(paths), vec_new())
+
+format_audit_report_1d(rep) @ ↑(U₀) := match rep {
+  FileAuditResult(p, found, anch, nils, sviol, bad_fn, entry, ok) => {
+    st := match ok {
+      true => "PASS"
+      false => "FAIL"
+    }
+    fn_note := match (bad_fn == "") {
+      true => "none"
+      false => bad_fn
+    }
+    (((((((((((((("▸AUDIT STATUS=" + st) + " FILE=") + p) + " FOUND=") + c1d_bool_str_u0(found)) + " FUTAMURA_ANCHOR=") + c1d_bool_str_u0(anch)) + " NIL_TOKENS=") + int_to_str(nils)) + " STRAT_VIOLATIONS=") + int_to_str(sviol)) + " FIRST_BAD_FN=") + fn_note) + (" HOST_ENTRY=" + c1d_bool_str_u0(entry)))
+  }
+}
+
+c1d_bool_str_u0(b) @ U₀ := match b {
+  true => "1"
+  false => "0"
+}

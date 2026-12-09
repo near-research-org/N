@@ -14,6 +14,48 @@
 # Stage 0: Bedrock Chu Algebra & Hamilton Quaternion H Carrier
 # ============================================================================
 
+use "runtime/N4.n"
+
+theory N4_ChuDelta_Spec_Contract(stage 12) {
+  reflect spec_ref_ftn from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
+  reflect spec_ref_n4 from N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem
+  reflect spec_ref_pinch from N4_ChuDelta_Coupled_HQ.quat_order_sensitivity
+  reflect spec_ref_bind from N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall
+  reflect spec_ref_dec from N4_ChuDelta_Coupled_HQ.exact_decoupled_chu_recall
+  reflect spec_ref_bar from N4_ChuDelta_Coupled_HQ.barrier_passthrough_exact
+  reflect spec_ref_hh from N4_ChuDelta_Coupled_HQ.householder_contraction_sos
+  reflect spec_ref_coupled from N4_ChuDelta_Coupled_HQ.coupled_state_beats_sidecar_sos
+
+  theorem n4_spec_sealed_stage_zero_forgetting : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(step_stage : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal_all : Pi(t : Nat) => Pi(L : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, step_stage(t, L, u_st, k), L(u_st, k))) => Pi(n : Nat) => Pi(ledger0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_stage(K, V, n, step_stage, t0, ledger0, s, k), ledger0(s, k)) = sealed_stage_zero_forgetting_nat
+
+  theorem n4_spec_chu_recall_unrefutable : Pi(S : U(0)) => Pi(K : U(0)) => Pi(V : U(0)) => Pi(write : Pi(_ : S) => Pi(_ : K) => Pi(_ : V) => S) => Pi(read : Pi(_ : S) => Pi(_ : K) => V) => Pi(step_bar : Pi(_ : S) => S) => Pi(h_write : Pi(s : S) => Pi(k : K) => Pi(v : V) => Eq(V, read(write(s, k, v), k), v)) => Pi(h_bar : Pi(s : S) => Pi(k : K) => Eq(V, read(step_bar(s), k), read(s, k))) => Pi(n : Nat) => Pi(s0 : S) => Pi(k : K) => Pi(v : V) => Pi(_ : Pi(_ : Eq(V, read(iter_barrier(S, n, step_bar, write(s0, k, v)), k), v)) => Empty) => Empty = chu_recall_refutation_impossible
+
+  unconditional theorem n4_chu_delta_spec_soundness :
+    Sig(_ : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem")) =>
+    Sig(_ : cad_prop("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.quat_order_sensitivity")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.exact_decoupled_chu_recall")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.barrier_passthrough_exact")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.householder_contraction_sos")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.coupled_state_beats_sidecar_sos")) =>
+      Pi(m : Nat) => LT(add(succ(succ(succ(m))), succ(succ(succ(m)))), pow2(succ(succ(succ(m)))))
+  =
+    dpair(cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
+    dpair(cad_wit("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.quat_order_sensitivity"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.exact_decoupled_chu_recall"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.barrier_passthrough_exact"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.householder_contraction_sos"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.coupled_state_beats_sidecar_sos"),
+      compositional_depth_beats_flat_lookup_nat))))))))
+
+  probe_paradox n4_spec_same_stage_overwrite_blocked : Pi(s : Nat) => LT(s, s) = lam(s) => dpair(zero, refl)
+  probe_paradox n4_spec_girard_blocked.{u} : U(u) = U(u)
+  probe_lob n4_spec_lob_stage12_blocked from N4_ChuDelta_Spec_Contract.n4_chu_delta_spec_soundness
+}
+
 ▸0 ↑ id₀((in0:+@0) ∘ (out0:+@0))
   ∘(in0)
 

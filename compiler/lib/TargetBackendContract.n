@@ -1,39 +1,59 @@
-use "verified_model/FTN.n"
+use "compiler/CAP.n"
 
-theory TargetBackendContract(stage 11) {
-  reflect ref_4pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_pi01_collapse from FTN_V2_Four_Pillars.pi01_collapse
-  reflect ref_vertical from FTN_V2_Four_Pillars.VerticalFrontier_witness
-  reflect ref_closure from FTN_V2_Four_Pillars.all_universe_closure
-  reflect ref_v2_thm from FTN_V2_Synthesis.ftn_v2_theorem
-  def NAlg.{u} : U(max(1, u+1)) = Polar(u)
-  def NPos.{u} : Pi(_ : NAlg.{u}) => U(u) = lam(X) => fst(X)
-  def NNeg.{u} : Pi(_ : NAlg.{u}) => U(u) = lam(X) => fst(snd(X))
-  def NClash.{u} : Pi(X : NAlg.{u}) => Pi(_ : NPos.{u}(X)) => Pi(_ : NNeg.{u}(X)) => Empty = lam(X) => snd(snd(X))
-  def ChuDual.{u} : Pi(_ : NAlg.{u}) => NAlg.{u} = lam(X) => dpair(NNeg.{u}(X), dpair(NPos.{u}(X), lam(r) => lam(p) => NClash.{u}(X, p, r)))
-  theorem NId.{u} : Pi(X : NAlg.{u}) => Morphism.{u}(X, X) = lam(X) => dpair(lam(p) => p, dpair(lam(r) => r, lam(p) => lam(r) => refl))
-  theorem NComp.{u} : Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(Z : NAlg.{u}) => Pi(_ : Morphism.{u}(X, Y)) => Pi(_ : Morphism.{u}(Y, Z)) => Morphism.{u}(X, Z) = lam(X) => lam(Y) => lam(Z) => lam(m1) => lam(m2) => (let f1 = fst(m1) in (let b1 = fst(snd(m1)) in (let c1 = snd(snd(m1)) in (let f2 = fst(m2) in (let b2 = fst(snd(m2)) in (let c2 = snd(snd(m2)) in dpair(lam(p) => f2(f1(p)), dpair(lam(s) => b1(b2(s)), lam(p) => lam(s) => eq_ind(Empty, NClash.{u}(Y, f1(p), b2(s)), lam(e) => lam(_) => Eq(Empty, NClash.{u}(Z, f2(f1(p)), s), e), c2(f1(p), s), NClash.{u}(X, p, b1(b2(s))), c1(p, b2(s)))))))))))
+theory TargetBackendContract(stage 12) {
+  reflect tgt_ref_4pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
+  reflect tgt_ref_pi01_collapse from FTN_V2_Four_Pillars.pi01_collapse
+  reflect tgt_ref_vertical from FTN_V2_Four_Pillars.VerticalFrontier_witness
+  reflect tgt_ref_closure from FTN_V2_Four_Pillars.all_universe_closure
+  reflect tgt_ref_v2_thm from FTN_V2_Synthesis.ftn_v2_theorem
+  reflect tgt_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect tgt_ref_zero_amb from Modified_CAP_Theorem.zero_ambient_authority
+  reflect tgt_ref_pullback from Modified_CAP_Theorem.boundary_contravariant_pullback
+  reflect tgt_ref_dual_sym from Modified_CAP_Theorem.dual_host_guest_symmetry
   def slice_install.{u} : Pi(G : NAlg.{u}) => Pi(H : NAlg.{u}) => Pi(_ : Morphism.{u}(G, H)) => Pi(_ : NPos.{u}(G)) => NPos.{u}(H) = lam(G) => lam(H) => lam(m) => fst(m)
   def slice_pullTrap.{u} : Pi(G : NAlg.{u}) => Pi(H : NAlg.{u}) => Pi(_ : Morphism.{u}(G, H)) => Pi(_ : NNeg.{u}(H)) => NNeg.{u}(G) = lam(G) => lam(H) => lam(m) => fst(snd(m))
   theorem slice_pairing_compat.{u} : Pi(G : NAlg.{u}) => Pi(H : NAlg.{u}) => Pi(m : Morphism.{u}(G, H)) => Pi(p : NPos.{u}(G)) => Pi(r : NNeg.{u}(H)) => Eq(Empty, NClash.{u}(H, slice_install.{u}(G, H, m, p), r), NClash.{u}(G, p, slice_pullTrap.{u}(G, H, m, r))) = lam(G) => lam(H) => lam(m) => lam(p) => lam(r) => (snd(snd(m)))(p, r)
-  theorem mapSlice_dual.{u} : Pi(G : NAlg.{u}) => Pi(H : NAlg.{u}) => Pi(_ : Morphism.{u}(G, H)) => Morphism.{u}(ChuDual.{u}(H), ChuDual.{u}(G)) = lam(G) => lam(H) => lam(m) => (let install = fst(m) in (let pullTrap = fst(snd(m)) in (let compat = snd(snd(m)) in dpair(pullTrap, dpair(install, lam(r) => lam(p) => eq_ind(Empty, NClash.{u}(H, install(p), r), lam(e) => lam(_) => Eq(Empty, e, NClash.{u}(H, install(p), r)), refl, NClash.{u}(G, p, pullTrap(r)), compat(p, r)))))))
-  theorem mapSlice_trap_refutes_guest.{u} : Pi(G : NAlg.{u}) => Pi(H : NAlg.{u}) => Pi(_ : Morphism.{u}(G, H)) => Pi(_ : NNeg.{u}(H)) => Not.{u}(NPos.{u}(G)) = lam(G) => lam(H) => lam(m) => lam(r) => lam(p) => NClash.{u}(G, p, slice_pullTrap.{u}(G, H, m, r))
+  theorem mapSlice_dual.{u} : Pi(G : NAlg.{u}) => Pi(H : NAlg.{u}) => Pi(_ : Morphism.{u}(G, H)) => Morphism.{u}(ChuDual.{u}(H), ChuDual.{u}(G)) = NDual.{u}
+  theorem mapSlice_trap_refutes_guest.{u} : Pi(G : NAlg.{u}) => Pi(H : NAlg.{u}) => Pi(_ : Morphism.{u}(G, H)) => Pi(_ : NNeg.{u}(H)) => Not.{u}(NPos.{u}(G)) = lam(G) => lam(H) => lam(m) => snd(snd(boundary_contravariant_pullback.{u}(G, H, m)))
   theorem cross_target_witness_preservation.{u} : Pi(Src : NAlg.{u}) => Pi(Arm64 : NAlg.{u}) => Pi(X86_64 : NAlg.{u}) => Pi(_ : Morphism.{u}(Src, Arm64)) => Pi(_ : Morphism.{u}(Src, X86_64)) => Pi(_ : NPos.{u}(Src)) => Sig(_ : NPos.{u}(Arm64)) => NPos.{u}(X86_64) = lam(Src) => lam(Arm64) => lam(X86_64) => lam(m_arm) => lam(m_x86) => lam(p) => dpair((fst(m_arm))(p), (fst(m_x86))(p))
   theorem cross_target_trap_pullback.{u} : Pi(Src : NAlg.{u}) => Pi(Arm64 : NAlg.{u}) => Pi(X86_64 : NAlg.{u}) => Pi(_ : Morphism.{u}(Src, Arm64)) => Pi(_ : Morphism.{u}(Src, X86_64)) => Pi(_ : Sum(NNeg.{u}(Arm64), NNeg.{u}(X86_64))) => NNeg.{u}(Src) = lam(Src) => lam(Arm64) => lam(X86_64) => lam(m_arm) => lam(m_x86) => lam(fault) => sum_ind(lam(_) => NNeg.{u}(Src), fault, lam(r_arm) => (fst(snd(m_arm)))(r_arm), lam(r_x86) => (fst(snd(m_x86)))(r_x86))
   theorem cross_target_adapter_transport.{u} : Pi(Src : NAlg.{u}) => Pi(Arm64 : NAlg.{u}) => Pi(X86_64 : NAlg.{u}) => Pi(_ : Morphism.{u}(Src, Arm64)) => Pi(_ : Morphism.{u}(Arm64, X86_64)) => Morphism.{u}(Src, X86_64) = lam(Src) => lam(Arm64) => lam(X86_64) => lam(m_arm) => lam(adapter) => NComp.{u}(Src, Arm64, X86_64, m_arm, adapter)
   def CoreCapBundle : Pi(_ : U(0)) => Pi(_ : U(0)) => Pi(_ : U(0)) => Pi(_ : U(0)) => Pi(_ : U(0)) => Pi(_ : U(0)) => U(0) = lam(CapRam) => lam(CapDisk) => lam(CapSys) => lam(CapIn) => lam(CapOut) => lam(CapClock) => Sig(_ : CapRam) => Sig(_ : CapDisk) => Sig(_ : CapSys) => Sig(_ : CapIn) => Sig(_ : CapOut) => CapClock
-  def GpuPresent : NAlg.{0} = Truth.{0}
-  def GpuAbsent : NAlg.{0} = ZeroObj.{0}
+  def GpuPresent : NAlg.{0} = CapPresent.{0}
+  def GpuAbsent : NAlg.{0} = CapAbsent.{0}
   theorem core_caps_isa_independent : Pi(CapRam : U(0)) => Pi(CapDisk : U(0)) => Pi(CapSys : U(0)) => Pi(CapIn : U(0)) => Pi(CapOut : U(0)) => Pi(CapClock : U(0)) => Pi(T : U(0)) => Pi(_ : Pi(_ : CoreCapBundle(CapRam, CapDisk, CapSys, CapIn, CapOut, CapClock)) => T) => Pi(_ : CoreCapBundle(CapRam, CapDisk, CapSys, CapIn, CapOut, CapClock)) => T = lam(CapRam) => lam(CapDisk) => lam(CapSys) => lam(CapIn) => lam(CapOut) => lam(CapClock) => lam(T) => lam(prog) => lam(caps) => prog(caps)
-  theorem cpu_only_kvm_cannot_forge_gpu : Not.{0}(Morphism.{0}(Truth.{0}, GpuAbsent)) = fst(all_universe_closure.{0})
+  theorem cpu_only_kvm_cannot_forge_gpu : Not.{0}(Morphism.{0}(CapPure.{0}, GpuAbsent)) = absent_cap_unforgeable.{0}
   theorem gpu_absent_pulls_back_enotsup : Pi(Req : NAlg.{0}) => Pi(_ : Morphism.{0}(Req, GpuAbsent)) => Not.{0}(NPos.{0}(Req)) = lam(Req) => lam(m) => lam(p) => NClash.{0}(Req, p, (fst(snd(m)))(tt))
   theorem gpu_present_admits_witness : Pi(OutObj : NAlg.{0}) => Pi(_ : Morphism.{0}(GpuPresent, OutObj)) => NPos.{0}(OutObj) = lam(OutObj) => lam(m) => (fst(m))(tt)
-  theorem uncertified_target_cannot_forge.{u} : Not.{max(1, u+1)}(Pi(Src : NAlg.{u}) => Pi(Tgt : NAlg.{u}) => Pi(_ : Morphism.{u}(Src, Tgt)) => NPos.{u}(Tgt)) = lam(forge) => forge(ZeroObj.{u}, ZeroObj.{u}, NId.{u}(ZeroObj.{u}))
-  def FTN_Target_Anchors : U(0) = Sig(_ : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem")) => Sig(_ : cad_prop("FTN_V2_Four_Pillars.pi01_collapse")) => Sig(_ : cad_prop("FTN_V2_Four_Pillars.VerticalFrontier_witness")) => cad_prop("FTN_V2_Synthesis.ftn_v2_theorem")
-  def MultiTarget_Contract_Bundle : U(2) = Sig(_ : Pi(G : NAlg.{0}) => Pi(H : NAlg.{0}) => Pi(_ : Morphism.{0}(G, H)) => Morphism.{0}(ChuDual.{0}(H), ChuDual.{0}(G))) => Sig(_ : Pi(Src : NAlg.{0}) => Pi(Arm64 : NAlg.{0}) => Pi(X86_64 : NAlg.{0}) => Pi(_ : Morphism.{0}(Src, Arm64)) => Pi(_ : Morphism.{0}(Src, X86_64)) => Pi(_ : NPos.{0}(Src)) => Sig(_ : NPos.{0}(Arm64)) => NPos.{0}(X86_64)) => Sig(_ : Pi(Src : NAlg.{0}) => Pi(Arm64 : NAlg.{0}) => Pi(X86_64 : NAlg.{0}) => Pi(_ : Morphism.{0}(Src, Arm64)) => Pi(_ : Morphism.{0}(Src, X86_64)) => Pi(_ : Sum(NNeg.{0}(Arm64), NNeg.{0}(X86_64))) => NNeg.{0}(Src)) => Sig(_ : Not.{0}(Morphism.{0}(Truth.{0}, GpuAbsent))) => Not.{1}(Pi(Src : NAlg.{0}) => Pi(Tgt : NAlg.{0}) => Pi(_ : Morphism.{0}(Src, Tgt)) => NPos.{0}(Tgt))
-  unconditional theorem target_backend_contract_soundness : Sig(_ : FTN_Target_Anchors) => MultiTarget_Contract_Bundle = dpair(dpair(cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), dpair(cad_wit("FTN_V2_Four_Pillars.pi01_collapse"), dpair(cad_wit("FTN_V2_Four_Pillars.VerticalFrontier_witness"), cad_wit("FTN_V2_Synthesis.ftn_v2_theorem")))), dpair(mapSlice_dual.{0}, dpair(cross_target_witness_preservation.{0}, dpair(cross_target_trap_pullback.{0}, dpair(cpu_only_kvm_cannot_forge_gpu, uncertified_target_cannot_forge.{0})))))
+  theorem uncertified_target_cannot_forge.{u} : Not.{max(1, u+1)}(Pi(Src : NAlg.{u}) => Pi(Tgt : NAlg.{u}) => Pi(_ : Morphism.{u}(Src, Tgt)) => NPos.{u}(Tgt)) = boundary_no_forged_witness.{u}
+  def tgt_four_bytes : Nat = succ(succ(succ(succ(zero))))
+  def tgt_sixteen_bytes : Nat = mul(tgt_four_bytes, tgt_four_bytes)
+  def macho_arm64_insn_bytes : Pi(_ : Nat) => Nat = lam(n_insns) => mul(n_insns, tgt_four_bytes)
+  def abi_sp_frame16_bytes : Pi(_ : Nat) => Nat = lam(slot_pairs) => mul(slot_pairs, tgt_sixteen_bytes)
+  theorem macho_arm64_insn_word_aligned : Pi(n_insns : Nat) => Sig(_ : Divides(tgt_four_bytes, macho_arm64_insn_bytes(n_insns))) => Eq(Nat, macho_arm64_insn_bytes(succ(n_insns)), add(macho_arm64_insn_bytes(n_insns), tgt_four_bytes)) = lam(n_insns) => dpair(dpair(n_insns, refl), add_comm(tgt_four_bytes, macho_arm64_insn_bytes(n_insns)))
+  theorem abi_sp_frame_16byte_aligned : Pi(slot_pairs : Nat) => Sig(_ : Divides(tgt_sixteen_bytes, abi_sp_frame16_bytes(slot_pairs))) => Eq(Nat, abi_sp_frame16_bytes(succ(slot_pairs)), add(abi_sp_frame16_bytes(slot_pairs), tgt_sixteen_bytes)) = lam(slot_pairs) => dpair(dpair(slot_pairs, refl), add_comm(tgt_sixteen_bytes, abi_sp_frame16_bytes(slot_pairs)))
+  record TargetBinaryEncoder : U(1) {
+    IR : U(0),
+    Image : U(0),
+    ABIState : U(0),
+    Trap : U(0),
+    expected_magic : Nat,
+    encode : Pi(_ : IR) => Image,
+    decode_magic : Pi(_ : Image) => Nat,
+    frame_pairs : Pi(_ : IR) => Nat,
+    eval_ir : Pi(_ : IR) => Pi(_ : ABIState) => Sum(ABIState, Trap),
+    exec_image : Pi(_ : Image) => Pi(_ : ABIState) => Sum(ABIState, Trap),
+    magic_sound : Pi(ir : IR) => Eq(Nat, decode_magic(encode(ir)), expected_magic),
+    abi_eval_sound : Pi(ir : IR) => Pi(st : ABIState) => Eq(Sum(ABIState, Trap), exec_image(encode(ir), st), eval_ir(ir, st))
+  }
+  theorem macho_elf_encoding_preserves_abi : Pi(E : TargetBinaryEncoder) => Pi(ir : E.IR) => Pi(st : E.ABIState) => Sig(_ : Eq(Nat, E.decode_magic(E.encode(ir)), E.expected_magic)) => Sig(_ : Divides(tgt_sixteen_bytes, abi_sp_frame16_bytes(E.frame_pairs(ir)))) => Eq(Sum(E.ABIState, E.Trap), E.exec_image(E.encode(ir), st), E.eval_ir(ir, st)) = lam(E) => lam(ir) => lam(st) => dpair(E.magic_sound(ir), dpair(dpair(E.frame_pairs(ir), refl), E.abi_eval_sound(ir, st)))
+  theorem macho_arm64_elf64_x86_64_abi_confluence : Pi(IR : U(0)) => Pi(Val : U(0)) => Pi(Trap : U(0)) => Pi(MachOImg : U(0)) => Pi(Elf64Img : U(0)) => Pi(enc_arm64 : Pi(_ : IR) => MachOImg) => Pi(enc_x86_64 : Pi(_ : IR) => Elf64Img) => Pi(run_arm64 : Pi(_ : MachOImg) => Sum(Val, Trap)) => Pi(run_x86_64 : Pi(_ : Elf64Img) => Sum(Val, Trap)) => Pi(sem_ir : Pi(_ : IR) => Sum(Val, Trap)) => Pi(h_arm64 : Pi(p : IR) => Eq(Sum(Val, Trap), run_arm64(enc_arm64(p)), sem_ir(p))) => Pi(h_x86_64 : Pi(p : IR) => Eq(Sum(Val, Trap), run_x86_64(enc_x86_64(p)), sem_ir(p))) => Pi(p : IR) => Eq(Sum(Val, Trap), run_arm64(enc_arm64(p)), run_x86_64(enc_x86_64(p))) = lam(IR) => lam(Val) => lam(Trap) => lam(MachOImg) => lam(Elf64Img) => lam(enc_arm64) => lam(enc_x86_64) => lam(run_arm64) => lam(run_x86_64) => lam(sem_ir) => lam(h_arm64) => lam(h_x86_64) => lam(p) => CapEqTrans(Sum(Val, Trap), run_arm64(enc_arm64(p)), sem_ir(p), run_x86_64(enc_x86_64(p)), h_arm64(p), CapEqSym(Sum(Val, Trap), run_x86_64(enc_x86_64(p)), sem_ir(p), h_x86_64(p)))
+  def FTN_Target_Anchors : U(0) = Sig(_ : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem")) => Sig(_ : cad_prop("FTN_V2_Four_Pillars.pi01_collapse")) => Sig(_ : cad_prop("FTN_V2_Four_Pillars.VerticalFrontier_witness")) => Sig(_ : cad_prop("FTN_V2_Synthesis.ftn_v2_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.zero_ambient_authority")) => Sig(_ : cad_prop("Modified_CAP_Theorem.boundary_contravariant_pullback")) => cad_prop("Modified_CAP_Theorem.dual_host_guest_symmetry")
+  def MultiTarget_Contract_Bundle : U(2) = Sig(_ : Pi(G : NAlg.{0}) => Pi(H : NAlg.{0}) => Pi(_ : Morphism.{0}(G, H)) => Morphism.{0}(ChuDual.{0}(H), ChuDual.{0}(G))) => Sig(_ : Pi(Src : NAlg.{0}) => Pi(Arm64 : NAlg.{0}) => Pi(X86_64 : NAlg.{0}) => Pi(_ : Morphism.{0}(Src, Arm64)) => Pi(_ : Morphism.{0}(Src, X86_64)) => Pi(_ : NPos.{0}(Src)) => Sig(_ : NPos.{0}(Arm64)) => NPos.{0}(X86_64)) => Sig(_ : Pi(Src : NAlg.{0}) => Pi(Arm64 : NAlg.{0}) => Pi(X86_64 : NAlg.{0}) => Pi(_ : Morphism.{0}(Src, Arm64)) => Pi(_ : Morphism.{0}(Src, X86_64)) => Pi(_ : Sum(NNeg.{0}(Arm64), NNeg.{0}(X86_64))) => NNeg.{0}(Src)) => Sig(_ : Pi(CapRam : U(0)) => Pi(CapDisk : U(0)) => Pi(CapSys : U(0)) => Pi(CapIn : U(0)) => Pi(CapOut : U(0)) => Pi(CapClock : U(0)) => Pi(T : U(0)) => Pi(_ : Pi(_ : CoreCapBundle(CapRam, CapDisk, CapSys, CapIn, CapOut, CapClock)) => T) => Pi(_ : CoreCapBundle(CapRam, CapDisk, CapSys, CapIn, CapOut, CapClock)) => T) => Sig(_ : Pi(n_insns : Nat) => Sig(_ : Divides(tgt_four_bytes, macho_arm64_insn_bytes(n_insns))) => Eq(Nat, macho_arm64_insn_bytes(succ(n_insns)), add(macho_arm64_insn_bytes(n_insns), tgt_four_bytes))) => Sig(_ : Pi(E : TargetBinaryEncoder) => Pi(ir : E.IR) => Pi(st : E.ABIState) => Sig(_ : Eq(Nat, E.decode_magic(E.encode(ir)), E.expected_magic)) => Sig(_ : Divides(tgt_sixteen_bytes, abi_sp_frame16_bytes(E.frame_pairs(ir)))) => Eq(Sum(E.ABIState, E.Trap), E.exec_image(E.encode(ir), st), E.eval_ir(ir, st))) => Sig(_ : Pi(IR : U(0)) => Pi(Val : U(0)) => Pi(Trap : U(0)) => Pi(MachOImg : U(0)) => Pi(Elf64Img : U(0)) => Pi(enc_arm64 : Pi(_ : IR) => MachOImg) => Pi(enc_x86_64 : Pi(_ : IR) => Elf64Img) => Pi(run_arm64 : Pi(_ : MachOImg) => Sum(Val, Trap)) => Pi(run_x86_64 : Pi(_ : Elf64Img) => Sum(Val, Trap)) => Pi(sem_ir : Pi(_ : IR) => Sum(Val, Trap)) => Pi(h_arm64 : Pi(p : IR) => Eq(Sum(Val, Trap), run_arm64(enc_arm64(p)), sem_ir(p))) => Pi(h_x86_64 : Pi(p : IR) => Eq(Sum(Val, Trap), run_x86_64(enc_x86_64(p)), sem_ir(p))) => Pi(p : IR) => Eq(Sum(Val, Trap), run_arm64(enc_arm64(p)), run_x86_64(enc_x86_64(p)))) => Sig(_ : Not.{0}(Morphism.{0}(CapPure.{0}, GpuAbsent))) => Not.{1}(Pi(Src : NAlg.{0}) => Pi(Tgt : NAlg.{0}) => Pi(_ : Morphism.{0}(Src, Tgt)) => NPos.{0}(Tgt))
+  unconditional theorem target_backend_contract_soundness : Sig(_ : FTN_Target_Anchors) => MultiTarget_Contract_Bundle = dpair(dpair(cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), dpair(cad_wit("FTN_V2_Four_Pillars.pi01_collapse"), dpair(cad_wit("FTN_V2_Four_Pillars.VerticalFrontier_witness"), dpair(cad_wit("FTN_V2_Synthesis.ftn_v2_theorem"), dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.zero_ambient_authority"), dpair(cad_wit("Modified_CAP_Theorem.boundary_contravariant_pullback"), cad_wit("Modified_CAP_Theorem.dual_host_guest_symmetry")))))))), dpair(mapSlice_dual.{0}, dpair(cross_target_witness_preservation.{0}, dpair(cross_target_trap_pullback.{0}, dpair(core_caps_isa_independent, dpair(macho_arm64_insn_word_aligned, dpair(macho_elf_encoding_preserves_abi, dpair(macho_arm64_elf64_x86_64_abi_confluence, dpair(cpu_only_kvm_cannot_forge_gpu, uncertified_target_cannot_forge.{0})))))))))
   probe_paradox uncertified_target_forge_blocked : Pi(G : NAlg.{0}) => Pi(H : NAlg.{0}) => Pi(_ : Morphism.{0}(G, H)) => NPos.{0}(H) = lam(G) => lam(H) => lam(m) => m
-  probe_paradox absent_gpu_forge_blocked : Morphism.{0}(Truth.{0}, GpuAbsent) = dpair(lam(u) => u, dpair(lam(u) => u, lam(u) => lam(_) => refl))
+  probe_paradox absent_gpu_forge_blocked : Morphism.{0}(CapPure.{0}, GpuAbsent) = dpair(lam(u) => u, dpair(lam(u) => u, lam(u) => lam(_) => refl))
+  probe_paradox misaligned_arm64_word_blocked : Divides(tgt_four_bytes, succ(zero)) = dpair(succ(zero), refl)
   probe_paradox target_girard_blocked.{u} : U(u) = U(u)
-  probe_lob target_lob_stage11_blocked from TargetBackendContract.target_backend_contract_soundness
+  probe_lob target_lob_stage12_blocked from TargetBackendContract.target_backend_contract_soundness
 }

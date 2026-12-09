@@ -1,224 +1,246 @@
+use "compiler/CAP.n"
+use "compiler/lib/TargetBackendContract.n"
+use "compiler/src/verifier.n"
+
+theory X86_64_Backend_Contract(stage 13) {
+  reflect x86_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect x86_ref_zero_amb from Modified_CAP_Theorem.zero_ambient_authority
+  reflect x86_ref_tgt from TargetBackendContract.target_backend_contract_soundness
+  reflect x86_ref_frame from TargetBackendContract.abi_sp_frame_16byte_aligned
+  reflect x86_ref_enc from TargetBackendContract.macho_elf_encoding_preserves_abi
+  reflect x86_ref_conf from TargetBackendContract.macho_arm64_elf64_x86_64_abi_confluence
+  reflect x86_ref_nogpu from TargetBackendContract.cpu_only_kvm_cannot_forge_gpu
+  theorem x86_backend_sysv_frame_composition_aligned : Pi(p1 : Nat) => Pi(p2 : Nat) => Sig(_ : Divides(tgt_sixteen_bytes, abi_sp_frame16_bytes(add(p1, p2)))) => Eq(Nat, abi_sp_frame16_bytes(add(p1, p2)), add(abi_sp_frame16_bytes(p1), abi_sp_frame16_bytes(p2))) = lam(p1) => lam(p2) => dpair(dpair(add(p1, p2), refl), mul_dist_l(p1, p2, tgt_sixteen_bytes))
+  theorem x86_backend_elf64_abi_preservation : Pi(E : TargetBinaryEncoder) => Pi(ir : E.IR) => Pi(st : E.ABIState) => Sig(_ : Eq(Nat, E.decode_magic(E.encode(ir)), E.expected_magic)) => Sig(_ : Divides(tgt_sixteen_bytes, abi_sp_frame16_bytes(E.frame_pairs(ir)))) => Eq(Sum(E.ABIState, E.Trap), E.exec_image(E.encode(ir), st), E.eval_ir(ir, st)) = macho_elf_encoding_preserves_abi
+  theorem x86_backend_kvm_gpu_absence_pullback : Sig(_ : Not.{0}(Morphism.{0}(CapPure.{0}, GpuAbsent))) => Pi(Req : NAlg.{0}) => Pi(_ : Morphism.{0}(Req, GpuAbsent)) => Not.{0}(NPos.{0}(Req)) = dpair(cpu_only_kvm_cannot_forge_gpu, gpu_absent_pulls_back_enotsup)
+  unconditional theorem x86_backend_contract_soundness : Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.zero_ambient_authority")) => Sig(_ : cad_prop("TargetBackendContract.target_backend_contract_soundness")) => Sig(_ : cad_prop("TargetBackendContract.abi_sp_frame_16byte_aligned")) => Sig(_ : cad_prop("TargetBackendContract.macho_elf_encoding_preserves_abi")) => Sig(_ : cad_prop("TargetBackendContract.macho_arm64_elf64_x86_64_abi_confluence")) => Sig(_ : cad_prop("TargetBackendContract.cpu_only_kvm_cannot_forge_gpu")) => Sig(_ : Pi(p1 : Nat) => Pi(p2 : Nat) => Sig(_ : Divides(tgt_sixteen_bytes, abi_sp_frame16_bytes(add(p1, p2)))) => Eq(Nat, abi_sp_frame16_bytes(add(p1, p2)), add(abi_sp_frame16_bytes(p1), abi_sp_frame16_bytes(p2)))) => Sig(_ : Pi(E : TargetBinaryEncoder) => Pi(ir : E.IR) => Pi(st : E.ABIState) => Sig(_ : Eq(Nat, E.decode_magic(E.encode(ir)), E.expected_magic)) => Sig(_ : Divides(tgt_sixteen_bytes, abi_sp_frame16_bytes(E.frame_pairs(ir)))) => Eq(Sum(E.ABIState, E.Trap), E.exec_image(E.encode(ir), st), E.eval_ir(ir, st))) => Sig(_ : Not.{0}(Morphism.{0}(CapPure.{0}, GpuAbsent))) => Pi(Req : NAlg.{0}) => Pi(_ : Morphism.{0}(Req, GpuAbsent)) => Not.{0}(NPos.{0}(Req)) = dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.zero_ambient_authority"), dpair(cad_wit("TargetBackendContract.target_backend_contract_soundness"), dpair(cad_wit("TargetBackendContract.abi_sp_frame_16byte_aligned"), dpair(cad_wit("TargetBackendContract.macho_elf_encoding_preserves_abi"), dpair(cad_wit("TargetBackendContract.macho_arm64_elf64_x86_64_abi_confluence"), dpair(cad_wit("TargetBackendContract.cpu_only_kvm_cannot_forge_gpu"), dpair(x86_backend_sysv_frame_composition_aligned, dpair(x86_backend_elf64_abi_preservation, x86_backend_kvm_gpu_absence_pullback)))))))))
+  probe_paradox x86_backend_unaligned_rsp_blocked : Divides(tgt_sixteen_bytes, succ(zero)) = dpair(succ(zero), refl)
+  probe_paradox x86_backend_forged_kvm_gpu_blocked : Morphism.{0}(CapPure.{0}, GpuAbsent) = dpair(lam(u) => u, dpair(lam(u) => u, lam(u) => lam(_) => refl))
+  probe_paradox x86_backend_girard_blocked.{u} : U(u) = U(u)
+  probe_lob x86_backend_lob_stage13_blocked from X86_64_Backend_Contract.x86_backend_contract_soundness
+}
+
 enum X86Image {
   X86Image(f0, f1, f2, f3, f4, f5, f6)
 }
 
-x86_error(msg) := {
+x86_error(msg) @ ↑(↑(U₀)) := {
   eprint(("x86_64: " + msg))
   exit_code(1)
-  nil
+  __pack(0, 0)
 }
 
-x86_bytes(image) := match image {
+x86_bytes(image) @ U₀ := match image {
   X86Image(_pg0, _, _, _, _, _, _) => _pg0
-  _ => nil
+  _ => __pack(0, 0)
 }
 
-x86_pc(image) := vec_len(x86_bytes(image))
+x86_pc(image) @ U₀ := vec_len(x86_bytes(image))
 
-x86_b(image, byte) := {
+x86_b(image, byte) @ ↑(U₀) := {
   vec_push(x86_bytes(image), u64_band(byte, 255))
-  nil
+  __pack(0, 0)
 }
 
-x86_b2(image, a, b) := {
+x86_b2(image, a, b) @ ↑(U₀) := {
   x86_b(image, a)
   x86_b(image, b)
 }
 
-x86_b3(image, a, b, c) := {
+x86_b3(image, a, b, c) @ ↑(U₀) := {
   x86_b(image, a)
   x86_b(image, b)
   x86_b(image, c)
 }
 
-x86_b4(image, a, b, c, d) := {
+x86_b4(image, a, b, c, d) @ ↑(U₀) := {
   x86_b(image, a)
   x86_b(image, b)
   x86_b(image, c)
   x86_b(image, d)
 }
 
-x86_u32(image, v) := {
+x86_u32(image, v) @ ↑(U₀) := {
   x86_b(image, v)
   x86_b(image, u64_shr(v, 8))
   x86_b(image, u64_shr(v, 16))
   x86_b(image, u64_shr(v, 24))
 }
 
-x86_u64(image, v) := {
+x86_u64(image, v) @ ↑(U₀) := {
   x86_u32(image, v)
   x86_u32(image, u64_shr(v, 32))
 }
 
-x86_patch32(image, pos, v) := {
+x86_patch32(image, pos, v) @ ↑(↑(U₀)) := {
   _pg1 := x86_bytes(image)
   vec_set(_pg1, pos, u64_band(v, 255))
   vec_set(_pg1, (pos + 1), u64_band(u64_shr(v, 8), 255))
   vec_set(_pg1, (pos + 2), u64_band(u64_shr(v, 16), 255))
   vec_set(_pg1, (pos + 3), u64_band(u64_shr(v, 24), 255))
-  nil
+  __pack(0, 0)
 }
 
-x86_rex(w, r, x, b) := ((((64 + (8 * w)) + (4 * u64_shr(r, 3))) + (2 * u64_shr(x, 3))) + u64_shr(b, 3))
+x86_rex(w, r, x, b) @ U₀ := ((((64 + (8 * w)) + (4 * u64_shr(r, 3))) + (2 * u64_shr(x, 3))) + u64_shr(b, 3))
 
-x86_mark(image, name, arity) := {
+x86_mark(image, name, arity) @ ↑(↑(U₀)) := {
   match image {
     X86Image(_, _pg2, _pg3, _, _, _, _) => {
       _pg4 := map_has(_pg2, name)
       match _pg4 {
         true => {
           x86_error(("duplicate function " + name))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg5 := x86_pc(image)
       map_set(_pg2, name, _pg5)
       map_set(_pg3, name, arity)
-      nil
+      __pack(0, 0)
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-x86_imm64(image, rd, val) := {
+x86_imm64(image, rd, val) @ ↑(U₀) := {
   x86_b2(image, x86_rex(1, 0, 0, rd), (184 + u64_band(rd, 7)))
   x86_u64(image, val)
 }
 
-x86_mov(image, rd, rs) := x86_b3(image, x86_rex(1, rs, 0, rd), 137, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
+x86_mov(image, rd, rs) @ ↑(U₀) := x86_b3(image, x86_rex(1, rs, 0, rd), 137, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
 
-x86_push_reg(image, r) := {
+x86_push_reg(image, r) @ ↑(U₀) := {
   match (r >= 8) {
     true => {
       x86_b(image, 65)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   x86_b(image, (80 + u64_band(r, 7)))
 }
 
-x86_pop_reg(image, r) := {
+x86_pop_reg(image, r) @ ↑(U₀) := {
   match (r >= 8) {
     true => {
       x86_b(image, 65)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   x86_b(image, (88 + u64_band(r, 7)))
 }
 
-x86_mem_op(image, opcode, reg, base, disp) := {
+x86_mem_op(image, opcode, reg, base, disp) @ ↑(U₀) := {
   x86_b3(image, x86_rex(1, reg, 0, base), opcode, ((128 + (8 * u64_band(reg, 7))) + u64_band(base, 7)))
   match (u64_band(base, 7) == 4) {
     true => {
       x86_b(image, 36)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   x86_u32(image, disp)
 }
 
-x86_load64(image, reg, base, disp) := x86_mem_op(image, 139, reg, base, disp)
+x86_load64(image, reg, base, disp) @ ↑(U₀) := x86_mem_op(image, 139, reg, base, disp)
 
-x86_store64(image, base, disp, reg) := x86_mem_op(image, 137, reg, base, disp)
+x86_store64(image, base, disp, reg) @ ↑(U₀) := x86_mem_op(image, 137, reg, base, disp)
 
-x86_sub_rsp(image, imm) := {
+x86_sub_rsp(image, imm) @ ↑(U₀) := {
   x86_b3(image, 72, 129, 236)
   x86_u32(image, imm)
 }
 
-x86_add_rsp(image, imm) := {
+x86_add_rsp(image, imm) @ ↑(U₀) := {
   x86_b3(image, 72, 129, 196)
   x86_u32(image, imm)
 }
 
-x86_val(image, value, tag) := {
+x86_val(image, value, tag) @ ↑(U₀) := {
   x86_imm64(image, 0, value)
   x86_imm64(image, 2, tag)
 }
 
-x86_push_val(image) := {
+x86_push_val(image) @ ↑(U₀) := {
   x86_sub_rsp(image, 16)
   x86_store64(image, 4, 0, 0)
   x86_store64(image, 4, 8, 2)
 }
 
-x86_pop_val(image, r_pay, r_tag) := {
+x86_pop_val(image, r_pay, r_tag) @ ↑(U₀) := {
   x86_load64(image, r_pay, 4, 0)
   x86_load64(image, r_tag, 4, 8)
   x86_add_rsp(image, 16)
 }
 
-x86_jmp(image) := {
+x86_jmp(image) @ ↑(U₀) := {
   x86_b(image, 233)
   _pg6 := x86_pc(image)
   x86_u32(image, 0)
   _pg6
 }
 
-x86_jcc(image, cc) := {
+x86_jcc(image, cc) @ ↑(U₀) := {
   x86_b2(image, 15, (128 + cc))
   _pg7 := x86_pc(image)
   x86_u32(image, 0)
   _pg7
 }
 
-x86_patch_rel(image, pos, dest) := x86_patch32(image, pos, (dest - (pos + 4)))
+x86_patch_rel(image, pos, dest) @ ↑(↑(U₀)) := x86_patch32(image, pos, (dest - (pos + 4)))
 
-x86_cmp_rr(image, rd, rs) := x86_b3(image, x86_rex(1, rs, 0, rd), 57, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
+x86_cmp_rr(image, rd, rs) @ ↑(U₀) := x86_b3(image, x86_rex(1, rs, 0, rd), 57, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
 
-x86_cmp_imm(image, reg, imm) := {
+x86_cmp_imm(image, reg, imm) @ ↑(U₀) := {
   x86_b3(image, x86_rex(1, 0, 0, reg), 129, (248 + u64_band(reg, 7)))
   x86_u32(image, imm)
 }
 
-x86_test_rr(image, reg) := x86_b3(image, x86_rex(1, reg, 0, reg), 133, ((192 + (8 * u64_band(reg, 7))) + u64_band(reg, 7)))
+x86_test_rr(image, reg) @ ↑(U₀) := x86_b3(image, x86_rex(1, reg, 0, reg), 133, ((192 + (8 * u64_band(reg, 7))) + u64_band(reg, 7)))
 
-x86_setcc_rax(image, cc) := {
+x86_setcc_rax(image, cc) @ ↑(U₀) := {
   x86_b3(image, 15, (144 + cc), 192)
   x86_b4(image, 72, 15, 182, 192)
 }
 
-x86_add_rr(image, rd, rs) := x86_b3(image, x86_rex(1, rs, 0, rd), 1, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
+x86_add_rr(image, rd, rs) @ ↑(U₀) := x86_b3(image, x86_rex(1, rs, 0, rd), 1, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
 
-x86_sub_rr(image, rd, rs) := x86_b3(image, x86_rex(1, rs, 0, rd), 41, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
+x86_sub_rr(image, rd, rs) @ ↑(U₀) := x86_b3(image, x86_rex(1, rs, 0, rd), 41, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
 
-x86_and_rr(image, rd, rs) := x86_b3(image, x86_rex(1, rs, 0, rd), 33, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
+x86_and_rr(image, rd, rs) @ ↑(U₀) := x86_b3(image, x86_rex(1, rs, 0, rd), 33, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
 
-x86_or_rr(image, rd, rs) := x86_b3(image, x86_rex(1, rs, 0, rd), 9, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
+x86_or_rr(image, rd, rs) @ ↑(U₀) := x86_b3(image, x86_rex(1, rs, 0, rd), 9, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
 
-x86_xor_rr(image, rd, rs) := x86_b3(image, x86_rex(1, rs, 0, rd), 49, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
+x86_xor_rr(image, rd, rs) @ ↑(U₀) := x86_b3(image, x86_rex(1, rs, 0, rd), 49, ((192 + (8 * u64_band(rs, 7))) + u64_band(rd, 7)))
 
-x86_imul_rr(image, rd, rs) := x86_b4(image, x86_rex(1, rd, 0, rs), 15, 175, ((192 + (8 * u64_band(rd, 7))) + u64_band(rs, 7)))
+x86_imul_rr(image, rd, rs) @ ↑(U₀) := x86_b4(image, x86_rex(1, rd, 0, rs), 15, 175, ((192 + (8 * u64_band(rd, 7))) + u64_band(rs, 7)))
 
-x86_call(image, name, nargs) := {
+x86_call(image, name, nargs) @ ↑(U₀) := {
   x86_b(image, 232)
   _pg8 := x86_pc(image)
   match image {
     X86Image(_, _, _, _pg9, _, _, _) => {
       _pg10 := [_pg8, name, nargs]
       vec_push(_pg9, _pg10)
-      nil
+      __pack(0, 0)
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
   x86_u32(image, 0)
   match (nargs > 0) {
     true => {
       x86_add_rsp(image, (16 * nargs))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-x86_truth(image) := {
+x86_truth(image) @ ↑(↑(U₀)) := {
   x86_cmp_imm(image, 2, 0)
   _pg11 := x86_jcc(image, 4)
   x86_cmp_imm(image, 2, 3)
@@ -239,13 +261,13 @@ x86_truth(image) := {
   x86_imm64(image, 2, 1)
 }
 
-x86_branch_false(image) := {
+x86_branch_false(image) @ ↑(↑(U₀)) := {
   x86_truth(image)
   x86_test_rr(image, 0)
   x86_jcc(image, 4)
 }
 
-x86_string(image, s) := {
+x86_string(image, s) @ ↑(U₀) := {
   x86_b3(image, 72, 141, 5)
   _pg18 := x86_pc(image)
   match image {
@@ -253,15 +275,15 @@ x86_string(image, s) := {
       map_set(_pg19, s, 0)
       _pg21 := [_pg18, s]
       vec_push(_pg20, _pg21)
-      nil
+      __pack(0, 0)
     }
-    _ => nil
+    _ => __pack(0, 0)
   }
   x86_u32(image, 0)
   x86_imm64(image, 2, 4)
 }
 
-x86_create_local(frame, name) := {
+x86_create_local(frame, name) @ ↑(↑(U₀)) := {
   _pg22 := vec_get(frame, 0)
   _pg23 := vec_len(_pg22)
   _pg24 := vec_get(_pg22, (_pg23 - 1))
@@ -269,9 +291,9 @@ x86_create_local(frame, name) := {
   match _pg25 {
     true => {
       x86_error(("duplicate local " + name))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg26 := vec_get(frame, 1)
   _pg27 := (_pg26 + 16)
@@ -280,13 +302,13 @@ x86_create_local(frame, name) := {
   (0 - _pg27)
 }
 
-x86_local_offset(frame, name) := {
+x86_local_offset(frame, name) @ ↑(↑(U₀)) := {
   _pg28 := vec_get(frame, 0)
   _pg29 := vec_len(_pg28)
   arm_local_scan(_pg28, _pg29, name)
 }
 
-x86_find_local(frame, name) := {
+x86_find_local(frame, name) @ ↑(↑(U₀)) := {
   _pg30 := x86_local_offset(frame, name)
   match (_pg30 == 0) {
     true => x86_error(("unknown local " + name))
@@ -294,22 +316,22 @@ x86_find_local(frame, name) := {
   }
 }
 
-x86_slot_load(image, offset) := {
+x86_slot_load(image, offset) @ ↑(U₀) := {
   x86_load64(image, 0, 5, offset)
   x86_load64(image, 2, 5, (offset + 8))
 }
 
-x86_slot_store(image, offset) := {
+x86_slot_store(image, offset) @ ↑(U₀) := {
   x86_store64(image, 5, offset, 0)
   x86_store64(image, 5, (offset + 8), 2)
 }
 
-x86_ctor(image, name) := match image {
+x86_ctor(image, name) @ U₀ := match image {
   X86Image(_, _, _, _, _, _, _pg31) => map_get(_pg31, name)
-  _ => nil
+  _ => __pack(0, 0)
 }
 
-x86_push_call_args(image, frame, args, i) := {
+x86_push_call_args(image, frame, args, i) @ ↑(↑(U₀)) := {
   _pg32 := vec_len(args)
   match (i < _pg32) {
     true => {
@@ -317,14 +339,14 @@ x86_push_call_args(image, frame, args, i) := {
       x86_expr(image, frame, _pg33)
       x86_push_val(image)
       x86_push_call_args(image, frame, args, (i + 1))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-x86_invoke__loop_1(i, args, image, frame) := {
+x86_invoke__loop_1(i, args, image, frame) @ ↑(↑(U₀)) := {
   _pg34 := vec_len(args)
   match (i < _pg34) {
     true => {
@@ -343,7 +365,7 @@ x86_invoke__loop_1(i, args, image, frame) := {
   }
 }
 
-x86_invoke(image, frame, name, args) := {
+x86_invoke(image, frame, name, args) @ ↑(↑(U₀)) := {
   _pg37 := x86_ctor(image, name)
   match !is_nil(_pg37) {
     true => {
@@ -352,9 +374,9 @@ x86_invoke(image, frame, name, args) := {
       match (_pg38 != _pg39) {
         true => {
           x86_error(("wrong arity for " + name))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg40 := vec_get(_pg37, 0)
       x86_val(image, _pg40, 2)
@@ -364,19 +386,19 @@ x86_invoke(image, frame, name, args) := {
       x86_push_val(image)
       x86_call(image, "n_adt_alloc", 2)
       x86_invoke__loop_1(0, args, image, frame)
-      nil
+      __pack(0, 0)
     }
     false => {
       x86_push_call_args(image, frame, args, 0)
       _pg42 := vec_len(args)
       x86_call(image, name, _pg42)
-      nil
+      __pack(0, 0)
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-x86_bind(image, frame, name, value, body, tail) := {
+x86_bind(image, frame, name, value, body, tail) @ ↑(↑(U₀)) := {
   _pg43 := vec_get(frame, 0)
   x86_expr(image, frame, value)
   _pg44 := ((name != "") && (name != "_"))
@@ -386,9 +408,9 @@ x86_bind(image, frame, name, value, body, tail) := {
     true => {
       _pg46 := x86_create_local(frame, name)
       x86_slot_store(image, _pg46)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   match tail {
     true => {
@@ -403,7 +425,7 @@ x86_bind(image, frame, name, value, body, tail) := {
   vec_pop(_pg43)
 }
 
-x86_expr__loop_2(i, elems, image, frame) := {
+x86_expr__loop_2(i, elems, image, frame) @ ↑(↑(U₀)) := {
   _pg49 := vec_len(elems)
   match (i < _pg49) {
     true => {
@@ -418,7 +440,7 @@ x86_expr__loop_2(i, elems, image, frame) := {
   }
 }
 
-x86_expr(image, frame, expr) := {
+x86_expr(image, frame, expr) @ ↑(↑(U₀)) := {
   match expr {
     ExSelect(_pg51, _pg52, _pg53) => {
       x86_expr(image, frame, _pg51)
@@ -430,26 +452,26 @@ x86_expr(image, frame, expr) := {
       x86_expr(image, frame, _pg53)
       _pg57 := x86_pc(image)
       x86_patch_rel(image, _pg55, _pg57)
-      nil
+      __pack(0, 0)
     }
     _ => {
       _pg103 := match expr {
         ExBind(_pg58, _pg59, _pg60) => {
           x86_bind(image, frame, _pg58, _pg59, _pg60, false)
-          nil
+          __pack(0, 0)
         }
         _ => {
           _pg102 := match expr {
             ExCases(_pg61, _pg62) => {
               _pg63 := StMatch(_pg61, _pg62)
-              x86_stmt(image, frame, _pg63, nil)
-              nil
+              x86_stmt(image, frame, _pg63, __pack(0, 0))
+              __pack(0, 0)
             }
             _ => {
               _pg101 := match expr {
                 ExInt(_pg64) => {
                   x86_val(image, u64_from_str(_pg64), 2)
-                  nil
+                  __pack(0, 0)
                 }
                 _ => {
                   _pg100 := match expr {
@@ -457,13 +479,13 @@ x86_expr(image, frame, expr) := {
                       x86_string(image, _pg65)
                       x86_push_val(image)
                       x86_call(image, "str_to_float", 1)
-                      nil
+                      __pack(0, 0)
                     }
                     _ => {
                       _pg99 := match expr {
                         ExStr(_pg66) => {
                           x86_string(image, _pg66)
-                          nil
+                          __pack(0, 0)
                         }
                         _ => {
                           _pg98 := match expr {
@@ -478,13 +500,13 @@ x86_expr(image, frame, expr) := {
                                   _pg69
                                 }
                               }
-                              nil
+                              __pack(0, 0)
                             }
                             _ => {
                               _pg97 := match expr {
                                 ExNil => {
                                   x86_val(image, 0, 0)
-                                  nil
+                                  __pack(0, 0)
                                 }
                                 _ => {
                                   _pg96 := match expr {
@@ -504,11 +526,11 @@ x86_expr(image, frame, expr) := {
                                               _pg75
                                             }
                                           }
-                                          nil
+                                          __pack(0, 0)
                                         }
                                         false => {
                                           x86_slot_load(image, _pg71)
-                                          nil
+                                          __pack(0, 0)
                                         }
                                       }
                                       _pg76
@@ -518,7 +540,7 @@ x86_expr(image, frame, expr) := {
                                         ExArr(_pg77) => {
                                           x86_call(image, "vec_new", 0)
                                           x86_expr__loop_2(0, _pg77, image, frame)
-                                          nil
+                                          __pack(0, 0)
                                         }
                                         _ => {
                                           _pg94 := match expr {
@@ -528,14 +550,14 @@ x86_expr(image, frame, expr) := {
                                                 true => {
                                                   x86_push_val(image)
                                                   x86_call(image, "n_neg", 1)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
                                                 false => {
                                                   x86_truth(image)
                                                   x86_imm64(image, 1, 1)
                                                   x86_xor_rr(image, 0, 1)
                                                   x86_imm64(image, 2, 1)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
                                               }
                                               _pg80
@@ -558,7 +580,7 @@ x86_expr(image, frame, expr) := {
                                                       x86_truth(image)
                                                       _pg87 := x86_pc(image)
                                                       x86_patch_rel(image, _pg86, _pg87)
-                                                      nil
+                                                      __pack(0, 0)
                                                     }
                                                     false => {
                                                       x86_push_val(image)
@@ -566,7 +588,7 @@ x86_expr(image, frame, expr) := {
                                                       x86_push_val(image)
                                                       _pg88 := arm_operator(_pg81)
                                                       x86_call(image, _pg88, 2)
-                                                      nil
+                                                      __pack(0, 0)
                                                     }
                                                   }
                                                   _pg89
@@ -575,9 +597,9 @@ x86_expr(image, frame, expr) := {
                                                   _pg92 := match expr {
                                                     ExCall(_pg90, _pg91) => {
                                                       x86_invoke(image, frame, _pg90, _pg91)
-                                                      nil
+                                                      __pack(0, 0)
                                                     }
-                                                    _ => nil
+                                                    _ => __pack(0, 0)
                                                   }
                                                   _pg92
                                                 }
@@ -615,29 +637,29 @@ x86_expr(image, frame, expr) := {
       _pg103
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-x86_return(image) := {
+x86_return(image) @ ↑(U₀) := {
   x86_mov(image, 4, 5)
   x86_pop_reg(image, 5)
   x86_b(image, 195)
 }
 
-x86_rebind_tail_args(image, count, offset) := {
+x86_rebind_tail_args(image, count, offset) @ ↑(U₀) := {
   match (count > 0) {
     true => {
       x86_pop_val(image, 0, 2)
       x86_slot_store(image, offset)
       x86_rebind_tail_args(image, (count - 1), (offset + 16))
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
-  nil
+  __pack(0, 0)
 }
 
-x86_tail(image, frame, expr) := match expr {
+x86_tail(image, frame, expr) @ ↑(↑(U₀)) := match expr {
   ExCall(_pg104, _pg105) => {
     _pg106 := vec_get(frame, 2)
     _pg110 := match (_pg104 == _pg106) {
@@ -657,7 +679,7 @@ x86_tail(image, frame, expr) := match expr {
         _pg112 := x86_jmp(image)
         _pg113 := vec_get(frame, 4)
         x86_patch_rel(image, _pg112, _pg113)
-        nil
+        __pack(0, 0)
       }
       false => {
         x86_expr(image, frame, expr)
@@ -669,7 +691,7 @@ x86_tail(image, frame, expr) := match expr {
   ExCases(_pg117, _pg118) => {
     _pg119 := tail_arms(_pg118)
     _pg120 := StMatch(_pg117, _pg119)
-    x86_stmt(image, frame, _pg120, nil)
+    x86_stmt(image, frame, _pg120, __pack(0, 0))
     x86_return(image)
   }
   ExSelect(_pg121, _pg122, _pg123) => {
@@ -686,7 +708,7 @@ x86_tail(image, frame, expr) := match expr {
   }
 }
 
-x86_resolve_list__loop_4(i, sites, image) := {
+x86_resolve_list__loop_4(i, sites, image) @ ↑(↑(U₀)) := {
   _pg126 := vec_len(sites)
   match (i < _pg126) {
     true => {
@@ -699,12 +721,12 @@ x86_resolve_list__loop_4(i, sites, image) := {
   }
 }
 
-x86_resolve_list(image, sites) := {
+x86_resolve_list(image, sites) @ ↑(↑(U₀)) := {
   x86_resolve_list__loop_4(0, sites, image)
-  nil
+  __pack(0, 0)
 }
 
-x86_block__loop_5(i, stmts, image, frame, loop_info) := {
+x86_block__loop_5(i, stmts, image, frame, loop_info) @ ↑(↑(U₀)) := {
   _pg129 := vec_len(stmts)
   match (i < _pg129) {
     true => {
@@ -716,17 +738,17 @@ x86_block__loop_5(i, stmts, image, frame, loop_info) := {
   }
 }
 
-x86_block(image, frame, stmts, loop_info) := {
+x86_block(image, frame, stmts, loop_info) @ ↑(↑(U₀)) := {
   _pg131 := vec_get(frame, 0)
   _pg132 := map_new()
   vec_push(_pg131, _pg132)
   x86_block__loop_5(0, stmts, image, frame, loop_info)
   _pg133 := vec_get(frame, 0)
   vec_pop(_pg133)
-  nil
+  __pack(0, 0)
 }
 
-x86_adt_probe(image) := {
+x86_adt_probe(image) @ ↑(↑(U₀)) := {
   x86_imm64(image, 8, -1)
   x86_cmp_imm(image, 2, 8)
   _pg134 := x86_jcc(image, 5)
@@ -735,7 +757,7 @@ x86_adt_probe(image) := {
   x86_patch_rel(image, _pg134, _pg135)
 }
 
-x86_pattern_compare(image, name, binders) := {
+x86_pattern_compare(image, name, binders) @ ↑(↑(U₀)) := {
   _pg136 := scalar_pattern(name)
   match _pg136 {
     true => {
@@ -771,12 +793,12 @@ x86_pattern_compare(image, name, binders) := {
       match (_pg146 == true) {
         true => {
           x86_error(("unknown match constructor " + name))
-          nil
+          __pack(0, 0)
         }
         false => {
           _pg147 := match (_pg146 == false) {
-            true => nil
-            false => nil
+            true => __pack(0, 0)
+            false => __pack(0, 0)
           }
           _pg147
         }
@@ -787,12 +809,12 @@ x86_pattern_compare(image, name, binders) := {
       match (_pg150 == true) {
         true => {
           x86_error(("wrong binder count for " + name))
-          nil
+          __pack(0, 0)
         }
         false => {
           _pg151 := match (_pg150 == false) {
-            true => nil
-            false => nil
+            true => __pack(0, 0)
+            false => __pack(0, 0)
           }
           _pg151
         }
@@ -804,7 +826,7 @@ x86_pattern_compare(image, name, binders) := {
   }
 }
 
-x86_pattern_branch__loop_8(i, pats, image, binders, hits) := {
+x86_pattern_branch__loop_8(i, pats, image, binders, hits) @ ↑(↑(U₀)) := {
   _pg153 := vec_len(pats)
   match (i < _pg153) {
     true => {
@@ -815,9 +837,9 @@ x86_pattern_branch__loop_8(i, pats, image, binders, hits) := {
         true => {
           _pg156 := x86_jcc(image, 4)
           vec_push(hits, _pg156)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       x86_pattern_branch__loop_8((i + 1), pats, image, binders, hits)
     }
@@ -825,7 +847,7 @@ x86_pattern_branch__loop_8(i, pats, image, binders, hits) := {
   }
 }
 
-x86_pattern_branch(image, name, binders) := match (str_byte_at(name, 0) != 124) {
+x86_pattern_branch(image, name, binders) @ ↑(↑(U₀)) := match (str_byte_at(name, 0) != 124) {
   true => {
     x86_pattern_compare(image, name, binders)
     x86_jcc(image, 5)
@@ -840,7 +862,7 @@ x86_pattern_branch(image, name, binders) := match (str_byte_at(name, 0) != 124) 
   }
 }
 
-x86_stmt__loop_10(j, binders, image, slot, frame) := {
+x86_stmt__loop_10(j, binders, image, slot, frame) @ ↑(↑(U₀)) := {
   _pg160 := vec_len(binders)
   match (j < _pg160) {
     true => {
@@ -853,9 +875,9 @@ x86_stmt__loop_10(j, binders, image, slot, frame) := {
           x86_load64(image, 2, 10, (_pg162 + 8))
           _pg163 := x86_create_local(frame, _pg161)
           x86_slot_store(image, _pg163)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       x86_stmt__loop_10((j + 1), binders, image, slot, frame)
     }
@@ -863,7 +885,7 @@ x86_stmt__loop_10(j, binders, image, slot, frame) := {
   }
 }
 
-x86_stmt__loop_9(i, arms, scopes, image, slot, frame, loop_info, ends) := {
+x86_stmt__loop_9(i, arms, scopes, image, slot, frame, loop_info, ends) @ ↑(↑(U₀)) := {
   _pg164 := vec_len(arms)
   match (i < _pg164) {
     true => {
@@ -882,9 +904,9 @@ x86_stmt__loop_9(i, arms, scopes, image, slot, frame, loop_info, ends) := {
           match (_pg166 != "_") {
             true => {
               x86_stmt__loop_10(0, _pg167, image, slot, frame)
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           x86_block(image, frame, _pg168, loop_info)
           vec_pop(scopes)
@@ -896,15 +918,15 @@ x86_stmt__loop_9(i, arms, scopes, image, slot, frame, loop_info, ends) := {
             false => false
           }
           match (_pg173 == true) {
-            true => nil
+            true => __pack(0, 0)
             false => {
               _pg175 := match (_pg173 == false) {
                 true => {
                   _pg174 := x86_jmp(image)
                   vec_push(ends, _pg174)
-                  nil
+                  __pack(0, 0)
                 }
-                false => nil
+                false => __pack(0, 0)
               }
               _pg175
             }
@@ -913,13 +935,13 @@ x86_stmt__loop_9(i, arms, scopes, image, slot, frame, loop_info, ends) := {
             true => {
               _pg176 := x86_pc(image)
               x86_patch_rel(image, _pg171, _pg176)
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           _pg177
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
       x86_stmt__loop_9((i + 1), arms, scopes, image, slot, frame, loop_info, ends)
     }
@@ -927,13 +949,13 @@ x86_stmt__loop_9(i, arms, scopes, image, slot, frame, loop_info, ends) := {
   }
 }
 
-x86_stmt(image, frame, stmt, loop_info) := {
+x86_stmt(image, frame, stmt, loop_info) @ ↑(↑(U₀)) := {
   match stmt {
     StLet(_pg178, _pg179) => {
       x86_expr(image, frame, _pg179)
       _pg180 := x86_create_local(frame, _pg178)
       x86_slot_store(image, _pg180)
-      nil
+      __pack(0, 0)
     }
     _ => {
       _pg225 := match stmt {
@@ -941,25 +963,25 @@ x86_stmt(image, frame, stmt, loop_info) := {
           x86_expr(image, frame, _pg182)
           _pg183 := x86_find_local(frame, _pg181)
           x86_slot_store(image, _pg183)
-          nil
+          __pack(0, 0)
         }
         _ => {
           _pg224 := match stmt {
             StTail(_pg184) => {
               x86_expr(image, frame, _pg184)
-              nil
+              __pack(0, 0)
             }
             _ => {
               _pg223 := match stmt {
                 StExpr(_pg185) => {
                   x86_expr(image, frame, _pg185)
-                  nil
+                  __pack(0, 0)
                 }
                 _ => {
                   _pg222 := match stmt {
                     StRet(_pg186) => {
                       x86_tail(image, frame, _pg186)
-                      nil
+                      __pack(0, 0)
                     }
                     _ => {
                       _pg221 := match stmt {
@@ -971,7 +993,7 @@ x86_stmt(image, frame, stmt, loop_info) := {
                             true => {
                               _pg191 := x86_pc(image)
                               x86_patch_rel(image, _pg190, _pg191)
-                              nil
+                              __pack(0, 0)
                             }
                             false => {
                               _pg192 := x86_jmp(image)
@@ -980,7 +1002,7 @@ x86_stmt(image, frame, stmt, loop_info) := {
                               x86_block(image, frame, _pg189, loop_info)
                               _pg194 := x86_pc(image)
                               x86_patch_rel(image, _pg192, _pg194)
-                              nil
+                              __pack(0, 0)
                             }
                           }
                           _pg195
@@ -997,7 +1019,7 @@ x86_stmt(image, frame, stmt, loop_info) := {
                               _pg202 := x86_jmp(image)
                               x86_patch_rel(image, _pg202, _pg198)
                               x86_resolve_list(image, _pg200)
-                              nil
+                              __pack(0, 0)
                             }
                             _ => {
                               _pg219 := match stmt {
@@ -1005,14 +1027,14 @@ x86_stmt(image, frame, stmt, loop_info) := {
                                   match is_nil(loop_info) {
                                     true => {
                                       x86_error("break outside loop")
-                                      nil
+                                      __pack(0, 0)
                                     }
-                                    false => nil
+                                    false => __pack(0, 0)
                                   }
                                   _pg203 := vec_get(loop_info, 1)
                                   _pg204 := x86_jmp(image)
                                   vec_push(_pg203, _pg204)
-                                  nil
+                                  __pack(0, 0)
                                 }
                                 _ => {
                                   _pg218 := match stmt {
@@ -1020,14 +1042,14 @@ x86_stmt(image, frame, stmt, loop_info) := {
                                       match is_nil(loop_info) {
                                         true => {
                                           x86_error("continue outside loop")
-                                          nil
+                                          __pack(0, 0)
                                         }
-                                        false => nil
+                                        false => __pack(0, 0)
                                       }
                                       _pg205 := x86_jmp(image)
                                       _pg206 := vec_get(loop_info, 0)
                                       x86_patch_rel(image, _pg205, _pg206)
-                                      nil
+                                      __pack(0, 0)
                                     }
                                     _ => {
                                       _pg217 := match stmt {
@@ -1050,23 +1072,23 @@ x86_stmt(image, frame, stmt, loop_info) := {
                                           x86_stmt__loop_9(0, _pg208, _pg209, image, _pg213, frame, loop_info, _pg214)
                                           _pg215 := arm_final_wildcard(_pg208)
                                           match (_pg215 == true) {
-                                            true => nil
+                                            true => __pack(0, 0)
                                             false => {
                                               _pg216 := match (_pg215 == false) {
                                                 true => {
                                                   x86_val(image, 0, 0)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
-                                                false => nil
+                                                false => __pack(0, 0)
                                               }
                                               _pg216
                                             }
                                           }
                                           x86_resolve_list(image, _pg214)
                                           vec_pop(_pg209)
-                                          nil
+                                          __pack(0, 0)
                                         }
-                                        _ => nil
+                                        _ => __pack(0, 0)
                                       }
                                       _pg217
                                     }
@@ -1095,10 +1117,10 @@ x86_stmt(image, frame, stmt, loop_info) := {
       _pg225
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-x86_function__loop_14(i, params, scope) := {
+x86_function__loop_14(i, params, scope) @ ↑(↑(U₀)) := {
   _pg226 := vec_len(params)
   match (i < _pg226) {
     true => {
@@ -1111,7 +1133,7 @@ x86_function__loop_14(i, params, scope) := {
   }
 }
 
-x86_function(image, name, params, body) := {
+x86_function(image, name, params, body) @ ↑(↑(U₀)) := {
   _pg229 := vec_len(params)
   x86_mark(image, name, _pg229)
   x86_push_reg(image, 5)
@@ -1124,47 +1146,47 @@ x86_function(image, name, params, body) := {
   _pg232 := [_pg231]
   _pg233 := x86_pc(image)
   _pg234 := [_pg232, 0, name, params, _pg233]
-  x86_block(image, _pg234, body, nil)
+  x86_block(image, _pg234, body, __pack(0, 0))
   x86_val(image, 0, 0)
   x86_return(image)
   _pg235 := vec_get(_pg234, 1)
   x86_patch32(image, _pg230, _pg235)
-  nil
+  __pack(0, 0)
 }
 
-x86_arg_off(argc, i) := (8 + (16 * ((argc - 1) - i)))
+x86_arg_off(argc, i) @ U₀ := (8 + (16 * ((argc - 1) - i)))
 
-x86_intr_1(image, name, tag) := {
+x86_intr_1(image, name, tag) @ ↑(↑(U₀)) := {
   x86_mark(image, name, 1)
   x86_load64(image, 0, 4, 8)
-  nil
+  __pack(0, 0)
 }
 
-x86_intr_2(image, name) := {
+x86_intr_2(image, name) @ ↑(↑(U₀)) := {
   x86_mark(image, name, 2)
   x86_load64(image, 0, 4, 24)
   x86_load64(image, 1, 4, 8)
-  nil
+  __pack(0, 0)
 }
 
-x86_intr_end(image, tag) := {
+x86_intr_end(image, tag) @ ↑(U₀) := {
   match (tag >= 0) {
     true => {
       x86_imm64(image, 2, tag)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   x86_b(image, 195)
 }
 
-x86_emit_syscall_raw(image) := {
+x86_emit_syscall_raw(image) @ ↑(U₀) := {
   x86_b2(image, 15, 5)
   x86_imm64(image, 2, 2)
   x86_b(image, 195)
 }
 
-x86_emit_svc_adapter(image) := {
+x86_emit_svc_adapter(image) @ ↑(↑(U₀)) := {
   x86_mark(image, "__svc", 7)
   x86_load64(image, 0, 4, x86_arg_off(7, 0))
   x86_load64(image, 7, 4, x86_arg_off(7, 1))
@@ -1291,7 +1313,7 @@ x86_emit_svc_adapter(image) := {
   x86_b(image, 195)
 }
 
-x86_intrinsics(image) := {
+x86_intrinsics(image) @ ↑(↑(U₀)) := {
   x86_mark(image, "__tag", 1)
   x86_load64(image, 0, 4, 16)
   x86_intr_end(image, 2)
@@ -1496,10 +1518,10 @@ x86_intrinsics(image) := {
   x86_imm64(image, 0, 57)
   x86_emit_syscall_raw(image)
   x86_bulk_intrinsics(image)
-  nil
+  __pack(0, 0)
 }
 
-x86_bulk_intrinsics(image) := {
+x86_bulk_intrinsics(image) @ ↑(↑(U₀)) := {
   x86_mark(image, "__copy_bytes", 3)
   x86_load64(image, 7, 4, x86_arg_off(3, 0))
   x86_load64(image, 6, 4, x86_arg_off(3, 1))
@@ -1556,10 +1578,10 @@ x86_bulk_intrinsics(image) := {
   x86_patch_rel(image, _pg293, _pg294)
   x86_imm64(image, 0, 0)
   x86_intr_end(image, 0)
-  nil
+  __pack(0, 0)
 }
 
-x86_entry(image) := {
+x86_entry(image) @ ↑(↑(U₀)) := {
   x86_load64(image, 13, 4, 0)
   x86_b4(image, 76, 141, 116, 36)
   x86_b(image, 8)
@@ -1592,10 +1614,10 @@ x86_entry(image) := {
   x86_patch_rel(image, _pg296, _pg298)
   x86_imm64(image, 0, 231)
   x86_b2(image, 15, 5)
-  nil
+  __pack(0, 0)
 }
 
-x86_elf64(code, literals) := {
+x86_elf64(code, literals) @ ↑(↑(U₀)) := {
   _pg299 := arm_le(2, 1)
   _pg300 := arm_le(1, 1)
   _pg301 := arm_le(1, 1)
@@ -1626,7 +1648,7 @@ x86_elf64(code, literals) := {
   ((((((((((((((((((((((str_from_byte(127) + "ELF") + _pg299) + _pg300) + _pg301) + _pg302) + _pg304) + _pg305) + _pg306) + _pg307) + _pg308) + _pg309) + _pg310) + _pg311) + _pg312) + _pg313) + _pg314) + _pg315) + _pg316) + (((((((_pg317 + _pg318) + _pg319) + _pg320) + _pg321) + _pg322) + _pg323) + _pg324)) + _pg325) + code) + literals)
 }
 
-x86_pack_image__loop_15(i, calls, symbols, arities, image) := {
+x86_pack_image__loop_15(i, calls, symbols, arities, image) @ ↑(↑(U₀)) := {
   _pg326 := vec_len(calls)
   match (i < _pg326) {
     true => {
@@ -1636,18 +1658,18 @@ x86_pack_image__loop_15(i, calls, symbols, arities, image) := {
       match !_pg329 {
         true => {
           x86_error(("unimplemented or unknown function " + _pg328))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg330 := vec_get(_pg327, 2)
       _pg331 := map_get(arities, _pg328)
       match (_pg330 != _pg331) {
         true => {
           x86_error(("wrong argument count for " + _pg328))
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg332 := vec_get(_pg327, 0)
       _pg333 := map_get(symbols, _pg328)
@@ -1658,12 +1680,12 @@ x86_pack_image__loop_15(i, calls, symbols, arities, image) := {
   }
 }
 
-x86_pack_image__loop_17(h, j, s) := match (j < str_len(s)) {
+x86_pack_image__loop_17(h, j, s) @ ↑(U₀) := match (j < str_len(s)) {
   true => x86_pack_image__loop_17(u64_mul(u64_bxor(h, str_byte_at(s, j)), 1099511628211), (j + 1), s)
   false => [h, j]
 }
 
-x86_pack_image__loop_16(cursor, i, keys, literals, p_data) := {
+x86_pack_image__loop_16(cursor, i, keys, literals, p_data) @ ↑(↑(U₀)) := {
   _pg334 := vec_len(keys)
   match (i < _pg334) {
     true => {
@@ -1684,7 +1706,7 @@ x86_pack_image__loop_16(cursor, i, keys, literals, p_data) := {
   }
 }
 
-x86_pack_image__loop_19(i, uses, literals, image) := {
+x86_pack_image__loop_19(i, uses, literals, image) @ ↑(↑(U₀)) := {
   _pg343 := vec_len(uses)
   match (i < _pg343) {
     true => {
@@ -1699,7 +1721,7 @@ x86_pack_image__loop_19(i, uses, literals, image) := {
   }
 }
 
-x86_pack_image__loop_20(i, octets) := match (i < 256) {
+x86_pack_image__loop_20(i, octets) @ ↑(U₀) := match (i < 256) {
   true => {
     vec_push(octets, str_from_byte(i))
     x86_pack_image__loop_20((i + 1), octets)
@@ -1707,7 +1729,7 @@ x86_pack_image__loop_20(i, octets) := match (i < 256) {
   false => i
 }
 
-x86_pack_image__loop_21(i, bytes, parts, octets) := {
+x86_pack_image__loop_21(i, bytes, parts, octets) @ ↑(↑(U₀)) := {
   _pg348 := vec_len(bytes)
   match (i < _pg348) {
     true => {
@@ -1720,7 +1742,7 @@ x86_pack_image__loop_21(i, bytes, parts, octets) := {
   }
 }
 
-x86_pack_image(image) := match image {
+x86_pack_image(image) @ ↑(↑(U₀)) := match image {
   X86Image(_pg351, _pg352, _pg353, _pg354, _pg355, _pg356, _) => {
     x86_pack_image__loop_15(0, _pg354, _pg352, _pg353, image)
     _pg357 := vec_len(_pg351)
@@ -1743,10 +1765,10 @@ x86_pack_image(image) := match image {
     _pg369 := arm_join(_pg361, 0, _pg368)
     x86_elf64(_pg367, _pg369)
   }
-  _ => nil
+  _ => __pack(0, 0)
 }
 
-emit_x86_64_elf__loop_24(count, j, variants, ctors) := {
+emit_x86_64_elf__loop_24(count, j, variants, ctors) @ ↑(↑(U₀)) := {
   _pg370 := vec_len(variants)
   match (j < _pg370) {
     true => {
@@ -1757,9 +1779,9 @@ emit_x86_64_elf__loop_24(count, j, variants, ctors) := {
           match _pg374 {
             true => {
               x86_error(("duplicate constructor " + _pg372))
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           _pg375 := [count, _pg373]
           map_set(ctors, _pg372, _pg375)
@@ -1773,7 +1795,7 @@ emit_x86_64_elf__loop_24(count, j, variants, ctors) := {
   }
 }
 
-emit_x86_64_elf__loop_23(count, i, items, ctors) := {
+emit_x86_64_elf__loop_23(count, i, items, ctors) @ ↑(↑(U₀)) := {
   _pg377 := vec_len(items)
   match (i < _pg377) {
     true => {
@@ -1802,7 +1824,7 @@ emit_x86_64_elf__loop_23(count, i, items, ctors) := {
   }
 }
 
-emit_x86_64_elf__loop_26(i, items, image) := {
+emit_x86_64_elf__loop_26(i, items, image) @ ↑(↑(U₀)) := {
   _pg384 := vec_len(items)
   match (i < _pg384) {
     true => {
@@ -1810,9 +1832,9 @@ emit_x86_64_elf__loop_26(i, items, image) := {
       match _pg385 {
         TopFn(_pg386, _pg387, _pg388) => {
           x86_function(image, _pg386, _pg387, _pg388)
-          nil
+          __pack(0, 0)
         }
-        _ => nil
+        _ => __pack(0, 0)
       }
       emit_x86_64_elf__loop_26((i + 1), items, image)
     }
@@ -1820,7 +1842,7 @@ emit_x86_64_elf__loop_26(i, items, image) := {
   }
 }
 
-emit_x86_64_elf(input) := {
+emit_x86_64_elf(input) @ ↑(↑(U₀)) := {
   _pg389 := with_chu_carrier(input)
   _pg390 := map_new()
   _pg391 := vec_new()

@@ -1,4 +1,23 @@
-lt_join_range(parts, lo, hi, sep) := {
+use "compiler/CAP.n"
+use "compiler/src/verifier.n"
+
+theory LeanTheoryExport_Soundness_Contract(stage 12) {
+  reflect lean_th_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect lean_th_ref_no_esc from Modified_CAP_Theorem.no_cross_universe_privilege_escalation
+  reflect lean_th_ref_lift from Modified_CAP_Theorem.NLiftMap
+  reflect lean_th_ref_lift_ten from Modified_CAP_Theorem.NLiftTensor
+  reflect lean_th_ref_stage from Modified_CAP_Theorem.io_stage_strict_order
+  theorem lean_theory_universe_lift_functorial : Pi(A : NAlg.{0}) => Pi(B : NAlg.{0}) => Pi(m : Morphism.{0}(A, B)) => Sig(_ : Morphism.{1}(Lift.{0}(A), Lift.{0}(B))) => Morphism.{1}(ChuTensor.{1}(Lift.{0}(A), Lift.{0}(B)), Lift.{0}(ChuTensor.{0}(A, B))) = lam(A) => lam(B) => lam(m) => dpair(NLiftMap.{0}(A, B, m), NLiftTensor.{0}(A, B))
+  theorem lean_theory_no_universe_collapse : Pi(CapObj : NAlg.{0}) => Pi(_ : Not.{0}(Morphism.{0}(CapPure.{0}, CapObj))) => Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapObj))) = fst(snd(no_cross_universe_privilege_escalation.{0}))
+  theorem lean_theory_lob_reflection_strict_stage : Pi(s_src : Nat) => Pi(s_dst : Nat) => Pi(h_lt : LT(s_src, s_dst)) => Sig(_ : Not.{0}(Eq(Nat, s_src, s_dst))) => Not.{0}(LT(s_dst, s_src)) = lam(s_src) => lam(s_dst) => lam(h_lt) => dpair(lam(h_eq) => strict_stage_irreflexive(s_dst, eq_ind(Nat, s_src, lam(w) => lam(_) => LT(w, s_dst), h_lt, s_dst, h_eq)), lam(h_rev) => strict_stage_irreflexive(s_src, cap_lt_trans(s_src, s_dst, s_src, h_lt, h_rev)))
+  unconditional theorem lean_theory_export_contract_soundness : Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.no_cross_universe_privilege_escalation")) => Sig(_ : cad_prop("Modified_CAP_Theorem.NLiftMap")) => Sig(_ : cad_prop("Modified_CAP_Theorem.NLiftTensor")) => Sig(_ : cad_prop("Modified_CAP_Theorem.io_stage_strict_order")) => Sig(_ : Pi(A : NAlg.{0}) => Pi(B : NAlg.{0}) => Pi(m : Morphism.{0}(A, B)) => Sig(_ : Morphism.{1}(Lift.{0}(A), Lift.{0}(B))) => Morphism.{1}(ChuTensor.{1}(Lift.{0}(A), Lift.{0}(B)), Lift.{0}(ChuTensor.{0}(A, B)))) => Sig(_ : Pi(CapObj : NAlg.{0}) => Pi(_ : Not.{0}(Morphism.{0}(CapPure.{0}, CapObj))) => Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapObj)))) => Pi(s_src : Nat) => Pi(s_dst : Nat) => Pi(h_lt : LT(s_src, s_dst)) => Sig(_ : Not.{0}(Eq(Nat, s_src, s_dst))) => Not.{0}(LT(s_dst, s_src)) = dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.no_cross_universe_privilege_escalation"), dpair(cad_wit("Modified_CAP_Theorem.NLiftMap"), dpair(cad_wit("Modified_CAP_Theorem.NLiftTensor"), dpair(cad_wit("Modified_CAP_Theorem.io_stage_strict_order"), dpair(lean_theory_universe_lift_functorial, dpair(lean_theory_no_universe_collapse, lean_theory_lob_reflection_strict_stage)))))))
+  probe_paradox lean_theory_self_stage_reflect_blocked : Pi(s : Nat) => LT(s, s) = lam(s) => dpair(zero, refl)
+  probe_paradox lean_theory_universe_escalation_blocked : Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapAbsent.{0})) = dpair(lam(u) => dpair(Empty, u), dpair(lam(r) => snd(r), lam(u) => lam(r) => refl))
+  probe_paradox lean_theory_girard_blocked.{u} : U(u) = U(u)
+  probe_lob lean_theory_lob_stage12_blocked from LeanTheoryExport_Soundness_Contract.lean_theory_export_contract_soundness
+}
+
+lt_join_range(parts, lo, hi, sep) @ ↑(↑(U₀)) := {
   _pg0 := (hi - lo)
   match (_pg0 <= 0) {
     true => ""
@@ -17,14 +36,14 @@ lt_join_range(parts, lo, hi, sep) := {
   }
 }
 
-lt_join_lines(lines) := {
+lt_join_lines(lines) @ ↑(↑(U₀)) := {
   _pg4 := vec_len(lines)
   lt_join_range(lines, 0, _pg4, "\n")
 }
 
-lt_str_contains_byte(s, b) := lt_str_contains_byte_scan(s, b, 0, str_len(s))
+lt_str_contains_byte(s, b) @ U₀ := lt_str_contains_byte_scan(s, b, 0, str_len(s))
 
-lt_str_contains_byte_scan(s, b, i, n) := match (i < n) {
+lt_str_contains_byte_scan(s, b, i, n) @ U₀ := match (i < n) {
   true => match (str_byte_at(s, i) == b) {
     true => true
     false => lt_str_contains_byte_scan(s, b, (i + 1), n)
@@ -32,9 +51,9 @@ lt_str_contains_byte_scan(s, b, i, n) := match (i < n) {
   false => false
 }
 
-lt_str_find_byte(s, b) := lt_str_find_byte_scan(s, b, 0, str_len(s))
+lt_str_find_byte(s, b) @ U₀ := lt_str_find_byte_scan(s, b, 0, str_len(s))
 
-lt_str_find_byte_scan(s, b, i, n) := match (i < n) {
+lt_str_find_byte_scan(s, b, i, n) @ U₀ := match (i < n) {
   true => match (str_byte_at(s, i) == b) {
     true => i
     false => lt_str_find_byte_scan(s, b, (i + 1), n)
@@ -42,7 +61,7 @@ lt_str_find_byte_scan(s, b, i, n) := match (i < n) {
   false => -1
 }
 
-lt_sanitize_ident_chars__loop_0(out, i, n, s) := match (i < n) {
+lt_sanitize_ident_chars__loop_0(out, i, n, s) @ ↑(U₀) := match (i < n) {
   true => {
     _pg5 := str_byte_at(s, i)
     _pg8 := match (_pg5 == 36) {
@@ -66,14 +85,14 @@ lt_sanitize_ident_chars__loop_0(out, i, n, s) := match (i < n) {
   false => [out, i]
 }
 
-lt_sanitize_ident_chars(s) := {
+lt_sanitize_ident_chars(s) @ ↑(↑(U₀)) := {
   _pg9 := lt_sanitize_ident_chars__loop_0("", 0, str_len(s), s)
   _pg10 := vec_get(_pg9, 0)
   vec_get(_pg9, 1)
   _pg10
 }
 
-lt_ulvl_to_lean__loop_2(out, i, ps) := {
+lt_ulvl_to_lean__loop_2(out, i, ps) @ ↑(↑(U₀)) := {
   _pg11 := vec_len(ps)
   match (i < _pg11) {
     true => {
@@ -105,7 +124,7 @@ lt_ulvl_to_lean__loop_2(out, i, ps) := {
   }
 }
 
-lt_ulvl_to_lean(l) := {
+lt_ulvl_to_lean(l) @ ↑(↑(U₀)) := {
   _pg20 := vec_get(l, 0)
   _pg21 := vec_get(l, 1)
   _pg22 := vec_len(_pg21)
@@ -130,7 +149,7 @@ lt_ulvl_to_lean(l) := {
   }
 }
 
-lt_ulvl_arg(k) := {
+lt_ulvl_arg(k) @ ↑(↑(U₀)) := {
   _pg27 := lt_ulvl_to_lean(k)
   match lt_str_contains_byte(_pg27, 32) {
     true => (("(" + _pg27) + ")")
@@ -138,7 +157,7 @@ lt_ulvl_arg(k) := {
   }
 }
 
-lt_uparam_suffix__loop_4(i, uparams, ps) := {
+lt_uparam_suffix__loop_4(i, uparams, ps) @ ↑(↑(U₀)) := {
   _pg28 := vec_len(uparams)
   match (i < _pg28) {
     true => {
@@ -150,7 +169,7 @@ lt_uparam_suffix__loop_4(i, uparams, ps) := {
   }
 }
 
-lt_uparam_suffix(uparams) := {
+lt_uparam_suffix(uparams) @ ↑(↑(U₀)) := {
   _pg30 := vec_len(uparams)
   match (_pg30 == 0) {
     true => ""
@@ -164,7 +183,7 @@ lt_uparam_suffix(uparams) := {
   }
 }
 
-lt_is_lean_kw(w) := {
+lt_is_lean_kw(w) @ U₀ := {
   _pg34 := ((w == "fun") || (w == "let"))
   _pg35 := (_pg34 || (w == "in"))
   _pg36 := (_pg35 || (w == "if"))
@@ -376,7 +395,7 @@ lt_is_lean_kw(w) := {
   }
 }
 
-lt_lean_ident(w) := {
+lt_lean_ident(w) @ ↑(↑(U₀)) := {
   _pg132 := lt_sanitize_ident_chars(w)
   match lt_is_lean_kw(_pg132) {
     true => ("v_" + _pg132)
@@ -384,7 +403,7 @@ lt_lean_ident(w) := {
   }
 }
 
-lt_lean_var(name) := {
+lt_lean_var(name) @ ↑(↑(U₀)) := {
   _pg133 := lt_str_find_byte(name, 46)
   match (_pg133 >= 0) {
     true => {
@@ -396,12 +415,12 @@ lt_lean_var(name) := {
   }
 }
 
-lt_vec_contains_str(v, s) := {
+lt_vec_contains_str(v, s) @ ↑(↑(U₀)) := {
   _pg136 := vec_len(v)
   lt_vec_contains_str_scan(v, s, 0, _pg136)
 }
 
-lt_vec_contains_str_scan(v, s, i, n) := match (i < n) {
+lt_vec_contains_str_scan(v, s, i, n) @ ↑(↑(U₀)) := match (i < n) {
   true => {
     _pg137 := vec_get(v, i)
     match (_pg137 == s) {
@@ -412,15 +431,15 @@ lt_vec_contains_str_scan(v, s, i, n) := match (i < n) {
   false => false
 }
 
-lt_vec_push_clone(v, x) := {
+lt_vec_push_clone(v, x) @ ↑(U₀) := {
   _pg138 := vec_clone(v)
   vec_push(_pg138, x)
   _pg138
 }
 
-lt_is_digit(b) := ((b >= 48) && (b <= 57))
+lt_is_digit(b) @ U₀ := ((b >= 48) && (b <= 57))
 
-lt_is_digits_from(s, idx) := {
+lt_is_digits_from(s, idx) @ U₀ := {
   _pg139 := str_len(s)
   match (idx >= _pg139) {
     true => false
@@ -428,7 +447,7 @@ lt_is_digits_from(s, idx) := {
   }
 }
 
-lt_is_digits_from_scan(s, n, i) := match (i < n) {
+lt_is_digits_from_scan(s, n, i) @ U₀ := match (i < n) {
   true => match !lt_is_digit(str_byte_at(s, i)) {
     true => false
     false => lt_is_digits_from_scan(s, n, (i + 1))
@@ -436,7 +455,7 @@ lt_is_digits_from_scan(s, n, i) := match (i < n) {
   false => true
 }
 
-lt_strip_fresh_base(name) := {
+lt_strip_fresh_base(name) @ ↑(U₀) := {
   _pg140 := lt_str_find_byte(name, 36)
   match (_pg140 == 0) {
     true => "x"
@@ -450,7 +469,7 @@ lt_strip_fresh_base(name) := {
   }
 }
 
-lt_strip_fresh_base_scan__loop_5(i, s) := {
+lt_strip_fresh_base_scan__loop_5(i, s) @ U₀ := {
   _pg142 := ((i >= 0) && lt_is_digit(str_byte_at(s, i)))
   match _pg142 {
     true => lt_strip_fresh_base_scan__loop_5((i - 1), s)
@@ -458,7 +477,7 @@ lt_strip_fresh_base_scan__loop_5(i, s) := {
   }
 }
 
-lt_strip_fresh_base_scan(s, changed) := match changed {
+lt_strip_fresh_base_scan(s, changed) @ ↑(U₀) := match changed {
   true => {
     _pg143 := str_len(s)
     _pg144 := lt_strip_fresh_base_scan__loop_5((_pg143 - 1), s)
@@ -487,13 +506,13 @@ lt_strip_fresh_base_scan(s, changed) := match changed {
   }
 }
 
-lt_env_new(reserved) := {
+lt_env_new(reserved) @ ↑(U₀) := {
   _pg149 := vec_new()
   _pg150 := vec_new()
   [_pg149, _pg150, reserved]
 }
 
-lt_alloc_display(raw_base, used, reserved) := {
+lt_alloc_display(raw_base, used, reserved) @ ↑(↑(U₀)) := {
   _pg151 := lt_sanitize_ident_chars(lt_strip_fresh_base(raw_base))
   _pg152 := ((_pg151 == "") || (_pg151 == "_"))
   _pg153 := match _pg152 {
@@ -532,7 +551,7 @@ lt_alloc_display(raw_base, used, reserved) := {
   }
 }
 
-lt_alloc_display_scan(used, reserved, clean, sep, k) := match true {
+lt_alloc_display_scan(used, reserved, clean, sep, k) @ ↑(↑(U₀)) := match true {
   true => {
     _pg162 := ((clean + sep) + int_to_str(k))
     _pg163 := lt_vec_contains_str(used, _pg162)
@@ -552,7 +571,7 @@ lt_alloc_display_scan(used, reserved, clean, sep, k) := match true {
   false => clean
 }
 
-lt_env_bind(lenv, raw_base, cnt) := {
+lt_env_bind(lenv, raw_base, cnt) @ ↑(↑(U₀)) := {
   _pg167 := lt_strip_fresh_base(raw_base)
   _pg168 := vec_get(lenv, 0)
   _pg169 := vec_get(lenv, 1)
@@ -566,13 +585,13 @@ lt_env_bind(lenv, raw_base, cnt) := {
   [_pg171, _pg172, _pg176]
 }
 
-lt_env_lookup(lenv, name) := {
+lt_env_lookup(lenv, name) @ ↑(↑(U₀)) := {
   _pg177 := vec_get(lenv, 1)
   _pg178 := vec_len(_pg177)
   lt_env_lookup_scan(name, _pg177, (_pg178 - 1))
 }
 
-lt_env_lookup_scan(name, ren, i) := match (i >= 0) {
+lt_env_lookup_scan(name, ren, i) @ ↑(↑(U₀)) := match (i >= 0) {
   true => {
     _pg179 := vec_get(ren, i)
     _pg180 := vec_get(_pg179, 0)
@@ -584,7 +603,7 @@ lt_env_lookup_scan(name, ren, i) := match (i >= 0) {
   false => lt_lean_var(name)
 }
 
-lt_wrap(pair, min_prec) := {
+lt_wrap(pair, min_prec) @ ↑(↑(U₀)) := {
   _pg181 := vec_get(pair, 0)
   _pg182 := vec_get(pair, 1)
   match (_pg181 < min_prec) {
@@ -593,19 +612,19 @@ lt_wrap(pair, min_prec) := {
   }
 }
 
-lt_spaces__loop_6(s, i, n) := match (i < n) {
+lt_spaces__loop_6(s, i, n) @ ↑(U₀) := match (i < n) {
   true => lt_spaces__loop_6((s + " "), (i + 1), n)
   false => [s, i]
 }
 
-lt_spaces(n) := {
+lt_spaces(n) @ ↑(↑(U₀)) := {
   _pg183 := lt_spaces__loop_6("", 0, n)
   _pg184 := vec_get(_pg183, 0)
   vec_get(_pg183, 1)
   _pg184
 }
 
-lt_cad_expr_pair(s) := {
+lt_cad_expr_pair(s) @ ↑(U₀) := {
   _pg185 := ((str_len(s) > 0) && (str_byte_at(s, 0) == 40))
   match _pg185 {
     true => [100, s]
@@ -616,9 +635,9 @@ lt_cad_expr_pair(s) := {
   }
 }
 
-lt_nnat_lit(k) := int_to_str(k)
+lt_nnat_lit(k) @ ↑(U₀) := int_to_str(k)
 
-lt_nnat_lt_proof(s, t) := {
+lt_nnat_lt_proof(s, t) @ ↑(U₀) := {
   _pg186 := (s + 1)
   match (_pg186 == t) {
     true => (("(N1.NatLe.refl " + lt_nnat_lit(t)) + ")")
@@ -626,7 +645,7 @@ lt_nnat_lt_proof(s, t) := {
   }
 }
 
-lt_lean_noprelude_header_mode(spec_path, embedded) := {
+lt_lean_noprelude_header_mode(spec_path, embedded) @ ↑(U₀) := {
   _pg187 := vec_new()
   match !embedded {
     true => {
@@ -648,9 +667,9 @@ lt_lean_noprelude_header_mode(spec_path, embedded) := {
       vec_push(_pg187, "inductive lcAny : Type where")
       vec_push(_pg187, "inductive lcVoid : Type where")
       vec_push(_pg187, "")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   vec_push(_pg187, "/-! ## N1 types, stages, and proof terms -/")
   vec_push(_pg187, "")
@@ -685,9 +704,9 @@ lt_lean_noprelude_header_mode(spec_path, embedded) := {
       vec_push(_pg187, "instance (n : Nat) : OfNat PNat n where")
       vec_push(_pg187, "  ofNat := Nat.rec PNat.zero (fun _ k => PNat.succ k) n")
       vec_push(_pg187, "")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   vec_push(_pg187, "namespace N1")
   vec_push(_pg187, "")
@@ -699,9 +718,9 @@ lt_lean_noprelude_header_mode(spec_path, embedded) := {
       vec_push(_pg187, "/-- Exact signed rationals with a positive denominator. -/")
       vec_push(_pg187, "abbrev QRat := NCLean.QRat")
       vec_push(_pg187, "")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   vec_push(_pg187, "/-- A checked CAD proposition carried into a type universe. -/")
   vec_push(_pg187, "inductive PropLift.{mu} (P : Prop) : Type mu where")
@@ -797,15 +816,15 @@ lt_lean_noprelude_header_mode(spec_path, embedded) := {
   match !embedded {
     true => {
       vec_push(_pg187, "end")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   vec_push(_pg187, "")
   _pg187
 }
 
-lt_qualify_term(t, scope_map, bound_vec) := match t {
+lt_qualify_term(t, scope_map, bound_vec) @ ↑(↑(U₀)) := match t {
   TVar(_pg188) => {
     _pg189 := lt_vec_contains_str(bound_vec, _pg188)
     _pg191 := match !_pg189 {
@@ -1038,7 +1057,7 @@ lt_qualify_term(t, scope_map, bound_vec) := match t {
   _ => t
 }
 
-lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
+lt_collect_cad_keys_term(t, refs_map, refs_vec) @ ↑(U₀) := {
   match t {
     TCadProp(_pg337) => {
       _pg338 := map_has(refs_map, _pg337)
@@ -1046,9 +1065,9 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
         true => {
           map_set(refs_map, _pg337, true)
           vec_push(refs_vec, _pg337)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       _pg339
     }
@@ -1060,9 +1079,9 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
             true => {
               map_set(refs_map, _pg340, true)
               vec_push(refs_vec, _pg340)
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           _pg342
         }
@@ -1071,34 +1090,34 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
             TPi(_, _pg343, _pg344) => {
               lt_collect_cad_keys_term(_pg343, refs_map, refs_vec)
               lt_collect_cad_keys_term(_pg344, refs_map, refs_vec)
-              nil
+              __pack(0, 0)
             }
             _ => {
               _pg428 := match t {
                 TLam(_, _pg345, _pg346) => {
                   lt_collect_cad_keys_term(_pg345, refs_map, refs_vec)
                   lt_collect_cad_keys_term(_pg346, refs_map, refs_vec)
-                  nil
+                  __pack(0, 0)
                 }
                 _ => {
                   _pg427 := match t {
                     TLamC(_, _pg347) => {
                       lt_collect_cad_keys_term(_pg347, refs_map, refs_vec)
-                      nil
+                      __pack(0, 0)
                     }
                     _ => {
                       _pg426 := match t {
                         TApp(_pg348, _pg349) => {
                           lt_collect_cad_keys_term(_pg348, refs_map, refs_vec)
                           lt_collect_cad_keys_term(_pg349, refs_map, refs_vec)
-                          nil
+                          __pack(0, 0)
                         }
                         _ => {
                           _pg425 := match t {
                             TSig(_, _pg350, _pg351) => {
                               lt_collect_cad_keys_term(_pg350, refs_map, refs_vec)
                               lt_collect_cad_keys_term(_pg351, refs_map, refs_vec)
-                              nil
+                              __pack(0, 0)
                             }
                             _ => {
                               _pg424 := match t {
@@ -1106,59 +1125,59 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
                                   lt_collect_cad_keys_term(_pg352, refs_map, refs_vec)
                                   lt_collect_cad_keys_term(_pg353, refs_map, refs_vec)
                                   lt_collect_cad_keys_term(_pg354, refs_map, refs_vec)
-                                  nil
+                                  __pack(0, 0)
                                 }
                                 _ => {
                                   _pg423 := match t {
                                     TDpairC(_pg355, _pg356) => {
                                       lt_collect_cad_keys_term(_pg355, refs_map, refs_vec)
                                       lt_collect_cad_keys_term(_pg356, refs_map, refs_vec)
-                                      nil
+                                      __pack(0, 0)
                                     }
                                     _ => {
                                       _pg422 := match t {
                                         TFst(_pg357) => {
                                           lt_collect_cad_keys_term(_pg357, refs_map, refs_vec)
-                                          nil
+                                          __pack(0, 0)
                                         }
                                         _ => {
                                           _pg421 := match t {
                                             TSnd(_pg358) => {
                                               lt_collect_cad_keys_term(_pg358, refs_map, refs_vec)
-                                              nil
+                                              __pack(0, 0)
                                             }
                                             _ => {
                                               _pg420 := match t {
                                                 TSum(_pg359, _pg360) => {
                                                   lt_collect_cad_keys_term(_pg359, refs_map, refs_vec)
                                                   lt_collect_cad_keys_term(_pg360, refs_map, refs_vec)
-                                                  nil
+                                                  __pack(0, 0)
                                                 }
                                                 _ => {
                                                   _pg419 := match t {
                                                     TInl(_pg361, _pg362) => {
                                                       lt_collect_cad_keys_term(_pg361, refs_map, refs_vec)
                                                       lt_collect_cad_keys_term(_pg362, refs_map, refs_vec)
-                                                      nil
+                                                      __pack(0, 0)
                                                     }
                                                     _ => {
                                                       _pg418 := match t {
                                                         TInlC(_pg363) => {
                                                           lt_collect_cad_keys_term(_pg363, refs_map, refs_vec)
-                                                          nil
+                                                          __pack(0, 0)
                                                         }
                                                         _ => {
                                                           _pg417 := match t {
                                                             TInr(_pg364, _pg365) => {
                                                               lt_collect_cad_keys_term(_pg364, refs_map, refs_vec)
                                                               lt_collect_cad_keys_term(_pg365, refs_map, refs_vec)
-                                                              nil
+                                                              __pack(0, 0)
                                                             }
                                                             _ => {
                                                               _pg416 := match t {
                                                                 TInrC(_pg366) => {
                                                                   lt_collect_cad_keys_term(_pg366, refs_map, refs_vec)
-                                                                  nil
+                                                                  __pack(0, 0)
                                                                 }
                                                                 _ => {
                                                                   _pg415 := match t {
@@ -1167,7 +1186,7 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
                                                                       lt_collect_cad_keys_term(_pg368, refs_map, refs_vec)
                                                                       lt_collect_cad_keys_term(_pg369, refs_map, refs_vec)
                                                                       lt_collect_cad_keys_term(_pg370, refs_map, refs_vec)
-                                                                      nil
+                                                                      __pack(0, 0)
                                                                     }
                                                                     _ => {
                                                                       _pg414 := match t {
@@ -1175,20 +1194,20 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
                                                                           lt_collect_cad_keys_term(_pg371, refs_map, refs_vec)
                                                                           lt_collect_cad_keys_term(_pg372, refs_map, refs_vec)
                                                                           lt_collect_cad_keys_term(_pg373, refs_map, refs_vec)
-                                                                          nil
+                                                                          __pack(0, 0)
                                                                         }
                                                                         _ => {
                                                                           _pg413 := match t {
                                                                             TRefl(_pg374, _pg375) => {
                                                                               lt_collect_cad_keys_term(_pg374, refs_map, refs_vec)
                                                                               lt_collect_cad_keys_term(_pg375, refs_map, refs_vec)
-                                                                              nil
+                                                                              __pack(0, 0)
                                                                             }
                                                                             _ => {
                                                                               _pg412 := match t {
                                                                                 TReflC1(_pg376) => {
                                                                                   lt_collect_cad_keys_term(_pg376, refs_map, refs_vec)
-                                                                                  nil
+                                                                                  __pack(0, 0)
                                                                                 }
                                                                                 _ => {
                                                                                   _pg411 := match t {
@@ -1199,20 +1218,20 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
                                                                                       lt_collect_cad_keys_term(_pg380, refs_map, refs_vec)
                                                                                       lt_collect_cad_keys_term(_pg381, refs_map, refs_vec)
                                                                                       lt_collect_cad_keys_term(_pg382, refs_map, refs_vec)
-                                                                                      nil
+                                                                                      __pack(0, 0)
                                                                                     }
                                                                                     _ => {
                                                                                       _pg410 := match t {
                                                                                         TEmptyElim(_pg383, _pg384) => {
                                                                                           lt_collect_cad_keys_term(_pg383, refs_map, refs_vec)
                                                                                           lt_collect_cad_keys_term(_pg384, refs_map, refs_vec)
-                                                                                          nil
+                                                                                          __pack(0, 0)
                                                                                         }
                                                                                         _ => {
                                                                                           _pg409 := match t {
                                                                                             TEmptyElimC(_pg385) => {
                                                                                               lt_collect_cad_keys_term(_pg385, refs_map, refs_vec)
-                                                                                              nil
+                                                                                              __pack(0, 0)
                                                                                             }
                                                                                             _ => {
                                                                                               _pg408 := match t {
@@ -1220,7 +1239,7 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
                                                                                                   lt_collect_cad_keys_term(_pg386, refs_map, refs_vec)
                                                                                                   lt_collect_cad_keys_term(_pg387, refs_map, refs_vec)
                                                                                                   lt_collect_cad_keys_term(_pg388, refs_map, refs_vec)
-                                                                                                  nil
+                                                                                                  __pack(0, 0)
                                                                                                 }
                                                                                                 _ => {
                                                                                                   _pg407 := match t {
@@ -1229,13 +1248,13 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
                                                                                                       lt_collect_cad_keys_term(_pg390, refs_map, refs_vec)
                                                                                                       lt_collect_cad_keys_term(_pg391, refs_map, refs_vec)
                                                                                                       lt_collect_cad_keys_term(_pg392, refs_map, refs_vec)
-                                                                                                      nil
+                                                                                                      __pack(0, 0)
                                                                                                     }
                                                                                                     _ => {
                                                                                                       _pg406 := match t {
                                                                                                         TSucc(_pg393) => {
                                                                                                           lt_collect_cad_keys_term(_pg393, refs_map, refs_vec)
-                                                                                                          nil
+                                                                                                          __pack(0, 0)
                                                                                                         }
                                                                                                         _ => {
                                                                                                           _pg405 := match t {
@@ -1244,14 +1263,14 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
                                                                                                               lt_collect_cad_keys_term(_pg395, refs_map, refs_vec)
                                                                                                               lt_collect_cad_keys_term(_pg396, refs_map, refs_vec)
                                                                                                               lt_collect_cad_keys_term(_pg397, refs_map, refs_vec)
-                                                                                                              nil
+                                                                                                              __pack(0, 0)
                                                                                                             }
                                                                                                             _ => {
                                                                                                               _pg404 := match t {
                                                                                                                 TLet(_, _pg398, _pg399) => {
                                                                                                                   lt_collect_cad_keys_term(_pg398, refs_map, refs_vec)
                                                                                                                   lt_collect_cad_keys_term(_pg399, refs_map, refs_vec)
-                                                                                                                  nil
+                                                                                                                  __pack(0, 0)
                                                                                                                 }
                                                                                                                 _ => {
                                                                                                                   _pg403 := match t {
@@ -1259,9 +1278,9 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
                                                                                                                       lt_collect_cad_keys_term(_pg400, refs_map, refs_vec)
                                                                                                                       lt_collect_cad_keys_term(_pg401, refs_map, refs_vec)
                                                                                                                       lt_collect_cad_keys_term(_pg402, refs_map, refs_vec)
-                                                                                                                      nil
+                                                                                                                      __pack(0, 0)
                                                                                                                     }
-                                                                                                                    _ => nil
+                                                                                                                    _ => __pack(0, 0)
                                                                                                                   }
                                                                                                                   _pg403
                                                                                                                 }
@@ -1347,10 +1366,10 @@ lt_collect_cad_keys_term(t, refs_map, refs_vec) := {
       _pg430
     }
   }
-  nil
+  __pack(0, 0)
 }
 
-lt_elab_motive1(ctx, defs, cad_reg, stage, motive, dom_ty, cnt) := match motive {
+lt_elab_motive1(ctx, defs, cad_reg, stage, motive, dom_ty, cnt) @ ↑(↑(U₀)) := match motive {
   TLamC(_pg431, _pg432) => match (_pg431 == "_") {
     true => {
       _pg433 := lt_elab_infer(ctx, defs, cad_reg, stage, _pg432, cnt)
@@ -1368,7 +1387,7 @@ lt_elab_motive1(ctx, defs, cad_reg, stage, motive, dom_ty, cnt) := match motive 
   _ => lt_elab_infer(ctx, defs, cad_reg, stage, motive, cnt)
 }
 
-lt_lift_declaration() := {
+lt_lift_declaration() @ ↑(U₀) := {
   _pg439 := ulvl_var("lo")
   _pg440 := ulvl_var("hi")
   _pg441 := TUniv(_pg439)
@@ -1386,7 +1405,7 @@ lt_lift_declaration() := {
   [_pg449, _pg443, _pg452, _pg448]
 }
 
-lt_repr_whnf(t, defs, cnt) := {
+lt_repr_whnf(t, defs, cnt) @ ↑(↑(U₀)) := {
   _pg453 := map_get(defs, ("$poly$" + "$lift"))
   _pg454 := vec_get(_pg453, 2)
   _pg455 := vec_get(_pg453, 3)
@@ -1396,23 +1415,23 @@ lt_repr_whnf(t, defs, cnt) := {
   _pg456
 }
 
-lt_lift_payload(w) := match w {
+lt_lift_payload(w) @ U₀ := match w {
   TApp(_pg457, _pg458) => {
     _pg459 := t_head_name(_pg457)
     match (_pg459 == "$lift_head") {
       true => _pg458
-      false => nil
+      false => __pack(0, 0)
     }
   }
-  _ => nil
+  _ => __pack(0, 0)
 }
 
-lt_down(term_res) := {
+lt_down(term_res) @ ↑(↑(U₀)) := {
   _pg460 := lt_wrap(term_res, 100)
   [45, ("N1.ULift.rec (motive := fun _ => _) (fun value => value) " + _pg460)]
 }
 
-lt_elab_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) := match term {
+lt_elab_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) @ ↑(↑(U₀)) := match term {
   TLamC(_pg461, _pg462) => {
     _pg463 := t_whnf(expected_ty, defs, cnt)
     match _pg463 {
@@ -1640,7 +1659,7 @@ lt_elab_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) := match term {
   }
 }
 
-lt_elab_infer(ctx, defs, cad_reg, stage, t, cnt) := match t {
+lt_elab_infer(ctx, defs, cad_reg, stage, t, cnt) @ ↑(↑(U₀)) := match t {
   TVar(_) => t
   TInst(_, _) => t
   TUniv(_) => t
@@ -1933,7 +1952,7 @@ lt_elab_infer(ctx, defs, cad_reg, stage, t, cnt) := match t {
   _ => t
 }
 
-lt_coerce_sub(term_res, got_ty, exp_ty, ctx, defs, cad_reg, cad_info, stage, cnt, lenv) := {
+lt_coerce_sub(term_res, got_ty, exp_ty, ctx, defs, cad_reg, cad_info, stage, cnt, lenv) @ ↑(↑(U₀)) := {
   _pg769 := lt_repr_whnf(got_ty, defs, cnt)
   _pg770 := lt_repr_whnf(exp_ty, defs, cnt)
   _pg771 := lt_lift_payload(_pg769)
@@ -2111,7 +2130,7 @@ lt_coerce_sub(term_res, got_ty, exp_ty, ctx, defs, cad_reg, cad_info, stage, cnt
   }
 }
 
-lt_emit_motive1(ctx, defs, cad_reg, cad_info, stage, motive, dom_ty, cnt, lenv) := match motive {
+lt_emit_motive1(ctx, defs, cad_reg, cad_info, stage, motive, dom_ty, cnt, lenv) @ ↑(↑(U₀)) := match motive {
   TLamC(_pg854, _pg855) => {
     _pg856 := lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, dom_ty, cnt, lenv)
     _pg857 := lt_wrap(_pg856, 0)
@@ -2138,9 +2157,9 @@ lt_emit_motive1(ctx, defs, cad_reg, cad_info, stage, motive, dom_ty, cnt, lenv) 
   _ => lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, motive, cnt, lenv)
 }
 
-lt_emit_check(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt, lenv) := lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt, lenv, -1)
+lt_emit_check(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt, lenv) @ ↑(↑(U₀)) := lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt, lenv, -1)
 
-lt_emit_check_block__loop_9(loop_on, cur_t, cur_e, cur_ctx, cur_env, defs, cnt, binders, cad_reg, cad_info, stage, ind) := match loop_on {
+lt_emit_check_block__loop_9(loop_on, cur_t, cur_e, cur_ctx, cur_env, defs, cnt, binders, cad_reg, cad_info, stage, ind) @ ↑(↑(U₀)) := match loop_on {
   true => {
     _pg869 := lt_repr_whnf(cur_e, defs, cnt)
     _pg875 := match _pg869 {
@@ -2164,9 +2183,9 @@ lt_emit_check_block__loop_9(loop_on, cur_t, cur_e, cur_ctx, cur_env, defs, cnt, 
           true => {
             eprint("Lean theory export error: lambda checked against non-Pi type")
             exit_code(1)
-            nil
+            __pack(0, 0)
           }
-          false => nil
+          false => __pack(0, 0)
         }
         lt_emit_check_block__loop_9(false, cur_t, cur_e, cur_ctx, cur_env, defs, cnt, binders, cad_reg, cad_info, stage, ind)
       }
@@ -2266,7 +2285,7 @@ lt_emit_check_block__loop_9(loop_on, cur_t, cur_e, cur_ctx, cur_env, defs, cnt, 
   false => [loop_on, cur_t, cur_e, cur_ctx, cur_env]
 }
 
-lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt, lenv, ind) := {
+lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt, lenv, ind) @ ↑(↑(U₀)) := {
   _pg919 := match term {
     TLamC(_, _) => true
     _ => {
@@ -2584,14 +2603,14 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
   }
 }
 
-lt_emit_check_block_finish(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt, lenv) := {
+lt_emit_check_block_finish(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt, lenv) @ ↑(↑(U₀)) := {
   _pg1070 := lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, term, cnt, lenv)
   _pg1071 := t_infer(ctx, defs, cad_reg, stage, term, cnt)
   _pg1072 := vec_get(_pg1071, 1)
   lt_coerce_sub(_pg1070, _pg1072, expected_ty, ctx, defs, cad_reg, cad_info, stage, cnt, lenv)
 }
 
-lt_emit_infer__loop_12(ui, uargs, ustrs) := {
+lt_emit_infer__loop_12(ui, uargs, ustrs) @ ↑(↑(U₀)) := {
   _pg1073 := vec_len(uargs)
   match (ui < _pg1073) {
     true => {
@@ -2604,7 +2623,7 @@ lt_emit_infer__loop_12(ui, uargs, ustrs) := {
   }
 }
 
-lt_emit_infer__loop_13(count, tail) := match true {
+lt_emit_infer__loop_13(count, tail) @ ↑(U₀) := match true {
   true => match tail {
     TSucc(_pg1076) => lt_emit_infer__loop_13((count + 1), _pg1076)
     _ => [count, tail]
@@ -2612,7 +2631,7 @@ lt_emit_infer__loop_13(count, tail) := match true {
   false => [count, tail]
 }
 
-lt_emit_infer__loop_15(cur_t, cur_ctx, cur_env, loop_on, defs, cad_reg, cad_info, stage, cnt, binders) := match loop_on {
+lt_emit_infer__loop_15(cur_t, cur_ctx, cur_env, loop_on, defs, cad_reg, cad_info, stage, cnt, binders) @ ↑(↑(U₀)) := match loop_on {
   true => match cur_t {
     TLam(_pg1077, _pg1078, _pg1079) => {
       _pg1080 := lt_emit_infer(cur_ctx, defs, cad_reg, cad_info, stage, _pg1078, cnt, cur_env)
@@ -2640,7 +2659,7 @@ lt_emit_infer__loop_15(cur_t, cur_ctx, cur_env, loop_on, defs, cad_reg, cad_info
   false => [cur_t, cur_ctx, cur_env, loop_on]
 }
 
-lt_emit_infer__loop_17(f_res, fty, payload, defs, cnt) := match !is_nil(payload) {
+lt_emit_infer__loop_17(f_res, fty, payload, defs, cnt) @ ↑(↑(U₀)) := match !is_nil(payload) {
   true => {
     _pg1089 := lt_down(f_res)
     _pg1090 := lt_repr_whnf(payload, defs, cnt)
@@ -2650,7 +2669,7 @@ lt_emit_infer__loop_17(f_res, fty, payload, defs, cnt) := match !is_nil(payload)
   false => [f_res, fty, payload]
 }
 
-lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := match t {
+lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) @ ↑(↑(U₀)) := match t {
   TVar(_pg1092) => {
     _pg1093 := lt_env_lookup(lenv, _pg1092)
     [100, _pg1093]
@@ -3127,7 +3146,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := match t {
   }
 }
 
-lt_emit_top_type__loop_19(cur_t, cur_ctx, cur_env, loop_on, defs, cad_reg, cad_info, stage, cnt, segs) := match loop_on {
+lt_emit_top_type__loop_19(cur_t, cur_ctx, cur_env, loop_on, defs, cad_reg, cad_info, stage, cnt, segs) @ ↑(↑(U₀)) := match loop_on {
   true => match cur_t {
     TPi(_pg1425, _pg1426, _pg1427) => {
       _pg1428 := lt_emit_infer(cur_ctx, defs, cad_reg, cad_info, stage, _pg1426, cnt, cur_env)
@@ -3156,7 +3175,7 @@ lt_emit_top_type__loop_19(cur_t, cur_ctx, cur_env, loop_on, defs, cad_reg, cad_i
   false => [cur_t, cur_ctx, cur_env, loop_on]
 }
 
-lt_emit_top_type(ctx, defs, cad_reg, cad_info, stage, ty_e, cnt, reserved) := {
+lt_emit_top_type(ctx, defs, cad_reg, cad_info, stage, ty_e, cnt, reserved) @ ↑(↑(U₀)) := {
   _pg1438 := lt_env_new(reserved)
   _pg1439 := lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty_e, cnt, _pg1438)
   _pg1440 := vec_get(_pg1439, 1)
@@ -3186,12 +3205,12 @@ lt_emit_top_type(ctx, defs, cad_reg, cad_info, stage, ty_e, cnt, reserved) := {
   }
 }
 
-lt_report_unproved_conjecture(th_name, cname) := {
+lt_report_unproved_conjecture(th_name, cname) @ ↑(↑(U₀)) := {
   eprint(((("Lean export blocked by unproved conjecture: " + th_name) + ".") + cname))
-  nil
+  __pack(0, 0)
 }
 
-export_lean_theories_core__loop_22(ii, sp_items, space_claims, sp_name, stage_num) := {
+export_lean_theories_core__loop_22(ii, sp_items, space_claims, sp_name, stage_num) @ ↑(↑(U₀)) := {
   _pg1452 := vec_len(sp_items)
   match (ii < _pg1452) {
     true => {
@@ -3201,9 +3220,9 @@ export_lean_theories_core__loop_22(ii, sp_items, space_claims, sp_name, stage_nu
           _pg1456 := match !_pg1455 {
             true => {
               map_set(space_claims, ((sp_name + ".") + _pg1454), stage_num)
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           _pg1456
         }
@@ -3213,9 +3232,9 @@ export_lean_theories_core__loop_22(ii, sp_items, space_claims, sp_name, stage_nu
               _pg1459 := match !_pg1458 {
                 true => {
                   map_set(space_claims, ((sp_name + ".") + _pg1457), stage_num)
-                  nil
+                  __pack(0, 0)
                 }
-                false => nil
+                false => __pack(0, 0)
               }
               _pg1459
             }
@@ -3225,9 +3244,9 @@ export_lean_theories_core__loop_22(ii, sp_items, space_claims, sp_name, stage_nu
                   _pg1462 := match (_pg1461 == "PASS") {
                     true => {
                       map_set(space_claims, ((sp_name + ".") + _pg1460), stage_num)
-                      nil
+                      __pack(0, 0)
                     }
-                    false => nil
+                    false => __pack(0, 0)
                   }
                   _pg1462
                 }
@@ -3237,13 +3256,13 @@ export_lean_theories_core__loop_22(ii, sp_items, space_claims, sp_name, stage_nu
                       _pg1465 := match !_pg1464 {
                         true => {
                           map_set(space_claims, ((sp_name + ".") + _pg1463), stage_num)
-                          nil
+                          __pack(0, 0)
                         }
-                        false => nil
+                        false => __pack(0, 0)
                       }
                       _pg1465
                     }
-                    _ => nil
+                    _ => __pack(0, 0)
                   }
                   _pg1466
                 }
@@ -3260,7 +3279,7 @@ export_lean_theories_core__loop_22(ii, sp_items, space_claims, sp_name, stage_nu
   }
 }
 
-export_lean_theories_core__loop_23(ii, th_items, ref_keys_map, ref_keys_vec) := {
+export_lean_theories_core__loop_23(ii, th_items, ref_keys_map, ref_keys_vec) @ ↑(↑(U₀)) := {
   _pg1469 := vec_len(th_items)
   match (ii < _pg1469) {
     true => {
@@ -3271,9 +3290,9 @@ export_lean_theories_core__loop_23(ii, th_items, ref_keys_map, ref_keys_vec) := 
             true => {
               lt_collect_cad_keys_term(_pg1472, ref_keys_map, ref_keys_vec)
               lt_collect_cad_keys_term(_pg1473, ref_keys_map, ref_keys_vec)
-              nil
+              __pack(0, 0)
             }
-            false => nil
+            false => __pack(0, 0)
           }
           _pg1474
         }
@@ -3282,7 +3301,7 @@ export_lean_theories_core__loop_23(ii, th_items, ref_keys_map, ref_keys_vec) := 
             ThThm(_, _, _pg1475, _pg1476) => {
               lt_collect_cad_keys_term(_pg1475, ref_keys_map, ref_keys_vec)
               lt_collect_cad_keys_term(_pg1476, ref_keys_map, ref_keys_vec)
-              nil
+              __pack(0, 0)
             }
             _ => {
               _pg1484 := match _pg1470 {
@@ -3295,17 +3314,17 @@ export_lean_theories_core__loop_23(ii, th_items, ref_keys_map, ref_keys_vec) := 
                         true => {
                           map_set(ref_keys_map, _pg1480, true)
                           vec_push(ref_keys_vec, _pg1480)
-                          nil
+                          __pack(0, 0)
                         }
-                        false => nil
+                        false => __pack(0, 0)
                       }
                       _pg1482
                     }
-                    false => nil
+                    false => __pack(0, 0)
                   }
                   _pg1483
                 }
-                _ => nil
+                _ => __pack(0, 0)
               }
               _pg1484
             }
@@ -3319,7 +3338,7 @@ export_lean_theories_core__loop_23(ii, th_items, ref_keys_map, ref_keys_vec) := 
   }
 }
 
-export_lean_theories_core__loop_21(ti, out_spaces, reserved_names, space_claims, ref_keys_map, ref_keys_vec) := {
+export_lean_theories_core__loop_21(ti, out_spaces, reserved_names, space_claims, ref_keys_map, ref_keys_vec) @ ↑(↑(U₀)) := {
   _pg1486 := vec_len(out_spaces)
   match (ti < _pg1486) {
     true => {
@@ -3329,7 +3348,7 @@ export_lean_theories_core__loop_21(ti, out_spaces, reserved_names, space_claims,
           _pg1491 := lt_lean_ident(_pg1488)
           map_set(reserved_names, _pg1491, true)
           export_lean_theories_core__loop_22(0, _pg1490, space_claims, _pg1488, _pg1489)
-          nil
+          __pack(0, 0)
         }
         _ => {
           _pg1495 := match _pg1487 {
@@ -3337,9 +3356,9 @@ export_lean_theories_core__loop_21(ti, out_spaces, reserved_names, space_claims,
               _pg1494 := lt_lean_ident(_pg1492)
               map_set(reserved_names, _pg1494, true)
               export_lean_theories_core__loop_23(0, _pg1493, ref_keys_map, ref_keys_vec)
-              nil
+              __pack(0, 0)
             }
-            _ => nil
+            _ => __pack(0, 0)
           }
           _pg1495
         }
@@ -3350,7 +3369,7 @@ export_lean_theories_core__loop_21(ti, out_spaces, reserved_names, space_claims,
   }
 }
 
-export_lean_theories_core__loop_24(ri, ref_keys_vec, space_claims, proved_registry, cad_hooks, cad_info, link_lines) := {
+export_lean_theories_core__loop_24(ri, ref_keys_vec, space_claims, proved_registry, cad_hooks, cad_info, link_lines) @ ↑(↑(U₀)) := {
   _pg1496 := vec_len(ref_keys_vec)
   match (ri < _pg1496) {
     true => {
@@ -3376,7 +3395,7 @@ export_lean_theories_core__loop_24(ri, ref_keys_vec, space_claims, proved_regist
               _pg1506 := vec_get(_pg1502, 0)
               _pg1507 := [_pg1503, _pg1504, _pg1505, _pg1499, _pg1506, ""]
               map_set(cad_info, _pg1497, _pg1507)
-              nil
+              __pack(0, 0)
             }
             false => {
               _pg1508 := lt_sanitize_ident_chars(_pg1497)
@@ -3387,23 +3406,23 @@ export_lean_theories_core__loop_24(ri, ref_keys_vec, space_claims, proved_regist
                 true => {
                   vec_push(link_lines, (("def " + _pg1509) + " : Type 0 := N1.Unit"))
                   vec_push(link_lines, (((("def " + _pg1510) + " : ") + _pg1509) + " := N1.Unit.tt"))
-                  nil
+                  __pack(0, 0)
                 }
                 false => {
                   vec_push(link_lines, (((((("def " + _pg1509) + " : Type ") + int_to_str(_pg1499)) + " := N1.ULift.{0, ") + int_to_str(_pg1499)) + "} N1.Unit"))
                   vec_push(link_lines, (((("def " + _pg1510) + " : ") + _pg1509) + " := N1.ULift.up N1.Unit.tt"))
-                  nil
+                  __pack(0, 0)
                 }
               }
               vec_push(link_lines, ((((((("def " + _pg1511) + " : N1.Staged ") + lt_nnat_lit(_pg1499)) + " ") + _pg1509) + " := N1.Staged.mk ") + _pg1510))
               _pg1512 := [("NCadLink." + _pg1509), ("NCadLink." + _pg1510), ("NCadLink." + _pg1511), _pg1499, ("NCadLink." + _pg1509), ""]
               map_set(cad_info, _pg1497, _pg1512)
-              nil
+              __pack(0, 0)
             }
           }
           _pg1513
         }
-        false => nil
+        false => __pack(0, 0)
       }
       export_lean_theories_core__loop_24((ri + 1), ref_keys_vec, space_claims, proved_registry, cad_hooks, cad_info, link_lines)
     }
@@ -3411,7 +3430,7 @@ export_lean_theories_core__loop_24(ri, ref_keys_vec, space_claims, proved_regist
   }
 }
 
-export_lean_theories_core__loop_25(ski, sp_keys, proved_registry, space_claims) := {
+export_lean_theories_core__loop_25(ski, sp_keys, proved_registry, space_claims) @ ↑(↑(U₀)) := {
   _pg1514 := vec_len(sp_keys)
   match (ski < _pg1514) {
     true => {
@@ -3421,9 +3440,9 @@ export_lean_theories_core__loop_25(ski, sp_keys, proved_registry, space_claims) 
         true => {
           _pg1517 := map_get(space_claims, _pg1515)
           map_set(proved_registry, _pg1515, _pg1517)
-          nil
+          __pack(0, 0)
         }
-        false => nil
+        false => __pack(0, 0)
       }
       export_lean_theories_core__loop_25((ski + 1), sp_keys, proved_registry, space_claims)
     }
@@ -3431,7 +3450,7 @@ export_lean_theories_core__loop_25(ski, sp_keys, proved_registry, space_claims) 
   }
 }
 
-export_lean_theories_core__loop_26(li, link_lines, output) := {
+export_lean_theories_core__loop_26(li, link_lines, output) @ ↑(↑(U₀)) := {
   _pg1518 := vec_len(link_lines)
   match (li < _pg1518) {
     true => {
@@ -3443,7 +3462,7 @@ export_lean_theories_core__loop_26(li, link_lines, output) := {
   }
 }
 
-export_lean_theories_core__loop_28(unexpected_fails, total_proved, total_probes, ii, th_items, published_defs, published_lean_defs, th_name, scope_map, mltt_ctx, proved_registry, stage_num, mltt_cnt, lean_ctx, cad_info, reserved_names, docs, th_lid, axiom_check_names, output) := {
+export_lean_theories_core__loop_28(unexpected_fails, total_proved, total_probes, ii, th_items, published_defs, published_lean_defs, th_name, scope_map, mltt_ctx, proved_registry, stage_num, mltt_cnt, lean_ctx, cad_info, reserved_names, docs, th_lid, axiom_check_names, output) @ ↑(↑(U₀)) := {
   _pg1520 := vec_len(th_items)
   match (ii < _pg1520) {
     true => {
@@ -3493,7 +3512,7 @@ export_lean_theories_core__loop_28(unexpected_fails, total_proved, total_probes,
                           _pg1537 := lt_qualify_term(_pg1527, scope_map, _pg1536)
                           _pg1538 := lt_qualify_term(_pg1528, scope_map, _pg1536)
                           _pg1539 := vec_new()
-                          _pg1540 := t_elab(mltt_ctx, _pg1539, _pg1522, proved_registry, stage_num, _pg1537, nil, mltt_cnt)
+                          _pg1540 := t_elab(mltt_ctx, _pg1539, _pg1522, proved_registry, stage_num, _pg1537, __pack(0, 0), mltt_cnt)
                           _pg1541 := vec_get(_pg1540, 0)
                           _pg1543 := match _pg1541 {
                             true => {
@@ -3551,20 +3570,20 @@ export_lean_theories_core__loop_28(unexpected_fails, total_proved, total_probes,
                                       _pg1571 := vec_len(_pg1570)
                                       _pg1572 := lt_join_range(_pg1570, 0, _pg1571, ", ")
                                       vec_push(_pg1521, ("-- Record fields: " + _pg1572))
-                                      nil
+                                      __pack(0, 0)
                                     }
-                                    false => nil
+                                    false => __pack(0, 0)
                                   }
                                   lean_add_doc(_pg1521, docs, ((th_name + ".") + _pg1525))
                                   match _pg1564 {
                                     true => {
                                       vec_push(_pg1521, ((("def " + _pg1560) + _pg1562) + " :"))
                                       vec_push(_pg1521, (_pg1565 + " :="))
-                                      nil
+                                      __pack(0, 0)
                                     }
                                     false => {
                                       vec_push(_pg1521, ((((("def " + _pg1560) + _pg1562) + " : ") + _pg1565) + " :="))
-                                      nil
+                                      __pack(0, 0)
                                     }
                                   }
                                   vec_push(_pg1521, ("  " + _pg1568))
@@ -3576,7 +3595,7 @@ export_lean_theories_core__loop_28(unexpected_fails, total_proved, total_probes,
                                       persist_map_set(published_defs, ("$poly$" + _pg1558), _pg1574)
                                       _pg1575 := [_pg1561, _pg1557, _pg1559]
                                       persist_map_set(published_lean_defs, ("$poly$" + _pg1558), _pg1575)
-                                      nil
+                                      __pack(0, 0)
                                     }
                                     false => {
                                       _pg1576 := [_pg1558, _pg1543]
@@ -3585,7 +3604,7 @@ export_lean_theories_core__loop_28(unexpected_fails, total_proved, total_probes,
                                       _pg1577 := [_pg1558, _pg1557]
                                       persist_vec_push(lean_ctx, _pg1577)
                                       persist_map_set(published_lean_defs, _pg1558, _pg1559)
-                                      nil
+                                      __pack(0, 0)
                                     }
                                   }
                                   persist_map_set(scope_map, _pg1525, _pg1558)
@@ -3624,7 +3643,7 @@ export_lean_theories_core__loop_28(unexpected_fails, total_proved, total_probes,
                   _pg1592 := lt_qualify_term(_pg1589, scope_map, _pg1591)
                   _pg1593 := lt_qualify_term(_pg1590, scope_map, _pg1591)
                   _pg1594 := vec_new()
-                  _pg1595 := t_elab(mltt_ctx, _pg1594, _pg1522, proved_registry, stage_num, _pg1592, nil, mltt_cnt)
+                  _pg1595 := t_elab(mltt_ctx, _pg1594, _pg1522, proved_registry, stage_num, _pg1592, __pack(0, 0), mltt_cnt)
                   _pg1596 := vec_get(_pg1595, 0)
                   _pg1598 := match _pg1596 {
                     true => {
@@ -3686,11 +3705,11 @@ export_lean_theories_core__loop_28(unexpected_fails, total_proved, total_probes,
                             true => {
                               vec_push(_pg1521, ((("def " + _pg1616) + _pg1619) + " :"))
                               vec_push(_pg1521, (_pg1622 + " :="))
-                              nil
+                              __pack(0, 0)
                             }
                             false => {
                               vec_push(_pg1521, ((((("def " + _pg1616) + _pg1619) + " : ") + _pg1622) + " :="))
-                              nil
+                              __pack(0, 0)
                             }
                           }
                           vec_push(_pg1521, ("  " + _pg1627))
@@ -3706,7 +3725,7 @@ export_lean_theories_core__loop_28(unexpected_fails, total_proved, total_probes,
                               persist_map_set(published_defs, ("$poly$" + _pg1614), _pg1631)
                               _pg1632 := [_pg1617, _pg1613, _pg1615]
                               persist_map_set(published_lean_defs, ("$poly$" + _pg1614), _pg1632)
-                              nil
+                              __pack(0, 0)
                             }
                             false => {
                               _pg1633 := [_pg1614, _pg1598]
@@ -3715,7 +3734,7 @@ export_lean_theories_core__loop_28(unexpected_fails, total_proved, total_probes,
                               _pg1634 := [_pg1614, _pg1613]
                               persist_vec_push(lean_ctx, _pg1634)
                               persist_map_set(published_lean_defs, _pg1614, _pg1615)
-                              nil
+                              __pack(0, 0)
                             }
                           }
                           persist_map_set(scope_map, _pg1587, _pg1614)
@@ -3901,7 +3920,7 @@ export_lean_theories_core__loop_28(unexpected_fails, total_proved, total_probes,
   }
 }
 
-export_lean_theories_core__loop_27(unexpected_fails, total_proved, total_probes, ti, out_spaces, output, docs, published_defs, published_lean_defs, scope_map, mltt_ctx, proved_registry, mltt_cnt, lean_ctx, cad_info, reserved_names, axiom_check_names) := {
+export_lean_theories_core__loop_27(unexpected_fails, total_proved, total_probes, ti, out_spaces, output, docs, published_defs, published_lean_defs, scope_map, mltt_ctx, proved_registry, mltt_cnt, lean_ctx, cad_info, reserved_names, axiom_check_names) @ ↑(↑(U₀)) := {
   _pg1705 := vec_len(out_spaces)
   match (ti < _pg1705) {
     true => {
@@ -3938,7 +3957,7 @@ export_lean_theories_core__loop_27(unexpected_fails, total_proved, total_probes,
   }
 }
 
-export_lean_theories_core__loop_33(ai, axiom_check_names, output) := {
+export_lean_theories_core__loop_33(ai, axiom_check_names, output) @ ↑(↑(U₀)) := {
   _pg1721 := vec_len(axiom_check_names)
   match (ai < _pg1721) {
     true => {
@@ -3950,7 +3969,7 @@ export_lean_theories_core__loop_33(ai, axiom_check_names, output) := {
   }
 }
 
-export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedded) := {
+export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedded) @ ↑(↑(U₀)) := {
   _pg1723 := vec_new()
   _pg1725 := match !embedded {
     true => {
@@ -3983,9 +4002,9 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
       vec_push(_pg1725, "")
       vec_push(_pg1725, "end NCadLink")
       vec_push(_pg1725, "")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg1736 := vec_new()
   _pg1737 := map_new()
@@ -4005,9 +4024,9 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
     true => {
       eprint((("Lean theory export aborted due to " + int_to_str(_pg1745)) + " unexpected failures."))
       exit_code(1)
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   vec_push(_pg1725, "end")
   vec_push(_pg1725, "")
@@ -4023,16 +4042,16 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
       vec_push(_pg1725, "/-! ## Axiom Audit (`#print axioms` -- Literal Zero Axioms) -/")
       export_lean_theories_core__loop_33(0, _pg1743, _pg1725)
       vec_push(_pg1725, "")
-      nil
+      __pack(0, 0)
     }
-    false => nil
+    false => __pack(0, 0)
   }
   _pg1750 := lt_join_lines(_pg1725)
   [_pg1750, _pg1746, _pg1747]
 }
 
-export_lean_theories_with_hooks(spec_path, out_spaces, print_axioms, cad_hooks) := export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, false)
+export_lean_theories_with_hooks(spec_path, out_spaces, print_axioms, cad_hooks) @ ↑(↑(U₀)) := export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, false)
 
-export_lean_theories_embedded(spec_path, out_spaces, print_axioms, cad_hooks) := export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, true)
+export_lean_theories_embedded(spec_path, out_spaces, print_axioms, cad_hooks) @ ↑(↑(U₀)) := export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, true)
 
-export_lean_theories(spec_path, out_spaces, print_axioms) := export_lean_theories_core(spec_path, out_spaces, print_axioms, nil, false)
+export_lean_theories(spec_path, out_spaces, print_axioms) @ ↑(↑(U₀)) := export_lean_theories_core(spec_path, out_spaces, print_axioms, __pack(0, 0), false)

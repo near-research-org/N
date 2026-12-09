@@ -1,0 +1,2084 @@
+# Modified Hypermedia — 4D Hamilton Quaternion Dots, Dual-Quaternion SE(3),
+# Procedural Swept Vector Typography, ↑ Motif Compression & Hyperplane Projector
+#
+# Stage-13 constructive geometry & hyperplane rendering contract anchored to
+# hypermedia/HATEOAS.n (Modified_Hypermedia_Theorem, Law 1).
+# Zero 4x4 matrices, zero OS font tables, zero SVG path strings, zero nil.
+
+use "hypermedia/HATEOAS.n"
+
+theory Hypermedia_HQ_Dots_Contract(stage 13) {
+  reflect hqd_ref_master from Modified_Hypermedia_Theorem.modified_hypermedia_theorem
+  reflect hqd_ref_law1 from Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality
+  reflect hqd_ref_ftn from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
+  reflect hqd_ref_ast from Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem
+
+  record Hypermedia_HQ_Dots_Anchors : U(0) {
+    hmMaster : cad_prop("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"),
+    hmLaw1 : cad_prop("Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality"),
+    ftnFourPillars : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
+    shannonAst : cad_prop("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem")
+  }
+
+  def hqd_cutout_occ : Pi(_ : Bool) => Pi(_ : Bool) => Bool = lam(in_base) => lam(in_hole) => bool_ind(lam(_) => Bool, in_base, bool_ind(lam(_) => Bool, in_hole, bfalse, btrue), bfalse)
+
+  theorem hqd_cutout_excludes_hole : Pi(in_base : Bool) => Eq(Bool, hqd_cutout_occ(in_base, btrue), bfalse) = lam(in_base) => bool_ind(lam(b) => Eq(Bool, hqd_cutout_occ(b, btrue), bfalse), in_base, refl, refl)
+
+  theorem hqd_cutout_preserves_exterior_base : Pi(in_base : Bool) => Eq(Bool, hqd_cutout_occ(in_base, bfalse), in_base) = lam(in_base) => bool_ind(lam(b) => Eq(Bool, hqd_cutout_occ(b, bfalse), b), in_base, refl, refl)
+
+  theorem hqd_motif_compression_strict_gain : Pi(comp_n : Nat) => Pi(gap : Nat) => LT(comp_n, add(succ(gap), comp_n)) = lam(comp_n) => lam(gap) => dpair(gap, refl)
+
+  unconditional theorem hq_dots_contract_soundness : Sig(_ : Hypermedia_HQ_Dots_Anchors) => Sig(_ : Pi(in_base : Bool) => Eq(Bool, hqd_cutout_occ(in_base, btrue), bfalse)) => Sig(_ : Pi(in_base : Bool) => Eq(Bool, hqd_cutout_occ(in_base, bfalse), in_base)) => Pi(comp_n : Nat) => Pi(gap : Nat) => LT(comp_n, add(succ(gap), comp_n)) = dpair(Hypermedia_HQ_Dots_Anchors { hmMaster = cad_wit("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"), hmLaw1 = cad_wit("Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality"), ftnFourPillars = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), shannonAst = cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem") }, dpair(hqd_cutout_excludes_hole, dpair(hqd_cutout_preserves_exterior_base, hqd_motif_compression_strict_gain)))
+
+  probe_paradox hqd_cutout_hole_leak_blocked : Eq(Bool, hqd_cutout_occ(btrue, btrue), btrue) = refl
+  probe_paradox hqd_stage13_girard_blocked.{u} : U(u) = U(u)
+  probe_lob hqd_stage13_lob_blocked from Hypermedia_HQ_Dots_Contract.hq_dots_contract_soundness
+}
+
+# ---------------------------------------------------------------------------
+# 1. Core Algebraic Data Types (Quat, DualQuat, Strokes, Compression, Scene)
+# ---------------------------------------------------------------------------
+
+enum Quat {
+  Quat(w, x, y, z)
+}
+
+enum DualQuat {
+  DualQuat(real, dual)
+}
+
+enum HqStroke {
+  HqStroke(p0, v0, acc, r0, r1, polarity)
+}
+
+enum HqMotifDef {
+  HqMotifDef(motif_id, tile_mask, strokes)
+}
+
+enum HqMotifInst {
+  HqMotifInst(motif_id, ox, oy)
+}
+
+enum HqCompressedLattice {
+  HqCompressedLattice(width, height, raw_cells, motif_defs, motif_insts, residual_strokes, primitive_count)
+}
+
+enum HqColor {
+  HqColor(r, g, b)
+}
+
+enum HqScenePrim {
+  PrimDot(node_id, q_dot, color, blend_k)
+  PrimCutoutDot(node_id, base_dot, hole_dot, color)
+  PrimStroke(node_id, stroke, color)
+  PrimGlyphGroup(node_id, strokes, pose_dq, scale, color)
+}
+
+enum HqHyperplaneScene {
+  HqHyperplaneScene(plane_n, plane_c, cam_z, perspective, prims)
+}
+
+# ---------------------------------------------------------------------------
+# 2. Pure U₀ Vector Read/Write & Hardware IEEE-754 Floating-Point Math
+# ---------------------------------------------------------------------------
+
+hm_vget(rv, idx) @ U₀ := {
+  p := __raw(rv)
+  i := __raw(idx)
+  n := __ld64(p)
+  match (__i_lt(i, 0) || __i_le(n, i)) {
+    true => 0
+    _ => {
+      data := __ld64(__i_add(p, 16))
+      __ld_val(__i_add(data, __i_mul(i, 16)))
+    }
+  }
+}
+
+hm_vset(rv, idx, x) @ U₀ := {
+  p := __raw(rv)
+  i := __raw(idx)
+  n := __ld64(p)
+  match (__i_lt(i, 0) || __i_le(n, i)) {
+    true => x
+    _ => {
+      data := __ld64(__i_add(p, 16))
+      __st_val(__i_add(data, __i_mul(i, 16)), x)
+      x
+    }
+  }
+}
+
+hm_f0() @ U₀ := __f_from_i(0)
+hm_f1() @ U₀ := __f_from_i(1)
+hm_f2() @ U₀ := __f_from_i(2)
+hm_f_neg1() @ U₀ := __f_from_i(-1)
+hm_f_half() @ U₀ := __f_div(__f_from_i(1), __f_from_i(2))
+hm_f_quarter() @ U₀ := __f_div(__f_from_i(1), __f_from_i(4))
+hm_f_int(n) @ U₀ := __f_from_i(n)
+hm_f_rat(num, den) @ U₀ := __f_div(__f_from_i(num), __f_from_i(den))
+
+# Exact 53-bit IEEE-754 pi = 3141592653589793 / 1000000000000000 (< 2^53)
+hm_pi() @ U₀ := __f_div(__f_from_i(3141592653589793), __f_from_i(1000000000000000))
+hm_two_pi() @ U₀ := __f_mul(hm_f2(), hm_pi())
+hm_half_pi() @ U₀ := __f_mul(hm_f_half(), hm_pi())
+hm_eps12() @ U₀ := __f_div(__f_from_i(1), __f_from_i(1000000000000))
+hm_eps15() @ U₀ := __f_div(__f_from_i(1), __f_from_i(1000000000000000))
+
+hm_f_abs(x) @ U₀ := __f_abs(x)
+
+hm_f_max(a, b) @ U₀ := match __f_lt(a, b) {
+  true => b
+  _ => a
+}
+
+hm_f_min(a, b) @ U₀ := match __f_lt(a, b) {
+  true => a
+  _ => b
+}
+
+hm_f_clamp(x, lo, hi) @ U₀ := hm_f_min(hm_f_max(x, lo), hi)
+
+hm_f_sq(x) @ U₀ := __f_mul(x, x)
+
+hm_f_lerp(a, b, t) @ U₀ := __f_add(a, __f_mul(__f_sub(b, a), t))
+
+# Machine-exact exp(x) at U₀ via halving reduction |z| <= 1/16 + 15-term Taylor + squaring
+hm_exp_series(z, term, n, acc) @ U₀ := match (n > 15) {
+  true => acc
+  _ => {
+    nt := __f_div(__f_mul(term, z), __f_from_i(n))
+    hm_exp_series(z, nt, (n + 1), __f_add(acc, nt))
+  }
+}
+
+hm_exp_square_loop(v, k) @ U₀ := match (k <= 0) {
+  true => v
+  _ => hm_exp_square_loop(__f_mul(v, v), (k - 1))
+}
+
+hm_exp_halve_pos(x, k) @ U₀ := match __f_le(x, hm_f_rat(1, 16)) {
+  true => {
+    base := hm_exp_series(x, hm_f1(), 1, hm_f1())
+    hm_exp_square_loop(base, k)
+  }
+  _ => hm_exp_halve_pos(__f_mul(x, hm_f_half()), (k + 1))
+}
+
+hm_exp(x) @ U₀ := {
+  xc := hm_f_clamp(x, __f_from_i(-700), __f_from_i(700))
+  match __f_lt(xc, hm_f0()) {
+    true => __f_div(hm_f1(), hm_exp_halve_pos(__f_neg(xc), 0))
+    _ => hm_exp_halve_pos(xc, 0)
+  }
+}
+
+# Machine-exact sin(x) and cos(x) at U₀ via 2*pi range reduction + 13-term odd/even Taylor
+hm_wrap_angle(x) @ U₀ := {
+  tp := hm_two_pi()
+  k := __f_to_i(__f_div(x, tp))
+  r0 := __f_sub(x, __f_mul(__f_from_i(k), tp))
+  r1 := match __f_lt(hm_pi(), r0) {
+    true => __f_sub(r0, tp)
+    _ => r0
+  }
+  match __f_lt(r1, __f_neg(hm_pi())) {
+    true => __f_add(r1, tp)
+    _ => r1
+  }
+}
+
+hm_sin_series(x2, term, deg, acc) @ U₀ := match (deg > 25) {
+  true => acc
+  _ => {
+    denom := __f_from_i(((deg - 1) * deg))
+    nt := __f_neg(__f_div(__f_mul(term, x2), denom))
+    hm_sin_series(x2, nt, (deg + 2), __f_add(acc, nt))
+  }
+}
+
+hm_cos_series(x2, term, deg, acc) @ U₀ := match (deg > 24) {
+  true => acc
+  _ => {
+    denom := __f_from_i(((deg - 1) * deg))
+    nt := __f_neg(__f_div(__f_mul(term, x2), denom))
+    hm_cos_series(x2, nt, (deg + 2), __f_add(acc, nt))
+  }
+}
+
+hm_sin(x) @ U₀ := {
+  r := hm_wrap_angle(x)
+  hp := hm_half_pi()
+  rf := match __f_lt(hp, r) {
+    true => __f_sub(hm_pi(), r)
+    _ => match __f_lt(r, __f_neg(hp)) {
+      true => __f_sub(__f_neg(hm_pi()), r)
+      _ => r
+    }
+  }
+  hm_sin_series(__f_mul(rf, rf), rf, 3, rf)
+}
+
+hm_cos(x) @ U₀ := {
+  r := hm_wrap_angle(x)
+  hp := hm_half_pi()
+  match __f_lt(hp, r) {
+    true => {
+      rf := __f_sub(hm_pi(), r)
+      __f_neg(hm_cos_series(__f_mul(rf, rf), hm_f1(), 2, hm_f1()))
+    }
+    _ => match __f_lt(r, __f_neg(hp)) {
+      true => {
+        rf := __f_add(hm_pi(), r)
+        __f_neg(hm_cos_series(__f_mul(rf, rf), hm_f1(), 2, hm_f1()))
+      }
+      _ => hm_cos_series(__f_mul(r, r), hm_f1(), 2, hm_f1())
+    }
+  }
+}
+
+# Machine-exact atan2(y, x) and acos(x) at U₀ via octant + tan(pi/8) half-angle reduction
+hm_atan_small_series(v2, term, deg, acc) @ U₀ := match (deg > 35) {
+  true => acc
+  _ => {
+    nt := __f_neg(__f_mul(term, v2))
+    hm_atan_small_series(v2, nt, (deg + 2), __f_add(acc, __f_div(nt, __f_from_i(deg))))
+  }
+}
+
+hm_atan_pos_unit(u) @ U₀ := {
+  # tan(pi/8) = sqrt(2) - 1 ≈ 0.4142135623730951
+  thresh := __f_sub(__f_sqrt(hm_f2()), hm_f1())
+  match __f_lt(thresh, u) {
+    true => {
+      v := __f_div(__f_sub(u, hm_f1()), __f_add(u, hm_f1()))
+      qpi := __f_mul(hm_f_quarter(), hm_pi())
+      __f_add(qpi, hm_atan_small_series(__f_mul(v, v), v, 3, v))
+    }
+    _ => hm_atan_small_series(__f_mul(u, u), u, 3, u)
+  }
+}
+
+hm_atan_pos(u) @ U₀ := match __f_lt(hm_f1(), u) {
+  true => __f_sub(hm_half_pi(), hm_atan_pos_unit(__f_div(hm_f1(), u)))
+  _ => hm_atan_pos_unit(u)
+}
+
+hm_atan(u) @ U₀ := match __f_lt(u, hm_f0()) {
+  true => __f_neg(hm_atan_pos(__f_neg(u)))
+  _ => hm_atan_pos(u)
+}
+
+hm_atan2(y, x) @ U₀ := match __f_lt(hm_f0(), x) {
+  true => hm_atan(__f_div(y, x))
+  _ => match __f_lt(x, hm_f0()) {
+    true => match __f_lt(y, hm_f0()) {
+      true => __f_sub(hm_atan(__f_div(y, x)), hm_pi())
+      _ => __f_add(hm_atan(__f_div(y, x)), hm_pi())
+    }
+    _ => match __f_lt(hm_f0(), y) {
+      true => hm_half_pi()
+      _ => match __f_lt(y, hm_f0()) {
+        true => __f_neg(hm_half_pi())
+        _ => hm_f0()
+      }
+    }
+  }
+}
+
+hm_acos(c) @ U₀ := {
+  cc := hm_f_clamp(c, hm_f_neg1(), hm_f1())
+  s := __f_sqrt(hm_f_max(hm_f0(), __f_sub(hm_f1(), __f_mul(cc, cc))))
+  hm_atan2(s, cc)
+}
+
+# Fixed-point string formatting helpers (@ ↑(U₀))
+hm_pad_zeros(s, digits) @ ↑(U₀) := match (str_len(s) >= digits) {
+  true => s
+  _ => hm_pad_zeros(("0" + s), digits)
+}
+
+hm_f_fixed(x, scale_i, digits) @ ↑(U₀) := {
+  neg := __f_lt(x, hm_f0())
+  ax := hm_f_abs(x)
+  sc := __f_to_i(__f_add(__f_mul(ax, __f_from_i(scale_i)), hm_f_half()))
+  whole := (sc / scale_i)
+  frac := (sc - (whole * scale_i))
+  pfx := match neg {
+    true => "-"
+    _ => ""
+  }
+  (((pfx + int_to_str(whole)) + ".") + hm_pad_zeros(int_to_str(frac), digits))
+}
+
+hm_f_str2(x) @ ↑(U₀) := hm_f_fixed(x, 100, 2)
+hm_f_str3(x) @ ↑(U₀) := hm_f_fixed(x, 1000, 3)
+hm_f_str4(x) @ ↑(U₀) := hm_f_fixed(x, 10000, 4)
+hm_f_str6(x) @ ↑(U₀) := hm_f_fixed(x, 1000000, 6)
+
+# ---------------------------------------------------------------------------
+# 3. 4D Hamilton Quaternion (HQ) & Dual-Quaternion SE(3) Algebra (Zero 4x4!)
+# ---------------------------------------------------------------------------
+
+hq_w(q) @ U₀ := match q {
+  Quat(w, _, _, _) => w
+}
+
+hq_x(q) @ U₀ := match q {
+  Quat(_, x, _, _) => x
+}
+
+hq_y(q) @ U₀ := match q {
+  Quat(_, _, y, _) => y
+}
+
+hq_z(q) @ U₀ := match q {
+  Quat(_, _, _, z) => z
+}
+
+hq_new(w, x, y, z) @ ↑(U₀) := Quat(w, x, y, z)
+hq_zero() @ ↑(U₀) := Quat(hm_f0(), hm_f0(), hm_f0(), hm_f0())
+hq_one() @ ↑(U₀) := Quat(hm_f1(), hm_f0(), hm_f0(), hm_f0())
+hq_vec3(x, y, z) @ ↑(U₀) := Quat(hm_f0(), x, y, z)
+hq_dot_make(r, cx, cy, cz) @ ↑(U₀) := Quat(r, cx, cy, cz)
+
+hq_dot4(a, b) @ U₀ := match a {
+  Quat(aw, ax, ay, az) => match b {
+    Quat(bw, bx, by, bz) => __f_add(__f_add(__f_mul(aw, bw), __f_mul(ax, bx)), __f_add(__f_mul(ay, by), __f_mul(az, bz)))
+  }
+}
+
+hq_dot3(a, b) @ U₀ := match a {
+  Quat(_, ax, ay, az) => match b {
+    Quat(_, bx, by, bz) => __f_add(__f_add(__f_mul(ax, bx), __f_mul(ay, by)), __f_mul(az, bz))
+  }
+}
+
+hq_norm_sq(q) @ U₀ := hq_dot4(q, q)
+
+hq_norm(q) @ U₀ := __f_sqrt(hq_norm_sq(q))
+
+hq_vec_norm_sq(q) @ U₀ := hq_dot3(q, q)
+
+hq_vec_norm(q) @ U₀ := __f_sqrt(hq_vec_norm_sq(q))
+
+hq_dist_sq(a, b) @ U₀ := match a {
+  Quat(aw, ax, ay, az) => match b {
+    Quat(bw, bx, by, bz) => {
+      dw := __f_sub(aw, bw)
+      dx := __f_sub(ax, bx)
+      dy := __f_sub(ay, by)
+      dz := __f_sub(az, bz)
+      __f_add(__f_add(__f_mul(dw, dw), __f_mul(dx, dx)), __f_add(__f_mul(dy, dy), __f_mul(dz, dz)))
+    }
+  }
+}
+
+hq_dist3(a, b) @ U₀ := match a {
+  Quat(_, ax, ay, az) => match b {
+    Quat(_, bx, by, bz) => {
+      dx := __f_sub(ax, bx)
+      dy := __f_sub(ay, by)
+      dz := __f_sub(az, bz)
+      __f_sqrt(__f_add(__f_add(__f_mul(dx, dx), __f_mul(dy, dy)), __f_mul(dz, dz)))
+    }
+  }
+}
+
+hq_add(a, b) @ ↑(U₀) := match a {
+  Quat(aw, ax, ay, az) => match b {
+    Quat(bw, bx, by, bz) => Quat(__f_add(aw, bw), __f_add(ax, bx), __f_add(ay, by), __f_add(az, bz))
+  }
+}
+
+hq_sub(a, b) @ ↑(U₀) := match a {
+  Quat(aw, ax, ay, az) => match b {
+    Quat(bw, bx, by, bz) => Quat(__f_sub(aw, bw), __f_sub(ax, bx), __f_sub(ay, by), __f_sub(az, bz))
+  }
+}
+
+hq_scale(q, s) @ ↑(U₀) := match q {
+  Quat(w, x, y, z) => Quat(__f_mul(w, s), __f_mul(x, s), __f_mul(y, s), __f_mul(z, s))
+}
+
+hq_conj(q) @ ↑(U₀) := match q {
+  Quat(w, x, y, z) => Quat(w, __f_neg(x), __f_neg(y), __f_neg(z))
+}
+
+hq_mul(a, b) @ ↑(U₀) := match a {
+  Quat(aw, ax, ay, az) => match b {
+    Quat(bw, bx, by, bz) => {
+      rw := __f_sub(__f_sub(__f_sub(__f_mul(aw, bw), __f_mul(ax, bx)), __f_mul(ay, by)), __f_mul(az, bz))
+      rx := __f_sub(__f_add(__f_add(__f_mul(aw, bx), __f_mul(ax, bw)), __f_mul(ay, bz)), __f_mul(az, by))
+      ry := __f_add(__f_add(__f_sub(__f_mul(aw, by), __f_mul(ax, bz)), __f_mul(ay, bw)), __f_mul(az, bx))
+      rz := __f_add(__f_sub(__f_add(__f_mul(aw, bz), __f_mul(ax, by)), __f_mul(ay, bx)), __f_mul(az, bw))
+      Quat(rw, rx, ry, rz)
+    }
+  }
+}
+
+hq_normalize(q) @ ↑(U₀) := {
+  n2 := hq_norm_sq(q)
+  match __f_lt(n2, hm_eps15()) {
+    true => hq_one()
+    _ => {
+      q1 := hq_scale(q, __f_div(hm_f1(), __f_sqrt(n2)))
+      n2_1 := hq_norm_sq(q1)
+      q2 := hq_scale(q1, __f_mul(hm_f_half(), __f_sub(hm_f_int(3), n2_1)))
+      match __f_lt(hm_f_abs(__f_sub(hq_norm_sq(q2), hm_f1())), hm_f_abs(__f_sub(n2_1, hm_f1()))) {
+        true => q2
+        _ => q1
+      }
+    }
+  }
+}
+
+hq_inv(q) @ ↑(U₀) := {
+  n2 := hq_norm_sq(q)
+  match __f_lt(n2, hm_eps15()) {
+    true => hq_zero()
+    _ => hq_scale(hq_conj(q), __f_div(hm_f1(), n2))
+  }
+}
+
+# Spinor sandwich action u * q * conj(u) for unit u (rotates 3D vector part and preserves scalar/radius w!)
+hq_spin_act(u_rot, q_in) @ ↑(U₀) := {
+  u := hq_normalize(u_rot)
+  hq_mul(hq_mul(u, q_in), hq_conj(u))
+}
+
+hq_axis_angle(ax, ay, az, angle) @ ↑(U₀) := {
+  an2 := __f_add(__f_add(__f_mul(ax, ax), __f_mul(ay, ay)), __f_mul(az, az))
+  match __f_lt(an2, hm_eps15()) {
+    true => hq_one()
+    _ => {
+      inv_a := __f_div(hm_f1(), __f_sqrt(an2))
+      ha := __f_mul(angle, hm_f_half())
+      sh := hm_sin(ha)
+      ch := hm_cos(ha)
+      s := __f_mul(sh, inv_a)
+      hq_normalize(Quat(ch, __f_mul(ax, s), __f_mul(ay, s), __f_mul(az, s)))
+    }
+  }
+}
+
+# Exact Lie exponential exp(v) for pure imaginary quaternion v = (0, vx, vy, vz):
+# exp(v) = cos(||v||) + (sin(||v||)/||v||) * v, strictly unit norm in Sp(1)
+hq_exp_pure(v) @ ↑(U₀) := match v {
+  Quat(_, vx, vy, vz) => {
+    th2 := __f_add(__f_add(__f_mul(vx, vx), __f_mul(vy, vy)), __f_mul(vz, vz))
+    match __f_lt(th2, hm_eps15()) {
+      true => hq_normalize(Quat(hm_f1(), vx, vy, vz))
+      _ => {
+        th := __f_sqrt(th2)
+        c := hm_cos(th)
+        sinc := __f_div(hm_sin(th), th)
+        hq_normalize(Quat(c, __f_mul(vx, sinc), __f_mul(vy, sinc), __f_mul(vz, sinc)))
+      }
+    }
+  }
+}
+
+# Full quaternion exponential exp(w + v) = exp(w) * exp_pure(v)
+hq_exp(q) @ ↑(U₀) := match q {
+  Quat(w, vx, vy, vz) => hq_scale(hq_exp_pure(Quat(hm_f0(), vx, vy, vz)), hm_exp(w))
+}
+
+# Dual-Quaternion SE(3) rigid poses (8 scalars: unit real rotor + dual translation part)
+dq_real(dq) @ U₀ := match dq {
+  DualQuat(r, _) => r
+}
+
+dq_dual(dq) @ U₀ := match dq {
+  DualQuat(_, d) => d
+}
+
+dq_identity() @ ↑(U₀) := DualQuat(hq_one(), hq_zero())
+
+dq_from_rot_trans(rot_q, tx, ty, tz) @ ↑(U₀) := {
+  qr := hq_normalize(rot_q)
+  t_pure := Quat(hm_f0(), tx, ty, tz)
+  qd := hq_scale(hq_mul(t_pure, qr), hm_f_half())
+  DualQuat(qr, qd)
+}
+
+dq_mul(a, b) @ ↑(U₀) := match a {
+  DualQuat(ar, ad) => match b {
+    DualQuat(br, bd) => DualQuat(hq_mul(ar, br), hq_add(hq_mul(ar, bd), hq_mul(ad, br)))
+  }
+}
+
+dq_add(a, b) @ ↑(U₀) := match a {
+  DualQuat(ar, ad) => match b {
+    DualQuat(br, bd) => DualQuat(hq_add(ar, br), hq_add(ad, bd))
+  }
+}
+
+dq_scale(dq, s) @ ↑(U₀) := match dq {
+  DualQuat(qr, qd) => DualQuat(hq_scale(qr, s), hq_scale(qd, s))
+}
+
+# Exact projection onto the SE(3) Study quadric: ||qr|| = 1 and dot4(qr, qd) = 0
+dq_normalize(dq) @ ↑(U₀) := match dq {
+  DualQuat(qr, qd) => {
+    n2 := hq_norm_sq(qr)
+    match __f_lt(n2, hm_eps15()) {
+      true => dq_identity()
+      _ => {
+        inv_n := __f_div(hm_f1(), __f_sqrt(n2))
+        qr_u := hq_scale(qr, inv_n)
+        qd_s := hq_scale(qd, inv_n)
+        proj := hq_dot4(qr_u, qd_s)
+        qd_u := hq_sub(qd_s, hq_scale(qr_u, proj))
+        DualQuat(qr_u, qd_u)
+      }
+    }
+  }
+}
+
+dq_translation_vec(dq) @ ↑(U₀) := {
+  dqn := dq_normalize(dq)
+  match dqn {
+    DualQuat(qr, qd) => {
+      t := hq_scale(hq_mul(qd, hq_conj(qr)), hm_f2())
+      Quat(hm_f0(), hq_x(t), hq_y(t), hq_z(t))
+    }
+  }
+}
+
+# Rigid SE(3) action on a 3D point (px, py, pz) -> Quat(0, px', py', pz')
+dq_transform_vec3(dq, px, py, pz) @ ↑(U₀) := {
+  dqn := dq_normalize(dq)
+  match dqn {
+    DualQuat(qr, qd) => {
+      p_rot := hq_mul(hq_mul(qr, Quat(hm_f0(), px, py, pz)), hq_conj(qr))
+      t := hq_scale(hq_mul(qd, hq_conj(qr)), hm_f2())
+      Quat(hm_f0(), __f_add(hq_x(p_rot), hq_x(t)), __f_add(hq_y(p_rot), hq_y(t)), __f_add(hq_z(p_rot), hq_z(t)))
+    }
+  }
+}
+
+# Rigid SE(3) action on an HQ 3D dot Quat(r, cx, cy, cz), preserving dot radius r
+dq_transform_dot(dq, q_dot) @ ↑(U₀) := match q_dot {
+  Quat(r, cx, cy, cz) => {
+    p := dq_transform_vec3(dq, cx, cy, cz)
+    Quat(r, hq_x(p), hq_y(p), hq_z(p))
+  }
+}
+
+# 3x3 matrix midpoint determinant test helper (demonstrates linear matrix collapse vs DualQuat SE(3))
+hq_matrix_midpoint_rot_z_pi_det() @ U₀ := {
+  # R(0) = diag(1, 1, 1), R(pi) = diag(-1, -1, 1); 0.5*(R(0)+R(pi)) = diag(0, 0, 1) -> det == 0!
+  m00 := __f_mul(hm_f_half(), __f_add(hm_f1(), hm_f_neg1()))
+  m11 := __f_mul(hm_f_half(), __f_add(hm_f1(), hm_f_neg1()))
+  m22 := __f_mul(hm_f_half(), __f_add(hm_f1(), hm_f1()))
+  __f_mul(__f_mul(m00, m11), m22)
+}
+
+# ---------------------------------------------------------------------------
+# 4. Algebraic 3D Dot Field (𝒩_ds2), Smooth CSG (⊕, ⊗, ⊥), & ∘ Swept Strokes
+# ---------------------------------------------------------------------------
+
+# Exact quadratic dot field 𝒩_ds2: r^2 - ((cx-px)^2 + (cy-py)^2 + (cz-pz)^2) (>= 0 inside)
+hq_dot_field(q_dot, px, py, pz) @ U₀ := match q_dot {
+  Quat(r, cx, cy, cz) => {
+    dx := __f_sub(cx, px)
+    dy := __f_sub(cy, py)
+    dz := __f_sub(cz, pz)
+    d2 := __f_add(__f_add(__f_mul(dx, dx), __f_mul(dy, dy)), __f_mul(dz, dz))
+    __f_sub(__f_mul(r, r), d2)
+  }
+}
+
+# Signed inside-positive Euclidean distance r - sqrt(d2) (>= 0 inside, unit gradient |∇f| = 1)
+hq_dot_sdf(q_dot, px, py, pz) @ U₀ := match q_dot {
+  Quat(r, cx, cy, cz) => {
+    dx := __f_sub(cx, px)
+    dy := __f_sub(cy, py)
+    dz := __f_sub(cz, pz)
+    d := __f_sqrt(__f_add(__f_add(__f_mul(dx, dx), __f_mul(dy, dy)), __f_mul(dz, dz)))
+    __f_sub(r, d)
+  }
+}
+
+# ⊕ Smooth polynomial metaball union of inside-positive fields
+hq_smax(a, b, k) @ U₀ := match __f_le(k, hm_eps12()) {
+  true => hm_f_max(a, b)
+  _ => {
+    h := hm_f_clamp(__f_add(hm_f_half(), __f_div(__f_mul(hm_f_half(), __f_sub(a, b)), k)), hm_f0(), hm_f1())
+    base := hm_f_lerp(b, a, h)
+    __f_add(base, __f_mul(__f_mul(k, h), __f_sub(hm_f1(), h)))
+  }
+}
+
+# ⊗ Intersection / clipping mask (inside both iff >= 0)
+hq_min(a, b) @ U₀ := hm_f_min(a, b)
+
+# ⊥ Cutout / hole subtraction: min(base, -hole) (inside base AND outside hole iff >= 0)
+hq_cutout(base, hole) @ U₀ := hm_f_min(base, __f_neg(hole))
+
+# ∘ Swept dot curve evaluation at s in [0, 1]: c(s) = p0 + v0*s + 0.5*acc*s^2, r(s) = lerp(r0, r1, s)
+hq_stroke_pos_x(st, s) @ U₀ := match st {
+  HqStroke(p0, v0, acc, _, _, _) => __f_add(__f_add(hq_x(p0), __f_mul(hq_x(v0), s)), __f_mul(hm_f_half(), __f_mul(hq_x(acc), __f_mul(s, s))))
+}
+
+hq_stroke_pos_y(st, s) @ U₀ := match st {
+  HqStroke(p0, v0, acc, _, _, _) => __f_add(__f_add(hq_y(p0), __f_mul(hq_y(v0), s)), __f_mul(hm_f_half(), __f_mul(hq_y(acc), __f_mul(s, s))))
+}
+
+hq_stroke_pos_z(st, s) @ U₀ := match st {
+  HqStroke(p0, v0, acc, _, _, _) => __f_add(__f_add(hq_z(p0), __f_mul(hq_z(v0), s)), __f_mul(hm_f_half(), __f_mul(hq_z(acc), __f_mul(s, s))))
+}
+
+hq_stroke_rad(st, s) @ U₀ := match st {
+  HqStroke(_, _, _, r0, r1, _) => hm_f_lerp(r0, r1, s)
+}
+
+hq_stroke_pol(st) @ U₀ := match st {
+  HqStroke(_, _, _, _, _, pol) => pol
+}
+
+# Exact analytical 3D linear capsule SDF from A=(ax,ay,az,ra) to B=(bx,by,bz,rb)
+hq_capsule_sdf_3d(ax, ay, az, ra, bx, by, bz, rb, px, py, pz) @ U₀ := {
+   abx := __f_sub(bx, ax)
+   aby := __f_sub(by, ay)
+   abz := __f_sub(bz, az)
+   apx := __f_sub(px, ax)
+   apy := __f_sub(py, ay)
+   apz := __f_sub(pz, az)
+   ab2 := __f_add(__f_add(__f_mul(abx, abx), __f_mul(aby, aby)), __f_mul(abz, abz))
+   t := match __f_lt(ab2, hm_eps15()) {
+    true => hm_f0()
+    _ => hm_f_clamp(__f_div(__f_add(__f_add(__f_mul(apx, abx), __f_mul(apy, aby)), __f_mul(apz, abz)), ab2), hm_f0(), hm_f1())
+  }
+  cx := __f_add(ax, __f_mul(abx, t))
+  cy := __f_add(ay, __f_mul(aby, t))
+  cz := __f_add(az, __f_mul(abz, t))
+  dx := __f_sub(px, cx)
+  dy := __f_sub(py, cy)
+  dz := __f_sub(pz, cz)
+  d := __f_sqrt(__f_add(__f_add(__f_mul(dx, dx), __f_mul(dy, dy)), __f_mul(dz, dz)))
+  __f_sub(hm_f_lerp(ra, rb, t), d)
+}
+
+hq_stroke_curve_subdiv_loop(st, px, py, pz, i, n_seg, best) @ U₀ := match (i >= n_seg) {
+  true => best
+  _ => {
+    s0 := __f_div(__f_from_i(i), __f_from_i(n_seg))
+    s1 := __f_div(__f_from_i((i + 1)), __f_from_i(n_seg))
+    val := hq_capsule_sdf_3d(
+      hq_stroke_pos_x(st, s0), hq_stroke_pos_y(st, s0), hq_stroke_pos_z(st, s0), hq_stroke_rad(st, s0),
+      hq_stroke_pos_x(st, s1), hq_stroke_pos_y(st, s1), hq_stroke_pos_z(st, s1), hq_stroke_rad(st, s1),
+      px, py, pz
+    )
+    hq_stroke_curve_subdiv_loop(st, px, py, pz, (i + 1), n_seg, hm_f_max(best, val))
+  }
+}
+
+# Evaluates any 3D ∘ swept HQ stroke (exact O(1) capsule when acc == 0, 6-chord smooth curve when acc != 0)
+hq_stroke_sdf(st, px, py, pz) @ U₀ := match st {
+  HqStroke(p0, v0, acc, r0, r1, _) => {
+    acc2 := hq_vec_norm_sq(acc)
+    match __f_lt(acc2, hm_eps12()) {
+      true => hq_capsule_sdf_3d(
+        hq_x(p0), hq_y(p0), hq_z(p0), r0,
+        __f_add(hq_x(p0), hq_x(v0)), __f_add(hq_y(p0), hq_y(v0)), __f_add(hq_z(p0), hq_z(v0)), r1,
+        px, py, pz
+      )
+      _ => hq_stroke_curve_subdiv_loop(st, px, py, pz, 0, 6, __f_from_i(-1000000))
+    }
+  }
+}
+
+hq_strokes_eval_loop(strokes, i, n, px, py, pz, add_best, cut_best) @ U₀ := match (i >= n) {
+  true => hq_cutout(add_best, cut_best)
+  _ => {
+    st := hm_vget(strokes, i)
+    v := hq_stroke_sdf(st, px, py, pz)
+    match (hq_stroke_pol(st) < 0) {
+      true => hq_strokes_eval_loop(strokes, (i + 1), n, px, py, pz, add_best, hm_f_max(cut_best, v))
+      _ => hq_strokes_eval_loop(strokes, (i + 1), n, px, py, pz, hm_f_max(add_best, v), cut_best)
+    }
+  }
+}
+
+# Evaluates a composite list of +1 additive strokes and -1 ⊥ cutout holes at (px, py, pz)
+hq_strokes_field_sdf(strokes, px, py, pz) @ U₀ := {
+  neg_inf := __f_from_i(-1000000)
+  hq_strokes_eval_loop(strokes, 0, vec_len(strokes), px, py, pz, neg_inf, neg_inf)
+}
+
+# Transforms a 3D stroke by DualQuat pose + uniform scale
+hq_transform_stroke(st, dq, scale) @ ↑(U₀) := match st {
+  HqStroke(p0, v0, acc, r0, r1, pol) => {
+    s0x := __f_mul(hq_x(p0), scale)
+    s0y := __f_mul(hq_y(p0), scale)
+    s0z := __f_mul(hq_z(p0), scale)
+    # Transform control points P0, Pm = P0 + 0.5*V0 + 0.125*Acc, P1 = P0 + V0 + 0.5*Acc via rigid SE(3) DualQuat!
+    pmx := __f_mul(__f_add(__f_add(hq_x(p0), __f_mul(hm_f_half(), hq_x(v0))), __f_mul(hm_f_rat(1, 8), hq_x(acc))), scale)
+    pmy := __f_mul(__f_add(__f_add(hq_y(p0), __f_mul(hm_f_half(), hq_y(v0))), __f_mul(hm_f_rat(1, 8), hq_y(acc))), scale)
+    pmz := __f_mul(__f_add(__f_add(hq_z(p0), __f_mul(hm_f_half(), hq_z(v0))), __f_mul(hm_f_rat(1, 8), hq_z(acc))), scale)
+    p1x := __f_mul(__f_add(__f_add(hq_x(p0), hq_x(v0)), __f_mul(hm_f_half(), hq_x(acc))), scale)
+    p1y := __f_mul(__f_add(__f_add(hq_y(p0), hq_y(v0)), __f_mul(hm_f_half(), hq_y(acc))), scale)
+    p1z := __f_mul(__f_add(__f_add(hq_z(p0), hq_z(v0)), __f_mul(hm_f_half(), hq_z(acc))), scale)
+    q0 := dq_transform_vec3(dq, s0x, s0y, s0z)
+    qm := dq_transform_vec3(dq, pmx, pmy, pmz)
+    q1 := dq_transform_vec3(dq, p1x, p1y, p1z)
+    # Reconstruct exact quadratic jet (p0', v0', acc') from transformed P0', B(0.5)', P1':
+    # Pc' = 2*Qm - 0.5*(Q0 + Q1); v0' = 2*(Pc' - Q0) = 4*Qm - 3*Q0 - Q1; acc' = 2*(Q0 - 2*Pc' + Q1) = 4*(Q0 + Q1 - 2*Qm)
+    vx := __f_sub(__f_sub(__f_mul(hm_f_int(4), hq_x(qm)), __f_mul(hm_f_int(3), hq_x(q0))), hq_x(q1))
+    vy := __f_sub(__f_sub(__f_mul(hm_f_int(4), hq_y(qm)), __f_mul(hm_f_int(3), hq_y(q0))), hq_y(q1))
+    vz := __f_sub(__f_sub(__f_mul(hm_f_int(4), hq_z(qm)), __f_mul(hm_f_int(3), hq_z(q0))), hq_z(q1))
+    ax := __f_mul(hm_f_int(4), __f_sub(__f_add(hq_x(q0), hq_x(q1)), __f_mul(hm_f2(), hq_x(qm))))
+    ay := __f_mul(hm_f_int(4), __f_sub(__f_add(hq_y(q0), hq_y(q1)), __f_mul(hm_f2(), hq_y(qm))))
+    az := __f_mul(hm_f_int(4), __f_sub(__f_add(hq_z(q0), hq_z(q1)), __f_mul(hm_f2(), hq_z(qm))))
+    HqStroke(q0, Quat(hm_f0(), vx, vy, vz), Quat(hm_f0(), ax, ay, az), __f_mul(r0, scale), __f_mul(r1, scale), pol)
+  }
+}
+
+hq_orient_strokes_loop(strokes, i, n, dq, scale, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    vec_push(out, hq_transform_stroke(hm_vget(strokes, i), dq, scale))
+    hq_orient_strokes_loop(strokes, (i + 1), n, dq, scale, out)
+  }
+}
+
+hq_orient_strokes(strokes, dq, scale) @ ↑(U₀) := hq_orient_strokes_loop(strokes, 0, vec_len(strokes), dq, scale, vec_new())
+
+# ---------------------------------------------------------------------------
+# 5. Procedural HQ Dot-Swept Vector Typography & ↑ UI Icon Motifs
+#    Zero OS font tables, zero SVG path strings!
+#    Every glyph in [0..adv] x [-0.28..1.00] is built from swept HQ strokes + ⊥ cutouts.
+#    UI symbol codes: 1001 = Send, 1002 = Play, 1003 = Pin, 1004 = Sync
+# ---------------------------------------------------------------------------
+
+gl_seg_i(x0i, y0i, x1i, y1i, r) @ ↑(U₀) := {
+  x0 := hm_f_rat(x0i, 100)
+  y0 := hm_f_rat(y0i, 100)
+  x1 := hm_f_rat(x1i, 100)
+  y1 := hm_f_rat(y1i, 100)
+  HqStroke(Quat(hm_f0(), x0, y0, hm_f0()), Quat(hm_f0(), __f_sub(x1, x0), __f_sub(y1, y0), hm_f0()), hq_zero(), r, r, 1)
+}
+
+gl_quad_i(x0i, y0i, cxi, cyi, x1i, y1i, r) @ ↑(U₀) := {
+  x0 := hm_f_rat(x0i, 100)
+  y0 := hm_f_rat(y0i, 100)
+  cx := hm_f_rat(cxi, 100)
+  cy := hm_f_rat(cyi, 100)
+  x1 := hm_f_rat(x1i, 100)
+  y1 := hm_f_rat(y1i, 100)
+  vx := __f_mul(hm_f2(), __f_sub(cx, x0))
+  vy := __f_mul(hm_f2(), __f_sub(cy, y0))
+  ax := __f_mul(hm_f2(), __f_add(__f_sub(x0, __f_mul(hm_f2(), cx)), x1))
+  ay := __f_mul(hm_f2(), __f_add(__f_sub(y0, __f_mul(hm_f2(), cy)), y1))
+  HqStroke(Quat(hm_f0(), x0, y0, hm_f0()), Quat(hm_f0(), vx, vy, hm_f0()), Quat(hm_f0(), ax, ay, hm_f0()), r, r, 1)
+}
+
+gl_dot_i(cxi, cyi, ri) @ ↑(U₀) := {
+  cx := hm_f_rat(cxi, 100)
+  cy := hm_f_rat(cyi, 100)
+  r := hm_f_rat(ri, 100)
+  HqStroke(Quat(hm_f0(), cx, cy, hm_f0()), hq_zero(), hq_zero(), r, r, 1)
+}
+
+gl_cut_dot_i(cxi, cyi, ri) @ ↑(U₀) := {
+  cx := hm_f_rat(cxi, 100)
+  cy := hm_f_rat(cyi, 100)
+  r := hm_f_rat(ri, 100)
+  HqStroke(Quat(hm_f0(), cx, cy, hm_f0()), hq_zero(), hq_zero(), r, r, -1)
+}
+
+gl_cut_seg_i(x0i, y0i, x1i, y1i, ri) @ ↑(U₀) := {
+  x0 := hm_f_rat(x0i, 100)
+  y0 := hm_f_rat(y0i, 100)
+  x1 := hm_f_rat(x1i, 100)
+  y1 := hm_f_rat(y1i, 100)
+  r := hm_f_rat(ri, 100)
+  HqStroke(Quat(hm_f0(), x0, y0, hm_f0()), Quat(hm_f0(), __f_sub(x1, x0), __f_sub(y1, y0), hm_f0()), hq_zero(), r, r, -1)
+}
+
+# Analytic glyph advance width in normalized em-units (> 0 for every printable glyph & icon!)
+hq_glyph_advance(code, scale) @ U₀ := {
+  em := match (code == 32) {
+    true => hm_f_rat(42, 100)
+    _ => match ((code == 73) || ((code == 105) || ((code == 108) || ((code == 33) || ((code == 46) || ((code == 44) || ((code == 58) || ((code == 59) || (code == 124))))))))) {
+      true => hm_f_rat(38, 100)
+      _ => match ((code == 77) || ((code == 87) || ((code == 109) || ((code == 119) || ((code == 64) || (code >= 1000)))))) {
+        true => hm_f_rat(88, 100)
+        _ => match ((code >= 97) && (code <= 122)) {
+          true => hm_f_rat(64, 100)
+          _ => hm_f_rat(72, 100)
+        }
+      }
+    }
+  }
+  __f_mul(em, scale)
+}
+
+hq_icon_code(name) @ U₀ := match (name == "Send") {
+  true => 1001
+  _ => match (name == "Play") {
+    true => 1002
+    _ => match (name == "Pin") {
+      true => 1003
+      _ => match (name == "Sync") {
+        true => 1004
+        _ => 1001
+      }
+    }
+  }
+}
+
+hq_glyph_strokes_upper(code, r) @ ↑(U₀) := match (code == 65) {
+  # A
+  true => [gl_seg_i(8, 4, 34, 96, r), gl_seg_i(34, 96, 60, 4, r), gl_seg_i(17, 38, 51, 38, r)]
+  _ => match (code == 66) {
+    # B (filled 3D lobes + ⊥ inner counter cutouts!)
+    true => [gl_seg_i(10, 4, 10, 96, r), gl_seg_i(10, 73, 34, 73, hm_f_rat(24, 100)), gl_seg_i(10, 27, 36, 27, hm_f_rat(25, 100)), gl_cut_seg_i(20, 73, 33, 73, 10), gl_cut_seg_i(20, 27, 35, 27, 11)]
+    _ => match (code == 67) {
+      # C (smooth quadratic ∘ swept arc)
+      true => [gl_quad_i(56, 84, 8, 98, 10, 50, r), gl_quad_i(10, 50, 8, 2, 56, 16, r)]
+      _ => match (code == 68) {
+        # D (swept body + ⊥ counter cutout)
+        true => [gl_seg_i(10, 6, 10, 94, r), gl_dot_i(24, 50, 44), gl_cut_dot_i(23, 50, 27), gl_cut_seg_i(-12, 0, -12, 100, 18)]
+        _ => match (code == 69) {
+          # E
+          true => [gl_seg_i(10, 4, 10, 96, r), gl_seg_i(10, 96, 56, 96, r), gl_seg_i(10, 52, 48, 52, r), gl_seg_i(10, 4, 56, 4, r)]
+          _ => match (code == 70) {
+            # F
+            true => [gl_seg_i(10, 4, 10, 96, r), gl_seg_i(10, 96, 56, 96, r), gl_seg_i(10, 52, 46, 52, r)]
+            _ => match (code == 71) {
+              # G
+              true => [gl_quad_i(56, 84, 8, 98, 10, 50, r), gl_quad_i(10, 50, 8, 2, 56, 18, r), gl_seg_i(56, 18, 56, 48, r), gl_seg_i(36, 48, 56, 48, r)]
+              _ => match (code == 72) {
+                # H
+                true => [gl_seg_i(10, 4, 10, 96, r), gl_seg_i(56, 4, 56, 96, r), gl_seg_i(10, 50, 56, 50, r)]
+                _ => match (code == 73) {
+                  # I
+                  true => [gl_seg_i(16, 4, 16, 96, r), gl_seg_i(6, 96, 26, 96, r), gl_seg_i(6, 4, 26, 4, r)]
+                  _ => match (code == 74) {
+                    # J
+                    true => [gl_seg_i(48, 96, 48, 28, r), gl_quad_i(48, 28, 46, 2, 14, 18, r), gl_seg_i(26, 96, 58, 96, r)]
+                    _ => match (code == 75) {
+                      # K
+                      true => [gl_seg_i(10, 4, 10, 96, r), gl_seg_i(10, 48, 56, 96, r), gl_seg_i(24, 60, 58, 4, r)]
+                      _ => match (code == 76) {
+                        # L
+                        true => [gl_seg_i(10, 96, 10, 4, r), gl_seg_i(10, 4, 56, 4, r)]
+                        _ => match (code == 77) {
+                          # M
+                          true => [gl_seg_i(8, 4, 8, 96, r), gl_seg_i(8, 96, 40, 40, r), gl_seg_i(40, 40, 72, 96, r), gl_seg_i(72, 96, 72, 4, r)]
+                          _ => match (code == 78) {
+                            # N
+                            true => [gl_seg_i(10, 4, 10, 96, r), gl_seg_i(10, 96, 56, 4, r), gl_seg_i(56, 4, 56, 96, r)]
+                            _ => match (code == 79) {
+                              # O (capsule + ⊥ inner counter cutout!)
+                              true => [gl_seg_i(33, 33, 33, 67, hm_f_rat(30, 100)), gl_cut_seg_i(33, 33, 33, 67, 15)]
+                              _ => match (code == 80) {
+                                # P (spine + upper bowl + ⊥ cutout)
+                                true => [gl_seg_i(10, 4, 10, 96, r), gl_seg_i(10, 71, 34, 71, hm_f_rat(25, 100)), gl_cut_seg_i(20, 71, 34, 71, 11)]
+                                _ => match (code == 81) {
+                                  # Q (O with ⊥ cutout + tail stroke)
+                                  true => [gl_seg_i(33, 34, 33, 66, hm_f_rat(30, 100)), gl_cut_seg_i(33, 34, 33, 66, 15), gl_seg_i(38, 26, 62, 2, r)]
+                                  _ => match (code == 82) {
+                                    # R (P with ⊥ cutout + diagonal leg)
+                                    true => [gl_seg_i(10, 4, 10, 96, r), gl_seg_i(10, 72, 34, 72, hm_f_rat(24, 100)), gl_cut_seg_i(20, 72, 34, 72, 10), gl_seg_i(28, 48, 58, 4, r)]
+                                    _ => match (code == 83) {
+                                      # S (dual quadratic ∘ S-curve)
+                                      true => [gl_quad_i(54, 86, 10, 102, 14, 68, r), gl_seg_i(14, 68, 52, 34, r), gl_quad_i(52, 34, 58, -2, 10, 14, r)]
+                                      _ => match (code == 84) {
+                                        # T
+                                        true => [gl_seg_i(33, 4, 33, 96, r), gl_seg_i(6, 96, 60, 96, r)]
+                                        _ => match (code == 85) {
+                                          # U
+                                          true => [gl_seg_i(10, 96, 10, 32, r), gl_quad_i(10, 32, 33, -4, 56, 32, r), gl_seg_i(56, 32, 56, 96, r)]
+                                          _ => match (code == 86) {
+                                            # V
+                                            true => [gl_seg_i(8, 96, 33, 4, r), gl_seg_i(33, 4, 58, 96, r)]
+                                            _ => match (code == 87) {
+                                              # W
+                                              true => [gl_seg_i(6, 96, 22, 4, r), gl_seg_i(22, 4, 40, 58, r), gl_seg_i(40, 58, 58, 4, r), gl_seg_i(58, 4, 74, 96, r)]
+                                              _ => match (code == 88) {
+                                                # X
+                                                true => [gl_seg_i(10, 96, 56, 4, r), gl_seg_i(56, 96, 10, 4, r)]
+                                                _ => match (code == 89) {
+                                                  # Y
+                                                  true => [gl_seg_i(8, 96, 33, 50, r), gl_seg_i(58, 96, 33, 50, r), gl_seg_i(33, 50, 33, 4, r)]
+                                                  _ => [gl_seg_i(10, 96, 56, 96, r), gl_seg_i(56, 96, 10, 4, r), gl_seg_i(10, 4, 56, 4, r)]
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+hq_glyph_strokes_lower(code, r) @ ↑(U₀) := match (code == 97) {
+  # a (bowl + ⊥ counter + stem)
+  true => [gl_dot_i(26, 26, 24), gl_cut_dot_i(25, 26, 11), gl_seg_i(46, 4, 46, 56, r), gl_quad_i(12, 58, 32, 68, 46, 52, r)]
+  _ => match (code == 98) {
+    # b
+    true => [gl_seg_i(10, 4, 10, 96, r), gl_dot_i(30, 32, 26), gl_cut_dot_i(30, 32, 12)]
+    _ => match (code == 99) {
+      # c
+      true => [gl_quad_i(48, 54, 10, 66, 10, 32, r), gl_quad_i(10, 32, 10, 0, 48, 12, r)]
+      _ => match (code == 100) {
+        # d
+        true => [gl_seg_i(50, 4, 50, 96, r), gl_dot_i(30, 32, 26), gl_cut_dot_i(30, 32, 12)]
+        _ => match (code == 101) {
+          # e
+          true => [gl_seg_i(10, 34, 50, 34, r), gl_quad_i(50, 34, 48, 66, 14, 54, r), gl_quad_i(14, 54, 4, 10, 48, 10, r)]
+          _ => match (code == 102) {
+            # f
+            true => [gl_seg_i(24, 4, 24, 78, r), gl_quad_i(24, 78, 26, 98, 48, 92, r), gl_seg_i(10, 56, 42, 56, r)]
+            _ => match (code == 103) {
+              # g (bowl + ⊥ counter + descender hook)
+              true => [gl_dot_i(28, 36, 25), gl_cut_dot_i(28, 36, 12), gl_seg_i(48, 60, 48, -12, r), gl_quad_i(48, -12, 44, -28, 14, -18, r)]
+              _ => match (code == 104) {
+                # h
+                true => [gl_seg_i(10, 4, 10, 96, r), gl_quad_i(10, 48, 32, 68, 48, 46, r), gl_seg_i(48, 46, 48, 4, r)]
+                _ => match (code == 105) {
+                  # i
+                  true => [gl_seg_i(16, 4, 16, 60, r), gl_dot_i(16, 84, 10)]
+                  _ => match (code == 106) {
+                    # j
+                    true => [gl_seg_i(32, 60, 32, -12, r), gl_quad_i(32, -12, 28, -28, 8, -18, r), gl_dot_i(32, 84, 10)]
+                    _ => match (code == 107) {
+                      # k
+                      true => [gl_seg_i(10, 4, 10, 96, r), gl_seg_i(10, 32, 46, 62, r), gl_seg_i(22, 40, 48, 4, r)]
+                      _ => match (code == 108) {
+                        # l
+                        true => [gl_seg_i(16, 96, 16, 12, r), gl_quad_i(16, 12, 18, 2, 28, 6, r)]
+                        _ => match (code == 109) {
+                          # m
+                          true => [gl_seg_i(8, 4, 8, 62, r), gl_quad_i(8, 50, 24, 68, 38, 48, r), gl_seg_i(38, 48, 38, 4, r), gl_quad_i(38, 50, 54, 68, 68, 48, r), gl_seg_i(68, 48, 68, 4, r)]
+                          _ => match (code == 110) {
+                            # n
+                            true => [gl_seg_i(10, 4, 10, 62, r), gl_quad_i(10, 50, 32, 68, 48, 46, r), gl_seg_i(48, 46, 48, 4, r)]
+                            _ => match (code == 111) {
+                              # o (disk + ⊥ cutout)
+                              true => [gl_dot_i(30, 33, 27), gl_cut_dot_i(30, 33, 13)]
+                              _ => match (code == 112) {
+                                # p
+                                true => [gl_seg_i(10, -24, 10, 62, r), gl_dot_i(30, 34, 25), gl_cut_dot_i(30, 34, 12)]
+                                _ => match (code == 113) {
+                                  # q
+                                  true => [gl_seg_i(50, -24, 50, 62, r), gl_dot_i(30, 34, 25), gl_cut_dot_i(30, 34, 12)]
+                                  _ => match (code == 114) {
+                                    # r
+                                    true => [gl_seg_i(12, 4, 12, 62, r), gl_quad_i(12, 46, 26, 66, 46, 58, r)]
+                                    _ => match (code == 115) {
+                                      # s
+                                      true => [gl_quad_i(46, 56, 10, 66, 14, 42, r), gl_seg_i(14, 42, 44, 22, r), gl_quad_i(44, 22, 48, -2, 10, 10, r)]
+                                      _ => match (code == 116) {
+                                        # t
+                                        true => [gl_seg_i(24, 84, 24, 14, r), gl_quad_i(24, 14, 26, 2, 44, 8, r), gl_seg_i(10, 60, 42, 60, r)]
+                                        _ => match (code == 117) {
+                                          # u
+                                          true => [gl_seg_i(10, 62, 10, 22, r), gl_quad_i(10, 22, 28, 0, 48, 22, r), gl_seg_i(48, 62, 48, 4, r)]
+                                          _ => match (code == 118) {
+                                            # v
+                                            true => [gl_seg_i(8, 62, 28, 4, r), gl_seg_i(28, 4, 48, 62, r)]
+                                            _ => match (code == 119) {
+                                              # w
+                                              true => [gl_seg_i(6, 62, 20, 4, r), gl_seg_i(20, 4, 38, 42, r), gl_seg_i(38, 42, 56, 4, r), gl_seg_i(56, 4, 70, 62, r)]
+                                              _ => match (code == 120) {
+                                                # x
+                                                true => [gl_seg_i(10, 62, 48, 4, r), gl_seg_i(48, 62, 10, 4, r)]
+                                                _ => match (code == 121) {
+                                                  # y
+                                                  true => [gl_seg_i(8, 62, 28, 10, r), gl_seg_i(48, 62, 16, -24, r)]
+                                                  _ => [gl_seg_i(10, 62, 48, 62, r), gl_seg_i(48, 62, 10, 4, r), gl_seg_i(10, 4, 48, 4, r)]
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+hq_glyph_strokes_digit(code, r) @ ↑(U₀) := match (code == 48) {
+  # 0 (capsule + ⊥ cutout + slash dot)
+  true => [gl_seg_i(32, 33, 32, 67, hm_f_rat(29, 100)), gl_cut_seg_i(32, 33, 32, 67, 14), gl_dot_i(32, 50, 6)]
+  _ => match (code == 49) {
+    # 1
+    true => [gl_seg_i(16, 78, 34, 96, r), gl_seg_i(34, 96, 34, 4, r), gl_seg_i(14, 4, 54, 4, r)]
+    _ => match (code == 50) {
+      # 2
+      true => [gl_quad_i(12, 76, 34, 104, 54, 74, r), gl_seg_i(54, 74, 10, 4, r), gl_seg_i(10, 4, 56, 4, r)]
+      _ => match (code == 51) {
+        # 3
+        true => [gl_quad_i(12, 84, 54, 102, 48, 62, r), gl_seg_i(26, 52, 48, 62, r), gl_quad_i(34, 52, 62, 18, 12, 10, r)]
+        _ => match (code == 52) {
+          # 4
+          true => [gl_seg_i(44, 96, 8, 34, r), gl_seg_i(8, 34, 58, 34, r), gl_seg_i(44, 96, 44, 4, r)]
+          _ => match (code == 53) {
+            # 5
+            true => [gl_seg_i(54, 96, 14, 96, r), gl_seg_i(14, 96, 12, 56, r), gl_quad_i(12, 56, 58, 62, 52, 22, r), gl_quad_i(52, 22, 42, -2, 10, 14, r)]
+            _ => match (code == 54) {
+              # 6 (lower ring via ⊥ cutout + swept upper stem)
+              true => [gl_dot_i(32, 30, 27), gl_cut_dot_i(32, 30, 12), gl_quad_i(10, 36, 16, 88, 50, 94, r)]
+              _ => match (code == 55) {
+                # 7
+                true => [gl_seg_i(10, 96, 56, 96, r), gl_seg_i(56, 96, 22, 4, r)]
+                _ => match (code == 56) {
+                  # 8 (dual metaball disks + dual ⊥ cutouts!)
+                  true => [gl_dot_i(32, 74, 24), gl_dot_i(32, 28, 27), gl_cut_dot_i(32, 74, 10), gl_cut_dot_i(32, 28, 12)]
+                  _ => [gl_dot_i(32, 70, 27), gl_cut_dot_i(32, 70, 12), gl_quad_i(54, 64, 48, 12, 14, 6, r)]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+hq_glyph_strokes_punct_icons(code, r) @ ↑(U₀) := match (code == 32) {
+  # space
+  true => vec_new()
+  _ => match (code == 46) {
+    # .
+    true => [gl_dot_i(16, 10, 10)]
+    _ => match (code == 44) {
+      # ,
+      true => [gl_dot_i(18, 12, 9), gl_seg_i(18, 10, 10, -10, r)]
+      _ => match (code == 58) {
+        # :
+        true => [gl_dot_i(16, 64, 10), gl_dot_i(16, 16, 10)]
+        _ => match (code == 59) {
+          # ;
+          true => [gl_dot_i(18, 64, 10), gl_dot_i(18, 16, 9), gl_seg_i(18, 14, 10, -8, r)]
+          _ => match (code == 33) {
+            # !
+            true => [gl_seg_i(16, 96, 16, 32, r), gl_dot_i(16, 10, 10)]
+            _ => match (code == 63) {
+              # ?
+              true => [gl_quad_i(12, 78, 34, 104, 52, 74, r), gl_quad_i(52, 74, 50, 50, 30, 34, r), gl_dot_i(30, 10, 10)]
+              _ => match (code == 43) {
+                # +
+                true => [gl_seg_i(10, 50, 54, 50, r), gl_seg_i(32, 26, 32, 74, r)]
+                _ => match (code == 45) {
+                  # -
+                  true => [gl_seg_i(12, 50, 52, 50, r)]
+                  _ => match (code == 42) {
+                    # *
+                    true => [gl_seg_i(32, 26, 32, 78, r), gl_seg_i(12, 38, 52, 66, r), gl_seg_i(12, 66, 52, 38, r)]
+                    _ => match (code == 47) {
+                      # /
+                      true => [gl_seg_i(10, 4, 54, 96, r)]
+                      _ => match (code == 61) {
+                        # =
+                        true => [gl_seg_i(10, 64, 54, 64, r), gl_seg_i(10, 36, 54, 36, r)]
+                        _ => match (code == 40) {
+                          # (
+                          true => [gl_quad_i(42, 98, 8, 50, 42, 2, r)]
+                          _ => match (code == 41) {
+                            # )
+                            true => [gl_quad_i(16, 98, 50, 50, 16, 2, r)]
+                            _ => match (code == 91) {
+                              # [
+                              true => [gl_seg_i(42, 96, 18, 96, r), gl_seg_i(18, 96, 18, 4, r), gl_seg_i(18, 4, 42, 4, r)]
+                              _ => match (code == 93) {
+                                # ]
+                                true => [gl_seg_i(18, 96, 42, 96, r), gl_seg_i(42, 96, 42, 4, r), gl_seg_i(42, 4, 18, 4, r)]
+                                _ => match (code == 60) {
+                                  # <
+                                  true => [gl_seg_i(52, 84, 12, 50, r), gl_seg_i(12, 50, 52, 16, r)]
+                                  _ => match (code == 62) {
+                                    # >
+                                    true => [gl_seg_i(12, 84, 52, 50, r), gl_seg_i(52, 50, 12, 16, r)]
+                                    _ => match (code == 95) {
+                                      # _
+                                      true => [gl_seg_i(6, 2, 58, 2, r)]
+                                      _ => match (code == 64) {
+                                        # @ (outer spiral + inner 'a' ring with ⊥ cutout!)
+                                        true => [gl_dot_i(40, 48, 20), gl_cut_dot_i(40, 48, 8), gl_quad_i(56, 36, 78, 66, 42, 94, r), gl_quad_i(42, 94, 2, 90, 8, 44, r), gl_quad_i(8, 44, 12, 2, 62, 10, r)]
+                                        _ => match (code == 35) {
+                                          # #
+                                          true => [gl_seg_i(22, 8, 26, 92, r), gl_seg_i(42, 8, 46, 92, r), gl_seg_i(8, 64, 58, 64, r), gl_seg_i(8, 36, 58, 36, r)]
+                                          _ => match (code == 37) {
+                                            # % (slash + two ring counters with ⊥ cutouts!)
+                                            true => [gl_seg_i(10, 8, 56, 92, r), gl_dot_i(18, 78, 16), gl_cut_dot_i(18, 78, 7), gl_dot_i(48, 22, 16), gl_cut_dot_i(48, 22, 7)]
+                                            _ => match (code == 124) {
+                                              # |
+                                              true => [gl_seg_i(16, -6, 16, 100, r)]
+                                              _ => match (code == 1001) {
+                                                # ↑ Icon Send (paper plane dart)
+                                                true => [gl_seg_i(6, 50, 76, 50, r), gl_seg_i(44, 82, 76, 50, r), gl_seg_i(44, 18, 76, 50, r), gl_seg_i(6, 80, 32, 50, r), gl_seg_i(6, 20, 32, 50, r)]
+                                                _ => match (code == 1002) {
+                                                  # ↑ Icon Play (3D ring + play wedge)
+                                                  true => [gl_dot_i(42, 50, 44), gl_cut_dot_i(42, 50, 32), gl_seg_i(30, 30, 30, 70, r), gl_seg_i(30, 70, 62, 50, r), gl_seg_i(30, 30, 62, 50, r)]
+                                                  _ => match (code == 1003) {
+                                                    # ↑ Icon Pin (Capability Padlock/Pin with ⊥ keyhole cutout!)
+                                                    true => [gl_dot_i(42, 66, 30), gl_cut_dot_i(42, 66, 13), gl_seg_i(42, 42, 42, 4, r)]
+                                                    _ => match (code == 1004) {
+                                                      # ↑ Icon Sync (dual orbital ∘ curved arrows)
+                                                      true => [gl_quad_i(12, 58, 42, 104, 72, 62, r), gl_seg_i(56, 66, 72, 62, r), gl_seg_i(68, 78, 72, 62, r), gl_quad_i(72, 42, 42, -4, 12, 38, r), gl_seg_i(28, 34, 12, 38, r), gl_seg_i(16, 22, 12, 38, r)]
+                                                      _ => [gl_seg_i(12, 12, 52, 12, r), gl_seg_i(52, 12, 52, 88, r), gl_seg_i(52, 88, 12, 88, r), gl_seg_i(12, 88, 12, 12, r)]
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+hq_glyph_strokes(code, stroke_r) @ ↑(U₀) := match ((code >= 65) && (code <= 90)) {
+  true => hq_glyph_strokes_upper(code, stroke_r)
+  _ => match ((code >= 97) && (code <= 122)) {
+    true => hq_glyph_strokes_lower(code, stroke_r)
+    _ => match ((code >= 48) && (code <= 57)) {
+      true => hq_glyph_strokes_digit(code, stroke_r)
+      _ => hq_glyph_strokes_punct_icons(code, stroke_r)
+    }
+  }
+}
+
+hq_icon_strokes(name, stroke_r) @ ↑(U₀) := hq_glyph_strokes(hq_icon_code(name), stroke_r)
+
+hq_shift_strokes_x_loop(strokes, i, n, dx, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    st := hm_vget(strokes, i)
+    match st {
+      HqStroke(p0, v0, acc, r0, r1, pol) => {
+        p_sh := Quat(hq_w(p0), __f_add(hq_x(p0), dx), hq_y(p0), hq_z(p0))
+        vec_push(out, HqStroke(p_sh, v0, acc, r0, r1, pol))
+      }
+    }
+    hq_shift_strokes_x_loop(strokes, (i + 1), n, dx, out)
+  }
+}
+
+hq_layout_text_local_loop(text, i, n, cur_x, stroke_r, acc_strokes) @ ↑(U₀) := match (i >= n) {
+  true => acc_strokes
+  _ => {
+    ch := str_byte_at(text, i)
+    gs := hq_glyph_strokes(ch, stroke_r)
+    hq_shift_strokes_x_loop(gs, 0, vec_len(gs), cur_x, acc_strokes)
+    adv := hq_glyph_advance(ch, hm_f1())
+    hq_layout_text_local_loop(text, (i + 1), n, __f_add(cur_x, adv), stroke_r, acc_strokes)
+  }
+}
+
+# Lays out an entire string of procedural HQ swept glyphs and transforms into 3D SE(3) via DualQuat!
+hq_layout_text_3d(text, dq_pose, scale, stroke_r) @ ↑(U₀) := {
+  local_st := hq_layout_text_local_loop(text, 0, str_len(text), hm_f0(), stroke_r, vec_new())
+  hq_orient_strokes(local_st, dq_pose, scale)
+}
+
+hq_text_advance_loop(text, i, n, scale, acc) @ U₀ := match (i >= n) {
+  true => acc
+  _ => hq_text_advance_loop(text, (i + 1), n, scale, __f_add(acc, hq_glyph_advance(str_byte_at(text, i), scale)))
+}
+
+hq_text_advance(text, scale) @ U₀ := hq_text_advance_loop(text, 0, str_len(text), scale, hm_f0())
+
+# Rasterizes a single procedural glyph onto the z=0 observer hyperplane (w x h occupancy grid)
+hq_rasterize_strokes_row(strokes, w, h, iy, ix, xmin, xmax, ymin, ymax, out) @ ↑(U₀) := match (ix >= w) {
+  true => out
+  _ => {
+    u := hm_f_lerp(xmin, xmax, __f_div(__f_add(__f_from_i(ix), hm_f_half()), __f_from_i(w)))
+    v := hm_f_lerp(ymax, ymin, __f_div(__f_add(__f_from_i(iy), hm_f_half()), __f_from_i(h)))
+    sdf := hq_strokes_field_sdf(strokes, u, v, hm_f0())
+    bit := match __f_le(hm_f0(), sdf) {
+      true => 1
+      _ => 0
+    }
+    vec_push(out, bit)
+    hq_rasterize_strokes_row(strokes, w, h, iy, (ix + 1), xmin, xmax, ymin, ymax, out)
+  }
+}
+
+hq_rasterize_strokes_rows(strokes, w, h, iy, xmin, xmax, ymin, ymax, out) @ ↑(U₀) := match (iy >= h) {
+  true => out
+  _ => {
+    hq_rasterize_strokes_row(strokes, w, h, iy, 0, xmin, xmax, ymin, ymax, out)
+    hq_rasterize_strokes_rows(strokes, w, h, (iy + 1), xmin, xmax, ymin, ymax, out)
+  }
+}
+
+hq_rasterize_glyph_bitmap(code, w, h) @ ↑(U₀) := {
+  st := hq_glyph_strokes(code, hm_f_rat(9, 100))
+  hq_rasterize_strokes_rows(st, w, h, 0, hm_f_rat(-6, 100), hm_f_rat(92, 100), hm_f_rat(-28, 100), hm_f_rat(106, 100), vec_new())
+}
+
+# ---------------------------------------------------------------------------
+# 6. Raw W × H Bitmap Lattice Ingestion & ↑ Motif + ∘ Swept-Stroke Compression
+# ---------------------------------------------------------------------------
+
+hq_lattice_dot_radius() @ U₀ := hm_f_rat(55, 100)
+
+bmp_embed_loop(pixels, w, h, idx, total, out) @ ↑(U₀) := match (idx >= total) {
+  true => out
+  _ => {
+    ix := (idx - ((idx / w) * w))
+    iy := (idx / w)
+    on := (hm_vget(pixels, idx) > 0)
+    # Active pixel -> unit-lattice HQ dot r = 0.55; background cell -> empty sentinel r = -1.0 (field < 0 everywhere)
+    r := match on {
+      true => hq_lattice_dot_radius()
+      _ => hm_f_neg1()
+    }
+    vec_push(out, Quat(r, __f_from_i(ix), __f_from_i(iy), hm_f0()))
+    bmp_embed_loop(pixels, w, h, (idx + 1), total, out)
+  }
+}
+
+# Embeds any raw W × H bitmap into W * H HQ lattice dots (active dots have r = 0.55)
+hq_bitmap_to_dot_lattice(pixels, w, h) @ ↑(U₀) := bmp_embed_loop(pixels, w, h, 0, (w * h), vec_new())
+
+bmp_zero_vec_loop(i, n, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    vec_push(out, 0)
+    bmp_zero_vec_loop((i + 1), n, out)
+  }
+}
+
+# Measure contiguous horizontal run of uncovered 1-pixels starting at (x, y)
+bmp_hrun_len(pixels, covered, w, x, y, acc) @ U₀ := match (x >= w) {
+  true => acc
+  _ => {
+    idx := ((y * w) + x)
+    match ((hm_vget(pixels, idx) > 0) && (hm_vget(covered, idx) == 0)) {
+      true => bmp_hrun_len(pixels, covered, w, (x + 1), y, (acc + 1))
+      _ => acc
+    }
+  }
+}
+
+# Measure contiguous vertical run of uncovered 1-pixels starting at (x, y)
+bmp_vrun_len(pixels, covered, w, h, x, y, acc) @ U₀ := match (y >= h) {
+  true => acc
+  _ => {
+    idx := ((y * w) + x)
+    match ((hm_vget(pixels, idx) > 0) && (hm_vget(covered, idx) == 0)) {
+      true => bmp_vrun_len(pixels, covered, w, h, x, (y + 1), (acc + 1))
+      _ => acc
+    }
+  }
+}
+
+bmp_mark_hrun(covered, w, x, y, len, k) @ U₀ := match (k >= len) {
+  true => len
+  _ => {
+    hm_vset(covered, ((y * w) + (x + k)), 1)
+    bmp_mark_hrun(covered, w, x, y, len, (k + 1))
+  }
+}
+
+bmp_mark_vrun(covered, w, x, y, len, k) @ U₀ := match (k >= len) {
+  true => len
+  _ => {
+    hm_vset(covered, (((y + k) * w) + x), 1)
+    bmp_mark_vrun(covered, w, x, y, len, (k + 1))
+  }
+}
+
+bmp_factor_runs_loop(pixels, covered, w, h, idx, total, ox, oy, out_strokes) @ ↑(U₀) := match (idx >= total) {
+  true => out_strokes
+  _ => match ((hm_vget(pixels, idx) > 0) && (hm_vget(covered, idx) == 0)) {
+    false => bmp_factor_runs_loop(pixels, covered, w, h, (idx + 1), total, ox, oy, out_strokes)
+    true => {
+      ix := (idx - ((idx / w) * w))
+      iy := (idx / w)
+      hlen := bmp_hrun_len(pixels, covered, w, ix, iy, 0)
+      vlen := bmp_vrun_len(pixels, covered, w, h, ix, iy, 0)
+      r := hq_lattice_dot_radius()
+      match (hlen >= vlen) {
+        true => {
+          bmp_mark_hrun(covered, w, ix, iy, hlen, 0)
+          p0 := Quat(hm_f0(), __f_from_i((ix - ox)), __f_from_i((iy - oy)), hm_f0())
+          v0 := Quat(hm_f0(), __f_from_i((hlen - 1)), hm_f0(), hm_f0())
+          vec_push(out_strokes, HqStroke(p0, v0, hq_zero(), r, r, 1))
+          bmp_factor_runs_loop(pixels, covered, w, h, (idx + 1), total, ox, oy, out_strokes)
+        }
+        _ => {
+          bmp_mark_vrun(covered, w, ix, iy, vlen, 0)
+          p0 := Quat(hm_f0(), __f_from_i((ix - ox)), __f_from_i((iy - oy)), hm_f0())
+          v0 := Quat(hm_f0(), hm_f0(), __f_from_i((vlen - 1)), hm_f0())
+          vec_push(out_strokes, HqStroke(p0, v0, hq_zero(), r, r, 1))
+          bmp_factor_runs_loop(pixels, covered, w, h, (idx + 1), total, ox, oy, out_strokes)
+        }
+      }
+    }
+  }
+}
+
+# 4x4 tile bitmask extraction for ↑ Motif discovery
+bmp_tile4_mask_row(pixels, w, tx, ty, dy, dx, acc) @ U₀ := match (dx >= 4) {
+  true => acc
+  _ => {
+    bit_i := ((dy * 4) + dx)
+    on := (hm_vget(pixels, (((ty + dy) * w) + (tx + dx))) > 0)
+    add_m := match on {
+      true => __i_shl(1, bit_i)
+      _ => 0
+    }
+    bmp_tile4_mask_row(pixels, w, tx, ty, dy, (dx + 1), (acc + add_m))
+  }
+}
+
+bmp_tile4_mask_rows(pixels, w, tx, ty, dy, acc) @ U₀ := match (dy >= 4) {
+  true => acc
+  _ => {
+    row_m := bmp_tile4_mask_row(pixels, w, tx, ty, dy, 0, acc)
+    bmp_tile4_mask_rows(pixels, w, tx, ty, (dy + 1), row_m)
+  }
+}
+
+bmp_popcount16_loop(mask, b, acc) @ U₀ := match (b >= 16) {
+  true => acc
+  _ => bmp_popcount16_loop(mask, (b + 1), (acc + __i_and(__i_shr(mask, b), 1)))
+}
+
+bmp_tile4_pixels_loop(mask, i, out) @ ↑(U₀) := match (i >= 16) {
+  true => out
+  _ => {
+    vec_push(out, __i_and(__i_shr(mask, i), 1))
+    bmp_tile4_pixels_loop(mask, (i + 1), out)
+  }
+}
+
+bmp_count_tiles_x(pixels, w, ty, tx, nx_tiles, counts) @ ↑(U₀) := match (tx >= nx_tiles) {
+  true => 0
+  _ => {
+    mask := bmp_tile4_mask_rows(pixels, w, (tx * 4), (ty * 4), 0, 0)
+    # Only mint non-trivial tiles with >= 3 active dots that save MDL when repeated
+    match (bmp_popcount16_loop(mask, 0, 0) >= 3) {
+      true => {
+        k := int_to_str(mask)
+        prev := match map_has(counts, k) {
+          true => map_get(counts, k)
+          _ => 0
+        }
+        map_set(counts, k, (prev + 1))
+        0
+      }
+      _ => 0
+    }
+    bmp_count_tiles_x(pixels, w, ty, (tx + 1), nx_tiles, counts)
+  }
+}
+
+bmp_count_tiles_y(pixels, w, ty, ny_tiles, nx_tiles, counts) @ ↑(U₀) := match (ty >= ny_tiles) {
+  true => counts
+  _ => {
+    bmp_count_tiles_x(pixels, w, ty, 0, nx_tiles, counts)
+    bmp_count_tiles_y(pixels, w, (ty + 1), ny_tiles, nx_tiles, counts)
+  }
+}
+
+bmp_mark_tile4_row(covered, w, px0, py, dx) @ U₀ := match (dx >= 4) {
+  true => 0
+  _ => {
+    hm_vset(covered, ((py * w) + (px0 + dx)), 1)
+    bmp_mark_tile4_row(covered, w, px0, py, (dx + 1))
+  }
+}
+
+bmp_mark_tile4(covered, w, px0, py0, dy) @ U₀ := match (dy >= 4) {
+  true => 0
+  _ => {
+    bmp_mark_tile4_row(covered, w, px0, (py0 + dy), 0)
+    bmp_mark_tile4(covered, w, px0, py0, (dy + 1))
+  }
+}
+
+bmp_emit_motifs_x(pixels, covered, w, ty, tx, nx_tiles, counts, motif_by_key, motif_defs, motif_insts) @ ↑(U₀) := match (tx >= nx_tiles) {
+  true => 0
+  _ => {
+    px0 := (tx * 4)
+    py0 := (ty * 4)
+    mask := bmp_tile4_mask_rows(pixels, w, px0, py0, 0, 0)
+    k := int_to_str(mask)
+    cnt := match map_has(counts, k) {
+      true => map_get(counts, k)
+      _ => 0
+    }
+    # Mint ↑ tile motif only when cnt * tile_strokes > tile_strokes + cnt (guaranteed strict MDL gain: cnt >= 3 or (cnt >= 2 && strokes >= 3))
+    match (cnt >= 2) {
+      true => {
+        has_m := map_has(motif_by_key, k)
+        mid := match has_m {
+          true => map_get(motif_by_key, k)
+          _ => {
+            tpix := bmp_tile4_pixels_loop(mask, 0, vec_new())
+            tcov := bmp_zero_vec_loop(0, 16, vec_new())
+            tstrokes := bmp_factor_runs_loop(tpix, tcov, 4, 4, 0, 16, 0, 0, vec_new())
+            match ((cnt * vec_len(tstrokes)) > (vec_len(tstrokes) + cnt)) {
+              true => {
+                new_id := vec_len(motif_defs)
+                vec_push(motif_defs, HqMotifDef(new_id, mask, tstrokes))
+                map_set(motif_by_key, k, new_id)
+                new_id
+              }
+              _ => {
+                map_set(motif_by_key, k, -1)
+                -1
+              }
+            }
+          }
+        }
+        match (mid >= 0) {
+          true => {
+            vec_push(motif_insts, HqMotifInst(mid, px0, py0))
+            bmp_mark_tile4(covered, w, px0, py0, 0)
+            0
+          }
+          _ => 0
+        }
+      }
+      _ => 0
+    }
+    bmp_emit_motifs_x(pixels, covered, w, ty, (tx + 1), nx_tiles, counts, motif_by_key, motif_defs, motif_insts)
+  }
+}
+
+bmp_emit_motifs_y(pixels, covered, w, ty, ny_tiles, nx_tiles, counts, motif_by_key, motif_defs, motif_insts) @ ↑(U₀) := match (ty >= ny_tiles) {
+  true => 0
+  _ => {
+    bmp_emit_motifs_x(pixels, covered, w, ty, 0, nx_tiles, counts, motif_by_key, motif_defs, motif_insts)
+    bmp_emit_motifs_y(pixels, covered, w, (ty + 1), ny_tiles, nx_tiles, counts, motif_by_key, motif_defs, motif_insts)
+  }
+}
+
+bmp_sum_motif_def_strokes(defs, i, n, acc) @ U₀ := match (i >= n) {
+  true => acc
+  _ => match hm_vget(defs, i) {
+    HqMotifDef(_, _, st) => bmp_sum_motif_def_strokes(defs, (i + 1), n, (acc + vec_len(st)))
+  }
+}
+
+# Factors a W × H bitmap into minted ↑ 4x4 motifs + swept ∘ HQ strokes
+hq_compress_dot_lattice(pixels, w, h) @ ↑(U₀) := {
+  total := (w * h)
+  covered := bmp_zero_vec_loop(0, total, vec_new())
+  nx_tiles := (w / 4)
+  ny_tiles := (h / 4)
+  counts := bmp_count_tiles_y(pixels, w, 0, ny_tiles, nx_tiles, map_new())
+  motif_defs := vec_new()
+  motif_insts := vec_new()
+  bmp_emit_motifs_y(pixels, covered, w, 0, ny_tiles, nx_tiles, counts, map_new(), motif_defs, motif_insts)
+  res_strokes := bmp_factor_runs_loop(pixels, covered, w, h, 0, total, 0, 0, vec_new())
+  def_strokes := bmp_sum_motif_def_strokes(motif_defs, 0, vec_len(motif_defs), 0)
+  prim_cnt := ((def_strokes + vec_len(motif_insts)) + vec_len(res_strokes))
+  HqCompressedLattice(w, h, total, motif_defs, motif_insts, res_strokes, prim_cnt)
+}
+
+hq_compressed_primitive_count(comp) @ U₀ := match comp {
+  HqCompressedLattice(_, _, _, _, _, _, cnt) => cnt
+}
+
+hq_compressed_motif_count(comp) @ U₀ := match comp {
+  HqCompressedLattice(_, _, _, defs, _, _, _) => vec_len(defs)
+}
+
+hq_compressed_inst_count(comp) @ U₀ := match comp {
+  HqCompressedLattice(_, _, _, _, insts, _, _) => vec_len(insts)
+}
+
+bmp_eval_motifs_at(defs, insts, i, n, px, py, best) @ U₀ := match (i >= n) {
+  true => best
+  _ => match hm_vget(insts, i) {
+    HqMotifInst(mid, ox, oy) => {
+      lx := __f_sub(px, __f_from_i(ox))
+      ly := __f_sub(py, __f_from_i(oy))
+      # Quick 4x4 AABB cull before evaluating motif's internal swept HQ strokes
+      in_box := (((__f_le(hm_f_neg1(), lx) && __f_le(lx, hm_f_int(4))) && __f_le(hm_f_neg1(), ly)) && __f_le(ly, hm_f_int(4)))
+      v := match in_box {
+        true => match hm_vget(defs, mid) {
+          HqMotifDef(_, _, st) => hq_strokes_field_sdf(st, lx, ly, hm_f0())
+        }
+        _ => __f_from_i(-1000)
+      }
+      bmp_eval_motifs_at(defs, insts, (i + 1), n, px, py, hm_f_max(best, v))
+    }
+  }
+}
+
+# Evaluates the continuous compressed HQ dot/stroke field at any 2D hyperplane coordinate (px, py)
+hq_eval_compressed_sdf(comp, px, py) @ U₀ := match comp {
+  HqCompressedLattice(_, _, _, defs, insts, res_strokes, _) => {
+    v_res := hq_strokes_field_sdf(res_strokes, px, py, hm_f0())
+    bmp_eval_motifs_at(defs, insts, 0, vec_len(insts), px, py, v_res)
+  }
+}
+
+bmp_decompress_loop(comp, w, h, idx, total, out) @ ↑(U₀) := match (idx >= total) {
+  true => out
+  _ => {
+    ix := (idx - ((idx / w) * w))
+    iy := (idx / w)
+    sdf := hq_eval_compressed_sdf(comp, __f_from_i(ix), __f_from_i(iy))
+    bit := match __f_le(hm_f0(), sdf) {
+      true => 1
+      _ => 0
+    }
+    vec_push(out, bit)
+    bmp_decompress_loop(comp, w, h, (idx + 1), total, out)
+  }
+}
+
+# Reconstructs the W × H occupancy grid losslessly from continuous HQ swept-stroke + ↑ motif evaluation
+hq_decompress_dot_field(comp) @ ↑(U₀) := match comp {
+  HqCompressedLattice(w, h, total, _, _, _, _) => bmp_decompress_loop(comp, w, h, 0, total, vec_new())
+}
+
+# ---------------------------------------------------------------------------
+# 7. Codimension-1 Hyperplane Projector (dot4(n, q) = c)
+#    Analytic ray-dot / ray-stroke / ray-CSG intersection + ∇𝒩_ds2 Lambertian shading
+#    Outputs:
+#      1) 2x4 Unicode Braille (U+2800..U+28FF) + 24-bit ANSI truecolor canvas
+#      2) Structured JSON wire 1-jet hyperplane frame
+# ---------------------------------------------------------------------------
+
+hq_hyperplane_eval(plane_n, plane_c, q) @ U₀ := __f_sub(hq_dot4(plane_n, q), plane_c)
+
+hq_color_r(c) @ U₀ := match c {
+  HqColor(r, _, _) => r
+}
+
+hq_color_g(c) @ U₀ := match c {
+  HqColor(_, g, _) => g
+}
+
+hq_color_b(c) @ U₀ := match c {
+  HqColor(_, _, b) => b
+}
+
+# Ray along observer hyperplane (u, v) intersecting a 3D dot Quat(r, cx, cy, cz):
+# Returns [hit_flag (1/0), z_hit, nx, ny, nz]
+proj_hit_dot_uv(q_dot, u, v, cam_z, persp) @ ↑(U₀) := match q_dot {
+  Quat(r, cx, cy, cz) => match __f_le(r, hm_f0()) {
+    true => [0, hm_f0(), hm_f0(), hm_f0(), hm_f1()]
+    _ => {
+      # Perspective focal scaling onto plane z=0 from cam_z when persp == true
+      scale_p := match persp {
+        true => {
+          denom := hm_f_max(hm_f_rat(5, 10), __f_sub(cam_z, cz))
+          __f_div(cam_z, denom)
+        }
+        _ => hm_f1()
+      }
+      cx_p := __f_mul(cx, scale_p)
+      cy_p := __f_mul(cy, scale_p)
+      r_p := __f_mul(r, scale_p)
+      dx := __f_sub(u, cx_p)
+      dy := __f_sub(v, cy_p)
+      rem := __f_sub(__f_mul(r_p, r_p), __f_add(__f_mul(dx, dx), __f_mul(dy, dy)))
+      match __f_lt(rem, hm_f0()) {
+        true => [0, hm_f0(), hm_f0(), hm_f0(), hm_f1()]
+        _ => {
+          dz := __f_sqrt(rem)
+          inv_r := __f_div(hm_f1(), r_p)
+          [1, __f_add(cz, dz), __f_mul(dx, inv_r), __f_mul(dy, inv_r), __f_mul(dz, inv_r)]
+        }
+      }
+    }
+  }
+}
+
+# Ray intersection with a ⊥ CSG cutout dot (base_dot \ hole_dot)
+proj_hit_cutout_uv(base_dot, hole_dot, u, v, cam_z, persp) @ ↑(U₀) := {
+  hb := proj_hit_dot_uv(base_dot, u, v, cam_z, persp)
+  match (hm_vget(hb, 0) == 0) {
+    true => hb
+    _ => {
+      hh := proj_hit_dot_uv(hole_dot, u, v, cam_z, persp)
+      match (hm_vget(hh, 0) == 0) {
+        true => hb
+        _ => {
+          zb_front := hm_vget(hb, 1)
+          zb_c := hq_z(base_dot)
+          dz_b := __f_sub(zb_front, zb_c)
+          zb_back := __f_sub(zb_c, dz_b)
+          zh_front := hm_vget(hh, 1)
+          zh_c := hq_z(hole_dot)
+          dz_h := __f_sub(zh_front, zh_c)
+          zh_back := __f_sub(zh_c, dz_h)
+          # If base front is strictly in front of hole front, outer shell is visible!
+          match __f_lt(zh_front, zb_front) {
+            true => hb
+            _ => match __f_lt(zb_back, zh_back) {
+              # Inner back wall of the ⊥ cavity is visible with inverted hole normal!
+              true => [1, zh_back, __f_neg(hm_vget(hh, 2)), __f_neg(hm_vget(hh, 3)), hm_f_abs(hm_vget(hh, 4))]
+              # Complete through-hole punched clean through!
+              _ => [0, hm_f0(), hm_f0(), hm_f0(), hm_f1()]
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# Ray intersection with a 2D-projected 3D capsule segment A->B
+proj_hit_seg_uv(ax, ay, az, ra, bx, by, bz, rb, u, v, cam_z, persp) @ ↑(U₀) := {
+  sa := match persp {
+    true => __f_div(cam_z, hm_f_max(hm_f_rat(5, 10), __f_sub(cam_z, az)))
+    _ => hm_f1()
+  }
+  sb := match persp {
+    true => __f_div(cam_z, hm_f_max(hm_f_rat(5, 10), __f_sub(cam_z, bz)))
+    _ => hm_f1()
+  }
+  axp := __f_mul(ax, sa)
+  ayp := __f_mul(ay, sa)
+  rap := __f_mul(ra, sa)
+  bxp := __f_mul(bx, sb)
+  byp := __f_mul(by, sb)
+  rbp := __f_mul(rb, sb)
+  abx := __f_sub(bxp, axp)
+  aby := __f_sub(byp, ayp)
+  apx := __f_sub(u, axp)
+  apy := __f_sub(v, ayp)
+  ab2 := __f_add(__f_mul(abx, abx), __f_mul(aby, aby))
+  t := match __f_lt(ab2, hm_eps15()) {
+    true => hm_f0()
+    _ => hm_f_clamp(__f_div(__f_add(__f_mul(apx, abx), __f_mul(apy, aby)), ab2), hm_f0(), hm_f1())
+  }
+  cx := __f_add(axp, __f_mul(abx, t))
+  cy := __f_add(ayp, __f_mul(aby, t))
+  cz := hm_f_lerp(az, bz, t)
+  rp := hm_f_lerp(rap, rbp, t)
+  match __f_le(rp, hm_eps12()) {
+    true => [0, hm_f0(), hm_f0(), hm_f0(), hm_f1()]
+    _ => {
+      dx := __f_sub(u, cx)
+      dy := __f_sub(v, cy)
+      rem := __f_sub(__f_mul(rp, rp), __f_add(__f_mul(dx, dx), __f_mul(dy, dy)))
+      match __f_lt(rem, hm_f0()) {
+        true => [0, hm_f0(), hm_f0(), hm_f0(), hm_f1()]
+        _ => {
+          dz := __f_sqrt(rem)
+          inv_r := __f_div(hm_f1(), rp)
+          [1, __f_add(cz, dz), __f_mul(dx, inv_r), __f_mul(dy, inv_r), __f_mul(dz, inv_r)]
+        }
+      }
+    }
+  }
+}
+
+proj_hit_stroke_subdiv(st, u, v, cam_z, persp, i, n_seg, best) @ ↑(U₀) := match (i >= n_seg) {
+  true => best
+  _ => {
+    s0 := __f_div(__f_from_i(i), __f_from_i(n_seg))
+    s1 := __f_div(__f_from_i((i + 1)), __f_from_i(n_seg))
+    cand := proj_hit_seg_uv(
+      hq_stroke_pos_x(st, s0), hq_stroke_pos_y(st, s0), hq_stroke_pos_z(st, s0), hq_stroke_rad(st, s0),
+      hq_stroke_pos_x(st, s1), hq_stroke_pos_y(st, s1), hq_stroke_pos_z(st, s1), hq_stroke_rad(st, s1),
+      u, v, cam_z, persp
+    )
+    next_b := match (hm_vget(cand, 0) == 1) {
+      true => match ((hm_vget(best, 0) == 0) || __f_lt(hm_vget(best, 1), hm_vget(cand, 1))) {
+        true => cand
+        _ => best
+      }
+      _ => best
+    }
+    proj_hit_stroke_subdiv(st, u, v, cam_z, persp, (i + 1), n_seg, next_b)
+  }
+}
+
+proj_hit_stroke_uv(st, u, v, cam_z, persp) @ ↑(U₀) := match st {
+  HqStroke(p0, v0, acc, r0, r1, _) => {
+    acc2 := hq_vec_norm_sq(acc)
+    match __f_lt(acc2, hm_eps12()) {
+      true => proj_hit_seg_uv(
+        hq_x(p0), hq_y(p0), hq_z(p0), r0,
+        __f_add(hq_x(p0), hq_x(v0)), __f_add(hq_y(p0), hq_y(v0)), __f_add(hq_z(p0), hq_z(v0)), r1,
+        u, v, cam_z, persp
+      )
+      _ => proj_hit_stroke_subdiv(st, u, v, cam_z, persp, 0, 5, [0, hm_f0(), hm_f0(), hm_f0(), hm_f1()])
+    }
+  }
+}
+
+proj_hit_stroke_group_loop(strokes, i, n, u, v, cam_z, persp, best_add, cut_hit) @ ↑(U₀) := match (i >= n) {
+  true => match (cut_hit == 1) {
+    true => [0, hm_f0(), hm_f0(), hm_f0(), hm_f1()]
+    _ => best_add
+  }
+  _ => {
+    st := hm_vget(strokes, i)
+    h := proj_hit_stroke_uv(st, u, v, cam_z, persp)
+    match (hm_vget(h, 0) == 1) {
+      false => proj_hit_stroke_group_loop(strokes, (i + 1), n, u, v, cam_z, persp, best_add, cut_hit)
+      true => match (hq_stroke_pol(st) < 0) {
+        true => proj_hit_stroke_group_loop(strokes, (i + 1), n, u, v, cam_z, persp, best_add, 1)
+        _ => {
+          nb := match ((hm_vget(best_add, 0) == 0) || __f_lt(hm_vget(best_add, 1), hm_vget(h, 1))) {
+            true => h
+            _ => best_add
+          }
+          proj_hit_stroke_group_loop(strokes, (i + 1), n, u, v, cam_z, persp, nb, cut_hit)
+        }
+      }
+    }
+  }
+}
+
+# Pre-orient PrimGlyphGroup strokes once per frame before subpixel rasterization!
+enum PreparedPrim {
+  PrepDot(q_dot, color)
+  PrepCutout(base_dot, hole_dot, color)
+  PrepStroke(st, color)
+  PrepGroup(strokes, xmin, xmax, ymin, ymax, color)
+}
+
+proj_strokes_bounds_loop(strokes, i, n, x0, x1, y0, y1) @ U₀ := match (i >= n) {
+  true => hm_f0()
+  _ => hm_f0()
+}
+
+proj_group_bbox(strokes, i, n, xmin, xmax, ymin, ymax) @ ↑(U₀) := match (i >= n) {
+  true => [xmin, xmax, ymin, ymax]
+  _ => {
+    st := hm_vget(strokes, i)
+    rmax := __f_mul(hm_f_max(hq_stroke_rad(st, hm_f0()), hq_stroke_rad(st, hm_f1())), hm_f2())
+    x_a := hq_stroke_pos_x(st, hm_f0())
+    y_a := hq_stroke_pos_y(st, hm_f0())
+    x_m := hq_stroke_pos_x(st, hm_f_half())
+    y_m := hq_stroke_pos_y(st, hm_f_half())
+    x_b := hq_stroke_pos_x(st, hm_f1())
+    y_b := hq_stroke_pos_y(st, hm_f1())
+    lo_x := __f_sub(hm_f_min(x_a, hm_f_min(x_m, x_b)), rmax)
+    hi_x := __f_add(hm_f_max(x_a, hm_f_max(x_m, x_b)), rmax)
+    lo_y := __f_sub(hm_f_min(y_a, hm_f_min(y_m, y_b)), rmax)
+    hi_y := __f_add(hm_f_max(y_a, hm_f_max(y_m, y_b)), rmax)
+    proj_group_bbox(strokes, (i + 1), n, hm_f_min(xmin, lo_x), hm_f_max(xmax, hi_x), hm_f_min(ymin, lo_y), hm_f_max(ymax, hi_y))
+  }
+}
+
+proj_prepare_prims_loop(prims, i, n, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    p := hm_vget(prims, i)
+    match p {
+      PrimDot(_, q_dot, col, _) => {
+        vec_push(out, PrepDot(q_dot, col))
+        0
+      }
+      PrimCutoutDot(_, b_dot, h_dot, col) => {
+        vec_push(out, PrepCutout(b_dot, h_dot, col))
+        0
+      }
+      PrimStroke(_, st, col) => {
+        vec_push(out, PrepStroke(st, col))
+        0
+      }
+      PrimGlyphGroup(_, strokes, pose_dq, sc, col) => {
+        ost := hq_orient_strokes(strokes, pose_dq, sc)
+        bb := proj_group_bbox(ost, 0, vec_len(ost), hm_f_int(100000), hm_f_int(-100000), hm_f_int(100000), hm_f_int(-100000))
+        vec_push(out, PrepGroup(ost, __f_sub(hm_vget(bb, 0), hm_f1()), __f_add(hm_vget(bb, 1), hm_f1()), __f_sub(hm_vget(bb, 2), hm_f1()), __f_add(hm_vget(bb, 3), hm_f1()), col))
+        0
+      }
+    }
+    proj_prepare_prims_loop(prims, (i + 1), n, out)
+  }
+}
+
+# Analytic Lambertian + rim shading from ∇𝒩_ds2 normal (nx, ny, nz)
+proj_shade_rgb(col, nx, ny, nz) @ ↑(U₀) := {
+  # Normalized key light L = (0.4472, 0.5466, 0.7080)
+  lx := hm_f_rat(4472, 10000)
+  ly := hm_f_rat(5466, 10000)
+  lz := hm_f_rat(7080, 10000)
+  ndotl := hm_f_max(hm_f0(), __f_add(__f_add(__f_mul(nx, lx), __f_mul(ny, ly)), __f_mul(nz, lz)))
+  nz_pos := hm_f_max(hm_f0(), nz)
+  spec := hm_f_sq(hm_f_sq(nz_pos))
+  inten := hm_f_clamp(__f_add(__f_add(hm_f_rat(26, 100), __f_mul(hm_f_rat(68, 100), ndotl)), __f_mul(hm_f_rat(20, 100), spec)), hm_f_rat(18, 100), hm_f_rat(118, 100))
+  rr := __f_to_i(hm_f_clamp(__f_mul(__f_from_i(hq_color_r(col)), inten), hm_f0(), hm_f_int(255)))
+  gg := __f_to_i(hm_f_clamp(__f_mul(__f_from_i(hq_color_g(col)), inten), hm_f0(), hm_f_int(255)))
+  bb := __f_to_i(hm_f_clamp(__f_mul(__f_from_i(hq_color_b(col)), inten), hm_f0(), hm_f_int(255)))
+  [rr, gg, bb]
+}
+
+proj_trace_prims_loop(pprims, i, n, u, v, cam_z, persp, best_hit, best_col) @ ↑(U₀) := match (i >= n) {
+  true => match (hm_vget(best_hit, 0) == 0) {
+    true => [0, 0, 0, 0]
+    _ => {
+      rgb := proj_shade_rgb(best_col, hm_vget(best_hit, 2), hm_vget(best_hit, 3), hm_vget(best_hit, 4))
+      [1, hm_vget(rgb, 0), hm_vget(rgb, 1), hm_vget(rgb, 2)]
+    }
+  }
+  _ => {
+    pp := hm_vget(pprims, i)
+    cand := match pp {
+      PrepDot(qd, _) => proj_hit_dot_uv(qd, u, v, cam_z, persp)
+      PrepCutout(bd, hd, _) => proj_hit_cutout_uv(bd, hd, u, v, cam_z, persp)
+      PrepStroke(st, _) => proj_hit_stroke_uv(st, u, v, cam_z, persp)
+      PrepGroup(ost, x0, x1, y0, y1, _) => {
+        in_bb := (((__f_le(x0, u) && __f_le(u, x1)) && __f_le(y0, v)) && __f_le(v, y1))
+        match in_bb {
+          true => proj_hit_stroke_group_loop(ost, 0, vec_len(ost), u, v, cam_z, persp, [0, hm_f0(), hm_f0(), hm_f0(), hm_f1()], 0)
+          _ => [0, hm_f0(), hm_f0(), hm_f0(), hm_f1()]
+        }
+      }
+    }
+    pcol := match pp {
+      PrepDot(_, c) => c
+      PrepCutout(_, _, c) => c
+      PrepStroke(_, c) => c
+      PrepGroup(_, _, _, _, _, c) => c
+    }
+    take := match (hm_vget(cand, 0) == 1) {
+      true => ((hm_vget(best_hit, 0) == 0) || __f_lt(hm_vget(best_hit, 1), hm_vget(cand, 1)))
+      _ => false
+    }
+    match take {
+      true => proj_trace_prims_loop(pprims, (i + 1), n, u, v, cam_z, persp, cand, pcol)
+      _ => proj_trace_prims_loop(pprims, (i + 1), n, u, v, cam_z, persp, best_hit, best_col)
+    }
+  }
+}
+
+# Unicode Braille U+2800 + mask (0..255) encoded directly to 3-byte UTF-8
+proj_braille_utf8(mask) @ ↑(U₀) := {
+  code := (10240 + __i_and(mask, 255))
+  b0 := 226
+  b1 := (128 + __i_and(__i_shr(code, 6), 63))
+  b2 := (128 + __i_and(code, 63))
+  ((str_from_byte(b0) + str_from_byte(b1)) + str_from_byte(b2))
+}
+
+proj_braille_bit(dx, dy) @ U₀ := match (dx == 0) {
+  true => match (dy == 0) {
+    true => 1
+    _ => match (dy == 1) {
+      true => 2
+      _ => match (dy == 2) {
+        true => 4
+        _ => 64
+      }
+    }
+  }
+  _ => match (dy == 0) {
+    true => 8
+    _ => match (dy == 1) {
+      true => 16
+      _ => match (dy == 2) {
+        true => 32
+        _ => 128
+      }
+    }
+  }
+}
+
+proj_cell_subpixels(pprims, n_prims, cam_z, persp, col, row, sub_w, sub_h, xmin, xmax, ymin, ymax, idx, mask, lit, sr, sg, sb) @ ↑(U₀) := match (idx >= 8) {
+  true => [mask, lit, sr, sg, sb]
+  _ => {
+    dx := __i_and(idx, 1)
+    dy := __i_shr(idx, 1)
+    sx := ((col * 2) + dx)
+    sy := ((row * 4) + dy)
+    u := hm_f_lerp(xmin, xmax, __f_div(__f_add(__f_from_i(sx), hm_f_half()), __f_from_i(sub_w)))
+    v := hm_f_lerp(ymax, ymin, __f_div(__f_add(__f_from_i(sy), hm_f_half()), __f_from_i(sub_h)))
+    px := proj_trace_prims_loop(pprims, 0, n_prims, u, v, cam_z, persp, [0, hm_f0(), hm_f0(), hm_f0(), hm_f1()], HqColor(0, 0, 0))
+    match (hm_vget(px, 0) == 1) {
+      true => {
+        bit := proj_braille_bit(dx, dy)
+        proj_cell_subpixels(pprims, n_prims, cam_z, persp, col, row, sub_w, sub_h, xmin, xmax, ymin, ymax, (idx + 1), (mask + bit), (lit + 1), (sr + hm_vget(px, 1)), (sg + hm_vget(px, 2)), (sb + hm_vget(px, 3)))
+      }
+      _ => proj_cell_subpixels(pprims, n_prims, cam_z, persp, col, row, sub_w, sub_h, xmin, xmax, ymin, ymax, (idx + 1), mask, lit, sr, sg, sb)
+    }
+  }
+}
+
+proj_ansi_esc() @ ↑(U₀) := str_from_byte(27)
+
+proj_render_row_cols(pprims, n_prims, cam_z, persp, col, cols, row, sub_w, sub_h, xmin, xmax, ymin, ymax, esc, row_chunks) @ ↑(U₀) := match (col >= cols) {
+  true => row_chunks
+  _ => {
+    cell := proj_cell_subpixels(pprims, n_prims, cam_z, persp, col, row, sub_w, sub_h, xmin, xmax, ymin, ymax, 0, 0, 0, 0, 0, 0)
+    mask := hm_vget(cell, 0)
+    lit := hm_vget(cell, 1)
+    ch_str := match (lit == 0) {
+      true => ((esc + "[38;2;32;40;58m") + proj_braille_utf8(0))
+      _ => {
+        ar := (hm_vget(cell, 2) / lit)
+        ag := (hm_vget(cell, 3) / lit)
+        ab := (hm_vget(cell, 4) / lit)
+        ((((((((esc + "[38;2;") + int_to_str(ar)) + ";") + int_to_str(ag)) + ";") + int_to_str(ab)) + "m") + proj_braille_utf8(mask))
+      }
+    }
+    vec_push(row_chunks, ch_str)
+    proj_render_row_cols(pprims, n_prims, cam_z, persp, (col + 1), cols, row, sub_w, sub_h, xmin, xmax, ymin, ymax, esc, row_chunks)
+  }
+}
+
+proj_join_vec(v, lo, hi) @ ↑(U₀) := match (lo >= hi) {
+  true => ""
+  _ => match ((lo + 1) == hi) {
+    true => hm_vget(v, lo)
+    _ => {
+      mid := ((lo + hi) / 2)
+      (proj_join_vec(v, lo, mid) + proj_join_vec(v, mid, hi))
+    }
+  }
+}
+
+proj_render_rows(pprims, n_prims, cam_z, persp, row, rows, cols, sub_w, sub_h, xmin, xmax, ymin, ymax, esc, lines) @ ↑(U₀) := match (row >= rows) {
+  true => lines
+  _ => {
+    rchunks := proj_render_row_cols(pprims, n_prims, cam_z, persp, 0, cols, row, sub_w, sub_h, xmin, xmax, ymin, ymax, esc, vec_new())
+    line := (((esc + "[48;2;10;14;24m") + proj_join_vec(rchunks, 0, vec_len(rchunks))) + (esc + "[0m\n"))
+    vec_push(lines, line)
+    proj_render_rows(pprims, n_prims, cam_z, persp, (row + 1), rows, cols, sub_w, sub_h, xmin, xmax, ymin, ymax, esc, lines)
+  }
+}
+
+# 1) High-resolution 2x4 Unicode Braille (U+2800..U+28FF) + 24-bit ANSI truecolor hyperplane projector
+render_hyperplane_braille_ansi(scene, cols, rows, xmin, xmax, ymin, ymax) @ ↑(U₀) := match scene {
+  HqHyperplaneScene(_, _, cam_z, persp, prims) => {
+    pprims := proj_prepare_prims_loop(prims, 0, vec_len(prims), vec_new())
+    sub_w := (cols * 2)
+    sub_h := (rows * 4)
+    esc := proj_ansi_esc()
+    lines := proj_render_rows(pprims, vec_len(pprims), cam_z, persp, 0, rows, cols, sub_w, sub_h, xmin, xmax, ymin, ymax, esc, vec_new())
+    proj_join_vec(lines, 0, vec_len(lines))
+  }
+}
+
+# JSON serializers for wire 1-jet hyperplane frames
+hq_json_quat(q) @ ↑(U₀) := match q {
+  Quat(w, x, y, z) => (((((((("[" + hm_f_str4(w)) + ",") + hm_f_str4(x)) + ",") + hm_f_str4(y)) + ",") + hm_f_str4(z)) + "]")
+}
+
+hq_json_color(c) @ ↑(U₀) := match c {
+  HqColor(r, g, b) => (((((("[" + int_to_str(r)) + ",") + int_to_str(g)) + ",") + int_to_str(b)) + "]")
+}
+
+hq_json_join(parts) @ ↑(U₀) := proj_join_vec(parts, 0, vec_len(parts))
+
+hq_json_stroke(st) @ ↑(U₀) := match st {
+  HqStroke(p0, v0, acc, r0, r1, pol) => hq_json_join([
+    "{\"p0\":", hq_json_quat(p0),
+    ",\"v0\":[", hm_f_str4(hq_x(v0)), ",", hm_f_str4(hq_y(v0)), ",", hm_f_str4(hq_z(v0)),
+    "],\"acc\":[", hm_f_str4(hq_x(acc)), ",", hm_f_str4(hq_y(acc)), ",", hm_f_str4(hq_z(acc)),
+    "],\"r0\":", hm_f_str4(r0),
+    ",\"r1\":", hm_f_str4(r1),
+    ",\"pol\":", int_to_str(pol), "}"
+  ])
+}
+
+hq_json_strokes_loop(strokes, i, n, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    sep := match (i == 0) {
+      true => ""
+      _ => ","
+    }
+    vec_push(out, (sep + hq_json_stroke(hm_vget(strokes, i))))
+    hq_json_strokes_loop(strokes, (i + 1), n, out)
+  }
+}
+
+hq_json_prim(p) @ ↑(U₀) := match p {
+  PrimDot(nid, qd, col, bk) => (((((((("{\"kind\":\"dot\",\"id\":" + int_to_str(nid)) + ",\"q\":") + hq_json_quat(qd)) + ",\"color\":") + hq_json_color(col)) + ",\"k\":") + hm_f_str3(bk)) + "}")
+  PrimCutoutDot(nid, bd, hd, col) => (((((((("{\"kind\":\"cutout\",\"id\":" + int_to_str(nid)) + ",\"base\":") + hq_json_quat(bd)) + ",\"hole\":") + hq_json_quat(hd)) + ",\"color\":") + hq_json_color(col)) + "}")
+  PrimStroke(nid, st, col) => (((((("{\"kind\":\"stroke\",\"id\":" + int_to_str(nid)) + ",\"stroke\":") + hq_json_stroke(st)) + ",\"color\":") + hq_json_color(col)) + "}")
+  PrimGlyphGroup(nid, strokes, pose_dq, sc, col) => {
+    ost := hq_orient_strokes(strokes, pose_dq, sc)
+    s_chunks := hq_json_strokes_loop(ost, 0, vec_len(ost), vec_new())
+    s_arr := (("[" + proj_join_vec(s_chunks, 0, vec_len(s_chunks))) + "]")
+    (((((("{\"kind\":\"glyphs\",\"id\":" + int_to_str(nid)) + ",\"strokes\":") + s_arr) + ",\"color\":") + hq_json_color(col)) + "}")
+  }
+}
+
+hq_json_prims_loop(prims, i, n, out) @ ↑(U₀) := match (i >= n) {
+  true => out
+  _ => {
+    sep := match (i == 0) {
+      true => ""
+      _ => ","
+    }
+    vec_push(out, (sep + hq_json_prim(hm_vget(prims, i))))
+    hq_json_prims_loop(prims, (i + 1), n, out)
+  }
+}
+
+# 2) Structured JSON wire 1-jet hyperplane frame
+render_hyperplane_wire_json(scene, extra_json_kv) @ ↑(U₀) := match scene {
+  HqHyperplaneScene(plane_n, plane_c, cam_z, persp, prims) => {
+    p_chunks := hq_json_prims_loop(prims, 0, vec_len(prims), vec_new())
+    p_arr := (("[" + proj_join_vec(p_chunks, 0, vec_len(p_chunks))) + "]")
+    p_flag := match persp {
+      true => "true"
+      _ => "false"
+    }
+    tail := match (str_len(extra_json_kv) > 0) {
+      true => ("," + extra_json_kv)
+      _ => ""
+    }
+    hq_json_join([
+      "{\"hyperplane\":{\"n\":", hq_json_quat(plane_n),
+      ",\"c\":", hm_f_str4(plane_c),
+      ",\"cam_z\":", hm_f_str3(cam_z),
+      ",\"perspective\":", p_flag,
+      "},\"prims\":", p_arr,
+      tail, "}"
+    ])
+  }
+}

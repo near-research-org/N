@@ -1,0 +1,524 @@
+# Generalized Futamura Projections
+#
+# Software verification, language semantics, and target compilation have
+# historically floated mid-air across disconnected runtimes: high-level type
+# systems, interpreters, operating-system sandboxes, and virtualized hosts
+# assert local rules while leaving lower layers unspecified, letting underlying
+# faults and version drift leak upward and forcing every executable, command
+# shell, or application guest to hardcode external I/O wires by hand. Inside the
+# unique zero-axiom universe of Modified Hilbert's Second Problem, resolving
+# Generalized Futamura Projections over (⊤_0, ⊥, ⊗, ∘, ↑, ▸) and 4D HQ models
+# every execution stack as a dynamic, inductive ∘-composition tower of polarized
+# Chu hosts H_0 -> H_1 -> ... -> H_k, deriving static verification, target
+# lowering, and live boundary wiring mechanically from H_0 with zero auxiliary
+# language axioms.
+#
+# Four proved laws govern grounded host towers. First, inductive base grounding
+# proves that folding M_k ∘ ... ∘ M_1 is sound if and only if anchored at a
+# formalized base host H_0 (bare-metal semantics or a ▸-sealed boundary cut);
+# rules floating at j > 0 leave an uncertified fault channel underneath. Second,
+# host-IO stratification keeps all domain logic in pure U_0 with zero I/O,
+# confining every ↑-stratified I/O interaction to specializing a pure U_0 guest
+# onto a host H_k across any dimensional slice of 4D HQ, unifying 1D stream
+# command hosts (under Generalized Shannon Source Coding and one-hole
+# continuations), 3D hyperplane hosts (under Modified Hypermedia), bare-metal
+# buses, kernel-ABI executables, and remote protocol hosts. Third,
+# negative-boundary self-wiring replaces static whitelists with unforgeable
+# Chu - exclusion ceilings (Cap_k <= ... <= Cap_0): no guest can escape its
+# spawning host's excluded capabilities, while every unexcluded channel is
+# dynamically probed inside bracketed CAP sandboxes, identified up to
+# isomorphism via Yoneda bisimulation, healed on - refutations, and ▸-sealed
+# into live ∘-wired adapters. Fourth, contravariant fault folding and
+# ↑-quotiented Futamura specialization pull H_0 traps upward
+# (<Interp_i(p), r> = <p, Interp_i*(r)>) into zero-axiom static checks across
+# ▸-bounded Pi^0_1 envelopes or ↑ invariants while ▸-sealing Chu equivalence
+# classes at each rung, collapsing O(c^k) interpreter blowup to O(1) per
+# operation.
+
+use "verified_model/FTN.n"
+use "language/AST.n"
+use "compiler/CAP.n"
+use "hypermedia/HATEOAS.n"
+
+space Futamura_Host_Tower_HQ(stage 11) {
+  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
+  reflect ref_hq_sink from FTN_V2_HQ_Spine.ftn2_lyap_sink_sos
+  reflect ref_shannon_lift from Shannon_Projection_HQ.lift_sharing_savings_sos
+  reflect ref_hm_hyp_pos from Hypermedia_HQ_Hyperplane_Spine.hm_hyperplane_pos_shift_sos
+  reflect ref_hm_hyp_neg from Hypermedia_HQ_Hyperplane_Spine.hm_hyperplane_neg_shift_sos
+  reflect ref_hm_hyp_zero from Hypermedia_HQ_Hyperplane_Spine.hm_hyperplane_boundary_zero
+  reflect ref_hm_lyap from Hypermedia_HQ_Hyperplane_Spine.hm_lyap_contraction_sos
+
+  var q : HQ
+  var p : HQ
+  var n : HQ
+  var q0 : HQ
+  var eps : HQ
+  var a : HQ
+  var b : HQ
+  var u_host : HQ on norm_sq(u_host) == 1
+  var q_c : HQ
+  var q_n : HQ
+  var q_cap3 : HQ
+  var d23 : HQ
+  var d12 : HQ
+  var d01 : HQ
+  var q_s : HQ
+
+  claim hq_4d_host_1plus3_split : norm_sq(q) == (hq_time(q) + hq_space(q))
+  claim hq_4d_compass_4space : hq_compass_disc(q) == (4 * hq_space(q))
+  claim hq_4d_unit_adapter_roundtrip : ((q * u_host) * conj(u_host)) == q
+  claim hq_4d_unit_adapter_norm : norm_sq((q * u_host)) == norm_sq(q)
+
+  c_plane := quat(dot4(n, q0), 0, 0, 0)
+  claim hq_3d_hyperplane_pos_exact : (dot4(n, (q0 + (re(eps)^2 * n))) - re(c_plane)) == (re(eps)^2 * norm_sq(n))
+  claim hq_3d_hyperplane_pos_sos : (dot4(n, (q0 + (re(eps)^2 * n))) - re(c_plane)) >= 0
+  claim hq_3d_hyperplane_neg_exact : (dot4(n, (q0 - (re(eps)^2 * n))) - re(c_plane)) == -(re(eps)^2 * norm_sq(n))
+  claim hq_3d_hyperplane_neg_sos : -(dot4(n, (q0 - (re(eps)^2 * n))) - re(c_plane)) >= 0
+  claim hq_3d_hyperplane_boundary_zero : (dot4(n, (q0 + (0 * n))) - re(c_plane)) == 0
+
+  q_1d := quat(re(q), 0, 0, 0)
+  p_1d := quat(re(p), 0, 0, 0)
+  claim hq_1d_stream_space_zero : hq_space(q_1d) == 0
+  claim hq_1d_stream_norm_eq_time : norm_sq(q_1d) == hq_time(q_1d)
+  claim hq_1d_stream_commutes_exact : (q_1d * p_1d) == (p_1d * q_1d)
+  probe_tear hq_4d_host_noncomm_tear : (a * b) == (b * a)
+  probe_tear hq_4d_cannot_collapse_to_1d_tear : hq_space(q) == 0
+
+  c := (2 + re(q_c)^2)
+  N_steps := (2 + re(q_n)^2)
+  claim futamura_dispatch_ge_two_sos : (c - 2) >= 0
+  claim futamura_3rung_collapse_factor_exact : (c^3 - 1) == ((c - 1) * ((c^2 + c) + 1))
+  claim futamura_3rung_collapse_sos : (c^3 - 1) >= 7
+  claim futamura_amortized_dominance_exact : ((N_steps * (c^3 - 1)) - c^3) == ((c^3 - 2) + (re(q_n)^2 * (c^3 - 1)))
+  claim futamura_amortized_dominance_sos : ((N_steps * (c^3 - 1)) - c^3) >= 6
+  probe_saddle futamura_unquotiented_cannot_beat_spec : (1 - c^3) >= 0
+  probe_saddle futamura_unquotiented_cannot_beat_amortized : (c^3 - (N_steps * (c^3 - 1))) >= 0
+
+  cap_3 := re(q_cap3)^2
+  cap_2 := (cap_3 + re(d23)^2)
+  cap_1 := (cap_2 + re(d12)^2)
+  cap_0 := (cap_1 + re(d01)^2)
+  claim cap_attenuation_01_sos : (cap_0 - cap_1) >= 0
+  claim cap_attenuation_12_sos : (cap_1 - cap_2) >= 0
+  claim cap_attenuation_23_sos : (cap_2 - cap_3) >= 0
+  claim cap_attenuation_03_exact : (cap_0 - cap_3) == ((re(d23)^2 + re(d12)^2) + re(d01)^2)
+  claim cap_attenuation_03_sos : (cap_0 - cap_3) >= 0
+  probe_tear cap_privilege_amplification_tear : cap_3 == (cap_0 + 1)
+  probe_saddle cap_guest_cannot_exceed_host_ceiling : ((cap_3 - cap_0) - 1) >= 0
+
+  S_states := (2 + re(q_s)^2)
+  A_alpha := 2
+  active_yoneda_queries := ((A_alpha * S_states) * S_states)
+  blind_petri_horizon4 := ((A_alpha^4) * (S_states^3))
+  claim yoneda_vs_petri_factor_exact : (blind_petri_horizon4 - active_yoneda_queries) == ((S_states^2) * ((16 * S_states) - 2))
+  claim yoneda_vs_petri_dominance_sos : ((16 * (S_states^3)) - (2 * (S_states^2))) >= 56
+  claim yoneda_vs_petri_tight_sos : (blind_petri_horizon4 - active_yoneda_queries) >= 120
+  probe_saddle blind_petri_cannot_beat_active_yoneda : (active_yoneda_queries - blind_petri_horizon4) >= 0
+}
+
+theory Generalized_Futamura_Projections(stage 13) {
+  reflect ref_yoneda_to_from from FTN_Topos_NNO_Yoneda.yoneda_to_from
+  reflect ref_yoneda_from_to from FTN_Topos_NNO_Yoneda.yoneda_from_to
+  reflect ref_yoneda_lemma from FTN_Topos_NNO_Yoneda.yoneda_lemma
+  reflect ref_yoneda_ff from FTN_Topos_NNO_Yoneda.yoneda_full_faithful
+  reflect ref_nno_univ from FTN_Topos_NNO_Yoneda.nno_universal
+
+  reflect ref_ftn_irred from FTN_V2_NTheory_Core.𝒩_generators_irreducible
+  reflect ref_ftn_pi01_u0 from FTN_V2_NTheory_Core.unrefutable_u0_proves_pi01
+  reflect ref_ftn_v2 from FTN_V2_Synthesis.ftn_v2_theorem
+  reflect ref_ftn_4pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
+  reflect ref_ftn_closure from FTN_V2_Four_Pillars.all_universe_closure
+  reflect ref_ftn_vertical from FTN_V2_Four_Pillars.VerticalFrontier_witness
+  reflect ref_ftn_pi01 from FTN_V2_Four_Pillars.pi01_collapse
+  reflect ref_ftn_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
+  reflect ref_ftn_cantor from FTN_V2_Four_Pillars.asymmetry_cantor_escape
+
+  reflect ref_ast_thm from Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem
+  reflect ref_ast_iso from Generalized_Shannon_Source_Coding.parse_print_iso
+  reflect ref_ast_refute from Generalized_Shannon_Source_Coding.malformed_input_chu_refutation
+  reflect ref_ast_mint from Generalized_Shannon_Source_Coding.symbol_minting_sound
+
+  reflect ref_cap_thm from Modified_CAP_Theorem.modified_cap_theorem
+  reflect ref_cap_zero_amb from Modified_CAP_Theorem.zero_ambient_authority
+  reflect ref_cap_deny_pull from Modified_CAP_Theorem.permission_denial_chu_pullback
+  reflect ref_cap_missing_ref from Modified_CAP_Theorem.missing_permission_immediate_refutation
+  reflect ref_cap_no_esc from Modified_CAP_Theorem.no_cross_universe_privilege_escalation
+  reflect ref_cap_absent_left from Modified_CAP_Theorem.absent_cap_left_tensor_unforgeable
+  reflect ref_cap_bracket from Modified_CAP_Theorem.io_bracket
+  reflect ref_cap_rel_pos from Modified_CAP_Theorem.io_bracket_releases_on_pos
+  reflect ref_cap_rel_neg from Modified_CAP_Theorem.io_bracket_releases_on_neg
+  reflect ref_cap_commit_seal from Modified_CAP_Theorem.commit_seals_ephemeral_to_durable
+  reflect ref_cap_part_seal from Modified_CAP_Theorem.sealed_stage_immutable_under_partition
+  reflect ref_cap_pullback from Modified_CAP_Theorem.boundary_contravariant_pullback
+  reflect ref_cap_no_forge from Modified_CAP_Theorem.boundary_no_forged_witness
+
+  reflect ref_hm_thm from Modified_Hypermedia_Theorem.modified_hypermedia_theorem
+  reflect ref_hm_law1 from Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality
+  reflect ref_hm_law2 from Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui
+  reflect ref_hm_law3 from Modified_Hypermedia_Theorem.law3_coinductive_hypermedia_closure
+  reflect ref_hm_law4 from Modified_Hypermedia_Theorem.law4_stratified_atomic_versioning
+
+  reflect ref_hq_4d_split from Futamura_Host_Tower_HQ.hq_4d_host_1plus3_split
+  reflect ref_hq_4d_comp from Futamura_Host_Tower_HQ.hq_4d_compass_4space
+  reflect ref_hq_4d_unit_rt from Futamura_Host_Tower_HQ.hq_4d_unit_adapter_roundtrip
+  reflect ref_hq_4d_unit_nm from Futamura_Host_Tower_HQ.hq_4d_unit_adapter_norm
+  reflect ref_hq_3d_pos_eq from Futamura_Host_Tower_HQ.hq_3d_hyperplane_pos_exact
+  reflect ref_hq_3d_pos_sos from Futamura_Host_Tower_HQ.hq_3d_hyperplane_pos_sos
+  reflect ref_hq_3d_neg_eq from Futamura_Host_Tower_HQ.hq_3d_hyperplane_neg_exact
+  reflect ref_hq_3d_neg_sos from Futamura_Host_Tower_HQ.hq_3d_hyperplane_neg_sos
+  reflect ref_hq_3d_zero from Futamura_Host_Tower_HQ.hq_3d_hyperplane_boundary_zero
+  reflect ref_hq_1d_space from Futamura_Host_Tower_HQ.hq_1d_stream_space_zero
+  reflect ref_hq_1d_time from Futamura_Host_Tower_HQ.hq_1d_stream_norm_eq_time
+  reflect ref_hq_1d_comm from Futamura_Host_Tower_HQ.hq_1d_stream_commutes_exact
+  reflect ref_hq_fut_c2 from Futamura_Host_Tower_HQ.futamura_dispatch_ge_two_sos
+  reflect ref_hq_fut_fac from Futamura_Host_Tower_HQ.futamura_3rung_collapse_factor_exact
+  reflect ref_hq_fut_sos from Futamura_Host_Tower_HQ.futamura_3rung_collapse_sos
+  reflect ref_hq_fut_am_eq from Futamura_Host_Tower_HQ.futamura_amortized_dominance_exact
+  reflect ref_hq_fut_am_sos from Futamura_Host_Tower_HQ.futamura_amortized_dominance_sos
+  reflect ref_hq_cap_01 from Futamura_Host_Tower_HQ.cap_attenuation_01_sos
+  reflect ref_hq_cap_12 from Futamura_Host_Tower_HQ.cap_attenuation_12_sos
+  reflect ref_hq_cap_23 from Futamura_Host_Tower_HQ.cap_attenuation_23_sos
+  reflect ref_hq_cap_03_eq from Futamura_Host_Tower_HQ.cap_attenuation_03_exact
+  reflect ref_hq_cap_03_sos from Futamura_Host_Tower_HQ.cap_attenuation_03_sos
+  reflect ref_hq_yon_fac from Futamura_Host_Tower_HQ.yoneda_vs_petri_factor_exact
+  reflect ref_hq_yon_sos from Futamura_Host_Tower_HQ.yoneda_vs_petri_dominance_sos
+  reflect ref_hq_yon_tight from Futamura_Host_Tower_HQ.yoneda_vs_petri_tight_sos
+
+  def FutEqSym : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(A, y, x) = lam(A) => lam(x) => lam(y) => lam(hxy) => eq_ind(A, x, lam(w) => lam(_) => Eq(A, w, x), refl, y, hxy)
+  def FutEqTrans : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(z : A) => Pi(_ : Eq(A, x, y)) => Pi(_ : Eq(A, y, z)) => Eq(A, x, z) = lam(A) => lam(x) => lam(y) => lam(z) => lam(hxy) => lam(hyz) => eq_ind(A, y, lam(w) => lam(_) => Eq(A, x, w), hxy, z, hyz)
+  def FutEqCong : Pi(A : U(0)) => Pi(B : U(0)) => Pi(f : Pi(_ : A) => B) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(B, f(x), f(y)) = lam(A) => lam(B) => lam(f) => lam(x) => lam(y) => lam(hxy) => eq_ind(A, x, lam(w) => lam(_) => Eq(B, f(x), f(w)), refl, y, hxy)
+
+  def tower_at.{u} : Pi(_ : NAlg.{u}) => Pi(_ : Pi(_ : Nat) => NAlg.{u}) => Pi(_ : Nat) => NAlg.{u} = lam(H_0) => lam(upper) => lam(i) => nat_ind(lam(_) => NAlg.{u}, i, H_0, lam(j) => lam(_) => upper(j))
+
+  def HostTower : Pi(_ : NAlg.{0}) => Pi(_ : Pi(_ : Nat) => NAlg.{0}) => Pi(_ : Nat) => U(0) = lam(H_0) => lam(upper) => lam(k) => nat_ind(lam(_) => U(0), k, Unit, lam(j) => lam(Prev) => Sig(_ : Morphism.{0}(tower_at.{0}(H_0, upper, succ(j)), tower_at.{0}(H_0, upper, j))) => Prev)
+
+  def fold_host_tower : Pi(H_0 : NAlg.{0}) => Pi(upper : Pi(_ : Nat) => NAlg.{0}) => Pi(k : Nat) => Pi(_ : HostTower(H_0, upper, k)) => Morphism.{0}(tower_at.{0}(H_0, upper, k), H_0) = lam(H_0) => lam(upper) => lam(k) => nat_ind(lam(m) => Pi(_ : HostTower(H_0, upper, m)) => Morphism.{0}(tower_at.{0}(H_0, upper, m), H_0), k, lam(_) => NId.{0}(H_0), lam(j) => lam(ih) => lam(t) => NComp.{0}(tower_at.{0}(H_0, upper, succ(j)), tower_at.{0}(H_0, upper, j), H_0, fst(t), ih(snd(t))))
+
+  def TowerRungChain.{u} : Pi(_ : NAlg.{u}) => Pi(_ : Pi(_ : Nat) => NAlg.{u}) => U(u) = lam(H_0) => lam(upper) => Pi(j : Nat) => Morphism.{u}(tower_at.{u}(H_0, upper, succ(j)), tower_at.{u}(H_0, upper, j))
+
+  def fold_tower.{u} : Pi(H_0 : NAlg.{u}) => Pi(upper : Pi(_ : Nat) => NAlg.{u}) => Pi(_ : TowerRungChain.{u}(H_0, upper)) => Pi(k : Nat) => Morphism.{u}(tower_at.{u}(H_0, upper, k), H_0) = lam(H_0) => lam(upper) => lam(rungs) => lam(k) => nat_ind(lam(m) => Morphism.{u}(tower_at.{u}(H_0, upper, m), H_0), k, NId.{u}(H_0), lam(j) => lam(ih) => NComp.{u}(tower_at.{u}(H_0, upper, succ(j)), tower_at.{u}(H_0, upper, j), H_0, rungs(j), ih))
+
+  def lower_to_base.{u} : Pi(H_0 : NAlg.{u}) => Pi(upper : Pi(_ : Nat) => NAlg.{u}) => Pi(_ : TowerRungChain.{u}(H_0, upper)) => Pi(k : Nat) => Pi(_ : NPos.{u}(tower_at.{u}(H_0, upper, k))) => NPos.{u}(H_0) = lam(H_0) => lam(upper) => lam(rungs) => lam(k) => fst(fold_tower.{u}(H_0, upper, rungs, k))
+
+  def pull_base_trap.{u} : Pi(H_0 : NAlg.{u}) => Pi(upper : Pi(_ : Nat) => NAlg.{u}) => Pi(_ : TowerRungChain.{u}(H_0, upper)) => Pi(k : Nat) => Pi(_ : NNeg.{u}(H_0)) => NNeg.{u}(tower_at.{u}(H_0, upper, k)) = lam(H_0) => lam(upper) => lam(rungs) => lam(k) => fst(snd(fold_tower.{u}(H_0, upper, rungs, k)))
+
+  def extract_finite_tower : Pi(H_0 : NAlg.{0}) => Pi(upper : Pi(_ : Nat) => NAlg.{0}) => Pi(_ : TowerRungChain.{0}(H_0, upper)) => Pi(k : Nat) => HostTower(H_0, upper, k) = lam(H_0) => lam(upper) => lam(rungs) => lam(k) => nat_ind(lam(m) => HostTower(H_0, upper, m), k, tt, lam(j) => lam(ih) => dpair(rungs(j), ih))
+
+  theorem finite_and_chain_tower_fold_cohere : Pi(H_0 : NAlg.{0}) => Pi(upper : Pi(_ : Nat) => NAlg.{0}) => Pi(rungs : TowerRungChain.{0}(H_0, upper)) => Pi(k : Nat) => Eq(Morphism.{0}(tower_at.{0}(H_0, upper, k), H_0), fold_host_tower(H_0, upper, k, extract_finite_tower(H_0, upper, rungs, k)), fold_tower.{0}(H_0, upper, rungs, k)) = lam(H_0) => lam(upper) => lam(rungs) => lam(k) => nat_ind(lam(m) => Eq(Morphism.{0}(tower_at.{0}(H_0, upper, m), H_0), fold_host_tower(H_0, upper, m, extract_finite_tower(H_0, upper, rungs, m)), fold_tower.{0}(H_0, upper, rungs, m)), k, refl, lam(j) => lam(ih) => FutEqCong(Morphism.{0}(tower_at.{0}(H_0, upper, j), H_0), Morphism.{0}(tower_at.{0}(H_0, upper, succ(j)), H_0), lam(m_ih) => NComp.{0}(tower_at.{0}(H_0, upper, succ(j)), tower_at.{0}(H_0, upper, j), H_0, rungs(j), m_ih), fold_host_tower(H_0, upper, j, extract_finite_tower(H_0, upper, rungs, j)), fold_tower.{0}(H_0, upper, rungs, j), ih))
+
+  theorem grounded_tower_sound.{u} : Pi(H_0 : NAlg.{u}) => Pi(upper : Pi(_ : Nat) => NAlg.{u}) => Pi(rungs : TowerRungChain.{u}(H_0, upper)) => Pi(k : Nat) => Sig(_ : Morphism.{u}(tower_at.{u}(H_0, upper, k), H_0)) => Sig(_ : Pi(p : NPos.{u}(tower_at.{u}(H_0, upper, k))) => Pi(trap_0 : NNeg.{u}(H_0)) => Eq(Empty, NClash.{u}(H_0, lower_to_base.{u}(H_0, upper, rungs, k, p), trap_0), NClash.{u}(tower_at.{u}(H_0, upper, k), p, pull_base_trap.{u}(H_0, upper, rungs, k, trap_0)))) => Pi(trap_0 : NNeg.{u}(H_0)) => Sig(_ : NNeg.{u}(tower_at.{u}(H_0, upper, k))) => Not.{u}(NPos.{u}(tower_at.{u}(H_0, upper, k))) = lam(H_0) => lam(upper) => lam(rungs) => lam(k) => (let folded = fold_tower.{u}(H_0, upper, rungs, k) in dpair(folded, dpair(lam(p) => lam(trap_0) => (snd(snd(folded)))(p, trap_0), lam(trap_0) => (let pulled = pull_base_trap.{u}(H_0, upper, rungs, k, trap_0) in dpair(pulled, lam(p) => NClash.{u}(tower_at.{u}(H_0, upper, k), p, pulled))))))
+
+  theorem grounded_finite_host_tower_sound : Pi(H_0 : NAlg.{0}) => Pi(upper : Pi(_ : Nat) => NAlg.{0}) => Pi(k : Nat) => Pi(t : HostTower(H_0, upper, k)) => Sig(_ : Morphism.{0}(tower_at.{0}(H_0, upper, k), H_0)) => Pi(p : NPos.{0}(tower_at.{0}(H_0, upper, k))) => Pi(trap_0 : NNeg.{0}(H_0)) => Eq(Empty, NClash.{0}(H_0, (fst(fold_host_tower(H_0, upper, k, t)))(p), trap_0), NClash.{0}(tower_at.{0}(H_0, upper, k), p, (fst(snd(fold_host_tower(H_0, upper, k, t))))(trap_0))) = lam(H_0) => lam(upper) => lam(k) => lam(t) => (let m = fold_host_tower(H_0, upper, k, t) in dpair(m, lam(p) => lam(trap_0) => (snd(snd(m)))(p, trap_0)))
+
+  theorem ungrounded_mid_tower_refuted : Sig(_ : Sig(_ : Morphism.{0}(Truth.{0}, Truth.{0})) => NPos.{0}(Truth.{0})) => Sig(_ : NNeg.{0}(ZeroObj.{0})) => Sig(_ : Not.{0}(Morphism.{0}(Truth.{0}, ZeroObj.{0}))) => Sig(_ : Not.{1}(Pi(H_0 : NAlg.{0}) => Sig(_ : Morphism.{0}(Truth.{0}, H_0)) => Unit)) => Pi(Guest_j : NAlg.{0}) => Pi(Host_1 : NAlg.{0}) => Pi(m_mid : Morphism.{0}(Guest_j, Host_1)) => Pi(p_j : NPos.{0}(Guest_j)) => Not.{1}(Pi(H_0 : NAlg.{0}) => Morphism.{0}(Host_1, H_0)) = dpair(dpair(NId.{0}(Truth.{0}), tt), dpair(tt, dpair(absent_cap_unforgeable.{0}, dpair(lam(all_h0) => absent_cap_unforgeable.{0}(fst(all_h0(ZeroObj.{0}))), lam(Guest_j) => lam(Host_1) => lam(m_mid) => lam(p_j) => lam(all_h0) => (fst(NComp.{0}(Guest_j, Host_1, ZeroObj.{0}, m_mid, all_h0(ZeroObj.{0}))))(p_j)))))
+
+  def NatStateChuObj : NAlg.{0} = dpair(Nat, dpair(Not.{0}(Nat), lam(n) => lam(r) => r(n)))
+  def shift_nat_morph : Pi(_ : Nat) => Morphism.{0}(NatStateChuObj, NatStateChuObj) = lam(delta) => dpair(lam(n) => add(delta, n), dpair(lam(r) => lam(n) => r(add(delta, n)), lam(_) => lam(_) => refl))
+  def Concrete3RungHostTower : HostTower(NatStateChuObj, lam(_) => NatStateChuObj, succ(succ(succ(zero)))) = dpair(shift_nat_morph(succ(zero)), dpair(shift_nat_morph(succ(succ(zero))), dpair(shift_nat_morph(succ(succ(succ(zero)))), tt)))
+
+  theorem concrete_3rung_tower_executes_to_six : Eq(Nat, (fst(fold_host_tower(NatStateChuObj, lam(_) => NatStateChuObj, succ(succ(succ(zero))), Concrete3RungHostTower)))(zero), add(succ(succ(succ(zero))), add(succ(succ(zero)), succ(zero)))) = FutEqCong(Nat, Nat, lam(t) => add(succ(succ(succ(zero))), add(succ(succ(zero)), t)), add(succ(zero), zero), succ(zero), add_zero_r(succ(zero)))
+
+  def Futamura_Law1 : U(2) = Sig(_ : Pi(H_0 : NAlg.{0}) => Pi(upper : Pi(_ : Nat) => NAlg.{0}) => Pi(rungs : TowerRungChain.{0}(H_0, upper)) => Pi(k : Nat) => Sig(_ : Morphism.{0}(tower_at.{0}(H_0, upper, k), H_0)) => Sig(_ : Pi(p : NPos.{0}(tower_at.{0}(H_0, upper, k))) => Pi(trap_0 : NNeg.{0}(H_0)) => Eq(Empty, NClash.{0}(H_0, lower_to_base.{0}(H_0, upper, rungs, k, p), trap_0), NClash.{0}(tower_at.{0}(H_0, upper, k), p, pull_base_trap.{0}(H_0, upper, rungs, k, trap_0)))) => Pi(trap_0 : NNeg.{0}(H_0)) => Sig(_ : NNeg.{0}(tower_at.{0}(H_0, upper, k))) => Not.{0}(NPos.{0}(tower_at.{0}(H_0, upper, k)))) => Sig(_ : Pi(H_0 : NAlg.{0}) => Pi(upper : Pi(_ : Nat) => NAlg.{0}) => Pi(k : Nat) => Pi(t : HostTower(H_0, upper, k)) => Sig(_ : Morphism.{0}(tower_at.{0}(H_0, upper, k), H_0)) => Pi(p : NPos.{0}(tower_at.{0}(H_0, upper, k))) => Pi(trap_0 : NNeg.{0}(H_0)) => Eq(Empty, NClash.{0}(H_0, (fst(fold_host_tower(H_0, upper, k, t)))(p), trap_0), NClash.{0}(tower_at.{0}(H_0, upper, k), p, (fst(snd(fold_host_tower(H_0, upper, k, t))))(trap_0)))) => Sig(_ : Pi(H_0 : NAlg.{0}) => Pi(upper : Pi(_ : Nat) => NAlg.{0}) => Pi(rungs : TowerRungChain.{0}(H_0, upper)) => Pi(k : Nat) => Eq(Morphism.{0}(tower_at.{0}(H_0, upper, k), H_0), fold_host_tower(H_0, upper, k, extract_finite_tower(H_0, upper, rungs, k)), fold_tower.{0}(H_0, upper, rungs, k))) => Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(part_step : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, part_step(t, H, u_st, k), H(u_st, k))) => Pi(n : Nat) => Pi(hist0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_partition(K, V, n, part_step, t0, hist0, s, k), hist0(s, k))) => Sig(_ : Eq(Nat, (fst(fold_host_tower(NatStateChuObj, lam(_) => NatStateChuObj, succ(succ(succ(zero))), Concrete3RungHostTower)))(zero), add(succ(succ(succ(zero))), add(succ(succ(zero)), succ(zero))))) => Sig(_ : Sig(_ : Morphism.{0}(Truth.{0}, Truth.{0})) => NPos.{0}(Truth.{0})) => Sig(_ : NNeg.{0}(ZeroObj.{0})) => Sig(_ : Not.{0}(Morphism.{0}(Truth.{0}, ZeroObj.{0}))) => Sig(_ : Not.{1}(Pi(H_0 : NAlg.{0}) => Sig(_ : Morphism.{0}(Truth.{0}, H_0)) => Unit)) => Pi(Guest_j : NAlg.{0}) => Pi(Host_1 : NAlg.{0}) => Pi(m_mid : Morphism.{0}(Guest_j, Host_1)) => Pi(p_j : NPos.{0}(Guest_j)) => Not.{1}(Pi(H_0 : NAlg.{0}) => Morphism.{0}(Host_1, H_0))
+
+  theorem law1_inductive_base_grounding_dichotomy : Futamura_Law1 = dpair(grounded_tower_sound.{0}, dpair(grounded_finite_host_tower_sound, dpair(finite_and_chain_tower_fold_cohere, dpair(sealed_stage_immutable_under_partition, dpair(concrete_3rung_tower_executes_to_six, ungrounded_mid_tower_refuted)))))
+
+  def PureValObj : Pi(_ : U(0)) => NAlg.{0} = lam(A) => dpair(A, dpair(Empty, lam(_) => lam(e) => e))
+  def pure_fn_morph : Pi(Req : U(0)) => Pi(Resp : U(0)) => Pi(_ : Pi(_ : Req) => Resp) => Morphism.{0}(PureValObj(Req), PureValObj(Resp)) = lam(Req) => lam(Resp) => lam(f) => dpair(f, dpair(lam(e) => e, lam(_) => lam(e) => empty_elim(e)))
+
+  record HostSpecialization : U(3) {
+    Req : U(0),
+    Resp : U(0),
+    guest_fn : Pi(_ : Req) => Resp,
+    HostCap : NAlg.{0},
+    HostIn : NAlg.{1},
+    HostOut : NAlg.{1},
+    ResOk : U(1),
+    InvOk : U(1),
+    decode_in : Morphism.{1}(HostIn, Lift.{0}(PureValObj(Req))),
+    host_emit : StratifiedBoundary.{0}(HostCap, Lift.{0}(PureValObj(Resp)), HostOut, ResOk, InvOk)
+  }
+
+  def guest_pure_chu_io : Pi(S : HostSpecialization) => ChuIO.{0}(S.Req, S.Resp, Empty, Unit, Unit) = lam(S) => chu_io_pure.{0}(S.Req, S.Resp, S.guest_fn)
+  def guest_pure_cap_io : Pi(S : HostSpecialization) => CapChuIO.{0}(CapPure.{0}, PureValObj(S.Req), PureValObj(S.Resp), Unit, Unit) = lam(S) => io_pure.{0}(PureValObj(S.Req), PureValObj(S.Resp), pure_fn_morph(S.Req, S.Resp, S.guest_fn))
+  def guest_lifted_morph : Pi(S : HostSpecialization) => Morphism.{1}(S.HostIn, Lift.{0}(PureValObj(S.Resp))) = lam(S) => NComp.{1}(S.HostIn, Lift.{0}(PureValObj(S.Req)), Lift.{0}(PureValObj(S.Resp)), S.decode_in, NLiftMap.{0}(PureValObj(S.Req), PureValObj(S.Resp), pure_fn_morph(S.Req, S.Resp, S.guest_fn)))
+
+  def specialize_guest_onto_host : Pi(S : HostSpecialization) => StratifiedBoundary.{0}(S.HostCap, S.HostIn, S.HostOut, S.ResOk, S.InvOk) = lam(S) => dpair(NComp.{1}(ChuTensor.{1}(StratifiedCapability.{0}(S.HostCap), S.HostIn), ChuTensor.{1}(StratifiedCapability.{0}(S.HostCap), Lift.{0}(PureValObj(S.Resp))), S.HostOut, NTensor.{1}(StratifiedCapability.{0}(S.HostCap), StratifiedCapability.{0}(S.HostCap), S.HostIn, Lift.{0}(PureValObj(S.Resp)), NId.{1}(StratifiedCapability.{0}(S.HostCap)), guest_lifted_morph(S)), fst(S.host_emit)), snd(S.host_emit))
+
+  theorem pure_guest_cannot_forge_host_io_and_factors : Sig(_ : Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapAbsent.{0})))) => Sig(_ : Not.{2}(Pi(CapObj : NAlg.{0}) => Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapObj)))) => Pi(S : HostSpecialization) => Sig(_ : ChuIO.{0}(S.Req, S.Resp, Empty, Unit, Unit)) => Sig(_ : CapChuIO.{0}(CapPure.{0}, PureValObj(S.Req), PureValObj(S.Resp), Unit, Unit)) => Sig(_ : StratifiedBoundary.{0}(S.HostCap, S.HostIn, S.HostOut, S.ResOk, S.InvOk)) => Pi(grant : StratCapGrant.{0}(S.HostCap)) => Pi(x_in : NPos.{1}(S.HostIn)) => NPos.{1}(S.HostOut) = dpair(fst(zero_ambient_authority.{0}), dpair(fst(snd(zero_ambient_authority.{0})), lam(S) => (let bnd = specialize_guest_onto_host(S) in dpair(guest_pure_chu_io(S), dpair(guest_pure_cap_io(S), dpair(bnd, lam(grant) => lam(x_in) => (snd(snd(snd(snd(zero_ambient_authority.{0})))))(S.HostCap, S.HostIn, S.HostOut, S.ResOk, S.InvOk, bnd, grant, x_in)))))))
+
+  def TokSeq : Pi(_ : U(0)) => Pi(_ : Nat) => U(0) = lam(Tok) => lam(k) => nat_ind(lam(_) => U(0), k, Unit, lam(_) => lam(Rest) => Sig(_ : Tok) => Rest)
+
+  def tok_append : Pi(Tok : U(0)) => Pi(k1 : Nat) => Pi(k2 : Nat) => Pi(_ : TokSeq(Tok, k1)) => Pi(_ : TokSeq(Tok, k2)) => TokSeq(Tok, add(k1, k2)) = lam(Tok) => lam(k1) => lam(k2) => nat_ind(lam(m) => Pi(_ : TokSeq(Tok, m)) => Pi(_ : TokSeq(Tok, k2)) => TokSeq(Tok, add(m, k2)), k1, lam(_) => lam(ts2) => ts2, lam(j) => lam(ih) => lam(ts1) => lam(ts2) => dpair(fst(ts1), ih(snd(ts1), ts2)))
+
+  def CmdGrammar : Pi(_ : U(0)) => Pi(_ : U(0)) => Pi(_ : Nat) => U(0) = lam(Tok) => lam(Act) => lam(k) => nat_ind(lam(_) => U(0), k, Sum(Act, Unit), lam(_) => lam(SubG) => Pi(_ : Tok) => SubG)
+
+  def cmd_deriv : Pi(Tok : U(0)) => Pi(Act : U(0)) => Pi(k : Nat) => Pi(_ : CmdGrammar(Tok, Act, succ(k))) => Pi(_ : Tok) => CmdGrammar(Tok, Act, k) = lam(Tok) => lam(Act) => lam(k) => lam(G) => lam(tok) => G(tok)
+
+  def eval_cmd_seq : Pi(Tok : U(0)) => Pi(Act : U(0)) => Pi(k : Nat) => Pi(_ : CmdGrammar(Tok, Act, k)) => Pi(_ : TokSeq(Tok, k)) => Sum(Act, Unit) = lam(Tok) => lam(Act) => lam(k) => nat_ind(lam(m) => Pi(_ : CmdGrammar(Tok, Act, m)) => Pi(_ : TokSeq(Tok, m)) => Sum(Act, Unit), k, lam(g) => lam(_) => g, lam(j) => lam(ih) => lam(g) => lam(ts) => ih(cmd_deriv(Tok, Act, j, g, fst(ts)), snd(ts)))
+
+  def cmd_map_act : Pi(Tok : U(0)) => Pi(A : U(0)) => Pi(B : U(0)) => Pi(_ : Pi(_ : A) => B) => Pi(k : Nat) => Pi(_ : CmdGrammar(Tok, A, k)) => CmdGrammar(Tok, B, k) = lam(Tok) => lam(A) => lam(B) => lam(f) => lam(k) => nat_ind(lam(m) => Pi(_ : CmdGrammar(Tok, A, m)) => CmdGrammar(Tok, B, m), k, lam(res) => sum_ind(lam(_) => Sum(B, Unit), res, lam(a) => inl(f(a)), lam(_) => inr(tt)), lam(j) => lam(ih) => lam(g) => lam(tok) => ih(cmd_deriv(Tok, A, j, g, tok)))
+
+  def cmd_fail_all : Pi(Tok : U(0)) => Pi(B : U(0)) => Pi(k : Nat) => CmdGrammar(Tok, B, k) = lam(Tok) => lam(B) => lam(k) => nat_ind(lam(m) => CmdGrammar(Tok, B, m), k, inr(tt), lam(_) => lam(ih) => lam(_) => ih)
+
+  theorem eval_cmd_map_act_sound : Pi(Tok : U(0)) => Pi(A : U(0)) => Pi(B : U(0)) => Pi(f : Pi(_ : A) => B) => Pi(k : Nat) => Pi(G : CmdGrammar(Tok, A, k)) => Pi(ts : TokSeq(Tok, k)) => Eq(Sum(B, Unit), eval_cmd_seq(Tok, B, k, cmd_map_act(Tok, A, B, f, k, G), ts), sum_ind(lam(_) => Sum(B, Unit), eval_cmd_seq(Tok, A, k, G, ts), lam(a) => inl(f(a)), lam(_) => inr(tt))) = lam(Tok) => lam(A) => lam(B) => lam(f) => lam(k) => nat_ind(lam(m) => Pi(G : CmdGrammar(Tok, A, m)) => Pi(ts : TokSeq(Tok, m)) => Eq(Sum(B, Unit), eval_cmd_seq(Tok, B, m, cmd_map_act(Tok, A, B, f, m, G), ts), sum_ind(lam(_) => Sum(B, Unit), eval_cmd_seq(Tok, A, m, G, ts), lam(a) => inl(f(a)), lam(_) => inr(tt))), k, lam(_) => lam(_) => refl, lam(j) => lam(ih) => lam(G) => lam(ts) => ih(cmd_deriv(Tok, A, j, G, fst(ts)), snd(ts)))
+
+  theorem eval_cmd_fail_all_refutes : Pi(Tok : U(0)) => Pi(B : U(0)) => Pi(k : Nat) => Pi(ts : TokSeq(Tok, k)) => Eq(Sum(B, Unit), eval_cmd_seq(Tok, B, k, cmd_fail_all(Tok, B, k), ts), inr(tt)) = lam(Tok) => lam(B) => lam(k) => nat_ind(lam(m) => Pi(ts : TokSeq(Tok, m)) => Eq(Sum(B, Unit), eval_cmd_seq(Tok, B, m, cmd_fail_all(Tok, B, m), ts), inr(tt)), k, lam(_) => refl, lam(j) => lam(ih) => lam(ts) => ih(snd(ts)))
+
+  def cmd_pipe : Pi(Tok : U(0)) => Pi(X : NAlg.{0}) => Pi(Y : NAlg.{0}) => Pi(Z : NAlg.{0}) => Pi(k1 : Nat) => Pi(k2 : Nat) => Pi(_ : CmdGrammar(Tok, Morphism.{0}(X, Y), k1)) => Pi(_ : CmdGrammar(Tok, Morphism.{0}(Y, Z), k2)) => CmdGrammar(Tok, Morphism.{0}(X, Z), add(k1, k2)) = lam(Tok) => lam(X) => lam(Y) => lam(Z) => lam(k1) => lam(k2) => nat_ind(lam(m) => Pi(_ : CmdGrammar(Tok, Morphism.{0}(X, Y), m)) => Pi(_ : CmdGrammar(Tok, Morphism.{0}(Y, Z), k2)) => CmdGrammar(Tok, Morphism.{0}(X, Z), add(m, k2)), k1, lam(res1) => lam(g2) => sum_ind(lam(_) => CmdGrammar(Tok, Morphism.{0}(X, Z), k2), res1, lam(m1) => cmd_map_act(Tok, Morphism.{0}(Y, Z), Morphism.{0}(X, Z), lam(m2) => NComp.{0}(X, Y, Z, m1, m2), k2, g2), lam(_) => cmd_fail_all(Tok, Morphism.{0}(X, Z), k2)), lam(j) => lam(ih) => lam(g1) => lam(g2) => lam(tok) => ih(cmd_deriv(Tok, Morphism.{0}(X, Y), j, g1, tok), g2))
+
+  def cmd_deriv_prefix : Pi(Tok : U(0)) => Pi(Act : U(0)) => Pi(k1 : Nat) => Pi(k2 : Nat) => Pi(_ : CmdGrammar(Tok, Act, add(k1, k2))) => Pi(_ : TokSeq(Tok, k1)) => CmdGrammar(Tok, Act, k2) = lam(Tok) => lam(Act) => lam(k1) => lam(k2) => nat_ind(lam(m) => Pi(_ : CmdGrammar(Tok, Act, add(m, k2))) => Pi(_ : TokSeq(Tok, m)) => CmdGrammar(Tok, Act, k2), k1, lam(g) => lam(_) => g, lam(j) => lam(ih) => lam(g) => lam(ts) => ih(cmd_deriv(Tok, Act, add(j, k2), g, fst(ts)), snd(ts)))
+
+  theorem cmd_deriv_prefix_pipe_continuation : Pi(Tok : U(0)) => Pi(X : NAlg.{0}) => Pi(Y : NAlg.{0}) => Pi(Z : NAlg.{0}) => Pi(k1 : Nat) => Pi(k2 : Nat) => Pi(G1 : CmdGrammar(Tok, Morphism.{0}(X, Y), k1)) => Pi(G2 : CmdGrammar(Tok, Morphism.{0}(Y, Z), k2)) => Pi(ts1 : TokSeq(Tok, k1)) => Eq(CmdGrammar(Tok, Morphism.{0}(X, Z), k2), cmd_deriv_prefix(Tok, Morphism.{0}(X, Z), k1, k2, cmd_pipe(Tok, X, Y, Z, k1, k2, G1, G2), ts1), sum_ind(lam(_) => CmdGrammar(Tok, Morphism.{0}(X, Z), k2), eval_cmd_seq(Tok, Morphism.{0}(X, Y), k1, G1, ts1), lam(m1) => cmd_map_act(Tok, Morphism.{0}(Y, Z), Morphism.{0}(X, Z), lam(m2) => NComp.{0}(X, Y, Z, m1, m2), k2, G2), lam(_) => cmd_fail_all(Tok, Morphism.{0}(X, Z), k2))) = lam(Tok) => lam(X) => lam(Y) => lam(Z) => lam(k1) => lam(k2) => nat_ind(lam(m) => Pi(G1 : CmdGrammar(Tok, Morphism.{0}(X, Y), m)) => Pi(G2 : CmdGrammar(Tok, Morphism.{0}(Y, Z), k2)) => Pi(ts1 : TokSeq(Tok, m)) => Eq(CmdGrammar(Tok, Morphism.{0}(X, Z), k2), cmd_deriv_prefix(Tok, Morphism.{0}(X, Z), m, k2, cmd_pipe(Tok, X, Y, Z, m, k2, G1, G2), ts1), sum_ind(lam(_) => CmdGrammar(Tok, Morphism.{0}(X, Z), k2), eval_cmd_seq(Tok, Morphism.{0}(X, Y), m, G1, ts1), lam(m1) => cmd_map_act(Tok, Morphism.{0}(Y, Z), Morphism.{0}(X, Z), lam(m2) => NComp.{0}(X, Y, Z, m1, m2), k2, G2), lam(_) => cmd_fail_all(Tok, Morphism.{0}(X, Z), k2))), k1, lam(_) => lam(_) => lam(_) => refl, lam(j) => lam(ih) => lam(G1) => lam(G2) => lam(ts1) => ih(cmd_deriv(Tok, Morphism.{0}(X, Y), j, G1, fst(ts1)), G2, snd(ts1)))
+
+  theorem cmd_pipe_preserves_chu_comp_and_refutation : Pi(Tok : U(0)) => Pi(X : NAlg.{0}) => Pi(Y : NAlg.{0}) => Pi(Z : NAlg.{0}) => Pi(k1 : Nat) => Pi(k2 : Nat) => Pi(G1 : CmdGrammar(Tok, Morphism.{0}(X, Y), k1)) => Pi(G2 : CmdGrammar(Tok, Morphism.{0}(Y, Z), k2)) => Pi(ts1 : TokSeq(Tok, k1)) => Pi(ts2 : TokSeq(Tok, k2)) => Eq(Sum(Morphism.{0}(X, Z), Unit), eval_cmd_seq(Tok, Morphism.{0}(X, Z), add(k1, k2), cmd_pipe(Tok, X, Y, Z, k1, k2, G1, G2), tok_append(Tok, k1, k2, ts1, ts2)), sum_ind(lam(_) => Sum(Morphism.{0}(X, Z), Unit), eval_cmd_seq(Tok, Morphism.{0}(X, Y), k1, G1, ts1), lam(m1) => sum_ind(lam(_) => Sum(Morphism.{0}(X, Z), Unit), eval_cmd_seq(Tok, Morphism.{0}(Y, Z), k2, G2, ts2), lam(m2) => inl(NComp.{0}(X, Y, Z, m1, m2)), lam(_) => inr(tt)), lam(_) => inr(tt))) = lam(Tok) => lam(X) => lam(Y) => lam(Z) => lam(k1) => lam(k2) => nat_ind(lam(m) => Pi(G1 : CmdGrammar(Tok, Morphism.{0}(X, Y), m)) => Pi(G2 : CmdGrammar(Tok, Morphism.{0}(Y, Z), k2)) => Pi(ts1 : TokSeq(Tok, m)) => Pi(ts2 : TokSeq(Tok, k2)) => Eq(Sum(Morphism.{0}(X, Z), Unit), eval_cmd_seq(Tok, Morphism.{0}(X, Z), add(m, k2), cmd_pipe(Tok, X, Y, Z, m, k2, G1, G2), tok_append(Tok, m, k2, ts1, ts2)), sum_ind(lam(_) => Sum(Morphism.{0}(X, Z), Unit), eval_cmd_seq(Tok, Morphism.{0}(X, Y), m, G1, ts1), lam(m1) => sum_ind(lam(_) => Sum(Morphism.{0}(X, Z), Unit), eval_cmd_seq(Tok, Morphism.{0}(Y, Z), k2, G2, ts2), lam(m2) => inl(NComp.{0}(X, Y, Z, m1, m2)), lam(_) => inr(tt)), lam(_) => inr(tt))), k1, lam(res1) => lam(G2) => lam(_) => lam(ts2) => sum_ind(lam(r1) => Eq(Sum(Morphism.{0}(X, Z), Unit), eval_cmd_seq(Tok, Morphism.{0}(X, Z), k2, sum_ind(lam(_) => CmdGrammar(Tok, Morphism.{0}(X, Z), k2), r1, lam(m1) => cmd_map_act(Tok, Morphism.{0}(Y, Z), Morphism.{0}(X, Z), lam(m2) => NComp.{0}(X, Y, Z, m1, m2), k2, G2), lam(_) => cmd_fail_all(Tok, Morphism.{0}(X, Z), k2)), ts2), sum_ind(lam(_) => Sum(Morphism.{0}(X, Z), Unit), r1, lam(m1) => sum_ind(lam(_) => Sum(Morphism.{0}(X, Z), Unit), eval_cmd_seq(Tok, Morphism.{0}(Y, Z), k2, G2, ts2), lam(m2) => inl(NComp.{0}(X, Y, Z, m1, m2)), lam(_) => inr(tt)), lam(_) => inr(tt))), res1, lam(m1) => eval_cmd_map_act_sound(Tok, Morphism.{0}(Y, Z), Morphism.{0}(X, Z), lam(m2) => NComp.{0}(X, Y, Z, m1, m2), k2, G2, ts2), lam(_) => eval_cmd_fail_all_refutes(Tok, Morphism.{0}(X, Z), k2, ts2)), lam(j) => lam(ih) => lam(G1) => lam(G2) => lam(ts1) => lam(ts2) => ih(cmd_deriv(Tok, Morphism.{0}(X, Y), j, G1, fst(ts1)), G2, snd(ts1), ts2))
+
+  def Concrete1DStreamHostSpec : HostSpecialization = HostSpecialization {
+    Req = Nat,
+    Resp = Nat,
+    guest_fn = lam(n) => succ(n),
+    HostCap = CapPresent.{0},
+    HostIn = Lift.{0}(PureValObj(Nat)),
+    HostOut = Lift.{0}(PureValObj(Nat)),
+    ResOk = Unit,
+    InvOk = Unit,
+    decode_in = NId.{1}(Lift.{0}(PureValObj(Nat))),
+    host_emit = dpair(dpair(lam(p) => dpair(Nat, CanonicalMotifCodec.print_fn(snd(snd(p)))), dpair(lam(r) => inr(r), lam(_) => lam(r) => empty_elim(snd(r)))), dpair(tt, tt))
+  }
+
+  def Concrete3DHyperplaneHostSpec : HostSpecialization = HostSpecialization {
+    Req = Nat,
+    Resp = Nat,
+    guest_fn = lam(n) => succ(n),
+    HostCap = CapPresent.{0},
+    HostIn = Lift.{0}(PureValObj(Nat)),
+    HostOut = Lift.{0}(ConcreteDotChuObj),
+    ResOk = Unit,
+    InvOk = Unit,
+    decode_in = NId.{1}(Lift.{0}(PureValObj(Nat))),
+    host_emit = dpair(dpair(lam(p) => dpair(HQCoord, hm_project(ConcreteHyperplaneBoundary, HQCoord { r = snd(snd(p)), x = zero, y = zero, z = zero })), dpair(lam(r) => inl(dpair(Unit, empty_elim((snd(snd(r)))(HQCoord { r = zero, x = zero, y = zero, z = zero })))), lam(_) => lam(r) => empty_elim((snd(snd(r)))(HQCoord { r = zero, x = zero, y = zero, z = zero })))), dpair(tt, tt))
+  }
+
+  theorem concrete_same_pure_guest_across_host_boundaries : Sig(_ : Eq(Pi(_ : Nat) => Nat, Concrete1DStreamHostSpec.guest_fn, Concrete3DHyperplaneHostSpec.guest_fn)) => Sig(_ : Eq(Sum(Nat, Unit), CanonicalMotifCodec.parse_fn(snd((fst(fst(specialize_guest_onto_host(Concrete1DStreamHostSpec))))(dpair(dpair(Unit, tt), dpair(Nat, zero))))), inl(succ(zero)))) => Eq(Nat, (snd((fst(fst(specialize_guest_onto_host(Concrete3DHyperplaneHostSpec))))(dpair(dpair(Unit, tt), dpair(Nat, zero))))).r, succ(zero)) = dpair(refl, dpair(CanonicalMotifCodec.iso_law(succ(zero)), refl))
+
+  def Law2_HQ_Certificates : U(0) = Sig(_ : cad_prop("Futamura_Host_Tower_HQ.hq_4d_host_1plus3_split")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.hq_4d_unit_adapter_roundtrip")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.hq_3d_hyperplane_pos_sos")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.hq_3d_hyperplane_neg_sos")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.hq_1d_stream_space_zero")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.hq_1d_stream_norm_eq_time")) => cad_prop("Futamura_Host_Tower_HQ.hq_1d_stream_commutes_exact")
+
+  def Futamura_Law2 : U(3) = Sig(_ : Law2_HQ_Certificates) => Sig(_ : Sig(_ : Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapAbsent.{0})))) => Sig(_ : Not.{2}(Pi(CapObj : NAlg.{0}) => Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapObj)))) => Pi(S : HostSpecialization) => Sig(_ : ChuIO.{0}(S.Req, S.Resp, Empty, Unit, Unit)) => Sig(_ : CapChuIO.{0}(CapPure.{0}, PureValObj(S.Req), PureValObj(S.Resp), Unit, Unit)) => Sig(_ : StratifiedBoundary.{0}(S.HostCap, S.HostIn, S.HostOut, S.ResOk, S.InvOk)) => Pi(grant : StratCapGrant.{0}(S.HostCap)) => Pi(x_in : NPos.{1}(S.HostIn)) => NPos.{1}(S.HostOut)) => Sig(_ : Pi(C : PolarizedCodec) => Sig(_ : Pi(g : C.IR) => Eq(Sum(C.IR, C.Err), C.parse_fn(C.print_fn(g)), inl(g))) => Morphism.{0}(dpair(C.IR, dpair(Not.{0}(C.IR), lam(g) => lam(r) => r(g))), dpair(C.Stream, dpair(Not.{0}(C.Stream), lam(s) => lam(r) => r(s))))) => Sig(_ : Pi(Tok : U(0)) => Pi(X : NAlg.{0}) => Pi(Y : NAlg.{0}) => Pi(Z : NAlg.{0}) => Pi(k1 : Nat) => Pi(k2 : Nat) => Pi(G1 : CmdGrammar(Tok, Morphism.{0}(X, Y), k1)) => Pi(G2 : CmdGrammar(Tok, Morphism.{0}(Y, Z), k2)) => Pi(ts1 : TokSeq(Tok, k1)) => Eq(CmdGrammar(Tok, Morphism.{0}(X, Z), k2), cmd_deriv_prefix(Tok, Morphism.{0}(X, Z), k1, k2, cmd_pipe(Tok, X, Y, Z, k1, k2, G1, G2), ts1), sum_ind(lam(_) => CmdGrammar(Tok, Morphism.{0}(X, Z), k2), eval_cmd_seq(Tok, Morphism.{0}(X, Y), k1, G1, ts1), lam(m1) => cmd_map_act(Tok, Morphism.{0}(Y, Z), Morphism.{0}(X, Z), lam(m2) => NComp.{0}(X, Y, Z, m1, m2), k2, G2), lam(_) => cmd_fail_all(Tok, Morphism.{0}(X, Z), k2)))) => Sig(_ : Pi(Tok : U(0)) => Pi(X : NAlg.{0}) => Pi(Y : NAlg.{0}) => Pi(Z : NAlg.{0}) => Pi(k1 : Nat) => Pi(k2 : Nat) => Pi(G1 : CmdGrammar(Tok, Morphism.{0}(X, Y), k1)) => Pi(G2 : CmdGrammar(Tok, Morphism.{0}(Y, Z), k2)) => Pi(ts1 : TokSeq(Tok, k1)) => Pi(ts2 : TokSeq(Tok, k2)) => Eq(Sum(Morphism.{0}(X, Z), Unit), eval_cmd_seq(Tok, Morphism.{0}(X, Z), add(k1, k2), cmd_pipe(Tok, X, Y, Z, k1, k2, G1, G2), tok_append(Tok, k1, k2, ts1, ts2)), sum_ind(lam(_) => Sum(Morphism.{0}(X, Z), Unit), eval_cmd_seq(Tok, Morphism.{0}(X, Y), k1, G1, ts1), lam(m1) => sum_ind(lam(_) => Sum(Morphism.{0}(X, Z), Unit), eval_cmd_seq(Tok, Morphism.{0}(Y, Z), k2, G2, ts2), lam(m2) => inl(NComp.{0}(X, Y, Z, m1, m2)), lam(_) => inr(tt)), lam(_) => inr(tt)))) => Sig(_ : Pi(A : U(0)) => Pi(B : U(0)) => Pi(X : U(0)) => Pi(dA : U(0)) => Pi(dB : U(0)) => Pi(plugA : Pi(_ : dA) => Pi(_ : X) => A) => Pi(plugB : Pi(_ : dB) => Pi(_ : X) => B) => Pi(unplugA : Pi(_ : A) => (Sig(_ : dA) => X)) => Pi(unplugB : Pi(_ : B) => (Sig(_ : dB) => X)) => Pi(hA : Pi(a : A) => Eq(A, plugA(fst(unplugA(a)), snd(unplugA(a))), a)) => Pi(hB : Pi(b : B) => Eq(B, plugB(fst(unplugB(b)), snd(unplugB(b))), b)) => Pi(side : Bool) => Pi(a : A) => Pi(b : B) => Eq(Sig(_ : A) => B, plug_prod(A, B, X, dA, dB, plugA, plugB, fst(unplug_prod(A, B, X, dA, dB, unplugA, unplugB, side, a, b)), snd(unplug_prod(A, B, X, dA, dB, unplugA, unplugB, side, a, b))), dpair(a, b))) => Sig(_ : Pi(B : HyperplaneBoundary) => Sig(_ : Morphism.{0}(ChuDual.{0}(B.SurfaceObj), ChuDual.{0}(B.InteriorObj))) => Sig(_ : Pi(s : NPos.{0}(B.InteriorObj)) => Pi(cr : B.ContactRef) => Eq(Empty, NClash.{0}(B.SurfaceObj, hm_project(B, s), B.contact_embed(cr)), NClash.{0}(B.InteriorObj, s, hm_pullback_contact(B, cr)))) => Pi(cr : B.ContactRef) => Sig(_ : ContactQuery) => Sig(_ : NNeg.{0}(B.InteriorObj)) => Not.{0}(NPos.{0}(B.InteriorObj))) => Sig(_ : Eq(Pi(_ : Nat) => Nat, Concrete1DStreamHostSpec.guest_fn, Concrete3DHyperplaneHostSpec.guest_fn)) => Sig(_ : Eq(Sum(Nat, Unit), CanonicalMotifCodec.parse_fn(snd((fst(fst(specialize_guest_onto_host(Concrete1DStreamHostSpec))))(dpair(dpair(Unit, tt), dpair(Nat, zero))))), inl(succ(zero)))) => Eq(Nat, (snd((fst(fst(specialize_guest_onto_host(Concrete3DHyperplaneHostSpec))))(dpair(dpair(Unit, tt), dpair(Nat, zero))))).r, succ(zero))
+
+  theorem law2_exclusive_host_io_stratification : Futamura_Law2 = dpair(dpair(cad_wit("Futamura_Host_Tower_HQ.hq_4d_host_1plus3_split"), dpair(cad_wit("Futamura_Host_Tower_HQ.hq_4d_unit_adapter_roundtrip"), dpair(cad_wit("Futamura_Host_Tower_HQ.hq_3d_hyperplane_pos_sos"), dpair(cad_wit("Futamura_Host_Tower_HQ.hq_3d_hyperplane_neg_sos"), dpair(cad_wit("Futamura_Host_Tower_HQ.hq_1d_stream_space_zero"), dpair(cad_wit("Futamura_Host_Tower_HQ.hq_1d_stream_norm_eq_time"), cad_wit("Futamura_Host_Tower_HQ.hq_1d_stream_commutes_exact"))))))), dpair(pure_guest_cannot_forge_host_io_and_factors, dpair(parse_print_iso, dpair(cmd_deriv_prefix_pipe_continuation, dpair(cmd_pipe_preserves_chu_comp_and_refutation, dpair(plug_unplug_prod_roundtrip, dpair(hm_hit_test_chu_pairing, concrete_same_pure_guest_across_host_boundaries)))))))
+
+  def CapLe.{u} : Pi(_ : NAlg.{u}) => Pi(_ : NAlg.{u}) => U(u) = lam(CapSub) => lam(CapSup) => Morphism.{u}(CapSub, CapSup)
+
+  def iter_self_wire.{u} : Pi(CapSpawn : NAlg.{u}) => Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Morphism.{u}(CapSpawn, CapSpawn)) => Morphism.{u}(CapSpawn, CapSpawn) = lam(CapSpawn) => lam(n) => lam(rewrites) => nat_ind(lam(_) => Morphism.{u}(CapSpawn, CapSpawn), n, NId.{u}(CapSpawn), lam(i) => lam(acc) => NComp.{u}(CapSpawn, CapSpawn, CapSpawn, acc, rewrites(i)))
+
+  theorem negative_exclusion_ceiling_unbreakable.{u} : Pi(Allowed : NAlg.{u}) => Sig(_ : Not.{u}(Morphism.{u}(CapPure.{u}, ChuTensor.{u}(CapAbsent.{u}, Allowed)))) => Pi(Guest : NAlg.{u}) => Pi(attempt : Morphism.{u}(Guest, ChuTensor.{u}(CapAbsent.{u}, Allowed))) => Pi(n : Nat) => Pi(rewrites : Pi(_ : Nat) => Morphism.{u}(ChuTensor.{u}(CapAbsent.{u}, Allowed), ChuTensor.{u}(CapAbsent.{u}, Allowed))) => Sig(_ : NNeg.{u}(Guest)) => Not.{u}(NPos.{u}(Guest)) = lam(Allowed) => dpair(absent_cap_left_tensor_unforgeable.{u}(Allowed), lam(Guest) => lam(attempt) => lam(n) => lam(rewrites) => (let CapSpawn = ChuTensor.{u}(CapAbsent.{u}, Allowed) in (let wired = NComp.{u}(Guest, CapSpawn, CapSpawn, attempt, iter_self_wire.{u}(CapSpawn, n, rewrites)) in (let guest_neg : NNeg.{u}(Guest) = (fst(snd(wired)))(inl(tt)) in dpair(guest_neg, lam(p) => NClash.{u}(Guest, p, guest_neg))))))
+
+  theorem cap_ceiling_chain_monotone.{u} : Pi(Cap_0 : NAlg.{u}) => Pi(caps : Pi(_ : Nat) => NAlg.{u}) => Pi(attenuations : TowerRungChain.{u}(Cap_0, caps)) => Pi(k : Nat) => Sig(_ : CapLe.{u}(tower_at.{u}(Cap_0, caps, k), Cap_0)) => Pi(excluded_at_0 : NNeg.{u}(Cap_0)) => Sig(_ : NNeg.{u}(tower_at.{u}(Cap_0, caps, k))) => Not.{u}(NPos.{u}(tower_at.{u}(Cap_0, caps, k))) = lam(Cap_0) => lam(caps) => lam(attenuations) => lam(k) => (let chain = fold_tower.{u}(Cap_0, caps, attenuations, k) in dpair(chain, lam(excluded_at_0) => (let pulled = (fst(snd(chain)))(excluded_at_0) in dpair(pulled, lam(p) => NClash.{u}(tower_at.{u}(Cap_0, caps, k), p, pulled)))))
+
+  def CatIso : Pi(C : SmallCat) => Pi(_ : CatObj(C)) => Pi(_ : CatObj(C)) => U(0) = lam(C) => lam(A) => lam(B) => Sig(to : CatHom(C, A, B)) => Sig(from : CatHom(C, B, A)) => Sig(_ : Eq(CatHom(C, A, A), CatComp(C, A, B, A, from, to), CatId(C, A))) => Eq(CatHom(C, B, B), CatComp(C, B, A, B, to, from), CatId(C, B))
+
+  theorem yoneda_host_iso_from_probe_equiv : Pi(C : SmallCat) => Pi(Ha : CatObj(C)) => Pi(Hb : CatObj(C)) => Pi(alpha : NatTrans(C, HomFunctor(C, Ha), HomFunctor(C, Hb))) => Pi(beta : NatTrans(C, HomFunctor(C, Hb), HomFunctor(C, Ha))) => Pi(h_ba : NatEq(C, HomFunctor(C, Ha), HomFunctor(C, Ha), nat_comp(C, HomFunctor(C, Ha), HomFunctor(C, Hb), HomFunctor(C, Ha), beta, alpha), nat_id(C, HomFunctor(C, Ha)))) => Pi(h_ab : NatEq(C, HomFunctor(C, Hb), HomFunctor(C, Hb), nat_comp(C, HomFunctor(C, Hb), HomFunctor(C, Ha), HomFunctor(C, Hb), alpha, beta), nat_id(C, HomFunctor(C, Hb)))) => CatIso(C, Ha, Hb) = lam(C) => lam(Ha) => lam(Hb) => lam(alpha) => lam(beta) => lam(h_ba) => lam(h_ab) => (let f : CatHom(C, Hb, Ha) = yoneda_to(C, Ha, HomFunctor(C, Hb), alpha) in (let g : CatHom(C, Ha, Hb) = yoneda_to(C, Hb, HomFunctor(C, Ha), beta) in (let nat_b : Eq(CatHom(C, Ha, Ha), (fst(beta))(Ha, CatComp(C, Hb, Hb, Ha, f, CatId(C, Hb))), CatComp(C, Ha, Hb, Ha, f, g)) = (snd(beta))(Hb, Ha, f, CatId(C, Hb)) in (let idr_f : Eq(CatHom(C, Ha, Ha), (fst(beta))(Ha, CatComp(C, Hb, Hb, Ha, f, CatId(C, Hb))), (fst(beta))(Ha, f)) = FutEqCong(CatHom(C, Hb, Ha), CatHom(C, Ha, Ha), (fst(beta))(Ha), CatComp(C, Hb, Hb, Ha, f, CatId(C, Hb)), f, CatIdR(C, Hb, Ha, f)) in (let eq_ha : Eq(CatHom(C, Ha, Ha), CatComp(C, Ha, Hb, Ha, f, g), CatId(C, Ha)) = FutEqTrans(CatHom(C, Ha, Ha), CatComp(C, Ha, Hb, Ha, f, g), (fst(beta))(Ha, f), CatId(C, Ha), FutEqTrans(CatHom(C, Ha, Ha), CatComp(C, Ha, Hb, Ha, f, g), (fst(beta))(Ha, CatComp(C, Hb, Hb, Ha, f, CatId(C, Hb))), (fst(beta))(Ha, f), FutEqSym(CatHom(C, Ha, Ha), (fst(beta))(Ha, CatComp(C, Hb, Hb, Ha, f, CatId(C, Hb))), CatComp(C, Ha, Hb, Ha, f, g), nat_b), idr_f), h_ba(Ha, CatId(C, Ha))) in (let nat_a : Eq(CatHom(C, Hb, Hb), (fst(alpha))(Hb, CatComp(C, Ha, Ha, Hb, g, CatId(C, Ha))), CatComp(C, Hb, Ha, Hb, g, f)) = (snd(alpha))(Ha, Hb, g, CatId(C, Ha)) in (let idr_g : Eq(CatHom(C, Hb, Hb), (fst(alpha))(Hb, CatComp(C, Ha, Ha, Hb, g, CatId(C, Ha))), (fst(alpha))(Hb, g)) = FutEqCong(CatHom(C, Ha, Hb), CatHom(C, Hb, Hb), (fst(alpha))(Hb), CatComp(C, Ha, Ha, Hb, g, CatId(C, Ha)), g, CatIdR(C, Ha, Hb, g)) in (let eq_hb : Eq(CatHom(C, Hb, Hb), CatComp(C, Hb, Ha, Hb, g, f), CatId(C, Hb)) = FutEqTrans(CatHom(C, Hb, Hb), CatComp(C, Hb, Ha, Hb, g, f), (fst(alpha))(Hb, g), CatId(C, Hb), FutEqTrans(CatHom(C, Hb, Hb), CatComp(C, Hb, Ha, Hb, g, f), (fst(alpha))(Hb, CatComp(C, Ha, Ha, Hb, g, CatId(C, Ha))), (fst(alpha))(Hb, g), FutEqSym(CatHom(C, Hb, Hb), (fst(alpha))(Hb, CatComp(C, Ha, Ha, Hb, g, CatId(C, Ha))), CatComp(C, Hb, Ha, Hb, g, f), nat_a), idr_g), h_ab(Hb, CatId(C, Hb))) in dpair(g, dpair(f, dpair(eq_ha, eq_hb)))))))))))
+
+  theorem self_healing_adapter_stage_seal : Pi(Chan : U(0)) => Pi(Guest : NAlg.{0}) => Pi(HostNext : NAlg.{0}) => Pi(s : Nat) => Pi(eph : EphemeralStage(Chan, Morphism.{0}(Guest, HostNext), s)) => Pi(healed_adapters : Pi(_ : Chan) => Morphism.{0}(Guest, HostNext)) => Sig(_ : Sig(_ : LT(s, succ(s))) => Not.{0}(LT(succ(s), succ(s)))) => Sig(_ : DurableSealedStage(Chan, Morphism.{0}(Guest, HostNext), succ(s), ephemeral_write(Chan, Morphism.{0}(Guest, HostNext), succ(s), healed_adapters, fst(eph)))) => Sig(_ : Pi(ch : Chan) => Eq(Morphism.{0}(Guest, HostNext), ephemeral_write(Chan, Morphism.{0}(Guest, HostNext), succ(s), healed_adapters, fst(eph), succ(s), ch), healed_adapters(ch))) => Pi(ch : Chan) => Pi(p : NPos.{0}(Guest)) => Pi(r_next : NNeg.{0}(HostNext)) => Eq(Empty, NClash.{0}(HostNext, (fst(ephemeral_write(Chan, Morphism.{0}(Guest, HostNext), succ(s), healed_adapters, fst(eph), succ(s), ch)))(p), r_next), NClash.{0}(Guest, p, (fst(snd(ephemeral_write(Chan, Morphism.{0}(Guest, HostNext), succ(s), healed_adapters, fst(eph), succ(s), ch))))(r_next))) = lam(Chan) => lam(Guest) => lam(HostNext) => lam(s) => lam(eph) => lam(healed_adapters) => (let V = Morphism.{0}(Guest, HostNext) in (let commit_fn : Pi(_ : Pi(_ : Nat) => Pi(_ : Chan) => V) => Pi(_ : Nat) => Pi(_ : Chan) => V = lam(H) => ephemeral_write(Chan, V, succ(s), healed_adapters, H) in (let h_seal : Pi(u_st : Nat) => Pi(ch : Chan) => Pi(_ : LT(u_st, succ(s))) => Eq(V, commit_fn(fst(eph), u_st, ch), (fst(eph))(u_st, ch)) = lam(u_st) => lam(ch) => lam(h_lt) => ephemeral_write_seals_lower(Chan, V, succ(s), healed_adapters, fst(eph), u_st, ch, h_lt) in (let sealed = commit_seals_ephemeral_to_durable(Chan, V, s, eph, commit_fn, h_seal) in dpair(fst(sealed), dpair(fst(fst(snd(sealed))), dpair(lam(ch) => ephemeral_write_hits_frontier(Chan, V, succ(s), healed_adapters, fst(eph), ch), lam(ch) => lam(p) => lam(r_next) => (let live_m = commit_fn(fst(eph), succ(s), ch) in (snd(snd(live_m)))(p, r_next)))))))))
+
+  def Law3_HQ_Certificates : U(0) = Sig(_ : cad_prop("Futamura_Host_Tower_HQ.cap_attenuation_01_sos")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.cap_attenuation_12_sos")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.cap_attenuation_23_sos")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.cap_attenuation_03_exact")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.cap_attenuation_03_sos")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.yoneda_vs_petri_factor_exact")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.yoneda_vs_petri_dominance_sos")) => cad_prop("Futamura_Host_Tower_HQ.yoneda_vs_petri_tight_sos")
+
+  def Futamura_Law3 : U(3) = Sig(_ : Law3_HQ_Certificates) => Sig(_ : Pi(Allowed : NAlg.{0}) => Sig(_ : Not.{0}(Morphism.{0}(CapPure.{0}, ChuTensor.{0}(CapAbsent.{0}, Allowed)))) => Pi(Guest : NAlg.{0}) => Pi(attempt : Morphism.{0}(Guest, ChuTensor.{0}(CapAbsent.{0}, Allowed))) => Pi(n : Nat) => Pi(rewrites : Pi(_ : Nat) => Morphism.{0}(ChuTensor.{0}(CapAbsent.{0}, Allowed), ChuTensor.{0}(CapAbsent.{0}, Allowed))) => Sig(_ : NNeg.{0}(Guest)) => Not.{0}(NPos.{0}(Guest))) => Sig(_ : Pi(Cap_0 : NAlg.{0}) => Pi(caps : Pi(_ : Nat) => NAlg.{0}) => Pi(attenuations : TowerRungChain.{0}(Cap_0, caps)) => Pi(k : Nat) => Sig(_ : CapLe.{0}(tower_at.{0}(Cap_0, caps, k), Cap_0)) => Pi(excluded_at_0 : NNeg.{0}(Cap_0)) => Sig(_ : NNeg.{0}(tower_at.{0}(Cap_0, caps, k))) => Not.{0}(NPos.{0}(tower_at.{0}(Cap_0, caps, k)))) => Sig(_ : Pi(Caller : NAlg.{1}) => Pi(InObj : NAlg.{1}) => Pi(call : Morphism.{1}(Caller, ChuTensor.{1}(StratifiedCapability.{0}(CapAbsent.{0}), InObj))) => Sig(_ : NNeg.{1}(Caller)) => Not.{1}(NPos.{1}(Caller))) => Sig(_ : Sig(_ : Pi(CapObj : NAlg.{0}) => Pi(_ : Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapObj))) => Morphism.{0}(CapPure.{0}, CapObj)) => Sig(_ : Pi(CapObj : NAlg.{0}) => Pi(_ : Not.{0}(Morphism.{0}(CapPure.{0}, CapObj))) => Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapObj)))) => Sig(_ : Pi(CapObj : NAlg.{0}) => Pi(_ : Not.{1}(StratCapDeny.{0}(CapObj))) => Not.{0}(NNeg.{0}(CapObj))) => Sig(_ : Pi(A : U(0)) => Pi(policy : Pi(_ : A) => Pi(_ : A) => Bool) => Not.{0}(Pi(g : Pi(_ : A) => Bool) => Sig(a : A) => Pi(x : A) => Eq(Bool, policy(a, x), g(x)))) => Pi(CapObj : NAlg.{0}) => Sig(_ : Pi(_ : NPos.{0}(CapObj)) => StratCapGrant.{0}(CapObj)) => Pi(_ : NNeg.{0}(CapObj)) => StratCapDeny.{0}(CapObj)) => Sig(_ : Pi(Req : U(0)) => Pi(Handle : U(0)) => Pi(Resp : U(0)) => Pi(Fault : U(0)) => Pi(Released : U(0)) => Pi(ResOk : U(0)) => Pi(InvOk : U(0)) => Pi(acquire : Pi(_ : Req) => Handle) => Pi(use_fn : Pi(_ : Handle) => Sum(Resp, Fault)) => Pi(release : Pi(_ : Handle) => Released) => Pi(res : ResOk) => Pi(inv : InvOk) => Sig(_ : ChuIO.{0}(Req, BracketOutcome.{0}(Resp, Fault, Released), Empty, ResOk, InvOk)) => Sig(_ : Pi(req : Req) => Released) => Sig(_ : Pi(req : Req) => Pi(resp : Resp) => Pi(_ : Eq(Sum(Resp, Fault), use_fn(acquire(req)), inl(resp))) => Eq(Released, io_bracket_totality.{0}(Req, Handle, Resp, Fault, Released, ResOk, InvOk, acquire, use_fn, release, res, inv, req), release(acquire(req)))) => Pi(req : Req) => Pi(fault : Fault) => Pi(_ : Eq(Sum(Resp, Fault), use_fn(acquire(req)), inr(fault))) => Eq(Released, io_bracket_totality.{0}(Req, Handle, Resp, Fault, Released, ResOk, InvOk, acquire, use_fn, release, res, inv, req), release(acquire(req)))) => Sig(_ : Pi(C : SmallCat) => Pi(A : CatObj(C)) => Pi(F : CovFunctor(C)) => YonedaIso(C, A, F)) => Sig(_ : Pi(C : SmallCat) => Pi(Ha : CatObj(C)) => Pi(Hb : CatObj(C)) => Pi(alpha : NatTrans(C, HomFunctor(C, Ha), HomFunctor(C, Hb))) => Pi(beta : NatTrans(C, HomFunctor(C, Hb), HomFunctor(C, Ha))) => Pi(h_ba : NatEq(C, HomFunctor(C, Ha), HomFunctor(C, Ha), nat_comp(C, HomFunctor(C, Ha), HomFunctor(C, Hb), HomFunctor(C, Ha), beta, alpha), nat_id(C, HomFunctor(C, Ha)))) => Pi(h_ab : NatEq(C, HomFunctor(C, Hb), HomFunctor(C, Hb), nat_comp(C, HomFunctor(C, Hb), HomFunctor(C, Ha), HomFunctor(C, Hb), alpha, beta), nat_id(C, HomFunctor(C, Hb)))) => CatIso(C, Ha, Hb)) => Pi(Chan : U(0)) => Pi(Guest : NAlg.{0}) => Pi(HostNext : NAlg.{0}) => Pi(s : Nat) => Pi(eph : EphemeralStage(Chan, Morphism.{0}(Guest, HostNext), s)) => Pi(healed_adapters : Pi(_ : Chan) => Morphism.{0}(Guest, HostNext)) => Sig(_ : Sig(_ : LT(s, succ(s))) => Not.{0}(LT(succ(s), succ(s)))) => Sig(_ : DurableSealedStage(Chan, Morphism.{0}(Guest, HostNext), succ(s), ephemeral_write(Chan, Morphism.{0}(Guest, HostNext), succ(s), healed_adapters, fst(eph)))) => Sig(_ : Pi(ch : Chan) => Eq(Morphism.{0}(Guest, HostNext), ephemeral_write(Chan, Morphism.{0}(Guest, HostNext), succ(s), healed_adapters, fst(eph), succ(s), ch), healed_adapters(ch))) => Pi(ch : Chan) => Pi(p : NPos.{0}(Guest)) => Pi(r_next : NNeg.{0}(HostNext)) => Eq(Empty, NClash.{0}(HostNext, (fst(ephemeral_write(Chan, Morphism.{0}(Guest, HostNext), succ(s), healed_adapters, fst(eph), succ(s), ch)))(p), r_next), NClash.{0}(Guest, p, (fst(snd(ephemeral_write(Chan, Morphism.{0}(Guest, HostNext), succ(s), healed_adapters, fst(eph), succ(s), ch))))(r_next)))
+
+  theorem law3_negative_boundary_self_wiring : Futamura_Law3 = dpair(dpair(cad_wit("Futamura_Host_Tower_HQ.cap_attenuation_01_sos"), dpair(cad_wit("Futamura_Host_Tower_HQ.cap_attenuation_12_sos"), dpair(cad_wit("Futamura_Host_Tower_HQ.cap_attenuation_23_sos"), dpair(cad_wit("Futamura_Host_Tower_HQ.cap_attenuation_03_exact"), dpair(cad_wit("Futamura_Host_Tower_HQ.cap_attenuation_03_sos"), dpair(cad_wit("Futamura_Host_Tower_HQ.yoneda_vs_petri_factor_exact"), dpair(cad_wit("Futamura_Host_Tower_HQ.yoneda_vs_petri_dominance_sos"), cad_wit("Futamura_Host_Tower_HQ.yoneda_vs_petri_tight_sos")))))))), dpair(negative_exclusion_ceiling_unbreakable.{0}, dpair(cap_ceiling_chain_monotone.{0}, dpair(missing_permission_immediate_refutation.{0}, dpair(no_cross_universe_privilege_escalation.{0}, dpair(linear_obligation_conservation.{0}, dpair(yoneda_lemma, dpair(yoneda_host_iso_from_probe_equiv, self_healing_adapter_stage_seal))))))))
+
+  def fold_dual_tower.{u} : Pi(H_0 : NAlg.{u}) => Pi(upper : Pi(_ : Nat) => NAlg.{u}) => Pi(_ : TowerRungChain.{u}(H_0, upper)) => Pi(k : Nat) => Morphism.{u}(ChuDual.{u}(H_0), ChuDual.{u}(tower_at.{u}(H_0, upper, k))) = lam(H_0) => lam(upper) => lam(rungs) => lam(k) => nat_ind(lam(m) => Morphism.{u}(ChuDual.{u}(H_0), ChuDual.{u}(tower_at.{u}(H_0, upper, m))), k, NId.{u}(ChuDual.{u}(H_0)), lam(j) => lam(ih) => NComp.{u}(ChuDual.{u}(H_0), ChuDual.{u}(tower_at.{u}(H_0, upper, j)), ChuDual.{u}(tower_at.{u}(H_0, upper, succ(j))), ih, NDual.{u}(tower_at.{u}(H_0, upper, succ(j)), tower_at.{u}(H_0, upper, j), rungs(j))))
+
+  theorem contravariant_dual_tower_coherence : Pi(H_0 : NAlg.{0}) => Pi(upper : Pi(_ : Nat) => NAlg.{0}) => Pi(rungs : TowerRungChain.{0}(H_0, upper)) => Pi(k : Nat) => Pi(r_0 : NNeg.{0}(H_0)) => Sig(_ : Morphism.{0}(ChuDual.{0}(H_0), ChuDual.{0}(tower_at.{0}(H_0, upper, k)))) => Sig(_ : Eq(NNeg.{0}(tower_at.{0}(H_0, upper, k)), (fst(fold_dual_tower.{0}(H_0, upper, rungs, k)))(r_0), pull_base_trap.{0}(H_0, upper, rungs, k, r_0))) => Not.{0}(NPos.{0}(tower_at.{0}(H_0, upper, k))) = lam(H_0) => lam(upper) => lam(rungs) => lam(k) => lam(r_0) => (let eq_pull : Eq(NNeg.{0}(tower_at.{0}(H_0, upper, k)), (fst(fold_dual_tower.{0}(H_0, upper, rungs, k)))(r_0), pull_base_trap.{0}(H_0, upper, rungs, k, r_0)) = nat_ind(lam(m) => Eq(NNeg.{0}(tower_at.{0}(H_0, upper, m)), (fst(fold_dual_tower.{0}(H_0, upper, rungs, m)))(r_0), pull_base_trap.{0}(H_0, upper, rungs, m, r_0)), k, refl, lam(j) => lam(ih) => FutEqCong(NNeg.{0}(tower_at.{0}(H_0, upper, j)), NNeg.{0}(tower_at.{0}(H_0, upper, succ(j))), fst(snd(rungs(j))), (fst(fold_dual_tower.{0}(H_0, upper, rungs, j)))(r_0), pull_base_trap.{0}(H_0, upper, rungs, j, r_0), ih)) in dpair(fold_dual_tower.{0}(H_0, upper, rungs, k), dpair(eq_pull, lam(p) => NClash.{0}(tower_at.{0}(H_0, upper, k), p, pull_base_trap.{0}(H_0, upper, rungs, k, r_0)))))
+
+  def no_trap_bool : Pi(Out : U(0)) => Pi(Trap : U(0)) => Pi(_ : Sum(Out, Trap)) => Bool = lam(Out) => lam(Trap) => lam(res) => sum_ind(lam(_) => Bool, res, lam(_) => btrue, lam(_) => bfalse)
+
+  def extract_ok_from_no_trap : Pi(Out : U(0)) => Pi(Trap : U(0)) => Pi(res : Sum(Out, Trap)) => Pi(_ : Eq(Bool, no_trap_bool(Out, Trap, res), btrue)) => Sig(out : Out) => Eq(Sum(Out, Trap), res, inl(out)) = lam(Out) => lam(Trap) => lam(res) => sum_ind(lam(r) => Pi(_ : Eq(Bool, no_trap_bool(Out, Trap, r), btrue)) => Sig(out : Out) => Eq(Sum(Out, Trap), r, inl(out)), res, lam(out) => lam(_) => dpair(out, refl), lam(_) => lam(h_ft) => empty_elim(btrue_ne_bfalse(FutEqSym(Bool, bfalse, btrue, h_ft))))
+
+  def UntypedEnvelopeObj : Pi(Prog : U(0)) => Pi(In : U(0)) => Pi(Out : U(0)) => Pi(Trap : U(0)) => Pi(_ : Pi(_ : Prog) => Pi(_ : In) => Sum(Out, Trap)) => Pi(_ : Pi(_ : Nat) => (Sig(_ : Prog) => In)) => NAlg.{0} = lam(Prog) => lam(In) => lam(Out) => lam(Trap) => lam(interp) => lam(envelope) => dpair(Pi(n : Nat) => Sig(out : Out) => Eq(Sum(Out, Trap), interp(fst(envelope(n)), snd(envelope(n))), inl(out)), dpair(Sig(n : Nat) => Eq(Bool, no_trap_bool(Out, Trap, interp(fst(envelope(n)), snd(envelope(n)))), bfalse), lam(all_ok) => lam(bad) => (let n = fst(bad) in (let ok_n = all_ok(n) in (let eq_true : Eq(Bool, no_trap_bool(Out, Trap, interp(fst(envelope(n)), snd(envelope(n)))), btrue) = FutEqCong(Sum(Out, Trap), Bool, no_trap_bool(Out, Trap), interp(fst(envelope(n)), snd(envelope(n))), inl(fst(ok_n)), snd(ok_n)) in btrue_ne_bfalse(FutEqTrans(Bool, btrue, no_trap_bool(Out, Trap, interp(fst(envelope(n)), snd(envelope(n)))), bfalse, FutEqSym(Bool, no_trap_bool(Out, Trap, interp(fst(envelope(n)), snd(envelope(n)))), btrue, eq_true), snd(bad))))))))
+
+  theorem untyped_pi01_envelope_crash_freedom : Pi(Prog : U(0)) => Pi(In : U(0)) => Pi(Out : U(0)) => Pi(Trap : U(0)) => Pi(interp : Pi(_ : Prog) => Pi(_ : In) => Sum(Out, Trap)) => Pi(envelope : Pi(_ : Nat) => (Sig(_ : Prog) => In)) => Sig(_ : Pi(_ : Not.{0}(NNeg.{0}(UntypedEnvelopeObj(Prog, In, Out, Trap, interp, envelope)))) => NPos.{0}(UntypedEnvelopeObj(Prog, In, Out, Trap, interp, envelope))) => Pi(n : Nat) => Pi(t0 : Trap) => Pi(h_trap : Eq(Sum(Out, Trap), interp(fst(envelope(n)), snd(envelope(n))), inr(t0))) => Sig(_ : NNeg.{0}(UntypedEnvelopeObj(Prog, In, Out, Trap, interp, envelope))) => Not.{0}(NPos.{0}(UntypedEnvelopeObj(Prog, In, Out, Trap, interp, envelope))) = lam(Prog) => lam(In) => lam(Out) => lam(Trap) => lam(interp) => lam(envelope) => (let EnvObj = UntypedEnvelopeObj(Prog, In, Out, Trap, interp, envelope) in (let check : Pi(_ : Nat) => Bool = lam(n) => no_trap_bool(Out, Trap, interp(fst(envelope(n)), snd(envelope(n)))) in dpair(lam(not_ref) => (let all_true : Pi(n : Nat) => Eq(Bool, check(n), btrue) = unrefutable_u0_proves_pi01.{0}(check, NNeg.{0}(EnvObj), lam(w) => w, not_ref) in lam(n) => extract_ok_from_no_trap(Out, Trap, interp(fst(envelope(n)), snd(envelope(n))), all_true(n))), lam(n) => lam(t0) => lam(h_trap) => (let neg_wit : NNeg.{0}(EnvObj) = dpair(n, FutEqCong(Sum(Out, Trap), Bool, no_trap_bool(Out, Trap), interp(fst(envelope(n)), snd(envelope(n))), inr(t0), h_trap)) in dpair(neg_wit, lam(pos_wit) => NClash.{0}(EnvObj, pos_wit, neg_wit))))))
+
+  record FutamuraSpecializer : U(1) {
+    Prog : U(0),
+    In : U(0),
+    Out : U(0),
+    Trap : U(0),
+    Interp : Pi(_ : Prog) => Pi(_ : In) => Sum(Out, Trap),
+    Compiled : U(0),
+    project1 : Pi(_ : Prog) => Compiled,
+    run_compiled : Pi(_ : Compiled) => Pi(_ : In) => Sum(Out, Trap),
+    futamura_eq : Pi(p : Prog) => Pi(x : In) => Eq(Sum(Out, Trap), run_compiled(project1(p), x), Interp(p, x))
+  }
+
+  def spec_eval : Pi(F : FutamuraSpecializer) => Pi(_ : F.Prog) => Pi(_ : F.In) => Sum(F.Out, F.Trap) = lam(F) => lam(p) => lam(x) => F.run_compiled(F.project1(p), x)
+
+  def ChuObsEq : Pi(F : FutamuraSpecializer) => Pi(_ : F.Prog) => Pi(_ : F.Prog) => U(0) = lam(F) => lam(p1) => lam(p2) => Pi(x : F.In) => Eq(Sum(F.Out, F.Trap), F.Interp(p1, x), F.Interp(p2, x))
+
+  theorem futamura_quotient_and_multirung_collapse : Pi(F : FutamuraSpecializer) => Sig(_ : Pi(p1 : F.Prog) => Pi(p2 : F.Prog) => Pi(_ : ChuObsEq(F, p1, p2)) => Pi(x : F.In) => Eq(Sum(F.Out, F.Trap), spec_eval(F, p1, x), spec_eval(F, p2, x))) => Sig(_ : Pi(UpperProg : U(0)) => Pi(InterpUpper : Pi(_ : UpperProg) => Pi(_ : F.In) => Sum(F.Out, F.Trap)) => Pi(lower_prog : Pi(_ : UpperProg) => F.Prog) => Pi(h_link : Pi(up : UpperProg) => Pi(x : F.In) => Eq(Sum(F.Out, F.Trap), InterpUpper(up, x), F.Interp(lower_prog(up), x))) => Sig(F_comp : FutamuraSpecializer) => Pi(up : UpperProg) => Pi(x : F.In) => Eq(Sum(F.Out, F.Trap), F.run_compiled(F.project1(lower_prog(up)), x), InterpUpper(up, x))) => Pi(s : Nat) => Pi(eph : EphemeralStage(F.Prog, F.Compiled, s)) => Sig(_ : DurableSealedStage(F.Prog, F.Compiled, succ(s), ephemeral_write(F.Prog, F.Compiled, succ(s), F.project1, fst(eph)))) => Pi(p : F.Prog) => Pi(x : F.In) => Eq(Sum(F.Out, F.Trap), F.run_compiled(ephemeral_write(F.Prog, F.Compiled, succ(s), F.project1, fst(eph), succ(s), p), x), F.Interp(p, x)) = lam(F) => dpair(lam(p1) => lam(p2) => lam(h_obs) => lam(x) => FutEqTrans(Sum(F.Out, F.Trap), spec_eval(F, p1, x), F.Interp(p2, x), spec_eval(F, p2, x), FutEqTrans(Sum(F.Out, F.Trap), spec_eval(F, p1, x), F.Interp(p1, x), F.Interp(p2, x), F.futamura_eq(p1, x), h_obs(x)), FutEqSym(Sum(F.Out, F.Trap), spec_eval(F, p2, x), F.Interp(p2, x), F.futamura_eq(p2, x))), dpair(lam(UpperProg) => lam(InterpUpper) => lam(lower_prog) => lam(h_link) => (let eq_comp : Pi(up : UpperProg) => Pi(x : F.In) => Eq(Sum(F.Out, F.Trap), F.run_compiled(F.project1(lower_prog(up)), x), InterpUpper(up, x)) = lam(up) => lam(x) => FutEqTrans(Sum(F.Out, F.Trap), F.run_compiled(F.project1(lower_prog(up)), x), F.Interp(lower_prog(up), x), InterpUpper(up, x), F.futamura_eq(lower_prog(up), x), FutEqSym(Sum(F.Out, F.Trap), InterpUpper(up, x), F.Interp(lower_prog(up), x), h_link(up, x))) in dpair(FutamuraSpecializer { Prog = UpperProg, In = F.In, Out = F.Out, Trap = F.Trap, Interp = InterpUpper, Compiled = F.Compiled, project1 = lam(up) => F.project1(lower_prog(up)), run_compiled = F.run_compiled, futamura_eq = eq_comp }, eq_comp)), lam(s) => lam(eph) => (let commit_fn : Pi(_ : Pi(_ : Nat) => Pi(_ : F.Prog) => F.Compiled) => Pi(_ : Nat) => Pi(_ : F.Prog) => F.Compiled = lam(H) => ephemeral_write(F.Prog, F.Compiled, succ(s), F.project1, H) in (let h_seal : Pi(u_st : Nat) => Pi(p : F.Prog) => Pi(_ : LT(u_st, succ(s))) => Eq(F.Compiled, commit_fn(fst(eph), u_st, p), (fst(eph))(u_st, p)) = lam(u_st) => lam(p) => lam(h_lt) => ephemeral_write_seals_lower(F.Prog, F.Compiled, succ(s), F.project1, fst(eph), u_st, p, h_lt) in (let sealed = commit_seals_ephemeral_to_durable(F.Prog, F.Compiled, s, eph, commit_fn, h_seal) in dpair(fst(fst(snd(sealed))), lam(p) => lam(x) => FutEqTrans(Sum(F.Out, F.Trap), F.run_compiled(commit_fn(fst(eph), succ(s), p), x), F.run_compiled(F.project1(p), x), F.Interp(p, x), FutEqCong(F.Compiled, Sum(F.Out, F.Trap), lam(c) => F.run_compiled(c, x), commit_fn(fst(eph), succ(s), p), F.project1(p), ephemeral_write_hits_frontier(F.Prog, F.Compiled, succ(s), F.project1, fst(eph), p)), F.futamura_eq(p, x))))))))
+
+  def ConcreteFutamuraSpecializer : FutamuraSpecializer = FutamuraSpecializer {
+    Prog = Sum(Unit, Sig(_ : Nat) => Nat),
+    In = Nat,
+    Out = Nat,
+    Trap = Unit,
+    Interp = lam(p) => lam(x) => sum_ind(lam(_) => Sum(Nat, Unit), p, lam(_) => inr(tt), lam(ab) => inl(add(fst(ab), add(snd(ab), x)))),
+    Compiled = Sum(Unit, Nat),
+    project1 = lam(p) => sum_ind(lam(_) => Sum(Unit, Nat), p, lam(_) => inl(tt), lam(ab) => inr(add(fst(ab), snd(ab)))),
+    run_compiled = lam(c) => lam(x) => sum_ind(lam(_) => Sum(Nat, Unit), c, lam(_) => inr(tt), lam(folded) => inl(add(folded, x))),
+    futamura_eq = lam(p) => lam(x) => sum_ind(lam(prog) => Eq(Sum(Nat, Unit), sum_ind(lam(_) => Sum(Nat, Unit), sum_ind(lam(_) => Sum(Unit, Nat), prog, lam(_) => inl(tt), lam(ab) => inr(add(fst(ab), snd(ab)))), lam(_) => inr(tt), lam(folded) => inl(add(folded, x))), sum_ind(lam(_) => Sum(Nat, Unit), prog, lam(_) => inr(tt), lam(ab) => inl(add(fst(ab), add(snd(ab), x))))), p, lam(_) => refl, lam(ab) => FutEqCong(Nat, Sum(Nat, Unit), lam(n) => inl(n), add(add(fst(ab), snd(ab)), x), add(fst(ab), add(snd(ab), x)), add_assoc(fst(ab), snd(ab), x)))
+  }
+
+  def fut_le_lt_trans : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) => Pi(_ : LE(a, b)) => Pi(_ : LT(b, c)) => LT(a, c) = lam(a) => lam(b) => lam(c) => lam(h_le) => lam(h_lt) => (let g = fst(h_le) in (let e1 = snd(h_le) in (let k = fst(h_lt) in (let e2 = snd(h_lt) in (let s1 = FutEqCong(Nat, Nat, lam(t) => succ(t), add(add(k, g), a), add(k, add(g, a)), add_assoc(k, g, a)) in (let s2 = FutEqCong(Nat, Nat, lam(t) => succ(add(k, t)), add(g, a), b, e1) in dpair(add(k, g), FutEqTrans(Nat, succ(add(add(k, g), a)), succ(add(k, b)), c, FutEqTrans(Nat, succ(add(add(k, g), a)), succ(add(k, add(g, a))), succ(add(k, b)), s1, s2), e2))))))))
+
+  def pow_ge2_pos : Pi(c_extra : Nat) => Pi(m : Nat) => LT(zero, pow_nat(succ(succ(c_extra)), m)) = lam(c_extra) => lam(m) => nat_ind(lam(j) => LT(zero, pow_nat(succ(succ(c_extra)), j)), m, dpair(zero, refl), lam(j) => lam(ih) => pos_add_any(pow_nat(succ(succ(c_extra)), j), mul(succ(c_extra), pow_nat(succ(succ(c_extra)), j)), ih))
+
+  theorem futamura_o1_strictly_beats_ck_all_rungs : Pi(c_extra : Nat) => Pi(k : Nat) => LT(succ(zero), pow_nat(succ(succ(c_extra)), succ(k))) = lam(c_extra) => lam(k) => (let P = pow_nat(succ(succ(c_extra)), k) in (let hP : LT(zero, P) = pow_ge2_pos(c_extra, k) in (let g = fst(hP) in (let le1P : LE(succ(zero), P) = dpair(g, FutEqTrans(Nat, add(g, succ(zero)), succ(add(g, zero)), P, add_succ_r(g, zero), snd(hP))) in (let Q = add(P, mul(c_extra, P)) in (let hQ : LT(zero, Q) = pos_add_any(P, mul(c_extra, P), hP) in fut_le_lt_trans(succ(zero), P, add(P, Q), le1P, lt_add_pos_right(P, Q, hQ))))))))
+
+  def HostVersionGate : Pi(_ : Nat) => Pi(_ : Nat) => NAlg.{0} = lam(v_guest) => lam(v_host) => dpair(Eq(Nat, v_guest, v_host), dpair(Not.{0}(Eq(Nat, v_guest, v_host)), lam(h_eq) => lam(h_ne) => h_ne(h_eq)))
+
+  def compile_time_version_gate_dec : Pi(v_guest : Nat) => Pi(v_host : Nat) => Sum(StratCapGrant.{0}(HostVersionGate(v_guest, v_host)), StratCapDeny.{0}(HostVersionGate(v_guest, v_host))) = lam(v_guest) => lam(v_host) => sum_ind(lam(_) => Sum(StratCapGrant.{0}(HostVersionGate(v_guest, v_host)), StratCapDeny.{0}(HostVersionGate(v_guest, v_host))), nat_dec(v_guest, v_host), lam(h_eq) => inl(dpair(Unit, h_eq)), lam(h_ne) => inr(dpair(Empty, h_ne)))
+
+  theorem compile_time_capability_and_version_gate : Sig(_ : Pi(v : Nat) => StratCapGrant.{0}(HostVersionGate(v, v))) => Sig(_ : Pi(v_guest : Nat) => Pi(v_host : Nat) => Sum(StratCapGrant.{0}(HostVersionGate(v_guest, v_host)), StratCapDeny.{0}(HostVersionGate(v_guest, v_host)))) => Sig(_ : Pi(v_guest : Nat) => Pi(v_host : Nat) => Pi(h_ne : Not.{0}(Eq(Nat, v_guest, v_host))) => Sig(_ : Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(HostVersionGate(v_guest, v_host))))) => Pi(Caller : NAlg.{1}) => Pi(InObj : NAlg.{1}) => Pi(OutObj : NAlg.{1}) => Pi(call : Morphism.{1}(Caller, ChuTensor.{1}(StratifiedCapability.{0}(HostVersionGate(v_guest, v_host)), InObj))) => Pi(bnd : StratifiedBoundary.{0}(HostVersionGate(v_guest, v_host), InObj, OutObj, Unit, Unit)) => Sig(_ : NNeg.{1}(Caller)) => Not.{1}(NPos.{1}(Caller))) => Pi(Caller : NAlg.{1}) => Pi(InObj : NAlg.{1}) => Pi(call : Morphism.{1}(Caller, ChuTensor.{1}(StratifiedCapability.{0}(CapAbsent.{0}), InObj))) => Sig(_ : NNeg.{1}(Caller)) => Not.{1}(NPos.{1}(Caller)) = dpair(lam(v) => dpair(Unit, refl), dpair(compile_time_version_gate_dec, dpair(lam(v_guest) => lam(v_host) => lam(h_ne) => dpair(lam(m_pure) => h_ne(snd((fst(m_pure))(tt))), lam(Caller) => lam(InObj) => lam(OutObj) => lam(call) => lam(bnd) => (let pulled = permission_denial_chu_pullback.{0}(HostVersionGate(v_guest, v_host), Caller, InObj, OutObj, Unit, Unit, call, bnd) in (let deny : StratCapDeny.{0}(HostVersionGate(v_guest, v_host)) = dpair(Empty, h_ne) in dpair((fst(snd(pulled)))(deny), (fst(snd(snd(snd(pulled)))))(deny))))), missing_permission_immediate_refutation.{0})))
+
+  def Law4_HQ_Certificates : U(0) = Sig(_ : cad_prop("Futamura_Host_Tower_HQ.futamura_dispatch_ge_two_sos")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.futamura_3rung_collapse_factor_exact")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.futamura_3rung_collapse_sos")) => Sig(_ : cad_prop("Futamura_Host_Tower_HQ.futamura_amortized_dominance_exact")) => cad_prop("Futamura_Host_Tower_HQ.futamura_amortized_dominance_sos")
+
+  def Futamura_Law4 : U(2) = Sig(_ : Law4_HQ_Certificates) => Sig(_ : Pi(H_0 : NAlg.{0}) => Pi(upper : Pi(_ : Nat) => NAlg.{0}) => Pi(rungs : TowerRungChain.{0}(H_0, upper)) => Pi(k : Nat) => Pi(r_0 : NNeg.{0}(H_0)) => Sig(_ : Morphism.{0}(ChuDual.{0}(H_0), ChuDual.{0}(tower_at.{0}(H_0, upper, k)))) => Sig(_ : Eq(NNeg.{0}(tower_at.{0}(H_0, upper, k)), (fst(fold_dual_tower.{0}(H_0, upper, rungs, k)))(r_0), pull_base_trap.{0}(H_0, upper, rungs, k, r_0))) => Not.{0}(NPos.{0}(tower_at.{0}(H_0, upper, k)))) => Sig(_ : Pi(Prog : U(0)) => Pi(In : U(0)) => Pi(Out : U(0)) => Pi(Trap : U(0)) => Pi(interp : Pi(_ : Prog) => Pi(_ : In) => Sum(Out, Trap)) => Pi(envelope : Pi(_ : Nat) => (Sig(_ : Prog) => In)) => Sig(_ : Pi(_ : Not.{0}(NNeg.{0}(UntypedEnvelopeObj(Prog, In, Out, Trap, interp, envelope)))) => NPos.{0}(UntypedEnvelopeObj(Prog, In, Out, Trap, interp, envelope))) => Pi(n : Nat) => Pi(t0 : Trap) => Pi(h_trap : Eq(Sum(Out, Trap), interp(fst(envelope(n)), snd(envelope(n))), inr(t0))) => Sig(_ : NNeg.{0}(UntypedEnvelopeObj(Prog, In, Out, Trap, interp, envelope))) => Not.{0}(NPos.{0}(UntypedEnvelopeObj(Prog, In, Out, Trap, interp, envelope)))) => Sig(_ : Pi(F : FutamuraSpecializer) => Sig(_ : Pi(p1 : F.Prog) => Pi(p2 : F.Prog) => Pi(_ : ChuObsEq(F, p1, p2)) => Pi(x : F.In) => Eq(Sum(F.Out, F.Trap), spec_eval(F, p1, x), spec_eval(F, p2, x))) => Sig(_ : Pi(UpperProg : U(0)) => Pi(InterpUpper : Pi(_ : UpperProg) => Pi(_ : F.In) => Sum(F.Out, F.Trap)) => Pi(lower_prog : Pi(_ : UpperProg) => F.Prog) => Pi(h_link : Pi(up : UpperProg) => Pi(x : F.In) => Eq(Sum(F.Out, F.Trap), InterpUpper(up, x), F.Interp(lower_prog(up), x))) => Sig(F_comp : FutamuraSpecializer) => Pi(up : UpperProg) => Pi(x : F.In) => Eq(Sum(F.Out, F.Trap), F.run_compiled(F.project1(lower_prog(up)), x), InterpUpper(up, x))) => Pi(s : Nat) => Pi(eph : EphemeralStage(F.Prog, F.Compiled, s)) => Sig(_ : DurableSealedStage(F.Prog, F.Compiled, succ(s), ephemeral_write(F.Prog, F.Compiled, succ(s), F.project1, fst(eph)))) => Pi(p : F.Prog) => Pi(x : F.In) => Eq(Sum(F.Out, F.Trap), F.run_compiled(ephemeral_write(F.Prog, F.Compiled, succ(s), F.project1, fst(eph), succ(s), p), x), F.Interp(p, x))) => Sig(_ : Pi(p : Sum(Unit, Sig(_ : Nat) => Nat)) => Pi(x : Nat) => Eq(Sum(Nat, Unit), spec_eval(ConcreteFutamuraSpecializer, p, x), ConcreteFutamuraSpecializer.Interp(p, x))) => Sig(_ : Pi(c_extra : Nat) => Pi(k : Nat) => LT(succ(zero), pow_nat(succ(succ(c_extra)), succ(k)))) => Sig(_ : Pi(v : Nat) => StratCapGrant.{0}(HostVersionGate(v, v))) => Sig(_ : Pi(v_guest : Nat) => Pi(v_host : Nat) => Sum(StratCapGrant.{0}(HostVersionGate(v_guest, v_host)), StratCapDeny.{0}(HostVersionGate(v_guest, v_host)))) => Sig(_ : Pi(v_guest : Nat) => Pi(v_host : Nat) => Pi(h_ne : Not.{0}(Eq(Nat, v_guest, v_host))) => Sig(_ : Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(HostVersionGate(v_guest, v_host))))) => Pi(Caller : NAlg.{1}) => Pi(InObj : NAlg.{1}) => Pi(OutObj : NAlg.{1}) => Pi(call : Morphism.{1}(Caller, ChuTensor.{1}(StratifiedCapability.{0}(HostVersionGate(v_guest, v_host)), InObj))) => Pi(bnd : StratifiedBoundary.{0}(HostVersionGate(v_guest, v_host), InObj, OutObj, Unit, Unit)) => Sig(_ : NNeg.{1}(Caller)) => Not.{1}(NPos.{1}(Caller))) => Pi(Caller : NAlg.{1}) => Pi(InObj : NAlg.{1}) => Pi(call : Morphism.{1}(Caller, ChuTensor.{1}(StratifiedCapability.{0}(CapAbsent.{0}), InObj))) => Sig(_ : NNeg.{1}(Caller)) => Not.{1}(NPos.{1}(Caller))
+
+  theorem law4_contravariant_fault_folding_and_futamura_collapse : Futamura_Law4 = dpair(dpair(cad_wit("Futamura_Host_Tower_HQ.futamura_dispatch_ge_two_sos"), dpair(cad_wit("Futamura_Host_Tower_HQ.futamura_3rung_collapse_factor_exact"), dpair(cad_wit("Futamura_Host_Tower_HQ.futamura_3rung_collapse_sos"), dpair(cad_wit("Futamura_Host_Tower_HQ.futamura_amortized_dominance_exact"), cad_wit("Futamura_Host_Tower_HQ.futamura_amortized_dominance_sos"))))), dpair(contravariant_dual_tower_coherence, dpair(untyped_pi01_envelope_crash_freedom, dpair(futamura_quotient_and_multirung_collapse, dpair(ConcreteFutamuraSpecializer.futamura_eq, dpair(futamura_o1_strictly_beats_ck_all_rungs, compile_time_capability_and_version_gate))))))
+
+  record Generalized_Futamura_Root_Certificates : U(0) {
+    yonedaToFrom : cad_prop("FTN_Topos_NNO_Yoneda.yoneda_to_from"),
+    yonedaFromTo : cad_prop("FTN_Topos_NNO_Yoneda.yoneda_from_to"),
+    yonedaLemma : cad_prop("FTN_Topos_NNO_Yoneda.yoneda_lemma"),
+    yonedaFullFaithful : cad_prop("FTN_Topos_NNO_Yoneda.yoneda_full_faithful"),
+    nnoUniversal : cad_prop("FTN_Topos_NNO_Yoneda.nno_universal"),
+    ftnSixPrimIrred : cad_prop("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
+    ftnUnrefutablePi01 : cad_prop("FTN_V2_NTheory_Core.unrefutable_u0_proves_pi01"),
+    ftnV2Synthesis : cad_prop("FTN_V2_Synthesis.ftn_v2_theorem"),
+    ftnFourPillars : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
+    ftnAllUnivClosure : cad_prop("FTN_V2_Four_Pillars.all_universe_closure"),
+    ftnVerticalFrontier : cad_prop("FTN_V2_Four_Pillars.VerticalFrontier_witness"),
+    ftnPi01Collapse : cad_prop("FTN_V2_Four_Pillars.pi01_collapse"),
+    ftnStageIrref : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
+    ftnCantorEscape : cad_prop("FTN_V2_Four_Pillars.asymmetry_cantor_escape"),
+    shannonSourceCoding : cad_prop("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"),
+    shannonParsePrintIso : cad_prop("Generalized_Shannon_Source_Coding.parse_print_iso"),
+    shannonMalformedRef : cad_prop("Generalized_Shannon_Source_Coding.malformed_input_chu_refutation"),
+    shannonSymbolMinting : cad_prop("Generalized_Shannon_Source_Coding.symbol_minting_sound"),
+    modifiedCapTheorem : cad_prop("Modified_CAP_Theorem.modified_cap_theorem"),
+    capZeroAmbient : cad_prop("Modified_CAP_Theorem.zero_ambient_authority"),
+    capDenialPullback : cad_prop("Modified_CAP_Theorem.permission_denial_chu_pullback"),
+    capMissingRefutation : cad_prop("Modified_CAP_Theorem.missing_permission_immediate_refutation"),
+    capNoEscalation : cad_prop("Modified_CAP_Theorem.no_cross_universe_privilege_escalation"),
+    capAbsentLeftTensor : cad_prop("Modified_CAP_Theorem.absent_cap_left_tensor_unforgeable"),
+    capBracket : cad_prop("Modified_CAP_Theorem.io_bracket"),
+    capBracketRelPos : cad_prop("Modified_CAP_Theorem.io_bracket_releases_on_pos"),
+    capBracketRelNeg : cad_prop("Modified_CAP_Theorem.io_bracket_releases_on_neg"),
+    capCommitSeal : cad_prop("Modified_CAP_Theorem.commit_seals_ephemeral_to_durable"),
+    capPartitionSeal : cad_prop("Modified_CAP_Theorem.sealed_stage_immutable_under_partition"),
+    capContravariant : cad_prop("Modified_CAP_Theorem.boundary_contravariant_pullback"),
+    capNoForgedWitness : cad_prop("Modified_CAP_Theorem.boundary_no_forged_witness"),
+    modifiedHypermedia : cad_prop("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"),
+    hmLaw1 : cad_prop("Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality"),
+    hmLaw2 : cad_prop("Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui"),
+    hmLaw3 : cad_prop("Modified_Hypermedia_Theorem.law3_coinductive_hypermedia_closure"),
+    hmLaw4 : cad_prop("Modified_Hypermedia_Theorem.law4_stratified_atomic_versioning"),
+    hq4dSplit : cad_prop("Futamura_Host_Tower_HQ.hq_4d_host_1plus3_split"),
+    hq4dCompass : cad_prop("Futamura_Host_Tower_HQ.hq_4d_compass_4space"),
+    hq4dUnitRoundtrip : cad_prop("Futamura_Host_Tower_HQ.hq_4d_unit_adapter_roundtrip"),
+    hq4dUnitNorm : cad_prop("Futamura_Host_Tower_HQ.hq_4d_unit_adapter_norm"),
+    hq3dPosExact : cad_prop("Futamura_Host_Tower_HQ.hq_3d_hyperplane_pos_exact"),
+    hq3dPosSos : cad_prop("Futamura_Host_Tower_HQ.hq_3d_hyperplane_pos_sos"),
+    hq3dNegExact : cad_prop("Futamura_Host_Tower_HQ.hq_3d_hyperplane_neg_exact"),
+    hq3dNegSos : cad_prop("Futamura_Host_Tower_HQ.hq_3d_hyperplane_neg_sos"),
+    hq3dZero : cad_prop("Futamura_Host_Tower_HQ.hq_3d_hyperplane_boundary_zero"),
+    hq1dSpaceZero : cad_prop("Futamura_Host_Tower_HQ.hq_1d_stream_space_zero"),
+    hq1dNormTime : cad_prop("Futamura_Host_Tower_HQ.hq_1d_stream_norm_eq_time"),
+    hq1dCommutes : cad_prop("Futamura_Host_Tower_HQ.hq_1d_stream_commutes_exact"),
+    hqFutDispatch2 : cad_prop("Futamura_Host_Tower_HQ.futamura_dispatch_ge_two_sos"),
+    hqFutFactor : cad_prop("Futamura_Host_Tower_HQ.futamura_3rung_collapse_factor_exact"),
+    hqFutCollapseSos : cad_prop("Futamura_Host_Tower_HQ.futamura_3rung_collapse_sos"),
+    hqFutAmortExact : cad_prop("Futamura_Host_Tower_HQ.futamura_amortized_dominance_exact"),
+    hqFutAmortSos : cad_prop("Futamura_Host_Tower_HQ.futamura_amortized_dominance_sos"),
+    hqCap01 : cad_prop("Futamura_Host_Tower_HQ.cap_attenuation_01_sos"),
+    hqCap12 : cad_prop("Futamura_Host_Tower_HQ.cap_attenuation_12_sos"),
+    hqCap23 : cad_prop("Futamura_Host_Tower_HQ.cap_attenuation_23_sos"),
+    hqCap03Exact : cad_prop("Futamura_Host_Tower_HQ.cap_attenuation_03_exact"),
+    hqCap03Sos : cad_prop("Futamura_Host_Tower_HQ.cap_attenuation_03_sos"),
+    hqYonedaFactor : cad_prop("Futamura_Host_Tower_HQ.yoneda_vs_petri_factor_exact"),
+    hqYonedaSos : cad_prop("Futamura_Host_Tower_HQ.yoneda_vs_petri_dominance_sos"),
+    hqYonedaTight : cad_prop("Futamura_Host_Tower_HQ.yoneda_vs_petri_tight_sos")
+  }
+
+  unconditional theorem generalized_futamura_projections_theorem : Sig(_ : Generalized_Futamura_Root_Certificates) => Sig(_ : Futamura_Law1) => Sig(_ : Futamura_Law2) => Sig(_ : Futamura_Law3) => Futamura_Law4 = dpair(Generalized_Futamura_Root_Certificates {
+    yonedaToFrom = cad_wit("FTN_Topos_NNO_Yoneda.yoneda_to_from"),
+    yonedaFromTo = cad_wit("FTN_Topos_NNO_Yoneda.yoneda_from_to"),
+    yonedaLemma = cad_wit("FTN_Topos_NNO_Yoneda.yoneda_lemma"),
+    yonedaFullFaithful = cad_wit("FTN_Topos_NNO_Yoneda.yoneda_full_faithful"),
+    nnoUniversal = cad_wit("FTN_Topos_NNO_Yoneda.nno_universal"),
+    ftnSixPrimIrred = cad_wit("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
+    ftnUnrefutablePi01 = cad_wit("FTN_V2_NTheory_Core.unrefutable_u0_proves_pi01"),
+    ftnV2Synthesis = cad_wit("FTN_V2_Synthesis.ftn_v2_theorem"),
+    ftnFourPillars = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
+    ftnAllUnivClosure = cad_wit("FTN_V2_Four_Pillars.all_universe_closure"),
+    ftnVerticalFrontier = cad_wit("FTN_V2_Four_Pillars.VerticalFrontier_witness"),
+    ftnPi01Collapse = cad_wit("FTN_V2_Four_Pillars.pi01_collapse"),
+    ftnStageIrref = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
+    ftnCantorEscape = cad_wit("FTN_V2_Four_Pillars.asymmetry_cantor_escape"),
+    shannonSourceCoding = cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"),
+    shannonParsePrintIso = cad_wit("Generalized_Shannon_Source_Coding.parse_print_iso"),
+    shannonMalformedRef = cad_wit("Generalized_Shannon_Source_Coding.malformed_input_chu_refutation"),
+    shannonSymbolMinting = cad_wit("Generalized_Shannon_Source_Coding.symbol_minting_sound"),
+    modifiedCapTheorem = cad_wit("Modified_CAP_Theorem.modified_cap_theorem"),
+    capZeroAmbient = cad_wit("Modified_CAP_Theorem.zero_ambient_authority"),
+    capDenialPullback = cad_wit("Modified_CAP_Theorem.permission_denial_chu_pullback"),
+    capMissingRefutation = cad_wit("Modified_CAP_Theorem.missing_permission_immediate_refutation"),
+    capNoEscalation = cad_wit("Modified_CAP_Theorem.no_cross_universe_privilege_escalation"),
+    capAbsentLeftTensor = cad_wit("Modified_CAP_Theorem.absent_cap_left_tensor_unforgeable"),
+    capBracket = cad_wit("Modified_CAP_Theorem.io_bracket"),
+    capBracketRelPos = cad_wit("Modified_CAP_Theorem.io_bracket_releases_on_pos"),
+    capBracketRelNeg = cad_wit("Modified_CAP_Theorem.io_bracket_releases_on_neg"),
+    capCommitSeal = cad_wit("Modified_CAP_Theorem.commit_seals_ephemeral_to_durable"),
+    capPartitionSeal = cad_wit("Modified_CAP_Theorem.sealed_stage_immutable_under_partition"),
+    capContravariant = cad_wit("Modified_CAP_Theorem.boundary_contravariant_pullback"),
+    capNoForgedWitness = cad_wit("Modified_CAP_Theorem.boundary_no_forged_witness"),
+    modifiedHypermedia = cad_wit("Modified_Hypermedia_Theorem.modified_hypermedia_theorem"),
+    hmLaw1 = cad_wit("Modified_Hypermedia_Theorem.law1_hyperplane_chu_dot_duality"),
+    hmLaw2 = cad_wit("Modified_Hypermedia_Theorem.law2_differential_motion_and_one_hole_ui"),
+    hmLaw3 = cad_wit("Modified_Hypermedia_Theorem.law3_coinductive_hypermedia_closure"),
+    hmLaw4 = cad_wit("Modified_Hypermedia_Theorem.law4_stratified_atomic_versioning"),
+    hq4dSplit = cad_wit("Futamura_Host_Tower_HQ.hq_4d_host_1plus3_split"),
+    hq4dCompass = cad_wit("Futamura_Host_Tower_HQ.hq_4d_compass_4space"),
+    hq4dUnitRoundtrip = cad_wit("Futamura_Host_Tower_HQ.hq_4d_unit_adapter_roundtrip"),
+    hq4dUnitNorm = cad_wit("Futamura_Host_Tower_HQ.hq_4d_unit_adapter_norm"),
+    hq3dPosExact = cad_wit("Futamura_Host_Tower_HQ.hq_3d_hyperplane_pos_exact"),
+    hq3dPosSos = cad_wit("Futamura_Host_Tower_HQ.hq_3d_hyperplane_pos_sos"),
+    hq3dNegExact = cad_wit("Futamura_Host_Tower_HQ.hq_3d_hyperplane_neg_exact"),
+    hq3dNegSos = cad_wit("Futamura_Host_Tower_HQ.hq_3d_hyperplane_neg_sos"),
+    hq3dZero = cad_wit("Futamura_Host_Tower_HQ.hq_3d_hyperplane_boundary_zero"),
+    hq1dSpaceZero = cad_wit("Futamura_Host_Tower_HQ.hq_1d_stream_space_zero"),
+    hq1dNormTime = cad_wit("Futamura_Host_Tower_HQ.hq_1d_stream_norm_eq_time"),
+    hq1dCommutes = cad_wit("Futamura_Host_Tower_HQ.hq_1d_stream_commutes_exact"),
+    hqFutDispatch2 = cad_wit("Futamura_Host_Tower_HQ.futamura_dispatch_ge_two_sos"),
+    hqFutFactor = cad_wit("Futamura_Host_Tower_HQ.futamura_3rung_collapse_factor_exact"),
+    hqFutCollapseSos = cad_wit("Futamura_Host_Tower_HQ.futamura_3rung_collapse_sos"),
+    hqFutAmortExact = cad_wit("Futamura_Host_Tower_HQ.futamura_amortized_dominance_exact"),
+    hqFutAmortSos = cad_wit("Futamura_Host_Tower_HQ.futamura_amortized_dominance_sos"),
+    hqCap01 = cad_wit("Futamura_Host_Tower_HQ.cap_attenuation_01_sos"),
+    hqCap12 = cad_wit("Futamura_Host_Tower_HQ.cap_attenuation_12_sos"),
+    hqCap23 = cad_wit("Futamura_Host_Tower_HQ.cap_attenuation_23_sos"),
+    hqCap03Exact = cad_wit("Futamura_Host_Tower_HQ.cap_attenuation_03_exact"),
+    hqCap03Sos = cad_wit("Futamura_Host_Tower_HQ.cap_attenuation_03_sos"),
+    hqYonedaFactor = cad_wit("Futamura_Host_Tower_HQ.yoneda_vs_petri_factor_exact"),
+    hqYonedaSos = cad_wit("Futamura_Host_Tower_HQ.yoneda_vs_petri_dominance_sos"),
+    hqYonedaTight = cad_wit("Futamura_Host_Tower_HQ.yoneda_vs_petri_tight_sos")
+  }, dpair(law1_inductive_base_grounding_dichotomy, dpair(law2_exclusive_host_io_stratification, dpair(law3_negative_boundary_self_wiring, law4_contravariant_fault_folding_and_futamura_collapse))))
+
+  probe_paradox ungrounded_mid_air_fold_blocked : Morphism.{0}(Truth.{0}, ZeroObj.{0}) = dpair(lam(u) => u, dpair(lam(u) => u, lam(_) => lam(_) => refl))
+  probe_paradox escaped_spawn_blacklist_blocked : Morphism.{0}(CapPure.{0}, ChuTensor.{0}(CapAbsent.{0}, CapPresent.{0})) = dpair(lam(u) => dpair(u, u), dpair(lam(_) => tt, lam(_) => lam(_) => refl))
+  probe_paradox pure_u0_ambient_io_blocked : Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapAbsent.{0})) = dpair(lam(u) => dpair(Empty, u), dpair(lam(r) => snd(r), lam(_) => lam(_) => refl))
+  probe_paradox mismatched_host_version_blocked : NPos.{0}(HostVersionGate(succ(zero), zero)) = refl
+  probe_paradox futamura_girard_blocked.{u} : U(u) = U(u)
+  probe_lob futamura_lob_stage13_blocked from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
+}
