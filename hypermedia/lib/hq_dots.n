@@ -522,7 +522,7 @@ hq_inv(q) @ ↑(U₀) := {
 }
 
 # Spinor sandwich action u * q * conj(u) for unit u (rotates 3D vector part and preserves scalar/radius w!)
-hq_spin_act(u_rot, q_in) @ ↑(U₀) := {
+hq_dot_spin_act(u_rot, q_in) @ ↑(U₀) := {
   u := hq_normalize(u_rot)
   hq_mul(hq_mul(u, q_in), hq_conj(u))
 }

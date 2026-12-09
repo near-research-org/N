@@ -268,13 +268,13 @@ ng_sort_strs(v) @ ↑(↑(U₀)) := {
 
 op_medium() @ U₀ := "𝒩"
 
-op_top() @ U₀ := "⊤"
+ng_op_top() @ U₀ := "⊤"
 
 op_bot() @ U₀ := "⊥"
 
 op_ten() @ U₀ := "⊗"
 
-op_comp() @ U₀ := "∘"
+ng_op_comp() @ U₀ := "∘"
 
 op_up() @ U₀ := "↑"
 
@@ -556,7 +556,7 @@ ng_parse_up_spec(toks, pos) @ ↑(↑(U₀)) := {
 
 ng_parse_node_op(toks, pos) @ ↑(↑(U₀)) := {
   _pg95 := ng_tok_at(toks, pos)
-  match (_pg95 == op_top()) {
+  match (_pg95 == ng_op_top()) {
     true => {
       _pg96 := ng_tok_at(toks, (pos + 1))
       match (_pg96 == op_bot()) {
@@ -570,7 +570,7 @@ ng_parse_node_op(toks, pos) @ ↑(↑(U₀)) := {
         }
       }
     }
-    _ => match (_pg95 == (op_top() + op_bot())) {
+    _ => match (_pg95 == (ng_op_top() + op_bot())) {
       true => {
         _pg99 := ["TOP", "-", "", -1, "", (pos + 1)]
         ng_ok(_pg99)
@@ -613,7 +613,7 @@ ng_parse_node_op(toks, pos) @ ↑(↑(U₀)) := {
                 _pg107 := ["TEN", "-", "", -1, "", (pos + 1)]
                 ng_ok(_pg107)
               }
-              _ => match (_pg95 == op_comp()) {
+              _ => match (_pg95 == ng_op_comp()) {
                 true => {
                   _pg108 := ng_tok_at(toks, (pos + 1))
                   match (_pg108 == op_bot()) {
@@ -627,7 +627,7 @@ ng_parse_node_op(toks, pos) @ ↑(↑(U₀)) := {
                     }
                   }
                 }
-                _ => match (_pg95 == (op_comp() + op_bot())) {
+                _ => match (_pg95 == (ng_op_comp() + op_bot())) {
                   true => {
                     _pg111 := ["COMP", "-", "", -1, "", (pos + 1)]
                     ng_ok(_pg111)
@@ -2122,13 +2122,13 @@ ng_print_node_op(node) @ ↑(↑(U₀)) := {
     _ => ""
   }
   match (_pg241 == "TOP") {
-    true => (op_top() + _pg243)
+    true => (ng_op_top() + _pg243)
     _ => match (_pg241 == "BOT") {
       true => (op_bot() + _pg243)
       _ => match (_pg241 == "TEN") {
         true => (op_ten() + _pg243)
         _ => match (_pg241 == "COMP") {
-          true => (op_comp() + _pg243)
+          true => (ng_op_comp() + _pg243)
           _ => match (_pg241 == "CHIP") {
             true => {
               _pg244 := vec_get(node, 5)

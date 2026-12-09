@@ -1979,7 +1979,7 @@ export_lean_module__loop_70(b, nr, all_ges, raw_ges, a, all_ge_names, raw_ge_nam
     true => {
       _pg638 := vec_get(raw_ges, a)
       _pg639 := vec_get(raw_ges, b)
-      _pg640 := poly_mul(_pg638, _pg639)
+      _pg640 := cad_poly_mul(_pg638, _pg639)
       vec_push(all_ges, _pg640)
       _pg641 := vec_get(raw_ge_names, a)
       _pg642 := vec_get(raw_ge_names, b)

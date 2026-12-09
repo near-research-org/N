@@ -2766,21 +2766,12 @@ chu_parse_univ_level(st) @ ↑(↑(U₀)) := match p_match(st, "OP", "↑") {
 }
 
 parse_grade(st) @ ↑(↑(U₀)) := {
-  _pg730 := vec_new()
   _pg731 := p_match(st, "OP", "[")
   match _pg731 {
     true => {
-      _pg732 := p_match(st, "OP", "]")
-      match !_pg732 {
-        true => {
-          parse_grade__loop_19(st, _pg730)
-          p_eat(st, "OP", "]")
-          __pack(0, 0)
-        }
-        false => __pack(0, 0)
-      }
-      _pg733 := join_comma(_pg730)
-      [_pg730, (("[" + _pg733) + "]")]
+      eprint("[FAIL | CHU-UNIVERSE] legacy @ [...] bracket annotation forbidden; require explicit Chu universe (@ U₀, @ ↑(U₀), @ ↑(↑(U₀)))")
+      exit_code(1)
+      ["CHU_UNIV", 0, "U(0)"]
     }
     false => {
       k := chu_parse_univ_level(st)
@@ -3357,7 +3348,11 @@ chu_verify_declared(roots, i, declared, inferred_u, inferred_why, count) @ ↑(�
           false => (count + 1)
         }
       }
-      false => count
+      false => {
+        eprint((("[FAIL | CHU-UNIVERSE] invalid or legacy grade annotation on '" + dname) + "'; require explicit Chu universe (@ U₀, @ ↑(U₀), @ ↑(↑(U₀)))"))
+        exit_code(1)
+        count
+      }
     }
     chu_verify_declared(roots, (i + 1), declared, inferred_u, inferred_why, next_cnt)
   }
@@ -11073,7 +11068,7 @@ mono_mul__loop_7(j, nb, out, b) @ ↑(↑(U₀)) := match (j < nb) {
   false => j
 }
 
-mono_mul(a, b) @ ↑(↑(U₀)) := {
+cad_mono_mul(a, b) @ ↑(↑(U₀)) := {
   _pg3353 := vec_new()
   _pg3354 := vec_len(a)
   _pg3355 := vec_len(b)
@@ -11712,7 +11707,7 @@ poly_add__loop_26(j, kb, b, out) @ ↑(↑(U₀)) := {
   }
 }
 
-poly_add(a, b) @ ↑(↑(U₀)) := {
+cad_poly_add(a, b) @ ↑(↑(U₀)) := {
   _pg3530 := map_new()
   _pg3531 := map_keys(a)
   poly_add__loop_25(0, _pg3531, a, _pg3530)
@@ -11723,7 +11718,7 @@ poly_add(a, b) @ ↑(↑(U₀)) := {
 
 poly_sub(a, b) @ ↑(↑(U₀)) := {
   _pg3533 := poly_neg(b)
-  poly_add(a, _pg3533)
+  cad_poly_add(a, _pg3533)
 }
 
 poly_mul__loop_28(j, tb, out, ma, ca) @ ↑(↑(U₀)) := {
@@ -11733,7 +11728,7 @@ poly_mul__loop_28(j, tb, out, ma, ca) @ ↑(↑(U₀)) := {
       _pg3535 := vec_get(tb, j)
       _pg3536 := vec_get(_pg3535, 0)
       _pg3537 := vec_get(_pg3535, 1)
-      _pg3538 := mono_mul(ma, _pg3536)
+      _pg3538 := cad_mono_mul(ma, _pg3536)
       _pg3539 := rat_mul(ca, _pg3537)
       poly_add_term_mut(out, _pg3538, _pg3539)
       poly_mul__loop_28((j + 1), tb, out, ma, ca)
@@ -11756,7 +11751,7 @@ poly_mul__loop_27(i, ta, tb, out) @ ↑(↑(U₀)) := {
   }
 }
 
-poly_mul(a, b) @ ↑(↑(U₀)) := {
+cad_poly_mul(a, b) @ ↑(↑(U₀)) := {
   _pg3544 := poly_nonzero_entries(a)
   _pg3545 := poly_nonzero_entries(b)
   _pg3546 := vec_len(_pg3544)
@@ -11779,14 +11774,14 @@ poly_pow__loop_29(acc, e, base) @ ↑(↑(U₀)) := match (e > 0) {
     _pg3550 := (e / 2)
     _pg3552 := match ((e % 2) == 1) {
       true => {
-        _pg3551 := poly_mul(acc, base)
+        _pg3551 := cad_poly_mul(acc, base)
         _pg3551
       }
       false => acc
     }
     match (_pg3550 > 0) {
       true => {
-        _pg3553 := poly_mul(base, base)
+        _pg3553 := cad_poly_mul(base, base)
         poly_pow__loop_29(_pg3552, _pg3550, _pg3553)
       }
       false => poly_pow__loop_29(_pg3552, _pg3550, base)
@@ -12188,16 +12183,16 @@ hq_is_scalar(q) @ ↑(↑(U₀)) := {
 hq_add(a, b) @ ↑(↑(U₀)) := {
   _pg3679 := hq_w(a)
   _pg3680 := hq_w(b)
-  _pg3681 := poly_add(_pg3679, _pg3680)
+  _pg3681 := cad_poly_add(_pg3679, _pg3680)
   _pg3682 := hq_x(a)
   _pg3683 := hq_x(b)
-  _pg3684 := poly_add(_pg3682, _pg3683)
+  _pg3684 := cad_poly_add(_pg3682, _pg3683)
   _pg3685 := hq_y(a)
   _pg3686 := hq_y(b)
-  _pg3687 := poly_add(_pg3685, _pg3686)
+  _pg3687 := cad_poly_add(_pg3685, _pg3686)
   _pg3688 := hq_z(a)
   _pg3689 := hq_z(b)
-  _pg3690 := poly_add(_pg3688, _pg3689)
+  _pg3690 := cad_poly_add(_pg3688, _pg3689)
   [_pg3681, _pg3684, _pg3687, _pg3690]
 }
 
@@ -12277,51 +12272,51 @@ hq_mul(a, b) @ ↑(↑(U₀)) := {
   _pg3739 := hq_is_scalar(a)
   match _pg3739 {
     true => {
-      _pg3740 := poly_mul(_pg3731, _pg3735)
-      _pg3741 := poly_mul(_pg3731, _pg3736)
-      _pg3742 := poly_mul(_pg3731, _pg3737)
-      _pg3743 := poly_mul(_pg3731, _pg3738)
+      _pg3740 := cad_poly_mul(_pg3731, _pg3735)
+      _pg3741 := cad_poly_mul(_pg3731, _pg3736)
+      _pg3742 := cad_poly_mul(_pg3731, _pg3737)
+      _pg3743 := cad_poly_mul(_pg3731, _pg3738)
       [_pg3740, _pg3741, _pg3742, _pg3743]
     }
     false => {
       _pg3744 := hq_is_scalar(b)
       match _pg3744 {
         true => {
-          _pg3745 := poly_mul(_pg3731, _pg3735)
-          _pg3746 := poly_mul(_pg3732, _pg3735)
-          _pg3747 := poly_mul(_pg3733, _pg3735)
-          _pg3748 := poly_mul(_pg3734, _pg3735)
+          _pg3745 := cad_poly_mul(_pg3731, _pg3735)
+          _pg3746 := cad_poly_mul(_pg3732, _pg3735)
+          _pg3747 := cad_poly_mul(_pg3733, _pg3735)
+          _pg3748 := cad_poly_mul(_pg3734, _pg3735)
           [_pg3745, _pg3746, _pg3747, _pg3748]
         }
         false => {
-          _pg3749 := poly_mul(_pg3731, _pg3735)
-          _pg3750 := poly_mul(_pg3732, _pg3736)
+          _pg3749 := cad_poly_mul(_pg3731, _pg3735)
+          _pg3750 := cad_poly_mul(_pg3732, _pg3736)
           _pg3751 := poly_sub(_pg3749, _pg3750)
-          _pg3752 := poly_mul(_pg3733, _pg3737)
+          _pg3752 := cad_poly_mul(_pg3733, _pg3737)
           _pg3753 := poly_sub(_pg3751, _pg3752)
-          _pg3754 := poly_mul(_pg3734, _pg3738)
+          _pg3754 := cad_poly_mul(_pg3734, _pg3738)
           _pg3755 := poly_sub(_pg3753, _pg3754)
-          _pg3756 := poly_mul(_pg3731, _pg3736)
-          _pg3757 := poly_mul(_pg3732, _pg3735)
-          _pg3758 := poly_add(_pg3756, _pg3757)
-          _pg3759 := poly_mul(_pg3733, _pg3738)
-          _pg3760 := poly_add(_pg3758, _pg3759)
-          _pg3761 := poly_mul(_pg3734, _pg3737)
+          _pg3756 := cad_poly_mul(_pg3731, _pg3736)
+          _pg3757 := cad_poly_mul(_pg3732, _pg3735)
+          _pg3758 := cad_poly_add(_pg3756, _pg3757)
+          _pg3759 := cad_poly_mul(_pg3733, _pg3738)
+          _pg3760 := cad_poly_add(_pg3758, _pg3759)
+          _pg3761 := cad_poly_mul(_pg3734, _pg3737)
           _pg3762 := poly_sub(_pg3760, _pg3761)
-          _pg3763 := poly_mul(_pg3731, _pg3737)
-          _pg3764 := poly_mul(_pg3732, _pg3738)
+          _pg3763 := cad_poly_mul(_pg3731, _pg3737)
+          _pg3764 := cad_poly_mul(_pg3732, _pg3738)
           _pg3765 := poly_sub(_pg3763, _pg3764)
-          _pg3766 := poly_mul(_pg3733, _pg3735)
-          _pg3767 := poly_add(_pg3765, _pg3766)
-          _pg3768 := poly_mul(_pg3734, _pg3736)
-          _pg3769 := poly_add(_pg3767, _pg3768)
-          _pg3770 := poly_mul(_pg3731, _pg3738)
-          _pg3771 := poly_mul(_pg3732, _pg3737)
-          _pg3772 := poly_add(_pg3770, _pg3771)
-          _pg3773 := poly_mul(_pg3733, _pg3736)
+          _pg3766 := cad_poly_mul(_pg3733, _pg3735)
+          _pg3767 := cad_poly_add(_pg3765, _pg3766)
+          _pg3768 := cad_poly_mul(_pg3734, _pg3736)
+          _pg3769 := cad_poly_add(_pg3767, _pg3768)
+          _pg3770 := cad_poly_mul(_pg3731, _pg3738)
+          _pg3771 := cad_poly_mul(_pg3732, _pg3737)
+          _pg3772 := cad_poly_add(_pg3770, _pg3771)
+          _pg3773 := cad_poly_mul(_pg3733, _pg3736)
           _pg3774 := poly_sub(_pg3772, _pg3773)
-          _pg3775 := poly_mul(_pg3734, _pg3735)
-          _pg3776 := poly_add(_pg3774, _pg3775)
+          _pg3775 := cad_poly_mul(_pg3734, _pg3735)
+          _pg3776 := cad_poly_add(_pg3774, _pg3775)
           [_pg3755, _pg3762, _pg3769, _pg3776]
         }
       }
@@ -12365,19 +12360,19 @@ hq_pow(q, e) @ ↑(↑(U₀)) := match (e <= 0) {
 hq_norm_sq_poly(q) @ ↑(↑(U₀)) := {
   _pg3784 := hq_w(q)
   _pg3785 := hq_w(q)
-  _pg3786 := poly_mul(_pg3784, _pg3785)
+  _pg3786 := cad_poly_mul(_pg3784, _pg3785)
   _pg3787 := hq_x(q)
   _pg3788 := hq_x(q)
-  _pg3789 := poly_mul(_pg3787, _pg3788)
-  _pg3790 := poly_add(_pg3786, _pg3789)
+  _pg3789 := cad_poly_mul(_pg3787, _pg3788)
+  _pg3790 := cad_poly_add(_pg3786, _pg3789)
   _pg3791 := hq_y(q)
   _pg3792 := hq_y(q)
-  _pg3793 := poly_mul(_pg3791, _pg3792)
+  _pg3793 := cad_poly_mul(_pg3791, _pg3792)
   _pg3794 := hq_z(q)
   _pg3795 := hq_z(q)
-  _pg3796 := poly_mul(_pg3794, _pg3795)
-  _pg3797 := poly_add(_pg3793, _pg3796)
-  poly_add(_pg3790, _pg3797)
+  _pg3796 := cad_poly_mul(_pg3794, _pg3795)
+  _pg3797 := cad_poly_add(_pg3793, _pg3796)
+  cad_poly_add(_pg3790, _pg3797)
 }
 
 hq_norm_sq(q) @ ↑(↑(U₀)) := {
@@ -12388,19 +12383,19 @@ hq_norm_sq(q) @ ↑(↑(U₀)) := {
 hq_dot(a, b) @ ↑(↑(U₀)) := {
   _pg3799 := hq_w(a)
   _pg3800 := hq_w(b)
-  _pg3801 := poly_mul(_pg3799, _pg3800)
+  _pg3801 := cad_poly_mul(_pg3799, _pg3800)
   _pg3802 := hq_x(a)
   _pg3803 := hq_x(b)
-  _pg3804 := poly_mul(_pg3802, _pg3803)
-  _pg3805 := poly_add(_pg3801, _pg3804)
+  _pg3804 := cad_poly_mul(_pg3802, _pg3803)
+  _pg3805 := cad_poly_add(_pg3801, _pg3804)
   _pg3806 := hq_y(a)
   _pg3807 := hq_y(b)
-  _pg3808 := poly_mul(_pg3806, _pg3807)
+  _pg3808 := cad_poly_mul(_pg3806, _pg3807)
   _pg3809 := hq_z(a)
   _pg3810 := hq_z(b)
-  _pg3811 := poly_mul(_pg3809, _pg3810)
-  _pg3812 := poly_add(_pg3808, _pg3811)
-  _pg3813 := poly_add(_pg3805, _pg3812)
+  _pg3811 := cad_poly_mul(_pg3809, _pg3810)
+  _pg3812 := cad_poly_add(_pg3808, _pg3811)
+  _pg3813 := cad_poly_add(_pg3805, _pg3812)
   hq_scalar(_pg3813)
 }
 
@@ -12412,14 +12407,14 @@ hq_cross(a, b) @ ↑(↑(U₀)) := {
   _pg3818 := hq_y(b)
   _pg3819 := hq_z(b)
   _pg3820 := poly_zero()
-  _pg3821 := poly_mul(_pg3815, _pg3819)
-  _pg3822 := poly_mul(_pg3816, _pg3818)
+  _pg3821 := cad_poly_mul(_pg3815, _pg3819)
+  _pg3822 := cad_poly_mul(_pg3816, _pg3818)
   _pg3823 := poly_sub(_pg3821, _pg3822)
-  _pg3824 := poly_mul(_pg3816, _pg3817)
-  _pg3825 := poly_mul(_pg3814, _pg3819)
+  _pg3824 := cad_poly_mul(_pg3816, _pg3817)
+  _pg3825 := cad_poly_mul(_pg3814, _pg3819)
   _pg3826 := poly_sub(_pg3824, _pg3825)
-  _pg3827 := poly_mul(_pg3814, _pg3818)
-  _pg3828 := poly_mul(_pg3815, _pg3817)
+  _pg3827 := cad_poly_mul(_pg3814, _pg3818)
+  _pg3828 := cad_poly_mul(_pg3815, _pg3817)
   _pg3829 := poly_sub(_pg3827, _pg3828)
   [_pg3820, _pg3823, _pg3826, _pg3829]
 }
@@ -12496,7 +12491,7 @@ hq_compass(q, v) @ ↑(↑(U₀)) := {
 hq_compass_eig(q) @ ↑(↑(U₀)) := {
   _pg3871 := hq_w(q)
   _pg3872 := hq_w(q)
-  _pg3873 := poly_mul(_pg3871, _pg3872)
+  _pg3873 := cad_poly_mul(_pg3871, _pg3872)
   _pg3874 := hq_norm_sq_poly(q)
   _pg3875 := rat_int(4)
   _pg3876 := poly_scale(_pg3875, _pg3873)
@@ -12618,7 +12613,7 @@ cofs_mul_poly__loop_64(i, cofs, out, p) @ ↑(↑(U₀)) := {
   match (i < _pg3909) {
     true => {
       _pg3910 := vec_get(cofs, i)
-      _pg3911 := poly_mul(p, _pg3910)
+      _pg3911 := cad_poly_mul(p, _pg3910)
       vec_push(out, _pg3911)
       cofs_mul_poly__loop_64((i + 1), cofs, out, p)
     }
@@ -12638,7 +12633,7 @@ cofs_add__loop_65(i, a, out, b) @ ↑(↑(U₀)) := {
     true => {
       _pg3914 := vec_get(a, i)
       _pg3915 := vec_get(b, i)
-      _pg3916 := poly_add(_pg3914, _pg3915)
+      _pg3916 := cad_poly_add(_pg3914, _pg3915)
       vec_push(out, _pg3916)
       cofs_add__loop_65((i + 1), a, out, b)
     }
@@ -12694,7 +12689,7 @@ poly_div_by_basis__loop_70(ti, bterms, p, q_mono, neg_q) @ ↑(↑(U₀)) := {
     true => {
       _pg3930 := vec_get(bterms, ti)
       _pg3931 := vec_get(_pg3930, 0)
-      _pg3932 := mono_mul(q_mono, _pg3931)
+      _pg3932 := cad_mono_mul(q_mono, _pg3931)
       _pg3933 := vec_get(_pg3930, 1)
       _pg3934 := rat_mul(neg_q, _pg3933)
       poly_add_term_mut(p, _pg3932, _pg3934)
@@ -12710,7 +12705,7 @@ poly_div_by_basis__loop_72(lti, lterms, dst_cof, q_mono, q_coef) @ ↑(↑(U₀)
     true => {
       _pg3936 := vec_get(lterms, lti)
       _pg3937 := vec_get(_pg3936, 0)
-      _pg3938 := mono_mul(q_mono, _pg3937)
+      _pg3938 := cad_mono_mul(q_mono, _pg3937)
       _pg3939 := vec_get(_pg3936, 1)
       _pg3940 := rat_mul(q_coef, _pg3939)
       poly_add_term_mut(dst_cof, _pg3938, _pg3940)
@@ -12819,7 +12814,7 @@ poly_div_by_basis(f, basis, m_orig) @ ↑(↑(U₀)) := {
       _pg3975 := poly_is_zero(_pg3973)
       _pg3977 := match !_pg3975 {
         true => {
-          _pg3976 := poly_add(_pg3974, _pg3973)
+          _pg3976 := cad_poly_add(_pg3974, _pg3973)
           _pg3976
         }
         false => _pg3974
@@ -12921,8 +12916,8 @@ build_groebner_basis__loop_79(pi, pairs, basis, m) @ ↑(↑(U₀)) := {
           _pg4017 := mono_divides(_pg4010, _pg4013)
           _pg4018 := rat_one()
           _pg4019 := poly_mono_term(_pg4017, _pg4018)
-          _pg4020 := poly_mul(_pg4016, _pg4001)
-          _pg4021 := poly_mul(_pg4019, _pg4003)
+          _pg4020 := cad_poly_mul(_pg4016, _pg4001)
+          _pg4021 := cad_poly_mul(_pg4019, _pg4003)
           _pg4022 := poly_sub(_pg4020, _pg4021)
           _pg4023 := cofs_mul_poly(_pg4016, _pg4002)
           _pg4024 := cofs_mul_poly(_pg4019, _pg4004)
@@ -13058,7 +13053,7 @@ exact_sos_poly__loop_6(b, k_dim, basis_monos, a, m, has_cross) @ ↑(↑(U₀)) 
   true => {
     _pg4074 := vec_get(basis_monos, a)
     _pg4075 := vec_get(basis_monos, b)
-    _pg4076 := mono_mul(_pg4074, _pg4075)
+    _pg4076 := cad_mono_mul(_pg4074, _pg4075)
     _pg4077 := mono_cmp(_pg4076, m)
     match (_pg4077 == 0) {
       true => {
@@ -13246,7 +13241,7 @@ exact_sos_poly_scan3__loop_10(sp, q, k_dim, pivot, used, prow, basis_monos, w) @
             _pg4125 := vec_get(basis_monos, q)
             _pg4126 := rat_div(_pg4123, w)
             _pg4127 := poly_mono_term(_pg4125, _pg4126)
-            _pg4128 := poly_add(sp, _pg4127)
+            _pg4128 := cad_poly_add(sp, _pg4127)
             _pg4128
           }
           false => sp
@@ -13360,7 +13355,7 @@ exact_sos_poly_scan4__loop_17(b, k_dim, basis_monos, a, m, off_pairs) @ ↑(↑(
   true => {
     _pg4159 := vec_get(basis_monos, a)
     _pg4160 := vec_get(basis_monos, b)
-    _pg4161 := mono_mul(_pg4159, _pg4160)
+    _pg4161 := cad_mono_mul(_pg4159, _pg4160)
     _pg4162 := mono_cmp(_pg4161, m)
     match (_pg4162 == 0) {
       true => {
@@ -13491,9 +13486,9 @@ expand_sq_terms__loop_20(acc, i, sqs) @ ↑(↑(U₀)) := {
       _pg4203 := vec_get(sqs, i)
       _pg4209 := match _pg4203 {
         SqTerm(_pg4204, _pg4205) => {
-          _pg4206 := poly_mul(_pg4205, _pg4205)
+          _pg4206 := cad_poly_mul(_pg4205, _pg4205)
           _pg4207 := poly_scale(_pg4204, _pg4206)
-          _pg4208 := poly_add(acc, _pg4207)
+          _pg4208 := cad_poly_add(acc, _pg4207)
           _pg4208
         }
         _ => acc
@@ -13703,7 +13698,7 @@ ldlt_factor_qmat_scan3__loop_31(sp, q, k_dim, pivot, used, prow, basis_monos, w)
             _pg4262 := vec_get(basis_monos, q)
             _pg4263 := rat_div(_pg4260, w)
             _pg4264 := poly_mono_term(_pg4262, _pg4263)
-            _pg4265 := poly_add(sp, _pg4264)
+            _pg4265 := cad_poly_add(sp, _pg4264)
             _pg4265
           }
           false => sp
@@ -13913,9 +13908,9 @@ exact_sos_parity_null1_finish__loop_38(bi, active_blocks, rem_p, p, num_b3, tota
           _pg4322 := vec_get(_pg4321, 0)
           _pg4323 := vec_get(_pg4321, 1)
           _pg4324 := vec_get(_pg4321, 2)
-          _pg4325 := mono_mul(_pg4322, _pg4322)
+          _pg4325 := cad_mono_mul(_pg4322, _pg4322)
           _pg4326 := mono_key(_pg4325)
-          _pg4327 := mono_mul(_pg4323, _pg4324)
+          _pg4327 := cad_mono_mul(_pg4323, _pg4324)
           _pg4328 := mono_key(_pg4327)
           _pg4329 := map_has(rem_p, _pg4326)
           _pg4352 := match _pg4329 {
@@ -13991,7 +13986,7 @@ exact_sos_parity_null1_scan__loop_44(matched, a2, blk, tm, q_try, tc) @ ↑(↑(
     true => {
       _pg4358 := vec_get(blk, a2)
       _pg4359 := vec_get(blk, a2)
-      _pg4360 := mono_mul(_pg4358, _pg4359)
+      _pg4360 := cad_mono_mul(_pg4358, _pg4359)
       _pg4361 := mono_cmp(_pg4360, tm)
       _pg4363 := match (_pg4361 == 0) {
         true => {
@@ -14013,7 +14008,7 @@ exact_sos_parity_null1_scan__loop_46(matched, b2, blk, a2, tm, tc, q_try) @ ↑(
     true => {
       _pg4365 := vec_get(blk, a2)
       _pg4366 := vec_get(blk, b2)
-      _pg4367 := mono_mul(_pg4365, _pg4366)
+      _pg4367 := cad_mono_mul(_pg4365, _pg4366)
       _pg4368 := mono_cmp(_pg4367, tm)
       _pg4373 := match (_pg4368 == 0) {
         true => {
@@ -14232,7 +14227,7 @@ exact_sos_parity_null1_scan2__loop_62(keep, y, oblk, x, u2k) @ ↑(↑(U₀)) :=
     true => {
       _pg4433 := vec_get(oblk, x)
       _pg4434 := vec_get(oblk, y)
-      _pg4435 := mono_mul(_pg4433, _pg4434)
+      _pg4435 := cad_mono_mul(_pg4433, _pg4434)
       _pg4436 := mono_key(_pg4435)
       match (_pg4436 == u2k) {
         true => [true, y]
@@ -14284,7 +14279,7 @@ exact_sos_parity_null1_scan2__loop_59(pruning, mi, blk, p, cur_blocks, pruned) @
   match (mi < _pg4448) {
     true => {
       _pg4449 := vec_get(blk, mi)
-      _pg4450 := mono_mul(_pg4449, _pg4449)
+      _pg4450 := cad_mono_mul(_pg4449, _pg4449)
       _pg4451 := mono_key(_pg4450)
       _pg4452 := map_has(p, _pg4451)
       _pg4455 := match !_pg4452 {
@@ -14364,9 +14359,9 @@ exact_sos_parity_null1_scan2__loop_68(rem_p, bi, active_blocks, total_sqs) @ ↑
         true => {
           _pg4475 := vec_get(_pg4473, 0)
           _pg4476 := vec_get(_pg4473, 1)
-          _pg4477 := mono_mul(_pg4475, _pg4475)
+          _pg4477 := cad_mono_mul(_pg4475, _pg4475)
           _pg4478 := mono_key(_pg4477)
-          _pg4479 := mono_mul(_pg4476, _pg4476)
+          _pg4479 := cad_mono_mul(_pg4476, _pg4476)
           _pg4480 := mono_key(_pg4479)
           _pg4481 := rat_zero()
           _pg4482 := map_has(rem_p, _pg4478)
@@ -14411,7 +14406,7 @@ exact_sos_parity_null1_scan2__loop_68(rem_p, bi, active_blocks, total_sqs) @ ↑
               _pg4503 := poly_sub(_pg4500, _pg4502)
               _pg4504 := SqTerm(_pg4497, _pg4503)
               vec_push(total_sqs, _pg4504)
-              _pg4505 := poly_mul(_pg4503, _pg4503)
+              _pg4505 := cad_poly_mul(_pg4503, _pg4503)
               _pg4506 := poly_scale(_pg4497, _pg4505)
               _pg4507 := poly_sub(rem_p, _pg4506)
               _pg4507
@@ -15126,7 +15121,7 @@ ldlt_factor_qmat_polys_scan3__loop_106(sp, q, k_dim, pivot, used, prow, w, basis
             _pg4708 := rat_div(_pg4706, w)
             _pg4709 := vec_get(basis_polys, q)
             _pg4710 := poly_scale(_pg4708, _pg4709)
-            _pg4711 := poly_add(sp, _pg4710)
+            _pg4711 := cad_poly_add(sp, _pg4710)
             _pg4711
           }
           false => sp
@@ -16493,7 +16488,7 @@ solve_reduced_gram_rat_scan__loop_202(gp, ii, blk, vb, p_i) @ ↑(↑(U₀)) := 
         true => {
           _pg5090 := vec_get(blk, ii)
           _pg5091 := poly_mono_term(_pg5090, _pg5088)
-          _pg5092 := poly_add(gp, _pg5091)
+          _pg5092 := cad_poly_add(gp, _pg5091)
           _pg5092
         }
         false => gp
@@ -16785,7 +16780,7 @@ exact_sos_gram_sdp_with_basis__loop_221(b, n, blk, a, gmap, bi) @ ↑(↑(U₀))
   true => {
     _pg5173 := vec_get(blk, a)
     _pg5174 := vec_get(blk, b)
-    _pg5175 := mono_mul(_pg5173, _pg5174)
+    _pg5175 := cad_mono_mul(_pg5173, _pg5174)
     _pg5176 := mono_key(_pg5175)
     _pg5177 := map_has(gmap, _pg5176)
     match !_pg5177 {
@@ -17628,7 +17623,7 @@ exact_sos_gram_sdp_finish__loop_269(keep, b, nc, cur, a, u2k) @ ↑(↑(U₀)) :
   true => {
     _pg5432 := vec_get(cur, a)
     _pg5433 := vec_get(cur, b)
-    _pg5434 := mono_mul(_pg5432, _pg5433)
+    _pg5434 := cad_mono_mul(_pg5432, _pg5433)
     _pg5435 := mono_key(_pg5434)
     match (_pg5435 == u2k) {
       true => [true, b]
@@ -17654,7 +17649,7 @@ exact_sos_gram_sdp_finish__loop_268(keep, a, nc, cur, u2k) @ ↑(↑(U₀)) := {
 exact_sos_gram_sdp_finish__loop_267(changed, idx, nc, cur, p, next_b) @ ↑(↑(U₀)) := match (idx < nc) {
   true => {
     _pg5439 := vec_get(cur, idx)
-    _pg5440 := mono_mul(_pg5439, _pg5439)
+    _pg5440 := cad_mono_mul(_pg5439, _pg5439)
     _pg5441 := mono_key(_pg5440)
     _pg5442 := map_has(p, _pg5441)
     _pg5446 := (_pg5442 && {
@@ -18029,13 +18024,13 @@ exact_putinar_sdp_deg__loop_291(ti, vi, nvars, var_map, blks, blk_hidx, all_ges,
     }
     _pg5556 := vec_get(_pg5552, _pg5550)
     _pg5557 := vec_get(_pg5552, _pg5551)
-    _pg5558 := mono_mul(_pg5556, _pg5557)
+    _pg5558 := cad_mono_mul(_pg5556, _pg5557)
     _pg5559 := poly_mono_term(_pg5558, _pg5555)
     _pg5560 := vec_get(blk_hidx, _pg5549)
     _pg5563 := match (_pg5560 >= 0) {
       true => {
         _pg5561 := vec_get(all_ges, _pg5560)
-        _pg5562 := poly_mul(_pg5559, _pg5561)
+        _pg5562 := cad_poly_mul(_pg5559, _pg5561)
         _pg5562
       }
       false => _pg5559
@@ -18451,7 +18446,7 @@ exact_putinar_sdp_deg_scan__loop_320(ok_all, base_sqs, recon, bi, nb, blks, var_
         _pg5716 := match (_pg5702 < 0) {
           true => {
             _pg5703 := expand_sq_terms(_pg5701)
-            _pg5704 := poly_add(recon, _pg5703)
+            _pg5704 := cad_poly_add(recon, _pg5703)
             _pg5705 := [_pg5701, _pg5704]
             _pg5705
           }
@@ -18464,8 +18459,8 @@ exact_putinar_sdp_deg_scan__loop_320(ok_all, base_sqs, recon, bi, nb, blks, var_
                 vec_push(hyp_ts, _pg5708)
                 _pg5709 := vec_get(all_ges, _pg5702)
                 _pg5710 := expand_sq_terms(_pg5701)
-                _pg5711 := poly_mul(_pg5709, _pg5710)
-                _pg5712 := poly_add(recon, _pg5711)
+                _pg5711 := cad_poly_mul(_pg5709, _pg5710)
+                _pg5712 := cad_poly_add(recon, _pg5711)
                 _pg5713 := [base_sqs, _pg5712]
                 _pg5713
               }
@@ -19012,7 +19007,7 @@ detect_unit_spheres__loop_357(i, orig_eqs, spheres) @ ↑(↑(U₀)) := {
     true => {
       _pg5871 := vec_get(orig_eqs, i)
       _pg5872 := poly_int(1)
-      _pg5873 := poly_add(_pg5871, _pg5872)
+      _pg5873 := cad_poly_add(_pg5871, _pg5872)
       _pg5874 := poly_terms_sorted(_pg5873)
       _pg5875 := vec_len(_pg5874)
       match (_pg5875 >= 2) {
@@ -19154,12 +19149,12 @@ poly_subst_var__loop_360(out, i, ts, v_idx, sub_poly) @ ↑(↑(U₀)) := {
       _pg5933 := match (_pg5929 > 0) {
         true => {
           _pg5931 := poly_pow(sub_poly, _pg5929)
-          _pg5932 := poly_mul(_pg5930, _pg5931)
+          _pg5932 := cad_poly_mul(_pg5930, _pg5931)
           _pg5932
         }
         false => _pg5930
       }
-      _pg5934 := poly_add(out, _pg5933)
+      _pg5934 := cad_poly_add(out, _pg5933)
       poly_subst_var__loop_360(_pg5934, (i + 1), ts, v_idx, sub_poly)
     }
     false => [out, i]
@@ -19257,7 +19252,7 @@ poly_coeffs_in_var__loop_368(i, ts, v_idx, coeffs) @ ↑(↑(U₀)) := {
       vec_get(_pg5962, 1)
       _pg5964 := vec_get(coeffs, _pg5963)
       _pg5965 := poly_mono_term(_pg5961, _pg5960)
-      _pg5966 := poly_add(_pg5964, _pg5965)
+      _pg5966 := cad_poly_add(_pg5964, _pg5965)
       vec_set(coeffs, _pg5963, _pg5966)
       poly_coeffs_in_var__loop_368((i + 1), ts, v_idx, coeffs)
     }
@@ -19324,7 +19319,7 @@ prove_ge_sos_scan(goal_poly, cand_denoms, di) @ ↑(↑(U₀)) := {
     true => {
       _pg5988 := vec_get(cand_denoms, di)
       _pg5989 := expand_sq_terms(_pg5988)
-      _pg5990 := poly_mul(_pg5989, goal_poly)
+      _pg5990 := cad_poly_mul(_pg5989, goal_poly)
       _pg5991 := exact_sos_any(_pg5990)
       match !is_nil(_pg5991) {
         true => CertArtinSOS(_pg5988, _pg5991)
@@ -19435,7 +19430,7 @@ prove_ge_sos_finish__loop_379(vb, nv, vlist, d_deg4, x_a) @ ↑(↑(U₀)) := ma
     _pg6020 := vec_get(vlist, vb)
     _pg6021 := poly_var(_pg6020)
     _pg6022 := rat_int(2)
-    _pg6023 := poly_mul(x_a, _pg6021)
+    _pg6023 := cad_poly_mul(x_a, _pg6021)
     _pg6024 := SqTerm(_pg6022, _pg6023)
     vec_push(d_deg4, _pg6024)
     prove_ge_sos_finish__loop_379((vb + 1), nv, vlist, d_deg4, x_a)
@@ -19448,7 +19443,7 @@ prove_ge_sos_finish__loop_378(va, nv, vlist, d_deg4) @ ↑(↑(U₀)) := match (
     _pg6025 := vec_get(vlist, va)
     _pg6026 := poly_var(_pg6025)
     _pg6027 := rat_one()
-    _pg6028 := poly_mul(_pg6026, _pg6026)
+    _pg6028 := cad_poly_mul(_pg6026, _pg6026)
     _pg6029 := SqTerm(_pg6027, _pg6028)
     vec_push(d_deg4, _pg6029)
     prove_ge_sos_finish__loop_379((va + 1), nv, vlist, d_deg4, _pg6026)
@@ -19636,7 +19631,7 @@ prove_ge_sos_scan2__loop_387(si2, sd, base_sqs, hp_pow) @ ↑(↑(U₀)) := {
       _pg6091 := vec_get(sd, si2)
       match _pg6091 {
         SqTerm(_pg6092, _pg6093) => {
-          _pg6094 := poly_mul(hp_pow, _pg6093)
+          _pg6094 := cad_poly_mul(hp_pow, _pg6093)
           _pg6095 := SqTerm(_pg6092, _pg6094)
           vec_push(base_sqs, _pg6095)
           __pack(0, 0)
@@ -19656,7 +19651,7 @@ prove_ge_sos_scan2__loop_388(si2, sd, lifted_sqs, hp_pow) @ ↑(↑(U₀)) := {
       _pg6097 := vec_get(sd, si2)
       match _pg6097 {
         SqTerm(_pg6098, _pg6099) => {
-          _pg6100 := poly_mul(hp_pow, _pg6099)
+          _pg6100 := cad_poly_mul(hp_pow, _pg6099)
           _pg6101 := SqTerm(_pg6098, _pg6100)
           vec_push(lifted_sqs, _pg6101)
           __pack(0, 0)
@@ -19738,7 +19733,7 @@ prove_ge_sos_scan2(goal_poly, all_ges, m_eqs, rem, rem_cofs, hi) @ ↑(↑(U₀)
           _pg6124 := vec_get(_pg6122, 1)
           _pg6125 := poly_const(_pg6124)
           _pg6126 := poly_var(_pg6123)
-          _pg6127 := poly_add(_pg6125, _pg6126)
+          _pg6127 := cad_poly_add(_pg6125, _pg6126)
           _pg6128 := poly_subst_var(rem, _pg6123, _pg6127)
           _pg6129 := poly_coeffs_in_var(_pg6128, _pg6123)
           _pg6130 := vec_new()
@@ -19830,10 +19825,10 @@ prove_ge_sos_finish5(goal_poly, orig_eqs, all_ges, m_eqs, rem, rem_cofs, spheres
       _pg6161 := vec_get(_pg6158, 0)
       _pg6162 := vec_get(orig_eqs, _pg6159)
       _pg6163 := vec_get(orig_eqs, _pg6161)
-      _pg6164 := poly_mul(_pg6160, _pg6163)
-      _pg6165 := poly_add(_pg6162, _pg6164)
+      _pg6164 := cad_poly_mul(_pg6160, _pg6163)
+      _pg6165 := cad_poly_add(_pg6162, _pg6164)
       _pg6166 := poly_scale(_pg6153, _pg6165)
-      _pg6167 := poly_add(rem, _pg6166)
+      _pg6167 := cad_poly_add(rem, _pg6166)
       _pg6168 := exact_sos_any(_pg6167)
       match !is_nil(_pg6168) {
         true => {
@@ -19867,10 +19862,10 @@ prove_ge_sos_scan5(goal_poly, orig_eqs, all_ges, m_eqs, rem, rem_cofs, spheres, 
       _pg6182 := vec_get(_pg6179, 0)
       _pg6183 := vec_get(orig_eqs, _pg6180)
       _pg6184 := vec_get(orig_eqs, _pg6182)
-      _pg6185 := poly_mul(_pg6181, _pg6184)
-      _pg6186 := poly_add(_pg6183, _pg6185)
+      _pg6185 := cad_poly_mul(_pg6181, _pg6184)
+      _pg6186 := cad_poly_add(_pg6183, _pg6185)
       _pg6187 := poly_scale(const_c, _pg6186)
-      _pg6188 := poly_add(goal_poly, _pg6187)
+      _pg6188 := cad_poly_add(goal_poly, _pg6187)
       _pg6189 := exact_sos_any(_pg6188)
       match !is_nil(_pg6189) {
         true => {
@@ -19907,7 +19902,7 @@ prove_ge_sos_scan6(goal_poly, orig_eqs, all_ges, m_eqs, rem, rem_cofs, spheres, 
       _pg6199 := vec_get(_pg6198, 0)
       _pg6200 := vec_get(orig_eqs, _pg6199)
       _pg6201 := poly_scale(const_c, _pg6200)
-      _pg6202 := poly_add(goal_poly, _pg6201)
+      _pg6202 := cad_poly_add(goal_poly, _pg6201)
       _pg6203 := exact_sos_any(_pg6202)
       match !is_nil(_pg6203) {
         true => {
@@ -19940,8 +19935,8 @@ kernel_verify_eq_scan__loop_394(comb, i, orig_eqs, cofs) @ ↑(↑(U₀)) := {
     true => {
       _pg6211 := vec_get(cofs, i)
       _pg6212 := vec_get(orig_eqs, i)
-      _pg6213 := poly_mul(_pg6211, _pg6212)
-      _pg6214 := poly_add(comb, _pg6213)
+      _pg6213 := cad_poly_mul(_pg6211, _pg6212)
+      _pg6214 := cad_poly_add(comb, _pg6213)
       kernel_verify_eq_scan__loop_394(_pg6214, (i + 1), orig_eqs, cofs)
     }
     false => [comb, i]
@@ -19971,8 +19966,8 @@ kernel_verify_ge__loop_396(rhs_recon, i, orig_eqs, ideal_cofs) @ ↑(↑(U₀)) 
     true => {
       _pg6222 := vec_get(ideal_cofs, i)
       _pg6223 := vec_get(orig_eqs, i)
-      _pg6224 := poly_mul(_pg6222, _pg6223)
-      _pg6225 := poly_add(rhs_recon, _pg6224)
+      _pg6224 := cad_poly_mul(_pg6222, _pg6223)
+      _pg6225 := cad_poly_add(rhs_recon, _pg6224)
       kernel_verify_ge__loop_396(_pg6225, (i + 1), orig_eqs, ideal_cofs)
     }
     false => [rhs_recon, i]
@@ -20026,9 +20021,9 @@ kernel_verify_ge_scan2(all_ges, goal, hyp_terms, rhs_recon, h, hidx, h_sqs, mult
           match !_pg6246 {
             true => false
             false => {
-              _pg6247 := poly_mul(_pg6245, _pg6245)
+              _pg6247 := cad_poly_mul(_pg6245, _pg6245)
               _pg6248 := poly_scale(_pg6244, _pg6247)
-              _pg6249 := poly_add(mult_p, _pg6248)
+              _pg6249 := cad_poly_add(mult_p, _pg6248)
               kernel_verify_ge_scan2(all_ges, goal, hyp_terms, rhs_recon, h, hidx, h_sqs, _pg6249, (s + 1))
             }
           }
@@ -20038,8 +20033,8 @@ kernel_verify_ge_scan2(all_ges, goal, hyp_terms, rhs_recon, h, hidx, h_sqs, mult
     }
     false => {
       _pg6250 := vec_get(all_ges, hidx)
-      _pg6251 := poly_mul(_pg6250, mult_p)
-      _pg6252 := poly_add(rhs_recon, _pg6251)
+      _pg6251 := cad_poly_mul(_pg6250, mult_p)
+      _pg6252 := cad_poly_add(rhs_recon, _pg6251)
       kernel_verify_ge_scan(all_ges, goal, hyp_terms, _pg6252, (h + 1))
     }
   }
@@ -20079,9 +20074,9 @@ kernel_verify_ge_scan3(all_ges, goal, base_sqs, hyp_terms, rhs_recon, k) @ ↑(�
           match !_pg6264 {
             true => false
             false => {
-              _pg6265 := poly_mul(_pg6263, _pg6263)
+              _pg6265 := cad_poly_mul(_pg6263, _pg6263)
               _pg6266 := poly_scale(_pg6262, _pg6265)
-              _pg6267 := poly_add(rhs_recon, _pg6266)
+              _pg6267 := cad_poly_add(rhs_recon, _pg6266)
               kernel_verify_ge_scan3(all_ges, goal, base_sqs, hyp_terms, _pg6267, (k + 1))
             }
           }
@@ -20104,9 +20099,9 @@ kernel_verify_ge_scan4(goal, numer_sqs, d_poly, n_poly, ni) @ ↑(↑(U₀)) := 
           match !_pg6272 {
             true => false
             false => {
-              _pg6273 := poly_mul(_pg6271, _pg6271)
+              _pg6273 := cad_poly_mul(_pg6271, _pg6271)
               _pg6274 := poly_scale(_pg6270, _pg6273)
-              _pg6275 := poly_add(n_poly, _pg6274)
+              _pg6275 := cad_poly_add(n_poly, _pg6274)
               kernel_verify_ge_scan4(goal, numer_sqs, d_poly, _pg6275, (ni + 1))
             }
           }
@@ -20115,7 +20110,7 @@ kernel_verify_ge_scan4(goal, numer_sqs, d_poly, n_poly, ni) @ ↑(↑(U₀)) := 
       }
     }
     false => {
-      _pg6276 := poly_mul(d_poly, goal)
+      _pg6276 := cad_poly_mul(d_poly, goal)
       poly_eq(_pg6276, n_poly)
     }
   }
@@ -20136,9 +20131,9 @@ kernel_verify_ge_scan5(goal, denom_sqs, numer_sqs, d_poly, di) @ ↑(↑(U₀)) 
           match _pg6283 {
             true => false
             false => {
-              _pg6284 := poly_mul(_pg6280, _pg6280)
+              _pg6284 := cad_poly_mul(_pg6280, _pg6280)
               _pg6285 := poly_scale(_pg6279, _pg6284)
-              _pg6286 := poly_add(d_poly, _pg6285)
+              _pg6286 := cad_poly_add(d_poly, _pg6285)
               kernel_verify_ge_scan5(goal, denom_sqs, numer_sqs, _pg6286, (di + 1))
             }
           }
@@ -39688,12 +39683,11 @@ sw_relax_lowered_chu_fix(names, u_map, edges_map) @ ↑(↑(U₀)) := {
   }
 }
 
-sw_check_shadow_or_fail(src_path, raw_name, explicit_fns_by_file) @ ↑(↑(U₀)) := {
-  fmap := map_get(explicit_fns_by_file, src_path)
-  conflict := ((!is_nil(fmap)) && map_has(fmap, raw_name))
+sw_check_shadow_or_fail(src_path, raw_name, explicit_fns_global) @ ↑(↑(U₀)) := {
+  conflict := (((str_len(raw_name) > 0) && (str_byte_at(raw_name, 0) != 36)) && map_has(explicit_fns_global, raw_name))
   match conflict {
     true => {
-      eprint((((("[FAIL | UNIFIED-SHADOW] file '" + src_path) + "' declares both computational theory def '") + raw_name) + "' and an unlinked executable TopFn of the same name"))
+      eprint((((("[FAIL | UNIFIED-SHADOW] theory/spec symbol '" + raw_name) + "' (from '") + src_path) + "') collides with an unlinked executable TopFn of the same name"))
       exit_code(1)
       0
     }
@@ -39711,10 +39705,10 @@ sw_classify_records_loop(elab_records, i, n, local_defs, mltt_cnt, explicit_fns_
     src_path := vec_get(rec, 3)
     fnames := vec_get(rec, 4)
     body_e := vec_get(rec, 6)
+    sw_check_shadow_or_fail(src_path, raw_name, explicit_fns_global)
     match sw_is_comp_carrier(body_e, vec_new(), local_defs, mltt_cnt) {
       false => 0
       true => {
-        sw_check_shadow_or_fail(src_path, raw_name, explicit_fns_by_file)
         k := vec_len(fnames)
         int_nm := ((("__threc__" + sw_sanitize_ident(th_name)) + "__") + sw_sanitize_ident(raw_name))
         tfn := sw_synth_record_ctor_fn(int_nm, k)
@@ -39737,7 +39731,7 @@ sw_classify_records_loop(elab_records, i, n, local_defs, mltt_cnt, explicit_fns_
   }
 }
 
-sw_classify_thdefs_loop(elab_thdefs, i, n, local_defs, mltt_cnt, comp_th_map, candidates) @ ↑(↑(U₀)) := match (i >= n) {
+sw_classify_thdefs_loop(elab_thdefs, i, n, local_defs, mltt_cnt, explicit_fns_global, comp_th_map, candidates) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   false => {
     td := vec_get(elab_thdefs, i)
@@ -39747,6 +39741,7 @@ sw_classify_thdefs_loop(elab_thdefs, i, n, local_defs, mltt_cnt, comp_th_map, ca
     src_path := vec_get(td, 3)
     ty_e := vec_get(td, 5)
     body_e := vec_get(td, 6)
+    sw_check_shadow_or_fail(src_path, raw_name, explicit_fns_global)
     peel := sw_peel_signature(ty_e, body_e, local_defs, mltt_cnt)
     match vec_get(peel, 0) {
       false => 0
@@ -39761,7 +39756,7 @@ sw_classify_thdefs_loop(elab_thdefs, i, n, local_defs, mltt_cnt, comp_th_map, ca
         0
       }
     }
-    sw_classify_thdefs_loop(elab_thdefs, (i + 1), n, local_defs, mltt_cnt, comp_th_map, candidates)
+    sw_classify_thdefs_loop(elab_thdefs, (i + 1), n, local_defs, mltt_cnt, explicit_fns_global, comp_th_map, candidates)
   }
 }
 
@@ -39839,7 +39834,7 @@ sw_emit_thdefs_loop(cands, i, n, comp_th_map, local_defs, mltt_cnt, explicit_fns
     match sw_comp_th_has(comp_th_map, sym) {
       false => 0
       true => {
-        sw_check_shadow_or_fail(src_path, raw_name, explicit_fns_by_file)
+        sw_check_shadow_or_fail(src_path, raw_name, explicit_fns_global)
         helpers := vec_new()
         lr := sw_lower_tterm(pbody, rparams, comp_th_map, local_defs, mltt_cnt, int_nm, [0], helpers, 8)
         match vec_get(lr, 0) {
@@ -39884,7 +39879,7 @@ sw_lower_all_thdefs(elab_thdefs, elab_records, local_defs, mltt_cnt, explicit_fn
   lowered_recs := vec_new()
   latest_unqual := map_new()
   sw_classify_records_loop(elab_records, 0, vec_len(elab_records), local_defs, mltt_cnt, explicit_fns_by_file, explicit_fns_global, raw_map, lowered_recs, latest_unqual)
-  sw_classify_thdefs_loop(elab_thdefs, 0, vec_len(elab_thdefs), local_defs, mltt_cnt, raw_map, cands)
+  sw_classify_thdefs_loop(elab_thdefs, 0, vec_len(elab_thdefs), local_defs, mltt_cnt, explicit_fns_global, raw_map, cands)
   clean_map := sw_prune_thdefs_fix(cands, raw_map, local_defs, mltt_cnt)
   sw_emit_thdefs_loop(cands, 0, vec_len(cands), clean_map, local_defs, mltt_cnt, explicit_fns_by_file, explicit_fns_global, lowered_recs, latest_unqual)
   ukeys := map_keys(latest_unqual)
@@ -40692,20 +40687,37 @@ sw_str_contains(hay, needle) @ ↑(U₀) := {
   }
 }
 
-sw_law6_foreign_script_needles() @ ↑(U₀) := {
-  n1 := ("import " + "modal")
-  n2 := ("from " + "modal_proto")
-  n3 := ("uvx " + "modal")
-  n4 := ("/bin/" + "uvx")
-  n5 := ("modal.Image." + "debian_slim")
-  n6 := (("#!/usr/bin/" + "env ") + "python")
-  n7 := (("#!/usr/" + "bin/") + "python")
-  n8 := ("import " + "subprocess")
-  n9 := ("import " + "torch")
-  n10 := (("#include " + "<") + "stdio.h>")
-  n11 := (("#include " + "<") + "stdlib.h>")
-  n12 := (("#include " + "<") + "unistd.h>")
-  [n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12]
+sw_bytes_to_str_loop(bs, i, n, acc) @ ↑(↑(U₀)) := match (i >= n) {
+  true => acc
+  false => sw_bytes_to_str_loop(bs, (i + 1), n, (acc + str_from_byte(vec_get(bs, i))))
+}
+
+sw_bytes_to_str(bs) @ ↑(↑(U₀)) := sw_bytes_to_str_loop(bs, 0, vec_len(bs), "")
+
+sw_law6_foreign_script_needles() @ ↑(↑(U₀)) := {
+  n1 := sw_bytes_to_str([105, 109, 112, 111, 114, 116, 32, 109, 111, 100, 97, 108])
+  n2 := sw_bytes_to_str([102, 114, 111, 109, 32, 109, 111, 100, 97, 108, 95, 112, 114, 111, 116, 111])
+  n3 := sw_bytes_to_str([117, 118, 120, 32, 109, 111, 100, 97, 108])
+  n4 := sw_bytes_to_str([47, 98, 105, 110, 47, 117, 118, 120])
+  n5 := sw_bytes_to_str([109, 111, 100, 97, 108, 46, 73, 109, 97, 103, 101, 46, 100, 101, 98, 105, 97, 110, 95, 115, 108, 105, 109])
+  n6 := sw_bytes_to_str([35, 33, 47, 117, 115, 114, 47, 98, 105, 110, 47, 101, 110, 118, 32, 112, 121, 116, 104, 111, 110])
+  n7 := sw_bytes_to_str([35, 33, 47, 117, 115, 114, 47, 98, 105, 110, 47, 112, 121, 116, 104, 111, 110])
+  n8 := sw_bytes_to_str([47, 117, 115, 114, 47, 98, 105, 110, 47, 101, 110, 118, 32, 112, 121, 116, 104, 111, 110])
+  n9 := sw_bytes_to_str([105, 109, 112, 111, 114, 116, 32, 115, 117, 98, 112, 114, 111, 99, 101, 115, 115])
+  n10 := sw_bytes_to_str([105, 109, 112, 111, 114, 116, 32, 116, 111, 114, 99, 104])
+  n11 := sw_bytes_to_str([35, 105, 110, 99, 108, 117, 100, 101, 32, 60, 115, 116, 100, 105, 111, 46, 104, 62])
+  n12 := sw_bytes_to_str([35, 105, 110, 99, 108, 117, 100, 101, 32, 60, 115, 116, 100, 108, 105, 98, 46, 104, 62])
+  n13 := sw_bytes_to_str([35, 105, 110, 99, 108, 117, 100, 101, 32, 60, 117, 110, 105, 115, 116, 100, 46, 104, 62])
+  n14 := sw_bytes_to_str([112, 121, 116, 104, 111, 110, 51])
+  n15 := sw_bytes_to_str([112, 121, 116, 104, 111, 110, 50])
+  n16 := sw_bytes_to_str([47, 98, 105, 110, 47, 112, 121, 116, 104, 111, 110])
+  n17 := sw_bytes_to_str([112, 121, 116, 104, 111, 110, 32, 45, 99])
+  n18 := sw_bytes_to_str([47, 117, 115, 114, 47, 98, 105, 110, 47, 103, 99, 99])
+  n19 := sw_bytes_to_str([47, 117, 115, 114, 47, 98, 105, 110, 47, 99, 108, 97, 110, 103])
+  n20 := sw_bytes_to_str([103, 99, 99, 32, 45])
+  n21 := sw_bytes_to_str([99, 108, 97, 110, 103, 32, 45])
+  n22 := sw_bytes_to_str([110, 118, 99, 99, 32])
+  [n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22]
 }
 
 sw_law6_find_needle_loop(s, needles, i, n) @ ↑(↑(U₀)) := match (i >= n) {
@@ -41116,7 +41128,82 @@ sw_bind_arm_vars_loop(binders, i, n, env) @ ↑(↑(U₀)) := match (i >= n) {
   }
 }
 
-sw_verify_arms_loop(fn_name, arms, i, n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, merged_sort) @ ↑(↑(U₀)) := match (i >= n) {
+sw_try_fold_const_str(e, cstrs) @ ↑(↑(U₀)) := match e {
+  ExStr(s) => [true, s]
+  ExVar(v) => match (!is_nil(cstrs) && map_has(cstrs, v)) {
+    true => [true, map_get(cstrs, v)]
+    false => [false, ""]
+  }
+  ExBin(op, a, b) => match (op == "+") {
+    true => {
+      ra := sw_try_fold_const_str(a, cstrs)
+      rb := sw_try_fold_const_str(b, cstrs)
+      match (vec_get(ra, 0) && vec_get(rb, 0)) {
+        true => {
+          sa := vec_get(ra, 1)
+          sb := vec_get(rb, 1)
+          match ((str_len(sa) + str_len(sb)) <= 8192) {
+            true => [true, (sa + sb)]
+            false => [false, ""]
+          }
+        }
+        false => [false, ""]
+      }
+    }
+    false => [false, ""]
+  }
+  ExCall(nm, args) => match (((nm == "str_concat") || (nm == "n_str_concat")) && (vec_len(args) == 2)) {
+    true => {
+      ra := sw_try_fold_const_str(vec_get(args, 0), cstrs)
+      rb := sw_try_fold_const_str(vec_get(args, 1), cstrs)
+      match (vec_get(ra, 0) && vec_get(rb, 0)) {
+        true => {
+          sa := vec_get(ra, 1)
+          sb := vec_get(rb, 1)
+          match ((str_len(sa) + str_len(sb)) <= 8192) {
+            true => [true, (sa + sb)]
+            false => [false, ""]
+          }
+        }
+        false => [false, ""]
+      }
+    }
+    false => [false, ""]
+  }
+  ExBind(v, rhs, body) => {
+    rr := sw_try_fold_const_str(rhs, cstrs)
+    c2 := sw_copy_tterm_map(cstrs)
+    match (v != "_") {
+      true => match vec_get(rr, 0) {
+        true => {
+          map_set(c2, v, vec_get(rr, 1))
+          0
+        }
+        false => 0
+      }
+      false => 0
+    }
+    sw_try_fold_const_str(body, c2)
+  }
+  _ => [false, ""]
+}
+
+sw_fold_arr_const_strs_loop(es, i, n, cstrs, acc) @ ↑(↑(U₀)) := match (i >= n) {
+  true => acc
+  false => {
+    r := sw_try_fold_const_str(vec_get(es, i), cstrs)
+    nxt := match (vec_get(r, 0) && ((str_len(acc) + str_len(vec_get(r, 1))) <= 8192)) {
+      true => match (acc == "") {
+        true => vec_get(r, 1)
+        false => ((acc + " ") + vec_get(r, 1))
+      }
+      false => acc
+    }
+    sw_fold_arr_const_strs_loop(es, (i + 1), n, cstrs, nxt)
+  }
+}
+
+sw_verify_arms_loop(fn_name, arms, i, n, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, merged_sort) @ ↑(↑(U₀)) := match (i >= n) {
   true => match (merged_sort < 0) {
     true => 0
     false => merged_sort
@@ -41144,7 +41231,8 @@ sw_verify_arms_loop(fn_name, arms, i, n, env, fn_arities, fn_ret_sorts, ctors_ma
           false => false
         }
         aenv := sw_bind_arm_vars_loop(binders, 0, vec_len(binders), sw_copy_tterm_map(env))
-        asrt := sw_verify_stmts_loop(fn_name, body, 0, vec_len(body), aenv, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
+        acstrs := sw_copy_tterm_map(cstrs)
+        asrt := sw_verify_stmts_loop(fn_name, body, 0, vec_len(body), aenv, acstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
         match skip_sort {
           true => merged_sort
           false => match (merged_sort == -1) {
@@ -41158,20 +41246,20 @@ sw_verify_arms_loop(fn_name, arms, i, n, env, fn_arities, fn_ret_sorts, ctors_ma
       }
       _ => 0
     }
-    sw_verify_arms_loop(fn_name, arms, (i + 1), n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, nxt_sort)
+    sw_verify_arms_loop(fn_name, arms, (i + 1), n, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, nxt_sort)
   }
 }
 
-sw_verify_exprs_sorts_loop(fn_name, es, i, n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, out_sorts) @ ↑(↑(U₀)) := match (i >= n) {
+sw_verify_exprs_sorts_loop(fn_name, es, i, n, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, out_sorts) @ ↑(↑(U₀)) := match (i >= n) {
   true => out_sorts
   false => {
-    s := sw_verify_expr(fn_name, vec_get(es, i), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    s := sw_verify_expr(fn_name, vec_get(es, i), env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
     vec_push(out_sorts, s)
-    sw_verify_exprs_sorts_loop(fn_name, es, (i + 1), n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, out_sorts)
+    sw_verify_exprs_sorts_loop(fn_name, es, (i + 1), n, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, out_sorts)
   }
 }
 
-sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles) @ ↑(↑(U₀)) := match e {
+sw_verify_expr(fn_name, e, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles) @ ↑(↑(U₀)) := match e {
   ExInt(_) => 1
   ExFloat(_) => 2
   ExBool(_) => 3
@@ -41191,11 +41279,21 @@ sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_m
     }
   }
   ExArr(es) => {
-    sw_verify_exprs_sorts_loop(fn_name, es, 0, vec_len(es), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, vec_new())
+    sw_verify_exprs_sorts_loop(fn_name, es, 0, vec_len(es), env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, vec_new())
+    match !is_nil(needles) {
+      true => {
+        arr_joined := sw_fold_arr_const_strs_loop(es, 0, vec_len(es), cstrs, "")
+        match (arr_joined != "") {
+          true => sw_check_law6_str(fn_name, arr_joined, needles)
+          false => 0
+        }
+      }
+      false => 0
+    }
     5
   }
   ExUn(op, sub) => {
-    ss := sw_verify_expr(fn_name, sub, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    ss := sw_verify_expr(fn_name, sub, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
     match (op == "!") {
       true => {
         match ((ss != 0) && (ss != 3)) {
@@ -41220,8 +41318,18 @@ sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_m
     }
   }
   ExBin(op, lhs, rhs) => {
-    ls := sw_verify_expr(fn_name, lhs, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
-    rs := sw_verify_expr(fn_name, rhs, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    ls := sw_verify_expr(fn_name, lhs, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    rs := sw_verify_expr(fn_name, rhs, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    match ((op == "+") && !is_nil(needles)) {
+      true => {
+        cf := sw_try_fold_const_str(e, cstrs)
+        match vec_get(cf, 0) {
+          true => sw_check_law6_str(fn_name, vec_get(cf, 1), needles)
+          false => 0
+        }
+      }
+      false => 0
+    }
     match ((op == "&&") || (op == "||")) {
       true => {
         match (((ls != 0) && (ls != 3)) || ((rs != 0) && (rs != 3))) {
@@ -41278,32 +41386,40 @@ sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_m
     }
   }
   ExSelect(c, t, f) => {
-    cs := sw_verify_expr(fn_name, c, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    cs := sw_verify_expr(fn_name, c, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
     match ((cs != 0) && (cs != 3)) {
       true => sw_sort_fail(fn_name, (("boolean match condition has sort " + sw_sort_name(cs)) + " (expected Bool)"))
       false => 0
     }
-    ts := sw_verify_expr(fn_name, t, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
-    fs := sw_verify_expr(fn_name, f, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    ts := sw_verify_expr(fn_name, t, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    fs := sw_verify_expr(fn_name, f, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
     match (ts == fs) {
       true => ts
       false => 0
     }
   }
   ExBind(v, rhs, body) => {
-    rs := sw_verify_expr(fn_name, rhs, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    rs := sw_verify_expr(fn_name, rhs, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
     env2 := sw_copy_tterm_map(env)
+    cstrs2 := sw_copy_tterm_map(cstrs)
     match (v != "_") {
       true => {
         map_set(env2, v, rs)
-        0
+        cf := sw_try_fold_const_str(rhs, cstrs)
+        match vec_get(cf, 0) {
+          true => {
+            map_set(cstrs2, v, vec_get(cf, 1))
+            0
+          }
+          false => 0
+        }
       }
       false => 0
     }
-    sw_verify_expr(fn_name, body, env2, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    sw_verify_expr(fn_name, body, env2, cstrs2, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
   }
   ExCases(scrut, arms) => {
-    ss := sw_verify_expr(fn_name, scrut, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    ss := sw_verify_expr(fn_name, scrut, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
     match check_ast_matches {
       true => sw_check_ast_match_exhaustiveness(fn_name, arms, ctors_map)
       false => 0
@@ -41312,40 +41428,100 @@ sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_m
       true => sw_sort_fail(fn_name, (("boolean match scrutinee has sort " + sw_sort_name(ss)) + " (expected Bool)"))
       false => 0
     }
-    sw_verify_arms_loop(fn_name, arms, 0, vec_len(arms), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, -1)
+    sw_verify_arms_loop(fn_name, arms, 0, vec_len(arms), env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, -1)
   }
   ExCall(callee, args) => {
-    asorts := sw_verify_exprs_sorts_loop(fn_name, args, 0, vec_len(args), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, vec_new())
+    asorts := sw_verify_exprs_sorts_loop(fn_name, args, 0, vec_len(args), env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, vec_new())
+    match !is_nil(needles) {
+      true => match (((callee == "str_concat") || (callee == "n_str_concat")) && (vec_len(args) == 2)) {
+        true => {
+          cf := sw_try_fold_const_str(e, cstrs)
+          match vec_get(cf, 0) {
+            true => sw_check_law6_str(fn_name, vec_get(cf, 1), needles)
+            false => 0
+          }
+        }
+        false => match ((callee == "vec_push") && (vec_len(args) == 2)) {
+          true => match vec_get(args, 0) {
+            ExVar(vn) => {
+              cf2 := sw_try_fold_const_str(vec_get(args, 1), cstrs)
+              match vec_get(cf2, 0) {
+                true => {
+                  vkey := ("$vec$" + vn)
+                  prev := match map_has(cstrs, vkey) {
+                    true => map_get(cstrs, vkey)
+                    false => ""
+                  }
+                  joined := match (prev == "") {
+                    true => vec_get(cf2, 1)
+                    false => ((prev + " ") + vec_get(cf2, 1))
+                  }
+                  match (str_len(joined) <= 8192) {
+                    true => {
+                      map_set(cstrs, vkey, joined)
+                      sw_check_law6_str(fn_name, joined, needles)
+                    }
+                    false => 0
+                  }
+                }
+                false => 0
+              }
+            }
+            _ => 0
+          }
+          false => 0
+        }
+      }
+      false => 0
+    }
     sw_verify_call_and_sort(fn_name, callee, asorts, fn_arities, fn_ret_sorts, ctors_map)
   }
 }
 
-sw_verify_stmts_loop(fn_name, stmts, i, n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, last_sort) @ ↑(↑(U₀)) := match (i >= n) {
+sw_verify_stmts_loop(fn_name, stmts, i, n, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, last_sort) @ ↑(↑(U₀)) := match (i >= n) {
   true => last_sort
   false => {
     st := vec_get(stmts, i)
     s_here := match st {
       StLet(v, rhs) => {
-        rs := sw_verify_expr(fn_name, rhs, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+        rs := sw_verify_expr(fn_name, rhs, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
         match (v != "_") {
           true => {
             map_set(env, v, rs)
-            0
+            cf := sw_try_fold_const_str(rhs, cstrs)
+            match vec_get(cf, 0) {
+              true => {
+                map_set(cstrs, v, vec_get(cf, 1))
+                0
+              }
+              false => 0
+            }
           }
           false => 0
         }
         0
       }
       StAssign(v, rhs) => {
-        rs := sw_verify_expr(fn_name, rhs, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+        rs := sw_verify_expr(fn_name, rhs, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
         map_set(env, v, rs)
+        cf := sw_try_fold_const_str(rhs, cstrs)
+        match vec_get(cf, 0) {
+          true => {
+            map_set(cstrs, v, vec_get(cf, 1))
+            0
+          }
+          false => {
+            map_set(cstrs, v, "")
+            0
+          }
+        }
         0
       }
-      StRet(e) => sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
-      StTail(e) => sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
-      StExpr(e) => sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+      StRet(e) => sw_verify_expr(fn_name, e, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+      StTail(e) => sw_verify_expr(fn_name, e, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+      StExpr(e) => sw_verify_expr(fn_name, e, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
       StMatch(scrut, arms) => {
-        ss := sw_verify_expr(fn_name, scrut, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+        ss := sw_verify_expr(fn_name, scrut, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
         match check_ast_matches {
           true => sw_check_ast_match_exhaustiveness(fn_name, arms, ctors_map)
           false => 0
@@ -41354,33 +41530,33 @@ sw_verify_stmts_loop(fn_name, stmts, i, n, env, fn_arities, fn_ret_sorts, ctors_
           true => sw_sort_fail(fn_name, (("boolean match scrutinee has sort " + sw_sort_name(ss)) + " (expected Bool)"))
           false => 0
         }
-        sw_verify_arms_loop(fn_name, arms, 0, vec_len(arms), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, -1)
+        sw_verify_arms_loop(fn_name, arms, 0, vec_len(arms), env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, -1)
       }
       StIf(c, tb, eb) => {
-        cs := sw_verify_expr(fn_name, c, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+        cs := sw_verify_expr(fn_name, c, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
         match ((cs != 0) && (cs != 3)) {
           true => sw_sort_fail(fn_name, (("condition has sort " + sw_sort_name(cs)) + " (expected Bool)"))
           false => 0
         }
-        sw_verify_stmts_loop(fn_name, tb, 0, vec_len(tb), sw_copy_tterm_map(env), fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
+        sw_verify_stmts_loop(fn_name, tb, 0, vec_len(tb), sw_copy_tterm_map(env), sw_copy_tterm_map(cstrs), fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
         match !is_nil(eb) {
-          true => sw_verify_stmts_loop(fn_name, eb, 0, vec_len(eb), sw_copy_tterm_map(env), fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
+          true => sw_verify_stmts_loop(fn_name, eb, 0, vec_len(eb), sw_copy_tterm_map(env), sw_copy_tterm_map(cstrs), fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
           false => 0
         }
         0
       }
       StWhile(c, wb) => {
-        cs := sw_verify_expr(fn_name, c, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+        cs := sw_verify_expr(fn_name, c, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
         match ((cs != 0) && (cs != 3)) {
           true => sw_sort_fail(fn_name, (("while condition has sort " + sw_sort_name(cs)) + " (expected Bool)"))
           false => 0
         }
-        sw_verify_stmts_loop(fn_name, wb, 0, vec_len(wb), sw_copy_tterm_map(env), fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
+        sw_verify_stmts_loop(fn_name, wb, 0, vec_len(wb), sw_copy_tterm_map(env), sw_copy_tterm_map(cstrs), fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
         0
       }
       _ => 0
     }
-    sw_verify_stmts_loop(fn_name, stmts, (i + 1), n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, s_here)
+    sw_verify_stmts_loop(fn_name, stmts, (i + 1), n, env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, s_here)
   }
 }
 
@@ -41390,6 +41566,282 @@ sw_init_fn_env_loop(params, i, n, env) @ ↑(↑(U₀)) := match (i >= n) {
     map_set(env, vec_get(params, i), 0)
     sw_init_fn_env_loop(params, (i + 1), n, env)
   }
+}
+
+sw_join_ret_sorts(a, b) @ U₀ := match (a == -1) {
+  true => b
+  false => match (b == -1) {
+    true => a
+    false => match (a == b) {
+      true => a
+      false => 0
+    }
+  }
+}
+
+sw_is_abort_stmt(st) @ ↑(U₀) := match st {
+  StExpr(ce) => match ce {
+    ExCall(cn, _) => ((cn == "exit_code") || (cn == "rt_trap_oom_u0"))
+    _ => false
+  }
+  StRet(ce) => match ce {
+    ExCall(cn, _) => ((cn == "exit_code") || (cn == "rt_trap_oom_u0"))
+    _ => false
+  }
+  StTail(ce) => match ce {
+    ExCall(cn, _) => ((cn == "exit_code") || (cn == "rt_trap_oom_u0"))
+    _ => false
+  }
+  _ => false
+}
+
+sw_infer_arms_sort_loop(arms, i, n, env, work_sorts, ctors_map, acc) @ ↑(↑(U₀)) := match (i >= n) {
+  true => acc
+  false => {
+    asrt := match vec_get(arms, i) {
+      MatchArm(_, binders, body) => {
+        aenv := sw_bind_arm_vars_loop(binders, 0, vec_len(binders), sw_copy_tterm_map(env))
+        sw_infer_stmts_sort_loop(body, 0, vec_len(body), aenv, work_sorts, ctors_map, 0)
+      }
+      _ => 0
+    }
+    sw_infer_arms_sort_loop(arms, (i + 1), n, env, work_sorts, ctors_map, sw_join_ret_sorts(acc, asrt))
+  }
+}
+
+sw_infer_expr_sort(e, env, work_sorts, ctors_map) @ ↑(↑(U₀)) := match e {
+  ExInt(_) => 1
+  ExFloat(_) => 2
+  ExBool(_) => 3
+  ExStr(_) => 4
+  ExNil => 0
+  ExArr(_) => 5
+  ExVar(v) => match (map_has(ctors_map, v) && !str_starts_with(v, "#")) {
+    true => 7
+    false => match map_has(env, v) {
+      true => map_get(env, v)
+      false => 0
+    }
+  }
+  ExUn(op, sub) => match (op == "!") {
+    true => 3
+    false => match (op == "-") {
+      true => {
+        ss := sw_infer_expr_sort(sub, env, work_sorts, ctors_map)
+        match ((ss == 1) || (ss == 2)) {
+          true => ss
+          false => match (ss == -1) {
+            true => -1
+            false => 0
+          }
+        }
+      }
+      false => 0
+    }
+  }
+  ExBin(op, lhs, rhs) => match ((((op == "&&") || (op == "||")) || ((op == "==") || (op == "!="))) || ((((op == "<") || (op == "<=")) || (op == ">")) || (op == ">="))) {
+    true => 3
+    false => {
+      ls := sw_infer_expr_sort(lhs, env, work_sorts, ctors_map)
+      rs := sw_infer_expr_sort(rhs, env, work_sorts, ctors_map)
+      match ((ls == -1) || (rs == -1)) {
+        true => -1
+        false => match ((((op == "-") || (op == "*")) || (op == "/")) || (op == "%")) {
+          true => match ((ls == 1) && (rs == 1)) {
+            true => 1
+            false => match (((ls == 2) || (rs == 2)) && ((ls != 0) && (rs != 0))) {
+              true => 2
+              false => 0
+            }
+          }
+          false => match (op == "+") {
+            true => match ((ls == 4) || (rs == 4)) {
+              true => 4
+              false => match ((ls == 1) && (rs == 1)) {
+                true => 1
+                false => match (((ls == 2) || (rs == 2)) && ((ls != 0) && (rs != 0))) {
+                  true => 2
+                  false => 0
+                }
+              }
+            }
+            false => 0
+          }
+        }
+      }
+    }
+  }
+  ExSelect(_, t, f) => sw_join_ret_sorts(sw_infer_expr_sort(t, env, work_sorts, ctors_map), sw_infer_expr_sort(f, env, work_sorts, ctors_map))
+  ExBind(v, rhs, body) => {
+    rs := sw_infer_expr_sort(rhs, env, work_sorts, ctors_map)
+    match (rs == -1) {
+      true => -1
+      false => {
+        env2 := sw_copy_tterm_map(env)
+        match (v != "_") {
+          true => {
+            map_set(env2, v, rs)
+            0
+          }
+          false => 0
+        }
+        sw_infer_expr_sort(body, env2, work_sorts, ctors_map)
+      }
+    }
+  }
+  ExCases(_, arms) => sw_infer_arms_sort_loop(arms, 0, vec_len(arms), env, work_sorts, ctors_map, -1)
+  ExCall(callee, _) => match ((callee == "exit_code") || (callee == "rt_trap_oom_u0")) {
+    true => -1
+    false => match (map_has(ctors_map, callee) && !str_starts_with(callee, "#")) {
+      true => 7
+      false => {
+        ps := sw_prim_ret_sort(callee)
+        match (ps > 0) {
+          true => ps
+          false => match map_has(work_sorts, callee) {
+            true => map_get(work_sorts, callee)
+            false => 0
+          }
+        }
+      }
+    }
+  }
+}
+
+sw_infer_stmts_sort_loop(stmts, i, n, env, work_sorts, ctors_map, last_sort) @ ↑(↑(U₀)) := match (i >= n) {
+  true => last_sort
+  false => {
+    st := vec_get(stmts, i)
+    match sw_is_abort_stmt(st) {
+      true => -1
+      false => {
+        s_here := match st {
+          StLet(v, rhs) => {
+            rs := sw_infer_expr_sort(rhs, env, work_sorts, ctors_map)
+            match (v != "_") {
+              true => {
+                map_set(env, v, match (rs < 0) {
+                  true => 0
+                  false => rs
+                })
+                0
+              }
+              false => 0
+            }
+            0
+          }
+          StAssign(v, rhs) => {
+            rs := sw_infer_expr_sort(rhs, env, work_sorts, ctors_map)
+            map_set(env, v, match (rs < 0) {
+              true => 0
+              false => rs
+            })
+            0
+          }
+          StRet(e) => sw_infer_expr_sort(e, env, work_sorts, ctors_map)
+          StTail(e) => sw_infer_expr_sort(e, env, work_sorts, ctors_map)
+          StExpr(e) => sw_infer_expr_sort(e, env, work_sorts, ctors_map)
+          StMatch(_, arms) => sw_infer_arms_sort_loop(arms, 0, vec_len(arms), env, work_sorts, ctors_map, -1)
+          _ => 0
+        }
+        sw_infer_stmts_sort_loop(stmts, (i + 1), n, env, work_sorts, ctors_map, s_here)
+      }
+    }
+  }
+}
+
+sw_init_work_sorts_loop(items, i, n, fn_ret_sorts, work_sorts) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    match vec_get(items, i) {
+      TopFn(fnm, _, _) => match map_has(fn_ret_sorts, fnm) {
+        true => {
+          map_set(work_sorts, fnm, map_get(fn_ret_sorts, fnm))
+          0
+        }
+        false => {
+          map_set(work_sorts, fnm, -1)
+          0
+        }
+      }
+      _ => 0
+    }
+    sw_init_work_sorts_loop(items, (i + 1), n, fn_ret_sorts, work_sorts)
+  }
+}
+
+sw_copy_known_ret_sorts_loop(keys, i, n, src_map, dst_map) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    k := vec_get(keys, i)
+    map_set(dst_map, k, map_get(src_map, k))
+    sw_copy_known_ret_sorts_loop(keys, (i + 1), n, src_map, dst_map)
+  }
+}
+
+sw_infer_ret_sorts_pass_loop(items, i, n, fn_ret_sorts, work_sorts, ctors_map, changed) @ ↑(↑(U₀)) := match (i >= n) {
+  true => changed
+  false => {
+    ch2 := match vec_get(items, i) {
+      TopFn(fnm, params, stmts) => match map_has(fn_ret_sorts, fnm) {
+        true => changed
+        false => {
+          old_s := map_get(work_sorts, fnm)
+          match (old_s == 0) {
+            true => changed
+            false => {
+              env := sw_init_fn_env_loop(params, 0, vec_len(params), map_new())
+              bs := sw_infer_stmts_sort_loop(stmts, 0, vec_len(stmts), env, work_sorts, ctors_map, 0)
+              new_s := sw_join_ret_sorts(old_s, bs)
+              match (new_s != old_s) {
+                true => {
+                  map_set(work_sorts, fnm, new_s)
+                  true
+                }
+                false => changed
+              }
+            }
+          }
+        }
+      }
+      _ => changed
+    }
+    sw_infer_ret_sorts_pass_loop(items, (i + 1), n, fn_ret_sorts, work_sorts, ctors_map, ch2)
+  }
+}
+
+sw_infer_ret_sorts_fix(items, fn_ret_sorts, work_sorts, ctors_map) @ ↑(↑(U₀)) := {
+  ch := sw_infer_ret_sorts_pass_loop(items, 0, vec_len(items), fn_ret_sorts, work_sorts, ctors_map, false)
+  match ch {
+    true => sw_infer_ret_sorts_fix(items, fn_ret_sorts, work_sorts, ctors_map)
+    false => 0
+  }
+}
+
+sw_commit_work_sorts_loop(keys, i, n, work_sorts, fn_ret_sorts) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    k := vec_get(keys, i)
+    s := map_get(work_sorts, k)
+    match (s > 0) {
+      true => {
+        map_set(fn_ret_sorts, k, s)
+        0
+      }
+      false => 0
+    }
+    sw_commit_work_sorts_loop(keys, (i + 1), n, work_sorts, fn_ret_sorts)
+  }
+}
+
+sw_infer_all_fn_ret_sorts(items, fn_ret_sorts, ctors_map) @ ↑(↑(U₀)) := {
+  work_sorts := map_new()
+  known_ks := map_keys(fn_ret_sorts)
+  sw_copy_known_ret_sorts_loop(known_ks, 0, vec_len(known_ks), fn_ret_sorts, work_sorts)
+  sw_init_work_sorts_loop(items, 0, vec_len(items), fn_ret_sorts, work_sorts)
+  sw_infer_ret_sorts_fix(items, fn_ret_sorts, work_sorts, ctors_map)
+  wks := map_keys(work_sorts)
+  sw_commit_work_sorts_loop(wks, 0, vec_len(wks), work_sorts, fn_ret_sorts)
 }
 
 sw_collect_items_arities_loop(items, i, n, fn_arities, ctors_map) @ ↑(↑(U₀)) := match (i >= n) {
@@ -41430,7 +41882,8 @@ sw_verify_top_items_loop(items, i, n, fn_arities, fn_ret_sorts, ctors_map, check
     match vec_get(items, i) {
       TopFn(fnm, params, stmts) => {
         env := sw_init_fn_env_loop(params, 0, vec_len(params), map_new())
-        sw_verify_stmts_loop(fnm, stmts, 0, vec_len(stmts), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
+        cstrs := map_new()
+        sw_verify_stmts_loop(fnm, stmts, 0, vec_len(stmts), env, cstrs, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
         0
       }
       _ => 0
@@ -41441,6 +41894,7 @@ sw_verify_top_items_loop(items, i, n, fn_arities, fn_ret_sorts, ctors_map, check
 
 sw_verify_top_items(items, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, check_law6) @ ↑(↑(U₀)) := {
   sw_collect_items_arities_loop(items, 0, vec_len(items), fn_arities, ctors_map)
+  sw_infer_all_fn_ret_sorts(items, fn_ret_sorts, ctors_map)
   needles := match check_law6 {
     true => sw_law6_foreign_script_needles()
     false => __pack(0, 0)

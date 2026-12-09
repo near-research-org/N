@@ -1833,7 +1833,6 @@ sh_print_chip(ch, sym_map) @ ↑(↑(U₀)) := {
       _pg447
     }
   }
-  map_set(sym_map, _pg404, ch)
   (((((((((("▸" + int_to_str(_pg405)) + " ↑ ") + _pg404) + "((") + _pg437) + ") ∘ (") + _pg438) + "))\n") + _pg440) + _pg448)
 }
 
@@ -1858,6 +1857,7 @@ sh_print_ast_loop(chips, i, n, sym_map, parts) @ ↑(↑(U₀)) := match (i >= n
   _ => {
     _pg453 := vec_get(chips, i)
     _pg454 := sh_print_chip(_pg453, sym_map)
+    map_set(sym_map, map_get(_pg453, "name"), _pg453)
     vec_push(parts, _pg454)
     sh_print_ast_loop(chips, (i + 1), n, sym_map, parts)
   }
@@ -2449,14 +2449,14 @@ sh_format_bad_tok(s, p) @ ↑(U₀) := {
 }
 
 sh_audit_bracket_end(s, p1, n) @ ↑(↑(U₀)) := match (p1 >= n) {
-  true => sh_err(("Law 5B alphabet minimality violation: unclosed '[' at byte " + int_to_str(p1)))
+  true => [false, 0, ("Law 5B alphabet minimality violation: unclosed '[' at byte " + int_to_str(p1))]
   _ => {
     _pg552 := str_byte_at(s, p1)
     match (_pg552 == 93) {
-      true => sh_audit_whitelist_loop(s, (p1 + 1), n)
+      true => [true, (p1 + 1), ""]
       _ => match (_pg552 == 35) {
-        true => sh_err(("Law 5B alphabet minimality violation: comment '#' forbidden inside '[...]' at byte " + int_to_str(p1)))
-        _ => sh_err(((("Law 5B alphabet minimality violation: non-whitelisted token '" + sh_format_bad_tok(s, p1)) + "' inside '[...]' at byte ") + int_to_str(p1)))
+        true => [false, 0, ("Law 5B alphabet minimality violation: comment '#' forbidden inside '[...]' at byte " + int_to_str(p1))]
+        _ => [false, 0, ((("Law 5B alphabet minimality violation: non-whitelisted token '" + sh_format_bad_tok(s, p1)) + "' inside '[...]' at byte ") + int_to_str(p1))]
       }
     }
   }
@@ -2482,14 +2482,14 @@ sh_audit_cross_stage_up_tail(s, p_after_int, n) @ ↑(↑(U₀)) := {
           p_end := vec_get(id_pair, 0)
           nm := vec_get(id_pair, 1)
           match (str_len(nm) == 0) {
-            true => sh_err(("Law 5B alphabet minimality violation: expected symbol inside 𝒩[...] at byte " + int_to_str(p_id)))
+            true => [false, 0, ("Law 5B alphabet minimality violation: expected symbol inside 𝒩[...] at byte " + int_to_str(p_id))]
             _ => match sh_is_forbidden_kw(nm) {
-              true => sh_err(((("Law 5B alphabet minimality violation: forbidden keyword '" + nm) + "' inside '[...]' at byte ") + int_to_str(p_id)))
+              true => [false, 0, ((("Law 5B alphabet minimality violation: forbidden keyword '" + nm) + "' inside '[...]' at byte ") + int_to_str(p_id))]
               _ => match sh_is_opaque_sublanguage_sym(nm) {
-                true => sh_err(((("Law 5B structural transparency violation: opaque hex-encoded sub-language symbol '" + nm) + "' inside '[...]' at byte ") + int_to_str(p_id)))
+                true => [false, 0, ((("Law 5B structural transparency violation: opaque hex-encoded sub-language symbol '" + nm) + "' inside '[...]' at byte ") + int_to_str(p_id))]
                 _ => match ((p_end < n) && (str_byte_at(s, p_end) == 93)) {
                   true => sh_audit_bracket_end(s, sh_skip_ws_no_comment(s, (p_end + 1), n), n)
-                  _ => sh_err(("Law 5B alphabet minimality violation: unclosed '𝒩[...]' at byte " + int_to_str(p_end)))
+                  _ => [false, 0, ("Law 5B alphabet minimality violation: unclosed '𝒩[...]' at byte " + int_to_str(p_end))]
                 }
               }
             }
@@ -2503,11 +2503,11 @@ sh_audit_cross_stage_up_tail(s, p_after_int, n) @ ↑(↑(U₀)) := {
 }
 
 sh_audit_bracket_content(s, p, n) @ ↑(↑(U₀)) := match (p >= n) {
-  true => sh_err(("Law 5B alphabet minimality violation: unclosed '[' at byte " + int_to_str(p)))
+  true => [false, 0, ("Law 5B alphabet minimality violation: unclosed '[' at byte " + int_to_str(p))]
   _ => {
     _pg553 := str_byte_at(s, p)
     match (_pg553 == 35) {
-      true => sh_err(("Law 5B alphabet minimality violation: comment '#' forbidden inside '[...]' at byte " + int_to_str(p)))
+      true => [false, 0, ("Law 5B alphabet minimality violation: comment '#' forbidden inside '[...]' at byte " + int_to_str(p))]
       _ => match sh_is_digit(_pg553) {
         true => sh_audit_cross_stage_up_tail(s, sh_scan_int_end(s, p, n), n)
         _ => match sh_starts_at(s, p, "⊤₀") {
@@ -2519,14 +2519,14 @@ sh_audit_bracket_content(s, p, n) @ ↑(↑(U₀)) := match (p >= n) {
                 _pg554 := sh_scan_ident_tail(s, (p + 1), n)
                 _pg555 := str_slice(s, p, _pg554)
                 match sh_is_forbidden_kw(_pg555) {
-                  true => sh_err(((("Law 5B alphabet minimality violation: forbidden keyword '" + _pg555) + "' inside '[...]' at byte ") + int_to_str(p)))
+                  true => [false, 0, ((("Law 5B alphabet minimality violation: forbidden keyword '" + _pg555) + "' inside '[...]' at byte ") + int_to_str(p))]
                   _ => match sh_is_opaque_sublanguage_sym(_pg555) {
-                    true => sh_err(((("Law 5B structural transparency violation: opaque hex-encoded sub-language symbol '" + _pg555) + "' inside '[...]' at byte ") + int_to_str(p)))
+                    true => [false, 0, ((("Law 5B structural transparency violation: opaque hex-encoded sub-language symbol '" + _pg555) + "' inside '[...]' at byte ") + int_to_str(p))]
                     _ => sh_audit_bracket_end(s, _pg554, n)
                   }
                 }
               }
-              _ => sh_err(((("Law 5B alphabet minimality violation: non-whitelisted token '" + sh_format_bad_tok(s, p)) + "' inside '[...]' at byte ") + int_to_str(p)))
+              _ => [false, 0, ((("Law 5B alphabet minimality violation: non-whitelisted token '" + sh_format_bad_tok(s, p)) + "' inside '[...]' at byte ") + int_to_str(p))]
             }
           }
         }
@@ -2548,7 +2548,13 @@ sh_audit_whitelist_loop(s, p, n) @ ↑(↑(U₀)) := match (p >= n) {
           _ => match (_pg556 == 41) {
             true => sh_audit_whitelist_loop(s, (p + 1), n)
             _ => match (_pg556 == 91) {
-              true => sh_audit_bracket_content(s, (p + 1), n)
+              true => {
+                _br1 := sh_audit_bracket_content(s, (p + 1), n)
+                match vec_get(_br1, 0) {
+                  true => sh_audit_whitelist_loop(s, vec_get(_br1, 1), n)
+                  _ => sh_err(vec_get(_br1, 2))
+                }
+              }
               _ => match (_pg556 == 93) {
                 true => sh_err(("Law 5B alphabet minimality violation: unmatched ']' at byte " + int_to_str(p)))
                 _ => match (_pg556 == 44) {
@@ -2576,7 +2582,13 @@ sh_audit_whitelist_loop(s, p, n) @ ↑(↑(U₀)) := match (p >= n) {
                                       _ => match sh_starts_at(s, p, "▸") {
                                         true => sh_audit_whitelist_loop(s, (p + str_len("▸")), n)
                                         _ => match sh_starts_at(s, p, "𝒩[") {
-                                          true => sh_audit_bracket_content(s, (p + str_len("𝒩[")), n)
+                                          true => {
+                                            _br2 := sh_audit_bracket_content(s, (p + str_len("𝒩[")), n)
+                                            match vec_get(_br2, 0) {
+                                              true => sh_audit_whitelist_loop(s, vec_get(_br2, 1), n)
+                                              _ => sh_err(vec_get(_br2, 2))
+                                            }
+                                          }
                                           _ => match sh_is_ident_start_ascii(_pg556) {
                                             true => {
                                               _pg557 := sh_scan_ident_tail(s, (p + 1), n)
@@ -3749,7 +3761,6 @@ sh_parse_ast_chip(s, p, n, sym_map) @ ↑(↑(U₀)) := {
                                           match _pg939 {
                                             true => {
                                               _pg940 := sh_make_chip(_pg882, _pg876, _pg900, _pg901, _pg902, _pg903)
-                                              map_set(sym_map, _pg882, _pg940)
                                               _pg941 := map_get(_pg938, "val")
                                               _pg942 := sh_pair(_pg941, _pg940)
                                               sh_ok(_pg942)
@@ -3802,6 +3813,7 @@ sh_parse_ast_loop(s, p, n, sym_map, acc) @ ↑(↑(U₀)) := {
           _pg949 := map_get(_pg948, "ok")
           match _pg949 {
             true => {
+              map_set(sym_map, map_get(_pg947, "name"), _pg947)
               vec_push(acc, _pg947)
               _pg950 := vec_get(_pg946, 0)
               sh_parse_ast_loop(s, _pg950, n, sym_map, acc)

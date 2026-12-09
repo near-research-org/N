@@ -1099,8 +1099,8 @@ selftest_10_contact_hittest_and_pinch() @ ↑(↑(U₀)) := {
   target_sc := hm_f_rat(15, 10)
   target_ang := __f_mul(hm_pi(), hm_f_quarter())
   rot_z := hq_axis_angle(hm_f0(), hm_f0(), hm_f1(), target_ang)
-  q1_n := hq_add(target_tr, hq_scale(hq_spin_act(rot_z, q1_p), target_sc))
-  q2_n := hq_add(target_tr, hq_scale(hq_spin_act(rot_z, q2_p), target_sc))
+  q1_n := hq_add(target_tr, hq_scale(hq_dot_spin_act(rot_z, q1_p), target_sc))
+  q2_n := hq_add(target_tr, hq_scale(hq_dot_spin_act(rot_z, q2_p), target_sc))
 
   gd := engine_solve_pinch_delta(q1_p, q2_p, q1_n, q2_n)
   pinch_err := match gd {

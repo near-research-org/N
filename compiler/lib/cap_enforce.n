@@ -2300,9 +2300,444 @@ cap_src_to_port_graph_text(src) @ ↑(↑(U₀)) := {
   }
 }
 
-cap_parse_module(src) @ ↑(↑(U₀)) := match cap_has_6prim_ast_section(src) {
-  true => pg_parse_module_raw(cap_src_to_port_graph_text(src))
-  false => pg_parse_module_raw(src)
+cap_ast_ports_to_pg_loop(ports, i, n, dir, out) @ ↑(↑(U₀)) := match (i >= n) {
+  true => out
+  false => {
+    pt := vec_get(ports, i)
+    vec_push(out, [map_get(pt, "name"), dir, map_get(pt, "pol"), map_get(pt, "univ")])
+    cap_ast_ports_to_pg_loop(ports, (i + 1), n, dir, out)
+  }
+}
+
+cap_ast_wires_to_pg_loop(wires, i, n, out) @ ↑(↑(U₀)) := match (i >= n) {
+  true => out
+  false => {
+    w := vec_get(wires, i)
+    vec_push(out, [map_get(w, "sn"), map_get(w, "sp"), map_get(w, "dn"), map_get(w, "dp")])
+    cap_ast_wires_to_pg_loop(wires, (i + 1), n, out)
+  }
+}
+
+cap_ast_op_to_pg_spec(op, arg) @ ↑(↑(U₀)) := match ((op == "⊤") || (op == "⊤_0")) {
+  true => ["TOP", "+", "", -1, ""]
+  false => match ((op == "⊤⊥") || (op == "⊤_0⊥")) {
+    true => ["TOP", "-", "", -1, ""]
+    false => match (op == "⊥") {
+      true => ["BOT", "+", "", -1, ""]
+      false => match (op == "⊥⊥") {
+        true => ["BOT", "-", "", -1, ""]
+        false => match (op == "⊗") {
+          true => ["TEN", "+", "", -1, ""]
+          false => match (op == "⊗⊥") {
+            true => ["TEN", "-", "", -1, ""]
+            false => match (op == "∘") {
+              true => ["COMP", "+", "", -1, ""]
+              false => match (op == "∘⊥") {
+                true => ["COMP", "-", "", -1, ""]
+                false => match (op == "𝒩") {
+                  true => ["CHIP", "+", arg, -1, ""]
+                  false => match (op == "𝒩⊥") {
+                    true => ["CHIP", "-", arg, -1, ""]
+                    false => match ((op == "↑") || (op == "↑⊥")) {
+                      true => ["UP", match (op == "↑") {
+                        true => "+"
+                        false => "-"
+                      }, "", pg_parse_nat(arg), ""]
+                      false => match ((op == "↑𝒩") || (op == "↑𝒩⊥")) {
+                        true => {
+                          ci := sh_find_byte(arg, 44, 0, str_len(arg))
+                          st_i := pg_parse_nat(str_slice(arg, 0, ci))
+                          ch_s := str_slice(arg, (ci + 1), str_len(arg))
+                          ["UP", match (op == "↑𝒩") {
+                            true => "+"
+                            false => "-"
+                          }, "", st_i, ch_s]
+                        }
+                        false => {
+                          pg_error((("ERR_UNKNOWN_NODE_KIND: unknown node operator '" + op) + "'"))
+                          ["TOP", "+", "", -1, ""]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+cap_ast_nodes_to_pg_loop(nodes, i, n, out) @ ↑(↑(U₀)) := match (i >= n) {
+  true => out
+  false => {
+    nd := vec_get(nodes, i)
+    nid := map_get(nd, "id")
+    op := map_get(nd, "op")
+    arg := map_get(nd, "arg")
+    ins := map_get(nd, "ins")
+    outs := map_get(nd, "outs")
+    spec := cap_ast_op_to_pg_spec(op, arg)
+    pg_ins := cap_ast_ports_to_pg_loop(ins, 0, vec_len(ins), "in", vec_new())
+    pg_outs := cap_ast_ports_to_pg_loop(outs, 0, vec_len(outs), "out", vec_new())
+    vec_push(out, [nid, vec_get(spec, 0), vec_get(spec, 1), pg_ins, pg_outs, vec_get(spec, 2), vec_get(spec, 3), vec_get(spec, 4), __pack(0, 0)])
+    cap_ast_nodes_to_pg_loop(nodes, (i + 1), n, out)
+  }
+}
+
+cap_ast_chip_to_pg_entry(ch) @ ↑(↑(U₀)) := {
+  cname := map_get(ch, "name")
+  cstage := map_get(ch, "stage")
+  ins := map_get(ch, "ins")
+  outs := map_get(ch, "outs")
+  nodes := map_get(ch, "nodes")
+  wires := map_get(ch, "wires")
+  pg_ins := cap_ast_ports_to_pg_loop(ins, 0, vec_len(ins), "in", vec_new())
+  pg_outs := cap_ast_ports_to_pg_loop(outs, 0, vec_len(outs), "out", vec_new())
+  pg_nodes := cap_ast_nodes_to_pg_loop(nodes, 0, vec_len(nodes), vec_new())
+  pg_wires := cap_ast_wires_to_pg_loop(wires, 0, vec_len(wires), vec_new())
+  [cname, cstage, [cstage, pg_ins, pg_outs, pg_nodes, pg_wires]]
+}
+
+cap_validate_one_6prim_chip_in_temp(ch, seen_chips) @ ↑(↑(U₀)) := {
+  cname := map_get(ch, "name")
+  match map_has(seen_chips, cname) {
+    true => [false, (("Law 1 port-graph violation: duplicate chip '" + cname) + "'"), ""]
+    false => {
+      v1 := sh_validate_chip_law5b(ch)
+      match !map_get(v1, "ok") {
+        true => [false, map_get(v1, "err"), ""]
+        false => {
+          v2 := sh_v2_validate_chip_graph(ch)
+          match !map_get(v2, "ok") {
+            true => [false, map_get(v2, "err"), ""]
+            false => {
+              is_prf := sh_v2_is_proof_chip_name(cname)
+              v3 := sh_validate_chip_law5b_ex(ch, !is_prf)
+              match !map_get(v3, "ok") {
+                true => [false, map_get(v3, "err"), ""]
+                false => {
+                  v4 := match !is_prf {
+                    true => sh_v2_check_exec_lit_and_smuggle(ch, false)
+                    false => sh_ok(0)
+                  }
+                  match !map_get(v4, "ok") {
+                    true => [false, map_get(v4, "err"), ""]
+                    false => {
+                      sib_err := match !is_prf {
+                        true => {
+                          v5 := sh_v2_check_exec_lit_and_smuggle(ch, true)
+                          match !map_get(v5, "ok") {
+                            true => map_get(v5, "err")
+                            false => ""
+                          }
+                        }
+                        false => ""
+                      }
+                      [true, "", sib_err]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+cap_collect_fwd_targets_loop(targets, ti, tn, cname, cstage, has_io_in, node_has_io_in, chip_stage, deferred_out) @ ↑(↑(U₀)) := match (ti >= tn) {
+  true => 0
+  false => {
+    cal := vec_get(targets, ti)
+    match ((!map_has(chip_stage, cal)) && ((!pg_is_pure_builtin(cal)) && (!cap_is_effectful_primitive(cal)))) {
+      true => {
+        vec_push(deferred_out, [cal, cname, cstage, has_io_in, node_has_io_in])
+        0
+      }
+      false => 0
+    }
+    cap_collect_fwd_targets_loop(targets, (ti + 1), tn, cname, cstage, has_io_in, node_has_io_in, chip_stage, deferred_out)
+  }
+}
+
+cap_collect_chip_fwd_calls_loop(pg_nodes, ni, nn, cname, cstage, has_io_in, chip_stage, chips_map, deferred_out) @ ↑(↑(U₀)) := match (ni >= nn) {
+  true => 0
+  false => {
+    nd := vec_get(pg_nodes, ni)
+    kind := vec_get(nd, 1)
+    node_io := cap_ports_have_io(vec_get(nd, 3))
+    up_tgt := vec_get(nd, 7)
+    match ((up_tgt != "") && (!map_has(chip_stage, up_tgt))) {
+      true => {
+        vec_push(deferred_out, [up_tgt, cname, cstage, has_io_in, node_io])
+        0
+      }
+      false => 0
+    }
+    match (kind == "CHIP") {
+      true => {
+        ts := cap_extract_node_targets(vec_get(nd, 5), chips_map)
+        cap_collect_fwd_targets_loop(ts, 0, vec_len(ts), cname, cstage, has_io_in, node_io, chip_stage, deferred_out)
+      }
+      false => 0
+    }
+    cap_collect_chip_fwd_calls_loop(pg_nodes, (ni + 1), nn, cname, cstage, has_io_in, chip_stage, chips_map, deferred_out)
+  }
+}
+
+cap_check_deferred_fwd_calls_loop(defs, i, n, target, chip_stage, chips_map, chip_io_in) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    d := vec_get(defs, i)
+    cap_check_target_laws(vec_get(d, 0), chip_stage, vec_get(d, 2), vec_get(d, 1), vec_get(d, 3), vec_get(d, 4), true, target, chips_map, chip_io_in)
+    cap_check_deferred_fwd_calls_loop(defs, (i + 1), n, target, chip_stage, chips_map, chip_io_in)
+  }
+}
+
+cap_stream_check_pure_6prim_file_loop(src, pos, n, sym_map, seen_file, chip_stage, chips_map, chip_io_in, target, deferred_fwd, has_proof, first_sib_err) @ ↑(↑(U₀)) := {
+  p0 := sh_skip_ws(src, pos, n)
+  match (p0 >= n) {
+    true => {
+      match (has_proof && (first_sib_err != "")) {
+        true => {
+          pg_error(("[CHU - REFUTATION] " + first_sib_err))
+          0
+        }
+        false => 0
+      }
+      0
+    }
+    false => {
+      rt_begin_temp_allocations()
+      r_ch := sh_parse_ast_chip(src, p0, n, sym_map)
+      step_raw := match !map_get(r_ch, "ok") {
+        true => [false, map_get(r_ch, "err"), 0, "", 0, __pack(0, 0), __pack(0, 0), false, false, "", vec_new()]
+        false => {
+          pair := map_get(r_ch, "val")
+          next_p := vec_get(pair, 0)
+          ch := vec_get(pair, 1)
+          chk := cap_validate_one_6prim_chip_in_temp(ch, seen_file)
+          match !vec_get(chk, 0) {
+            true => [false, vec_get(chk, 1), 0, "", 0, __pack(0, 0), __pack(0, 0), false, false, "", vec_new()]
+            false => {
+              cname := map_get(ch, "name")
+              cstage := map_get(ch, "stage")
+              is_prf := sh_v2_is_proof_chip_name(cname)
+              c_ins := map_get(ch, "ins")
+              c_outs := map_get(ch, "outs")
+              sig_ch := sh_make_chip(cname, cstage, c_ins, c_outs, vec_new(), vec_new())
+              cap_linearize_ast_chip(ch)
+              ch_lin := linearize_chip_for_pg(ch)
+              cent := cap_ast_chip_to_pg_entry(ch_lin)
+              diag := vec_get(cent, 2)
+              pg_verify_diagram(diag, cname)
+              cap_check_prim_nodes(diag, cname)
+              fwd_here := vec_new()
+              has_io := cap_ports_have_io(vec_get(diag, 1))
+              match !is_prf {
+                true => {
+                  cap_check_chip_laws(cent, true, target, chips_map, chip_stage, chip_io_in)
+                  cap_collect_chip_fwd_calls_loop(vec_get(diag, 3), 0, vec_len(vec_get(diag, 3)), cname, cstage, has_io, chip_stage, chips_map, fwd_here)
+                  0
+                }
+                false => 0
+              }
+              sig_pg := [cname, cstage, [cstage, vec_get(diag, 1), vec_get(diag, 2), vec_new(), vec_new()]]
+              [true, "", next_p, cname, cstage, sig_ch, sig_pg, has_io, is_prf, vec_get(chk, 2), fwd_here]
+            }
+          }
+        }
+      }
+      step := rt_persist(step_raw)
+      rt_end_temp_allocations()
+      match !vec_get(step, 0) {
+        true => {
+          pg_error(("[CHU - REFUTATION] " + vec_get(step, 1)))
+          0
+        }
+        false => {
+          next_p2 := vec_get(step, 2)
+          cname_p := vec_get(step, 3)
+          cstage_p := vec_get(step, 4)
+          sig_ch_p := vec_get(step, 5)
+          sig_pg_p := vec_get(step, 6)
+          has_io_p := vec_get(step, 7)
+          is_prf2 := vec_get(step, 8)
+          sib2 := vec_get(step, 9)
+          fwds := vec_get(step, 10)
+          map_set(sym_map, cname_p, sig_ch_p)
+          map_set(seen_file, cname_p, true)
+          match !is_prf2 {
+            true => {
+              match map_has(chip_stage, cname_p) {
+                true => {
+                  prev_st := map_get(chip_stage, cname_p)
+                  match (cstage_p != prev_st) {
+                    true => cap_error(((((("ERR_CAP_LAW2_SEALED_OVERWRITE: chip '" + cname_p) + "' already sealed at stage ") + int_to_str(prev_st)) + ", cannot redefine at stage ") + int_to_str(cstage_p)))
+                    false => match (cname_p != "Enum__$Tuple") {
+                      true => cap_error((((("ERR_CAP_LAW1_DUPLICATE_CHIP: duplicate chip '" + cname_p) + "' across compilation units (stage ") + int_to_str(cstage_p)) + ")"))
+                      false => 0
+                    }
+                  }
+                }
+                false => 0
+              }
+              map_set(chip_stage, cname_p, cstage_p)
+              map_set(chips_map, cname_p, sig_pg_p)
+              map_set(chip_io_in, cname_p, has_io_p)
+              append_items(deferred_fwd, fwds, 0)
+              0
+            }
+            false => 0
+          }
+          next_sib := match ((first_sib_err == "") && (sib2 != "")) {
+            true => sib2
+            false => first_sib_err
+          }
+          cap_stream_check_pure_6prim_file_loop(src, next_p2, n, sym_map, seen_file, chip_stage, chips_map, chip_io_in, target, deferred_fwd, (has_proof || is_prf2), next_sib)
+        }
+      }
+    }
+  }
+}
+
+cap_check_pure_6prim_files_loop(sources, i, n, target, chip_stage, chips_map, chip_io_in, deferred_fwd) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    p := vec_get(sources, i)
+    src := read_file(p)
+    match is_nil(src) {
+      true => {
+        cap_error((("cannot read source file '" + p) + "'"))
+        0
+      }
+      false => {
+        aud0 := audit_alphabet_minimality(src)
+        match !map_get(aud0, "ok") {
+          true => {
+            pg_error(("[CHU - REFUTATION] " + map_get(aud0, "err")))
+            0
+          }
+          false => cap_stream_check_pure_6prim_file_loop(src, 0, str_len(src), map_new(), map_new(), chip_stage, chips_map, chip_io_in, target, deferred_fwd, false, "")
+        }
+      }
+    }
+    cap_check_pure_6prim_files_loop(sources, (i + 1), n, target, chip_stage, chips_map, chip_io_in, deferred_fwd)
+  }
+}
+
+cap_verify_pure_6prim_check_paths(sources, runtime, target) @ ↑(↑(U₀)) := {
+  eff_rt := cap_default_runtime_for_paths(sources, runtime)
+  chip_stage := map_new()
+  chips_map := map_new()
+  chip_io_in := map_new()
+  all_exec := vec_new()
+  proof_paths := vec_new()
+  match (eff_rt != "") {
+    true => {
+      cap_enforce_impl__loop_38(0, 1, [[eff_rt, false]], chip_stage, chips_map, chip_io_in, all_exec, proof_paths)
+      0
+    }
+    false => 0
+  }
+  deferred_fwd := vec_new()
+  cap_check_pure_6prim_files_loop(sources, 0, vec_len(sources), target, chip_stage, chips_map, chip_io_in, deferred_fwd)
+  cap_check_deferred_fwd_calls_loop(deferred_fwd, 0, vec_len(deferred_fwd), target, chip_stage, chips_map, chip_io_in)
+}
+
+cap_stream_pure_6prim_loop(src, pos, n, sym_map, seen_chips, out_chips, out_diags, has_proof, first_sib_err) @ ↑(↑(U₀)) := {
+  p0 := sh_skip_ws(src, pos, n)
+  match (p0 >= n) {
+    true => {
+      match (has_proof && (first_sib_err != "")) {
+        true => {
+          pg_error(("[CHU - REFUTATION] " + first_sib_err))
+          0
+        }
+        false => 0
+      }
+      [out_chips, out_diags]
+    }
+    false => {
+      rt_begin_temp_allocations()
+      r_ch := sh_parse_ast_chip(src, p0, n, sym_map)
+      step_raw := match !map_get(r_ch, "ok") {
+        true => [false, map_get(r_ch, "err"), 0, "", __pack(0, 0), __pack(0, 0), false, ""]
+        false => {
+          pair := map_get(r_ch, "val")
+          next_p := vec_get(pair, 0)
+          ch := vec_get(pair, 1)
+          chk := cap_validate_one_6prim_chip_in_temp(ch, seen_chips)
+          match !vec_get(chk, 0) {
+            true => [false, vec_get(chk, 1), 0, "", __pack(0, 0), __pack(0, 0), false, ""]
+            false => {
+              cname := map_get(ch, "name")
+              is_prf := sh_v2_is_proof_chip_name(cname)
+              sig_ch := sh_make_chip(cname, map_get(ch, "stage"), map_get(ch, "ins"), map_get(ch, "outs"), vec_new(), vec_new())
+              cap_linearize_ast_chip(ch)
+              ch_lin := linearize_chip_for_pg(ch)
+              cent := cap_ast_chip_to_pg_entry(ch_lin)
+              [true, "", next_p, cname, sig_ch, [[cent], vec_new()], is_prf, vec_get(chk, 2)]
+            }
+          }
+        }
+      }
+      step := rt_persist(step_raw)
+      rt_end_temp_allocations()
+      match !vec_get(step, 0) {
+        true => {
+          pg_error(("[CHU - REFUTATION] " + vec_get(step, 1)))
+          [vec_new(), vec_new()]
+        }
+        false => {
+          next_p2 := vec_get(step, 2)
+          cname_p := vec_get(step, 3)
+          sig_p := vec_get(step, 4)
+          pmod := vec_get(step, 5)
+          is_prf2 := vec_get(step, 6)
+          sib2 := vec_get(step, 7)
+          map_set(sym_map, cname_p, sig_p)
+          map_set(seen_chips, cname_p, true)
+          cvec := vec_get(pmod, 0)
+          match (vec_len(cvec) > 0) {
+            true => {
+              vec_push(out_chips, vec_get(cvec, 0))
+              0
+            }
+            false => 0
+          }
+          next_sib := match ((first_sib_err == "") && (sib2 != "")) {
+            true => sib2
+            false => first_sib_err
+          }
+          cap_stream_pure_6prim_loop(src, next_p2, n, sym_map, seen_chips, out_chips, out_diags, (has_proof || is_prf2), next_sib)
+        }
+      }
+    }
+  }
+}
+
+cap_parse_pure_6prim_module(src) @ ↑(↑(U₀)) := {
+  aud0 := audit_alphabet_minimality(src)
+  match !map_get(aud0, "ok") {
+    true => {
+      pg_error(("[CHU - REFUTATION] " + map_get(aud0, "err")))
+      [vec_new(), vec_new()]
+    }
+    false => cap_stream_pure_6prim_loop(src, 0, str_len(src), map_new(), map_new(), vec_new(), vec_new(), false, "")
+  }
+}
+
+cap_parse_module(src) @ ↑(↑(U₀)) := match cap_is_6prim_ast_source(src) {
+  true => cap_parse_pure_6prim_module(src)
+  false => match cap_has_6prim_ast_section(src) {
+    true => pg_parse_module_raw(cap_src_to_port_graph_text(src))
+    false => pg_parse_module_raw(src)
+  }
 }
 
 cap_filter_exec_items__loop_45(i, n, items, out) @ ↑(↑(U₀)) := match (i < n) {

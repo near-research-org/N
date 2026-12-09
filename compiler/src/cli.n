@@ -1518,7 +1518,7 @@ eval_all_spaces_mode__loop_50(b, nr, all_ges, raw_ges, a, all_ge_names, raw_ge_n
     true => {
       _pg576 := vec_get(raw_ges, a)
       _pg577 := vec_get(raw_ges, b)
-      _pg578 := poly_mul(_pg576, _pg577)
+      _pg578 := cad_poly_mul(_pg576, _pg577)
       vec_push(all_ges, _pg578)
       _pg579 := vec_get(raw_ge_names, a)
       _pg580 := vec_get(raw_ge_names, b)
@@ -7054,34 +7054,55 @@ sw_all_paths_pure_6prim_loop(paths, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   }
 }
 
+sw_audit_printed_chips_loop(chips, i, n, sym_map) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    ch := vec_get(chips, i)
+    rt_begin_temp_allocations()
+    ct := sh_print_chip(ch, sym_map)
+    aud := audit_alphabet_minimality(ct)
+    ok := map_get(aud, "ok")
+    err_s := match ok {
+      true => ""
+      false => rt_persist(map_get(aud, "err"))
+    }
+    rt_end_temp_allocations()
+    match !ok {
+      true => {
+        pg_error(("[CHU - REFUTATION] " + err_s))
+        0
+      }
+      false => sw_audit_printed_chips_loop(chips, (i + 1), n, sym_map)
+    }
+  }
+}
+
 sw_validate_pure_6prim_loop(paths, i, n) @ ↑(↑(U₀)) := match (i >= n) {
   true => 0
   false => {
+    rt_begin_temp_allocations()
     src := read_file(vec_get(paths, i))
     r := parse_ast(src)
     match !map_get(r, "ok") {
       true => {
-        pg_error(("[CHU - REFUTATION] " + map_get(r, "err")))
+        err_p := rt_persist(map_get(r, "err"))
+        rt_end_temp_allocations()
+        pg_error(("[CHU - REFUTATION] " + err_p))
         0
       }
       false => {
-        ast_txt := print_ast(map_get(r, "val"))
-        aud := audit_alphabet_minimality(ast_txt)
-        match !map_get(aud, "ok") {
-          true => {
-            pg_error(("[CHU - REFUTATION] " + map_get(aud, "err")))
-            0
-          }
-          false => 0
-        }
+        chips := map_get(r, "val")
+        sw_audit_printed_chips_loop(chips, 0, vec_len(chips), map_new())
+        rt_end_temp_allocations()
+        0
       }
     }
     sw_validate_pure_6prim_loop(paths, (i + 1), n)
   }
 }
 
-sw_count_user_proved_loop(summaries, i, n, mod_src_map, target_is_ftn, target_is_core, acc) @ ↑(↑(U₀)) := match (i >= n) {
-  true => acc
+sw_accum_proved_by_file_loop(summaries, i, n, mod_src_map, proved_by_file) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
   false => {
     entry := vec_get(summaries, i)
     mod_nm := vec_get(entry, 0)
@@ -7092,13 +7113,84 @@ sw_count_user_proved_loop(summaries, i, n, mod_src_map, target_is_ftn, target_is
       true => canonicalize_spec_path(map_get(mod_src_map, kkey))
       false => ""
     }
-    skip_ftn := ((!target_is_ftn) && sw_is_ftn_canon_path(msrc))
-    skip_core := ((!target_is_core) && sw_is_core_canon_path(msrc))
-    nxt := match (skip_ftn || skip_core) {
-      true => acc
-      false => (acc + mproved)
+    match (msrc != "") {
+      true => {
+        prev := match map_has(proved_by_file, msrc) {
+          true => map_get(proved_by_file, msrc)
+          false => 0
+        }
+        map_set(proved_by_file, msrc, (prev + mproved))
+        match sw_is_ftn_canon_path(msrc) {
+          true => {
+            pftn := match map_has(proved_by_file, "$FTN$") {
+              true => map_get(proved_by_file, "$FTN$")
+              false => 0
+            }
+            map_set(proved_by_file, "$FTN$", (pftn + mproved))
+            0
+          }
+          false => 0
+        }
+      }
+      false => 0
     }
-    sw_count_user_proved_loop(summaries, (i + 1), n, mod_src_map, target_is_ftn, target_is_core, nxt)
+    sw_accum_proved_by_file_loop(summaries, (i + 1), n, mod_src_map, proved_by_file)
+  }
+}
+
+sw_require_each_user_path_proved_loop(paths, i, n, proved_by_file) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    raw_p := vec_get(paths, i)
+    cp := canonicalize_spec_path(raw_p)
+    cnt := match map_has(proved_by_file, cp) {
+      true => map_get(proved_by_file, cp)
+      false => match (sw_is_ftn_canon_path(cp) && map_has(proved_by_file, "$FTN$")) {
+        true => map_get(proved_by_file, "$FTN$")
+        false => 0
+      }
+    }
+    match (cnt <= 0) {
+      true => {
+        eprint((("[FAIL | UNIFIED-PROOF-GATE] source unit '" + raw_p) + "' defines zero verified space/theory obligations anchored to FTN_Synthesis.ftn_theorem (transitive 'use' imports do not exempt unproved files)"))
+        exit_code(1)
+        0
+      }
+      false => 0
+    }
+    sw_require_each_user_path_proved_loop(paths, (i + 1), n, proved_by_file)
+  }
+}
+
+sw_check_th_items_shadow_loop(th_items, i, n, src_path, exp_global) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    match vec_get(th_items, i) {
+      ThDef(nm, _, _, _) => sw_check_shadow_or_fail(src_path, nm, exp_global)
+      ThThm(nm, _, _, _) => sw_check_shadow_or_fail(src_path, nm, exp_global)
+      _ => 0
+    }
+    sw_check_th_items_shadow_loop(th_items, (i + 1), n, src_path, exp_global)
+  }
+}
+
+sw_check_spaces_shadow_loop(spaces, i, n, exp_global) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    match vec_get(spaces, i) {
+      TopTheory(_, _, th_items, th_src) => sw_check_th_items_shadow_loop(th_items, 0, vec_len(th_items), th_src, exp_global)
+      _ => 0
+    }
+    sw_check_spaces_shadow_loop(spaces, (i + 1), n, exp_global)
+  }
+}
+
+sw_check_topdefs_shadow_loop(keys, i, n, exp_global) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    k := vec_get(keys, i)
+    sw_check_shadow_or_fail("<topdef>", k, exp_global)
+    sw_check_topdefs_shadow_loop(keys, (i + 1), n, exp_global)
   }
 }
 
@@ -7152,8 +7244,13 @@ sw_load_core_symbols_only(core_path, shared, defs) @ ↑(↑(U₀)) := {
 
 unified_verify_and_lower(user_paths, runtime_path, target, eval_mode, include_local_thdefs) @ ↑(↑(U₀)) := match sw_all_paths_pure_6prim_loop(user_paths, 0, vec_len(user_paths)) {
   true => {
-    sw_validate_pure_6prim_loop(user_paths, 0, vec_len(user_paths))
-    cap_enforce_sources_with_extra(user_paths, runtime_path, target, vec_new())
+    match (eval_mode < 2) {
+      true => cap_verify_pure_6prim_check_paths(user_paths, runtime_path, target)
+      false => {
+        cap_enforce_sources_with_extra(user_paths, runtime_path, target, vec_new())
+        0
+      }
+    }
     match (eval_mode == 0) {
       true => {
         print("  [PROVED | 6PrimAST ] Pure 6-primitive AST data checkpoint verified (CAP Laws 1-6 + alphabet minimality)")
@@ -7210,20 +7307,16 @@ unified_verify_and_lower(user_paths, runtime_path, target, eval_mode, include_lo
       }
       false => 0
     }
-    target_is_ftn := sw_paths_match_pred_loop(user_paths, 0, vec_len(user_paths), 1)
-    target_is_core := sw_paths_match_pred_loop(user_paths, 0, vec_len(user_paths), 2)
     mod_summaries := map_get(defs, "$sw_mod_summaries")
     mod_src_map := map_get(defs, "$sw_mod_src")
-    user_proved := sw_count_user_proved_loop(mod_summaries, 0, vec_len(mod_summaries), mod_src_map, target_is_ftn, target_is_core, 0)
-    match (user_proved <= 0) {
-      true => {
-        eprint("[FAIL | UNIFIED-PROOF-GATE] compilation unit defines zero verified space/theory obligations anchored to FTN_Synthesis.ftn_theorem")
-        exit_code(1)
-        0
-      }
-      false => 0
-    }
-    low_res := sw_lower_all_thdefs(map_get(defs, "$sw_elab_thdefs"), map_get(defs, "$sw_elab_records"), map_get(defs, "$sw_local_defs"), map_get(defs, "$sw_mltt_cnt"), map_get(defs, "$sw_exp_fns_by_file"), map_get(defs, "$sw_exp_fns_global"))
+    proved_by_file := map_new()
+    sw_accum_proved_by_file_loop(mod_summaries, 0, vec_len(mod_summaries), mod_src_map, proved_by_file)
+    sw_require_each_user_path_proved_loop(user_paths, 0, vec_len(user_paths), proved_by_file)
+    exp_global := map_get(defs, "$sw_exp_fns_global")
+    sw_check_spaces_shadow_loop(spaces, 0, vec_len(spaces), exp_global)
+    def_keys := map_keys(defs)
+    sw_check_topdefs_shadow_loop(def_keys, 0, vec_len(def_keys), exp_global)
+    low_res := sw_lower_all_thdefs(map_get(defs, "$sw_elab_thdefs"), map_get(defs, "$sw_elab_records"), map_get(defs, "$sw_local_defs"), map_get(defs, "$sw_mltt_cnt"), map_get(defs, "$sw_exp_fns_by_file"), exp_global)
     lowered_recs := vec_get(low_res, 0)
     u_map := vec_get(low_res, 1)
     edges_map := vec_get(low_res, 2)
@@ -7234,6 +7327,7 @@ unified_verify_and_lower(user_paths, runtime_path, target, eval_mode, include_lo
     ctors_map := vec_get(shared, 5)
     all_items := map_get(defs, "$sw_all_items")
     sw_collect_items_arities_loop(all_items, 0, vec_len(all_items), fn_arities, ctors_map)
+    sw_infer_all_fn_ret_sorts(all_items, fn_ret_sorts, ctors_map)
     src_paths_map := sw_build_canon_paths_map_loop(user_paths, 0, vec_len(user_paths), map_new())
     user_fn_recs := map_get(defs, "$sw_user_fn_recs")
     user_fns := sw_extract_user_fns_loop(user_fn_recs, 0, vec_len(user_fn_recs), vec_new())
