@@ -1,0 +1,2850 @@
+# Pure-N -> W3C WebAssembly 1.0 (`\0asm`) Binary Compiler Backend (`wasm32`)
+#
+# Anchored to:
+#   - `compiler/CAP.n` (Law 3 Capability Sandboxing & Zero Ambient Authority)
+#   - `compiler/lib/TargetBackendContract.n` (Multi-Target ABI Preservation)
+#   - `host/FUTAMURA.n` (Law 2 Host-IO Stratification & Law 4 Specialization)
+#   - `host/lib/wasm_hyperplane_abi.n` (Disjoint 64 KiB Ring Buffers, 5 Polarized
+#     Browser Hyperplane Imports, and `[NEON-MARKED OPEN FRONTIER]` Honesty Guard)
+#
+# Strict Law 2 Stratification:
+#   100% of functions in this module are pure `@ U₀` or lifted pure `@ ↑(U₀)`
+#   with ZERO host OS file/socket/console/process I/O and ZERO `n-i-l` tokens.
+
+use "compiler/CAP.n"
+use "compiler/lib/TargetBackendContract.n"
+use "host/FUTAMURA.n"
+use "host/lib/wasm_hyperplane_abi.n"
+
+theory Wasm32_Backend_Contract(stage 15) {
+  reflect w32_ref_abi from Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_hyperplane_abi_soundness
+  reflect w32_ref_tri from Wasm_Hyperplane_LowLevel_ABI_Contract.tri_target_arm64_x86_64_wasm32_confluence
+  reflect w32_ref_nodisk from Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_browser_cannot_forge_raw_disk_or_el1
+  reflect w32_ref_oob from Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_oob_slice_pulls_back_trap
+  reflect w32_ref_tgt from TargetBackendContract.target_backend_contract_soundness
+  reflect w32_ref_fut from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
+  reflect w32_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect w32_ref_zero_amb from Modified_CAP_Theorem.zero_ambient_authority
+
+  theorem wasm32_section_cursor_monotone :
+    Pi(cursor : Nat) => Pi(payload_bytes : Nat) =>
+      Sig(_ : LT(cursor, add(succ(payload_bytes), cursor))) =>
+        Not.{0}(Eq(Nat, add(succ(payload_bytes), cursor), cursor))
+  =
+    lam(cursor) => lam(payload_bytes) =>
+      (let h_lt : LT(cursor, add(succ(payload_bytes), cursor)) = dpair(payload_bytes, refl) in
+        dpair(
+          h_lt,
+          lam(h_eq) =>
+            strict_stage_irreflexive(
+              cursor,
+              eq_ind(Nat, add(succ(payload_bytes), cursor), lam(w) => lam(_) => LT(cursor, w), h_lt, cursor, h_eq))))
+
+  theorem wasm32_cap_law3_gate_blocks_raw_os :
+    Pi(B : WasmBrowserCapBundle) =>
+      Sig(_ : Not.{0}(Morphism.{0}(CapPure.{0}, CapAbsent.{0}))) =>
+      Sig(_ : Not.{0}(Morphism.{0}(CapPure.{0}, WasmBrowserSandboxCeiling(B)))) =>
+        Not.{0}(Morphism.{0}(CapPure.{0}, ChuTensor.{0}(CapAbsent.{0}, Wasm5HyperplanePorts(B))))
+  =
+    lam(B) =>
+      (let pf = wasm_browser_cannot_forge_raw_disk_or_el1(B) in
+        dpair(absent_cap_unforgeable.{0}, dpair(fst(pf), fst(snd(pf)))))
+
+  theorem wasm32_futamura_lowering_preserves_eval :
+    Pi(F : FutamuraSpecializer) => Pi(p : F.Prog) => Pi(x : F.In) =>
+      Eq(Sum(F.Out, F.Trap), F.run_compiled(F.project1(p), x), F.Interp(p, x))
+  =
+    lam(F) => lam(p) => lam(x) => F.futamura_eq(p, x)
+
+  unconditional theorem wasm32_backend_contract_soundness :
+    Sig(_ : cad_prop("Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_hyperplane_abi_soundness")) =>
+    Sig(_ : cad_prop("Wasm_Hyperplane_LowLevel_ABI_Contract.tri_target_arm64_x86_64_wasm32_confluence")) =>
+    Sig(_ : cad_prop("Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_browser_cannot_forge_raw_disk_or_el1")) =>
+    Sig(_ : cad_prop("Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_oob_slice_pulls_back_trap")) =>
+    Sig(_ : cad_prop("TargetBackendContract.target_backend_contract_soundness")) =>
+    Sig(_ : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem")) =>
+    Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) =>
+    Sig(_ : cad_prop("Modified_CAP_Theorem.zero_ambient_authority")) =>
+    Sig(_ : Pi(cursor : Nat) => Pi(payload_bytes : Nat) =>
+              Sig(_ : LT(cursor, add(succ(payload_bytes), cursor))) =>
+                Not.{0}(Eq(Nat, add(succ(payload_bytes), cursor), cursor))) =>
+    Sig(_ : Pi(F : FutamuraSpecializer) => Pi(p : F.Prog) => Pi(x : F.In) =>
+              Eq(Sum(F.Out, F.Trap), F.run_compiled(F.project1(p), x), F.Interp(p, x))) =>
+      Pi(B : WasmBrowserCapBundle) =>
+        Sig(_ : Not.{0}(Morphism.{0}(CapPure.{0}, CapAbsent.{0}))) =>
+        Sig(_ : Not.{0}(Morphism.{0}(CapPure.{0}, WasmBrowserSandboxCeiling(B)))) =>
+          Not.{0}(Morphism.{0}(CapPure.{0}, ChuTensor.{0}(CapAbsent.{0}, Wasm5HyperplanePorts(B))))
+  =
+    dpair(cad_wit("Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_hyperplane_abi_soundness"),
+    dpair(cad_wit("Wasm_Hyperplane_LowLevel_ABI_Contract.tri_target_arm64_x86_64_wasm32_confluence"),
+    dpair(cad_wit("Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_browser_cannot_forge_raw_disk_or_el1"),
+    dpair(cad_wit("Wasm_Hyperplane_LowLevel_ABI_Contract.wasm_oob_slice_pulls_back_trap"),
+    dpair(cad_wit("TargetBackendContract.target_backend_contract_soundness"),
+    dpair(cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"),
+    dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"),
+    dpair(cad_wit("Modified_CAP_Theorem.zero_ambient_authority"),
+    dpair(wasm32_section_cursor_monotone,
+    dpair(wasm32_futamura_lowering_preserves_eval,
+      wasm32_cap_law3_gate_blocks_raw_os))))))))))
+
+  probe_paradox wasm32_forged_raw_os_cap_blocked : Morphism.{0}(CapPure.{0}, CapAbsent.{0}) = dpair(lam(u) => u, dpair(lam(u) => u, lam(_) => lam(_) => refl))
+  probe_paradox wasm32_zero_section_advance_blocked : Pi(c : Nat) => LT(c, c) = lam(c) => dpair(zero, refl)
+  probe_paradox wasm32_girard_stage15_blocked.{u} : U(u) = U(u)
+  probe_lob wasm32_lob_stage15_blocked from Wasm32_Backend_Contract.wasm32_backend_contract_soundness
+}
+
+# ==============================================================================
+# 1. Pure `@ U₀` Vector Accessors & Binary Encoding Primitives (`@ ↑(U₀)`)
+# ==============================================================================
+
+w32_vget_u0(rv, idx) @ U₀ := {
+  p := __raw(rv)
+  i := __raw(idx)
+  n := __ld64(p)
+  oob := match __i_lt(i, 0) {
+    true => true
+    false => __i_le(n, i)
+  }
+  match oob {
+    true => 0
+    false => __ld_val(__i_add(__ld64(__i_add(p, 16)), __i_mul(i, 16)))
+  }
+}
+
+w32_vset_u0(rv, idx, x) @ U₀ := {
+  p := __raw(rv)
+  i := __raw(idx)
+  n := __ld64(p)
+  oob := match __i_lt(i, 0) {
+    true => true
+    false => __i_le(n, i)
+  }
+  match oob {
+    true => 0
+    false => {
+      __st_val(__i_add(__ld64(__i_add(p, 16)), __i_mul(i, 16)), x)
+      x
+    }
+  }
+}
+
+w32_sum_chunk_lens_u0(chunks, i, n, acc) @ U₀ := match (i >= n) {
+  true => acc
+  false => w32_sum_chunk_lens_u0(chunks, (i + 1), n, (acc + str_len(w32_vget_u0(chunks, i))))
+}
+
+w32_copy_chunks_u0(chunks, i, n, dst_ptr, off) @ U₀ := match (i >= n) {
+  true => off
+  false => {
+    s := w32_vget_u0(chunks, i)
+    slen := str_len(s)
+    match (slen > 0) {
+      true => {
+        __copy_bytes(__i_add(dst_ptr, off), __i_add(__raw(s), 16), slen)
+        0
+      }
+      false => 0
+    }
+    w32_copy_chunks_u0(chunks, (i + 1), n, dst_ptr, (off + slen))
+  }
+}
+
+w32_join_bytes(chunks) @ ↑(U₀) := {
+  n := vec_len(chunks)
+  total := w32_sum_chunk_lens_u0(chunks, 0, n, 0)
+  p := n_str_alloc(total)
+  w32_copy_chunks_u0(chunks, 0, n, __i_add(p, 16), 0)
+  n_str_finish(p)
+}
+
+w32_b1(b0) @ ↑(U₀) := str_from_byte(u64_band(b0, 255))
+w32_b2(b0, b1) @ ↑(U₀) := (w32_b1(b0) + w32_b1(b1))
+w32_b3(b0, b1, b2) @ ↑(U₀) := ((w32_b1(b0) + w32_b1(b1)) + w32_b1(b2))
+
+# Arbitrary-width Unsigned LEB128 (up to 10 7-bit groups for 64-bit unsigned ints)
+w32_uleb_loop(u, rem_groups, acc) @ ↑(U₀) := {
+  low7 := u64_band(u, 127)
+  next_u := __i_ushr(u, 7)
+  match ((next_u == 0) || (rem_groups <= 1)) {
+    true => (acc + str_from_byte(low7))
+    false => w32_uleb_loop(next_u, (rem_groups - 1), (acc + str_from_byte(u64_bor(low7, 128))))
+  }
+}
+
+wasm_uleb128(u) @ ↑(U₀) := w32_uleb_loop(u, 10, "")
+
+# Arbitrary-width Signed LEB128 (i32 max 5 groups, i64 max 10 groups)
+w32_sleb_loop(n, rem_groups, acc) @ ↑(U₀) := {
+  low7 := u64_band(n, 127)
+  next_n := __i_shr(n, 7)
+  sign_bit := u64_band(low7, 64)
+  done := ((((next_n == 0) && (sign_bit == 0)) || ((next_n == -1) && (sign_bit != 0))) || (rem_groups <= 1))
+  match done {
+    true => (acc + str_from_byte(low7))
+    false => w32_sleb_loop(next_n, (rem_groups - 1), (acc + str_from_byte(u64_bor(low7, 128))))
+  }
+}
+
+wasm_sleb128_i64(n) @ ↑(U₀) := w32_sleb_loop(n, 10, "")
+
+wasm_sleb128(n) @ ↑(U₀) := wasm_sleb128_i64(n)
+
+w32_sign_ext_i32_u0(n) @ U₀ := {
+  low32 := u64_band(n, 4294967295)
+  match (low32 >= 2147483648) {
+    true => (low32 - 4294967296)
+    false => low32
+  }
+}
+
+wasm_sleb128_i32(n) @ ↑(U₀) := w32_sleb_loop(w32_sign_ext_i32_u0(n), 5, "")
+
+# IEEE-754 f64 8-byte Little-Endian Encoder
+w32_f64_bits_loop(bits, k, acc) @ ↑(U₀) := match (k >= 8) {
+  true => acc
+  false => {
+    b := u64_band(__i_ushr(bits, (k * 8)), 255)
+    w32_f64_bits_loop(bits, (k + 1), (acc + str_from_byte(b)))
+  }
+}
+
+wasm_f64_bits_le8(bits) @ ↑(U₀) := w32_f64_bits_loop(bits, 0, "")
+
+wasm_f64_le8(f_val) @ ↑(U₀) := wasm_f64_bits_le8(__raw(f_val))
+
+wasm_encode_name(s) @ ↑(U₀) := (wasm_uleb128(str_len(s)) + s)
+
+wasm_encode_section(sec_id, payload) @ ↑(U₀) := ((str_from_byte(sec_id) + wasm_uleb128(str_len(payload))) + payload)
+
+# Read helpers for deterministic self-testing in pure @ U₀
+wasm_read_uleb_u0(src, pos, shift, total) @ U₀ := match (pos >= str_len(src)) {
+  true => total
+  false => {
+    b := str_byte_at(src, pos)
+    val := u64_bor(total, u64_shl(u64_band(b, 127), shift))
+    match (u64_band(b, 128) == 0) {
+      true => val
+      false => wasm_read_uleb_u0(src, (pos + 1), (shift + 7), val)
+    }
+  }
+}
+
+wasm_read_sleb_u0(src, pos, shift, total) @ U₀ := match (pos >= str_len(src)) {
+  true => total
+  false => {
+    b := str_byte_at(src, pos)
+    val := u64_bor(total, u64_shl(u64_band(b, 127), shift))
+    next_shift := (shift + 7)
+    match (u64_band(b, 128) == 0) {
+      true => match ((next_shift < 64) && (u64_band(b, 64) != 0)) {
+        true => __i_or(val, __i_shl(-1, next_shift))
+        false => val
+      }
+      false => wasm_read_sleb_u0(src, (pos + 1), next_shift, val)
+    }
+  }
+}
+
+verify_wasm32_binary_u0(bin) @ U₀ := {
+  n := str_len(bin)
+  match (n < 8) {
+    true => false
+    false => {
+      hdr_ok := ((((((((str_byte_at(bin, 0) == 0) && (str_byte_at(bin, 1) == 97)) && (str_byte_at(bin, 2) == 115)) && (str_byte_at(bin, 3) == 109)) && (str_byte_at(bin, 4) == 1)) && (str_byte_at(bin, 5) == 0)) && (str_byte_at(bin, 6) == 0)) && (str_byte_at(bin, 7) == 0))
+      match !hdr_ok {
+        true => false
+        false => w32_verify_sections_loop_u0(bin, 8, n, 0)
+      }
+    }
+  }
+}
+
+w32_uleb_len_u0(bin, pos, n, steps) @ U₀ := match ((pos >= n) || (steps >= 5)) {
+  true => -1
+  false => match (u64_band(str_byte_at(bin, pos), 128) == 0) {
+    true => (steps + 1)
+    false => w32_uleb_len_u0(bin, (pos + 1), n, (steps + 1))
+  }
+}
+
+w32_verify_sections_loop_u0(bin, pos, n, prev_sec_id) @ U₀ := match (pos == n) {
+  true => true
+  false => match (pos > n) {
+    true => false
+    false => {
+      sec_id := str_byte_at(bin, pos)
+      # Custom section (0) or strictly ascending standard sections 1..11
+      order_ok := ((sec_id >= 1) && ((sec_id <= 11) && (sec_id > prev_sec_id)))
+      match !order_ok {
+        true => false
+        false => {
+          llen := w32_uleb_len_u0(bin, (pos + 1), n, 0)
+          match (llen <= 0) {
+            true => false
+            false => {
+              plen := wasm_read_uleb_u0(bin, (pos + 1), 0, 0)
+              next_pos := (((pos + 1) + llen) + plen)
+              match ((plen < 0) || (next_pos > n)) {
+                true => false
+                false => w32_verify_sections_loop_u0(bin, next_pos, n, sec_id)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# ==============================================================================
+# 2. `.n` Lexer (`@ U₀` + `@ ↑(U₀)`)
+# ==============================================================================
+# Token flat layout (4 slots per token): [kind, text, line_no, col_unused]
+#   kind 1 = IDENT
+#   kind 2 = INT_LIT
+#   kind 3 = FLOAT_LIT
+#   kind 4 = STR_LIT
+#   kind 5 = OP_OR_PUNCT
+
+w32_is_ws_u0(b) @ U₀ := ((((b == 32) || (b == 9)) || (b == 10)) || (b == 13))
+w32_is_digit_u0(b) @ U₀ := ((b >= 48) && (b <= 57))
+w32_is_hex_u0(b) @ U₀ := ((w32_is_digit_u0(b) || ((b >= 97) && (b <= 102))) || ((b >= 65) && (b <= 70)))
+w32_is_alpha_u0(b) @ U₀ := ((((b >= 97) && (b <= 122)) || ((b >= 65) && (b <= 90))) || (b == 95))
+w32_is_ident_cont_u0(b) @ U₀ := (w32_is_alpha_u0(b) || w32_is_digit_u0(b))
+
+w32_skip_comment_u0(src, i, n) @ U₀ := match (i >= n) {
+  true => n
+  false => match (str_byte_at(src, i) == 10) {
+    true => i
+    false => w32_skip_comment_u0(src, (i + 1), n)
+  }
+}
+
+w32_scan_ident_u0(src, i, n) @ U₀ := match (i >= n) {
+  true => i
+  false => {
+    b := str_byte_at(src, i)
+    match w32_is_ident_cont_u0(b) {
+      true => w32_scan_ident_u0(src, (i + 1), n)
+      false => match (((b == 226) && ((i + 2) < n)) && ((str_byte_at(src, (i + 1)) == 130) && (str_byte_at(src, (i + 2)) == 128))) {
+        true => w32_scan_ident_u0(src, (i + 3), n)
+        false => i
+      }
+    }
+  }
+}
+
+w32_scan_digits_u0(src, i, n) @ U₀ := match (i >= n) {
+  true => i
+  false => match w32_is_digit_u0(str_byte_at(src, i)) {
+    true => w32_scan_digits_u0(src, (i + 1), n)
+    false => i
+  }
+}
+
+w32_scan_hex_u0(src, i, n) @ U₀ := match (i >= n) {
+  true => i
+  false => match w32_is_hex_u0(str_byte_at(src, i)) {
+    true => w32_scan_hex_u0(src, (i + 1), n)
+    false => i
+  }
+}
+
+w32_scan_str_lit_loop(src, i, n, acc) @ ↑(U₀) := match (i >= n) {
+  true => [false, acc, n]
+  false => {
+    b := str_byte_at(src, i)
+    match (b == 34) {
+      true => [true, acc, (i + 1)]
+      false => match (b == 92) {
+        true => match ((i + 1) >= n) {
+          true => [false, acc, n]
+          false => {
+            eb := str_byte_at(src, (i + 1))
+            ch := match (eb == 110) {
+              true => 10
+              false => match (eb == 114) {
+                true => 13
+                false => match (eb == 116) {
+                  true => 9
+                  false => match (eb == 48) {
+                    true => 0
+                    false => match (eb == 34) {
+                      true => 34
+                      false => match (eb == 92) {
+                        true => 92
+                        false => eb
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            w32_scan_str_lit_loop(src, (i + 2), n, (acc + str_from_byte(ch)))
+          }
+        }
+        false => w32_scan_str_lit_loop(src, (i + 1), n, (acc + str_from_byte(b)))
+      }
+    }
+  }
+}
+
+w32_push_tok(toks, kind, text, line_no) @ ↑(U₀) := {
+  vec_push(toks, kind)
+  vec_push(toks, text)
+  vec_push(toks, line_no)
+  0
+}
+
+w32_tok_count_u0(toks) @ U₀ := (vec_len(toks) / 3)
+w32_tok_kind_u0(toks, idx) @ U₀ := w32_vget_u0(toks, (idx * 3))
+w32_tok_text_u0(toks, idx) @ U₀ := w32_vget_u0(toks, ((idx * 3) + 1))
+w32_tok_line_u0(toks, idx) @ U₀ := w32_vget_u0(toks, ((idx * 3) + 2))
+
+w32_utf8_len_u0(b) @ U₀ := match (b < 128) {
+  true => 1
+  false => match (u64_band(b, 224) == 192) {
+    true => 2
+    false => match (u64_band(b, 240) == 224) {
+      true => 3
+      false => 4
+    }
+  }
+}
+
+w32_lex_loop(src, i, n, line_no, toks) @ ↑(U₀) := match (i >= n) {
+  true => [true, "", toks]
+  false => {
+    b := str_byte_at(src, i)
+    match (b == 10) {
+      true => w32_lex_loop(src, (i + 1), n, (line_no + 1), toks)
+      false => match w32_is_ws_u0(b) {
+        true => w32_lex_loop(src, (i + 1), n, line_no, toks)
+        false => match (b == 35) {
+          true => w32_lex_loop(src, w32_skip_comment_u0(src, (i + 1), n), n, line_no, toks)
+          false => match (b == 34) {
+            true => {
+              sr := w32_scan_str_lit_loop(src, (i + 1), n, "")
+              match !w32_vget_u0(sr, 0) {
+                true => [false, ("unterminated string literal at line " + int_to_str(line_no)), toks]
+                false => {
+                  w32_push_tok(toks, 4, w32_vget_u0(sr, 1), line_no)
+                  w32_lex_loop(src, w32_vget_u0(sr, 2), n, line_no, toks)
+                }
+              }
+            }
+            false => match w32_is_alpha_u0(b) {
+              true => {
+                iend := w32_scan_ident_u0(src, (i + 1), n)
+                w32_push_tok(toks, 1, str_slice(src, i, iend), line_no)
+                w32_lex_loop(src, iend, n, line_no, toks)
+              }
+              false => match w32_is_digit_u0(b) {
+                true => {
+                  is_hex := (((b == 48) && ((i + 1) < n)) && ((str_byte_at(src, (i + 1)) == 120) || (str_byte_at(src, (i + 1)) == 88)))
+                  match is_hex {
+                    true => {
+                      hend := w32_scan_hex_u0(src, (i + 2), n)
+                      w32_push_tok(toks, 2, str_slice(src, i, hend), line_no)
+                      w32_lex_loop(src, hend, n, line_no, toks)
+                    }
+                    false => {
+                      dend := w32_scan_digits_u0(src, (i + 1), n)
+                      has_dot := (((dend + 1) < n) && ((str_byte_at(src, dend) == 46) && w32_is_digit_u0(str_byte_at(src, (dend + 1)))))
+                      fend1 := match has_dot {
+                        true => w32_scan_digits_u0(src, (dend + 2), n)
+                        false => dend
+                      }
+                      has_exp := ((fend1 < n) && ((str_byte_at(src, fend1) == 101) || (str_byte_at(src, fend1) == 69)))
+                      fend2 := match has_exp {
+                        true => {
+                          es := match (((fend1 + 1) < n) && ((str_byte_at(src, (fend1 + 1)) == 43) || (str_byte_at(src, (fend1 + 1)) == 45))) {
+                            true => (fend1 + 2)
+                            false => (fend1 + 1)
+                          }
+                          w32_scan_digits_u0(src, es, n)
+                        }
+                        false => fend1
+                      }
+                      match (has_dot || has_exp) {
+                        true => w32_push_tok(toks, 3, str_slice(src, i, fend2), line_no)
+                        false => w32_push_tok(toks, 2, str_slice(src, i, fend2), line_no)
+                      }
+                      w32_lex_loop(src, fend2, n, line_no, toks)
+                    }
+                  }
+                }
+                false => {
+                  b2 := match ((i + 1) < n) {
+                    true => str_byte_at(src, (i + 1))
+                    false => 0
+                  }
+                  is_two := (((((((b == 58) && (b2 == 61)) || ((b == 61) && (b2 == 62))) || ((b == 61) && (b2 == 61))) || ((b == 33) && (b2 == 61))) || (((b == 60) && (b2 == 61)) || ((b == 62) && (b2 == 61)))) || (((b == 38) && (b2 == 38)) || ((b == 124) && (b2 == 124))))
+                  match is_two {
+                    true => {
+                      w32_push_tok(toks, 5, str_slice(src, i, (i + 2)), line_no)
+                      w32_lex_loop(src, (i + 2), n, line_no, toks)
+                    }
+                    false => {
+                      ulen := w32_utf8_len_u0(b)
+                      end_u := match ((i + ulen) <= n) {
+                        true => (i + ulen)
+                        false => n
+                      }
+                      w32_push_tok(toks, 5, str_slice(src, i, end_u), line_no)
+                      w32_lex_loop(src, end_u, n, line_no, toks)
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# ==============================================================================
+# 3. `.n` AST & Recursive-Descent Parser (`@ U₀` + `@ ↑(U₀)`)
+# ==============================================================================
+
+enum W32Pat {
+  WPatWild
+  WPatBool(bval)
+  WPatInt(ival)
+  WPatIdentOrCtor0(name)
+  WPatCtorArgs(ctor_name, binders)
+}
+
+enum W32Arm {
+  WArm(pat, body)
+}
+
+enum W32Stmt {
+  WStLet(var_name, rhs)
+  WStExpr(expr)
+}
+
+enum W32Expr {
+  WExInt(ival)
+  WExFloat(ftxt)
+  WExBool(bval)
+  WExStr(stxt)
+  WExVar(name)
+  WExArr(items)
+  WExUn(op, sub)
+  WExBin(op, lhs, rhs)
+  WExCall(callee, args)
+  WExBlock(stmts)
+  WExMatch(scrut, arms)
+}
+
+enum W32FnDecl {
+  WFnDecl(fname, params, body)
+}
+
+enum W32CtorMeta {
+  WCtorMeta(ctor_name, ctor_id, arity)
+}
+
+enum W32ParseUnit {
+  WParseOk(ctors_vec, fns_vec)
+  WParseErr(msg)
+}
+
+enum WasmCompileOutcome {
+  WasmCompiledOk(wasm_bytes, exported_fns, imported_apis, static_data_end, total_pages)
+  WasmCompileRefuted(reason)
+}
+
+w32_parse_int_lit_u0(txt) @ U₀ := {
+  is_hex := ((str_len(txt) > 2) && ((str_byte_at(txt, 0) == 48) && ((str_byte_at(txt, 1) == 120) || (str_byte_at(txt, 1) == 88))))
+  match is_hex {
+    true => u64_from_str(txt)
+    false => str_to_int(txt)
+  }
+}
+
+# Parser cursor box: [pos, has_err_int, err_msg_str]
+w32_p_pos_u0(pbox) @ U₀ := w32_vget_u0(pbox, 0)
+w32_p_has_err_u0(pbox) @ U₀ := (w32_vget_u0(pbox, 1) != 0)
+w32_p_err_msg_u0(pbox) @ U₀ := w32_vget_u0(pbox, 2)
+
+w32_p_fail(pbox, toks, msg) @ ↑(U₀) := {
+  match w32_p_has_err_u0(pbox) {
+    true => 0
+    false => {
+      pos := w32_p_pos_u0(pbox)
+      nt := w32_tok_count_u0(toks)
+      ln := match (pos < nt) {
+        true => w32_tok_line_u0(toks, pos)
+        false => match (nt > 0) {
+          true => w32_tok_line_u0(toks, (nt - 1))
+          false => 1
+        }
+      }
+      w32_vset_u0(pbox, 1, 1)
+      w32_vset_u0(pbox, 2, ((("line " + int_to_str(ln)) + ": ") + msg))
+      0
+    }
+  }
+}
+
+w32_p_eof_u0(pbox, toks) @ U₀ := (w32_p_pos_u0(pbox) >= w32_tok_count_u0(toks))
+
+w32_p_peek_kind_u0(pbox, toks) @ U₀ := {
+  pos := w32_p_pos_u0(pbox)
+  match (pos >= w32_tok_count_u0(toks)) {
+    true => 0
+    false => w32_tok_kind_u0(toks, pos)
+  }
+}
+
+w32_p_peek_text_u0(pbox, toks) @ U₀ := {
+  pos := w32_p_pos_u0(pbox)
+  match (pos >= w32_tok_count_u0(toks)) {
+    true => ""
+    false => w32_tok_text_u0(toks, pos)
+  }
+}
+
+w32_p_peek_text_at_u0(pbox, toks, delta) @ U₀ := {
+  pos := (w32_p_pos_u0(pbox) + delta)
+  match ((pos < 0) || (pos >= w32_tok_count_u0(toks))) {
+    true => ""
+    false => w32_tok_text_u0(toks, pos)
+  }
+}
+
+w32_p_advance_u0(pbox) @ U₀ := {
+  p := w32_p_pos_u0(pbox)
+  w32_vset_u0(pbox, 0, (p + 1))
+  p
+}
+
+w32_p_eat_text_u0(pbox, toks, expected) @ U₀ := match (w32_p_peek_text_u0(pbox, toks) == expected) {
+  true => {
+    w32_p_advance_u0(pbox)
+    true
+  }
+  false => false
+}
+
+w32_p_expect_text(pbox, toks, expected) @ ↑(U₀) := match w32_p_eat_text_u0(pbox, toks, expected) {
+  true => true
+  false => {
+    w32_p_fail(pbox, toks, ((("expected '" + expected) + "', got '") + (w32_p_peek_text_u0(pbox, toks) + "'")))
+    false
+  }
+}
+
+w32_skip_balanced_braces_u0(pbox, toks, depth) @ U₀ := match w32_p_eof_u0(pbox, toks) {
+  true => 0
+  false => {
+    txt := w32_p_peek_text_u0(pbox, toks)
+    w32_p_advance_u0(pbox)
+    match (txt == "{") {
+      true => w32_skip_balanced_braces_u0(pbox, toks, (depth + 1))
+      false => match (txt == "}") {
+        true => match (depth <= 1) {
+          true => 0
+          false => w32_skip_balanced_braces_u0(pbox, toks, (depth - 1))
+        }
+        false => w32_skip_balanced_braces_u0(pbox, toks, depth)
+      }
+    }
+  }
+}
+
+w32_skip_until_brace_then_block_u0(pbox, toks) @ U₀ := match w32_p_eof_u0(pbox, toks) {
+  true => 0
+  false => {
+    txt := w32_p_peek_text_u0(pbox, toks)
+    w32_p_advance_u0(pbox)
+    match (txt == "{") {
+      true => w32_skip_balanced_braces_u0(pbox, toks, 1)
+      false => w32_skip_until_brace_then_block_u0(pbox, toks)
+    }
+  }
+}
+
+w32_skip_grade_before_walrus_u0(pbox, toks) @ U₀ := match w32_p_eof_u0(pbox, toks) {
+  true => false
+  false => {
+    txt := w32_p_peek_text_u0(pbox, toks)
+    match (txt == ":=") {
+      true => {
+        w32_p_advance_u0(pbox)
+        true
+      }
+      false => {
+        w32_p_advance_u0(pbox)
+        w32_skip_grade_before_walrus_u0(pbox, toks)
+      }
+    }
+  }
+}
+
+w32_parse_ident_list_loop(pbox, toks, close_tok, out) @ ↑(U₀) := match (w32_p_has_err_u0(pbox) || w32_p_eof_u0(pbox, toks)) {
+  true => out
+  false => match w32_p_eat_text_u0(pbox, toks, close_tok) {
+    true => out
+    false => {
+      k := w32_p_peek_kind_u0(pbox, toks)
+      nm := w32_p_peek_text_u0(pbox, toks)
+      match (k != 1) {
+        true => {
+          w32_p_fail(pbox, toks, ("expected identifier in parameter/binder list, got '" + (nm + "'")))
+          out
+        }
+        false => {
+          w32_p_advance_u0(pbox)
+          vec_push(out, nm)
+          match w32_p_eat_text_u0(pbox, toks, ",") {
+            true => w32_parse_ident_list_loop(pbox, toks, close_tok, out)
+            false => {
+              w32_p_expect_text(pbox, toks, close_tok)
+              out
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_parse_enum_variants_loop(pbox, toks, ctors_vec, next_id_box) @ ↑(U₀) := match (w32_p_has_err_u0(pbox) || w32_p_eof_u0(pbox, toks)) {
+  true => 0
+  false => {
+    match (w32_p_eat_text_u0(pbox, toks, "|") || w32_p_eat_text_u0(pbox, toks, ",")) {
+      true => w32_parse_enum_variants_loop(pbox, toks, ctors_vec, next_id_box)
+      false => match w32_p_eat_text_u0(pbox, toks, "}") {
+        true => 0
+        false => {
+          k := w32_p_peek_kind_u0(pbox, toks)
+          cnm := w32_p_peek_text_u0(pbox, toks)
+          match (k != 1) {
+            true => {
+              w32_p_fail(pbox, toks, ("expected enum constructor name, got '" + (cnm + "'")))
+              0
+            }
+            false => {
+              w32_p_advance_u0(pbox)
+              fields := match w32_p_eat_text_u0(pbox, toks, "(") {
+                true => w32_parse_ident_list_loop(pbox, toks, ")", vec_new())
+                false => vec_new()
+              }
+              cid := w32_vget_u0(next_id_box, 0)
+              w32_vset_u0(next_id_box, 0, (cid + 1))
+              vec_push(ctors_vec, WCtorMeta(cnm, cid, vec_len(fields)))
+              w32_parse_enum_variants_loop(pbox, toks, ctors_vec, next_id_box)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_parse_expr_list_loop(pbox, toks, close_tok, out) @ ↑(U₀) := match (w32_p_has_err_u0(pbox) || w32_p_eof_u0(pbox, toks)) {
+  true => out
+  false => match w32_p_eat_text_u0(pbox, toks, close_tok) {
+    true => out
+    false => {
+      e := w32_parse_expr(pbox, toks)
+      vec_push(out, e)
+      match w32_p_eat_text_u0(pbox, toks, ",") {
+        true => w32_parse_expr_list_loop(pbox, toks, close_tok, out)
+        false => {
+          w32_p_expect_text(pbox, toks, close_tok)
+          out
+        }
+      }
+    }
+  }
+}
+
+w32_parse_block_stmts_loop(pbox, toks, stmts) @ ↑(U₀) := match (w32_p_has_err_u0(pbox) || w32_p_eof_u0(pbox, toks)) {
+  true => stmts
+  false => match w32_p_eat_text_u0(pbox, toks, ";") {
+    true => w32_parse_block_stmts_loop(pbox, toks, stmts)
+    false => match w32_p_eat_text_u0(pbox, toks, "}") {
+      true => stmts
+      false => {
+        k0 := w32_p_peek_kind_u0(pbox, toks)
+        t0 := w32_p_peek_text_u0(pbox, toks)
+        t1 := w32_p_peek_text_at_u0(pbox, toks, 1)
+        is_let := ((k0 == 1) && ((t1 == ":=") || (t1 == "=")))
+        match is_let {
+          true => {
+            w32_p_advance_u0(pbox)
+            w32_p_advance_u0(pbox)
+            rhs := w32_parse_expr(pbox, toks)
+            vec_push(stmts, WStLet(t0, rhs))
+            w32_parse_block_stmts_loop(pbox, toks, stmts)
+          }
+          false => {
+            e := w32_parse_expr(pbox, toks)
+            vec_push(stmts, WStExpr(e))
+            w32_parse_block_stmts_loop(pbox, toks, stmts)
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_parse_pattern(pbox, toks) @ ↑(U₀) := {
+  k := w32_p_peek_kind_u0(pbox, toks)
+  txt := w32_p_peek_text_u0(pbox, toks)
+  match (txt == "_") {
+    true => {
+      w32_p_advance_u0(pbox)
+      WPatWild
+    }
+    false => match (txt == "true") {
+      true => {
+        w32_p_advance_u0(pbox)
+        WPatBool(true)
+      }
+      false => match (txt == "false") {
+        true => {
+          w32_p_advance_u0(pbox)
+          WPatBool(false)
+        }
+        false => match (k == 2) {
+          true => {
+            w32_p_advance_u0(pbox)
+            WPatInt(w32_parse_int_lit_u0(txt))
+          }
+          false => match (txt == "-") {
+            true => {
+              w32_p_advance_u0(pbox)
+              nk := w32_p_peek_kind_u0(pbox, toks)
+              ntxt := w32_p_peek_text_u0(pbox, toks)
+              match (nk == 2) {
+                true => {
+                  w32_p_advance_u0(pbox)
+                  WPatInt((0 - w32_parse_int_lit_u0(ntxt)))
+                }
+                false => {
+                  w32_p_fail(pbox, toks, "expected integer literal after '-' in match pattern")
+                  WPatWild
+                }
+              }
+            }
+            false => match (k == 1) {
+              true => {
+                w32_p_advance_u0(pbox)
+                match w32_p_eat_text_u0(pbox, toks, "(") {
+                  true => {
+                    bs := w32_parse_ident_list_loop(pbox, toks, ")", vec_new())
+                    WPatCtorArgs(txt, bs)
+                  }
+                  false => WPatIdentOrCtor0(txt)
+                }
+              }
+              false => {
+                w32_p_fail(pbox, toks, ("invalid match pattern token '" + (txt + "'")))
+                WPatWild
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_parse_match_arms_loop(pbox, toks, arms) @ ↑(U₀) := match (w32_p_has_err_u0(pbox) || w32_p_eof_u0(pbox, toks)) {
+  true => arms
+  false => match (w32_p_eat_text_u0(pbox, toks, "|") || w32_p_eat_text_u0(pbox, toks, ",")) {
+    true => w32_parse_match_arms_loop(pbox, toks, arms)
+    false => match w32_p_eat_text_u0(pbox, toks, "}") {
+      true => arms
+      false => {
+        pat := w32_parse_pattern(pbox, toks)
+        w32_p_expect_text(pbox, toks, "=>")
+        body := w32_parse_expr(pbox, toks)
+        vec_push(arms, WArm(pat, body))
+        w32_parse_match_arms_loop(pbox, toks, arms)
+      }
+    }
+  }
+}
+
+w32_parse_primary(pbox, toks) @ ↑(U₀) := {
+  match (w32_p_has_err_u0(pbox) || w32_p_eof_u0(pbox, toks)) {
+    true => {
+      w32_p_fail(pbox, toks, "unexpected end of input in expression")
+      WExInt(0)
+    }
+    false => {
+      pos0 := w32_p_pos_u0(pbox)
+      ln0 := w32_tok_line_u0(toks, pos0)
+      k := w32_tok_kind_u0(toks, pos0)
+      txt := w32_tok_text_u0(toks, pos0)
+      match (k == 2) {
+        true => {
+          w32_p_advance_u0(pbox)
+          WExInt(w32_parse_int_lit_u0(txt))
+        }
+        false => match (k == 3) {
+          true => {
+            w32_p_advance_u0(pbox)
+            WExFloat(txt)
+          }
+          false => match (k == 4) {
+            true => {
+              w32_p_advance_u0(pbox)
+              WExStr(txt)
+            }
+            false => match (txt == "(") {
+              true => {
+                w32_p_advance_u0(pbox)
+                inner := w32_parse_expr(pbox, toks)
+                w32_p_expect_text(pbox, toks, ")")
+                inner
+              }
+              false => match (txt == "[") {
+                true => {
+                  w32_p_advance_u0(pbox)
+                  items := w32_parse_expr_list_loop(pbox, toks, "]", vec_new())
+                  WExArr(items)
+                }
+                false => match (txt == "{") {
+                  true => {
+                    w32_p_advance_u0(pbox)
+                    stmts := w32_parse_block_stmts_loop(pbox, toks, vec_new())
+                    WExBlock(stmts)
+                  }
+                  false => match (k == 1) {
+                    true => match (txt == "true") {
+                      true => {
+                        w32_p_advance_u0(pbox)
+                        WExBool(true)
+                      }
+                      false => match (txt == "false") {
+                        true => {
+                          w32_p_advance_u0(pbox)
+                          WExBool(false)
+                        }
+                        false => match (txt == "match") {
+                          true => {
+                            w32_p_advance_u0(pbox)
+                            scrut := w32_parse_expr(pbox, toks)
+                            w32_p_expect_text(pbox, toks, "{")
+                            arms := w32_parse_match_arms_loop(pbox, toks, vec_new())
+                            WExMatch(scrut, arms)
+                          }
+                          false => {
+                            w32_p_advance_u0(pbox)
+                            next_is_call := ((!w32_p_eof_u0(pbox, toks)) && ((w32_p_peek_text_u0(pbox, toks) == "(") && (w32_tok_line_u0(toks, w32_p_pos_u0(pbox)) == ln0)))
+                            match next_is_call {
+                              true => {
+                                w32_p_advance_u0(pbox)
+                                args := w32_parse_expr_list_loop(pbox, toks, ")", vec_new())
+                                WExCall(txt, args)
+                              }
+                              false => WExVar(txt)
+                            }
+                          }
+                        }
+                      }
+                    }
+                    false => {
+                      w32_p_fail(pbox, toks, ("unexpected token '" + (txt + "' in expression")))
+                      w32_p_advance_u0(pbox)
+                      WExInt(0)
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_parse_unary(pbox, toks) @ ↑(U₀) := {
+  txt := w32_p_peek_text_u0(pbox, toks)
+  match (txt == "!") {
+    true => {
+      w32_p_advance_u0(pbox)
+      WExUn("!", w32_parse_unary(pbox, toks))
+    }
+    false => match (txt == "-") {
+      true => {
+        w32_p_advance_u0(pbox)
+        nk := w32_p_peek_kind_u0(pbox, toks)
+        ntxt := w32_p_peek_text_u0(pbox, toks)
+        match (nk == 3) {
+          true => {
+            w32_p_advance_u0(pbox)
+            WExFloat(("-" + ntxt))
+          }
+          false => WExUn("-", w32_parse_unary(pbox, toks))
+        }
+      }
+      false => w32_parse_primary(pbox, toks)
+    }
+  }
+}
+
+w32_parse_mul_tail(pbox, toks, lhs) @ ↑(U₀) := {
+  op := w32_p_peek_text_u0(pbox, toks)
+  match (((op == "*") || (op == "/")) || (op == "%")) {
+    true => {
+      w32_p_advance_u0(pbox)
+      rhs := w32_parse_unary(pbox, toks)
+      w32_parse_mul_tail(pbox, toks, WExBin(op, lhs, rhs))
+    }
+    false => lhs
+  }
+}
+
+w32_parse_mul(pbox, toks) @ ↑(U₀) := w32_parse_mul_tail(pbox, toks, w32_parse_unary(pbox, toks))
+
+w32_parse_add_tail(pbox, toks, lhs) @ ↑(U₀) := {
+  op := w32_p_peek_text_u0(pbox, toks)
+  # Guard cross-line `-` from swallowing a separate statement starting with unary `-`
+  same_or_plus := match (op == "+") {
+    true => true
+    false => match (op == "-") {
+      true => {
+        pos := w32_p_pos_u0(pbox)
+        ((pos == 0) || (w32_tok_line_u0(toks, pos) == w32_tok_line_u0(toks, (pos - 1))))
+      }
+      false => false
+    }
+  }
+  match same_or_plus {
+    true => {
+      w32_p_advance_u0(pbox)
+      rhs := w32_parse_mul(pbox, toks)
+      w32_parse_add_tail(pbox, toks, WExBin(op, lhs, rhs))
+    }
+    false => lhs
+  }
+}
+
+w32_parse_add(pbox, toks) @ ↑(U₀) := w32_parse_add_tail(pbox, toks, w32_parse_mul(pbox, toks))
+
+w32_parse_cmp_tail(pbox, toks, lhs) @ ↑(U₀) := {
+  op := w32_p_peek_text_u0(pbox, toks)
+  is_cmp := ((((((op == "==") || (op == "!=")) || (op == "<")) || (op == "<=")) || (op == ">")) || (op == ">="))
+  match is_cmp {
+    true => {
+      w32_p_advance_u0(pbox)
+      rhs := w32_parse_add(pbox, toks)
+      w32_parse_cmp_tail(pbox, toks, WExBin(op, lhs, rhs))
+    }
+    false => lhs
+  }
+}
+
+w32_parse_cmp(pbox, toks) @ ↑(U₀) := w32_parse_cmp_tail(pbox, toks, w32_parse_add(pbox, toks))
+
+w32_parse_and_tail(pbox, toks, lhs) @ ↑(U₀) := match w32_p_eat_text_u0(pbox, toks, "&&") {
+  true => {
+    rhs := w32_parse_cmp(pbox, toks)
+    w32_parse_and_tail(pbox, toks, WExBin("&&", lhs, rhs))
+  }
+  false => lhs
+}
+
+w32_parse_and(pbox, toks) @ ↑(U₀) := w32_parse_and_tail(pbox, toks, w32_parse_cmp(pbox, toks))
+
+w32_parse_or_tail(pbox, toks, lhs) @ ↑(U₀) := match w32_p_eat_text_u0(pbox, toks, "||") {
+  true => {
+    rhs := w32_parse_and(pbox, toks)
+    w32_parse_or_tail(pbox, toks, WExBin("||", lhs, rhs))
+  }
+  false => lhs
+}
+
+w32_parse_expr(pbox, toks) @ ↑(U₀) := w32_parse_or_tail(pbox, toks, w32_parse_and(pbox, toks))
+
+w32_skip_top_def_line_u0(pbox, toks, start_line) @ U₀ := match w32_p_eof_u0(pbox, toks) {
+  true => 0
+  false => {
+    pos := w32_p_pos_u0(pbox)
+    match (w32_tok_line_u0(toks, pos) > start_line) {
+      true => 0
+      false => {
+        w32_p_advance_u0(pbox)
+        w32_skip_top_def_line_u0(pbox, toks, start_line)
+      }
+    }
+  }
+}
+
+w32_parse_top_loop(pbox, toks, ctors_vec, fns_vec, next_ctor_box) @ ↑(U₀) := match (w32_p_has_err_u0(pbox) || w32_p_eof_u0(pbox, toks)) {
+  true => 0
+  false => {
+    pos := w32_p_pos_u0(pbox)
+    k := w32_tok_kind_u0(toks, pos)
+    txt := w32_tok_text_u0(toks, pos)
+    ln := w32_tok_line_u0(toks, pos)
+    match (txt == ";") {
+      true => {
+        w32_p_advance_u0(pbox)
+        w32_parse_top_loop(pbox, toks, ctors_vec, fns_vec, next_ctor_box)
+      }
+      false => match ((k == 1) && (txt == "use")) {
+        true => {
+          w32_p_advance_u0(pbox)
+          match (w32_p_peek_kind_u0(pbox, toks) == 4) {
+            true => {
+              w32_p_advance_u0(pbox)
+              w32_parse_top_loop(pbox, toks, ctors_vec, fns_vec, next_ctor_box)
+            }
+            false => {
+              w32_p_fail(pbox, toks, "expected string path after 'use'")
+              0
+            }
+          }
+        }
+        false => match ((k == 1) && (((txt == "space") || (txt == "theory")) || (txt == "record"))) {
+          true => {
+            w32_p_advance_u0(pbox)
+            w32_skip_until_brace_then_block_u0(pbox, toks)
+            w32_parse_top_loop(pbox, toks, ctors_vec, fns_vec, next_ctor_box)
+          }
+          false => match ((k == 1) && (txt == "def")) {
+            true => {
+              w32_p_advance_u0(pbox)
+              w32_skip_top_def_line_u0(pbox, toks, ln)
+              w32_parse_top_loop(pbox, toks, ctors_vec, fns_vec, next_ctor_box)
+            }
+            false => match ((k == 1) && (txt == "enum")) {
+              true => {
+                w32_p_advance_u0(pbox)
+                match (w32_p_peek_kind_u0(pbox, toks) != 1) {
+                  true => {
+                    w32_p_fail(pbox, toks, "expected enum type name")
+                    0
+                  }
+                  false => {
+                    w32_p_advance_u0(pbox)
+                    match w32_p_expect_text(pbox, toks, "{") {
+                      true => {
+                        w32_parse_enum_variants_loop(pbox, toks, ctors_vec, next_ctor_box)
+                        w32_parse_top_loop(pbox, toks, ctors_vec, fns_vec, next_ctor_box)
+                      }
+                      false => 0
+                    }
+                  }
+                }
+              }
+              false => {
+                match ((k == 1) && (txt == "fn")) {
+                  true => {
+                    w32_p_advance_u0(pbox)
+                    0
+                  }
+                  false => 0
+                }
+                fk := w32_p_peek_kind_u0(pbox, toks)
+                fname := w32_p_peek_text_u0(pbox, toks)
+                match (fk != 1) {
+                  true => {
+                    w32_p_fail(pbox, toks, ("expected top-level function declaration, got '" + (fname + "'")))
+                    0
+                  }
+                  false => {
+                    w32_p_advance_u0(pbox)
+                    match !w32_p_expect_text(pbox, toks, "(") {
+                      true => 0
+                      false => {
+                        params := w32_parse_ident_list_loop(pbox, toks, ")", vec_new())
+                        match !w32_skip_grade_before_walrus_u0(pbox, toks) {
+                          true => {
+                            w32_p_fail(pbox, toks, ("expected ':=' in function '" + (fname + "'")))
+                            0
+                          }
+                          false => {
+                            body := w32_parse_expr(pbox, toks)
+                            vec_push(fns_vec, WFnDecl(fname, params, body))
+                            w32_parse_top_loop(pbox, toks, ctors_vec, fns_vec, next_ctor_box)
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+parse_n_for_wasm32(src) @ ↑(U₀) := {
+  lx := w32_lex_loop(src, 0, str_len(src), 1, vec_new())
+  match !w32_vget_u0(lx, 0) {
+    true => WParseErr(w32_vget_u0(lx, 1))
+    false => {
+      toks := w32_vget_u0(lx, 2)
+      pbox := [0, 0, ""]
+      ctors_vec := vec_new()
+      fns_vec := vec_new()
+      next_ctor_box := [1]
+      w32_parse_top_loop(pbox, toks, ctors_vec, fns_vec, next_ctor_box)
+      match w32_p_has_err_u0(pbox) {
+        true => WParseErr(w32_p_err_msg_u0(pbox))
+        false => WParseOk(ctors_vec, fns_vec)
+      }
+    }
+  }
+}
+
+# ==============================================================================
+# 4. Mandatory CAP Law 3 Capability Gate & Host Import / String Discovery
+# ==============================================================================
+
+w32_is_forbidden_raw_os_u0(nm) @ U₀ := {
+  g1 := ((((((((nm == "file_read") || (nm == "read_file")) || (nm == "file_write")) || (nm == "write_file")) || (nm == "write_file_bytes")) || (nm == "file_exists")) || (nm == "dir_list")) || (nm == "read_fd_all"))
+  g2 := ((((((((nm == "n_write_all") || (nm == "__svc")) || (nm == "__linux_syscall")) || (nm == "__fork")) || (nm == "__dlopen")) || (nm == "__dlsym")) || (nm == "__dlclose")) || (nm == "__guest_current_el"))
+  g3 := ((((((((nm == "__hv_vm_create") || (nm == "__hv_vm_destroy")) || (nm == "__hv_vm_map")) || (nm == "__hv_vcpu_create")) || (nm == "__hv_vcpu_destroy")) || (nm == "__hv_vcpu_run")) || (nm == "hv_vm_create")) || (nm == "hv_vcpu_run"))
+  g4 := ((((((((nm == "tcp_listen") || (nm == "tcp_listen_loopback")) || (nm == "tcp_accept_fd")) || (nm == "rt_run_process")) || (nm == "rt_run_process_logged")) || (nm == "rt_mkdir")) || (nm == "rt_unlink")) || (nm == "rt_rename"))
+  g5 := (((((((nm == "rt_chmod_executable") || (nm == "uio_disk_read")) || (nm == "uio_disk_write")) || (nm == "uio_sys_in")) || (nm == "uio_sys_out")) || (nm == "cli_args")) || (nm == "exit_code"))
+  ((((g1 || g2) || g3) || g4) || g5)
+}
+
+w32_host_import_id_u0(nm) @ U₀ := match (nm == "hm_surface_present") {
+  true => 1
+  false => match (nm == "hm_input_poll") {
+    true => 2
+    false => match (nm == "hm_audio_io") {
+      true => 3
+      false => match (nm == "hm_camera_pull") {
+        true => 4
+        false => match (nm == "hm_socket_io") {
+          true => 5
+          false => 0
+        }
+      }
+    }
+  }
+}
+
+w32_intern_string(s, str_map, str_list, cursor_box) @ ↑(U₀) := match map_has(str_map, s) {
+  true => map_get(str_map, s)
+  false => {
+    cur := w32_vget_u0(cursor_box, 0)
+    # 8-byte aligned string record: [i32 byte_len][raw_bytes...]
+    rec_bytes := (4 + str_len(s))
+    aligned := u64_band((rec_bytes + 7), -8)
+    w32_vset_u0(cursor_box, 0, (cur + aligned))
+    map_set(str_map, s, cur)
+    vec_push(str_list, [cur, s])
+    cur
+  }
+}
+
+# Scan AST: checks CAP Law 3, marks used host imports [0..5], interns strings
+# scan_box = [has_cap_err, cap_err_msg]
+w32_scan_exprs_list(es, i, n, fn_name, used_imp, str_map, str_list, cur_box, scan_box) @ ↑(U₀) := match ((i >= n) || (w32_vget_u0(scan_box, 0) != 0)) {
+  true => 0
+  false => {
+    w32_scan_expr(w32_vget_u0(es, i), fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+    w32_scan_exprs_list(es, (i + 1), n, fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+  }
+}
+
+w32_scan_stmts_list(stmts, i, n, fn_name, used_imp, str_map, str_list, cur_box, scan_box) @ ↑(U₀) := match ((i >= n) || (w32_vget_u0(scan_box, 0) != 0)) {
+  true => 0
+  false => {
+    st := w32_vget_u0(stmts, i)
+    match st {
+      WStLet(_, rhs) => w32_scan_expr(rhs, fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+      WStExpr(e) => w32_scan_expr(e, fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+    }
+    w32_scan_stmts_list(stmts, (i + 1), n, fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+  }
+}
+
+w32_scan_arms_list(arms, i, n, fn_name, used_imp, str_map, str_list, cur_box, scan_box) @ ↑(U₀) := match ((i >= n) || (w32_vget_u0(scan_box, 0) != 0)) {
+  true => 0
+  false => {
+    arm := w32_vget_u0(arms, i)
+    match arm {
+      WArm(_, body) => w32_scan_expr(body, fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+    }
+    w32_scan_arms_list(arms, (i + 1), n, fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+  }
+}
+
+w32_scan_expr(e, fn_name, used_imp, str_map, str_list, cur_box, scan_box) @ ↑(U₀) := match (w32_vget_u0(scan_box, 0) != 0) {
+  true => 0
+  false => match e {
+    WExStr(s) => {
+      w32_intern_string(s, str_map, str_list, cur_box)
+      0
+    }
+    WExArr(items) => w32_scan_exprs_list(items, 0, vec_len(items), fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+    WExUn(_, sub) => w32_scan_expr(sub, fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+    WExBin(_, l, r) => {
+      w32_scan_expr(l, fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+      w32_scan_expr(r, fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+    }
+    WExBlock(stmts) => w32_scan_stmts_list(stmts, 0, vec_len(stmts), fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+    WExMatch(scrut, arms) => {
+      w32_scan_expr(scrut, fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+      w32_scan_arms_list(arms, 0, vec_len(arms), fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+    }
+    WExCall(callee, args) => {
+      match w32_is_forbidden_raw_os_u0(callee) {
+        true => {
+          w32_vset_u0(scan_box, 0, 1)
+          w32_vset_u0(scan_box, 1, (((("ERR_CAP_LAW3_WASM_SANDBOX_FORBIDS_RAW_OS: function '" + fn_name) + "' invokes raw-OS/bare-metal capability '") + callee) + "'"))
+          0
+        }
+        false => {
+          hid := w32_host_import_id_u0(callee)
+          match (hid > 0) {
+            true => {
+              exp_ar := wasm_host_api_arity_u0(hid)
+              match (vec_len(args) != exp_ar) {
+                true => {
+                  w32_vset_u0(scan_box, 0, 1)
+                  w32_vset_u0(scan_box, 1, (((("host import '" + callee) + "' expects ") + int_to_str(exp_ar)) + " arguments"))
+                  0
+                }
+                false => {
+                  w32_vset_u0(used_imp, hid, 1)
+                  0
+                }
+              }
+            }
+            false => 0
+          }
+          w32_scan_exprs_list(args, 0, vec_len(args), fn_name, used_imp, str_map, str_list, cur_box, scan_box)
+        }
+      }
+    }
+    _ => 0
+  }
+}
+
+# ==============================================================================
+# 5. Internal Wasm32 Runtime Helper Bytecode Builders (`@ ↑(U₀)`)
+# ==============================================================================
+
+w32_encode_func_body(num_i64_locals, num_i32_locals, ops_bytes) @ ↑(U₀) := {
+  groups := vec_new()
+  match (num_i64_locals > 0) {
+    true => vec_push(groups, (wasm_uleb128(num_i64_locals) + w32_b1(126)))
+    false => 0
+  }
+  match (num_i32_locals > 0) {
+    true => vec_push(groups, (wasm_uleb128(num_i32_locals) + w32_b1(127)))
+    false => 0
+  }
+  locals_hdr := (wasm_uleb128(vec_len(groups)) + w32_join_bytes(groups))
+  body := ((locals_hdr + ops_bytes) + w32_b1(11))
+  (wasm_uleb128(str_len(body)) + body)
+}
+
+# Helper 0: $rt_alloc(req_bytes: i32) -> i32 (type 4)
+# Enforces heap region ceiling `wasm_abi_heap_limit_u0() == 524288` with Wasm `unreachable` trap!
+w32_build_rt_alloc_code() @ ↑(U₀) := {
+  c := vec_new()
+  # if (req_bytes < 0) unreachable
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(65, 0) + (w32_b1(72) + (w32_b2(4, 64) + w32_b2(0, 11))))))
+  # local 1 ($ptr) = global.get 0 ($heap_ptr)
+  vec_push(c, (w32_b2(35, 0) + w32_b2(33, 1)))
+  # local 2 ($next) = $ptr + ((req_bytes + 7) & -8)
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(32, 0) + ((w32_b1(65) + wasm_sleb128_i32(7)) + (w32_b1(106) + ((w32_b1(65) + wasm_sleb128_i32(-8)) + (w32_b1(113) + (w32_b1(106) + w32_b2(34, 2)))))))))
+  # if ($next >_u 524288) unreachable
+  vec_push(c, ((w32_b1(65) + wasm_sleb128_i32(wasm_abi_heap_limit_u0())) + (w32_b1(75) + (w32_b2(4, 64) + w32_b2(0, 11)))))
+  # global.set 0 ($next); return $ptr
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(36, 0) + w32_b2(32, 1))))
+  w32_encode_func_body(0, 2, w32_join_bytes(c))
+}
+
+# Helper 1: $rt_str_len(s: i64) -> i64 (type 6)
+w32_build_rt_str_len_code() @ ↑(U₀) := {
+  ops := (w32_b2(32, 0) + (w32_b1(167) + (w32_b3(40, 0, 0) + w32_b1(173))))
+  w32_encode_func_body(0, 0, ops)
+}
+
+# Helper 2: $rt_str_byte_at(s: i64, idx: i64) -> i64 (type 7)
+w32_build_rt_str_byte_at_code() @ ↑(U₀) := {
+  c := vec_new()
+  # local 2 ($p:i32) = wrap(s); local 3 ($i:i32) = wrap(idx); local 4 ($n:i32) = i32.load($p)
+  vec_push(c, (w32_b2(32, 0) + (w32_b1(167) + w32_b2(33, 2))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b1(167) + w32_b2(33, 3))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b3(40, 0, 0) + w32_b2(33, 4))))
+  # if (idx < 0 || idx >= extend_u($n)) return -1 else load8_u($p + 4 + $i)
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(66, 0) + w32_b1(83))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(32, 4) + (w32_b1(173) + (w32_b1(89) + w32_b1(114))))))
+  vec_push(c, (w32_b2(4, 126) + ((w32_b1(66) + wasm_sleb128_i64(-1)) + w32_b1(5))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(65, 4) + (w32_b1(106) + (w32_b2(32, 3) + (w32_b1(106) + (w32_b3(45, 0, 0) + (w32_b1(173) + w32_b1(11)))))))))
+  w32_encode_func_body(0, 3, w32_join_bytes(c))
+}
+
+# Helper 3: $rt_vec_new_cap(cap: i32) -> i64 (type 5)
+w32_build_rt_vec_new_cap_code(idx_alloc) @ ↑(U₀) := {
+  c := vec_new()
+  # local 1 ($hdr) = $rt_alloc(16)
+  vec_push(c, ((w32_b1(65) + wasm_sleb128_i32(16)) + ((w32_b1(16) + wasm_uleb128(idx_alloc)) + w32_b2(33, 1))))
+  # local 2 ($buf) = $rt_alloc(cap << 3)
+  vec_push(c, (w32_b2(32, 0) + (w32_b2(65, 3) + (w32_b1(116) + ((w32_b1(16) + wasm_uleb128(idx_alloc)) + w32_b2(33, 2))))))
+  # store len=0, cap=cap, data=$buf
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(65, 0) + w32_b3(54, 0, 0))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(65, 4) + (w32_b1(106) + (w32_b2(32, 0) + w32_b3(54, 0, 0))))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(65, 8) + (w32_b1(106) + (w32_b2(32, 2) + w32_b3(54, 0, 0))))))
+  vec_push(c, (w32_b2(32, 1) + w32_b1(173)))
+  w32_encode_func_body(0, 2, w32_join_bytes(c))
+}
+
+# Helper 4: $rt_vec_len(v: i64) -> i64 (type 6)
+w32_build_rt_vec_len_code() @ ↑(U₀) := {
+  ops := (w32_b2(32, 0) + (w32_b1(167) + (w32_b3(40, 0, 0) + w32_b1(172))))
+  w32_encode_func_body(0, 0, ops)
+}
+
+# Helper 5: $rt_vec_get(v: i64, idx: i64) -> i64 (type 7)
+w32_build_rt_vec_get_code() @ ↑(U₀) := {
+  c := vec_new()
+  vec_push(c, (w32_b2(32, 0) + (w32_b1(167) + w32_b2(33, 2))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b1(167) + w32_b2(33, 3))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b3(40, 0, 0) + w32_b2(33, 4))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(66, 0) + w32_b1(83))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(32, 4) + (w32_b1(172) + (w32_b1(89) + w32_b1(114))))))
+  vec_push(c, (w32_b2(4, 126) + (w32_b2(66, 0) + w32_b1(5))))
+  # i64.load(i32.load($hdr + 8) + ($i << 3))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(65, 8) + (w32_b1(106) + w32_b3(40, 0, 0)))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(65, 3) + (w32_b1(116) + (w32_b1(106) + (w32_b3(41, 0, 0) + w32_b1(11)))))))
+  w32_encode_func_body(0, 3, w32_join_bytes(c))
+}
+
+# Helper 6: $rt_vec_set(v: i64, idx: i64, val: i64) -> i64 (type 8)
+w32_build_rt_vec_set_code() @ ↑(U₀) := {
+  c := vec_new()
+  vec_push(c, (w32_b2(32, 0) + (w32_b1(167) + w32_b2(33, 3))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b1(167) + w32_b2(33, 4))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b3(40, 0, 0) + w32_b2(33, 5))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(66, 0) + w32_b1(83))))
+  vec_push(c, (w32_b2(32, 1) + (w32_b2(32, 5) + (w32_b1(172) + (w32_b1(89) + w32_b1(114))))))
+  vec_push(c, (w32_b2(4, 126) + (w32_b2(66, 0) + w32_b1(5))))
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(65, 8) + (w32_b1(106) + w32_b3(40, 0, 0)))))
+  vec_push(c, (w32_b2(32, 4) + (w32_b2(65, 3) + (w32_b1(116) + (w32_b1(106) + (w32_b2(32, 2) + w32_b3(55, 0, 0)))))))
+  vec_push(c, (w32_b2(32, 2) + w32_b1(11)))
+  w32_encode_func_body(0, 3, w32_join_bytes(c))
+}
+
+# Helper 7: $rt_vec_push(v: i64, val: i64) -> i64 (type 7)
+w32_build_rt_vec_push_code(idx_alloc) @ ↑(U₀) := {
+  c := vec_new()
+  # local 2=$hdr, 3=$len, 4=$cap, 5=$buf, 6=$nbuf, 7=$k
+  vec_push(c, (w32_b2(32, 0) + (w32_b1(167) + w32_b2(33, 2))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b3(40, 0, 0) + w32_b2(33, 3))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(65, 4) + (w32_b1(106) + (w32_b3(40, 0, 0) + w32_b2(33, 4))))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(65, 8) + (w32_b1(106) + (w32_b3(40, 0, 0) + w32_b2(33, 5))))))
+  # if ($len >= $cap) { grow }
+  vec_push(c, (w32_b2(32, 3) + (w32_b2(32, 4) + (w32_b1(78) + w32_b2(4, 64)))))
+  vec_push(c, (w32_b2(32, 4) + (w32_b2(65, 1) + (w32_b1(116) + (w32_b2(65, 4) + (w32_b1(106) + w32_b2(33, 4)))))))
+  vec_push(c, (w32_b2(32, 4) + (w32_b2(65, 3) + (w32_b1(116) + ((w32_b1(16) + wasm_uleb128(idx_alloc)) + w32_b2(33, 6))))))
+  vec_push(c, (w32_b2(65, 0) + w32_b2(33, 7)))
+  # block void { loop void { br_if 1 ($k >= $len); store(nbuf + k*8, load(buf + k*8)); k++; br 0 } }
+  vec_push(c, (w32_b2(2, 64) + w32_b2(3, 64)))
+  vec_push(c, (w32_b2(32, 7) + (w32_b2(32, 3) + (w32_b1(78) + w32_b2(13, 1)))))
+  vec_push(c, (w32_b2(32, 6) + (w32_b2(32, 7) + (w32_b2(65, 3) + (w32_b1(116) + w32_b1(106))))))
+  vec_push(c, (w32_b2(32, 5) + (w32_b2(32, 7) + (w32_b2(65, 3) + (w32_b1(116) + (w32_b1(106) + w32_b3(41, 0, 0)))))))
+  vec_push(c, w32_b3(55, 0, 0))
+  vec_push(c, (w32_b2(32, 7) + (w32_b2(65, 1) + (w32_b1(106) + w32_b2(33, 7)))))
+  vec_push(c, (w32_b2(12, 0) + w32_b2(11, 11)))
+  # update cap and data_ptr
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(65, 4) + (w32_b1(106) + (w32_b2(32, 4) + w32_b3(54, 0, 0))))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(65, 8) + (w32_b1(106) + (w32_b2(32, 6) + w32_b3(54, 0, 0))))))
+  vec_push(c, (w32_b2(32, 6) + (w32_b2(33, 5) + w32_b1(11))))
+  # store val at $buf + ($len << 3); store ($len + 1) at $hdr; return $v
+  vec_push(c, (w32_b2(32, 5) + (w32_b2(32, 3) + (w32_b2(65, 3) + (w32_b1(116) + (w32_b1(106) + (w32_b2(32, 1) + w32_b3(55, 0, 0))))))))
+  vec_push(c, (w32_b2(32, 2) + (w32_b2(32, 3) + (w32_b2(65, 1) + (w32_b1(106) + w32_b3(54, 0, 0))))))
+  vec_push(c, w32_b2(32, 0))
+  w32_encode_func_body(0, 6, w32_join_bytes(c))
+}
+
+# ==============================================================================
+# 6. Function Body Lowering to W3C WebAssembly 1.0 Bytecode (`@ U₀` + `@ ↑(U₀)`)
+# ==============================================================================
+# Codegen context `cg`:
+#   [0] = ctor_map       (cname -> [ctor_id, arity])
+#   [1] = fn_idx_map     (fname -> wasm_func_idx)
+#   [2] = fn_arity_map   (fname -> arity)
+#   [3] = imp_idx_map    (api_id 1..5 -> wasm_func_idx)
+#   [4] = rt_base_idx    (wasm_func_idx of $rt_alloc)
+#   [5] = str_map        (string_lit -> data_offset)
+#   [6] = scopes_vec     (stack of map(var_name -> local_idx))
+#   [7] = next_local_box ([next_local_idx, arity])
+#   [8] = err_box        ([has_err_int, err_msg])
+
+w32_cg_fail(cg, msg) @ ↑(U₀) := {
+  eb := w32_vget_u0(cg, 8)
+  match (w32_vget_u0(eb, 0) == 0) {
+    true => {
+      w32_vset_u0(eb, 0, 1)
+      w32_vset_u0(eb, 1, msg)
+      0
+    }
+    false => 0
+  }
+}
+
+w32_cg_has_err_u0(cg) @ U₀ := (w32_vget_u0(w32_vget_u0(cg, 8), 0) != 0)
+
+w32_cg_alloc_local_u0(cg) @ U₀ := {
+  lb := w32_vget_u0(cg, 7)
+  idx := w32_vget_u0(lb, 0)
+  w32_vset_u0(lb, 0, (idx + 1))
+  idx
+}
+
+w32_cg_lookup_local_loop_u0(scopes, depth, name) @ U₀ := match (depth <= 0) {
+  true => -1
+  false => {
+    sc := w32_vget_u0(scopes, (depth - 1))
+    match map_has(sc, name) {
+      true => map_get(sc, name)
+      false => w32_cg_lookup_local_loop_u0(scopes, (depth - 1), name)
+    }
+  }
+}
+
+w32_cg_lookup_local_u0(cg, name) @ U₀ := {
+  scopes := w32_vget_u0(cg, 6)
+  w32_cg_lookup_local_loop_u0(scopes, vec_len(scopes), name)
+}
+
+w32_cg_bind_in_top_scope(cg, name) @ ↑(U₀) := {
+  scopes := w32_vget_u0(cg, 6)
+  top_sc := w32_vget_u0(scopes, (vec_len(scopes) - 1))
+  match map_has(top_sc, name) {
+    true => map_get(top_sc, name)
+    false => {
+      idx := w32_cg_alloc_local_u0(cg)
+      map_set(top_sc, name, idx)
+      idx
+    }
+  }
+}
+
+w32_cg_push_scope(cg) @ ↑(U₀) := {
+  vec_push(w32_vget_u0(cg, 6), map_new())
+  0
+}
+
+w32_cg_pop_scope(cg) @ ↑(U₀) := {
+  vec_pop(w32_vget_u0(cg, 6))
+  0
+}
+
+w32_op_local_get(idx) @ ↑(U₀) := (w32_b1(32) + wasm_uleb128(idx))
+w32_op_local_set(idx) @ ↑(U₀) := (w32_b1(33) + wasm_uleb128(idx))
+w32_op_local_tee(idx) @ ↑(U₀) := (w32_b1(34) + wasm_uleb128(idx))
+w32_op_i64_const(n) @ ↑(U₀) := (w32_b1(66) + wasm_sleb128_i64(n))
+w32_op_i32_const(n) @ ↑(U₀) := (w32_b1(65) + wasm_sleb128_i32(n))
+w32_op_call(fidx) @ ↑(U₀) := (w32_b1(16) + wasm_uleb128(fidx))
+
+w32_emit_adt_alloc(cg, ctor_id, args, out) @ ↑(U₀) := {
+  k := vec_len(args)
+  rt_alloc := w32_vget_u0(cg, 4)
+  t_aptr := w32_cg_alloc_local_u0(cg)
+  vec_push(out, w32_op_i32_const((8 + (8 * k))))
+  vec_push(out, w32_op_call(rt_alloc))
+  vec_push(out, w32_b1(173))
+  vec_push(out, w32_op_local_tee(t_aptr))
+  vec_push(out, w32_b1(167))
+  vec_push(out, w32_op_i64_const(ctor_id))
+  vec_push(out, w32_b3(55, 0, 0))
+  w32_emit_adt_fields_loop(cg, t_aptr, args, 0, k, out)
+  vec_push(out, w32_op_local_get(t_aptr))
+  0
+}
+
+w32_emit_adt_fields_loop(cg, t_aptr, args, j, k, out) @ ↑(U₀) := match ((j >= k) || w32_cg_has_err_u0(cg)) {
+  true => 0
+  false => {
+    vec_push(out, w32_op_local_get(t_aptr))
+    vec_push(out, w32_b1(167))
+    vec_push(out, w32_op_i32_const((8 + (8 * j))))
+    vec_push(out, w32_b1(106))
+    w32_emit_expr(cg, w32_vget_u0(args, j), out)
+    vec_push(out, w32_b3(55, 0, 0))
+    w32_emit_adt_fields_loop(cg, t_aptr, args, (j + 1), k, out)
+  }
+}
+
+w32_emit_arr_items_loop(cg, t_vec, items, j, k, idx_push, out) @ ↑(U₀) := match ((j >= k) || w32_cg_has_err_u0(cg)) {
+  true => 0
+  false => {
+    vec_push(out, w32_op_local_get(t_vec))
+    w32_emit_expr(cg, w32_vget_u0(items, j), out)
+    vec_push(out, w32_op_call(idx_push))
+    vec_push(out, w32_b1(26))
+    w32_emit_arr_items_loop(cg, t_vec, items, (j + 1), k, idx_push, out)
+  }
+}
+
+w32_emit_block_stmts_loop(cg, stmts, i, n, out) @ ↑(U₀) := match (i >= n) {
+  true => {
+    vec_push(out, w32_op_i64_const(0))
+    0
+  }
+  false => {
+    is_last := ((i + 1) == n)
+    st := w32_vget_u0(stmts, i)
+    match st {
+      WStLet(vname, rhs) => {
+        w32_emit_expr(cg, rhs, out)
+        existing := w32_cg_lookup_local_u0(cg, vname)
+        lidx := match (existing >= 0) {
+          true => existing
+          false => w32_cg_bind_in_top_scope(cg, vname)
+        }
+        match is_last {
+          true => {
+            vec_push(out, w32_op_local_tee(lidx))
+            0
+          }
+          false => {
+            vec_push(out, w32_op_local_set(lidx))
+            w32_emit_block_stmts_loop(cg, stmts, (i + 1), n, out)
+          }
+        }
+      }
+      WStExpr(e) => {
+        w32_emit_expr(cg, e, out)
+        match is_last {
+          true => 0
+          false => {
+            vec_push(out, w32_b1(26))
+            w32_emit_block_stmts_loop(cg, stmts, (i + 1), n, out)
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_bind_ctor_fields_loop(cg, t_scrut, binders, j, arity, out) @ ↑(U₀) := match (j >= arity) {
+  true => 0
+  false => {
+    bnm := w32_vget_u0(binders, j)
+    match (bnm == "_") {
+      true => 0
+      false => {
+        bidx := w32_cg_bind_in_top_scope(cg, bnm)
+        vec_push(out, w32_op_local_get(t_scrut))
+        vec_push(out, w32_b1(167))
+        vec_push(out, w32_op_i32_const((8 + (8 * j))))
+        vec_push(out, w32_b1(106))
+        vec_push(out, w32_b3(41, 0, 0))
+        vec_push(out, w32_op_local_set(bidx))
+        0
+      }
+    }
+    w32_bind_ctor_fields_loop(cg, t_scrut, binders, (j + 1), arity, out)
+  }
+}
+
+w32_emit_ctor_arm(cg, t_scrut, cname, binders, body, arms, idx, m, out) @ ↑(U₀) := {
+  cmap := w32_vget_u0(cg, 0)
+  match !map_has(cmap, cname) {
+    true => w32_cg_fail(cg, ("unknown enum constructor '" + (cname + "' in match pattern")))
+    false => {
+      meta := map_get(cmap, cname)
+      cid := w32_vget_u0(meta, 0)
+      ar := w32_vget_u0(meta, 1)
+      match (vec_len(binders) != ar) {
+        true => w32_cg_fail(cg, (((("constructor '" + cname) + "' expects ") + int_to_str(ar)) + " binders"))
+        false => {
+          # Safe tag probe: ($scrut >= 64) ? (i64.load($scrut) == cid) : 0
+          vec_push(out, w32_op_local_get(t_scrut))
+          vec_push(out, w32_op_i64_const(64))
+          vec_push(out, w32_b1(89))
+          vec_push(out, w32_b2(4, 127))
+          vec_push(out, w32_op_local_get(t_scrut))
+          vec_push(out, w32_b1(167))
+          vec_push(out, w32_b3(41, 0, 0))
+          vec_push(out, w32_op_i64_const(cid))
+          vec_push(out, w32_b1(81))
+          vec_push(out, w32_b1(5))
+          vec_push(out, w32_b2(65, 0))
+          vec_push(out, w32_b1(11))
+          # Branch on ctor match
+          vec_push(out, w32_b2(4, 126))
+          w32_cg_push_scope(cg)
+          w32_bind_ctor_fields_loop(cg, t_scrut, binders, 0, ar, out)
+          w32_emit_expr(cg, body, out)
+          w32_cg_pop_scope(cg)
+          vec_push(out, w32_b1(5))
+          w32_emit_match_arms_loop(cg, t_scrut, arms, (idx + 1), m, out)
+          vec_push(out, w32_b1(11))
+          0
+        }
+      }
+    }
+  }
+}
+
+w32_emit_match_arms_loop(cg, t_scrut, arms, idx, m, out) @ ↑(U₀) := match ((idx >= m) || w32_cg_has_err_u0(cg)) {
+  true => {
+    vec_push(out, w32_op_i64_const(0))
+    0
+  }
+  false => {
+    arm := w32_vget_u0(arms, idx)
+    match arm {
+      WArm(pat, body) => match pat {
+        WPatWild => w32_emit_expr(cg, body, out)
+        WPatBool(bv) => {
+          vec_push(out, w32_op_local_get(t_scrut))
+          match bv {
+            true => {
+              vec_push(out, w32_op_i64_const(0))
+              vec_push(out, w32_b1(82))
+            }
+            false => vec_push(out, w32_b1(80))
+          }
+          vec_push(out, w32_b2(4, 126))
+          w32_emit_expr(cg, body, out)
+          vec_push(out, w32_b1(5))
+          w32_emit_match_arms_loop(cg, t_scrut, arms, (idx + 1), m, out)
+          vec_push(out, w32_b1(11))
+          0
+        }
+        WPatInt(iv) => {
+          vec_push(out, w32_op_local_get(t_scrut))
+          vec_push(out, w32_op_i64_const(iv))
+          vec_push(out, w32_b1(81))
+          vec_push(out, w32_b2(4, 126))
+          w32_emit_expr(cg, body, out)
+          vec_push(out, w32_b1(5))
+          w32_emit_match_arms_loop(cg, t_scrut, arms, (idx + 1), m, out)
+          vec_push(out, w32_b1(11))
+          0
+        }
+        WPatIdentOrCtor0(nm) => {
+          cmap := w32_vget_u0(cg, 0)
+          match map_has(cmap, nm) {
+            true => w32_emit_ctor_arm(cg, t_scrut, nm, vec_new(), body, arms, idx, m, out)
+            false => {
+              w32_cg_push_scope(cg)
+              bidx := w32_cg_bind_in_top_scope(cg, nm)
+              vec_push(out, w32_op_local_get(t_scrut))
+              vec_push(out, w32_op_local_set(bidx))
+              w32_emit_expr(cg, body, out)
+              w32_cg_pop_scope(cg)
+              0
+            }
+          }
+        }
+        WPatCtorArgs(cnm, bs) => w32_emit_ctor_arm(cg, t_scrut, cnm, bs, body, arms, idx, m, out)
+      }
+    }
+  }
+}
+
+w32_emit_args_i64_loop(cg, args, i, n, out) @ ↑(U₀) := match ((i >= n) || w32_cg_has_err_u0(cg)) {
+  true => 0
+  false => {
+    w32_emit_expr(cg, w32_vget_u0(args, i), out)
+    w32_emit_args_i64_loop(cg, args, (i + 1), n, out)
+  }
+}
+
+w32_emit_args_i32_loop(cg, args, i, n, out) @ ↑(U₀) := match ((i >= n) || w32_cg_has_err_u0(cg)) {
+  true => 0
+  false => {
+    w32_emit_expr(cg, w32_vget_u0(args, i), out)
+    vec_push(out, w32_b1(167))
+    w32_emit_args_i32_loop(cg, args, (i + 1), n, out)
+  }
+}
+
+w32_check_arity(cg, nm, args, expected) @ ↑(U₀) := match (vec_len(args) == expected) {
+  true => true
+  false => {
+    w32_cg_fail(cg, (((("intrinsic '" + nm) + "' expects ") + int_to_str(expected)) + " argument(s)"))
+    false
+  }
+}
+
+w32_emit_f64_binop(cg, nm, args, fop_byte, is_cmp, out) @ ↑(U₀) := match w32_check_arity(cg, nm, args, 2) {
+  false => 0
+  true => {
+    w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+    vec_push(out, w32_b1(191))
+    w32_emit_expr(cg, w32_vget_u0(args, 1), out)
+    vec_push(out, w32_b1(191))
+    vec_push(out, w32_b1(fop_byte))
+    match is_cmp {
+      true => vec_push(out, w32_b1(173))
+      false => vec_push(out, w32_b1(189))
+    }
+    0
+  }
+}
+
+w32_emit_f64_unop(cg, nm, args, fop_byte, out) @ ↑(U₀) := match w32_check_arity(cg, nm, args, 1) {
+  false => 0
+  true => {
+    w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+    vec_push(out, w32_b1(191))
+    vec_push(out, w32_b1(fop_byte))
+    vec_push(out, w32_b1(189))
+    0
+  }
+}
+
+w32_emit_i64_bin_intrinsic(cg, nm, args, iop_byte, out) @ ↑(U₀) := match w32_check_arity(cg, nm, args, 2) {
+  false => 0
+  true => {
+    w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+    w32_emit_expr(cg, w32_vget_u0(args, 1), out)
+    vec_push(out, w32_b1(iop_byte))
+    0
+  }
+}
+
+w32_try_emit_builtin_call(cg, callee, args, out) @ ↑(U₀) := {
+  rt_base := w32_vget_u0(cg, 4)
+  # 1. IEEE-754 Float64 hardware intrinsics
+  match ((callee == "__f_from_i") || (callee == "fl_from_int")) {
+    true => {
+      match w32_check_arity(cg, callee, args, 1) {
+        true => {
+          w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+          vec_push(out, w32_b2(185, 189))
+          0
+        }
+        false => 0
+      }
+      true
+    }
+    false => match (callee == "__f_to_i") {
+      true => {
+        match w32_check_arity(cg, callee, args, 1) {
+          true => {
+            w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+            vec_push(out, w32_b2(191, 176))
+            0
+          }
+          false => 0
+        }
+        true
+      }
+      false => match (callee == "__f_add") {
+        true => {
+          w32_emit_f64_binop(cg, callee, args, 160, false, out)
+          true
+        }
+        false => match (callee == "__f_sub") {
+          true => {
+            w32_emit_f64_binop(cg, callee, args, 161, false, out)
+            true
+          }
+          false => match (callee == "__f_mul") {
+            true => {
+              w32_emit_f64_binop(cg, callee, args, 162, false, out)
+              true
+            }
+            false => match (callee == "__f_div") {
+              true => {
+                w32_emit_f64_binop(cg, callee, args, 163, false, out)
+                true
+              }
+              false => match ((callee == "__f_sqrt") || (callee == "fl_sqrt")) {
+                true => {
+                  w32_emit_f64_unop(cg, callee, args, 159, out)
+                  true
+                }
+                false => match ((callee == "__f_abs") || (callee == "fl_abs")) {
+                  true => {
+                    w32_emit_f64_unop(cg, callee, args, 153, out)
+                    true
+                  }
+                  false => match (callee == "__f_neg") {
+                    true => {
+                      w32_emit_f64_unop(cg, callee, args, 154, out)
+                      true
+                    }
+                    false => match (callee == "__f_eq") {
+                      true => {
+                        w32_emit_f64_binop(cg, callee, args, 97, true, out)
+                        true
+                      }
+                      false => match (callee == "__f_lt") {
+                        true => {
+                          w32_emit_f64_binop(cg, callee, args, 99, true, out)
+                          true
+                        }
+                        false => match (callee == "__f_gt") {
+                          true => {
+                            w32_emit_f64_binop(cg, callee, args, 100, true, out)
+                            true
+                          }
+                          false => match (callee == "__f_le") {
+                            true => {
+                              w32_emit_f64_binop(cg, callee, args, 101, true, out)
+                              true
+                            }
+                            false => match (callee == "__f_ge") {
+                              true => {
+                                w32_emit_f64_binop(cg, callee, args, 102, true, out)
+                                true
+                              }
+                              false => w32_try_emit_builtin_mem_vec(cg, callee, args, rt_base, out)
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_try_emit_builtin_mem_vec(cg, callee, args, rt_base, out) @ ↑(U₀) := {
+  # 2. Bitwise i64 / u64 intrinsics
+  match ((callee == "u64_band") || (callee == "__i_and")) {
+    true => {
+      w32_emit_i64_bin_intrinsic(cg, callee, args, 131, out)
+      true
+    }
+    false => match ((callee == "u64_bor") || (callee == "__i_or")) {
+      true => {
+        w32_emit_i64_bin_intrinsic(cg, callee, args, 132, out)
+        true
+      }
+      false => match ((callee == "u64_bxor") || (callee == "__i_xor")) {
+        true => {
+          w32_emit_i64_bin_intrinsic(cg, callee, args, 133, out)
+          true
+        }
+        false => match ((callee == "u64_shl") || (callee == "__i_shl")) {
+          true => {
+            w32_emit_i64_bin_intrinsic(cg, callee, args, 134, out)
+            true
+          }
+          false => match ((callee == "u64_shr") || (callee == "__i_ushr")) {
+            true => {
+              w32_emit_i64_bin_intrinsic(cg, callee, args, 136, out)
+              true
+            }
+            false => match (callee == "__i_shr") {
+              true => {
+                w32_emit_i64_bin_intrinsic(cg, callee, args, 135, out)
+                true
+              }
+              false => w32_try_emit_builtin_linear_mem(cg, callee, args, rt_base, out)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_try_emit_builtin_linear_mem(cg, callee, args, rt_base, out) @ ↑(U₀) := {
+  # 3. Linear memory load/store, bump alloc, strings, vectors, and ring-buffer globals
+  match (callee == "wasm_rt_alloc") {
+    true => {
+      match w32_check_arity(cg, callee, args, 1) {
+        true => {
+          w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+          vec_push(out, w32_b1(167))
+          vec_push(out, w32_op_call(rt_base))
+          vec_push(out, w32_b1(173))
+          0
+        }
+        false => 0
+      }
+      true
+    }
+    false => match (callee == "str_len") {
+      true => {
+        match w32_check_arity(cg, callee, args, 1) {
+          true => {
+            w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+            vec_push(out, w32_op_call((rt_base + 1)))
+            0
+          }
+          false => 0
+        }
+        true
+      }
+      false => match (callee == "str_byte_at") {
+        true => {
+          match w32_check_arity(cg, callee, args, 2) {
+            true => {
+              w32_emit_args_i64_loop(cg, args, 0, 2, out)
+              vec_push(out, w32_op_call((rt_base + 2)))
+              0
+            }
+            false => 0
+          }
+          true
+        }
+        false => match (callee == "str_data_ptr") {
+          true => {
+            match w32_check_arity(cg, callee, args, 1) {
+              true => {
+                w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+                vec_push(out, w32_op_i64_const(4))
+                vec_push(out, w32_b1(124))
+                0
+              }
+              false => 0
+            }
+            true
+          }
+          false => match (callee == "vec_new") {
+            true => {
+              match w32_check_arity(cg, callee, args, 0) {
+                true => {
+                  vec_push(out, w32_op_i32_const(8))
+                  vec_push(out, w32_op_call((rt_base + 3)))
+                  0
+                }
+                false => 0
+              }
+              true
+            }
+            false => match (callee == "vec_len") {
+              true => {
+                match w32_check_arity(cg, callee, args, 1) {
+                  true => {
+                    w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+                    vec_push(out, w32_op_call((rt_base + 4)))
+                    0
+                  }
+                  false => 0
+                }
+                true
+              }
+              false => match (callee == "vec_get") {
+                true => {
+                  match w32_check_arity(cg, callee, args, 2) {
+                    true => {
+                      w32_emit_args_i64_loop(cg, args, 0, 2, out)
+                      vec_push(out, w32_op_call((rt_base + 5)))
+                      0
+                    }
+                    false => 0
+                  }
+                  true
+                }
+                false => match (callee == "vec_set") {
+                  true => {
+                    match w32_check_arity(cg, callee, args, 3) {
+                      true => {
+                        w32_emit_args_i64_loop(cg, args, 0, 3, out)
+                        vec_push(out, w32_op_call((rt_base + 6)))
+                        0
+                      }
+                      false => 0
+                    }
+                    true
+                  }
+                  false => match (callee == "vec_push") {
+                    true => {
+                      match w32_check_arity(cg, callee, args, 2) {
+                        true => {
+                          w32_emit_args_i64_loop(cg, args, 0, 2, out)
+                          vec_push(out, w32_op_call((rt_base + 7)))
+                          0
+                        }
+                        false => 0
+                      }
+                      true
+                    }
+                    false => w32_try_emit_raw_mem_ops(cg, callee, args, out)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_try_emit_raw_mem_ops(cg, callee, args, out) @ ↑(U₀) := {
+  match ((callee == "wasm_mem_st_u8") || (callee == "__st8")) {
+    true => {
+      match w32_check_arity(cg, callee, args, 2) {
+        true => {
+          w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+          vec_push(out, w32_b1(167))
+          w32_emit_expr(cg, w32_vget_u0(args, 1), out)
+          vec_push(out, w32_b1(167))
+          vec_push(out, w32_b3(58, 0, 0))
+          vec_push(out, w32_op_i64_const(0))
+          0
+        }
+        false => 0
+      }
+      true
+    }
+    false => match ((callee == "wasm_mem_ld_u8") || (callee == "__ld8")) {
+      true => {
+        match w32_check_arity(cg, callee, args, 1) {
+          true => {
+            w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+            vec_push(out, w32_b1(167))
+            vec_push(out, w32_b3(45, 0, 0))
+            vec_push(out, w32_b1(173))
+            0
+          }
+          false => 0
+        }
+        true
+      }
+      false => match (callee == "wasm_mem_st_i32") {
+        true => {
+          match w32_check_arity(cg, callee, args, 2) {
+            true => {
+              w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+              vec_push(out, w32_b1(167))
+              w32_emit_expr(cg, w32_vget_u0(args, 1), out)
+              vec_push(out, w32_b1(167))
+              vec_push(out, w32_b3(54, 0, 0))
+              vec_push(out, w32_op_i64_const(0))
+              0
+            }
+            false => 0
+          }
+          true
+        }
+        false => match (callee == "wasm_mem_ld_i32") {
+          true => {
+            match w32_check_arity(cg, callee, args, 1) {
+              true => {
+                w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+                vec_push(out, w32_b1(167))
+                vec_push(out, w32_b3(40, 0, 0))
+                vec_push(out, w32_b1(172))
+                0
+              }
+              false => 0
+            }
+            true
+          }
+          false => match ((callee == "wasm_mem_st_i64") || (callee == "__st64")) {
+            true => {
+              match w32_check_arity(cg, callee, args, 2) {
+                true => {
+                  w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+                  vec_push(out, w32_b1(167))
+                  w32_emit_expr(cg, w32_vget_u0(args, 1), out)
+                  vec_push(out, w32_b3(55, 0, 0))
+                  vec_push(out, w32_op_i64_const(0))
+                  0
+                }
+                false => 0
+              }
+              true
+            }
+            false => match ((callee == "wasm_mem_ld_i64") || (callee == "__ld64")) {
+              true => {
+                match w32_check_arity(cg, callee, args, 1) {
+                  true => {
+                    w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+                    vec_push(out, w32_b1(167))
+                    vec_push(out, w32_b3(41, 0, 0))
+                    0
+                  }
+                  false => 0
+                }
+                true
+              }
+              false => match (callee == "wasm_mem_st_f32") {
+                true => {
+                  match w32_check_arity(cg, callee, args, 2) {
+                    true => {
+                      w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+                      vec_push(out, w32_b1(167))
+                      w32_emit_expr(cg, w32_vget_u0(args, 1), out)
+                      vec_push(out, w32_b2(191, 182))
+                      vec_push(out, w32_b3(56, 0, 0))
+                      vec_push(out, w32_op_i64_const(0))
+                      0
+                    }
+                    false => 0
+                  }
+                  true
+                }
+                false => match (callee == "wasm_mem_ld_f32") {
+                  true => {
+                    match w32_check_arity(cg, callee, args, 1) {
+                      true => {
+                        w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+                        vec_push(out, w32_b1(167))
+                        vec_push(out, w32_b3(42, 0, 0))
+                        vec_push(out, w32_b2(187, 189))
+                        0
+                      }
+                      false => 0
+                    }
+                    true
+                  }
+                  false => match (callee == "wasm_mem_st_f64") {
+                    true => {
+                      match w32_check_arity(cg, callee, args, 2) {
+                        true => {
+                          w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+                          vec_push(out, w32_b1(167))
+                          w32_emit_expr(cg, w32_vget_u0(args, 1), out)
+                          vec_push(out, w32_b1(191))
+                          vec_push(out, w32_b3(57, 0, 0))
+                          vec_push(out, w32_op_i64_const(0))
+                          0
+                        }
+                        false => 0
+                      }
+                      true
+                    }
+                    false => match (callee == "wasm_mem_ld_f64") {
+                      true => {
+                        match w32_check_arity(cg, callee, args, 1) {
+                          true => {
+                            w32_emit_expr(cg, w32_vget_u0(args, 0), out)
+                            vec_push(out, w32_b1(167))
+                            vec_push(out, w32_b3(43, 0, 0))
+                            vec_push(out, w32_b1(189))
+                            0
+                          }
+                          false => 0
+                        }
+                        true
+                      }
+                      false => w32_try_emit_region_globals(cg, callee, args, out)
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_try_emit_region_globals(cg, callee, args, out) @ ↑(U₀) := {
+  gidx := match (callee == "wasm_heap_ptr") {
+    true => 0
+    false => match (callee == "wasm_surface_base") {
+      true => 1
+      false => match (callee == "wasm_input_base") {
+        true => 2
+        false => match (callee == "wasm_audio_base") {
+          true => 3
+          false => match (callee == "wasm_camera_base") {
+            true => 4
+            false => match (callee == "wasm_socket_base") {
+              true => 5
+              false => -1
+            }
+          }
+        }
+      }
+    }
+  }
+  match (gidx < 0) {
+    true => false
+    false => {
+      match w32_check_arity(cg, callee, args, 0) {
+        true => {
+          vec_push(out, w32_b3(35, gidx, 173))
+          0
+        }
+        false => 0
+      }
+      true
+    }
+  }
+}
+
+w32_emit_expr(cg, expr, out) @ ↑(U₀) := match w32_cg_has_err_u0(cg) {
+  true => 0
+  false => match expr {
+    WExInt(iv) => {
+      vec_push(out, w32_op_i64_const(iv))
+      0
+    }
+    WExFloat(ftxt) => {
+      fv := str_to_float(ftxt)
+      vec_push(out, ((w32_b1(68) + wasm_f64_le8(fv)) + w32_b1(189)))
+      0
+    }
+    WExBool(bv) => {
+      vec_push(out, w32_op_i64_const(match bv {
+        true => 1
+        false => 0
+      }))
+      0
+    }
+    WExStr(stxt) => {
+      smap := w32_vget_u0(cg, 5)
+      off := map_get(smap, stxt)
+      vec_push(out, w32_op_i64_const(off))
+      0
+    }
+    WExVar(nm) => {
+      lidx := w32_cg_lookup_local_u0(cg, nm)
+      match (lidx >= 0) {
+        true => {
+          vec_push(out, w32_op_local_get(lidx))
+          0
+        }
+        false => {
+          cmap := w32_vget_u0(cg, 0)
+          match map_has(cmap, nm) {
+            true => {
+              meta := map_get(cmap, nm)
+              match (w32_vget_u0(meta, 1) != 0) {
+                true => w32_cg_fail(cg, (("constructor '" + nm) + "' requires arguments"))
+                false => w32_emit_adt_alloc(cg, w32_vget_u0(meta, 0), vec_new(), out)
+              }
+            }
+            false => w32_cg_fail(cg, (("unbound variable '" + nm) + "'"))
+          }
+        }
+      }
+    }
+    WExArr(items) => {
+      k := vec_len(items)
+      init_cap := match (k > 4) {
+        true => k
+        false => 4
+      }
+      rt_base := w32_vget_u0(cg, 4)
+      t_vec := w32_cg_alloc_local_u0(cg)
+      vec_push(out, w32_op_i32_const(init_cap))
+      vec_push(out, w32_op_call((rt_base + 3)))
+      vec_push(out, w32_op_local_set(t_vec))
+      w32_emit_arr_items_loop(cg, t_vec, items, 0, k, (rt_base + 7), out)
+      vec_push(out, w32_op_local_get(t_vec))
+      0
+    }
+    WExUn(op, sub) => match (op == "!") {
+      true => {
+        w32_emit_expr(cg, sub, out)
+        vec_push(out, w32_b2(80, 173))
+        0
+      }
+      false => {
+        vec_push(out, w32_op_i64_const(0))
+        w32_emit_expr(cg, sub, out)
+        vec_push(out, w32_b1(125))
+        0
+      }
+    }
+    WExBin(op, lhs, rhs) => match (op == "&&") {
+      true => {
+        w32_emit_expr(cg, lhs, out)
+        vec_push(out, (w32_op_i64_const(0) + (w32_b1(82) + w32_b2(4, 126))))
+        w32_emit_expr(cg, rhs, out)
+        vec_push(out, (w32_op_i64_const(0) + (w32_b2(82, 173) + (w32_b1(5) + (w32_op_i64_const(0) + w32_b1(11))))))
+        0
+      }
+      false => match (op == "||") {
+        true => {
+          w32_emit_expr(cg, lhs, out)
+          vec_push(out, (w32_op_i64_const(0) + (w32_b1(82) + w32_b2(4, 126))))
+          vec_push(out, (w32_op_i64_const(1) + w32_b1(5)))
+          w32_emit_expr(cg, rhs, out)
+          vec_push(out, (w32_op_i64_const(0) + (w32_b2(82, 173) + w32_b1(11))))
+          0
+        }
+        false => {
+          w32_emit_expr(cg, lhs, out)
+          w32_emit_expr(cg, rhs, out)
+          op_bytes := match (op == "+") {
+            true => w32_b1(124)
+            false => match (op == "-") {
+              true => w32_b1(125)
+              false => match (op == "*") {
+                true => w32_b1(126)
+                false => match (op == "/") {
+                  true => w32_b1(127)
+                  false => match (op == "%") {
+                    true => w32_b1(129)
+                    false => match (op == "==") {
+                      true => w32_b2(81, 173)
+                      false => match (op == "!=") {
+                        true => w32_b2(82, 173)
+                        false => match (op == "<") {
+                          true => w32_b2(83, 173)
+                          false => match (op == ">") {
+                            true => w32_b2(85, 173)
+                            false => match (op == "<=") {
+                              true => w32_b2(87, 173)
+                              false => w32_b2(89, 173)
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+          vec_push(out, op_bytes)
+          0
+        }
+      }
+    }
+    WExBlock(stmts) => {
+      w32_cg_push_scope(cg)
+      w32_emit_block_stmts_loop(cg, stmts, 0, vec_len(stmts), out)
+      w32_cg_pop_scope(cg)
+      0
+    }
+    WExMatch(scrut, arms) => {
+      t_scrut := w32_cg_alloc_local_u0(cg)
+      w32_emit_expr(cg, scrut, out)
+      vec_push(out, w32_op_local_set(t_scrut))
+      w32_emit_match_arms_loop(cg, t_scrut, arms, 0, vec_len(arms), out)
+      0
+    }
+    WExCall(callee, args) => {
+      # 1. Host imports (hm_surface_present, hm_input_poll, hm_audio_io, hm_camera_pull, hm_socket_io)
+      hid := w32_host_import_id_u0(callee)
+      match (hid > 0) {
+        true => {
+          imp_map := w32_vget_u0(cg, 3)
+          fidx := map_get(imp_map, hid)
+          w32_emit_args_i32_loop(cg, args, 0, vec_len(args), out)
+          vec_push(out, w32_op_call(fidx))
+          vec_push(out, w32_b1(172))
+          0
+        }
+        false => {
+          # 2. Builtin intrinsics (floats, memory, vectors, strings, bitwise, region globals)
+          handled := w32_try_emit_builtin_call(cg, callee, args, out)
+          match handled {
+            true => 0
+            false => {
+              # 3. Enum constructor allocation OR user-defined .n function call
+              cmap := w32_vget_u0(cg, 0)
+              match map_has(cmap, callee) {
+                true => {
+                  meta := map_get(cmap, callee)
+                  ar := w32_vget_u0(meta, 1)
+                  match (vec_len(args) != ar) {
+                    true => w32_cg_fail(cg, (((("constructor '" + callee) + "' expects ") + int_to_str(ar)) + " arguments"))
+                    false => w32_emit_adt_alloc(cg, w32_vget_u0(meta, 0), args, out)
+                  }
+                }
+                false => {
+                  fmap := w32_vget_u0(cg, 1)
+                  amap := w32_vget_u0(cg, 2)
+                  match !map_has(fmap, callee) {
+                    true => w32_cg_fail(cg, (("undefined function or constructor '" + callee) + "'"))
+                    false => {
+                      exp_ar := map_get(amap, callee)
+                      match (vec_len(args) != exp_ar) {
+                        true => w32_cg_fail(cg, (((("function '" + callee) + "' expects ") + int_to_str(exp_ar)) + " arguments"))
+                        false => {
+                          w32_emit_args_i64_loop(cg, args, 0, exp_ar, out)
+                          vec_push(out, w32_op_call(map_get(fmap, callee)))
+                          0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# ==============================================================================
+# 7. Complete W3C WebAssembly 1.0 Module Synthesizer (`compile_n_to_wasm32`)
+# ==============================================================================
+
+w32_repeat_byte_loop(b, i, n, acc) @ ↑(U₀) := match (i >= n) {
+  true => acc
+  false => w32_repeat_byte_loop(b, (i + 1), n, (acc + w32_b1(b)))
+}
+
+w32_encode_functype_i32(n_params) @ ↑(U₀) := {
+  ((((w32_b1(96) + wasm_uleb128(n_params)) + w32_repeat_byte_loop(127, 0, n_params, "")) + w32_b1(1)) + w32_b1(127))
+}
+
+w32_encode_functype_i64(n_params) @ ↑(U₀) := {
+  ((((w32_b1(96) + wasm_uleb128(n_params)) + w32_repeat_byte_loop(126, 0, n_params, "")) + w32_b1(1)) + w32_b1(126))
+}
+
+w32_register_ctors_loop(ctors, i, n, cmap, err_box) @ ↑(U₀) := match ((i >= n) || (w32_vget_u0(err_box, 0) != 0)) {
+  true => 0
+  false => {
+    c := w32_vget_u0(ctors, i)
+    match c {
+      WCtorMeta(cnm, cid, ar) => match map_has(cmap, cnm) {
+        true => {
+          w32_vset_u0(err_box, 0, 1)
+          w32_vset_u0(err_box, 1, (("duplicate enum constructor '" + cnm) + "'"))
+          0
+        }
+        false => {
+          map_set(cmap, cnm, [cid, ar])
+          w32_register_ctors_loop(ctors, (i + 1), n, cmap, err_box)
+        }
+      }
+    }
+  }
+}
+
+w32_scan_all_fns_loop(fns, i, n, used_imp, str_map, str_list, cur_box, scan_box) @ ↑(U₀) := match ((i >= n) || (w32_vget_u0(scan_box, 0) != 0)) {
+  true => 0
+  false => {
+    fd := w32_vget_u0(fns, i)
+    match fd {
+      WFnDecl(fnm, _, body) => w32_scan_expr(body, fnm, used_imp, str_map, str_list, cur_box, scan_box)
+    }
+    w32_scan_all_fns_loop(fns, (i + 1), n, used_imp, str_map, str_list, cur_box, scan_box)
+  }
+}
+
+w32_import_field_name_u0(hid) @ U₀ := match hid {
+  1 => "hm_surface_present"
+  2 => "hm_input_poll"
+  3 => "hm_audio_io"
+  4 => "hm_camera_pull"
+  _ => "hm_socket_io"
+}
+
+w32_import_type_idx_u0(hid) @ U₀ := match hid {
+  1 => 0
+  2 => 1
+  3 => 2
+  4 => 3
+  _ => 2
+}
+
+w32_collect_imports_loop(used_imp, hid, imp_idx_map, imp_entries, imp_names, next_fidx_box) @ ↑(U₀) := match (hid > 5) {
+  true => 0
+  false => {
+    match (w32_vget_u0(used_imp, hid) != 0) {
+      true => {
+        fidx := w32_vget_u0(next_fidx_box, 0)
+        w32_vset_u0(next_fidx_box, 0, (fidx + 1))
+        map_set(imp_idx_map, hid, fidx)
+        fnm := w32_import_field_name_u0(hid)
+        tidx := w32_import_type_idx_u0(hid)
+        vec_push(imp_names, ("env." + fnm))
+        vec_push(imp_entries, (((wasm_encode_name("env") + wasm_encode_name(fnm)) + w32_b1(0)) + wasm_uleb128(tidx)))
+        0
+      }
+      false => 0
+    }
+    w32_collect_imports_loop(used_imp, (hid + 1), imp_idx_map, imp_entries, imp_names, next_fidx_box)
+  }
+}
+
+w32_ensure_i64_arity_type(arity, arity_tmap, type_entries) @ ↑(U₀) := match map_has(arity_tmap, arity) {
+  true => map_get(arity_tmap, arity)
+  false => {
+    tidx := vec_len(type_entries)
+    vec_push(type_entries, w32_encode_functype_i64(arity))
+    map_set(arity_tmap, arity, tidx)
+    tidx
+  }
+}
+
+w32_register_user_fns_loop(fns, i, n, base_idx, fn_idx_map, fn_arity_map, arity_tmap, type_entries, fn_type_indices, exp_entries, exp_names, err_box) @ ↑(U₀) := match ((i >= n) || (w32_vget_u0(err_box, 0) != 0)) {
+  true => 0
+  false => {
+    fd := w32_vget_u0(fns, i)
+    match fd {
+      WFnDecl(fnm, params, _) => match map_has(fn_idx_map, fnm) {
+        true => {
+          w32_vset_u0(err_box, 0, 1)
+          w32_vset_u0(err_box, 1, (("duplicate function definition '" + fnm) + "'"))
+          0
+        }
+        false => {
+          fidx := (base_idx + i)
+          ar := vec_len(params)
+          tidx := w32_ensure_i64_arity_type(ar, arity_tmap, type_entries)
+          map_set(fn_idx_map, fnm, fidx)
+          map_set(fn_arity_map, fnm, ar)
+          vec_push(fn_type_indices, wasm_uleb128(tidx))
+          vec_push(exp_names, fnm)
+          vec_push(exp_entries, ((wasm_encode_name(fnm) + w32_b1(0)) + wasm_uleb128(fidx)))
+          w32_register_user_fns_loop(fns, (i + 1), n, base_idx, fn_idx_map, fn_arity_map, arity_tmap, type_entries, fn_type_indices, exp_entries, exp_names, err_box)
+        }
+      }
+    }
+  }
+}
+
+w32_bind_params_loop(params, i, n, scope_map, err_box) @ ↑(U₀) := match ((i >= n) || (w32_vget_u0(err_box, 0) != 0)) {
+  true => 0
+  false => {
+    pnm := w32_vget_u0(params, i)
+    match map_has(scope_map, pnm) {
+      true => {
+        w32_vset_u0(err_box, 0, 1)
+        w32_vset_u0(err_box, 1, (("duplicate parameter name '" + pnm) + "'"))
+        0
+      }
+      false => {
+        map_set(scope_map, pnm, i)
+        w32_bind_params_loop(params, (i + 1), n, scope_map, err_box)
+      }
+    }
+  }
+}
+
+w32_compile_user_fns_loop(fns, i, n, cmap, fn_idx_map, fn_arity_map, imp_idx_map, rt_base, str_map, code_entries, err_box) @ ↑(U₀) := match ((i >= n) || (w32_vget_u0(err_box, 0) != 0)) {
+  true => 0
+  false => {
+    fd := w32_vget_u0(fns, i)
+    match fd {
+      WFnDecl(_, params, body) => {
+        ar := vec_len(params)
+        param_scope := map_new()
+        w32_bind_params_loop(params, 0, ar, param_scope, err_box)
+        match (w32_vget_u0(err_box, 0) != 0) {
+          true => 0
+          false => {
+            scopes := [param_scope]
+            next_local_box := [ar, ar]
+            cg := [cmap, fn_idx_map, fn_arity_map, imp_idx_map, rt_base, str_map, scopes, next_local_box, err_box]
+            ops_chunks := vec_new()
+            w32_emit_expr(cg, body, ops_chunks)
+            match (w32_vget_u0(err_box, 0) != 0) {
+              true => 0
+              false => {
+                extra_i64 := (w32_vget_u0(next_local_box, 0) - ar)
+                vec_push(code_entries, w32_encode_func_body(extra_i64, 0, w32_join_bytes(ops_chunks)))
+                w32_compile_user_fns_loop(fns, (i + 1), n, cmap, fn_idx_map, fn_arity_map, imp_idx_map, rt_base, str_map, code_entries, err_box)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+w32_u32_le4(v) @ ↑(U₀) := {
+  (((w32_b1(v) + w32_b1(__i_ushr(v, 8))) + w32_b1(__i_ushr(v, 16))) + w32_b1(__i_ushr(v, 24)))
+}
+
+w32_encode_global_i32(is_mut, init_val) @ ↑(U₀) := {
+  mut_b := match is_mut {
+    true => 1
+    false => 0
+  }
+  ((((w32_b1(127) + w32_b1(mut_b)) + w32_b1(65)) + wasm_sleb128_i32(init_val)) + w32_b1(11))
+}
+
+w32_encode_data_seg(offset, raw_bytes) @ ↑(U₀) := {
+  (((((w32_b1(0) + w32_b1(65)) + wasm_sleb128_i32(offset)) + w32_b1(11)) + wasm_uleb128(str_len(raw_bytes))) + raw_bytes)
+}
+
+w32_build_data_segs_loop(str_list, i, n, data_entries) @ ↑(U₀) := match (i >= n) {
+  true => 0
+  false => {
+    item := w32_vget_u0(str_list, i)
+    off := w32_vget_u0(item, 0)
+    txt := w32_vget_u0(item, 1)
+    rec := (w32_u32_le4(str_len(txt)) + txt)
+    vec_push(data_entries, w32_encode_data_seg(off, rec))
+    w32_build_data_segs_loop(str_list, (i + 1), n, data_entries)
+  }
+}
+
+compile_n_to_wasm32(src) @ ↑(U₀) := {
+  parsed := parse_n_for_wasm32(src)
+  match parsed {
+    WParseErr(pmsg) => WasmCompileRefuted(("ERR_WASM32_PARSE: " + pmsg))
+    WParseOk(ctors_vec, fns_vec) => match (vec_len(fns_vec) == 0) {
+      true => WasmCompileRefuted("ERR_WASM32_EMPTY_MODULE: source defines zero executable functions")
+      false => {
+        err_box := [0, ""]
+        cmap := map_new()
+        w32_register_ctors_loop(ctors_vec, 0, vec_len(ctors_vec), cmap, err_box)
+        match (w32_vget_u0(err_box, 0) != 0) {
+          true => WasmCompileRefuted(("ERR_WASM32_ENUM: " + w32_vget_u0(err_box, 1)))
+          false => {
+            # Reserve [0..64) for ABI magic/ring descriptor; intern strings starting at offset 64
+            used_imp := [0, 0, 0, 0, 0, 0]
+            str_map := map_new()
+            str_list := vec_new()
+            cur_box := [64]
+            scan_box := [0, ""]
+            w32_scan_all_fns_loop(fns_vec, 0, vec_len(fns_vec), used_imp, str_map, str_list, cur_box, scan_box)
+            match (w32_vget_u0(scan_box, 0) != 0) {
+              true => WasmCompileRefuted(w32_vget_u0(scan_box, 1))
+              false => {
+                static_end := w32_vget_u0(cur_box, 0)
+                match (static_end > wasm_abi_heap_limit_u0()) {
+                  true => WasmCompileRefuted("ERR_WASM32_DATA_OVERFLOW: interned static strings exceed 512 KiB heap region")
+                  false => {
+                    # Base Type Table (Types 0..8)
+                    type_entries := vec_new()
+                    vec_push(type_entries, w32_encode_functype_i32(5))
+                    vec_push(type_entries, w32_encode_functype_i32(2))
+                    vec_push(type_entries, w32_encode_functype_i32(4))
+                    vec_push(type_entries, w32_encode_functype_i32(3))
+                    vec_push(type_entries, w32_encode_functype_i32(1))
+                    vec_push(type_entries, ((((w32_b1(96) + w32_b1(1)) + w32_b1(127)) + w32_b1(1)) + w32_b1(126)))
+                    vec_push(type_entries, w32_encode_functype_i64(1))
+                    vec_push(type_entries, w32_encode_functype_i64(2))
+                    vec_push(type_entries, w32_encode_functype_i64(3))
+
+                    arity_tmap := map_new()
+                    map_set(arity_tmap, 1, 6)
+                    map_set(arity_tmap, 2, 7)
+                    map_set(arity_tmap, 3, 8)
+
+                    # Section 2 (Import): only referenced browser hyperplane host APIs
+                    imp_idx_map := map_new()
+                    imp_entries := vec_new()
+                    imp_names := vec_new()
+                    next_fidx_box := [0]
+                    w32_collect_imports_loop(used_imp, 1, imp_idx_map, imp_entries, imp_names, next_fidx_box)
+                    num_imports := w32_vget_u0(next_fidx_box, 0)
+
+                    # Internal Runtime Helpers: indices num_imports .. num_imports + 7
+                    rt_base := num_imports
+                    fn_type_indices := vec_new()
+                    vec_push(fn_type_indices, wasm_uleb128(4))
+                    vec_push(fn_type_indices, wasm_uleb128(6))
+                    vec_push(fn_type_indices, wasm_uleb128(7))
+                    vec_push(fn_type_indices, wasm_uleb128(5))
+                    vec_push(fn_type_indices, wasm_uleb128(6))
+                    vec_push(fn_type_indices, wasm_uleb128(7))
+                    vec_push(fn_type_indices, wasm_uleb128(8))
+                    vec_push(fn_type_indices, wasm_uleb128(7))
+
+                    # Exports: "memory" (mem 0) + all user functions
+                    exp_entries := vec_new()
+                    exp_names := vec_new()
+                    vec_push(exp_entries, ((wasm_encode_name("memory") + w32_b1(2)) + w32_b1(0)))
+
+                    fn_idx_map := map_new()
+                    fn_arity_map := map_new()
+                    user_base := (rt_base + 8)
+                    w32_register_user_fns_loop(fns_vec, 0, vec_len(fns_vec), user_base, fn_idx_map, fn_arity_map, arity_tmap, type_entries, fn_type_indices, exp_entries, exp_names, err_box)
+                    match (w32_vget_u0(err_box, 0) != 0) {
+                      true => WasmCompileRefuted(("ERR_WASM32_SYMBOL: " + w32_vget_u0(err_box, 1)))
+                      false => {
+                        # Section 10 (Code): 8 runtime helpers + N user functions
+                        code_entries := vec_new()
+                        vec_push(code_entries, w32_build_rt_alloc_code())
+                        vec_push(code_entries, w32_build_rt_str_len_code())
+                        vec_push(code_entries, w32_build_rt_str_byte_at_code())
+                        vec_push(code_entries, w32_build_rt_vec_new_cap_code(rt_base))
+                        vec_push(code_entries, w32_build_rt_vec_len_code())
+                        vec_push(code_entries, w32_build_rt_vec_get_code())
+                        vec_push(code_entries, w32_build_rt_vec_set_code())
+                        vec_push(code_entries, w32_build_rt_vec_push_code(rt_base))
+
+                        w32_compile_user_fns_loop(fns_vec, 0, vec_len(fns_vec), cmap, fn_idx_map, fn_arity_map, imp_idx_map, rt_base, str_map, code_entries, err_box)
+                        match (w32_vget_u0(err_box, 0) != 0) {
+                          true => WasmCompileRefuted(("ERR_WASM32_CODEGEN: " + w32_vget_u0(err_box, 1)))
+                          false => {
+                            # Assemble W3C WebAssembly 1.0 Module in strictly ascending section order!
+                            mod_chunks := vec_new()
+                            # 8-byte header: \0asm\x01\x00\x00\x00
+                            vec_push(mod_chunks, ((((w32_b3(0, 97, 115) + w32_b1(109)) + w32_b1(1)) + w32_b3(0, 0, 0))))
+
+                            # Section 1: Type
+                            sec1_pay := (wasm_uleb128(vec_len(type_entries)) + w32_join_bytes(type_entries))
+                            vec_push(mod_chunks, wasm_encode_section(1, sec1_pay))
+
+                            # Section 2: Import (if any host imports referenced)
+                            match (num_imports > 0) {
+                              true => {
+                                sec2_pay := (wasm_uleb128(num_imports) + w32_join_bytes(imp_entries))
+                                vec_push(mod_chunks, wasm_encode_section(2, sec2_pay))
+                                0
+                              }
+                              false => 0
+                            }
+
+                            # Section 3: Function
+                            sec3_pay := (wasm_uleb128(vec_len(fn_type_indices)) + w32_join_bytes(fn_type_indices))
+                            vec_push(mod_chunks, wasm_encode_section(3, sec3_pay))
+
+                            # Section 5: Memory (min = 32 pages [2 MiB], max = 256 pages [16 MiB])
+                            init_pages := wasm_abi_initial_pages_u0()
+                            max_pages := wasm_abi_max_pages_u0()
+                            sec5_pay := (((w32_b1(1) + w32_b1(1)) + wasm_uleb128(init_pages)) + wasm_uleb128(max_pages))
+                            vec_push(mod_chunks, wasm_encode_section(5, sec5_pay))
+
+                            # Section 6: Global ($heap_ptr + 5 immutable ring-buffer base addresses)
+                            glob_entries := vec_new()
+                            vec_push(glob_entries, w32_encode_global_i32(true, static_end))
+                            vec_push(glob_entries, w32_encode_global_i32(false, wasm_abi_surface_base_u0()))
+                            vec_push(glob_entries, w32_encode_global_i32(false, wasm_abi_input_base_u0()))
+                            vec_push(glob_entries, w32_encode_global_i32(false, wasm_abi_audio_base_u0()))
+                            vec_push(glob_entries, w32_encode_global_i32(false, wasm_abi_camera_base_u0()))
+                            vec_push(glob_entries, w32_encode_global_i32(false, wasm_abi_socket_base_u0()))
+                            sec6_pay := (wasm_uleb128(vec_len(glob_entries)) + w32_join_bytes(glob_entries))
+                            vec_push(mod_chunks, wasm_encode_section(6, sec6_pay))
+
+                            # Section 7: Export
+                            sec7_pay := (wasm_uleb128(vec_len(exp_entries)) + w32_join_bytes(exp_entries))
+                            vec_push(mod_chunks, wasm_encode_section(7, sec7_pay))
+
+                            # Section 10: Code
+                            sec10_pay := (wasm_uleb128(vec_len(code_entries)) + w32_join_bytes(code_entries))
+                            vec_push(mod_chunks, wasm_encode_section(10, sec10_pay))
+
+                            # Section 11: Data (ABI ring-buffer header descriptor at offset 8 + interned strings at >= 64)
+                            data_entries := vec_new()
+                            abi_desc := (((((w32_u32_le4(1313164627) + w32_u32_le4(wasm_abi_surface_base_u0())) + w32_u32_le4(wasm_abi_input_base_u0())) + w32_u32_le4(wasm_abi_audio_base_u0())) + w32_u32_le4(wasm_abi_camera_base_u0())) + w32_u32_le4(wasm_abi_socket_base_u0()))
+                            vec_push(data_entries, w32_encode_data_seg(8, abi_desc))
+                            w32_build_data_segs_loop(str_list, 0, vec_len(str_list), data_entries)
+                            sec11_pay := (wasm_uleb128(vec_len(data_entries)) + w32_join_bytes(data_entries))
+                            vec_push(mod_chunks, wasm_encode_section(11, sec11_pay))
+
+                            wasm_bin := w32_join_bytes(mod_chunks)
+                            match !verify_wasm32_binary_u0(wasm_bin) {
+                              true => WasmCompileRefuted("ERR_WASM32_INTERNAL_VERIFY: emitted module failed W3C binary section audit")
+                              false => WasmCompiledOk(wasm_bin, exp_names, imp_names, static_end, init_pages)
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

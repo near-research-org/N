@@ -593,10 +593,25 @@ default_repo_runnable_paths() @ ↑(↑(U₀)) := {
   match file_exists("near/src/near.n") {
     true => {
       vec_push(paths, "near/src/near.n")
-      paths
+      0
     }
-    false => paths
+    false => 0
   }
+  match file_exists("host/src/wasmc.n") {
+    true => {
+      vec_push(paths, "host/src/wasmc.n")
+      0
+    }
+    false => 0
+  }
+  match file_exists("near/src/train.n") {
+    true => {
+      vec_push(paths, "near/src/train.n")
+      0
+    }
+    false => 0
+  }
+  paths
 }
 
 c1d_is_ident_ascii_u0(b) @ U₀ := (((((b >= 97) && (b <= 122)) || ((b >= 65) && (b <= 90))) || ((b >= 48) && (b <= 57))) || (b == 95))
