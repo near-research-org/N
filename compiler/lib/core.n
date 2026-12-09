@@ -3407,6 +3407,7 @@ rt_run_process_impl(args, log) @ ↑(↑(U₀)) := {
             false => __pack(0, 0)
           }
           _pg1314 := __alloc(8)
+          __st64(_pg1314, 0)
           _pg1315 := rt_process_wait(_pg1297, _pg1314)
           _pg1316 := __i_lt(_pg1315, 0)
           match _pg1316 {

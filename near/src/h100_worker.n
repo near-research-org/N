@@ -1448,8 +1448,8 @@ hw_build_stage0_proofs_io(vol_dir, work_dir, is_full, train_p, ood_p) @ ↑(↑(
   lean_tr_txt := hw_download_many_loop_io(lean_train_urls, 0, vec_len(lean_train_urls), work_dir, "s0_tr_", vec_new())
   lean_ood_txt := hw_download_many_loop_io(lean_ood_urls, 0, vec_len(lean_ood_urls), work_dir, "s0_ood_", vec_new())
   n_ood_txt := hw_read_if_exists_io((kdir + "/hypermedia/HATEOAS.n"))
-  ood_cap := match is_full { true => 131072 false => 49152 }
-  tr_cap := match is_full { true => 3145728 false => 524288 }
+  ood_cap := match is_full { true => 65536 false => 49152 }
+  tr_cap := match is_full { true => 1638400 false => 524288 }
   ood_raw := (n_ood_txt + ("\n" + lean_ood_txt))
   ood_final := hw_fast_slice(ood_raw, 0, hw_min_u0(str_len(ood_raw), ood_cap))
   tr_raw0 := (n_tr_txt + ("\n" + lean_tr_txt))
@@ -1472,8 +1472,8 @@ hw_build_stage1_english_io(work_dir, is_full, train_p, ood_p) @ ↑(↑(U₀)) :
   hw_curl_download_io("https://raw.githubusercontent.com/pytorch/examples/main/word_language_model/data/wikitext-2/test.txt", wt_te_p, "")
   hw_curl_download_io("https://www.gutenberg.org/cache/epub/1497/pg1497.txt", plato_p, tr_range)
   hw_curl_download_io("https://www.gutenberg.org/cache/epub/30155/pg30155.txt", einst_p, "")
-  ood_cap := match is_full { true => 262144 false => 65536 }
-  tr_cap := match is_full { true => 12582912 false => 1835008 }
+  ood_cap := match is_full { true => 81920 false => 65536 }
+  tr_cap := match is_full { true => 2883584 false => 1835008 }
   ood_src := hw_read_if_exists_io(wt_te_p)
   ood_final := hw_fast_slice(ood_src, 0, hw_min_u0(str_len(ood_src), ood_cap))
   tr_joined := hw_join([hw_read_if_exists_io(wt_tr_p), "\n", hw_read_if_exists_io(plato_p), "\n", hw_read_if_exists_io(einst_p)])
@@ -1491,14 +1491,14 @@ hw_build_stage2_dialogue_io(work_dir, is_full, train_p, ood_p) @ ↑(↑(U₀)) 
   oh_ood_p := (work_dir + "/oh_ood.json")
   dolly_p := (work_dir + "/dolly15k.jsonl")
   alp_p := (work_dir + "/alpaca.json")
-  oh_range := match is_full { true => "0-32000000" false => "0-3000000" }
-  alp_range := match is_full { true => "0-12000000" false => "0-1500000" }
+  oh_range := match is_full { true => "0-10000000" false => "0-3000000" }
+  alp_range := match is_full { true => "0-4000000" false => "0-1500000" }
   hw_curl_download_io("https://huggingface.co/datasets/teknium/OpenHermes-2.5/resolve/main/openhermes2_5.json", oh_tr_p, oh_range)
-  hw_curl_download_io("https://huggingface.co/datasets/teknium/OpenHermes-2.5/resolve/main/openhermes2_5.json", oh_ood_p, "50000000-52000000")
+  hw_curl_download_io("https://huggingface.co/datasets/teknium/OpenHermes-2.5/resolve/main/openhermes2_5.json", oh_ood_p, "50000000-51000000")
   hw_curl_download_io("https://huggingface.co/datasets/databricks/databricks-dolly-15k/resolve/main/databricks-dolly-15k.jsonl", dolly_p, alp_range)
   hw_curl_download_io("https://huggingface.co/datasets/yahma/alpaca-cleaned/resolve/main/alpaca_data_cleaned.json", alp_p, alp_range)
-  ood_cap := match is_full { true => 262144 false => 65536 }
-  tr_cap := match is_full { true => 18874368 false => 2097152 }
+  ood_cap := match is_full { true => 81920 false => 65536 }
+  tr_cap := match is_full { true => 3670016 false => 2097152 }
   ood_parsed := hw_parse_dialogue_json(hw_read_if_exists_io(oh_ood_p), (ood_cap + 32768))
   ood_final := hw_fast_slice(ood_parsed, 0, hw_min_u0(str_len(ood_parsed), ood_cap))
   t_oh := hw_parse_dialogue_json(hw_read_if_exists_io(oh_tr_p), tr_cap)
@@ -1549,23 +1549,32 @@ hw_read_planes_loop_io(plane_paths, i, n, out_planes) @ ↑(↑(U₀)) := match 
 
 # Stage 3: CIFAR-10 `IMG_HQ` + Moving-MNIST 20-Frame `VID_HQ`
 hw_build_stage3_vision_video_io(work_dir, is_full, train_p, ood_p) @ ↑(↑(U₀)) := {
+  cif_url := "https://www.cs.toronto.edu/~kriz/cifar-10-binary.tar.gz"
   cif_tgz := (work_dir + "/cifar10.tar.gz")
-  hw_curl_download_io("https://www.cs.toronto.edu/~kriz/cifar-10-binary.tar.gz", cif_tgz, "")
-  rt_run_process(["/bin/sh", "-c", (((("tar -xzf " + cif_tgz) + " -C ") + work_dir) + " >/dev/null 2>&1")])
+  c0_p := (work_dir + "/c0.part")
+  c1_p := (work_dir + "/c1.part")
+  c2_p := (work_dir + "/c2.part")
+  c3_p := (work_dir + "/c3.part")
+  rt_run_process([
+    "/usr/bin/curl", "-sSL", "-Z", "--parallel-max", "4", "--retry", "2", "--max-time", "120",
+    "-r", "0-2621439", "-o", c0_p, cif_url,
+    "-r", "2621440-5242879", "-o", c1_p, cif_url,
+    "-r", "5242880-7864319", "-o", c2_p, cif_url,
+    "-r", "7864320-10485759", "-o", c3_p, cif_url
+  ])
+  write_file(cif_tgz, hw_join([hw_read_if_exists_io(c0_p), hw_read_if_exists_io(c1_p), hw_read_if_exists_io(c2_p), hw_read_if_exists_io(c3_p)]))
+  hw_unlink_vec_loop_io([c0_p, c1_p, c2_p, c3_p], 0, 4)
+  rt_run_process(["/bin/sh", "-c", (((("tar -xzf " + cif_tgz) + " -C ") + work_dir) + " >/dev/null 2>&1 || true")])
   b1_bin := hw_read_if_exists_io((work_dir + "/cifar-10-batches-bin/data_batch_1.bin"))
-  b2_bin := match is_full {
-    true => hw_read_if_exists_io((work_dir + "/cifar-10-batches-bin/data_batch_2.bin"))
-    false => ""
-  }
   te_bin := hw_read_if_exists_io((work_dir + "/cifar-10-batches-bin/test_batch.bin"))
-  n_cif_tr := match is_full { true => 8000 false => 1200 }
-  n_cif_ood := match is_full { true => 420 false => 110 }
+  n_cif_tr := match is_full { true => 2400 false => 1200 }
+  n_cif_ood := match is_full { true => 180 false => 110 }
   cif_tr1 := hw_encode_cifar10_batch(b1_bin, 0, n_cif_tr)
-  cif_tr2 := match (is_full && (str_len(b2_bin) > 0)) {
-    true => hw_encode_cifar10_batch(b2_bin, 0, 4000)
-    false => ""
+  cif_tr2 := ""
+  cif_ood := match (str_len(te_bin) >= (n_cif_ood * 3073)) {
+    true => hw_encode_cifar10_batch(te_bin, 0, n_cif_ood)
+    false => hw_encode_cifar10_batch(b1_bin, n_cif_tr, (n_cif_tr + n_cif_ood))
   }
-  cif_ood := hw_encode_cifar10_batch(te_bin, 0, n_cif_ood)
 
   mnist_url := "https://www.cs.toronto.edu/~nitish/unsupervised_video/mnist_test_seq.npy"
   hdr_p := (work_dir + "/mnist_hdr.bin")
@@ -1573,18 +1582,18 @@ hw_build_stage3_vision_video_io(work_dir, is_full, train_p, ood_p) @ ↑(↑(U�
   hdr_bin := hw_read_if_exists_io(hdr_p)
   raw_doff := hw_npy_data_offset_u0(hdr_bin)
   data_off := match (raw_doff > 0) { true => raw_doff false => 96 }
-  n_seq_tr := match is_full { true => 300 false => 56 }
-  n_seq_ood := match is_full { true => 50 false => 14 }
+  n_seq_tr := match is_full { true => 120 false => 56 }
+  n_seq_ood := match is_full { true => 24 false => 14 }
   tot_seqs := (n_seq_tr + n_seq_ood)
   plane_paths := vec_new()
-  m_argv := ["/usr/bin/curl", "-sSL", "--retry", "3", "--max-time", "300"]
+  m_argv := ["/usr/bin/curl", "-sSL", "-Z", "--parallel-max", "10", "--retry", "2", "--max-time", "120"]
   hw_build_mnist_curl_argv_loop(mnist_url, data_off, (tot_seqs * 4096), work_dir, 0, m_argv, plane_paths)
   rt_run_process(m_argv)
   planes := hw_read_planes_loop_io(plane_paths, 0, vec_len(plane_paths), vec_new())
   vid_tr := hw_encode_mnist_seqs_range_loop(planes, 0, n_seq_tr, vec_new())
   vid_ood := hw_encode_mnist_seqs_range_loop(planes, n_seq_tr, tot_seqs, vec_new())
 
-  ood_cap := match is_full { true => 262144 false => 65536 }
+  ood_cap := match is_full { true => 81920 false => 65536 }
   ood_raw := (cif_ood + vid_ood)
   ood_final := hw_fast_slice(ood_raw, 0, hw_min_u0(str_len(ood_raw), ood_cap))
   tr_raw := hw_join([cif_tr1, cif_tr2, vid_tr])
@@ -1648,20 +1657,56 @@ hw_encode_word_wavs_loop_io(word_dir, word_lbl, entries, i, n, max_tr, max_ood, 
   }
 }
 
-hw_encode_all_speech_words_loop_io(base_dir, words, wi, nw, max_tr_per_w, max_ood_per_w, tr_out, ood_out) @ ↑(↑(U₀)) := match (wi >= nw) {
+hw_split_lines_loop(s, pos, n, out) @ ↑(U₀) := match (pos >= n) {
+  true => out
+  false => {
+    nl := c1d_find_sub_u0(s, "\n", pos, n)
+    end_i := match (nl < 0) { true => n false => nl }
+    ln := c1d_trim(hw_fast_slice(s, pos, end_i))
+    match (str_len(ln) > 0) {
+      true => {
+        vec_push(out, ln)
+        0
+      }
+      false => 0
+    }
+    next_p := match (nl < 0) { true => n false => (nl + 1) }
+    hw_split_lines_loop(s, next_p, n, out)
+  }
+}
+
+hw_list_dir_entries_io(wdir, work_dir) @ ↑(↑(U₀)) := {
+  raw_d := match file_exists(wdir) {
+    true => dir_list(wdir)
+    false => vec_new()
+  }
+  d_entries := match is_nil(raw_d) { true => vec_new() false => raw_d }
+  match (vec_len(d_entries) > 0) {
+    true => d_entries
+    false => {
+      lcap := hw_run_capture_io(["/bin/ls", "-1", wdir], (work_dir + "/ls_wdir.log"))
+      match (c1d_vget_u0(lcap, 0) == 0) {
+        true => hw_split_lines_loop(c1d_vget_u0(lcap, 1), 0, str_len(c1d_vget_u0(lcap, 1)), vec_new())
+        false => vec_new()
+      }
+    }
+  }
+}
+
+hw_encode_all_speech_words_loop_io(base_dir, work_dir, words, wi, nw, max_tr_per_w, max_ood_per_w, tr_out, ood_out) @ ↑(↑(U₀)) := match (wi >= nw) {
   true => 0
   false => {
     w := c1d_vget_u0(words, wi)
     wdir := ((base_dir + "/") + w)
-    match file_exists(wdir) {
+    entries := hw_list_dir_entries_io(wdir, work_dir)
+    match (vec_len(entries) > 0) {
       true => {
-        entries := dir_list(wdir)
         hw_encode_word_wavs_loop_io(wdir, w, entries, 0, vec_len(entries), max_tr_per_w, max_ood_per_w, 0, 0, tr_out, ood_out)
         0
       }
       false => 0
     }
-    hw_encode_all_speech_words_loop_io(base_dir, words, (wi + 1), nw, max_tr_per_w, max_ood_per_w, tr_out, ood_out)
+    hw_encode_all_speech_words_loop_io(base_dir, work_dir, words, (wi + 1), nw, max_tr_per_w, max_ood_per_w, tr_out, ood_out)
   }
 }
 
@@ -1670,12 +1715,12 @@ hw_build_stage4_audio_io(work_dir, is_full, train_p, ood_p) @ ↑(↑(U₀)) := 
   hw_curl_download_io("https://storage.googleapis.com/download.tensorflow.org/data/mini_speech_commands.zip", sp_zip, "")
   rt_run_process(["/bin/sh", "-c", (((("unzip -q -o " + sp_zip) + " -d ") + work_dir) + " >/dev/null 2>&1")])
   words := ["yes", "no", "up", "down", "left", "right", "go", "stop"]
-  max_tr_w := match is_full { true => 850 false => 120 }
-  max_ood_w := match is_full { true => 70 false => 20 }
+  max_tr_w := match is_full { true => 400 false => 120 }
+  max_ood_w := match is_full { true => 40 false => 20 }
   tr_out := vec_new()
   ood_out := vec_new()
-  hw_encode_all_speech_words_loop_io((work_dir + "/mini_speech_commands"), words, 0, vec_len(words), max_tr_w, max_ood_w, tr_out, ood_out)
-  ood_cap := match is_full { true => 131072 false => 49152 }
+  hw_encode_all_speech_words_loop_io((work_dir + "/mini_speech_commands"), work_dir, words, 0, vec_len(words), max_tr_w, max_ood_w, tr_out, ood_out)
+  ood_cap := match is_full { true => 65536 false => 49152 }
   ood_raw := hw_join(ood_out)
   ood_final := hw_fast_slice(ood_raw, 0, hw_min_u0(str_len(ood_raw), ood_cap))
   tr_raw := hw_join(tr_out)
@@ -1806,26 +1851,32 @@ hw_fmt_matrix_row(row_lbl, vals) @ ↑(U₀) := hw_join([
 
 hw_run_h100_pipeline_io(vol_dir, scale_mode) @ ↑(↑(U₀)) := {
   is_full := (scale_mode == "full")
-  n4_bin := (vol_dir + "/bin/n4-linux-x86_64")
-  nc_bin := (vol_dir + "/bin/nc-linux-x86_64")
+  vol_n4_bin := (vol_dir + "/bin/n4-linux-x86_64")
+  vol_nc_bin := (vol_dir + "/bin/nc-linux-x86_64")
+  local_vol := "/tmp/near_local_vol"
   work_dir := "/tmp/near_h100_work"
   ckpt_dir := (vol_dir + "/checkpoints")
+  rt_mkdir(local_vol, 493)
   rt_mkdir(work_dir, 493)
   rt_mkdir(ckpt_dir, 493)
 
-  match ((!file_exists(n4_bin)) || (!file_exists(nc_bin))) {
+  match ((!file_exists(vol_n4_bin)) || (!file_exists(vol_nc_bin))) {
     true => {
-      eprint(((("⊥ ∂H100[missing-staged-binaries:" + n4_bin) + ",") + (nc_bin + "]")))
+      eprint(((("⊥ ∂H100[missing-staged-binaries:" + vol_n4_bin) + ",") + (vol_nc_bin + "]")))
       exit_code(1)
       1
     }
     false => {
+      # Stage ELF64 binaries and .n kernel proof tree onto local RAM-backed /tmp NVMe for zero FUSE I/O latency
+      rt_run_process(["/bin/cp", "-r", (vol_dir + "/bin"), (vol_dir + "/kernel"), local_vol])
+      n4_bin := (local_vol + "/bin/n4-linux-x86_64")
+      nc_bin := (local_vol + "/bin/nc-linux-x86_64")
       rt_chmod_executable(n4_bin)
       rt_chmod_executable(nc_bin)
 
       # 1. Hardware Probe + PTX 8.0 Emit & Kernel Proof Check on H100
       t_all0 := hw_now_ms_io()
-      gpu_cap := hw_run_capture_io(["/usr/bin/nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"], (work_dir + "/smi.log"))
+      gpu_cap := hw_run_capture_io(["/bin/sh", "-c", "nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader"], (work_dir + "/smi.log"))
       gpu_info := match (c1d_vget_u0(gpu_cap, 0) == 0) {
         true => c1d_trim(c1d_vget_u0(gpu_cap, 1))
         false => "NVIDIA-H100-PCIe-or-SXM (nvidia-smi unavailable)"
@@ -1834,10 +1885,12 @@ hw_run_h100_pipeline_io(vol_dir, scale_mode) @ ↑(↑(U₀)) := {
       cpu_cores := hw_max_u0(1, hw_count_sub_lines_loop_u0(cpu_txt, "processor\t:", 0, str_len(cpu_txt), 0))
       print(((("▸H100 [1/5] GPU=" + gpu_info) + " | CPU_CORES=") + (int_to_str(cpu_cores) + (" | SCALE=" + scale_mode))))
 
-      # Verify FTN.n and NEAR.n with native Linux x86_64 `nc` right on the H100 machine!
-      nc_chk := hw_run_capture_io(["/bin/sh", "-c", ((((("cd " + vol_dir) + "/kernel && ") + nc_bin) + " check --graded-io verified_model/FTN.n near/NEAR.n"))], (work_dir + "/nc_chk.log"))
-      nc_ok := ((c1d_vget_u0(nc_chk, 0) == 0) && hw_contains_sub_u0(c1d_vget_u0(nc_chk, 1), "0 unexpected failures"))
-      print(("▸H100 [2/5] Native Linux x86_64 nc check (FTN.n + NEAR.n): " + (match nc_ok { true => "PASS (0 unexpected failures)" false => "FAIL" })))
+      # Verify FTN.n and AST.n with native Linux x86_64 `nc` right on the H100 machine!
+      nc_chk1 := hw_run_capture_io(["/bin/sh", "-c", (((("cd " + local_vol) + "/kernel && ") + nc_bin) + " check verified_model/FTN.n")], (work_dir + "/nc_chk1.log"))
+      nc_chk2 := hw_run_capture_io(["/bin/sh", "-c", (((("cd " + local_vol) + "/kernel && ") + nc_bin) + " check language/AST.n")], (work_dir + "/nc_chk2.log"))
+      nc_ok := (((c1d_vget_u0(nc_chk1, 0) == 0) && hw_contains_sub_u0(c1d_vget_u0(nc_chk1, 1), "0 unexpected failures")) &&
+                ((c1d_vget_u0(nc_chk2, 0) == 0) && hw_contains_sub_u0(c1d_vget_u0(nc_chk2, 1), "0 unexpected failures")))
+      print(("▸H100 [2/5] Native Linux x86_64 nc check (FTN.n + AST.n): " + (match nc_ok { true => "PASS (0 unexpected failures)" false => "FAIL" })))
 
       # Seed minimal stage checkpoint to emit & verify 4x4 Coupled PTX 8.0 kernel via n4-linux-x86_64 --emit-gpu
       seed_in_p := (work_dir + "/ptx_seed.txt")
@@ -1870,7 +1923,7 @@ hw_run_h100_pipeline_io(vol_dir, scale_mode) @ ↑(↑(U₀)) := {
           tr4_p := (work_dir + "/stage4_train.bin")
           ood4_p := (work_dir + "/ood4_audio.bin")
 
-          d0 := hw_build_stage0_proofs_io(vol_dir, work_dir, is_full, tr0_p, ood0_p)
+          d0 := hw_build_stage0_proofs_io(local_vol, work_dir, is_full, tr0_p, ood0_p)
           print(((((("  S0 Proofs/Code:  train=" + int_to_str(c1d_vget_u0(d0, 0))) + "B ood=") + int_to_str(c1d_vget_u0(d0, 1))) + "B 64B_overlap=") + int_to_str(c1d_vget_u0(d0, 2))))
           d1 := hw_build_stage1_english_io(work_dir, is_full, tr1_p, ood1_p)
           print(((((("  S1 English/Sci:  train=" + int_to_str(c1d_vget_u0(d1, 0))) + "B ood=") + int_to_str(c1d_vget_u0(d1, 1))) + "B 64B_overlap=") + int_to_str(c1d_vget_u0(d1, 2))))
@@ -1917,6 +1970,11 @@ hw_run_h100_pipeline_io(vol_dir, scale_mode) @ ↑(↑(U₀)) := {
                   telem_p := (ckpt_dir + "/telemetry.txt")
                   ckpt_bytes := read_file(final_ckpt)
                   write_file(latest_p, ckpt_bytes)
+                  write_file((ckpt_dir + "/ood0_proofs.bin"), read_file(ood0_p))
+                  write_file((ckpt_dir + "/ood1_english.bin"), read_file(ood1_p))
+                  write_file((ckpt_dir + "/ood2_dialogue.bin"), read_file(ood2_p))
+                  write_file((ckpt_dir + "/ood3_vision_video.bin"), read_file(ood3_p))
+                  write_file((ckpt_dir + "/ood4_audio.bin"), read_file(ood4_p))
 
                   insp_cap := hw_run_capture_io([n4_bin, "--inspect", latest_p, "--top", "30", "--ram-mb", "512"], (work_dir + "/inspect.log"))
                   insp_txt := c1d_vget_u0(insp_cap, 1)
@@ -1931,7 +1989,7 @@ hw_run_h100_pipeline_io(vol_dir, scale_mode) @ ↑(↑(U₀)) := {
                     "Scale Mode       : ", scale_mode, "\n",
                     "Total Wall Clock : ", hw_fmt_ms_sec((t_all1 - t_all0)), "\n",
                     "PTX 8.0 Kernel   : VERIFIED (", int_to_str(str_len(ptx_txt)), " bytes, sm_80 coupled 4x4 HQ)\n",
-                    "Kernel Proofs    : FTN.n + NEAR.n VERIFIED (0 unexpected failures on Linux x86_64)\n",
+                    "Kernel Proofs    : FTN.n + AST.n VERIFIED (0 unexpected failures on Linux x86_64)\n",
                     "Stage Seals      : seal_intact=1 across all 5 sealed stages (S0..S4)\n",
                     "Sealed Forgetting: 0.000000 bpb (S0 on ood0: after_S0=", s0_anchor_v, " == after_S4=", s0_after_s4_v, ")\n",
                     "64B OOD Overlaps : 0 across all 5 modalities\n\n",

@@ -1163,6 +1163,17 @@ nt_collect_kernel_upload_specs_loop_io(rel_paths, i, n, specs) @ ↑(↑(U₀)) 
   }
 }
 
+nt_download_opt_vol_file_io(creds, vol_id, vol_ver, rem_rel, local_dst) @ ↑(↑(U₀)) := {
+  dl := modal_grpc_volume_get_file_io(creds, vol_id, vol_ver, rem_rel)
+  match dl {
+    ModalStrOk(raw_b) => {
+      write_file(local_dst, raw_b)
+      true
+    }
+    ModalStrErr(_) => false
+  }
+}
+
 nt_run_h100_modal_grpc_io(scale_mode, out_ckpt_override) @ ↑(↑(U₀)) := {
   creds := modal_grpc_load_creds_io()
   match creds {
@@ -1311,6 +1322,11 @@ nt_run_h100_modal_grpc_io(scale_mode, out_ckpt_override) @ ↑(↑(U₀)) := {
                             }
                             ModalStrErr(_) => 0
                           }
+                          nt_download_opt_vol_file_io(creds, vol_id, vol_ver, "checkpoints/ood0_proofs.bin", (cache_base + "/ood0_proofs.bin"))
+                          nt_download_opt_vol_file_io(creds, vol_id, vol_ver, "checkpoints/ood1_english.bin", (cache_base + "/ood1_english.bin"))
+                          nt_download_opt_vol_file_io(creds, vol_id, vol_ver, "checkpoints/ood2_dialogue.bin", (cache_base + "/ood2_dialogue.bin"))
+                          nt_download_opt_vol_file_io(creds, vol_id, vol_ver, "checkpoints/ood3_vision_video.bin", (cache_base + "/ood3_vision_video.bin"))
+                          nt_download_opt_vol_file_io(creds, vol_id, vol_ver, "checkpoints/ood4_audio.bin", (cache_base + "/ood4_audio.bin"))
                           n4_host := nt_resolve_host_n4_io()
                           rc_insp := rt_run_process([n4_host, "--inspect", local_latest, "--top", "10", "--ram-mb", "512"])
                           print(((("▸RUN_H100 [5/5] Downloaded & locally verified sealed checkpoint -> " + local_latest) + " (inspect_rc=") + (int_to_str(rc_insp) + ")")))

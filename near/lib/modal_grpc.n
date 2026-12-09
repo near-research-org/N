@@ -2392,44 +2392,65 @@ mg_parse_image_get_resp_loop(buf, pos, end_pos, img_id, st_code, exc_s) @ ↑(U�
 }
 
 # ImageJoinStreamingResponse: 1=result(GenericResult), 2=task_logs(repeated TaskLogs: 1=data), 3=entry_id, 4=eof
-mg_parse_img_join_frame_loop(buf, pos, end_pos, st_code, exc_s, last_eid) @ ↑(U₀) := {
+mg_parse_img_log_data_loop(buf, pos, end_pos, cur_d) @ ↑(U₀) := {
   st := mg_pb_next_field(buf, pos, end_pos)
   match st {
-    PbFieldEnd => [st_code, exc_s, last_eid]
-    PbFieldErr(_) => [st_code, exc_s, last_eid]
-    PbFieldVarint(_, _, np) => mg_parse_img_join_frame_loop(buf, np, end_pos, st_code, exc_s, last_eid)
-    PbFieldFixed64(_, _, np) => mg_parse_img_join_frame_loop(buf, np, end_pos, st_code, exc_s, last_eid)
-    PbFieldFixed32(_, _, np) => mg_parse_img_join_frame_loop(buf, np, end_pos, st_code, exc_s, last_eid)
+    PbFieldEnd => cur_d
+    PbFieldErr(_) => cur_d
+    PbFieldVarint(_, _, np) => mg_parse_img_log_data_loop(buf, np, end_pos, cur_d)
+    PbFieldFixed64(_, _, np) => mg_parse_img_log_data_loop(buf, np, end_pos, cur_d)
+    PbFieldFixed32(_, _, np) => mg_parse_img_log_data_loop(buf, np, end_pos, cur_d)
+    PbFieldBytes(fno, soff, blen, np) => match (fno == 1) {
+      true => mg_parse_img_log_data_loop(buf, np, end_pos, (cur_d + mg_fast_slice(buf, soff, (soff + blen))))
+      false => mg_parse_img_log_data_loop(buf, np, end_pos, cur_d)
+    }
+  }
+}
+
+mg_parse_img_join_frame_loop(buf, pos, end_pos, st_code, exc_s, last_eid, log_s) @ ↑(U₀) := {
+  st := mg_pb_next_field(buf, pos, end_pos)
+  match st {
+    PbFieldEnd => [st_code, exc_s, last_eid, log_s]
+    PbFieldErr(_) => [st_code, exc_s, last_eid, log_s]
+    PbFieldVarint(_, _, np) => mg_parse_img_join_frame_loop(buf, np, end_pos, st_code, exc_s, last_eid, log_s)
+    PbFieldFixed64(_, _, np) => mg_parse_img_join_frame_loop(buf, np, end_pos, st_code, exc_s, last_eid, log_s)
+    PbFieldFixed32(_, _, np) => mg_parse_img_join_frame_loop(buf, np, end_pos, st_code, exc_s, last_eid, log_s)
     PbFieldBytes(fno, soff, blen, np) => match (fno == 1) {
       true => {
         gr := mg_parse_generic_result_loop(buf, soff, (soff + blen), st_code, exc_s, 0)
-        mg_parse_img_join_frame_loop(buf, np, end_pos, mg_vget_u0(gr, 0), mg_vget_u0(gr, 2), last_eid)
+        mg_parse_img_join_frame_loop(buf, np, end_pos, mg_vget_u0(gr, 0), mg_vget_u0(gr, 2), last_eid, log_s)
       }
-      false => match (fno == 3) {
+      false => match (fno == 2) {
         true => {
-          eid := mg_fast_slice(buf, soff, (soff + blen))
-          neid := match (str_len(eid) > 0) {
-            true => eid
-            false => last_eid
-          }
-          mg_parse_img_join_frame_loop(buf, np, end_pos, st_code, exc_s, neid)
+          ld := mg_parse_img_log_data_loop(buf, soff, (soff + blen), "")
+          mg_parse_img_join_frame_loop(buf, np, end_pos, st_code, exc_s, last_eid, (log_s + ld))
         }
-        false => mg_parse_img_join_frame_loop(buf, np, end_pos, st_code, exc_s, last_eid)
+        false => match (fno == 3) {
+          true => {
+            eid := mg_fast_slice(buf, soff, (soff + blen))
+            neid := match (str_len(eid) > 0) {
+              true => eid
+              false => last_eid
+            }
+            mg_parse_img_join_frame_loop(buf, np, end_pos, st_code, exc_s, neid, log_s)
+          }
+          false => mg_parse_img_join_frame_loop(buf, np, end_pos, st_code, exc_s, last_eid, log_s)
+        }
       }
     }
   }
 }
 
-mg_scan_img_join_frames_loop(frames, i, n, st_code, exc_s, last_eid) @ ↑(U₀) := match (i >= n) {
-  true => [st_code, exc_s, last_eid]
+mg_scan_img_join_frames_loop(frames, i, n, st_code, exc_s, last_eid, log_s) @ ↑(U₀) := match (i >= n) {
+  true => [st_code, exc_s, last_eid, log_s]
   false => {
     fr := mg_vget_u0(frames, i)
-    pr := mg_parse_img_join_frame_loop(fr, 0, str_len(fr), st_code, exc_s, last_eid)
-    mg_scan_img_join_frames_loop(frames, (i + 1), n, mg_vget_u0(pr, 0), mg_vget_u0(pr, 1), mg_vget_u0(pr, 2))
+    pr := mg_parse_img_join_frame_loop(fr, 0, str_len(fr), st_code, exc_s, last_eid, log_s)
+    mg_scan_img_join_frames_loop(frames, (i + 1), n, mg_vget_u0(pr, 0), mg_vget_u0(pr, 1), mg_vget_u0(pr, 2), mg_vget_u0(pr, 3))
   }
 }
 
-mg_wait_image_ready_loop_io(creds, img_id, last_eid, attempt) @ ↑(↑(U₀)) := match (attempt >= 12) {
+mg_wait_image_ready_loop_io(creds, img_id, last_eid, acc_logs, attempt) @ ↑(↑(U₀)) := match (attempt >= 12) {
   true => ModalImageErr("ImageJoinStreaming-timed-out")
   false => {
     jreq := mg_join_bytes([
@@ -2442,15 +2463,16 @@ mg_wait_image_ready_loop_io(creds, img_id, last_eid, attempt) @ ↑(↑(U₀)) :
     match jres {
       GrpcCallErr(_, e) => ModalImageErr(e)
       GrpcCallOk(frames) => {
-        sc := mg_scan_img_join_frames_loop(frames, 0, vec_len(frames), 0, "", last_eid)
+        sc := mg_scan_img_join_frames_loop(frames, 0, vec_len(frames), 0, "", last_eid, acc_logs)
         st_code := mg_vget_u0(sc, 0)
         exc_s := mg_vget_u0(sc, 1)
         neid := mg_vget_u0(sc, 2)
+        nlogs := mg_vget_u0(sc, 3)
         match (st_code == 1) {
           true => ModalImageOk(img_id)
           false => match (st_code > 1) {
-            true => ModalImageErr((("image-build-failed:status=" + int_to_str(st_code)) + (":" + exc_s)))
-            false => mg_wait_image_ready_loop_io(creds, img_id, neid, (attempt + 1))
+            true => ModalImageErr((((("image-build-failed(" + img_id) + "):status=") + int_to_str(st_code)) + ((":" + exc_s) + ("|" + mg_trim_str(nlogs)))))
+            false => mg_wait_image_ready_loop_io(creds, img_id, neid, nlogs, (attempt + 1))
           }
         }
       }
@@ -2458,25 +2480,45 @@ mg_wait_image_ready_loop_io(creds, img_id, last_eid, attempt) @ ↑(↑(U₀)) :
   }
 }
 
-modal_grpc_debian_slim_dockerfile_cmds() @ ↑(U₀) := [
-  "FROM debian:bookworm-slim",
-  "RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates gzip tar unzip && rm -rf /var/lib/apt/lists/*"
+modal_grpc_global_base_dockerfile_cmds() @ ↑(U₀) := [
+  "FROM python:3.12.10-slim-bookworm",
+  "RUN apt-get update",
+  "RUN apt-get install -y gcc gfortran build-essential",
+  "RUN pip install --upgrade pip wheel uv",
+  "RUN echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections",
+  "CMD [\"sleep\", \"172800\"]"
 ]
 
-modal_grpc_image_get_or_create_io(creds, app_id, builder_version) @ ↑(↑(U₀)) := {
-  bver := match (str_len(builder_version) > 0) {
-    true => builder_version
-    false => "2025.06"
+modal_grpc_debian_tools_layer_cmds() @ ↑(U₀) := [
+  "FROM base",
+  "RUN apt-get update",
+  "RUN apt-get install -y curl ca-certificates gzip tar unzip"
+]
+
+mg_image_get_or_create_layer_io(creds, app_id, bver, ns_id, base_img_id, base_tag, cmds, seq_no) @ ↑(↑(U₀)) := {
+  img_chunks := vec_new()
+  match (str_len(base_img_id) > 0) {
+    true => {
+      bmsg := mg_join_bytes([
+        mg_pb_req_bytes(1, base_img_id),
+        mg_pb_req_bytes(2, base_tag)
+      ])
+      vec_push(img_chunks, mg_pb_req_bytes(5, bmsg))
+      0
+    }
+    false => 0
   }
-  cmds := modal_grpc_debian_slim_dockerfile_cmds()
-  img_chunks := mg_pb_repeated_strs_loop(6, cmds, 0, vec_len(cmds), vec_new())
+  mg_pb_repeated_strs_loop(6, cmds, 0, vec_len(cmds), img_chunks)
+  vec_push(img_chunks, mg_pb_req_bytes(16, ""))
+  vec_push(img_chunks, mg_pb_req_bytes(17, ""))
   img_msg := mg_join_bytes(img_chunks)
   req := mg_join_bytes([
     mg_pb_req_bytes(2, img_msg),
     mg_pb_req_bytes(4, app_id),
+    mg_pb_req_varint(8, ns_id),
     mg_pb_req_bytes(9, bver)
   ])
-  res := mg_grpc_post_io(creds, "ImageGetOrCreate", req, 60, 29)
+  res := mg_grpc_post_io(creds, "ImageGetOrCreate", req, 60, seq_no)
   match res {
     GrpcCallErr(_, e) => ModalImageErr(e)
     GrpcCallOk(frames) => match (vec_len(frames) == 0) {
@@ -2493,11 +2535,27 @@ modal_grpc_image_get_or_create_io(creds, app_id, builder_version) @ ↑(↑(U₀
             true => ModalImageOk(img_id)
             false => match (st_code > 1) {
               true => ModalImageErr((("ImageGetOrCreate-failed:" + int_to_str(st_code)) + (":" + exc_s)))
-              false => mg_wait_image_ready_loop_io(creds, img_id, "", 0)
+              false => mg_wait_image_ready_loop_io(creds, img_id, "", "", 0)
             }
           }
         }
       }
+    }
+  }
+}
+
+modal_grpc_image_get_or_create_io(creds, app_id, builder_version) @ ↑(↑(U₀)) := {
+  bver := match (str_len(builder_version) > 0) {
+    true => builder_version
+    false => "2025.06"
+  }
+  # Layer 1: Modal pre-built global Bookworm base layer (`DEPLOYMENT_NAMESPACE_GLOBAL = 3`, instant cache hit)
+  l1 := mg_image_get_or_create_layer_io(creds, app_id, bver, 3, "", "", modal_grpc_global_base_dockerfile_cmds(), 28)
+  match l1 {
+    ModalImageErr(e1) => ModalImageErr(("base-layer:" + e1))
+    ModalImageOk(base_id) => {
+      # Layer 2: Workspace tools layer (`DEPLOYMENT_NAMESPACE_WORKSPACE = 1`) installing curl/tar/unzip for static ELF64 worker
+      mg_image_get_or_create_layer_io(creds, app_id, bver, 1, base_id, "base", modal_grpc_debian_tools_layer_cmds(), 29)
     }
   }
 }
@@ -2513,10 +2571,10 @@ modal_grpc_build_h100_sandbox_def(image_id, volume_id, mount_path, entrypoint_ar
     mg_pb_req_varint(2, 1),
     mg_pb_req_bytes(4, "H100")
   ])
-  # Resources: 2=memory_mb(65536), 3=milli_cpu(8000), 4=gpu_config
+  # Resources: 2=memory_mb(65536), 3=milli_cpu(16000), 4=gpu_config
   resources := mg_join_bytes([
     mg_pb_req_varint(2, 65536),
-    mg_pb_req_varint(3, 8000),
+    mg_pb_req_varint(3, 16000),
     mg_pb_req_bytes(4, gpu_cfg)
   ])
   # VolumeMount: 1=volume_id, 2=mount_path("/vol"), 3=allow_background_commits(1)
@@ -2702,6 +2760,17 @@ modal_grpc_sandbox_wait_once_io(creds, sandbox_id, timeout_secs, seq_tag) @ ↑(
   }
 }
 
+modal_grpc_app_heartbeat_io(creds, app_id, seq_tag) @ ↑(↑(U₀)) := match (str_len(app_id) == 0) {
+  true => true
+  false => {
+    res := mg_grpc_post_io(creds, "AppHeartbeat", mg_pb_req_bytes(1, app_id), 20, seq_tag)
+    match res {
+      GrpcCallOk(_) => true
+      GrpcCallErr(_, _) => false
+    }
+  }
+}
+
 modal_grpc_sandbox_terminate_io(creds, sandbox_id) @ ↑(↑(U₀)) := match (str_len(sandbox_id) == 0) {
   true => true
   false => {
@@ -2713,9 +2782,10 @@ modal_grpc_sandbox_terminate_io(creds, sandbox_id) @ ↑(↑(U₀)) := match (st
   }
 }
 
-mg_poll_sandbox_loop_io(creds, sandbox_id, poll_idx, max_polls, out_eid, err_eid, out_chunks, err_chunks, stream_live) @ ↑(↑(U₀)) := match (poll_idx >= max_polls) {
+mg_poll_sandbox_loop_io(creds, app_id, sandbox_id, poll_idx, max_polls, out_eid, err_eid, out_chunks, err_chunks, stream_live) @ ↑(↑(U₀)) := match (poll_idx >= max_polls) {
   true => [false, -1, "sandbox-poll-deadline-exceeded", mg_join_bytes(out_chunks), mg_join_bytes(err_chunks)]
   false => {
+    modal_grpc_app_heartbeat_io(creds, app_id, (3000 + poll_idx))
     lo := modal_grpc_sandbox_get_logs_io(creds, sandbox_id, 1, 8, out_eid, (1200 + (poll_idx * 3)))
     next_oeid := match lo {
       ModalLogsErr(_) => out_eid
@@ -2759,7 +2829,7 @@ mg_poll_sandbox_loop_io(creds, sandbox_id, poll_idx, max_polls, out_eid, err_eid
     w := modal_grpc_sandbox_wait_once_io(creds, sandbox_id, 25, (1202 + (poll_idx * 3)))
     match w {
       ModalWaitErr(we) => [false, -1, we, mg_join_bytes(out_chunks), mg_join_bytes(err_chunks)]
-      ModalWaitPending => mg_poll_sandbox_loop_io(creds, sandbox_id, (poll_idx + 1), max_polls, next_oeid, next_eeid, out_chunks, err_chunks, stream_live)
+      ModalWaitPending => mg_poll_sandbox_loop_io(creds, app_id, sandbox_id, (poll_idx + 1), max_polls, next_oeid, next_eeid, out_chunks, err_chunks, stream_live)
       ModalWaitDone(st_code, exit_c, exc_s) => {
         # Drain final trailing stdout/stderr logs once task completes
         lo_fin := modal_grpc_sandbox_get_logs_io(creds, sandbox_id, 1, 5, next_oeid, 1998)
@@ -2824,6 +2894,7 @@ modal_grpc_run_h100_sandbox_bracket_io(creds, app_desc, builder_ver, volume_id, 
           ModalSandboxRunErr(("ImageGetOrCreate:" + ie), true, stopped0)
         }
         ModalImageOk(image_id) => {
+          modal_grpc_app_heartbeat_io(creds, app_id, 2998)
           sb_res := modal_grpc_sandbox_create_h100_io(creds, app_id, image_id, volume_id, mount_path, entrypoint_args, timeout_secs)
           match sb_res {
             ModalStrErr(se) => {
@@ -2832,11 +2903,12 @@ modal_grpc_run_h100_sandbox_bracket_io(creds, app_desc, builder_ver, volume_id, 
             }
             ModalStrOk(sandbox_id) => {
               rdy := modal_grpc_sandbox_wait_ready_io(creds, sandbox_id, 0)
+              modal_grpc_app_heartbeat_io(creds, app_id, 2999)
               outcome := match rdy {
                 ModalStrErr(re) => [false, -1, ("SandboxGetTaskId:" + re), "", ""]
                 ModalStrOk(_) => {
                   max_polls := mg_max_u0(12, ((timeout_secs / 20) + 12))
-                  mg_poll_sandbox_loop_io(creds, sandbox_id, 0, max_polls, "", "", vec_new(), vec_new(), stream_live)
+                  mg_poll_sandbox_loop_io(creds, app_id, sandbox_id, 0, max_polls, "", "", vec_new(), vec_new(), stream_live)
                 }
               }
               # UNCONDITIONAL CAP RELEASE (`SandboxTerminate` + `AppStop`)
