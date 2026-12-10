@@ -1,9 +1,5 @@
-# N six-primitive prefix AST, stack-based total parser, and canonical printer.
-# The six primitive tokens are (⊤, ⊥, ↑, ▸, ⊗, ∘); every other token is an Atom.
+# N six-primitive prefix AST, total stack parser, module parser, and roundtrip proofs.
 import Base
-import ../../stdlib/core/result.bend as Res
-import ../../stdlib/collections/list.bend as Lst
-import ../../stdlib/text/ident.bend as Ident
 
 type Tok is Data:
   TTop{}
@@ -77,7 +73,7 @@ def str_of_tok(t: Tok) -> String:
 
 def is_primitive_tok(t: Tok) -> Bool:
   match t:
-    case TAtom{s}:
+    case TAtom{_}:
       False{}
     case _:
       True{}
@@ -85,14 +81,43 @@ def is_primitive_tok(t: Tok) -> Bool:
 def is_primitive(s: String) -> Bool:
   is_primitive_tok(tok_of_str(s))
 
+def is_ws_code(+c: U32) -> Bool:
+  U32.is_eq(c, 32) || U32.is_eq(c, 9) || U32.is_eq(c, 13) || U32.is_eq(c, 10)
+
+def flush_word(cur_rev: List<&2, Char>, acc: List<&2, String>) -> List<&2, String>:
+  match cur_rev:
+    case Nil{}:
+      acc
+    case Con{h, t}:
+      Con{String.from_list(List.reverse(&2, Char, Con{h, t})), acc}
+
+def tokenize.one(ws: Bool, c: U32, st: List<&2, Char> & List<&2, String>) -> List<&2, Char> & List<&2, String>:
+  match ws:
+    case True{}:
+      (cur_rev, acc) = st
+      (Nil{}, flush_word(cur_rev, acc))
+    case False{}:
+      (cur_rev, acc) = st
+      (Con{Chr{c}, cur_rev}, acc)
+
+def tokenize.go(cs: List<&2, Char>, st: List<&2, Char> & List<&2, String>) -> List<&2, String>:
+  match cs:
+    case Nil{}:
+      (cur_rev, acc) = st
+      List.reverse(&2, String, flush_word(cur_rev, acc))
+    case Con{Chr{+c}, rest}:
+      tokenize.go(rest, tokenize.one(is_ws_code(c), c, st))
+
 def tokenize(line: String) -> List<&2, String>:
-  Ident.split_ws(line)
+  tokenize.go(String.to_list(line), (Nil{}, Nil{}))
 
 def lex_strings(xs: List<&2, String>) -> List<&2, Tok>:
-  Lst.list_map(~String, ~Tok, ~(s => tok_of_str(s)), xs)
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{s, rest}:
+      Con{tok_of_str(s), lex_strings(rest)}
 
-# Reduce completed sub-expression `e` through pending unary/second-child frames.
-# Returns `Inl{e}` when the entire prefix expression is complete, or `Inr{pending_stack}` when waiting for a right operand.
 def reduce_frames(stack: List<&2, Frame>, e: Expr) -> Either<&2, &2, Expr, List<&2, Frame>>:
   match stack:
     case Nil{}:
@@ -161,6 +186,9 @@ def parse_full.fin(res: Maybe<(Expr & List<&2, Tok>)>) -> Result<&2, &2, String,
 def parse_full(strs: List<&2, String>) -> Result<&2, &2, String, Expr>:
   parse_full.fin(parse_one(lex_strings(strs)))
 
+def parse_expr(src: String) -> Result<&2, &2, String, Expr>:
+  parse_full(tokenize(src))
+
 def encode_toks_acc(e: Expr, acc: List<&2, Tok>) -> List<&2, Tok>:
   match e:
     case Top{}:
@@ -182,15 +210,21 @@ def encode_toks(e: Expr) -> List<&2, Tok>:
   encode_toks_acc(e, Nil{})
 
 def toks_to_strings(ts: List<&2, Tok>) -> List<&2, String>:
-  Lst.list_map(~Tok, ~String, ~str_of_tok, ts)
+  match ts:
+    case Nil{}:
+      Nil{}
+    case Con{t, rest}:
+      Con{str_of_tok(t), toks_to_strings(rest)}
 
 def print_expr(e: Expr) -> String:
   String.join(toks_to_strings(encode_toks(e)), " ")
 
 def parse_decl.body(+rel: String, +ln: U32, name: String, parsed: Result<&2, &2, String, Expr>) -> Result<&2, &2, String, Decl>:
-  Res.res_map_err(String, String, Decl,
-    Res.res_map(String, Expr, Decl, parsed, body => Decl{ln, name, body}),
-    msg => rel ++ ":" ++ U32.show(ln) ++ ": " ++ msg)
+  match parsed:
+    case Fail{msg}:
+      Fail{rel ++ ":" ++ U32.show(ln) ++ ": " ++ msg}
+    case Done{body}:
+      Done{Decl{ln, name, body}}
 
 def parse_decl_toks(+rel: String, +ln: U32, toks: List<&2, String>) -> Result<&2, &2, String, Decl>:
   match toks:
@@ -210,8 +244,11 @@ def step_decl(
   rel: String, is_stdlib: Bool, next_ln: U32, seen_imp: Bool,
   imps: List<&2, String>, decls: List<&2, Decl>
 ) -> Result<&2, &2, String, LineState>:
-  Res.res_map(String, Decl, LineState, dres,
-    d => LineState{rel, is_stdlib, next_ln, seen_imp, False{}, True{}, imps, Con{d, decls}})
+  match dres:
+    case Fail{e}:
+      Fail{e}
+    case Done{d}:
+      Done{LineState{rel, is_stdlib, next_ln, seen_imp, False{}, True{}, imps, Con{d, decls}}}
 
 def step_line(raw: String, has_more: Bool, st: LineState) -> Result<&2, &2, String, LineState>:
   LineState{+rel, +is_stdlib, +ln, +seen_imp, +blank_imp, +seen_code, +imps, +decls} = st
@@ -251,3 +288,91 @@ def parse_lines(lines: List<&2, String>, cur: Result<&2, &2, String, LineState>)
 def parse_module(+rel: String, src: String) -> Result<&2, &2, String, Module>:
   init = {LineState{rel, String.starts_with(rel, "stdlib/"), 1, False{}, False{}, False{}, Nil{}, Nil{}} : LineState}
   parse_lines(String.lines(src), Done{init})
+
+# ---- Formal Grammar & Self-Delimiting Prefix Roundtrip Proofs ----
+law prim_tok_not_atom:
+  for +s: String
+  {is_primitive_tok(TAtom{s}) == False{} : Bool}
+
+def prim_tok_not_atom(s):
+  {==}
+
+law parse_encode_stack:
+  for +e: Expr
+  for +rest: List<&2, Tok>
+  for +stack: List<&2, Frame>
+  {parse_toks(encode_toks_acc(e, rest), Inr{stack})
+   == parse_toks(rest, reduce_frames(stack, e))
+   : Maybe<(Expr & List<&2, Tok>)>}
+
+def parse_encode_stack(e, rest, stack):
+  match e:
+    case Top{}:
+      {==}
+    case Atom{name}:
+      {==}
+    case Bot{a}:
+      parse_encode_stack(a, rest, Con{FBot{}, stack})
+    case Lift{a}:
+      parse_encode_stack(a, rest, Con{FLift{}, stack})
+    case Seal{a}:
+      parse_encode_stack(a, rest, Con{FSeal{}, stack})
+    case Par{+a, +b}:
+      ih_a = parse_encode_stack(a, encode_toks_acc(b, rest), Con{FPar1{}, stack})
+      ih_b = parse_encode_stack(b, rest, Con{FPar2{a}, stack})
+      %ih_b : {parse_toks(encode_toks_acc(a, encode_toks_acc(b, rest)), Inr{Con{FPar1{}, stack}}) == _ : Maybe<(Expr & List<&2, Tok>)>}
+      ih_a
+    case Seq{+a, +b}:
+      ih_a = parse_encode_stack(a, encode_toks_acc(b, rest), Con{FSeq1{}, stack})
+      ih_b = parse_encode_stack(b, rest, Con{FSeq2{a}, stack})
+      %ih_b : {parse_toks(encode_toks_acc(a, encode_toks_acc(b, rest)), Inr{Con{FSeq1{}, stack}}) == _ : Maybe<(Expr & List<&2, Tok>)>}
+      ih_a
+
+law parse_encode_prefix:
+  for +e: Expr
+  for +extra: List<&2, Tok>
+  {parse_toks(encode_toks_acc(e, extra), Inr{Nil{}})
+   == Some{(e, extra)}
+   : Maybe<(Expr & List<&2, Tok>)>}
+
+def parse_encode_prefix(e, extra):
+  parse_encode_stack(e, extra, Nil{})
+
+law parse_encode_roundtrip:
+  for +e: Expr
+  {parse_one(encode_toks(e))
+   == Some{(e, Nil{})}
+   : Maybe<(Expr & List<&2, Tok>)>}
+
+def parse_encode_roundtrip(e):
+  match e:
+    case Top{}:
+      {==}
+    case Atom{name}:
+      {==}
+    case Bot{a}:
+      parse_encode_stack(a, Nil{}, [FBot{}])
+    case Lift{a}:
+      parse_encode_stack(a, Nil{}, [FLift{}])
+    case Seal{a}:
+      parse_encode_stack(a, Nil{}, [FSeal{}])
+    case Par{+a, +b}:
+      ih_a = parse_encode_stack(a, encode_toks_acc(b, Nil{}), [FPar1{}])
+      ih_b = parse_encode_stack(b, Nil{}, [FPar2{a}])
+      %ih_b : {parse_toks(encode_toks_acc(a, encode_toks_acc(b, Nil{})), Inr{[FPar1{}]}) == _ : Maybe<(Expr & List<&2, Tok>)>}
+      ih_a
+    case Seq{+a, +b}:
+      ih_a = parse_encode_stack(a, encode_toks_acc(b, Nil{}), [FSeq1{}])
+      ih_b = parse_encode_stack(b, Nil{}, [FSeq2{a}])
+      %ih_b : {parse_toks(encode_toks_acc(a, encode_toks_acc(b, Nil{})), Inr{[FSeq1{}]}) == _ : Maybe<(Expr & List<&2, Tok>)>}
+      ih_a
+
+law parse_full_encode:
+  for +e: Expr
+  {parse_full.fin(parse_one(encode_toks(e)))
+   == Done{e}
+   : Result<&2, &2, String, Expr>}
+
+def parse_full_encode(e):
+  %parse_encode_roundtrip(e) : {parse_full.fin(_) == Done{e} : Result<&2, &2, String, Expr>}
+  {==}
