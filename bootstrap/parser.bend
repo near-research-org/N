@@ -328,6 +328,13 @@ def parse_encode_stack(e, rest, stack):
       %ih_b : {parse_toks(encode_toks_acc(a, encode_toks_acc(b, rest)), Inr{Con{FSeq1{}, stack}}) == _ : Maybe<(Expr & List<&2, Tok>)>}
       ih_a
 
+def parse_in_done(extra: List<&2, Tok>, e: Expr) -> {parse_toks(extra, Inl{e}) == Some{(e, extra)} : Maybe<(Expr & List<&2, Tok>)>}:
+  match extra:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      {==}
+
 law parse_encode_prefix:
   for +e: Expr
   for +extra: List<&2, Tok>
@@ -336,7 +343,14 @@ law parse_encode_prefix:
    : Maybe<(Expr & List<&2, Tok>)>}
 
 def parse_encode_prefix(e, extra):
-  parse_encode_stack(e, extra, Nil{})
+  s1 = parse_encode_stack(e, extra, Nil{})
+  s2 = parse_in_done(extra, e)
+  Equal.trans(
+    Maybe<(Expr & List<&2, Tok>)>,
+    parse_toks(encode_toks_acc(e, extra), Inr{Nil{}}),
+    parse_toks(extra, Inl{e}),
+    Some{(e, extra)},
+    s1, s2)
 
 law parse_encode_roundtrip:
   for +e: Expr
@@ -374,5 +388,6 @@ law parse_full_encode:
    : Result<&2, &2, String, Expr>}
 
 def parse_full_encode(e):
-  %parse_encode_roundtrip(e) : {parse_full.fin(_) == Done{e} : Result<&2, &2, String, Expr>}
+  sym = Equal.sym(Maybe<(Expr & List<&2, Tok>)>, parse_one(encode_toks(e)), Some{(e, Nil{})}, parse_encode_roundtrip(e))
+  %sym : {parse_full.fin(_) == Done{e} : Result<&2, &2, String, Expr>}
   {==}
