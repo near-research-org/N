@@ -68,10 +68,10 @@
 ↑ max_ticks ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ℕ ∘ a ∘ b ∘ bool_ind ⊗ max_ticks_fn_1 ⊗ ∘ lt_bool ⊗ a b ⊗ b a
 ↑ queued_completion ⊗ ∘ ℕ ∘ ℕ ℕ ∘ q ∘ job_tail ∘ + ⊗ q ∘ ≻ job_tail
 ↑ queue_finishes_first_fn_2 ∘ _ ∘ ih ih
-↑ queue_finishes_first ⊗ ∘ ⊗ q ℕ ∘ ⊗ j ℕ ∘ NatLt ⊗ q ∘ queued_completion ⊗ q j ∘ q ∘ j ∘ nat_ind ⊗ ∘ k ∘ NatLt ⊗ k ∘ queued_completion ⊗ k j ⊗ q ⊗ ≡ queue_finishes_first_fn_2
+↑ queue_finishes_first ⊗ ∘ ⊗ q ℕ ∘ ⊗ j ℕ ∘ < ⊗ q ∘ queued_completion ⊗ q j ∘ q ∘ j ∘ nat_ind ⊗ ∘ k ∘ < ⊗ k ∘ queued_completion ⊗ k j ⊗ q ⊗ ≡ queue_finishes_first_fn_2
 ↑ StrictSpillThreshold_gpu_1 ∘ queued_completion ⊗ q j
-↑ StrictSpillThreshold ∘ ⊗ q ℕ ∘ ⊗ j ℕ ∘ ⊗ cpu ℕ ∘ ⊗ gpu StrictSpillThreshold_gpu_1 ⊗ ∘ ∘ NatLt ⊗ cpu gpu ∘ NatLt ⊗ ∘ max_ticks ⊗ cpu q gpu ∘ ∘ NatLt ⊗ ∘ max_ticks ⊗ cpu q gpu ∘ NatLt ⊗ cpu gpu
-↑ strict_spill_iff ⊗ StrictSpillThreshold ∘ q ∘ j ∘ cpu ∘ ⊗ gpu StrictSpillThreshold_gpu_1 ∘ ⊗ chosen ∘ b ∘ bool_ind ⊗ max_ticks_fn_1 ⊗ b ⊗ q cpu ∘ ⊗ queue_early ∘ queue_finishes_first ⊗ q j ⊗ ∘ hcpu ∘ bool_ind ⊗ ∘ b ∘ NatLt ⊗ ∘ chosen b gpu ⊗ ∘ lt_bool ⊗ cpu q ⊗ queue_early hcpu ∘ ∘ bool_ind ⊗ ∘ b ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ cpu q b ∘ ∘ NatLt ⊗ ∘ chosen b gpu ∘ NatLt ⊗ cpu gpu ⊗ ∘ lt_bool ⊗ cpu q ⊗ ∘ hcq ∘ hq ∘ lt_of_lt_of_le ⊗ cpu ⊗ q ⊗ gpu ⊗ hcq ∘ lt_step ⊗ q ⊗ gpu hq ∘ _ ∘ hcpu hcpu ≡
+↑ StrictSpillThreshold ∘ ⊗ q ℕ ∘ ⊗ j ℕ ∘ ⊗ cpu ℕ ∘ ⊗ gpu StrictSpillThreshold_gpu_1 ⊗ ∘ ∘ < ⊗ cpu gpu ∘ < ⊗ ∘ max_ticks ⊗ cpu q gpu ∘ ∘ < ⊗ ∘ max_ticks ⊗ cpu q gpu ∘ < ⊗ cpu gpu
+↑ strict_spill_iff ⊗ StrictSpillThreshold ∘ q ∘ j ∘ cpu ∘ ⊗ gpu StrictSpillThreshold_gpu_1 ∘ ⊗ chosen ∘ b ∘ bool_ind ⊗ max_ticks_fn_1 ⊗ b ⊗ q cpu ∘ ⊗ queue_early ∘ queue_finishes_first ⊗ q j ⊗ ∘ hcpu ∘ bool_ind ⊗ ∘ b ∘ < ⊗ ∘ chosen b gpu ⊗ ∘ lt_bool ⊗ cpu q ⊗ queue_early hcpu ∘ ∘ bool_ind ⊗ ∘ b ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ cpu q b ∘ ∘ < ⊗ ∘ chosen b gpu ∘ < ⊗ cpu gpu ⊗ ∘ lt_bool ⊗ cpu q ⊗ ∘ hcq ∘ hq ∘ lt_of_lt_of_le ⊗ cpu ⊗ q ⊗ gpu ⊗ hcq ∘ lt_step ⊗ q ⊗ gpu hq ∘ _ ∘ hcpu hcpu ≡
 ↑ spill_to_cpu ⊗ ∘ ℕ ∘ ℕ ∘ ℕ 𝔹 ∘ q ∘ job_tail ∘ cpu ∘ lt_bool ⊗ cpu ∘ queued_completion ⊗ q job_tail
 ↑ BinaryQuaternion ⊗ ⊗ w ℝ ⊗ ⊗ x ℝ ⊗ ⊗ y ℝ ⊗ z ℝ
 ↑ HamiltonProduct64 ∘ BinaryQuaternion ∘ BinaryQuaternion BinaryQuaternion
@@ -83,7 +83,7 @@
 ↑ gpu_groups ⊗ Supplier ∘ ι₂ ✗
 ↑ supplier_cases_fn_1 ∘ _ A
 ↑ supplier_cases ⊗ ∘ ⊗ A ⊤ ∘ A ∘ A ∘ A ∘ A ∘ Supplier A ∘ A ∘ p ∘ e ∘ t ∘ g ∘ u ∘ sum_ind ⊗ supplier_cases_fn_1 ⊗ u ⊗ ∘ b ∘ bool_ind ⊗ supplier_cases_fn_1 ⊗ b ⊗ p e ∘ b ∘ bool_ind ⊗ supplier_cases_fn_1 ⊗ b ⊗ t g
-↑ CounterWindow ⊗ ⊗ first ℕ ⊗ ⊗ last ℕ ⊗ ordered ∘ NatLe ⊗ first last
+↑ CounterWindow ⊗ ⊗ first ℕ ⊗ ⊗ last ℕ ⊗ ordered ∘ ≤ ⊗ first last
 ↑ counter_delta ⊗ ∘ CounterWindow ℕ ∘ w ∘ nat_ind ⊗ max_ticks_fn_1 ⊗ ∘ first w ⊗ ∘ last w ∘ _ ∘ d ∘ pred d
 ↑ Market ⊗ ⊗ frequency_tail ℕ ⊗ ⊗ queue ∘ Supplier ℕ ⊗ work ∘ Supplier CounterWindow
 ↑ TickTable ∘ Supplier ℕ
@@ -93,24 +93,24 @@
 ↑ earlier ⊗ ∘ TickTable ∘ Supplier ∘ Supplier Supplier ∘ m ∘ a ∘ b ∘ bool_ind ⊗ earlier_fn_1 ⊗ ∘ lt_bool ⊗ ∘ m a ∘ ≻ ∘ m b ⊗ a b
 ↑ least_supplier ⊗ ∘ TickTable Supplier ∘ m ∘ earlier ⊗ m ⊗ ∘ earlier ⊗ m ⊗ p_cluster e_cluster ∘ earlier ⊗ m ⊗ sme_tiles gpu_groups
 ↑ reverse_comparison_fn_4 ∘ _ ≡
-↑ reverse_comparison ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ a ∘ ≻ b ✗ ∘ NatLe ⊗ b a ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ x ∘ ≻ b ✗ ∘ NatLe ⊗ b x ⊗ a ⊗ ∘ _ ∘ h ∘ empty_elim ∘ btrue_ne_bfalse h ∘ x ∘ ih ∘ b ∘ nat_ind ⊗ ∘ y ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ ∘ ≻ x ∘ ≻ y ✗ ∘ NatLe ⊗ y ∘ ≻ x ⊗ b ⊗ reverse_comparison_fn_4 ∘ y ∘ _ ∘ ih y
-↑ EarlierBounds ⊗ ∘ TickTable ∘ Supplier ∘ Supplier ∘ Supplier ⊤ ∘ m ∘ a ∘ b ∘ w ⊗ ∘ NatLe ⊗ ∘ m w ∘ m a ∘ NatLe ⊗ ∘ m w ∘ m b
+↑ reverse_comparison ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ a ∘ ≻ b ✗ ∘ ≤ ⊗ b a ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ x ∘ ≻ b ✗ ∘ ≤ ⊗ b x ⊗ a ⊗ ∘ _ ∘ h ∘ empty_elim ∘ btrue_ne_bfalse h ∘ x ∘ ih ∘ b ∘ nat_ind ⊗ ∘ y ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ ∘ ≻ x ∘ ≻ y ✗ ∘ ≤ ⊗ y ∘ ≻ x ⊗ b ⊗ reverse_comparison_fn_4 ∘ y ∘ _ ∘ ih y
+↑ EarlierBounds ⊗ ∘ TickTable ∘ Supplier ∘ Supplier ∘ Supplier ⊤ ∘ m ∘ a ∘ b ∘ w ⊗ ∘ ≤ ⊗ ∘ m w ∘ m a ∘ ≤ ⊗ ∘ m w ∘ m b
 ↑ earlier_bounds ⊗ ∘ ⊗ m TickTable ∘ ⊗ a Supplier ∘ ⊗ b Supplier ∘ EarlierBounds ⊗ m ⊗ a ⊗ b ∘ earlier ⊗ m ⊗ a b ∘ m ∘ a ∘ b ∘ ⊗ x ∘ m a ∘ ⊗ y ∘ m b ∘ ⊗ cmp ∘ lt_bool ⊗ x ∘ ≻ y ∘ ∘ bool_ind ⊗ ∘ flag ∘ ∘ = ⊗ 𝔹 ⊗ cmp flag ∘ EarlierBounds ⊗ m ⊗ a ⊗ b ∘ bool_ind ⊗ earlier_fn_1 ⊗ flag ⊗ a b ⊗ cmp ⊗ ∘ h ⊗ ∘ lt_succ_self x h ∘ h ⊗ ∘ reverse_comparison ⊗ x ⊗ y h ∘ lt_succ_self y ≡
-↑ least_supplier_bound ⊗ ∘ ⊗ m TickTable ∘ ⊗ u Supplier ∘ NatLe ⊗ ∘ m ∘ least_supplier m ∘ m u ∘ m ∘ u ∘ ⊗ cpu ∘ earlier ⊗ m ⊗ p_cluster e_cluster ∘ ⊗ accel ∘ earlier ⊗ m ⊗ sme_tiles gpu_groups ∘ ⊗ CPUs ∘ earlier_bounds ⊗ m ⊗ p_cluster e_cluster ∘ ⊗ accelerators ∘ earlier_bounds ⊗ m ⊗ sme_tiles gpu_groups ∘ ⊗ final ∘ earlier_bounds ⊗ m ⊗ cpu accel ∘ ⊗ best ∘ m ∘ least_supplier m ∘ sum_ind ⊗ ∘ v ∘ NatLe ⊗ best ∘ m v ⊗ u ⊗ ∘ b ∘ bool_ind ⊗ ∘ f ∘ NatLe ⊗ best ∘ m ∘ ι₁ f ⊗ b ⊗ ∘ le_trans ⊗ best ⊗ ∘ m cpu ⊗ ∘ m p_cluster ⊗ ∘ π₁ final ∘ π₁ CPUs ∘ le_trans ⊗ best ⊗ ∘ m cpu ⊗ ∘ m e_cluster ⊗ ∘ π₁ final ∘ π₂ CPUs ∘ b ∘ bool_ind ⊗ ∘ f ∘ NatLe ⊗ best ∘ m ∘ ι₂ f ⊗ b ⊗ ∘ le_trans ⊗ best ⊗ ∘ m accel ⊗ ∘ m sme_tiles ⊗ ∘ π₂ final ∘ π₁ accelerators ∘ le_trans ⊗ best ⊗ ∘ m accel ⊗ ∘ m gpu_groups ⊗ ∘ π₂ final ∘ π₂ accelerators
+↑ least_supplier_bound ⊗ ∘ ⊗ m TickTable ∘ ⊗ u Supplier ∘ ≤ ⊗ ∘ m ∘ least_supplier m ∘ m u ∘ m ∘ u ∘ ⊗ cpu ∘ earlier ⊗ m ⊗ p_cluster e_cluster ∘ ⊗ accel ∘ earlier ⊗ m ⊗ sme_tiles gpu_groups ∘ ⊗ CPUs ∘ earlier_bounds ⊗ m ⊗ p_cluster e_cluster ∘ ⊗ accelerators ∘ earlier_bounds ⊗ m ⊗ sme_tiles gpu_groups ∘ ⊗ final ∘ earlier_bounds ⊗ m ⊗ cpu accel ∘ ⊗ best ∘ m ∘ least_supplier m ∘ sum_ind ⊗ ∘ v ∘ ≤ ⊗ best ∘ m v ⊗ u ⊗ ∘ b ∘ bool_ind ⊗ ∘ f ∘ ≤ ⊗ best ∘ m ∘ ι₁ f ⊗ b ⊗ ∘ le_trans ⊗ best ⊗ ∘ m cpu ⊗ ∘ m p_cluster ⊗ ∘ π₁ final ∘ π₁ CPUs ∘ le_trans ⊗ best ⊗ ∘ m cpu ⊗ ∘ m e_cluster ⊗ ∘ π₁ final ∘ π₂ CPUs ∘ b ∘ bool_ind ⊗ ∘ f ∘ ≤ ⊗ best ∘ m ∘ ι₂ f ⊗ b ⊗ ∘ le_trans ⊗ best ⊗ ∘ m accel ⊗ ∘ m sme_tiles ⊗ ∘ π₂ final ∘ π₁ accelerators ∘ le_trans ⊗ best ⊗ ∘ m accel ⊗ ∘ m gpu_groups ⊗ ∘ π₂ final ∘ π₂ accelerators
 ↑ Route ∘ Market Supplier
 ↑ ricardian_route ⊗ Route ∘ m ∘ least_supplier ∘ job_completion m
-↑ Optimal ⊗ ∘ Route ⊤ ∘ route ∘ ⊗ m Market ∘ ⊗ u Supplier ∘ NatLe ⊗ ∘ job_completion ⊗ m ∘ route m ∘ job_completion ⊗ m u
+↑ Optimal ⊗ ∘ Route ⊤ ∘ route ∘ ⊗ m Market ∘ ⊗ u Supplier ∘ ≤ ⊗ ∘ job_completion ⊗ m ∘ route m ∘ job_completion ⊗ m u
 ↑ ricardian_optimal ⊗ ∘ Optimal ricardian_route ∘ m ∘ least_supplier_bound ∘ job_completion m
 ↑ Placement ⊗ ∘ ℕ ⊤ ∘ n ∘ nat_ind ⊗ ∘ _ ⊤ ⊗ n ⊗ ⊤ ∘ _ ∘ tail ⊗ Supplier tail
 ↑ Batch ⊗ ⊗ queue TickTable ⊗ work ∘ ℕ ∘ TickTable ∘ Supplier CounterWindow
 ↑ update_queue ⊗ ∘ TickTable ∘ Supplier ∘ ℕ TickTable ∘ q ∘ u ∘ end ∘ supplier_cases ⊗ TickTable ⊗ ∘ supplier_cases ⊗ ℕ ⊗ end ⊗ ∘ q e_cluster ⊗ ∘ q sme_tiles ∘ q gpu_groups ⊗ ∘ supplier_cases ⊗ ℕ ⊗ ∘ q p_cluster ⊗ end ⊗ ∘ q sme_tiles ∘ q gpu_groups ⊗ ∘ supplier_cases ⊗ ℕ ⊗ ∘ q p_cluster ⊗ ∘ q e_cluster ⊗ end ∘ q gpu_groups ⊗ ∘ supplier_cases ⊗ ℕ ⊗ ∘ q p_cluster ⊗ ∘ q e_cluster ⊗ ∘ q sme_tiles end u
 ↑ queue_after ⊗ ∘ Batch ∘ ℕ ∘ TickTable ∘ Supplier TickTable ∘ jobs ∘ j ∘ q ∘ u ∘ update_queue ⊗ q ⊗ u ∘ + ⊗ ∘ q u ∘ counter_delta ∘ ∘ work jobs ⊗ j ⊗ q u
 ↑ finish_from ⊗ ∘ ⊗ n ℕ ∘ Batch ∘ TickTable ∘ ∘ Placement n ℕ ∘ n ∘ jobs ∘ nat_ind ⊗ ∘ j ∘ TickTable ∘ ∘ Placement j ℕ ⊗ n ⊗ ∘ q ∘ _ ∘ queued_horizon q ∘ j ∘ finish ∘ q ∘ plan ∘ finish ⊗ ∘ queue_after ⊗ jobs ⊗ j ⊗ q ∘ π₁ plan ∘ π₂ plan
-↑ PlanMinimum ⊗ ∘ ⊗ n ℕ ∘ Batch ∘ TickTable ⊤ ∘ n ∘ jobs ∘ q ⊗ ⊗ best ∘ Placement n ∘ ⊗ alt ∘ Placement n ∘ NatLe ⊗ ∘ finish_from ⊗ n ⊗ jobs ⊗ q best ∘ finish_from ⊗ n ⊗ jobs ⊗ q alt
+↑ PlanMinimum ⊗ ∘ ⊗ n ℕ ∘ Batch ∘ TickTable ⊤ ∘ n ∘ jobs ∘ q ⊗ ⊗ best ∘ Placement n ∘ ⊗ alt ∘ Placement n ∘ ≤ ⊗ ∘ finish_from ⊗ n ⊗ jobs ⊗ q best ∘ finish_from ⊗ n ⊗ jobs ⊗ q alt
 ↑ finite_placement_minimum ⊗ ∘ ⊗ n ℕ ∘ ⊗ jobs Batch ∘ ⊗ q TickTable ∘ PlanMinimum ⊗ n ⊗ jobs q ∘ n ∘ jobs ∘ nat_ind ⊗ ∘ j ∘ ⊗ q TickTable ∘ PlanMinimum ⊗ j ⊗ jobs q ⊗ n ⊗ ∘ q ⊗ ⊤ ∘ _ ∘ lt_succ_self ∘ queued_horizon q ∘ j ∘ ih ∘ q ∘ ⊗ next ∘ queue_after ⊗ jobs ⊗ j q ∘ ⊗ suffix ∘ u ∘ ih ∘ next u ∘ ⊗ bid ∘ u ∘ finish_from ⊗ j ⊗ jobs ⊗ ∘ next u ∘ π₁ ∘ suffix u ∘ ⊗ winner ∘ least_supplier bid ⊗ ⊗ winner ∘ π₁ ∘ suffix winner ∘ alt ∘ le_trans ⊗ ∘ bid winner ⊗ ∘ bid ∘ π₁ alt ⊗ ∘ finish_from ⊗ j ⊗ jobs ⊗ ∘ next ∘ π₁ alt ∘ π₂ alt ⊗ ∘ least_supplier_bound ⊗ bid ∘ π₁ alt ∘ ∘ π₂ ∘ suffix ∘ π₁ alt ∘ π₂ alt
 ↑ BatchRoute ∘ ⊗ n ℕ ∘ Batch ∘ Placement n
 ↑ allocate_batch ⊗ BatchRoute ∘ n ∘ jobs ∘ π₁ ∘ finite_placement_minimum ⊗ n ⊗ jobs ∘ queue jobs
-↑ BatchOptimal ⊗ ∘ BatchRoute ⊤ ∘ allocate ∘ ⊗ n ℕ ∘ ⊗ jobs Batch ∘ ⊗ alt ∘ Placement n ∘ NatLe ⊗ ∘ finish_from ⊗ n ⊗ jobs ⊗ ∘ queue jobs ∘ allocate ⊗ n jobs ∘ finish_from ⊗ n ⊗ jobs ⊗ ∘ queue jobs alt
+↑ BatchOptimal ⊗ ∘ BatchRoute ⊤ ∘ allocate ∘ ⊗ n ℕ ∘ ⊗ jobs Batch ∘ ⊗ alt ∘ Placement n ∘ ≤ ⊗ ∘ finish_from ⊗ n ⊗ jobs ⊗ ∘ queue jobs ∘ allocate ⊗ n jobs ∘ finish_from ⊗ n ⊗ jobs ⊗ ∘ queue jobs alt
 ↑ all_placements_compared ⊗ ∘ BatchOptimal allocate_batch ∘ n ∘ jobs ∘ π₂ ∘ finite_placement_minimum ⊗ n ⊗ jobs ∘ queue jobs
 ↑ ClockPrice ⊗ ℕ ℕ
 ↑ quote_seconds ⊗ ∘ Market ∘ Supplier ClockPrice ∘ m ∘ u ⊗ ∘ job_completion ⊗ m u ∘ ≻ ∘ frequency_tail m
@@ -260,7 +260,7 @@
 ↑ admit_extent ⊗ ∘ ArenaBook ∘ DurableState Residency ∘ b ∘ seal ∘ Residency ⊗ ⊗ tier ∘ bool_ind ⊗ admit_extent_fn_1 ⊗ ∘ lt_bool ⊗ ∘ bytes_tail b ∘ i64_to_nat unified_bytes ⊗ ∘ bool_ind ⊗ admit_extent_fn_1 ⊗ ∘ wins_tier ⊗ ∘ bytes_tail b ∘ l1 b ⊗ l1_cache ∘ bool_ind ⊗ admit_extent_fn_1 ⊗ ∘ wins_tier ⊗ ∘ bytes_tail b ∘ l2 b ⊗ l2_cache ∘ bool_ind ⊗ admit_extent_fn_1 ⊗ ∘ wins_tier ⊗ ∘ bytes_tail b ∘ ram b ⊗ unified_ram ans_nvme ans_nvme ⊗ ⊗ backing_root ∘ root seal ⊗ dirty_swap_writes 0
 ↑ ArenaLog ⊗ ⊗ length ℕ ⊗ cell ∘ ℕ FabricByte
 ↑ append_byte ⊗ ∘ ArenaLog ∘ FabricByte ArenaLog ∘ a ∘ x ∘ ArenaLog ⊗ ⊗ length ∘ ≻ ∘ length a ⊗ cell ∘ i ∘ bool_ind ⊗ store_byte_fn_3 ⊗ ∘ lt_bool ⊗ i ∘ length a ⊗ ∘ ∘ cell a i x
-↑ append_preserves_prefix ⊗ ∘ ⊗ a ArenaLog ∘ ⊗ x FabricByte ∘ ⊗ i ℕ ∘ ∘ NatLt ⊗ i ∘ length a ∘ = ⊗ FabricByte ⊗ ∘ ∘ cell ∘ append_byte ⊗ a x i ∘ ∘ cell a i ∘ a ∘ x ∘ i ∘ p ∘ ≅ ⊗ 𝔹 ⊗ FabricByte ⊗ ∘ b ∘ bool_ind ⊗ store_byte_fn_3 ⊗ b ⊗ ∘ ∘ cell a i x ⊗ ∘ lt_bool ⊗ i ∘ length a ⊗ ✓ p
+↑ append_preserves_prefix ⊗ ∘ ⊗ a ArenaLog ∘ ⊗ x FabricByte ∘ ⊗ i ℕ ∘ ∘ < ⊗ i ∘ length a ∘ = ⊗ FabricByte ⊗ ∘ ∘ cell ∘ append_byte ⊗ a x i ∘ ∘ cell a i ∘ a ∘ x ∘ i ∘ p ∘ ≅ ⊗ 𝔹 ⊗ FabricByte ⊗ ∘ b ∘ bool_ind ⊗ store_byte_fn_3 ⊗ b ⊗ ∘ ∘ cell a i x ⊗ ∘ lt_bool ⊗ i ∘ length a ⊗ ✓ p
 ↑ TensorHeap ⊗ Fabric Fabric
 ↑ TensorWrite ∘ TensorHeap ∘ 𝔹 ∘ ℤ ∘ FabricByte TensorHeap
 ↑ put_address ⊗ ∘ Fabric ∘ ℤ ∘ FabricByte Fabric ∘ f ∘ a ∘ x ∘ i ∘ bool_ind ⊗ store_byte_fn_3 ⊗ ∘ = ⊗ a i ⊗ x ∘ f i
@@ -360,7 +360,7 @@
 ↑ exception_step_fn_2 ∘ _ ExceptionResult
 ↑ exception_step_fn_11 ∘ _ ✓
 ↑ exception_step ⊗ ∘ H1Ports ∘ H1Request ExceptionResult ∘ h ∘ q ∘ ⊗ trap ∘ ExceptionResult ⊗ ⊗ entered ∘ level q ⊗ reply ∘ ι₂ brk_zero ∘ ⊗ enter ∘ ok ∘ dest ∘ reply ∘ bool_ind ⊗ exception_step_fn_2 ⊗ ∘ and_bit ⊗ ok ∘ and_bit ⊗ ∘ under_ceiling ⊗ dest ∘ ceiling q ∘ under_ceiling ⊗ dest ∘ ∘ authority h ∘ level q ⊗ ∘ ExceptionResult ⊗ ⊗ entered dest ⊗ reply reply trap ∘ sum_ind ⊗ exception_step_fn_2 ⊗ ∘ op q ⊗ ∘ virt ∘ bool_ind ⊗ exception_step_fn_2 ⊗ virt ⊗ ∘ enter ⊗ ∘ sum_ind ⊗ within_fn_1 ⊗ ∘ level q ⊗ within_fn_5 ∘ b ∘ same_bit ⊗ b ✗ ⊗ el2 ∘ ∘ hypervisor h ∘ argument q ∘ enter ⊗ ∘ sum_ind ⊗ within_fn_1 ⊗ ∘ level q ⊗ exception_step_fn_11 within_fn_5 ⊗ el1 ∘ ∘ supervisor h ∘ argument q ∘ _ ∘ enter ⊗ ∘ counter_enabled h ⊗ ∘ level q ∘ ι₁ ∘ counter h
-↑ CounterAuction ⊗ ⊗ frequency_tail ℕ ⊗ ⊗ queue TickTable ⊗ ⊗ start ∘ Supplier H1Ports ⊗ ⊗ finish ∘ Supplier H1Ports ⊗ ordered ∘ ⊗ u Supplier ∘ ⊗ a ∘ start u ∘ ⊗ b ∘ finish u ∘ NatLe ⊗ ∘ counter a ∘ counter b
+↑ CounterAuction ⊗ ⊗ frequency_tail ℕ ⊗ ⊗ queue TickTable ⊗ ⊗ start ∘ Supplier H1Ports ⊗ ⊗ finish ∘ Supplier H1Ports ⊗ ordered ∘ ⊗ u Supplier ∘ ⊗ a ∘ start u ∘ ⊗ b ∘ finish u ∘ ≤ ⊗ ∘ counter a ∘ counter b
 ↑ sampled_market ⊗ ∘ CounterAuction Market ∘ book ∘ Market ⊗ ⊗ frequency_tail ∘ frequency_tail book ⊗ ⊗ queue ∘ queue book ⊗ work ∘ u ∘ ⊗ a ∘ ∘ start book u ∘ ⊗ b ∘ ∘ finish book u ∘ CounterWindow ⊗ ⊗ first ∘ counter a ⊗ ⊗ last ∘ counter b ⊗ ordered ∘ ∘ ordered book u
 ↑ clock_admitted ⊗ ∘ H1Ports 𝔹 ∘ h ∘ ⊗ sample ∘ exception_step ⊗ h ∘ H1Request ⊗ ⊗ op cntvct_el0 ⊗ ⊗ level el0 ⊗ ⊗ ceiling el0 ⊗ argument 0 ∘ sum_ind ⊗ within_fn_1 ⊗ ∘ reply sample ⊗ exception_step_fn_11 within_fn_5
 ↑ TimedRoute ∘ CounterAuction ∘ ⊕ ⊗ Supplier A64Word
@@ -421,7 +421,7 @@
 ↑ unsealed_publication ⊥ ⊗ ∘ = ⊗ ∘ Result ⊗ DurableState ⊤ ⊗ ∘ seal_step ⊗ ∘ DurableState ⊗ ⊗ root 0 ⊗ ⊗ frontier tick ⊗ phase 0 publish_step ∘ ι₁ ∘ DurableState ⊗ ⊗ root tick ⊗ ⊗ frontier tick ⊗ phase 0 ≡
 ↑ spill_book ⊗ ∘ Supplier Market ∘ idle ∘ Market ⊗ ⊗ frequency_tail 0 ⊗ ⊗ queue ∘ u ∘ supplier_cases ⊗ TickTable ⊗ ∘ supplier_cases ⊗ ℕ ⊗ 0 ⊗ three_ticks ⊗ three_ticks three_ticks ⊗ ∘ supplier_cases ⊗ ℕ ⊗ three_ticks ⊗ 0 ⊗ three_ticks three_ticks ⊗ ∘ supplier_cases ⊗ ℕ ⊗ three_ticks ⊗ three_ticks ⊗ 0 three_ticks ⊗ ∘ supplier_cases ⊗ ℕ ⊗ three_ticks ⊗ three_ticks ⊗ three_ticks 0 ⊗ idle u ⊗ work ∘ _ ∘ CounterWindow ⊗ ⊗ first 0 ⊗ ⊗ last tick ⊗ ordered ≡
 ↑ accelerator_queues_spill ⊗ ⊗ ∘ = ⊗ Supplier ⊗ ∘ ricardian_route ∘ spill_book p_cluster p_cluster ∘ = ⊗ Supplier ⊗ ∘ ricardian_route ∘ spill_book e_cluster e_cluster ⊗ ≡ ≡
-↑ gpu_only_excluded ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ∘ = ⊗ Supplier ⊗ ∘ ∘ route m ∘ spill_book e_cluster gpu_groups ⊥ ⊤ ∘ m ∘ C ∘ h ∘ ⊗ jobs ∘ spill_book e_cluster ∘ bfalse_ne_btrue ∘ eq_ind ⊗ Supplier ⊗ ∘ ∘ route m jobs ⊗ ∘ u ∘ _ ∘ NatLe ⊗ ∘ job_completion ⊗ jobs u ∘ job_completion ⊗ jobs e_cluster ⊗ ∘ ∘ marginal ∘ market C ⊗ jobs e_cluster ⊗ gpu_groups h
+↑ gpu_only_excluded ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ∘ = ⊗ Supplier ⊗ ∘ ∘ route m ∘ spill_book e_cluster gpu_groups ⊥ ⊤ ∘ m ∘ C ∘ h ∘ ⊗ jobs ∘ spill_book e_cluster ∘ bfalse_ne_btrue ∘ eq_ind ⊗ Supplier ⊗ ∘ ∘ route m jobs ⊗ ∘ u ∘ _ ∘ ≤ ⊗ ∘ job_completion ⊗ jobs u ∘ job_completion ⊗ jobs e_cluster ⊗ ∘ ∘ marginal ∘ market C ⊗ jobs e_cluster ⊗ gpu_groups h
 ↑ network_authority_excluded ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ∘ ∘ NPos u_0 ∘ cap_net m ⊥ ⊤ ∘ m ∘ C ∘ authority ∘ eq_ind ⊗ ∘ NAlg u_0 ⊗ ∘ cap_net m ⊗ ∘ capability ∘ _ ∘ ∘ NPos u_0 capability ⊗ authority ⊗ ∘ CapAbsent u_0 ∘ offline ∘ isolation C
 ↑ nic_has_no_dma_mapping_q_1 ∘ DMARequest ⊗ ⊗ device network_device ⊗ ⊗ handle 𝟙 ⊗ ⊗ offset offset ⊗ count count
 ↑ nic_has_no_dma_mapping ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ⊗ t DART ∘ ⊗ 𝟙 ℕ ∘ ⊗ offset ℤ ∘ ⊗ count ℤ ∘ ⊗ q nic_has_no_dma_mapping_q_1 ∘ ⊗ run ∘ ∘ dma ∘ guard m ⊗ t q ∘ = ⊗ ∘ Result ⊗ ℤ ⊤ ⊗ ∘ address run ∘ ι₂ ⊤ ∘ m ∘ C ∘ t ∘ 𝟙 ∘ offset ∘ count ∘ ⊗ q nic_has_no_dma_mapping_q_1 ∘ ≅ ⊗ DMARun ⊗ ∘ Result ⊗ ℤ ⊤ ⊗ ∘ run ∘ address run ⊗ ∘ ∘ dma ∘ guard m ⊗ t q ⊗ ∘ dart_transfer ⊗ t q ∘ ∘ dart ∘ isolation C ⊗ t q

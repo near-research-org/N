@@ -3,3 +3,9 @@
 ↑ min ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℝ ⊗ ∘ ≤ ⊗ a b ⊗ a b
 ↑ max ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℝ ⊗ ∘ ≤ ⊗ a b ⊗ b a
 ↑ rem ∘ a ∘ b ∘ - ⊗ a ∘ * ⊗ b ∘ / ⊗ a b
+↑ abs ∘ x ∘ bool_ind ⊗ ∘ _ ℝ ⊗ ∘ ≤ ⊗ 0 x ⊗ x ∘ − x
+↑ √ ∘ x ∘ ^ ⊗ x ∘ / ⊗ 1 2
+↑ exp ∘ x ∘ ∑ ∘ n ∘ / ⊗ ∘ ^ ⊗ x n n
+↑ π ∘ * ⊗ 4 ∘ ∂ ⊗ ℝ 1
+↑ sin ∘ x ∘ ℑ₁ ∘ exp ⊗ 0 x
+↑ cos ∘ x ∘ ℜ ∘ exp ⊗ 0 x
