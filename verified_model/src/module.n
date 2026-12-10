@@ -1,7 +1,7 @@
 ↑ checked_stages ∘ ftn_v2_theorem FTN_V2_Synthesis
 ↑ ftn_impl ⊗ FTNVerifierImplementation ∘ FTNVerifierImplementation ⊗ ⊗ velocity ftn_velocity ⊗ ⊗ towerMul cd_product ⊗ ⊗ primitives ∘ ftn_chu_primitives u_0 ⊗ ⊗ stageProof FTNDerivation ⊗ ⊗ reflection ∘ s ∘ ι₂ s ⊗ ⊗ admit FTNDerivation ⊗ ⊗ basis ftn_basis_member ⊗ ⊗ positive ∘ X ∘ π₁ X ⊗ ⊗ negative ∘ X ∘ π₁ ∘ π₂ X ⊗ ⊗ product ftn_hamilton_product ⊗ ⊗ normSq ftn_norm_sq ⊗ ⊗ liftLevel lt_bool ⊗ advance lt_bool
 ↑ ftn_impl_checked ⊗ ∘ FTNCheckedFor ftn_impl ftn_reference_checked
-↑ ftn_impl_stages ⊗ ⊗ ∘ cad_prop str_FTN_V2_Synthesis_ftn_v2_theorem ∘ FTNStageFor ftn_impl ⊗ ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ∘ ∘ π₂ ∘ π₂ ftn_v2_theorem ⊗ ftn_impl ftn_impl_checked
+↑ ftn_impl_stages ⊗ ⊗ ∘ ⊢ str_FTN_V2_Synthesis_ftn_v2_theorem ∘ FTNStageFor ftn_impl ⊗ ∘ ∎ str_FTN_V2_Synthesis_ftn_v2_theorem ∘ ∘ π₂ ∘ π₂ ftn_v2_theorem ⊗ ftn_impl ftn_impl_checked
 ↑ ftn_impl_certify_later ⊗ ∘ ⊗ s ℕ ∘ ⊗ t ℕ ∘ ∘ StageLT ⊗ s t ∘ ∘ stageProof ftn_impl ⊗ t ∘ FTNConsistentAt ⊗ ftn_impl s ∘ s ∘ t ∘ gap ⊗ gap ⊗ ∘ ftn_stage_read ⊗ s ftn_absurd ∘ h ∘ btrue_ne_bfalse ∘ ftn_stage_read ⊗ s ⊗ ftn_false_equation h
 ↑ ftn_reject_premature_certificate ⊗ ∘ ⊗ s ℕ ∘ ⊗ t ℕ ∘ ∘ ≤ ⊗ t s ⊥ ∘ ∘ stageProof ftn_impl ⊗ t ∘ FTNConsistentAt ⊗ ftn_impl s ∘ ftn_refute_premature_certificate ⊗ ftn_impl ∘ π₂ ftn_impl_stages
 ↑ ftn_reject_self_certificate ⊗ ∘ ⊗ s ℕ ⊥ ∘ ∘ stageProof ftn_impl ⊗ s ∘ FTNConsistentAt ⊗ ftn_impl s ∘ s ∘ ftn_reject_premature_certificate ⊗ s ⊗ s ∘ le_refl s

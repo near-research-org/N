@@ -79,9 +79,9 @@
 ↑ q_tm ℋ
 ↑ q_wb ℋ
 ↑ q_wb2 ℋ
-↑ s1_k ∘ qx q_kd
-↑ s2_k ∘ qy q_kd
-↑ s3_k ∘ qz q_kd
+↑ s1_k ∘ ℑ₁ q_kd
+↑ s2_k ∘ ℑ₂ q_kd
+↑ s3_k ∘ ℑ₃ q_kd
 ↑ norm_k ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ s1_k 2 ∘ ^ ⊗ s2_k 2 ∘ ^ ⊗ s3_k 2
 ↑ sum_k ∘ + ⊗ ∘ + ⊗ s1_k s2_k s3_k
 ↑ par3 ∘ ^ ⊗ sum_k 2
@@ -90,9 +90,9 @@
 ↑ c4_koide_perp3_nonneg_sos ∘ ≥ ⊗ perp3 0
 ↑ c4_koide_quad_pin_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 3 norm_k ∘ * ⊗ 2 ∘ ^ ⊗ sum_k 2 ∘ + ⊗ ∘ - ⊗ ∘ ^ ⊗ s3_k 2 ∘ * ⊗ ∘ * ⊗ 4 ∘ + ⊗ s1_k s2_k s3_k ∘ - ⊗ ∘ + ⊗ ∘ ^ ⊗ s1_k 2 ∘ ^ ⊗ s2_k 2 ∘ * ⊗ ∘ * ⊗ 4 s1_k s2_k
 ↑ T1_l ∘ ℜ q_rg
-↑ g2s_l ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_rg 2 1
-↑ g1s_l ∘ + ⊗ ∘ ^ ⊗ ∘ qy q_rg 2 1
-↑ ytaus ∘ ^ ⊗ ∘ qz q_rg 2
+↑ g2s_l ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_rg 2 1
+↑ g1s_l ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₂ q_rg 2 1
+↑ ytaus ∘ ^ ⊗ ∘ ℑ₃ q_rg 2
 ↑ gam_e1 ∘ - ⊗ ∘ - ⊗ T1_l ∘ * ⊗ ∘ / ⊗ 9 4 g2s_l ∘ * ⊗ ∘ / ⊗ 9 4 g1s_l
 ↑ gam_mu1 ∘ - ⊗ ∘ - ⊗ T1_l ∘ * ⊗ ∘ / ⊗ 9 4 g2s_l ∘ * ⊗ ∘ / ⊗ 9 4 g1s_l
 ↑ gam_tau1 ∘ - ⊗ ∘ - ⊗ ∘ + ⊗ T1_l ∘ * ⊗ ∘ / ⊗ 3 2 ytaus ∘ * ⊗ ∘ / ⊗ 9 4 g2s_l ∘ * ⊗ ∘ / ⊗ 9 4 g1s_l
@@ -122,12 +122,12 @@
 ↑ c4_csd3_r10_prod_exact ∘ = ⊗ prod_10 ∘ / ⊗ 9 25
 ↑ c4_csd3_r10_disc_exact ∘ = ⊗ disc_10 ∘ / ⊗ 115921 10000
 ↑ c4_csd3_r10_quad_complete_sq ∘ = ⊗ ∘ * ⊗ 240 ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ 60 ∘ ^ ⊗ x_r 2 ∘ * ⊗ 361 x_r 60 ∘ - ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ * ⊗ 120 x_r 361 2 115921
-↑ ma_s ∘ qx q_csd
+↑ ma_s ∘ ℑ₁ q_csd
 ↑ mbb_s ∘ * ⊗ ∘ / ⊗ 1 10 ma_s
 ↑ m23sq ∘ * ⊗ ∘ / ⊗ 361 100 ∘ ^ ⊗ ma_s 2
 ↑ c4_csd3_0nu2beta_361_exact ∘ = ⊗ ∘ * ⊗ 361 ∘ ^ ⊗ mbb_s 2 m23sq
 ↑ u_t ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_tm 2 1
-↑ w_t ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_tm 2 1
+↑ w_t ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_tm 2 1
 ↑ s13_n u_t
 ↑ s13_d ∘ + ⊗ ∘ * ⊗ 3 u_t w_t
 ↑ s12_n w_t
@@ -136,9 +136,9 @@
 ↑ c4_tm1_s12_lt_third_sos ∘ ≥ ⊗ ∘ - ⊗ s12_d ∘ * ⊗ 3 s12_n 6
 ↑ c4_tm1_blocks_s12_ge_third ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 3 s12_n s12_d 0
 ↑ d1_w ∘ ℜ q_wb
-↑ d2_w ∘ qx q_wb
-↑ d3_w ∘ qy q_wb
-↑ k_w ∘ qz q_wb
+↑ d2_w ∘ ℑ₁ q_wb
+↑ d3_w ∘ ℑ₂ q_wb
+↑ k_w ∘ ℑ₃ q_wb
 ↑ K00 ∘ * ⊗ ∘ * ⊗ d1_w d1_w k_w
 ↑ K01 ∘ * ⊗ ∘ * ⊗ d1_w d2_w ∘ * ⊗ 3 k_w
 ↑ K02 ∘ * ⊗ ∘ * ⊗ d1_w d3_w k_w
@@ -154,9 +154,9 @@
 ↑ c4_weinberg_rge_null_row1 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ K01 ze0 ∘ * ⊗ K11 ze1 ∘ * ⊗ K12 ze2 0
 ↑ c4_weinberg_rge_null_row2 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ K02 ze0 ∘ * ⊗ K12 ze1 ∘ * ⊗ K22 ze2 0
 ↑ d1p_sq ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_wb2 2 1
-↑ d2p_sq ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_wb2 2 1
-↑ d3p_sq ∘ + ⊗ ∘ ^ ⊗ ∘ qy q_wb2 2 1
-↑ m1p ∘ + ⊗ ∘ ^ ⊗ ∘ qz q_wb2 2 1
+↑ d2p_sq ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_wb2 2 1
+↑ d3p_sq ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₂ q_wb2 2 1
+↑ m1p ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₃ q_wb2 2 1
 ↑ c4_weinberg_rank3_det_pos_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d1p_sq d2p_sq d3p_sq m1p 1
 ↑ c4_weinberg_rank3_blocks_m1_zero ⊥ ∘ ≥ ⊗ ∘ − ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d1p_sq d2p_sq d3p_sq m1p 0
 ↑ c4_s13_nf6sk_pass_1s_sos ∘ ≥ ⊗ ∘ - ⊗ 56 ∘ - ⊗ 2226 2215 45
@@ -237,23 +237,23 @@
 ↑ c4_n20 ⊗ ℕ ∘ ≻ c4_n19
 ↑ c4_n22 ⊗ ℕ ∘ + ⊗ c4_n10 c4_n12
 ↑ c4_n23 ⊗ ℕ ∘ ≻ c4_n22
-↑ Cluster4_Certificates ⊗ ⊗ hqCompass ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ koideQuad ∘ cad_prop str_Cluster4_Leptons_Neutrin_be5c909c ⊗ ⊗ lepMueRgInv ∘ cad_prop str_Cluster4_Leptons_Neutrin_8d8bc607 ⊗ ⊗ koidePolePass ∘ cad_prop str_Cluster4_Leptons_Neutrin_c79b21c9 ⊗ ⊗ koideLagPass ∘ cad_prop str_Cluster4_Leptons_Neutrin_80b7407c ⊗ ⊗ koideMzKill ∘ cad_prop str_Cluster4_Leptons_Neutrin_3128bb7a ⊗ ⊗ koideUvKill ∘ cad_prop str_Cluster4_Leptons_Neutrin_005e7120 ⊗ ⊗ koideSelf170x ∘ cad_prop str_Cluster4_Leptons_Neutrin_b0d0dd5d ⊗ ⊗ csd3TrH ∘ cad_prop str_Cluster4_Leptons_Neutrin_5737d249 ⊗ ⊗ csd3ZeroNu2b ∘ cad_prop str_Cluster4_Leptons_Neutrin_90fedbff ⊗ ⊗ tm1SumRule ∘ cad_prop str_Cluster4_Leptons_Neutrin_9be81831 ⊗ ⊗ weinbergDet0 ∘ cad_prop str_Cluster4_Leptons_Neutrin_e103018b ⊗ ⊗ weinbergRow0 ∘ cad_prop str_Cluster4_Leptons_Neutrin_674f4490 ⊗ ⊗ weinbergRow1 ∘ cad_prop str_Cluster4_Leptons_Neutrin_2963cbd4 ⊗ ⊗ weinbergRow2 ∘ cad_prop str_Cluster4_Leptons_Neutrin_db0dea28 ⊗ ⊗ s13Nf6Pass ∘ cad_prop str_Cluster4_Leptons_Neutrin_44d62b96 ⊗ ⊗ s12Nf6Pass ∘ cad_prop str_Cluster4_Leptons_Neutrin_ab306bf9 ⊗ ⊗ rdmNf6Pass ∘ cad_prop str_Cluster4_Leptons_Neutrin_6aa7c41c ⊗ ⊗ s23W131Kill ∘ cad_prop str_Cluster4_Leptons_Neutrin_f287d190 ⊗ ⊗ dcpW131Kill ∘ cad_prop str_Cluster4_Leptons_Neutrin_f4ea8ded ⊗ ⊗ s23W113Pass ∘ cad_prop str_Cluster4_Leptons_Neutrin_cce7753b ⊗ ⊗ meA34Dm32Pass ∘ cad_prop str_Cluster4_Leptons_Neutrin_6b293aaa ⊗ ⊗ meA34Dm31Kill ∘ cad_prop str_Cluster4_Leptons_Neutrin_6027f293 ⊗ ⊗ cosmoPlanckPass ∘ cad_prop str_Cluster4_Leptons_Neutrin_39c88b36 ⊗ desiDr2Pass ∘ cad_prop str_Cluster4_Leptons_Neutrin_d0770bbe
+↑ Cluster4_Certificates ⊗ ⊗ hqCompass ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ ⊢ str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ ⊢ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ ⊢ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ ⊢ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ ⊢ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ ⊢ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ koideQuad ∘ ⊢ str_Cluster4_Leptons_Neutrin_be5c909c ⊗ ⊗ lepMueRgInv ∘ ⊢ str_Cluster4_Leptons_Neutrin_8d8bc607 ⊗ ⊗ koidePolePass ∘ ⊢ str_Cluster4_Leptons_Neutrin_c79b21c9 ⊗ ⊗ koideLagPass ∘ ⊢ str_Cluster4_Leptons_Neutrin_80b7407c ⊗ ⊗ koideMzKill ∘ ⊢ str_Cluster4_Leptons_Neutrin_3128bb7a ⊗ ⊗ koideUvKill ∘ ⊢ str_Cluster4_Leptons_Neutrin_005e7120 ⊗ ⊗ koideSelf170x ∘ ⊢ str_Cluster4_Leptons_Neutrin_b0d0dd5d ⊗ ⊗ csd3TrH ∘ ⊢ str_Cluster4_Leptons_Neutrin_5737d249 ⊗ ⊗ csd3ZeroNu2b ∘ ⊢ str_Cluster4_Leptons_Neutrin_90fedbff ⊗ ⊗ tm1SumRule ∘ ⊢ str_Cluster4_Leptons_Neutrin_9be81831 ⊗ ⊗ weinbergDet0 ∘ ⊢ str_Cluster4_Leptons_Neutrin_e103018b ⊗ ⊗ weinbergRow0 ∘ ⊢ str_Cluster4_Leptons_Neutrin_674f4490 ⊗ ⊗ weinbergRow1 ∘ ⊢ str_Cluster4_Leptons_Neutrin_2963cbd4 ⊗ ⊗ weinbergRow2 ∘ ⊢ str_Cluster4_Leptons_Neutrin_db0dea28 ⊗ ⊗ s13Nf6Pass ∘ ⊢ str_Cluster4_Leptons_Neutrin_44d62b96 ⊗ ⊗ s12Nf6Pass ∘ ⊢ str_Cluster4_Leptons_Neutrin_ab306bf9 ⊗ ⊗ rdmNf6Pass ∘ ⊢ str_Cluster4_Leptons_Neutrin_6aa7c41c ⊗ ⊗ s23W131Kill ∘ ⊢ str_Cluster4_Leptons_Neutrin_f287d190 ⊗ ⊗ dcpW131Kill ∘ ⊢ str_Cluster4_Leptons_Neutrin_f4ea8ded ⊗ ⊗ s23W113Pass ∘ ⊢ str_Cluster4_Leptons_Neutrin_cce7753b ⊗ ⊗ meA34Dm32Pass ∘ ⊢ str_Cluster4_Leptons_Neutrin_6b293aaa ⊗ ⊗ meA34Dm31Kill ∘ ⊢ str_Cluster4_Leptons_Neutrin_6027f293 ⊗ ⊗ cosmoPlanckPass ∘ ⊢ str_Cluster4_Leptons_Neutrin_39c88b36 ⊗ desiDr2Pass ∘ ⊢ str_Cluster4_Leptons_Neutrin_d0770bbe
 ↑ Csd3RInv10Spec ⊗ ∘ ℕ ⊤ ∘ d ∘ = ⊗ ℕ ⊗ ∘ * ⊗ c4_n2 d c4_n20
 ↑ c4_csd3_rinv_10_derived ⊗ ∘ DerivedConstant ⊗ ℕ Csd3RInv10Spec ⊗ c4_n10 ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c4_n1 ⊗ x ⊗ c4_n10 hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ c4_n19 h0
 ↑ Csd3MbbSqrt19Spec ⊗ ∘ ℕ ⊤ ∘ k ∘ = ⊗ ℕ ⊗ k c4_n19
 ↑ c4_csd3_mbb_sqrt19_derived ⊗ ∘ DerivedConstant ⊗ ℕ Csd3MbbSqrt19Spec ⊗ c4_n19 ⊗ ≡ ⊗ ∘ x ∘ hx hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ ∘ + ⊗ c4_n8 c4_n10 h0
 ↑ WeinbergMnu1ZeroSpec ⊗ ∘ ℕ ⊤ ∘ m ∘ = ⊗ ℕ ⊗ ∘ * ⊗ c4_n2 m 0
 ↑ c4_weinberg_mnu1_zero_derived ⊗ ∘ DerivedConstant ⊗ ℕ WeinbergMnu1ZeroSpec ⊗ 0 ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c4_n1 ⊗ x ⊗ 0 hx ⊗ c4_n1 ∘ h1 ∘ zero_ne_succ ⊗ c4_n1 ∘ eq_ind ⊗ ℕ ⊗ c4_n2 ⊗ ∘ w ∘ _ ∘ = ⊗ ℕ ⊗ w c4_n2 ⊗ ≡ ⊗ 0 h1
-↑ TauMass_PDG_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c4_n20 ⊗ ⊗ hi_num c4_n22 ⊗ ⊗ den_pos c4_n10 ⊗ ⊗ lo_le_hi ⊗ c4_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c4_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ NuFIT6_S13_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num ∘ ≻ c4_n20 ⊗ ⊗ hi_num c4_n23 ⊗ ⊗ den_pos c4_n10 ⊗ ⊗ lo_le_hi ⊗ c4_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c4_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ NuFIT6_S23_2Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 0 ⊗ ⊗ hi_num c4_n6 ⊗ ⊗ den_pos c4_n10 ⊗ ⊗ lo_le_hi ⊗ c4_n6 ≡ ⊗ ⊗ den_gt_zero ⊗ c4_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ DESI_DR2_SumMnu_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 0 ⊗ ⊗ hi_num ∘ + ⊗ c4_n4 c4_n10 ⊗ ⊗ den_pos c4_n10 ⊗ ⊗ lo_le_hi ⊗ ∘ + ⊗ c4_n4 c4_n10 ≡ ⊗ ⊗ den_gt_zero ⊗ c4_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ TauMass_PDG_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c4_n20 ⊗ ⊗ hi_num c4_n22 ⊗ ⊗ den_pos c4_n10 ⊗ ⊗ lo_le_hi ⊗ c4_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c4_n9 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ NuFIT6_S13_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num ∘ ≻ c4_n20 ⊗ ⊗ hi_num c4_n23 ⊗ ⊗ den_pos c4_n10 ⊗ ⊗ lo_le_hi ⊗ c4_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c4_n9 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ NuFIT6_S23_2Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 0 ⊗ ⊗ hi_num c4_n6 ⊗ ⊗ den_pos c4_n10 ⊗ ⊗ lo_le_hi ⊗ c4_n6 ≡ ⊗ ⊗ den_gt_zero ⊗ c4_n9 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ DESI_DR2_SumMnu_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 0 ⊗ ⊗ hi_num ∘ + ⊗ c4_n4 c4_n10 ⊗ ⊗ den_pos c4_n10 ⊗ ⊗ lo_le_hi ⊗ ∘ + ⊗ c4_n4 c4_n10 ≡ ⊗ ⊗ den_gt_zero ⊗ c4_n9 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
 ↑ cluster4_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ TauMass_PDG_Band ∘ ≻ c4_n20 ⊗ ∘ AuditVerdict ⊗ TauMass_PDG_Band 0 ⊗ ∘ AuditVerdict ⊗ NuFIT6_S13_Band c4_n22 ⊗ ∘ AuditVerdict ⊗ NuFIT6_S23_2Sig_Band c4_n7 ⊗ ∘ AuditVerdict ⊗ DESI_DR2_SumMnu_Band c4_n9 ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand NuFIT6_S13_Band ⊗ ∘ ι₁ ⊗ ⊗ c4_n1 ≡ ⊗ c4_n1 ≡ ⊗ ∘ ι₂ ∘ ι₁ ⊗ c4_n19 ≡ ⊗ ∘ ι₁ ⊗ ⊗ c4_n1 ≡ ⊗ c4_n1 ≡ ⊗ ∘ ι₂ ∘ ι₂ ⊗ 0 ≡ ⊗ ∘ ι₁ ⊗ ⊗ c4_n9 ≡ ⊗ c4_n5 ≡ ∘ observation_band_not_derived_constant ⊗ NuFIT6_S13_Band ⊗ c4_n1 ≡
-↑ OPEN_C4_CSD3_AlignmentAndPhaseOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c4_n11 stage_id ⊗ ⊗ Csd3OriginCarrier ⊤ ⊗ ⊗ predicted_s13 ∘ Csd3OriginCarrier ℕ ⊗ ⊗ passes_nufit6_s13 ∘ ⊗ c Csd3OriginCarrier ∘ CertifiedPass ⊗ NuFIT6_S13_Band ∘ predicted_s13 c ⊗ ⊗ weinberg_det0_anc ∘ cad_prop str_Cluster4_Leptons_Neutrin_e103018b ⊗ ⊗ tm1_rule_anchor ∘ cad_prop str_Cluster4_Leptons_Neutrin_9be81831 ⊗ ⊗ StrippedWrongOctant ⊤ ⊗ falsify_wrong_oct ⊥ StrippedWrongOctant
-↑ OPEN_C4_NeutrinoAbsoluteScaleOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c4_n11 stage_id ⊗ ⊗ NuScaleCarrier ⊤ ⊗ ⊗ predicted_summnu ∘ NuScaleCarrier ℕ ⊗ ⊗ passes_desi_dr2 ∘ ⊗ n NuScaleCarrier ∘ CertifiedPass ⊗ DESI_DR2_SumMnu_Band ∘ predicted_summnu n ⊗ ⊗ me_a34_dm32_anchor ∘ cad_prop str_Cluster4_Leptons_Neutrin_6b293aaa ⊗ ⊗ cosmo_planck_anchor ∘ cad_prop str_Cluster4_Leptons_Neutrin_39c88b36 ⊗ ⊗ StrippedShoesKill ⊤ ⊗ falsify_shoes_scale ⊥ StrippedShoesKill
-↑ OPEN_C4_Koide_PoleVsMSbarOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c4_n11 stage_id ⊗ ⊗ KoidePoleCarrier ⊤ ⊗ ⊗ predicted_tau_pole ∘ KoidePoleCarrier ℕ ⊗ ⊗ passes_pdg_tau ∘ ⊗ k KoidePoleCarrier ∘ CertifiedPass ⊗ TauMass_PDG_Band ∘ predicted_tau_pole k ⊗ ⊗ koide_pole_anchor ∘ cad_prop str_Cluster4_Leptons_Neutrin_c79b21c9 ⊗ ⊗ koide_uv_kill_anc ∘ cad_prop str_Cluster4_Leptons_Neutrin_005e7120 ⊗ ⊗ StrippedCommonUvQ ⊤ ⊗ falsify_common_uv_q ⊥ StrippedCommonUvQ
+↑ OPEN_C4_CSD3_AlignmentAndPhaseOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c4_n11 stage_id ⊗ ⊗ Csd3OriginCarrier ⊤ ⊗ ⊗ predicted_s13 ∘ Csd3OriginCarrier ℕ ⊗ ⊗ passes_nufit6_s13 ∘ ⊗ c Csd3OriginCarrier ∘ CertifiedPass ⊗ NuFIT6_S13_Band ∘ predicted_s13 c ⊗ ⊗ weinberg_det0_anc ∘ ⊢ str_Cluster4_Leptons_Neutrin_e103018b ⊗ ⊗ tm1_rule_anchor ∘ ⊢ str_Cluster4_Leptons_Neutrin_9be81831 ⊗ ⊗ StrippedWrongOctant ⊤ ⊗ falsify_wrong_oct ⊥ StrippedWrongOctant
+↑ OPEN_C4_NeutrinoAbsoluteScaleOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c4_n11 stage_id ⊗ ⊗ NuScaleCarrier ⊤ ⊗ ⊗ predicted_summnu ∘ NuScaleCarrier ℕ ⊗ ⊗ passes_desi_dr2 ∘ ⊗ n NuScaleCarrier ∘ CertifiedPass ⊗ DESI_DR2_SumMnu_Band ∘ predicted_summnu n ⊗ ⊗ me_a34_dm32_anchor ∘ ⊢ str_Cluster4_Leptons_Neutrin_6b293aaa ⊗ ⊗ cosmo_planck_anchor ∘ ⊢ str_Cluster4_Leptons_Neutrin_39c88b36 ⊗ ⊗ StrippedShoesKill ⊤ ⊗ falsify_shoes_scale ⊥ StrippedShoesKill
+↑ OPEN_C4_Koide_PoleVsMSbarOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c4_n11 stage_id ⊗ ⊗ KoidePoleCarrier ⊤ ⊗ ⊗ predicted_tau_pole ∘ KoidePoleCarrier ℕ ⊗ ⊗ passes_pdg_tau ∘ ⊗ k KoidePoleCarrier ∘ CertifiedPass ⊗ TauMass_PDG_Band ∘ predicted_tau_pole k ⊗ ⊗ koide_pole_anchor ∘ ⊢ str_Cluster4_Leptons_Neutrin_c79b21c9 ⊗ ⊗ koide_uv_kill_anc ∘ ⊢ str_Cluster4_Leptons_Neutrin_005e7120 ⊗ ⊗ StrippedCommonUvQ ⊤ ⊗ falsify_common_uv_q ⊥ StrippedCommonUvQ
 ↑ Cluster4_Open_Obligations ⊗ ∘ U 2 ⊗ ⊗ csd3_alignment_origin OPEN_C4_CSD3_AlignmentAndPhaseOrigin ⊗ ⊗ nu_abs_scale_origin OPEN_C4_NeutrinoAbsoluteScaleOrigin ⊗ koide_pole_msbar OPEN_C4_Koide_PoleVsMSbarOrigin
-↑ cluster4_leptons_neutrinos_master_theorem ⊗ ⊗ Cluster4_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ ℕ Csd3RInv10Spec ⊗ ∘ DerivedConstant ⊗ ℕ Csd3MbbSqrt19Spec ∘ DerivedConstant ⊗ ℕ WeinbergMnu1ZeroSpec ⊗ ⊗ ∘ AuditVerdict ⊗ TauMass_PDG_Band 0 ⊗ ∘ AuditVerdict ⊗ NuFIT6_S13_Band c4_n22 ∘ AuditVerdict ⊗ DESI_DR2_SumMnu_Band c4_n9 ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Cluster4_Certificates ⊗ ⊗ hqCompass ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ koideQuad ∘ cad_wit str_Cluster4_Leptons_Neutrin_be5c909c ⊗ ⊗ lepMueRgInv ∘ cad_wit str_Cluster4_Leptons_Neutrin_8d8bc607 ⊗ ⊗ koidePolePass ∘ cad_wit str_Cluster4_Leptons_Neutrin_c79b21c9 ⊗ ⊗ koideLagPass ∘ cad_wit str_Cluster4_Leptons_Neutrin_80b7407c ⊗ ⊗ koideMzKill ∘ cad_wit str_Cluster4_Leptons_Neutrin_3128bb7a ⊗ ⊗ koideUvKill ∘ cad_wit str_Cluster4_Leptons_Neutrin_005e7120 ⊗ ⊗ koideSelf170x ∘ cad_wit str_Cluster4_Leptons_Neutrin_b0d0dd5d ⊗ ⊗ csd3TrH ∘ cad_wit str_Cluster4_Leptons_Neutrin_5737d249 ⊗ ⊗ csd3ZeroNu2b ∘ cad_wit str_Cluster4_Leptons_Neutrin_90fedbff ⊗ ⊗ tm1SumRule ∘ cad_wit str_Cluster4_Leptons_Neutrin_9be81831 ⊗ ⊗ weinbergDet0 ∘ cad_wit str_Cluster4_Leptons_Neutrin_e103018b ⊗ ⊗ weinbergRow0 ∘ cad_wit str_Cluster4_Leptons_Neutrin_674f4490 ⊗ ⊗ weinbergRow1 ∘ cad_wit str_Cluster4_Leptons_Neutrin_2963cbd4 ⊗ ⊗ weinbergRow2 ∘ cad_wit str_Cluster4_Leptons_Neutrin_db0dea28 ⊗ ⊗ s13Nf6Pass ∘ cad_wit str_Cluster4_Leptons_Neutrin_44d62b96 ⊗ ⊗ s12Nf6Pass ∘ cad_wit str_Cluster4_Leptons_Neutrin_ab306bf9 ⊗ ⊗ rdmNf6Pass ∘ cad_wit str_Cluster4_Leptons_Neutrin_6aa7c41c ⊗ ⊗ s23W131Kill ∘ cad_wit str_Cluster4_Leptons_Neutrin_f287d190 ⊗ ⊗ dcpW131Kill ∘ cad_wit str_Cluster4_Leptons_Neutrin_f4ea8ded ⊗ ⊗ s23W113Pass ∘ cad_wit str_Cluster4_Leptons_Neutrin_cce7753b ⊗ ⊗ meA34Dm32Pass ∘ cad_wit str_Cluster4_Leptons_Neutrin_6b293aaa ⊗ ⊗ meA34Dm31Kill ∘ cad_wit str_Cluster4_Leptons_Neutrin_6027f293 ⊗ ⊗ cosmoPlanckPass ∘ cad_wit str_Cluster4_Leptons_Neutrin_39c88b36 ⊗ desiDr2Pass ∘ cad_wit str_Cluster4_Leptons_Neutrin_d0770bbe ⊗ ⊗ c4_csd3_rinv_10_derived ⊗ c4_csd3_mbb_sqrt19_derived c4_weinberg_mnu1_zero_derived ⊗ ⊗ ∘ π₁ ∘ π₂ cluster4_audit_verdicts ⊗ ∘ π₁ ∘ π₂ ∘ π₂ cluster4_audit_verdicts ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ cluster4_audit_verdicts strict_stage_irreflexive
+↑ cluster4_leptons_neutrinos_master_theorem ⊗ ⊗ Cluster4_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ ℕ Csd3RInv10Spec ⊗ ∘ DerivedConstant ⊗ ℕ Csd3MbbSqrt19Spec ∘ DerivedConstant ⊗ ℕ WeinbergMnu1ZeroSpec ⊗ ⊗ ∘ AuditVerdict ⊗ TauMass_PDG_Band 0 ⊗ ∘ AuditVerdict ⊗ NuFIT6_S13_Band c4_n22 ∘ AuditVerdict ⊗ DESI_DR2_SumMnu_Band c4_n9 ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Cluster4_Certificates ⊗ ⊗ hqCompass ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ ∎ str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ ∎ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ ∎ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ ∎ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ ∎ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ ∎ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ koideQuad ∘ ∎ str_Cluster4_Leptons_Neutrin_be5c909c ⊗ ⊗ lepMueRgInv ∘ ∎ str_Cluster4_Leptons_Neutrin_8d8bc607 ⊗ ⊗ koidePolePass ∘ ∎ str_Cluster4_Leptons_Neutrin_c79b21c9 ⊗ ⊗ koideLagPass ∘ ∎ str_Cluster4_Leptons_Neutrin_80b7407c ⊗ ⊗ koideMzKill ∘ ∎ str_Cluster4_Leptons_Neutrin_3128bb7a ⊗ ⊗ koideUvKill ∘ ∎ str_Cluster4_Leptons_Neutrin_005e7120 ⊗ ⊗ koideSelf170x ∘ ∎ str_Cluster4_Leptons_Neutrin_b0d0dd5d ⊗ ⊗ csd3TrH ∘ ∎ str_Cluster4_Leptons_Neutrin_5737d249 ⊗ ⊗ csd3ZeroNu2b ∘ ∎ str_Cluster4_Leptons_Neutrin_90fedbff ⊗ ⊗ tm1SumRule ∘ ∎ str_Cluster4_Leptons_Neutrin_9be81831 ⊗ ⊗ weinbergDet0 ∘ ∎ str_Cluster4_Leptons_Neutrin_e103018b ⊗ ⊗ weinbergRow0 ∘ ∎ str_Cluster4_Leptons_Neutrin_674f4490 ⊗ ⊗ weinbergRow1 ∘ ∎ str_Cluster4_Leptons_Neutrin_2963cbd4 ⊗ ⊗ weinbergRow2 ∘ ∎ str_Cluster4_Leptons_Neutrin_db0dea28 ⊗ ⊗ s13Nf6Pass ∘ ∎ str_Cluster4_Leptons_Neutrin_44d62b96 ⊗ ⊗ s12Nf6Pass ∘ ∎ str_Cluster4_Leptons_Neutrin_ab306bf9 ⊗ ⊗ rdmNf6Pass ∘ ∎ str_Cluster4_Leptons_Neutrin_6aa7c41c ⊗ ⊗ s23W131Kill ∘ ∎ str_Cluster4_Leptons_Neutrin_f287d190 ⊗ ⊗ dcpW131Kill ∘ ∎ str_Cluster4_Leptons_Neutrin_f4ea8ded ⊗ ⊗ s23W113Pass ∘ ∎ str_Cluster4_Leptons_Neutrin_cce7753b ⊗ ⊗ meA34Dm32Pass ∘ ∎ str_Cluster4_Leptons_Neutrin_6b293aaa ⊗ ⊗ meA34Dm31Kill ∘ ∎ str_Cluster4_Leptons_Neutrin_6027f293 ⊗ ⊗ cosmoPlanckPass ∘ ∎ str_Cluster4_Leptons_Neutrin_39c88b36 ⊗ desiDr2Pass ∘ ∎ str_Cluster4_Leptons_Neutrin_d0770bbe ⊗ ⊗ c4_csd3_rinv_10_derived ⊗ c4_csd3_mbb_sqrt19_derived c4_weinberg_mnu1_zero_derived ⊗ ⊗ ∘ π₁ ∘ π₂ cluster4_audit_verdicts ⊗ ∘ π₁ ∘ π₂ ∘ π₂ cluster4_audit_verdicts ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ cluster4_audit_verdicts strict_stage_irreflexive
 ↑ forged_cluster4_open_obligations_blocked ⊥ ⊗ Cluster4_Open_Obligations ⊤
 ↑ forged_cluster4_csd3_origin_blocked ⊥ ⊗ OPEN_C4_CSD3_AlignmentAndPhaseOrigin ⊤
 ↑ forged_cluster4_nu_scale_blocked ⊥ ⊗ OPEN_C4_NeutrinoAbsoluteScaleOrigin ⊤

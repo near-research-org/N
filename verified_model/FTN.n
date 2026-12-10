@@ -66,9 +66,9 @@
 ↑ FTN_RecursiveCompass_Chain ▸ ⊗ a ⊗ b ⊗ c ⊗ prime_norm_multiplicative ⊗ prime_comp_associative ⊗ norm_nonnegative hq_comm_ij_nonzero
 ↑ q ℋ
 ↑ real_square_bound ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ q ∘ ^ ⊗ ∘ ℜ q 2 0
-↑ i_square_bound ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ q ∘ ^ ⊗ ∘ qx q 2 0
-↑ j_square_bound ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ q ∘ ^ ⊗ ∘ qy q 2 0
-↑ k_square_bound ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ q ∘ ^ ⊗ ∘ qz q 2 0
+↑ i_square_bound ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ q ∘ ^ ⊗ ∘ ℑ₁ q 2 0
+↑ j_square_bound ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ q ∘ ^ ⊗ ∘ ℑ₂ q 2 0
+↑ k_square_bound ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ q ∘ ^ ⊗ ∘ ℑ₃ q 2 0
 ↑ FTN_Hamilton_Definiteness ▸ ⊗ q ⊗ real_square_bound ⊗ i_square_bound ⊗ j_square_bound k_square_bound
 ↑ q ℋ
 ↑ omega PureHQ
@@ -89,10 +89,10 @@
 ↑ pinch_8d_assoc_explode ∘ = ⊗ ∘ + ⊗ ∘ ‖ ocL ∘ ‖ ocR ∘ * ⊗ 4 ∘ ‖ r8
 ↑ pinch_8d_assoc_nonzero ⊥ ∘ = ⊗ ocR 0
 ↑ dq ∘ + ⊗ ∘ * ⊗ ∘ − gamma q ∘ * ⊗ omega q
-↑ dV ∘ * ⊗ 2 ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ q ∘ ℜ dq ∘ * ⊗ ∘ qx q ∘ qx dq ∘ * ⊗ ∘ qy q ∘ qy dq ∘ * ⊗ ∘ qz q ∘ qz dq
+↑ dV ∘ * ⊗ 2 ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ q ∘ ℜ dq ∘ * ⊗ ∘ ℑ₁ q ∘ ℑ₁ dq ∘ * ⊗ ∘ ℑ₂ q ∘ ℑ₂ dq ∘ * ⊗ ∘ ℑ₃ q ∘ ℑ₃ dq
 ↑ lyapunov_4d_exact_split ∘ = ⊗ dV ∘ * ⊗ ∘ * ⊗ ∘ − 2 gamma ∘ ‖ q
 ↑ dq_fwd ∘ + ⊗ ∘ * ⊗ ∘ − ∘ / ⊗ 4 3 q ∘ * ⊗ omega q
-↑ dV_fwd ∘ * ⊗ 2 ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ q ∘ ℜ dq_fwd ∘ * ⊗ ∘ qx q ∘ qx dq_fwd ∘ * ⊗ ∘ qy q ∘ qy dq_fwd ∘ * ⊗ ∘ qz q ∘ qz dq_fwd
+↑ dV_fwd ∘ * ⊗ 2 ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ q ∘ ℜ dq_fwd ∘ * ⊗ ∘ ℑ₁ q ∘ ℑ₁ dq_fwd ∘ * ⊗ ∘ ℑ₂ q ∘ ℑ₂ dq_fwd ∘ * ⊗ ∘ ℑ₃ q ∘ ℑ₃ dq_fwd
 ↑ lyapunov_forward_contracts_sos ∘ ≥ ⊗ ∘ − dV_fwd 0
 ↑ strict_forward_decay ∘ = ⊗ dV_fwd ∘ * ⊗ ∘ / ⊗ ∘ − 8 3 ∘ ‖ q
 ↑ FTN_Polarized_Continuum_Pinch ▸ ⊗ q ⊗ omega ⊗ gamma ⊗ z1 ⊗ z2 ⊗ z3 ⊗ r8 ⊗ a ⊗ b ⊗ real_commutes ⊗ complex_commutes ⊗ z0 ⊗ pinch_2d_chiral_dead ⊗ pinch_16d_norm_explode ⊗ ocL ⊗ ocR ⊗ pinch_8d_assoc_explode ⊗ pinch_8d_assoc_nonzero ⊗ dq ⊗ dV ⊗ lyapunov_4d_exact_split ⊗ dq_fwd ⊗ dV_fwd ⊗ lyapunov_forward_contracts_sos strict_forward_decay
@@ -401,12 +401,12 @@
 ↑ reference_product ∘ prime_comp_associative FTN_RecursiveCompass_Chain
 ↑ a ℋ
 ↑ b ℋ
-↑ w ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ℜ a ∘ ℜ b ∘ * ⊗ ∘ qx a ∘ qx b ∘ + ⊗ ∘ * ⊗ ∘ qy a ∘ qy b ∘ * ⊗ ∘ qz a ∘ qz b
-↑ x ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ a ∘ qx b ∘ * ⊗ ∘ qx a ∘ ℜ b ∘ - ⊗ ∘ * ⊗ ∘ qy a ∘ qz b ∘ * ⊗ ∘ qz a ∘ qy b
-↑ y ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ℜ a ∘ qy b ∘ * ⊗ ∘ qx a ∘ qz b ∘ + ⊗ ∘ * ⊗ ∘ qy a ∘ ℜ b ∘ * ⊗ ∘ qz a ∘ qx b
-↑ z ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ a ∘ qz b ∘ * ⊗ ∘ qx a ∘ qy b ∘ - ⊗ ∘ * ⊗ ∘ qz a ∘ ℜ b ∘ * ⊗ ∘ qy a ∘ qx b
+↑ w ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ℜ a ∘ ℜ b ∘ * ⊗ ∘ ℑ₁ a ∘ ℑ₁ b ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ a ∘ ℑ₂ b ∘ * ⊗ ∘ ℑ₃ a ∘ ℑ₃ b
+↑ x ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ a ∘ ℑ₁ b ∘ * ⊗ ∘ ℑ₁ a ∘ ℜ b ∘ - ⊗ ∘ * ⊗ ∘ ℑ₂ a ∘ ℑ₃ b ∘ * ⊗ ∘ ℑ₃ a ∘ ℑ₂ b
+↑ y ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ℜ a ∘ ℑ₂ b ∘ * ⊗ ∘ ℑ₁ a ∘ ℑ₃ b ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ a ∘ ℜ b ∘ * ⊗ ∘ ℑ₃ a ∘ ℑ₁ b
+↑ z ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ a ∘ ℑ₃ b ∘ * ⊗ ∘ ℑ₁ a ∘ ℑ₂ b ∘ - ⊗ ∘ * ⊗ ∘ ℑ₃ a ∘ ℜ b ∘ * ⊗ ∘ ℑ₂ a ∘ ℑ₁ b
 ↑ coordinate_product ∘ = ⊗ ∘ quat ⊗ w ⊗ x ⊗ y z ∘ * ⊗ a b
-↑ coordinate_norm ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ a 2 ∘ ^ ⊗ ∘ qx a 2 ∘ + ⊗ ∘ ^ ⊗ ∘ qy a 2 ∘ ^ ⊗ ∘ qz a 2 ∘ ‖ a
+↑ coordinate_norm ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ a 2 ∘ ^ ⊗ ∘ ℑ₁ a 2 ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₂ a 2 ∘ ^ ⊗ ∘ ℑ₃ a 2 ∘ ‖ a
 ↑ FTN_Verifier_Hamilton_Model ▸ ⊗ reference_product ⊗ a ⊗ b ⊗ w ⊗ x ⊗ y ⊗ z ⊗ coordinate_product coordinate_norm
 ↑ CDBasis ⊗ ∘ ⊗ n ℕ ⊤ ∘ n ∘ nat_ind ⊗ BoolIsTrue_fn_1 ⊗ n ⊗ 𝔹 ∘ _ ∘ A ∘ ⊕ ⊗ A A
 ↑ cd_neg_k_1 ∘ k ∘ ∘ CDBasis k ∘ CDBasis k
@@ -602,6 +602,6 @@
 ↑ ftn_theorem ⊗ ⊗ ⊗ v FTNVerifierImplementation ∘ FTNCheckedFor v ftn_specification_consistent
 ↑ FTN_Synthesis ▸ ⊗ checked_reference ftn_theorem
 ↑ later_certificate ∘ ftn_theorem FTN_Synthesis
-↑ ftn_v2_theorem ⊗ ⊗ ∘ cad_prop str_FTN_Synthesis_ftn_theorem ⊗ ⊗ ⊗ v FTNVerifierImplementation ∘ FTNCheckedFor v ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ h ∘ FTNCheckedFor v ∘ FTNStageFor v ⊗ ∘ cad_wit str_FTN_Synthesis_ftn_theorem ⊗ ftn_specification_consistent ∘ v ∘ h ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ h
+↑ ftn_v2_theorem ⊗ ⊗ ∘ ⊢ str_FTN_Synthesis_ftn_theorem ⊗ ⊗ ⊗ v FTNVerifierImplementation ∘ FTNCheckedFor v ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ h ∘ FTNCheckedFor v ∘ FTNStageFor v ⊗ ∘ ∎ str_FTN_Synthesis_ftn_theorem ⊗ ftn_specification_consistent ∘ v ∘ h ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ h
 ↑ ftn_v2_lob_blocked ⊥ ∘ ftn_v2_theorem FTN_V2_Synthesis
 ↑ FTN_V2_Synthesis ▸ ⊗ later_certificate ⊗ ftn_v2_theorem ftn_v2_lob_blocked

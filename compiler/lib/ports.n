@@ -1,6 +1,6 @@
 ↑ handle_discharge ∘ release_fresh Modified_CAP_Theorem
-↑ compiler_port ⊗ PortExecutor ∘ host ∘ k ∘ device ∘ request ∘ ledger ∘ ⊗ id ∘ fresh_handle_id ledger ∘ ⊗ opened ∘ acquire_handle ledger ∘ PortRun ⊗ ⊗ reply ∘ ∘ endpoint host ⊗ k ⊗ ∘ channel device ⊗ ∘ π₂ ∘ grant device ⊗ request ⊗ id ⊗ opened ∘ ι₁ ≡ ⊗ ⊗ acquired id ⊗ closed ∘ release_handle ⊗ id opened
+↑ compiler_port ⊗ PortExecutor ∘ host ∘ k ∘ device ∘ request ∘ ledger ∘ ⊗ 𝟙 ∘ fresh_handle_id ledger ∘ ⊗ opened ∘ acquire_handle ledger ∘ PortRun ⊗ ⊗ reply ∘ ∘ endpoint host ⊗ k ⊗ ∘ channel device ⊗ ∘ π₂ ∘ grant device ⊗ request ⊗ 𝟙 ⊗ opened ∘ ι₁ ≡ ⊗ ⊗ acquired 𝟙 ⊗ closed ∘ release_handle ⊗ 𝟙 opened
 ↑ compiler_port_back ⊗ PortBackward ∘ host ∘ k ∘ device ∘ request ∘ _ ∘ observe ∘ ledger ∘ observe ∘ reply ∘ compiler_port ⊗ host ⊗ k ⊗ device ⊗ request ledger
 ↑ compiler_port_exact ⊗ ∘ PortExact compiler_port ∘ _ ∘ _ ∘ _ ∘ _ ∘ _ ≡
-↑ compiler_port_balanced ⊗ ⊗ ∘ cad_prop str_Modified_CAP_Theorem_release_fresh ∘ BalancedPorts compiler_port ⊗ ∘ cad_wit str_Modified_CAP_Theorem_release_fresh bracket_balance
+↑ compiler_port_balanced ⊗ ⊗ ∘ ⊢ str_Modified_CAP_Theorem_release_fresh ∘ BalancedPorts compiler_port ⊗ ∘ ∎ str_Modified_CAP_Theorem_release_fresh bracket_balance
 ↑ Compiler_Ports ▸ ⊗ handle_discharge ⊗ compiler_port ⊗ compiler_port_back ⊗ compiler_port_exact compiler_port_balanced

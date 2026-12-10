@@ -62,8 +62,8 @@
 ↑ sw_bare_e0_ew_identity ∘ = ⊗ ∘ * ⊗ gz_sq e0_sq ∘ * ⊗ g2_sq gy_sq
 ↑ sw_bare_3yt2_5_3_g2_exact ∘ = ⊗ ∘ * ⊗ 5 yt_sq ∘ * ⊗ 3 g2_sq
 ↑ sw_bare_3yt2_4_3_gy_exact ∘ = ⊗ ∘ * ⊗ 4 yt_sq ∘ * ⊗ 3 gy_sq
-↑ s2_scr ∘ qx q_sw
-↑ sy_scr ∘ qy q_sw
+↑ s2_scr ∘ ℑ₁ q_sw
+↑ sy_scr ∘ ℑ₂ q_sw
 ↑ sw_dressed_shift_num_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 9 ∘ * ⊗ 4 s2_scr ∘ * ⊗ 4 ∘ + ⊗ ∘ * ⊗ 5 sy_scr ∘ * ⊗ 4 s2_scr ∘ * ⊗ 20 ∘ - ⊗ s2_scr sy_scr
 ↑ sw_u6_num_exact ∘ = ⊗ ∘ * ⊗ 4 1016504 4066016
 ↑ sw_u6_den_exact ∘ = ⊗ ∘ + ⊗ ∘ * ⊗ 4 1016504 ∘ * ⊗ 5 1013249 9132261
@@ -96,19 +96,19 @@
 ↑ csd_v_atm_norm_exact ∘ = ⊗ ∘ ‖ v_atm 2
 ↑ csd_w131_norm_exact ∘ = ⊗ ∘ ‖ w_131 11
 ↑ csd_w113_norm_exact ∘ = ⊗ ∘ ‖ w_113 11
-↑ csd_w131_ymu_exact ∘ = ⊗ ∘ * ⊗ ∘ qy v_atm ∘ qy w_131 3
-↑ csd_w131_ytau_exact ∘ = ⊗ ∘ * ⊗ ∘ qz v_atm ∘ qz w_131 ∘ − 1
+↑ csd_w131_ymu_exact ∘ = ⊗ ∘ * ⊗ ∘ ℑ₂ v_atm ∘ ℑ₂ w_131 3
+↑ csd_w131_ytau_exact ∘ = ⊗ ∘ * ⊗ ∘ ℑ₃ v_atm ∘ ℑ₃ w_131 ∘ − 1
 ↑ csd_w131_overlap_hq_exact ∘ = ⊗ ∘ ℜ ∘ * ⊗ ∘ ∗ v_atm w_131 2
 ↑ csd_w131_eps_sum_exact ∘ = ⊗ ∘ + ⊗ ∘ / ⊗ 3 2 ∘ − ∘ / ⊗ 1 2 1
-↑ csd_w131_washout_2f_exact ∘ = ⊗ ∘ * ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ qx w_131 2 ∘ ^ ⊗ ∘ qy w_131 2 ∘ / ⊗ 1 11 ∘ / ⊗ 10 11
-↑ csd_w131_washout_tau_exact ∘ = ⊗ ∘ * ⊗ ∘ ^ ⊗ ∘ qz w_131 2 ∘ / ⊗ 1 11 ∘ / ⊗ 1 11
+↑ csd_w131_washout_2f_exact ∘ = ⊗ ∘ * ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ w_131 2 ∘ ^ ⊗ ∘ ℑ₂ w_131 2 ∘ / ⊗ 1 11 ∘ / ⊗ 10 11
+↑ csd_w131_washout_tau_exact ∘ = ⊗ ∘ * ⊗ ∘ ^ ⊗ ∘ ℑ₃ w_131 2 ∘ / ⊗ 1 11 ∘ / ⊗ 1 11
 ↑ csd_w131_washout_sum_exact ∘ = ⊗ ∘ + ⊗ ∘ / ⊗ 10 11 ∘ / ⊗ 1 11 1
-↑ csd_w113_ymu_exact ∘ = ⊗ ∘ * ⊗ ∘ qy v_atm ∘ qy w_113 1
-↑ csd_w113_ytau_exact ∘ = ⊗ ∘ * ⊗ ∘ qz v_atm ∘ qz w_113 ∘ − 3
+↑ csd_w113_ymu_exact ∘ = ⊗ ∘ * ⊗ ∘ ℑ₂ v_atm ∘ ℑ₂ w_113 1
+↑ csd_w113_ytau_exact ∘ = ⊗ ∘ * ⊗ ∘ ℑ₃ v_atm ∘ ℑ₃ w_113 ∘ − 3
 ↑ csd_w113_overlap_hq_exact ∘ = ⊗ ∘ ℜ ∘ * ⊗ ∘ ∗ v_atm w_113 ∘ − 2
 ↑ csd_w113_eps_sum_exact ∘ = ⊗ ∘ + ⊗ ∘ − ∘ / ⊗ 1 2 ∘ / ⊗ 3 2 1
-↑ csd_w113_washout_2f_exact ∘ = ⊗ ∘ * ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ qx w_113 2 ∘ ^ ⊗ ∘ qy w_113 2 ∘ / ⊗ 1 11 ∘ / ⊗ 2 11
-↑ csd_w113_washout_tau_exact ∘ = ⊗ ∘ * ⊗ ∘ ^ ⊗ ∘ qz w_113 2 ∘ / ⊗ 1 11 ∘ / ⊗ 9 11
+↑ csd_w113_washout_2f_exact ∘ = ⊗ ∘ * ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ w_113 2 ∘ ^ ⊗ ∘ ℑ₂ w_113 2 ∘ / ⊗ 1 11 ∘ / ⊗ 2 11
+↑ csd_w113_washout_tau_exact ∘ = ⊗ ∘ * ⊗ ∘ ^ ⊗ ∘ ℑ₃ w_113 2 ∘ / ⊗ 1 11 ∘ / ⊗ 9 11
 ↑ csd_w113_washout_sum_exact ∘ = ⊗ ∘ + ⊗ ∘ / ⊗ 2 11 ∘ / ⊗ 9 11 1
 ↑ csd_nnrr_mat_det_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 581 614 ∘ * ⊗ 104 134 342798
 ↑ csd_w113_suppression_exact ∘ = ⊗ ∘ - ⊗ 10000 2780 7220
@@ -143,12 +143,12 @@
 ↑ ref_csd_mat_det ∘ csd_nnrr_mat_det_exact Sin2TW_Dressed49_And_EtaB_HQ
 ↑ ref_csd_w113_100s ∘ csd_w113_gt_100s_pass Sin2TW_Dressed49_And_EtaB_HQ
 ↑ ref_csd_halves ∘ csd_portal_halves_deficit Sin2TW_Dressed49_And_EtaB_HQ
-↑ Sin2TW_And_EtaB_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ swPhi0SqExact ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_3f95f4ce ⊗ ⊗ swBareSin2Exact ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_64a689dc ⊗ ⊗ swBareG1G2Exact ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_5c2fc02e ⊗ ⊗ swBareE0EwId ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_cc005c06 ⊗ ⊗ swShiftNumExact ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_6e24b6bb ⊗ ⊗ swUvSub0p1sPass ∘ cad_prop str_Sin2TW_Dressed49_And_EtaB_HQ_sw_uv_sub_0p1s_pass ⊗ ⊗ swZpole0p1sPass ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_6f3b0143 ⊗ ⊗ swCollapse977x ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_be406911 ⊗ ⊗ swSharper10x ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_9383916b ⊗ ⊗ swFiveWayChi2 ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_a6152371 ⊗ ⊗ csdW131Overlap ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_47c7f277 ⊗ ⊗ csdW113Overlap ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_910a2c59 ⊗ ⊗ csdNnrrMatDet ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_f1f8d300 ⊗ ⊗ csdW113Kill100s ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_bdd693c7 ⊗ csdPortalHalves ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_397638be
+↑ Sin2TW_And_EtaB_Certificates ⊗ ⊗ hqCompassRoot ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ ⊢ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ ⊢ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ ⊢ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ⊢ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ ⊢ str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ swPhi0SqExact ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_3f95f4ce ⊗ ⊗ swBareSin2Exact ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_64a689dc ⊗ ⊗ swBareG1G2Exact ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_5c2fc02e ⊗ ⊗ swBareE0EwId ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_cc005c06 ⊗ ⊗ swShiftNumExact ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_6e24b6bb ⊗ ⊗ swUvSub0p1sPass ∘ ⊢ str_Sin2TW_Dressed49_And_EtaB_HQ_sw_uv_sub_0p1s_pass ⊗ ⊗ swZpole0p1sPass ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_6f3b0143 ⊗ ⊗ swCollapse977x ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_be406911 ⊗ ⊗ swSharper10x ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_9383916b ⊗ ⊗ swFiveWayChi2 ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_a6152371 ⊗ ⊗ csdW131Overlap ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_47c7f277 ⊗ ⊗ csdW113Overlap ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_910a2c59 ⊗ ⊗ csdNnrrMatDet ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_f1f8d300 ⊗ ⊗ csdW113Kill100s ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_bdd693c7 ⊗ csdPortalHalves ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_397638be
 ↑ sw_n11 ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ 8
-↑ OpenObligation_BareSin2TW_4_9_From_FTN_HQ ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ sw_n11 stage_id ⊗ ⊗ BareAngleCarrier ⊤ ⊗ ⊗ derived_num_4 ∘ BareAngleCarrier ℕ ⊗ ⊗ derived_den_9 ∘ BareAngleCarrier ℕ ⊗ ⊗ den_pos ∘ ⊗ c BareAngleCarrier ∘ < ⊗ 0 ∘ derived_den_9 c ⊗ ⊗ bare_g1_g2_anchor ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_5c2fc02e ⊗ ⊗ shift_num_anchor ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_6e24b6bb ⊗ ⊗ StrippedNoBareSw ⊤ ⊗ falsify_no_baresw ⊥ StrippedNoBareSw
-↑ OpenObligation_M1_O1_Prefactor_EtaB_Closure ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ sw_n11 stage_id ⊗ ⊗ SeesawM1Carrier ⊤ ⊗ ⊗ derived_eta_1e12 ∘ SeesawM1Carrier ℕ ⊗ ⊗ eta_pos ∘ ⊗ m SeesawM1Carrier ∘ < ⊗ 0 ∘ derived_eta_1e12 m ⊗ ⊗ w131_ov_anchor ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_47c7f277 ⊗ ⊗ portal_halve_anc ∘ cad_prop str_Sin2TW_Dressed49_And_Eta_397638be ⊗ ⊗ StrippedNoM1Pref ⊤ ⊗ falsify_no_m1pref ⊥ StrippedNoM1Pref
+↑ OpenObligation_BareSin2TW_4_9_From_FTN_HQ ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ sw_n11 stage_id ⊗ ⊗ BareAngleCarrier ⊤ ⊗ ⊗ derived_num_4 ∘ BareAngleCarrier ℕ ⊗ ⊗ derived_den_9 ∘ BareAngleCarrier ℕ ⊗ ⊗ den_pos ∘ ⊗ c BareAngleCarrier ∘ < ⊗ 0 ∘ derived_den_9 c ⊗ ⊗ bare_g1_g2_anchor ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_5c2fc02e ⊗ ⊗ shift_num_anchor ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_6e24b6bb ⊗ ⊗ StrippedNoBareSw ⊤ ⊗ falsify_no_baresw ⊥ StrippedNoBareSw
+↑ OpenObligation_M1_O1_Prefactor_EtaB_Closure ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ sw_n11 stage_id ⊗ ⊗ SeesawM1Carrier ⊤ ⊗ ⊗ derived_eta_1e12 ∘ SeesawM1Carrier ℕ ⊗ ⊗ eta_pos ∘ ⊗ m SeesawM1Carrier ∘ < ⊗ 0 ∘ derived_eta_1e12 m ⊗ ⊗ w131_ov_anchor ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_47c7f277 ⊗ ⊗ portal_halve_anc ∘ ⊢ str_Sin2TW_Dressed49_And_Eta_397638be ⊗ ⊗ StrippedNoM1Pref ⊤ ⊗ falsify_no_m1pref ⊥ StrippedNoM1Pref
 ↑ Sin2TW_And_EtaB_Open_Obligations ⊗ ∘ U 2 ⊗ ⊗ bare_sin2_4_9_origin OpenObligation_BareSin2TW_4_9_From_FTN_HQ ⊗ m1_o1_prefactor_etab OpenObligation_M1_O1_Prefactor_EtaB_Closure
-↑ sin2_tw_and_etab_closure_theorem ⊗ ⊗ Sin2TW_And_EtaB_Certificates ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Sin2TW_And_EtaB_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ swPhi0SqExact ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_3f95f4ce ⊗ ⊗ swBareSin2Exact ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_64a689dc ⊗ ⊗ swBareG1G2Exact ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_5c2fc02e ⊗ ⊗ swBareE0EwId ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_cc005c06 ⊗ ⊗ swShiftNumExact ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_6e24b6bb ⊗ ⊗ swUvSub0p1sPass ∘ cad_wit str_Sin2TW_Dressed49_And_EtaB_HQ_sw_uv_sub_0p1s_pass ⊗ ⊗ swZpole0p1sPass ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_6f3b0143 ⊗ ⊗ swCollapse977x ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_be406911 ⊗ ⊗ swSharper10x ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_9383916b ⊗ ⊗ swFiveWayChi2 ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_a6152371 ⊗ ⊗ csdW131Overlap ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_47c7f277 ⊗ ⊗ csdW113Overlap ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_910a2c59 ⊗ ⊗ csdNnrrMatDet ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_f1f8d300 ⊗ ⊗ csdW113Kill100s ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_bdd693c7 ⊗ csdPortalHalves ∘ cad_wit str_Sin2TW_Dressed49_And_Eta_397638be strict_stage_irreflexive
+↑ sin2_tw_and_etab_closure_theorem ⊗ ⊗ Sin2TW_And_EtaB_Certificates ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Sin2TW_And_EtaB_Certificates ⊗ ⊗ hqCompassRoot ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ ∎ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ ∎ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ ∎ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ∎ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ ∎ str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ swPhi0SqExact ∘ ∎ str_Sin2TW_Dressed49_And_Eta_3f95f4ce ⊗ ⊗ swBareSin2Exact ∘ ∎ str_Sin2TW_Dressed49_And_Eta_64a689dc ⊗ ⊗ swBareG1G2Exact ∘ ∎ str_Sin2TW_Dressed49_And_Eta_5c2fc02e ⊗ ⊗ swBareE0EwId ∘ ∎ str_Sin2TW_Dressed49_And_Eta_cc005c06 ⊗ ⊗ swShiftNumExact ∘ ∎ str_Sin2TW_Dressed49_And_Eta_6e24b6bb ⊗ ⊗ swUvSub0p1sPass ∘ ∎ str_Sin2TW_Dressed49_And_EtaB_HQ_sw_uv_sub_0p1s_pass ⊗ ⊗ swZpole0p1sPass ∘ ∎ str_Sin2TW_Dressed49_And_Eta_6f3b0143 ⊗ ⊗ swCollapse977x ∘ ∎ str_Sin2TW_Dressed49_And_Eta_be406911 ⊗ ⊗ swSharper10x ∘ ∎ str_Sin2TW_Dressed49_And_Eta_9383916b ⊗ ⊗ swFiveWayChi2 ∘ ∎ str_Sin2TW_Dressed49_And_Eta_a6152371 ⊗ ⊗ csdW131Overlap ∘ ∎ str_Sin2TW_Dressed49_And_Eta_47c7f277 ⊗ ⊗ csdW113Overlap ∘ ∎ str_Sin2TW_Dressed49_And_Eta_910a2c59 ⊗ ⊗ csdNnrrMatDet ∘ ∎ str_Sin2TW_Dressed49_And_Eta_f1f8d300 ⊗ ⊗ csdW113Kill100s ∘ ∎ str_Sin2TW_Dressed49_And_Eta_bdd693c7 ⊗ csdPortalHalves ∘ ∎ str_Sin2TW_Dressed49_And_Eta_397638be strict_stage_irreflexive
 ↑ forged_sin2_etab_obligations_blocked ⊥ ⊗ Sin2TW_And_EtaB_Open_Obligations ⊤
 ↑ sin2_etab_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
 ↑ sin2_etab_lob_stage12_blocked ⊥ ∘ sin2_tw_and_etab_closure_theorem Sin2TW_Dressed49_And_EtaB_From_FTN

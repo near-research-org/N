@@ -71,7 +71,7 @@
 ↑ q_ut ℋ
 ↑ q_jar ℋ
 ↑ r1_g ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_gst 2 1
-↑ r2_g ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_gst 2 1
+↑ r2_g ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_gst 2 1
 ↑ m1_g ∘ ^ ⊗ r1_g 2
 ↑ m2_g ∘ ^ ⊗ r2_g 2
 ↑ b_g ∘ * ⊗ r1_g r2_g
@@ -79,8 +79,8 @@
 ↑ c3_gst_det_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 0 c_g ∘ ^ ⊗ b_g 2 ∘ − ∘ * ⊗ m1_g m2_g
 ↑ c3_gst_sin2_cleared_exact ∘ = ⊗ ∘ * ⊗ ∘ ^ ⊗ r1_g 2 ∘ + ⊗ m1_g m2_g ∘ * ⊗ m1_g ∘ + ⊗ ∘ ^ ⊗ r1_g 2 ∘ ^ ⊗ r2_g 2
 ↑ c3_gst_tan2_mass_ratio ∘ = ⊗ ∘ * ⊗ ∘ ^ ⊗ r1_g 2 m2_g ∘ * ⊗ m1_g ∘ ^ ⊗ r2_g 2
-↑ a_gst ∘ + ⊗ ∘ ^ ⊗ ∘ qy q_gst 2 1
-↑ d_h ∘ + ⊗ ∘ ^ ⊗ ∘ qz q_gst 2 1
+↑ a_gst ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₂ q_gst 2 1
+↑ d_h ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₃ q_gst 2 1
 ↑ m1_h ∘ ^ ⊗ ∘ ℜ q_gst 2
 ↑ m2_h ∘ + ⊗ ∘ + ⊗ m1_h a_gst d_h
 ↑ b2_new ∘ + ⊗ ∘ * ⊗ m1_h m2_h ∘ * ⊗ a_gst ∘ - ⊗ ∘ - ⊗ m2_h m1_h a_gst
@@ -88,7 +88,7 @@
 ↑ c3_gst_nonzero11_pos_sos ∘ ≥ ⊗ ∘ - ⊗ b2_new ∘ * ⊗ m1_h m2_h 1
 ↑ c3_gst_nonzero_11_breaks_relation ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ m1_h m2_h b2_new 0
 ↑ sd_p ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_ph 2 1
-↑ su_p ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_ph 2 1
+↑ su_p ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_ph 2 1
 ↑ vus2_ortho ∘ + ⊗ ∘ ^ ⊗ sd_p 2 ∘ ^ ⊗ su_p 2
 ↑ vus2_sub ∘ ^ ⊗ ∘ - ⊗ sd_p su_p 2
 ↑ vus2_add ∘ ^ ⊗ ∘ + ⊗ sd_p su_p 2
@@ -110,7 +110,7 @@
 ↑ c3_vus_twosector_phi180_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ 22501 ∘ * ⊗ 20 205 26867 0
 ↑ c3_vus_twosector_phi65_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 20985 ∘ - ⊗ 22501 ∘ * ⊗ 7 205 0
 ↑ yts_c ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_rg 2 1
-↑ ybs_c ∘ ^ ⊗ ∘ qx q_rg 2
+↑ ybs_c ∘ ^ ⊗ ∘ ℑ₁ q_rg 2
 ↑ beta_vcb ∘ * ⊗ ∘ / ⊗ 3 2 ∘ + ⊗ yts_c ybs_c
 ↑ beta_vub ∘ * ⊗ ∘ / ⊗ 3 2 ∘ + ⊗ yts_c ybs_c
 ↑ beta_J ∘ * ⊗ 3 ∘ + ⊗ yts_c ybs_c
@@ -137,9 +137,9 @@
 ↑ c3_vcb_2ysb_uv_gt5s_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 4711 4249 ∘ * ⊗ 5 89 17
 ↑ c3_vcb_2ys_yb_rg_inv_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 4249 ∘ - ⊗ 4711 ∘ * ⊗ 5 89 0
 ↑ rg_c ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_vub 2 1
-↑ rg_q ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_vub 2 1
-↑ vcb_p ∘ + ⊗ ∘ ^ ⊗ ∘ qy q_vub 2 1
-↑ mu_p ∘ + ⊗ ∘ ^ ⊗ ∘ qz q_vub 2 1
+↑ rg_q ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_vub 2 1
+↑ vcb_p ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₂ q_vub 2 1
+↑ mu_p ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₃ q_vub 2 1
 ↑ mc_p ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_vub 2 2
 ↑ c3_vub_vcb_rg_inv_algebra_exact ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ ∘ * ⊗ rg_c vcb_p 2 ∘ * ⊗ rg_q mu_p mc_p ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ vcb_p 2 mu_p ∘ ^ ⊗ rg_c 2 ∘ * ⊗ rg_q mc_p
 ↑ c3_vub_vcb_factor2_diff_exact ∘ = ⊗ ∘ - ⊗ 8924 8894 30
@@ -150,12 +150,12 @@
 ↑ c3_vub_naive_ru1_gt50s_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 941 373 ∘ * ⊗ 50 11 18
 ↑ c3_vub_naive_ru1_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ 373 ∘ * ⊗ 50 11 941 0
 ↑ rho_u ∘ ℜ q_ut
-↑ eta_u ∘ qx q_ut
+↑ eta_u ∘ ℑ₁ q_ut
 ↑ Ru2_u ∘ + ⊗ ∘ ^ ⊗ rho_u 2 ∘ ^ ⊗ eta_u 2
 ↑ Rt2_u ∘ + ⊗ ∘ ^ ⊗ ∘ - ⊗ 1 rho_u 2 ∘ ^ ⊗ eta_u 2
 ↑ c3_ut_pythag_equiv_exact ∘ = ⊗ ∘ - ⊗ ∘ + ⊗ Ru2_u Rt2_u 1 ∘ * ⊗ 2 ∘ - ⊗ ∘ + ⊗ ∘ ^ ⊗ rho_u 2 ∘ ^ ⊗ eta_u 2 rho_u
 ↑ c3_ut_thales_circle_equiv ∘ = ⊗ ∘ - ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ * ⊗ 2 rho_u 1 2 ∘ ^ ⊗ ∘ * ⊗ 2 eta_u 2 1 ∘ * ⊗ 4 ∘ - ⊗ ∘ + ⊗ ∘ ^ ⊗ rho_u 2 ∘ ^ ⊗ eta_u 2 rho_u
-↑ t_ut ∘ qy q_ut
+↑ t_ut ∘ ℑ₂ q_ut
 ↑ den_ut ∘ + ⊗ 1 ∘ ^ ⊗ t_ut 2
 ↑ rho_num 1
 ↑ eta_num t_ut
@@ -167,9 +167,9 @@
 ↑ c3_ut_thales_cos_gamma_eq_ru ∘ = ⊗ ∘ * ⊗ rho_num den_ut ru2_num
 ↑ c3_ut_thales_sin2beta_eq_2eta ∘ = ⊗ ∘ * ⊗ den_ut ∘ * ⊗ ∘ * ⊗ 2 eta_num ∘ - ⊗ den_ut rho_num ∘ * ⊗ ∘ * ⊗ 2 eta_num rt2_num
 ↑ s12_j ∘ ℜ q_jar
-↑ s23_j ∘ qx q_jar
-↑ s13_j ∘ qy q_jar
-↑ ru_j ∘ qz q_jar
+↑ s23_j ∘ ℑ₁ q_jar
+↑ s13_j ∘ ℑ₂ q_jar
+↑ ru_j ∘ ℑ₃ q_jar
 ↑ c_fac ∘ * ⊗ ∘ * ⊗ ∘ - ⊗ 1 ∘ ^ ⊗ s12_j 2 ∘ - ⊗ 1 ∘ ^ ⊗ s23_j 2 ∘ ^ ⊗ ∘ - ⊗ 1 ∘ ^ ⊗ s13_j 2 2
 ↑ J2_90 ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c_fac ∘ ^ ⊗ s12_j 2 ∘ ^ ⊗ s23_j 2 ∘ ^ ⊗ s13_j 2 ∘ - ⊗ 1 ∘ ^ ⊗ ru_j 2
 ↑ c3_jarlskog_thales_factor_exact ∘ = ⊗ ∘ + ⊗ J2_90 ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c_fac ∘ ^ ⊗ s12_j 2 ∘ ^ ⊗ s23_j 2 ∘ ^ ⊗ s13_j 2 ∘ ^ ⊗ ru_j 2 ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c_fac ∘ ^ ⊗ s12_j 2 ∘ ^ ⊗ s23_j 2 ∘ ^ ⊗ s13_j 2
@@ -231,24 +231,24 @@
 ↑ c3_n24 ⊗ ℕ ∘ ≻ c3_n23
 ↑ c3_n47 ⊗ ℕ ∘ + ⊗ c3_n23 c3_n24
 ↑ c3_n48 ⊗ ℕ ∘ ≻ c3_n47
-↑ Cluster3_Certificates ⊗ ⊗ hqCompass ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ gstTan2 ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_gst_tan2_mass_ratio ⊗ ⊗ gstNonzero11 ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_gst_nonzero11_pos_sos ⊗ ⊗ twoSecOrtho ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_7c763198 ⊗ ⊗ vusFlag1s ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_833781cb ⊗ ⊗ vusSq20Gap2s ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_vus_sqrt20_global_gt2s ⊗ ⊗ rgVubVcbInv ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_ac5f37f1 ⊗ ⊗ rgJEq2Vcb ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_413cf4ea ⊗ ⊗ rgVcbYbYsLink ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_50cea95f ⊗ ⊗ rgVcbGrowsUv ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_rg_vcb_grows_in_uv_sos ⊗ ⊗ vcbEw124Pass ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_fbae7169 ⊗ ⊗ vcbUv124Kill ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_vcb_uv_1_24_gt6s_sos ⊗ ⊗ vcb2YsbKill ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_vcb_2ysb_uv_gt5s_sos ⊗ ⊗ vubRgAlg ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_2405c7d2 ⊗ ⊗ vubF2Pass ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_vub_vcb_factor2_sub02s ⊗ ⊗ vubFritzKill ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_1e046217 ⊗ ⊗ utThalesEq ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_ut_thales_circle_equiv ⊗ ⊗ utSin2Beta2Eta ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_6617b71a ⊗ ⊗ jarThalesFac ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_a984f55d ⊗ ⊗ alpha90Pass2s ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_046b64b8 ⊗ ⊗ sin2BetaPass ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_71420127 ⊗ ⊗ jarlskogPass ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_39653376 ⊗ jarlskogRgVcb2 ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_5a44e679
+↑ Cluster3_Certificates ⊗ ⊗ hqCompass ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ ⊢ str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ ⊢ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ ⊢ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ ⊢ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ ⊢ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ ⊢ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ gstTan2 ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_gst_tan2_mass_ratio ⊗ ⊗ gstNonzero11 ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_gst_nonzero11_pos_sos ⊗ ⊗ twoSecOrtho ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_7c763198 ⊗ ⊗ vusFlag1s ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_833781cb ⊗ ⊗ vusSq20Gap2s ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_vus_sqrt20_global_gt2s ⊗ ⊗ rgVubVcbInv ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_ac5f37f1 ⊗ ⊗ rgJEq2Vcb ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_413cf4ea ⊗ ⊗ rgVcbYbYsLink ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_50cea95f ⊗ ⊗ rgVcbGrowsUv ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_rg_vcb_grows_in_uv_sos ⊗ ⊗ vcbEw124Pass ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_fbae7169 ⊗ ⊗ vcbUv124Kill ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_vcb_uv_1_24_gt6s_sos ⊗ ⊗ vcb2YsbKill ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_vcb_2ysb_uv_gt5s_sos ⊗ ⊗ vubRgAlg ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_2405c7d2 ⊗ ⊗ vubF2Pass ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_vub_vcb_factor2_sub02s ⊗ ⊗ vubFritzKill ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_1e046217 ⊗ ⊗ utThalesEq ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_ut_thales_circle_equiv ⊗ ⊗ utSin2Beta2Eta ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_6617b71a ⊗ ⊗ jarThalesFac ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_a984f55d ⊗ ⊗ alpha90Pass2s ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_046b64b8 ⊗ ⊗ sin2BetaPass ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_71420127 ⊗ ⊗ jarlskogPass ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_39653376 ⊗ jarlskogRgVcb2 ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_5a44e679
 ↑ Hurwitz24Spec ⊗ ∘ ℕ ⊤ ∘ d ∘ = ⊗ ℕ ⊗ ∘ * ⊗ c3_n2 d c3_n48
 ↑ c3_hurwitz_24_derived ⊗ ∘ DerivedConstant ⊗ ℕ Hurwitz24Spec ⊗ c3_n24 ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c3_n1 ⊗ x ⊗ c3_n24 hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ c3_n47 h0
 ↑ VubFactor4Spec ⊗ ∘ ℕ ⊤ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ c3_n2 k c3_n8
 ↑ c3_vub_factor4_derived ⊗ ∘ DerivedConstant ⊗ ℕ VubFactor4Spec ⊗ c3_n4 ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c3_n1 ⊗ x ⊗ c3_n4 hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ c3_n7 h0
 ↑ ThalesSin2Beta2Spec ⊗ ∘ ℕ ⊤ ∘ c ∘ = ⊗ ℕ ⊗ ∘ * ⊗ c3_n2 c c3_n4
 ↑ c3_thales_sin2beta_2_derived ⊗ ∘ DerivedConstant ⊗ ℕ ThalesSin2Beta2Spec ⊗ c3_n2 ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c3_n1 ⊗ x ⊗ c3_n2 hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ c3_n3 h0
-↑ Vcb_EW_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c3_n5 ⊗ ⊗ hi_num c3_n7 ⊗ ⊗ den_pos c3_n10 ⊗ ⊗ lo_le_hi ⊗ c3_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c3_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ VubVcb_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c3_n8 ⊗ ⊗ hi_num c3_n10 ⊗ ⊗ den_pos c3_n10 ⊗ ⊗ lo_le_hi ⊗ c3_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c3_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ AlphaUT_2Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c3_n4 ⊗ ⊗ hi_num c3_n9 ⊗ ⊗ den_pos c3_n10 ⊗ ⊗ lo_le_hi ⊗ c3_n5 ≡ ⊗ ⊗ den_gt_zero ⊗ c3_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ AlphaUT_1Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c3_n6 ⊗ ⊗ hi_num c3_n8 ⊗ ⊗ den_pos c3_n10 ⊗ ⊗ lo_le_hi ⊗ c3_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c3_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ Vcb_EW_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c3_n5 ⊗ ⊗ hi_num c3_n7 ⊗ ⊗ den_pos c3_n10 ⊗ ⊗ lo_le_hi ⊗ c3_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c3_n9 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ VubVcb_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c3_n8 ⊗ ⊗ hi_num c3_n10 ⊗ ⊗ den_pos c3_n10 ⊗ ⊗ lo_le_hi ⊗ c3_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c3_n9 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ AlphaUT_2Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c3_n4 ⊗ ⊗ hi_num c3_n9 ⊗ ⊗ den_pos c3_n10 ⊗ ⊗ lo_le_hi ⊗ c3_n5 ≡ ⊗ ⊗ den_gt_zero ⊗ c3_n9 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ AlphaUT_1Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c3_n6 ⊗ ⊗ hi_num c3_n8 ⊗ ⊗ den_pos c3_n10 ⊗ ⊗ lo_le_hi ⊗ c3_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c3_n9 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
 ↑ cluster3_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ Vcb_EW_Band c3_n1 ⊗ ∘ AuditVerdict ⊗ VubVcb_Band c3_n9 ⊗ ∘ AuditVerdict ⊗ VubVcb_Band c3_n4 ⊗ ∘ AuditVerdict ⊗ AlphaUT_2Sig_Band c3_n5 ⊗ ∘ AuditVerdict ⊗ AlphaUT_1Sig_Band c3_n5 ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand VubVcb_Band ⊗ ∘ ι₂ ∘ ι₁ ⊗ c3_n3 ≡ ⊗ ∘ ι₁ ⊗ ⊗ c3_n1 ≡ ⊗ c3_n1 ≡ ⊗ ∘ ι₂ ∘ ι₁ ⊗ c3_n3 ≡ ⊗ ∘ ι₁ ⊗ ⊗ c3_n1 ≡ ⊗ c3_n4 ≡ ⊗ ∘ ι₂ ∘ ι₁ ⊗ 0 ≡ ∘ observation_band_not_derived_constant ⊗ VubVcb_Band ⊗ c3_n1 ≡
-↑ OPEN_C3_GST_11_TextureZero_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c3_n11 stage_id ⊗ ⊗ GstOriginCarrier ⊤ ⊗ ⊗ predicted_vus ∘ GstOriginCarrier ℕ ⊗ ⊗ vus_pos ∘ ⊗ g GstOriginCarrier ∘ < ⊗ 0 ∘ predicted_vus g ⊗ ⊗ gst_anchor ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_gst_tan2_mass_ratio ⊗ ⊗ ortho_anchor ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_7c763198 ⊗ ⊗ StrippedRealPhi0 ⊤ ⊗ falsify_phi0 ⊥ StrippedRealPhi0
-↑ OPEN_C3_Vcb_ScaleAndOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c3_n11 stage_id ⊗ ⊗ VcbCarrier ⊤ ⊗ ⊗ predicted_vcb_ew ∘ VcbCarrier ℕ ⊗ ⊗ passes_pdg_vcb ∘ ⊗ v VcbCarrier ∘ CertifiedPass ⊗ Vcb_EW_Band ∘ predicted_vcb_ew v ⊗ ⊗ rg_grow_anchor ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_rg_vcb_grows_in_uv_sos ⊗ ⊗ uv_kill_anchor ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_vcb_uv_1_24_gt6s_sos ⊗ ⊗ StrippedUv124 ⊤ ⊗ falsify_uv_1_24 ⊥ StrippedUv124
-↑ OPEN_C3_Vub_Factor2_UpTextureOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c3_n11 stage_id ⊗ ⊗ VubCarrier ⊤ ⊗ ⊗ predicted_ratio ∘ VubCarrier ℕ ⊗ ⊗ passes_pdg_ratio ∘ ⊗ v VubCarrier ∘ CertifiedPass ⊗ VubVcb_Band ∘ predicted_ratio v ⊗ ⊗ rg_inv_anchor ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_ac5f37f1 ⊗ ⊗ f2_pass_anchor ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_vub_vcb_factor2_sub02s ⊗ ⊗ StrippedFritz1 ⊤ ⊗ falsify_fritz1 ⊥ StrippedFritz1
-↑ OPEN_C3_RightAngleUT_OriginAndTension ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c3_n11 stage_id ⊗ ⊗ UtCarrier ⊤ ⊗ ⊗ predicted_alpha ∘ UtCarrier ℕ ⊗ ⊗ passes_2sig_alpha ∘ ⊗ u UtCarrier ∘ CertifiedPass ⊗ AlphaUT_2Sig_Band ∘ predicted_alpha u ⊗ ⊗ thales_anchor ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c3_ut_thales_circle_equiv ⊗ ⊗ sin2b_anchor ∘ cad_prop str_Cluster3_CKM_Mixing_HQ_c_6617b71a ⊗ ⊗ StrippedNoCp ⊤ ⊗ falsify_no_cp ⊥ StrippedNoCp
+↑ OPEN_C3_GST_11_TextureZero_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c3_n11 stage_id ⊗ ⊗ GstOriginCarrier ⊤ ⊗ ⊗ predicted_vus ∘ GstOriginCarrier ℕ ⊗ ⊗ vus_pos ∘ ⊗ g GstOriginCarrier ∘ < ⊗ 0 ∘ predicted_vus g ⊗ ⊗ gst_anchor ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_gst_tan2_mass_ratio ⊗ ⊗ ortho_anchor ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_7c763198 ⊗ ⊗ StrippedRealPhi0 ⊤ ⊗ falsify_phi0 ⊥ StrippedRealPhi0
+↑ OPEN_C3_Vcb_ScaleAndOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c3_n11 stage_id ⊗ ⊗ VcbCarrier ⊤ ⊗ ⊗ predicted_vcb_ew ∘ VcbCarrier ℕ ⊗ ⊗ passes_pdg_vcb ∘ ⊗ v VcbCarrier ∘ CertifiedPass ⊗ Vcb_EW_Band ∘ predicted_vcb_ew v ⊗ ⊗ rg_grow_anchor ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_rg_vcb_grows_in_uv_sos ⊗ ⊗ uv_kill_anchor ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_vcb_uv_1_24_gt6s_sos ⊗ ⊗ StrippedUv124 ⊤ ⊗ falsify_uv_1_24 ⊥ StrippedUv124
+↑ OPEN_C3_Vub_Factor2_UpTextureOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c3_n11 stage_id ⊗ ⊗ VubCarrier ⊤ ⊗ ⊗ predicted_ratio ∘ VubCarrier ℕ ⊗ ⊗ passes_pdg_ratio ∘ ⊗ v VubCarrier ∘ CertifiedPass ⊗ VubVcb_Band ∘ predicted_ratio v ⊗ ⊗ rg_inv_anchor ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_ac5f37f1 ⊗ ⊗ f2_pass_anchor ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_vub_vcb_factor2_sub02s ⊗ ⊗ StrippedFritz1 ⊤ ⊗ falsify_fritz1 ⊥ StrippedFritz1
+↑ OPEN_C3_RightAngleUT_OriginAndTension ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c3_n11 stage_id ⊗ ⊗ UtCarrier ⊤ ⊗ ⊗ predicted_alpha ∘ UtCarrier ℕ ⊗ ⊗ passes_2sig_alpha ∘ ⊗ u UtCarrier ∘ CertifiedPass ⊗ AlphaUT_2Sig_Band ∘ predicted_alpha u ⊗ ⊗ thales_anchor ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c3_ut_thales_circle_equiv ⊗ ⊗ sin2b_anchor ∘ ⊢ str_Cluster3_CKM_Mixing_HQ_c_6617b71a ⊗ ⊗ StrippedNoCp ⊤ ⊗ falsify_no_cp ⊥ StrippedNoCp
 ↑ Cluster3_Open_Obligations ⊗ ∘ U 2 ⊗ ⊗ gst_11_origin OPEN_C3_GST_11_TextureZero_Origin ⊗ ⊗ vcb_scale_origin OPEN_C3_Vcb_ScaleAndOrigin ⊗ ⊗ vub_f2_origin OPEN_C3_Vub_Factor2_UpTextureOrigin ⊗ right_ut_origin OPEN_C3_RightAngleUT_OriginAndTension
-↑ cluster3_ckm_mixing_master_theorem ⊗ ⊗ Cluster3_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ ℕ Hurwitz24Spec ⊗ ∘ DerivedConstant ⊗ ℕ VubFactor4Spec ∘ DerivedConstant ⊗ ℕ ThalesSin2Beta2Spec ⊗ ⊗ ∘ AuditVerdict ⊗ Vcb_EW_Band c3_n1 ⊗ ∘ AuditVerdict ⊗ VubVcb_Band c3_n9 ∘ AuditVerdict ⊗ AlphaUT_2Sig_Band c3_n5 ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Cluster3_Certificates ⊗ ⊗ hqCompass ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ gstTan2 ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c3_gst_tan2_mass_ratio ⊗ ⊗ gstNonzero11 ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c3_gst_nonzero11_pos_sos ⊗ ⊗ twoSecOrtho ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_7c763198 ⊗ ⊗ vusFlag1s ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_833781cb ⊗ ⊗ vusSq20Gap2s ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c3_vus_sqrt20_global_gt2s ⊗ ⊗ rgVubVcbInv ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_ac5f37f1 ⊗ ⊗ rgJEq2Vcb ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_413cf4ea ⊗ ⊗ rgVcbYbYsLink ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_50cea95f ⊗ ⊗ rgVcbGrowsUv ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c3_rg_vcb_grows_in_uv_sos ⊗ ⊗ vcbEw124Pass ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_fbae7169 ⊗ ⊗ vcbUv124Kill ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c3_vcb_uv_1_24_gt6s_sos ⊗ ⊗ vcb2YsbKill ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c3_vcb_2ysb_uv_gt5s_sos ⊗ ⊗ vubRgAlg ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_2405c7d2 ⊗ ⊗ vubF2Pass ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c3_vub_vcb_factor2_sub02s ⊗ ⊗ vubFritzKill ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_1e046217 ⊗ ⊗ utThalesEq ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c3_ut_thales_circle_equiv ⊗ ⊗ utSin2Beta2Eta ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_6617b71a ⊗ ⊗ jarThalesFac ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_a984f55d ⊗ ⊗ alpha90Pass2s ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_046b64b8 ⊗ ⊗ sin2BetaPass ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_71420127 ⊗ ⊗ jarlskogPass ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_39653376 ⊗ jarlskogRgVcb2 ∘ cad_wit str_Cluster3_CKM_Mixing_HQ_c_5a44e679 ⊗ ⊗ c3_hurwitz_24_derived ⊗ c3_vub_factor4_derived c3_thales_sin2beta_2_derived ⊗ ⊗ ∘ π₁ cluster3_audit_verdicts ⊗ ∘ π₁ ∘ π₂ cluster3_audit_verdicts ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ cluster3_audit_verdicts strict_stage_irreflexive
+↑ cluster3_ckm_mixing_master_theorem ⊗ ⊗ Cluster3_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ ℕ Hurwitz24Spec ⊗ ∘ DerivedConstant ⊗ ℕ VubFactor4Spec ∘ DerivedConstant ⊗ ℕ ThalesSin2Beta2Spec ⊗ ⊗ ∘ AuditVerdict ⊗ Vcb_EW_Band c3_n1 ⊗ ∘ AuditVerdict ⊗ VubVcb_Band c3_n9 ∘ AuditVerdict ⊗ AlphaUT_2Sig_Band c3_n5 ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Cluster3_Certificates ⊗ ⊗ hqCompass ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ ∎ str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ ∎ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ ∎ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ ∎ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ ∎ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ ∎ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ gstTan2 ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c3_gst_tan2_mass_ratio ⊗ ⊗ gstNonzero11 ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c3_gst_nonzero11_pos_sos ⊗ ⊗ twoSecOrtho ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_7c763198 ⊗ ⊗ vusFlag1s ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_833781cb ⊗ ⊗ vusSq20Gap2s ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c3_vus_sqrt20_global_gt2s ⊗ ⊗ rgVubVcbInv ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_ac5f37f1 ⊗ ⊗ rgJEq2Vcb ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_413cf4ea ⊗ ⊗ rgVcbYbYsLink ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_50cea95f ⊗ ⊗ rgVcbGrowsUv ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c3_rg_vcb_grows_in_uv_sos ⊗ ⊗ vcbEw124Pass ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_fbae7169 ⊗ ⊗ vcbUv124Kill ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c3_vcb_uv_1_24_gt6s_sos ⊗ ⊗ vcb2YsbKill ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c3_vcb_2ysb_uv_gt5s_sos ⊗ ⊗ vubRgAlg ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_2405c7d2 ⊗ ⊗ vubF2Pass ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c3_vub_vcb_factor2_sub02s ⊗ ⊗ vubFritzKill ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_1e046217 ⊗ ⊗ utThalesEq ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c3_ut_thales_circle_equiv ⊗ ⊗ utSin2Beta2Eta ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_6617b71a ⊗ ⊗ jarThalesFac ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_a984f55d ⊗ ⊗ alpha90Pass2s ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_046b64b8 ⊗ ⊗ sin2BetaPass ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_71420127 ⊗ ⊗ jarlskogPass ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_39653376 ⊗ jarlskogRgVcb2 ∘ ∎ str_Cluster3_CKM_Mixing_HQ_c_5a44e679 ⊗ ⊗ c3_hurwitz_24_derived ⊗ c3_vub_factor4_derived c3_thales_sin2beta_2_derived ⊗ ⊗ ∘ π₁ cluster3_audit_verdicts ⊗ ∘ π₁ ∘ π₂ cluster3_audit_verdicts ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ cluster3_audit_verdicts strict_stage_irreflexive
 ↑ forged_cluster3_open_obligations_blocked ⊥ ⊗ Cluster3_Open_Obligations ⊤
 ↑ forged_cluster3_gst_origin_blocked ⊥ ⊗ OPEN_C3_GST_11_TextureZero_Origin ⊤
 ↑ forged_cluster3_vcb_origin_blocked ⊥ ⊗ OPEN_C3_Vcb_ScaleAndOrigin ⊤

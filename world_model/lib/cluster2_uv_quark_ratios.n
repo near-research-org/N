@@ -68,12 +68,12 @@
 ↑ q_tb ℋ
 ↑ c2_hq_pati_salam_1plus3_eq_4 ∘ = ⊗ ∘ + ⊗ 1 3 4
 ↑ ps_w ∘ ℜ q_ps
-↑ ps_x ∘ qx q_ps
-↑ ps_y ∘ qy q_ps
-↑ ps_z ∘ qz q_ps
+↑ ps_x ∘ ℑ₁ q_ps
+↑ ps_y ∘ ℑ₂ q_ps
+↑ ps_z ∘ ℑ₃ q_ps
 ↑ c2_hq_norm_1plus3_split_exact ∘ = ⊗ ∘ ‖ q_ps ∘ + ⊗ ∘ ^ ⊗ ps_w 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ps_x 2 ∘ ^ ⊗ ps_y 2 ∘ ^ ⊗ ps_z 2
 ↑ yb_v ∘ ℜ q_ps
-↑ ytau_v ∘ qx q_ps
+↑ ytau_v ∘ ℑ₁ q_ps
 ↑ q_bt ∘ quat ⊗ ytau_v ⊗ yb_v ⊗ yb_v yb_v
 ↑ c2_btau_hq_norm_exact ∘ = ⊗ ∘ ‖ q_bt ∘ + ⊗ ∘ ^ ⊗ ytau_v 2 ∘ * ⊗ 3 ∘ ^ ⊗ yb_v 2
 ↑ c2_btau_equipartition_split ∘ = ⊗ ∘ - ⊗ ∘ ‖ q_bt ∘ * ⊗ 2 ∘ ^ ⊗ ytau_v 2 ∘ - ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ yb_v 2 ∘ ^ ⊗ ytau_v 2
@@ -82,9 +82,9 @@
 ↑ c2_btau_3color_gap_pos_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ yb_nz 2 ∘ ^ ⊗ yb_nz 2 2
 ↑ c2_single_color_cannot_equal_3color_budget ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ yb_nz 2 ∘ * ⊗ 3 ∘ ^ ⊗ yb_nz 2 0
 ↑ yt_v ∘ ℜ q_tz
-↑ g2_v ∘ qx q_tz
-↑ g1_v ∘ qy q_tz
-↑ v_ew ∘ qz q_tz
+↑ g2_v ∘ ℑ₁ q_tz
+↑ g1_v ∘ ℑ₂ q_tz
+↑ v_ew ∘ ℑ₃ q_tz
 ↑ gY2_v ∘ * ⊗ ∘ / ⊗ 3 5 ∘ ^ ⊗ g1_v 2
 ↑ gZ2_v ∘ + ⊗ ∘ ^ ⊗ g2_v 2 gY2_v
 ↑ Mt2_v ∘ * ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ^ ⊗ yt_v 2 ∘ ^ ⊗ v_ew 2
@@ -93,12 +93,12 @@
 ↑ c2_top_z_gut_cleared_exact ∘ = ⊗ ∘ * ⊗ 5 ∘ - ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ yt_v 2 gZ2_v ∘ - ⊗ ∘ * ⊗ 15 ∘ ^ ⊗ yt_v 2 ∘ + ⊗ ∘ * ⊗ 5 ∘ ^ ⊗ g2_v 2 ∘ * ⊗ 3 ∘ ^ ⊗ g1_v 2
 ↑ c2_third_gen_product_exact ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ yb_v 2 ∘ * ⊗ 3 ∘ ^ ⊗ yt_v 2 ∘ * ⊗ ∘ * ⊗ 9 ∘ ^ ⊗ yb_v 2 ∘ ^ ⊗ yt_v 2
 ↑ g1s ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_rg1 2 1
-↑ g2s ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_rg1 2 1
-↑ g3s ∘ + ⊗ ∘ ^ ⊗ ∘ qy q_rg1 2 1
-↑ yts ∘ + ⊗ ∘ ^ ⊗ ∘ qz q_rg1 2 1
+↑ g2s ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_rg1 2 1
+↑ g3s ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₂ q_rg1 2 1
+↑ yts ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₃ q_rg1 2 1
 ↑ ybs ∘ ^ ⊗ ∘ ℜ q_rg2 2
-↑ yts_tau ∘ ^ ⊗ ∘ qx q_rg2 2
-↑ lam_v ∘ qy q_rg2
+↑ yts_tau ∘ ^ ⊗ ∘ ℑ₁ q_rg2 2
+↑ lam_v ∘ ℑ₂ q_rg2
 ↑ T1 ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 3 yts ∘ * ⊗ 3 ybs yts_tau
 ↑ gam_u1 ∘ - ⊗ ∘ - ⊗ ∘ - ⊗ T1 ∘ * ⊗ 8 g3s ∘ * ⊗ ∘ / ⊗ 9 4 g2s ∘ * ⊗ ∘ / ⊗ 17 20 g1s
 ↑ gam_c1 ∘ - ⊗ ∘ - ⊗ ∘ - ⊗ T1 ∘ * ⊗ 8 g3s ∘ * ⊗ ∘ / ⊗ 9 4 g2s ∘ * ⊗ ∘ / ⊗ 17 20 g1s
@@ -131,7 +131,7 @@
 ↑ c2_double_ratio_qcd_free_1loop ∘ = ⊗ ∘ - ⊗ ∘ - ⊗ gam_c1 gam_tau1 ∘ - ⊗ gam_d1 gam_e1 ∘ - ⊗ ∘ * ⊗ ∘ − ∘ / ⊗ 3 5 g1s ∘ * ⊗ ∘ / ⊗ 3 2 yts_tau
 ↑ c2_yb_yd_1loop_top_split_exact ∘ = ⊗ ∘ - ⊗ gam_b1 gam_d1 ∘ + ⊗ ∘ * ⊗ ∘ − ∘ / ⊗ 3 2 yts ∘ * ⊗ ∘ / ⊗ 3 2 ybs
 ↑ yb_h ∘ ^ ⊗ ∘ ℜ q_tb 2
-↑ delta_tb ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_tb 2 1
+↑ delta_tb ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_tb 2 1
 ↑ yt_h ∘ + ⊗ yb_h delta_tb
 ↑ diff_db ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 3 2 yt_h ∘ * ⊗ ∘ / ⊗ 3 2 yb_h
 ↑ c2_top_suppresses_b_vs_light_exact ∘ = ⊗ diff_db ∘ * ⊗ ∘ / ⊗ 3 2 delta_tb
@@ -227,21 +227,21 @@
 ↑ c2_n22 ⊗ ℕ ∘ + ⊗ c2_n10 c2_n12
 ↑ c2_n31 ⊗ ℕ ∘ + ⊗ c2_n15 c2_n16
 ↑ c2_n32 ⊗ ℕ ∘ ≻ c2_n31
-↑ Cluster2_Certificates ⊗ ⊗ hqCompass ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ csMaster ∘ cad_prop str_ConditionalSymmetryReduc_8f7bf0d3 ⊗ ⊗ psOnePlusThree ∘ cad_prop str_Cluster2_UV_QuarkRatios_bb6effa5 ⊗ ⊗ hqNormSplit ∘ cad_prop str_Cluster2_UV_QuarkRatios_df448f76 ⊗ ⊗ btauEquipart ∘ cad_prop str_Cluster2_UV_QuarkRatios_74b8a42b ⊗ ⊗ topZMassEquiv ∘ cad_prop str_Cluster2_UV_QuarkRatios_ba6fd216 ⊗ ⊗ topZGutCleared ∘ cad_prop str_Cluster2_UV_QuarkRatios_5ede2ab0 ⊗ ⊗ ysYd1LoopInv ∘ cad_prop str_Cluster2_UV_QuarkRatios_9904f1fd ⊗ ⊗ ysYd2LoopInv ∘ cad_prop str_Cluster2_UV_QuarkRatios_747c22ab ⊗ ⊗ ycYu1LoopInv ∘ cad_prop str_Cluster2_UV_QuarkRatios_dab2525f ⊗ ⊗ ycYu2LoopInv ∘ cad_prop str_Cluster2_UV_QuarkRatios_8630650a ⊗ ⊗ yuYe1LoopDiff ∘ cad_prop str_Cluster2_UV_QuarkRatios_2ba3a143 ⊗ ⊗ ydYe1LoopDiff ∘ cad_prop str_Cluster2_UV_QuarkRatios_7220f366 ⊗ ⊗ yuYdPureU1Y ∘ cad_prop str_Cluster2_UV_QuarkRatios_939b1b0c ⊗ ⊗ dblQcdFree ∘ cad_prop str_Cluster2_UV_QuarkRatios_c18b4a70 ⊗ ⊗ ybYdTopSplit ∘ cad_prop str_Cluster2_UV_QuarkRatios_5aa8c2a0 ⊗ ⊗ topSupSos ∘ cad_prop str_Cluster2_UV_QuarkRatios_264083ac ⊗ ⊗ btauPass1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_b6e92eff ⊗ ⊗ tZPass1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_ed863d55 ⊗ ⊗ scaleCoinc1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_c7dc15c5 ⊗ ⊗ ys20Pass1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_09b8735f ⊗ ⊗ yuYeUvPass1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_fc90d835 ⊗ ⊗ dblPass1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_b03a50f0 ⊗ ⊗ mcKill5s ∘ cad_prop str_Cluster2_UV_QuarkRatios_ae0395e0 ⊗ ⊗ mdKill5s ∘ cad_prop str_Cluster2_UV_QuarkRatios_HQ_c2_md_2me_uv_gt5s_sos ⊗ ⊗ msKill6s ∘ cad_prop str_Cluster2_UV_QuarkRatios_f097e1f6 ⊗ ⊗ gjMsKill37s ∘ cad_prop str_Cluster2_UV_QuarkRatios_d46086d9 ⊗ gjMdKill17s ∘ cad_prop str_Cluster2_UV_QuarkRatios_0b20ceee
+↑ Cluster2_Certificates ⊗ ⊗ hqCompass ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ ⊢ str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ ⊢ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ ⊢ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ ⊢ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ ⊢ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ ⊢ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ csMaster ∘ ⊢ str_ConditionalSymmetryReduc_8f7bf0d3 ⊗ ⊗ psOnePlusThree ∘ ⊢ str_Cluster2_UV_QuarkRatios_bb6effa5 ⊗ ⊗ hqNormSplit ∘ ⊢ str_Cluster2_UV_QuarkRatios_df448f76 ⊗ ⊗ btauEquipart ∘ ⊢ str_Cluster2_UV_QuarkRatios_74b8a42b ⊗ ⊗ topZMassEquiv ∘ ⊢ str_Cluster2_UV_QuarkRatios_ba6fd216 ⊗ ⊗ topZGutCleared ∘ ⊢ str_Cluster2_UV_QuarkRatios_5ede2ab0 ⊗ ⊗ ysYd1LoopInv ∘ ⊢ str_Cluster2_UV_QuarkRatios_9904f1fd ⊗ ⊗ ysYd2LoopInv ∘ ⊢ str_Cluster2_UV_QuarkRatios_747c22ab ⊗ ⊗ ycYu1LoopInv ∘ ⊢ str_Cluster2_UV_QuarkRatios_dab2525f ⊗ ⊗ ycYu2LoopInv ∘ ⊢ str_Cluster2_UV_QuarkRatios_8630650a ⊗ ⊗ yuYe1LoopDiff ∘ ⊢ str_Cluster2_UV_QuarkRatios_2ba3a143 ⊗ ⊗ ydYe1LoopDiff ∘ ⊢ str_Cluster2_UV_QuarkRatios_7220f366 ⊗ ⊗ yuYdPureU1Y ∘ ⊢ str_Cluster2_UV_QuarkRatios_939b1b0c ⊗ ⊗ dblQcdFree ∘ ⊢ str_Cluster2_UV_QuarkRatios_c18b4a70 ⊗ ⊗ ybYdTopSplit ∘ ⊢ str_Cluster2_UV_QuarkRatios_5aa8c2a0 ⊗ ⊗ topSupSos ∘ ⊢ str_Cluster2_UV_QuarkRatios_264083ac ⊗ ⊗ btauPass1s ∘ ⊢ str_Cluster2_UV_QuarkRatios_b6e92eff ⊗ ⊗ tZPass1s ∘ ⊢ str_Cluster2_UV_QuarkRatios_ed863d55 ⊗ ⊗ scaleCoinc1s ∘ ⊢ str_Cluster2_UV_QuarkRatios_c7dc15c5 ⊗ ⊗ ys20Pass1s ∘ ⊢ str_Cluster2_UV_QuarkRatios_09b8735f ⊗ ⊗ yuYeUvPass1s ∘ ⊢ str_Cluster2_UV_QuarkRatios_fc90d835 ⊗ ⊗ dblPass1s ∘ ⊢ str_Cluster2_UV_QuarkRatios_b03a50f0 ⊗ ⊗ mcKill5s ∘ ⊢ str_Cluster2_UV_QuarkRatios_ae0395e0 ⊗ ⊗ mdKill5s ∘ ⊢ str_Cluster2_UV_QuarkRatios_HQ_c2_md_2me_uv_gt5s_sos ⊗ ⊗ msKill6s ∘ ⊢ str_Cluster2_UV_QuarkRatios_f097e1f6 ⊗ ⊗ gjMsKill37s ∘ ⊢ str_Cluster2_UV_QuarkRatios_d46086d9 ⊗ gjMdKill17s ∘ ⊢ str_Cluster2_UV_QuarkRatios_0b20ceee
 ↑ PsDim4Spec ⊗ ∘ ℕ ⊤ ∘ d ∘ = ⊗ ℕ ⊗ ∘ * ⊗ c2_n2 d c2_n8
 ↑ c2_pati_salam_dim4_derived ⊗ ∘ DerivedConstant ⊗ ℕ PsDim4Spec ⊗ c2_n4 ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c2_n1 ⊗ x ⊗ c2_n4 hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ c2_n7 h0
 ↑ TopZCoeff3Spec ⊗ ∘ ℕ ⊤ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ c2_n2 k c2_n6
 ↑ c2_top_z_coeff3_derived ⊗ ∘ DerivedConstant ⊗ ℕ TopZCoeff3Spec ⊗ c2_n3 ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c2_n1 ⊗ x ⊗ c2_n3 hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ c2_n5 h0
 ↑ DoubleRatio16Spec ⊗ ∘ ℕ ⊤ ∘ r ∘ = ⊗ ℕ ⊗ ∘ * ⊗ c2_n2 r c2_n32
 ↑ c2_double_ratio_16_derived ⊗ ∘ DerivedConstant ⊗ ℕ DoubleRatio16Spec ⊗ c2_n16 ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c2_n1 ⊗ x ⊗ c2_n16 hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ c2_n31 h0
-↑ ThirdGen_1Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c2_n9 ⊗ ⊗ hi_num c2_n11 ⊗ ⊗ den_pos c2_n10 ⊗ ⊗ lo_le_hi ⊗ c2_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c2_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ LightQuark_1Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c2_n8 ⊗ ⊗ hi_num c2_n12 ⊗ ⊗ den_pos c2_n10 ⊗ ⊗ lo_le_hi ⊗ c2_n4 ≡ ⊗ ⊗ den_gt_zero ⊗ c2_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ ThirdGen_1Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c2_n9 ⊗ ⊗ hi_num c2_n11 ⊗ ⊗ den_pos c2_n10 ⊗ ⊗ lo_le_hi ⊗ c2_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c2_n9 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ LightQuark_1Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c2_n8 ⊗ ⊗ hi_num c2_n12 ⊗ ⊗ den_pos c2_n10 ⊗ ⊗ lo_le_hi ⊗ c2_n4 ≡ ⊗ ⊗ den_gt_zero ⊗ c2_n9 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
 ↑ c2_n21 ⊗ ℕ ∘ ≻ c2_n20
 ↑ cluster2_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ ThirdGen_1Sig_Band c2_n11 ⊗ ∘ AuditVerdict ⊗ LightQuark_1Sig_Band c2_n10 ⊗ ∘ AuditVerdict ⊗ LightQuark_1Sig_Band c2_n8 ⊗ ∘ AuditVerdict ⊗ LightQuark_1Sig_Band c2_n21 ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand LightQuark_1Sig_Band ⊗ ∘ ι₁ ⊗ ⊗ c2_n2 ≡ ⊗ 0 ≡ ⊗ ∘ ι₁ ⊗ ⊗ c2_n2 ≡ ⊗ c2_n2 ≡ ⊗ ∘ ι₁ ⊗ ⊗ 0 ≡ ⊗ c2_n4 ≡ ⊗ ∘ ι₂ ∘ ι₂ ⊗ c2_n8 ≡ ∘ observation_band_not_derived_constant ⊗ LightQuark_1Sig_Band ⊗ c2_n3 ≡
-↑ OPEN_C2_UV_QuarkYukawa_EquipartitionOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_c2 ∘ < ⊗ c2_n12 stage_id ⊗ ⊗ YukawaCarrier ⊤ ⊗ ⊗ uv_thirdgen_ratio ∘ YukawaCarrier ℕ ⊗ ⊗ passes_thirdgen ∘ ⊗ y YukawaCarrier ∘ CertifiedPass ⊗ ThirdGen_1Sig_Band ∘ uv_thirdgen_ratio y ⊗ ⊗ ps_1plus3_anchor ∘ cad_prop str_Cluster2_UV_QuarkRatios_bb6effa5 ⊗ ⊗ btau_pass_anchor ∘ cad_prop str_Cluster2_UV_QuarkRatios_b6e92eff ⊗ ⊗ tZ_pass_anchor ∘ cad_prop str_Cluster2_UV_QuarkRatios_ed863d55 ⊗ ⊗ StrippedNoEquipart ⊤ ⊗ falsify_no_eq ⊥ StrippedNoEquipart
-↑ OPEN_C2_LightQuark_11pct_OffsetResolution ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_c2 ∘ < ⊗ c2_n12 stage_id ⊗ ⊗ OffsetCarrier ⊤ ⊗ ⊗ uv_light_ratio ∘ OffsetCarrier ℕ ⊗ ⊗ passes_light_1sig ∘ ⊗ o OffsetCarrier ∘ CertifiedPass ⊗ LightQuark_1Sig_Band ∘ uv_light_ratio o ⊗ ⊗ top_diff_anchor ∘ cad_prop str_Cluster2_UV_QuarkRatios_264083ac ⊗ ⊗ dbl_ratio_anchor ∘ cad_prop str_Cluster2_UV_QuarkRatios_b03a50f0 ⊗ ⊗ StrippedNaiveSM ⊤ ⊗ falsify_naive_sm ⊥ StrippedNaiveSM
+↑ OPEN_C2_UV_QuarkYukawa_EquipartitionOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_c2 ∘ < ⊗ c2_n12 stage_id ⊗ ⊗ YukawaCarrier ⊤ ⊗ ⊗ uv_thirdgen_ratio ∘ YukawaCarrier ℕ ⊗ ⊗ passes_thirdgen ∘ ⊗ y YukawaCarrier ∘ CertifiedPass ⊗ ThirdGen_1Sig_Band ∘ uv_thirdgen_ratio y ⊗ ⊗ ps_1plus3_anchor ∘ ⊢ str_Cluster2_UV_QuarkRatios_bb6effa5 ⊗ ⊗ btau_pass_anchor ∘ ⊢ str_Cluster2_UV_QuarkRatios_b6e92eff ⊗ ⊗ tZ_pass_anchor ∘ ⊢ str_Cluster2_UV_QuarkRatios_ed863d55 ⊗ ⊗ StrippedNoEquipart ⊤ ⊗ falsify_no_eq ⊥ StrippedNoEquipart
+↑ OPEN_C2_LightQuark_11pct_OffsetResolution ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_c2 ∘ < ⊗ c2_n12 stage_id ⊗ ⊗ OffsetCarrier ⊤ ⊗ ⊗ uv_light_ratio ∘ OffsetCarrier ℕ ⊗ ⊗ passes_light_1sig ∘ ⊗ o OffsetCarrier ∘ CertifiedPass ⊗ LightQuark_1Sig_Band ∘ uv_light_ratio o ⊗ ⊗ top_diff_anchor ∘ ⊢ str_Cluster2_UV_QuarkRatios_264083ac ⊗ ⊗ dbl_ratio_anchor ∘ ⊢ str_Cluster2_UV_QuarkRatios_b03a50f0 ⊗ ⊗ StrippedNaiveSM ⊤ ⊗ falsify_naive_sm ⊥ StrippedNaiveSM
 ↑ Cluster2_OpenUVObligations ⊗ ∘ U 2 ⊗ ⊗ uv_equipartition_origin OPEN_C2_UV_QuarkYukawa_EquipartitionOrigin ⊗ light_11pct_resolution OPEN_C2_LightQuark_11pct_OffsetResolution
-↑ cluster2_uv_quark_ratios_master_theorem ⊗ ⊗ Cluster2_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ ℕ PsDim4Spec ⊗ ∘ DerivedConstant ⊗ ℕ TopZCoeff3Spec ∘ DerivedConstant ⊗ ℕ DoubleRatio16Spec ⊗ ⊗ ∘ AuditVerdict ⊗ ThirdGen_1Sig_Band c2_n11 ∘ AuditVerdict ⊗ LightQuark_1Sig_Band c2_n21 ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Cluster2_Certificates ⊗ ⊗ hqCompass ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ csMaster ∘ cad_wit str_ConditionalSymmetryReduc_8f7bf0d3 ⊗ ⊗ psOnePlusThree ∘ cad_wit str_Cluster2_UV_QuarkRatios_bb6effa5 ⊗ ⊗ hqNormSplit ∘ cad_wit str_Cluster2_UV_QuarkRatios_df448f76 ⊗ ⊗ btauEquipart ∘ cad_wit str_Cluster2_UV_QuarkRatios_74b8a42b ⊗ ⊗ topZMassEquiv ∘ cad_wit str_Cluster2_UV_QuarkRatios_ba6fd216 ⊗ ⊗ topZGutCleared ∘ cad_wit str_Cluster2_UV_QuarkRatios_5ede2ab0 ⊗ ⊗ ysYd1LoopInv ∘ cad_wit str_Cluster2_UV_QuarkRatios_9904f1fd ⊗ ⊗ ysYd2LoopInv ∘ cad_wit str_Cluster2_UV_QuarkRatios_747c22ab ⊗ ⊗ ycYu1LoopInv ∘ cad_wit str_Cluster2_UV_QuarkRatios_dab2525f ⊗ ⊗ ycYu2LoopInv ∘ cad_wit str_Cluster2_UV_QuarkRatios_8630650a ⊗ ⊗ yuYe1LoopDiff ∘ cad_wit str_Cluster2_UV_QuarkRatios_2ba3a143 ⊗ ⊗ ydYe1LoopDiff ∘ cad_wit str_Cluster2_UV_QuarkRatios_7220f366 ⊗ ⊗ yuYdPureU1Y ∘ cad_wit str_Cluster2_UV_QuarkRatios_939b1b0c ⊗ ⊗ dblQcdFree ∘ cad_wit str_Cluster2_UV_QuarkRatios_c18b4a70 ⊗ ⊗ ybYdTopSplit ∘ cad_wit str_Cluster2_UV_QuarkRatios_5aa8c2a0 ⊗ ⊗ topSupSos ∘ cad_wit str_Cluster2_UV_QuarkRatios_264083ac ⊗ ⊗ btauPass1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_b6e92eff ⊗ ⊗ tZPass1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_ed863d55 ⊗ ⊗ scaleCoinc1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_c7dc15c5 ⊗ ⊗ ys20Pass1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_09b8735f ⊗ ⊗ yuYeUvPass1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_fc90d835 ⊗ ⊗ dblPass1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_b03a50f0 ⊗ ⊗ mcKill5s ∘ cad_wit str_Cluster2_UV_QuarkRatios_ae0395e0 ⊗ ⊗ mdKill5s ∘ cad_wit str_Cluster2_UV_QuarkRatios_HQ_c2_md_2me_uv_gt5s_sos ⊗ ⊗ msKill6s ∘ cad_wit str_Cluster2_UV_QuarkRatios_f097e1f6 ⊗ ⊗ gjMsKill37s ∘ cad_wit str_Cluster2_UV_QuarkRatios_d46086d9 ⊗ gjMdKill17s ∘ cad_wit str_Cluster2_UV_QuarkRatios_0b20ceee ⊗ ⊗ c2_pati_salam_dim4_derived ⊗ c2_top_z_coeff3_derived c2_double_ratio_16_derived ⊗ ⊗ ∘ π₁ cluster2_audit_verdicts ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ cluster2_audit_verdicts strict_stage_irreflexive
+↑ cluster2_uv_quark_ratios_master_theorem ⊗ ⊗ Cluster2_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ ℕ PsDim4Spec ⊗ ∘ DerivedConstant ⊗ ℕ TopZCoeff3Spec ∘ DerivedConstant ⊗ ℕ DoubleRatio16Spec ⊗ ⊗ ∘ AuditVerdict ⊗ ThirdGen_1Sig_Band c2_n11 ∘ AuditVerdict ⊗ LightQuark_1Sig_Band c2_n21 ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Cluster2_Certificates ⊗ ⊗ hqCompass ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ ∎ str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ ∎ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ ∎ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ ∎ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ ∎ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ ∎ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ csMaster ∘ ∎ str_ConditionalSymmetryReduc_8f7bf0d3 ⊗ ⊗ psOnePlusThree ∘ ∎ str_Cluster2_UV_QuarkRatios_bb6effa5 ⊗ ⊗ hqNormSplit ∘ ∎ str_Cluster2_UV_QuarkRatios_df448f76 ⊗ ⊗ btauEquipart ∘ ∎ str_Cluster2_UV_QuarkRatios_74b8a42b ⊗ ⊗ topZMassEquiv ∘ ∎ str_Cluster2_UV_QuarkRatios_ba6fd216 ⊗ ⊗ topZGutCleared ∘ ∎ str_Cluster2_UV_QuarkRatios_5ede2ab0 ⊗ ⊗ ysYd1LoopInv ∘ ∎ str_Cluster2_UV_QuarkRatios_9904f1fd ⊗ ⊗ ysYd2LoopInv ∘ ∎ str_Cluster2_UV_QuarkRatios_747c22ab ⊗ ⊗ ycYu1LoopInv ∘ ∎ str_Cluster2_UV_QuarkRatios_dab2525f ⊗ ⊗ ycYu2LoopInv ∘ ∎ str_Cluster2_UV_QuarkRatios_8630650a ⊗ ⊗ yuYe1LoopDiff ∘ ∎ str_Cluster2_UV_QuarkRatios_2ba3a143 ⊗ ⊗ ydYe1LoopDiff ∘ ∎ str_Cluster2_UV_QuarkRatios_7220f366 ⊗ ⊗ yuYdPureU1Y ∘ ∎ str_Cluster2_UV_QuarkRatios_939b1b0c ⊗ ⊗ dblQcdFree ∘ ∎ str_Cluster2_UV_QuarkRatios_c18b4a70 ⊗ ⊗ ybYdTopSplit ∘ ∎ str_Cluster2_UV_QuarkRatios_5aa8c2a0 ⊗ ⊗ topSupSos ∘ ∎ str_Cluster2_UV_QuarkRatios_264083ac ⊗ ⊗ btauPass1s ∘ ∎ str_Cluster2_UV_QuarkRatios_b6e92eff ⊗ ⊗ tZPass1s ∘ ∎ str_Cluster2_UV_QuarkRatios_ed863d55 ⊗ ⊗ scaleCoinc1s ∘ ∎ str_Cluster2_UV_QuarkRatios_c7dc15c5 ⊗ ⊗ ys20Pass1s ∘ ∎ str_Cluster2_UV_QuarkRatios_09b8735f ⊗ ⊗ yuYeUvPass1s ∘ ∎ str_Cluster2_UV_QuarkRatios_fc90d835 ⊗ ⊗ dblPass1s ∘ ∎ str_Cluster2_UV_QuarkRatios_b03a50f0 ⊗ ⊗ mcKill5s ∘ ∎ str_Cluster2_UV_QuarkRatios_ae0395e0 ⊗ ⊗ mdKill5s ∘ ∎ str_Cluster2_UV_QuarkRatios_HQ_c2_md_2me_uv_gt5s_sos ⊗ ⊗ msKill6s ∘ ∎ str_Cluster2_UV_QuarkRatios_f097e1f6 ⊗ ⊗ gjMsKill37s ∘ ∎ str_Cluster2_UV_QuarkRatios_d46086d9 ⊗ gjMdKill17s ∘ ∎ str_Cluster2_UV_QuarkRatios_0b20ceee ⊗ ⊗ c2_pati_salam_dim4_derived ⊗ c2_top_z_coeff3_derived c2_double_ratio_16_derived ⊗ ⊗ ∘ π₁ cluster2_audit_verdicts ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ cluster2_audit_verdicts strict_stage_irreflexive
 ↑ forged_cluster2_open_obligations_blocked ⊥ ⊗ Cluster2_OpenUVObligations ⊤
 ↑ forged_cluster2_uv_equipartition_blocked ⊥ ⊗ OPEN_C2_UV_QuarkYukawa_EquipartitionOrigin ⊤
 ↑ forged_cluster2_light_offset_blocked ⊥ ⊗ OPEN_C2_LightQuark_11pct_OffsetResolution ⊤
