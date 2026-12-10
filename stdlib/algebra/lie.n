@@ -1,0 +1,4 @@
+gl_basis ∘ axes ∘ × ⊗ axes axes
+sl_basis ∘ axes ∘ drop ⊗ 1 ∘ gl_basis axes
+so_basis skew_pairs
+direct_sum ∘ left ∘ right ∘ ++ ⊗ ∘ map ⊗ ι₁ left ∘ map ⊗ ι₂ right

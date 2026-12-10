@@ -1,0 +1,3 @@
+commutator_by ∘ add ∘ neg ∘ mul ∘ a ∘ b ∘ add ⊗ ∘ mul ⊗ a b ∘ neg ∘ mul ⊗ b a
+coset_split ∘ pred ∘ carrier ⊗ ∘ filter ⊗ pred carrier ∘ filter ⊗ ∘ u ∘ ¬ᵇ ∘ pred u carrier
+antipodal_paired_by ∘ eq ∘ neg ∘ val ∘ source ∘ target ∘ ⊗ partners ∘ map ⊗ val target ∘ all ⊗ ∘ u ∘ any ⊗ ∘ eq ∘ neg ∘ val u partners source

@@ -5,3 +5,7 @@
 rem ∘ a ∘ b ∘ - ⊗ a ∘ * ⊗ b ∘ / ⊗ a b
 ^ ∘ a ∘ n ∘ nat_ind ⊗ ∘ _ ℕ ⊗ n ⊗ 1 ∘ _ ∘ acc ∘ * ⊗ a acc
 gcd ∘ a ∘ b ∘ if ⊗ ∘ = ⊗ ℕ ⊗ b 0 ⊗ a ∘ gcd ⊗ b ∘ rem ⊗ a b
+nat_pred ∘ n ∘ nat_ind ⊗ ∘ _ ℕ ⊗ n ⊗ 0 ∘ k ∘ _ k
+∸ ∘ a ∘ b ∘ ∘ nat_ind ⊗ ∘ _ ∘ ℕ ℕ ⊗ b ⊗ 𝟙 ∘ _ ∘ ih ∘ n ∘ ih ∘ nat_pred n a
+nat_dist ∘ a ∘ b ∘ ∘ nat_ind ⊗ ∘ _ ∘ ℕ ℕ ⊗ a ⊗ 𝟙 ∘ k ∘ prev ∘ b ∘ nat_ind ⊗ ∘ _ ℕ ⊗ b ⊗ ∘ ≻ k ∘ j ∘ _ ∘ prev j b
+nat_min ∘ a ∘ b ∘ ∘ nat_ind ⊗ ∘ _ ∘ ℕ ℕ ⊗ a ⊗ ∘ _ 0 ∘ _ ∘ ih ∘ b ∘ nat_ind ⊗ ∘ _ ℕ ⊗ b ⊗ 0 ∘ j ∘ _ ∘ ≻ ∘ ih j b

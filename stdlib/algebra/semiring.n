@@ -1,0 +1,48 @@
+nat_add_zero_r ⊗ ∘ ⊗ a ℕ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ a 0 a ∘ a ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ + ⊗ k 0 k ⊗ a ⊗ ≡ ∘ k ∘ ih ∘ eq_map ⊗ ≻ ih
+nat_add_succ_r ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ a ∘ ≻ b ∘ ≻ ∘ + ⊗ a b ∘ a ∘ b ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ + ⊗ k ∘ ≻ b ∘ ≻ ∘ + ⊗ k b ⊗ a ⊗ ≡ ∘ k ∘ ih ∘ eq_map ⊗ ≻ ih
+nat_add_assoc ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ ∘ + ⊗ a b c ∘ + ⊗ a ∘ + ⊗ b c ∘ a ∘ b ∘ c ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ + ⊗ ∘ + ⊗ k b c ∘ + ⊗ k ∘ + ⊗ b c ⊗ a ⊗ ≡ ∘ k ∘ ih ∘ eq_map ⊗ ≻ ih
+nat_add_comm ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ a b ∘ + ⊗ b a ∘ a ∘ b ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ + ⊗ k b ∘ + ⊗ b k ⊗ a ⊗ ∘ eq_back ⊗ ℕ ⊗ ∘ + ⊗ b 0 ∘ nat_add_zero_r b ∘ k ∘ h ∘ eq_chain ⊗ ∘ eq_map ⊗ ≻ h ∘ eq_back ⊗ ℕ ⊗ ∘ + ⊗ b ∘ ≻ k ∘ nat_add_succ_r ⊗ b k
+nat_add_assoc_swap ∘ a ∘ b ∘ c ∘ ⊗ u ∘ + ⊗ a b ∘ ⊗ v ∘ + ⊗ a ∘ + ⊗ b c ∘ subst ⊗ ℕ ⊗ ∘ t ∘ = ⊗ ℕ ⊗ v ∘ + ⊗ t c ⊗ u ⊗ ∘ + ⊗ b a ⊗ ∘ nat_add_comm ⊗ a b ∘ eq_back ⊗ ℕ ⊗ ∘ + ⊗ u c ∘ nat_add_assoc ⊗ a ⊗ b c
+nat_add_swap ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ a ∘ + ⊗ b c ∘ + ⊗ b ∘ + ⊗ a c ∘ a ∘ b ∘ c ∘ eq_chain ⊗ ∘ nat_add_assoc_swap ⊗ a ⊗ b c ∘ nat_add_assoc ⊗ b ⊗ a c
+nat_mul_zero_r ⊗ ∘ ⊗ a ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ a 0 0 ∘ a ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ k 0 0 ⊗ a ⊗ ≡ ∘ _ ∘ ih ih
+nat_mul_succ_r ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ a ∘ ≻ b ∘ + ⊗ a ∘ * ⊗ a b ∘ a ∘ b ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ k ∘ ≻ b ∘ + ⊗ k ∘ * ⊗ k b ⊗ a ⊗ ≡ ∘ k ∘ h ∘ eq_map ⊗ ≻ ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ + b h ∘ nat_add_swap ⊗ b ⊗ k ∘ * ⊗ k b
+nat_mul_one_l ⊗ ∘ ⊗ a ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ 1 a a ∘ a ∘ nat_add_zero_r a
+nat_mul_one_r ⊗ ∘ ⊗ a ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ a 1 a ∘ a ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ k 1 k ⊗ a ⊗ ≡ ∘ k ∘ ih ∘ eq_map ⊗ ≻ ih
+nat_mul_dist_l ∘ a ∘ b ∘ c ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ + ⊗ k b c ∘ + ⊗ ∘ * ⊗ k c ∘ * ⊗ b c ⊗ a ⊗ ≡ ∘ k ∘ h ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ + c h ∘ eq_back ⊗ ℕ ⊗ ∘ + ⊗ ∘ + ⊗ c ∘ * ⊗ k c ∘ * ⊗ b c ∘ nat_add_assoc ⊗ c ⊗ ∘ * ⊗ k c ∘ * ⊗ b c
+nat_mul_assoc ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ a b c ∘ * ⊗ a ∘ * ⊗ b c ∘ a ∘ b ∘ c ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ k b c ∘ * ⊗ k ∘ * ⊗ b c ⊗ a ⊗ ≡ ∘ k ∘ h ∘ eq_chain ⊗ ∘ nat_mul_dist_l ⊗ b ⊗ ∘ * ⊗ k b c ∘ eq_map ⊗ ∘ + ∘ * ⊗ b c h
+nat_mul_comm ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ a b ∘ * ⊗ b a ∘ a ∘ b ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ k b ∘ * ⊗ b k ⊗ a ⊗ ∘ eq_back ⊗ ℕ ⊗ ∘ * ⊗ b 0 ∘ nat_mul_zero_r b ∘ k ∘ h ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ + b h ∘ eq_back ⊗ ℕ ⊗ ∘ * ⊗ b ∘ ≻ k ∘ nat_mul_succ_r ⊗ b k
+nat_mul_dist_r ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ a ∘ + ⊗ b c ∘ + ⊗ ∘ * ⊗ a b ∘ * ⊗ a c ∘ a ∘ b ∘ c ∘ eq_chain ⊗ ∘ nat_mul_comm ⊗ a ∘ + ⊗ b c ∘ eq_chain ⊗ ∘ nat_mul_dist_l ⊗ b ⊗ c a ∘ eq_map₂ ⊗ + ⊗ ∘ * ⊗ a b ⊗ ∘ * ⊗ c a ⊗ ∘ nat_mul_comm ⊗ b a ∘ nat_mul_comm ⊗ c a
+sq_mul ⊗ ∘ ⊗ a ℕ ∘ = ⊗ ℕ ⊗ ∘ ^ ⊗ a 2 ∘ * ⊗ a a ∘ a ∘ eq_map ⊗ ∘ * a ∘ nat_mul_one_r a
+double_add ⊗ ∘ ⊗ a ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ 2 a ∘ + ⊗ a a ∘ a ∘ eq_map ⊗ ∘ + a ∘ nat_mul_one_l a
+sum_squares ∘ xs ∘ ∑ ∘ map ⊗ ∘ n ∘ ^ ⊗ n 2 xs
+assoc_exchange ∘ op ∘ assoc ∘ swap ∘ a ∘ b ∘ c ∘ d ∘ ⊗ bd ∘ op ⊗ b d ∘ eq_chain ⊗ ∘ assoc ⊗ a ⊗ b ∘ op ⊗ c d ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ op a ∘ swap ⊗ b ⊗ c d ∘ eq_back ⊗ ℕ ⊗ ∘ op ⊗ ∘ op ⊗ a c bd ∘ assoc ⊗ a ⊗ c bd
+sum_exchange ∘ a ∘ b ∘ c ∘ d ∘ assoc_exchange ⊗ + ⊗ nat_add_assoc ⊗ nat_add_swap ⊗ a ⊗ b ⊗ c d
+prod_assoc_swap ∘ a ∘ b ∘ c ∘ ⊗ u ∘ * ⊗ a b ∘ ⊗ v ∘ * ⊗ a ∘ * ⊗ b c ∘ subst ⊗ ℕ ⊗ ∘ t ∘ = ⊗ ℕ ⊗ v ∘ * ⊗ t c ⊗ u ⊗ ∘ * ⊗ b a ⊗ ∘ nat_mul_comm ⊗ a b ∘ eq_back ⊗ ℕ ⊗ ∘ * ⊗ u c ∘ nat_mul_assoc ⊗ a ⊗ b c
+prod_swap ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ a ∘ * ⊗ b c ∘ * ⊗ b ∘ * ⊗ a c ∘ a ∘ b ∘ c ∘ eq_chain ⊗ ∘ prod_assoc_swap ⊗ a ⊗ b c ∘ nat_mul_assoc ⊗ b ⊗ a c
+prod_exchange ∘ a ∘ b ∘ c ∘ d ∘ assoc_exchange ⊗ * ⊗ nat_mul_assoc ⊗ prod_swap ⊗ a ⊗ b ⊗ c d
+PowMul ∘ a ∘ b ∘ n ∘ = ⊗ ℕ ⊗ ∘ ^ ⊗ ∘ * ⊗ a b n ∘ * ⊗ ∘ ^ ⊗ a n ∘ ^ ⊗ b n
+pow_mul_distrib ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ n ℕ ∘ PowMul ⊗ a ⊗ b n ∘ a ∘ b ∘ n ∘ nat_ind ⊗ ∘ PowMul ⊗ a b ⊗ n ⊗ ≡ ∘ k ∘ h ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ * ∘ * ⊗ a b h ∘ prod_exchange ⊗ a ⊗ b ⊗ ∘ ^ ⊗ a k ∘ ^ ⊗ b k
+sum_sq ∘ a ∘ b ∘ + ⊗ ∘ ^ ⊗ a 2 ∘ ^ ⊗ b 2
+cross_terms ∘ a ∘ b ∘ ⊗ p ∘ * ⊗ a b ∘ + ⊗ p p
+mul_sum_diagonal ∘ a ∘ b ∘ c ∘ d ∘ ⊗ x ∘ + ⊗ a b ∘ ⊗ p ∘ * ⊗ a c ∘ ⊗ q ∘ * ⊗ b c ∘ ⊗ r ∘ * ⊗ a d ∘ ⊗ s ∘ * ⊗ b d ∘ eq_chain ⊗ ∘ nat_mul_dist_r ⊗ x ⊗ c d ∘ eq_chain ⊗ ∘ eq_map₂ ⊗ + ⊗ ∘ + ⊗ p q ⊗ ∘ * ⊗ x d ⊗ ∘ nat_mul_dist_l ⊗ a ⊗ b c ∘ eq_chain ⊗ ∘ nat_mul_dist_l ⊗ a ⊗ b d ∘ nat_add_comm ⊗ r s ∘ sum_exchange ⊗ p ⊗ q ⊗ s r
+sq_expanded ∘ a ∘ b ∘ + ⊗ ∘ sum_sq ⊗ a b ∘ cross_terms ⊗ a b
+sum_sq_mul ∘ a ∘ b ∘ eq_map₂ ⊗ + ⊗ ∘ * ⊗ a a ⊗ ∘ ^ ⊗ b 2 ⊗ ∘ sq_mul a ∘ sq_mul b
+sq_add ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ ^ ⊗ ∘ + ⊗ a b 2 ∘ sq_expanded ⊗ a b ∘ a ∘ b ∘ ⊗ p ∘ * ⊗ a b ∘ eq_chain ⊗ ∘ sq_mul ∘ + ⊗ a b ∘ eq_chain ⊗ ∘ mul_sum_diagonal ⊗ a ⊗ b ⊗ a b ∘ ⊗ s ∘ sum_sq ⊗ a b ∘ eq_map₂ ⊗ + ⊗ s ⊗ ∘ + ⊗ ∘ * ⊗ b a p ⊗ ∘ eq_back ⊗ ℕ ⊗ s ∘ sum_sq_mul ⊗ a b ∘ eq_map ⊗ ∘ t ∘ + ⊗ t p ∘ nat_mul_comm ⊗ b a
+pos_double ∘ x ∘ h ⊗ ∘ + ⊗ ∘ π₁ h x ∘ eq_map ⊗ ∘ t ∘ + ⊗ t x ∘ π₂ h
+sq_strict_superadd ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ < ⊗ 0 a ∘ ∘ < ⊗ 0 b ∘ < ⊗ ∘ sum_sq ⊗ a b ∘ ^ ⊗ ∘ + ⊗ a b 2 ∘ a ∘ b ∘ ha ∘ hb ∘ ⊗ s ∘ sum_sq ⊗ a b ∘ ⊗ t ∘ cross_terms ⊗ a b ∘ ∘ eq_back ⊗ ℕ ⊗ ∘ ^ ⊗ ∘ + ⊗ a b 2 ∘ sq_add ⊗ a b ⊗ ∘ < s ∘ pos_add_r ⊗ s ⊗ t ∘ pos_double ⊗ ∘ * ⊗ a b ∘ pos_mul ⊗ a ⊗ b ⊗ ha hb
+sum_rotate ∘ a ∘ b ∘ c ∘ eq_chain ⊗ ∘ nat_add_assoc ⊗ a ⊗ b c ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ + a ∘ nat_add_comm ⊗ b c ∘ eq_back ⊗ ℕ ⊗ ∘ + ⊗ ∘ + ⊗ a c b ∘ nat_add_assoc ⊗ a ⊗ c b
+double_sum_tail ∘ a ∘ b ∘ c ∘ ⊗ x ∘ + ⊗ b b ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ t ∘ + ⊗ t c ∘ sum_exchange ⊗ a ⊗ b ⊗ a b ∘ eq_chain ⊗ ∘ sum_rotate ⊗ ∘ + ⊗ a a ⊗ x c ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ t ∘ + ⊗ t x ∘ nat_add_assoc ⊗ a ⊗ a c ∘ nat_add_assoc ⊗ a ⊗ ∘ + ⊗ a c x
+SquareDistance ∘ a ∘ b ∘ d ∘ = ⊗ ℕ ⊗ ∘ + ⊗ ∘ cross_terms ⊗ a b ∘ ^ ⊗ d 2 ∘ sum_sq ⊗ a b
+pythagoras_add ∘ a ∘ d ∘ ⊗ q ∘ ^ ⊗ a 2 ∘ ⊗ t ∘ * ⊗ a d ∘ ⊗ r ∘ ^ ⊗ d 2 ∘ ⊗ row ∘ eq_chain ⊗ ∘ nat_mul_dist_r ⊗ a ⊗ a d ∘ eq_map ⊗ ∘ v ∘ + ⊗ v t ∘ eq_back ⊗ ℕ ⊗ q ∘ sq_mul a ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ z ∘ + ⊗ ∘ + ⊗ z z r row ∘ eq_chain ⊗ ∘ double_sum_tail ⊗ q ⊗ t r ∘ eq_map ⊗ ∘ + q ∘ eq_back ⊗ ℕ ⊗ ∘ ^ ⊗ ∘ + ⊗ a d 2 ∘ sq_add ⊗ a d
+square_distance_symm ∘ a ∘ b ∘ d ∘ h ∘ ⊗ r ∘ ^ ⊗ d 2 ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ t ∘ + ⊗ ∘ + ⊗ t t r ∘ nat_mul_comm ⊗ a b ∘ eq_chain ⊗ h ∘ nat_add_comm ⊗ ∘ ^ ⊗ b 2 ∘ ^ ⊗ a 2
+pythagoras_dist ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ SquareDistance ⊗ a ⊗ b ∘ nat_dist ⊗ a b ∘ a ∘ b ∘ ⊗ d ∘ nat_dist ⊗ a b ∘ ⊗ extend ∘ x ∘ _ ∘ h ∘ h ⊗ ∘ z ∘ SquareDistance ⊗ x ⊗ z d ∘ pythagoras_add ⊗ x d ∘ sum_ind ⊗ ∘ _ ∘ SquareDistance ⊗ a ⊗ b d ⊗ ∘ dist_order ⊗ a b ⊗ ∘ extend ⊗ a b ∘ h ∘ square_distance_symm ⊗ a ⊗ b ⊗ d ∘ extend ⊗ b ⊗ a h
+double_product ∘ a ∘ b ∘ eq_chain ⊗ ∘ nat_mul_assoc ⊗ 2 ⊗ a b ∘ double_add ∘ * ⊗ a b
+am_gm₂ ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ≤ ⊗ ∘ * ⊗ ∘ * ⊗ 2 a b ∘ sum_sq ⊗ a b ∘ a ∘ b ∘ ⊗ d ∘ ^ ⊗ ∘ nat_dist ⊗ a b 2 ∘ ⊗ p ∘ * ⊗ ∘ * ⊗ 2 a b ∘ ⊗ t ∘ cross_terms ⊗ a b ⊗ d ∘ subst ⊗ ℕ ⊗ ∘ x ∘ = ⊗ ℕ ⊗ ∘ + ⊗ x d ∘ sum_sq ⊗ a b ⊗ t ⊗ p ⊗ ∘ eq_back ⊗ ℕ ⊗ p ∘ double_product ⊗ a b ∘ pythagoras_dist ⊗ a b
+twice_sum_sq ∘ a ∘ b ∘ * ⊗ 2 ∘ sum_sq ⊗ a b
+parallelogram_sq ∘ a ∘ b ∘ ⊗ s ∘ sum_sq ⊗ a b ∘ ⊗ d ∘ ^ ⊗ ∘ nat_dist ⊗ a b 2 ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ x ∘ + ⊗ x d ∘ sq_add ⊗ a b ∘ eq_chain ⊗ ∘ nat_add_assoc ⊗ s ⊗ ∘ cross_terms ⊗ a b d ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ + s ∘ pythagoras_dist ⊗ a b ∘ eq_back ⊗ ℕ ⊗ ∘ * ⊗ 2 s ∘ double_add s
+parallelogram_floor ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ≤ ⊗ ∘ ^ ⊗ ∘ + ⊗ a b 2 ∘ twice_sum_sq ⊗ a b ∘ a ∘ b ⊗ ∘ ^ ⊗ ∘ nat_dist ⊗ a b 2 ∘ parallelogram_sq ⊗ a b
+parallelogram_strict ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ h ⊥ ∘ = ⊗ ℕ ⊗ a b ∘ < ⊗ ∘ ^ ⊗ ∘ + ⊗ a b 2 ∘ twice_sum_sq ⊗ a b ∘ a ∘ b ∘ h ∘ ⊗ p ∘ ^ ⊗ ∘ + ⊗ a b 2 ∘ ⊗ d ∘ nat_dist ⊗ a b ∘ ⊗ r ∘ ^ ⊗ d 2 ∘ subst ⊗ ℕ ⊗ ∘ < p ⊗ ∘ + ⊗ p r ⊗ ∘ twice_sum_sq ⊗ a b ⊗ ∘ parallelogram_sq ⊗ a b ∘ pos_add_r ⊗ p ⊗ r ∘ pos_pow ⊗ d ⊗ ∘ dist_pos ⊗ a ⊗ b h 2
+quad_ext_add ∘ _ ∘ x ∘ y ⊗ ∘ int_add ⊗ ∘ π₁ x ∘ π₁ y ∘ int_add ⊗ ∘ π₂ x ∘ π₂ y
+quad_ext_mul ∘ d ∘ x ∘ y ∘ ⊗ a ∘ π₁ x ∘ ⊗ b ∘ π₂ x ∘ ⊗ c ∘ π₁ y ∘ ⊗ e ∘ π₂ y ⊗ ∘ int_add ⊗ ∘ int_mul ⊗ a c ∘ int_scale ⊗ d ∘ int_mul ⊗ b e ∘ int_add ⊗ ∘ int_mul ⊗ a e ∘ int_mul ⊗ b c
+pos_mul ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ ha ∘ < ⊗ 0 a ∘ ⊗ hb ∘ < ⊗ 0 b ∘ < ⊗ 0 ∘ * ⊗ a b ∘ a ∘ b ∘ ha ∘ hb ∘ ⊗ i ∘ π₁ ha ∘ ⊗ j ∘ π₁ hb ∘ ∘ π₂ ha ⊗ ∘ x ∘ < ⊗ 0 ∘ * ⊗ x b ∘ ∘ π₂ hb ⊗ ∘ y ∘ < ⊗ 0 ∘ * ⊗ ∘ ≻ i y ⊗ ∘ + ⊗ j ∘ * ⊗ i ∘ ≻ j ≡
+pos_pow ⊗ ∘ ⊗ a ℕ ∘ ⊗ ha ∘ < ⊗ 0 a ∘ ⊗ n ℕ ∘ < ⊗ 0 ∘ ^ ⊗ a n ∘ a ∘ ha ∘ n ∘ nat_ind ⊗ ∘ k ∘ < ⊗ 0 ∘ ^ ⊗ a k ⊗ n ⊗ ⊗ 0 ≡ ∘ k ∘ ih ∘ pos_mul ⊗ a ⊗ ∘ ^ ⊗ a k ⊗ ha ih

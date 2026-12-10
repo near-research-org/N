@@ -14,3 +14,7 @@ any ∘ p ∘ xs ∘ fold ⊗ ∘ x ∘ acc ∘ ∨ ⊗ ∘ p x acc ⊗ ✗ xs
 all ∘ p ∘ xs ∘ fold ⊗ ∘ x ∘ acc ∘ ∧ ⊗ ∘ p x acc ⊗ ✓ xs
 ∑ ∘ xs ∘ fold ⊗ + ⊗ 0 xs
 ∏ ∘ xs ∘ fold ⊗ * ⊗ 1 xs
+drop ∘ n ∘ xs ∘ nat_ind ⊗ ∘ _ ↑ ⊤ ⊗ n ⊗ xs ∘ _ ∘ rest ∘ tail rest
+× ∘ xs ∘ ys ∘ fold ⊗ ∘ x ∘ acc ∘ ++ ⊗ ∘ map ⊗ ∘ y ⊗ x y ys acc ⊗ ∅ xs
+skew_pairs ∘ xs ∘ list_rec ⊗ ∅ ⊗ ∘ x ∘ rest ∘ pairs ∘ ++ ⊗ ∘ map ⊗ ∘ y ⊗ x y rest pairs xs
+distinct_by ∘ eq ∘ xs ∘ all ⊗ ∘ p ∘ ¬ᵇ ∘ eq ⊗ ∘ π₁ p ∘ π₂ p ∘ skew_pairs xs

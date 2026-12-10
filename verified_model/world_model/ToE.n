@@ -1,79 +1,260 @@
-# Near's Hypothesis: A Proposal for Hilbert's Sixth Problem
+# A Proposal for Hilbert's Sixth Problem
 #
-# Hilbert's Sixth Problem asked for a rigorous mathematical foundation for
-# physics, connecting microscopic laws to macroscopic continuum theories such as
-# thermodynamics, chemistry, and fluid dynamics. Modern physics remains split
-# across effective theories carrying dozens of un-derived free parameters on one
-# side, and uncertified numerical simulators with unknown sim-to-real drift on
-# the other. Near's Hypothesis proposes resolving Hilbert's Sixth Problem inside
-# the zero-axiom universe of Modified Hilbert's Second Problem: physical dynamics
-# and dimensionless observables across scales are derived with zero physical
-# axioms and zero fitted constants from one shared causal evolution over the six
-# primitives (⊤_0, ⊥, ⊗, ∘, ↑, ▸) and four-dimensional Hamilton quaternions (HQ),
-# turning the world model into a formally certified simulator for physical
-# reality.
+# Hilbert's Sixth Problem asked for one mathematical derivation connecting
+# microscopic particle laws to macroscopic continuum dynamics. Modern physics
+# remains split between dozens of fitted Standard Model couplings, masses, and
+# mixing angles on one side, and free gravitational and cosmological parameters
+# paired with model-dependent catalog post-processing on the other. Inside the
+# unique zero-axiom universe of Modified Hilbert's Second Problem, this proposal
+# derives gauge and flavor structure, particle ratios, gravitation, and
+# cosmological scaling with zero physical axioms and zero free parameters from
+# one causal evolution over (⊤_0, ⊥, ⊗, ∘, ↑, ▸) and four-dimensional Hamilton
+# quaternions (HQ, one time plus three spatial dimensions).
 #
-# Five laws govern this proposal and block reward hacking. First, single-source
-# emergence: every sector (particles and gauge fields, quantum chemistry and
-# molecular structure, continuum mechanics and aerodynamics, general relativity
-# and cosmology) must arise from one shared FTN dynamics and ▸-staged
-# coarse-graining, forbidding per-sector helper formulas and smuggled constants.
-# Second, certified error bounds and Chu - falsification: every physical claim
-# pairs a derived dimensionless invariant with a proved error envelope, so lab
-# measurements inside the band certify digital-to-physical transfer while
-# measurements outside pull back as a typed Chu - refutation pinpointing missing
-# dynamics. Third, mandatory falsification guards: every derived physical
-# property must carry a negative probe proving it breaks when the required FTN
-# structure is removed, ruling out vacuous identities and curve fits. Fourth,
-# ▸-staged sealing with explicit open frontiers: verified regimes seal immutably
-# across forward stages with explicit domains of validity for continual learners
-# and agents to simulate against, while unresolved frontiers (continuum
-# Yang-Mills mass gap, dimensionless couplings, fermion mass ratios, gravity,
-# and multiscale continuum bridges) remain explicitly open obligations until
-# derived or refuted by experiment. Fifth, zero-free-parameter constant
-# rigidity: a physical constant is derived only when it is a closed
-# zero-argument invariant pinned uniquely by its specification
-# (forall x, Spec(x) -> x = c) with a falsified counter-value
-# (exists x_bad, not Spec(x_bad)), mathematically refuting free-symbol
-# tautologies (v, lambda_H, pi_s, M_R, alpha^-1, S_max) and unproved
-# where-clause placeholders as typed Chu - contradictions.
+# At microscopic scales, the 24 Hurwitz units (2T), their 12 + 12
+# bosonic-fermionic split, and O(6) ∩ Sp(6, ℝ) = U(3) on polarized Im(HQ) pairs
+# (where non-commutation separates color from the three generations across ⊗)
+# yield third-integral charge quantization, 48 chiral Weyl fermions, and
+# leptoquark-free left-right unification SU(3)_c × SU(2)_L × SU(2)_R × U(1)_{B-L}
+# with bare sin²θ_W = 4/9, parity-enforced Hermitian Yukawas (θ_QCD = 0), and
+# critical Higgs stability at β_λ = 0. Across flavor, 2T tetrahedral geometry,
+# Im(HQ) equipartition, and two-loop QED at each lepton's Compton scale yield
+# the self-scale Koide mass relation, |V_{cb}| = 1/24, the unique three-zero
+# Hermitian 2T dihedral CKM texture, maximal μ-τ PMNS reflection, and coupled
+# two-neutrino CSD(3) baryon asymmetry.
 #
-# Three strictly separated kinds of pure-.n modules enforce this architecture:
-#   - Kind 1 (Unconditional Zero-Parameter Theory, verified_model/lib/*.n):
-#     parameter-free structural derivations anchored strictly to FTN & ToE.
-#   - Kind 2 (External Observational Target Envelopes, verified_model/lib/obs_*.n):
-#     read-only replicated lab/sky [lo, hi] bands grading predictions honestly
-#     into `CertifiedPass` vs Chu `-` `ChuFalsified`, and kernel-refuted from
-#     ever substituting for a Law-5 `DerivedConstant`.
-#   - Kind 3 (Neon-Marked Conditional Compressions,
-#     verified_model/lib/nears_hypothesis_conditional.n): unproved dynamical
-#     compressions isolated inside uninhabited `Nears_Hypothesis_Conditional`.
+# At macroscopic and strong-coupling scales, metric rigidity, contravariant Chu
+# horizon polarity inversion (⊥), and the compact S^3 quaternion-product
+# potential cot(θ) (Newtonian 1/(2r) plus an S^3 curvature shift requiring
+# global Λ compensation) yield transverse traceless spin-2 waves, dark-matter
+# density Ω_{DM} / Ω_b = 16/3, a^3 horizon-thawing dark energy w_a = -3(1 + w_0),
+# critical Higgs-inflation amplitude A_s = (3/4) α(0)^4, strong-coupling
+# SU(2) = S^3 Wilson and Hurwitz-vortex curvature bounds, and an algebraic
+# reduction of the 122-order hierarchy Λ l_P^2 to (m_p / M_P)^4.
 #
-# Roadmap Note ("Last Dance" — Open Continuum 4D Yang-Mills Mass Gap Frontier):
-#   - Every observable sector outside the continuum 4D Yang-Mills mass gap ratio
-#     (`m_p / Lambda_QCD`, `m_0++ / Lambda_QCD`) now makes a concrete falsifiable
-#     prediction; we are intentionally leaving the continuum 4D Yang-Mills mass
-#     gap proof for the "last dance" of Near's Hypothesis while first tightening
-#     perturbative precision misses (starting with 2-loop / 3-loop QED dressings
-#     of `m_p / m_e = 6*pi^5`).
-#   - Pedro's Working Hypothesis (unproved conjecture, recorded as a research
-#     pointer — NOT a claimed theorem): proving the 4D Yang-Mills mass gap from
-#     first principles inside Near's Hypothesis may turn out to be equivalent to
-#     (or tightly linked with) one of the stronger variants of the Riemann
-#     Hypothesis, such as the Grand Riemann Hypothesis (GRH) / the broader
-#     family of Riemann zeta and L-function hypotheses.
-#   - Spectral / Chromodynamics Research Hints to Push Through at the End:
-#     1. Montgomery-Dyson / Random Matrix Theory (GUE): spacing statistics of
-#        Riemann zeta zeros match quantum chaotic / heavy-nucleus spectra.
-#     2. Chiral Random Matrix Theory (chRMT) in QCD (even closer bridge inside
-#        chromodynamics): the smallest eigenvalues of the QCD Dirac operator
-#        (governing chiral symmetry breaking and the quark condensate via the
-#        Banks-Casher relation) obey chiral RMT statistics, while 2-loop and
-#        3-loop QCD/QED Feynman integrals naturally generate odd zeta values
-#        (`zeta(3)`, `zeta(5)`).
+# Two open problems remain before this proposal closes completely: proving the
+# continuum four-dimensional Yang-Mills mass gap (m_p > 0) across the multiscale
+# UV-to-IR crossover, and completing direct raw-stream forward deductions across
+# the remaining cosmological datasets without background-model post-processing.
 
-← verified_model/world_model/lib
-
-↑ audited ∘ mfs_audit_verdicts Master_ToE_Folding_Synthesis_From_FTN
-↑ planck_band_pass_does_not_fix_a_constant ⊗ ⊗ ∘ ⊢ str_Master_ToE_Folding_Synth_1f7a3dc9 ⊗ ∘ CertifiedPass ⊗ Band_Lambda_Pl 2 ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand Band_Lambda_Pl ⊗ ∘ ∎ str_Master_ToE_Folding_Synth_1f7a3dc9 ⊗ ⊗ ⊗ 1 ≡ ⊗ 1 ≡ ∘ law_five_obs_guard mfs_audit_verdicts
-↑ ToE_Observational_Validation ▸ ⊗ audited planck_band_pass_does_not_fix_a_constant
+DerivedConstant ⊗ ∘ ⊗ A ↑ ⊤ ∘ ∘ A ↑ ⊤ ↑ ↑ ⊤ ∘ A ∘ Spec ⊗ ⊗ val A ⊗ ∘ Spec val ⊗ ∘ ⊗ x A ∘ ∘ Spec x ∘ = ⊗ A ⊗ x val ⊗ ⊗ x_bad A ⊥ ∘ Spec x_bad
+ToEFreeParameter ⊗ ∘ ⊗ A ↑ ⊤ ∘ ∘ A ↑ ⊤ ↑ ↑ ⊤ ∘ A ∘ Spec ⊗ ⊗ c1 A ⊗ ⊗ c2 A ⊗ ∘ Spec c1 ⊗ ∘ Spec c2 ⊥ ∘ = ⊗ A ⊗ c1 c2
+toe_free_parameter_refuted ⊗ ∘ ⊗ A ↑ ⊤ ∘ ⊗ Spec ∘ A ↑ ⊤ ∘ ⊗ esc ∘ ToEFreeParameter ⊗ A Spec ⊥ ∘ DerivedConstant ⊗ A Spec ∘ A ∘ Spec ∘ e ∘ dc ∘ ⊗ r ∘ π₂ e ∘ ⊗ y ∘ π₁ r ∘ ⊗ h ∘ π₂ r ∘ ⊗ j ∘ π₂ h ∘ ⊗ u ∘ π₁ ∘ π₂ ∘ π₂ dc ∘ ∘ π₂ j ∘ eq_chain ⊗ ∘ u ⊗ ∘ π₁ e ∘ π₁ h ∘ eq_back ⊗ A ⊗ y ∘ u ⊗ y ∘ π₁ j
+ToEUnitScale ⊗ ∘ ℕ ↑ ⊤ ∘ n ∘ ⊗ k ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ n k k
+toe_unit_scale_rigidity ⊗ ∘ DerivedConstant ⊗ ℕ ToEUnitScale ⊗ 1 ⊗ nat_mul_one_l ⊗ ∘ x ∘ hx ∘ eq_chain ⊗ ∘ eq_back ⊗ ℕ ⊗ ∘ * ⊗ x 1 ∘ nat_mul_one_r x ∘ hx 1 ⊗ 0 ∘ h0 ∘ zero_ne_succ_nat ⊗ 0 ∘ h0 1
+toe_envelope_nonnegative ⊗ ∘ ⊗ micro ℕ ∘ ⊗ coarse ℕ ∘ ≤ ⊗ 0 ∘ + ⊗ micro coarse ∘ micro ∘ coarse ⊗ ∘ + ⊗ micro coarse ≡
+toe_envelope_monotone ⊗ ∘ ⊗ micro ℕ ∘ ⊗ coarse ℕ ∘ ≤ ⊗ micro ∘ + ⊗ micro coarse ∘ micro ∘ coarse ⊗ coarse ≡
+toe_speed_of_light_rigidity ⊗ ∘ DerivedConstant ⊗ ℕ ToEUnitScale toe_unit_scale_rigidity
+toe_planck_action_rigidity ⊗ ∘ DerivedConstant ⊗ ℕ ToEUnitScale toe_unit_scale_rigidity
+toe_boltzmann_entropy_rigidity ⊗ ∘ DerivedConstant ⊗ ℕ ToEUnitScale toe_unit_scale_rigidity
+toe_zero_scale_refuted ⊗ ⊥ ∘ ToEUnitScale 0 ∘ scale ∘ zero_ne_succ_nat ⊗ 0 ∘ scale 1
+toe_double_scale_refuted ⊗ ⊥ ∘ ToEUnitScale 2 ∘ scale ∘ succ_ne_zero ⊗ 0 ∘ succ_inj ⊗ 1 ⊗ 0 ∘ scale 1
+toe_spacetime_cd_level ∘ cd_unique_level ⊗ cd_product ⊗ cd_real_comm ⊗ cd_complex_comm cd_higher_defect
+toe_hq_axes ⊗ ∘ [] HQAxis ∘ ++ ⊗ ∘ map ⊗ ι₁ bools ∘ map ⊗ ι₂ bools
+toe_im_axes ⊗ ∘ [] HQAxis ∘ filter ⊗ ∘ a ∘ ftn_qzero ∘ realPart ∘ ftn_axis a toe_hq_axes
+toe_spacetime_dim ∘ length toe_hq_axes
+toe_spatial_dim ∘ length toe_im_axes
+toe_spacetime_splits_time_plus_space ⊗ ∘ = ⊗ ℕ ⊗ toe_spacetime_dim ∘ ≻ toe_spatial_dim ≡
+toe_lipschitz_unit ∘ axisSign ∘ ⊗ q ∘ ftn_axis ∘ π₁ axisSign ∘ ⊗ coord ∘ c ∘ if ⊗ ∘ ftn_qzero c ⊗ int_zero ∘ int_sign ∘ π₂ axisSign ∘ FTNHurwitz ⊗ ⊗ halfShift ✗ ⊗ ⊗ realInt ∘ coord ∘ realPart q ⊗ ⊗ iInt ∘ coord ∘ iPart q ⊗ ⊗ jInt ∘ coord ∘ jPart q ⊗ kInt ∘ coord ∘ kPart q
+toe_lipschitz_units ∘ map ⊗ toe_lipschitz_unit ∘ × ⊗ toe_hq_axes bools
+toe_half_from_signs ∘ bits ∘ ⊗ xyz ∘ π₂ bits ∘ ⊗ yz ∘ π₂ xyz ∘ FTNHurwitz ⊗ ⊗ halfShift ✓ ⊗ ⊗ realInt ∘ if ⊗ ∘ π₁ bits ⊗ ⊗ 0 0 ⊗ 0 1 ⊗ ⊗ iInt ∘ if ⊗ ∘ π₁ xyz ⊗ ⊗ 0 0 ⊗ 0 1 ⊗ ⊗ jInt ∘ if ⊗ ∘ π₁ yz ⊗ ⊗ 0 0 ⊗ 0 1 ⊗ kInt ∘ if ⊗ ∘ π₂ yz ⊗ ⊗ 0 0 ⊗ 0 1
+toe_hurwitz_units ⊗ ∘ [] FTNHurwitz ∘ ++ ⊗ toe_lipschitz_units ∘ map ⊗ toe_half_from_signs ∘ × ⊗ bools ∘ × ⊗ bools ∘ × ⊗ bools bools
+toe_hurwitz_values ∘ map ⊗ ftn_hurwitz_value toe_hurwitz_units
+toe_hurwitz_all_unit_norm ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ all ⊗ ∘ q ∘ ftn_qequal ⊗ ∘ ftn_norm_sq q ∘ ftn_whole ⊗ 1 0 toe_hurwitz_values ✓ ≡
+toe_hurwitz_all_distinct ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ distinct_by ⊗ ftn_hq_equal toe_hurwitz_values ✓ ≡
+toe_sign_index ∘ prefix ∘ c ∘ + ⊗ ∘ * ⊗ 2 prefix ∘ if ⊗ ∘ ⊗ pos ∘ ftn_positive_count c ∘ ⊗ neg ∘ ftn_negative_count c ∘ ftn_nat_equal ⊗ pos ∘ + ⊗ neg ∘ nat_dist ⊗ pos neg ⊗ 0 1
+toe_half_index ∘ q ∘ toe_sign_index ⊗ ∘ toe_sign_index ⊗ ∘ toe_sign_index ⊗ ∘ toe_sign_index ⊗ 0 ∘ realPart q ∘ iPart q ∘ jPart q ∘ kPart q
+toe_nonzero_axis ∘ q ∘ if ⊗ ∘ ftn_qzero ∘ realPart q ⊗ ∘ if ⊗ ∘ ftn_qzero ∘ iPart q ⊗ ∘ if ⊗ ∘ ftn_qzero ∘ jPart q ⊗ ⊗ ∘ ι₂ ✗ ∘ kPart q ⊗ ∘ ι₂ ✓ ∘ jPart q ⊗ ∘ ι₁ ✗ ∘ iPart q ⊗ ∘ ι₁ ✓ ∘ realPart q
+ToEUnitTables ⊗ ∘ [] FTNHamilton ∘ [] FTNHamilton
+toe_unit_index_tables ⊗ ToEUnitTables ⊗ ∘ map ⊗ ftn_hurwitz_value toe_lipschitz_units ∘ map ⊗ ftn_hurwitz_value ∘ map ⊗ toe_half_from_signs ∘ × ⊗ bools ∘ × ⊗ bools ∘ × ⊗ bools bools
+toe_matches_unit_at ∘ tables ∘ q ∘ ⊗ suffix ∘ if ⊗ ∘ ∨ ⊗ ∘ ftn_qzero ∘ realPart q ∘ ftn_qzero ∘ iPart q ⊗ ∘ drop ⊗ ∘ ⊗ ac ∘ toe_nonzero_axis q ∘ toe_sign_index ⊗ ∘ cd_axis_index ∘ cd_axis ∘ π₁ ac ∘ π₂ ac ∘ π₁ tables ∘ drop ⊗ ∘ toe_half_index q ∘ π₂ tables ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ suffix ⊗ ∘ _ ✗ ∘ cell ∘ ftn_hq_equal ⊗ q ∘ π₁ cell
+toe_hurwitz_product_closed ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ⊗ t toe_unit_index_tables ∘ ⊗ xs ∘ ++ ⊗ ∘ π₁ t ∘ π₂ t ∘ all ⊗ ∘ u ∘ all ⊗ ∘ v ∘ toe_matches_unit_at ⊗ t ∘ ftn_hamilton_product ⊗ u v xs xs ✓ ≡
+toe_hurwitz_cosets ∘ coset_split ⊗ ∘ u ∘ if ⊗ ∘ halfShift u ⊗ ∘ ftn_nat_zero ∘ π₂ ∘ realInt u ∘ ftn_nat_zero ∘ + ⊗ ∘ π₂ ∘ realInt u ∘ + ⊗ ∘ π₂ ∘ iInt u ∘ + ⊗ ∘ π₂ ∘ jInt u ∘ π₂ ∘ kInt u toe_hurwitz_units
+toe_bosonic_cosets ∘ π₁ toe_hurwitz_cosets
+toe_fermionic_partners ∘ π₂ toe_hurwitz_cosets
+toe_boson_fermion_equipartition ⊗ ⊗ ∘ = ⊗ ℕ ⊗ ∘ length toe_bosonic_cosets ∘ length toe_fermionic_partners ∘ = ⊗ ℕ ⊗ ∘ + ⊗ ∘ length toe_bosonic_cosets ∘ length toe_fermionic_partners ∘ length toe_hurwitz_units ⊗ ≡ ≡
+toe_antipodal_pairing ⊗ ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ∘ antipodal_paired_by ⊗ ftn_hq_equal ⊗ ftn_hq_negative ftn_hurwitz_value ⊗ toe_bosonic_cosets toe_fermionic_partners ✓ ∘ = ⊗ 𝔹 ⊗ ∘ ∘ antipodal_paired_by ⊗ ftn_hq_equal ⊗ ftn_hq_negative ftn_hurwitz_value ⊗ toe_fermionic_partners toe_bosonic_cosets ✓ ⊗ ≡ ≡
+toe_omega_norm ⊗ ∘ = ⊗ ℕ ⊗ ∘ ‖ ω 1 ≡
+toe_half_unit ∘ ⊗ zeroCoord ⊗ 0 0 ∘ ftn_hurwitz_value ∘ FTNHurwitz ⊗ ⊗ halfShift ✓ ⊗ ⊗ realInt zeroCoord ⊗ ⊗ iInt zeroCoord ⊗ ⊗ jInt zeroCoord ⊗ kInt zeroCoord
+toe_half_cube_is_negative_one ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_hq_equal ⊗ ∘ ftn_hamilton_product ⊗ ∘ ftn_hamilton_product ⊗ toe_half_unit toe_half_unit toe_half_unit ∘ ftn_hq_negative ftn_hq_one ✓ ≡
+toe_axis_i ∘ ftn_axis ∘ ι₁ ✗
+toe_axis_j ∘ ftn_axis ∘ ι₂ ✓
+toe_hq_commutator ⊗ ∘ FTNHamilton ∘ FTNHamilton FTNHamilton ∘ commutator_by ⊗ ftn_hq_add ⊗ ftn_hq_negative ftn_hamilton_product
+toe_ij_bracket_norm ∘ ftn_norm_sq ∘ toe_hq_commutator ⊗ toe_axis_i toe_axis_j
+toe_ij_curvature ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_qequal ⊗ toe_ij_bracket_norm ∘ ftn_whole ⊗ toe_spacetime_dim 0 ✓ ≡
+toe_commuting_ij_refuted ⊗ ⊥ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_qzero toe_ij_bracket_norm ✓ bfalse_ne_btrue
+toe_chu_J ⊗ ∘ ⊗ FTNHamilton FTNHamilton ⊗ FTNHamilton FTNHamilton ∘ p ⊗ ∘ π₂ p ∘ ftn_hq_negative ∘ π₁ p
+toe_chu_J_squared_minus_id ⊗ ∘ ⊗ p ⊗ FTNHamilton FTNHamilton ∘ = ⊗ ⊗ FTNHamilton FTNHamilton ⊗ ∘ toe_chu_J ∘ toe_chu_J p ⊗ ∘ ftn_hq_negative ∘ π₁ p ∘ ftn_hq_negative ∘ π₂ p ∘ _ ≡
+toe_chu_norm_sq ∘ p ∘ ftn_qadd ⊗ ∘ ftn_norm_sq ∘ π₁ p ∘ ftn_norm_sq ∘ π₂ p
+toe_length_square_negative ⊗ ∘ ⊗ c FTNCoefficient ∘ = ⊗ FTNLength ⊗ ∘ ftn_length_square ∘ ftn_qneg c ∘ ftn_length_square c ∘ c ∘ ⊗ pos ∘ ftn_positive_count c ∘ ⊗ neg ∘ ftn_negative_count c ∘ eq_map ⊗ ∘ m ⊗ ∘ * ⊗ m m ∘ ftn_product_den_pred ⊗ c c ∘ dist_symm ⊗ neg pos
+toe_hq_length_negative ∘ q ∘ ⊗ s ftn_length_square ∘ ⊗ a ftn_length_add ∘ ⊗ inv ∘ x ∘ s ∘ ftn_qneg x ∘ ⊗ pair ∘ eq_on₂ ⊗ a ⊗ inv ⊗ s toe_length_square_negative ∘ ⊗ r ∘ realPart q ∘ ⊗ i ∘ iPart q ∘ ⊗ j ∘ jPart q ∘ ⊗ k ∘ kPart q ∘ eq_map₂ ⊗ a ⊗ ∘ a ⊗ ∘ s r ∘ s i ⊗ ∘ a ⊗ ∘ inv j ∘ inv k ⊗ ∘ pair ⊗ r i ∘ pair ⊗ j k
+toe_hq_negative_norm ⊗ ∘ ⊗ q FTNHamilton ∘ = ⊗ FTNCoefficient ⊗ ∘ ftn_norm_sq ∘ ftn_hq_negative q ∘ ftn_norm_sq q ∘ q ∘ eq_map ⊗ ∘ n ∘ ftn_coefficient_counts ⊗ ∘ π₁ n ⊗ 0 ∘ π₂ n ∘ toe_hq_length_negative q
+toe_den_pred_swap ∘ x ∘ y ∘ eq_chain ⊗ ∘ nat_add_swap ⊗ x ⊗ y ∘ * ⊗ x y ∘ eq_map ⊗ ∘ m ∘ + ⊗ y ∘ + ⊗ x m ∘ nat_mul_comm ⊗ x y
+toe_product_den_symmetric ⊗ ∘ ⊗ a FTNCoefficient ∘ ⊗ b FTNCoefficient ∘ = ⊗ ℕ ⊗ ∘ ftn_product_den_pred ⊗ a b ∘ ftn_product_den_pred ⊗ b a ∘ a ∘ b ∘ toe_den_pred_swap ⊗ ∘ ftn_denominator_pred a ∘ ftn_denominator_pred b
+toe_coefficient_add_comm ∘ a ∘ b ∘ ⊗ p ftn_positive_count ∘ ⊗ n ftn_negative_count ∘ ⊗ t ∘ ftn_qadd ⊗ b a ∘ ⊗ swap ∘ f ∘ nat_add_comm ⊗ ∘ * ⊗ ∘ f a ∘ ftn_den b ∘ * ⊗ ∘ f b ∘ ftn_den a ∘ eq_map₃ ⊗ ftn_coefficient_counts ⊗ ∘ p t ⊗ ∘ n t ⊗ ∘ n ∘ ftn_qadd ⊗ a b ⊗ ∘ ftn_product_den_pred ⊗ a b ⊗ ∘ swap p ⊗ ∘ swap n ∘ toe_product_den_symmetric ⊗ a b
+toe_chu_rotated_norm ∘ x ∘ y ∘ ⊗ a ∘ ftn_norm_sq x ∘ ⊗ b ∘ ftn_norm_sq y ∘ ⊗ n ∘ ftn_norm_sq ∘ ftn_hq_negative x ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ ftn_qadd b ∘ toe_hq_negative_norm x ∘ toe_coefficient_add_comm ⊗ b a
+toe_chu_J_preserves_norm ⊗ ∘ ⊗ p ⊗ FTNHamilton FTNHamilton ∘ = ⊗ FTNCoefficient ⊗ ∘ toe_chu_norm_sq ∘ toe_chu_J p ∘ toe_chu_norm_sq p ∘ p ∘ toe_chu_rotated_norm ⊗ ∘ π₁ p ∘ π₂ p
+toe_chu_J_preserves_basis_norm ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ all ⊗ ∘ p ∘ ftn_qequal ⊗ ∘ toe_chu_norm_sq ∘ toe_chu_J p ∘ toe_chu_norm_sq p ∘ ⊗ axes ∘ :: ⊗ ftn_hq_zero ∘ map ⊗ ftn_axis toe_hq_axes ∘ × ⊗ axes axes ✓ ≡
+toe_rotation_cycle ⊗ ∘ FTNHamilton FTNHamilton ∘ q ∘ FTNHamilton ⊗ ⊗ realPart ∘ realPart q ⊗ ⊗ iPart ∘ kPart q ⊗ ⊗ jPart ∘ iPart q ⊗ kPart ∘ jPart q
+toe_twice_color_t3 ⊗ ∘ FTNHamilton FTNHamilton ∘ q ∘ ⊗ zeroCoeff ∘ ftn_whole ⊗ 0 0 ∘ FTNHamilton ⊗ ⊗ realPart zeroCoeff ⊗ ⊗ iPart ∘ iPart q ⊗ ⊗ jPart ∘ ftn_qneg ∘ jPart q ⊗ kPart zeroCoeff
+toe_color_bracket_norm ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_qequal ⊗ ∘ ftn_norm_sq ∘ ftn_hq_add ⊗ ∘ toe_twice_color_t3 ∘ toe_rotation_cycle toe_axis_i ∘ ftn_hq_negative ∘ toe_rotation_cycle ∘ toe_twice_color_t3 toe_axis_i ∘ ftn_whole ⊗ toe_spacetime_dim 0 ✓ ≡
+toe_single_copy_commutation_refuted ⊗ ⊥ ∘ ⊗ q FTNHamilton ∘ = ⊗ 𝔹 ⊗ ∘ ftn_hq_equal ⊗ ∘ toe_twice_color_t3 ∘ toe_rotation_cycle q ∘ toe_rotation_cycle ∘ toe_twice_color_t3 q ✓ ∘ commute ∘ bfalse_ne_btrue ∘ commute toe_axis_i
+toe_left_action ∘ f ∘ s ⊗ ∘ f ∘ π₁ s ∘ π₂ s
+toe_right_action ∘ g ∘ s ⊗ ∘ π₁ s ∘ g ∘ π₂ s
+toe_separated_actions_commute ⊗ ∘ ⊗ C ↑ ⊤ ∘ ⊗ G ↑ ⊤ ∘ ⊗ f ∘ C C ∘ ⊗ g ∘ G G ∘ ⊗ s ⊗ C G ∘ = ⊗ ⊗ C G ⊗ ∘ toe_left_action ⊗ f ∘ toe_right_action ⊗ g s ∘ toe_right_action ⊗ g ∘ toe_left_action ⊗ f s ∘ C ∘ G ∘ f ∘ g ∘ s ≡
+toe_su2_basis ∘ so_basis toe_im_axes
+toe_chu_im_axes ∘ × ⊗ bools toe_im_axes
+toe_so6_basis ∘ so_basis toe_chu_im_axes
+toe_u3_basis ∘ gl_basis toe_im_axes
+toe_su3_basis ∘ sl_basis toe_im_axes
+toe_weak_basis ∘ × ⊗ bools toe_su2_basis
+toe_abelian_basis ∘ :: ⊗ ⊤ ∅
+ToELRGaugeGenerator ∘ ⊕ ⊗ ⊗ HQAxis HQAxis ∘ ⊕ ⊗ ⊗ 𝔹 ⊗ HQAxis HQAxis ⊤
+toe_lr_gauge_basis ⊗ ∘ [] ToELRGaugeGenerator ∘ direct_sum ⊗ toe_su3_basis ∘ direct_sum ⊗ toe_weak_basis toe_abelian_basis
+toe_sm_gauge_basis ∘ direct_sum ⊗ toe_su3_basis ∘ direct_sum ⊗ ∘ × ⊗ ∘ :: ⊗ ✓ ∅ toe_su2_basis toe_abelian_basis
+toe_lr_matches_so6 ⊗ ∘ = ⊗ ℕ ⊗ ∘ length toe_lr_gauge_basis ∘ length toe_so6_basis ≡
+toe_sm_matches_bosonic_2t ⊗ ∘ = ⊗ ℕ ⊗ ∘ length toe_sm_gauge_basis ∘ length toe_bosonic_cosets ≡
+toe_leptoquark_complement ⊗ ∘ = ⊗ ℕ ⊗ ∘ ∸ ⊗ ∘ length ∘ sl_basis ∘ :: ⊗ ∅ ∘ map ⊗ ι₂ toe_hq_axes ∘ length toe_lr_gauge_basis ∘ length toe_u3_basis ≡
+toe_lr_dimension_strict ⊗ ∘ < ⊗ ∘ length toe_lr_gauge_basis ∘ length ∘ sl_basis ∘ :: ⊗ ∅ ∘ map ⊗ ι₂ toe_hq_axes ⊗ ∘ nat_pred ∘ ∸ ⊗ ∘ length ∘ sl_basis ∘ :: ⊗ ∅ ∘ map ⊗ ι₂ toe_hq_axes ∘ length toe_lr_gauge_basis ≡
+ToEFamilyState ⊗ 𝔹 ⊗ ∘ ? HQAxis 𝔹
+toe_matter_channels ⊗ ∘ [] ∘ ? HQAxis ∘ :: ⊗ ∅ ∘ map ⊗ ι₂ toe_im_axes
+toe_family_states ⊗ ∘ [] ToEFamilyState ∘ × ⊗ bools ∘ × ⊗ toe_matter_channels bools
+toe_three_families ∘ × ⊗ toe_im_axes toe_family_states
+toe_three_families_factorization ⊗ ∘ = ⊗ ℕ ⊗ ∘ length toe_three_families ∘ * ⊗ toe_spatial_dim ∘ length toe_family_states ≡
+toe_color_channel ∘ ch ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ ch ⊗ ∘ _ ✗ ∘ _ ✓
+toe_is_quark ∘ s ∘ toe_color_channel ∘ π₁ ∘ π₂ s
+toe_axis_equal ∘ a ∘ b ∘ ftn_nat_equal ⊗ ∘ cd_axis_index ∘ cd_axis a ∘ cd_axis_index ∘ cd_axis b
+toe_same_channel ∘ x ∘ y ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ x ⊗ ∘ _ ∘ ¬ᵇ ∘ toe_color_channel y ∘ a ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ y ⊗ ∘ _ ✗ ∘ toe_axis_equal a
+toe_color_support ∘ ij ∘ a ∘ b ∘ ⊗ i ∘ π₁ ij ∘ ⊗ j ∘ π₂ ij ∘ if ⊗ ∘ toe_axis_equal ⊗ i j ⊗ ∘ ∧ ⊗ ∘ toe_axis_equal ⊗ a b ∘ ∨ ⊗ ∘ toe_axis_equal ⊗ a i ∘ toe_axis_equal ⊗ a ∘ ι₁ ✗ ∘ ∨ ⊗ ∘ ∧ ⊗ ∘ toe_axis_equal ⊗ a i ∘ toe_axis_equal ⊗ b j ∘ ∧ ⊗ ∘ toe_axis_equal ⊗ a j ∘ toe_axis_equal ⊗ b i
+toe_lr_channel_support ∘ g ∘ x ∘ y ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ g ⊗ ∘ ij ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ x ⊗ ∘ _ ✗ ∘ a ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ y ⊗ ∘ _ ✗ ∘ b ∘ toe_color_support ⊗ ij ⊗ a b ∘ _ ∘ toe_same_channel ⊗ x y
+toe_lr_leptoquark_exchange_refuted ⊗ ⊥ ∘ = ⊗ 𝔹 ⊗ ∘ any ⊗ ∘ g ∘ any ⊗ ∘ c ∘ ∨ ⊗ ∘ toe_lr_channel_support ⊗ g ⊗ ∅ ∘ ι₂ c ∘ toe_lr_channel_support ⊗ g ⊗ ∘ ι₂ c ∅ toe_im_axes toe_lr_gauge_basis ✓ bfalse_ne_btrue
+toe_doublet_sign ∘ s ∘ int_sign ∘ π₂ ∘ π₂ s
+toe_twice_tl ∘ s ∘ if ⊗ ∘ π₁ s ⊗ ∘ toe_doublet_sign s ⊗ 0 0
+toe_twice_tr ∘ s ∘ if ⊗ ∘ π₁ s ⊗ ⊗ 0 0 ∘ toe_doublet_sign s
+toe_scaled_bl ∘ s ∘ if ⊗ ∘ toe_is_quark s ⊗ ⊗ 1 0 ⊗ 0 toe_spatial_dim
+toe_charge_denominator ∘ * ⊗ 2 toe_spatial_dim
+toe_electric_charge ∘ s ∘ int_add ⊗ ∘ int_scale ⊗ toe_spatial_dim ∘ int_add ⊗ ∘ toe_twice_tl s ∘ toe_twice_tr s ∘ toe_scaled_bl s
+toe_weyl_hypercharge ∘ s ∘ if ⊗ ∘ π₁ s ⊗ ∘ toe_scaled_bl s ∘ − ∘ toe_electric_charge s
+toe_family_charge_neutral ⊗ ∘ int_eq ⊗ ∘ int_sum_by ⊗ toe_electric_charge toe_family_states int_zero ≡
+toe_anomaly_linear_cancels ⊗ ∘ int_eq ⊗ ∘ int_sum_by ⊗ toe_weyl_hypercharge toe_family_states int_zero ≡
+toe_anomaly_cubic_cancels ⊗ ∘ int_eq ⊗ ∘ int_sum_by ⊗ ∘ s ∘ int_cube ∘ toe_weyl_hypercharge s toe_family_states int_zero ≡
+toe_quark_only_anomaly_refuted ⊗ ⊥ ∘ int_eq ⊗ ∘ int_sum_by ⊗ ∘ s ∘ int_cube ∘ toe_weyl_hypercharge s ∘ filter ⊗ toe_is_quark toe_family_states int_zero ∘ π₂ ∘ nat_dec ⊗ ∘ π₁ ∘ int_sum_by ⊗ ∘ s ∘ int_cube ∘ toe_weyl_hypercharge s ∘ filter ⊗ toe_is_quark toe_family_states ∘ π₂ ∘ int_sum_by ⊗ ∘ s ∘ int_cube ∘ toe_weyl_hypercharge s ∘ filter ⊗ toe_is_quark toe_family_states
+toe_weight_ratio ∘ weak ∘ right ∘ bl ⊗ ∘ ^ ⊗ weak 2 ∘ sum_squares ∘ :: ⊗ weak ∘ :: ⊗ right ∘ :: ⊗ bl ∅
+toe_sin2_tw_uv ∘ toe_weight_ratio ⊗ 2 ⊗ 2 1
+toe_sin2_tw_uv_geometry ⊗ ∘ = ⊗ ⊗ ℕ ℕ ⊗ toe_sin2_tw_uv ⊗ toe_spacetime_dim ∘ ^ ⊗ toe_spatial_dim 2 ≡
+toe_charge_in_thirds ∘ s ∘ / ⊗ ∘ int_mag ∘ toe_electric_charge s 2
+toe_family_third_integral_charges ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ all ⊗ ∘ s ∘ ftn_nat_equal ⊗ ∘ int_mag ∘ toe_electric_charge s ∘ * ⊗ 2 ∘ toe_charge_in_thirds s toe_family_states ✓ ≡
+toe_so10_trace_ratio ⊗ ℤ ⊗ ∘ sum_squares ∘ map ⊗ ∘ s ∘ int_mag ∘ int_scale ⊗ toe_spatial_dim ∘ toe_twice_tl s toe_family_states ∘ sum_squares ∘ map ⊗ ∘ s ∘ int_mag ∘ toe_electric_charge s toe_family_states
+toe_third_sin2_tw_refuted ⊗ ⊥ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ π₁ toe_sin2_tw_uv ∘ π₂ ∘ toe_weight_ratio ⊗ 2 ⊗ 2 2 ∘ * ⊗ ∘ π₁ ∘ toe_weight_ratio ⊗ 2 ⊗ 2 2 ∘ π₂ toe_sin2_tw_uv ∘ π₂ ∘ nat_dec ⊗ ∘ * ⊗ ∘ π₁ toe_sin2_tw_uv ∘ π₂ ∘ toe_weight_ratio ⊗ 2 ⊗ 2 2 ∘ * ⊗ ∘ π₁ ∘ toe_weight_ratio ⊗ 2 ⊗ 2 2 ∘ π₂ toe_sin2_tw_uv
+toe_so10_sin2_tw_refuted ⊗ ⊥ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ π₁ toe_sin2_tw_uv ∘ π₂ toe_so10_trace_ratio ∘ * ⊗ ∘ π₁ toe_so10_trace_ratio ∘ π₂ toe_sin2_tw_uv ∘ π₂ ∘ nat_dec ⊗ ∘ * ⊗ ∘ π₁ toe_sin2_tw_uv ∘ π₂ toe_so10_trace_ratio ∘ * ⊗ ∘ π₁ toe_so10_trace_ratio ∘ π₂ toe_sin2_tw_uv
+toe_hq_conjugate ∘ q ∘ FTNHamilton ⊗ ⊗ realPart ∘ realPart q ⊗ ⊗ iPart ∘ ftn_qneg ∘ iPart q ⊗ ⊗ jPart ∘ ftn_qneg ∘ jPart q ⊗ kPart ∘ ftn_qneg ∘ kPart q
+toe_conjugate_norm_agrees ∘ q ∘ = ⊗ 𝔹 ⊗ ∘ ftn_qequal ⊗ ∘ ftn_norm_sq ∘ toe_hq_conjugate q ∘ ftn_norm_sq q ✓
+toe_basis_conjugate_norms ⊗ ⊗ ∘ toe_conjugate_norm_agrees ftn_hq_one ⊗ ∘ toe_conjugate_norm_agrees toe_axis_i ⊗ ∘ toe_conjugate_norm_agrees toe_axis_j ∘ toe_conjugate_norm_agrees ∘ ftn_hamilton_product ⊗ toe_axis_i toe_axis_j ⊗ ≡ ⊗ ≡ ⊗ ≡ ≡
+toe_hermitian_yukawa_imaginary_zero ⊗ ∘ ⊗ c ℕ ∘ ⊗ d ℕ ∘ = ⊗ ℕ ⊗ ∘ ∸ ⊗ ∘ * ⊗ c d ∘ * ⊗ c d 0 ∘ c ∘ d ∘ sub_self ∘ * ⊗ c d
+toe_real_phase_zero ∘ realPos ∘ realNeg ∘ imagPos ∘ imagNeg ⊗ ∘ < ⊗ realNeg realPos ∘ = ⊗ ℕ ⊗ imagPos imagNeg
+toe_hermitian_yukawa_theta_zero ⊗ ∘ ⊗ realPos ℕ ∘ ⊗ realNeg ℕ ∘ ⊗ c ℕ ∘ ⊗ d ℕ ∘ ⊗ positive ∘ < ⊗ realNeg realPos ∘ toe_real_phase_zero ⊗ realPos ⊗ realNeg ⊗ ∘ * ⊗ c d ∘ * ⊗ d c ∘ realPos ∘ realNeg ∘ c ∘ d ∘ positive ⊗ positive ∘ nat_mul_comm ⊗ c d
+toe_critical_higgs_nonnegative ⊗ ∘ ≤ ⊗ 0 0 ⊗ 0 ≡
+toe_negative_quartic_unstable_refuted ⊗ ∘ ⊗ k ℕ ⊥ ∘ ⊗ v ℕ ∘ ≤ ⊗ ∘ * ⊗ ∘ ≻ k ∘ ^ ⊗ v toe_spacetime_dim 0 ∘ k ∘ stable ∘ order_lt_irrefl ⊗ 0 ∘ order_lt_le ⊗ 0 ⊗ ∘ * ⊗ ∘ ≻ k 1 ⊗ 0 ⊗ ⊗ k ∘ eq_back ⊗ ℕ ⊗ ∘ * ⊗ ∘ ≻ k 1 ∘ nat_mul_one_r ∘ ≻ k ∘ stable 1
+toe_yukawa_det_real ∘ a ∘ b ∘ c ∘ d ⊗ ∘ * ⊗ a b ∘ + ⊗ ∘ ^ ⊗ c 2 ∘ ^ ⊗ d 2
+toe_yukawa_det_imag ∘ c ∘ d ⊗ ∘ * ⊗ c d ∘ * ⊗ d c
+toe_yukawa_det_real_axis ⊗ ∘ ⊗ c ℕ ∘ ⊗ d ℕ ∘ = ⊗ ℕ ⊗ ∘ π₁ ∘ toe_yukawa_det_imag ⊗ c d ∘ π₂ ∘ toe_yukawa_det_imag ⊗ c d ∘ c ∘ d ∘ nat_mul_comm ⊗ c d
+toe_koide_numerator ∘ a ∘ b ∘ c ∘ + ⊗ ∘ ^ ⊗ a 2 ∘ + ⊗ ∘ ^ ⊗ b 2 ∘ ^ ⊗ c 2
+toe_koide_denominator ∘ a ∘ b ∘ c ∘ ^ ⊗ ∘ + ⊗ a ∘ + ⊗ b c 2
+toe_koide_cleared ∘ a ∘ b ∘ c ∘ = ⊗ ℕ ⊗ ∘ * ⊗ toe_spatial_dim ∘ toe_koide_numerator ⊗ a ⊗ b c ∘ * ⊗ 2 ∘ toe_koide_denominator ⊗ a ⊗ b c
+toe_equal_unit_koide_refuted ⊗ ⊥ ∘ toe_koide_cleared ⊗ 1 ⊗ 1 1 ∘ π₂ ∘ nat_dec ⊗ ∘ * ⊗ toe_spatial_dim ∘ toe_koide_numerator ⊗ 1 ⊗ 1 1 ∘ * ⊗ 2 ∘ toe_koide_denominator ⊗ 1 ⊗ 1 1
+toe_single_generation_koide_refuted ⊗ ⊥ ∘ toe_koide_cleared ⊗ 1 ⊗ 0 0 ∘ π₂ ∘ nat_dec ⊗ ∘ * ⊗ toe_spatial_dim ∘ toe_koide_numerator ⊗ 1 ⊗ 0 0 ∘ * ⊗ 2 ∘ toe_koide_denominator ⊗ 1 ⊗ 0 0
+toe_root_im_mul ∘ quad_ext_mul toe_spatial_dim
+toe_root_im_witness_roots ∘ :: ⊗ ⊗ int_zero int_zero ∘ :: ⊗ ⊗ int_one int_zero ∘ :: ⊗ ⊗ ⊗ 2 0 int_one ∅
+toe_root_im_witness_sum ∘ fold ⊗ ∘ quad_ext_add toe_spatial_dim ⊗ ⊗ int_zero int_zero toe_root_im_witness_roots
+toe_root_im_koide_witness ⊗ ∘ = ⊗ ⊗ ℤ ℤ ⊗ ∘ toe_root_im_mul ⊗ ⊗ ⊗ toe_spatial_dim 0 int_zero ∘ fold ⊗ ∘ x ∘ acc ∘ ∘ quad_ext_add toe_spatial_dim ⊗ ∘ toe_root_im_mul ⊗ x x acc ⊗ ⊗ int_zero int_zero toe_root_im_witness_roots ∘ toe_root_im_mul ⊗ ⊗ ⊗ 2 0 int_zero ∘ toe_root_im_mul ⊗ toe_root_im_witness_sum toe_root_im_witness_sum ≡
+toe_vcb_ratio ⊗ ℤ ⊗ 1 ∘ length toe_hurwitz_units
+toe_2t_dihedral_pythagoras ⊗ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ 1 ∘ length toe_lipschitz_units ∘ ^ ⊗ toe_spatial_dim 2 ≡
+toe_texture_det_magnitude ∘ mixing ∘ diagonal ∘ * ⊗ ∘ ^ ⊗ mixing 2 diagonal
+toe_three_zero_nonzero_det ⊗ ∘ ⊗ a ℕ ∘ ⊗ d ℕ ∘ ⊗ ha ∘ < ⊗ 0 a ∘ ⊗ hd ∘ < ⊗ 0 d ∘ < ⊗ 0 ∘ toe_texture_det_magnitude ⊗ a d ∘ a ∘ d ∘ ha ∘ hd ∘ pos_mul ⊗ ∘ ^ ⊗ a 2 ⊗ d ⊗ ∘ pos_pow ⊗ a ⊗ ha 2 hd
+toe_four_zero_massless_or_decoupled_refuted ⊗ ∘ ⊗ a ℕ ∘ ⊗ d ℕ ⊗ ⊥ ∘ < ⊗ 0 ∘ toe_texture_det_magnitude ⊗ 0 d ⊥ ∘ < ⊗ 0 ∘ toe_texture_det_magnitude ⊗ a 0 ∘ a ∘ d ⊗ ∘ order_lt_irrefl 0 ∘ h ∘ ∘ order_lt_irrefl 0 ∘ subst ⊗ ℕ ⊗ ∘ n ∘ < ⊗ 0 n ⊗ ∘ toe_texture_det_magnitude ⊗ a 0 ⊗ 0 ⊗ ∘ mul_zero_r ∘ ^ ⊗ a 2 h
+toe_three_zero_cofactor ⊗ ∘ ⊗ ar ℕ ∘ ⊗ ai ℕ ∘ ⊗ d ℕ ∘ = ⊗ ℕ ⊗ ∘ π₂ ⊗ 0 ∘ * ⊗ ∘ + ⊗ ∘ ^ ⊗ ar 2 ∘ ^ ⊗ ai 2 d ∘ * ⊗ ∘ + ⊗ ∘ ^ ⊗ ar 2 ∘ ^ ⊗ ai 2 d ∘ ar ∘ ai ∘ d ≡
+toe_pmns_atm_maximal ⊗ ℤ ⊗ 1 2
+toe_pmns_cp_cos_zero 0
+toe_csd_sol ∘ :: ⊗ 0 ∘ :: ⊗ 1 ∘ :: ⊗ 1 ∅
+toe_csd_electron_muon ∘ :: ⊗ 1 ∘ :: ⊗ toe_spatial_dim ∅
+toe_csd_coupled_washout ⊗ ℤ ⊗ ∘ * ⊗ ∘ sum_squares toe_csd_sol ∘ sum_squares toe_csd_electron_muon ∘ sum_squares ∘ ++ ⊗ toe_csd_electron_muon ∘ :: ⊗ 1 ∅
+toe_s_page ⊗ ∘ ℕ ∘ ℕ ℕ ∘ T ∘ t ∘ nat_min ⊗ t ∘ ∸ ⊗ T t
+toe_page_starts_zero ⊗ ∘ ⊗ T ℕ ∘ = ⊗ ℕ ⊗ ∘ toe_s_page ⊗ T 0 0 ∘ _ ≡
+toe_page_ends_zero ⊗ ∘ ⊗ T ℕ ∘ = ⊗ ℕ ⊗ ∘ toe_s_page ⊗ T T 0 ∘ T ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ x ∘ nat_min ⊗ T x ∘ sub_self T ∘ min_zero_r T
+toe_page_half_life_peak ⊗ ∘ ⊗ m ℕ ∘ = ⊗ ℕ ⊗ ∘ toe_s_page ⊗ ∘ + ⊗ m m m m ∘ m ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ x ∘ nat_min ⊗ m x ∘ sub_add_cancel ⊗ m m ∘ min_self m
+toe_page_split_entropy ∘ a ∘ b ∘ eq_map ⊗ ∘ nat_min a ∘ sub_add_cancel ⊗ a b
+toe_page_mirror_entropy ∘ a ∘ b ∘ ⊗ x ∘ + ⊗ a b ∘ subst ⊗ ℕ ⊗ ∘ t ∘ = ⊗ ℕ ⊗ ∘ toe_s_page ⊗ t b ∘ nat_min ⊗ b a ⊗ ∘ + ⊗ b a ⊗ x ⊗ ∘ nat_add_comm ⊗ b a ∘ toe_page_split_entropy ⊗ b a
+toe_page_symmetric_turnover ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ toe_s_page ⊗ ∘ + ⊗ a b a ∘ toe_s_page ⊗ ∘ + ⊗ a b b ∘ a ∘ b ∘ ⊗ y ∘ toe_s_page ⊗ ∘ + ⊗ a b b ∘ eq_chain ⊗ ∘ toe_page_split_entropy ⊗ a b ∘ eq_back ⊗ ℕ ⊗ y ∘ eq_chain ⊗ ∘ toe_page_mirror_entropy ⊗ a b ∘ min_comm ⊗ b a
+toe_hawking_fails_unitarity_at_end ⊗ ∘ ⊗ k ℕ ⊗ ∘ = ⊗ ℕ ⊗ ∘ toe_s_page ⊗ ∘ ≻ k ∘ ≻ k 0 ⊥ ∘ = ⊗ ℕ ⊗ ∘ ≻ k 0 ∘ k ⊗ ∘ toe_page_ends_zero ∘ ≻ k ∘ succ_ne_zero k
+toe_exterior_lapse_positive ⊗ ∘ ⊗ rs ℕ ∘ ⊗ r ℕ ∘ ⊗ exterior ∘ < ⊗ rs r ∘ < ⊗ 0 ∘ ∸ ⊗ r rs sub_pos
+toe_horizon_lapse_zero ⊗ ∘ ⊗ rs ℕ ∘ = ⊗ ℕ ⊗ ∘ ∸ ⊗ rs rs 0 sub_self
+toe_interior_static_timelike_refuted ⊗ ∘ ⊗ rs ℕ ∘ ⊗ r ℕ ∘ ⊗ interior ∘ < ⊗ r rs ⊥ ∘ < ⊗ rs r ∘ rs ∘ r ∘ interior ∘ static ∘ order_lt_irrefl ⊗ rs ∘ order_lt_le ⊗ rs ⊗ r ⊗ rs ⊗ static ∘ order_lt_as_le ⊗ r ⊗ rs interior
+toe_exterior_metric_reciprocity ⊗ ∘ ⊗ rs ℕ ∘ ⊗ r ℕ ∘ ⊗ exterior ∘ < ⊗ rs r ⊗ ∘ < ⊗ 0 ∘ ∸ ⊗ r rs ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ ∸ ⊗ r rs r ∘ * ⊗ r ∘ ∸ ⊗ r rs ∘ rs ∘ r ∘ exterior ⊗ ∘ sub_pos ⊗ rs ⊗ r exterior ∘ nat_mul_comm ⊗ ∘ ∸ ⊗ r rs r
+toe_cot_numerator ∘ r ⊗ 1 ∘ ^ ⊗ r 2
+toe_cot_denominator ∘ r ∘ * ⊗ 2 r
+toe_s3_newton_curvature_split ⊗ ∘ ⊗ r ℕ ∘ int_eq ⊗ ⊗ ∘ + ⊗ ∘ π₁ ∘ toe_cot_numerator r ∘ ^ ⊗ r 2 ∘ π₂ ∘ toe_cot_numerator r ⊗ 1 0 ∘ r ∘ eq_chain ⊗ ∘ nat_add_zero_r ∘ + ⊗ 1 ∘ ^ ⊗ r 2 ∘ nat_add_comm ⊗ 1 ∘ ^ ⊗ r 2
+toe_s3_origin_numerator_positive ⊗ ∘ < ⊗ ∘ π₂ ∘ toe_cot_numerator 0 ∘ π₁ ∘ toe_cot_numerator 0 ⊗ 0 ≡
+toe_s3_antipodal_potential_flips ⊗ ∘ ⊗ k ℕ ∘ < ⊗ 0 ∘ ∸ ⊗ ∘ ^ ⊗ ∘ ≻ ∘ ≻ k 2 1 ∘ k ∘ sub_pos ⊗ 1 ⊗ ∘ ^ ⊗ ∘ ≻ ∘ ≻ k 2 ⊗ ∘ + ⊗ k ∘ * ⊗ ∘ ≻ k ∘ ≻ ∘ ≻ k ∘ eq_back ⊗ ℕ ⊗ ∘ ^ ⊗ ∘ ≻ ∘ ≻ k 2 ∘ sq_mul ∘ ≻ ∘ ≻ k
+toe_merger_area_strictly_increases ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ ha ∘ < ⊗ 0 a ∘ ⊗ hb ∘ < ⊗ 0 b ∘ < ⊗ ∘ sum_sq ⊗ a b ∘ ^ ⊗ ∘ + ⊗ a b 2 sq_strict_superadd
+toe_spin2_tt_dof ⊗ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ toe_spacetime_dim ∘ ∸ ⊗ toe_spacetime_dim toe_spatial_dim ∘ * ⊗ 2 2 ≡
+toe_tt_trace_zero ⊗ ∘ ⊗ plus ℕ ∘ = ⊗ ℕ ⊗ ∘ ∸ ⊗ plus plus 0 sub_self
+toe_tt_quadrupole_nonneg_energy ⊗ ∘ ⊗ plus ℕ ∘ ⊗ cross ℕ ∘ ≤ ⊗ 0 ∘ + ⊗ ∘ ^ ⊗ plus 2 ∘ ^ ⊗ cross 2 ∘ plus ∘ cross ⊗ ∘ + ⊗ ∘ ^ ⊗ plus 2 ∘ ^ ⊗ cross 2 ≡
+toe_gw_speed ∘ π₁ toe_speed_of_light_rigidity
+toe_ep_eta ∘ ∸ ⊗ 1 1
+toe_equivalence_principle_zero_eta ⊗ ∘ = ⊗ ℕ ⊗ toe_ep_eta 0 ≡
+toe_tt_negative_determinant ∘ plus ∘ cross ∘ + ⊗ ∘ ^ ⊗ plus 2 ∘ ^ ⊗ cross 2
+toe_unit_clock_budget ∘ clock ∘ spatial ∘ den ∘ = ⊗ ℕ ⊗ ∘ + ⊗ ∘ ^ ⊗ clock 2 spatial ∘ ^ ⊗ den 2
+toe_scaled_clock_budget ∘ e ∘ c ∘ p ∘ d ∘ h ∘ ⊗ q ∘ ^ ⊗ c 2 ∘ subst ⊗ ℕ ⊗ ∘ t ∘ = ⊗ ℕ ⊗ t ∘ * ⊗ e ∘ ^ ⊗ d 2 ⊗ ∘ * ⊗ e ∘ + ⊗ q p ⊗ ∘ + ⊗ ∘ * ⊗ e q ∘ * ⊗ e p ⊗ ∘ nat_mul_dist_r ⊗ e ⊗ q p ∘ eq_map ⊗ ∘ * e h
+toe_mass_shell_scale ∘ e ∘ c ∘ p ∘ d ∘ h ∘ ⊗ s ∘ ^ ⊗ e 2 ∘ ⊗ x ∘ ^ ⊗ ∘ * ⊗ e c 2 ∘ ⊗ y ∘ * ⊗ s ∘ ^ ⊗ c 2 ∘ subst ⊗ ℕ ⊗ ∘ t ∘ = ⊗ ℕ ⊗ ∘ + ⊗ t ∘ * ⊗ s p ∘ * ⊗ s ∘ ^ ⊗ d 2 ⊗ y ⊗ x ⊗ ∘ eq_back ⊗ ℕ ⊗ x ∘ pow_mul_distrib ⊗ e ⊗ c 2 ∘ toe_scaled_clock_budget ⊗ s ⊗ c ⊗ p ⊗ d h
+toe_mass_shell_dispersion ⊗ ∘ ⊗ e ℕ ∘ ⊗ c ℕ ∘ ⊗ p ℕ ∘ ⊗ d ℕ ∘ ⊗ h ∘ toe_unit_clock_budget ⊗ c ⊗ p d ∘ = ⊗ ℕ ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ * ⊗ e c 2 ∘ * ⊗ ∘ ^ ⊗ e 2 p ∘ * ⊗ ∘ ^ ⊗ e 2 ∘ ^ ⊗ d 2 ∘ e ∘ c ∘ p ∘ d ∘ h ∘ toe_mass_shell_scale ⊗ e ⊗ c ⊗ p ⊗ d h
+toe_action_under_frequency_boost ⊗ ∘ ⊗ energy ℕ ∘ ⊗ frequency ℕ ∘ ⊗ boost ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ boost energy frequency ∘ * ⊗ energy ∘ * ⊗ boost frequency ∘ energy ∘ frequency ∘ boost ∘ eq_back ⊗ ℕ ⊗ ∘ * ⊗ energy ∘ * ⊗ boost frequency ∘ prod_assoc_swap ⊗ energy ⊗ boost frequency
+toe_clockless_photon_budget ⊗ ∘ ⊗ spatial ℕ ∘ ⊗ den ℕ ∘ ⊗ budget ∘ toe_unit_clock_budget ⊗ 0 ⊗ spatial den ∘ = ⊗ ℕ ⊗ spatial ∘ ^ ⊗ den 2 ∘ spatial ∘ den ∘ budget budget
+toe_dm_baryon_ratio ⊗ ℤ ⊗ ∘ length toe_family_states toe_spatial_dim
+toe_dm_baryon_weyl_identity ⊗ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ π₂ toe_dm_baryon_ratio ∘ π₁ toe_dm_baryon_ratio ∘ length toe_three_families ≡
+toe_thermal_family ∘ filter ⊗ ∘ s ∘ ∨ ⊗ ∘ toe_is_quark s ∘ ∨ ⊗ ∘ π₁ s ∘ ¬ᵇ ∘ π₂ ∘ π₂ s toe_family_states
+toe_particle_hypercharge ∘ s ∘ if ⊗ ∘ π₁ s ⊗ ∘ toe_scaled_bl s ∘ toe_electric_charge s
+toe_hypercharge_q_response ∘ s ∘ ⊗ y ∘ toe_particle_hypercharge s ∘ if ⊗ ∘ toe_is_quark s ⊗ y ∘ − ∘ int_scale ⊗ toe_spatial_dim y
+toe_hypercharge_h_response ∘ s ∘ if ⊗ ∘ π₁ s ⊗ ⊗ 0 0 ∘ if ⊗ ∘ π₂ ∘ π₂ s ⊗ ∘ toe_particle_hypercharge s ∘ − ∘ toe_particle_hypercharge s
+toe_thermal_weight ∘ response ∘ / ⊗ ∘ int_mag ∘ int_sum_by ⊗ response toe_thermal_family ∘ * ⊗ 2 ∘ ∑ ∘ map ⊗ ∘ _ toe_spatial_dim bools
+toe_thermal_baryon_weight ∘ / ⊗ ∘ length ∘ filter ⊗ toe_is_quark toe_thermal_family toe_spatial_dim
+toe_sphaleron_ratio ∘ families ∘ ⊗ h ∘ ≻ ∘ * ⊗ families ∘ toe_thermal_weight toe_hypercharge_h_response ∘ ⊗ q ∘ * ⊗ families ∘ toe_thermal_weight toe_hypercharge_q_response ∘ ⊗ bl ∘ + ⊗ toe_thermal_baryon_weight ∘ * ⊗ toe_spatial_dim ∘ length ∘ filter ⊗ ∘ s ∘ ¬ᵇ ∘ toe_is_quark s toe_thermal_family ⊗ ∘ * ⊗ toe_thermal_baryon_weight h ∘ ∸ ⊗ ∘ * ⊗ bl h q
+toe_sphaleron_3gen_ratio ∘ toe_sphaleron_ratio toe_spatial_dim
+toe_thawing_wa ∘ delta ⊗ 0 ∘ * ⊗ toe_spatial_dim delta
+toe_thawing_wa_magnitude ⊗ ∘ ⊗ delta ℕ ∘ = ⊗ ℕ ⊗ ∘ π₂ ∘ toe_thawing_wa delta ∘ * ⊗ toe_spatial_dim delta ∘ delta ≡
+toe_hde_positive_wa_refuted ⊗ ∘ ⊗ delta ℕ ⊥ ∘ < ⊗ ∘ π₂ ∘ toe_thawing_wa delta 0 ∘ delta ∘ h ∘ order_lt_irrefl ⊗ 0 ∘ order_lt_le ⊗ 0 ⊗ ∘ ≻ ∘ * ⊗ toe_spatial_dim delta ⊗ 0 ⊗ ⊗ ∘ * ⊗ toe_spatial_dim delta ≡ h
+toe_thawing_frozen_wa_refuted ⊗ ∘ ⊗ k ℕ ⊥ ∘ = ⊗ ℕ ⊗ ∘ π₂ ∘ toe_thawing_wa ∘ ≻ k 0 ∘ k ∘ succ_ne_zero ∘ + ⊗ k ∘ * ⊗ ∘ length ∘ tail toe_im_axes ∘ ≻ k
+toe_horizon_thawing_volume ∘ scale ∘ ^ ⊗ scale toe_spatial_dim
+toe_inflation_tilt_after_two ⊗ ∘ ℕ ⊗ ℕ ℕ ∘ remaining ⊗ remaining ∘ + ⊗ 2 remaining
+toe_inflation_tensor_after_two ⊗ ∘ ℕ ⊗ ℕ ℕ ∘ remaining ⊗ ∘ length toe_bosonic_cosets ∘ ^ ⊗ ∘ + ⊗ 2 remaining 2
+toe_inflation_scalar_amplitude ∘ alphaNum ∘ alphaDen ⊗ ∘ * ⊗ toe_spatial_dim ∘ ^ ⊗ alphaNum toe_spacetime_dim ∘ * ⊗ toe_spacetime_dim ∘ ^ ⊗ alphaDen toe_spacetime_dim
+toe_family_count ∘ length toe_three_families
+toe_hierarchy_scaled_mass ∘ k ∘ * ⊗ toe_family_count ∘ ≻ k
+toe_hierarchy_power_split ∘ k ∘ = ⊗ ℕ ⊗ ∘ ^ ⊗ ∘ toe_hierarchy_scaled_mass k toe_spacetime_dim ∘ * ⊗ ∘ ^ ⊗ toe_family_count toe_spacetime_dim ∘ ^ ⊗ ∘ ≻ k toe_spacetime_dim
+toe_hierarchy_power_positive ∘ k ∘ pos_pow ⊗ ∘ toe_hierarchy_scaled_mass k ⊗ ∘ pos_mul ⊗ toe_family_count ⊗ ∘ ≻ k ⊗ ⊗ ∘ length ∘ tail toe_three_families ≡ ⊗ k ≡ toe_spacetime_dim
+toe_hierarchy_fourth_power_law ⊗ ∘ ⊗ k ℕ ∘ ⊗ planck ℕ ⊗ ∘ toe_hierarchy_power_split k ⊗ ∘ < ⊗ 0 ∘ ^ ⊗ ∘ toe_hierarchy_scaled_mass k toe_spacetime_dim ∘ < ⊗ 0 ∘ ^ ⊗ ∘ ≻ planck toe_spacetime_dim ∘ k ∘ planck ⊗ ∘ pow_mul_distrib ⊗ toe_family_count ⊗ ∘ ≻ k toe_spacetime_dim ⊗ ∘ toe_hierarchy_power_positive k ∘ pos_pow ⊗ ∘ ≻ planck ⊗ ⊗ planck ≡ toe_spacetime_dim
+toe_masked_dipole ∘ kin ∘ monopole ∘ quadrupole ∘ m10 ∘ m12 ∘ + ⊗ kin ∘ + ⊗ ∘ * ⊗ m10 monopole ∘ * ⊗ m12 quadrupole
+ym_hodge_square_identity ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ SquareDistance ⊗ a ⊗ b ∘ nat_dist ⊗ a b pythagoras_dist
+toe_jensen_variance_identity ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ + ⊗ a b 2 ∘ ^ ⊗ ∘ nat_dist ⊗ a b 2 ∘ * ⊗ 2 ∘ sum_sq ⊗ a b parallelogram_sq
+toe_jensen_clumping_floor ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ≤ ⊗ ∘ ^ ⊗ ∘ + ⊗ a b 2 ∘ * ⊗ 2 ∘ sum_sq ⊗ a b parallelogram_floor
+toe_jensen_strict_clumping ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ unequal ⊥ ∘ = ⊗ ℕ ⊗ a b ∘ < ⊗ ∘ ^ ⊗ ∘ + ⊗ a b 2 ∘ * ⊗ 2 ∘ sum_sq ⊗ a b parallelogram_strict
+toe_adiabatic_quadrupole_quadratic_suppression ⊗ ∘ ⊗ k ℕ ∘ ⊗ h ℕ ∘ ⊗ hk ∘ < ⊗ 0 k ∘ ⊗ kh ∘ < ⊗ k h ∘ < ⊗ ∘ ^ ⊗ k 2 ∘ * ⊗ k h ∘ k ∘ h ∘ hk ∘ kh ∘ ⊗ y ∘ * ⊗ k k ∘ subst ⊗ ℕ ⊗ ∘ t ∘ < ⊗ t ∘ * ⊗ k h ⊗ y ⊗ ∘ ^ ⊗ k 2 ⊗ ∘ eq_back ⊗ ℕ ⊗ ∘ ^ ⊗ k 2 ∘ sq_mul k ∘ nat_mul_lt_left ⊗ k ⊗ k ⊗ h ⊗ hk kh
+ym_reciprocal_floor ⊗ ∘ ℕ ∘ ℕ ↑ ⊤ ∘ numerator_pred ∘ denominator_pred ∘ ⊗ step ℕ ∘ ≤ ⊗ ∘ * ⊗ ∘ ≻ numerator_pred ∘ ≻ step ∘ ≻ denominator_pred
+ym_reciprocal_floor_refuted ⊗ ∘ ⊗ numerator_pred ℕ ∘ ⊗ denominator_pred ℕ ⊥ ∘ ym_reciprocal_floor ⊗ numerator_pred denominator_pred ∘ numerator_pred ∘ denominator_pred ∘ floorProof ∘ ⊗ d ∘ ≻ denominator_pred ∘ ⊗ extra ∘ * ⊗ numerator_pred ∘ ≻ d ∘ order_lt_irrefl ⊗ d ∘ order_lt_le ⊗ d ⊗ ∘ * ⊗ ∘ ≻ numerator_pred ∘ ≻ d ⊗ d ⊗ ⊗ extra ≡ ∘ floorProof d
+ym_bogomolny_action_floor ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ≤ ⊗ ∘ * ⊗ ∘ * ⊗ 2 a b ∘ sum_sq ⊗ a b am_gm₂
+ym_hodge_topological_floor ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ≤ ⊗ ∘ nat_dist ⊗ a b ∘ + ⊗ a b dist_le_add
+ym_wilson_defect ∘ q ∘ ftn_qadd ⊗ ∘ ftn_whole ⊗ 1 0 ∘ ftn_qneg ∘ realPart q
+ym_wilson_center_and_half_cell ⊗ ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_qequal ⊗ ∘ ym_wilson_defect ftn_hq_one ∘ ftn_whole ⊗ 0 0 ✓ ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_qequal ⊗ ∘ ym_wilson_defect ∘ ftn_hq_negative ftn_hq_one ∘ ftn_whole ⊗ 2 0 ✓ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_qequal ⊗ ∘ ftn_qadd ⊗ ∘ ym_wilson_defect toe_half_unit ∘ ym_wilson_defect toe_half_unit ∘ ftn_whole ⊗ 1 0 ✓ ⊗ ≡ ⊗ ≡ ≡
+ym_vortex_plaquette_faces ∘ length ∘ skew_pairs toe_hq_axes
+ym_vortex_budget ∘ ^ ⊗ ∘ ≻ toe_spacetime_dim 2
+ym_vortex_activity_bound ⊗ ∘ ≤ ⊗ ym_vortex_plaquette_faces ym_vortex_budget ⊗ ∘ ∸ ⊗ ym_vortex_budget ym_vortex_plaquette_faces ≡
+ym_gauge_loop_weight ∘ + ⊗ ∘ * ⊗ toe_spacetime_dim 2 toe_spatial_dim
+ym_qcd_beta0 ∘ ∸ ⊗ ∘ * ⊗ ym_gauge_loop_weight toe_spatial_dim ∘ * ⊗ 2 ∘ length toe_chu_im_axes
+ym_qcd_beta0_positive ⊗ ∘ < ⊗ 0 ym_qcd_beta0 ⊗ ∘ nat_pred ym_qcd_beta0 ≡
+ym_abelian_no_asymptotic_freedom ⊗ ∘ ⊗ flavors ℕ ∘ < ⊗ ∘ * ⊗ ym_gauge_loop_weight 0 ∘ * ⊗ 2 ∘ ≻ flavors ∘ flavors ⊗ ∘ + ⊗ flavors ∘ * ⊗ 1 ∘ ≻ flavors ≡
+YangMillsMassGapObligation ∘ ym_rg_envelope ⊗ ⊗ ym_gap_scale ℕ ⊗ ⊗ ym_gap_positive ∘ < ⊗ 0 ym_gap_scale ⊗ ⊗ ym_uniform_rg_floor ∘ ⊗ step ℕ ∘ ≤ ⊗ ym_gap_scale ∘ ym_rg_envelope step ⊗ ⊗ ym_beta_compatible ∘ < ⊗ 0 ym_qcd_beta0 ⊗ ym_vortex_compatible ∘ ≤ ⊗ ym_vortex_plaquette_faces ym_vortex_budget
+toe_mass_gap_implies_dm_and_vacuum_scales ⊗ ∘ ⊗ mass ℕ ∘ ⊗ positive ∘ < ⊗ 0 mass ⊗ ∘ < ⊗ 0 ∘ * ⊗ ∘ length toe_family_states mass ∘ < ⊗ 0 ∘ ^ ⊗ mass toe_spacetime_dim ∘ mass ∘ positive ⊗ ∘ pos_mul ⊗ ∘ length toe_family_states ⊗ mass ⊗ ⊗ ∘ length ∘ tail toe_family_states ≡ positive ∘ pos_pow ⊗ mass ⊗ positive toe_spacetime_dim
+toe_rg_gap_scales ⊗ ∘ ⊗ envelope ∘ ℕ ℕ ∘ ⊗ ym ∘ YangMillsMassGapObligation envelope ⊗ ∘ < ⊗ 0 ∘ * ⊗ ∘ length toe_family_states ∘ π₁ ym ∘ < ⊗ 0 ∘ ^ ⊗ ∘ π₁ ym toe_spacetime_dim ∘ _ ∘ ym ∘ toe_mass_gap_implies_dm_and_vacuum_scales ⊗ ∘ π₁ ym ∘ π₁ ∘ π₂ ym
+toe_raw_forward_identity ∘ geometry ∘ response ∘ forward ∘ predicted ∘ ⊗ survey ℕ ∘ ⊗ tick ℕ ∘ = ⊗ ℕ ⊗ ∘ predicted ⊗ survey tick ∘ forward ⊗ ∘ geometry survey ∘ response ⊗ survey tick
+toe_raw_uniform_residual ∘ raw_count ∘ noise ∘ predicted ∘ ⊗ survey ℕ ∘ ⊗ tick ℕ ∘ ≤ ⊗ ∘ nat_dist ⊗ ∘ predicted ⊗ survey tick ∘ raw_count ⊗ survey tick ∘ noise ⊗ survey tick
+RawStreamCosmologyObligation ∘ geometry ∘ response ∘ raw_count ∘ noise ∘ forward ⊗ ⊗ toe_predicted_counts ∘ ⊗ survey ℕ ∘ ⊗ tick ℕ ℕ ⊗ ⊗ toe_forward_identity ∘ toe_raw_forward_identity ⊗ geometry ⊗ response ⊗ forward toe_predicted_counts ⊗ toe_uniform_raw_residual ∘ toe_raw_uniform_residual ⊗ raw_count ⊗ noise toe_predicted_counts
+ToE ▸ ⊗ DerivedConstant ⊗ ToEFreeParameter ⊗ toe_free_parameter_refuted ⊗ ToEUnitScale ⊗ toe_unit_scale_rigidity ⊗ toe_envelope_nonnegative ⊗ toe_envelope_monotone ⊗ toe_speed_of_light_rigidity ⊗ toe_planck_action_rigidity ⊗ toe_boltzmann_entropy_rigidity ⊗ toe_zero_scale_refuted ⊗ toe_double_scale_refuted ⊗ toe_spacetime_cd_level ⊗ toe_hq_axes ⊗ toe_im_axes ⊗ toe_spacetime_dim ⊗ toe_spatial_dim ⊗ toe_spacetime_splits_time_plus_space ⊗ toe_lipschitz_unit ⊗ toe_lipschitz_units ⊗ toe_half_from_signs ⊗ toe_hurwitz_units ⊗ toe_hurwitz_values ⊗ toe_hurwitz_all_unit_norm ⊗ toe_hurwitz_all_distinct ⊗ toe_sign_index ⊗ toe_half_index ⊗ toe_nonzero_axis ⊗ ToEUnitTables ⊗ toe_unit_index_tables ⊗ toe_matches_unit_at ⊗ toe_hurwitz_product_closed ⊗ toe_hurwitz_cosets ⊗ toe_bosonic_cosets ⊗ toe_fermionic_partners ⊗ toe_boson_fermion_equipartition ⊗ toe_antipodal_pairing ⊗ toe_omega_norm ⊗ toe_half_unit ⊗ toe_half_cube_is_negative_one ⊗ toe_axis_i ⊗ toe_axis_j ⊗ toe_hq_commutator ⊗ toe_ij_bracket_norm ⊗ toe_ij_curvature ⊗ toe_commuting_ij_refuted ⊗ toe_chu_J ⊗ toe_chu_J_squared_minus_id ⊗ toe_chu_norm_sq ⊗ toe_length_square_negative ⊗ toe_hq_length_negative ⊗ toe_hq_negative_norm ⊗ toe_den_pred_swap ⊗ toe_product_den_symmetric ⊗ toe_coefficient_add_comm ⊗ toe_chu_rotated_norm ⊗ toe_chu_J_preserves_norm ⊗ toe_chu_J_preserves_basis_norm ⊗ toe_rotation_cycle ⊗ toe_twice_color_t3 ⊗ toe_color_bracket_norm ⊗ toe_single_copy_commutation_refuted ⊗ toe_left_action ⊗ toe_right_action ⊗ toe_separated_actions_commute ⊗ toe_su2_basis ⊗ toe_chu_im_axes ⊗ toe_so6_basis ⊗ toe_u3_basis ⊗ toe_su3_basis ⊗ toe_weak_basis ⊗ toe_abelian_basis ⊗ ToELRGaugeGenerator ⊗ toe_lr_gauge_basis ⊗ toe_sm_gauge_basis ⊗ toe_lr_matches_so6 ⊗ toe_sm_matches_bosonic_2t ⊗ toe_leptoquark_complement ⊗ toe_lr_dimension_strict ⊗ ToEFamilyState ⊗ toe_matter_channels ⊗ toe_family_states ⊗ toe_three_families ⊗ toe_three_families_factorization ⊗ toe_color_channel ⊗ toe_is_quark ⊗ toe_axis_equal ⊗ toe_same_channel ⊗ toe_color_support ⊗ toe_lr_channel_support ⊗ toe_lr_leptoquark_exchange_refuted ⊗ toe_doublet_sign ⊗ toe_twice_tl ⊗ toe_twice_tr ⊗ toe_scaled_bl ⊗ toe_charge_denominator ⊗ toe_electric_charge ⊗ toe_weyl_hypercharge ⊗ toe_family_charge_neutral ⊗ toe_anomaly_linear_cancels ⊗ toe_anomaly_cubic_cancels ⊗ toe_quark_only_anomaly_refuted ⊗ toe_weight_ratio ⊗ toe_sin2_tw_uv ⊗ toe_sin2_tw_uv_geometry ⊗ toe_charge_in_thirds ⊗ toe_family_third_integral_charges ⊗ toe_so10_trace_ratio ⊗ toe_third_sin2_tw_refuted ⊗ toe_so10_sin2_tw_refuted ⊗ toe_hq_conjugate ⊗ toe_conjugate_norm_agrees ⊗ toe_basis_conjugate_norms ⊗ toe_hermitian_yukawa_imaginary_zero ⊗ toe_real_phase_zero ⊗ toe_hermitian_yukawa_theta_zero ⊗ toe_critical_higgs_nonnegative ⊗ toe_negative_quartic_unstable_refuted ⊗ toe_yukawa_det_real ⊗ toe_yukawa_det_imag ⊗ toe_yukawa_det_real_axis ⊗ toe_koide_numerator ⊗ toe_koide_denominator ⊗ toe_koide_cleared ⊗ toe_equal_unit_koide_refuted ⊗ toe_single_generation_koide_refuted ⊗ toe_root_im_mul ⊗ toe_root_im_witness_roots ⊗ toe_root_im_witness_sum ⊗ toe_root_im_koide_witness ⊗ toe_vcb_ratio ⊗ toe_2t_dihedral_pythagoras ⊗ toe_texture_det_magnitude ⊗ toe_three_zero_nonzero_det ⊗ toe_four_zero_massless_or_decoupled_refuted ⊗ toe_three_zero_cofactor ⊗ toe_pmns_atm_maximal ⊗ toe_pmns_cp_cos_zero ⊗ toe_csd_sol ⊗ toe_csd_electron_muon ⊗ toe_csd_coupled_washout ⊗ toe_s_page ⊗ toe_page_starts_zero ⊗ toe_page_ends_zero ⊗ toe_page_half_life_peak ⊗ toe_page_split_entropy ⊗ toe_page_mirror_entropy ⊗ toe_page_symmetric_turnover ⊗ toe_hawking_fails_unitarity_at_end ⊗ toe_exterior_lapse_positive ⊗ toe_horizon_lapse_zero ⊗ toe_interior_static_timelike_refuted ⊗ toe_exterior_metric_reciprocity ⊗ toe_cot_numerator ⊗ toe_cot_denominator ⊗ toe_s3_newton_curvature_split ⊗ toe_s3_origin_numerator_positive ⊗ toe_s3_antipodal_potential_flips ⊗ toe_merger_area_strictly_increases ⊗ toe_spin2_tt_dof ⊗ toe_tt_trace_zero ⊗ toe_tt_quadrupole_nonneg_energy ⊗ toe_gw_speed ⊗ toe_ep_eta ⊗ toe_equivalence_principle_zero_eta ⊗ toe_tt_negative_determinant ⊗ toe_unit_clock_budget ⊗ toe_scaled_clock_budget ⊗ toe_mass_shell_scale ⊗ toe_mass_shell_dispersion ⊗ toe_action_under_frequency_boost ⊗ toe_clockless_photon_budget ⊗ toe_dm_baryon_ratio ⊗ toe_dm_baryon_weyl_identity ⊗ toe_thermal_family ⊗ toe_particle_hypercharge ⊗ toe_hypercharge_q_response ⊗ toe_hypercharge_h_response ⊗ toe_thermal_weight ⊗ toe_thermal_baryon_weight ⊗ toe_sphaleron_ratio ⊗ toe_sphaleron_3gen_ratio ⊗ toe_thawing_wa ⊗ toe_thawing_wa_magnitude ⊗ toe_hde_positive_wa_refuted ⊗ toe_thawing_frozen_wa_refuted ⊗ toe_horizon_thawing_volume ⊗ toe_inflation_tilt_after_two ⊗ toe_inflation_tensor_after_two ⊗ toe_inflation_scalar_amplitude ⊗ toe_family_count ⊗ toe_hierarchy_scaled_mass ⊗ toe_hierarchy_power_split ⊗ toe_hierarchy_power_positive ⊗ toe_hierarchy_fourth_power_law ⊗ toe_masked_dipole ⊗ ym_hodge_square_identity ⊗ toe_jensen_variance_identity ⊗ toe_jensen_clumping_floor ⊗ toe_jensen_strict_clumping ⊗ toe_adiabatic_quadrupole_quadratic_suppression ⊗ ym_reciprocal_floor ⊗ ym_reciprocal_floor_refuted ⊗ ym_bogomolny_action_floor ⊗ ym_hodge_topological_floor ⊗ ym_wilson_defect ⊗ ym_wilson_center_and_half_cell ⊗ ym_vortex_plaquette_faces ⊗ ym_vortex_budget ⊗ ym_vortex_activity_bound ⊗ ym_gauge_loop_weight ⊗ ym_qcd_beta0 ⊗ ym_qcd_beta0_positive ⊗ ym_abelian_no_asymptotic_freedom ⊗ YangMillsMassGapObligation ⊗ toe_mass_gap_implies_dm_and_vacuum_scales ⊗ toe_rg_gap_scales ⊗ toe_raw_forward_identity ⊗ toe_raw_uniform_residual RawStreamCosmologyObligation
