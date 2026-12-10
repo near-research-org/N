@@ -32,24 +32,24 @@ def six_to_term(t: SixTree) -> V.Term:
     case SBot{a}:
       V.bot_norm(six_to_term(a))
     case SLift{a}:
-      V.NLift{six_to_term(a)}
+      V.mk_lift(six_to_term(a))
     case SSeal{a}:
-      V.NSeal{six_to_term(a)}
+      V.mk_seal(six_to_term(a))
     case SPar{a, b}:
-      V.NPar{six_to_term(a), six_to_term(b)}
+      V.mk_par(six_to_term(a), six_to_term(b))
     case SSeq{a, b}:
-      V.NSeq{six_to_term(a), six_to_term(b)}
+      V.mk_seq(six_to_term(a), six_to_term(b))
 
-def unfold_parsed(res: Maybe<(P.Expr & List<&2, P.Tok>)>, env: List<&2, V.Bind>) -> Maybe<&2, V.Term>:
+def unfold_parsed(res: Maybe<(P.Expr & List<&2, P.Tok>)>, env: V.Env) -> Result<&2, &2, String, V.Term>:
   match res:
     case None{}:
-      None{}
+      Fail{"parse failed"}
     case Some{(e, rem)}:
       match rem:
         case Nil{}:
           V.unfold(e, env)
         case Con{_, _}:
-          None{}
+          Fail{"trailing tokens"}
 
 law dual_pol_involutive:
   for +p: V.Pol
@@ -80,50 +80,82 @@ law term_eq_refl:
   for +t: V.Term
   {V.term_eq(t, t) == True{} : Bool}
 
-law has_term_head:
+law trie_find_insert:
+  for +d: Nat
+  for +h: U32
   for +nm: String
   for +t: V.Term
-  for +g: V.Gen
-  for +rest: List<&2, V.Bind>
-  {V.has_term(Con{V.Bind{nm, t, g}, rest}, t) == True{} : Bool}
+  for +tr: V.TermTrie
+  {V.trie_find(d, h, t, V.trie_insert(d, h, V.Entry{nm, t}, tr)) == Some{nm} : Maybe<&2, String>}
+
+law env_find_after_add:
+  for +nm: String
+  for +t: V.Term
+  for +env: V.Env
+  {V.env_find_term(V.env_add(nm, t, env), t) == Some{nm} : Maybe<&2, String>}
 
 law fold_decl_dup_body_rejected:
   for +nm: String
   for +nm2: String
   for +t: V.Term
-  for +g: V.Gen
-  for +rest: List<&2, V.Bind>
-  {V.fold_decl.put(nm2, Some{t}, Con{V.Bind{nm, t, g}, rest}) == None{} : Maybe<&2, List<&2, V.Bind>>}
+  for +env: V.Env
+  {V.fold_decl.put(nm2, Done{t}, V.env_add(nm, t, env))
+   == Fail{"duplicate of " ++ nm} : Result<&2, &2, String, V.Env>}
+
+law unfold_rejects_remint_bot:
+  for +nm: String
+  for +env: V.Env
+  {V.unfold(P.Bot{P.Top{}}, V.env_add(nm, V.mk_bot(V.NTop{}), env))
+   == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
+
+law unfold_rejects_remint_in_lift:
+  for +nm: String
+  for +env: V.Env
+  {V.unfold(P.Lift{P.Bot{P.Top{}}}, V.env_add(nm, V.mk_bot(V.NTop{}), env))
+   == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
+
+law unfold_rejects_remint_in_par:
+  for +nm: String
+  for +b: P.Expr
+  for +env: V.Env
+  {V.unfold(P.Par{P.Bot{P.Top{}}, b}, V.env_add(nm, V.mk_bot(V.NTop{}), env))
+   == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
+
+law unfold_rejects_remint_in_seq:
+  for +nm: String
+  for +b: P.Expr
+  for +env: V.Env
+  {V.unfold(P.Seq{P.Bot{P.Top{}}, b}, V.env_add(nm, V.mk_bot(V.NTop{}), env))
+   == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
 
 law fold_unbound_atom_fails:
   for +s: String
-  {V.fold(P.Atom{s}, Nil{}) == None{} : Maybe<&2, V.Gen>}
+  {V.fold(P.Atom{s}, V.empty_env()) == None{} : Maybe<&2, V.Gen>}
 
 law fold_seq_unbound_fails:
   for +x: String
   for +b: P.Expr
-  {V.fold(P.Seq{P.Atom{x}, b}, Nil{}) == None{} : Maybe<&2, V.Gen>}
+  {V.fold(P.Seq{P.Atom{x}, b}, V.empty_env()) == None{} : Maybe<&2, V.Gen>}
 
 law fold_par_unbound_fails:
   for +x: String
   for +b: P.Expr
-  {V.fold(P.Par{P.Atom{x}, b}, Nil{}) == None{} : Maybe<&2, V.Gen>}
+  {V.fold(P.Par{P.Atom{x}, b}, V.empty_env()) == None{} : Maybe<&2, V.Gen>}
 
 law unfold_closed_six_sound:
   for +t: SixTree
-  for +env: List<&2, V.Bind>
-  {V.unfold(six_to_expr(t), env) == Some{six_to_term(t)} : Maybe<&2, V.Term>}
+  {V.unfold(six_to_expr(t), V.empty_env()) == Done{six_to_term(t)} : Result<&2, &2, String, V.Term>}
 
 law fold_decls_empty:
-  for +env: List<&2, V.Bind>
-  {V.fold_decls(Nil{}, env) == Some{env} : Maybe<&2, List<&2, V.Bind>>}
+  for +env: V.Env
+  {V.fold_decls(Nil{}, env) == Done{env} : Result<&2, &2, String, V.Env>}
 
 law fold_decl_step_dup_fails:
   for +t: V.Term
   for +nm: String
   for +body: P.Expr
-  for +env: List<&2, V.Bind>
-  {V.fold_decl.step(Some{t}, nm, body, env) == None{} : Maybe<&2, List<&2, V.Bind>>}
+  for +env: V.Env
+  {V.fold_decl.step(Some{t}, nm, body, env) == Fail{"duplicate name " ++ nm} : Result<&2, &2, String, V.Env>}
 
 law verify_empty_module:
   for +rel: String
@@ -132,6 +164,5 @@ law verify_empty_module:
 
 law parse_then_unfold_closed_six:
   for +t: SixTree
-  for +env: List<&2, V.Bind>
-  {unfold_parsed(P.parse_one(P.encode_toks(six_to_expr(t))), env)
-   == Some{six_to_term(t)} : Maybe<&2, V.Term>}
+  {unfold_parsed(P.parse_one(P.encode_toks(six_to_expr(t))), V.empty_env())
+   == Done{six_to_term(t)} : Result<&2, &2, String, V.Term>}

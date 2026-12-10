@@ -1,4 +1,4 @@
-# Minimal parser + verifier CLI runner for N.
+# Minimal parser + canonical anti-reminting verifier CLI runner for N.
 import Base
 import ./parser/parser.bend as P
 import ./verifier/verifier.bend as V
@@ -6,11 +6,14 @@ import ./verifier/verifier.bend as V
 type TaggedDecl is Data:
   TaggedDecl{rel: String, decl: P.Decl}
 
+type FailedDecl is Data:
+  FailedDecl{td: TaggedDecl, reason: String}
+
 type PassRes is Data:
-  PassRes{env: List<&2, V.Bind>, rem: List<&2, TaggedDecl>, prog: U32}
+  PassRes{env: V.Env, rem: List<&2, FailedDecl>, prog: U32}
 
 type FixRes is Data:
-  FixRes{env: List<&2, V.Bind>, rem: List<&2, TaggedDecl>}
+  FixRes{env: V.Env, rem: List<&2, FailedDecl>}
 
 def read_utf8.fin(+path: String, r: Result<&1, &1, U32 & String, U32 & (String & String)>) -> Result<&2, &2, String, String>:
   match r:
@@ -71,65 +74,96 @@ def parse_files(
         parse_files(rest, st2)
 
 def pass_step(
-  res: Maybe<&2, List<&2, V.Bind>>,
+  res: Result<&2, &2, String, V.Env>,
   td: TaggedDecl,
-  env: List<&2, V.Bind>,
-  rem: List<&2, TaggedDecl>,
+  env: V.Env,
+  rem: List<&2, FailedDecl>,
   +prog: U32
 ) -> PassRes:
   match res:
-    case Some{env2}:
+    case Done{env2}:
       PassRes{env2, rem, (prog + 1 : U32)}
-    case None{}:
-      PassRes{env, Con{td, rem}, prog}
+    case Fail{msg}:
+      PassRes{env, Con{FailedDecl{td, msg}, rem}, prog}
 
-def run_pass(
-  ds: List<&2, TaggedDecl>,
-  st: PassRes
-) -> PassRes:
+def strip_reasons(fs: List<&2, FailedDecl>) -> List<&2, TaggedDecl>:
+  match fs:
+    case Nil{}:
+      Nil{}
+    case Con{FailedDecl{td, _}, rest}:
+      Con{td, strip_reasons(rest)}
+
+def run_pass(ds: List<&2, TaggedDecl>, st: PassRes) -> PassRes:
   match ds:
     case Nil{}:
       PassRes{env, rem, prog} = st
-      PassRes{env, List.reverse(&2, TaggedDecl, rem), prog}
+      PassRes{env, List.reverse(&2, FailedDecl, rem), prog}
     case Con{TaggedDecl{+rel, +d}, rest}:
       PassRes{+env, rem, prog} = st
       run_pass(rest, pass_step(V.fold_decl(d, env), TaggedDecl{rel, d}, env, rem, prog))
 
 def fixpoint.step(
   st: PassRes,
-  cont: List<&2, TaggedDecl> -> List<&2, V.Bind> -> FixRes
+  cont: List<&2, TaggedDecl> -> V.Env -> FixRes
 ) -> FixRes:
   PassRes{+env2, +rem, +prog} = st
-  Bool.pick(FixRes, U32.is_eq(prog, 0), FixRes{env2, rem}, cont(rem, env2))
+  Bool.pick(FixRes, U32.is_eq(prog, 0), FixRes{env2, rem}, cont(strip_reasons(rem), env2))
 
-def fixpoint(
-  fuel: Nat, ds: List<&2, TaggedDecl>, env: List<&2, V.Bind>
-) -> FixRes:
+def fixpoint(fuel: Nat, ds: List<&2, TaggedDecl>, env: V.Env) -> FixRes:
   match fuel:
     case 0n:
-      FixRes{env, ds}
+      FixRes{env, Nil{}}
     case 1n+p:
       fixpoint.step(run_pass(ds, PassRes{env, Nil{}, 0}), d2 => e2 => fixpoint(p, d2, e2))
 
-def print_fails(rem: List<&2, TaggedDecl>, +errs: U32) -> IO(U32):
+def check_all_subterms.one(
+  r: Result<&2, &2, String, Unit>,
+  +rel: String, +ln: U32, +nm: String, +errs: U32
+) -> IO(U32):
+  match r:
+    case Done{_}:
+      IO.pure(U32, errs)
+    case Fail{msg}:
+      do IO<U32>:
+        _ : Unit <- IO.print("VERIFY FAIL: " ++ rel ++ ":" ++ U32.show(ln) ++ " " ++ nm ++ " (" ++ msg ++ ")")
+        return (errs + 1 : U32)
+
+def check_all_subterms(
+  ds: List<&2, TaggedDecl>, +env: V.Env, +errs: U32
+) -> IO(U32):
+  match ds:
+    case Nil{}:
+      IO.pure(U32, errs)
+    case Con{TaggedDecl{+rel, P.Decl{+ln, +nm, body}}, rest}:
+      do IO<U32>:
+        errs2 : U32 <- check_all_subterms.one(V.check_subterms(P.Decl{ln, nm, body}, env), rel, ln, nm, errs)
+        check_all_subterms(rest, env, errs2)
+
+def print_fails(rem: List<&2, FailedDecl>, +errs: U32) -> IO(U32):
   match rem:
     case Nil{}:
       IO.pure(U32, errs)
-    case Con{TaggedDecl{rel, P.Decl{ln, nm, _}}, rest}:
+    case Con{FailedDecl{TaggedDecl{rel, P.Decl{ln, nm, _}}, msg}, rest}:
       do IO<U32>:
-        _ : Unit <- IO.print("VERIFY FAIL: " ++ rel ++ ":" ++ U32.show(ln) ++ " " ++ nm)
+        _ : Unit <- IO.print("VERIFY FAIL: " ++ rel ++ ":" ++ U32.show(ln) ++ " " ++ nm ++ " (" ++ msg ++ ")")
         print_fails(rest, (errs + 1 : U32))
 
-def run_args.report(res: FixRes, parse_errs: U32) -> IO(Unit):
-  FixRes{_, rem} = res
-  do IO<Unit>:
-    total : U32 <- print_fails(rem, parse_errs)
-    _ : Unit <- IO.print("TOTAL ERRORS: " ++ U32.show(total))
-    return Unit{}
+def run_args.report(res: FixRes, all_decls: List<&2, TaggedDecl>, parse_errs: U32) -> IO(Unit):
+  match res:
+    case FixRes{env, Nil{}}:
+      do IO<Unit>:
+        total : U32 <- check_all_subterms(all_decls, env, parse_errs)
+        _ : Unit <- IO.print("TOTAL ERRORS: " ++ U32.show(total))
+        return Unit{}
+    case FixRes{_, Con{h, t}}:
+      do IO<Unit>:
+        total : U32 <- print_fails(Con{h, t}, parse_errs)
+        _ : Unit <- IO.print("TOTAL ERRORS: " ++ U32.show(total))
+        return Unit{}
 
 def run_args.fin(st: List<&2, TaggedDecl> & U32) -> IO(Unit):
-  (all_decls, parse_errs) = st
-  run_args.report(fixpoint(64n, all_decls, Nil{}), parse_errs)
+  (+all_decls, parse_errs) = st
+  run_args.report(fixpoint(64n, all_decls, V.empty_env()), all_decls, parse_errs)
 
 def run_args(args: List<&1, String>) -> IO(Unit):
   match args:
