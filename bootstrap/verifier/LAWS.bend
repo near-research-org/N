@@ -102,32 +102,6 @@ law fold_decl_dup_body_rejected:
   {V.fold_decl.put(nm2, Done{t}, V.env_add(nm, t, env))
    == Fail{"duplicate of " ++ nm} : Result<&2, &2, String, V.Env>}
 
-law unfold_rejects_remint_bot:
-  for +nm: String
-  for +env: V.Env
-  {V.unfold(P.Bot{P.Top{}}, V.env_add(nm, V.mk_bot(V.NTop{}), env))
-   == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
-
-law unfold_rejects_remint_in_lift:
-  for +nm: String
-  for +env: V.Env
-  {V.unfold(P.Lift{P.Bot{P.Top{}}}, V.env_add(nm, V.mk_bot(V.NTop{}), env))
-   == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
-
-law unfold_rejects_remint_in_par:
-  for +nm: String
-  for +b: P.Expr
-  for +env: V.Env
-  {V.unfold(P.Par{P.Bot{P.Top{}}, b}, V.env_add(nm, V.mk_bot(V.NTop{}), env))
-   == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
-
-law unfold_rejects_remint_in_seq:
-  for +nm: String
-  for +b: P.Expr
-  for +env: V.Env
-  {V.unfold(P.Seq{P.Bot{P.Top{}}, b}, V.env_add(nm, V.mk_bot(V.NTop{}), env))
-   == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
-
 law fold_unbound_atom_fails:
   for +s: String
   {V.fold(P.Atom{s}, V.empty_env()) == None{} : Maybe<&2, V.Gen>}
@@ -144,7 +118,8 @@ law fold_par_unbound_fails:
 
 law unfold_closed_six_sound:
   for +t: SixTree
-  {V.unfold(six_to_expr(t), V.empty_env()) == Done{six_to_term(t)} : Result<&2, &2, String, V.Term>}
+  for +env: V.Env
+  {V.unfold(six_to_expr(t), env) == Done{six_to_term(t)} : Result<&2, &2, String, V.Term>}
 
 law fold_decls_empty:
   for +env: V.Env
@@ -164,5 +139,6 @@ law verify_empty_module:
 
 law parse_then_unfold_closed_six:
   for +t: SixTree
-  {unfold_parsed(P.parse_one(P.encode_toks(six_to_expr(t))), V.empty_env())
+  for +env: V.Env
+  {unfold_parsed(P.parse_one(P.encode_toks(six_to_expr(t))), env)
    == Done{six_to_term(t)} : Result<&2, &2, String, V.Term>}

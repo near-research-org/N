@@ -1,4 +1,4 @@
-# Pure six-generator canonical-unfolding verifier with O(1) hash-trie anti-reminting.
+# Pure six-generator canonical-unfolding verifier with O(1) hash-trie duplicate index.
 import Base
 import ../parser/parser.bend as P
 
@@ -239,24 +239,16 @@ def lookup_term(env: Env, k: String) -> Maybe<&2, Term>:
   Env{bs, _} = env
   lookup_binds(bs, k)
 
-def check_fresh(found: Maybe<&2, String>, t: Term) -> Result<&2, &2, String, Term>:
-  match found:
-    case None{}:
-      Done{t}
-    case Some{existing}:
-      Fail{"reminted " ++ existing}
-
-def step1(r: Result<&2, &2, String, Term>, idx: TermTrie, f: Term -> Term) -> Result<&2, &2, String, Term>:
+def step1(r: Result<&2, &2, String, Term>, f: Term -> Term) -> Result<&2, &2, String, Term>:
   match r:
     case Fail{e}:
       Fail{e}
     case Done{ta}:
-      +t = f(ta)
-      check_fresh(trie_find(12n, term_hash(t), t, idx), t)
+      Done{f(ta)}
 
 def step2(
   ra: Result<&2, &2, String, Term>, rb: Result<&2, &2, String, Term>,
-  idx: TermTrie, f: Term -> Term -> Term
+  f: Term -> Term -> Term
 ) -> Result<&2, &2, String, Term>:
   match ra rb:
     case Fail{e} _:
@@ -264,8 +256,7 @@ def step2(
     case Done{_} Fail{e}:
       Fail{e}
     case Done{ta} Done{tb}:
-      +t = f(ta, tb)
-      check_fresh(trie_find(12n, term_hash(t), t, idx), t)
+      Done{f(ta, tb)}
 
 def lookup_res(+s: String, m: Maybe<&2, Term>) -> Result<&2, &2, String, Term>:
   match m:
@@ -285,15 +276,15 @@ def unfold(e: P.Expr, +env: Env) -> Result<&2, &2, String, Term>:
     case P.Atom{+s}:
       lookup_res(s, lookup_term(env, s))
     case P.Bot{a}:
-      step1(unfold(a, env), env_index(env), t => bot_norm(t))
+      step1(unfold(a, env), t => bot_norm(t))
     case P.Lift{a}:
-      step1(unfold(a, env), env_index(env), t => mk_lift(t))
+      step1(unfold(a, env), t => mk_lift(t))
     case P.Seal{a}:
-      step1(unfold(a, env), env_index(env), t => mk_seal(t))
+      step1(unfold(a, env), t => mk_seal(t))
     case P.Par{a, b}:
-      step2(unfold(a, env), unfold(b, env), env_index(env), ta => tb => mk_par(ta, tb))
+      step2(unfold(a, env), unfold(b, env), ta => tb => mk_par(ta, tb))
     case P.Seq{a, b}:
-      step2(unfold(a, env), unfold(b, env), env_index(env), ta => tb => mk_seq(ta, tb))
+      step2(unfold(a, env), unfold(b, env), ta => tb => mk_seq(ta, tb))
 
 def fold.fin(r: Result<&2, &2, String, Term>) -> Maybe<&2, Gen>:
   match r:
@@ -335,45 +326,6 @@ def fold_decl.step(
 def fold_decl(d: P.Decl, +env: Env) -> Result<&2, &2, String, Env>:
   P.Decl{_, +nm, body} = d
   fold_decl.step(lookup_term(env, nm), nm, body, env)
-
-def check_unit1(r: Result<&2, &2, String, Term>) -> Result<&2, &2, String, Unit>:
-  match r:
-    case Fail{e}:
-      Fail{e}
-    case Done{_}:
-      Done{Unit{}}
-
-def check_unit2(
-  ra: Result<&2, &2, String, Term>, rb: Result<&2, &2, String, Term>
-) -> Result<&2, &2, String, Unit>:
-  match ra rb:
-    case Fail{e} _:
-      Fail{e}
-    case Done{_} Fail{e}:
-      Fail{e}
-    case Done{_} Done{_}:
-      Done{Unit{}}
-
-def check_subterms.body(body: P.Expr, +senv: Env) -> Result<&2, &2, String, Unit>:
-  match body:
-    case P.Top{}:
-      Done{Unit{}}
-    case P.Atom{_}:
-      Done{Unit{}}
-    case P.Bot{a}:
-      check_unit1(unfold(a, senv))
-    case P.Lift{a}:
-      check_unit1(unfold(a, senv))
-    case P.Seal{a}:
-      check_unit1(unfold(a, senv))
-    case P.Par{a, b}:
-      check_unit2(unfold(a, senv), unfold(b, senv))
-    case P.Seq{a, b}:
-      check_unit2(unfold(a, senv), unfold(b, senv))
-
-def check_subterms(d: P.Decl, env: Env) -> Result<&2, &2, String, Unit>:
-  P.Decl{_, nm, body} = d
-  check_subterms.body(body, env_with_self(nm, env))
 
 def fold_decls.go(
   ds: List<&2, P.Decl>, cur: Result<&2, &2, String, Env>

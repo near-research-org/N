@@ -113,62 +113,12 @@ def Laws.fold_decl_dup_body_rejected(nm, nm2, t, env):
   %sf : {V.fold_decl.check_dup(_, nm2, t, V.env_add(nm, t, env)) == Fail{"duplicate of " ++ nm} : Result<&2, &2, String, V.Env>}
   {==}
 
-def Laws.unfold_rejects_remint_bot(nm, env):
-  match env:
-    case V.Env{_, idx}:
-      +t = V.mk_bot(V.NTop{})
-      sf = Equal.sym(
-        Maybe<&2, String>,
-        V.trie_find(12n, V.term_hash(t), t, V.trie_insert(12n, V.term_hash(t), V.Entry{nm, t}, idx)),
-        Some{nm},
-        Laws.trie_find_insert(12n, V.term_hash(t), nm, t, idx))
-      %sf : {V.check_fresh(_, t) == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
-      {==}
-
-def Laws.unfold_rejects_remint_in_lift(nm, env):
-  match env:
-    case V.Env{bs, idx}:
-      +e = V.env_add(nm, V.mk_bot(V.NTop{}), V.Env{bs, idx})
-      sr = Equal.sym(
-        Result<&2, &2, String, V.Term>,
-        V.unfold(P.Bot{P.Top{}}, e),
-        Fail{"reminted " ++ nm},
-        Laws.unfold_rejects_remint_bot(nm, V.Env{bs, idx}))
-      %sr : {V.step1(_, V.trie_insert(12n, V.term_hash(V.mk_bot(V.NTop{})), V.Entry{nm, V.mk_bot(V.NTop{})}, idx), t => V.mk_lift(t)) == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
-      {==}
-
-def step2_fail_l(e: String, rb: Result<&2, &2, String, V.Term>, idx: V.TermTrie, f: V.Term -> V.Term -> V.Term) -> {V.step2(Fail{e}, rb, idx, f) == Fail{e} : Result<&2, &2, String, V.Term>}:
+def step2_fail_l(e: String, rb: Result<&2, &2, String, V.Term>, f: V.Term -> V.Term -> V.Term) -> {V.step2(Fail{e}, rb, f) == Fail{e} : Result<&2, &2, String, V.Term>}:
   match rb:
     case Fail{_}:
       {==}
     case Done{_}:
       {==}
-
-def Laws.unfold_rejects_remint_in_par(nm, b, env):
-  match env:
-    case V.Env{bs, idx}:
-      +e = V.env_add(nm, V.mk_bot(V.NTop{}), V.Env{bs, idx})
-      +idx2 = V.trie_insert(12n, V.term_hash(V.mk_bot(V.NTop{})), V.Entry{nm, V.mk_bot(V.NTop{})}, idx)
-      sr = Equal.sym(
-        Result<&2, &2, String, V.Term>,
-        V.unfold(P.Bot{P.Top{}}, e),
-        Fail{"reminted " ++ nm},
-        Laws.unfold_rejects_remint_bot(nm, V.Env{bs, idx}))
-      %sr : {V.step2(_, V.unfold(b, e), idx2, ta => tb => V.mk_par(ta, tb)) == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
-      step2_fail_l("reminted " ++ nm, V.unfold(b, e), idx2, ta => tb => V.mk_par(ta, tb))
-
-def Laws.unfold_rejects_remint_in_seq(nm, b, env):
-  match env:
-    case V.Env{bs, idx}:
-      +e = V.env_add(nm, V.mk_bot(V.NTop{}), V.Env{bs, idx})
-      +idx2 = V.trie_insert(12n, V.term_hash(V.mk_bot(V.NTop{})), V.Entry{nm, V.mk_bot(V.NTop{})}, idx)
-      sr = Equal.sym(
-        Result<&2, &2, String, V.Term>,
-        V.unfold(P.Bot{P.Top{}}, e),
-        Fail{"reminted " ++ nm},
-        Laws.unfold_rejects_remint_bot(nm, V.Env{bs, idx}))
-      %sr : {V.step2(_, V.unfold(b, e), idx2, ta => tb => V.mk_seq(ta, tb)) == Fail{"reminted " ++ nm} : Result<&2, &2, String, V.Term>}
-      step2_fail_l("reminted " ++ nm, V.unfold(b, e), idx2, ta => tb => V.mk_seq(ta, tb))
 
 def Laws.fold_unbound_atom_fails(s):
   {==}
@@ -176,48 +126,48 @@ def Laws.fold_unbound_atom_fails(s):
 def Laws.fold_seq_unbound_fails(x, b):
   sn = Equal.sym(
     Result<&2, &2, String, V.Term>,
-    V.step2(Fail{"unbound " ++ x}, V.unfold(b, V.empty_env()), V.TEmpty{}, ta => tb => V.mk_seq(ta, tb)),
+    V.step2(Fail{"unbound " ++ x}, V.unfold(b, V.empty_env()), ta => tb => V.mk_seq(ta, tb)),
     Fail{"unbound " ++ x},
-    step2_fail_l("unbound " ++ x, V.unfold(b, V.empty_env()), V.TEmpty{}, ta => tb => V.mk_seq(ta, tb)))
+    step2_fail_l("unbound " ++ x, V.unfold(b, V.empty_env()), ta => tb => V.mk_seq(ta, tb)))
   %sn : {V.fold.fin(_) == None{} : Maybe<&2, V.Gen>}
   {==}
 
 def Laws.fold_par_unbound_fails(x, b):
   sn = Equal.sym(
     Result<&2, &2, String, V.Term>,
-    V.step2(Fail{"unbound " ++ x}, V.unfold(b, V.empty_env()), V.TEmpty{}, ta => tb => V.mk_par(ta, tb)),
+    V.step2(Fail{"unbound " ++ x}, V.unfold(b, V.empty_env()), ta => tb => V.mk_par(ta, tb)),
     Fail{"unbound " ++ x},
-    step2_fail_l("unbound " ++ x, V.unfold(b, V.empty_env()), V.TEmpty{}, ta => tb => V.mk_par(ta, tb)))
+    step2_fail_l("unbound " ++ x, V.unfold(b, V.empty_env()), ta => tb => V.mk_par(ta, tb)))
   %sn : {V.fold.fin(_) == None{} : Maybe<&2, V.Gen>}
   {==}
 
-def Laws.unfold_closed_six_sound(t):
+def Laws.unfold_closed_six_sound(t, env):
   match t:
     case Laws.STop{}:
       {==}
     case Laws.SBot{+a}:
-      ih = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(a), V.empty_env()), Done{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a))
-      %ih : {V.step1(_, V.TEmpty{}, x => V.bot_norm(x)) == Done{V.bot_norm(Laws.six_to_term(a))} : Result<&2, &2, String, V.Term>}
+      ih = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(a), env), Done{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a, env))
+      %ih : {V.step1(_, x => V.bot_norm(x)) == Done{V.bot_norm(Laws.six_to_term(a))} : Result<&2, &2, String, V.Term>}
       {==}
     case Laws.SLift{+a}:
-      ih = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(a), V.empty_env()), Done{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a))
-      %ih : {V.step1(_, V.TEmpty{}, x => V.mk_lift(x)) == Done{V.mk_lift(Laws.six_to_term(a))} : Result<&2, &2, String, V.Term>}
+      ih = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(a), env), Done{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a, env))
+      %ih : {V.step1(_, x => V.mk_lift(x)) == Done{V.mk_lift(Laws.six_to_term(a))} : Result<&2, &2, String, V.Term>}
       {==}
     case Laws.SSeal{+a}:
-      ih = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(a), V.empty_env()), Done{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a))
-      %ih : {V.step1(_, V.TEmpty{}, x => V.mk_seal(x)) == Done{V.mk_seal(Laws.six_to_term(a))} : Result<&2, &2, String, V.Term>}
+      ih = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(a), env), Done{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a, env))
+      %ih : {V.step1(_, x => V.mk_seal(x)) == Done{V.mk_seal(Laws.six_to_term(a))} : Result<&2, &2, String, V.Term>}
       {==}
     case Laws.SPar{+a, +b}:
-      iha = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(a), V.empty_env()), Done{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a))
-      ihb = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(b), V.empty_env()), Done{Laws.six_to_term(b)}, Laws.unfold_closed_six_sound(b))
-      %iha : {V.step2(_, V.unfold(Laws.six_to_expr(b), V.empty_env()), V.TEmpty{}, ta => tb => V.mk_par(ta, tb)) == Done{V.mk_par(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
-      %ihb : {V.step2(Done{Laws.six_to_term(a)}, _, V.TEmpty{}, ta => tb => V.mk_par(ta, tb)) == Done{V.mk_par(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
+      iha = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(a), env), Done{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a, env))
+      ihb = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(b), env), Done{Laws.six_to_term(b)}, Laws.unfold_closed_six_sound(b, env))
+      %iha : {V.step2(_, V.unfold(Laws.six_to_expr(b), env), ta => tb => V.mk_par(ta, tb)) == Done{V.mk_par(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
+      %ihb : {V.step2(Done{Laws.six_to_term(a)}, _, ta => tb => V.mk_par(ta, tb)) == Done{V.mk_par(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
       {==}
     case Laws.SSeq{+a, +b}:
-      iha = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(a), V.empty_env()), Done{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a))
-      ihb = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(b), V.empty_env()), Done{Laws.six_to_term(b)}, Laws.unfold_closed_six_sound(b))
-      %iha : {V.step2(_, V.unfold(Laws.six_to_expr(b), V.empty_env()), V.TEmpty{}, ta => tb => V.mk_seq(ta, tb)) == Done{V.mk_seq(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
-      %ihb : {V.step2(Done{Laws.six_to_term(a)}, _, V.TEmpty{}, ta => tb => V.mk_seq(ta, tb)) == Done{V.mk_seq(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
+      iha = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(a), env), Done{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a, env))
+      ihb = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(b), env), Done{Laws.six_to_term(b)}, Laws.unfold_closed_six_sound(b, env))
+      %iha : {V.step2(_, V.unfold(Laws.six_to_expr(b), env), ta => tb => V.mk_seq(ta, tb)) == Done{V.mk_seq(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
+      %ihb : {V.step2(Done{Laws.six_to_term(a)}, _, ta => tb => V.mk_seq(ta, tb)) == Done{V.mk_seq(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
       {==}
 
 def Laws.fold_decls_empty(env):
@@ -229,8 +179,8 @@ def Laws.fold_decl_step_dup_fails(t, nm, body, env):
 def Laws.verify_empty_module(rel, imps):
   {==}
 
-def Laws.parse_then_unfold_closed_six(t):
+def Laws.parse_then_unfold_closed_six(t, env):
   +e = Laws.six_to_expr(t)
   sp = Equal.sym(Maybe<(P.Expr & List<&2, P.Tok>)>, P.parse_one(P.encode_toks(e)), Some{(e, Nil{})}, PLaws.parse_encode_roundtrip(e))
-  %sp : {Laws.unfold_parsed(_, V.empty_env()) == Done{Laws.six_to_term(t)} : Result<&2, &2, String, V.Term>}
-  Laws.unfold_closed_six_sound(t)
+  %sp : {Laws.unfold_parsed(_, env) == Done{Laws.six_to_term(t)} : Result<&2, &2, String, V.Term>}
+  Laws.unfold_closed_six_sound(t, env)
