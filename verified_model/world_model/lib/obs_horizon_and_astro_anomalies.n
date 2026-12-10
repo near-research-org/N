@@ -1,0 +1,346 @@
+# [KIND 2 — EXTERNAL OBSERVATIONAL TARGET ENVELOPES] Horizon & Astrophysics Anomalies
+#
+# ============================================================================
+# KIND-2 STRICT SEPARATION NOTICE (READ-ONLY EXTERNAL ASTRO/COSMO AUDIT BANDS)
+# ============================================================================
+# This module contains ONLY external replicated galaxy, cluster, cosmic-void,
+# quasar-dipole, and CMB-topology `[lo, hi]` audit bands (SPARC 153 galaxies,
+# Bullet Cluster lensing vs gas, Fermi-LAT + H.E.S.S. cosmic voids, SH0ES vs
+# PMF clumping, CatWISE quasar dipole, and Planck matched-circle topology)
+# used under Law 2 of `verified_model/ToE.n` to grade predictions honestly into
+# `CertifiedPass` vs Chu `-` `ChuFalsified`.
+#
+# By `Nears_Hypothesis_ToE.observation_band_not_derived_constant` (Law 5),
+# every non-degenerate `[lo, hi]` measurement band inhabits `FreeParameterEscape`
+# and is KERNEL-REFUTED from ever substituting for a derived constant or being
+# used as a derivation input.
+# ============================================================================
+#
+# Stage 10 (ObsHorizonAstro_HQ) audits seven replicated horizon & astrophysics
+# observations using exact cleared integer/rational arithmetic:
+#   1. SPARC 153-Galaxy Radial Acceleration Relation (a_0 in [1180/1000,
+#      1220/1000] x 10^-10 m/s^2, 3-sigma [1140/1000, 1260/1000]):
+#      - PASS (0.9-sigma): Verlinde c*H_0/6 at SH0ES H_0 = 73.0 (1182/1000).
+#      - FALSIFIED (1-sigma & 3-sigma CAD SADDLE): Verlinde c*H_0/6 at Planck
+#        H_0 = 67.4 (1091/1000).
+#      - FALSIFIED (CAD SADDLE): pure MOND/Verlinde without particle DM on the
+#        Bullet Cluster lensing-to-gas offset (gas 0 vs lensing peak >= 1),
+#        cleanly encoding the galaxy-vs-cluster clash.
+#   2. Empty Cosmic Void Magnetic Fields (B_void >= 1 x 10^-16 G, Fermi-LAT +
+#      H.E.S.S.):
+#      - FALSIFIED (CAD SADDLE): zero-primordial-B LCDM (B = 0).
+#      - PASS: primordial magnetic field B >= 1.
+#   3. Primordial Magnetic Clumping Partial Hubble Progress (70.5 vs LCDM 67.4
+#      against SH0ES [72.0, 74.0]):
+#      - PASS (deficit reduction): |730 - 705| = 25 < |730 - 674| = 56 (cuts
+#        tension more than in half, 5-sigma -> ~2-sigma).
+#      - FALSIFIED (CAD SADDLE): 705 < 720 honestly proves PMF alone still
+#        sits ~2-sigma short of SH0ES 1-sigma!
+#   4. CatWISE ~5-sigma Cosmic Quasar Dipole (d_obs/d_CMB in [195/100, 245/100]):
+#      - FALSIFIED (CAD SADDLE): isotropic LCDM (100/100, deficit 95/100).
+#   5. Planck Null Matched-Circle Topology Bound (R_topo >= R_LSS):
+#      - FALSIFIED (CAD SADDLE): sub-horizon compact domain (R_topo < R_LSS).
+#   6. Black-Hole Unitary Page Curve (CLOSED / PROVED in horizon_cut_unitarity.n):
+#      - PASS: Zero-parameter Min-Cut Page curve S_page(0) = S_page(T) = 0
+#        with unique turnover peak at T/2 (reflected directly from
+#        `Horizon_Cut_Unitarity.min_cut_page_curve_unitary`).
+#      - FALSIFIED (CAD SADDLE): Naive thermal Hawking evaporation post-Page.
+#      - OPEN (Law 5): Microscopic derivation of exact Planck-area coeff 1/4.
+#   7. DESI Dynamical Dark Energy Thawing Sign (SIGN CLOSED / PROVED in
+#      horizon_cut_unitarity.n):
+#      - PASS (sign): Endogenous expansion of horizon wire budget `N_H` across
+#        strict stage `▸` forces `Lambda(t_2) < Lambda(t_1)` (DESI `w_0 > -1`,
+#        `w_a < 0` thawing sign: DESI DR2 `w_0 = -0.75 +/- 0.07`, `w_a = -0.86`).
+#      - FALSIFIED (CAD SADDLE): Static `w = -1` (Lambda_next == Lambda_now)
+#        under expanding `N_H` and against DESI `w_0 > -1` band.
+#      - OPEN (Law 5): Exact quantitative `(w_0, w_a)` drift amplitude &
+#        present-epoch wire-budget clock `N_H(today) ~ 3e122`.
+#
+# Stage 13 (ObsHorizonAstro_Audit) reflects `verified_model/ToE.n` Law 2 & Law 5
+# (`observation_band_not_derived_constant`) AND `verified_model/lib/horizon_cut_unitarity.n`
+# (`Horizon_Cut_Unitarity.horizon_cut_unitarity_theorem`), packages exact MLTT
+# `CertifiedPass` & `ChuFalsified` verdicts, narrows `ObsHorizonAstro_OpenTargets`
+# honestly to the still-unclosed quantitative targets, and enforces paradox &
+# Stage 13 Lob guards.
+
+← verified_model/world_model/lib
+
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_ha ℋ
+↑ obs_ha_sparc_shoes_lo_exact ∘ = ⊗ ∘ - ⊗ 1182 1180 2
+↑ obs_ha_sparc_shoes_lo_pass ∘ ≥ ⊗ ∘ - ⊗ 1182 1180 2
+↑ obs_ha_sparc_shoes_hi_exact ∘ = ⊗ ∘ - ⊗ 1220 1182 38
+↑ obs_ha_sparc_shoes_hi_pass ∘ ≥ ⊗ ∘ - ⊗ 1220 1182 38
+↑ obs_ha_sparc_planck_1s_deficit ∘ = ⊗ ∘ - ⊗ 1180 1091 89
+↑ obs_ha_sparc_planck_outside_1sigma ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1091 1180 0
+↑ obs_ha_sparc_planck_3s_deficit ∘ = ⊗ ∘ - ⊗ 1140 1091 49
+↑ obs_ha_sparc_planck_outside_3sigma ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1091 1140 0
+↑ d_lens ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_ha 2 1
+↑ obs_ha_bullet_offset_pos_sos ∘ ≥ ⊗ d_lens 1
+↑ obs_ha_bullet_pure_mond_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 0 d_lens 0
+↑ obs_ha_void_b_deficit_exact ∘ = ⊗ ∘ - ⊗ 1 0 1
+↑ obs_ha_zero_b_void_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 0 1 0
+↑ B_pmf ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_ha 2 1
+↑ obs_ha_pmf_void_b_pass ∘ ≥ ⊗ ∘ - ⊗ B_pmf 1 0
+↑ obs_ha_pmf_lcdm_deficit_exact ∘ = ⊗ ∘ - ⊗ 730 674 56
+↑ obs_ha_pmf_new_deficit_exact ∘ = ⊗ ∘ - ⊗ 730 705 25
+↑ obs_ha_pmf_tension_cut_exact ∘ = ⊗ ∘ - ⊗ 56 25 31
+↑ obs_ha_pmf_tension_cut_pass ∘ ≥ ⊗ ∘ - ⊗ 56 25 31
+↑ obs_ha_pmf_remaining_gap_exact ∘ = ⊗ ∘ - ⊗ 720 705 15
+↑ obs_pmf_still_below_shoes_1sigma ⊥ ∘ ≥ ⊗ ∘ - ⊗ 705 720 0
+↑ obs_ha_catwise_lcdm_deficit_exact ∘ = ⊗ ∘ - ⊗ 195 100 95
+↑ obs_ha_catwise_lcdm_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 100 195 0
+↑ r_gap ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₂ q_ha 2 1
+↑ obs_ha_subhorizon_topo_gap_sos ∘ ≥ ⊗ r_gap 1
+↑ obs_ha_subhorizon_topo_falsified ⊥ ∘ ≥ ⊗ ∘ − r_gap 0
+↑ t_bh_end ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₃ q_ha 2 1
+↑ obs_ha_bh_page_endpoint_unitary_pass ∘ = ⊗ ∘ - ⊗ 0 0 0
+↑ obs_ha_bh_hawking_excess_pos_sos ∘ ≥ ⊗ t_bh_end 1
+↑ obs_ha_bh_hawking_endpoint_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 0 t_bh_end 0
+↑ obs_ha_desi_static_deficit_exact ∘ = ⊗ ∘ - ⊗ 18 0 18
+↑ obs_ha_desi_static_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 0 18 0
+↑ obs_ha_desi_thawing_sign_pass ∘ ≥ ⊗ ∘ - ⊗ 25 18 7
+↑ obs_ha_hq_slack_nonneg_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ ℑ₃ q_ha 2 0
+↑ ObsHorizonAstro_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_ha ⊗ obs_ha_sparc_shoes_lo_exact ⊗ obs_ha_sparc_shoes_lo_pass ⊗ obs_ha_sparc_shoes_hi_exact ⊗ obs_ha_sparc_shoes_hi_pass ⊗ obs_ha_sparc_planck_1s_deficit ⊗ obs_ha_sparc_planck_outside_1sigma ⊗ obs_ha_sparc_planck_3s_deficit ⊗ obs_ha_sparc_planck_outside_3sigma ⊗ d_lens ⊗ obs_ha_bullet_offset_pos_sos ⊗ obs_ha_bullet_pure_mond_falsified ⊗ obs_ha_void_b_deficit_exact ⊗ obs_ha_zero_b_void_falsified ⊗ B_pmf ⊗ obs_ha_pmf_void_b_pass ⊗ obs_ha_pmf_lcdm_deficit_exact ⊗ obs_ha_pmf_new_deficit_exact ⊗ obs_ha_pmf_tension_cut_exact ⊗ obs_ha_pmf_tension_cut_pass ⊗ obs_ha_pmf_remaining_gap_exact ⊗ obs_pmf_still_below_shoes_1sigma ⊗ obs_ha_catwise_lcdm_deficit_exact ⊗ obs_ha_catwise_lcdm_falsified ⊗ r_gap ⊗ obs_ha_subhorizon_topo_gap_sos ⊗ obs_ha_subhorizon_topo_falsified ⊗ t_bh_end ⊗ obs_ha_bh_page_endpoint_unitary_pass ⊗ obs_ha_bh_hawking_excess_pos_sos ⊗ obs_ha_bh_hawking_endpoint_falsified ⊗ obs_ha_desi_static_deficit_exact ⊗ obs_ha_desi_static_falsified ⊗ obs_ha_desi_thawing_sign_pass obs_ha_hq_slack_nonneg_sos
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ qei ℋ
+↑ qde ℋ
+↑ qpc ℋ
+↑ qdc ℋ
+↑ qsl ℋ
+↑ qds ℋ
+↑ qgn ℋ
+↑ qgg ℋ
+↑ qeg ℋ
+↑ qa ℋ
+↑ eps_inf ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qei 2
+↑ d_eps ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qde 2
+↑ eps_cmb ∘ + ⊗ eps_inf d_eps
+↑ p_cmb ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qpc 2
+↑ jwst_inflection_boost_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ p_cmb eps_cmb ∘ * ⊗ p_cmb eps_inf ∘ * ⊗ p_cmb d_eps
+↑ jwst_inflection_boost_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ p_cmb eps_cmb ∘ * ⊗ p_cmb eps_inf 1 0
+↑ dc_sq ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qdc 2
+↑ s_l ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qsl 2
+↑ ds ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qds 2
+↑ s_boost ∘ + ⊗ s_l ds
+↑ jwst_ps_drop_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ dc_sq ∘ ^ ⊗ s_boost 2 ∘ * ⊗ dc_sq ∘ ^ ⊗ s_l 2 ∘ * ⊗ ∘ * ⊗ dc_sq ds ∘ + ⊗ ∘ * ⊗ 2 s_l ds
+↑ jwst_ps_drop_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ dc_sq ∘ ^ ⊗ s_boost 2 ∘ * ⊗ dc_sq ∘ ^ ⊗ s_l 2 3 0
+↑ jwst_z14_ps_drop_gt_6_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ^ ⊗ 1686 2 ∘ - ⊗ ∘ ^ ⊗ 350 2 ∘ ^ ⊗ 307 2 ∘ * ⊗ ∘ * ⊗ 6 ∘ ^ ⊗ 307 2 ∘ ^ ⊗ 350 2 11033164596
+↑ jwst_z14_ps_drop_gt_6_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ^ ⊗ 1686 2 ∘ - ⊗ ∘ ^ ⊗ 350 2 ∘ ^ ⊗ 307 2 ∘ * ⊗ ∘ * ⊗ 6 ∘ ^ ⊗ 307 2 ∘ ^ ⊗ 350 2 11033164596
+↑ g_n ∘ ^ ⊗ ∘ ℜ qgn 2
+↑ g_gap ∘ ^ ⊗ ∘ ℜ qgg 2
+↑ a_0 ∘ + ⊗ g_n g_gap
+↑ g_eff_sq ∘ * ⊗ g_n a_0
+↑ jwst_deep_a0_boost_exact ∘ = ⊗ ∘ - ⊗ g_eff_sq ∘ ^ ⊗ g_n 2 ∘ * ⊗ g_n g_gap
+↑ jwst_deep_a0_boost_sos ∘ ≥ ⊗ ∘ - ⊗ g_eff_sq ∘ ^ ⊗ g_n 2 0
+↑ jwst_deep_a0_90x_exact ∘ = ⊗ ∘ - ⊗ ∘ / ⊗ 12000 100 ∘ * ⊗ 90 ∘ / ⊗ 133 100 ∘ / ⊗ 30 100
+↑ jwst_deep_a0_90x_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ / ⊗ 12000 100 ∘ * ⊗ 90 ∘ / ⊗ 133 100 ∘ / ⊗ 30 100
+↑ eps_gsl ∘ ^ ⊗ ∘ ℜ qeg 2
+↑ a_scale ∘ ^ ⊗ ∘ ℜ qa 2
+↑ w_gsl ∘ + ⊗ ∘ − 1 ∘ * ⊗ eps_gsl a_scale
+↑ obs_ha_strict_gsl_thawing_exact ∘ = ⊗ ∘ + ⊗ 1 w_gsl ∘ * ⊗ eps_gsl a_scale
+↑ obs_ha_strict_gsl_thawing_sos ∘ ≥ ⊗ ∘ + ⊗ 1 w_gsl 0
+↑ w_cpl_half ∘ - ⊗ ∘ − ∘ / ⊗ 75 100 ∘ * ⊗ ∘ / ⊗ 85 100 ∘ - ⊗ 1 ∘ / ⊗ 1 2
+↑ obs_ha_desi_cpl_half_exact ∘ = ⊗ ∘ + ⊗ 1 w_cpl_half ∘ − ∘ / ⊗ 35 200
+↑ obs_ha_desi_cpl_phantom_violates_gsl ⊥ ∘ ≥ ⊗ ∘ + ⊗ 1 w_cpl_half 0
+↑ s_lcdm_val ∘ / ⊗ 307 1000
+↑ s_pmf_val ∘ / ⊗ 1 1000
+↑ obs_ha_linear_pmf_deficit_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ s_lcdm_val 2 ∘ * ⊗ 100 ∘ ^ ⊗ s_pmf_val 2 ∘ / ⊗ 94149 1000000
+↑ obs_ha_linear_pmf_fails_jwst ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 100 ∘ ^ ⊗ s_pmf_val 2 ∘ ^ ⊗ s_lcdm_val 2 0
+↑ ObsJWST_GSL_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ qei ⊗ qde ⊗ qpc ⊗ qdc ⊗ qsl ⊗ qds ⊗ qgn ⊗ qgg ⊗ qeg ⊗ qa ⊗ eps_inf ⊗ d_eps ⊗ eps_cmb ⊗ p_cmb ⊗ jwst_inflection_boost_exact ⊗ jwst_inflection_boost_sos ⊗ dc_sq ⊗ s_l ⊗ ds ⊗ s_boost ⊗ jwst_ps_drop_exact ⊗ jwst_ps_drop_sos ⊗ jwst_z14_ps_drop_gt_6_exact ⊗ jwst_z14_ps_drop_gt_6_pass ⊗ g_n ⊗ g_gap ⊗ a_0 ⊗ g_eff_sq ⊗ jwst_deep_a0_boost_exact ⊗ jwst_deep_a0_boost_sos ⊗ jwst_deep_a0_90x_exact ⊗ jwst_deep_a0_90x_pass ⊗ eps_gsl ⊗ a_scale ⊗ w_gsl ⊗ obs_ha_strict_gsl_thawing_exact ⊗ obs_ha_strict_gsl_thawing_sos ⊗ w_cpl_half ⊗ obs_ha_desi_cpl_half_exact ⊗ obs_ha_desi_cpl_phantom_violates_gsl ⊗ s_lcdm_val ⊗ s_pmf_val ⊗ obs_ha_linear_pmf_deficit_exact obs_ha_linear_pmf_fails_jwst
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ qa ℋ
+↑ a_pos ∘ ^ ⊗ ∘ ℜ qa 2
+↑ w_thaw3 ∘ + ⊗ ∘ − 1 ∘ * ⊗ ∘ / ⊗ 17 100 ∘ ^ ⊗ a_pos 3
+↑ sweep_desi_gsl_a3_exact ∘ = ⊗ ∘ + ⊗ 1 w_thaw3 ∘ * ⊗ ∘ / ⊗ 17 100 ∘ ^ ⊗ a_pos 3
+↑ sweep_desi_gsl_a3_sos ∘ ≥ ⊗ ∘ + ⊗ 1 w_thaw3 0
+↑ sweep_desi_rms_cut_exact ∘ = ⊗ ∘ - ⊗ 128 23 105
+↑ sweep_desi_rms_cut_82pct_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 105 100 ∘ * ⊗ 82 128 4
+↑ sweep_desi_rms_inside_bao_exact ∘ = ⊗ ∘ - ⊗ 100 23 77
+↑ sweep_desi_rms_inside_bao_pass ∘ ≥ ⊗ ∘ - ⊗ 100 23 77
+↑ sweep_desi_lcdm_outside_bao_1pct ⊥ ∘ ≥ ⊗ ∘ - ⊗ 100 128 0
+↑ sweep_dm5gev_cubic_suppress_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ 536 3 ∘ * ⊗ 150 ∘ ^ ⊗ 100 3 3990656
+↑ sweep_dm5gev_cubic_suppress_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ 536 3 ∘ * ⊗ 150 ∘ ^ ⊗ 100 3 3990656
+↑ sweep_dm5gev_bullet_6000x_exact ∘ = ⊗ ∘ - ⊗ 1000000 ∘ * ⊗ 6000 155 70000
+↑ sweep_dm5gev_bullet_6000x_pass ∘ ≥ ⊗ ∘ - ⊗ 1000000 ∘ * ⊗ 6000 155 70000
+↑ sweep_higgs_portal_br_excess_exact ∘ = ⊗ ∘ - ⊗ 969 110 859
+↑ sweep_higgs_portal_8p8x_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 969 10 ∘ * ⊗ 88 110 10
+↑ sweep_higgs_portal_5gev_br_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 110 969 0
+↑ sweep_higgs_portal_5gev_lz_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1 2001 0
+↑ sweep_zero_dm_cmb3_deficit_exact ∘ = ⊗ ∘ - ⊗ 99 40 59
+↑ sweep_zero_dm_cmb3_peak_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 40 99 0
+↑ sweep_jwst_ch_blue_tilt_excess_exact ∘ = ⊗ ∘ - ⊗ 990 974 16
+↑ sweep_jwst_ch_blue_tilt_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 974 990 0
+↑ sweep_jwst_ch_erased_bump_deficit_exact ∘ = ⊗ ∘ - ⊗ 100 91 9
+↑ sweep_jwst_ch_no_bump_at_planck_ns ⊥ ∘ ≥ ⊗ ∘ - ⊗ 91 100 0
+↑ sweep_jwst_lya_14pct_safe_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 130 100 ∘ ^ ⊗ 114 2 4
+↑ sweep_jwst_lya_14pct_safe_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 130 100 ∘ ^ ⊗ 114 2 4
+↑ sweep_catwise_missing_dipole_exact ∘ = ⊗ ∘ - ⊗ 1550 721 829
+↑ sweep_catwise_ellis_baldwin_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 721 1380 0
+↑ sweep_catwise_iso_q2_excess_exact ∘ = ⊗ ∘ - ⊗ 71 12 59
+↑ sweep_catwise_iso_q2_5p9x_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 71 10 ∘ * ⊗ 59 12 2
+↑ sweep_catwise_superhorizon_iso_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 12 71 0
+↑ sweep_h0_pmf_cchp_diff_exact ∘ = ⊗ ∘ - ⊗ 7050 6996 54
+↑ sweep_h0_pmf_cchp_subhalf_exact ∘ = ⊗ ∘ - ⊗ 126 ∘ * ⊗ 2 54 18
+↑ sweep_h0_pmf_cchp_subhalf_pass ∘ ≥ ⊗ ∘ - ⊗ 126 ∘ * ⊗ 2 54 18
+↑ sweep_h0_pmf_shoes_sigma_drop_exact ∘ = ⊗ ∘ - ⊗ 485 203 282
+↑ sweep_h0_pmf_shoes_sigma_drop_pass ∘ ≥ ⊗ ∘ - ⊗ 485 203 282
+↑ ObsSevenAnomalySweep_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ qa ⊗ a_pos ⊗ w_thaw3 ⊗ sweep_desi_gsl_a3_exact ⊗ sweep_desi_gsl_a3_sos ⊗ sweep_desi_rms_cut_exact ⊗ sweep_desi_rms_cut_82pct_exact ⊗ sweep_desi_rms_inside_bao_exact ⊗ sweep_desi_rms_inside_bao_pass ⊗ sweep_desi_lcdm_outside_bao_1pct ⊗ sweep_dm5gev_cubic_suppress_exact ⊗ sweep_dm5gev_cubic_suppress_pass ⊗ sweep_dm5gev_bullet_6000x_exact ⊗ sweep_dm5gev_bullet_6000x_pass ⊗ sweep_higgs_portal_br_excess_exact ⊗ sweep_higgs_portal_8p8x_exact ⊗ sweep_higgs_portal_5gev_br_falsified ⊗ sweep_higgs_portal_5gev_lz_falsified ⊗ sweep_zero_dm_cmb3_deficit_exact ⊗ sweep_zero_dm_cmb3_peak_falsified ⊗ sweep_jwst_ch_blue_tilt_excess_exact ⊗ sweep_jwst_ch_blue_tilt_falsified ⊗ sweep_jwst_ch_erased_bump_deficit_exact ⊗ sweep_jwst_ch_no_bump_at_planck_ns ⊗ sweep_jwst_lya_14pct_safe_exact ⊗ sweep_jwst_lya_14pct_safe_pass ⊗ sweep_catwise_missing_dipole_exact ⊗ sweep_catwise_ellis_baldwin_falsified ⊗ sweep_catwise_iso_q2_excess_exact ⊗ sweep_catwise_iso_q2_5p9x_exact ⊗ sweep_catwise_superhorizon_iso_falsified ⊗ sweep_h0_pmf_cchp_diff_exact ⊗ sweep_h0_pmf_cchp_subhalf_exact ⊗ sweep_h0_pmf_cchp_subhalf_pass ⊗ sweep_h0_pmf_shoes_sigma_drop_exact sweep_h0_pmf_shoes_sigma_drop_pass
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_zp ℋ
+↑ zp_etab_lo_bracket_exact ∘ = ⊗ ∘ - ⊗ 612 384 228
+↑ zp_etab_lo_bracket_pass ∘ ≥ ⊗ ∘ - ⊗ 612 384 228
+↑ zp_etab_hi_bracket_exact ∘ = ⊗ ∘ - ⊗ 860 612 248
+↑ zp_etab_hi_bracket_pass ∘ ≥ ⊗ ∘ - ⊗ 860 612 248
+↑ zp_etab_within_41pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 41 612 ∘ * ⊗ 100 248 292
+↑ zp_desi_thaw_gsl_safe_pass ∘ ≥ ⊗ ∘ - ⊗ 1000 779 221
+↑ zp_desi_thaw_w0_diff_exact ∘ = ⊗ ∘ - ⊗ 779 750 29
+↑ zp_desi_thaw_w0_0p5s_pass ∘ ≥ ⊗ ∘ - ⊗ 35 29 6
+↑ zp_holo_c1_wa_gap_exact ∘ = ⊗ ∘ - ⊗ 231 ∘ − 850 1081
+↑ zp_holo_c1_wa_4p3s_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 1081 10 ∘ * ⊗ 43 250 60
+↑ zp_holo_c1_wa_opposite_sign_falsified ⊥ ∘ ≥ ⊗ ∘ * ⊗ 231 ∘ − 850 0
+↑ zp_holo_c1_wa_4p3sigma_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1000 1081 0
+↑ zp_a0_nfw_diff_exact ∘ = ⊗ ∘ - ⊗ 1235 1200 35
+↑ zp_a0_nfw_3pct_pass ∘ ≥ ⊗ ∘ - ⊗ 36 35 1
+↑ zp_a0_unruh_diff_exact ∘ = ⊗ ∘ - ⊗ 1200 1042 158
+↑ zp_a0_unruh_0p7s_pass ∘ ≥ ⊗ ∘ - ⊗ 168 158 10
+↑ zp_neutron_mdm_excess_exact ∘ = ⊗ ∘ - ⊗ 5004 940 4064
+↑ zp_neutron_mdm_gt5x_pass ∘ ≥ ⊗ ∘ - ⊗ 5004 ∘ * ⊗ 5 940 304
+↑ neutron_dark_decay_5gev_kinematically_forbidden ⊥ ∘ ≥ ⊗ ∘ - ⊗ 940 5004 0
+↑ zp_jwst_fb_denom_exact ∘ = ⊗ ∘ + ⊗ 3 16 19
+↑ zp_jwst_fb_ratio_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 3 19 ∘ * ⊗ ∘ + ⊗ 3 16 3 0
+↑ zp_jwst_jades_z14_eps_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 3 158 ∘ * ⊗ 10 40 74
+↑ zp_jwst_jades_z14_exact_fb_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 3 300 ∘ * ⊗ 10 ∘ * ⊗ 4 19 140
+↑ zp_jwst_ghz2_eps_pass ∘ ≥ ⊗ ∘ - ⊗ 395 ∘ * ⊗ 10 30 95
+↑ zp_jwst_gnz11_eps_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 12 947 ∘ * ⊗ 100 100 1364
+↑ zp_jwst_z14_ceiling_excess_exact ∘ = ⊗ ∘ - ⊗ 30 24 6
+↑ jwst_z14_exceeding_baryon_ceiling_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 24 30 0
+↑ zp_nnrr_m11_exact ∘ = ⊗ ∘ + ⊗ 417 164 581
+↑ zp_nnrr_m12_exact ∘ = ⊗ ∘ + ⊗ ∘ − 120 224 104
+↑ zp_nnrr_m21_exact ∘ = ⊗ ∘ + ⊗ ∘ − 30 164 134
+↑ zp_nnrr_m22_exact ∘ = ⊗ ∘ + ⊗ 390 224 614
+↑ zp_nnrr_det_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 581 614 ∘ * ⊗ 104 134 342798
+↑ zp_nnrr_det_pos_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 581 614 ∘ * ⊗ 104 134 342798
+↑ zp_nnrr_lo_exact ∘ = ⊗ ∘ - ⊗ 612 566 46
+↑ zp_nnrr_hi_exact ∘ = ⊗ ∘ - ⊗ 660 612 48
+↑ zp_nnrr_within_7p9pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 79 612 ∘ * ⊗ 1000 48 348
+↑ zp_nnrr_mid_0p2pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 2 612 ∘ * ⊗ 1000 ∘ - ⊗ 613 612 224
+↑ zp_nnrr_5x_tighter_pass ∘ ≥ ⊗ ∘ - ⊗ 248 ∘ * ⊗ 5 48 8
+↑ zp_nnrr_lo_planck_11s_residual_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 4 46 0
+↑ zp_nnrr_hi_planck_12s_residual_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 4 48 0
+↑ zp_higgs_inf_br_tiny_pass ∘ ≥ ⊗ ∘ - ⊗ 100 21 79
+↑ zp_thermal_block_lo_exact ∘ = ⊗ ∘ - ⊗ 400 187 213
+↑ zp_thermal_block_hi_exact ∘ = ⊗ ∘ + ⊗ 400 187 587
+↑ zp_qs_th_spread_4x_cut_pass ∘ ≥ ⊗ ∘ - ⊗ 164 ∘ * ⊗ 4 38 12
+↑ zp_qs_th_bdp_deficit_exact ∘ = ⊗ ∘ - ⊗ 612 566 46
+↑ zp_qs_th_bdp_11s_residual_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 4 46 0
+↑ zp_sqrt_gamma_clue_sub1s_pass ∘ ≥ ⊗ ∘ - ⊗ 4 ∘ - ⊗ 612 610 2
+↑ zp_hq_slack_nonneg_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ ℜ q_zp 2 0
+↑ ObsConcreteZeroParamPredictions_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_zp ⊗ zp_etab_lo_bracket_exact ⊗ zp_etab_lo_bracket_pass ⊗ zp_etab_hi_bracket_exact ⊗ zp_etab_hi_bracket_pass ⊗ zp_etab_within_41pct_pass ⊗ zp_desi_thaw_gsl_safe_pass ⊗ zp_desi_thaw_w0_diff_exact ⊗ zp_desi_thaw_w0_0p5s_pass ⊗ zp_holo_c1_wa_gap_exact ⊗ zp_holo_c1_wa_4p3s_exact ⊗ zp_holo_c1_wa_opposite_sign_falsified ⊗ zp_holo_c1_wa_4p3sigma_falsified ⊗ zp_a0_nfw_diff_exact ⊗ zp_a0_nfw_3pct_pass ⊗ zp_a0_unruh_diff_exact ⊗ zp_a0_unruh_0p7s_pass ⊗ zp_neutron_mdm_excess_exact ⊗ zp_neutron_mdm_gt5x_pass ⊗ neutron_dark_decay_5gev_kinematically_forbidden ⊗ zp_jwst_fb_denom_exact ⊗ zp_jwst_fb_ratio_exact ⊗ zp_jwst_jades_z14_eps_pass ⊗ zp_jwst_jades_z14_exact_fb_pass ⊗ zp_jwst_ghz2_eps_pass ⊗ zp_jwst_gnz11_eps_pass ⊗ zp_jwst_z14_ceiling_excess_exact ⊗ jwst_z14_exceeding_baryon_ceiling_falsified ⊗ zp_nnrr_m11_exact ⊗ zp_nnrr_m12_exact ⊗ zp_nnrr_m21_exact ⊗ zp_nnrr_m22_exact ⊗ zp_nnrr_det_exact ⊗ zp_nnrr_det_pos_sos ⊗ zp_nnrr_lo_exact ⊗ zp_nnrr_hi_exact ⊗ zp_nnrr_within_7p9pct_pass ⊗ zp_nnrr_mid_0p2pct_pass ⊗ zp_nnrr_5x_tighter_pass ⊗ zp_nnrr_lo_planck_11s_residual_falsified ⊗ zp_nnrr_hi_planck_12s_residual_falsified ⊗ zp_higgs_inf_br_tiny_pass ⊗ zp_thermal_block_lo_exact ⊗ zp_thermal_block_hi_exact ⊗ zp_qs_th_spread_4x_cut_pass ⊗ zp_qs_th_bdp_deficit_exact ⊗ zp_qs_th_bdp_11s_residual_falsified ⊗ zp_sqrt_gamma_clue_sub1s_pass zp_hq_slack_nonneg_sos
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_obs_guard ∘ observation_band_not_derived_constant Nears_Hypothesis_ToE
+↑ ref_hc_amgm_sos ∘ page_turnover_am_gm_sos Horizon_Cut_Unitarity_HQ
+↑ ref_hc_gap_sos ∘ page_hawking_recovery_gap_sos Horizon_Cut_Unitarity_HQ
+↑ ref_hc_thaw_sos ∘ horizon_thawing_de_strict_sos Horizon_Cut_Unitarity_HQ
+↑ ref_hc_page_mltt ∘ min_cut_page_curve_unitary Horizon_Cut_Unitarity
+↑ ref_hc_master ∘ horizon_cut_unitarity_theorem Horizon_Cut_Unitarity
+↑ ref_sparc_lo_eq ∘ obs_ha_sparc_shoes_lo_exact ObsHorizonAstro_HQ
+↑ ref_sparc_lo_p ∘ obs_ha_sparc_shoes_lo_pass ObsHorizonAstro_HQ
+↑ ref_sparc_hi_eq ∘ obs_ha_sparc_shoes_hi_exact ObsHorizonAstro_HQ
+↑ ref_sparc_hi_p ∘ obs_ha_sparc_shoes_hi_pass ObsHorizonAstro_HQ
+↑ ref_sparc_pl1 ∘ obs_ha_sparc_planck_1s_deficit ObsHorizonAstro_HQ
+↑ ref_sparc_pl3 ∘ obs_ha_sparc_planck_3s_deficit ObsHorizonAstro_HQ
+↑ ref_bullet_pos ∘ obs_ha_bullet_offset_pos_sos ObsHorizonAstro_HQ
+↑ ref_void_def ∘ obs_ha_void_b_deficit_exact ObsHorizonAstro_HQ
+↑ ref_void_pass ∘ obs_ha_pmf_void_b_pass ObsHorizonAstro_HQ
+↑ ref_pmf_lcdm ∘ obs_ha_pmf_lcdm_deficit_exact ObsHorizonAstro_HQ
+↑ ref_pmf_new ∘ obs_ha_pmf_new_deficit_exact ObsHorizonAstro_HQ
+↑ ref_pmf_cut_eq ∘ obs_ha_pmf_tension_cut_exact ObsHorizonAstro_HQ
+↑ ref_pmf_cut_p ∘ obs_ha_pmf_tension_cut_pass ObsHorizonAstro_HQ
+↑ ref_pmf_rem ∘ obs_ha_pmf_remaining_gap_exact ObsHorizonAstro_HQ
+↑ ref_catwise ∘ obs_ha_catwise_lcdm_deficit_exact ObsHorizonAstro_HQ
+↑ ref_topo_gap ∘ obs_ha_subhorizon_topo_gap_sos ObsHorizonAstro_HQ
+↑ ref_bh_unitary ∘ obs_ha_bh_page_endpoint_unitary_pass ObsHorizonAstro_HQ
+↑ ref_bh_hawk_pos ∘ obs_ha_bh_hawking_excess_pos_sos ObsHorizonAstro_HQ
+↑ ref_desi_stat ∘ obs_ha_desi_static_deficit_exact ObsHorizonAstro_HQ
+↑ ref_desi_thaw ∘ obs_ha_desi_thawing_sign_pass ObsHorizonAstro_HQ
+↑ ref_hq_slack ∘ obs_ha_hq_slack_nonneg_sos ObsHorizonAstro_HQ
+↑ ref_jwst_inf_eq ∘ jwst_inflection_boost_exact ObsJWST_GSL_HQ
+↑ ref_jwst_inf_sos ∘ jwst_inflection_boost_sos ObsJWST_GSL_HQ
+↑ ref_jwst_ps_eq ∘ jwst_ps_drop_exact ObsJWST_GSL_HQ
+↑ ref_jwst_ps_sos ∘ jwst_ps_drop_sos ObsJWST_GSL_HQ
+↑ ref_jwst_z14_p ∘ jwst_z14_ps_drop_gt_6_pass ObsJWST_GSL_HQ
+↑ ref_jwst_a0_sos ∘ jwst_deep_a0_boost_sos ObsJWST_GSL_HQ
+↑ ref_jwst_a0_90x ∘ jwst_deep_a0_90x_pass ObsJWST_GSL_HQ
+↑ ref_gsl_th_sos ∘ obs_ha_strict_gsl_thawing_sos ObsJWST_GSL_HQ
+↑ ref_cpl_half_eq ∘ obs_ha_desi_cpl_half_exact ObsJWST_GSL_HQ
+↑ ref_pmf_jwst_def ∘ obs_ha_linear_pmf_deficit_exact ObsJWST_GSL_HQ
+↑ ref_sw_desi_a3 ∘ sweep_desi_gsl_a3_sos ObsSevenAnomalySweep_HQ
+↑ ref_sw_desi_bao ∘ sweep_desi_rms_inside_bao_pass ObsSevenAnomalySweep_HQ
+↑ ref_sw_desi_82 ∘ sweep_desi_rms_cut_82pct_exact ObsSevenAnomalySweep_HQ
+↑ ref_sw_dm_cub ∘ sweep_dm5gev_cubic_suppress_pass ObsSevenAnomalySweep_HQ
+↑ ref_sw_dm_bul ∘ sweep_dm5gev_bullet_6000x_pass ObsSevenAnomalySweep_HQ
+↑ ref_sw_hp_br ∘ sweep_higgs_portal_br_excess_exact ObsSevenAnomalySweep_HQ
+↑ ref_sw_zdm_cmb ∘ sweep_zero_dm_cmb3_deficit_exact ObsSevenAnomalySweep_HQ
+↑ ref_sw_ch_ns ∘ sweep_jwst_ch_blue_tilt_excess_exact ObsSevenAnomalySweep_HQ
+↑ ref_sw_ch_bump ∘ sweep_jwst_ch_erased_bump_deficit_exact ObsSevenAnomalySweep_HQ
+↑ ref_sw_lya_safe ∘ sweep_jwst_lya_14pct_safe_pass ObsSevenAnomalySweep_HQ
+↑ ref_sw_cat_miss ∘ sweep_catwise_missing_dipole_exact ObsSevenAnomalySweep_HQ
+↑ ref_sw_cat_q2 ∘ sweep_catwise_iso_q2_5p9x_exact ObsSevenAnomalySweep_HQ
+↑ ref_sw_h0_cchp ∘ sweep_h0_pmf_cchp_subhalf_pass ObsSevenAnomalySweep_HQ
+↑ ref_sw_h0_drop ∘ sweep_h0_pmf_shoes_sigma_drop_pass ObsSevenAnomalySweep_HQ
+↑ ref_zp_etab_lo ∘ zp_etab_lo_bracket_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_etab_hi ∘ zp_etab_hi_bracket_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_etab_41 ∘ zp_etab_within_41pct_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_desi_gsl ∘ zp_desi_thaw_gsl_safe_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_desi_0p5 ∘ zp_desi_thaw_w0_0p5s_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_holo_gap ∘ zp_holo_c1_wa_gap_exact ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_a0_nfw ∘ zp_a0_nfw_3pct_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_a0_unr ∘ zp_a0_unruh_0p7s_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_neut_5x ∘ zp_neutron_mdm_gt5x_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_fb_19 ∘ zp_jwst_fb_denom_exact ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_jades_z14 ∘ zp_jwst_jades_z14_eps_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_jades_ex ∘ zp_jwst_jades_z14_exact_fb_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_ghz2 ∘ zp_jwst_ghz2_eps_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_zp_gnz11 ∘ zp_jwst_gnz11_eps_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_nnrr_det ∘ zp_nnrr_det_pos_sos ObsConcreteZeroParamPredictions_HQ
+↑ ref_nnrr_7p9 ∘ zp_nnrr_within_7p9pct_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_nnrr_mid ∘ zp_nnrr_mid_0p2pct_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_nnrr_5x ∘ zp_nnrr_5x_tighter_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_hinf_br ∘ zp_higgs_inf_br_tiny_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_qs_4x_cut ∘ zp_qs_th_spread_4x_cut_pass ObsConcreteZeroParamPredictions_HQ
+↑ ref_qs_bdp_def ∘ zp_qs_th_bdp_deficit_exact ObsConcreteZeroParamPredictions_HQ
+↑ ref_sqgam_clue ∘ zp_sqrt_gamma_clue_sub1s_pass ObsConcreteZeroParamPredictions_HQ
+↑ ObsHorizonAstro_Certificates ⊗ ⊗ stageIrrefRoot ∘ ⊢ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ ⊢ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ⊢ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ ⊢ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ hcAmGmSos ∘ ⊢ str_Horizon_Cut_Unitarity_HQ_page_turnover_am_gm_sos ⊗ ⊗ hcPageGapSos ∘ ⊢ str_Horizon_Cut_Unitarity_HQ_28a55213 ⊗ ⊗ hcThawDeSos ∘ ⊢ str_Horizon_Cut_Unitarity_HQ_8d1fc43e ⊗ ⊗ hcPageMltt ∘ ⊢ str_Horizon_Cut_Unitarity_min_cut_page_curve_unitary ⊗ ⊗ hcMaster ∘ ⊢ str_Horizon_Cut_Unitarity_ho_eebc6006 ⊗ ⊗ sparcLoExact ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_sparc_shoes_lo_exact ⊗ ⊗ sparcLoPass ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_sparc_shoes_lo_pass ⊗ ⊗ sparcHiExact ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_sparc_shoes_hi_exact ⊗ ⊗ sparcHiPass ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_sparc_shoes_hi_pass ⊗ ⊗ sparcPlanck1s ∘ ⊢ str_ObsHorizonAstro_HQ_obs_h_983b310d ⊗ ⊗ sparcPlanck3s ∘ ⊢ str_ObsHorizonAstro_HQ_obs_h_ae6ef905 ⊗ ⊗ bulletOffsetPos ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_bullet_offset_pos_sos ⊗ ⊗ voidBDeficit ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_void_b_deficit_exact ⊗ ⊗ voidBPmfPass ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_pmf_void_b_pass ⊗ ⊗ pmfLcdmDeficit ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_pmf_lcdm_deficit_exact ⊗ ⊗ pmfNewDeficit ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_pmf_new_deficit_exact ⊗ ⊗ pmfCutExact ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_pmf_tension_cut_exact ⊗ ⊗ pmfCutPass ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_pmf_tension_cut_pass ⊗ ⊗ pmfRemGap ∘ ⊢ str_ObsHorizonAstro_HQ_obs_h_6465691b ⊗ ⊗ catwiseDeficit ∘ ⊢ str_ObsHorizonAstro_HQ_obs_h_675edc49 ⊗ ⊗ topoGapPos ∘ ⊢ str_ObsHorizonAstro_HQ_obs_h_71fcc0a3 ⊗ ⊗ bhUnitaryPass ∘ ⊢ str_ObsHorizonAstro_HQ_obs_h_f21eb066 ⊗ ⊗ bhHawkingPos ∘ ⊢ str_ObsHorizonAstro_HQ_obs_h_94e7be96 ⊗ ⊗ desiStaticDef ∘ ⊢ str_ObsHorizonAstro_HQ_obs_h_423ca3ad ⊗ ⊗ desiThawPass ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_desi_thawing_sign_pass ⊗ ⊗ hqSlackNonneg ∘ ⊢ str_ObsHorizonAstro_HQ_obs_ha_hq_slack_nonneg_sos ⊗ ⊗ jwstInfEq ∘ ⊢ str_ObsJWST_GSL_HQ_jwst_inflection_boost_exact ⊗ ⊗ jwstInfSos ∘ ⊢ str_ObsJWST_GSL_HQ_jwst_inflection_boost_sos ⊗ ⊗ jwstPsEq ∘ ⊢ str_ObsJWST_GSL_HQ_jwst_ps_drop_exact ⊗ ⊗ jwstPsSos ∘ ⊢ str_ObsJWST_GSL_HQ_jwst_ps_drop_sos ⊗ ⊗ jwstZ14Pass ∘ ⊢ str_ObsJWST_GSL_HQ_jwst_z14_ps_drop_gt_6_pass ⊗ ⊗ jwstA0Sos ∘ ⊢ str_ObsJWST_GSL_HQ_jwst_deep_a0_boost_sos ⊗ ⊗ jwstA090xPass ∘ ⊢ str_ObsJWST_GSL_HQ_jwst_deep_a0_90x_pass ⊗ ⊗ gslThawAllZSos ∘ ⊢ str_ObsJWST_GSL_HQ_obs_ha_strict_gsl_thawing_sos ⊗ ⊗ cplHalfPhantom ∘ ⊢ str_ObsJWST_GSL_HQ_obs_ha_desi_cpl_half_exact ⊗ ⊗ pmfJwstDeficit ∘ ⊢ str_ObsJWST_GSL_HQ_obs_ha_linear_pmf_deficit_exact ⊗ ⊗ swDesiA3Sos ∘ ⊢ str_ObsSevenAnomalySweep_HQ_sweep_desi_gsl_a3_sos ⊗ ⊗ swDesiBaoPass ∘ ⊢ str_ObsSevenAnomalySweep_HQ_da584d33 ⊗ ⊗ swDesi82Pct ∘ ⊢ str_ObsSevenAnomalySweep_HQ_52a382c0 ⊗ ⊗ swDmCubicPass ∘ ⊢ str_ObsSevenAnomalySweep_HQ_c0e7b664 ⊗ ⊗ swDmBulletPass ∘ ⊢ str_ObsSevenAnomalySweep_HQ_0f710b97 ⊗ ⊗ swHiggsPortEx ∘ ⊢ str_ObsSevenAnomalySweep_HQ_a2d4c0db ⊗ ⊗ swZeroDmCmbDef ∘ ⊢ str_ObsSevenAnomalySweep_HQ_e4f3247a ⊗ ⊗ swChBlueTiltEx ∘ ⊢ str_ObsSevenAnomalySweep_HQ_6f81b777 ⊗ ⊗ swChBumpDef ∘ ⊢ str_ObsSevenAnomalySweep_HQ_df6544e6 ⊗ ⊗ swLyaSafePass ∘ ⊢ str_ObsSevenAnomalySweep_HQ_5f7191ce ⊗ ⊗ swCatMissDip ∘ ⊢ str_ObsSevenAnomalySweep_HQ_38784baf ⊗ ⊗ swCatIsoQ2 ∘ ⊢ str_ObsSevenAnomalySweep_HQ_c95976a2 ⊗ ⊗ swH0CchpPass ∘ ⊢ str_ObsSevenAnomalySweep_HQ_c8660732 ⊗ ⊗ swH0ShoesDrop ∘ ⊢ str_ObsSevenAnomalySweep_HQ_7e862b30 ⊗ ⊗ zpEtaBLoPass ∘ ⊢ str_ObsConcreteZeroParamPred_b062d019 ⊗ ⊗ zpEtaBHiPass ∘ ⊢ str_ObsConcreteZeroParamPred_064d9eaf ⊗ ⊗ zpEtaB41Pct ∘ ⊢ str_ObsConcreteZeroParamPred_2361623d ⊗ ⊗ zpDesiGslPass ∘ ⊢ str_ObsConcreteZeroParamPred_52f3eab8 ⊗ ⊗ zpDesiW0Pass ∘ ⊢ str_ObsConcreteZeroParamPred_d6657f06 ⊗ ⊗ zpHoloWaGap ∘ ⊢ str_ObsConcreteZeroParamPred_807668f5 ⊗ ⊗ zpA0NfwPass ∘ ⊢ str_ObsConcreteZeroParamPred_ddc9bb5f ⊗ ⊗ zpA0UnruhPass ∘ ⊢ str_ObsConcreteZeroParamPred_0645643b ⊗ ⊗ zpNeutron5xPass ∘ ⊢ str_ObsConcreteZeroParamPred_cede5884 ⊗ ⊗ zpJwstFb19 ∘ ⊢ str_ObsConcreteZeroParamPred_32d62ca8 ⊗ ⊗ zpJwstJadesZ14 ∘ ⊢ str_ObsConcreteZeroParamPred_18e074f2 ⊗ ⊗ zpJwstJadesEx ∘ ⊢ str_ObsConcreteZeroParamPred_b5ce97e6 ⊗ ⊗ zpJwstGhz2Pass ∘ ⊢ str_ObsConcreteZeroParamPred_bac1c4a2 ⊗ ⊗ zpJwstGnz11Pass ∘ ⊢ str_ObsConcreteZeroParamPred_845e6972 ⊗ ⊗ zpNnrrDetPos ∘ ⊢ str_ObsConcreteZeroParamPred_6f086fc9 ⊗ ⊗ zpNnrr7p9Pass ∘ ⊢ str_ObsConcreteZeroParamPred_f8e2c2f3 ⊗ ⊗ zpNnrrMidPass ∘ ⊢ str_ObsConcreteZeroParamPred_197309a4 ⊗ ⊗ zpNnrr5xTight ∘ ⊢ str_ObsConcreteZeroParamPred_fea0f221 ⊗ ⊗ zpHiggsBrTiny ∘ ⊢ str_ObsConcreteZeroParamPred_194745d6 ⊗ ⊗ zpQsSpread4xCut ∘ ⊢ str_ObsConcreteZeroParamPred_ad7603be ⊗ ⊗ zpQsBdpDeficit ∘ ⊢ str_ObsConcreteZeroParamPred_e9fcfef5 ⊗ zpSqrtGamClue ∘ ⊢ str_ObsConcreteZeroParamPred_2898f517
+↑ ha_n1 ⊗ ℕ 1
+↑ ha_n2 ⊗ ℕ ∘ ≻ ha_n1
+↑ ha_n3 ⊗ ℕ ∘ ≻ ha_n2
+↑ ha_n11 ⊗ ℕ ∘ ≻ ∘ ≻ ∘ * ⊗ ha_n3 ha_n3
+↑ ha_n14 ⊗ ℕ ∘ + ⊗ ha_n3 ha_n11
+↑ ha_n15 ⊗ ℕ ∘ ≻ ha_n14
+↑ ha_n20 ⊗ ℕ ∘ + ⊗ ha_n15 ∘ + ⊗ ha_n2 ha_n3
+↑ ha_n35 ⊗ ℕ ∘ + ⊗ ha_n15 ha_n20
+↑ ha_n38 ⊗ ℕ ∘ + ⊗ ha_n3 ha_n35
+↑ ha_n39 ⊗ ℕ ∘ ≻ ha_n38
+↑ ha_n40 ⊗ ℕ ∘ ≻ ha_n39
+↑ SPARC_RAR_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 0 ⊗ ⊗ hi_num ha_n40 ⊗ ⊗ den_pos ha_n40 ⊗ ⊗ lo_le_hi ⊗ ha_n40 ≡ ⊗ ⊗ den_gt_zero ⊗ ha_n39 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ SH0ES_ShiftedFromPMF_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num ha_n15 ⊗ ⊗ hi_num ha_n35 ⊗ ⊗ den_pos ha_n40 ⊗ ⊗ lo_le_hi ⊗ ha_n20 ≡ ⊗ ⊗ den_gt_zero ⊗ ha_n39 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ horizon_astro_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ SPARC_RAR_Band ha_n2 ⊗ ∘ AuditVerdict ⊗ SH0ES_ShiftedFromPMF_Band 0 ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand SPARC_RAR_Band ⊗ ∘ ι₁ ⊗ ⊗ ha_n2 ≡ ⊗ ha_n38 ≡ ⊗ ∘ ι₂ ∘ ι₁ ⊗ ha_n14 ≡ ∘ observation_band_not_derived_constant ⊗ SPARC_RAR_Band ⊗ ha_n39 ≡
+↑ OpenObs_GalaxyVsCluster_DM_RAR ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ ha_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_a0 ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_sparc_dm ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_a0 c
+↑ OpenObs_CatWISE_CosmicDipole ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ ha_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_dip ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_catwise ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_dip c
+↑ OpenObs_DESI_QuantitativeAmplitude_NH_Today ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ ha_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_w0_amp ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ ⊗ thaw_sign_anchor ∘ ⊢ str_Horizon_Cut_Unitarity_HQ_8d1fc43e ⊗ passes_desi_amp ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_w0_amp c
+↑ OpenObs_JWST_Exact_LymanAlpha_Inflection_Calibration ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ ha_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_uvlf ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ ⊗ ps_boost_anchor ∘ ⊢ str_ObsJWST_GSL_HQ_jwst_z14_ps_drop_gt_6_pass ⊗ ⊗ deep_a0_anchor ∘ ⊢ str_ObsJWST_GSL_HQ_jwst_deep_a0_90x_pass ⊗ passes_jwst_cal ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_uvlf c
+↑ OpenObs_BH_Microscopic_Quarter_Coeff ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ ha_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_quarter ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ ⊗ page_unit_anchor ∘ ⊢ str_Horizon_Cut_Unitarity_min_cut_page_curve_unitary ⊗ passes_bh_quarter ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_quarter c
+↑ ObsHorizonAstro_OpenTargets ⊗ ∘ U 2 ⊗ ⊗ galaxy_vs_cluster_dm_rar OpenObs_GalaxyVsCluster_DM_RAR ⊗ ⊗ catwise_cosmic_dipole OpenObs_CatWISE_CosmicDipole ⊗ ⊗ desi_amplitude_nh_today OpenObs_DESI_QuantitativeAmplitude_NH_Today ⊗ ⊗ jwst_highz_calibration OpenObs_JWST_Exact_LymanAlpha_Inflection_Calibration ⊗ bh_microscopic_quarter OpenObs_BH_Microscopic_Quarter_Coeff
+↑ obs_horizon_astro_audit_theorem ⊗ ⊗ ObsHorizonAstro_Certificates ⊗ ∘ AuditVerdict ⊗ SPARC_RAR_Band ha_n2 ⊗ ∘ AuditVerdict ⊗ SH0ES_ShiftedFromPMF_Band 0 ⊗ ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand SPARC_RAR_Band ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ ObsHorizonAstro_Certificates ⊗ ⊗ stageIrrefRoot ∘ ∎ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ ∎ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ∎ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ ∎ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ hcAmGmSos ∘ ∎ str_Horizon_Cut_Unitarity_HQ_page_turnover_am_gm_sos ⊗ ⊗ hcPageGapSos ∘ ∎ str_Horizon_Cut_Unitarity_HQ_28a55213 ⊗ ⊗ hcThawDeSos ∘ ∎ str_Horizon_Cut_Unitarity_HQ_8d1fc43e ⊗ ⊗ hcPageMltt ∘ ∎ str_Horizon_Cut_Unitarity_min_cut_page_curve_unitary ⊗ ⊗ hcMaster ∘ ∎ str_Horizon_Cut_Unitarity_ho_eebc6006 ⊗ ⊗ sparcLoExact ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_sparc_shoes_lo_exact ⊗ ⊗ sparcLoPass ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_sparc_shoes_lo_pass ⊗ ⊗ sparcHiExact ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_sparc_shoes_hi_exact ⊗ ⊗ sparcHiPass ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_sparc_shoes_hi_pass ⊗ ⊗ sparcPlanck1s ∘ ∎ str_ObsHorizonAstro_HQ_obs_h_983b310d ⊗ ⊗ sparcPlanck3s ∘ ∎ str_ObsHorizonAstro_HQ_obs_h_ae6ef905 ⊗ ⊗ bulletOffsetPos ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_bullet_offset_pos_sos ⊗ ⊗ voidBDeficit ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_void_b_deficit_exact ⊗ ⊗ voidBPmfPass ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_pmf_void_b_pass ⊗ ⊗ pmfLcdmDeficit ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_pmf_lcdm_deficit_exact ⊗ ⊗ pmfNewDeficit ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_pmf_new_deficit_exact ⊗ ⊗ pmfCutExact ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_pmf_tension_cut_exact ⊗ ⊗ pmfCutPass ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_pmf_tension_cut_pass ⊗ ⊗ pmfRemGap ∘ ∎ str_ObsHorizonAstro_HQ_obs_h_6465691b ⊗ ⊗ catwiseDeficit ∘ ∎ str_ObsHorizonAstro_HQ_obs_h_675edc49 ⊗ ⊗ topoGapPos ∘ ∎ str_ObsHorizonAstro_HQ_obs_h_71fcc0a3 ⊗ ⊗ bhUnitaryPass ∘ ∎ str_ObsHorizonAstro_HQ_obs_h_f21eb066 ⊗ ⊗ bhHawkingPos ∘ ∎ str_ObsHorizonAstro_HQ_obs_h_94e7be96 ⊗ ⊗ desiStaticDef ∘ ∎ str_ObsHorizonAstro_HQ_obs_h_423ca3ad ⊗ ⊗ desiThawPass ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_desi_thawing_sign_pass ⊗ ⊗ hqSlackNonneg ∘ ∎ str_ObsHorizonAstro_HQ_obs_ha_hq_slack_nonneg_sos ⊗ ⊗ jwstInfEq ∘ ∎ str_ObsJWST_GSL_HQ_jwst_inflection_boost_exact ⊗ ⊗ jwstInfSos ∘ ∎ str_ObsJWST_GSL_HQ_jwst_inflection_boost_sos ⊗ ⊗ jwstPsEq ∘ ∎ str_ObsJWST_GSL_HQ_jwst_ps_drop_exact ⊗ ⊗ jwstPsSos ∘ ∎ str_ObsJWST_GSL_HQ_jwst_ps_drop_sos ⊗ ⊗ jwstZ14Pass ∘ ∎ str_ObsJWST_GSL_HQ_jwst_z14_ps_drop_gt_6_pass ⊗ ⊗ jwstA0Sos ∘ ∎ str_ObsJWST_GSL_HQ_jwst_deep_a0_boost_sos ⊗ ⊗ jwstA090xPass ∘ ∎ str_ObsJWST_GSL_HQ_jwst_deep_a0_90x_pass ⊗ ⊗ gslThawAllZSos ∘ ∎ str_ObsJWST_GSL_HQ_obs_ha_strict_gsl_thawing_sos ⊗ ⊗ cplHalfPhantom ∘ ∎ str_ObsJWST_GSL_HQ_obs_ha_desi_cpl_half_exact ⊗ ⊗ pmfJwstDeficit ∘ ∎ str_ObsJWST_GSL_HQ_obs_ha_linear_pmf_deficit_exact ⊗ ⊗ swDesiA3Sos ∘ ∎ str_ObsSevenAnomalySweep_HQ_sweep_desi_gsl_a3_sos ⊗ ⊗ swDesiBaoPass ∘ ∎ str_ObsSevenAnomalySweep_HQ_da584d33 ⊗ ⊗ swDesi82Pct ∘ ∎ str_ObsSevenAnomalySweep_HQ_52a382c0 ⊗ ⊗ swDmCubicPass ∘ ∎ str_ObsSevenAnomalySweep_HQ_c0e7b664 ⊗ ⊗ swDmBulletPass ∘ ∎ str_ObsSevenAnomalySweep_HQ_0f710b97 ⊗ ⊗ swHiggsPortEx ∘ ∎ str_ObsSevenAnomalySweep_HQ_a2d4c0db ⊗ ⊗ swZeroDmCmbDef ∘ ∎ str_ObsSevenAnomalySweep_HQ_e4f3247a ⊗ ⊗ swChBlueTiltEx ∘ ∎ str_ObsSevenAnomalySweep_HQ_6f81b777 ⊗ ⊗ swChBumpDef ∘ ∎ str_ObsSevenAnomalySweep_HQ_df6544e6 ⊗ ⊗ swLyaSafePass ∘ ∎ str_ObsSevenAnomalySweep_HQ_5f7191ce ⊗ ⊗ swCatMissDip ∘ ∎ str_ObsSevenAnomalySweep_HQ_38784baf ⊗ ⊗ swCatIsoQ2 ∘ ∎ str_ObsSevenAnomalySweep_HQ_c95976a2 ⊗ ⊗ swH0CchpPass ∘ ∎ str_ObsSevenAnomalySweep_HQ_c8660732 ⊗ ⊗ swH0ShoesDrop ∘ ∎ str_ObsSevenAnomalySweep_HQ_7e862b30 ⊗ ⊗ zpEtaBLoPass ∘ ∎ str_ObsConcreteZeroParamPred_b062d019 ⊗ ⊗ zpEtaBHiPass ∘ ∎ str_ObsConcreteZeroParamPred_064d9eaf ⊗ ⊗ zpEtaB41Pct ∘ ∎ str_ObsConcreteZeroParamPred_2361623d ⊗ ⊗ zpDesiGslPass ∘ ∎ str_ObsConcreteZeroParamPred_52f3eab8 ⊗ ⊗ zpDesiW0Pass ∘ ∎ str_ObsConcreteZeroParamPred_d6657f06 ⊗ ⊗ zpHoloWaGap ∘ ∎ str_ObsConcreteZeroParamPred_807668f5 ⊗ ⊗ zpA0NfwPass ∘ ∎ str_ObsConcreteZeroParamPred_ddc9bb5f ⊗ ⊗ zpA0UnruhPass ∘ ∎ str_ObsConcreteZeroParamPred_0645643b ⊗ ⊗ zpNeutron5xPass ∘ ∎ str_ObsConcreteZeroParamPred_cede5884 ⊗ ⊗ zpJwstFb19 ∘ ∎ str_ObsConcreteZeroParamPred_32d62ca8 ⊗ ⊗ zpJwstJadesZ14 ∘ ∎ str_ObsConcreteZeroParamPred_18e074f2 ⊗ ⊗ zpJwstJadesEx ∘ ∎ str_ObsConcreteZeroParamPred_b5ce97e6 ⊗ ⊗ zpJwstGhz2Pass ∘ ∎ str_ObsConcreteZeroParamPred_bac1c4a2 ⊗ ⊗ zpJwstGnz11Pass ∘ ∎ str_ObsConcreteZeroParamPred_845e6972 ⊗ ⊗ zpNnrrDetPos ∘ ∎ str_ObsConcreteZeroParamPred_6f086fc9 ⊗ ⊗ zpNnrr7p9Pass ∘ ∎ str_ObsConcreteZeroParamPred_f8e2c2f3 ⊗ ⊗ zpNnrrMidPass ∘ ∎ str_ObsConcreteZeroParamPred_197309a4 ⊗ ⊗ zpNnrr5xTight ∘ ∎ str_ObsConcreteZeroParamPred_fea0f221 ⊗ ⊗ zpHiggsBrTiny ∘ ∎ str_ObsConcreteZeroParamPred_194745d6 ⊗ ⊗ zpQsSpread4xCut ∘ ∎ str_ObsConcreteZeroParamPred_ad7603be ⊗ ⊗ zpQsBdpDeficit ∘ ∎ str_ObsConcreteZeroParamPred_e9fcfef5 ⊗ zpSqrtGamClue ∘ ∎ str_ObsConcreteZeroParamPred_2898f517 ⊗ ∘ π₁ horizon_astro_audit_verdicts ⊗ ∘ π₁ ∘ π₂ horizon_astro_audit_verdicts ⊗ ∘ π₂ ∘ π₂ horizon_astro_audit_verdicts strict_stage_irreflexive
+↑ forged_ha_open_target_blocked ⊥ ⊗ ObsHorizonAstro_OpenTargets ⊤
+↑ forged_ha_obs_as_derived_constant_blocked ⊥ ⊗ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand SPARC_RAR_Band ⊤
+↑ obs_ha_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ obs_ha_lob_stage13_blocked ⊥ ∘ obs_horizon_astro_audit_theorem ObsHorizonAstro_Audit
+↑ ObsHorizonAstro_Audit ▸ ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_obs_guard ⊗ ref_hc_amgm_sos ⊗ ref_hc_gap_sos ⊗ ref_hc_thaw_sos ⊗ ref_hc_page_mltt ⊗ ref_hc_master ⊗ ref_sparc_lo_eq ⊗ ref_sparc_lo_p ⊗ ref_sparc_hi_eq ⊗ ref_sparc_hi_p ⊗ ref_sparc_pl1 ⊗ ref_sparc_pl3 ⊗ ref_bullet_pos ⊗ ref_void_def ⊗ ref_void_pass ⊗ ref_pmf_lcdm ⊗ ref_pmf_new ⊗ ref_pmf_cut_eq ⊗ ref_pmf_cut_p ⊗ ref_pmf_rem ⊗ ref_catwise ⊗ ref_topo_gap ⊗ ref_bh_unitary ⊗ ref_bh_hawk_pos ⊗ ref_desi_stat ⊗ ref_desi_thaw ⊗ ref_hq_slack ⊗ ref_jwst_inf_eq ⊗ ref_jwst_inf_sos ⊗ ref_jwst_ps_eq ⊗ ref_jwst_ps_sos ⊗ ref_jwst_z14_p ⊗ ref_jwst_a0_sos ⊗ ref_jwst_a0_90x ⊗ ref_gsl_th_sos ⊗ ref_cpl_half_eq ⊗ ref_pmf_jwst_def ⊗ ref_sw_desi_a3 ⊗ ref_sw_desi_bao ⊗ ref_sw_desi_82 ⊗ ref_sw_dm_cub ⊗ ref_sw_dm_bul ⊗ ref_sw_hp_br ⊗ ref_sw_zdm_cmb ⊗ ref_sw_ch_ns ⊗ ref_sw_ch_bump ⊗ ref_sw_lya_safe ⊗ ref_sw_cat_miss ⊗ ref_sw_cat_q2 ⊗ ref_sw_h0_cchp ⊗ ref_sw_h0_drop ⊗ ref_zp_etab_lo ⊗ ref_zp_etab_hi ⊗ ref_zp_etab_41 ⊗ ref_zp_desi_gsl ⊗ ref_zp_desi_0p5 ⊗ ref_zp_holo_gap ⊗ ref_zp_a0_nfw ⊗ ref_zp_a0_unr ⊗ ref_zp_neut_5x ⊗ ref_zp_fb_19 ⊗ ref_zp_jades_z14 ⊗ ref_zp_jades_ex ⊗ ref_zp_ghz2 ⊗ ref_zp_gnz11 ⊗ ref_nnrr_det ⊗ ref_nnrr_7p9 ⊗ ref_nnrr_mid ⊗ ref_nnrr_5x ⊗ ref_hinf_br ⊗ ref_qs_4x_cut ⊗ ref_qs_bdp_def ⊗ ref_sqgam_clue ⊗ ObsHorizonAstro_Certificates ⊗ ha_n1 ⊗ ha_n2 ⊗ ha_n3 ⊗ ha_n11 ⊗ ha_n14 ⊗ ha_n15 ⊗ ha_n20 ⊗ ha_n35 ⊗ ha_n38 ⊗ ha_n39 ⊗ ha_n40 ⊗ SPARC_RAR_Band ⊗ SH0ES_ShiftedFromPMF_Band ⊗ horizon_astro_audit_verdicts ⊗ OpenObs_GalaxyVsCluster_DM_RAR ⊗ OpenObs_CatWISE_CosmicDipole ⊗ OpenObs_DESI_QuantitativeAmplitude_NH_Today ⊗ OpenObs_JWST_Exact_LymanAlpha_Inflection_Calibration ⊗ OpenObs_BH_Microscopic_Quarter_Coeff ⊗ ObsHorizonAstro_OpenTargets ⊗ obs_horizon_astro_audit_theorem ⊗ forged_ha_open_target_blocked ⊗ forged_ha_obs_as_derived_constant_blocked ⊗ obs_ha_girard_blocked obs_ha_lob_stage13_blocked

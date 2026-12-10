@@ -1,0 +1,7 @@
+← compiler/hardware/apple_m4/APPLE_M4
+
+↑ makespan ⊗ ∘ Market ∘ Supplier ℕ ∘ m ∘ u ∘ max_ticks ⊗ ∘ queued_horizon ∘ queue m ∘ job_completion ⊗ m u
+↑ at_most_when_not_before_fn_3 ∘ _ ≡
+↑ at_most_when_not_before ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ a b ✗ ∘ ≤ ⊗ b a ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ x b ✗ ∘ ≤ ⊗ b x ⊗ a ⊗ ∘ b ∘ nat_ind ⊗ ∘ y ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ 0 y ✗ ∘ ≤ ⊗ y 0 ⊗ b ⊗ at_most_when_not_before_fn_3 ∘ _ ∘ _ ∘ h ∘ empty_elim ∘ btrue_ne_bfalse h ∘ x ∘ ih ∘ b ∘ nat_ind ⊗ ∘ y ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ ∘ ≻ x y ✗ ∘ ≤ ⊗ y ∘ ≻ x ⊗ b ⊗ at_most_when_not_before_fn_3 ∘ y ∘ _ ∘ ih y
+↑ horizon_monotone_fn_1 ∘ _ ℕ
+↑ horizon_monotone ⊗ ∘ ⊗ h ℕ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ ≤ ⊗ a b ∘ ≤ ⊗ ∘ max_ticks ⊗ h a ∘ max_ticks ⊗ h b ∘ h ∘ a ∘ b ∘ ab ∘ ⊗ upper ∘ z ∘ hz ∘ az ∘ bool_ind ⊗ ∘ t ∘ ≤ ⊗ ∘ bool_ind ⊗ horizon_monotone_fn_1 ⊗ t ⊗ a h z ⊗ ∘ lt_bool ⊗ h a ⊗ az hz ∘ ∘ bool_ind ⊗ ∘ t ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ h b t ∘ ≤ ⊗ ∘ max_ticks ⊗ h a ∘ bool_ind ⊗ horizon_monotone_fn_1 ⊗ t ⊗ b h ⊗ ∘ lt_bool ⊗ h b ⊗ ∘ hb ∘ upper ⊗ b ⊗ ∘ lt_step ⊗ h ⊗ b hb ab ∘ bh ∘ upper ⊗ h ⊗ ∘ lt_succ_self h ∘ le_trans ⊗ a ⊗ b ⊗ h ⊗ ab ∘ at_most_when_not_before ⊗ h ⊗ b bh ≡

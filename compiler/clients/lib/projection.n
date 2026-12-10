@@ -1,0 +1,3 @@
+← compiler/clients/HATEOAS
+
+↑ client_observe ⊗ Observe ∘ n ∘ d ∘ observer ∘ sum_ind ⊗ projection ⊗ observer ⊗ ∘ _ ⊗ ∘ screen_mask ⊗ n d ∘ advertise ⊗ n d ∘ window ⊗ n d

@@ -1,0 +1,6 @@
+← compiler/os/macos/lib/board
+← compiler/os/macos/MACOS
+
+↑ macos_observe ⊗ ObserveCall observe_darwin
+↑ macos_adapter ⊗ DarwinAdapter ∘ seal_observer macos_observe
+↑ macos_install ⊗ InstallAdapter ∘ install_native macos_adapter

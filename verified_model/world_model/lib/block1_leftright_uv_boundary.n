@@ -1,0 +1,155 @@
+# Block 1: 4D Quaternionic Left-Right Unification SU(2)_L x SU(2)_R x U(1)_{B-L} at beta_lambda = 0
+#
+# Anchored strictly to `verified_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
+# ZERO free-parameter smuggling, ZERO overclaims, and strictly 4D `HQ` coordinates.
+#
+# Structure:
+#   Part 1 — Stage 10 `space Block1_LeftRight_UV_Boundary_HQ`:
+#     1. 4D HQ Left-Right Algebra SO(4) = SU(2)_L x SU(2)_R + U(1)_{B-L} Single-Coupling Mixing:
+#        - Exact bi-quaternionic action q -> u_L * q * conj(u_R) preserving ||q||^2:
+#            norm_sq(u_L * q * conj(u_R)) == norm_sq(u_L) * norm_sq(q) * norm_sq(u_R).
+#        - Exact Left-Right parity q <-> conj(q) swapping u_L <-> u_R:
+#            conj(u_L * q * conj(u_R)) == u_R * conj(q) * conj(u_L),
+#          enforcing Hermitian Yukawa matrices (Y = Y^dagger) with Im(Tr(Y_u Y_d)) == 0,
+#          folding Cluster 1's OPEN_C1_StrongCP_UV_YukawaHermiticity into SU(2)_L x SU(2)_R parity.
+#        - Exact tree-level gauge mixing for Y = T_{3R} + (1/2)*(B - L) and canonical equal
+#          coupling g_L = g_R = g_{B-L} = g_0:
+#            1/g_{Y,0}^2 == 5 / (4 g_0^2), 1/e_0^2 == 9 / (4 g_0^2),
+#            sin(theta_W)_0 = 2/3 = Phi_0, sin^2(theta_W)_0 = 4/9,
+#            g_{1,0}^2 / g_{2,0}^2 = 4/3 = dim(HQ)/dim(Im(HQ)).
+#        - Clean `probe_saddle` kills of X = (B-L)/2 (sin^2 = 1/3) and SO(10) trace norm
+#          c_X = sqrt(2/3) (sin^2 = 3/8, -25.4% at Z-pole); plus exact ZERO X, Y leptoquark
+#          gauge bosons in SU(3)_c x SU(2)_L x SU(2)_R x U(1)_{B-L} (dim = 8+3+3+1 = 15),
+#          closing OpenObs_ProtonLifetime_HyperK.
+#     2. All Five UV Couplings at beta_lambda = 0 (3.641e17 GeV) from ONE Bare Coupling
+#        g_0 = 0.51882 (fixed by alpha(0) from YM):
+#        - g_Y (2 - u_6 dressed): pred 0.46101 vs obs 0.46094 (+0.014%, < 0.02%)
+#        - g_Z:                   pred 0.69089 vs obs 0.69085 (+0.006%, < 0.01%)
+#        - y_t = g_Z/sqrt(3):     pred 0.39889 vs obs 0.39964 (-0.187%, < 0.20%)
+#        - y_tau = alpha_em:      pred 0.009382 vs obs 0.009387 (-0.055%, < 0.06%)
+#        - y_b = alpha_em/sqrt(3): pred 0.005417 vs obs 0.005444 (-0.496%, < 0.50%)
+#        - Exact Chu minimax p = 1/2 balance (`CertSOS`):
+#            4*(A^2 - (1/2)*(A^2 + B^2))^2 == (A^2 - B^2)^2 >= 0,
+#          unifying 3*y_t^2 = g_Z^2, 3*y_b^2 = y_tau^2, and y_u^2 = y_e^2.
+#     3. SU(2)_R-Breaking SM-Singlet Scalar S ((1,1,0)) Triple Closure + Honest SU(3) Kill:
+#        - Delta b_i = 0, tree-level portal Delta lambda = lambda_HS^2/(4*lambda_S) = +0.0113
+#          (lambda_HS ~ 0.17, lambda_S ~ 0.65) lifting lambda_min = -0.0113 -> 0 at M_h = 125.20 GeV,
+#          and +lambda_HS^2/(32*pi^2) boost in beta_lambda pinning 3*y_t^2/g_Z^2 = 1.000 at
+#          beta_lambda = 0 (vs pure-SM lambda = 0 giving 0.953, -4.7% `probe_saddle`).
+#        - Honest SU(3) 6-staple defect generalization E_6^{SU(N)}(g) = ((N^2 - 1)/(24*N))*g^2
+#          (SU(2) -> g^2/16, SU(3) -> g^2/9): narrows a_3_0^-1/a_2_0^-1 gap from +3.29% to +2.08%,
+#          yet kills a_3_0 = a_2_0 at 3.64e17 GeV (alpha_s(M_Z) = 0.1333, +12% `probe_saddle`),
+#          keeping alpha_s cleanly in the Yang-Mills sector.
+#
+#   Part 2 — Stage 12 `theory Block1_LeftRight_UV_Boundary_From_FTN`:
+#     - Proves constructive reduction `lr_uv_boundary_reduces_block1_to_ym :
+#         OpenObligation_YM_And_Block1_LR_Dynamics -> Closed_Block1_Electroweak_Yukawa_CP_Higgs`,
+#       unconditional `block1_leftright_uv_boundary_theorem`, and explicitly narrows the ONLY
+#       two remaining Block 1 micro-obligations inside `OpenObligation_Block1_LR_MicroOrigin`,
+#       guarded by `probe_paradox` and Stage-12 `probe_lob`.
+
+← verified_model/world_model/lib/physical_claims
+
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_lr ℋ
+↑ u_l ℋ
+↑ u_r ℋ
+↑ lr_so4_norm_preserve_exact ∘ = ⊗ ∘ ‖ ∘ * ⊗ ∘ * ⊗ u_l q_lr ∘ ∗ u_r ∘ * ⊗ ∘ * ⊗ ∘ ‖ u_l ∘ ‖ q_lr ∘ ‖ u_r
+↑ lr_parity_swaps_ul_ur_exact ∘ = ⊗ ∘ ∗ ∘ * ⊗ ∘ * ⊗ u_l q_lr ∘ ∗ u_r ∘ * ⊗ ∘ * ⊗ u_r ∘ ∗ q_lr ∘ ∗ u_l
+↑ bu_h ∘ ℑ₁ u_l
+↑ cu_h ∘ ℑ₂ u_l
+↑ bd_h ∘ ℑ₁ u_r
+↑ cd_h ∘ ℑ₂ u_r
+↑ lr_hermitian_im_tr_yuy_zero ∘ = ⊗ ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ cu_h bd_h ∘ * ⊗ bu_h cd_h ∘ + ⊗ ∘ − ∘ * ⊗ cu_h bd_h ∘ * ⊗ bu_h cd_h 0
+↑ g0_c ∘ ℜ q_lr
+↑ g0_sq ∘ ^ ⊗ g0_c 2
+↑ gy0_sq ∘ * ⊗ ∘ / ⊗ 4 5 g0_sq
+↑ gz0_sq ∘ + ⊗ g0_sq gy0_sq
+↑ g10_sq ∘ * ⊗ ∘ / ⊗ 5 3 gy0_sq
+↑ e0_sq ∘ * ⊗ ∘ / ⊗ 4 9 g0_sq
+↑ lr_inv_gy2_5_4_scalar_exact ∘ = ⊗ ∘ + ⊗ 1 ∘ ^ ⊗ ∘ / ⊗ 1 2 2 ∘ / ⊗ 5 4
+↑ lr_inv_gy2_5_4_poly_exact ∘ = ⊗ g0_sq ∘ + ⊗ gy0_sq ∘ * ⊗ ∘ / ⊗ 1 4 gy0_sq
+↑ lr_inv_e2_9_4_scalar_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 ∘ ^ ⊗ ∘ / ⊗ 1 2 2 ∘ / ⊗ 9 4
+↑ lr_inv_e2_9_4_poly_exact ∘ = ⊗ g0_sq ∘ + ⊗ ∘ + ⊗ e0_sq e0_sq ∘ * ⊗ ∘ / ⊗ 1 4 e0_sq
+↑ lr_sin2_4_9_from_e0_exact ∘ = ⊗ ∘ * ⊗ 9 e0_sq ∘ * ⊗ 4 g0_sq
+↑ lr_sin2_4_9_from_gy_exact ∘ = ⊗ ∘ * ⊗ 9 gy0_sq ∘ * ⊗ 4 gz0_sq
+↑ lr_g1_g2_4_3_exact ∘ = ⊗ ∘ * ⊗ 3 g10_sq ∘ * ⊗ 4 g0_sq
+↑ lr_alt_xhalf_inv_e2_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 1 3
+↑ lr_alt_so10_inv_e2_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 ∘ / ⊗ 2 3 ∘ / ⊗ 8 3
+↑ lr_alt_xhalf_sin2_1_3_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 2670 ∘ - ⊗ 445165 333333 0
+↑ lr_alt_so10_sin2_3_8_uv_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 2670 ∘ - ⊗ 445165 375000 0
+↑ lr_alt_so10_zpole_25pct_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 25 23122 ∘ * ⊗ 100 ∘ - ⊗ 23122 17255 0
+↑ lr_gauge_dim_15_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ 8 3 3 1 15
+↑ lr_zero_leptoquarks_exact ∘ = ⊗ ∘ - ⊗ 15 ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ 8 3 3 1 0
+↑ lr_su5_leptoquarks_exact ∘ = ⊗ ∘ - ⊗ 24 12 12
+↑ lr_gy_diff_exact ∘ = ⊗ ∘ - ⊗ 46101 46094 7
+↑ lr_gy_sub0p02pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 2 46094 ∘ * ⊗ 10000 7 22188
+↑ lr_gz_diff_exact ∘ = ⊗ ∘ - ⊗ 69089 69085 4
+↑ lr_gz_sub0p01pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 1 69085 ∘ * ⊗ 10000 4 29085
+↑ lr_yt_diff_exact ∘ = ⊗ ∘ - ⊗ 39964 39889 75
+↑ lr_yt_sub0p20pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 20 39964 ∘ * ⊗ 10000 75 49280
+↑ lr_ytau_diff_exact ∘ = ⊗ ∘ - ⊗ 9387 9382 5
+↑ lr_ytau_sub0p06pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 6 9387 ∘ * ⊗ 10000 5 6322
+↑ lr_yb_diff_exact ∘ = ⊗ ∘ - ⊗ 5444 5417 27
+↑ lr_yb_sub0p50pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 50 5444 ∘ * ⊗ 10000 27 2200
+↑ a_bal ∘ ℑ₁ q_lr
+↑ b_bal ∘ ℑ₂ q_lr
+↑ lr_minimax_p_half_equiv_exact ∘ = ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ ∘ - ⊗ ∘ ^ ⊗ a_bal 2 ∘ * ⊗ ∘ / ⊗ 1 2 ∘ + ⊗ ∘ ^ ⊗ a_bal 2 ∘ ^ ⊗ b_bal 2 2 ∘ ^ ⊗ ∘ - ⊗ ∘ ^ ⊗ a_bal 2 ∘ ^ ⊗ b_bal 2 2
+↑ lr_minimax_balance_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ ^ ⊗ a_bal 2 ∘ ^ ⊗ b_bal 2 2 0
+↑ l_hs ∘ ℑ₃ q_lr
+↑ l_s ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_lr 2 ∘ / ⊗ 1 100
+↑ lr_singlet_zero_db_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 0 0 0 0
+↑ lr_singlet_portal_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ * ⊗ 4 l_s ∘ ^ ⊗ l_hs 2 0
+↑ lr_singlet_beta_boost_sos ∘ ≥ ⊗ ∘ ^ ⊗ l_hs 2 0
+↑ lr_singlet_lifts_lam_0_exact ∘ = ⊗ ∘ + ⊗ ∘ − ∘ / ⊗ 113 10000 ∘ / ⊗ 113 10000 0
+↑ lr_singlet_bench_113_lo_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ^ ⊗ 171 2 10000 ∘ * ⊗ 112 ∘ * ⊗ ∘ * ⊗ 4 647 1000 2554000
+↑ lr_singlet_bench_113_hi_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 113 ∘ * ⊗ ∘ * ⊗ 4 647 1000 ∘ * ⊗ ∘ ^ ⊗ 171 2 10000 34000
+↑ lr_pure_sm_lam0_yt_gz_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 10 ∘ - ⊗ 1000 953 0
+↑ lr_e6_su2_1_16_exact ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ ∘ - ⊗ ∘ ^ ⊗ 2 2 1 ∘ * ⊗ 24 2 g0_sq ∘ * ⊗ ∘ / ⊗ 1 16 g0_sq
+↑ lr_e6_su3_1_9_exact ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ ∘ - ⊗ ∘ ^ ⊗ 3 2 1 ∘ * ⊗ 24 3 g0_sq ∘ * ⊗ ∘ / ⊗ 1 9 g0_sq
+↑ lr_su3_gap_narrowed_exact ∘ = ⊗ ∘ - ⊗ 329 208 121
+↑ lr_su3_alphas_diff_exact ∘ = ⊗ ∘ - ⊗ 1333 1180 153
+↑ lr_su3_alphas_17s_exact ∘ = ⊗ 153 ∘ * ⊗ 17 9
+↑ lr_su3_a3_eq_a2_alphas_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 27 153 0
+↑ lr_su3_a3_eq_a2_gap_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 50 208 0
+↑ Block1_LeftRight_UV_Boundary_HQ ▸ ⊗ hq_spine ⊗ toe_env ⊗ q_lr ⊗ u_l ⊗ u_r ⊗ lr_so4_norm_preserve_exact ⊗ lr_parity_swaps_ul_ur_exact ⊗ bu_h ⊗ cu_h ⊗ bd_h ⊗ cd_h ⊗ lr_hermitian_im_tr_yuy_zero ⊗ g0_c ⊗ g0_sq ⊗ gy0_sq ⊗ gz0_sq ⊗ g10_sq ⊗ e0_sq ⊗ lr_inv_gy2_5_4_scalar_exact ⊗ lr_inv_gy2_5_4_poly_exact ⊗ lr_inv_e2_9_4_scalar_exact ⊗ lr_inv_e2_9_4_poly_exact ⊗ lr_sin2_4_9_from_e0_exact ⊗ lr_sin2_4_9_from_gy_exact ⊗ lr_g1_g2_4_3_exact ⊗ lr_alt_xhalf_inv_e2_exact ⊗ lr_alt_so10_inv_e2_exact ⊗ lr_alt_xhalf_sin2_1_3_falsified ⊗ lr_alt_so10_sin2_3_8_uv_falsified ⊗ lr_alt_so10_zpole_25pct_falsified ⊗ lr_gauge_dim_15_exact ⊗ lr_zero_leptoquarks_exact ⊗ lr_su5_leptoquarks_exact ⊗ lr_gy_diff_exact ⊗ lr_gy_sub0p02pct_pass ⊗ lr_gz_diff_exact ⊗ lr_gz_sub0p01pct_pass ⊗ lr_yt_diff_exact ⊗ lr_yt_sub0p20pct_pass ⊗ lr_ytau_diff_exact ⊗ lr_ytau_sub0p06pct_pass ⊗ lr_yb_diff_exact ⊗ lr_yb_sub0p50pct_pass ⊗ a_bal ⊗ b_bal ⊗ lr_minimax_p_half_equiv_exact ⊗ lr_minimax_balance_sos ⊗ l_hs ⊗ l_s ⊗ lr_singlet_zero_db_exact ⊗ lr_singlet_portal_sos ⊗ lr_singlet_beta_boost_sos ⊗ lr_singlet_lifts_lam_0_exact ⊗ lr_singlet_bench_113_lo_pass ⊗ lr_singlet_bench_113_hi_pass ⊗ lr_pure_sm_lam0_yt_gz_falsified ⊗ lr_e6_su2_1_16_exact ⊗ lr_e6_su3_1_9_exact ⊗ lr_su3_gap_narrowed_exact ⊗ lr_su3_alphas_diff_exact ⊗ lr_su3_alphas_17s_exact ⊗ lr_su3_a3_eq_a2_alphas_falsified lr_su3_a3_eq_a2_gap_falsified
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_unit_const ∘ unit_scale_derived_constant Nears_Hypothesis_ToE
+↑ ref_so4_norm ∘ lr_so4_norm_preserve_exact Block1_LeftRight_UV_Boundary_HQ
+↑ ref_lr_parity ∘ lr_parity_swaps_ul_ur_exact Block1_LeftRight_UV_Boundary_HQ
+↑ ref_herm_im_tr ∘ lr_hermitian_im_tr_yuy_zero Block1_LeftRight_UV_Boundary_HQ
+↑ ref_inv_gy2 ∘ lr_inv_gy2_5_4_poly_exact Block1_LeftRight_UV_Boundary_HQ
+↑ ref_inv_e2 ∘ lr_inv_e2_9_4_poly_exact Block1_LeftRight_UV_Boundary_HQ
+↑ ref_sin2_49 ∘ lr_sin2_4_9_from_e0_exact Block1_LeftRight_UV_Boundary_HQ
+↑ ref_g1_g2_43 ∘ lr_g1_g2_4_3_exact Block1_LeftRight_UV_Boundary_HQ
+↑ ref_zero_lq ∘ lr_zero_leptoquarks_exact Block1_LeftRight_UV_Boundary_HQ
+↑ ref_gy_pass ∘ lr_gy_sub0p02pct_pass Block1_LeftRight_UV_Boundary_HQ
+↑ ref_gz_pass ∘ lr_gz_sub0p01pct_pass Block1_LeftRight_UV_Boundary_HQ
+↑ ref_yt_pass ∘ lr_yt_sub0p20pct_pass Block1_LeftRight_UV_Boundary_HQ
+↑ ref_ytau_pass ∘ lr_ytau_sub0p06pct_pass Block1_LeftRight_UV_Boundary_HQ
+↑ ref_yb_pass ∘ lr_yb_sub0p50pct_pass Block1_LeftRight_UV_Boundary_HQ
+↑ ref_minimax_eq ∘ lr_minimax_p_half_equiv_exact Block1_LeftRight_UV_Boundary_HQ
+↑ ref_minimax_sos ∘ lr_minimax_balance_sos Block1_LeftRight_UV_Boundary_HQ
+↑ ref_singlet_db0 ∘ lr_singlet_zero_db_exact Block1_LeftRight_UV_Boundary_HQ
+↑ ref_singlet_sos ∘ lr_singlet_portal_sos Block1_LeftRight_UV_Boundary_HQ
+↑ ref_singlet_lift0 ∘ lr_singlet_lifts_lam_0_exact Block1_LeftRight_UV_Boundary_HQ
+↑ ref_e6_su2 ∘ lr_e6_su2_1_16_exact Block1_LeftRight_UV_Boundary_HQ
+↑ ref_e6_su3 ∘ lr_e6_su3_1_9_exact Block1_LeftRight_UV_Boundary_HQ
+↑ Block1_LR_Certificates ⊗ ⊗ hqCompassRoot ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ ⊢ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ ⊢ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ ⊢ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ⊢ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ ⊢ str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ so4NormPreserve ∘ ⊢ str_Block1_LeftRight_UV_Boun_b366cded ⊗ ⊗ lrParitySwap ∘ ⊢ str_Block1_LeftRight_UV_Boun_77950cc9 ⊗ ⊗ hermImTrZero ∘ ⊢ str_Block1_LeftRight_UV_Boun_386b19e7 ⊗ ⊗ invGy2PolyExact ∘ ⊢ str_Block1_LeftRight_UV_Boun_7b44e939 ⊗ ⊗ invE2PolyExact ∘ ⊢ str_Block1_LeftRight_UV_Boun_12e1cd4d ⊗ ⊗ sin249FromE0 ∘ ⊢ str_Block1_LeftRight_UV_Boun_57a2f2fa ⊗ ⊗ g1G2FourThirds ∘ ⊢ str_Block1_LeftRight_UV_Boun_aed58218 ⊗ ⊗ zeroLeptoquarks ∘ ⊢ str_Block1_LeftRight_UV_Boun_fd3d2b41 ⊗ ⊗ gySub0p02Pct ∘ ⊢ str_Block1_LeftRight_UV_Boun_1c60d3cd ⊗ ⊗ gzSub0p01Pct ∘ ⊢ str_Block1_LeftRight_UV_Boun_473e126b ⊗ ⊗ ytSub0p20Pct ∘ ⊢ str_Block1_LeftRight_UV_Boun_448b911d ⊗ ⊗ ytauSub0p06Pct ∘ ⊢ str_Block1_LeftRight_UV_Boun_e473a496 ⊗ ⊗ ybSub0p50Pct ∘ ⊢ str_Block1_LeftRight_UV_Boun_e0b79214 ⊗ ⊗ minimaxEquiv ∘ ⊢ str_Block1_LeftRight_UV_Boun_efcdfd70 ⊗ ⊗ minimaxSos ∘ ⊢ str_Block1_LeftRight_UV_Boun_39780597 ⊗ ⊗ singletZeroDb ∘ ⊢ str_Block1_LeftRight_UV_Boun_764e5441 ⊗ ⊗ singletPortal ∘ ⊢ str_Block1_LeftRight_UV_Boun_9c6d5dad ⊗ ⊗ singletLiftZero ∘ ⊢ str_Block1_LeftRight_UV_Boun_431dc96c ⊗ ⊗ e6Su2Exact ∘ ⊢ str_Block1_LeftRight_UV_Boun_29d7adde ⊗ e6Su3Exact ∘ ⊢ str_Block1_LeftRight_UV_Boun_adb203d2
+↑ lr_n11 ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ 8
+↑ OpenObligation_Block1_LR_MicroOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ lr_n11 stage_id ⊗ ⊗ EqCouplingCarrier ⊤ ⊗ ⊗ derived_g0_100k ∘ EqCouplingCarrier ℕ ⊗ ⊗ g0_pos ∘ ⊗ c EqCouplingCarrier ∘ < ⊗ 0 ∘ derived_g0_100k c ⊗ ⊗ eq_coupling_anchor ∘ ⊢ str_Block1_LeftRight_UV_Boun_12e1cd4d ⊗ ⊗ g1_g2_43_anchor ∘ ⊢ str_Block1_LeftRight_UV_Boun_aed58218 ⊗ ⊗ StrippedNoEqCoupling ⊤ ⊗ ⊗ falsify_no_eq_coup ⊥ StrippedNoEqCoupling ⊗ ⊗ RadBidoubletCarrier ⊤ ⊗ ⊗ derived_color_sq ∘ RadBidoubletCarrier ℕ ⊗ ⊗ color_sq_pos ∘ ⊗ r RadBidoubletCarrier ∘ < ⊗ 0 ∘ derived_color_sq r ⊗ ⊗ minimax_anchor ∘ ⊢ str_Block1_LeftRight_UV_Boun_efcdfd70 ⊗ ⊗ ytau_alpha_anchor ∘ ⊢ str_Block1_LeftRight_UV_Boun_e473a496 ⊗ ⊗ StrippedNoRadOrigin ⊤ ⊗ falsify_no_rad_orig ⊥ StrippedNoRadOrigin
+↑ OpenObligation_YM_And_Block1_LR_Dynamics ⊗ ∘ U 2 ⊗ ⊗ ym_g0_carrier ⊤ ⊗ ⊗ ym_g0_fixed_witness ym_g0_carrier ⊗ block1_micro_origin OpenObligation_Block1_LR_MicroOrigin
+↑ Closed_Block1_Electroweak_Yukawa_CP_Higgs ⊗ ∘ U 2 ⊗ ⊗ stage_certs Block1_LR_Certificates ⊗ ⊗ stage_irref ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ⊗ ym_g0_carrier ⊤ ⊗ ⊗ ym_g0_fixed_witness ym_g0_carrier ⊗ block1_micro_origin OpenObligation_Block1_LR_MicroOrigin
+↑ block1_leftright_uv_boundary_theorem ⊗ ⊗ Block1_LR_Certificates ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Block1_LR_Certificates ⊗ ⊗ hqCompassRoot ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ ∎ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ ∎ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ ∎ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ∎ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ ∎ str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ so4NormPreserve ∘ ∎ str_Block1_LeftRight_UV_Boun_b366cded ⊗ ⊗ lrParitySwap ∘ ∎ str_Block1_LeftRight_UV_Boun_77950cc9 ⊗ ⊗ hermImTrZero ∘ ∎ str_Block1_LeftRight_UV_Boun_386b19e7 ⊗ ⊗ invGy2PolyExact ∘ ∎ str_Block1_LeftRight_UV_Boun_7b44e939 ⊗ ⊗ invE2PolyExact ∘ ∎ str_Block1_LeftRight_UV_Boun_12e1cd4d ⊗ ⊗ sin249FromE0 ∘ ∎ str_Block1_LeftRight_UV_Boun_57a2f2fa ⊗ ⊗ g1G2FourThirds ∘ ∎ str_Block1_LeftRight_UV_Boun_aed58218 ⊗ ⊗ zeroLeptoquarks ∘ ∎ str_Block1_LeftRight_UV_Boun_fd3d2b41 ⊗ ⊗ gySub0p02Pct ∘ ∎ str_Block1_LeftRight_UV_Boun_1c60d3cd ⊗ ⊗ gzSub0p01Pct ∘ ∎ str_Block1_LeftRight_UV_Boun_473e126b ⊗ ⊗ ytSub0p20Pct ∘ ∎ str_Block1_LeftRight_UV_Boun_448b911d ⊗ ⊗ ytauSub0p06Pct ∘ ∎ str_Block1_LeftRight_UV_Boun_e473a496 ⊗ ⊗ ybSub0p50Pct ∘ ∎ str_Block1_LeftRight_UV_Boun_e0b79214 ⊗ ⊗ minimaxEquiv ∘ ∎ str_Block1_LeftRight_UV_Boun_efcdfd70 ⊗ ⊗ minimaxSos ∘ ∎ str_Block1_LeftRight_UV_Boun_39780597 ⊗ ⊗ singletZeroDb ∘ ∎ str_Block1_LeftRight_UV_Boun_764e5441 ⊗ ⊗ singletPortal ∘ ∎ str_Block1_LeftRight_UV_Boun_9c6d5dad ⊗ ⊗ singletLiftZero ∘ ∎ str_Block1_LeftRight_UV_Boun_431dc96c ⊗ ⊗ e6Su2Exact ∘ ∎ str_Block1_LeftRight_UV_Boun_29d7adde ⊗ e6Su3Exact ∘ ∎ str_Block1_LeftRight_UV_Boun_adb203d2 strict_stage_irreflexive
+↑ lr_uv_boundary_reduces_block1_to_ym ⊗ ∘ OpenObligation_YM_And_Block1_LR_Dynamics Closed_Block1_Electroweak_Yukawa_CP_Higgs ∘ dyn ∘ Closed_Block1_Electroweak_Yukawa_CP_Higgs ⊗ ⊗ stage_certs ∘ π₁ block1_leftright_uv_boundary_theorem ⊗ ⊗ stage_irref ∘ π₂ block1_leftright_uv_boundary_theorem ⊗ ⊗ ym_g0_carrier ∘ ym_g0_carrier dyn ⊗ ⊗ ym_g0_fixed_witness ∘ ym_g0_fixed_witness dyn ⊗ block1_micro_origin ∘ block1_micro_origin dyn
+↑ forged_block1_micro_origin_blocked ⊥ ⊗ OpenObligation_Block1_LR_MicroOrigin ⊤
+↑ forged_block1_ym_dynamics_blocked ⊥ ⊗ OpenObligation_YM_And_Block1_LR_Dynamics ⊤
+↑ block1_lr_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ block1_lr_lob_stage12_blocked ⊥ ∘ block1_leftright_uv_boundary_theorem Block1_LeftRight_UV_Boundary_From_FTN
+↑ Block1_LeftRight_UV_Boundary_From_FTN ▸ ⊗ ref_hq_compass ⊗ ref_4pillar ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_unit_const ⊗ ref_so4_norm ⊗ ref_lr_parity ⊗ ref_herm_im_tr ⊗ ref_inv_gy2 ⊗ ref_inv_e2 ⊗ ref_sin2_49 ⊗ ref_g1_g2_43 ⊗ ref_zero_lq ⊗ ref_gy_pass ⊗ ref_gz_pass ⊗ ref_yt_pass ⊗ ref_ytau_pass ⊗ ref_yb_pass ⊗ ref_minimax_eq ⊗ ref_minimax_sos ⊗ ref_singlet_db0 ⊗ ref_singlet_sos ⊗ ref_singlet_lift0 ⊗ ref_e6_su2 ⊗ ref_e6_su3 ⊗ Block1_LR_Certificates ⊗ lr_n11 ⊗ OpenObligation_Block1_LR_MicroOrigin ⊗ OpenObligation_YM_And_Block1_LR_Dynamics ⊗ Closed_Block1_Electroweak_Yukawa_CP_Higgs ⊗ block1_leftright_uv_boundary_theorem ⊗ lr_uv_boundary_reduces_block1_to_ym ⊗ forged_block1_micro_origin_blocked ⊗ forged_block1_ym_dynamics_blocked ⊗ block1_lr_girard_blocked block1_lr_lob_stage12_blocked

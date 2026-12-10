@@ -1,10 +1,10 @@
 ← verified_model/FTN
 ← compiler/CAP
-← hardware/apple_m4/src/module
-← os/macos/src/module
+← compiler/hardware/apple_m4/src/module
+← compiler/os/macos/src/module
 ← runtime/RSI
-← clients/src/module
-← clients/cli/src/module
+← compiler/clients/src/module
+← compiler/clients/cli/src/module
 ← apps/n/lib
 
 ↑ Knowledge ⊗ ⊗ facts FactBank ⊗ ⊗ rules ∘ Vector String ⊗ ⊗ phrases Lexicon ⊗ stage_number ℕ

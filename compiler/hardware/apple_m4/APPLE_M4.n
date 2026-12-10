@@ -1,0 +1,432 @@
+# Apple M4 SoC (T8132 / J773gAP): Exact Board Base Host Under Modified CAP
+#
+# Generic architecture targets blur incompatible silicon revisions into
+# lowest-common-denominator virtual machines and force programmers to hardcode
+# CPU versus GPU placement, manual memory paging, and external crash-recovery
+# logs. Pinning the base Chu host H_0 of Modified CAP to device-tree board
+# J773gAP (Mac16,10) and silicon T8132 (Apple M4: 4P + 6E ARMv9.2-A cores with
+# SME2 matrix tiles, 10-core M4 SIMT GPU, 24 GiB coherent unified memory fabric,
+# and DART-isolated ANS NVMe, display, and audio DMA, with network NIC excluded
+# at ⊥ by default) grounds zero-axiom execution in the physical machine on the
+# desk and turns heterogeneous silicon and tiered storage into one self-priced,
+# crash-atomic resource market.
+#
+# Four proved board laws over (⊤_0, ⊥, ⊗, ∘, ↑, ▸) and 4D HQ govern
+# T8132_J773GAP. First, fixed-width 32-bit ARMv9.2-A A64 instruction coding and
+# M4 SIMT GPU lowering enforce total arithmetic pullback across every execution
+# unit: PSTATE.V signed overflow, SDIV zero and INT64_MIN / -1 cases, IEEE-754
+# bounds, and arena limits pull back (<Encode(p), r> = <p, Decode*(r)>) into
+# typed + values or - traps, while fuel-bounded recursion (iter_fuel) reuses
+# 16-byte-aligned stack frames in O(1) space. Second, weak-memory confluence
+# (⊗), ▸-stage sealing, and CNTVCT_EL0 hardware timing commoditize compute,
+# tiered memory, and power-loss durability across the 24 GiB fabric: 4P + 6E CPU
+# cores, SME2 matrix tiles, and 10-core GPU threadgroups act as fungible
+# zero-copy suppliers allocated by Ricardian comparative advantage (routing
+# work by CNTVCT_EL0 wall-time plus queue opportunity cost so saturated GPU or
+# SME2 queues spill profitably onto available P-cores and E-cores), while
+# append-only ▸-sealed ↑ arenas tier across L1/L2 cache, 24 GiB RAM, and ANS
+# NVMe flash by marginal latency saved per byte (Delta E / D) with zero
+# dirty-swap writebacks, barriers (STLR / LDAR, DMB ISH, DC CVAU, IC IVAU, ISB)
+# confined strictly to ▸ seals, and database-grade power-loss atomicity where an
+# unsealed crash recovers the last NVMe-flushed ▸ root in O(1). Third, 4D
+# Hamilton quaternion (HQ) algebra lowers directly onto paired 128-bit NEON SIMD
+# (FMLA) lanes, SME2 outer-product tiles, and 10-core M4 GPU threadgroups over
+# shared physical pointers, executing HQ products, HATEOAS hyperplane evaluation,
+# and RSI Chu-Delta updates (v_hat = S * k) at single-rounding IEEE-754
+# precision. Fourth, EL0/EL1/EL2 exception levels, W ⊥ X page tables, BTI/PAC
+# guards, and T8132 DART IOMMU tables enforce ↑ capability ceilings and default
+# Cap_net = ⊥ offline sandboxing in silicon: no DMA device can touch memory
+# outside its linear arena handle, uninhabited ⊥ paths trap deterministically
+# (BRK), and SVC, HVC, and CNTVCT_EL0 expose linear boundary morphisms to the
+# operating-system (H_1) rung.
+
+← verified_model/FTN
+← compiler/CAP
+← compiler/hardware/apple_m4/lib/market
+
+↑ hamilton ∘ prime_norm_multiplicative FTN_RecursiveCompass_Chain
+↑ s ℋ
+↑ k ℋ
+↑ scalar_lane ∘ = ⊗ ∘ ℜ ∘ * ⊗ s k ∘ - ⊗ ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ℜ s ∘ ℜ k ∘ * ⊗ ∘ ℑ₁ s ∘ ℑ₁ k ∘ * ⊗ ∘ ℑ₂ s ∘ ℑ₂ k ∘ * ⊗ ∘ ℑ₃ s ∘ ℑ₃ k
+↑ i_lane ∘ = ⊗ ∘ ℑ₁ ∘ * ⊗ s k ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ s ∘ ℑ₁ k ∘ * ⊗ ∘ ℑ₁ s ∘ ℜ k ∘ * ⊗ ∘ ℑ₂ s ∘ ℑ₃ k ∘ * ⊗ ∘ ℑ₃ s ∘ ℑ₂ k
+↑ j_lane ∘ = ⊗ ∘ ℑ₂ ∘ * ⊗ s k ∘ + ⊗ ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ℜ s ∘ ℑ₂ k ∘ * ⊗ ∘ ℑ₁ s ∘ ℑ₃ k ∘ * ⊗ ∘ ℑ₂ s ∘ ℜ k ∘ * ⊗ ∘ ℑ₃ s ∘ ℑ₁ k
+↑ k_lane ∘ = ⊗ ∘ ℑ₃ ∘ * ⊗ s k ∘ + ⊗ ∘ - ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ s ∘ ℑ₃ k ∘ * ⊗ ∘ ℑ₁ s ∘ ℑ₂ k ∘ * ⊗ ∘ ℑ₂ s ∘ ℑ₁ k ∘ * ⊗ ∘ ℑ₃ s ∘ ℜ k
+↑ T8132_Hamilton ▸ ⊗ hamilton ⊗ s ⊗ k ⊗ scalar_lane ⊗ i_lane ⊗ j_lane k_lane
+↑ cap ∘ modified_cap_theorem Modified_CAP_Theorem
+↑ scalar ∘ scalar_lane T8132_Hamilton
+↑ lane_i ∘ i_lane T8132_Hamilton
+↑ lane_j ∘ j_lane T8132_Hamilton
+↑ lane_k ∘ k_lane T8132_Hamilton
+↑ A64Form ⊗ ⊗ mnemonic String ⊗ ⊗ opcode ℤ ⊗ fields ℤ
+↑ A64Operands ⊗ ⊗ mnemonic String ⊗ bits ℤ
+↑ board_host_contract ⊗ ∘ ⊢ str_Modified_CAP_Theorem_modified_cap_theorem ∘ ∎ str_Modified_CAP_Theorem_modified_cap_theorem
+↑ HamiltonLanes ⊗ ∘ ⊢ str_T8132_Hamilton_scalar_lane ⊗ ∘ ⊢ str_T8132_Hamilton_i_lane ⊗ ∘ ⊢ str_T8132_Hamilton_j_lane ∘ ⊢ str_T8132_Hamilton_k_lane
+↑ t8132_hamilton_lanes ⊗ HamiltonLanes ⊗ ∘ ∎ str_T8132_Hamilton_scalar_lane ⊗ ∘ ∎ str_T8132_Hamilton_i_lane ⊗ ∘ ∎ str_T8132_Hamilton_j_lane ∘ ∎ str_T8132_Hamilton_k_lane
+↑ tick ⊗ ℕ ∘ ≻ 0
+↑ three_ticks ⊗ ℕ ∘ ≻ ∘ ≻ tick
+↑ max_ticks_fn_1 ∘ _ ℕ
+↑ max_ticks ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ℕ ∘ a ∘ b ∘ bool_ind ⊗ max_ticks_fn_1 ⊗ ∘ lt_bool ⊗ a b ⊗ b a
+↑ queued_completion ⊗ ∘ ℕ ∘ ℕ ℕ ∘ q ∘ job_tail ∘ + ⊗ q ∘ ≻ job_tail
+↑ queue_finishes_first_fn_2 ∘ _ ∘ ih ih
+↑ queue_finishes_first ⊗ ∘ ⊗ q ℕ ∘ ⊗ j ℕ ∘ < ⊗ q ∘ queued_completion ⊗ q j ∘ q ∘ j ∘ nat_ind ⊗ ∘ k ∘ < ⊗ k ∘ queued_completion ⊗ k j ⊗ q ⊗ ≡ queue_finishes_first_fn_2
+↑ StrictSpillThreshold_gpu_1 ∘ queued_completion ⊗ q j
+↑ StrictSpillThreshold ∘ ⊗ q ℕ ∘ ⊗ j ℕ ∘ ⊗ cpu ℕ ∘ ⊗ gpu StrictSpillThreshold_gpu_1 ⊗ ∘ ∘ < ⊗ cpu gpu ∘ < ⊗ ∘ max_ticks ⊗ cpu q gpu ∘ ∘ < ⊗ ∘ max_ticks ⊗ cpu q gpu ∘ < ⊗ cpu gpu
+↑ strict_spill_iff ⊗ StrictSpillThreshold ∘ q ∘ j ∘ cpu ∘ ⊗ gpu StrictSpillThreshold_gpu_1 ∘ ⊗ chosen ∘ b ∘ bool_ind ⊗ max_ticks_fn_1 ⊗ b ⊗ q cpu ∘ ⊗ queue_early ∘ queue_finishes_first ⊗ q j ⊗ ∘ hcpu ∘ bool_ind ⊗ ∘ b ∘ < ⊗ ∘ chosen b gpu ⊗ ∘ lt_bool ⊗ cpu q ⊗ queue_early hcpu ∘ ∘ bool_ind ⊗ ∘ b ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ cpu q b ∘ ∘ < ⊗ ∘ chosen b gpu ∘ < ⊗ cpu gpu ⊗ ∘ lt_bool ⊗ cpu q ⊗ ∘ hcq ∘ hq ∘ lt_of_lt_of_le ⊗ cpu ⊗ q ⊗ gpu ⊗ hcq ∘ lt_step ⊗ q ⊗ gpu hq ∘ _ ∘ hcpu hcpu ≡
+↑ spill_to_cpu ⊗ ∘ ℕ ∘ ℕ ∘ ℕ 𝔹 ∘ q ∘ job_tail ∘ cpu ∘ lt_bool ⊗ cpu ∘ queued_completion ⊗ q job_tail
+↑ BinaryQuaternion ⊗ ⊗ w ℝ ⊗ ⊗ x ℝ ⊗ ⊗ y ℝ ⊗ z ℝ
+↑ HamiltonProduct64 ∘ BinaryQuaternion ∘ BinaryQuaternion BinaryQuaternion
+↑ hamilton_binary64 ⊗ HamiltonProduct64 ∘ s ∘ k ∘ ⊗ origin ∘ f64_from_i64 ∘ nat_to_i64 0 ∘ BinaryQuaternion ⊗ ⊗ w ∘ f64_msub ⊗ ∘ z s ⊗ ∘ z k ∘ f64_msub ⊗ ∘ y s ⊗ ∘ y k ∘ f64_msub ⊗ ∘ x s ⊗ ∘ x k ∘ f64_madd ⊗ ∘ w s ⊗ ∘ w k origin ⊗ ⊗ x ∘ f64_msub ⊗ ∘ z s ⊗ ∘ y k ∘ f64_madd ⊗ ∘ y s ⊗ ∘ z k ∘ f64_madd ⊗ ∘ x s ⊗ ∘ w k ∘ f64_madd ⊗ ∘ w s ⊗ ∘ x k origin ⊗ ⊗ y ∘ f64_madd ⊗ ∘ z s ⊗ ∘ x k ∘ f64_madd ⊗ ∘ y s ⊗ ∘ w k ∘ f64_msub ⊗ ∘ x s ⊗ ∘ z k ∘ f64_madd ⊗ ∘ w s ⊗ ∘ y k origin ⊗ z ∘ f64_madd ⊗ ∘ z s ⊗ ∘ w k ∘ f64_msub ⊗ ∘ y s ⊗ ∘ x k ∘ f64_madd ⊗ ∘ x s ⊗ ∘ y k ∘ f64_madd ⊗ ∘ w s ⊗ ∘ z k origin
+↑ Supplier ∘ ⊕ ⊗ 𝔹 𝔹
+↑ p_cluster ⊗ Supplier ∘ ι₁ ✓
+↑ e_cluster ⊗ Supplier ∘ ι₁ ✗
+↑ sme_tiles ⊗ Supplier ∘ ι₂ ✓
+↑ gpu_groups ⊗ Supplier ∘ ι₂ ✗
+↑ supplier_cases_fn_1 ∘ _ A
+↑ supplier_cases ⊗ ∘ ⊗ A ⊤ ∘ A ∘ A ∘ A ∘ A ∘ Supplier A ∘ A ∘ p ∘ e ∘ t ∘ g ∘ u ∘ sum_ind ⊗ supplier_cases_fn_1 ⊗ u ⊗ ∘ b ∘ bool_ind ⊗ supplier_cases_fn_1 ⊗ b ⊗ p e ∘ b ∘ bool_ind ⊗ supplier_cases_fn_1 ⊗ b ⊗ t g
+↑ CounterWindow ⊗ ⊗ first ℕ ⊗ ⊗ last ℕ ⊗ ordered ∘ ≤ ⊗ first last
+↑ counter_delta ⊗ ∘ CounterWindow ℕ ∘ w ∘ nat_ind ⊗ max_ticks_fn_1 ⊗ ∘ first w ⊗ ∘ last w ∘ _ ∘ d ∘ pred d
+↑ Market ⊗ ⊗ frequency_tail ℕ ⊗ ⊗ queue ∘ Supplier ℕ ⊗ work ∘ Supplier CounterWindow
+↑ TickTable ∘ Supplier ℕ
+↑ queued_horizon ⊗ ∘ TickTable ℕ ∘ q ∘ max_ticks ⊗ ∘ max_ticks ⊗ ∘ q p_cluster ∘ q e_cluster ∘ max_ticks ⊗ ∘ q sme_tiles ∘ q gpu_groups
+↑ job_completion ⊗ ∘ Market ∘ Supplier ℕ ∘ m ∘ u ∘ + ⊗ ∘ ∘ queue m u ∘ counter_delta ∘ ∘ work m u
+↑ earlier_fn_1 ∘ _ Supplier
+↑ earlier ⊗ ∘ TickTable ∘ Supplier ∘ Supplier Supplier ∘ m ∘ a ∘ b ∘ bool_ind ⊗ earlier_fn_1 ⊗ ∘ lt_bool ⊗ ∘ m a ∘ ≻ ∘ m b ⊗ a b
+↑ least_supplier ⊗ ∘ TickTable Supplier ∘ m ∘ earlier ⊗ m ⊗ ∘ earlier ⊗ m ⊗ p_cluster e_cluster ∘ earlier ⊗ m ⊗ sme_tiles gpu_groups
+↑ reverse_comparison_fn_4 ∘ _ ≡
+↑ reverse_comparison ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ a ∘ ≻ b ✗ ∘ ≤ ⊗ b a ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ x ∘ ≻ b ✗ ∘ ≤ ⊗ b x ⊗ a ⊗ ∘ _ ∘ h ∘ empty_elim ∘ btrue_ne_bfalse h ∘ x ∘ ih ∘ b ∘ nat_ind ⊗ ∘ y ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ ∘ ≻ x ∘ ≻ y ✗ ∘ ≤ ⊗ y ∘ ≻ x ⊗ b ⊗ reverse_comparison_fn_4 ∘ y ∘ _ ∘ ih y
+↑ EarlierBounds ⊗ ∘ TickTable ∘ Supplier ∘ Supplier ∘ Supplier ⊤ ∘ m ∘ a ∘ b ∘ w ⊗ ∘ ≤ ⊗ ∘ m w ∘ m a ∘ ≤ ⊗ ∘ m w ∘ m b
+↑ earlier_bounds ⊗ ∘ ⊗ m TickTable ∘ ⊗ a Supplier ∘ ⊗ b Supplier ∘ EarlierBounds ⊗ m ⊗ a ⊗ b ∘ earlier ⊗ m ⊗ a b ∘ m ∘ a ∘ b ∘ ⊗ x ∘ m a ∘ ⊗ y ∘ m b ∘ ⊗ cmp ∘ lt_bool ⊗ x ∘ ≻ y ∘ ∘ bool_ind ⊗ ∘ flag ∘ ∘ = ⊗ 𝔹 ⊗ cmp flag ∘ EarlierBounds ⊗ m ⊗ a ⊗ b ∘ bool_ind ⊗ earlier_fn_1 ⊗ flag ⊗ a b ⊗ cmp ⊗ ∘ h ⊗ ∘ lt_succ_self x h ∘ h ⊗ ∘ reverse_comparison ⊗ x ⊗ y h ∘ lt_succ_self y ≡
+↑ least_supplier_bound ⊗ ∘ ⊗ m TickTable ∘ ⊗ u Supplier ∘ ≤ ⊗ ∘ m ∘ least_supplier m ∘ m u ∘ m ∘ u ∘ ⊗ cpu ∘ earlier ⊗ m ⊗ p_cluster e_cluster ∘ ⊗ accel ∘ earlier ⊗ m ⊗ sme_tiles gpu_groups ∘ ⊗ CPUs ∘ earlier_bounds ⊗ m ⊗ p_cluster e_cluster ∘ ⊗ accelerators ∘ earlier_bounds ⊗ m ⊗ sme_tiles gpu_groups ∘ ⊗ final ∘ earlier_bounds ⊗ m ⊗ cpu accel ∘ ⊗ best ∘ m ∘ least_supplier m ∘ sum_ind ⊗ ∘ v ∘ ≤ ⊗ best ∘ m v ⊗ u ⊗ ∘ b ∘ bool_ind ⊗ ∘ f ∘ ≤ ⊗ best ∘ m ∘ ι₁ f ⊗ b ⊗ ∘ le_trans ⊗ best ⊗ ∘ m cpu ⊗ ∘ m p_cluster ⊗ ∘ π₁ final ∘ π₁ CPUs ∘ le_trans ⊗ best ⊗ ∘ m cpu ⊗ ∘ m e_cluster ⊗ ∘ π₁ final ∘ π₂ CPUs ∘ b ∘ bool_ind ⊗ ∘ f ∘ ≤ ⊗ best ∘ m ∘ ι₂ f ⊗ b ⊗ ∘ le_trans ⊗ best ⊗ ∘ m accel ⊗ ∘ m sme_tiles ⊗ ∘ π₂ final ∘ π₁ accelerators ∘ le_trans ⊗ best ⊗ ∘ m accel ⊗ ∘ m gpu_groups ⊗ ∘ π₂ final ∘ π₂ accelerators
+↑ Route ∘ Market Supplier
+↑ ricardian_route ⊗ Route ∘ m ∘ least_supplier ∘ job_completion m
+↑ Optimal ⊗ ∘ Route ⊤ ∘ route ∘ ⊗ m Market ∘ ⊗ u Supplier ∘ ≤ ⊗ ∘ job_completion ⊗ m ∘ route m ∘ job_completion ⊗ m u
+↑ ricardian_optimal ⊗ ∘ Optimal ricardian_route ∘ m ∘ least_supplier_bound ∘ job_completion m
+↑ Placement ⊗ ∘ ℕ ⊤ ∘ n ∘ nat_ind ⊗ ∘ _ ⊤ ⊗ n ⊗ ⊤ ∘ _ ∘ tail ⊗ Supplier tail
+↑ Batch ⊗ ⊗ queue TickTable ⊗ work ∘ ℕ ∘ TickTable ∘ Supplier CounterWindow
+↑ update_queue ⊗ ∘ TickTable ∘ Supplier ∘ ℕ TickTable ∘ q ∘ u ∘ end ∘ supplier_cases ⊗ TickTable ⊗ ∘ supplier_cases ⊗ ℕ ⊗ end ⊗ ∘ q e_cluster ⊗ ∘ q sme_tiles ∘ q gpu_groups ⊗ ∘ supplier_cases ⊗ ℕ ⊗ ∘ q p_cluster ⊗ end ⊗ ∘ q sme_tiles ∘ q gpu_groups ⊗ ∘ supplier_cases ⊗ ℕ ⊗ ∘ q p_cluster ⊗ ∘ q e_cluster ⊗ end ∘ q gpu_groups ⊗ ∘ supplier_cases ⊗ ℕ ⊗ ∘ q p_cluster ⊗ ∘ q e_cluster ⊗ ∘ q sme_tiles end u
+↑ queue_after ⊗ ∘ Batch ∘ ℕ ∘ TickTable ∘ Supplier TickTable ∘ jobs ∘ j ∘ q ∘ u ∘ update_queue ⊗ q ⊗ u ∘ + ⊗ ∘ q u ∘ counter_delta ∘ ∘ work jobs ⊗ j ⊗ q u
+↑ finish_from ⊗ ∘ ⊗ n ℕ ∘ Batch ∘ TickTable ∘ ∘ Placement n ℕ ∘ n ∘ jobs ∘ nat_ind ⊗ ∘ j ∘ TickTable ∘ ∘ Placement j ℕ ⊗ n ⊗ ∘ q ∘ _ ∘ queued_horizon q ∘ j ∘ finish ∘ q ∘ plan ∘ finish ⊗ ∘ queue_after ⊗ jobs ⊗ j ⊗ q ∘ π₁ plan ∘ π₂ plan
+↑ PlanMinimum ⊗ ∘ ⊗ n ℕ ∘ Batch ∘ TickTable ⊤ ∘ n ∘ jobs ∘ q ⊗ ⊗ best ∘ Placement n ∘ ⊗ alt ∘ Placement n ∘ ≤ ⊗ ∘ finish_from ⊗ n ⊗ jobs ⊗ q best ∘ finish_from ⊗ n ⊗ jobs ⊗ q alt
+↑ finite_placement_minimum ⊗ ∘ ⊗ n ℕ ∘ ⊗ jobs Batch ∘ ⊗ q TickTable ∘ PlanMinimum ⊗ n ⊗ jobs q ∘ n ∘ jobs ∘ nat_ind ⊗ ∘ j ∘ ⊗ q TickTable ∘ PlanMinimum ⊗ j ⊗ jobs q ⊗ n ⊗ ∘ q ⊗ ⊤ ∘ _ ∘ lt_succ_self ∘ queued_horizon q ∘ j ∘ ih ∘ q ∘ ⊗ next ∘ queue_after ⊗ jobs ⊗ j q ∘ ⊗ suffix ∘ u ∘ ih ∘ next u ∘ ⊗ bid ∘ u ∘ finish_from ⊗ j ⊗ jobs ⊗ ∘ next u ∘ π₁ ∘ suffix u ∘ ⊗ winner ∘ least_supplier bid ⊗ ⊗ winner ∘ π₁ ∘ suffix winner ∘ alt ∘ le_trans ⊗ ∘ bid winner ⊗ ∘ bid ∘ π₁ alt ⊗ ∘ finish_from ⊗ j ⊗ jobs ⊗ ∘ next ∘ π₁ alt ∘ π₂ alt ⊗ ∘ least_supplier_bound ⊗ bid ∘ π₁ alt ∘ ∘ π₂ ∘ suffix ∘ π₁ alt ∘ π₂ alt
+↑ BatchRoute ∘ ⊗ n ℕ ∘ Batch ∘ Placement n
+↑ allocate_batch ⊗ BatchRoute ∘ n ∘ jobs ∘ π₁ ∘ finite_placement_minimum ⊗ n ⊗ jobs ∘ queue jobs
+↑ BatchOptimal ⊗ ∘ BatchRoute ⊤ ∘ allocate ∘ ⊗ n ℕ ∘ ⊗ jobs Batch ∘ ⊗ alt ∘ Placement n ∘ ≤ ⊗ ∘ finish_from ⊗ n ⊗ jobs ⊗ ∘ queue jobs ∘ allocate ⊗ n jobs ∘ finish_from ⊗ n ⊗ jobs ⊗ ∘ queue jobs alt
+↑ all_placements_compared ⊗ ∘ BatchOptimal allocate_batch ∘ n ∘ jobs ∘ π₂ ∘ finite_placement_minimum ⊗ n ⊗ jobs ∘ queue jobs
+↑ ClockPrice ⊗ ℕ ℕ
+↑ quote_seconds ⊗ ∘ Market ∘ Supplier ClockPrice ∘ m ∘ u ⊗ ∘ job_completion ⊗ m u ∘ ≻ ∘ frequency_tail m
+↑ unified_bytes ⊗ ℤ 25769803776
+↑ ArenaRange ⊗ ⊗ base ℤ ⊗ ⊗ extent ℤ ⊗ ⊗ offset ℤ ⊗ count ℤ
+↑ within_fn_1 ∘ _ 𝔹
+↑ within_fn_5 ∘ _ ✗
+↑ within ⊗ ∘ ℤ ∘ ℤ ∘ ℤ 𝔹 ∘ start ∘ length ∘ limit ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ < ⊗ start 0 ⊗ ✗ ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ < ⊗ length 0 ⊗ ✗ ∘ sum_ind ⊗ within_fn_1 ⊗ ∘ i64_add_checked ⊗ start length ⊗ ∘ end ∘ ≤ ⊗ end limit within_fn_5
+↑ mapped_base_fn_1 ∘ _ ∘ Result ⊗ ℤ ⊤
+↑ mapped_base ⊗ ∘ ArenaRange ∘ Result ⊗ ℤ ⊤ ∘ r ∘ bool_ind ⊗ mapped_base_fn_1 ⊗ ∘ within ⊗ ∘ base r ⊗ ∘ extent r unified_bytes ⊗ ∘ bool_ind ⊗ mapped_base_fn_1 ⊗ ∘ within ⊗ ∘ offset r ⊗ ∘ count r ∘ extent r ⊗ ∘ i64_add_checked ⊗ ∘ base r ∘ offset r ∘ ι₂ ⊤ ∘ ι₂ ⊤
+↑ FabricByte ∘ 𝔹 ∘ 𝔹 ∘ 𝔹 𝔹
+↑ Fabric ∘ ℤ FabricByte
+↑ load_byte_fn_1 ∘ _ ∘ Result ⊗ FabricByte ⊤
+↑ load_byte_fn_4 ∘ _ ∘ ι₂ ⊤
+↑ load_byte ⊗ ∘ Fabric ∘ Supplier ∘ ArenaRange ∘ Result ⊗ FabricByte ⊤ ∘ mem ∘ _ ∘ r ∘ bool_ind ⊗ load_byte_fn_1 ⊗ ∘ = ⊗ ∘ count r ∘ nat_to_i64 tick ⊗ ∘ sum_ind ⊗ load_byte_fn_1 ⊗ ∘ mapped_base r ⊗ ∘ a ∘ ι₁ ∘ mem a load_byte_fn_4 ∘ ι₂ ⊤
+↑ store_byte_fn_1 ∘ _ ∘ Result ⊗ Fabric ⊤
+↑ store_byte_fn_3 ∘ _ FabricByte
+↑ store_byte ⊗ ∘ Fabric ∘ Supplier ∘ ArenaRange ∘ FabricByte ∘ Result ⊗ Fabric ⊤ ∘ mem ∘ _ ∘ r ∘ v ∘ bool_ind ⊗ store_byte_fn_1 ⊗ ∘ = ⊗ ∘ count r ∘ nat_to_i64 tick ⊗ ∘ sum_ind ⊗ store_byte_fn_1 ⊗ ∘ mapped_base r ⊗ ∘ a ∘ ι₁ ∘ b ∘ bool_ind ⊗ store_byte_fn_3 ⊗ ∘ = ⊗ a b ⊗ v ∘ mem b load_byte_fn_4 ∘ ι₂ ⊤
+↑ DurableState ⊗ ⊗ root ℕ ⊗ ⊗ frontier ℕ ⊗ phase ℕ
+↑ append_frontier ⊗ ∘ DurableState ∘ ℕ DurableState ∘ s ∘ x ∘ DurableState ⊗ ⊗ root ∘ root s ⊗ ⊗ frontier x ⊗ phase 0
+↑ stlr_step ⊗ ℕ 0
+↑ ldar_step ⊗ ℕ ∘ ≻ stlr_step
+↑ dmb_ish_step ⊗ ℕ ∘ ≻ ldar_step
+↑ dc_cvau_step ⊗ ℕ ∘ ≻ dmb_ish_step
+↑ ic_ivau_step ⊗ ℕ ∘ ≻ dc_cvau_step
+↑ isb_step ⊗ ℕ ∘ ≻ ic_ivau_step
+↑ ans_flush_step ⊗ ℕ ∘ ≻ isb_step
+↑ publish_step ⊗ ℕ ∘ ≻ ans_flush_step
+↑ SealStep ∘ DurableState ∘ ℕ ∘ Result ⊗ DurableState ⊤
+↑ seal_step_fn_1 ∘ _ ∘ Result ⊗ DurableState ⊤
+↑ seal_step ⊗ SealStep ∘ s ∘ event ∘ sum_ind ⊗ seal_step_fn_1 ⊗ ∘ nat_eq_dec ⊗ event ∘ phase s ⊗ ∘ _ ∘ bool_ind ⊗ seal_step_fn_1 ⊗ ∘ lt_bool ⊗ event publish_step ⊗ ∘ ι₁ ∘ DurableState ⊗ ⊗ root ∘ root s ⊗ ⊗ frontier ∘ frontier s ⊗ phase ∘ ≻ event ∘ sum_ind ⊗ seal_step_fn_1 ⊗ ∘ nat_eq_dec ⊗ event publish_step ⊗ ∘ _ ∘ ι₁ ∘ DurableState ⊗ ⊗ root ∘ frontier s ⊗ ⊗ frontier ∘ frontier s ⊗ phase 0 load_byte_fn_4 load_byte_fn_4
+↑ BoardProfile ⊗ ⊗ silicon String ⊗ ⊗ board String ⊗ ⊗ model String ⊗ ⊗ isa String ⊗ ⊗ sme2 𝔹 ⊗ ⊗ performance_cores ℕ ⊗ ⊗ efficiency_cores ℕ ⊗ ⊗ gpu_cores ℕ ⊗ ram_bytes ℤ
+↑ m4_profile ⊗ BoardProfile ∘ BoardProfile ⊗ ⊗ silicon str_T8132 ⊗ ⊗ board str_J773gAP ⊗ ⊗ model str_Mac16_10_a08bf39c ⊗ ⊗ isa str_ARMv9_2_A ⊗ ⊗ sme2 ✓ ⊗ ⊗ performance_cores 4 ⊗ ⊗ efficiency_cores 6 ⊗ ⊗ gpu_cores 10 ⊗ ram_bytes unified_bytes
+↑ and_bit ⊗ ∘ 𝔹 ∘ 𝔹 𝔹 ∘ a ∘ b ∘ bool_ind ⊗ within_fn_1 ⊗ a ⊗ b ✗
+↑ same_bit ⊗ ∘ 𝔹 ∘ 𝔹 𝔹 ∘ a ∘ b ∘ bool_ind ⊗ within_fn_1 ⊗ a ⊗ b ∘ bool_ind ⊗ within_fn_1 ⊗ b ⊗ ✗ ✓
+↑ Nibble ⊗ ⊗ a 𝔹 ⊗ ⊗ b 𝔹 ⊗ ⊗ c 𝔹 ⊗ d 𝔹
+↑ nibble ⊗ ∘ 𝔹 ∘ 𝔹 ∘ 𝔹 ∘ 𝔹 Nibble ∘ a ∘ b ∘ c ∘ d ∘ Nibble ⊗ ⊗ a a ⊗ ⊗ b b ⊗ ⊗ c c ⊗ d d
+↑ same_nibble ⊗ ∘ Nibble ∘ Nibble 𝔹 ∘ x ∘ y ∘ and_bit ⊗ ∘ same_bit ⊗ ∘ a x ∘ a y ∘ and_bit ⊗ ∘ same_bit ⊗ ∘ b x ∘ b y ∘ and_bit ⊗ ∘ same_bit ⊗ ∘ c x ∘ c y ∘ same_bit ⊗ ∘ d x ∘ d y
+↑ h0 ⊗ Nibble ∘ nibble ⊗ ✗ ⊗ ✗ ⊗ ✗ ✗
+↑ h1 ⊗ Nibble ∘ nibble ⊗ ✗ ⊗ ✗ ⊗ ✗ ✓
+↑ h2 ⊗ Nibble ∘ nibble ⊗ ✗ ⊗ ✗ ⊗ ✓ ✗
+↑ h3 ⊗ Nibble ∘ nibble ⊗ ✗ ⊗ ✗ ⊗ ✓ ✓
+↑ h4 ⊗ Nibble ∘ nibble ⊗ ✗ ⊗ ✓ ⊗ ✗ ✗
+↑ h5 ⊗ Nibble ∘ nibble ⊗ ✗ ⊗ ✓ ⊗ ✗ ✓
+↑ h6 ⊗ Nibble ∘ nibble ⊗ ✗ ⊗ ✓ ⊗ ✓ ✗
+↑ h7 ⊗ Nibble ∘ nibble ⊗ ✗ ⊗ ✓ ⊗ ✓ ✓
+↑ h8 ⊗ Nibble ∘ nibble ⊗ ✓ ⊗ ✗ ⊗ ✗ ✗
+↑ h9 ⊗ Nibble ∘ nibble ⊗ ✓ ⊗ ✗ ⊗ ✗ ✓
+↑ ha ⊗ Nibble ∘ nibble ⊗ ✓ ⊗ ✗ ⊗ ✓ ✗
+↑ hb ⊗ Nibble ∘ nibble ⊗ ✓ ⊗ ✗ ⊗ ✓ ✓
+↑ hc ⊗ Nibble ∘ nibble ⊗ ✓ ⊗ ✓ ⊗ ✗ ✗
+↑ hd ⊗ Nibble ∘ nibble ⊗ ✓ ⊗ ✓ ⊗ ✗ ✓
+↑ he ⊗ Nibble ∘ nibble ⊗ ✓ ⊗ ✓ ⊗ ✓ ✗
+↑ hf ⊗ Nibble ∘ nibble ⊗ ✓ ⊗ ✓ ⊗ ✓ ✓
+↑ A64Word ⊗ ⊗ a Nibble ⊗ ⊗ b Nibble ⊗ ⊗ c Nibble ⊗ ⊗ d Nibble ⊗ ⊗ e Nibble ⊗ ⊗ f Nibble ⊗ ⊗ g Nibble ⊗ h Nibble
+↑ word32 ⊗ ∘ Nibble ∘ Nibble ∘ Nibble ∘ Nibble ∘ Nibble ∘ Nibble ∘ Nibble ∘ Nibble A64Word ∘ a ∘ b ∘ c ∘ d ∘ e ∘ f ∘ g ∘ h ∘ A64Word ⊗ ⊗ a a ⊗ ⊗ b b ⊗ ⊗ c c ⊗ ⊗ d d ⊗ ⊗ e e ⊗ ⊗ f f ⊗ ⊗ g g ⊗ h h
+↑ same_word ⊗ ∘ A64Word ∘ A64Word 𝔹 ∘ x ∘ y ∘ and_bit ⊗ ∘ same_nibble ⊗ ∘ a x ∘ a y ∘ and_bit ⊗ ∘ same_nibble ⊗ ∘ b x ∘ b y ∘ and_bit ⊗ ∘ same_nibble ⊗ ∘ c x ∘ c y ∘ and_bit ⊗ ∘ same_nibble ⊗ ∘ d x ∘ d y ∘ and_bit ⊗ ∘ same_nibble ⊗ ∘ e x ∘ e y ∘ and_bit ⊗ ∘ same_nibble ⊗ ∘ f x ∘ f y ∘ and_bit ⊗ ∘ same_nibble ⊗ ∘ g x ∘ g y ∘ same_nibble ⊗ ∘ h x ∘ h y
+↑ emit32 ⊗ ∘ A64Word ∘ ∘ [] A64Word ∘ [] A64Word ∘ w ∘ t ∘ :: ⊗ A64Word ⊗ w t
+↑ add_block ⊗ ∘ [] A64Word ∘ emit32 ⊗ ∘ word32 ⊗ ha ⊗ hb ⊗ h0 ⊗ h1 ⊗ h0 ⊗ h0 ⊗ h0 h0 ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h4 h6 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h6 ⊗ h5 ⊗ hf ⊗ h0 ⊗ h3 ⊗ hc h0 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h4 ⊗ h2 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 h0 ∘ ∅ A64Word
+↑ sub_block ⊗ ∘ [] A64Word ∘ emit32 ⊗ ∘ word32 ⊗ he ⊗ hb ⊗ h0 ⊗ h1 ⊗ h0 ⊗ h0 ⊗ h0 h0 ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h4 h6 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h6 ⊗ h5 ⊗ hf ⊗ h0 ⊗ h3 ⊗ hc h0 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h4 ⊗ h2 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 h0 ∘ ∅ A64Word
+↑ mul_block ⊗ ∘ [] A64Word ∘ emit32 ⊗ ∘ word32 ⊗ h9 ⊗ hb ⊗ h4 ⊗ h1 ⊗ h7 ⊗ hc ⊗ h0 h2 ∘ emit32 ⊗ ∘ word32 ⊗ h9 ⊗ hb ⊗ h0 ⊗ h1 ⊗ h7 ⊗ hc ⊗ h0 h0 ∘ emit32 ⊗ ∘ word32 ⊗ he ⊗ hb ⊗ h8 ⊗ h0 ⊗ hf ⊗ hc ⊗ h5 hf ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h4 h1 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h6 ⊗ h5 ⊗ hf ⊗ h0 ⊗ h3 ⊗ hc h0 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h4 ⊗ h2 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 h0 ∘ ∅ A64Word
+↑ div_block ⊗ ∘ [] A64Word ∘ emit32 ⊗ ∘ word32 ⊗ hb ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h1 ⊗ h0 h1 ∘ emit32 ⊗ ∘ word32 ⊗ hb ⊗ h1 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h4 ⊗ h3 hf ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h8 h1 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h2 ⊗ hf ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 h2 ∘ emit32 ⊗ ∘ word32 ⊗ he ⊗ hb ⊗ h0 ⊗ h2 ⊗ h0 ⊗ h0 ⊗ h1 hf ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h6 h0 ∘ emit32 ⊗ ∘ word32 ⊗ h9 ⊗ ha ⊗ hc ⊗ h1 ⊗ h0 ⊗ hc ⊗ h0 h0 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h6 ⊗ h5 ⊗ hf ⊗ h0 ⊗ h3 ⊗ hc h0 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h4 ⊗ h2 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 h0 ∘ ∅ A64Word
+↑ fma_block ⊗ ∘ [] A64Word ∘ emit32 ⊗ ∘ word32 ⊗ h1 ⊗ hf ⊗ h4 ⊗ h1 ⊗ h0 ⊗ h8 ⊗ h0 h0 ∘ emit32 ⊗ ∘ word32 ⊗ h9 ⊗ he ⊗ h6 ⊗ h6 ⊗ h0 ⊗ h0 ⊗ h0 h4 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h3 ⊗ h7 ⊗ h4 ⊗ hf ⊗ h8 ⊗ h8 h4 ∘ emit32 ⊗ ∘ word32 ⊗ hf ⊗ h1 ⊗ h1 ⊗ hf ⊗ hf ⊗ hc ⊗ h9 hf ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ hc h0 ∘ emit32 ⊗ ∘ word32 ⊗ h1 ⊗ he ⊗ h6 ⊗ h3 ⊗ h2 ⊗ h0 ⊗ h0 h0 ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h8 hb ∘ emit32 ⊗ ∘ word32 ⊗ h1 ⊗ he ⊗ h6 ⊗ h4 ⊗ h2 ⊗ h0 ⊗ h0 h0 ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h4 h8 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h6 ⊗ h5 ⊗ hf ⊗ h0 ⊗ h3 ⊗ hc h0 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h4 ⊗ h2 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 h0 ∘ ∅ A64Word
+↑ arena_block ⊗ ∘ [] A64Word ∘ emit32 ⊗ ∘ word32 ⊗ ha ⊗ ha ⊗ h0 ⊗ h1 ⊗ h0 ⊗ h0 ⊗ h0 h4 ∘ emit32 ⊗ ∘ word32 ⊗ ha ⊗ ha ⊗ h0 ⊗ h2 ⊗ h0 ⊗ h0 ⊗ h8 h4 ∘ emit32 ⊗ ∘ word32 ⊗ ha ⊗ ha ⊗ h0 ⊗ h3 ⊗ h0 ⊗ h0 ⊗ h8 h4 ∘ emit32 ⊗ ∘ word32 ⊗ hb ⊗ h7 ⊗ hf ⊗ h8 ⊗ h0 ⊗ h1 ⊗ h8 h4 ∘ emit32 ⊗ ∘ word32 ⊗ ha ⊗ hb ⊗ h0 ⊗ h1 ⊗ h0 ⊗ h0 ⊗ h0 h4 ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h1 ⊗ h4 h6 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h2 ⊗ hc ⊗ h0 ⊗ h0 ⊗ h0 ⊗ hc h5 ∘ emit32 ⊗ ∘ word32 ⊗ he ⊗ hb ⊗ h0 ⊗ h5 ⊗ h0 ⊗ h0 ⊗ h9 hf ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ he h8 ∘ emit32 ⊗ ∘ word32 ⊗ ha ⊗ hb ⊗ h0 ⊗ h3 ⊗ h0 ⊗ h0 ⊗ h4 h4 ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ ha h6 ∘ emit32 ⊗ ∘ word32 ⊗ he ⊗ hb ⊗ h0 ⊗ h1 ⊗ h0 ⊗ h0 ⊗ h9 hf ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h6 h8 ∘ emit32 ⊗ ∘ word32 ⊗ h8 ⊗ hb ⊗ h0 ⊗ h2 ⊗ h0 ⊗ h0 ⊗ h0 h0 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h6 ⊗ h5 ⊗ hf ⊗ h0 ⊗ h3 ⊗ hc h0 ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h4 ⊗ h2 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 h0 ∘ ∅ A64Word
+↑ same_block_fn_1 ∘ _ ∘ _ ∘ _ ✗
+↑ same_block ⊗ ∘ ∘ [] A64Word ∘ ∘ [] A64Word 𝔹 ∘ code ∘ list_rec ⊗ A64Word ⊗ ∘ ∘ [] A64Word 𝔹 ⊗ ∘ other ∘ list_rec ⊗ A64Word ⊗ 𝔹 ⊗ ✓ ⊗ same_block_fn_1 other ⊗ ∘ w ∘ _ ∘ tail_eq ∘ other ∘ list_rec ⊗ A64Word ⊗ 𝔹 ⊗ ✗ ⊗ ∘ v ∘ tail ∘ _ ∘ and_bit ⊗ ∘ same_word ⊗ w v ∘ tail_eq tail other code
+↑ ArithmeticOp ∘ ⊕ ⊗ ∘ ⊕ ⊗ 𝔹 𝔹 𝔹
+↑ op_cases ⊗ ∘ ⊗ A ⊤ ∘ A ∘ A ∘ A ∘ A ∘ A ∘ A ∘ ArithmeticOp A ∘ A ∘ plus ∘ minus ∘ times ∘ divide ∘ fma ∘ arena ∘ op ∘ sum_ind ⊗ supplier_cases_fn_1 ⊗ op ⊗ ∘ supplier_cases ⊗ A ⊗ plus ⊗ minus ⊗ times divide ∘ b ∘ bool_ind ⊗ supplier_cases_fn_1 ⊗ b ⊗ fma arena
+↑ Registers ⊗ ⊗ lhs ℤ ⊗ ⊗ rhs ℤ ⊗ ⊗ x ℝ ⊗ ⊗ y ℝ ⊗ ⊗ acc ℝ ⊗ ⊗ lower ℝ ⊗ ⊗ upper ℝ ⊗ arena ArenaRange
+↑ Value ∘ ⊕ ⊗ ℤ ℝ
+↑ ALUResult ∘ Result ⊗ Value ⊤
+↑ integer_result_fn_1 ∘ _ ALUResult
+↑ integer_result ⊗ ∘ ∘ Result ⊗ ℤ ⊤ ALUResult ∘ v ∘ sum_ind ⊗ integer_result_fn_1 ⊗ v ⊗ ∘ i ∘ ι₁ ∘ ι₁ i load_byte_fn_4
+↑ bounded_fma ⊗ ∘ Registers ALUResult ∘ r ∘ ⊗ x ∘ f64_madd ⊗ ∘ x r ⊗ ∘ y r ∘ acc r ∘ ⊗ finite ∘ f64_eq ⊗ ∘ f64_sub ⊗ x x ∘ f64_from_i64 ∘ nat_to_i64 0 ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ and_bit ⊗ finite ∘ and_bit ⊗ ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ f64_lt ⊗ ∘ lower r x ⊗ ✓ ∘ f64_eq ⊗ ∘ lower r x ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ f64_lt ⊗ x ∘ upper r ⊗ ✓ ∘ f64_eq ⊗ x ∘ upper r ⊗ ∘ ι₁ ∘ ι₂ x ∘ ι₂ ⊤
+↑ divisor_is_zero ⊗ ∘ Registers 𝔹 ∘ r ∘ = ⊗ ∘ rhs r ∘ nat_to_i64 0
+↑ division_overflows ⊗ ∘ Registers 𝔹 ∘ r ∘ and_bit ⊗ ∘ = ⊗ ∘ rhs r ∘ − 1 ∘ = ⊗ ∘ lhs r ∘ − 9223372036854775808
+↑ checked_quotient ⊗ ∘ Registers ALUResult ∘ r ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ divisor_is_zero r ⊗ ∘ ι₂ ⊤ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ division_overflows r ⊗ ∘ ι₂ ⊤ ∘ integer_result ∘ i64_div_checked ⊗ ∘ lhs r ∘ rhs r
+↑ source_alu ⊗ ∘ ArithmeticOp ∘ Registers ALUResult ∘ op ∘ r ∘ op_cases ⊗ ALUResult ⊗ ∘ integer_result ∘ i64_add_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ integer_result ∘ i64_sub_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ integer_result ∘ i64_mul_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ checked_quotient r ⊗ ∘ bounded_fma r ⊗ ∘ integer_result ∘ mapped_base ∘ arena r op
+↑ simt_add ⊗ Nibble h0
+↑ simt_sub ⊗ Nibble h1
+↑ simt_mul ⊗ Nibble h2
+↑ simt_div ⊗ Nibble h3
+↑ simt_fma ⊗ Nibble h4
+↑ trap_overflow ⊗ Nibble h5
+↑ trap_zero ⊗ Nibble h6
+↑ trap_min_over_minus_one ⊗ Nibble h7
+↑ trap_nonfinite ⊗ Nibble h8
+↑ trap_bounds ⊗ Nibble h9
+↑ check_fabric ⊗ Nibble ha
+↑ check_extent ⊗ Nibble hb
+↑ simt_address ⊗ Nibble hc
+↑ issue ⊗ ∘ Nibble ∘ ∘ [] Nibble ∘ [] Nibble ∘ op ∘ rest ∘ :: ⊗ Nibble ⊗ op rest
+↑ done ⊗ ∘ [] Nibble ∘ ∅ Nibble
+↑ simt_plus ⊗ ∘ [] Nibble ∘ issue ⊗ simt_add ∘ issue ⊗ trap_overflow done
+↑ simt_minus ⊗ ∘ [] Nibble ∘ issue ⊗ simt_sub ∘ issue ⊗ trap_overflow done
+↑ simt_times ⊗ ∘ [] Nibble ∘ issue ⊗ simt_mul ∘ issue ⊗ trap_overflow done
+↑ simt_quotient ⊗ ∘ [] Nibble ∘ issue ⊗ trap_zero ∘ issue ⊗ trap_min_over_minus_one ∘ issue ⊗ simt_div done
+↑ simt_bounded_fma ⊗ ∘ [] Nibble ∘ issue ⊗ simt_fma ∘ issue ⊗ trap_nonfinite ∘ issue ⊗ trap_bounds done
+↑ simt_range ⊗ ∘ [] Nibble ∘ issue ⊗ check_fabric ∘ issue ⊗ check_extent ∘ issue ⊗ simt_address done
+↑ same_kernel ⊗ ∘ ∘ [] Nibble ∘ ∘ [] Nibble 𝔹 ∘ code ∘ list_rec ⊗ Nibble ⊗ ∘ ∘ [] Nibble 𝔹 ⊗ ∘ other ∘ list_rec ⊗ Nibble ⊗ 𝔹 ⊗ ✓ ⊗ same_block_fn_1 other ⊗ ∘ w ∘ _ ∘ tail_eq ∘ other ∘ list_rec ⊗ Nibble ⊗ 𝔹 ⊗ ✗ ⊗ ∘ v ∘ tail ∘ _ ∘ and_bit ⊗ ∘ same_nibble ⊗ w v ∘ tail_eq tail other code
+↑ lower_simt ⊗ ∘ ArithmeticOp ∘ [] Nibble ∘ op_cases ⊗ ∘ [] Nibble ⊗ simt_plus ⊗ simt_minus ⊗ simt_times ⊗ simt_quotient ⊗ simt_bounded_fma simt_range
+↑ decode_simt_fn_1 ∘ _ ∘ Result ⊗ ArithmeticOp ⊤
+↑ decode_simt ⊗ ∘ ∘ [] Nibble ∘ Result ⊗ ArithmeticOp ⊤ ∘ code ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_kernel ⊗ code simt_plus ⊗ ∘ ι₁ ∘ ι₁ ∘ ι₁ ✓ ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_kernel ⊗ code simt_minus ⊗ ∘ ι₁ ∘ ι₁ ∘ ι₁ ✗ ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_kernel ⊗ code simt_times ⊗ ∘ ι₁ ∘ ι₁ ∘ ι₂ ✓ ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_kernel ⊗ code simt_quotient ⊗ ∘ ι₁ ∘ ι₁ ∘ ι₂ ✗ ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_kernel ⊗ code simt_bounded_fma ⊗ ∘ ι₁ ∘ ι₂ ✓ ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_kernel ⊗ code simt_range ⊗ ∘ ι₁ ∘ ι₂ ✗ ∘ ι₂ ⊤
+↑ MachineCode ∘ ⊕ ⊗ ∘ [] A64Word ∘ [] Nibble
+↑ encode_block ⊗ ∘ Supplier ∘ ArithmeticOp MachineCode ∘ u ∘ op ∘ ⊗ cpu ∘ ι₁ ∘ op_cases ⊗ ∘ [] A64Word ⊗ add_block ⊗ sub_block ⊗ mul_block ⊗ div_block ⊗ fma_block ⊗ arena_block op ∘ supplier_cases ⊗ MachineCode ⊗ cpu ⊗ cpu ⊗ cpu ⊗ ∘ ι₂ ∘ lower_simt op u
+↑ decode_block ⊗ ∘ MachineCode ∘ Result ⊗ ArithmeticOp ⊤ ∘ image ∘ sum_ind ⊗ decode_simt_fn_1 ⊗ image ⊗ ∘ code ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_block ⊗ code add_block ⊗ ∘ ι₁ ∘ ι₁ ∘ ι₁ ✓ ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_block ⊗ code sub_block ⊗ ∘ ι₁ ∘ ι₁ ∘ ι₁ ✗ ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_block ⊗ code mul_block ⊗ ∘ ι₁ ∘ ι₁ ∘ ι₂ ✓ ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_block ⊗ code div_block ⊗ ∘ ι₁ ∘ ι₁ ∘ ι₂ ✗ ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_block ⊗ code fma_block ⊗ ∘ ι₁ ∘ ι₂ ✓ ∘ bool_ind ⊗ decode_simt_fn_1 ⊗ ∘ same_block ⊗ code arena_block ⊗ ∘ ι₁ ∘ ι₂ ✗ ∘ ι₂ ⊤ decode_simt
+↑ LaneInput ∘ ℕ Registers
+↑ LaneMask ∘ ℕ 𝔹
+↑ LaneResult ∘ Result ⊗ ALUResult ⊤
+↑ active_result ⊗ ∘ 𝔹 ∘ ALUResult LaneResult ∘ on ∘ v ∘ bool_ind ⊗ ∘ _ LaneResult ⊗ on ⊗ ∘ ι₁ v ∘ ι₂ ⊤
+↑ Interpret ∘ MachineCode ∘ LaneInput ∘ LaneMask ∘ ℕ LaneResult
+↑ FlaggedResult ⊗ ⊗ overflow 𝔹 ⊗ register ℤ
+↑ set_v ⊗ ∘ ∘ Result ⊗ ℤ ⊤ FlaggedResult ∘ result ∘ sum_ind ⊗ ∘ _ FlaggedResult ⊗ result ⊗ ∘ i ∘ FlaggedResult ⊗ ⊗ overflow ✗ ⊗ register i ∘ _ ∘ FlaggedResult ⊗ ⊗ overflow ✓ ⊗ register ∘ nat_to_i64 0
+↑ branch_vs ⊗ ∘ FlaggedResult ALUResult ∘ pstate ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ overflow pstate ⊗ ∘ ι₂ ⊤ ∘ ι₁ ∘ ι₁ ∘ register pstate
+↑ overflow_pullback ⊗ ∘ ⊗ v ∘ Result ⊗ ℤ ⊤ ∘ = ⊗ ALUResult ⊗ ∘ branch_vs ∘ set_v v ∘ integer_result v ∘ v ∘ sum_ind ⊗ ∘ result ∘ = ⊗ ALUResult ⊗ ∘ branch_vs ∘ set_v result ∘ integer_result result ⊗ v ⊗ reverse_comparison_fn_4 reverse_comparison_fn_4
+↑ machine_quotient ⊗ ∘ Registers ALUResult ∘ r ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ divisor_is_zero r ⊗ ∘ ι₂ ⊤ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ = ⊗ ∘ rhs r ∘ − 1 ⊗ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ = ⊗ ∘ lhs r ∘ − 9223372036854775808 ⊗ ∘ ι₂ ⊤ ∘ integer_result ∘ i64_div_checked ⊗ ∘ lhs r ∘ rhs r ∘ integer_result ∘ i64_div_checked ⊗ ∘ lhs r ∘ rhs r
+↑ guarded_division ⊗ ∘ ⊗ r Registers ∘ = ⊗ ALUResult ⊗ ∘ machine_quotient r ∘ checked_quotient r ∘ r ∘ ⊗ ok ∘ integer_result ∘ i64_div_checked ⊗ ∘ lhs r ∘ rhs r ∘ ⊗ min ∘ = ⊗ ∘ lhs r ∘ − 9223372036854775808 ∘ bool_ind ⊗ ∘ − ∘ = ⊗ ALUResult ⊗ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ divisor_is_zero r ⊗ ∘ ι₂ ⊤ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ − ⊗ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ min ⊗ ∘ ι₂ ⊤ ok ok ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ divisor_is_zero r ⊗ ∘ ι₂ ⊤ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ and_bit ⊗ − min ⊗ ∘ ι₂ ⊤ ok ⊗ ∘ = ⊗ ∘ rhs r ∘ − 1 ⊗ ≡ ≡
+↑ machine_alu ⊗ ∘ ArithmeticOp ∘ Registers ALUResult ∘ op ∘ r ∘ op_cases ⊗ ALUResult ⊗ ∘ branch_vs ∘ set_v ∘ i64_add_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ branch_vs ∘ set_v ∘ i64_sub_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ branch_vs ∘ set_v ∘ i64_mul_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ machine_quotient r ⊗ ∘ bounded_fma r ⊗ ∘ integer_result ∘ mapped_base ∘ arena r op
+↑ run_block ⊗ Interpret ∘ image ∘ inputs ∘ mask ∘ i ∘ active_result ⊗ ∘ mask i ∘ sum_ind ⊗ integer_result_fn_1 ⊗ ∘ decode_block image ⊗ ∘ op ∘ machine_alu ⊗ op ∘ inputs i load_byte_fn_4
+↑ RoundTrip ⊗ ∘ Supplier ∘ ArithmeticOp ⊤ ∘ u ∘ op ∘ = ⊗ ∘ Result ⊗ ArithmeticOp ⊤ ⊗ ∘ decode_block ∘ encode_block ⊗ u op ∘ ι₁ op
+↑ op_induction_f_7 ∘ f ∘ P ∘ ι₂ f
+↑ op_induction ⊗ ∘ ⊗ P ∘ ArithmeticOp ⊤ ∘ ∘ P ∘ ι₁ ∘ ι₁ ✓ ∘ ∘ P ∘ ι₁ ∘ ι₁ ✗ ∘ ∘ P ∘ ι₁ ∘ ι₂ ✓ ∘ ∘ P ∘ ι₁ ∘ ι₂ ✗ ∘ ∘ P ∘ ι₂ ✓ ∘ ∘ P ∘ ι₂ ✗ ∘ ⊗ op ArithmeticOp ∘ P op ∘ P ∘ addition ∘ subtraction ∘ product ∘ quotient ∘ fma ∘ address ∘ op ∘ sum_ind ⊗ P ⊗ op ⊗ ∘ x ∘ sum_ind ⊗ ∘ k ∘ P ∘ ι₁ k ⊗ x ⊗ ∘ b ∘ bool_ind ⊗ ∘ f ∘ P ∘ ι₁ ∘ ι₁ f ⊗ b ⊗ addition subtraction ∘ b ∘ bool_ind ⊗ ∘ f ∘ P ∘ ι₁ ∘ ι₂ f ⊗ b ⊗ product quotient ∘ b ∘ bool_ind ⊗ op_induction_f_7 ⊗ b ⊗ fma address
+↑ arithmetic_pullback ⊗ ∘ ⊗ op ArithmeticOp ∘ ⊗ r Registers ∘ = ⊗ ALUResult ⊗ ∘ machine_alu ⊗ op r ∘ source_alu ⊗ op r ∘ op ∘ r ∘ op_induction ⊗ ∘ p ∘ = ⊗ ALUResult ⊗ ∘ machine_alu ⊗ p r ∘ source_alu ⊗ p r ⊗ ∘ overflow_pullback ∘ i64_add_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ overflow_pullback ∘ i64_sub_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ overflow_pullback ∘ i64_mul_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ guarded_division r ⊗ ≡ ⊗ ≡ op
+↑ a64_round_trip ⊗ ∘ ⊗ p ArithmeticOp ∘ RoundTrip ⊗ p_cluster p ∘ op_induction ⊗ ∘ RoundTrip p_cluster ⊗ ≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ≡
+↑ simt_round_trip ⊗ ∘ ⊗ p ArithmeticOp ∘ RoundTrip ⊗ gpu_groups p ∘ op_induction ⊗ ∘ RoundTrip gpu_groups ⊗ ≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ≡
+↑ standard_round_trip ⊗ ∘ ⊗ u Supplier ∘ ⊗ p ArithmeticOp ∘ RoundTrip ⊗ u p ∘ u ∘ p ∘ sum_ind ⊗ ∘ v ∘ RoundTrip ⊗ v p ⊗ u ⊗ ∘ b ∘ bool_ind ⊗ ∘ f ∘ RoundTrip ⊗ ∘ ι₁ f p ⊗ b ⊗ ∘ a64_round_trip p ∘ a64_round_trip p ∘ b ∘ bool_ind ⊗ ∘ f ∘ RoundTrip ⊗ ∘ ι₂ f p ⊗ b ⊗ ∘ a64_round_trip p ∘ simt_round_trip p
+↑ LoopCode ⊗ ⊗ enter ∘ [] A64Word ⊗ ⊗ body ∘ [] A64Word ⊗ leave ∘ [] A64Word
+↑ fuel_loop_code ⊗ LoopCode ∘ LoopCode ⊗ ⊗ enter ∘ emit32 ⊗ ∘ word32 ⊗ ha ⊗ h9 ⊗ hb ⊗ he ⊗ h7 ⊗ hb ⊗ hf hd ∘ emit32 ⊗ ∘ word32 ⊗ h9 ⊗ h1 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h3 ⊗ hf hd ∘ emit32 ⊗ ∘ word32 ⊗ ha ⊗ h9 ⊗ h0 ⊗ h1 ⊗ h0 ⊗ hb ⊗ he h0 ∘ emit32 ⊗ ∘ word32 ⊗ ha ⊗ ha ⊗ h0 ⊗ h1 ⊗ h0 ⊗ h3 ⊗ he h0 ∘ ∅ A64Word ⊗ ⊗ body ∘ emit32 ⊗ ∘ word32 ⊗ hf ⊗ h9 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ hb ⊗ he h9 ∘ emit32 ⊗ ∘ word32 ⊗ hf ⊗ h1 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h1 ⊗ h3 hf ∘ emit32 ⊗ ∘ word32 ⊗ h5 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ hc hd ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h1 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h5 ⊗ h2 h9 ∘ emit32 ⊗ ∘ word32 ⊗ hf ⊗ h9 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ hb ⊗ he h9 ∘ emit32 ⊗ ∘ word32 ⊗ hf ⊗ h9 ⊗ h4 ⊗ h0 ⊗ h0 ⊗ hf ⊗ he ha ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h6 ⊗ h3 ⊗ hf ⊗ h0 ⊗ h1 ⊗ h4 h0 ∘ emit32 ⊗ ∘ word32 ⊗ hb ⊗ h4 ⊗ hf ⊗ hf ⊗ hf ⊗ hf ⊗ h2 h1 ∘ ∅ A64Word ⊗ leave ∘ emit32 ⊗ ∘ word32 ⊗ ha ⊗ h8 ⊗ hc ⊗ h2 ⊗ h7 ⊗ hb ⊗ hf hd ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h6 ⊗ h5 ⊗ hf ⊗ h0 ⊗ h3 ⊗ hc h0 ∘ ∅ A64Word
+↑ stack_effect ⊗ ∘ A64Word ∘ ℕ ℕ ∘ w ∘ bytes ∘ bool_ind ⊗ max_ticks_fn_1 ⊗ ∘ same_word ⊗ w ∘ word32 ⊗ ha ⊗ h9 ⊗ hb ⊗ he ⊗ h7 ⊗ hb ⊗ hf hd ⊗ ∘ + ⊗ 32 bytes ∘ bool_ind ⊗ max_ticks_fn_1 ⊗ ∘ same_word ⊗ w ∘ word32 ⊗ ha ⊗ h8 ⊗ hc ⊗ h2 ⊗ h7 ⊗ hb ⊗ hf hd ⊗ ∘ nat_ind ⊗ max_ticks_fn_1 ⊗ 32 ⊗ bytes ∘ _ ∘ n ∘ pred n bytes
+↑ stack_after ⊗ ∘ ∘ [] A64Word ∘ ℕ ℕ ∘ code ∘ list_rec ⊗ A64Word ⊗ ∘ ℕ ℕ ⊗ ∘ n n ⊗ ∘ w ∘ _ ∘ tail ∘ n ∘ tail ∘ stack_effect ⊗ w n code
+↑ back_edges ⊗ ∘ LoopCode ∘ ℕ ℕ ∘ code ∘ n ∘ nat_ind ⊗ max_ticks_fn_1 ⊗ n ⊗ ∘ stack_after ⊗ ∘ enter code 0 ∘ _ ∘ bytes ∘ stack_after ⊗ ∘ body code bytes
+↑ loop_frame_depth ⊗ ∘ ⊗ n ℕ ∘ = ⊗ ℕ ⊗ ∘ back_edges ⊗ fuel_loop_code n 32 ∘ n ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ back_edges ⊗ fuel_loop_code k 32 ⊗ n ⊗ ≡ queue_finishes_first_fn_2
+↑ loop_releases_frame ⊗ ∘ = ⊗ ℕ ⊗ ∘ stack_after ⊗ ∘ leave fuel_loop_code 32 0 ≡
+↑ LoopFrame ⊗ ⊗ sp ℕ ⊗ ⊗ peak_bytes ℕ ⊗ value ℤ
+↑ FrameRun ∘ ℕ ∘ ℤ ∘ ℤ ∘ ∘ ℤ ∘ ⊕ ⊗ ℤ ℤ LoopFrame
+↑ run_frame ⊗ FrameRun ∘ slot ∘ fuel ∘ seed ∘ step ∘ LoopFrame ⊗ ⊗ sp ∘ * ⊗ 16 slot ⊗ ⊗ peak_bytes ∘ stack_after ⊗ ∘ enter fuel_loop_code 0 ⊗ value ∘ iter_fuel ⊗ ℤ ⊗ fuel ⊗ seed step
+↑ TierBid ⊗ ⊗ free_bytes ℕ ⊗ ⊗ victim_tail ℕ ⊗ ⊗ victim_saved ℕ ⊗ saved ℕ
+↑ ArenaBook ⊗ ⊗ bytes_tail ℕ ⊗ ⊗ l1 TierBid ⊗ ⊗ l2 TierBid ⊗ ram TierBid
+↑ wins_tier ⊗ ∘ ℕ ∘ TierBid 𝔹 ∘ tail ∘ b ∘ ⊗ d ∘ ≻ tail ∘ ⊗ victim ∘ ≻ ∘ victim_tail b ∘ and_bit ⊗ ∘ lt_bool ⊗ 0 ∘ saved b ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ lt_bool ⊗ d ∘ ≻ ∘ free_bytes b ⊗ ✓ ∘ and_bit ⊗ ∘ lt_bool ⊗ d ∘ ≻ ∘ + ⊗ ∘ free_bytes b victim ∘ lt_bool ⊗ ∘ * ⊗ ∘ victim_saved b d ∘ * ⊗ ∘ saved b victim
+↑ ArenaTier ∘ ⊕ ⊗ 𝔹 𝔹
+↑ l1_cache ⊗ ArenaTier ∘ ι₁ ✓
+↑ l2_cache ⊗ ArenaTier ∘ ι₁ ✗
+↑ unified_ram ⊗ ArenaTier ∘ ι₂ ✓
+↑ ans_nvme ⊗ ArenaTier ∘ ι₂ ✗
+↑ Residency ⊗ ⊗ tier ArenaTier ⊗ ⊗ backing_root ℕ ⊗ dirty_swap_writes ℕ
+↑ admit_extent_fn_1 ∘ _ ArenaTier
+↑ admit_extent ⊗ ∘ ArenaBook ∘ DurableState Residency ∘ b ∘ seal ∘ Residency ⊗ ⊗ tier ∘ bool_ind ⊗ admit_extent_fn_1 ⊗ ∘ lt_bool ⊗ ∘ bytes_tail b ∘ i64_to_nat unified_bytes ⊗ ∘ bool_ind ⊗ admit_extent_fn_1 ⊗ ∘ wins_tier ⊗ ∘ bytes_tail b ∘ l1 b ⊗ l1_cache ∘ bool_ind ⊗ admit_extent_fn_1 ⊗ ∘ wins_tier ⊗ ∘ bytes_tail b ∘ l2 b ⊗ l2_cache ∘ bool_ind ⊗ admit_extent_fn_1 ⊗ ∘ wins_tier ⊗ ∘ bytes_tail b ∘ ram b ⊗ unified_ram ans_nvme ans_nvme ⊗ ⊗ backing_root ∘ root seal ⊗ dirty_swap_writes 0
+↑ ArenaLog ⊗ ⊗ length ℕ ⊗ cell ∘ ℕ FabricByte
+↑ append_byte ⊗ ∘ ArenaLog ∘ FabricByte ArenaLog ∘ a ∘ x ∘ ArenaLog ⊗ ⊗ length ∘ ≻ ∘ length a ⊗ cell ∘ i ∘ bool_ind ⊗ store_byte_fn_3 ⊗ ∘ lt_bool ⊗ i ∘ length a ⊗ ∘ ∘ cell a i x
+↑ append_preserves_prefix ⊗ ∘ ⊗ a ArenaLog ∘ ⊗ x FabricByte ∘ ⊗ i ℕ ∘ ∘ < ⊗ i ∘ length a ∘ = ⊗ FabricByte ⊗ ∘ ∘ cell ∘ append_byte ⊗ a x i ∘ ∘ cell a i ∘ a ∘ x ∘ i ∘ p ∘ ≅ ⊗ 𝔹 ⊗ FabricByte ⊗ ∘ b ∘ bool_ind ⊗ store_byte_fn_3 ⊗ b ⊗ ∘ ∘ cell a i x ⊗ ∘ lt_bool ⊗ i ∘ length a ⊗ ✓ p
+↑ TensorHeap ⊗ Fabric Fabric
+↑ TensorWrite ∘ TensorHeap ∘ 𝔹 ∘ ℤ ∘ FabricByte TensorHeap
+↑ put_address ⊗ ∘ Fabric ∘ ℤ ∘ FabricByte Fabric ∘ f ∘ a ∘ x ∘ i ∘ bool_ind ⊗ store_byte_fn_3 ⊗ ∘ = ⊗ a i ⊗ x ∘ f i
+↑ tensor_write ⊗ TensorWrite ∘ h ∘ left ∘ a ∘ x ∘ bool_ind ⊗ ∘ _ TensorHeap ⊗ left ⊗ ⊗ ∘ put_address ⊗ ∘ π₁ h ⊗ a x ∘ π₂ h ⊗ ∘ π₁ h ∘ put_address ⊗ ∘ π₂ h ⊗ a x
+↑ Confluence ⊗ ∘ TensorWrite ⊤ ∘ write ∘ ⊗ h TensorHeap ∘ ⊗ a ℤ ∘ ⊗ b ℤ ∘ ⊗ x FabricByte ∘ ⊗ y FabricByte ∘ = ⊗ TensorHeap ⊗ ∘ write ⊗ ∘ write ⊗ h ⊗ ✓ ⊗ a x ⊗ ✗ ⊗ b y ∘ write ⊗ ∘ write ⊗ h ⊗ ✗ ⊗ b y ⊗ ✓ ⊗ a x
+↑ disjoint_stores_confluent ⊗ ∘ Confluence tensor_write ∘ _ ∘ _ ∘ _ ∘ _ ∘ _ ≡
+↑ committed_root_slot ⊗ ℕ 0
+↑ RootRead ⊗ ⊗ root ℕ ∘ [] ℕ
+↑ read_committed ⊗ ∘ DurableState RootRead ∘ s ⊗ ∘ root s ∘ :: ⊗ ℕ ⊗ committed_root_slot ∘ ∅ ℕ
+↑ barrier_words_fn_1 ∘ _ ∘ [] A64Word
+↑ barrier_words_fn_13 ∘ _ ∘ ∅ A64Word
+↑ barrier_words ⊗ ∘ ℕ ∘ [] A64Word ∘ e ∘ sum_ind ⊗ barrier_words_fn_1 ⊗ ∘ nat_eq_dec ⊗ e stlr_step ⊗ ∘ _ ∘ emit32 ⊗ ∘ word32 ⊗ hc ⊗ h8 ⊗ h9 ⊗ hf ⊗ hf ⊗ hc ⊗ h2 h0 ∘ ∅ A64Word ∘ _ ∘ sum_ind ⊗ barrier_words_fn_1 ⊗ ∘ nat_eq_dec ⊗ e ldar_step ⊗ ∘ _ ∘ emit32 ⊗ ∘ word32 ⊗ hc ⊗ h8 ⊗ hd ⊗ hf ⊗ hf ⊗ hc ⊗ h2 h0 ∘ ∅ A64Word ∘ _ ∘ sum_ind ⊗ barrier_words_fn_1 ⊗ ∘ nat_eq_dec ⊗ e dmb_ish_step ⊗ ∘ _ ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h5 ⊗ h0 ⊗ h3 ⊗ h3 ⊗ hb ⊗ hb hf ∘ ∅ A64Word ∘ _ ∘ sum_ind ⊗ barrier_words_fn_1 ⊗ ∘ nat_eq_dec ⊗ e dc_cvau_step ⊗ ∘ _ ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h5 ⊗ h0 ⊗ hb ⊗ h7 ⊗ hb ⊗ h2 h1 ∘ ∅ A64Word ∘ _ ∘ sum_ind ⊗ barrier_words_fn_1 ⊗ ∘ nat_eq_dec ⊗ e ic_ivau_step ⊗ ∘ _ ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h5 ⊗ h0 ⊗ hb ⊗ h7 ⊗ h5 ⊗ h2 h1 ∘ ∅ A64Word ∘ _ ∘ sum_ind ⊗ barrier_words_fn_1 ⊗ ∘ nat_eq_dec ⊗ e isb_step ⊗ ∘ _ ∘ emit32 ⊗ ∘ word32 ⊗ hd ⊗ h5 ⊗ h0 ⊗ h3 ⊗ h3 ⊗ hf ⊗ hd hf ∘ ∅ A64Word barrier_words_fn_13
+↑ SyncTrace ∘ 𝔹 ∘ DurableState ∘ ℕ ∘ [] A64Word
+↑ seal_events ⊗ SyncTrace ∘ sealing ∘ s ∘ event ∘ bool_ind ⊗ barrier_words_fn_1 ⊗ sealing ⊗ ∘ sum_ind ⊗ barrier_words_fn_1 ⊗ ∘ seal_step ⊗ s event ⊗ ∘ _ ∘ barrier_words event barrier_words_fn_13 ∘ ∅ A64Word
+↑ Lane ∘ ⊕ ⊗ 𝔹 𝔹
+↑ component ⊗ ∘ BinaryQuaternion ∘ Lane ℝ ∘ q ∘ supplier_cases ⊗ ℝ ⊗ ∘ w q ⊗ ∘ x q ⊗ ∘ y q ∘ z q
+↑ w_lane ⊗ Lane ∘ ι₁ ✓
+↑ x_lane ⊗ Lane ∘ ι₁ ✗
+↑ y_lane ⊗ Lane ∘ ι₂ ✓
+↑ z_lane ⊗ Lane ∘ ι₂ ✗
+↑ Tile ⊗ ⊗ row BinaryQuaternion ⊗ column BinaryQuaternion
+↑ tile_fma ⊗ ∘ Tile ∘ Lane ∘ Lane ∘ 𝔹 ∘ ℝ ℝ ∘ t ∘ i ∘ j ∘ positive ∘ a ∘ bool_ind ⊗ ∘ _ ℝ ⊗ positive ⊗ ∘ f64_madd ⊗ ∘ component ⊗ ∘ row t i ⊗ ∘ component ⊗ ∘ column t j a ∘ f64_msub ⊗ ∘ component ⊗ ∘ row t i ⊗ ∘ component ⊗ ∘ column t j a
+↑ HamiltonTerm ⊗ ⊗ row Lane ⊗ ⊗ column ∘ Lane Lane ⊗ + ∘ Lane 𝔹
+↑ real_term ⊗ HamiltonTerm ∘ HamiltonTerm ⊗ ⊗ row w_lane ⊗ ⊗ column ∘ supplier_cases ⊗ Lane ⊗ w_lane ⊗ x_lane ⊗ y_lane z_lane ⊗ + ∘ supplier_cases ⊗ 𝔹 ⊗ ✓ ⊗ ✓ ⊗ ✓ ✓
+↑ i_term ⊗ HamiltonTerm ∘ HamiltonTerm ⊗ ⊗ row x_lane ⊗ ⊗ column ∘ supplier_cases ⊗ Lane ⊗ x_lane ⊗ w_lane ⊗ z_lane y_lane ⊗ + ∘ supplier_cases ⊗ 𝔹 ⊗ ✗ ⊗ ✓ ⊗ ✗ ✓
+↑ j_term ⊗ HamiltonTerm ∘ HamiltonTerm ⊗ ⊗ row y_lane ⊗ ⊗ column ∘ supplier_cases ⊗ Lane ⊗ y_lane ⊗ z_lane ⊗ w_lane x_lane ⊗ + ∘ supplier_cases ⊗ 𝔹 ⊗ ✗ ⊗ ✓ ⊗ ✓ ✗
+↑ k_term ⊗ HamiltonTerm ∘ HamiltonTerm ⊗ ⊗ row z_lane ⊗ ⊗ column ∘ supplier_cases ⊗ Lane ⊗ z_lane ⊗ y_lane ⊗ x_lane w_lane ⊗ + ∘ supplier_cases ⊗ 𝔹 ⊗ ✗ ⊗ ✗ ⊗ ✓ ✓
+↑ accumulate_lane ⊗ ∘ Tile ∘ HamiltonTerm ∘ Lane ∘ ℝ ℝ ∘ tile ∘ term ∘ lane ∘ tile_fma ⊗ tile ⊗ ∘ row term ⊗ ∘ ∘ column term lane ∘ ∘ + term lane
+↑ fzero ⊗ ℝ ∘ f64_from_i64 ∘ nat_to_i64 0
+↑ HQPlan ⊗ ⊗ first HamiltonTerm ⊗ ⊗ second HamiltonTerm ⊗ ⊗ third HamiltonTerm ⊗ fourth HamiltonTerm
+↑ hamilton_plan ⊗ HQPlan ∘ HQPlan ⊗ ⊗ first real_term ⊗ ⊗ second i_term ⊗ ⊗ third j_term ⊗ fourth k_term
+↑ HQImage ∘ ⊕ ⊗ HQPlan ∘ ⊕ ⊗ HQPlan HQPlan
+↑ lower_hq ⊗ ∘ Supplier HQImage ∘ supplier_cases ⊗ HQImage ⊗ ∘ ι₁ hamilton_plan ⊗ ∘ ι₁ hamilton_plan ⊗ ∘ ι₂ ∘ ι₁ hamilton_plan ∘ ι₂ ∘ ι₂ hamilton_plan
+↑ Neon128 ⊗ ⊗ low ℝ ⊗ high ℝ
+↑ neon_pair ⊗ ∘ HQPlan ∘ Tile ∘ Lane ∘ Lane Neon128 ∘ plan ∘ tile ∘ lo ∘ hi ∘ ⊗ fmla ∘ term ∘ a ∘ Neon128 ⊗ ⊗ low ∘ accumulate_lane ⊗ tile ⊗ term ⊗ lo ∘ low a ⊗ high ∘ accumulate_lane ⊗ tile ⊗ term ⊗ hi ∘ high a ∘ fmla ⊗ ∘ fourth plan ∘ fmla ⊗ ∘ third plan ∘ fmla ⊗ ∘ second plan ∘ fmla ⊗ ∘ first plan ∘ Neon128 ⊗ ⊗ low 0 ⊗ high 0
+↑ paired_fmla ⊗ ∘ HQPlan ∘ Tile BinaryQuaternion ∘ plan ∘ tile ∘ ⊗ lo ∘ neon_pair ⊗ plan ⊗ tile ⊗ w_lane x_lane ∘ ⊗ hi ∘ neon_pair ⊗ plan ⊗ tile ⊗ y_lane z_lane ∘ BinaryQuaternion ⊗ ⊗ w ∘ low lo ⊗ ⊗ x ∘ high lo ⊗ ⊗ y ∘ low hi ⊗ z ∘ high hi
+↑ LaneVector ∘ Lane ℝ
+↑ gather_group ⊗ ∘ LaneVector BinaryQuaternion ∘ f ∘ BinaryQuaternion ⊗ ⊗ w ∘ f w_lane ⊗ ⊗ x ∘ f x_lane ⊗ ⊗ y ∘ f y_lane ⊗ z ∘ f z_lane
+↑ sme_product ⊗ ∘ HQPlan ∘ Tile BinaryQuaternion ∘ plan ∘ tile ∘ ⊗ fmopa ∘ term ∘ za ∘ col ∘ accumulate_lane ⊗ tile ⊗ term ⊗ col ∘ za col ∘ gather_group ∘ fmopa ⊗ ∘ fourth plan ∘ fmopa ⊗ ∘ third plan ∘ fmopa ⊗ ∘ second plan ∘ fmopa ⊗ ∘ first plan ∘ _ 0
+↑ simt_product ⊗ ∘ HQPlan ∘ Tile BinaryQuaternion ∘ plan ∘ tile ∘ gather_group ∘ lane ∘ accumulate_lane ⊗ tile ⊗ ∘ fourth plan ⊗ lane ∘ accumulate_lane ⊗ tile ⊗ ∘ third plan ⊗ lane ∘ accumulate_lane ⊗ tile ⊗ ∘ second plan ⊗ lane ∘ accumulate_lane ⊗ tile ⊗ ∘ first plan ⊗ lane 0
+↑ execute_hq_image_fn_2 ∘ _ BinaryQuaternion
+↑ execute_hq_image ⊗ ∘ HQImage HamiltonProduct64 ∘ image ∘ s ∘ k ∘ ⊗ t ∘ Tile ⊗ ⊗ row s ⊗ column k ∘ sum_ind ⊗ execute_hq_image_fn_2 ⊗ image ⊗ ∘ plan ∘ paired_fmla ⊗ plan t ∘ accelerator ∘ sum_ind ⊗ execute_hq_image_fn_2 ⊗ accelerator ⊗ ∘ plan ∘ sme_product ⊗ plan t ∘ plan ∘ simt_product ⊗ plan t
+↑ board_product ⊗ ∘ Supplier HamiltonProduct64 ∘ u ∘ execute_hq_image ∘ lower_hq u
+↑ every_product_lane ⊗ ∘ ⊗ u Supplier ∘ ⊗ s BinaryQuaternion ∘ ⊗ k BinaryQuaternion ∘ = ⊗ BinaryQuaternion ⊗ ∘ board_product ⊗ u ⊗ s k ∘ hamilton_binary64 ⊗ s k ∘ u ∘ s ∘ k ∘ ⊗ P ∘ v ∘ = ⊗ BinaryQuaternion ⊗ ∘ board_product ⊗ v ⊗ s k ∘ hamilton_binary64 ⊗ s k ∘ sum_ind ⊗ P ⊗ u ⊗ ∘ b ∘ bool_ind ⊗ ∘ f ∘ P ∘ ι₁ f ⊗ b ⊗ ≡ ≡ ∘ b ∘ bool_ind ⊗ op_induction_f_7 ⊗ b ⊗ ≡ ≡
+↑ HQFabric ∘ ℤ BinaryQuaternion
+↑ hq_address ⊗ ∘ ArenaRange ∘ Result ⊗ ℤ ⊤ ∘ r ∘ bool_ind ⊗ mapped_base_fn_1 ⊗ ∘ = ⊗ ∘ count r 32 ⊗ ∘ mapped_base r ∘ ι₂ ⊤
+↑ HQTask ∘ ⊕ ⊗ 𝔹 ℝ
+↑ hq_product_task ⊗ HQTask ∘ ι₁ ✓
+↑ rsi_delta_task ⊗ HQTask ∘ ι₁ ✗
+↑ HQValue ∘ ⊕ ⊗ BinaryQuaternion ℝ
+↑ BoardHQResult ∘ Result ⊗ HQValue ⊤
+↑ hyperplane ⊗ ∘ BinaryQuaternion ∘ BinaryQuaternion ∘ ℝ ℝ ∘ n ∘ q ∘ c ∘ f64_sub ⊗ ∘ f64_madd ⊗ ∘ z n ⊗ ∘ z q ∘ f64_madd ⊗ ∘ y n ⊗ ∘ y q ∘ f64_madd ⊗ ∘ x n ⊗ ∘ x q ∘ f64_madd ⊗ ∘ w n ⊗ ∘ w q ∘ f64_from_i64 ∘ nat_to_i64 0 c
+↑ HQKernel ∘ Supplier ∘ HQTask ∘ HQFabric ∘ ArenaRange ∘ ArenaRange BoardHQResult
+↑ shared_kernel_fn_1 ∘ _ BoardHQResult
+↑ shared_kernel ⊗ ∘ ∘ Supplier HamiltonProduct64 HQKernel ∘ product ∘ u ∘ task ∘ mem ∘ left ∘ right ∘ sum_ind ⊗ shared_kernel_fn_1 ⊗ ∘ hq_address left ⊗ ∘ a ∘ sum_ind ⊗ shared_kernel_fn_1 ⊗ ∘ hq_address right ⊗ ∘ b ∘ sum_ind ⊗ shared_kernel_fn_1 ⊗ task ⊗ ∘ _ ∘ ι₁ ∘ ι₁ ∘ product ⊗ u ⊗ ∘ mem a ∘ mem b ∘ c ∘ ι₁ ∘ ι₂ ∘ hyperplane ⊗ ∘ mem a ⊗ ∘ mem b c load_byte_fn_4 load_byte_fn_4
+↑ DMADevice ∘ ⊕ ⊗ 𝔹 𝔹
+↑ ans_device ⊗ DMADevice ∘ ι₁ ✓
+↑ display_device ⊗ DMADevice ∘ ι₁ ✗
+↑ audio_device ⊗ DMADevice ∘ ι₂ ✓
+↑ network_device ⊗ DMADevice ∘ ι₂ ✗
+↑ DARTEntry ⊗ ⊗ base ℤ ⊗ extent ℤ
+↑ Domain ∘ ℕ ∘ Result ⊗ DARTEntry ⊤
+↑ DART ∘ DMADevice Domain
+↑ DMARequest ⊗ ⊗ device DMADevice ⊗ ⊗ handle ℕ ⊗ ⊗ offset ℤ ⊗ count ℤ
+↑ DMARun ⊗ ⊗ address ∘ Result ⊗ ℤ ⊤ ⊗ next DART
+↑ revoke_entry ⊗ ∘ Domain ∘ ℕ Domain ∘ table ∘ 𝟙 ∘ i ∘ sum_ind ⊗ ∘ _ ∘ Result ⊗ DARTEntry ⊤ ⊗ ∘ nat_eq_dec ⊗ 𝟙 i ⊗ load_byte_fn_4 ∘ _ ∘ table i
+↑ replace_domain ⊗ ∘ DART ∘ DMADevice ∘ Domain DART ∘ t ∘ d ∘ new ∘ supplier_cases ⊗ DART ⊗ ∘ supplier_cases ⊗ Domain ⊗ new ⊗ ∘ t display_device ⊗ ∘ t audio_device ∘ t network_device ⊗ ∘ supplier_cases ⊗ Domain ⊗ ∘ t ans_device ⊗ new ⊗ ∘ t audio_device ∘ t network_device ⊗ ∘ supplier_cases ⊗ Domain ⊗ ∘ t ans_device ⊗ ∘ t display_device ⊗ new ∘ t network_device ⊗ ∘ supplier_cases ⊗ Domain ⊗ ∘ t ans_device ⊗ ∘ t display_device ⊗ ∘ t audio_device new d
+↑ dart_transfer ⊗ ∘ DART ∘ DMARequest DMARun ∘ t ∘ q ∘ ⊗ denied ∘ DMARun ⊗ ⊗ address ∘ ι₂ ⊤ ⊗ next t ∘ ⊗ transfer ∘ sum_ind ⊗ ∘ _ DMARun ⊗ ∘ t ⊗ ∘ device q ∘ handle q ⊗ ∘ entry ∘ DMARun ⊗ ⊗ address ∘ mapped_base ∘ ArenaRange ⊗ ⊗ base ∘ base entry ⊗ ⊗ extent ∘ extent entry ⊗ ⊗ offset ∘ offset q ⊗ count ∘ count q ⊗ next ∘ replace_domain ⊗ t ⊗ ∘ device q ∘ revoke_entry ⊗ ∘ t ∘ device q ∘ handle q ∘ _ denied ∘ supplier_cases ⊗ DMARun ⊗ transfer ⊗ transfer ⊗ transfer ⊗ denied ∘ device q
+↑ EL ∘ ? 𝔹
+↑ el0 ⊗ EL ∘ ι₁ ⊤
+↑ el1 ⊗ EL ∘ ι₂ ✗
+↑ el2 ⊗ EL ∘ ι₂ ✓
+↑ el_rank ⊗ ∘ EL ℕ ∘ l ∘ sum_ind ⊗ max_ticks_fn_1 ⊗ l ⊗ ∘ _ 0 ∘ b ∘ bool_ind ⊗ max_ticks_fn_1 ⊗ b ⊗ ∘ ≻ tick tick
+↑ under_ceiling ⊗ ∘ EL ∘ EL 𝔹 ∘ level ∘ ceiling ∘ lt_bool ⊗ ∘ el_rank level ∘ ≻ ∘ el_rank ceiling
+↑ PageEntry ⊗ ⊗ rx 𝔹 ⊗ ⊗ landing_bti 𝔹 ⊗ minimum EL
+↑ ControlTables ⊗ ⊗ authority ∘ EL EL ⊗ ⊗ page ∘ ℤ ∘ Result ⊗ PageEntry ⊤ ⊗ pac_tag ∘ ℤ ∘ ℤ ℕ
+↑ ControlRequest ⊗ ⊗ address ℤ ⊗ ⊗ context ℤ ⊗ ⊗ signature ℕ ⊗ ⊗ level EL ⊗ ceiling EL
+↑ brk_zero ⊗ A64Word ∘ word32 ⊗ hd ⊗ h4 ⊗ h2 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 h0
+↑ BranchResult ∘ Result ⊗ ℤ A64Word
+↑ guarded_branch_fn_1 ∘ _ BranchResult
+↑ guarded_branch_fn_5 ∘ _ ∘ ι₂ brk_zero
+↑ guarded_branch ⊗ ∘ ControlTables ∘ ControlRequest BranchResult ∘ t ∘ q ∘ sum_ind ⊗ guarded_branch_fn_1 ⊗ ∘ nat_eq_dec ⊗ ∘ signature q ∘ ∘ pac_tag t ⊗ ∘ context q ∘ address q ⊗ ∘ _ ∘ sum_ind ⊗ guarded_branch_fn_1 ⊗ ∘ ∘ page t ∘ address q ⊗ ∘ p ∘ bool_ind ⊗ guarded_branch_fn_1 ⊗ ∘ and_bit ⊗ ∘ and_bit ⊗ ∘ under_ceiling ⊗ ∘ level q ∘ ceiling q ∘ under_ceiling ⊗ ∘ level q ∘ ∘ authority t ∘ level q ∘ and_bit ⊗ ∘ under_ceiling ⊗ ∘ minimum p ∘ level q ∘ and_bit ⊗ ∘ rx p ∘ landing_bti p ⊗ ∘ ι₁ ∘ address q ∘ ι₂ brk_zero guarded_branch_fn_5 guarded_branch_fn_5
+↑ PageAccess ∘ PageEntry ∘ 𝔹 𝔹
+↑ page_access ⊗ PageAccess ∘ p ∘ fetch ∘ bool_ind ⊗ within_fn_1 ⊗ fetch ⊗ ∘ rx p ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ rx p ⊗ ✗ ✓
+↑ WX ⊗ ∘ PageAccess ⊤ ∘ access ∘ ⊗ p PageEntry ∘ ∘ = ⊗ 𝔹 ⊗ ∘ access ⊗ p ✗ ✓ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ access ⊗ p ✓ ✓ ⊥ ⊤
+↑ exclusive_page_table ⊗ ∘ WX page_access ∘ p ∘ bool_ind ⊗ ∘ b ∘ ∘ = ⊗ 𝔹 ⊗ ∘ bool_ind ⊗ within_fn_1 ⊗ b ⊗ ✗ ✓ ✓ ∘ ∘ = ⊗ 𝔹 ⊗ b ✓ ⊥ ⊤ ⊗ ∘ rx p ⊗ ∘ w ∘ _ ∘ bfalse_ne_btrue w ∘ _ ∘ x ∘ bfalse_ne_btrue x
+↑ H1Op ∘ Result ⊗ 𝔹 ⊤
+↑ svc ⊗ H1Op ∘ ι₁ ✗
+↑ hvc ⊗ H1Op ∘ ι₁ ✓
+↑ cntvct_el0 ⊗ H1Op ∘ ι₂ ⊤
+↑ exception_word_fn_1 ∘ _ A64Word
+↑ exception_word ⊗ ∘ H1Op A64Word ∘ op ∘ sum_ind ⊗ exception_word_fn_1 ⊗ op ⊗ ∘ v ∘ bool_ind ⊗ exception_word_fn_1 ⊗ v ⊗ ∘ word32 ⊗ hd ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 h2 ∘ word32 ⊗ hd ⊗ h4 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 ⊗ h0 h1 ∘ _ ∘ word32 ⊗ hd ⊗ h5 ⊗ h3 ⊗ hb ⊗ he ⊗ h0 ⊗ h4 h0
+↑ H1Request ⊗ ⊗ op H1Op ⊗ ⊗ level EL ⊗ ⊗ ceiling EL ⊗ argument ℕ
+↑ OSReply ∘ ⊕ ⊗ ℕ A64Word
+↑ H1Ports ⊗ ⊗ authority ∘ EL EL ⊗ ⊗ supervisor ∘ ℕ OSReply ⊗ ⊗ hypervisor ∘ ℕ OSReply ⊗ ⊗ counter ℕ ⊗ counter_enabled 𝔹
+↑ ExceptionResult ⊗ ⊗ entered EL ⊗ reply OSReply
+↑ exception_step_fn_2 ∘ _ ExceptionResult
+↑ exception_step_fn_11 ∘ _ ✓
+↑ exception_step ⊗ ∘ H1Ports ∘ H1Request ExceptionResult ∘ h ∘ q ∘ ⊗ trap ∘ ExceptionResult ⊗ ⊗ entered ∘ level q ⊗ reply ∘ ι₂ brk_zero ∘ ⊗ enter ∘ ok ∘ dest ∘ reply ∘ bool_ind ⊗ exception_step_fn_2 ⊗ ∘ and_bit ⊗ ok ∘ and_bit ⊗ ∘ under_ceiling ⊗ dest ∘ ceiling q ∘ under_ceiling ⊗ dest ∘ ∘ authority h ∘ level q ⊗ ∘ ExceptionResult ⊗ ⊗ entered dest ⊗ reply reply trap ∘ sum_ind ⊗ exception_step_fn_2 ⊗ ∘ op q ⊗ ∘ virt ∘ bool_ind ⊗ exception_step_fn_2 ⊗ virt ⊗ ∘ enter ⊗ ∘ sum_ind ⊗ within_fn_1 ⊗ ∘ level q ⊗ within_fn_5 ∘ b ∘ same_bit ⊗ b ✗ ⊗ el2 ∘ ∘ hypervisor h ∘ argument q ∘ enter ⊗ ∘ sum_ind ⊗ within_fn_1 ⊗ ∘ level q ⊗ exception_step_fn_11 within_fn_5 ⊗ el1 ∘ ∘ supervisor h ∘ argument q ∘ _ ∘ enter ⊗ ∘ counter_enabled h ⊗ ∘ level q ∘ ι₁ ∘ counter h
+↑ CounterAuction ⊗ ⊗ frequency_tail ℕ ⊗ ⊗ queue TickTable ⊗ ⊗ start ∘ Supplier H1Ports ⊗ ⊗ finish ∘ Supplier H1Ports ⊗ ordered ∘ ⊗ u Supplier ∘ ⊗ a ∘ start u ∘ ⊗ b ∘ finish u ∘ ≤ ⊗ ∘ counter a ∘ counter b
+↑ sampled_market ⊗ ∘ CounterAuction Market ∘ book ∘ Market ⊗ ⊗ frequency_tail ∘ frequency_tail book ⊗ ⊗ queue ∘ queue book ⊗ work ∘ u ∘ ⊗ a ∘ ∘ start book u ∘ ⊗ b ∘ ∘ finish book u ∘ CounterWindow ⊗ ⊗ first ∘ counter a ⊗ ⊗ last ∘ counter b ⊗ ordered ∘ ∘ ordered book u
+↑ clock_admitted ⊗ ∘ H1Ports 𝔹 ∘ h ∘ ⊗ sample ∘ exception_step ⊗ h ∘ H1Request ⊗ ⊗ op cntvct_el0 ⊗ ⊗ level el0 ⊗ ⊗ ceiling el0 ⊗ argument 0 ∘ sum_ind ⊗ within_fn_1 ⊗ ∘ reply sample ⊗ exception_step_fn_11 within_fn_5
+↑ TimedRoute ∘ CounterAuction ∘ ⊕ ⊗ Supplier A64Word
+↑ timed_route ⊗ ∘ Route TimedRoute ∘ route ∘ b ∘ ⊗ quoted ∘ u ∘ and_bit ⊗ ∘ clock_admitted ∘ ∘ start b u ∘ clock_admitted ∘ ∘ finish b u ∘ bool_ind ⊗ ∘ _ ∘ ⊕ ⊗ Supplier A64Word ⊗ ∘ and_bit ⊗ ∘ and_bit ⊗ ∘ quoted p_cluster ∘ quoted e_cluster ∘ and_bit ⊗ ∘ quoted sme_tiles ∘ quoted gpu_groups ⊗ ∘ ι₁ ∘ route ∘ sampled_market b ∘ ι₂ brk_zero
+↑ BoundaryRun ⊗ ⊗ opened HandleLedger ⊗ ⊗ 𝟙 ℕ ⊗ ⊗ outcome ExceptionResult ⊗ closed HandleLedger
+↑ BoundaryCall ∘ H1Ports ∘ HandleLedger ∘ H1Request BoundaryRun
+↑ call_h1 ⊗ BoundaryCall ∘ h ∘ l ∘ q ∘ ⊗ 𝟙 ∘ fresh_handle_id l ∘ ⊗ opened ∘ acquire_handle l ∘ BoundaryRun ⊗ ⊗ opened opened ⊗ ⊗ 𝟙 𝟙 ⊗ ⊗ outcome ∘ exception_step ⊗ h q ⊗ closed ∘ release_handle ⊗ 𝟙 opened
+↑ BoundaryObserver ∘ ExceptionResult 𝔹
+↑ h1_pullback ⊗ ∘ H1Ports ∘ BoundaryObserver ∘ H1Request 𝔹 ∘ h ∘ r ∘ q ∘ r ∘ exception_step ⊗ h q
+↑ Observation ∘ LaneResult 𝔹
+↑ DecodeStar ∘ Supplier ∘ Observation ∘ ArithmeticOp ∘ LaneInput ∘ LaneMask ∘ ℕ 𝔹
+↑ pull_response ⊗ DecodeStar ∘ _ ∘ r ∘ op ∘ inputs ∘ mask ∘ i ∘ r ∘ active_result ⊗ ∘ mask i ∘ source_alu ⊗ op ∘ inputs i
+↑ Encode ∘ Supplier ∘ ArithmeticOp MachineCode
+↑ Decode ∘ MachineCode ∘ Result ⊗ ArithmeticOp ⊤
+↑ ExecutionUnit ⊗ ⊗ encode Encode ⊗ ⊗ decode Decode ⊗ ⊗ execute Interpret ⊗ ⊗ backward DecodeStar ⊗ ⊗ loop_code LoopCode ⊗ frame FrameRun
+↑ ArithmeticSemantics ⊗ ∘ ExecutionUnit ⊤ ∘ m ∘ ⊗ u Supplier ∘ ⊗ p ArithmeticOp ∘ ⊗ x LaneInput ∘ ⊗ mask LaneMask ∘ ⊗ i ℕ ∘ = ⊗ LaneResult ⊗ ∘ ∘ execute m ⊗ ∘ ∘ encode m ⊗ u p ⊗ x ⊗ mask i ∘ active_result ⊗ ∘ mask i ∘ source_alu ⊗ p ∘ x i
+↑ Pairing ⊗ ∘ ExecutionUnit ⊤ ∘ m ∘ ⊗ u Supplier ∘ ⊗ p ArithmeticOp ∘ ⊗ r Observation ∘ ⊗ x LaneInput ∘ ⊗ mask LaneMask ∘ ⊗ i ℕ ∘ = ⊗ 𝔹 ⊗ ∘ r ∘ ∘ execute m ⊗ ∘ ∘ encode m ⊗ u p ⊗ x ⊗ mask i ∘ ∘ backward m ⊗ u ⊗ r ⊗ p ⊗ x ⊗ mask i
+↑ CodingFor ⊗ ⊗ m ExecutionUnit ⊗ ⊗ code ∘ ⊗ u Supplier ∘ ⊗ p ArithmeticOp ∘ = ⊗ MachineCode ⊗ ∘ ∘ encode m ⊗ u p ∘ encode_block ⊗ u p ⊗ ⊗ decoding ∘ ⊗ c MachineCode ∘ = ⊗ ∘ Result ⊗ ArithmeticOp ⊤ ⊗ ∘ ∘ decode m c ∘ decode_block c ⊗ ⊗ round_trip ∘ ⊗ u Supplier ∘ ⊗ p ArithmeticOp ∘ = ⊗ ∘ Result ⊗ ArithmeticOp ⊤ ⊗ ∘ ∘ decode m ∘ ∘ encode m ⊗ u p ∘ ι₁ p ⊗ ⊗ machine_result ∘ ⊗ c MachineCode ∘ ⊗ x LaneInput ∘ ⊗ mask LaneMask ∘ ⊗ i ℕ ∘ = ⊗ LaneResult ⊗ ∘ ∘ execute m ⊗ c ⊗ x ⊗ mask i ∘ run_block ⊗ c ⊗ x ⊗ mask i ⊗ ⊗ typed_result ∘ ArithmeticSemantics m ⊗ ⊗ pairing ∘ Pairing m ⊗ ⊗ loop ∘ = ⊗ LoopCode ⊗ ∘ loop_code m fuel_loop_code ⊗ ⊗ constant_stack ∘ ⊗ n ℕ ∘ = ⊗ ℕ ⊗ ∘ back_edges ⊗ ∘ loop_code m n 32 ⊗ reuse ∘ ⊗ slot ℕ ∘ ⊗ fuel ℤ ∘ ⊗ seed ℤ ∘ ⊗ step ∘ ℤ ∘ ⊕ ⊗ ℤ ℤ ∘ = ⊗ LoopFrame ⊗ ∘ ∘ frame m ⊗ slot ⊗ fuel ⊗ seed step ∘ run_frame ⊗ slot ⊗ fuel ⊗ seed step
+↑ board_unit ⊗ ExecutionUnit ∘ ExecutionUnit ⊗ ⊗ encode encode_block ⊗ ⊗ decode decode_block ⊗ ⊗ execute run_block ⊗ ⊗ backward pull_response ⊗ ⊗ loop_code fuel_loop_code ⊗ frame run_frame
+↑ typed_execution ⊗ ∘ ArithmeticSemantics board_unit ∘ u ∘ p ∘ x ∘ mask ∘ i ∘ ⊗ observe ∘ v ∘ active_result ⊗ ∘ mask i v ∘ ⇒ ⊗ LaneResult ⊗ ∘ run_block ⊗ ∘ encode_block ⊗ u p ⊗ x ⊗ mask i ⊗ ∘ observe ∘ machine_alu ⊗ p ∘ x i ⊗ ∘ observe ∘ source_alu ⊗ p ∘ x i ⊗ ∘ ≅ ⊗ ∘ Result ⊗ ArithmeticOp ⊤ ⊗ LaneResult ⊗ ∘ d ∘ observe ∘ sum_ind ⊗ integer_result_fn_1 ⊗ d ⊗ ∘ op ∘ machine_alu ⊗ op ∘ x i load_byte_fn_4 ⊗ ∘ decode_block ∘ encode_block ⊗ u p ⊗ ∘ ι₁ p ∘ standard_round_trip ⊗ u p ∘ ≅ ⊗ ALUResult ⊗ LaneResult ⊗ observe ⊗ ∘ machine_alu ⊗ p ∘ x i ⊗ ∘ source_alu ⊗ p ∘ x i ∘ arithmetic_pullback ⊗ p ∘ x i
+↑ board_instruction_coding_fn_1 ∘ _ ∘ _ ≡
+↑ board_instruction_coding_fn_3 ∘ _ ∘ _ ∘ _ ∘ _ ≡
+↑ board_instruction_coding ⊗ ∘ CodingFor board_unit ∘ CodingFor ⊗ ⊗ code board_instruction_coding_fn_1 ⊗ ⊗ decoding reverse_comparison_fn_4 ⊗ ⊗ round_trip standard_round_trip ⊗ ⊗ machine_result board_instruction_coding_fn_3 ⊗ ⊗ typed_result typed_execution ⊗ ⊗ pairing ∘ u ∘ p ∘ r ∘ x ∘ mask ∘ i ∘ ≅ ⊗ LaneResult ⊗ 𝔹 ⊗ r ⊗ ∘ run_block ⊗ ∘ encode_block ⊗ u p ⊗ x ⊗ mask i ⊗ ∘ active_result ⊗ ∘ mask i ∘ source_alu ⊗ p ∘ x i ∘ typed_execution ⊗ u ⊗ p ⊗ x ⊗ mask i ⊗ ⊗ loop ≡ ⊗ ⊗ constant_stack loop_frame_depth ⊗ reuse board_instruction_coding_fn_3
+↑ ArenaOps ⊗ ⊗ tier ∘ ArenaBook ∘ DurableState Residency ⊗ ⊗ extend ∘ ArenaLog ∘ FabricByte ArenaLog ⊗ ⊗ tensor TensorWrite ⊗ sync SyncTrace
+↑ board_arenas ⊗ ArenaOps ∘ ArenaOps ⊗ ⊗ tier admit_extent ⊗ ⊗ extend append_byte ⊗ ⊗ tensor tensor_write ⊗ sync seal_events
+↑ Isolation ⊗ ⊗ access PageAccess ⊗ ⊗ branch ∘ ControlTables ∘ ControlRequest BranchResult ⊗ ⊗ dma ∘ DART ∘ DMARequest DMARun ⊗ ⊗ bottom_trap ∘ EL A64Word ⊗ ⊗ instruction ∘ H1Op A64Word ⊗ ⊗ boundary BoundaryCall ⊗ backward ∘ H1Ports ∘ BoundaryObserver ∘ H1Request 𝔹
+↑ board_guards ⊗ Isolation ∘ Isolation ⊗ ⊗ access page_access ⊗ ⊗ branch guarded_branch ⊗ ⊗ dma dart_transfer ⊗ ⊗ bottom_trap ∘ _ brk_zero ⊗ ⊗ instruction exception_word ⊗ ⊗ boundary call_h1 ⊗ backward h1_pullback
+↑ T8132Implementation ⊗ ∘ U 1 ⊗ ⊗ profile BoardProfile ⊗ ⊗ cap_net ∘ NAlg u_0 ⊗ ⊗ unit ExecutionUnit ⊗ ⊗ arenas ArenaOps ⊗ ⊗ guard Isolation ⊗ ⊗ allocate BatchRoute ⊗ ⊗ route Route ⊗ ⊗ timed TimedRoute ⊗ ⊗ price ∘ Market ∘ Supplier ClockPrice ⊗ ⊗ map_range ∘ ArenaRange ∘ Result ⊗ ℤ ⊤ ⊗ ⊗ load ∘ Fabric ∘ Supplier ∘ ArenaRange ∘ Result ⊗ FabricByte ⊤ ⊗ ⊗ store ∘ Fabric ∘ Supplier ∘ ArenaRange ∘ FabricByte ∘ Result ⊗ Fabric ⊤ ⊗ ⊗ hq_image ∘ Supplier HQImage ⊗ ⊗ multiply ∘ Supplier HamiltonProduct64 ⊗ ⊗ kernel HQKernel ⊗ ⊗ ++ ∘ DurableState ∘ ℕ DurableState ⊗ ⊗ barrier SealStep ⊗ ⊗ recover ∘ DurableState RootRead ⊗ emit ∘ ℕ ∘ Result ⊗ ℕ ⊤
+↑ MarketFor ⊗ ⊗ m T8132Implementation ⊗ ⊗ marginal ∘ Optimal ∘ route m ⊗ ⊗ batch ∘ BatchOptimal ∘ allocate m ⊗ ⊗ hardware_quote ∘ ⊗ book CounterAuction ∘ = ⊗ ∘ ⊕ ⊗ Supplier A64Word ⊗ ∘ ∘ timed m book ∘ timed_route ⊗ ∘ route m book ⊗ ⊗ price ∘ ⊗ book Market ∘ ⊗ u Supplier ∘ = ⊗ ClockPrice ⊗ ∘ ∘ price m ⊗ book u ∘ quote_seconds ⊗ book u ⊗ ⊗ range ∘ ⊗ r ArenaRange ∘ = ⊗ ∘ Result ⊗ ℤ ⊤ ⊗ ∘ ∘ map_range m r ∘ mapped_base r ⊗ ⊗ read ∘ ⊗ f Fabric ∘ ⊗ u Supplier ∘ ⊗ r ArenaRange ∘ = ⊗ ∘ Result ⊗ FabricByte ⊤ ⊗ ∘ ∘ load m ⊗ f ⊗ u r ∘ load_byte ⊗ f ⊗ u r ⊗ ⊗ write ∘ ⊗ f Fabric ∘ ⊗ u Supplier ∘ ⊗ r ArenaRange ∘ ⊗ v FabricByte ∘ = ⊗ ∘ Result ⊗ Fabric ⊤ ⊗ ∘ ∘ store m ⊗ f ⊗ u ⊗ r v ∘ store_byte ⊗ f ⊗ u ⊗ r v ⊗ ⊗ tensor ∘ ⊗ h TensorHeap ∘ ⊗ l 𝔹 ∘ ⊗ a ℤ ∘ ⊗ v FabricByte ∘ = ⊗ TensorHeap ⊗ ∘ ∘ tensor ∘ arenas m ⊗ h ⊗ l ⊗ a v ∘ tensor_write ⊗ h ⊗ l ⊗ a v ⊗ ⊗ confluence ∘ Confluence ∘ tensor ∘ arenas m ⊗ ⊗ density ∘ ⊗ b ArenaBook ∘ ⊗ root DurableState ∘ = ⊗ Residency ⊗ ∘ ∘ tier ∘ arenas m ⊗ b root ∘ admit_extent ⊗ b root ⊗ ⊗ append_only ∘ ⊗ a ArenaLog ∘ ⊗ x FabricByte ∘ = ⊗ ArenaLog ⊗ ∘ ∘ extend ∘ arenas m ⊗ a x ∘ append_byte ⊗ a x ⊗ ⊗ frontier ∘ ⊗ s DurableState ∘ ⊗ x ℕ ∘ = ⊗ DurableState ⊗ ∘ ∘ ++ m ⊗ s x ∘ append_frontier ⊗ s x ⊗ ⊗ barrier_order ∘ ⊗ s DurableState ∘ ⊗ e ℕ ∘ = ⊗ ∘ Result ⊗ DurableState ⊤ ⊗ ∘ ∘ barrier m ⊗ s e ∘ seal_step ⊗ s e ⊗ ⊗ trace ∘ ⊗ sealing 𝔹 ∘ ⊗ s DurableState ∘ ⊗ e ℕ ∘ = ⊗ ∘ [] A64Word ⊗ ∘ ∘ sync ∘ arenas m ⊗ sealing ⊗ s e ∘ seal_events ⊗ sealing ⊗ s e ⊗ recovery ∘ ⊗ s DurableState ∘ = ⊗ RootRead ⊗ ∘ ∘ recover m s ∘ read_committed s
+↑ QuaternionFor ⊗ ⊗ m T8132Implementation ⊗ ⊗ lanes HamiltonLanes ⊗ ⊗ lowering ∘ ⊗ u Supplier ∘ = ⊗ HQImage ⊗ ∘ ∘ hq_image m u ∘ lower_hq u ⊗ ⊗ execution ∘ ⊗ u Supplier ∘ ⊗ s BinaryQuaternion ∘ ⊗ k BinaryQuaternion ∘ = ⊗ BinaryQuaternion ⊗ ∘ ∘ multiply m ⊗ u ⊗ s k ∘ execute_hq_image ⊗ ∘ ∘ hq_image m u ⊗ s k ⊗ ⊗ product ∘ ⊗ u Supplier ∘ ⊗ s BinaryQuaternion ∘ ⊗ k BinaryQuaternion ∘ = ⊗ BinaryQuaternion ⊗ ∘ ∘ multiply m ⊗ u ⊗ s k ∘ hamilton_binary64 ⊗ s k ⊗ launch ∘ ⊗ u Supplier ∘ ⊗ task HQTask ∘ ⊗ mem HQFabric ∘ ⊗ a ArenaRange ∘ ⊗ b ArenaRange ∘ = ⊗ BoardHQResult ⊗ ∘ ∘ kernel m ⊗ u ⊗ task ⊗ mem ⊗ a b ∘ shared_kernel ⊗ ∘ multiply m ⊗ u ⊗ task ⊗ mem ⊗ a b
+↑ IsolationFor_run_1 ∘ ∘ boundary ∘ guard m ⊗ h ⊗ l q
+↑ IsolationFor ⊗ ∘ U 1 ⊗ ⊗ m T8132Implementation ⊗ ⊗ page ∘ ⊗ p PageEntry ∘ ⊗ fetch 𝔹 ∘ = ⊗ 𝔹 ⊗ ∘ ∘ access ∘ guard m ⊗ p fetch ∘ page_access ⊗ p fetch ⊗ ⊗ wx ∘ WX ∘ access ∘ guard m ⊗ ⊗ guarded_target ∘ ⊗ t ControlTables ∘ ⊗ q ControlRequest ∘ = ⊗ BranchResult ⊗ ∘ ∘ branch ∘ guard m ⊗ t q ∘ guarded_branch ⊗ t q ⊗ ⊗ dart ∘ ⊗ t DART ∘ ⊗ q DMARequest ∘ = ⊗ DMARun ⊗ ∘ ∘ dma ∘ guard m ⊗ t q ∘ dart_transfer ⊗ t q ⊗ ⊗ offline ∘ = ⊗ ∘ NAlg u_0 ⊗ ∘ cap_net m ∘ CapAbsent u_0 ⊗ ⊗ no_packet ∘ ⊗ n ℕ ∘ = ⊗ ∘ Result ⊗ ℕ ⊤ ⊗ ∘ ∘ emit m n ∘ ι₂ ⊤ ⊗ ⊗ bottom ∘ ⊗ l EL ∘ = ⊗ A64Word ⊗ ∘ ∘ bottom_trap ∘ guard m l brk_zero ⊗ ⊗ boundary_word ∘ ⊗ op H1Op ∘ = ⊗ A64Word ⊗ ∘ ∘ instruction ∘ guard m op ∘ exception_word op ⊗ ⊗ call ∘ ⊗ h H1Ports ∘ ⊗ l HandleLedger ∘ ⊗ q H1Request ∘ = ⊗ BoundaryRun ⊗ ∘ ∘ boundary ∘ guard m ⊗ h ⊗ l q ∘ call_h1 ⊗ h ⊗ l q ⊗ ⊗ linear_exit ∘ ⊗ h H1Ports ∘ ⊗ l HandleLedger ∘ ⊗ q H1Request ∘ ⊗ run IsolationFor_run_1 ∘ = ⊗ HandleLedger ⊗ ∘ closed run ∘ discharged l ⊗ h1_pair ∘ ⊗ h H1Ports ∘ ⊗ l HandleLedger ∘ ⊗ q H1Request ∘ ⊗ r BoundaryObserver ∘ ⊗ run IsolationFor_run_1 ∘ = ⊗ 𝔹 ⊗ ∘ r ∘ outcome run ∘ ∘ backward ∘ guard m ⊗ h ⊗ r q
+↑ T8132CheckedFor ⊗ ∘ U 1 ⊗ ⊗ impl T8132Implementation ⊗ ⊗ host ∘ ⊢ str_Modified_CAP_Theorem_modified_cap_theorem ⊗ ⊗ identity ∘ = ⊗ BoardProfile ⊗ ∘ profile impl m4_profile ⊗ ⊗ coding ∘ CodingFor ∘ unit impl ⊗ ⊗ market ∘ MarketFor impl ⊗ ⊗ quaternion ∘ QuaternionFor impl ⊗ isolation ∘ IsolationFor impl
+↑ board_model ⊗ T8132Implementation ∘ T8132Implementation ⊗ ⊗ profile m4_profile ⊗ ⊗ cap_net ∘ CapAbsent u_0 ⊗ ⊗ unit board_unit ⊗ ⊗ arenas board_arenas ⊗ ⊗ guard board_guards ⊗ ⊗ allocate allocate_batch ⊗ ⊗ route ricardian_route ⊗ ⊗ timed ∘ timed_route ricardian_route ⊗ ⊗ price quote_seconds ⊗ ⊗ map_range mapped_base ⊗ ⊗ load load_byte ⊗ ⊗ store store_byte ⊗ ⊗ hq_image lower_hq ⊗ ⊗ multiply board_product ⊗ ⊗ kernel ∘ shared_kernel board_product ⊗ ⊗ ++ append_frontier ⊗ ⊗ barrier seal_step ⊗ ⊗ recover read_committed ⊗ emit load_byte_fn_4
+↑ checked_market_fn_4 ∘ _ ∘ _ ∘ _ ≡
+↑ checked_market ⊗ ∘ MarketFor board_model ∘ MarketFor ⊗ ⊗ marginal ricardian_optimal ⊗ ⊗ batch all_placements_compared ⊗ ⊗ hardware_quote reverse_comparison_fn_4 ⊗ ⊗ price board_instruction_coding_fn_1 ⊗ ⊗ range reverse_comparison_fn_4 ⊗ ⊗ read checked_market_fn_4 ⊗ ⊗ write board_instruction_coding_fn_3 ⊗ ⊗ tensor board_instruction_coding_fn_3 ⊗ ⊗ confluence disjoint_stores_confluent ⊗ ⊗ density board_instruction_coding_fn_1 ⊗ ⊗ append_only board_instruction_coding_fn_1 ⊗ ⊗ frontier board_instruction_coding_fn_1 ⊗ ⊗ barrier_order board_instruction_coding_fn_1 ⊗ ⊗ trace checked_market_fn_4 ⊗ recovery reverse_comparison_fn_4
+↑ checked_quaternions ⊗ ∘ QuaternionFor board_model ∘ QuaternionFor ⊗ ⊗ lanes t8132_hamilton_lanes ⊗ ⊗ lowering reverse_comparison_fn_4 ⊗ ⊗ execution checked_market_fn_4 ⊗ ⊗ product every_product_lane ⊗ launch ∘ _ ∘ _ ∘ _ ∘ _ ∘ _ ≡
+↑ checked_isolation ⊗ ∘ IsolationFor board_model ∘ IsolationFor ⊗ ⊗ page board_instruction_coding_fn_1 ⊗ ⊗ wx exclusive_page_table ⊗ ⊗ guarded_target board_instruction_coding_fn_1 ⊗ ⊗ dart board_instruction_coding_fn_1 ⊗ ⊗ offline ≡ ⊗ ⊗ no_packet reverse_comparison_fn_4 ⊗ ⊗ bottom reverse_comparison_fn_4 ⊗ ⊗ boundary_word reverse_comparison_fn_4 ⊗ ⊗ call checked_market_fn_4 ⊗ ⊗ linear_exit ∘ _ ∘ l ∘ _ ∘ release_fresh l ⊗ h1_pair board_instruction_coding_fn_3
+↑ checked_board_model ⊗ ∘ T8132CheckedFor board_model ∘ T8132CheckedFor ⊗ ⊗ host board_host_contract ⊗ ⊗ identity ≡ ⊗ ⊗ coding board_instruction_coding ⊗ ⊗ market checked_market ⊗ ⊗ quaternion checked_quaternions ⊗ isolation checked_isolation
+↑ CheckedStep ∘ Result ⊗ DurableState ⊤
+↑ next_phase_fn_1 ∘ _ CheckedStep
+↑ next_phase ⊗ ∘ SealStep ∘ CheckedStep ∘ ℕ CheckedStep ∘ step ∘ prior ∘ event ∘ sum_ind ⊗ next_phase_fn_1 ⊗ prior ⊗ ∘ s ∘ step ⊗ s event load_byte_fn_4
+↑ interrupted_seal ⊗ ∘ SealStep ∘ DurableState ∘ ℕ CheckedStep ∘ step ∘ s ∘ n ∘ nat_ind ⊗ next_phase_fn_1 ⊗ n ⊗ ∘ ι₁ s ∘ i ∘ prior ∘ next_phase ⊗ step ⊗ prior i
+↑ checked_seal_prefix ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ⊗ s DurableState ∘ ⊗ n ℕ ∘ = ⊗ CheckedStep ⊗ ∘ interrupted_seal ⊗ ∘ barrier m ⊗ s n ∘ interrupted_seal ⊗ seal_step ⊗ s n ∘ m ∘ C ∘ s ∘ n ∘ nat_ind ⊗ ∘ i ∘ = ⊗ CheckedStep ⊗ ∘ interrupted_seal ⊗ ∘ barrier m ⊗ s i ∘ interrupted_seal ⊗ seal_step ⊗ s i ⊗ n ⊗ ≡ ∘ i ∘ ih ∘ ⊗ a ∘ interrupted_seal ⊗ ∘ barrier m ⊗ s i ∘ ⊗ b ∘ interrupted_seal ⊗ seal_step ⊗ s i ∘ ⇒ ⊗ CheckedStep ⊗ ∘ next_phase ⊗ ∘ barrier m ⊗ a i ⊗ ∘ next_phase ⊗ ∘ barrier m ⊗ b i ⊗ ∘ next_phase ⊗ seal_step ⊗ b i ⊗ ∘ ≅ ⊗ CheckedStep ⊗ CheckedStep ⊗ ∘ x ∘ next_phase ⊗ ∘ barrier m ⊗ x i ⊗ a ⊗ b ih ∘ sum_ind ⊗ ∘ x ∘ = ⊗ CheckedStep ⊗ ∘ next_phase ⊗ ∘ barrier m ⊗ x i ∘ next_phase ⊗ seal_step ⊗ x i ⊗ b ⊗ ∘ st ∘ ∘ barrier_order ∘ market C ⊗ st i reverse_comparison_fn_4
+↑ SealCut ∘ ⊕ ⊗ Supplier Supplier
+↑ cut_index ⊗ ∘ SealCut ℕ ∘ c ∘ sum_ind ⊗ max_ticks_fn_1 ⊗ c ⊗ ∘ supplier_cases ⊗ ℕ ⊗ stlr_step ⊗ ldar_step ⊗ dmb_ish_step dc_cvau_step ∘ supplier_cases ⊗ ℕ ⊗ ic_ivau_step ⊗ isb_step ⊗ ans_flush_step publish_step
+↑ BeforePublish ⊗ ∘ DurableState ∘ SealCut ⊤ ∘ s ∘ c ∘ = ⊗ CheckedStep ⊗ ∘ interrupted_seal ⊗ seal_step ⊗ ∘ append_frontier ⊗ s ∘ frontier s ∘ cut_index c ∘ ι₁ ∘ DurableState ⊗ ⊗ root ∘ root s ⊗ ⊗ frontier ∘ frontier s ⊗ phase ∘ cut_index c
+↑ every_unpublished_cut ⊗ ∘ ⊗ s DurableState ∘ ⊗ c SealCut ∘ BeforePublish ⊗ s c ∘ s ∘ c ∘ sum_ind ⊗ ∘ v ∘ BeforePublish ⊗ s v ⊗ c ⊗ ∘ u ∘ sum_ind ⊗ ∘ v ∘ BeforePublish ⊗ s ∘ ι₁ v ⊗ u ⊗ ∘ b ∘ bool_ind ⊗ ∘ f ∘ BeforePublish ⊗ s ∘ ι₁ ∘ ι₁ f ⊗ b ⊗ ≡ ≡ ∘ b ∘ bool_ind ⊗ ∘ f ∘ BeforePublish ⊗ s ∘ ι₁ ∘ ι₂ f ⊗ b ⊗ ≡ ≡ ∘ u ∘ sum_ind ⊗ ∘ v ∘ BeforePublish ⊗ s ∘ ι₂ v ⊗ u ⊗ ∘ b ∘ bool_ind ⊗ ∘ f ∘ BeforePublish ⊗ s ∘ ι₂ ∘ ι₁ f ⊗ b ⊗ ≡ ≡ ∘ b ∘ bool_ind ⊗ ∘ f ∘ BeforePublish ⊗ s ∘ ι₂ ∘ ι₂ f ⊗ b ⊗ ≡ ≡
+↑ flushed_root_published ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ⊗ s DurableState ∘ = ⊗ CheckedStep ⊗ ∘ interrupted_seal ⊗ ∘ barrier m ⊗ ∘ append_frontier ⊗ s ∘ frontier s ∘ ≻ publish_step ∘ ι₁ ∘ DurableState ⊗ ⊗ root ∘ frontier s ⊗ ⊗ frontier ∘ frontier s ⊗ phase 0 ∘ m ∘ C ∘ s ∘ checked_seal_prefix ⊗ m ⊗ C ⊗ ∘ append_frontier ⊗ s ∘ frontier s ∘ ≻ publish_step
+↑ append_prefix ⊗ ∘ T8132Implementation ∘ DurableState ∘ ∘ ℕ ℕ ∘ ℕ DurableState ∘ m ∘ s ∘ data ∘ n ∘ nat_ind ⊗ ∘ _ DurableState ⊗ n ⊗ s ∘ i ∘ last ∘ ∘ ++ m ⊗ last ∘ data i
+↑ committed_prefix_end_1 ∘ append_prefix ⊗ m ⊗ s ⊗ data n
+↑ committed_prefix_end_2 ∘ append_prefix ⊗ m ⊗ s ⊗ data i
+↑ committed_prefix ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ⊗ s DurableState ∘ ⊗ data ∘ ℕ ℕ ∘ ⊗ n ℕ ∘ ⊗ end committed_prefix_end_1 ∘ = ⊗ ℕ ⊗ ∘ root end ∘ root s ∘ m ∘ C ∘ s ∘ data ∘ n ∘ nat_ind ⊗ ∘ i ∘ ⊗ end committed_prefix_end_2 ∘ = ⊗ ℕ ⊗ ∘ root end ∘ root s ⊗ n ⊗ ≡ ∘ i ∘ ih ∘ ⊗ last committed_prefix_end_2 ∘ ⊗ next ∘ ∘ ++ m ⊗ last ∘ data i ∘ ⇒ ⊗ ℕ ⊗ ∘ root next ⊗ ∘ root last ⊗ ∘ root s ⊗ ∘ ≅ ⊗ DurableState ⊗ ℕ ⊗ ∘ st ∘ root st ⊗ next ⊗ ∘ append_frontier ⊗ last ∘ data i ∘ ∘ frontier ∘ market C ⊗ last ∘ data i ih
+↑ unsealed_crash ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ⊗ s DurableState ∘ ⊗ data ∘ ℕ ℕ ∘ ⊗ n ℕ ∘ ⊗ read ∘ ∘ recover m ∘ append_prefix ⊗ m ⊗ s ⊗ data n ⊗ ∘ = ⊗ ℕ ⊗ ∘ π₁ read ∘ root s ∘ = ⊗ ℕ ⊗ ∘ π₁ ∘ π₂ read tick ∘ m ∘ C ∘ s ∘ data ∘ n ∘ ⊗ end committed_prefix_end_1 ∘ ⊗ read ∘ ∘ recover m end ⊗ ∘ ⇒ ⊗ ℕ ⊗ ∘ π₁ read ⊗ ∘ root end ⊗ ∘ root s ⊗ ∘ ≅ ⊗ RootRead ⊗ ℕ ⊗ ∘ r ∘ π₁ r ⊗ read ⊗ ∘ read_committed end ∘ ∘ recovery ∘ market C end ∘ committed_prefix ⊗ m ⊗ C ⊗ s ⊗ data n ∘ ≅ ⊗ RootRead ⊗ ℕ ⊗ ∘ r ∘ π₁ ∘ π₂ r ⊗ read ⊗ ∘ read_committed end ∘ ∘ recovery ∘ market C end
+↑ no_dirty_swap ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ⊗ b ArenaBook ∘ ⊗ root DurableState ∘ ⊗ placement ∘ ∘ tier ∘ arenas m ⊗ b root ∘ = ⊗ ℕ ⊗ ∘ dirty_swap_writes placement 0 ∘ m ∘ C ∘ b ∘ root ∘ ≅ ⊗ Residency ⊗ ℕ ⊗ ∘ r ∘ dirty_swap_writes r ⊗ ∘ ∘ tier ∘ arenas m ⊗ b root ⊗ ∘ admit_extent ⊗ b root ∘ ∘ density ∘ market C ⊗ b root
+↑ no_frontier_barriers ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ⊗ s DurableState ∘ ⊗ e ℕ ∘ = ⊗ ∘ [] A64Word ⊗ ∘ ∘ sync ∘ arenas m ⊗ ✗ ⊗ s e ∘ ∅ A64Word ∘ m ∘ C ∘ ∘ trace ∘ market C ✗
+↑ missing_sdiv_guard ⊥ ⊗ ∘ = ⊗ ∘ Result ⊗ ArithmeticOp ⊤ ⊗ ∘ decode_simt ∘ issue ⊗ simt_div done ∘ ι₁ ∘ ι₁ ∘ ι₂ ✗ ≡
+↑ unsealed_publication ⊥ ⊗ ∘ = ⊗ ∘ Result ⊗ DurableState ⊤ ⊗ ∘ seal_step ⊗ ∘ DurableState ⊗ ⊗ root 0 ⊗ ⊗ frontier tick ⊗ phase 0 publish_step ∘ ι₁ ∘ DurableState ⊗ ⊗ root tick ⊗ ⊗ frontier tick ⊗ phase 0 ≡
+↑ spill_book ⊗ ∘ Supplier Market ∘ idle ∘ Market ⊗ ⊗ frequency_tail 0 ⊗ ⊗ queue ∘ u ∘ supplier_cases ⊗ TickTable ⊗ ∘ supplier_cases ⊗ ℕ ⊗ 0 ⊗ three_ticks ⊗ three_ticks three_ticks ⊗ ∘ supplier_cases ⊗ ℕ ⊗ three_ticks ⊗ 0 ⊗ three_ticks three_ticks ⊗ ∘ supplier_cases ⊗ ℕ ⊗ three_ticks ⊗ three_ticks ⊗ 0 three_ticks ⊗ ∘ supplier_cases ⊗ ℕ ⊗ three_ticks ⊗ three_ticks ⊗ three_ticks 0 ⊗ idle u ⊗ work ∘ _ ∘ CounterWindow ⊗ ⊗ first 0 ⊗ ⊗ last tick ⊗ ordered ≡
+↑ accelerator_queues_spill ⊗ ⊗ ∘ = ⊗ Supplier ⊗ ∘ ricardian_route ∘ spill_book p_cluster p_cluster ∘ = ⊗ Supplier ⊗ ∘ ricardian_route ∘ spill_book e_cluster e_cluster ⊗ ≡ ≡
+↑ gpu_only_excluded ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ∘ = ⊗ Supplier ⊗ ∘ ∘ route m ∘ spill_book e_cluster gpu_groups ⊥ ⊤ ∘ m ∘ C ∘ h ∘ ⊗ jobs ∘ spill_book e_cluster ∘ bfalse_ne_btrue ∘ eq_ind ⊗ Supplier ⊗ ∘ ∘ route m jobs ⊗ ∘ u ∘ _ ∘ ≤ ⊗ ∘ job_completion ⊗ jobs u ∘ job_completion ⊗ jobs e_cluster ⊗ ∘ ∘ marginal ∘ market C ⊗ jobs e_cluster ⊗ gpu_groups h
+↑ network_authority_excluded ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ∘ ∘ NPos u_0 ∘ cap_net m ⊥ ⊤ ∘ m ∘ C ∘ authority ∘ eq_ind ⊗ ∘ NAlg u_0 ⊗ ∘ cap_net m ⊗ ∘ capability ∘ _ ∘ ∘ NPos u_0 capability ⊗ authority ⊗ ∘ CapAbsent u_0 ∘ offline ∘ isolation C
+↑ nic_has_no_dma_mapping_q_1 ∘ DMARequest ⊗ ⊗ device network_device ⊗ ⊗ handle 𝟙 ⊗ ⊗ offset offset ⊗ count count
+↑ nic_has_no_dma_mapping ⊗ ∘ ⊗ m T8132Implementation ∘ ⊗ C ∘ T8132CheckedFor m ∘ ⊗ t DART ∘ ⊗ 𝟙 ℕ ∘ ⊗ offset ℤ ∘ ⊗ count ℤ ∘ ⊗ q nic_has_no_dma_mapping_q_1 ∘ ⊗ run ∘ ∘ dma ∘ guard m ⊗ t q ∘ = ⊗ ∘ Result ⊗ ℤ ⊤ ⊗ ∘ address run ∘ ι₂ ⊤ ∘ m ∘ C ∘ t ∘ 𝟙 ∘ offset ∘ count ∘ ⊗ q nic_has_no_dma_mapping_q_1 ∘ ≅ ⊗ DMARun ⊗ ∘ Result ⊗ ℤ ⊤ ⊗ ∘ run ∘ address run ⊗ ∘ ∘ dma ∘ guard m ⊗ t q ⊗ ∘ dart_transfer ⊗ t q ∘ ∘ dart ∘ isolation C ⊗ t q
+↑ consumed_dma_handle ⊗ ∘ ⊗ entry DARTEntry ∘ ⊗ offset ℤ ∘ ⊗ count ℤ ∘ ⊗ t ∘ _ ∘ _ ∘ ι₁ entry ∘ ⊗ q ∘ DMARequest ⊗ ⊗ device ans_device ⊗ ⊗ handle 0 ⊗ ⊗ offset offset ⊗ count count ∘ ⊗ first ∘ dart_transfer ⊗ t q ∘ ⊗ replay ∘ dart_transfer ⊗ ∘ next first q ∘ = ⊗ ∘ Result ⊗ ℤ ⊤ ⊗ ∘ address replay ∘ ι₂ ⊤ ∘ _ ∘ _ ∘ _ ≡
+↑ pac_mismatch_traps ⊗ ∘ ⊗ page ∘ ℤ ∘ Result ⊗ PageEntry ⊤ ∘ ⊗ address ℤ ∘ ⊗ context ℤ ∘ = ⊗ BranchResult ⊗ ∘ guarded_branch ⊗ ∘ ControlTables ⊗ ⊗ authority ∘ _ el2 ⊗ ⊗ page page ⊗ pac_tag ∘ _ ∘ _ 0 ∘ ControlRequest ⊗ ⊗ address address ⊗ ⊗ context context ⊗ ⊗ signature tick ⊗ ⊗ level el0 ⊗ ceiling el2 ∘ ι₂ brk_zero ∘ _ ∘ _ ∘ _ ≡
+↑ forbidden_hvc_traps ⊗ ∘ ⊗ h H1Ports ∘ ⊗ n ℕ ∘ ⊗ q ∘ H1Request ⊗ ⊗ op hvc ⊗ ⊗ level el0 ⊗ ⊗ ceiling el2 ⊗ argument n ∘ ⊗ run ∘ exception_step ⊗ h q ∘ = ⊗ OSReply ⊗ ∘ reply run ∘ ι₂ brk_zero ∘ _ ∘ _ ≡
+↑ writable_instruction_fetch ⊥ ⊗ ∘ WX ∘ _ ∘ _ ✓ exclusive_page_table
+↑ T8132_Board ▸ ⊗ cap ⊗ scalar ⊗ lane_i ⊗ lane_j ⊗ lane_k ⊗ A64Form ⊗ A64Operands ⊗ board_host_contract ⊗ HamiltonLanes ⊗ t8132_hamilton_lanes ⊗ tick ⊗ three_ticks ⊗ max_ticks_fn_1 ⊗ max_ticks ⊗ queued_completion ⊗ queue_finishes_first_fn_2 ⊗ queue_finishes_first ⊗ StrictSpillThreshold_gpu_1 ⊗ StrictSpillThreshold ⊗ strict_spill_iff ⊗ spill_to_cpu ⊗ BinaryQuaternion ⊗ HamiltonProduct64 ⊗ hamilton_binary64 ⊗ Supplier ⊗ p_cluster ⊗ e_cluster ⊗ sme_tiles ⊗ gpu_groups ⊗ supplier_cases_fn_1 ⊗ supplier_cases ⊗ CounterWindow ⊗ counter_delta ⊗ Market ⊗ TickTable ⊗ queued_horizon ⊗ job_completion ⊗ earlier_fn_1 ⊗ earlier ⊗ least_supplier ⊗ reverse_comparison_fn_4 ⊗ reverse_comparison ⊗ EarlierBounds ⊗ earlier_bounds ⊗ least_supplier_bound ⊗ Route ⊗ ricardian_route ⊗ Optimal ⊗ ricardian_optimal ⊗ Placement ⊗ Batch ⊗ update_queue ⊗ queue_after ⊗ finish_from ⊗ PlanMinimum ⊗ finite_placement_minimum ⊗ BatchRoute ⊗ allocate_batch ⊗ BatchOptimal ⊗ all_placements_compared ⊗ ClockPrice ⊗ quote_seconds ⊗ unified_bytes ⊗ ArenaRange ⊗ within_fn_1 ⊗ within_fn_5 ⊗ within ⊗ mapped_base_fn_1 ⊗ mapped_base ⊗ FabricByte ⊗ Fabric ⊗ load_byte_fn_1 ⊗ load_byte_fn_4 ⊗ load_byte ⊗ store_byte_fn_1 ⊗ store_byte_fn_3 ⊗ store_byte ⊗ DurableState ⊗ append_frontier ⊗ stlr_step ⊗ ldar_step ⊗ dmb_ish_step ⊗ dc_cvau_step ⊗ ic_ivau_step ⊗ isb_step ⊗ ans_flush_step ⊗ publish_step ⊗ SealStep ⊗ seal_step_fn_1 ⊗ seal_step ⊗ BoardProfile ⊗ m4_profile ⊗ and_bit ⊗ same_bit ⊗ Nibble ⊗ nibble ⊗ same_nibble ⊗ h0 ⊗ h1 ⊗ h2 ⊗ h3 ⊗ h4 ⊗ h5 ⊗ h6 ⊗ h7 ⊗ h8 ⊗ h9 ⊗ ha ⊗ hb ⊗ hc ⊗ hd ⊗ he ⊗ hf ⊗ A64Word ⊗ word32 ⊗ same_word ⊗ emit32 ⊗ add_block ⊗ sub_block ⊗ mul_block ⊗ div_block ⊗ fma_block ⊗ arena_block ⊗ same_block_fn_1 ⊗ same_block ⊗ ArithmeticOp ⊗ op_cases ⊗ Registers ⊗ Value ⊗ ALUResult ⊗ integer_result_fn_1 ⊗ integer_result ⊗ bounded_fma ⊗ divisor_is_zero ⊗ division_overflows ⊗ checked_quotient ⊗ source_alu ⊗ simt_add ⊗ simt_sub ⊗ simt_mul ⊗ simt_div ⊗ simt_fma ⊗ trap_overflow ⊗ trap_zero ⊗ trap_min_over_minus_one ⊗ trap_nonfinite ⊗ trap_bounds ⊗ check_fabric ⊗ check_extent ⊗ simt_address ⊗ issue ⊗ done ⊗ simt_plus ⊗ simt_minus ⊗ simt_times ⊗ simt_quotient ⊗ simt_bounded_fma ⊗ simt_range ⊗ same_kernel ⊗ lower_simt ⊗ decode_simt_fn_1 ⊗ decode_simt ⊗ MachineCode ⊗ encode_block ⊗ decode_block ⊗ LaneInput ⊗ LaneMask ⊗ LaneResult ⊗ active_result ⊗ Interpret ⊗ FlaggedResult ⊗ set_v ⊗ branch_vs ⊗ overflow_pullback ⊗ machine_quotient ⊗ guarded_division ⊗ machine_alu ⊗ run_block ⊗ RoundTrip ⊗ op_induction_f_7 ⊗ op_induction ⊗ arithmetic_pullback ⊗ a64_round_trip ⊗ simt_round_trip ⊗ standard_round_trip ⊗ LoopCode ⊗ fuel_loop_code ⊗ stack_effect ⊗ stack_after ⊗ back_edges ⊗ loop_frame_depth ⊗ loop_releases_frame ⊗ LoopFrame ⊗ FrameRun ⊗ run_frame ⊗ TierBid ⊗ ArenaBook ⊗ wins_tier ⊗ ArenaTier ⊗ l1_cache ⊗ l2_cache ⊗ unified_ram ⊗ ans_nvme ⊗ Residency ⊗ admit_extent_fn_1 ⊗ admit_extent ⊗ ArenaLog ⊗ append_byte ⊗ append_preserves_prefix ⊗ TensorHeap ⊗ TensorWrite ⊗ put_address ⊗ tensor_write ⊗ Confluence ⊗ disjoint_stores_confluent ⊗ committed_root_slot ⊗ RootRead ⊗ read_committed ⊗ barrier_words_fn_1 ⊗ barrier_words_fn_13 ⊗ barrier_words ⊗ SyncTrace ⊗ seal_events ⊗ Lane ⊗ component ⊗ w_lane ⊗ x_lane ⊗ y_lane ⊗ z_lane ⊗ Tile ⊗ tile_fma ⊗ HamiltonTerm ⊗ real_term ⊗ i_term ⊗ j_term ⊗ k_term ⊗ accumulate_lane ⊗ 0 ⊗ HQPlan ⊗ hamilton_plan ⊗ HQImage ⊗ lower_hq ⊗ Neon128 ⊗ neon_pair ⊗ paired_fmla ⊗ LaneVector ⊗ gather_group ⊗ sme_product ⊗ simt_product ⊗ execute_hq_image_fn_2 ⊗ execute_hq_image ⊗ board_product ⊗ every_product_lane ⊗ HQFabric ⊗ hq_address ⊗ HQTask ⊗ hq_product_task ⊗ rsi_delta_task ⊗ HQValue ⊗ BoardHQResult ⊗ hyperplane ⊗ HQKernel ⊗ shared_kernel_fn_1 ⊗ shared_kernel ⊗ DMADevice ⊗ ans_device ⊗ display_device ⊗ audio_device ⊗ network_device ⊗ DARTEntry ⊗ Domain ⊗ DART ⊗ DMARequest ⊗ DMARun ⊗ revoke_entry ⊗ replace_domain ⊗ dart_transfer ⊗ EL ⊗ el0 ⊗ el1 ⊗ el2 ⊗ el_rank ⊗ under_ceiling ⊗ PageEntry ⊗ ControlTables ⊗ ControlRequest ⊗ brk_zero ⊗ BranchResult ⊗ guarded_branch_fn_1 ⊗ guarded_branch_fn_5 ⊗ guarded_branch ⊗ PageAccess ⊗ page_access ⊗ WX ⊗ exclusive_page_table ⊗ H1Op ⊗ svc ⊗ hvc ⊗ cntvct_el0 ⊗ exception_word_fn_1 ⊗ exception_word ⊗ H1Request ⊗ OSReply ⊗ H1Ports ⊗ ExceptionResult ⊗ exception_step_fn_2 ⊗ exception_step_fn_11 ⊗ exception_step ⊗ CounterAuction ⊗ sampled_market ⊗ clock_admitted ⊗ TimedRoute ⊗ timed_route ⊗ BoundaryRun ⊗ BoundaryCall ⊗ call_h1 ⊗ BoundaryObserver ⊗ h1_pullback ⊗ Observation ⊗ DecodeStar ⊗ pull_response ⊗ Encode ⊗ Decode ⊗ ExecutionUnit ⊗ ArithmeticSemantics ⊗ Pairing ⊗ CodingFor ⊗ board_unit ⊗ typed_execution ⊗ board_instruction_coding_fn_1 ⊗ board_instruction_coding_fn_3 ⊗ board_instruction_coding ⊗ ArenaOps ⊗ board_arenas ⊗ Isolation ⊗ board_guards ⊗ T8132Implementation ⊗ MarketFor ⊗ QuaternionFor ⊗ IsolationFor_run_1 ⊗ IsolationFor ⊗ T8132CheckedFor ⊗ board_model ⊗ checked_market_fn_4 ⊗ checked_market ⊗ checked_quaternions ⊗ checked_isolation ⊗ checked_board_model ⊗ CheckedStep ⊗ next_phase_fn_1 ⊗ next_phase ⊗ interrupted_seal ⊗ checked_seal_prefix ⊗ SealCut ⊗ cut_index ⊗ BeforePublish ⊗ every_unpublished_cut ⊗ flushed_root_published ⊗ append_prefix ⊗ committed_prefix_end_1 ⊗ committed_prefix_end_2 ⊗ committed_prefix ⊗ unsealed_crash ⊗ no_dirty_swap ⊗ no_frontier_barriers ⊗ missing_sdiv_guard ⊗ unsealed_publication ⊗ spill_book ⊗ accelerator_queues_spill ⊗ gpu_only_excluded ⊗ network_authority_excluded ⊗ nic_has_no_dma_mapping_q_1 ⊗ nic_has_no_dma_mapping ⊗ consumed_dma_handle ⊗ pac_mismatch_traps ⊗ forbidden_hvc_traps writable_instruction_fetch

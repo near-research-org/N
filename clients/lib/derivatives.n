@@ -1,4 +1,0 @@
-← clients/HATEOAS
-
-↑ client_integrate ⊗ ∘ Flow ∘ Jet ∘ FTNCoefficient Jet advance
-↑ client_retarget ⊗ ∘ Segment ∘ FTNCoefficient ∘ Flow Segment ∘ old ∘ h ∘ flow ∘ Segment ⊗ ⊗ initial ∘ client_integrate ⊗ ∘ flow old ⊗ ∘ initial old h ⊗ flow flow

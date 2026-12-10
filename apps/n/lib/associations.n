@@ -1,5 +1,5 @@
 ← apps/n/lib
-← os/macos/src/module
+← compiler/os/macos/src/module
 
 ↑ n_hex ⊗ ∘ ℤ String ∘ digit ∘ n_slice ⊗ hex_0123456789abcdef ⊗ digit ∘ n_offset ⊗ digit 1
 ↑ n_digit_fn_2 ∘ _ ℤ

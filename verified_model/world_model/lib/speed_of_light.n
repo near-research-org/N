@@ -1,0 +1,218 @@
+# Structural Derivation of the Speed of Light c = 1 from FTN (4D HQ + Chu Duality)
+#
+# In the zero-axiom universe of the Fundamental Theorem of N (FTN), physical
+# kinematics emerges directly from two irreducible structures: the 4D Hamilton
+# quaternion unit-norm budget (w^2 + ||v||^2 = 1) and polarized Chu duality
+# (⊥), with zero physical axioms and zero hardcoded SI numbers.
+#
+# Stage 9 (SpeedOfLight_ChuHQ) proves three results over strictly 4D HQ:
+#   Part A (Clock-vs-Space Budget): On norm_sq(q) = 1, 1 - ||v||^2 = w^2 >= 0
+#     bounds spatial speed by c = 1; light (||v|| = 1) occurs if and only if
+#     the proper clock stops (w = 0); scaling by energy E yields the exact
+#     relativistic dispersion relation m^2 + ||p||^2 = E^2 with m = E*w.
+#   Part B (Critical Negative Probe): Naive Euclidean HQ multiplication
+#     q_light * q_obs mixes w and i via compact SO(4) rotation, giving
+#     Re(q_light * q_obs) = -2*t != 0 (CAD SADDLE FOUND) — proving naive HQ
+#     multiplication rotates light into a massive state and breaks c-invariance.
+#   Part C (Chu Contravariant Boost -> Lorentz Relativity): Contravariant Chu
+#     scaling (a^+, a^-) -> (lam * a^+, lam^
+#
+# Bound to verified_model/ToE.n (Stage 11 -> Stage 12): reflects
+# `Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem`,
+# `free_parameter_smuggling_refuted`, and `unit_scale_derived_constant`
+# under Law 5 zero-free-parameter rigidity.
+
+← verified_model/world_model/lib/physical_claims
+
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ hq_laver ∘ ftn2_laver_self_dist FTN_V2_HQ_Spine
+↑ hq_hopf ∘ ftn2_hopf_s1_fiber FTN_V2_HQ_Spine
+↑ hq_sink ∘ ftn2_lyap_sink_sos FTN_V2_HQ_Spine
+↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ q ⊗ ℋ ∘ = ⊗ ∘ ‖ q 1
+↑ q_null ⊗ ℋ ∘ = ⊗ ∘ ‖ q_null 1
+↑ q1 ⊗ ℋ ∘ = ⊗ ∘ ‖ q1 1
+↑ q2 ⊗ ℋ ∘ = ⊗ ∘ ‖ q2 1
+↑ q_u ⊗ ℋ ∘ = ⊗ ∘ ‖ q_u 1
+↑ qE ℋ
+↑ q_t ℋ
+↑ q_tx ℋ
+↑ q_lam ℋ
+↑ q_laminv ℋ
+↑ q_v ℋ
+↑ q_a ℋ
+↑ q_x ℋ
+↑ q_d ℋ
+↑ q_g1 ℋ
+↑ q_g2 ℋ
+↑ where_1 ∘ = ⊗ ∘ ℜ q_null 0
+↑ where_2 ∘ = ⊗ ∘ ℜ q_u 0
+↑ where_3 ∘ = ⊗ ∘ * ⊗ ∘ ℜ q_lam ∘ ℜ q_laminv 1
+↑ qw ∘ ℜ q
+↑ qi ∘ ℑ₁ q
+↑ qj ∘ ℑ₂ q
+↑ qk ∘ ℑ₃ q
+↑ v_sq ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ qi 2 ∘ ^ ⊗ qj 2 ∘ ^ ⊗ qk 2
+↑ E ∘ ℜ qE
+↑ clock_space_budget_exact ∘ = ⊗ ∘ - ⊗ 1 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ qi 2 ∘ ^ ⊗ qj 2 ∘ ^ ⊗ qk 2 ∘ ^ ⊗ qw 2
+↑ speed_bound_sos ∘ ≥ ⊗ ∘ - ⊗ 1 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ qi 2 ∘ ^ ⊗ qj 2 ∘ ^ ⊗ qk 2 0
+↑ light_iff_zero_clock ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_null 2 ∘ ^ ⊗ ∘ ℑ₂ q_null 2 ∘ ^ ⊗ ∘ ℑ₃ q_null 2 1
+↑ energy_momentum_mass_exact ∘ = ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ * ⊗ E qw 2 ∘ * ⊗ ∘ ^ ⊗ E 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ qi 2 ∘ ^ ⊗ qj 2 ∘ ^ ⊗ qk 2 ∘ * ⊗ ∘ ^ ⊗ E 2 ∘ ‖ q
+↑ energy_momentum_on_shell ∘ = ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ * ⊗ E qw 2 ∘ * ⊗ ∘ ^ ⊗ E 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ qi 2 ∘ ^ ⊗ qj 2 ∘ ^ ⊗ qk 2 ∘ ^ ⊗ E 2
+↑ t_obs ∘ ℜ q_t
+↑ q_light ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 0 0
+↑ q_obs_poly ∘ ℋ ⊗ ∘ - ⊗ 1 ∘ ^ ⊗ t_obs 2 ⊗ ∘ * ⊗ 2 t_obs ⊗ 0 0
+↑ q_naive ∘ * ⊗ q_light q_obs_poly
+↑ obs_s1_param_norm ∘ = ⊗ ∘ ‖ q_obs_poly ∘ ^ ⊗ ∘ + ⊗ 1 ∘ ^ ⊗ t_obs 2 2
+↑ naive_hq_mul_clock_exact ∘ = ⊗ ∘ ℜ q_naive ∘ * ⊗ ∘ − 2 t_obs
+↑ naive_hq_mul_preserves_s3 ∘ = ⊗ ∘ ‖ q_naive ∘ ^ ⊗ ∘ + ⊗ 1 ∘ ^ ⊗ t_obs 2 2
+↑ naive_hq_mul_breaks_c_invariance ⊥ ∘ ≥ ⊗ ∘ − ∘ ^ ⊗ ∘ ℜ q_naive 2 0
+↑ lam ∘ ℜ q_lam
+↑ lam_inv ∘ ℜ q_laminv
+↑ t_c ∘ ℜ q_tx
+↑ x_c ∘ ℑ₁ q_tx
+↑ ap ∘ + ⊗ t_c x_c
+↑ am ∘ - ⊗ t_c x_c
+↑ ap_boost ∘ * ⊗ lam ap
+↑ am_boost ∘ * ⊗ lam_inv am
+↑ t_boost ∘ * ⊗ ∘ / ⊗ 1 2 ∘ + ⊗ ap_boost am_boost
+↑ x_boost ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ap_boost am_boost
+↑ chu_pairing_cleared_exact ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ lam ap am_boost ∘ * ⊗ ap ∘ * ⊗ lam am_boost
+↑ chu_pairing_boost_invariant ∘ = ⊗ ∘ * ⊗ ap_boost am_boost ∘ * ⊗ ap am
+↑ chu_pairing_eq_minkowski_1d ∘ = ⊗ ∘ * ⊗ ap am ∘ - ⊗ ∘ ^ ⊗ t_c 2 ∘ ^ ⊗ x_c 2
+↑ lorentz_1d_interval_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ t_boost 2 ∘ ^ ⊗ x_boost 2 ∘ - ⊗ ∘ ^ ⊗ t_c 2 ∘ ^ ⊗ x_c 2
+↑ tau_u ∘ * ⊗ t_c qw
+↑ vx_u ∘ * ⊗ t_c qi
+↑ vy_u ∘ * ⊗ t_c qj
+↑ vz_u ∘ * ⊗ t_c qk
+↑ x_sq_u ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ vx_u 2 ∘ ^ ⊗ vy_u 2 ∘ ^ ⊗ vz_u 2
+↑ chu_null_cone_eq_clock_budget ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ t_c 2 x_sq_u ∘ ^ ⊗ tau_u 2
+↑ clock_budget_from_chu_cone ∘ = ⊗ ∘ + ⊗ ∘ ^ ⊗ tau_u 2 x_sq_u ∘ ^ ⊗ t_c 2
+↑ chu_pairing_plus_xsq_eq_tsq ∘ = ⊗ ∘ + ⊗ ∘ * ⊗ ap am ∘ ^ ⊗ x_c 2 ∘ ^ ⊗ t_c 2
+↑ v1 ∘ ℜ q_v
+↑ v2 ∘ ℑ₁ q_v
+↑ chu_doppler_comp_num ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ + ⊗ 1 v1 ∘ + ⊗ 1 v2 ∘ * ⊗ ∘ - ⊗ 1 v1 ∘ - ⊗ 1 v2 ∘ * ⊗ 2 ∘ + ⊗ v1 v2
+↑ chu_doppler_comp_den ∘ = ⊗ ∘ + ⊗ ∘ * ⊗ ∘ + ⊗ 1 v1 ∘ + ⊗ 1 v2 ∘ * ⊗ ∘ - ⊗ 1 v1 ∘ - ⊗ 1 v2 ∘ * ⊗ 2 ∘ + ⊗ 1 ∘ * ⊗ v1 v2
+↑ chu_doppler_comp_ratio ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ + ⊗ 1 v1 ∘ + ⊗ 1 v2 ∘ - ⊗ ∘ + ⊗ 1 ∘ * ⊗ v1 v2 ∘ + ⊗ v1 v2 ∘ * ⊗ ∘ * ⊗ ∘ - ⊗ 1 v1 ∘ - ⊗ 1 v2 ∘ + ⊗ ∘ + ⊗ 1 ∘ * ⊗ v1 v2 ∘ + ⊗ v1 v2
+↑ einstein_velocity_addition_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ 1 ∘ * ⊗ v1 v2 2 ∘ ^ ⊗ ∘ + ⊗ v1 v2 2 ∘ * ⊗ ∘ - ⊗ 1 ∘ ^ ⊗ v1 2 ∘ - ⊗ 1 ∘ ^ ⊗ v2 2
+↑ a1 ∘ ℜ q_a
+↑ a2 ∘ ℑ₁ q_a
+↑ u1 ∘ * ⊗ 2 a1
+↑ d1 ∘ + ⊗ 1 ∘ ^ ⊗ a1 2
+↑ w1_num ∘ - ⊗ 1 ∘ ^ ⊗ a1 2
+↑ u2 ∘ * ⊗ 2 a2
+↑ d2 ∘ + ⊗ 1 ∘ ^ ⊗ a2 2
+↑ w2_num ∘ - ⊗ 1 ∘ ^ ⊗ a2 2
+↑ subluminal_param_1_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ d1 2 ∘ ^ ⊗ u1 2 ∘ ^ ⊗ w1_num 2
+↑ subluminal_param_2_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ d2 2 ∘ ^ ⊗ u2 2 ∘ ^ ⊗ w2_num 2
+↑ subluminal_closure_param_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ d1 d2 ∘ * ⊗ u1 u2 2 ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ u1 d2 ∘ * ⊗ u2 d1 2 ∘ * ⊗ ∘ ^ ⊗ w1_num 2 ∘ ^ ⊗ w2_num 2
+↑ subluminal_closure_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ d1 d2 ∘ * ⊗ u1 u2 2 ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ u1 d2 ∘ * ⊗ u2 d1 2 0
+↑ v1_sub ∘ ℑ₁ q1
+↑ v2_sub ∘ ℑ₁ q2
+↑ subluminal_closure_unit_q_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ 1 ∘ * ⊗ v1_sub v2_sub 2 ∘ ^ ⊗ ∘ + ⊗ v1_sub v2_sub 2 ∘ * ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q1 2 ∘ ^ ⊗ ∘ ℑ₂ q1 2 ∘ ^ ⊗ ∘ ℑ₃ q1 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q2 2 ∘ ^ ⊗ ∘ ℑ₂ q2 2 ∘ ^ ⊗ ∘ ℑ₃ q2 2
+↑ subluminal_closure_unit_q_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q1 2 ∘ ^ ⊗ ∘ ℑ₂ q1 2 ∘ ^ ⊗ ∘ ℑ₃ q1 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q2 2 ∘ ^ ⊗ ∘ ℑ₂ q2 2 ∘ ^ ⊗ ∘ ℑ₃ q2 2 0
+↑ light_speed_factor_exact ∘ = ⊗ ∘ - ⊗ ∘ + ⊗ 1 ∘ * ⊗ v1 v2 ∘ + ⊗ v1 v2 ∘ * ⊗ ∘ - ⊗ 1 v1 ∘ - ⊗ 1 v2
+↑ light_speed_strictly_invariant ∘ = ⊗ ∘ - ⊗ ∘ + ⊗ 1 v2 ∘ + ⊗ 1 ∘ * ⊗ 1 v2 0
+↑ ap_null ∘ * ⊗ 2 t_c
+↑ am_null 0
+↑ t_null_b ∘ * ⊗ ∘ / ⊗ 1 2 ∘ + ⊗ ∘ * ⊗ lam ap_null ∘ * ⊗ lam_inv am_null
+↑ x_null_b ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ lam ap_null ∘ * ⊗ lam_inv am_null
+↑ null_ray_doppler_t_exact ∘ = ⊗ t_null_b ∘ * ⊗ lam t_c
+↑ null_ray_doppler_x_exact ∘ = ⊗ x_null_b ∘ * ⊗ lam t_c
+↑ null_ray_interval_zero ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ t_null_b 2 ∘ ^ ⊗ x_null_b 2 0
+↑ t_3d ∘ ℜ q_x
+↑ x_vec ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_x ⊗ ∘ ℑ₂ q_x ∘ ℑ₃ q_x
+↑ x_par ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℑ₁ q_x ∘ ℑ₁ q_u ∘ * ⊗ ∘ ℑ₂ q_x ∘ ℑ₂ q_u ∘ * ⊗ ∘ ℑ₃ q_x ∘ ℑ₃ q_u
+↑ x_perp ∘ - ⊗ x_vec ∘ * ⊗ x_par q_u
+↑ ap_3d ∘ + ⊗ t_3d x_par
+↑ am_3d ∘ - ⊗ t_3d x_par
+↑ t_3d_b ∘ * ⊗ ∘ / ⊗ 1 2 ∘ + ⊗ ∘ * ⊗ lam ap_3d ∘ * ⊗ lam_inv am_3d
+↑ x_par_b ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ lam ap_3d ∘ * ⊗ lam_inv am_3d
+↑ x_vec_b ∘ + ⊗ ∘ * ⊗ x_par_b q_u x_perp
+↑ transverse_orthogonal_to_axis ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℑ₁ x_perp ∘ ℑ₁ q_u ∘ * ⊗ ∘ ℑ₂ x_perp ∘ ℑ₂ q_u ∘ * ⊗ ∘ ℑ₃ x_perp ∘ ℑ₃ q_u 0
+↑ pythagoras_3d_decomp ∘ = ⊗ ∘ ‖ x_vec ∘ + ⊗ ∘ ^ ⊗ x_par 2 ∘ ‖ x_perp
+↑ lorentz_3d_interval_invariant ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ t_3d_b 2 ∘ ‖ x_vec_b ∘ - ⊗ ∘ ^ ⊗ t_3d 2 ∘ ‖ x_vec
+↑ d_tach ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_d 2 1
+↑ v_sq_tach ∘ + ⊗ 1 d_tach
+↑ tachyonic_breaks_clock_budget ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1 v_sq_tach 0
+↑ n_g1 ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_g1 2 1
+↑ d_g1 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_g1 2 ∘ ^ ⊗ ∘ ℑ₁ q_g1 2 2
+↑ n_g2 ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_g2 2 1
+↑ d_g2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_g2 2 ∘ ^ ⊗ ∘ ℑ₁ q_g2 2 2
+↑ galilean_v1_subluminal_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ d_g1 2 ∘ ^ ⊗ n_g1 2 1
+↑ galilean_v2_subluminal_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ d_g2 2 ∘ ^ ⊗ n_g2 2 1
+↑ einstein_same_inputs_subluminal ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ d_g1 d_g2 ∘ * ⊗ n_g1 n_g2 2 ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ n_g1 d_g2 ∘ * ⊗ n_g2 d_g1 2 1
+↑ galilean_addition_breaks_c ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ * ⊗ d_g1 d_g2 2 ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ n_g1 d_g2 ∘ * ⊗ n_g2 d_g1 2 0
+↑ SpeedOfLight_ChuHQ ▸ ⊗ hq_spine ⊗ hq_s4 ⊗ hq_laver ⊗ hq_hopf ⊗ hq_sink ⊗ hq_24cell ⊗ q ⊗ q_null ⊗ q1 ⊗ q2 ⊗ q_u ⊗ qE ⊗ q_t ⊗ q_tx ⊗ q_lam ⊗ q_laminv ⊗ q_v ⊗ q_a ⊗ q_x ⊗ q_d ⊗ q_g1 ⊗ q_g2 ⊗ where_1 ⊗ where_2 ⊗ where_3 ⊗ qw ⊗ qi ⊗ qj ⊗ qk ⊗ v_sq ⊗ E ⊗ clock_space_budget_exact ⊗ speed_bound_sos ⊗ light_iff_zero_clock ⊗ energy_momentum_mass_exact ⊗ energy_momentum_on_shell ⊗ t_obs ⊗ q_light ⊗ q_obs_poly ⊗ q_naive ⊗ obs_s1_param_norm ⊗ naive_hq_mul_clock_exact ⊗ naive_hq_mul_preserves_s3 ⊗ naive_hq_mul_breaks_c_invariance ⊗ lam ⊗ lam_inv ⊗ t_c ⊗ x_c ⊗ ap ⊗ am ⊗ ap_boost ⊗ am_boost ⊗ t_boost ⊗ x_boost ⊗ chu_pairing_cleared_exact ⊗ chu_pairing_boost_invariant ⊗ chu_pairing_eq_minkowski_1d ⊗ lorentz_1d_interval_exact ⊗ tau_u ⊗ vx_u ⊗ vy_u ⊗ vz_u ⊗ x_sq_u ⊗ chu_null_cone_eq_clock_budget ⊗ clock_budget_from_chu_cone ⊗ chu_pairing_plus_xsq_eq_tsq ⊗ v1 ⊗ v2 ⊗ chu_doppler_comp_num ⊗ chu_doppler_comp_den ⊗ chu_doppler_comp_ratio ⊗ einstein_velocity_addition_exact ⊗ a1 ⊗ a2 ⊗ u1 ⊗ d1 ⊗ w1_num ⊗ u2 ⊗ d2 ⊗ w2_num ⊗ subluminal_param_1_exact ⊗ subluminal_param_2_exact ⊗ subluminal_closure_param_exact ⊗ subluminal_closure_sos ⊗ v1_sub ⊗ v2_sub ⊗ subluminal_closure_unit_q_exact ⊗ subluminal_closure_unit_q_sos ⊗ light_speed_factor_exact ⊗ light_speed_strictly_invariant ⊗ ap_null ⊗ am_null ⊗ t_null_b ⊗ x_null_b ⊗ null_ray_doppler_t_exact ⊗ null_ray_doppler_x_exact ⊗ null_ray_interval_zero ⊗ t_3d ⊗ x_vec ⊗ x_par ⊗ x_perp ⊗ ap_3d ⊗ am_3d ⊗ t_3d_b ⊗ x_par_b ⊗ x_vec_b ⊗ transverse_orthogonal_to_axis ⊗ pythagoras_3d_decomp ⊗ lorentz_3d_interval_invariant ⊗ d_tach ⊗ v_sq_tach ⊗ tachyonic_breaks_clock_budget ⊗ n_g1 ⊗ d_g1 ⊗ n_g2 ⊗ d_g2 ⊗ galilean_v1_subluminal_sos ⊗ galilean_v2_subluminal_sos ⊗ einstein_same_inputs_subluminal galilean_addition_breaks_c
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_unit_const ∘ unit_scale_derived_constant Nears_Hypothesis_ToE
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ ref_6prim_irred ∘ 𝒩_generators_irreducible FTN_V2_NTheory_Core
+↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_v2_thm ∘ ftn_v2_theorem FTN_V2_Synthesis
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_closure ∘ all_universe_closure FTN_V2_Four_Pillars
+↑ ref_clock_budget ∘ clock_space_budget_exact SpeedOfLight_ChuHQ
+↑ ref_speed_bound ∘ speed_bound_sos SpeedOfLight_ChuHQ
+↑ ref_light_zero_clk ∘ light_iff_zero_clock SpeedOfLight_ChuHQ
+↑ ref_e_p_m_exact ∘ energy_momentum_mass_exact SpeedOfLight_ChuHQ
+↑ ref_e_p_m_shell ∘ energy_momentum_on_shell SpeedOfLight_ChuHQ
+↑ ref_obs_s1_norm ∘ obs_s1_param_norm SpeedOfLight_ChuHQ
+↑ ref_naive_clock ∘ naive_hq_mul_clock_exact SpeedOfLight_ChuHQ
+↑ ref_naive_s3 ∘ naive_hq_mul_preserves_s3 SpeedOfLight_ChuHQ
+↑ ref_chu_cleared ∘ chu_pairing_cleared_exact SpeedOfLight_ChuHQ
+↑ ref_chu_pair_inv ∘ chu_pairing_boost_invariant SpeedOfLight_ChuHQ
+↑ ref_chu_mink_1d ∘ chu_pairing_eq_minkowski_1d SpeedOfLight_ChuHQ
+↑ ref_lorentz_1d ∘ lorentz_1d_interval_exact SpeedOfLight_ChuHQ
+↑ ref_chu_eq_budget ∘ chu_null_cone_eq_clock_budget SpeedOfLight_ChuHQ
+↑ ref_budget_from_c ∘ clock_budget_from_chu_cone SpeedOfLight_ChuHQ
+↑ ref_chu_plus_xsq ∘ chu_pairing_plus_xsq_eq_tsq SpeedOfLight_ChuHQ
+↑ ref_doppler_num ∘ chu_doppler_comp_num SpeedOfLight_ChuHQ
+↑ ref_doppler_den ∘ chu_doppler_comp_den SpeedOfLight_ChuHQ
+↑ ref_doppler_rat ∘ chu_doppler_comp_ratio SpeedOfLight_ChuHQ
+↑ ref_einstein_add ∘ einstein_velocity_addition_exact SpeedOfLight_ChuHQ
+↑ ref_sublum_p1 ∘ subluminal_param_1_exact SpeedOfLight_ChuHQ
+↑ ref_sublum_p2 ∘ subluminal_param_2_exact SpeedOfLight_ChuHQ
+↑ ref_sublum_p_exact ∘ subluminal_closure_param_exact SpeedOfLight_ChuHQ
+↑ ref_sublum_sos ∘ subluminal_closure_sos SpeedOfLight_ChuHQ
+↑ ref_sublum_uq_eq ∘ subluminal_closure_unit_q_exact SpeedOfLight_ChuHQ
+↑ ref_sublum_uq_sos ∘ subluminal_closure_unit_q_sos SpeedOfLight_ChuHQ
+↑ ref_light_factor ∘ light_speed_factor_exact SpeedOfLight_ChuHQ
+↑ ref_c_invariant ∘ light_speed_strictly_invariant SpeedOfLight_ChuHQ
+↑ ref_null_dop_t ∘ null_ray_doppler_t_exact SpeedOfLight_ChuHQ
+↑ ref_null_dop_x ∘ null_ray_doppler_x_exact SpeedOfLight_ChuHQ
+↑ ref_null_ds2_zero ∘ null_ray_interval_zero SpeedOfLight_ChuHQ
+↑ ref_trans_orth ∘ transverse_orthogonal_to_axis SpeedOfLight_ChuHQ
+↑ ref_pyth_3d ∘ pythagoras_3d_decomp SpeedOfLight_ChuHQ
+↑ ref_lorentz_3d ∘ lorentz_3d_interval_invariant SpeedOfLight_ChuHQ
+↑ ref_gal_v1_sub ∘ galilean_v1_subluminal_sos SpeedOfLight_ChuHQ
+↑ ref_gal_v2_sub ∘ galilean_v2_subluminal_sos SpeedOfLight_ChuHQ
+↑ ref_ein_same_sub ∘ einstein_same_inputs_subluminal SpeedOfLight_ChuHQ
+↑ CEqSym ⊗ ∘ ⊗ A ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ∘ = ⊗ A ⊗ x y ∘ = ⊗ A ⊗ y x ∘ A ∘ x ∘ y ∘ hxy ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ w ∘ _ ∘ = ⊗ A ⊗ w x ⊗ ≡ ⊗ y hxy
+↑ CEqTrans ⊗ ∘ ⊗ A ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ⊗ z A ∘ ∘ = ⊗ A ⊗ x y ∘ ∘ = ⊗ A ⊗ y z ∘ = ⊗ A ⊗ x z ∘ A ∘ x ∘ y ∘ z ∘ hxy ∘ hyz ∘ eq_ind ⊗ A ⊗ y ⊗ ∘ w ∘ _ ∘ = ⊗ A ⊗ x w ⊗ hxy ⊗ z hyz
+↑ CEqCong ⊗ ∘ ⊗ A ⊤ ∘ ⊗ B ⊤ ∘ ⊗ f ∘ A B ∘ ⊗ x A ∘ ⊗ y A ∘ ∘ = ⊗ A ⊗ x y ∘ = ⊗ B ⊗ ∘ f x ∘ f y ∘ A ∘ B ∘ f ∘ x ∘ y ∘ hxy ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ w ∘ _ ∘ = ⊗ B ⊗ ∘ f x ∘ f w ⊗ ≡ ⊗ y hxy
+↑ c_succ_ne_zero ⊗ ∘ ⊗ n ℕ ⊥ ∘ = ⊗ ℕ ⊗ ∘ ≻ n 0 ∘ n ∘ h ∘ zero_ne_succ ⊗ n ∘ CEqSym ⊗ ℕ ⊗ ∘ ≻ n ⊗ 0 h
+↑ c_mul_succ_zero_r ⊗ ∘ ⊗ k ℕ ∘ ⊗ m ℕ ∘ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ ≻ k m 0 ∘ = ⊗ ℕ ⊗ m 0 ∘ k ∘ m ∘ nat_ind ⊗ ∘ x ∘ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ ≻ k x 0 ∘ = ⊗ ℕ ⊗ x 0 ⊗ m ⊗ ∘ _ ≡ ∘ x ∘ _ ∘ h_eq ∘ empty_elim ∘ c_succ_ne_zero ⊗ ∘ + ⊗ x ∘ * ⊗ k ∘ ≻ x h_eq
+↑ c_mul_succ_nz ⊗ ∘ ⊗ k ℕ ∘ ⊗ ap ℕ ∘ ⊥ ∘ = ⊗ ℕ ⊗ ap 0 ⊥ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ ≻ k ap 0 ∘ k ∘ ap ∘ h_nz ∘ h_mul_z ∘ h_nz ∘ c_mul_succ_zero_r ⊗ k ⊗ ap h_mul_z
+↑ c_lt_le_trans ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ ∘ < ⊗ a b ∘ ∘ ≤ ⊗ b c ∘ < ⊗ a c ∘ a ∘ b ∘ c ∘ h_lt ∘ h_le ∘ ⊗ g ∘ π₁ h_lt ∘ ⊗ e1 ∘ π₂ h_lt ∘ ⊗ k ∘ π₁ h_le ∘ ⊗ e2 ∘ π₂ h_le ∘ ⊗ p1 ∘ CEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ ≻ t ⊗ ∘ + ⊗ ∘ + ⊗ k g a ⊗ ∘ + ⊗ k ∘ + ⊗ g a ∘ add_assoc ⊗ k ⊗ g a ∘ ⊗ p2 ∘ CEqSym ⊗ ℕ ⊗ ∘ + ⊗ k ∘ ≻ ∘ + ⊗ g a ⊗ ∘ ≻ ∘ + ⊗ k ∘ + ⊗ g a ∘ add_succ_r ⊗ k ∘ + ⊗ g a ∘ ⊗ p3 ∘ CEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ + ⊗ k t ⊗ ∘ ≻ ∘ + ⊗ g a ⊗ b e1 ∘ ⊗ p12 ∘ CEqTrans ⊗ ℕ ⊗ ∘ ≻ ∘ + ⊗ ∘ + ⊗ k g a ⊗ ∘ ≻ ∘ + ⊗ k ∘ + ⊗ g a ⊗ ∘ + ⊗ k ∘ ≻ ∘ + ⊗ g a ⊗ p1 p2 ∘ ⊗ p123 ∘ CEqTrans ⊗ ℕ ⊗ ∘ ≻ ∘ + ⊗ ∘ + ⊗ k g a ⊗ ∘ + ⊗ k ∘ ≻ ∘ + ⊗ g a ⊗ ∘ + ⊗ k b ⊗ p12 p3 ⊗ ∘ + ⊗ k g ∘ CEqTrans ⊗ ℕ ⊗ ∘ ≻ ∘ + ⊗ ∘ + ⊗ k g a ⊗ ∘ + ⊗ k b ⊗ c ⊗ p123 e2
+↑ c_le_lt_contradiction ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ ≤ ⊗ b a ∘ ∘ < ⊗ a b ⊥ ⊤ ∘ a ∘ b ∘ h_le ∘ h_lt ∘ strict_stage_irreflexive ⊗ a ∘ c_lt_le_trans ⊗ a ⊗ b ⊗ a ⊗ h_lt h_le
+↑ SpeedOfLight_Certificates ⊗ ⊗ hqCompassRoot ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ ⊢ str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ ⊢ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ ⊢ str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ stageIrrefRoot ∘ ⊢ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ ⊢ str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ clockBudgetExact ∘ ⊢ str_SpeedOfLight_ChuHQ_clock_space_budget_exact ⊗ ⊗ speedBoundSos ∘ ⊢ str_SpeedOfLight_ChuHQ_speed_bound_sos ⊗ ⊗ lightZeroClock ∘ ⊢ str_SpeedOfLight_ChuHQ_light_iff_zero_clock ⊗ ⊗ epmExact ∘ ⊢ str_SpeedOfLight_ChuHQ_energy_momentum_mass_exact ⊗ ⊗ epmOnShell ∘ ⊢ str_SpeedOfLight_ChuHQ_energy_momentum_on_shell ⊗ ⊗ naiveMulClock ∘ ⊢ str_SpeedOfLight_ChuHQ_naive_hq_mul_clock_exact ⊗ ⊗ chuPairInv ∘ ⊢ str_SpeedOfLight_ChuHQ_chu_pairing_boost_invariant ⊗ ⊗ lorentz1dExact ∘ ⊢ str_SpeedOfLight_ChuHQ_lorentz_1d_interval_exact ⊗ ⊗ chuEqClockBudget ∘ ⊢ str_SpeedOfLight_ChuHQ_chu_null_cone_eq_clock_budget ⊗ ⊗ einsteinAddExact ∘ ⊢ str_SpeedOfLight_ChuHQ_einst_a9b40eb6 ⊗ ⊗ subluminalSos ∘ ⊢ str_SpeedOfLight_ChuHQ_subluminal_closure_sos ⊗ ⊗ lightCInvariant ∘ ⊢ str_SpeedOfLight_ChuHQ_light_20e81fc6 ⊗ ⊗ nullDopplerT ∘ ⊢ str_SpeedOfLight_ChuHQ_null_ray_doppler_t_exact ⊗ ⊗ nullDopplerX ∘ ⊢ str_SpeedOfLight_ChuHQ_null_ray_doppler_x_exact ⊗ ⊗ lorentz3dInv ∘ ⊢ str_SpeedOfLight_ChuHQ_lorentz_3d_interval_invariant ⊗ ⊗ toeContractRoot ∘ ⊢ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ⊢ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ ⊢ str_Nears_Hypothesis_ToE_unit_scale_derived_constant
+↑ ChuLightCone ⊗ ∘ ℕ ∘ Polar u_0 ∘ am ⊗ ⊗ ⊗ ap ℕ ⊗ ⊥ ∘ = ⊗ ℕ ⊗ ap 0 ∘ = ⊗ ℕ ⊗ am 0 ⊗ ⊥ ∘ = ⊗ ℕ ⊗ am 0 ∘ p ∘ r ∘ r ∘ π₂ ∘ π₂ p
+↑ ChuBoost_p_3 ∘ p ∘ r ≡
+↑ ChuBoost ⊗ ∘ ⊗ k ℕ ∘ ⊗ am_prime ℕ ∘ ∘ Morphism u_0 ⊗ ∘ ChuLightCone ∘ * ⊗ ∘ ≻ k am_prime ∘ ChuLightCone am_prime ∘ k ∘ am_prime ⊗ ∘ p ⊗ ∘ * ⊗ ∘ ≻ k ∘ π₁ p ⊗ ∘ c_mul_succ_nz ⊗ k ⊗ ∘ π₁ p ∘ π₁ ∘ π₂ p ∘ c_mul_succ_zero_r ⊗ k ⊗ am_prime ∘ π₂ ∘ π₂ p ⊗ ∘ r ∘ h_lam_am_zero ∘ r ∘ c_mul_succ_zero_r ⊗ k ⊗ am_prime h_lam_am_zero ChuBoost_p_3
+↑ ChuNullCone ⊗ ∘ Polar u_0 ∘ ChuLightCone 0
+↑ chu_null_cone_empty_neg ⊗ ⊥ ∘ ∘ NNeg u_0 ChuNullCone ∘ r ∘ r ≡
+↑ ChuNullBoost ⊗ ∘ ℕ ∘ ∘ Morphism u_0 ⊗ ChuNullCone ChuNullCone ∘ k ⊗ ∘ p ⊗ ∘ * ⊗ ∘ ≻ k ∘ π₁ p ⊗ ∘ c_mul_succ_nz ⊗ k ⊗ ∘ π₁ p ∘ π₁ ∘ π₂ p ∘ π₂ ∘ π₂ p ⊗ ∘ r r ChuBoost_p_3
+↑ chu_boost_preserves_null_carrier ⊗ ∘ ⊗ k ℕ ∘ ⊗ p ∘ ∘ NPos u_0 ChuNullCone ⊗ ⊗ ⊗ p_out ∘ ∘ NPos u_0 ChuNullCone ∘ = ⊗ ℕ ⊗ ∘ π₁ p_out ∘ * ⊗ ∘ ≻ k ∘ π₁ p ⊗ ⊥ ∘ ∘ NNeg u_0 ChuNullCone ∘ ⊗ m ℕ ⊗ ∘ ∘ NNeg u_0 ∘ ChuLightCone ∘ * ⊗ ∘ ≻ k ∘ ≻ m ⊥ ∘ ∘ NPos u_0 ∘ ChuLightCone ∘ * ⊗ ∘ ≻ k ∘ ≻ m ∘ k ∘ p ∘ ⊗ m_boost ∘ ChuNullBoost k ∘ ⊗ p_out ∘ ∘ π₁ m_boost p ⊗ ⊗ p_out ≡ ⊗ chu_null_cone_empty_neg ∘ m ∘ ⊗ b_map ∘ π₁ ∘ π₂ ∘ ChuBoost ⊗ k ∘ ≻ m ∘ ⊗ r_mass ∘ b_map ∘ c_succ_ne_zero m ⊗ r_mass ∘ p_fake ∘ ∘ π₂ ∘ π₂ ∘ ChuLightCone ∘ * ⊗ ∘ ≻ k ∘ ≻ m ⊗ p_fake r_mass
+↑ chu_boost_dual_contravariant ⊗ ∘ ⊗ k ℕ ∘ ⊗ am_prime ℕ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NDual u_0 ∘ ChuLightCone am_prime ∘ ∘ NDual u_0 ∘ ChuLightCone ∘ * ⊗ ∘ ≻ k am_prime ∘ k ∘ am_prime ∘ ∘ NDualHom u_0 ⊗ ∘ ChuLightCone ∘ * ⊗ ∘ ≻ k am_prime ⊗ ∘ ChuLightCone am_prime ∘ ChuBoost ⊗ k am_prime
+↑ CausalBudgetChu ⊗ ∘ ℕ ∘ ℕ ∘ Polar u_0 ∘ t_sq ∘ x_sq ⊗ ∘ ≤ ⊗ x_sq t_sq ⊗ ∘ < ⊗ t_sq x_sq ∘ h_causal ∘ h_superlum ∘ c_le_lt_contradiction ⊗ t_sq ⊗ x_sq ⊗ h_causal h_superlum
+↑ causal_budget_blocks_superluminal ⊗ ∘ ⊗ t_sq ℕ ∘ ⊗ x_sq ℕ ∘ ∘ ≤ ⊗ x_sq t_sq ⊥ ∘ < ⊗ t_sq x_sq ∘ t_sq ∘ x_sq ∘ h_causal ∘ h_superlum ∘ c_le_lt_contradiction ⊗ t_sq ⊗ x_sq ⊗ h_causal h_superlum
+↑ speed_of_light_theorem ⊗ ⊗ SpeedOfLight_Certificates ⊗ ∘ ⊗ k ℕ ∘ ⊗ am_prime ℕ ∘ ∘ Morphism u_0 ⊗ ∘ ChuLightCone ∘ * ⊗ ∘ ≻ k am_prime ∘ ChuLightCone am_prime ⊗ ∘ ⊗ k ℕ ∘ ⊗ p ∘ ∘ NPos u_0 ChuNullCone ⊗ ⊗ ⊗ p_out ∘ ∘ NPos u_0 ChuNullCone ∘ = ⊗ ℕ ⊗ ∘ π₁ p_out ∘ * ⊗ ∘ ≻ k ∘ π₁ p ⊗ ⊥ ∘ ∘ NNeg u_0 ChuNullCone ∘ ⊗ m ℕ ⊗ ∘ ∘ NNeg u_0 ∘ ChuLightCone ∘ * ⊗ ∘ ≻ k ∘ ≻ m ⊥ ∘ ∘ NPos u_0 ∘ ChuLightCone ∘ * ⊗ ∘ ≻ k ∘ ≻ m ⊗ ∘ ⊗ k ℕ ∘ ⊗ am_prime ℕ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NDual u_0 ∘ ChuLightCone am_prime ∘ ∘ NDual u_0 ∘ ChuLightCone ∘ * ⊗ ∘ ≻ k am_prime ∘ ⊗ t_sq ℕ ∘ ⊗ x_sq ℕ ∘ ∘ ≤ ⊗ x_sq t_sq ⊥ ∘ < ⊗ t_sq x_sq ⊗ ∘ SpeedOfLight_Certificates ⊗ ⊗ hqCompassRoot ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ ∎ str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ ∎ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ ∎ str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ stageIrrefRoot ∘ ∎ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ ∎ str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ clockBudgetExact ∘ ∎ str_SpeedOfLight_ChuHQ_clock_space_budget_exact ⊗ ⊗ speedBoundSos ∘ ∎ str_SpeedOfLight_ChuHQ_speed_bound_sos ⊗ ⊗ lightZeroClock ∘ ∎ str_SpeedOfLight_ChuHQ_light_iff_zero_clock ⊗ ⊗ epmExact ∘ ∎ str_SpeedOfLight_ChuHQ_energy_momentum_mass_exact ⊗ ⊗ epmOnShell ∘ ∎ str_SpeedOfLight_ChuHQ_energy_momentum_on_shell ⊗ ⊗ naiveMulClock ∘ ∎ str_SpeedOfLight_ChuHQ_naive_hq_mul_clock_exact ⊗ ⊗ chuPairInv ∘ ∎ str_SpeedOfLight_ChuHQ_chu_pairing_boost_invariant ⊗ ⊗ lorentz1dExact ∘ ∎ str_SpeedOfLight_ChuHQ_lorentz_1d_interval_exact ⊗ ⊗ chuEqClockBudget ∘ ∎ str_SpeedOfLight_ChuHQ_chu_null_cone_eq_clock_budget ⊗ ⊗ einsteinAddExact ∘ ∎ str_SpeedOfLight_ChuHQ_einst_a9b40eb6 ⊗ ⊗ subluminalSos ∘ ∎ str_SpeedOfLight_ChuHQ_subluminal_closure_sos ⊗ ⊗ lightCInvariant ∘ ∎ str_SpeedOfLight_ChuHQ_light_20e81fc6 ⊗ ⊗ nullDopplerT ∘ ∎ str_SpeedOfLight_ChuHQ_null_ray_doppler_t_exact ⊗ ⊗ nullDopplerX ∘ ∎ str_SpeedOfLight_ChuHQ_null_ray_doppler_x_exact ⊗ ⊗ lorentz3dInv ∘ ∎ str_SpeedOfLight_ChuHQ_lorentz_3d_interval_invariant ⊗ ⊗ toeContractRoot ∘ ∎ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ∎ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ ∎ str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ChuBoost ⊗ chu_boost_preserves_null_carrier ⊗ chu_boost_dual_contravariant causal_budget_blocks_superluminal
+↑ forged_superluminal_clock_blocked ⊥ ⊗ ∘ ⊗ t_sq ℕ ∘ ≤ ⊗ ∘ ≻ t_sq t_sq ∘ t_sq ⊗ 0 ≡
+↑ forged_null_from_massive_blocked ⊥ ⊗ ∘ ⊗ m ℕ ∘ ∘ NPos u_0 ∘ ChuLightCone ∘ ≻ m ∘ m ⊗ ∘ ≻ 0 ⊗ ∘ c_succ_ne_zero 0 ≡
+↑ c_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ c_lob_stage12_blocked ⊥ ∘ speed_of_light_theorem SpeedOfLight_From_FTN
+↑ SpeedOfLight_From_FTN ▸ ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_unit_const ⊗ ref_hq_compass ⊗ ref_hq_s4 ⊗ ref_6prim_irred ⊗ ref_4pillar ⊗ ref_v2_thm ⊗ ref_stage_irref ⊗ ref_closure ⊗ ref_clock_budget ⊗ ref_speed_bound ⊗ ref_light_zero_clk ⊗ ref_e_p_m_exact ⊗ ref_e_p_m_shell ⊗ ref_obs_s1_norm ⊗ ref_naive_clock ⊗ ref_naive_s3 ⊗ ref_chu_cleared ⊗ ref_chu_pair_inv ⊗ ref_chu_mink_1d ⊗ ref_lorentz_1d ⊗ ref_chu_eq_budget ⊗ ref_budget_from_c ⊗ ref_chu_plus_xsq ⊗ ref_doppler_num ⊗ ref_doppler_den ⊗ ref_doppler_rat ⊗ ref_einstein_add ⊗ ref_sublum_p1 ⊗ ref_sublum_p2 ⊗ ref_sublum_p_exact ⊗ ref_sublum_sos ⊗ ref_sublum_uq_eq ⊗ ref_sublum_uq_sos ⊗ ref_light_factor ⊗ ref_c_invariant ⊗ ref_null_dop_t ⊗ ref_null_dop_x ⊗ ref_null_ds2_zero ⊗ ref_trans_orth ⊗ ref_pyth_3d ⊗ ref_lorentz_3d ⊗ ref_gal_v1_sub ⊗ ref_gal_v2_sub ⊗ ref_ein_same_sub ⊗ CEqSym ⊗ CEqTrans ⊗ CEqCong ⊗ c_succ_ne_zero ⊗ c_mul_succ_zero_r ⊗ c_mul_succ_nz ⊗ c_lt_le_trans ⊗ c_le_lt_contradiction ⊗ SpeedOfLight_Certificates ⊗ ChuLightCone ⊗ ChuBoost_p_3 ⊗ ChuBoost ⊗ ChuNullCone ⊗ chu_null_cone_empty_neg ⊗ ChuNullBoost ⊗ chu_boost_preserves_null_carrier ⊗ chu_boost_dual_contravariant ⊗ CausalBudgetChu ⊗ causal_budget_blocks_superluminal ⊗ speed_of_light_theorem ⊗ forged_superluminal_clock_blocked ⊗ forged_null_from_massive_blocked ⊗ c_girard_blocked c_lob_stage12_blocked

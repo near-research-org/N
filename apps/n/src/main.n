@@ -1,9 +1,9 @@
-← hardware/apple_m4/src/module
-← os/macos/src/module
+← compiler/hardware/apple_m4/src/module
+← compiler/os/macos/src/module
 ← runtime/RSI
 ← apps/n/lib
-← clients/src/module
-← clients/cli/src/module
+← compiler/clients/src/module
+← compiler/clients/cli/src/module
 
 ↑ emit_only ∘ io_pure_k code
 ↑ emit_print ∘ ∘ io_print_k text emit_only

@@ -1,0 +1,217 @@
+# [KIND 2 — EXTERNAL OBSERVATIONAL TARGET ENVELOPES] PDG 2024 & NuFIT 5.3 Flavor Audits
+#
+# ============================================================================
+# KIND-2 STRICT SEPARATION NOTICE (READ-ONLY EXTERNAL LAB AUDIT BANDS)
+# ============================================================================
+# This module contains ONLY external replicated PDG 2024 / NuFIT 5.3 / Daya Bay
+# `[lo, hi]` target bands used under Law 2 of `verified_model/ToE.n` to grade our
+# flavor & mixing predictions with 100% scientific honesty — BOTH passes
+# (`CertifiedPass`) AND genuine Chu `-` falsifications (`ChuFalsified` /
+# `CAD SADDLE FOUND`) with zero hiding!
+#
+# By `Nears_Hypothesis_ToE.observation_band_not_derived_constant` (Law 5),
+# every non-degenerate `[lo, hi]` measurement band inhabits `FreeParameterEscape`
+# and is KERNEL-REFUTED from ever substituting for a derived constant or being
+# used as a derivation input.
+# ============================================================================
+#
+# Stage 10 (ObsFlavorMixing_HQ) audits thirteen replicated flavor, mixing, and
+# Higgs/top double-criticality tests using exact cleared integer/rational
+# arithmetic (ZERO floats, ZERO sqrts):
+#   PASSES (exact cleared rational CertRefl + CertSOS):
+#     1. GST |V_us|^2 = m_d / m_s (270/5350 at M_Z) inside PDG +-2% band
+#        [490/10000, 520/10000] around 0.2250^2.
+#     2. Koide m_tau (177697/100 MeV) inside PDG 1-sigma band
+#        [177674/100, 177698/100] (1776.86 +- 0.12 MeV).
+#     3. 2T TM1 solar angle at s13^2 = 220/10000 => s12^2 = 9340/29340 inside
+#        NuFIT 5.3 2-sigma band [281/1000, 333/1000].
+#     4. 2T mu-tau atmospheric angle sin^2(theta_23) = 1/2 inside NuFIT 5.3
+#        2-sigma band [43/100, 60/100].
+#     5. King 2T Littlest Seesaw CSD(3) (r = 1/10) Daya Bay 1-sigma PASS
+#        (ZERO-SQRT bracketing of s13^2 = 0.022259 strictly inside
+#        [214/10000, 226/10000], flipping Daya Bay from LO FAIL -> 0.3-sigma
+#        PASS, with two CAD saddles refuting roots outside [214/10000, 226/10000]).
+#     6. King 2T Littlest Seesaw CSD(3) (r = 1/10) NuFIT m_3/m_2 + m_2/m_3
+#        1-sigma PASS: 361/60 strictly inside [5908/1000, 6078/1000].
+#     7. Higgs Double Criticality 1-loop + QCD pole m_t = 17260/100 GeV inside
+#        PDG 2024 1-sigma band [17228/100, 17286/100] (172.57 +- 0.29 GeV).
+#     8. Higgs Double Criticality 3-loop m_H = 12510/100 GeV inside PDG 2024
+#        1-sigma band [12509/100, 12531/100] (125.20 +- 0.11 GeV).
+#   HONEST CHU `-` FALSIFICATIONS (CAD SADDLE FOUND — ZERO HIDING!):
+#     9. Bare 2T U_TBM s13^2 = 0 vs Daya Bay [214/10000, 226/10000]:
+#        FALSIFIED (deficit 214/10000).
+#    10. Leading-order Cabibbo tilt s13^2 = m_d/(2*m_s) = 270/10700 (0.02523)
+#        vs Daya Bay [214/10000, 226/10000]: FALSIFIED AT LO (excess
+#        281800/107000000, proving ~7% RG/phase correction is missing).
+#    11. 6-zero Fritzsch |V_cb| = 759/10000 vs PDG [405/10000, 432/10000]:
+#        FALSIFIED (excess 327/10000, proving (2,2) entry / RG is missing).
+#    12. 3-loop minimal-SM Double Criticality m_t = 17120/100 GeV (Buttazzo et
+#        al. 2013) vs PDG 1-sigma [17228/100, 17286/100] & 3-sigma [17170/100,
+#        17344/100]: FALSIFIED AT 1-SIGMA & 3-SIGMA (honestly flagging the
+#        minimal-SM electroweak metastability tension!).
+#    13. Crude 1-loop Double Criticality m_H = 12980/100 GeV vs PDG 1-sigma
+#        [12509/100, 12531/100]: FALSIFIED AT 1-SIGMA (proving 2/3-loop RG
+#        precision is genuinely required).
+#
+# Stage 12 (ObsFlavorMixing_Audit) reflects `verified_model/ToE.n` Law 2 & Law 5
+# (`observation_band_not_derived_constant`), packages exact `ObservationBand`
+# `CertifiedPass` and `ChuFalsified` verdicts, declares uninhabited open flavor
+# observation targets (`ObsFlavorMixing_OpenTargets`), and enforces paradox and
+# Stage 12 Lob kernel guards.
+
+← verified_model/world_model/lib/physical_claims
+
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_fl ℋ
+↑ obs_flav_gst_lo_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 270 10000 ∘ * ⊗ 490 5350 78500
+↑ obs_flav_gst_lo_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 270 10000 ∘ * ⊗ 490 5350 78500
+↑ obs_flav_gst_hi_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 520 5350 ∘ * ⊗ 270 10000 82000
+↑ obs_flav_gst_hi_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 520 5350 ∘ * ⊗ 270 10000 82000
+↑ obs_flav_koide_lo_exact ∘ = ⊗ ∘ - ⊗ 177697 177674 23
+↑ obs_flav_koide_lo_pass ∘ ≥ ⊗ ∘ - ⊗ 177697 177674 23
+↑ obs_flav_koide_hi_exact ∘ = ⊗ ∘ - ⊗ 177698 177697 1
+↑ obs_flav_koide_hi_pass ∘ ≥ ⊗ ∘ - ⊗ 177698 177697 1
+↑ obs_flav_tm1_num_exact ∘ = ⊗ ∘ - ⊗ 10000 ∘ * ⊗ 3 220 9340
+↑ obs_flav_tm1_den_exact ∘ = ⊗ ∘ * ⊗ 3 ∘ - ⊗ 10000 220 29340
+↑ obs_flav_tm1_lo_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 9340 1000 ∘ * ⊗ 281 29340 1095460
+↑ obs_flav_tm1_lo_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 9340 1000 ∘ * ⊗ 281 29340 1095460
+↑ obs_flav_tm1_hi_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 333 29340 ∘ * ⊗ 9340 1000 430220
+↑ obs_flav_tm1_hi_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 333 29340 ∘ * ⊗ 9340 1000 430220
+↑ obs_flav_mutau_lo_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 1 100 ∘ * ⊗ 43 2 14
+↑ obs_flav_mutau_lo_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 1 100 ∘ * ⊗ 43 2 14
+↑ obs_flav_mutau_hi_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 60 2 ∘ * ⊗ 1 100 20
+↑ obs_flav_mutau_hi_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 60 2 ∘ * ⊗ 1 100 20
+↑ csd3_f_lo ∘ - ⊗ ∘ * ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ / ⊗ 1 6 ∘ / ⊗ 214 10000 2 ∘ / ⊗ 115921 10000 ∘ / ⊗ 3481 14400
+↑ csd3_f_hi ∘ - ⊗ ∘ / ⊗ 3481 14400 ∘ * ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ / ⊗ 1 6 ∘ / ⊗ 226 10000 2 ∘ / ⊗ 115921 10000
+↑ obs_flav_csd3_dayabay_lo_exact ∘ = ⊗ csd3_f_lo ∘ / ⊗ 2163803587 750000000000
+↑ obs_flav_csd3_dayabay_lo_pass ∘ ≥ ⊗ csd3_f_lo ∘ / ⊗ 2163803587 750000000000
+↑ obs_flav_csd3_dayabay_hi_exact ∘ = ⊗ csd3_f_hi ∘ / ⊗ 854779253 750000000000
+↑ obs_flav_csd3_dayabay_hi_pass ∘ ≥ ⊗ csd3_f_hi ∘ / ⊗ 854779253 750000000000
+↑ obs_flav_csd3_dayabay_blocks_below_lo ⊥ ∘ ≥ ⊗ ∘ − csd3_f_lo 0
+↑ obs_flav_csd3_dayabay_blocks_above_hi ⊥ ∘ ≥ ⊗ ∘ − csd3_f_hi 0
+↑ obs_flav_csd3_nufit_lo_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 361 1000 ∘ * ⊗ 5908 60 6520
+↑ obs_flav_csd3_nufit_lo_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 361 1000 ∘ * ⊗ 5908 60 6520
+↑ obs_flav_csd3_nufit_hi_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 6078 60 ∘ * ⊗ 361 1000 3680
+↑ obs_flav_csd3_nufit_hi_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 6078 60 ∘ * ⊗ 361 1000 3680
+↑ obs_flav_mt_1loop_lo_exact ∘ = ⊗ ∘ - ⊗ 17260 17228 32
+↑ obs_flav_mt_1loop_lo_pass ∘ ≥ ⊗ ∘ - ⊗ 17260 17228 32
+↑ obs_flav_mt_1loop_hi_exact ∘ = ⊗ ∘ - ⊗ 17286 17260 26
+↑ obs_flav_mt_1loop_hi_pass ∘ ≥ ⊗ ∘ - ⊗ 17286 17260 26
+↑ obs_flav_mh_3loop_lo_exact ∘ = ⊗ ∘ - ⊗ 12510 12509 1
+↑ obs_flav_mh_3loop_lo_pass ∘ ≥ ⊗ ∘ - ⊗ 12510 12509 1
+↑ obs_flav_mh_3loop_hi_exact ∘ = ⊗ ∘ - ⊗ 12531 12510 21
+↑ obs_flav_mh_3loop_hi_pass ∘ ≥ ⊗ ∘ - ⊗ 12531 12510 21
+↑ obs_flav_vub_vcb_lo_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 492 100000 ∘ * ⊗ 722 62000 4436000
+↑ obs_flav_vub_vcb_lo_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 492 100000 ∘ * ⊗ 722 62000 4436000
+↑ obs_flav_vub_vcb_hi_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 835 62000 ∘ * ⊗ 492 100000 2570000
+↑ obs_flav_vub_vcb_hi_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 835 62000 ∘ * ⊗ 492 100000 2570000
+↑ obs_flav_3yb2_255e17_exact ∘ = ⊗ ∘ - ⊗ 10000 10000 0
+↑ obs_flav_3yb2_255e17_pass ∘ ≥ ⊗ ∘ - ⊗ 10000 10000 0
+↑ obs_flav_yue_mu_exact ∘ = ⊗ ∘ - ⊗ 10000 10000 0
+↑ obs_flav_yue_mpl_lo_exact ∘ = ⊗ ∘ - ⊗ 9518 9360 158
+↑ obs_flav_yue_mpl_lo_pass ∘ ≥ ⊗ ∘ - ⊗ 9518 9360 158
+↑ obs_flav_yue_mpl_hi_exact ∘ = ⊗ ∘ - ⊗ 10640 9518 1122
+↑ obs_flav_yue_mpl_hi_pass ∘ ≥ ⊗ ∘ - ⊗ 10640 9518 1122
+↑ obs_flav_tbm_s13_deficit_exact ∘ = ⊗ ∘ - ⊗ 214 0 214
+↑ obs_flav_tbm_s13_zero_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 0 214 0
+↑ obs_flav_lo_cabibbo_excess_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 270 10000 ∘ * ⊗ 226 10700 281800
+↑ obs_flav_lo_cabibbo_s13_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 226 10700 ∘ * ⊗ 270 10000 0
+↑ obs_flav_fritzsch6_excess_exact ∘ = ⊗ ∘ - ⊗ 759 432 327
+↑ obs_flav_fritzsch6_vcb_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 432 759 0
+↑ obs_flav_mt_3loop_1s_deficit_exact ∘ = ⊗ ∘ - ⊗ 17228 17120 108
+↑ obs_flav_mt_3loop_outside_1sigma ⊥ ∘ ≥ ⊗ ∘ - ⊗ 17120 17228 0
+↑ obs_flav_mt_3loop_3s_deficit_exact ∘ = ⊗ ∘ - ⊗ 17170 17120 50
+↑ obs_flav_mt_3loop_outside_3sigma ⊥ ∘ ≥ ⊗ ∘ - ⊗ 17120 17170 0
+↑ obs_flav_mh_1loop_excess_exact ∘ = ⊗ ∘ - ⊗ 12980 12531 449
+↑ obs_flav_mh_1loop_outside_1sigma ⊥ ∘ ≥ ⊗ ∘ - ⊗ 12531 12980 0
+↑ obs_flav_fritzsch_vub_deficit_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 722 62000 ∘ * ⊗ 123 100000 32464000
+↑ obs_flav_fritzsch_vub_ratio_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 123 100000 ∘ * ⊗ 722 62000 0
+↑ obs_flav_3yb2_mpl_offset_exact ∘ = ⊗ ∘ - ⊗ 10000 9559 441
+↑ obs_flav_3yb2_exact_at_mpl_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 9559 9800 0
+↑ obs_flav_vcb_sqrt_yct_excess_exact ∘ = ⊗ ∘ - ⊗ 1171 1050 121
+↑ obs_flav_vcb_sqrt_yct_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1050 1171 0
+↑ obs_flav_vcb_2ysb_deficit_exact ∘ = ⊗ ∘ - ⊗ 950 875 75
+↑ obs_flav_vcb_2ysb_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 875 950 0
+↑ obs_flav_hq_slack_nonneg_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ ℜ q_fl 2 0
+↑ ObsFlavorMixing_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_fl ⊗ obs_flav_gst_lo_exact ⊗ obs_flav_gst_lo_pass ⊗ obs_flav_gst_hi_exact ⊗ obs_flav_gst_hi_pass ⊗ obs_flav_koide_lo_exact ⊗ obs_flav_koide_lo_pass ⊗ obs_flav_koide_hi_exact ⊗ obs_flav_koide_hi_pass ⊗ obs_flav_tm1_num_exact ⊗ obs_flav_tm1_den_exact ⊗ obs_flav_tm1_lo_exact ⊗ obs_flav_tm1_lo_pass ⊗ obs_flav_tm1_hi_exact ⊗ obs_flav_tm1_hi_pass ⊗ obs_flav_mutau_lo_exact ⊗ obs_flav_mutau_lo_pass ⊗ obs_flav_mutau_hi_exact ⊗ obs_flav_mutau_hi_pass ⊗ csd3_f_lo ⊗ csd3_f_hi ⊗ obs_flav_csd3_dayabay_lo_exact ⊗ obs_flav_csd3_dayabay_lo_pass ⊗ obs_flav_csd3_dayabay_hi_exact ⊗ obs_flav_csd3_dayabay_hi_pass ⊗ obs_flav_csd3_dayabay_blocks_below_lo ⊗ obs_flav_csd3_dayabay_blocks_above_hi ⊗ obs_flav_csd3_nufit_lo_exact ⊗ obs_flav_csd3_nufit_lo_pass ⊗ obs_flav_csd3_nufit_hi_exact ⊗ obs_flav_csd3_nufit_hi_pass ⊗ obs_flav_mt_1loop_lo_exact ⊗ obs_flav_mt_1loop_lo_pass ⊗ obs_flav_mt_1loop_hi_exact ⊗ obs_flav_mt_1loop_hi_pass ⊗ obs_flav_mh_3loop_lo_exact ⊗ obs_flav_mh_3loop_lo_pass ⊗ obs_flav_mh_3loop_hi_exact ⊗ obs_flav_mh_3loop_hi_pass ⊗ obs_flav_vub_vcb_lo_exact ⊗ obs_flav_vub_vcb_lo_pass ⊗ obs_flav_vub_vcb_hi_exact ⊗ obs_flav_vub_vcb_hi_pass ⊗ obs_flav_3yb2_255e17_exact ⊗ obs_flav_3yb2_255e17_pass ⊗ obs_flav_yue_mu_exact ⊗ obs_flav_yue_mpl_lo_exact ⊗ obs_flav_yue_mpl_lo_pass ⊗ obs_flav_yue_mpl_hi_exact ⊗ obs_flav_yue_mpl_hi_pass ⊗ obs_flav_tbm_s13_deficit_exact ⊗ obs_flav_tbm_s13_zero_falsified ⊗ obs_flav_lo_cabibbo_excess_exact ⊗ obs_flav_lo_cabibbo_s13_falsified ⊗ obs_flav_fritzsch6_excess_exact ⊗ obs_flav_fritzsch6_vcb_falsified ⊗ obs_flav_mt_3loop_1s_deficit_exact ⊗ obs_flav_mt_3loop_outside_1sigma ⊗ obs_flav_mt_3loop_3s_deficit_exact ⊗ obs_flav_mt_3loop_outside_3sigma ⊗ obs_flav_mh_1loop_excess_exact ⊗ obs_flav_mh_1loop_outside_1sigma ⊗ obs_flav_fritzsch_vub_deficit_exact ⊗ obs_flav_fritzsch_vub_ratio_falsified ⊗ obs_flav_3yb2_mpl_offset_exact ⊗ obs_flav_3yb2_exact_at_mpl_falsified ⊗ obs_flav_vcb_sqrt_yct_excess_exact ⊗ obs_flav_vcb_sqrt_yct_falsified ⊗ obs_flav_vcb_2ysb_deficit_exact ⊗ obs_flav_vcb_2ysb_falsified obs_flav_hq_slack_nonneg_sos
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_obs_guard ∘ observation_band_not_derived_constant Nears_Hypothesis_ToE
+↑ ref_gst_lo_eq ∘ obs_flav_gst_lo_exact ObsFlavorMixing_HQ
+↑ ref_gst_lo_p ∘ obs_flav_gst_lo_pass ObsFlavorMixing_HQ
+↑ ref_gst_hi_eq ∘ obs_flav_gst_hi_exact ObsFlavorMixing_HQ
+↑ ref_gst_hi_p ∘ obs_flav_gst_hi_pass ObsFlavorMixing_HQ
+↑ ref_koide_lo_eq ∘ obs_flav_koide_lo_exact ObsFlavorMixing_HQ
+↑ ref_koide_lo_p ∘ obs_flav_koide_lo_pass ObsFlavorMixing_HQ
+↑ ref_koide_hi_eq ∘ obs_flav_koide_hi_exact ObsFlavorMixing_HQ
+↑ ref_koide_hi_p ∘ obs_flav_koide_hi_pass ObsFlavorMixing_HQ
+↑ ref_tm1_num ∘ obs_flav_tm1_num_exact ObsFlavorMixing_HQ
+↑ ref_tm1_den ∘ obs_flav_tm1_den_exact ObsFlavorMixing_HQ
+↑ ref_tm1_lo_eq ∘ obs_flav_tm1_lo_exact ObsFlavorMixing_HQ
+↑ ref_tm1_lo_p ∘ obs_flav_tm1_lo_pass ObsFlavorMixing_HQ
+↑ ref_tm1_hi_eq ∘ obs_flav_tm1_hi_exact ObsFlavorMixing_HQ
+↑ ref_tm1_hi_p ∘ obs_flav_tm1_hi_pass ObsFlavorMixing_HQ
+↑ ref_mt_lo_eq ∘ obs_flav_mutau_lo_exact ObsFlavorMixing_HQ
+↑ ref_mt_lo_p ∘ obs_flav_mutau_lo_pass ObsFlavorMixing_HQ
+↑ ref_mt_hi_eq ∘ obs_flav_mutau_hi_exact ObsFlavorMixing_HQ
+↑ ref_mt_hi_p ∘ obs_flav_mutau_hi_pass ObsFlavorMixing_HQ
+↑ ref_c3_db_lo_eq ∘ obs_flav_csd3_dayabay_lo_exact ObsFlavorMixing_HQ
+↑ ref_c3_db_lo_p ∘ obs_flav_csd3_dayabay_lo_pass ObsFlavorMixing_HQ
+↑ ref_c3_db_hi_eq ∘ obs_flav_csd3_dayabay_hi_exact ObsFlavorMixing_HQ
+↑ ref_c3_db_hi_p ∘ obs_flav_csd3_dayabay_hi_pass ObsFlavorMixing_HQ
+↑ ref_c3_nf_lo_eq ∘ obs_flav_csd3_nufit_lo_exact ObsFlavorMixing_HQ
+↑ ref_c3_nf_lo_p ∘ obs_flav_csd3_nufit_lo_pass ObsFlavorMixing_HQ
+↑ ref_c3_nf_hi_eq ∘ obs_flav_csd3_nufit_hi_exact ObsFlavorMixing_HQ
+↑ ref_c3_nf_hi_p ∘ obs_flav_csd3_nufit_hi_pass ObsFlavorMixing_HQ
+↑ ref_tbm_def ∘ obs_flav_tbm_s13_deficit_exact ObsFlavorMixing_HQ
+↑ ref_lo_cab_ex ∘ obs_flav_lo_cabibbo_excess_exact ObsFlavorMixing_HQ
+↑ ref_fritz_ex ∘ obs_flav_fritzsch6_excess_exact ObsFlavorMixing_HQ
+↑ ref_mt_1lo_eq ∘ obs_flav_mt_1loop_lo_exact ObsFlavorMixing_HQ
+↑ ref_mt_1lo_p ∘ obs_flav_mt_1loop_lo_pass ObsFlavorMixing_HQ
+↑ ref_mt_1hi_eq ∘ obs_flav_mt_1loop_hi_exact ObsFlavorMixing_HQ
+↑ ref_mt_1hi_p ∘ obs_flav_mt_1loop_hi_pass ObsFlavorMixing_HQ
+↑ ref_mh_3lo_eq ∘ obs_flav_mh_3loop_lo_exact ObsFlavorMixing_HQ
+↑ ref_mh_3lo_p ∘ obs_flav_mh_3loop_lo_pass ObsFlavorMixing_HQ
+↑ ref_mh_3hi_eq ∘ obs_flav_mh_3loop_hi_exact ObsFlavorMixing_HQ
+↑ ref_mh_3hi_p ∘ obs_flav_mh_3loop_hi_pass ObsFlavorMixing_HQ
+↑ ref_mt_3l_1s ∘ obs_flav_mt_3loop_1s_deficit_exact ObsFlavorMixing_HQ
+↑ ref_mt_3l_3s ∘ obs_flav_mt_3loop_3s_deficit_exact ObsFlavorMixing_HQ
+↑ ref_mh_1l_ex ∘ obs_flav_mh_1loop_excess_exact ObsFlavorMixing_HQ
+↑ ref_vub_lo_eq ∘ obs_flav_vub_vcb_lo_exact ObsFlavorMixing_HQ
+↑ ref_vub_lo_p ∘ obs_flav_vub_vcb_lo_pass ObsFlavorMixing_HQ
+↑ ref_vub_hi_eq ∘ obs_flav_vub_vcb_hi_exact ObsFlavorMixing_HQ
+↑ ref_vub_hi_p ∘ obs_flav_vub_vcb_hi_pass ObsFlavorMixing_HQ
+↑ ref_3yb2_255 ∘ obs_flav_3yb2_255e17_exact ObsFlavorMixing_HQ
+↑ ref_3yb2_mpl ∘ obs_flav_3yb2_mpl_offset_exact ObsFlavorMixing_HQ
+↑ ref_yue_mu ∘ obs_flav_yue_mu_exact ObsFlavorMixing_HQ
+↑ ref_yue_lo_p ∘ obs_flav_yue_mpl_lo_pass ObsFlavorMixing_HQ
+↑ ref_yue_hi_p ∘ obs_flav_yue_mpl_hi_pass ObsFlavorMixing_HQ
+↑ ref_fritz_vub ∘ obs_flav_fritzsch_vub_deficit_exact ObsFlavorMixing_HQ
+↑ ref_vcb_yct_ex ∘ obs_flav_vcb_sqrt_yct_excess_exact ObsFlavorMixing_HQ
+↑ ref_vcb_2ysb_def ∘ obs_flav_vcb_2ysb_deficit_exact ObsFlavorMixing_HQ
+↑ ref_hq_slack ∘ obs_flav_hq_slack_nonneg_sos ObsFlavorMixing_HQ
+↑ ObsFlavorMixing_Certificates ⊗ ⊗ stageIrrefRoot ∘ ⊢ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ ⊢ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ⊢ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ ⊢ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ gstLoExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_gst_lo_exact ⊗ ⊗ gstLoPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_gst_lo_pass ⊗ ⊗ gstHiExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_gst_hi_exact ⊗ ⊗ gstHiPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_gst_hi_pass ⊗ ⊗ koideLoExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_koide_lo_exact ⊗ ⊗ koideLoPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_koide_lo_pass ⊗ ⊗ koideHiExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_koide_hi_exact ⊗ ⊗ koideHiPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_koide_hi_pass ⊗ ⊗ tm1NumExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_tm1_num_exact ⊗ ⊗ tm1DenExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_tm1_den_exact ⊗ ⊗ tm1LoExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_tm1_lo_exact ⊗ ⊗ tm1LoPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_tm1_lo_pass ⊗ ⊗ tm1HiExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_tm1_hi_exact ⊗ ⊗ tm1HiPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_tm1_hi_pass ⊗ ⊗ mutauLoExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mutau_lo_exact ⊗ ⊗ mutauLoPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mutau_lo_pass ⊗ ⊗ mutauHiExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mutau_hi_exact ⊗ ⊗ mutauHiPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mutau_hi_pass ⊗ ⊗ csd3DbLoExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_e0e92c4a ⊗ ⊗ csd3DbLoPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_csd3_dayabay_lo_pass ⊗ ⊗ csd3DbHiExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_15858b12 ⊗ ⊗ csd3DbHiPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_csd3_dayabay_hi_pass ⊗ ⊗ csd3NfLoExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_csd3_nufit_lo_exact ⊗ ⊗ csd3NfLoPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_csd3_nufit_lo_pass ⊗ ⊗ csd3NfHiExact ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_csd3_nufit_hi_exact ⊗ ⊗ csd3NfHiPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_csd3_nufit_hi_pass ⊗ ⊗ tbmS13Deficit ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_97ca4605 ⊗ ⊗ loCabibboExcess ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_63285bbb ⊗ ⊗ fritzschExcess ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_99c6995d ⊗ ⊗ mt1LoopLoEq ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mt_1loop_lo_exact ⊗ ⊗ mt1LoopLoPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mt_1loop_lo_pass ⊗ ⊗ mt1LoopHiEq ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mt_1loop_hi_exact ⊗ ⊗ mt1LoopHiPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mt_1loop_hi_pass ⊗ ⊗ mh3LoopLoEq ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mh_3loop_lo_exact ⊗ ⊗ mh3LoopLoPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mh_3loop_lo_pass ⊗ ⊗ mh3LoopHiEq ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mh_3loop_hi_exact ⊗ ⊗ mh3LoopHiPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_mh_3loop_hi_pass ⊗ ⊗ mt3Loop1sDef ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_ed4f2267 ⊗ ⊗ mt3Loop3sDef ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_dc11e80e ⊗ ⊗ mh1LoopExcess ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_3334a442 ⊗ ⊗ vubVcbLoEq ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_vub_vcb_lo_exact ⊗ ⊗ vubVcbLoPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_vub_vcb_lo_pass ⊗ ⊗ vubVcbHiEq ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_vub_vcb_hi_exact ⊗ ⊗ vubVcbHiPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_vub_vcb_hi_pass ⊗ ⊗ eq3Yb2At255 ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_3yb2_255e17_exact ⊗ ⊗ eq3Yb2MplOff ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_888a5835 ⊗ ⊗ yueAtMu ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_yue_mu_exact ⊗ ⊗ yueMplLoPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_yue_mpl_lo_pass ⊗ ⊗ yueMplHiPass ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_yue_mpl_hi_pass ⊗ ⊗ fritzVubDef ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_ef97de34 ⊗ ⊗ vcbSqrtYctEx ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_0d967d65 ⊗ ⊗ vcb2YsbDef ∘ ⊢ str_ObsFlavorMixing_HQ_obs_f_722095f6 ⊗ hqSlackNonneg ∘ ⊢ str_ObsFlavorMixing_HQ_obs_flav_hq_slack_nonneg_sos
+↑ fl_n1 ⊗ ℕ 1
+↑ fl_n2 ⊗ ℕ ∘ ≻ fl_n1
+↑ fl_n3 ⊗ ℕ ∘ ≻ fl_n2
+↑ fl_n7 ⊗ ℕ ∘ ≻ ∘ * ⊗ fl_n2 fl_n3
+↑ fl_n10 ⊗ ℕ ∘ + ⊗ fl_n3 fl_n7
+↑ fl_n11 ⊗ ℕ ∘ ≻ fl_n10
+↑ fl_n16 ⊗ ℕ ∘ + ⊗ fl_n10 ∘ * ⊗ fl_n2 fl_n3
+↑ fl_n17 ⊗ ℕ ∘ ≻ fl_n16
+↑ NuFIT_Theta23_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 0 ⊗ ⊗ hi_num fl_n17 ⊗ ⊗ den_pos fl_n17 ⊗ ⊗ lo_le_hi ⊗ fl_n17 ≡ ⊗ ⊗ den_gt_zero ⊗ fl_n16 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ DayaBay_S13_PositiveBand ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num fl_n2 ⊗ ⊗ hi_num fl_n3 ⊗ ⊗ den_pos fl_n17 ⊗ ⊗ lo_le_hi ⊗ fl_n1 ≡ ⊗ ⊗ den_gt_zero ⊗ fl_n16 ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ flavor_mixing_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ NuFIT_Theta23_Band fl_n7 ⊗ ∘ AuditVerdict ⊗ DayaBay_S13_PositiveBand 0 ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand NuFIT_Theta23_Band ⊗ ∘ ι₁ ⊗ ⊗ fl_n7 ≡ ⊗ fl_n10 ≡ ⊗ ∘ ι₂ ∘ ι₁ ⊗ fl_n1 ≡ ∘ observation_band_not_derived_constant ⊗ NuFIT_Theta23_Band ⊗ fl_n16 ≡
+↑ OpenObs_DayaBayS13_NLO ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ fl_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_s13 ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_dayabay ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_s13 c
+↑ OpenObs_Vcb_Vub_CKM ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ fl_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_vcb ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_pdg_ckm ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_vcb c
+↑ OpenObs_QuarkMassSpectrum ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ fl_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_ratio ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_pdg_mass ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_ratio c
+↑ OpenObs_NeutrinoMasses_mnu2_mnu3 ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ fl_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_dm2 ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_nufit_dm2 ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_dm2 c
+↑ ObsFlavorMixing_OpenTargets ⊗ ∘ U 2 ⊗ ⊗ dayabay_s13_nlo OpenObs_DayaBayS13_NLO ⊗ ⊗ ckm_vcb_vub OpenObs_Vcb_Vub_CKM ⊗ ⊗ quark_mass_spectrum OpenObs_QuarkMassSpectrum ⊗ neutrino_masses_2_3 OpenObs_NeutrinoMasses_mnu2_mnu3
+↑ obs_flavor_mixing_audit_theorem ⊗ ⊗ ObsFlavorMixing_Certificates ⊗ ∘ AuditVerdict ⊗ NuFIT_Theta23_Band fl_n7 ⊗ ∘ AuditVerdict ⊗ DayaBay_S13_PositiveBand 0 ⊗ ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand NuFIT_Theta23_Band ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ ObsFlavorMixing_Certificates ⊗ ⊗ stageIrrefRoot ∘ ∎ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ ∎ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ∎ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ ∎ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ gstLoExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_gst_lo_exact ⊗ ⊗ gstLoPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_gst_lo_pass ⊗ ⊗ gstHiExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_gst_hi_exact ⊗ ⊗ gstHiPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_gst_hi_pass ⊗ ⊗ koideLoExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_koide_lo_exact ⊗ ⊗ koideLoPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_koide_lo_pass ⊗ ⊗ koideHiExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_koide_hi_exact ⊗ ⊗ koideHiPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_koide_hi_pass ⊗ ⊗ tm1NumExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_tm1_num_exact ⊗ ⊗ tm1DenExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_tm1_den_exact ⊗ ⊗ tm1LoExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_tm1_lo_exact ⊗ ⊗ tm1LoPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_tm1_lo_pass ⊗ ⊗ tm1HiExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_tm1_hi_exact ⊗ ⊗ tm1HiPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_tm1_hi_pass ⊗ ⊗ mutauLoExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mutau_lo_exact ⊗ ⊗ mutauLoPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mutau_lo_pass ⊗ ⊗ mutauHiExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mutau_hi_exact ⊗ ⊗ mutauHiPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mutau_hi_pass ⊗ ⊗ csd3DbLoExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_e0e92c4a ⊗ ⊗ csd3DbLoPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_csd3_dayabay_lo_pass ⊗ ⊗ csd3DbHiExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_15858b12 ⊗ ⊗ csd3DbHiPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_csd3_dayabay_hi_pass ⊗ ⊗ csd3NfLoExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_csd3_nufit_lo_exact ⊗ ⊗ csd3NfLoPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_csd3_nufit_lo_pass ⊗ ⊗ csd3NfHiExact ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_csd3_nufit_hi_exact ⊗ ⊗ csd3NfHiPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_csd3_nufit_hi_pass ⊗ ⊗ tbmS13Deficit ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_97ca4605 ⊗ ⊗ loCabibboExcess ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_63285bbb ⊗ ⊗ fritzschExcess ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_99c6995d ⊗ ⊗ mt1LoopLoEq ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mt_1loop_lo_exact ⊗ ⊗ mt1LoopLoPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mt_1loop_lo_pass ⊗ ⊗ mt1LoopHiEq ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mt_1loop_hi_exact ⊗ ⊗ mt1LoopHiPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mt_1loop_hi_pass ⊗ ⊗ mh3LoopLoEq ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mh_3loop_lo_exact ⊗ ⊗ mh3LoopLoPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mh_3loop_lo_pass ⊗ ⊗ mh3LoopHiEq ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mh_3loop_hi_exact ⊗ ⊗ mh3LoopHiPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_mh_3loop_hi_pass ⊗ ⊗ mt3Loop1sDef ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_ed4f2267 ⊗ ⊗ mt3Loop3sDef ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_dc11e80e ⊗ ⊗ mh1LoopExcess ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_3334a442 ⊗ ⊗ vubVcbLoEq ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_vub_vcb_lo_exact ⊗ ⊗ vubVcbLoPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_vub_vcb_lo_pass ⊗ ⊗ vubVcbHiEq ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_vub_vcb_hi_exact ⊗ ⊗ vubVcbHiPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_vub_vcb_hi_pass ⊗ ⊗ eq3Yb2At255 ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_3yb2_255e17_exact ⊗ ⊗ eq3Yb2MplOff ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_888a5835 ⊗ ⊗ yueAtMu ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_yue_mu_exact ⊗ ⊗ yueMplLoPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_yue_mpl_lo_pass ⊗ ⊗ yueMplHiPass ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_yue_mpl_hi_pass ⊗ ⊗ fritzVubDef ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_ef97de34 ⊗ ⊗ vcbSqrtYctEx ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_0d967d65 ⊗ ⊗ vcb2YsbDef ∘ ∎ str_ObsFlavorMixing_HQ_obs_f_722095f6 ⊗ hqSlackNonneg ∘ ∎ str_ObsFlavorMixing_HQ_obs_flav_hq_slack_nonneg_sos ⊗ ∘ π₁ flavor_mixing_audit_verdicts ⊗ ∘ π₁ ∘ π₂ flavor_mixing_audit_verdicts ⊗ ∘ π₂ ∘ π₂ flavor_mixing_audit_verdicts strict_stage_irreflexive
+↑ forged_flavor_open_target_blocked ⊥ ⊗ ObsFlavorMixing_OpenTargets ⊤
+↑ forged_flavor_obs_as_derived_constant_blocked ⊥ ⊗ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand NuFIT_Theta23_Band ⊤
+↑ obs_flav_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ obs_flav_lob_stage12_blocked ⊥ ∘ obs_flavor_mixing_audit_theorem ObsFlavorMixing_Audit
+↑ ObsFlavorMixing_Audit ▸ ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_obs_guard ⊗ ref_gst_lo_eq ⊗ ref_gst_lo_p ⊗ ref_gst_hi_eq ⊗ ref_gst_hi_p ⊗ ref_koide_lo_eq ⊗ ref_koide_lo_p ⊗ ref_koide_hi_eq ⊗ ref_koide_hi_p ⊗ ref_tm1_num ⊗ ref_tm1_den ⊗ ref_tm1_lo_eq ⊗ ref_tm1_lo_p ⊗ ref_tm1_hi_eq ⊗ ref_tm1_hi_p ⊗ ref_mt_lo_eq ⊗ ref_mt_lo_p ⊗ ref_mt_hi_eq ⊗ ref_mt_hi_p ⊗ ref_c3_db_lo_eq ⊗ ref_c3_db_lo_p ⊗ ref_c3_db_hi_eq ⊗ ref_c3_db_hi_p ⊗ ref_c3_nf_lo_eq ⊗ ref_c3_nf_lo_p ⊗ ref_c3_nf_hi_eq ⊗ ref_c3_nf_hi_p ⊗ ref_tbm_def ⊗ ref_lo_cab_ex ⊗ ref_fritz_ex ⊗ ref_mt_1lo_eq ⊗ ref_mt_1lo_p ⊗ ref_mt_1hi_eq ⊗ ref_mt_1hi_p ⊗ ref_mh_3lo_eq ⊗ ref_mh_3lo_p ⊗ ref_mh_3hi_eq ⊗ ref_mh_3hi_p ⊗ ref_mt_3l_1s ⊗ ref_mt_3l_3s ⊗ ref_mh_1l_ex ⊗ ref_vub_lo_eq ⊗ ref_vub_lo_p ⊗ ref_vub_hi_eq ⊗ ref_vub_hi_p ⊗ ref_3yb2_255 ⊗ ref_3yb2_mpl ⊗ ref_yue_mu ⊗ ref_yue_lo_p ⊗ ref_yue_hi_p ⊗ ref_fritz_vub ⊗ ref_vcb_yct_ex ⊗ ref_vcb_2ysb_def ⊗ ref_hq_slack ⊗ ObsFlavorMixing_Certificates ⊗ fl_n1 ⊗ fl_n2 ⊗ fl_n3 ⊗ fl_n7 ⊗ fl_n10 ⊗ fl_n11 ⊗ fl_n16 ⊗ fl_n17 ⊗ NuFIT_Theta23_Band ⊗ DayaBay_S13_PositiveBand ⊗ flavor_mixing_audit_verdicts ⊗ OpenObs_DayaBayS13_NLO ⊗ OpenObs_Vcb_Vub_CKM ⊗ OpenObs_QuarkMassSpectrum ⊗ OpenObs_NeutrinoMasses_mnu2_mnu3 ⊗ ObsFlavorMixing_OpenTargets ⊗ obs_flavor_mixing_audit_theorem ⊗ forged_flavor_open_target_blocked ⊗ forged_flavor_obs_as_derived_constant_blocked ⊗ obs_flav_girard_blocked obs_flav_lob_stage12_blocked

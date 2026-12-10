@@ -1,6 +1,0 @@
-← hardware/apple_m4/src/module
-← os/macos/lib/board
-← os/macos/MACOS
-
-↑ macos_disk_commit ⊗ DiskCommit ∘ commit_disk ⊗ m4_impl commit_observed
-↑ macos_renameat_entry ⊗ Bytes ∘ bsd_trap renameat_number

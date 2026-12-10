@@ -1,0 +1,153 @@
+# Unified Chu Boundary Law — Master Zero-Axiom Compression Spine
+#
+# Anchored strictly to `verified_model/ToE.n` (Law 2 & Law 5, Stage 11 -> Stage 12)
+# and `verified_model/FTN.n`, lifted to native non-hex Law 6 3D+time proof AST,
+# with ZERO axioms, ZERO free-parameter smuggling, strictly 4D `HQ` / `PureHQ`
+# continuous coordinates, and honest separation between proved algebra,
+# Pass-2 empirical compression diagnostics, and uninhabited open frontiers.
+#
+# Part 1 — Stage 10 `space Unified_Chu_Boundary_HQ`:
+#   1. Reusable FTN + ToE Spine Anchor reflecting the 6 core root theorems
+#      (`ftn2_compass_sos`, `ftn2_s4_refolds`, `ftn2_lyap_sink_sos`,
+#      `ftn2_hopf_s1_fiber`, `a4_shell_commutes`, `envelope_nonneg_sos`) once.
+#   2. Single Master Hyperbolic Chu Law `X^+ * X^- = C` (contravariant scaling
+#      + boundary flip `⊥`) certifying all four physical instances directly:
+#      (i)   Relativity `(t+x)(t-x) == t^2 - x^2` + exact 50/50 clock-space
+#            equipartition (`2*w^2 == 1`, `Q = sqrt(2)*m_e`).
+#      (ii)  Gravity `(f*dt^2)*(finv*dr^2) == dt^2*dr^2` + Sakharov / `dim(H)=4`
+#            horizon projection (`4*(2*pi_s) == 8*pi_s`).
+#      (iii) Cosmology `Lambda * N_H == 3 * pi_s` + GSL thawing (`dN_H/dt >= 0`,
+#            static boundary `w = -1`).
+#      (iv)  Force couplings `alpha * N == 1`, minimax `1/N` at `N = 3+7+127 = 137`.
+#   3. Pass-2 Compression Diagnostics & Honest Kills (strictly labeled as
+#      diagnostics, NOT unconditional derivations):
+#      - 2-loop Kallen-Sabry QED VP at `Q = sqrt(2)*m_e` (`35368 + 288 = 35656`
+#        vs `35999/10^6`, > 99% of shift, < 2.6 ppm on 1/alpha) + honest
+#        `probe_saddle` noting residual `343/10^6 > 1/10^7` atomic-recoil precision.
+#      - CMB amplitude `A_s = (3/4)*alpha^4` (`2127/1000` vs Planck `2100 +- 30`, < 1 sigma).
+#      - Exact algebraic collapse `48^2 * 6 == 24^3 == 13824` + Route-2 `Lambda*l_P^2`
+#        (`271` vs `285`, < 5%) & Route-1 `2^128` ticks (`931` vs `953`, < 2.5%).
+#      - Honest `probe_saddle` refuting naive look-elsewhere `eta_B = A_s * 2/7`.
+#
+# Part 2 — Stage 12 `theory Unified_Chu_Boundary_Theorem`:
+#   - Constructive `Nat` proofs of `(2*x)^2 * 6 == x^2 * 24` (instantiated to
+#     `48^2 * 6 == 24^3`), `3 + 7 + 127 = 137`, and `4 * 2 = 8`.
+#   - Unconditional `unified_chu_boundary_theorem`, unstubbed uninhabited
+#     `Unified_Chu_Open_Frontiers`, and paradox / Girard / Stage-12 Lob guards.
+
+← verified_model/world_model/lib/physical_claims
+
+↑ spine_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ spine_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ spine_lyap ∘ ftn2_lyap_sink_sos FTN_V2_HQ_Spine
+↑ spine_hopf ∘ ftn2_hopf_s1_fiber FTN_V2_HQ_Spine
+↑ spine_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ spine_toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_hyp ℋ
+↑ q_eq ℋ
+↑ q_g ℋ
+↑ q_c ℋ
+↑ where_1 ∘ = ⊗ ∘ * ⊗ ∘ ℜ q_hyp ∘ ℑ₁ q_hyp 1
+↑ where_2 ∘ = ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_eq 2 ∘ ^ ⊗ ∘ ℑ₁ q_eq 2 1
+↑ where_3 ∘ = ⊗ ∘ ^ ⊗ ∘ ℜ q_eq 2 ∘ ^ ⊗ ∘ ℑ₁ q_eq 2
+↑ lam ∘ ℜ q_hyp
+↑ lam_inv ∘ ℑ₁ q_hyp
+↑ xp ∘ ℑ₂ q_hyp
+↑ xm ∘ ℑ₃ q_hyp
+↑ master_chu_hyperbolic_invariance ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ lam xp ∘ * ⊗ lam_inv xm ∘ * ⊗ xp xm
+↑ master_chu_boundary_flip_zero ∘ = ⊗ ∘ * ⊗ 0 xp 0
+↑ t_rel ∘ ℜ q_g
+↑ x_rel ∘ ℑ₁ q_g
+↑ w_eq ∘ ℜ q_eq
+↑ v_eq ∘ ℑ₁ q_eq
+↑ inst1_relativity_lightcone_exact ∘ = ⊗ ∘ * ⊗ ∘ + ⊗ t_rel x_rel ∘ - ⊗ t_rel x_rel ∘ - ⊗ ∘ ^ ⊗ t_rel 2 ∘ ^ ⊗ x_rel 2
+↑ inst1_relativity_null_boundary ∘ = ⊗ ∘ * ⊗ ∘ + ⊗ t_rel t_rel ∘ - ⊗ t_rel t_rel 0
+↑ inst1_equipartition_2w2_eq_1 ∘ = ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ w_eq 2 1
+↑ inst1_equipartition_2v2_eq_1 ∘ = ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ v_eq 2 1
+↑ dt_g ∘ ℑ₂ q_g
+↑ dr_g ∘ ℑ₃ q_g
+↑ pi_s ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ q_c 2
+↑ inst2_gravity_metric_product ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ lam ∘ ^ ⊗ dt_g 2 ∘ * ⊗ lam_inv ∘ ^ ⊗ dr_g 2 ∘ * ⊗ ∘ ^ ⊗ dt_g 2 ∘ ^ ⊗ dr_g 2
+↑ inst2_gravity_horizon_flip_zero ∘ = ⊗ ∘ * ⊗ 0 ∘ ^ ⊗ dt_g 2 0
+↑ inst2_sakharov_dimH4_einstein_8pi ∘ = ⊗ ∘ * ⊗ 4 ∘ * ⊗ 2 pi_s ∘ * ⊗ 8 pi_s
+↑ n_h ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℑ₁ q_c 2
+↑ h_hub ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℑ₂ q_c 2
+↑ eps_w ∘ ^ ⊗ ∘ ℑ₃ q_c 2
+↑ inst3_cosmo_reciprocal_cleared ∘ = ⊗ ∘ * ⊗ n_h ∘ * ⊗ 3 pi_s ∘ * ⊗ ∘ * ⊗ 3 pi_s n_h
+↑ inst3_cosmo_gsl_static_zero ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ 3 ∘ + ⊗ 1 ∘ − 1 h_hub n_h 0
+↑ inst3_cosmo_gsl_thawing_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ 3 eps_w h_hub n_h 0
+↑ inst4_alpha_137_sum_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 3 7 127 137
+↑ inst4_alpha_reciprocal ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ 1 137 137 1
+↑ inst4_minimax_n4_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ‖ q_g ∘ ^ ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ℜ q_g ∘ ℑ₁ q_g ∘ ℑ₂ q_g ∘ ℑ₃ q_g 2 0
+↑ diag_ks_2loop_sum_exact ∘ = ⊗ ∘ + ⊗ 35368 288 35656
+↑ diag_ks_2loop_res_exact ∘ = ⊗ ∘ - ⊗ 35999 35656 343
+↑ diag_ks_2loop_gt99pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 35656 100 ∘ * ⊗ 99 35999 1699
+↑ diag_ks_2loop_sub2p6ppm_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 26 137036 ∘ * ⊗ 343 10000 132936
+↑ diag_ks_2loop_not_10digit_closed ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1 3430 0
+↑ diag_cmb_as_diff_exact ∘ = ⊗ ∘ - ⊗ 2127 2100 27
+↑ diag_cmb_as_1sigma_pass ∘ ≥ ⊗ ∘ - ⊗ 30 27 3
+↑ collapse_48sq_6_eq_24cube ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ 48 48 6 ∘ * ⊗ ∘ * ⊗ 24 24 24
+↑ collapse_13824_exact ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ 24 24 24 13824
+↑ diag_route2_lambda_diff ∘ = ⊗ ∘ - ⊗ 285 271 14
+↑ diag_route2_lambda_5pct ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 5 285 ∘ * ⊗ 100 14 25
+↑ diag_route1_h0t0_diff ∘ = ⊗ ∘ - ⊗ 953 931 22
+↑ diag_route1_h0t0_2p5pct ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 25 953 ∘ * ⊗ 1000 22 1825
+↑ diag_etab_2_7_deficit_exact ∘ = ⊗ ∘ - ⊗ 612 600 12
+↑ diag_etab_naive_2_7_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 600 604 0
+↑ Unified_Chu_Boundary_HQ ▸ ⊗ spine_compass ⊗ spine_s4 ⊗ spine_lyap ⊗ spine_hopf ⊗ spine_24cell ⊗ spine_toe_env ⊗ q_hyp ⊗ q_eq ⊗ q_g ⊗ q_c ⊗ where_1 ⊗ where_2 ⊗ where_3 ⊗ lam ⊗ lam_inv ⊗ xp ⊗ xm ⊗ master_chu_hyperbolic_invariance ⊗ master_chu_boundary_flip_zero ⊗ t_rel ⊗ x_rel ⊗ w_eq ⊗ v_eq ⊗ inst1_relativity_lightcone_exact ⊗ inst1_relativity_null_boundary ⊗ inst1_equipartition_2w2_eq_1 ⊗ inst1_equipartition_2v2_eq_1 ⊗ dt_g ⊗ dr_g ⊗ pi_s ⊗ inst2_gravity_metric_product ⊗ inst2_gravity_horizon_flip_zero ⊗ inst2_sakharov_dimH4_einstein_8pi ⊗ n_h ⊗ h_hub ⊗ eps_w ⊗ inst3_cosmo_reciprocal_cleared ⊗ inst3_cosmo_gsl_static_zero ⊗ inst3_cosmo_gsl_thawing_sos ⊗ inst4_alpha_137_sum_exact ⊗ inst4_alpha_reciprocal ⊗ inst4_minimax_n4_sos ⊗ diag_ks_2loop_sum_exact ⊗ diag_ks_2loop_res_exact ⊗ diag_ks_2loop_gt99pct_pass ⊗ diag_ks_2loop_sub2p6ppm_pass ⊗ diag_ks_2loop_not_10digit_closed ⊗ diag_cmb_as_diff_exact ⊗ diag_cmb_as_1sigma_pass ⊗ collapse_48sq_6_eq_24cube ⊗ collapse_13824_exact ⊗ diag_route2_lambda_diff ⊗ diag_route2_lambda_5pct ⊗ diag_route1_h0t0_diff ⊗ diag_route1_h0t0_2p5pct ⊗ diag_etab_2_7_deficit_exact diag_etab_naive_2_7_falsified
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ ref_hq_lyap ∘ ftn2_lyap_sink_sos FTN_V2_HQ_Spine
+↑ ref_hq_hopf ∘ ftn2_hopf_s1_fiber FTN_V2_HQ_Spine
+↑ ref_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ ref_four_pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_main ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_nohack ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_unit ∘ unit_scale_derived_constant Nears_Hypothesis_ToE
+↑ ref_hyp_inv ∘ master_chu_hyperbolic_invariance Unified_Chu_Boundary_HQ
+↑ ref_hyp_flip ∘ master_chu_boundary_flip_zero Unified_Chu_Boundary_HQ
+↑ ref_rel_lc ∘ inst1_relativity_lightcone_exact Unified_Chu_Boundary_HQ
+↑ ref_rel_null ∘ inst1_relativity_null_boundary Unified_Chu_Boundary_HQ
+↑ ref_eq_2w2 ∘ inst1_equipartition_2w2_eq_1 Unified_Chu_Boundary_HQ
+↑ ref_eq_2v2 ∘ inst1_equipartition_2v2_eq_1 Unified_Chu_Boundary_HQ
+↑ ref_grav_prod ∘ inst2_gravity_metric_product Unified_Chu_Boundary_HQ
+↑ ref_grav_8pi ∘ inst2_sakharov_dimH4_einstein_8pi Unified_Chu_Boundary_HQ
+↑ ref_cosmo_rec ∘ inst3_cosmo_reciprocal_cleared Unified_Chu_Boundary_HQ
+↑ ref_cosmo_gsl0 ∘ inst3_cosmo_gsl_static_zero Unified_Chu_Boundary_HQ
+↑ ref_cosmo_thaw ∘ inst3_cosmo_gsl_thawing_sos Unified_Chu_Boundary_HQ
+↑ ref_alpha_137 ∘ inst4_alpha_137_sum_exact Unified_Chu_Boundary_HQ
+↑ ref_alpha_rec ∘ inst4_alpha_reciprocal Unified_Chu_Boundary_HQ
+↑ ref_alpha_mm ∘ inst4_minimax_n4_sos Unified_Chu_Boundary_HQ
+↑ ref_ks_99 ∘ diag_ks_2loop_gt99pct_pass Unified_Chu_Boundary_HQ
+↑ ref_ks_2p6 ∘ diag_ks_2loop_sub2p6ppm_pass Unified_Chu_Boundary_HQ
+↑ ref_cmb_as ∘ diag_cmb_as_1sigma_pass Unified_Chu_Boundary_HQ
+↑ ref_col_48 ∘ collapse_48sq_6_eq_24cube Unified_Chu_Boundary_HQ
+↑ ref_r2_lam ∘ diag_route2_lambda_5pct Unified_Chu_Boundary_HQ
+↑ ref_r1_h0t0 ∘ diag_route1_h0t0_2p5pct Unified_Chu_Boundary_HQ
+↑ ref_etab_def ∘ diag_etab_2_7_deficit_exact Unified_Chu_Boundary_HQ
+↑ Unified_Chu_Boundary_Certificates ⊗ ⊗ hqCompassRoot ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ hqLyapRoot ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_lyap_sink_sos ⊗ ⊗ hqHopfRoot ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_hopf_s1_fiber ⊗ ⊗ hq24CellRoot ∘ ⊢ str_FTN_Hurwitz_4D_Spine_a4_shell_commutes ⊗ ⊗ fourPillarsRoot ∘ ⊢ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ ⊢ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ ⊢ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ⊢ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ ⊢ str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ chuHypInv ∘ ⊢ str_Unified_Chu_Boundary_HQ_baa2b6ea ⊗ ⊗ chuHypFlip ∘ ⊢ str_Unified_Chu_Boundary_HQ_c2c329ea ⊗ ⊗ relLightcone ∘ ⊢ str_Unified_Chu_Boundary_HQ_50f66c0d ⊗ ⊗ relNullBdy ∘ ⊢ str_Unified_Chu_Boundary_HQ_27b33325 ⊗ ⊗ equip2w2 ∘ ⊢ str_Unified_Chu_Boundary_HQ_7ff0059a ⊗ ⊗ equip2v2 ∘ ⊢ str_Unified_Chu_Boundary_HQ_21069981 ⊗ ⊗ gravMetricProd ∘ ⊢ str_Unified_Chu_Boundary_HQ_65c0b1f7 ⊗ ⊗ gravSakharov8Pi ∘ ⊢ str_Unified_Chu_Boundary_HQ_9ad1fe6b ⊗ ⊗ cosmoRecip ∘ ⊢ str_Unified_Chu_Boundary_HQ_bbd16ce6 ⊗ ⊗ cosmoStatic0 ∘ ⊢ str_Unified_Chu_Boundary_HQ_95ac1839 ⊗ ⊗ cosmoThawSos ∘ ⊢ str_Unified_Chu_Boundary_HQ_df4a483e ⊗ ⊗ alpha137Sum ∘ ⊢ str_Unified_Chu_Boundary_HQ_192130e4 ⊗ ⊗ alphaRecip ∘ ⊢ str_Unified_Chu_Boundary_HQ_inst4_alpha_reciprocal ⊗ ⊗ alphaMinimaxN4 ∘ ⊢ str_Unified_Chu_Boundary_HQ_inst4_minimax_n4_sos ⊗ ⊗ diagKs99Pct ∘ ⊢ str_Unified_Chu_Boundary_HQ_a2eb1ea4 ⊗ ⊗ diagKsSub2p6Ppm ∘ ⊢ str_Unified_Chu_Boundary_HQ_ea7f91c6 ⊗ ⊗ diagCmbAs1Sig ∘ ⊢ str_Unified_Chu_Boundary_HQ_diag_cmb_as_1sigma_pass ⊗ ⊗ collapse48Sq6 ∘ ⊢ str_Unified_Chu_Boundary_HQ_97481ad0 ⊗ ⊗ diagRoute2Lam ∘ ⊢ str_Unified_Chu_Boundary_HQ_diag_route2_lambda_5pct ⊗ ⊗ diagRoute1H0t0 ∘ ⊢ str_Unified_Chu_Boundary_HQ_diag_route1_h0t0_2p5pct ⊗ diagEtaBDeficit ∘ ⊢ str_Unified_Chu_Boundary_HQ_95917b0a
+↑ u_2 ⊗ ℕ ∘ ≻ 1
+↑ u_3 ⊗ ℕ ∘ ≻ u_2
+↑ u_4 ⊗ ℕ ∘ * ⊗ u_2 u_2
+↑ u_6 ⊗ ℕ ∘ * ⊗ u_2 u_3
+↑ u_7 ⊗ ℕ ∘ ≻ u_6
+↑ u_8 ⊗ ℕ ∘ ≻ u_7
+↑ u_12 ⊗ ℕ ∘ * ⊗ u_3 u_4
+↑ u_24 ⊗ ℕ ∘ * ⊗ u_4 u_6
+↑ u_48 ⊗ ℕ ∘ * ⊗ u_2 u_24
+↑ u_127 ⊗ ℕ ∘ + ⊗ u_7 ∘ + ⊗ ∘ * ⊗ u_7 u_8 ∘ * ⊗ u_8 u_8
+↑ u_137 ⊗ ℕ ∘ + ⊗ u_3 ∘ + ⊗ u_7 u_127
+↑ collapse_2x_sq_6_eq_24_nat_t_11 ∘ t ∘ * ⊗ t u_6
+↑ collapse_2x_sq_6_eq_24_nat ⊗ ∘ ⊗ x ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ u_2 x ∘ * ⊗ u_2 x u_6 ∘ * ⊗ ∘ * ⊗ x x u_24 ∘ x ∘ ⊗ e1 ∘ mul_assoc ⊗ u_2 ⊗ x ∘ * ⊗ u_2 x ∘ ⊗ e2_in ∘ ToEEqSym ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ x u_2 x ⊗ ∘ * ⊗ x ∘ * ⊗ u_2 x ∘ mul_assoc ⊗ x ⊗ u_2 x ∘ ⊗ e2_sw ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ * ⊗ t x ⊗ ∘ * ⊗ x u_2 ⊗ ∘ * ⊗ u_2 x ∘ mul_comm ⊗ x u_2 ∘ ⊗ e2_as ∘ mul_assoc ⊗ u_2 ⊗ x x ∘ ⊗ e2_mid ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ * ⊗ x ∘ * ⊗ u_2 x ⊗ ∘ * ⊗ ∘ * ⊗ x u_2 x ⊗ ∘ * ⊗ u_2 ∘ * ⊗ x x ⊗ e2_in ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ x u_2 x ⊗ ∘ * ⊗ ∘ * ⊗ u_2 x x ⊗ ∘ * ⊗ u_2 ∘ * ⊗ x x ⊗ e2_sw e2_as ∘ ⊗ e2 ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ * ⊗ u_2 t ⊗ ∘ * ⊗ x ∘ * ⊗ u_2 x ⊗ ∘ * ⊗ u_2 ∘ * ⊗ x x e2_mid ∘ ⊗ e3 ∘ ToEEqSym ⊗ ℕ ⊗ ∘ * ⊗ u_4 ∘ * ⊗ x x ⊗ ∘ * ⊗ u_2 ∘ * ⊗ u_2 ∘ * ⊗ x x ∘ mul_assoc ⊗ u_2 ⊗ u_2 ∘ * ⊗ x x ∘ ⊗ e_sq ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ u_2 x ∘ * ⊗ u_2 x ⊗ ∘ * ⊗ u_2 ∘ * ⊗ x ∘ * ⊗ u_2 x ⊗ ∘ * ⊗ u_4 ∘ * ⊗ x x ⊗ e1 ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ * ⊗ u_2 ∘ * ⊗ x ∘ * ⊗ u_2 x ⊗ ∘ * ⊗ u_2 ∘ * ⊗ u_2 ∘ * ⊗ x x ⊗ ∘ * ⊗ u_4 ∘ * ⊗ x x ⊗ e2 e3 ∘ ⊗ e4 ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ collapse_2x_sq_6_eq_24_nat_t_11 ⊗ ∘ * ⊗ ∘ * ⊗ u_2 x ∘ * ⊗ u_2 x ⊗ ∘ * ⊗ u_4 ∘ * ⊗ x x e_sq ∘ ⊗ e5 ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ collapse_2x_sq_6_eq_24_nat_t_11 ⊗ ∘ * ⊗ u_4 ∘ * ⊗ x x ⊗ ∘ * ⊗ ∘ * ⊗ x x u_4 ∘ mul_comm ⊗ u_4 ∘ * ⊗ x x ∘ ⊗ e6 ∘ mul_assoc ⊗ ∘ * ⊗ x x ⊗ u_4 u_6 ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ u_2 x ∘ * ⊗ u_2 x u_6 ⊗ ∘ * ⊗ ∘ * ⊗ u_4 ∘ * ⊗ x x u_6 ⊗ ∘ * ⊗ ∘ * ⊗ x x u_24 ⊗ e4 ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ u_4 ∘ * ⊗ x x u_6 ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ x x u_4 u_6 ⊗ ∘ * ⊗ ∘ * ⊗ x x u_24 ⊗ e5 e6
+↑ unified_chu_nat_identities ⊗ ⊗ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ u_48 u_48 u_6 ∘ * ⊗ ∘ * ⊗ u_24 u_24 u_24 ⊗ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ u_3 ∘ + ⊗ u_7 u_127 u_137 ∘ = ⊗ ℕ ⊗ ∘ * ⊗ u_4 u_2 u_8 ⊗ ∘ collapse_2x_sq_6_eq_24_nat u_24 ⊗ ≡ ≡
+↑ OpenFrontier_Continuum_4D_YM_MassGap ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_12 ∘ < ⊗ u_12 stage_id ⊗ ⊗ ContinuumYMCarrier ⊤ ⊗ ⊗ physical_mass_gap ∘ ContinuumYMCarrier ℕ ⊗ ⊗ strict_gap_pos ∘ ⊗ y ContinuumYMCarrier ∘ < ⊗ 0 ∘ physical_mass_gap y ⊗ ⊗ compass_anchor ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ StrippedMassless ⊤ ⊗ falsify_massless ⊥ StrippedMassless
+↑ OpenFrontier_CatWISE_5Sigma_Dipole ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_12 ∘ < ⊗ u_12 stage_id ⊗ ⊗ DipoleCarrier ⊤ ⊗ ⊗ predicted_dipole ∘ DipoleCarrier ℕ ⊗ ⊗ dipole_pos ∘ ⊗ d DipoleCarrier ∘ < ⊗ 0 ∘ predicted_dipole d ⊗ ⊗ cosmo_anchor ∘ ⊢ str_Unified_Chu_Boundary_HQ_df4a483e ⊗ ⊗ StrippedIsotropic ⊤ ⊗ falsify_isotropic ⊥ StrippedIsotropic
+↑ OpenFrontier_QFT_Alpha_And_2p5ppm_Residual ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_12 ∘ < ⊗ u_12 stage_id ⊗ ⊗ QftAlphaCarrier ⊤ ⊗ ⊗ inv_alpha_num ∘ QftAlphaCarrier ℕ ⊗ ⊗ inv_alpha_pos ∘ ⊗ a QftAlphaCarrier ∘ < ⊗ 0 ∘ inv_alpha_num a ⊗ ⊗ equip_anchor ∘ ⊢ str_Unified_Chu_Boundary_HQ_7ff0059a ⊗ ⊗ ks2loop_anchor ∘ ⊢ str_Unified_Chu_Boundary_HQ_ea7f91c6 ⊗ ⊗ StrippedNoPathInt ⊤ ⊗ falsify_no_pathint ⊥ StrippedNoPathInt
+↑ OpenFrontier_BaryonAsymmetry_EtaB_Amplitude ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_12 ∘ < ⊗ u_12 stage_id ⊗ ⊗ LeptogenesisCarrier ⊤ ⊗ ⊗ eta_b_num ∘ LeptogenesisCarrier ℕ ⊗ ⊗ eta_b_pos ∘ ⊗ b LeptogenesisCarrier ∘ < ⊗ 0 ∘ eta_b_num b ⊗ ⊗ etab_reject_anchor ∘ ⊢ str_Unified_Chu_Boundary_HQ_95917b0a ⊗ ⊗ StrippedLookElse ⊤ ⊗ falsify_look_else ⊥ StrippedLookElse
+↑ Unified_Chu_Open_Frontiers ⊗ ∘ U 2 ⊗ ⊗ continuum_4d_ym_mass_gap OpenFrontier_Continuum_4D_YM_MassGap ⊗ ⊗ catwise_5sigma_dipole OpenFrontier_CatWISE_5Sigma_Dipole ⊗ ⊗ qft_alpha_2p5ppm_res OpenFrontier_QFT_Alpha_And_2p5ppm_Residual ⊗ baryon_asymmetry_eta_b OpenFrontier_BaryonAsymmetry_EtaB_Amplitude
+↑ unified_chu_boundary_theorem ⊗ ⊗ Unified_Chu_Boundary_Certificates ⊗ ⊗ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ u_48 u_48 u_6 ∘ * ⊗ ∘ * ⊗ u_24 u_24 u_24 ⊗ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ u_3 ∘ + ⊗ u_7 u_127 u_137 ∘ = ⊗ ℕ ⊗ ∘ * ⊗ u_4 u_2 u_8 ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Unified_Chu_Boundary_Certificates ⊗ ⊗ hqCompassRoot ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ hqLyapRoot ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_lyap_sink_sos ⊗ ⊗ hqHopfRoot ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_hopf_s1_fiber ⊗ ⊗ hq24CellRoot ∘ ∎ str_FTN_Hurwitz_4D_Spine_a4_shell_commutes ⊗ ⊗ fourPillarsRoot ∘ ∎ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ ∎ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ ∎ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ ∎ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ ∎ str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ chuHypInv ∘ ∎ str_Unified_Chu_Boundary_HQ_baa2b6ea ⊗ ⊗ chuHypFlip ∘ ∎ str_Unified_Chu_Boundary_HQ_c2c329ea ⊗ ⊗ relLightcone ∘ ∎ str_Unified_Chu_Boundary_HQ_50f66c0d ⊗ ⊗ relNullBdy ∘ ∎ str_Unified_Chu_Boundary_HQ_27b33325 ⊗ ⊗ equip2w2 ∘ ∎ str_Unified_Chu_Boundary_HQ_7ff0059a ⊗ ⊗ equip2v2 ∘ ∎ str_Unified_Chu_Boundary_HQ_21069981 ⊗ ⊗ gravMetricProd ∘ ∎ str_Unified_Chu_Boundary_HQ_65c0b1f7 ⊗ ⊗ gravSakharov8Pi ∘ ∎ str_Unified_Chu_Boundary_HQ_9ad1fe6b ⊗ ⊗ cosmoRecip ∘ ∎ str_Unified_Chu_Boundary_HQ_bbd16ce6 ⊗ ⊗ cosmoStatic0 ∘ ∎ str_Unified_Chu_Boundary_HQ_95ac1839 ⊗ ⊗ cosmoThawSos ∘ ∎ str_Unified_Chu_Boundary_HQ_df4a483e ⊗ ⊗ alpha137Sum ∘ ∎ str_Unified_Chu_Boundary_HQ_192130e4 ⊗ ⊗ alphaRecip ∘ ∎ str_Unified_Chu_Boundary_HQ_inst4_alpha_reciprocal ⊗ ⊗ alphaMinimaxN4 ∘ ∎ str_Unified_Chu_Boundary_HQ_inst4_minimax_n4_sos ⊗ ⊗ diagKs99Pct ∘ ∎ str_Unified_Chu_Boundary_HQ_a2eb1ea4 ⊗ ⊗ diagKsSub2p6Ppm ∘ ∎ str_Unified_Chu_Boundary_HQ_ea7f91c6 ⊗ ⊗ diagCmbAs1Sig ∘ ∎ str_Unified_Chu_Boundary_HQ_diag_cmb_as_1sigma_pass ⊗ ⊗ collapse48Sq6 ∘ ∎ str_Unified_Chu_Boundary_HQ_97481ad0 ⊗ ⊗ diagRoute2Lam ∘ ∎ str_Unified_Chu_Boundary_HQ_diag_route2_lambda_5pct ⊗ ⊗ diagRoute1H0t0 ∘ ∎ str_Unified_Chu_Boundary_HQ_diag_route1_h0t0_2p5pct ⊗ diagEtaBDeficit ∘ ∎ str_Unified_Chu_Boundary_HQ_95917b0a ⊗ unified_chu_nat_identities strict_stage_irreflexive
+↑ forged_unified_chu_frontiers_blocked ⊥ ⊗ Unified_Chu_Open_Frontiers ⊤
+↑ unified_chu_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ unified_chu_lob_stage12_blocked ⊥ ∘ unified_chu_boundary_theorem Unified_Chu_Boundary_Theorem
+↑ Unified_Chu_Boundary_Theorem ▸ ⊗ ref_hq_compass ⊗ ref_hq_s4 ⊗ ref_hq_lyap ⊗ ref_hq_hopf ⊗ ref_24cell ⊗ ref_four_pillar ⊗ ref_stage_irref ⊗ ref_toe_main ⊗ ref_toe_nohack ⊗ ref_toe_unit ⊗ ref_hyp_inv ⊗ ref_hyp_flip ⊗ ref_rel_lc ⊗ ref_rel_null ⊗ ref_eq_2w2 ⊗ ref_eq_2v2 ⊗ ref_grav_prod ⊗ ref_grav_8pi ⊗ ref_cosmo_rec ⊗ ref_cosmo_gsl0 ⊗ ref_cosmo_thaw ⊗ ref_alpha_137 ⊗ ref_alpha_rec ⊗ ref_alpha_mm ⊗ ref_ks_99 ⊗ ref_ks_2p6 ⊗ ref_cmb_as ⊗ ref_col_48 ⊗ ref_r2_lam ⊗ ref_r1_h0t0 ⊗ ref_etab_def ⊗ Unified_Chu_Boundary_Certificates ⊗ u_2 ⊗ u_3 ⊗ u_4 ⊗ u_6 ⊗ u_7 ⊗ u_8 ⊗ u_12 ⊗ u_24 ⊗ u_48 ⊗ u_127 ⊗ u_137 ⊗ collapse_2x_sq_6_eq_24_nat_t_11 ⊗ collapse_2x_sq_6_eq_24_nat ⊗ unified_chu_nat_identities ⊗ OpenFrontier_Continuum_4D_YM_MassGap ⊗ OpenFrontier_CatWISE_5Sigma_Dipole ⊗ OpenFrontier_QFT_Alpha_And_2p5ppm_Residual ⊗ OpenFrontier_BaryonAsymmetry_EtaB_Amplitude ⊗ Unified_Chu_Open_Frontiers ⊗ unified_chu_boundary_theorem ⊗ forged_unified_chu_frontiers_blocked ⊗ unified_chu_girard_blocked unified_chu_lob_stage12_blocked

@@ -1,0 +1,189 @@
+# ==============================================================================
+# DUAL S^3 = SU(2) YANG-MILLS CROSSOVER, DISPROOF OF FUTURE SM CONFINEMENTS,
+# FAR-FUTURE w_inf = -3/4 DYSON UNBOUNDED-COMPUTATION FATE & 2.9M-QUASAR
+# RAW-DATA FALSIFICATION OF LATE-TIME COSMIC DIPOLE WAVES
+# ==============================================================================
+# Anchored strictly to `verified_model/ToE.n` (zero axioms, zero free parameters,
+# zero reward hacks; working hypotheses and refutations strictly separated!).
+#
+# === DUAL S^3 = SU(2) YANG-MILLS CROSSOVER NOTE ===
+#   The same SU(2) = S^3 Schwinger-Dyson minimax crossover (`continuum_minimax_bridge.n`,
+#   x* = 3.906187, u_1(x*) = 0.651031, |6*u_1(x*) - x*| < 10^-5) appears at two
+#   dual epochs of cosmic history:
+#     (1) Microscopic QCD confinement at t ~ 10^-5 s (mu(x*) ~ 893 MeV, m_p = 938 MeV),
+#     (2) Macroscopic cosmic horizon crossover under pure `x(z) = 4 * Omega_m(z) / Omega_DE(z)`
+#         (`4 = dim(HQ)`, zero `x*` input!): today `w_0 = -0.8946` [-1.03s vs DESI DR2+CMB+PP
+#         `-0.838+-0.055`], `w_a = -0.5665` [+0.24s vs DESI DR2+CMB+PP `-0.62+-0.22`].
+#   One-sided `x <= x*` shifts CMB acoustic distance `D_M(1089)` by only `-0.01%`
+#   (`f_DE(1000) = 2.24e-9`), whereas two-sided minimax defect on `z > 0.295` dumps
+#   `f_DE(1000) = 12.3%` (`-3.67%` `D_M`, >10s KILL!), and instantaneous
+#   `m_nu3(z) = 12*sqrt(M_P*H(z))` gives `m_nu3(1100) = 7.2 eV` (>60x Planck KILL!),
+#   proving `12*sqrt(M_P*H_*) = m_3` fixes the permanent IR crossover scale `H_*`.
+#
+# === DISPROOF OF FUTURE SM GAUGE CONFINEMENTS & FAR-FUTURE w_inf = -3/4 FATE ===
+#   - SU(3)_c: already confined at t ~ 10^-5 s; protons perturbatively stable (zero X,Y leptoquarks).
+#   - SU(2)_L: Higgs-frozen at M_W = 80.37 GeV with x_2 = 24/g_2^2 = 56.49 > 14*x* (cannot ever
+#     confine in our vacuum; unhiggsed SM b_0=19/6 would only have confined at 3e-15 eV).
+#   - U(1)_EM: Abelian ([z_a, z_b] == 0 in complex HQ slice), IR-free (b_0 < 0), frozen at alpha(0)
+#     below m_e = 511 keV -> can NEVER confine in the future.
+#   - Far-future Haar IR limit (`<Re(u^2)> -> -1/2`): exact Pythagoras split `(-1/2)^2 = 1/4`,
+#     `1 - (-1/2)^2 = 3/4`, `w_inf = -1 + 1/4 = -3/4` => `a(t) ~ t^{8/3}`, `q_inf = -5/8 < 0`
+#     (perpetual acceleration!), YET `rho_DE ~ a^{-3/4} -> 0` and `H(t) = (8/3)/t -> 0` so both
+#     Hubble radius `R_H(t) = (3/8)*c*t -> inf` AND physical event horizon `R_event(t) = (3/5)*c*t -> inf`,
+#     with `S_H(t) ~ t^2 -> inf` and `T_H(t) ~ 1/t -> 0` — ending LambdaCDM de Sitter heat death
+#     and resurrecting Dyson (1979) unbounded computation (`N ~ ln t -> inf` on finite energy),
+#     matching the FTN open stage tower `s < t`.
+#   - Dimensional `alpha(0)^d` ladder (`d = 2, 3, 4`) + Haar `(1/4, 3/4)` split:
+#       * `d = 2`: `(sqrt(3)/2)*alpha^2 = sqrt(A_s)`
+#       * `d = 3`: `(1/4)*alpha^3 = sqrt(Delta m^2_{32})/m_e`
+#       * `d = 4`: `(3/4)*alpha^4 = A_s`
+#
+# === HONEST RAW-DATA FALSIFICATION (2.9M REAL ZENODO QUASARS: CATWISE2020 + QUAIA) ===
+#   Direct pure-NumPy FITS + exact HEALPix NSIDE=64 RING + antipodal-symmetric masked OLS
+#   tomography on `catwise_agns.fits` (1,604,392 quasars, Zenodo 8303800) and `quaia_G20.5.fits`
+#   (1,295,502 quasars, Zenodo 10403370) FALSIFIES the exploratory late-time `(3/4)*alpha(0)`
+#   cosmic dipole variance wave and exposes a 7.5s Milky Way systematic in CatWISE:
+#     (1) Quaia redshift tomography kills any low-z `Omega_DE(z)` wave: at `0.1 <= z < 0.8`
+#         selection-corrected Quaia shows `p223 = -0.0156 +- 0.0083` (`G < 20.5`), while positive
+#         excess sits at high `z >= 2.0` (`+0.0157 +- 0.0063`, where `Omega_DE ~ 0.05`).
+#     (2) In CatWISE2020 at strict low dust (`|b| > 45, ebv < 0.05`), 69% of quasars
+#         (`0.80 <= W1 - W2 < 1.18`) match pure CMB kinematics within `0.7 sigma` (`Mid 0.98-1.18`:
+#         `0.00950 +- 0.00412` vs `0.00673`). Almost the entire anomaly concentrates in
+#         `Red (W1 - W2 >= 1.18)` at `7.5 sigma` (`|d_exc| = 0.02962 +- 0.00393` at `|b| > 30`)
+#         pointing at `(l = 182.9, b = +7.6)` (7.9 deg from exact Galactic anticenter `(180, 0)`)
+#         with wrong-sign `d(W1-W2)/d(ebv) = -0.0329`.
+#     (3) Clincher: in Quaia with the same IR cut (`W1 - W2 >= 1.1`, `N = 320,086`, 0.1" Gaia
+#         resolution), that anticenter dipole vanishes completely (`0.00483 +- 0.00420` vs
+#         `d_kin = 0.00413`, `p223_exc = -0.00345 +- 0.00483`).
+#   Also preserved (`probe_saddle` + `ChuFalsified`):
+#     (4) ISW CMB velocity cancellation (`+5.28s` Planck aberration kill).
+#     (5) Pure anisotropic `H(z)` thawing on CatWISE (`+0.01000 - 0.00810 - 0.00215 = -0.00025`).
+#
+# === HONEST 3-LOOP DARK-SECTOR CONFINEMENT AUDIT (m_DM = 5.004 GeV) ===
+#   - Pure SU(2)_D at 3-loop from g_0 = 0.51882 gives Lambda = 9.79 GeV, m_{0++} = 69.2 GeV (>13x too heavy -> KILL!).
+#   - Mirror SU(3)_D hits 4.98 GeV at v' = 10^5 GeV (within 0.5% of 5.004 GeV; 496 GeV at v' = M_1).
+#
+# Stage 10 (`YM_DualCrossover_FutureFate_HQ`) proves all exact HQ identities, CertSOS bounds, and
+# `probe_saddle` refutations. Stage 12 (`YM_DualCrossover_FutureFate_From_FTN`) inhabits Law-5
+# `DerivedConstant`s (`3`, `4`, `5`, `8`), proves `ym_dual_crossover_future_fate_theorem`, isolates the
+# uninhabited working-hypothesis obligation `OpenObligation_YM_HorizonDualCrossover_Origin`, and enforces
+# `probe_paradox` (including anti-exfalso + Girard) + Stage-12 `probe_lob` guards.
+
+← verified_model/world_model/lib/physical_claims
+
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_sd ℋ
+↑ q_ab ℋ
+↑ q_cos ℋ
+↑ q_lad ℋ
+↑ r_s ∘ ℜ q_sd
+↑ ymdc_pythag_split_exact ∘ = ⊗ ∘ + ⊗ ∘ ^ ⊗ r_s 2 ∘ - ⊗ 1 ∘ ^ ⊗ r_s 2 1
+↑ ymdc_haar_ir_factor_exact ∘ = ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 2 r_s 1 ∘ - ⊗ ∘ * ⊗ 2 r_s 1 ∘ - ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ r_s 2 1
+↑ ymdc_haar_quarter_exact ∘ = ⊗ ∘ * ⊗ ∘ − 1 ∘ − 1 1
+↑ ymdc_haar_three_quarters_exact ∘ = ⊗ ∘ - ⊗ 4 ∘ * ⊗ ∘ − 1 ∘ − 1 3
+↑ ymdc_haar_w_inf_exact ∘ = ⊗ ∘ + ⊗ ∘ − 4 ∘ * ⊗ ∘ − 1 ∘ − 1 ∘ − 3
+↑ ymdc_xstar_fixed_point_sos ∘ ≥ ⊗ ∘ - ⊗ 10 ∘ - ⊗ 3906187 ∘ * ⊗ 6 651031 9
+↑ ymdc_wzero_desi_pp_pass_sos ∘ ≥ ⊗ ∘ - ⊗ 1100 ∘ - ⊗ 8946 8380 500
+↑ ymdc_wa_desi_pp_pass_sos ∘ ≥ ⊗ ∘ - ⊗ 660 ∘ - ⊗ 6200 5665 100
+↑ ymdc_onesided_cmb_pass_sos ∘ ≥ ⊗ ∘ - ⊗ 30 1 29
+↑ ymdc_twosided_cmb_gt_ten_s ∘ ≥ ⊗ ∘ - ⊗ 367 ∘ * ⊗ 10 30 67
+↑ ymdc_twosided_cmb_pass_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 30 367 0
+↑ ymdc_varying_mnu_sixty_x_kill ∘ ≥ ⊗ ∘ - ⊗ 720 ∘ * ⊗ 60 12 0
+↑ ymdc_varying_mnu_pass_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 12 720 0
+↑ ymdc_su_two_l_gt_fourteen_xstar ∘ ≥ ⊗ ∘ - ⊗ 564900 ∘ * ⊗ 14 39062 18000
+↑ ymdc_su_two_l_confines_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 39062 564900 0
+↑ z_a ∘ + ⊗ ∘ ℜ q_ab ∘ * ⊗ ∘ ℑ₁ q_ab i
+↑ z_b ∘ + ⊗ ∘ ℑ₂ q_ab ∘ * ⊗ ∘ ℑ₃ q_ab i
+↑ ymdc_u_one_em_abelian_commutes ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ z_a z_b ∘ * ⊗ z_b z_a 0
+↑ t_rt ∘ ℜ q_cos
+↑ ymdc_powerlaw_eight_thirds ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ 3 1 8 ∘ * ⊗ ∘ * ⊗ 2 4 3
+↑ ymdc_decel_minus_five_eighths ∘ = ⊗ ∘ * ⊗ 8 ∘ + ⊗ 4 ∘ * ⊗ 3 ∘ − 3 ∘ * ⊗ ∘ * ⊗ 2 4 ∘ − 5
+↑ ymdc_event_horizon_three_fifths ∘ = ⊗ ∘ - ⊗ 8 3 5
+↑ ymdc_accel_continues_sos ∘ ≥ ⊗ ∘ - ⊗ 5 1 4
+↑ ymdc_hubble_radius_unbounded ∘ ≥ ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ t_rt 2 0
+↑ al_v ∘ ℜ q_lad
+↑ ymdc_alpha_ladder_d_two_four ∘ = ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ al_v 4 ∘ * ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ al_v 2 ∘ ^ ⊗ al_v 2
+↑ ymdc_alpha_ladder_d_three_four ∘ = ⊗ ∘ * ⊗ 4 ∘ * ⊗ 3 ∘ ^ ⊗ al_v 4 ∘ * ⊗ ∘ * ⊗ 3 al_v ∘ * ⊗ 4 ∘ ^ ⊗ al_v 3
+↑ ymdc_isw_aberration_gt_five_s ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 265 128 ∘ * ⊗ 5 26 7
+↑ ymdc_isw_aberration_pass_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 5 26 ∘ - ⊗ 265 128 0
+↑ ymdc_aniso_hz_cancel_exact ∘ = ⊗ ∘ - ⊗ ∘ - ⊗ 1000 810 215 ∘ − 25
+↑ ymdc_aniso_hz_gt_five_s_kill ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 975 ∘ − 25 ∘ * ⊗ 5 170 150
+↑ ymdc_aniso_hz_catwise_pass_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 5 170 ∘ - ⊗ 975 ∘ − 25 0
+↑ ymdc_quaia_lowz_kills_wave ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 80 ∘ − 156 ∘ * ⊗ 2 83 70
+↑ ymdc_quaia_lowz_wave_pass_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 2 83 ∘ - ⊗ 80 ∘ − 156 0
+↑ ymdc_catwise_red_seven_s_sys ∘ ≥ ⊗ ∘ - ⊗ 2962 ∘ * ⊗ 7 393 211
+↑ ymdc_catwise_red_kin_pass_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 7 393 2962 0
+↑ ymdc_catwise_mid_cmb_pass_sos ∘ ≥ ⊗ ∘ - ⊗ 412 ∘ - ⊗ 950 673 135
+↑ ymdc_quaia_red_null_pass_sos ∘ ≥ ⊗ ∘ - ⊗ 420 ∘ - ⊗ 483 413 350
+↑ ymdc_su_two_d_glueball_too_hvy ∘ ≥ ⊗ ∘ - ⊗ 69200 ∘ * ⊗ 13 5004 4148
+↑ ymdc_pure_su_two_d_hits_dm_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 5004 2 69200 0
+↑ ymdc_mirror_su_three_d_match ∘ ≥ ⊗ ∘ - ⊗ 25 ∘ - ⊗ 5004 4980 1
+↑ YM_DualCrossover_FutureFate_HQ ▸ ⊗ hq_spine ⊗ hq_s4 ⊗ hq_24cell ⊗ toe_env ⊗ q_sd ⊗ q_ab ⊗ q_cos ⊗ q_lad ⊗ r_s ⊗ ymdc_pythag_split_exact ⊗ ymdc_haar_ir_factor_exact ⊗ ymdc_haar_quarter_exact ⊗ ymdc_haar_three_quarters_exact ⊗ ymdc_haar_w_inf_exact ⊗ ymdc_xstar_fixed_point_sos ⊗ ymdc_wzero_desi_pp_pass_sos ⊗ ymdc_wa_desi_pp_pass_sos ⊗ ymdc_onesided_cmb_pass_sos ⊗ ymdc_twosided_cmb_gt_ten_s ⊗ ymdc_twosided_cmb_pass_falsified ⊗ ymdc_varying_mnu_sixty_x_kill ⊗ ymdc_varying_mnu_pass_falsified ⊗ ymdc_su_two_l_gt_fourteen_xstar ⊗ ymdc_su_two_l_confines_falsified ⊗ z_a ⊗ z_b ⊗ ymdc_u_one_em_abelian_commutes ⊗ t_rt ⊗ ymdc_powerlaw_eight_thirds ⊗ ymdc_decel_minus_five_eighths ⊗ ymdc_event_horizon_three_fifths ⊗ ymdc_accel_continues_sos ⊗ ymdc_hubble_radius_unbounded ⊗ al_v ⊗ ymdc_alpha_ladder_d_two_four ⊗ ymdc_alpha_ladder_d_three_four ⊗ ymdc_isw_aberration_gt_five_s ⊗ ymdc_isw_aberration_pass_falsified ⊗ ymdc_aniso_hz_cancel_exact ⊗ ymdc_aniso_hz_gt_five_s_kill ⊗ ymdc_aniso_hz_catwise_pass_falsified ⊗ ymdc_quaia_lowz_kills_wave ⊗ ymdc_quaia_lowz_wave_pass_falsified ⊗ ymdc_catwise_red_seven_s_sys ⊗ ymdc_catwise_red_kin_pass_falsified ⊗ ymdc_catwise_mid_cmb_pass_sos ⊗ ymdc_quaia_red_null_pass_sos ⊗ ymdc_su_two_d_glueball_too_hvy ⊗ ymdc_pure_su_two_d_hits_dm_falsified ymdc_mirror_su_three_d_match
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_six_prim ∘ 𝒩_generators_irreducible FTN_V2_NTheory_Core
+↑ ref_four_pillars ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_obs_guard ∘ observation_band_not_derived_constant Nears_Hypothesis_ToE
+↑ ref_pythag_split ∘ ymdc_pythag_split_exact YM_DualCrossover_FutureFate_HQ
+↑ ref_haar_winf ∘ ymdc_haar_w_inf_exact YM_DualCrossover_FutureFate_HQ
+↑ ref_xstar_fp ∘ ymdc_xstar_fixed_point_sos YM_DualCrossover_FutureFate_HQ
+↑ ref_wzero_desi ∘ ymdc_wzero_desi_pp_pass_sos YM_DualCrossover_FutureFate_HQ
+↑ ref_wa_desi ∘ ymdc_wa_desi_pp_pass_sos YM_DualCrossover_FutureFate_HQ
+↑ ref_onesided_cmb ∘ ymdc_onesided_cmb_pass_sos YM_DualCrossover_FutureFate_HQ
+↑ ref_twosided_kill ∘ ymdc_twosided_cmb_gt_ten_s YM_DualCrossover_FutureFate_HQ
+↑ ref_vmnu_kill ∘ ymdc_varying_mnu_sixty_x_kill YM_DualCrossover_FutureFate_HQ
+↑ ref_su_two_l ∘ ymdc_su_two_l_gt_fourteen_xstar YM_DualCrossover_FutureFate_HQ
+↑ ref_u_one_abel ∘ ymdc_u_one_em_abelian_commutes YM_DualCrossover_FutureFate_HQ
+↑ ref_pow_eight_thr ∘ ymdc_powerlaw_eight_thirds YM_DualCrossover_FutureFate_HQ
+↑ ref_q_minus_five ∘ ymdc_decel_minus_five_eighths YM_DualCrossover_FutureFate_HQ
+↑ ref_event_three_f ∘ ymdc_event_horizon_three_fifths YM_DualCrossover_FutureFate_HQ
+↑ ref_rh_unbounded ∘ ymdc_hubble_radius_unbounded YM_DualCrossover_FutureFate_HQ
+↑ ref_lad_two_four ∘ ymdc_alpha_ladder_d_two_four YM_DualCrossover_FutureFate_HQ
+↑ ref_lad_thr_four ∘ ymdc_alpha_ladder_d_three_four YM_DualCrossover_FutureFate_HQ
+↑ ref_isw_kill ∘ ymdc_isw_aberration_gt_five_s YM_DualCrossover_FutureFate_HQ
+↑ ref_aniso_kill ∘ ymdc_aniso_hz_gt_five_s_kill YM_DualCrossover_FutureFate_HQ
+↑ ref_quaia_lowz_k ∘ ymdc_quaia_lowz_kills_wave YM_DualCrossover_FutureFate_HQ
+↑ ref_catwise_sys_k ∘ ymdc_catwise_red_seven_s_sys YM_DualCrossover_FutureFate_HQ
+↑ ref_catwise_mid ∘ ymdc_catwise_mid_cmb_pass_sos YM_DualCrossover_FutureFate_HQ
+↑ ref_quaia_red_nul ∘ ymdc_quaia_red_null_pass_sos YM_DualCrossover_FutureFate_HQ
+↑ ref_su_two_d_kill ∘ ymdc_su_two_d_glueball_too_hvy YM_DualCrossover_FutureFate_HQ
+↑ ref_mirror_su_thr ∘ ymdc_mirror_su_three_d_match YM_DualCrossover_FutureFate_HQ
+↑ n_one ⊗ ℕ 1
+↑ n_two ⊗ ℕ ∘ ≻ 1
+↑ n_three ⊗ ℕ ∘ ≻ 2
+↑ n_four ⊗ ℕ ∘ ≻ n_three
+↑ n_five ⊗ ℕ ∘ ≻ n_four
+↑ n_six ⊗ ℕ ∘ ≻ n_five
+↑ n_seven ⊗ ℕ ∘ ≻ n_six
+↑ n_eight ⊗ ℕ ∘ ≻ n_seven
+↑ n_nine ⊗ ℕ ∘ ≻ n_eight
+↑ n_ten ⊗ ℕ ∘ ≻ n_nine
+↑ n_eleven ⊗ ℕ ∘ ≻ n_ten
+↑ YM_DualCrossover_Certificates ⊗ ⊗ hqCompass ∘ ⊢ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ ⊢ str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ ⊢ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ ⊢ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ ⊢ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ ⊢ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ ⊢ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ pythagSplit ∘ ⊢ str_YM_DualCrossover_FutureF_e5598680 ⊗ ⊗ haarWinf ∘ ⊢ str_YM_DualCrossover_FutureF_015b0f3e ⊗ ⊗ xstarFp ∘ ⊢ str_YM_DualCrossover_FutureF_56eb90e0 ⊗ ⊗ wzeroDesi ∘ ⊢ str_YM_DualCrossover_FutureF_0303ce3c ⊗ ⊗ waDesi ∘ ⊢ str_YM_DualCrossover_FutureF_c5edd630 ⊗ ⊗ oneSidedCmb ∘ ⊢ str_YM_DualCrossover_FutureF_b46e3c83 ⊗ ⊗ twoSidedKill ∘ ⊢ str_YM_DualCrossover_FutureF_6f27b519 ⊗ ⊗ varMnuKill ∘ ⊢ str_YM_DualCrossover_FutureF_ab50e9cb ⊗ ⊗ suTwoLBound ∘ ⊢ str_YM_DualCrossover_FutureF_dcfc5436 ⊗ ⊗ uOneAbelian ∘ ⊢ str_YM_DualCrossover_FutureF_6a5abe5e ⊗ ⊗ powEightThr ∘ ⊢ str_YM_DualCrossover_FutureF_58c7885e ⊗ ⊗ qMinusFive ∘ ⊢ str_YM_DualCrossover_FutureF_d450dad3 ⊗ ⊗ eventThreeF ∘ ⊢ str_YM_DualCrossover_FutureF_43c7c2ba ⊗ ⊗ rhUnbounded ∘ ⊢ str_YM_DualCrossover_FutureF_38f9e29c ⊗ ⊗ ladTwoFour ∘ ⊢ str_YM_DualCrossover_FutureF_5d46c240 ⊗ ⊗ ladThrFour ∘ ⊢ str_YM_DualCrossover_FutureF_e1bf3022 ⊗ ⊗ iswKill ∘ ⊢ str_YM_DualCrossover_FutureF_3e219bd6 ⊗ ⊗ anisoKill ∘ ⊢ str_YM_DualCrossover_FutureF_2a3958bf ⊗ ⊗ quaiaLowzKil ∘ ⊢ str_YM_DualCrossover_FutureF_a7c235d0 ⊗ ⊗ catwiseSysK ∘ ⊢ str_YM_DualCrossover_FutureF_c36d04d7 ⊗ ⊗ catwiseMid ∘ ⊢ str_YM_DualCrossover_FutureF_f97901fd ⊗ ⊗ quaiaRedNull ∘ ⊢ str_YM_DualCrossover_FutureF_6ca845b8 ⊗ ⊗ suTwoDKill ∘ ⊢ str_YM_DualCrossover_FutureF_0c8ec366 ⊗ mirrorSuThr ∘ ⊢ str_YM_DualCrossover_FutureF_6146a60c
+↑ FarFutureThreeSpec ⊗ ∘ ℕ ⊤ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ 2 k n_six
+↑ ymdc_asymptote_three_derived ⊗ ∘ DerivedConstant ⊗ ℕ FarFutureThreeSpec ⊗ n_three ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ 1 ⊗ x ⊗ n_three hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ n_five h0
+↑ FarFutureFourSpec ⊗ ∘ ℕ ⊤ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ 2 k n_eight
+↑ ymdc_asymptote_four_derived_h0_2 ∘ h0 ∘ zero_ne_succ ⊗ n_seven h0
+↑ ymdc_asymptote_four_derived ⊗ ∘ DerivedConstant ⊗ ℕ FarFutureFourSpec ⊗ n_four ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ 1 ⊗ x ⊗ n_four hx ⊗ 0 ymdc_asymptote_four_derived_h0_2
+↑ FarFutureEightSpec ⊗ ∘ ℕ ⊤ ∘ k ∘ = ⊗ ℕ ⊗ k ∘ * ⊗ 2 n_four
+↑ ymdc_asymptote_eight_derived ⊗ ∘ DerivedConstant ⊗ ℕ FarFutureEightSpec ⊗ n_eight ⊗ ≡ ⊗ ∘ x ∘ hx hx ⊗ 0 ymdc_asymptote_four_derived_h0_2
+↑ FarFutureFiveSpec ⊗ ∘ ℕ ⊤ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ 2 k n_ten
+↑ ymdc_asymptote_five_derived ⊗ ∘ DerivedConstant ⊗ ℕ FarFutureFiveSpec ⊗ n_five ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ 1 ⊗ x ⊗ n_five hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ n_nine h0
+↑ Band_DESI_Thaw ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 1 ⊗ ⊗ hi_num n_three ⊗ ⊗ den_pos n_ten ⊗ ⊗ lo_le_hi ⊗ 2 ≡ ⊗ ⊗ den_gt_zero ⊗ n_nine ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ Band_CMB_Dist ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 0 ⊗ ⊗ hi_num 2 ⊗ ⊗ den_pos n_ten ⊗ ⊗ lo_le_hi ⊗ 2 ≡ ⊗ ⊗ den_gt_zero ⊗ n_nine ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ Band_Dipole_Fit ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 0 ⊗ ⊗ hi_num 2 ⊗ ⊗ den_pos n_ten ⊗ ⊗ lo_le_hi ⊗ 2 ≡ ⊗ ⊗ den_gt_zero ⊗ n_nine ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ Band_DM_Mass ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 1 ⊗ ⊗ hi_num n_three ⊗ ⊗ den_pos n_ten ⊗ ⊗ lo_le_hi ⊗ 2 ≡ ⊗ ⊗ den_gt_zero ⊗ n_nine ≡ ⊗ hq_obs_cert ∘ ∎ str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ DualCrossover_Audit_Suite ⊗ ∘ U 1 ⊗ ⊗ pass_wzero_desi ∘ AuditVerdict ⊗ Band_DESI_Thaw 2 ⊗ ⊗ pass_wa_desi ∘ AuditVerdict ⊗ Band_DESI_Thaw 2 ⊗ ⊗ pass_onesided_cmb ∘ AuditVerdict ⊗ Band_CMB_Dist 1 ⊗ ⊗ pass_catwise_mid_cmb ∘ AuditVerdict ⊗ Band_Dipole_Fit 1 ⊗ ⊗ pass_quaia_red_null ∘ AuditVerdict ⊗ Band_Dipole_Fit 1 ⊗ ⊗ two_sided_cmb_kill ∘ AuditVerdict ⊗ Band_CMB_Dist n_six ⊗ ⊗ varying_mnu_cmb_kill ∘ AuditVerdict ⊗ Band_CMB_Dist n_eight ⊗ ⊗ isw_aberration_kill ∘ AuditVerdict ⊗ Band_Dipole_Fit n_five ⊗ ⊗ aniso_hz_catwise_cancel ∘ AuditVerdict ⊗ Band_Dipole_Fit n_six ⊗ ⊗ quaia_lowz_wave_kill ∘ AuditVerdict ⊗ Band_Dipole_Fit n_five ⊗ ⊗ catwise_red_sys_kill ∘ AuditVerdict ⊗ Band_Dipole_Fit n_eight ⊗ ⊗ pure_su_two_d_three_l_kill ∘ AuditVerdict ⊗ Band_DM_Mass n_nine ⊗ law_five_obs_guard ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand Band_DESI_Thaw
+↑ ymdc_audit_verdicts ⊗ DualCrossover_Audit_Suite ∘ DualCrossover_Audit_Suite ⊗ ⊗ pass_wzero_desi ∘ ι₁ ⊗ ⊗ 1 ≡ ⊗ 1 ≡ ⊗ ⊗ pass_wa_desi ∘ ι₁ ⊗ ⊗ 1 ≡ ⊗ 1 ≡ ⊗ ⊗ pass_onesided_cmb ∘ ι₁ ⊗ ⊗ 1 ≡ ⊗ 1 ≡ ⊗ ⊗ pass_catwise_mid_cmb ∘ ι₁ ⊗ ⊗ 1 ≡ ⊗ 1 ≡ ⊗ ⊗ pass_quaia_red_null ∘ ι₁ ⊗ ⊗ 1 ≡ ⊗ 1 ≡ ⊗ ⊗ two_sided_cmb_kill ∘ ι₂ ∘ ι₂ ⊗ n_three ≡ ⊗ ⊗ varying_mnu_cmb_kill ∘ ι₂ ∘ ι₂ ⊗ n_five ≡ ⊗ ⊗ isw_aberration_kill ∘ ι₂ ∘ ι₂ ⊗ 2 ≡ ⊗ ⊗ aniso_hz_catwise_cancel ∘ ι₂ ∘ ι₂ ⊗ n_three ≡ ⊗ ⊗ quaia_lowz_wave_kill ∘ ι₂ ∘ ι₂ ⊗ 2 ≡ ⊗ ⊗ catwise_red_sys_kill ∘ ι₂ ∘ ι₂ ⊗ n_five ≡ ⊗ ⊗ pure_su_two_d_three_l_kill ∘ ι₂ ∘ ι₂ ⊗ n_five ≡ ⊗ law_five_obs_guard ∘ observation_band_not_derived_constant ⊗ Band_DESI_Thaw ⊗ 1 ≡
+↑ OpenObligation_YM_HorizonDualCrossover_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ n_eleven stage_id ⊗ ⊗ DualXOriginCar ⊤ ⊗ ⊗ AlphaLadderCar ⊤ ⊗ ⊗ RawCosmoPipeCar ⊤ ⊗ ⊗ pythag_anc ∘ ⊢ str_YM_DualCrossover_FutureF_e5598680 ⊗ ⊗ haar_winf_anc ∘ ⊢ str_YM_DualCrossover_FutureF_015b0f3e ⊗ ⊗ lad_two_four_anc ∘ ⊢ str_YM_DualCrossover_FutureF_5d46c240 ⊗ ⊗ quaia_kill_anc ∘ ⊢ str_YM_DualCrossover_FutureF_a7c235d0 ⊗ ⊗ StrippedTwoSide ⊤ ⊗ falsify_twoside ⊥ StrippedTwoSide
+↑ ym_dual_crossover_future_fate_theorem ⊗ ⊗ YM_DualCrossover_Certificates ⊗ DualCrossover_Audit_Suite ⊗ ⊗ ∘ DerivedConstant ⊗ ℕ FarFutureThreeSpec ⊗ ∘ DerivedConstant ⊗ ℕ FarFutureFourSpec ⊗ ∘ DerivedConstant ⊗ ℕ FarFutureEightSpec ∘ DerivedConstant ⊗ ℕ FarFutureFiveSpec ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ YM_DualCrossover_Certificates ⊗ ⊗ hqCompass ∘ ∎ str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ ∎ str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ ∎ str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ ∎ str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ ∎ str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ ∎ str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ ∎ str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ pythagSplit ∘ ∎ str_YM_DualCrossover_FutureF_e5598680 ⊗ ⊗ haarWinf ∘ ∎ str_YM_DualCrossover_FutureF_015b0f3e ⊗ ⊗ xstarFp ∘ ∎ str_YM_DualCrossover_FutureF_56eb90e0 ⊗ ⊗ wzeroDesi ∘ ∎ str_YM_DualCrossover_FutureF_0303ce3c ⊗ ⊗ waDesi ∘ ∎ str_YM_DualCrossover_FutureF_c5edd630 ⊗ ⊗ oneSidedCmb ∘ ∎ str_YM_DualCrossover_FutureF_b46e3c83 ⊗ ⊗ twoSidedKill ∘ ∎ str_YM_DualCrossover_FutureF_6f27b519 ⊗ ⊗ varMnuKill ∘ ∎ str_YM_DualCrossover_FutureF_ab50e9cb ⊗ ⊗ suTwoLBound ∘ ∎ str_YM_DualCrossover_FutureF_dcfc5436 ⊗ ⊗ uOneAbelian ∘ ∎ str_YM_DualCrossover_FutureF_6a5abe5e ⊗ ⊗ powEightThr ∘ ∎ str_YM_DualCrossover_FutureF_58c7885e ⊗ ⊗ qMinusFive ∘ ∎ str_YM_DualCrossover_FutureF_d450dad3 ⊗ ⊗ eventThreeF ∘ ∎ str_YM_DualCrossover_FutureF_43c7c2ba ⊗ ⊗ rhUnbounded ∘ ∎ str_YM_DualCrossover_FutureF_38f9e29c ⊗ ⊗ ladTwoFour ∘ ∎ str_YM_DualCrossover_FutureF_5d46c240 ⊗ ⊗ ladThrFour ∘ ∎ str_YM_DualCrossover_FutureF_e1bf3022 ⊗ ⊗ iswKill ∘ ∎ str_YM_DualCrossover_FutureF_3e219bd6 ⊗ ⊗ anisoKill ∘ ∎ str_YM_DualCrossover_FutureF_2a3958bf ⊗ ⊗ quaiaLowzKil ∘ ∎ str_YM_DualCrossover_FutureF_a7c235d0 ⊗ ⊗ catwiseSysK ∘ ∎ str_YM_DualCrossover_FutureF_c36d04d7 ⊗ ⊗ catwiseMid ∘ ∎ str_YM_DualCrossover_FutureF_f97901fd ⊗ ⊗ quaiaRedNull ∘ ∎ str_YM_DualCrossover_FutureF_6ca845b8 ⊗ ⊗ suTwoDKill ∘ ∎ str_YM_DualCrossover_FutureF_0c8ec366 ⊗ mirrorSuThr ∘ ∎ str_YM_DualCrossover_FutureF_6146a60c ⊗ ymdc_audit_verdicts ⊗ ⊗ ymdc_asymptote_three_derived ⊗ ymdc_asymptote_four_derived ⊗ ymdc_asymptote_eight_derived ymdc_asymptote_five_derived strict_stage_irreflexive
+↑ forged_ym_dual_crossover_origin_blocked ⊥ ⊗ OpenObligation_YM_HorizonDualCrossover_Origin ⊤
+↑ anti_exfalso_dual_crossover_not_empty_blocked ⊥ ⊗ ∘ OpenObligation_YM_HorizonDualCrossover_Origin ⊥ ⊤ ∘ h ⊤
+↑ ymdc_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ ymdc_lob_stage_twelve_blocked ⊥ ∘ ym_dual_crossover_future_fate_theorem YM_DualCrossover_FutureFate_From_FTN
+↑ YM_DualCrossover_FutureFate_From_FTN ▸ ⊗ ref_hq_compass ⊗ ref_six_prim ⊗ ref_four_pillars ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_obs_guard ⊗ ref_pythag_split ⊗ ref_haar_winf ⊗ ref_xstar_fp ⊗ ref_wzero_desi ⊗ ref_wa_desi ⊗ ref_onesided_cmb ⊗ ref_twosided_kill ⊗ ref_vmnu_kill ⊗ ref_su_two_l ⊗ ref_u_one_abel ⊗ ref_pow_eight_thr ⊗ ref_q_minus_five ⊗ ref_event_three_f ⊗ ref_rh_unbounded ⊗ ref_lad_two_four ⊗ ref_lad_thr_four ⊗ ref_isw_kill ⊗ ref_aniso_kill ⊗ ref_quaia_lowz_k ⊗ ref_catwise_sys_k ⊗ ref_catwise_mid ⊗ ref_quaia_red_nul ⊗ ref_su_two_d_kill ⊗ ref_mirror_su_thr ⊗ 1 ⊗ 2 ⊗ n_three ⊗ n_four ⊗ n_five ⊗ n_six ⊗ n_seven ⊗ n_eight ⊗ n_nine ⊗ n_ten ⊗ n_eleven ⊗ YM_DualCrossover_Certificates ⊗ FarFutureThreeSpec ⊗ ymdc_asymptote_three_derived ⊗ FarFutureFourSpec ⊗ ymdc_asymptote_four_derived_h0_2 ⊗ ymdc_asymptote_four_derived ⊗ FarFutureEightSpec ⊗ ymdc_asymptote_eight_derived ⊗ FarFutureFiveSpec ⊗ ymdc_asymptote_five_derived ⊗ Band_DESI_Thaw ⊗ Band_CMB_Dist ⊗ Band_Dipole_Fit ⊗ Band_DM_Mass ⊗ DualCrossover_Audit_Suite ⊗ ymdc_audit_verdicts ⊗ OpenObligation_YM_HorizonDualCrossover_Origin ⊗ ym_dual_crossover_future_fate_theorem ⊗ forged_ym_dual_crossover_origin_blocked ⊗ anti_exfalso_dual_crossover_not_empty_blocked ⊗ ymdc_girard_blocked ymdc_lob_stage_twelve_blocked

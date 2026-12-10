@@ -1,0 +1,4 @@
+← compiler/clients/HATEOAS
+
+↑ client_contact ⊗ ∘ Chart ∘ Sample ∘ Sample Jet lift_contact
+↑ client_gesture ⊗ ∘ Jet ∘ Jet Jet compose_frames

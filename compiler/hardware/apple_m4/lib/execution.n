@@ -1,0 +1,4 @@
+← compiler/hardware/apple_m4/lib/market
+← compiler/hardware/apple_m4/APPLE_M4
+
+↑ m4_execution ⊗ ExecutionUnit ∘ ExecutionUnit ⊗ ⊗ encode encode_block ⊗ ⊗ decode decode_block ⊗ ⊗ execute run_block ⊗ ⊗ backward pull_response ⊗ ⊗ loop_code fuel_loop_code ⊗ frame run_frame
