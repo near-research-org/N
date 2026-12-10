@@ -1,9 +1,9 @@
 # Stage-0 Bend 2 bootstrap CLI for N (`check`, `eval`, `stage1`).
 import Base
-import ./lib/math/bigint.bend as Big
-import ./lib/io/files.bend as Fs
-import ./lib/core/control.bend as Ctrl
-import ./lib/bytes/rope.bend as Rope
+import ./stdlib/math/bigint.bend as Big
+import ./stdlib/io/files.bend as Fs
+import ./stdlib/core/control.bend as Ctrl
+import ./stdlib/bytes/rope.bend as Rope
 import ./src/parser/ast.bend as Ast
 import ./src/runtime/eval.bend as Eval
 import ./src/verifier/nbe.bend as Nbe
