@@ -118,17 +118,17 @@
 ↑ ArenaRange ⊗ ⊗ base ℤ ⊗ ⊗ extent ℤ ⊗ ⊗ offset ℤ ⊗ count ℤ
 ↑ within_fn_1 ∘ _ 𝔹
 ↑ within_fn_5 ∘ _ ✗
-↑ within ⊗ ∘ ℤ ∘ ℤ ∘ ℤ 𝔹 ∘ start ∘ length ∘ limit ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ i64_lt ⊗ start 0 ⊗ ✗ ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ i64_lt ⊗ length 0 ⊗ ✗ ∘ sum_ind ⊗ within_fn_1 ⊗ ∘ i64_add_checked ⊗ start length ⊗ ∘ end ∘ i64_le ⊗ end limit within_fn_5
+↑ within ⊗ ∘ ℤ ∘ ℤ ∘ ℤ 𝔹 ∘ start ∘ length ∘ limit ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ < ⊗ start 0 ⊗ ✗ ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ < ⊗ length 0 ⊗ ✗ ∘ sum_ind ⊗ within_fn_1 ⊗ ∘ i64_add_checked ⊗ start length ⊗ ∘ end ∘ ≤ ⊗ end limit within_fn_5
 ↑ mapped_base_fn_1 ∘ _ ∘ Result ⊗ ℤ ⊤
 ↑ mapped_base ⊗ ∘ ArenaRange ∘ Result ⊗ ℤ ⊤ ∘ r ∘ bool_ind ⊗ mapped_base_fn_1 ⊗ ∘ within ⊗ ∘ base r ⊗ ∘ extent r unified_bytes ⊗ ∘ bool_ind ⊗ mapped_base_fn_1 ⊗ ∘ within ⊗ ∘ offset r ⊗ ∘ count r ∘ extent r ⊗ ∘ i64_add_checked ⊗ ∘ base r ∘ offset r ∘ ι₂ ⊤ ∘ ι₂ ⊤
 ↑ FabricByte ∘ 𝔹 ∘ 𝔹 ∘ 𝔹 𝔹
 ↑ Fabric ∘ ℤ FabricByte
 ↑ load_byte_fn_1 ∘ _ ∘ Result ⊗ FabricByte ⊤
 ↑ load_byte_fn_4 ∘ _ ∘ ι₂ ⊤
-↑ load_byte ⊗ ∘ Fabric ∘ Supplier ∘ ArenaRange ∘ Result ⊗ FabricByte ⊤ ∘ mem ∘ _ ∘ r ∘ bool_ind ⊗ load_byte_fn_1 ⊗ ∘ i64_eq ⊗ ∘ count r ∘ nat_to_i64 tick ⊗ ∘ sum_ind ⊗ load_byte_fn_1 ⊗ ∘ mapped_base r ⊗ ∘ a ∘ ι₁ ∘ mem a load_byte_fn_4 ∘ ι₂ ⊤
+↑ load_byte ⊗ ∘ Fabric ∘ Supplier ∘ ArenaRange ∘ Result ⊗ FabricByte ⊤ ∘ mem ∘ _ ∘ r ∘ bool_ind ⊗ load_byte_fn_1 ⊗ ∘ = ⊗ ∘ count r ∘ nat_to_i64 tick ⊗ ∘ sum_ind ⊗ load_byte_fn_1 ⊗ ∘ mapped_base r ⊗ ∘ a ∘ ι₁ ∘ mem a load_byte_fn_4 ∘ ι₂ ⊤
 ↑ store_byte_fn_1 ∘ _ ∘ Result ⊗ Fabric ⊤
 ↑ store_byte_fn_3 ∘ _ FabricByte
-↑ store_byte ⊗ ∘ Fabric ∘ Supplier ∘ ArenaRange ∘ FabricByte ∘ Result ⊗ Fabric ⊤ ∘ mem ∘ _ ∘ r ∘ v ∘ bool_ind ⊗ store_byte_fn_1 ⊗ ∘ i64_eq ⊗ ∘ count r ∘ nat_to_i64 tick ⊗ ∘ sum_ind ⊗ store_byte_fn_1 ⊗ ∘ mapped_base r ⊗ ∘ a ∘ ι₁ ∘ b ∘ bool_ind ⊗ store_byte_fn_3 ⊗ ∘ i64_eq ⊗ a b ⊗ v ∘ mem b load_byte_fn_4 ∘ ι₂ ⊤
+↑ store_byte ⊗ ∘ Fabric ∘ Supplier ∘ ArenaRange ∘ FabricByte ∘ Result ⊗ Fabric ⊤ ∘ mem ∘ _ ∘ r ∘ v ∘ bool_ind ⊗ store_byte_fn_1 ⊗ ∘ = ⊗ ∘ count r ∘ nat_to_i64 tick ⊗ ∘ sum_ind ⊗ store_byte_fn_1 ⊗ ∘ mapped_base r ⊗ ∘ a ∘ ι₁ ∘ b ∘ bool_ind ⊗ store_byte_fn_3 ⊗ ∘ = ⊗ a b ⊗ v ∘ mem b load_byte_fn_4 ∘ ι₂ ⊤
 ↑ DurableState ⊗ ⊗ root ℕ ⊗ ⊗ frontier ℕ ⊗ phase ℕ
 ↑ append_frontier ⊗ ∘ DurableState ∘ ℕ DurableState ∘ s ∘ x ∘ DurableState ⊗ ⊗ root ∘ root s ⊗ ⊗ frontier x ⊗ phase 0
 ↑ stlr_step ⊗ ℕ 0
@@ -185,8 +185,8 @@
 ↑ integer_result_fn_1 ∘ _ ALUResult
 ↑ integer_result ⊗ ∘ ∘ Result ⊗ ℤ ⊤ ALUResult ∘ v ∘ sum_ind ⊗ integer_result_fn_1 ⊗ v ⊗ ∘ i ∘ ι₁ ∘ ι₁ i load_byte_fn_4
 ↑ bounded_fma ⊗ ∘ Registers ALUResult ∘ r ∘ ⊗ x ∘ f64_madd ⊗ ∘ x r ⊗ ∘ y r ∘ acc r ∘ ⊗ finite ∘ f64_eq ⊗ ∘ f64_sub ⊗ x x ∘ f64_from_i64 ∘ nat_to_i64 0 ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ and_bit ⊗ finite ∘ and_bit ⊗ ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ f64_lt ⊗ ∘ lower r x ⊗ ✓ ∘ f64_eq ⊗ ∘ lower r x ∘ bool_ind ⊗ within_fn_1 ⊗ ∘ f64_lt ⊗ x ∘ upper r ⊗ ✓ ∘ f64_eq ⊗ x ∘ upper r ⊗ ∘ ι₁ ∘ ι₂ x ∘ ι₂ ⊤
-↑ divisor_is_zero ⊗ ∘ Registers 𝔹 ∘ r ∘ i64_eq ⊗ ∘ rhs r ∘ nat_to_i64 0
-↑ division_overflows ⊗ ∘ Registers 𝔹 ∘ r ∘ and_bit ⊗ ∘ i64_eq ⊗ ∘ rhs r ∘ − 1 ∘ i64_eq ⊗ ∘ lhs r ∘ − 9223372036854775808
+↑ divisor_is_zero ⊗ ∘ Registers 𝔹 ∘ r ∘ = ⊗ ∘ rhs r ∘ nat_to_i64 0
+↑ division_overflows ⊗ ∘ Registers 𝔹 ∘ r ∘ and_bit ⊗ ∘ = ⊗ ∘ rhs r ∘ − 1 ∘ = ⊗ ∘ lhs r ∘ − 9223372036854775808
 ↑ checked_quotient ⊗ ∘ Registers ALUResult ∘ r ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ divisor_is_zero r ⊗ ∘ ι₂ ⊤ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ division_overflows r ⊗ ∘ ι₂ ⊤ ∘ integer_result ∘ i64_div_checked ⊗ ∘ lhs r ∘ rhs r
 ↑ source_alu ⊗ ∘ ArithmeticOp ∘ Registers ALUResult ∘ op ∘ r ∘ op_cases ⊗ ALUResult ⊗ ∘ integer_result ∘ i64_add_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ integer_result ∘ i64_sub_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ integer_result ∘ i64_mul_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ checked_quotient r ⊗ ∘ bounded_fma r ⊗ ∘ integer_result ∘ mapped_base ∘ arena r op
 ↑ simt_add ⊗ Nibble h0
@@ -226,8 +226,8 @@
 ↑ set_v ⊗ ∘ ∘ Result ⊗ ℤ ⊤ FlaggedResult ∘ result ∘ sum_ind ⊗ ∘ _ FlaggedResult ⊗ result ⊗ ∘ i ∘ FlaggedResult ⊗ ⊗ overflow ✗ ⊗ register i ∘ _ ∘ FlaggedResult ⊗ ⊗ overflow ✓ ⊗ register ∘ nat_to_i64 0
 ↑ branch_vs ⊗ ∘ FlaggedResult ALUResult ∘ pstate ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ overflow pstate ⊗ ∘ ι₂ ⊤ ∘ ι₁ ∘ ι₁ ∘ register pstate
 ↑ overflow_pullback ⊗ ∘ ⊗ v ∘ Result ⊗ ℤ ⊤ ∘ = ⊗ ALUResult ⊗ ∘ branch_vs ∘ set_v v ∘ integer_result v ∘ v ∘ sum_ind ⊗ ∘ result ∘ = ⊗ ALUResult ⊗ ∘ branch_vs ∘ set_v result ∘ integer_result result ⊗ v ⊗ reverse_comparison_fn_4 reverse_comparison_fn_4
-↑ machine_quotient ⊗ ∘ Registers ALUResult ∘ r ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ divisor_is_zero r ⊗ ∘ ι₂ ⊤ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ i64_eq ⊗ ∘ rhs r ∘ − 1 ⊗ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ i64_eq ⊗ ∘ lhs r ∘ − 9223372036854775808 ⊗ ∘ ι₂ ⊤ ∘ integer_result ∘ i64_div_checked ⊗ ∘ lhs r ∘ rhs r ∘ integer_result ∘ i64_div_checked ⊗ ∘ lhs r ∘ rhs r
-↑ guarded_division ⊗ ∘ ⊗ r Registers ∘ = ⊗ ALUResult ⊗ ∘ machine_quotient r ∘ checked_quotient r ∘ r ∘ ⊗ ok ∘ integer_result ∘ i64_div_checked ⊗ ∘ lhs r ∘ rhs r ∘ ⊗ min ∘ i64_eq ⊗ ∘ lhs r ∘ − 9223372036854775808 ∘ bool_ind ⊗ ∘ − ∘ = ⊗ ALUResult ⊗ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ divisor_is_zero r ⊗ ∘ ι₂ ⊤ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ − ⊗ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ min ⊗ ∘ ι₂ ⊤ ok ok ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ divisor_is_zero r ⊗ ∘ ι₂ ⊤ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ and_bit ⊗ − min ⊗ ∘ ι₂ ⊤ ok ⊗ ∘ i64_eq ⊗ ∘ rhs r ∘ − 1 ⊗ ≡ ≡
+↑ machine_quotient ⊗ ∘ Registers ALUResult ∘ r ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ divisor_is_zero r ⊗ ∘ ι₂ ⊤ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ = ⊗ ∘ rhs r ∘ − 1 ⊗ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ = ⊗ ∘ lhs r ∘ − 9223372036854775808 ⊗ ∘ ι₂ ⊤ ∘ integer_result ∘ i64_div_checked ⊗ ∘ lhs r ∘ rhs r ∘ integer_result ∘ i64_div_checked ⊗ ∘ lhs r ∘ rhs r
+↑ guarded_division ⊗ ∘ ⊗ r Registers ∘ = ⊗ ALUResult ⊗ ∘ machine_quotient r ∘ checked_quotient r ∘ r ∘ ⊗ ok ∘ integer_result ∘ i64_div_checked ⊗ ∘ lhs r ∘ rhs r ∘ ⊗ min ∘ = ⊗ ∘ lhs r ∘ − 9223372036854775808 ∘ bool_ind ⊗ ∘ − ∘ = ⊗ ALUResult ⊗ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ divisor_is_zero r ⊗ ∘ ι₂ ⊤ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ − ⊗ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ min ⊗ ∘ ι₂ ⊤ ok ok ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ divisor_is_zero r ⊗ ∘ ι₂ ⊤ ∘ bool_ind ⊗ integer_result_fn_1 ⊗ ∘ and_bit ⊗ − min ⊗ ∘ ι₂ ⊤ ok ⊗ ∘ = ⊗ ∘ rhs r ∘ − 1 ⊗ ≡ ≡
 ↑ machine_alu ⊗ ∘ ArithmeticOp ∘ Registers ALUResult ∘ op ∘ r ∘ op_cases ⊗ ALUResult ⊗ ∘ branch_vs ∘ set_v ∘ i64_add_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ branch_vs ∘ set_v ∘ i64_sub_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ branch_vs ∘ set_v ∘ i64_mul_checked ⊗ ∘ lhs r ∘ rhs r ⊗ ∘ machine_quotient r ⊗ ∘ bounded_fma r ⊗ ∘ integer_result ∘ mapped_base ∘ arena r op
 ↑ run_block ⊗ Interpret ∘ image ∘ inputs ∘ mask ∘ i ∘ active_result ⊗ ∘ mask i ∘ sum_ind ⊗ integer_result_fn_1 ⊗ ∘ decode_block image ⊗ ∘ op ∘ machine_alu ⊗ op ∘ inputs i load_byte_fn_4
 ↑ RoundTrip ⊗ ∘ Supplier ∘ ArithmeticOp ⊤ ∘ u ∘ op ∘ = ⊗ ∘ Result ⊗ ArithmeticOp ⊤ ⊗ ∘ decode_block ∘ encode_block ⊗ u op ∘ ι₁ op
@@ -263,7 +263,7 @@
 ↑ append_preserves_prefix ⊗ ∘ ⊗ a ArenaLog ∘ ⊗ x FabricByte ∘ ⊗ i ℕ ∘ ∘ NatLt ⊗ i ∘ length a ∘ = ⊗ FabricByte ⊗ ∘ ∘ cell ∘ append_byte ⊗ a x i ∘ ∘ cell a i ∘ a ∘ x ∘ i ∘ p ∘ ≅ ⊗ 𝔹 ⊗ FabricByte ⊗ ∘ b ∘ bool_ind ⊗ store_byte_fn_3 ⊗ b ⊗ ∘ ∘ cell a i x ⊗ ∘ lt_bool ⊗ i ∘ length a ⊗ ✓ p
 ↑ TensorHeap ⊗ Fabric Fabric
 ↑ TensorWrite ∘ TensorHeap ∘ 𝔹 ∘ ℤ ∘ FabricByte TensorHeap
-↑ put_address ⊗ ∘ Fabric ∘ ℤ ∘ FabricByte Fabric ∘ f ∘ a ∘ x ∘ i ∘ bool_ind ⊗ store_byte_fn_3 ⊗ ∘ i64_eq ⊗ a i ⊗ x ∘ f i
+↑ put_address ⊗ ∘ Fabric ∘ ℤ ∘ FabricByte Fabric ∘ f ∘ a ∘ x ∘ i ∘ bool_ind ⊗ store_byte_fn_3 ⊗ ∘ = ⊗ a i ⊗ x ∘ f i
 ↑ tensor_write ⊗ TensorWrite ∘ h ∘ left ∘ a ∘ x ∘ bool_ind ⊗ ∘ _ TensorHeap ⊗ left ⊗ ⊗ ∘ put_address ⊗ ∘ π₁ h ⊗ a x ∘ π₂ h ⊗ ∘ π₁ h ∘ put_address ⊗ ∘ π₂ h ⊗ a x
 ↑ Confluence ⊗ ∘ TensorWrite ⊤ ∘ write ∘ ⊗ h TensorHeap ∘ ⊗ a ℤ ∘ ⊗ b ℤ ∘ ⊗ x FabricByte ∘ ⊗ y FabricByte ∘ = ⊗ TensorHeap ⊗ ∘ write ⊗ ∘ write ⊗ h ⊗ ✓ ⊗ a x ⊗ ✗ ⊗ b y ∘ write ⊗ ∘ write ⊗ h ⊗ ✗ ⊗ b y ⊗ ✓ ⊗ a x
 ↑ disjoint_stores_confluent ⊗ ∘ Confluence tensor_write ∘ _ ∘ _ ∘ _ ∘ _ ∘ _ ≡
@@ -306,7 +306,7 @@
 ↑ board_product ⊗ ∘ Supplier HamiltonProduct64 ∘ u ∘ execute_hq_image ∘ lower_hq u
 ↑ every_product_lane ⊗ ∘ ⊗ u Supplier ∘ ⊗ s BinaryQuaternion ∘ ⊗ k BinaryQuaternion ∘ = ⊗ BinaryQuaternion ⊗ ∘ board_product ⊗ u ⊗ s k ∘ hamilton_binary64 ⊗ s k ∘ u ∘ s ∘ k ∘ ⊗ P ∘ v ∘ = ⊗ BinaryQuaternion ⊗ ∘ board_product ⊗ v ⊗ s k ∘ hamilton_binary64 ⊗ s k ∘ sum_ind ⊗ P ⊗ u ⊗ ∘ b ∘ bool_ind ⊗ ∘ f ∘ P ∘ ι₁ f ⊗ b ⊗ ≡ ≡ ∘ b ∘ bool_ind ⊗ op_induction_f_7 ⊗ b ⊗ ≡ ≡
 ↑ HQFabric ∘ ℤ BinaryQuaternion
-↑ hq_address ⊗ ∘ ArenaRange ∘ Result ⊗ ℤ ⊤ ∘ r ∘ bool_ind ⊗ mapped_base_fn_1 ⊗ ∘ i64_eq ⊗ ∘ count r 32 ⊗ ∘ mapped_base r ∘ ι₂ ⊤
+↑ hq_address ⊗ ∘ ArenaRange ∘ Result ⊗ ℤ ⊤ ∘ r ∘ bool_ind ⊗ mapped_base_fn_1 ⊗ ∘ = ⊗ ∘ count r 32 ⊗ ∘ mapped_base r ∘ ι₂ ⊤
 ↑ HQTask ∘ ⊕ ⊗ 𝔹 Float64
 ↑ hq_product_task ⊗ HQTask ∘ ι₁ ✓
 ↑ rsi_delta_task ⊗ HQTask ∘ ι₁ ✗

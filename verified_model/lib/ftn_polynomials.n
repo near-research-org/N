@@ -2,10 +2,10 @@
 
 ↑ Mono ∘ [] ℕ
 ↑ mono_le_bool_fn_5 ∘ _ 𝔹
-↑ mono_le_bool ⊗ ∘ Mono ∘ Mono 𝔹 ∘ list_rec ⊗ ℕ ⊗ ∘ Mono 𝔹 ⊗ ∘ _ ✓ ∘ a ∘ _ ∘ compare ∘ s ∘ ∘ nat_ind ⊗ ∘ k ∘ ∘ Seq ⊗ ℕ k 𝔹 ⊗ ∘ π₁ s ⊗ ∘ _ ✗ ∘ k ∘ _ ∘ v ∘ ⊗ b ∘ π₁ v ∘ bool_ind ⊗ mono_le_bool_fn_5 ⊗ ∘ nat_le_bool ⊗ a b ⊗ ∘ bool_ind ⊗ mono_le_bool_fn_5 ⊗ ∘ nat_le_bool ⊗ b a ⊗ ∘ compare ⊗ k ∘ π₂ v ✓ ✗ ∘ π₂ s
-↑ insert ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ∘ A 𝔹 ∘ A ∘ ∘ [] A ∘ [] A ∘ A ∘ ≤ ∘ x ∘ list_rec ⊗ A ⊗ ∘ [] A ⊗ ∘ :: ⊗ A ⊗ x ∘ ∅ A ∘ y ∘ ys ∘ ih ∘ bool_ind ⊗ ∘ _ ∘ [] A ⊗ ∘ ≤ ⊗ x y ⊗ ∘ :: ⊗ A ⊗ x ∘ :: ⊗ A ⊗ y ys ∘ :: ⊗ A ⊗ y ih
-↑ merge ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ∘ A 𝔹 ∘ ∘ [] A ∘ ∘ [] A ∘ [] A ∘ A ∘ ≤ ∘ xs ∘ ys ∘ list_rec ⊗ A ⊗ ∘ [] A ⊗ ys ⊗ ∘ x ∘ _ ∘ ih ∘ insert ⊗ A ⊗ ≤ ⊗ x ih xs
-↑ mono_mul ⊗ ∘ Mono ∘ Mono Mono ∘ merge ⊗ ℕ nat_le_bool
+↑ mono_le_bool ⊗ ∘ Mono ∘ Mono 𝔹 ∘ list_rec ⊗ ℕ ⊗ ∘ Mono 𝔹 ⊗ ∘ _ ✓ ∘ a ∘ _ ∘ compare ∘ s ∘ ∘ nat_ind ⊗ ∘ k ∘ ∘ Seq ⊗ ℕ k 𝔹 ⊗ ∘ π₁ s ⊗ ∘ _ ✗ ∘ k ∘ _ ∘ v ∘ ⊗ b ∘ π₁ v ∘ bool_ind ⊗ mono_le_bool_fn_5 ⊗ ∘ ≤ ⊗ a b ⊗ ∘ bool_ind ⊗ mono_le_bool_fn_5 ⊗ ∘ ≤ ⊗ b a ⊗ ∘ compare ⊗ k ∘ π₂ v ✓ ✗ ∘ π₂ s
+↑ poly_insert ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ∘ A 𝔹 ∘ A ∘ ∘ [] A ∘ [] A ∘ A ∘ ≤ ∘ x ∘ list_rec ⊗ A ⊗ ∘ [] A ⊗ ∘ :: ⊗ A ⊗ x ∘ ∅ A ∘ y ∘ ys ∘ ih ∘ bool_ind ⊗ ∘ _ ∘ [] A ⊗ ∘ ≤ ⊗ x y ⊗ ∘ :: ⊗ A ⊗ x ∘ :: ⊗ A ⊗ y ys ∘ :: ⊗ A ⊗ y ih
+↑ merge ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ∘ A 𝔹 ∘ ∘ [] A ∘ ∘ [] A ∘ [] A ∘ A ∘ ≤ ∘ xs ∘ ys ∘ list_rec ⊗ A ⊗ ∘ [] A ⊗ ys ⊗ ∘ x ∘ _ ∘ ih ∘ poly_insert ⊗ A ⊗ ≤ ⊗ x ih xs
+↑ mono_mul ⊗ ∘ Mono ∘ Mono Mono ∘ merge ⊗ ℕ ≤
 ↑ FTNTerm ⊗ Mono FTNHamilton
 ↑ FTNPolyHQ ∘ [] FTNTerm
 ↑ ftn_sort_mono ⊗ ∘ Mono Mono ∘ m ∘ mono_mul ⊗ m ∘ ∅ ℕ
