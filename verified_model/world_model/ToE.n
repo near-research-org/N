@@ -6,42 +6,56 @@
 # mixing angles on one side, and free gravitational and cosmological parameters
 # paired with model-dependent catalog post-processing on the other. Inside the
 # unique zero-axiom universe of Modified Hilbert's Second Problem, this proposal
-# derives gauge and flavor structure, particle ratios, gravitation, and
-# cosmological scaling with zero physical axioms and zero free parameters from
-# one causal evolution over (⊤_0, ⊥, ⊗, ∘, ↑, ▸) and four-dimensional Hamilton
-# quaternions (HQ, one time plus three spatial dimensions).
+# factors the world model into three ambient theories (standard_model, gravity,
+# cosmology) over the pure mathematical standard library and derives gauge and
+# flavor structure, particle ratios, gravitation, and cosmological scaling with
+# zero physical axioms and zero free parameters from one causal evolution over
+# (⊤_0, ⊥, ⊗, ∘, ↑, ▸) and four-dimensional Hamilton quaternions (HQ, one time
+# plus three spatial dimensions).
 #
 # At microscopic scales, the 24 Hurwitz units (2T), their 12 + 12
-# bosonic-fermionic split, and O(6) ∩ Sp(6, ℝ) = U(3) on polarized Im(HQ) pairs
-# (where non-commutation separates color from the three generations across ⊗)
-# yield third-integral charge quantization, 48 chiral Weyl fermions, and
+# bosonic-fermionic split (nᵇ = |2Tᵇ| = 12), and O(6) ∩ Sp(6, ℝ) = U(3) on the
+# 6 polarized Im(HQ) axes (ℑ₆, whose cardinality nᶠ = 6 simultaneously gives the
+# 6 quark flavors in QCD β₀ and matches the 6 spacetime 2-planes Λ² = △ ℍ₄)
+# yield third-integral charge quantization, nψ = 48 chiral Weyl fermions, and
 # leptoquark-free left-right unification SU(3)_c × SU(2)_L × SU(2)_R × U(1)_{B-L}
-# with bare sin²θ_W = 4/9, parity-enforced Hermitian Yukawas (θ_QCD = 0), and
-# critical Higgs stability at β_λ = 0. Across flavor, 2T tetrahedral geometry,
-# Im(HQ) equipartition, and two-loop QED at each lepton's Compton scale yield
-# the self-scale Koide mass relation, |V_{cb}| = 1/24, the unique three-zero
+# with bare sin²θ_W = 4/9, parity-enforced Hermitian Yukawas (θ̄ = 0 via the
+# Grothendieck cross-pair *⋈ cancellation on Im det Y), and critical Higgs
+# stability at β_λ = 0. Across flavor, 2T tetrahedral geometry, Im(HQ)
+# equipartition, and two-loop QED at each lepton's Compton scale yield the
+# self-scale Koide mass relation, |V_{cb}| = 1/24, the unique three-zero
 # Hermitian 2T dihedral CKM texture, maximal μ-τ PMNS reflection, and coupled
-# two-neutrino CSD(3) baryon asymmetry.
+# two-neutrino CSD(3) baryon asymmetry whose sphaleron conversion factor cₛ
+# compresses directly onto the dark-matter-to-baryon ratio Ωᶜ/Ωᵇ = 16/3.
 #
-# At macroscopic and strong-coupling scales, metric rigidity, contravariant Chu
-# horizon polarity inversion (⊥), and the compact S^3 quaternion-product
-# potential cot(θ) (Newtonian 1/(2r) plus an S^3 curvature shift requiring
-# global Λ compensation) yield transverse traceless spin-2 waves, dark-matter
-# density Ω_{DM} / Ω_b = 16/3, a^3 horizon-thawing dark energy w_a = -3(1 + w_0),
-# critical Higgs-inflation amplitude A_s = (3/4) α(0)^4, strong-coupling
-# SU(2) = S^3 Wilson and Hurwitz-vortex curvature bounds, and an algebraic
-# reduction of the 122-order hierarchy Λ l_P^2 to (m_p / M_P)^4.
+# At macroscopic and strong-coupling scales, metric rigidity (c = 1, η = 0),
+# contravariant Chu horizon polarity inversion (⊥), black-hole merger area
+# growth (ΔA > 0), and the compact S^3 quaternion-product potential cot(θ)
+# (Newtonian 1/(2r) plus an S^3 curvature shift requiring global Λ compensation)
+# yield transverse traceless spin-2 waves (hᵀᵀ), dark-matter density
+# Ωᶜ/Ωᵇ = 16/3 (with 3·16 = nψ = 48), a^3 horizon-thawing dark energy
+# wₐ = -3(1 + w_0), Jensen clumping floors (H₀≥), Starobinsky/Higgs inflation
+# over shifted e-folds Nₑ = N + 2 with tensor-to-scalar numerator rₜ = nᵇ/Nₑ²
+# equal to the 12 Standard Model gauge bosons (|𝒢ˢᴹ| = |2Tᵇ|), critical
+# amplitude Aₛ = (3/4) α(0)^4, strong-coupling SU(2) = S^3 Wilson center
+# defects (𝒲±), Hurwitz-vortex curvature bounds over the 6 spacetime planes
+# (ℱ = |Λ²| ≤ ℬ), Bogomolny-Hodge action floors (𝒮≥Q), and one shared 4D
+# exponent (⁴ = ^d₄) uniting Higgs stability, inflation amplitude, and the
+# algebraic reduction of the 122-order hierarchy Λℓₚ² to (m_p / M_P)^4.
 #
 # Two open problems remain before this proposal closes completely: proving the
-# continuum four-dimensional Yang-Mills mass gap (m_p > 0) across the multiscale
-# UV-to-IR crossover, and completing direct raw-stream forward deductions across
-# the remaining cosmological datasets without background-model post-processing.
+# continuum four-dimensional Yang-Mills mass gap (Δₘ: m_p > 0) across the
+# multiscale UV-to-IR crossover, and completing direct raw-stream forward
+# deductions (|Δ𝒪|≤σ) across the remaining cosmological datasets without
+# background-model post-processing.
 
 [T₃ᶜ,C₃] ⊗ ∘ = ⊗ ℕ ⊗ ∘ ‖ ∘ [,] ⊗ T₃ᶜ C₃ d₄ ≡
 |𝒢ᴸᴿ|=|𝔰𝔬₆| ⊗ ∘ = ⊗ ℕ ⊗ ∘ |[]| 𝒢ᴸᴿ ∘ |[]| 𝔰𝔬₆ ≡
-|𝒢ˢᴹ|=|2Tᵇ| ⊗ ∘ = ⊗ ℕ ⊗ ∘ |[]| 𝒢ˢᴹ ∘ |[]| 2Tᵇ ≡
+|𝒢ˢᴹ|=|2Tᵇ| ⊗ ∘ = ⊗ ℕ ⊗ ∘ |[]| 𝒢ˢᴹ nᵇ ≡
+rₜ=|𝒢ˢᴹ| ⊗ ∘ = ⊗ ℕ ⊗ ∘ π₁ rₜ ∘ |[]| 𝒢ˢᴹ |𝒢ˢᴹ|=|2Tᵇ|
+ℱ=nᶠ ⊗ ∘ = ⊗ ℕ ⊗ ℱ nᶠ ≡
 Δₗq=|𝔲₃| ⊗ ∘ = ⊗ ℕ ⊗ ∘ ∸ ⊗ ∘ |[]| ∘ 𝔰𝔩 ∘ :: ⊗ ∅ ∘ ⇶ ⊗ ι₂ ℍ₄ ∘ |[]| 𝒢ᴸᴿ ∘ |[]| 𝔲₃ ≡
-|Ψ₄₈|=3·16 ⊗ ∘ = ⊗ ℕ ⊗ ∘ |[]| Ψ₄₈ ∘ * ⊗ d₃ ∘ |[]| Ψ₁₆ ≡
+|Ψ₄₈|=3·16 ⊗ ∘ = ⊗ ℕ ⊗ nψ ∘ * ⊗ d₃ ∘ |[]| Ψ₁₆ ≡
 ¬ₗq ⊗ ⊥ ∘ ∃ ⊗ ∘ ∃ ⊗ ∨ ℍ₃ 𝒢ᴸᴿ ¬ᵇ
 ∑Qₑ=0 ⊗ ∘ =ℤ ⊗ ∘ ∑ℤ ⊗ Qₑ Ψ₁₆ 0ℤ ≡
 ∑Yʷ=0 ⊗ ∘ =ℤ ⊗ ∘ ∑ℤ ⊗ Yʷ Ψ₁₆ 0ℤ ≡
@@ -50,7 +64,7 @@
 sin²θʷ=4/9 ⊗ ∘ = ⊗ ℕ² ⊗ sin²θʷ ⊗ d₄ ∘ ^ ⊗ d₃ 2 ≡
 Q/3 ⊗ ∘ ∀ ⊗ ∘ =? ⊗ |ℤ| ∘ * ⊗ 2 ∘ / ⊗ |ℤ| 2 Ψ₁₆ ≡
 ¬3/8 ⊗ ⊥ ∘ =ℚ ⊗ sin²θʷ ⊗ ∘ ∑² ∘ ⇶ ⊗ |ℤ| T₃ᴸ ∘ ∑² ∘ ⇶ ⊗ |ℤ| Qₑ ≻≠0
-θ̄=0 ⊗ ∘ = ⊗ ℕ ⊗ ∘ * ℕ² ∘ * ℕ² *⇌
+θ̄=0 ⊗ θ̄ *⇌
 λ≥0 ⊗ ⊥ ∘ ≤ ⊗ ∘ * ⊗ ≻ ⁴ 0 ≮
 ¬Qₖ₁ ⊗ ⊥ ∘ Qₖ ⊗ 1 ⊗ 1 1 ≻≠0
 ¬Qₖ₀ ⊗ ⊥ ∘ Qₖ ⊗ 1 ⊗ 0 0 ≻≠0
@@ -62,10 +76,10 @@ Sₚ(T)=0 ⊗ ∘ = ⊗ ℕ ⊗ ∘ Sₚ ℕ 0 ∘ ⇒ ⊗ ∘ ≅ ⊗ ⊓ ∸=0
 Sₚ(T/2) ⊗ ∘ = ⊗ ℕ ⊗ ∘ Sₚ ⊗ + ℕ ℕ ∘ ⇒ ⊗ ∘ ≅ ⊗ ⊓ +∸ ⊓≡
 Sₚ⇌ ⊗ ∘ = ⊗ ℕ ⊗ ∘ Sₚ ⊗ + ℕ ∘ Sₚ ⊗ + ℕ ∘ ⇒ ⊗ +∸ ⊓⇌
 ¬Sᴴ ⊗ Sₚ(T)=0 ≻≠0
-Ω₄₈ ⊗ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ π₂ Ωᶜ/Ωᵇ ∘ π₁ Ωᶜ/Ωᵇ ∘ |[]| Ψ₄₈ ≡
+Ω₄₈ ⊗ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ π₂ Ωᶜ/Ωᵇ ∘ π₁ Ωᶜ/Ωᵇ nψ ≡
 ¬wₐ>0 ⊗ ⊥ ∘ < ⊗ ∘ π₂ wₐ 0 ∘ ≮ <≤⇒
 ¬wₐ=0 ⊗ ⊥ ∘ = ⊗ ℕ ⊗ ∘ π₂ wₐ 0 ≻≠0
 𝒲± ⊗ ∘ =ℤ ⊗ ∘ 𝒲 1 0ℤ ⊗ ∘ =ℤ ⊗ ∘ 𝒲 −1 ⊗ 2 0 ∘ =ℤ ⊗ ∘ +ℤ ⊗ ∘ 𝒲 ω ∘ 𝒲 ω 1ℤ
 ¬βᵤ₁ ⊗ ∘ < ⊗ 0 ∘ * ⊗ 2 ≻ ≡
 Δₘ→ΩΛ ⊗ ⊗ ∘ < ⊗ 0 ∘ * ⊗ ∘ |[]| Ψ₁₆ ℕ ∘ < ⊗ 0 ⁴ ⊗ 0<* 0<^
-ToE ▸ ⊗ ¬∃₂≠ ⊗ 1ₛ! ⊗ ¬0ₛ ⊗ ¬2ₛ ⊗ env≥0 ⊗ env↗ ⊗ d₄=1+d₃ ⊗ ‖2T‖=1 ⊗ ≠∀2T ⊗ 2T·2T ⊗ |2Tᵇ|=|2Tᶠ| ⊗ 2T± ⊗ ‖ω‖=1 ⊗ ω³=-1 ⊗ ‖[i,j]‖=4 ⊗ ¬[i,j]=0 ⊗ Jᶜ²=-1 ⊗ ‖Jᶜ‖= ⊗ [T₃ᶜ,C₃] ⊗ [⊗ᴸ,⊗ᴿ]=0 ⊗ |𝒢ᴸᴿ|=|𝔰𝔬₆| ⊗ |𝒢ˢᴹ|=|2Tᵇ| ⊗ Δₗq=|𝔲₃| ⊗ |Ψ₄₈|=3·16 ⊗ ¬ₗq ⊗ ∑Qₑ=0 ⊗ ∑Yʷ=0 ⊗ ∑Yʷ³=0 ⊗ ¬∑q³=0 ⊗ sin²θʷ=4/9 ⊗ Q/3 ⊗ ¬3/8 ⊗ θ̄=0 ⊗ λ≥0 ⊗ Qₖ ⊗ ¬Qₖ₁ ⊗ ¬Qₖ₀ ⊗ Qₖ√3 ⊗ |Vᶜᵇ| ⊗ 2TΔ ⊗ detV ⊗ ¬0₄ ⊗ sin²θ₂₃ ⊗ CSD₃ ⊗ cₛ ⊗ Sₚ(0)=0 ⊗ Sₚ(T)=0 ⊗ Sₚ(T/2) ⊗ Sₚ⇌ ⊗ ¬Sᴴ ⊗ ∸>0 ⊗ ∸=0 ⊗ ¬f₋ ⊗ f₊ ⊗ cot³ ⊗ S³± ⊗ S³↕ ⊗ +²< ⊗ hᵀᵀ ⊗ hᵀᵀ≥0 ⊗ η=0 ⊗ E²=m²+p² ⊗ Ωᶜ/Ωᵇ ⊗ Ω₄₈ ⊗ wₐ ⊗ ¬wₐ>0 ⊗ ¬wₐ=0 ⊗ Vᴴ ⊗ nₛ ⊗ rₜ ⊗ Aₛ ⊗ Λℓₚ² ⊗ ΔT ⊗ Δ² ⊗ ‖+‖²= ⊗ ‖+‖²≤ ⊗ ‖+‖²< ⊗ k²<kₕ ⊗ ¬1/n_floor ⊗ AM≤GM ⊗ |−|≤++ ⊗ 𝒲± ⊗ ℱ≤ℬ ⊗ β₀>0 ⊗ ¬βᵤ₁ ⊗ Δₘ ⊗ Δₘ→ΩΛ |Δ𝒪|≤σ
+ToE ▸ ⊗ ¬∃₂≠ ⊗ 1ₛ! ⊗ ¬0ₛ ⊗ ¬2ₛ ⊗ env≥0 ⊗ env↗ ⊗ d₄=1+d₃ ⊗ ‖2T‖=1 ⊗ ≠∀2T ⊗ 2T·2T ⊗ |2Tᵇ|=|2Tᶠ| ⊗ 2T± ⊗ ‖ω‖=1 ⊗ ω³=-1 ⊗ ‖[i,j]‖=4 ⊗ ¬[i,j]=0 ⊗ Jᶜ²=-1 ⊗ ‖Jᶜ‖= ⊗ [T₃ᶜ,C₃] ⊗ [⊗ᴸ,⊗ᴿ]=0 ⊗ |𝒢ᴸᴿ|=|𝔰𝔬₆| ⊗ |𝒢ˢᴹ|=|2Tᵇ| ⊗ rₜ=|𝒢ˢᴹ| ⊗ ℱ=nᶠ ⊗ Δₗq=|𝔲₃| ⊗ |Ψ₄₈|=3·16 ⊗ ¬ₗq ⊗ ∑Qₑ=0 ⊗ ∑Yʷ=0 ⊗ ∑Yʷ³=0 ⊗ ¬∑q³=0 ⊗ sin²θʷ=4/9 ⊗ Q/3 ⊗ ¬3/8 ⊗ θ̄=0 ⊗ λ≥0 ⊗ Qₖ ⊗ ¬Qₖ₁ ⊗ ¬Qₖ₀ ⊗ Qₖ√3 ⊗ |Vᶜᵇ| ⊗ 2TΔ ⊗ detV ⊗ ¬0₄ ⊗ sin²θ₂₃ ⊗ CSD₃ ⊗ cₛ ⊗ Sₚ(0)=0 ⊗ Sₚ(T)=0 ⊗ Sₚ(T/2) ⊗ Sₚ⇌ ⊗ ¬Sᴴ ⊗ ∸>0 ⊗ ∸=0 ⊗ ¬f₋ ⊗ f₊ ⊗ cot³ ⊗ S³₀ ⊗ S³± ⊗ S³↕ ⊗ ΔA>0 ⊗ hᵀᵀ ⊗ trh=0 ⊗ hᵀᵀ≥0 ⊗ c=1 ⊗ η=0 ⊗ E²=m²+p² ⊗ E=p ⊗ Ωᶜ/Ωᵇ ⊗ Ω₄₈ ⊗ wₐ ⊗ ¬wₐ>0 ⊗ ¬wₐ=0 ⊗ Vᴴ ⊗ nₛ ⊗ rₜ ⊗ Aₛ ⊗ Λℓₚ² ⊗ ΔT ⊗ H₀≥ ⊗ k²<kₕ ⊗ ¬1/n_floor ⊗ 𝒲± ⊗ ℱ≤ℬ ⊗ 𝒮≥Q ⊗ β₀>0 ⊗ ¬βᵤ₁ ⊗ Δₘ ⊗ Δₘ→ΩΛ |Δ𝒪|≤σ
