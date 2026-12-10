@@ -76,6 +76,24 @@ def map2_gen(ma: Maybe<&2, Gen>, mb: Maybe<&2, Gen>, f: Gen -> Gen -> Gen) -> Ma
     case _ _:
       None{}
 
+def pick_maybe(
+  prev: Maybe<&2, Gen>,
+  on_some: Gen -> Maybe<&2, Gen>,
+  on_none: Maybe<&2, Gen>
+) -> Maybe<&2, Gen>:
+  match prev:
+    case Some{ga}:
+      on_some(ga)
+    case None{}:
+      on_none
+
+def bind_gen(m: Maybe<&2, Gen>, k: Gen -> Maybe<&2, Gen>) -> Maybe<&2, Gen>:
+  match m:
+    case None{}:
+      None{}
+    case Some{g}:
+      k(g)
+
 def fold(e: P.Expr, +env: List<&2, Bind>) -> Maybe<&2, Gen>:
   match e:
     case P.Top{}:
@@ -88,8 +106,23 @@ def fold(e: P.Expr, +env: List<&2, Bind>) -> Maybe<&2, Gen>:
       map_gen(fold(a, env), g => seal_gen(g))
     case P.Atom{s}:
       lookup(env, s)
+    case P.Par{P.Par{P.Atom{+x}, +t}, +b}:
+      pick_maybe(
+        lookup(env, x),
+        ga => map2_gen(map_gen(fold(t, env), gt => par_gen(ga, gt)), fold(b, env), g1 => g2 => par_gen(g1, g2)),
+        bind_gen(fold(t, env), +gt => map_gen(fold(b, Con{Bind{x, gt}, env}), gb => par_gen(gt, gb))))
     case P.Par{a, b}:
       map2_gen(fold(a, env), fold(b, env), ga => gb => par_gen(ga, gb))
+    case P.Seq{P.Atom{+x}, +b}:
+      pick_maybe(
+        lookup(env, x),
+        ga => map_gen(fold(b, env), gb => seq_gen(ga, gb)),
+        map_gen(fold(b, Con{Bind{x, top_gen()}, env}), gb => seq_gen(top_gen(), gb)))
+    case P.Seq{P.Par{P.Atom{+x}, +t}, +b}:
+      pick_maybe(
+        lookup(env, x),
+        ga => map2_gen(map_gen(fold(t, env), gt => par_gen(ga, gt)), fold(b, env), g1 => g2 => seq_gen(g1, g2)),
+        bind_gen(fold(t, env), +gt => map_gen(fold(b, Con{Bind{x, gt}, env}), gb => seq_gen(gt, gb))))
     case P.Seq{a, b}:
       map2_gen(fold(a, env), fold(b, env), ga => gb => seq_gen(ga, gb))
 
@@ -109,7 +142,7 @@ def fold_decl.step(
     case Some{_}:
       None{}
     case None{}:
-      fold_decl.put(nm, fold(body, env), env)
+      fold_decl.put(nm, fold(body, Con{Bind{nm, top_gen()}, env}), env)
 
 def fold_decl(d: P.Decl, +env: List<&2, Bind>) -> Maybe<&2, List<&2, Bind>>:
   P.Decl{_, +nm, body} = d

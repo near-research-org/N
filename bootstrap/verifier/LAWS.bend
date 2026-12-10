@@ -106,3 +106,23 @@ law parse_then_fold_closed_six:
   for +env: List<&2, V.Bind>
   {fold_parsed(P.parse_one(P.encode_toks(six_to_expr(t))), env)
    == Some{eval_six(t)} : Maybe<&2, V.Gen>}
+
+law fold_lambda_closed:
+  for +x: String
+  for +t: SixTree
+  {V.fold(P.Seq{P.Atom{x}, six_to_expr(t)}, Nil{})
+   == Some{V.seq_gen(V.top_gen(), eval_six(t))} : Maybe<&2, V.Gen>}
+
+law fold_typed_binder_closed:
+  for +x: String
+  for +t: SixTree
+  for +b: SixTree
+  {V.fold(P.Seq{P.Par{P.Atom{x}, six_to_expr(t)}, six_to_expr(b)}, Nil{})
+   == Some{V.seq_gen(eval_six(t), eval_six(b))} : Maybe<&2, V.Gen>}
+
+law fold_sigma_closed:
+  for +x: String
+  for +t: SixTree
+  for +b: SixTree
+  {V.fold(P.Par{P.Par{P.Atom{x}, six_to_expr(t)}, six_to_expr(b)}, Nil{})
+   == Some{V.par_gen(eval_six(t), eval_six(b))} : Maybe<&2, V.Gen>}

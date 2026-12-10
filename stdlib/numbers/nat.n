@@ -3,6 +3,8 @@
 ≻ ∘ n ∘ ι₂ n
 1 ∘ ≻ 0
 2 ∘ ≻ 1
+3 ∘ ≻ 2
+4 ∘ ≻ 3
 nat_zero_case ∘ n ∘ nat_ind ⊗ ∘ _ ⊤ ⊗ n ⊗ ⊤ ∘ _ ∘ _ ⊥ ⊤
 zero_ne_succ_nat ⊗ ∘ ⊗ k ℕ ⊥ ∘ = ⊗ ℕ ⊗ 0 ∘ ≻ k ∘ k ∘ h ∘ subst ⊗ ℕ ⊗ nat_zero_case ⊗ 0 ⊗ ∘ ≻ k ⊗ h ⊤
 succ_ne_zero ⊗ ∘ ⊗ k ℕ ⊥ ∘ = ⊗ ℕ ⊗ ∘ ≻ k 0 ∘ k ∘ h ∘ zero_ne_succ_nat ⊗ k ∘ eq_back ⊗ ℕ ⊗ ∘ ≻ k h
