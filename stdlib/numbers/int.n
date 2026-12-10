@@ -6,6 +6,9 @@ int_sign ∘ b ∘ if ⊗ b ⊗ int_one ⊗ 0 1
 int_add ∘ x ∘ y ⊗ ∘ + ⊗ ∘ π₁ x ∘ π₁ y ∘ + ⊗ ∘ π₂ x ∘ π₂ y
 int_scale ∘ k ∘ x ⊗ ∘ * ⊗ k ∘ π₁ x ∘ * ⊗ k ∘ π₂ x
 int_eq ∘ x ∘ y ∘ = ⊗ ℕ ⊗ ∘ + ⊗ ∘ π₁ x ∘ π₂ y ∘ + ⊗ ∘ π₂ x ∘ π₁ y
+int_eq_bool ∘ x ∘ y ∘ nat_eq_bool ⊗ ∘ + ⊗ ∘ π₁ x ∘ π₂ y ∘ + ⊗ ∘ π₂ x ∘ π₁ y
+int_lt_bool ∘ x ∘ y ∘ nat_lt_bool ⊗ ∘ + ⊗ ∘ π₁ x ∘ π₂ y ∘ + ⊗ ∘ π₂ x ∘ π₁ y
+int_le_bool ∘ x ∘ y ∘ nat_le_bool ⊗ ∘ + ⊗ ∘ π₁ x ∘ π₂ y ∘ + ⊗ ∘ π₂ x ∘ π₁ y
 int_mag ∘ x ∘ nat_dist ⊗ ∘ π₁ x ∘ π₂ x
 int_cube ∘ x ∘ ⊗ mag ∘ int_mag x ∘ ⊗ cube ∘ * ⊗ mag ∘ ^ ⊗ mag 2 ∘ if ⊗ ∘ nat_lt_bool ⊗ ∘ π₁ x ∘ π₂ x ⊗ ⊗ 0 cube ⊗ cube 0
 int_sum_by ∘ f ∘ xs ∘ fold ⊗ ∘ s ∘ acc ∘ int_add ⊗ ∘ f s acc ⊗ int_zero xs

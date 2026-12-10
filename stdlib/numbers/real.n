@@ -1,10 +1,10 @@
 ℝ ∘ ℕ ℚ
-ℝ≥0 ⊗ ⊗ x ℝ ∘ ≤ ⊗ 0 x
+ℝ≥0 ⊗ ⊗ x ℝ ∘ ⊗ n ℕ ∘ ≤ ⊗ ∘ π₂ ∘ π₁ ∘ x n ∘ π₁ ∘ π₁ ∘ x n
 factorial ∘ n ∘ nat_ind ⊗ ∘ _ ℕ ⊗ n ⊗ 1 ∘ m ∘ acc ∘ * ⊗ ∘ ≻ m acc
 series ∘ term ∘ n ∘ nat_ind ⊗ ∘ _ ℚ ⊗ n ⊗ ∘ term 0 ∘ m ∘ acc ∘ + ⊗ acc ∘ term ∘ ≻ m
-min ∘ a ∘ b ∘ if ⊗ ∘ ≤ ⊗ a b ⊗ a b
-max ∘ a ∘ b ∘ if ⊗ ∘ ≤ ⊗ a b ⊗ b a
-abs ∘ x ∘ if ⊗ ∘ ≤ ⊗ 0 x ⊗ x ∘ − x
+min ∘ a ∘ b ∘ if ⊗ ∘ nat_le_bool ⊗ a b ⊗ a b
+max ∘ a ∘ b ∘ if ⊗ ∘ nat_le_bool ⊗ a b ⊗ b a
+abs ∘ x ∘ if ⊗ ∘ int_le_bool ⊗ int_zero x ⊗ x ∘ − x
 √ ∘ x ∘ n ∘ nat_ind ⊗ ∘ _ ℚ ⊗ n ⊗ x ∘ _ ∘ y ∘ / ⊗ ∘ + ⊗ y ∘ / ⊗ x y 2
 exp ∘ x ∘ n ∘ series ⊗ ∘ m ∘ / ⊗ ∘ ^ ⊗ x m ∘ factorial m n
 ln ∘ x ∘ n ∘ series ⊗ ∘ m ∘ / ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ ∘ / ⊗ ∘ - ⊗ x 1 ∘ + ⊗ x 1 ∘ + ⊗ ∘ * ⊗ 2 m 1 ∘ + ⊗ ∘ * ⊗ 2 m 1 n

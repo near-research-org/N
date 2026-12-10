@@ -1,6 +1,7 @@
-lsb ∘ a ∘ = ⊗ ℕ ⊗ ∘ rem ⊗ a 2 1
-bit_zip ∘ op ∘ a ∘ b ∘ if ⊗ ∘ ∧ ⊗ ∘ = ⊗ ℕ ⊗ a 0 ∘ = ⊗ ℕ ⊗ b 0 ⊗ 0 ∘ + ⊗ ∘ if ⊗ ∘ op ⊗ ∘ lsb a ∘ lsb b ⊗ 1 0 ∘ * ⊗ 2 ∘ bit_zip ⊗ op ⊗ ∘ / ⊗ a 2 ∘ / ⊗ b 2
+lsb ∘ a ∘ nat_eq_bool ⊗ ∘ rem ⊗ a 2 1
+bit_zip ∘ op ∘ a ∘ b ∘ if ⊗ ∘ ∧ ⊗ ∘ nat_eq_bool ⊗ a 0 ∘ nat_eq_bool ⊗ b 0 ⊗ 0 ∘ + ⊗ ∘ if ⊗ ∘ op ⊗ ∘ lsb a ∘ lsb b ⊗ 1 0 ∘ * ⊗ 2 ∘ bit_zip ⊗ op ⊗ ∘ / ⊗ a 2 ∘ / ⊗ b 2
 & ∘ a ∘ b ∘ bit_zip ⊗ ∧ ⊗ a b
 | ∘ a ∘ b ∘ bit_zip ⊗ ∨ ⊗ a b
+^ᵇ ∘ a ∘ b ∘ bit_zip ⊗ ⊻ ⊗ a b
 ≪ ∘ a ∘ n ∘ * ⊗ a ∘ ^ ⊗ 2 n
 ≫ ∘ a ∘ n ∘ / ⊗ a ∘ ^ ⊗ 2 n
