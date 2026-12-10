@@ -1,40 +1,29 @@
-use "verified_model/src/module.n"
-use "compiler/src/module.n"
-use "hardware/apple_m4/src/module.n"
-use "os/macos/src/module.n"
-use "runtime/src/module.n"
-use "apps/n/lib/learning.n"
-use "clients/src/module.n"
-use "clients/cli/src/module.n"
-use "apps/n/lib/m4_readout.n"
-use "apps/n/lib/state.n"
-stage 26
+↑ emit_only ∘ io_pure_k code
+↑ emit_print ∘ io_print_k text emit_only
+↑ n_output ∘ str_eq ⊗ text ⊤_0 ⊗ emit_only ⊥ emit_print
 
-def n_output : Pi(_ : Int64) => Pi(_ : Str) => IO(Int64) = lam(code) => lam(text) =>
-  bool_ind(lam(_) => IO(Int64),str_eq(text,""),io_pure_k(Int64,code),
-    io_bind_k(Unit,Int64,io_print_k(text),lam(_) => io_pure_k(Int64,code)))
-def n_arguments : Pi(_ : Vec(Str)) => Str = lam(args) =>
-  (let end = iter_fuel(Sig(_ : Int64) => Str,vec_len_i64(Str,args),dpair(1,""),lam(p) =>
-     sum_ind(lam(_) => Sum(Sig(_ : Int64) => Str,Sig(_ : Int64) => Str),vec_get_checked(Str,args,fst(p)),
-       lam(word) => inl(dpair(n_offset(fst(p),1),str_concat(snd(p),str_concat(bool_ind(lam(_) => Str,i64_eq(fst(p),1),""," "),word)))),
-       lam(_) => inr(p))) in snd(end))
-record TurnCursor : U(0) { at : Int64, start : Int64, knowledge : Knowledge, messages : Str, done : Bool }
-def n_take_line : Pi(_ : Str) => Pi(_ : TurnCursor) => TurnCursor = lam(input) => lam(c) =>
-  (let answer = n_answer(c.knowledge,n_parse(n_slice(input,c.start,c.at))) in
-   let next = n_offset(c.at,1) in
-   let sep = bool_ind(lam(_) => Str,str_eq(c.messages,""),"","\n") in
-   TurnCursor { at = next, start = next, knowledge = answer.knowledge, done = answer.done,
-     messages = bool_ind(lam(_) => Str,str_eq(answer.message,""),c.messages,str_concat(c.messages,str_concat(sep,answer.message))) })
-def n_batch : Pi(_ : Knowledge) => Pi(_ : Str) => TurnCursor = lam(k) => lam(input) =>
-  (let stop = str_len_i64(input) in iter_fuel(TurnCursor,n_offset(stop,1),
-     TurnCursor { at = 0, start = 0, knowledge = k, messages = "", done = bfalse },
-     lam(c) => bool_ind(lam(_) => Sum(TurnCursor,TurnCursor),c.done,inr(c),
-       bool_ind(lam(_) => Sum(TurnCursor,TurnCursor),i64_eq(c.at,stop),inr(n_take_line(input,c)),
-       bool_ind(lam(_) => Sum(TurnCursor,TurnCursor),i64_eq(n_octet(input,c.at),10),inl(n_take_line(input,c)),
-         inl(TurnCursor { at = n_offset(c.at,1), start = c.start, knowledge = c.knowledge, messages = c.messages, done = bfalse }))))))
-def main : IO(Int64) =
-  io_bind_k(Vec(Str),Int64,io_args_k,lam(args) =>
-    bool_ind(lam(_) => IO(Int64),i64_lt(1,vec_len_i64(Str,args)),
-      n_output(0,n_answer(n_new_knowledge,n_parse(n_arguments(args))).message),
-      io_bind_k(Sum(Str,Str),Int64,io_read_file_k("/dev/stdin"),lam(r) =>
-        sum_ind(lam(_) => IO(Int64),r,lam(input) => n_output(0,n_batch(n_new_knowledge,input).messages),lam(err) => n_output(1,err)))))
+↑ arg_sep ∘ i64_eq ⊗ fst 1 ⊗ ⊤_0 ⊥ space
+↑ arg_join ∘ str_concat ⊗ snd ∘ str_concat ⊗ arg_sep word
+↑ arg_step ∘ vec_get_checked ⊗ args fst ⊗ ⊗ ∘ n_offset ⊗ fst 1 arg_join ⊥ ⊤_0
+↑ n_arguments ∘ snd ∘ iter_fuel ⊗ ∘ vec_len_i64 args ⊗ 1 ⊤_0 arg_step
+
+↑ line_text ∘ n_slice ⊗ input ⊗ start at
+↑ line_answer ▸ ∘ n_answer ⊗ knowledge ∘ n_parse line_text
+↑ msg_sep ∘ str_eq ⊗ messages ⊤_0 ⊗ ⊤_0 ⊥ newline
+↑ msg_append ∘ str_concat ⊗ messages ∘ str_concat ⊗ msg_sep answer_message
+↑ msg_next ∘ str_eq ⊗ answer_message ⊤_0 ⊗ messages ⊥ msg_append
+↑ next_pos ∘ n_offset ⊗ at 1
+↑ n_take_line ⊗ next_pos ⊗ next_pos ⊗ answer_knowledge ⊗ msg_next answer_done
+
+↑ batch_init ⊗ 0 ⊗ 0 ⊗ knowledge ⊗ ⊤_0 ⊥ ⊤_0
+↑ batch_advance ⊗ next_pos ⊗ start ⊗ knowledge ⊗ messages ⊥ ⊤_0
+↑ batch_eol ∘ i64_eq ⊗ ∘ n_octet ⊗ input at 10 ⊗ n_take_line ⊥ batch_advance
+↑ batch_eof ∘ i64_eq ⊗ at ∘ str_len_i64 input ⊗ ⊥ n_take_line ⊥ batch_eol
+↑ batch_step ∘ done ⊗ ⊥ cursor ⊥ batch_eof
+↑ n_batch ∘ iter_fuel ⊗ ∘ n_offset ⊗ ∘ str_len_i64 input 1 batch_init batch_step
+
+↑ run_args ∘ n_output ⊗ 0 ∘ answer_message ∘ n_answer ⊗ n_new_knowledge ∘ n_parse n_arguments
+↑ run_stdin_ok ∘ n_output ⊗ 0 ∘ batch_messages n_batch
+↑ run_stdin_err ∘ n_output ⊗ 1 err
+↑ run_stdin ∘ io_read_file_k stdin ⊗ run_stdin_ok ⊥ run_stdin_err
+↑ main ∘ io_args_k ∘ i64_lt ⊗ 1 ∘ vec_len_i64 args ⊗ run_args ⊥ run_stdin
