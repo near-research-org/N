@@ -2,7 +2,7 @@
 ← compiler/CAP
 ← hardware/apple_m4/src/module
 ← os/macos/src/module
-← runtime/src/module
+← runtime/RSI
 ← clients/src/module
 ← clients/cli/src/module
 ← apps/n/lib

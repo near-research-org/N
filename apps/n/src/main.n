@@ -1,6 +1,6 @@
 ← hardware/apple_m4/src/module
 ← os/macos/src/module
-← runtime/src/module
+← runtime/RSI
 ← apps/n/lib
 ← clients/src/module
 ← clients/cli/src/module
