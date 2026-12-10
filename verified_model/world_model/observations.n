@@ -19,211 +19,197 @@
 # Lattice scalar glueball mass in hundredths of √σ. PDG strong coupling in ten-thousandths at τ, Z and TeV scales.
 # The Thomson amplitude uses the 2022 CODATA fine-structure constant (Rev. Mod. Phys. 97, 025002).
 
-verified_model/world_model/ToE
-
-ObservationBand ⊗ ⊗ obs_lower ℕ ⊗ ⊗ obs_upper ℕ ⊗ obs_strict ∘ < ⊗ obs_lower obs_upper
-CertifiedPass ⊗ ∘ ObservationBand ∘ ℕ ↑ ⊤ ∘ band ∘ x ⊗ ∘ ≤ ⊗ ∘ obs_lower band x ∘ ≤ ⊗ x ∘ obs_upper band
-ChuFalsified ⊗ ∘ ObservationBand ∘ ℕ ↑ ⊤ ∘ band ∘ x ⊥ ∘ CertifiedPass ⊗ band x
-obs_strict_implies_le ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ < ⊗ a b ∘ ≤ ⊗ a b ∘ a ∘ b ∘ h ∘ ⊗ gap ∘ π₁ h ⊗ ∘ ≻ gap ∘ ⇒ ⊗ ℕ ⊗ ∘ + ⊗ a ∘ ≻ gap ⊗ ∘ ≻ ∘ + ⊗ a gap ⊗ b ⊗ ∘ add_succ_r ⊗ a gap ∘ π₂ h
-obs_endpoints_admitted ⊗ ∘ ⊗ band ObservationBand ∘ ToEFreeParameter ⊗ ℕ ∘ CertifiedPass band ∘ band ∘ ⊗ lo ∘ obs_lower band ∘ ⊗ hi ∘ obs_upper band ∘ ⊗ width ∘ obs_strict band ∘ ⊗ bound ∘ obs_strict_implies_le ⊗ lo ⊗ hi width ⊗ lo ⊗ hi ⊗ ⊗ ⊗ 0 ∘ add_zero_r lo bound ⊗ ⊗ bound ⊗ 0 ∘ add_zero_r hi ∘ same ∘ strict_stage_irreflexive ⊗ lo ∘ transport ⊗ ℕ ⊗ ∘ y ∘ < ⊗ lo y ⊗ hi ⊗ lo ⊗ ∘ ↔ ⊗ ℕ ⊗ lo ⊗ hi same width
-observation_band_never_derives_constant ⊗ ∘ ⊗ band ObservationBand ⊥ ∘ DerivedConstant ⊗ ℕ ∘ CertifiedPass band ∘ band ∘ toe_free_parameter_refuted ⊗ ℕ ⊗ ∘ CertifiedPass band ∘ obs_endpoints_admitted band
-obs_planck_tilt_band ∘ ObservationBand ⊗ ⊗ obs_lower 9607 ⊗ ⊗ obs_upper 9691 ⊗ obs_strict ⊗ 83 ≡
-planck_band_pass_does_not_fix_a_constant ⊗ ⊥ ∘ DerivedConstant ⊗ ℕ ∘ CertifiedPass obs_planck_tilt_band ∘ observation_band_never_derives_constant obs_planck_tilt_band
-obs_planck_cross_band ∘ denom ∘ widthproof ∘ ObservationBand ⊗ ⊗ obs_lower ∘ * ⊗ ∘ obs_lower obs_planck_tilt_band denom ⊗ ⊗ obs_upper ∘ * ⊗ ∘ obs_upper obs_planck_tilt_band denom ⊗ obs_strict widthproof
-obs_planck_tilt_verdict ∘ remaining ∘ widthproof ∘ ⊗ prediction ∘ toe_inflation_tilt_after_two remaining ∘ CertifiedPass ⊗ ∘ obs_planck_cross_band ⊗ ∘ π₂ prediction widthproof ∘ * ⊗ 10000 ∘ π₁ prediction
-obs_planck_n57_pass ⊗ ∘ obs_planck_tilt_verdict ⊗ 55 ⊗ 4787 ≡ ⊗ ⊗ 2401 ≡ ⊗ 2387 ≡
-obs_planck_n60_pass ⊗ ∘ obs_planck_tilt_verdict ⊗ 58 ⊗ 5039 ≡ ⊗ ⊗ 3580 ≡ ⊗ 1460 ≡
-obs_planck_n10_falsified ⊗ ⊥ ∘ obs_planck_tilt_verdict ⊗ 8 ⊗ 839 ≡ ∘ pass ∘ strict_stage_irreflexive ⊗ 80000 ∘ order_lt_le ⊗ 80000 ⊗ 96070 ⊗ 80000 ⊗ ⊗ 16069 ≡ ∘ π₁ pass
-obs_bk_tensor_band ∘ prediction ∘ width ∘ ObservationBand ⊗ ⊗ obs_lower 0 ⊗ ⊗ obs_upper ∘ pred_nat ∘ * ⊗ 36 ∘ π₂ prediction ⊗ obs_strict width
-obs_bk_tensor_verdict ∘ prediction ∘ width ∘ CertifiedPass ⊗ ∘ obs_bk_tensor_band ⊗ prediction width ∘ * ⊗ 1000 ∘ π₁ prediction
-obs_bk_n57_pass ⊗ ∘ obs_bk_tensor_verdict ⊗ ∘ toe_inflation_tensor_after_two 55 ⊗ 116962 ≡ ⊗ ⊗ 12000 ≡ ⊗ 104963 ≡
-obs_band_separation ⊗ ∘ ⊗ first ObservationBand ∘ ⊗ second ObservationBand ∘ ∘ < ⊗ ∘ obs_upper first ∘ obs_lower second ∘ ⊗ x ℕ ∘ ∘ CertifiedPass ⊗ first x ∘ ChuFalsified ⊗ second x ∘ first ∘ second ∘ separated ∘ x ∘ inside ∘ other ∘ ⊗ hi ∘ obs_upper first ∘ ⊗ lo ∘ obs_lower second ∘ strict_stage_irreflexive ⊗ hi ∘ order_lt_le ⊗ hi ⊗ x ⊗ hi ⊗ ∘ order_lt_le ⊗ hi ⊗ lo ⊗ x ⊗ separated ∘ π₁ other ∘ π₂ inside
-obs_planck_hubble ∘ ObservationBand ⊗ ⊗ obs_lower 6690 ⊗ ⊗ obs_upper 6790 ⊗ obs_strict ⊗ 99 ≡
-obs_shoes_hubble ∘ ObservationBand ⊗ ⊗ obs_lower 7200 ⊗ ⊗ obs_upper 7408 ⊗ obs_strict ⊗ 207 ≡
-obs_trgb_stat_hubble ∘ ObservationBand ⊗ ⊗ obs_lower 6702 ⊗ ⊗ obs_upper 7060 ⊗ obs_strict ⊗ 357 ≡
-obs_jagb_stat_hubble ∘ ObservationBand ⊗ ⊗ obs_lower 6563 ⊗ ⊗ obs_upper 6997 ⊗ obs_strict ⊗ 433 ≡
-hubble_bands_chu_disjoint ⊗ ∘ ⊗ x ℕ ∘ ∘ CertifiedPass ⊗ obs_planck_hubble x ∘ ChuFalsified ⊗ obs_shoes_hubble x ∘ obs_band_separation ⊗ obs_planck_hubble ⊗ obs_shoes_hubble ⊗ 409 ≡
-obs_trgb_stat_shoes_disjoint ⊗ ∘ ⊗ x ℕ ∘ ∘ CertifiedPass ⊗ obs_trgb_stat_hubble x ∘ ChuFalsified ⊗ obs_shoes_hubble x ∘ obs_band_separation ⊗ obs_trgb_stat_hubble ⊗ obs_shoes_hubble ⊗ 139 ≡
-obs_jagb_stat_shoes_disjoint ⊗ ∘ ⊗ x ℕ ∘ ∘ CertifiedPass ⊗ obs_jagb_stat_hubble x ∘ ChuFalsified ⊗ obs_shoes_hubble x ∘ obs_band_separation ⊗ obs_jagb_stat_hubble ⊗ obs_shoes_hubble ⊗ 202 ≡
-obs_cchp_planck_common_rate ⊗ ⊗ ∘ CertifiedPass ⊗ obs_planck_hubble 6740 ⊗ ∘ CertifiedPass ⊗ obs_trgb_stat_hubble 6740 ∘ CertifiedPass ⊗ obs_jagb_stat_hubble 6740 ⊗ ⊗ ⊗ 50 ≡ ⊗ 50 ≡ ⊗ ⊗ ⊗ 38 ≡ ⊗ 320 ≡ ⊗ ⊗ 177 ≡ ⊗ 257 ≡
-obs_closed_band ∘ lo ∘ hi ∘ width ∘ ObservationBand ⊗ ⊗ obs_lower lo ⊗ ⊗ obs_upper hi ⊗ obs_strict width
-obs_below_band ⊗ ∘ ⊗ band ObservationBand ∘ ⊗ x ℕ ∘ ⊗ outside ∘ < ⊗ x ∘ obs_lower band ∘ ChuFalsified ⊗ band x ∘ band ∘ x ∘ outside ∘ inside ∘ strict_stage_irreflexive ⊗ x ∘ order_lt_le ⊗ x ⊗ ∘ obs_lower band ⊗ x ⊗ outside ∘ π₁ inside
-obs_above_band ⊗ ∘ ⊗ band ObservationBand ∘ ⊗ x ℕ ∘ ⊗ outside ∘ < ⊗ ∘ obs_upper band x ∘ ChuFalsified ⊗ band x ∘ band ∘ x ∘ outside ∘ inside ∘ strict_stage_irreflexive ⊗ ∘ obs_upper band ∘ order_lt_le ⊗ ∘ obs_upper band ⊗ x ⊗ ∘ obs_upper band ⊗ outside ∘ π₂ inside
-ObservationBenchmark ⊗ ⊗ s ⊗ ObservationBand ℕ ∘ ⊕ ⊗ ∘ CertifiedPass ⊗ ∘ π₁ s ∘ π₂ s ∘ ChuFalsified ⊗ ∘ π₁ s ∘ π₂ s
-obs_benchmark ∘ band ∘ value ∘ verdict ⊗ ⊗ band value verdict
-obs_benchmark_value ∘ report ∘ π₂ ∘ π₁ report
-obs_ratio_band ∘ lo ∘ hi ∘ ratio ∘ width ∘ obs_closed_band ⊗ ∘ * ⊗ lo ∘ π₂ ratio ⊗ ∘ * ⊗ hi ∘ π₂ ratio width
-obs_ratio_value ∘ scale ∘ ratio ∘ * ⊗ scale ∘ π₁ ratio
-obs_bk_quadratic_n57_ratio ⊗ ℤ ⊗ 8 57
-obs_bk_quadratic_n57_band ∘ obs_bk_tensor_band ⊗ obs_bk_quadratic_n57_ratio ⊗ 2050 ≡
-obs_bk_quadratic_n57_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_bk_quadratic_n57_band ⊗ ∘ obs_ratio_value ⊗ 1000 obs_bk_quadratic_n57_ratio ∘ ι₂ ∘ obs_above_band ⊗ obs_bk_quadratic_n57_band ⊗ ∘ obs_ratio_value ⊗ 1000 obs_bk_quadratic_n57_ratio ⊗ 5948 ≡
-obs_neff_band ∘ obs_closed_band ⊗ 2660 ⊗ 3320 ⊗ 659 ≡
-obs_neff_heating_thousandths 44
-obs_planck_neff_3gen_pass ⊗ ∘ CertifiedPass ⊗ obs_neff_band ∘ + ⊗ ∘ * ⊗ 1000 toe_spatial_dim obs_neff_heating_thousandths ⊗ ⊗ 384 ≡ ⊗ 276 ≡
-obs_planck_neff_4gen_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_neff_band ⊗ 4000 ∘ ι₂ ∘ obs_above_band ⊗ obs_neff_band ⊗ 4000 ⊗ 679 ≡
-obs_curvature_band ∘ obs_closed_band ⊗ 0 ⊗ 50 ⊗ 49 ≡
-obs_planck_flatness_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_curvature_band ⊗ 1 ∘ ι₁ ⊗ ⊗ 1 ≡ ⊗ 49 ≡
-obs_uninflated_curvature_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_curvature_band ⊗ 10000 ∘ ι₂ ∘ obs_above_band ⊗ obs_curvature_band ⊗ 10000 ⊗ 9949 ≡
-obs_helium_band ∘ obs_closed_band ⊗ 2419 ⊗ 2487 ⊗ 67 ≡
-obs_bbn_helium_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_helium_band ⊗ 2470 ∘ ι₁ ⊗ ⊗ 51 ≡ ⊗ 17 ≡
-obs_dark_baryon_band ∘ obs_ratio_band ⊗ 528 ⊗ 544 ⊗ toe_dm_baryon_ratio ⊗ 47 ≡
-obs_planck_dm_baryon_16_3_pass ⊗ ∘ CertifiedPass ⊗ obs_dark_baryon_band ∘ obs_ratio_value ⊗ 100 toe_dm_baryon_ratio ⊗ ⊗ 16 ≡ ⊗ 32 ≡
-obs_baryon_only_cmb_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_dark_baryon_band ⊗ 0 ∘ ι₂ ∘ obs_below_band ⊗ obs_dark_baryon_band ⊗ 0 ⊗ 1583 ≡
-obs_etab_band ∘ obs_closed_band ⊗ 604 ⊗ 620 ⊗ 15 ≡
-obs_etab_coupled_csd3_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_etab_band ⊗ 612 ∘ ι₁ ⊗ ⊗ 8 ≡ ⊗ 8 ≡
-obs_etab_uncoupled_n1_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_etab_band ⊗ 240 ∘ ι₂ ∘ obs_below_band ⊗ obs_etab_band ⊗ 240 ⊗ 363 ≡
-obs_etab_decay_only_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_etab_band ⊗ 583 ∘ ι₂ ∘ obs_below_band ⊗ obs_etab_band ⊗ 583 ⊗ 20 ≡
-obs_etab_mass_ratio_four_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_etab_band ⊗ 562 ∘ ι₂ ∘ obs_below_band ⊗ obs_etab_band ⊗ 562 ⊗ 41 ≡
-obs_desi_wa_band ∘ obs_closed_band ⊗ 45 ⊗ 135 ⊗ 89 ≡
-obs_desi_dr2_thawing_pass ⊗ ∘ CertifiedPass ⊗ obs_desi_wa_band ∘ π₂ ∘ toe_thawing_wa 25 ⊗ ⊗ 30 ≡ ⊗ 60 ≡
-obs_desi_dr2_static_lambda_tension ⊗ ∘ ChuFalsified ⊗ obs_desi_wa_band ∘ π₂ ∘ toe_thawing_wa 0 ∘ obs_below_band ⊗ obs_desi_wa_band ⊗ ∘ π₂ ∘ toe_thawing_wa 0 ⊗ 44 ≡
-obs_desi_dr2_hde_falsified ⊗ ∘ ⊗ k ℕ ∘ ⊗ x ℕ ∘ ⊗ member ∘ CertifiedPass ⊗ obs_desi_wa_band x ⊥ ∘ int_eq ⊗ ⊗ ∘ ≻ k 0 ⊗ 0 x ∘ k ∘ x ∘ member ∘ succ_ne_zero ∘ + ⊗ k x
-obs_desi_sum_mnu_band ∘ obs_closed_band ⊗ 0 ⊗ 71 ⊗ 70 ≡
-obs_desi_sum_mnu_csd3_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_desi_sum_mnu_band ⊗ 59 ∘ ι₁ ⊗ ⊗ 59 ≡ ⊗ 12 ≡
-obs_desi_degenerate_mnu_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_desi_sum_mnu_band ⊗ 150 ∘ ι₂ ∘ obs_above_band ⊗ obs_desi_sum_mnu_band ⊗ 150 ⊗ 78 ≡
-obs_katrin_mbeta_band ∘ obs_closed_band ⊗ 0 ⊗ 4499 ⊗ 4498 ≡
-obs_katrin_2025_mbeta_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_katrin_mbeta_band ⊗ 89 ∘ ι₁ ⊗ ⊗ 89 ≡ ⊗ 4410 ≡
-obs_katrin_ev_neutrino_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_katrin_mbeta_band ⊗ 5000 ∘ ι₂ ∘ obs_above_band ⊗ obs_katrin_mbeta_band ⊗ 5000 ⊗ 500 ≡
-obs_kids_s8_band ∘ obs_closed_band ⊗ 797 ⊗ 833 ⊗ 35 ≡
-obs_kids_legacy_2025_s8_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_kids_s8_band ⊗ 815 ∘ ι₁ ⊗ ⊗ 18 ≡ ⊗ 18 ≡
-obs_bullet_offset_band ∘ obs_closed_band ⊗ 60 ⊗ 100 ⊗ 39 ≡
-obs_bullet_cluster_dm_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_bullet_offset_band ⊗ 80 ∘ ι₁ ⊗ ⊗ 20 ≡ ⊗ 20 ≡
-obs_bullet_cluster_pure_mond_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_bullet_offset_band ⊗ 0 ∘ ι₂ ∘ obs_below_band ⊗ obs_bullet_offset_band ⊗ 0 ⊗ 59 ≡
-obs_sparc_rar_band ∘ obs_closed_band ⊗ 1180 ⊗ 1220 ⊗ 39 ≡
-obs_sparc_shoes_rar_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_sparc_rar_band ⊗ 1182 ∘ ι₁ ⊗ ⊗ 2 ≡ ⊗ 38 ≡
-obs_sparc_planck_rar_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_sparc_rar_band ⊗ 1091 ∘ ι₂ ∘ obs_below_band ⊗ obs_sparc_rar_band ⊗ 1091 ⊗ 88 ≡
-obs_catwise_dipole_band ∘ obs_closed_band ⊗ 140 ⊗ 170 ⊗ 29 ≡
-obs_catwise_masked_dipole_pass ⊗ ∘ CertifiedPass ⊗ obs_catwise_dipole_band ∘ toe_masked_dipole ⊗ 73 ⊗ 82 ⊗ 0 ⊗ 1 0 ⊗ ⊗ 15 ≡ ⊗ 15 ≡
-obs_planck_quadrupole_band ∘ obs_closed_band ⊗ 0 ⊗ 10 ⊗ 9 ≡
-obs_catwise_naive_superhorizon_q2_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_planck_quadrupole_band ⊗ 59 ∘ ι₂ ∘ obs_above_band ⊗ obs_planck_quadrupole_band ⊗ 59 ⊗ 48 ≡
-obs_gw170817_speed_band ∘ obs_closed_band ⊗ 0 ⊗ 1 ⊗ 0 ≡
-obs_gw170817_luminal_pass ⊗ ∘ CertifiedPass ⊗ obs_gw170817_speed_band ∘ ftn_distance ⊗ toe_gw_speed 1 ⊗ ⊗ 0 ≡ ⊗ 1 ≡
-obs_gw170817_subluminal_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_gw170817_speed_band ⊗ 100 ∘ ι₂ ∘ obs_above_band ⊗ obs_gw170817_speed_band ⊗ 100 ⊗ 98 ≡
-obs_gw250114_area_band ∘ obs_closed_band ⊗ 367000 ⊗ 433000 ⊗ 65999 ≡
-obs_gw250114_area_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_gw250114_area_band ⊗ 400000 ∘ ι₁ ⊗ ⊗ 33000 ≡ ⊗ 33000 ≡
-obs_gw250114_area_decrease_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_gw250114_area_band ⊗ 200000 ∘ ι₂ ∘ obs_below_band ⊗ obs_gw250114_area_band ⊗ 200000 ⊗ 166999 ≡
-obs_gw250114_area_growth ⊗ ∘ < ⊗ 240000 400000 ⊗ 159999 ≡
-obs_microscope_ep_band ∘ obs_closed_band ⊗ 0 ⊗ 14 ⊗ 13 ≡
-obs_microscope_ep_pass ⊗ ∘ CertifiedPass ⊗ obs_microscope_ep_band toe_ep_eta ⊗ ⊗ 0 ≡ ⊗ 14 ≡
-obs_pdg_weak_angle_band ∘ obs_closed_band ⊗ 2310 ⊗ 2315 ⊗ 4 ≡
-obs_pdg_sin2_tw_mz_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_pdg_weak_angle_band ⊗ 2312 ∘ ι₁ ⊗ ⊗ 2 ≡ ⊗ 3 ≡
-obs_pdg_weak_angle_uv_band ∘ obs_ratio_band ⊗ ∘ obs_lower obs_pdg_weak_angle_band ⊗ ∘ obs_upper obs_pdg_weak_angle_band ⊗ toe_sin2_tw_uv ⊗ 44 ≡
-obs_unrun_sin2_tw_at_mz_falsified ⊗ ∘ ChuFalsified ⊗ obs_pdg_weak_angle_uv_band ∘ obs_ratio_value ⊗ 10000 toe_sin2_tw_uv ∘ obs_above_band ⊗ obs_pdg_weak_angle_uv_band ⊗ ∘ obs_ratio_value ⊗ 10000 toe_sin2_tw_uv ⊗ 19164 ≡
-obs_superk_minimal_su5_falsified ⊗ ⊥ ∘ < ⊗ 240 1 ∘ bound ∘ strict_stage_irreflexive ⊗ 240 ∘ order_lt_le ⊗ 240 ⊗ 1 ⊗ 240 ⊗ bound ⊗ 239 ≡
-obs_psi_theta_band ∘ obs_closed_band ⊗ 0 ⊗ 9 ⊗ 8 ≡
-obs_self_distance_zero ⊗ ∘ ⊗ a ℕ ∘ = ⊗ ℕ ⊗ ∘ ftn_distance ⊗ a a 0 ∘ a ∘ nat_ind ⊗ ∘ x ∘ = ⊗ ℕ ⊗ ∘ ftn_distance ⊗ x x 0 ⊗ a ⊗ ≡ ∘ _ ∘ ih ih
-obs_equal_distance_zero ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ = ⊗ ℕ ⊗ a b ∘ = ⊗ ℕ ⊗ ∘ ftn_distance ⊗ a b 0 ∘ a ∘ b ∘ same ∘ transport ⊗ ℕ ⊗ ∘ x ∘ = ⊗ ℕ ⊗ ∘ ftn_distance ⊗ a x 0 ⊗ a ⊗ b ⊗ same ∘ obs_self_distance_zero a
-obs_psi_nedm_theta_zero_pass ⊗ ∘ ⊗ p ℕ ∘ ⊗ n ℕ ∘ ⊗ c ℕ ∘ ⊗ d ℕ ∘ ⊗ positive ∘ < ⊗ n p ⊗ ∘ toe_real_phase_zero ⊗ p ⊗ n ⊗ ∘ * ⊗ c d ∘ * ⊗ d c ∘ CertifiedPass ⊗ obs_psi_theta_band ∘ int_mag ∘ toe_yukawa_det_imag ⊗ c d ∘ p ∘ n ∘ c ∘ d ∘ positive ∘ ⊗ phase ∘ toe_hermitian_yukawa_theta_zero ⊗ p ⊗ n ⊗ c ⊗ d positive ⊗ phase ∘ transport ⊗ ℕ ⊗ ∘ CertifiedPass obs_psi_theta_band ⊗ 0 ⊗ ∘ int_mag ∘ toe_yukawa_det_imag ⊗ c d ⊗ ∘ ↔ ⊗ ℕ ⊗ ∘ int_mag ∘ toe_yukawa_det_imag ⊗ c d ⊗ 0 ∘ obs_equal_distance_zero ⊗ ∘ * ⊗ c d ⊗ ∘ * ⊗ d c ∘ π₂ phase ⊗ ⊗ 0 ≡ ⊗ 9 ≡
-obs_psi_nedm_order_one_theta_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_psi_theta_band ⊗ 100000000000 ∘ ι₂ ∘ obs_above_band ⊗ obs_psi_theta_band ⊗ 100000000000 ⊗ 99999999990 ≡
-obs_pdg_tau_mass_band ∘ obs_closed_band ⊗ 177674 ⊗ 177698 ⊗ 23 ≡
-obs_pdg_koide_tau_mass_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_pdg_tau_mass_band ⊗ 177697 ∘ ι₁ ⊗ ⊗ 23 ≡ ⊗ 1 ≡
-obs_common_scale_sigma_band ∘ obs_closed_band ⊗ 0 ⊗ 3 ⊗ 2 ≡
-obs_common_scale_mz_koide_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_pdg_tau_mass_band ⊗ 175647 ∘ ι₂ ∘ obs_below_band ⊗ obs_pdg_tau_mass_band ⊗ 175647 ⊗ 2026 ≡
-obs_inclusive_vcb_band ∘ obs_ratio_band ⊗ 4100 ⊗ 4230 ⊗ toe_vcb_ratio ⊗ 3119 ≡
-obs_inclusive_vcb_1_24_pass ⊗ ∘ CertifiedPass ⊗ obs_inclusive_vcb_band ∘ obs_ratio_value ⊗ 100000 toe_vcb_ratio ⊗ ⊗ 1600 ≡ ⊗ 1520 ≡
-obs_vcb_center_quotient_ratio ⊗ ℤ ⊗ 1 ∘ length toe_bosonic_cosets
-obs_vcb_center_quotient_band ∘ obs_ratio_band ⊗ 4100 ⊗ 4230 ⊗ obs_vcb_center_quotient_ratio ⊗ 1559 ≡
-obs_vcb_1_12_falsified ⊗ ∘ ChuFalsified ⊗ obs_vcb_center_quotient_band ∘ obs_ratio_value ⊗ 100000 obs_vcb_center_quotient_ratio ∘ obs_above_band ⊗ obs_vcb_center_quotient_band ⊗ ∘ obs_ratio_value ⊗ 100000 obs_vcb_center_quotient_ratio ⊗ 49239 ≡
-obs_nufit_theta23_band ∘ obs_ratio_band ⊗ 430 ⊗ 575 ⊗ toe_pmns_atm_maximal ⊗ 289 ≡
-obs_nufit_pmns_maximal_23_pass ⊗ ∘ CertifiedPass ⊗ obs_nufit_theta23_band ∘ obs_ratio_value ⊗ 1000 toe_pmns_atm_maximal ⊗ ⊗ 140 ≡ ⊗ 150 ≡
-obs_muon_residual_band ∘ obs_closed_band ⊗ 0 ⊗ 1274 ⊗ 1273 ≡
-obs_muon_g2_2025_sm_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_muon_residual_band ⊗ 385 ∘ ι₁ ⊗ ⊗ 385 ≡ ⊗ 889 ≡
-obs_lz_relative_cross_section_band ∘ obs_closed_band ⊗ 0 ⊗ 1 ⊗ 0 ≡
-obs_lz_2025_heavy_singlet_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_lz_relative_cross_section_band ⊗ 0 ∘ ι₁ ⊗ ⊗ 0 ≡ ⊗ 1 ≡
-obs_lz_2025_tree_portal_falsified ⊗ ∘ ⊗ excess ℕ ∘ ChuFalsified ⊗ obs_lz_relative_cross_section_band ∘ ≻ ∘ ≻ excess ∘ excess ∘ obs_above_band ⊗ obs_lz_relative_cross_section_band ⊗ ∘ ≻ ∘ ≻ excess ⊗ excess ≡
-obs_lattice_glueball_band ∘ obs_closed_band ⊗ 340 ⊗ 390 ⊗ 49 ≡
-obs_lattice_scalar_glueball_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_lattice_glueball_band ⊗ 374 ∘ ι₁ ⊗ ⊗ 34 ≡ ⊗ 16 ≡
-obs_lattice_gapless_glueball_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_lattice_glueball_band ⊗ 0 ∘ ι₂ ∘ obs_below_band ⊗ obs_lattice_glueball_band ⊗ 0 ⊗ 339 ≡
-obs_alpha_s_mz_band ∘ obs_closed_band ⊗ 1171 ⊗ 1189 ⊗ 17 ≡
-obs_pdg_alpha_s_mz_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_alpha_s_mz_band ⊗ 1180 ∘ ι₁ ⊗ ⊗ 9 ≡ ⊗ 9 ≡
-obs_pdg_alpha_s_uv_increasing_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_alpha_s_mz_band ⊗ 3120 ∘ ι₂ ∘ obs_above_band ⊗ obs_alpha_s_mz_band ⊗ 3120 ⊗ 1930 ≡
-obs_qcd_running_direction ⊗ ⊗ ∘ < ⊗ 0 ym_qcd_beta0 ∘ < ⊗ ∘ obs_benchmark_value obs_pdg_alpha_s_mz_benchmark 3120 ⊗ ym_qcd_beta0_positive ⊗ 1939 ≡
-obs_bbn_leading_helium_one_sigma_band ∘ obs_closed_band ⊗ 242 ⊗ 248 ⊗ 5 ≡
-obs_bbn_one_seventh_one_sigma_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_bbn_leading_helium_one_sigma_band ⊗ 250 ∘ ι₂ ∘ obs_above_band ⊗ obs_bbn_leading_helium_one_sigma_band ⊗ 250 ⊗ 1 ≡
-obs_bbn_leading_helium_two_sigma_band ∘ obs_closed_band ⊗ 239 ⊗ 251 ⊗ 11 ≡
-obs_bbn_one_seventh_two_sigma_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_bbn_leading_helium_two_sigma_band ⊗ 250 ∘ ι₁ ⊗ ⊗ 11 ≡ ⊗ 1 ≡
-obs_spa_tilt_n60_band ∘ obs_ratio_band ⊗ 965 ⊗ 971 ⊗ ∘ toe_inflation_tilt_after_two 58 ⊗ 359 ≡
-obs_spa_tilt_n60_pass ⊗ ∘ CertifiedPass ⊗ obs_spa_tilt_n60_band ∘ * ⊗ 1000 ∘ π₁ ∘ toe_inflation_tilt_after_two 58 ⊗ ⊗ 100 ≡ ⊗ 260 ≡
-obs_act_desi_tilt_n60_band ∘ obs_ratio_band ⊗ 9709 ⊗ 9777 ⊗ ∘ toe_inflation_tilt_after_two 58 ⊗ 4079 ≡
-obs_act_desi_tilt_n60_falsified ⊗ ∘ ChuFalsified ⊗ obs_act_desi_tilt_n60_band ∘ * ⊗ 10000 ∘ π₁ ∘ toe_inflation_tilt_after_two 58 ∘ obs_below_band ⊗ obs_act_desi_tilt_n60_band ⊗ ∘ * ⊗ 10000 ∘ π₁ ∘ toe_inflation_tilt_after_two 58 ⊗ 2539 ≡
-obs_planck_scalar_amplitude_band ∘ obs_closed_band ⊗ 20695 ⊗ 21283 ⊗ 587 ≡
-obs_thomson_alpha ⊗ ℤ ⊗ 72973525643 10000000000000
-obs_thomson_amplitude ∘ toe_inflation_scalar_amplitude ⊗ ∘ π₁ obs_thomson_alpha ∘ π₂ obs_thomson_alpha
-obs_amplitude_cross_band ∘ obs_ratio_band ⊗ ∘ obs_lower obs_planck_scalar_amplitude_band ⊗ ∘ obs_upper obs_planck_scalar_amplitude_band ⊗ obs_thomson_amplitude ⊗ ∘ pred_nat ∘ * ⊗ 588 ∘ π₂ obs_thomson_amplitude ≡
-obs_thomson_amplitude_value ∘ obs_ratio_value ⊗ 10000000000000 obs_thomson_amplitude
-obs_thomson_inflation_amplitude_pass ⊗ ∘ CertifiedPass ⊗ obs_amplitude_cross_band obs_thomson_amplitude_value ⊗ ⊗ ∘ ftn_distance ⊗ ∘ obs_lower obs_amplitude_cross_band obs_thomson_amplitude_value ≡ ⊗ ∘ ftn_distance ⊗ obs_thomson_amplitude_value ∘ obs_upper obs_amplitude_cross_band ≡
-obs_mz_inflation_amplitude_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_planck_scalar_amplitude_band ⊗ 27983 ∘ ι₂ ∘ obs_above_band ⊗ obs_planck_scalar_amplitude_band ⊗ 27983 ⊗ 6699 ≡
-obs_high_scale_inflation_amplitude_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_planck_scalar_amplitude_band ⊗ 46719 ∘ ι₂ ∘ obs_above_band ⊗ obs_planck_scalar_amplitude_band ⊗ 46719 ⊗ 25435 ≡
-obs_planck_lambda_band ∘ obs_closed_band ⊗ 2790 ⊗ 2900 ⊗ 109 ≡
-obs_planck_neutrino_horizon_lock_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_planck_lambda_band ⊗ 2816 ∘ ι₁ ⊗ ⊗ 26 ≡ ⊗ 84 ≡
-obs_csd_horizon_lock_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_planck_lambda_band ⊗ 2874 ∘ ι₁ ⊗ ⊗ 84 ≡ ⊗ 26 ≡
-obs_undressed_horizon_lock_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_planck_lambda_band ⊗ 2708 ∘ ι₂ ∘ obs_below_band ⊗ obs_planck_lambda_band ⊗ 2708 ⊗ 81 ≡
-obs_desi_dr2_dark_baryon_two_sigma_band ∘ obs_ratio_band ⊗ 51243 ⊗ 53247 ⊗ toe_dm_baryon_ratio ⊗ 6011 ≡
-obs_desi_dr2_dark_baryon_tension ⊗ ∘ ChuFalsified ⊗ obs_desi_dr2_dark_baryon_two_sigma_band ∘ * ⊗ 10000 ∘ π₁ toe_dm_baryon_ratio ∘ obs_above_band ⊗ obs_desi_dr2_dark_baryon_two_sigma_band ⊗ ∘ * ⊗ 10000 ∘ π₁ toe_dm_baryon_ratio ⊗ 258 ≡
-obs_etab_thermal_band ∘ obs_closed_band ⊗ 608 ⊗ 616 ⊗ 7 ≡
-obs_thermal_initial_equilibrium_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_etab_thermal_band ⊗ 660 ∘ ι₂ ∘ obs_above_band ⊗ obs_etab_thermal_band ⊗ 660 ⊗ 43 ≡
-obs_thermal_empty_uncoupled_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_etab_thermal_band ⊗ 566 ∘ ι₂ ∘ obs_below_band ⊗ obs_etab_thermal_band ⊗ 566 ⊗ 41 ≡
-obs_thermal_ratio_six_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_etab_thermal_band ⊗ 608 ∘ ι₁ ⊗ ⊗ 0 ≡ ⊗ 8 ≡
-obs_gst_cabibbo_band ∘ obs_closed_band ⊗ 2621500 ⊗ 2782000 ⊗ 160499 ≡
-obs_gst_cross_ratio_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_gst_cabibbo_band ⊗ ∘ * ⊗ 270 10000 ∘ ι₁ ⊗ ⊗ 78500 ≡ ⊗ 82000 ≡
-obs_tm1_solar_band ∘ obs_closed_band ⊗ 8244540 ⊗ 9770220 ⊗ 1525679 ≡
-obs_tm1_solar_cross_ratio_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_tm1_solar_band ⊗ ∘ * ⊗ 9340 1000 ∘ ι₁ ⊗ ⊗ 1095460 ≡ ⊗ 430220 ≡
-obs_daya_bay_reactor_band ∘ obs_closed_band ⊗ 2140 ⊗ 2260 ⊗ 119 ≡
-obs_csd3_reactor_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_daya_bay_reactor_band ⊗ 2226 ∘ ι₁ ⊗ ⊗ 86 ≡ ⊗ 34 ≡
-obs_tri_bimaximal_zero_reactor_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_daya_bay_reactor_band ⊗ 0 ∘ ι₂ ∘ obs_below_band ⊗ obs_daya_bay_reactor_band ⊗ 0 ⊗ 2139 ≡
-obs_daya_bay_cabibbo_band ∘ obs_closed_band ⊗ 2289800 ⊗ 2418200 ⊗ 128399 ≡
-obs_leading_cabibbo_reactor_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_daya_bay_cabibbo_band ⊗ ∘ * ⊗ 270 10000 ∘ ι₂ ∘ obs_above_band ⊗ obs_daya_bay_cabibbo_band ⊗ ∘ * ⊗ 270 10000 ⊗ 281799 ≡
-obs_nufit_mass_combination_band ∘ obs_closed_band ⊗ 354480 ⊗ 364680 ⊗ 10199 ≡
-obs_csd3_mass_combination_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_nufit_mass_combination_band ⊗ ∘ * ⊗ 361 1000 ∘ ι₁ ⊗ ⊗ 6520 ≡ ⊗ 3680 ≡
-obs_pdg_top_pole_band ∘ obs_closed_band ⊗ 17228 ⊗ 17286 ⊗ 57 ≡
-obs_one_loop_qcd_top_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_pdg_top_pole_band ⊗ 17260 ∘ ι₁ ⊗ ⊗ 32 ≡ ⊗ 26 ≡
-obs_minimal_sm_top_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_pdg_top_pole_band ⊗ 17120 ∘ ι₂ ∘ obs_below_band ⊗ obs_pdg_top_pole_band ⊗ 17120 ⊗ 107 ≡
-obs_pdg_higgs_pole_band ∘ obs_closed_band ⊗ 12509 ⊗ 12531 ⊗ 21 ≡
-obs_three_loop_higgs_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_pdg_higgs_pole_band ⊗ 12510 ∘ ι₁ ⊗ ⊗ 1 ≡ ⊗ 21 ≡
-obs_one_loop_higgs_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_pdg_higgs_pole_band ⊗ 12980 ∘ ι₂ ∘ obs_above_band ⊗ obs_pdg_higgs_pole_band ⊗ 12980 ⊗ 448 ≡
-obs_pdg_ckm_global_band ∘ obs_closed_band ⊗ 405 ⊗ 432 ⊗ 26 ≡
-obs_six_zero_fritzsch_vcb_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_pdg_ckm_global_band ⊗ 759 ∘ ι₂ ∘ obs_above_band ⊗ obs_pdg_ckm_global_band ⊗ 759 ⊗ 326 ≡
-obs_pdg_ckm_ratio_band ∘ obs_closed_band ⊗ 8746 ⊗ 9102 ⊗ 355 ≡
-obs_doubled_up_charm_ratio_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_pdg_ckm_ratio_band ⊗ 8894 ∘ ι₁ ⊗ ⊗ 148 ≡ ⊗ 208 ≡
-obs_fritzsch_up_charm_ratio_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_pdg_ckm_ratio_band ⊗ 4447 ∘ ι₂ ∘ obs_below_band ⊗ obs_pdg_ckm_ratio_band ⊗ 4447 ⊗ 4298 ≡
-obs_texture_three_sigma_band ∘ obs_closed_band ⊗ 0 ⊗ 30 ⊗ 29 ≡
-obs_down_three_zero_compton_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_texture_three_sigma_band ⊗ 7 ∘ ι₁ ⊗ ⊗ 7 ≡ ⊗ 23 ≡
-obs_four_zero_ckm_fit_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_texture_three_sigma_band ⊗ 180 ∘ ι₂ ∘ obs_above_band ⊗ obs_texture_three_sigma_band ⊗ 180 ⊗ 149 ≡
-obs_up_three_zero_ckm_fit_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_texture_three_sigma_band ⊗ 48 ∘ ι₂ ∘ obs_above_band ⊗ obs_texture_three_sigma_band ⊗ 48 ⊗ 17 ≡
-obs_vcb_at_uv_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_texture_three_sigma_band ⊗ 61 ∘ ι₂ ∘ obs_above_band ⊗ obs_texture_three_sigma_band ⊗ 61 ⊗ 30 ≡
-obs_quark_uv_three_sigma_band ∘ obs_closed_band ⊗ 0 ⊗ 300 ⊗ 299 ≡
-obs_bottom_tau_equipartition_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_quark_uv_three_sigma_band ⊗ 97 ∘ ι₁ ⊗ ⊗ 97 ≡ ⊗ 203 ≡
-obs_top_gauge_equipartition_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_quark_uv_three_sigma_band ⊗ 96 ∘ ι₁ ⊗ ⊗ 96 ≡ ⊗ 204 ≡
-obs_strange_down_twenty_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_quark_uv_three_sigma_band ⊗ 31 ∘ ι₁ ⊗ ⊗ 31 ≡ ⊗ 269 ≡
-obs_up_electron_equipartition_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_quark_uv_three_sigma_band ⊗ 49 ∘ ι₁ ⊗ ⊗ 49 ≡ ⊗ 251 ≡
-obs_charm_down_cross_ratio_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_quark_uv_three_sigma_band ⊗ 7 ∘ ι₁ ⊗ ⊗ 7 ≡ ⊗ 293 ≡
-obs_charm_tau_eighth_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_quark_uv_three_sigma_band ⊗ 503 ∘ ι₂ ∘ obs_above_band ⊗ obs_quark_uv_three_sigma_band ⊗ 503 ⊗ 202 ≡
-obs_down_electron_double_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_quark_uv_three_sigma_band ⊗ 503 ∘ ι₂ ∘ obs_above_band ⊗ obs_quark_uv_three_sigma_band ⊗ 503 ⊗ 202 ≡
-obs_strange_electron_forty_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_quark_uv_three_sigma_band ⊗ 608 ∘ ι₂ ∘ obs_above_band ⊗ obs_quark_uv_three_sigma_band ⊗ 608 ⊗ 307 ≡
-obs_neutrino_octant_two_sigma_band ∘ obs_closed_band ⊗ 0 ⊗ 200 ⊗ 199 ≡
-obs_csd3_standard_atmospheric_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_neutrino_octant_two_sigma_band ⊗ 247 ∘ ι₂ ∘ obs_above_band ⊗ obs_neutrino_octant_two_sigma_band ⊗ 247 ⊗ 46 ≡
-obs_csd3_reflected_atmospheric_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_neutrino_octant_two_sigma_band ⊗ 106 ∘ ι₁ ⊗ ⊗ 106 ≡ ⊗ 94 ≡
-obs_csd3_standard_cp_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_neutrino_octant_two_sigma_band ⊗ 235 ∘ ι₂ ∘ obs_above_band ⊗ obs_neutrino_octant_two_sigma_band ⊗ 235 ⊗ 34 ≡
-obs_csd3_reflected_cp_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_neutrino_octant_two_sigma_band ⊗ 212 ∘ ι₂ ∘ obs_above_band ⊗ obs_neutrino_octant_two_sigma_band ⊗ 212 ⊗ 11 ≡
-obs_catwise_ratio_band ∘ obs_closed_band ⊗ 195 ⊗ 245 ⊗ 49 ≡
-obs_catwise_kinematic_only_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_catwise_ratio_band ⊗ 100 ∘ ι₂ ∘ obs_below_band ⊗ obs_catwise_ratio_band ⊗ 100 ⊗ 94 ≡
-obs_catwise_raw_excess_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_catwise_ratio_band ⊗ 215 ∘ ι₁ ⊗ ⊗ 20 ≡ ⊗ 30 ≡
-obs_sparc_rar_three_sigma_band ∘ obs_closed_band ⊗ 1140 ⊗ 1260 ⊗ 119 ≡
-obs_sparc_planck_three_sigma_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_sparc_rar_three_sigma_band ⊗ 1091 ∘ ι₂ ∘ obs_below_band ⊗ obs_sparc_rar_three_sigma_band ⊗ 1091 ⊗ 48 ≡
-obs_clumping_shoes_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_shoes_hubble ⊗ 7050 ∘ ι₂ ∘ obs_below_band ⊗ obs_shoes_hubble ⊗ 7050 ⊗ 149 ≡
-obs_clumping_reduces_hubble_residual ⊗ ∘ < ⊗ ∘ ∸ ⊗ 730 705 ∘ ∸ ⊗ 730 674 ⊗ 30 ≡
-obs_sound_horizon_shrinkage ⊗ ∘ < ⊗ ∘ * ⊗ 1471 674 ∘ * ⊗ 136 7300 ⊗ 1345 ≡
-obs_void_zero_field_falsified ⊗ ⊥ ∘ ≤ ⊗ 1 0 ∘ strict_stage_irreflexive 0
-obs_subhorizon_matched_circles_falsified ⊗ ∘ ⊗ radius ℕ ∘ ⊗ lss ℕ ∘ ⊗ subhorizon ∘ < ⊗ radius lss ⊥ ∘ ≤ ⊗ lss radius ∘ radius ∘ lss ∘ subhorizon ∘ bound ∘ strict_stage_irreflexive ⊗ radius ∘ order_lt_le ⊗ radius ⊗ lss ⊗ radius ⊗ subhorizon bound
-obs_su3_glueball_mev_band ∘ obs_closed_band ⊗ 1627 ⊗ 1679 ⊗ 51 ≡
-obs_su3_lattice_scalar_mass_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_su3_glueball_mev_band ⊗ 1653 ∘ ι₁ ⊗ ⊗ 26 ≡ ⊗ 26 ≡
-obs_su3_lattice_massless_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_su3_glueball_mev_band ⊗ 0 ∘ ι₂ ∘ obs_below_band ⊗ obs_su3_glueball_mev_band ⊗ 0 ⊗ 1626 ≡
-obs_alpha_s_tau_band ∘ obs_closed_band ⊗ 3000 ⊗ 3250 ⊗ 249 ≡
-obs_pdg_alpha_s_tau_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_alpha_s_tau_band ⊗ 3120 ∘ ι₁ ⊗ ⊗ 120 ≡ ⊗ 130 ≡
-obs_alpha_s_tev_band ∘ obs_closed_band ⊗ 870 ⊗ 900 ⊗ 29 ≡
-obs_pdg_tev_uv_increase_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_alpha_s_tev_band ⊗ 1180 ∘ ι₂ ∘ obs_above_band ⊗ obs_alpha_s_tev_band ⊗ 1180 ⊗ 279 ≡
-obs_qcd_chiral_hierarchy ⊗ ∘ < ⊗ ∘ * ⊗ 6 139570 938272 ⊗ 100851 ≡
-obs_lz_portal_cleared_band ∘ obs_closed_band ⊗ 0 ⊗ 116640 ⊗ 116639 ≡
-obs_lz_loop_portal_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_lz_portal_cleared_band ⊗ 0 ∘ ι₁ ⊗ ⊗ 0 ≡ ⊗ 116640 ≡
-obs_lz_direct_portal_benchmark ⊗ ObservationBenchmark ∘ obs_benchmark ⊗ obs_lz_portal_cleared_band ⊗ ∘ * ⊗ ∘ ^ ⊗ 21 2 289 ∘ ι₂ ∘ obs_above_band ⊗ obs_lz_portal_cleared_band ⊗ ∘ * ⊗ ∘ ^ ⊗ 21 2 289 ⊗ 10808 ≡
-ToE_Observations ▸ ⊗ ObservationBand ⊗ CertifiedPass ⊗ ChuFalsified ⊗ obs_strict_implies_le ⊗ obs_endpoints_admitted ⊗ observation_band_never_derives_constant ⊗ obs_planck_tilt_band ⊗ planck_band_pass_does_not_fix_a_constant ⊗ obs_planck_cross_band ⊗ obs_planck_tilt_verdict ⊗ obs_planck_n57_pass ⊗ obs_planck_n60_pass ⊗ obs_planck_n10_falsified ⊗ obs_bk_tensor_band ⊗ obs_bk_tensor_verdict ⊗ obs_bk_n57_pass ⊗ obs_band_separation ⊗ obs_planck_hubble ⊗ obs_shoes_hubble ⊗ obs_trgb_stat_hubble ⊗ obs_jagb_stat_hubble ⊗ hubble_bands_chu_disjoint ⊗ obs_trgb_stat_shoes_disjoint ⊗ obs_jagb_stat_shoes_disjoint ⊗ obs_cchp_planck_common_rate ⊗ obs_closed_band ⊗ obs_below_band ⊗ obs_above_band ⊗ ObservationBenchmark ⊗ obs_benchmark ⊗ obs_benchmark_value ⊗ obs_ratio_band ⊗ obs_ratio_value ⊗ obs_bk_quadratic_n57_ratio ⊗ obs_bk_quadratic_n57_band ⊗ obs_bk_quadratic_n57_benchmark ⊗ obs_neff_band ⊗ obs_neff_heating_thousandths ⊗ obs_planck_neff_3gen_pass ⊗ obs_planck_neff_4gen_benchmark ⊗ obs_curvature_band ⊗ obs_planck_flatness_benchmark ⊗ obs_uninflated_curvature_benchmark ⊗ obs_helium_band ⊗ obs_bbn_helium_benchmark ⊗ obs_dark_baryon_band ⊗ obs_planck_dm_baryon_16_3_pass ⊗ obs_baryon_only_cmb_benchmark ⊗ obs_etab_band ⊗ obs_etab_coupled_csd3_benchmark ⊗ obs_etab_uncoupled_n1_benchmark ⊗ obs_etab_decay_only_benchmark ⊗ obs_etab_mass_ratio_four_benchmark ⊗ obs_desi_wa_band ⊗ obs_desi_dr2_thawing_pass ⊗ obs_desi_dr2_static_lambda_tension ⊗ obs_desi_dr2_hde_falsified ⊗ obs_desi_sum_mnu_band ⊗ obs_desi_sum_mnu_csd3_benchmark ⊗ obs_desi_degenerate_mnu_benchmark ⊗ obs_katrin_mbeta_band ⊗ obs_katrin_2025_mbeta_benchmark ⊗ obs_katrin_ev_neutrino_benchmark ⊗ obs_kids_s8_band ⊗ obs_kids_legacy_2025_s8_benchmark ⊗ obs_bullet_offset_band ⊗ obs_bullet_cluster_dm_benchmark ⊗ obs_bullet_cluster_pure_mond_benchmark ⊗ obs_sparc_rar_band ⊗ obs_sparc_shoes_rar_benchmark ⊗ obs_sparc_planck_rar_benchmark ⊗ obs_catwise_dipole_band ⊗ obs_catwise_masked_dipole_pass ⊗ obs_planck_quadrupole_band ⊗ obs_catwise_naive_superhorizon_q2_benchmark ⊗ obs_gw170817_speed_band ⊗ obs_gw170817_luminal_pass ⊗ obs_gw170817_subluminal_benchmark ⊗ obs_gw250114_area_band ⊗ obs_gw250114_area_benchmark ⊗ obs_gw250114_area_decrease_benchmark ⊗ obs_gw250114_area_growth ⊗ obs_microscope_ep_band ⊗ obs_microscope_ep_pass ⊗ obs_pdg_weak_angle_band ⊗ obs_pdg_sin2_tw_mz_benchmark ⊗ obs_pdg_weak_angle_uv_band ⊗ obs_unrun_sin2_tw_at_mz_falsified ⊗ obs_superk_minimal_su5_falsified ⊗ obs_psi_theta_band ⊗ obs_self_distance_zero ⊗ obs_equal_distance_zero ⊗ obs_psi_nedm_theta_zero_pass ⊗ obs_psi_nedm_order_one_theta_benchmark ⊗ obs_pdg_tau_mass_band ⊗ obs_pdg_koide_tau_mass_benchmark ⊗ obs_common_scale_sigma_band ⊗ obs_common_scale_mz_koide_benchmark ⊗ obs_inclusive_vcb_band ⊗ obs_inclusive_vcb_1_24_pass ⊗ obs_vcb_center_quotient_ratio ⊗ obs_vcb_center_quotient_band ⊗ obs_vcb_1_12_falsified ⊗ obs_nufit_theta23_band ⊗ obs_nufit_pmns_maximal_23_pass ⊗ obs_muon_residual_band ⊗ obs_muon_g2_2025_sm_benchmark ⊗ obs_lz_relative_cross_section_band ⊗ obs_lz_2025_heavy_singlet_benchmark ⊗ obs_lz_2025_tree_portal_falsified ⊗ obs_lattice_glueball_band ⊗ obs_lattice_scalar_glueball_benchmark ⊗ obs_lattice_gapless_glueball_benchmark ⊗ obs_alpha_s_mz_band ⊗ obs_pdg_alpha_s_mz_benchmark ⊗ obs_pdg_alpha_s_uv_increasing_benchmark ⊗ obs_qcd_running_direction ⊗ obs_bbn_leading_helium_one_sigma_band ⊗ obs_bbn_one_seventh_one_sigma_benchmark ⊗ obs_bbn_leading_helium_two_sigma_band ⊗ obs_bbn_one_seventh_two_sigma_benchmark ⊗ obs_spa_tilt_n60_band ⊗ obs_spa_tilt_n60_pass ⊗ obs_act_desi_tilt_n60_band ⊗ obs_act_desi_tilt_n60_falsified ⊗ obs_planck_scalar_amplitude_band ⊗ obs_thomson_alpha ⊗ obs_thomson_amplitude ⊗ obs_amplitude_cross_band ⊗ obs_thomson_amplitude_value ⊗ obs_thomson_inflation_amplitude_pass ⊗ obs_mz_inflation_amplitude_benchmark ⊗ obs_high_scale_inflation_amplitude_benchmark ⊗ obs_planck_lambda_band ⊗ obs_planck_neutrino_horizon_lock_benchmark ⊗ obs_csd_horizon_lock_benchmark ⊗ obs_undressed_horizon_lock_benchmark ⊗ obs_desi_dr2_dark_baryon_two_sigma_band ⊗ obs_desi_dr2_dark_baryon_tension ⊗ obs_etab_thermal_band ⊗ obs_thermal_initial_equilibrium_benchmark ⊗ obs_thermal_empty_uncoupled_benchmark ⊗ obs_thermal_ratio_six_benchmark ⊗ obs_gst_cabibbo_band ⊗ obs_gst_cross_ratio_benchmark ⊗ obs_tm1_solar_band ⊗ obs_tm1_solar_cross_ratio_benchmark ⊗ obs_daya_bay_reactor_band ⊗ obs_csd3_reactor_benchmark ⊗ obs_tri_bimaximal_zero_reactor_benchmark ⊗ obs_daya_bay_cabibbo_band ⊗ obs_leading_cabibbo_reactor_benchmark ⊗ obs_nufit_mass_combination_band ⊗ obs_csd3_mass_combination_benchmark ⊗ obs_pdg_top_pole_band ⊗ obs_one_loop_qcd_top_benchmark ⊗ obs_minimal_sm_top_benchmark ⊗ obs_pdg_higgs_pole_band ⊗ obs_three_loop_higgs_benchmark ⊗ obs_one_loop_higgs_benchmark ⊗ obs_pdg_ckm_global_band ⊗ obs_six_zero_fritzsch_vcb_benchmark ⊗ obs_pdg_ckm_ratio_band ⊗ obs_doubled_up_charm_ratio_benchmark ⊗ obs_fritzsch_up_charm_ratio_benchmark ⊗ obs_texture_three_sigma_band ⊗ obs_down_three_zero_compton_benchmark ⊗ obs_four_zero_ckm_fit_benchmark ⊗ obs_up_three_zero_ckm_fit_benchmark ⊗ obs_vcb_at_uv_benchmark ⊗ obs_quark_uv_three_sigma_band ⊗ obs_bottom_tau_equipartition_benchmark ⊗ obs_top_gauge_equipartition_benchmark ⊗ obs_strange_down_twenty_benchmark ⊗ obs_up_electron_equipartition_benchmark ⊗ obs_charm_down_cross_ratio_benchmark ⊗ obs_charm_tau_eighth_benchmark ⊗ obs_down_electron_double_benchmark ⊗ obs_strange_electron_forty_benchmark ⊗ obs_neutrino_octant_two_sigma_band ⊗ obs_csd3_standard_atmospheric_benchmark ⊗ obs_csd3_reflected_atmospheric_benchmark ⊗ obs_csd3_standard_cp_benchmark ⊗ obs_csd3_reflected_cp_benchmark ⊗ obs_catwise_ratio_band ⊗ obs_catwise_kinematic_only_benchmark ⊗ obs_catwise_raw_excess_benchmark ⊗ obs_sparc_rar_three_sigma_band ⊗ obs_sparc_planck_three_sigma_benchmark ⊗ obs_clumping_shoes_benchmark ⊗ obs_clumping_reduces_hubble_residual ⊗ obs_sound_horizon_shrinkage ⊗ obs_void_zero_field_falsified ⊗ obs_subhorizon_matched_circles_falsified ⊗ obs_su3_glueball_mev_band ⊗ obs_su3_lattice_scalar_mass_benchmark ⊗ obs_su3_lattice_massless_benchmark ⊗ obs_alpha_s_tau_band ⊗ obs_pdg_alpha_s_tau_benchmark ⊗ obs_alpha_s_tev_band ⊗ obs_pdg_tev_uv_increase_benchmark ⊗ obs_qcd_chiral_hierarchy ⊗ obs_lz_portal_cleared_band ⊗ obs_lz_loop_portal_benchmark obs_lz_direct_portal_benchmark
+𝕀 ⊗ ℕ² <
+∈𝕀 ⊗ ≤ ≤
+∉𝕀 ⊥ ∈𝕀
+𝕀→∃₂≠ ⊗ ∘ 𝕀 ∃₂≠ ⊗ <→≤ ⊗ +0 ∘ ≮ ▷
+𝕀≠ℂ₀ ⊗ ⊥ ∘ ℂ₀ ∈𝕀 ∘ ¬∃₂≠ 𝕀→∃₂≠
+𝕀∥𝕀 ⊗ ∘ ∘ < ⊗ ∘ π₂ 𝕀 ∘ π₁ 𝕀 ∘ ∈𝕀 ∉𝕀 ∘ ≮ <≤⇒
+𝕀< ⊗ ∘ ∘ < ⊗ ℕ ∘ π₁ 𝕀 ∉𝕀 ∘ ≮ <≤⇒
+𝕀> ⊗ ∘ ∘ < ⊗ ∘ π₂ 𝕀 ℕ ∉𝕀 ∘ ≮ <≤⇒
+ℬₘ ⊗ ⊗ 𝕀 ℕ ∘ ⊕ ⊗ ∈𝕀 ∉𝕀
+𝕀× ∘ 𝕀 ⊗ ∘ * ⊗ ℕ π₂ ∘ * ⊗ ℕ π₂
+𝕀₀₁ ∘ 𝕀 ⊗ 0 ⊗ 1 ⊗ 0 ≡
+𝕀_nₛ ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 9 6 10 7 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 9 6 9 1 ⊗ ∘ + ⊗ ∘ * ⊗ 10 8 3 ≡
+𝕀_nₛ≠ℂ₀ ⊗ ⊥ ∘ ℂ₀ ∘ ∈𝕀 𝕀_nₛ ∘ 𝕀≠ℂ₀ 𝕀_nₛ
+𝕀_nₛ× ∘ 𝕀× ⊗ ∘ π₁ 𝕀_nₛ ⊗ ∘ π₂ 𝕀_nₛ nₛ
+P18:nₛ(57)✓ ⊗ ∘ ∈𝕀 ⊗ ∘ 𝕀_nₛ× ⊗ ∘ + ⊗ ∘ * ⊗ 10 5 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 7 8 7 ≡ ∘ * ⊗ ∘ ^ ⊗ 10 4 ∘ π₁ ∘ nₛ ∘ + ⊗ ∘ * ⊗ 10 5 5 ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 4 10 1 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 3 8 7 ≡
+P18:nₛ(60)✓ ⊗ ∘ ∈𝕀 ⊗ ∘ 𝕀_nₛ× ⊗ ∘ + ⊗ ∘ * ⊗ 10 5 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 5 10 3 9 ≡ ∘ * ⊗ ∘ ^ ⊗ 10 4 ∘ π₁ ∘ nₛ ∘ + ⊗ ∘ * ⊗ 10 5 8 ⊗ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 5 8 10 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 4 6 10 ≡
+P18:nₛ(10)✗ ⊗ ⊥ ∘ ∈𝕀 ⊗ ∘ 𝕀_nₛ× ⊗ 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 8 3 9 ≡ ∘ * ⊗ ∘ ^ ⊗ 10 4 ∘ π₁ ∘ nₛ 8 ∘ ≮ ∘ <≤⇒ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 6 10 6 9 ≡
+𝕀_rₜ ∘ 𝕀 ⊗ 0 ∘ ≺ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 6 ∘ π₂ rₜ
+BK18:rₜ(57)✓ ⊗ ∘ ∈𝕀 ⊗ ∘ 𝕀_rₜ ⊗ ∘ rₜ ∘ + ⊗ ∘ * ⊗ 10 5 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 6 9 6 2 ≡ ∘ * ⊗ ∘ ^ ⊗ 10 3 ∘ π₁ ∘ rₜ ∘ + ⊗ ∘ * ⊗ 10 5 5 ⊗ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 2 ∘ ^ ⊗ 10 3 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 10 4 9 6 3 ≡
+r_q57 ⊗ ℤ ⊗ 8 ∘ + ⊗ ∘ * ⊗ 10 5 7
+𝕀_r_q57 ∘ 𝕀_rₜ ⊗ r_q57 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 2 10 5 10 ≡
+BK18:r_q✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_r_q57 ∘ * ⊗ ∘ ^ ⊗ 10 3 ∘ π₁ r_q57 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_r_q57 ⊗ ∘ * ⊗ ∘ ^ ⊗ 10 3 ∘ π₁ r_q57 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 9 4 8 ≡
+𝕀_H₀:P18 ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 6 9 10 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 7 9 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 9 9 ≡
+𝕀_H₀:SH0ES ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 7 2 ∘ ^ ⊗ 10 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 7 4 10 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 2 10 7 ≡
+𝕀_H₀:TRGB ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 6 7 10 2 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 7 10 6 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 5 7 ≡
+𝕀_H₀:JAGB ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 5 6 3 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 9 9 7 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 3 3 ≡
+P18∥SH0ES ⊗ ∘ ∘ ∈𝕀 𝕀_H₀:P18 ∘ ∉𝕀 𝕀_H₀:SH0ES ∘ 𝕀∥𝕀 ⊗ 𝕀_H₀:P18 ⊗ 𝕀_H₀:SH0ES ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 4 10 9 ≡
+TRGB∥SH0ES ⊗ ∘ ∘ ∈𝕀 𝕀_H₀:TRGB ∘ ∉𝕀 𝕀_H₀:SH0ES ∘ 𝕀∥𝕀 ⊗ 𝕀_H₀:TRGB ⊗ 𝕀_H₀:SH0ES ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 3 9 ≡
+JAGB∥SH0ES ⊗ ∘ ∘ ∈𝕀 𝕀_H₀:JAGB ∘ ∉𝕀 𝕀_H₀:SH0ES ∘ 𝕀∥𝕀 ⊗ 𝕀_H₀:JAGB ⊗ 𝕀_H₀:SH0ES ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 2 10 2 ≡
+CCHP∩P18 ⊗ ⊗ ∘ ∈𝕀 ⊗ 𝕀_H₀:P18 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 7 4 10 ⊗ ∘ ∈𝕀 ⊗ 𝕀_H₀:TRGB ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 7 4 10 ∘ ∈𝕀 ⊗ 𝕀_H₀:JAGB ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 7 4 10 ⊗ ⊗ ⊗ ∘ * ⊗ 5 10 ≡ ⊗ ∘ * ⊗ 5 10 ≡ ⊗ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 8 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 2 10 ≡ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 7 7 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 5 7 ≡
+𝕀_Nₑff ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 6 6 10 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 3 2 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 5 9 ≡
+P18:Nₑff(3)✓ ⊗ ∘ ∈𝕀 ⊗ 𝕀_Nₑff ∘ + ⊗ ∘ * ⊗ ∘ ^ ⊗ 10 3 d₃ ∘ + ⊗ ∘ * ⊗ 10 4 4 ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 8 4 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 7 6 ≡
+P18:Nₑff(4)✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_Nₑff ∘ * ⊗ 4 ∘ ^ ⊗ 10 3 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_Nₑff ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ 10 3 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 7 9 ≡
+𝕀_Ωₖ ∘ 𝕀 ⊗ 0 ⊗ ∘ * ⊗ 5 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 9 ≡
+P18:Ωₖ✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_Ωₖ 1 ∘ ι₁ ⊗ ⊗ 1 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 9 ≡
+P18:Ωₖ(1)✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_Ωₖ ∘ ^ ⊗ 10 4 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_Ωₖ ⊗ ∘ ^ ⊗ 10 4 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 9 9 4 9 ≡
+𝕀_Yₚ ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 4 1 9 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 4 8 7 ⊗ ∘ + ⊗ ∘ * ⊗ 10 6 7 ≡
+BBN:Yₚ✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_Yₚ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 4 7 10 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 5 1 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 7 ≡
+𝕀_Ωᶜ/Ωᵇ ∘ 𝕀× ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 2 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 4 4 ⊗ Ωᶜ/Ωᵇ ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 7 ≡
+P18:16/3✓ ⊗ ∘ ∈𝕀 ⊗ 𝕀_Ωᶜ/Ωᵇ ∘ * ⊗ ∘ ^ ⊗ 10 2 ∘ π₁ Ωᶜ/Ωᵇ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 6 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 2 ≡
+P18:Ωᵇ0✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_Ωᶜ/Ωᵇ 0 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_Ωᶜ/Ωᵇ ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 5 8 3 ≡
+𝕀_ηᴮ ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 6 10 4 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 6 2 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 5 ≡
+CSD₃:ηᴮ✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_ηᴮ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 1 2 ∘ ι₁ ⊗ ⊗ 8 ≡ ⊗ 8 ≡
+ηᴮ:N1✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_ηᴮ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 4 10 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_ηᴮ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 4 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 6 3 ≡
+ηᴮ:dec✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_ηᴮ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 8 3 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_ηᴮ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 8 3 ⊗ ∘ * ⊗ 2 10 ≡
+ηᴮ:r4✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_ηᴮ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 6 2 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_ηᴮ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 6 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 1 ≡
+𝕀_wₐ ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 3 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 8 9 ≡
+DESI:wₐ✓ ⊗ ∘ ∈𝕀 ⊗ 𝕀_wₐ ∘ π₂ ∘ wₐ ∘ + ⊗ ∘ * ⊗ 10 2 5 ⊗ ⊗ ∘ * ⊗ 3 10 ≡ ⊗ ∘ * ⊗ 6 10 ≡
+DESI:Λ✗ ⊗ ∘ ∉𝕀 ⊗ 𝕀_wₐ ∘ π₂ ∘ wₐ 0 ∘ 𝕀< ⊗ 𝕀_wₐ ⊗ ∘ π₂ ∘ wₐ 0 ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 4 ≡
+DESI:HDE✗ ⊗ ∘ ∘ ∈𝕀 𝕀_wₐ ⊥ ∘ =ℤ ⊗ ⊗ ≻ 0 ⊗ 0 ℕ ≻≠0
+𝕀_Σmν ∘ 𝕀 ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ 10 7 1 ⊗ ∘ * ⊗ 7 10 ≡
+DESI:Σmν✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_Σmν ∘ + ⊗ ∘ * ⊗ 10 5 9 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 5 9 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 2 ≡
+DESI:Σmν(deg)✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_Σmν ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 5 10 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_Σmν ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 5 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 7 8 ≡
+𝕀_mᵦ ∘ 𝕀 ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 4 9 9 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 4 9 8 ≡
+KATRIN:mᵦ✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_mᵦ ∘ + ⊗ ∘ * ⊗ 10 8 9 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 8 9 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 4 1 10 ≡
+KATRIN:eV✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_mᵦ ∘ * ⊗ 5 ∘ ^ ⊗ 10 3 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_mᵦ ⊗ ∘ * ⊗ 5 ∘ ^ ⊗ 10 3 ⊗ ∘ * ⊗ 5 ∘ ^ ⊗ 10 2 ≡
+𝕀_S₈ ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 7 9 7 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 8 3 3 ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 5 ≡
+KiDS:S₈✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_S₈ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 8 1 5 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 8 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 8 ≡
+𝕀_Bul ∘ 𝕀 ⊗ ∘ * ⊗ 6 10 ⊗ ∘ ^ ⊗ 10 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 9 ≡
+Bullet:DM✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_Bul ∘ * ⊗ 8 10 ∘ ι₁ ⊗ ⊗ ∘ * ⊗ 2 10 ≡ ⊗ ∘ * ⊗ 2 10 ≡
+Bullet:MOND✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_Bul 0 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_Bul ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ 10 5 9 ≡
+𝕀_RAR ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 8 10 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 2 2 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 9 ≡
+SPARC:SH0ES✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_RAR ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 8 2 ∘ ι₁ ⊗ ⊗ 2 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 8 ≡
+SPARC:P18✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_RAR ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 10 9 1 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_RAR ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 10 9 1 ⊗ ∘ + ⊗ ∘ * ⊗ 10 8 8 ≡
+𝕀_Dip ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 4 10 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 7 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 9 ≡
+CatWISE:ΔT✓ ⊗ ∘ ∈𝕀 ⊗ 𝕀_Dip ∘ ΔT ⊗ ∘ + ⊗ ∘ * ⊗ 10 7 3 ⊗ ∘ + ⊗ ∘ * ⊗ 10 8 2 ⊗ 0 ⊗ 1 0 ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 5 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 5 ≡
+𝕀_Q₂ ∘ 𝕀 ⊗ 0 ⊗ 10 ⊗ 9 ≡
+P18:Q₂✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_Q₂ ∘ + ⊗ ∘ * ⊗ 10 5 9 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_Q₂ ⊗ ∘ + ⊗ ∘ * ⊗ 10 5 9 ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 8 ≡
+GW170817:c✓ ⊗ ∘ ∈𝕀 ⊗ 𝕀₀₁ ∘ |−| ⊗ c=1 1 ⊗ ⊗ 0 ≡ ⊗ 1 ≡
+GW170817:sub✗ ⊗ ℬₘ ⊗ ⊗ 𝕀₀₁ ∘ ^ ⊗ 10 2 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀₀₁ ⊗ ∘ ^ ⊗ 10 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 9 8 ≡
+𝕀_GW25 ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 6 7 ∘ ^ ⊗ 10 3 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 3 3 ∘ ^ ⊗ 10 3 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 5 9 9 9 ≡
+GW250114:A✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_GW25 ∘ * ⊗ 4 ∘ ^ ⊗ 10 5 ∘ ι₁ ⊗ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 3 ∘ ^ ⊗ 10 3 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 3 ∘ ^ ⊗ 10 3 ≡
+GW250114:dec✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_GW25 ∘ * ⊗ 2 ∘ ^ ⊗ 10 5 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_GW25 ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ 10 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 6 6 9 9 9 ≡
+GW250114:ΔA ⊗ ∘ < ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 4 ∘ ^ ⊗ 10 4 ∘ * ⊗ 4 ∘ ^ ⊗ 10 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 5 9 9 9 9 ≡
+𝕀_ηEP ∘ 𝕀 ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 4 ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 3 ≡
+MICROSCOPE:η✓ ⊗ ∘ ∈𝕀 ⊗ 𝕀_ηEP η=0 ⊗ ⊗ 0 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 4 ≡
+𝕀_θʷ ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 3 1 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 3 1 5 ⊗ 4 ≡
+PDG:sin²θʷ✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_θʷ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 3 1 2 ∘ ι₁ ⊗ ⊗ 2 ≡ ⊗ 3 ≡
+𝕀_θʷUV ∘ 𝕀× ⊗ ∘ π₁ 𝕀_θʷ ⊗ ∘ π₂ 𝕀_θʷ ⊗ sin²θʷ ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 4 ≡
+PDG:4/9✗ ⊗ ∘ ∉𝕀 ⊗ 𝕀_θʷUV ∘ * ⊗ ∘ ^ ⊗ 10 4 ∘ π₁ sin²θʷ ∘ 𝕀> ⊗ 𝕀_θʷUV ⊗ ∘ * ⊗ ∘ ^ ⊗ 10 4 ∘ π₁ sin²θʷ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 9 1 6 4 ≡
+SuperK:SU5✗ ⊗ ⊥ ∘ < ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 4 10 1 ∘ ≮ ∘ <≤⇒ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 3 9 ≡
+𝕀_θ̄ ∘ 𝕀 ⊗ 0 ⊗ 9 ⊗ 8 ≡
+PSI:θ̄✓ ⊗ ⊗ θ̄ ∘ ∈𝕀 ⊗ 𝕀_θ̄ ∘ |ℤ| *⋈ ⊗ ∘ ▷ ⊗ ℕ ⊗ ∘ ↔ |−|0= ⊗ 0 ≡ ⊗ 9 ≡
+PSI:θ̄1✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_θ̄ ∘ ^ ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_θ̄ ⊗ ∘ ^ ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 9 9 9 9 9 9 9 9 9 9 10 ≡
+𝕀_mτ ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 7 7 6 7 4 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 7 7 6 9 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 3 ≡
+PDG:mτ✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_mτ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 7 7 6 9 7 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 3 ≡ ⊗ 1 ≡
+𝕀_3σ ∘ 𝕀 ⊗ 0 ⊗ 3 ⊗ 2 ≡
+PDG:mτ(Mz)✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_mτ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 7 5 6 4 7 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_mτ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 7 5 6 4 7 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 2 10 2 6 ≡
+𝕀_Vcb ∘ 𝕀× ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 1 ∘ ^ ⊗ 10 2 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 2 3 10 ⊗ |Vᶜᵇ| ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 1 1 9 ≡
+PDG:|Vᶜᵇ|✓ ⊗ ∘ ∈𝕀 ⊗ 𝕀_Vcb ∘ * ⊗ ∘ ^ ⊗ 10 5 ∘ π₁ |Vᶜᵇ| ⊗ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 6 ∘ ^ ⊗ 10 2 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 5 2 10 ≡
+Vcb/12 ⊗ ℤ ⊗ 1 nᵇ
+𝕀_Vcb12 ∘ 𝕀× ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 1 ∘ ^ ⊗ 10 2 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 2 3 10 ⊗ Vcb/12 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 5 5 9 ≡
+PDG:1/12✗ ⊗ ∘ ∉𝕀 ⊗ 𝕀_Vcb12 ∘ * ⊗ ∘ ^ ⊗ 10 5 ∘ π₁ Vcb/12 ∘ 𝕀> ⊗ 𝕀_Vcb12 ⊗ ∘ * ⊗ ∘ ^ ⊗ 10 5 ∘ π₁ Vcb/12 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 9 2 3 9 ≡
+𝕀_θ₂₃ ∘ 𝕀× ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 3 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 7 5 ⊗ sin²θ₂₃ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 8 9 ≡
+NuFIT:θ₂₃✓ ⊗ ∘ ∈𝕀 ⊗ 𝕀_θ₂₃ ∘ * ⊗ ∘ ^ ⊗ 10 3 ∘ π₁ sin²θ₂₃ ⊗ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 4 10 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 5 10 ≡
+𝕀_g-2 ∘ 𝕀 ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 2 7 4 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 2 7 3 ≡
+WP25:g-2✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_g-2 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 8 5 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 8 5 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 8 8 9 ≡
+LZ:0✓ ⊗ ℬₘ ⊗ ⊗ 𝕀₀₁ 0 ∘ ι₁ ⊗ ⊗ 0 ≡ ⊗ 1 ≡
+LZ:tree✗ ⊗ ∘ ∉𝕀 ⊗ 𝕀₀₁ ∘ ≻ ≻ ∘ 𝕀> ⊗ 𝕀₀₁ ∘ ≻ ≻
+𝕀_Gσ ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 4 10 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 9 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 9 ≡
+Lat:m_G✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_Gσ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 7 4 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 4 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 6 ≡
+Lat:m_G0✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_Gσ 0 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_Gσ ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 3 9 ≡
+𝕀_αMz ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 7 1 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 8 9 ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 7 ≡
+PDG:αₛ(Mz)✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_αMz ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 8 10 ∘ ι₁ ⊗ ⊗ 9 ≡ ⊗ 9 ≡
+PDG:αₛ↑✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_αMz ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 1 2 10 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_αMz ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 1 2 10 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 9 3 10 ≡
+QCD:β₀↓ ⊗ ⊗ ∘ < ⊗ 0 β₀ ∘ < ⊗ ∘ π₂ ∘ π₁ PDG:αₛ(Mz)✓ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 1 2 10 ⊗ β₀>0 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 9 3 9 ≡
+𝕀_Y1σ ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 4 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 4 8 ⊗ 5 ≡
+BBN:1/7(1σ)✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_Y1σ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 5 10 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_Y1σ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 5 10 ⊗ 1 ≡
+𝕀_Y2σ ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 3 9 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 5 1 ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 1 ≡
+BBN:1/7(2σ)✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_Y2σ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 5 10 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 1 ≡ ⊗ 1 ≡
+𝕀_SPA ∘ 𝕀× ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 9 6 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 9 7 1 ⊗ ∘ nₛ ∘ + ⊗ ∘ * ⊗ 10 5 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 5 9 ≡
+SPA:nₛ(60)✓ ⊗ ∘ ∈𝕀 ⊗ 𝕀_SPA ∘ * ⊗ ∘ ^ ⊗ 10 3 ∘ π₁ ∘ nₛ ∘ + ⊗ ∘ * ⊗ 10 5 8 ⊗ ⊗ ∘ ^ ⊗ 10 2 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 6 10 ≡
+𝕀_ACT ∘ 𝕀× ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 9 7 10 9 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 9 7 7 7 ⊗ ∘ nₛ ∘ + ⊗ ∘ * ⊗ 10 5 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 4 10 7 9 ≡
+ACT:nₛ(60)✗ ⊗ ∘ ∉𝕀 ⊗ 𝕀_ACT ∘ * ⊗ ∘ ^ ⊗ 10 4 ∘ π₁ ∘ nₛ ∘ + ⊗ ∘ * ⊗ 10 5 8 ∘ 𝕀< ⊗ 𝕀_ACT ⊗ ∘ * ⊗ ∘ ^ ⊗ 10 4 ∘ π₁ ∘ nₛ ∘ + ⊗ ∘ * ⊗ 10 5 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 5 3 9 ≡
+𝕀_Aₛ ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 2 10 6 9 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 1 2 8 3 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 8 7 ≡
+α₀ ⊗ ℤ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 7 2 9 7 3 5 2 5 6 4 3 ∘ ^ ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 3
+Aₛ(α₀) ∘ Aₛ ⊗ ∘ π₁ α₀ ∘ π₂ α₀
+𝕀_Aₛ× ∘ 𝕀× ⊗ ∘ π₁ 𝕀_Aₛ ⊗ ∘ π₂ 𝕀_Aₛ ⊗ Aₛ(α₀) ⊗ ∘ ≺ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 8 8 ∘ π₂ Aₛ(α₀) ≡
+Aₛ:val ∘ * ⊗ ∘ ^ ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 3 ∘ π₁ Aₛ(α₀)
+P18:Aₛ(α₀)✓ ⊗ ∘ ∈𝕀 ⊗ 𝕀_Aₛ× Aₛ:val ⊗ ⊗ ∘ |−| ⊗ ∘ π₁ 𝕀_Aₛ× Aₛ:val ≡ ⊗ ∘ |−| ⊗ Aₛ:val ∘ π₂ 𝕀_Aₛ× ≡
+P18:Aₛ(Mz)✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_Aₛ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 7 9 8 3 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_Aₛ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 7 9 8 3 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 6 9 9 ≡
+P18:Aₛ(UV)✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_Aₛ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 6 7 1 9 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_Aₛ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 6 7 1 9 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 5 4 3 5 ≡
+𝕀_Λ ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 7 9 10 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 9 ∘ ^ ⊗ 10 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 10 9 ≡
+P18:Λ_ν✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_Λ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 8 1 6 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 6 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 8 4 ≡
+P18:Λ_CSD✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_Λ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 8 7 4 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 8 4 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 6 ≡
+P18:Λ_0✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_Λ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 7 10 8 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_Λ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 7 10 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 8 1 ≡
+𝕀_Ω2σ ∘ 𝕀× ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 1 2 4 3 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 3 2 4 7 ⊗ Ωᶜ/Ωᵇ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 6 10 1 1 ≡
+DESI:16/3✗ ⊗ ∘ ∉𝕀 ⊗ 𝕀_Ω2σ ∘ * ⊗ ∘ ^ ⊗ 10 4 ∘ π₁ Ωᶜ/Ωᵇ ∘ 𝕀> ⊗ 𝕀_Ω2σ ⊗ ∘ * ⊗ ∘ ^ ⊗ 10 4 ∘ π₁ Ωᶜ/Ωᵇ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 5 8 ≡
+𝕀_ηth ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 6 10 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 1 6 ⊗ 7 ≡
+ηth:eq✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_ηth ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 6 6 10 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_ηth ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 6 6 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 3 ≡
+ηth:0✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_ηth ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 6 6 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_ηth ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 5 6 6 ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 1 ≡
+ηth:r6✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_ηth ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 6 10 8 ∘ ι₁ ⊗ ⊗ 0 ≡ ⊗ 8 ≡
+𝕀_GST ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 6 2 1 5 ∘ ^ ⊗ 10 2 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 7 8 2 ∘ ^ ⊗ 10 3 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 6 10 4 9 9 ≡
+GST:θ_C✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_GST ∘ * ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 7 10 ∘ ^ ⊗ 10 4 ∘ ι₁ ⊗ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 7 8 5 ∘ ^ ⊗ 10 2 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 8 2 ∘ ^ ⊗ 10 3 ≡
+𝕀_TM1 ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 8 2 4 4 5 4 10 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 9 7 7 10 2 2 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 5 2 5 6 7 9 ≡
+TM1:θ₁₂✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_TM1 ∘ * ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 9 3 4 10 ∘ ^ ⊗ 10 3 ∘ ι₁ ⊗ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 10 9 5 4 6 10 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 3 10 2 2 10 ≡
+𝕀_DYB ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 1 4 10 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 2 6 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 9 ≡
+DYB:CSD₃✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_DYB ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 2 2 6 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 8 6 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 4 ≡
+DYB:TBM✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_DYB 0 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_DYB ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 1 3 9 ≡
+𝕀_DYBc ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 2 8 9 8 ∘ ^ ⊗ 10 2 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 4 1 8 2 ∘ ^ ⊗ 10 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 2 8 3 9 9 ≡
+DYB:Cab✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_DYBc ∘ * ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 7 10 ∘ ^ ⊗ 10 4 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_DYBc ⊗ ∘ * ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 7 10 ∘ ^ ⊗ 10 4 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 8 1 7 9 9 ≡
+𝕀_Δm² ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 5 4 4 8 10 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 6 4 6 8 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 10 1 9 9 ≡
+NuFIT:Δm²✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_Δm² ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 6 1 ∘ ^ ⊗ 10 3 ∘ ι₁ ⊗ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 5 2 10 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 6 8 10 ≡
+𝕀_mₜ ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 7 2 2 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 7 2 8 6 ⊗ ∘ + ⊗ ∘ * ⊗ 10 5 7 ≡
+PDG:mₜ✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_mₜ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 7 2 6 10 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 2 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 6 ≡
+PDG:mₜ(SM)✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_mₜ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 7 1 2 10 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_mₜ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 7 1 2 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 10 7 ≡
+𝕀_mₕ ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 2 5 10 9 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 2 5 3 1 ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 1 ≡
+PDG:mₕ(3L)✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_mₕ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 2 5 1 10 ∘ ι₁ ⊗ ⊗ 1 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 1 ≡
+PDG:mₕ(1L)✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_mₕ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 2 9 8 10 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_mₕ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 2 9 8 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 4 8 ≡
+𝕀_CKMg ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 4 10 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 3 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 6 ≡
+CKM:6z✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_CKMg ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 7 5 9 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_CKMg ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 7 5 9 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 2 6 ≡
+𝕀_CKMr ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 8 7 4 6 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 9 1 10 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 5 5 ≡
+CKM:2uc✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_CKMr ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 8 8 9 4 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 4 8 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 2 10 8 ≡
+CKM:Fuc✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_CKMr ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 4 4 7 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_CKMr ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 4 4 7 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 4 2 9 8 ≡
+𝕀_tex ∘ 𝕀 ⊗ 0 ⊗ ∘ * ⊗ 3 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 9 ≡
+CKM:d3z✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_tex 7 ∘ ι₁ ⊗ ⊗ 7 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 3 ≡
+CKM:4z✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_tex ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 8 10 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_tex ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 8 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 4 9 ≡
+CKM:u3z✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_tex ∘ + ⊗ ∘ * ⊗ 10 4 8 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_tex ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 7 ≡
+CKM:VcbUV✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_tex ∘ + ⊗ ∘ * ⊗ 10 6 1 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_tex ⊗ ∘ + ⊗ ∘ * ⊗ 10 6 1 ⊗ ∘ * ⊗ 3 10 ≡
+𝕀_q3σ ∘ 𝕀 ⊗ 0 ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ 10 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 9 9 ≡
+UV:b/τ✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_q3σ ∘ + ⊗ ∘ * ⊗ 10 9 7 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 9 7 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 2 10 3 ≡
+UV:t/g✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_q3σ ∘ + ⊗ ∘ * ⊗ 10 9 6 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 9 6 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 2 10 4 ≡
+UV:s/d✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_q3σ ∘ + ⊗ ∘ * ⊗ 10 3 1 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 1 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 6 9 ≡
+UV:u/e✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_q3σ ∘ + ⊗ ∘ * ⊗ 10 4 9 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 9 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 5 1 ≡
+UV:c/d✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_q3σ 7 ∘ ι₁ ⊗ ⊗ 7 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 9 3 ≡
+UV:c/τ,d/e✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_q3σ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 5 10 3 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_q3σ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 5 10 3 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 2 10 2 ≡
+UV:s/e✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_q3σ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 6 10 8 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_q3σ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 6 10 8 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 3 10 7 ≡
+𝕀_oct ∘ 𝕀 ⊗ 0 ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ 10 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 9 9 ≡
+ν:atm0✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_oct ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 4 7 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_oct ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 4 7 ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 6 ≡
+ν:atmR✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_oct ∘ + ⊗ ∘ * ⊗ 10 10 6 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 10 6 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 9 4 ≡
+ν:CP0✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_oct ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 3 5 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_oct ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 3 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 3 4 ≡
+ν:CPR✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_oct ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 1 2 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_oct ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 1 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 1 ≡
+𝕀_DipR ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 9 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 4 5 ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 9 ≡
+CatWISE:kin✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_DipR ∘ ^ ⊗ 10 2 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_DipR ⊗ ∘ ^ ⊗ 10 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 9 4 ≡
+CatWISE:raw✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_DipR ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 1 5 ∘ ι₁ ⊗ ⊗ ∘ * ⊗ 2 10 ≡ ⊗ ∘ * ⊗ 3 10 ≡
+𝕀_RAR3σ ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 4 10 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 2 6 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 9 ≡
+SPARC:P18(3σ)✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_RAR3σ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 10 9 1 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_RAR3σ ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 10 9 1 ⊗ ∘ + ⊗ ∘ * ⊗ 10 4 8 ≡
+H₀:clump✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_H₀:SH0ES ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 7 10 5 10 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_H₀:SH0ES ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 7 10 5 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 4 9 ≡
+H₀:Δclump ⊗ ∘ < ⊗ ∘ ∸ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 7 3 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ 7 10 5 ∘ ∸ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 7 3 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 7 4 ⊗ ∘ * ⊗ 3 10 ≡
+rₛ:shrink ⊗ ∘ < ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 4 7 1 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 6 7 4 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 3 6 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 7 3 ∘ ^ ⊗ 10 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 3 4 5 ≡
+¬void0 ⊗ ⊥ ∘ ≤ ⊗ 1 0 ∘ ≮ 0
+¬S³circ ⊗ ∘ < ⊥ ≥ ∘ ≮ <≤⇒
+𝕀_GMeV ∘ 𝕀 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 6 2 7 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 6 7 9 ⊗ ∘ + ⊗ ∘ * ⊗ 10 5 1 ≡
+SU3:G✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_GMeV ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 6 5 3 ∘ ι₁ ⊗ ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 6 ≡ ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 6 ≡
+SU3:G0✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_GMeV 0 ∘ ι₂ ∘ 𝕀< ⊗ 𝕀_GMeV ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 6 2 6 ≡
+𝕀_ατ ∘ 𝕀 ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ 10 3 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 2 5 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 4 9 ≡
+PDG:αₛ(τ)✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_ατ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 3 1 2 10 ∘ ι₁ ⊗ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 2 10 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 1 3 10 ≡
+𝕀_αTeV ∘ 𝕀 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 8 7 10 ⊗ ∘ * ⊗ 9 ∘ ^ ⊗ 10 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 9 ≡
+PDG:αₛ(TeV)✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_αTeV ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 8 10 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_αTeV ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 8 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 7 9 ≡
+QCD:mₚ>6m_π ⊗ ∘ < ⊗ ∘ * ⊗ 6 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 3 9 5 7 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 9 3 8 2 7 2 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ ^ ⊗ 10 2 8 5 1 ≡
+𝕀_LZ ∘ 𝕀 ⊗ 0 ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 6 6 4 10 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 6 6 3 9 ≡
+LZ:loop✓ ⊗ ℬₘ ⊗ ⊗ 𝕀_LZ 0 ∘ ι₁ ⊗ ⊗ 0 ≡ ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 1 1 6 6 4 10 ≡
+LZ:dir✗ ⊗ ℬₘ ⊗ ⊗ 𝕀_LZ ∘ * ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 1 2 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 8 9 ∘ ι₂ ∘ 𝕀> ⊗ 𝕀_LZ ⊗ ∘ * ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ 10 2 1 2 ∘ + ⊗ ∘ * ⊗ 10 ∘ + ⊗ ∘ * ⊗ 10 2 8 9 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ 10 10 8 10 8 ≡
+𝒪_ToE ▸ ⊗ 𝕀 ⊗ ∈𝕀 ⊗ ∉𝕀 ⊗ 𝕀→∃₂≠ ⊗ 𝕀≠ℂ₀ ⊗ 𝕀∥𝕀 ⊗ 𝕀< ⊗ 𝕀> ⊗ ℬₘ ⊗ 𝕀× ⊗ 𝕀₀₁ ⊗ 𝕀_nₛ ⊗ 𝕀_nₛ≠ℂ₀ ⊗ 𝕀_nₛ× ⊗ P18:nₛ(57)✓ ⊗ P18:nₛ(60)✓ ⊗ P18:nₛ(10)✗ ⊗ 𝕀_rₜ ⊗ BK18:rₜ(57)✓ ⊗ r_q57 ⊗ 𝕀_r_q57 ⊗ BK18:r_q✗ ⊗ 𝕀_H₀:P18 ⊗ 𝕀_H₀:SH0ES ⊗ 𝕀_H₀:TRGB ⊗ 𝕀_H₀:JAGB ⊗ P18∥SH0ES ⊗ TRGB∥SH0ES ⊗ JAGB∥SH0ES ⊗ CCHP∩P18 ⊗ 𝕀_Nₑff ⊗ P18:Nₑff(3)✓ ⊗ P18:Nₑff(4)✗ ⊗ 𝕀_Ωₖ ⊗ P18:Ωₖ✓ ⊗ P18:Ωₖ(1)✗ ⊗ 𝕀_Yₚ ⊗ BBN:Yₚ✓ ⊗ 𝕀_Ωᶜ/Ωᵇ ⊗ P18:16/3✓ ⊗ P18:Ωᵇ0✗ ⊗ 𝕀_ηᴮ ⊗ CSD₃:ηᴮ✓ ⊗ ηᴮ:N1✗ ⊗ ηᴮ:dec✗ ⊗ ηᴮ:r4✗ ⊗ 𝕀_wₐ ⊗ DESI:wₐ✓ ⊗ DESI:Λ✗ ⊗ DESI:HDE✗ ⊗ 𝕀_Σmν ⊗ DESI:Σmν✓ ⊗ DESI:Σmν(deg)✗ ⊗ 𝕀_mᵦ ⊗ KATRIN:mᵦ✓ ⊗ KATRIN:eV✗ ⊗ 𝕀_S₈ ⊗ KiDS:S₈✓ ⊗ 𝕀_Bul ⊗ Bullet:DM✓ ⊗ Bullet:MOND✗ ⊗ 𝕀_RAR ⊗ SPARC:SH0ES✓ ⊗ SPARC:P18✗ ⊗ 𝕀_Dip ⊗ CatWISE:ΔT✓ ⊗ 𝕀_Q₂ ⊗ P18:Q₂✗ ⊗ GW170817:c✓ ⊗ GW170817:sub✗ ⊗ 𝕀_GW25 ⊗ GW250114:A✓ ⊗ GW250114:dec✗ ⊗ GW250114:ΔA ⊗ 𝕀_ηEP ⊗ MICROSCOPE:η✓ ⊗ 𝕀_θʷ ⊗ PDG:sin²θʷ✓ ⊗ 𝕀_θʷUV ⊗ PDG:4/9✗ ⊗ SuperK:SU5✗ ⊗ 𝕀_θ̄ ⊗ PSI:θ̄✓ ⊗ PSI:θ̄1✗ ⊗ 𝕀_mτ ⊗ PDG:mτ✓ ⊗ 𝕀_3σ ⊗ PDG:mτ(Mz)✗ ⊗ 𝕀_Vcb ⊗ PDG:|Vᶜᵇ|✓ ⊗ Vcb/12 ⊗ 𝕀_Vcb12 ⊗ PDG:1/12✗ ⊗ 𝕀_θ₂₃ ⊗ NuFIT:θ₂₃✓ ⊗ 𝕀_g-2 ⊗ WP25:g-2✓ ⊗ LZ:0✓ ⊗ LZ:tree✗ ⊗ 𝕀_Gσ ⊗ Lat:m_G✓ ⊗ Lat:m_G0✗ ⊗ 𝕀_αMz ⊗ PDG:αₛ(Mz)✓ ⊗ PDG:αₛ↑✗ ⊗ QCD:β₀↓ ⊗ 𝕀_Y1σ ⊗ BBN:1/7(1σ)✗ ⊗ 𝕀_Y2σ ⊗ BBN:1/7(2σ)✓ ⊗ 𝕀_SPA ⊗ SPA:nₛ(60)✓ ⊗ 𝕀_ACT ⊗ ACT:nₛ(60)✗ ⊗ 𝕀_Aₛ ⊗ α₀ ⊗ Aₛ(α₀) ⊗ 𝕀_Aₛ× ⊗ Aₛ:val ⊗ P18:Aₛ(α₀)✓ ⊗ P18:Aₛ(Mz)✗ ⊗ P18:Aₛ(UV)✗ ⊗ 𝕀_Λ ⊗ P18:Λ_ν✓ ⊗ P18:Λ_CSD✓ ⊗ P18:Λ_0✗ ⊗ 𝕀_Ω2σ ⊗ DESI:16/3✗ ⊗ 𝕀_ηth ⊗ ηth:eq✗ ⊗ ηth:0✗ ⊗ ηth:r6✓ ⊗ 𝕀_GST ⊗ GST:θ_C✓ ⊗ 𝕀_TM1 ⊗ TM1:θ₁₂✓ ⊗ 𝕀_DYB ⊗ DYB:CSD₃✓ ⊗ DYB:TBM✗ ⊗ 𝕀_DYBc ⊗ DYB:Cab✗ ⊗ 𝕀_Δm² ⊗ NuFIT:Δm²✓ ⊗ 𝕀_mₜ ⊗ PDG:mₜ✓ ⊗ PDG:mₜ(SM)✗ ⊗ 𝕀_mₕ ⊗ PDG:mₕ(3L)✓ ⊗ PDG:mₕ(1L)✗ ⊗ 𝕀_CKMg ⊗ CKM:6z✗ ⊗ 𝕀_CKMr ⊗ CKM:2uc✓ ⊗ CKM:Fuc✗ ⊗ 𝕀_tex ⊗ CKM:d3z✓ ⊗ CKM:4z✗ ⊗ CKM:u3z✗ ⊗ CKM:VcbUV✗ ⊗ 𝕀_q3σ ⊗ UV:b/τ✓ ⊗ UV:t/g✓ ⊗ UV:s/d✓ ⊗ UV:u/e✓ ⊗ UV:c/d✓ ⊗ UV:c/τ,d/e✗ ⊗ UV:s/e✗ ⊗ 𝕀_oct ⊗ ν:atm0✗ ⊗ ν:atmR✓ ⊗ ν:CP0✗ ⊗ ν:CPR✗ ⊗ 𝕀_DipR ⊗ CatWISE:kin✗ ⊗ CatWISE:raw✓ ⊗ 𝕀_RAR3σ ⊗ SPARC:P18(3σ)✗ ⊗ H₀:clump✗ ⊗ H₀:Δclump ⊗ rₛ:shrink ⊗ ¬void0 ⊗ ¬S³circ ⊗ 𝕀_GMeV ⊗ SU3:G✓ ⊗ SU3:G0✗ ⊗ 𝕀_ατ ⊗ PDG:αₛ(τ)✓ ⊗ 𝕀_αTeV ⊗ PDG:αₛ(TeV)✗ ⊗ QCD:mₚ>6m_π ⊗ 𝕀_LZ ⊗ LZ:loop✓ LZ:dir✗
