@@ -1,101 +1,56 @@
-use "verified_model/FTN.n"
-stage 12
-
-def Mono : U(0) = List(Nat)
-def mono_le_bool : Pi(_ : Mono) => Pi(_ : Mono) => Bool = list_rec(Nat, Pi(_ : Mono) => Bool, lam(_) => btrue, lam(a) => lam(_) => lam(compare) => lam(s) => (nat_ind(lam(k) => Pi(_ : Seq(Nat, k)) => Bool, fst(s), lam(_) => bfalse, lam(k) => lam(_) => lam(v) => (let b = fst(v) in bool_ind(lam(_) => Bool, nat_le_bool(a, b), bool_ind(lam(_) => Bool, nat_le_bool(b, a), compare(dpair(k, snd(v))), btrue), bfalse))))(snd(s)))
-def insert : Pi(A : U(0)) => Pi(_ : Pi(_ : A) => Pi(_ : A) => Bool) => Pi(_ : A) => Pi(_ : List(A)) => List(A) = lam(A) => lam(le) => lam(x) => list_rec(A, List(A), cons(A, x, nil(A)), lam(y) => lam(ys) => lam(ih) => bool_ind(lam(_) => List(A), le(x, y), cons(A, x, cons(A, y, ys)), cons(A, y, ih)))
-def merge : Pi(A : U(0)) => Pi(_ : Pi(_ : A) => Pi(_ : A) => Bool) => Pi(_ : List(A)) => Pi(_ : List(A)) => List(A) = lam(A) => lam(le) => lam(xs) => lam(ys) => list_rec(A, List(A), ys, lam(x) => lam(_) => lam(ih) => insert(A, le, x, ih), xs)
-def mono_mul : Pi(_ : Mono) => Pi(_ : Mono) => Mono = merge(Nat, nat_le_bool)
-# Sparse PolyHQ terms have central scalar variables and Hamilton coefficients.
-# A monomial lists its variable indices with repetition for powers.
-def FTNTerm : U(0) = Sig(_ : Mono) => FTNHamilton
-def FTNPolyHQ : U(0) = List(FTNTerm)
-def ftn_sort_mono : Pi(_ : Mono) => Mono = lam(m) => mono_mul(m, nil(Nat))
-def ftn_same_mono : Pi(_ : Mono) => Pi(_ : Mono) => Bool = lam(a) => lam(b) => (let x = ftn_sort_mono(a) in (let y = ftn_sort_mono(b) in ftn_and(mono_le_bool(x, y), mono_le_bool(y, x))))
-def ftn_coefficient : Pi(_ : FTNPolyHQ) => Pi(_ : Mono) => FTNHamilton = lam(p) => lam(m) => list_rec(FTNTerm, FTNHamilton, ftn_hq_zero, lam(t) => lam(_) => lam(rest) => bool_ind(lam(_) => FTNHamilton, ftn_same_mono(m, fst(t)), ftn_hq_add(snd(t), rest), rest), p)
-def ftn_polynomial_zero : Pi(_ : FTNPolyHQ) => Bool = lam(p) => list_rec(FTNTerm, Bool, btrue, lam(t) => lam(_) => lam(rest) => ftn_and(ftn_hq_is_zero(ftn_coefficient(p, fst(t))), rest), p)
-def FTNPoint : U(0) = Pi(_ : Nat) => FTNCoefficient
-def ftn_monomial_at : Pi(_ : FTNPoint) => Pi(_ : Mono) => FTNCoefficient = lam(point) => list_rec(Nat, FTNCoefficient, ftn_whole(one_nat, zero), lam(i) => lam(_) => lam(rest) => ftn_qmul(point(i), rest))
-def ftn_poly_at : Pi(_ : FTNPolyHQ) => Pi(_ : FTNPoint) => FTNHamilton = lam(p) => lam(point) => list_rec(FTNTerm, FTNHamilton, ftn_hq_zero, lam(t) => lam(_) => lam(rest) => ftn_hq_add(ftn_hamilton_product(snd(t), ftn_hq_scalar(ftn_monomial_at(point, fst(t)))), rest), p)
-def ftn_unit_poly : FTNPolyHQ = cons(FTNTerm, dpair(nil(Nat), ftn_hq_one), nil(FTNTerm))
-
-
-# The polynomial verifier extends a checked FTN arithmetic implementation.
-record FTNPolynomialImplementation : U(3) {
-  arithmetic : FTNVerifierImplementation,
-  polynomialZero : Pi(p : FTNPolyHQ) => Bool,
-  onZeroLocus : Pi(p : FTNPolyHQ) => Pi(point : FTNPoint) => Bool
-}
-def FTNPolynomialCheckedFor : Pi(v : FTNPolynomialImplementation) => U(3) = lam(v) =>
-  Sig(_ : FTNCheckedFor(v.arithmetic)) =>
-  Sig(_ : Pi(p : FTNPolyHQ) => Eq(Bool,v.polynomialZero(p),ftn_polynomial_zero(p))) =>
-  Pi(p : FTNPolyHQ) => Pi(x : FTNPoint) => Eq(Bool,v.onZeroLocus(p,x),ftn_hq_is_zero(ftn_poly_at(p,x)))
-def ftn_on_zero_locus : Pi(p : FTNPolyHQ) => Pi(point : FTNPoint) => Bool =
-  lam(p) => lam(point) => ftn_hq_is_zero(ftn_poly_at(p,point))
-
-# A PolyHQ is a list of terms over central variables. Adding two polynomials
-# concatenates their terms. The identity decision collects equal monomials.
-def ftn_poly_sum : Pi(a : FTNPolyHQ) => Pi(b : FTNPolyHQ) => FTNPolyHQ =
-  lam(a) => lam(b) => list_rec(FTNTerm, FTNPolyHQ, b,
-                               lam(t) => lam(_) => cons(FTNTerm, t), a)
-
-def ftn_map_coefficients : Pi(f : Pi(_ : FTNHamilton) => FTNHamilton) =>
-  Pi(p : FTNPolyHQ) => FTNPolyHQ =
-  lam(f) => list_rec(FTNTerm, FTNPolyHQ, nil(FTNTerm),
-    lam(t) => lam(_) => cons(FTNTerm, dpair(fst(t), f(snd(t)))))
-
-def ftn_poly_difference : Pi(a : FTNPolyHQ) => Pi(b : FTNPolyHQ) => FTNPolyHQ =
-  lam(a) => lam(b) => ftn_poly_sum(a, ftn_map_coefficients(lam(q) => FTNHamilton {
-    realPart = ftn_qneg(q.realPart), iPart = ftn_qneg(q.iPart),
-    jPart = ftn_qneg(q.jPart), kPart = ftn_qneg(q.kPart)
-  }, b))
-
-# Each summand is c * conjugate(p) * p. Its scalar weight is the natural
-# numerator divided by one plus the denominator predecessor.
-record FTNSquareSummand : U(0) {
-  numerator : Nat,
-  denominatorPred : Nat,
-  base : FTNPolyHQ
-}
-
-# The norm square is real. For each ordered monomial pair its real
-# coefficient is Re(conjugate(a) * b), the four-coordinate dot product.
-# Imaginary cross terms cancel between the two orders of each pair.
-def ftn_expand_square : Pi(v : FTNVerifierImplementation) =>
-  Pi(term : FTNSquareSummand) => Pi(tail : FTNPolyHQ) => FTNPolyHQ =
-  lam(v) => lam(term) => lam(tail) =>
-    (let weight = ftn_coefficient_counts(term.numerator, zero, term.denominatorPred) in
-     list_rec(FTNTerm, FTNPolyHQ, tail, lam(x) => lam(_) => lam(rest) =>
-       (let a = snd(x) in
-        (let conjugate : FTNHamilton = FTNHamilton {
-           realPart = a.realPart, iPart = ftn_qneg(a.iPart),
-           jPart = ftn_qneg(a.jPart), kPart = ftn_qneg(a.kPart)
-         } in
-         list_rec(FTNTerm, FTNPolyHQ, rest, lam(y) => lam(_) => lam(terms) =>
-           (let pairProduct = v.product(conjugate, snd(y)) in
-            cons(FTNTerm, dpair(mono_mul(fst(x), fst(y)),
-                 ftn_hq_scalar(ftn_qmul(weight, pairProduct.realPart))), terms)), term.base))), term.base))
-
-def ftn_sos_expansion : Pi(v : FTNVerifierImplementation) =>
-  Pi(terms : List(FTNSquareSummand)) => FTNPolyHQ =
-  lam(v) => list_rec(FTNSquareSummand, FTNPolyHQ, nil(FTNTerm),
-                     lam(term) => lam(_) => ftn_expand_square(v, term))
-
-def ftn_identity_decision : Pi(v : FTNPolynomialImplementation) =>
-  Pi(a : FTNPolyHQ) => Pi(b : FTNPolyHQ) => Bool =
-  lam(v) => lam(a) => lam(b) => v.polynomialZero(ftn_poly_difference(a, b))
-
-def ftn_sos_decision : Pi(v : FTNPolynomialImplementation) => Pi(target : FTNPolyHQ) =>
-  Pi(terms : List(FTNSquareSummand)) => Bool =
-  lam(v) => lam(target) => lam(terms) => ftn_identity_decision(v, target, ftn_sos_expansion(v.arithmetic, terms))
-
-# A tear refutes a formal identity. A supplied point can also witness
-# disagreement by exhibiting a nonzero evaluation of its residual.
-def ftn_tear_decision : Pi(v : FTNPolynomialImplementation) =>
-  Pi(a : FTNPolyHQ) => Pi(b : FTNPolyHQ) => Bool =
-  lam(v) => lam(a) => lam(b) => bnot_sym(ftn_identity_decision(v, a, b))
-
-def ftn_tear_at : Pi(v : FTNPolynomialImplementation) =>
-  Pi(a : FTNPolyHQ) => Pi(b : FTNPolyHQ) => Pi(point : FTNPoint) => Bool =
-  lam(v) => lam(a) => lam(b) => lam(point) =>
-    bnot_sym(v.onZeroLocus(ftn_poly_difference(a, b), point))
+↑ Mono ∘ List Nat
+↑ mono_le_bool_fn_1 ∘ _ btrue
+↑ mono_le_bool_k_2 ∘ k ∘ ∘ Seq ⊗ Nat k Bool
+↑ mono_le_bool_fn_3 ∘ _ bfalse
+↑ mono_le_bool_b_4 ∘ fst v
+↑ mono_le_bool_fn_5 ∘ _ Bool
+↑ mono_le_bool_fn_6 ∘ _ Bool
+↑ mono_le_bool_k_7 ∘ k ∘ _ ∘ v ∘ ⊗ b mono_le_bool_b_4 ∘ bool_ind ⊗ mono_le_bool_fn_5 ⊗ ∘ nat_le_bool ⊗ a b ⊗ ∘ bool_ind ⊗ mono_le_bool_fn_6 ⊗ ∘ nat_le_bool ⊗ b a ⊗ ∘ compare ⊗ k ∘ snd v btrue bfalse
+↑ mono_le_bool_a_8 ∘ a ∘ _ ∘ compare ∘ s ∘ ∘ nat_ind ⊗ mono_le_bool_k_2 ⊗ ∘ fst s ⊗ mono_le_bool_fn_3 mono_le_bool_k_7 ∘ snd s
+↑ mono_le_bool ⊗ ∘ Mono ∘ Mono Bool ∘ list_rec ⊗ Nat ⊗ ∘ Mono Bool ⊗ mono_le_bool_fn_1 mono_le_bool_a_8
+↑ insert_fn_1 ∘ _ ∘ List A
+↑ insert_y_2 ∘ y ∘ ys ∘ ih ∘ bool_ind ⊗ insert_fn_1 ⊗ ∘ le ⊗ x y ⊗ ∘ cons ⊗ A ⊗ x ∘ cons ⊗ A ⊗ y ys ∘ cons ⊗ A ⊗ y ih
+↑ insert ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ∘ A Bool ∘ A ∘ ∘ List A ∘ List A ∘ A ∘ le ∘ x ∘ list_rec ⊗ A ⊗ ∘ List A ⊗ ∘ cons ⊗ A ⊗ x ∘ nil A insert_y_2
+↑ merge_x_1 ∘ x ∘ _ ∘ ih ∘ insert ⊗ A ⊗ le ⊗ x ih
+↑ merge ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ∘ A Bool ∘ ∘ List A ∘ ∘ List A ∘ List A ∘ A ∘ le ∘ xs ∘ ys ∘ list_rec ⊗ A ⊗ ∘ List A ⊗ ys ⊗ merge_x_1 xs
+↑ mono_mul ⊗ ∘ Mono ∘ Mono Mono ∘ merge ⊗ Nat nat_le_bool
+↑ FTNTerm ⊗ Mono FTNHamilton
+↑ FTNPolyHQ ∘ List FTNTerm
+↑ ftn_sort_mono ⊗ ∘ Mono Mono ∘ m ∘ mono_mul ⊗ m ∘ nil Nat
+↑ ftn_same_mono_x_1 ∘ ftn_sort_mono a
+↑ ftn_same_mono_y_2 ∘ ftn_sort_mono b
+↑ ftn_same_mono ⊗ ∘ Mono ∘ Mono Bool ∘ a ∘ b ∘ ⊗ x ftn_same_mono_x_1 ∘ ⊗ y ftn_same_mono_y_2 ∘ ftn_and ⊗ ∘ mono_le_bool ⊗ x y ∘ mono_le_bool ⊗ y x
+↑ ftn_coefficient_fn_1 ∘ _ FTNHamilton
+↑ ftn_coefficient_t_2 ∘ t ∘ _ ∘ rest ∘ bool_ind ⊗ ftn_coefficient_fn_1 ⊗ ∘ ftn_same_mono ⊗ m ∘ fst t ⊗ ∘ ftn_hq_add ⊗ ∘ snd t rest rest
+↑ ftn_coefficient ⊗ ∘ FTNPolyHQ ∘ Mono FTNHamilton ∘ p ∘ m ∘ list_rec ⊗ FTNTerm ⊗ FTNHamilton ⊗ ftn_hq_zero ⊗ ftn_coefficient_t_2 p
+↑ ftn_polynomial_zero_t_1 ∘ t ∘ _ ∘ rest ∘ ftn_and ⊗ ∘ ftn_hq_is_zero ∘ ftn_coefficient ⊗ p ∘ fst t rest
+↑ ftn_polynomial_zero ⊗ ∘ FTNPolyHQ Bool ∘ p ∘ list_rec ⊗ FTNTerm ⊗ Bool ⊗ btrue ⊗ ftn_polynomial_zero_t_1 p
+↑ FTNPoint ∘ Nat FTNCoefficient
+↑ ftn_monomial_at_i_1 ∘ i ∘ _ ∘ rest ∘ ftn_qmul ⊗ ∘ point i rest
+↑ ftn_monomial_at ⊗ ∘ FTNPoint ∘ Mono FTNCoefficient ∘ point ∘ list_rec ⊗ Nat ⊗ FTNCoefficient ⊗ ∘ ftn_whole ⊗ one_nat zero ftn_monomial_at_i_1
+↑ ftn_poly_at_t_1 ∘ t ∘ _ ∘ rest ∘ ftn_hq_add ⊗ ∘ ftn_hamilton_product ⊗ ∘ snd t ∘ ftn_hq_scalar ∘ ftn_monomial_at ⊗ point ∘ fst t rest
+↑ ftn_poly_at ⊗ ∘ FTNPolyHQ ∘ FTNPoint FTNHamilton ∘ p ∘ point ∘ list_rec ⊗ FTNTerm ⊗ FTNHamilton ⊗ ftn_hq_zero ⊗ ftn_poly_at_t_1 p
+↑ ftn_unit_poly ⊗ FTNPolyHQ ∘ cons ⊗ FTNTerm ⊗ ⊗ ∘ nil Nat ftn_hq_one ∘ nil FTNTerm
+↑ FTNPolynomialImplementation ⊗ ∘ U 3 ⊗ ⊗ arithmetic FTNVerifierImplementation ⊗ ⊗ polynomialZero ∘ ⊗ p FTNPolyHQ Bool ⊗ onZeroLocus ∘ ⊗ p FTNPolyHQ ∘ ⊗ point FTNPoint Bool
+↑ FTNPolynomialCheckedFor ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ U 3 ∘ v ⊗ ∘ FTNCheckedFor ∘ arithmetic v ⊗ ∘ ⊗ p FTNPolyHQ ∘ Eq ⊗ Bool ⊗ ∘ ∘ polynomialZero v p ∘ ftn_polynomial_zero p ∘ ⊗ p FTNPolyHQ ∘ ⊗ x FTNPoint ∘ Eq ⊗ Bool ⊗ ∘ ∘ onZeroLocus v ⊗ p x ∘ ftn_hq_is_zero ∘ ftn_poly_at ⊗ p x
+↑ ftn_on_zero_locus ⊗ ∘ ⊗ p FTNPolyHQ ∘ ⊗ point FTNPoint Bool ∘ p ∘ point ∘ ftn_hq_is_zero ∘ ftn_poly_at ⊗ p point
+↑ ftn_poly_sum_t_1 ∘ t ∘ _ ∘ cons ⊗ FTNTerm t
+↑ ftn_poly_sum ⊗ ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ FTNPolyHQ ∘ a ∘ b ∘ list_rec ⊗ FTNTerm ⊗ FTNPolyHQ ⊗ b ⊗ ftn_poly_sum_t_1 a
+↑ ftn_map_coefficients_t_1 ∘ t ∘ _ ∘ cons ⊗ FTNTerm ⊗ ∘ fst t ∘ f ∘ snd t
+↑ ftn_map_coefficients ⊗ ∘ ⊗ f ∘ FTNHamilton FTNHamilton ∘ ⊗ p FTNPolyHQ FTNPolyHQ ∘ f ∘ list_rec ⊗ FTNTerm ⊗ FTNPolyHQ ⊗ ∘ nil FTNTerm ftn_map_coefficients_t_1
+↑ ftn_poly_difference_q_1 ∘ q ∘ FTNHamilton ⊗ ⊗ realPart ∘ ftn_qneg ∘ realPart q ⊗ ⊗ iPart ∘ ftn_qneg ∘ iPart q ⊗ ⊗ jPart ∘ ftn_qneg ∘ jPart q ⊗ kPart ∘ ftn_qneg ∘ kPart q
+↑ ftn_poly_difference ⊗ ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ FTNPolyHQ ∘ a ∘ b ∘ ftn_poly_sum ⊗ a ∘ ftn_map_coefficients ⊗ ftn_poly_difference_q_1 b
+↑ FTNSquareSummand ⊗ ⊗ numerator Nat ⊗ ⊗ denominatorPred Nat ⊗ base FTNPolyHQ
+↑ ftn_expand_square_weight_1 ∘ ftn_coefficient_counts ⊗ ∘ numerator term ⊗ zero ∘ denominatorPred term
+↑ ftn_expand_square_a_2 ∘ snd x
+↑ ftn_expand_square_conjugate_3 ∘ FTNHamilton ⊗ ⊗ realPart ∘ realPart a ⊗ ⊗ iPart ∘ ftn_qneg ∘ iPart a ⊗ ⊗ jPart ∘ ftn_qneg ∘ jPart a ⊗ kPart ∘ ftn_qneg ∘ kPart a
+↑ ftn_expand_square_pairProduct_4 ∘ ∘ product v ⊗ conjugate ∘ snd y
+↑ ftn_expand_square_y_5 ∘ y ∘ _ ∘ terms ∘ ⊗ pairProduct ftn_expand_square_pairProduct_4 ∘ cons ⊗ FTNTerm ⊗ ⊗ ∘ mono_mul ⊗ ∘ fst x ∘ fst y ∘ ftn_hq_scalar ∘ ftn_qmul ⊗ weight ∘ realPart pairProduct terms
+↑ ftn_expand_square_x_6 ∘ x ∘ _ ∘ rest ∘ ⊗ a ftn_expand_square_a_2 ∘ ⊗ conjugate ftn_expand_square_conjugate_3 ∘ list_rec ⊗ FTNTerm ⊗ FTNPolyHQ ⊗ rest ⊗ ftn_expand_square_y_5 ∘ base term
+↑ ftn_expand_square ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ term FTNSquareSummand ∘ ⊗ tail FTNPolyHQ FTNPolyHQ ∘ v ∘ term ∘ tail ∘ ⊗ weight ftn_expand_square_weight_1 ∘ list_rec ⊗ FTNTerm ⊗ FTNPolyHQ ⊗ tail ⊗ ftn_expand_square_x_6 ∘ base term
+↑ ftn_sos_expansion_term_1 ∘ term ∘ _ ∘ ftn_expand_square ⊗ v term
+↑ ftn_sos_expansion ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ terms ∘ List FTNSquareSummand FTNPolyHQ ∘ v ∘ list_rec ⊗ FTNSquareSummand ⊗ FTNPolyHQ ⊗ ∘ nil FTNTerm ftn_sos_expansion_term_1
+↑ ftn_identity_decision ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ Bool ∘ v ∘ a ∘ b ∘ ∘ polynomialZero v ∘ ftn_poly_difference ⊗ a b
+↑ ftn_sos_decision ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ target FTNPolyHQ ∘ ⊗ terms ∘ List FTNSquareSummand Bool ∘ v ∘ target ∘ terms ∘ ftn_identity_decision ⊗ v ⊗ target ∘ ftn_sos_expansion ⊗ ∘ arithmetic v terms
+↑ ftn_tear_decision ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ Bool ∘ v ∘ a ∘ b ∘ bnot_sym ∘ ftn_identity_decision ⊗ v ⊗ a b
+↑ ftn_tear_at ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ ∘ ⊗ point FTNPoint Bool ∘ v ∘ a ∘ b ∘ point ∘ bnot_sym ∘ ∘ onZeroLocus v ⊗ ∘ ftn_poly_difference ⊗ a b point

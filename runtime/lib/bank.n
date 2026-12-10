@@ -1,36 +1,20 @@
-use "runtime/RSI.n"
-stage 20
-
-def rsi_empty_hq : Pi(_ : BankGrant) => RSIBindingBank = lam(g) =>
-  RSIBindingBank { grant = g, occupied = nil(HQBinding), sealed = nil(SealedBank) }
-
-def rsi_allocate : Pi(src : SixDAG) => Pi(bank : RSIBindingBank) => Pi(slots : List(HQBinding)) =>
-  Pi(_ : Sum(LE(fst(slots), bank.grant.slots), LT(bank.grant.slots, fst(slots)))) => RSIBindingBank =
-  lam(src) => lam(bank) => lam(slots) => lam(room) =>
-    sum_ind(lam(_) => RSIBindingBank, room,
-      lam(_) => RSIBindingBank { grant = bank.grant, occupied = slots, sealed = bank.sealed },
-      lam(_) => RSIBindingBank { grant = grant_next(bank.grant.stage, bank.grant.ceiling, fst(slots), src),
-        occupied = slots, sealed = cons(SealedBank, seal_bank(bank), bank.sealed) })
-
-def rsi_finish_update : Pi(_ : SixDAG) => Pi(_ : RSIBindingBank) => Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) => Pi(_ : ResidentUpdate) => RSIBindingBank =
-  lam(src) => lam(bank) => lam(k) => lam(v) => lam(hit) =>
-    sum_ind(lam(_) => RSIBindingBank, hit,
-      lam(_) => (let slots = cons(HQBinding, rsi_write_hq(k, v), bank.occupied) in
-        rsi_allocate(src, bank, slots, capacity_compare(fst(slots), bank.grant.slots))),
-      lam(slots) => RSIBindingBank { grant = bank.grant, occupied = slots, sealed = bank.sealed })
-
-def rsi_observe_hq : Pi(_ : SixDAG) => Pi(_ : RSIBindingBank) => Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) => RSIBindingBank =
-  lam(src) => lam(bank) => lam(k) => lam(v) =>
-    rsi_finish_update(src, bank, k, v, rsi_update_resident(bank.occupied, k, v))
-
-theorem rsi_extension_checked : Pi(src : SixDAG) => Pi(bank : RSIBindingBank) => Pi(k : RSIUnitKey) => Pi(v : FTNHamilton) =>
-  ExtensionResult(src, bank, k, v, rsi_update_resident(bank.occupied, k, v), rsi_observe_hq(src, bank, k, v)) =
-  lam(src) => lam(bank) => lam(k) => lam(v) =>
-    sum_ind(lam(hit) => ExtensionResult(src, bank, k, v, hit, rsi_finish_update(src, bank, k, v, hit)),
-      rsi_update_resident(bank.occupied, k, v),
-      lam(miss) => (let slots = cons(HQBinding, rsi_write_hq(k, v), bank.occupied) in let d = fst(slots) in
-        sum_ind(lam(room) => ExtensionResult(src, bank, k, v, inl(miss), rsi_allocate(src, bank, slots, room)),
-          capacity_compare(d, bank.grant.slots),
-          lam(fits) => dpair(refl, inl(dpair(fits, dpair(refl, refl)))),
-          lam(over) => dpair(refl, inr(dpair(over, dpair(next_grant_paid(bank.grant.stage, bank.grant.ceiling, d, src), refl)))))),
-      lam(_) => dpair(refl, dpair(refl, refl)))
+↑ rsi_empty_hq ⊗ ∘ BankGrant RSIBindingBank ∘ g ∘ RSIBindingBank ⊗ ⊗ grant g ⊗ ⊗ occupied ∘ nil HQBinding ⊗ sealed ∘ nil SealedBank
+↑ rsi_allocate_fn_1 ∘ _ RSIBindingBank
+↑ rsi_allocate_fn_2 ∘ _ ∘ RSIBindingBank ⊗ ⊗ grant ∘ grant bank ⊗ ⊗ occupied slots ⊗ sealed ∘ sealed bank
+↑ rsi_allocate_fn_3 ∘ _ ∘ RSIBindingBank ⊗ ⊗ grant ∘ grant_next ⊗ ∘ stage ∘ grant bank ⊗ ∘ ceiling ∘ grant bank ⊗ ∘ fst slots src ⊗ ⊗ occupied slots ⊗ sealed ∘ cons ⊗ SealedBank ⊗ ∘ seal_bank bank ∘ sealed bank
+↑ rsi_allocate ⊗ ∘ ⊗ src SixDAG ∘ ⊗ bank RSIBindingBank ∘ ⊗ slots ∘ List HQBinding ∘ ∘ Sum ⊗ ∘ LE ⊗ ∘ fst slots ∘ slots ∘ grant bank ∘ LT ⊗ ∘ slots ∘ grant bank ∘ fst slots RSIBindingBank ∘ src ∘ bank ∘ slots ∘ room ∘ sum_ind ⊗ rsi_allocate_fn_1 ⊗ room ⊗ rsi_allocate_fn_2 rsi_allocate_fn_3
+↑ rsi_finish_update_fn_1 ∘ _ RSIBindingBank
+↑ rsi_finish_update_slots_2 ∘ cons ⊗ HQBinding ⊗ ∘ rsi_write_hq ⊗ k v ∘ occupied bank
+↑ rsi_finish_update_fn_3 ∘ _ ∘ ⊗ slots rsi_finish_update_slots_2 ∘ rsi_allocate ⊗ src ⊗ bank ⊗ slots ∘ capacity_compare ⊗ ∘ fst slots ∘ slots ∘ grant bank
+↑ rsi_finish_update_slots_4 ∘ slots ∘ RSIBindingBank ⊗ ⊗ grant ∘ grant bank ⊗ ⊗ occupied slots ⊗ sealed ∘ sealed bank
+↑ rsi_finish_update ⊗ ∘ SixDAG ∘ RSIBindingBank ∘ RSIUnitKey ∘ FTNHamilton ∘ ResidentUpdate RSIBindingBank ∘ src ∘ bank ∘ k ∘ v ∘ hit ∘ sum_ind ⊗ rsi_finish_update_fn_1 ⊗ hit ⊗ rsi_finish_update_fn_3 rsi_finish_update_slots_4
+↑ rsi_observe_hq ⊗ ∘ SixDAG ∘ RSIBindingBank ∘ RSIUnitKey ∘ FTNHamilton RSIBindingBank ∘ src ∘ bank ∘ k ∘ v ∘ rsi_finish_update ⊗ src ⊗ bank ⊗ k ⊗ v ∘ rsi_update_resident ⊗ ∘ occupied bank ⊗ k v
+↑ rsi_extension_checked_hit_1 ∘ hit ∘ ExtensionResult ⊗ src ⊗ bank ⊗ k ⊗ v ⊗ hit ∘ rsi_finish_update ⊗ src ⊗ bank ⊗ k ⊗ v hit
+↑ rsi_extension_checked_slots_2 ∘ cons ⊗ HQBinding ⊗ ∘ rsi_write_hq ⊗ k v ∘ occupied bank
+↑ rsi_extension_checked_d_3 ∘ fst slots
+↑ rsi_extension_checked_room_4 ∘ room ∘ ExtensionResult ⊗ src ⊗ bank ⊗ k ⊗ v ⊗ ∘ inl miss ∘ rsi_allocate ⊗ src ⊗ bank ⊗ slots room
+↑ rsi_extension_checked_fits_5 ∘ fits ⊗ refl ∘ inl ⊗ fits ⊗ refl refl
+↑ rsi_extension_checked_over_6 ∘ over ⊗ refl ∘ inr ⊗ over ⊗ ∘ next_grant_paid ⊗ ∘ stage ∘ grant bank ⊗ ∘ ceiling ∘ grant bank ⊗ d src refl
+↑ rsi_extension_checked_miss_7 ∘ miss ∘ ⊗ slots rsi_extension_checked_slots_2 ∘ ⊗ d rsi_extension_checked_d_3 ∘ sum_ind ⊗ rsi_extension_checked_room_4 ⊗ ∘ capacity_compare ⊗ d ∘ slots ∘ grant bank ⊗ rsi_extension_checked_fits_5 rsi_extension_checked_over_6
+↑ rsi_extension_checked_fn_8 ∘ _ ⊗ refl ⊗ refl refl
+↑ rsi_extension_checked ⊗ ∘ ⊗ src SixDAG ∘ ⊗ bank RSIBindingBank ∘ ⊗ k RSIUnitKey ∘ ⊗ v FTNHamilton ∘ ExtensionResult ⊗ src ⊗ bank ⊗ k ⊗ v ⊗ ∘ rsi_update_resident ⊗ ∘ occupied bank ⊗ k v ∘ rsi_observe_hq ⊗ src ⊗ bank ⊗ k v ∘ src ∘ bank ∘ k ∘ v ∘ sum_ind ⊗ rsi_extension_checked_hit_1 ⊗ ∘ rsi_update_resident ⊗ ∘ occupied bank ⊗ k v ⊗ rsi_extension_checked_miss_7 rsi_extension_checked_fn_8

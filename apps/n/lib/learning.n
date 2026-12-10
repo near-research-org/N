@@ -1,39 +1,20 @@
-use "runtime/src/module.n"
-stage 22
-
-def n_runtime : RSICandidate = impl
-def n_nibble : Pi(_ : Int64) => SignHQ = lam(bits) =>
-  (let test = lam(mask : Int64) => i64_lt(0,i64_and(bits,mask)) in
-   sign_hq(test(8),test(4),test(2),test(1)))
-def n_unsigned : Pi(_ : SignHQ) => Int64 = lam(q) =>
-  (let bit = lam(flag : Bool) => lam(weight : Int64) => bool_ind(lam(_) => Int64,flag,weight,0) in
-   i64_or(i64_or(bit(sign_w(q),8),bit(sign_x(q),4)),i64_or(bit(sign_y(q),2),bit(sign_z(q),1))))
-
-# One observation fills both resident cells, high nibble first. Each write
-# uses RSI's checked surprise gate and the reversible right-i query.
-def n_write_nibble : Pi(_ : RSISlot(two_nat)) => Pi(_ : Int64) => RoutedToken(SignHQ,two_nat) =
-  lam(slot) => lam(bits) => inr(dpair(slot,dpair(sign_i_query,n_nibble(bits))))
-
-def n_feed : Pi(_ : n_runtime.memory.State) => Pi(_ : Byte) => n_runtime.memory.State = lam(bank) => lam(byte) =>
-  (let value = byte_to_i64(byte) in
-   let high = n_write_nibble(inl(tt),i64_shr(value,4)) in
-   let low = n_write_nibble(inr(inl(tt)),value) in
-   n_runtime.memory.observe_stream(n_runtime.memory.observe_stream(bank,n_runtime.token(high)),n_runtime.token(low)))
-
-# The last byte overwrites both resident slots for every possible prefix.
-theorem n_last_write : Pi(bank : n_runtime.memory.State) => Pi(b : Byte) =>
-  Sig(_ : Eq(SignHQ,n_runtime.cell(n_feed(bank,b),inl(tt)),right_conj_i(n_nibble(i64_shr(byte_to_i64(b),4))))) =>
-  Eq(SignHQ,n_runtime.cell(n_feed(bank,b),inr(inl(tt))),right_conj_i(n_nibble(byte_to_i64(b)))) =
-  lam(bank) => lam(b) =>
-    (let step = fst(snd(snd(snd(snd(snd(snd(snd(impl_checked)))))))) in
-     let value = byte_to_i64(b) in
-     let high = n_write_nibble(inl(tt),i64_shr(value,4)) in
-     let low = n_write_nibble(inr(inl(tt)),value) in
-     let mid = candidate_step(n_runtime,bank,high) in
-     dpair(EqTrans(SignHQ,n_runtime.cell(n_feed(bank,b),inl(tt)),n_runtime.cell(mid,inl(tt)),
-       right_conj_i(n_nibble(i64_shr(value,4))),step(mid,low,inl(tt)),step(bank,high,inl(tt))),
-       step(mid,low,inr(inl(tt)))))
-
-def n_read_byte : Pi(_ : Pi(_ : SignHQ) => SignHQ) => Pi(_ : n_runtime.memory.State) => Int64 = lam(read) => lam(bank) =>
-  i64_or(i64_shl(n_unsigned(read(n_runtime.cell(bank,inl(tt)))),4),
-    n_unsigned(read(n_runtime.cell(bank,inr(inl(tt))))))
+↑ n_runtime ⊗ RSICandidate impl
+↑ n_nibble_mask_1 ∘ mask ∘ i64_lt ⊗ 0 ∘ i64_and ⊗ bits mask
+↑ n_nibble_test_2 n_nibble_mask_1
+↑ n_nibble ⊗ ∘ Int64 SignHQ ∘ bits ∘ ⊗ test n_nibble_test_2 ∘ sign_hq ⊗ ∘ test 8 ⊗ ∘ test 4 ⊗ ∘ test 2 ∘ test 1
+↑ n_unsigned_fn_1 ∘ _ Int64
+↑ n_unsigned_flag_2 ∘ flag ∘ weight ∘ bool_ind ⊗ n_unsigned_fn_1 ⊗ flag ⊗ weight 0
+↑ n_unsigned_bit_3 n_unsigned_flag_2
+↑ n_unsigned ⊗ ∘ SignHQ Int64 ∘ q ∘ ⊗ bit n_unsigned_bit_3 ∘ i64_or ⊗ ∘ i64_or ⊗ ∘ bit ⊗ ∘ sign_w q 8 ∘ bit ⊗ ∘ sign_x q 4 ∘ i64_or ⊗ ∘ bit ⊗ ∘ sign_y q 2 ∘ bit ⊗ ∘ sign_z q 1
+↑ n_write_nibble ⊗ ∘ ∘ RSISlot two_nat ∘ Int64 ∘ RoutedToken ⊗ SignHQ two_nat ∘ slot ∘ bits ∘ inr ⊗ slot ⊗ sign_i_query ∘ n_nibble bits
+↑ n_feed_value_1 ∘ byte_to_i64 byte
+↑ n_feed_high_2 ∘ n_write_nibble ⊗ ∘ inl ⊤ ∘ i64_shr ⊗ value 4
+↑ n_feed_low_3 ∘ n_write_nibble ⊗ ∘ inr ∘ inl ⊤ value
+↑ n_feed ⊗ ∘ ∘ State ∘ memory n_runtime ∘ Byte ∘ State ∘ memory n_runtime ∘ bank ∘ byte ∘ ⊗ value n_feed_value_1 ∘ ⊗ high n_feed_high_2 ∘ ⊗ low n_feed_low_3 ∘ ∘ observe_stream ∘ memory n_runtime ⊗ ∘ ∘ observe_stream ∘ memory n_runtime ⊗ bank ∘ ∘ token n_runtime high ∘ ∘ token n_runtime low
+↑ n_last_write_step_1 ∘ fst ∘ snd ∘ snd ∘ snd ∘ snd ∘ snd ∘ snd ∘ snd impl_checked
+↑ n_last_write_value_2 ∘ byte_to_i64 b
+↑ n_last_write_high_3 ∘ n_write_nibble ⊗ ∘ inl ⊤ ∘ i64_shr ⊗ value 4
+↑ n_last_write_low_4 ∘ n_write_nibble ⊗ ∘ inr ∘ inl ⊤ value
+↑ n_last_write_mid_5 ∘ candidate_step ⊗ n_runtime ⊗ bank high
+↑ n_last_write ⊗ ∘ ⊗ bank ∘ State ∘ memory n_runtime ∘ ⊗ b Byte ⊗ ∘ Eq ⊗ SignHQ ⊗ ∘ ∘ cell n_runtime ⊗ ∘ n_feed ⊗ bank b ∘ inl ⊤ ∘ right_conj_i ∘ n_nibble ∘ i64_shr ⊗ ∘ byte_to_i64 b 4 ∘ Eq ⊗ SignHQ ⊗ ∘ ∘ cell n_runtime ⊗ ∘ n_feed ⊗ bank b ∘ inr ∘ inl ⊤ ∘ right_conj_i ∘ n_nibble ∘ byte_to_i64 b ∘ bank ∘ b ∘ ⊗ step n_last_write_step_1 ∘ ⊗ value n_last_write_value_2 ∘ ⊗ high n_last_write_high_3 ∘ ⊗ low n_last_write_low_4 ∘ ⊗ mid n_last_write_mid_5 ⊗ ∘ EqTrans ⊗ SignHQ ⊗ ∘ ∘ cell n_runtime ⊗ ∘ n_feed ⊗ bank b ∘ inl ⊤ ⊗ ∘ ∘ cell n_runtime ⊗ mid ∘ inl ⊤ ⊗ ∘ right_conj_i ∘ n_nibble ∘ i64_shr ⊗ value 4 ⊗ ∘ step ⊗ mid ⊗ low ∘ inl ⊤ ∘ step ⊗ bank ⊗ high ∘ inl ⊤ ∘ step ⊗ mid ⊗ low ∘ inr ∘ inl ⊤
+↑ n_read_byte ⊗ ∘ ∘ SignHQ SignHQ ∘ ∘ State ∘ memory n_runtime Int64 ∘ read ∘ bank ∘ i64_or ⊗ ∘ i64_shl ⊗ ∘ n_unsigned ∘ read ∘ ∘ cell n_runtime ⊗ bank ∘ inl ⊤ 4 ∘ n_unsigned ∘ read ∘ ∘ cell n_runtime ⊗ bank ∘ inr ∘ inl ⊤

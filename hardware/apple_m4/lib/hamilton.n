@@ -1,11 +1,2 @@
-use "hardware/apple_m4/lib/market.n"
-use "hardware/apple_m4/APPLE_M4.n"
-
-stage 16
-
-def m4_hq_image : Pi(_ : Supplier) => HQImage =
-  supplier_cases(HQImage, inl(hamilton_plan), inl(hamilton_plan),
-    inr(inl(hamilton_plan)), inr(inr(hamilton_plan)))
-
-def m4_multiply : Pi(_ : Supplier) => HamiltonProduct64 =
-  lam(u) => execute_hq_image(m4_hq_image(u))
+↑ m4_hq_image ⊗ ∘ Supplier HQImage ∘ supplier_cases ⊗ HQImage ⊗ ∘ inl hamilton_plan ⊗ ∘ inl hamilton_plan ⊗ ∘ inr ∘ inl hamilton_plan ∘ inr ∘ inr hamilton_plan
+↑ m4_multiply ⊗ ∘ Supplier HamiltonProduct64 ∘ u ∘ execute_hq_image ∘ m4_hq_image u

@@ -1,13 +1,1 @@
-use "hardware/apple_m4/lib/market.n"
-use "hardware/apple_m4/APPLE_M4.n"
-
-stage 16
-
-def m4_execution : ExecutionUnit = ExecutionUnit {
-  encode = encode_block,
-  decode = decode_block,
-  execute = run_block,
-  backward = pull_response,
-  loop_code = fuel_loop_code,
-  frame = run_frame
-}
+↑ m4_execution ⊗ ExecutionUnit ∘ ExecutionUnit ⊗ ⊗ encode encode_block ⊗ ⊗ decode decode_block ⊗ ⊗ execute run_block ⊗ ⊗ backward pull_response ⊗ ⊗ loop_code fuel_loop_code ⊗ frame run_frame

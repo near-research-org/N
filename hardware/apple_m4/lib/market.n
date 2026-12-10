@@ -1,39 +1,32 @@
-use "compiler/CAP.n"
-
-stage 14
-
-def pred : Pi(_ : Nat) => Nat = pred_nat
-def nat_eq_dec : Pi(a : Nat) => Pi(b : Nat) => Dec(E(a, b)) = nat_dec
-
-theorem lt_step : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : NatLt(a, b)) => NatLe(a, b) =
-  lam(a) => nat_ind(lam(x) => Pi(y : Nat) => Pi(_ : NatLt(x, y)) => NatLe(x, y),
-    a, lam(_) => lam(_) => refl, lam(x) => lam(ih) => lam(y) =>
-    nat_ind(lam(z) => Pi(_ : NatLt(succ(x), z)) => NatLe(succ(x), z),
-      y, lam(h) => empty_elim(bfalse_ne_btrue(h)), lam(z) => lam(_) => ih(z)))
-
-theorem no_lt_zero : Pi(a : Nat) => Pi(_ : NatLt(a, zero)) => Empty =
-  lam(a) => nat_ind(lam(x) => Pi(_ : NatLt(x, zero)) => Empty, a,
-    bfalse_ne_btrue, lam(_) => lam(_) => bfalse_ne_btrue)
-
-theorem lt_of_lt_of_le : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) =>
-  Pi(_ : NatLt(a, b)) => Pi(_ : NatLe(b, c)) => NatLt(a, c) =
-  lam(a) => nat_ind(lam(x) => Pi(y : Nat) => Pi(z : Nat) =>
-    Pi(_ : NatLt(x, y)) => Pi(_ : NatLe(y, z)) => NatLt(x, z), a,
-    lam(y) => nat_ind(lam(b) => Pi(z : Nat) => Pi(_ : NatLt(zero, b)) => Pi(_ : NatLe(b, z)) => NatLt(zero, z),
-      y, lam(_) => lam(h) => lam(_) => empty_elim(no_lt_zero(zero, h)),
-      lam(b) => lam(_) => lam(z) => lam(_) => nat_ind(lam(c) => Pi(_ : NatLe(succ(b), c)) => NatLt(zero, c),
-        z, lam(h) => empty_elim(no_lt_zero(b, h)), lam(_) => lam(_) => lam(_) => refl)),
-    lam(x) => lam(ih) => lam(y) => nat_ind(lam(b) => Pi(z : Nat) =>
-      Pi(_ : NatLt(succ(x), b)) => Pi(_ : NatLe(b, z)) => NatLt(succ(x), z),
-      y, lam(_) => lam(h) => lam(_) => empty_elim(no_lt_zero(succ(x), h)),
-      lam(b) => lam(_) => lam(z) => nat_ind(lam(c) => Pi(_ : NatLt(x, b)) => Pi(_ : NatLe(succ(b), c)) => NatLt(succ(x), c),
-        z, lam(_) => lam(h) => empty_elim(no_lt_zero(b, h)), lam(c) => lam(_) => ih(b, c))))
-
-theorem le_trans : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) =>
-  Pi(_ : NatLe(a, b)) => Pi(_ : NatLe(b, c)) => NatLe(a, c) =
-  lam(a) => lam(b) => lam(c) => lt_of_lt_of_le(a, succ(b), succ(c))
-
-# A counter quote prices queued work plus the elapsed ticks in one epoch.
-def quoted_ticks : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Nat =
-  lam(queue) => lam(first) => lam(last) =>
-    add(queue, nat_ind(lam(_) => Nat, first, last, lam(_) => lam(delta) => pred(delta)))
+↑ pred ⊗ ∘ Nat Nat pred_nat
+↑ nat_eq_dec ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ Dec ∘ E ⊗ a b nat_dec
+↑ lt_step_x_1 ∘ x ∘ ⊗ y Nat ∘ ∘ NatLt ⊗ x y ∘ NatLe ⊗ x y
+↑ lt_step_fn_2 ∘ _ ∘ _ refl
+↑ lt_step_z_3 ∘ z ∘ ∘ NatLt ⊗ ∘ succ x z ∘ NatLe ⊗ ∘ succ x z
+↑ lt_step_h_4 ∘ h ∘ empty_elim ∘ bfalse_ne_btrue h
+↑ lt_step_z_5 ∘ z ∘ _ ∘ ih z
+↑ lt_step_x_6 ∘ x ∘ ih ∘ y ∘ nat_ind ⊗ lt_step_z_3 ⊗ y ⊗ lt_step_h_4 lt_step_z_5
+↑ lt_step ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ∘ NatLt ⊗ a b ∘ NatLe ⊗ a b ∘ a ∘ nat_ind ⊗ lt_step_x_1 ⊗ a ⊗ lt_step_fn_2 lt_step_x_6
+↑ no_lt_zero_x_1 ∘ x ∘ ∘ NatLt ⊗ x zero ⊥ ⊤
+↑ no_lt_zero_fn_2 ∘ _ ∘ _ bfalse_ne_btrue
+↑ no_lt_zero ⊗ ∘ ⊗ a Nat ∘ ∘ NatLt ⊗ a zero ⊥ ⊤ ∘ a ∘ nat_ind ⊗ no_lt_zero_x_1 ⊗ a ⊗ bfalse_ne_btrue no_lt_zero_fn_2
+↑ lt_of_lt_of_le_x_1 ∘ x ∘ ⊗ y Nat ∘ ⊗ z Nat ∘ ∘ NatLt ⊗ x y ∘ ∘ NatLe ⊗ y z ∘ NatLt ⊗ x z
+↑ lt_of_lt_of_le_b_2 ∘ b ∘ ⊗ z Nat ∘ ∘ NatLt ⊗ zero b ∘ ∘ NatLe ⊗ b z ∘ NatLt ⊗ zero z
+↑ lt_of_lt_of_le_fn_3 ∘ _ ∘ h ∘ _ ∘ empty_elim ∘ no_lt_zero ⊗ zero h
+↑ lt_of_lt_of_le_c_4 ∘ c ∘ ∘ NatLe ⊗ ∘ succ b c ∘ NatLt ⊗ zero c
+↑ lt_of_lt_of_le_h_5 ∘ h ∘ empty_elim ∘ no_lt_zero ⊗ b h
+↑ lt_of_lt_of_le_fn_6 ∘ _ ∘ _ ∘ _ refl
+↑ lt_of_lt_of_le_b_7 ∘ b ∘ _ ∘ z ∘ _ ∘ nat_ind ⊗ lt_of_lt_of_le_c_4 ⊗ z ⊗ lt_of_lt_of_le_h_5 lt_of_lt_of_le_fn_6
+↑ lt_of_lt_of_le_y_8 ∘ y ∘ nat_ind ⊗ lt_of_lt_of_le_b_2 ⊗ y ⊗ lt_of_lt_of_le_fn_3 lt_of_lt_of_le_b_7
+↑ lt_of_lt_of_le_b_9 ∘ b ∘ ⊗ z Nat ∘ ∘ NatLt ⊗ ∘ succ x b ∘ ∘ NatLe ⊗ b z ∘ NatLt ⊗ ∘ succ x z
+↑ lt_of_lt_of_le_fn_10 ∘ _ ∘ h ∘ _ ∘ empty_elim ∘ no_lt_zero ⊗ ∘ succ x h
+↑ lt_of_lt_of_le_c_11 ∘ c ∘ ∘ NatLt ⊗ x b ∘ ∘ NatLe ⊗ ∘ succ b c ∘ NatLt ⊗ ∘ succ x c
+↑ lt_of_lt_of_le_fn_12 ∘ _ ∘ h ∘ empty_elim ∘ no_lt_zero ⊗ b h
+↑ lt_of_lt_of_le_c_13 ∘ c ∘ _ ∘ ih ⊗ b c
+↑ lt_of_lt_of_le_b_14 ∘ b ∘ _ ∘ z ∘ nat_ind ⊗ lt_of_lt_of_le_c_11 ⊗ z ⊗ lt_of_lt_of_le_fn_12 lt_of_lt_of_le_c_13
+↑ lt_of_lt_of_le_x_15 ∘ x ∘ ih ∘ y ∘ nat_ind ⊗ lt_of_lt_of_le_b_9 ⊗ y ⊗ lt_of_lt_of_le_fn_10 lt_of_lt_of_le_b_14
+↑ lt_of_lt_of_le ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ⊗ c Nat ∘ ∘ NatLt ⊗ a b ∘ ∘ NatLe ⊗ b c ∘ NatLt ⊗ a c ∘ a ∘ nat_ind ⊗ lt_of_lt_of_le_x_1 ⊗ a ⊗ lt_of_lt_of_le_y_8 lt_of_lt_of_le_x_15
+↑ le_trans ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ⊗ c Nat ∘ ∘ NatLe ⊗ a b ∘ ∘ NatLe ⊗ b c ∘ NatLe ⊗ a c ∘ a ∘ b ∘ c ∘ lt_of_lt_of_le ⊗ a ⊗ ∘ succ b ∘ succ c
+↑ quoted_ticks_fn_1 ∘ _ Nat
+↑ quoted_ticks_fn_2 ∘ _ ∘ delta ∘ pred delta
+↑ quoted_ticks ⊗ ∘ Nat ∘ Nat ∘ Nat Nat ∘ queue ∘ first ∘ last ∘ add ⊗ queue ∘ nat_ind ⊗ quoted_ticks_fn_1 ⊗ first ⊗ last quoted_ticks_fn_2

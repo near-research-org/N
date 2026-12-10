@@ -1,12 +1,4 @@
-use "clients/HATEOAS.n"
-stage 16
-
-def client_lookup : ResolveTag = lam(n) => lam(index) => lam(tag) =>
-  dpair(Address(n), index(fst(tag), snd(tag)))
-def client_folders : Folders = lam(n) => lam(table) =>
-  copy_entries(succ(succ(n)), fst(table), snd(table))
-def client_grant : Pi(n : Nat) => Pi(o : Observer) => Pi(s : Session(n)) =>
-  Pi(c : Command(n)) => Dec(Hole(allowed(n,o,s,c))) =
-  lam(n) => lam(o) => lam(s) => lam(c) => check_hole(allowed(n,o,s,c))
-def client_step : Turn(allowed) = lam(n) => lam(law) => lam(observer) => lam(s) => lam(c) => lam(_) =>
-  successor(commit_image,n,law,observer,s,c)
+↑ client_lookup ⊗ ResolveTag ∘ n ∘ index ∘ tag ⊗ ∘ Address n ∘ index ⊗ ∘ fst tag ∘ snd tag
+↑ client_folders ⊗ Folders ∘ n ∘ table ∘ copy_entries ⊗ ∘ succ ∘ succ n ⊗ ∘ fst table ∘ snd table
+↑ client_grant ⊗ ∘ ⊗ n Nat ∘ ⊗ o Observer ∘ ⊗ s ∘ Session n ∘ ⊗ c ∘ Command n ∘ Dec ∘ Hole ∘ allowed ⊗ n ⊗ o ⊗ s c ∘ n ∘ o ∘ s ∘ c ∘ check_hole ∘ allowed ⊗ n ⊗ o ⊗ s c
+↑ client_step ⊗ ∘ Turn allowed ∘ n ∘ law ∘ observer ∘ s ∘ c ∘ _ ∘ successor ⊗ commit_image ⊗ n ⊗ law ⊗ observer ⊗ s c

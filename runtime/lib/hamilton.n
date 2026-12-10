@@ -1,39 +1,16 @@
-use "verified_model/FTN.n"
-stage 16
-
-def RSIUnitKey : U(0) = Sig(k : FTNHamilton) =>
-  Eq(Bool, ftn_qequal(ftn_norm_sq(k), ftn_whole(one_nat, zero)), btrue)
-
-record HQBinding : U(0) { key : FTNHamilton, state : FTNHamilton }
-
-def rsi_conjugate : Pi(_ : FTNHamilton) => FTNHamilton = lam(k) =>
-  FTNHamilton { realPart = k.realPart, iPart = ftn_qneg(k.iPart),
-    jPart = ftn_qneg(k.jPart), kPart = ftn_qneg(k.kPart) }
-
-def rsi_write_hq : Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) => HQBinding = lam(k) => lam(v) =>
-  HQBinding { key = fst(k), state = ftn_hamilton_product(v, rsi_conjugate(fst(k))) }
-
-def rsi_predict_hq : Pi(_ : HQBinding) => Pi(_ : RSIUnitKey) => FTNHamilton = lam(binding) => lam(k) =>
-  ftn_hamilton_product(binding.state, fst(k))
-
-# Keep the representation on a hit. On surprise, erasing the predicted value
-# leaves zero, so the normalized delta write stores v times conjugate(k).
-def rsi_rebind_hq : Pi(_ : HQBinding) => Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) => HQBinding =
-  lam(binding) => lam(k) => lam(v) => HQBinding {
-    key = binding.key,
-    state = bool_ind(lam(_) => FTNHamilton, ftn_hq_equal(rsi_predict_hq(binding, k), v),
-      binding.state, rsi_write_hq(k, v).state) }
-
-def rsi_lookup_hq : Pi(_ : List(HQBinding)) => Pi(_ : RSIUnitKey) => Sum(Unit, FTNHamilton) =
-  lam(bank) => lam(k) => list_rec(HQBinding, Sum(Unit, FTNHamilton), inl(tt),
-    lam(binding) => lam(_) => lam(tail) => bool_ind(lam(_) => Sum(Unit, FTNHamilton),
-      ftn_hq_equal(binding.key, fst(k)), inr(rsi_predict_hq(binding, k)), tail), bank)
-
-# Updating a resident key cannot add a slot. A miss returns Unit to the
-# allocator, which derives demand from the occupied bank itself.
-def rsi_update_resident : Pi(_ : List(HQBinding)) => Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) => Sum(Unit, List(HQBinding)) =
-  lam(bank) => lam(k) => lam(v) => list_rec(HQBinding, Sum(Unit, List(HQBinding)), inl(tt),
-    lam(binding) => lam(tail) => lam(updated) => bool_ind(lam(_) => Sum(Unit, List(HQBinding)),
-      ftn_hq_equal(binding.key, fst(k)), inr(cons(HQBinding, rsi_rebind_hq(binding, k, v), tail)),
-      sum_ind(lam(_) => Sum(Unit, List(HQBinding)), updated, lam(_) => inl(tt),
-        lam(rest) => inr(cons(HQBinding, binding, rest)))), bank)
+↑ RSIUnitKey ⊗ ⊗ k FTNHamilton ∘ Eq ⊗ Bool ⊗ ∘ ftn_qequal ⊗ ∘ ftn_norm_sq k ∘ ftn_whole ⊗ one_nat zero btrue
+↑ HQBinding ⊗ ⊗ key FTNHamilton ⊗ state FTNHamilton
+↑ rsi_conjugate ⊗ ∘ FTNHamilton FTNHamilton ∘ k ∘ FTNHamilton ⊗ ⊗ realPart ∘ realPart k ⊗ ⊗ iPart ∘ ftn_qneg ∘ iPart k ⊗ ⊗ jPart ∘ ftn_qneg ∘ jPart k ⊗ kPart ∘ ftn_qneg ∘ kPart k
+↑ rsi_write_hq ⊗ ∘ RSIUnitKey ∘ FTNHamilton HQBinding ∘ k ∘ v ∘ HQBinding ⊗ ⊗ key ∘ fst k ⊗ state ∘ ftn_hamilton_product ⊗ v ∘ rsi_conjugate ∘ fst k
+↑ rsi_predict_hq ⊗ ∘ HQBinding ∘ RSIUnitKey FTNHamilton ∘ binding ∘ k ∘ ftn_hamilton_product ⊗ ∘ state binding ∘ fst k
+↑ rsi_rebind_hq_fn_1 ∘ _ FTNHamilton
+↑ rsi_rebind_hq ⊗ ∘ HQBinding ∘ RSIUnitKey ∘ FTNHamilton HQBinding ∘ binding ∘ k ∘ v ∘ HQBinding ⊗ ⊗ key ∘ key binding ⊗ state ∘ bool_ind ⊗ rsi_rebind_hq_fn_1 ⊗ ∘ ftn_hq_equal ⊗ ∘ rsi_predict_hq ⊗ binding k v ⊗ ∘ state binding ∘ state ∘ rsi_write_hq ⊗ k v
+↑ rsi_lookup_hq_fn_1 ∘ _ ∘ Sum ⊗ ⊤ FTNHamilton
+↑ rsi_lookup_hq_binding_2 ∘ binding ∘ _ ∘ tail ∘ bool_ind ⊗ rsi_lookup_hq_fn_1 ⊗ ∘ ftn_hq_equal ⊗ ∘ key binding ∘ fst k ⊗ ∘ inr ∘ rsi_predict_hq ⊗ binding k tail
+↑ rsi_lookup_hq ⊗ ∘ ∘ List HQBinding ∘ RSIUnitKey ∘ Sum ⊗ ⊤ FTNHamilton ∘ bank ∘ k ∘ list_rec ⊗ HQBinding ⊗ ∘ Sum ⊗ ⊤ FTNHamilton ⊗ ∘ inl ⊤ ⊗ rsi_lookup_hq_binding_2 bank
+↑ rsi_update_resident_fn_1 ∘ _ ∘ Sum ⊗ ⊤ ∘ List HQBinding
+↑ rsi_update_resident_fn_2 ∘ _ ∘ Sum ⊗ ⊤ ∘ List HQBinding
+↑ rsi_update_resident_fn_3 ∘ _ ∘ inl ⊤
+↑ rsi_update_resident_rest_4 ∘ rest ∘ inr ∘ cons ⊗ HQBinding ⊗ binding rest
+↑ rsi_update_resident_binding_5 ∘ binding ∘ tail ∘ updated ∘ bool_ind ⊗ rsi_update_resident_fn_1 ⊗ ∘ ftn_hq_equal ⊗ ∘ key binding ∘ fst k ⊗ ∘ inr ∘ cons ⊗ HQBinding ⊗ ∘ rsi_rebind_hq ⊗ binding ⊗ k v tail ∘ sum_ind ⊗ rsi_update_resident_fn_2 ⊗ updated ⊗ rsi_update_resident_fn_3 rsi_update_resident_rest_4
+↑ rsi_update_resident ⊗ ∘ ∘ List HQBinding ∘ RSIUnitKey ∘ FTNHamilton ∘ Sum ⊗ ⊤ ∘ List HQBinding ∘ bank ∘ k ∘ v ∘ list_rec ⊗ HQBinding ⊗ ∘ Sum ⊗ ⊤ ∘ List HQBinding ⊗ ∘ inl ⊤ ⊗ rsi_update_resident_binding_5 bank

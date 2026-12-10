@@ -1,13 +1,10 @@
-stage 18
-
-def CLIStreamCursor : Pi(A : U(0)) => U(0) = lam(A) => Sig(_ : Int64) => A
-
-# Walk the original octets in order. The offset advances only after the
-# consumer has received its byte. An empty stream leaves the state intact.
-def cli_fold_bytes : Pi(A : U(0)) => Pi(_ : Bytes) => Pi(_ : A) =>
-  Pi(_ : Pi(_ : A) => Pi(_ : Byte) => A) => A = lam(A) => lam(data) => lam(start) => lam(feed) =>
-  (let end = iter_fuel(CLIStreamCursor(A),bytes_len_i64(data),dpair(0,start),lam(s) =>
-     sum_ind(lam(_) => Sum(CLIStreamCursor(A),CLIStreamCursor(A)),bytes_get_checked(data,fst(s)),lam(b) =>
-       sum_ind(lam(_) => Sum(CLIStreamCursor(A),CLIStreamCursor(A)),i64_add_checked(fst(s),1),
-         lam(i) => inl(dpair(i,feed(snd(s),b))),lam(_) => inr(s)),lam(_) => inr(s))) in
-   snd(end))
+↑ CLIStreamCursor ⊗ ∘ ⊗ A ⊤ ⊤ ∘ A ⊗ Int64 A
+↑ cli_fold_bytes_fn_1 ∘ _ ∘ Sum ⊗ ∘ CLIStreamCursor A ∘ CLIStreamCursor A
+↑ cli_fold_bytes_fn_2 ∘ _ ∘ Sum ⊗ ∘ CLIStreamCursor A ∘ CLIStreamCursor A
+↑ cli_fold_bytes_i_3 ∘ i ∘ inl ⊗ i ∘ feed ⊗ ∘ snd s b
+↑ cli_fold_bytes_fn_4 ∘ _ ∘ inr s
+↑ cli_fold_bytes_b_5 ∘ b ∘ sum_ind ⊗ cli_fold_bytes_fn_2 ⊗ ∘ i64_add_checked ⊗ ∘ fst s 1 ⊗ cli_fold_bytes_i_3 cli_fold_bytes_fn_4
+↑ cli_fold_bytes_fn_6 ∘ _ ∘ inr s
+↑ cli_fold_bytes_s_7 ∘ s ∘ sum_ind ⊗ cli_fold_bytes_fn_1 ⊗ ∘ bytes_get_checked ⊗ data ∘ fst s ⊗ cli_fold_bytes_b_5 cli_fold_bytes_fn_6
+↑ cli_fold_bytes_end_8 ∘ iter_fuel ⊗ ∘ CLIStreamCursor A ⊗ ∘ bytes_len_i64 data ⊗ ⊗ 0 start cli_fold_bytes_s_7
+↑ cli_fold_bytes ⊗ ∘ ⊗ A ⊤ ∘ Bytes ∘ A ∘ ∘ A ∘ Byte A A ∘ A ∘ data ∘ start ∘ feed ∘ ⊗ end cli_fold_bytes_end_8 ∘ snd end

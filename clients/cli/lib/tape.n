@@ -1,85 +1,89 @@
-use "clients/src/module.n"
-use "clients/cli/lib/stream.n"
-stage 18
-
-def cli_opcode_text : Pi(_ : Opcode) => Str =
-  opcode_cases(lam(_) => Str,"⊤","⊥","⊗","∘","↑","▸")
-
-# The native narrowing operation saturates. Its maximum is ambiguous, so
-# reserve that value and expose failure before emitting any numeric spelling.
-def cli_decimal : Pi(_ : Nat) => Sum(Unit,Str) = lam(n) =>
-  (let word = nat_to_i64(n) in bool_ind(lam(_) => Sum(Unit,Str),
-    i64_lt(word,9223372036854775807),inr(int_to_str_k(word)),inl(tt)))
-
-def cli_token_text_checked : Pi(_ : Token) => Sum(Unit,Str) = lam(t) =>
-  sum_ind(lam(_) => Sum(Unit,Str),t,lam(op) => inr(cli_opcode_text(op)),cli_decimal)
-
-def cli_display_text : Pi(_ : Sum(Unit,Str)) => Str = lam(text) =>
-  sum_ind(lam(_) => Str,text,lam(_) => "<operand-out-of-range>",lam(s) => s)
-
-def cli_token_text : Pi(_ : Token) => Str = lam(t) => cli_display_text(cli_token_text_checked(t))
-
-def cli_tape_text_checked : Pi(_ : Tape) => Sum(Unit,Str) =
-  list_rec(Token,Sum(Unit,Str),inr(""),lam(t) => lam(_) => lam(rest) =>
-    sum_ind(lam(_) => Sum(Unit,Str),rest,lam(_) => inl(tt),lam(tail) =>
-      sum_ind(lam(_) => Sum(Unit,Str),cli_token_text_checked(t),lam(_) => inl(tt),lam(head) =>
-        inr(str_concat(head,bool_ind(lam(_) => Str,str_eq(tail,""),"",str_concat(" ",tail)))))))
-
-def cli_tape_text : Pi(_ : Tape) => Str = lam(ts) => cli_display_text(cli_tape_text_checked(ts))
-
-def cli_read_opcode : Pi(_ : Bytes) => Sum(Unit,Opcode) = lam(bytes) =>
-  sum_ind(lam(_) => Sum(Unit,Opcode),str_from_utf8_checked(bytes),lam(s) =>
-    (let try = lam(op : Opcode) => lam(rest : Sum(Unit,Opcode)) =>
-       bool_ind(lam(_) => Sum(Unit,Opcode),str_eq(s,cli_opcode_text(op)),inr(op),rest) in
-     try(top_code,try(cut_code,try(tensor_code,try(comp_code,try(lift_code,try(later_code,inl(tt)))))))),
-    lam(_) => inl(tt))
-
-# Completed tokens are in reverse order. A pending decimal is accumulated
-# with checked arithmetic. A pending glyph occupies at most three raw bytes.
-def CLIPending : U(0) = Sum(Int64,Bytes)
-def CLILexer : U(0) = Sum(Unit,Sig(_ : Tape) => CLIPending)
-def cli_begin : CLILexer = inr(dpair(nil(Token),inr(bytes_empty)))
-
-def cli_flush : Pi(_ : Tape) => Pi(_ : CLIPending) => Sum(Unit,Tape) = lam(ts) => lam(p) =>
-  sum_ind(lam(_) => Sum(Unit,Tape),p,lam(n) =>
-    bool_ind(lam(_) => Sum(Unit,Tape),ftn_and(i64_le(0,n),i64_lt(n,9223372036854775807)),
-      inr(push_arg(i64_to_nat(n),ts)),inl(tt)),lam(bytes) =>
-    bool_ind(lam(_) => Sum(Unit,Tape),i64_eq(bytes_len_i64(bytes),0),inr(ts),
-      sum_ind(lam(_) => Sum(Unit,Tape),cli_read_opcode(bytes),lam(_) => inl(tt),lam(op) => inr(push_code(op,ts)))))
-
-def cli_digit : Pi(_ : Tape) => Pi(_ : Int64) => Pi(_ : Int64) => CLILexer =
-  lam(ts) => lam(prefix) => lam(ascii) =>
-    sum_ind(lam(_) => CLILexer,i64_sub_checked(ascii,48),lam(d) =>
-      sum_ind(lam(_) => CLILexer,i64_mul_checked(prefix,10),lam(tens) =>
-        sum_ind(lam(_) => CLILexer,i64_add_checked(tens,d),lam(n) =>
-          bool_ind(lam(_) => CLILexer,i64_lt(n,9223372036854775807),inr(dpair(ts,inl(n))),inl(tt)),
-          lam(_) => inl(tt)),lam(_) => inl(tt)),lam(_) => inl(tt))
-
-def cli_feed_token : Pi(_ : CLILexer) => Pi(_ : Byte) => CLILexer = lam(state) => lam(byte) =>
-  sum_ind(lam(_) => CLILexer,state,lam(_) => inl(tt),lam(active) =>
-    (let ts = fst(active) in let p = snd(active) in let c = byte_to_i64(byte) in
-     let space = bool_ind(lam(_) => Bool,i64_eq(c,32),btrue,ftn_and(i64_le(9,c),i64_le(c,13))) in
-     let digit = ftn_and(i64_le(48,c),i64_le(c,57)) in
-     bool_ind(lam(_) => CLILexer,space,
-       sum_ind(lam(_) => CLILexer,cli_flush(ts,p),lam(_) => inl(tt),lam(out) => inr(dpair(out,inr(bytes_empty)))),
-       sum_ind(lam(_) => CLILexer,p,lam(prefix) =>
-         bool_ind(lam(_) => CLILexer,digit,cli_digit(ts,prefix,c),inl(tt)),lam(bytes) =>
-         (let size = bytes_len_i64(bytes) in bool_ind(lam(_) => CLILexer,digit,
-           bool_ind(lam(_) => CLILexer,i64_eq(size,0),cli_digit(ts,0,c),inl(tt)),
-           bool_ind(lam(_) => CLILexer,ftn_and(i64_le(128,c),i64_lt(size,3)),
-             inr(dpair(ts,inr(bytes_concat(bytes,bytes_singleton(byte))))),inl(tt))))))))
-
-def cli_feed_chunk : Pi(_ : CLILexer) => Pi(_ : Bytes) => CLILexer = lam(state) => lam(bytes) =>
-  cli_fold_bytes(CLILexer,bytes,state,cli_feed_token)
-
-def cli_finish_tape : Pi(_ : CLILexer) => Sum(Unit,Tape) = lam(state) =>
-  sum_ind(lam(_) => Sum(Unit,Tape),state,lam(_) => inl(tt),lam(active) =>
-    sum_ind(lam(_) => Sum(Unit,Tape),cli_flush(fst(active),snd(active)),lam(_) => inl(tt),lam(ts) =>
-      inr(list_rec(Token,Pi(_ : Tape) => Tape,lam(out) => out,
-        lam(t) => lam(_) => lam(rest) => lam(out) => rest(cons(Token,t,out)),ts,nil(Token)))))
-
-def cli_read_tape : Pi(_ : Bytes) => Sum(Unit,Tape) = lam(bytes) =>
-  cli_finish_tape(cli_feed_chunk(cli_begin,bytes))
-
-def cli_read_source : Pi(_ : Bytes) => Sum(Unit,Source) = lam(bytes) =>
-  sum_ind(lam(_) => Sum(Unit,Source),cli_read_tape(bytes),lam(_) => inl(tt),client_impl.parse)
+↑ cli_opcode_text_fn_1 ∘ _ Str
+↑ cli_opcode_text ⊗ ∘ Opcode Str ∘ opcode_cases ⊗ cli_opcode_text_fn_1 ⊗ str_lit_8e1c10e8 ⊗ str_lit_4dc3afe5 ⊗ str_lit_f120f64b ⊗ str_lit_5b5909fd ⊗ str_lit_9555ffd7 str_lit_7db03923
+↑ cli_decimal_word_1 ∘ nat_to_i64 n
+↑ cli_decimal_fn_2 ∘ _ ∘ Sum ⊗ ⊤ Str
+↑ cli_decimal ⊗ ∘ Nat ∘ Sum ⊗ ⊤ Str ∘ n ∘ ⊗ word cli_decimal_word_1 ∘ bool_ind ⊗ cli_decimal_fn_2 ⊗ ∘ i64_lt ⊗ word 9223372036854775807 ⊗ ∘ inr ∘ int_to_str_k word ∘ inl ⊤
+↑ cli_token_text_checked_fn_1 ∘ _ ∘ Sum ⊗ ⊤ Str
+↑ cli_token_text_checked_op_2 ∘ op ∘ inr ∘ cli_opcode_text op
+↑ cli_token_text_checked ⊗ ∘ Token ∘ Sum ⊗ ⊤ Str ∘ t ∘ sum_ind ⊗ cli_token_text_checked_fn_1 ⊗ t ⊗ cli_token_text_checked_op_2 cli_decimal
+↑ cli_display_text_fn_1 ∘ _ Str
+↑ cli_display_text_fn_2 ∘ _ str_operand_out_of_range_632e6be7
+↑ cli_display_text_s_3 ∘ s s
+↑ cli_display_text ⊗ ∘ ∘ Sum ⊗ ⊤ Str Str ∘ text ∘ sum_ind ⊗ cli_display_text_fn_1 ⊗ text ⊗ cli_display_text_fn_2 cli_display_text_s_3
+↑ cli_token_text ⊗ ∘ Token Str ∘ t ∘ cli_display_text ∘ cli_token_text_checked t
+↑ cli_tape_text_checked_fn_1 ∘ _ ∘ Sum ⊗ ⊤ Str
+↑ cli_tape_text_checked_fn_2 ∘ _ ∘ inl ⊤
+↑ cli_tape_text_checked_fn_3 ∘ _ ∘ Sum ⊗ ⊤ Str
+↑ cli_tape_text_checked_fn_4 ∘ _ ∘ inl ⊤
+↑ cli_tape_text_checked_fn_5 ∘ _ Str
+↑ cli_tape_text_checked_head_6 ∘ head ∘ inr ∘ str_concat ⊗ head ∘ bool_ind ⊗ cli_tape_text_checked_fn_5 ⊗ ∘ str_eq ⊗ tail ⊤ ⊗ ⊤ ∘ str_concat ⊗ space tail
+↑ cli_tape_text_checked_tail_7 ∘ tail ∘ sum_ind ⊗ cli_tape_text_checked_fn_3 ⊗ ∘ cli_token_text_checked t ⊗ cli_tape_text_checked_fn_4 cli_tape_text_checked_head_6
+↑ cli_tape_text_checked_t_8 ∘ t ∘ _ ∘ rest ∘ sum_ind ⊗ cli_tape_text_checked_fn_1 ⊗ rest ⊗ cli_tape_text_checked_fn_2 cli_tape_text_checked_tail_7
+↑ cli_tape_text_checked ⊗ ∘ Tape ∘ Sum ⊗ ⊤ Str ∘ list_rec ⊗ Token ⊗ ∘ Sum ⊗ ⊤ Str ⊗ ∘ inr ⊤ cli_tape_text_checked_t_8
+↑ cli_tape_text ⊗ ∘ Tape Str ∘ ts ∘ cli_display_text ∘ cli_tape_text_checked ts
+↑ cli_read_opcode_fn_1 ∘ _ ∘ Sum ⊗ ⊤ Opcode
+↑ cli_read_opcode_fn_2 ∘ _ ∘ Sum ⊗ ⊤ Opcode
+↑ cli_read_opcode_op_3 ∘ op ∘ rest ∘ bool_ind ⊗ cli_read_opcode_fn_2 ⊗ ∘ str_eq ⊗ s ∘ cli_opcode_text op ⊗ ∘ inr op rest
+↑ cli_read_opcode_try_4 cli_read_opcode_op_3
+↑ cli_read_opcode_s_5 ∘ s ∘ ⊗ try cli_read_opcode_try_4 ∘ try ⊗ top_code ∘ try ⊗ cut_code ∘ try ⊗ tensor_code ∘ try ⊗ comp_code ∘ try ⊗ lift_code ∘ try ⊗ later_code ∘ inl ⊤
+↑ cli_read_opcode_fn_6 ∘ _ ∘ inl ⊤
+↑ cli_read_opcode ⊗ ∘ Bytes ∘ Sum ⊗ ⊤ Opcode ∘ bytes ∘ sum_ind ⊗ cli_read_opcode_fn_1 ⊗ ∘ str_from_utf8_checked bytes ⊗ cli_read_opcode_s_5 cli_read_opcode_fn_6
+↑ CLIPending ∘ Sum ⊗ Int64 Bytes
+↑ CLILexer ∘ Sum ⊗ ⊤ ⊗ Tape CLIPending
+↑ cli_begin ⊗ CLILexer ∘ inr ⊗ ∘ nil Token ∘ inr bytes_empty
+↑ cli_flush_fn_1 ∘ _ ∘ Sum ⊗ ⊤ Tape
+↑ cli_flush_fn_2 ∘ _ ∘ Sum ⊗ ⊤ Tape
+↑ cli_flush_n_3 ∘ n ∘ bool_ind ⊗ cli_flush_fn_2 ⊗ ∘ ftn_and ⊗ ∘ i64_le ⊗ 0 n ∘ i64_lt ⊗ n 9223372036854775807 ⊗ ∘ inr ∘ push_arg ⊗ ∘ i64_to_nat n ts ∘ inl ⊤
+↑ cli_flush_fn_4 ∘ _ ∘ Sum ⊗ ⊤ Tape
+↑ cli_flush_fn_5 ∘ _ ∘ Sum ⊗ ⊤ Tape
+↑ cli_flush_fn_6 ∘ _ ∘ inl ⊤
+↑ cli_flush_op_7 ∘ op ∘ inr ∘ push_code ⊗ op ts
+↑ cli_flush_bytes_8 ∘ bytes ∘ bool_ind ⊗ cli_flush_fn_4 ⊗ ∘ i64_eq ⊗ ∘ bytes_len_i64 bytes 0 ⊗ ∘ inr ts ∘ sum_ind ⊗ cli_flush_fn_5 ⊗ ∘ cli_read_opcode bytes ⊗ cli_flush_fn_6 cli_flush_op_7
+↑ cli_flush ⊗ ∘ Tape ∘ CLIPending ∘ Sum ⊗ ⊤ Tape ∘ ts ∘ p ∘ sum_ind ⊗ cli_flush_fn_1 ⊗ p ⊗ cli_flush_n_3 cli_flush_bytes_8
+↑ cli_digit_fn_1 ∘ _ CLILexer
+↑ cli_digit_fn_2 ∘ _ CLILexer
+↑ cli_digit_fn_3 ∘ _ CLILexer
+↑ cli_digit_fn_4 ∘ _ CLILexer
+↑ cli_digit_n_5 ∘ n ∘ bool_ind ⊗ cli_digit_fn_4 ⊗ ∘ i64_lt ⊗ n 9223372036854775807 ⊗ ∘ inr ⊗ ts ∘ inl n ∘ inl ⊤
+↑ cli_digit_fn_6 ∘ _ ∘ inl ⊤
+↑ cli_digit_tens_7 ∘ tens ∘ sum_ind ⊗ cli_digit_fn_3 ⊗ ∘ i64_add_checked ⊗ tens d ⊗ cli_digit_n_5 cli_digit_fn_6
+↑ cli_digit_fn_8 ∘ _ ∘ inl ⊤
+↑ cli_digit_d_9 ∘ d ∘ sum_ind ⊗ cli_digit_fn_2 ⊗ ∘ i64_mul_checked ⊗ prefix 10 ⊗ cli_digit_tens_7 cli_digit_fn_8
+↑ cli_digit_fn_10 ∘ _ ∘ inl ⊤
+↑ cli_digit ⊗ ∘ Tape ∘ Int64 ∘ Int64 CLILexer ∘ ts ∘ prefix ∘ ascii ∘ sum_ind ⊗ cli_digit_fn_1 ⊗ ∘ i64_sub_checked ⊗ ascii 48 ⊗ cli_digit_d_9 cli_digit_fn_10
+↑ cli_feed_token_fn_1 ∘ _ CLILexer
+↑ cli_feed_token_fn_2 ∘ _ ∘ inl ⊤
+↑ cli_feed_token_ts_3 ∘ fst active
+↑ cli_feed_token_p_4 ∘ snd active
+↑ cli_feed_token_c_5 ∘ byte_to_i64 byte
+↑ cli_feed_token_fn_6 ∘ _ Bool
+↑ cli_feed_token_space_7 ∘ bool_ind ⊗ cli_feed_token_fn_6 ⊗ ∘ i64_eq ⊗ c 32 ⊗ btrue ∘ ftn_and ⊗ ∘ i64_le ⊗ 9 c ∘ i64_le ⊗ c 13
+↑ cli_feed_token_digit_8 ∘ ftn_and ⊗ ∘ i64_le ⊗ 48 c ∘ i64_le ⊗ c 57
+↑ cli_feed_token_fn_9 ∘ _ CLILexer
+↑ cli_feed_token_fn_10 ∘ _ CLILexer
+↑ cli_feed_token_fn_11 ∘ _ ∘ inl ⊤
+↑ cli_feed_token_out_12 ∘ out ∘ inr ⊗ out ∘ inr bytes_empty
+↑ cli_feed_token_fn_13 ∘ _ CLILexer
+↑ cli_feed_token_fn_14 ∘ _ CLILexer
+↑ cli_feed_token_prefix_15 ∘ prefix ∘ bool_ind ⊗ cli_feed_token_fn_14 ⊗ digit ⊗ ∘ cli_digit ⊗ ts ⊗ prefix c ∘ inl ⊤
+↑ cli_feed_token_size_16 ∘ bytes_len_i64 bytes
+↑ cli_feed_token_fn_17 ∘ _ CLILexer
+↑ cli_feed_token_fn_18 ∘ _ CLILexer
+↑ cli_feed_token_fn_19 ∘ _ CLILexer
+↑ cli_feed_token_bytes_20 ∘ bytes ∘ ⊗ size cli_feed_token_size_16 ∘ bool_ind ⊗ cli_feed_token_fn_17 ⊗ digit ⊗ ∘ bool_ind ⊗ cli_feed_token_fn_18 ⊗ ∘ i64_eq ⊗ size 0 ⊗ ∘ cli_digit ⊗ ts ⊗ 0 c ∘ inl ⊤ ∘ bool_ind ⊗ cli_feed_token_fn_19 ⊗ ∘ ftn_and ⊗ ∘ i64_le ⊗ 128 c ∘ i64_lt ⊗ size 3 ⊗ ∘ inr ⊗ ts ∘ inr ∘ bytes_concat ⊗ bytes ∘ bytes_singleton byte ∘ inl ⊤
+↑ cli_feed_token_active_21 ∘ active ∘ ⊗ ts cli_feed_token_ts_3 ∘ ⊗ p cli_feed_token_p_4 ∘ ⊗ c cli_feed_token_c_5 ∘ ⊗ space cli_feed_token_space_7 ∘ ⊗ digit cli_feed_token_digit_8 ∘ bool_ind ⊗ cli_feed_token_fn_9 ⊗ space ⊗ ∘ sum_ind ⊗ cli_feed_token_fn_10 ⊗ ∘ cli_flush ⊗ ts p ⊗ cli_feed_token_fn_11 cli_feed_token_out_12 ∘ sum_ind ⊗ cli_feed_token_fn_13 ⊗ p ⊗ cli_feed_token_prefix_15 cli_feed_token_bytes_20
+↑ cli_feed_token ⊗ ∘ CLILexer ∘ Byte CLILexer ∘ state ∘ byte ∘ sum_ind ⊗ cli_feed_token_fn_1 ⊗ state ⊗ cli_feed_token_fn_2 cli_feed_token_active_21
+↑ cli_feed_chunk ⊗ ∘ CLILexer ∘ Bytes CLILexer ∘ state ∘ bytes ∘ cli_fold_bytes ⊗ CLILexer ⊗ bytes ⊗ state cli_feed_token
+↑ cli_finish_tape_fn_1 ∘ _ ∘ Sum ⊗ ⊤ Tape
+↑ cli_finish_tape_fn_2 ∘ _ ∘ inl ⊤
+↑ cli_finish_tape_fn_3 ∘ _ ∘ Sum ⊗ ⊤ Tape
+↑ cli_finish_tape_fn_4 ∘ _ ∘ inl ⊤
+↑ cli_finish_tape_out_5 ∘ out out
+↑ cli_finish_tape_t_6 ∘ t ∘ _ ∘ rest ∘ out ∘ rest ∘ cons ⊗ Token ⊗ t out
+↑ cli_finish_tape_ts_7 ∘ ts ∘ inr ∘ list_rec ⊗ Token ⊗ ∘ Tape Tape ⊗ cli_finish_tape_out_5 ⊗ cli_finish_tape_t_6 ⊗ ts ∘ nil Token
+↑ cli_finish_tape_active_8 ∘ active ∘ sum_ind ⊗ cli_finish_tape_fn_3 ⊗ ∘ cli_flush ⊗ ∘ fst active ∘ snd active ⊗ cli_finish_tape_fn_4 cli_finish_tape_ts_7
+↑ cli_finish_tape ⊗ ∘ CLILexer ∘ Sum ⊗ ⊤ Tape ∘ state ∘ sum_ind ⊗ cli_finish_tape_fn_1 ⊗ state ⊗ cli_finish_tape_fn_2 cli_finish_tape_active_8
+↑ cli_read_tape ⊗ ∘ Bytes ∘ Sum ⊗ ⊤ Tape ∘ bytes ∘ cli_finish_tape ∘ cli_feed_chunk ⊗ cli_begin bytes
+↑ cli_read_source_fn_1 ∘ _ ∘ Sum ⊗ ⊤ Source
+↑ cli_read_source_fn_2 ∘ _ ∘ inl ⊤
+↑ cli_read_source ⊗ ∘ Bytes ∘ Sum ⊗ ⊤ Source ∘ bytes ∘ sum_ind ⊗ cli_read_source_fn_1 ⊗ ∘ cli_read_tape bytes ⊗ cli_read_source_fn_2 ∘ parse client_impl

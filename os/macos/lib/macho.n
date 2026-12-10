@@ -1,11 +1,4 @@
-use "os/macos/lib/board.n"
-use "os/macos/MACOS.n"
-
-stage 17
-def macos_admit : Pi(_ : Bytes) => Bool = lam(image) =>
-  conjunction(signed_layout(image),all_slots(image,covered_pages(image)))
-
-# Apply the loader's admission check to the exact bytes returned to the caller.
-def macos_emit : Pi(_ : Bytes) => ImageResult = lam(code) =>
-  bool_ind(lam(_) => ImageResult,code_extent_ok(bytes_len_i64(code)),
-    (let image = pack_image(code) in release_image(image,macos_admit(image))),inr(tt))
+↑ macos_admit ⊗ ∘ Bytes Bool ∘ image ∘ conjunction ⊗ ∘ signed_layout image ∘ all_slots ⊗ image ∘ covered_pages image
+↑ macos_emit_fn_1 ∘ _ ImageResult
+↑ macos_emit_image_2 ∘ pack_image code
+↑ macos_emit ⊗ ∘ Bytes ImageResult ∘ code ∘ bool_ind ⊗ macos_emit_fn_1 ⊗ ∘ code_extent_ok ∘ bytes_len_i64 code ⊗ ∘ ⊗ image macos_emit_image_2 ∘ release_image ⊗ image ∘ macos_admit image ∘ inr ⊤

@@ -1,6 +1,2 @@
-use "clients/HATEOAS.n"
-stage 16
-
-# Both views address the same replica and focus.
-def client_observe : Observe = lam(n) => lam(d) => lam(observer) =>
-  sum_ind(projection,observer,lam(_) => dpair(screen_mask(n,d),advertise(n,d)),window(n,d))
+↑ client_observe_fn_1 ∘ _ ⊗ ∘ screen_mask ⊗ n d ∘ advertise ⊗ n d
+↑ client_observe ⊗ Observe ∘ n ∘ d ∘ observer ∘ sum_ind ⊗ projection ⊗ observer ⊗ client_observe_fn_1 ∘ window ⊗ n d

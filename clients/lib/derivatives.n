@@ -1,7 +1,2 @@
-use "clients/HATEOAS.n"
-stage 16
-
-def client_integrate : Pi(_ : Flow) => Pi(_ : Jet) => Pi(_ : FTNCoefficient) => Jet = advance
-def client_retarget : Pi(_ : Segment) => Pi(_ : FTNCoefficient) => Pi(_ : Flow) => Segment =
-  lam(old) => lam(h) => lam(flow) =>
-    Segment { initial = client_integrate(old.flow,old.initial,h), flow = flow }
+↑ client_integrate ⊗ ∘ Flow ∘ Jet ∘ FTNCoefficient Jet advance
+↑ client_retarget ⊗ ∘ Segment ∘ FTNCoefficient ∘ Flow Segment ∘ old ∘ h ∘ flow ∘ Segment ⊗ ⊗ initial ∘ client_integrate ⊗ ∘ flow old ⊗ ∘ initial old h ⊗ flow flow

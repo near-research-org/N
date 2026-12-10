@@ -1,9 +1,2 @@
-use "hardware/apple_m4/src/module.n"
-use "os/macos/lib/board.n"
-use "os/macos/MACOS.n"
-
-stage 17
-# The caller supplies a trace of file flush, same-directory renameat and
-# directory flush. The board then appends and runs its complete seal sequence.
-def macos_disk_commit : DiskCommit = commit_disk(m4_impl,commit_observed)
-def macos_renameat_entry : Bytes = bsd_trap(renameat_number)
+↑ macos_disk_commit ⊗ DiskCommit ∘ commit_disk ⊗ m4_impl commit_observed
+↑ macos_renameat_entry ⊗ Bytes ∘ bsd_trap renameat_number

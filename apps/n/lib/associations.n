@@ -22,7 +22,7 @@
 ↑ n_read_payload_s_4 ∘ s ∘ sum_ind ⊗ n_read_payload_fn_1 ⊗ ∘ byte_from_i64_checked ∘ n_read_byte ⊗ n_hamilton_read ∘ n_pair_at ⊗ data ∘ fst s ⊗ n_read_payload_b_2 n_read_payload_fn_3
 ↑ n_read_payload_result_5 ∘ iter_fuel ⊗ ⊗ Int64 Bytes ⊗ ∘ i64_shr ⊗ ∘ str_len_i64 data 1 ⊗ ⊗ 0 bytes_empty n_read_payload_s_4
 ↑ n_read_payload ⊗ ∘ Str ∘ Sum ⊗ Str ⊤ ∘ data ∘ ⊗ result n_read_payload_result_5 ∘ str_from_utf8_checked ∘ snd result
-↑ FactBank ⊗ ∘ U 0 ⊗ ⊗ keys ∘ Vec Str ⊗ ⊗ payloads ∘ Dict Str ⊗ ⊗ used Int64 ⊗ ⊗ capacity Int64 ⊗ generation Nat
+↑ FactBank ⊗ ⊗ keys ∘ Vec Str ⊗ ⊗ payloads ∘ Dict Str ⊗ ⊗ used Int64 ⊗ ⊗ capacity Int64 ⊗ generation Nat
 ↑ n_empty_bank ⊗ FactBank ∘ FactBank ⊗ ⊗ keys ∘ vec_empty Str ⊗ ⊗ payloads ∘ dict_empty Str ⊗ ⊗ used 0 ⊗ ⊗ capacity 2 ⊗ generation zero
 ↑ n_fact_lookup_fn_1 ∘ _ ∘ Sum ⊗ Str ⊤
 ↑ n_fact_lookup_fn_2 ∘ _ ∘ inr ⊤

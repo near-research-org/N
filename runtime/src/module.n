@@ -1,79 +1,49 @@
-use "runtime/RSI.n"
-use "runtime/lib/bank.n"
-stage 21
-
-def impl : RSICandidate =
-  (let src = repeated_lift(one_nat, motif_prefix, inl(tt)) in let ceiling = bank_bill(two_nat, src) in
-   RSICandidate {
-     M_max = ceiling, source = src,
-     initial = rsi_empty_hq(BankGrant { stage = zero, slots = two_nat, ceiling = ceiling }),
-     observe = rsi_observe_hq(src), read = lam(bank) => rsi_lookup_hq(bank.occupied),
-     factor = share_lift, mint = mint_lift,
-     charge = prequential_charge, update_trust = route_observation, route = choose_specialist, prune = prune_to_winner
-   })
-
-theorem impl_readout : HamiltonReadout(impl) = lam(_) => lam(_) => refl
-theorem impl_extension : Pi(b : RSIBindingBank) => Pi(k : RSIUnitKey) => Pi(v : FTNHamilton) =>
-  BankExtension(impl, b, k, v) = rsi_extension_checked(impl.source)
-theorem impl_mint : CandidateMint(impl) = lam(old) => lam(body) => lam(prime) => lam(_) => lam(_) =>
-  mint_lift_correct(old, NamedSource { spelling = prime.spelling, program = abstract_source(body) })
-theorem impl_factor : Pi(n : Nat) => Pi(tape : SixTape(n)) => Pi(i : RSISlot(n)) =>
-  SixRewrite(repeated_lift(n, tape, i), impl.factor(n, tape, i)) = share_lift_correct
-
-theorem impl_pruning : CandidatePruning(impl) = lam(_) => lam(_) => refl
-theorem impl_allocation : CandidateAllocation(impl) =
-  lam(l) => lam(r) => lam(p) => lam(x) => lam(u) => lam(q) => lam(y) => lam(v) =>
-    allocation_certified(impl.update_trust(l, p, x, u), impl.update_trust(r, q, y, v))
-theorem impl_pricing : CandidatePricing(impl) =
-  lam(q) => lam(x) => lam(w) => dpair(refl, dpair(lam(_) => refl, lam(hit) =>
-    (let c = prequential_charge(q, x) in let b = fst(q.baseline(x)) in
-     sum_ind(lam(d) => Sum(Sig(g : Nat) => Sig(_ : Eq(Nat, add(g, c), b)) => Eq(Nat, paid_weight(w, c, b, d), add(g, w)),
-       Sig(_ : Not0(LE(c, b))) => Eq(Nat, paid_weight(w, c, b, d), w)), budget_dec(c, b),
-       lam(fits) => inl(dpair(fst(fits), dpair(snd(fits), refl))), lam(over) => inr(dpair(over, refl))))))
-theorem impl_prefix_balance : PrefixBalance(impl) = conserved_trust_prefix(impl, impl_pricing)
-
-def unit_i : RSIUnitKey = dpair(ftn_axis(inl(bfalse)), refl)
-def unit_j : RSIUnitKey = dpair(ftn_axis(inr(btrue)), refl)
-def unit_k : RSIUnitKey = dpair(ftn_axis(inr(bfalse)), refl)
-def first_value : FTNHamilton = FTNHamilton { realPart = ftn_whole(two_nat, zero),
-  iPart = ftn_whole(zero, one_nat), jPart = ftn_whole(one_nat, zero), kPart = ftn_whole(zero, two_nat) }
-def rsi_probe_start : RSIBindingBank = impl.initial
-def two_keys : RSIBindingBank = impl.observe(
-  impl.observe(rsi_probe_start, unit_i, first_value), unit_j, ftn_hq_one)
-def rebound : RSIBindingBank = impl.observe(two_keys, unit_j, first_value)
-def three_keys : RSIBindingBank = impl.observe(rebound, unit_k, ftn_hq_zero)
-def recalls_value : Pi(_ : RSIBindingBank) => Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) => Bool =
-  lam(bank) => lam(key) => lam(v) => read_matches(impl.read(bank, key), v)
-theorem surprise_keeps_resident_capacity : Eq(BankGrant, rebound.grant, two_keys.grant) = refl
-theorem full_bank_advances_once : Eq(Nat, three_keys.grant.stage, one_nat) = refl
-theorem read_first_after_rebind_and_growth : Eq(Bool, recalls_value(three_keys, unit_i, first_value), btrue) = refl
-theorem read_revised_after_growth : Eq(Bool, recalls_value(three_keys, unit_j, first_value), btrue) = refl
-theorem zero_value_is_occupied : Eq(Bool, recalls_value(three_keys, unit_k, ftn_hq_zero), btrue) = refl
-theorem growth_seals_predecessor : Eq(List(SealedBank), three_keys.sealed,
-  cons(SealedBank, seal_bank(rebound), rebound.sealed)) = refl
-theorem later_rewrite_preserves_snapshot : Eq(List(SealedBank),
-  impl.observe(three_keys, unit_i, ftn_hq_zero).sealed, three_keys.sealed) = refl
-# Keep a four-coordinate sentinel while the other key receives an
-# arbitrary stream of exact rational values, including repeated surprises.
-def pair_with_j_state : Pi(_ : FTNHamilton) => RSIBindingBank = lam(state) =>
-  RSIBindingBank { grant = two_keys.grant, sealed = two_keys.sealed,
-    occupied = cons(HQBinding, HQBinding { key = fst(unit_j), state = state },
-      cons(HQBinding, rsi_write_hq(unit_i, first_value), nil(HQBinding))) }
-theorem distinct_values_keep_first : Pi(values : Pi(_ : Nat) => FTNHamilton) => Pi(n : Nat) =>
-  exact_read(impl, candidate_run(impl, two_keys, lam(i) => dpair(unit_j, values(i)), n), unit_i, first_value) =
-  lam(values) => lam(n) =>
-    (let run = candidate_run(impl, two_keys, lam(i : Nat) => dpair(unit_j, values(i))) in
-     let shape = nat_ind(lam(t) => Sig(cell : FTNHamilton) => Eq(RSIBindingBank, run(t), pair_with_j_state(cell)),
-       n, dpair(rsi_write_hq(unit_j, ftn_hq_one).state, refl), lam(t) => lam(ih) =>
-         (let old = HQBinding { key = fst(unit_j), state = fst(ih) } in
-          dpair(rsi_rebind_hq(old, unit_j, values(t)).state,
-            EqCong(RSIBindingBank, RSIBindingBank, lam(bank) => impl.observe(bank, unit_j, values(t)),
-              run(t), pair_with_j_state(fst(ih)), snd(ih))))) in
-     eq_ind(RSIBindingBank, pair_with_j_state(fst(shape)), lam(bank) => lam(_) => exact_read(impl, bank, unit_i, first_value),
-       refl, run(n), EqSym(RSIBindingBank, run(n), pair_with_j_state(fst(shape)), snd(shape))))
-def missing_read : RSICandidate = RSICandidate {
-  M_max = impl.M_max, source = impl.source, initial = impl.initial,
-  observe = impl.observe, read = lam(_) => lam(_) => inl(tt), factor = impl.factor,
-  mint = impl.mint, charge = impl.charge, update_trust = impl.update_trust, route = impl.route, prune = impl.prune }
-theorem missing_read_rejected : Pi(_ : RSICheckedFor(missing_read)) => Empty =
-  lost_write_rejects_candidate(missing_read, unit_i, first_value, refl)
+↑ impl_src_1 ∘ repeated_lift ⊗ one_nat ⊗ motif_prefix ∘ inl ⊤
+↑ impl_ceiling_2 ∘ bank_bill ⊗ two_nat src
+↑ impl_bank_3 ∘ bank ∘ rsi_lookup_hq ∘ occupied bank
+↑ impl ⊗ RSICandidate ∘ ⊗ src impl_src_1 ∘ ⊗ ceiling impl_ceiling_2 ∘ RSICandidate ⊗ ⊗ M_max ceiling ⊗ ⊗ source src ⊗ ⊗ initial ∘ rsi_empty_hq ∘ BankGrant ⊗ ⊗ stage zero ⊗ ⊗ slots two_nat ⊗ ceiling ceiling ⊗ ⊗ observe ∘ rsi_observe_hq src ⊗ ⊗ read impl_bank_3 ⊗ ⊗ factor share_lift ⊗ ⊗ mint mint_lift ⊗ ⊗ charge prequential_charge ⊗ ⊗ update_trust route_observation ⊗ ⊗ route choose_specialist ⊗ prune prune_to_winner
+↑ impl_readout ⊗ ∘ HamiltonReadout impl ∘ _ ∘ _ refl
+↑ impl_extension ⊗ ∘ ⊗ b RSIBindingBank ∘ ⊗ k RSIUnitKey ∘ ⊗ v FTNHamilton ∘ BankExtension ⊗ impl ⊗ b ⊗ k v ∘ rsi_extension_checked ∘ source impl
+↑ impl_mint ⊗ ∘ CandidateMint impl ∘ old ∘ body ∘ prime ∘ _ ∘ _ ∘ mint_lift_correct ⊗ old ∘ NamedSource ⊗ ⊗ spelling ∘ spelling prime ⊗ program ∘ abstract_source body
+↑ impl_factor ⊗ ∘ ⊗ n Nat ∘ ⊗ tape ∘ SixTape n ∘ ⊗ i ∘ RSISlot n ∘ SixRewrite ⊗ ∘ repeated_lift ⊗ n ⊗ tape i ∘ ∘ factor impl ⊗ n ⊗ tape i share_lift_correct
+↑ impl_pruning ⊗ ∘ CandidatePruning impl ∘ _ ∘ _ refl
+↑ impl_allocation ⊗ ∘ CandidateAllocation impl ∘ l ∘ r ∘ p ∘ x ∘ u ∘ q ∘ y ∘ v ∘ allocation_certified ⊗ ∘ ∘ update_trust impl ⊗ l ⊗ p ⊗ x u ∘ ∘ update_trust impl ⊗ r ⊗ q ⊗ y v
+↑ impl_pricing_fn_1 ∘ _ refl
+↑ impl_pricing_c_2 ∘ prequential_charge ⊗ q x
+↑ impl_pricing_b_3 ∘ fst ∘ ∘ baseline q x
+↑ impl_pricing_d_4 ∘ d ∘ Sum ⊗ ⊗ ⊗ g Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ g c b ∘ Eq ⊗ Nat ⊗ ∘ paid_weight ⊗ w ⊗ c ⊗ b d ∘ add ⊗ g w ⊗ ⊥ ∘ LE ⊗ c b ∘ Eq ⊗ Nat ⊗ ∘ paid_weight ⊗ w ⊗ c ⊗ b d w
+↑ impl_pricing_fits_5 ∘ fits ∘ inl ⊗ ∘ fst fits ⊗ ∘ snd fits refl
+↑ impl_pricing_over_6 ∘ over ∘ inr ⊗ over refl
+↑ impl_pricing_hit_7 ∘ hit ∘ ⊗ c impl_pricing_c_2 ∘ ⊗ b impl_pricing_b_3 ∘ sum_ind ⊗ impl_pricing_d_4 ⊗ ∘ budget_dec ⊗ c b ⊗ impl_pricing_fits_5 impl_pricing_over_6
+↑ impl_pricing ⊗ ∘ CandidatePricing impl ∘ q ∘ x ∘ w ⊗ refl ⊗ impl_pricing_fn_1 impl_pricing_hit_7
+↑ impl_prefix_balance ⊗ ∘ PrefixBalance impl ∘ conserved_trust_prefix ⊗ impl impl_pricing
+↑ unit_i ⊗ RSIUnitKey ⊗ ∘ ftn_axis ∘ inl bfalse refl
+↑ unit_j ⊗ RSIUnitKey ⊗ ∘ ftn_axis ∘ inr btrue refl
+↑ unit_k ⊗ RSIUnitKey ⊗ ∘ ftn_axis ∘ inr bfalse refl
+↑ first_value ⊗ FTNHamilton ∘ FTNHamilton ⊗ ⊗ realPart ∘ ftn_whole ⊗ two_nat zero ⊗ ⊗ iPart ∘ ftn_whole ⊗ zero one_nat ⊗ ⊗ jPart ∘ ftn_whole ⊗ one_nat zero ⊗ kPart ∘ ftn_whole ⊗ zero two_nat
+↑ rsi_probe_start ⊗ RSIBindingBank ∘ initial impl
+↑ two_keys ⊗ RSIBindingBank ∘ ∘ observe impl ⊗ ∘ ∘ observe impl ⊗ rsi_probe_start ⊗ unit_i first_value ⊗ unit_j ftn_hq_one
+↑ rebound ⊗ RSIBindingBank ∘ ∘ observe impl ⊗ two_keys ⊗ unit_j first_value
+↑ three_keys ⊗ RSIBindingBank ∘ ∘ observe impl ⊗ rebound ⊗ unit_k ftn_hq_zero
+↑ recalls_value ⊗ ∘ RSIBindingBank ∘ RSIUnitKey ∘ FTNHamilton Bool ∘ bank ∘ key ∘ v ∘ read_matches ⊗ ∘ ∘ read impl ⊗ bank key v
+↑ surprise_keeps_resident_capacity ⊗ ∘ Eq ⊗ BankGrant ⊗ ∘ grant rebound ∘ grant two_keys refl
+↑ full_bank_advances_once ⊗ ∘ Eq ⊗ Nat ⊗ ∘ stage ∘ grant three_keys one_nat refl
+↑ read_first_after_rebind_and_growth ⊗ ∘ Eq ⊗ Bool ⊗ ∘ recalls_value ⊗ three_keys ⊗ unit_i first_value btrue refl
+↑ read_revised_after_growth ⊗ ∘ Eq ⊗ Bool ⊗ ∘ recalls_value ⊗ three_keys ⊗ unit_j first_value btrue refl
+↑ zero_value_is_occupied ⊗ ∘ Eq ⊗ Bool ⊗ ∘ recalls_value ⊗ three_keys ⊗ unit_k ftn_hq_zero btrue refl
+↑ growth_seals_predecessor ⊗ ∘ Eq ⊗ ∘ List SealedBank ⊗ ∘ sealed three_keys ∘ cons ⊗ SealedBank ⊗ ∘ seal_bank rebound ∘ sealed rebound refl
+↑ later_rewrite_preserves_snapshot ⊗ ∘ Eq ⊗ ∘ List SealedBank ⊗ ∘ sealed ∘ ∘ observe impl ⊗ three_keys ⊗ unit_i ftn_hq_zero ∘ sealed three_keys refl
+↑ pair_with_j_state ⊗ ∘ FTNHamilton RSIBindingBank ∘ state ∘ RSIBindingBank ⊗ ⊗ grant ∘ grant two_keys ⊗ ⊗ sealed ∘ sealed two_keys ⊗ occupied ∘ cons ⊗ HQBinding ⊗ ∘ HQBinding ⊗ ⊗ key ∘ fst unit_j ⊗ state state ∘ cons ⊗ HQBinding ⊗ ∘ rsi_write_hq ⊗ unit_i first_value ∘ nil HQBinding
+↑ distinct_values_keep_first_i_1 ∘ i ⊗ unit_j ∘ values i
+↑ distinct_values_keep_first_i_2 ∘ i ⊗ unit_j ∘ values i
+↑ distinct_values_keep_first_run_3 ∘ candidate_run ⊗ impl ⊗ two_keys distinct_values_keep_first_i_2
+↑ distinct_values_keep_first_t_4 ∘ t ⊗ ⊗ cell FTNHamilton ∘ Eq ⊗ RSIBindingBank ⊗ ∘ run t ∘ pair_with_j_state cell
+↑ distinct_values_keep_first_old_5 ∘ HQBinding ⊗ ⊗ key ∘ fst unit_j ⊗ state ∘ fst ih
+↑ distinct_values_keep_first_bank_6 ∘ bank ∘ ∘ observe impl ⊗ bank ⊗ unit_j ∘ values t
+↑ distinct_values_keep_first_t_7 ∘ t ∘ ih ∘ ⊗ old distinct_values_keep_first_old_5 ⊗ ∘ state ∘ rsi_rebind_hq ⊗ old ⊗ unit_j ∘ values t ∘ EqCong ⊗ RSIBindingBank ⊗ RSIBindingBank ⊗ distinct_values_keep_first_bank_6 ⊗ ∘ run t ⊗ ∘ pair_with_j_state ∘ fst ih ∘ snd ih
+↑ distinct_values_keep_first_shape_8 ∘ nat_ind ⊗ distinct_values_keep_first_t_4 ⊗ n ⊗ ⊗ ∘ state ∘ rsi_write_hq ⊗ unit_j ftn_hq_one refl distinct_values_keep_first_t_7
+↑ distinct_values_keep_first_bank_9 ∘ bank ∘ _ ∘ exact_read ⊗ impl ⊗ bank ⊗ unit_i first_value
+↑ distinct_values_keep_first ⊗ ∘ ⊗ values ∘ Nat FTNHamilton ∘ ⊗ n Nat ∘ exact_read ⊗ impl ⊗ ∘ candidate_run ⊗ impl ⊗ two_keys ⊗ distinct_values_keep_first_i_1 n ⊗ unit_i first_value ∘ values ∘ n ∘ ⊗ run distinct_values_keep_first_run_3 ∘ ⊗ shape distinct_values_keep_first_shape_8 ∘ eq_ind ⊗ RSIBindingBank ⊗ ∘ pair_with_j_state ∘ fst shape ⊗ distinct_values_keep_first_bank_9 ⊗ refl ⊗ ∘ run n ∘ EqSym ⊗ RSIBindingBank ⊗ ∘ run n ⊗ ∘ pair_with_j_state ∘ fst shape ∘ snd shape
+↑ missing_read_fn_1 ∘ _ ∘ _ ∘ inl ⊤
+↑ missing_read ⊗ RSICandidate ∘ RSICandidate ⊗ ⊗ M_max ∘ M_max impl ⊗ ⊗ source ∘ source impl ⊗ ⊗ initial ∘ initial impl ⊗ ⊗ observe ∘ observe impl ⊗ ⊗ read missing_read_fn_1 ⊗ ⊗ factor ∘ factor impl ⊗ ⊗ mint ∘ mint impl ⊗ ⊗ charge ∘ charge impl ⊗ ⊗ update_trust ∘ update_trust impl ⊗ ⊗ route ∘ route impl ⊗ prune ∘ prune impl
+↑ missing_read_rejected ⊗ ∘ ∘ RSICheckedFor missing_read ⊥ ⊤ ∘ lost_write_rejects_candidate ⊗ missing_read ⊗ unit_i ⊗ first_value refl

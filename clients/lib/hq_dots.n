@@ -1,5 +1,2 @@
-use "clients/HATEOAS.n"
-stage 16
-
-def client_contact : Pi(_ : Chart) => Pi(_ : Sample) => Pi(_ : Sample) => Jet = lift_contact
-def client_gesture : Pi(_ : Jet) => Pi(_ : Jet) => Jet = compose_frames
+↑ client_contact ⊗ ∘ Chart ∘ Sample ∘ Sample Jet lift_contact
+↑ client_gesture ⊗ ∘ Jet ∘ Jet Jet compose_frames
