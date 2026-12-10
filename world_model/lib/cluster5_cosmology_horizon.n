@@ -63,74 +63,74 @@
 ↑ q_th ℋ
 ↑ q_as ℋ
 ↑ q_inf ℋ
-↑ Mp_v ∘ re q_hl
+↑ Mp_v ∘ ℜ q_hl
 ↑ H0_v ∘ qx q_hl
 ↑ OmL_v ∘ qy q_hl
 ↑ m3_v ∘ qz q_hl
-↑ c5_horizon_144_sq_exact ∘ eq ⊗ ∘ mul ⊗ 144 144 ∘ mul ⊗ 3 6912
-↑ c5_horizon_quartic_factor ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 6912 ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 OmL_v ∘ pow ⊗ H0_v 2 ∘ pow ⊗ Mp_v 2 ∘ mul ⊗ OmL_v ∘ pow ⊗ m3_v 4 ∘ mul ⊗ ∘ mul ⊗ OmL_v ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 144 Mp_v H0_v ∘ pow ⊗ m3_v 2 ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 144 Mp_v H0_v ∘ pow ⊗ m3_v 2
-↑ c5_h0_nufit6_planck_pass_1s ∘ ge ⊗ ∘ sub ⊗ 76 ∘ sub ⊗ 6736 6701 41
-↑ c5_lam_nufit6_planck_pass_1s ∘ ge ⊗ ∘ sub ⊗ 55 ∘ sub ⊗ 2845 2816 26
-↑ c5_h0_csd3_planck_pass_1s ∘ ge ⊗ ∘ sub ⊗ 54 ∘ sub ⊗ 6770 6736 20
-↑ c5_lam_csd3_planck_pass_1s ∘ ge ⊗ ∘ sub ⊗ 55 ∘ sub ⊗ 2874 2845 26
-↑ c5_h0_lock_shoes_gt5s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 7304 6701 ∘ mul ⊗ 5 117 18
-↑ c5_horizon_lock_hits_shoes_5s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 6701 ∘ sub ⊗ 7304 ∘ mul ⊗ 5 117 0
-↑ c5_desi_dr2_static_gt3s_sos ∘ ge ⊗ ∘ sub ⊗ 31 30 1
-↑ c5_static_lambda_passes_desi_dr2_3s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 30 31 0
-↑ Ob_v ∘ add ⊗ ∘ pow ⊗ ∘ re q_dm 2 1
-↑ Odm_v ∘ mul ⊗ ∘ div ⊗ 16 3 Ob_v
-↑ Otot ∘ add ⊗ Ob_v Odm_v
-↑ c5_omega_16_3_sum_exact ∘ eq ⊗ ∘ add ⊗ 3 16 19
-↑ c5_omega_fb_3_19_exact ∘ eq ⊗ ∘ mul ⊗ 19 Ob_v ∘ mul ⊗ 3 Otot
-↑ c5_omega_fdm_16_19_exact ∘ eq ⊗ ∘ mul ⊗ 19 Odm_v ∘ mul ⊗ 16 Otot
-↑ c5_omega_ratio_cleared_exact ∘ eq ⊗ ∘ mul ⊗ 3 Odm_v ∘ mul ⊗ 16 Ob_v
-↑ c5_mdm_forbids_neutron_decay ∘ ge ⊗ ∘ sub ⊗ 5004 ∘ mul ⊗ 5 940 304
-↑ c5_neutron_dark_decay_allowed_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 940 5004 0
-↑ c5_omega_planck_pass_1s_sos ∘ ge ⊗ ∘ sub ⊗ 646 ∘ sub ⊗ 53643 53333 336
-↑ c5_omega_planck_bao_pass_1s ∘ ge ⊗ ∘ sub ⊗ 525 ∘ sub ⊗ 53333 53225 417
-↑ c5_omega_desi_dr2_gt2s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 53333 52245 ∘ mul ⊗ 2 501 86
-↑ c5_omega_dm_16_3_passes_desi_dr2_2s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ 52245 ∘ mul ⊗ 2 501 53333 0
-↑ Mh_th ∘ re q_th
+↑ c5_horizon_144_sq_exact ∘ = ⊗ ∘ * ⊗ 144 144 ∘ * ⊗ 3 6912
+↑ c5_horizon_quartic_factor ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 6912 ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ 3 OmL_v ∘ ^ ⊗ H0_v 2 ∘ ^ ⊗ Mp_v 2 ∘ * ⊗ OmL_v ∘ ^ ⊗ m3_v 4 ∘ * ⊗ ∘ * ⊗ OmL_v ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ 144 Mp_v H0_v ∘ ^ ⊗ m3_v 2 ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ 144 Mp_v H0_v ∘ ^ ⊗ m3_v 2
+↑ c5_h0_nufit6_planck_pass_1s ∘ ≥ ⊗ ∘ - ⊗ 76 ∘ - ⊗ 6736 6701 41
+↑ c5_lam_nufit6_planck_pass_1s ∘ ≥ ⊗ ∘ - ⊗ 55 ∘ - ⊗ 2845 2816 26
+↑ c5_h0_csd3_planck_pass_1s ∘ ≥ ⊗ ∘ - ⊗ 54 ∘ - ⊗ 6770 6736 20
+↑ c5_lam_csd3_planck_pass_1s ∘ ≥ ⊗ ∘ - ⊗ 55 ∘ - ⊗ 2874 2845 26
+↑ c5_h0_lock_shoes_gt5s_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 7304 6701 ∘ * ⊗ 5 117 18
+↑ c5_horizon_lock_hits_shoes_5s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 6701 ∘ - ⊗ 7304 ∘ * ⊗ 5 117 0
+↑ c5_desi_dr2_static_gt3s_sos ∘ ≥ ⊗ ∘ - ⊗ 31 30 1
+↑ c5_static_lambda_passes_desi_dr2_3s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 30 31 0
+↑ Ob_v ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_dm 2 1
+↑ Odm_v ∘ * ⊗ ∘ / ⊗ 16 3 Ob_v
+↑ Otot ∘ + ⊗ Ob_v Odm_v
+↑ c5_omega_16_3_sum_exact ∘ = ⊗ ∘ + ⊗ 3 16 19
+↑ c5_omega_fb_3_19_exact ∘ = ⊗ ∘ * ⊗ 19 Ob_v ∘ * ⊗ 3 Otot
+↑ c5_omega_fdm_16_19_exact ∘ = ⊗ ∘ * ⊗ 19 Odm_v ∘ * ⊗ 16 Otot
+↑ c5_omega_ratio_cleared_exact ∘ = ⊗ ∘ * ⊗ 3 Odm_v ∘ * ⊗ 16 Ob_v
+↑ c5_mdm_forbids_neutron_decay ∘ ≥ ⊗ ∘ - ⊗ 5004 ∘ * ⊗ 5 940 304
+↑ c5_neutron_dark_decay_allowed_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 940 5004 0
+↑ c5_omega_planck_pass_1s_sos ∘ ≥ ⊗ ∘ - ⊗ 646 ∘ - ⊗ 53643 53333 336
+↑ c5_omega_planck_bao_pass_1s ∘ ≥ ⊗ ∘ - ⊗ 525 ∘ - ⊗ 53333 53225 417
+↑ c5_omega_desi_dr2_gt2s_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 53333 52245 ∘ * ⊗ 2 501 86
+↑ c5_omega_dm_16_3_passes_desi_dr2_2s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ 52245 ∘ * ⊗ 2 501 53333 0
+↑ Mh_th ∘ ℜ q_th
 ↑ Ml_th ∘ qx q_th
-↑ c5_thermal_window_width_exact ∘ eq ⊗ ∘ sub ⊗ ∘ add ⊗ Mh_th Ml_th ∘ sub ⊗ Mh_th Ml_th ∘ mul ⊗ 2 Ml_th
-↑ c5_sm_thermal_z_lo_exact ∘ eq ⊗ ∘ sub ⊗ 400 187 213
-↑ c5_sm_thermal_z_hi_exact ∘ eq ⊗ ∘ add ⊗ 400 187 587
-↑ c5_sm_thermal_width_exact ∘ eq ⊗ ∘ sub ⊗ 587 213 374
-↑ c5_etab_n1_zero_deficit_exact ∘ eq ⊗ ∘ sub ⊗ 612 566 46
-↑ c5_etab_n1_zero_gt11s_sos ∘ ge ⊗ ∘ sub ⊗ 46 ∘ mul ⊗ 11 4 2
-↑ c5_etab_thermal_gt11s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 660 612 ∘ mul ⊗ 11 4 4
-↑ c5_etab_straddles_within_8pct ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 8 612 ∘ mul ⊗ 100 48 96
-↑ c5_etab_n1_zero_passes_planck_11s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 566 ∘ sub ⊗ 612 ∘ mul ⊗ 11 4 0
-↑ c5_etab_thermal_passes_planck_11s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ 612 ∘ mul ⊗ 11 4 660 0
-↑ a0_v ∘ add ⊗ ∘ pow ⊗ ∘ re q_as 2 1
-↑ eps_a ∘ add ⊗ ∘ pow ⊗ ∘ qx q_as 2 1
-↑ auv_v ∘ add ⊗ a0_v eps_a
-↑ c5_as_running_boost_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 3 4 ∘ pow ⊗ auv_v 4 ∘ mul ⊗ ∘ div ⊗ 3 4 ∘ pow ⊗ a0_v 4 ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 3 4 eps_a ∘ add ⊗ auv_v a0_v ∘ add ⊗ ∘ pow ⊗ auv_v 2 ∘ pow ⊗ a0_v 2
-↑ c5_as_running_boost_pos_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 3 4 ∘ pow ⊗ auv_v 4 ∘ mul ⊗ ∘ div ⊗ 3 4 ∘ pow ⊗ a0_v 4 ∘ div ⊗ 45 4
-↑ c5_as_running_cannot_decrease ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 3 4 ∘ pow ⊗ a0_v 4 ∘ mul ⊗ ∘ div ⊗ 3 4 ∘ pow ⊗ auv_v 4 0
-↑ c5_as_alpha0_diff_exact ∘ eq ⊗ ∘ sub ⊗ 21268 20989 279
-↑ c5_as_alpha0_pass_1s_sos ∘ ge ⊗ ∘ sub ⊗ 294 279 15
-↑ c5_as_mz_gt23s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 27983 20989 ∘ mul ⊗ 23 294 232
-↑ c5_as_1e13_gt87s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 46719 20989 ∘ mul ⊗ 87 294 152
-↑ c5_as_1e16_gt113s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 54231 20989 ∘ mul ⊗ 113 294 20
-↑ c5_as_alpha_mz_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ 20989 ∘ mul ⊗ 23 294 27983 0
-↑ c5_as_alpha_1e13_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ 20989 ∘ mul ⊗ 87 294 46719 0
-↑ c5_as_alpha_1e16_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ 20989 ∘ mul ⊗ 113 294 54231 0
-↑ Nu_i ∘ re q_inf
+↑ c5_thermal_window_width_exact ∘ = ⊗ ∘ - ⊗ ∘ + ⊗ Mh_th Ml_th ∘ - ⊗ Mh_th Ml_th ∘ * ⊗ 2 Ml_th
+↑ c5_sm_thermal_z_lo_exact ∘ = ⊗ ∘ - ⊗ 400 187 213
+↑ c5_sm_thermal_z_hi_exact ∘ = ⊗ ∘ + ⊗ 400 187 587
+↑ c5_sm_thermal_width_exact ∘ = ⊗ ∘ - ⊗ 587 213 374
+↑ c5_etab_n1_zero_deficit_exact ∘ = ⊗ ∘ - ⊗ 612 566 46
+↑ c5_etab_n1_zero_gt11s_sos ∘ ≥ ⊗ ∘ - ⊗ 46 ∘ * ⊗ 11 4 2
+↑ c5_etab_thermal_gt11s_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 660 612 ∘ * ⊗ 11 4 4
+↑ c5_etab_straddles_within_8pct ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 8 612 ∘ * ⊗ 100 48 96
+↑ c5_etab_n1_zero_passes_planck_11s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 566 ∘ - ⊗ 612 ∘ * ⊗ 11 4 0
+↑ c5_etab_thermal_passes_planck_11s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ 612 ∘ * ⊗ 11 4 660 0
+↑ a0_v ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_as 2 1
+↑ eps_a ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_as 2 1
+↑ auv_v ∘ + ⊗ a0_v eps_a
+↑ c5_as_running_boost_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 3 4 ∘ ^ ⊗ auv_v 4 ∘ * ⊗ ∘ / ⊗ 3 4 ∘ ^ ⊗ a0_v 4 ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ ∘ / ⊗ 3 4 eps_a ∘ + ⊗ auv_v a0_v ∘ + ⊗ ∘ ^ ⊗ auv_v 2 ∘ ^ ⊗ a0_v 2
+↑ c5_as_running_boost_pos_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 3 4 ∘ ^ ⊗ auv_v 4 ∘ * ⊗ ∘ / ⊗ 3 4 ∘ ^ ⊗ a0_v 4 ∘ / ⊗ 45 4
+↑ c5_as_running_cannot_decrease ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 3 4 ∘ ^ ⊗ a0_v 4 ∘ * ⊗ ∘ / ⊗ 3 4 ∘ ^ ⊗ auv_v 4 0
+↑ c5_as_alpha0_diff_exact ∘ = ⊗ ∘ - ⊗ 21268 20989 279
+↑ c5_as_alpha0_pass_1s_sos ∘ ≥ ⊗ ∘ - ⊗ 294 279 15
+↑ c5_as_mz_gt23s_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 27983 20989 ∘ * ⊗ 23 294 232
+↑ c5_as_1e13_gt87s_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 46719 20989 ∘ * ⊗ 87 294 152
+↑ c5_as_1e16_gt113s_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 54231 20989 ∘ * ⊗ 113 294 20
+↑ c5_as_alpha_mz_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ 20989 ∘ * ⊗ 23 294 27983 0
+↑ c5_as_alpha_1e13_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ 20989 ∘ * ⊗ 87 294 46719 0
+↑ c5_as_alpha_1e16_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ 20989 ∘ * ⊗ 113 294 54231 0
+↑ Nu_i ∘ ℜ q_inf
 ↑ dns_i ∘ qx q_inf
 ↑ rten_i ∘ qy q_inf
-↑ N50_i ∘ add ⊗ ∘ pow ⊗ ∘ qz q_inf 2 50
-↑ c5_higgs_inf_nfree_consistency ∘ eq ⊗ ∘ mul ⊗ ∘ pow ⊗ Nu_i 2 ∘ sub ⊗ rten_i ∘ mul ⊗ 3 ∘ pow ⊗ dns_i 2 ∘ sub ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ pow ⊗ Nu_i 2 rten_i 12 ∘ mul ⊗ ∘ mul ⊗ 3 ∘ sub ⊗ ∘ mul ⊗ Nu_i dns_i 2 ∘ add ⊗ ∘ mul ⊗ Nu_i dns_i 2
-↑ c5_higgs_inf_bk18_all_n50_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 36 ∘ pow ⊗ N50_i 2 12000 78000
-↑ c5_higgs_inf_n50_violates_bk18 ⊥ ∘ ge ⊗ ∘ sub ⊗ 12000 ∘ mul ⊗ 36 ∘ pow ⊗ N50_i 2 0
-↑ c5_ns_n55_planck_pass_1s_sos ∘ ge ⊗ ∘ sub ⊗ 420 ∘ sub ⊗ 96490 96364 294
-↑ c5_ns_n59_planck_pass_1s_sos ∘ ge ⊗ ∘ sub ⊗ 420 ∘ sub ⊗ 96610 96490 300
-↑ c5_ns_n60_planck_pass_1s_sos ∘ ge ⊗ ∘ sub ⊗ 420 ∘ sub ⊗ 96667 96490 243
-↑ c5_r_n55_9x_below_bk18_sos ∘ ge ⊗ ∘ sub ⊗ 3600 ∘ mul ⊗ 9 397 27
-↑ c5_ns_n60_act_dr6_gt2s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 97430 96667 ∘ mul ⊗ 2 340 83
-↑ c5_ns_n55_act_dr6_gt3s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 97430 96364 ∘ mul ⊗ 3 340 46
-↑ c5_higgs_inf_n60_passes_act_dr6_2s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 96667 ∘ sub ⊗ 97430 ∘ mul ⊗ 2 340 0
-↑ c5_higgs_inf_n55_passes_act_dr6_3s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 96364 ∘ sub ⊗ 97430 ∘ mul ⊗ 3 340 0
+↑ N50_i ∘ + ⊗ ∘ ^ ⊗ ∘ qz q_inf 2 50
+↑ c5_higgs_inf_nfree_consistency ∘ = ⊗ ∘ * ⊗ ∘ ^ ⊗ Nu_i 2 ∘ - ⊗ rten_i ∘ * ⊗ 3 ∘ ^ ⊗ dns_i 2 ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ^ ⊗ Nu_i 2 rten_i 12 ∘ * ⊗ ∘ * ⊗ 3 ∘ - ⊗ ∘ * ⊗ Nu_i dns_i 2 ∘ + ⊗ ∘ * ⊗ Nu_i dns_i 2
+↑ c5_higgs_inf_bk18_all_n50_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 36 ∘ ^ ⊗ N50_i 2 12000 78000
+↑ c5_higgs_inf_n50_violates_bk18 ⊥ ∘ ≥ ⊗ ∘ - ⊗ 12000 ∘ * ⊗ 36 ∘ ^ ⊗ N50_i 2 0
+↑ c5_ns_n55_planck_pass_1s_sos ∘ ≥ ⊗ ∘ - ⊗ 420 ∘ - ⊗ 96490 96364 294
+↑ c5_ns_n59_planck_pass_1s_sos ∘ ≥ ⊗ ∘ - ⊗ 420 ∘ - ⊗ 96610 96490 300
+↑ c5_ns_n60_planck_pass_1s_sos ∘ ≥ ⊗ ∘ - ⊗ 420 ∘ - ⊗ 96667 96490 243
+↑ c5_r_n55_9x_below_bk18_sos ∘ ≥ ⊗ ∘ - ⊗ 3600 ∘ * ⊗ 9 397 27
+↑ c5_ns_n60_act_dr6_gt2s_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 97430 96667 ∘ * ⊗ 2 340 83
+↑ c5_ns_n55_act_dr6_gt3s_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 97430 96364 ∘ * ⊗ 3 340 46
+↑ c5_higgs_inf_n60_passes_act_dr6_2s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 96667 ∘ - ⊗ 97430 ∘ * ⊗ 2 340 0
+↑ c5_higgs_inf_n55_passes_act_dr6_3s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 96364 ∘ - ⊗ 97430 ∘ * ⊗ 3 340 0
 ↑ Cluster5_Cosmology_Horizon_HQ ▸ ⊗ hq_spine ⊗ hq_s4 ⊗ hq_24cell ⊗ toe_env ⊗ q_hl ⊗ q_dm ⊗ q_th ⊗ q_as ⊗ q_inf ⊗ Mp_v ⊗ H0_v ⊗ OmL_v ⊗ m3_v ⊗ c5_horizon_144_sq_exact ⊗ c5_horizon_quartic_factor ⊗ c5_h0_nufit6_planck_pass_1s ⊗ c5_lam_nufit6_planck_pass_1s ⊗ c5_h0_csd3_planck_pass_1s ⊗ c5_lam_csd3_planck_pass_1s ⊗ c5_h0_lock_shoes_gt5s_sos ⊗ c5_horizon_lock_hits_shoes_5s_falsified ⊗ c5_desi_dr2_static_gt3s_sos ⊗ c5_static_lambda_passes_desi_dr2_3s_falsified ⊗ Ob_v ⊗ Odm_v ⊗ Otot ⊗ c5_omega_16_3_sum_exact ⊗ c5_omega_fb_3_19_exact ⊗ c5_omega_fdm_16_19_exact ⊗ c5_omega_ratio_cleared_exact ⊗ c5_mdm_forbids_neutron_decay ⊗ c5_neutron_dark_decay_allowed_falsified ⊗ c5_omega_planck_pass_1s_sos ⊗ c5_omega_planck_bao_pass_1s ⊗ c5_omega_desi_dr2_gt2s_sos ⊗ c5_omega_dm_16_3_passes_desi_dr2_2s_falsified ⊗ Mh_th ⊗ Ml_th ⊗ c5_thermal_window_width_exact ⊗ c5_sm_thermal_z_lo_exact ⊗ c5_sm_thermal_z_hi_exact ⊗ c5_sm_thermal_width_exact ⊗ c5_etab_n1_zero_deficit_exact ⊗ c5_etab_n1_zero_gt11s_sos ⊗ c5_etab_thermal_gt11s_sos ⊗ c5_etab_straddles_within_8pct ⊗ c5_etab_n1_zero_passes_planck_11s_falsified ⊗ c5_etab_thermal_passes_planck_11s_falsified ⊗ a0_v ⊗ eps_a ⊗ auv_v ⊗ c5_as_running_boost_exact ⊗ c5_as_running_boost_pos_sos ⊗ c5_as_running_cannot_decrease ⊗ c5_as_alpha0_diff_exact ⊗ c5_as_alpha0_pass_1s_sos ⊗ c5_as_mz_gt23s_sos ⊗ c5_as_1e13_gt87s_sos ⊗ c5_as_1e16_gt113s_sos ⊗ c5_as_alpha_mz_falsified ⊗ c5_as_alpha_1e13_falsified ⊗ c5_as_alpha_1e16_falsified ⊗ Nu_i ⊗ dns_i ⊗ rten_i ⊗ N50_i ⊗ c5_higgs_inf_nfree_consistency ⊗ c5_higgs_inf_bk18_all_n50_sos ⊗ c5_higgs_inf_n50_violates_bk18 ⊗ c5_ns_n55_planck_pass_1s_sos ⊗ c5_ns_n59_planck_pass_1s_sos ⊗ c5_ns_n60_planck_pass_1s_sos ⊗ c5_r_n55_9x_below_bk18_sos ⊗ c5_ns_n60_act_dr6_gt2s_sos ⊗ c5_ns_n55_act_dr6_gt3s_sos ⊗ c5_higgs_inf_n60_passes_act_dr6_2s_falsified c5_higgs_inf_n55_passes_act_dr6_3s_falsified
 ↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ ref_6prim_irred ∘ 𝒩_generators_irreducible FTN_V2_NTheory_Core
@@ -159,45 +159,45 @@
 ↑ ref_inf_bk18 ∘ c5_higgs_inf_bk18_all_n50_sos Cluster5_Cosmology_Horizon_HQ
 ↑ ref_ns_n59_pl ∘ c5_ns_n59_planck_pass_1s_sos Cluster5_Cosmology_Horizon_HQ
 ↑ ref_ns_n60_act ∘ c5_ns_n60_act_dr6_gt2s_sos Cluster5_Cosmology_Horizon_HQ
-↑ c5_n1 ⊗ Nat one_nat
-↑ c5_n2 ⊗ Nat ∘ succ c5_n1
-↑ c5_n3 ⊗ Nat ∘ succ c5_n2
-↑ c5_n4 ⊗ Nat ∘ succ c5_n3
-↑ c5_n5 ⊗ Nat ∘ succ c5_n4
-↑ c5_n6 ⊗ Nat ∘ succ c5_n5
-↑ c5_n7 ⊗ Nat ∘ succ c5_n6
-↑ c5_n8 ⊗ Nat ∘ succ c5_n7
-↑ c5_n9 ⊗ Nat ∘ succ c5_n8
-↑ c5_n10 ⊗ Nat ∘ succ c5_n9
-↑ c5_n11 ⊗ Nat ∘ succ c5_n10
-↑ c5_n12 ⊗ Nat ∘ succ c5_n11
-↑ c5_n16 ⊗ Nat ∘ mul ⊗ c5_n4 c5_n4
-↑ c5_n18 ⊗ Nat ∘ add ⊗ c5_n8 c5_n10
-↑ c5_n19 ⊗ Nat ∘ succ c5_n18
-↑ c5_n20 ⊗ Nat ∘ succ c5_n19
-↑ c5_n21 ⊗ Nat ∘ succ c5_n20
-↑ c5_n22 ⊗ Nat ∘ succ c5_n21
-↑ c5_n23 ⊗ Nat ∘ succ c5_n22
-↑ c5_n37 ⊗ Nat ∘ add ⊗ c5_n18 c5_n19
-↑ c5_n38 ⊗ Nat ∘ succ c5_n37
+↑ c5_n1 ⊗ ℕ 1
+↑ c5_n2 ⊗ ℕ ∘ ≻ c5_n1
+↑ c5_n3 ⊗ ℕ ∘ ≻ c5_n2
+↑ c5_n4 ⊗ ℕ ∘ ≻ c5_n3
+↑ c5_n5 ⊗ ℕ ∘ ≻ c5_n4
+↑ c5_n6 ⊗ ℕ ∘ ≻ c5_n5
+↑ c5_n7 ⊗ ℕ ∘ ≻ c5_n6
+↑ c5_n8 ⊗ ℕ ∘ ≻ c5_n7
+↑ c5_n9 ⊗ ℕ ∘ ≻ c5_n8
+↑ c5_n10 ⊗ ℕ ∘ ≻ c5_n9
+↑ c5_n11 ⊗ ℕ ∘ ≻ c5_n10
+↑ c5_n12 ⊗ ℕ ∘ ≻ c5_n11
+↑ c5_n16 ⊗ ℕ ∘ * ⊗ c5_n4 c5_n4
+↑ c5_n18 ⊗ ℕ ∘ + ⊗ c5_n8 c5_n10
+↑ c5_n19 ⊗ ℕ ∘ ≻ c5_n18
+↑ c5_n20 ⊗ ℕ ∘ ≻ c5_n19
+↑ c5_n21 ⊗ ℕ ∘ ≻ c5_n20
+↑ c5_n22 ⊗ ℕ ∘ ≻ c5_n21
+↑ c5_n23 ⊗ ℕ ∘ ≻ c5_n22
+↑ c5_n37 ⊗ ℕ ∘ + ⊗ c5_n18 c5_n19
+↑ c5_n38 ⊗ ℕ ∘ ≻ c5_n37
 ↑ Cluster5_Certificates ⊗ ⊗ hqCompass ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ horizonQuartic ∘ cad_prop str_Cluster5_Cosmology_Horiz_a8887faa ⊗ ⊗ h0PlanckPass ∘ cad_prop str_Cluster5_Cosmology_Horiz_b694a143 ⊗ ⊗ lamPlanckPass ∘ cad_prop str_Cluster5_Cosmology_Horiz_2733b9c9 ⊗ ⊗ h0ShoesKill5s ∘ cad_prop str_Cluster5_Cosmology_Horiz_874d8615 ⊗ ⊗ desiStatic3s ∘ cad_prop str_Cluster5_Cosmology_Horiz_aa33e5cc ⊗ ⊗ omegaFb319 ∘ cad_prop str_Cluster5_Cosmology_Horiz_ad3bd35e ⊗ ⊗ omegaPlanckPass ∘ cad_prop str_Cluster5_Cosmology_Horiz_24f7bb4d ⊗ ⊗ omegaBaoPass ∘ cad_prop str_Cluster5_Cosmology_Horiz_dcbf4bd5 ⊗ ⊗ omegaDesiPull2s ∘ cad_prop str_Cluster5_Cosmology_Horiz_f0749971 ⊗ ⊗ thermalWidth ∘ cad_prop str_Cluster5_Cosmology_Horiz_e6849374 ⊗ ⊗ etaBDeficit11s ∘ cad_prop str_Cluster5_Cosmology_Horiz_90684110 ⊗ ⊗ asRunningBoost ∘ cad_prop str_Cluster5_Cosmology_Horiz_c424c2a7 ⊗ ⊗ asAlpha0Pass ∘ cad_prop str_Cluster5_Cosmology_Horiz_5a7734ca ⊗ ⊗ asMzKill ∘ cad_prop str_Cluster5_Cosmology_Horizon_HQ_c5_as_mz_gt23s_sos ⊗ ⊗ as1e13Kill ∘ cad_prop str_Cluster5_Cosmology_Horiz_58b89aeb ⊗ ⊗ as1e16Kill ∘ cad_prop str_Cluster5_Cosmology_Horiz_9f30ebee ⊗ ⊗ infNfreeCons ∘ cad_prop str_Cluster5_Cosmology_Horiz_f0f1df69 ⊗ ⊗ infBk18AllN50 ∘ cad_prop str_Cluster5_Cosmology_Horiz_46b40a4f ⊗ ⊗ nsN59Planck ∘ cad_prop str_Cluster5_Cosmology_Horiz_6ea3f75c ⊗ nsN60ActPull2s ∘ cad_prop str_Cluster5_Cosmology_Horiz_573c8191
-↑ BaryonFracDen19Spec ⊗ ∘ Nat ⊤ ∘ d ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ c5_n2 d c5_n38
-↑ c5_baryon_frac_den19_derived ⊗ ∘ DerivedConstant ⊗ Nat BaryonFracDen19Spec ⊗ c5_n19 ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c5_n1 ⊗ x ⊗ c5_n19 hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ c5_n37 h0
-↑ HorizonLock12Spec ⊗ ∘ Nat ⊤ ∘ k ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ c5_n2 k ∘ succ c5_n23
-↑ c5_horizon_lock_12_derived ⊗ ∘ DerivedConstant ⊗ Nat HorizonLock12Spec ⊗ c5_n12 ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c5_n1 ⊗ x ⊗ c5_n12 hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ c5_n23 h0
-↑ AsPrefactorDen4Spec ⊗ ∘ Nat ⊤ ∘ d ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ c5_n3 d c5_n12
-↑ c5_as_prefactor_den4_derived ⊗ ∘ DerivedConstant ⊗ Nat AsPrefactorDen4Spec ⊗ c5_n4 ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c5_n2 ⊗ x ⊗ c5_n4 hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ c5_n11 h0
-↑ EtaB_Planck_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c5_n4 ⊗ ⊗ hi_num c5_n6 ⊗ ⊗ den_pos c5_n10 ⊗ ⊗ lo_le_hi ⊗ c5_n2 refl ⊗ ⊗ den_gt_zero ⊗ c5_n9 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ As_Planck_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c5_n20 ⊗ ⊗ hi_num c5_n22 ⊗ ⊗ den_pos c5_n10 ⊗ ⊗ lo_le_hi ⊗ c5_n2 refl ⊗ ⊗ den_gt_zero ⊗ c5_n9 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ c5_n28 ⊗ Nat ∘ add ⊗ c5_n10 c5_n18
-↑ OmegaRatio_Planck_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c5_n3 ⊗ ⊗ hi_num c5_n4 ⊗ ⊗ den_pos c5_n10 ⊗ ⊗ lo_le_hi ⊗ c5_n1 refl ⊗ ⊗ den_gt_zero ⊗ c5_n9 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ cluster5_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ EtaB_Planck_Band c5_n1 ⊗ ∘ AuditVerdict ⊗ As_Planck_Band c5_n21 ⊗ ∘ AuditVerdict ⊗ As_Planck_Band c5_n28 ⊗ ∘ AuditVerdict ⊗ OmegaRatio_Planck_Band c5_n3 ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand As_Planck_Band ⊗ ∘ inr ∘ inl ⊗ c5_n2 refl ⊗ ∘ inl ⊗ ⊗ c5_n1 refl ⊗ c5_n1 refl ⊗ ∘ inr ∘ inr ⊗ c5_n5 refl ⊗ ∘ inl ⊗ ⊗ zero refl ⊗ c5_n1 refl ∘ observation_band_not_derived_constant ⊗ As_Planck_Band ⊗ c5_n1 refl
-↑ OPEN_C5_OmegaDM_16_3_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ c5_n11 stage_id ⊗ ⊗ DmOriginCarrier ⊤ ⊗ ⊗ predicted_ratio ∘ DmOriginCarrier Nat ⊗ ⊗ passes_planck ∘ ⊗ d DmOriginCarrier ∘ CertifiedPass ⊗ OmegaRatio_Planck_Band ∘ predicted_ratio d ⊗ ⊗ fb_3_19_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_ad3bd35e ⊗ ⊗ planck_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_24f7bb4d ⊗ ⊗ StrippedNoDm ⊤ ⊗ falsify_no_dm ⊥ StrippedNoDm
-↑ OPEN_C5_As_Alpha0_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ c5_n11 stage_id ⊗ ⊗ AsOriginCarrier ⊤ ⊗ ⊗ predicted_as ∘ AsOriginCarrier Nat ⊗ ⊗ passes_planck_as ∘ ⊗ a AsOriginCarrier ∘ CertifiedPass ⊗ As_Planck_Band ∘ predicted_as a ⊗ ⊗ a0_pass_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_5a7734ca ⊗ ⊗ uv_kill_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_58b89aeb ⊗ ⊗ StrippedRunUv ⊤ ⊗ falsify_run_uv ⊥ StrippedRunUv
-↑ OPEN_C5_Lambda_HorizonLock_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ c5_n11 stage_id ⊗ ⊗ LamCarrier ⊤ ⊗ ⊗ predicted_h0 ∘ LamCarrier Nat ⊗ ⊗ h0_pos ∘ ⊗ l LamCarrier ∘ LT ⊗ zero ∘ predicted_h0 l ⊗ ⊗ quartic_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_a8887faa ⊗ ⊗ planck_lam_anc ∘ cad_prop str_Cluster5_Cosmology_Horiz_2733b9c9 ⊗ ⊗ StrippedShoes ⊤ ⊗ falsify_shoes ⊥ StrippedShoes
-↑ OPEN_C5_EtaB_DeficitAndActNsResolution ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ c5_n11 stage_id ⊗ ⊗ EtaBCarrier ⊤ ⊗ ⊗ predicted_etab ∘ EtaBCarrier Nat ⊗ ⊗ passes_planck_b ∘ ⊗ e EtaBCarrier ∘ CertifiedPass ⊗ EtaB_Planck_Band ∘ predicted_etab e ⊗ ⊗ deficit_11s_anc ∘ cad_prop str_Cluster5_Cosmology_Horiz_90684110 ⊗ ⊗ act_2s_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_573c8191 ⊗ ⊗ StrippedDeficit ⊤ ⊗ falsify_deficit ⊥ StrippedDeficit
+↑ BaryonFracDen19Spec ⊗ ∘ ℕ ⊤ ∘ d ∘ = ⊗ ℕ ⊗ ∘ * ⊗ c5_n2 d c5_n38
+↑ c5_baryon_frac_den19_derived ⊗ ∘ DerivedConstant ⊗ ℕ BaryonFracDen19Spec ⊗ c5_n19 ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c5_n1 ⊗ x ⊗ c5_n19 hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ c5_n37 h0
+↑ HorizonLock12Spec ⊗ ∘ ℕ ⊤ ∘ k ∘ = ⊗ ℕ ⊗ ∘ * ⊗ c5_n2 k ∘ ≻ c5_n23
+↑ c5_horizon_lock_12_derived ⊗ ∘ DerivedConstant ⊗ ℕ HorizonLock12Spec ⊗ c5_n12 ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c5_n1 ⊗ x ⊗ c5_n12 hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ c5_n23 h0
+↑ AsPrefactorDen4Spec ⊗ ∘ ℕ ⊤ ∘ d ∘ = ⊗ ℕ ⊗ ∘ * ⊗ c5_n3 d c5_n12
+↑ c5_as_prefactor_den4_derived ⊗ ∘ DerivedConstant ⊗ ℕ AsPrefactorDen4Spec ⊗ c5_n4 ⊗ ≡ ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c5_n2 ⊗ x ⊗ c5_n4 hx ⊗ 0 ∘ h0 ∘ zero_ne_succ ⊗ c5_n11 h0
+↑ EtaB_Planck_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c5_n4 ⊗ ⊗ hi_num c5_n6 ⊗ ⊗ den_pos c5_n10 ⊗ ⊗ lo_le_hi ⊗ c5_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c5_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ As_Planck_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c5_n20 ⊗ ⊗ hi_num c5_n22 ⊗ ⊗ den_pos c5_n10 ⊗ ⊗ lo_le_hi ⊗ c5_n2 ≡ ⊗ ⊗ den_gt_zero ⊗ c5_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ c5_n28 ⊗ ℕ ∘ + ⊗ c5_n10 c5_n18
+↑ OmegaRatio_Planck_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c5_n3 ⊗ ⊗ hi_num c5_n4 ⊗ ⊗ den_pos c5_n10 ⊗ ⊗ lo_le_hi ⊗ c5_n1 ≡ ⊗ ⊗ den_gt_zero ⊗ c5_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ cluster5_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ EtaB_Planck_Band c5_n1 ⊗ ∘ AuditVerdict ⊗ As_Planck_Band c5_n21 ⊗ ∘ AuditVerdict ⊗ As_Planck_Band c5_n28 ⊗ ∘ AuditVerdict ⊗ OmegaRatio_Planck_Band c5_n3 ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand As_Planck_Band ⊗ ∘ ι₂ ∘ ι₁ ⊗ c5_n2 ≡ ⊗ ∘ ι₁ ⊗ ⊗ c5_n1 ≡ ⊗ c5_n1 ≡ ⊗ ∘ ι₂ ∘ ι₂ ⊗ c5_n5 ≡ ⊗ ∘ ι₁ ⊗ ⊗ 0 ≡ ⊗ c5_n1 ≡ ∘ observation_band_not_derived_constant ⊗ As_Planck_Band ⊗ c5_n1 ≡
+↑ OPEN_C5_OmegaDM_16_3_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c5_n11 stage_id ⊗ ⊗ DmOriginCarrier ⊤ ⊗ ⊗ predicted_ratio ∘ DmOriginCarrier ℕ ⊗ ⊗ passes_planck ∘ ⊗ d DmOriginCarrier ∘ CertifiedPass ⊗ OmegaRatio_Planck_Band ∘ predicted_ratio d ⊗ ⊗ fb_3_19_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_ad3bd35e ⊗ ⊗ planck_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_24f7bb4d ⊗ ⊗ StrippedNoDm ⊤ ⊗ falsify_no_dm ⊥ StrippedNoDm
+↑ OPEN_C5_As_Alpha0_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c5_n11 stage_id ⊗ ⊗ AsOriginCarrier ⊤ ⊗ ⊗ predicted_as ∘ AsOriginCarrier ℕ ⊗ ⊗ passes_planck_as ∘ ⊗ a AsOriginCarrier ∘ CertifiedPass ⊗ As_Planck_Band ∘ predicted_as a ⊗ ⊗ a0_pass_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_5a7734ca ⊗ ⊗ uv_kill_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_58b89aeb ⊗ ⊗ StrippedRunUv ⊤ ⊗ falsify_run_uv ⊥ StrippedRunUv
+↑ OPEN_C5_Lambda_HorizonLock_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c5_n11 stage_id ⊗ ⊗ LamCarrier ⊤ ⊗ ⊗ predicted_h0 ∘ LamCarrier ℕ ⊗ ⊗ h0_pos ∘ ⊗ l LamCarrier ∘ < ⊗ 0 ∘ predicted_h0 l ⊗ ⊗ quartic_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_a8887faa ⊗ ⊗ planck_lam_anc ∘ cad_prop str_Cluster5_Cosmology_Horiz_2733b9c9 ⊗ ⊗ StrippedShoes ⊤ ⊗ falsify_shoes ⊥ StrippedShoes
+↑ OPEN_C5_EtaB_DeficitAndActNsResolution ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ c5_n11 stage_id ⊗ ⊗ EtaBCarrier ⊤ ⊗ ⊗ predicted_etab ∘ EtaBCarrier ℕ ⊗ ⊗ passes_planck_b ∘ ⊗ e EtaBCarrier ∘ CertifiedPass ⊗ EtaB_Planck_Band ∘ predicted_etab e ⊗ ⊗ deficit_11s_anc ∘ cad_prop str_Cluster5_Cosmology_Horiz_90684110 ⊗ ⊗ act_2s_anchor ∘ cad_prop str_Cluster5_Cosmology_Horiz_573c8191 ⊗ ⊗ StrippedDeficit ⊤ ⊗ falsify_deficit ⊥ StrippedDeficit
 ↑ Cluster5_Open_Obligations ⊗ ∘ U 2 ⊗ ⊗ omega_dm_origin OPEN_C5_OmegaDM_16_3_Origin ⊗ ⊗ as_alpha0_origin OPEN_C5_As_Alpha0_Origin ⊗ ⊗ lambda_lock_orig OPEN_C5_Lambda_HorizonLock_Origin ⊗ etab_act_resolve OPEN_C5_EtaB_DeficitAndActNsResolution
-↑ cluster5_cosmology_horizon_master_theorem ⊗ ⊗ Cluster5_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ Nat BaryonFracDen19Spec ⊗ ∘ DerivedConstant ⊗ Nat HorizonLock12Spec ∘ DerivedConstant ⊗ Nat AsPrefactorDen4Spec ⊗ ⊗ ∘ AuditVerdict ⊗ EtaB_Planck_Band c5_n1 ⊗ ∘ AuditVerdict ⊗ As_Planck_Band c5_n21 ∘ AuditVerdict ⊗ OmegaRatio_Planck_Band c5_n3 ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Cluster5_Certificates ⊗ ⊗ hqCompass ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ horizonQuartic ∘ cad_wit str_Cluster5_Cosmology_Horiz_a8887faa ⊗ ⊗ h0PlanckPass ∘ cad_wit str_Cluster5_Cosmology_Horiz_b694a143 ⊗ ⊗ lamPlanckPass ∘ cad_wit str_Cluster5_Cosmology_Horiz_2733b9c9 ⊗ ⊗ h0ShoesKill5s ∘ cad_wit str_Cluster5_Cosmology_Horiz_874d8615 ⊗ ⊗ desiStatic3s ∘ cad_wit str_Cluster5_Cosmology_Horiz_aa33e5cc ⊗ ⊗ omegaFb319 ∘ cad_wit str_Cluster5_Cosmology_Horiz_ad3bd35e ⊗ ⊗ omegaPlanckPass ∘ cad_wit str_Cluster5_Cosmology_Horiz_24f7bb4d ⊗ ⊗ omegaBaoPass ∘ cad_wit str_Cluster5_Cosmology_Horiz_dcbf4bd5 ⊗ ⊗ omegaDesiPull2s ∘ cad_wit str_Cluster5_Cosmology_Horiz_f0749971 ⊗ ⊗ thermalWidth ∘ cad_wit str_Cluster5_Cosmology_Horiz_e6849374 ⊗ ⊗ etaBDeficit11s ∘ cad_wit str_Cluster5_Cosmology_Horiz_90684110 ⊗ ⊗ asRunningBoost ∘ cad_wit str_Cluster5_Cosmology_Horiz_c424c2a7 ⊗ ⊗ asAlpha0Pass ∘ cad_wit str_Cluster5_Cosmology_Horiz_5a7734ca ⊗ ⊗ asMzKill ∘ cad_wit str_Cluster5_Cosmology_Horizon_HQ_c5_as_mz_gt23s_sos ⊗ ⊗ as1e13Kill ∘ cad_wit str_Cluster5_Cosmology_Horiz_58b89aeb ⊗ ⊗ as1e16Kill ∘ cad_wit str_Cluster5_Cosmology_Horiz_9f30ebee ⊗ ⊗ infNfreeCons ∘ cad_wit str_Cluster5_Cosmology_Horiz_f0f1df69 ⊗ ⊗ infBk18AllN50 ∘ cad_wit str_Cluster5_Cosmology_Horiz_46b40a4f ⊗ ⊗ nsN59Planck ∘ cad_wit str_Cluster5_Cosmology_Horiz_6ea3f75c ⊗ nsN60ActPull2s ∘ cad_wit str_Cluster5_Cosmology_Horiz_573c8191 ⊗ ⊗ c5_baryon_frac_den19_derived ⊗ c5_horizon_lock_12_derived c5_as_prefactor_den4_derived ⊗ ⊗ ∘ fst cluster5_audit_verdicts ⊗ ∘ fst ∘ snd cluster5_audit_verdicts ∘ fst ∘ snd ∘ snd ∘ snd cluster5_audit_verdicts strict_stage_irreflexive
+↑ cluster5_cosmology_horizon_master_theorem ⊗ ⊗ Cluster5_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ ℕ BaryonFracDen19Spec ⊗ ∘ DerivedConstant ⊗ ℕ HorizonLock12Spec ∘ DerivedConstant ⊗ ℕ AsPrefactorDen4Spec ⊗ ⊗ ∘ AuditVerdict ⊗ EtaB_Planck_Band c5_n1 ⊗ ∘ AuditVerdict ⊗ As_Planck_Band c5_n21 ∘ AuditVerdict ⊗ OmegaRatio_Planck_Band c5_n3 ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Cluster5_Certificates ⊗ ⊗ hqCompass ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ horizonQuartic ∘ cad_wit str_Cluster5_Cosmology_Horiz_a8887faa ⊗ ⊗ h0PlanckPass ∘ cad_wit str_Cluster5_Cosmology_Horiz_b694a143 ⊗ ⊗ lamPlanckPass ∘ cad_wit str_Cluster5_Cosmology_Horiz_2733b9c9 ⊗ ⊗ h0ShoesKill5s ∘ cad_wit str_Cluster5_Cosmology_Horiz_874d8615 ⊗ ⊗ desiStatic3s ∘ cad_wit str_Cluster5_Cosmology_Horiz_aa33e5cc ⊗ ⊗ omegaFb319 ∘ cad_wit str_Cluster5_Cosmology_Horiz_ad3bd35e ⊗ ⊗ omegaPlanckPass ∘ cad_wit str_Cluster5_Cosmology_Horiz_24f7bb4d ⊗ ⊗ omegaBaoPass ∘ cad_wit str_Cluster5_Cosmology_Horiz_dcbf4bd5 ⊗ ⊗ omegaDesiPull2s ∘ cad_wit str_Cluster5_Cosmology_Horiz_f0749971 ⊗ ⊗ thermalWidth ∘ cad_wit str_Cluster5_Cosmology_Horiz_e6849374 ⊗ ⊗ etaBDeficit11s ∘ cad_wit str_Cluster5_Cosmology_Horiz_90684110 ⊗ ⊗ asRunningBoost ∘ cad_wit str_Cluster5_Cosmology_Horiz_c424c2a7 ⊗ ⊗ asAlpha0Pass ∘ cad_wit str_Cluster5_Cosmology_Horiz_5a7734ca ⊗ ⊗ asMzKill ∘ cad_wit str_Cluster5_Cosmology_Horizon_HQ_c5_as_mz_gt23s_sos ⊗ ⊗ as1e13Kill ∘ cad_wit str_Cluster5_Cosmology_Horiz_58b89aeb ⊗ ⊗ as1e16Kill ∘ cad_wit str_Cluster5_Cosmology_Horiz_9f30ebee ⊗ ⊗ infNfreeCons ∘ cad_wit str_Cluster5_Cosmology_Horiz_f0f1df69 ⊗ ⊗ infBk18AllN50 ∘ cad_wit str_Cluster5_Cosmology_Horiz_46b40a4f ⊗ ⊗ nsN59Planck ∘ cad_wit str_Cluster5_Cosmology_Horiz_6ea3f75c ⊗ nsN60ActPull2s ∘ cad_wit str_Cluster5_Cosmology_Horiz_573c8191 ⊗ ⊗ c5_baryon_frac_den19_derived ⊗ c5_horizon_lock_12_derived c5_as_prefactor_den4_derived ⊗ ⊗ ∘ π₁ cluster5_audit_verdicts ⊗ ∘ π₁ ∘ π₂ cluster5_audit_verdicts ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ cluster5_audit_verdicts strict_stage_irreflexive
 ↑ forged_cluster5_open_obligations_blocked ⊥ ⊗ Cluster5_Open_Obligations ⊤
 ↑ forged_cluster5_omega_dm_blocked ⊥ ⊗ OPEN_C5_OmegaDM_16_3_Origin ⊤
 ↑ forged_cluster5_as_alpha0_blocked ⊥ ⊗ OPEN_C5_As_Alpha0_Origin ⊤

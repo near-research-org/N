@@ -68,49 +68,49 @@
 ↑ q ℋ
 ↑ u_gen PureHQ
 ↑ w_gen PureHQ
-↑ u ⊗ ℋ ∘ eq ⊗ ∘ norm_sq u 1
+↑ u ⊗ ℋ ∘ = ⊗ ∘ ‖ u 1
 ↑ q_off ℋ
-↑ p_q ∘ norm_sq q
-↑ a_p ∘ mul ⊗ 2 ∘ re q
+↑ p_q ∘ ‖ q
+↑ a_p ∘ * ⊗ 2 ∘ ℜ q
 ↑ im_q ∘ quat ⊗ 0 ⊗ ∘ qx q ⊗ ∘ qy q ∘ qz q
-↑ master_compass_eq_ramanujan ∘ eq ⊗ ∘ mul ⊗ 3 ∘ sub ⊗ p_q ∘ compass_eig q ∘ sub ⊗ ∘ mul ⊗ 4 p_q ∘ pow ⊗ a_p 2
-↑ master_ramanujan_eq_4im_sq ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 p_q ∘ pow ⊗ a_p 2 ∘ mul ⊗ 4 ∘ norm_sq im_q
-↑ master_ramanujan_nonneg_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 p_q ∘ pow ⊗ a_p 2 0
-↑ prod_uw ∘ mul ⊗ u_gen w_gen
-↑ comm_uw ∘ sub ⊗ ∘ mul ⊗ u_gen w_gen ∘ mul ⊗ w_gen u_gen
-↑ dot_uw ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx u_gen ∘ qx w_gen ∘ mul ⊗ ∘ qy u_gen ∘ qy w_gen ∘ mul ⊗ ∘ qz u_gen ∘ qz w_gen
-↑ ym_ramanujan_eq_comm_sq ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 ∘ norm_sq prod_uw ∘ pow ⊗ ∘ mul ⊗ 2 ∘ re prod_uw 2 ∘ norm_sq comm_uw
-↑ ym_comm_sq_eq_lagrange ∘ eq ⊗ ∘ norm_sq comm_uw ∘ mul ⊗ 4 ∘ sub ⊗ ∘ mul ⊗ ∘ norm_sq u_gen ∘ norm_sq w_gen ∘ pow ⊗ dot_uw 2
-↑ ym_comm_sq_eq_3_compass_gap ∘ eq ⊗ ∘ norm_sq comm_uw ∘ mul ⊗ 3 ∘ sub ⊗ ∘ norm_sq prod_uw ∘ compass_eig prod_uw
-↑ ym_comm_sq_nonneg_sos ∘ ge ⊗ ∘ norm_sq comm_uw 0
+↑ master_compass_eq_ramanujan ∘ = ⊗ ∘ * ⊗ 3 ∘ - ⊗ p_q ∘ compass_eig q ∘ - ⊗ ∘ * ⊗ 4 p_q ∘ ^ ⊗ a_p 2
+↑ master_ramanujan_eq_4im_sq ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 p_q ∘ ^ ⊗ a_p 2 ∘ * ⊗ 4 ∘ ‖ im_q
+↑ master_ramanujan_nonneg_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 4 p_q ∘ ^ ⊗ a_p 2 0
+↑ prod_uw ∘ * ⊗ u_gen w_gen
+↑ comm_uw ∘ - ⊗ ∘ * ⊗ u_gen w_gen ∘ * ⊗ w_gen u_gen
+↑ dot_uw ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx u_gen ∘ qx w_gen ∘ * ⊗ ∘ qy u_gen ∘ qy w_gen ∘ * ⊗ ∘ qz u_gen ∘ qz w_gen
+↑ ym_ramanujan_eq_comm_sq ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ‖ prod_uw ∘ ^ ⊗ ∘ * ⊗ 2 ∘ ℜ prod_uw 2 ∘ ‖ comm_uw
+↑ ym_comm_sq_eq_lagrange ∘ = ⊗ ∘ ‖ comm_uw ∘ * ⊗ 4 ∘ - ⊗ ∘ * ⊗ ∘ ‖ u_gen ∘ ‖ w_gen ∘ ^ ⊗ dot_uw 2
+↑ ym_comm_sq_eq_3_compass_gap ∘ = ⊗ ∘ ‖ comm_uw ∘ * ⊗ 3 ∘ - ⊗ ∘ ‖ prod_uw ∘ compass_eig prod_uw
+↑ ym_comm_sq_nonneg_sos ∘ ≥ ⊗ ∘ ‖ comm_uw 0
 ↑ P3 ∘ quat ⊗ 1 ⊗ 1 ⊗ 1 0
 ↑ P5 ∘ quat ⊗ 2 ⊗ 1 ⊗ 0 0
 ↑ P7 ∘ quat ⊗ 2 ⊗ 1 ⊗ 1 1
-↑ hurwitz_P3_disc_8 ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 ∘ norm_sq P3 ∘ pow ⊗ ∘ mul ⊗ 2 ∘ re P3 2 8
-↑ hurwitz_P5_disc_4 ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 ∘ norm_sq P5 ∘ pow ⊗ ∘ mul ⊗ 2 ∘ re P5 2 4
-↑ hurwitz_P7_disc_12 ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 ∘ norm_sq P7 ∘ pow ⊗ ∘ mul ⊗ 2 ∘ re P7 2 12
-↑ brandt_hecke_gap_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ add ⊗ p_q 1 2 ∘ mul ⊗ 4 p_q ∘ pow ⊗ ∘ sub ⊗ p_q 1 2
-↑ brandt_hecke_gap_nonneg_sos ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ add ⊗ p_q 1 2 ∘ mul ⊗ 4 p_q 0
+↑ hurwitz_P3_disc_8 ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ‖ P3 ∘ ^ ⊗ ∘ * ⊗ 2 ∘ ℜ P3 2 8
+↑ hurwitz_P5_disc_4 ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ‖ P5 ∘ ^ ⊗ ∘ * ⊗ 2 ∘ ℜ P5 2 4
+↑ hurwitz_P7_disc_12 ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ‖ P7 ∘ ^ ⊗ ∘ * ⊗ 2 ∘ ℜ P7 2 12
+↑ brandt_hecke_gap_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ p_q 1 2 ∘ * ⊗ 4 p_q ∘ ^ ⊗ ∘ - ⊗ p_q 1 2
+↑ brandt_hecke_gap_nonneg_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ p_q 1 2 ∘ * ⊗ 4 p_q 0
 ↑ u_im ∘ quat ⊗ 0 ⊗ ∘ qx u ⊗ ∘ qy u ∘ qz u
-↑ u2 ∘ mul ⊗ u u
-↑ u3 ∘ mul ⊗ u2 u
-↑ u4 ∘ mul ⊗ u3 u
-↑ li_1 ∘ sub ⊗ 1 ∘ re u
-↑ li_2 ∘ sub ⊗ 1 ∘ re u2
-↑ li_3 ∘ sub ⊗ 1 ∘ re u3
-↑ li_4 ∘ sub ⊗ 1 ∘ re u4
-↑ li_mode1_eq_wilson_action ∘ eq ⊗ li_1 ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ norm_sq ∘ sub ⊗ ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 u
-↑ li_mode2_eq_compass_gap ∘ eq ⊗ li_2 ∘ mul ⊗ ∘ div ⊗ 3 2 ∘ sub ⊗ 1 ∘ compass_eig u
-↑ li_mode2_eq_2im_sq ∘ eq ⊗ li_2 ∘ mul ⊗ 2 ∘ norm_sq u_im
-↑ li_mode3_factored_exact ∘ eq ⊗ li_3 ∘ mul ⊗ ∘ sub ⊗ 1 ∘ re u ∘ pow ⊗ ∘ add ⊗ 1 ∘ mul ⊗ 2 ∘ re u 2
-↑ li_mode4_factored_exact ∘ eq ⊗ li_4 ∘ mul ⊗ ∘ mul ⊗ 8 ∘ pow ⊗ ∘ re u 2 ∘ norm_sq u_im
-↑ chebyshev_li_rec_123 ∘ eq ⊗ ∘ add ⊗ li_3 li_1 ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 ∘ re u li_2 ∘ mul ⊗ 2 li_1
-↑ chebyshev_li_rec_234 ∘ eq ⊗ ∘ add ⊗ li_4 li_2 ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 ∘ re u li_3 ∘ mul ⊗ 2 li_1
-↑ r_off ∘ add ⊗ 2 ∘ norm_sq q_off
-↑ offline_satake_disc_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ r_off 2 ∘ pow ⊗ ∘ add ⊗ ∘ pow ⊗ r_off 2 1 2 ∘ neg ∘ pow ⊗ ∘ sub ⊗ ∘ pow ⊗ r_off 2 1 2
-↑ offline_li_mode1_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 r_off ∘ add ⊗ ∘ pow ⊗ r_off 2 1 ∘ neg ∘ pow ⊗ ∘ sub ⊗ r_off 1 2
-↑ offline_satake_breaks_ramanujan ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ r_off 2 ∘ pow ⊗ ∘ add ⊗ ∘ pow ⊗ r_off 2 1 2 0
-↑ offline_zero_breaks_sym_li_mode1 ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 r_off ∘ add ⊗ ∘ pow ⊗ r_off 2 1 0
+↑ u2 ∘ * ⊗ u u
+↑ u3 ∘ * ⊗ u2 u
+↑ u4 ∘ * ⊗ u3 u
+↑ li_1 ∘ - ⊗ 1 ∘ ℜ u
+↑ li_2 ∘ - ⊗ 1 ∘ ℜ u2
+↑ li_3 ∘ - ⊗ 1 ∘ ℜ u3
+↑ li_4 ∘ - ⊗ 1 ∘ ℜ u4
+↑ li_mode1_eq_wilson_action ∘ = ⊗ li_1 ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ ∘ - ⊗ ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 u
+↑ li_mode2_eq_compass_gap ∘ = ⊗ li_2 ∘ * ⊗ ∘ / ⊗ 3 2 ∘ - ⊗ 1 ∘ compass_eig u
+↑ li_mode2_eq_2im_sq ∘ = ⊗ li_2 ∘ * ⊗ 2 ∘ ‖ u_im
+↑ li_mode3_factored_exact ∘ = ⊗ li_3 ∘ * ⊗ ∘ - ⊗ 1 ∘ ℜ u ∘ ^ ⊗ ∘ + ⊗ 1 ∘ * ⊗ 2 ∘ ℜ u 2
+↑ li_mode4_factored_exact ∘ = ⊗ li_4 ∘ * ⊗ ∘ * ⊗ 8 ∘ ^ ⊗ ∘ ℜ u 2 ∘ ‖ u_im
+↑ chebyshev_li_rec_123 ∘ = ⊗ ∘ + ⊗ li_3 li_1 ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ 2 ∘ ℜ u li_2 ∘ * ⊗ 2 li_1
+↑ chebyshev_li_rec_234 ∘ = ⊗ ∘ + ⊗ li_4 li_2 ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ 2 ∘ ℜ u li_3 ∘ * ⊗ 2 li_1
+↑ r_off ∘ + ⊗ 2 ∘ ‖ q_off
+↑ offline_satake_disc_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ r_off 2 ∘ ^ ⊗ ∘ + ⊗ ∘ ^ ⊗ r_off 2 1 2 ∘ − ∘ ^ ⊗ ∘ - ⊗ ∘ ^ ⊗ r_off 2 1 2
+↑ offline_li_mode1_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 2 r_off ∘ + ⊗ ∘ ^ ⊗ r_off 2 1 ∘ − ∘ ^ ⊗ ∘ - ⊗ r_off 1 2
+↑ offline_satake_breaks_ramanujan ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ r_off 2 ∘ ^ ⊗ ∘ + ⊗ ∘ ^ ⊗ r_off 2 1 2 0
+↑ offline_zero_breaks_sym_li_mode1 ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 2 r_off ∘ + ⊗ ∘ ^ ⊗ r_off 2 1 0
 ↑ YM_RH_Algebraic_Bridge_HQ ▸ ⊗ hq_spine ⊗ hq_s4 ⊗ hq_24cell ⊗ toe_env ⊗ q ⊗ u_gen ⊗ w_gen ⊗ u ⊗ q_off ⊗ p_q ⊗ a_p ⊗ im_q ⊗ master_compass_eq_ramanujan ⊗ master_ramanujan_eq_4im_sq ⊗ master_ramanujan_nonneg_sos ⊗ prod_uw ⊗ comm_uw ⊗ dot_uw ⊗ ym_ramanujan_eq_comm_sq ⊗ ym_comm_sq_eq_lagrange ⊗ ym_comm_sq_eq_3_compass_gap ⊗ ym_comm_sq_nonneg_sos ⊗ P3 ⊗ P5 ⊗ P7 ⊗ hurwitz_P3_disc_8 ⊗ hurwitz_P5_disc_4 ⊗ hurwitz_P7_disc_12 ⊗ brandt_hecke_gap_exact ⊗ brandt_hecke_gap_nonneg_sos ⊗ u_im ⊗ u2 ⊗ u3 ⊗ u4 ⊗ li_1 ⊗ li_2 ⊗ li_3 ⊗ li_4 ⊗ li_mode1_eq_wilson_action ⊗ li_mode2_eq_compass_gap ⊗ li_mode2_eq_2im_sq ⊗ li_mode3_factored_exact ⊗ li_mode4_factored_exact ⊗ chebyshev_li_rec_123 ⊗ chebyshev_li_rec_234 ⊗ r_off ⊗ offline_satake_disc_exact ⊗ offline_li_mode1_exact ⊗ offline_satake_breaks_ramanujan offline_zero_breaks_sym_li_mode1
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
@@ -118,62 +118,62 @@
 ↑ q1 ℋ
 ↑ q2 ℋ
 ↑ q3 ℋ
-↑ qo1 ⊗ ℋ ∘ eq ⊗ ∘ norm_sq qo1 1
-↑ qo2 ⊗ ℋ ∘ eq ⊗ ∘ norm_sq qo2 1
+↑ qo1 ⊗ ℋ ∘ = ⊗ ∘ ‖ qo1 1
+↑ qo2 ⊗ ℋ ∘ = ⊗ ∘ ‖ qo2 1
 ↑ qc ℋ
 ↑ q_hyp ℋ
-↑ u_s3 ⊗ ℋ ∘ eq ⊗ ∘ norm_sq u_s3 1
-↑ where_1 ∘ eq ⊗ ∘ qy qo1 0
-↑ where_2 ∘ eq ⊗ ∘ qz qo1 0
-↑ where_3 ∘ eq ⊗ ∘ qx qo2 0
-↑ where_4 ∘ eq ⊗ ∘ qz qo2 0
+↑ u_s3 ⊗ ℋ ∘ = ⊗ ∘ ‖ u_s3 1
+↑ where_1 ∘ = ⊗ ∘ qy qo1 0
+↑ where_2 ∘ = ⊗ ∘ qz qo1 0
+↑ where_3 ∘ = ⊗ ∘ qx qo2 0
+↑ where_4 ∘ = ⊗ ∘ qz qo2 0
 ↑ g00 ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ g01 ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0
 ↑ g02 ∘ quat ⊗ 0 ⊗ 0 ⊗ 1 0
 ↑ g03 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 1
-↑ g04 ∘ quat ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ 1 2 ∘ div ⊗ 1 2
-↑ g05 ∘ quat ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ 1 2 ∘ div ⊗ ∘ neg 1 2
-↑ g06 ∘ quat ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ ∘ neg 1 2 ∘ div ⊗ 1 2
-↑ g07 ∘ quat ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ ∘ neg 1 2 ∘ div ⊗ ∘ neg 1 2
-↑ g08 ∘ quat ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ ∘ neg 1 2 ⊗ ∘ div ⊗ 1 2 ∘ div ⊗ 1 2
-↑ g09 ∘ quat ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ ∘ neg 1 2 ⊗ ∘ div ⊗ 1 2 ∘ div ⊗ ∘ neg 1 2
-↑ g10 ∘ quat ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ ∘ neg 1 2 ⊗ ∘ div ⊗ ∘ neg 1 2 ∘ div ⊗ 1 2
-↑ g11 ∘ quat ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ ∘ neg 1 2 ⊗ ∘ div ⊗ ∘ neg 1 2 ∘ div ⊗ ∘ neg 1 2
-↑ a4_sum ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g00 q2 ∘ conj g00 ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g01 q2 ∘ conj g01 ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g02 q2 ∘ conj g02 ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g03 q2 ∘ conj g03 ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g04 q2 ∘ conj g04 ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g05 q2 ∘ conj g05 ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g06 q2 ∘ conj g06 ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g07 q2 ∘ conj g07 ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g08 q2 ∘ conj g08 ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g09 q2 ∘ conj g09 ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g10 q2 ∘ conj g10 ∘ compass_eig ∘ mul ⊗ q1 ∘ mul ⊗ ∘ mul ⊗ g11 q2 ∘ conj g11
-↑ a4_multiplicative_compass_product ∘ eq ⊗ a4_sum ∘ mul ⊗ ∘ mul ⊗ 12 ∘ compass_eig q1 ∘ compass_eig q2
-↑ z1 ∘ quat ⊗ ∘ re q1 ⊗ ∘ qx q1 ⊗ 0 0
-↑ z2 ∘ quat ⊗ ∘ re q2 ⊗ ∘ qx q2 ⊗ 0 0
-↑ z3 ∘ quat ⊗ ∘ re q3 ⊗ ∘ qx q3 ⊗ 0 0
-↑ u1_commutator_vanishes ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ z1 z2 ∘ mul ⊗ z2 z1 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
-↑ u1_chiral_triple_vanishes ∘ eq ⊗ ∘ sub ⊗ ∘ re ∘ mul ⊗ ∘ mul ⊗ z1 z2 z3 ∘ re ∘ mul ⊗ ∘ mul ⊗ z2 z1 z3 0
-↑ hq_chiral_triple_nonzero ∘ eq ⊗ ∘ sub ⊗ ∘ re ∘ mul ⊗ ∘ mul ⊗ g01 g02 g03 ∘ re ∘ mul ⊗ ∘ mul ⊗ g02 g01 g03 ∘ neg 2
-↑ u1_defect ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ add ⊗ ∘ compass_eig ∘ mul ⊗ z1 z2 ∘ compass_eig ∘ mul ⊗ z1 ∘ conj z2 ∘ mul ⊗ ∘ compass_eig z1 ∘ compass_eig z2
-↑ u1_upward_leakage_exact ∘ eq ⊗ u1_defect ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 8 9 ∘ pow ⊗ ∘ qx q1 2 ∘ pow ⊗ ∘ qx q2 2
-↑ u1_upward_leakage_nonneg_sos ∘ ge ⊗ u1_defect 0
-↑ g_o1 ∘ sub ⊗ 1 ∘ compass_eig qo1
-↑ g_o2 ∘ sub ⊗ 1 ∘ compass_eig qo2
-↑ g_o12 ∘ sub ⊗ 1 ∘ compass_eig ∘ mul ⊗ qo1 qo2
-↑ orthogonal_nonabelian_comp_exact ∘ eq ⊗ ∘ sub ⊗ 1 ∘ mul ⊗ ∘ div ⊗ 3 4 g_o12 ∘ mul ⊗ ∘ sub ⊗ 1 ∘ mul ⊗ ∘ div ⊗ 3 4 g_o1 ∘ sub ⊗ 1 ∘ mul ⊗ ∘ div ⊗ 3 4 g_o2
-↑ orthogonal_nonabelian_gap_law ∘ eq ⊗ g_o12 ∘ sub ⊗ ∘ add ⊗ g_o1 g_o2 ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 3 4 g_o1 g_o2
-↑ a_h ∘ add ⊗ 1 ∘ norm_sq qc
-↑ d_h ∘ add ⊗ 3 ∘ norm_sq qc
+↑ g04 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
+↑ g05 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ ∘ − 1 2
+↑ g06 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ 1 2
+↑ g07 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ ∘ − 1 2
+↑ g08 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
+↑ g09 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ ∘ − 1 2
+↑ g10 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ 1 2
+↑ g11 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ ∘ − 1 2
+↑ a4_sum ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g00 q2 ∘ ∗ g00 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g01 q2 ∘ ∗ g01 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g02 q2 ∘ ∗ g02 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g03 q2 ∘ ∗ g03 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g04 q2 ∘ ∗ g04 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g05 q2 ∘ ∗ g05 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g06 q2 ∘ ∗ g06 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g07 q2 ∘ ∗ g07 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g08 q2 ∘ ∗ g08 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g09 q2 ∘ ∗ g09 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g10 q2 ∘ ∗ g10 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g11 q2 ∘ ∗ g11
+↑ a4_multiplicative_compass_product ∘ = ⊗ a4_sum ∘ * ⊗ ∘ * ⊗ 12 ∘ compass_eig q1 ∘ compass_eig q2
+↑ z1 ∘ quat ⊗ ∘ ℜ q1 ⊗ ∘ qx q1 ⊗ 0 0
+↑ z2 ∘ quat ⊗ ∘ ℜ q2 ⊗ ∘ qx q2 ⊗ 0 0
+↑ z3 ∘ quat ⊗ ∘ ℜ q3 ⊗ ∘ qx q3 ⊗ 0 0
+↑ u1_commutator_vanishes ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ z1 z2 ∘ * ⊗ z2 z1 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ u1_chiral_triple_vanishes ∘ = ⊗ ∘ - ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ z1 z2 z3 ∘ ℜ ∘ * ⊗ ∘ * ⊗ z2 z1 z3 0
+↑ hq_chiral_triple_nonzero ∘ = ⊗ ∘ - ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ g01 g02 g03 ∘ ℜ ∘ * ⊗ ∘ * ⊗ g02 g01 g03 ∘ − 2
+↑ u1_defect ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ + ⊗ ∘ compass_eig ∘ * ⊗ z1 z2 ∘ compass_eig ∘ * ⊗ z1 ∘ ∗ z2 ∘ * ⊗ ∘ compass_eig z1 ∘ compass_eig z2
+↑ u1_upward_leakage_exact ∘ = ⊗ u1_defect ∘ * ⊗ ∘ * ⊗ ∘ / ⊗ 8 9 ∘ ^ ⊗ ∘ qx q1 2 ∘ ^ ⊗ ∘ qx q2 2
+↑ u1_upward_leakage_nonneg_sos ∘ ≥ ⊗ u1_defect 0
+↑ g_o1 ∘ - ⊗ 1 ∘ compass_eig qo1
+↑ g_o2 ∘ - ⊗ 1 ∘ compass_eig qo2
+↑ g_o12 ∘ - ⊗ 1 ∘ compass_eig ∘ * ⊗ qo1 qo2
+↑ orthogonal_nonabelian_comp_exact ∘ = ⊗ ∘ - ⊗ 1 ∘ * ⊗ ∘ / ⊗ 3 4 g_o12 ∘ * ⊗ ∘ - ⊗ 1 ∘ * ⊗ ∘ / ⊗ 3 4 g_o1 ∘ - ⊗ 1 ∘ * ⊗ ∘ / ⊗ 3 4 g_o2
+↑ orthogonal_nonabelian_gap_law ∘ = ⊗ g_o12 ∘ - ⊗ ∘ + ⊗ g_o1 g_o2 ∘ * ⊗ ∘ * ⊗ ∘ / ⊗ 3 4 g_o1 g_o2
+↑ a_h ∘ + ⊗ 1 ∘ ‖ qc
+↑ d_h ∘ + ⊗ 3 ∘ ‖ qc
 ↑ qh_im ∘ quat ⊗ 0 ⊗ ∘ qx q_hyp ⊗ ∘ qy q_hyp ∘ qz q_hyp
-↑ hyp_lhs ∘ sub ⊗ ∘ pow ⊗ ∘ mul ⊗ a_h ∘ norm_sq q_hyp 2 ∘ pow ⊗ ∘ mul ⊗ d_h ∘ compass_eig q_hyp 2
-↑ hyp_f1 ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 4 d_h ∘ norm_sq qh_im ∘ mul ⊗ 6 ∘ norm_sq q_hyp
-↑ hyp_f2 ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 ∘ norm_sq qc ∘ norm_sq q_hyp ∘ mul ⊗ ∘ mul ⊗ 4 d_h ∘ pow ⊗ ∘ re q_hyp 2
-↑ chu_hyperbolic_18am_factor_exact ∘ eq ⊗ hyp_lhs ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 1 9 hyp_f1 hyp_f2
-↑ chu_hyperbolic_18am_second_pos_sos ∘ ge ⊗ hyp_f2 0
-↑ chu_hyperbolic_18am_not_globally_nonneg ⊥ ∘ ge ⊗ hyp_lhs 0
-↑ chu_hyperbolic_18am_not_globally_nonpos ⊥ ∘ ge ⊗ ∘ neg hyp_lhs 0
-↑ single_step_ym_gap_not_uniform ⊥ ∘ ge ⊗ ∘ sub ⊗ 1 ∘ compass_eig u_s3 ∘ div ⊗ 1 100
-↑ r_trap ∘ div ⊗ 101 100
+↑ hyp_lhs ∘ - ⊗ ∘ ^ ⊗ ∘ * ⊗ a_h ∘ ‖ q_hyp 2 ∘ ^ ⊗ ∘ * ⊗ d_h ∘ compass_eig q_hyp 2
+↑ hyp_f1 ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ 4 d_h ∘ ‖ qh_im ∘ * ⊗ 6 ∘ ‖ q_hyp
+↑ hyp_f2 ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ 2 ∘ ‖ qc ∘ ‖ q_hyp ∘ * ⊗ ∘ * ⊗ 4 d_h ∘ ^ ⊗ ∘ ℜ q_hyp 2
+↑ chu_hyperbolic_18am_factor_exact ∘ = ⊗ hyp_lhs ∘ * ⊗ ∘ * ⊗ ∘ / ⊗ 1 9 hyp_f1 hyp_f2
+↑ chu_hyperbolic_18am_second_pos_sos ∘ ≥ ⊗ hyp_f2 0
+↑ chu_hyperbolic_18am_not_globally_nonneg ⊥ ∘ ≥ ⊗ hyp_lhs 0
+↑ chu_hyperbolic_18am_not_globally_nonpos ⊥ ∘ ≥ ⊗ ∘ − hyp_lhs 0
+↑ single_step_ym_gap_not_uniform ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1 ∘ compass_eig u_s3 ∘ / ⊗ 1 100
+↑ r_trap ∘ / ⊗ 101 100
 ↑ u_trap ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0
-↑ li1_trap ∘ sub ⊗ ∘ mul ⊗ 2 r_trap ∘ mul ⊗ ∘ add ⊗ ∘ pow ⊗ r_trap 2 1 ∘ re u_trap
-↑ disc_tr ∘ sub ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ r_trap 2 ∘ pow ⊗ ∘ add ⊗ ∘ pow ⊗ r_trap 2 1 2
-↑ finite_mode_li1_trap_exact ∘ eq ⊗ li1_trap ∘ div ⊗ 202 100
-↑ finite_mode_li1_trap_pos_sos ∘ ge ⊗ li1_trap 2
-↑ finite_mode_li1_trap_disc_neg_exact ∘ eq ⊗ disc_tr ∘ div ⊗ ∘ neg 40401 100000000
-↑ finite_mode_li1_misses_offline_zero ⊥ ∘ ge ⊗ disc_tr 0
+↑ li1_trap ∘ - ⊗ ∘ * ⊗ 2 r_trap ∘ * ⊗ ∘ + ⊗ ∘ ^ ⊗ r_trap 2 1 ∘ ℜ u_trap
+↑ disc_tr ∘ - ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ r_trap 2 ∘ ^ ⊗ ∘ + ⊗ ∘ ^ ⊗ r_trap 2 1 2
+↑ finite_mode_li1_trap_exact ∘ = ⊗ li1_trap ∘ / ⊗ 202 100
+↑ finite_mode_li1_trap_pos_sos ∘ ≥ ⊗ li1_trap 2
+↑ finite_mode_li1_trap_disc_neg_exact ∘ = ⊗ disc_tr ∘ / ⊗ ∘ − 40401 100000000
+↑ finite_mode_li1_misses_offline_zero ⊥ ∘ ≥ ⊗ disc_tr 0
 ↑ YM_RH_Neighborhood_Walls_HQ ▸ ⊗ hq_spine ⊗ hq_24cell ⊗ toe_env ⊗ q1 ⊗ q2 ⊗ q3 ⊗ qo1 ⊗ qo2 ⊗ qc ⊗ q_hyp ⊗ u_s3 ⊗ where_1 ⊗ where_2 ⊗ where_3 ⊗ where_4 ⊗ g00 ⊗ g01 ⊗ g02 ⊗ g03 ⊗ g04 ⊗ g05 ⊗ g06 ⊗ g07 ⊗ g08 ⊗ g09 ⊗ g10 ⊗ g11 ⊗ a4_sum ⊗ a4_multiplicative_compass_product ⊗ z1 ⊗ z2 ⊗ z3 ⊗ u1_commutator_vanishes ⊗ u1_chiral_triple_vanishes ⊗ hq_chiral_triple_nonzero ⊗ u1_defect ⊗ u1_upward_leakage_exact ⊗ u1_upward_leakage_nonneg_sos ⊗ g_o1 ⊗ g_o2 ⊗ g_o12 ⊗ orthogonal_nonabelian_comp_exact ⊗ orthogonal_nonabelian_gap_law ⊗ a_h ⊗ d_h ⊗ qh_im ⊗ hyp_lhs ⊗ hyp_f1 ⊗ hyp_f2 ⊗ chu_hyperbolic_18am_factor_exact ⊗ chu_hyperbolic_18am_second_pos_sos ⊗ chu_hyperbolic_18am_not_globally_nonneg ⊗ chu_hyperbolic_18am_not_globally_nonpos ⊗ single_step_ym_gap_not_uniform ⊗ r_trap ⊗ u_trap ⊗ li1_trap ⊗ disc_tr ⊗ finite_mode_li1_trap_exact ⊗ finite_mode_li1_trap_pos_sos ⊗ finite_mode_li1_trap_disc_neg_exact finite_mode_li1_misses_offline_zero
 ↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ ref_hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
@@ -222,60 +222,60 @@
 ↑ ref_w_li1_disc ∘ finite_mode_li1_trap_disc_neg_exact YM_RH_Neighborhood_Walls_HQ
 ↑ YM_RH_Bridge_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_prop str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ cantorEscape ∘ cad_prop str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_prop str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ bCompRam ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_b86a1b61 ⊗ ⊗ bRam4Im ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_6e14db67 ⊗ ⊗ bRamSos ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_977bf5ce ⊗ ⊗ bYmComm ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_59f2a796 ⊗ ⊗ bYmLagr ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_ym_comm_sq_eq_lagrange ⊗ ⊗ bYm3Gap ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_fced0c6e ⊗ ⊗ bYmSos ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_ym_comm_sq_nonneg_sos ⊗ ⊗ bP3 ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_hurwitz_P3_disc_8 ⊗ ⊗ bP5 ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_hurwitz_P5_disc_4 ⊗ ⊗ bP7 ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_hurwitz_P7_disc_12 ⊗ ⊗ bBrandtEq ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_brandt_hecke_gap_exact ⊗ ⊗ bBrandtSos ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_9ff249bf ⊗ ⊗ bLi1 ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_1f47cfbe ⊗ ⊗ bLi2C ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_d5e642e4 ⊗ ⊗ bLi2Im ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_li_mode2_eq_2im_sq ⊗ ⊗ bLi3 ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_23c3b3f3 ⊗ ⊗ bLi4 ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_8fb51de2 ⊗ ⊗ bRec123 ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_chebyshev_li_rec_123 ⊗ ⊗ bRec234 ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_chebyshev_li_rec_234 ⊗ ⊗ bOffDisc ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_8ca29f0d ⊗ ⊗ bOffLi1 ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_offline_li_mode1_exact ⊗ ⊗ wA4Prod ∘ cad_prop str_YM_RH_Neighborhood_Walls_3a7ca823 ⊗ ⊗ wU1Comm ∘ cad_prop str_YM_RH_Neighborhood_Walls_26720db0 ⊗ ⊗ wU1Chir ∘ cad_prop str_YM_RH_Neighborhood_Walls_534265ec ⊗ ⊗ wHqChir ∘ cad_prop str_YM_RH_Neighborhood_Walls_f748e333 ⊗ ⊗ wU1Def ∘ cad_prop str_YM_RH_Neighborhood_Walls_e4351ddf ⊗ ⊗ wU1Sos ∘ cad_prop str_YM_RH_Neighborhood_Walls_ca8d7aca ⊗ ⊗ wOrthComp ∘ cad_prop str_YM_RH_Neighborhood_Walls_88c32890 ⊗ ⊗ wOrthGap ∘ cad_prop str_YM_RH_Neighborhood_Walls_1cc437b1 ⊗ ⊗ w18amFac ∘ cad_prop str_YM_RH_Neighborhood_Walls_901222a2 ⊗ ⊗ w18amF2Pos ∘ cad_prop str_YM_RH_Neighborhood_Walls_59952035 ⊗ ⊗ wLi1TrapEq ∘ cad_prop str_YM_RH_Neighborhood_Walls_c02f9cb4 ⊗ ⊗ wLi1TrapPos ∘ cad_prop str_YM_RH_Neighborhood_Walls_80e300d4 ⊗ wLi1TrapDisc ∘ cad_prop str_YM_RH_Neighborhood_Walls_469328f0
 ↑ NDN ⊗ ∘ ∘ U u ∘ U u ∘ P ⊥ ⊥ P
-↑ NTensorHom_fn_2 ∘ _ ∘ Sum ⊗ ∘ ∘ NNeg u_u A1 ∘ ∘ NNeg u_u A2
-↑ NTensorHom_r1_3 ∘ r1 ∘ inl ∘ ∘ fst ∘ snd m1 r1
-↑ NTensorHom_r2_4 ∘ r2 ∘ inr ∘ ∘ fst ∘ snd m2 r2
-↑ NTensorHom ⊗ ∘ ⊗ A1 ∘ NAlg u_u ∘ ⊗ B1 ∘ NAlg u_u ∘ ⊗ A2 ∘ NAlg u_u ∘ ⊗ B2 ∘ NAlg u_u ∘ ∘ ∘ NHom u_u ⊗ A1 B1 ∘ ∘ ∘ NHom u_u ⊗ A2 B2 ∘ ∘ NHom u_u ⊗ ∘ ∘ NTensor u_u ⊗ A1 A2 ∘ ∘ NTensor u_u ⊗ B1 B2 ∘ A1 ∘ B1 ∘ A2 ∘ B2 ∘ m1 ∘ m2 ⊗ ∘ p ⊗ ∘ ∘ fst m1 ∘ fst p ∘ ∘ fst m2 ∘ snd p ⊗ ∘ sr ∘ sum_ind ⊗ NTensorHom_fn_2 ⊗ sr ⊗ NTensorHom_r1_3 NTensorHom_r2_4 ∘ p ∘ sr ∘ sum_ind ⊗ ∘ s ∘ Eq ⊗ ⊥ ⊤ ⊗ ∘ ∘ NClash u_u ⊗ ∘ ∘ NTensor u_u ⊗ B1 B2 ⊗ ⊗ ∘ ∘ fst m1 ∘ fst p ∘ ∘ fst m2 ∘ snd p s ∘ ∘ NClash u_u ⊗ ∘ ∘ NTensor u_u ⊗ A1 A2 ⊗ p ∘ sum_ind ⊗ NTensorHom_fn_2 ⊗ s ⊗ NTensorHom_r1_3 NTensorHom_r2_4 ⊗ sr ⊗ ∘ r1 ∘ empty_elim ∘ ∘ NClash u_u ⊗ A1 ⊗ ∘ fst p ∘ ∘ fst ∘ snd m1 r1 ∘ r2 ∘ empty_elim ∘ ∘ NClash u_u ⊗ A2 ⊗ ∘ snd p ∘ ∘ fst ∘ snd m2 r2
+↑ NTensorHom_fn_2 ∘ _ ∘ ⊕ ⊗ ∘ ∘ NNeg u_u A1 ∘ ∘ NNeg u_u A2
+↑ NTensorHom_r1_3 ∘ r1 ∘ ι₁ ∘ ∘ π₁ ∘ π₂ m1 r1
+↑ NTensorHom_r2_4 ∘ r2 ∘ ι₂ ∘ ∘ π₁ ∘ π₂ m2 r2
+↑ NTensorHom ⊗ ∘ ⊗ A1 ∘ NAlg u_u ∘ ⊗ B1 ∘ NAlg u_u ∘ ⊗ A2 ∘ NAlg u_u ∘ ⊗ B2 ∘ NAlg u_u ∘ ∘ ∘ NHom u_u ⊗ A1 B1 ∘ ∘ ∘ NHom u_u ⊗ A2 B2 ∘ ∘ NHom u_u ⊗ ∘ ∘ NTensor u_u ⊗ A1 A2 ∘ ∘ NTensor u_u ⊗ B1 B2 ∘ A1 ∘ B1 ∘ A2 ∘ B2 ∘ m1 ∘ m2 ⊗ ∘ p ⊗ ∘ ∘ π₁ m1 ∘ π₁ p ∘ ∘ π₁ m2 ∘ π₂ p ⊗ ∘ sr ∘ sum_ind ⊗ NTensorHom_fn_2 ⊗ sr ⊗ NTensorHom_r1_3 NTensorHom_r2_4 ∘ p ∘ sr ∘ sum_ind ⊗ ∘ s ∘ = ⊗ ⊥ ⊤ ⊗ ∘ ∘ NClash u_u ⊗ ∘ ∘ NTensor u_u ⊗ B1 B2 ⊗ ⊗ ∘ ∘ π₁ m1 ∘ π₁ p ∘ ∘ π₁ m2 ∘ π₂ p s ∘ ∘ NClash u_u ⊗ ∘ ∘ NTensor u_u ⊗ A1 A2 ⊗ p ∘ sum_ind ⊗ NTensorHom_fn_2 ⊗ s ⊗ NTensorHom_r1_3 NTensorHom_r2_4 ⊗ sr ⊗ ∘ r1 ∘ empty_elim ∘ ∘ NClash u_u ⊗ A1 ⊗ ∘ π₁ p ∘ ∘ π₁ ∘ π₂ m1 r1 ∘ r2 ∘ empty_elim ∘ ∘ NClash u_u ⊗ A2 ⊗ ∘ π₂ p ∘ ∘ π₁ ∘ π₂ m2 r2
 ↑ universal_rh_kill_bridge ⊗ ∘ ⊗ X_loc ∘ NAlg u_u ∘ ⊗ Y_loc ∘ NAlg u_u ∘ ⊗ X_jet ∘ NAlg u_u ∘ ⊗ Y_jet ∘ NAlg u_u ∘ ⊗ Z_NoOffLine ∘ NAlg u_u ∘ ∘ ∘ NHom u_u ⊗ X_loc Y_loc ∘ ∘ ∘ NHom u_u ⊗ X_jet Y_jet ∘ ∘ ∘ NHom u_u ⊗ ∘ ∘ NTensor u_u ⊗ Y_loc Y_jet Z_NoOffLine ∘ ∘ ∘ NDN u_u ∘ ∘ NPos u_u ∘ ∘ NTensor u_u ⊗ X_loc X_jet ⊥ ∘ ∘ NNeg u_u Z_NoOffLine ∘ X_loc ∘ Y_loc ∘ X_jet ∘ Y_jet ∘ Z_NoOffLine ∘ m_loc ∘ m_jet ∘ m_kill ∘ h_dn ∘ r_off ∘ ⊗ m_tot ∘ ∘ NComp u_u ⊗ ∘ ∘ NTensor u_u ⊗ X_loc X_jet ⊗ ∘ ∘ NTensor u_u ⊗ Y_loc Y_jet ⊗ Z_NoOffLine ⊗ ∘ ∘ NTensorHom u_u ⊗ X_loc ⊗ Y_loc ⊗ X_jet ⊗ Y_jet ⊗ m_loc m_jet m_kill ∘ ⊗ r_x ∘ ∘ NKill u_u ⊗ ∘ ∘ NTensor u_u ⊗ X_loc X_jet ⊗ Z_NoOffLine ⊗ m_tot r_off ∘ h_dn ∘ px ∘ ∘ NClash u_u ⊗ ∘ ∘ NTensor u_u ⊗ X_loc X_jet ⊗ px r_x
 ↑ ym_mass_gap_build_bridge ⊗ ∘ ⊗ X_tight ∘ NAlg u_u ∘ ⊗ X_clust ∘ NAlg u_u ∘ ⊗ Y_cont ∘ NAlg u_u ∘ ∘ ∘ NHom u_u ⊗ ∘ ∘ NTensor u_u ⊗ X_tight X_clust Y_cont ∘ ∘ ∘ ∘ NDN u_u ∘ ∘ NPos u_u Y_cont ∘ ∘ NPos u_u Y_cont ∘ ∘ ∘ NDN u_u ∘ ∘ NPos u_u ∘ ∘ NTensor u_u ⊗ X_tight X_clust ∘ ∘ NPos u_u Y_cont ∘ X_tight ∘ X_clust ∘ Y_cont ∘ m_cont ∘ stab_gap ∘ h_dn ∘ stab_gap ∘ ny ∘ h_dn ∘ px ∘ ny ∘ ∘ NBuild u_u ⊗ ∘ ∘ NTensor u_u ⊗ X_tight X_clust ⊗ Y_cont ⊗ m_cont px
-↑ SharedContractionBridge ⊗ ∘ ⊗ X1 ∘ NAlg u_u ∘ ⊗ Y1 ∘ NAlg u_u ∘ ⊗ X2 ∘ NAlg u_u ∘ ⊗ Y2 ∘ NAlg u_u ∘ ⊗ Z ∘ NAlg u_u ∘ ∘ ∘ NHom u_u ⊗ X1 Y1 ∘ ∘ ∘ NHom u_u ⊗ X2 Y2 ∘ ∘ ∘ NHom u_u ⊗ ∘ ∘ NTensor u_u ⊗ Y1 Y2 Z ∘ ∘ ∘ NDN u_u ∘ ∘ NPos u_u ∘ ∘ NTensor u_u ⊗ X1 X2 ⊗ ⊥ ∘ ∘ NNeg u_u Z ⊗ ∘ ∘ ∘ ∘ NDN u_u ∘ ∘ NPos u_u Z ∘ ∘ NPos u_u Z ∘ ∘ NPos u_u Z ⊗ ∘ ∘ NHom ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ⊗ ∘ ∘ NLift u_u ∘ ∘ NTensor u_u ⊗ X1 X2 ∘ ∘ NLift u_u Z ∘ Eq ⊗ ∘ NAlg ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ⊗ ∘ ∘ NLift u_u ∘ ∘ NDual u_u Z ∘ ∘ NDual ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ∘ ∘ NLift u_u Z ∘ X1 ∘ Y1 ∘ X2 ∘ Y2 ∘ Z ∘ m1 ∘ m2 ∘ m_out ∘ h_dn ∘ ⊗ m_tot ∘ ∘ NComp u_u ⊗ ∘ ∘ NTensor u_u ⊗ X1 X2 ⊗ ∘ ∘ NTensor u_u ⊗ Y1 Y2 ⊗ Z ⊗ ∘ ∘ NTensorHom u_u ⊗ X1 ⊗ Y1 ⊗ X2 ⊗ Y2 ⊗ m1 m2 m_out ⊗ ∘ ∘ universal_rh_kill_bridge u_u ⊗ X1 ⊗ Y1 ⊗ X2 ⊗ Y2 ⊗ Z ⊗ m1 ⊗ m2 ⊗ m_out h_dn ⊗ ∘ stab ∘ stab ∘ nz ∘ h_dn ∘ px ∘ nz ∘ ∘ NBuild u_u ⊗ ∘ ∘ NTensor u_u ⊗ X1 X2 ⊗ Z ⊗ m_tot px ⊗ ∘ ∘ NLiftHom u_u ⊗ ∘ ∘ NTensor u_u ⊗ X1 X2 ⊗ Z m_tot ∘ ∘ NLift_commutes_dual u_u Z
-↑ finite_ceiling_escape ⊗ ∘ ⊗ R Nat ⊗ ⊗ R_next Nat ∘ LT ⊗ R R_next ∘ R ⊗ ∘ succ R ⊗ zero refl
-↑ nat_ne_zero_has_pred ⊗ ∘ ⊗ n Nat ∘ ⊥ ∘ Eq ⊗ Nat ⊗ n zero ⊗ ⊗ m Nat ∘ Eq ⊗ Nat ⊗ n ∘ succ m ∘ n ∘ nat_ind ⊗ ∘ k ∘ ⊥ ∘ Eq ⊗ Nat ⊗ k zero ⊗ ⊗ m Nat ∘ Eq ⊗ Nat ⊗ k ∘ succ m ⊗ n ⊗ ∘ h0 ∘ empty_elim ∘ h0 refl ∘ m ∘ _ ∘ _ ⊗ m refl
-↑ vanishing_margin_no_uniform_gap ⊗ ∘ ⊗ d_num Nat ∘ ⊗ d_den Nat ∘ ⊥ ∘ Eq ⊗ Nat ⊗ d_num zero ∘ ∘ ⊗ k Nat ∘ LE ⊗ ∘ mul ⊗ d_num ∘ succ k d_den ⊥ ⊤ ∘ d_num ∘ d_den ∘ h_nz ∘ h_all ∘ ⊗ mp ∘ nat_ne_zero_has_pred ⊗ d_num h_nz ∘ ⊗ m ∘ fst mp ∘ ⊗ eq_dm ∘ snd mp ∘ ⊗ h_inst ∘ h_all d_den ∘ ⊗ h_le1 ∘ eq_ind ⊗ Nat ⊗ d_num ⊗ ∘ w ∘ _ ∘ LE ⊗ ∘ mul ⊗ w ∘ succ d_den d_den ⊗ h_inst ⊗ ∘ succ m eq_dm ∘ ⊗ h_lt1 ⊗ zero refl ∘ ⊗ h_le2 ⊗ ∘ mul ⊗ m ∘ succ d_den ∘ add_comm ⊗ ∘ mul ⊗ m ∘ succ d_den ∘ succ d_den ∘ ⊗ h_lt2 ∘ toe_lt_le_trans ⊗ d_den ⊗ ∘ succ d_den ⊗ ∘ mul ⊗ ∘ succ m ∘ succ d_den ⊗ h_lt1 h_le2 ∘ strict_stage_irreflexive ⊗ d_den ∘ toe_lt_le_trans ⊗ d_den ⊗ ∘ mul ⊗ ∘ succ m ∘ succ d_den ⊗ d_den ⊗ h_lt2 h_le1
-↑ NCard_Omega Nat
-↑ NCard_Continuum ∘ Nat Bool
-↑ NCard_Univ ⊗ ∘ U ∘ max ⊗ 1 ∘ add ⊗ u 1 ∘ U u
-↑ transfinite_continuum_escapes_omega ⊗ ∘ ⊗ f ∘ NCard_Omega NCard_Continuum ⊥ ∘ Surjective ⊗ Nat ⊗ ∘ Nat Bool f cantor_nat_no_surjection
-↑ eleven_yr ⊗ Nat ∘ succ ∘ succ ∘ succ eight_nat
-↑ OpenObligation_YM_MultiscaleCrossover ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ eleven_yr stage_id ⊗ ⊗ CubeRGCarrier ⊤ ⊗ ⊗ beta_scale ∘ CubeRGCarrier Nat ⊗ ⊗ mass_gap_scaled ∘ CubeRGCarrier Nat ⊗ ⊗ uniform_gap_pos ∘ ⊗ c CubeRGCarrier ∘ LT ⊗ zero ∘ mass_gap_scaled c ⊗ ⊗ a4_bridge_anchor ∘ cad_prop str_YM_RH_Neighborhood_Walls_3a7ca823 ⊗ ⊗ ym_comm_anchor ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_fced0c6e ⊗ ⊗ StrippedNoCrossover ⊤ ⊗ falsify_no_cross ⊥ StrippedNoCrossover
-↑ OpenObligation_RH_UniversalNonAbelianPrime ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ eleven_yr stage_id ⊗ ⊗ AutomorphicCarrier ⊤ ⊗ ⊗ rank_n ∘ AutomorphicCarrier Nat ⊗ ⊗ contraction_num ∘ AutomorphicCarrier Nat ⊗ ⊗ contraction_den ∘ AutomorphicCarrier Nat ⊗ ⊗ strict_contraction ∘ ⊗ a AutomorphicCarrier ∘ LT ⊗ ∘ contraction_num a ∘ contraction_den a ⊗ ⊗ li_rec_anchor ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_chebyshev_li_rec_123 ⊗ ⊗ u1_leak_anchor ∘ cad_prop str_YM_RH_Neighborhood_Walls_ca8d7aca ⊗ ⊗ StrippedOffLineZero ⊤ ⊗ falsify_offline ⊥ StrippedOffLineZero
+↑ SharedContractionBridge ⊗ ∘ ⊗ X1 ∘ NAlg u_u ∘ ⊗ Y1 ∘ NAlg u_u ∘ ⊗ X2 ∘ NAlg u_u ∘ ⊗ Y2 ∘ NAlg u_u ∘ ⊗ Z ∘ NAlg u_u ∘ ∘ ∘ NHom u_u ⊗ X1 Y1 ∘ ∘ ∘ NHom u_u ⊗ X2 Y2 ∘ ∘ ∘ NHom u_u ⊗ ∘ ∘ NTensor u_u ⊗ Y1 Y2 Z ∘ ∘ ∘ NDN u_u ∘ ∘ NPos u_u ∘ ∘ NTensor u_u ⊗ X1 X2 ⊗ ⊥ ∘ ∘ NNeg u_u Z ⊗ ∘ ∘ ∘ ∘ NDN u_u ∘ ∘ NPos u_u Z ∘ ∘ NPos u_u Z ∘ ∘ NPos u_u Z ⊗ ∘ ∘ NHom ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ⊗ ∘ ∘ NLift u_u ∘ ∘ NTensor u_u ⊗ X1 X2 ∘ ∘ NLift u_u Z ∘ = ⊗ ∘ NAlg ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ⊗ ∘ ∘ NLift u_u ∘ ∘ NDual u_u Z ∘ ∘ NDual ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ∘ ∘ NLift u_u Z ∘ X1 ∘ Y1 ∘ X2 ∘ Y2 ∘ Z ∘ m1 ∘ m2 ∘ m_out ∘ h_dn ∘ ⊗ m_tot ∘ ∘ NComp u_u ⊗ ∘ ∘ NTensor u_u ⊗ X1 X2 ⊗ ∘ ∘ NTensor u_u ⊗ Y1 Y2 ⊗ Z ⊗ ∘ ∘ NTensorHom u_u ⊗ X1 ⊗ Y1 ⊗ X2 ⊗ Y2 ⊗ m1 m2 m_out ⊗ ∘ ∘ universal_rh_kill_bridge u_u ⊗ X1 ⊗ Y1 ⊗ X2 ⊗ Y2 ⊗ Z ⊗ m1 ⊗ m2 ⊗ m_out h_dn ⊗ ∘ stab ∘ stab ∘ nz ∘ h_dn ∘ px ∘ nz ∘ ∘ NBuild u_u ⊗ ∘ ∘ NTensor u_u ⊗ X1 X2 ⊗ Z ⊗ m_tot px ⊗ ∘ ∘ NLiftHom u_u ⊗ ∘ ∘ NTensor u_u ⊗ X1 X2 ⊗ Z m_tot ∘ ∘ NLift_commutes_dual u_u Z
+↑ finite_ceiling_escape ⊗ ∘ ⊗ R ℕ ⊗ ⊗ R_next ℕ ∘ < ⊗ R R_next ∘ R ⊗ ∘ ≻ R ⊗ 0 ≡
+↑ nat_ne_zero_has_pred ⊗ ∘ ⊗ n ℕ ∘ ⊥ ∘ = ⊗ ℕ ⊗ n 0 ⊗ ⊗ m ℕ ∘ = ⊗ ℕ ⊗ n ∘ ≻ m ∘ n ∘ nat_ind ⊗ ∘ k ∘ ⊥ ∘ = ⊗ ℕ ⊗ k 0 ⊗ ⊗ m ℕ ∘ = ⊗ ℕ ⊗ k ∘ ≻ m ⊗ n ⊗ ∘ h0 ∘ empty_elim ∘ h0 ≡ ∘ m ∘ _ ∘ _ ⊗ m ≡
+↑ vanishing_margin_no_uniform_gap ⊗ ∘ ⊗ d_num ℕ ∘ ⊗ d_den ℕ ∘ ⊥ ∘ = ⊗ ℕ ⊗ d_num 0 ∘ ∘ ⊗ k ℕ ∘ ≤ ⊗ ∘ * ⊗ d_num ∘ ≻ k d_den ⊥ ⊤ ∘ d_num ∘ d_den ∘ h_nz ∘ h_all ∘ ⊗ mp ∘ nat_ne_zero_has_pred ⊗ d_num h_nz ∘ ⊗ m ∘ π₁ mp ∘ ⊗ eq_dm ∘ π₂ mp ∘ ⊗ h_inst ∘ h_all d_den ∘ ⊗ h_le1 ∘ eq_ind ⊗ ℕ ⊗ d_num ⊗ ∘ w ∘ _ ∘ ≤ ⊗ ∘ * ⊗ w ∘ ≻ d_den d_den ⊗ h_inst ⊗ ∘ ≻ m eq_dm ∘ ⊗ h_lt1 ⊗ 0 ≡ ∘ ⊗ h_le2 ⊗ ∘ * ⊗ m ∘ ≻ d_den ∘ add_comm ⊗ ∘ * ⊗ m ∘ ≻ d_den ∘ ≻ d_den ∘ ⊗ h_lt2 ∘ toe_lt_le_trans ⊗ d_den ⊗ ∘ ≻ d_den ⊗ ∘ * ⊗ ∘ ≻ m ∘ ≻ d_den ⊗ h_lt1 h_le2 ∘ strict_stage_irreflexive ⊗ d_den ∘ toe_lt_le_trans ⊗ d_den ⊗ ∘ * ⊗ ∘ ≻ m ∘ ≻ d_den ⊗ d_den ⊗ h_lt2 h_le1
+↑ NCard_Omega ℕ
+↑ NCard_Continuum ∘ ℕ 𝔹
+↑ NCard_Univ ⊗ ∘ U ∘ max ⊗ 1 ∘ + ⊗ u 1 ∘ U u
+↑ transfinite_continuum_escapes_omega ⊗ ∘ ⊗ f ∘ NCard_Omega NCard_Continuum ⊥ ∘ Surjective ⊗ ℕ ⊗ ∘ ℕ 𝔹 f cantor_nat_no_surjection
+↑ eleven_yr ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ 8
+↑ OpenObligation_YM_MultiscaleCrossover ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ eleven_yr stage_id ⊗ ⊗ CubeRGCarrier ⊤ ⊗ ⊗ beta_scale ∘ CubeRGCarrier ℕ ⊗ ⊗ mass_gap_scaled ∘ CubeRGCarrier ℕ ⊗ ⊗ uniform_gap_pos ∘ ⊗ c CubeRGCarrier ∘ < ⊗ 0 ∘ mass_gap_scaled c ⊗ ⊗ a4_bridge_anchor ∘ cad_prop str_YM_RH_Neighborhood_Walls_3a7ca823 ⊗ ⊗ ym_comm_anchor ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_fced0c6e ⊗ ⊗ StrippedNoCrossover ⊤ ⊗ falsify_no_cross ⊥ StrippedNoCrossover
+↑ OpenObligation_RH_UniversalNonAbelianPrime ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ eleven_yr stage_id ⊗ ⊗ AutomorphicCarrier ⊤ ⊗ ⊗ rank_n ∘ AutomorphicCarrier ℕ ⊗ ⊗ contraction_num ∘ AutomorphicCarrier ℕ ⊗ ⊗ contraction_den ∘ AutomorphicCarrier ℕ ⊗ ⊗ strict_contraction ∘ ⊗ a AutomorphicCarrier ∘ < ⊗ ∘ contraction_num a ∘ contraction_den a ⊗ ⊗ li_rec_anchor ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_chebyshev_li_rec_123 ⊗ ⊗ u1_leak_anchor ∘ cad_prop str_YM_RH_Neighborhood_Walls_ca8d7aca ⊗ ⊗ StrippedOffLineZero ⊤ ⊗ falsify_offline ⊥ StrippedOffLineZero
 ↑ YM_RH_Open_Neighborhood_Obligations ⊗ ∘ U 2 ⊗ ⊗ ym_multiscale_crossover_contraction OpenObligation_YM_MultiscaleCrossover ⊗ rh_universal_nonabelian_prime_contraction OpenObligation_RH_UniversalNonAbelianPrime
-↑ ym_rh_neighborhood_master_theorem ⊗ ⊗ YM_RH_Bridge_Certificates ⊗ ∘ ⊗ R Nat ⊗ ⊗ R_next Nat ∘ LT ⊗ R R_next ⊗ ∘ ⊗ d_num Nat ∘ ⊗ d_den Nat ∘ ⊥ ∘ Eq ⊗ Nat ⊗ d_num zero ∘ ∘ ⊗ k Nat ∘ LE ⊗ ∘ mul ⊗ d_num ∘ succ k d_den ⊥ ⊤ ⊗ ∘ ⊗ f ∘ NCard_Omega NCard_Continuum ⊥ ∘ Surjective ⊗ Nat ⊗ ∘ Nat Bool f ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ YM_RH_Bridge_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ cantorEscape ∘ cad_wit str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_wit str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ bCompRam ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_b86a1b61 ⊗ ⊗ bRam4Im ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_6e14db67 ⊗ ⊗ bRamSos ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_977bf5ce ⊗ ⊗ bYmComm ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_59f2a796 ⊗ ⊗ bYmLagr ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_ym_comm_sq_eq_lagrange ⊗ ⊗ bYm3Gap ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_fced0c6e ⊗ ⊗ bYmSos ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_ym_comm_sq_nonneg_sos ⊗ ⊗ bP3 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_hurwitz_P3_disc_8 ⊗ ⊗ bP5 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_hurwitz_P5_disc_4 ⊗ ⊗ bP7 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_hurwitz_P7_disc_12 ⊗ ⊗ bBrandtEq ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_brandt_hecke_gap_exact ⊗ ⊗ bBrandtSos ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_9ff249bf ⊗ ⊗ bLi1 ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_1f47cfbe ⊗ ⊗ bLi2C ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_d5e642e4 ⊗ ⊗ bLi2Im ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_li_mode2_eq_2im_sq ⊗ ⊗ bLi3 ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_23c3b3f3 ⊗ ⊗ bLi4 ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_8fb51de2 ⊗ ⊗ bRec123 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_chebyshev_li_rec_123 ⊗ ⊗ bRec234 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_chebyshev_li_rec_234 ⊗ ⊗ bOffDisc ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_8ca29f0d ⊗ ⊗ bOffLi1 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_offline_li_mode1_exact ⊗ ⊗ wA4Prod ∘ cad_wit str_YM_RH_Neighborhood_Walls_3a7ca823 ⊗ ⊗ wU1Comm ∘ cad_wit str_YM_RH_Neighborhood_Walls_26720db0 ⊗ ⊗ wU1Chir ∘ cad_wit str_YM_RH_Neighborhood_Walls_534265ec ⊗ ⊗ wHqChir ∘ cad_wit str_YM_RH_Neighborhood_Walls_f748e333 ⊗ ⊗ wU1Def ∘ cad_wit str_YM_RH_Neighborhood_Walls_e4351ddf ⊗ ⊗ wU1Sos ∘ cad_wit str_YM_RH_Neighborhood_Walls_ca8d7aca ⊗ ⊗ wOrthComp ∘ cad_wit str_YM_RH_Neighborhood_Walls_88c32890 ⊗ ⊗ wOrthGap ∘ cad_wit str_YM_RH_Neighborhood_Walls_1cc437b1 ⊗ ⊗ w18amFac ∘ cad_wit str_YM_RH_Neighborhood_Walls_901222a2 ⊗ ⊗ w18amF2Pos ∘ cad_wit str_YM_RH_Neighborhood_Walls_59952035 ⊗ ⊗ wLi1TrapEq ∘ cad_wit str_YM_RH_Neighborhood_Walls_c02f9cb4 ⊗ ⊗ wLi1TrapPos ∘ cad_wit str_YM_RH_Neighborhood_Walls_80e300d4 ⊗ wLi1TrapDisc ∘ cad_wit str_YM_RH_Neighborhood_Walls_469328f0 ⊗ finite_ceiling_escape ⊗ vanishing_margin_no_uniform_gap ⊗ transfinite_continuum_escapes_omega strict_stage_irreflexive
-↑ SharedUniformContraction ⊗ ∘ ∘ Nat ∘ Nat ∘ Nat ⊤ ⊤ ∘ P ⊗ ⊗ d_num Nat ⊗ ⊗ d_den Nat ⊗ ⊥ ∘ Eq ⊗ Nat ⊗ d_num zero ∘ ⊗ k Nat ∘ P ⊗ k ⊗ d_num d_den
-↑ FixedEnvelopeContraction ⊗ ∘ ∘ Nat ∘ Nat ∘ Nat ⊤ ⊤ ∘ P ∘ ⊗ B Nat ⊗ ⊗ d_num Nat ⊗ ⊗ d_den Nat ⊗ ⊥ ∘ Eq ⊗ Nat ⊗ d_num zero ∘ ⊗ k Nat ∘ ∘ LE ⊗ k B ∘ P ⊗ k ⊗ d_num d_den
-↑ shared_implies_fixed_envelope ⊗ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ SharedUniformContraction P ∘ FixedEnvelopeContraction P ∘ P ∘ sh ∘ B ⊗ ∘ fst sh ⊗ ∘ fst ∘ snd sh ⊗ ∘ fst ∘ snd ∘ snd sh ∘ k ∘ _ ∘ ∘ snd ∘ snd ∘ snd sh k
-↑ VanishingScale ⊗ ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ k ∘ d_num ∘ d_den ∘ LE ⊗ ∘ mul ⊗ d_num ∘ succ k d_den
-↑ le_succ_mono ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ∘ LE ⊗ a b ∘ LE ⊗ ∘ succ a ∘ succ b ∘ a ∘ b ∘ h_le ∘ ⊗ g ∘ fst h_le ∘ ⊗ e1 ∘ snd h_le ∘ ⊗ e2 ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ succ t ⊗ ∘ add ⊗ g a ⊗ b e1 ⊗ g ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ g ∘ succ a ⊗ ∘ succ ∘ add ⊗ g a ⊗ ∘ succ b ⊗ ∘ add_succ_r ⊗ g a e2
-↑ vanishing_scale_satisfies_fixed_envelope ⊗ ∘ FixedEnvelopeContraction VanishingScale ∘ B ⊗ one_nat ⊗ ∘ succ B ⊗ ∘ h10 ∘ zero_ne_succ ⊗ zero ∘ ToEEqSym ⊗ Nat ⊗ one_nat ⊗ zero h10 ∘ k ∘ h_le ∘ eq_ind ⊗ Nat ⊗ ∘ succ k ⊗ ∘ w ∘ _ ∘ LE ⊗ w ∘ succ B ⊗ ∘ le_succ_mono ⊗ k ⊗ B h_le ⊗ ∘ mul ⊗ one_nat ∘ succ k ∘ ToEEqSym ⊗ Nat ⊗ ∘ mul ⊗ one_nat ∘ succ k ⊗ ∘ succ k ∘ mul_one_l ∘ succ k
-↑ vanishing_scale_refutes_shared_contraction ⊗ ⊥ ∘ SharedUniformContraction VanishingScale ∘ sh ∘ vanishing_margin_no_uniform_gap ⊗ ∘ fst sh ⊗ ∘ fst ∘ snd sh ⊗ ∘ fst ∘ snd ∘ snd sh ∘ snd ∘ snd ∘ snd sh
-↑ fixed_envelope_strictly_weaker_than_shared ⊗ ⊥ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ FixedEnvelopeContraction P ∘ SharedUniformContraction P ∘ lift_fn ∘ vanishing_scale_refutes_shared_contraction ∘ lift_fn ⊗ VanishingScale vanishing_scale_satisfies_fixed_envelope
-↑ YMMassGapSystem ⊗ ∘ ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ U 1 ∘ P_ym ⊗ ⊗ Y_cont ∘ NAlg u_0 ⊗ ⊗ d_num Nat ⊗ ⊗ d_den Nat ⊗ ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_ym_comm_sq_nonneg_sos ⊗ ∘ cad_prop str_YM_RH_Neighborhood_Walls_f748e333 ⊗ ∘ ∘ ∘ NDN u_0 ∘ ∘ NPos u_0 Y_cont ∘ ∘ NPos u_0 Y_cont ⊗ ⊥ ∘ Eq ⊗ Nat ⊗ d_num zero ∘ ⊗ k Nat ∘ P_ym ⊗ k ⊗ d_num d_den
-↑ ym_mass_gap_requires_shared_contraction_d_num_2 ∘ fst rest1
-↑ ym_mass_gap_requires_shared_contraction_rest2_3 ∘ snd rest1
-↑ ym_mass_gap_requires_shared_contraction_d_den_4 ∘ fst rest2
-↑ ym_mass_gap_requires_shared_contraction_body_5 ∘ snd rest2
-↑ ym_mass_gap_requires_shared_contraction_gap_pair_6 ∘ snd ∘ snd ∘ snd body
-↑ ym_mass_gap_requires_shared_contraction ⊗ ∘ ⊗ P_ym ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ YMMassGapSystem P_ym ∘ SharedUniformContraction P_ym ∘ P_ym ∘ ym ∘ ⊗ rest1 ∘ snd ym ∘ ⊗ d_num ym_mass_gap_requires_shared_contraction_d_num_2 ∘ ⊗ rest2 ym_mass_gap_requires_shared_contraction_rest2_3 ∘ ⊗ d_den ym_mass_gap_requires_shared_contraction_d_den_4 ∘ ⊗ body ym_mass_gap_requires_shared_contraction_body_5 ∘ ⊗ gap_pair ym_mass_gap_requires_shared_contraction_gap_pair_6 ⊗ d_num ⊗ d_den gap_pair
+↑ ym_rh_neighborhood_master_theorem ⊗ ⊗ YM_RH_Bridge_Certificates ⊗ ∘ ⊗ R ℕ ⊗ ⊗ R_next ℕ ∘ < ⊗ R R_next ⊗ ∘ ⊗ d_num ℕ ∘ ⊗ d_den ℕ ∘ ⊥ ∘ = ⊗ ℕ ⊗ d_num 0 ∘ ∘ ⊗ k ℕ ∘ ≤ ⊗ ∘ * ⊗ d_num ∘ ≻ k d_den ⊥ ⊤ ⊗ ∘ ⊗ f ∘ NCard_Omega NCard_Continuum ⊥ ∘ Surjective ⊗ ℕ ⊗ ∘ ℕ 𝔹 f ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ YM_RH_Bridge_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ cantorEscape ∘ cad_wit str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_wit str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ bCompRam ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_b86a1b61 ⊗ ⊗ bRam4Im ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_6e14db67 ⊗ ⊗ bRamSos ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_977bf5ce ⊗ ⊗ bYmComm ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_59f2a796 ⊗ ⊗ bYmLagr ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_ym_comm_sq_eq_lagrange ⊗ ⊗ bYm3Gap ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_fced0c6e ⊗ ⊗ bYmSos ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_ym_comm_sq_nonneg_sos ⊗ ⊗ bP3 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_hurwitz_P3_disc_8 ⊗ ⊗ bP5 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_hurwitz_P5_disc_4 ⊗ ⊗ bP7 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_hurwitz_P7_disc_12 ⊗ ⊗ bBrandtEq ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_brandt_hecke_gap_exact ⊗ ⊗ bBrandtSos ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_9ff249bf ⊗ ⊗ bLi1 ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_1f47cfbe ⊗ ⊗ bLi2C ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_d5e642e4 ⊗ ⊗ bLi2Im ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_li_mode2_eq_2im_sq ⊗ ⊗ bLi3 ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_23c3b3f3 ⊗ ⊗ bLi4 ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_8fb51de2 ⊗ ⊗ bRec123 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_chebyshev_li_rec_123 ⊗ ⊗ bRec234 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_chebyshev_li_rec_234 ⊗ ⊗ bOffDisc ∘ cad_wit str_YM_RH_Algebraic_Bridge_H_8ca29f0d ⊗ ⊗ bOffLi1 ∘ cad_wit str_YM_RH_Algebraic_Bridge_HQ_offline_li_mode1_exact ⊗ ⊗ wA4Prod ∘ cad_wit str_YM_RH_Neighborhood_Walls_3a7ca823 ⊗ ⊗ wU1Comm ∘ cad_wit str_YM_RH_Neighborhood_Walls_26720db0 ⊗ ⊗ wU1Chir ∘ cad_wit str_YM_RH_Neighborhood_Walls_534265ec ⊗ ⊗ wHqChir ∘ cad_wit str_YM_RH_Neighborhood_Walls_f748e333 ⊗ ⊗ wU1Def ∘ cad_wit str_YM_RH_Neighborhood_Walls_e4351ddf ⊗ ⊗ wU1Sos ∘ cad_wit str_YM_RH_Neighborhood_Walls_ca8d7aca ⊗ ⊗ wOrthComp ∘ cad_wit str_YM_RH_Neighborhood_Walls_88c32890 ⊗ ⊗ wOrthGap ∘ cad_wit str_YM_RH_Neighborhood_Walls_1cc437b1 ⊗ ⊗ w18amFac ∘ cad_wit str_YM_RH_Neighborhood_Walls_901222a2 ⊗ ⊗ w18amF2Pos ∘ cad_wit str_YM_RH_Neighborhood_Walls_59952035 ⊗ ⊗ wLi1TrapEq ∘ cad_wit str_YM_RH_Neighborhood_Walls_c02f9cb4 ⊗ ⊗ wLi1TrapPos ∘ cad_wit str_YM_RH_Neighborhood_Walls_80e300d4 ⊗ wLi1TrapDisc ∘ cad_wit str_YM_RH_Neighborhood_Walls_469328f0 ⊗ finite_ceiling_escape ⊗ vanishing_margin_no_uniform_gap ⊗ transfinite_continuum_escapes_omega strict_stage_irreflexive
+↑ SharedUniformContraction ⊗ ∘ ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ⊤ ∘ P ⊗ ⊗ d_num ℕ ⊗ ⊗ d_den ℕ ⊗ ⊥ ∘ = ⊗ ℕ ⊗ d_num 0 ∘ ⊗ k ℕ ∘ P ⊗ k ⊗ d_num d_den
+↑ FixedEnvelopeContraction ⊗ ∘ ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ⊤ ∘ P ∘ ⊗ B ℕ ⊗ ⊗ d_num ℕ ⊗ ⊗ d_den ℕ ⊗ ⊥ ∘ = ⊗ ℕ ⊗ d_num 0 ∘ ⊗ k ℕ ∘ ∘ ≤ ⊗ k B ∘ P ⊗ k ⊗ d_num d_den
+↑ shared_implies_fixed_envelope ⊗ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ SharedUniformContraction P ∘ FixedEnvelopeContraction P ∘ P ∘ sh ∘ B ⊗ ∘ π₁ sh ⊗ ∘ π₁ ∘ π₂ sh ⊗ ∘ π₁ ∘ π₂ ∘ π₂ sh ∘ k ∘ _ ∘ ∘ π₂ ∘ π₂ ∘ π₂ sh k
+↑ VanishingScale ⊗ ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ k ∘ d_num ∘ d_den ∘ ≤ ⊗ ∘ * ⊗ d_num ∘ ≻ k d_den
+↑ le_succ_mono ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ ≤ ⊗ a b ∘ ≤ ⊗ ∘ ≻ a ∘ ≻ b ∘ a ∘ b ∘ h_le ∘ ⊗ g ∘ π₁ h_le ∘ ⊗ e1 ∘ π₂ h_le ∘ ⊗ e2 ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ ≻ t ⊗ ∘ + ⊗ g a ⊗ b e1 ⊗ g ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ g ∘ ≻ a ⊗ ∘ ≻ ∘ + ⊗ g a ⊗ ∘ ≻ b ⊗ ∘ add_succ_r ⊗ g a e2
+↑ vanishing_scale_satisfies_fixed_envelope ⊗ ∘ FixedEnvelopeContraction VanishingScale ∘ B ⊗ 1 ⊗ ∘ ≻ B ⊗ ∘ h10 ∘ zero_ne_succ ⊗ 0 ∘ ToEEqSym ⊗ ℕ ⊗ 1 ⊗ 0 h10 ∘ k ∘ h_le ∘ eq_ind ⊗ ℕ ⊗ ∘ ≻ k ⊗ ∘ w ∘ _ ∘ ≤ ⊗ w ∘ ≻ B ⊗ ∘ le_succ_mono ⊗ k ⊗ B h_le ⊗ ∘ * ⊗ 1 ∘ ≻ k ∘ ToEEqSym ⊗ ℕ ⊗ ∘ * ⊗ 1 ∘ ≻ k ⊗ ∘ ≻ k ∘ mul_one_l ∘ ≻ k
+↑ vanishing_scale_refutes_shared_contraction ⊗ ⊥ ∘ SharedUniformContraction VanishingScale ∘ sh ∘ vanishing_margin_no_uniform_gap ⊗ ∘ π₁ sh ⊗ ∘ π₁ ∘ π₂ sh ⊗ ∘ π₁ ∘ π₂ ∘ π₂ sh ∘ π₂ ∘ π₂ ∘ π₂ sh
+↑ fixed_envelope_strictly_weaker_than_shared ⊗ ⊥ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ FixedEnvelopeContraction P ∘ SharedUniformContraction P ∘ lift_fn ∘ vanishing_scale_refutes_shared_contraction ∘ lift_fn ⊗ VanishingScale vanishing_scale_satisfies_fixed_envelope
+↑ YMMassGapSystem ⊗ ∘ ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ U 1 ∘ P_ym ⊗ ⊗ Y_cont ∘ NAlg u_0 ⊗ ⊗ d_num ℕ ⊗ ⊗ d_den ℕ ⊗ ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_ym_comm_sq_nonneg_sos ⊗ ∘ cad_prop str_YM_RH_Neighborhood_Walls_f748e333 ⊗ ∘ ∘ ∘ NDN u_0 ∘ ∘ NPos u_0 Y_cont ∘ ∘ NPos u_0 Y_cont ⊗ ⊥ ∘ = ⊗ ℕ ⊗ d_num 0 ∘ ⊗ k ℕ ∘ P_ym ⊗ k ⊗ d_num d_den
+↑ ym_mass_gap_requires_shared_contraction_d_num_2 ∘ π₁ rest1
+↑ ym_mass_gap_requires_shared_contraction_rest2_3 ∘ π₂ rest1
+↑ ym_mass_gap_requires_shared_contraction_d_den_4 ∘ π₁ rest2
+↑ ym_mass_gap_requires_shared_contraction_body_5 ∘ π₂ rest2
+↑ ym_mass_gap_requires_shared_contraction_gap_pair_6 ∘ π₂ ∘ π₂ ∘ π₂ body
+↑ ym_mass_gap_requires_shared_contraction ⊗ ∘ ⊗ P_ym ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ YMMassGapSystem P_ym ∘ SharedUniformContraction P_ym ∘ P_ym ∘ ym ∘ ⊗ rest1 ∘ π₂ ym ∘ ⊗ d_num ym_mass_gap_requires_shared_contraction_d_num_2 ∘ ⊗ rest2 ym_mass_gap_requires_shared_contraction_rest2_3 ∘ ⊗ d_den ym_mass_gap_requires_shared_contraction_d_den_4 ∘ ⊗ body ym_mass_gap_requires_shared_contraction_body_5 ∘ ⊗ gap_pair ym_mass_gap_requires_shared_contraction_gap_pair_6 ⊗ d_num ⊗ d_den gap_pair
 ↑ ym_mass_gap_impossible_on_vanishing_scale ⊗ ⊥ ∘ YMMassGapSystem VanishingScale ∘ ym ∘ vanishing_scale_refutes_shared_contraction ∘ ym_mass_gap_requires_shared_contraction ⊗ VanishingScale ym
-↑ UniversalRHSystem ⊗ ∘ ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ U 1 ∘ P_rh ⊗ ⊗ Z_off ∘ NAlg u_0 ⊗ ⊗ d_num Nat ⊗ ⊗ d_den Nat ⊗ ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_977bf5ce ⊗ ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_chebyshev_li_rec_123 ⊗ ⊥ ∘ ∘ NNeg u_0 Z_off ⊗ ⊥ ∘ Eq ⊗ Nat ⊗ d_num zero ∘ ⊗ k Nat ∘ P_rh ⊗ k ⊗ d_num d_den
-↑ universal_rh_requires_shared_contraction ⊗ ∘ ⊗ P_rh ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ UniversalRHSystem P_rh ∘ SharedUniformContraction P_rh ∘ P_rh ∘ rh ∘ ⊗ rest1 ∘ snd rh ∘ ⊗ d_num ym_mass_gap_requires_shared_contraction_d_num_2 ∘ ⊗ rest2 ym_mass_gap_requires_shared_contraction_rest2_3 ∘ ⊗ d_den ym_mass_gap_requires_shared_contraction_d_den_4 ∘ ⊗ body ym_mass_gap_requires_shared_contraction_body_5 ∘ ⊗ margin_pair ym_mass_gap_requires_shared_contraction_gap_pair_6 ⊗ d_num ⊗ d_den margin_pair
+↑ UniversalRHSystem ⊗ ∘ ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ U 1 ∘ P_rh ⊗ ⊗ Z_off ∘ NAlg u_0 ⊗ ⊗ d_num ℕ ⊗ ⊗ d_den ℕ ⊗ ∘ cad_prop str_YM_RH_Algebraic_Bridge_H_977bf5ce ⊗ ∘ cad_prop str_YM_RH_Algebraic_Bridge_HQ_chebyshev_li_rec_123 ⊗ ⊥ ∘ ∘ NNeg u_0 Z_off ⊗ ⊥ ∘ = ⊗ ℕ ⊗ d_num 0 ∘ ⊗ k ℕ ∘ P_rh ⊗ k ⊗ d_num d_den
+↑ universal_rh_requires_shared_contraction ⊗ ∘ ⊗ P_rh ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ UniversalRHSystem P_rh ∘ SharedUniformContraction P_rh ∘ P_rh ∘ rh ∘ ⊗ rest1 ∘ π₂ rh ∘ ⊗ d_num ym_mass_gap_requires_shared_contraction_d_num_2 ∘ ⊗ rest2 ym_mass_gap_requires_shared_contraction_rest2_3 ∘ ⊗ d_den ym_mass_gap_requires_shared_contraction_d_den_4 ∘ ⊗ body ym_mass_gap_requires_shared_contraction_body_5 ∘ ⊗ margin_pair ym_mass_gap_requires_shared_contraction_gap_pair_6 ⊗ d_num ⊗ d_den margin_pair
 ↑ universal_rh_impossible_on_vanishing_scale ⊗ ⊥ ∘ UniversalRHSystem VanishingScale ∘ rh ∘ vanishing_scale_refutes_shared_contraction ∘ universal_rh_requires_shared_contraction ⊗ VanishingScale rh
-↑ ym_and_universal_rh_shared_hardness_theorem ⊗ ⊗ ⊗ YM_RH_Bridge_Certificates ⊗ ∘ ⊗ R Nat ⊗ ⊗ R_next Nat ∘ LT ⊗ R R_next ⊗ ∘ ⊗ d_num Nat ∘ ⊗ d_den Nat ∘ ⊥ ∘ Eq ⊗ Nat ⊗ d_num zero ∘ ∘ ⊗ k Nat ∘ LE ⊗ ∘ mul ⊗ d_num ∘ succ k d_den ⊥ ⊤ ⊗ ∘ ⊗ f ∘ NCard_Omega NCard_Continuum ⊥ ∘ Surjective ⊗ Nat ⊗ ∘ Nat Bool f ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ ⊗ P_ym ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ YMMassGapSystem P_ym ∘ SharedUniformContraction P_ym ⊗ ∘ ⊗ P_rh ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ UniversalRHSystem P_rh ∘ SharedUniformContraction P_rh ⊗ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ SharedUniformContraction P ∘ FixedEnvelopeContraction P ⊗ ∘ FixedEnvelopeContraction VanishingScale ⊗ ⊥ ∘ SharedUniformContraction VanishingScale ⊗ ⊥ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ FixedEnvelopeContraction P ∘ SharedUniformContraction P ⊗ ⊥ ∘ YMMassGapSystem VanishingScale ⊥ ∘ UniversalRHSystem VanishingScale ⊗ ym_rh_neighborhood_master_theorem ⊗ ym_mass_gap_requires_shared_contraction ⊗ universal_rh_requires_shared_contraction ⊗ shared_implies_fixed_envelope ⊗ vanishing_scale_satisfies_fixed_envelope ⊗ vanishing_scale_refutes_shared_contraction ⊗ fixed_envelope_strictly_weaker_than_shared ⊗ ym_mass_gap_impossible_on_vanishing_scale universal_rh_impossible_on_vanishing_scale
-↑ nat_mul_ne_zero ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ⊥ ∘ Eq ⊗ Nat ⊗ a zero ∘ ⊥ ∘ Eq ⊗ Nat ⊗ b zero ⊥ ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ a b zero ∘ a ∘ b ∘ ha ∘ hb ∘ hab ∘ ⊗ pa ∘ nat_ne_zero_has_pred ⊗ a ha ∘ ⊗ pb ∘ nat_ne_zero_has_pred ⊗ b hb ∘ ⊗ m ∘ fst pa ∘ ⊗ n ∘ fst pb ∘ ⊗ h1 ∘ eq_ind ⊗ Nat ⊗ a ⊗ ∘ w ∘ _ ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ w b zero ⊗ hab ⊗ ∘ succ m ∘ snd pa ∘ ⊗ h2 ∘ eq_ind ⊗ Nat ⊗ b ⊗ ∘ w ∘ _ ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ ∘ succ m w zero ⊗ h1 ⊗ ∘ succ n ∘ snd pb ∘ zero_ne_succ ⊗ ∘ add ⊗ n ∘ mul ⊗ m ∘ succ n ∘ ToEEqSym ⊗ Nat ⊗ ∘ succ ∘ add ⊗ n ∘ mul ⊗ m ∘ succ n ⊗ zero h2
-↑ MonotoneRatePred ⊗ ∘ ∘ Nat ∘ Nat ∘ Nat ⊤ ⊤ ∘ P ∘ ⊗ k Nat ∘ ⊗ n1 Nat ∘ ⊗ d1 Nat ∘ ⊗ n2 Nat ∘ ⊗ d2 Nat ∘ ∘ LE ⊗ ∘ mul ⊗ n2 d1 ∘ mul ⊗ n1 d2 ∘ ∘ P ⊗ k ⊗ n1 d1 ∘ P ⊗ k ⊗ n2 d2
-↑ harmonic_le_left ⊗ ∘ ⊗ n1 Nat ∘ ⊗ d1 Nat ∘ ⊗ n2 Nat ∘ ⊗ d2 Nat ∘ LE ⊗ ∘ mul ⊗ ∘ mul ⊗ n1 n2 d1 ∘ mul ⊗ n1 ∘ add ⊗ ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 d1 ∘ n1 ∘ d1 ∘ n2 ∘ d2 ∘ ⊗ e1 ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ ∘ mul ⊗ n1 ∘ mul ⊗ n1 d2 t ⊗ ∘ mul ⊗ ∘ mul ⊗ n1 n2 d1 ⊗ ∘ mul ⊗ n1 ∘ mul ⊗ n2 d1 ∘ mul_assoc ⊗ n1 ⊗ n2 d1 ∘ ⊗ e2 ∘ ToEEqSym ⊗ Nat ⊗ ∘ mul ⊗ n1 ∘ add ⊗ ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 d1 ⊗ ∘ add ⊗ ∘ mul ⊗ n1 ∘ mul ⊗ n1 d2 ∘ mul ⊗ n1 ∘ mul ⊗ n2 d1 ∘ mul_dist_r ⊗ n1 ⊗ ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 d1 ⊗ ∘ mul ⊗ n1 ∘ mul ⊗ n1 d2 ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ mul ⊗ n1 ∘ mul ⊗ n1 d2 ∘ mul ⊗ ∘ mul ⊗ n1 n2 d1 ⊗ ∘ add ⊗ ∘ mul ⊗ n1 ∘ mul ⊗ n1 d2 ∘ mul ⊗ n1 ∘ mul ⊗ n2 d1 ⊗ ∘ mul ⊗ n1 ∘ add ⊗ ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 d1 ⊗ e1 e2
-↑ harmonic_le_right ⊗ ∘ ⊗ n1 Nat ∘ ⊗ d1 Nat ∘ ⊗ n2 Nat ∘ ⊗ d2 Nat ∘ LE ⊗ ∘ mul ⊗ ∘ mul ⊗ n1 n2 d2 ∘ mul ⊗ n2 ∘ add ⊗ ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 d1 ∘ n1 ∘ d1 ∘ n2 ∘ d2 ∘ ⊗ e_mc ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ mul ⊗ t d2 ⊗ ∘ mul ⊗ n1 n2 ⊗ ∘ mul ⊗ n2 n1 ∘ mul_comm ⊗ n1 n2 ∘ ⊗ e_ma ∘ ToEEqTrans ⊗ Nat ⊗ ∘ mul ⊗ ∘ mul ⊗ n1 n2 d2 ⊗ ∘ mul ⊗ ∘ mul ⊗ n2 n1 d2 ⊗ ∘ mul ⊗ n2 ∘ mul ⊗ n1 d2 ⊗ e_mc ∘ mul_assoc ⊗ n2 ⊗ n1 d2 ∘ ⊗ e1 ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ ∘ mul ⊗ n2 ∘ mul ⊗ n2 d1 t ⊗ ∘ mul ⊗ ∘ mul ⊗ n1 n2 d2 ⊗ ∘ mul ⊗ n2 ∘ mul ⊗ n1 d2 e_ma ∘ ⊗ e2 ∘ add_comm ⊗ ∘ mul ⊗ n2 ∘ mul ⊗ n2 d1 ∘ mul ⊗ n2 ∘ mul ⊗ n1 d2 ∘ ⊗ e3 ∘ ToEEqSym ⊗ Nat ⊗ ∘ mul ⊗ n2 ∘ add ⊗ ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 d1 ⊗ ∘ add ⊗ ∘ mul ⊗ n2 ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 ∘ mul ⊗ n2 d1 ∘ mul_dist_r ⊗ n2 ⊗ ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 d1 ∘ ⊗ e12 ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ mul ⊗ n2 ∘ mul ⊗ n2 d1 ∘ mul ⊗ ∘ mul ⊗ n1 n2 d2 ⊗ ∘ add ⊗ ∘ mul ⊗ n2 ∘ mul ⊗ n2 d1 ∘ mul ⊗ n2 ∘ mul ⊗ n1 d2 ⊗ ∘ add ⊗ ∘ mul ⊗ n2 ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 ∘ mul ⊗ n2 d1 ⊗ e1 e2 ⊗ ∘ mul ⊗ n2 ∘ mul ⊗ n2 d1 ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ mul ⊗ n2 ∘ mul ⊗ n2 d1 ∘ mul ⊗ ∘ mul ⊗ n1 n2 d2 ⊗ ∘ add ⊗ ∘ mul ⊗ n2 ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 ∘ mul ⊗ n2 d1 ⊗ ∘ mul ⊗ n2 ∘ add ⊗ ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 d1 ⊗ e12 e3
+↑ ym_and_universal_rh_shared_hardness_theorem ⊗ ⊗ ⊗ YM_RH_Bridge_Certificates ⊗ ∘ ⊗ R ℕ ⊗ ⊗ R_next ℕ ∘ < ⊗ R R_next ⊗ ∘ ⊗ d_num ℕ ∘ ⊗ d_den ℕ ∘ ⊥ ∘ = ⊗ ℕ ⊗ d_num 0 ∘ ∘ ⊗ k ℕ ∘ ≤ ⊗ ∘ * ⊗ d_num ∘ ≻ k d_den ⊥ ⊤ ⊗ ∘ ⊗ f ∘ NCard_Omega NCard_Continuum ⊥ ∘ Surjective ⊗ ℕ ⊗ ∘ ℕ 𝔹 f ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ ⊗ P_ym ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ YMMassGapSystem P_ym ∘ SharedUniformContraction P_ym ⊗ ∘ ⊗ P_rh ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ UniversalRHSystem P_rh ∘ SharedUniformContraction P_rh ⊗ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ SharedUniformContraction P ∘ FixedEnvelopeContraction P ⊗ ∘ FixedEnvelopeContraction VanishingScale ⊗ ⊥ ∘ SharedUniformContraction VanishingScale ⊗ ⊥ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ FixedEnvelopeContraction P ∘ SharedUniformContraction P ⊗ ⊥ ∘ YMMassGapSystem VanishingScale ⊥ ∘ UniversalRHSystem VanishingScale ⊗ ym_rh_neighborhood_master_theorem ⊗ ym_mass_gap_requires_shared_contraction ⊗ universal_rh_requires_shared_contraction ⊗ shared_implies_fixed_envelope ⊗ vanishing_scale_satisfies_fixed_envelope ⊗ vanishing_scale_refutes_shared_contraction ⊗ fixed_envelope_strictly_weaker_than_shared ⊗ ym_mass_gap_impossible_on_vanishing_scale universal_rh_impossible_on_vanishing_scale
+↑ nat_mul_ne_zero ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊥ ∘ = ⊗ ℕ ⊗ a 0 ∘ ⊥ ∘ = ⊗ ℕ ⊗ b 0 ⊥ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ a b 0 ∘ a ∘ b ∘ ha ∘ hb ∘ hab ∘ ⊗ pa ∘ nat_ne_zero_has_pred ⊗ a ha ∘ ⊗ pb ∘ nat_ne_zero_has_pred ⊗ b hb ∘ ⊗ m ∘ π₁ pa ∘ ⊗ n ∘ π₁ pb ∘ ⊗ h1 ∘ eq_ind ⊗ ℕ ⊗ a ⊗ ∘ w ∘ _ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ w b 0 ⊗ hab ⊗ ∘ ≻ m ∘ π₂ pa ∘ ⊗ h2 ∘ eq_ind ⊗ ℕ ⊗ b ⊗ ∘ w ∘ _ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ ≻ m w 0 ⊗ h1 ⊗ ∘ ≻ n ∘ π₂ pb ∘ zero_ne_succ ⊗ ∘ + ⊗ n ∘ * ⊗ m ∘ ≻ n ∘ ToEEqSym ⊗ ℕ ⊗ ∘ ≻ ∘ + ⊗ n ∘ * ⊗ m ∘ ≻ n ⊗ 0 h2
+↑ MonotoneRatePred ⊗ ∘ ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ⊤ ∘ P ∘ ⊗ k ℕ ∘ ⊗ n1 ℕ ∘ ⊗ d1 ℕ ∘ ⊗ n2 ℕ ∘ ⊗ d2 ℕ ∘ ∘ ≤ ⊗ ∘ * ⊗ n2 d1 ∘ * ⊗ n1 d2 ∘ ∘ P ⊗ k ⊗ n1 d1 ∘ P ⊗ k ⊗ n2 d2
+↑ harmonic_le_left ⊗ ∘ ⊗ n1 ℕ ∘ ⊗ d1 ℕ ∘ ⊗ n2 ℕ ∘ ⊗ d2 ℕ ∘ ≤ ⊗ ∘ * ⊗ ∘ * ⊗ n1 n2 d1 ∘ * ⊗ n1 ∘ + ⊗ ∘ * ⊗ n1 d2 ∘ * ⊗ n2 d1 ∘ n1 ∘ d1 ∘ n2 ∘ d2 ∘ ⊗ e1 ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ + ⊗ ∘ * ⊗ n1 ∘ * ⊗ n1 d2 t ⊗ ∘ * ⊗ ∘ * ⊗ n1 n2 d1 ⊗ ∘ * ⊗ n1 ∘ * ⊗ n2 d1 ∘ mul_assoc ⊗ n1 ⊗ n2 d1 ∘ ⊗ e2 ∘ ToEEqSym ⊗ ℕ ⊗ ∘ * ⊗ n1 ∘ + ⊗ ∘ * ⊗ n1 d2 ∘ * ⊗ n2 d1 ⊗ ∘ + ⊗ ∘ * ⊗ n1 ∘ * ⊗ n1 d2 ∘ * ⊗ n1 ∘ * ⊗ n2 d1 ∘ mul_dist_r ⊗ n1 ⊗ ∘ * ⊗ n1 d2 ∘ * ⊗ n2 d1 ⊗ ∘ * ⊗ n1 ∘ * ⊗ n1 d2 ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ * ⊗ n1 ∘ * ⊗ n1 d2 ∘ * ⊗ ∘ * ⊗ n1 n2 d1 ⊗ ∘ + ⊗ ∘ * ⊗ n1 ∘ * ⊗ n1 d2 ∘ * ⊗ n1 ∘ * ⊗ n2 d1 ⊗ ∘ * ⊗ n1 ∘ + ⊗ ∘ * ⊗ n1 d2 ∘ * ⊗ n2 d1 ⊗ e1 e2
+↑ harmonic_le_right ⊗ ∘ ⊗ n1 ℕ ∘ ⊗ d1 ℕ ∘ ⊗ n2 ℕ ∘ ⊗ d2 ℕ ∘ ≤ ⊗ ∘ * ⊗ ∘ * ⊗ n1 n2 d2 ∘ * ⊗ n2 ∘ + ⊗ ∘ * ⊗ n1 d2 ∘ * ⊗ n2 d1 ∘ n1 ∘ d1 ∘ n2 ∘ d2 ∘ ⊗ e_mc ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ * ⊗ t d2 ⊗ ∘ * ⊗ n1 n2 ⊗ ∘ * ⊗ n2 n1 ∘ mul_comm ⊗ n1 n2 ∘ ⊗ e_ma ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ n1 n2 d2 ⊗ ∘ * ⊗ ∘ * ⊗ n2 n1 d2 ⊗ ∘ * ⊗ n2 ∘ * ⊗ n1 d2 ⊗ e_mc ∘ mul_assoc ⊗ n2 ⊗ n1 d2 ∘ ⊗ e1 ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ + ⊗ ∘ * ⊗ n2 ∘ * ⊗ n2 d1 t ⊗ ∘ * ⊗ ∘ * ⊗ n1 n2 d2 ⊗ ∘ * ⊗ n2 ∘ * ⊗ n1 d2 e_ma ∘ ⊗ e2 ∘ add_comm ⊗ ∘ * ⊗ n2 ∘ * ⊗ n2 d1 ∘ * ⊗ n2 ∘ * ⊗ n1 d2 ∘ ⊗ e3 ∘ ToEEqSym ⊗ ℕ ⊗ ∘ * ⊗ n2 ∘ + ⊗ ∘ * ⊗ n1 d2 ∘ * ⊗ n2 d1 ⊗ ∘ + ⊗ ∘ * ⊗ n2 ∘ * ⊗ n1 d2 ∘ * ⊗ n2 ∘ * ⊗ n2 d1 ∘ mul_dist_r ⊗ n2 ⊗ ∘ * ⊗ n1 d2 ∘ * ⊗ n2 d1 ∘ ⊗ e12 ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ * ⊗ n2 ∘ * ⊗ n2 d1 ∘ * ⊗ ∘ * ⊗ n1 n2 d2 ⊗ ∘ + ⊗ ∘ * ⊗ n2 ∘ * ⊗ n2 d1 ∘ * ⊗ n2 ∘ * ⊗ n1 d2 ⊗ ∘ + ⊗ ∘ * ⊗ n2 ∘ * ⊗ n1 d2 ∘ * ⊗ n2 ∘ * ⊗ n2 d1 ⊗ e1 e2 ⊗ ∘ * ⊗ n2 ∘ * ⊗ n2 d1 ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ * ⊗ n2 ∘ * ⊗ n2 d1 ∘ * ⊗ ∘ * ⊗ n1 n2 d2 ⊗ ∘ + ⊗ ∘ * ⊗ n2 ∘ * ⊗ n1 d2 ∘ * ⊗ n2 ∘ * ⊗ n2 d1 ⊗ ∘ * ⊗ n2 ∘ + ⊗ ∘ * ⊗ n1 d2 ∘ * ⊗ n2 d1 ⊗ e12 e3
 ↑ universal_gap_tensor_closure_k_1 ∘ k ∘ n ∘ d ⊗ ∘ P ⊗ k ⊗ n d ∘ Q ⊗ k ⊗ n d
-↑ universal_gap_tensor_closure ⊗ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ⊗ Q ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ MonotoneRatePred P ∘ ∘ MonotoneRatePred Q ∘ ∘ SharedUniformContraction P ∘ ∘ SharedUniformContraction Q ∘ SharedUniformContraction universal_gap_tensor_closure_k_1 ∘ P ∘ Q ∘ hP ∘ hQ ∘ shP ∘ shQ ∘ ⊗ n1 ∘ fst shP ∘ ⊗ d1 ∘ fst ∘ snd shP ∘ ⊗ hnz1 ∘ fst ∘ snd ∘ snd shP ∘ ⊗ hp ∘ snd ∘ snd ∘ snd shP ∘ ⊗ n2 ∘ fst shQ ∘ ⊗ d2 ∘ fst ∘ snd shQ ∘ ⊗ hnz2 ∘ fst ∘ snd ∘ snd shQ ∘ ⊗ hq ∘ snd ∘ snd ∘ snd shQ ∘ ⊗ nt ∘ mul ⊗ n1 n2 ∘ ⊗ dt ∘ add ⊗ ∘ mul ⊗ n1 d2 ∘ mul ⊗ n2 d1 ⊗ nt ⊗ dt ⊗ ∘ nat_mul_ne_zero ⊗ n1 ⊗ n2 ⊗ hnz1 hnz2 ∘ k ⊗ ∘ hP ⊗ k ⊗ n1 ⊗ d1 ⊗ nt ⊗ dt ⊗ ∘ harmonic_le_left ⊗ n1 ⊗ d1 ⊗ n2 d2 ∘ hp k ∘ hQ ⊗ k ⊗ n2 ⊗ d2 ⊗ nt ⊗ dt ⊗ ∘ harmonic_le_right ⊗ n1 ⊗ d1 ⊗ n2 d2 ∘ hq k
+↑ universal_gap_tensor_closure ⊗ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ⊗ Q ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ MonotoneRatePred P ∘ ∘ MonotoneRatePred Q ∘ ∘ SharedUniformContraction P ∘ ∘ SharedUniformContraction Q ∘ SharedUniformContraction universal_gap_tensor_closure_k_1 ∘ P ∘ Q ∘ hP ∘ hQ ∘ shP ∘ shQ ∘ ⊗ n1 ∘ π₁ shP ∘ ⊗ d1 ∘ π₁ ∘ π₂ shP ∘ ⊗ hnz1 ∘ π₁ ∘ π₂ ∘ π₂ shP ∘ ⊗ hp ∘ π₂ ∘ π₂ ∘ π₂ shP ∘ ⊗ n2 ∘ π₁ shQ ∘ ⊗ d2 ∘ π₁ ∘ π₂ shQ ∘ ⊗ hnz2 ∘ π₁ ∘ π₂ ∘ π₂ shQ ∘ ⊗ hq ∘ π₂ ∘ π₂ ∘ π₂ shQ ∘ ⊗ nt ∘ * ⊗ n1 n2 ∘ ⊗ dt ∘ + ⊗ ∘ * ⊗ n1 d2 ∘ * ⊗ n2 d1 ⊗ nt ⊗ dt ⊗ ∘ nat_mul_ne_zero ⊗ n1 ⊗ n2 ⊗ hnz1 hnz2 ∘ k ⊗ ∘ hP ⊗ k ⊗ n1 ⊗ d1 ⊗ nt ⊗ dt ⊗ ∘ harmonic_le_left ⊗ n1 ⊗ d1 ⊗ n2 d2 ∘ hp k ∘ hQ ⊗ k ⊗ n2 ⊗ d2 ⊗ nt ⊗ dt ⊗ ∘ harmonic_le_right ⊗ n1 ⊗ d1 ⊗ n2 d2 ∘ hq k
 ↑ universal_gap_composition_pullback_k_1 ∘ k ∘ n ∘ d ∘ P ⊗ ∘ f k ⊗ n d
-↑ universal_gap_composition_pullback ⊗ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ⊗ f ∘ Nat Nat ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_composition_pullback_k_1 ∘ P ∘ f ∘ sh ⊗ ∘ fst sh ⊗ ∘ fst ∘ snd sh ⊗ ∘ fst ∘ snd ∘ snd sh ∘ k ∘ ∘ snd ∘ snd ∘ snd sh ∘ f k
-↑ universal_gap_rg_shift_invariant_k_1 ∘ k ∘ n ∘ d ∘ P ⊗ ∘ add ⊗ k s ⊗ n d
-↑ universal_gap_rg_shift_invariant ⊗ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ⊗ s Nat ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_rg_shift_invariant_k_1 ∘ P ∘ s ∘ sh ∘ universal_gap_composition_pullback ⊗ P ⊗ ∘ k ∘ add ⊗ k s sh
-↑ universal_gap_rg_dilation_invariant_k_1 ∘ k ∘ n ∘ d ∘ P ⊗ ∘ mul ⊗ b k ⊗ n d
-↑ universal_gap_rg_dilation_invariant ⊗ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ⊗ b Nat ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_rg_dilation_invariant_k_1 ∘ P ∘ b ∘ sh ∘ universal_gap_composition_pullback ⊗ P ⊗ ∘ k ∘ mul ⊗ b k sh
-↑ universal_proof_characteristics_theorem ⊗ ⊗ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ⊗ Q ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ MonotoneRatePred P ∘ ∘ MonotoneRatePred Q ∘ ∘ SharedUniformContraction P ∘ ∘ SharedUniformContraction Q ∘ SharedUniformContraction universal_gap_tensor_closure_k_1 ⊗ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ⊗ s Nat ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_rg_shift_invariant_k_1 ⊗ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ⊗ b Nat ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_rg_dilation_invariant_k_1 ⊗ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ⊗ f ∘ Nat Nat ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_composition_pullback_k_1 ⊗ ∘ ⊗ X1 ∘ NAlg u_0 ∘ ⊗ Y1 ∘ NAlg u_0 ∘ ⊗ X2 ∘ NAlg u_0 ∘ ⊗ Y2 ∘ NAlg u_0 ∘ ⊗ Z ∘ NAlg u_0 ∘ ∘ ∘ NHom u_0 ⊗ X1 Y1 ∘ ∘ ∘ NHom u_0 ⊗ X2 Y2 ∘ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ Y1 Y2 Z ∘ ∘ ∘ NDN u_0 ∘ ∘ NPos u_0 ∘ ∘ NTensor u_0 ⊗ X1 X2 ⊗ ⊥ ∘ ∘ NNeg u_0 Z ⊗ ∘ ∘ ∘ ∘ NDN u_0 ∘ ∘ NPos u_0 Z ∘ ∘ NPos u_0 Z ∘ ∘ NPos u_0 Z ⊗ ∘ ∘ NHom u_1 ⊗ ∘ ∘ NLift u_0 ∘ ∘ NTensor u_0 ⊗ X1 X2 ∘ ∘ NLift u_0 Z ∘ Eq ⊗ ∘ NAlg u_1 ⊗ ∘ ∘ NLift u_0 ∘ ∘ NDual u_0 Z ∘ ∘ NDual u_1 ∘ ∘ NLift u_0 Z ⊥ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ FixedEnvelopeContraction P ∘ SharedUniformContraction P ⊗ universal_gap_tensor_closure ⊗ universal_gap_rg_shift_invariant ⊗ universal_gap_rg_dilation_invariant ⊗ universal_gap_composition_pullback ⊗ ∘ SharedContractionBridge u_0 fixed_envelope_strictly_weaker_than_shared
+↑ universal_gap_composition_pullback ⊗ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ⊗ f ∘ ℕ ℕ ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_composition_pullback_k_1 ∘ P ∘ f ∘ sh ⊗ ∘ π₁ sh ⊗ ∘ π₁ ∘ π₂ sh ⊗ ∘ π₁ ∘ π₂ ∘ π₂ sh ∘ k ∘ ∘ π₂ ∘ π₂ ∘ π₂ sh ∘ f k
+↑ universal_gap_rg_shift_invariant_k_1 ∘ k ∘ n ∘ d ∘ P ⊗ ∘ + ⊗ k s ⊗ n d
+↑ universal_gap_rg_shift_invariant ⊗ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ⊗ s ℕ ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_rg_shift_invariant_k_1 ∘ P ∘ s ∘ sh ∘ universal_gap_composition_pullback ⊗ P ⊗ ∘ k ∘ + ⊗ k s sh
+↑ universal_gap_rg_dilation_invariant_k_1 ∘ k ∘ n ∘ d ∘ P ⊗ ∘ * ⊗ b k ⊗ n d
+↑ universal_gap_rg_dilation_invariant ⊗ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ⊗ b ℕ ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_rg_dilation_invariant_k_1 ∘ P ∘ b ∘ sh ∘ universal_gap_composition_pullback ⊗ P ⊗ ∘ k ∘ * ⊗ b k sh
+↑ universal_proof_characteristics_theorem ⊗ ⊗ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ⊗ Q ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ MonotoneRatePred P ∘ ∘ MonotoneRatePred Q ∘ ∘ SharedUniformContraction P ∘ ∘ SharedUniformContraction Q ∘ SharedUniformContraction universal_gap_tensor_closure_k_1 ⊗ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ⊗ s ℕ ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_rg_shift_invariant_k_1 ⊗ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ⊗ b ℕ ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_rg_dilation_invariant_k_1 ⊗ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ⊗ f ∘ ℕ ℕ ∘ ∘ SharedUniformContraction P ∘ SharedUniformContraction universal_gap_composition_pullback_k_1 ⊗ ∘ ⊗ X1 ∘ NAlg u_0 ∘ ⊗ Y1 ∘ NAlg u_0 ∘ ⊗ X2 ∘ NAlg u_0 ∘ ⊗ Y2 ∘ NAlg u_0 ∘ ⊗ Z ∘ NAlg u_0 ∘ ∘ ∘ NHom u_0 ⊗ X1 Y1 ∘ ∘ ∘ NHom u_0 ⊗ X2 Y2 ∘ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ Y1 Y2 Z ∘ ∘ ∘ NDN u_0 ∘ ∘ NPos u_0 ∘ ∘ NTensor u_0 ⊗ X1 X2 ⊗ ⊥ ∘ ∘ NNeg u_0 Z ⊗ ∘ ∘ ∘ ∘ NDN u_0 ∘ ∘ NPos u_0 Z ∘ ∘ NPos u_0 Z ∘ ∘ NPos u_0 Z ⊗ ∘ ∘ NHom u_1 ⊗ ∘ ∘ NLift u_0 ∘ ∘ NTensor u_0 ⊗ X1 X2 ∘ ∘ NLift u_0 Z ∘ = ⊗ ∘ NAlg u_1 ⊗ ∘ ∘ NLift u_0 ∘ ∘ NDual u_0 Z ∘ ∘ NDual u_1 ∘ ∘ NLift u_0 Z ⊥ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ FixedEnvelopeContraction P ∘ SharedUniformContraction P ⊗ universal_gap_tensor_closure ⊗ universal_gap_rg_shift_invariant ⊗ universal_gap_rg_dilation_invariant ⊗ universal_gap_composition_pullback ⊗ ∘ SharedContractionBridge u_0 fixed_envelope_strictly_weaker_than_shared
 ↑ forged_ym_rh_obligations_blocked ⊥ ⊗ YM_RH_Open_Neighborhood_Obligations ⊤
-↑ fixed_envelope_to_shared_lift_blocked ⊥ ⊗ ∘ ⊗ P ∘ Nat ∘ Nat ∘ Nat ⊤ ∘ ∘ FixedEnvelopeContraction P ∘ SharedUniformContraction P ∘ P ∘ f ⊤
+↑ fixed_envelope_to_shared_lift_blocked ⊥ ⊗ ∘ ⊗ P ∘ ℕ ∘ ℕ ∘ ℕ ⊤ ∘ ∘ FixedEnvelopeContraction P ∘ SharedUniformContraction P ∘ P ∘ f ⊤
 ↑ ncard_univ_drop_u0_blocked ⊥ ⊗ ⊤ ∘ NCard_Univ u_0
 ↑ ym_rh_girard_univ_collapse_blocked ⊥ ⊗ ∘ U u ∘ U u
 ↑ ym_rh_lob_stage12_blocked ⊥ ∘ ym_rh_neighborhood_master_theorem YM_RH_Universal_Neighborhood

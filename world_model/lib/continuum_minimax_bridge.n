@@ -57,86 +57,86 @@
 ↑ q ℋ
 ↑ u PureHQ
 ↑ v PureHQ
-↑ w_q ∘ re q
-↑ i_sq ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ ∘ qx q 2 ∘ pow ⊗ ∘ qy q 2 ∘ pow ⊗ ∘ qz q 2
-↑ r_sq ∘ norm_sq q
-↑ c_eig ∘ sub ⊗ ∘ pow ⊗ w_q 2 ∘ mul ⊗ ∘ div ⊗ 1 3 i_sq
-↑ g_num ∘ sub ⊗ r_sq c_eig
-↑ re_q2 ∘ re ∘ mul ⊗ q q
-↑ im_q2s ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ ∘ qx ∘ mul ⊗ q q 2 ∘ pow ⊗ ∘ qy ∘ mul ⊗ q q 2 ∘ pow ⊗ ∘ qz ∘ mul ⊗ q q 2
-↑ mb_master_gap_4r_minus_4w2_exact ∘ eq ⊗ ∘ mul ⊗ 3 g_num ∘ sub ⊗ ∘ mul ⊗ 4 r_sq ∘ pow ⊗ ∘ mul ⊗ 2 w_q 2
-↑ mb_master_gap_4i_exact ∘ eq ⊗ ∘ mul ⊗ 3 g_num ∘ mul ⊗ 4 i_sq
-↑ mb_master_gap_nonneg_sos ∘ ge ⊗ ∘ mul ⊗ 3 g_num 0
-↑ mb_linear_chu_compass_exact ∘ eq ⊗ ∘ mul ⊗ 2 re_q2 ∘ sub ⊗ ∘ mul ⊗ 3 c_eig r_sq
-↑ mb_linear_chu_gnum_exact ∘ eq ⊗ ∘ mul ⊗ 2 re_q2 ∘ sub ⊗ ∘ mul ⊗ 2 r_sq ∘ mul ⊗ 3 g_num
-↑ mb_4way_koide_eq_minimax_exact ∘ eq ⊗ ∘ pow ⊗ re_q2 2 ∘ sub ⊗ ∘ mul ⊗ 2 ∘ add ⊗ ∘ pow ⊗ w_q 4 ∘ pow ⊗ i_sq 2 ∘ pow ⊗ r_sq 2
-↑ mb_4way_koide_eq_2w2_r_exact ∘ eq ⊗ ∘ pow ⊗ re_q2 2 ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 ∘ pow ⊗ w_q 2 r_sq 2
-↑ mb_4way_koide_eq_g_9_4_exact ∘ eq ⊗ ∘ pow ⊗ re_q2 2 ∘ mul ⊗ ∘ div ⊗ 1 4 ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 g_num ∘ mul ⊗ 2 r_sq 2
-↑ mb_4way_potential_nonneg_sos ∘ ge ⊗ ∘ pow ⊗ re_q2 2 0
-↑ mb_selfdual_re_q2_exact ∘ eq ⊗ re_q2 ∘ sub ⊗ ∘ pow ⊗ w_q 2 i_sq
-↑ mb_selfdual_g_2_3_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 g_num ∘ mul ⊗ 2 r_sq ∘ mul ⊗ ∘ neg 2 ∘ sub ⊗ ∘ pow ⊗ w_q 2 i_sq
-↑ mb_selfdual_ceig_1_3_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 c_eig r_sq ∘ mul ⊗ 2 ∘ sub ⊗ ∘ pow ⊗ w_q 2 i_sq
-↑ mb_pythag_ramanujan_comp_exact ∘ eq ⊗ ∘ add ⊗ ∘ pow ⊗ re_q2 2 ∘ mul ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ w_q 2 g_num ∘ pow ⊗ r_sq 2
-↑ mb_ramanujan_trace_imq2_exact ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ w_q 2 g_num im_q2s
-↑ mb_ramanujan_trace_4r_exact ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ w_q 2 g_num ∘ mul ⊗ ∘ pow ⊗ w_q 2 ∘ sub ⊗ ∘ mul ⊗ 4 r_sq ∘ pow ⊗ ∘ mul ⊗ 2 w_q 2
-↑ mb_ramanujan_trace_nonneg_sos ∘ ge ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ w_q 2 g_num 0
-↑ uv_prod ∘ mul ⊗ u v
-↑ comm_uv ∘ sub ⊗ ∘ mul ⊗ u v ∘ mul ⊗ v u
-↑ udotv ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx u ∘ qx v ∘ mul ⊗ ∘ qy u ∘ qy v ∘ mul ⊗ ∘ qz u ∘ qz v
-↑ mb_ym_comm_koide_exact ∘ eq ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ ∘ re ∘ mul ⊗ uv_prod uv_prod 2 ∘ pow ⊗ ∘ sub ⊗ ∘ norm_sq comm_uv ∘ mul ⊗ ∘ mul ⊗ 2 ∘ norm_sq u ∘ norm_sq v 2
-↑ mb_ym_comm_koide_sos ∘ ge ⊗ ∘ pow ⊗ ∘ sub ⊗ ∘ norm_sq comm_uv ∘ mul ⊗ ∘ mul ⊗ 2 ∘ norm_sq u ∘ norm_sq v 2 0
-↑ mb_ym_comm_pythag_exact ∘ eq ⊗ ∘ add ⊗ ∘ pow ⊗ ∘ re ∘ mul ⊗ uv_prod uv_prod 2 ∘ mul ⊗ ∘ pow ⊗ udotv 2 ∘ norm_sq comm_uv ∘ mul ⊗ ∘ pow ⊗ ∘ norm_sq u 2 ∘ pow ⊗ ∘ norm_sq v 2
-↑ sig_s ∘ re q
+↑ w_q ∘ ℜ q
+↑ i_sq ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ qx q 2 ∘ ^ ⊗ ∘ qy q 2 ∘ ^ ⊗ ∘ qz q 2
+↑ r_sq ∘ ‖ q
+↑ c_eig ∘ - ⊗ ∘ ^ ⊗ w_q 2 ∘ * ⊗ ∘ / ⊗ 1 3 i_sq
+↑ g_num ∘ - ⊗ r_sq c_eig
+↑ re_q2 ∘ ℜ ∘ * ⊗ q q
+↑ im_q2s ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ qx ∘ * ⊗ q q 2 ∘ ^ ⊗ ∘ qy ∘ * ⊗ q q 2 ∘ ^ ⊗ ∘ qz ∘ * ⊗ q q 2
+↑ mb_master_gap_4r_minus_4w2_exact ∘ = ⊗ ∘ * ⊗ 3 g_num ∘ - ⊗ ∘ * ⊗ 4 r_sq ∘ ^ ⊗ ∘ * ⊗ 2 w_q 2
+↑ mb_master_gap_4i_exact ∘ = ⊗ ∘ * ⊗ 3 g_num ∘ * ⊗ 4 i_sq
+↑ mb_master_gap_nonneg_sos ∘ ≥ ⊗ ∘ * ⊗ 3 g_num 0
+↑ mb_linear_chu_compass_exact ∘ = ⊗ ∘ * ⊗ 2 re_q2 ∘ - ⊗ ∘ * ⊗ 3 c_eig r_sq
+↑ mb_linear_chu_gnum_exact ∘ = ⊗ ∘ * ⊗ 2 re_q2 ∘ - ⊗ ∘ * ⊗ 2 r_sq ∘ * ⊗ 3 g_num
+↑ mb_4way_koide_eq_minimax_exact ∘ = ⊗ ∘ ^ ⊗ re_q2 2 ∘ - ⊗ ∘ * ⊗ 2 ∘ + ⊗ ∘ ^ ⊗ w_q 4 ∘ ^ ⊗ i_sq 2 ∘ ^ ⊗ r_sq 2
+↑ mb_4way_koide_eq_2w2_r_exact ∘ = ⊗ ∘ ^ ⊗ re_q2 2 ∘ ^ ⊗ ∘ - ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ w_q 2 r_sq 2
+↑ mb_4way_koide_eq_g_9_4_exact ∘ = ⊗ ∘ ^ ⊗ re_q2 2 ∘ * ⊗ ∘ / ⊗ 1 4 ∘ ^ ⊗ ∘ - ⊗ ∘ * ⊗ 3 g_num ∘ * ⊗ 2 r_sq 2
+↑ mb_4way_potential_nonneg_sos ∘ ≥ ⊗ ∘ ^ ⊗ re_q2 2 0
+↑ mb_selfdual_re_q2_exact ∘ = ⊗ re_q2 ∘ - ⊗ ∘ ^ ⊗ w_q 2 i_sq
+↑ mb_selfdual_g_2_3_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 3 g_num ∘ * ⊗ 2 r_sq ∘ * ⊗ ∘ − 2 ∘ - ⊗ ∘ ^ ⊗ w_q 2 i_sq
+↑ mb_selfdual_ceig_1_3_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 3 c_eig r_sq ∘ * ⊗ 2 ∘ - ⊗ ∘ ^ ⊗ w_q 2 i_sq
+↑ mb_pythag_ramanujan_comp_exact ∘ = ⊗ ∘ + ⊗ ∘ ^ ⊗ re_q2 2 ∘ * ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ w_q 2 g_num ∘ ^ ⊗ r_sq 2
+↑ mb_ramanujan_trace_imq2_exact ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ w_q 2 g_num im_q2s
+↑ mb_ramanujan_trace_4r_exact ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ w_q 2 g_num ∘ * ⊗ ∘ ^ ⊗ w_q 2 ∘ - ⊗ ∘ * ⊗ 4 r_sq ∘ ^ ⊗ ∘ * ⊗ 2 w_q 2
+↑ mb_ramanujan_trace_nonneg_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ w_q 2 g_num 0
+↑ uv_prod ∘ * ⊗ u v
+↑ comm_uv ∘ - ⊗ ∘ * ⊗ u v ∘ * ⊗ v u
+↑ udotv ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx u ∘ qx v ∘ * ⊗ ∘ qy u ∘ qy v ∘ * ⊗ ∘ qz u ∘ qz v
+↑ mb_ym_comm_koide_exact ∘ = ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ ∘ ℜ ∘ * ⊗ uv_prod uv_prod 2 ∘ ^ ⊗ ∘ - ⊗ ∘ ‖ comm_uv ∘ * ⊗ ∘ * ⊗ 2 ∘ ‖ u ∘ ‖ v 2
+↑ mb_ym_comm_koide_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ ‖ comm_uv ∘ * ⊗ ∘ * ⊗ 2 ∘ ‖ u ∘ ‖ v 2 0
+↑ mb_ym_comm_pythag_exact ∘ = ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ ∘ * ⊗ uv_prod uv_prod 2 ∘ * ⊗ ∘ ^ ⊗ udotv 2 ∘ ‖ comm_uv ∘ * ⊗ ∘ ^ ⊗ ∘ ‖ u 2 ∘ ^ ⊗ ∘ ‖ v 2
+↑ sig_s ∘ ℜ q
 ↑ p_u ∘ qx q
-↑ del_p ∘ add ⊗ ∘ pow ⊗ ∘ qy q 2 ∘ div ⊗ 1 100
+↑ del_p ∘ + ⊗ ∘ ^ ⊗ ∘ qy q 2 ∘ / ⊗ 1 100
 ↑ r_li ∘ qz q
-↑ mb_chu_involution_4sig_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 ∘ add ⊗ ∘ pow ⊗ sig_s 2 ∘ pow ⊗ ∘ sub ⊗ 1 sig_s 2 1 ∘ mul ⊗ 4 ∘ pow ⊗ ∘ sub ⊗ sig_s ∘ div ⊗ 1 2 2
-↑ mb_chu_involution_diff_exact ∘ eq ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ ∘ sub ⊗ sig_s ∘ div ⊗ 1 2 2 ∘ pow ⊗ ∘ sub ⊗ sig_s ∘ sub ⊗ 1 sig_s 2
-↑ mb_chu_involution_sym_exact ∘ eq ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ ∘ sub ⊗ ∘ sub ⊗ 1 sig_s ∘ div ⊗ 1 2 2 ∘ mul ⊗ 4 ∘ pow ⊗ ∘ sub ⊗ sig_s ∘ div ⊗ 1 2 2
-↑ mb_chu_involution_nonneg_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 ∘ add ⊗ ∘ pow ⊗ sig_s 2 ∘ pow ⊗ ∘ sub ⊗ 1 sig_s 2 1 0
-↑ mb_online_unit_ceiling_exact ∘ eq ⊗ ∘ sub ⊗ 1 ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 p_u 1 2 ∘ mul ⊗ ∘ mul ⊗ 4 p_u ∘ sub ⊗ 1 p_u
-↑ mb_online_s3_ceiling_sos ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ r_sq 2 ∘ pow ⊗ re_q2 2 0
-↑ mb_offline_satake_breakout_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 ∘ add ⊗ 1 del_p 1 2 1 ∘ mul ⊗ ∘ mul ⊗ 4 del_p ∘ add ⊗ 1 del_p
-↑ mb_offline_satake_breakout_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 ∘ add ⊗ 1 del_p 1 2 1 ∘ div ⊗ 1 100 0
-↑ mb_s3_forbids_rogue_satake_a2_gt_4r ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ mul ⊗ 2 w_q 2 ∘ mul ⊗ 4 r_sq 1 0
-↑ mb_li_sym_breakout_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ add ⊗ ∘ pow ⊗ r_li 2 1 2 ∘ mul ⊗ 4 ∘ pow ⊗ r_li 2 ∘ pow ⊗ ∘ sub ⊗ ∘ pow ⊗ r_li 2 1 2
-↑ mb_li_sym_breakout_sos ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ add ⊗ ∘ pow ⊗ r_li 2 1 2 ∘ mul ⊗ 4 ∘ pow ⊗ r_li 2 0
-↑ xc_sd ∘ re q
+↑ mb_chu_involution_4sig_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 2 ∘ + ⊗ ∘ ^ ⊗ sig_s 2 ∘ ^ ⊗ ∘ - ⊗ 1 sig_s 2 1 ∘ * ⊗ 4 ∘ ^ ⊗ ∘ - ⊗ sig_s ∘ / ⊗ 1 2 2
+↑ mb_chu_involution_diff_exact ∘ = ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ ∘ - ⊗ sig_s ∘ / ⊗ 1 2 2 ∘ ^ ⊗ ∘ - ⊗ sig_s ∘ - ⊗ 1 sig_s 2
+↑ mb_chu_involution_sym_exact ∘ = ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ ∘ - ⊗ ∘ - ⊗ 1 sig_s ∘ / ⊗ 1 2 2 ∘ * ⊗ 4 ∘ ^ ⊗ ∘ - ⊗ sig_s ∘ / ⊗ 1 2 2
+↑ mb_chu_involution_nonneg_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 2 ∘ + ⊗ ∘ ^ ⊗ sig_s 2 ∘ ^ ⊗ ∘ - ⊗ 1 sig_s 2 1 0
+↑ mb_online_unit_ceiling_exact ∘ = ⊗ ∘ - ⊗ 1 ∘ ^ ⊗ ∘ - ⊗ ∘ * ⊗ 2 p_u 1 2 ∘ * ⊗ ∘ * ⊗ 4 p_u ∘ - ⊗ 1 p_u
+↑ mb_online_s3_ceiling_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ r_sq 2 ∘ ^ ⊗ re_q2 2 0
+↑ mb_offline_satake_breakout_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ * ⊗ 2 ∘ + ⊗ 1 del_p 1 2 1 ∘ * ⊗ ∘ * ⊗ 4 del_p ∘ + ⊗ 1 del_p
+↑ mb_offline_satake_breakout_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ * ⊗ 2 ∘ + ⊗ 1 del_p 1 2 1 ∘ / ⊗ 1 100 0
+↑ mb_s3_forbids_rogue_satake_a2_gt_4r ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ * ⊗ 2 w_q 2 ∘ * ⊗ 4 r_sq 1 0
+↑ mb_li_sym_breakout_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ ^ ⊗ r_li 2 1 2 ∘ * ⊗ 4 ∘ ^ ⊗ r_li 2 ∘ ^ ⊗ ∘ - ⊗ ∘ ^ ⊗ r_li 2 1 2
+↑ mb_li_sym_breakout_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ ^ ⊗ r_li 2 1 2 ∘ * ⊗ 4 ∘ ^ ⊗ r_li 2 0
+↑ xc_sd ∘ ℜ q
 ↑ u1_sd ∘ qx q
 ↑ u1p_sd ∘ qy q
-↑ g_sd_num ∘ mul ⊗ 4 u1_sd
-↑ p_sd_num ∘ sub ⊗ xc_sd ∘ mul ⊗ ∘ div ⊗ 3 4 g_sd_num
-↑ mb_sd_linear_bridge_p_exact ∘ eq ⊗ p_sd_num ∘ sub ⊗ xc_sd ∘ mul ⊗ 3 u1_sd
-↑ mb_sd_linear_bridge_req2_exact ∘ eq ⊗ ∘ sub ⊗ xc_sd ∘ mul ⊗ ∘ div ⊗ 3 2 g_sd_num ∘ sub ⊗ xc_sd ∘ mul ⊗ 6 u1_sd
-↑ mb_sd_fd_eq_riccati_ode_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ xc_sd u1p_sd ∘ sub ⊗ p_sd_num ∘ mul ⊗ xc_sd ∘ pow ⊗ u1_sd 2 ∘ add ⊗ ∘ mul ⊗ xc_sd ∘ sub ⊗ ∘ add ⊗ u1p_sd ∘ pow ⊗ u1_sd 2 1 ∘ mul ⊗ 3 u1_sd
-↑ g2_rc ∘ re q
-↑ u1_rc ∘ add ⊗ ∘ sub ⊗ 1 ∘ div ⊗ g2_rc 16 ∘ div ⊗ ∘ pow ⊗ g2_rc 2 1536
-↑ u1p_rc ∘ mul ⊗ ∘ div ⊗ ∘ pow ⊗ g2_rc 2 24 ∘ sub ⊗ ∘ div ⊗ 1 16 ∘ div ⊗ g2_rc 768
-↑ mb_riccati_x24_g4_exact_cancel ∘ eq ⊗ ∘ add ⊗ ∘ mul ⊗ 24 ∘ sub ⊗ ∘ add ⊗ u1p_rc ∘ pow ⊗ u1_rc 2 1 ∘ mul ⊗ ∘ mul ⊗ 3 g2_rc u1_rc ∘ add ⊗ ∘ mul ⊗ ∘ neg ∘ div ⊗ 1 768 ∘ pow ⊗ g2_rc 3 ∘ mul ⊗ ∘ div ⊗ 1 98304 ∘ pow ⊗ g2_rc 4
-↑ mb_crossover_p_half_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 p_sd_num xc_sd ∘ sub ⊗ xc_sd ∘ mul ⊗ 6 u1_sd
-↑ mb_crossover_g_2_3_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 g_sd_num ∘ mul ⊗ 2 xc_sd ∘ mul ⊗ ∘ neg 2 ∘ sub ⊗ xc_sd ∘ mul ⊗ 6 u1_sd
-↑ mb_ir_haar_vs_uv_bracket_exact ∘ eq ⊗ ∘ mul ⊗ ∘ neg ∘ div ⊗ 1 2 1 ∘ neg ∘ div ⊗ 1 2
-↑ mb_2t_min_exploit_quarter_exact ∘ eq ⊗ ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 ∘ div ⊗ 1 4 1 2 ∘ div ⊗ 1 4
-↑ mb_2t_cannot_hit_selfdual ⊥ ∘ ge ⊗ ∘ neg ∘ div ⊗ 1 4 0
-↑ t2i_sq ∘ pow ⊗ ∘ re q 2
-↑ e2i_lo ∘ sub ⊗ ∘ div ⊗ 9 100 t2i_sq
-↑ mb_2i_poly_exceeds_9_100_exact ∘ eq ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ 16 ∘ pow ⊗ e2i_lo 2 ∘ mul ⊗ 12 e2i_lo 1 ∘ add ⊗ ∘ add ⊗ ∘ div ⊗ 496 10000 ∘ mul ⊗ ∘ div ⊗ 912 100 t2i_sq ∘ mul ⊗ 16 ∘ pow ⊗ t2i_sq 2
-↑ mb_2i_poly_exceeds_9_100_sos ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ 16 ∘ pow ⊗ e2i_lo 2 ∘ mul ⊗ 12 e2i_lo 1 ∘ div ⊗ 496 10000 0
-↑ mb_2i_cannot_hit_selfdual ⊥ ∘ ge ⊗ ∘ neg ∘ div ⊗ 496 10000 0
-↑ mb_2o_hits_selfdual_pointwise ∘ eq ⊗ ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 ∘ div ⊗ 1 2 1 2 0
-↑ k_fin ∘ add ⊗ ∘ pow ⊗ ∘ re q 2 ∘ div ⊗ 1 1000
-↑ s_fin ∘ add ⊗ ∘ pow ⊗ ∘ qx q 2 ∘ div ⊗ 1 1000
-↑ x_fin ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 4 k_fin 2 s_fin
-↑ mb_finite_defect_sep_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ x_fin 2 ∘ mul ⊗ ∘ mul ⊗ 4 k_fin ∘ add ⊗ ∘ mul ⊗ 2 x_fin 3 ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 16 ∘ pow ⊗ k_fin 2 ∘ mul ⊗ 20 k_fin 12 ∘ mul ⊗ ∘ mul ⊗ 16 k_fin s_fin ∘ mul ⊗ 12 s_fin ∘ mul ⊗ 3 ∘ pow ⊗ s_fin 2
-↑ mb_finite_defect_sep_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ x_fin 2 ∘ mul ⊗ ∘ mul ⊗ 4 k_fin ∘ add ⊗ ∘ mul ⊗ 2 x_fin 3 12 0
-↑ mb_finite_sd_sep_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 12 ∘ sub ⊗ ∘ pow ⊗ x_fin 2 ∘ mul ⊗ 4 k_fin ∘ mul ⊗ ∘ mul ⊗ 8 k_fin x_fin ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 160 ∘ pow ⊗ k_fin 2 ∘ mul ⊗ 128 k_fin 48 ∘ mul ⊗ ∘ mul ⊗ 88 k_fin s_fin ∘ mul ⊗ 48 s_fin ∘ mul ⊗ 12 ∘ pow ⊗ s_fin 2
-↑ mb_finite_sd_sep_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ mul ⊗ 12 ∘ sub ⊗ ∘ pow ⊗ x_fin 2 ∘ mul ⊗ 4 k_fin ∘ mul ⊗ ∘ mul ⊗ 8 k_fin x_fin 48 0
-↑ mb_qed_riccati_floor_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 100000 ∘ mul ⊗ 569 ∘ add ⊗ ∘ div ⊗ ∘ mul ⊗ 2 26172 100 3 455
-↑ mb_su2l_riccati_floor_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 100000 ∘ mul ⊗ 2555 ∘ add ⊗ ∘ div ⊗ ∘ mul ⊗ 2 5719 100 3 94
-↑ mb_2o_su2l_8500x_frozen_pass ∘ ge ⊗ ∘ sub ⊗ 25550 ∘ mul ⊗ 8500 3 50
-↑ mb_2i_su2l_11x_frozen_pass ∘ ge ⊗ ∘ sub ⊗ 2555 ∘ mul ⊗ 11 215 190
-↑ mb_2o_cannot_match_su2l_continuum ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 8500 3 25550 0
-↑ mb_2i_cannot_match_su2l_continuum ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 11 215 2555 0
+↑ g_sd_num ∘ * ⊗ 4 u1_sd
+↑ p_sd_num ∘ - ⊗ xc_sd ∘ * ⊗ ∘ / ⊗ 3 4 g_sd_num
+↑ mb_sd_linear_bridge_p_exact ∘ = ⊗ p_sd_num ∘ - ⊗ xc_sd ∘ * ⊗ 3 u1_sd
+↑ mb_sd_linear_bridge_req2_exact ∘ = ⊗ ∘ - ⊗ xc_sd ∘ * ⊗ ∘ / ⊗ 3 2 g_sd_num ∘ - ⊗ xc_sd ∘ * ⊗ 6 u1_sd
+↑ mb_sd_fd_eq_riccati_ode_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ xc_sd u1p_sd ∘ - ⊗ p_sd_num ∘ * ⊗ xc_sd ∘ ^ ⊗ u1_sd 2 ∘ + ⊗ ∘ * ⊗ xc_sd ∘ - ⊗ ∘ + ⊗ u1p_sd ∘ ^ ⊗ u1_sd 2 1 ∘ * ⊗ 3 u1_sd
+↑ g2_rc ∘ ℜ q
+↑ u1_rc ∘ + ⊗ ∘ - ⊗ 1 ∘ / ⊗ g2_rc 16 ∘ / ⊗ ∘ ^ ⊗ g2_rc 2 1536
+↑ u1p_rc ∘ * ⊗ ∘ / ⊗ ∘ ^ ⊗ g2_rc 2 24 ∘ - ⊗ ∘ / ⊗ 1 16 ∘ / ⊗ g2_rc 768
+↑ mb_riccati_x24_g4_exact_cancel ∘ = ⊗ ∘ + ⊗ ∘ * ⊗ 24 ∘ - ⊗ ∘ + ⊗ u1p_rc ∘ ^ ⊗ u1_rc 2 1 ∘ * ⊗ ∘ * ⊗ 3 g2_rc u1_rc ∘ + ⊗ ∘ * ⊗ ∘ − ∘ / ⊗ 1 768 ∘ ^ ⊗ g2_rc 3 ∘ * ⊗ ∘ / ⊗ 1 98304 ∘ ^ ⊗ g2_rc 4
+↑ mb_crossover_p_half_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 2 p_sd_num xc_sd ∘ - ⊗ xc_sd ∘ * ⊗ 6 u1_sd
+↑ mb_crossover_g_2_3_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 3 g_sd_num ∘ * ⊗ 2 xc_sd ∘ * ⊗ ∘ − 2 ∘ - ⊗ xc_sd ∘ * ⊗ 6 u1_sd
+↑ mb_ir_haar_vs_uv_bracket_exact ∘ = ⊗ ∘ * ⊗ ∘ − ∘ / ⊗ 1 2 1 ∘ − ∘ / ⊗ 1 2
+↑ mb_2t_min_exploit_quarter_exact ∘ = ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ * ⊗ 2 ∘ / ⊗ 1 4 1 2 ∘ / ⊗ 1 4
+↑ mb_2t_cannot_hit_selfdual ⊥ ∘ ≥ ⊗ ∘ − ∘ / ⊗ 1 4 0
+↑ t2i_sq ∘ ^ ⊗ ∘ ℜ q 2
+↑ e2i_lo ∘ - ⊗ ∘ / ⊗ 9 100 t2i_sq
+↑ mb_2i_poly_exceeds_9_100_exact ∘ = ⊗ ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ 16 ∘ ^ ⊗ e2i_lo 2 ∘ * ⊗ 12 e2i_lo 1 ∘ + ⊗ ∘ + ⊗ ∘ / ⊗ 496 10000 ∘ * ⊗ ∘ / ⊗ 912 100 t2i_sq ∘ * ⊗ 16 ∘ ^ ⊗ t2i_sq 2
+↑ mb_2i_poly_exceeds_9_100_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ 16 ∘ ^ ⊗ e2i_lo 2 ∘ * ⊗ 12 e2i_lo 1 ∘ / ⊗ 496 10000 0
+↑ mb_2i_cannot_hit_selfdual ⊥ ∘ ≥ ⊗ ∘ − ∘ / ⊗ 496 10000 0
+↑ mb_2o_hits_selfdual_pointwise ∘ = ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ * ⊗ 2 ∘ / ⊗ 1 2 1 2 0
+↑ k_fin ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q 2 ∘ / ⊗ 1 1000
+↑ s_fin ∘ + ⊗ ∘ ^ ⊗ ∘ qx q 2 ∘ / ⊗ 1 1000
+↑ x_fin ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 4 k_fin 2 s_fin
+↑ mb_finite_defect_sep_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ x_fin 2 ∘ * ⊗ ∘ * ⊗ 4 k_fin ∘ + ⊗ ∘ * ⊗ 2 x_fin 3 ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 16 ∘ ^ ⊗ k_fin 2 ∘ * ⊗ 20 k_fin 12 ∘ * ⊗ ∘ * ⊗ 16 k_fin s_fin ∘ * ⊗ 12 s_fin ∘ * ⊗ 3 ∘ ^ ⊗ s_fin 2
+↑ mb_finite_defect_sep_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ x_fin 2 ∘ * ⊗ ∘ * ⊗ 4 k_fin ∘ + ⊗ ∘ * ⊗ 2 x_fin 3 12 0
+↑ mb_finite_sd_sep_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 12 ∘ - ⊗ ∘ ^ ⊗ x_fin 2 ∘ * ⊗ 4 k_fin ∘ * ⊗ ∘ * ⊗ 8 k_fin x_fin ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 160 ∘ ^ ⊗ k_fin 2 ∘ * ⊗ 128 k_fin 48 ∘ * ⊗ ∘ * ⊗ 88 k_fin s_fin ∘ * ⊗ 48 s_fin ∘ * ⊗ 12 ∘ ^ ⊗ s_fin 2
+↑ mb_finite_sd_sep_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ 12 ∘ - ⊗ ∘ ^ ⊗ x_fin 2 ∘ * ⊗ 4 k_fin ∘ * ⊗ ∘ * ⊗ 8 k_fin x_fin 48 0
+↑ mb_qed_riccati_floor_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 3 100000 ∘ * ⊗ 569 ∘ + ⊗ ∘ / ⊗ ∘ * ⊗ 2 26172 100 3 455
+↑ mb_su2l_riccati_floor_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 3 100000 ∘ * ⊗ 2555 ∘ + ⊗ ∘ / ⊗ ∘ * ⊗ 2 5719 100 3 94
+↑ mb_2o_su2l_8500x_frozen_pass ∘ ≥ ⊗ ∘ - ⊗ 25550 ∘ * ⊗ 8500 3 50
+↑ mb_2i_su2l_11x_frozen_pass ∘ ≥ ⊗ ∘ - ⊗ 2555 ∘ * ⊗ 11 215 190
+↑ mb_2o_cannot_match_su2l_continuum ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 8500 3 25550 0
+↑ mb_2i_cannot_match_su2l_continuum ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 11 215 2555 0
 ↑ Continuum_Minimax_MasterBridge_HQ ▸ ⊗ hq_spine ⊗ hq_24cell ⊗ toe_env ⊗ q ⊗ u ⊗ v ⊗ w_q ⊗ i_sq ⊗ r_sq ⊗ c_eig ⊗ g_num ⊗ re_q2 ⊗ im_q2s ⊗ mb_master_gap_4r_minus_4w2_exact ⊗ mb_master_gap_4i_exact ⊗ mb_master_gap_nonneg_sos ⊗ mb_linear_chu_compass_exact ⊗ mb_linear_chu_gnum_exact ⊗ mb_4way_koide_eq_minimax_exact ⊗ mb_4way_koide_eq_2w2_r_exact ⊗ mb_4way_koide_eq_g_9_4_exact ⊗ mb_4way_potential_nonneg_sos ⊗ mb_selfdual_re_q2_exact ⊗ mb_selfdual_g_2_3_exact ⊗ mb_selfdual_ceig_1_3_exact ⊗ mb_pythag_ramanujan_comp_exact ⊗ mb_ramanujan_trace_imq2_exact ⊗ mb_ramanujan_trace_4r_exact ⊗ mb_ramanujan_trace_nonneg_sos ⊗ uv_prod ⊗ comm_uv ⊗ udotv ⊗ mb_ym_comm_koide_exact ⊗ mb_ym_comm_koide_sos ⊗ mb_ym_comm_pythag_exact ⊗ sig_s ⊗ p_u ⊗ del_p ⊗ r_li ⊗ mb_chu_involution_4sig_exact ⊗ mb_chu_involution_diff_exact ⊗ mb_chu_involution_sym_exact ⊗ mb_chu_involution_nonneg_sos ⊗ mb_online_unit_ceiling_exact ⊗ mb_online_s3_ceiling_sos ⊗ mb_offline_satake_breakout_exact ⊗ mb_offline_satake_breakout_sos ⊗ mb_s3_forbids_rogue_satake_a2_gt_4r ⊗ mb_li_sym_breakout_exact ⊗ mb_li_sym_breakout_sos ⊗ xc_sd ⊗ u1_sd ⊗ u1p_sd ⊗ g_sd_num ⊗ p_sd_num ⊗ mb_sd_linear_bridge_p_exact ⊗ mb_sd_linear_bridge_req2_exact ⊗ mb_sd_fd_eq_riccati_ode_exact ⊗ g2_rc ⊗ u1_rc ⊗ u1p_rc ⊗ mb_riccati_x24_g4_exact_cancel ⊗ mb_crossover_p_half_exact ⊗ mb_crossover_g_2_3_exact ⊗ mb_ir_haar_vs_uv_bracket_exact ⊗ mb_2t_min_exploit_quarter_exact ⊗ mb_2t_cannot_hit_selfdual ⊗ t2i_sq ⊗ e2i_lo ⊗ mb_2i_poly_exceeds_9_100_exact ⊗ mb_2i_poly_exceeds_9_100_sos ⊗ mb_2i_cannot_hit_selfdual ⊗ mb_2o_hits_selfdual_pointwise ⊗ k_fin ⊗ s_fin ⊗ x_fin ⊗ mb_finite_defect_sep_exact ⊗ mb_finite_defect_sep_sos ⊗ mb_finite_sd_sep_exact ⊗ mb_finite_sd_sep_sos ⊗ mb_qed_riccati_floor_pass ⊗ mb_su2l_riccati_floor_pass ⊗ mb_2o_su2l_8500x_frozen_pass ⊗ mb_2i_su2l_11x_frozen_pass ⊗ mb_2o_cannot_match_su2l_continuum mb_2i_cannot_match_su2l_continuum
 ↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
@@ -170,30 +170,30 @@
 ↑ ref_mb_2o_su2l ∘ mb_2o_su2l_8500x_frozen_pass Continuum_Minimax_MasterBridge_HQ
 ↑ ref_mb_2i_su2l ∘ mb_2i_su2l_11x_frozen_pass Continuum_Minimax_MasterBridge_HQ
 ↑ Continuum_Bridge_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ mbGap4I ∘ cad_prop str_Continuum_Minimax_Master_acffa269 ⊗ ⊗ mbGapSos ∘ cad_prop str_Continuum_Minimax_Master_09d8a012 ⊗ ⊗ mbLinearG ∘ cad_prop str_Continuum_Minimax_Master_53194a1a ⊗ ⊗ mbFourWayMm ∘ cad_prop str_Continuum_Minimax_Master_33e88405 ⊗ ⊗ mbFourWayG94 ∘ cad_prop str_Continuum_Minimax_Master_eef00e11 ⊗ ⊗ mbFourWaySos ∘ cad_prop str_Continuum_Minimax_Master_05ea5aca ⊗ ⊗ mbSelfDualG23 ∘ cad_prop str_Continuum_Minimax_Master_b5df7673 ⊗ ⊗ mbPythagComp ∘ cad_prop str_Continuum_Minimax_Master_2f432464 ⊗ ⊗ mbRamImQ2 ∘ cad_prop str_Continuum_Minimax_Master_55ddd19a ⊗ ⊗ mbYmCommEq ∘ cad_prop str_Continuum_Minimax_Master_e086f0ac ⊗ ⊗ mbYmPythEq ∘ cad_prop str_Continuum_Minimax_Master_e11e408c ⊗ ⊗ mbChuInvSos ∘ cad_prop str_Continuum_Minimax_Master_c2d38ab5 ⊗ ⊗ mbS3CeilSos ∘ cad_prop str_Continuum_Minimax_Master_a01c2f07 ⊗ ⊗ mbSatakeBrk ∘ cad_prop str_Continuum_Minimax_Master_d121e8dc ⊗ ⊗ mbLiSymBrk ∘ cad_prop str_Continuum_Minimax_Master_a72739cc ⊗ ⊗ mbRiccatiOde ∘ cad_prop str_Continuum_Minimax_Master_a9f95341 ⊗ ⊗ mbRiccatiG4 ∘ cad_prop str_Continuum_Minimax_Master_bb047e89 ⊗ ⊗ mbXoverP ∘ cad_prop str_Continuum_Minimax_Master_80a39c53 ⊗ ⊗ mbXoverG ∘ cad_prop str_Continuum_Minimax_Master_124e3c49 ⊗ ⊗ mb2ISos ∘ cad_prop str_Continuum_Minimax_Master_bcdae3fd ⊗ ⊗ mb2OPointwise ∘ cad_prop str_Continuum_Minimax_Master_bc781553 ⊗ ⊗ mbFinDefSep ∘ cad_prop str_Continuum_Minimax_Master_f780dd5f ⊗ ⊗ mbFinSdSep ∘ cad_prop str_Continuum_Minimax_Master_e9c7f830 ⊗ ⊗ mb2OFrozenSu2l ∘ cad_prop str_Continuum_Minimax_Master_23ef8b3a ⊗ mb2IFrozenSu2l ∘ cad_prop str_Continuum_Minimax_Master_38e6ff8b
-↑ chu_polarity_duality_commutes ⊗ ∘ ⊗ G ∘ NAlg u_u ⊗ ∘ Eq ⊗ ∘ U u ⊗ ∘ ∘ NPos u_u ∘ ∘ NDual u_u G ∘ ∘ NNeg u_u G ⊗ ∘ Eq ⊗ ∘ U u ⊗ ∘ ∘ NNeg u_u ∘ ∘ NDual u_u G ∘ ∘ NPos u_u G ⊗ ∘ Eq ⊗ ∘ U u ⊗ ∘ ∘ NPos u_u ∘ ∘ NDual u_u ∘ ∘ NDual u_u G ∘ ∘ NPos u_u G ∘ Eq ⊗ ∘ NAlg ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ⊗ ∘ ∘ NLift u_u ∘ ∘ NDual u_u G ∘ ∘ NDual ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ∘ ∘ NLift u_u G ∘ G ⊗ refl ⊗ refl ⊗ refl ∘ ∘ NLift_commutes_dual u_u G
-↑ cm_n2 ⊗ Nat ∘ succ one_nat
-↑ cm_n3 ⊗ Nat ∘ succ cm_n2
-↑ cm_n4 ⊗ Nat ∘ succ cm_n3
-↑ cm_n11 ⊗ Nat ∘ succ ∘ succ ∘ succ eight_nat
-↑ cm_le_trans_g1_1 ∘ fst h1
-↑ cm_le_trans_e1_2 ∘ snd h1
-↑ cm_le_trans_g2_3 ∘ fst h2
-↑ cm_le_trans_e2_4 ∘ snd h2
-↑ cm_le_trans ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ⊗ c Nat ∘ ∘ LE ⊗ a b ∘ ∘ LE ⊗ b c ∘ LE ⊗ a c ∘ a ∘ b ∘ c ∘ h1 ∘ h2 ∘ ⊗ g1 cm_le_trans_g1_1 ∘ ⊗ e1 cm_le_trans_e1_2 ∘ ⊗ g2 cm_le_trans_g2_3 ∘ ⊗ e2 cm_le_trans_e2_4 ⊗ ∘ add ⊗ g2 g1 ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ add ⊗ g2 g1 a ⊗ ∘ add ⊗ g2 ∘ add ⊗ g1 a ⊗ c ⊗ ∘ add_assoc ⊗ g2 ⊗ g1 a ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ g2 ∘ add ⊗ g1 a ⊗ ∘ add ⊗ g2 b ⊗ c ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ g2 t ⊗ ∘ add ⊗ g1 a ⊗ b e1 e2
-↑ cm_le_lt_trans_t_5 ∘ t ∘ succ t
-↑ cm_le_lt_trans ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ⊗ c Nat ∘ ∘ LE ⊗ a b ∘ ∘ LT ⊗ b c ∘ LT ⊗ a c ∘ a ∘ b ∘ c ∘ h1 ∘ h2 ∘ ⊗ g1 cm_le_trans_g1_1 ∘ ⊗ e1 cm_le_trans_e1_2 ∘ ⊗ g2 cm_le_trans_g2_3 ∘ ⊗ e2 cm_le_trans_e2_4 ⊗ ∘ add ⊗ g2 g1 ∘ ToEEqTrans ⊗ Nat ⊗ ∘ succ ∘ add ⊗ ∘ add ⊗ g2 g1 a ⊗ ∘ succ ∘ add ⊗ g2 ∘ add ⊗ g1 a ⊗ c ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ cm_le_lt_trans_t_5 ⊗ ∘ add ⊗ ∘ add ⊗ g2 g1 a ⊗ ∘ add ⊗ g2 ∘ add ⊗ g1 a ∘ add_assoc ⊗ g2 ⊗ g1 a ∘ ToEEqTrans ⊗ Nat ⊗ ∘ succ ∘ add ⊗ g2 ∘ add ⊗ g1 a ⊗ ∘ succ ∘ add ⊗ g2 b ⊗ c ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ succ ∘ add ⊗ g2 t ⊗ ∘ add ⊗ g1 a ⊗ b e1 e2
-↑ cm_lt_add_l_g_1 ∘ fst h
-↑ cm_lt_add_l_e_2 ∘ snd h
-↑ cm_lt_add_l ⊗ ∘ ⊗ c Nat ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ∘ LT ⊗ a b ∘ LT ⊗ ∘ add ⊗ c a ∘ add ⊗ c b ∘ c ∘ a ∘ b ∘ h ∘ ⊗ g cm_lt_add_l_g_1 ∘ ⊗ e cm_lt_add_l_e_2 ⊗ g ∘ ToEEqTrans ⊗ Nat ⊗ ∘ succ ∘ add ⊗ g ∘ add ⊗ c a ⊗ ∘ add ⊗ c ∘ succ ∘ add ⊗ g a ⊗ ∘ add ⊗ c b ⊗ ∘ ToEEqTrans ⊗ Nat ⊗ ∘ succ ∘ add ⊗ g ∘ add ⊗ c a ⊗ ∘ succ ∘ add ⊗ c ∘ add ⊗ g a ⊗ ∘ add ⊗ c ∘ succ ∘ add ⊗ g a ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ cm_le_lt_trans_t_5 ⊗ ∘ add ⊗ g ∘ add ⊗ c a ⊗ ∘ add ⊗ c ∘ add ⊗ g a ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ g ∘ add ⊗ c a ⊗ ∘ add ⊗ ∘ add ⊗ g c a ⊗ ∘ add ⊗ c ∘ add ⊗ g a ⊗ ∘ ToEEqSym ⊗ Nat ⊗ ∘ add ⊗ ∘ add ⊗ g c a ⊗ ∘ add ⊗ g ∘ add ⊗ c a ∘ add_assoc ⊗ g ⊗ c a ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ add ⊗ g c a ⊗ ∘ add ⊗ ∘ add ⊗ c g a ⊗ ∘ add ⊗ c ∘ add ⊗ g a ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ t a ⊗ ∘ add ⊗ g c ⊗ ∘ add ⊗ c g ∘ add_comm ⊗ g c ∘ add_assoc ⊗ c ⊗ g a ∘ ToEEqSym ⊗ Nat ⊗ ∘ add ⊗ c ∘ succ ∘ add ⊗ g a ⊗ ∘ succ ∘ add ⊗ c ∘ add ⊗ g a ∘ add_succ_r ⊗ c ∘ add ⊗ g a ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ c t ⊗ ∘ succ ∘ add ⊗ g a ⊗ b e
-↑ cm_le_mul_r ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ⊗ c Nat ∘ ∘ LE ⊗ a b ∘ LE ⊗ ∘ mul ⊗ a c ∘ mul ⊗ b c ∘ a ∘ b ∘ c ∘ h ∘ ⊗ g cm_lt_add_l_g_1 ∘ ⊗ e cm_lt_add_l_e_2 ⊗ ∘ mul ⊗ g c ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ mul ⊗ g c ∘ mul ⊗ a c ⊗ ∘ mul ⊗ ∘ add ⊗ g a c ⊗ ∘ mul ⊗ b c ⊗ ∘ ToEEqSym ⊗ Nat ⊗ ∘ mul ⊗ ∘ add ⊗ g a c ⊗ ∘ add ⊗ ∘ mul ⊗ g c ∘ mul ⊗ a c ∘ mul_dist_l ⊗ g ⊗ a c ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ mul ⊗ t c ⊗ ∘ add ⊗ g a ⊗ b e
-↑ cm_le_mul_l ⊗ ∘ ⊗ c Nat ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ∘ LE ⊗ a b ∘ LE ⊗ ∘ mul ⊗ c a ∘ mul ⊗ c b ∘ c ∘ a ∘ b ∘ h ∘ ⊗ h1 ∘ cm_le_mul_r ⊗ a ⊗ b ⊗ c h ∘ ⊗ g cm_le_trans_g1_1 ∘ ⊗ e1 cm_le_trans_e1_2 ⊗ g ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ g ∘ mul ⊗ c a ⊗ ∘ add ⊗ g ∘ mul ⊗ a c ⊗ ∘ mul ⊗ c b ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ g t ⊗ ∘ mul ⊗ c a ⊗ ∘ mul ⊗ a c ∘ mul_comm ⊗ c a ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ g ∘ mul ⊗ a c ⊗ ∘ mul ⊗ b c ⊗ ∘ mul ⊗ c b ⊗ e1 ∘ mul_comm ⊗ b c
-↑ cm_lt_mul_l_pos ⊗ ∘ ⊗ k Nat ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ∘ LT ⊗ a b ∘ LT ⊗ ∘ mul ⊗ ∘ succ k a ∘ mul ⊗ ∘ succ k b ∘ k ∘ a ∘ b ∘ h ∘ ⊗ g cm_lt_add_l_g_1 ∘ ⊗ e cm_lt_add_l_e_2 ∘ ⊗ h_eq_ga ∘ ToEEqTrans ⊗ Nat ⊗ ∘ mul ⊗ ∘ succ k b ⊗ ∘ mul ⊗ ∘ succ k ∘ add ⊗ ∘ succ g a ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ succ k ∘ succ g ∘ mul ⊗ ∘ succ k a ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ mul ⊗ ∘ succ k t ⊗ b ⊗ ∘ add ⊗ ∘ succ g a ∘ ToEEqSym ⊗ Nat ⊗ ∘ succ ∘ add ⊗ g a ⊗ b e ∘ mul_dist_r ⊗ ∘ succ k ⊗ ∘ succ g a ∘ ⊗ rem ∘ add ⊗ g ∘ mul ⊗ k ∘ succ g ⊗ rem ∘ ToEEqSym ⊗ Nat ⊗ ∘ mul ⊗ ∘ succ k b ⊗ ∘ succ ∘ add ⊗ rem ∘ mul ⊗ ∘ succ k a h_eq_ga
-↑ cm_sq_ge_one ⊗ ∘ ⊗ a Nat ∘ ∘ LT ⊗ zero a ∘ LE ⊗ one_nat ∘ mul ⊗ a a ∘ a ∘ h ∘ ⊗ g cm_lt_add_l_g_1 ∘ ⊗ e_sa ∘ ToEEqTrans ⊗ Nat ⊗ ∘ succ g ⊗ ∘ succ ∘ add ⊗ g zero ⊗ a ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ cm_le_lt_trans_t_5 ⊗ g ⊗ ∘ add ⊗ g zero ∘ ToEEqSym ⊗ Nat ⊗ ∘ add ⊗ g zero ⊗ g ∘ add_zero_r g ∘ snd h ∘ ⊗ h_ge_sg ⊗ ∘ add ⊗ g ∘ mul ⊗ g ∘ succ g ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ add ⊗ g ∘ mul ⊗ g ∘ succ g one_nat ⊗ ∘ succ ∘ add ⊗ ∘ add ⊗ g ∘ mul ⊗ g ∘ succ g zero ⊗ ∘ mul ⊗ ∘ succ g ∘ succ g ⊗ ∘ add_succ_r ⊗ ∘ add ⊗ g ∘ mul ⊗ g ∘ succ g zero ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ cm_le_lt_trans_t_5 ⊗ ∘ add ⊗ ∘ add ⊗ g ∘ mul ⊗ g ∘ succ g zero ⊗ ∘ add ⊗ g ∘ mul ⊗ g ∘ succ g ∘ add_zero_r ∘ add ⊗ g ∘ mul ⊗ g ∘ succ g ∘ eq_ind ⊗ Nat ⊗ ∘ succ g ⊗ ∘ t ∘ _ ∘ LE ⊗ one_nat ∘ mul ⊗ t t ⊗ h_ge_sg ⊗ a e_sa
-↑ no_finite_subgroup_matches_s3_continuum_defect ⊗ ∘ ⊗ M Nat ∘ ⊗ d_num Nat ∘ ⊗ d_den Nat ∘ ∘ LT ⊗ zero d_num ∘ ∘ LT ⊗ zero d_den ⊗ ⊗ x Nat ⊗ ∘ LT ⊗ zero x ∘ LT ⊗ ∘ mul ⊗ cm_n4 ∘ mul ⊗ ∘ mul ⊗ M ∘ mul ⊗ d_den d_den ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 ∘ mul ⊗ cm_n3 ∘ mul ⊗ ∘ mul ⊗ d_num d_num ∘ mul ⊗ x x ∘ M ∘ d_num ∘ d_den ∘ h_dn ∘ _ ∘ ⊗ K ∘ mul ⊗ M ∘ mul ⊗ d_den d_den ∘ ⊗ K4 ∘ mul ⊗ cm_n4 K ∘ ⊗ x ∘ add ⊗ cm_n4 K4 ∘ ⊗ x_pred ∘ add ⊗ cm_n3 K4 ∘ ⊗ h_x_pos ⊗ x_pred ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ cm_le_lt_trans_t_5 ⊗ ∘ add ⊗ x_pred zero ⊗ x_pred ∘ add_zero_r x_pred ∘ ⊗ h_4k_le_x ⊗ cm_n4 refl ∘ ⊗ h_3_lt_x ⊗ K4 ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ cm_le_lt_trans_t_5 ⊗ ∘ add ⊗ K4 cm_n3 ⊗ ∘ add ⊗ cm_n3 K4 ∘ add_comm ⊗ K4 cm_n3 ∘ ⊗ h_2x3_lt_2xx ∘ cm_lt_add_l ⊗ ∘ mul ⊗ cm_n2 x ⊗ cm_n3 ⊗ x h_3_lt_x ∘ ⊗ e_2xx_3x ∘ add_comm ⊗ ∘ mul ⊗ cm_n2 x x ∘ ⊗ h_2x3_lt_3x ∘ eq_ind ⊗ Nat ⊗ ∘ add ⊗ ∘ mul ⊗ cm_n2 x x ⊗ ∘ t ∘ _ ∘ LT ⊗ ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 t ⊗ h_2x3_lt_2xx ⊗ ∘ mul ⊗ cm_n3 x e_2xx_3x ∘ ⊗ h_step4 ∘ cm_le_mul_r ⊗ K4 ⊗ x ⊗ ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 h_4k_le_x ∘ ⊗ h_step4a ∘ eq_ind ⊗ Nat ⊗ ∘ mul ⊗ K4 ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 ⊗ ∘ t ∘ _ ∘ LE ⊗ t ∘ mul ⊗ x ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 ⊗ h_step4 ⊗ ∘ mul ⊗ cm_n4 ∘ mul ⊗ K ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 ∘ mul_assoc ⊗ cm_n4 ⊗ K ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 ∘ ⊗ h_step5 ∘ cm_lt_mul_l_pos ⊗ x_pred ⊗ ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 ⊗ ∘ mul ⊗ cm_n3 x h_2x3_lt_3x ∘ ⊗ e_x3x ∘ ToEEqTrans ⊗ Nat ⊗ ∘ mul ⊗ x ∘ mul ⊗ cm_n3 x ⊗ ∘ mul ⊗ ∘ mul ⊗ x cm_n3 x ⊗ ∘ mul ⊗ cm_n3 ∘ mul ⊗ x x ⊗ ∘ ToEEqSym ⊗ Nat ⊗ ∘ mul ⊗ ∘ mul ⊗ x cm_n3 x ⊗ ∘ mul ⊗ x ∘ mul ⊗ cm_n3 x ∘ mul_assoc ⊗ x ⊗ cm_n3 x ∘ ToEEqTrans ⊗ Nat ⊗ ∘ mul ⊗ ∘ mul ⊗ x cm_n3 x ⊗ ∘ mul ⊗ ∘ mul ⊗ cm_n3 x x ⊗ ∘ mul ⊗ cm_n3 ∘ mul ⊗ x x ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ mul ⊗ t x ⊗ ∘ mul ⊗ x cm_n3 ⊗ ∘ mul ⊗ cm_n3 x ∘ mul_comm ⊗ x cm_n3 ∘ mul_assoc ⊗ cm_n3 ⊗ x x ∘ ⊗ h_step5a ∘ eq_ind ⊗ Nat ⊗ ∘ mul ⊗ x ∘ mul ⊗ cm_n3 x ⊗ ∘ t ∘ _ ∘ LT ⊗ ∘ mul ⊗ x ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 t ⊗ h_step5 ⊗ ∘ mul ⊗ cm_n3 ∘ mul ⊗ x x e_x3x ∘ ⊗ h_n_ge1 ∘ cm_sq_ge_one ⊗ d_num h_dn ∘ ⊗ h_xx_le ∘ cm_le_mul_r ⊗ one_nat ⊗ ∘ mul ⊗ d_num d_num ⊗ ∘ mul ⊗ x x h_n_ge1 ∘ ⊗ e_1xx ∘ add_zero_r ∘ mul ⊗ x x ∘ ⊗ h_xx_le2 ∘ eq_ind ⊗ Nat ⊗ ∘ mul ⊗ one_nat ∘ mul ⊗ x x ⊗ ∘ t ∘ _ ∘ LE ⊗ t ∘ mul ⊗ ∘ mul ⊗ d_num d_num ∘ mul ⊗ x x ⊗ h_xx_le ⊗ ∘ mul ⊗ x x e_1xx ∘ ⊗ h_step6 ∘ cm_le_mul_l ⊗ cm_n3 ⊗ ∘ mul ⊗ x x ⊗ ∘ mul ⊗ ∘ mul ⊗ d_num d_num ∘ mul ⊗ x x h_xx_le2 ∘ ⊗ h_lt_3xx ∘ cm_le_lt_trans ⊗ ∘ mul ⊗ cm_n4 ∘ mul ⊗ K ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 ⊗ ∘ mul ⊗ x ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 ⊗ ∘ mul ⊗ cm_n3 ∘ mul ⊗ x x ⊗ h_step4a h_step5a ⊗ x ⊗ h_x_pos ∘ toe_lt_le_trans ⊗ ∘ mul ⊗ cm_n4 ∘ mul ⊗ K ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 ⊗ ∘ mul ⊗ cm_n3 ∘ mul ⊗ x x ⊗ ∘ mul ⊗ cm_n3 ∘ mul ⊗ ∘ mul ⊗ d_num d_num ∘ mul ⊗ x x ⊗ h_lt_3xx h_step6
-↑ OpenFrontier_Global_4D_YM_Crossover ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ cm_n11 stage_id ⊗ ⊗ CrossoverCarrier ⊤ ⊗ ⊗ uniform_mass_gap ∘ CrossoverCarrier Nat ⊗ ⊗ gap_pos ∘ ⊗ c CrossoverCarrier ∘ LT ⊗ zero ∘ uniform_mass_gap c ⊗ ⊗ riccati_anchor ∘ cad_prop str_Continuum_Minimax_Master_a9f95341 ⊗ ⊗ finite_obs_anchor ∘ cad_prop str_Continuum_Minimax_Master_f780dd5f ⊗ ⊗ StrippedNoCrossover ⊤ ⊗ falsify_no_xover ⊥ StrippedNoCrossover
-↑ OpenFrontier_Global_RH_GRH_EulerConfinement ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ cm_n11 stage_id ⊗ ⊗ EulerZeroCarrier ⊤ ⊗ ⊗ critical_line_twice ∘ EulerZeroCarrier Nat ⊗ ⊗ line_eq_one ∘ ⊗ z EulerZeroCarrier ∘ Eq ⊗ Nat ⊗ ∘ critical_line_twice z one_nat ⊗ ⊗ involution_anchor ∘ cad_prop str_Continuum_Minimax_Master_c2d38ab5 ⊗ ⊗ satake_brk_anchor ∘ cad_prop str_Continuum_Minimax_Master_d121e8dc ⊗ ⊗ li_brk_anchor ∘ cad_prop str_Continuum_Minimax_Master_a72739cc ⊗ ⊗ StrippedNoGlobalRH ⊤ ⊗ falsify_no_rh ⊥ StrippedNoGlobalRH
+↑ chu_polarity_duality_commutes ⊗ ∘ ⊗ G ∘ NAlg u_u ⊗ ∘ = ⊗ ∘ U u ⊗ ∘ ∘ NPos u_u ∘ ∘ NDual u_u G ∘ ∘ NNeg u_u G ⊗ ∘ = ⊗ ∘ U u ⊗ ∘ ∘ NNeg u_u ∘ ∘ NDual u_u G ∘ ∘ NPos u_u G ⊗ ∘ = ⊗ ∘ U u ⊗ ∘ ∘ NPos u_u ∘ ∘ NDual u_u ∘ ∘ NDual u_u G ∘ ∘ NPos u_u G ∘ = ⊗ ∘ NAlg ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ⊗ ∘ ∘ NLift u_u ∘ ∘ NDual u_u G ∘ ∘ NDual ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ∘ ∘ NLift u_u G ∘ G ⊗ ≡ ⊗ ≡ ⊗ ≡ ∘ ∘ NLift_commutes_dual u_u G
+↑ cm_n2 ⊗ ℕ ∘ ≻ 1
+↑ cm_n3 ⊗ ℕ ∘ ≻ cm_n2
+↑ cm_n4 ⊗ ℕ ∘ ≻ cm_n3
+↑ cm_n11 ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ 8
+↑ cm_le_trans_g1_1 ∘ π₁ h1
+↑ cm_le_trans_e1_2 ∘ π₂ h1
+↑ cm_le_trans_g2_3 ∘ π₁ h2
+↑ cm_le_trans_e2_4 ∘ π₂ h2
+↑ cm_le_trans ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ ∘ ≤ ⊗ a b ∘ ∘ ≤ ⊗ b c ∘ ≤ ⊗ a c ∘ a ∘ b ∘ c ∘ h1 ∘ h2 ∘ ⊗ g1 cm_le_trans_g1_1 ∘ ⊗ e1 cm_le_trans_e1_2 ∘ ⊗ g2 cm_le_trans_g2_3 ∘ ⊗ e2 cm_le_trans_e2_4 ⊗ ∘ + ⊗ g2 g1 ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ + ⊗ g2 g1 a ⊗ ∘ + ⊗ g2 ∘ + ⊗ g1 a ⊗ c ⊗ ∘ add_assoc ⊗ g2 ⊗ g1 a ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ g2 ∘ + ⊗ g1 a ⊗ ∘ + ⊗ g2 b ⊗ c ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ + ⊗ g2 t ⊗ ∘ + ⊗ g1 a ⊗ b e1 e2
+↑ cm_le_lt_trans_t_5 ∘ t ∘ ≻ t
+↑ cm_le_lt_trans ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ ∘ ≤ ⊗ a b ∘ ∘ < ⊗ b c ∘ < ⊗ a c ∘ a ∘ b ∘ c ∘ h1 ∘ h2 ∘ ⊗ g1 cm_le_trans_g1_1 ∘ ⊗ e1 cm_le_trans_e1_2 ∘ ⊗ g2 cm_le_trans_g2_3 ∘ ⊗ e2 cm_le_trans_e2_4 ⊗ ∘ + ⊗ g2 g1 ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ ≻ ∘ + ⊗ ∘ + ⊗ g2 g1 a ⊗ ∘ ≻ ∘ + ⊗ g2 ∘ + ⊗ g1 a ⊗ c ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ cm_le_lt_trans_t_5 ⊗ ∘ + ⊗ ∘ + ⊗ g2 g1 a ⊗ ∘ + ⊗ g2 ∘ + ⊗ g1 a ∘ add_assoc ⊗ g2 ⊗ g1 a ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ ≻ ∘ + ⊗ g2 ∘ + ⊗ g1 a ⊗ ∘ ≻ ∘ + ⊗ g2 b ⊗ c ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ ≻ ∘ + ⊗ g2 t ⊗ ∘ + ⊗ g1 a ⊗ b e1 e2
+↑ cm_lt_add_l_g_1 ∘ π₁ h
+↑ cm_lt_add_l_e_2 ∘ π₂ h
+↑ cm_lt_add_l ⊗ ∘ ⊗ c ℕ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ < ⊗ a b ∘ < ⊗ ∘ + ⊗ c a ∘ + ⊗ c b ∘ c ∘ a ∘ b ∘ h ∘ ⊗ g cm_lt_add_l_g_1 ∘ ⊗ e cm_lt_add_l_e_2 ⊗ g ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ ≻ ∘ + ⊗ g ∘ + ⊗ c a ⊗ ∘ + ⊗ c ∘ ≻ ∘ + ⊗ g a ⊗ ∘ + ⊗ c b ⊗ ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ ≻ ∘ + ⊗ g ∘ + ⊗ c a ⊗ ∘ ≻ ∘ + ⊗ c ∘ + ⊗ g a ⊗ ∘ + ⊗ c ∘ ≻ ∘ + ⊗ g a ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ cm_le_lt_trans_t_5 ⊗ ∘ + ⊗ g ∘ + ⊗ c a ⊗ ∘ + ⊗ c ∘ + ⊗ g a ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ g ∘ + ⊗ c a ⊗ ∘ + ⊗ ∘ + ⊗ g c a ⊗ ∘ + ⊗ c ∘ + ⊗ g a ⊗ ∘ ToEEqSym ⊗ ℕ ⊗ ∘ + ⊗ ∘ + ⊗ g c a ⊗ ∘ + ⊗ g ∘ + ⊗ c a ∘ add_assoc ⊗ g ⊗ c a ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ + ⊗ g c a ⊗ ∘ + ⊗ ∘ + ⊗ c g a ⊗ ∘ + ⊗ c ∘ + ⊗ g a ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ + ⊗ t a ⊗ ∘ + ⊗ g c ⊗ ∘ + ⊗ c g ∘ add_comm ⊗ g c ∘ add_assoc ⊗ c ⊗ g a ∘ ToEEqSym ⊗ ℕ ⊗ ∘ + ⊗ c ∘ ≻ ∘ + ⊗ g a ⊗ ∘ ≻ ∘ + ⊗ c ∘ + ⊗ g a ∘ add_succ_r ⊗ c ∘ + ⊗ g a ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ + ⊗ c t ⊗ ∘ ≻ ∘ + ⊗ g a ⊗ b e
+↑ cm_le_mul_r ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ ∘ ≤ ⊗ a b ∘ ≤ ⊗ ∘ * ⊗ a c ∘ * ⊗ b c ∘ a ∘ b ∘ c ∘ h ∘ ⊗ g cm_lt_add_l_g_1 ∘ ⊗ e cm_lt_add_l_e_2 ⊗ ∘ * ⊗ g c ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ * ⊗ g c ∘ * ⊗ a c ⊗ ∘ * ⊗ ∘ + ⊗ g a c ⊗ ∘ * ⊗ b c ⊗ ∘ ToEEqSym ⊗ ℕ ⊗ ∘ * ⊗ ∘ + ⊗ g a c ⊗ ∘ + ⊗ ∘ * ⊗ g c ∘ * ⊗ a c ∘ mul_dist_l ⊗ g ⊗ a c ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ * ⊗ t c ⊗ ∘ + ⊗ g a ⊗ b e
+↑ cm_le_mul_l ⊗ ∘ ⊗ c ℕ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ ≤ ⊗ a b ∘ ≤ ⊗ ∘ * ⊗ c a ∘ * ⊗ c b ∘ c ∘ a ∘ b ∘ h ∘ ⊗ h1 ∘ cm_le_mul_r ⊗ a ⊗ b ⊗ c h ∘ ⊗ g cm_le_trans_g1_1 ∘ ⊗ e1 cm_le_trans_e1_2 ⊗ g ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ g ∘ * ⊗ c a ⊗ ∘ + ⊗ g ∘ * ⊗ a c ⊗ ∘ * ⊗ c b ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ + ⊗ g t ⊗ ∘ * ⊗ c a ⊗ ∘ * ⊗ a c ∘ mul_comm ⊗ c a ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ g ∘ * ⊗ a c ⊗ ∘ * ⊗ b c ⊗ ∘ * ⊗ c b ⊗ e1 ∘ mul_comm ⊗ b c
+↑ cm_lt_mul_l_pos ⊗ ∘ ⊗ k ℕ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ < ⊗ a b ∘ < ⊗ ∘ * ⊗ ∘ ≻ k a ∘ * ⊗ ∘ ≻ k b ∘ k ∘ a ∘ b ∘ h ∘ ⊗ g cm_lt_add_l_g_1 ∘ ⊗ e cm_lt_add_l_e_2 ∘ ⊗ h_eq_ga ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ * ⊗ ∘ ≻ k b ⊗ ∘ * ⊗ ∘ ≻ k ∘ + ⊗ ∘ ≻ g a ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ≻ k ∘ ≻ g ∘ * ⊗ ∘ ≻ k a ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ * ⊗ ∘ ≻ k t ⊗ b ⊗ ∘ + ⊗ ∘ ≻ g a ∘ ToEEqSym ⊗ ℕ ⊗ ∘ ≻ ∘ + ⊗ g a ⊗ b e ∘ mul_dist_r ⊗ ∘ ≻ k ⊗ ∘ ≻ g a ∘ ⊗ rem ∘ + ⊗ g ∘ * ⊗ k ∘ ≻ g ⊗ rem ∘ ToEEqSym ⊗ ℕ ⊗ ∘ * ⊗ ∘ ≻ k b ⊗ ∘ ≻ ∘ + ⊗ rem ∘ * ⊗ ∘ ≻ k a h_eq_ga
+↑ cm_sq_ge_one ⊗ ∘ ⊗ a ℕ ∘ ∘ < ⊗ 0 a ∘ ≤ ⊗ 1 ∘ * ⊗ a a ∘ a ∘ h ∘ ⊗ g cm_lt_add_l_g_1 ∘ ⊗ e_sa ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ ≻ g ⊗ ∘ ≻ ∘ + ⊗ g 0 ⊗ a ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ cm_le_lt_trans_t_5 ⊗ g ⊗ ∘ + ⊗ g 0 ∘ ToEEqSym ⊗ ℕ ⊗ ∘ + ⊗ g 0 ⊗ g ∘ add_zero_r g ∘ π₂ h ∘ ⊗ h_ge_sg ⊗ ∘ + ⊗ g ∘ * ⊗ g ∘ ≻ g ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ + ⊗ g ∘ * ⊗ g ∘ ≻ g 1 ⊗ ∘ ≻ ∘ + ⊗ ∘ + ⊗ g ∘ * ⊗ g ∘ ≻ g 0 ⊗ ∘ * ⊗ ∘ ≻ g ∘ ≻ g ⊗ ∘ add_succ_r ⊗ ∘ + ⊗ g ∘ * ⊗ g ∘ ≻ g 0 ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ cm_le_lt_trans_t_5 ⊗ ∘ + ⊗ ∘ + ⊗ g ∘ * ⊗ g ∘ ≻ g 0 ⊗ ∘ + ⊗ g ∘ * ⊗ g ∘ ≻ g ∘ add_zero_r ∘ + ⊗ g ∘ * ⊗ g ∘ ≻ g ∘ eq_ind ⊗ ℕ ⊗ ∘ ≻ g ⊗ ∘ t ∘ _ ∘ ≤ ⊗ 1 ∘ * ⊗ t t ⊗ h_ge_sg ⊗ a e_sa
+↑ no_finite_subgroup_matches_s3_continuum_defect ⊗ ∘ ⊗ M ℕ ∘ ⊗ d_num ℕ ∘ ⊗ d_den ℕ ∘ ∘ < ⊗ 0 d_num ∘ ∘ < ⊗ 0 d_den ⊗ ⊗ x ℕ ⊗ ∘ < ⊗ 0 x ∘ < ⊗ ∘ * ⊗ cm_n4 ∘ * ⊗ ∘ * ⊗ M ∘ * ⊗ d_den d_den ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 ∘ * ⊗ cm_n3 ∘ * ⊗ ∘ * ⊗ d_num d_num ∘ * ⊗ x x ∘ M ∘ d_num ∘ d_den ∘ h_dn ∘ _ ∘ ⊗ K ∘ * ⊗ M ∘ * ⊗ d_den d_den ∘ ⊗ K4 ∘ * ⊗ cm_n4 K ∘ ⊗ x ∘ + ⊗ cm_n4 K4 ∘ ⊗ x_pred ∘ + ⊗ cm_n3 K4 ∘ ⊗ h_x_pos ⊗ x_pred ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ cm_le_lt_trans_t_5 ⊗ ∘ + ⊗ x_pred 0 ⊗ x_pred ∘ add_zero_r x_pred ∘ ⊗ h_4k_le_x ⊗ cm_n4 ≡ ∘ ⊗ h_3_lt_x ⊗ K4 ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ cm_le_lt_trans_t_5 ⊗ ∘ + ⊗ K4 cm_n3 ⊗ ∘ + ⊗ cm_n3 K4 ∘ add_comm ⊗ K4 cm_n3 ∘ ⊗ h_2x3_lt_2xx ∘ cm_lt_add_l ⊗ ∘ * ⊗ cm_n2 x ⊗ cm_n3 ⊗ x h_3_lt_x ∘ ⊗ e_2xx_3x ∘ add_comm ⊗ ∘ * ⊗ cm_n2 x x ∘ ⊗ h_2x3_lt_3x ∘ eq_ind ⊗ ℕ ⊗ ∘ + ⊗ ∘ * ⊗ cm_n2 x x ⊗ ∘ t ∘ _ ∘ < ⊗ ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 t ⊗ h_2x3_lt_2xx ⊗ ∘ * ⊗ cm_n3 x e_2xx_3x ∘ ⊗ h_step4 ∘ cm_le_mul_r ⊗ K4 ⊗ x ⊗ ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 h_4k_le_x ∘ ⊗ h_step4a ∘ eq_ind ⊗ ℕ ⊗ ∘ * ⊗ K4 ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 ⊗ ∘ t ∘ _ ∘ ≤ ⊗ t ∘ * ⊗ x ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 ⊗ h_step4 ⊗ ∘ * ⊗ cm_n4 ∘ * ⊗ K ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 ∘ mul_assoc ⊗ cm_n4 ⊗ K ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 ∘ ⊗ h_step5 ∘ cm_lt_mul_l_pos ⊗ x_pred ⊗ ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 ⊗ ∘ * ⊗ cm_n3 x h_2x3_lt_3x ∘ ⊗ e_x3x ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ * ⊗ x ∘ * ⊗ cm_n3 x ⊗ ∘ * ⊗ ∘ * ⊗ x cm_n3 x ⊗ ∘ * ⊗ cm_n3 ∘ * ⊗ x x ⊗ ∘ ToEEqSym ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ x cm_n3 x ⊗ ∘ * ⊗ x ∘ * ⊗ cm_n3 x ∘ mul_assoc ⊗ x ⊗ cm_n3 x ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ * ⊗ ∘ * ⊗ x cm_n3 x ⊗ ∘ * ⊗ ∘ * ⊗ cm_n3 x x ⊗ ∘ * ⊗ cm_n3 ∘ * ⊗ x x ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ * ⊗ t x ⊗ ∘ * ⊗ x cm_n3 ⊗ ∘ * ⊗ cm_n3 x ∘ mul_comm ⊗ x cm_n3 ∘ mul_assoc ⊗ cm_n3 ⊗ x x ∘ ⊗ h_step5a ∘ eq_ind ⊗ ℕ ⊗ ∘ * ⊗ x ∘ * ⊗ cm_n3 x ⊗ ∘ t ∘ _ ∘ < ⊗ ∘ * ⊗ x ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 t ⊗ h_step5 ⊗ ∘ * ⊗ cm_n3 ∘ * ⊗ x x e_x3x ∘ ⊗ h_n_ge1 ∘ cm_sq_ge_one ⊗ d_num h_dn ∘ ⊗ h_xx_le ∘ cm_le_mul_r ⊗ 1 ⊗ ∘ * ⊗ d_num d_num ⊗ ∘ * ⊗ x x h_n_ge1 ∘ ⊗ e_1xx ∘ add_zero_r ∘ * ⊗ x x ∘ ⊗ h_xx_le2 ∘ eq_ind ⊗ ℕ ⊗ ∘ * ⊗ 1 ∘ * ⊗ x x ⊗ ∘ t ∘ _ ∘ ≤ ⊗ t ∘ * ⊗ ∘ * ⊗ d_num d_num ∘ * ⊗ x x ⊗ h_xx_le ⊗ ∘ * ⊗ x x e_1xx ∘ ⊗ h_step6 ∘ cm_le_mul_l ⊗ cm_n3 ⊗ ∘ * ⊗ x x ⊗ ∘ * ⊗ ∘ * ⊗ d_num d_num ∘ * ⊗ x x h_xx_le2 ∘ ⊗ h_lt_3xx ∘ cm_le_lt_trans ⊗ ∘ * ⊗ cm_n4 ∘ * ⊗ K ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 ⊗ ∘ * ⊗ x ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 ⊗ ∘ * ⊗ cm_n3 ∘ * ⊗ x x ⊗ h_step4a h_step5a ⊗ x ⊗ h_x_pos ∘ toe_lt_le_trans ⊗ ∘ * ⊗ cm_n4 ∘ * ⊗ K ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 ⊗ ∘ * ⊗ cm_n3 ∘ * ⊗ x x ⊗ ∘ * ⊗ cm_n3 ∘ * ⊗ ∘ * ⊗ d_num d_num ∘ * ⊗ x x ⊗ h_lt_3xx h_step6
+↑ OpenFrontier_Global_4D_YM_Crossover ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ cm_n11 stage_id ⊗ ⊗ CrossoverCarrier ⊤ ⊗ ⊗ uniform_mass_gap ∘ CrossoverCarrier ℕ ⊗ ⊗ gap_pos ∘ ⊗ c CrossoverCarrier ∘ < ⊗ 0 ∘ uniform_mass_gap c ⊗ ⊗ riccati_anchor ∘ cad_prop str_Continuum_Minimax_Master_a9f95341 ⊗ ⊗ finite_obs_anchor ∘ cad_prop str_Continuum_Minimax_Master_f780dd5f ⊗ ⊗ StrippedNoCrossover ⊤ ⊗ falsify_no_xover ⊥ StrippedNoCrossover
+↑ OpenFrontier_Global_RH_GRH_EulerConfinement ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ cm_n11 stage_id ⊗ ⊗ EulerZeroCarrier ⊤ ⊗ ⊗ critical_line_twice ∘ EulerZeroCarrier ℕ ⊗ ⊗ line_eq_one ∘ ⊗ z EulerZeroCarrier ∘ = ⊗ ℕ ⊗ ∘ critical_line_twice z 1 ⊗ ⊗ involution_anchor ∘ cad_prop str_Continuum_Minimax_Master_c2d38ab5 ⊗ ⊗ satake_brk_anchor ∘ cad_prop str_Continuum_Minimax_Master_d121e8dc ⊗ ⊗ li_brk_anchor ∘ cad_prop str_Continuum_Minimax_Master_a72739cc ⊗ ⊗ StrippedNoGlobalRH ⊤ ⊗ falsify_no_rh ⊥ StrippedNoGlobalRH
 ↑ Continuum_Bridge_Open_Millennium_Frontiers ⊗ ∘ U 2 ⊗ ⊗ global_4d_ym_crossover OpenFrontier_Global_4D_YM_Crossover ⊗ global_rh_grh_euler OpenFrontier_Global_RH_GRH_EulerConfinement
-↑ continuum_minimax_master_bridge_theorem ⊗ ⊗ Continuum_Bridge_Stage10_Certificates ⊗ ∘ ⊗ M Nat ∘ ⊗ d_num Nat ∘ ⊗ d_den Nat ∘ ∘ LT ⊗ zero d_num ∘ ∘ LT ⊗ zero d_den ⊗ ⊗ x Nat ⊗ ∘ LT ⊗ zero x ∘ LT ⊗ ∘ mul ⊗ cm_n4 ∘ mul ⊗ ∘ mul ⊗ M ∘ mul ⊗ d_den d_den ∘ add ⊗ ∘ mul ⊗ cm_n2 x cm_n3 ∘ mul ⊗ cm_n3 ∘ mul ⊗ ∘ mul ⊗ d_num d_num ∘ mul ⊗ x x ⊗ ∘ ⊗ G ∘ NAlg u_0 ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 G ∘ ∘ NNeg u_0 G ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NDual u_0 G ∘ ∘ NPos u_0 G ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 ∘ ∘ NDual u_0 G ∘ ∘ NPos u_0 G ∘ Eq ⊗ ∘ NAlg u_1 ⊗ ∘ ∘ NLift u_0 ∘ ∘ NDual u_0 G ∘ ∘ NDual u_1 ∘ ∘ NLift u_0 G ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Continuum_Bridge_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ mbGap4I ∘ cad_wit str_Continuum_Minimax_Master_acffa269 ⊗ ⊗ mbGapSos ∘ cad_wit str_Continuum_Minimax_Master_09d8a012 ⊗ ⊗ mbLinearG ∘ cad_wit str_Continuum_Minimax_Master_53194a1a ⊗ ⊗ mbFourWayMm ∘ cad_wit str_Continuum_Minimax_Master_33e88405 ⊗ ⊗ mbFourWayG94 ∘ cad_wit str_Continuum_Minimax_Master_eef00e11 ⊗ ⊗ mbFourWaySos ∘ cad_wit str_Continuum_Minimax_Master_05ea5aca ⊗ ⊗ mbSelfDualG23 ∘ cad_wit str_Continuum_Minimax_Master_b5df7673 ⊗ ⊗ mbPythagComp ∘ cad_wit str_Continuum_Minimax_Master_2f432464 ⊗ ⊗ mbRamImQ2 ∘ cad_wit str_Continuum_Minimax_Master_55ddd19a ⊗ ⊗ mbYmCommEq ∘ cad_wit str_Continuum_Minimax_Master_e086f0ac ⊗ ⊗ mbYmPythEq ∘ cad_wit str_Continuum_Minimax_Master_e11e408c ⊗ ⊗ mbChuInvSos ∘ cad_wit str_Continuum_Minimax_Master_c2d38ab5 ⊗ ⊗ mbS3CeilSos ∘ cad_wit str_Continuum_Minimax_Master_a01c2f07 ⊗ ⊗ mbSatakeBrk ∘ cad_wit str_Continuum_Minimax_Master_d121e8dc ⊗ ⊗ mbLiSymBrk ∘ cad_wit str_Continuum_Minimax_Master_a72739cc ⊗ ⊗ mbRiccatiOde ∘ cad_wit str_Continuum_Minimax_Master_a9f95341 ⊗ ⊗ mbRiccatiG4 ∘ cad_wit str_Continuum_Minimax_Master_bb047e89 ⊗ ⊗ mbXoverP ∘ cad_wit str_Continuum_Minimax_Master_80a39c53 ⊗ ⊗ mbXoverG ∘ cad_wit str_Continuum_Minimax_Master_124e3c49 ⊗ ⊗ mb2ISos ∘ cad_wit str_Continuum_Minimax_Master_bcdae3fd ⊗ ⊗ mb2OPointwise ∘ cad_wit str_Continuum_Minimax_Master_bc781553 ⊗ ⊗ mbFinDefSep ∘ cad_wit str_Continuum_Minimax_Master_f780dd5f ⊗ ⊗ mbFinSdSep ∘ cad_wit str_Continuum_Minimax_Master_e9c7f830 ⊗ ⊗ mb2OFrozenSu2l ∘ cad_wit str_Continuum_Minimax_Master_23ef8b3a ⊗ mb2IFrozenSu2l ∘ cad_wit str_Continuum_Minimax_Master_38e6ff8b ⊗ no_finite_subgroup_matches_s3_continuum_defect ⊗ ∘ chu_polarity_duality_commutes u_0 strict_stage_irreflexive
+↑ continuum_minimax_master_bridge_theorem ⊗ ⊗ Continuum_Bridge_Stage10_Certificates ⊗ ∘ ⊗ M ℕ ∘ ⊗ d_num ℕ ∘ ⊗ d_den ℕ ∘ ∘ < ⊗ 0 d_num ∘ ∘ < ⊗ 0 d_den ⊗ ⊗ x ℕ ⊗ ∘ < ⊗ 0 x ∘ < ⊗ ∘ * ⊗ cm_n4 ∘ * ⊗ ∘ * ⊗ M ∘ * ⊗ d_den d_den ∘ + ⊗ ∘ * ⊗ cm_n2 x cm_n3 ∘ * ⊗ cm_n3 ∘ * ⊗ ∘ * ⊗ d_num d_num ∘ * ⊗ x x ⊗ ∘ ⊗ G ∘ NAlg u_0 ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 G ∘ ∘ NNeg u_0 G ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NDual u_0 G ∘ ∘ NPos u_0 G ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 ∘ ∘ NDual u_0 G ∘ ∘ NPos u_0 G ∘ = ⊗ ∘ NAlg u_1 ⊗ ∘ ∘ NLift u_0 ∘ ∘ NDual u_0 G ∘ ∘ NDual u_1 ∘ ∘ NLift u_0 G ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Continuum_Bridge_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ mbGap4I ∘ cad_wit str_Continuum_Minimax_Master_acffa269 ⊗ ⊗ mbGapSos ∘ cad_wit str_Continuum_Minimax_Master_09d8a012 ⊗ ⊗ mbLinearG ∘ cad_wit str_Continuum_Minimax_Master_53194a1a ⊗ ⊗ mbFourWayMm ∘ cad_wit str_Continuum_Minimax_Master_33e88405 ⊗ ⊗ mbFourWayG94 ∘ cad_wit str_Continuum_Minimax_Master_eef00e11 ⊗ ⊗ mbFourWaySos ∘ cad_wit str_Continuum_Minimax_Master_05ea5aca ⊗ ⊗ mbSelfDualG23 ∘ cad_wit str_Continuum_Minimax_Master_b5df7673 ⊗ ⊗ mbPythagComp ∘ cad_wit str_Continuum_Minimax_Master_2f432464 ⊗ ⊗ mbRamImQ2 ∘ cad_wit str_Continuum_Minimax_Master_55ddd19a ⊗ ⊗ mbYmCommEq ∘ cad_wit str_Continuum_Minimax_Master_e086f0ac ⊗ ⊗ mbYmPythEq ∘ cad_wit str_Continuum_Minimax_Master_e11e408c ⊗ ⊗ mbChuInvSos ∘ cad_wit str_Continuum_Minimax_Master_c2d38ab5 ⊗ ⊗ mbS3CeilSos ∘ cad_wit str_Continuum_Minimax_Master_a01c2f07 ⊗ ⊗ mbSatakeBrk ∘ cad_wit str_Continuum_Minimax_Master_d121e8dc ⊗ ⊗ mbLiSymBrk ∘ cad_wit str_Continuum_Minimax_Master_a72739cc ⊗ ⊗ mbRiccatiOde ∘ cad_wit str_Continuum_Minimax_Master_a9f95341 ⊗ ⊗ mbRiccatiG4 ∘ cad_wit str_Continuum_Minimax_Master_bb047e89 ⊗ ⊗ mbXoverP ∘ cad_wit str_Continuum_Minimax_Master_80a39c53 ⊗ ⊗ mbXoverG ∘ cad_wit str_Continuum_Minimax_Master_124e3c49 ⊗ ⊗ mb2ISos ∘ cad_wit str_Continuum_Minimax_Master_bcdae3fd ⊗ ⊗ mb2OPointwise ∘ cad_wit str_Continuum_Minimax_Master_bc781553 ⊗ ⊗ mbFinDefSep ∘ cad_wit str_Continuum_Minimax_Master_f780dd5f ⊗ ⊗ mbFinSdSep ∘ cad_wit str_Continuum_Minimax_Master_e9c7f830 ⊗ ⊗ mb2OFrozenSu2l ∘ cad_wit str_Continuum_Minimax_Master_23ef8b3a ⊗ mb2IFrozenSu2l ∘ cad_wit str_Continuum_Minimax_Master_38e6ff8b ⊗ no_finite_subgroup_matches_s3_continuum_defect ⊗ ∘ chu_polarity_duality_commutes u_0 strict_stage_irreflexive
 ↑ forged_continuum_bridge_frontiers_blocked ⊥ ⊗ Continuum_Bridge_Open_Millennium_Frontiers ⊤
 ↑ continuum_bridge_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
 ↑ continuum_bridge_lob_stage12_blocked ⊥ ∘ continuum_minimax_master_bridge_theorem Continuum_Minimax_MasterBridge_From_FTN

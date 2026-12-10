@@ -121,7 +121,7 @@
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ v_lie PureHQ
-↑ w_u ⊗ ℋ ∘ eq ⊗ ∘ norm_sq w_u 1
+↑ w_u ⊗ ℋ ∘ = ⊗ ∘ ‖ w_u 1
 ↑ q_m0 ℋ
 ↑ q_e PureHQ
 ↑ q_b PureHQ
@@ -133,215 +133,215 @@
 ↑ q_a1 ℋ
 ↑ q_a2 ℋ
 ↑ q_os ℋ
-↑ t1 ∘ quat ⊗ 0 ⊗ ∘ div ⊗ 1 2 ⊗ 0 0
-↑ t2 ∘ quat ⊗ 0 ⊗ 0 ⊗ ∘ div ⊗ 1 2 0
-↑ t3 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 ∘ div ⊗ 1 2
-↑ c1 ∘ sub ⊗ ∘ mul ⊗ t1 v_lie ∘ mul ⊗ v_lie t1
-↑ c2 ∘ sub ⊗ ∘ mul ⊗ t2 v_lie ∘ mul ⊗ v_lie t2
-↑ c3 ∘ sub ⊗ ∘ mul ⊗ t3 v_lie ∘ mul ⊗ v_lie t3
-↑ ric_su2 ∘ add ⊗ ∘ add ⊗ ∘ norm_sq c1 ∘ norm_sq c2 ∘ norm_sq c3
-↑ su2_ricci_from_commutators_exact ∘ eq ⊗ ric_su2 ∘ mul ⊗ 2 ∘ norm_sq v_lie
-↑ su2_ricci_beats_u1_sos ∘ ge ⊗ ∘ sub ⊗ ric_su2 0 0
-↑ w0 ∘ re w_u
-↑ r_im_sq ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ ∘ qx w_u 2 ∘ pow ⊗ ∘ qy w_u 2 ∘ pow ⊗ ∘ qz w_u 2
-↑ sw_w ∘ sub ⊗ 1 w0
-↑ lam_min ∘ neg sw_w
-↑ lam_max ∘ add ⊗ w0 1
-↑ su2_2link_hess_trace_exact ∘ eq ⊗ ∘ add ⊗ lam_min lam_max ∘ mul ⊗ 2 w0
-↑ su2_2link_hess_det_exact ∘ eq ⊗ ∘ mul ⊗ lam_min lam_max ∘ neg r_im_sq
-↑ su2_2link_hess_small_field_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 2 ∘ mul ⊗ 6 ∘ div ⊗ 1 6 1 0
-↑ m0sq ∘ add ⊗ ∘ pow ⊗ ∘ re q_m0 2 1
-↑ u_2s ∘ pow ⊗ ∘ qx q_m0 2
-↑ beta_pos ∘ add ⊗ ∘ pow ⊗ ∘ qy q_m0 2 1
-↑ conc_num ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 8 m0sq ∘ sub ⊗ m0sq u_2s ∘ pow ⊗ ∘ add ⊗ m0sq u_2s 2
-↑ su2_2scale_cartan_lift_pos_sos ∘ ge ⊗ ∘ mul ⊗ beta_pos m0sq 1
-↑ su2_2scale_concave_exact_sq ∘ eq ⊗ conc_num ∘ pow ⊗ ∘ sub ⊗ u_2s ∘ mul ⊗ 3 m0sq 2
-↑ su2_2scale_concave_nonneg_sos ∘ ge ⊗ conc_num 0
-↑ u1_2scale_zero_lift_exact ∘ eq ⊗ ∘ mul ⊗ 0 ∘ sub ⊗ m0sq u_2s 0
-↑ su2_single_scale_breaks_antipode ⊥ ∘ ge ⊗ ∘ sub ⊗ 2 ∘ mul ⊗ 12 ∘ add ⊗ ∘ add ⊗ ∘ div ⊗ 1 6 1 ∘ pow ⊗ ∘ qz q_m0 2 0
-↑ fp_h ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ add ⊗ q_e q_b
-↑ fm_h ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ q_e q_b
-↑ eb_h ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx q_e ∘ qx q_b ∘ mul ⊗ ∘ qy q_e ∘ qy q_b ∘ mul ⊗ ∘ qz q_e ∘ qz q_b
-↑ hodge_recon_e_exact ∘ eq ⊗ ∘ add ⊗ fp_h fm_h q_e
-↑ hodge_recon_b_exact ∘ eq ⊗ ∘ sub ⊗ fp_h fm_h q_b
-↑ hodge_ym_pythagoras_exact ∘ eq ⊗ ∘ add ⊗ ∘ norm_sq q_e ∘ norm_sq q_b ∘ add ⊗ ∘ mul ⊗ 2 ∘ norm_sq fp_h ∘ mul ⊗ 2 ∘ norm_sq fm_h
-↑ hodge_pontryagin_exact ∘ eq ⊗ ∘ mul ⊗ 2 eb_h ∘ sub ⊗ ∘ mul ⊗ 2 ∘ norm_sq fp_h ∘ mul ⊗ 2 ∘ norm_sq fm_h
-↑ bogomolny_selfdual_floor_sos ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ norm_sq q_e ∘ norm_sq q_b ∘ mul ⊗ 2 eb_h 0
-↑ bogomolny_antiselfdual_floor_sos ∘ ge ⊗ ∘ add ⊗ ∘ add ⊗ ∘ norm_sq q_e ∘ norm_sq q_b ∘ mul ⊗ 2 eb_h 0
-↑ so4_hq_associativity_decoupling ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ q_p q_x q_q ∘ mul ⊗ q_p ∘ mul ⊗ q_x q_q
-↑ rp_sum ∘ add ⊗ ∘ mul ⊗ ∘ re q_f1 q_a1 ∘ mul ⊗ ∘ re q_f2 q_a2
-↑ wilson_micro_rp_gram_sos ∘ ge ⊗ ∘ norm_sq rp_sum 0
-↑ w1_os ∘ pow ⊗ ∘ re q_os 2
-↑ w2_os ∘ pow ⊗ ∘ qx q_os 2
+↑ t1 ∘ quat ⊗ 0 ⊗ ∘ / ⊗ 1 2 ⊗ 0 0
+↑ t2 ∘ quat ⊗ 0 ⊗ 0 ⊗ ∘ / ⊗ 1 2 0
+↑ t3 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 ∘ / ⊗ 1 2
+↑ c1 ∘ - ⊗ ∘ * ⊗ t1 v_lie ∘ * ⊗ v_lie t1
+↑ c2 ∘ - ⊗ ∘ * ⊗ t2 v_lie ∘ * ⊗ v_lie t2
+↑ c3 ∘ - ⊗ ∘ * ⊗ t3 v_lie ∘ * ⊗ v_lie t3
+↑ ric_su2 ∘ + ⊗ ∘ + ⊗ ∘ ‖ c1 ∘ ‖ c2 ∘ ‖ c3
+↑ su2_ricci_from_commutators_exact ∘ = ⊗ ric_su2 ∘ * ⊗ 2 ∘ ‖ v_lie
+↑ su2_ricci_beats_u1_sos ∘ ≥ ⊗ ∘ - ⊗ ric_su2 0 0
+↑ w0 ∘ ℜ w_u
+↑ r_im_sq ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ qx w_u 2 ∘ ^ ⊗ ∘ qy w_u 2 ∘ ^ ⊗ ∘ qz w_u 2
+↑ sw_w ∘ - ⊗ 1 w0
+↑ lam_min ∘ − sw_w
+↑ lam_max ∘ + ⊗ w0 1
+↑ su2_2link_hess_trace_exact ∘ = ⊗ ∘ + ⊗ lam_min lam_max ∘ * ⊗ 2 w0
+↑ su2_2link_hess_det_exact ∘ = ⊗ ∘ * ⊗ lam_min lam_max ∘ − r_im_sq
+↑ su2_2link_hess_small_field_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 2 ∘ * ⊗ 6 ∘ / ⊗ 1 6 1 0
+↑ m0sq ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_m0 2 1
+↑ u_2s ∘ ^ ⊗ ∘ qx q_m0 2
+↑ beta_pos ∘ + ⊗ ∘ ^ ⊗ ∘ qy q_m0 2 1
+↑ conc_num ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ 8 m0sq ∘ - ⊗ m0sq u_2s ∘ ^ ⊗ ∘ + ⊗ m0sq u_2s 2
+↑ su2_2scale_cartan_lift_pos_sos ∘ ≥ ⊗ ∘ * ⊗ beta_pos m0sq 1
+↑ su2_2scale_concave_exact_sq ∘ = ⊗ conc_num ∘ ^ ⊗ ∘ - ⊗ u_2s ∘ * ⊗ 3 m0sq 2
+↑ su2_2scale_concave_nonneg_sos ∘ ≥ ⊗ conc_num 0
+↑ u1_2scale_zero_lift_exact ∘ = ⊗ ∘ * ⊗ 0 ∘ - ⊗ m0sq u_2s 0
+↑ su2_single_scale_breaks_antipode ⊥ ∘ ≥ ⊗ ∘ - ⊗ 2 ∘ * ⊗ 12 ∘ + ⊗ ∘ + ⊗ ∘ / ⊗ 1 6 1 ∘ ^ ⊗ ∘ qz q_m0 2 0
+↑ fp_h ∘ * ⊗ ∘ / ⊗ 1 2 ∘ + ⊗ q_e q_b
+↑ fm_h ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ q_e q_b
+↑ eb_h ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx q_e ∘ qx q_b ∘ * ⊗ ∘ qy q_e ∘ qy q_b ∘ * ⊗ ∘ qz q_e ∘ qz q_b
+↑ hodge_recon_e_exact ∘ = ⊗ ∘ + ⊗ fp_h fm_h q_e
+↑ hodge_recon_b_exact ∘ = ⊗ ∘ - ⊗ fp_h fm_h q_b
+↑ hodge_ym_pythagoras_exact ∘ = ⊗ ∘ + ⊗ ∘ ‖ q_e ∘ ‖ q_b ∘ + ⊗ ∘ * ⊗ 2 ∘ ‖ fp_h ∘ * ⊗ 2 ∘ ‖ fm_h
+↑ hodge_pontryagin_exact ∘ = ⊗ ∘ * ⊗ 2 eb_h ∘ - ⊗ ∘ * ⊗ 2 ∘ ‖ fp_h ∘ * ⊗ 2 ∘ ‖ fm_h
+↑ bogomolny_selfdual_floor_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ ∘ ‖ q_e ∘ ‖ q_b ∘ * ⊗ 2 eb_h 0
+↑ bogomolny_antiselfdual_floor_sos ∘ ≥ ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ‖ q_e ∘ ‖ q_b ∘ * ⊗ 2 eb_h 0
+↑ so4_hq_associativity_decoupling ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ q_p q_x q_q ∘ * ⊗ q_p ∘ * ⊗ q_x q_q
+↑ rp_sum ∘ + ⊗ ∘ * ⊗ ∘ ℜ q_f1 q_a1 ∘ * ⊗ ∘ ℜ q_f2 q_a2
+↑ wilson_micro_rp_gram_sos ∘ ≥ ⊗ ∘ ‖ rp_sum 0
+↑ w1_os ∘ ^ ⊗ ∘ ℜ q_os 2
+↑ w2_os ∘ ^ ⊗ ∘ qx q_os 2
 ↑ a_os ∘ qy q_os
 ↑ b_os ∘ qz q_os
-↑ c0_os ∘ add ⊗ w1_os w2_os
-↑ c1_os ∘ add ⊗ ∘ mul ⊗ w1_os a_os ∘ mul ⊗ w2_os b_os
-↑ c2_os ∘ add ⊗ ∘ mul ⊗ w1_os ∘ pow ⊗ a_os 2 ∘ mul ⊗ w2_os ∘ pow ⊗ b_os 2
-↑ os_correlator_log_convex_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ c0_os c2_os ∘ pow ⊗ c1_os 2 ∘ mul ⊗ ∘ mul ⊗ w1_os w2_os ∘ pow ⊗ ∘ sub ⊗ a_os b_os 2
-↑ os_correlator_log_convex_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ c0_os c2_os ∘ pow ⊗ c1_os 2 0
-↑ su3_ricci_dominates_su2 ∘ eq ⊗ ∘ sub ⊗ 3 2 1
-↑ su3_b0_dominates_su2 ∘ eq ⊗ ∘ sub ⊗ 11 ∘ div ⊗ 22 3 ∘ div ⊗ 11 3
-↑ su3_dim_adj_8 ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ 3 2 1 8
-↑ symanzik_neg_c1_breaks_coarse_rp ⊥ ∘ ge ⊗ ∘ neg ∘ add ⊗ ∘ pow ⊗ ∘ re q_os 2 1 0
+↑ c0_os ∘ + ⊗ w1_os w2_os
+↑ c1_os ∘ + ⊗ ∘ * ⊗ w1_os a_os ∘ * ⊗ w2_os b_os
+↑ c2_os ∘ + ⊗ ∘ * ⊗ w1_os ∘ ^ ⊗ a_os 2 ∘ * ⊗ w2_os ∘ ^ ⊗ b_os 2
+↑ os_correlator_log_convex_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ c0_os c2_os ∘ ^ ⊗ c1_os 2 ∘ * ⊗ ∘ * ⊗ w1_os w2_os ∘ ^ ⊗ ∘ - ⊗ a_os b_os 2
+↑ os_correlator_log_convex_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ c0_os c2_os ∘ ^ ⊗ c1_os 2 0
+↑ su3_ricci_dominates_su2 ∘ = ⊗ ∘ - ⊗ 3 2 1
+↑ su3_b0_dominates_su2 ∘ = ⊗ ∘ - ⊗ 11 ∘ / ⊗ 22 3 ∘ / ⊗ 11 3
+↑ su3_dim_adj_8 ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ 3 2 1 8
+↑ symanzik_neg_c1_breaks_coarse_rp ⊥ ∘ ≥ ⊗ ∘ − ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_os 2 1 0
 ↑ YM_SU2_vs_U1_Geometry_HQ ▸ ⊗ hq_spine ⊗ hq_24cell ⊗ toe_env ⊗ v_lie ⊗ w_u ⊗ q_m0 ⊗ q_e ⊗ q_b ⊗ q_p ⊗ q_x ⊗ q_q ⊗ q_f1 ⊗ q_f2 ⊗ q_a1 ⊗ q_a2 ⊗ q_os ⊗ t1 ⊗ t2 ⊗ t3 ⊗ c1 ⊗ c2 ⊗ c3 ⊗ ric_su2 ⊗ su2_ricci_from_commutators_exact ⊗ su2_ricci_beats_u1_sos ⊗ w0 ⊗ r_im_sq ⊗ sw_w ⊗ lam_min ⊗ lam_max ⊗ su2_2link_hess_trace_exact ⊗ su2_2link_hess_det_exact ⊗ su2_2link_hess_small_field_sos ⊗ m0sq ⊗ u_2s ⊗ beta_pos ⊗ conc_num ⊗ su2_2scale_cartan_lift_pos_sos ⊗ su2_2scale_concave_exact_sq ⊗ su2_2scale_concave_nonneg_sos ⊗ u1_2scale_zero_lift_exact ⊗ su2_single_scale_breaks_antipode ⊗ fp_h ⊗ fm_h ⊗ eb_h ⊗ hodge_recon_e_exact ⊗ hodge_recon_b_exact ⊗ hodge_ym_pythagoras_exact ⊗ hodge_pontryagin_exact ⊗ bogomolny_selfdual_floor_sos ⊗ bogomolny_antiselfdual_floor_sos ⊗ so4_hq_associativity_decoupling ⊗ rp_sum ⊗ wilson_micro_rp_gram_sos ⊗ w1_os ⊗ w2_os ⊗ a_os ⊗ b_os ⊗ c0_os ⊗ c1_os ⊗ c2_os ⊗ os_correlator_log_convex_exact ⊗ os_correlator_log_convex_sos ⊗ su3_ricci_dominates_su2 ⊗ su3_b0_dominates_su2 ⊗ su3_dim_adj_8 symanzik_neg_c1_breaks_coarse_rp
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_x ℋ
-↑ q_u ⊗ ℋ ∘ eq ⊗ ∘ norm_sq q_u 1
+↑ q_u ⊗ ℋ ∘ = ⊗ ∘ ‖ q_u 1
 ↑ q_m ℋ
 ↑ q_w ℋ
 ↑ q_p ℋ
 ↑ q_b ℋ
-↑ x_r ∘ re q_x
-↑ xv_low ∘ sub ⊗ x_r ∘ div ⊗ 3 2
-↑ ric_lo ∘ sub ⊗ ∘ div ⊗ 3 2 ∘ sub ⊗ ∘ sub ⊗ ∘ pow ⊗ x_r 2 ∘ mul ⊗ 3 xv_low ∘ pow ⊗ xv_low 2
-↑ den_hi ∘ add ⊗ ∘ mul ⊗ 2 x_r 3
-↑ ric_hi ∘ sub ⊗ 6 ∘ sub ⊗ ∘ sub ⊗ ∘ pow ⊗ den_hi 2 ∘ mul ⊗ 6 den_hi ∘ pow ⊗ ∘ mul ⊗ 2 x_r 2
-↑ riccati_lower_barrier_exact ∘ eq ⊗ ric_lo ∘ neg ∘ div ⊗ 3 4
-↑ riccati_upper_barrier_exact ∘ eq ⊗ ric_hi 15
-↑ riccati_corridor_width_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 x_r ∘ mul ⊗ 2 x_r ∘ mul ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 x_r 3 ∘ add ⊗ ∘ mul ⊗ 2 x_r 3 9
-↑ t_half ∘ add ⊗ ∘ pow ⊗ ∘ qx q_x 2 1
-↑ b_bes ∘ add ⊗ ∘ pow ⊗ ∘ qy q_x 2 1
-↑ compass_eig_eq_spin1_char ∘ eq ⊗ ∘ mul ⊗ 3 ∘ compass_eig q_u ∘ sub ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ ∘ re q_u 2 1
-↑ spin1_bessel_gap_2x_u1_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 t_half ∘ mul ⊗ 2 t_half ∘ mul ⊗ 2 t_half
-↑ spin1_bessel_gap_2x_u1_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 t_half ∘ mul ⊗ 2 t_half 2
-↑ hurwitz_24cell_haar_re2_exact ∘ eq ⊗ ∘ div ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 2 1 ∘ mul ⊗ 6 0 ∘ mul ⊗ 16 ∘ div ⊗ 1 4 24 ∘ div ⊗ 1 4
-↑ hurwitz_24cell_haar_re4_exact ∘ eq ⊗ ∘ div ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 2 1 ∘ mul ⊗ 6 0 ∘ mul ⊗ 16 ∘ div ⊗ 1 16 24 ∘ div ⊗ 1 8
-↑ comm_mw ∘ sub ⊗ ∘ mul ⊗ q_m q_w ∘ mul ⊗ q_w q_m
-↑ zm_u1 ∘ quat ⊗ ∘ re q_m ⊗ ∘ qx q_m ⊗ 0 0
-↑ zw_u1 ∘ quat ⊗ ∘ re q_w ⊗ ∘ qx q_w ⊗ 0 0
-↑ bianchi_2cube_antiscreening_exact ∘ eq ⊗ ∘ sub ⊗ ∘ re ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ q_m q_w ∘ conj q_m q_w ∘ mul ⊗ ∘ norm_sq q_m ∘ re ∘ mul ⊗ q_w q_w ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ norm_sq comm_mw
-↑ bianchi_2cube_antiscreening_sos ∘ ge ⊗ ∘ sub ⊗ ∘ re ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ q_m q_w ∘ conj q_m q_w ∘ mul ⊗ ∘ norm_sq q_m ∘ re ∘ mul ⊗ q_w q_w 0
-↑ bianchi_2cube_u1_vanishes_exact ∘ eq ⊗ ∘ sub ⊗ ∘ re ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ zm_u1 zw_u1 ∘ conj zm_u1 zw_u1 ∘ mul ⊗ ∘ norm_sq zm_u1 ∘ re ∘ mul ⊗ zw_u1 zw_u1 0
-↑ staple_4d_norm_lift_exact ∘ eq ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 ∘ norm_sq q_m ∘ norm_sq q_w ∘ mul ⊗ 2 ∘ re ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ q_m q_w ∘ conj q_m q_w ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 4 ∘ norm_sq q_m ∘ pow ⊗ ∘ re q_w 2 ∘ norm_sq comm_mw
-↑ xp ∘ pow ⊗ ∘ re q_p 2
-↑ exp3p ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ 1 xp ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ pow ⊗ xp 2 ∘ mul ⊗ ∘ div ⊗ 1 6 ∘ pow ⊗ xp 3
-↑ peierls_global_2_5_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 6 exp3p ∘ mul ⊗ 15 xp ∘ add ⊗ ∘ mul ⊗ ∘ add ⊗ xp 5 ∘ pow ⊗ ∘ sub ⊗ xp 1 2 1
-↑ peierls_global_2_5_strict_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ mul ⊗ 6 exp3p ∘ mul ⊗ 15 xp 1 0
-↑ kp_4d_vortex_crush_exact ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ 4 24 ∘ div ⊗ 1 400 ∘ div ⊗ 6 25
-↑ kp_4d_contraction_margin_sos ∘ ge ⊗ ∘ sub ⊗ 1 ∘ mul ⊗ ∘ mul ⊗ 4 24 ∘ div ⊗ 1 400 ∘ div ⊗ 19 25
-↑ kp_4d_reserve_for_grad2_exact ∘ eq ⊗ ∘ sub ⊗ ∘ div ⊗ 31 50 ∘ mul ⊗ ∘ mul ⊗ 2 24 ∘ div ⊗ 1 400 ∘ div ⊗ 1 2
-↑ w0_core ∘ add ⊗ ∘ div ⊗ 2 3 ∘ pow ⊗ ∘ qx q_p 2
-↑ sw_pos ∘ pow ⊗ ∘ qy q_p 2
-↑ grad2_core_absorption_sos ∘ ge ⊗ ∘ mul ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 w0_core 2 sw_pos 0
-↑ grad2_core_breaks_below_2_3 ⊥ ∘ ge ⊗ ∘ mul ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 ∘ div ⊗ 1 2 2 ∘ add ⊗ 1 sw_pos 0
-↑ b_uv ∘ add ⊗ ∘ div ⊗ 57 20 ∘ pow ⊗ ∘ re q_b 2
-↑ overlap_saddle_9_80_dom_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ div ⊗ 9 80 2 ∘ div ⊗ 1 80 ∘ div ⊗ 1 6400
-↑ overlap_ir_k4d_at_57_20_exact ∘ eq ⊗ ∘ sub ⊗ 2 ∘ mul ⊗ ∘ mul ⊗ 6 ∘ div ⊗ 9 80 ∘ div ⊗ 57 20 ∘ div ⊗ 61 800
-↑ overlap_ir_k4d_at_57_20_sos ∘ ge ⊗ ∘ sub ⊗ 2 ∘ mul ⊗ ∘ mul ⊗ 6 ∘ div ⊗ 9 80 ∘ div ⊗ 57 20 ∘ div ⊗ 61 800
-↑ overlap_uv_drift_at_57_20_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 2 5 ∘ div ⊗ 57 20 ∘ add ⊗ ∘ div ⊗ 3 5 ∘ div ⊗ 9 20 ∘ div ⊗ 9 100
-↑ overlap_uv_drift_all_above_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 2 5 b_uv ∘ add ⊗ ∘ div ⊗ 3 5 ∘ div ⊗ 9 20 ∘ div ⊗ 9 100
-↑ su2_2loop_b1_pos_exact ∘ eq ⊗ ∘ mul ⊗ ∘ div ⊗ 34 3 ∘ pow ⊗ 2 2 ∘ div ⊗ 136 3
-↑ overlap_breaks_past_8_3_raw ⊥ ∘ ge ⊗ ∘ sub ⊗ 2 ∘ mul ⊗ 6 ∘ div ⊗ ∘ add ⊗ 3 ∘ pow ⊗ ∘ qx q_b 2 8 0
+↑ x_r ∘ ℜ q_x
+↑ xv_low ∘ - ⊗ x_r ∘ / ⊗ 3 2
+↑ ric_lo ∘ - ⊗ ∘ / ⊗ 3 2 ∘ - ⊗ ∘ - ⊗ ∘ ^ ⊗ x_r 2 ∘ * ⊗ 3 xv_low ∘ ^ ⊗ xv_low 2
+↑ den_hi ∘ + ⊗ ∘ * ⊗ 2 x_r 3
+↑ ric_hi ∘ - ⊗ 6 ∘ - ⊗ ∘ - ⊗ ∘ ^ ⊗ den_hi 2 ∘ * ⊗ 6 den_hi ∘ ^ ⊗ ∘ * ⊗ 2 x_r 2
+↑ riccati_lower_barrier_exact ∘ = ⊗ ric_lo ∘ − ∘ / ⊗ 3 4
+↑ riccati_upper_barrier_exact ∘ = ⊗ ric_hi 15
+↑ riccati_corridor_width_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ 2 x_r ∘ * ⊗ 2 x_r ∘ * ⊗ ∘ - ⊗ ∘ * ⊗ 2 x_r 3 ∘ + ⊗ ∘ * ⊗ 2 x_r 3 9
+↑ t_half ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_x 2 1
+↑ b_bes ∘ + ⊗ ∘ ^ ⊗ ∘ qy q_x 2 1
+↑ compass_eig_eq_spin1_char ∘ = ⊗ ∘ * ⊗ 3 ∘ compass_eig q_u ∘ - ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ ∘ ℜ q_u 2 1
+↑ spin1_bessel_gap_2x_u1_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 t_half ∘ * ⊗ 2 t_half ∘ * ⊗ 2 t_half
+↑ spin1_bessel_gap_2x_u1_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 4 t_half ∘ * ⊗ 2 t_half 2
+↑ hurwitz_24cell_haar_re2_exact ∘ = ⊗ ∘ / ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 2 1 ∘ * ⊗ 6 0 ∘ * ⊗ 16 ∘ / ⊗ 1 4 24 ∘ / ⊗ 1 4
+↑ hurwitz_24cell_haar_re4_exact ∘ = ⊗ ∘ / ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 2 1 ∘ * ⊗ 6 0 ∘ * ⊗ 16 ∘ / ⊗ 1 16 24 ∘ / ⊗ 1 8
+↑ comm_mw ∘ - ⊗ ∘ * ⊗ q_m q_w ∘ * ⊗ q_w q_m
+↑ zm_u1 ∘ quat ⊗ ∘ ℜ q_m ⊗ ∘ qx q_m ⊗ 0 0
+↑ zw_u1 ∘ quat ⊗ ∘ ℜ q_w ⊗ ∘ qx q_w ⊗ 0 0
+↑ bianchi_2cube_antiscreening_exact ∘ = ⊗ ∘ - ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ q_m q_w ∘ ∗ q_m q_w ∘ * ⊗ ∘ ‖ q_m ∘ ℜ ∘ * ⊗ q_w q_w ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ comm_mw
+↑ bianchi_2cube_antiscreening_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ q_m q_w ∘ ∗ q_m q_w ∘ * ⊗ ∘ ‖ q_m ∘ ℜ ∘ * ⊗ q_w q_w 0
+↑ bianchi_2cube_u1_vanishes_exact ∘ = ⊗ ∘ - ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ zm_u1 zw_u1 ∘ ∗ zm_u1 zw_u1 ∘ * ⊗ ∘ ‖ zm_u1 ∘ ℜ ∘ * ⊗ zw_u1 zw_u1 0
+↑ staple_4d_norm_lift_exact ∘ = ⊗ ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ 2 ∘ ‖ q_m ∘ ‖ q_w ∘ * ⊗ 2 ∘ ℜ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ q_m q_w ∘ ∗ q_m q_w ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ 4 ∘ ‖ q_m ∘ ^ ⊗ ∘ ℜ q_w 2 ∘ ‖ comm_mw
+↑ xp ∘ ^ ⊗ ∘ ℜ q_p 2
+↑ exp3p ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ 1 xp ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ^ ⊗ xp 2 ∘ * ⊗ ∘ / ⊗ 1 6 ∘ ^ ⊗ xp 3
+↑ peierls_global_2_5_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 6 exp3p ∘ * ⊗ 15 xp ∘ + ⊗ ∘ * ⊗ ∘ + ⊗ xp 5 ∘ ^ ⊗ ∘ - ⊗ xp 1 2 1
+↑ peierls_global_2_5_strict_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ 6 exp3p ∘ * ⊗ 15 xp 1 0
+↑ kp_4d_vortex_crush_exact ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ 4 24 ∘ / ⊗ 1 400 ∘ / ⊗ 6 25
+↑ kp_4d_contraction_margin_sos ∘ ≥ ⊗ ∘ - ⊗ 1 ∘ * ⊗ ∘ * ⊗ 4 24 ∘ / ⊗ 1 400 ∘ / ⊗ 19 25
+↑ kp_4d_reserve_for_grad2_exact ∘ = ⊗ ∘ - ⊗ ∘ / ⊗ 31 50 ∘ * ⊗ ∘ * ⊗ 2 24 ∘ / ⊗ 1 400 ∘ / ⊗ 1 2
+↑ w0_core ∘ + ⊗ ∘ / ⊗ 2 3 ∘ ^ ⊗ ∘ qx q_p 2
+↑ sw_pos ∘ ^ ⊗ ∘ qy q_p 2
+↑ grad2_core_absorption_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ - ⊗ ∘ * ⊗ 3 w0_core 2 sw_pos 0
+↑ grad2_core_breaks_below_2_3 ⊥ ∘ ≥ ⊗ ∘ * ⊗ ∘ - ⊗ ∘ * ⊗ 3 ∘ / ⊗ 1 2 2 ∘ + ⊗ 1 sw_pos 0
+↑ b_uv ∘ + ⊗ ∘ / ⊗ 57 20 ∘ ^ ⊗ ∘ ℜ q_b 2
+↑ overlap_saddle_9_80_dom_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ / ⊗ 9 80 2 ∘ / ⊗ 1 80 ∘ / ⊗ 1 6400
+↑ overlap_ir_k4d_at_57_20_exact ∘ = ⊗ ∘ - ⊗ 2 ∘ * ⊗ ∘ * ⊗ 6 ∘ / ⊗ 9 80 ∘ / ⊗ 57 20 ∘ / ⊗ 61 800
+↑ overlap_ir_k4d_at_57_20_sos ∘ ≥ ⊗ ∘ - ⊗ 2 ∘ * ⊗ ∘ * ⊗ 6 ∘ / ⊗ 9 80 ∘ / ⊗ 57 20 ∘ / ⊗ 61 800
+↑ overlap_uv_drift_at_57_20_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 2 5 ∘ / ⊗ 57 20 ∘ + ⊗ ∘ / ⊗ 3 5 ∘ / ⊗ 9 20 ∘ / ⊗ 9 100
+↑ overlap_uv_drift_all_above_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 2 5 b_uv ∘ + ⊗ ∘ / ⊗ 3 5 ∘ / ⊗ 9 20 ∘ / ⊗ 9 100
+↑ su2_2loop_b1_pos_exact ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ 34 3 ∘ ^ ⊗ 2 2 ∘ / ⊗ 136 3
+↑ overlap_breaks_past_8_3_raw ⊥ ∘ ≥ ⊗ ∘ - ⊗ 2 ∘ * ⊗ 6 ∘ / ⊗ ∘ + ⊗ 3 ∘ ^ ⊗ ∘ qx q_b 2 8 0
 ↑ YM_StrongCoupling_UVOverlap_HQ ▸ ⊗ hq_spine ⊗ hq_24cell ⊗ toe_env ⊗ q_x ⊗ q_u ⊗ q_m ⊗ q_w ⊗ q_p ⊗ q_b ⊗ x_r ⊗ xv_low ⊗ ric_lo ⊗ den_hi ⊗ ric_hi ⊗ riccati_lower_barrier_exact ⊗ riccati_upper_barrier_exact ⊗ riccati_corridor_width_exact ⊗ t_half ⊗ b_bes ⊗ compass_eig_eq_spin1_char ⊗ spin1_bessel_gap_2x_u1_exact ⊗ spin1_bessel_gap_2x_u1_sos ⊗ hurwitz_24cell_haar_re2_exact ⊗ hurwitz_24cell_haar_re4_exact ⊗ comm_mw ⊗ zm_u1 ⊗ zw_u1 ⊗ bianchi_2cube_antiscreening_exact ⊗ bianchi_2cube_antiscreening_sos ⊗ bianchi_2cube_u1_vanishes_exact ⊗ staple_4d_norm_lift_exact ⊗ xp ⊗ exp3p ⊗ peierls_global_2_5_exact ⊗ peierls_global_2_5_strict_sos ⊗ kp_4d_vortex_crush_exact ⊗ kp_4d_contraction_margin_sos ⊗ kp_4d_reserve_for_grad2_exact ⊗ w0_core ⊗ sw_pos ⊗ grad2_core_absorption_sos ⊗ grad2_core_breaks_below_2_3 ⊗ b_uv ⊗ overlap_saddle_9_80_dom_exact ⊗ overlap_ir_k4d_at_57_20_exact ⊗ overlap_ir_k4d_at_57_20_sos ⊗ overlap_uv_drift_at_57_20_exact ⊗ overlap_uv_drift_all_above_sos ⊗ su2_2loop_b1_pos_exact overlap_breaks_past_8_3_raw
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
-↑ p1 ⊗ ℋ ∘ eq ⊗ ∘ norm_sq p1 1
-↑ p2 ⊗ ℋ ∘ eq ⊗ ∘ norm_sq p2 1
-↑ z1 ⊗ ℋ ∘ eq ⊗ ∘ norm_sq z1 1
-↑ z2 ⊗ ℋ ∘ eq ⊗ ∘ norm_sq z2 1
-↑ where_1 ∘ eq ⊗ ∘ qy z1 0
-↑ where_2 ∘ eq ⊗ ∘ qz z1 0
-↑ where_3 ∘ eq ⊗ ∘ qy z2 0
-↑ where_4 ∘ eq ⊗ ∘ qz z2 0
-↑ p_2x2 ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ p1 p2 ∘ conj p1 ∘ conj p2
-↑ comm12 ∘ sub ⊗ ∘ mul ⊗ p1 p2 ∘ mul ⊗ p2 p1
-↑ cx ∘ sub ⊗ ∘ mul ⊗ ∘ qy p1 ∘ qz p2 ∘ mul ⊗ ∘ qz p1 ∘ qy p2
-↑ cy ∘ sub ⊗ ∘ mul ⊗ ∘ qz p1 ∘ qx p2 ∘ mul ⊗ ∘ qx p1 ∘ qz p2
-↑ cz ∘ sub ⊗ ∘ mul ⊗ ∘ qx p1 ∘ qy p2 ∘ mul ⊗ ∘ qy p1 ∘ qx p2
-↑ p_2x2_u1 ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ z1 z2 ∘ conj z1 ∘ conj z2
-↑ block2x2_commutator_exact ∘ eq ⊗ ∘ mul ⊗ 2 ∘ sub ⊗ 1 ∘ re p_2x2 ∘ norm_sq comm12
-↑ block2x2_commutator_sos ∘ ge ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ norm_sq comm12 0
-↑ block2x2_cross_exact ∘ eq ⊗ ∘ sub ⊗ 1 ∘ re p_2x2 ∘ mul ⊗ 2 ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ cx 2 ∘ pow ⊗ cy 2 ∘ pow ⊗ cz 2
-↑ block2x2_cross_sos ∘ ge ⊗ ∘ mul ⊗ 2 ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ cx 2 ∘ pow ⊗ cy 2 ∘ pow ⊗ cz 2 0
-↑ u1_2x2_zero_flux_re_one ∘ eq ⊗ ∘ re p_2x2_u1 1
-↑ u1_2x2_zero_flux_action_0 ∘ eq ⊗ ∘ sub ⊗ 1 ∘ re p_2x2_u1 0
-↑ u1_2x2_zero_flux_cannot_gap ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 1 ∘ re p_2x2_u1 ∘ div ⊗ 1 100 0
-↑ equatorial_2x2_vortex_minus1 ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ i j ∘ conj i ∘ conj j ∘ quat ⊗ ∘ neg 1 ⊗ 0 ⊗ 0 0
-↑ equatorial_2x2_vortex_gap_2 ∘ eq ⊗ ∘ sub ⊗ 1 ∘ re ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ i j ∘ conj i ∘ conj j 2
+↑ p1 ⊗ ℋ ∘ = ⊗ ∘ ‖ p1 1
+↑ p2 ⊗ ℋ ∘ = ⊗ ∘ ‖ p2 1
+↑ z1 ⊗ ℋ ∘ = ⊗ ∘ ‖ z1 1
+↑ z2 ⊗ ℋ ∘ = ⊗ ∘ ‖ z2 1
+↑ where_1 ∘ = ⊗ ∘ qy z1 0
+↑ where_2 ∘ = ⊗ ∘ qz z1 0
+↑ where_3 ∘ = ⊗ ∘ qy z2 0
+↑ where_4 ∘ = ⊗ ∘ qz z2 0
+↑ p_2x2 ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ p1 p2 ∘ ∗ p1 ∘ ∗ p2
+↑ comm12 ∘ - ⊗ ∘ * ⊗ p1 p2 ∘ * ⊗ p2 p1
+↑ cx ∘ - ⊗ ∘ * ⊗ ∘ qy p1 ∘ qz p2 ∘ * ⊗ ∘ qz p1 ∘ qy p2
+↑ cy ∘ - ⊗ ∘ * ⊗ ∘ qz p1 ∘ qx p2 ∘ * ⊗ ∘ qx p1 ∘ qz p2
+↑ cz ∘ - ⊗ ∘ * ⊗ ∘ qx p1 ∘ qy p2 ∘ * ⊗ ∘ qy p1 ∘ qx p2
+↑ p_2x2_u1 ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ z1 z2 ∘ ∗ z1 ∘ ∗ z2
+↑ block2x2_commutator_exact ∘ = ⊗ ∘ * ⊗ 2 ∘ - ⊗ 1 ∘ ℜ p_2x2 ∘ ‖ comm12
+↑ block2x2_commutator_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ comm12 0
+↑ block2x2_cross_exact ∘ = ⊗ ∘ - ⊗ 1 ∘ ℜ p_2x2 ∘ * ⊗ 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ cx 2 ∘ ^ ⊗ cy 2 ∘ ^ ⊗ cz 2
+↑ block2x2_cross_sos ∘ ≥ ⊗ ∘ * ⊗ 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ cx 2 ∘ ^ ⊗ cy 2 ∘ ^ ⊗ cz 2 0
+↑ u1_2x2_zero_flux_re_one ∘ = ⊗ ∘ ℜ p_2x2_u1 1
+↑ u1_2x2_zero_flux_action_0 ∘ = ⊗ ∘ - ⊗ 1 ∘ ℜ p_2x2_u1 0
+↑ u1_2x2_zero_flux_cannot_gap ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 1 ∘ ℜ p_2x2_u1 ∘ / ⊗ 1 100 0
+↑ equatorial_2x2_vortex_minus1 ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ i j ∘ ∗ i ∘ ∗ j ∘ quat ⊗ ∘ − 1 ⊗ 0 ⊗ 0 0
+↑ equatorial_2x2_vortex_gap_2 ∘ = ⊗ ∘ - ⊗ 1 ∘ ℜ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ i j ∘ ∗ i ∘ ∗ j 2
 ↑ YM_2x2_GroupCommutator_HQ ▸ ⊗ hq_24cell ⊗ toe_env ⊗ p1 ⊗ p2 ⊗ z1 ⊗ z2 ⊗ where_1 ⊗ where_2 ⊗ where_3 ⊗ where_4 ⊗ p_2x2 ⊗ comm12 ⊗ cx ⊗ cy ⊗ cz ⊗ p_2x2_u1 ⊗ block2x2_commutator_exact ⊗ block2x2_commutator_sos ⊗ block2x2_cross_exact ⊗ block2x2_cross_sos ⊗ u1_2x2_zero_flux_re_one ⊗ u1_2x2_zero_flux_action_0 ⊗ u1_2x2_zero_flux_cannot_gap ⊗ equatorial_2x2_vortex_minus1 equatorial_2x2_vortex_gap_2
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
-↑ q1 ⊗ ℋ ∘ eq ⊗ ∘ norm_sq q1 1
-↑ q2 ⊗ ℋ ∘ eq ⊗ ∘ norm_sq q2 1
-↑ where_5 ∘ eq ⊗ ∘ qy q1 0
-↑ where_6 ∘ eq ⊗ ∘ qz q1 0
-↑ where_7 ∘ eq ⊗ ∘ qx q2 0
-↑ where_8 ∘ eq ⊗ ∘ qz q2 0
+↑ q1 ⊗ ℋ ∘ = ⊗ ∘ ‖ q1 1
+↑ q2 ⊗ ℋ ∘ = ⊗ ∘ ‖ q2 1
+↑ where_5 ∘ = ⊗ ∘ qy q1 0
+↑ where_6 ∘ = ⊗ ∘ qz q1 0
+↑ where_7 ∘ = ⊗ ∘ qx q2 0
+↑ where_8 ∘ = ⊗ ∘ qz q2 0
 ↑ x_a ∘ qx q1
 ↑ y_a ∘ qy q2
-↑ p_orth ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ q1 q2 ∘ conj q1 ∘ conj q2
-↑ orth_2x2_quartic_exact ∘ eq ⊗ ∘ sub ⊗ 1 ∘ re p_orth ∘ mul ⊗ ∘ mul ⊗ 2 ∘ pow ⊗ x_a 2 ∘ pow ⊗ y_a 2
-↑ orth_2x2_quartic_sos ∘ ge ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 ∘ pow ⊗ x_a 2 ∘ pow ⊗ y_a 2 0
-↑ single_2x2_step_cannot_beat_gaussian_uniformly ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 ∘ pow ⊗ x_a 2 ∘ pow ⊗ y_a 2 ∘ mul ⊗ ∘ div ⊗ 1 10 ∘ add ⊗ ∘ pow ⊗ x_a 2 ∘ pow ⊗ y_a 2 0
+↑ p_orth ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ q1 q2 ∘ ∗ q1 ∘ ∗ q2
+↑ orth_2x2_quartic_exact ∘ = ⊗ ∘ - ⊗ 1 ∘ ℜ p_orth ∘ * ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ x_a 2 ∘ ^ ⊗ y_a 2
+↑ orth_2x2_quartic_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ x_a 2 ∘ ^ ⊗ y_a 2 0
+↑ single_2x2_step_cannot_beat_gaussian_uniformly ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ x_a 2 ∘ ^ ⊗ y_a 2 ∘ * ⊗ ∘ / ⊗ 1 10 ∘ + ⊗ ∘ ^ ⊗ x_a 2 ∘ ^ ⊗ y_a 2 0
 ↑ YM_2x2_WeakCoupling_Wall_HQ ▸ ⊗ hq_spine ⊗ toe_env ⊗ q1 ⊗ q2 ⊗ where_5 ⊗ where_6 ⊗ where_7 ⊗ where_8 ⊗ x_a ⊗ y_a ⊗ p_orth ⊗ orth_2x2_quartic_exact ⊗ orth_2x2_quartic_sos single_2x2_step_cannot_beat_gaussian_uniformly
 ↑ ric_lo ∘ riccati_lower_barrier_exact YM_StrongCoupling_UVOverlap_HQ
 ↑ ric_hi ∘ riccati_upper_barrier_exact YM_StrongCoupling_UVOverlap_HQ
 ↑ ric_cor ∘ riccati_corridor_width_exact YM_StrongCoupling_UVOverlap_HQ
 ↑ orth_q4 ∘ orth_2x2_quartic_exact YM_2x2_WeakCoupling_Wall_HQ
 ↑ q_br ℋ
-↑ u_tl ⊗ ℋ ∘ eq ⊗ ∘ norm_sq u_tl 1
-↑ g2 ∘ add ⊗ ∘ pow ⊗ ∘ re q_br 2 ∘ div ⊗ 1 1000
-↑ ym_4d_staples_per_link_exact ∘ eq ⊗ ∘ mul ⊗ 2 ∘ sub ⊗ 4 1 6
-↑ ym_6staple_beta24_exact ∘ eq ⊗ ∘ mul ⊗ 6 4 24
-↑ ym_6staple_upper_barrier_gamma16_exact ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 g2 16 ∘ mul ⊗ 48 g2
-↑ ym_6staple_corridor_width_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ g2 ∘ add ⊗ 16 g2 ∘ mul ⊗ 16 g2 ∘ pow ⊗ g2 2
-↑ ym_6staple_corridor_width_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ g2 ∘ add ⊗ 16 g2 ∘ mul ⊗ 16 g2 0
-↑ ym_6staple_bessel_g4_coeff_exact ∘ eq ⊗ ∘ div ⊗ ∘ mul ⊗ ∘ mul ⊗ 24 24 8 3 1536
-↑ ym_alpha_corridor_straddles_137_exact ∘ eq ⊗ ∘ mul ⊗ 1648 ∘ neg 319 ∘ neg 525712
-↑ ym_alpha_bessel_sub1sigma_pass ∘ ge ⊗ ∘ sub ⊗ 21 12 9
-↑ ym_alpha_bessel_28kx_collapse_pass ∘ ge ⊗ ∘ sub ⊗ 344500 ∘ mul ⊗ 28000 12 8500
-↑ ym_alpha_bare137_4400x_pass ∘ ge ⊗ ∘ sub ⊗ 344500 ∘ mul ⊗ 4400 78 1300
-↑ ym_alpha_bare137_exceeds_3s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 63 78 0
-↑ ym_alpha_u1_bessel_154s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 63 3239 0
-↑ ym_alpha_1plaq_root_253s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 63 5310 0
-↑ ym_vev_bessel_27x_collapse_pass ∘ ge ⊗ ∘ sub ⊗ 6022 ∘ mul ⊗ 27 220 82
-↑ ym_vev_bessel_96p3pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 1000 ∘ sub ⊗ 6022 220 ∘ mul ⊗ 963 6022 2814
-↑ ym_vev_ric_lo_68x_collapse_pass ∘ ge ⊗ ∘ sub ⊗ 6022 ∘ mul ⊗ 68 88 38
-↑ ym_vev_bessel_220mev_residual_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 1 220 0
-↑ ym_mk_abelian_o2_excess_exact ∘ eq ⊗ ∘ sub ⊗ ∘ div ⊗ 15 16 ∘ div ⊗ 3 8 ∘ div ⊗ 9 16
-↑ ym_mk_abelian_delta_beta_exact ∘ eq ⊗ ∘ mul ⊗ ∘ div ⊗ 9 16 ∘ div ⊗ 2 3 ∘ div ⊗ 3 8
-↑ ym_mk_naive_cannot_antiscreen ⊥ ∘ ge ⊗ ∘ neg ∘ div ⊗ 3 8 0
-↑ ym_commutator_must_overcome_mk_exact ∘ eq ⊗ ∘ sub ⊗ ∘ neg 1288 3750 ∘ neg 5038
-↑ ym_commutator_exceeds_half_pass ∘ ge ⊗ ∘ sub ⊗ 5038 5000 38
-↑ ym_su2_ew_stops_above_betastar_pass ∘ ge ⊗ ∘ sub ⊗ 958 285 673
-↑ ym_4d_equip_su2_plaq_exact ∘ eq ⊗ ∘ div ⊗ ∘ sub ⊗ ∘ pow ⊗ 2 2 1 ∘ mul ⊗ 8 2 ∘ div ⊗ 3 16
-↑ ym_4d_equip_per_imhq_axis_exact ∘ eq ⊗ ∘ mul ⊗ ∘ div ⊗ 1 3 ∘ div ⊗ 3 16 ∘ div ⊗ 1 16
-↑ ym_4d_equip_u1_plaq_exact ∘ eq ⊗ ∘ div ⊗ ∘ div ⊗ 3 2 6 ∘ div ⊗ 1 4
-↑ ym_4d_lepage_mackenzie_u1_exact ∘ eq ⊗ ∘ mul ⊗ ∘ div ⊗ 1 4 ∘ div ⊗ 1 4 ∘ div ⊗ 1 16
-↑ ym_dz_mf_below_betastar_pass ∘ ge ⊗ ∘ sub ⊗ 285 222 63
-↑ ym_dz_mf_near_crossover_pass ∘ ge ⊗ ∘ sub ⊗ 10 ∘ sub ⊗ 230 222 2
-↑ ym_1step_cont_vs_mk_exact ∘ eq ⊗ ∘ sub ⊗ ∘ neg 2575 3750 ∘ neg 6325
-↑ ym_1step_2loop_accelerates_pass ∘ ge ⊗ ∘ sub ⊗ 2717 2575 142
-↑ ym_1step_lat_uv_shell_faster_pass ∘ ge ⊗ ∘ sub ⊗ 6018 2575 3443
-↑ ym_wilson_timelike_norm_exact ∘ eq ⊗ ∘ norm_sq ∘ sub ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 ∘ mul ⊗ 2 ∘ sub ⊗ 1 ∘ re u_tl
-↑ ym_wilson_timelike_norm_nonneg_sos ∘ ge ⊗ ∘ norm_sq ∘ sub ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 0
-↑ ym_wilson_additive_factor_exact ∘ eq ⊗ ∘ add ⊗ 1 ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ norm_sq ∘ sub ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 ∘ sub ⊗ 2 ∘ re u_tl
-↑ ym_wilson_additive_ge_one_sos ∘ ge ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ norm_sq ∘ sub ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 0
-↑ ym_4law_alpha_disp_gt47s_pass ∘ ge ⊗ ∘ sub ⊗ 994 ∘ mul ⊗ 47 21 7
-↑ ym_4law_alpha_oslog_gt46s_pass ∘ ge ⊗ ∘ sub ⊗ 979 ∘ mul ⊗ 46 21 13
-↑ ym_4law_alpha_lm_gt93s_pass ∘ ge ⊗ ∘ sub ⊗ 1973 ∘ mul ⊗ 93 21 20
-↑ ym_4law_alpha_disp_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 63 994 0
-↑ ym_4law_alpha_oslog_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 63 979 0
-↑ ym_4law_alpha_lm_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 63 1973 0
-↑ ym_vev_qcd_mt_diff_exact ∘ eq ⊗ ∘ sub ⊗ 246220 246207 13
-↑ ym_vev_qcd_mt_subhalf_s_pass ∘ ge ⊗ ∘ sub ⊗ 37 ∘ mul ⊗ 2 13 11
-↑ ym_vev_qcd_mt_460x_collapse_pass ∘ ge ⊗ ∘ sub ⊗ 6022 ∘ mul ⊗ 460 13 42
-↑ ym_vev_qcd_mh_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 37 ∘ sub ⊗ 246245 246220 12
-↑ ym_vev_qcd_cott_subhalf_s_pass ∘ ge ⊗ ∘ sub ⊗ 79 ∘ mul ⊗ 2 ∘ sub ⊗ 246240 246220 39
-↑ ym_4law_vev_disp_gt2s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 246220 246127 74 19
-↑ ym_4law_vev_lm_4s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 111 ∘ sub ⊗ 246375 246220 0
-↑ ym_chu_forward_forces_r1_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ u_tl ∘ conj u_tl ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ ∘ sub ⊗ ∘ quat ⊗ 2 ⊗ 0 ⊗ 0 0 u_tl ∘ conj u_tl ∘ sub ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
-↑ ym_u1_2loop_plaq_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ div ⊗ 1 8 ∘ mul ⊗ ∘ div ⊗ 1 24 ∘ div ⊗ 3 4 ∘ div ⊗ 1 32
-↑ ym_u1_2loop_lm_c4_exact ∘ eq ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ div ⊗ 1 4 ∘ div ⊗ 1 32 ∘ mul ⊗ ∘ div ⊗ 3 32 ∘ div ⊗ 1 16 ∘ div ⊗ 7 512
-↑ ym_vs_fluct_su2_alpha_93s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 63 1962 0
-↑ ym_vs_fluct_su2_vev_4s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 111 156 0
-↑ ym_vs_fluct_u1_alpha_344s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 63 7234 0
-↑ ym_alpha_no_qcd_hvp_sum_exact ∘ eq ⊗ ∘ add ⊗ 12 662 674
-↑ ym_alpha_no_qcd_hvp_gt32s_pass ∘ ge ⊗ ∘ sub ⊗ 674 ∘ mul ⊗ 32 21 2
-↑ ym_alpha_no_qcd_hvp_32s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 63 674 0
+↑ u_tl ⊗ ℋ ∘ = ⊗ ∘ ‖ u_tl 1
+↑ g2 ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_br 2 ∘ / ⊗ 1 1000
+↑ ym_4d_staples_per_link_exact ∘ = ⊗ ∘ * ⊗ 2 ∘ - ⊗ 4 1 6
+↑ ym_6staple_beta24_exact ∘ = ⊗ ∘ * ⊗ 6 4 24
+↑ ym_6staple_upper_barrier_gamma16_exact ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ 3 g2 16 ∘ * ⊗ 48 g2
+↑ ym_6staple_corridor_width_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ g2 ∘ + ⊗ 16 g2 ∘ * ⊗ 16 g2 ∘ ^ ⊗ g2 2
+↑ ym_6staple_corridor_width_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ g2 ∘ + ⊗ 16 g2 ∘ * ⊗ 16 g2 0
+↑ ym_6staple_bessel_g4_coeff_exact ∘ = ⊗ ∘ / ⊗ ∘ * ⊗ ∘ * ⊗ 24 24 8 3 1536
+↑ ym_alpha_corridor_straddles_137_exact ∘ = ⊗ ∘ * ⊗ 1648 ∘ − 319 ∘ − 525712
+↑ ym_alpha_bessel_sub1sigma_pass ∘ ≥ ⊗ ∘ - ⊗ 21 12 9
+↑ ym_alpha_bessel_28kx_collapse_pass ∘ ≥ ⊗ ∘ - ⊗ 344500 ∘ * ⊗ 28000 12 8500
+↑ ym_alpha_bare137_4400x_pass ∘ ≥ ⊗ ∘ - ⊗ 344500 ∘ * ⊗ 4400 78 1300
+↑ ym_alpha_bare137_exceeds_3s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 63 78 0
+↑ ym_alpha_u1_bessel_154s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 63 3239 0
+↑ ym_alpha_1plaq_root_253s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 63 5310 0
+↑ ym_vev_bessel_27x_collapse_pass ∘ ≥ ⊗ ∘ - ⊗ 6022 ∘ * ⊗ 27 220 82
+↑ ym_vev_bessel_96p3pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 1000 ∘ - ⊗ 6022 220 ∘ * ⊗ 963 6022 2814
+↑ ym_vev_ric_lo_68x_collapse_pass ∘ ≥ ⊗ ∘ - ⊗ 6022 ∘ * ⊗ 68 88 38
+↑ ym_vev_bessel_220mev_residual_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1 220 0
+↑ ym_mk_abelian_o2_excess_exact ∘ = ⊗ ∘ - ⊗ ∘ / ⊗ 15 16 ∘ / ⊗ 3 8 ∘ / ⊗ 9 16
+↑ ym_mk_abelian_delta_beta_exact ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ 9 16 ∘ / ⊗ 2 3 ∘ / ⊗ 3 8
+↑ ym_mk_naive_cannot_antiscreen ⊥ ∘ ≥ ⊗ ∘ − ∘ / ⊗ 3 8 0
+↑ ym_commutator_must_overcome_mk_exact ∘ = ⊗ ∘ - ⊗ ∘ − 1288 3750 ∘ − 5038
+↑ ym_commutator_exceeds_half_pass ∘ ≥ ⊗ ∘ - ⊗ 5038 5000 38
+↑ ym_su2_ew_stops_above_betastar_pass ∘ ≥ ⊗ ∘ - ⊗ 958 285 673
+↑ ym_4d_equip_su2_plaq_exact ∘ = ⊗ ∘ / ⊗ ∘ - ⊗ ∘ ^ ⊗ 2 2 1 ∘ * ⊗ 8 2 ∘ / ⊗ 3 16
+↑ ym_4d_equip_per_imhq_axis_exact ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ 1 3 ∘ / ⊗ 3 16 ∘ / ⊗ 1 16
+↑ ym_4d_equip_u1_plaq_exact ∘ = ⊗ ∘ / ⊗ ∘ / ⊗ 3 2 6 ∘ / ⊗ 1 4
+↑ ym_4d_lepage_mackenzie_u1_exact ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ 1 4 ∘ / ⊗ 1 4 ∘ / ⊗ 1 16
+↑ ym_dz_mf_below_betastar_pass ∘ ≥ ⊗ ∘ - ⊗ 285 222 63
+↑ ym_dz_mf_near_crossover_pass ∘ ≥ ⊗ ∘ - ⊗ 10 ∘ - ⊗ 230 222 2
+↑ ym_1step_cont_vs_mk_exact ∘ = ⊗ ∘ - ⊗ ∘ − 2575 3750 ∘ − 6325
+↑ ym_1step_2loop_accelerates_pass ∘ ≥ ⊗ ∘ - ⊗ 2717 2575 142
+↑ ym_1step_lat_uv_shell_faster_pass ∘ ≥ ⊗ ∘ - ⊗ 6018 2575 3443
+↑ ym_wilson_timelike_norm_exact ∘ = ⊗ ∘ ‖ ∘ - ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 ∘ * ⊗ 2 ∘ - ⊗ 1 ∘ ℜ u_tl
+↑ ym_wilson_timelike_norm_nonneg_sos ∘ ≥ ⊗ ∘ ‖ ∘ - ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 0
+↑ ym_wilson_additive_factor_exact ∘ = ⊗ ∘ + ⊗ 1 ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ ∘ - ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 ∘ - ⊗ 2 ∘ ℜ u_tl
+↑ ym_wilson_additive_ge_one_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ ∘ - ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 0
+↑ ym_4law_alpha_disp_gt47s_pass ∘ ≥ ⊗ ∘ - ⊗ 994 ∘ * ⊗ 47 21 7
+↑ ym_4law_alpha_oslog_gt46s_pass ∘ ≥ ⊗ ∘ - ⊗ 979 ∘ * ⊗ 46 21 13
+↑ ym_4law_alpha_lm_gt93s_pass ∘ ≥ ⊗ ∘ - ⊗ 1973 ∘ * ⊗ 93 21 20
+↑ ym_4law_alpha_disp_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 63 994 0
+↑ ym_4law_alpha_oslog_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 63 979 0
+↑ ym_4law_alpha_lm_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 63 1973 0
+↑ ym_vev_qcd_mt_diff_exact ∘ = ⊗ ∘ - ⊗ 246220 246207 13
+↑ ym_vev_qcd_mt_subhalf_s_pass ∘ ≥ ⊗ ∘ - ⊗ 37 ∘ * ⊗ 2 13 11
+↑ ym_vev_qcd_mt_460x_collapse_pass ∘ ≥ ⊗ ∘ - ⊗ 6022 ∘ * ⊗ 460 13 42
+↑ ym_vev_qcd_mh_sub1s_pass ∘ ≥ ⊗ ∘ - ⊗ 37 ∘ - ⊗ 246245 246220 12
+↑ ym_vev_qcd_cott_subhalf_s_pass ∘ ≥ ⊗ ∘ - ⊗ 79 ∘ * ⊗ 2 ∘ - ⊗ 246240 246220 39
+↑ ym_4law_vev_disp_gt2s_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 246220 246127 74 19
+↑ ym_4law_vev_lm_4s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 111 ∘ - ⊗ 246375 246220 0
+↑ ym_chu_forward_forces_r1_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ u_tl ∘ ∗ u_tl ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ - ⊗ ∘ quat ⊗ 2 ⊗ 0 ⊗ 0 0 u_tl ∘ ∗ u_tl ∘ - ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ ym_u1_2loop_plaq_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 8 ∘ * ⊗ ∘ / ⊗ 1 24 ∘ / ⊗ 3 4 ∘ / ⊗ 1 32
+↑ ym_u1_2loop_lm_c4_exact ∘ = ⊗ ∘ + ⊗ ∘ * ⊗ ∘ / ⊗ 1 4 ∘ / ⊗ 1 32 ∘ * ⊗ ∘ / ⊗ 3 32 ∘ / ⊗ 1 16 ∘ / ⊗ 7 512
+↑ ym_vs_fluct_su2_alpha_93s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 63 1962 0
+↑ ym_vs_fluct_su2_vev_4s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 111 156 0
+↑ ym_vs_fluct_u1_alpha_344s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 63 7234 0
+↑ ym_alpha_no_qcd_hvp_sum_exact ∘ = ⊗ ∘ + ⊗ 12 662 674
+↑ ym_alpha_no_qcd_hvp_gt32s_pass ∘ ≥ ⊗ ∘ - ⊗ 674 ∘ * ⊗ 32 21 2
+↑ ym_alpha_no_qcd_hvp_32s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 63 674 0
 ↑ YM_6Staple_ChuRiccatiBridge_HQ ▸ ⊗ ric_lo ⊗ ric_hi ⊗ ric_cor ⊗ orth_q4 ⊗ q_br ⊗ u_tl ⊗ g2 ⊗ ym_4d_staples_per_link_exact ⊗ ym_6staple_beta24_exact ⊗ ym_6staple_upper_barrier_gamma16_exact ⊗ ym_6staple_corridor_width_exact ⊗ ym_6staple_corridor_width_sos ⊗ ym_6staple_bessel_g4_coeff_exact ⊗ ym_alpha_corridor_straddles_137_exact ⊗ ym_alpha_bessel_sub1sigma_pass ⊗ ym_alpha_bessel_28kx_collapse_pass ⊗ ym_alpha_bare137_4400x_pass ⊗ ym_alpha_bare137_exceeds_3s_falsified ⊗ ym_alpha_u1_bessel_154s_falsified ⊗ ym_alpha_1plaq_root_253s_falsified ⊗ ym_vev_bessel_27x_collapse_pass ⊗ ym_vev_bessel_96p3pct_pass ⊗ ym_vev_ric_lo_68x_collapse_pass ⊗ ym_vev_bessel_220mev_residual_falsified ⊗ ym_mk_abelian_o2_excess_exact ⊗ ym_mk_abelian_delta_beta_exact ⊗ ym_mk_naive_cannot_antiscreen ⊗ ym_commutator_must_overcome_mk_exact ⊗ ym_commutator_exceeds_half_pass ⊗ ym_su2_ew_stops_above_betastar_pass ⊗ ym_4d_equip_su2_plaq_exact ⊗ ym_4d_equip_per_imhq_axis_exact ⊗ ym_4d_equip_u1_plaq_exact ⊗ ym_4d_lepage_mackenzie_u1_exact ⊗ ym_dz_mf_below_betastar_pass ⊗ ym_dz_mf_near_crossover_pass ⊗ ym_1step_cont_vs_mk_exact ⊗ ym_1step_2loop_accelerates_pass ⊗ ym_1step_lat_uv_shell_faster_pass ⊗ ym_wilson_timelike_norm_exact ⊗ ym_wilson_timelike_norm_nonneg_sos ⊗ ym_wilson_additive_factor_exact ⊗ ym_wilson_additive_ge_one_sos ⊗ ym_4law_alpha_disp_gt47s_pass ⊗ ym_4law_alpha_oslog_gt46s_pass ⊗ ym_4law_alpha_lm_gt93s_pass ⊗ ym_4law_alpha_disp_falsified ⊗ ym_4law_alpha_oslog_falsified ⊗ ym_4law_alpha_lm_falsified ⊗ ym_vev_qcd_mt_diff_exact ⊗ ym_vev_qcd_mt_subhalf_s_pass ⊗ ym_vev_qcd_mt_460x_collapse_pass ⊗ ym_vev_qcd_mh_sub1s_pass ⊗ ym_vev_qcd_cott_subhalf_s_pass ⊗ ym_4law_vev_disp_gt2s_pass ⊗ ym_4law_vev_lm_4s_falsified ⊗ ym_chu_forward_forces_r1_exact ⊗ ym_u1_2loop_plaq_exact ⊗ ym_u1_2loop_lm_c4_exact ⊗ ym_vs_fluct_su2_alpha_93s_falsified ⊗ ym_vs_fluct_su2_vev_4s_falsified ⊗ ym_vs_fluct_u1_alpha_344s_falsified ⊗ ym_alpha_no_qcd_hvp_sum_exact ⊗ ym_alpha_no_qcd_hvp_gt32s_pass ym_alpha_no_qcd_hvp_32s_falsified
 ↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
@@ -436,15 +436,15 @@
 ↑ ref_u1_2l_lm ∘ ym_u1_2loop_lm_c4_exact YM_6Staple_ChuRiccatiBridge_HQ
 ↑ ref_no_qcd_32s ∘ ym_alpha_no_qcd_hvp_gt32s_pass YM_6Staple_ChuRiccatiBridge_HQ
 ↑ YM_Foundations_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ su2RicEq ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_4b898bfe ⊗ ⊗ su2RicSos ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_su2_ricci_beats_u1_sos ⊗ ⊗ su2HessTr ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_b8479feb ⊗ ⊗ su2HessDet ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_66c85dda ⊗ ⊗ su2HessSf ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_b27b331e ⊗ ⊗ su2LiftPos ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_ebfac55c ⊗ ⊗ su2ConcSq ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_b1c3c04b ⊗ ⊗ su2ConcSos ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_0ef4373c ⊗ ⊗ u1ZeroLift ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_821573ab ⊗ ⊗ hodgeE ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_hodge_recon_e_exact ⊗ ⊗ hodgeB ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_hodge_recon_b_exact ⊗ ⊗ hodgePyth ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_1b52d424 ⊗ ⊗ hodgePont ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_hodge_pontryagin_exact ⊗ ⊗ bogSd ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_df0e5e0b ⊗ ⊗ bogAsd ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_b603934e ⊗ ⊗ so4Assoc ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_4fc492b5 ⊗ ⊗ wilsonRp ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_0e16f05e ⊗ ⊗ osLogConvEq ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_78a572c0 ⊗ ⊗ osLogConvSos ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_50984b37 ⊗ ⊗ su3RicDom ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_su3_ricci_dominates_su2 ⊗ ⊗ su3B0Dom ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_su3_b0_dominates_su2 ⊗ ⊗ su3Dim8 ∘ cad_prop str_YM_SU2_vs_U1_Geometry_HQ_su3_dim_adj_8 ⊗ ⊗ ricLo ∘ cad_prop str_YM_StrongCoupling_UVOver_1b044d8a ⊗ ⊗ ricHi ∘ cad_prop str_YM_StrongCoupling_UVOver_dc839562 ⊗ ⊗ ricCor ∘ cad_prop str_YM_StrongCoupling_UVOver_b89a9608 ⊗ ⊗ compChar ∘ cad_prop str_YM_StrongCoupling_UVOver_e7a4aa5d ⊗ ⊗ bes2xEq ∘ cad_prop str_YM_StrongCoupling_UVOver_2f0cdb73 ⊗ ⊗ bes2xSos ∘ cad_prop str_YM_StrongCoupling_UVOver_b8240d02 ⊗ ⊗ haar2 ∘ cad_prop str_YM_StrongCoupling_UVOver_75f3f5eb ⊗ ⊗ haar4 ∘ cad_prop str_YM_StrongCoupling_UVOver_a1f3b729 ⊗ ⊗ biEq ∘ cad_prop str_YM_StrongCoupling_UVOver_02f0d629 ⊗ ⊗ biSos ∘ cad_prop str_YM_StrongCoupling_UVOver_2e107abc ⊗ ⊗ biU1 ∘ cad_prop str_YM_StrongCoupling_UVOver_3d8c44b3 ⊗ ⊗ staple4d ∘ cad_prop str_YM_StrongCoupling_UVOver_d29b3d50 ⊗ ⊗ peierls25Eq ∘ cad_prop str_YM_StrongCoupling_UVOver_e53e28c1 ⊗ ⊗ peierls25Sos ∘ cad_prop str_YM_StrongCoupling_UVOver_44f19dc3 ⊗ ⊗ kpCrushEq ∘ cad_prop str_YM_StrongCoupling_UVOver_d37c0b0a ⊗ ⊗ kpMarginSos ∘ cad_prop str_YM_StrongCoupling_UVOver_9a74d88e ⊗ ⊗ kpReserveHalf ∘ cad_prop str_YM_StrongCoupling_UVOver_fd2a8c52 ⊗ ⊗ grad2CoreSos ∘ cad_prop str_YM_StrongCoupling_UVOver_d9f13125 ⊗ ⊗ ov980 ∘ cad_prop str_YM_StrongCoupling_UVOver_e0bd42d7 ⊗ ⊗ ovIrEq ∘ cad_prop str_YM_StrongCoupling_UVOver_d1dc7bba ⊗ ⊗ ovIrSos ∘ cad_prop str_YM_StrongCoupling_UVOver_8bde8a17 ⊗ ⊗ ovUvEq ∘ cad_prop str_YM_StrongCoupling_UVOver_7714d23c ⊗ ⊗ ovUvSos ∘ cad_prop str_YM_StrongCoupling_UVOver_bc97d0a9 ⊗ ⊗ su2B1Pos ∘ cad_prop str_YM_StrongCoupling_UVOver_13a2c8ff ⊗ ⊗ blk2x2CommEq ∘ cad_prop str_YM_2x2_GroupCommutator_H_51ed5ee2 ⊗ ⊗ blk2x2CommSos ∘ cad_prop str_YM_2x2_GroupCommutator_H_1df88fef ⊗ ⊗ blk2x2CrossEq ∘ cad_prop str_YM_2x2_GroupCommutator_HQ_block2x2_cross_exact ⊗ ⊗ blk2x2CrossSos ∘ cad_prop str_YM_2x2_GroupCommutator_HQ_block2x2_cross_sos ⊗ ⊗ blk2x2U1Re1 ∘ cad_prop str_YM_2x2_GroupCommutator_H_7906510d ⊗ ⊗ blk2x2U1Act0 ∘ cad_prop str_YM_2x2_GroupCommutator_H_01f12066 ⊗ ⊗ blk2x2VortM1 ∘ cad_prop str_YM_2x2_GroupCommutator_H_e46a1eaf ⊗ ⊗ blk2x2VortG2 ∘ cad_prop str_YM_2x2_GroupCommutator_H_ae74a009 ⊗ ⊗ blk2x2QuartEq ∘ cad_prop str_YM_2x2_WeakCoupling_Wall_7448765a ⊗ ⊗ blk2x2QuartSos ∘ cad_prop str_YM_2x2_WeakCoupling_Wall_HQ_orth_2x2_quartic_sos ⊗ ⊗ st6Gamma16Eq ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_9c4f86d3 ⊗ ⊗ st6CorridorSos ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_d17ef4df ⊗ ⊗ st6Straddles137 ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_0e815641 ⊗ ⊗ st6AlphaSub1s ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_c4421f49 ⊗ ⊗ st6Alpha28kx ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_8b6eaeb9 ⊗ ⊗ st6Vev27xPass ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_e9bd0da2 ⊗ ⊗ st6Vev96p3Pct ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_125f5075 ⊗ ⊗ st6VevRicLo68x ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_fd32dc97 ⊗ ⊗ st6MkDeltaBeta ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_9e8f4f70 ⊗ ⊗ st6CommGtHalf ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_d5ff27ef ⊗ ⊗ st6EwAboveBstar ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_57fe7058 ⊗ ⊗ st6EquipImHq ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_fe2c6989 ⊗ ⊗ st6LepageU1 ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_6247e6b7 ⊗ ⊗ st6DzBelowBstar ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_f4eb4af7 ⊗ ⊗ st6StepContVsMk ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_9afeb6fb ⊗ ⊗ st6StepLatUv ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_8023991d ⊗ ⊗ wlTimelikeNorm ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_3be21155 ⊗ ⊗ wlAdditiveEq ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_e4589625 ⊗ ⊗ wlAdditiveGe1 ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_7372b19d ⊗ ⊗ law4Disp47s ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_80fb0e3c ⊗ ⊗ law4Oslog46s ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_4dfececf ⊗ ⊗ law4Lm93s ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_4f17e547 ⊗ ⊗ vevQcdMtHalfS ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_06d3cf06 ⊗ ⊗ vevQcdMt460x ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_15ca6de0 ⊗ ⊗ vevQcdMhSub1s ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_04bf646c ⊗ ⊗ vevQcdCottHalfS ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_d7d96aac ⊗ ⊗ chuForwardR1Eq ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_57d1cbfd ⊗ ⊗ u1TwoLoopPlaq ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_047199b2 ⊗ ⊗ u1TwoLoopLmC4 ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_9ea708cb ⊗ noQcdHvp32s ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_ab340c90
-↑ ChoiceFreeVacuumSpace ⊗ ∘ U 1 ⊗ ⊗ Vac ⊤ ⊗ ⊗ dist ∘ Vac ∘ Vac Nat ⊗ ⊗ dist_zero_eq ∘ ⊗ x Vac ∘ ⊗ y Vac ∘ ∘ Eq ⊗ Nat ⊗ ∘ dist ⊗ x y zero ∘ Eq ⊗ Vac ⊗ x y ⊗ dist_tri ∘ ⊗ x Vac ∘ ⊗ y Vac ∘ ⊗ z Vac ∘ LE ⊗ ∘ dist ⊗ x z ∘ add ⊗ ∘ dist ⊗ x y ∘ dist ⊗ y z
-↑ le_zero_is_zero ⊗ ∘ ⊗ n Nat ∘ ∘ LE ⊗ n zero ∘ Eq ⊗ Nat ⊗ n zero ∘ n ∘ h_le ∘ ⊗ g ∘ fst h_le ∘ ⊗ e ∘ snd h_le ∘ ∘ nat_ind ⊗ ∘ k ∘ ⊗ x Nat ∘ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ k x zero ∘ Eq ⊗ Nat ⊗ x zero ⊗ g ⊗ ∘ x ∘ hx hx ∘ m ∘ _ ∘ x ∘ h_succ ∘ empty_elim ∘ zero_ne_succ ⊗ ∘ add ⊗ m x ∘ ToEEqSym ⊗ Nat ⊗ ∘ succ ∘ add ⊗ m x ⊗ zero h_succ ⊗ n e
-↑ mass_gap_implies_infinite_volume_uniqueness_choice_free ⊗ ∘ ⊗ S ChoiceFreeVacuumSpace ∘ ⊗ v1 ∘ Vac S ∘ ⊗ v2 ∘ Vac S ∘ ∘ ⊗ eps Nat ⊗ ⊗ L ∘ Vac S ⊗ ∘ LE ⊗ ∘ ∘ dist S ⊗ v1 L eps ∘ LE ⊗ ∘ ∘ dist S ⊗ L v2 eps ∘ Eq ⊗ ∘ Vac S ⊗ v1 v2 ∘ S ∘ v1 ∘ v2 ∘ h_cauchy ∘ ⊗ p0 ∘ h_cauchy zero ∘ ⊗ L0 ∘ fst p0 ∘ ⊗ h1 ∘ le_zero_is_zero ⊗ ∘ ∘ dist S ⊗ v1 L0 ∘ fst ∘ snd p0 ∘ ⊗ h2 ∘ le_zero_is_zero ⊗ ∘ ∘ dist S ⊗ L0 v2 ∘ snd ∘ snd p0 ∘ ⊗ htri ∘ ∘ dist_tri S ⊗ v1 ⊗ L0 v2 ∘ ⊗ hsum ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ ∘ dist S ⊗ v1 L0 ∘ ∘ dist S ⊗ L0 v2 ⊗ ∘ add ⊗ zero ∘ ∘ dist S ⊗ L0 v2 ⊗ zero ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ t ∘ ∘ dist S ⊗ L0 v2 ⊗ ∘ ∘ dist S ⊗ v1 L0 ⊗ zero h1 h2 ∘ ⊗ hle0 ∘ eq_ind ⊗ Nat ⊗ ∘ add ⊗ ∘ ∘ dist S ⊗ v1 L0 ∘ ∘ dist S ⊗ L0 v2 ⊗ ∘ w ∘ _ ∘ LE ⊗ ∘ ∘ dist S ⊗ v1 v2 w ⊗ htri ⊗ zero hsum ∘ ∘ dist_zero_eq S ⊗ v1 ⊗ v2 ∘ le_zero_is_zero ⊗ ∘ ∘ dist S ⊗ v1 v2 hle0
-↑ eleven_yf ⊗ Nat ∘ succ ∘ succ ∘ succ eight_nat
-↑ OpenObligation_YM_MultiscaleGrad2 ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ eleven_yf stage_id ⊗ ⊗ Grad2Carrier ⊤ ⊗ ⊗ scale_gap ∘ Grad2Carrier Nat ⊗ ⊗ gap_uniform_pos ∘ ⊗ g Grad2Carrier ∘ LT ⊗ zero ∘ scale_gap g ⊗ ⊗ overlap_anchor ∘ cad_prop str_YM_StrongCoupling_UVOver_8bde8a17 ⊗ ⊗ kp_anchor ∘ cad_prop str_YM_StrongCoupling_UVOver_fd2a8c52 ⊗ ⊗ StrippedNoGrad2 ⊤ ⊗ falsify_no_grad2 ⊥ StrippedNoGrad2
+↑ ChoiceFreeVacuumSpace ⊗ ∘ U 1 ⊗ ⊗ Vac ⊤ ⊗ ⊗ dist ∘ Vac ∘ Vac ℕ ⊗ ⊗ dist_zero_eq ∘ ⊗ x Vac ∘ ⊗ y Vac ∘ ∘ = ⊗ ℕ ⊗ ∘ dist ⊗ x y 0 ∘ = ⊗ Vac ⊗ x y ⊗ dist_tri ∘ ⊗ x Vac ∘ ⊗ y Vac ∘ ⊗ z Vac ∘ ≤ ⊗ ∘ dist ⊗ x z ∘ + ⊗ ∘ dist ⊗ x y ∘ dist ⊗ y z
+↑ le_zero_is_zero ⊗ ∘ ⊗ n ℕ ∘ ∘ ≤ ⊗ n 0 ∘ = ⊗ ℕ ⊗ n 0 ∘ n ∘ h_le ∘ ⊗ g ∘ π₁ h_le ∘ ⊗ e ∘ π₂ h_le ∘ ∘ nat_ind ⊗ ∘ k ∘ ⊗ x ℕ ∘ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ k x 0 ∘ = ⊗ ℕ ⊗ x 0 ⊗ g ⊗ ∘ x ∘ hx hx ∘ m ∘ _ ∘ x ∘ h_succ ∘ empty_elim ∘ zero_ne_succ ⊗ ∘ + ⊗ m x ∘ ToEEqSym ⊗ ℕ ⊗ ∘ ≻ ∘ + ⊗ m x ⊗ 0 h_succ ⊗ n e
+↑ mass_gap_implies_infinite_volume_uniqueness_choice_free ⊗ ∘ ⊗ S ChoiceFreeVacuumSpace ∘ ⊗ v1 ∘ Vac S ∘ ⊗ v2 ∘ Vac S ∘ ∘ ⊗ eps ℕ ⊗ ⊗ L ∘ Vac S ⊗ ∘ ≤ ⊗ ∘ ∘ dist S ⊗ v1 L eps ∘ ≤ ⊗ ∘ ∘ dist S ⊗ L v2 eps ∘ = ⊗ ∘ Vac S ⊗ v1 v2 ∘ S ∘ v1 ∘ v2 ∘ h_cauchy ∘ ⊗ p0 ∘ h_cauchy 0 ∘ ⊗ L0 ∘ π₁ p0 ∘ ⊗ h1 ∘ le_zero_is_zero ⊗ ∘ ∘ dist S ⊗ v1 L0 ∘ π₁ ∘ π₂ p0 ∘ ⊗ h2 ∘ le_zero_is_zero ⊗ ∘ ∘ dist S ⊗ L0 v2 ∘ π₂ ∘ π₂ p0 ∘ ⊗ htri ∘ ∘ dist_tri S ⊗ v1 ⊗ L0 v2 ∘ ⊗ hsum ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ ∘ dist S ⊗ v1 L0 ∘ ∘ dist S ⊗ L0 v2 ⊗ ∘ + ⊗ 0 ∘ ∘ dist S ⊗ L0 v2 ⊗ 0 ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ + ⊗ t ∘ ∘ dist S ⊗ L0 v2 ⊗ ∘ ∘ dist S ⊗ v1 L0 ⊗ 0 h1 h2 ∘ ⊗ hle0 ∘ eq_ind ⊗ ℕ ⊗ ∘ + ⊗ ∘ ∘ dist S ⊗ v1 L0 ∘ ∘ dist S ⊗ L0 v2 ⊗ ∘ w ∘ _ ∘ ≤ ⊗ ∘ ∘ dist S ⊗ v1 v2 w ⊗ htri ⊗ 0 hsum ∘ ∘ dist_zero_eq S ⊗ v1 ⊗ v2 ∘ le_zero_is_zero ⊗ ∘ ∘ dist S ⊗ v1 v2 hle0
+↑ eleven_yf ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ 8
+↑ OpenObligation_YM_MultiscaleGrad2 ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ eleven_yf stage_id ⊗ ⊗ Grad2Carrier ⊤ ⊗ ⊗ scale_gap ∘ Grad2Carrier ℕ ⊗ ⊗ gap_uniform_pos ∘ ⊗ g Grad2Carrier ∘ < ⊗ 0 ∘ scale_gap g ⊗ ⊗ overlap_anchor ∘ cad_prop str_YM_StrongCoupling_UVOver_8bde8a17 ⊗ ⊗ kp_anchor ∘ cad_prop str_YM_StrongCoupling_UVOver_fd2a8c52 ⊗ ⊗ StrippedNoGrad2 ⊤ ⊗ falsify_no_grad2 ⊥ StrippedNoGrad2
 ↑ OpenObligation_YM_MassGap_And_ContinuumEmbedding ⊗ ∘ U 2 ⊗ ⊗ multiscale_grad2 OpenObligation_YM_MultiscaleGrad2 ⊗ ⊗ hvp_rho_mass_gap ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_ab340c90 ⊗ ⊗ sealed_slice_r1 ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_57d1cbfd ⊗ ⊗ StrippedNoMassGap ⊤ ⊗ falsify_no_mass_gap ⊥ StrippedNoMassGap
 ↑ Closed_Alpha_And_EW_VEV_From_YM ⊗ ∘ U 2 ⊗ ⊗ alphaSub1sCert ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_c4421f49 ⊗ ⊗ vevQcdMtHalfCert ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_06d3cf06 ⊗ ⊗ vevQcdCottCert ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_d7d96aac ⊗ ⊗ vevQcdMhSub1sCert ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_04bf646c ⊗ ⊗ wilsonAddCert ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_e4589625 ⊗ ⊗ chuForwardR1Cert ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_57d1cbfd ⊗ ⊗ noQcdHvp32sCert ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_ab340c90 ⊗ ⊗ law4Lm93sCert ∘ cad_prop str_YM_6Staple_ChuRiccatiBri_4f17e547 ⊗ ym_mass_gap_discharge OpenObligation_YM_MassGap_And_ContinuumEmbedding
 ↑ ym_mass_gap_closes_alpha_and_vev ⊗ ∘ OpenObligation_YM_MassGap_And_ContinuumEmbedding Closed_Alpha_And_EW_VEV_From_YM ∘ h ∘ Closed_Alpha_And_EW_VEV_From_YM ⊗ ⊗ alphaSub1sCert ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_c4421f49 ⊗ ⊗ vevQcdMtHalfCert ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_06d3cf06 ⊗ ⊗ vevQcdCottCert ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_d7d96aac ⊗ ⊗ vevQcdMhSub1sCert ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_04bf646c ⊗ ⊗ wilsonAddCert ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_e4589625 ⊗ ⊗ chuForwardR1Cert ∘ sealed_slice_r1 h ⊗ ⊗ noQcdHvp32sCert ∘ hvp_rho_mass_gap h ⊗ ⊗ law4Lm93sCert ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_4f17e547 ⊗ ym_mass_gap_discharge h
-↑ ym_mass_gap_foundations_theorem ⊗ ⊗ YM_Foundations_Certificates ⊗ ∘ ⊗ S ChoiceFreeVacuumSpace ∘ ⊗ v1 ∘ Vac S ∘ ⊗ v2 ∘ Vac S ∘ ∘ ⊗ eps Nat ⊗ ⊗ L ∘ Vac S ⊗ ∘ LE ⊗ ∘ ∘ dist S ⊗ v1 L eps ∘ LE ⊗ ∘ ∘ dist S ⊗ L v2 eps ∘ Eq ⊗ ∘ Vac S ⊗ v1 v2 ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ YM_Foundations_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ su2RicEq ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_4b898bfe ⊗ ⊗ su2RicSos ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_su2_ricci_beats_u1_sos ⊗ ⊗ su2HessTr ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_b8479feb ⊗ ⊗ su2HessDet ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_66c85dda ⊗ ⊗ su2HessSf ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_b27b331e ⊗ ⊗ su2LiftPos ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_ebfac55c ⊗ ⊗ su2ConcSq ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_b1c3c04b ⊗ ⊗ su2ConcSos ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_0ef4373c ⊗ ⊗ u1ZeroLift ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_821573ab ⊗ ⊗ hodgeE ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_hodge_recon_e_exact ⊗ ⊗ hodgeB ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_hodge_recon_b_exact ⊗ ⊗ hodgePyth ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_1b52d424 ⊗ ⊗ hodgePont ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_hodge_pontryagin_exact ⊗ ⊗ bogSd ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_df0e5e0b ⊗ ⊗ bogAsd ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_b603934e ⊗ ⊗ so4Assoc ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_4fc492b5 ⊗ ⊗ wilsonRp ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_0e16f05e ⊗ ⊗ osLogConvEq ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_78a572c0 ⊗ ⊗ osLogConvSos ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_50984b37 ⊗ ⊗ su3RicDom ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_su3_ricci_dominates_su2 ⊗ ⊗ su3B0Dom ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_su3_b0_dominates_su2 ⊗ ⊗ su3Dim8 ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_su3_dim_adj_8 ⊗ ⊗ ricLo ∘ cad_wit str_YM_StrongCoupling_UVOver_1b044d8a ⊗ ⊗ ricHi ∘ cad_wit str_YM_StrongCoupling_UVOver_dc839562 ⊗ ⊗ ricCor ∘ cad_wit str_YM_StrongCoupling_UVOver_b89a9608 ⊗ ⊗ compChar ∘ cad_wit str_YM_StrongCoupling_UVOver_e7a4aa5d ⊗ ⊗ bes2xEq ∘ cad_wit str_YM_StrongCoupling_UVOver_2f0cdb73 ⊗ ⊗ bes2xSos ∘ cad_wit str_YM_StrongCoupling_UVOver_b8240d02 ⊗ ⊗ haar2 ∘ cad_wit str_YM_StrongCoupling_UVOver_75f3f5eb ⊗ ⊗ haar4 ∘ cad_wit str_YM_StrongCoupling_UVOver_a1f3b729 ⊗ ⊗ biEq ∘ cad_wit str_YM_StrongCoupling_UVOver_02f0d629 ⊗ ⊗ biSos ∘ cad_wit str_YM_StrongCoupling_UVOver_2e107abc ⊗ ⊗ biU1 ∘ cad_wit str_YM_StrongCoupling_UVOver_3d8c44b3 ⊗ ⊗ staple4d ∘ cad_wit str_YM_StrongCoupling_UVOver_d29b3d50 ⊗ ⊗ peierls25Eq ∘ cad_wit str_YM_StrongCoupling_UVOver_e53e28c1 ⊗ ⊗ peierls25Sos ∘ cad_wit str_YM_StrongCoupling_UVOver_44f19dc3 ⊗ ⊗ kpCrushEq ∘ cad_wit str_YM_StrongCoupling_UVOver_d37c0b0a ⊗ ⊗ kpMarginSos ∘ cad_wit str_YM_StrongCoupling_UVOver_9a74d88e ⊗ ⊗ kpReserveHalf ∘ cad_wit str_YM_StrongCoupling_UVOver_fd2a8c52 ⊗ ⊗ grad2CoreSos ∘ cad_wit str_YM_StrongCoupling_UVOver_d9f13125 ⊗ ⊗ ov980 ∘ cad_wit str_YM_StrongCoupling_UVOver_e0bd42d7 ⊗ ⊗ ovIrEq ∘ cad_wit str_YM_StrongCoupling_UVOver_d1dc7bba ⊗ ⊗ ovIrSos ∘ cad_wit str_YM_StrongCoupling_UVOver_8bde8a17 ⊗ ⊗ ovUvEq ∘ cad_wit str_YM_StrongCoupling_UVOver_7714d23c ⊗ ⊗ ovUvSos ∘ cad_wit str_YM_StrongCoupling_UVOver_bc97d0a9 ⊗ ⊗ su2B1Pos ∘ cad_wit str_YM_StrongCoupling_UVOver_13a2c8ff ⊗ ⊗ blk2x2CommEq ∘ cad_wit str_YM_2x2_GroupCommutator_H_51ed5ee2 ⊗ ⊗ blk2x2CommSos ∘ cad_wit str_YM_2x2_GroupCommutator_H_1df88fef ⊗ ⊗ blk2x2CrossEq ∘ cad_wit str_YM_2x2_GroupCommutator_HQ_block2x2_cross_exact ⊗ ⊗ blk2x2CrossSos ∘ cad_wit str_YM_2x2_GroupCommutator_HQ_block2x2_cross_sos ⊗ ⊗ blk2x2U1Re1 ∘ cad_wit str_YM_2x2_GroupCommutator_H_7906510d ⊗ ⊗ blk2x2U1Act0 ∘ cad_wit str_YM_2x2_GroupCommutator_H_01f12066 ⊗ ⊗ blk2x2VortM1 ∘ cad_wit str_YM_2x2_GroupCommutator_H_e46a1eaf ⊗ ⊗ blk2x2VortG2 ∘ cad_wit str_YM_2x2_GroupCommutator_H_ae74a009 ⊗ ⊗ blk2x2QuartEq ∘ cad_wit str_YM_2x2_WeakCoupling_Wall_7448765a ⊗ ⊗ blk2x2QuartSos ∘ cad_wit str_YM_2x2_WeakCoupling_Wall_HQ_orth_2x2_quartic_sos ⊗ ⊗ st6Gamma16Eq ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_9c4f86d3 ⊗ ⊗ st6CorridorSos ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_d17ef4df ⊗ ⊗ st6Straddles137 ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_0e815641 ⊗ ⊗ st6AlphaSub1s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_c4421f49 ⊗ ⊗ st6Alpha28kx ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_8b6eaeb9 ⊗ ⊗ st6Vev27xPass ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_e9bd0da2 ⊗ ⊗ st6Vev96p3Pct ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_125f5075 ⊗ ⊗ st6VevRicLo68x ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_fd32dc97 ⊗ ⊗ st6MkDeltaBeta ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_9e8f4f70 ⊗ ⊗ st6CommGtHalf ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_d5ff27ef ⊗ ⊗ st6EwAboveBstar ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_57fe7058 ⊗ ⊗ st6EquipImHq ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_fe2c6989 ⊗ ⊗ st6LepageU1 ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_6247e6b7 ⊗ ⊗ st6DzBelowBstar ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_f4eb4af7 ⊗ ⊗ st6StepContVsMk ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_9afeb6fb ⊗ ⊗ st6StepLatUv ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_8023991d ⊗ ⊗ wlTimelikeNorm ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_3be21155 ⊗ ⊗ wlAdditiveEq ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_e4589625 ⊗ ⊗ wlAdditiveGe1 ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_7372b19d ⊗ ⊗ law4Disp47s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_80fb0e3c ⊗ ⊗ law4Oslog46s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_4dfececf ⊗ ⊗ law4Lm93s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_4f17e547 ⊗ ⊗ vevQcdMtHalfS ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_06d3cf06 ⊗ ⊗ vevQcdMt460x ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_15ca6de0 ⊗ ⊗ vevQcdMhSub1s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_04bf646c ⊗ ⊗ vevQcdCottHalfS ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_d7d96aac ⊗ ⊗ chuForwardR1Eq ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_57d1cbfd ⊗ ⊗ u1TwoLoopPlaq ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_047199b2 ⊗ ⊗ u1TwoLoopLmC4 ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_9ea708cb ⊗ noQcdHvp32s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_ab340c90 ⊗ mass_gap_implies_infinite_volume_uniqueness_choice_free strict_stage_irreflexive
+↑ ym_mass_gap_foundations_theorem ⊗ ⊗ YM_Foundations_Certificates ⊗ ∘ ⊗ S ChoiceFreeVacuumSpace ∘ ⊗ v1 ∘ Vac S ∘ ⊗ v2 ∘ Vac S ∘ ∘ ⊗ eps ℕ ⊗ ⊗ L ∘ Vac S ⊗ ∘ ≤ ⊗ ∘ ∘ dist S ⊗ v1 L eps ∘ ≤ ⊗ ∘ ∘ dist S ⊗ L v2 eps ∘ = ⊗ ∘ Vac S ⊗ v1 v2 ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ YM_Foundations_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ su2RicEq ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_4b898bfe ⊗ ⊗ su2RicSos ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_su2_ricci_beats_u1_sos ⊗ ⊗ su2HessTr ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_b8479feb ⊗ ⊗ su2HessDet ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_66c85dda ⊗ ⊗ su2HessSf ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_b27b331e ⊗ ⊗ su2LiftPos ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_ebfac55c ⊗ ⊗ su2ConcSq ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_b1c3c04b ⊗ ⊗ su2ConcSos ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_0ef4373c ⊗ ⊗ u1ZeroLift ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_821573ab ⊗ ⊗ hodgeE ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_hodge_recon_e_exact ⊗ ⊗ hodgeB ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_hodge_recon_b_exact ⊗ ⊗ hodgePyth ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_1b52d424 ⊗ ⊗ hodgePont ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_hodge_pontryagin_exact ⊗ ⊗ bogSd ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_df0e5e0b ⊗ ⊗ bogAsd ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_b603934e ⊗ ⊗ so4Assoc ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_4fc492b5 ⊗ ⊗ wilsonRp ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_0e16f05e ⊗ ⊗ osLogConvEq ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_78a572c0 ⊗ ⊗ osLogConvSos ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_50984b37 ⊗ ⊗ su3RicDom ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_su3_ricci_dominates_su2 ⊗ ⊗ su3B0Dom ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_su3_b0_dominates_su2 ⊗ ⊗ su3Dim8 ∘ cad_wit str_YM_SU2_vs_U1_Geometry_HQ_su3_dim_adj_8 ⊗ ⊗ ricLo ∘ cad_wit str_YM_StrongCoupling_UVOver_1b044d8a ⊗ ⊗ ricHi ∘ cad_wit str_YM_StrongCoupling_UVOver_dc839562 ⊗ ⊗ ricCor ∘ cad_wit str_YM_StrongCoupling_UVOver_b89a9608 ⊗ ⊗ compChar ∘ cad_wit str_YM_StrongCoupling_UVOver_e7a4aa5d ⊗ ⊗ bes2xEq ∘ cad_wit str_YM_StrongCoupling_UVOver_2f0cdb73 ⊗ ⊗ bes2xSos ∘ cad_wit str_YM_StrongCoupling_UVOver_b8240d02 ⊗ ⊗ haar2 ∘ cad_wit str_YM_StrongCoupling_UVOver_75f3f5eb ⊗ ⊗ haar4 ∘ cad_wit str_YM_StrongCoupling_UVOver_a1f3b729 ⊗ ⊗ biEq ∘ cad_wit str_YM_StrongCoupling_UVOver_02f0d629 ⊗ ⊗ biSos ∘ cad_wit str_YM_StrongCoupling_UVOver_2e107abc ⊗ ⊗ biU1 ∘ cad_wit str_YM_StrongCoupling_UVOver_3d8c44b3 ⊗ ⊗ staple4d ∘ cad_wit str_YM_StrongCoupling_UVOver_d29b3d50 ⊗ ⊗ peierls25Eq ∘ cad_wit str_YM_StrongCoupling_UVOver_e53e28c1 ⊗ ⊗ peierls25Sos ∘ cad_wit str_YM_StrongCoupling_UVOver_44f19dc3 ⊗ ⊗ kpCrushEq ∘ cad_wit str_YM_StrongCoupling_UVOver_d37c0b0a ⊗ ⊗ kpMarginSos ∘ cad_wit str_YM_StrongCoupling_UVOver_9a74d88e ⊗ ⊗ kpReserveHalf ∘ cad_wit str_YM_StrongCoupling_UVOver_fd2a8c52 ⊗ ⊗ grad2CoreSos ∘ cad_wit str_YM_StrongCoupling_UVOver_d9f13125 ⊗ ⊗ ov980 ∘ cad_wit str_YM_StrongCoupling_UVOver_e0bd42d7 ⊗ ⊗ ovIrEq ∘ cad_wit str_YM_StrongCoupling_UVOver_d1dc7bba ⊗ ⊗ ovIrSos ∘ cad_wit str_YM_StrongCoupling_UVOver_8bde8a17 ⊗ ⊗ ovUvEq ∘ cad_wit str_YM_StrongCoupling_UVOver_7714d23c ⊗ ⊗ ovUvSos ∘ cad_wit str_YM_StrongCoupling_UVOver_bc97d0a9 ⊗ ⊗ su2B1Pos ∘ cad_wit str_YM_StrongCoupling_UVOver_13a2c8ff ⊗ ⊗ blk2x2CommEq ∘ cad_wit str_YM_2x2_GroupCommutator_H_51ed5ee2 ⊗ ⊗ blk2x2CommSos ∘ cad_wit str_YM_2x2_GroupCommutator_H_1df88fef ⊗ ⊗ blk2x2CrossEq ∘ cad_wit str_YM_2x2_GroupCommutator_HQ_block2x2_cross_exact ⊗ ⊗ blk2x2CrossSos ∘ cad_wit str_YM_2x2_GroupCommutator_HQ_block2x2_cross_sos ⊗ ⊗ blk2x2U1Re1 ∘ cad_wit str_YM_2x2_GroupCommutator_H_7906510d ⊗ ⊗ blk2x2U1Act0 ∘ cad_wit str_YM_2x2_GroupCommutator_H_01f12066 ⊗ ⊗ blk2x2VortM1 ∘ cad_wit str_YM_2x2_GroupCommutator_H_e46a1eaf ⊗ ⊗ blk2x2VortG2 ∘ cad_wit str_YM_2x2_GroupCommutator_H_ae74a009 ⊗ ⊗ blk2x2QuartEq ∘ cad_wit str_YM_2x2_WeakCoupling_Wall_7448765a ⊗ ⊗ blk2x2QuartSos ∘ cad_wit str_YM_2x2_WeakCoupling_Wall_HQ_orth_2x2_quartic_sos ⊗ ⊗ st6Gamma16Eq ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_9c4f86d3 ⊗ ⊗ st6CorridorSos ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_d17ef4df ⊗ ⊗ st6Straddles137 ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_0e815641 ⊗ ⊗ st6AlphaSub1s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_c4421f49 ⊗ ⊗ st6Alpha28kx ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_8b6eaeb9 ⊗ ⊗ st6Vev27xPass ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_e9bd0da2 ⊗ ⊗ st6Vev96p3Pct ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_125f5075 ⊗ ⊗ st6VevRicLo68x ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_fd32dc97 ⊗ ⊗ st6MkDeltaBeta ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_9e8f4f70 ⊗ ⊗ st6CommGtHalf ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_d5ff27ef ⊗ ⊗ st6EwAboveBstar ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_57fe7058 ⊗ ⊗ st6EquipImHq ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_fe2c6989 ⊗ ⊗ st6LepageU1 ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_6247e6b7 ⊗ ⊗ st6DzBelowBstar ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_f4eb4af7 ⊗ ⊗ st6StepContVsMk ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_9afeb6fb ⊗ ⊗ st6StepLatUv ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_8023991d ⊗ ⊗ wlTimelikeNorm ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_3be21155 ⊗ ⊗ wlAdditiveEq ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_e4589625 ⊗ ⊗ wlAdditiveGe1 ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_7372b19d ⊗ ⊗ law4Disp47s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_80fb0e3c ⊗ ⊗ law4Oslog46s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_4dfececf ⊗ ⊗ law4Lm93s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_4f17e547 ⊗ ⊗ vevQcdMtHalfS ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_06d3cf06 ⊗ ⊗ vevQcdMt460x ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_15ca6de0 ⊗ ⊗ vevQcdMhSub1s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_04bf646c ⊗ ⊗ vevQcdCottHalfS ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_d7d96aac ⊗ ⊗ chuForwardR1Eq ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_57d1cbfd ⊗ ⊗ u1TwoLoopPlaq ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_047199b2 ⊗ ⊗ u1TwoLoopLmC4 ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_9ea708cb ⊗ noQcdHvp32s ∘ cad_wit str_YM_6Staple_ChuRiccatiBri_ab340c90 ⊗ mass_gap_implies_infinite_volume_uniqueness_choice_free strict_stage_irreflexive
 ↑ forged_ym_grad2_obligation_blocked ⊥ ⊗ OpenObligation_YM_MultiscaleGrad2 ⊤
 ↑ forged_ym_massgap_embedding_blocked ⊥ ⊗ OpenObligation_YM_MassGap_And_ContinuumEmbedding ⊤
 ↑ forged_closed_alpha_vev_without_ym_blocked ⊥ ⊗ Closed_Alpha_And_EW_VEV_From_YM ⊤

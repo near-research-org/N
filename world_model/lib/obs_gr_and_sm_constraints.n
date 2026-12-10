@@ -45,104 +45,104 @@
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_gr ℋ
-↑ obs_gr_gw170817_zero_diff ∘ eq ⊗ ∘ sub ⊗ 1 1 0
-↑ obs_gr_gw170817_pass ∘ ge ⊗ ∘ sub ⊗ 1 ∘ mul ⊗ 0 1000000000000000 1
-↑ shift_gw ∘ add ⊗ ∘ pow ⊗ ∘ re q_gr 2 1
-↑ obs_gr_gw170817_shift_excess_sos ∘ ge ⊗ shift_gw 1
-↑ obs_gr_gw170817_massive_shift_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 0 shift_gw 0
-↑ obs_gr_tt_polarizations_two ∘ eq ⊗ ∘ add ⊗ 1 1 2
-↑ obs_gr_scalar_pol_exceeds_two ⊥ ∘ ge ⊗ ∘ sub ⊗ 2 3 0
-↑ obs_gr_microscope_pass ∘ ge ⊗ ∘ sub ⊗ 1 0 1
-↑ eta_bad ∘ add ⊗ ∘ pow ⊗ ∘ qx q_gr 2 1
-↑ obs_gr_microscope_violation_sos ∘ ge ⊗ eta_bad 1
-↑ obs_gr_microscope_ep_violation_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 0 eta_bad 0
-↑ obs_sm_su5_proton_decay_deficit ∘ eq ⊗ ∘ sub ⊗ 24000 1 23999
-↑ obs_sm_su5_proton_decay_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 1 24000 0
-↑ tau_high_mu ∘ add ⊗ 25000 ∘ pow ⊗ ∘ qy q_gr 2
-↑ obs_sm_high_mu_proton_pass ∘ ge ⊗ ∘ sub ⊗ tau_high_mu 24000 1000
-↑ obs_sm_desert_48_fermions ∘ eq ⊗ ∘ mul ⊗ 3 16 48
-↑ obs_sm_electron_edm_pass ∘ ge ⊗ ∘ sub ⊗ 41 0 41
-↑ obs_sm_neutron_edm_pass ∘ ge ⊗ ∘ sub ⊗ 18 0 18
-↑ obs_sm_o1_theta_nedm_excess ∘ eq ⊗ ∘ sub ⊗ 100000000000 18 99999999982
-↑ obs_sm_o1_theta_nedm_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 18 100000000000 0
-↑ obs_gr_sm_hq_slack_nonneg_sos ∘ ge ⊗ ∘ pow ⊗ ∘ qz q_gr 2 0
+↑ obs_gr_gw170817_zero_diff ∘ = ⊗ ∘ - ⊗ 1 1 0
+↑ obs_gr_gw170817_pass ∘ ≥ ⊗ ∘ - ⊗ 1 ∘ * ⊗ 0 1000000000000000 1
+↑ shift_gw ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_gr 2 1
+↑ obs_gr_gw170817_shift_excess_sos ∘ ≥ ⊗ shift_gw 1
+↑ obs_gr_gw170817_massive_shift_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 0 shift_gw 0
+↑ obs_gr_tt_polarizations_two ∘ = ⊗ ∘ + ⊗ 1 1 2
+↑ obs_gr_scalar_pol_exceeds_two ⊥ ∘ ≥ ⊗ ∘ - ⊗ 2 3 0
+↑ obs_gr_microscope_pass ∘ ≥ ⊗ ∘ - ⊗ 1 0 1
+↑ eta_bad ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_gr 2 1
+↑ obs_gr_microscope_violation_sos ∘ ≥ ⊗ eta_bad 1
+↑ obs_gr_microscope_ep_violation_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 0 eta_bad 0
+↑ obs_sm_su5_proton_decay_deficit ∘ = ⊗ ∘ - ⊗ 24000 1 23999
+↑ obs_sm_su5_proton_decay_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1 24000 0
+↑ tau_high_mu ∘ + ⊗ 25000 ∘ ^ ⊗ ∘ qy q_gr 2
+↑ obs_sm_high_mu_proton_pass ∘ ≥ ⊗ ∘ - ⊗ tau_high_mu 24000 1000
+↑ obs_sm_desert_48_fermions ∘ = ⊗ ∘ * ⊗ 3 16 48
+↑ obs_sm_electron_edm_pass ∘ ≥ ⊗ ∘ - ⊗ 41 0 41
+↑ obs_sm_neutron_edm_pass ∘ ≥ ⊗ ∘ - ⊗ 18 0 18
+↑ obs_sm_o1_theta_nedm_excess ∘ = ⊗ ∘ - ⊗ 100000000000 18 99999999982
+↑ obs_sm_o1_theta_nedm_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 18 100000000000 0
+↑ obs_gr_sm_hq_slack_nonneg_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ qz q_gr 2 0
 ↑ ObsGrSmConstraints_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_gr ⊗ obs_gr_gw170817_zero_diff ⊗ obs_gr_gw170817_pass ⊗ shift_gw ⊗ obs_gr_gw170817_shift_excess_sos ⊗ obs_gr_gw170817_massive_shift_falsified ⊗ obs_gr_tt_polarizations_two ⊗ obs_gr_scalar_pol_exceeds_two ⊗ obs_gr_microscope_pass ⊗ eta_bad ⊗ obs_gr_microscope_violation_sos ⊗ obs_gr_microscope_ep_violation_falsified ⊗ obs_sm_su5_proton_decay_deficit ⊗ obs_sm_su5_proton_decay_falsified ⊗ tau_high_mu ⊗ obs_sm_high_mu_proton_pass ⊗ obs_sm_desert_48_fermions ⊗ obs_sm_electron_edm_pass ⊗ obs_sm_neutron_edm_pass ⊗ obs_sm_o1_theta_nedm_excess ⊗ obs_sm_o1_theta_nedm_falsified obs_gr_sm_hq_slack_nonneg_sos
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_pb ℋ
-↑ pb_lep_nnu_diff_exact ∘ eq ⊗ ∘ sub ⊗ 30000 29963 37
-↑ pb_lep_nnu_half_sigma_pass ∘ ge ⊗ ∘ sub ⊗ 74 ∘ mul ⊗ 2 37 0
-↑ pb_ew_rho_diff_exact ∘ eq ⊗ ∘ sub ⊗ 101052 100933 119
-↑ pb_ew_rho_sub0p2pct_pass ∘ ge ⊗ ∘ sub ⊗ 200 119 81
-↑ pb_bbn_5gev_neff_diff_exact ∘ eq ⊗ ∘ sub ⊗ 3044 2990 54
-↑ pb_bbn_5gev_neff_0p35s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 35 170 ∘ mul ⊗ 100 54 550
-↑ pb_bbn_1mev_neff_sum_exact ∘ eq ⊗ ∘ add ⊗ 3044 570 3614
-↑ pb_bbn_1mev_fermion_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 3500 3614 0
-↑ pb_llr_fixed_hierarchy_pass ∘ ge ⊗ ∘ sub ⊗ 71 0 71
-↑ pb_llr_dirac_1020x_exact ∘ eq ⊗ ∘ sub ⊗ 72530 ∘ mul ⊗ 1020 71 110
-↑ pb_llr_dirac_drift_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 71 72530 0
-↑ pb_eht_sch_b2_eq_27 ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 3 3 27
-↑ pb_eht_vlti_0p8sigma_pass ∘ ge ⊗ ∘ sub ⊗ 5 4 1
-↑ pb_eht_2e_wider_than_sch_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ mul ⊗ 2 2718 2 ∘ mul ⊗ 27 ∘ pow ⊗ 1000 2 2550096
-↑ pb_eht_2e_wider_than_sch_pass ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ mul ⊗ 2 2718 2 ∘ mul ⊗ 27 ∘ pow ⊗ 1000 2 2550096
-↑ pb_pulsar_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1000000 999963 37
-↑ pb_pulsar_sub0p6sigma_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 6 63 ∘ mul ⊗ 10 37 8
-↑ pb_wep_microscope_15_pass ∘ ge ⊗ ∘ sub ⊗ 15 0 15
-↑ pb_superk_m23_37000x_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 89000 10 ∘ mul ⊗ 37000 24 2000
-↑ pb_superk_su5_mx1e15_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 1 2400 0
-↑ pb_ckm_kaon_vus_diff_exact ∘ eq ⊗ ∘ sub ⊗ 22431 22361 70
-↑ pb_ckm_kaon_vus_0p85s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 85 85 ∘ mul ⊗ 100 70 225
-↑ pb_ckm_beta_3sigma_hi_exact ∘ eq ⊗ ∘ add ⊗ 97367 ∘ mul ⊗ 3 32 97463
-↑ pb_ckm_cabibbo_anomaly_3p1sigma ⊥ ∘ ge ⊗ ∘ sub ⊗ 97463 97467 0
-↑ pb_ae_1loop_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1161409732 1159652181 1757551
-↑ pb_ae_2loop_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1159652181 1159637427 14754
-↑ pb_ae_2loop_sub13ppm_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 13 1159652181 ∘ mul ⊗ 1000000 14754 321478353
-↑ pb_ae_3loop_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1159652231 1159652181 50
-↑ pb_ae_3loop_sub50ppb_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 50 1159652181 ∘ mul ⊗ 1000000000 50 7982609050
-↑ pb_nedm_theta_z2_zero ∘ eq ⊗ 0 0
-↑ pb_nedm_theta_pass ∘ ge ⊗ ∘ sub ⊗ 1 ∘ mul ⊗ 0 10000000000 1
-↑ pb_muon_g2_mdm_heavy_pass ∘ ge ⊗ ∘ sub ⊗ 500400 ∘ mul ⊗ 47 10566 3798
-↑ pb_muon_g2_bmw_diff_exact ∘ eq ⊗ ∘ sub ⊗ 116592059 116592019 40
-↑ pb_muon_g2_bmw_errsq_exact ∘ eq ⊗ ∘ add ⊗ ∘ mul ⊗ 38 38 ∘ mul ⊗ 22 22 1928
-↑ pb_muon_g2_bmw_sub1sigma_pass ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ mul ⊗ 38 38 ∘ mul ⊗ 22 22 ∘ mul ⊗ 40 40 328
-↑ pb_muon_g2_bmw_lt44_pass ∘ ge ⊗ ∘ sub ⊗ 44 40 4
-↑ pb_muon_g2_wp2020_diff_exact ∘ eq ⊗ ∘ sub ⊗ 116592059 116591810 249
-↑ pb_muon_g2_wp2020_errsq_exact ∘ eq ⊗ ∘ add ⊗ ∘ mul ⊗ 43 43 ∘ mul ⊗ 22 22 2333
-↑ pb_muon_g2_wp2020_5sigma_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 5 49 249 0
-↑ pb_muon_g2_wp2020_5sigma_sq_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 25 ∘ add ⊗ ∘ mul ⊗ 43 43 ∘ mul ⊗ 22 22 ∘ mul ⊗ 249 249 0
-↑ pb_qcd_alphas_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1180 1169 11
-↑ pb_qcd_alphas_lt12_pass ∘ ge ⊗ ∘ sub ⊗ 12 11 1
-↑ pb_qcd_alphas_sub1p3s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 13 9 ∘ mul ⊗ 10 11 7
-↑ pb_hq_slack_nonneg_sos ∘ ge ⊗ ∘ pow ⊗ ∘ re q_pb 2 0
+↑ pb_lep_nnu_diff_exact ∘ = ⊗ ∘ - ⊗ 30000 29963 37
+↑ pb_lep_nnu_half_sigma_pass ∘ ≥ ⊗ ∘ - ⊗ 74 ∘ * ⊗ 2 37 0
+↑ pb_ew_rho_diff_exact ∘ = ⊗ ∘ - ⊗ 101052 100933 119
+↑ pb_ew_rho_sub0p2pct_pass ∘ ≥ ⊗ ∘ - ⊗ 200 119 81
+↑ pb_bbn_5gev_neff_diff_exact ∘ = ⊗ ∘ - ⊗ 3044 2990 54
+↑ pb_bbn_5gev_neff_0p35s_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 35 170 ∘ * ⊗ 100 54 550
+↑ pb_bbn_1mev_neff_sum_exact ∘ = ⊗ ∘ + ⊗ 3044 570 3614
+↑ pb_bbn_1mev_fermion_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 3500 3614 0
+↑ pb_llr_fixed_hierarchy_pass ∘ ≥ ⊗ ∘ - ⊗ 71 0 71
+↑ pb_llr_dirac_1020x_exact ∘ = ⊗ ∘ - ⊗ 72530 ∘ * ⊗ 1020 71 110
+↑ pb_llr_dirac_drift_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 71 72530 0
+↑ pb_eht_sch_b2_eq_27 ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ 3 3 3 27
+↑ pb_eht_vlti_0p8sigma_pass ∘ ≥ ⊗ ∘ - ⊗ 5 4 1
+↑ pb_eht_2e_wider_than_sch_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ * ⊗ 2 2718 2 ∘ * ⊗ 27 ∘ ^ ⊗ 1000 2 2550096
+↑ pb_eht_2e_wider_than_sch_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ * ⊗ 2 2718 2 ∘ * ⊗ 27 ∘ ^ ⊗ 1000 2 2550096
+↑ pb_pulsar_diff_exact ∘ = ⊗ ∘ - ⊗ 1000000 999963 37
+↑ pb_pulsar_sub0p6sigma_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 6 63 ∘ * ⊗ 10 37 8
+↑ pb_wep_microscope_15_pass ∘ ≥ ⊗ ∘ - ⊗ 15 0 15
+↑ pb_superk_m23_37000x_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 89000 10 ∘ * ⊗ 37000 24 2000
+↑ pb_superk_su5_mx1e15_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1 2400 0
+↑ pb_ckm_kaon_vus_diff_exact ∘ = ⊗ ∘ - ⊗ 22431 22361 70
+↑ pb_ckm_kaon_vus_0p85s_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 85 85 ∘ * ⊗ 100 70 225
+↑ pb_ckm_beta_3sigma_hi_exact ∘ = ⊗ ∘ + ⊗ 97367 ∘ * ⊗ 3 32 97463
+↑ pb_ckm_cabibbo_anomaly_3p1sigma ⊥ ∘ ≥ ⊗ ∘ - ⊗ 97463 97467 0
+↑ pb_ae_1loop_diff_exact ∘ = ⊗ ∘ - ⊗ 1161409732 1159652181 1757551
+↑ pb_ae_2loop_diff_exact ∘ = ⊗ ∘ - ⊗ 1159652181 1159637427 14754
+↑ pb_ae_2loop_sub13ppm_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 13 1159652181 ∘ * ⊗ 1000000 14754 321478353
+↑ pb_ae_3loop_diff_exact ∘ = ⊗ ∘ - ⊗ 1159652231 1159652181 50
+↑ pb_ae_3loop_sub50ppb_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 50 1159652181 ∘ * ⊗ 1000000000 50 7982609050
+↑ pb_nedm_theta_z2_zero ∘ = ⊗ 0 0
+↑ pb_nedm_theta_pass ∘ ≥ ⊗ ∘ - ⊗ 1 ∘ * ⊗ 0 10000000000 1
+↑ pb_muon_g2_mdm_heavy_pass ∘ ≥ ⊗ ∘ - ⊗ 500400 ∘ * ⊗ 47 10566 3798
+↑ pb_muon_g2_bmw_diff_exact ∘ = ⊗ ∘ - ⊗ 116592059 116592019 40
+↑ pb_muon_g2_bmw_errsq_exact ∘ = ⊗ ∘ + ⊗ ∘ * ⊗ 38 38 ∘ * ⊗ 22 22 1928
+↑ pb_muon_g2_bmw_sub1sigma_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ ∘ * ⊗ 38 38 ∘ * ⊗ 22 22 ∘ * ⊗ 40 40 328
+↑ pb_muon_g2_bmw_lt44_pass ∘ ≥ ⊗ ∘ - ⊗ 44 40 4
+↑ pb_muon_g2_wp2020_diff_exact ∘ = ⊗ ∘ - ⊗ 116592059 116591810 249
+↑ pb_muon_g2_wp2020_errsq_exact ∘ = ⊗ ∘ + ⊗ ∘ * ⊗ 43 43 ∘ * ⊗ 22 22 2333
+↑ pb_muon_g2_wp2020_5sigma_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 5 49 249 0
+↑ pb_muon_g2_wp2020_5sigma_sq_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 25 ∘ + ⊗ ∘ * ⊗ 43 43 ∘ * ⊗ 22 22 ∘ * ⊗ 249 249 0
+↑ pb_qcd_alphas_diff_exact ∘ = ⊗ ∘ - ⊗ 1180 1169 11
+↑ pb_qcd_alphas_lt12_pass ∘ ≥ ⊗ ∘ - ⊗ 12 11 1
+↑ pb_qcd_alphas_sub1p3s_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 13 9 ∘ * ⊗ 10 11 7
+↑ pb_hq_slack_nonneg_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ ℜ q_pb 2 0
 ↑ ObsPrecisionBenchmarks_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_pb ⊗ pb_lep_nnu_diff_exact ⊗ pb_lep_nnu_half_sigma_pass ⊗ pb_ew_rho_diff_exact ⊗ pb_ew_rho_sub0p2pct_pass ⊗ pb_bbn_5gev_neff_diff_exact ⊗ pb_bbn_5gev_neff_0p35s_pass ⊗ pb_bbn_1mev_neff_sum_exact ⊗ pb_bbn_1mev_fermion_falsified ⊗ pb_llr_fixed_hierarchy_pass ⊗ pb_llr_dirac_1020x_exact ⊗ pb_llr_dirac_drift_falsified ⊗ pb_eht_sch_b2_eq_27 ⊗ pb_eht_vlti_0p8sigma_pass ⊗ pb_eht_2e_wider_than_sch_exact ⊗ pb_eht_2e_wider_than_sch_pass ⊗ pb_pulsar_diff_exact ⊗ pb_pulsar_sub0p6sigma_pass ⊗ pb_wep_microscope_15_pass ⊗ pb_superk_m23_37000x_pass ⊗ pb_superk_su5_mx1e15_falsified ⊗ pb_ckm_kaon_vus_diff_exact ⊗ pb_ckm_kaon_vus_0p85s_pass ⊗ pb_ckm_beta_3sigma_hi_exact ⊗ pb_ckm_cabibbo_anomaly_3p1sigma ⊗ pb_ae_1loop_diff_exact ⊗ pb_ae_2loop_diff_exact ⊗ pb_ae_2loop_sub13ppm_pass ⊗ pb_ae_3loop_diff_exact ⊗ pb_ae_3loop_sub50ppb_pass ⊗ pb_nedm_theta_z2_zero ⊗ pb_nedm_theta_pass ⊗ pb_muon_g2_mdm_heavy_pass ⊗ pb_muon_g2_bmw_diff_exact ⊗ pb_muon_g2_bmw_errsq_exact ⊗ pb_muon_g2_bmw_sub1sigma_pass ⊗ pb_muon_g2_bmw_lt44_pass ⊗ pb_muon_g2_wp2020_diff_exact ⊗ pb_muon_g2_wp2020_errsq_exact ⊗ pb_muon_g2_wp2020_5sigma_falsified ⊗ pb_muon_g2_wp2020_5sigma_sq_falsified ⊗ pb_qcd_alphas_diff_exact ⊗ pb_qcd_alphas_lt12_pass ⊗ pb_qcd_alphas_sub1p3s_pass pb_hq_slack_nonneg_sos
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_cab ℋ
-↑ cab_pion_beta_diff_exact ∘ eq ⊗ ∘ sub ⊗ 97467 97390 77
-↑ cab_pion_beta_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 290 77 213
-↑ cab_kaon_avg_diff_exact ∘ eq ⊗ ∘ sub ⊗ 97467 97451 16
-↑ cab_kaon_avg_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 20 16 4
-↑ cab_kl3_unit_diff_exact ∘ eq ⊗ ∘ sub ⊗ 97479 97467 12
-↑ cab_kl3_unit_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 13 12 1
-↑ cab_neutron_free_diff_exact ∘ eq ⊗ ∘ sub ⊗ 97467 97413 54
-↑ cab_neutron_free_sub1p3s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 13 43 ∘ mul ⊗ 10 54 19
-↑ cab_pdg_unit_deficit_exact ∘ eq ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 97367 2 ∘ pow ⊗ 22431 2 ∘ pow ⊗ 382 2 ∘ pow ⊗ 100000 2 ∘ neg 16371626
-↑ cab_kl3_unit_deficit_exact ∘ eq ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 97367 2 ∘ pow ⊗ 22308 2 ∘ pow ⊗ 382 2 ∘ pow ⊗ 100000 2 ∘ neg 21874523
-↑ cab_pdg_unitarity_deficit_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 97367 2 ∘ pow ⊗ 22431 2 ∘ pow ⊗ 382 2 ∘ pow ⊗ 100000 2 0
-↑ cab_kl3_unitarity_deficit_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 97367 2 ∘ pow ⊗ 22308 2 ∘ pow ⊗ 382 2 ∘ pow ⊗ 100000 2 0
-↑ cab_req_vus_kl3_gap_exact ∘ eq ⊗ ∘ sub ⊗ 22793 22308 485
-↑ cab_req_vus_kl3_gt8p8s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 10 485 ∘ mul ⊗ 88 55 10
-↑ cab_unitarity_kl3_8p8s_blowup_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 55 485 0
-↑ cab_req_vus_kmu2_gap_exact ∘ eq ⊗ ∘ sub ⊗ 22793 22536 257
-↑ cab_req_vus_kmu2_gt5p9s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 10 257 ∘ mul ⊗ 59 43 33
-↑ cab_unitarity_kmu2_5p9s_blowup_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 43 257 0
-↑ cab_gst_up_kl3_gap_exact ∘ eq ⊗ ∘ sub ⊗ 22799 22308 491
-↑ cab_gst_up_kl3_gt8p9s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 10 491 ∘ mul ⊗ 89 55 15
-↑ cab_gst_up_kl3_8p9s_blowup_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 55 491 0
-↑ cab_sm_rg_100x_short_pass ∘ ge ⊗ ∘ sub ⊗ 1029 ∘ mul ⊗ 100 10 29
-↑ cab_sm_rg_running_too_small_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 100 10 1029 0
-↑ cab_sgpr_box_gt51pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 100 530 ∘ mul ⊗ 51 1029 521
-↑ cab_hq_slack_nonneg_sos ∘ ge ⊗ ∘ pow ⊗ ∘ re q_cab 2 0
+↑ cab_pion_beta_diff_exact ∘ = ⊗ ∘ - ⊗ 97467 97390 77
+↑ cab_pion_beta_sub1s_pass ∘ ≥ ⊗ ∘ - ⊗ 290 77 213
+↑ cab_kaon_avg_diff_exact ∘ = ⊗ ∘ - ⊗ 97467 97451 16
+↑ cab_kaon_avg_sub1s_pass ∘ ≥ ⊗ ∘ - ⊗ 20 16 4
+↑ cab_kl3_unit_diff_exact ∘ = ⊗ ∘ - ⊗ 97479 97467 12
+↑ cab_kl3_unit_sub1s_pass ∘ ≥ ⊗ ∘ - ⊗ 13 12 1
+↑ cab_neutron_free_diff_exact ∘ = ⊗ ∘ - ⊗ 97467 97413 54
+↑ cab_neutron_free_sub1p3s_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 13 43 ∘ * ⊗ 10 54 19
+↑ cab_pdg_unit_deficit_exact ∘ = ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 97367 2 ∘ ^ ⊗ 22431 2 ∘ ^ ⊗ 382 2 ∘ ^ ⊗ 100000 2 ∘ − 16371626
+↑ cab_kl3_unit_deficit_exact ∘ = ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 97367 2 ∘ ^ ⊗ 22308 2 ∘ ^ ⊗ 382 2 ∘ ^ ⊗ 100000 2 ∘ − 21874523
+↑ cab_pdg_unitarity_deficit_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 97367 2 ∘ ^ ⊗ 22431 2 ∘ ^ ⊗ 382 2 ∘ ^ ⊗ 100000 2 0
+↑ cab_kl3_unitarity_deficit_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 97367 2 ∘ ^ ⊗ 22308 2 ∘ ^ ⊗ 382 2 ∘ ^ ⊗ 100000 2 0
+↑ cab_req_vus_kl3_gap_exact ∘ = ⊗ ∘ - ⊗ 22793 22308 485
+↑ cab_req_vus_kl3_gt8p8s_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 10 485 ∘ * ⊗ 88 55 10
+↑ cab_unitarity_kl3_8p8s_blowup_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 3 55 485 0
+↑ cab_req_vus_kmu2_gap_exact ∘ = ⊗ ∘ - ⊗ 22793 22536 257
+↑ cab_req_vus_kmu2_gt5p9s_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 10 257 ∘ * ⊗ 59 43 33
+↑ cab_unitarity_kmu2_5p9s_blowup_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 3 43 257 0
+↑ cab_gst_up_kl3_gap_exact ∘ = ⊗ ∘ - ⊗ 22799 22308 491
+↑ cab_gst_up_kl3_gt8p9s_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 10 491 ∘ * ⊗ 89 55 15
+↑ cab_gst_up_kl3_8p9s_blowup_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 3 55 491 0
+↑ cab_sm_rg_100x_short_pass ∘ ≥ ⊗ ∘ - ⊗ 1029 ∘ * ⊗ 100 10 29
+↑ cab_sm_rg_running_too_small_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 100 10 1029 0
+↑ cab_sgpr_box_gt51pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 100 530 ∘ * ⊗ 51 1029 521
+↑ cab_hq_slack_nonneg_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ ℜ q_cab 2 0
 ↑ CabibboUnitarityQCDWall_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_cab ⊗ cab_pion_beta_diff_exact ⊗ cab_pion_beta_sub1s_pass ⊗ cab_kaon_avg_diff_exact ⊗ cab_kaon_avg_sub1s_pass ⊗ cab_kl3_unit_diff_exact ⊗ cab_kl3_unit_sub1s_pass ⊗ cab_neutron_free_diff_exact ⊗ cab_neutron_free_sub1p3s_pass ⊗ cab_pdg_unit_deficit_exact ⊗ cab_kl3_unit_deficit_exact ⊗ cab_pdg_unitarity_deficit_falsified ⊗ cab_kl3_unitarity_deficit_falsified ⊗ cab_req_vus_kl3_gap_exact ⊗ cab_req_vus_kl3_gt8p8s_pass ⊗ cab_unitarity_kl3_8p8s_blowup_falsified ⊗ cab_req_vus_kmu2_gap_exact ⊗ cab_req_vus_kmu2_gt5p9s_pass ⊗ cab_unitarity_kmu2_5p9s_blowup_falsified ⊗ cab_gst_up_kl3_gap_exact ⊗ cab_gst_up_kl3_gt8p9s_pass ⊗ cab_gst_up_kl3_8p9s_blowup_falsified ⊗ cab_sm_rg_100x_short_pass ⊗ cab_sm_rg_running_too_small_falsified ⊗ cab_sgpr_box_gt51pct_pass cab_hq_slack_nonneg_sos
 ↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
 ↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
@@ -190,24 +190,24 @@
 ↑ ref_cab_rg_100x ∘ cab_sm_rg_100x_short_pass CabibboUnitarityQCDWall_HQ
 ↑ ref_cab_sgpr_51 ∘ cab_sgpr_box_gt51pct_pass CabibboUnitarityQCDWall_HQ
 ↑ ObsGrSmConstraints_Certificates ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ gwZeroDiff ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_gr_gw170817_zero_diff ⊗ ⊗ gwSpeedPass ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_gr_gw170817_pass ⊗ ⊗ gwShiftExcess ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_cf8f9ebf ⊗ ⊗ gwTtPol2 ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_d315598e ⊗ ⊗ epMicroscope ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_gr_microscope_pass ⊗ ⊗ epViolExcess ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_372f9e25 ⊗ ⊗ su5PdecayDef ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_57f4e0ea ⊗ ⊗ highMuPdecay ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_sm_high_mu_proton_pass ⊗ ⊗ desert48 ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_sm_desert_48_fermions ⊗ ⊗ electronEdmPass ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_sm_electron_edm_pass ⊗ ⊗ neutronEdmPass ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_sm_neutron_edm_pass ⊗ ⊗ o1ThetaNedmEx ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_a1b83f1f ⊗ ⊗ hqSlackNonneg ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_bf4f570b ⊗ ⊗ pbLepNnuPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_e9ffb44c ⊗ ⊗ pbEwRhoPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_70af09d0 ⊗ ⊗ pbBbn5GeVPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_7a3dba47 ⊗ ⊗ pbLlrFixedPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_baad26ae ⊗ ⊗ pbEhtSch27 ∘ cad_prop str_ObsPrecisionBenchmarks_HQ_pb_eht_sch_b2_eq_27 ⊗ ⊗ pbEht2eWider ∘ cad_prop str_ObsPrecisionBenchmarks_H_a8904144 ⊗ ⊗ pbPulsarPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_23177829 ⊗ ⊗ pbSuperK37kPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_68df11b3 ⊗ ⊗ pbCkmKaonPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_465eadfd ⊗ ⊗ pbCkmBeta3sHi ∘ cad_prop str_ObsPrecisionBenchmarks_H_6ead4e31 ⊗ ⊗ pbAe2LoopPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_a3f94315 ⊗ ⊗ pbAe3LoopPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_0d1c66c6 ⊗ ⊗ pbThetaZ2Pass ∘ cad_prop str_ObsPrecisionBenchmarks_HQ_pb_nedm_theta_pass ⊗ ⊗ pbMuonG2BmwPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_ca7e670b ⊗ ⊗ pbMuonG2Lt44 ∘ cad_prop str_ObsPrecisionBenchmarks_H_873c66ce ⊗ ⊗ pbMuonG2Wp20 ∘ cad_prop str_ObsPrecisionBenchmarks_H_8f6e63de ⊗ ⊗ pbQcdAsLt12Pass ∘ cad_prop str_ObsPrecisionBenchmarks_H_b25af31f ⊗ ⊗ pbQcdAs1p3sPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_b83f9e88 ⊗ ⊗ cabPionBetaPass ∘ cad_prop str_CabibboUnitarityQCDWall_3c9c7f60 ⊗ ⊗ cabKaonAvgPass ∘ cad_prop str_CabibboUnitarityQCDWall_06a9d79d ⊗ ⊗ cabKl3UnitPass ∘ cad_prop str_CabibboUnitarityQCDWall_3e953584 ⊗ ⊗ cabNeutFreePass ∘ cad_prop str_CabibboUnitarityQCDWall_ea6d9fc2 ⊗ ⊗ cabPdgUnitDef ∘ cad_prop str_CabibboUnitarityQCDWall_515c572b ⊗ ⊗ cabKl3UnitDef ∘ cad_prop str_CabibboUnitarityQCDWall_3f6bbcea ⊗ ⊗ cabKl3Blowup8p8 ∘ cad_prop str_CabibboUnitarityQCDWall_b20a66fb ⊗ ⊗ cabKmuBlowup5p9 ∘ cad_prop str_CabibboUnitarityQCDWall_56fc5582 ⊗ ⊗ cabSmRg100xShort ∘ cad_prop str_CabibboUnitarityQCDWall_07bb0030 ⊗ cabSgprBox51Pct ∘ cad_prop str_CabibboUnitarityQCDWall_bca176a9
-↑ gr_n1 ⊗ Nat one_nat
-↑ gr_n2 ⊗ Nat ∘ succ gr_n1
-↑ gr_n3 ⊗ Nat ∘ succ gr_n2
-↑ gr_n11 ⊗ Nat ∘ succ ∘ succ ∘ mul ⊗ gr_n3 gr_n3
-↑ gr_n18 ⊗ Nat ∘ add ⊗ gr_n11 ∘ succ ∘ mul ⊗ gr_n2 gr_n3
-↑ gr_n24 ⊗ Nat ∘ mul ⊗ gr_n2 ∘ succ gr_n11
-↑ gr_n25 ⊗ Nat ∘ succ gr_n24
-↑ PSI_NeutronEDM_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num zero ⊗ ⊗ hi_num gr_n18 ⊗ ⊗ den_pos gr_n18 ⊗ ⊗ lo_le_hi ⊗ gr_n18 refl ⊗ ⊗ den_gt_zero ⊗ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ gr_n11 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ SuperK_ProtonDecay_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num gr_n24 ⊗ ⊗ hi_num gr_n25 ⊗ ⊗ den_pos gr_n1 ⊗ ⊗ lo_le_hi ⊗ gr_n1 refl ⊗ ⊗ den_gt_zero ⊗ zero refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ gr_sm_survival_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ PSI_NeutronEDM_Band zero ⊗ ∘ AuditVerdict ⊗ SuperK_ProtonDecay_Band zero ⊗ ∘ AuditVerdict ⊗ SuperK_ProtonDecay_Band gr_n25 ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand PSI_NeutronEDM_Band ⊗ ∘ inl ⊗ ⊗ zero refl ⊗ gr_n18 refl ⊗ ∘ inr ∘ inl ⊗ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ gr_n11 refl ⊗ ∘ inl ⊗ ⊗ gr_n1 refl ⊗ zero refl ∘ observation_band_not_derived_constant ⊗ PSI_NeutronEDM_Band ⊗ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ gr_n11 refl
-↑ OpenObs_ProtonLifetime_HyperK ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_tau ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_hyperk ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_tau c
-↑ OpenObs_NeutronEDM_NextGen ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_dn ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_nedm ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_dn c
-↑ OpenObs_LHC_FCC_NewPhysics ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_scale ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_collider ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_scale c
-↑ OpenFrontier_YM_MassGap_Dimensionless_Ratio ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_ratio ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ ⊗ alphas_cond_anchor ∘ cad_prop str_ObsPrecisionBenchmarks_H_b83f9e88 ⊗ passes_ym_ratio ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_ratio c
+↑ gr_n1 ⊗ ℕ 1
+↑ gr_n2 ⊗ ℕ ∘ ≻ gr_n1
+↑ gr_n3 ⊗ ℕ ∘ ≻ gr_n2
+↑ gr_n11 ⊗ ℕ ∘ ≻ ∘ ≻ ∘ * ⊗ gr_n3 gr_n3
+↑ gr_n18 ⊗ ℕ ∘ + ⊗ gr_n11 ∘ ≻ ∘ * ⊗ gr_n2 gr_n3
+↑ gr_n24 ⊗ ℕ ∘ * ⊗ gr_n2 ∘ ≻ gr_n11
+↑ gr_n25 ⊗ ℕ ∘ ≻ gr_n24
+↑ PSI_NeutronEDM_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 0 ⊗ ⊗ hi_num gr_n18 ⊗ ⊗ den_pos gr_n18 ⊗ ⊗ lo_le_hi ⊗ gr_n18 ≡ ⊗ ⊗ den_gt_zero ⊗ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ gr_n11 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ SuperK_ProtonDecay_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num gr_n24 ⊗ ⊗ hi_num gr_n25 ⊗ ⊗ den_pos gr_n1 ⊗ ⊗ lo_le_hi ⊗ gr_n1 ≡ ⊗ ⊗ den_gt_zero ⊗ 0 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ gr_sm_survival_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ PSI_NeutronEDM_Band 0 ⊗ ∘ AuditVerdict ⊗ SuperK_ProtonDecay_Band 0 ⊗ ∘ AuditVerdict ⊗ SuperK_ProtonDecay_Band gr_n25 ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand PSI_NeutronEDM_Band ⊗ ∘ ι₁ ⊗ ⊗ 0 ≡ ⊗ gr_n18 ≡ ⊗ ∘ ι₂ ∘ ι₁ ⊗ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ gr_n11 ≡ ⊗ ∘ ι₁ ⊗ ⊗ gr_n1 ≡ ⊗ 0 ≡ ∘ observation_band_not_derived_constant ⊗ PSI_NeutronEDM_Band ⊗ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ gr_n11 ≡
+↑ OpenObs_ProtonLifetime_HyperK ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_tau ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_hyperk ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_tau c
+↑ OpenObs_NeutronEDM_NextGen ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_dn ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_nedm ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_dn c
+↑ OpenObs_LHC_FCC_NewPhysics ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_scale ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_collider ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_scale c
+↑ OpenFrontier_YM_MassGap_Dimensionless_Ratio ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_ratio ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ ⊗ alphas_cond_anchor ∘ cad_prop str_ObsPrecisionBenchmarks_H_b83f9e88 ⊗ passes_ym_ratio ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_ratio c
 ↑ ObsGrSm_OpenTargets ⊗ ∘ U 2 ⊗ ⊗ proton_lifetime_hyperk OpenObs_ProtonLifetime_HyperK ⊗ ⊗ neutron_edm_nextgen OpenObs_NeutronEDM_NextGen ⊗ ⊗ collider_new_physics OpenObs_LHC_FCC_NewPhysics ⊗ ym_mass_gap_ratio OpenFrontier_YM_MassGap_Dimensionless_Ratio
-↑ obs_gr_sm_constraints_audit_theorem ⊗ ⊗ ObsGrSmConstraints_Certificates ⊗ ∘ AuditVerdict ⊗ PSI_NeutronEDM_Band zero ⊗ ∘ AuditVerdict ⊗ SuperK_ProtonDecay_Band zero ⊗ ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand PSI_NeutronEDM_Band ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ ObsGrSmConstraints_Certificates ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ gwZeroDiff ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_gr_gw170817_zero_diff ⊗ ⊗ gwSpeedPass ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_gr_gw170817_pass ⊗ ⊗ gwShiftExcess ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_cf8f9ebf ⊗ ⊗ gwTtPol2 ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_d315598e ⊗ ⊗ epMicroscope ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_gr_microscope_pass ⊗ ⊗ epViolExcess ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_372f9e25 ⊗ ⊗ su5PdecayDef ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_57f4e0ea ⊗ ⊗ highMuPdecay ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_high_mu_proton_pass ⊗ ⊗ desert48 ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_desert_48_fermions ⊗ ⊗ electronEdmPass ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_electron_edm_pass ⊗ ⊗ neutronEdmPass ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_neutron_edm_pass ⊗ ⊗ o1ThetaNedmEx ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_a1b83f1f ⊗ ⊗ hqSlackNonneg ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_bf4f570b ⊗ ⊗ pbLepNnuPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_e9ffb44c ⊗ ⊗ pbEwRhoPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_70af09d0 ⊗ ⊗ pbBbn5GeVPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_7a3dba47 ⊗ ⊗ pbLlrFixedPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_baad26ae ⊗ ⊗ pbEhtSch27 ∘ cad_wit str_ObsPrecisionBenchmarks_HQ_pb_eht_sch_b2_eq_27 ⊗ ⊗ pbEht2eWider ∘ cad_wit str_ObsPrecisionBenchmarks_H_a8904144 ⊗ ⊗ pbPulsarPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_23177829 ⊗ ⊗ pbSuperK37kPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_68df11b3 ⊗ ⊗ pbCkmKaonPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_465eadfd ⊗ ⊗ pbCkmBeta3sHi ∘ cad_wit str_ObsPrecisionBenchmarks_H_6ead4e31 ⊗ ⊗ pbAe2LoopPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_a3f94315 ⊗ ⊗ pbAe3LoopPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_0d1c66c6 ⊗ ⊗ pbThetaZ2Pass ∘ cad_wit str_ObsPrecisionBenchmarks_HQ_pb_nedm_theta_pass ⊗ ⊗ pbMuonG2BmwPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_ca7e670b ⊗ ⊗ pbMuonG2Lt44 ∘ cad_wit str_ObsPrecisionBenchmarks_H_873c66ce ⊗ ⊗ pbMuonG2Wp20 ∘ cad_wit str_ObsPrecisionBenchmarks_H_8f6e63de ⊗ ⊗ pbQcdAsLt12Pass ∘ cad_wit str_ObsPrecisionBenchmarks_H_b25af31f ⊗ ⊗ pbQcdAs1p3sPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_b83f9e88 ⊗ ⊗ cabPionBetaPass ∘ cad_wit str_CabibboUnitarityQCDWall_3c9c7f60 ⊗ ⊗ cabKaonAvgPass ∘ cad_wit str_CabibboUnitarityQCDWall_06a9d79d ⊗ ⊗ cabKl3UnitPass ∘ cad_wit str_CabibboUnitarityQCDWall_3e953584 ⊗ ⊗ cabNeutFreePass ∘ cad_wit str_CabibboUnitarityQCDWall_ea6d9fc2 ⊗ ⊗ cabPdgUnitDef ∘ cad_wit str_CabibboUnitarityQCDWall_515c572b ⊗ ⊗ cabKl3UnitDef ∘ cad_wit str_CabibboUnitarityQCDWall_3f6bbcea ⊗ ⊗ cabKl3Blowup8p8 ∘ cad_wit str_CabibboUnitarityQCDWall_b20a66fb ⊗ ⊗ cabKmuBlowup5p9 ∘ cad_wit str_CabibboUnitarityQCDWall_56fc5582 ⊗ ⊗ cabSmRg100xShort ∘ cad_wit str_CabibboUnitarityQCDWall_07bb0030 ⊗ cabSgprBox51Pct ∘ cad_wit str_CabibboUnitarityQCDWall_bca176a9 ⊗ ∘ fst gr_sm_survival_audit_verdicts ⊗ ∘ fst ∘ snd gr_sm_survival_audit_verdicts ⊗ ∘ snd ∘ snd ∘ snd gr_sm_survival_audit_verdicts strict_stage_irreflexive
+↑ obs_gr_sm_constraints_audit_theorem ⊗ ⊗ ObsGrSmConstraints_Certificates ⊗ ∘ AuditVerdict ⊗ PSI_NeutronEDM_Band 0 ⊗ ∘ AuditVerdict ⊗ SuperK_ProtonDecay_Band 0 ⊗ ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand PSI_NeutronEDM_Band ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ ObsGrSmConstraints_Certificates ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ gwZeroDiff ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_gr_gw170817_zero_diff ⊗ ⊗ gwSpeedPass ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_gr_gw170817_pass ⊗ ⊗ gwShiftExcess ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_cf8f9ebf ⊗ ⊗ gwTtPol2 ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_d315598e ⊗ ⊗ epMicroscope ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_gr_microscope_pass ⊗ ⊗ epViolExcess ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_372f9e25 ⊗ ⊗ su5PdecayDef ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_57f4e0ea ⊗ ⊗ highMuPdecay ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_high_mu_proton_pass ⊗ ⊗ desert48 ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_desert_48_fermions ⊗ ⊗ electronEdmPass ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_electron_edm_pass ⊗ ⊗ neutronEdmPass ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_neutron_edm_pass ⊗ ⊗ o1ThetaNedmEx ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_a1b83f1f ⊗ ⊗ hqSlackNonneg ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_bf4f570b ⊗ ⊗ pbLepNnuPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_e9ffb44c ⊗ ⊗ pbEwRhoPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_70af09d0 ⊗ ⊗ pbBbn5GeVPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_7a3dba47 ⊗ ⊗ pbLlrFixedPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_baad26ae ⊗ ⊗ pbEhtSch27 ∘ cad_wit str_ObsPrecisionBenchmarks_HQ_pb_eht_sch_b2_eq_27 ⊗ ⊗ pbEht2eWider ∘ cad_wit str_ObsPrecisionBenchmarks_H_a8904144 ⊗ ⊗ pbPulsarPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_23177829 ⊗ ⊗ pbSuperK37kPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_68df11b3 ⊗ ⊗ pbCkmKaonPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_465eadfd ⊗ ⊗ pbCkmBeta3sHi ∘ cad_wit str_ObsPrecisionBenchmarks_H_6ead4e31 ⊗ ⊗ pbAe2LoopPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_a3f94315 ⊗ ⊗ pbAe3LoopPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_0d1c66c6 ⊗ ⊗ pbThetaZ2Pass ∘ cad_wit str_ObsPrecisionBenchmarks_HQ_pb_nedm_theta_pass ⊗ ⊗ pbMuonG2BmwPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_ca7e670b ⊗ ⊗ pbMuonG2Lt44 ∘ cad_wit str_ObsPrecisionBenchmarks_H_873c66ce ⊗ ⊗ pbMuonG2Wp20 ∘ cad_wit str_ObsPrecisionBenchmarks_H_8f6e63de ⊗ ⊗ pbQcdAsLt12Pass ∘ cad_wit str_ObsPrecisionBenchmarks_H_b25af31f ⊗ ⊗ pbQcdAs1p3sPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_b83f9e88 ⊗ ⊗ cabPionBetaPass ∘ cad_wit str_CabibboUnitarityQCDWall_3c9c7f60 ⊗ ⊗ cabKaonAvgPass ∘ cad_wit str_CabibboUnitarityQCDWall_06a9d79d ⊗ ⊗ cabKl3UnitPass ∘ cad_wit str_CabibboUnitarityQCDWall_3e953584 ⊗ ⊗ cabNeutFreePass ∘ cad_wit str_CabibboUnitarityQCDWall_ea6d9fc2 ⊗ ⊗ cabPdgUnitDef ∘ cad_wit str_CabibboUnitarityQCDWall_515c572b ⊗ ⊗ cabKl3UnitDef ∘ cad_wit str_CabibboUnitarityQCDWall_3f6bbcea ⊗ ⊗ cabKl3Blowup8p8 ∘ cad_wit str_CabibboUnitarityQCDWall_b20a66fb ⊗ ⊗ cabKmuBlowup5p9 ∘ cad_wit str_CabibboUnitarityQCDWall_56fc5582 ⊗ ⊗ cabSmRg100xShort ∘ cad_wit str_CabibboUnitarityQCDWall_07bb0030 ⊗ cabSgprBox51Pct ∘ cad_wit str_CabibboUnitarityQCDWall_bca176a9 ⊗ ∘ π₁ gr_sm_survival_audit_verdicts ⊗ ∘ π₁ ∘ π₂ gr_sm_survival_audit_verdicts ⊗ ∘ π₂ ∘ π₂ ∘ π₂ gr_sm_survival_audit_verdicts strict_stage_irreflexive
 ↑ forged_gr_sm_open_target_blocked ⊥ ⊗ ObsGrSm_OpenTargets ⊤
-↑ forged_gr_sm_obs_as_derived_constant_blocked ⊥ ⊗ ∘ DerivedConstant ⊗ Nat ∘ InObsBand PSI_NeutronEDM_Band ⊤
+↑ forged_gr_sm_obs_as_derived_constant_blocked ⊥ ⊗ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand PSI_NeutronEDM_Band ⊤
 ↑ obs_gr_sm_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
 ↑ obs_gr_sm_lob_stage12_blocked ⊥ ∘ obs_gr_sm_constraints_audit_theorem ObsGrSmConstraints_Audit
 ↑ ObsGrSmConstraints_Audit ▸ ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_obs_guard ⊗ ref_gw_zero ⊗ ref_gw_pass ⊗ ref_gw_shift ⊗ ref_tt_pol2 ⊗ ref_ep_pass ⊗ ref_ep_viol ⊗ ref_su5_def ⊗ ref_pdec_pass ⊗ ref_desert48 ⊗ ref_eedm_pass ⊗ ref_nedm_pass ⊗ ref_o1_nedm ⊗ ref_hq_slack ⊗ ref_pb_nnu ⊗ ref_pb_rho ⊗ ref_pb_bbn5 ⊗ ref_pb_llr ⊗ ref_pb_eht27 ⊗ ref_pb_eht2e ⊗ ref_pb_pulsar ⊗ ref_pb_sk37k ⊗ ref_pb_kaon ⊗ ref_pb_beta3s ⊗ ref_pb_ae2l ⊗ ref_pb_ae3l ⊗ ref_pb_theta0 ⊗ ref_pb_g2_bmw ⊗ ref_pb_g2_lt44 ⊗ ref_pb_g2_wp20 ⊗ ref_pb_as_lt12 ⊗ ref_pb_as_1p3s ⊗ ref_cab_pion ⊗ ref_cab_kaon ⊗ ref_cab_kl3 ⊗ ref_cab_neut ⊗ ref_cab_pdg_def ⊗ ref_cab_kl3_def ⊗ ref_cab_kl3_88s ⊗ ref_cab_kmu_59s ⊗ ref_cab_rg_100x ⊗ ref_cab_sgpr_51 ⊗ ObsGrSmConstraints_Certificates ⊗ gr_n1 ⊗ gr_n2 ⊗ gr_n3 ⊗ gr_n11 ⊗ gr_n18 ⊗ gr_n24 ⊗ gr_n25 ⊗ PSI_NeutronEDM_Band ⊗ SuperK_ProtonDecay_Band ⊗ gr_sm_survival_audit_verdicts ⊗ OpenObs_ProtonLifetime_HyperK ⊗ OpenObs_NeutronEDM_NextGen ⊗ OpenObs_LHC_FCC_NewPhysics ⊗ OpenFrontier_YM_MassGap_Dimensionless_Ratio ⊗ ObsGrSm_OpenTargets ⊗ obs_gr_sm_constraints_audit_theorem ⊗ forged_gr_sm_open_target_blocked ⊗ forged_gr_sm_obs_as_derived_constant_blocked ⊗ obs_gr_sm_girard_blocked obs_gr_sm_lob_stage12_blocked

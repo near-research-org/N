@@ -54,44 +54,44 @@
 ↑ qc ℋ
 ↑ qs ℋ
 ↑ qdm ℋ
-↑ delta ∘ re qd
-↑ q_adv ∘ re qq
-↑ p_mix ∘ add ⊗ ∘ div ⊗ 1 2 delta
-↑ e_nash ∘ mul ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 ∘ div ⊗ 1 2 1 ∘ sub ⊗ ∘ mul ⊗ 2 q_adv 1
-↑ e_dev ∘ mul ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 p_mix 1 ∘ sub ⊗ ∘ mul ⊗ 2 q_adv 1
-↑ e_pure ∘ mul ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 1 1 ∘ sub ⊗ ∘ mul ⊗ 2 0 1
-↑ nash_half_zero_exploit_exact ∘ eq ⊗ e_nash 0
-↑ nash_dev_payoff_exact ∘ eq ⊗ e_dev ∘ mul ⊗ ∘ mul ⊗ 2 delta ∘ sub ⊗ ∘ mul ⊗ 2 q_adv 1
-↑ nash_exploit_penalty_exact ∘ eq ⊗ ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 p_mix 1 2 ∘ mul ⊗ 4 ∘ pow ⊗ delta 2
-↑ nash_exploit_penalty_sos ∘ ge ⊗ ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 p_mix 1 2 0
-↑ pure_strategy_exploited_exact ∘ eq ⊗ e_pure ∘ neg 1
-↑ pure_strategy_cannot_avoid_exploit ⊥ ∘ ge ⊗ e_pure 0
-↑ k_chips ∘ pow ⊗ ∘ re qk 2
-↑ m_gap ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qm 2
-↑ m_fam ∘ add ⊗ k_chips m_gap
-↑ c_miss ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qc 2
-↑ slack ∘ pow ⊗ ∘ re qs 2
-↑ m_eff ∘ sub ⊗ k_chips slack
-↑ dm_grow ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qdm 2
-↑ m_next ∘ add ⊗ m_fam dm_grow
-↑ v_diff_cleared ∘ mul ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ sub ⊗ m_next k_chips m_fam ∘ mul ⊗ ∘ sub ⊗ m_fam k_chips m_next c_miss
-↑ minimax_price_cleared_exact ∘ eq ⊗ ∘ mul ⊗ ∘ sub ⊗ m_fam k_chips c_miss ∘ mul ⊗ m_gap c_miss
-↑ minimax_price_cleared_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ sub ⊗ m_fam k_chips c_miss 1 0
-↑ pure_chess_deficit_exact ∘ eq ⊗ ∘ sub ⊗ c_miss 0 c_miss
-↑ pure_chess_has_no_saddle_point ⊥ ∘ ge ⊗ ∘ neg c_miss 0
-↑ composite_collapse_exact ∘ eq ⊗ ∘ mul ⊗ ∘ sub ⊗ m_eff k_chips c_miss ∘ mul ⊗ ∘ neg slack c_miss
-↑ composite_collapse_sos ∘ ge ⊗ ∘ mul ⊗ slack c_miss 0
-↑ minimax_growth_monotone_exact ∘ eq ⊗ v_diff_cleared ∘ mul ⊗ ∘ mul ⊗ k_chips dm_grow c_miss
-↑ minimax_growth_monotone_sos ∘ ge ⊗ v_diff_cleared 0
+↑ delta ∘ ℜ qd
+↑ q_adv ∘ ℜ qq
+↑ p_mix ∘ + ⊗ ∘ / ⊗ 1 2 delta
+↑ e_nash ∘ * ⊗ ∘ - ⊗ ∘ * ⊗ 2 ∘ / ⊗ 1 2 1 ∘ - ⊗ ∘ * ⊗ 2 q_adv 1
+↑ e_dev ∘ * ⊗ ∘ - ⊗ ∘ * ⊗ 2 p_mix 1 ∘ - ⊗ ∘ * ⊗ 2 q_adv 1
+↑ e_pure ∘ * ⊗ ∘ - ⊗ ∘ * ⊗ 2 1 1 ∘ - ⊗ ∘ * ⊗ 2 0 1
+↑ nash_half_zero_exploit_exact ∘ = ⊗ e_nash 0
+↑ nash_dev_payoff_exact ∘ = ⊗ e_dev ∘ * ⊗ ∘ * ⊗ 2 delta ∘ - ⊗ ∘ * ⊗ 2 q_adv 1
+↑ nash_exploit_penalty_exact ∘ = ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ * ⊗ 2 p_mix 1 2 ∘ * ⊗ 4 ∘ ^ ⊗ delta 2
+↑ nash_exploit_penalty_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ * ⊗ 2 p_mix 1 2 0
+↑ pure_strategy_exploited_exact ∘ = ⊗ e_pure ∘ − 1
+↑ pure_strategy_cannot_avoid_exploit ⊥ ∘ ≥ ⊗ e_pure 0
+↑ k_chips ∘ ^ ⊗ ∘ ℜ qk 2
+↑ m_gap ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qm 2
+↑ m_fam ∘ + ⊗ k_chips m_gap
+↑ c_miss ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qc 2
+↑ slack ∘ ^ ⊗ ∘ ℜ qs 2
+↑ m_eff ∘ - ⊗ k_chips slack
+↑ dm_grow ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qdm 2
+↑ m_next ∘ + ⊗ m_fam dm_grow
+↑ v_diff_cleared ∘ * ⊗ ∘ - ⊗ ∘ * ⊗ ∘ - ⊗ m_next k_chips m_fam ∘ * ⊗ ∘ - ⊗ m_fam k_chips m_next c_miss
+↑ minimax_price_cleared_exact ∘ = ⊗ ∘ * ⊗ ∘ - ⊗ m_fam k_chips c_miss ∘ * ⊗ m_gap c_miss
+↑ minimax_price_cleared_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ - ⊗ m_fam k_chips c_miss 1 0
+↑ pure_chess_deficit_exact ∘ = ⊗ ∘ - ⊗ c_miss 0 c_miss
+↑ pure_chess_has_no_saddle_point ⊥ ∘ ≥ ⊗ ∘ − c_miss 0
+↑ composite_collapse_exact ∘ = ⊗ ∘ * ⊗ ∘ - ⊗ m_eff k_chips c_miss ∘ * ⊗ ∘ − slack c_miss
+↑ composite_collapse_sos ∘ ≥ ⊗ ∘ * ⊗ slack c_miss 0
+↑ minimax_growth_monotone_exact ∘ = ⊗ v_diff_cleared ∘ * ⊗ ∘ * ⊗ k_chips dm_grow c_miss
+↑ minimax_growth_monotone_sos ∘ ≥ ⊗ v_diff_cleared 0
 ↑ Adversarial_Minimax_HQ ▸ ⊗ toe_env ⊗ ftn_24cell ⊗ qd ⊗ qq ⊗ qk ⊗ qm ⊗ qc ⊗ qs ⊗ qdm ⊗ delta ⊗ q_adv ⊗ p_mix ⊗ e_nash ⊗ e_dev ⊗ e_pure ⊗ nash_half_zero_exploit_exact ⊗ nash_dev_payoff_exact ⊗ nash_exploit_penalty_exact ⊗ nash_exploit_penalty_sos ⊗ pure_strategy_exploited_exact ⊗ pure_strategy_cannot_avoid_exploit ⊗ k_chips ⊗ m_gap ⊗ m_fam ⊗ c_miss ⊗ slack ⊗ m_eff ⊗ dm_grow ⊗ m_next ⊗ v_diff_cleared ⊗ minimax_price_cleared_exact ⊗ minimax_price_cleared_sos ⊗ pure_chess_deficit_exact ⊗ pure_chess_has_no_saddle_point ⊗ composite_collapse_exact ⊗ composite_collapse_sos ⊗ minimax_growth_monotone_exact minimax_growth_monotone_sos
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ ftn_bochner ∘ k4_bochner_gap_exact_four FTN_Bochner_2Cell_Lichnerowicz
-↑ u ⊗ ℋ ∘ eq ⊗ ∘ norm_sq u 1
+↑ u ⊗ ℋ ∘ = ⊗ ∘ ‖ u 1
 ↑ u_flat ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
-↑ flat_point_zero_wilson ∘ eq ⊗ ∘ sub ⊗ 1 ∘ re u_flat 0
-↑ flat_point_zero_compass ∘ eq ⊗ ∘ sub ⊗ 1 ∘ compass_eig u_flat 0
-↑ gibbs_nonabelian_compass_exact ∘ eq ⊗ ∘ sub ⊗ 1 ∘ compass_eig u ∘ mul ⊗ ∘ div ⊗ 4 3 ∘ norm_sq ∘ im u
-↑ gibbs_nonabelian_compass_sos ∘ ge ⊗ ∘ mul ⊗ ∘ div ⊗ 4 3 ∘ norm_sq ∘ im u 0
+↑ flat_point_zero_wilson ∘ = ⊗ ∘ - ⊗ 1 ∘ ℜ u_flat 0
+↑ flat_point_zero_compass ∘ = ⊗ ∘ - ⊗ 1 ∘ compass_eig u_flat 0
+↑ gibbs_nonabelian_compass_exact ∘ = ⊗ ∘ - ⊗ 1 ∘ compass_eig u ∘ * ⊗ ∘ / ⊗ 4 3 ∘ ‖ ∘ im u
+↑ gibbs_nonabelian_compass_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ / ⊗ 4 3 ∘ ‖ ∘ im u 0
 ↑ Adversarial_Gibbs_Spread_HQ ▸ ⊗ toe_env ⊗ ftn_bochner ⊗ u ⊗ u_flat ⊗ flat_point_zero_wilson ⊗ flat_point_zero_compass ⊗ gibbs_nonabelian_compass_exact gibbs_nonabelian_compass_sos
 ↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ ref_four_pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
@@ -114,23 +114,23 @@
 ↑ ref_gibbs_eq ∘ gibbs_nonabelian_compass_exact Adversarial_Gibbs_Spread_HQ
 ↑ ref_gibbs_sos ∘ gibbs_nonabelian_compass_sos Adversarial_Gibbs_Spread_HQ
 ↑ Adversarial_Minimax_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ nashZero ∘ cad_prop str_Adversarial_Minimax_HQ_n_182a3e1e ⊗ ⊗ nashPenaltyEq ∘ cad_prop str_Adversarial_Minimax_HQ_n_2f973be0 ⊗ ⊗ nashPenaltySos ∘ cad_prop str_Adversarial_Minimax_HQ_nash_exploit_penalty_sos ⊗ ⊗ pureExploited ∘ cad_prop str_Adversarial_Minimax_HQ_p_55032f01 ⊗ ⊗ minimaxEq ∘ cad_prop str_Adversarial_Minimax_HQ_m_eafd9fd4 ⊗ ⊗ minimaxSos ∘ cad_prop str_Adversarial_Minimax_HQ_minimax_price_cleared_sos ⊗ ⊗ compositeEq ∘ cad_prop str_Adversarial_Minimax_HQ_composite_collapse_exact ⊗ ⊗ compositeSos ∘ cad_prop str_Adversarial_Minimax_HQ_composite_collapse_sos ⊗ ⊗ growthEq ∘ cad_prop str_Adversarial_Minimax_HQ_m_985c0306 ⊗ ⊗ growthSos ∘ cad_prop str_Adversarial_Minimax_HQ_m_24a43ec6 ⊗ ⊗ flatZeroWilson ∘ cad_prop str_Adversarial_Gibbs_Spread_34b3faa4 ⊗ ⊗ flatZeroCompass ∘ cad_prop str_Adversarial_Gibbs_Spread_1d0fcf83 ⊗ ⊗ gibbsCompassEq ∘ cad_prop str_Adversarial_Gibbs_Spread_3060c12b ⊗ gibbsCompassSos ∘ cad_prop str_Adversarial_Gibbs_Spread_c24c79b3
-↑ no_single_static_universal_prime ⊗ ∘ ⊗ Target ∘ U u ∘ ⊗ f Target ⊗ ⊗ L_f ∘ Target ∘ U u ∘ L_f f ∘ Target ∘ f ⊗ ∘ g ∘ Eq ⊗ Target ⊗ g f refl
-↑ every_static_finite_library_exploited ⊗ ∘ ⊗ K Nat ⊗ ⊗ p_new Nat ⊗ ∘ LT ⊗ K p_new ⊥ ∘ LE ⊗ p_new K ∘ K ⊗ ∘ succ K ⊗ ⊗ zero refl ∘ h_le ∘ strict_stage_irreflexive ⊗ K ∘ toe_lt_le_trans ⊗ K ⊗ ∘ succ K ⊗ K ⊗ ⊗ zero refl h_le
-↑ le_trans_ap ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ⊗ c Nat ∘ ∘ LE ⊗ a b ∘ ∘ LE ⊗ b c ∘ LE ⊗ a c ∘ a ∘ b ∘ c ∘ h1 ∘ h2 ∘ ⊗ g1 ∘ fst h1 ∘ ⊗ e1 ∘ snd h1 ∘ ⊗ g2 ∘ fst h2 ∘ ⊗ e2 ∘ snd h2 ⊗ ∘ add ⊗ g2 g1 ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ add ⊗ g2 g1 a ⊗ ∘ add ⊗ g2 ∘ add ⊗ g1 a ⊗ c ⊗ ∘ add_assoc ⊗ g2 ⊗ g1 a ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ g2 ∘ add ⊗ g1 a ⊗ ∘ add ⊗ g2 b ⊗ c ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ g2 t ⊗ ∘ add ⊗ g1 a ⊗ b e1 e2
-↑ weak_minimax_duality_nat ⊗ ∘ ⊗ A ⊤ ∘ ⊗ B ⊤ ∘ ⊗ Pay ∘ A ∘ B Nat ∘ ⊗ v_lo Nat ∘ ⊗ v_hi Nat ∘ ⊗ a0 A ∘ ⊗ b0 B ∘ ∘ ⊗ a A ∘ LE ⊗ v_lo ∘ Pay ⊗ a b0 ∘ ∘ ⊗ b B ∘ LE ⊗ ∘ Pay ⊗ a0 b v_hi ∘ LE ⊗ v_lo v_hi ∘ A ∘ B ∘ Pay ∘ v_lo ∘ v_hi ∘ a0 ∘ b0 ∘ h_lo ∘ h_hi ∘ le_trans_ap ⊗ v_lo ⊗ ∘ Pay ⊗ a0 b0 ⊗ v_hi ⊗ ∘ h_lo a0 ∘ h_hi b0
-↑ nat_sub_ap ⊗ ∘ Nat ∘ Nat Nat ∘ a ∘ nat_ind ⊗ ∘ _ ∘ Nat Nat ⊗ a ⊗ ∘ _ zero ∘ a1 ∘ ih ∘ b ∘ nat_ind ⊗ ∘ _ Nat ⊗ b ⊗ ∘ succ a1 ∘ b1 ∘ _ ∘ ih b1
-↑ nat_sub_ap_zero_r ⊗ ∘ ⊗ n Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_sub_ap ⊗ n zero n ∘ n ∘ nat_ind ⊗ ∘ x ∘ Eq ⊗ Nat ⊗ ∘ nat_sub_ap ⊗ x zero x ⊗ n ⊗ refl ∘ _ ∘ _ refl
-↑ nat_sub_ap_add_cancel ⊗ ∘ ⊗ m Nat ∘ ⊗ n Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_sub_ap ⊗ ∘ add ⊗ m n m n ∘ m ∘ n ∘ nat_ind ⊗ ∘ k ∘ Eq ⊗ Nat ⊗ ∘ nat_sub_ap ⊗ ∘ add ⊗ k n k n ⊗ m ⊗ ∘ nat_sub_ap_zero_r n ∘ _ ∘ ih ih
-↑ two_ap ⊗ Nat ∘ succ ∘ succ zero
-↑ mul_two_eq_double ⊗ ∘ ⊗ x Nat ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ two_ap x ∘ add ⊗ x x ∘ x ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ x t ⊗ ∘ add ⊗ x zero ⊗ x ∘ add_zero_r x
-↑ universal_prime_family_beats_half_all_K ⊗ ∘ ⊗ K Nat ∘ LT ⊗ ∘ add ⊗ K ∘ succ K ∘ mul ⊗ two_ap ∘ nat_sub_ap ⊗ ∘ add ⊗ K ∘ succ K K ∘ K ∘ ⊗ h_base ⊗ zero refl ∘ ⊗ e_dbl ∘ ToEEqSym ⊗ Nat ⊗ ∘ mul ⊗ two_ap ∘ succ K ⊗ ∘ add ⊗ ∘ succ K ∘ succ K ∘ mul_two_eq_double ∘ succ K ∘ ⊗ e_sub ∘ ToEEqSym ⊗ Nat ⊗ ∘ nat_sub_ap ⊗ ∘ add ⊗ K ∘ succ K K ⊗ ∘ succ K ∘ nat_sub_ap_add_cancel ⊗ K ∘ succ K ∘ ⊗ e_mul ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ mul ⊗ two_ap t ⊗ ∘ succ K ⊗ ∘ nat_sub_ap ⊗ ∘ add ⊗ K ∘ succ K K e_sub ∘ ⊗ e_tot ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ succ K ∘ succ K ⊗ ∘ mul ⊗ two_ap ∘ succ K ⊗ ∘ mul ⊗ two_ap ∘ nat_sub_ap ⊗ ∘ add ⊗ K ∘ succ K K ⊗ e_dbl e_mul ∘ eq_ind ⊗ Nat ⊗ ∘ add ⊗ ∘ succ K ∘ succ K ⊗ ∘ w ∘ _ ∘ LT ⊗ ∘ add ⊗ K ∘ succ K w ⊗ h_base ⊗ ∘ mul ⊗ two_ap ∘ nat_sub_ap ⊗ ∘ add ⊗ K ∘ succ K K e_tot
-↑ chu_adversarial_game_reversal ⊗ ∘ ⊗ G ∘ NAlg u_u ⊗ ∘ Eq ⊗ ∘ U u ⊗ ∘ ∘ NPos u_u ∘ ∘ NDual u_u G ∘ ∘ NNeg u_u G ⊗ ∘ Eq ⊗ ∘ U u ⊗ ∘ ∘ NNeg u_u ∘ ∘ NDual u_u G ∘ ∘ NPos u_u G ⊗ ∘ Eq ⊗ ∘ U u ⊗ ∘ ∘ NPos u_u ∘ ∘ NDual u_u ∘ ∘ NDual u_u G ∘ ∘ NPos u_u G ∘ Eq ⊗ ∘ NAlg ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ⊗ ∘ ∘ NLift u_u ∘ ∘ NDual u_u G ∘ ∘ NDual ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ∘ ∘ NLift u_u G ∘ G ⊗ refl ⊗ refl ⊗ refl ∘ ∘ NLift_commutes_dual u_u G
-↑ twelve_ap ⊗ Nat ∘ succ ∘ succ ∘ succ ∘ succ eight_nat
-↑ OpenFrontier_YM_Gibbs_Nash_Equilibrium ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_12 ∘ LT ⊗ twelve_ap stage_id ⊗ ⊗ GibbsMeasureCarrier ⊤ ⊗ ⊗ minimax_mass_gap ∘ GibbsMeasureCarrier Nat ⊗ ⊗ strict_gap_pos ∘ ⊗ m GibbsMeasureCarrier ∘ LT ⊗ zero ∘ minimax_mass_gap m ⊗ ⊗ gibbs_anchor ∘ cad_prop str_Adversarial_Gibbs_Spread_c24c79b3 ⊗ ⊗ StrippedFlatVacuum ⊤ ⊗ falsify_flat_vac ⊥ StrippedFlatVacuum
-↑ OpenFrontier_Weil_ExplicitFormula_Minimax ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_12 ∘ LT ⊗ twelve_ap stage_id ⊗ ⊗ PrimeEnsemble ⊤ ⊗ ⊗ spectral_margin ∘ PrimeEnsemble Nat ⊗ ⊗ strict_margin_pos ∘ ⊗ e PrimeEnsemble ∘ LT ⊗ zero ∘ spectral_margin e ⊗ ⊗ minimax_anchor ∘ cad_prop str_Adversarial_Minimax_HQ_m_24a43ec6 ⊗ ⊗ StrippedOffLine ⊤ ⊗ falsify_offline ⊥ StrippedOffLine
-↑ OpenFrontier_Yao_MCSP_PRG_LowerBound ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_12 ∘ LT ⊗ twelve_ap stage_id ⊗ ⊗ PRGEnsemble ⊤ ⊗ ⊗ circuit_hardness ∘ PRGEnsemble Nat ⊗ ⊗ strict_hard_pos ∘ ⊗ p PRGEnsemble ∘ LT ⊗ zero ∘ circuit_hardness p ⊗ ⊗ nash_anchor ∘ cad_prop str_Adversarial_Minimax_HQ_nash_exploit_penalty_sos ⊗ ⊗ StrippedPolyBreak ⊤ ⊗ falsify_poly_break ⊥ StrippedPolyBreak
+↑ no_single_static_universal_prime ⊗ ∘ ⊗ Target ∘ U u ∘ ⊗ f Target ⊗ ⊗ L_f ∘ Target ∘ U u ∘ L_f f ∘ Target ∘ f ⊗ ∘ g ∘ = ⊗ Target ⊗ g f ≡
+↑ every_static_finite_library_exploited ⊗ ∘ ⊗ K ℕ ⊗ ⊗ p_new ℕ ⊗ ∘ < ⊗ K p_new ⊥ ∘ ≤ ⊗ p_new K ∘ K ⊗ ∘ ≻ K ⊗ ⊗ 0 ≡ ∘ h_le ∘ strict_stage_irreflexive ⊗ K ∘ toe_lt_le_trans ⊗ K ⊗ ∘ ≻ K ⊗ K ⊗ ⊗ 0 ≡ h_le
+↑ le_trans_ap ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ ∘ ≤ ⊗ a b ∘ ∘ ≤ ⊗ b c ∘ ≤ ⊗ a c ∘ a ∘ b ∘ c ∘ h1 ∘ h2 ∘ ⊗ g1 ∘ π₁ h1 ∘ ⊗ e1 ∘ π₂ h1 ∘ ⊗ g2 ∘ π₁ h2 ∘ ⊗ e2 ∘ π₂ h2 ⊗ ∘ + ⊗ g2 g1 ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ + ⊗ g2 g1 a ⊗ ∘ + ⊗ g2 ∘ + ⊗ g1 a ⊗ c ⊗ ∘ add_assoc ⊗ g2 ⊗ g1 a ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ g2 ∘ + ⊗ g1 a ⊗ ∘ + ⊗ g2 b ⊗ c ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ + ⊗ g2 t ⊗ ∘ + ⊗ g1 a ⊗ b e1 e2
+↑ weak_minimax_duality_nat ⊗ ∘ ⊗ A ⊤ ∘ ⊗ B ⊤ ∘ ⊗ Pay ∘ A ∘ B ℕ ∘ ⊗ v_lo ℕ ∘ ⊗ v_hi ℕ ∘ ⊗ a0 A ∘ ⊗ b0 B ∘ ∘ ⊗ a A ∘ ≤ ⊗ v_lo ∘ Pay ⊗ a b0 ∘ ∘ ⊗ b B ∘ ≤ ⊗ ∘ Pay ⊗ a0 b v_hi ∘ ≤ ⊗ v_lo v_hi ∘ A ∘ B ∘ Pay ∘ v_lo ∘ v_hi ∘ a0 ∘ b0 ∘ h_lo ∘ h_hi ∘ le_trans_ap ⊗ v_lo ⊗ ∘ Pay ⊗ a0 b0 ⊗ v_hi ⊗ ∘ h_lo a0 ∘ h_hi b0
+↑ nat_sub_ap ⊗ ∘ ℕ ∘ ℕ ℕ ∘ a ∘ nat_ind ⊗ ∘ _ ∘ ℕ ℕ ⊗ a ⊗ ∘ _ 0 ∘ a1 ∘ ih ∘ b ∘ nat_ind ⊗ ∘ _ ℕ ⊗ b ⊗ ∘ ≻ a1 ∘ b1 ∘ _ ∘ ih b1
+↑ nat_sub_ap_zero_r ⊗ ∘ ⊗ n ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_sub_ap ⊗ n 0 n ∘ n ∘ nat_ind ⊗ ∘ x ∘ = ⊗ ℕ ⊗ ∘ nat_sub_ap ⊗ x 0 x ⊗ n ⊗ ≡ ∘ _ ∘ _ ≡
+↑ nat_sub_ap_add_cancel ⊗ ∘ ⊗ m ℕ ∘ ⊗ n ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_sub_ap ⊗ ∘ + ⊗ m n m n ∘ m ∘ n ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ nat_sub_ap ⊗ ∘ + ⊗ k n k n ⊗ m ⊗ ∘ nat_sub_ap_zero_r n ∘ _ ∘ ih ih
+↑ two_ap ⊗ ℕ ∘ ≻ ∘ ≻ 0
+↑ mul_two_eq_double ⊗ ∘ ⊗ x ℕ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ two_ap x ∘ + ⊗ x x ∘ x ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ + ⊗ x t ⊗ ∘ + ⊗ x 0 ⊗ x ∘ add_zero_r x
+↑ universal_prime_family_beats_half_all_K ⊗ ∘ ⊗ K ℕ ∘ < ⊗ ∘ + ⊗ K ∘ ≻ K ∘ * ⊗ two_ap ∘ nat_sub_ap ⊗ ∘ + ⊗ K ∘ ≻ K K ∘ K ∘ ⊗ h_base ⊗ 0 ≡ ∘ ⊗ e_dbl ∘ ToEEqSym ⊗ ℕ ⊗ ∘ * ⊗ two_ap ∘ ≻ K ⊗ ∘ + ⊗ ∘ ≻ K ∘ ≻ K ∘ mul_two_eq_double ∘ ≻ K ∘ ⊗ e_sub ∘ ToEEqSym ⊗ ℕ ⊗ ∘ nat_sub_ap ⊗ ∘ + ⊗ K ∘ ≻ K K ⊗ ∘ ≻ K ∘ nat_sub_ap_add_cancel ⊗ K ∘ ≻ K ∘ ⊗ e_mul ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ t ∘ * ⊗ two_ap t ⊗ ∘ ≻ K ⊗ ∘ nat_sub_ap ⊗ ∘ + ⊗ K ∘ ≻ K K e_sub ∘ ⊗ e_tot ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ ≻ K ∘ ≻ K ⊗ ∘ * ⊗ two_ap ∘ ≻ K ⊗ ∘ * ⊗ two_ap ∘ nat_sub_ap ⊗ ∘ + ⊗ K ∘ ≻ K K ⊗ e_dbl e_mul ∘ eq_ind ⊗ ℕ ⊗ ∘ + ⊗ ∘ ≻ K ∘ ≻ K ⊗ ∘ w ∘ _ ∘ < ⊗ ∘ + ⊗ K ∘ ≻ K w ⊗ h_base ⊗ ∘ * ⊗ two_ap ∘ nat_sub_ap ⊗ ∘ + ⊗ K ∘ ≻ K K e_tot
+↑ chu_adversarial_game_reversal ⊗ ∘ ⊗ G ∘ NAlg u_u ⊗ ∘ = ⊗ ∘ U u ⊗ ∘ ∘ NPos u_u ∘ ∘ NDual u_u G ∘ ∘ NNeg u_u G ⊗ ∘ = ⊗ ∘ U u ⊗ ∘ ∘ NNeg u_u ∘ ∘ NDual u_u G ∘ ∘ NPos u_u G ⊗ ∘ = ⊗ ∘ U u ⊗ ∘ ∘ NPos u_u ∘ ∘ NDual u_u ∘ ∘ NDual u_u G ∘ ∘ NPos u_u G ∘ = ⊗ ∘ NAlg ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ⊗ ∘ ∘ NLift u_u ∘ ∘ NDual u_u G ∘ ∘ NDual ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ∘ ∘ NLift u_u G ∘ G ⊗ ≡ ⊗ ≡ ⊗ ≡ ∘ ∘ NLift_commutes_dual u_u G
+↑ twelve_ap ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ 8
+↑ OpenFrontier_YM_Gibbs_Nash_Equilibrium ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_12 ∘ < ⊗ twelve_ap stage_id ⊗ ⊗ GibbsMeasureCarrier ⊤ ⊗ ⊗ minimax_mass_gap ∘ GibbsMeasureCarrier ℕ ⊗ ⊗ strict_gap_pos ∘ ⊗ m GibbsMeasureCarrier ∘ < ⊗ 0 ∘ minimax_mass_gap m ⊗ ⊗ gibbs_anchor ∘ cad_prop str_Adversarial_Gibbs_Spread_c24c79b3 ⊗ ⊗ StrippedFlatVacuum ⊤ ⊗ falsify_flat_vac ⊥ StrippedFlatVacuum
+↑ OpenFrontier_Weil_ExplicitFormula_Minimax ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_12 ∘ < ⊗ twelve_ap stage_id ⊗ ⊗ PrimeEnsemble ⊤ ⊗ ⊗ spectral_margin ∘ PrimeEnsemble ℕ ⊗ ⊗ strict_margin_pos ∘ ⊗ e PrimeEnsemble ∘ < ⊗ 0 ∘ spectral_margin e ⊗ ⊗ minimax_anchor ∘ cad_prop str_Adversarial_Minimax_HQ_m_24a43ec6 ⊗ ⊗ StrippedOffLine ⊤ ⊗ falsify_offline ⊥ StrippedOffLine
+↑ OpenFrontier_Yao_MCSP_PRG_LowerBound ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_12 ∘ < ⊗ twelve_ap stage_id ⊗ ⊗ PRGEnsemble ⊤ ⊗ ⊗ circuit_hardness ∘ PRGEnsemble ℕ ⊗ ⊗ strict_hard_pos ∘ ⊗ p PRGEnsemble ∘ < ⊗ 0 ∘ circuit_hardness p ⊗ ⊗ nash_anchor ∘ cad_prop str_Adversarial_Minimax_HQ_nash_exploit_penalty_sos ⊗ ⊗ StrippedPolyBreak ⊤ ⊗ falsify_poly_break ⊥ StrippedPolyBreak
 ↑ Adversarial_Minimax_Open_Frontiers ⊗ ∘ U 2 ⊗ ⊗ ym_gibbs_nash_equilibrium OpenFrontier_YM_Gibbs_Nash_Equilibrium ⊗ ⊗ weil_explicit_minimax OpenFrontier_Weil_ExplicitFormula_Minimax ⊗ yao_mcsp_prg_lower_bound OpenFrontier_Yao_MCSP_PRG_LowerBound
-↑ adversarial_universal_primes_theorem ⊗ ⊗ Adversarial_Minimax_Stage10_Certificates ⊗ ∘ ⊗ Target ⊤ ∘ ⊗ f Target ⊗ ⊗ L_f ∘ Target ⊤ ∘ L_f f ⊗ ∘ ⊗ K Nat ⊗ ⊗ p_new Nat ⊗ ∘ LT ⊗ K p_new ⊥ ∘ LE ⊗ p_new K ⊗ ∘ ⊗ A ⊤ ∘ ⊗ B ⊤ ∘ ⊗ Pay ∘ A ∘ B Nat ∘ ⊗ v_lo Nat ∘ ⊗ v_hi Nat ∘ ⊗ a0 A ∘ ⊗ b0 B ∘ ∘ ⊗ a A ∘ LE ⊗ v_lo ∘ Pay ⊗ a b0 ∘ ∘ ⊗ b B ∘ LE ⊗ ∘ Pay ⊗ a0 b v_hi ∘ LE ⊗ v_lo v_hi ⊗ ∘ ⊗ K Nat ∘ LT ⊗ ∘ add ⊗ K ∘ succ K ∘ mul ⊗ two_ap ∘ nat_sub_ap ⊗ ∘ add ⊗ K ∘ succ K K ⊗ ∘ ⊗ G ∘ NAlg u_0 ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 G ∘ ∘ NNeg u_0 G ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NDual u_0 G ∘ ∘ NPos u_0 G ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 ∘ ∘ NDual u_0 G ∘ ∘ NPos u_0 G ∘ Eq ⊗ ∘ NAlg u_1 ⊗ ∘ ∘ NLift u_0 ∘ ∘ NDual u_0 G ∘ ∘ NDual u_1 ∘ ∘ NLift u_0 G ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Adversarial_Minimax_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ nashZero ∘ cad_wit str_Adversarial_Minimax_HQ_n_182a3e1e ⊗ ⊗ nashPenaltyEq ∘ cad_wit str_Adversarial_Minimax_HQ_n_2f973be0 ⊗ ⊗ nashPenaltySos ∘ cad_wit str_Adversarial_Minimax_HQ_nash_exploit_penalty_sos ⊗ ⊗ pureExploited ∘ cad_wit str_Adversarial_Minimax_HQ_p_55032f01 ⊗ ⊗ minimaxEq ∘ cad_wit str_Adversarial_Minimax_HQ_m_eafd9fd4 ⊗ ⊗ minimaxSos ∘ cad_wit str_Adversarial_Minimax_HQ_minimax_price_cleared_sos ⊗ ⊗ compositeEq ∘ cad_wit str_Adversarial_Minimax_HQ_composite_collapse_exact ⊗ ⊗ compositeSos ∘ cad_wit str_Adversarial_Minimax_HQ_composite_collapse_sos ⊗ ⊗ growthEq ∘ cad_wit str_Adversarial_Minimax_HQ_m_985c0306 ⊗ ⊗ growthSos ∘ cad_wit str_Adversarial_Minimax_HQ_m_24a43ec6 ⊗ ⊗ flatZeroWilson ∘ cad_wit str_Adversarial_Gibbs_Spread_34b3faa4 ⊗ ⊗ flatZeroCompass ∘ cad_wit str_Adversarial_Gibbs_Spread_1d0fcf83 ⊗ ⊗ gibbsCompassEq ∘ cad_wit str_Adversarial_Gibbs_Spread_3060c12b ⊗ gibbsCompassSos ∘ cad_wit str_Adversarial_Gibbs_Spread_c24c79b3 ⊗ ∘ no_single_static_universal_prime u_0 ⊗ every_static_finite_library_exploited ⊗ weak_minimax_duality_nat ⊗ universal_prime_family_beats_half_all_K ⊗ ∘ chu_adversarial_game_reversal u_0 strict_stage_irreflexive
+↑ adversarial_universal_primes_theorem ⊗ ⊗ Adversarial_Minimax_Stage10_Certificates ⊗ ∘ ⊗ Target ⊤ ∘ ⊗ f Target ⊗ ⊗ L_f ∘ Target ⊤ ∘ L_f f ⊗ ∘ ⊗ K ℕ ⊗ ⊗ p_new ℕ ⊗ ∘ < ⊗ K p_new ⊥ ∘ ≤ ⊗ p_new K ⊗ ∘ ⊗ A ⊤ ∘ ⊗ B ⊤ ∘ ⊗ Pay ∘ A ∘ B ℕ ∘ ⊗ v_lo ℕ ∘ ⊗ v_hi ℕ ∘ ⊗ a0 A ∘ ⊗ b0 B ∘ ∘ ⊗ a A ∘ ≤ ⊗ v_lo ∘ Pay ⊗ a b0 ∘ ∘ ⊗ b B ∘ ≤ ⊗ ∘ Pay ⊗ a0 b v_hi ∘ ≤ ⊗ v_lo v_hi ⊗ ∘ ⊗ K ℕ ∘ < ⊗ ∘ + ⊗ K ∘ ≻ K ∘ * ⊗ two_ap ∘ nat_sub_ap ⊗ ∘ + ⊗ K ∘ ≻ K K ⊗ ∘ ⊗ G ∘ NAlg u_0 ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 G ∘ ∘ NNeg u_0 G ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NDual u_0 G ∘ ∘ NPos u_0 G ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 ∘ ∘ NDual u_0 G ∘ ∘ NPos u_0 G ∘ = ⊗ ∘ NAlg u_1 ⊗ ∘ ∘ NLift u_0 ∘ ∘ NDual u_0 G ∘ ∘ NDual u_1 ∘ ∘ NLift u_0 G ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Adversarial_Minimax_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ nashZero ∘ cad_wit str_Adversarial_Minimax_HQ_n_182a3e1e ⊗ ⊗ nashPenaltyEq ∘ cad_wit str_Adversarial_Minimax_HQ_n_2f973be0 ⊗ ⊗ nashPenaltySos ∘ cad_wit str_Adversarial_Minimax_HQ_nash_exploit_penalty_sos ⊗ ⊗ pureExploited ∘ cad_wit str_Adversarial_Minimax_HQ_p_55032f01 ⊗ ⊗ minimaxEq ∘ cad_wit str_Adversarial_Minimax_HQ_m_eafd9fd4 ⊗ ⊗ minimaxSos ∘ cad_wit str_Adversarial_Minimax_HQ_minimax_price_cleared_sos ⊗ ⊗ compositeEq ∘ cad_wit str_Adversarial_Minimax_HQ_composite_collapse_exact ⊗ ⊗ compositeSos ∘ cad_wit str_Adversarial_Minimax_HQ_composite_collapse_sos ⊗ ⊗ growthEq ∘ cad_wit str_Adversarial_Minimax_HQ_m_985c0306 ⊗ ⊗ growthSos ∘ cad_wit str_Adversarial_Minimax_HQ_m_24a43ec6 ⊗ ⊗ flatZeroWilson ∘ cad_wit str_Adversarial_Gibbs_Spread_34b3faa4 ⊗ ⊗ flatZeroCompass ∘ cad_wit str_Adversarial_Gibbs_Spread_1d0fcf83 ⊗ ⊗ gibbsCompassEq ∘ cad_wit str_Adversarial_Gibbs_Spread_3060c12b ⊗ gibbsCompassSos ∘ cad_wit str_Adversarial_Gibbs_Spread_c24c79b3 ⊗ ∘ no_single_static_universal_prime u_0 ⊗ every_static_finite_library_exploited ⊗ weak_minimax_duality_nat ⊗ universal_prime_family_beats_half_all_K ⊗ ∘ chu_adversarial_game_reversal u_0 strict_stage_irreflexive
 ↑ forged_adversarial_frontiers_blocked ⊥ ⊗ Adversarial_Minimax_Open_Frontiers ⊤
 ↑ adversarial_primes_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
 ↑ adversarial_primes_lob_stage12_blocked ⊥ ∘ adversarial_universal_primes_theorem Adversarial_Universal_Primes

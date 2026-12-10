@@ -54,64 +54,64 @@
 ↑ q_lr ℋ
 ↑ u_l ℋ
 ↑ u_r ℋ
-↑ lr_so4_norm_preserve_exact ∘ eq ⊗ ∘ norm_sq ∘ mul ⊗ ∘ mul ⊗ u_l q_lr ∘ conj u_r ∘ mul ⊗ ∘ mul ⊗ ∘ norm_sq u_l ∘ norm_sq q_lr ∘ norm_sq u_r
-↑ lr_parity_swaps_ul_ur_exact ∘ eq ⊗ ∘ conj ∘ mul ⊗ ∘ mul ⊗ u_l q_lr ∘ conj u_r ∘ mul ⊗ ∘ mul ⊗ u_r ∘ conj q_lr ∘ conj u_l
+↑ lr_so4_norm_preserve_exact ∘ = ⊗ ∘ ‖ ∘ * ⊗ ∘ * ⊗ u_l q_lr ∘ ∗ u_r ∘ * ⊗ ∘ * ⊗ ∘ ‖ u_l ∘ ‖ q_lr ∘ ‖ u_r
+↑ lr_parity_swaps_ul_ur_exact ∘ = ⊗ ∘ ∗ ∘ * ⊗ ∘ * ⊗ u_l q_lr ∘ ∗ u_r ∘ * ⊗ ∘ * ⊗ u_r ∘ ∗ q_lr ∘ ∗ u_l
 ↑ bu_h ∘ qx u_l
 ↑ cu_h ∘ qy u_l
 ↑ bd_h ∘ qx u_r
 ↑ cd_h ∘ qy u_r
-↑ lr_hermitian_im_tr_yuy_zero ∘ eq ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ cu_h bd_h ∘ mul ⊗ bu_h cd_h ∘ add ⊗ ∘ neg ∘ mul ⊗ cu_h bd_h ∘ mul ⊗ bu_h cd_h 0
-↑ g0_c ∘ re q_lr
-↑ g0_sq ∘ pow ⊗ g0_c 2
-↑ gy0_sq ∘ mul ⊗ ∘ div ⊗ 4 5 g0_sq
-↑ gz0_sq ∘ add ⊗ g0_sq gy0_sq
-↑ g10_sq ∘ mul ⊗ ∘ div ⊗ 5 3 gy0_sq
-↑ e0_sq ∘ mul ⊗ ∘ div ⊗ 4 9 g0_sq
-↑ lr_inv_gy2_5_4_scalar_exact ∘ eq ⊗ ∘ add ⊗ 1 ∘ pow ⊗ ∘ div ⊗ 1 2 2 ∘ div ⊗ 5 4
-↑ lr_inv_gy2_5_4_poly_exact ∘ eq ⊗ g0_sq ∘ add ⊗ gy0_sq ∘ mul ⊗ ∘ div ⊗ 1 4 gy0_sq
-↑ lr_inv_e2_9_4_scalar_exact ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ 1 1 ∘ pow ⊗ ∘ div ⊗ 1 2 2 ∘ div ⊗ 9 4
-↑ lr_inv_e2_9_4_poly_exact ∘ eq ⊗ g0_sq ∘ add ⊗ ∘ add ⊗ e0_sq e0_sq ∘ mul ⊗ ∘ div ⊗ 1 4 e0_sq
-↑ lr_sin2_4_9_from_e0_exact ∘ eq ⊗ ∘ mul ⊗ 9 e0_sq ∘ mul ⊗ 4 g0_sq
-↑ lr_sin2_4_9_from_gy_exact ∘ eq ⊗ ∘ mul ⊗ 9 gy0_sq ∘ mul ⊗ 4 gz0_sq
-↑ lr_g1_g2_4_3_exact ∘ eq ⊗ ∘ mul ⊗ 3 g10_sq ∘ mul ⊗ 4 g0_sq
-↑ lr_alt_xhalf_inv_e2_exact ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ 1 1 1 3
-↑ lr_alt_so10_inv_e2_exact ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ 1 1 ∘ div ⊗ 2 3 ∘ div ⊗ 8 3
-↑ lr_alt_xhalf_sin2_1_3_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 2670 ∘ sub ⊗ 445165 333333 0
-↑ lr_alt_so10_sin2_3_8_uv_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 2670 ∘ sub ⊗ 445165 375000 0
-↑ lr_alt_so10_zpole_25pct_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 25 23122 ∘ mul ⊗ 100 ∘ sub ⊗ 23122 17255 0
-↑ lr_gauge_dim_15_exact ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ 8 3 3 1 15
-↑ lr_zero_leptoquarks_exact ∘ eq ⊗ ∘ sub ⊗ 15 ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ 8 3 3 1 0
-↑ lr_su5_leptoquarks_exact ∘ eq ⊗ ∘ sub ⊗ 24 12 12
-↑ lr_gy_diff_exact ∘ eq ⊗ ∘ sub ⊗ 46101 46094 7
-↑ lr_gy_sub0p02pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 46094 ∘ mul ⊗ 10000 7 22188
-↑ lr_gz_diff_exact ∘ eq ⊗ ∘ sub ⊗ 69089 69085 4
-↑ lr_gz_sub0p01pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 1 69085 ∘ mul ⊗ 10000 4 29085
-↑ lr_yt_diff_exact ∘ eq ⊗ ∘ sub ⊗ 39964 39889 75
-↑ lr_yt_sub0p20pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 20 39964 ∘ mul ⊗ 10000 75 49280
-↑ lr_ytau_diff_exact ∘ eq ⊗ ∘ sub ⊗ 9387 9382 5
-↑ lr_ytau_sub0p06pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 6 9387 ∘ mul ⊗ 10000 5 6322
-↑ lr_yb_diff_exact ∘ eq ⊗ ∘ sub ⊗ 5444 5417 27
-↑ lr_yb_sub0p50pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 50 5444 ∘ mul ⊗ 10000 27 2200
+↑ lr_hermitian_im_tr_yuy_zero ∘ = ⊗ ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ cu_h bd_h ∘ * ⊗ bu_h cd_h ∘ + ⊗ ∘ − ∘ * ⊗ cu_h bd_h ∘ * ⊗ bu_h cd_h 0
+↑ g0_c ∘ ℜ q_lr
+↑ g0_sq ∘ ^ ⊗ g0_c 2
+↑ gy0_sq ∘ * ⊗ ∘ / ⊗ 4 5 g0_sq
+↑ gz0_sq ∘ + ⊗ g0_sq gy0_sq
+↑ g10_sq ∘ * ⊗ ∘ / ⊗ 5 3 gy0_sq
+↑ e0_sq ∘ * ⊗ ∘ / ⊗ 4 9 g0_sq
+↑ lr_inv_gy2_5_4_scalar_exact ∘ = ⊗ ∘ + ⊗ 1 ∘ ^ ⊗ ∘ / ⊗ 1 2 2 ∘ / ⊗ 5 4
+↑ lr_inv_gy2_5_4_poly_exact ∘ = ⊗ g0_sq ∘ + ⊗ gy0_sq ∘ * ⊗ ∘ / ⊗ 1 4 gy0_sq
+↑ lr_inv_e2_9_4_scalar_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 ∘ ^ ⊗ ∘ / ⊗ 1 2 2 ∘ / ⊗ 9 4
+↑ lr_inv_e2_9_4_poly_exact ∘ = ⊗ g0_sq ∘ + ⊗ ∘ + ⊗ e0_sq e0_sq ∘ * ⊗ ∘ / ⊗ 1 4 e0_sq
+↑ lr_sin2_4_9_from_e0_exact ∘ = ⊗ ∘ * ⊗ 9 e0_sq ∘ * ⊗ 4 g0_sq
+↑ lr_sin2_4_9_from_gy_exact ∘ = ⊗ ∘ * ⊗ 9 gy0_sq ∘ * ⊗ 4 gz0_sq
+↑ lr_g1_g2_4_3_exact ∘ = ⊗ ∘ * ⊗ 3 g10_sq ∘ * ⊗ 4 g0_sq
+↑ lr_alt_xhalf_inv_e2_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 1 3
+↑ lr_alt_so10_inv_e2_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 ∘ / ⊗ 2 3 ∘ / ⊗ 8 3
+↑ lr_alt_xhalf_sin2_1_3_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 2670 ∘ - ⊗ 445165 333333 0
+↑ lr_alt_so10_sin2_3_8_uv_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 2670 ∘ - ⊗ 445165 375000 0
+↑ lr_alt_so10_zpole_25pct_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 25 23122 ∘ * ⊗ 100 ∘ - ⊗ 23122 17255 0
+↑ lr_gauge_dim_15_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ 8 3 3 1 15
+↑ lr_zero_leptoquarks_exact ∘ = ⊗ ∘ - ⊗ 15 ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ 8 3 3 1 0
+↑ lr_su5_leptoquarks_exact ∘ = ⊗ ∘ - ⊗ 24 12 12
+↑ lr_gy_diff_exact ∘ = ⊗ ∘ - ⊗ 46101 46094 7
+↑ lr_gy_sub0p02pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 2 46094 ∘ * ⊗ 10000 7 22188
+↑ lr_gz_diff_exact ∘ = ⊗ ∘ - ⊗ 69089 69085 4
+↑ lr_gz_sub0p01pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 1 69085 ∘ * ⊗ 10000 4 29085
+↑ lr_yt_diff_exact ∘ = ⊗ ∘ - ⊗ 39964 39889 75
+↑ lr_yt_sub0p20pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 20 39964 ∘ * ⊗ 10000 75 49280
+↑ lr_ytau_diff_exact ∘ = ⊗ ∘ - ⊗ 9387 9382 5
+↑ lr_ytau_sub0p06pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 6 9387 ∘ * ⊗ 10000 5 6322
+↑ lr_yb_diff_exact ∘ = ⊗ ∘ - ⊗ 5444 5417 27
+↑ lr_yb_sub0p50pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 50 5444 ∘ * ⊗ 10000 27 2200
 ↑ a_bal ∘ qx q_lr
 ↑ b_bal ∘ qy q_lr
-↑ lr_minimax_p_half_equiv_exact ∘ eq ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ ∘ sub ⊗ ∘ pow ⊗ a_bal 2 ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ add ⊗ ∘ pow ⊗ a_bal 2 ∘ pow ⊗ b_bal 2 2 ∘ pow ⊗ ∘ sub ⊗ ∘ pow ⊗ a_bal 2 ∘ pow ⊗ b_bal 2 2
-↑ lr_minimax_balance_sos ∘ ge ⊗ ∘ pow ⊗ ∘ sub ⊗ ∘ pow ⊗ a_bal 2 ∘ pow ⊗ b_bal 2 2 0
+↑ lr_minimax_p_half_equiv_exact ∘ = ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ ∘ - ⊗ ∘ ^ ⊗ a_bal 2 ∘ * ⊗ ∘ / ⊗ 1 2 ∘ + ⊗ ∘ ^ ⊗ a_bal 2 ∘ ^ ⊗ b_bal 2 2 ∘ ^ ⊗ ∘ - ⊗ ∘ ^ ⊗ a_bal 2 ∘ ^ ⊗ b_bal 2 2
+↑ lr_minimax_balance_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ - ⊗ ∘ ^ ⊗ a_bal 2 ∘ ^ ⊗ b_bal 2 2 0
 ↑ l_hs ∘ qz q_lr
-↑ l_s ∘ add ⊗ ∘ pow ⊗ ∘ qx q_lr 2 ∘ div ⊗ 1 100
-↑ lr_singlet_zero_db_exact ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ 0 0 0 0
-↑ lr_singlet_portal_sos ∘ ge ⊗ ∘ mul ⊗ ∘ mul ⊗ 4 l_s ∘ pow ⊗ l_hs 2 0
-↑ lr_singlet_beta_boost_sos ∘ ge ⊗ ∘ pow ⊗ l_hs 2 0
-↑ lr_singlet_lifts_lam_0_exact ∘ eq ⊗ ∘ add ⊗ ∘ neg ∘ div ⊗ 113 10000 ∘ div ⊗ 113 10000 0
-↑ lr_singlet_bench_113_lo_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ pow ⊗ 171 2 10000 ∘ mul ⊗ 112 ∘ mul ⊗ ∘ mul ⊗ 4 647 1000 2554000
-↑ lr_singlet_bench_113_hi_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 113 ∘ mul ⊗ ∘ mul ⊗ 4 647 1000 ∘ mul ⊗ ∘ pow ⊗ 171 2 10000 34000
-↑ lr_pure_sm_lam0_yt_gz_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 10 ∘ sub ⊗ 1000 953 0
-↑ lr_e6_su2_1_16_exact ∘ eq ⊗ ∘ mul ⊗ ∘ div ⊗ ∘ sub ⊗ ∘ pow ⊗ 2 2 1 ∘ mul ⊗ 24 2 g0_sq ∘ mul ⊗ ∘ div ⊗ 1 16 g0_sq
-↑ lr_e6_su3_1_9_exact ∘ eq ⊗ ∘ mul ⊗ ∘ div ⊗ ∘ sub ⊗ ∘ pow ⊗ 3 2 1 ∘ mul ⊗ 24 3 g0_sq ∘ mul ⊗ ∘ div ⊗ 1 9 g0_sq
-↑ lr_su3_gap_narrowed_exact ∘ eq ⊗ ∘ sub ⊗ 329 208 121
-↑ lr_su3_alphas_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1333 1180 153
-↑ lr_su3_alphas_17s_exact ∘ eq ⊗ 153 ∘ mul ⊗ 17 9
-↑ lr_su3_a3_eq_a2_alphas_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 27 153 0
-↑ lr_su3_a3_eq_a2_gap_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 50 208 0
+↑ l_s ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_lr 2 ∘ / ⊗ 1 100
+↑ lr_singlet_zero_db_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 0 0 0 0
+↑ lr_singlet_portal_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ * ⊗ 4 l_s ∘ ^ ⊗ l_hs 2 0
+↑ lr_singlet_beta_boost_sos ∘ ≥ ⊗ ∘ ^ ⊗ l_hs 2 0
+↑ lr_singlet_lifts_lam_0_exact ∘ = ⊗ ∘ + ⊗ ∘ − ∘ / ⊗ 113 10000 ∘ / ⊗ 113 10000 0
+↑ lr_singlet_bench_113_lo_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ^ ⊗ 171 2 10000 ∘ * ⊗ 112 ∘ * ⊗ ∘ * ⊗ 4 647 1000 2554000
+↑ lr_singlet_bench_113_hi_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 113 ∘ * ⊗ ∘ * ⊗ 4 647 1000 ∘ * ⊗ ∘ ^ ⊗ 171 2 10000 34000
+↑ lr_pure_sm_lam0_yt_gz_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 10 ∘ - ⊗ 1000 953 0
+↑ lr_e6_su2_1_16_exact ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ ∘ - ⊗ ∘ ^ ⊗ 2 2 1 ∘ * ⊗ 24 2 g0_sq ∘ * ⊗ ∘ / ⊗ 1 16 g0_sq
+↑ lr_e6_su3_1_9_exact ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ ∘ - ⊗ ∘ ^ ⊗ 3 2 1 ∘ * ⊗ 24 3 g0_sq ∘ * ⊗ ∘ / ⊗ 1 9 g0_sq
+↑ lr_su3_gap_narrowed_exact ∘ = ⊗ ∘ - ⊗ 329 208 121
+↑ lr_su3_alphas_diff_exact ∘ = ⊗ ∘ - ⊗ 1333 1180 153
+↑ lr_su3_alphas_17s_exact ∘ = ⊗ 153 ∘ * ⊗ 17 9
+↑ lr_su3_a3_eq_a2_alphas_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 27 153 0
+↑ lr_su3_a3_eq_a2_gap_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 50 208 0
 ↑ Block1_LeftRight_UV_Boundary_HQ ▸ ⊗ hq_spine ⊗ toe_env ⊗ q_lr ⊗ u_l ⊗ u_r ⊗ lr_so4_norm_preserve_exact ⊗ lr_parity_swaps_ul_ur_exact ⊗ bu_h ⊗ cu_h ⊗ bd_h ⊗ cd_h ⊗ lr_hermitian_im_tr_yuy_zero ⊗ g0_c ⊗ g0_sq ⊗ gy0_sq ⊗ gz0_sq ⊗ g10_sq ⊗ e0_sq ⊗ lr_inv_gy2_5_4_scalar_exact ⊗ lr_inv_gy2_5_4_poly_exact ⊗ lr_inv_e2_9_4_scalar_exact ⊗ lr_inv_e2_9_4_poly_exact ⊗ lr_sin2_4_9_from_e0_exact ⊗ lr_sin2_4_9_from_gy_exact ⊗ lr_g1_g2_4_3_exact ⊗ lr_alt_xhalf_inv_e2_exact ⊗ lr_alt_so10_inv_e2_exact ⊗ lr_alt_xhalf_sin2_1_3_falsified ⊗ lr_alt_so10_sin2_3_8_uv_falsified ⊗ lr_alt_so10_zpole_25pct_falsified ⊗ lr_gauge_dim_15_exact ⊗ lr_zero_leptoquarks_exact ⊗ lr_su5_leptoquarks_exact ⊗ lr_gy_diff_exact ⊗ lr_gy_sub0p02pct_pass ⊗ lr_gz_diff_exact ⊗ lr_gz_sub0p01pct_pass ⊗ lr_yt_diff_exact ⊗ lr_yt_sub0p20pct_pass ⊗ lr_ytau_diff_exact ⊗ lr_ytau_sub0p06pct_pass ⊗ lr_yb_diff_exact ⊗ lr_yb_sub0p50pct_pass ⊗ a_bal ⊗ b_bal ⊗ lr_minimax_p_half_equiv_exact ⊗ lr_minimax_balance_sos ⊗ l_hs ⊗ l_s ⊗ lr_singlet_zero_db_exact ⊗ lr_singlet_portal_sos ⊗ lr_singlet_beta_boost_sos ⊗ lr_singlet_lifts_lam_0_exact ⊗ lr_singlet_bench_113_lo_pass ⊗ lr_singlet_bench_113_hi_pass ⊗ lr_pure_sm_lam0_yt_gz_falsified ⊗ lr_e6_su2_1_16_exact ⊗ lr_e6_su3_1_9_exact ⊗ lr_su3_gap_narrowed_exact ⊗ lr_su3_alphas_diff_exact ⊗ lr_su3_alphas_17s_exact ⊗ lr_su3_a3_eq_a2_alphas_falsified lr_su3_a3_eq_a2_gap_falsified
 ↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
@@ -140,12 +140,12 @@
 ↑ ref_e6_su2 ∘ lr_e6_su2_1_16_exact Block1_LeftRight_UV_Boundary_HQ
 ↑ ref_e6_su3 ∘ lr_e6_su3_1_9_exact Block1_LeftRight_UV_Boundary_HQ
 ↑ Block1_LR_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ so4NormPreserve ∘ cad_prop str_Block1_LeftRight_UV_Boun_b366cded ⊗ ⊗ lrParitySwap ∘ cad_prop str_Block1_LeftRight_UV_Boun_77950cc9 ⊗ ⊗ hermImTrZero ∘ cad_prop str_Block1_LeftRight_UV_Boun_386b19e7 ⊗ ⊗ invGy2PolyExact ∘ cad_prop str_Block1_LeftRight_UV_Boun_7b44e939 ⊗ ⊗ invE2PolyExact ∘ cad_prop str_Block1_LeftRight_UV_Boun_12e1cd4d ⊗ ⊗ sin249FromE0 ∘ cad_prop str_Block1_LeftRight_UV_Boun_57a2f2fa ⊗ ⊗ g1G2FourThirds ∘ cad_prop str_Block1_LeftRight_UV_Boun_aed58218 ⊗ ⊗ zeroLeptoquarks ∘ cad_prop str_Block1_LeftRight_UV_Boun_fd3d2b41 ⊗ ⊗ gySub0p02Pct ∘ cad_prop str_Block1_LeftRight_UV_Boun_1c60d3cd ⊗ ⊗ gzSub0p01Pct ∘ cad_prop str_Block1_LeftRight_UV_Boun_473e126b ⊗ ⊗ ytSub0p20Pct ∘ cad_prop str_Block1_LeftRight_UV_Boun_448b911d ⊗ ⊗ ytauSub0p06Pct ∘ cad_prop str_Block1_LeftRight_UV_Boun_e473a496 ⊗ ⊗ ybSub0p50Pct ∘ cad_prop str_Block1_LeftRight_UV_Boun_e0b79214 ⊗ ⊗ minimaxEquiv ∘ cad_prop str_Block1_LeftRight_UV_Boun_efcdfd70 ⊗ ⊗ minimaxSos ∘ cad_prop str_Block1_LeftRight_UV_Boun_39780597 ⊗ ⊗ singletZeroDb ∘ cad_prop str_Block1_LeftRight_UV_Boun_764e5441 ⊗ ⊗ singletPortal ∘ cad_prop str_Block1_LeftRight_UV_Boun_9c6d5dad ⊗ ⊗ singletLiftZero ∘ cad_prop str_Block1_LeftRight_UV_Boun_431dc96c ⊗ ⊗ e6Su2Exact ∘ cad_prop str_Block1_LeftRight_UV_Boun_29d7adde ⊗ e6Su3Exact ∘ cad_prop str_Block1_LeftRight_UV_Boun_adb203d2
-↑ lr_n11 ⊗ Nat ∘ succ ∘ succ ∘ succ eight_nat
-↑ OpenObligation_Block1_LR_MicroOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ lr_n11 stage_id ⊗ ⊗ EqCouplingCarrier ⊤ ⊗ ⊗ derived_g0_100k ∘ EqCouplingCarrier Nat ⊗ ⊗ g0_pos ∘ ⊗ c EqCouplingCarrier ∘ LT ⊗ zero ∘ derived_g0_100k c ⊗ ⊗ eq_coupling_anchor ∘ cad_prop str_Block1_LeftRight_UV_Boun_12e1cd4d ⊗ ⊗ g1_g2_43_anchor ∘ cad_prop str_Block1_LeftRight_UV_Boun_aed58218 ⊗ ⊗ StrippedNoEqCoupling ⊤ ⊗ ⊗ falsify_no_eq_coup ⊥ StrippedNoEqCoupling ⊗ ⊗ RadBidoubletCarrier ⊤ ⊗ ⊗ derived_color_sq ∘ RadBidoubletCarrier Nat ⊗ ⊗ color_sq_pos ∘ ⊗ r RadBidoubletCarrier ∘ LT ⊗ zero ∘ derived_color_sq r ⊗ ⊗ minimax_anchor ∘ cad_prop str_Block1_LeftRight_UV_Boun_efcdfd70 ⊗ ⊗ ytau_alpha_anchor ∘ cad_prop str_Block1_LeftRight_UV_Boun_e473a496 ⊗ ⊗ StrippedNoRadOrigin ⊤ ⊗ falsify_no_rad_orig ⊥ StrippedNoRadOrigin
+↑ lr_n11 ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ 8
+↑ OpenObligation_Block1_LR_MicroOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ lr_n11 stage_id ⊗ ⊗ EqCouplingCarrier ⊤ ⊗ ⊗ derived_g0_100k ∘ EqCouplingCarrier ℕ ⊗ ⊗ g0_pos ∘ ⊗ c EqCouplingCarrier ∘ < ⊗ 0 ∘ derived_g0_100k c ⊗ ⊗ eq_coupling_anchor ∘ cad_prop str_Block1_LeftRight_UV_Boun_12e1cd4d ⊗ ⊗ g1_g2_43_anchor ∘ cad_prop str_Block1_LeftRight_UV_Boun_aed58218 ⊗ ⊗ StrippedNoEqCoupling ⊤ ⊗ ⊗ falsify_no_eq_coup ⊥ StrippedNoEqCoupling ⊗ ⊗ RadBidoubletCarrier ⊤ ⊗ ⊗ derived_color_sq ∘ RadBidoubletCarrier ℕ ⊗ ⊗ color_sq_pos ∘ ⊗ r RadBidoubletCarrier ∘ < ⊗ 0 ∘ derived_color_sq r ⊗ ⊗ minimax_anchor ∘ cad_prop str_Block1_LeftRight_UV_Boun_efcdfd70 ⊗ ⊗ ytau_alpha_anchor ∘ cad_prop str_Block1_LeftRight_UV_Boun_e473a496 ⊗ ⊗ StrippedNoRadOrigin ⊤ ⊗ falsify_no_rad_orig ⊥ StrippedNoRadOrigin
 ↑ OpenObligation_YM_And_Block1_LR_Dynamics ⊗ ∘ U 2 ⊗ ⊗ ym_g0_carrier ⊤ ⊗ ⊗ ym_g0_fixed_witness ym_g0_carrier ⊗ block1_micro_origin OpenObligation_Block1_LR_MicroOrigin
-↑ Closed_Block1_Electroweak_Yukawa_CP_Higgs ⊗ ∘ U 2 ⊗ ⊗ stage_certs Block1_LR_Certificates ⊗ ⊗ stage_irref ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ⊗ ym_g0_carrier ⊤ ⊗ ⊗ ym_g0_fixed_witness ym_g0_carrier ⊗ block1_micro_origin OpenObligation_Block1_LR_MicroOrigin
-↑ block1_leftright_uv_boundary_theorem ⊗ ⊗ Block1_LR_Certificates ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Block1_LR_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ so4NormPreserve ∘ cad_wit str_Block1_LeftRight_UV_Boun_b366cded ⊗ ⊗ lrParitySwap ∘ cad_wit str_Block1_LeftRight_UV_Boun_77950cc9 ⊗ ⊗ hermImTrZero ∘ cad_wit str_Block1_LeftRight_UV_Boun_386b19e7 ⊗ ⊗ invGy2PolyExact ∘ cad_wit str_Block1_LeftRight_UV_Boun_7b44e939 ⊗ ⊗ invE2PolyExact ∘ cad_wit str_Block1_LeftRight_UV_Boun_12e1cd4d ⊗ ⊗ sin249FromE0 ∘ cad_wit str_Block1_LeftRight_UV_Boun_57a2f2fa ⊗ ⊗ g1G2FourThirds ∘ cad_wit str_Block1_LeftRight_UV_Boun_aed58218 ⊗ ⊗ zeroLeptoquarks ∘ cad_wit str_Block1_LeftRight_UV_Boun_fd3d2b41 ⊗ ⊗ gySub0p02Pct ∘ cad_wit str_Block1_LeftRight_UV_Boun_1c60d3cd ⊗ ⊗ gzSub0p01Pct ∘ cad_wit str_Block1_LeftRight_UV_Boun_473e126b ⊗ ⊗ ytSub0p20Pct ∘ cad_wit str_Block1_LeftRight_UV_Boun_448b911d ⊗ ⊗ ytauSub0p06Pct ∘ cad_wit str_Block1_LeftRight_UV_Boun_e473a496 ⊗ ⊗ ybSub0p50Pct ∘ cad_wit str_Block1_LeftRight_UV_Boun_e0b79214 ⊗ ⊗ minimaxEquiv ∘ cad_wit str_Block1_LeftRight_UV_Boun_efcdfd70 ⊗ ⊗ minimaxSos ∘ cad_wit str_Block1_LeftRight_UV_Boun_39780597 ⊗ ⊗ singletZeroDb ∘ cad_wit str_Block1_LeftRight_UV_Boun_764e5441 ⊗ ⊗ singletPortal ∘ cad_wit str_Block1_LeftRight_UV_Boun_9c6d5dad ⊗ ⊗ singletLiftZero ∘ cad_wit str_Block1_LeftRight_UV_Boun_431dc96c ⊗ ⊗ e6Su2Exact ∘ cad_wit str_Block1_LeftRight_UV_Boun_29d7adde ⊗ e6Su3Exact ∘ cad_wit str_Block1_LeftRight_UV_Boun_adb203d2 strict_stage_irreflexive
-↑ lr_uv_boundary_reduces_block1_to_ym ⊗ ∘ OpenObligation_YM_And_Block1_LR_Dynamics Closed_Block1_Electroweak_Yukawa_CP_Higgs ∘ dyn ∘ Closed_Block1_Electroweak_Yukawa_CP_Higgs ⊗ ⊗ stage_certs ∘ fst block1_leftright_uv_boundary_theorem ⊗ ⊗ stage_irref ∘ snd block1_leftright_uv_boundary_theorem ⊗ ⊗ ym_g0_carrier ∘ ym_g0_carrier dyn ⊗ ⊗ ym_g0_fixed_witness ∘ ym_g0_fixed_witness dyn ⊗ block1_micro_origin ∘ block1_micro_origin dyn
+↑ Closed_Block1_Electroweak_Yukawa_CP_Higgs ⊗ ∘ U 2 ⊗ ⊗ stage_certs Block1_LR_Certificates ⊗ ⊗ stage_irref ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ⊗ ym_g0_carrier ⊤ ⊗ ⊗ ym_g0_fixed_witness ym_g0_carrier ⊗ block1_micro_origin OpenObligation_Block1_LR_MicroOrigin
+↑ block1_leftright_uv_boundary_theorem ⊗ ⊗ Block1_LR_Certificates ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Block1_LR_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ so4NormPreserve ∘ cad_wit str_Block1_LeftRight_UV_Boun_b366cded ⊗ ⊗ lrParitySwap ∘ cad_wit str_Block1_LeftRight_UV_Boun_77950cc9 ⊗ ⊗ hermImTrZero ∘ cad_wit str_Block1_LeftRight_UV_Boun_386b19e7 ⊗ ⊗ invGy2PolyExact ∘ cad_wit str_Block1_LeftRight_UV_Boun_7b44e939 ⊗ ⊗ invE2PolyExact ∘ cad_wit str_Block1_LeftRight_UV_Boun_12e1cd4d ⊗ ⊗ sin249FromE0 ∘ cad_wit str_Block1_LeftRight_UV_Boun_57a2f2fa ⊗ ⊗ g1G2FourThirds ∘ cad_wit str_Block1_LeftRight_UV_Boun_aed58218 ⊗ ⊗ zeroLeptoquarks ∘ cad_wit str_Block1_LeftRight_UV_Boun_fd3d2b41 ⊗ ⊗ gySub0p02Pct ∘ cad_wit str_Block1_LeftRight_UV_Boun_1c60d3cd ⊗ ⊗ gzSub0p01Pct ∘ cad_wit str_Block1_LeftRight_UV_Boun_473e126b ⊗ ⊗ ytSub0p20Pct ∘ cad_wit str_Block1_LeftRight_UV_Boun_448b911d ⊗ ⊗ ytauSub0p06Pct ∘ cad_wit str_Block1_LeftRight_UV_Boun_e473a496 ⊗ ⊗ ybSub0p50Pct ∘ cad_wit str_Block1_LeftRight_UV_Boun_e0b79214 ⊗ ⊗ minimaxEquiv ∘ cad_wit str_Block1_LeftRight_UV_Boun_efcdfd70 ⊗ ⊗ minimaxSos ∘ cad_wit str_Block1_LeftRight_UV_Boun_39780597 ⊗ ⊗ singletZeroDb ∘ cad_wit str_Block1_LeftRight_UV_Boun_764e5441 ⊗ ⊗ singletPortal ∘ cad_wit str_Block1_LeftRight_UV_Boun_9c6d5dad ⊗ ⊗ singletLiftZero ∘ cad_wit str_Block1_LeftRight_UV_Boun_431dc96c ⊗ ⊗ e6Su2Exact ∘ cad_wit str_Block1_LeftRight_UV_Boun_29d7adde ⊗ e6Su3Exact ∘ cad_wit str_Block1_LeftRight_UV_Boun_adb203d2 strict_stage_irreflexive
+↑ lr_uv_boundary_reduces_block1_to_ym ⊗ ∘ OpenObligation_YM_And_Block1_LR_Dynamics Closed_Block1_Electroweak_Yukawa_CP_Higgs ∘ dyn ∘ Closed_Block1_Electroweak_Yukawa_CP_Higgs ⊗ ⊗ stage_certs ∘ π₁ block1_leftright_uv_boundary_theorem ⊗ ⊗ stage_irref ∘ π₂ block1_leftright_uv_boundary_theorem ⊗ ⊗ ym_g0_carrier ∘ ym_g0_carrier dyn ⊗ ⊗ ym_g0_fixed_witness ∘ ym_g0_fixed_witness dyn ⊗ block1_micro_origin ∘ block1_micro_origin dyn
 ↑ forged_block1_micro_origin_blocked ⊥ ⊗ OpenObligation_Block1_LR_MicroOrigin ⊤
 ↑ forged_block1_ym_dynamics_blocked ⊥ ⊗ OpenObligation_YM_And_Block1_LR_Dynamics ⊤
 ↑ block1_lr_girard_blocked ⊥ ⊗ ∘ U u ∘ U u

@@ -23,118 +23,118 @@
 ↑ q_r ℋ
 ↑ q_cfl ℋ
 ↑ q_bad ℋ
-↑ where_1 ∘ ge ⊗ ∘ sub ⊗ 4 ∘ pow ⊗ ∘ re q_cfl 2 0
+↑ where_1 ∘ ≥ ⊗ ∘ - ⊗ 4 ∘ ^ ⊗ ∘ ℜ q_cfl 2 0
 ↑ k ∘ quat ⊗ 0 ⊗ ∘ qx q_k ⊗ ∘ qy q_k ∘ qz q_k
 ↑ qp ∘ quat ⊗ 0 ⊗ ∘ qx q_p ⊗ ∘ qy q_p ∘ qz q_p
 ↑ qm ∘ quat ⊗ 0 ⊗ ∘ qx q_m ⊗ ∘ qy q_m ∘ qz q_m
 ↑ v ∘ quat ⊗ 0 ⊗ ∘ qx q_v ⊗ ∘ qy q_v ∘ qz q_v
-↑ cross_k_qp ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ ∘ mul ⊗ k qp ∘ mul ⊗ qp k
-↑ cross_k_qm ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ ∘ mul ⊗ k qm ∘ mul ⊗ qm k
-↑ cross_k_qp_3d ∘ quat ⊗ 0 ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ qy k ∘ qz qp ∘ mul ⊗ ∘ qz k ∘ qy qp ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ qz k ∘ qx qp ∘ mul ⊗ ∘ qx k ∘ qz qp ∘ sub ⊗ ∘ mul ⊗ ∘ qx k ∘ qy qp ∘ mul ⊗ ∘ qy k ∘ qx qp
-↑ pure_prod_re_neg_dot3 ∘ eq ⊗ ∘ re ∘ mul ⊗ k qp ∘ neg ∘ dot3 ⊗ k qp
-↑ pure_comm_eq_cross3 ∘ eq ⊗ cross_k_qp cross_k_qp_3d
-↑ pure_prod_exact_split ∘ eq ⊗ ∘ mul ⊗ k qp ∘ add ⊗ ∘ quat ⊗ ∘ neg ∘ dot3 ⊗ k qp ⊗ 0 ⊗ 0 0 cross_k_qp
-↑ pure_square_neg_norm_sq ∘ eq ⊗ ∘ mul ⊗ k k ∘ quat ⊗ ∘ neg ∘ norm_sq k ⊗ 0 ⊗ 0 0
-↑ pure_square_re_nonpos_sos ∘ ge ⊗ ∘ neg ∘ re ∘ mul ⊗ k k 0
-↑ pure_iterated_assoc ∘ eq ⊗ ∘ mul ⊗ k ∘ mul ⊗ k qp ∘ mul ⊗ ∘ neg ∘ norm_sq k qp
-↑ double_cross_bac_cab ∘ eq ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ ∘ mul ⊗ k cross_k_qp ∘ mul ⊗ cross_k_qp k ∘ sub ⊗ ∘ mul ⊗ ∘ dot3 ⊗ k qp k ∘ mul ⊗ ∘ norm_sq k qp
-↑ triple_prod_antisym ∘ eq ⊗ ∘ add ⊗ ∘ dot3 ⊗ qp cross_k_qm ∘ dot3 ⊗ qm cross_k_qp 0
-↑ dqp_dual ∘ mul ⊗ k qm
-↑ dqm_dual ∘ mul ⊗ k qp
-↑ chu_dual_lyapunov_zero ∘ eq ⊗ ∘ add ⊗ ∘ lyapunov_dV ⊗ qp dqp_dual ∘ lyapunov_dV ⊗ qm dqm_dual 0
-↑ chu_dual_quadrature_harmonic ∘ eq ⊗ ∘ mul ⊗ k dqm_dual ∘ mul ⊗ ∘ neg ∘ norm_sq k qp
-↑ fop_p_dual ∘ neg ∘ mul ⊗ k qm
-↑ fop_m_dual ∘ mul ⊗ k qp
-↑ fourier_dual_equipartition ∘ eq ⊗ ∘ sub ⊗ ∘ dot4 ⊗ qp fop_p_dual ∘ dot4 ⊗ qm fop_m_dual 0
-↑ lorentzian_dispersion_exact ∘ eq ⊗ ∘ neg ∘ mul ⊗ k fop_m_dual ∘ mul ⊗ ∘ norm_sq k qp
-↑ lorentzian_dispersion_nonneg_sos ∘ ge ⊗ ∘ norm_sq k 0
-↑ dqp_sym ∘ mul ⊗ k qm
-↑ dqm_sym ∘ neg ∘ mul ⊗ k qp
-↑ sym_coupling_norm_rate_exact ∘ eq ⊗ ∘ add ⊗ ∘ lyapunov_dV ⊗ qp dqp_sym ∘ lyapunov_dV ⊗ qm dqm_sym ∘ mul ⊗ 4 ∘ dot3 ⊗ qp cross_k_qm
-↑ sym_fourier_iterated_euclidean ∘ eq ⊗ ∘ mul ⊗ k ∘ mul ⊗ k qp ∘ mul ⊗ ∘ neg ∘ norm_sq k qp
-↑ k_nz ∘ quat ⊗ 0 ⊗ ∘ add ⊗ ∘ pow ⊗ ∘ re q_k 2 1 ⊗ ∘ qy q_k ∘ qz q_k
-↑ k_nz_norm_ge_one_sos ∘ ge ⊗ ∘ sub ⊗ ∘ norm_sq k_nz 1 0
-↑ sym_coupling_breaks_lyapunov_nonpos ⊥ ∘ ge ⊗ ∘ neg ∘ add ⊗ ∘ lyapunov_dV ⊗ qp dqp_sym ∘ lyapunov_dV ⊗ qm dqm_sym 0
-↑ sym_coupling_breaks_lyapunov_nonneg ⊥ ∘ ge ⊗ ∘ add ⊗ ∘ lyapunov_dV ⊗ qp dqp_sym ∘ lyapunov_dV ⊗ qm dqm_sym 0
-↑ sym_fourier_euclidean_neg_omega_sq ⊥ ∘ ge ⊗ ∘ re ∘ mul ⊗ k_nz k_nz 0
-↑ qp_long ∘ mul ⊗ ∘ dot3 ⊗ k qp k
-↑ qp_trans ∘ neg ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ ∘ mul ⊗ k cross_k_qp ∘ mul ⊗ cross_k_qp k
-↑ pure_hq_long_trans_split ∘ eq ⊗ ∘ mul ⊗ ∘ norm_sq k qp ∘ add ⊗ qp_long qp_trans
-↑ pure_hq_long_trans_ortho ∘ eq ⊗ ∘ dot3 ⊗ qp_long qp_trans 0
-↑ pure_hq_pythagoras ∘ eq ⊗ ∘ norm_sq ∘ mul ⊗ ∘ norm_sq k qp ∘ add ⊗ ∘ norm_sq qp_long ∘ norm_sq qp_trans
-↑ e1 ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ ∘ mul ⊗ k v ∘ mul ⊗ v k
-↑ e2 ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ ∘ mul ⊗ k e1 ∘ mul ⊗ e1 k
-↑ poynting_e1_e2 ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ ∘ mul ⊗ e1 e2 ∘ mul ⊗ e2 e1
-↑ transverse_e1_pure_closure ∘ eq ⊗ ∘ re ∘ mul ⊗ k e1 0
-↑ transverse_e1_ortho_k ∘ eq ⊗ ∘ dot3 ⊗ k e1 0
-↑ transverse_e2_eq_hq_prod ∘ eq ⊗ ∘ mul ⊗ k e1 e2
-↑ transverse_e2_ortho_k ∘ eq ⊗ ∘ dot3 ⊗ k e2 0
-↑ transverse_e1_ortho_e2 ∘ eq ⊗ ∘ dot3 ⊗ e1 e2 0
-↑ transverse_equal_amplitude ∘ eq ⊗ ∘ norm_sq e2 ∘ mul ⊗ ∘ norm_sq k ∘ norm_sq e1
-↑ transverse_dual_eigenmode ∘ eq ⊗ ∘ neg ∘ mul ⊗ k e2 ∘ mul ⊗ ∘ norm_sq k e1
-↑ transverse_poynting_along_k ∘ eq ⊗ poynting_e1_e2 ∘ mul ⊗ ∘ norm_sq e1 k
-↑ transverse_two_pol_completeness ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ norm_sq k ∘ norm_sq e1 qp ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ norm_sq e1 ∘ dot3 ⊗ k qp k ∘ mul ⊗ ∘ mul ⊗ ∘ norm_sq k ∘ dot3 ⊗ e1 qp e1 ∘ mul ⊗ ∘ dot3 ⊗ e2 qp e2
-↑ c_pos ∘ add ⊗ ∘ pow ⊗ ∘ re q_s 2 1
-↑ q_long ∘ mul ⊗ c_pos k_nz
-↑ cross_k_long ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ ∘ mul ⊗ k_nz q_long ∘ mul ⊗ q_long k_nz
-↑ longitudinal_curl_killed ∘ eq ⊗ cross_k_long ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
-↑ longitudinal_leaks_real_part ∘ eq ⊗ ∘ re ∘ mul ⊗ k_nz q_long ∘ mul ⊗ ∘ neg c_pos ∘ norm_sq k_nz
-↑ longitudinal_leak_strict_neg_sos ∘ ge ⊗ ∘ sub ⊗ ∘ neg ∘ re ∘ mul ⊗ k_nz q_long 1 0
-↑ longitudinal_breaks_pure_closure ⊥ ∘ ge ⊗ ∘ re ∘ mul ⊗ k_nz q_long 0
+↑ cross_k_qp ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k qp ∘ * ⊗ qp k
+↑ cross_k_qm ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k qm ∘ * ⊗ qm k
+↑ cross_k_qp_3d ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ ∘ qy k ∘ qz qp ∘ * ⊗ ∘ qz k ∘ qy qp ⊗ ∘ - ⊗ ∘ * ⊗ ∘ qz k ∘ qx qp ∘ * ⊗ ∘ qx k ∘ qz qp ∘ - ⊗ ∘ * ⊗ ∘ qx k ∘ qy qp ∘ * ⊗ ∘ qy k ∘ qx qp
+↑ pure_prod_re_neg_dot3 ∘ = ⊗ ∘ ℜ ∘ * ⊗ k qp ∘ − ∘ dot3 ⊗ k qp
+↑ pure_comm_eq_cross3 ∘ = ⊗ cross_k_qp cross_k_qp_3d
+↑ pure_prod_exact_split ∘ = ⊗ ∘ * ⊗ k qp ∘ + ⊗ ∘ quat ⊗ ∘ − ∘ dot3 ⊗ k qp ⊗ 0 ⊗ 0 0 cross_k_qp
+↑ pure_square_neg_norm_sq ∘ = ⊗ ∘ * ⊗ k k ∘ quat ⊗ ∘ − ∘ ‖ k ⊗ 0 ⊗ 0 0
+↑ pure_square_re_nonpos_sos ∘ ≥ ⊗ ∘ − ∘ ℜ ∘ * ⊗ k k 0
+↑ pure_iterated_assoc ∘ = ⊗ ∘ * ⊗ k ∘ * ⊗ k qp ∘ * ⊗ ∘ − ∘ ‖ k qp
+↑ double_cross_bac_cab ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k cross_k_qp ∘ * ⊗ cross_k_qp k ∘ - ⊗ ∘ * ⊗ ∘ dot3 ⊗ k qp k ∘ * ⊗ ∘ ‖ k qp
+↑ triple_prod_antisym ∘ = ⊗ ∘ + ⊗ ∘ dot3 ⊗ qp cross_k_qm ∘ dot3 ⊗ qm cross_k_qp 0
+↑ dqp_dual ∘ * ⊗ k qm
+↑ dqm_dual ∘ * ⊗ k qp
+↑ chu_dual_lyapunov_zero ∘ = ⊗ ∘ + ⊗ ∘ lyapunov_dV ⊗ qp dqp_dual ∘ lyapunov_dV ⊗ qm dqm_dual 0
+↑ chu_dual_quadrature_harmonic ∘ = ⊗ ∘ * ⊗ k dqm_dual ∘ * ⊗ ∘ − ∘ ‖ k qp
+↑ fop_p_dual ∘ − ∘ * ⊗ k qm
+↑ fop_m_dual ∘ * ⊗ k qp
+↑ fourier_dual_equipartition ∘ = ⊗ ∘ - ⊗ ∘ dot4 ⊗ qp fop_p_dual ∘ dot4 ⊗ qm fop_m_dual 0
+↑ lorentzian_dispersion_exact ∘ = ⊗ ∘ − ∘ * ⊗ k fop_m_dual ∘ * ⊗ ∘ ‖ k qp
+↑ lorentzian_dispersion_nonneg_sos ∘ ≥ ⊗ ∘ ‖ k 0
+↑ dqp_sym ∘ * ⊗ k qm
+↑ dqm_sym ∘ − ∘ * ⊗ k qp
+↑ sym_coupling_norm_rate_exact ∘ = ⊗ ∘ + ⊗ ∘ lyapunov_dV ⊗ qp dqp_sym ∘ lyapunov_dV ⊗ qm dqm_sym ∘ * ⊗ 4 ∘ dot3 ⊗ qp cross_k_qm
+↑ sym_fourier_iterated_euclidean ∘ = ⊗ ∘ * ⊗ k ∘ * ⊗ k qp ∘ * ⊗ ∘ − ∘ ‖ k qp
+↑ k_nz ∘ quat ⊗ 0 ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_k 2 1 ⊗ ∘ qy q_k ∘ qz q_k
+↑ k_nz_norm_ge_one_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ k_nz 1 0
+↑ sym_coupling_breaks_lyapunov_nonpos ⊥ ∘ ≥ ⊗ ∘ − ∘ + ⊗ ∘ lyapunov_dV ⊗ qp dqp_sym ∘ lyapunov_dV ⊗ qm dqm_sym 0
+↑ sym_coupling_breaks_lyapunov_nonneg ⊥ ∘ ≥ ⊗ ∘ + ⊗ ∘ lyapunov_dV ⊗ qp dqp_sym ∘ lyapunov_dV ⊗ qm dqm_sym 0
+↑ sym_fourier_euclidean_neg_omega_sq ⊥ ∘ ≥ ⊗ ∘ ℜ ∘ * ⊗ k_nz k_nz 0
+↑ qp_long ∘ * ⊗ ∘ dot3 ⊗ k qp k
+↑ qp_trans ∘ − ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k cross_k_qp ∘ * ⊗ cross_k_qp k
+↑ pure_hq_long_trans_split ∘ = ⊗ ∘ * ⊗ ∘ ‖ k qp ∘ + ⊗ qp_long qp_trans
+↑ pure_hq_long_trans_ortho ∘ = ⊗ ∘ dot3 ⊗ qp_long qp_trans 0
+↑ pure_hq_pythagoras ∘ = ⊗ ∘ ‖ ∘ * ⊗ ∘ ‖ k qp ∘ + ⊗ ∘ ‖ qp_long ∘ ‖ qp_trans
+↑ e1 ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k v ∘ * ⊗ v k
+↑ e2 ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k e1 ∘ * ⊗ e1 k
+↑ poynting_e1_e2 ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ e1 e2 ∘ * ⊗ e2 e1
+↑ transverse_e1_pure_closure ∘ = ⊗ ∘ ℜ ∘ * ⊗ k e1 0
+↑ transverse_e1_ortho_k ∘ = ⊗ ∘ dot3 ⊗ k e1 0
+↑ transverse_e2_eq_hq_prod ∘ = ⊗ ∘ * ⊗ k e1 e2
+↑ transverse_e2_ortho_k ∘ = ⊗ ∘ dot3 ⊗ k e2 0
+↑ transverse_e1_ortho_e2 ∘ = ⊗ ∘ dot3 ⊗ e1 e2 0
+↑ transverse_equal_amplitude ∘ = ⊗ ∘ ‖ e2 ∘ * ⊗ ∘ ‖ k ∘ ‖ e1
+↑ transverse_dual_eigenmode ∘ = ⊗ ∘ − ∘ * ⊗ k e2 ∘ * ⊗ ∘ ‖ k e1
+↑ transverse_poynting_along_k ∘ = ⊗ poynting_e1_e2 ∘ * ⊗ ∘ ‖ e1 k
+↑ transverse_two_pol_completeness ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ ‖ k ∘ ‖ e1 qp ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ ∘ ‖ e1 ∘ dot3 ⊗ k qp k ∘ * ⊗ ∘ * ⊗ ∘ ‖ k ∘ dot3 ⊗ e1 qp e1 ∘ * ⊗ ∘ dot3 ⊗ e2 qp e2
+↑ c_pos ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_s 2 1
+↑ q_long ∘ * ⊗ c_pos k_nz
+↑ cross_k_long ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k_nz q_long ∘ * ⊗ q_long k_nz
+↑ longitudinal_curl_killed ∘ = ⊗ cross_k_long ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ longitudinal_leaks_real_part ∘ = ⊗ ∘ ℜ ∘ * ⊗ k_nz q_long ∘ * ⊗ ∘ − c_pos ∘ ‖ k_nz
+↑ longitudinal_leak_strict_neg_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ − ∘ ℜ ∘ * ⊗ k_nz q_long 1 0
+↑ longitudinal_breaks_pure_closure ⊥ ∘ ≥ ⊗ ∘ ℜ ∘ * ⊗ k_nz q_long 0
 ↑ k_c ∘ quat ⊗ 0 ⊗ ∘ qx q_k ⊗ 0 0
 ↑ q_c ∘ quat ⊗ 0 ⊗ ∘ qx q_p ⊗ 0 0
-↑ cross_c ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ ∘ mul ⊗ k_c q_c ∘ mul ⊗ q_c k_c
+↑ cross_c ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k_c q_c ∘ * ⊗ q_c k_c
 ↑ i_u ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0
 ↑ j_u ∘ quat ⊗ 0 ⊗ 0 ⊗ 1 0
 ↑ k_u ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 1
-↑ complex_slice_cross_vanishes ∘ eq ⊗ cross_c ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
-↑ hq_pinch_enables_transverse ∘ eq ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ sub ⊗ ∘ mul ⊗ i_u j_u ∘ mul ⊗ j_u i_u k_u
-↑ hq_pinch_chiral_triple_neg1 ∘ eq ⊗ ∘ re ∘ mul ⊗ ∘ mul ⊗ i_u j_u k_u ∘ neg 1
-↑ complex_slice_cannot_support_transverse ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ norm_sq cross_c 1 0
-↑ E1 ∘ re q_e1
+↑ complex_slice_cross_vanishes ∘ = ⊗ cross_c ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ hq_pinch_enables_transverse ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ i_u j_u ∘ * ⊗ j_u i_u k_u
+↑ hq_pinch_chiral_triple_neg1 ∘ = ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ i_u j_u k_u ∘ − 1
+↑ complex_slice_cannot_support_transverse ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ cross_c 1 0
+↑ E1 ∘ ℜ q_e1
 ↑ B1 ∘ qx q_e1
-↑ E2 ∘ re q_e2
+↑ E2 ∘ ℜ q_e2
 ↑ B2 ∘ qx q_e2
-↑ r ∘ re q_r
-↑ E1_next ∘ add ⊗ E1 ∘ mul ⊗ r B1
-↑ B1_next ∘ sub ⊗ B1 ∘ mul ⊗ r E1_next
-↑ E2_next ∘ add ⊗ E2 ∘ mul ⊗ r B2
-↑ B2_next ∘ sub ⊗ B2 ∘ mul ⊗ r E2_next
+↑ r ∘ ℜ q_r
+↑ E1_next ∘ + ⊗ E1 ∘ * ⊗ r B1
+↑ B1_next ∘ - ⊗ B1 ∘ * ⊗ r E1_next
+↑ E2_next ∘ + ⊗ E2 ∘ * ⊗ r B2
+↑ B2_next ∘ - ⊗ B2 ∘ * ⊗ r E2_next
 ↑ m00 1
 ↑ m01 r
-↑ m10 ∘ neg r
-↑ m11 ∘ sub ⊗ 1 ∘ pow ⊗ r 2
-↑ H_before ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ E1 2 ∘ pow ⊗ B1 2 ∘ mul ⊗ ∘ mul ⊗ r E1 B1
-↑ H_after ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ E1_next 2 ∘ pow ⊗ B1_next 2 ∘ mul ⊗ ∘ mul ⊗ r E1_next B1_next
-↑ leapfrog_symplectic_det_one ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ m00 m11 ∘ mul ⊗ m01 m10 1
-↑ leapfrog_symplectic_form_conserved ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ E1_next B2_next ∘ mul ⊗ B1_next E2_next ∘ sub ⊗ ∘ mul ⊗ E1 B2 ∘ mul ⊗ B1 E2
-↑ leapfrog_modified_energy_conserved ∘ eq ⊗ H_after H_before
-↑ leapfrog_energy_cfl_split ∘ eq ⊗ ∘ mul ⊗ 4 H_before ∘ add ⊗ ∘ pow ⊗ ∘ add ⊗ ∘ mul ⊗ 2 E1 ∘ mul ⊗ r B1 2 ∘ mul ⊗ ∘ sub ⊗ 4 ∘ pow ⊗ r 2 ∘ pow ⊗ B1 2
-↑ leapfrog_char_disc_identity ∘ eq ⊗ ∘ sub ⊗ 4 ∘ pow ⊗ ∘ add ⊗ m00 m11 2 ∘ mul ⊗ ∘ pow ⊗ r 2 ∘ sub ⊗ 4 ∘ pow ⊗ r 2
-↑ r_cfl ∘ re q_cfl
-↑ tr_cfl ∘ sub ⊗ 2 ∘ pow ⊗ r_cfl 2
-↑ leapfrog_cfl_bound_sos ∘ ge ⊗ ∘ sub ⊗ 4 ∘ pow ⊗ r_cfl 2 0
-↑ leapfrog_cfl_unit_circle_sos ∘ ge ⊗ ∘ sub ⊗ 4 ∘ pow ⊗ tr_cfl 2 0
+↑ m10 ∘ − r
+↑ m11 ∘ - ⊗ 1 ∘ ^ ⊗ r 2
+↑ H_before ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ E1 2 ∘ ^ ⊗ B1 2 ∘ * ⊗ ∘ * ⊗ r E1 B1
+↑ H_after ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ E1_next 2 ∘ ^ ⊗ B1_next 2 ∘ * ⊗ ∘ * ⊗ r E1_next B1_next
+↑ leapfrog_symplectic_det_one ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ m00 m11 ∘ * ⊗ m01 m10 1
+↑ leapfrog_symplectic_form_conserved ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ E1_next B2_next ∘ * ⊗ B1_next E2_next ∘ - ⊗ ∘ * ⊗ E1 B2 ∘ * ⊗ B1 E2
+↑ leapfrog_modified_energy_conserved ∘ = ⊗ H_after H_before
+↑ leapfrog_energy_cfl_split ∘ = ⊗ ∘ * ⊗ 4 H_before ∘ + ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ 2 E1 ∘ * ⊗ r B1 2 ∘ * ⊗ ∘ - ⊗ 4 ∘ ^ ⊗ r 2 ∘ ^ ⊗ B1 2
+↑ leapfrog_char_disc_identity ∘ = ⊗ ∘ - ⊗ 4 ∘ ^ ⊗ ∘ + ⊗ m00 m11 2 ∘ * ⊗ ∘ ^ ⊗ r 2 ∘ - ⊗ 4 ∘ ^ ⊗ r 2
+↑ r_cfl ∘ ℜ q_cfl
+↑ tr_cfl ∘ - ⊗ 2 ∘ ^ ⊗ r_cfl 2
+↑ leapfrog_cfl_bound_sos ∘ ≥ ⊗ ∘ - ⊗ 4 ∘ ^ ⊗ r_cfl 2 0
+↑ leapfrog_cfl_unit_circle_sos ∘ ≥ ⊗ ∘ - ⊗ 4 ∘ ^ ⊗ tr_cfl 2 0
 ↑ a_cfl ∘ qx q_r
 ↑ b_cfl ∘ qy q_r
-↑ r_num ∘ mul ⊗ ∘ mul ⊗ 4 a_cfl b_cfl
-↑ r_den ∘ add ⊗ ∘ pow ⊗ a_cfl 2 ∘ pow ⊗ b_cfl 2
-↑ H_hom_cfl ∘ add ⊗ ∘ mul ⊗ ∘ pow ⊗ r_den 2 ∘ add ⊗ ∘ pow ⊗ E1 2 ∘ pow ⊗ B1 2 ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ r_den r_num E1 B1
-↑ tr_hom ∘ sub ⊗ ∘ mul ⊗ 2 ∘ pow ⊗ r_den 2 ∘ pow ⊗ r_num 2
-↑ leapfrog_cfl_param_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ r_den 2 ∘ pow ⊗ r_num 2 ∘ mul ⊗ 4 ∘ pow ⊗ ∘ sub ⊗ ∘ pow ⊗ a_cfl 2 ∘ pow ⊗ b_cfl 2 2
-↑ leapfrog_cfl_param_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ r_den 2 ∘ pow ⊗ r_num 2 0
-↑ leapfrog_cfl_hom_energy_exact ∘ eq ⊗ ∘ mul ⊗ 4 H_hom_cfl ∘ add ⊗ ∘ pow ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 r_den E1 ∘ mul ⊗ r_num B1 2 ∘ mul ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ ∘ sub ⊗ ∘ pow ⊗ a_cfl 2 ∘ pow ⊗ b_cfl 2 2 ∘ pow ⊗ B1 2
-↑ leapfrog_cfl_hom_energy_sos ∘ ge ⊗ ∘ mul ⊗ 4 H_hom_cfl 0
-↑ leapfrog_cfl_hom_unit_circle_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ r_den 4 ∘ pow ⊗ tr_hom 2 ∘ mul ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ r_num 2 ∘ pow ⊗ ∘ sub ⊗ ∘ pow ⊗ a_cfl 2 ∘ pow ⊗ b_cfl 2 2
-↑ leapfrog_cfl_hom_unit_circle_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ r_den 4 ∘ pow ⊗ tr_hom 2 0
-↑ r_bad ∘ add ⊗ ∘ pow ⊗ ∘ re q_bad 2 3
-↑ tr_bad ∘ sub ⊗ 2 ∘ pow ⊗ r_bad 2
-↑ H_bad_saddle ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ ∘ neg r_bad 2 ∘ pow ⊗ 2 2 ∘ mul ⊗ ∘ mul ⊗ r_bad ∘ neg r_bad 2
-↑ leapfrog_cfl_violation_blowup_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ pow ⊗ tr_bad 2 4 45 0
-↑ leapfrog_cfl_violation_energy_neg ∘ eq ⊗ H_bad_saddle ∘ sub ⊗ 4 ∘ pow ⊗ r_bad 2
-↑ cfl_violation_breaks_stability ⊥ ∘ ge ⊗ ∘ sub ⊗ 4 ∘ pow ⊗ r_bad 2 0
-↑ cfl_violation_breaks_unit_circle ⊥ ∘ ge ⊗ ∘ sub ⊗ 4 ∘ pow ⊗ tr_bad 2 0
-↑ cfl_violation_breaks_energy_positivity ⊥ ∘ ge ⊗ H_bad_saddle 0
+↑ r_num ∘ * ⊗ ∘ * ⊗ 4 a_cfl b_cfl
+↑ r_den ∘ + ⊗ ∘ ^ ⊗ a_cfl 2 ∘ ^ ⊗ b_cfl 2
+↑ H_hom_cfl ∘ + ⊗ ∘ * ⊗ ∘ ^ ⊗ r_den 2 ∘ + ⊗ ∘ ^ ⊗ E1 2 ∘ ^ ⊗ B1 2 ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ r_den r_num E1 B1
+↑ tr_hom ∘ - ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ r_den 2 ∘ ^ ⊗ r_num 2
+↑ leapfrog_cfl_param_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ r_den 2 ∘ ^ ⊗ r_num 2 ∘ * ⊗ 4 ∘ ^ ⊗ ∘ - ⊗ ∘ ^ ⊗ a_cfl 2 ∘ ^ ⊗ b_cfl 2 2
+↑ leapfrog_cfl_param_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ r_den 2 ∘ ^ ⊗ r_num 2 0
+↑ leapfrog_cfl_hom_energy_exact ∘ = ⊗ ∘ * ⊗ 4 H_hom_cfl ∘ + ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ 2 r_den E1 ∘ * ⊗ r_num B1 2 ∘ * ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ ∘ - ⊗ ∘ ^ ⊗ a_cfl 2 ∘ ^ ⊗ b_cfl 2 2 ∘ ^ ⊗ B1 2
+↑ leapfrog_cfl_hom_energy_sos ∘ ≥ ⊗ ∘ * ⊗ 4 H_hom_cfl 0
+↑ leapfrog_cfl_hom_unit_circle_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ r_den 4 ∘ ^ ⊗ tr_hom 2 ∘ * ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ r_num 2 ∘ ^ ⊗ ∘ - ⊗ ∘ ^ ⊗ a_cfl 2 ∘ ^ ⊗ b_cfl 2 2
+↑ leapfrog_cfl_hom_unit_circle_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ r_den 4 ∘ ^ ⊗ tr_hom 2 0
+↑ r_bad ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_bad 2 3
+↑ tr_bad ∘ - ⊗ 2 ∘ ^ ⊗ r_bad 2
+↑ H_bad_saddle ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ − r_bad 2 ∘ ^ ⊗ 2 2 ∘ * ⊗ ∘ * ⊗ r_bad ∘ − r_bad 2
+↑ leapfrog_cfl_violation_blowup_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ ∘ ^ ⊗ tr_bad 2 4 45 0
+↑ leapfrog_cfl_violation_energy_neg ∘ = ⊗ H_bad_saddle ∘ - ⊗ 4 ∘ ^ ⊗ r_bad 2
+↑ cfl_violation_breaks_stability ⊥ ∘ ≥ ⊗ ∘ - ⊗ 4 ∘ ^ ⊗ r_bad 2 0
+↑ cfl_violation_breaks_unit_circle ⊥ ∘ ≥ ⊗ ∘ - ⊗ 4 ∘ ^ ⊗ tr_bad 2 0
+↑ cfl_violation_breaks_energy_positivity ⊥ ∘ ≥ ⊗ H_bad_saddle 0
 ↑ Photon_ChuHQ_Kinematics ▸ ⊗ hq_compass ⊗ hq_s4 ⊗ hq_hopf ⊗ hq_sink ⊗ hq_24cell ⊗ q_k ⊗ q_p ⊗ q_m ⊗ q_v ⊗ q_s ⊗ q_e1 ⊗ q_e2 ⊗ q_r ⊗ q_cfl ⊗ q_bad ⊗ where_1 ⊗ k ⊗ qp ⊗ qm ⊗ v ⊗ cross_k_qp ⊗ cross_k_qm ⊗ cross_k_qp_3d ⊗ pure_prod_re_neg_dot3 ⊗ pure_comm_eq_cross3 ⊗ pure_prod_exact_split ⊗ pure_square_neg_norm_sq ⊗ pure_square_re_nonpos_sos ⊗ pure_iterated_assoc ⊗ double_cross_bac_cab ⊗ triple_prod_antisym ⊗ dqp_dual ⊗ dqm_dual ⊗ chu_dual_lyapunov_zero ⊗ chu_dual_quadrature_harmonic ⊗ fop_p_dual ⊗ fop_m_dual ⊗ fourier_dual_equipartition ⊗ lorentzian_dispersion_exact ⊗ lorentzian_dispersion_nonneg_sos ⊗ dqp_sym ⊗ dqm_sym ⊗ sym_coupling_norm_rate_exact ⊗ sym_fourier_iterated_euclidean ⊗ k_nz ⊗ k_nz_norm_ge_one_sos ⊗ sym_coupling_breaks_lyapunov_nonpos ⊗ sym_coupling_breaks_lyapunov_nonneg ⊗ sym_fourier_euclidean_neg_omega_sq ⊗ qp_long ⊗ qp_trans ⊗ pure_hq_long_trans_split ⊗ pure_hq_long_trans_ortho ⊗ pure_hq_pythagoras ⊗ e1 ⊗ e2 ⊗ poynting_e1_e2 ⊗ transverse_e1_pure_closure ⊗ transverse_e1_ortho_k ⊗ transverse_e2_eq_hq_prod ⊗ transverse_e2_ortho_k ⊗ transverse_e1_ortho_e2 ⊗ transverse_equal_amplitude ⊗ transverse_dual_eigenmode ⊗ transverse_poynting_along_k ⊗ transverse_two_pol_completeness ⊗ c_pos ⊗ q_long ⊗ cross_k_long ⊗ longitudinal_curl_killed ⊗ longitudinal_leaks_real_part ⊗ longitudinal_leak_strict_neg_sos ⊗ longitudinal_breaks_pure_closure ⊗ k_c ⊗ q_c ⊗ cross_c ⊗ i_u ⊗ j_u ⊗ k_u ⊗ complex_slice_cross_vanishes ⊗ hq_pinch_enables_transverse ⊗ hq_pinch_chiral_triple_neg1 ⊗ complex_slice_cannot_support_transverse ⊗ E1 ⊗ B1 ⊗ E2 ⊗ B2 ⊗ r ⊗ E1_next ⊗ B1_next ⊗ E2_next ⊗ B2_next ⊗ m00 ⊗ m01 ⊗ m10 ⊗ m11 ⊗ H_before ⊗ H_after ⊗ leapfrog_symplectic_det_one ⊗ leapfrog_symplectic_form_conserved ⊗ leapfrog_modified_energy_conserved ⊗ leapfrog_energy_cfl_split ⊗ leapfrog_char_disc_identity ⊗ r_cfl ⊗ tr_cfl ⊗ leapfrog_cfl_bound_sos ⊗ leapfrog_cfl_unit_circle_sos ⊗ a_cfl ⊗ b_cfl ⊗ r_num ⊗ r_den ⊗ H_hom_cfl ⊗ tr_hom ⊗ leapfrog_cfl_param_exact ⊗ leapfrog_cfl_param_sos ⊗ leapfrog_cfl_hom_energy_exact ⊗ leapfrog_cfl_hom_energy_sos ⊗ leapfrog_cfl_hom_unit_circle_exact ⊗ leapfrog_cfl_hom_unit_circle_sos ⊗ r_bad ⊗ tr_bad ⊗ H_bad_saddle ⊗ leapfrog_cfl_violation_blowup_sos ⊗ leapfrog_cfl_violation_energy_neg ⊗ cfl_violation_breaks_stability ⊗ cfl_violation_breaks_unit_circle cfl_violation_breaks_energy_positivity
 ↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
 ↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
@@ -176,27 +176,27 @@
 ↑ ref_leap_cfl_hom_eng ∘ leapfrog_cfl_hom_energy_sos Photon_ChuHQ_Kinematics
 ↑ ref_leap_cfl_hom_circ ∘ leapfrog_cfl_hom_unit_circle_sos Photon_ChuHQ_Kinematics
 ↑ ref_leap_blowup ∘ leapfrog_cfl_violation_blowup_sos Photon_ChuHQ_Kinematics
-↑ PhEqSym ⊗ ∘ ⊗ A ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ∘ Eq ⊗ A ⊗ x y ∘ Eq ⊗ A ⊗ y x ∘ A ∘ x ∘ y ∘ hxy ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ w ∘ _ ∘ Eq ⊗ A ⊗ w x ⊗ refl ⊗ y hxy
-↑ PhEqTrans ⊗ ∘ ⊗ A ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ⊗ z A ∘ ∘ Eq ⊗ A ⊗ x y ∘ ∘ Eq ⊗ A ⊗ y z ∘ Eq ⊗ A ⊗ x z ∘ A ∘ x ∘ y ∘ z ∘ hxy ∘ hyz ∘ eq_ind ⊗ A ⊗ y ⊗ ∘ w ∘ _ ∘ Eq ⊗ A ⊗ x w ⊗ hxy ⊗ z hyz
-↑ PhEqCong ⊗ ∘ ⊗ A ⊤ ∘ ⊗ B ⊤ ∘ ⊗ f ∘ A B ∘ ⊗ x A ∘ ⊗ y A ∘ ∘ Eq ⊗ A ⊗ x y ∘ Eq ⊗ B ⊗ ∘ f x ∘ f y ∘ A ∘ B ∘ f ∘ x ∘ y ∘ hxy ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ w ∘ _ ∘ Eq ⊗ B ⊗ ∘ f x ∘ f w ⊗ refl ⊗ y hxy
-↑ ph_pred ⊗ ∘ Nat Nat ∘ n ∘ nat_ind ⊗ ∘ _ Nat ⊗ n ⊗ zero ∘ k ∘ _ k
-↑ ph_succ_inj ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ∘ Eq ⊗ Nat ⊗ ∘ succ a ∘ succ b ∘ Eq ⊗ Nat ⊗ a b ∘ a ∘ b ∘ h ∘ eq_ind ⊗ Nat ⊗ ∘ succ a ⊗ ∘ k ∘ _ ∘ Eq ⊗ Nat ⊗ a ∘ ph_pred k ⊗ refl ⊗ ∘ succ b h
-↑ ph_succ_ne_zero ⊗ ∘ ⊗ n Nat ∘ ∘ Eq ⊗ Nat ⊗ ∘ succ n zero ⊥ ⊤ ∘ n ∘ h ∘ eq_ind ⊗ Nat ⊗ ∘ succ n ⊗ ∘ k ∘ _ ∘ nat_ind ⊗ ∘ _ ⊤ ⊗ k ⊗ ⊥ ⊤ ∘ _ ∘ _ ⊤ ⊗ ⊤ ⊗ zero h
-↑ ph_add_zero_r_t_2 ∘ t ∘ succ t
-↑ ph_add_zero_r ⊗ ∘ ⊗ n Nat ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ n zero n ∘ n ∘ nat_ind ⊗ ∘ x ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ x zero x ⊗ n ⊗ refl ∘ x ∘ ih ∘ PhEqCong ⊗ Nat ⊗ Nat ⊗ ph_add_zero_r_t_2 ⊗ ∘ add ⊗ x zero ⊗ x ih
+↑ PhEqSym ⊗ ∘ ⊗ A ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ∘ = ⊗ A ⊗ x y ∘ = ⊗ A ⊗ y x ∘ A ∘ x ∘ y ∘ hxy ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ w ∘ _ ∘ = ⊗ A ⊗ w x ⊗ ≡ ⊗ y hxy
+↑ PhEqTrans ⊗ ∘ ⊗ A ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ⊗ z A ∘ ∘ = ⊗ A ⊗ x y ∘ ∘ = ⊗ A ⊗ y z ∘ = ⊗ A ⊗ x z ∘ A ∘ x ∘ y ∘ z ∘ hxy ∘ hyz ∘ eq_ind ⊗ A ⊗ y ⊗ ∘ w ∘ _ ∘ = ⊗ A ⊗ x w ⊗ hxy ⊗ z hyz
+↑ PhEqCong ⊗ ∘ ⊗ A ⊤ ∘ ⊗ B ⊤ ∘ ⊗ f ∘ A B ∘ ⊗ x A ∘ ⊗ y A ∘ ∘ = ⊗ A ⊗ x y ∘ = ⊗ B ⊗ ∘ f x ∘ f y ∘ A ∘ B ∘ f ∘ x ∘ y ∘ hxy ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ w ∘ _ ∘ = ⊗ B ⊗ ∘ f x ∘ f w ⊗ ≡ ⊗ y hxy
+↑ ph_pred ⊗ ∘ ℕ ℕ ∘ n ∘ nat_ind ⊗ ∘ _ ℕ ⊗ n ⊗ 0 ∘ k ∘ _ k
+↑ ph_succ_inj ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ = ⊗ ℕ ⊗ ∘ ≻ a ∘ ≻ b ∘ = ⊗ ℕ ⊗ a b ∘ a ∘ b ∘ h ∘ eq_ind ⊗ ℕ ⊗ ∘ ≻ a ⊗ ∘ k ∘ _ ∘ = ⊗ ℕ ⊗ a ∘ ph_pred k ⊗ ≡ ⊗ ∘ ≻ b h
+↑ ph_succ_ne_zero ⊗ ∘ ⊗ n ℕ ∘ ∘ = ⊗ ℕ ⊗ ∘ ≻ n 0 ⊥ ⊤ ∘ n ∘ h ∘ eq_ind ⊗ ℕ ⊗ ∘ ≻ n ⊗ ∘ k ∘ _ ∘ nat_ind ⊗ ∘ _ ⊤ ⊗ k ⊗ ⊥ ⊤ ∘ _ ∘ _ ⊤ ⊗ ⊤ ⊗ 0 h
+↑ ph_add_zero_r_t_2 ∘ t ∘ ≻ t
+↑ ph_add_zero_r ⊗ ∘ ⊗ n ℕ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ n 0 n ∘ n ∘ nat_ind ⊗ ∘ x ∘ = ⊗ ℕ ⊗ ∘ + ⊗ x 0 x ⊗ n ⊗ ≡ ∘ x ∘ ih ∘ PhEqCong ⊗ ℕ ⊗ ℕ ⊗ ph_add_zero_r_t_2 ⊗ ∘ + ⊗ x 0 ⊗ x ih
 ↑ Photon_FTN_Anchor_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ hqHopfRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_hopf_s1_fiber ⊗ ⊗ hqSinkRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_lyap_sink_sos ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_prop str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_prop str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ pureReDot ∘ cad_prop str_Photon_ChuHQ_Kinematics_pure_prod_re_neg_dot3 ⊗ ⊗ pureCross ∘ cad_prop str_Photon_ChuHQ_Kinematics_pure_comm_eq_cross3 ⊗ ⊗ pureSplit ∘ cad_prop str_Photon_ChuHQ_Kinematics_pure_prod_exact_split ⊗ ⊗ pureSqNeg ∘ cad_prop str_Photon_ChuHQ_Kinematics_pure_square_neg_norm_sq ⊗ ⊗ pureAssoc ∘ cad_prop str_Photon_ChuHQ_Kinematics_pure_iterated_assoc ⊗ ⊗ chuLyapZero ∘ cad_prop str_Photon_ChuHQ_Kinematics_chu_dual_lyapunov_zero ⊗ ⊗ chuHarmonic ∘ cad_prop str_Photon_ChuHQ_Kinematics_ae3ce014 ⊗ ⊗ fourierEquip ∘ cad_prop str_Photon_ChuHQ_Kinematics_adb750a7 ⊗ ⊗ lorentzDisp ∘ cad_prop str_Photon_ChuHQ_Kinematics_5aff454f ⊗ ⊗ lorentzNonneg ∘ cad_prop str_Photon_ChuHQ_Kinematics_ec389232 ⊗ ⊗ transClosure ∘ cad_prop str_Photon_ChuHQ_Kinematics_4741a677 ⊗ ⊗ transE2Prod ∘ cad_prop str_Photon_ChuHQ_Kinematics_transverse_e2_eq_hq_prod ⊗ ⊗ transEqualAmp ∘ cad_prop str_Photon_ChuHQ_Kinematics_58e100b2 ⊗ ⊗ transEigenmode ∘ cad_prop str_Photon_ChuHQ_Kinematics_229627a9 ⊗ ⊗ transPoynting ∘ cad_prop str_Photon_ChuHQ_Kinematics_27ba7de2 ⊗ ⊗ transTwoPol ∘ cad_prop str_Photon_ChuHQ_Kinematics_5482cb9e ⊗ ⊗ longKilled ∘ cad_prop str_Photon_ChuHQ_Kinematics_longitudinal_curl_killed ⊗ ⊗ complexCollapse ∘ cad_prop str_Photon_ChuHQ_Kinematics_902c8755 ⊗ ⊗ hqChiralNeg1 ∘ cad_prop str_Photon_ChuHQ_Kinematics_c828509d ⊗ ⊗ leapDetOne ∘ cad_prop str_Photon_ChuHQ_Kinematics_8ab34978 ⊗ ⊗ leapSympForm ∘ cad_prop str_Photon_ChuHQ_Kinematics_74e10aa5 ⊗ ⊗ leapEnergyCons ∘ cad_prop str_Photon_ChuHQ_Kinematics_08cbbc54 ⊗ ⊗ leapCflBound ∘ cad_prop str_Photon_ChuHQ_Kinematics_leapfrog_cfl_bound_sos ⊗ ⊗ leapCflCircle ∘ cad_prop str_Photon_ChuHQ_Kinematics_01097904 ⊗ ⊗ leapCflParam ∘ cad_prop str_Photon_ChuHQ_Kinematics_leapfrog_cfl_param_sos ⊗ ⊗ leapCflHomEnergy ∘ cad_prop str_Photon_ChuHQ_Kinematics_31b85a22 ⊗ ⊗ leapCflHomCircle ∘ cad_prop str_Photon_ChuHQ_Kinematics_3137164d ⊗ ⊗ leapBlowup ∘ cad_prop str_Photon_ChuHQ_Kinematics_19ee5326 ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant
-↑ AbsorbBoundary ⊗ ∘ Bool ∘ Bool ∘ Polar u_0 ∘ hit ∘ det ⊗ ∘ Eq ⊗ Bool ⊗ hit det ⊗ ⊥ ∘ Eq ⊗ Bool ⊗ hit det ∘ p ∘ r ∘ r p
-↑ SingleLinearQuantum ⊗ ⊗ emit_stage Nat ⊗ absorb_loc Bool
-↑ single_linear_quantum_exact_one_boundary ⊗ ∘ ⊗ q SingleLinearQuantum ⊗ ∘ Sum ⊗ ∘ ∘ NPos u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q btrue ∘ ∘ NPos u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q bfalse ⊥ ∘ ∘ NPos u_0 ∘ ∘ NTensor u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q btrue ∘ AbsorbBoundary ⊗ ∘ absorb_loc q bfalse ∘ q ⊗ ∘ bool_ind ⊗ ∘ b ∘ Sum ⊗ ∘ Eq ⊗ Bool ⊗ b btrue ∘ Eq ⊗ Bool ⊗ b bfalse ⊗ ∘ absorb_loc q ⊗ ∘ inl refl ∘ inr refl ∘ both ∘ btrue_ne_bfalse ∘ PhEqTrans ⊗ Bool ⊗ btrue ⊗ ∘ absorb_loc q ⊗ bfalse ⊗ ∘ PhEqSym ⊗ Bool ⊗ ∘ absorb_loc q ⊗ btrue ∘ fst both ∘ snd both
-↑ absorb_dual_morph ⊗ ∘ ⊗ q SingleLinearQuantum ∘ ∘ Morphism u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q btrue ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q bfalse ∘ q ⊗ ∘ h_a ∘ h_b ∘ btrue_ne_bfalse ∘ PhEqTrans ⊗ Bool ⊗ btrue ⊗ ∘ absorb_loc q ⊗ bfalse ⊗ ∘ PhEqSym ⊗ Bool ⊗ ∘ absorb_loc q ⊗ btrue h_a h_b ⊗ ∘ h_b ∘ h_a ∘ btrue_ne_bfalse ∘ PhEqTrans ⊗ Bool ⊗ btrue ⊗ ∘ absorb_loc q ⊗ bfalse ⊗ ∘ PhEqSym ⊗ Bool ⊗ ∘ absorb_loc q ⊗ btrue h_a h_b ∘ h_a ∘ h_b refl
-↑ single_linear_quantum_dual_pullback ⊗ ∘ ⊗ q SingleLinearQuantum ⊗ ∘ ∘ Morphism u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q btrue ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q bfalse ∘ ∘ NHom u_0 ⊗ ∘ ∘ NDual u_0 ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q bfalse ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q btrue ∘ q ⊗ ∘ absorb_dual_morph q ∘ ∘ NDualHom u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q btrue ⊗ ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q bfalse ∘ absorb_dual_morph q
-↑ single_linear_budget_no_coincidence ⊗ ∘ ⊗ cA Nat ∘ ⊗ cB Nat ∘ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ cA cB ∘ succ zero ∘ ∘ LT ⊗ zero cA ∘ ∘ LT ⊗ zero cB ⊥ ⊤ ∘ cA ∘ cB ∘ h_cons ∘ h_posA ∘ h_posB ∘ ⊗ gA ∘ fst h_posA ∘ ⊗ eA ∘ snd h_posA ∘ ⊗ gB ∘ fst h_posB ∘ ⊗ eB ∘ snd h_posB ∘ ⊗ h_gA_eq ∘ PhEqTrans ⊗ Nat ⊗ ∘ succ gA ⊗ ∘ succ ∘ add ⊗ gA zero ⊗ cA ⊗ ∘ PhEqCong ⊗ Nat ⊗ Nat ⊗ ph_add_zero_r_t_2 ⊗ gA ⊗ ∘ add ⊗ gA zero ∘ PhEqSym ⊗ Nat ⊗ ∘ add ⊗ gA zero ⊗ gA ∘ ph_add_zero_r gA eA ∘ ⊗ h_gB_eq ∘ PhEqTrans ⊗ Nat ⊗ ∘ succ gB ⊗ ∘ succ ∘ add ⊗ gB zero ⊗ cB ⊗ ∘ PhEqCong ⊗ Nat ⊗ Nat ⊗ ph_add_zero_r_t_2 ⊗ gB ⊗ ∘ add ⊗ gB zero ∘ PhEqSym ⊗ Nat ⊗ ∘ add ⊗ gB zero ⊗ gB ∘ ph_add_zero_r gB eB ∘ ⊗ h_sum1 ∘ PhEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ add ⊗ x cB ⊗ ∘ succ gA ⊗ cA h_gA_eq ∘ ⊗ h_sum2 ∘ PhEqCong ⊗ Nat ⊗ Nat ⊗ ∘ y ∘ add ⊗ ∘ succ gA y ⊗ ∘ succ gB ⊗ cB h_gB_eq ∘ ⊗ h_sum_eq ∘ PhEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ succ gA ∘ succ gB ⊗ ∘ add ⊗ ∘ succ gA cB ⊗ ∘ succ zero ⊗ h_sum2 ∘ PhEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ succ gA cB ⊗ ∘ add ⊗ cA cB ⊗ ∘ succ zero ⊗ h_sum1 h_cons ∘ ⊗ h_step ∘ PhEqTrans ⊗ Nat ⊗ ∘ succ ∘ succ ∘ add ⊗ gA gB ⊗ ∘ succ ∘ add ⊗ gA ∘ succ gB ⊗ ∘ succ zero ⊗ ∘ PhEqCong ⊗ Nat ⊗ Nat ⊗ ph_add_zero_r_t_2 ⊗ ∘ succ ∘ add ⊗ gA gB ⊗ ∘ add ⊗ gA ∘ succ gB ∘ PhEqSym ⊗ Nat ⊗ ∘ add ⊗ gA ∘ succ gB ⊗ ∘ succ ∘ add ⊗ gA gB ∘ add_succ_r ⊗ gA gB h_sum_eq ∘ ph_succ_ne_zero ⊗ ∘ add ⊗ gA gB ∘ ph_succ_inj ⊗ ∘ succ ∘ add ⊗ gA gB ⊗ zero h_step
-↑ two_sources_allow_coincidence ⊗ ⊗ ⊗ cA Nat ⊗ ⊗ cB Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ cA cB ∘ succ ∘ succ zero ⊗ ∘ LT ⊗ zero cA ∘ LT ⊗ zero cB ⊗ ∘ succ zero ⊗ ∘ succ zero ⊗ refl ⊗ ⊗ zero refl ⊗ zero refl
-↑ photon_stage_progression_irreversible ⊗ ∘ ⊗ s Nat ⊗ ∘ LT ⊗ s ∘ succ s ⊥ ∘ LT ⊗ s s ∘ s ⊗ ⊗ zero refl ∘ h_loop ∘ strict_stage_irreflexive ⊗ s h_loop
+↑ AbsorbBoundary ⊗ ∘ 𝔹 ∘ 𝔹 ∘ Polar u_0 ∘ hit ∘ det ⊗ ∘ = ⊗ 𝔹 ⊗ hit det ⊗ ⊥ ∘ = ⊗ 𝔹 ⊗ hit det ∘ p ∘ r ∘ r p
+↑ SingleLinearQuantum ⊗ ⊗ emit_stage ℕ ⊗ absorb_loc 𝔹
+↑ single_linear_quantum_exact_one_boundary ⊗ ∘ ⊗ q SingleLinearQuantum ⊗ ∘ ⊕ ⊗ ∘ ∘ NPos u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✓ ∘ ∘ NPos u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✗ ⊥ ∘ ∘ NPos u_0 ∘ ∘ NTensor u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✓ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✗ ∘ q ⊗ ∘ bool_ind ⊗ ∘ b ∘ ⊕ ⊗ ∘ = ⊗ 𝔹 ⊗ b ✓ ∘ = ⊗ 𝔹 ⊗ b ✗ ⊗ ∘ absorb_loc q ⊗ ∘ ι₁ ≡ ∘ ι₂ ≡ ∘ both ∘ btrue_ne_bfalse ∘ PhEqTrans ⊗ 𝔹 ⊗ ✓ ⊗ ∘ absorb_loc q ⊗ ✗ ⊗ ∘ PhEqSym ⊗ 𝔹 ⊗ ∘ absorb_loc q ⊗ ✓ ∘ π₁ both ∘ π₂ both
+↑ absorb_dual_morph ⊗ ∘ ⊗ q SingleLinearQuantum ∘ ∘ Morphism u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✓ ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✗ ∘ q ⊗ ∘ h_a ∘ h_b ∘ btrue_ne_bfalse ∘ PhEqTrans ⊗ 𝔹 ⊗ ✓ ⊗ ∘ absorb_loc q ⊗ ✗ ⊗ ∘ PhEqSym ⊗ 𝔹 ⊗ ∘ absorb_loc q ⊗ ✓ h_a h_b ⊗ ∘ h_b ∘ h_a ∘ btrue_ne_bfalse ∘ PhEqTrans ⊗ 𝔹 ⊗ ✓ ⊗ ∘ absorb_loc q ⊗ ✗ ⊗ ∘ PhEqSym ⊗ 𝔹 ⊗ ∘ absorb_loc q ⊗ ✓ h_a h_b ∘ h_a ∘ h_b ≡
+↑ single_linear_quantum_dual_pullback ⊗ ∘ ⊗ q SingleLinearQuantum ⊗ ∘ ∘ Morphism u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✓ ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✗ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NDual u_0 ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✗ ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✓ ∘ q ⊗ ∘ absorb_dual_morph q ∘ ∘ NDualHom u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✓ ⊗ ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✗ ∘ absorb_dual_morph q
+↑ single_linear_budget_no_coincidence ⊗ ∘ ⊗ cA ℕ ∘ ⊗ cB ℕ ∘ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ cA cB ∘ ≻ 0 ∘ ∘ < ⊗ 0 cA ∘ ∘ < ⊗ 0 cB ⊥ ⊤ ∘ cA ∘ cB ∘ h_cons ∘ h_posA ∘ h_posB ∘ ⊗ gA ∘ π₁ h_posA ∘ ⊗ eA ∘ π₂ h_posA ∘ ⊗ gB ∘ π₁ h_posB ∘ ⊗ eB ∘ π₂ h_posB ∘ ⊗ h_gA_eq ∘ PhEqTrans ⊗ ℕ ⊗ ∘ ≻ gA ⊗ ∘ ≻ ∘ + ⊗ gA 0 ⊗ cA ⊗ ∘ PhEqCong ⊗ ℕ ⊗ ℕ ⊗ ph_add_zero_r_t_2 ⊗ gA ⊗ ∘ + ⊗ gA 0 ∘ PhEqSym ⊗ ℕ ⊗ ∘ + ⊗ gA 0 ⊗ gA ∘ ph_add_zero_r gA eA ∘ ⊗ h_gB_eq ∘ PhEqTrans ⊗ ℕ ⊗ ∘ ≻ gB ⊗ ∘ ≻ ∘ + ⊗ gB 0 ⊗ cB ⊗ ∘ PhEqCong ⊗ ℕ ⊗ ℕ ⊗ ph_add_zero_r_t_2 ⊗ gB ⊗ ∘ + ⊗ gB 0 ∘ PhEqSym ⊗ ℕ ⊗ ∘ + ⊗ gB 0 ⊗ gB ∘ ph_add_zero_r gB eB ∘ ⊗ h_sum1 ∘ PhEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ x ∘ + ⊗ x cB ⊗ ∘ ≻ gA ⊗ cA h_gA_eq ∘ ⊗ h_sum2 ∘ PhEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ y ∘ + ⊗ ∘ ≻ gA y ⊗ ∘ ≻ gB ⊗ cB h_gB_eq ∘ ⊗ h_sum_eq ∘ PhEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ ≻ gA ∘ ≻ gB ⊗ ∘ + ⊗ ∘ ≻ gA cB ⊗ ∘ ≻ 0 ⊗ h_sum2 ∘ PhEqTrans ⊗ ℕ ⊗ ∘ + ⊗ ∘ ≻ gA cB ⊗ ∘ + ⊗ cA cB ⊗ ∘ ≻ 0 ⊗ h_sum1 h_cons ∘ ⊗ h_step ∘ PhEqTrans ⊗ ℕ ⊗ ∘ ≻ ∘ ≻ ∘ + ⊗ gA gB ⊗ ∘ ≻ ∘ + ⊗ gA ∘ ≻ gB ⊗ ∘ ≻ 0 ⊗ ∘ PhEqCong ⊗ ℕ ⊗ ℕ ⊗ ph_add_zero_r_t_2 ⊗ ∘ ≻ ∘ + ⊗ gA gB ⊗ ∘ + ⊗ gA ∘ ≻ gB ∘ PhEqSym ⊗ ℕ ⊗ ∘ + ⊗ gA ∘ ≻ gB ⊗ ∘ ≻ ∘ + ⊗ gA gB ∘ add_succ_r ⊗ gA gB h_sum_eq ∘ ph_succ_ne_zero ⊗ ∘ + ⊗ gA gB ∘ ph_succ_inj ⊗ ∘ ≻ ∘ + ⊗ gA gB ⊗ 0 h_step
+↑ two_sources_allow_coincidence ⊗ ⊗ ⊗ cA ℕ ⊗ ⊗ cB ℕ ⊗ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ cA cB ∘ ≻ ∘ ≻ 0 ⊗ ∘ < ⊗ 0 cA ∘ < ⊗ 0 cB ⊗ ∘ ≻ 0 ⊗ ∘ ≻ 0 ⊗ ≡ ⊗ ⊗ 0 ≡ ⊗ 0 ≡
+↑ photon_stage_progression_irreversible ⊗ ∘ ⊗ s ℕ ⊗ ∘ < ⊗ s ∘ ≻ s ⊥ ∘ < ⊗ s s ∘ s ⊗ ⊗ 0 ≡ ∘ h_loop ∘ strict_stage_irreflexive ⊗ s h_loop
 ↑ Photon_Open_Frontiers ⊗ ∘ U 2 ⊗ ⊗ open_vacuum_gauss_re_zero ∘ U 1 ⊗ ⊗ open_3d_space_from_stage ∘ U 1 ⊗ ⊗ open_planck_energy_freq ∘ U 1 ⊗ ⊗ open_born_rule_probability ∘ U 1 ⊗ open_bosonic_exchange_hom ∘ U 1
-↑ photon_from_ftn_kinematics_theorem ⊗ ⊗ Photon_FTN_Anchor_Certificates ⊗ ∘ ⊗ q SingleLinearQuantum ⊗ ∘ Sum ⊗ ∘ ∘ NPos u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q btrue ∘ ∘ NPos u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q bfalse ⊥ ∘ ∘ NPos u_0 ∘ ∘ NTensor u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q btrue ∘ AbsorbBoundary ⊗ ∘ absorb_loc q bfalse ⊗ ∘ ⊗ q SingleLinearQuantum ⊗ ∘ ∘ Morphism u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q btrue ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q bfalse ∘ ∘ NHom u_0 ⊗ ∘ ∘ NDual u_0 ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q bfalse ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q btrue ⊗ ∘ ⊗ cA Nat ∘ ⊗ cB Nat ∘ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ cA cB ∘ succ zero ∘ ∘ LT ⊗ zero cA ∘ ∘ LT ⊗ zero cB ⊥ ⊤ ⊗ ⊗ ⊗ cA Nat ⊗ ⊗ cB Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ cA cB ∘ succ ∘ succ zero ⊗ ∘ LT ⊗ zero cA ∘ LT ⊗ zero cB ∘ ⊗ s Nat ⊗ ∘ LT ⊗ s ∘ succ s ⊥ ∘ LT ⊗ s s ⊗ ∘ Photon_FTN_Anchor_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ hqHopfRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_hopf_s1_fiber ⊗ ⊗ hqSinkRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_lyap_sink_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_wit str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ pureReDot ∘ cad_wit str_Photon_ChuHQ_Kinematics_pure_prod_re_neg_dot3 ⊗ ⊗ pureCross ∘ cad_wit str_Photon_ChuHQ_Kinematics_pure_comm_eq_cross3 ⊗ ⊗ pureSplit ∘ cad_wit str_Photon_ChuHQ_Kinematics_pure_prod_exact_split ⊗ ⊗ pureSqNeg ∘ cad_wit str_Photon_ChuHQ_Kinematics_pure_square_neg_norm_sq ⊗ ⊗ pureAssoc ∘ cad_wit str_Photon_ChuHQ_Kinematics_pure_iterated_assoc ⊗ ⊗ chuLyapZero ∘ cad_wit str_Photon_ChuHQ_Kinematics_chu_dual_lyapunov_zero ⊗ ⊗ chuHarmonic ∘ cad_wit str_Photon_ChuHQ_Kinematics_ae3ce014 ⊗ ⊗ fourierEquip ∘ cad_wit str_Photon_ChuHQ_Kinematics_adb750a7 ⊗ ⊗ lorentzDisp ∘ cad_wit str_Photon_ChuHQ_Kinematics_5aff454f ⊗ ⊗ lorentzNonneg ∘ cad_wit str_Photon_ChuHQ_Kinematics_ec389232 ⊗ ⊗ transClosure ∘ cad_wit str_Photon_ChuHQ_Kinematics_4741a677 ⊗ ⊗ transE2Prod ∘ cad_wit str_Photon_ChuHQ_Kinematics_transverse_e2_eq_hq_prod ⊗ ⊗ transEqualAmp ∘ cad_wit str_Photon_ChuHQ_Kinematics_58e100b2 ⊗ ⊗ transEigenmode ∘ cad_wit str_Photon_ChuHQ_Kinematics_229627a9 ⊗ ⊗ transPoynting ∘ cad_wit str_Photon_ChuHQ_Kinematics_27ba7de2 ⊗ ⊗ transTwoPol ∘ cad_wit str_Photon_ChuHQ_Kinematics_5482cb9e ⊗ ⊗ longKilled ∘ cad_wit str_Photon_ChuHQ_Kinematics_longitudinal_curl_killed ⊗ ⊗ complexCollapse ∘ cad_wit str_Photon_ChuHQ_Kinematics_902c8755 ⊗ ⊗ hqChiralNeg1 ∘ cad_wit str_Photon_ChuHQ_Kinematics_c828509d ⊗ ⊗ leapDetOne ∘ cad_wit str_Photon_ChuHQ_Kinematics_8ab34978 ⊗ ⊗ leapSympForm ∘ cad_wit str_Photon_ChuHQ_Kinematics_74e10aa5 ⊗ ⊗ leapEnergyCons ∘ cad_wit str_Photon_ChuHQ_Kinematics_08cbbc54 ⊗ ⊗ leapCflBound ∘ cad_wit str_Photon_ChuHQ_Kinematics_leapfrog_cfl_bound_sos ⊗ ⊗ leapCflCircle ∘ cad_wit str_Photon_ChuHQ_Kinematics_01097904 ⊗ ⊗ leapCflParam ∘ cad_wit str_Photon_ChuHQ_Kinematics_leapfrog_cfl_param_sos ⊗ ⊗ leapCflHomEnergy ∘ cad_wit str_Photon_ChuHQ_Kinematics_31b85a22 ⊗ ⊗ leapCflHomCircle ∘ cad_wit str_Photon_ChuHQ_Kinematics_3137164d ⊗ ⊗ leapBlowup ∘ cad_wit str_Photon_ChuHQ_Kinematics_19ee5326 ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ single_linear_quantum_exact_one_boundary ⊗ single_linear_quantum_dual_pullback ⊗ single_linear_budget_no_coincidence ⊗ two_sources_allow_coincidence photon_stage_progression_irreversible
-↑ photon_forged_double_consumption_blocked ⊥ ⊗ ∘ ⊗ q SingleLinearQuantum ∘ ∘ NPos u_0 ∘ ∘ NTensor u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q btrue ∘ AbsorbBoundary ⊗ ∘ absorb_loc q bfalse ∘ q ⊗ refl refl
-↑ photon_forged_1_eq_2_cloning_blocked ⊥ ⊗ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ ∘ succ zero ∘ succ zero ∘ succ zero refl
+↑ photon_from_ftn_kinematics_theorem ⊗ ⊗ Photon_FTN_Anchor_Certificates ⊗ ∘ ⊗ q SingleLinearQuantum ⊗ ∘ ⊕ ⊗ ∘ ∘ NPos u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✓ ∘ ∘ NPos u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✗ ⊥ ∘ ∘ NPos u_0 ∘ ∘ NTensor u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✓ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✗ ⊗ ∘ ⊗ q SingleLinearQuantum ⊗ ∘ ∘ Morphism u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✓ ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✗ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NDual u_0 ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✗ ∘ ∘ NDual u_0 ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✓ ⊗ ∘ ⊗ cA ℕ ∘ ⊗ cB ℕ ∘ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ cA cB ∘ ≻ 0 ∘ ∘ < ⊗ 0 cA ∘ ∘ < ⊗ 0 cB ⊥ ⊤ ⊗ ⊗ ⊗ cA ℕ ⊗ ⊗ cB ℕ ⊗ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ cA cB ∘ ≻ ∘ ≻ 0 ⊗ ∘ < ⊗ 0 cA ∘ < ⊗ 0 cB ∘ ⊗ s ℕ ⊗ ∘ < ⊗ s ∘ ≻ s ⊥ ∘ < ⊗ s s ⊗ ∘ Photon_FTN_Anchor_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ hqHopfRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_hopf_s1_fiber ⊗ ⊗ hqSinkRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_lyap_sink_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_wit str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ pureReDot ∘ cad_wit str_Photon_ChuHQ_Kinematics_pure_prod_re_neg_dot3 ⊗ ⊗ pureCross ∘ cad_wit str_Photon_ChuHQ_Kinematics_pure_comm_eq_cross3 ⊗ ⊗ pureSplit ∘ cad_wit str_Photon_ChuHQ_Kinematics_pure_prod_exact_split ⊗ ⊗ pureSqNeg ∘ cad_wit str_Photon_ChuHQ_Kinematics_pure_square_neg_norm_sq ⊗ ⊗ pureAssoc ∘ cad_wit str_Photon_ChuHQ_Kinematics_pure_iterated_assoc ⊗ ⊗ chuLyapZero ∘ cad_wit str_Photon_ChuHQ_Kinematics_chu_dual_lyapunov_zero ⊗ ⊗ chuHarmonic ∘ cad_wit str_Photon_ChuHQ_Kinematics_ae3ce014 ⊗ ⊗ fourierEquip ∘ cad_wit str_Photon_ChuHQ_Kinematics_adb750a7 ⊗ ⊗ lorentzDisp ∘ cad_wit str_Photon_ChuHQ_Kinematics_5aff454f ⊗ ⊗ lorentzNonneg ∘ cad_wit str_Photon_ChuHQ_Kinematics_ec389232 ⊗ ⊗ transClosure ∘ cad_wit str_Photon_ChuHQ_Kinematics_4741a677 ⊗ ⊗ transE2Prod ∘ cad_wit str_Photon_ChuHQ_Kinematics_transverse_e2_eq_hq_prod ⊗ ⊗ transEqualAmp ∘ cad_wit str_Photon_ChuHQ_Kinematics_58e100b2 ⊗ ⊗ transEigenmode ∘ cad_wit str_Photon_ChuHQ_Kinematics_229627a9 ⊗ ⊗ transPoynting ∘ cad_wit str_Photon_ChuHQ_Kinematics_27ba7de2 ⊗ ⊗ transTwoPol ∘ cad_wit str_Photon_ChuHQ_Kinematics_5482cb9e ⊗ ⊗ longKilled ∘ cad_wit str_Photon_ChuHQ_Kinematics_longitudinal_curl_killed ⊗ ⊗ complexCollapse ∘ cad_wit str_Photon_ChuHQ_Kinematics_902c8755 ⊗ ⊗ hqChiralNeg1 ∘ cad_wit str_Photon_ChuHQ_Kinematics_c828509d ⊗ ⊗ leapDetOne ∘ cad_wit str_Photon_ChuHQ_Kinematics_8ab34978 ⊗ ⊗ leapSympForm ∘ cad_wit str_Photon_ChuHQ_Kinematics_74e10aa5 ⊗ ⊗ leapEnergyCons ∘ cad_wit str_Photon_ChuHQ_Kinematics_08cbbc54 ⊗ ⊗ leapCflBound ∘ cad_wit str_Photon_ChuHQ_Kinematics_leapfrog_cfl_bound_sos ⊗ ⊗ leapCflCircle ∘ cad_wit str_Photon_ChuHQ_Kinematics_01097904 ⊗ ⊗ leapCflParam ∘ cad_wit str_Photon_ChuHQ_Kinematics_leapfrog_cfl_param_sos ⊗ ⊗ leapCflHomEnergy ∘ cad_wit str_Photon_ChuHQ_Kinematics_31b85a22 ⊗ ⊗ leapCflHomCircle ∘ cad_wit str_Photon_ChuHQ_Kinematics_3137164d ⊗ ⊗ leapBlowup ∘ cad_wit str_Photon_ChuHQ_Kinematics_19ee5326 ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ single_linear_quantum_exact_one_boundary ⊗ single_linear_quantum_dual_pullback ⊗ single_linear_budget_no_coincidence ⊗ two_sources_allow_coincidence photon_stage_progression_irreversible
+↑ photon_forged_double_consumption_blocked ⊥ ⊗ ∘ ⊗ q SingleLinearQuantum ∘ ∘ NPos u_0 ∘ ∘ NTensor u_0 ⊗ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✓ ∘ AbsorbBoundary ⊗ ∘ absorb_loc q ✗ ∘ q ⊗ ≡ ≡
+↑ photon_forged_1_eq_2_cloning_blocked ⊥ ⊗ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ ∘ ≻ 0 ∘ ≻ 0 ∘ ≻ 0 ≡
 ↑ photon_forged_witness_from_refutation_blocked ⊥ ⊗ ∘ ⊗ X ∘ Polar u_0 ∘ ∘ ∘ NNeg u_0 X ∘ ∘ NPos u_0 X ∘ X ∘ r r
 ↑ photon_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
 ↑ photon_lob_stage12_blocked ⊥ ∘ photon_from_ftn_kinematics_theorem Photon_From_FTN

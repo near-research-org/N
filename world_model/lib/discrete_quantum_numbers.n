@@ -64,114 +64,114 @@
 ↑ qvg ℋ
 ↑ q ℋ
 ↑ q_om ℋ
-↑ u_L ⊗ ℋ ∘ eq ⊗ ∘ norm_sq u_L 1
-↑ u_R ⊗ ℋ ∘ eq ⊗ ∘ norm_sq u_R 1
-↑ om ∘ quat ⊗ ∘ div ⊗ ∘ neg 1 2 ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ 1 2 ∘ div ⊗ 1 2
-↑ om_conj ∘ quat ⊗ ∘ div ⊗ ∘ neg 1 2 ⊗ ∘ div ⊗ ∘ neg 1 2 ⊗ ∘ div ⊗ ∘ neg 1 2 ∘ div ⊗ ∘ neg 1 2
+↑ u_L ⊗ ℋ ∘ = ⊗ ∘ ‖ u_L 1
+↑ u_R ⊗ ℋ ∘ = ⊗ ∘ ‖ u_R 1
+↑ om ∘ quat ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
+↑ om_conj ∘ quat ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ ∘ − 1 2
 ↑ qi ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0
 ↑ qj ∘ quat ⊗ 0 ⊗ 0 ⊗ 1 0
 ↑ qk ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 1
-↑ hurwitz_om_unit_norm ∘ eq ⊗ ∘ norm_sq om 1
-↑ hurwitz_om_cubed_one ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ om om om ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
-↑ hurwitz_om_cycle_ik ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ om qi om_conj qk
-↑ hurwitz_om_cycle_kj ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ om qk om_conj qj
-↑ hurwitz_om_cycle_ji ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ om qj om_conj qi
-↑ hurwitz_om_inv_cubed_one ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ om_conj om_conj om_conj ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
-↑ hurwitz_om_inv_cycle_ij ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ om_conj qi om qj
-↑ hurwitz_om_inv_cycle_jk ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ om_conj qj om qk
-↑ hurwitz_om_inv_cycle_ki ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ om_conj qk om qi
-↑ burnside_2t_bosonic_12 ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 1 2 ∘ pow ⊗ 1 2 ∘ pow ⊗ 1 2 ∘ pow ⊗ 3 2 12
-↑ burnside_2t_fermionic_12 ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 2 2 ∘ pow ⊗ 2 2 ∘ pow ⊗ 2 2 12
-↑ burnside_2t_total_24 ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 1 2 ∘ pow ⊗ 1 2 ∘ pow ⊗ 1 2 ∘ pow ⊗ 3 2 ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 2 2 ∘ pow ⊗ 2 2 ∘ pow ⊗ 2 2 24
+↑ hurwitz_om_unit_norm ∘ = ⊗ ∘ ‖ om 1
+↑ hurwitz_om_cubed_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om om om ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ hurwitz_om_cycle_ik ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om qi om_conj qk
+↑ hurwitz_om_cycle_kj ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om qk om_conj qj
+↑ hurwitz_om_cycle_ji ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om qj om_conj qi
+↑ hurwitz_om_inv_cubed_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om_conj om_conj om_conj ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ hurwitz_om_inv_cycle_ij ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om_conj qi om qj
+↑ hurwitz_om_inv_cycle_jk ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om_conj qj om qk
+↑ hurwitz_om_inv_cycle_ki ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om_conj qk om qi
+↑ burnside_2t_bosonic_12 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 3 2 12
+↑ burnside_2t_fermionic_12 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 2 2 ∘ ^ ⊗ 2 2 ∘ ^ ⊗ 2 2 12
+↑ burnside_2t_total_24 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 3 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 2 2 ∘ ^ ⊗ 2 2 ∘ ^ ⊗ 2 2 24
 ↑ vp ∘ quat ⊗ 0 ⊗ ∘ qx qp ⊗ ∘ qy qp ∘ qz qp
 ↑ vm ∘ quat ⊗ 0 ⊗ ∘ qx qm ⊗ ∘ qy qm ∘ qz qm
 ↑ vp2 ∘ quat ⊗ 0 ⊗ ∘ qx qp2 ⊗ ∘ qy qp2 ∘ qz qp2
 ↑ vm2 ∘ quat ⊗ 0 ⊗ ∘ qx qm2 ⊗ ∘ qy qm2 ∘ qz qm2
 ↑ jp1 vm
-↑ jm1 ∘ neg vp
+↑ jm1 ∘ − vp
 ↑ jp2 jm1
-↑ jm2 ∘ neg jp1
-↑ omega12 ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx vp ∘ qx vm2 ∘ mul ⊗ ∘ qy vp ∘ qy vm2 ∘ mul ⊗ ∘ qz vp ∘ qz vm2 ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx vm ∘ qx vp2 ∘ mul ⊗ ∘ qy vm ∘ qy vp2 ∘ mul ⊗ ∘ qz vm ∘ qz vp2
-↑ omega12_J ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx vm ∘ neg ∘ qx vp2 ∘ mul ⊗ ∘ qy vm ∘ neg ∘ qy vp2 ∘ mul ⊗ ∘ qz vm ∘ neg ∘ qz vp2 ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ neg ∘ qx vp ∘ qx vm2 ∘ mul ⊗ ∘ neg ∘ qy vp ∘ qy vm2 ∘ mul ⊗ ∘ neg ∘ qz vp ∘ qz vm2
-↑ chu_J_squared_p ∘ eq ⊗ jp2 ∘ neg vp
-↑ chu_J_squared_m ∘ eq ⊗ jm2 ∘ neg vm
-↑ chu_J_preserves_norm ∘ eq ⊗ ∘ add ⊗ ∘ norm_sq jp1 ∘ norm_sq jm1 ∘ add ⊗ ∘ norm_sq vp ∘ norm_sq vm
-↑ chu_J_preserves_symplectic ∘ eq ⊗ omega12_J omega12
-↑ t ∘ re qt
-↑ c_n ∘ sub ⊗ 1 ∘ pow ⊗ t 2
-↑ s_n ∘ mul ⊗ 2 t
-↑ den ∘ add ⊗ 1 ∘ pow ⊗ t 2
-↑ vp_u1 ∘ add ⊗ ∘ mul ⊗ c_n vp ∘ mul ⊗ s_n vm
-↑ vm_u1 ∘ add ⊗ ∘ mul ⊗ ∘ neg s_n vp ∘ mul ⊗ c_n vm
-↑ vp2_u1 ∘ add ⊗ ∘ mul ⊗ c_n vp2 ∘ mul ⊗ s_n vm2
-↑ vm2_u1 ∘ add ⊗ ∘ mul ⊗ ∘ neg s_n vp2 ∘ mul ⊗ c_n vm2
-↑ omega12_u1 ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx vp_u1 ∘ qx vm2_u1 ∘ mul ⊗ ∘ qy vp_u1 ∘ qy vm2_u1 ∘ mul ⊗ ∘ qz vp_u1 ∘ qz vm2_u1 ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx vm_u1 ∘ qx vp2_u1 ∘ mul ⊗ ∘ qy vm_u1 ∘ qy vp2_u1 ∘ mul ⊗ ∘ qz vm_u1 ∘ qz vp2_u1
-↑ u1_phase_preserves_norm ∘ eq ⊗ ∘ add ⊗ ∘ norm_sq vp_u1 ∘ norm_sq vm_u1 ∘ mul ⊗ ∘ pow ⊗ den 2 ∘ add ⊗ ∘ norm_sq vp ∘ norm_sq vm
-↑ u1_phase_preserves_symplectic ∘ eq ⊗ omega12_u1 ∘ mul ⊗ ∘ pow ⊗ den 2 omega12
-↑ u1_commutes_with_J_p ∘ eq ⊗ vm_u1 ∘ sub ⊗ ∘ mul ⊗ c_n vm ∘ mul ⊗ s_n vp
-↑ u1_commutes_with_J_m ∘ eq ⊗ ∘ neg vp_u1 ∘ sub ⊗ ∘ mul ⊗ ∘ neg s_n vm ∘ mul ⊗ c_n vp
-↑ vp_l2 ∘ quat ⊗ 0 ⊗ ∘ sub ⊗ ∘ mul ⊗ c_n ∘ qx vp ∘ mul ⊗ s_n ∘ qy vp ⊗ ∘ add ⊗ ∘ mul ⊗ s_n ∘ qx vp ∘ mul ⊗ c_n ∘ qy vp ∘ mul ⊗ den ∘ qz vp
-↑ vm_l2 ∘ quat ⊗ 0 ⊗ ∘ sub ⊗ ∘ mul ⊗ c_n ∘ qx vm ∘ mul ⊗ s_n ∘ qy vm ⊗ ∘ add ⊗ ∘ mul ⊗ s_n ∘ qx vm ∘ mul ⊗ c_n ∘ qy vm ∘ mul ⊗ den ∘ qz vm
-↑ vp2_l2 ∘ quat ⊗ 0 ⊗ ∘ sub ⊗ ∘ mul ⊗ c_n ∘ qx vp2 ∘ mul ⊗ s_n ∘ qy vp2 ⊗ ∘ add ⊗ ∘ mul ⊗ s_n ∘ qx vp2 ∘ mul ⊗ c_n ∘ qy vp2 ∘ mul ⊗ den ∘ qz vp2
-↑ vm2_l2 ∘ quat ⊗ 0 ⊗ ∘ sub ⊗ ∘ mul ⊗ c_n ∘ qx vm2 ∘ mul ⊗ s_n ∘ qy vm2 ⊗ ∘ add ⊗ ∘ mul ⊗ s_n ∘ qx vm2 ∘ mul ⊗ c_n ∘ qy vm2 ∘ mul ⊗ den ∘ qz vm2
-↑ omega12_l2 ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx vp_l2 ∘ qx vm2_l2 ∘ mul ⊗ ∘ qy vp_l2 ∘ qy vm2_l2 ∘ mul ⊗ ∘ qz vp_l2 ∘ qz vm2_l2 ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx vm_l2 ∘ qx vp2_l2 ∘ mul ⊗ ∘ qy vm_l2 ∘ qy vp2_l2 ∘ mul ⊗ ∘ qz vm_l2 ∘ qz vp2_l2
-↑ su3_lambda2_preserves_norm ∘ eq ⊗ ∘ add ⊗ ∘ norm_sq vp_l2 ∘ norm_sq vm_l2 ∘ mul ⊗ ∘ pow ⊗ den 2 ∘ add ⊗ ∘ norm_sq vp ∘ norm_sq vm
-↑ su3_lambda2_preserves_symplectic ∘ eq ⊗ omega12_l2 ∘ mul ⊗ ∘ pow ⊗ den 2 omega12
-↑ vp_l1 ∘ quat ⊗ 0 ⊗ ∘ sub ⊗ ∘ mul ⊗ c_n ∘ qx vp ∘ mul ⊗ s_n ∘ qy vm ⊗ ∘ sub ⊗ ∘ mul ⊗ c_n ∘ qy vp ∘ mul ⊗ s_n ∘ qx vm ∘ mul ⊗ den ∘ qz vp
-↑ vm_l1 ∘ quat ⊗ 0 ⊗ ∘ add ⊗ ∘ mul ⊗ c_n ∘ qx vm ∘ mul ⊗ s_n ∘ qy vp ⊗ ∘ add ⊗ ∘ mul ⊗ c_n ∘ qy vm ∘ mul ⊗ s_n ∘ qx vp ∘ mul ⊗ den ∘ qz vm
-↑ vp2_l1 ∘ quat ⊗ 0 ⊗ ∘ sub ⊗ ∘ mul ⊗ c_n ∘ qx vp2 ∘ mul ⊗ s_n ∘ qy vm2 ⊗ ∘ sub ⊗ ∘ mul ⊗ c_n ∘ qy vp2 ∘ mul ⊗ s_n ∘ qx vm2 ∘ mul ⊗ den ∘ qz vp2
-↑ vm2_l1 ∘ quat ⊗ 0 ⊗ ∘ add ⊗ ∘ mul ⊗ c_n ∘ qx vm2 ∘ mul ⊗ s_n ∘ qy vp2 ⊗ ∘ add ⊗ ∘ mul ⊗ c_n ∘ qy vm2 ∘ mul ⊗ s_n ∘ qx vp2 ∘ mul ⊗ den ∘ qz vm2
-↑ omega12_l1 ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx vp_l1 ∘ qx vm2_l1 ∘ mul ⊗ ∘ qy vp_l1 ∘ qy vm2_l1 ∘ mul ⊗ ∘ qz vp_l1 ∘ qz vm2_l1 ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ qx vm_l1 ∘ qx vp2_l1 ∘ mul ⊗ ∘ qy vm_l1 ∘ qy vp2_l1 ∘ mul ⊗ ∘ qz vm_l1 ∘ qz vp2_l1
-↑ l1_J_p ∘ quat ⊗ 0 ⊗ ∘ sub ⊗ ∘ mul ⊗ c_n ∘ qx vm ∘ mul ⊗ s_n ∘ neg ∘ qy vp ⊗ ∘ sub ⊗ ∘ mul ⊗ c_n ∘ qy vm ∘ mul ⊗ s_n ∘ neg ∘ qx vp ∘ mul ⊗ den ∘ qz vm
-↑ l1_J_m ∘ quat ⊗ 0 ⊗ ∘ add ⊗ ∘ mul ⊗ c_n ∘ neg ∘ qx vp ∘ mul ⊗ s_n ∘ qy vm ⊗ ∘ add ⊗ ∘ mul ⊗ c_n ∘ neg ∘ qy vp ∘ mul ⊗ s_n ∘ qx vm ∘ mul ⊗ den ∘ neg ∘ qz vp
-↑ su3_lambda1_preserves_norm ∘ eq ⊗ ∘ add ⊗ ∘ norm_sq vp_l1 ∘ norm_sq vm_l1 ∘ mul ⊗ ∘ pow ⊗ den 2 ∘ add ⊗ ∘ norm_sq vp ∘ norm_sq vm
-↑ su3_lambda1_preserves_symplectic ∘ eq ⊗ omega12_l1 ∘ mul ⊗ ∘ pow ⊗ den 2 omega12
-↑ su3_lambda1_commutes_with_J_p ∘ eq ⊗ vm_l1 l1_J_p
-↑ su3_lambda1_commutes_with_J_m ∘ eq ⊗ ∘ neg vp_l1 l1_J_m
-↑ lie_dim_o6_15 ∘ eq ⊗ ∘ mul ⊗ 6 ∘ sub ⊗ 6 1 ∘ mul ⊗ 2 15
-↑ lie_dim_u3_split_9 ∘ eq ⊗ ∘ pow ⊗ 3 2 ∘ add ⊗ 1 8
+↑ jm2 ∘ − jp1
+↑ omega12 ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx vp ∘ qx vm2 ∘ * ⊗ ∘ qy vp ∘ qy vm2 ∘ * ⊗ ∘ qz vp ∘ qz vm2 ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx vm ∘ qx vp2 ∘ * ⊗ ∘ qy vm ∘ qy vp2 ∘ * ⊗ ∘ qz vm ∘ qz vp2
+↑ omega12_J ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx vm ∘ − ∘ qx vp2 ∘ * ⊗ ∘ qy vm ∘ − ∘ qy vp2 ∘ * ⊗ ∘ qz vm ∘ − ∘ qz vp2 ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ − ∘ qx vp ∘ qx vm2 ∘ * ⊗ ∘ − ∘ qy vp ∘ qy vm2 ∘ * ⊗ ∘ − ∘ qz vp ∘ qz vm2
+↑ chu_J_squared_p ∘ = ⊗ jp2 ∘ − vp
+↑ chu_J_squared_m ∘ = ⊗ jm2 ∘ − vm
+↑ chu_J_preserves_norm ∘ = ⊗ ∘ + ⊗ ∘ ‖ jp1 ∘ ‖ jm1 ∘ + ⊗ ∘ ‖ vp ∘ ‖ vm
+↑ chu_J_preserves_symplectic ∘ = ⊗ omega12_J omega12
+↑ t ∘ ℜ qt
+↑ c_n ∘ - ⊗ 1 ∘ ^ ⊗ t 2
+↑ s_n ∘ * ⊗ 2 t
+↑ den ∘ + ⊗ 1 ∘ ^ ⊗ t 2
+↑ vp_u1 ∘ + ⊗ ∘ * ⊗ c_n vp ∘ * ⊗ s_n vm
+↑ vm_u1 ∘ + ⊗ ∘ * ⊗ ∘ − s_n vp ∘ * ⊗ c_n vm
+↑ vp2_u1 ∘ + ⊗ ∘ * ⊗ c_n vp2 ∘ * ⊗ s_n vm2
+↑ vm2_u1 ∘ + ⊗ ∘ * ⊗ ∘ − s_n vp2 ∘ * ⊗ c_n vm2
+↑ omega12_u1 ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx vp_u1 ∘ qx vm2_u1 ∘ * ⊗ ∘ qy vp_u1 ∘ qy vm2_u1 ∘ * ⊗ ∘ qz vp_u1 ∘ qz vm2_u1 ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx vm_u1 ∘ qx vp2_u1 ∘ * ⊗ ∘ qy vm_u1 ∘ qy vp2_u1 ∘ * ⊗ ∘ qz vm_u1 ∘ qz vp2_u1
+↑ u1_phase_preserves_norm ∘ = ⊗ ∘ + ⊗ ∘ ‖ vp_u1 ∘ ‖ vm_u1 ∘ * ⊗ ∘ ^ ⊗ den 2 ∘ + ⊗ ∘ ‖ vp ∘ ‖ vm
+↑ u1_phase_preserves_symplectic ∘ = ⊗ omega12_u1 ∘ * ⊗ ∘ ^ ⊗ den 2 omega12
+↑ u1_commutes_with_J_p ∘ = ⊗ vm_u1 ∘ - ⊗ ∘ * ⊗ c_n vm ∘ * ⊗ s_n vp
+↑ u1_commutes_with_J_m ∘ = ⊗ ∘ − vp_u1 ∘ - ⊗ ∘ * ⊗ ∘ − s_n vm ∘ * ⊗ c_n vp
+↑ vp_l2 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ qx vp ∘ * ⊗ s_n ∘ qy vp ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ qx vp ∘ * ⊗ c_n ∘ qy vp ∘ * ⊗ den ∘ qz vp
+↑ vm_l2 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ qx vm ∘ * ⊗ s_n ∘ qy vm ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ qx vm ∘ * ⊗ c_n ∘ qy vm ∘ * ⊗ den ∘ qz vm
+↑ vp2_l2 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ qx vp2 ∘ * ⊗ s_n ∘ qy vp2 ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ qx vp2 ∘ * ⊗ c_n ∘ qy vp2 ∘ * ⊗ den ∘ qz vp2
+↑ vm2_l2 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ qx vm2 ∘ * ⊗ s_n ∘ qy vm2 ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ qx vm2 ∘ * ⊗ c_n ∘ qy vm2 ∘ * ⊗ den ∘ qz vm2
+↑ omega12_l2 ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx vp_l2 ∘ qx vm2_l2 ∘ * ⊗ ∘ qy vp_l2 ∘ qy vm2_l2 ∘ * ⊗ ∘ qz vp_l2 ∘ qz vm2_l2 ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx vm_l2 ∘ qx vp2_l2 ∘ * ⊗ ∘ qy vm_l2 ∘ qy vp2_l2 ∘ * ⊗ ∘ qz vm_l2 ∘ qz vp2_l2
+↑ su3_lambda2_preserves_norm ∘ = ⊗ ∘ + ⊗ ∘ ‖ vp_l2 ∘ ‖ vm_l2 ∘ * ⊗ ∘ ^ ⊗ den 2 ∘ + ⊗ ∘ ‖ vp ∘ ‖ vm
+↑ su3_lambda2_preserves_symplectic ∘ = ⊗ omega12_l2 ∘ * ⊗ ∘ ^ ⊗ den 2 omega12
+↑ vp_l1 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ qx vp ∘ * ⊗ s_n ∘ qy vm ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ qy vp ∘ * ⊗ s_n ∘ qx vm ∘ * ⊗ den ∘ qz vp
+↑ vm_l1 ∘ quat ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ qx vm ∘ * ⊗ s_n ∘ qy vp ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ qy vm ∘ * ⊗ s_n ∘ qx vp ∘ * ⊗ den ∘ qz vm
+↑ vp2_l1 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ qx vp2 ∘ * ⊗ s_n ∘ qy vm2 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ qy vp2 ∘ * ⊗ s_n ∘ qx vm2 ∘ * ⊗ den ∘ qz vp2
+↑ vm2_l1 ∘ quat ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ qx vm2 ∘ * ⊗ s_n ∘ qy vp2 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ qy vm2 ∘ * ⊗ s_n ∘ qx vp2 ∘ * ⊗ den ∘ qz vm2
+↑ omega12_l1 ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx vp_l1 ∘ qx vm2_l1 ∘ * ⊗ ∘ qy vp_l1 ∘ qy vm2_l1 ∘ * ⊗ ∘ qz vp_l1 ∘ qz vm2_l1 ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ qx vm_l1 ∘ qx vp2_l1 ∘ * ⊗ ∘ qy vm_l1 ∘ qy vp2_l1 ∘ * ⊗ ∘ qz vm_l1 ∘ qz vp2_l1
+↑ l1_J_p ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ qx vm ∘ * ⊗ s_n ∘ − ∘ qy vp ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ qy vm ∘ * ⊗ s_n ∘ − ∘ qx vp ∘ * ⊗ den ∘ qz vm
+↑ l1_J_m ∘ quat ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ − ∘ qx vp ∘ * ⊗ s_n ∘ qy vm ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ − ∘ qy vp ∘ * ⊗ s_n ∘ qx vm ∘ * ⊗ den ∘ − ∘ qz vp
+↑ su3_lambda1_preserves_norm ∘ = ⊗ ∘ + ⊗ ∘ ‖ vp_l1 ∘ ‖ vm_l1 ∘ * ⊗ ∘ ^ ⊗ den 2 ∘ + ⊗ ∘ ‖ vp ∘ ‖ vm
+↑ su3_lambda1_preserves_symplectic ∘ = ⊗ omega12_l1 ∘ * ⊗ ∘ ^ ⊗ den 2 omega12
+↑ su3_lambda1_commutes_with_J_p ∘ = ⊗ vm_l1 l1_J_p
+↑ su3_lambda1_commutes_with_J_m ∘ = ⊗ ∘ − vp_l1 l1_J_m
+↑ lie_dim_o6_15 ∘ = ⊗ ∘ * ⊗ 6 ∘ - ⊗ 6 1 ∘ * ⊗ 2 15
+↑ lie_dim_u3_split_9 ∘ = ⊗ ∘ ^ ⊗ 3 2 ∘ + ⊗ 1 8
 ↑ vx ∘ qx qv
 ↑ vy ∘ qy qv
 ↑ vz ∘ qz qv
-↑ w_t3_v ∘ quat ⊗ 0 ⊗ 0 ⊗ vx ∘ neg vy
-↑ t3_w_v ∘ quat ⊗ 0 ⊗ vz ⊗ ∘ neg vx 0
-↑ comm_w_t3 ∘ sub ⊗ w_t3_v t3_w_v
-↑ single_copy_commutator_exact ∘ eq ⊗ comm_w_t3 ∘ quat ⊗ 0 ⊗ ∘ neg vz ⊗ ∘ mul ⊗ 2 vx ∘ neg vy
-↑ single_copy_commutator_norm_exact ∘ eq ⊗ ∘ norm_sq comm_w_t3 ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 4 ∘ pow ⊗ vx 2 ∘ pow ⊗ vy 2 ∘ pow ⊗ vz 2
-↑ vx_nz ∘ add ⊗ ∘ pow ⊗ ∘ re qnz 2 1
+↑ w_t3_v ∘ quat ⊗ 0 ⊗ 0 ⊗ vx ∘ − vy
+↑ t3_w_v ∘ quat ⊗ 0 ⊗ vz ⊗ ∘ − vx 0
+↑ comm_w_t3 ∘ - ⊗ w_t3_v t3_w_v
+↑ single_copy_commutator_exact ∘ = ⊗ comm_w_t3 ∘ quat ⊗ 0 ⊗ ∘ − vz ⊗ ∘ * ⊗ 2 vx ∘ − vy
+↑ single_copy_commutator_norm_exact ∘ = ⊗ ∘ ‖ comm_w_t3 ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ vx 2 ∘ ^ ⊗ vy 2 ∘ ^ ⊗ vz 2
+↑ vx_nz ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ qnz 2 1
 ↑ vy_nz ∘ qy qnz
 ↑ vz_nz ∘ qz qnz
-↑ comm_nz ∘ quat ⊗ 0 ⊗ ∘ neg vz_nz ⊗ ∘ mul ⊗ 2 vx_nz ∘ neg vy_nz
-↑ single_copy_commutator_strict_pos_sos ∘ ge ⊗ ∘ norm_sq comm_nz 4
-↑ single_copy_omega_t3_cannot_commute ⊥ ∘ ge ⊗ ∘ neg ∘ norm_sq comm_w_t3 0
+↑ comm_nz ∘ quat ⊗ 0 ⊗ ∘ − vz_nz ⊗ ∘ * ⊗ 2 vx_nz ∘ − vy_nz
+↑ single_copy_commutator_strict_pos_sos ∘ ≥ ⊗ ∘ ‖ comm_nz 4
+↑ single_copy_omega_t3_cannot_commute ⊥ ∘ ≥ ⊗ ∘ − ∘ ‖ comm_w_t3 0
 ↑ c0 ∘ qx qvc
 ↑ c1 ∘ qy qvc
 ↑ c2 ∘ qz qvc
 ↑ g0 ∘ qx qvg
 ↑ g1 ∘ qy qvg
 ↑ g2 ∘ qz qvg
-↑ tensor_separated_color_gen_commute_r0 ∘ eq ⊗ ∘ sub ⊗ ∘ quat ⊗ 0 ⊗ ∘ mul ⊗ c0 g2 ⊗ ∘ mul ⊗ c0 g0 ∘ mul ⊗ c0 g1 ∘ quat ⊗ 0 ⊗ ∘ mul ⊗ c0 g2 ⊗ ∘ mul ⊗ c0 g0 ∘ mul ⊗ c0 g1 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
-↑ tensor_separated_color_gen_commute_r1 ∘ eq ⊗ ∘ sub ⊗ ∘ quat ⊗ 0 ⊗ ∘ mul ⊗ ∘ neg c1 g2 ⊗ ∘ mul ⊗ ∘ neg c1 g0 ∘ mul ⊗ ∘ neg c1 g1 ∘ quat ⊗ 0 ⊗ ∘ neg ∘ mul ⊗ c1 g2 ⊗ ∘ neg ∘ mul ⊗ c1 g0 ∘ neg ∘ mul ⊗ c1 g1 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
-↑ tensor_separated_color_gen_commute_r2 ∘ eq ⊗ ∘ sub ⊗ ∘ quat ⊗ 0 ⊗ ∘ mul ⊗ 0 g2 ⊗ ∘ mul ⊗ 0 g0 ∘ mul ⊗ 0 g1 ∘ quat ⊗ 0 ⊗ ∘ mul ⊗ 0 ∘ add ⊗ g2 g0 ⊗ ∘ mul ⊗ 0 g1 ∘ mul ⊗ 0 c2 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ tensor_separated_color_gen_commute_r0 ∘ = ⊗ ∘ - ⊗ ∘ quat ⊗ 0 ⊗ ∘ * ⊗ c0 g2 ⊗ ∘ * ⊗ c0 g0 ∘ * ⊗ c0 g1 ∘ quat ⊗ 0 ⊗ ∘ * ⊗ c0 g2 ⊗ ∘ * ⊗ c0 g0 ∘ * ⊗ c0 g1 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ tensor_separated_color_gen_commute_r1 ∘ = ⊗ ∘ - ⊗ ∘ quat ⊗ 0 ⊗ ∘ * ⊗ ∘ − c1 g2 ⊗ ∘ * ⊗ ∘ − c1 g0 ∘ * ⊗ ∘ − c1 g1 ∘ quat ⊗ 0 ⊗ ∘ − ∘ * ⊗ c1 g2 ⊗ ∘ − ∘ * ⊗ c1 g0 ∘ − ∘ * ⊗ c1 g1 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ tensor_separated_color_gen_commute_r2 ∘ = ⊗ ∘ - ⊗ ∘ quat ⊗ 0 ⊗ ∘ * ⊗ 0 g2 ⊗ ∘ * ⊗ 0 g0 ∘ * ⊗ 0 g1 ∘ quat ⊗ 0 ⊗ ∘ * ⊗ 0 ∘ + ⊗ g2 g0 ⊗ ∘ * ⊗ 0 g1 ∘ * ⊗ 0 c2 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ om_p ∘ quat ⊗ 0 ⊗ ∘ qx q_om ⊗ ∘ qy q_om ∘ qz q_om
-↑ u_L_conj ∘ quat ⊗ ∘ re u_L ⊗ ∘ neg ∘ qx u_L ⊗ ∘ neg ∘ qy u_L ∘ neg ∘ qz u_L
-↑ q_conj ∘ quat ⊗ ∘ re q ⊗ ∘ neg ∘ qx q ⊗ ∘ neg ∘ qy q ∘ neg ∘ qz q
-↑ chiral_su2_left_transforms_omega ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ u_L om_p u_L_conj ∘ mul ⊗ u_L q ∘ mul ⊗ u_L ∘ mul ⊗ om_p q
-↑ diff_su2_L ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ u_L om_p u_L_conj om_p
-↑ su2_left_does_not_commute_with_omega ⊥ ∘ ge ⊗ ∘ neg ∘ norm_sq diff_su2_L 0
-↑ chiral_su2_right_decouples ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ om_p q u_R ∘ mul ⊗ om_p ∘ mul ⊗ q u_R
-↑ lhs_evol ∘ mul ⊗ om_p q
-↑ conj_evol ∘ quat ⊗ ∘ re lhs_evol ⊗ ∘ neg ∘ qx lhs_evol ⊗ ∘ neg ∘ qy lhs_evol ∘ neg ∘ qz lhs_evol
-↑ rhs_c_flipped ∘ neg ∘ mul ⊗ q_conj om_p
-↑ conj_back ∘ quat ⊗ ∘ re rhs_c_flipped ⊗ ∘ neg ∘ qx rhs_c_flipped ⊗ ∘ neg ∘ qy rhs_c_flipped ∘ neg ∘ qz rhs_c_flipped
-↑ conj_flips_left_to_right_chiral ∘ eq ⊗ conj_evol rhs_c_flipped
-↑ cp_restores_left_evolution ∘ eq ⊗ conj_back lhs_evol
-↑ proton_electron_neutrality ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ div ⊗ 2 3 ∘ div ⊗ 2 3 ∘ div ⊗ ∘ neg 1 3 ∘ neg 1 0
-↑ neutron_neutrality ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ ∘ div ⊗ 2 3 ∘ div ⊗ ∘ neg 1 3 ∘ div ⊗ ∘ neg 1 3 0
-↑ chu_occupancy_cube_8 ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ 1 3 3 1 8
-↑ chu_dual_fermions_16 ∘ eq ⊗ ∘ add ⊗ 8 8 16
-↑ three_gen_weyl_48 ∘ eq ⊗ ∘ mul ⊗ 3 16 48
-↑ sm_gauge_bosons_12 ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ 8 3 1 12
+↑ u_L_conj ∘ quat ⊗ ∘ ℜ u_L ⊗ ∘ − ∘ qx u_L ⊗ ∘ − ∘ qy u_L ∘ − ∘ qz u_L
+↑ q_conj ∘ quat ⊗ ∘ ℜ q ⊗ ∘ − ∘ qx q ⊗ ∘ − ∘ qy q ∘ − ∘ qz q
+↑ chiral_su2_left_transforms_omega ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ u_L om_p u_L_conj ∘ * ⊗ u_L q ∘ * ⊗ u_L ∘ * ⊗ om_p q
+↑ diff_su2_L ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ u_L om_p u_L_conj om_p
+↑ su2_left_does_not_commute_with_omega ⊥ ∘ ≥ ⊗ ∘ − ∘ ‖ diff_su2_L 0
+↑ chiral_su2_right_decouples ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om_p q u_R ∘ * ⊗ om_p ∘ * ⊗ q u_R
+↑ lhs_evol ∘ * ⊗ om_p q
+↑ conj_evol ∘ quat ⊗ ∘ ℜ lhs_evol ⊗ ∘ − ∘ qx lhs_evol ⊗ ∘ − ∘ qy lhs_evol ∘ − ∘ qz lhs_evol
+↑ rhs_c_flipped ∘ − ∘ * ⊗ q_conj om_p
+↑ conj_back ∘ quat ⊗ ∘ ℜ rhs_c_flipped ⊗ ∘ − ∘ qx rhs_c_flipped ⊗ ∘ − ∘ qy rhs_c_flipped ∘ − ∘ qz rhs_c_flipped
+↑ conj_flips_left_to_right_chiral ∘ = ⊗ conj_evol rhs_c_flipped
+↑ cp_restores_left_evolution ∘ = ⊗ conj_back lhs_evol
+↑ proton_electron_neutrality ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ / ⊗ 2 3 ∘ / ⊗ 2 3 ∘ / ⊗ ∘ − 1 3 ∘ − 1 0
+↑ neutron_neutrality ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ / ⊗ 2 3 ∘ / ⊗ ∘ − 1 3 ∘ / ⊗ ∘ − 1 3 0
+↑ chu_occupancy_cube_8 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ 1 3 3 1 8
+↑ chu_dual_fermions_16 ∘ = ⊗ ∘ + ⊗ 8 8 16
+↑ three_gen_weyl_48 ∘ = ⊗ ∘ * ⊗ 3 16 48
+↑ sm_gauge_bosons_12 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 8 3 1 12
 ↑ DiscreteQuantumNumbers_HQ ▸ ⊗ hq_spine ⊗ hq_s4 ⊗ hq_laver ⊗ hq_hopf ⊗ hq_sink ⊗ hq_24cell ⊗ lyap_split ⊗ qp ⊗ qm ⊗ qp2 ⊗ qm2 ⊗ qt ⊗ qv ⊗ qnz ⊗ qvc ⊗ qvg ⊗ q ⊗ q_om ⊗ u_L ⊗ u_R ⊗ om ⊗ om_conj ⊗ qi ⊗ qj ⊗ qk ⊗ hurwitz_om_unit_norm ⊗ hurwitz_om_cubed_one ⊗ hurwitz_om_cycle_ik ⊗ hurwitz_om_cycle_kj ⊗ hurwitz_om_cycle_ji ⊗ hurwitz_om_inv_cubed_one ⊗ hurwitz_om_inv_cycle_ij ⊗ hurwitz_om_inv_cycle_jk ⊗ hurwitz_om_inv_cycle_ki ⊗ burnside_2t_bosonic_12 ⊗ burnside_2t_fermionic_12 ⊗ burnside_2t_total_24 ⊗ vp ⊗ vm ⊗ vp2 ⊗ vm2 ⊗ jp1 ⊗ jm1 ⊗ jp2 ⊗ jm2 ⊗ omega12 ⊗ omega12_J ⊗ chu_J_squared_p ⊗ chu_J_squared_m ⊗ chu_J_preserves_norm ⊗ chu_J_preserves_symplectic ⊗ t ⊗ c_n ⊗ s_n ⊗ den ⊗ vp_u1 ⊗ vm_u1 ⊗ vp2_u1 ⊗ vm2_u1 ⊗ omega12_u1 ⊗ u1_phase_preserves_norm ⊗ u1_phase_preserves_symplectic ⊗ u1_commutes_with_J_p ⊗ u1_commutes_with_J_m ⊗ vp_l2 ⊗ vm_l2 ⊗ vp2_l2 ⊗ vm2_l2 ⊗ omega12_l2 ⊗ su3_lambda2_preserves_norm ⊗ su3_lambda2_preserves_symplectic ⊗ vp_l1 ⊗ vm_l1 ⊗ vp2_l1 ⊗ vm2_l1 ⊗ omega12_l1 ⊗ l1_J_p ⊗ l1_J_m ⊗ su3_lambda1_preserves_norm ⊗ su3_lambda1_preserves_symplectic ⊗ su3_lambda1_commutes_with_J_p ⊗ su3_lambda1_commutes_with_J_m ⊗ lie_dim_o6_15 ⊗ lie_dim_u3_split_9 ⊗ vx ⊗ vy ⊗ vz ⊗ w_t3_v ⊗ t3_w_v ⊗ comm_w_t3 ⊗ single_copy_commutator_exact ⊗ single_copy_commutator_norm_exact ⊗ vx_nz ⊗ vy_nz ⊗ vz_nz ⊗ comm_nz ⊗ single_copy_commutator_strict_pos_sos ⊗ single_copy_omega_t3_cannot_commute ⊗ c0 ⊗ c1 ⊗ c2 ⊗ g0 ⊗ g1 ⊗ g2 ⊗ tensor_separated_color_gen_commute_r0 ⊗ tensor_separated_color_gen_commute_r1 ⊗ tensor_separated_color_gen_commute_r2 ⊗ om_p ⊗ u_L_conj ⊗ q_conj ⊗ chiral_su2_left_transforms_omega ⊗ diff_su2_L ⊗ su2_left_does_not_commute_with_omega ⊗ chiral_su2_right_decouples ⊗ lhs_evol ⊗ conj_evol ⊗ rhs_c_flipped ⊗ conj_back ⊗ conj_flips_left_to_right_chiral ⊗ cp_restores_left_evolution ⊗ proton_electron_neutrality ⊗ neutron_neutrality ⊗ chu_occupancy_cube_8 ⊗ chu_dual_fermions_16 ⊗ three_gen_weyl_48 sm_gauge_bosons_12
 ↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
 ↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
@@ -228,31 +228,31 @@
 ↑ ref_dual_16 ∘ chu_dual_fermions_16 DiscreteQuantumNumbers_HQ
 ↑ ref_weyl_48 ∘ three_gen_weyl_48 DiscreteQuantumNumbers_HQ
 ↑ ref_bosons_12 ∘ sm_gauge_bosons_12 DiscreteQuantumNumbers_HQ
-↑ three_nat ⊗ Nat ∘ succ ∘ succ ∘ succ zero
-↑ eight_nat ⊗ Nat ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ zero
-↑ twelve_nat ⊗ Nat ∘ add ⊗ eight_nat ∘ succ ∘ succ ∘ succ ∘ succ zero
-↑ sixteen_nat ⊗ Nat ∘ add ⊗ eight_nat eight_nat
-↑ forty_eight ⊗ Nat ∘ mul ⊗ three_nat sixteen_nat
+↑ three_nat ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ 0
+↑ eight_nat ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ 0
+↑ twelve_nat ⊗ ℕ ∘ + ⊗ 8 ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ 0
+↑ sixteen_nat ⊗ ℕ ∘ + ⊗ 8 8
+↑ forty_eight ⊗ ℕ ∘ * ⊗ 3 sixteen_nat
 ↑ DiscreteQN_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_prop str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ cantorEscape ∘ cad_prop str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_prop str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ omUnit ∘ cad_prop str_DiscreteQuantumNumbers_HQ_hurwitz_om_unit_norm ⊗ ⊗ omCubed ∘ cad_prop str_DiscreteQuantumNumbers_HQ_hurwitz_om_cubed_one ⊗ ⊗ omCycleIK ∘ cad_prop str_DiscreteQuantumNumbers_HQ_hurwitz_om_cycle_ik ⊗ ⊗ omCycleKJ ∘ cad_prop str_DiscreteQuantumNumbers_HQ_hurwitz_om_cycle_kj ⊗ ⊗ omCycleJI ∘ cad_prop str_DiscreteQuantumNumbers_HQ_hurwitz_om_cycle_ji ⊗ ⊗ omInvCubed ∘ cad_prop str_DiscreteQuantumNumbers_H_4cfa6348 ⊗ ⊗ omInvCycleIJ ∘ cad_prop str_DiscreteQuantumNumbers_H_66509fa7 ⊗ ⊗ omInvCycleJK ∘ cad_prop str_DiscreteQuantumNumbers_H_376ae9de ⊗ ⊗ omInvCycleKI ∘ cad_prop str_DiscreteQuantumNumbers_H_d6d621a6 ⊗ ⊗ burnsideBos12 ∘ cad_prop str_DiscreteQuantumNumbers_HQ_burnside_2t_bosonic_12 ⊗ ⊗ burnsideFerm12 ∘ cad_prop str_DiscreteQuantumNumbers_H_d418f09f ⊗ ⊗ burnsideTot24 ∘ cad_prop str_DiscreteQuantumNumbers_HQ_burnside_2t_total_24 ⊗ ⊗ chuJSqP ∘ cad_prop str_DiscreteQuantumNumbers_HQ_chu_J_squared_p ⊗ ⊗ chuJSqM ∘ cad_prop str_DiscreteQuantumNumbers_HQ_chu_J_squared_m ⊗ ⊗ chuJNorm ∘ cad_prop str_DiscreteQuantumNumbers_HQ_chu_J_preserves_norm ⊗ ⊗ chuJSymp ∘ cad_prop str_DiscreteQuantumNumbers_H_abca8595 ⊗ ⊗ u1Norm ∘ cad_prop str_DiscreteQuantumNumbers_H_3e58a0fb ⊗ ⊗ u1Symp ∘ cad_prop str_DiscreteQuantumNumbers_H_83c0be92 ⊗ ⊗ u1CommJP ∘ cad_prop str_DiscreteQuantumNumbers_HQ_u1_commutes_with_J_p ⊗ ⊗ u1CommJM ∘ cad_prop str_DiscreteQuantumNumbers_HQ_u1_commutes_with_J_m ⊗ ⊗ su3L2Norm ∘ cad_prop str_DiscreteQuantumNumbers_H_7683ecfa ⊗ ⊗ su3L2Symp ∘ cad_prop str_DiscreteQuantumNumbers_H_bf50222b ⊗ ⊗ su3L1Norm ∘ cad_prop str_DiscreteQuantumNumbers_H_d98adfdd ⊗ ⊗ su3L1Symp ∘ cad_prop str_DiscreteQuantumNumbers_H_a0a7dec4 ⊗ ⊗ su3L1CommJP ∘ cad_prop str_DiscreteQuantumNumbers_H_2a35019c ⊗ ⊗ su3L1CommJM ∘ cad_prop str_DiscreteQuantumNumbers_H_0c6213b2 ⊗ ⊗ dimO6 ∘ cad_prop str_DiscreteQuantumNumbers_HQ_lie_dim_o6_15 ⊗ ⊗ dimU3Split ∘ cad_prop str_DiscreteQuantumNumbers_HQ_lie_dim_u3_split_9 ⊗ ⊗ singleCommExact ∘ cad_prop str_DiscreteQuantumNumbers_H_ada28be7 ⊗ ⊗ singleCommNorm ∘ cad_prop str_DiscreteQuantumNumbers_H_434e6dc5 ⊗ ⊗ singleCommPos ∘ cad_prop str_DiscreteQuantumNumbers_H_fc6190b5 ⊗ ⊗ tensCommR0 ∘ cad_prop str_DiscreteQuantumNumbers_H_21872ce0 ⊗ ⊗ tensCommR1 ∘ cad_prop str_DiscreteQuantumNumbers_H_717d8566 ⊗ ⊗ tensCommR2 ∘ cad_prop str_DiscreteQuantumNumbers_H_8d593dad ⊗ ⊗ su2LeftTrans ∘ cad_prop str_DiscreteQuantumNumbers_H_77e3a9c2 ⊗ ⊗ su2RightDecoup ∘ cad_prop str_DiscreteQuantumNumbers_H_aa1851c4 ⊗ ⊗ conjFlipChiral ∘ cad_prop str_DiscreteQuantumNumbers_H_1729e983 ⊗ ⊗ cpRestores ∘ cad_prop str_DiscreteQuantumNumbers_H_c65eee26 ⊗ ⊗ protonElecNeut ∘ cad_prop str_DiscreteQuantumNumbers_H_8eae0950 ⊗ ⊗ neutronNeut ∘ cad_prop str_DiscreteQuantumNumbers_HQ_neutron_neutrality ⊗ ⊗ cube8 ∘ cad_prop str_DiscreteQuantumNumbers_HQ_chu_occupancy_cube_8 ⊗ ⊗ dual16 ∘ cad_prop str_DiscreteQuantumNumbers_HQ_chu_dual_fermions_16 ⊗ ⊗ weyl48 ∘ cad_prop str_DiscreteQuantumNumbers_HQ_three_gen_weyl_48 ⊗ ⊗ bosons12 ∘ cad_prop str_DiscreteQuantumNumbers_HQ_sm_gauge_bosons_12 ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant
-↑ act_color ⊗ ∘ ⊗ C ⊤ ∘ ⊗ W ⊤ ∘ ⊗ G ⊤ ∘ ∘ C C ∘ ⊗ C ⊗ W G ⊗ C ⊗ W G ∘ C ∘ W ∘ G ∘ fc ∘ s ⊗ ∘ fc ∘ fst s ∘ snd s
-↑ act_weak ⊗ ∘ ⊗ C ⊤ ∘ ⊗ W ⊤ ∘ ⊗ G ⊤ ∘ ∘ W W ∘ ⊗ C ⊗ W G ⊗ C ⊗ W G ∘ C ∘ W ∘ G ∘ fw ∘ s ⊗ ∘ fst s ⊗ ∘ fw ∘ fst ∘ snd s ∘ snd ∘ snd s
-↑ act_gen ⊗ ∘ ⊗ C ⊤ ∘ ⊗ W ⊤ ∘ ⊗ G ⊤ ∘ ∘ G G ∘ ⊗ C ⊗ W G ⊗ C ⊗ W G ∘ C ∘ W ∘ G ∘ fg ∘ s ⊗ ∘ fst s ⊗ ∘ fst ∘ snd s ∘ fg ∘ snd ∘ snd s
-↑ tensor_factor_commutation_required ⊗ ∘ ⊗ C ⊤ ∘ ⊗ W ⊤ ∘ ⊗ G ⊤ ∘ ⊗ fc ∘ C C ∘ ⊗ fw ∘ W W ∘ ⊗ fg ∘ G G ∘ ⊗ s ⊗ C ⊗ W G ⊗ ∘ Eq ⊗ ⊗ C ⊗ W G ⊗ ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg s ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc s ⊗ ∘ Eq ⊗ ⊗ C ⊗ W G ⊗ ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw s ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc s ⊗ ∘ Eq ⊗ ⊗ C ⊗ W G ⊗ ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg s ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw s ∘ cad_prop str_DiscreteQuantumNumbers_H_fc6190b5 ∘ C ∘ W ∘ G ∘ fc ∘ fw ∘ fg ∘ s ⊗ refl ⊗ refl ⊗ refl ∘ cad_wit str_DiscreteQuantumNumbers_H_fc6190b5
-↑ chu_neg_swap ⊗ ∘ ⊗ X ∘ NAlg u_0 ∘ ⊗ Y ∘ NAlg u_0 ∘ ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ X Y ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ Y X ∘ X ∘ Y ∘ sr ∘ sum_ind ⊗ ∘ _ ∘ Sum ⊗ ∘ ∘ NNeg u_0 Y ∘ ∘ NNeg u_0 X ⊗ sr ⊗ ∘ rx ∘ inr rx ∘ ry ∘ inl ry
-↑ chu_tensor_braid_fn_4 ∘ _ refl
-↑ chu_tensor_braid ⊗ ∘ ⊗ X ∘ NAlg u_0 ∘ ⊗ Y ∘ NAlg u_0 ∘ ∘ NHom u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ X Y ∘ ∘ NTensor u_0 ⊗ Y X ∘ X ∘ Y ⊗ ∘ pq ⊗ ∘ snd pq ∘ fst pq ⊗ ∘ sr ∘ chu_neg_swap ⊗ Y ⊗ X sr ∘ pq ∘ sr ∘ sum_ind ⊗ ∘ s0 ∘ Eq ⊗ ⊥ ⊤ ⊗ ∘ ∘ NClash u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ Y X ⊗ ⊗ ∘ snd pq ∘ fst pq s0 ∘ ∘ NClash u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ X Y ⊗ pq ∘ chu_neg_swap ⊗ Y ⊗ X s0 ⊗ sr ⊗ chu_tensor_braid_fn_4 chu_tensor_braid_fn_4
-↑ chu_tensor_factor_hom_fn_2 ∘ _ ∘ Sum ⊗ ∘ ∘ NNeg u_0 ColorChu ∘ ∘ NNeg u_0 GenChu
-↑ chu_tensor_factor_hom_rc_3 ∘ rc ∘ inl ∘ ∘ fst ∘ snd mc rc
-↑ chu_tensor_factor_hom_rg_4 ∘ rg ∘ inr ∘ ∘ fst ∘ snd mg rg
-↑ chu_tensor_factor_hom ⊗ ∘ ⊗ ColorChu ∘ NAlg u_0 ∘ ⊗ GenChu ∘ NAlg u_0 ∘ ∘ ∘ NHom u_0 ⊗ ColorChu ColorChu ∘ ∘ ∘ NHom u_0 ⊗ GenChu GenChu ∘ ∘ NHom u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ∘ ColorChu ∘ GenChu ∘ mc ∘ mg ⊗ ∘ cg ⊗ ∘ ∘ fst mc ∘ fst cg ∘ ∘ fst mg ∘ snd cg ⊗ ∘ sr ∘ sum_ind ⊗ chu_tensor_factor_hom_fn_2 ⊗ sr ⊗ chu_tensor_factor_hom_rc_3 chu_tensor_factor_hom_rg_4 ∘ cg ∘ sr ∘ sum_ind ⊗ ∘ s0 ∘ Eq ⊗ ⊥ ⊤ ⊗ ∘ ∘ NClash u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ ⊗ ∘ ∘ fst mc ∘ fst cg ∘ ∘ fst mg ∘ snd cg s0 ∘ ∘ NClash u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ cg ∘ sum_ind ⊗ chu_tensor_factor_hom_fn_2 ⊗ s0 ⊗ chu_tensor_factor_hom_rc_3 chu_tensor_factor_hom_rg_4 ⊗ sr ⊗ ∘ rc ∘ ∘ snd ∘ snd mc ⊗ ∘ fst cg rc ∘ rg ∘ ∘ snd ∘ snd mg ⊗ ∘ snd cg rg
-↑ chu_tensor_color_gen_separated ⊗ ∘ ⊗ ColorChu ∘ NAlg u_0 ∘ ⊗ GenChu ∘ NAlg u_0 ∘ ⊗ mc ∘ ∘ NHom u_0 ⊗ ColorChu ColorChu ∘ ⊗ mg ∘ ∘ NHom u_0 ⊗ GenChu GenChu ⊗ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ∘ ∘ NTensor u_0 ⊗ GenChu ColorChu ⊗ ∘ ⊗ r ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ∘ Eq ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ ∘ chu_neg_swap ⊗ GenChu ⊗ ColorChu ∘ chu_neg_swap ⊗ ColorChu ⊗ GenChu r r ∘ ⊗ c ∘ ∘ NPos u_0 ColorChu ∘ ⊗ g ∘ ∘ NPos u_0 GenChu ∘ ⊗ r ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊥ ⊤ ∘ ColorChu ∘ GenChu ∘ mc ∘ mg ⊗ ∘ chu_tensor_factor_hom ⊗ ColorChu ⊗ GenChu ⊗ mc mg ⊗ ∘ chu_tensor_braid ⊗ ColorChu GenChu ⊗ ∘ r ∘ sum_ind ⊗ ∘ s0 ∘ Eq ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ ∘ chu_neg_swap ⊗ GenChu ⊗ ColorChu ∘ chu_neg_swap ⊗ ColorChu ⊗ GenChu s0 s0 ⊗ r ⊗ chu_tensor_braid_fn_4 chu_tensor_braid_fn_4 ∘ c ∘ g ∘ r ∘ ∘ NClash u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ ∘ ∘ fst ∘ chu_tensor_factor_hom ⊗ ColorChu ⊗ GenChu ⊗ mc mg ⊗ c g r
-↑ sm_discrete_counts_nat_exact ⊗ ⊗ ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ three_nat sixteen_nat forty_eight ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ eight_nat ∘ add ⊗ three_nat one_nat twelve_nat ⊗ refl refl
-↑ OpenFrontier_DynamicTensorAssemblyFromFTN ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_ftn ∘ LT ⊗ eight_nat stage_id ⊗ ⊗ AssemblyCarrier ⊤ ⊗ ⊗ factor_count ∘ AssemblyCarrier Nat ⊗ ⊗ three_factors ∘ ⊗ a AssemblyCarrier ∘ Eq ⊗ Nat ⊗ ∘ factor_count a three_nat ⊗ ⊗ comm_anchor ∘ cad_prop str_DiscreteQuantumNumbers_H_fc6190b5 ⊗ ⊗ StrippedOneCopy ⊤ ⊗ falsify_one_copy ⊥ StrippedOneCopy
-↑ OpenFrontier_HiggsEWSB ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_ftn ∘ LT ⊗ eight_nat stage_id ⊗ ⊗ HiggsCarrier ⊤ ⊗ ⊗ vev_scale ∘ HiggsCarrier Nat ⊗ ⊗ vev_positive ∘ ⊗ h HiggsCarrier ∘ LT ⊗ zero ∘ vev_scale h ⊗ ⊗ chiral_anchor ∘ cad_prop str_DiscreteQuantumNumbers_H_77e3a9c2 ⊗ ⊗ StrippedNoEWSB ⊤ ⊗ falsify_no_ewsb ⊥ StrippedNoEWSB
-↑ OpenFrontier_FermionMassHierarchy_CKM ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_ftn ∘ LT ⊗ eight_nat stage_id ⊗ ⊗ YukawaCarrier ⊤ ⊗ ⊗ m_gen1 ∘ YukawaCarrier Nat ⊗ ⊗ m_gen2 ∘ YukawaCarrier Nat ⊗ ⊗ m_gen3 ∘ YukawaCarrier Nat ⊗ ⊗ strict_hierarchy ∘ ⊗ y YukawaCarrier ⊗ ∘ LT ⊗ ∘ m_gen1 y ∘ m_gen2 y ∘ LT ⊗ ∘ m_gen2 y ∘ m_gen3 y ⊗ ⊗ tree_cp_anchor ∘ cad_prop str_DiscreteQuantumNumbers_H_c65eee26 ⊗ ⊗ StrippedDegen ⊤ ⊗ falsify_degen ⊥ StrippedDegen
+↑ act_color ⊗ ∘ ⊗ C ⊤ ∘ ⊗ W ⊤ ∘ ⊗ G ⊤ ∘ ∘ C C ∘ ⊗ C ⊗ W G ⊗ C ⊗ W G ∘ C ∘ W ∘ G ∘ fc ∘ s ⊗ ∘ fc ∘ π₁ s ∘ π₂ s
+↑ act_weak ⊗ ∘ ⊗ C ⊤ ∘ ⊗ W ⊤ ∘ ⊗ G ⊤ ∘ ∘ W W ∘ ⊗ C ⊗ W G ⊗ C ⊗ W G ∘ C ∘ W ∘ G ∘ fw ∘ s ⊗ ∘ π₁ s ⊗ ∘ fw ∘ π₁ ∘ π₂ s ∘ π₂ ∘ π₂ s
+↑ act_gen ⊗ ∘ ⊗ C ⊤ ∘ ⊗ W ⊤ ∘ ⊗ G ⊤ ∘ ∘ G G ∘ ⊗ C ⊗ W G ⊗ C ⊗ W G ∘ C ∘ W ∘ G ∘ fg ∘ s ⊗ ∘ π₁ s ⊗ ∘ π₁ ∘ π₂ s ∘ fg ∘ π₂ ∘ π₂ s
+↑ tensor_factor_commutation_required ⊗ ∘ ⊗ C ⊤ ∘ ⊗ W ⊤ ∘ ⊗ G ⊤ ∘ ⊗ fc ∘ C C ∘ ⊗ fw ∘ W W ∘ ⊗ fg ∘ G G ∘ ⊗ s ⊗ C ⊗ W G ⊗ ∘ = ⊗ ⊗ C ⊗ W G ⊗ ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg s ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc s ⊗ ∘ = ⊗ ⊗ C ⊗ W G ⊗ ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw s ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc s ⊗ ∘ = ⊗ ⊗ C ⊗ W G ⊗ ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg s ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw s ∘ cad_prop str_DiscreteQuantumNumbers_H_fc6190b5 ∘ C ∘ W ∘ G ∘ fc ∘ fw ∘ fg ∘ s ⊗ ≡ ⊗ ≡ ⊗ ≡ ∘ cad_wit str_DiscreteQuantumNumbers_H_fc6190b5
+↑ chu_neg_swap ⊗ ∘ ⊗ X ∘ NAlg u_0 ∘ ⊗ Y ∘ NAlg u_0 ∘ ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ X Y ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ Y X ∘ X ∘ Y ∘ sr ∘ sum_ind ⊗ ∘ _ ∘ ⊕ ⊗ ∘ ∘ NNeg u_0 Y ∘ ∘ NNeg u_0 X ⊗ sr ⊗ ∘ rx ∘ ι₂ rx ∘ ry ∘ ι₁ ry
+↑ chu_tensor_braid_fn_4 ∘ _ ≡
+↑ chu_tensor_braid ⊗ ∘ ⊗ X ∘ NAlg u_0 ∘ ⊗ Y ∘ NAlg u_0 ∘ ∘ NHom u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ X Y ∘ ∘ NTensor u_0 ⊗ Y X ∘ X ∘ Y ⊗ ∘ pq ⊗ ∘ π₂ pq ∘ π₁ pq ⊗ ∘ sr ∘ chu_neg_swap ⊗ Y ⊗ X sr ∘ pq ∘ sr ∘ sum_ind ⊗ ∘ s0 ∘ = ⊗ ⊥ ⊤ ⊗ ∘ ∘ NClash u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ Y X ⊗ ⊗ ∘ π₂ pq ∘ π₁ pq s0 ∘ ∘ NClash u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ X Y ⊗ pq ∘ chu_neg_swap ⊗ Y ⊗ X s0 ⊗ sr ⊗ chu_tensor_braid_fn_4 chu_tensor_braid_fn_4
+↑ chu_tensor_factor_hom_fn_2 ∘ _ ∘ ⊕ ⊗ ∘ ∘ NNeg u_0 ColorChu ∘ ∘ NNeg u_0 GenChu
+↑ chu_tensor_factor_hom_rc_3 ∘ rc ∘ ι₁ ∘ ∘ π₁ ∘ π₂ mc rc
+↑ chu_tensor_factor_hom_rg_4 ∘ rg ∘ ι₂ ∘ ∘ π₁ ∘ π₂ mg rg
+↑ chu_tensor_factor_hom ⊗ ∘ ⊗ ColorChu ∘ NAlg u_0 ∘ ⊗ GenChu ∘ NAlg u_0 ∘ ∘ ∘ NHom u_0 ⊗ ColorChu ColorChu ∘ ∘ ∘ NHom u_0 ⊗ GenChu GenChu ∘ ∘ NHom u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ∘ ColorChu ∘ GenChu ∘ mc ∘ mg ⊗ ∘ cg ⊗ ∘ ∘ π₁ mc ∘ π₁ cg ∘ ∘ π₁ mg ∘ π₂ cg ⊗ ∘ sr ∘ sum_ind ⊗ chu_tensor_factor_hom_fn_2 ⊗ sr ⊗ chu_tensor_factor_hom_rc_3 chu_tensor_factor_hom_rg_4 ∘ cg ∘ sr ∘ sum_ind ⊗ ∘ s0 ∘ = ⊗ ⊥ ⊤ ⊗ ∘ ∘ NClash u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ ⊗ ∘ ∘ π₁ mc ∘ π₁ cg ∘ ∘ π₁ mg ∘ π₂ cg s0 ∘ ∘ NClash u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ cg ∘ sum_ind ⊗ chu_tensor_factor_hom_fn_2 ⊗ s0 ⊗ chu_tensor_factor_hom_rc_3 chu_tensor_factor_hom_rg_4 ⊗ sr ⊗ ∘ rc ∘ ∘ π₂ ∘ π₂ mc ⊗ ∘ π₁ cg rc ∘ rg ∘ ∘ π₂ ∘ π₂ mg ⊗ ∘ π₂ cg rg
+↑ chu_tensor_color_gen_separated ⊗ ∘ ⊗ ColorChu ∘ NAlg u_0 ∘ ⊗ GenChu ∘ NAlg u_0 ∘ ⊗ mc ∘ ∘ NHom u_0 ⊗ ColorChu ColorChu ∘ ⊗ mg ∘ ∘ NHom u_0 ⊗ GenChu GenChu ⊗ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ∘ ∘ NTensor u_0 ⊗ GenChu ColorChu ⊗ ∘ ⊗ r ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ∘ = ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ ∘ chu_neg_swap ⊗ GenChu ⊗ ColorChu ∘ chu_neg_swap ⊗ ColorChu ⊗ GenChu r r ∘ ⊗ c ∘ ∘ NPos u_0 ColorChu ∘ ⊗ g ∘ ∘ NPos u_0 GenChu ∘ ⊗ r ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊥ ⊤ ∘ ColorChu ∘ GenChu ∘ mc ∘ mg ⊗ ∘ chu_tensor_factor_hom ⊗ ColorChu ⊗ GenChu ⊗ mc mg ⊗ ∘ chu_tensor_braid ⊗ ColorChu GenChu ⊗ ∘ r ∘ sum_ind ⊗ ∘ s0 ∘ = ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ ∘ chu_neg_swap ⊗ GenChu ⊗ ColorChu ∘ chu_neg_swap ⊗ ColorChu ⊗ GenChu s0 s0 ⊗ r ⊗ chu_tensor_braid_fn_4 chu_tensor_braid_fn_4 ∘ c ∘ g ∘ r ∘ ∘ NClash u_0 ⊗ ∘ ∘ NTensor u_0 ⊗ ColorChu GenChu ⊗ ∘ ∘ π₁ ∘ chu_tensor_factor_hom ⊗ ColorChu ⊗ GenChu ⊗ mc mg ⊗ c g r
+↑ sm_discrete_counts_nat_exact ⊗ ⊗ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ 3 sixteen_nat forty_eight ∘ = ⊗ ℕ ⊗ ∘ + ⊗ 8 ∘ + ⊗ 3 1 twelve_nat ⊗ ≡ ≡
+↑ OpenFrontier_DynamicTensorAssemblyFromFTN ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_ftn ∘ < ⊗ 8 stage_id ⊗ ⊗ AssemblyCarrier ⊤ ⊗ ⊗ factor_count ∘ AssemblyCarrier ℕ ⊗ ⊗ three_factors ∘ ⊗ a AssemblyCarrier ∘ = ⊗ ℕ ⊗ ∘ factor_count a 3 ⊗ ⊗ comm_anchor ∘ cad_prop str_DiscreteQuantumNumbers_H_fc6190b5 ⊗ ⊗ StrippedOneCopy ⊤ ⊗ falsify_one_copy ⊥ StrippedOneCopy
+↑ OpenFrontier_HiggsEWSB ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_ftn ∘ < ⊗ 8 stage_id ⊗ ⊗ HiggsCarrier ⊤ ⊗ ⊗ vev_scale ∘ HiggsCarrier ℕ ⊗ ⊗ vev_positive ∘ ⊗ h HiggsCarrier ∘ < ⊗ 0 ∘ vev_scale h ⊗ ⊗ chiral_anchor ∘ cad_prop str_DiscreteQuantumNumbers_H_77e3a9c2 ⊗ ⊗ StrippedNoEWSB ⊤ ⊗ falsify_no_ewsb ⊥ StrippedNoEWSB
+↑ OpenFrontier_FermionMassHierarchy_CKM ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_ftn ∘ < ⊗ 8 stage_id ⊗ ⊗ YukawaCarrier ⊤ ⊗ ⊗ m_gen1 ∘ YukawaCarrier ℕ ⊗ ⊗ m_gen2 ∘ YukawaCarrier ℕ ⊗ ⊗ m_gen3 ∘ YukawaCarrier ℕ ⊗ ⊗ strict_hierarchy ∘ ⊗ y YukawaCarrier ⊗ ∘ < ⊗ ∘ m_gen1 y ∘ m_gen2 y ∘ < ⊗ ∘ m_gen2 y ∘ m_gen3 y ⊗ ⊗ tree_cp_anchor ∘ cad_prop str_DiscreteQuantumNumbers_H_c65eee26 ⊗ ⊗ StrippedDegen ⊤ ⊗ falsify_degen ⊥ StrippedDegen
 ↑ DiscreteQN_Open_Frontiers ⊗ ∘ U 2 ⊗ ⊗ dynamic_tensor_assembly OpenFrontier_DynamicTensorAssemblyFromFTN ⊗ ⊗ higgs_ewsb OpenFrontier_HiggsEWSB ⊗ fermion_mass_ckm OpenFrontier_FermionMassHierarchy_CKM
-↑ discrete_quantum_numbers_theorem ⊗ ⊗ DiscreteQN_Certificates ⊗ ∘ ⊗ C ⊤ ∘ ⊗ W ⊤ ∘ ⊗ G ⊤ ∘ ⊗ fc ∘ C C ∘ ⊗ fw ∘ W W ∘ ⊗ fg ∘ G G ∘ ⊗ s ⊗ C ⊗ W G ⊗ ∘ Eq ⊗ ⊗ C ⊗ W G ⊗ ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg s ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc s ⊗ ∘ Eq ⊗ ⊗ C ⊗ W G ⊗ ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw s ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc s ⊗ ∘ Eq ⊗ ⊗ C ⊗ W G ⊗ ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg s ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw s ∘ cad_prop str_DiscreteQuantumNumbers_H_fc6190b5 ⊗ ⊗ ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ three_nat sixteen_nat forty_eight ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ eight_nat ∘ add ⊗ three_nat one_nat twelve_nat ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ DiscreteQN_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ cantorEscape ∘ cad_wit str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_wit str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ omUnit ∘ cad_wit str_DiscreteQuantumNumbers_HQ_hurwitz_om_unit_norm ⊗ ⊗ omCubed ∘ cad_wit str_DiscreteQuantumNumbers_HQ_hurwitz_om_cubed_one ⊗ ⊗ omCycleIK ∘ cad_wit str_DiscreteQuantumNumbers_HQ_hurwitz_om_cycle_ik ⊗ ⊗ omCycleKJ ∘ cad_wit str_DiscreteQuantumNumbers_HQ_hurwitz_om_cycle_kj ⊗ ⊗ omCycleJI ∘ cad_wit str_DiscreteQuantumNumbers_HQ_hurwitz_om_cycle_ji ⊗ ⊗ omInvCubed ∘ cad_wit str_DiscreteQuantumNumbers_H_4cfa6348 ⊗ ⊗ omInvCycleIJ ∘ cad_wit str_DiscreteQuantumNumbers_H_66509fa7 ⊗ ⊗ omInvCycleJK ∘ cad_wit str_DiscreteQuantumNumbers_H_376ae9de ⊗ ⊗ omInvCycleKI ∘ cad_wit str_DiscreteQuantumNumbers_H_d6d621a6 ⊗ ⊗ burnsideBos12 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_burnside_2t_bosonic_12 ⊗ ⊗ burnsideFerm12 ∘ cad_wit str_DiscreteQuantumNumbers_H_d418f09f ⊗ ⊗ burnsideTot24 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_burnside_2t_total_24 ⊗ ⊗ chuJSqP ∘ cad_wit str_DiscreteQuantumNumbers_HQ_chu_J_squared_p ⊗ ⊗ chuJSqM ∘ cad_wit str_DiscreteQuantumNumbers_HQ_chu_J_squared_m ⊗ ⊗ chuJNorm ∘ cad_wit str_DiscreteQuantumNumbers_HQ_chu_J_preserves_norm ⊗ ⊗ chuJSymp ∘ cad_wit str_DiscreteQuantumNumbers_H_abca8595 ⊗ ⊗ u1Norm ∘ cad_wit str_DiscreteQuantumNumbers_H_3e58a0fb ⊗ ⊗ u1Symp ∘ cad_wit str_DiscreteQuantumNumbers_H_83c0be92 ⊗ ⊗ u1CommJP ∘ cad_wit str_DiscreteQuantumNumbers_HQ_u1_commutes_with_J_p ⊗ ⊗ u1CommJM ∘ cad_wit str_DiscreteQuantumNumbers_HQ_u1_commutes_with_J_m ⊗ ⊗ su3L2Norm ∘ cad_wit str_DiscreteQuantumNumbers_H_7683ecfa ⊗ ⊗ su3L2Symp ∘ cad_wit str_DiscreteQuantumNumbers_H_bf50222b ⊗ ⊗ su3L1Norm ∘ cad_wit str_DiscreteQuantumNumbers_H_d98adfdd ⊗ ⊗ su3L1Symp ∘ cad_wit str_DiscreteQuantumNumbers_H_a0a7dec4 ⊗ ⊗ su3L1CommJP ∘ cad_wit str_DiscreteQuantumNumbers_H_2a35019c ⊗ ⊗ su3L1CommJM ∘ cad_wit str_DiscreteQuantumNumbers_H_0c6213b2 ⊗ ⊗ dimO6 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_lie_dim_o6_15 ⊗ ⊗ dimU3Split ∘ cad_wit str_DiscreteQuantumNumbers_HQ_lie_dim_u3_split_9 ⊗ ⊗ singleCommExact ∘ cad_wit str_DiscreteQuantumNumbers_H_ada28be7 ⊗ ⊗ singleCommNorm ∘ cad_wit str_DiscreteQuantumNumbers_H_434e6dc5 ⊗ ⊗ singleCommPos ∘ cad_wit str_DiscreteQuantumNumbers_H_fc6190b5 ⊗ ⊗ tensCommR0 ∘ cad_wit str_DiscreteQuantumNumbers_H_21872ce0 ⊗ ⊗ tensCommR1 ∘ cad_wit str_DiscreteQuantumNumbers_H_717d8566 ⊗ ⊗ tensCommR2 ∘ cad_wit str_DiscreteQuantumNumbers_H_8d593dad ⊗ ⊗ su2LeftTrans ∘ cad_wit str_DiscreteQuantumNumbers_H_77e3a9c2 ⊗ ⊗ su2RightDecoup ∘ cad_wit str_DiscreteQuantumNumbers_H_aa1851c4 ⊗ ⊗ conjFlipChiral ∘ cad_wit str_DiscreteQuantumNumbers_H_1729e983 ⊗ ⊗ cpRestores ∘ cad_wit str_DiscreteQuantumNumbers_H_c65eee26 ⊗ ⊗ protonElecNeut ∘ cad_wit str_DiscreteQuantumNumbers_H_8eae0950 ⊗ ⊗ neutronNeut ∘ cad_wit str_DiscreteQuantumNumbers_HQ_neutron_neutrality ⊗ ⊗ cube8 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_chu_occupancy_cube_8 ⊗ ⊗ dual16 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_chu_dual_fermions_16 ⊗ ⊗ weyl48 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_three_gen_weyl_48 ⊗ ⊗ bosons12 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_sm_gauge_bosons_12 ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ tensor_factor_commutation_required ⊗ sm_discrete_counts_nat_exact strict_stage_irreflexive
-↑ forged_color_gen_single_copy_commute_blocked ⊥ ⊗ ∘ ⊗ A ⊤ ∘ ⊗ w ∘ A A ∘ ⊗ t3 ∘ A A ∘ ⊗ x A ∘ Eq ⊗ A ⊗ ∘ w ∘ t3 x ∘ t3 ∘ w x ∘ A ∘ w ∘ t3 ∘ x refl
+↑ discrete_quantum_numbers_theorem ⊗ ⊗ DiscreteQN_Certificates ⊗ ∘ ⊗ C ⊤ ∘ ⊗ W ⊤ ∘ ⊗ G ⊤ ∘ ⊗ fc ∘ C C ∘ ⊗ fw ∘ W W ∘ ⊗ fg ∘ G G ∘ ⊗ s ⊗ C ⊗ W G ⊗ ∘ = ⊗ ⊗ C ⊗ W G ⊗ ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg s ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc s ⊗ ∘ = ⊗ ⊗ C ⊗ W G ⊗ ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw s ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw ∘ act_color ⊗ C ⊗ W ⊗ G ⊗ fc s ⊗ ∘ = ⊗ ⊗ C ⊗ W G ⊗ ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg s ∘ act_gen ⊗ C ⊗ W ⊗ G ⊗ fg ∘ act_weak ⊗ C ⊗ W ⊗ G ⊗ fw s ∘ cad_prop str_DiscreteQuantumNumbers_H_fc6190b5 ⊗ ⊗ ∘ = ⊗ ℕ ⊗ ∘ * ⊗ 3 sixteen_nat forty_eight ∘ = ⊗ ℕ ⊗ ∘ + ⊗ 8 ∘ + ⊗ 3 1 twelve_nat ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ DiscreteQN_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ cantorEscape ∘ cad_wit str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_wit str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ omUnit ∘ cad_wit str_DiscreteQuantumNumbers_HQ_hurwitz_om_unit_norm ⊗ ⊗ omCubed ∘ cad_wit str_DiscreteQuantumNumbers_HQ_hurwitz_om_cubed_one ⊗ ⊗ omCycleIK ∘ cad_wit str_DiscreteQuantumNumbers_HQ_hurwitz_om_cycle_ik ⊗ ⊗ omCycleKJ ∘ cad_wit str_DiscreteQuantumNumbers_HQ_hurwitz_om_cycle_kj ⊗ ⊗ omCycleJI ∘ cad_wit str_DiscreteQuantumNumbers_HQ_hurwitz_om_cycle_ji ⊗ ⊗ omInvCubed ∘ cad_wit str_DiscreteQuantumNumbers_H_4cfa6348 ⊗ ⊗ omInvCycleIJ ∘ cad_wit str_DiscreteQuantumNumbers_H_66509fa7 ⊗ ⊗ omInvCycleJK ∘ cad_wit str_DiscreteQuantumNumbers_H_376ae9de ⊗ ⊗ omInvCycleKI ∘ cad_wit str_DiscreteQuantumNumbers_H_d6d621a6 ⊗ ⊗ burnsideBos12 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_burnside_2t_bosonic_12 ⊗ ⊗ burnsideFerm12 ∘ cad_wit str_DiscreteQuantumNumbers_H_d418f09f ⊗ ⊗ burnsideTot24 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_burnside_2t_total_24 ⊗ ⊗ chuJSqP ∘ cad_wit str_DiscreteQuantumNumbers_HQ_chu_J_squared_p ⊗ ⊗ chuJSqM ∘ cad_wit str_DiscreteQuantumNumbers_HQ_chu_J_squared_m ⊗ ⊗ chuJNorm ∘ cad_wit str_DiscreteQuantumNumbers_HQ_chu_J_preserves_norm ⊗ ⊗ chuJSymp ∘ cad_wit str_DiscreteQuantumNumbers_H_abca8595 ⊗ ⊗ u1Norm ∘ cad_wit str_DiscreteQuantumNumbers_H_3e58a0fb ⊗ ⊗ u1Symp ∘ cad_wit str_DiscreteQuantumNumbers_H_83c0be92 ⊗ ⊗ u1CommJP ∘ cad_wit str_DiscreteQuantumNumbers_HQ_u1_commutes_with_J_p ⊗ ⊗ u1CommJM ∘ cad_wit str_DiscreteQuantumNumbers_HQ_u1_commutes_with_J_m ⊗ ⊗ su3L2Norm ∘ cad_wit str_DiscreteQuantumNumbers_H_7683ecfa ⊗ ⊗ su3L2Symp ∘ cad_wit str_DiscreteQuantumNumbers_H_bf50222b ⊗ ⊗ su3L1Norm ∘ cad_wit str_DiscreteQuantumNumbers_H_d98adfdd ⊗ ⊗ su3L1Symp ∘ cad_wit str_DiscreteQuantumNumbers_H_a0a7dec4 ⊗ ⊗ su3L1CommJP ∘ cad_wit str_DiscreteQuantumNumbers_H_2a35019c ⊗ ⊗ su3L1CommJM ∘ cad_wit str_DiscreteQuantumNumbers_H_0c6213b2 ⊗ ⊗ dimO6 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_lie_dim_o6_15 ⊗ ⊗ dimU3Split ∘ cad_wit str_DiscreteQuantumNumbers_HQ_lie_dim_u3_split_9 ⊗ ⊗ singleCommExact ∘ cad_wit str_DiscreteQuantumNumbers_H_ada28be7 ⊗ ⊗ singleCommNorm ∘ cad_wit str_DiscreteQuantumNumbers_H_434e6dc5 ⊗ ⊗ singleCommPos ∘ cad_wit str_DiscreteQuantumNumbers_H_fc6190b5 ⊗ ⊗ tensCommR0 ∘ cad_wit str_DiscreteQuantumNumbers_H_21872ce0 ⊗ ⊗ tensCommR1 ∘ cad_wit str_DiscreteQuantumNumbers_H_717d8566 ⊗ ⊗ tensCommR2 ∘ cad_wit str_DiscreteQuantumNumbers_H_8d593dad ⊗ ⊗ su2LeftTrans ∘ cad_wit str_DiscreteQuantumNumbers_H_77e3a9c2 ⊗ ⊗ su2RightDecoup ∘ cad_wit str_DiscreteQuantumNumbers_H_aa1851c4 ⊗ ⊗ conjFlipChiral ∘ cad_wit str_DiscreteQuantumNumbers_H_1729e983 ⊗ ⊗ cpRestores ∘ cad_wit str_DiscreteQuantumNumbers_H_c65eee26 ⊗ ⊗ protonElecNeut ∘ cad_wit str_DiscreteQuantumNumbers_H_8eae0950 ⊗ ⊗ neutronNeut ∘ cad_wit str_DiscreteQuantumNumbers_HQ_neutron_neutrality ⊗ ⊗ cube8 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_chu_occupancy_cube_8 ⊗ ⊗ dual16 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_chu_dual_fermions_16 ⊗ ⊗ weyl48 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_three_gen_weyl_48 ⊗ ⊗ bosons12 ∘ cad_wit str_DiscreteQuantumNumbers_HQ_sm_gauge_bosons_12 ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ tensor_factor_commutation_required ⊗ sm_discrete_counts_nat_exact strict_stage_irreflexive
+↑ forged_color_gen_single_copy_commute_blocked ⊥ ⊗ ∘ ⊗ A ⊤ ∘ ⊗ w ∘ A A ∘ ⊗ t3 ∘ A A ∘ ⊗ x A ∘ = ⊗ A ⊗ ∘ w ∘ t3 x ∘ t3 ∘ w x ∘ A ∘ w ∘ t3 ∘ x ≡
 ↑ dqn_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
 ↑ dqn_lob_stage12_blocked ⊥ ∘ discrete_quantum_numbers_theorem DiscreteQuantumNumbers_From_FTN
-↑ DiscreteQuantumNumbers_From_FTN ▸ ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_unit_const ⊗ ref_hq_compass ⊗ ref_hq_s4 ⊗ ref_6prim_irred ⊗ ref_4pillar ⊗ ref_v2_thm ⊗ ref_cantor ⊗ ref_stage_irref ⊗ ref_closure ⊗ ref_om_unit ⊗ ref_om_cubed ⊗ ref_om_ik ⊗ ref_om_kj ⊗ ref_om_ji ⊗ ref_om_inv_cubed ⊗ ref_om_inv_ij ⊗ ref_om_inv_jk ⊗ ref_om_inv_ki ⊗ ref_burn_bos ⊗ ref_burn_ferm ⊗ ref_burn_tot ⊗ ref_J_sq_p ⊗ ref_J_sq_m ⊗ ref_J_norm ⊗ ref_J_symp ⊗ ref_u1_norm ⊗ ref_u1_symp ⊗ ref_u1_J_p ⊗ ref_u1_J_m ⊗ ref_l2_norm ⊗ ref_l2_symp ⊗ ref_l1_norm ⊗ ref_l1_symp ⊗ ref_l1_J_p ⊗ ref_l1_J_m ⊗ ref_dim_o6 ⊗ ref_dim_u3 ⊗ ref_comm_eq ⊗ ref_comm_norm ⊗ ref_comm_pos ⊗ ref_tens_r0 ⊗ ref_tens_r1 ⊗ ref_tens_r2 ⊗ ref_su2_L ⊗ ref_su2_R ⊗ ref_conj_flip ⊗ ref_cp_rest ⊗ ref_pe_neut ⊗ ref_n_neut ⊗ ref_cube_8 ⊗ ref_dual_16 ⊗ ref_weyl_48 ⊗ ref_bosons_12 ⊗ three_nat ⊗ eight_nat ⊗ twelve_nat ⊗ sixteen_nat ⊗ forty_eight ⊗ DiscreteQN_Certificates ⊗ act_color ⊗ act_weak ⊗ act_gen ⊗ tensor_factor_commutation_required ⊗ chu_neg_swap ⊗ chu_tensor_braid_fn_4 ⊗ chu_tensor_braid ⊗ chu_tensor_factor_hom_fn_2 ⊗ chu_tensor_factor_hom_rc_3 ⊗ chu_tensor_factor_hom_rg_4 ⊗ chu_tensor_factor_hom ⊗ chu_tensor_color_gen_separated ⊗ sm_discrete_counts_nat_exact ⊗ OpenFrontier_DynamicTensorAssemblyFromFTN ⊗ OpenFrontier_HiggsEWSB ⊗ OpenFrontier_FermionMassHierarchy_CKM ⊗ DiscreteQN_Open_Frontiers ⊗ discrete_quantum_numbers_theorem ⊗ forged_color_gen_single_copy_commute_blocked ⊗ dqn_girard_blocked dqn_lob_stage12_blocked
+↑ DiscreteQuantumNumbers_From_FTN ▸ ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_unit_const ⊗ ref_hq_compass ⊗ ref_hq_s4 ⊗ ref_6prim_irred ⊗ ref_4pillar ⊗ ref_v2_thm ⊗ ref_cantor ⊗ ref_stage_irref ⊗ ref_closure ⊗ ref_om_unit ⊗ ref_om_cubed ⊗ ref_om_ik ⊗ ref_om_kj ⊗ ref_om_ji ⊗ ref_om_inv_cubed ⊗ ref_om_inv_ij ⊗ ref_om_inv_jk ⊗ ref_om_inv_ki ⊗ ref_burn_bos ⊗ ref_burn_ferm ⊗ ref_burn_tot ⊗ ref_J_sq_p ⊗ ref_J_sq_m ⊗ ref_J_norm ⊗ ref_J_symp ⊗ ref_u1_norm ⊗ ref_u1_symp ⊗ ref_u1_J_p ⊗ ref_u1_J_m ⊗ ref_l2_norm ⊗ ref_l2_symp ⊗ ref_l1_norm ⊗ ref_l1_symp ⊗ ref_l1_J_p ⊗ ref_l1_J_m ⊗ ref_dim_o6 ⊗ ref_dim_u3 ⊗ ref_comm_eq ⊗ ref_comm_norm ⊗ ref_comm_pos ⊗ ref_tens_r0 ⊗ ref_tens_r1 ⊗ ref_tens_r2 ⊗ ref_su2_L ⊗ ref_su2_R ⊗ ref_conj_flip ⊗ ref_cp_rest ⊗ ref_pe_neut ⊗ ref_n_neut ⊗ ref_cube_8 ⊗ ref_dual_16 ⊗ ref_weyl_48 ⊗ ref_bosons_12 ⊗ 3 ⊗ 8 ⊗ twelve_nat ⊗ sixteen_nat ⊗ forty_eight ⊗ DiscreteQN_Certificates ⊗ act_color ⊗ act_weak ⊗ act_gen ⊗ tensor_factor_commutation_required ⊗ chu_neg_swap ⊗ chu_tensor_braid_fn_4 ⊗ chu_tensor_braid ⊗ chu_tensor_factor_hom_fn_2 ⊗ chu_tensor_factor_hom_rc_3 ⊗ chu_tensor_factor_hom_rg_4 ⊗ chu_tensor_factor_hom ⊗ chu_tensor_color_gen_separated ⊗ sm_discrete_counts_nat_exact ⊗ OpenFrontier_DynamicTensorAssemblyFromFTN ⊗ OpenFrontier_HiggsEWSB ⊗ OpenFrontier_FermionMassHierarchy_CKM ⊗ DiscreteQN_Open_Frontiers ⊗ discrete_quantum_numbers_theorem ⊗ forged_color_gen_single_copy_commute_blocked ⊗ dqn_girard_blocked dqn_lob_stage12_blocked

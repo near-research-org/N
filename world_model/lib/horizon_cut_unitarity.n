@@ -49,39 +49,39 @@
 ↑ qh ℋ
 ↑ qew ℋ
 ↑ qep ℋ
-↑ t_ev ∘ pow ⊗ ∘ re qt1 2
-↑ r_cut ∘ pow ⊗ ∘ re qt2 2
-↑ t_tot ∘ add ⊗ t_ev r_cut
-↑ d_post ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qd 2
-↑ t_post ∘ add ⊗ r_cut d_post
-↑ page_turnover_am_gm_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ t_tot 2 ∘ mul ⊗ ∘ mul ⊗ 4 t_ev r_cut ∘ pow ⊗ ∘ sub ⊗ t_ev r_cut 2
-↑ page_turnover_am_gm_sos ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ t_tot 2 ∘ mul ⊗ ∘ mul ⊗ 4 t_ev r_cut 0
-↑ page_peak_equality_at_half ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ add ⊗ r_cut r_cut 2 ∘ mul ⊗ ∘ mul ⊗ 4 r_cut r_cut 0
-↑ page_boundary_start_zero ∘ eq ⊗ ∘ mul ⊗ 0 t_tot 0
-↑ page_boundary_end_zero ∘ eq ⊗ ∘ sub ⊗ t_tot t_tot 0
-↑ page_hawking_recovery_gap_exact ∘ eq ⊗ ∘ sub ⊗ t_post r_cut d_post
-↑ page_hawking_recovery_gap_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ t_post r_cut 1 0
-↑ hawking_thermal_violates_unitarity_post_page ⊥ ∘ ge ⊗ ∘ sub ⊗ r_cut t_post 0
-↑ n_h ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qn 2
-↑ dn_h ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qdn 2
-↑ n_h_next ∘ add ⊗ n_h dn_h
-↑ c_pi ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qp 2
-↑ lam_diff_cleared ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 c_pi n_h_next ∘ mul ⊗ ∘ mul ⊗ 3 c_pi n_h
-↑ horizon_reciprocal_scaling_exact ∘ eq ⊗ ∘ mul ⊗ n_h ∘ mul ⊗ 3 c_pi ∘ mul ⊗ ∘ mul ⊗ 3 c_pi n_h
-↑ horizon_thawing_de_drop_exact ∘ eq ⊗ lam_diff_cleared ∘ mul ⊗ ∘ mul ⊗ 3 c_pi dn_h
-↑ horizon_thawing_de_strict_sos ∘ ge ⊗ ∘ sub ⊗ lam_diff_cleared 3 0
-↑ expanding_horizon_cannot_keep_static_lambda ⊥ ∘ ge ⊗ ∘ neg lam_diff_cleared 0
-↑ h_hub ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qh 2
-↑ eps_w ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qew 2
-↑ eps_p ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qep 2
-↑ dnh_static ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 ∘ add ⊗ 1 ∘ neg 1 h_hub n_h
-↑ dnh_thawing ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 ∘ add ⊗ 1 ∘ add ⊗ ∘ neg 1 eps_w h_hub n_h
-↑ dnh_phantom ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 ∘ add ⊗ 1 ∘ sub ⊗ ∘ neg 1 eps_p h_hub n_h
-↑ gsl_static_w_neg1_zero ∘ eq ⊗ dnh_static 0
-↑ gsl_thawing_growth_exact ∘ eq ⊗ dnh_thawing ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 eps_w h_hub n_h
-↑ gsl_thawing_growth_strict_sos ∘ ge ⊗ ∘ sub ⊗ dnh_thawing 3 0
-↑ gsl_phantom_shrink_exact ∘ eq ⊗ dnh_phantom ∘ neg ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 eps_p h_hub n_h
-↑ phantom_dark_energy_violates_gsl ⊥ ∘ ge ⊗ dnh_phantom 0
+↑ t_ev ∘ ^ ⊗ ∘ ℜ qt1 2
+↑ r_cut ∘ ^ ⊗ ∘ ℜ qt2 2
+↑ t_tot ∘ + ⊗ t_ev r_cut
+↑ d_post ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qd 2
+↑ t_post ∘ + ⊗ r_cut d_post
+↑ page_turnover_am_gm_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ t_tot 2 ∘ * ⊗ ∘ * ⊗ 4 t_ev r_cut ∘ ^ ⊗ ∘ - ⊗ t_ev r_cut 2
+↑ page_turnover_am_gm_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ t_tot 2 ∘ * ⊗ ∘ * ⊗ 4 t_ev r_cut 0
+↑ page_peak_equality_at_half ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ r_cut r_cut 2 ∘ * ⊗ ∘ * ⊗ 4 r_cut r_cut 0
+↑ page_boundary_start_zero ∘ = ⊗ ∘ * ⊗ 0 t_tot 0
+↑ page_boundary_end_zero ∘ = ⊗ ∘ - ⊗ t_tot t_tot 0
+↑ page_hawking_recovery_gap_exact ∘ = ⊗ ∘ - ⊗ t_post r_cut d_post
+↑ page_hawking_recovery_gap_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ t_post r_cut 1 0
+↑ hawking_thermal_violates_unitarity_post_page ⊥ ∘ ≥ ⊗ ∘ - ⊗ r_cut t_post 0
+↑ n_h ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qn 2
+↑ dn_h ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qdn 2
+↑ n_h_next ∘ + ⊗ n_h dn_h
+↑ c_pi ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qp 2
+↑ lam_diff_cleared ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ 3 c_pi n_h_next ∘ * ⊗ ∘ * ⊗ 3 c_pi n_h
+↑ horizon_reciprocal_scaling_exact ∘ = ⊗ ∘ * ⊗ n_h ∘ * ⊗ 3 c_pi ∘ * ⊗ ∘ * ⊗ 3 c_pi n_h
+↑ horizon_thawing_de_drop_exact ∘ = ⊗ lam_diff_cleared ∘ * ⊗ ∘ * ⊗ 3 c_pi dn_h
+↑ horizon_thawing_de_strict_sos ∘ ≥ ⊗ ∘ - ⊗ lam_diff_cleared 3 0
+↑ expanding_horizon_cannot_keep_static_lambda ⊥ ∘ ≥ ⊗ ∘ − lam_diff_cleared 0
+↑ h_hub ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qh 2
+↑ eps_w ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qew 2
+↑ eps_p ∘ + ⊗ 1 ∘ ^ ⊗ ∘ ℜ qep 2
+↑ dnh_static ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ 3 ∘ + ⊗ 1 ∘ − 1 h_hub n_h
+↑ dnh_thawing ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ 3 ∘ + ⊗ 1 ∘ + ⊗ ∘ − 1 eps_w h_hub n_h
+↑ dnh_phantom ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ 3 ∘ + ⊗ 1 ∘ - ⊗ ∘ − 1 eps_p h_hub n_h
+↑ gsl_static_w_neg1_zero ∘ = ⊗ dnh_static 0
+↑ gsl_thawing_growth_exact ∘ = ⊗ dnh_thawing ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ 3 eps_w h_hub n_h
+↑ gsl_thawing_growth_strict_sos ∘ ≥ ⊗ ∘ - ⊗ dnh_thawing 3 0
+↑ gsl_phantom_shrink_exact ∘ = ⊗ dnh_phantom ∘ − ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ 3 eps_p h_hub n_h
+↑ phantom_dark_energy_violates_gsl ⊥ ∘ ≥ ⊗ dnh_phantom 0
 ↑ Horizon_Cut_Unitarity_HQ ▸ ⊗ toe_env ⊗ ftn_24cell ⊗ qt1 ⊗ qt2 ⊗ qd ⊗ qn ⊗ qdn ⊗ qp ⊗ qh ⊗ qew ⊗ qep ⊗ t_ev ⊗ r_cut ⊗ t_tot ⊗ d_post ⊗ t_post ⊗ page_turnover_am_gm_exact ⊗ page_turnover_am_gm_sos ⊗ page_peak_equality_at_half ⊗ page_boundary_start_zero ⊗ page_boundary_end_zero ⊗ page_hawking_recovery_gap_exact ⊗ page_hawking_recovery_gap_sos ⊗ hawking_thermal_violates_unitarity_post_page ⊗ n_h ⊗ dn_h ⊗ n_h_next ⊗ c_pi ⊗ lam_diff_cleared ⊗ horizon_reciprocal_scaling_exact ⊗ horizon_thawing_de_drop_exact ⊗ horizon_thawing_de_strict_sos ⊗ expanding_horizon_cannot_keep_static_lambda ⊗ h_hub ⊗ eps_w ⊗ eps_p ⊗ dnh_static ⊗ dnh_thawing ⊗ dnh_phantom ⊗ gsl_static_w_neg1_zero ⊗ gsl_thawing_growth_exact ⊗ gsl_thawing_growth_strict_sos ⊗ gsl_phantom_shrink_exact phantom_dark_energy_violates_gsl
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ ftn_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
@@ -89,11 +89,11 @@
 ↑ b ℋ
 ↑ c ℋ
 ↑ d ℋ
-↑ s3_ijk ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ i j k ∘ mul ⊗ ∘ mul ⊗ i k j ∘ mul ⊗ ∘ mul ⊗ j k i ∘ mul ⊗ ∘ mul ⊗ j i k ∘ mul ⊗ ∘ mul ⊗ k i j ∘ mul ⊗ ∘ mul ⊗ k j i
-↑ s4_abcd ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a b c d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a b d c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a c b d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a c d b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a d b c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a d c b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b a c d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b a d c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b c a d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b c d a ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b d a c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b d c a ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c a b d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c a d b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c b a d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c b d a ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c d a b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c d b a ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d a b c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d a c b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d b a c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d b c a ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d c a b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d c b a
-↑ rank2_commutator_zero_scalar ∘ eq ⊗ ∘ re ∘ sub ⊗ ∘ mul ⊗ i j ∘ mul ⊗ j i 0
-↑ rank3_s3_ijk_scalar_singlet ∘ eq ⊗ s3_ijk ∘ quat ⊗ ∘ neg 6 ⊗ 0 ⊗ 0 0
-↑ rank4_s4_vanishes_on_hq ∘ eq ⊗ s4_abcd ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ s3_ijk ∘ - ⊗ ∘ + ⊗ ∘ - ⊗ ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ i j k ∘ * ⊗ ∘ * ⊗ i k j ∘ * ⊗ ∘ * ⊗ j k i ∘ * ⊗ ∘ * ⊗ j i k ∘ * ⊗ ∘ * ⊗ k i j ∘ * ⊗ ∘ * ⊗ k j i
+↑ s4_abcd ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a b c d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a b d c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a c b d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a c d b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a d b c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a d c b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b a c d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b a d c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b c a d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b c d a ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b d a c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b d c a ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c a b d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c a d b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c b a d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c b d a ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c d a b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c d b a ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d a b c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d a c b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d b a c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d b c a ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d c a b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d c b a
+↑ rank2_commutator_zero_scalar ∘ = ⊗ ∘ ℜ ∘ - ⊗ ∘ * ⊗ i j ∘ * ⊗ j i 0
+↑ rank3_s3_ijk_scalar_singlet ∘ = ⊗ s3_ijk ∘ quat ⊗ ∘ − 6 ⊗ 0 ⊗ 0 0
+↑ rank4_s4_vanishes_on_hq ∘ = ⊗ s4_abcd ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ Horizon_Rank3_Primality_HQ ▸ ⊗ toe_env ⊗ ftn_s4 ⊗ a ⊗ b ⊗ c ⊗ d ⊗ s3_ijk ⊗ s4_abcd ⊗ rank2_commutator_zero_scalar ⊗ rank3_s3_ijk_scalar_singlet rank4_s4_vanishes_on_hq
 ↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ ref_hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
@@ -118,33 +118,33 @@
 ↑ ref_rank3_s3 ∘ rank3_s3_ijk_scalar_singlet Horizon_Rank3_Primality_HQ
 ↑ ref_rank4_s4 ∘ rank4_s4_vanishes_on_hq Horizon_Rank3_Primality_HQ
 ↑ Horizon_Cut_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ pageAmGmEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_e978ecf9 ⊗ ⊗ pageAmGmSos ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_page_turnover_am_gm_sos ⊗ ⊗ pagePeakEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_4d269612 ⊗ ⊗ pageGapEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_5d13ecaa ⊗ ⊗ pageGapSos ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_28a55213 ⊗ ⊗ horRecip ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_fcf28705 ⊗ ⊗ horThawEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_86c21b1f ⊗ ⊗ horThawSos ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_8d1fc43e ⊗ ⊗ gslStaticZero ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_gsl_static_w_neg1_zero ⊗ ⊗ gslThawEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_a15764bd ⊗ ⊗ gslThawSos ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_a2d50f98 ⊗ ⊗ gslPhantomEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_964e9259 ⊗ ⊗ rank2Zero ∘ cad_prop str_Horizon_Rank3_Primality_1f2350f2 ⊗ ⊗ rank3S3 ∘ cad_prop str_Horizon_Rank3_Primality_207db0c6 ⊗ rank4S4 ∘ cad_prop str_Horizon_Rank3_Primality_1d2f4460
-↑ nat_sub_fn_1 ∘ _ ∘ Nat Nat
-↑ nat_sub_fn_2 ∘ _ zero
-↑ nat_sub_fn_3 ∘ _ Nat
-↑ nat_sub ⊗ ∘ Nat ∘ Nat Nat ∘ a ∘ nat_ind ⊗ nat_sub_fn_1 ⊗ a ⊗ nat_sub_fn_2 ∘ a1 ∘ ih ∘ b ∘ nat_ind ⊗ nat_sub_fn_3 ⊗ b ⊗ ∘ succ a1 ∘ b1 ∘ _ ∘ ih b1
-↑ nat_min ⊗ ∘ Nat ∘ Nat Nat ∘ a ∘ nat_ind ⊗ nat_sub_fn_1 ⊗ a ⊗ nat_sub_fn_2 ∘ a1 ∘ ih ∘ b ∘ nat_ind ⊗ nat_sub_fn_3 ⊗ b ⊗ zero ∘ b1 ∘ _ ∘ succ ∘ ih b1
-↑ S_page ⊗ ∘ Nat ∘ Nat Nat ∘ T ∘ t ∘ nat_min ⊗ t ∘ nat_sub ⊗ T t
-↑ nat_sub_zero_r_fn_2 ∘ _ ∘ _ refl
-↑ nat_sub_zero_r ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ T zero T ∘ T ∘ nat_ind ⊗ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ n zero n ⊗ T ⊗ refl nat_sub_zero_r_fn_2
+↑ nat_sub_fn_1 ∘ _ ∘ ℕ ℕ
+↑ nat_sub_fn_2 ∘ _ 0
+↑ nat_sub_fn_3 ∘ _ ℕ
+↑ nat_sub ⊗ ∘ ℕ ∘ ℕ ℕ ∘ a ∘ nat_ind ⊗ nat_sub_fn_1 ⊗ a ⊗ nat_sub_fn_2 ∘ a1 ∘ ih ∘ b ∘ nat_ind ⊗ nat_sub_fn_3 ⊗ b ⊗ ∘ ≻ a1 ∘ b1 ∘ _ ∘ ih b1
+↑ nat_min ⊗ ∘ ℕ ∘ ℕ ℕ ∘ a ∘ nat_ind ⊗ nat_sub_fn_1 ⊗ a ⊗ nat_sub_fn_2 ∘ a1 ∘ ih ∘ b ∘ nat_ind ⊗ nat_sub_fn_3 ⊗ b ⊗ 0 ∘ b1 ∘ _ ∘ ≻ ∘ ih b1
+↑ S_page ⊗ ∘ ℕ ∘ ℕ ℕ ∘ T ∘ t ∘ nat_min ⊗ t ∘ nat_sub ⊗ T t
+↑ nat_sub_zero_r_fn_2 ∘ _ ∘ _ ≡
+↑ nat_sub_zero_r ⊗ ∘ ⊗ T ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_sub ⊗ T 0 T ∘ T ∘ nat_ind ⊗ ∘ n ∘ = ⊗ ℕ ⊗ ∘ nat_sub ⊗ n 0 n ⊗ T ⊗ ≡ nat_sub_zero_r_fn_2
 ↑ nat_sub_self_fn_2 ∘ _ ∘ ih ih
-↑ nat_sub_self ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ T T zero ∘ T ∘ nat_ind ⊗ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ n n zero ⊗ T ⊗ refl nat_sub_self_fn_2
-↑ nat_sub_add_cancel ⊗ ∘ ⊗ m Nat ∘ ⊗ n Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ ∘ add ⊗ m n m n ∘ m ∘ n ∘ nat_ind ⊗ ∘ k ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ ∘ add ⊗ k n k n ⊗ m ⊗ ∘ nat_sub_zero_r n nat_sub_self_fn_2
-↑ nat_min_zero_r ⊗ ∘ ⊗ a Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ a zero zero ∘ a ∘ nat_ind ⊗ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ n zero zero ⊗ a ⊗ refl nat_sub_zero_r_fn_2
-↑ nat_min_self_x_2 ∘ x ∘ succ x
-↑ nat_min_self ⊗ ∘ ⊗ m Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ m m m ∘ m ∘ nat_ind ⊗ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ n n n ⊗ m ⊗ refl ∘ k ∘ ih ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ nat_min_self_x_2 ⊗ ∘ nat_min ⊗ k k ⊗ k ih
-↑ nat_min_comm ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ a b ∘ nat_min ⊗ b a ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ y Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ x y ∘ nat_min ⊗ y x ⊗ a ⊗ ∘ y ∘ ToEEqSym ⊗ Nat ⊗ ∘ nat_min ⊗ y zero ⊗ zero ∘ nat_min_zero_r y ∘ k ∘ ih ∘ y ∘ nat_ind ⊗ ∘ z ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ ∘ succ k z ∘ nat_min ⊗ z ∘ succ k ⊗ y ⊗ refl ∘ j ∘ _ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ nat_min_self_x_2 ⊗ ∘ nat_min ⊗ k j ⊗ ∘ nat_min ⊗ j k ∘ ih j
-↑ page_starts_zero ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T zero zero ∘ _ refl
-↑ page_ends_zero ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T T zero ∘ T ∘ ToEEqTrans ⊗ Nat ⊗ ∘ nat_min ⊗ T ∘ nat_sub ⊗ T T ⊗ ∘ nat_min ⊗ T zero ⊗ zero ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ nat_min ⊗ T x ⊗ ∘ nat_sub ⊗ T T ⊗ zero ∘ nat_sub_self T ∘ nat_min_zero_r T
-↑ page_half_life_peak ⊗ ∘ ⊗ m Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ m m m m ∘ m ∘ ToEEqTrans ⊗ Nat ⊗ ∘ nat_min ⊗ m ∘ nat_sub ⊗ ∘ add ⊗ m m m ⊗ ∘ nat_min ⊗ m m ⊗ m ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ nat_min ⊗ m x ⊗ ∘ nat_sub ⊗ ∘ add ⊗ m m m ⊗ m ∘ nat_sub_add_cancel ⊗ m m ∘ nat_min_self m
-↑ page_symmetric_turnover ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ a b a ∘ S_page ⊗ ∘ add ⊗ a b b ∘ a ∘ b ∘ ⊗ e_lhs ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ nat_min ⊗ a x ⊗ ∘ nat_sub ⊗ ∘ add ⊗ a b a ⊗ b ∘ nat_sub_add_cancel ⊗ a b ∘ ⊗ e_sub_r1 ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ nat_sub ⊗ x b ⊗ ∘ add ⊗ a b ⊗ ∘ add ⊗ b a ∘ add_comm ⊗ a b ∘ ⊗ e_sub_r ∘ ToEEqTrans ⊗ Nat ⊗ ∘ nat_sub ⊗ ∘ add ⊗ a b b ⊗ ∘ nat_sub ⊗ ∘ add ⊗ b a b ⊗ a ⊗ e_sub_r1 ∘ nat_sub_add_cancel ⊗ b a ∘ ⊗ e_rhs ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ nat_min ⊗ b x ⊗ ∘ nat_sub ⊗ ∘ add ⊗ a b b ⊗ a e_sub_r ∘ ToEEqTrans ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ a b a ⊗ ∘ nat_min ⊗ a b ⊗ ∘ S_page ⊗ ∘ add ⊗ a b b ⊗ e_lhs ∘ ToEEqTrans ⊗ Nat ⊗ ∘ nat_min ⊗ a b ⊗ ∘ nat_min ⊗ b a ⊗ ∘ S_page ⊗ ∘ add ⊗ a b b ⊗ ∘ nat_min_comm ⊗ a b ∘ ToEEqSym ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ a b b ⊗ ∘ nat_min ⊗ b a e_rhs
-↑ succ_ne_zero_hc ⊗ ∘ ⊗ k Nat ⊥ ∘ Eq ⊗ Nat ⊗ ∘ succ k zero ∘ k ∘ h ∘ ⊗ is_succ ∘ n ∘ nat_ind ⊗ ∘ _ ⊤ ⊗ n ⊗ ⊥ ⊤ ∘ _ ∘ _ ⊤ ∘ eq_ind ⊗ Nat ⊗ ∘ succ k ⊗ ∘ w ∘ _ ∘ is_succ w ⊗ ⊤ ⊗ zero h
-↑ hawking_fails_unitarity_at_end ⊗ ∘ ⊗ k Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ succ k ∘ succ k zero ⊥ ∘ Eq ⊗ Nat ⊗ ∘ succ k zero ∘ k ⊗ ∘ page_ends_zero ∘ succ k ∘ succ_ne_zero_hc k
-↑ min_cut_page_curve_unitary ⊗ ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T zero zero ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T T zero ⊗ ∘ ⊗ m Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ m m m m ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ a b a ∘ S_page ⊗ ∘ add ⊗ a b b ∘ ⊗ k Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ succ k ∘ succ k zero ⊥ ∘ Eq ⊗ Nat ⊗ ∘ succ k zero ⊗ page_starts_zero ⊗ page_ends_zero ⊗ page_half_life_peak ⊗ page_symmetric_turnover hawking_fails_unitarity_at_end
-↑ twelve_hc ⊗ Nat ∘ succ ∘ succ ∘ succ ∘ succ eight_nat
-↑ OpenObligation_Microscopic_Quarter_Coeff ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_12 ∘ LT ⊗ twelve_hc stage_id ⊗ ⊗ HorizonMicrostate ⊤ ⊗ ⊗ area_bits ∘ HorizonMicrostate Nat ⊗ ⊗ entropy_bits ∘ HorizonMicrostate Nat ⊗ ⊗ exact_quarter_lock ∘ ⊗ m HorizonMicrostate ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ ∘ succ ∘ succ ∘ succ ∘ succ zero ∘ entropy_bits m ∘ area_bits m ⊗ ⊗ page_anchor ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_page_turnover_am_gm_sos ⊗ ⊗ StrippedWrongCoeff ⊤ ⊗ falsify_wrong_coeff ⊥ StrippedWrongCoeff
-↑ OpenObligation_PresentEpoch_HorizonBudget ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_12 ∘ LT ⊗ twelve_hc stage_id ⊗ ⊗ CosmicClockCarrier ⊤ ⊗ ⊗ horizon_wire_count ∘ CosmicClockCarrier Nat ⊗ ⊗ positive_wire_count ∘ ⊗ c CosmicClockCarrier ∘ LT ⊗ zero ∘ horizon_wire_count c ⊗ ⊗ thaw_anchor ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_8d1fc43e ⊗ ⊗ StrippedStaticDE ⊤ ⊗ falsify_static_de ⊥ StrippedStaticDE
+↑ nat_sub_self ⊗ ∘ ⊗ T ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_sub ⊗ T T 0 ∘ T ∘ nat_ind ⊗ ∘ n ∘ = ⊗ ℕ ⊗ ∘ nat_sub ⊗ n n 0 ⊗ T ⊗ ≡ nat_sub_self_fn_2
+↑ nat_sub_add_cancel ⊗ ∘ ⊗ m ℕ ∘ ⊗ n ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_sub ⊗ ∘ + ⊗ m n m n ∘ m ∘ n ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ nat_sub ⊗ ∘ + ⊗ k n k n ⊗ m ⊗ ∘ nat_sub_zero_r n nat_sub_self_fn_2
+↑ nat_min_zero_r ⊗ ∘ ⊗ a ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_min ⊗ a 0 0 ∘ a ∘ nat_ind ⊗ ∘ n ∘ = ⊗ ℕ ⊗ ∘ nat_min ⊗ n 0 0 ⊗ a ⊗ ≡ nat_sub_zero_r_fn_2
+↑ nat_min_self_x_2 ∘ x ∘ ≻ x
+↑ nat_min_self ⊗ ∘ ⊗ m ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_min ⊗ m m m ∘ m ∘ nat_ind ⊗ ∘ n ∘ = ⊗ ℕ ⊗ ∘ nat_min ⊗ n n n ⊗ m ⊗ ≡ ∘ k ∘ ih ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ nat_min_self_x_2 ⊗ ∘ nat_min ⊗ k k ⊗ k ih
+↑ nat_min_comm ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_min ⊗ a b ∘ nat_min ⊗ b a ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ y ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_min ⊗ x y ∘ nat_min ⊗ y x ⊗ a ⊗ ∘ y ∘ ToEEqSym ⊗ ℕ ⊗ ∘ nat_min ⊗ y 0 ⊗ 0 ∘ nat_min_zero_r y ∘ k ∘ ih ∘ y ∘ nat_ind ⊗ ∘ z ∘ = ⊗ ℕ ⊗ ∘ nat_min ⊗ ∘ ≻ k z ∘ nat_min ⊗ z ∘ ≻ k ⊗ y ⊗ ≡ ∘ j ∘ _ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ nat_min_self_x_2 ⊗ ∘ nat_min ⊗ k j ⊗ ∘ nat_min ⊗ j k ∘ ih j
+↑ page_starts_zero ⊗ ∘ ⊗ T ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ T 0 0 ∘ _ ≡
+↑ page_ends_zero ⊗ ∘ ⊗ T ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ T T 0 ∘ T ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ nat_min ⊗ T ∘ nat_sub ⊗ T T ⊗ ∘ nat_min ⊗ T 0 ⊗ 0 ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ x ∘ nat_min ⊗ T x ⊗ ∘ nat_sub ⊗ T T ⊗ 0 ∘ nat_sub_self T ∘ nat_min_zero_r T
+↑ page_half_life_peak ⊗ ∘ ⊗ m ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ ∘ + ⊗ m m m m ∘ m ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ nat_min ⊗ m ∘ nat_sub ⊗ ∘ + ⊗ m m m ⊗ ∘ nat_min ⊗ m m ⊗ m ⊗ ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ x ∘ nat_min ⊗ m x ⊗ ∘ nat_sub ⊗ ∘ + ⊗ m m m ⊗ m ∘ nat_sub_add_cancel ⊗ m m ∘ nat_min_self m
+↑ page_symmetric_turnover ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ ∘ + ⊗ a b a ∘ S_page ⊗ ∘ + ⊗ a b b ∘ a ∘ b ∘ ⊗ e_lhs ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ x ∘ nat_min ⊗ a x ⊗ ∘ nat_sub ⊗ ∘ + ⊗ a b a ⊗ b ∘ nat_sub_add_cancel ⊗ a b ∘ ⊗ e_sub_r1 ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ x ∘ nat_sub ⊗ x b ⊗ ∘ + ⊗ a b ⊗ ∘ + ⊗ b a ∘ add_comm ⊗ a b ∘ ⊗ e_sub_r ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ nat_sub ⊗ ∘ + ⊗ a b b ⊗ ∘ nat_sub ⊗ ∘ + ⊗ b a b ⊗ a ⊗ e_sub_r1 ∘ nat_sub_add_cancel ⊗ b a ∘ ⊗ e_rhs ∘ ToEEqCong ⊗ ℕ ⊗ ℕ ⊗ ∘ x ∘ nat_min ⊗ b x ⊗ ∘ nat_sub ⊗ ∘ + ⊗ a b b ⊗ a e_sub_r ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ S_page ⊗ ∘ + ⊗ a b a ⊗ ∘ nat_min ⊗ a b ⊗ ∘ S_page ⊗ ∘ + ⊗ a b b ⊗ e_lhs ∘ ToEEqTrans ⊗ ℕ ⊗ ∘ nat_min ⊗ a b ⊗ ∘ nat_min ⊗ b a ⊗ ∘ S_page ⊗ ∘ + ⊗ a b b ⊗ ∘ nat_min_comm ⊗ a b ∘ ToEEqSym ⊗ ℕ ⊗ ∘ S_page ⊗ ∘ + ⊗ a b b ⊗ ∘ nat_min ⊗ b a e_rhs
+↑ succ_ne_zero_hc ⊗ ∘ ⊗ k ℕ ⊥ ∘ = ⊗ ℕ ⊗ ∘ ≻ k 0 ∘ k ∘ h ∘ ⊗ is_succ ∘ n ∘ nat_ind ⊗ ∘ _ ⊤ ⊗ n ⊗ ⊥ ⊤ ∘ _ ∘ _ ⊤ ∘ eq_ind ⊗ ℕ ⊗ ∘ ≻ k ⊗ ∘ w ∘ _ ∘ is_succ w ⊗ ⊤ ⊗ 0 h
+↑ hawking_fails_unitarity_at_end ⊗ ∘ ⊗ k ℕ ⊗ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ ∘ ≻ k ∘ ≻ k 0 ⊥ ∘ = ⊗ ℕ ⊗ ∘ ≻ k 0 ∘ k ⊗ ∘ page_ends_zero ∘ ≻ k ∘ succ_ne_zero_hc k
+↑ min_cut_page_curve_unitary ⊗ ⊗ ∘ ⊗ T ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ T 0 0 ⊗ ∘ ⊗ T ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ T T 0 ⊗ ∘ ⊗ m ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ ∘ + ⊗ m m m m ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ ∘ + ⊗ a b a ∘ S_page ⊗ ∘ + ⊗ a b b ∘ ⊗ k ℕ ⊗ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ ∘ ≻ k ∘ ≻ k 0 ⊥ ∘ = ⊗ ℕ ⊗ ∘ ≻ k 0 ⊗ page_starts_zero ⊗ page_ends_zero ⊗ page_half_life_peak ⊗ page_symmetric_turnover hawking_fails_unitarity_at_end
+↑ twelve_hc ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ 8
+↑ OpenObligation_Microscopic_Quarter_Coeff ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_12 ∘ < ⊗ twelve_hc stage_id ⊗ ⊗ HorizonMicrostate ⊤ ⊗ ⊗ area_bits ∘ HorizonMicrostate ℕ ⊗ ⊗ entropy_bits ∘ HorizonMicrostate ℕ ⊗ ⊗ exact_quarter_lock ∘ ⊗ m HorizonMicrostate ∘ = ⊗ ℕ ⊗ ∘ * ⊗ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ 0 ∘ entropy_bits m ∘ area_bits m ⊗ ⊗ page_anchor ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_page_turnover_am_gm_sos ⊗ ⊗ StrippedWrongCoeff ⊤ ⊗ falsify_wrong_coeff ⊥ StrippedWrongCoeff
+↑ OpenObligation_PresentEpoch_HorizonBudget ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_12 ∘ < ⊗ twelve_hc stage_id ⊗ ⊗ CosmicClockCarrier ⊤ ⊗ ⊗ horizon_wire_count ∘ CosmicClockCarrier ℕ ⊗ ⊗ positive_wire_count ∘ ⊗ c CosmicClockCarrier ∘ < ⊗ 0 ∘ horizon_wire_count c ⊗ ⊗ thaw_anchor ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_8d1fc43e ⊗ ⊗ StrippedStaticDE ⊤ ⊗ falsify_static_de ⊥ StrippedStaticDE
 ↑ Horizon_Cut_Open_Obligations ⊗ ∘ U 2 ⊗ ⊗ microscopic_planck_quarter OpenObligation_Microscopic_Quarter_Coeff ⊗ present_epoch_wire_budget OpenObligation_PresentEpoch_HorizonBudget
-↑ horizon_cut_unitarity_theorem ⊗ ⊗ Horizon_Cut_Stage10_Certificates ⊗ ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T zero zero ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T T zero ⊗ ∘ ⊗ m Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ m m m m ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ a b a ∘ S_page ⊗ ∘ add ⊗ a b b ∘ ⊗ k Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ succ k ∘ succ k zero ⊥ ∘ Eq ⊗ Nat ⊗ ∘ succ k zero ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Horizon_Cut_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ pageAmGmEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_e978ecf9 ⊗ ⊗ pageAmGmSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_page_turnover_am_gm_sos ⊗ ⊗ pagePeakEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_4d269612 ⊗ ⊗ pageGapEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_5d13ecaa ⊗ ⊗ pageGapSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_28a55213 ⊗ ⊗ horRecip ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_fcf28705 ⊗ ⊗ horThawEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_86c21b1f ⊗ ⊗ horThawSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_8d1fc43e ⊗ ⊗ gslStaticZero ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_gsl_static_w_neg1_zero ⊗ ⊗ gslThawEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_a15764bd ⊗ ⊗ gslThawSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_a2d50f98 ⊗ ⊗ gslPhantomEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_964e9259 ⊗ ⊗ rank2Zero ∘ cad_wit str_Horizon_Rank3_Primality_1f2350f2 ⊗ ⊗ rank3S3 ∘ cad_wit str_Horizon_Rank3_Primality_207db0c6 ⊗ rank4S4 ∘ cad_wit str_Horizon_Rank3_Primality_1d2f4460 ⊗ min_cut_page_curve_unitary strict_stage_irreflexive
+↑ horizon_cut_unitarity_theorem ⊗ ⊗ Horizon_Cut_Stage10_Certificates ⊗ ⊗ ∘ ⊗ T ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ T 0 0 ⊗ ∘ ⊗ T ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ T T 0 ⊗ ∘ ⊗ m ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ ∘ + ⊗ m m m m ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ ∘ + ⊗ a b a ∘ S_page ⊗ ∘ + ⊗ a b b ∘ ⊗ k ℕ ⊗ ∘ = ⊗ ℕ ⊗ ∘ S_page ⊗ ∘ ≻ k ∘ ≻ k 0 ⊥ ∘ = ⊗ ℕ ⊗ ∘ ≻ k 0 ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Horizon_Cut_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ pageAmGmEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_e978ecf9 ⊗ ⊗ pageAmGmSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_page_turnover_am_gm_sos ⊗ ⊗ pagePeakEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_4d269612 ⊗ ⊗ pageGapEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_5d13ecaa ⊗ ⊗ pageGapSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_28a55213 ⊗ ⊗ horRecip ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_fcf28705 ⊗ ⊗ horThawEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_86c21b1f ⊗ ⊗ horThawSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_8d1fc43e ⊗ ⊗ gslStaticZero ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_gsl_static_w_neg1_zero ⊗ ⊗ gslThawEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_a15764bd ⊗ ⊗ gslThawSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_a2d50f98 ⊗ ⊗ gslPhantomEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_964e9259 ⊗ ⊗ rank2Zero ∘ cad_wit str_Horizon_Rank3_Primality_1f2350f2 ⊗ ⊗ rank3S3 ∘ cad_wit str_Horizon_Rank3_Primality_207db0c6 ⊗ rank4S4 ∘ cad_wit str_Horizon_Rank3_Primality_1d2f4460 ⊗ min_cut_page_curve_unitary strict_stage_irreflexive
 ↑ forged_horizon_open_obligations_blocked ⊥ ⊗ Horizon_Cut_Open_Obligations ⊤
 ↑ horizon_cut_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
 ↑ horizon_cut_lob_stage12_blocked ⊥ ∘ horizon_cut_unitarity_theorem Horizon_Cut_Unitarity

@@ -40,64 +40,64 @@
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_qcd ℋ
-↑ obs_qcd_su3_glueball_width_exact ∘ eq ⊗ ∘ sub ⊗ 1679 1627 52
-↑ obs_qcd_su3_glueball_center_lo ∘ ge ⊗ ∘ sub ⊗ 1653 1627 26
-↑ obs_qcd_su3_glueball_center_hi ∘ ge ⊗ ∘ sub ⊗ 1679 1653 26
-↑ obs_qcd_su2_ratio_width_exact ∘ eq ⊗ ∘ sub ⊗ 386 362 24
-↑ obs_qcd_su2_ratio_center_lo ∘ ge ⊗ ∘ sub ⊗ 374 362 12
-↑ obs_qcd_su2_ratio_center_hi ∘ ge ⊗ ∘ sub ⊗ 386 374 12
-↑ obs_qcd_u1_glueball_deficit_exact ∘ eq ⊗ ∘ sub ⊗ 1627 0 1627
-↑ obs_qcd_massless_u1_glueball_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 0 1627 0
-↑ obs_qcd_u1_ratio_deficit_exact ∘ eq ⊗ ∘ sub ⊗ 362 0 362
-↑ obs_qcd_massless_u1_ratio_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 0 362 0
-↑ obs_qcd_proton_gt_6pion_exact ∘ eq ⊗ ∘ sub ⊗ 938272 ∘ mul ⊗ 6 139570 100852
-↑ obs_qcd_proton_gt_6pion_sos ∘ ge ⊗ ∘ sub ⊗ 938272 ∘ mul ⊗ 6 139570 100852
-↑ obs_qcd_massless_proton_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 0 938271 0
-↑ obs_qcd_alphas_mz_width_exact ∘ eq ⊗ ∘ sub ⊗ 1189 1171 18
-↑ obs_qcd_alphas_mz_center_lo ∘ ge ⊗ ∘ sub ⊗ 1180 1171 9
-↑ obs_qcd_alphas_mz_center_hi ∘ ge ⊗ ∘ sub ⊗ 1189 1180 9
-↑ obs_qcd_af_tau_gt_mz_exact ∘ eq ⊗ ∘ sub ⊗ 3000 1189 1811
-↑ obs_qcd_af_tau_gt_mz_sos ∘ ge ⊗ ∘ sub ⊗ 3000 1189 1811
-↑ obs_qcd_af_mz_gt_1tev_exact ∘ eq ⊗ ∘ sub ⊗ 1171 900 271
-↑ obs_qcd_af_mz_gt_1tev_sos ∘ ge ⊗ ∘ sub ⊗ 1171 900 271
-↑ obs_qcd_qed_like_running_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 1189 3000 0
-↑ obs_qcd_hq_slack_nonneg_sos ∘ ge ⊗ ∘ pow ⊗ ∘ re q_qcd 2 0
+↑ obs_qcd_su3_glueball_width_exact ∘ = ⊗ ∘ - ⊗ 1679 1627 52
+↑ obs_qcd_su3_glueball_center_lo ∘ ≥ ⊗ ∘ - ⊗ 1653 1627 26
+↑ obs_qcd_su3_glueball_center_hi ∘ ≥ ⊗ ∘ - ⊗ 1679 1653 26
+↑ obs_qcd_su2_ratio_width_exact ∘ = ⊗ ∘ - ⊗ 386 362 24
+↑ obs_qcd_su2_ratio_center_lo ∘ ≥ ⊗ ∘ - ⊗ 374 362 12
+↑ obs_qcd_su2_ratio_center_hi ∘ ≥ ⊗ ∘ - ⊗ 386 374 12
+↑ obs_qcd_u1_glueball_deficit_exact ∘ = ⊗ ∘ - ⊗ 1627 0 1627
+↑ obs_qcd_massless_u1_glueball_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 0 1627 0
+↑ obs_qcd_u1_ratio_deficit_exact ∘ = ⊗ ∘ - ⊗ 362 0 362
+↑ obs_qcd_massless_u1_ratio_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 0 362 0
+↑ obs_qcd_proton_gt_6pion_exact ∘ = ⊗ ∘ - ⊗ 938272 ∘ * ⊗ 6 139570 100852
+↑ obs_qcd_proton_gt_6pion_sos ∘ ≥ ⊗ ∘ - ⊗ 938272 ∘ * ⊗ 6 139570 100852
+↑ obs_qcd_massless_proton_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 0 938271 0
+↑ obs_qcd_alphas_mz_width_exact ∘ = ⊗ ∘ - ⊗ 1189 1171 18
+↑ obs_qcd_alphas_mz_center_lo ∘ ≥ ⊗ ∘ - ⊗ 1180 1171 9
+↑ obs_qcd_alphas_mz_center_hi ∘ ≥ ⊗ ∘ - ⊗ 1189 1180 9
+↑ obs_qcd_af_tau_gt_mz_exact ∘ = ⊗ ∘ - ⊗ 3000 1189 1811
+↑ obs_qcd_af_tau_gt_mz_sos ∘ ≥ ⊗ ∘ - ⊗ 3000 1189 1811
+↑ obs_qcd_af_mz_gt_1tev_exact ∘ = ⊗ ∘ - ⊗ 1171 900 271
+↑ obs_qcd_af_mz_gt_1tev_sos ∘ ≥ ⊗ ∘ - ⊗ 1171 900 271
+↑ obs_qcd_qed_like_running_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1189 3000 0
+↑ obs_qcd_hq_slack_nonneg_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ ℜ q_qcd 2 0
 ↑ ObsQcdYm_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_qcd ⊗ obs_qcd_su3_glueball_width_exact ⊗ obs_qcd_su3_glueball_center_lo ⊗ obs_qcd_su3_glueball_center_hi ⊗ obs_qcd_su2_ratio_width_exact ⊗ obs_qcd_su2_ratio_center_lo ⊗ obs_qcd_su2_ratio_center_hi ⊗ obs_qcd_u1_glueball_deficit_exact ⊗ obs_qcd_massless_u1_glueball_falsified ⊗ obs_qcd_u1_ratio_deficit_exact ⊗ obs_qcd_massless_u1_ratio_falsified ⊗ obs_qcd_proton_gt_6pion_exact ⊗ obs_qcd_proton_gt_6pion_sos ⊗ obs_qcd_massless_proton_falsified ⊗ obs_qcd_alphas_mz_width_exact ⊗ obs_qcd_alphas_mz_center_lo ⊗ obs_qcd_alphas_mz_center_hi ⊗ obs_qcd_af_tau_gt_mz_exact ⊗ obs_qcd_af_tau_gt_mz_sos ⊗ obs_qcd_af_mz_gt_1tev_exact ⊗ obs_qcd_af_mz_gt_1tev_sos ⊗ obs_qcd_qed_like_running_falsified obs_qcd_hq_slack_nonneg_sos
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_ym4 ℋ
-↑ ym4l_su2_tc_diff_exact ∘ eq ⊗ ∘ sub ⊗ 7091 7071 20
-↑ ym4l_su2_tc_sub1s_clue ∘ ge ⊗ ∘ sub ⊗ 36 20 16
-↑ ym4l_su3_0mp_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1504 1500 4
-↑ ym4l_su3_0mp_sub1s_clue ∘ ge ⊗ ∘ sub ⊗ 18 4 14
-↑ ym4l_su3_m0pp_sig_val ∘ eq ⊗ 3405 3405
-↑ ym4l_su3_sig_lam0_diff_exact ∘ eq ⊗ ∘ sub ⊗ 2000 1946 54
-↑ ym4l_su3_sig_lam0_sub2s_clue ∘ ge ⊗ ∘ sub ⊗ 100 54 46
-↑ ym4l_6pi5_chiral_gap_exact ∘ eq ⊗ ∘ sub ⊗ 938254 870000 68254
-↑ ym4l_6pi5_chiral_gt7pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 100 68254 ∘ mul ⊗ 7 870000 735400
-↑ ym4l_6pi5_noqed_gap_exact ∘ eq ⊗ ∘ sub ⊗ 938254 937272 982
-↑ ym4l_6pi5_noqed_gt1000ppm_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 1000 982 937272 44728
-↑ ym4l_6pi5_mn_gap_exact ∘ eq ⊗ ∘ sub ⊗ 938919 938254 665
-↑ ym4l_6pi5_mn_gt700ppm_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 10000 665 ∘ mul ⊗ 7 938919 77567
-↑ ym4l_6pi5_phys_mp_gap_exact ∘ eq ⊗ ∘ sub ⊗ 938272 938254 18
-↑ ym4l_6pi5_phys_mp_lt20ppm_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 20 938272 ∘ mul ⊗ 1000000 18 765440
-↑ ym4l_6pi5_is_chiral_mp_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 7 870000 ∘ mul ⊗ 100 68254 0
-↑ ym4l_6pi5_is_noqed_mp_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 937272 ∘ mul ⊗ 1000 982 0
-↑ ym4l_mp127_below_phys_exact ∘ eq ⊗ ∘ sub ⊗ 938272 935991 2281
-↑ ym4l_mp127_below_noqed_exact ∘ eq ⊗ ∘ sub ⊗ 937272 935991 1281
-↑ ym4l_mp127_exceeds_borsanyi_9s_pass ∘ ge ⊗ ∘ sub ⊗ 1281 ∘ mul ⊗ 9 140 21
-↑ ym4l_mp127_borsanyi_qed_rescue_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 9 140 1281 0
-↑ ym4l_v256_above_phys_exact ∘ eq ⊗ ∘ sub ⊗ 961796 938272 23524
-↑ ym4l_v256_above_chiral_exact ∘ eq ⊗ ∘ sub ⊗ 961796 870000 91796
-↑ ym4l_v256_chiral_3p9x_worse_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 10 91796 ∘ mul ⊗ 39 23524 524
-↑ ym4l_v256_chiral_rescue_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 39 23524 ∘ mul ⊗ 10 91796 0
-↑ ym4l_b2_alpha_hvp_300kx_short_pass ∘ ge ⊗ ∘ sub ⊗ 345600 ∘ mul ⊗ 300000 1 45600
-↑ ym4l_b2_alpha_hadronic_rescue_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 300000 1 345600 0
-↑ ym4l_b2_barut_onshell_180x_short_pass ∘ ge ⊗ ∘ sub ⊗ 12520 ∘ mul ⊗ 180 69 100
-↑ ym4l_b2_barut_onshell_hvp_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 180 69 12520 0
-↑ ym4l_b2_barut_mixed_25x_short_pass ∘ ge ⊗ ∘ sub ⊗ 1770 ∘ mul ⊗ 25 69 45
-↑ ym4l_b2_barut_mixed_hvp_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 25 69 1770 0
-↑ ym4l_hq_slack_nonneg_sos ∘ ge ⊗ ∘ pow ⊗ ∘ re q_ym4 2 0
+↑ ym4l_su2_tc_diff_exact ∘ = ⊗ ∘ - ⊗ 7091 7071 20
+↑ ym4l_su2_tc_sub1s_clue ∘ ≥ ⊗ ∘ - ⊗ 36 20 16
+↑ ym4l_su3_0mp_diff_exact ∘ = ⊗ ∘ - ⊗ 1504 1500 4
+↑ ym4l_su3_0mp_sub1s_clue ∘ ≥ ⊗ ∘ - ⊗ 18 4 14
+↑ ym4l_su3_m0pp_sig_val ∘ = ⊗ 3405 3405
+↑ ym4l_su3_sig_lam0_diff_exact ∘ = ⊗ ∘ - ⊗ 2000 1946 54
+↑ ym4l_su3_sig_lam0_sub2s_clue ∘ ≥ ⊗ ∘ - ⊗ 100 54 46
+↑ ym4l_6pi5_chiral_gap_exact ∘ = ⊗ ∘ - ⊗ 938254 870000 68254
+↑ ym4l_6pi5_chiral_gt7pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 100 68254 ∘ * ⊗ 7 870000 735400
+↑ ym4l_6pi5_noqed_gap_exact ∘ = ⊗ ∘ - ⊗ 938254 937272 982
+↑ ym4l_6pi5_noqed_gt1000ppm_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 1000 982 937272 44728
+↑ ym4l_6pi5_mn_gap_exact ∘ = ⊗ ∘ - ⊗ 938919 938254 665
+↑ ym4l_6pi5_mn_gt700ppm_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 10000 665 ∘ * ⊗ 7 938919 77567
+↑ ym4l_6pi5_phys_mp_gap_exact ∘ = ⊗ ∘ - ⊗ 938272 938254 18
+↑ ym4l_6pi5_phys_mp_lt20ppm_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 20 938272 ∘ * ⊗ 1000000 18 765440
+↑ ym4l_6pi5_is_chiral_mp_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 7 870000 ∘ * ⊗ 100 68254 0
+↑ ym4l_6pi5_is_noqed_mp_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 937272 ∘ * ⊗ 1000 982 0
+↑ ym4l_mp127_below_phys_exact ∘ = ⊗ ∘ - ⊗ 938272 935991 2281
+↑ ym4l_mp127_below_noqed_exact ∘ = ⊗ ∘ - ⊗ 937272 935991 1281
+↑ ym4l_mp127_exceeds_borsanyi_9s_pass ∘ ≥ ⊗ ∘ - ⊗ 1281 ∘ * ⊗ 9 140 21
+↑ ym4l_mp127_borsanyi_qed_rescue_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 9 140 1281 0
+↑ ym4l_v256_above_phys_exact ∘ = ⊗ ∘ - ⊗ 961796 938272 23524
+↑ ym4l_v256_above_chiral_exact ∘ = ⊗ ∘ - ⊗ 961796 870000 91796
+↑ ym4l_v256_chiral_3p9x_worse_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 10 91796 ∘ * ⊗ 39 23524 524
+↑ ym4l_v256_chiral_rescue_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 39 23524 ∘ * ⊗ 10 91796 0
+↑ ym4l_b2_alpha_hvp_300kx_short_pass ∘ ≥ ⊗ ∘ - ⊗ 345600 ∘ * ⊗ 300000 1 45600
+↑ ym4l_b2_alpha_hadronic_rescue_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 300000 1 345600 0
+↑ ym4l_b2_barut_onshell_180x_short_pass ∘ ≥ ⊗ ∘ - ⊗ 12520 ∘ * ⊗ 180 69 100
+↑ ym4l_b2_barut_onshell_hvp_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 180 69 12520 0
+↑ ym4l_b2_barut_mixed_25x_short_pass ∘ ≥ ⊗ ∘ - ⊗ 1770 ∘ * ⊗ 25 69 45
+↑ ym4l_b2_barut_mixed_hvp_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 25 69 1770 0
+↑ ym4l_hq_slack_nonneg_sos ∘ ≥ ⊗ ∘ ^ ⊗ ∘ ℜ q_ym4 2 0
 ↑ UnpackedYM4LayerAudit_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_ym4 ⊗ ym4l_su2_tc_diff_exact ⊗ ym4l_su2_tc_sub1s_clue ⊗ ym4l_su3_0mp_diff_exact ⊗ ym4l_su3_0mp_sub1s_clue ⊗ ym4l_su3_m0pp_sig_val ⊗ ym4l_su3_sig_lam0_diff_exact ⊗ ym4l_su3_sig_lam0_sub2s_clue ⊗ ym4l_6pi5_chiral_gap_exact ⊗ ym4l_6pi5_chiral_gt7pct_pass ⊗ ym4l_6pi5_noqed_gap_exact ⊗ ym4l_6pi5_noqed_gt1000ppm_pass ⊗ ym4l_6pi5_mn_gap_exact ⊗ ym4l_6pi5_mn_gt700ppm_pass ⊗ ym4l_6pi5_phys_mp_gap_exact ⊗ ym4l_6pi5_phys_mp_lt20ppm_pass ⊗ ym4l_6pi5_is_chiral_mp_falsified ⊗ ym4l_6pi5_is_noqed_mp_falsified ⊗ ym4l_mp127_below_phys_exact ⊗ ym4l_mp127_below_noqed_exact ⊗ ym4l_mp127_exceeds_borsanyi_9s_pass ⊗ ym4l_mp127_borsanyi_qed_rescue_falsified ⊗ ym4l_v256_above_phys_exact ⊗ ym4l_v256_above_chiral_exact ⊗ ym4l_v256_chiral_3p9x_worse_pass ⊗ ym4l_v256_chiral_rescue_falsified ⊗ ym4l_b2_alpha_hvp_300kx_short_pass ⊗ ym4l_b2_alpha_hadronic_rescue_falsified ⊗ ym4l_b2_barut_onshell_180x_short_pass ⊗ ym4l_b2_barut_onshell_hvp_falsified ⊗ ym4l_b2_barut_mixed_25x_short_pass ⊗ ym4l_b2_barut_mixed_hvp_falsified ym4l_hq_slack_nonneg_sos
 ↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
 ↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
@@ -133,27 +133,27 @@
 ↑ ref_ym4l_b2_bon ∘ ym4l_b2_barut_onshell_180x_short_pass UnpackedYM4LayerAudit_HQ
 ↑ ref_ym4l_b2_bmix ∘ ym4l_b2_barut_mixed_25x_short_pass UnpackedYM4LayerAudit_HQ
 ↑ ObsQcdYm_Certificates ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ su3Width ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_su3_glueball_width_exact ⊗ ⊗ su3CenterLo ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_su3_glueball_center_lo ⊗ ⊗ su3CenterHi ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_su3_glueball_center_hi ⊗ ⊗ su2Width ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_su2_ratio_width_exact ⊗ ⊗ su2CenterLo ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_su2_ratio_center_lo ⊗ ⊗ su2CenterHi ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_su2_ratio_center_hi ⊗ ⊗ u1GlueDef ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_u1_glueball_deficit_exact ⊗ ⊗ u1RatioDef ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_u1_ratio_deficit_exact ⊗ ⊗ mpGt6PionEq ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_proton_gt_6pion_exact ⊗ ⊗ mpGt6PionSos ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_proton_gt_6pion_sos ⊗ ⊗ alphaSMzWidth ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_alphas_mz_width_exact ⊗ ⊗ alphaSMzLo ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_alphas_mz_center_lo ⊗ ⊗ alphaSMzHi ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_alphas_mz_center_hi ⊗ ⊗ afTauGtMzEq ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_af_tau_gt_mz_exact ⊗ ⊗ afTauGtMzSos ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_af_tau_gt_mz_sos ⊗ ⊗ afMzGt1TevEq ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_af_mz_gt_1tev_exact ⊗ ⊗ afMzGt1TevSos ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_af_mz_gt_1tev_sos ⊗ ⊗ hqSlackNonneg ∘ cad_prop str_ObsQcdYm_HQ_obs_qcd_hq_slack_nonneg_sos ⊗ ⊗ ym4lSu2TcClue ∘ cad_prop str_UnpackedYM4LayerAudit_HQ_ym4l_su2_tc_sub1s_clue ⊗ ⊗ ym4lSu3GlueClue ∘ cad_prop str_UnpackedYM4LayerAudit_HQ_ym4l_su3_0mp_sub1s_clue ⊗ ⊗ ym4lSigLamClue ∘ cad_prop str_UnpackedYM4LayerAudit_HQ_92bfb1d8 ⊗ ⊗ ym4lSixPiChiGap ∘ cad_prop str_UnpackedYM4LayerAudit_HQ_953775b4 ⊗ ⊗ ym4lSixPiNoQGap ∘ cad_prop str_UnpackedYM4LayerAudit_HQ_72fce9a8 ⊗ ⊗ ym4lSixPiPhysMp ∘ cad_prop str_UnpackedYM4LayerAudit_HQ_a79fe821 ⊗ ⊗ ym4lMp127Gt9s ∘ cad_prop str_UnpackedYM4LayerAudit_HQ_785d45b8 ⊗ ⊗ ym4lV256ChiBad ∘ cad_prop str_UnpackedYM4LayerAudit_HQ_2a82adf7 ⊗ ⊗ ym4lB2AlpNoHvp ∘ cad_prop str_UnpackedYM4LayerAudit_HQ_89a4cd97 ⊗ ⊗ ym4lB2BarutOn ∘ cad_prop str_UnpackedYM4LayerAudit_HQ_8aab047f ⊗ ym4lB2BarutMix ∘ cad_prop str_UnpackedYM4LayerAudit_HQ_cf0c90fb
-↑ q_n1 ⊗ Nat one_nat
-↑ q_n2 ⊗ Nat ∘ succ q_n1
-↑ q_n3 ⊗ Nat ∘ succ q_n2
-↑ q_n9 ⊗ Nat ∘ mul ⊗ q_n3 q_n3
-↑ q_n10 ⊗ Nat ∘ succ q_n9
-↑ q_n11 ⊗ Nat ∘ succ q_n10
-↑ q_n15 ⊗ Nat ∘ add ⊗ q_n3 ∘ succ q_n11
-↑ q_n16 ⊗ Nat ∘ succ q_n15
-↑ q_n17 ⊗ Nat ∘ succ q_n16
-↑ q_n18 ⊗ Nat ∘ succ q_n17
-↑ SU3_Glueball_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num q_n16 ⊗ ⊗ hi_num q_n17 ⊗ ⊗ den_pos q_n10 ⊗ ⊗ lo_le_hi ⊗ q_n1 refl ⊗ ⊗ den_gt_zero ⊗ q_n9 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ AlphaS_MZ_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num zero ⊗ ⊗ hi_num q_n18 ⊗ ⊗ den_pos q_n18 ⊗ ⊗ lo_le_hi ⊗ q_n18 refl ⊗ ⊗ den_gt_zero ⊗ q_n17 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
-↑ qcd_ym_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ SU3_Glueball_Band zero ⊗ ∘ AuditVerdict ⊗ AlphaS_MZ_Band q_n9 ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand SU3_Glueball_Band ⊗ ∘ inr ∘ inl ⊗ q_n15 refl ⊗ ∘ inl ⊗ ⊗ q_n9 refl ⊗ q_n9 refl ∘ observation_band_not_derived_constant ⊗ SU3_Glueball_Band ⊗ zero refl
-↑ OpenObs_SU3_Glueball_0pp_AbInitio ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ q_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_m0pp ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_lattice ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_m0pp c
-↑ OpenObs_SU2_GlueballRatio_374 ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ q_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_ratio ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_su2_lat ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_ratio c
-↑ OpenObs_ProtonMass_AbInitio ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ q_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_mp ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_pdg_mp ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_mp c
-↑ OpenObs_AlphaS_MZ_FromFTN ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ q_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_as ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_pdg_as ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_as c
+↑ q_n1 ⊗ ℕ 1
+↑ q_n2 ⊗ ℕ ∘ ≻ q_n1
+↑ q_n3 ⊗ ℕ ∘ ≻ q_n2
+↑ q_n9 ⊗ ℕ ∘ * ⊗ q_n3 q_n3
+↑ q_n10 ⊗ ℕ ∘ ≻ q_n9
+↑ q_n11 ⊗ ℕ ∘ ≻ q_n10
+↑ q_n15 ⊗ ℕ ∘ + ⊗ q_n3 ∘ ≻ q_n11
+↑ q_n16 ⊗ ℕ ∘ ≻ q_n15
+↑ q_n17 ⊗ ℕ ∘ ≻ q_n16
+↑ q_n18 ⊗ ℕ ∘ ≻ q_n17
+↑ SU3_Glueball_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num q_n16 ⊗ ⊗ hi_num q_n17 ⊗ ⊗ den_pos q_n10 ⊗ ⊗ lo_le_hi ⊗ q_n1 ≡ ⊗ ⊗ den_gt_zero ⊗ q_n9 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ AlphaS_MZ_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num 0 ⊗ ⊗ hi_num q_n18 ⊗ ⊗ den_pos q_n18 ⊗ ⊗ lo_le_hi ⊗ q_n18 ≡ ⊗ ⊗ den_gt_zero ⊗ q_n17 ≡ ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ qcd_ym_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ SU3_Glueball_Band 0 ⊗ ∘ AuditVerdict ⊗ AlphaS_MZ_Band q_n9 ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand SU3_Glueball_Band ⊗ ∘ ι₂ ∘ ι₁ ⊗ q_n15 ≡ ⊗ ∘ ι₁ ⊗ ⊗ q_n9 ≡ ⊗ q_n9 ≡ ∘ observation_band_not_derived_constant ⊗ SU3_Glueball_Band ⊗ 0 ≡
+↑ OpenObs_SU3_Glueball_0pp_AbInitio ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ q_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_m0pp ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_lattice ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_m0pp c
+↑ OpenObs_SU2_GlueballRatio_374 ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ q_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_ratio ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_su2_lat ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_ratio c
+↑ OpenObs_ProtonMass_AbInitio ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ q_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_mp ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_pdg_mp ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_mp c
+↑ OpenObs_AlphaS_MZ_FromFTN ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ q_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_as ∘ TargetCarrier ℕ ⊗ ⊗ target_band ObservationBand ⊗ passes_pdg_as ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_as c
 ↑ ObsQcdYm_OpenTargets ⊗ ∘ U 2 ⊗ ⊗ su3_glueball_0pp OpenObs_SU3_Glueball_0pp_AbInitio ⊗ ⊗ su2_glueball_rat OpenObs_SU2_GlueballRatio_374 ⊗ ⊗ proton_mass OpenObs_ProtonMass_AbInitio ⊗ alpha_s_mz OpenObs_AlphaS_MZ_FromFTN
-↑ obs_qcd_ym_audit_theorem ⊗ ⊗ ObsQcdYm_Certificates ⊗ ∘ AuditVerdict ⊗ SU3_Glueball_Band zero ⊗ ∘ AuditVerdict ⊗ AlphaS_MZ_Band q_n9 ⊗ ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand SU3_Glueball_Band ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ ObsQcdYm_Certificates ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ su3Width ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su3_glueball_width_exact ⊗ ⊗ su3CenterLo ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su3_glueball_center_lo ⊗ ⊗ su3CenterHi ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su3_glueball_center_hi ⊗ ⊗ su2Width ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su2_ratio_width_exact ⊗ ⊗ su2CenterLo ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su2_ratio_center_lo ⊗ ⊗ su2CenterHi ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su2_ratio_center_hi ⊗ ⊗ u1GlueDef ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_u1_glueball_deficit_exact ⊗ ⊗ u1RatioDef ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_u1_ratio_deficit_exact ⊗ ⊗ mpGt6PionEq ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_proton_gt_6pion_exact ⊗ ⊗ mpGt6PionSos ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_proton_gt_6pion_sos ⊗ ⊗ alphaSMzWidth ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_alphas_mz_width_exact ⊗ ⊗ alphaSMzLo ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_alphas_mz_center_lo ⊗ ⊗ alphaSMzHi ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_alphas_mz_center_hi ⊗ ⊗ afTauGtMzEq ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_af_tau_gt_mz_exact ⊗ ⊗ afTauGtMzSos ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_af_tau_gt_mz_sos ⊗ ⊗ afMzGt1TevEq ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_af_mz_gt_1tev_exact ⊗ ⊗ afMzGt1TevSos ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_af_mz_gt_1tev_sos ⊗ ⊗ hqSlackNonneg ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_hq_slack_nonneg_sos ⊗ ⊗ ym4lSu2TcClue ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_ym4l_su2_tc_sub1s_clue ⊗ ⊗ ym4lSu3GlueClue ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_ym4l_su3_0mp_sub1s_clue ⊗ ⊗ ym4lSigLamClue ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_92bfb1d8 ⊗ ⊗ ym4lSixPiChiGap ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_953775b4 ⊗ ⊗ ym4lSixPiNoQGap ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_72fce9a8 ⊗ ⊗ ym4lSixPiPhysMp ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_a79fe821 ⊗ ⊗ ym4lMp127Gt9s ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_785d45b8 ⊗ ⊗ ym4lV256ChiBad ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_2a82adf7 ⊗ ⊗ ym4lB2AlpNoHvp ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_89a4cd97 ⊗ ⊗ ym4lB2BarutOn ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_8aab047f ⊗ ym4lB2BarutMix ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_cf0c90fb ⊗ ∘ fst qcd_ym_audit_verdicts ⊗ ∘ fst ∘ snd qcd_ym_audit_verdicts ⊗ ∘ snd ∘ snd qcd_ym_audit_verdicts strict_stage_irreflexive
+↑ obs_qcd_ym_audit_theorem ⊗ ⊗ ObsQcdYm_Certificates ⊗ ∘ AuditVerdict ⊗ SU3_Glueball_Band 0 ⊗ ∘ AuditVerdict ⊗ AlphaS_MZ_Band q_n9 ⊗ ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand SU3_Glueball_Band ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ ObsQcdYm_Certificates ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ su3Width ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su3_glueball_width_exact ⊗ ⊗ su3CenterLo ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su3_glueball_center_lo ⊗ ⊗ su3CenterHi ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su3_glueball_center_hi ⊗ ⊗ su2Width ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su2_ratio_width_exact ⊗ ⊗ su2CenterLo ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su2_ratio_center_lo ⊗ ⊗ su2CenterHi ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_su2_ratio_center_hi ⊗ ⊗ u1GlueDef ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_u1_glueball_deficit_exact ⊗ ⊗ u1RatioDef ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_u1_ratio_deficit_exact ⊗ ⊗ mpGt6PionEq ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_proton_gt_6pion_exact ⊗ ⊗ mpGt6PionSos ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_proton_gt_6pion_sos ⊗ ⊗ alphaSMzWidth ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_alphas_mz_width_exact ⊗ ⊗ alphaSMzLo ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_alphas_mz_center_lo ⊗ ⊗ alphaSMzHi ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_alphas_mz_center_hi ⊗ ⊗ afTauGtMzEq ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_af_tau_gt_mz_exact ⊗ ⊗ afTauGtMzSos ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_af_tau_gt_mz_sos ⊗ ⊗ afMzGt1TevEq ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_af_mz_gt_1tev_exact ⊗ ⊗ afMzGt1TevSos ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_af_mz_gt_1tev_sos ⊗ ⊗ hqSlackNonneg ∘ cad_wit str_ObsQcdYm_HQ_obs_qcd_hq_slack_nonneg_sos ⊗ ⊗ ym4lSu2TcClue ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_ym4l_su2_tc_sub1s_clue ⊗ ⊗ ym4lSu3GlueClue ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_ym4l_su3_0mp_sub1s_clue ⊗ ⊗ ym4lSigLamClue ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_92bfb1d8 ⊗ ⊗ ym4lSixPiChiGap ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_953775b4 ⊗ ⊗ ym4lSixPiNoQGap ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_72fce9a8 ⊗ ⊗ ym4lSixPiPhysMp ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_a79fe821 ⊗ ⊗ ym4lMp127Gt9s ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_785d45b8 ⊗ ⊗ ym4lV256ChiBad ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_2a82adf7 ⊗ ⊗ ym4lB2AlpNoHvp ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_89a4cd97 ⊗ ⊗ ym4lB2BarutOn ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_8aab047f ⊗ ym4lB2BarutMix ∘ cad_wit str_UnpackedYM4LayerAudit_HQ_cf0c90fb ⊗ ∘ π₁ qcd_ym_audit_verdicts ⊗ ∘ π₁ ∘ π₂ qcd_ym_audit_verdicts ⊗ ∘ π₂ ∘ π₂ qcd_ym_audit_verdicts strict_stage_irreflexive
 ↑ forged_qcd_open_target_blocked ⊥ ⊗ ObsQcdYm_OpenTargets ⊤
-↑ forged_qcd_obs_as_derived_constant_blocked ⊥ ⊗ ∘ DerivedConstant ⊗ Nat ∘ InObsBand SU3_Glueball_Band ⊤
+↑ forged_qcd_obs_as_derived_constant_blocked ⊥ ⊗ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand SU3_Glueball_Band ⊤
 ↑ obs_qcd_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
 ↑ obs_qcd_lob_stage12_blocked ⊥ ∘ obs_qcd_ym_audit_theorem ObsQcdYm_Audit
 ↑ ObsQcdYm_Audit ▸ ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_obs_guard ⊗ ref_su3_w ⊗ ref_su3_lo ⊗ ref_su3_hi ⊗ ref_su2_w ⊗ ref_su2_lo ⊗ ref_su2_hi ⊗ ref_u1_gb_def ⊗ ref_u1_rt_def ⊗ ref_mp_6pi_eq ⊗ ref_mp_6pi_sos ⊗ ref_as_w ⊗ ref_as_lo ⊗ ref_as_hi ⊗ ref_af_tm_eq ⊗ ref_af_tm_sos ⊗ ref_af_m1_eq ⊗ ref_af_m1_sos ⊗ ref_hq_slack ⊗ ref_ym4l_su2_tc ⊗ ref_ym4l_su3_0mp ⊗ ref_ym4l_sig_lam0 ⊗ ref_ym4l_6pi5_chi ⊗ ref_ym4l_6pi5_noq ⊗ ref_ym4l_6pi5_mp ⊗ ref_ym4l_mp127_9s ⊗ ref_ym4l_v256_chi ⊗ ref_ym4l_b2_alp ⊗ ref_ym4l_b2_bon ⊗ ref_ym4l_b2_bmix ⊗ ObsQcdYm_Certificates ⊗ q_n1 ⊗ q_n2 ⊗ q_n3 ⊗ q_n9 ⊗ q_n10 ⊗ q_n11 ⊗ q_n15 ⊗ q_n16 ⊗ q_n17 ⊗ q_n18 ⊗ SU3_Glueball_Band ⊗ AlphaS_MZ_Band ⊗ qcd_ym_audit_verdicts ⊗ OpenObs_SU3_Glueball_0pp_AbInitio ⊗ OpenObs_SU2_GlueballRatio_374 ⊗ OpenObs_ProtonMass_AbInitio ⊗ OpenObs_AlphaS_MZ_FromFTN ⊗ ObsQcdYm_OpenTargets ⊗ obs_qcd_ym_audit_theorem ⊗ forged_qcd_open_target_blocked ⊗ forged_qcd_obs_as_derived_constant_blocked ⊗ obs_qcd_girard_blocked obs_qcd_lob_stage12_blocked

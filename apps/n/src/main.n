@@ -2,10 +2,10 @@
 ↑ emit_print ∘ ∘ io_print_k text emit_only
 ↑ n_output ∘ ∘ str_eq ⊗ text ⊤ ⊗ emit_only ⊥ emit_print
 
-↑ arg_sep ∘ ∘ i64_eq ⊗ fst 1 ⊗ ⊤ ⊥ space
-↑ arg_join ∘ str_concat ⊗ snd ∘ str_concat ⊗ arg_sep word
-↑ arg_step ∘ ∘ vec_get_checked ⊗ args fst ⊗ ⊗ ∘ n_offset ⊗ fst 1 arg_join ⊥ ⊤
-↑ n_arguments ∘ snd ∘ iter_fuel ⊗ ∘ vec_len_i64 args ⊗ ⊗ 1 ⊤ arg_step
+↑ arg_sep ∘ ∘ i64_eq ⊗ π₁ 1 ⊗ ⊤ ⊥ space
+↑ arg_join ∘ str_concat ⊗ π₂ ∘ str_concat ⊗ arg_sep word
+↑ arg_step ∘ ∘ vec_get_checked ⊗ args π₁ ⊗ ⊗ ∘ n_offset ⊗ π₁ 1 arg_join ⊥ ⊤
+↑ n_arguments ∘ π₂ ∘ iter_fuel ⊗ ∘ vec_len_i64 args ⊗ ⊗ 1 ⊤ arg_step
 
 ↑ line_text ∘ n_slice ⊗ input ⊗ start at
 ↑ line_answer ▸ ∘ n_answer ⊗ knowledge ∘ n_parse line_text

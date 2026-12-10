@@ -39,36 +39,36 @@
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_sm ℋ
-↑ y_t_sm ∘ re q_sm
-↑ p1_rg_inv_vcb_yb_ys_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 3 2 ∘ pow ⊗ y_t_sm 2 ∘ mul ⊗ ∘ div ⊗ 3 2 ∘ pow ⊗ y_t_sm 2 0
-↑ p1_vcb_1_24_mc_coeff_exact ∘ eq ⊗ ∘ mul ⊗ 3 ∘ div ⊗ 1 24 ∘ div ⊗ 1 8
-↑ p1_vcb_1_24_md_coeff_exact ∘ eq ⊗ ∘ mul ⊗ 48 ∘ div ⊗ 1 24 2
-↑ p1_vcb_1_24_ms_coeff_exact ∘ eq ⊗ ∘ mul ⊗ 960 ∘ div ⊗ 1 24 40
-↑ p1_rtop_exceeds_11pct_pass ∘ ge ⊗ ∘ sub ⊗ 11266 11100 166
-↑ p1_yc_folded_diff_exact ∘ eq ⊗ ∘ sub ⊗ 10000 9803 197
-↑ p1_yc_folded_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 263 197 66
-↑ p1_yd_folded_diff_exact ∘ eq ⊗ ∘ sub ⊗ 10000 9820 180
-↑ p1_yd_folded_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 277 180 97
-↑ p1_ys_folded_diff_exact ∘ eq ⊗ ∘ sub ⊗ 10000 9768 232
-↑ p1_ys_folded_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 258 232 26
-↑ p2_bsm_charged_wrecks_3yt2_gz2_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 20 ∘ sub ⊗ 1000 940 0
-↑ p2_bsm_charged_wrecks_ytau_alp_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 10 ∘ sub ⊗ 1000 950 0
-↑ p2_bsm_charged_wrecks_3yb2_ytau_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 20 ∘ sub ⊗ 1000 890 0
+↑ y_t_sm ∘ ℜ q_sm
+↑ p1_rg_inv_vcb_yb_ys_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 3 2 ∘ ^ ⊗ y_t_sm 2 ∘ * ⊗ ∘ / ⊗ 3 2 ∘ ^ ⊗ y_t_sm 2 0
+↑ p1_vcb_1_24_mc_coeff_exact ∘ = ⊗ ∘ * ⊗ 3 ∘ / ⊗ 1 24 ∘ / ⊗ 1 8
+↑ p1_vcb_1_24_md_coeff_exact ∘ = ⊗ ∘ * ⊗ 48 ∘ / ⊗ 1 24 2
+↑ p1_vcb_1_24_ms_coeff_exact ∘ = ⊗ ∘ * ⊗ 960 ∘ / ⊗ 1 24 40
+↑ p1_rtop_exceeds_11pct_pass ∘ ≥ ⊗ ∘ - ⊗ 11266 11100 166
+↑ p1_yc_folded_diff_exact ∘ = ⊗ ∘ - ⊗ 10000 9803 197
+↑ p1_yc_folded_sub1s_pass ∘ ≥ ⊗ ∘ - ⊗ 263 197 66
+↑ p1_yd_folded_diff_exact ∘ = ⊗ ∘ - ⊗ 10000 9820 180
+↑ p1_yd_folded_sub1s_pass ∘ ≥ ⊗ ∘ - ⊗ 277 180 97
+↑ p1_ys_folded_diff_exact ∘ = ⊗ ∘ - ⊗ 10000 9768 232
+↑ p1_ys_folded_sub1s_pass ∘ ≥ ⊗ ∘ - ⊗ 258 232 26
+↑ p2_bsm_charged_wrecks_3yt2_gz2_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 20 ∘ - ⊗ 1000 940 0
+↑ p2_bsm_charged_wrecks_ytau_alp_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 10 ∘ - ⊗ 1000 950 0
+↑ p2_bsm_charged_wrecks_3yb2_ytau_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 20 ∘ - ⊗ 1000 890 0
 ↑ lam_hs ∘ qx q_sm
-↑ lam_s ∘ add ⊗ ∘ pow ⊗ ∘ qy q_sm 2 ∘ div ⊗ 1 100
-↑ p2_singlet_zero_delta_b_exact ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ 0 0 0 0
-↑ p2_singlet_tree_shift_cleared_sos ∘ ge ⊗ ∘ mul ⊗ ∘ mul ⊗ 4 lam_s ∘ pow ⊗ lam_hs 2 0
-↑ p2_singlet_lifts_lam_min_to_0_exact ∘ eq ⊗ ∘ add ⊗ ∘ neg ∘ div ⊗ 113 10000 ∘ div ⊗ 113 10000 0
-↑ p3_su5_3_8_diff_exact ∘ eq ⊗ ∘ sub ⊗ 23122 17260 5862
-↑ p3_su5_3_8_gt25pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 100 5862 ∘ mul ⊗ 25 23122 8150
-↑ p3_su5_3_8_at_3p6e17_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 25 23122 ∘ mul ⊗ 100 5862 0
-↑ p3_sin2_4_9_gy2_g22_exact ∘ eq ⊗ ∘ div ⊗ 4 5 ∘ mul ⊗ ∘ div ⊗ 4 9 ∘ add ⊗ 1 ∘ div ⊗ 4 5
-↑ p3_sin2_4_9_g12_g22_exact ∘ eq ⊗ ∘ mul ⊗ ∘ div ⊗ 5 3 ∘ div ⊗ 4 5 ∘ div ⊗ 4 3
-↑ p3_4_9_diff_exact ∘ eq ⊗ ∘ sub ⊗ 23122 23062 60
-↑ p3_4_9_lt0p26pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 26 23122 ∘ mul ⊗ 10000 60 1172
-↑ p3_4_9_97x_closer_than_3_8 ∘ ge ⊗ ∘ sub ⊗ 5862 ∘ mul ⊗ 97 60 42
-↑ p3_4_9_is_15sigma_exact ∘ eq ⊗ ∘ sub ⊗ 60 ∘ mul ⊗ 15 4 0
-↑ p3_4_9_zpole_5s_residual_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 20 60 0
+↑ lam_s ∘ + ⊗ ∘ ^ ⊗ ∘ qy q_sm 2 ∘ / ⊗ 1 100
+↑ p2_singlet_zero_delta_b_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 0 0 0 0
+↑ p2_singlet_tree_shift_cleared_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ * ⊗ 4 lam_s ∘ ^ ⊗ lam_hs 2 0
+↑ p2_singlet_lifts_lam_min_to_0_exact ∘ = ⊗ ∘ + ⊗ ∘ − ∘ / ⊗ 113 10000 ∘ / ⊗ 113 10000 0
+↑ p3_su5_3_8_diff_exact ∘ = ⊗ ∘ - ⊗ 23122 17260 5862
+↑ p3_su5_3_8_gt25pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 100 5862 ∘ * ⊗ 25 23122 8150
+↑ p3_su5_3_8_at_3p6e17_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 25 23122 ∘ * ⊗ 100 5862 0
+↑ p3_sin2_4_9_gy2_g22_exact ∘ = ⊗ ∘ / ⊗ 4 5 ∘ * ⊗ ∘ / ⊗ 4 9 ∘ + ⊗ 1 ∘ / ⊗ 4 5
+↑ p3_sin2_4_9_g12_g22_exact ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ 5 3 ∘ / ⊗ 4 5 ∘ / ⊗ 4 3
+↑ p3_4_9_diff_exact ∘ = ⊗ ∘ - ⊗ 23122 23062 60
+↑ p3_4_9_lt0p26pct_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 26 23122 ∘ * ⊗ 10000 60 1172
+↑ p3_4_9_97x_closer_than_3_8 ∘ ≥ ⊗ ∘ - ⊗ 5862 ∘ * ⊗ 97 60 42
+↑ p3_4_9_is_15sigma_exact ∘ = ⊗ ∘ - ⊗ 60 ∘ * ⊗ 15 4 0
+↑ p3_4_9_zpole_5s_residual_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 20 60 0
 ↑ SigmaMiss_Folding_Pair1_Pair2_HQ ▸ ⊗ hq_spine ⊗ toe_env ⊗ q_sm ⊗ y_t_sm ⊗ p1_rg_inv_vcb_yb_ys_exact ⊗ p1_vcb_1_24_mc_coeff_exact ⊗ p1_vcb_1_24_md_coeff_exact ⊗ p1_vcb_1_24_ms_coeff_exact ⊗ p1_rtop_exceeds_11pct_pass ⊗ p1_yc_folded_diff_exact ⊗ p1_yc_folded_sub1s_pass ⊗ p1_yd_folded_diff_exact ⊗ p1_yd_folded_sub1s_pass ⊗ p1_ys_folded_diff_exact ⊗ p1_ys_folded_sub1s_pass ⊗ p2_bsm_charged_wrecks_3yt2_gz2_falsified ⊗ p2_bsm_charged_wrecks_ytau_alp_falsified ⊗ p2_bsm_charged_wrecks_3yb2_ytau_falsified ⊗ lam_hs ⊗ lam_s ⊗ p2_singlet_zero_delta_b_exact ⊗ p2_singlet_tree_shift_cleared_sos ⊗ p2_singlet_lifts_lam_min_to_0_exact ⊗ p3_su5_3_8_diff_exact ⊗ p3_su5_3_8_gt25pct_pass ⊗ p3_su5_3_8_at_3p6e17_falsified ⊗ p3_sin2_4_9_gy2_g22_exact ⊗ p3_sin2_4_9_g12_g22_exact ⊗ p3_4_9_diff_exact ⊗ p3_4_9_lt0p26pct_pass ⊗ p3_4_9_97x_closer_than_3_8 ⊗ p3_4_9_is_15sigma_exact p3_4_9_zpole_5s_residual_falsified
 ↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
@@ -92,12 +92,12 @@
 ↑ ref_p3_49_97x ∘ p3_4_9_97x_closer_than_3_8 SigmaMiss_Folding_Pair1_Pair2_HQ
 ↑ ref_p3_49_15s ∘ p3_4_9_is_15sigma_exact SigmaMiss_Folding_Pair1_Pair2_HQ
 ↑ SigmaMiss_Pair1_Pair2_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ p1RgInvExact ∘ cad_prop str_SigmaMiss_Folding_Pair1_3cf23c93 ⊗ ⊗ p1McCoeffExact ∘ cad_prop str_SigmaMiss_Folding_Pair1_b789f353 ⊗ ⊗ p1MdCoeffExact ∘ cad_prop str_SigmaMiss_Folding_Pair1_3ad4d5c1 ⊗ ⊗ p1MsCoeffExact ∘ cad_prop str_SigmaMiss_Folding_Pair1_4a7795f8 ⊗ ⊗ p1YcSub1sPass ∘ cad_prop str_SigmaMiss_Folding_Pair1_43d352e1 ⊗ ⊗ p1YdSub1sPass ∘ cad_prop str_SigmaMiss_Folding_Pair1_8c5a4765 ⊗ ⊗ p1YsSub1sPass ∘ cad_prop str_SigmaMiss_Folding_Pair1_68b129ba ⊗ ⊗ p2SingletDb0 ∘ cad_prop str_SigmaMiss_Folding_Pair1_65ffbcd3 ⊗ ⊗ p2PortalSos ∘ cad_prop str_SigmaMiss_Folding_Pair1_5f186d24 ⊗ ⊗ p2LiftLamZero ∘ cad_prop str_SigmaMiss_Folding_Pair1_2cfe5123 ⊗ ⊗ p3Su5Miss25Pct ∘ cad_prop str_SigmaMiss_Folding_Pair1_afa3abc4 ⊗ ⊗ p3Sin2GyG2Eq ∘ cad_prop str_SigmaMiss_Folding_Pair1_dbd52ec2 ⊗ ⊗ p3Sin2G1G2Eq ∘ cad_prop str_SigmaMiss_Folding_Pair1_71b406f9 ⊗ ⊗ p3Closer97x ∘ cad_prop str_SigmaMiss_Folding_Pair1_67dc5f26 ⊗ p3Residual15s ∘ cad_prop str_SigmaMiss_Folding_Pair1_583637f3
-↑ sm_n11 ⊗ Nat ∘ succ ∘ succ ∘ succ eight_nat
-↑ OpenObligation_Vcb_EW_vs_UV_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ sm_n11 stage_id ⊗ ⊗ VcbOriginCarrier ⊤ ⊗ ⊗ derived_vcb_inv ∘ VcbOriginCarrier Nat ⊗ ⊗ vcb_inv_pos ∘ ⊗ c VcbOriginCarrier ∘ LT ⊗ zero ∘ derived_vcb_inv c ⊗ ⊗ rg_inv_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_3cf23c93 ⊗ ⊗ yc_folded_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_43d352e1 ⊗ ⊗ StrippedNoVcbOrig ⊤ ⊗ falsify_no_vcb ⊥ StrippedNoVcbOrig
-↑ OpenObligation_SingletPortal_From_SeesawFlavon ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ sm_n11 stage_id ⊗ ⊗ PortalCarrier ⊤ ⊗ ⊗ derived_dlam_10k ∘ PortalCarrier Nat ⊗ ⊗ dlam_pos ∘ ⊗ p PortalCarrier ∘ LT ⊗ zero ∘ derived_dlam_10k p ⊗ ⊗ portal_sos_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_5f186d24 ⊗ ⊗ lift_zero_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_2cfe5123 ⊗ ⊗ StrippedNoPortalDyn ⊤ ⊗ falsify_no_portal ⊥ StrippedNoPortalDyn
-↑ OpenObligation_Sin2ThetaW_UV_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ sm_n11 stage_id ⊗ ⊗ WeakAngleCarrier ⊤ ⊗ ⊗ derived_s2_100k ∘ WeakAngleCarrier Nat ⊗ ⊗ s2_pos ∘ ⊗ w WeakAngleCarrier ∘ LT ⊗ zero ∘ derived_s2_100k w ⊗ ⊗ sin2_49_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_dbd52ec2 ⊗ ⊗ zpole_15s_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_583637f3 ⊗ ⊗ StrippedNoWeakAngle ⊤ ⊗ falsify_no_s2w ⊥ StrippedNoWeakAngle
+↑ sm_n11 ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ 8
+↑ OpenObligation_Vcb_EW_vs_UV_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ sm_n11 stage_id ⊗ ⊗ VcbOriginCarrier ⊤ ⊗ ⊗ derived_vcb_inv ∘ VcbOriginCarrier ℕ ⊗ ⊗ vcb_inv_pos ∘ ⊗ c VcbOriginCarrier ∘ < ⊗ 0 ∘ derived_vcb_inv c ⊗ ⊗ rg_inv_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_3cf23c93 ⊗ ⊗ yc_folded_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_43d352e1 ⊗ ⊗ StrippedNoVcbOrig ⊤ ⊗ falsify_no_vcb ⊥ StrippedNoVcbOrig
+↑ OpenObligation_SingletPortal_From_SeesawFlavon ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ sm_n11 stage_id ⊗ ⊗ PortalCarrier ⊤ ⊗ ⊗ derived_dlam_10k ∘ PortalCarrier ℕ ⊗ ⊗ dlam_pos ∘ ⊗ p PortalCarrier ∘ < ⊗ 0 ∘ derived_dlam_10k p ⊗ ⊗ portal_sos_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_5f186d24 ⊗ ⊗ lift_zero_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_2cfe5123 ⊗ ⊗ StrippedNoPortalDyn ⊤ ⊗ falsify_no_portal ⊥ StrippedNoPortalDyn
+↑ OpenObligation_Sin2ThetaW_UV_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_toe ∘ < ⊗ sm_n11 stage_id ⊗ ⊗ WeakAngleCarrier ⊤ ⊗ ⊗ derived_s2_100k ∘ WeakAngleCarrier ℕ ⊗ ⊗ s2_pos ∘ ⊗ w WeakAngleCarrier ∘ < ⊗ 0 ∘ derived_s2_100k w ⊗ ⊗ sin2_49_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_dbd52ec2 ⊗ ⊗ zpole_15s_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_583637f3 ⊗ ⊗ StrippedNoWeakAngle ⊤ ⊗ falsify_no_s2w ⊥ StrippedNoWeakAngle
 ↑ SigmaMiss_Pair1_Pair2_Open_Obligations ⊗ ∘ U 2 ⊗ ⊗ vcb_ew_vs_uv_origin OpenObligation_Vcb_EW_vs_UV_Origin ⊗ ⊗ singlet_portal_dyn OpenObligation_SingletPortal_From_SeesawFlavon ⊗ sin2_theta_w_uv_orig OpenObligation_Sin2ThetaW_UV_Origin
-↑ sigma_miss_folding_pair1_pair2_theorem ⊗ ⊗ SigmaMiss_Pair1_Pair2_Certificates ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ SigmaMiss_Pair1_Pair2_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ p1RgInvExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_3cf23c93 ⊗ ⊗ p1McCoeffExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_b789f353 ⊗ ⊗ p1MdCoeffExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_3ad4d5c1 ⊗ ⊗ p1MsCoeffExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_4a7795f8 ⊗ ⊗ p1YcSub1sPass ∘ cad_wit str_SigmaMiss_Folding_Pair1_43d352e1 ⊗ ⊗ p1YdSub1sPass ∘ cad_wit str_SigmaMiss_Folding_Pair1_8c5a4765 ⊗ ⊗ p1YsSub1sPass ∘ cad_wit str_SigmaMiss_Folding_Pair1_68b129ba ⊗ ⊗ p2SingletDb0 ∘ cad_wit str_SigmaMiss_Folding_Pair1_65ffbcd3 ⊗ ⊗ p2PortalSos ∘ cad_wit str_SigmaMiss_Folding_Pair1_5f186d24 ⊗ ⊗ p2LiftLamZero ∘ cad_wit str_SigmaMiss_Folding_Pair1_2cfe5123 ⊗ ⊗ p3Su5Miss25Pct ∘ cad_wit str_SigmaMiss_Folding_Pair1_afa3abc4 ⊗ ⊗ p3Sin2GyG2Eq ∘ cad_wit str_SigmaMiss_Folding_Pair1_dbd52ec2 ⊗ ⊗ p3Sin2G1G2Eq ∘ cad_wit str_SigmaMiss_Folding_Pair1_71b406f9 ⊗ ⊗ p3Closer97x ∘ cad_wit str_SigmaMiss_Folding_Pair1_67dc5f26 ⊗ p3Residual15s ∘ cad_wit str_SigmaMiss_Folding_Pair1_583637f3 strict_stage_irreflexive
+↑ sigma_miss_folding_pair1_pair2_theorem ⊗ ⊗ SigmaMiss_Pair1_Pair2_Certificates ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ SigmaMiss_Pair1_Pair2_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ p1RgInvExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_3cf23c93 ⊗ ⊗ p1McCoeffExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_b789f353 ⊗ ⊗ p1MdCoeffExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_3ad4d5c1 ⊗ ⊗ p1MsCoeffExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_4a7795f8 ⊗ ⊗ p1YcSub1sPass ∘ cad_wit str_SigmaMiss_Folding_Pair1_43d352e1 ⊗ ⊗ p1YdSub1sPass ∘ cad_wit str_SigmaMiss_Folding_Pair1_8c5a4765 ⊗ ⊗ p1YsSub1sPass ∘ cad_wit str_SigmaMiss_Folding_Pair1_68b129ba ⊗ ⊗ p2SingletDb0 ∘ cad_wit str_SigmaMiss_Folding_Pair1_65ffbcd3 ⊗ ⊗ p2PortalSos ∘ cad_wit str_SigmaMiss_Folding_Pair1_5f186d24 ⊗ ⊗ p2LiftLamZero ∘ cad_wit str_SigmaMiss_Folding_Pair1_2cfe5123 ⊗ ⊗ p3Su5Miss25Pct ∘ cad_wit str_SigmaMiss_Folding_Pair1_afa3abc4 ⊗ ⊗ p3Sin2GyG2Eq ∘ cad_wit str_SigmaMiss_Folding_Pair1_dbd52ec2 ⊗ ⊗ p3Sin2G1G2Eq ∘ cad_wit str_SigmaMiss_Folding_Pair1_71b406f9 ⊗ ⊗ p3Closer97x ∘ cad_wit str_SigmaMiss_Folding_Pair1_67dc5f26 ⊗ p3Residual15s ∘ cad_wit str_SigmaMiss_Folding_Pair1_583637f3 strict_stage_irreflexive
 ↑ forged_pair1_pair2_obligations_blocked ⊥ ⊗ SigmaMiss_Pair1_Pair2_Open_Obligations ⊤
 ↑ sigma_miss_pair1_pair2_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
 ↑ sigma_miss_pair1_pair2_lob_stage12_blocked ⊥ ∘ sigma_miss_folding_pair1_pair2_theorem SigmaMiss_Folding_Pair1_Pair2_From_FTN

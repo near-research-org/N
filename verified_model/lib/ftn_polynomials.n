@@ -1,29 +1,29 @@
-↑ Mono ∘ List Nat
-↑ mono_le_bool_fn_5 ∘ _ Bool
-↑ mono_le_bool ⊗ ∘ Mono ∘ Mono Bool ∘ list_rec ⊗ Nat ⊗ ∘ Mono Bool ⊗ ∘ _ btrue ∘ a ∘ _ ∘ compare ∘ s ∘ ∘ nat_ind ⊗ ∘ k ∘ ∘ Seq ⊗ Nat k Bool ⊗ ∘ fst s ⊗ ∘ _ bfalse ∘ k ∘ _ ∘ v ∘ ⊗ b ∘ fst v ∘ bool_ind ⊗ mono_le_bool_fn_5 ⊗ ∘ nat_le_bool ⊗ a b ⊗ ∘ bool_ind ⊗ mono_le_bool_fn_5 ⊗ ∘ nat_le_bool ⊗ b a ⊗ ∘ compare ⊗ k ∘ snd v btrue bfalse ∘ snd s
-↑ insert ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ∘ A Bool ∘ A ∘ ∘ List A ∘ List A ∘ A ∘ le ∘ x ∘ list_rec ⊗ A ⊗ ∘ List A ⊗ ∘ cons ⊗ A ⊗ x ∘ nil A ∘ y ∘ ys ∘ ih ∘ bool_ind ⊗ ∘ _ ∘ List A ⊗ ∘ le ⊗ x y ⊗ ∘ cons ⊗ A ⊗ x ∘ cons ⊗ A ⊗ y ys ∘ cons ⊗ A ⊗ y ih
-↑ merge ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ∘ A Bool ∘ ∘ List A ∘ ∘ List A ∘ List A ∘ A ∘ le ∘ xs ∘ ys ∘ list_rec ⊗ A ⊗ ∘ List A ⊗ ys ⊗ ∘ x ∘ _ ∘ ih ∘ insert ⊗ A ⊗ le ⊗ x ih xs
-↑ mono_mul ⊗ ∘ Mono ∘ Mono Mono ∘ merge ⊗ Nat nat_le_bool
+↑ Mono ∘ List ℕ
+↑ mono_le_bool_fn_5 ∘ _ 𝔹
+↑ mono_le_bool ⊗ ∘ Mono ∘ Mono 𝔹 ∘ list_rec ⊗ ℕ ⊗ ∘ Mono 𝔹 ⊗ ∘ _ ✓ ∘ a ∘ _ ∘ compare ∘ s ∘ ∘ nat_ind ⊗ ∘ k ∘ ∘ Seq ⊗ ℕ k 𝔹 ⊗ ∘ π₁ s ⊗ ∘ _ ✗ ∘ k ∘ _ ∘ v ∘ ⊗ b ∘ π₁ v ∘ bool_ind ⊗ mono_le_bool_fn_5 ⊗ ∘ nat_le_bool ⊗ a b ⊗ ∘ bool_ind ⊗ mono_le_bool_fn_5 ⊗ ∘ nat_le_bool ⊗ b a ⊗ ∘ compare ⊗ k ∘ π₂ v ✓ ✗ ∘ π₂ s
+↑ insert ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ∘ A 𝔹 ∘ A ∘ ∘ List A ∘ List A ∘ A ∘ ≤ ∘ x ∘ list_rec ⊗ A ⊗ ∘ List A ⊗ ∘ cons ⊗ A ⊗ x ∘ ∅ A ∘ y ∘ ys ∘ ih ∘ bool_ind ⊗ ∘ _ ∘ List A ⊗ ∘ ≤ ⊗ x y ⊗ ∘ cons ⊗ A ⊗ x ∘ cons ⊗ A ⊗ y ys ∘ cons ⊗ A ⊗ y ih
+↑ merge ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ∘ A 𝔹 ∘ ∘ List A ∘ ∘ List A ∘ List A ∘ A ∘ ≤ ∘ xs ∘ ys ∘ list_rec ⊗ A ⊗ ∘ List A ⊗ ys ⊗ ∘ x ∘ _ ∘ ih ∘ insert ⊗ A ⊗ ≤ ⊗ x ih xs
+↑ mono_mul ⊗ ∘ Mono ∘ Mono Mono ∘ merge ⊗ ℕ nat_le_bool
 ↑ FTNTerm ⊗ Mono FTNHamilton
 ↑ FTNPolyHQ ∘ List FTNTerm
-↑ ftn_sort_mono ⊗ ∘ Mono Mono ∘ m ∘ mono_mul ⊗ m ∘ nil Nat
-↑ ftn_same_mono ⊗ ∘ Mono ∘ Mono Bool ∘ a ∘ b ∘ ⊗ x ∘ ftn_sort_mono a ∘ ⊗ y ∘ ftn_sort_mono b ∘ ftn_and ⊗ ∘ mono_le_bool ⊗ x y ∘ mono_le_bool ⊗ y x
-↑ ftn_coefficient ⊗ ∘ FTNPolyHQ ∘ Mono FTNHamilton ∘ p ∘ m ∘ list_rec ⊗ FTNTerm ⊗ FTNHamilton ⊗ ftn_hq_zero ⊗ ∘ t ∘ _ ∘ rest ∘ bool_ind ⊗ ∘ _ FTNHamilton ⊗ ∘ ftn_same_mono ⊗ m ∘ fst t ⊗ ∘ ftn_hq_add ⊗ ∘ snd t rest rest p
-↑ ftn_polynomial_zero ⊗ ∘ FTNPolyHQ Bool ∘ p ∘ list_rec ⊗ FTNTerm ⊗ Bool ⊗ btrue ⊗ ∘ t ∘ _ ∘ rest ∘ ftn_and ⊗ ∘ ftn_hq_is_zero ∘ ftn_coefficient ⊗ p ∘ fst t rest p
-↑ FTNPoint ∘ Nat FTNCoefficient
-↑ ftn_monomial_at ⊗ ∘ FTNPoint ∘ Mono FTNCoefficient ∘ point ∘ list_rec ⊗ Nat ⊗ FTNCoefficient ⊗ ∘ ftn_whole ⊗ one_nat zero ∘ i ∘ _ ∘ rest ∘ ftn_qmul ⊗ ∘ point i rest
-↑ ftn_poly_at ⊗ ∘ FTNPolyHQ ∘ FTNPoint FTNHamilton ∘ p ∘ point ∘ list_rec ⊗ FTNTerm ⊗ FTNHamilton ⊗ ftn_hq_zero ⊗ ∘ t ∘ _ ∘ rest ∘ ftn_hq_add ⊗ ∘ ftn_hamilton_product ⊗ ∘ snd t ∘ ftn_hq_scalar ∘ ftn_monomial_at ⊗ point ∘ fst t rest p
-↑ ftn_unit_poly ⊗ FTNPolyHQ ∘ cons ⊗ FTNTerm ⊗ ⊗ ∘ nil Nat ftn_hq_one ∘ nil FTNTerm
-↑ FTNPolynomialImplementation ⊗ ∘ U 3 ⊗ ⊗ arithmetic FTNVerifierImplementation ⊗ ⊗ polynomialZero ∘ ⊗ p FTNPolyHQ Bool ⊗ onZeroLocus ∘ ⊗ p FTNPolyHQ ∘ ⊗ point FTNPoint Bool
-↑ FTNPolynomialCheckedFor ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ U 3 ∘ v ⊗ ∘ FTNCheckedFor ∘ arithmetic v ⊗ ∘ ⊗ p FTNPolyHQ ∘ Eq ⊗ Bool ⊗ ∘ ∘ polynomialZero v p ∘ ftn_polynomial_zero p ∘ ⊗ p FTNPolyHQ ∘ ⊗ x FTNPoint ∘ Eq ⊗ Bool ⊗ ∘ ∘ onZeroLocus v ⊗ p x ∘ ftn_hq_is_zero ∘ ftn_poly_at ⊗ p x
-↑ ftn_on_zero_locus ⊗ ∘ ⊗ p FTNPolyHQ ∘ ⊗ point FTNPoint Bool ∘ p ∘ point ∘ ftn_hq_is_zero ∘ ftn_poly_at ⊗ p point
+↑ ftn_sort_mono ⊗ ∘ Mono Mono ∘ m ∘ mono_mul ⊗ m ∘ ∅ ℕ
+↑ ftn_same_mono ⊗ ∘ Mono ∘ Mono 𝔹 ∘ a ∘ b ∘ ⊗ x ∘ ftn_sort_mono a ∘ ⊗ y ∘ ftn_sort_mono b ∘ ∧ ⊗ ∘ mono_le_bool ⊗ x y ∘ mono_le_bool ⊗ y x
+↑ ftn_coefficient ⊗ ∘ FTNPolyHQ ∘ Mono FTNHamilton ∘ p ∘ m ∘ list_rec ⊗ FTNTerm ⊗ FTNHamilton ⊗ ftn_hq_zero ⊗ ∘ t ∘ _ ∘ rest ∘ bool_ind ⊗ ∘ _ FTNHamilton ⊗ ∘ ftn_same_mono ⊗ m ∘ π₁ t ⊗ ∘ ftn_hq_add ⊗ ∘ π₂ t rest rest p
+↑ ftn_polynomial_zero ⊗ ∘ FTNPolyHQ 𝔹 ∘ p ∘ list_rec ⊗ FTNTerm ⊗ 𝔹 ⊗ ✓ ⊗ ∘ t ∘ _ ∘ rest ∘ ∧ ⊗ ∘ ftn_hq_is_zero ∘ ftn_coefficient ⊗ p ∘ π₁ t rest p
+↑ FTNPoint ∘ ℕ FTNCoefficient
+↑ ftn_monomial_at ⊗ ∘ FTNPoint ∘ Mono FTNCoefficient ∘ point ∘ list_rec ⊗ ℕ ⊗ FTNCoefficient ⊗ ∘ ftn_whole ⊗ 1 0 ∘ i ∘ _ ∘ rest ∘ ftn_qmul ⊗ ∘ point i rest
+↑ ftn_poly_at ⊗ ∘ FTNPolyHQ ∘ FTNPoint FTNHamilton ∘ p ∘ point ∘ list_rec ⊗ FTNTerm ⊗ FTNHamilton ⊗ ftn_hq_zero ⊗ ∘ t ∘ _ ∘ rest ∘ ftn_hq_add ⊗ ∘ ftn_hamilton_product ⊗ ∘ π₂ t ∘ ftn_hq_scalar ∘ ftn_monomial_at ⊗ point ∘ π₁ t rest p
+↑ ftn_unit_poly ⊗ FTNPolyHQ ∘ cons ⊗ FTNTerm ⊗ ⊗ ∘ ∅ ℕ ftn_hq_one ∘ ∅ FTNTerm
+↑ FTNPolynomialImplementation ⊗ ∘ U 3 ⊗ ⊗ arithmetic FTNVerifierImplementation ⊗ ⊗ polynomialZero ∘ ⊗ p FTNPolyHQ 𝔹 ⊗ onZeroLocus ∘ ⊗ p FTNPolyHQ ∘ ⊗ point FTNPoint 𝔹
+↑ FTNPolynomialCheckedFor ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ U 3 ∘ v ⊗ ∘ FTNCheckedFor ∘ arithmetic v ⊗ ∘ ⊗ p FTNPolyHQ ∘ = ⊗ 𝔹 ⊗ ∘ ∘ polynomialZero v p ∘ ftn_polynomial_zero p ∘ ⊗ p FTNPolyHQ ∘ ⊗ x FTNPoint ∘ = ⊗ 𝔹 ⊗ ∘ ∘ onZeroLocus v ⊗ p x ∘ ftn_hq_is_zero ∘ ftn_poly_at ⊗ p x
+↑ ftn_on_zero_locus ⊗ ∘ ⊗ p FTNPolyHQ ∘ ⊗ point FTNPoint 𝔹 ∘ p ∘ point ∘ ftn_hq_is_zero ∘ ftn_poly_at ⊗ p point
 ↑ ftn_poly_sum ⊗ ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ FTNPolyHQ ∘ a ∘ b ∘ list_rec ⊗ FTNTerm ⊗ FTNPolyHQ ⊗ b ⊗ ∘ t ∘ _ ∘ cons ⊗ FTNTerm t a
-↑ ftn_map_coefficients ⊗ ∘ ⊗ f ∘ FTNHamilton FTNHamilton ∘ ⊗ p FTNPolyHQ FTNPolyHQ ∘ f ∘ list_rec ⊗ FTNTerm ⊗ FTNPolyHQ ⊗ ∘ nil FTNTerm ∘ t ∘ _ ∘ cons ⊗ FTNTerm ⊗ ∘ fst t ∘ f ∘ snd t
+↑ ftn_map_coefficients ⊗ ∘ ⊗ f ∘ FTNHamilton FTNHamilton ∘ ⊗ p FTNPolyHQ FTNPolyHQ ∘ f ∘ list_rec ⊗ FTNTerm ⊗ FTNPolyHQ ⊗ ∘ ∅ FTNTerm ∘ t ∘ _ ∘ cons ⊗ FTNTerm ⊗ ∘ π₁ t ∘ f ∘ π₂ t
 ↑ ftn_poly_difference ⊗ ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ FTNPolyHQ ∘ a ∘ b ∘ ftn_poly_sum ⊗ a ∘ ftn_map_coefficients ⊗ ∘ q ∘ FTNHamilton ⊗ ⊗ realPart ∘ ftn_qneg ∘ realPart q ⊗ ⊗ iPart ∘ ftn_qneg ∘ iPart q ⊗ ⊗ jPart ∘ ftn_qneg ∘ jPart q ⊗ kPart ∘ ftn_qneg ∘ kPart q b
-↑ FTNSquareSummand ⊗ ⊗ numerator Nat ⊗ ⊗ denominatorPred Nat ⊗ base FTNPolyHQ
-↑ ftn_expand_square ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ term FTNSquareSummand ∘ ⊗ tail FTNPolyHQ FTNPolyHQ ∘ v ∘ term ∘ tail ∘ ⊗ weight ∘ ftn_coefficient_counts ⊗ ∘ numerator term ⊗ zero ∘ denominatorPred term ∘ list_rec ⊗ FTNTerm ⊗ FTNPolyHQ ⊗ tail ⊗ ∘ x ∘ _ ∘ rest ∘ ⊗ a ∘ snd x ∘ ⊗ conjugate ∘ FTNHamilton ⊗ ⊗ realPart ∘ realPart a ⊗ ⊗ iPart ∘ ftn_qneg ∘ iPart a ⊗ ⊗ jPart ∘ ftn_qneg ∘ jPart a ⊗ kPart ∘ ftn_qneg ∘ kPart a ∘ list_rec ⊗ FTNTerm ⊗ FTNPolyHQ ⊗ rest ⊗ ∘ y ∘ _ ∘ terms ∘ ⊗ pairProduct ∘ ∘ product v ⊗ conjugate ∘ snd y ∘ cons ⊗ FTNTerm ⊗ ⊗ ∘ mono_mul ⊗ ∘ fst x ∘ fst y ∘ ftn_hq_scalar ∘ ftn_qmul ⊗ weight ∘ realPart pairProduct terms ∘ base term ∘ base term
-↑ ftn_sos_expansion ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ terms ∘ List FTNSquareSummand FTNPolyHQ ∘ v ∘ list_rec ⊗ FTNSquareSummand ⊗ FTNPolyHQ ⊗ ∘ nil FTNTerm ∘ term ∘ _ ∘ ftn_expand_square ⊗ v term
-↑ ftn_identity_decision ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ Bool ∘ v ∘ a ∘ b ∘ ∘ polynomialZero v ∘ ftn_poly_difference ⊗ a b
-↑ ftn_sos_decision ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ target FTNPolyHQ ∘ ⊗ terms ∘ List FTNSquareSummand Bool ∘ v ∘ target ∘ terms ∘ ftn_identity_decision ⊗ v ⊗ target ∘ ftn_sos_expansion ⊗ ∘ arithmetic v terms
-↑ ftn_tear_decision ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ Bool ∘ v ∘ a ∘ b ∘ bnot_sym ∘ ftn_identity_decision ⊗ v ⊗ a b
-↑ ftn_tear_at ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ ∘ ⊗ point FTNPoint Bool ∘ v ∘ a ∘ b ∘ point ∘ bnot_sym ∘ ∘ onZeroLocus v ⊗ ∘ ftn_poly_difference ⊗ a b point
+↑ FTNSquareSummand ⊗ ⊗ numerator ℕ ⊗ ⊗ denominatorPred ℕ ⊗ base FTNPolyHQ
+↑ ftn_expand_square ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ term FTNSquareSummand ∘ ⊗ tail FTNPolyHQ FTNPolyHQ ∘ v ∘ term ∘ tail ∘ ⊗ weight ∘ ftn_coefficient_counts ⊗ ∘ numerator term ⊗ 0 ∘ denominatorPred term ∘ list_rec ⊗ FTNTerm ⊗ FTNPolyHQ ⊗ tail ⊗ ∘ x ∘ _ ∘ rest ∘ ⊗ a ∘ π₂ x ∘ ⊗ conjugate ∘ FTNHamilton ⊗ ⊗ realPart ∘ realPart a ⊗ ⊗ iPart ∘ ftn_qneg ∘ iPart a ⊗ ⊗ jPart ∘ ftn_qneg ∘ jPart a ⊗ kPart ∘ ftn_qneg ∘ kPart a ∘ list_rec ⊗ FTNTerm ⊗ FTNPolyHQ ⊗ rest ⊗ ∘ y ∘ _ ∘ terms ∘ ⊗ pairProduct ∘ ∘ product v ⊗ conjugate ∘ π₂ y ∘ cons ⊗ FTNTerm ⊗ ⊗ ∘ mono_mul ⊗ ∘ π₁ x ∘ π₁ y ∘ ftn_hq_scalar ∘ ftn_qmul ⊗ weight ∘ realPart pairProduct terms ∘ base term ∘ base term
+↑ ftn_sos_expansion ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ terms ∘ List FTNSquareSummand FTNPolyHQ ∘ v ∘ list_rec ⊗ FTNSquareSummand ⊗ FTNPolyHQ ⊗ ∘ ∅ FTNTerm ∘ term ∘ _ ∘ ftn_expand_square ⊗ v term
+↑ ftn_identity_decision ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ 𝔹 ∘ v ∘ a ∘ b ∘ ∘ polynomialZero v ∘ ftn_poly_difference ⊗ a b
+↑ ftn_sos_decision ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ target FTNPolyHQ ∘ ⊗ terms ∘ List FTNSquareSummand 𝔹 ∘ v ∘ target ∘ terms ∘ ftn_identity_decision ⊗ v ⊗ target ∘ ftn_sos_expansion ⊗ ∘ arithmetic v terms
+↑ ftn_tear_decision ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ 𝔹 ∘ v ∘ a ∘ b ∘ bnot_sym ∘ ftn_identity_decision ⊗ v ⊗ a b
+↑ ftn_tear_at ⊗ ∘ ⊗ v FTNPolynomialImplementation ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ ∘ ⊗ point FTNPoint 𝔹 ∘ v ∘ a ∘ b ∘ point ∘ bnot_sym ∘ ∘ onZeroLocus v ⊗ ∘ ftn_poly_difference ⊗ a b point

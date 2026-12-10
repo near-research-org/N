@@ -60,65 +60,65 @@
 ↑ q_dr ℋ
 ↑ q_f ℋ
 ↑ q_finv ℋ
-↑ q1 ⊗ ℋ ∘ eq ⊗ ∘ norm_sq q1 1
-↑ q2 ⊗ ℋ ∘ eq ⊗ ∘ norm_sq q2 1
+↑ q1 ⊗ ℋ ∘ = ⊗ ∘ ‖ q1 1
+↑ q2 ⊗ ℋ ∘ = ⊗ ∘ ‖ q2 1
 ↑ q_s ℋ
 ↑ q_sin2 ℋ
 ↑ q_F ℋ
 ↑ q_far ℋ
 ↑ q_h ℋ
-↑ where_1 ∘ eq ⊗ ∘ mul ⊗ ∘ re q_f ∘ re q_finv 1
-↑ where_2 ∘ eq ⊗ ∘ mul ⊗ ∘ re q_sin2 ∘ re q_F 1
-↑ equiv_local_flat_metric_exact ∘ eq ⊗ ∘ norm_sq q_loc ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ ∘ re q_loc 2 ∘ pow ⊗ ∘ qx q_loc 2 ∘ pow ⊗ ∘ qy q_loc 2 ∘ pow ⊗ ∘ qz q_loc 2
-↑ rs ∘ pow ⊗ ∘ re q_m 2
-↑ d ∘ add ⊗ ∘ pow ⊗ ∘ re q_d 2 1
-↑ r_ext ∘ add ⊗ rs d
-↑ f_num ∘ sub ⊗ r_ext rs
-↑ dt ∘ re q_dt
-↑ dr ∘ re q_dr
-↑ f_sc ∘ re q_f
-↑ finv ∘ re q_finv
-↑ schwarzschild_chu_det_exact ∘ eq ⊗ ∘ mul ⊗ f_sc finv 1
-↑ schwarzschild_chu_det_cleared ∘ eq ⊗ ∘ mul ⊗ ∘ sub ⊗ r_ext rs r_ext ∘ mul ⊗ r_ext ∘ sub ⊗ r_ext rs
-↑ schwarzschild_area_invariance_exact ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ f_sc ∘ pow ⊗ dt 2 ∘ mul ⊗ finv ∘ pow ⊗ dr 2 ∘ mul ⊗ ∘ pow ⊗ dt 2 ∘ pow ⊗ dr 2
-↑ schwarzschild_area_invariance_cleared ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ f_num ∘ pow ⊗ dt 2 ∘ mul ⊗ r_ext ∘ pow ⊗ dr 2 ∘ mul ⊗ ∘ mul ⊗ f_num r_ext ∘ mul ⊗ ∘ pow ⊗ dt 2 ∘ pow ⊗ dr 2
-↑ exterior_lapse_pos_exact ∘ eq ⊗ ∘ sub ⊗ r_ext rs d
-↑ exterior_lapse_pos_sos ∘ ge ⊗ ∘ sub ⊗ r_ext rs 1
-↑ clock_slowing_identity ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ r_ext 2 ∘ pow ⊗ ∘ sub ⊗ r_ext rs 2 ∘ mul ⊗ rs ∘ sub ⊗ ∘ mul ⊗ 2 r_ext rs
-↑ clock_slowing_sos ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ r_ext 2 ∘ pow ⊗ ∘ sub ⊗ r_ext rs 2 0
-↑ r_in ∘ pow ⊗ ∘ re q_r 2
-↑ rs_in ∘ add ⊗ r_in d
-↑ interior_lapse_neg_exact ∘ eq ⊗ ∘ sub ⊗ r_in rs_in ∘ neg d
-↑ interior_horizon_flips_polarity ⊥ ∘ ge ⊗ ∘ sub ⊗ r_in rs_in 0
-↑ q2_conj ∘ quat ⊗ ∘ re q2 ⊗ ∘ neg ∘ qx q2 ⊗ ∘ neg ∘ qy q2 ∘ neg ∘ qz q2
-↑ q_rel ∘ mul ⊗ q1 q2_conj
-↑ cos_th ∘ re q_rel
-↑ sin_th_sq ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ ∘ qx q_rel 2 ∘ pow ⊗ ∘ qy q_rel 2 ∘ pow ⊗ ∘ qz q_rel 2
-↑ s3_rel_norm_unit ∘ eq ⊗ ∘ norm_sq q_rel 1
-↑ s3_cos_sin_pythag ∘ eq ⊗ ∘ add ⊗ ∘ pow ⊗ cos_th 2 sin_th_sq 1
-↑ s3_sin_sq_nonneg_sos ∘ ge ⊗ sin_th_sq 0
-↑ r_s ∘ re q_s
-↑ cos_num ∘ sub ⊗ 1 ∘ pow ⊗ r_s 2
-↑ sin_num ∘ mul ⊗ 2 r_s
-↑ st_den ∘ add ⊗ 1 ∘ pow ⊗ r_s 2
-↑ s3_stereographic_unit_exact ∘ eq ⊗ ∘ add ⊗ ∘ pow ⊗ cos_num 2 ∘ pow ⊗ sin_num 2 ∘ pow ⊗ st_den 2
-↑ s3_cot_newton_split_exact ∘ eq ⊗ ∘ sub ⊗ 1 cos_num ∘ pow ⊗ r_s 2
-↑ s3_curvature_shift_sos ∘ ge ⊗ ∘ sub ⊗ 1 cos_num 0
-↑ s3_quotient_rule_force_exact ∘ eq ⊗ ∘ mul ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 r_s sin_num ∘ mul ⊗ 2 cos_num st_den ∘ mul ⊗ 2 ∘ pow ⊗ st_den 2
-↑ s3_flux_area_force_cleared ∘ eq ⊗ ∘ mul ⊗ ∘ pow ⊗ sin_num 2 ∘ mul ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 r_s sin_num ∘ mul ⊗ 2 cos_num st_den ∘ mul ⊗ 2 ∘ pow ⊗ ∘ mul ⊗ sin_num st_den 2
-↑ s3_flux_conservation_exact ∘ eq ⊗ ∘ mul ⊗ ∘ re q_sin2 ∘ re q_F 1
-↑ r_far ∘ add ⊗ ∘ pow ⊗ ∘ re q_far 2 2
-↑ cot_far ∘ sub ⊗ 1 ∘ pow ⊗ r_far 2
-↑ s3_antipodal_sign_flip_sos ∘ ge ⊗ ∘ neg cot_far 3
-↑ s3_potential_cannot_stay_positive_globally ⊥ ∘ ge ⊗ cot_far 0
-↑ h_plus ∘ re q_h
+↑ where_1 ∘ = ⊗ ∘ * ⊗ ∘ ℜ q_f ∘ ℜ q_finv 1
+↑ where_2 ∘ = ⊗ ∘ * ⊗ ∘ ℜ q_sin2 ∘ ℜ q_F 1
+↑ equiv_local_flat_metric_exact ∘ = ⊗ ∘ ‖ q_loc ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_loc 2 ∘ ^ ⊗ ∘ qx q_loc 2 ∘ ^ ⊗ ∘ qy q_loc 2 ∘ ^ ⊗ ∘ qz q_loc 2
+↑ rs ∘ ^ ⊗ ∘ ℜ q_m 2
+↑ d ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_d 2 1
+↑ r_ext ∘ + ⊗ rs d
+↑ f_num ∘ - ⊗ r_ext rs
+↑ dt ∘ ℜ q_dt
+↑ dr ∘ ℜ q_dr
+↑ f_sc ∘ ℜ q_f
+↑ finv ∘ ℜ q_finv
+↑ schwarzschild_chu_det_exact ∘ = ⊗ ∘ * ⊗ f_sc finv 1
+↑ schwarzschild_chu_det_cleared ∘ = ⊗ ∘ * ⊗ ∘ - ⊗ r_ext rs r_ext ∘ * ⊗ r_ext ∘ - ⊗ r_ext rs
+↑ schwarzschild_area_invariance_exact ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ f_sc ∘ ^ ⊗ dt 2 ∘ * ⊗ finv ∘ ^ ⊗ dr 2 ∘ * ⊗ ∘ ^ ⊗ dt 2 ∘ ^ ⊗ dr 2
+↑ schwarzschild_area_invariance_cleared ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ f_num ∘ ^ ⊗ dt 2 ∘ * ⊗ r_ext ∘ ^ ⊗ dr 2 ∘ * ⊗ ∘ * ⊗ f_num r_ext ∘ * ⊗ ∘ ^ ⊗ dt 2 ∘ ^ ⊗ dr 2
+↑ exterior_lapse_pos_exact ∘ = ⊗ ∘ - ⊗ r_ext rs d
+↑ exterior_lapse_pos_sos ∘ ≥ ⊗ ∘ - ⊗ r_ext rs 1
+↑ clock_slowing_identity ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ r_ext 2 ∘ ^ ⊗ ∘ - ⊗ r_ext rs 2 ∘ * ⊗ rs ∘ - ⊗ ∘ * ⊗ 2 r_ext rs
+↑ clock_slowing_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ r_ext 2 ∘ ^ ⊗ ∘ - ⊗ r_ext rs 2 0
+↑ r_in ∘ ^ ⊗ ∘ ℜ q_r 2
+↑ rs_in ∘ + ⊗ r_in d
+↑ interior_lapse_neg_exact ∘ = ⊗ ∘ - ⊗ r_in rs_in ∘ − d
+↑ interior_horizon_flips_polarity ⊥ ∘ ≥ ⊗ ∘ - ⊗ r_in rs_in 0
+↑ q2_conj ∘ quat ⊗ ∘ ℜ q2 ⊗ ∘ − ∘ qx q2 ⊗ ∘ − ∘ qy q2 ∘ − ∘ qz q2
+↑ q_rel ∘ * ⊗ q1 q2_conj
+↑ cos_th ∘ ℜ q_rel
+↑ sin_th_sq ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ qx q_rel 2 ∘ ^ ⊗ ∘ qy q_rel 2 ∘ ^ ⊗ ∘ qz q_rel 2
+↑ s3_rel_norm_unit ∘ = ⊗ ∘ ‖ q_rel 1
+↑ s3_cos_sin_pythag ∘ = ⊗ ∘ + ⊗ ∘ ^ ⊗ cos_th 2 sin_th_sq 1
+↑ s3_sin_sq_nonneg_sos ∘ ≥ ⊗ sin_th_sq 0
+↑ r_s ∘ ℜ q_s
+↑ cos_num ∘ - ⊗ 1 ∘ ^ ⊗ r_s 2
+↑ sin_num ∘ * ⊗ 2 r_s
+↑ st_den ∘ + ⊗ 1 ∘ ^ ⊗ r_s 2
+↑ s3_stereographic_unit_exact ∘ = ⊗ ∘ + ⊗ ∘ ^ ⊗ cos_num 2 ∘ ^ ⊗ sin_num 2 ∘ ^ ⊗ st_den 2
+↑ s3_cot_newton_split_exact ∘ = ⊗ ∘ - ⊗ 1 cos_num ∘ ^ ⊗ r_s 2
+↑ s3_curvature_shift_sos ∘ ≥ ⊗ ∘ - ⊗ 1 cos_num 0
+↑ s3_quotient_rule_force_exact ∘ = ⊗ ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ 2 r_s sin_num ∘ * ⊗ 2 cos_num st_den ∘ * ⊗ 2 ∘ ^ ⊗ st_den 2
+↑ s3_flux_area_force_cleared ∘ = ⊗ ∘ * ⊗ ∘ ^ ⊗ sin_num 2 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ 2 r_s sin_num ∘ * ⊗ 2 cos_num st_den ∘ * ⊗ 2 ∘ ^ ⊗ ∘ * ⊗ sin_num st_den 2
+↑ s3_flux_conservation_exact ∘ = ⊗ ∘ * ⊗ ∘ ℜ q_sin2 ∘ ℜ q_F 1
+↑ r_far ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_far 2 2
+↑ cot_far ∘ - ⊗ 1 ∘ ^ ⊗ r_far 2
+↑ s3_antipodal_sign_flip_sos ∘ ≥ ⊗ ∘ − cot_far 3
+↑ s3_potential_cannot_stay_positive_globally ⊥ ∘ ≥ ⊗ cot_far 0
+↑ h_plus ∘ ℜ q_h
 ↑ h_cross ∘ qx q_h
-↑ tr_H ∘ add ⊗ h_plus ∘ neg h_plus
-↑ det_H ∘ sub ⊗ ∘ mul ⊗ h_plus ∘ neg h_plus ∘ mul ⊗ h_cross h_cross
-↑ spin2_tt_trace_zero ∘ eq ⊗ tr_H 0
-↑ spin2_tt_det_exact ∘ eq ⊗ det_H ∘ neg ∘ add ⊗ ∘ pow ⊗ h_plus 2 ∘ pow ⊗ h_cross 2
-↑ spin2_tt_det_nonpos_sos ∘ ge ⊗ ∘ neg det_H 0
-↑ spin2_tt_quadrupole_not_positive ⊥ ∘ ge ⊗ det_H 0
+↑ tr_H ∘ + ⊗ h_plus ∘ − h_plus
+↑ det_H ∘ - ⊗ ∘ * ⊗ h_plus ∘ − h_plus ∘ * ⊗ h_cross h_cross
+↑ spin2_tt_trace_zero ∘ = ⊗ tr_H 0
+↑ spin2_tt_det_exact ∘ = ⊗ det_H ∘ − ∘ + ⊗ ∘ ^ ⊗ h_plus 2 ∘ ^ ⊗ h_cross 2
+↑ spin2_tt_det_nonpos_sos ∘ ≥ ⊗ ∘ − det_H 0
+↑ spin2_tt_quadrupole_not_positive ⊥ ∘ ≥ ⊗ det_H 0
 ↑ Gravity_ChuS3_HQ ▸ ⊗ hq_spine ⊗ hq_s4 ⊗ hq_laver ⊗ hq_hopf ⊗ hq_sink ⊗ hq_24cell ⊗ rigid_g0 ⊗ rigid_g1 ⊗ rigid_g2 ⊗ rigid_g3 ⊗ q_loc ⊗ q_m ⊗ q_d ⊗ q_r ⊗ q_dt ⊗ q_dr ⊗ q_f ⊗ q_finv ⊗ q1 ⊗ q2 ⊗ q_s ⊗ q_sin2 ⊗ q_F ⊗ q_far ⊗ q_h ⊗ where_1 ⊗ where_2 ⊗ equiv_local_flat_metric_exact ⊗ rs ⊗ d ⊗ r_ext ⊗ f_num ⊗ dt ⊗ dr ⊗ f_sc ⊗ finv ⊗ schwarzschild_chu_det_exact ⊗ schwarzschild_chu_det_cleared ⊗ schwarzschild_area_invariance_exact ⊗ schwarzschild_area_invariance_cleared ⊗ exterior_lapse_pos_exact ⊗ exterior_lapse_pos_sos ⊗ clock_slowing_identity ⊗ clock_slowing_sos ⊗ r_in ⊗ rs_in ⊗ interior_lapse_neg_exact ⊗ interior_horizon_flips_polarity ⊗ q2_conj ⊗ q_rel ⊗ cos_th ⊗ sin_th_sq ⊗ s3_rel_norm_unit ⊗ s3_cos_sin_pythag ⊗ s3_sin_sq_nonneg_sos ⊗ r_s ⊗ cos_num ⊗ sin_num ⊗ st_den ⊗ s3_stereographic_unit_exact ⊗ s3_cot_newton_split_exact ⊗ s3_curvature_shift_sos ⊗ s3_quotient_rule_force_exact ⊗ s3_flux_area_force_cleared ⊗ s3_flux_conservation_exact ⊗ r_far ⊗ cot_far ⊗ s3_antipodal_sign_flip_sos ⊗ s3_potential_cannot_stay_positive_globally ⊗ h_plus ⊗ h_cross ⊗ tr_H ⊗ det_H ⊗ spin2_tt_trace_zero ⊗ spin2_tt_det_exact ⊗ spin2_tt_det_nonpos_sos spin2_tt_quadrupole_not_positive
 ↑ ref_rigid_g0 ∘ rigid_g0_eq_1 FTN_Continuous_Rigidity
 ↑ ref_rigid_g1 ∘ rigid_g1_lock FTN_Continuous_Rigidity
@@ -163,17 +163,17 @@
 ↑ LocalRadialChu ⊗ ∘ SchwarzschildChuBoundary ∘ Polar u_0 ∘ B ⊗ ∘ TimePos B ⊗ ∘ SpaceNeg B ∘ radial_clash B
 ↑ ExteriorRadialChu ⊗ ∘ SchwarzschildChuBoundary ∘ Polar u_0 ∘ B ⊗ ∘ ExtTimePos B ⊗ ∘ ExtSpaceNeg B ∘ ext_clash B
 ↑ InteriorRadialChu ⊗ ∘ SchwarzschildChuBoundary ∘ Polar u_0 ∘ B ∘ ∘ NDual u_0 ∘ ExteriorRadialChu B
-↑ schwarzschild_exterior_pairing_preserved ⊗ ∘ ⊗ B SchwarzschildChuBoundary ⊗ ∘ ∘ Morphism u_0 ⊗ ∘ LocalRadialChu B ∘ ExteriorRadialChu B ⊗ ∘ ⊗ dt ∘ TimePos B ∘ ⊗ dr ∘ ExtSpaceNeg B ∘ Eq ⊗ ⊥ ⊤ ⊗ ∘ ∘ ext_clash B ⊗ ∘ ∘ fst ∘ exterior_map B dt dr ∘ ∘ radial_clash B ⊗ dt ∘ ∘ fst ∘ snd ∘ exterior_map B dr ∘ ⊗ dt ∘ TimePos B ⊥ ∘ ExtSpaceNeg B ∘ B ⊗ ∘ exterior_map B ⊗ ∘ snd ∘ snd ∘ exterior_map B ∘ dt ∘ dr ∘ ∘ ext_clash B ⊗ ∘ ∘ fst ∘ exterior_map B dt dr
-↑ schwarzschild_horizon_inverts_polarity ⊗ ∘ ⊗ B SchwarzschildChuBoundary ⊗ ∘ ∘ NHom u_0 ⊗ ∘ InteriorRadialChu B ∘ ∘ NDual u_0 ∘ LocalRadialChu B ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ InteriorRadialChu B ∘ ExtSpaceNeg B ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ InteriorRadialChu B ∘ ExtTimePos B ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 ∘ InteriorRadialChu B ∘ ExtTimePos B ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NDual u_0 ∘ InteriorRadialChu B ∘ ExtSpaceNeg B ∘ B ⊗ ∘ ∘ NDualHom u_0 ⊗ ∘ LocalRadialChu B ⊗ ∘ ExteriorRadialChu B ∘ exterior_map B ⊗ refl ⊗ refl ⊗ refl refl
-↑ gravity_stage_irreflexive ⊗ ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ∘ s ∘ strict_stage_irreflexive s
-↑ eight_nat ⊗ Nat ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ zero
-↑ OpenFrontier_EinsteinFieldEquations ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_ftn ∘ LT ⊗ eight_nat stage_id ⊗ ⊗ FieldCarrier ⊤ ⊗ ⊗ StressCarrier ⊤ ⊗ ⊗ einstein_tensor ∘ FieldCarrier StressCarrier ⊗ ⊗ stress_tensor ∘ FieldCarrier StressCarrier ⊗ ⊗ field_equation ∘ ⊗ g FieldCarrier ∘ Eq ⊗ StressCarrier ⊗ ∘ einstein_tensor g ∘ stress_tensor g ⊗ ⊗ StrippedNoHQ ⊤ ⊗ ⊗ falsify_no_hq ⊥ StrippedNoHQ ⊗ rigidity_anchor ∘ cad_prop str_FTN_Continuous_Rigidity_rigid_g0_eq_1
-↑ OpenFrontier_Spin2GravitonPropagation ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_ftn ∘ LT ⊗ eight_nat stage_id ⊗ ⊗ WaveCarrier ⊤ ⊗ ⊗ speed_sq ∘ WaveCarrier Nat ⊗ ⊗ propagates_at_c ∘ ⊗ h WaveCarrier ∘ Eq ⊗ Nat ⊗ ∘ speed_sq h ∘ succ zero ⊗ ⊗ StrippedNoSpin2 ⊤ ⊗ ⊗ falsify_no_spin2 ⊥ StrippedNoSpin2 ⊗ tt_anchor ∘ cad_prop str_Gravity_ChuS3_HQ_spin2_tt_trace_zero
-↑ OpenFrontier_CosmologicalConstant_S3Lambda ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_ftn ∘ LT ⊗ eight_nat stage_id ⊗ ⊗ BgCarrier ⊤ ⊗ ⊗ lambda_obs ∘ BgCarrier Nat ⊗ ⊗ lambda_nonzero ∘ ⊗ b BgCarrier ∘ LT ⊗ zero ∘ lambda_obs b ⊗ ⊗ StrippedNoLambda ⊤ ⊗ ⊗ falsify_no_lam ⊥ StrippedNoLambda ⊗ antipodal_anchor ∘ cad_prop str_Gravity_ChuS3_HQ_s3_antipodal_sign_flip_sos
-↑ OpenFrontier_PlanckProtonHierarchy ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_ftn ∘ LT ⊗ eight_nat stage_id ⊗ ⊗ HierarchyCarrier ⊤ ⊗ ⊗ m_proton_scale ∘ HierarchyCarrier Nat ⊗ ⊗ m_planck_scale ∘ HierarchyCarrier Nat ⊗ ⊗ strict_hierarchy ∘ ⊗ h HierarchyCarrier ∘ LT ⊗ ∘ m_proton_scale h ∘ m_planck_scale h ⊗ ⊗ StrippedNoYM ⊤ ⊗ ⊗ falsify_no_ym ⊥ StrippedNoYM ⊗ ftn_anchor ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem
+↑ schwarzschild_exterior_pairing_preserved ⊗ ∘ ⊗ B SchwarzschildChuBoundary ⊗ ∘ ∘ Morphism u_0 ⊗ ∘ LocalRadialChu B ∘ ExteriorRadialChu B ⊗ ∘ ⊗ dt ∘ TimePos B ∘ ⊗ dr ∘ ExtSpaceNeg B ∘ = ⊗ ⊥ ⊤ ⊗ ∘ ∘ ext_clash B ⊗ ∘ ∘ π₁ ∘ exterior_map B dt dr ∘ ∘ radial_clash B ⊗ dt ∘ ∘ π₁ ∘ π₂ ∘ exterior_map B dr ∘ ⊗ dt ∘ TimePos B ⊥ ∘ ExtSpaceNeg B ∘ B ⊗ ∘ exterior_map B ⊗ ∘ π₂ ∘ π₂ ∘ exterior_map B ∘ dt ∘ dr ∘ ∘ ext_clash B ⊗ ∘ ∘ π₁ ∘ exterior_map B dt dr
+↑ schwarzschild_horizon_inverts_polarity ⊗ ∘ ⊗ B SchwarzschildChuBoundary ⊗ ∘ ∘ NHom u_0 ⊗ ∘ InteriorRadialChu B ∘ ∘ NDual u_0 ∘ LocalRadialChu B ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ InteriorRadialChu B ∘ ExtSpaceNeg B ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ InteriorRadialChu B ∘ ExtTimePos B ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 ∘ InteriorRadialChu B ∘ ExtTimePos B ∘ = ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NDual u_0 ∘ InteriorRadialChu B ∘ ExtSpaceNeg B ∘ B ⊗ ∘ ∘ NDualHom u_0 ⊗ ∘ LocalRadialChu B ⊗ ∘ ExteriorRadialChu B ∘ exterior_map B ⊗ ≡ ⊗ ≡ ⊗ ≡ ≡
+↑ gravity_stage_irreflexive ⊗ ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ∘ s ∘ strict_stage_irreflexive s
+↑ eight_nat ⊗ ℕ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ ∘ ≻ 0
+↑ OpenFrontier_EinsteinFieldEquations ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_ftn ∘ < ⊗ 8 stage_id ⊗ ⊗ FieldCarrier ⊤ ⊗ ⊗ StressCarrier ⊤ ⊗ ⊗ einstein_tensor ∘ FieldCarrier StressCarrier ⊗ ⊗ stress_tensor ∘ FieldCarrier StressCarrier ⊗ ⊗ field_equation ∘ ⊗ g FieldCarrier ∘ = ⊗ StressCarrier ⊗ ∘ einstein_tensor g ∘ stress_tensor g ⊗ ⊗ StrippedNoHQ ⊤ ⊗ ⊗ falsify_no_hq ⊥ StrippedNoHQ ⊗ rigidity_anchor ∘ cad_prop str_FTN_Continuous_Rigidity_rigid_g0_eq_1
+↑ OpenFrontier_Spin2GravitonPropagation ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_ftn ∘ < ⊗ 8 stage_id ⊗ ⊗ WaveCarrier ⊤ ⊗ ⊗ speed_sq ∘ WaveCarrier ℕ ⊗ ⊗ propagates_at_c ∘ ⊗ h WaveCarrier ∘ = ⊗ ℕ ⊗ ∘ speed_sq h ∘ ≻ 0 ⊗ ⊗ StrippedNoSpin2 ⊤ ⊗ ⊗ falsify_no_spin2 ⊥ StrippedNoSpin2 ⊗ tt_anchor ∘ cad_prop str_Gravity_ChuS3_HQ_spin2_tt_trace_zero
+↑ OpenFrontier_CosmologicalConstant_S3Lambda ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_ftn ∘ < ⊗ 8 stage_id ⊗ ⊗ BgCarrier ⊤ ⊗ ⊗ lambda_obs ∘ BgCarrier ℕ ⊗ ⊗ lambda_nonzero ∘ ⊗ b BgCarrier ∘ < ⊗ 0 ∘ lambda_obs b ⊗ ⊗ StrippedNoLambda ⊤ ⊗ ⊗ falsify_no_lam ⊥ StrippedNoLambda ⊗ antipodal_anchor ∘ cad_prop str_Gravity_ChuS3_HQ_s3_antipodal_sign_flip_sos
+↑ OpenFrontier_PlanckProtonHierarchy ⊗ ∘ U 1 ⊗ ⊗ stage_id ℕ ⊗ ⊗ stage_after_ftn ∘ < ⊗ 8 stage_id ⊗ ⊗ HierarchyCarrier ⊤ ⊗ ⊗ m_proton_scale ∘ HierarchyCarrier ℕ ⊗ ⊗ m_planck_scale ∘ HierarchyCarrier ℕ ⊗ ⊗ strict_hierarchy ∘ ⊗ h HierarchyCarrier ∘ < ⊗ ∘ m_proton_scale h ∘ m_planck_scale h ⊗ ⊗ StrippedNoYM ⊤ ⊗ ⊗ falsify_no_ym ⊥ StrippedNoYM ⊗ ftn_anchor ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem
 ↑ Gravity_Open_Frontiers ⊗ ∘ U 2 ⊗ ⊗ einstein_field_eqs OpenFrontier_EinsteinFieldEquations ⊗ ⊗ spin2_propagation OpenFrontier_Spin2GravitonPropagation ⊗ ⊗ cosmological_lambda OpenFrontier_CosmologicalConstant_S3Lambda ⊗ planck_hierarchy OpenFrontier_PlanckProtonHierarchy
-↑ gravity_chu_s3_theorem ⊗ ⊗ Gravity_Certificates ⊗ ∘ ⊗ B SchwarzschildChuBoundary ⊗ ∘ ∘ Morphism u_0 ⊗ ∘ LocalRadialChu B ∘ ExteriorRadialChu B ⊗ ∘ ⊗ dt ∘ TimePos B ∘ ⊗ dr ∘ ExtSpaceNeg B ∘ Eq ⊗ ⊥ ⊤ ⊗ ∘ ∘ ext_clash B ⊗ ∘ ∘ fst ∘ exterior_map B dt dr ∘ ∘ radial_clash B ⊗ dt ∘ ∘ fst ∘ snd ∘ exterior_map B dr ∘ ⊗ dt ∘ TimePos B ⊥ ∘ ExtSpaceNeg B ⊗ ∘ ⊗ B SchwarzschildChuBoundary ⊗ ∘ ∘ NHom u_0 ⊗ ∘ InteriorRadialChu B ∘ ∘ NDual u_0 ∘ LocalRadialChu B ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ InteriorRadialChu B ∘ ExtSpaceNeg B ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ InteriorRadialChu B ∘ ExtTimePos B ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 ∘ InteriorRadialChu B ∘ ExtTimePos B ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NDual u_0 ∘ InteriorRadialChu B ∘ ExtSpaceNeg B ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Gravity_Certificates ⊗ ⊗ rigidG0 ∘ cad_wit str_FTN_Continuous_Rigidity_rigid_g0_eq_1 ⊗ ⊗ rigidG1 ∘ cad_wit str_FTN_Continuous_Rigidity_rigid_g1_lock ⊗ ⊗ rigidG2 ∘ cad_wit str_FTN_Continuous_Rigidity_rigid_g2_lock ⊗ ⊗ rigidG3 ∘ cad_wit str_FTN_Continuous_Rigidity_rigid_g3_lock ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ cantorEscape ∘ cad_wit str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_wit str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ equivFlat ∘ cad_wit str_Gravity_ChuS3_HQ_equiv_local_flat_metric_exact ⊗ ⊗ chuDetExact ∘ cad_wit str_Gravity_ChuS3_HQ_schwarzschild_chu_det_exact ⊗ ⊗ chuDetCleared ∘ cad_wit str_Gravity_ChuS3_HQ_schwarzschild_chu_det_cleared ⊗ ⊗ areaInvExact ∘ cad_wit str_Gravity_ChuS3_HQ_schwarz_fe770d15 ⊗ ⊗ areaInvCleared ∘ cad_wit str_Gravity_ChuS3_HQ_schwarz_680f3171 ⊗ ⊗ extLapseExact ∘ cad_wit str_Gravity_ChuS3_HQ_exterior_lapse_pos_exact ⊗ ⊗ extLapseSos ∘ cad_wit str_Gravity_ChuS3_HQ_exterior_lapse_pos_sos ⊗ ⊗ clockSlowId ∘ cad_wit str_Gravity_ChuS3_HQ_clock_slowing_identity ⊗ ⊗ clockSlowSos ∘ cad_wit str_Gravity_ChuS3_HQ_clock_slowing_sos ⊗ ⊗ intLapseNeg ∘ cad_wit str_Gravity_ChuS3_HQ_interior_lapse_neg_exact ⊗ ⊗ s3RelUnit ∘ cad_wit str_Gravity_ChuS3_HQ_s3_rel_norm_unit ⊗ ⊗ s3Pythag ∘ cad_wit str_Gravity_ChuS3_HQ_s3_cos_sin_pythag ⊗ ⊗ s3SinSos ∘ cad_wit str_Gravity_ChuS3_HQ_s3_sin_sq_nonneg_sos ⊗ ⊗ s3StereoExact ∘ cad_wit str_Gravity_ChuS3_HQ_s3_stereographic_unit_exact ⊗ ⊗ s3CotSplit ∘ cad_wit str_Gravity_ChuS3_HQ_s3_cot_newton_split_exact ⊗ ⊗ s3CurvSos ∘ cad_wit str_Gravity_ChuS3_HQ_s3_curvature_shift_sos ⊗ ⊗ s3QRuleForce ∘ cad_wit str_Gravity_ChuS3_HQ_s3_quotient_rule_force_exact ⊗ ⊗ s3FluxCleared ∘ cad_wit str_Gravity_ChuS3_HQ_s3_flux_area_force_cleared ⊗ ⊗ s3FluxExact ∘ cad_wit str_Gravity_ChuS3_HQ_s3_flux_conservation_exact ⊗ ⊗ s3AntipodalSos ∘ cad_wit str_Gravity_ChuS3_HQ_s3_antipodal_sign_flip_sos ⊗ ⊗ spin2TraceZero ∘ cad_wit str_Gravity_ChuS3_HQ_spin2_tt_trace_zero ⊗ ⊗ spin2DetExact ∘ cad_wit str_Gravity_ChuS3_HQ_spin2_tt_det_exact ⊗ ⊗ spin2DetSos ∘ cad_wit str_Gravity_ChuS3_HQ_spin2_tt_det_nonpos_sos ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ schwarzschild_exterior_pairing_preserved ⊗ schwarzschild_horizon_inverts_polarity gravity_stage_irreflexive
-↑ forged_horizon_no_flip_blocked ⊥ ⊗ ∘ ⊗ X ∘ Polar u_0 ∘ Eq ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 X ∘ ∘ NPos u_0 X ∘ X refl
+↑ gravity_chu_s3_theorem ⊗ ⊗ Gravity_Certificates ⊗ ∘ ⊗ B SchwarzschildChuBoundary ⊗ ∘ ∘ Morphism u_0 ⊗ ∘ LocalRadialChu B ∘ ExteriorRadialChu B ⊗ ∘ ⊗ dt ∘ TimePos B ∘ ⊗ dr ∘ ExtSpaceNeg B ∘ = ⊗ ⊥ ⊤ ⊗ ∘ ∘ ext_clash B ⊗ ∘ ∘ π₁ ∘ exterior_map B dt dr ∘ ∘ radial_clash B ⊗ dt ∘ ∘ π₁ ∘ π₂ ∘ exterior_map B dr ∘ ⊗ dt ∘ TimePos B ⊥ ∘ ExtSpaceNeg B ⊗ ∘ ⊗ B SchwarzschildChuBoundary ⊗ ∘ ∘ NHom u_0 ⊗ ∘ InteriorRadialChu B ∘ ∘ NDual u_0 ∘ LocalRadialChu B ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ InteriorRadialChu B ∘ ExtSpaceNeg B ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ InteriorRadialChu B ∘ ExtTimePos B ⊗ ∘ = ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 ∘ InteriorRadialChu B ∘ ExtTimePos B ∘ = ⊗ ⊤ ⊗ ∘ ∘ NNeg u_0 ∘ ∘ NDual u_0 ∘ InteriorRadialChu B ∘ ExtSpaceNeg B ∘ ⊗ s ℕ ⊥ ∘ < ⊗ s s ⊗ ∘ Gravity_Certificates ⊗ ⊗ rigidG0 ∘ cad_wit str_FTN_Continuous_Rigidity_rigid_g0_eq_1 ⊗ ⊗ rigidG1 ∘ cad_wit str_FTN_Continuous_Rigidity_rigid_g1_lock ⊗ ⊗ rigidG2 ∘ cad_wit str_FTN_Continuous_Rigidity_rigid_g2_lock ⊗ ⊗ rigidG3 ∘ cad_wit str_FTN_Continuous_Rigidity_rigid_g3_lock ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ cantorEscape ∘ cad_wit str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_wit str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ equivFlat ∘ cad_wit str_Gravity_ChuS3_HQ_equiv_local_flat_metric_exact ⊗ ⊗ chuDetExact ∘ cad_wit str_Gravity_ChuS3_HQ_schwarzschild_chu_det_exact ⊗ ⊗ chuDetCleared ∘ cad_wit str_Gravity_ChuS3_HQ_schwarzschild_chu_det_cleared ⊗ ⊗ areaInvExact ∘ cad_wit str_Gravity_ChuS3_HQ_schwarz_fe770d15 ⊗ ⊗ areaInvCleared ∘ cad_wit str_Gravity_ChuS3_HQ_schwarz_680f3171 ⊗ ⊗ extLapseExact ∘ cad_wit str_Gravity_ChuS3_HQ_exterior_lapse_pos_exact ⊗ ⊗ extLapseSos ∘ cad_wit str_Gravity_ChuS3_HQ_exterior_lapse_pos_sos ⊗ ⊗ clockSlowId ∘ cad_wit str_Gravity_ChuS3_HQ_clock_slowing_identity ⊗ ⊗ clockSlowSos ∘ cad_wit str_Gravity_ChuS3_HQ_clock_slowing_sos ⊗ ⊗ intLapseNeg ∘ cad_wit str_Gravity_ChuS3_HQ_interior_lapse_neg_exact ⊗ ⊗ s3RelUnit ∘ cad_wit str_Gravity_ChuS3_HQ_s3_rel_norm_unit ⊗ ⊗ s3Pythag ∘ cad_wit str_Gravity_ChuS3_HQ_s3_cos_sin_pythag ⊗ ⊗ s3SinSos ∘ cad_wit str_Gravity_ChuS3_HQ_s3_sin_sq_nonneg_sos ⊗ ⊗ s3StereoExact ∘ cad_wit str_Gravity_ChuS3_HQ_s3_stereographic_unit_exact ⊗ ⊗ s3CotSplit ∘ cad_wit str_Gravity_ChuS3_HQ_s3_cot_newton_split_exact ⊗ ⊗ s3CurvSos ∘ cad_wit str_Gravity_ChuS3_HQ_s3_curvature_shift_sos ⊗ ⊗ s3QRuleForce ∘ cad_wit str_Gravity_ChuS3_HQ_s3_quotient_rule_force_exact ⊗ ⊗ s3FluxCleared ∘ cad_wit str_Gravity_ChuS3_HQ_s3_flux_area_force_cleared ⊗ ⊗ s3FluxExact ∘ cad_wit str_Gravity_ChuS3_HQ_s3_flux_conservation_exact ⊗ ⊗ s3AntipodalSos ∘ cad_wit str_Gravity_ChuS3_HQ_s3_antipodal_sign_flip_sos ⊗ ⊗ spin2TraceZero ∘ cad_wit str_Gravity_ChuS3_HQ_spin2_tt_trace_zero ⊗ ⊗ spin2DetExact ∘ cad_wit str_Gravity_ChuS3_HQ_spin2_tt_det_exact ⊗ ⊗ spin2DetSos ∘ cad_wit str_Gravity_ChuS3_HQ_spin2_tt_det_nonpos_sos ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ schwarzschild_exterior_pairing_preserved ⊗ schwarzschild_horizon_inverts_polarity gravity_stage_irreflexive
+↑ forged_horizon_no_flip_blocked ⊥ ⊗ ∘ ⊗ X ∘ Polar u_0 ∘ = ⊗ ⊤ ⊗ ∘ ∘ NPos u_0 ∘ ∘ NDual u_0 X ∘ ∘ NPos u_0 X ∘ X ≡
 ↑ g_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
 ↑ g_lob_stage12_blocked ⊥ ∘ gravity_chu_s3_theorem Gravity_From_FTN
-↑ Gravity_From_FTN ▸ ⊗ ref_rigid_g0 ⊗ ref_rigid_g1 ⊗ ref_rigid_g2 ⊗ ref_rigid_g3 ⊗ ref_hq_compass ⊗ ref_hq_s4 ⊗ ref_6prim_irred ⊗ ref_4pillar ⊗ ref_v2_thm ⊗ ref_cantor ⊗ ref_stage_irref ⊗ ref_closure ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_unit_const ⊗ ref_equiv_flat ⊗ ref_chu_det_eq ⊗ ref_chu_det_clr ⊗ ref_area_inv_eq ⊗ ref_area_inv_clr ⊗ ref_ext_lapse_eq ⊗ ref_ext_lapse_sos ⊗ ref_clock_slow_eq ⊗ ref_clock_slow_sos ⊗ ref_int_lapse_neg ⊗ ref_s3_rel_unit ⊗ ref_s3_pythag ⊗ ref_s3_sin_sos ⊗ ref_s3_stereo_eq ⊗ ref_s3_cot_split ⊗ ref_s3_curv_sos ⊗ ref_s3_qrule_force ⊗ ref_s3_flux_clr ⊗ ref_s3_flux_eq ⊗ ref_s3_antipodal ⊗ ref_spin2_tr ⊗ ref_spin2_det_eq ⊗ ref_spin2_det_sos ⊗ Gravity_Certificates ⊗ SchwarzschildChuBoundary ⊗ LocalRadialChu ⊗ ExteriorRadialChu ⊗ InteriorRadialChu ⊗ schwarzschild_exterior_pairing_preserved ⊗ schwarzschild_horizon_inverts_polarity ⊗ gravity_stage_irreflexive ⊗ eight_nat ⊗ OpenFrontier_EinsteinFieldEquations ⊗ OpenFrontier_Spin2GravitonPropagation ⊗ OpenFrontier_CosmologicalConstant_S3Lambda ⊗ OpenFrontier_PlanckProtonHierarchy ⊗ Gravity_Open_Frontiers ⊗ gravity_chu_s3_theorem ⊗ forged_horizon_no_flip_blocked ⊗ g_girard_blocked g_lob_stage12_blocked
+↑ Gravity_From_FTN ▸ ⊗ ref_rigid_g0 ⊗ ref_rigid_g1 ⊗ ref_rigid_g2 ⊗ ref_rigid_g3 ⊗ ref_hq_compass ⊗ ref_hq_s4 ⊗ ref_6prim_irred ⊗ ref_4pillar ⊗ ref_v2_thm ⊗ ref_cantor ⊗ ref_stage_irref ⊗ ref_closure ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_unit_const ⊗ ref_equiv_flat ⊗ ref_chu_det_eq ⊗ ref_chu_det_clr ⊗ ref_area_inv_eq ⊗ ref_area_inv_clr ⊗ ref_ext_lapse_eq ⊗ ref_ext_lapse_sos ⊗ ref_clock_slow_eq ⊗ ref_clock_slow_sos ⊗ ref_int_lapse_neg ⊗ ref_s3_rel_unit ⊗ ref_s3_pythag ⊗ ref_s3_sin_sos ⊗ ref_s3_stereo_eq ⊗ ref_s3_cot_split ⊗ ref_s3_curv_sos ⊗ ref_s3_qrule_force ⊗ ref_s3_flux_clr ⊗ ref_s3_flux_eq ⊗ ref_s3_antipodal ⊗ ref_spin2_tr ⊗ ref_spin2_det_eq ⊗ ref_spin2_det_sos ⊗ Gravity_Certificates ⊗ SchwarzschildChuBoundary ⊗ LocalRadialChu ⊗ ExteriorRadialChu ⊗ InteriorRadialChu ⊗ schwarzschild_exterior_pairing_preserved ⊗ schwarzschild_horizon_inverts_polarity ⊗ gravity_stage_irreflexive ⊗ 8 ⊗ OpenFrontier_EinsteinFieldEquations ⊗ OpenFrontier_Spin2GravitonPropagation ⊗ OpenFrontier_CosmologicalConstant_S3Lambda ⊗ OpenFrontier_PlanckProtonHierarchy ⊗ Gravity_Open_Frontiers ⊗ gravity_chu_s3_theorem ⊗ forged_horizon_no_flip_blocked ⊗ g_girard_blocked g_lob_stage12_blocked

@@ -1,2 +1,2 @@
-↑ m4_hq_image ⊗ ∘ Supplier HQImage ∘ supplier_cases ⊗ HQImage ⊗ ∘ inl hamilton_plan ⊗ ∘ inl hamilton_plan ⊗ ∘ inr ∘ inl hamilton_plan ∘ inr ∘ inr hamilton_plan
+↑ m4_hq_image ⊗ ∘ Supplier HQImage ∘ supplier_cases ⊗ HQImage ⊗ ∘ ι₁ hamilton_plan ⊗ ∘ ι₁ hamilton_plan ⊗ ∘ ι₂ ∘ ι₁ hamilton_plan ∘ ι₂ ∘ ι₂ hamilton_plan
 ↑ m4_multiply ⊗ ∘ Supplier HamiltonProduct64 ∘ u ∘ execute_hq_image ∘ m4_hq_image u
