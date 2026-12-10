@@ -1,0 +1,15 @@
+𝒩 ∘ u ⊗ ⊗ P ↑ u ⊗ ⊗ N ↑ u ∘ P ∘ N ⊥ ⊤
+𝒩⁺ ∘ u ∘ X ∘ π₁ X
+𝒩⁻ ∘ u ∘ X ∘ at ⊗ 1 X
+𝒩⚡ ∘ u ∘ X ∘ π₂ ∘ π₂ X
+𝒩→ ∘ u ∘ X ∘ Y ⊗ ⊗ f ∘ ∘ 𝒩⁺ ⊗ u X ∘ 𝒩⁺ ⊗ u Y ⊗ ⊗ b ∘ ∘ 𝒩⁻ ⊗ u Y ∘ 𝒩⁻ ⊗ u X ∘ ⊗ p ∘ 𝒩⁺ ⊗ u X ∘ ⊗ r ∘ 𝒩⁻ ⊗ u Y ∘ = ⊗ ⊥ ⊤ ⊗ ∘ 𝒩⚡ ⊗ u ⊗ Y ⊗ ∘ f p r ∘ 𝒩⚡ ⊗ u ⊗ X ⊗ p ∘ b r
+𝒩⊤ ∘ u ⊗ ⊤ ⊗ ⊥ ⊤ ∘ _ 𝟙
+𝒩0 ∘ u ⊗ ⊥ ⊤ ⊗ ⊤ ∘ e ∘ _ e
+𝒩⊥ ∘ u ∘ X ⊗ ∘ 𝒩⁻ ⊗ u X ⊗ ∘ 𝒩⁺ ⊗ u X ∘ r ∘ p ∘ 𝒩⚡ ⊗ u ⊗ X ⊗ p r
+𝒩⊗ ∘ u ∘ X ∘ Y ⊗ ⊗ ∘ 𝒩⁺ ⊗ u X ∘ 𝒩⁺ ⊗ u Y ⊗ ∘ ⊕ ⊗ ∘ 𝒩⁻ ⊗ u X ∘ 𝒩⁻ ⊗ u Y ∘ p ∘ s ∘ sum_ind ⊗ ∘ _ ⊥ ⊤ ⊗ s ⊗ ∘ nx ∘ 𝒩⚡ ⊗ u ⊗ X ⊗ ∘ π₁ p nx ∘ ny ∘ 𝒩⚡ ⊗ u ⊗ Y ⊗ ∘ π₂ p ny
+𝒩⊕ ∘ u ∘ X ∘ Y ∘ 𝒩⊥ ⊗ u ∘ 𝒩⊗ ⊗ u ⊗ ∘ 𝒩⊥ ⊗ u X ∘ 𝒩⊥ ⊗ u Y
+𝒩Id ∘ u ∘ X ⊗ 𝟙 ⊗ 𝟙 ∘ _ ∘ _ ≡
+𝒩∘ ∘ u ∘ X ∘ Y ∘ Z ∘ m1 ∘ m2 ⊗ ∘ p ∘ ∘ π₁ m2 ∘ ∘ π₁ m1 p ⊗ ∘ s ∘ ∘ at ⊗ 1 m1 ∘ ∘ at ⊗ 1 m2 s ∘ p ∘ s ∘ ⇒ ⊗ ⊥ ⊤ ⊗ ∘ 𝒩⚡ ⊗ u ⊗ Z ⊗ ∘ ∘ π₁ m2 ∘ ∘ π₁ m1 p s ⊗ ∘ 𝒩⚡ ⊗ u ⊗ Y ⊗ ∘ ∘ π₁ m1 p ∘ ∘ at ⊗ 1 m2 s ⊗ ∘ 𝒩⚡ ⊗ u ⊗ X ⊗ p ∘ ∘ at ⊗ 1 m1 ∘ ∘ at ⊗ 1 m2 s ⊗ ∘ ∘ π₂ ∘ π₂ m2 ⊗ ∘ ∘ π₁ m1 p s ∘ ∘ π₂ ∘ π₂ m1 ⊗ p ∘ ∘ at ⊗ 1 m2 s
+𝒩_→ ∘ u ∘ X ∘ Y ∘ m ⊗ ∘ at ⊗ 1 m ⊗ ∘ π₁ m ∘ r ∘ p ∘ ↔ ⊗ ⊥ ⊤ ⊗ ∘ 𝒩⚡ ⊗ u ⊗ Y ⊗ ∘ ∘ π₁ m p r ⊗ ∘ 𝒩⚡ ⊗ u ⊗ X ⊗ p ∘ ∘ at ⊗ 1 m r ∘ ∘ π₂ ∘ π₂ m ⊗ p r
+𝒩↑ ∘ u ∘ X ⊗ ⊗ ↑ u ∘ 𝒩⁺ ⊗ u X ⊗ ⊗ ↑ u ∘ 𝒩⁻ ⊗ u X ∘ p ∘ r ∘ 𝒩⚡ ⊗ u ⊗ X ⊗ ∘ π₂ p ∘ π₂ r
+𝒩▸ ∘ u ∘ s ∘ t ∘ X ⊗ ⊗ ∘ < ⊗ s t ∘ 𝒩⁺ ⊗ u X ⊗ ∘ ⊕ ⊗ ⊥ ∘ < ⊗ s t ∘ 𝒩⁻ ⊗ u X ∘ p ∘ r ∘ sum_ind ⊗ ∘ _ ⊥ ⊤ ⊗ r ⊗ ∘ nlt ∘ nlt ∘ π₁ p ∘ nx ∘ 𝒩⚡ ⊗ u ⊗ X ⊗ ∘ π₂ p nx

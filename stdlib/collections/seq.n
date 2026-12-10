@@ -1,0 +1,3 @@
+Seq ∘ A ∘ n ∘ nat_ind ⊗ ∘ _ ↑ ⊤ ⊗ n ⊗ ⊤ ∘ _ ∘ V ⊗ A V
+seq_get ∘ A ∘ n ∘ nat_ind ⊗ ∘ k ∘ ∘ Seq ⊗ A k ∘ ∘ Fin k A ⊗ n ⊗ ∘ _ empty_elim ∘ _ ∘ prev ∘ xs ∘ j ∘ sum_ind ⊗ ∘ _ A ⊗ j ⊗ ∘ _ ∘ π₁ xs ∘ r ∘ prev ⊗ ∘ π₂ xs r
+seq_tabulate ∘ A ∘ n ∘ nat_ind ⊗ ∘ k ∘ ∘ ∘ Fin k A ∘ Seq ⊗ A k ⊗ n ⊗ ∘ _ ⊤ ∘ _ ∘ prev ∘ g ⊗ ∘ g none ∘ prev ∘ j ∘ g ∘ some j
