@@ -1,4 +1,0 @@
-↑ CLIStreamCursor ⊗ ∘ ⊗ A ⊤ ⊤ ∘ A ⊗ ℤ A
-↑ cli_fold_bytes_fn_1 ∘ _ ∘ ⊕ ⊗ ∘ CLIStreamCursor A ∘ CLIStreamCursor A
-↑ cli_fold_bytes_fn_4 ∘ _ ∘ ι₂ s
-↑ cli_fold_bytes ⊗ ∘ ⊗ A ⊤ ∘ Bytes ∘ A ∘ ∘ A ∘ Byte A A ∘ A ∘ data ∘ start ∘ feed ∘ ⊗ end ∘ iter_fuel ⊗ ∘ CLIStreamCursor A ⊗ ∘ bytes_len_i64 data ⊗ ⊗ 0 start ∘ s ∘ sum_ind ⊗ cli_fold_bytes_fn_1 ⊗ ∘ bytes_get_checked ⊗ data ∘ π₁ s ⊗ ∘ b ∘ sum_ind ⊗ cli_fold_bytes_fn_1 ⊗ ∘ i64_add_checked ⊗ ∘ π₁ s 1 ⊗ ∘ i ∘ ι₁ ⊗ i ∘ feed ⊗ ∘ π₂ s b cli_fold_bytes_fn_4 cli_fold_bytes_fn_4 ∘ π₂ end

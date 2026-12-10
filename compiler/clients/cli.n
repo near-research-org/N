@@ -1,0 +1,43 @@
+compiler/CAP
+compiler/clients/HATEOAS
+
+space ∘ :: ⊗ 32 ∅
+newline ∘ :: ⊗ 10 ∅
+bytes_eq ∘ xs ∘ ys ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ xs ⊗ ∘ _ ∘ is_empty ys ∘ p ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ ys ⊗ ∘ _ ✗ ∘ q ∘ ∧ ⊗ ∘ cap_nat_eq_bool ⊗ ∘ π₁ p ∘ π₁ q ∘ bytes_eq ⊗ ∘ π₂ p ∘ π₂ q
+cli_fold_bytes ⊗ ∘ ⊗ A ↑ ⊤ ∘ Bytes ∘ A ∘ ∘ A ∘ Byte A A ∘ _ ∘ data ∘ start ∘ feed ∘ ∘ list_rec ⊗ 𝟙 ⊗ ∘ b ∘ _ ∘ rest ∘ acc ∘ rest ∘ feed ⊗ acc b data start
+cli_opcode_text ⊗ ∘ Opcode String ∘ opcode_cases ⊗ ∘ _ String ⊗ ∘ :: ⊗ 226 ∘ :: ⊗ 138 ∘ :: ⊗ 164 ∅ ⊗ ∘ :: ⊗ 226 ∘ :: ⊗ 138 ∘ :: ⊗ 165 ∅ ⊗ ∘ :: ⊗ 226 ∘ :: ⊗ 138 ∘ :: ⊗ 151 ∅ ⊗ ∘ :: ⊗ 226 ∘ :: ⊗ 136 ∘ :: ⊗ 152 ∅ ⊗ ∘ :: ⊗ 226 ∘ :: ⊗ 134 ∘ :: ⊗ 145 ∅ ∘ :: ⊗ 226 ∘ :: ⊗ 150 ∘ :: ⊗ 184 ∅
+nat_digits ∘ n ∘ acc ∘ if ⊗ ∘ = ⊗ n 0 ⊗ acc ∘ nat_digits ⊗ ∘ / ⊗ n 10 ∘ :: ⊗ ∘ + ⊗ 48 ∘ rem ⊗ n 10 acc
+cli_decimal ⊗ ∘ ℕ String ∘ n ∘ if ⊗ ∘ = ⊗ n 0 ⊗ ∘ :: ⊗ 48 ∅ ∘ nat_digits ⊗ n ∅
+cli_token_text ⊗ ∘ Token String ∘ t ∘ sum_ind ⊗ ∘ _ String ⊗ t ⊗ cli_opcode_text cli_decimal
+cli_tape_text ⊗ ∘ Tape String ∘ ts ∘ seq_rec ⊗ Token ⊗ String ⊗ ∅ ⊗ ∘ t ∘ _ ∘ tail ∘ if ⊗ ∘ is_empty tail ⊗ ∘ cli_token_text t ∘ ++ ⊗ ∘ cli_token_text t ∘ ++ ⊗ space tail ts
+cli_read_opcode ⊗ ∘ Bytes ∘ ? Opcode ∘ bytes ∘ ⊗ try ∘ op ∘ rest ∘ if ⊗ ∘ bytes_eq ⊗ bytes ∘ cli_opcode_text op ⊗ ∘ ι₂ op rest ∘ try ⊗ top_code ∘ try ⊗ cut_code ∘ try ⊗ tensor_code ∘ try ⊗ comp_code ∘ try ⊗ lift_code ∘ try ⊗ later_code ∘ ι₁ ⊤
+CLIPending ∘ ⊕ ⊗ ℕ Bytes
+CLILexer ∘ ? ⊗ Tape CLIPending
+cli_begin ⊗ CLILexer ∘ ι₂ ⊗ ∘ nil Token ∘ ι₂ ∅
+cli_flush ⊗ ∘ Tape ∘ CLIPending ∘ ? Tape ∘ ts ∘ p ∘ sum_ind ⊗ ∘ _ ∘ ? Tape ⊗ p ⊗ ∘ n ∘ ι₂ ∘ push_arg ⊗ n ts ∘ bytes ∘ if ⊗ ∘ is_empty bytes ⊗ ∘ ι₂ ts ∘ sum_ind ⊗ ∘ _ ∘ ? Tape ⊗ ∘ cli_read_opcode bytes ⊗ ∘ _ ∘ ι₁ ⊤ ∘ op ∘ ι₂ ∘ push_code ⊗ op ts
+cli_feed_token ⊗ ∘ CLILexer ∘ Byte CLILexer ∘ state ∘ c ∘ sum_ind ⊗ ∘ _ CLILexer ⊗ state ⊗ ∘ _ ∘ ι₁ ⊤ ∘ active ∘ ⊗ ts ∘ π₁ active ∘ ⊗ p ∘ π₂ active ∘ ⊗ ws ∘ ∨ ⊗ ∘ = ⊗ c 32 ∘ ∧ ⊗ ∘ ≤ ⊗ 9 c ∘ ≤ ⊗ c 13 ∘ ⊗ digit ∘ ∧ ⊗ ∘ ≤ ⊗ 48 c ∘ ≤ ⊗ c 57 ∘ if ⊗ ws ⊗ ∘ sum_ind ⊗ ∘ _ CLILexer ⊗ ∘ cli_flush ⊗ ts p ⊗ ∘ _ ∘ ι₁ ⊤ ∘ out ∘ ι₂ ⊗ out ∘ ι₂ ∅ ∘ sum_ind ⊗ ∘ _ CLILexer ⊗ p ⊗ ∘ prefix ∘ if ⊗ digit ⊗ ∘ ι₂ ⊗ ts ∘ ι₁ ∘ + ⊗ ∘ * ⊗ prefix 10 ∘ - ⊗ c 48 ∘ ι₁ ⊤ ∘ bytes ∘ if ⊗ digit ⊗ ∘ if ⊗ ∘ is_empty bytes ⊗ ∘ ι₂ ⊗ ts ∘ ι₁ ∘ - ⊗ c 48 ∘ ι₁ ⊤ ∘ if ⊗ ∘ ∧ ⊗ ∘ ≤ ⊗ 128 c ∘ < ⊗ ∘ length bytes 3 ⊗ ∘ ι₂ ⊗ ts ∘ ι₂ ∘ ++ ⊗ bytes ∘ :: ⊗ c ∅ ∘ ι₁ ⊤
+cli_feed_chunk ⊗ ∘ CLILexer ∘ Bytes CLILexer ∘ state ∘ bytes ∘ cli_fold_bytes ⊗ CLILexer ⊗ bytes ⊗ state cli_feed_token
+cli_finish_tape ⊗ ∘ CLILexer ∘ ? Tape ∘ state ∘ sum_ind ⊗ ∘ _ ∘ ? Tape ⊗ state ⊗ ∘ _ ∘ ι₁ ⊤ ∘ active ∘ sum_ind ⊗ ∘ _ ∘ ? Tape ⊗ ∘ cli_flush ⊗ ∘ π₁ active ∘ π₂ active ⊗ ∘ _ ∘ ι₁ ⊤ ∘ ts ∘ ι₂ ∘ ∘ seq_rec ⊗ Token ⊗ ∘ Tape Tape ⊗ 𝟙 ⊗ ∘ t ∘ _ ∘ rest ∘ out ∘ rest ∘ cons ⊗ Token ⊗ t out ts ∘ nil Token
+cli_read_tape ⊗ ∘ Bytes ∘ ? Tape ∘ bytes ∘ cli_finish_tape ∘ cli_feed_chunk ⊗ cli_begin bytes
+cli_read_source ⊗ ∘ Bytes ∘ ? Source ∘ bytes ∘ sum_ind ⊗ ∘ _ ∘ ? Source ⊗ ∘ cli_read_tape bytes ⊗ ∘ _ ∘ ι₁ ⊤ ∘ parse client_impl
+cli_ingest_bytes ⊗ ∘ ⊗ A ↑ ⊤ ∘ Bytes ∘ A ∘ ∘ A ∘ Byte A A cli_fold_bytes
+cli_ingest ⊗ ∘ ⊗ A ↑ ⊤ ∘ String ∘ A ∘ ∘ A ∘ Byte A A cli_fold_bytes
+cli_view ⊗ ∘ ⊗ n ℕ ∘ ∘ Session n ∘ ⊗ b ℕ ∘ Bounded b ∘ n ∘ s ∘ b ∘ ∘ observe client_impl ⊗ n ⊗ ∘ π₁ s ∘ ι₂ b
+cli_render ⊗ ∘ ⊗ n ℕ ∘ ∘ Session n ∘ ℕ String ∘ n ∘ s ∘ b ∘ cli_tape_text ∘ π₁ ∘ cli_view ⊗ n ⊗ s b
+cli_turn ⊗ ∘ ⊗ n ℕ ∘ LawVersion ∘ ℕ ∘ ∘ Session n ∘ ∘ Command n ∘ Session n ∘ n ∘ law ∘ b ∘ s ∘ c ∘ sum_ind ⊗ ∘ _ ∘ Session n ⊗ ∘ ∘ check client_impl ⊗ n ⊗ ∘ ι₂ b ⊗ s c ⊗ ∘ ∘ step client_impl ⊗ n ⊗ law ⊗ ∘ ι₂ b ⊗ s c ∘ _ s
+cli_window_exact ⊗ ∘ ⊗ n ℕ ∘ ⊗ s ∘ Session n ∘ ⊗ b ℕ ∘ WindowSpec ⊗ n ⊗ ∘ π₁ s ⊗ b ∘ π₁ ∘ cli_view ⊗ n ⊗ s b ∘ n ∘ s ∘ b ∘ π₁ ∘ π₂ ∘ checked_agent_slice ⊗ client_impl ⊗ ∘ observation client_checked ⊗ n ⊗ ∘ π₁ s b
+cli_rejected_turn ⊗ ∘ ⊗ n ℕ ∘ ⊗ law LawVersion ∘ ⊗ b ℕ ∘ ⊗ s ∘ Session n ∘ ⊗ c ∘ Command n ∘ ∘ = ⊗ 𝔹 ⊗ ∘ allowed ⊗ n ⊗ ∘ ι₂ b ⊗ s c ✗ ∘ = ⊗ ∘ Session n ⊗ ∘ cli_turn ⊗ n ⊗ law ⊗ b ⊗ s c s ∘ n ∘ law ∘ b ∘ s ∘ c ∘ no ∘ π₁ ∘ unoffered_turn ⊗ client_impl ⊗ client_checked ⊗ n ⊗ law ⊗ ∘ ι₂ b ⊗ s ⊗ c no
+cli_granted_seal ⊗ ∘ ⊗ n ℕ ∘ ⊗ law LawVersion ∘ ⊗ b ℕ ∘ ⊗ s ∘ Session n ∘ ⊗ c ∘ Command n ∘ ⊗ grant ∘ Hole ∘ ∘ menu client_impl ⊗ n ⊗ ∘ ι₂ b ⊗ s c ∘ Seal ⊗ ∘ schema_at n ⊗ ∘ replica ∘ π₁ s ⊗ ∘ proposed ⊗ n ⊗ law ⊗ ∘ ι₂ b ⊗ s c ∘ replica ∘ π₁ ∘ ∘ step client_impl ⊗ n ⊗ law ⊗ ∘ ι₂ b ⊗ s ⊗ c grant ∘ n ∘ law ∘ b ∘ s ∘ c ∘ grant ∘ fixed_state_turn ⊗ client_impl ⊗ client_checked ⊗ n ⊗ ⊗ law s ⊗ ∘ ι₂ b ⊗ c grant
+cli_length_fits ⊗ ∘ ⊗ k ℕ ∘ = ⊗ 𝔹 ⊗ ∘ ≤ ⊗ k k ✓ ∘ k ∘ nat_ind ⊗ ∘ i ∘ = ⊗ 𝔹 ⊗ ∘ ≤ ⊗ i i ✓ ⊗ k ⊗ ≡ ∘ _ ∘ ih ih
+cli_full_source ⊗ ∘ ⊗ n ℕ ∘ ∘ Bulk n Source ∘ n ∘ d ∘ menu_source ⊗ ∘ advertise ⊗ n d ∘ ∘ cone client_impl ⊗ n d
+cli_full_observation ⊗ ∘ ⊗ n ℕ ∘ ⊗ d ∘ Bulk n ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ ≤ ⊗ ∘ π₁ ∘ agent_tape ⊗ n d b ✓ ∘ = ⊗ Tape ⊗ ∘ π₁ ∘ ∘ observe client_impl ⊗ n ⊗ d ∘ ι₂ b ∘ words ⊗ Token ∘ ∘ print client_impl ∘ cli_full_source ⊗ n d ∘ observed_program ⊗ client_impl ∘ observation client_checked
+cli_grant_bit ⊗ ∘ ⊗ bit 𝔹 ∘ ∘ Hole bit ∘ = ⊗ 𝔹 ⊗ bit ✓ ∘ bit ∘ bool_ind ⊗ ∘ x ∘ ∘ Hole x ∘ = ⊗ 𝔹 ⊗ x ✓ ⊗ bit ⊗ ∘ _ ≡ ∘ no ∘ empty_elim no
+cli_advertised_edit ⊗ ∘ ⊗ n ℕ ∘ LawVersion ∘ ⊗ s ∘ Session n ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ ≤ ⊗ ∘ π₁ ∘ agent_tape ⊗ n ∘ π₁ s b ✓ ∘ Session n ∘ n ∘ law ∘ s ∘ b ∘ fits ∘ ⊗ o ∘ ι₂ b ∘ ⊗ m ∘ advertise ⊗ n ∘ π₁ s ∘ ⊗ c ⊗ ∘ stage m ∘ ι₁ ∘ action m ∘ ∘ step client_impl ⊗ n ⊗ law ⊗ o ⊗ s ⊗ c ∘ eq_ind ⊗ 𝔹 ⊗ ✓ ⊗ ∘ x ∘ _ ∘ Hole x ⊗ ⊤ ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ o ⊗ s c ∘ ↔ ⊗ 𝔹 ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ o ⊗ s c ⊗ ✓ ∘ cli_grant_bit ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ o ⊗ s c ∘ offered_agent_edit ⊗ client_impl ⊗ client_checked ⊗ n ⊗ s ⊗ b fits
+cli_full_edit ⊗ ∘ ⊗ n ℕ ∘ LawVersion ∘ ∘ Session n ∘ Session n ∘ n ∘ law ∘ s ∘ ⊗ b ∘ π₁ ∘ agent_tape ⊗ n ∘ π₁ s ∘ cli_advertised_edit ⊗ n ⊗ law ⊗ s ⊗ b ∘ cli_length_fits b
+cli_address ⊗ ∘ ⊗ n ℕ ∘ ℕ ∘ ? ∘ Fin n ∘ n ∘ nat_ind ⊗ ∘ k ∘ ℕ ∘ ? ∘ Fin k ⊗ n ⊗ ∘ _ ∘ ι₁ ⊤ ∘ k ∘ older ∘ id ∘ if ⊗ ∘ cap_nat_eq_bool ⊗ k id ⊗ ∘ ι₂ ∘ ι₁ ⊤ ∘ sum_ind ⊗ ∘ _ ∘ ? ∘ Fin ∘ ≻ k ⊗ ∘ older id ⊗ ∘ _ ∘ ι₁ ⊤ ∘ i ∘ ι₂ ∘ ι₂ i
+cli_menu_commands ⊗ ∘ ⊗ n ℕ ∘ ∘ Session n ∘ ℕ ∘ List ∘ Command n ∘ n ∘ s ∘ b ∘ ⊗ d ∘ π₁ s ∘ ⊗ m ∘ advertise ⊗ n d ∘ ⊗ offer ∘ c ∘ rest ∘ if ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ ∘ ι₂ b ⊗ s c ⊗ ∘ cons ⊗ ∘ Command n ⊗ c rest rest ∘ ⊗ drill_cmd ∘ i ∘ offer ⊗ ∘ stage m ∘ ι₂ i ∘ ⊗ children ∘ seq_rec ⊗ ℕ ⊗ ∘ List ∘ Command n ⊗ ∘ drill_cmd ⊗ ∘ focus d ∘ nil ∘ Command n ⊗ ∘ id ∘ tail ∘ rest ∘ if ⊗ ∘ lists_child ⊗ tail id ⊗ rest ∘ sum_ind ⊗ ∘ _ ∘ List ∘ Command n ⊗ ∘ cli_address ⊗ n id ⊗ ∘ _ rest ∘ i ∘ drill_cmd ⊗ i rest ∘ drill m ∘ offer ⊗ ⊗ ∘ stage m ∘ ι₁ ∘ action m children
+cli_command_text ⊗ ∘ ⊗ n ℕ ∘ ∘ Command n String ∘ n ∘ c ∘ ⊗ selection ∘ sum_ind ⊗ ∘ _ OpWord ⊗ ∘ π₂ c ⊗ dot_word ∘ i ∘ lift_word ∘ ι₂ ∘ ι₂ ∘ address_id ⊗ n i ∘ cli_tape_text ∘ emit_word ⊗ ∘ dot_word ∘ π₁ c ∘ emit_word ⊗ selection ∘ nil Token
+cli_render_menu ⊗ ∘ ⊗ n ℕ ∘ ∘ Session n ∘ ℕ String ∘ n ∘ s ∘ b ∘ seq_rec ⊗ ∘ Command n ⊗ String ⊗ ∅ ⊗ ∘ c ∘ _ ∘ rest ∘ if ⊗ ∘ is_empty rest ⊗ ∘ cli_command_text ⊗ n c ∘ ++ ⊗ ∘ cli_command_text ⊗ n c ∘ ++ ⊗ newline rest ∘ cli_menu_commands ⊗ n ⊗ s b
+cli_finish_turn ⊗ ∘ ⊗ n ℕ ∘ LawVersion ∘ ℕ ∘ ∘ Session n ∘ CLILexer ∘ ? ∘ Session n ∘ n ∘ law ∘ b ∘ s ∘ input ∘ sum_ind ⊗ ∘ _ ∘ ? ∘ Session n ⊗ ∘ cli_finish_tape input ⊗ ∘ _ ∘ ι₁ ⊤ ∘ ts ∘ ⊗ line ∘ cli_tape_text ts ∘ ⊗ hit ∘ seq_rec ⊗ ∘ Command n ⊗ ∘ ? ∘ Command n ⊗ ∘ ι₁ ⊤ ⊗ ∘ c ∘ _ ∘ rest ∘ if ⊗ ∘ bytes_eq ⊗ line ∘ cli_command_text ⊗ n c ⊗ ∘ ι₂ c rest ∘ cli_menu_commands ⊗ n ⊗ s b ∘ sum_ind ⊗ ∘ _ ∘ ? ∘ Session n ⊗ hit ⊗ ∘ _ ∘ ι₁ ⊤ ∘ c ∘ sum_ind ⊗ ∘ _ ∘ ? ∘ Session n ⊗ ∘ ∘ check client_impl ⊗ n ⊗ ∘ ι₂ b ⊗ s c ⊗ ∘ grant ∘ ι₂ ∘ ∘ step client_impl ⊗ n ⊗ law ⊗ ∘ ι₂ b ⊗ s ⊗ c grant ∘ _ ∘ ι₁ ⊤
+cli_bytes_turn ⊗ ∘ ⊗ n ℕ ∘ LawVersion ∘ ℕ ∘ ∘ Session n ∘ Bytes ∘ ? ∘ Session n ∘ n ∘ law ∘ b ∘ s ∘ bytes ∘ cli_finish_turn ⊗ n ⊗ law ⊗ b ⊗ s ∘ cli_feed_chunk ⊗ cli_begin bytes
+CLI ▸ ⊗ space ⊗ newline ⊗ bytes_eq ⊗ cli_fold_bytes ⊗ cli_opcode_text ⊗ nat_digits ⊗ cli_decimal ⊗ cli_token_text ⊗ cli_tape_text ⊗ cli_read_opcode ⊗ CLIPending ⊗ CLILexer ⊗ cli_begin ⊗ cli_flush ⊗ cli_feed_token ⊗ cli_feed_chunk ⊗ cli_finish_tape ⊗ cli_read_tape ⊗ cli_read_source ⊗ cli_ingest_bytes ⊗ cli_ingest ⊗ cli_view ⊗ cli_render ⊗ cli_turn ⊗ cli_window_exact ⊗ cli_rejected_turn ⊗ cli_granted_seal ⊗ cli_length_fits ⊗ cli_full_source ⊗ cli_full_observation ⊗ cli_grant_bit ⊗ cli_advertised_edit ⊗ cli_full_edit ⊗ cli_address ⊗ cli_menu_commands ⊗ cli_command_text ⊗ cli_render_menu ⊗ cli_finish_turn cli_bytes_turn

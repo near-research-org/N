@@ -1,0 +1,7 @@
+Jet ∘ A ⊗ A A
+jet_pos ∘ j ∘ π₁ j
+jet_vel ∘ j ∘ π₂ j
+jet_const ∘ x ∘ z ⊗ x z
+jet_add ∘ f ∘ a ∘ b ⊗ ∘ f ⊗ ∘ π₁ a ∘ π₁ b ∘ f ⊗ ∘ π₂ a ∘ π₂ b
+jet_mul ∘ f ∘ g ∘ a ∘ b ⊗ ∘ g ⊗ ∘ π₁ a ∘ π₁ b ∘ f ⊗ ∘ g ⊗ ∘ π₂ a ∘ π₁ b ∘ g ⊗ ∘ π₁ a ∘ π₂ b
+jet_step ∘ f ∘ s ∘ h2 ∘ h ∘ a ∘ j ⊗ ∘ f ⊗ ∘ f ⊗ ∘ π₁ j ∘ s ⊗ h ∘ π₂ j ∘ s ⊗ h2 a ∘ f ⊗ ∘ π₂ j ∘ s ⊗ h a

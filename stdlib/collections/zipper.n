@@ -1,1 +1,4 @@
 Zipper ∘ F ∘ A ⊗ A ∘ ∂ ⊗ F A
+plug_tree ∘ d ∘ z ∘ x ∘ if ⊗ ∘ ≤ ⊗ d 0 ⊗ x ∘ if ⊗ ∘ π₁ z ⊗ ⊗ ∘ plug_tree ⊗ ∘ - ⊗ d 1 ⊗ ∘ π₂ ∘ π₂ z x ∘ at ⊗ 1 z ⊗ ∘ at ⊗ 1 z ∘ plug_tree ⊗ ∘ - ⊗ d 1 ⊗ ∘ π₂ ∘ π₂ z x
+hole_path ∘ d ∘ z ∘ if ⊗ ∘ ≤ ⊗ d 0 ⊗ ⊤ ⊗ ∘ π₁ z ∘ hole_path ⊗ ∘ - ⊗ d 1 ∘ π₂ ∘ π₂ z
+patch_tree ∘ d ∘ p ∘ x ∘ t ∘ if ⊗ ∘ ≤ ⊗ d 0 ⊗ x ∘ if ⊗ ∘ π₁ p ⊗ ⊗ ∘ patch_tree ⊗ ∘ - ⊗ d 1 ⊗ ∘ π₂ p ⊗ x ∘ π₁ t ∘ π₂ t ⊗ ∘ π₁ t ∘ patch_tree ⊗ ∘ - ⊗ d 1 ⊗ ∘ π₂ p ⊗ x ∘ π₂ t
