@@ -1,5 +1,0 @@
-← compiler/os/macos/lib/board
-← compiler/os/macos/MACOS
-
-↑ macos_admit ⊗ ∘ Bytes 𝔹 ∘ image ∘ ∧ ⊗ ∘ signed_layout image ∘ all_slots ⊗ image ∘ covered_pages image
-↑ macos_emit ⊗ ∘ Bytes ImageResult ∘ code ∘ bool_ind ⊗ ∘ _ ImageResult ⊗ ∘ code_extent_ok ∘ bytes_len_i64 code ⊗ ∘ ⊗ image ∘ pack_image code ∘ release_image ⊗ image ∘ macos_admit image ∘ ι₂ ⊤

@@ -1,9 +1,0 @@
-← compiler/CAP
-
-↑ pred ⊗ ∘ ℕ ℕ pred_nat
-↑ nat_eq_dec ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ Dec ∘ E ⊗ a b nat_dec
-↑ lt_step ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ < ⊗ a b ∘ ≤ ⊗ a b ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ y ℕ ∘ ∘ < ⊗ x y ∘ ≤ ⊗ x y ⊗ a ⊗ ∘ _ ∘ _ ≡ ∘ x ∘ ih ∘ y ∘ nat_ind ⊗ ∘ z ∘ ∘ < ⊗ ∘ ≻ x z ∘ ≤ ⊗ ∘ ≻ x z ⊗ y ⊗ ∘ h ∘ empty_elim ∘ bfalse_ne_btrue h ∘ z ∘ _ ∘ ih z
-↑ no_lt_zero ⊗ ∘ ⊗ a ℕ ∘ ∘ < ⊗ a 0 ⊥ ⊤ ∘ a ∘ nat_ind ⊗ ∘ x ∘ ∘ < ⊗ x 0 ⊥ ⊤ ⊗ a ⊗ bfalse_ne_btrue ∘ _ ∘ _ bfalse_ne_btrue
-↑ lt_of_lt_of_le ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ ∘ < ⊗ a b ∘ ∘ ≤ ⊗ b c ∘ < ⊗ a c ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ y ℕ ∘ ⊗ z ℕ ∘ ∘ < ⊗ x y ∘ ∘ ≤ ⊗ y z ∘ < ⊗ x z ⊗ a ⊗ ∘ y ∘ nat_ind ⊗ ∘ b ∘ ⊗ z ℕ ∘ ∘ < ⊗ 0 b ∘ ∘ ≤ ⊗ b z ∘ < ⊗ 0 z ⊗ y ⊗ ∘ _ ∘ h ∘ _ ∘ empty_elim ∘ no_lt_zero ⊗ 0 h ∘ b ∘ _ ∘ z ∘ _ ∘ nat_ind ⊗ ∘ c ∘ ∘ ≤ ⊗ ∘ ≻ b c ∘ < ⊗ 0 c ⊗ z ⊗ ∘ h ∘ empty_elim ∘ no_lt_zero ⊗ b h ∘ _ ∘ _ ∘ _ ≡ ∘ x ∘ ih ∘ y ∘ nat_ind ⊗ ∘ b ∘ ⊗ z ℕ ∘ ∘ < ⊗ ∘ ≻ x b ∘ ∘ ≤ ⊗ b z ∘ < ⊗ ∘ ≻ x z ⊗ y ⊗ ∘ _ ∘ h ∘ _ ∘ empty_elim ∘ no_lt_zero ⊗ ∘ ≻ x h ∘ b ∘ _ ∘ z ∘ nat_ind ⊗ ∘ c ∘ ∘ < ⊗ x b ∘ ∘ ≤ ⊗ ∘ ≻ b c ∘ < ⊗ ∘ ≻ x c ⊗ z ⊗ ∘ _ ∘ h ∘ empty_elim ∘ no_lt_zero ⊗ b h ∘ c ∘ _ ∘ ih ⊗ b c
-↑ le_trans ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ ∘ ≤ ⊗ a b ∘ ∘ ≤ ⊗ b c ∘ ≤ ⊗ a c ∘ a ∘ b ∘ c ∘ lt_of_lt_of_le ⊗ a ⊗ ∘ ≻ b ∘ ≻ c
-↑ quoted_ticks ⊗ ∘ ℕ ∘ ℕ ∘ ℕ ℕ ∘ queue ∘ first ∘ last ∘ + ⊗ queue ∘ nat_ind ⊗ ∘ _ ℕ ⊗ first ⊗ last ∘ _ ∘ delta ∘ pred delta

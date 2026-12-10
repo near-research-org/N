@@ -1,6 +1,0 @@
-← compiler/hardware/apple_m4/src/module
-← compiler/os/macos/lib/board
-← compiler/os/macos/MACOS
-
-↑ macos_map_arena ⊗ MapOp ∘ object ∘ address ∘ length ∘ bool_ind ⊗ ∘ _ ∘ Result ⊗ SharedViews ⊤ ⊗ ∘ share_region ⊗ address length ⊗ ∘ ι₁ ∘ SharedViews ⊗ ⊗ cpu_object object ⊗ ⊗ gpu_object object ⊗ ⊗ virtual_base address ⊗ ⊗ length length ⊗ copied_bytes 0 ∘ ι₂ ⊤
-↑ macos_queues ⊗ PlaceQueues ∘ place_queues ⊗ m4_impl darwin_qos_class
