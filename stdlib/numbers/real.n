@@ -1,4 +1,5 @@
 ↑ ℝ ∘ ℕ ℚ
+↑ ℝ≥0 ⊗ ⊗ x ℝ ∘ ≤ ⊗ 0 x
 ↑ ln ∘ x ∘ ∂ ⊗ ℝ x
 ↑ min ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℝ ⊗ ∘ ≤ ⊗ a b ⊗ a b
 ↑ max ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℝ ⊗ ∘ ≤ ⊗ a b ⊗ b a
