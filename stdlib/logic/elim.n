@@ -1,6 +1,6 @@
-↑ empty_elim ∘ p ⊥ p
-↑ unit_ind ∘ P ∘ u ∘ t ∘ ∘ P u t
-↑ bool_ind ∘ P ∘ b ∘ t ∘ f ∘ ⊕ ⊗ ∘ P t ∘ P f
-↑ sum_ind ∘ P ∘ s ∘ fl ∘ fr ∘ ⊕ ⊗ ∘ fl s ∘ fr s
-↑ nat_ind ∘ P ∘ n ∘ z ∘ s ∘ ⊕ ⊗ ∘ P z ∘ s n
-↑ eq_ind ∘ A ∘ x ∘ P ∘ px ∘ y ∘ p ∘ ∘ P y px
+empty_elim ∘ p ⊥ p
+unit_ind ∘ P ∘ u ∘ t ∘ ∘ P u t
+bool_ind ∘ P ∘ b ∘ t ∘ f ∘ ⊕ ⊗ ∘ P t ∘ P f
+sum_ind ∘ P ∘ s ∘ fl ∘ fr ∘ ⊕ ⊗ ∘ fl s ∘ fr s
+nat_ind ∘ P ∘ n ∘ z ∘ s ∘ ⊕ ⊗ ∘ P z ∘ s n
+eq_ind ∘ A ∘ x ∘ P ∘ px ∘ y ∘ p ∘ ∘ P y px

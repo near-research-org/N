@@ -1,11 +1,11 @@
-← verified_model/FTN
+verified_model/FTN
 
-↑ RSIUnitKey ⊗ ⊗ k FTNHamilton ∘ = ⊗ 𝔹 ⊗ ∘ ftn_qequal ⊗ ∘ ftn_norm_sq k ∘ ftn_whole ⊗ 1 0 ✓
-↑ HQBinding ⊗ ⊗ key FTNHamilton ⊗ state FTNHamilton
-↑ rsi_conjugate ⊗ ∘ FTNHamilton FTNHamilton ∘ k ∘ FTNHamilton ⊗ ⊗ realPart ∘ realPart k ⊗ ⊗ iPart ∘ ftn_qneg ∘ iPart k ⊗ ⊗ jPart ∘ ftn_qneg ∘ jPart k ⊗ kPart ∘ ftn_qneg ∘ kPart k
-↑ rsi_write_hq ⊗ ∘ RSIUnitKey ∘ FTNHamilton HQBinding ∘ k ∘ v ∘ HQBinding ⊗ ⊗ key ∘ π₁ k ⊗ state ∘ ftn_hamilton_product ⊗ v ∘ rsi_conjugate ∘ π₁ k
-↑ rsi_predict_hq ⊗ ∘ HQBinding ∘ RSIUnitKey FTNHamilton ∘ binding ∘ k ∘ ftn_hamilton_product ⊗ ∘ state binding ∘ π₁ k
-↑ rsi_rebind_hq ⊗ ∘ HQBinding ∘ RSIUnitKey ∘ FTNHamilton HQBinding ∘ binding ∘ k ∘ v ∘ HQBinding ⊗ ⊗ key ∘ key binding ⊗ state ∘ bool_ind ⊗ ∘ _ FTNHamilton ⊗ ∘ ftn_hq_equal ⊗ ∘ rsi_predict_hq ⊗ binding k v ⊗ ∘ state binding ∘ state ∘ rsi_write_hq ⊗ k v
-↑ rsi_lookup_hq ⊗ ∘ ∘ [] HQBinding ∘ RSIUnitKey ∘ ? FTNHamilton ∘ bank ∘ k ∘ list_rec ⊗ HQBinding ⊗ ∘ ? FTNHamilton ⊗ ∘ ι₁ ⊤ ⊗ ∘ binding ∘ _ ∘ tail ∘ bool_ind ⊗ ∘ _ ∘ ? FTNHamilton ⊗ ∘ ftn_hq_equal ⊗ ∘ key binding ∘ π₁ k ⊗ ∘ ι₂ ∘ rsi_predict_hq ⊗ binding k tail bank
-↑ rsi_update_resident_fn_1 ∘ _ ∘ ⊕ ⊗ ⊤ ∘ [] HQBinding
-↑ rsi_update_resident ⊗ ∘ ∘ [] HQBinding ∘ RSIUnitKey ∘ FTNHamilton ∘ ⊕ ⊗ ⊤ ∘ [] HQBinding ∘ bank ∘ k ∘ v ∘ list_rec ⊗ HQBinding ⊗ ∘ ⊕ ⊗ ⊤ ∘ [] HQBinding ⊗ ∘ ι₁ ⊤ ⊗ ∘ binding ∘ tail ∘ updated ∘ bool_ind ⊗ rsi_update_resident_fn_1 ⊗ ∘ ftn_hq_equal ⊗ ∘ key binding ∘ π₁ k ⊗ ∘ ι₂ ∘ :: ⊗ HQBinding ⊗ ∘ rsi_rebind_hq ⊗ binding ⊗ k v tail ∘ sum_ind ⊗ rsi_update_resident_fn_1 ⊗ updated ⊗ ∘ _ ∘ ι₁ ⊤ ∘ rest ∘ ι₂ ∘ :: ⊗ HQBinding ⊗ binding rest bank
+RSIUnitKey ⊗ ⊗ k FTNHamilton ∘ = ⊗ 𝔹 ⊗ ∘ ftn_qequal ⊗ ∘ ftn_norm_sq k ∘ ftn_whole ⊗ 1 0 ✓
+HQBinding ⊗ ⊗ key FTNHamilton ⊗ state FTNHamilton
+rsi_conjugate ⊗ ∘ FTNHamilton FTNHamilton ∘ k ∘ FTNHamilton ⊗ ⊗ realPart ∘ realPart k ⊗ ⊗ iPart ∘ ftn_qneg ∘ iPart k ⊗ ⊗ jPart ∘ ftn_qneg ∘ jPart k ⊗ kPart ∘ ftn_qneg ∘ kPart k
+rsi_write_hq ⊗ ∘ RSIUnitKey ∘ FTNHamilton HQBinding ∘ k ∘ v ∘ HQBinding ⊗ ⊗ key ∘ π₁ k ⊗ state ∘ ftn_hamilton_product ⊗ v ∘ rsi_conjugate ∘ π₁ k
+rsi_predict_hq ⊗ ∘ HQBinding ∘ RSIUnitKey FTNHamilton ∘ binding ∘ k ∘ ftn_hamilton_product ⊗ ∘ state binding ∘ π₁ k
+rsi_rebind_hq ⊗ ∘ HQBinding ∘ RSIUnitKey ∘ FTNHamilton HQBinding ∘ binding ∘ k ∘ v ∘ HQBinding ⊗ ⊗ key ∘ key binding ⊗ state ∘ bool_ind ⊗ ∘ _ FTNHamilton ⊗ ∘ ftn_hq_equal ⊗ ∘ rsi_predict_hq ⊗ binding k v ⊗ ∘ state binding ∘ state ∘ rsi_write_hq ⊗ k v
+rsi_lookup_hq ⊗ ∘ ∘ [] HQBinding ∘ RSIUnitKey ∘ ? FTNHamilton ∘ bank ∘ k ∘ list_rec ⊗ HQBinding ⊗ ∘ ? FTNHamilton ⊗ ∘ ι₁ ⊤ ⊗ ∘ binding ∘ _ ∘ tail ∘ bool_ind ⊗ ∘ _ ∘ ? FTNHamilton ⊗ ∘ ftn_hq_equal ⊗ ∘ key binding ∘ π₁ k ⊗ ∘ ι₂ ∘ rsi_predict_hq ⊗ binding k tail bank
+rsi_update_resident_fn_1 ∘ _ ∘ ⊕ ⊗ ⊤ ∘ [] HQBinding
+rsi_update_resident ⊗ ∘ ∘ [] HQBinding ∘ RSIUnitKey ∘ FTNHamilton ∘ ⊕ ⊗ ⊤ ∘ [] HQBinding ∘ bank ∘ k ∘ v ∘ list_rec ⊗ HQBinding ⊗ ∘ ⊕ ⊗ ⊤ ∘ [] HQBinding ⊗ ∘ ι₁ ⊤ ⊗ ∘ binding ∘ tail ∘ updated ∘ bool_ind ⊗ rsi_update_resident_fn_1 ⊗ ∘ ftn_hq_equal ⊗ ∘ key binding ∘ π₁ k ⊗ ∘ ι₂ ∘ :: ⊗ HQBinding ⊗ ∘ rsi_rebind_hq ⊗ binding ⊗ k v tail ∘ sum_ind ⊗ rsi_update_resident_fn_1 ⊗ updated ⊗ ∘ _ ∘ ι₁ ⊤ ∘ rest ∘ ι₂ ∘ :: ⊗ HQBinding ⊗ binding rest bank

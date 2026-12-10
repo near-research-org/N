@@ -1,1 +1,1 @@
-↑ String ∘ [] ℕ
+String ∘ [] ℕ

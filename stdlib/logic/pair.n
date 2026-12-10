@@ -1,2 +1,2 @@
-↑ π₁ ∘ pair ∘ pair ∘ a ∘ _ a
-↑ π₂ ∘ pair ∘ pair ∘ _ ∘ b b
+π₁ ∘ pair ∘ pair ∘ a ∘ _ a
+π₂ ∘ pair ∘ pair ∘ _ ∘ b b

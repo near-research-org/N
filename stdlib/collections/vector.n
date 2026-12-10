@@ -1,1 +1,1 @@
-↑ Vector ∘ A ⊗ ℕ ∘ [] A
+Vector ∘ A ⊗ ℕ ∘ [] A

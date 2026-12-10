@@ -1,2 +1,2 @@
-↑ ⊢ ∘ ref ∘ π₁ ref
-↑ ∎ ∘ ref ∘ π₂ ref
+⊢ ∘ ref ∘ π₁ ref
+∎ ∘ ref ∘ π₂ ref

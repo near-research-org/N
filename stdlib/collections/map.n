@@ -1,4 +1,4 @@
-↑ ↦ ∘ K ∘ V ∘ [] ⊗ K V
-↑ lookup ∘ V ∘ k ∘ m ∘ fold ⊗ ∘ entry ∘ acc ∘ bool_ind ⊗ ∘ _ ∘ ? V ⊗ ∘ = ⊗ k ∘ π₁ entry ⊗ ∘ some ∘ π₂ entry acc ⊗ none m
-↑ insert ∘ k ∘ v ∘ m ∘ :: ⊗ ⊗ k v m
-↑ remove ∘ K ∘ V ∘ k ∘ m ∘ fold ⊗ ∘ entry ∘ acc ∘ bool_ind ⊗ ∘ _ ∘ ↦ ⊗ K V ⊗ ∘ = ⊗ k ∘ π₁ entry ⊗ acc ∘ :: ⊗ entry acc ⊗ ∅ m
+↦ ∘ K ∘ V ∘ [] ⊗ K V
+lookup ∘ V ∘ k ∘ m ∘ fold ⊗ ∘ entry ∘ acc ∘ bool_ind ⊗ ∘ _ ∘ ? V ⊗ ∘ = ⊗ k ∘ π₁ entry ⊗ ∘ some ∘ π₂ entry acc ⊗ none m
+insert ∘ k ∘ v ∘ m ∘ :: ⊗ ⊗ k v m
+remove ∘ K ∘ V ∘ k ∘ m ∘ fold ⊗ ∘ entry ∘ acc ∘ bool_ind ⊗ ∘ _ ∘ ↦ ⊗ K V ⊗ ∘ = ⊗ k ∘ π₁ entry ⊗ acc ∘ :: ⊗ entry acc ⊗ ∅ m

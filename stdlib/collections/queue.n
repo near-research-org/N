@@ -1,2 +1,2 @@
-↑ Queue ∘ A ⊗ ∘ [] A ∘ [] A
-↑ enqueue ∘ x ∘ q ⊗ ∘ π₁ q ∘ :: ⊗ x ∘ π₂ q
+Queue ∘ A ⊗ ∘ [] A ∘ [] A
+enqueue ∘ x ∘ q ⊗ ∘ π₁ q ∘ :: ⊗ x ∘ π₂ q

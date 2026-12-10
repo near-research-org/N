@@ -1,1 +1,1 @@
-↑ Tree ∘ A ∘ ⊕ ⊗ A ⊗ A ∘ [] ∘ Tree A
+Tree ∘ A ∘ ⊕ ⊗ A ⊗ A ∘ [] ∘ Tree A

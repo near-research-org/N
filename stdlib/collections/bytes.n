@@ -1,2 +1,2 @@
-↑ Byte ℕ
-↑ Bytes ∘ [] Byte
+Byte ℕ
+Bytes ∘ [] Byte
