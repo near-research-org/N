@@ -1,12 +1,13 @@
 ℝ ∘ ℕ ℚ
 ℝ≥0 ⊗ ⊗ x ℝ ∘ ≤ ⊗ 0 x
-ln ∘ x ∘ ∂ ⊗ ℝ x
+factorial ∘ n ∘ nat_ind ⊗ ∘ _ ℕ ⊗ n ⊗ 1 ∘ m ∘ acc ∘ * ⊗ ∘ ≻ m acc
+series ∘ term ∘ n ∘ nat_ind ⊗ ∘ _ ℚ ⊗ n ⊗ ∘ term 0 ∘ m ∘ acc ∘ + ⊗ acc ∘ term ∘ ≻ m
 min ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℝ ⊗ ∘ ≤ ⊗ a b ⊗ a b
 max ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℝ ⊗ ∘ ≤ ⊗ a b ⊗ b a
-rem ∘ a ∘ b ∘ - ⊗ a ∘ * ⊗ b ∘ / ⊗ a b
 abs ∘ x ∘ bool_ind ⊗ ∘ _ ℝ ⊗ ∘ ≤ ⊗ 0 x ⊗ x ∘ − x
-√ ∘ x ∘ ^ ⊗ x ∘ / ⊗ 1 2
-exp ∘ x ∘ ∑ ∘ n ∘ / ⊗ ∘ ^ ⊗ x n n
-π ∘ * ⊗ 4 ∘ ∂ ⊗ ℝ 1
-sin ∘ x ∘ ℑ₁ ∘ exp ⊗ 0 x
-cos ∘ x ∘ ℜ ∘ exp ⊗ 0 x
+√ ∘ x ∘ n ∘ nat_ind ⊗ ∘ _ ℚ ⊗ n ⊗ x ∘ _ ∘ y ∘ / ⊗ ∘ + ⊗ y ∘ / ⊗ x y 2
+exp ∘ x ∘ n ∘ series ⊗ ∘ m ∘ / ⊗ ∘ ^ ⊗ x m ∘ factorial m n
+ln ∘ x ∘ n ∘ series ⊗ ∘ m ∘ / ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ ∘ / ⊗ ∘ - ⊗ x 1 ∘ + ⊗ x 1 ∘ + ⊗ ∘ * ⊗ 2 m 1 ∘ + ⊗ ∘ * ⊗ 2 m 1 n
+π ∘ n ∘ * ⊗ 4 ∘ series ⊗ ∘ m ∘ / ⊗ ∘ ^ ⊗ ∘ − 1 m ∘ + ⊗ ∘ * ⊗ 2 m 1 n
+sin ∘ x ∘ n ∘ series ⊗ ∘ m ∘ / ⊗ ∘ * ⊗ ∘ ^ ⊗ ∘ − 1 m ∘ ^ ⊗ x ∘ + ⊗ ∘ * ⊗ 2 m 1 ∘ factorial ∘ + ⊗ ∘ * ⊗ 2 m 1 n
+cos ∘ x ∘ n ∘ series ⊗ ∘ m ∘ / ⊗ ∘ * ⊗ ∘ ^ ⊗ ∘ − 1 m ∘ ^ ⊗ x ∘ * ⊗ 2 m ∘ factorial ∘ * ⊗ 2 m n

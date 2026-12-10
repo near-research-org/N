@@ -1,2 +1,3 @@
 Queue ∘ A ⊗ ∘ [] A ∘ [] A
 enqueue ∘ x ∘ q ⊗ ∘ π₁ q ∘ :: ⊗ x ∘ π₂ q
+dequeue ∘ A ∘ q ⊗ ∘ head ⊗ A ∘ π₁ q ⊗ ∘ tail ⊗ A ∘ π₁ q ∘ π₂ q

@@ -2,5 +2,6 @@
 - ∘ a ∘ b ∘ + ⊗ a ∘ − b
 * ∘ a ∘ b ∘ nat_ind ⊗ ∘ _ ℕ ⊗ a ⊗ 0 ∘ _ ∘ acc ∘ + ⊗ b acc
 / ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℕ ⊗ ∘ < ⊗ a b ⊗ 0 ∘ ≻ ∘ / ⊗ ∘ - ⊗ a b b
+rem ∘ a ∘ b ∘ - ⊗ a ∘ * ⊗ b ∘ / ⊗ a b
 ^ ∘ a ∘ n ∘ nat_ind ⊗ ∘ _ ℕ ⊗ n ⊗ 1 ∘ _ ∘ acc ∘ * ⊗ a acc
-gcd ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℕ ⊗ ∘ = ⊗ b 0 ⊗ a ∘ gcd ⊗ b ∘ rem ⊗ a b
+gcd ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℕ ⊗ ∘ = ⊗ ℕ ⊗ b 0 ⊗ a ∘ gcd ⊗ b ∘ rem ⊗ a b

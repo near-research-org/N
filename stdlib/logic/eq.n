@@ -1,4 +1,4 @@
-= ∘ A ∘ x ∘ y ∘ ⊗ P ∘ A ⊤ ∘ ∘ P x ∘ P y
+= ∘ A ∘ x ∘ y ∘ ⊗ P ∘ A ↑ ⊤ ∘ ∘ P x ∘ P y
 ≠ ∘ A ∘ x ∘ y ⊥ ∘ = ⊗ A ⊗ x y
 ≡ ∘ A ∘ x ∘ P ∘ px px
 ↔ ∘ A ∘ x ∘ y ∘ p ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ z ∘ _ ∘ = ⊗ A ⊗ z x ⊗ ≡ ⊗ y p

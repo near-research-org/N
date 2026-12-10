@@ -1,1 +1,1 @@
-∂ ∘ F ∘ hole ⊗ ∘ π₁ ∘ F hole ∘ π₂ ∘ F hole
+∂ ∘ F ∘ A ∘ F ∘ ? A
