@@ -1,6 +1,6 @@
 # Pair 1 + Pair 2 Sigma-Miss Folding & Pure-SM BSM-Threshold Kill
 #
-# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Anchored strictly to `verified_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
 # Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
 # ZERO free-parameter smuggling, ZERO overclaims, and strictly 4D `HQ` coordinates.
 #
@@ -37,7 +37,7 @@
 #       and enforces paradox, Girard, and Stage-12 Lob guards.
 
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space SigmaMiss_Folding_Pair1_Pair2_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

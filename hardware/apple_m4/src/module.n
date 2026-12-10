@@ -1,0 +1,35 @@
+use "hardware/apple_m4/lib/market.n"
+use "hardware/apple_m4/APPLE_M4.n"
+use "hardware/apple_m4/lib/execution.n"
+use "hardware/apple_m4/lib/hamilton.n"
+use "hardware/apple_m4/lib/isolation.n"
+
+theory Apple_M4(stage 16) {
+  reflect cap from Modified_CAP_Theorem.modified_cap_theorem
+
+  def m4_route : Route = lam(book) => least_supplier(job_completion(book))
+
+  def m4_arenas : ArenaOps = ArenaOps {
+    tier = admit_extent,
+    extend = append_byte,
+    tensor = tensor_write,
+    sync = seal_events
+  }
+
+  def m4_impl : T8132Implementation = T8132Implementation {
+    profile = m4_profile, cap_net = CapAbsent.{0},
+    unit = m4_execution, arenas = m4_arenas, guard = m4_guards,
+    allocate = allocate_batch, route = m4_route, timed = timed_route(m4_route),
+    price = lam(book) => lam(u) =>
+      dpair(quoted_ticks(book.queue(u), book.work(u).first, book.work(u).last), succ(book.frequency_tail)),
+    map_range = mapped_base, load = load_byte, store = store_byte,
+    hq_image = m4_hq_image, multiply = m4_multiply, kernel = shared_kernel(m4_multiply),
+    append = append_frontier, barrier = seal_step, recover = read_committed,
+    emit = lam(_) => inr(tt)
+  }
+
+  unconditional theorem m4_checked : T8132CheckedFor(m4_impl) = T8132CheckedFor {
+    host = cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), identity = refl, coding = board_instruction_coding,
+    market = checked_market, quaternion = checked_quaternions, isolation = checked_isolation
+  }
+}

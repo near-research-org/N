@@ -1,0 +1,14 @@
+use "hardware/apple_m4/src/module.n"
+use "runtime/src/module.n"
+stage 22
+
+# A routed write stores the conjugate of the query. Read it on the CPU
+# selected by Darwin by multiplying the four binary64 sign lanes by i.
+def n_read_sign : Pi(_ : HamiltonProduct64) => Pi(_ : SignHQ) => SignHQ = lam(product) => lam(q) =>
+  (let lane = lam(b : Bool) => f64_from_i64(bool_ind(lam(_) => Int64,b,1,-1)) in
+   let s : BinaryQuaternion = BinaryQuaternion { w = lane(sign_w(q)), x = lane(sign_x(q)),
+     y = lane(sign_y(q)), z = lane(sign_z(q)) } in
+   let i : BinaryQuaternion = BinaryQuaternion { w = fzero, x = f64_from_i64(1), y = fzero, z = fzero } in
+   let result = product(s,i) in
+   let positive = lam(x : Float64) => f64_lt(fzero,x) in
+   sign_hq(positive(result.w),positive(result.x),positive(result.y),positive(result.z)))

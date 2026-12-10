@@ -32,7 +32,7 @@
 #     satisfies Tr = 0 and det = -(h_plus^2 + h_cross^2) <= 0 (CertSOS), with a
 #     negative CAD saddle probe certifying hyperbolic quadrupole signature.
 #
-# Stage 12 (Gravity_From_FTN) reflects world_model/ToE.n's Stage-11
+# Stage 12 (Gravity_From_FTN) reflects verified_model/ToE.n's Stage-11
 # zero-free-parameter anti-hack contract (`Nears_Hypothesis_ToE`), lifts all
 # FTN & Stage-9 certificates into zero-axiom constructive MLTT, formalizes
 # SchwarzschildChuBoundary via polarized Chu morphisms and NDual (⊥) horizon
@@ -42,7 +42,7 @@
 # Lambda, and the Planck-to-proton hierarchy), and enforces paradox and Lob
 # kernel guards.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space Gravity_ChuS3_HQ(stage 9) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

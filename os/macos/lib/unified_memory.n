@@ -1,0 +1,11 @@
+use "hardware/apple_m4/src/module.n"
+use "os/macos/lib/board.n"
+use "os/macos/MACOS.n"
+
+stage 17
+def macos_map_arena : MapOp = lam(object) => lam(address) => lam(length) =>
+  bool_ind(lam(_) => Sum(SharedViews,Unit),share_region(address,length),
+    inl(SharedViews { cpu_object = object, gpu_object = object, virtual_base = address,
+      length = length, copied_bytes = zero }),inr(tt))
+
+def macos_queues : PlaceQueues = place_queues(m4_impl,darwin_qos_class)

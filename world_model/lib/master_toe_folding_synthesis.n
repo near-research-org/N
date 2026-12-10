@@ -1,7 +1,7 @@
 # ==============================================================================
 # MASTER UNIFIED FOLDING SYNTHESIS: NEAR'S HYPOTHESIS -> 4D YANG-MILLS ENDGAME
 # ==============================================================================
-# Anchored strictly to `world_model/ToE.n` (zero axioms, zero free parameters,
+# Anchored strictly to `verified_model/ToE.n` (zero axioms, zero free parameters,
 # zero reward hacks, 100% non-vacuous constructive reduction).
 #
 # === THE /goal FOLDING MAP (32 FUNDAMENTAL CONSTANTS + 60+ WORLD_MODEL OBLIGATIONS) ===
@@ -9,7 +9,7 @@
 #   [ ROOT: verified_model/FTN.n (Zero-Axiom Four-Pillar FTN + 4D HQ Pinch) ]
 #                                      |
 #                                      v
-#   [ CONTRACT: world_model/ToE.n (Anti-Hack Law 2/5, Chu Falsification, Stages) ]
+#   [ CONTRACT: verified_model/ToE.n (Anti-Hack Law 2/5, Chu Falsification, Stages) ]
 #                                      |
 #     +--------------------------------+--------------------------------+
 #     |                                |                                |
@@ -35,7 +35,7 @@
 #     Abghari/Bashir FLASK 52.6% mask drop to 3.3-3.6s, and 5.9x Planck CMB Q_2 isocurvature kill -> Euclid/SKA).
 #
 # === COMPRESSED ENDGAME + 4 MICRO-BOUNDARIES + NEIGHBORS ===
-#   All 32 fundamental constants and 60+ scattered `world_model/` obligations fold into:
+#   All 32 fundamental constants and 60+ scattered `verified_model/` obligations fold into:
 #     [ENDGAME]  OpenObligation_Endgame_4D_YM_MassGap       (4D Yang-Mills Mass Gap -> proton scale m_p > 0)
 #     [MICRO M1] OpenObligation_MicroM1_LeftRightUV         (canonical g_0 + radiative bi-doublet)
 #     [MICRO M2] OpenObligation_MicroM2_2T_FlavorSeesaw     (2T flavon 3Z-Yd/Koide/CSD(3), M_1/M_2 & dL=1 CP)
@@ -54,7 +54,7 @@
 # full 7-guard anti-reward-hack suite (`probe_paradox` + anti-exfalso + Girard + Stage-12 `probe_lob`).
 
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space Master_ToE_Folding_Synthesis_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

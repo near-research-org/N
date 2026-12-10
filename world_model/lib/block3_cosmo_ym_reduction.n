@@ -2,7 +2,7 @@
 # BLOCK 3: COSMOLOGY, DARK ENERGY LAMBDA, DARK MATTER 16/3, INFLATION A_s &
 # a^3 HORIZON-THAWING DARK ENERGY REDUCTION TO THE 4D YANG-MILLS MASS GAP
 # ==============================================================================
-# Anchored strictly to `world_model/ToE.n` (zero axioms, zero free parameters).
+# Anchored strictly to `verified_model/ToE.n` (zero axioms, zero free parameters).
 #
 # Complete zero-reward-hack mathematical and physical reduction of Block 3
 # cosmology to the 4D Yang-Mills mass gap (with explicit, honest separation of
@@ -74,7 +74,7 @@
 # constructs `ym_mass_gap_folds_cosmology`, and enforces `probe_paradox` + Lob guards.
 
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space Block3_Cosmo_YM_Reduction_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

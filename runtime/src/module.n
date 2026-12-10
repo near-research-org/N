@@ -1,0 +1,79 @@
+use "runtime/RSI.n"
+use "runtime/lib/bank.n"
+stage 21
+
+def impl : RSICandidate =
+  (let src = repeated_lift(one_nat, motif_prefix, inl(tt)) in let ceiling = bank_bill(two_nat, src) in
+   RSICandidate {
+     M_max = ceiling, source = src,
+     initial = rsi_empty_hq(BankGrant { stage = zero, slots = two_nat, ceiling = ceiling }),
+     observe = rsi_observe_hq(src), read = lam(bank) => rsi_lookup_hq(bank.occupied),
+     factor = share_lift, mint = mint_lift,
+     charge = prequential_charge, update_trust = route_observation, route = choose_specialist, prune = prune_to_winner
+   })
+
+theorem impl_readout : HamiltonReadout(impl) = lam(_) => lam(_) => refl
+theorem impl_extension : Pi(b : RSIBindingBank) => Pi(k : RSIUnitKey) => Pi(v : FTNHamilton) =>
+  BankExtension(impl, b, k, v) = rsi_extension_checked(impl.source)
+theorem impl_mint : CandidateMint(impl) = lam(old) => lam(body) => lam(prime) => lam(_) => lam(_) =>
+  mint_lift_correct(old, NamedSource { spelling = prime.spelling, program = abstract_source(body) })
+theorem impl_factor : Pi(n : Nat) => Pi(tape : SixTape(n)) => Pi(i : RSISlot(n)) =>
+  SixRewrite(repeated_lift(n, tape, i), impl.factor(n, tape, i)) = share_lift_correct
+
+theorem impl_pruning : CandidatePruning(impl) = lam(_) => lam(_) => refl
+theorem impl_allocation : CandidateAllocation(impl) =
+  lam(l) => lam(r) => lam(p) => lam(x) => lam(u) => lam(q) => lam(y) => lam(v) =>
+    allocation_certified(impl.update_trust(l, p, x, u), impl.update_trust(r, q, y, v))
+theorem impl_pricing : CandidatePricing(impl) =
+  lam(q) => lam(x) => lam(w) => dpair(refl, dpair(lam(_) => refl, lam(hit) =>
+    (let c = prequential_charge(q, x) in let b = fst(q.baseline(x)) in
+     sum_ind(lam(d) => Sum(Sig(g : Nat) => Sig(_ : Eq(Nat, add(g, c), b)) => Eq(Nat, paid_weight(w, c, b, d), add(g, w)),
+       Sig(_ : Not0(LE(c, b))) => Eq(Nat, paid_weight(w, c, b, d), w)), budget_dec(c, b),
+       lam(fits) => inl(dpair(fst(fits), dpair(snd(fits), refl))), lam(over) => inr(dpair(over, refl))))))
+theorem impl_prefix_balance : PrefixBalance(impl) = conserved_trust_prefix(impl, impl_pricing)
+
+def unit_i : RSIUnitKey = dpair(ftn_axis(inl(bfalse)), refl)
+def unit_j : RSIUnitKey = dpair(ftn_axis(inr(btrue)), refl)
+def unit_k : RSIUnitKey = dpair(ftn_axis(inr(bfalse)), refl)
+def first_value : FTNHamilton = FTNHamilton { realPart = ftn_whole(two_nat, zero),
+  iPart = ftn_whole(zero, one_nat), jPart = ftn_whole(one_nat, zero), kPart = ftn_whole(zero, two_nat) }
+def rsi_probe_start : RSIBindingBank = impl.initial
+def two_keys : RSIBindingBank = impl.observe(
+  impl.observe(rsi_probe_start, unit_i, first_value), unit_j, ftn_hq_one)
+def rebound : RSIBindingBank = impl.observe(two_keys, unit_j, first_value)
+def three_keys : RSIBindingBank = impl.observe(rebound, unit_k, ftn_hq_zero)
+def recalls_value : Pi(_ : RSIBindingBank) => Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) => Bool =
+  lam(bank) => lam(key) => lam(v) => read_matches(impl.read(bank, key), v)
+theorem surprise_keeps_resident_capacity : Eq(BankGrant, rebound.grant, two_keys.grant) = refl
+theorem full_bank_advances_once : Eq(Nat, three_keys.grant.stage, one_nat) = refl
+theorem read_first_after_rebind_and_growth : Eq(Bool, recalls_value(three_keys, unit_i, first_value), btrue) = refl
+theorem read_revised_after_growth : Eq(Bool, recalls_value(three_keys, unit_j, first_value), btrue) = refl
+theorem zero_value_is_occupied : Eq(Bool, recalls_value(three_keys, unit_k, ftn_hq_zero), btrue) = refl
+theorem growth_seals_predecessor : Eq(List(SealedBank), three_keys.sealed,
+  cons(SealedBank, seal_bank(rebound), rebound.sealed)) = refl
+theorem later_rewrite_preserves_snapshot : Eq(List(SealedBank),
+  impl.observe(three_keys, unit_i, ftn_hq_zero).sealed, three_keys.sealed) = refl
+# Keep a four-coordinate sentinel while the other key receives an
+# arbitrary stream of exact rational values, including repeated surprises.
+def pair_with_j_state : Pi(_ : FTNHamilton) => RSIBindingBank = lam(state) =>
+  RSIBindingBank { grant = two_keys.grant, sealed = two_keys.sealed,
+    occupied = cons(HQBinding, HQBinding { key = fst(unit_j), state = state },
+      cons(HQBinding, rsi_write_hq(unit_i, first_value), nil(HQBinding))) }
+theorem distinct_values_keep_first : Pi(values : Pi(_ : Nat) => FTNHamilton) => Pi(n : Nat) =>
+  exact_read(impl, candidate_run(impl, two_keys, lam(i) => dpair(unit_j, values(i)), n), unit_i, first_value) =
+  lam(values) => lam(n) =>
+    (let run = candidate_run(impl, two_keys, lam(i : Nat) => dpair(unit_j, values(i))) in
+     let shape = nat_ind(lam(t) => Sig(cell : FTNHamilton) => Eq(RSIBindingBank, run(t), pair_with_j_state(cell)),
+       n, dpair(rsi_write_hq(unit_j, ftn_hq_one).state, refl), lam(t) => lam(ih) =>
+         (let old = HQBinding { key = fst(unit_j), state = fst(ih) } in
+          dpair(rsi_rebind_hq(old, unit_j, values(t)).state,
+            EqCong(RSIBindingBank, RSIBindingBank, lam(bank) => impl.observe(bank, unit_j, values(t)),
+              run(t), pair_with_j_state(fst(ih)), snd(ih))))) in
+     eq_ind(RSIBindingBank, pair_with_j_state(fst(shape)), lam(bank) => lam(_) => exact_read(impl, bank, unit_i, first_value),
+       refl, run(n), EqSym(RSIBindingBank, run(n), pair_with_j_state(fst(shape)), snd(shape))))
+def missing_read : RSICandidate = RSICandidate {
+  M_max = impl.M_max, source = impl.source, initial = impl.initial,
+  observe = impl.observe, read = lam(_) => lam(_) => inl(tt), factor = impl.factor,
+  mint = impl.mint, charge = impl.charge, update_trust = impl.update_trust, route = impl.route, prune = impl.prune }
+theorem missing_read_rejected : Pi(_ : RSICheckedFor(missing_read)) => Empty =
+  lost_write_rejects_candidate(missing_read, unit_i, first_value, refl)

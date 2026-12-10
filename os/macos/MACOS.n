@@ -1,0 +1,1032 @@
+# macOS 26.6.2 (25G83 / xnu-12377 RELEASE_ARM64_T8132): Sealed Darwin Host Rung Over T8132
+#
+# Portable POSIX abstractions hide the exact durability traps, unified-memory
+# mappings, and closed-source boundaries of a concrete macOS kernel build:
+# standard fsync leaves writes buffered in volatile Apple NVMe caches across
+# power loss, dynamic toolchains depend on external clang and codesign binaries,
+# and untyped file descriptors or Mach ports leak across errno and broken-pipe
+# faults. Anchoring host rung H_1 (H_0 -> H_1) of Modified CAP directly to
+# macOS 26.6.2 build 25G83 (Darwin 25.6.0, xnu-12377.161.14~5/RELEASE_ARM64_T8132)
+# above T8132_J773GAP turns the live operating system into a ▸-sealed,
+# crash-atomic Chu boundary.
+#
+# Four proved OS laws over (⊤_0, ⊥, ⊗, ∘, ↑, ▸) govern MACOS_25G83_T8132.
+# First, self-contained 64-bit Mach-O LC_MAIN emission with deterministic
+# SHA-256 LC_CODE_SIGNATURE ad-hoc directory hashing produces directly
+# executable binaries accepted by AppleMobileFileIntegrity with zero external
+# compiler or linker dependencies, while user-mapped XNU commpage and
+# CNTVCT_EL0 reads supply zero-syscall nanosecond timing. Second, coupling
+# ▸-stage commits to Darwin fcntl(F_FULLFSYNC) (0x2000000 svc #0x80 physical
+# NAND barrier) and APFS copy-on-write clonefile (syscall 462) guarantees true
+# pull-the-plug ACID durability on T8132 ANS NVMe storage alongside O(1)
+# zero-copy branching of multi-gigabyte state and continual-learning
+# checkpoints. Third, T8132-aware mmap page alignment (16 KiB Darwin pages) and
+# Mach thread QoS scheduling expose the underlying 4P + 6E clusters and 10-core
+# M4 GPU to the Ricardian comparative-advantage scheduler without host-to-device
+# memory copies: shared 16 KiB-aligned arenas map zero-copy across CPU and GPU
+# address spaces while interactive and background ⊗ queues steer onto
+# performance and efficiency clusters respectively. Fourth, linear descriptor
+# conservation, kernel Seatbelt sandboxing, and Yoneda negative-boundary
+# self-wiring secure every OS boundary: every file descriptor, kqueue, pipe,
+# and Mach port is linearly discharged across both + completions and - errno or
+# EPIPE traps, Cap_net = ⊥ denies socket capabilities in the kernel sandbox by
+# default, and closed-source 25G83 userland behaviors are verified inside
+# bracketed sandboxes before ▸-sealing into O(1) native adapters.
+
+use "verified_model/FTN.n"
+use "compiler/CAP.n"
+use "os/macos/lib/board.n"
+use "hardware/apple_m4/APPLE_M4.n"
+
+stage 16
+def conjunction : Pi(_ : Bool) => Pi(_ : Bool) => Bool =
+  lam(a) => lam(b) => bool_ind(lam(_) => Bool, a, b, bfalse)
+def aligned16k : Pi(_ : Int64) => Bool =
+  lam(n) => sum_ind(lam(_) => Bool, i64_mod_checked(n,16384),
+    lam(r) => i64_eq(r,0), lam(_) => bfalse)
+record DarwinText : U(0) {
+  magic : Int64, cpu : Int64, filetype : Int64, vmaddr : Int64, fileoff : Int64,
+  section_start : Int64, section_end : Int64, entryoff : Int64 }
+def text_admitted : Pi(_ : DarwinText) => Bool = lam(h) =>
+  conjunction(i64_eq(h.magic,4277009103), conjunction(i64_eq(h.cpu,16777228),
+  conjunction(i64_eq(h.filetype,2), conjunction(aligned16k(h.vmaddr), conjunction(aligned16k(h.fileoff),
+  conjunction(i64_le(h.fileoff,h.section_start), conjunction(i64_le(h.section_start,h.entryoff),
+    i64_lt(h.entryoff,h.section_end))))))))
+# Binary fields are unsigned and bounded by the checked layout. The sum
+# of five SHA words fits in Int64 before reduction modulo 2^32.
+def unsigned_value : Pi(_ : Sum(Int64,Unit)) => Int64 =
+  lam(r) => sum_ind(lam(_) => Int64,r,lam(x) => x,lam(_) => -1)
+def plus64 : Pi(_ : Int64) => Pi(_ : Int64) => Int64 =
+  lam(x) => lam(y) => unsigned_value(i64_add_checked(x,y))
+def minus64 : Pi(_ : Int64) => Pi(_ : Int64) => Int64 =
+  lam(x) => lam(y) => unsigned_value(i64_sub_checked(x,y))
+def octet : Pi(_ : Bytes) => Pi(_ : Int64) => Int64 = lam(data) => lam(i) =>
+  sum_ind(lam(_) => Int64,bytes_get_checked(data,i),lam(b) => byte_to_i64(b),lam(_) => -1)
+def read_be32 : Pi(_ : Bytes) => Pi(_ : Int64) => Int64 = lam(data) => lam(i) =>
+  i64_or(i64_shl(octet(data,i),24),i64_or(i64_shl(octet(data,plus64(i,1)),16),
+    i64_or(i64_shl(octet(data,plus64(i,2)),8),octet(data,plus64(i,3)))))
+def octets1 : Pi(_ : Int64) => Bytes = lam(n) =>
+  sum_ind(lam(_) => Bytes,byte_from_i64_checked(i64_and(n,255)),lam(b) => bytes_singleton(b),lam(_) => bytes_empty)
+def be32 : Pi(_ : Int64) => Bytes = lam(n) =>
+  bytes_concat(bytes_concat(octets1(i64_shr(n,24)),octets1(i64_shr(n,16))),
+               bytes_concat(octets1(i64_shr(n,8)),octets1(n)))
+def truncated32 : Pi(_ : Int64) => Int64 = lam(x) => i64_and(x,4294967295)
+def rotate32 : Pi(_ : Int64) => Pi(_ : Int64) => Int64 = lam(x) => lam(k) =>
+  truncated32(i64_or(i64_shr(x,k),i64_shl(x,minus64(32,k))))
+def xor3 : Pi(_ : Int64) => Pi(_ : Int64) => Pi(_ : Int64) => Int64 =
+  lam(a) => lam(b) => lam(c) => i64_xor(a,i64_xor(b,c))
+record ShaState : U(0) { a : Int64, b : Int64, c : Int64, d : Int64,
+                         e : Int64, f : Int64, g : Int64, h : Int64 }
+def sha_initial : ShaState = ShaState {
+  a = 1779033703, b = 3144134277, c = 1013904242, d = 2773480762,
+  e = 1359893119, f = 2600822924, g = 528734635, h = 1541459225 }
+def hex_nibble : Pi(_ : Int64) => Int64 = lam(c) =>
+  bool_ind(lam(_) => Int64,i64_le(c,57),minus64(c,48),minus64(c,87))
+def hex_at : Pi(_ : Str) => Pi(_ : Int64) => Int64 = lam(s) => lam(i) =>
+  hex_nibble(unsigned_value(str_byte_at(s,i)))
+record ByteBuilder : U(0) { index : Int64, data : Bytes }
+def from_hex : Pi(_ : Str) => Bytes = lam(s) =>
+  (let built = iter_fuel(ByteBuilder,i64_shr(str_len_i64(s),1),ByteBuilder { index = 0, data = bytes_empty },
+    lam(b) => inl(ByteBuilder { index = plus64(b.index,2), data = bytes_concat(b.data,
+      octets1(i64_or(i64_shl(hex_at(s,b.index),4),hex_at(s,plus64(b.index,1))))) })) in built.data)
+def sha_constants : Bytes = from_hex(
+  str_concat("428a2f9871374491b5c0fbcfe9b5dba53956c25b59f111f1923f82a4ab1c5ed5",
+  str_concat("d807aa9812835b01243185be550c7dc372be5d7480deb1fe9bdc06a7c19bf174",
+  str_concat("e49b69c1efbe47860fc19dc6240ca1cc2de92c6f4a7484aa5cb0a9dc76f988da",
+  str_concat("983e5152a831c66db00327c8bf597fc7c6e00bf3d5a7914706ca635114292967",
+  str_concat("27b70a852e1b21384d2c6dfc53380d13650a7354766a0abb81c2c92e92722c85",
+  str_concat("a2bfe8a1a81a664bc24b8b70c76c51a3d192e819d6990624f40e3585106aa070",
+  str_concat("19a4c1161e376c082748774c34b0bcb5391c0cb34ed8aa4a5b9cca4f682e6ff3",
+  "748f82ee78a5636f84c878148cc7020890befffaa4506cebbef9a3f7c67178f2"))))))))
+
+# The sixteen-word rolling schedule supplies W[t-16], W[t-15],
+# W[t-7] and W[t-2]. The remaining words shift by one slot per round.
+record ShaWindow : U(0) {
+  w0 : Int64, w1 : Int64, w2 : Int64, w3 : Int64,
+  w4 : Int64, w5 : Int64, w6 : Int64, w7 : Int64,
+  w8 : Int64, w9 : Int64, w10 : Int64, w11 : Int64,
+  w12 : Int64, w13 : Int64, w14 : Int64, w15 : Int64 }
+def empty_window : ShaWindow = ShaWindow {
+  w0 = 0, w1 = 0, w2 = 0, w3 = 0, w4 = 0, w5 = 0, w6 = 0, w7 = 0, w8 = 0, w9 = 0, w10 = 0, w11 = 0, w12 = 0, w13 = 0, w14 = 0, w15 = 0 }
+def shift_window : Pi(_ : ShaWindow) => Pi(_ : Int64) => ShaWindow = lam(s) => lam(word) => ShaWindow {
+  w0 = s.w1, w1 = s.w2, w2 = s.w3, w3 = s.w4,
+  w4 = s.w5, w5 = s.w6, w6 = s.w7, w7 = s.w8,
+  w8 = s.w9, w9 = s.w10, w10 = s.w11, w11 = s.w12,
+  w12 = s.w13, w13 = s.w14, w14 = s.w15, w15 = word }
+
+def schedule_word : Pi(_ : ShaWindow) => Int64 = lam(w) =>
+  truncated32(plus64(plus64(w.w0,w.w9),plus64(
+    xor3(rotate32(w.w1,7),rotate32(w.w1,18),i64_shr(w.w1,3)),
+    xor3(rotate32(w.w14,17),rotate32(w.w14,19),i64_shr(w.w14,10)))))
+def sha_round : Pi(_ : ShaState) => Pi(_ : Int64) => Pi(_ : Int64) => ShaState =
+  lam(s) => lam(k) => lam(word) =>
+  (let choose = i64_xor(s.g,i64_and(s.e,i64_xor(s.f,s.g))) in
+  (let majority = i64_or(i64_and(s.a,s.b),i64_and(s.c,i64_or(s.a,s.b))) in
+  (let t1 = plus64(plus64(s.h,xor3(rotate32(s.e,6),rotate32(s.e,11),rotate32(s.e,25))),
+                   plus64(choose,plus64(k,word))) in
+  (let t2 = plus64(xor3(rotate32(s.a,2),rotate32(s.a,13),rotate32(s.a,22)),majority) in
+    ShaState { a = truncated32(plus64(t1,t2)), b = s.a, c = s.b, d = s.c,
+               e = truncated32(plus64(s.d,t1)), f = s.e, g = s.f, h = s.g }))))
+record ShaRoundCursor : U(0) { index : Int64, words : ShaWindow, state : ShaState }
+def add_states : Pi(_ : ShaState) => Pi(_ : ShaState) => ShaState = lam(s) => lam(t) => ShaState {
+  a = truncated32(plus64(s.a,t.a)), b = truncated32(plus64(s.b,t.b)),
+  c = truncated32(plus64(s.c,t.c)), d = truncated32(plus64(s.d,t.d)),
+  e = truncated32(plus64(s.e,t.e)), f = truncated32(plus64(s.f,t.f)),
+  g = truncated32(plus64(s.g,t.g)), h = truncated32(plus64(s.h,t.h)) }
+
+def sha_block : Pi(_ : Bytes) => Pi(_ : Bytes) => Pi(_ : Int64) => Pi(_ : ShaState) => ShaState =
+  lam(constants) => lam(data) => lam(start) => lam(initial) =>
+  (let result = iter_fuel(ShaRoundCursor,64,
+    ShaRoundCursor { index = 0, words = empty_window, state = initial },
+    lam(r) => (let pos = i64_shl(r.index,2) in
+      (let word = bool_ind(lam(_) => Int64,i64_lt(r.index,16),
+        read_be32(data,plus64(start,pos)),schedule_word(r.words)) in
+      inl(ShaRoundCursor { index = plus64(r.index,1), words = shift_window(r.words,word),
+        state = sha_round(r.state,read_be32(constants,pos),word) })))) in add_states(initial,result.state))
+def zeros_small : Pi(_ : Int64) => Bytes = lam(count) =>
+  iter_fuel(Bytes,count,bytes_empty,lam(b) => inl(bytes_concat(b,octets1(0))))
+record ShaBlockCursor : U(0) { offset : Int64, state : ShaState }
+def sha256_bytes : Pi(_ : Bytes) => Bytes = lam(input) =>
+  (let n = bytes_len_i64(input) in
+  (let bits = i64_shl(n,3) in
+  (let padding = bytes_concat(octets1(128),bytes_concat(zeros_small(i64_and(minus64(55,n),63)),
+    bytes_concat(be32(i64_shr(bits,32)),be32(bits)))) in
+  (let data = bytes_concat(input,padding) in
+  (let constants = sha_constants in
+  (let blocks = iter_fuel(ShaBlockCursor,i64_shr(bytes_len_i64(data),6),
+    ShaBlockCursor { offset = 0, state = sha_initial },lam(b) =>
+      inl(ShaBlockCursor { offset = plus64(b.offset,64), state = sha_block(constants,data,b.offset,b.state) })) in
+  (let s = blocks.state in
+    bytes_concat(bytes_concat(bytes_concat(be32(s.a),be32(s.b)),bytes_concat(be32(s.c),be32(s.d))),
+                 bytes_concat(bytes_concat(be32(s.e),be32(s.f)),bytes_concat(be32(s.g),be32(s.h)))))))))))
+def macho_same_bytes : Pi(_ : Bytes) => Pi(_ : Bytes) => Bool = lam(a) => lam(b) =>
+  conjunction(i64_eq(bytes_len_i64(a),bytes_len_i64(b)),
+    i64_eq(iter_fuel(Int64,bytes_len_i64(a),0,lam(i) =>
+      bool_ind(lam(_) => Sum(Int64,Int64),i64_eq(octet(a,i),octet(b,i)),inl(plus64(i,1)),inr(-1))),bytes_len_i64(a)))
+def macho_part : Pi(_ : Bytes) => Pi(_ : Int64) => Pi(_ : Int64) => Bytes = lam(b) => lam(i) => lam(end) =>
+  sum_ind(lam(_) => Bytes,bytes_slice_checked(b,i,end),lam(s) => s,lam(_) => bytes_empty)
+def macho_le32 : Pi(_ : Int64) => Bytes = lam(n) =>
+  bytes_concat(bytes_concat(octets1(n),octets1(i64_shr(n,8))),bytes_concat(octets1(i64_shr(n,16)),octets1(i64_shr(n,24))))
+def macho_read_le32 : Pi(_ : Bytes) => Pi(_ : Int64) => Int64 = lam(b) => lam(i) =>
+  i64_or(octet(b,i),i64_or(i64_shl(octet(b,plus64(i,1)),8),
+    i64_or(i64_shl(octet(b,plus64(i,2)),16),i64_shl(octet(b,plus64(i,3)),24))))
+record macho_ZeroFill : U(0) { remaining : Int64, span : Bytes, result : Bytes }
+def macho_zero_fill : Pi(_ : Int64) => Bytes = lam(n) =>
+  (let built = iter_fuel(macho_ZeroFill,16,macho_ZeroFill { remaining = n, span = octets1(0), result = bytes_empty },
+    lam(b) => bool_ind(lam(_) => Sum(macho_ZeroFill,macho_ZeroFill),i64_eq(b.remaining,0),inr(b),
+      inl(macho_ZeroFill { remaining = i64_shr(b.remaining,1), span = bytes_concat(b.span,b.span),
+        result = bool_ind(lam(_) => Bytes,i64_eq(i64_and(b.remaining,1),1),
+          bytes_concat(b.result,b.span),b.result) }))) in built.result)
+
+# The emitter owns a thin arm64 layout, 16 KiB executable pages, one
+# __text section, and one SHA-256 slot per page. The reader checks this whole profile,
+# including the exact load-command sizes, section mapping and signature extent.
+def macho_header64 : Bytes = from_hex("cffaedfe0c000001000000000200000007000000880100008500200000000000")
+def macho_pagezero_segment : Bytes = from_hex("19000000480000005f5f504147455a45524f000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000")
+def macho_text_segment : Bytes = from_hex("19000000980000005f5f5445585400000000000000000000000000000100000000400000000000000000000000000000004000000000000005000000050000000100000000000000")
+def macho_section_prefix : Bytes = from_hex("5f5f74657874000000000000000000005f5f54455854000000000000000000000004000001000000")
+def macho_section_suffix : Bytes = from_hex("0004000002000000000000000000000000040080000000000000000000000000")
+def macho_linkedit_segment : Bytes = from_hex("19000000480000005f5f4c494e4b45444954000000000000004000000100000000400000000000000040000000000000940000000000000001000000010000000000000000000000")
+def macho_load_dyld : Bytes = from_hex("0e000000200000000c0000002f7573722f6c69622f64796c6400000000000000")
+def macho_build_version : Bytes = from_hex("32000000180000000100000000000b0000000b0000000000")
+def macho_entry_command : Bytes = from_hex("280000801800000000040000000000000000000000000000")
+def macho_signature_command : Bytes = from_hex("1d000000100000000040000094000000")
+def macho_directory_prefix : Bytes = from_hex("fade0cc000000094000000010000000000000014fade0c0200000080000204000002000200000060000000580000000000000001000040002002000e0000000000000000000000000000000000000000000000000000000000000000000000000000400000000000000000016e2e686f73740000")
+
+def macho_fixed_header : Pi(_ : Int64) => Bytes = lam(code_len) =>
+  bytes_concat(bytes_concat(macho_header64,macho_pagezero_segment),bytes_concat(macho_text_segment,
+    bytes_concat(bytes_concat(macho_section_prefix,bytes_concat(macho_le32(code_len),macho_le32(0))),
+      bytes_concat(macho_section_suffix,bytes_concat(macho_linkedit_segment,bytes_concat(macho_load_dyld,
+        bytes_concat(macho_build_version,bytes_concat(macho_entry_command,macho_signature_command))))))))
+def macho_patch_bytes : Pi(_ : Bytes) => Pi(_ : Int64) => Pi(_ : Bytes) => Bytes = lam(original) => lam(at) => lam(value) =>
+  bytes_concat(macho_part(original,0,at),bytes_concat(value,macho_part(original,plus64(at,bytes_len_i64(value)),bytes_len_i64(original))))
+def macho_page_count : Pi(_ : Int64) => Int64 = lam(length) => i64_shr(plus64(length,17407),14)
+def macho_text_limit : Pi(_ : Int64) => Int64 = lam(length) => i64_shl(macho_page_count(length),14)
+def macho_signature_size : Pi(_ : Int64) => Int64 = lam(length) => plus64(116,i64_shl(macho_page_count(length),5))
+def macho_host_header : Pi(_ : Int64) => Bytes = lam(length) =>
+  (let limit = macho_text_limit(length) in
+   (let sig = macho_signature_size(length) in
+   (let text = macho_patch_bytes(macho_patch_bytes(macho_fixed_header(length),136,macho_le32(limit)),152,macho_le32(limit)) in
+   (let link = macho_patch_bytes(macho_patch_bytes(text,280,macho_le32(limit)),296,macho_le32(limit)) in
+   (let extent = macho_patch_bytes(macho_patch_bytes(link,288,macho_le32(i64_and(plus64(sig,16383),-16384))),304,macho_le32(sig)) in
+     macho_patch_bytes(macho_patch_bytes(extent,416,macho_le32(limit)),420,macho_le32(sig)))))))
+def macho_directory_for : Pi(_ : Int64) => Bytes = lam(length) =>
+  (let size = macho_signature_size(length) in
+   (let limit = macho_text_limit(length) in
+   (let sizes = macho_patch_bytes(macho_patch_bytes(macho_directory_prefix,4,be32(size)),24,be32(minus64(size,20))) in
+   (let slots = macho_patch_bytes(macho_patch_bytes(sizes,48,be32(macho_page_count(length))),52,be32(limit)) in
+     macho_patch_bytes(slots,96,be32(limit))))))
+def macho_text_pages : Pi(_ : Bytes) => Bytes = lam(code) =>
+  (let size = bytes_len_i64(code) in
+   (let header = macho_host_header(size) in
+    bytes_concat(bytes_concat(header,macho_zero_fill(minus64(1024,bytes_len_i64(header)))),
+      bytes_concat(code,macho_zero_fill(minus64(macho_text_limit(size),plus64(1024,size)))))))
+def macho_directory_slots : Pi(_ : Bytes) => Pi(_ : Int64) => Bytes = lam(image) => lam(count) =>
+  (let table = iter_fuel(ByteBuilder,count,ByteBuilder { index = 0, data = bytes_empty },
+    lam(s) => (let end = plus64(s.index,16384) in
+      inl(ByteBuilder { index = end, data = bytes_concat(s.data,sha256_bytes(macho_part(image,s.index,end))) }))) in table.data)
+
+# The signed span starts at byte zero. Count, load commands, CodeDirectory
+# extent and slot positions are reconstructed from the bytes of this image.
+def code_extent_ok : Pi(_ : Int64) => Bool = lam(n) =>
+  conjunction(i64_lt(0,n),conjunction(i64_le(n,4294949888),i64_eq(i64_and(n,3),0)))
+def image_code_size : Pi(_ : Bytes) => Int64 = lam(img) => macho_read_le32(img,216)
+def has_signature_command : Pi(_ : Bytes) => Bool = lam(img) => i64_eq(macho_read_le32(img,408),29)
+def directory_layout : Pi(_ : Bytes) => Bool = lam(img) =>
+  (let n = image_code_size(img) in (let limit = macho_text_limit(n) in
+    conjunction(code_extent_ok(n),
+      conjunction(i64_eq(bytes_len_i64(img),plus64(limit,macho_signature_size(n))),
+        conjunction(macho_same_bytes(macho_part(img,0,424),macho_host_header(n)),
+          macho_same_bytes(macho_part(img,limit,plus64(limit,116)),macho_directory_for(n)))))))
+def signed_layout : Pi(_ : Bytes) => Bool = lam(img) => conjunction(has_signature_command(img),directory_layout(img))
+def slot_matches : Pi(_ : Bytes) => Pi(_ : Nat) => Bool = lam(img) => lam(i) =>
+  (let start = i64_shl(nat_to_i64(i),14) in
+   (let slot = plus64(plus64(macho_text_limit(image_code_size(img)),116),i64_shl(nat_to_i64(i),5)) in
+     macho_same_bytes(sha256_bytes(macho_part(img,start,plus64(start,16384))),
+       macho_part(img,slot,plus64(slot,32)))))
+def covered_pages : Pi(_ : Bytes) => Nat = lam(img) => i64_to_nat(macho_page_count(image_code_size(img)))
+def all_slots : Pi(_ : Bytes) => Pi(_ : Nat) => Bool = lam(img) => lam(n) =>
+  nat_ind(lam(_) => Bool,n,btrue,lam(i) => lam(prefix) => conjunction(prefix,slot_matches(img,i)))
+def admit_binary : Pi(_ : Bytes) => Bool = lam(img) =>
+  conjunction(signed_layout(img),all_slots(img,covered_pages(img)))
+
+def ImageResult : U(0) = Sum(Bytes,Unit)
+def pack_image : Pi(_ : Bytes) => Bytes = lam(code) =>
+  (let n = bytes_len_i64(code) in (let pages = macho_text_pages(code) in
+    bytes_concat(pages,bytes_concat(macho_directory_for(n),macho_directory_slots(pages,macho_page_count(n))))))
+def release_image : Pi(_ : Bytes) => Pi(_ : Bool) => ImageResult = lam(img) => lam(ok) =>
+  bool_ind(lam(_) => ImageResult,ok,inl(img),inr(tt))
+def signed_binary : Pi(_ : Bytes) => ImageResult = lam(code) =>
+  bool_ind(lam(_) => ImageResult,code_extent_ok(bytes_len_i64(code)),
+    (let img = pack_image(code) in release_image(img,admit_binary(img))),inr(tt))
+
+theorem release_image_sound : Pi(candidate : Bytes) => Pi(ok : Bool) => Pi(img : Bytes) =>
+  Pi(_ : Eq(ImageResult,release_image(candidate,ok),inl(img))) =>
+  Sig(_ : Eq(Bytes,candidate,img)) => Eq(Bool,ok,btrue) =
+  lam(candidate) => lam(ok) => lam(img) => bool_ind(lam(b) =>
+    Pi(_ : Eq(ImageResult,release_image(candidate,b),inl(img))) =>
+    Sig(_ : Eq(Bytes,candidate,img)) => Eq(Bool,b,btrue),ok,
+    lam(h) => dpair(inl_inj(Bytes,Unit,candidate,img,h),refl),
+    lam(h) => empty_elim(inl_ne_inr(Bytes,Unit,img,tt,EqSym(ImageResult,inr(tt),inl(img),h))))
+theorem signed_image_sound : Pi(code : Bytes) => Pi(img : Bytes) =>
+  Pi(_ : Eq(ImageResult,signed_binary(code),inl(img))) => Eq(Bool,admit_binary(img),btrue) =
+  lam(code) => lam(img) => (let packed = pack_image(code) in
+    (let checked = release_image(packed,admit_binary(packed)) in
+      bool_ind(lam(valid) => Pi(_ : Eq(ImageResult,bool_ind(lam(_) => ImageResult,valid,checked,inr(tt)),inl(img))) =>
+        Eq(Bool,admit_binary(img),btrue),code_extent_ok(bytes_len_i64(code)),
+        lam(h) => (let receipt = release_image_sound(packed,admit_binary(packed),img,h) in
+          EqTrans(Bool,admit_binary(img),admit_binary(packed),btrue,
+            EqSym(Bool,admit_binary(packed),admit_binary(img),EqCong(Bytes,Bool,admit_binary,packed,img,fst(receipt))),
+            snd(receipt))),
+        lam(h) => empty_elim(inl_ne_inr(Bytes,Unit,img,tt,EqSym(ImageResult,inr(tt),inl(img),h))))))
+
+def macos_and_left : Pi(a : Bool) => Pi(b : Bool) => Pi(_ : Eq(Bool,conjunction(a,b),btrue)) =>
+  Eq(Bool,a,btrue) = lam(a) => lam(b) => bool_ind(lam(x) =>
+    Pi(_ : Eq(Bool,conjunction(x,b),btrue)) => Eq(Bool,x,btrue),a,lam(_) => refl,lam(h) => h)
+def macos_and_right : Pi(a : Bool) => Pi(b : Bool) => Pi(_ : Eq(Bool,conjunction(a,b),btrue)) =>
+  Eq(Bool,b,btrue) = lam(a) => lam(b) => bool_ind(lam(x) =>
+    Pi(_ : Eq(Bool,conjunction(x,b),btrue)) => Eq(Bool,b,btrue),a,lam(h) => h,
+    lam(h) => empty_elim(bfalse_ne_btrue(h)))
+# count = succ(i) + gap selects an arbitrary covered page, including the last.
+theorem admitted_slot : Pi(img : Bytes) => Pi(i : Nat) => Pi(gap : Nat) =>
+  Pi(_ : Eq(Nat,covered_pages(img),add(gap,succ(i)))) => Pi(_ : Eq(Bool,admit_binary(img),btrue)) =>
+  Eq(Bool,slot_matches(img,i),btrue) = lam(img) => lam(i) => lam(gap) => lam(range) => lam(ok) =>
+  (let prefix = macos_and_right(signed_layout(img),all_slots(img,covered_pages(img)),ok) in
+   (let at_count = EqTrans(Bool,all_slots(img,add(gap,succ(i))),all_slots(img,covered_pages(img)),btrue,
+     EqCong(Nat,Bool,all_slots(img),add(gap,succ(i)),covered_pages(img),
+       EqSym(Nat,covered_pages(img),add(gap,succ(i)),range)),prefix) in
+    nat_ind(lam(g) => Pi(_ : Eq(Bool,all_slots(img,add(g,succ(i))),btrue)) =>
+      Eq(Bool,slot_matches(img,i),btrue),gap,
+      lam(h) => macos_and_right(all_slots(img,i),slot_matches(img,i),h),
+      lam(g) => lam(ih) => lam(h) => ih(macos_and_left(all_slots(img,add(g,succ(i))),
+        slot_matches(img,add(g,succ(i))),h)))(at_count)))
+
+# Both offsets and the sampled count use the tick domain selected by the reader.
+# The pure decoder rejects a torn snapshot, overflow, and a backwards reading.
+record CounterSnapshot : U(0) {
+  before_offset : Int64, ticks : Int64, after_offset : Int64, frequency : Int64 }
+def TimeSample : U(0) = Sum(Int64,Unit)
+def scale_counter : Pi(_ : CounterSnapshot) => Int64 = lam(s) =>
+  (let t = plus64(s.ticks,s.before_offset) in
+   (let seconds = unsigned_value(i64_div_checked(t,s.frequency)) in
+    (let rem = unsigned_value(i64_mod_checked(t,s.frequency)) in
+     (let whole = unsigned_value(i64_mul_checked(seconds,1000000000)) in
+      (let part_ns = unsigned_value(i64_mul_checked(rem,1000000000)) in
+       bool_ind(lam(_) => Int64,conjunction(i64_le(0,t),conjunction(i64_le(0,whole),i64_le(0,part_ns))),
+         plus64(whole,unsigned_value(i64_div_checked(part_ns,s.frequency))),-1))))))
+def clock_snapshot_valid : Pi(_ : CounterSnapshot) => Pi(_ : Int64) => Bool = lam(s) => lam(ns) =>
+  conjunction(i64_le(0,ns),conjunction(i64_le(0,s.ticks),conjunction(i64_lt(0,s.frequency),
+    conjunction(i64_le(s.frequency,4294967295),i64_eq(s.before_offset,s.after_offset)))))
+def clock_guard : Pi(_ : Int64) => Pi(_ : CounterSnapshot) => Bool = lam(last) => lam(s) =>
+  conjunction(i64_le(last,scale_counter(s)),clock_snapshot_valid(s,scale_counter(s)))
+def clock_reply : Pi(_ : Int64) => Pi(_ : Bool) => TimeSample = lam(ns) => lam(ok) =>
+  bool_ind(lam(_) => TimeSample,ok,inl(ns),inr(tt))
+def sample_time : Pi(_ : Int64) => Pi(_ : CounterSnapshot) => TimeSample = lam(last) => lam(s) =>
+  clock_reply(scale_counter(s),clock_guard(last,s))
+theorem clock_reply_success : Pi(ns : Int64) => Pi(ok : Bool) => Pi(t : Int64) =>
+  Pi(_ : Eq(TimeSample,clock_reply(ns,ok),inl(t))) => Sig(_ : Eq(Bool,ok,btrue)) => Eq(Int64,ns,t) =
+  lam(ns) => lam(ok) => lam(t) => bool_ind(lam(b) =>
+    Pi(_ : Eq(TimeSample,clock_reply(ns,b),inl(t))) => Sig(_ : Eq(Bool,b,btrue)) => Eq(Int64,ns,t),ok,
+    lam(h) => dpair(refl,inl_inj(Int64,Unit,ns,t,h)),
+    lam(h) => empty_elim(inl_ne_inr(Int64,Unit,t,tt,EqSym(TimeSample,inr(tt),inl(t),h))))
+
+# These are supplied observations. A trace producer must bind the file and
+# directory descriptors to the named generation and preserve the call order.
+record DarwinTrapReply : U(0) { call_number : Int64, svc : Int64, carry : Bool, x0 : Int64 }
+record FcntlReply : U(0) { ordinal : Nat, fd : Int64, command : Int64, reply : DarwinTrapReply }
+record RenameAtReply : U(0) { ordinal : Nat, from_dir : Int64, to_dir : Int64, reply : DarwinTrapReply }
+record DarwinBarrierReceipt : U(0) {
+  previous_root : Nat, candidate_root : Nat, file_fd : Int64, parent_fd : Int64,
+  file_flush : FcntlReply, rename : RenameAtReply, parent_flush : FcntlReply }
+def Barrier : U(0) = Sum(DarwinBarrierReceipt,Unit)
+# Darwin arm64 places the untagged BSD syscall number in X16.
+# RET preserves the raw carry flag and X0 for an assembly caller.
+def bsd_trap : Pi(_ : Int64) => Bytes = lam(n) =>
+  bytes_concat(macho_le32(i64_or(3531603984,i64_shl(n,5))),from_hex("011000d4c0035fd6"))
+def clonefileat_number : Int64 = 462
+def renameat_number : Int64 = 465
+def darwin_svc_immediate : Int64 = 128
+def clonefile_entry : Bytes = bsd_trap(clonefileat_number)
+# F_FULLFSYNC uses the class-tagged BSD trap in the Abstract. The BSD
+# dispatch number recorded in the receipt is the low 16 bits of X16.
+def fullfsync_entry : Bytes = from_hex("610680d2020080d2900b80d21040a0f2011000d4c0035fd6")
+def trap_zero_return : Pi(_ : Int64) => Pi(_ : DarwinTrapReply) => Bool = lam(n) => lam(r) =>
+  conjunction(i64_eq(r.call_number,n),conjunction(i64_eq(r.svc,darwin_svc_immediate),
+    bool_ind(lam(_) => Bool,r.carry,bfalse,i64_eq(r.x0,0))))
+def fullfsync_ok : Pi(_ : Int64) => Pi(_ : FcntlReply) => Bool = lam(fd) => lam(r) =>
+  conjunction(i64_le(0,fd),conjunction(i64_eq(r.fd,fd),
+    conjunction(i64_eq(r.command,51),trap_zero_return(92,r.reply))))
+def renamed_generation : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : DarwinBarrierReceipt) => Bool =
+  lam(old) => lam(next) => lam(r) =>
+    conjunction(cap_nat_eq_bool(old,r.previous_root),conjunction(cap_nat_eq_bool(next,r.candidate_root),
+      conjunction(fullfsync_ok(r.file_fd,r.file_flush),conjunction(i64_le(0,r.parent_fd),
+        conjunction(bool_ind(lam(_) => Bool,i64_eq(r.file_fd,r.parent_fd),bfalse,btrue),
+          conjunction(i64_eq(r.rename.from_dir,r.parent_fd),conjunction(i64_eq(r.rename.to_dir,r.parent_fd),
+            conjunction(lt_bool(r.file_flush.ordinal,r.rename.ordinal),trap_zero_return(renameat_number,r.rename.reply)))))))))
+def directory_persisted : Pi(_ : DarwinBarrierReceipt) => Bool = lam(r) =>
+  conjunction(lt_bool(r.rename.ordinal,r.parent_flush.ordinal),fullfsync_ok(r.parent_fd,r.parent_flush))
+def seal_ack : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Barrier) => Bool = lam(old) => lam(next) => lam(event) =>
+  sum_ind(lam(_) => Bool,event,lam(r) => conjunction(renamed_generation(old,next,r),directory_persisted(r)),
+    lam(_) => bfalse)
+# After rename but before directory persistence, either root can survive.
+def RootPair : U(0) = Sig(_ : Nat) => Nat
+def CrashRoots : U(0) = Sum(RootPair,Unit)
+record CommitObservation : U(0) { sealed : Bool, crash_roots : CrashRoots }
+def commit_observed : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Barrier) => CommitObservation =
+  lam(old) => lam(next) => lam(event) =>
+  CommitObservation { sealed = seal_ack(old,next,event), crash_roots = sum_ind(lam(_) => CrashRoots,event,
+      lam(r) => bool_ind(lam(_) => CrashRoots,renamed_generation(old,next,r),
+        bool_ind(lam(_) => CrashRoots,directory_persisted(r),inl(dpair(next,next)),inl(dpair(old,next))),
+        inr(tt)),lam(_) => inr(tt)) }
+# The block-store identifier and the root are metadata. The clone transition
+# takes no block payload and consumes a supplied clonefileat result.
+record CloneReceipt : U(0) { store : Nat, root : Nat, reply : DarwinTrapReply }
+def clone_ok : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : CloneReceipt) => Bool = lam(store) => lam(root) => lam(r) =>
+  conjunction(cap_nat_eq_bool(store,r.store),conjunction(cap_nat_eq_bool(root,r.root),trap_zero_return(clonefileat_number,r.reply)))
+record CloneObservation : U(0) { syscall_id : Int64, trap : Int64, store : Nat,
+  roots : RootPair, copied_bytes : Nat }
+def clone_apfs : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : CloneReceipt) => Sum(CloneObservation,Int64) =
+  lam(store) => lam(root) => lam(r) => bool_ind(lam(_) => Sum(CloneObservation,Int64),
+    clone_ok(store,root,r),inl(CloneObservation { syscall_id = clonefileat_number, trap = darwin_svc_immediate, store = store,
+      roots = dpair(root,root), copied_bytes = zero }),inr(r.reply.x0))
+def cow_write : Pi(_ : RootPair) => Pi(_ : Bool) => Pi(_ : Nat) => RootPair =
+  lam(roots) => lam(left) => lam(next) => bool_ind(lam(_) => RootPair,left,
+    dpair(next,snd(roots)),dpair(fst(roots),next))
+
+def share_region : Pi(_ : Int64) => Pi(_ : Int64) => Bool = lam(addr) => lam(len) =>
+  conjunction(aligned16k(addr),conjunction(i64_lt(0,addr),conjunction(i64_lt(0,len),
+    conjunction(aligned16k(len),i64_lt(addr,plus64(addr,len))))))
+
+# mmap(NULL, length, PROT_READ|PROT_WRITE, MAP_SHARED|MAP_ANON, -1, 0).
+# X1 holds length and X0 receives the page-aligned address on success.
+def mmap_shared_entry : Bytes = bytes_concat(from_hex("000080d2620080d2230082d204008092050080d2"),bsd_trap(197))
+record SharedViews : U(0) { cpu_object : Nat, gpu_object : Nat, virtual_base : Int64,
+  length : Int64, copied_bytes : Nat }
+def map_shared : Pi(_ : Nat) => Pi(_ : Int64) => Pi(_ : Int64) => Sum(SharedViews,Unit) =
+  lam(obj) => lam(a) => lam(n) => bool_ind(lam(_) => Sum(SharedViews,Unit),share_region(a,n),
+    inl(SharedViews { cpu_object = obj, gpu_object = obj, virtual_base = a, length = n, copied_bytes = zero }),inr(tt))
+def preferred_cluster : Pi(_ : Bool) => Str = lam(b) => bool_ind(lam(_) => Str,b,"P","E")
+def darwin_qos_class : Pi(_ : Bool) => Int64 = lam(b) => bool_ind(lam(_) => Int64,b,33,9)
+
+# Each handle carries its namespace and number. A pipe owns both ends.
+# The release trace identifies every borrowed handle and preserves the ambient
+# inventory. Faults carry errno or EPIPE on distinct negative edges.
+# fd, kqueue and pipe ends share the descriptor namespace. Mach port names
+# have their own namespace. A pipe acquisition puts both ends in the frame.
+def Handle : U(0) = Sum(Sum(Nat,Nat),Sum(Nat,Nat))
+def Inventory : U(0) = List(Handle)
+def kernel_name : Pi(_ : Handle) => Sum(Nat,Nat) = lam(h) =>
+  sum_ind(lam(_) => Sum(Nat,Nat),h,
+    lam(fd) => sum_ind(lam(_) => Sum(Nat,Nat),fd,lam(n) => inl(n),lam(n) => inl(n)),
+    lam(other) => sum_ind(lam(_) => Sum(Nat,Nat),other,lam(n) => inl(n),lam(n) => inr(n)))
+def names_equal : Pi(_ : Sum(Nat,Nat)) => Pi(_ : Sum(Nat,Nat)) => Bool = lam(a) => lam(b) =>
+  sum_ind(lam(_) => Bool,a,
+    lam(fd) => sum_ind(lam(_) => Bool,b,lam(n) => cap_nat_eq_bool(fd,n),lam(_) => bfalse),
+    lam(port) => sum_ind(lam(_) => Bool,b,lam(_) => bfalse,lam(n) => cap_nat_eq_bool(port,n)))
+def fresh_handle : Pi(_ : Handle) => Pi(_ : Inventory) => Bool = lam(h) => lam(inv) =>
+  list_rec(Handle,Bool,btrue,lam(x) => lam(_) => lam(rest) =>
+    conjunction(bnot_sym(names_equal(kernel_name(h),kernel_name(x))),rest),inv)
+def linear_frame : Pi(_ : Inventory) => Pi(_ : Inventory) => Bool = lam(live) => lam(owned) =>
+  list_rec(Handle,Bool,btrue,lam(h) => lam(tail) => lam(rest) =>
+    conjunction(fresh_handle(h,live),conjunction(fresh_handle(h,tail),rest)),owned)
+def LinearFrame : Pi(_ : Inventory) => Pi(_ : Inventory) => U(0) =
+  lam(live) => lam(owned) => Eq(Bool,linear_frame(live,owned),btrue)
+def DarwinFault : U(0) = Sum(Int64,Unit)
+def fault_errno : Pi(_ : DarwinFault) => Int64 = lam(f) =>
+  sum_ind(lam(_) => Int64,f,lam(e) => e,lam(_) => 32)
+def Completion : U(0) = Sum(Unit,DarwinFault)
+record Discharge : U(0) { live : Inventory, released : Inventory, outcome : Completion }
+def BracketOp : U(0) = Pi(_ : Inventory) => Pi(_ : Inventory) => Pi(_ : Completion) => Discharge
+def run_bracket : BracketOp =
+  lam(live) => lam(owned) => lam(out) =>
+    (let frame = Sig(_ : Inventory) => Inventory in
+      io_bracket_totality.{0}(Inventory,frame,Unit,DarwinFault,Discharge,Unit,Unit,
+        lam(acquired) => dpair(live,acquired),lam(_) => out,
+        lam(opened) => Discharge { live = fst(opened), released = snd(opened), outcome = out },tt,tt,owned))
+
+def darwin_offline_profile : Str = "(version 1)(deny default)(allow file-read* file-write* process-exec process-fork sysctl-read mach-lookup syscall-unix syscall-mach)(deny network*)(deny syscall-unix (syscall-number SYS_socket SYS_connect SYS_connect_nocancel))"
+# A raw BSD fault carries positive errno. Socket and connect have distinct
+# request tags and share the default EPERM response of the offline profile.
+def NetCall : U(0) = Sum(Unit,Unit)
+def NetResult : U(0) = Sum(Nat,Int64)
+def net_number : Pi(_ : NetCall) => Int64 = lam(op) =>
+  sum_ind(lam(_) => Int64,op,lam(_) => 97,lam(_) => 98)
+def seatbelt_eperm : Int64 = 1
+def denied_call : Pi(_ : NetCall) => NetResult = lam(_) => inr(seatbelt_eperm)
+# Yoneda for observations of the bracketed syscall. Evaluation at identity
+# recovers a native result. All typed continuations must see the same edge.
+record BracketCall : U(0) { ambient : Inventory, owned : Inventory, linear : LinearFrame(ambient,owned), completion : Completion }
+def SysRequest : U(0) = Sum(BracketCall,NetCall)
+record ReleaseTrace : U(0) { live : Inventory, released : Inventory }
+def SysSuccess : U(0) = Sum(ReleaseTrace,Nat)
+def BracketFaultTrace : U(0) = Sig(_ : ReleaseTrace) => DarwinFault
+def SysFault : U(0) = Sum(BracketFaultTrace,Int64)
+def SysObservation : U(0) = Sum(SysSuccess,SysFault)
+def bracket_fault_edge : Pi(_ : ReleaseTrace) => Pi(_ : DarwinFault) => SysObservation = lam(trace) => lam(f) =>
+  (let payload : BracketFaultTrace = dpair(trace,f) in inr(inl(payload)))
+def observe_discharge : Pi(_ : Discharge) => SysObservation = lam(d) =>
+  (let trace = ReleaseTrace { live = d.live, released = d.released } in
+    sum_ind(lam(_) => SysObservation,d.outcome,lam(_) => inl(inl(trace)),lam(f) => bracket_fault_edge(trace,f)))
+def observe_network : Pi(_ : NetResult) => SysObservation = lam(r) =>
+  sum_ind(lam(_) => SysObservation,r,lam(fd) => inl(inr(fd)),lam(e) => inr(inr(e)))
+def dispatch_observed : Pi(_ : BracketOp) => Pi(_ : Pi(_ : NetCall) => NetResult) =>
+  Pi(_ : SysRequest) => SysObservation = lam(bracket) => lam(net) => lam(req) =>
+  sum_ind(lam(_) => SysObservation,req,lam(b) => observe_discharge(bracket(b.ambient,b.owned,b.completion)),
+    lam(op) => observe_network(net(op)))
+def ObserveCall : U(1) = Pi(R : U(0)) => Pi(_ : SysRequest) => Pi(_ : Pi(_ : SysObservation) => R) => R
+def observe_boundary : Pi(_ : BracketOp) => Pi(_ : Pi(_ : NetCall) => NetResult) => ObserveCall =
+  lam(bracket) => lam(net) => lam(R) => lam(req) => lam(k) => k(dispatch_observed(bracket,net,req))
+def observe_darwin : ObserveCall = observe_boundary(run_bracket,denied_call)
+def seal_observer : Pi(_ : ObserveCall) => Pi(_ : SysRequest) => SysObservation =
+  lam(obs) => lam(req) => obs(SysObservation,req,lam(result) => result)
+
+record HostBuild : U(0) { product : Str, build : Str, darwin : Str, kernel : Str,
+  p_cores : Int64, e_cores : Int64, gpu_cores : Int64 }
+def darwin_t8132_build : HostBuild = HostBuild { product = "26.6.2", build = "25G83",
+  darwin = "25.6.0", kernel = "xnu-12377.161.14~5/RELEASE_ARM64_T8132", p_cores = 4, e_cores = 6, gpu_cores = 10 }
+
+def commpage_reader : Bytes =
+  # x9 = _COMM_PAGE64_BASE_ADDRESS. A zero USER_TIMEBASE byte rejects EL0 reads.
+  # Read the offset at +0x88 on both sides of two ordered counter reads. Retry on change.
+  # A zero offset uses CNTVCT/CNTFRQ. With a nonzero offset, type 3 uses the same
+  # non-speculative Apple counter as mach_absolute_time on 25G83 (24 MHz).
+  # This keeps the offset in Mach ticks when the architectural counter runs at 1 GHz.
+  bytes_concat(from_hex("090098d2e9ffbff2e901c0f228414239880500342a4540f90a0100b41f0d0071c1000054cbfa3cd5ccfa3cd50dc086d2cd2da0f207000014df3f03d54be03bd5df3f03d54ce03bd5df3f03d50de03bd52e4540f95f010eebe1fdff542b03f8b70c03f8b79f010bebc30200546b010aab86020054640200548c010aab2602005404020054"),
+  # Require ordered counts and nonnegative, representable offset sums. Divide the
+  # later count into seconds and remainder. A 32-bit frequency bounds remainder * 10^9.
+  # UMULH, the sign bit, and ADDS guard the seconds product and final sum.
+  # Return (w0=0,x1=ns) on success or (w0=1,x1=0) on failure.
+  from_hex("ed0100b40e4099d24e73a7f28f09cd9aecb10d9b8c7d0e9b8c09cd9aea7dce9bea0000b5ef7d0e9baf00f8b7e1010cab6600005400008052c0035fd6010080d220008052c0035fd6"))
+
+def CommitOp : U(0) = Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Barrier) => CommitObservation
+def MapOp : U(0) = Pi(_ : Nat) => Pi(_ : Int64) => Pi(_ : Int64) => Sum(SharedViews,Unit)
+
+# A transaction names the root it read. Compare it at publication so a stale
+# writer cannot install its candidate. Appending resets the phase, then the
+# board consumes all eight ordered events through ANS flush and publication.
+def DiskResult : U(0) = Sum(Nat,Unit)
+def DiskCommit : U(0) = Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Barrier) => DiskResult
+def committed_disk : Pi(_ : Nat) => DurableState = lam(old) =>
+  DurableState { root = old, frontier = old, phase = zero }
+def disk_prefix : Pi(_ : T8132Implementation) => Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => CheckedStep =
+  lam(b) => lam(old) => lam(next) => lam(n) =>
+    interrupted_seal(b.barrier,b.append(committed_disk(old),next),n)
+def disk_recovery : Pi(_ : T8132Implementation) => Pi(_ : CheckedStep) => DiskResult = lam(b) => lam(step) =>
+  sum_ind(lam(_) => DiskResult,step,lam(st) => inl(fst(b.recover(st))),lam(_) => inr(tt))
+def publish_ans : Pi(_ : T8132Implementation) => Pi(_ : Nat) => Pi(_ : Nat) => DiskResult =
+  lam(b) => lam(old) => lam(next) => disk_recovery(b,disk_prefix(b,old,next,succ(publish_step)))
+def commit_disk : Pi(_ : T8132Implementation) => Pi(_ : CommitOp) => DiskCommit =
+  lam(b) => lam(commit) => lam(current) => lam(expected) => lam(next) => lam(r) =>
+    bool_ind(lam(_) => DiskResult,cap_nat_eq_bool(current,expected),
+      bool_ind(lam(_) => DiskResult,commit(current,next,r).sealed,publish_ans(b,current,next),inr(tt)),inr(tt))
+
+record QueuePlacement : U(0) { worker : Supplier, qos : Int64, cpu_hint : Supplier }
+def QueuePair : U(0) = Sig(_ : QueuePlacement) => QueuePlacement
+def PlaceQueues : U(0) = Pi(_ : Market) => Pi(_ : Market) => QueuePair
+def place_queues : Pi(_ : T8132Implementation) => Pi(_ : Pi(_ : Bool) => Int64) => PlaceQueues =
+  lam(b) => lam(qos) => lam(interactive) => lam(background) =>
+    dpair(QueuePlacement { worker = b.route(interactive), qos = qos(btrue), cpu_hint = p_cluster },
+          QueuePlacement { worker = b.route(background), qos = qos(bfalse), cpu_hint = e_cluster })
+
+def DarwinAdapter : U(0) = Pi(_ : SysRequest) => SysObservation
+def adapter_host : HostTypes = HostTypes { base = DarwinAdapter, input = SysRequest,
+  value = SysSuccess, fault = SysFault, upper = lam(_) => DarwinAdapter, execute = lam(code) => code }
+def AdapterHistory : U(0) = Pi(_ : Nat) => Pi(_ : Unit) => NativeCode(adapter_host)
+def InstallAdapter : U(0) = Pi(_ : Nat) => Pi(_ : AdapterHistory) => AdapterHistory
+def install_native : Pi(_ : DarwinAdapter) => InstallAdapter = lam(adapter) => lam(t) => lam(history) =>
+  ephemeral_write(Unit,NativeCode(adapter_host),t,lam(_) => emit_native(adapter_host,adapter),history)
+
+record MacOS25G83Implementation : U(1) {
+  board : T8132Implementation, identity : HostBuild, inspect_text : Pi(_ : DarwinText) => Bool, page_digest : Pi(_ : Bytes) => Bytes,
+  emit : Pi(_ : Bytes) => Sum(Bytes,Unit), admit : Pi(_ : Bytes) => Bool,
+  reader : Bytes, clock : Pi(_ : Int64) => Pi(_ : CounterSnapshot) => TimeSample,
+  commit : CommitOp, clone : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : CloneReceipt) => Sum(CloneObservation,Int64),
+  write_branch : Pi(_ : RootPair) => Pi(_ : Bool) => Pi(_ : Nat) => RootPair,
+  can_share : Pi(_ : Int64) => Pi(_ : Int64) => Bool, map_arena : MapOp,
+  thread_class : Pi(_ : Bool) => Int64, cluster_hint : Pi(_ : Bool) => Str, bracket : BracketOp,
+  seatbelt_profile : Str, syscall_number : Pi(_ : NetCall) => Int64, syscall : Pi(_ : NetCall) => NetResult,
+  sandbox_observe : ObserveCall, adapter : DarwinAdapter, install : InstallAdapter,
+  disk_commit : DiskCommit, fullfsync_code : Bytes, renameat_code : Bytes, clonefile_code : Bytes, mmap_code : Bytes,
+  queues : PlaceQueues }
+
+def MachOClockFor : Pi(_ : MacOS25G83Implementation) => U(0) = lam(m) =>
+  Sig(_ : Pi(img : Bytes) => Eq(Bool,m.admit(img),admit_binary(img))) =>
+  Sig(_ : Pi(code : Bytes) => Eq(Sum(Bytes,Unit),m.emit(code),signed_binary(code))) =>
+  Sig(_ : Pi(h : DarwinText) => Eq(Bool,m.inspect_text(h),text_admitted(h))) =>
+  Sig(_ : Pi(p : Bytes) => Eq(Bytes,m.page_digest(p),sha256_bytes(p))) =>
+  Sig(_ : Eq(Bytes,m.reader,commpage_reader)) =>
+    Pi(last : Int64) => Pi(s : CounterSnapshot) => Eq(TimeSample,m.clock(last,s),sample_time(last,s))
+def APFSFor : Pi(_ : MacOS25G83Implementation) => U(0) = lam(m) =>
+  Sig(_ : Pi(old : Nat) => Pi(next : Nat) => Pi(r : Barrier) =>
+    Eq(CommitObservation,m.commit(old,next,r),commit_observed(old,next,r))) =>
+  Sig(_ : Pi(store : Nat) => Pi(root : Nat) => Pi(status : CloneReceipt) =>
+    Eq(Sum(CloneObservation,Int64),m.clone(store,root,status),clone_apfs(store,root,status))) =>
+    Pi(roots : RootPair) => Pi(left : Bool) => Pi(next : Nat) =>
+      Eq(RootPair,m.write_branch(roots,left,next),cow_write(roots,left,next))
+def UnifiedMemoryFor : Pi(_ : MacOS25G83Implementation) => U(0) = lam(m) =>
+  Sig(_ : Pi(obj : Nat) => Pi(a : Int64) => Pi(n : Int64) =>
+    Eq(Sum(SharedViews,Unit),m.map_arena(obj,a,n),map_shared(obj,a,n))) =>
+  Sig(_ : Pi(a : Int64) => Pi(n : Int64) => Eq(Bool,m.can_share(a,n),share_region(a,n))) =>
+    Pi(interactive : Bool) => Sig(_ : Eq(Int64,m.thread_class(interactive),darwin_qos_class(interactive))) =>
+      Eq(Str,m.cluster_hint(interactive),preferred_cluster(interactive))
+def BoundaryFor : Pi(_ : MacOS25G83Implementation) => U(1) = lam(m) =>
+  Sig(_ : Pi(live : Inventory) => Pi(owned : Inventory) => Pi(out : Completion) =>
+    Eq(Discharge,m.bracket(live,owned,out),Discharge { live = live, released = owned, outcome = out })) =>
+  Sig(_ : Pi(op : NetCall) => Eq(NetResult,m.syscall(op),inr(seatbelt_eperm))) =>
+  Sig(_ : Eq(Str,m.seatbelt_profile,darwin_offline_profile)) =>
+  Sig(_ : Pi(op : NetCall) => Eq(Int64,m.syscall_number(op),net_number(op))) =>
+  Sig(_ : Pi(op : SysRequest) => Eq(SysObservation,m.adapter(op),seal_observer(m.sandbox_observe,op))) =>
+    Pi(R : U(0)) => Pi(op : SysRequest) => Pi(k : Pi(_ : SysObservation) => R) =>
+      Eq(R,m.sandbox_observe(R,op,k),k(dispatch_observed(m.bracket,m.syscall,op)))
+
+record DarwinBindings(m : MacOS25G83Implementation) : U(1) {
+  disk : Pi(root : Nat) => Pi(expected : Nat) => Pi(next : Nat) => Pi(r : Barrier) =>
+    Eq(DiskResult,m.disk_commit(root,expected,next,r),commit_disk(m.board,m.commit,root,expected,next,r)),
+  fullfsync : Eq(Bytes,m.fullfsync_code,fullfsync_entry), renameat : Eq(Bytes,m.renameat_code,bsd_trap(renameat_number)),
+  clonefile : Eq(Bytes,m.clonefile_code,clonefile_entry),
+  mmap : Eq(Bytes,m.mmap_code,mmap_shared_entry),
+  tensor : Pi(fg : Market) => Pi(bg : Market) => Eq(QueuePair,m.queues(fg,bg),place_queues(m.board,m.thread_class,fg,bg)),
+  frontier : Pi(t : Nat) => Pi(h : AdapterHistory) => Eq(NativeCode(adapter_host),m.install(t,h,t,tt),emit_native(adapter_host,m.adapter)),
+  sealed : Pi(t : Nat) => Pi(h : AdapterHistory) => Pi(s : Nat) => Pi(_ : LT(s,t)) =>
+    Eq(NativeCode(adapter_host),m.install(t,h,s,tt),h(s,tt)) }
+
+theory Darwin25G83Host(stage 16) {
+  reflect board from T8132_Board.checked_board_model
+
+  def MacOSCheckedFor : Pi(impl : MacOS25G83Implementation) => U(1) = lam(impl) =>
+    Sig(_ : MachOClockFor(impl)) => Sig(_ : APFSFor(impl)) => Sig(_ : UnifiedMemoryFor(impl)) =>
+    Sig(_ : BoundaryFor(impl)) => Sig(_ : Eq(HostBuild,impl.identity,darwin_t8132_build)) =>
+    Sig(_ : T8132CheckedFor(impl.board)) => DarwinBindings(impl)
+
+  def host_model : Pi(_ : T8132Implementation) => Pi(_ : Pi(_ : Bytes) => Bool) => Pi(_ : CommitOp) => Pi(_ : MapOp) =>
+    Pi(_ : BracketOp) => Pi(_ : Pi(_ : NetCall) => NetResult) => MacOS25G83Implementation =
+    lam(board) => lam(admit) => lam(commit) => lam(map) => lam(bracket) => lam(syscall) => MacOS25G83Implementation {
+      board = board, identity = darwin_t8132_build, inspect_text = text_admitted, page_digest = sha256_bytes, emit = signed_binary,
+      admit = admit, reader = commpage_reader, clock = sample_time, commit = commit, clone = clone_apfs,
+      write_branch = cow_write, can_share = share_region, map_arena = map, thread_class = darwin_qos_class,
+      cluster_hint = preferred_cluster, bracket = bracket, seatbelt_profile = darwin_offline_profile,
+      syscall_number = net_number, syscall = syscall, sandbox_observe = observe_boundary(bracket,syscall), adapter = dispatch_observed(bracket,syscall),
+      install = install_native(dispatch_observed(bracket,syscall)), disk_commit = commit_disk(board,commit),
+      fullfsync_code = fullfsync_entry, renameat_code = bsd_trap(renameat_number), clonefile_code = clonefile_entry, mmap_code = mmap_shared_entry,
+      queues = place_queues(board,darwin_qos_class) }
+  def darwin_on_board : Pi(_ : T8132Implementation) => MacOS25G83Implementation = lam(board) =>
+    host_model(board,admit_binary,commit_observed,map_shared,run_bracket,denied_call)
+  def darwin_reference : MacOS25G83Implementation = darwin_on_board(board_model)
+  theorem reference_bracket : Pi(live : Inventory) => Pi(owned : Inventory) => Pi(out : Completion) =>
+    Eq(Discharge,run_bracket(live,owned,out),Discharge { live = live, released = owned, outcome = out }) =
+    lam(live) => lam(owned) => lam(out) => sum_ind(lam(r) =>
+      Eq(Discharge,run_bracket(live,owned,r),Discharge { live = live, released = owned, outcome = r }),
+      out,lam(_) => refl,lam(_) => refl)
+  theorem darwin_on_checked_board : Pi(board : T8132Implementation) => Pi(checked : T8132CheckedFor(board)) =>
+    MacOSCheckedFor(darwin_on_board(board)) = lam(board) => lam(checked) =>
+    dpair(dpair(lam(_) => refl,dpair(lam(_) => refl,dpair(lam(_) => refl,
+      dpair(lam(_) => refl,dpair(refl,lam(_) => lam(_) => refl))))),
+    dpair(dpair(lam(_) => lam(_) => lam(_) => refl,dpair(lam(_) => lam(_) => lam(_) => refl,
+      lam(_) => lam(_) => lam(_) => refl)),
+    dpair(dpair(lam(_) => lam(_) => lam(_) => refl,dpair(lam(_) => lam(_) => refl,lam(_) => dpair(refl,refl))),
+    dpair(dpair(reference_bracket,dpair(lam(_) => refl,dpair(refl,dpair(lam(_) => refl,
+      dpair(lam(_) => refl,lam(_) => lam(_) => lam(_) => refl))))),
+    dpair(refl,dpair(checked,DarwinBindings {
+      disk = lam(_) => lam(_) => lam(_) => lam(_) => refl,
+      fullfsync = refl, renameat = refl, clonefile = refl, mmap = refl, tensor = lam(_) => lam(_) => refl,
+      frontier = lam(t) => lam(h) => ephemeral_write_hits_frontier(Unit,NativeCode(adapter_host),t,
+        lam(_) => emit_native(adapter_host,(darwin_on_board(board)).adapter),h,tt),
+      sealed = lam(t) => lam(h) => lam(s) => lam(lt) => ephemeral_write_seals_lower(Unit,NativeCode(adapter_host),t,
+        lam(_) => emit_native(adapter_host,(darwin_on_board(board)).adapter),h,s,tt,lt) }))))))
+
+  unconditional theorem darwin_reference_certificate : MacOSCheckedFor(darwin_reference) =
+    darwin_on_checked_board(board_model,checked_board_model)
+  def host_bindings : Pi(m : MacOS25G83Implementation) => Pi(_ : MacOSCheckedFor(m)) => DarwinBindings(m) =
+    lam(m) => lam(c) => snd(snd(snd(snd(snd(snd(c))))))
+  def host_board_proof : Pi(m : MacOS25G83Implementation) => Pi(_ : MacOSCheckedFor(m)) => T8132CheckedFor(m.board) =
+    lam(m) => lam(c) => fst(snd(snd(snd(snd(snd(c))))))
+
+  theorem checked_disk_prefix : Pi(b : T8132Implementation) => Pi(c : T8132CheckedFor(b)) =>
+    Pi(old : Nat) => Pi(next : Nat) => Pi(n : Nat) => Eq(CheckedStep,disk_prefix(b,old,next,n),
+      interrupted_seal(seal_step,append_frontier(committed_disk(old),next),n)) =
+    lam(b) => lam(c) => lam(old) => lam(next) => lam(n) =>
+      (let base = committed_disk(old) in (let staged = append_frontier(base,next) in
+        EqTrans(CheckedStep,disk_prefix(b,old,next,n),interrupted_seal(b.barrier,staged,n),
+          interrupted_seal(seal_step,staged,n),EqCong(DurableState,CheckedStep,
+            lam(s) => interrupted_seal(b.barrier,s,n),b.append(base,next),staged,c.market.frontier(base,next)),
+          checked_seal_prefix(b,c,staged,n))))
+
+  theorem interrupted_disk_recovers_old : Pi(b : T8132Implementation) => Pi(c : T8132CheckedFor(b)) =>
+    Pi(old : Nat) => Pi(next : Nat) => Pi(cut : SealCut) =>
+      Eq(DiskResult,disk_recovery(b,disk_prefix(b,old,next,cut_index(cut))),inl(old)) =
+    lam(b) => lam(c) => lam(old) => lam(next) => lam(cut) =>
+      (let n = cut_index(cut) in (let staged = append_frontier(committed_disk(old),next) in
+      (let at_cut : DurableState = DurableState { root = old, frontier = next, phase = n } in
+      (let before = EqTrans(CheckedStep,disk_prefix(b,old,next,n),interrupted_seal(seal_step,staged,n),
+        inl(at_cut),checked_disk_prefix(b,c,old,next,n),every_unpublished_cut(staged,cut)) in
+        EqTrans(DiskResult,disk_recovery(b,disk_prefix(b,old,next,n)),disk_recovery(b,inl(at_cut)),inl(old),
+          EqCong(CheckedStep,DiskResult,disk_recovery(b),disk_prefix(b,old,next,n),inl(at_cut),before),
+          EqCong(RootRead,DiskResult,lam(r) => inl(fst(r)),b.recover(at_cut),read_committed(at_cut),
+            c.market.recovery(at_cut)))))))
+
+  theorem flushed_ans_recovers_frontier : Pi(b : T8132Implementation) => Pi(c : T8132CheckedFor(b)) =>
+    Pi(old : Nat) => Pi(next : Nat) => Eq(DiskResult,publish_ans(b,old,next),inl(next)) =
+    lam(b) => lam(c) => lam(old) => lam(next) =>
+      (let n = succ(publish_step) in
+      (let published : DurableState = DurableState { root = next, frontier = next, phase = zero } in
+        EqTrans(DiskResult,publish_ans(b,old,next),disk_recovery(b,inl(published)),inl(next),
+          EqCong(CheckedStep,DiskResult,disk_recovery(b),disk_prefix(b,old,next,n),inl(published),
+            checked_disk_prefix(b,c,old,next,n)),
+          EqCong(RootRead,DiskResult,lam(r) => inl(fst(r)),b.recover(published),read_committed(published),
+            c.market.recovery(published)))))
+
+  theorem durable_commit : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(old : Nat) => Pi(next : Nat) => Pi(r : Barrier) => Pi(_ : Eq(Bool,seal_ack(old,next,r),btrue)) =>
+    Eq(DiskResult,m.disk_commit(old,old,next,r),inl(next)) =
+    lam(m) => lam(c) => lam(old) => lam(next) => lam(r) => lam(ack) =>
+      (let bindings = host_bindings(m,c) in (let ans = publish_ans(m.board,old,next) in
+      (let select : Pi(_ : Bool) => DiskResult = lam(ok) => bool_ind(lam(_) => DiskResult,ok,ans,inr(tt)) in
+      (let confirmed = m.commit(old,next,r).sealed in
+      (let same : Pi(_ : Bool) => DiskResult = lam(ok) => bool_ind(lam(_) => DiskResult,ok,select(confirmed),inr(tt)) in
+      (let seal = EqTrans(Bool,confirmed,seal_ack(old,next,r),btrue,
+        EqCong(CommitObservation,Bool,lam(o) => o.sealed,m.commit(old,next,r),commit_observed(old,next,r),
+          (fst(fst(snd(c))))(old,next,r)),ack) in
+        EqTrans(DiskResult,m.disk_commit(old,old,next,r),commit_disk(m.board,m.commit,old,old,next,r),inl(next),
+          bindings.disk(old,old,next,r),EqTrans(DiskResult,same(cap_nat_eq_bool(old,old)),select(confirmed),inl(next),
+            EqCong(Bool,DiskResult,same,cap_nat_eq_bool(old,old),btrue,cap_nat_eq_bool_refl(old)),
+            EqTrans(DiskResult,select(confirmed),ans,inl(next),EqCong(Bool,DiskResult,select,confirmed,btrue,seal),
+              flushed_ans_recovers_frontier(m.board,host_board_proof(m,c),old,next))))))))))
+
+  def RootHistory : U(0) = Pi(_ : Nat) => Pi(_ : Unit) => Nat
+  def publish_stage_root : Pi(_ : Nat) => Pi(_ : RootHistory) => Pi(_ : DiskResult) => RootHistory =
+    lam(t) => lam(h) => lam(result) => sum_ind(lam(_) => RootHistory,result,
+      lam(root) => ephemeral_write(Unit,Nat,t,lam(_) => root,h),lam(_) => h)
+  theorem durable_stage_seal : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(s : Nat) => Pi(t : Nat) => Pi(lt : LT(s,t)) => Pi(h : RootHistory) => Pi(next : Nat) => Pi(r : Barrier) =>
+    Pi(_ : Eq(Bool,seal_ack(h(s,tt),next,r),btrue)) =>
+    (let root = h(s,tt) in (let after = publish_stage_root(t,h,m.disk_commit(root,root,next,r)) in
+      Sig(_ : Eq(Nat,after(t,tt),next)) => Eq(Nat,after(s,tt),root))) =
+    lam(m) => lam(c) => lam(s) => lam(t) => lam(lt) => lam(h) => lam(next) => lam(r) => lam(ack) =>
+      (let root = h(s,tt) in (let result = m.disk_commit(root,root,next,r) in
+        eq_ind(DiskResult,inl(next),lam(v) => lam(_) => (let after = publish_stage_root(t,h,v) in
+          Sig(_ : Eq(Nat,after(t,tt),next)) => Eq(Nat,after(s,tt),root)),
+          dpair(ephemeral_write_hits_frontier(Unit,Nat,t,lam(_) => next,h,tt),
+                ephemeral_write_seals_lower(Unit,Nat,t,lam(_) => next,h,s,tt,lt)),
+          result,EqSym(DiskResult,result,inl(next),durable_commit(m,c,root,next,r,ack)))))
+
+  theorem stale_transaction_rejected : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(root : Nat) => Pi(expected : Nat) => Pi(next : Nat) => Pi(r : Barrier) =>
+    Pi(_ : Eq(Bool,cap_nat_eq_bool(root,expected),bfalse)) => Eq(DiskResult,m.disk_commit(root,expected,next,r),inr(tt)) =
+    lam(m) => lam(c) => lam(root) => lam(expected) => lam(next) => lam(r) => lam(stale) =>
+      (let bindings = host_bindings(m,c) in
+        EqTrans(DiskResult,m.disk_commit(root,expected,next,r),commit_disk(m.board,m.commit,root,expected,next,r),inr(tt),
+          bindings.disk(root,expected,next,r),EqCong(Bool,DiskResult,lam(ok) => bool_ind(lam(_) => DiskResult,ok,
+            bool_ind(lam(_) => DiskResult,m.commit(root,next,r).sealed,publish_ans(m.board,root,next),inr(tt)),inr(tt)),
+            cap_nat_eq_bool(root,expected),bfalse,stale)))
+
+  theorem clone_isolates_writes : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(store : Nat) => Pi(root : Nat) => Pi(status : CloneReceipt) => Pi(_ : Eq(Bool,clone_ok(store,root,status),btrue)) =>
+    Pi(next : Nat) => (let branch : CloneObservation = CloneObservation { syscall_id = clonefileat_number, trap = darwin_svc_immediate,
+      store = store, roots = dpair(root,root), copied_bytes = zero } in
+      Sig(_ : Eq(Sum(CloneObservation,Int64),m.clone(store,root,status),inl(branch))) =>
+      Sig(_ : Eq(RootPair,m.write_branch(branch.roots,btrue,next),dpair(next,root))) =>
+        Eq(RootPair,m.write_branch(branch.roots,bfalse,next),dpair(root,next))) =
+    lam(m) => lam(c) => lam(store) => lam(root) => lam(status) => lam(ok) => lam(next) =>
+      (let laws = snd(fst(snd(c))) in (let T = Sum(CloneObservation,Int64) in
+      (let branch : CloneObservation = CloneObservation { syscall_id = clonefileat_number, trap = darwin_svc_immediate, store = store,
+        roots = dpair(root,root), copied_bytes = zero } in
+        dpair(EqTrans(T,m.clone(store,root,status),clone_apfs(store,root,status),inl(branch),
+          (fst(laws))(store,root,status),EqCong(Bool,T,lam(b) => bool_ind(lam(_) => T,b,inl(branch),inr(status.reply.x0)),
+            clone_ok(store,root,status),btrue,ok)),dpair((snd(laws))(branch.roots,btrue,next),(snd(laws))(branch.roots,bfalse,next))))))
+
+  theorem shared_mmap_views : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(obj : Nat) => Pi(a : Int64) => Pi(n : Int64) => Pi(_ : Eq(Bool,share_region(a,n),btrue)) =>
+    Eq(Sum(SharedViews,Unit),m.map_arena(obj,a,n),inl(SharedViews {
+      cpu_object = obj, gpu_object = obj, virtual_base = a, length = n, copied_bytes = zero })) =
+    lam(m) => lam(c) => lam(obj) => lam(a) => lam(n) => lam(ok) =>
+      (let T = Sum(SharedViews,Unit) in (let v : SharedViews = SharedViews { cpu_object = obj, gpu_object = obj,
+        virtual_base = a, length = n, copied_bytes = zero } in
+        EqTrans(T,m.map_arena(obj,a,n),map_shared(obj,a,n),inl(v),(fst(fst(snd(snd(c)))))(obj,a,n),
+          EqCong(Bool,T,lam(b) => bool_ind(lam(_) => T,b,inl(v),inr(tt)),share_region(a,n),btrue,ok))))
+  # A host mapping identifies a virtual interval and an object. Physical
+  # backing for a contiguous interval must be supplied by the caller.
+  def BackingLookup : U(0) = Pi(_ : Nat) => Pi(_ : Int64) => Pi(_ : Int64) => Sum(Int64,Unit)
+  def view_span : Pi(_ : Int64) => Pi(_ : Int64) => Pi(_ : Int64) => ArenaRange =
+    lam(base) => lam(length) => lam(i) => ArenaRange { base = base, extent = length, offset = i, count = 1 }
+  def read_view : Pi(_ : T8132Implementation) => Pi(_ : BackingLookup) => Pi(_ : Fabric) =>
+    Pi(_ : Nat) => Pi(_ : Int64) => Pi(_ : Int64) => Pi(_ : Int64) => Pi(_ : Supplier) => Sum(FabricByte,Unit) =
+    lam(b) => lam(backing) => lam(mem) => lam(obj) => lam(a) => lam(n) => lam(i) => lam(u) =>
+      sum_ind(lam(_) => Sum(FabricByte,Unit),backing(obj,a,n),
+        lam(base) => b.load(mem,u,view_span(base,n,i)),lam(_) => inr(tt))
+  theorem mapped_arena_cpu_gpu_agree : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(obj : Nat) => Pi(a : Int64) => Pi(n : Int64) => Pi(ok : Eq(Bool,share_region(a,n),btrue)) =>
+    Pi(v : SharedViews) => Pi(mapped : Eq(Sum(SharedViews,Unit),m.map_arena(obj,a,n),inl(v))) =>
+    Pi(backing : BackingLookup) => Pi(base : Int64) => Pi(_ : Eq(Sum(Int64,Unit),backing(obj,a,n),inl(base))) =>
+    Pi(i : Int64) => Pi(addr : Int64) => Pi(_ : Eq(Sum(Int64,Unit),m.board.map_range(view_span(base,n,i)),inl(addr))) =>
+    Pi(_ : Eq(Bool,i64_eq(view_span(base,n,i).count,nat_to_i64(tick)),btrue)) =>
+    Pi(mem : Fabric) => Pi(cpu : Bool) =>
+    Sig(_ : Eq(Sum(FabricByte,Unit),read_view(m.board,backing,mem,v.cpu_object,v.virtual_base,v.length,i,inl(cpu)),inl(mem(addr)))) =>
+      Eq(Sum(FabricByte,Unit),read_view(m.board,backing,mem,v.gpu_object,v.virtual_base,v.length,i,gpu_groups),inl(mem(addr))) =
+    lam(m) => lam(c) => lam(obj) => lam(a) => lam(n) => lam(ok) => lam(v) => lam(mapped) =>
+    lam(backing) => lam(base) => lam(found) => lam(i) => lam(addr) => lam(in_range) => lam(byte_width) => lam(mem) => lam(cpu) =>
+      (let T = Sum(SharedViews,Unit) in (let expected : SharedViews = SharedViews {
+        cpu_object = obj, gpu_object = obj, virtual_base = a, length = n, copied_bytes = zero } in
+      (let alias = inl_inj(SharedViews,Unit,expected,v,EqTrans(T,inl(expected),m.map_arena(obj,a,n),inl(v),
+        EqSym(T,m.map_arena(obj,a,n),inl(expected),shared_mmap_views(m,c,obj,a,n,ok)),mapped)) in
+      (let R = Sum(Int64,Unit) in (let B = Sum(FabricByte,Unit) in (let span = view_span(base,n,i) in
+      (let market = host_board_proof(m,c).market in
+      (let resolved = EqTrans(R,mapped_base(span),m.board.map_range(span),inl(addr),
+        EqSym(R,m.board.map_range(span),mapped_base(span),market.range(span)),in_range) in
+      (let fetch = lam(r : R) => sum_ind(lam(_) => B,r,lam(p) => inl(mem(p)),lam(_) => inr(tt)) in
+      (let result = lam(u : Supplier) => EqTrans(B,read_view(m.board,backing,mem,obj,a,n,i,u),
+        m.board.load(mem,u,span),inl(mem(addr)),
+        EqCong(R,B,lam(r) => sum_ind(lam(_) => B,r,lam(p) => m.board.load(mem,u,view_span(p,n,i)),lam(_) => inr(tt)),
+          backing(obj,a,n),inl(base),found),
+        EqTrans(B,m.board.load(mem,u,span),load_byte(mem,u,span),inl(mem(addr)),market.read(mem,u,span),
+          EqTrans(B,load_byte(mem,u,span),fetch(mapped_base(span)),inl(mem(addr)),
+            EqCong(Bool,B,lam(w) => bool_ind(lam(_) => B,w,fetch(mapped_base(span)),inr(tt)),
+              i64_eq(span.count,nat_to_i64(tick)),btrue,byte_width),
+            EqCong(R,B,fetch,mapped_base(span),inl(addr),resolved)))) in
+        eq_ind(SharedViews,expected,lam(w) => lam(_) =>
+          Sig(_ : Eq(B,read_view(m.board,backing,mem,w.cpu_object,w.virtual_base,w.length,i,inl(cpu)),inl(mem(addr)))) =>
+            Eq(B,read_view(m.board,backing,mem,w.gpu_object,w.virtual_base,w.length,i,gpu_groups),inl(mem(addr))),
+          dpair(result(inl(cpu)),result(gpu_groups)),v,alias)))))))))))
+
+  # These are requested QoS classes and cluster hints. Actual thread
+  # placement requires a Darwin scheduler observation.
+  theorem queue_policy_requests : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(fg : Market) => Pi(bg : Market) =>
+    Sig(_ : Eq(Int64,fst(m.queues(fg,bg)).qos,33)) =>
+    Sig(_ : Eq(Int64,snd(m.queues(fg,bg)).qos,9)) =>
+    Sig(_ : Eq(Supplier,fst(m.queues(fg,bg)).cpu_hint,p_cluster)) =>
+      Eq(Supplier,snd(m.queues(fg,bg)).cpu_hint,e_cluster) =
+    lam(m) => lam(c) => lam(fg) => lam(bg) =>
+      (let classes = snd(snd(fst(snd(snd(c))))) in (let placed = place_queues(m.board,m.thread_class,fg,bg) in
+       eq_ind(QueuePair,placed,lam(q) => lam(_) =>
+         Sig(_ : Eq(Int64,fst(q).qos,33)) => Sig(_ : Eq(Int64,snd(q).qos,9)) =>
+         Sig(_ : Eq(Supplier,fst(q).cpu_hint,p_cluster)) => Eq(Supplier,snd(q).cpu_hint,e_cluster),
+         dpair(fst(classes(btrue)),dpair(fst(classes(bfalse)),dpair(refl,refl))),m.queues(fg,bg),
+         EqSym(QueuePair,m.queues(fg,bg),placed,host_bindings(m,c).tensor(fg,bg)))))
+  theorem queues_minimize_makespan : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(fg : Market) => Pi(bg : Market) => Pi(u : Supplier) =>
+    Sig(_ : NatLe(makespan(fg,fst(m.queues(fg,bg)).worker),makespan(fg,u))) =>
+      NatLe(makespan(bg,snd(m.queues(fg,bg)).worker),makespan(bg,u)) =
+    lam(m) => lam(c) => lam(fg) => lam(bg) => lam(u) =>
+      (let bindings = host_bindings(m,c) in (let board = host_board_proof(m,c) in
+      (let optimal = lam(book : Market) => horizon_monotone(queued_horizon(book.queue),
+        job_completion(book,m.board.route(book)),job_completion(book,u),board.market.marginal(book,u)) in (let placed = place_queues(m.board,m.thread_class,fg,bg) in
+        eq_ind(QueuePair,placed,lam(q) => lam(_) => Sig(_ : NatLe(makespan(fg,fst(q).worker),makespan(fg,u))) =>
+          NatLe(makespan(bg,snd(q).worker),makespan(bg,u)),dpair(optimal(fg),optimal(bg)),m.queues(fg,bg),
+          EqSym(QueuePair,m.queues(fg,bg),placed,bindings.tensor(fg,bg)))))))
+
+  theorem emitted_image_admitted : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(code : Bytes) => Pi(img : Bytes) => Pi(_ : Eq(ImageResult,m.emit(code),inl(img))) =>
+    Eq(Bool,m.admit(img),btrue) =
+    lam(m) => lam(c) => lam(code) => lam(img) => lam(emitted) =>
+      EqTrans(Bool,m.admit(img),admit_binary(img),btrue,(fst(fst(c)))(img),
+        signed_image_sound(code,img,EqTrans(ImageResult,signed_binary(code),m.emit(code),inl(img),
+          EqSym(ImageResult,m.emit(code),signed_binary(code),(fst(snd(fst(c))))(code)),emitted)))
+
+  theorem emit_checked_layout : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(code : Bytes) => Pi(_ : Eq(Bool,code_extent_ok(bytes_len_i64(code)),btrue)) =>
+    Pi(_ : Eq(Bool,admit_binary(pack_image(code)),btrue)) =>
+      Eq(ImageResult,m.emit(code),inl(pack_image(code))) =
+    lam(m) => lam(c) => lam(code) => lam(extent) => lam(valid) =>
+      (let img = pack_image(code) in (let release = release_image(img,admit_binary(img)) in
+        EqTrans(ImageResult,m.emit(code),signed_binary(code),inl(img),(fst(snd(fst(c))))(code),
+          EqTrans(ImageResult,signed_binary(code),release,inl(img),
+            EqCong(Bool,ImageResult,lam(b) => bool_ind(lam(_) => ImageResult,b,release,inr(tt)),
+              code_extent_ok(bytes_len_i64(code)),btrue,extent),
+            EqCong(Bool,ImageResult,release_image(img),admit_binary(img),btrue,valid)))))
+
+  def admitted_by_checked : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(img : Bytes) => Pi(_ : Eq(Bool,m.admit(img),btrue)) => Eq(Bool,admit_binary(img),btrue) =
+    lam(m) => lam(c) => lam(img) => lam(ok) => EqTrans(Bool,admit_binary(img),m.admit(img),btrue,
+      EqSym(Bool,m.admit(img),admit_binary(img),(fst(fst(c)))(img)),ok)
+  theorem commpage_monotone : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(last : Int64) => Pi(s : CounterSnapshot) => Pi(t : Int64) =>
+    Pi(_ : Eq(TimeSample,m.clock(last,s),inl(t))) => Eq(Bool,i64_le(last,t),btrue) =
+    lam(m) => lam(c) => lam(last) => lam(s) => lam(t) => lam(read) =>
+      (let ns = scale_counter(s) in (let equal = (snd(snd(snd(snd(snd(fst(c)))))))(last,s) in
+       (let receipt = clock_reply_success(ns,clock_guard(last,s),t,EqTrans(TimeSample,sample_time(last,s),
+         m.clock(last,s),inl(t),EqSym(TimeSample,m.clock(last,s),sample_time(last,s),equal),read)) in
+        EqTrans(Bool,i64_le(last,t),i64_le(last,ns),btrue,
+          EqCong(Int64,Bool,lam(x) => i64_le(last,x),t,ns,EqSym(Int64,ns,t,snd(receipt))),
+          macos_and_left(i64_le(last,ns),clock_snapshot_valid(s,ns),fst(receipt))))))
+  theorem unsigned_candidate_excluded : Pi(m : MacOS25G83Implementation) => Pi(img : Bytes) =>
+    Pi(_ : Eq(Bool,has_signature_command(img),bfalse)) => Pi(_ : Eq(Bool,m.admit(img),btrue)) =>
+    Pi(_ : MacOSCheckedFor(m)) => Empty =
+    lam(m) => lam(img) => lam(missing) => lam(ok) => lam(c) =>
+      (let layout = macos_and_left(signed_layout(img),all_slots(img,covered_pages(img)),admitted_by_checked(m,c,img,ok)) in
+        bfalse_ne_btrue(EqTrans(Bool,bfalse,has_signature_command(img),btrue,
+          EqSym(Bool,has_signature_command(img),bfalse,missing),
+          macos_and_left(has_signature_command(img),directory_layout(img),layout))))
+  theorem malformed_directory_excluded : Pi(m : MacOS25G83Implementation) => Pi(img : Bytes) =>
+    Pi(_ : Eq(Bool,signed_layout(img),bfalse)) => Pi(_ : Eq(Bool,m.admit(img),btrue)) =>
+    Pi(_ : MacOSCheckedFor(m)) => Empty =
+    lam(m) => lam(img) => lam(bad) => lam(ok) => lam(c) => bfalse_ne_btrue(
+      EqTrans(Bool,bfalse,signed_layout(img),btrue,EqSym(Bool,signed_layout(img),bfalse,bad),
+        macos_and_left(signed_layout(img),all_slots(img,covered_pages(img)),admitted_by_checked(m,c,img,ok))))
+  theorem tampered_candidate_excluded : Pi(m : MacOS25G83Implementation) => Pi(img : Bytes) =>
+    Pi(i : Nat) => Pi(gap : Nat) => Pi(_ : Eq(Nat,covered_pages(img),add(gap,succ(i)))) =>
+    Pi(_ : Eq(Bool,slot_matches(img,i),bfalse)) => Pi(_ : Eq(Bool,m.admit(img),btrue)) =>
+    Pi(_ : MacOSCheckedFor(m)) => Empty =
+    lam(m) => lam(img) => lam(i) => lam(gap) => lam(range) => lam(diff) => lam(ok) => lam(c) =>
+      bfalse_ne_btrue(EqTrans(Bool,bfalse,slot_matches(img,i),btrue,EqSym(Bool,slot_matches(img,i),bfalse,diff),
+        admitted_slot(img,i,gap,range,admitted_by_checked(m,c,img,ok))))
+  theorem unflushed_candidate_excluded : Pi(m : MacOS25G83Implementation) => Pi(old : Nat) => Pi(next : Nat) =>
+    Pi(r : Barrier) => Pi(_ : Eq(Bool,seal_ack(old,next,r),bfalse)) => Pi(_ : Eq(Bool,m.commit(old,next,r).sealed,btrue)) =>
+    Pi(_ : MacOSCheckedFor(m)) => Empty =
+    lam(m) => lam(old) => lam(next) => lam(r) => lam(missing) => lam(ok) => lam(c) =>
+      btrue_ne_bfalse(EqTrans(Bool,btrue,m.commit(old,next,r).sealed,bfalse,
+        EqSym(Bool,m.commit(old,next,r).sealed,btrue,ok),
+        EqTrans(Bool,m.commit(old,next,r).sealed,seal_ack(old,next,r),bfalse,
+          EqCong(CommitObservation,Bool,lam(o) => o.sealed,m.commit(old,next,r),commit_observed(old,next,r),
+            (fst(fst(snd(c))))(old,next,r)),missing)))
+  theorem unaligned_share_excluded : Pi(m : MacOS25G83Implementation) => Pi(a : Int64) => Pi(n : Int64) =>
+    Pi(_ : Eq(Bool,aligned16k(a),bfalse)) => Pi(_ : Eq(Bool,m.can_share(a,n),btrue)) =>
+    Pi(_ : MacOSCheckedFor(m)) => Empty =
+    lam(m) => lam(a) => lam(n) => lam(unaligned) => lam(claim) => lam(c) =>
+      (let valid = EqTrans(Bool,share_region(a,n),m.can_share(a,n),btrue,
+        EqSym(Bool,m.can_share(a,n),share_region(a,n),(fst(snd(fst(snd(snd(c))))))(a,n)),claim) in
+       bfalse_ne_btrue(EqTrans(Bool,bfalse,aligned16k(a),btrue,EqSym(Bool,aligned16k(a),bfalse,unaligned),
+         macos_and_left(aligned16k(a),conjunction(i64_lt(0,a),conjunction(i64_lt(0,n),
+           conjunction(aligned16k(n),i64_lt(a,plus64(a,n))))),valid))))
+  theorem invalid_mapping_excluded : Pi(m : MacOS25G83Implementation) => Pi(obj : Nat) => Pi(a : Int64) =>
+    Pi(n : Int64) => Pi(v : SharedViews) => Pi(_ : Eq(Bool,share_region(a,n),bfalse)) =>
+    Pi(_ : Eq(Sum(SharedViews,Unit),m.map_arena(obj,a,n),inl(v))) => Pi(_ : MacOSCheckedFor(m)) => Empty =
+    lam(m) => lam(obj) => lam(a) => lam(n) => lam(v) => lam(invalid) => lam(mapped) => lam(c) =>
+      (let T = Sum(SharedViews,Unit) in (let ref = map_shared(obj,a,n) in
+       inl_ne_inr(SharedViews,Unit,v,tt,EqTrans(T,inl(v),m.map_arena(obj,a,n),inr(tt),
+         EqSym(T,m.map_arena(obj,a,n),inl(v),mapped),EqTrans(T,m.map_arena(obj,a,n),ref,inr(tt),
+           (fst(fst(snd(snd(c)))))(obj,a,n),EqCong(Bool,T,lam(b) => bool_ind(lam(_) => T,b,
+             inl(SharedViews { cpu_object = obj, gpu_object = obj, virtual_base = a, length = n, copied_bytes = zero }),inr(tt)),
+             share_region(a,n),bfalse,invalid))))))
+  theorem leaked_descriptor_excluded : Pi(m : MacOS25G83Implementation) => Pi(live : Inventory) =>
+    Pi(owned : Inventory) => Pi(fault : DarwinFault) =>
+    Pi(_ : Not0(Eq(Inventory,m.bracket(live,owned,inr(fault)).live,live))) => Pi(_ : MacOSCheckedFor(m)) => Empty =
+    lam(m) => lam(live) => lam(owned) => lam(fault) => lam(leak) => lam(c) =>
+      leak(EqCong(Discharge,Inventory,lam(d) => d.live,m.bracket(live,owned,inr(fault)),
+        Discharge { live = live, released = owned, outcome = inr(fault) },
+        (fst(fst(snd(snd(snd(c))))))(live,owned,inr(fault))))
+  theorem network_leak_excluded : Pi(m : MacOS25G83Implementation) => Pi(op : NetCall) => Pi(fd : Nat) =>
+    Pi(_ : Eq(NetResult,m.syscall(op),inl(fd))) => Pi(_ : MacOSCheckedFor(m)) => Empty =
+    lam(m) => lam(op) => lam(fd) => lam(leak) => lam(c) => inl_ne_inr(Nat,Int64,fd,1,
+      EqTrans(NetResult,inl(fd),m.syscall(op),inr(1),EqSym(NetResult,m.syscall(op),inl(fd),leak),
+        (fst(snd(fst(snd(snd(snd(c)))))))(op)))
+
+  theorem syscall_adapter_bisimulation : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(req : SysRequest) => Pi(R : U(0)) => Pi(k : Pi(_ : SysObservation) => R) =>
+    Eq(R,k(m.adapter(req)),m.sandbox_observe(R,req,k)) =
+    lam(m) => lam(c) => lam(req) => lam(R) => lam(k) =>
+      (let laws = snd(snd(snd(snd(fst(snd(snd(snd(c)))))))) in
+       (let result = dispatch_observed(m.bracket,m.syscall,req) in
+        (let native = EqTrans(SysObservation,m.adapter(req),seal_observer(m.sandbox_observe,req),result,
+          (fst(laws))(req),(snd(laws))(SysObservation,req,lam(x) => x)) in
+          EqTrans(R,k(m.adapter(req)),k(result),m.sandbox_observe(R,req,k),
+            EqCong(SysObservation,R,k,m.adapter(req),result,native),
+            EqSym(R,m.sandbox_observe(R,req,k),k(result),(snd(laws))(R,req,k))))))
+  theorem sealed_native_observations : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(t : Nat) => Pi(h : AdapterHistory) => Pi(s : Nat) => Pi(_ : LT(s,t)) => Pi(req : SysRequest) =>
+    Pi(R : U(0)) => Pi(k : Pi(_ : SysObservation) => R) =>
+    (let run = execute_native(adapter_host,m.install(t,h,t,tt),req) in
+      Sig(_ : Eq(R,k(fst(run)),m.sandbox_observe(R,req,k))) => Sig(_ : Eq(Nat,snd(run),one_nat)) =>
+        Eq(NativeCode(adapter_host),m.install(t,h,s,tt),h(s,tt))) =
+    lam(m) => lam(c) => lam(t) => lam(h) => lam(s) => lam(lt) => lam(req) => lam(R) => lam(k) =>
+      (let bindings = host_bindings(m,c) in (let installed = m.install(t,h,t,tt) in
+      (let direct = emit_native(adapter_host,m.adapter) in (let run : Pi(_ : NativeCode(adapter_host)) => TowerRun(adapter_host) = lam(code) =>
+        execute_native(adapter_host,code,req) in (let hit = bindings.frontier(t,h) in
+        dpair(EqTrans(R,k(fst(run(installed))),k(m.adapter(req)),m.sandbox_observe(R,req,k),
+          EqCong(NativeCode(adapter_host),R,lam(code) => k(fst(run(code))),installed,direct,hit),
+          syscall_adapter_bisimulation(m,c,req,R,k)),
+          dpair(EqCong(NativeCode(adapter_host),Nat,lam(code) => snd(run(code)),installed,direct,hit),
+            bindings.sealed(t,h,s,lt))))))))
+  theorem sealed_negative_boundary : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(t : Nat) => Pi(h : AdapterHistory) => Pi(s : Nat) => Pi(lt : LT(s,t)) =>
+      Morphism.{0}(ClaimPolar(SysRequest),ClaimPolar(SysObservation)) =
+    lam(m) => lam(c) => lam(t) => lam(h) => lam(s) => lam(lt) =>
+      dpair(lam(req) => fst(execute_native(adapter_host,m.install(t,h,t,tt),req)),
+        dpair(lam(refute) => lam(req) => m.sandbox_observe(Empty,req,refute),
+          lam(req) => lam(refute) => fst(sealed_native_observations(m,c,t,h,s,lt,req,Empty,refute))))
+  theorem offline_kernel_boundary : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Sig(_ : Eq(NAlg.{0},m.board.cap_net,CapAbsent.{0})) => Pi(op : NetCall) => Eq(NetResult,m.syscall(op),inr(seatbelt_eperm)) =
+    lam(m) => lam(c) => dpair(host_board_proof(m,c).isolation.offline,
+      fst(snd(fst(snd(snd(snd(c)))))))
+  theorem descriptor_conservation : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(live : Inventory) => Pi(owned : Inventory) => Pi(_ : LinearFrame(live,owned)) => Pi(out : Completion) =>
+    Eq(Discharge,m.bracket(live,owned,out),Discharge { live = live, released = owned, outcome = out }) =
+    lam(m) => lam(c) => lam(live) => lam(owned) => lam(_) => lam(out) =>
+      (fst(fst(snd(snd(snd(c))))))(live,owned,out)
+  theorem broken_pipe_releases_both_ends : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(live : Inventory) => Pi(rd : Nat) => Pi(wr : Nat) =>
+    (let ends : Inventory = cons(Handle,inr(inl(rd)),cons(Handle,inr(inl(wr)),nil(Handle))) in
+      Pi(_ : LinearFrame(live,ends)) => Sig(_ : Eq(Int64,fault_errno(inr(tt)),32)) =>
+        Eq(Discharge,m.bracket(live,ends,inr(inr(tt))),
+          Discharge { live = live, released = ends, outcome = inr(inr(tt)) })) =
+    lam(m) => lam(c) => lam(live) => lam(rd) => lam(wr) => lam(linear) =>
+      (let ends : Inventory = cons(Handle,inr(inl(rd)),cons(Handle,inr(inl(wr)),nil(Handle))) in
+        dpair(refl,descriptor_conservation(m,c,live,ends,linear,inr(inr(tt)))))
+
+  # Compute the specified observation independently of the candidate operations.
+  def required_boundary_result : Pi(_ : SysRequest) => SysObservation = lam(req) =>
+    sum_ind(lam(_) => SysObservation,req,
+      lam(b) => observe_discharge(Discharge { live = b.ambient, released = b.owned, outcome = b.completion }),
+      lam(_) => inr(inr(seatbelt_eperm)))
+  theorem observed_boundary_result : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(req : SysRequest) => Eq(SysObservation,dispatch_observed(m.bracket,m.syscall,req),required_boundary_result(req)) =
+    lam(m) => lam(c) => lam(req) => sum_ind(lam(q) =>
+      Eq(SysObservation,dispatch_observed(m.bracket,m.syscall,q),required_boundary_result(q)),req,
+      lam(b) => EqCong(Discharge,SysObservation,observe_discharge,m.bracket(b.ambient,b.owned,b.completion),
+        Discharge { live = b.ambient, released = b.owned, outcome = b.completion },
+        descriptor_conservation(m,c,b.ambient,b.owned,b.linear,b.completion)),
+      lam(op) => EqCong(NetResult,SysObservation,observe_network,m.syscall(op),inr(seatbelt_eperm),
+        (snd(offline_kernel_boundary(m,c)))(op)))
+  theorem installed_boundary_result : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(t : Nat) => Pi(h : AdapterHistory) => Pi(req : SysRequest) =>
+      Eq(SysObservation,fst(execute_native(adapter_host,m.install(t,h,t,tt),req)),required_boundary_result(req)) =
+    lam(m) => lam(c) => lam(t) => lam(h) => lam(req) =>
+      (let installed = m.install(t,h,t,tt) in (let direct = emit_native(adapter_host,m.adapter) in
+       (let run : Pi(_ : NativeCode(adapter_host)) => SysObservation = lam(code) => fst(execute_native(adapter_host,code,req)) in
+       (let observed = seal_observer(m.sandbox_observe,req) in (let result = dispatch_observed(m.bracket,m.syscall,req) in
+       (let laws = snd(snd(snd(snd(fst(snd(snd(snd(c)))))))) in
+        EqTrans(SysObservation,run(installed),m.adapter(req),required_boundary_result(req),
+          EqCong(NativeCode(adapter_host),SysObservation,run,installed,direct,host_bindings(m,c).frontier(t,h)),
+          EqTrans(SysObservation,m.adapter(req),observed,required_boundary_result(req),(fst(laws))(req),
+            EqTrans(SysObservation,observed,result,required_boundary_result(req),
+              (snd(laws))(SysObservation,req,lam(x) => x),observed_boundary_result(m,c,req))))))))))
+
+  theorem installed_bracket_fault : Pi(m : MacOS25G83Implementation) => Pi(c : MacOSCheckedFor(m)) =>
+    Pi(t : Nat) => Pi(h : AdapterHistory) => Pi(live : Inventory) => Pi(owned : Inventory) =>
+    Pi(linear : LinearFrame(live,owned)) => Pi(f : DarwinFault) =>
+    (let call = BracketCall { ambient = live, owned = owned, linear = linear, completion = inr(f) } in
+      Eq(SysObservation,fst(execute_native(adapter_host,m.install(t,h,t,tt),inl(call))),
+        bracket_fault_edge(ReleaseTrace { live = live, released = owned },f))) =
+    lam(m) => lam(c) => lam(t) => lam(h) => lam(live) => lam(owned) => lam(linear) => lam(f) =>
+      installed_boundary_result(m,c,t,h,inl(BracketCall { ambient = live, owned = owned, linear = linear, completion = inr(f) }))
+
+  theorem wrong_board_excluded : Pi(m : MacOS25G83Implementation) =>
+    Pi(_ : Not.{1}(T8132CheckedFor(m.board))) => Not.{1}(MacOSCheckedFor(m)) =
+    lam(m) => lam(refute) => lam(c) => refute(host_board_proof(m,c))
+
+  # These attempts substitute a single bad operation into the certified host.
+  # The exclusion theorems above apply to arbitrary candidates and witnesses.
+  probe_paradox accepts_unsigned : MacOSCheckedFor(host_model(board_model,
+    lam(img) => bool_ind(lam(_) => Bool,has_signature_command(img),admit_binary(img),btrue),
+    commit_observed,map_shared,run_bracket,denied_call)) = darwin_reference_certificate
+  probe_paradox skips_page_hashes : MacOSCheckedFor(
+    host_model(board_model,signed_layout,commit_observed,map_shared,run_bracket,denied_call)) = darwin_reference_certificate
+  probe_paradox publishes_before_barrier : MacOSCheckedFor(host_model(board_model,admit_binary,
+    lam(_) => lam(next) => lam(_) => CommitObservation { sealed = btrue, crash_roots = inl(dpair(next,next)) },
+    map_shared,run_bracket,denied_call)) = darwin_reference_certificate
+  probe_paradox accepts_unaligned_views : MacOSCheckedFor(host_model(board_model,admit_binary,commit_observed,
+    lam(obj) => lam(a) => lam(n) => inl(SharedViews { cpu_object = obj, gpu_object = obj, virtual_base = a,
+      length = n, copied_bytes = zero }),run_bracket,denied_call)) = darwin_reference_certificate
+  probe_paradox skips_fault_release : MacOSCheckedFor(host_model(board_model,admit_binary,commit_observed,map_shared,
+    lam(live) => lam(owned) => lam(out) => sum_ind(lam(_) => Discharge,out,
+      lam(_) => run_bracket(live,owned,out),lam(_) => Discharge { live = owned, released = nil(Handle), outcome = out }),
+    denied_call)) = darwin_reference_certificate
+  def socket_fd_candidate : MacOS25G83Implementation = host_model(board_model,admit_binary,commit_observed,map_shared,
+    run_bracket,lam(op) => sum_ind(lam(_) => NetResult,op,lam(_) => inl(zero),lam(_) => denied_call(op)))
+  theorem socket_fd_candidate_excluded : Not.{1}(MacOSCheckedFor(socket_fd_candidate)) =
+    network_leak_excluded(socket_fd_candidate,inl(tt),zero,refl)
+  probe_paradox socket_returns_fd : MacOSCheckedFor(socket_fd_candidate) = darwin_reference_certificate
+  probe_paradox connect_succeeds : MacOSCheckedFor(host_model(board_model,admit_binary,commit_observed,map_shared,
+    run_bracket,lam(op) => sum_ind(lam(_) => NetResult,op,lam(_) => denied_call(op),lam(_) => inl(zero)))) =
+    darwin_reference_certificate
+
+}

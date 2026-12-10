@@ -1,6 +1,6 @@
 # Unified Chu Boundary Law — Master Zero-Axiom Compression Spine
 #
-# Anchored strictly to `world_model/ToE.n` (Law 2 & Law 5, Stage 11 -> Stage 12)
+# Anchored strictly to `verified_model/ToE.n` (Law 2 & Law 5, Stage 11 -> Stage 12)
 # and `verified_model/FTN.n`, lifted to native non-hex Law 6 3D+time proof AST,
 # with ZERO axioms, ZERO free-parameter smuggling, strictly 4D `HQ` / `PureHQ`
 # continuous coordinates, and honest separation between proved algebra,
@@ -35,7 +35,7 @@
 #   - Unconditional `unified_chu_boundary_theorem`, unstubbed uninhabited
 #     `Unified_Chu_Open_Frontiers`, and paradox / Girard / Stage-12 Lob guards.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space Unified_Chu_Boundary_HQ(stage 10) {
   reflect spine_compass from FTN_V2_HQ_Spine.ftn2_compass_sos

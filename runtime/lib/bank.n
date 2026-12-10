@@ -1,0 +1,36 @@
+use "runtime/RSI.n"
+stage 20
+
+def rsi_empty_hq : Pi(_ : BankGrant) => RSIBindingBank = lam(g) =>
+  RSIBindingBank { grant = g, occupied = nil(HQBinding), sealed = nil(SealedBank) }
+
+def rsi_allocate : Pi(src : SixDAG) => Pi(bank : RSIBindingBank) => Pi(slots : List(HQBinding)) =>
+  Pi(_ : Sum(LE(fst(slots), bank.grant.slots), LT(bank.grant.slots, fst(slots)))) => RSIBindingBank =
+  lam(src) => lam(bank) => lam(slots) => lam(room) =>
+    sum_ind(lam(_) => RSIBindingBank, room,
+      lam(_) => RSIBindingBank { grant = bank.grant, occupied = slots, sealed = bank.sealed },
+      lam(_) => RSIBindingBank { grant = grant_next(bank.grant.stage, bank.grant.ceiling, fst(slots), src),
+        occupied = slots, sealed = cons(SealedBank, seal_bank(bank), bank.sealed) })
+
+def rsi_finish_update : Pi(_ : SixDAG) => Pi(_ : RSIBindingBank) => Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) => Pi(_ : ResidentUpdate) => RSIBindingBank =
+  lam(src) => lam(bank) => lam(k) => lam(v) => lam(hit) =>
+    sum_ind(lam(_) => RSIBindingBank, hit,
+      lam(_) => (let slots = cons(HQBinding, rsi_write_hq(k, v), bank.occupied) in
+        rsi_allocate(src, bank, slots, capacity_compare(fst(slots), bank.grant.slots))),
+      lam(slots) => RSIBindingBank { grant = bank.grant, occupied = slots, sealed = bank.sealed })
+
+def rsi_observe_hq : Pi(_ : SixDAG) => Pi(_ : RSIBindingBank) => Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) => RSIBindingBank =
+  lam(src) => lam(bank) => lam(k) => lam(v) =>
+    rsi_finish_update(src, bank, k, v, rsi_update_resident(bank.occupied, k, v))
+
+theorem rsi_extension_checked : Pi(src : SixDAG) => Pi(bank : RSIBindingBank) => Pi(k : RSIUnitKey) => Pi(v : FTNHamilton) =>
+  ExtensionResult(src, bank, k, v, rsi_update_resident(bank.occupied, k, v), rsi_observe_hq(src, bank, k, v)) =
+  lam(src) => lam(bank) => lam(k) => lam(v) =>
+    sum_ind(lam(hit) => ExtensionResult(src, bank, k, v, hit, rsi_finish_update(src, bank, k, v, hit)),
+      rsi_update_resident(bank.occupied, k, v),
+      lam(miss) => (let slots = cons(HQBinding, rsi_write_hq(k, v), bank.occupied) in let d = fst(slots) in
+        sum_ind(lam(room) => ExtensionResult(src, bank, k, v, inl(miss), rsi_allocate(src, bank, slots, room)),
+          capacity_compare(d, bank.grant.slots),
+          lam(fits) => dpair(refl, inl(dpair(fits, dpair(refl, refl)))),
+          lam(over) => dpair(refl, inr(dpair(over, dpair(next_grant_paid(bank.grant.stage, bank.grant.ceiling, d, src), refl)))))),
+      lam(_) => dpair(refl, dpair(refl, refl)))

@@ -1,0 +1,89 @@
+use "verified_model/FTN.n"
+
+def dot3(a, b) = (((qx(a) * qx(b)) + (qy(a) * qy(b))) + (qz(a) * qz(b)))
+
+def dot4(a, b) = ((((re(a) * re(b)) + (qx(a) * qx(b))) + (qy(a) * qy(b))) + (qz(a) * qz(b)))
+
+def spin_act(q, v) = ((q * v) * conj(q))
+
+def lyapunov_dV(q, dq) = (2 * dot4(q, dq))
+
+def P3 = quat(1, 1, 1, 0)
+
+def P5 = quat(2, 1, 0, 0)
+
+def P7 = quat(2, 1, 1, 1)
+
+def h1 = (quat(1, 1, 1, 1) / 2)
+
+def lyap_fwd(q, om) = lyapunov_dV(q, ((-((4 / 3)) * q) + (om * q)))
+
+def compass_disc(q) = ((4 * norm_sq(q)) - ((2 * re(q)))^2)
+
+def s3_alt(a, b, c) = (((((((a * b) * c) - ((a * c) * b)) + ((b * c) * a)) - ((b * a) * c)) + ((c * a) * b)) - ((c * b) * a))
+
+def s4_alt(a, b, c, d) = ((((a * s3_alt(b, c, d)) - (b * s3_alt(a, c, d))) + (c * s3_alt(a, b, d))) - (d * s3_alt(a, b, c)))
+
+space FTN_Hurwitz_4D_Spine(stage 5) {
+  reflect hq_norm from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
+  var p : HQ
+  var q : HQ on norm_sq(q) == 1
+  var v : PureHQ
+  claim a4_shell_commutes : compass(p, compass(q, v)) == compass(q, compass(p, v))
+}
+
+space FTN_Bochner_2Cell_Lichnerowicz(stage 5) {
+  reflect hq_norm from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
+  var f : HQ
+  f1 := re(f)
+  f2 := qx(f)
+  f3 := qy(f)
+  f4 := qz(f)
+  where (((f1 + f2) + f3) + f4) == 0
+  where (((f1^2 + f2^2) + f3^2) + f4^2) == 1
+  lap_k4 := (((((((f1 - f2))^2 + ((f1 - f3))^2) + ((f1 - f4))^2) + ((f2 - f3))^2) + ((f2 - f4))^2) + ((f3 - f4))^2)
+  claim k4_bochner_gap_exact_four : lap_k4 == 4
+}
+
+space FTN_Continuous_Rigidity(stage 5) {
+  reflect hq_norm from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
+  var gains : HQ
+  var inverse : HQ
+  g0 := re(gains)
+  g1 := qx(gains)
+  g2 := qy(gains)
+  g3 := qz(gains)
+  inv0 := re(inverse)
+  where g0 >= 0
+  where g1 >= 0
+  where g2 >= 0
+  where g3 >= 0
+  where (g0 * inv0) == 1
+  where (g0 * g0) == g0
+  where (g1 * g1) == g0
+  where (g2 * g2) == g0
+  where (g3 * g3) == g0
+  where (g1 * g2) == g3
+  claim rigid_g0_eq_1 : g0 == 1
+  claim rigid_g1_lock : ((g1 - 1) * (g1 + 1)) == 0
+  claim rigid_g2_lock : ((g2 - 1) * (g2 + 1)) == 0
+  claim rigid_g3_lock : ((g3 - 1) * (g3 + 1)) == 0
+}
+
+space FTN_V2_HQ_Spine(stage 6) {
+  reflect hq_product from FTN_RecursiveCompass_Chain.prime_comp_associative
+  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var a : HQ
+  var b : HQ
+  var c : HQ
+  var d : HQ
+  var q : HQ
+  var p : HQ
+  var om : PureHQ
+  claim ftn2_compass_sos : compass_disc(q) >= 0
+  claim ftn2_s4_refolds : s4_alt(a, b, c, d) == quat(0, 0, 0, 0)
+  claim ftn2_laver_self_dist : spin_act(spin_act(a, b), spin_act(a, c)) == ((norm_sq(a) * norm_sq(a)) * spin_act(a, spin_act(b, c)))
+  u_ph := quat(re(p), qx(p), 0, 0)
+  claim ftn2_hopf_s1_fiber : spin_act((q * u_ph), quat(0, 1, 0, 0)) == (norm_sq(u_ph) * spin_act(q, quat(0, 1, 0, 0)))
+  claim ftn2_lyap_sink_sos : -lyap_fwd(q, om) >= 0
+}

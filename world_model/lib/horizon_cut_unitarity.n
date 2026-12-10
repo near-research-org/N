@@ -1,6 +1,6 @@
 # Black-Hole Min-Cut Page Curve Unitarity & Cosmic Horizon Wire Budget
 #
-# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Anchored strictly to `verified_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
 # Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
 # ZERO free-parameter smuggling, ZERO hardcoded SI floats, and strictly 4D
 # `HQ` / `PureHQ` continuous coordinates.
@@ -38,7 +38,7 @@
 #     Planck-area coefficient `1/4` and present-epoch value `N_H(today)` open,
 #     guarded by `probe_paradox` and Stage 12 `probe_lob`.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space Horizon_Cut_Unitarity_HQ(stage 10) {
   reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos

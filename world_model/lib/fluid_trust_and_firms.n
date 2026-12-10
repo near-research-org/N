@@ -1,7 +1,7 @@
 # Fluid Trust, Coase Firms, Mitosis & Repeated Cooperation
 #
-# Anchored strictly to `world_model/lib/adversarial_universal_primes.n`
-# (and transitively `world_model/ToE.n` Law 5 + `verified_model/FTN.n`),
+# Anchored strictly to `verified_model/lib/adversarial_universal_primes.n`
+# (and transitively `verified_model/ToE.n` Law 5 + `verified_model/FTN.n`),
 # with ZERO axioms, ZERO free-parameter smuggling, ZERO numerology, and
 # strictly 4D `HQ` / `PureHQ` continuous coordinates.
 #

@@ -1,57 +1,77 @@
 # Modified CAP Theorem
 #
-# Classical CAP and FLP impossibility rest on an unnecessary assumption:
-# unpolarized mutable state confined to a single flat stage where conflicting
-# updates can collide silently under asynchronous separation. Accepting that
-# assumption has kept verified compilation, distributed execution, and external
-# IO split across an unverified gap, where formal proofs stop at an idealized
-# sequential machine while concurrency, storage durability, permissions,
-# hardware devices, and external channels rely on ad-hoc glue prone to
-# split-brain corruption, privilege escalation, deadlocks, and leaked
-# obligations. Dropping flat-stage mutable state inside the unique zero-axiom
-# universe of Modified Hilbert's Second Problem resolves the Modified CAP
-# Theorem directly from FTN with zero separate IO primitive or auxiliary IO
-# layer: every interaction between a system and its external physical machine
-# or environment is fundamentally a polarized Chu boundary.
+# Classical CAP impossibility, line-diff version control, and unverified target
+# compilation rest on the same unnecessary assumption: unpolarized mutable state
+# confined to a single flat stage above unformalized host layers, where
+# asynchronous updates collide silently, history drifts from live state, and
+# high-level semantics float mid-air above ad-hoc operating-system and hardware
+# glue. Dropping flat-stage mutable state inside the unique zero-axiom universe
+# of Modified Hilbert's Second Problem resolves the Modified CAP Theorem and
+# Generalized Futamura Projections as one law over (⊤_0, ⊥, ⊗, ∘, ↑, ▸) and 4D
+# HQ: distributed state, version history, target lowering, and every physical IO
+# boundary reduce to a grounded composition of polarized Chu morphisms with zero
+# auxiliary IO or runtime axioms.
 #
-# Four proved theorems over the six primitives (⊤_0, ⊥, ⊗, ∘, ↑, ▸) govern
-# compilation, distributed execution, and the entire physical IO surface. First,
-# disjoint parallel tensor compositions (⊗) satisfy Church-Rosser confluence,
-# delivering lock-free availability and a consistent unique normal form across
-# CPU, GPU, and distributed cores without consensus over shared mutable state.
-# Second, causal time advances strictly forward across stages (▸), separating
-# ephemeral unsealed execution (in-flight memory and live streams) from durable
-# sealed lower stages (s < t) that remain immutable across partitions so
-# asynchronous branches can never overwrite committed history. Third,
-# permissions and sandboxing follow from universe stratification (↑) and Chu
-# duality (⊥): crossing any hardware or external boundary requires an explicit
-# ↑-stratified capability witness (+) with zero ambient authority, while denied
-# access or quarantined traps pull back cleanly as typed Chu - refutations
-# without forging authority. Fourth, every full-machine IO port (raw syscalls,
-# accelerators, storage, network, or physical measurement channels) is a linear
-# polarized Chu morphism (⊥, ∘) obeying contravariant pairing <f(p), r> = <p, b(r)>
-# and linear conservation of obligations: `+` emits actions into an untrusted
-# environment, `-` pulls back environmental responses (bytes, faults, traps,
-# and measured external clock latencies relative to ▸) without forging a
-# witness, `⊥` swaps system and environment views, and no acquired resource can
-# escape undischarged.
+# Four proved laws govern distributed state, host compilation, and physical IO.
+# First, confluent parallel computation (⊗) and irreversible causal staging (▸)
+# unify distributed execution with semantic version control: disjoint and
+# commuting parallel reductions reach a unique normal form without shared-memory
+# consensus, while ▸ separates ephemeral frontier execution from immutable sealed
+# lower stages (s < t) so commits are ▸-seals, branches are asynchronous ⊗
+# extensions that merge conflict-free across code, proofs, state, and
+# continual-learning weights independent of 1D text layout, and incompatible
+# mutations pull back to a minimal typed Chu ⊥ conflict cut. Second, grounded
+# Futamura host towers model every execution target as an inductive ∘-chain of
+# polarized Chu hosts H_0 -> H_1 -> ... -> H_k anchored at a formalized base host
+# H_0 (bare metal or a ▸-sealed boundary cut): keeping domain logic in pure U_0
+# and quotienting Interp_k ∘ ... ∘ Interp_1 across ↑ invariants and ▸-sealed
+# equivalence classes pulls H_0 faults upward (<Interp_i(p), r> = <p, Interp_i*(r)>)
+# into zero-axiom static checks while collapsing O(c^k) interpreter overhead to
+# O(1) native execution. Third, universe stratification (↑) and negative-boundary
+# self-wiring (⊥) enforce zero ambient authority across host rungs
+# (Cap_k <= ... <= Cap_0): no guest can escape its spawning host's excluded
+# capabilities, while every unexcluded host channel is dynamically probed inside
+# bracketed sandboxes, identified via Yoneda bisimulation, healed on -
+# refutations, and ▸-sealed into live ∘ adapters. Fourth, every physical machine
+# port (syscalls, storage, accelerators, network, and external clocks relative to
+# ▸) is a linear polarized Chu morphism obeying contravariant pairing
+# <f(p), r> = <p, b(r)> and linear handle conservation across both + responses
+# and - traps so no acquired resource can leak undischarged.
 
 use "verified_model/FTN.n"
 
+space CAP_Hamilton_Reduction(stage 10) {
+  reflect hq_norm from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
+  var a : HQ
+  var b : HQ
+  var c : HQ
+  claim word_append : ((a * b) * c) == (a * (b * c))
+  claim distribute_left : ((a + b) * c) == ((a * c) + (b * c))
+  claim distribute_right : (a * (b + c)) == ((a * b) + (a * c))
+  claim additive_identity : (a + quat(0, 0, 0, 0)) == a
+  claim multiplicative_identity : (a * quat(1, 0, 0, 0)) == a
+  probe_tear swapping_hamilton_factors : (a * b) == (b * a)
+}
+
 theory Modified_CAP_Theorem(stage 11) {
-  reflect ref_4pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_closure from FTN_V2_Four_Pillars.all_universe_closure
-  reflect ref_vertical from FTN_V2_Four_Pillars.VerticalFrontier_witness
-  reflect ref_pi01 from FTN_V2_Four_Pillars.pi01_collapse
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
+  reflect ref_word_append from CAP_Hamilton_Reduction.word_append
+  reflect ref_distribute_left from CAP_Hamilton_Reduction.distribute_left
+  reflect ref_distribute_right from CAP_Hamilton_Reduction.distribute_right
+  reflect ref_additive_identity from CAP_Hamilton_Reduction.additive_identity
+  reflect ref_multiplicative_identity from CAP_Hamilton_Reduction.multiplicative_identity
   reflect ref_v2_thm from FTN_V2_Synthesis.ftn_v2_theorem
+  def EqSym : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(A, y, x) = lam(A) => lam(x) => lam(y) => lam(hxy) => eq_ind(A, x, lam(w) => lam(_) => Eq(A, w, x), refl, y, hxy)
+  def EqTrans : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(z : A) => Pi(_ : Eq(A, x, y)) => Pi(_ : Eq(A, y, z)) => Eq(A, x, z) = lam(A) => lam(x) => lam(y) => lam(z) => lam(hxy) => lam(hyz) => eq_ind(A, y, lam(w) => lam(_) => Eq(A, x, w), hxy, z, hyz)
+  def EqCong : Pi(A : U(0)) => Pi(B : U(0)) => Pi(f : Pi(_ : A) => B) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(B, f(x), f(y)) = lam(A) => lam(B) => lam(f) => lam(x) => lam(y) => lam(hxy) => eq_ind(A, x, lam(w) => lam(_) => Eq(B, f(x), f(w)), refl, y, hxy)
+  def inl_inj : Pi(A : U(0)) => Pi(B : U(0)) => Pi(a1 : A) => Pi(a2 : A) => Pi(_ : Eq(Sum(A, B), inl(a1), inl(a2))) => Eq(A, a1, a2) = lam(A) => lam(B) => lam(a1) => lam(a2) => lam(h) => EqCong(Sum(A, B), A, lam(s) => sum_ind(lam(_) => A, s, lam(x) => x, lam(_) => a1), inl(a1), inl(a2), h)
+  def inl_ne_inr : Pi(A : U(0)) => Pi(B : U(0)) => Pi(a : A) => Pi(b : B) => Pi(_ : Eq(Sum(A, B), inl(a), inr(b))) => Empty = lam(A) => lam(B) => lam(a) => lam(b) => lam(h) => zero_ne_succ(zero, EqCong(Sum(A, B), Nat, lam(s) => sum_ind(lam(_) => Nat, s, lam(_) => zero, lam(_) => succ(zero)), inl(a), inr(b), h))
+  def pow_nat : Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(b) => lam(n) => nat_ind(lam(_) => Nat, n, succ(zero), lam(_) => lam(acc) => mul(b, acc))
   def NAlg.{u} : U(max(1, u+1)) = Polar.{u}
   def NPos.{u} : Pi(_ : NAlg.{u}) => U(u) = lam(X) => fst(X)
   def NNeg.{u} : Pi(_ : NAlg.{u}) => U(u) = lam(X) => fst(snd(X))
   def NClash.{u} : Pi(X : NAlg.{u}) => Pi(_ : NPos.{u}(X)) => Pi(_ : NNeg.{u}(X)) => Empty = lam(X) => snd(snd(X))
   def ChuDual.{u} : Pi(_ : NAlg.{u}) => NAlg.{u} = lam(X) => dpair(NNeg.{u}(X), dpair(NPos.{u}(X), lam(r) => lam(p) => NClash.{u}(X, p, r)))
   def ChuTensor.{u} : Pi(_ : NAlg.{u}) => Pi(_ : NAlg.{u}) => NAlg.{u} = lam(X) => lam(Y) => dpair(Sig(_ : NPos.{u}(X)) => NPos.{u}(Y), dpair(Sum(NNeg.{u}(X), NNeg.{u}(Y)), lam(p) => lam(r) => sum_ind(lam(_) => Empty, r, lam(rX) => NClash.{u}(X, fst(p), rX), lam(rY) => NClash.{u}(Y, snd(p), rY))))
-  def ChuPlus.{u} : Pi(_ : NAlg.{u}) => Pi(_ : NAlg.{u}) => NAlg.{u} = lam(X) => lam(Y) => ChuDual.{u}(ChuTensor.{u}(ChuDual.{u}(X), ChuDual.{u}(Y)))
   theorem NId.{u} : Pi(X : NAlg.{u}) => Morphism.{u}(X, X) = lam(X) => dpair(lam(p) => p, dpair(lam(r) => r, lam(p) => lam(r) => refl))
   theorem NComp.{u} : Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(Z : NAlg.{u}) => Pi(_ : Morphism.{u}(X, Y)) => Pi(_ : Morphism.{u}(Y, Z)) => Morphism.{u}(X, Z) = lam(X) => lam(Y) => lam(Z) => lam(m1) => lam(m2) => (let f1 = fst(m1) in (let b1 = fst(snd(m1)) in (let c1 = snd(snd(m1)) in (let f2 = fst(m2) in (let b2 = fst(snd(m2)) in (let c2 = snd(snd(m2)) in dpair(lam(p) => f2(f1(p)), dpair(lam(s) => b1(b2(s)), lam(p) => lam(s) => eq_ind(Empty, NClash.{u}(Y, f1(p), b2(s)), lam(e) => lam(_) => Eq(Empty, NClash.{u}(Z, f2(f1(p)), s), e), c2(f1(p), s), NClash.{u}(X, p, b1(b2(s))), c1(p, b2(s)))))))))))
   theorem NDual.{u} : Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(_ : Morphism.{u}(X, Y)) => Morphism.{u}(ChuDual.{u}(Y), ChuDual.{u}(X)) = lam(X) => lam(Y) => lam(m) => (let f = fst(m) in (let b = fst(snd(m)) in (let compat = snd(snd(m)) in dpair(b, dpair(f, lam(r) => lam(p) => eq_ind(Empty, NClash.{u}(Y, f(p), r), lam(e) => lam(_) => Eq(Empty, e, NClash.{u}(Y, f(p), r)), refl, NClash.{u}(X, p, b(r)), compat(p, r)))))))
@@ -59,93 +79,45 @@ theory Modified_CAP_Theorem(stage 11) {
   theorem NLiftMap.{u} : Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(_ : Morphism.{u}(X, Y)) => Morphism.{max(1, u+1)}(Lift.{u}(X), Lift.{u}(Y)) = lam(X) => lam(Y) => lam(m) => (let f = fst(m) in (let b = fst(snd(m)) in (let compat = snd(snd(m)) in dpair(lam(p) => dpair(NPos.{u}(Y), f(snd(p))), dpair(lam(r) => dpair(NPos.{u}(X), b(snd(r))), lam(p) => lam(r) => compat(snd(p), snd(r)))))))
   theorem NLiftTensor.{u} : Pi(A : NAlg.{u}) => Pi(B : NAlg.{u}) => Morphism.{max(1, u+1)}(ChuTensor.{max(1, u+1)}(Lift.{u}(A), Lift.{u}(B)), Lift.{u}(ChuTensor.{u}(A, B))) = lam(A) => lam(B) => dpair(lam(p) => dpair(Sig(_ : NPos.{u}(A)) => NPos.{u}(B), dpair(snd(fst(p)), snd(snd(p)))), dpair(lam(r) => sum_ind(lam(_) => Sum(NNeg.{max(1, u+1)}(Lift.{u}(A)), NNeg.{max(1, u+1)}(Lift.{u}(B))), snd(r), lam(rA) => inl(dpair(NPos.{u}(A), rA)), lam(rB) => inr(dpair(NPos.{u}(B), rB))), lam(p) => lam(r) => sum_ind(lam(r0) => Eq(Empty, NClash.{u}(ChuTensor.{u}(A, B), dpair(snd(fst(p)), snd(snd(p))), r0), NClash.{max(1, u+1)}(ChuTensor.{max(1, u+1)}(Lift.{u}(A), Lift.{u}(B)), p, sum_ind(lam(_) => Sum(NNeg.{max(1, u+1)}(Lift.{u}(A)), NNeg.{max(1, u+1)}(Lift.{u}(B))), r0, lam(rA) => inl(dpair(NPos.{u}(A), rA)), lam(rB) => inr(dpair(NPos.{u}(B), rB))))), snd(r), lam(rA) => refl, lam(rB) => refl)))
   def CapPure.{u} : NAlg.{u} = Truth.{u}
-  def CapPresent.{u} : NAlg.{u} = Truth.{u}
   def CapAbsent.{u} : NAlg.{u} = ZeroObj.{u}
-  def CapBundle.{u} : Pi(_ : NAlg.{u}) => Pi(_ : NAlg.{u}) => Pi(_ : NAlg.{u}) => Pi(_ : NAlg.{u}) => Pi(_ : NAlg.{u}) => Pi(_ : NAlg.{u}) => NAlg.{u} = lam(CapGPU) => lam(CapHTTP) => lam(CapCPU) => lam(CapNitro) => lam(CapEL1) => lam(CapOrchestrate) => ChuTensor.{u}(CapGPU, ChuTensor.{u}(CapHTTP, ChuTensor.{u}(CapCPU, ChuTensor.{u}(CapNitro, ChuTensor.{u}(CapEL1, CapOrchestrate)))))
   theorem cap_weaken_pure.{u} : Pi(C : NAlg.{u}) => Morphism.{u}(C, CapPure.{u}) = lam(C) => dpair(lam(_) => tt, dpair(lam(e) => empty_elim(e), lam(_) => lam(e) => empty_elim(e)))
   theorem absent_cap_unforgeable.{u} : Not.{u}(Morphism.{u}(CapPure.{u}, CapAbsent.{u})) = fst(all_universe_closure.{u})
   theorem absent_cap_left_tensor_unforgeable.{u} : Pi(B : NAlg.{u}) => Not.{u}(Morphism.{u}(CapPure.{u}, ChuTensor.{u}(CapAbsent.{u}, B))) = lam(B) => lam(m) => fst((fst(m))(tt))
-  theorem absent_cap_right_tensor_unforgeable.{u} : Pi(A : NAlg.{u}) => Not.{u}(Morphism.{u}(CapPure.{u}, ChuTensor.{u}(A, CapAbsent.{u}))) = lam(A) => lam(m) => snd((fst(m))(tt))
-  theorem missing_gpu_cap_unforgeable.{u} : Pi(CapHTTP : NAlg.{u}) => Pi(CapCPU : NAlg.{u}) => Pi(CapNitro : NAlg.{u}) => Pi(CapEL1 : NAlg.{u}) => Pi(CapOrch : NAlg.{u}) => Not.{u}(Morphism.{u}(CapPure.{u}, CapBundle.{u}(CapAbsent.{u}, CapHTTP, CapCPU, CapNitro, CapEL1, CapOrch))) = lam(CapHTTP) => lam(CapCPU) => lam(CapNitro) => lam(CapEL1) => lam(CapOrch) => lam(m) => fst((fst(m))(tt))
-  theorem missing_http_cap_unforgeable.{u} : Pi(CapGPU : NAlg.{u}) => Pi(CapCPU : NAlg.{u}) => Pi(CapNitro : NAlg.{u}) => Pi(CapEL1 : NAlg.{u}) => Pi(CapOrch : NAlg.{u}) => Not.{u}(Morphism.{u}(CapPure.{u}, CapBundle.{u}(CapGPU, CapAbsent.{u}, CapCPU, CapNitro, CapEL1, CapOrch))) = lam(CapGPU) => lam(CapCPU) => lam(CapNitro) => lam(CapEL1) => lam(CapOrch) => lam(m) => fst(snd((fst(m))(tt)))
-  theorem missing_cpu_cap_unforgeable.{u} : Pi(CapGPU : NAlg.{u}) => Pi(CapHTTP : NAlg.{u}) => Pi(CapNitro : NAlg.{u}) => Pi(CapEL1 : NAlg.{u}) => Pi(CapOrch : NAlg.{u}) => Not.{u}(Morphism.{u}(CapPure.{u}, CapBundle.{u}(CapGPU, CapHTTP, CapAbsent.{u}, CapNitro, CapEL1, CapOrch))) = lam(CapGPU) => lam(CapHTTP) => lam(CapNitro) => lam(CapEL1) => lam(CapOrch) => lam(m) => fst(snd(snd((fst(m))(tt))))
-  theorem missing_nitro_cap_unforgeable.{u} : Pi(CapGPU : NAlg.{u}) => Pi(CapHTTP : NAlg.{u}) => Pi(CapCPU : NAlg.{u}) => Pi(CapEL1 : NAlg.{u}) => Pi(CapOrch : NAlg.{u}) => Not.{u}(Morphism.{u}(CapPure.{u}, CapBundle.{u}(CapGPU, CapHTTP, CapCPU, CapAbsent.{u}, CapEL1, CapOrch))) = lam(CapGPU) => lam(CapHTTP) => lam(CapCPU) => lam(CapEL1) => lam(CapOrch) => lam(m) => fst(snd(snd(snd((fst(m))(tt)))))
-  theorem missing_el1_cap_unforgeable.{u} : Pi(CapGPU : NAlg.{u}) => Pi(CapHTTP : NAlg.{u}) => Pi(CapCPU : NAlg.{u}) => Pi(CapNitro : NAlg.{u}) => Pi(CapOrch : NAlg.{u}) => Not.{u}(Morphism.{u}(CapPure.{u}, CapBundle.{u}(CapGPU, CapHTTP, CapCPU, CapNitro, CapAbsent.{u}, CapOrch))) = lam(CapGPU) => lam(CapHTTP) => lam(CapCPU) => lam(CapNitro) => lam(CapOrch) => lam(m) => fst(snd(snd(snd(snd((fst(m))(tt))))))
-  theorem missing_orch_cap_unforgeable.{u} : Pi(CapGPU : NAlg.{u}) => Pi(CapHTTP : NAlg.{u}) => Pi(CapCPU : NAlg.{u}) => Pi(CapNitro : NAlg.{u}) => Pi(CapEL1 : NAlg.{u}) => Not.{u}(Morphism.{u}(CapPure.{u}, CapBundle.{u}(CapGPU, CapHTTP, CapCPU, CapNitro, CapEL1, CapAbsent.{u}))) = lam(CapGPU) => lam(CapHTTP) => lam(CapCPU) => lam(CapNitro) => lam(CapEL1) => lam(m) => snd(snd(snd(snd(snd((fst(m))(tt))))))
   def ChuIO.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => U(u) = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => Sig(exec : Pi(_ : Req) => Pi(_ : ResOk) => Pi(_ : InvOk) => Resp) => Sig(res : ResOk) => Sig(inv : InvOk) => Sig(clash : Pi(_ : Resp) => Pi(_ : Fault) => Empty) => Pi(_ : Req) => Pi(_ : Fault) => Empty
   def chu_io_exec.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(_ : ChuIO.{u}(Req, Resp, Fault, ResOk, InvOk)) => Pi(_ : Req) => Pi(_ : ResOk) => Pi(_ : InvOk) => Resp = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => lam(io) => fst(io)
   def chu_io_res.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(_ : ChuIO.{u}(Req, Resp, Fault, ResOk, InvOk)) => ResOk = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => lam(io) => fst(snd(io))
   def chu_io_inv.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(_ : ChuIO.{u}(Req, Resp, Fault, ResOk, InvOk)) => InvOk = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => lam(io) => fst(snd(snd(io)))
   def chu_io_clash.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(_ : ChuIO.{u}(Req, Resp, Fault, ResOk, InvOk)) => Pi(_ : Resp) => Pi(_ : Fault) => Empty = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => lam(io) => fst(snd(snd(snd(io))))
-  def chu_io_pull_fault.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(_ : ChuIO.{u}(Req, Resp, Fault, ResOk, InvOk)) => Pi(_ : Req) => Pi(_ : Fault) => Empty = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => lam(io) => snd(snd(snd(snd(io))))
   def chu_io_run.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(_ : ChuIO.{u}(Req, Resp, Fault, ResOk, InvOk)) => Pi(_ : Req) => Resp = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => lam(io) => lam(req) => chu_io_exec.{u}(Req, Resp, Fault, ResOk, InvOk, io, req, chu_io_res.{u}(Req, Resp, Fault, ResOk, InvOk, io), chu_io_inv.{u}(Req, Resp, Fault, ResOk, InvOk, io))
   def ChuIO_OutObj.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(_ : ChuIO.{u}(Req, Resp, Fault, ResOk, InvOk)) => NAlg.{u} = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => lam(io) => dpair(Sig(_ : Resp) => Sig(_ : ResOk) => InvOk, dpair(Fault, lam(w) => lam(f) => chu_io_clash.{u}(Req, Resp, Fault, ResOk, InvOk, io, fst(w), f)))
   theorem chu_io_mutual_exclusion.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(io : ChuIO.{u}(Req, Resp, Fault, ResOk, InvOk)) => Pi(req : Req) => Pi(fault : Fault) => Empty = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => lam(io) => lam(req) => lam(fault) => chu_io_clash.{u}(Req, Resp, Fault, ResOk, InvOk, io, chu_io_run.{u}(Req, Resp, Fault, ResOk, InvOk, io, req), fault)
   def CapChuIO.{u} : Pi(Cap : NAlg.{u}) => Pi(InObj : NAlg.{u}) => Pi(OutObj : NAlg.{u}) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => U(u) = lam(Cap) => lam(InObj) => lam(OutObj) => lam(ResOk) => lam(InvOk) => Sig(morph : Morphism.{u}(ChuTensor.{u}(Cap, InObj), OutObj)) => Sig(_ : ResOk) => InvOk
-  theorem chu_io_to_cap.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(io : ChuIO.{u}(Req, Resp, Fault, ResOk, InvOk)) => CapChuIO.{u}(CapPure.{u}, dpair(Req, dpair(Fault, lam(req) => lam(f) => chu_io_clash.{u}(Req, Resp, Fault, ResOk, InvOk, io, chu_io_run.{u}(Req, Resp, Fault, ResOk, InvOk, io, req), f))), ChuIO_OutObj.{u}(Req, Resp, Fault, ResOk, InvOk, io), ResOk, InvOk) = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => lam(io) => dpair(dpair(lam(p) => dpair(chu_io_run.{u}(Req, Resp, Fault, ResOk, InvOk, io, snd(p)), dpair(chu_io_res.{u}(Req, Resp, Fault, ResOk, InvOk, io), chu_io_inv.{u}(Req, Resp, Fault, ResOk, InvOk, io))), dpair(lam(f) => inr(f), lam(p) => lam(f) => refl)), dpair(chu_io_res.{u}(Req, Resp, Fault, ResOk, InvOk, io), chu_io_inv.{u}(Req, Resp, Fault, ResOk, InvOk, io)))
-  theorem chu_io_pure.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(_ : Pi(_ : Req) => Resp) => ChuIO.{u}(Req, Resp, Empty, Unit, Unit) = lam(Req) => lam(Resp) => lam(f) => dpair(lam(req) => lam(_) => lam(_) => f(req), dpair(tt, dpair(tt, dpair(lam(_) => lam(e) => e, lam(_) => lam(e) => e))))
   theorem io_pure.{u} : Pi(InObj : NAlg.{u}) => Pi(OutObj : NAlg.{u}) => Pi(_ : Morphism.{u}(InObj, OutObj)) => CapChuIO.{u}(CapPure.{u}, InObj, OutObj, Unit, Unit) = lam(InObj) => lam(OutObj) => lam(m) => (let f = fst(m) in (let b = fst(snd(m)) in (let compat = snd(snd(m)) in dpair(dpair(lam(p) => f(snd(p)), dpair(lam(r) => inr(b(r)), lam(p) => lam(r) => compat(snd(p), r))), dpair(tt, tt)))))
   theorem io_comp.{u} : Pi(Cap1 : NAlg.{u}) => Pi(Cap2 : NAlg.{u}) => Pi(A : NAlg.{u}) => Pi(B : NAlg.{u}) => Pi(C : NAlg.{u}) => Pi(Res1 : U(u)) => Pi(Res2 : U(u)) => Pi(Inv1 : U(u)) => Pi(Inv2 : U(u)) => Pi(_ : CapChuIO.{u}(Cap1, A, B, Res1, Inv1)) => Pi(_ : CapChuIO.{u}(Cap2, B, C, Res2, Inv2)) => CapChuIO.{u}(ChuTensor.{u}(Cap1, Cap2), A, C, Sig(_ : Res1) => Res2, Sig(_ : Inv1) => Inv2) = lam(Cap1) => lam(Cap2) => lam(A) => lam(B) => lam(C) => lam(Res1) => lam(Res2) => lam(Inv1) => lam(Inv2) => lam(io1) => lam(io2) => (let m1 = fst(io1) in (let f1 = fst(m1) in (let b1 = fst(snd(m1)) in (let c1 = snd(snd(m1)) in (let m2 = fst(io2) in (let f2 = fst(m2) in (let b2 = fst(snd(m2)) in (let c2 = snd(snd(m2)) in (let res1 = fst(snd(io1)) in (let inv1 = snd(snd(io1)) in (let res2 = fst(snd(io2)) in (let inv2 = snd(snd(io2)) in (let b_pull : Pi(_ : NNeg.{u}(C)) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), NNeg.{u}(A)) = lam(rC) => sum_ind(lam(_) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), NNeg.{u}(A)), b2(rC), lam(rCap2) => inl(inr(rCap2)), lam(rB) => sum_ind(lam(_) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), NNeg.{u}(A)), b1(rB), lam(rCap1) => inl(inl(rCap1)), lam(rA) => inr(rA))) in dpair(dpair(lam(p) => f2(dpair(snd(fst(p)), f1(dpair(fst(fst(p)), snd(p))))), dpair(b_pull, lam(p) => lam(rC) => (let cap1 = fst(fst(p)) in (let cap2 = snd(fst(p)) in (let a = snd(p) in (let bval = f1(dpair(cap1, a)) in eq_ind(Empty, NClash.{u}(ChuTensor.{u}(Cap2, B), dpair(cap2, bval), b2(rC)), lam(e) => lam(_) => Eq(Empty, NClash.{u}(C, f2(dpair(cap2, bval)), rC), e), c2(dpair(cap2, bval), rC), NClash.{u}(ChuTensor.{u}(ChuTensor.{u}(Cap1, Cap2), A), p, b_pull(rC)), sum_ind(lam(s2) => Eq(Empty, NClash.{u}(ChuTensor.{u}(Cap2, B), dpair(cap2, bval), s2), NClash.{u}(ChuTensor.{u}(ChuTensor.{u}(Cap1, Cap2), A), p, sum_ind(lam(_) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), NNeg.{u}(A)), s2, lam(rCap2) => inl(inr(rCap2)), lam(rB) => sum_ind(lam(_) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), NNeg.{u}(A)), b1(rB), lam(rCap1) => inl(inl(rCap1)), lam(rA) => inr(rA))))), b2(rC), lam(rCap2) => refl, lam(rB) => eq_ind(Empty, NClash.{u}(ChuTensor.{u}(Cap1, A), dpair(cap1, a), b1(rB)), lam(e) => lam(_) => Eq(Empty, NClash.{u}(B, bval, rB), e), c1(dpair(cap1, a), rB), NClash.{u}(ChuTensor.{u}(ChuTensor.{u}(Cap1, Cap2), A), p, sum_ind(lam(_) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), NNeg.{u}(A)), b1(rB), lam(rCap1) => inl(inl(rCap1)), lam(rA) => inr(rA))), sum_ind(lam(s1) => Eq(Empty, NClash.{u}(ChuTensor.{u}(Cap1, A), dpair(cap1, a), s1), NClash.{u}(ChuTensor.{u}(ChuTensor.{u}(Cap1, Cap2), A), p, sum_ind(lam(_) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), NNeg.{u}(A)), s1, lam(rCap1) => inl(inl(rCap1)), lam(rA) => inr(rA)))), b1(rB), lam(rCap1) => refl, lam(rA) => refl)))))))))), dpair(dpair(res1, res2), dpair(inv1, inv2))))))))))))))))
-  theorem io_bind.{u} : Pi(A : U(u)) => Pi(B : U(u)) => Pi(C : U(u)) => Pi(F1 : U(u)) => Pi(F2 : U(u)) => Pi(Res1 : U(u)) => Pi(Res2 : U(u)) => Pi(Inv1 : U(u)) => Pi(Inv2 : U(u)) => Pi(_ : ChuIO.{u}(A, B, F1, Res1, Inv1)) => Pi(_ : ChuIO.{u}(B, C, F2, Res2, Inv2)) => ChuIO.{u}(A, Sig(_ : B) => C, Sum(F1, F2), Sig(_ : Res1) => Res2, Sig(_ : Inv1) => Inv2) = lam(A) => lam(B) => lam(C) => lam(F1) => lam(F2) => lam(Res1) => lam(Res2) => lam(Inv1) => lam(Inv2) => lam(io1) => lam(io2) => (let e1 = fst(io1) in (let r1 = fst(snd(io1)) in (let i1 = fst(snd(snd(io1))) in (let cl1 = fst(snd(snd(snd(io1)))) in (let e2 = fst(io2) in (let r2 = fst(snd(io2)) in (let i2 = fst(snd(snd(io2))) in (let cl2 = fst(snd(snd(snd(io2)))) in dpair(lam(a) => lam(res) => lam(inv) => (let b = e1(a, fst(res), fst(inv)) in dpair(b, e2(b, snd(res), snd(inv)))), dpair(dpair(r1, r2), dpair(dpair(i1, i2), dpair(lam(bc) => lam(sf) => sum_ind(lam(_) => Empty, sf, lam(f1) => cl1(fst(bc), f1), lam(f2) => cl2(snd(bc), f2)), lam(a) => lam(sf) => (let b = e1(a, r1, i1) in sum_ind(lam(_) => Empty, sf, lam(f1) => cl1(b, f1), lam(f2) => cl2(e2(b, r2, i2), f2)))))))))))))))
   theorem io_tensor.{u} : Pi(Cap1 : NAlg.{u}) => Pi(Cap2 : NAlg.{u}) => Pi(A1 : NAlg.{u}) => Pi(B1 : NAlg.{u}) => Pi(A2 : NAlg.{u}) => Pi(B2 : NAlg.{u}) => Pi(Res1 : U(u)) => Pi(Res2 : U(u)) => Pi(Inv1 : U(u)) => Pi(Inv2 : U(u)) => Pi(_ : CapChuIO.{u}(Cap1, A1, B1, Res1, Inv1)) => Pi(_ : CapChuIO.{u}(Cap2, A2, B2, Res2, Inv2)) => CapChuIO.{u}(ChuTensor.{u}(Cap1, Cap2), ChuTensor.{u}(A1, A2), ChuTensor.{u}(B1, B2), Sig(_ : Res1) => Res2, Sig(_ : Inv1) => Inv2) = lam(Cap1) => lam(Cap2) => lam(A1) => lam(B1) => lam(A2) => lam(B2) => lam(Res1) => lam(Res2) => lam(Inv1) => lam(Inv2) => lam(io1) => lam(io2) => (let m1 = fst(io1) in (let f1 = fst(m1) in (let b1 = fst(snd(m1)) in (let c1 = snd(snd(m1)) in (let m2 = fst(io2) in (let f2 = fst(m2) in (let b2 = fst(snd(m2)) in (let c2 = snd(snd(m2)) in (let res1 = fst(snd(io1)) in (let inv1 = snd(snd(io1)) in (let res2 = fst(snd(io2)) in (let inv2 = snd(snd(io2)) in (let b_par : Pi(_ : Sum(NNeg.{u}(B1), NNeg.{u}(B2))) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), Sum(NNeg.{u}(A1), NNeg.{u}(A2))) = lam(rB) => sum_ind(lam(_) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), Sum(NNeg.{u}(A1), NNeg.{u}(A2))), rB, lam(rB1) => sum_ind(lam(_) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), Sum(NNeg.{u}(A1), NNeg.{u}(A2))), b1(rB1), lam(rC1) => inl(inl(rC1)), lam(rA1) => inr(inl(rA1))), lam(rB2) => sum_ind(lam(_) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), Sum(NNeg.{u}(A1), NNeg.{u}(A2))), b2(rB2), lam(rC2) => inl(inr(rC2)), lam(rA2) => inr(inr(rA2)))) in dpair(dpair(lam(p) => dpair(f1(dpair(fst(fst(p)), fst(snd(p)))), f2(dpair(snd(fst(p)), snd(snd(p))))), dpair(b_par, lam(p) => lam(rB) => (let cap1 = fst(fst(p)) in (let cap2 = snd(fst(p)) in (let a1 = fst(snd(p)) in (let a2 = snd(snd(p)) in sum_ind(lam(r0) => Eq(Empty, NClash.{u}(ChuTensor.{u}(B1, B2), dpair(f1(dpair(cap1, a1)), f2(dpair(cap2, a2))), r0), NClash.{u}(ChuTensor.{u}(ChuTensor.{u}(Cap1, Cap2), ChuTensor.{u}(A1, A2)), p, b_par(r0))), rB, lam(rB1) => eq_ind(Empty, NClash.{u}(ChuTensor.{u}(Cap1, A1), dpair(cap1, a1), b1(rB1)), lam(e) => lam(_) => Eq(Empty, NClash.{u}(B1, f1(dpair(cap1, a1)), rB1), e), c1(dpair(cap1, a1), rB1), NClash.{u}(ChuTensor.{u}(ChuTensor.{u}(Cap1, Cap2), ChuTensor.{u}(A1, A2)), p, b_par(inl(rB1))), sum_ind(lam(s1) => Eq(Empty, NClash.{u}(ChuTensor.{u}(Cap1, A1), dpair(cap1, a1), s1), NClash.{u}(ChuTensor.{u}(ChuTensor.{u}(Cap1, Cap2), ChuTensor.{u}(A1, A2)), p, sum_ind(lam(_) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), Sum(NNeg.{u}(A1), NNeg.{u}(A2))), s1, lam(rC1) => inl(inl(rC1)), lam(rA1) => inr(inl(rA1))))), b1(rB1), lam(rC1) => refl, lam(rA1) => refl)), lam(rB2) => eq_ind(Empty, NClash.{u}(ChuTensor.{u}(Cap2, A2), dpair(cap2, a2), b2(rB2)), lam(e) => lam(_) => Eq(Empty, NClash.{u}(B2, f2(dpair(cap2, a2)), rB2), e), c2(dpair(cap2, a2), rB2), NClash.{u}(ChuTensor.{u}(ChuTensor.{u}(Cap1, Cap2), ChuTensor.{u}(A1, A2)), p, b_par(inr(rB2))), sum_ind(lam(s2) => Eq(Empty, NClash.{u}(ChuTensor.{u}(Cap2, A2), dpair(cap2, a2), s2), NClash.{u}(ChuTensor.{u}(ChuTensor.{u}(Cap1, Cap2), ChuTensor.{u}(A1, A2)), p, sum_ind(lam(_) => Sum(Sum(NNeg.{u}(Cap1), NNeg.{u}(Cap2)), Sum(NNeg.{u}(A1), NNeg.{u}(A2))), s2, lam(rC2) => inl(inr(rC2)), lam(rA2) => inr(inr(rA2))))), b2(rB2), lam(rC2) => refl, lam(rA2) => refl))))))))), dpair(dpair(res1, res2), dpair(inv1, inv2))))))))))))))))
-  theorem chu_io_tensor.{u} : Pi(A1 : U(u)) => Pi(B1 : U(u)) => Pi(F1 : U(u)) => Pi(Res1 : U(u)) => Pi(Inv1 : U(u)) => Pi(A2 : U(u)) => Pi(B2 : U(u)) => Pi(F2 : U(u)) => Pi(Res2 : U(u)) => Pi(Inv2 : U(u)) => Pi(_ : ChuIO.{u}(A1, B1, F1, Res1, Inv1)) => Pi(_ : ChuIO.{u}(A2, B2, F2, Res2, Inv2)) => ChuIO.{u}(Sig(_ : A1) => A2, Sig(_ : B1) => B2, Sum(F1, F2), Sig(_ : Res1) => Res2, Sig(_ : Inv1) => Inv2) = lam(A1) => lam(B1) => lam(F1) => lam(Res1) => lam(Inv1) => lam(A2) => lam(B2) => lam(F2) => lam(Res2) => lam(Inv2) => lam(io1) => lam(io2) => (let e1 = fst(io1) in (let r1 = fst(snd(io1)) in (let i1 = fst(snd(snd(io1))) in (let cl1 = fst(snd(snd(snd(io1)))) in (let e2 = fst(io2) in (let r2 = fst(snd(io2)) in (let i2 = fst(snd(snd(io2))) in (let cl2 = fst(snd(snd(snd(io2)))) in dpair(lam(a12) => lam(res) => lam(inv) => dpair(e1(fst(a12), fst(res), fst(inv)), e2(snd(a12), snd(res), snd(inv))), dpair(dpair(r1, r2), dpair(dpair(i1, i2), dpair(lam(b12) => lam(sf) => sum_ind(lam(_) => Empty, sf, lam(f1) => cl1(fst(b12), f1), lam(f2) => cl2(snd(b12), f2)), lam(a12) => lam(sf) => sum_ind(lam(_) => Empty, sf, lam(f1) => cl1(e1(fst(a12), r1, i1), f1), lam(f2) => cl2(e2(snd(a12), r2, i2), f2))))))))))))))
   def BracketOutcome.{u} : Pi(_ : U(u)) => Pi(_ : U(u)) => Pi(_ : U(u)) => U(u) = lam(Resp) => lam(Fault) => lam(Released) => Sig(_ : Sum(Resp, Fault)) => Released
   theorem io_bracket.{u} : Pi(Req : U(u)) => Pi(Handle : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(Released : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(_ : Pi(_ : Req) => Handle) => Pi(_ : Pi(_ : Handle) => Sum(Resp, Fault)) => Pi(_ : Pi(_ : Handle) => Released) => Pi(_ : ResOk) => Pi(_ : InvOk) => ChuIO.{u}(Req, BracketOutcome.{u}(Resp, Fault, Released), Empty, ResOk, InvOk) = lam(Req) => lam(Handle) => lam(Resp) => lam(Fault) => lam(Released) => lam(ResOk) => lam(InvOk) => lam(acquire) => lam(use_fn) => lam(release) => lam(res) => lam(inv) => dpair(lam(req) => lam(_) => lam(_) => (let h = acquire(req) in dpair(use_fn(h), release(h))), dpair(res, dpair(inv, dpair(lam(_) => lam(e) => e, lam(_) => lam(e) => e))))
   theorem io_bracket_totality.{u} : Pi(Req : U(u)) => Pi(Handle : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(Released : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(acquire : Pi(_ : Req) => Handle) => Pi(use_fn : Pi(_ : Handle) => Sum(Resp, Fault)) => Pi(release : Pi(_ : Handle) => Released) => Pi(res : ResOk) => Pi(inv : InvOk) => Pi(req : Req) => Released = lam(Req) => lam(Handle) => lam(Resp) => lam(Fault) => lam(Released) => lam(ResOk) => lam(InvOk) => lam(acquire) => lam(use_fn) => lam(release) => lam(res) => lam(inv) => lam(req) => snd(chu_io_run.{u}(Req, BracketOutcome.{u}(Resp, Fault, Released), Empty, ResOk, InvOk, io_bracket.{u}(Req, Handle, Resp, Fault, Released, ResOk, InvOk, acquire, use_fn, release, res, inv), req))
   theorem io_bracket_releases_on_pos.{u} : Pi(Req : U(u)) => Pi(Handle : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(Released : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(acquire : Pi(_ : Req) => Handle) => Pi(use_fn : Pi(_ : Handle) => Sum(Resp, Fault)) => Pi(release : Pi(_ : Handle) => Released) => Pi(res : ResOk) => Pi(inv : InvOk) => Pi(req : Req) => Pi(resp : Resp) => Pi(_ : Eq(Sum(Resp, Fault), use_fn(acquire(req)), inl(resp))) => Eq(Released, io_bracket_totality.{u}(Req, Handle, Resp, Fault, Released, ResOk, InvOk, acquire, use_fn, release, res, inv, req), release(acquire(req))) = lam(Req) => lam(Handle) => lam(Resp) => lam(Fault) => lam(Released) => lam(ResOk) => lam(InvOk) => lam(acquire) => lam(use_fn) => lam(release) => lam(res) => lam(inv) => lam(req) => lam(resp) => lam(_) => refl
   theorem io_bracket_releases_on_neg.{u} : Pi(Req : U(u)) => Pi(Handle : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(Released : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(acquire : Pi(_ : Req) => Handle) => Pi(use_fn : Pi(_ : Handle) => Sum(Resp, Fault)) => Pi(release : Pi(_ : Handle) => Released) => Pi(res : ResOk) => Pi(inv : InvOk) => Pi(req : Req) => Pi(fault : Fault) => Pi(_ : Eq(Sum(Resp, Fault), use_fn(acquire(req)), inr(fault))) => Eq(Released, io_bracket_totality.{u}(Req, Handle, Resp, Fault, Released, ResOk, InvOk, acquire, use_fn, release, res, inv, req), release(acquire(req))) = lam(Req) => lam(Handle) => lam(Resp) => lam(Fault) => lam(Released) => lam(ResOk) => lam(InvOk) => lam(acquire) => lam(use_fn) => lam(release) => lam(res) => lam(inv) => lam(req) => lam(fault) => lam(_) => refl
-  theorem io_lift.{u} : Pi(Cap : NAlg.{u}) => Pi(InObj : NAlg.{u}) => Pi(OutObj : NAlg.{u}) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(_ : CapChuIO.{u}(Cap, InObj, OutObj, ResOk, InvOk)) => CapChuIO.{max(1, u+1)}(Lift.{u}(Cap), Lift.{u}(InObj), Lift.{u}(OutObj), Sig(_ : U(u)) => ResOk, Sig(_ : U(u)) => InvOk) = lam(Cap) => lam(InObj) => lam(OutObj) => lam(ResOk) => lam(InvOk) => lam(io) => dpair(NComp.{max(1, u+1)}(ChuTensor.{max(1, u+1)}(Lift.{u}(Cap), Lift.{u}(InObj)), Lift.{u}(ChuTensor.{u}(Cap, InObj)), Lift.{u}(OutObj), NLiftTensor.{u}(Cap, InObj), NLiftMap.{u}(ChuTensor.{u}(Cap, InObj), OutObj, fst(io))), dpair(dpair(ResOk, fst(snd(io))), dpair(InvOk, snd(snd(io)))))
-  theorem chu_io_lift.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(_ : ChuIO.{u}(Req, Resp, Fault, ResOk, InvOk)) => ChuIO.{max(1, u+1)}(Sig(_ : U(u)) => Req, Sig(_ : U(u)) => Resp, Sig(_ : U(u)) => Fault, Sig(_ : U(u)) => ResOk, Sig(_ : U(u)) => InvOk) = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => lam(io) => dpair(lam(req) => lam(res) => lam(inv) => dpair(Resp, chu_io_exec.{u}(Req, Resp, Fault, ResOk, InvOk, io, snd(req), snd(res), snd(inv))), dpair(dpair(ResOk, chu_io_res.{u}(Req, Resp, Fault, ResOk, InvOk, io)), dpair(dpair(InvOk, chu_io_inv.{u}(Req, Resp, Fault, ResOk, InvOk, io)), dpair(lam(resp) => lam(fault) => chu_io_clash.{u}(Req, Resp, Fault, ResOk, InvOk, io, snd(resp), snd(fault)), lam(req) => lam(fault) => chu_io_pull_fault.{u}(Req, Resp, Fault, ResOk, InvOk, io, snd(req), snd(fault))))))
   theorem io_stage_strict_order : Pi(s : Nat) => Pi(_ : LT(s, s)) => Empty = strict_stage_irreflexive
   theorem untracked_io_uninhabitable.{u} : Not.{u}(CapChuIO.{u}(CapPure.{u}, Truth.{u}, ZeroObj.{u}, Unit, Unit)) = lam(io) => (fst(fst(io)))(dpair(tt, tt))
-  theorem missing_resource_bound_uninhabitable.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(InvOk : U(u)) => Not.{u}(ChuIO.{u}(Req, Resp, Fault, Empty, InvOk)) = lam(Req) => lam(Resp) => lam(Fault) => lam(InvOk) => lam(io) => chu_io_res.{u}(Req, Resp, Fault, Empty, InvOk, io)
-  theorem missing_invariant_uninhabitable.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Not.{u}(ChuIO.{u}(Req, Resp, Fault, ResOk, Empty)) = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(io) => chu_io_inv.{u}(Req, Resp, Fault, ResOk, Empty, io)
-  theorem active_fault_refutes_chu_io.{u} : Pi(Req : U(u)) => Pi(Resp : U(u)) => Pi(Fault : U(u)) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(_ : Req) => Pi(_ : Fault) => Not.{u}(ChuIO.{u}(Req, Resp, Fault, ResOk, InvOk)) = lam(Req) => lam(Resp) => lam(Fault) => lam(ResOk) => lam(InvOk) => lam(req) => lam(fault) => lam(io) => chu_io_mutual_exclusion.{u}(Req, Resp, Fault, ResOk, InvOk, io, req, fault)
   theorem unclosed_bracket_uninhabitable.{u} : Not.{max(1, u+1)}(Pi(H : U(u)) => Pi(Rel : U(u)) => Pi(_ : H) => Rel) = lam(bad) => bad(Unit, Empty, tt)
-  def CapEqSym : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(A, y, x) = lam(A) => lam(x) => lam(y) => lam(hxy) => eq_ind(A, x, lam(w) => lam(_) => Eq(A, w, x), refl, y, hxy)
-  def CapEqTrans : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(z : A) => Pi(_ : Eq(A, x, y)) => Pi(_ : Eq(A, y, z)) => Eq(A, x, z) = lam(A) => lam(x) => lam(y) => lam(z) => lam(hxy) => lam(hyz) => eq_ind(A, y, lam(w) => lam(_) => Eq(A, x, w), hxy, z, hyz)
-  def CapEqCong : Pi(A : U(0)) => Pi(B : U(0)) => Pi(f : Pi(_ : A) => B) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(B, f(x), f(y)) = lam(A) => lam(B) => lam(f) => lam(x) => lam(y) => lam(hxy) => eq_ind(A, x, lam(w) => lam(_) => Eq(B, f(x), f(w)), refl, y, hxy)
   def cap_lt_succ_self : Pi(s : Nat) => LT(s, succ(s)) = lam(s) => dpair(zero, refl)
   def cap_lt_to_le : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LT(a, b)) => LE(a, b) = lam(a) => lam(b) => lam(h) => dpair(succ(fst(h)), snd(h))
-  theorem cap_lt_le_trans : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) => Pi(_ : LT(a, b)) => Pi(_ : LE(b, c)) => LT(a, c) = lam(a) => lam(b) => lam(c) => lam(h_lt) => lam(h_le) => (let g = fst(h_lt) in (let e1 = snd(h_lt) in (let k = fst(h_le) in (let e2 = snd(h_le) in (let p1 = CapEqCong(Nat, Nat, lam(t) => succ(t), add(add(k, g), a), add(k, add(g, a)), add_assoc(k, g, a)) in (let p2 = CapEqSym(Nat, add(k, succ(add(g, a))), succ(add(k, add(g, a))), add_succ_r(k, add(g, a))) in (let p3 = CapEqCong(Nat, Nat, lam(t) => add(k, t), succ(add(g, a)), b, e1) in (let p12 = CapEqTrans(Nat, succ(add(add(k, g), a)), succ(add(k, add(g, a))), add(k, succ(add(g, a))), p1, p2) in (let p123 = CapEqTrans(Nat, succ(add(add(k, g), a)), add(k, succ(add(g, a))), add(k, b), p12, p3) in dpair(add(k, g), CapEqTrans(Nat, succ(add(add(k, g), a)), add(k, b), c, p123, e2)))))))))))
+  theorem cap_lt_le_trans : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) => Pi(_ : LT(a, b)) => Pi(_ : LE(b, c)) => LT(a, c) = lam(a) => lam(b) => lam(c) => lam(h_lt) => lam(h_le) => (let g = fst(h_lt) in (let e1 = snd(h_lt) in (let k = fst(h_le) in (let e2 = snd(h_le) in (let p1 = EqCong(Nat, Nat, lam(t) => succ(t), add(add(k, g), a), add(k, add(g, a)), add_assoc(k, g, a)) in (let p2 = EqSym(Nat, add(k, succ(add(g, a))), succ(add(k, add(g, a))), add_succ_r(k, add(g, a))) in (let p3 = EqCong(Nat, Nat, lam(t) => add(k, t), succ(add(g, a)), b, e1) in (let p12 = EqTrans(Nat, succ(add(add(k, g), a)), succ(add(k, add(g, a))), add(k, succ(add(g, a))), p1, p2) in (let p123 = EqTrans(Nat, succ(add(add(k, g), a)), add(k, succ(add(g, a))), add(k, b), p12, p3) in dpair(add(k, g), EqTrans(Nat, succ(add(add(k, g), a)), add(k, b), c, p123, e2)))))))))))
   theorem cap_lt_trans : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) => Pi(_ : LT(a, b)) => Pi(_ : LT(b, c)) => LT(a, c) = lam(a) => lam(b) => lam(c) => lam(hab) => lam(hbc) => cap_lt_le_trans(a, b, c, hab, cap_lt_to_le(b, c, hbc))
   theorem cap_lt_add_right : Pi(m : Nat) => Pi(s : Nat) => Pi(t : Nat) => Pi(_ : LT(s, t)) => LT(s, add(m, t)) = lam(m) => lam(s) => lam(t) => lam(h_st) => nat_ind(lam(j) => LT(s, add(j, t)), m, h_st, lam(j) => lam(ih) => cap_lt_trans(s, add(j, t), succ(add(j, t)), ih, cap_lt_succ_self(add(j, t))))
   def cap_nat_is_zero : Pi(_ : Nat) => Bool = lam(n) => nat_ind(lam(_) => Bool, n, btrue, lam(_) => lam(_) => bfalse)
   def cap_nat_eq_bool : Pi(_ : Nat) => Pi(_ : Nat) => Bool = lam(a) => nat_ind(lam(_) => Pi(_ : Nat) => Bool, a, cap_nat_is_zero, lam(_) => lam(ih) => lam(b) => nat_ind(lam(_) => Bool, b, bfalse, lam(b_prev) => lam(_) => ih(b_prev)))
   theorem cap_nat_eq_bool_refl : Pi(n : Nat) => Eq(Bool, cap_nat_eq_bool(n, n), btrue) = lam(n) => nat_ind(lam(k) => Eq(Bool, cap_nat_eq_bool(k, k), btrue), n, refl, lam(_) => lam(ih) => ih)
-  theorem cap_lt_implies_nat_eq_bfalse : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LT(a, b)) => Eq(Bool, cap_nat_eq_bool(a, b), bfalse) = lam(a) => nat_ind(lam(x) => Pi(b : Nat) => Pi(_ : LT(x, b)) => Eq(Bool, cap_nat_eq_bool(x, b), bfalse), a, lam(b) => lam(h0) => eq_ind(Nat, succ(add(fst(h0), zero)), lam(w) => lam(_) => Eq(Bool, cap_nat_is_zero(w), bfalse), refl, b, snd(h0)), lam(k) => lam(ih) => lam(b) => lam(hk) => (let g = fst(hk) in (let b_prev = succ(add(g, k)) in (let h_step : Eq(Nat, succ(add(g, succ(k))), succ(b_prev)) = CapEqCong(Nat, Nat, lam(t) => succ(t), add(g, succ(k)), succ(add(g, k)), add_succ_r(g, k)) in (let h_eq_b : Eq(Nat, succ(b_prev), b) = CapEqTrans(Nat, succ(b_prev), succ(add(g, succ(k))), b, CapEqSym(Nat, succ(add(g, succ(k))), succ(b_prev), h_step), snd(hk)) in (let h_prev : Eq(Bool, cap_nat_eq_bool(succ(k), succ(b_prev)), bfalse) = ih(b_prev, dpair(g, refl)) in eq_ind(Nat, succ(b_prev), lam(w) => lam(_) => Eq(Bool, cap_nat_eq_bool(succ(k), w), bfalse), h_prev, b, h_eq_b)))))))
-  record DisjointReductionSystem : U(1) {
-    State : U(0),
-    Redex : U(0),
-    step : Pi(_ : State) => Pi(_ : Redex) => State,
-    disjoint : Pi(_ : Redex) => Pi(_ : Redex) => U(0),
-    isNormal : Pi(_ : State) => U(0),
-    disjointCommute : Pi(g : State) => Pi(r1 : Redex) => Pi(r2 : Redex) => Pi(_ : disjoint(r1, r2)) => Eq(State, step(step(g, r1), r2), step(step(g, r2), r1)),
-    normalFixed : Pi(g : State) => Pi(r : Redex) => Pi(_ : isNormal(g)) => Eq(State, step(g, r), g)
-  }
-  def iter_steps : Pi(S : DisjointReductionSystem) => Pi(_ : S.State) => Pi(_ : Pi(_ : Nat) => S.Redex) => Pi(_ : Nat) => S.State = lam(S) => lam(g) => lam(trace) => lam(n) => nat_ind(lam(_) => S.State, n, g, lam(k) => lam(acc) => S.step(acc, trace(k)))
-  theorem disjoint_redex_diamond : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(r1 : S.Redex) => Pi(r2 : S.Redex) => Pi(_ : S.disjoint(r1, r2)) => Eq(S.State, S.step(S.step(g, r1), r2), S.step(S.step(g, r2), r1)) = lam(S) => lam(g) => lam(r1) => lam(r2) => lam(hdisj) => S.disjointCommute(g, r1, r2, hdisj)
-  theorem disjoint_batch3_confluent : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(r1 : S.Redex) => Pi(r2 : S.Redex) => Pi(r3 : S.Redex) => Pi(_ : S.disjoint(r1, r2)) => Pi(_ : S.disjoint(r1, r3)) => Pi(_ : S.disjoint(r2, r3)) => Eq(S.State, S.step(S.step(S.step(g, r1), r2), r3), S.step(S.step(S.step(g, r3), r2), r1)) = lam(S) => lam(g) => lam(r1) => lam(r2) => lam(r3) => lam(d12) => lam(d13) => lam(d23) => (let e1 : Eq(S.State, S.step(S.step(g, r1), r2), S.step(S.step(g, r2), r1)) = S.disjointCommute(g, r1, r2, d12) in (let e1_r3 : Eq(S.State, S.step(S.step(S.step(g, r1), r2), r3), S.step(S.step(S.step(g, r2), r1), r3)) = CapEqCong(S.State, S.State, lam(x) => S.step(x, r3), S.step(S.step(g, r1), r2), S.step(S.step(g, r2), r1), e1) in (let e2 : Eq(S.State, S.step(S.step(S.step(g, r2), r1), r3), S.step(S.step(S.step(g, r2), r3), r1)) = S.disjointCommute(S.step(g, r2), r1, r3, d13) in (let e12 : Eq(S.State, S.step(S.step(S.step(g, r1), r2), r3), S.step(S.step(S.step(g, r2), r3), r1)) = CapEqTrans(S.State, S.step(S.step(S.step(g, r1), r2), r3), S.step(S.step(S.step(g, r2), r1), r3), S.step(S.step(S.step(g, r2), r3), r1), e1_r3, e2) in (let e3 : Eq(S.State, S.step(S.step(g, r2), r3), S.step(S.step(g, r3), r2)) = S.disjointCommute(g, r2, r3, d23) in (let e3_r1 : Eq(S.State, S.step(S.step(S.step(g, r2), r3), r1), S.step(S.step(S.step(g, r3), r2), r1)) = CapEqCong(S.State, S.State, lam(x) => S.step(x, r1), S.step(S.step(g, r2), r3), S.step(S.step(g, r3), r2), e3) in CapEqTrans(S.State, S.step(S.step(S.step(g, r1), r2), r3), S.step(S.step(S.step(g, r2), r3), r1), S.step(S.step(S.step(g, r3), r2), r1), e12, e3_r1)))))))
-  theorem disjoint_iter_commute : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(r : S.Redex) => Pi(trace : Pi(_ : Nat) => S.Redex) => Pi(h_disj : Pi(i : Nat) => S.disjoint(r, trace(i))) => Pi(n : Nat) => Eq(S.State, iter_steps(S, S.step(g, r), trace, n), S.step(iter_steps(S, g, trace, n), r)) = lam(S) => lam(g) => lam(r) => lam(trace) => lam(h_disj) => lam(n) => nat_ind(lam(k) => Eq(S.State, iter_steps(S, S.step(g, r), trace, k), S.step(iter_steps(S, g, trace, k), r)), n, refl, lam(k) => lam(ih) => CapEqTrans(S.State, S.step(iter_steps(S, S.step(g, r), trace, k), trace(k)), S.step(S.step(iter_steps(S, g, trace, k), r), trace(k)), S.step(S.step(iter_steps(S, g, trace, k), trace(k)), r), CapEqCong(S.State, S.State, lam(x) => S.step(x, trace(k)), iter_steps(S, S.step(g, r), trace, k), S.step(iter_steps(S, g, trace, k), r), ih), S.disjointCommute(iter_steps(S, g, trace, k), r, trace(k), h_disj(k))))
-  theorem disjoint_traces_confluent : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(trace1 : Pi(_ : Nat) => S.Redex) => Pi(trace2 : Pi(_ : Nat) => S.Redex) => Pi(h_disj : Pi(i : Nat) => Pi(j : Nat) => S.disjoint(trace1(i), trace2(j))) => Pi(m : Nat) => Pi(n : Nat) => Eq(S.State, iter_steps(S, iter_steps(S, g, trace1, m), trace2, n), iter_steps(S, iter_steps(S, g, trace2, n), trace1, m)) = lam(S) => lam(g) => lam(trace1) => lam(trace2) => lam(h_disj) => lam(m) => lam(n) => nat_ind(lam(k) => Eq(S.State, iter_steps(S, iter_steps(S, g, trace1, k), trace2, n), iter_steps(S, iter_steps(S, g, trace2, n), trace1, k)), m, refl, lam(k) => lam(ih) => CapEqTrans(S.State, iter_steps(S, S.step(iter_steps(S, g, trace1, k), trace1(k)), trace2, n), S.step(iter_steps(S, iter_steps(S, g, trace1, k), trace2, n), trace1(k)), S.step(iter_steps(S, iter_steps(S, g, trace2, n), trace1, k), trace1(k)), disjoint_iter_commute(S, iter_steps(S, g, trace1, k), trace1(k), trace2, lam(j) => h_disj(k, j), n), CapEqCong(S.State, S.State, lam(x) => S.step(x, trace1(k)), iter_steps(S, iter_steps(S, g, trace1, k), trace2, n), iter_steps(S, iter_steps(S, g, trace2, n), trace1, k), ih)))
-  theorem normal_trace_fixed : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(trace : Pi(_ : Nat) => S.Redex) => Pi(n : Nat) => Pi(_ : S.isNormal(g)) => Eq(S.State, iter_steps(S, g, trace, n), g) = lam(S) => lam(g) => lam(trace) => lam(n) => lam(hnorm) => nat_ind(lam(k) => Eq(S.State, iter_steps(S, g, trace, k), g), n, refl, lam(k) => lam(ih) => CapEqTrans(S.State, S.step(iter_steps(S, g, trace, k), trace(k)), S.step(g, trace(k)), g, CapEqCong(S.State, S.State, lam(x) => S.step(x, trace(k)), iter_steps(S, g, trace, k), g, ih), S.normalFixed(g, trace(k), hnorm)))
-  theorem disjoint_normal_form_unique : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(r1 : S.Redex) => Pi(r2 : S.Redex) => Pi(_ : S.disjoint(r1, r2)) => Pi(_ : S.isNormal(S.step(g, r1))) => Pi(_ : S.isNormal(S.step(g, r2))) => Eq(S.State, S.step(g, r1), S.step(g, r2)) = lam(S) => lam(g) => lam(r1) => lam(r2) => lam(hdisj) => lam(hn1) => lam(hn2) => (let f1 : Eq(S.State, S.step(S.step(g, r1), r2), S.step(g, r1)) = S.normalFixed(S.step(g, r1), r2, hn1) in (let f2 : Eq(S.State, S.step(S.step(g, r2), r1), S.step(g, r2)) = S.normalFixed(S.step(g, r2), r1, hn2) in (let d : Eq(S.State, S.step(S.step(g, r1), r2), S.step(S.step(g, r2), r1)) = S.disjointCommute(g, r1, r2, hdisj) in (let d_to_n2 : Eq(S.State, S.step(S.step(g, r1), r2), S.step(g, r2)) = CapEqTrans(S.State, S.step(S.step(g, r1), r2), S.step(S.step(g, r2), r1), S.step(g, r2), d, f2) in CapEqTrans(S.State, S.step(g, r1), S.step(S.step(g, r1), r2), S.step(g, r2), CapEqSym(S.State, S.step(S.step(g, r1), r2), S.step(g, r1), f1), d_to_n2)))))
-  theorem disjoint_traces_normal_form_unique : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(trace1 : Pi(_ : Nat) => S.Redex) => Pi(trace2 : Pi(_ : Nat) => S.Redex) => Pi(h_disj : Pi(i : Nat) => Pi(j : Nat) => S.disjoint(trace1(i), trace2(j))) => Pi(m : Nat) => Pi(n : Nat) => Pi(_ : S.isNormal(iter_steps(S, g, trace1, m))) => Pi(_ : S.isNormal(iter_steps(S, g, trace2, n))) => Eq(S.State, iter_steps(S, g, trace1, m), iter_steps(S, g, trace2, n)) = lam(S) => lam(g) => lam(trace1) => lam(trace2) => lam(h_disj) => lam(m) => lam(n) => lam(hn1) => lam(hn2) => (let s1 = iter_steps(S, g, trace1, m) in (let s2 = iter_steps(S, g, trace2, n) in (let f1 = normal_trace_fixed(S, s1, trace2, n, hn1) in (let f2 = normal_trace_fixed(S, s2, trace1, m, hn2) in (let cr = disjoint_traces_confluent(S, g, trace1, trace2, h_disj, m, n) in CapEqTrans(S.State, s1, iter_steps(S, s1, trace2, n), s2, CapEqSym(S.State, iter_steps(S, s1, trace2, n), s1, f1), CapEqTrans(S.State, iter_steps(S, s1, trace2, n), iter_steps(S, s2, trace1, m), s2, cr, f2)))))))
-  theorem tensor_parallel_lowering_sound.{u} : Pi(Cap1 : NAlg.{u}) => Pi(Cap2 : NAlg.{u}) => Pi(A1 : NAlg.{u}) => Pi(B1 : NAlg.{u}) => Pi(A2 : NAlg.{u}) => Pi(B2 : NAlg.{u}) => Pi(Res1 : U(u)) => Pi(Res2 : U(u)) => Pi(Inv1 : U(u)) => Pi(Inv2 : U(u)) => Pi(io1 : CapChuIO.{u}(Cap1, A1, B1, Res1, Inv1)) => Pi(io2 : CapChuIO.{u}(Cap2, A2, B2, Res2, Inv2)) => Sig(_ : CapChuIO.{u}(ChuTensor.{u}(Cap1, Cap2), ChuTensor.{u}(A1, A2), ChuTensor.{u}(B1, B2), Sig(_ : Res1) => Res2, Sig(_ : Inv1) => Inv2)) => Sig(_ : Pi(c1 : NPos.{u}(Cap1)) => Pi(c2 : NPos.{u}(Cap2)) => Pi(a1 : NPos.{u}(A1)) => Pi(a2 : NPos.{u}(A2)) => Eq(Sig(_ : NPos.{u}(B1)) => NPos.{u}(B2), (fst(fst(io_tensor.{u}(Cap1, Cap2, A1, B1, A2, B2, Res1, Res2, Inv1, Inv2, io1, io2))))(dpair(dpair(c1, c2), dpair(a1, a2))), dpair((fst(fst(io1)))(dpair(c1, a1)), (fst(fst(io2)))(dpair(c2, a2))))) => Sig(_ : Pi(c1 : NPos.{u}(Cap1)) => Pi(a1 : NPos.{u}(A1)) => Pi(rB1 : NNeg.{u}(B1)) => Empty) => Pi(c2 : NPos.{u}(Cap2)) => Pi(a2 : NPos.{u}(A2)) => Pi(rB2 : NNeg.{u}(B2)) => Empty = lam(Cap1) => lam(Cap2) => lam(A1) => lam(B1) => lam(A2) => lam(B2) => lam(Res1) => lam(Res2) => lam(Inv1) => lam(Inv2) => lam(io1) => lam(io2) => dpair(io_tensor.{u}(Cap1, Cap2, A1, B1, A2, B2, Res1, Res2, Inv1, Inv2, io1, io2), dpair(lam(c1) => lam(c2) => lam(a1) => lam(a2) => refl, dpair(lam(c1) => lam(a1) => lam(rB1) => NClash.{u}(ChuTensor.{u}(Cap1, A1), dpair(c1, a1), (fst(snd(fst(io1))))(rB1)), lam(c2) => lam(a2) => lam(rB2) => NClash.{u}(ChuTensor.{u}(Cap2, A2), dpair(c2, a2), (fst(snd(fst(io2))))(rB2)))))
-  theorem flat_stage_self_mutation_impossible : Pi(s : Nat) => Pi(_ : LT(s, s)) => Empty = lam(s) => strict_stage_irreflexive(s)
-  theorem flat_stage_overwrite_refuted : Not.{0}(Sig(s : Nat) => LT(s, s)) = lam(p) => strict_stage_irreflexive(fst(p), snd(p))
-  def EphemeralStage : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => U(0) = lam(K) => lam(V) => lam(t) => Sig(hist : Pi(_ : Nat) => Pi(_ : K) => V) => Sig(live : Pi(_ : K) => V) => Pi(k : K) => Eq(V, hist(t, k), live(k))
-  def DurableSealedStage : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(hist : Pi(_ : Nat) => Pi(_ : K) => V) => U(0) = lam(K) => lam(V) => lam(t) => lam(hist) => Sig(s : Nat) => Sig(sealed_lt : LT(s, t)) => Sig(committed : Pi(_ : K) => V) => Pi(k : K) => Eq(V, hist(s, k), committed(k))
-  theorem ephemeral_stage_disjoint_from_durable : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(hist : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(dur : DurableSealedStage(K, V, t, hist)) => Not.{0}(Eq(Nat, fst(dur), t)) = lam(K) => lam(V) => lam(t) => lam(hist) => lam(dur) => lam(h_eq) => strict_stage_irreflexive(t, eq_ind(Nat, fst(dur), lam(w) => lam(_) => LT(w, t), fst(snd(dur)), t, h_eq))
+  theorem cap_lt_implies_nat_eq_bfalse : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LT(a, b)) => Eq(Bool, cap_nat_eq_bool(a, b), bfalse) = lam(a) => nat_ind(lam(x) => Pi(b : Nat) => Pi(_ : LT(x, b)) => Eq(Bool, cap_nat_eq_bool(x, b), bfalse), a, lam(b) => lam(h0) => eq_ind(Nat, succ(add(fst(h0), zero)), lam(w) => lam(_) => Eq(Bool, cap_nat_is_zero(w), bfalse), refl, b, snd(h0)), lam(k) => lam(ih) => lam(b) => lam(hk) => (let g = fst(hk) in (let b_prev = succ(add(g, k)) in (let h_step : Eq(Nat, succ(add(g, succ(k))), succ(b_prev)) = EqCong(Nat, Nat, lam(t) => succ(t), add(g, succ(k)), succ(add(g, k)), add_succ_r(g, k)) in (let h_eq_b : Eq(Nat, succ(b_prev), b) = EqTrans(Nat, succ(b_prev), succ(add(g, succ(k))), b, EqSym(Nat, succ(add(g, succ(k))), succ(b_prev), h_step), snd(hk)) in (let h_prev : Eq(Bool, cap_nat_eq_bool(succ(k), succ(b_prev)), bfalse) = ih(b_prev, dpair(g, refl)) in eq_ind(Nat, succ(b_prev), lam(w) => lam(_) => Eq(Bool, cap_nat_eq_bool(succ(k), w), bfalse), h_prev, b, h_eq_b)))))))
   def ephemeral_write : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(_ : Pi(_ : K) => V) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V = lam(K) => lam(V) => lam(t) => lam(patch) => lam(H) => lam(u_st) => bool_ind(lam(_) => Pi(_ : K) => V, cap_nat_eq_bool(u_st, t), patch, H(u_st))
-  theorem ephemeral_write_hits_frontier : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(patch : Pi(_ : K) => V) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, ephemeral_write(K, V, t, patch, H, t, k), patch(k)) = lam(K) => lam(V) => lam(t) => lam(patch) => lam(H) => lam(k) => eq_ind(Bool, btrue, lam(b) => lam(_) => Eq(V, (bool_ind(lam(_) => Pi(_ : K) => V, b, patch, H(t)))(k), patch(k)), refl, cap_nat_eq_bool(t, t), CapEqSym(Bool, cap_nat_eq_bool(t, t), btrue, cap_nat_eq_bool_refl(t)))
-  theorem ephemeral_write_seals_lower : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(patch : Pi(_ : K) => V) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, ephemeral_write(K, V, t, patch, H, u_st, k), H(u_st, k)) = lam(K) => lam(V) => lam(t) => lam(patch) => lam(H) => lam(u_st) => lam(k) => lam(h_lt) => eq_ind(Bool, bfalse, lam(b) => lam(_) => Eq(V, (bool_ind(lam(_) => Pi(_ : K) => V, b, patch, H(u_st)))(k), H(u_st, k)), refl, cap_nat_eq_bool(u_st, t), CapEqSym(Bool, cap_nat_eq_bool(u_st, t), bfalse, cap_lt_implies_nat_eq_bfalse(u_st, t, h_lt)))
+  theorem ephemeral_write_hits_frontier : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(patch : Pi(_ : K) => V) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, ephemeral_write(K, V, t, patch, H, t, k), patch(k)) = lam(K) => lam(V) => lam(t) => lam(patch) => lam(H) => lam(k) => eq_ind(Bool, btrue, lam(b) => lam(_) => Eq(V, (bool_ind(lam(_) => Pi(_ : K) => V, b, patch, H(t)))(k), patch(k)), refl, cap_nat_eq_bool(t, t), EqSym(Bool, cap_nat_eq_bool(t, t), btrue, cap_nat_eq_bool_refl(t)))
+  theorem ephemeral_write_seals_lower : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(patch : Pi(_ : K) => V) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, ephemeral_write(K, V, t, patch, H, u_st, k), H(u_st, k)) = lam(K) => lam(V) => lam(t) => lam(patch) => lam(H) => lam(u_st) => lam(k) => lam(h_lt) => eq_ind(Bool, bfalse, lam(b) => lam(_) => Eq(V, (bool_ind(lam(_) => Pi(_ : K) => V, b, patch, H(u_st)))(k), H(u_st, k)), refl, cap_nat_eq_bool(u_st, t), EqSym(Bool, cap_nat_eq_bool(u_st, t), bfalse, cap_lt_implies_nat_eq_bfalse(u_st, t, h_lt)))
   def iter_partition : Pi(K : U(0)) => Pi(V : U(0)) => Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V = lam(K) => lam(V) => lam(n) => lam(part_step) => lam(t0) => lam(hist0) => nat_ind(lam(_) => Pi(_ : Nat) => Pi(_ : K) => V, n, hist0, lam(m) => lam(acc) => part_step(add(m, t0), acc))
-  theorem sealed_stage_immutable_under_partition : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(part_step : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, part_step(t, H, u_st, k), H(u_st, k))) => Pi(n : Nat) => Pi(hist0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_partition(K, V, n, part_step, t0, hist0, s, k), hist0(s, k)) = lam(K) => lam(V) => lam(s) => lam(t0) => lam(h_adv) => lam(part_step) => lam(h_seal) => lam(n) => lam(hist0) => lam(k) => nat_ind(lam(m) => Eq(V, iter_partition(K, V, m, part_step, t0, hist0, s, k), hist0(s, k)), n, refl, lam(m) => lam(ih) => CapEqTrans(V, part_step(add(m, t0), iter_partition(K, V, m, part_step, t0, hist0), s, k), iter_partition(K, V, m, part_step, t0, hist0, s, k), hist0(s, k), h_seal(add(m, t0), iter_partition(K, V, m, part_step, t0, hist0), s, k, cap_lt_add_right(m, s, t0, h_adv)), ih))
-  theorem ephemeral_cannot_mutate_durable_sealed : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t0 : Nat) => Pi(eph : EphemeralStage(K, V, t0)) => Pi(dur : DurableSealedStage(K, V, t0, fst(eph))) => Pi(part_step : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, part_step(t, H, u_st, k), H(u_st, k))) => Pi(n : Nat) => Sig(_ : Sig(_ : Not.{0}(Eq(Nat, fst(dur), t0))) => Pi(_ : LT(t0, t0)) => Empty) => Sig(_ : Pi(k : K) => Eq(V, iter_partition(K, V, n, part_step, t0, fst(eph), fst(dur), k), (fst(snd(snd(dur))))(k))) => Sig(re_dur : DurableSealedStage(K, V, add(n, t0), iter_partition(K, V, n, part_step, t0, fst(eph)))) => Sig(_ : Eq(Nat, fst(re_dur), fst(dur))) => Pi(k : K) => Eq(V, (fst(snd(snd(re_dur))))(k), (fst(snd(snd(dur))))(k)) = lam(K) => lam(V) => lam(t0) => lam(eph) => lam(dur) => lam(part_step) => lam(h_seal) => lam(n) => (let hist0 = fst(eph) in (let s = fst(dur) in (let h_lt = fst(snd(dur)) in (let committed = fst(snd(snd(dur))) in (let h_agree = snd(snd(snd(dur))) in (let hist_n = iter_partition(K, V, n, part_step, t0, hist0) in (let h_keep : Pi(k : K) => Eq(V, hist_n(s, k), committed(k)) = lam(k) => CapEqTrans(V, hist_n(s, k), hist0(s, k), committed(k), sealed_stage_immutable_under_partition(K, V, s, t0, h_lt, part_step, h_seal, n, hist0, k), h_agree(k)) in (let re_dur : DurableSealedStage(K, V, add(n, t0), hist_n) = dpair(s, dpair(cap_lt_add_right(n, s, t0, h_lt), dpair(committed, h_keep))) in dpair(dpair(ephemeral_stage_disjoint_from_durable(K, V, t0, hist0, dur), strict_stage_irreflexive(t0)), dpair(h_keep, dpair(re_dur, dpair(refl, lam(k) => refl))))))))))))
-  theorem commit_seals_ephemeral_to_durable : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(eph : EphemeralStage(K, V, s)) => Pi(commit_step : Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_commit_seal : Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, succ(s))) => Eq(V, commit_step(fst(eph), u_st, k), (fst(eph))(u_st, k))) => Sig(_ : Sig(_ : LT(s, succ(s))) => Not.{0}(LT(succ(s), succ(s)))) => Sig(_ : Sig(new_dur : DurableSealedStage(K, V, succ(s), commit_step(fst(eph)))) => Sig(_ : Eq(Nat, fst(new_dur), s)) => Pi(k : K) => Eq(V, (fst(snd(snd(new_dur))))(k), (fst(snd(eph)))(k))) => Sig(_ : Sig(next_eph : EphemeralStage(K, V, succ(s))) => Sig(_ : Eq(Pi(_ : Nat) => Pi(_ : K) => V, fst(next_eph), commit_step(fst(eph)))) => Pi(k : K) => Eq(V, (fst(snd(next_eph)))(k), commit_step(fst(eph), succ(s), k))) => Pi(prev : DurableSealedStage(K, V, s, fst(eph))) => Sig(kept : DurableSealedStage(K, V, succ(s), commit_step(fst(eph)))) => Sig(_ : Eq(Nat, fst(kept), fst(prev))) => Pi(k : K) => Eq(V, commit_step(fst(eph), fst(prev), k), (fst(snd(snd(prev))))(k)) = lam(K) => lam(V) => lam(s) => lam(eph) => lam(commit_step) => lam(h_commit_seal) => (let hist0 = fst(eph) in (let live0 = fst(snd(eph)) in (let h_live0 = snd(snd(eph)) in (let hist1 = commit_step(hist0) in (let h_s_lt = cap_lt_succ_self(s) in (let h_new_agree : Pi(k : K) => Eq(V, hist1(s, k), live0(k)) = lam(k) => CapEqTrans(V, hist1(s, k), hist0(s, k), live0(k), h_commit_seal(s, k, h_s_lt), h_live0(k)) in (let new_dur : DurableSealedStage(K, V, succ(s), hist1) = dpair(s, dpair(h_s_lt, dpair(live0, h_new_agree))) in (let next_eph : EphemeralStage(K, V, succ(s)) = dpair(hist1, dpair(hist1(succ(s)), lam(k) => refl)) in dpair(dpair(h_s_lt, strict_stage_irreflexive(succ(s))), dpair(dpair(new_dur, dpair(refl, lam(k) => refl)), dpair(dpair(next_eph, dpair(refl, lam(k) => refl)), lam(prev) => (let p = fst(prev) in (let h_ps = fst(snd(prev)) in (let prev_val = fst(snd(snd(prev))) in (let h_prev_agree = snd(snd(snd(prev))) in (let h_p_lt1 = cap_lt_trans(p, s, succ(s), h_ps, h_s_lt) in (let h_kept_agree : Pi(k : K) => Eq(V, hist1(p, k), prev_val(k)) = lam(k) => CapEqTrans(V, hist1(p, k), hist0(p, k), prev_val(k), h_commit_seal(p, k, h_p_lt1), h_prev_agree(k)) in dpair(dpair(p, dpair(h_p_lt1, dpair(prev_val, h_kept_agree))), dpair(refl, h_kept_agree)))))))))))))))))))
-  theorem partition_replicas_agree_on_sealed_stage : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(partA : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(partB : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_sealA : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, partA(t, H, u_st, k), H(u_st, k))) => Pi(h_sealB : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, partB(t, H, u_st, k), H(u_st, k))) => Pi(nA : Nat) => Pi(nB : Nat) => Pi(hist0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_partition(K, V, nA, partA, t0, hist0, s, k), iter_partition(K, V, nB, partB, t0, hist0, s, k)) = lam(K) => lam(V) => lam(s) => lam(t0) => lam(h_adv) => lam(partA) => lam(partB) => lam(h_sealA) => lam(h_sealB) => lam(nA) => lam(nB) => lam(hist0) => lam(k) => (let eqA = sealed_stage_immutable_under_partition(K, V, s, t0, h_adv, partA, h_sealA, nA, hist0, k) in (let eqB = sealed_stage_immutable_under_partition(K, V, s, t0, h_adv, partB, h_sealB, nB, hist0, k) in CapEqTrans(V, iter_partition(K, V, nA, partA, t0, hist0, s, k), hist0(s, k), iter_partition(K, V, nB, partB, t0, hist0, s, k), eqA, CapEqSym(V, iter_partition(K, V, nB, partB, t0, hist0, s, k), hist0(s, k), eqB))))
-  theorem cross_partition_causal_resolution.{u} : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(hist0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(resolve : Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal_res : Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, succ(s))) => Eq(V, resolve(hist0, u_st, k), hist0(u_st, k))) => Pi(Cap : NAlg.{u}) => Pi(InObj : NAlg.{u}) => Pi(OutObj : NAlg.{u}) => Pi(ResOk : U(u)) => Pi(InvOk : U(u)) => Pi(io : CapChuIO.{u}(Cap, InObj, OutObj, ResOk, InvOk)) => Sig(_ : Sig(t : Nat) => Sig(_ : LT(s, t)) => Not.{0}(LT(t, t))) => Sig(_ : Pi(k : K) => Eq(V, resolve(hist0, s, k), hist0(s, k))) => CapChuIO.{max(1, u+1)}(Lift.{u}(Cap), Lift.{u}(InObj), Lift.{u}(OutObj), Sig(_ : U(u)) => ResOk, Sig(_ : U(u)) => InvOk) = lam(K) => lam(V) => lam(s) => lam(hist0) => lam(resolve) => lam(h_seal_res) => lam(Cap) => lam(InObj) => lam(OutObj) => lam(ResOk) => lam(InvOk) => lam(io) => dpair(dpair(succ(s), dpair(cap_lt_succ_self(s), strict_stage_irreflexive(succ(s)))), dpair(lam(k) => h_seal_res(s, k, cap_lt_succ_self(s)), io_lift.{u}(Cap, InObj, OutObj, ResOk, InvOk, io)))
+  theorem sealed_stage_immutable_under_partition : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(part_step : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, part_step(t, H, u_st, k), H(u_st, k))) => Pi(n : Nat) => Pi(hist0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_partition(K, V, n, part_step, t0, hist0, s, k), hist0(s, k)) = lam(K) => lam(V) => lam(s) => lam(t0) => lam(h_adv) => lam(part_step) => lam(h_seal) => lam(n) => lam(hist0) => lam(k) => nat_ind(lam(m) => Eq(V, iter_partition(K, V, m, part_step, t0, hist0, s, k), hist0(s, k)), n, refl, lam(m) => lam(ih) => EqTrans(V, part_step(add(m, t0), iter_partition(K, V, m, part_step, t0, hist0), s, k), iter_partition(K, V, m, part_step, t0, hist0, s, k), hist0(s, k), h_seal(add(m, t0), iter_partition(K, V, m, part_step, t0, hist0), s, k, cap_lt_add_right(m, s, t0, h_adv)), ih))
+  theorem partition_replicas_agree_on_sealed_stage : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(partA : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(partB : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_sealA : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, partA(t, H, u_st, k), H(u_st, k))) => Pi(h_sealB : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, partB(t, H, u_st, k), H(u_st, k))) => Pi(nA : Nat) => Pi(nB : Nat) => Pi(hist0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_partition(K, V, nA, partA, t0, hist0, s, k), iter_partition(K, V, nB, partB, t0, hist0, s, k)) = lam(K) => lam(V) => lam(s) => lam(t0) => lam(h_adv) => lam(partA) => lam(partB) => lam(h_sealA) => lam(h_sealB) => lam(nA) => lam(nB) => lam(hist0) => lam(k) => (let eqA = sealed_stage_immutable_under_partition(K, V, s, t0, h_adv, partA, h_sealA, nA, hist0, k) in (let eqB = sealed_stage_immutable_under_partition(K, V, s, t0, h_adv, partB, h_sealB, nB, hist0, k) in EqTrans(V, iter_partition(K, V, nA, partA, t0, hist0, s, k), hist0(s, k), iter_partition(K, V, nB, partB, t0, hist0, s, k), eqA, EqSym(V, iter_partition(K, V, nB, partB, t0, hist0, s, k), hist0(s, k), eqB))))
   def StratifiedCapability.{u} : Pi(_ : NAlg.{u}) => NAlg.{max(1, u+1)} = lam(CapObj) => Lift.{u}(CapObj)
   def StratCapGrant.{u} : Pi(_ : NAlg.{u}) => U(max(1, u+1)) = lam(CapObj) => NPos.{max(1, u+1)}(StratifiedCapability.{u}(CapObj))
   def StratCapDeny.{u} : Pi(_ : NAlg.{u}) => U(max(1, u+1)) = lam(CapObj) => NNeg.{max(1, u+1)}(StratifiedCapability.{u}(CapObj))
@@ -153,7 +125,7 @@ theory Modified_CAP_Theorem(stage 11) {
   theorem zero_ambient_authority.{u} : Sig(_ : Not.{max(1, u+1)}(Morphism.{max(1, u+1)}(CapPure.{max(1, u+1)}, StratifiedCapability.{u}(CapAbsent.{u})))) => Sig(_ : Not.{max(2, u+2)}(Pi(CapObj : NAlg.{u}) => Morphism.{max(1, u+1)}(CapPure.{max(1, u+1)}, StratifiedCapability.{u}(CapObj)))) => Sig(_ : Pi(InObj : NAlg.{max(1, u+1)}) => Pi(_ : NPos.{max(1, u+1)}(InObj)) => Not.{max(1, u+1)}(Morphism.{max(1, u+1)}(InObj, ChuTensor.{max(1, u+1)}(StratifiedCapability.{u}(CapAbsent.{u}), InObj)))) => Sig(_ : Pi(CapObj : NAlg.{u}) => Pi(_ : StratCapGrant.{u}(CapObj)) => Pi(_ : StratCapDeny.{u}(CapObj)) => Empty) => Pi(CapObj : NAlg.{u}) => Pi(InObj : NAlg.{max(1, u+1)}) => Pi(OutObj : NAlg.{max(1, u+1)}) => Pi(ResOk : U(max(1, u+1))) => Pi(InvOk : U(max(1, u+1))) => Pi(_ : StratifiedBoundary.{u}(CapObj, InObj, OutObj, ResOk, InvOk)) => Pi(_ : StratCapGrant.{u}(CapObj)) => Pi(_ : NPos.{max(1, u+1)}(InObj)) => NPos.{max(1, u+1)}(OutObj) = dpair(lam(m) => snd((fst(m))(tt)), dpair(lam(amb) => snd((fst(amb(CapAbsent.{u})))(tt)), dpair(lam(InObj) => lam(a) => lam(amb) => snd(fst((fst(amb))(a))), dpair(lam(CapObj) => lam(grant) => lam(deny) => NClash.{max(1, u+1)}(StratifiedCapability.{u}(CapObj), grant, deny), lam(CapObj) => lam(InObj) => lam(OutObj) => lam(ResOk) => lam(InvOk) => lam(bnd) => lam(grant) => lam(a) => (fst(fst(bnd)))(dpair(grant, a))))))
   theorem permission_denial_chu_pullback.{u} : Pi(CapObj : NAlg.{u}) => Pi(Caller : NAlg.{max(1, u+1)}) => Pi(InObj : NAlg.{max(1, u+1)}) => Pi(OutObj : NAlg.{max(1, u+1)}) => Pi(ResOk : U(max(1, u+1))) => Pi(InvOk : U(max(1, u+1))) => Pi(call : Morphism.{max(1, u+1)}(Caller, ChuTensor.{max(1, u+1)}(StratifiedCapability.{u}(CapObj), InObj))) => Pi(bnd : StratifiedBoundary.{u}(CapObj, InObj, OutObj, ResOk, InvOk)) => Sig(_ : Morphism.{max(1, u+1)}(ChuDual.{max(1, u+1)}(ChuTensor.{max(1, u+1)}(StratifiedCapability.{u}(CapObj), InObj)), ChuDual.{max(1, u+1)}(Caller))) => Sig(_ : Pi(_ : StratCapDeny.{u}(CapObj)) => NNeg.{max(1, u+1)}(Caller)) => Sig(_ : Pi(p : NPos.{max(1, u+1)}(Caller)) => Pi(deny : StratCapDeny.{u}(CapObj)) => Eq(Empty, NClash.{max(1, u+1)}(StratifiedCapability.{u}(CapObj), fst((fst(call))(p)), deny), NClash.{max(1, u+1)}(Caller, p, (fst(NDual.{max(1, u+1)}(Caller, ChuTensor.{max(1, u+1)}(StratifiedCapability.{u}(CapObj), InObj), call)))(inl(deny))))) => Sig(_ : Pi(_ : StratCapDeny.{u}(CapObj)) => Not.{max(1, u+1)}(NPos.{max(1, u+1)}(Caller))) => Pi(_ : NNeg.{max(1, u+1)}(OutObj)) => Sig(_ : NNeg.{max(1, u+1)}(Caller)) => Not.{max(1, u+1)}(NPos.{max(1, u+1)}(Caller)) = lam(CapObj) => lam(Caller) => lam(InObj) => lam(OutObj) => lam(ResOk) => lam(InvOk) => lam(call) => lam(bnd) => (let dual_call = NDual.{max(1, u+1)}(Caller, ChuTensor.{max(1, u+1)}(StratifiedCapability.{u}(CapObj), InObj), call) in (let full_morph = NComp.{max(1, u+1)}(Caller, ChuTensor.{max(1, u+1)}(StratifiedCapability.{u}(CapObj), InObj), OutObj, call, fst(bnd)) in (let dual_full = NDual.{max(1, u+1)}(Caller, OutObj, full_morph) in dpair(dual_call, dpair(lam(deny) => (fst(dual_call))(inl(deny)), dpair(lam(p) => lam(deny) => (snd(snd(call)))(p, inl(deny)), dpair(lam(deny) => lam(p) => NClash.{max(1, u+1)}(Caller, p, (fst(dual_call))(inl(deny))), lam(rOut) => dpair((fst(dual_full))(rOut), lam(p) => NClash.{max(1, u+1)}(Caller, p, (fst(dual_full))(rOut))))))))))
   theorem missing_permission_immediate_refutation.{u} : Pi(Caller : NAlg.{max(1, u+1)}) => Pi(InObj : NAlg.{max(1, u+1)}) => Pi(call : Morphism.{max(1, u+1)}(Caller, ChuTensor.{max(1, u+1)}(StratifiedCapability.{u}(CapAbsent.{u}), InObj))) => Sig(_ : NNeg.{max(1, u+1)}(Caller)) => Not.{max(1, u+1)}(NPos.{max(1, u+1)}(Caller)) = lam(Caller) => lam(InObj) => lam(call) => (let absent_deny : StratCapDeny.{u}(CapAbsent.{u}) = dpair(Empty, tt) in (let caller_ref : NNeg.{max(1, u+1)}(Caller) = (fst(NDual.{max(1, u+1)}(Caller, ChuTensor.{max(1, u+1)}(StratifiedCapability.{u}(CapAbsent.{u}), InObj), call)))(inl(absent_deny)) in dpair(caller_ref, lam(p) => NClash.{max(1, u+1)}(Caller, p, caller_ref))))
-  theorem no_cross_universe_privilege_escalation.{u} : Sig(_ : Pi(CapObj : NAlg.{u}) => Pi(_ : Morphism.{max(1, u+1)}(CapPure.{max(1, u+1)}, StratifiedCapability.{u}(CapObj))) => Morphism.{u}(CapPure.{u}, CapObj)) => Sig(_ : Pi(CapObj : NAlg.{u}) => Pi(_ : Not.{u}(Morphism.{u}(CapPure.{u}, CapObj))) => Not.{max(1, u+1)}(Morphism.{max(1, u+1)}(CapPure.{max(1, u+1)}, StratifiedCapability.{u}(CapObj)))) => Sig(_ : Pi(CapObj : NAlg.{u}) => Pi(_ : Not.{max(1, u+1)}(StratCapDeny.{u}(CapObj))) => Not.{u}(NNeg.{u}(CapObj))) => Sig(_ : Pi(A : U(u)) => Pi(policy : Pi(_ : A) => Pi(_ : A) => Bool) => Not.{u}(Pi(g : Pi(_ : A) => Bool) => Sig(a : A) => Pi(x : A) => Eq(Bool, policy(a, x), g(x)))) => Pi(CapObj : NAlg.{u}) => Sig(_ : Pi(_ : NPos.{u}(CapObj)) => StratCapGrant.{u}(CapObj)) => Pi(_ : NNeg.{u}(CapObj)) => StratCapDeny.{u}(CapObj) = (let descend : Pi(CapObj : NAlg.{u}) => Pi(_ : Morphism.{max(1, u+1)}(CapPure.{max(1, u+1)}, StratifiedCapability.{u}(CapObj))) => Morphism.{u}(CapPure.{u}, CapObj) = lam(CapObj) => lam(m) => dpair(lam(_) => snd((fst(m))(tt)), dpair(lam(r) => (fst(snd(m)))(dpair(NPos.{u}(CapObj), r)), lam(_) => lam(r) => (snd(snd(m)))(tt, dpair(NPos.{u}(CapObj), r)))) in dpair(descend, dpair(lam(CapObj) => lam(h_no) => lam(m_hi) => h_no(descend(CapObj, m_hi)), dpair(lam(CapObj) => downward_refutation_collapse.{u}(CapObj), dpair(asymmetry_cantor_escape.{u}, lift_witnesses.{u})))))
+  theorem no_cross_universe_privilege_escalation.{u} : Sig(_ : Pi(CapObj : NAlg.{u}) => Pi(_ : Morphism.{max(1, u+1)}(CapPure.{max(1, u+1)}, StratifiedCapability.{u}(CapObj))) => Morphism.{u}(CapPure.{u}, CapObj)) => Sig(_ : Pi(CapObj : NAlg.{u}) => Pi(_ : Not.{u}(Morphism.{u}(CapPure.{u}, CapObj))) => Not.{max(1, u+1)}(Morphism.{max(1, u+1)}(CapPure.{max(1, u+1)}, StratifiedCapability.{u}(CapObj)))) => Sig(_ : Pi(CapObj : NAlg.{u}) => Pi(_ : Not.{max(1, u+1)}(StratCapDeny.{u}(CapObj))) => Not.{u}(NNeg.{u}(CapObj))) => Pi(CapObj : NAlg.{u}) => Sig(_ : Pi(_ : NPos.{u}(CapObj)) => StratCapGrant.{u}(CapObj)) => Pi(_ : NNeg.{u}(CapObj)) => StratCapDeny.{u}(CapObj) = (let descend : Pi(CapObj : NAlg.{u}) => Pi(_ : Morphism.{max(1, u+1)}(CapPure.{max(1, u+1)}, StratifiedCapability.{u}(CapObj))) => Morphism.{u}(CapPure.{u}, CapObj) = lam(CapObj) => lam(m) => dpair(lam(_) => snd((fst(m))(tt)), dpair(lam(r) => (fst(snd(m)))(dpair(NPos.{u}(CapObj), r)), lam(_) => lam(r) => (snd(snd(m)))(tt, dpair(NPos.{u}(CapObj), r)))) in dpair(descend, dpair(lam(CapObj) => lam(h_no) => lam(m_hi) => h_no(descend(CapObj, m_hi)), dpair(lam(CapObj) => downward_refutation_collapse.{u}(CapObj), lift_witnesses.{u}))))
   theorem boundary_contravariant_pullback.{u} : Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(m : Morphism.{u}(X, Y)) => Sig(_ : Pi(p : NPos.{u}(X)) => Pi(r : NNeg.{u}(Y)) => Eq(Empty, NClash.{u}(Y, (fst(m))(p), r), NClash.{u}(X, p, (fst(snd(m)))(r)))) => Sig(_ : Pi(_ : NNeg.{u}(Y)) => NNeg.{u}(X)) => Pi(_ : NNeg.{u}(Y)) => Not.{u}(NPos.{u}(X)) = lam(X) => lam(Y) => lam(m) => dpair(lam(p) => lam(r) => (snd(snd(m)))(p, r), dpair(fst(snd(m)), lam(r) => lam(p) => NClash.{u}(X, p, (fst(snd(m)))(r))))
   theorem boundary_no_forged_witness.{u} : Not.{max(1, u+1)}(Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(_ : Morphism.{u}(X, Y)) => NPos.{u}(Y)) = lam(forge) => forge(ZeroObj.{u}, ZeroObj.{u}, NId.{u}(ZeroObj.{u}))
   theorem dual_host_guest_symmetry.{u} : Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(m : Morphism.{u}(X, Y)) => Sig(_ : Morphism.{u}(ChuDual.{u}(Y), ChuDual.{u}(X))) => Sig(_ : Eq(U(u), NPos.{u}(ChuDual.{u}(ChuDual.{u}(X))), NPos.{u}(X))) => Sig(_ : Eq(U(u), NNeg.{u}(ChuDual.{u}(ChuDual.{u}(X))), NNeg.{u}(X))) => Sig(_ : Eq(Pi(_ : NPos.{u}(X)) => NPos.{u}(Y), fst(NDual.{u}(ChuDual.{u}(Y), ChuDual.{u}(X), NDual.{u}(X, Y, m))), fst(m))) => Sig(_ : Eq(Pi(_ : NNeg.{u}(Y)) => NNeg.{u}(X), fst(snd(NDual.{u}(ChuDual.{u}(Y), ChuDual.{u}(X), NDual.{u}(X, Y, m)))), fst(snd(m)))) => Pi(p : NPos.{u}(X)) => Pi(r : NNeg.{u}(Y)) => Eq(Eq(Empty, NClash.{u}(Y, (fst(m))(p), r), NClash.{u}(X, p, (fst(snd(m)))(r))), (snd(snd(NDual.{u}(ChuDual.{u}(Y), ChuDual.{u}(X), NDual.{u}(X, Y, m)))))(p, r), (snd(snd(m)))(p, r)) = lam(X) => lam(Y) => lam(m) => dpair(NDual.{u}(X, Y, m), dpair(refl, dpair(refl, dpair(refl, dpair(refl, lam(p) => lam(r) => empty_elim(NClash.{u}(Y, (fst(m))(p), r)))))))
@@ -164,22 +136,925 @@ theory Modified_CAP_Theorem(stage 11) {
   def EnvClockedTrap.{u} : Pi(_ : Nat) => Pi(_ : U(u)) => U(u) = lam(s_emit) => lam(Trap) => Sig(t_meas : Nat) => Sig(_ : ExternalClockLatency(s_emit, t_meas)) => Trap
   theorem env_clock_latency_strict_causal : Pi(s_emit : Nat) => Pi(t_meas : Nat) => Pi(_ : ExternalClockLatency(s_emit, t_meas)) => Sig(_ : Not.{0}(Eq(Nat, t_meas, s_emit))) => Not.{0}(LT(t_meas, s_emit)) = lam(s_emit) => lam(t_meas) => lam(h_lat) => dpair(lam(h_eq) => strict_stage_irreflexive(s_emit, eq_ind(Nat, t_meas, lam(w) => lam(_) => LT(s_emit, w), h_lat, s_emit, h_eq)), lam(h_rev) => strict_stage_irreflexive(s_emit, cap_lt_trans(s_emit, t_meas, s_emit, h_lat, h_rev)))
   theorem env_boundary_response_and_latency_pullback.{u} : Pi(Sys : NAlg.{u}) => Pi(Env : NAlg.{u}) => Pi(port : Morphism.{u}(Sys, Env)) => Pi(s_emit : Nat) => Pi(Fault : U(u)) => Pi(Trap : U(u)) => Pi(env_neg : Pi(_ : Sum(Fault, EnvClockedTrap.{u}(s_emit, Trap))) => NNeg.{u}(Env)) => Sig(_ : Morphism.{u}(ChuDual.{u}(Env), ChuDual.{u}(Sys))) => Sig(_ : Pi(_ : Sum(Fault, EnvClockedTrap.{u}(s_emit, Trap))) => Sig(_ : NNeg.{u}(Sys)) => Not.{u}(NPos.{u}(Sys))) => Sig(_ : Pi(p : NPos.{u}(Sys)) => Pi(ev : Sum(Fault, EnvClockedTrap.{u}(s_emit, Trap))) => Eq(Empty, NClash.{u}(Env, (fst(port))(p), env_neg(ev)), NClash.{u}(Sys, p, (fst(snd(port)))(env_neg(ev))))) => Pi(ct : EnvClockedTrap.{u}(s_emit, Trap)) => Sig(_ : Not.{0}(Eq(Nat, fst(ct), s_emit))) => Sig(_ : Not.{0}(LT(fst(ct), s_emit))) => Sig(_ : NNeg.{u}(Sys)) => Not.{u}(NPos.{u}(Sys)) = lam(Sys) => lam(Env) => lam(port) => lam(s_emit) => lam(Fault) => lam(Trap) => lam(env_neg) => dpair(NDual.{u}(Sys, Env, port), dpair(lam(ev) => dpair((fst(snd(port)))(env_neg(ev)), lam(p) => NClash.{u}(Sys, p, (fst(snd(port)))(env_neg(ev)))), dpair(lam(p) => lam(ev) => (snd(snd(port)))(p, env_neg(ev)), lam(ct) => (let caus = env_clock_latency_strict_causal(s_emit, fst(ct), fst(snd(ct))) in (let pulled = (fst(snd(port)))(env_neg(inr(ct))) in dpair(fst(caus), dpair(snd(caus), dpair(pulled, lam(p) => NClash.{u}(Sys, p, pulled)))))))))
-  def CAP_Reflected_Anchors : U(0) = Sig(_ : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem")) => Sig(_ : cad_prop("FTN_V2_Four_Pillars.all_universe_closure")) => Sig(_ : cad_prop("FTN_V2_Four_Pillars.VerticalFrontier_witness")) => Sig(_ : cad_prop("FTN_V2_Four_Pillars.pi01_collapse")) => Sig(_ : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive")) => cad_prop("FTN_V2_Synthesis.ftn_v2_theorem")
-  def Modified_CAP_Law1 : U(2) = Sig(_ : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(r1 : S.Redex) => Pi(r2 : S.Redex) => Pi(_ : S.disjoint(r1, r2)) => Eq(S.State, S.step(S.step(g, r1), r2), S.step(S.step(g, r2), r1))) => Sig(_ : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(r1 : S.Redex) => Pi(r2 : S.Redex) => Pi(r3 : S.Redex) => Pi(_ : S.disjoint(r1, r2)) => Pi(_ : S.disjoint(r1, r3)) => Pi(_ : S.disjoint(r2, r3)) => Eq(S.State, S.step(S.step(S.step(g, r1), r2), r3), S.step(S.step(S.step(g, r3), r2), r1))) => Sig(_ : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(trace1 : Pi(_ : Nat) => S.Redex) => Pi(trace2 : Pi(_ : Nat) => S.Redex) => Pi(h_disj : Pi(i : Nat) => Pi(j : Nat) => S.disjoint(trace1(i), trace2(j))) => Pi(m : Nat) => Pi(n : Nat) => Eq(S.State, iter_steps(S, iter_steps(S, g, trace1, m), trace2, n), iter_steps(S, iter_steps(S, g, trace2, n), trace1, m))) => Sig(_ : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(trace1 : Pi(_ : Nat) => S.Redex) => Pi(trace2 : Pi(_ : Nat) => S.Redex) => Pi(h_disj : Pi(i : Nat) => Pi(j : Nat) => S.disjoint(trace1(i), trace2(j))) => Pi(m : Nat) => Pi(n : Nat) => Pi(_ : S.isNormal(iter_steps(S, g, trace1, m))) => Pi(_ : S.isNormal(iter_steps(S, g, trace2, n))) => Eq(S.State, iter_steps(S, g, trace1, m), iter_steps(S, g, trace2, n))) => Sig(_ : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(r1 : S.Redex) => Pi(r2 : S.Redex) => Pi(_ : S.disjoint(r1, r2)) => Pi(_ : S.isNormal(S.step(g, r1))) => Pi(_ : S.isNormal(S.step(g, r2))) => Eq(S.State, S.step(g, r1), S.step(g, r2))) => Pi(Cap1 : NAlg.{0}) => Pi(Cap2 : NAlg.{0}) => Pi(A1 : NAlg.{0}) => Pi(B1 : NAlg.{0}) => Pi(A2 : NAlg.{0}) => Pi(B2 : NAlg.{0}) => Pi(Res1 : U(0)) => Pi(Res2 : U(0)) => Pi(Inv1 : U(0)) => Pi(Inv2 : U(0)) => Pi(io1 : CapChuIO.{0}(Cap1, A1, B1, Res1, Inv1)) => Pi(io2 : CapChuIO.{0}(Cap2, A2, B2, Res2, Inv2)) => Sig(_ : CapChuIO.{0}(ChuTensor.{0}(Cap1, Cap2), ChuTensor.{0}(A1, A2), ChuTensor.{0}(B1, B2), Sig(_ : Res1) => Res2, Sig(_ : Inv1) => Inv2)) => Sig(_ : Pi(c1 : NPos.{0}(Cap1)) => Pi(c2 : NPos.{0}(Cap2)) => Pi(a1 : NPos.{0}(A1)) => Pi(a2 : NPos.{0}(A2)) => Eq(Sig(_ : NPos.{0}(B1)) => NPos.{0}(B2), (fst(fst(io_tensor.{0}(Cap1, Cap2, A1, B1, A2, B2, Res1, Res2, Inv1, Inv2, io1, io2))))(dpair(dpair(c1, c2), dpair(a1, a2))), dpair((fst(fst(io1)))(dpair(c1, a1)), (fst(fst(io2)))(dpair(c2, a2))))) => Sig(_ : Pi(c1 : NPos.{0}(Cap1)) => Pi(a1 : NPos.{0}(A1)) => Pi(rB1 : NNeg.{0}(B1)) => Empty) => Pi(c2 : NPos.{0}(Cap2)) => Pi(a2 : NPos.{0}(A2)) => Pi(rB2 : NNeg.{0}(B2)) => Empty
-  def Modified_CAP_Law2 : U(2) = Sig(_ : Pi(s : Nat) => Pi(_ : LT(s, s)) => Empty) => Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(patch : Pi(_ : K) => V) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, ephemeral_write(K, V, t, patch, H, t, k), patch(k))) => Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(patch : Pi(_ : K) => V) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, ephemeral_write(K, V, t, patch, H, u_st, k), H(u_st, k))) => Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t0 : Nat) => Pi(eph : EphemeralStage(K, V, t0)) => Pi(dur : DurableSealedStage(K, V, t0, fst(eph))) => Pi(part_step : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, part_step(t, H, u_st, k), H(u_st, k))) => Pi(n : Nat) => Sig(_ : Sig(_ : Not.{0}(Eq(Nat, fst(dur), t0))) => Pi(_ : LT(t0, t0)) => Empty) => Sig(_ : Pi(k : K) => Eq(V, iter_partition(K, V, n, part_step, t0, fst(eph), fst(dur), k), (fst(snd(snd(dur))))(k))) => Sig(re_dur : DurableSealedStage(K, V, add(n, t0), iter_partition(K, V, n, part_step, t0, fst(eph)))) => Sig(_ : Eq(Nat, fst(re_dur), fst(dur))) => Pi(k : K) => Eq(V, (fst(snd(snd(re_dur))))(k), (fst(snd(snd(dur))))(k))) => Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(eph : EphemeralStage(K, V, s)) => Pi(commit_step : Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_commit_seal : Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, succ(s))) => Eq(V, commit_step(fst(eph), u_st, k), (fst(eph))(u_st, k))) => Sig(_ : Sig(_ : LT(s, succ(s))) => Not.{0}(LT(succ(s), succ(s)))) => Sig(_ : Sig(new_dur : DurableSealedStage(K, V, succ(s), commit_step(fst(eph)))) => Sig(_ : Eq(Nat, fst(new_dur), s)) => Pi(k : K) => Eq(V, (fst(snd(snd(new_dur))))(k), (fst(snd(eph)))(k))) => Sig(_ : Sig(next_eph : EphemeralStage(K, V, succ(s))) => Sig(_ : Eq(Pi(_ : Nat) => Pi(_ : K) => V, fst(next_eph), commit_step(fst(eph)))) => Pi(k : K) => Eq(V, (fst(snd(next_eph)))(k), commit_step(fst(eph), succ(s), k))) => Pi(prev : DurableSealedStage(K, V, s, fst(eph))) => Sig(kept : DurableSealedStage(K, V, succ(s), commit_step(fst(eph)))) => Sig(_ : Eq(Nat, fst(kept), fst(prev))) => Pi(k : K) => Eq(V, commit_step(fst(eph), fst(prev), k), (fst(snd(snd(prev))))(k))) => Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(part_step : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, part_step(t, H, u_st, k), H(u_st, k))) => Pi(n : Nat) => Pi(hist0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_partition(K, V, n, part_step, t0, hist0, s, k), hist0(s, k))) => Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(partA : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(partB : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_sealA : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, partA(t, H, u_st, k), H(u_st, k))) => Pi(h_sealB : Pi(t : Nat) => Pi(H : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, partB(t, H, u_st, k), H(u_st, k))) => Pi(nA : Nat) => Pi(nB : Nat) => Pi(hist0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_partition(K, V, nA, partA, t0, hist0, s, k), iter_partition(K, V, nB, partB, t0, hist0, s, k))) => Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(hist0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(resolve : Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal_res : Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, succ(s))) => Eq(V, resolve(hist0, u_st, k), hist0(u_st, k))) => Pi(Cap : NAlg.{0}) => Pi(InObj : NAlg.{0}) => Pi(OutObj : NAlg.{0}) => Pi(ResOk : U(0)) => Pi(InvOk : U(0)) => Pi(io : CapChuIO.{0}(Cap, InObj, OutObj, ResOk, InvOk)) => Sig(_ : Sig(t : Nat) => Sig(_ : LT(s, t)) => Not.{0}(LT(t, t))) => Sig(_ : Pi(k : K) => Eq(V, resolve(hist0, s, k), hist0(s, k))) => CapChuIO.{1}(Lift.{0}(Cap), Lift.{0}(InObj), Lift.{0}(OutObj), Sig(_ : U(0)) => ResOk, Sig(_ : U(0)) => InvOk)
-  def Modified_CAP_Law3 : U(3) = Sig(_ : Sig(_ : Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapAbsent.{0})))) => Sig(_ : Not.{2}(Pi(CapObj : NAlg.{0}) => Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapObj)))) => Sig(_ : Pi(InObj : NAlg.{1}) => Pi(_ : NPos.{1}(InObj)) => Not.{1}(Morphism.{1}(InObj, ChuTensor.{1}(StratifiedCapability.{0}(CapAbsent.{0}), InObj)))) => Sig(_ : Pi(CapObj : NAlg.{0}) => Pi(_ : StratCapGrant.{0}(CapObj)) => Pi(_ : StratCapDeny.{0}(CapObj)) => Empty) => Pi(CapObj : NAlg.{0}) => Pi(InObj : NAlg.{1}) => Pi(OutObj : NAlg.{1}) => Pi(ResOk : U(1)) => Pi(InvOk : U(1)) => Pi(_ : StratifiedBoundary.{0}(CapObj, InObj, OutObj, ResOk, InvOk)) => Pi(_ : StratCapGrant.{0}(CapObj)) => Pi(_ : NPos.{1}(InObj)) => NPos.{1}(OutObj)) => Sig(_ : Pi(CapObj : NAlg.{0}) => Pi(Caller : NAlg.{1}) => Pi(InObj : NAlg.{1}) => Pi(OutObj : NAlg.{1}) => Pi(ResOk : U(1)) => Pi(InvOk : U(1)) => Pi(call : Morphism.{1}(Caller, ChuTensor.{1}(StratifiedCapability.{0}(CapObj), InObj))) => Pi(bnd : StratifiedBoundary.{0}(CapObj, InObj, OutObj, ResOk, InvOk)) => Sig(_ : Morphism.{1}(ChuDual.{1}(ChuTensor.{1}(StratifiedCapability.{0}(CapObj), InObj)), ChuDual.{1}(Caller))) => Sig(_ : Pi(_ : StratCapDeny.{0}(CapObj)) => NNeg.{1}(Caller)) => Sig(_ : Pi(p : NPos.{1}(Caller)) => Pi(deny : StratCapDeny.{0}(CapObj)) => Eq(Empty, NClash.{1}(StratifiedCapability.{0}(CapObj), fst((fst(call))(p)), deny), NClash.{1}(Caller, p, (fst(NDual.{1}(Caller, ChuTensor.{1}(StratifiedCapability.{0}(CapObj), InObj), call)))(inl(deny))))) => Sig(_ : Pi(_ : StratCapDeny.{0}(CapObj)) => Not.{1}(NPos.{1}(Caller))) => Pi(_ : NNeg.{1}(OutObj)) => Sig(_ : NNeg.{1}(Caller)) => Not.{1}(NPos.{1}(Caller))) => Sig(_ : Pi(Caller : NAlg.{1}) => Pi(InObj : NAlg.{1}) => Pi(call : Morphism.{1}(Caller, ChuTensor.{1}(StratifiedCapability.{0}(CapAbsent.{0}), InObj))) => Sig(_ : NNeg.{1}(Caller)) => Not.{1}(NPos.{1}(Caller))) => Sig(_ : Pi(CapObj : NAlg.{0}) => Pi(_ : Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapObj))) => Morphism.{0}(CapPure.{0}, CapObj)) => Sig(_ : Pi(CapObj : NAlg.{0}) => Pi(_ : Not.{0}(Morphism.{0}(CapPure.{0}, CapObj))) => Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapObj)))) => Sig(_ : Pi(CapObj : NAlg.{0}) => Pi(_ : Not.{1}(StratCapDeny.{0}(CapObj))) => Not.{0}(NNeg.{0}(CapObj))) => Sig(_ : Pi(A : U(0)) => Pi(policy : Pi(_ : A) => Pi(_ : A) => Bool) => Not.{0}(Pi(g : Pi(_ : A) => Bool) => Sig(a : A) => Pi(x : A) => Eq(Bool, policy(a, x), g(x)))) => Pi(CapObj : NAlg.{0}) => Sig(_ : Pi(_ : NPos.{0}(CapObj)) => StratCapGrant.{0}(CapObj)) => Pi(_ : NNeg.{0}(CapObj)) => StratCapDeny.{0}(CapObj)
-  def Modified_CAP_Law4 : U(2) = Sig(_ : Pi(X : NAlg.{0}) => Pi(Y : NAlg.{0}) => Pi(m : Morphism.{0}(X, Y)) => Sig(_ : Pi(p : NPos.{0}(X)) => Pi(r : NNeg.{0}(Y)) => Eq(Empty, NClash.{0}(Y, (fst(m))(p), r), NClash.{0}(X, p, (fst(snd(m)))(r)))) => Sig(_ : Pi(_ : NNeg.{0}(Y)) => NNeg.{0}(X)) => Pi(_ : NNeg.{0}(Y)) => Not.{0}(NPos.{0}(X))) => Sig(_ : Not.{1}(Pi(X : NAlg.{0}) => Pi(Y : NAlg.{0}) => Pi(_ : Morphism.{0}(X, Y)) => NPos.{0}(Y))) => Sig(_ : Pi(X : NAlg.{0}) => Pi(Y : NAlg.{0}) => Pi(m : Morphism.{0}(X, Y)) => Sig(_ : Morphism.{0}(ChuDual.{0}(Y), ChuDual.{0}(X))) => Sig(_ : Eq(U(0), NPos.{0}(ChuDual.{0}(ChuDual.{0}(X))), NPos.{0}(X))) => Sig(_ : Eq(U(0), NNeg.{0}(ChuDual.{0}(ChuDual.{0}(X))), NNeg.{0}(X))) => Sig(_ : Eq(Pi(_ : NPos.{0}(X)) => NPos.{0}(Y), fst(NDual.{0}(ChuDual.{0}(Y), ChuDual.{0}(X), NDual.{0}(X, Y, m))), fst(m))) => Sig(_ : Eq(Pi(_ : NNeg.{0}(Y)) => NNeg.{0}(X), fst(snd(NDual.{0}(ChuDual.{0}(Y), ChuDual.{0}(X), NDual.{0}(X, Y, m)))), fst(snd(m)))) => Pi(p : NPos.{0}(X)) => Pi(r : NNeg.{0}(Y)) => Eq(Eq(Empty, NClash.{0}(Y, (fst(m))(p), r), NClash.{0}(X, p, (fst(snd(m)))(r))), (snd(snd(NDual.{0}(ChuDual.{0}(Y), ChuDual.{0}(X), NDual.{0}(X, Y, m)))))(p, r), (snd(snd(m)))(p, r))) => Sig(_ : Pi(Req : U(0)) => Pi(Handle : U(0)) => Pi(Resp : U(0)) => Pi(Fault : U(0)) => Pi(Released : U(0)) => Pi(ResOk : U(0)) => Pi(InvOk : U(0)) => Pi(acquire : Pi(_ : Req) => Handle) => Pi(use_fn : Pi(_ : Handle) => Sum(Resp, Fault)) => Pi(release : Pi(_ : Handle) => Released) => Pi(res : ResOk) => Pi(inv : InvOk) => Sig(_ : ChuIO.{0}(Req, BracketOutcome.{0}(Resp, Fault, Released), Empty, ResOk, InvOk)) => Sig(_ : Pi(req : Req) => Released) => Sig(_ : Pi(req : Req) => Pi(resp : Resp) => Pi(_ : Eq(Sum(Resp, Fault), use_fn(acquire(req)), inl(resp))) => Eq(Released, io_bracket_totality.{0}(Req, Handle, Resp, Fault, Released, ResOk, InvOk, acquire, use_fn, release, res, inv, req), release(acquire(req)))) => Pi(req : Req) => Pi(fault : Fault) => Pi(_ : Eq(Sum(Resp, Fault), use_fn(acquire(req)), inr(fault))) => Eq(Released, io_bracket_totality.{0}(Req, Handle, Resp, Fault, Released, ResOk, InvOk, acquire, use_fn, release, res, inv, req), release(acquire(req)))) => Sig(_ : Not.{1}(Pi(H : U(0)) => Pi(Released : U(0)) => Pi(_ : H) => Released)) => Sig(_ : Pi(Cap1 : NAlg.{0}) => Pi(Cap2 : NAlg.{0}) => Pi(Cap3 : NAlg.{0}) => Pi(A1 : NAlg.{0}) => Pi(B1 : NAlg.{0}) => Pi(A2 : NAlg.{0}) => Pi(B2 : NAlg.{0}) => Pi(C : NAlg.{0}) => Pi(Res1 : U(0)) => Pi(Res2 : U(0)) => Pi(Res3 : U(0)) => Pi(Inv1 : U(0)) => Pi(Inv2 : U(0)) => Pi(Inv3 : U(0)) => Pi(io1 : CapChuIO.{0}(Cap1, A1, B1, Res1, Inv1)) => Pi(io2 : CapChuIO.{0}(Cap2, A2, B2, Res2, Inv2)) => Pi(io3 : CapChuIO.{0}(Cap3, ChuTensor.{0}(B1, B2), C, Res3, Inv3)) => Sig(_ : CapChuIO.{0}(ChuTensor.{0}(ChuTensor.{0}(Cap1, Cap2), Cap3), ChuTensor.{0}(A1, A2), C, Sig(_ : Sig(_ : Res1) => Res2) => Res3, Sig(_ : Sig(_ : Inv1) => Inv2) => Inv3)) => Pi(p : NPos.{0}(ChuTensor.{0}(ChuTensor.{0}(ChuTensor.{0}(Cap1, Cap2), Cap3), ChuTensor.{0}(A1, A2)))) => Pi(rC : NNeg.{0}(C)) => Empty) => Sig(_ : Not.{0}(CapChuIO.{0}(CapPure.{0}, Truth.{0}, ZeroObj.{0}, Unit, Unit))) => Sig(_ : Not.{0}(Morphism.{0}(CapPure.{0}, CapAbsent.{0}))) => Sig(_ : Pi(s_emit : Nat) => Pi(t_meas : Nat) => Pi(_ : ExternalClockLatency(s_emit, t_meas)) => Sig(_ : Not.{0}(Eq(Nat, t_meas, s_emit))) => Not.{0}(LT(t_meas, s_emit))) => Pi(Sys : NAlg.{0}) => Pi(Env : NAlg.{0}) => Pi(port : Morphism.{0}(Sys, Env)) => Pi(s_emit : Nat) => Pi(Fault : U(0)) => Pi(Trap : U(0)) => Pi(env_neg : Pi(_ : Sum(Fault, EnvClockedTrap.{0}(s_emit, Trap))) => NNeg.{0}(Env)) => Sig(_ : Morphism.{0}(ChuDual.{0}(Env), ChuDual.{0}(Sys))) => Sig(_ : Pi(_ : Sum(Fault, EnvClockedTrap.{0}(s_emit, Trap))) => Sig(_ : NNeg.{0}(Sys)) => Not.{0}(NPos.{0}(Sys))) => Sig(_ : Pi(p : NPos.{0}(Sys)) => Pi(ev : Sum(Fault, EnvClockedTrap.{0}(s_emit, Trap))) => Eq(Empty, NClash.{0}(Env, (fst(port))(p), env_neg(ev)), NClash.{0}(Sys, p, (fst(snd(port)))(env_neg(ev))))) => Pi(ct : EnvClockedTrap.{0}(s_emit, Trap)) => Sig(_ : Not.{0}(Eq(Nat, fst(ct), s_emit))) => Sig(_ : Not.{0}(LT(fst(ct), s_emit))) => Sig(_ : NNeg.{0}(Sys)) => Not.{0}(NPos.{0}(Sys))
-  unconditional theorem modified_cap_theorem : Sig(_ : CAP_Reflected_Anchors) => Sig(_ : Modified_CAP_Law1) => Sig(_ : Modified_CAP_Law2) => Sig(_ : Modified_CAP_Law3) => Modified_CAP_Law4 = dpair(dpair(cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), dpair(cad_wit("FTN_V2_Four_Pillars.all_universe_closure"), dpair(cad_wit("FTN_V2_Four_Pillars.VerticalFrontier_witness"), dpair(cad_wit("FTN_V2_Four_Pillars.pi01_collapse"), dpair(cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), cad_wit("FTN_V2_Synthesis.ftn_v2_theorem")))))), dpair(dpair(disjoint_redex_diamond, dpair(disjoint_batch3_confluent, dpair(disjoint_traces_confluent, dpair(disjoint_traces_normal_form_unique, dpair(disjoint_normal_form_unique, tensor_parallel_lowering_sound.{0}))))), dpair(dpair(flat_stage_self_mutation_impossible, dpair(ephemeral_write_hits_frontier, dpair(ephemeral_write_seals_lower, dpair(ephemeral_cannot_mutate_durable_sealed, dpair(commit_seals_ephemeral_to_durable, dpair(sealed_stage_immutable_under_partition, dpair(partition_replicas_agree_on_sealed_stage, cross_partition_causal_resolution.{0}))))))), dpair(dpair(zero_ambient_authority.{0}, dpair(permission_denial_chu_pullback.{0}, dpair(missing_permission_immediate_refutation.{0}, no_cross_universe_privilege_escalation.{0}))), dpair(boundary_contravariant_pullback.{0}, dpair(boundary_no_forged_witness.{0}, dpair(dual_host_guest_symmetry.{0}, dpair(linear_obligation_conservation.{0}, dpair(obligation_leak_impossible.{0}, dpair(distributed_pipeline_composition_sound.{0}, dpair(untracked_io_uninhabitable.{0}, dpair(absent_cap_unforgeable.{0}, dpair(env_clock_latency_strict_causal, env_boundary_response_and_latency_pullback.{0})))))))))))))
-  probe_paradox cap_conflict_without_disjoint_blocked : Pi(S : DisjointReductionSystem) => Pi(g : S.State) => Pi(r1 : S.Redex) => Pi(r2 : S.Redex) => Eq(S.State, S.step(S.step(g, r1), r2), S.step(S.step(g, r2), r1)) = lam(S) => lam(g) => lam(r1) => lam(r2) => refl
-  probe_paradox cap_split_brain_forged_witness_blocked : ChuIO.{0}(Unit, Unit, Unit, Unit, Unit) = dpair(lam(req) => lam(_) => lam(_) => req, dpair(tt, dpair(tt, dpair(lam(r) => lam(f) => tt, lam(req) => lam(f) => tt))))
-  probe_paradox cap_leaked_obligation_blocked : Pi(H : U(0)) => Pi(Released : U(0)) => Pi(_ : H) => Released = lam(H) => lam(Released) => lam(h) => h
-  probe_paradox cap_forged_ambient_permission_blocked : Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapAbsent.{0})) = dpair(lam(u) => dpair(Empty, u), dpair(lam(r) => snd(r), lam(u) => lam(r) => refl))
-  probe_paradox cap_ephemeral_overwrites_durable_blocked : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(hist : Pi(_ : Nat) => Pi(_ : K) => V) => DurableSealedStage(K, V, s, hist) = lam(K) => lam(V) => lam(s) => lam(hist) => dpair(s, dpair(dpair(zero, refl), dpair(hist(s), lam(k) => refl)))
-  probe_paradox cap_untracked_io_call_blocked : CapChuIO.{0}(CapPure.{0}, Truth.{0}, ZeroObj.{0}, Unit, Unit) = dpair(dpair(lam(p) => tt, dpair(lam(r) => inl(tt), lam(p) => lam(r) => refl)), dpair(tt, tt))
-  probe_paradox cap_forged_capability_blocked : Morphism.{0}(CapPure.{0}, CapAbsent.{0}) = dpair(lam(u) => u, dpair(lam(u) => u, lam(u) => lam(_) => refl))
-  probe_paradox cap_violated_resource_bound_blocked : ChuIO.{0}(Unit, Unit, Empty, Empty, Unit) = dpair(lam(req) => lam(_) => lam(_) => req, dpair(tt, dpair(tt, dpair(lam(_) => lam(e) => e, lam(_) => lam(e) => e))))
-  probe_paradox cap_missing_invariant_witness_blocked : ChuIO.{0}(Unit, Unit, Empty, Unit, Empty) = dpair(lam(req) => lam(_) => lam(_) => req, dpair(tt, dpair(tt, dpair(lam(_) => lam(e) => e, lam(_) => lam(e) => e))))
-  probe_paradox cap_zero_latency_clock_reversal_blocked : Pi(s : Nat) => ExternalClockLatency(s, s) = lam(s) => dpair(zero, refl)
-  probe_paradox cap_girard_blocked.{u} : U(u) = U(u)
-  probe_lob cap_lob_stage11_blocked from Modified_CAP_Theorem.modified_cap_theorem
+  record HandleLedger : U(0) { next_handle_id : Nat, open_ids : List(Nat) }
+  def empty_ledger : Pi(_ : Nat) => HandleLedger = lam(seed) => HandleLedger { next_handle_id = seed, open_ids = nil(Nat) }
+  def open_handles : Pi(_ : HandleLedger) => Nat = lam(l) => fst(l.open_ids)
+  def fresh_handle_id : Pi(_ : HandleLedger) => Nat = lam(l) =>
+    list_rec(Nat, Nat, l.next_handle_id, lam(id) => lam(_) => lam(bound) => add(succ(id), bound), l.open_ids)
+  def open_handle : Pi(_ : Nat) => Pi(_ : HandleLedger) => HandleLedger = lam(id) => lam(l) =>
+    HandleLedger { next_handle_id = succ(id), open_ids = cons(Nat, id, l.open_ids) }
+  def acquire_handle : Pi(_ : HandleLedger) => HandleLedger = lam(l) => open_handle(fresh_handle_id(l), l)
+  theorem acquisition_increases_live_count : Pi(l : HandleLedger) => E(open_handles(acquire_handle(l)), succ(open_handles(l))) = lam(l) => refl
+  def OpenMember : Pi(_ : Nat) => Pi(n : Nat) => Pi(_ : Seq(Nat, n)) => U(0) = lam(id) => lam(n) =>
+    nat_ind(lam(k) => Pi(_ : Seq(Nat, k)) => U(0), n, lam(_) => Empty,
+      lam(_) => lam(member) => lam(v) => Sum(E(id, fst(v)), member(snd(v))))
+  theorem fresh_above_open : Pi(l : HandleLedger) => Pi(id : Nat) => Pi(_ : OpenMember(id, fst(l.open_ids), snd(l.open_ids))) => LT(id, fresh_handle_id(l)) =
+    lam(l) => lam(id) => (let seed = l.next_handle_id in
+      (nat_ind(lam(n) => Pi(v : Seq(Nat, n)) => Pi(_ : OpenMember(id, n, v)) =>
+        LT(id, fresh_handle_id(HandleLedger { next_handle_id = seed, open_ids = dpair(n, v) })), fst(l.open_ids),
+        lam(_) => lam(e) => empty_elim(e), lam(n) => lam(ih) => lam(v) => lam(member) =>
+          (let head = fst(v) in (let tail = fresh_handle_id(HandleLedger { next_handle_id = seed, open_ids = dpair(n, snd(v)) }) in
+            sum_ind(lam(_) => LT(id, add(succ(head), tail)), member,
+              lam(eq) => eq_ind(Nat, head, lam(i) => lam(_) => LT(i, add(succ(head), tail)),
+                dpair(tail, cong(lam(k) => succ(k), add(tail, head), add(head, tail), add_comm(tail, head))), id, sym(id, head, eq)),
+              lam(in_tail) => cap_lt_le_trans(id, tail, add(succ(head), tail), ih(snd(v), in_tail), dpair(succ(head), refl)))))))(snd(l.open_ids)))
+  def release_handle : Pi(_ : Nat) => Pi(_ : HandleLedger) => HandleLedger = lam(id) => lam(l) =>
+    HandleLedger { next_handle_id = l.next_handle_id, open_ids = list_rec(Nat, List(Nat), nil(Nat), lam(head_id) => lam(tail) => lam(rest) =>
+      bool_ind(lam(_) => List(Nat), cap_nat_eq_bool(head_id, id), tail, cons(Nat, head_id, rest)), l.open_ids) }
+  # Concrete literals and ordered products use the verified four-coordinate
+  # rational Hamilton algebra at the base of the compiler.
+  # A let-bound node can refer only to older nodes. Two edges may name
+  # the same node. The empty prefix has no address and cannot be read.
+  def Address : Pi(_ : Nat) => U(0) = lam(n) =>
+    nat_ind(lam(_) => U(0), n, Empty, lam(_) => lam(older) => Sum(Unit, older))
+  def Operands : Pi(_ : Nat) => U(0) = lam(n) => Sig(_ : Address(n)) => Address(n)
+  def Instruction : Pi(_ : Nat) => U(0) = lam(n) =>
+    Sum(FTNHamilton, Sum(Nat, Sum(Operands(n), Sum(Operands(n), Sum(Address(n), Address(n))))))
+  def TermPrefix : Pi(_ : Nat) => U(0) = lam(n) => nat_ind(lam(_) => U(0), n, Unit,
+    lam(j) => lam(prefix) => Sig(_ : Instruction(j)) => prefix)
+  def HQDag : U(0) = Sig(n : Nat) => Sig(_ : TermPrefix(n)) => Address(n)
+  record StagedHQ : U(0) { value : FTNHamilton, universe : Nat, seal : Nat }
+  def HQResult : U(0) = Sum(StagedHQ, Nat)
+  def hq_binary : Pi(_ : Pi(_ : FTNHamilton) => Pi(_ : FTNHamilton) => FTNHamilton) =>
+    Pi(_ : HQResult) => Pi(_ : HQResult) => HQResult = lam(op) => lam(a) => lam(b) =>
+    sum_ind(lam(_) => HQResult, a, lam(x) => sum_ind(lam(_) => HQResult, b, lam(y) =>
+      inl(StagedHQ { value = op(x.value, y.value), universe = add(x.universe, y.universe), seal = add(x.seal, y.seal) }),
+      lam(err) => inr(err)), lam(err) => inr(err))
+  def hq_stratify : Pi(_ : Pi(_ : Nat) => Nat) => Pi(_ : Pi(_ : Nat) => Nat) => Pi(_ : HQResult) => HQResult =
+    lam(lift) => lam(stage) => lam(a) => sum_ind(lam(_) => HQResult, a, lam(x) =>
+      inl(StagedHQ { value = x.value, universe = lift(x.universe), seal = stage(x.seal) }), lam(err) => inr(err))
+  def eval_instruction : Pi(n : Nat) => Pi(_ : Pi(_ : Address(n)) => HQResult) => Pi(_ : Instruction(n)) => HQResult =
+    lam(n) => lam(read) => lam(op) => sum_ind(lam(_) => HQResult, op,
+      lam(q) => inl(StagedHQ { value = q, universe = zero, seal = zero }),
+      lam(a) => sum_ind(lam(_) => HQResult, a, lam(err) => inr(err),
+      lam(b) => sum_ind(lam(_) => HQResult, b, lam(args) => hq_binary(ftn_hq_add, read(fst(args)), read(snd(args))),
+      lam(c) => sum_ind(lam(_) => HQResult, c, lam(args) => hq_binary(ftn_hamilton_product, read(fst(args)), read(snd(args))),
+      lam(d) => sum_ind(lam(_) => HQResult, d, lam(ref) => hq_stratify(lam(u) => succ(u), lam(s) => s, read(ref)),
+        lam(ref) => hq_stratify(lam(u) => u, lam(s) => succ(s), read(ref)))))))
+  def eval_prefix : Pi(n : Nat) => Pi(_ : TermPrefix(n)) => Pi(_ : Address(n)) => HQResult = lam(n) =>
+    nat_ind(lam(j) => Pi(_ : TermPrefix(j)) => Pi(_ : Address(j)) => HQResult, n, lam(_) => lam(e) => empty_elim(e),
+      lam(j) => lam(prev) => lam(nodes) => (let read = prev(snd(nodes)) in
+        lam(ref) => sum_ind(lam(_) => HQResult, ref, lam(_) => eval_instruction(j, read, fst(nodes)), read)))
+  def normalize_dag : Pi(_ : HQDag) => HQResult = lam(d) => eval_prefix(fst(d), fst(snd(d)), snd(snd(d)))
+  def WorkCell : U(0) = Sum(HQDag, HQResult)
+  def finish_cell : Pi(_ : WorkCell) => HQResult = lam(c) => sum_ind(lam(_) => HQResult, c, normalize_dag, lam(v) => v)
+  def reduce_ready : Pi(_ : Bool) => Pi(_ : WorkCell) => WorkCell = lam(ready) => lam(c) =>
+    bool_ind(lam(_) => WorkCell, ready, inr(finish_cell(c)), c)
+  # Masks select any independent set in a tensor of finite width. Overlap
+  # commutes because completing an already normal cell is idempotent.
+  def TensorStep : U(0) = Pi(n : Nat) => Pi(_ : Pi(_ : Address(n)) => WorkCell) =>
+    Pi(_ : Pi(_ : Address(n)) => Bool) => Pi(_ : Address(n)) => WorkCell
+  def tensor_step : TensorStep = lam(_) => lam(cells) => lam(mask) => lam(i) => reduce_ready(mask(i), cells(i))
+  theorem ready_diamond : Pi(a : Bool) => Pi(b : Bool) => Pi(c : WorkCell) =>
+    Eq(WorkCell, reduce_ready(a, reduce_ready(b, c)), reduce_ready(b, reduce_ready(a, c))) = lam(a) => lam(b) => lam(c) =>
+    bool_ind(lam(x) => Eq(WorkCell, reduce_ready(x, reduce_ready(b, c)), reduce_ready(b, reduce_ready(x, c))), a,
+      bool_ind(lam(y) => Eq(WorkCell, reduce_ready(btrue, reduce_ready(y, c)), reduce_ready(y, reduce_ready(btrue, c))), b, refl, refl), refl)
+  def TensorDiamond : Pi(_ : TensorStep) => U(0) = lam(step) => Pi(n : Nat) => Pi(cells : Pi(_ : Address(n)) => WorkCell) =>
+    Pi(a : Pi(_ : Address(n)) => Bool) => Pi(b : Pi(_ : Address(n)) => Bool) => Pi(i : Address(n)) =>
+    Eq(WorkCell, step(n, step(n, cells, a), b, i), step(n, step(n, cells, b), a, i))
+
+  def tensor_trace : Pi(_ : TensorStep) => Pi(n : Nat) => Pi(_ : Pi(_ : Address(n)) => WorkCell) =>
+    Pi(_ : Pi(_ : Nat) => Pi(_ : Address(n)) => Bool) => Pi(_ : Nat) => Pi(_ : Address(n)) => WorkCell =
+    lam(step) => lam(n) => lam(start) => lam(masks) => lam(k) =>
+      nat_ind(lam(_) => Pi(_ : Address(n)) => WorkCell, k, start, lam(j) => lam(cells) => step(n, cells, masks(j)))
+  theorem ready_preserves_result : Pi(mask : Bool) => Pi(c : WorkCell) =>
+    Eq(HQResult, finish_cell(reduce_ready(mask, c)), finish_cell(c)) = lam(mask) => lam(c) =>
+      bool_ind(lam(b) => Eq(HQResult, finish_cell(reduce_ready(b, c)), finish_cell(c)), mask, refl, refl)
+
+  # Every address of a replica belongs to its finite schema. Each named
+  # artifact has an independent code, proof, state and weight component.
+  def Artifact : U(0) = Sum(Unit, Sum(Unit, Sum(Unit, Unit)))
+  def DagKey : Pi(_ : Nat) => U(0) = lam(n) => Sig(_ : Address(n)) => Artifact
+  def code_field : Artifact = inl(tt)
+  def proof_field : Artifact = inr(inl(tt))
+  def state_field : Artifact = inr(inr(inl(tt)))
+  def weight_field : Artifact = inr(inr(inr(tt)))
+  record Schema : U(1) {
+    width : Nat, value : Pi(_ : Artifact) => U(0),
+    compare : Pi(f : Artifact) => Pi(x : value(f)) => Pi(y : value(f)) => Dec(Eq(value(f), x, y))
+  }
+  def Image : Pi(_ : Schema) => U(0) = lam(n) => Pi(k : DagKey(n.width)) => n.value(snd(k))
+  record Replica(n : Schema) : U(0) { stage : Nat, history : Pi(_ : Nat) => Image(n) }
+  def Commit : U(1) = Pi(n : Schema) => Pi(_ : List(Nat)) => Pi(_ : Replica(n)) => Pi(_ : Image(n)) => Replica(n)
+  def commit_image : Commit = lam(n) => lam(_) => lam(d) => lam(im) =>
+    Replica { stage = succ(d.stage), history = lam(s) => ephemeral_write(Unit, Image(n), succ(d.stage), lam(_) => im, lam(j) => lam(_) => d.history(j), s, tt) }
+  def Seal : Pi(n : Schema) => Pi(_ : Replica(n)) => Pi(_ : Image(n)) => Pi(_ : Replica(n)) => U(0) =
+    lam(n) => lam(d) => lam(im) => lam(out) =>
+    Sig(_ : E(out.stage, succ(d.stage))) => Sig(_ : Eq(Image(n), out.history(succ(d.stage)), im)) =>
+      Pi(s : Nat) => Pi(_ : LT(s, succ(d.stage))) => Eq(Image(n), out.history(s), d.history(s))
+  def CommitSemantics : Pi(_ : Commit) => U(1) = lam(commit) => Pi(n : Schema) => Pi(ws : List(Nat)) =>
+    Pi(d : Replica(n)) => Pi(im : Image(n)) => Seal(n, d, im, commit(n, ws, d, im))
+  theorem commit_image_seals : CommitSemantics(commit_image) =
+    lam(n) => lam(_) => lam(d) => lam(im) =>
+    (let next = succ(d.stage) in (let patch : Pi(_ : Unit) => Image(n) = lam(_) => im in
+    (let prior : Pi(_ : Nat) => Pi(_ : Unit) => Image(n) = lam(j) => lam(_) => d.history(j) in
+      dpair(refl, dpair(ephemeral_write_hits_frontier(Unit, Image(n), next, patch, prior, tt),
+        lam(s) => ephemeral_write_seals_lower(Unit, Image(n), next, patch, prior, s, tt))))))
+  def Assignment : Pi(_ : U(0)) => U(0) = lam(V) => Sum(Unit, V)
+  def write_slot : Pi(V : U(0)) => Pi(_ : Assignment(V)) => Pi(_ : V) => V = lam(V) => lam(a) => lam(old) =>
+    sum_ind(lam(_) => V, a, lam(_) => old, lam(x) => x)
+  def BothAgree : Pi(V : U(0)) => Pi(_ : Assignment(V)) => Pi(_ : Assignment(V)) => U(0) = lam(V) => lam(a) => lam(b) =>
+    sum_ind(lam(_) => U(0), a, lam(_) => Unit, lam(x) => sum_ind(lam(_) => U(0), b, lam(_) => Unit, lam(y) => Eq(V, x, y)))
+  def slot_agreement : Pi(V : U(0)) => Pi(cmp : Pi(x : V) => Pi(y : V) => Dec(Eq(V, x, y))) => Pi(a : Assignment(V)) => Pi(b : Assignment(V)) => Dec(BothAgree(V, a, b)) = lam(V) => lam(cmp) => lam(a) => lam(b) =>
+    sum_ind(lam(u) => Dec(BothAgree(V, u, b)), a, lam(_) => inl(tt),
+      lam(x) => sum_ind(lam(v) => Dec(BothAgree(V, inr(x), v)), b, lam(_) => inl(tt), lam(y) => cmp(x, y)))
+  theorem cap_slot_diamond : Pi(V : U(0)) => Pi(a : Assignment(V)) => Pi(b : Assignment(V)) => Pi(old : V) => Pi(_ : BothAgree(V, a, b)) =>
+    Eq(V, write_slot(V, b, write_slot(V, a, old)), write_slot(V, a, write_slot(V, b, old))) = lam(V) => lam(a) => lam(b) => lam(old) =>
+    sum_ind(lam(u) => Pi(_ : BothAgree(V, u, b)) => Eq(V, write_slot(V, b, write_slot(V, u, old)), write_slot(V, u, write_slot(V, b, old))),
+      a, lam(_) => lam(_) => refl, lam(x) =>
+      sum_ind(lam(v) => Pi(_ : BothAgree(V, inr(x), v)) => Eq(V, write_slot(V, v, x), x),
+        b, lam(_) => lam(_) => refl, lam(y) => lam(h) => EqSym(V, x, y, h)))
+
+  def Branch : Pi(_ : Schema) => U(0) = lam(n) => Pi(_ : Address(n.width)) => Pi(f : Artifact) => Assignment(n.value(f))
+  def Compatible : Pi(n : Schema) => Pi(_ : Branch(n)) => Pi(_ : Branch(n)) => U(0) = lam(n) => lam(a) => lam(b) =>
+    Pi(k : DagKey(n.width)) => BothAgree(n.value(snd(k)), a(fst(k), snd(k)), b(fst(k), snd(k)))
+  def merged_image : Pi(n : Schema) => Pi(_ : Image(n)) => Pi(_ : Branch(n)) => Pi(_ : Branch(n)) => Image(n) =
+    lam(n) => lam(base) => lam(a) => lam(b) => lam(k) => write_slot(n.value(snd(k)), b(fst(k), snd(k)), write_slot(n.value(snd(k)), a(fst(k), snd(k)), base(k)))
+  def BranchChu : Pi(n : Schema) => Pi(_ : Branch(n)) => Pi(_ : Branch(n)) => NAlg.{0} = lam(n) => lam(a) => lam(b) =>
+    dpair(Compatible(n, a, b), dpair(Sig(k : DagKey(n.width)) => Not.{0}(BothAgree(n.value(snd(k)), a(fst(k), snd(k)), b(fst(k), snd(k)))), lam(ok) => lam(cut) => (snd(cut))(ok(fst(cut)))))
+  theorem cap_minimal_slot_cut : Pi(V : U(0)) => Pi(x : V) => Pi(y : V) => Pi(_ : Not.{0}(Eq(V, x, y))) =>
+    Sig(_ : Not.{0}(Sig(z : V) => Sig(_ : Eq(V, x, z)) => Eq(V, y, z))) =>
+    Sig(_ : BothAgree(V, inr(x), inl(tt))) => BothAgree(V, inl(tt), inr(y)) = lam(V) => lam(x) => lam(y) => lam(no) =>
+    dpair(lam(common) => no(EqTrans(V, x, fst(common), y, fst(snd(common)), EqSym(V, y, fst(common), snd(snd(common))))), dpair(tt, tt))
+
+  # Finite search either proves agreement everywhere or exhibits a single
+  # refuted field. The input of a cut is pulled back along evaluation at k.
+  def Search : Pi(A : U(0)) => U(1) = lam(A) => Pi(P : Pi(_ : A) => U(0)) =>
+    Pi(_ : Pi(x : A) => Dec(P(x))) => Sum(Pi(x : A) => P(x), Sig(x : A) => Not.{0}(P(x)))
+  def search_unit : Search(Unit) = lam(P) => lam(test) =>
+    sum_ind(lam(_) => Sum(Pi(x : Unit) => P(x), Sig(x : Unit) => Not.{0}(P(x))), test(tt),
+      lam(ok) => inl(lam(x) => unit_ind(P, x, ok)), lam(no) => inr(dpair(tt, no)))
+  def search_sum : Pi(A : U(0)) => Pi(B : U(0)) => Pi(_ : Search(A)) => Pi(_ : Search(B)) => Search(Sum(A, B)) =
+    lam(A) => lam(B) => lam(left) => lam(right) => lam(P) => lam(test) =>
+      (let R = Sum(Pi(x : Sum(A, B)) => P(x), Sig(x : Sum(A, B)) => Not.{0}(P(x))) in
+      sum_ind(lam(_) => R, left(lam(a) => P(inl(a)), lam(a) => test(inl(a))),
+        lam(l) => sum_ind(lam(_) => R, right(lam(b) => P(inr(b)), lam(b) => test(inr(b))),
+          lam(r) => inl(lam(x) => sum_ind(P, x, l, r)), lam(c) => inr(dpair(inr(fst(c)), snd(c)))),
+        lam(c) => inr(dpair(inl(fst(c)), snd(c)))))
+  def search_artifact : Search(Artifact) = search_sum(Unit, Sum(Unit, Sum(Unit, Unit)), search_unit,
+    search_sum(Unit, Sum(Unit, Unit), search_unit, search_sum(Unit, Unit, search_unit, search_unit)))
+  def search_address : Pi(n : Nat) => Search(Address(n)) = lam(n) =>
+    nat_ind(lam(j) => Search(Address(j)), n, lam(_) => lam(_) => inl(lam(e) => empty_elim(e)),
+      lam(j) => lam(rest) => search_sum(Unit, Address(j), search_unit, rest))
+  def decide_branches : Pi(n : Schema) => Pi(a : Branch(n)) => Pi(b : Branch(n)) =>
+    Sum(Compatible(n, a, b), NNeg.{0}(BranchChu(n, a, b))) = lam(n) => lam(a) => lam(b) =>
+    (let P = lam(i : Address(n.width)) => lam(f : Artifact) => BothAgree(n.value(f), a(i, f), b(i, f)) in
+    (let row = lam(i : Address(n.width)) => search_artifact(P(i), lam(f) => slot_agreement(n.value(f), n.compare(f), a(i, f), b(i, f))) in
+    (let Good = lam(i : Address(n.width)) => Pi(f : Artifact) => P(i, f) in
+    (let R = Sum(Compatible(n, a, b), NNeg.{0}(BranchChu(n, a, b))) in
+      sum_ind(lam(_) => R, search_address(n.width, Good, lam(i) => sum_ind(lam(_) => Dec(Good(i)), row(i),
+        lam(h) => inl(h), lam(c) => inr(lam(h) => (snd(c))(h(fst(c)))))),
+        lam(ok) => inl(lam(k) => ok(fst(k), snd(k))),
+        lam(hit) => sum_ind(lam(_) => R, row(fst(hit)), lam(g) => empty_elim((snd(hit))(g)),
+          lam(c) => inr(dpair(dpair(fst(hit), fst(c)), snd(c)))))))))
+  def Joined : Pi(n : Schema) => Pi(d : Replica(n)) => Pi(a : Branch(n)) => Pi(b : Branch(n)) => U(0) =
+    lam(n) => lam(d) => lam(a) => lam(b) => Sig(joined : Replica(n)) => Sig(_ : Compatible(n, a, b)) =>
+      Seal(n, d, merged_image(n, d.history(d.stage), a, b), joined)
+  def JoinOutcome : Pi(n : Schema) => Pi(d : Replica(n)) => Pi(a : Branch(n)) => Pi(b : Branch(n)) => U(0) =
+    lam(n) => lam(d) => lam(a) => lam(b) => Sum(Joined(n, d, a, b), NNeg.{0}(BranchChu(n, a, b)))
+  def MergeBranches : U(1) = Pi(n : Schema) => Pi(d : Replica(n)) => Pi(a : Branch(n)) => Pi(b : Branch(n)) => JoinOutcome(n, d, a, b)
+  def resolve_branches : MergeBranches = lam(n) => lam(d) => lam(a) => lam(b) =>
+    sum_ind(lam(_) => JoinOutcome(n, d, a, b), decide_branches(n, a, b),
+      lam(ok) => inl(dpair(commit_image(n, nil(Nat), d, merged_image(n, d.history(d.stage), a, b)), dpair(ok, commit_image_seals(n, nil(Nat), d, merged_image(n, d.history(d.stage), a, b))))), lam(cut) => inr(cut))
+
+  def ClaimPolar : Pi(_ : U(0)) => NAlg.{0} = lam(A) => dpair(A, dpair(Not.{0}(A), lam(x) => lam(r) => r(x)))
+  def PhysicalKind : U(0) = Sum(Unit, Sum(Unit, Sum(Unit, Sum(Unit, Unit))))
+  def syscall_kind : PhysicalKind = inl(tt)
+  def storage_kind : PhysicalKind = inr(inl(tt))
+  def accelerator_kind : PhysicalKind = inr(inr(inl(tt)))
+  def network_kind : PhysicalKind = inr(inr(inr(inl(tt))))
+  def clock_kind : PhysicalKind = inr(inr(inr(inr(tt))))
+  record PortRequest : U(0) { kind : PhysicalKind, emitted : Nat, messages : List(Nat) }
+  def ClockStamp : Pi(_ : Nat) => U(0) = lam(t) => Sig(measured : Nat) => ExternalClockLatency(t, measured)
+  def next_stamp : Pi(t : Nat) => ClockStamp(t) = lam(t) => dpair(succ(t), cap_lt_succ_self(t))
+  def Receipt : Pi(_ : Nat) => U(0) = lam(t) => Sig(_ : ClockStamp(t)) => Nat
+  def PortReply : Pi(_ : Nat) => U(0) = lam(t) => Sum(Receipt(t), Receipt(t))
+  def measured_at : Pi(t : Nat) => Pi(_ : PortReply(t)) => ClockStamp(t) = lam(t) => lam(reply) =>
+    sum_ind(lam(_) => ClockStamp(t), reply, lam(ok) => fst(ok), lam(trap) => fst(trap))
+  # Each allowed endpoint requires the root grant and every intervening
+  # rung's grant. No kernel operation constructs a grant from a channel id.
+  def Policy : U(1) = Pi(_ : Nat) => Pi(_ : Nat) => U(0)
+  def Admission : Pi(_ : Policy) => Pi(_ : Nat) => Pi(_ : Nat) => U(0) = lam(policy) => lam(k) => lam(id) =>
+    nat_ind(lam(_) => U(0), k, policy(zero, id), lam(j) => lam(prev) => Sig(_ : policy(succ(j), id)) => prev)
+  theorem root_grant : Pi(P : Policy) => Pi(k : Nat) => Pi(id : Nat) => Pi(_ : Admission(P, k, id)) => P(zero, id) =
+    lam(P) => lam(k) => lam(id) => nat_ind(lam(j) => Pi(_ : Admission(P, j, id)) => P(zero, id), k,
+      lam(h) => h, lam(_) => lam(parent) => lam(h) => parent(snd(h)))
+  def HostGrant : Pi(_ : Policy) => Pi(_ : Nat) => Pi(_ : Nat) => U(1) = lam(P) => lam(k) => lam(id) =>
+    StratCapGrant.{0}(ClaimPolar(Admission(P, k, id)))
+  # The directory fixes the authority domain before the caller supplies a
+  # handle. A grant from a different directory cannot select its endpoint.
+  def PortLedger : U(0) = HandleLedger
+  def DeviceBody : U(0) = Pi(q : PortRequest) => Pi(id : Nat) => Pi(l : HandleLedger) =>
+    Pi(_ : OpenMember(id, fst(l.open_ids), snd(l.open_ids))) => PortReply(q.emitted)
+  record PortDirectory : U(1) {
+    policy : Policy,
+    endpoint : Pi(k : Nat) => Pi(id : Nat) => Pi(_ : Admission(policy, k, id)) => DeviceBody
+  }
+  # H0 supplies its own program, input and both kinds of observation.
+  # A sealed boundary supplies the same interface as a formalized machine.
+  record HostTypes : U(1) {
+    ports : PortDirectory, base : U(0), input : U(0), value : U(0), fault : U(0), upper : Pi(_ : Nat) => U(0),
+    execute : Pi(_ : base) => Pi(_ : input) => Sum(value, fault)
+  }
+  def sealed_base : Pi(H : HostTypes) => Pi(t : Nat) => Pi(_ : Pi(_ : Nat) => H.base) => HostTypes =
+    lam(H) => lam(t) => lam(history) => HostTypes {
+      ports = H.ports, base = Sig(s : Nat) => LT(s, t), input = H.input, value = H.value, fault = H.fault, upper = H.upper,
+      execute = lam(cut) => H.execute(history(fst(cut))) }
+  def H0Result : Pi(_ : HostTypes) => U(0) = lam(H) => Sum(H.value, H.fault)
+  def TowerRun : Pi(_ : HostTypes) => U(0) = lam(H) => Sig(_ : H0Result(H)) => Nat
+  def h0_step : Pi(H : HostTypes) => Pi(_ : H.base) => Pi(_ : H.input) => TowerRun(H) =
+    lam(H) => lam(p) => lam(x) => dpair(H.execute(p, x), one_nat)
+  def ProgramAt : Pi(_ : HostTypes) => Pi(_ : Nat) => U(0) = lam(H) => lam(k) =>
+    nat_ind(lam(_) => U(0), k, H.base, lam(j) => lam(_) => H.upper(j))
+  # At a pure host A, an observation is a map out of A. Pairing is
+  # application. Each supplied interpreter includes its own backward map.
+  record HostLink(A : U(0), B : U(0)) : U(1) {
+    forward : Pi(_ : A) => B,
+    backward_query : Pi(R : U(0)) => Pi(_ : Pi(_ : B) => R) => Pi(_ : A) => R,
+    paired : Pi(p : A) => Pi(R : U(0)) => Pi(r : Pi(_ : B) => R) => Eq(R, r(forward(p)), backward_query(R, r, p))
+  }
+  def Interpreters : Pi(_ : HostTypes) => Pi(_ : Nat) => U(1) = lam(H) => lam(k) =>
+    nat_ind(lam(_) => U(1), k, Unit, lam(j) => lam(rest) =>
+      Sig(_ : HostLink(H.upper(j), ProgramAt(H, j))) => rest)
+  def SpecializeChain : U(1) = Pi(H : HostTypes) => Pi(k : Nat) => Pi(_ : Interpreters(H, k)) =>
+    Pi(_ : ProgramAt(H, k)) => H.base
+  def lower_chain : SpecializeChain = lam(H) => lam(k) =>
+    nat_ind(lam(j) => Pi(_ : Interpreters(H, j)) => Pi(_ : ProgramAt(H, j)) => H.base,
+      k, lam(_) => lam(p) => p, lam(_) => lam(lower) => lam(chain) => lam(p) => lower(snd(chain), (fst(chain)).forward(p)))
+  def FaultQuery : Pi(_ : HostTypes) => Pi(_ : U(0)) => U(0) = lam(H) => lam(R) => Pi(_ : H.base) => R
+  def PullFault : U(1) = Pi(H : HostTypes) => Pi(k : Nat) => Pi(_ : Interpreters(H, k)) =>
+    Pi(R : U(0)) => Pi(_ : FaultQuery(H, R)) => Pi(_ : ProgramAt(H, k)) => R
+  def pull_chain : PullFault = lam(H) => lam(k) =>
+    nat_ind(lam(j) => Pi(_ : Interpreters(H, j)) => Pi(R : U(0)) => Pi(_ : FaultQuery(H, R)) => Pi(_ : ProgramAt(H, j)) => R,
+      k, lam(_) => lam(_) => lam(r) => r, lam(_) => lam(prev) => lam(chain) => lam(R) => lam(r) =>
+        (fst(chain)).backward_query(R, prev(snd(chain), R, r)))
+  def PairingChain : Pi(_ : SpecializeChain) => Pi(_ : PullFault) => U(1) = lam(spec) => lam(back) =>
+    Pi(H : HostTypes) => Pi(k : Nat) => Pi(chain : Interpreters(H, k)) => Pi(p : ProgramAt(H, k)) => Pi(R : U(0)) => Pi(r : FaultQuery(H, R)) =>
+    Eq(R, r(spec(H, k, chain, p)), back(H, k, chain, R, r, p))
+  theorem composed_host_pairing : PairingChain(lower_chain, pull_chain) = lam(H) => lam(k) =>
+    nat_ind(lam(j) => Pi(chain : Interpreters(H, j)) => Pi(p : ProgramAt(H, j)) => Pi(R : U(0)) => Pi(r : FaultQuery(H, R)) =>
+      Eq(R, r(lower_chain(H, j, chain, p)), pull_chain(H, j, chain, R, r, p)), k,
+      lam(_) => lam(_) => lam(_) => lam(_) => refl,
+      lam(j) => lam(ih) => lam(chain) => lam(p) => lam(R) => lam(r) => (let link = fst(chain) in (let prev = snd(chain) in
+        EqTrans(R, r(lower_chain(H, j, prev, link.forward(p))), pull_chain(H, j, prev, R, r, link.forward(p)),
+          link.backward_query(R, pull_chain(H, j, prev, R, r), p), ih(prev, link.forward(p), R, r),
+          link.paired(p, R, pull_chain(H, j, prev, R, r))))))
+  # Charge one dispatch per invocation of H0. An interpreted rung invokes
+  # the preceding rung once plus one call for each additional dispatch.
+  def dispatch_group : Pi(H : HostTypes) => Pi(_ : Nat) => Pi(_ : Pi(_ : Unit) => TowerRun(H)) => TowerRun(H) =
+    lam(H) => lam(extra) => lam(call) => nat_ind(lam(_) => TowerRun(H), extra, call(tt),
+      lam(_) => lam(prev) => (let next = call(tt) in dpair(fst(next), add(snd(next), snd(prev)))))
+  theorem dispatch_count : Pi(H : HostTypes) => Pi(n : Nat) => Pi(call : Pi(_ : Unit) => TowerRun(H)) =>
+    E(snd(dispatch_group(H, n, call)), mul(succ(n), snd(call(tt)))) = lam(H) => lam(n) => lam(call) =>
+    (let cost = snd(call(tt)) in nat_ind(lam(j) => E(snd(dispatch_group(H, j, call)), mul(succ(j), cost)), n,
+      sym(add(cost, zero), cost, add_zero_r(cost)), lam(j) => lam(ih) =>
+      cong(lam(t) => add(cost, t), snd(dispatch_group(H, j, call)), mul(succ(j), cost), ih)))
+  def interpreted_step : Pi(H : HostTypes) => Pi(k : Nat) => Pi(_ : Interpreters(H, k)) => Pi(_ : Nat) =>
+    Pi(_ : ProgramAt(H, k)) => Pi(_ : H.input) => TowerRun(H) = lam(H) => lam(k) =>
+    nat_ind(lam(j) => Pi(_ : Interpreters(H, j)) => Pi(_ : Nat) => Pi(_ : ProgramAt(H, j)) => Pi(_ : H.input) => TowerRun(H),
+      k, lam(_) => lam(_) => h0_step(H), lam(_) => lam(run) => lam(chain) => lam(c) => lam(p) => lam(x) =>
+        dispatch_group(H, succ(c), lam(_) => run(snd(chain), c, (fst(chain)).forward(p), x)))
+  def StepCollapse : Pi(_ : SpecializeChain) => U(1) = lam(spec) =>
+    Pi(H : HostTypes) => Pi(k : Nat) => Pi(chain : Interpreters(H, k)) => Pi(c : Nat) => Pi(p : ProgramAt(H, k)) => Pi(x : H.input) =>
+    (let slow = interpreted_step(H, k, chain, c, p, x) in (let fast = h0_step(H, spec(H, k, chain, p), x) in
+      Sig(_ : Eq(H0Result(H), fst(fast), fst(slow))) => Sig(_ : E(snd(slow), pow_nat(succ(succ(c)), k))) => E(snd(fast), one_nat)))
+  theorem folded_steps : StepCollapse(lower_chain) = lam(H) => lam(k) =>
+    nat_ind(lam(j) => Pi(chain : Interpreters(H, j)) => Pi(c : Nat) => Pi(p : ProgramAt(H, j)) => Pi(x : H.input) =>
+      (let slow = interpreted_step(H, j, chain, c, p, x) in
+      Sig(_ : Eq(H0Result(H), H.execute(lower_chain(H, j, chain, p), x), fst(slow))) =>
+      Sig(_ : E(snd(slow), pow_nat(succ(succ(c)), j))) => E(one_nat, one_nat)),
+      k, lam(_) => lam(_) => lam(_) => lam(_) => dpair(refl, dpair(refl, refl)),
+      lam(j) => lam(ih) => lam(chain) => lam(c) => lam(p) => lam(x) =>
+        (let q = (fst(chain)).forward(p) in (let h = ih(snd(chain), c, q, x) in
+        (let call : Pi(_ : Unit) => TowerRun(H) = lam(_) => interpreted_step(H, j, snd(chain), c, q, x) in
+        dpair(fst(h), dpair(trans(snd(dispatch_group(H, succ(c), call)), mul(succ(succ(c)), snd(call(tt))),
+          mul(succ(succ(c)), pow_nat(succ(succ(c)), j)), dispatch_count(H, succ(c), call),
+          cong(lam(v) => mul(succ(succ(c)), v), snd(call(tt)), pow_nat(succ(succ(c)), j), fst(snd(h)))), refl))))))
+
+  # A native implementation emits a nonempty sequence of H0 instructions.
+  # Its dispatch count is obtained from the sequence that is executed.
+  def NativeCode : Pi(_ : HostTypes) => U(0) = lam(H) => Sig(_ : H.base) => List(H.base)
+  def RunNative : U(1) = Pi(H : HostTypes) => Pi(_ : H.base) => NativeCode(H)
+  def emit_native : RunNative = lam(H) => lam(p) => dpair(p, nil(H.base))
+  def execute_native : Pi(H : HostTypes) => Pi(_ : NativeCode(H)) => Pi(_ : H.input) => TowerRun(H) =
+    lam(H) => lam(code) => lam(x) => list_rec(H.base, TowerRun(H), h0_step(H, fst(code), x),
+      lam(p) => lam(_) => lam(prev) => dpair(H.execute(p, x), succ(snd(prev))), snd(code))
+  # The same dispatch bound applies to all towers, programs and inputs.
+  def NativeLaw : Pi(_ : RunNative) => U(1) = lam(run) =>
+    Sig(bound : Nat) => Pi(H : HostTypes) => Pi(p : H.base) => Pi(x : H.input) =>
+      (let out = execute_native(H, run(H, p), x) in
+        Sig(_ : Eq(H0Result(H), fst(out), H.execute(p, x))) => LE(snd(out), bound))
+  theorem emitted_native_law : NativeLaw(emit_native) =
+    dpair(one_nat, lam(_) => lam(_) => lam(_) => dpair(refl, le_refl(one_nat)))
+
+  record Device(host : PortDirectory, rung : Nat) : U(1) {
+    channel : Nat, grant : HostGrant(host.policy, rung, channel)
+  }
+  def invoke_device : Pi(host : PortDirectory) => Pi(k : Nat) => Pi(_ : Device(host, k)) => Pi(q : PortRequest) =>
+    Pi(_ : PortLedger) => Pi(_ : Nat) => PortReply(q.emitted) = lam(host) => lam(k) => lam(dev) => lam(q) => lam(l) => lam(id) =>
+      host.endpoint(k, dev.channel, snd(dev.grant), q, id, open_handle(id, l), inl(refl))
+  # Only the closed ledger escapes a bracket. The acquired identifier is a
+  # receipt, and gives no authority to select a port or use a closed handle.
+  record PortRun(t : Nat) : U(0) { reply : PortReply(t), acquired : Nat, closed : HandleLedger }
+  def PortExecutor : U(1) = Pi(host : PortDirectory) => Pi(k : Nat) => Pi(_ : Device(host, k)) =>
+    Pi(q : PortRequest) => Pi(_ : PortLedger) => PortRun(q.emitted)
+  def bracket_port : PortExecutor = lam(host) => lam(k) => lam(dev) => lam(q) => lam(l) =>
+    (let id = fresh_handle_id(l) in PortRun { reply = invoke_device(host, k, dev, q, l, id), acquired = id,
+      closed = release_handle(id, acquire_handle(l)) })
+  def discharged : Pi(_ : HandleLedger) => HandleLedger = lam(l) =>
+    HandleLedger { next_handle_id = succ(fresh_handle_id(l)), open_ids = dpair(fst(l.open_ids), snd(l.open_ids)) }
+  theorem release_fresh : Pi(l : HandleLedger) => Eq(HandleLedger, release_handle(fresh_handle_id(l), acquire_handle(l)), discharged(l)) =
+    lam(l) => (let id = fresh_handle_id(l) in (let tail : List(Nat) = dpair(fst(l.open_ids), snd(l.open_ids)) in
+      (let close : Pi(_ : Bool) => HandleLedger = lam(hit) => HandleLedger { next_handle_id = succ(id),
+        open_ids = bool_ind(lam(_) => List(Nat), hit, tail, cons(Nat, id, (release_handle(id, l)).open_ids)) } in
+        EqCong(Bool, HandleLedger, close, cap_nat_eq_bool(id, id), btrue, cap_nat_eq_bool_refl(id)))))
+  def LiveHandle : Pi(_ : Nat) => Pi(_ : HandleLedger) => U(0) = lam(id) => lam(l) =>
+    OpenMember(id, fst(l.open_ids), snd(l.open_ids))
+  def handle_count : Pi(_ : Nat) => Pi(_ : HandleLedger) => Nat = lam(id) => lam(l) =>
+    list_rec(Nat, Nat, zero, lam(x) => lam(_) => lam(count) =>
+      bool_ind(lam(_) => Nat, cap_nat_eq_bool(x, id), succ(count), count), l.open_ids)
+  theorem fresh_after_cursor : Pi(l : HandleLedger) => LE(l.next_handle_id, fresh_handle_id(l)) = lam(l) =>
+    (let seed = l.next_handle_id in (let bound = lam(n : Nat) => lam(v : Seq(Nat, n)) =>
+      fresh_handle_id(HandleLedger { next_handle_id = seed, open_ids = dpair(n, v) }) in
+      (nat_ind(lam(n) => Pi(v : Seq(Nat, n)) => LE(seed, bound(n, v)), fst(l.open_ids), lam(_) => le_refl(seed),
+        lam(n) => lam(prev) => lam(v) => (let g = prev(snd(v)) in (let h = succ(fst(v)) in
+        dpair(add(h, fst(g)), trans(add(add(h, fst(g)), seed), add(h, add(fst(g), seed)), add(h, bound(n, snd(v))),
+          add_assoc(h, fst(g), seed), cong(lam(x) => add(h, x), add(fst(g), seed), bound(n, snd(v)), snd(g))))))))(snd(l.open_ids))))
+  record PortBalance(t : Nat, out : PortRun(t), before : PortLedger) : U(0) {
+    fresh : Not.{0}(LiveHandle(out.acquired, before)), released : Not.{0}(LiveHandle(out.acquired, out.closed)),
+    conserved : Pi(id : Nat) => E(handle_count(id, out.closed), handle_count(id, before)),
+    population : E(open_handles(out.closed), open_handles(before)),
+    monotone : Sig(_ : LE(before.next_handle_id, out.acquired)) => LT(out.acquired, out.closed.next_handle_id) }
+  theorem bracket_balance : Pi(host : PortDirectory) => Pi(k : Nat) => Pi(dev : Device(host, k)) =>
+    Pi(q : PortRequest) => Pi(l : PortLedger) => PortBalance(q.emitted, bracket_port(host, k, dev, q, l), l) =
+    lam(host) => lam(k) => lam(dev) => lam(q) => lam(l) => (let out = bracket_port(host, k, dev, q, l) in
+    (let id = fresh_handle_id(l) in (let closed = release_fresh(l) in
+    (let absent : Not.{0}(LiveHandle(id, l)) = lam(ticket) => strict_stage_irreflexive(id, fresh_above_open(l, id, ticket)) in
+      PortBalance { fresh = absent, released = lam(ticket) => absent(eq_ind(HandleLedger, out.closed,
+        lam(state) => lam(_) => LiveHandle(id, state), ticket, discharged(l), closed)),
+        conserved = lam(h) => EqCong(HandleLedger, Nat, handle_count(h), out.closed, discharged(l), closed),
+        population = EqCong(HandleLedger, Nat, open_handles, out.closed, discharged(l), closed),
+        monotone = dpair(fresh_after_cursor(l), cap_lt_succ_self(id)) }))))
+  def BalancedPorts : Pi(_ : PortExecutor) => U(1) = lam(run) =>
+    Pi(host : PortDirectory) => Pi(k : Nat) => Pi(dev : Device(host, k)) => Pi(q : PortRequest) => Pi(l : PortLedger) => PortBalance(q.emitted, run(host, k, dev, q, l), l)
+  def PortBackward : U(1) = Pi(host : PortDirectory) => Pi(k : Nat) => Pi(dev : Device(host, k)) => Pi(q : PortRequest) => Pi(R : U(0)) =>
+    Pi(_ : Pi(_ : PortReply(q.emitted)) => R) => Pi(_ : PortLedger) => R
+  def pull_port : PortBackward = lam(host) => lam(k) => lam(dev) => lam(q) => lam(_) => lam(r) => lam(l) => r(invoke_device(host, k, dev, q, l, fresh_handle_id(l)))
+  def PortPairing : Pi(_ : PortExecutor) => Pi(_ : PortBackward) => U(1) = lam(run) => lam(back) =>
+    Pi(host : PortDirectory) => Pi(k : Nat) => Pi(dev : Device(host, k)) => Pi(q : PortRequest) => Pi(l : PortLedger) => Pi(R : U(0)) => Pi(r : Pi(_ : PortReply(q.emitted)) => R) =>
+    Eq(R, r((run(host, k, dev, q, l)).reply), back(host, k, dev, q, R, r, l))
+
+  def ChannelReply : U(0) = Sum(Nat, Nat)
+  record Invocation : U(0) { request : PortRequest, ledger : PortLedger }
+  def Channel : U(0) = Pi(_ : Invocation) => ChannelReply
+  def LivePort : U(0) = Pi(q : PortRequest) => Pi(_ : PortLedger) => PortRun(q.emitted)
+  record AdapterBook(t : Nat) : U(0) {
+    frontier : Nat, current : E(frontier, t), at : Pi(_ : Nat) => Channel
+  }
+  def identify_reply : Pi(a : ChannelReply) => Pi(b : ChannelReply) => Dec(Eq(ChannelReply, a, b)) = lam(a) => lam(b) =>
+    sum_ind(lam(x) => Dec(Eq(ChannelReply, x, b)), a,
+      lam(v) => sum_ind(lam(y) => Dec(Eq(ChannelReply, inl(v), y)), b,
+        lam(w) => sum_ind(lam(_) => Dec(Eq(ChannelReply, inl(v), inl(w))), nat_dec(v, w),
+          lam(eq) => inl(EqCong(Nat, ChannelReply, lam(n) => inl(n), v, w, eq)),
+          lam(no) => inr(lam(eq) => no(inl_inj(Nat, Nat, v, w, eq)))),
+        lam(w) => inr(inl_ne_inr(Nat, Nat, v, w))),
+      lam(v) => sum_ind(lam(y) => Dec(Eq(ChannelReply, inr(v), y)), b,
+        lam(w) => inr(lam(eq) => inl_ne_inr(Nat, Nat, w, v, EqSym(ChannelReply, inr(v), inl(w), eq))),
+        lam(w) => sum_ind(lam(_) => Dec(Eq(ChannelReply, inr(v), inr(w))), nat_dec(v, w),
+          lam(eq) => inl(EqCong(Nat, ChannelReply, lam(n) => inr(n), v, w, eq)),
+          lam(no) => inr(lam(eq) => no(EqCong(ChannelReply, Nat, lam(y) => sum_ind(lam(_) => Nat, y, lam(_) => zero, lam(n) => n),
+            inr(v), inr(w), eq))))))
+  def read_probe : Pi(t : Nat) => Pi(_ : PortReply(t)) => ChannelReply = lam(t) => lam(r) =>
+    sum_ind(lam(_) => ChannelReply, r, lam(ok) => inl(snd(ok)), lam(fault) => inr(snd(fault)))
+  record Wiring(t : Nat) : U(0) { sandbox : PortRun(t), live : AdapterBook(succ(t)), execute : Pi(q : PortRequest) => Pi(_ : LE(succ(t), q.emitted)) => Pi(_ : PortLedger) => PortRun(q.emitted), diagnosis : ChannelReply }
+  # A grant and the channel it selects belong to the same host directory.
+  # The book contains the successive versions of this selected adapter.
+  def channel_device : Pi(dir : PortDirectory) => Pi(k : Nat) => Pi(id : Nat) =>
+    Pi(_ : HostGrant(dir.policy, k, id)) => Device(dir, k) = lam(_) => lam(k) => lam(id) => lam(h) =>
+    Device { channel = id, grant = h }
+  def WireChannel : U(1) = Pi(host : PortDirectory) => Pi(k : Nat) => Pi(id : Nat) =>
+    Pi(_ : HostGrant(host.policy, k, id)) => Pi(q : PortRequest) => Pi(_ : PortLedger) => Pi(_ : AdapterBook(q.emitted)) => Wiring(q.emitted)
+  def PortExact : Pi(_ : PortExecutor) => U(1) = lam(run) => Pi(host : PortDirectory) => Pi(k : Nat) => Pi(dev : Device(host, k)) => Pi(q : PortRequest) => Pi(l : PortLedger) =>
+    Eq(PortReply(q.emitted), (run(host, k, dev, q, l)).reply, invoke_device(host, k, dev, q, l, (run(host, k, dev, q, l)).acquired))
+  def observe_port : Pi(_ : LivePort) => Channel = lam(port) => lam(call) =>
+    read_probe(call.request.emitted, (port(call.request, call.ledger)).reply)
+  def host_channel : Pi(_ : PortExecutor) => Pi(host : PortDirectory) => Pi(k : Nat) => Pi(id : Nat) =>
+    Pi(_ : HostGrant(host.policy, k, id)) => Channel = lam(run) => lam(host) => lam(k) => lam(id) => lam(h) => lam(call) =>
+    (let dev = channel_device(host, k, id, h) in (let q = call.request in (let l = call.ledger in
+      read_probe(q.emitted, invoke_device(host, k, dev, q, l, (run(host, k, dev, q, l)).acquired)))))
+  theorem live_forward_exact : Pi(run : PortExecutor) => Pi(exact : PortExact(run)) => Pi(host : PortDirectory) =>
+    Pi(k : Nat) => Pi(id : Nat) => Pi(h : HostGrant(host.policy, k, id)) => Pi(call : Invocation) =>
+    Eq(ChannelReply, observe_port(run(host, k, channel_device(host, k, id, h)), call), host_channel(run, host, k, id, h, call)) =
+    lam(run) => lam(exact) => lam(host) => lam(k) => lam(id) => lam(h) => lam(call) =>
+    (let q = call.request in (let l = call.ledger in (let dev = channel_device(host, k, id, h) in
+      EqCong(PortReply(q.emitted), ChannelReply, read_probe(q.emitted), (run(host, k, dev, q, l)).reply,
+        invoke_device(host, k, dev, q, l, (run(host, k, dev, q, l)).acquired), exact(host, k, dev, q, l)))))
+  def wire_channel : Pi(_ : PortExecutor) => WireChannel = lam(run) => lam(host) => lam(k) => lam(id) => lam(h) =>
+    lam(q) => lam(l) => lam(book) => (let ch = host_channel(run, host, k, id, h) in
+    (let test = run(host, k, channel_device(host, k, id, h), q, l) in (let obs = read_probe(q.emitted, test.reply) in
+    Wiring { sandbox = test, execute = lam(next) => lam(_) => run(host, k, channel_device(host, k, id, h), next),
+      live = AdapterBook { frontier = succ(q.emitted), current = refl, at = ephemeral_write(Invocation, ChannelReply, succ(q.emitted), observe_port(run(host, k, channel_device(host, k, id, h))), book.at) },
+      diagnosis = sum_ind(lam(_) => ChannelReply, identify_reply(book.at(q.emitted, Invocation { request = q, ledger = l }), obs),
+        lam(_) => inl(id), lam(_) => inr(id)) })))
+  def ChannelObservations : Pi(_ : Channel) => Pi(_ : Channel) => U(1) = lam(a) => lam(b) =>
+    Pi(trace : Invocation) => Pi(R : U(0)) => Pi(r : Pi(_ : ChannelReply) => R) => Eq(R, r(a(trace)), r(b(trace)))
+  theorem adapter_observations_complete : Pi(a : Channel) => Pi(b : Channel) =>
+    Sig(_ : Pi(_ : ChannelObservations(a, b)) => Pi(trace : Invocation) => Eq(ChannelReply, a(trace), b(trace))) =>
+      Pi(_ : Pi(trace : Invocation) => Eq(ChannelReply, a(trace), b(trace))) => ChannelObservations(a, b) =
+    lam(a) => lam(b) => dpair(lam(obs) => lam(trace) => obs(trace, ChannelReply, lam(r) => r),
+      lam(eq) => lam(trace) => lam(R) => lam(r) => EqCong(ChannelReply, R, r, a(trace), b(trace), eq(trace)))
+  def WireLaws : Pi(_ : PortExecutor) => Pi(_ : WireChannel) => U(1) = lam(run) => lam(wire) =>
+    Pi(host : PortDirectory) => Pi(k : Nat) => Pi(id : Nat) => Pi(h : HostGrant(host.policy, k, id)) => Pi(q : PortRequest) =>
+    Pi(l : PortLedger) => Pi(book : AdapterBook(q.emitted)) => (let ch = host_channel(run, host, k, id, h) in
+    (let w = wire(host, k, id, h, q, l, book) in (let t = q.emitted in
+    Sig(_ : Eq(PortRun(t), w.sandbox, run(host, k, channel_device(host, k, id, h), q, l))) =>
+    Sig(_ : Eq(ChannelReply, w.diagnosis, sum_ind(lam(_) => ChannelReply,
+      identify_reply(book.at(t, Invocation { request = q, ledger = l }), read_probe(t, w.sandbox.reply)), lam(_) => inl(id), lam(_) => inr(id)))) =>
+    Sig(_ : ChannelObservations(w.live.at(succ(t)), ch)) =>
+    Sig(_ : Pi(s : Nat) => Pi(trace : Invocation) => Pi(_ : LT(s, succ(t))) => Eq(ChannelReply, w.live.at(s, trace), book.at(s, trace))) =>
+      Pi(next : PortRequest) => Pi(later : LE(succ(t), next.emitted)) => Pi(ledger : PortLedger) =>
+        Eq(PortRun(next.emitted), w.execute(next, later, ledger), run(host, k, channel_device(host, k, id, h), next, ledger)))))
+
+  theorem bracketed_adapter_laws : Pi(run : PortExecutor) => Pi(exact : PortExact(run)) => WireLaws(run, wire_channel(run)) =
+    lam(run) => lam(exact) => lam(host) => lam(k) => lam(id) => lam(h) => lam(q) => lam(l) => lam(book) =>
+    (let ch = host_channel(run, host, k, id, h) in
+    (let next = ephemeral_write(Invocation, ChannelReply, succ(q.emitted), observe_port(run(host, k, channel_device(host, k, id, h))), book.at) in
+    dpair(refl, dpair(refl, dpair(lam(trace) => lam(R) => lam(r) => EqCong(ChannelReply, R, r, next(succ(q.emitted), trace), ch(trace),
+      EqTrans(ChannelReply, next(succ(q.emitted), trace), observe_port(run(host, k, channel_device(host, k, id, h)), trace), ch(trace),
+        ephemeral_write_hits_frontier(Invocation, ChannelReply, succ(q.emitted), observe_port(run(host, k, channel_device(host, k, id, h))), book.at, trace),
+        live_forward_exact(run, exact, host, k, id, h, trace))),
+      dpair(ephemeral_write_seals_lower(Invocation, ChannelReply, succ(q.emitted), observe_port(run(host, k, channel_device(host, k, id, h))), book.at),
+        lam(_) => lam(_) => lam(_) => refl))))))
+
+  record CAPImplementation : U(1) {
+    reduce : Pi(_ : HQDag) => HQResult, tensor : TensorStep, commit : Commit, merge : MergeBranches,
+    specialize : SpecializeChain, backward : PullFault, native : RunNative,
+    wire : WireChannel, port : PortExecutor, port_back : PortBackward
+  }
+  # Rational coordinate encodings may differ while denoting the same HQ.
+  def SameResult : Pi(_ : HQResult) => Pi(_ : HQResult) => U(0) = lam(a) => lam(b) =>
+    sum_ind(lam(_) => U(0), a, lam(x) => sum_ind(lam(_) => U(0), b, lam(y) =>
+      Sig(_ : E(x.universe, y.universe)) => Sig(_ : E(x.seal, y.seal)) => Eq(Bool, ftn_hq_equal(x.value, y.value), btrue),
+      lam(_) => Empty), lam(f) => sum_ind(lam(_) => U(0), b, lam(_) => Empty, lam(g) => E(f, g)))
+  theorem same_result_refl : Pi(v : HQResult) => SameResult(v, v) = lam(v) =>
+    sum_ind(lam(y) => SameResult(y, y), v, lam(x) => dpair(refl, dpair(refl, ftn_hq_equal_self(x.value))), lam(_) => refl)
+  def ReductionLaw : Pi(_ : CAPImplementation) => U(0) = lam(m) =>
+    Pi(d : HQDag) => SameResult(m.reduce(d), normalize_dag(d))
+  def candidate_result : Pi(_ : CAPImplementation) => Pi(_ : WorkCell) => HQResult = lam(m) => lam(c) =>
+    sum_ind(lam(_) => HQResult, c, m.reduce, lam(v) => v)
+  def all_ready : Pi(n : Nat) => Pi(_ : Nat) => Pi(_ : Address(n)) => Bool = lam(_) => lam(_) => lam(_) => btrue
+  record ScheduleLaw(m : CAPImplementation) : U(0) {
+    active : Pi(_ : WorkCell) => WorkCell,
+    local_step : Pi(n : Nat) => Pi(c : Pi(_ : Address(n)) => WorkCell) => Pi(mask : Pi(_ : Address(n)) => Bool) => Pi(i : Address(n)) =>
+      Eq(WorkCell, m.tensor(n, c, mask, i), bool_ind(lam(_) => WorkCell, mask(i), active(c(i)), c(i))),
+    stable : Pi(v : HQResult) => Eq(WorkCell, active(inr(v)), inr(v)),
+    preserves : Pi(n : Nat) => Pi(c : Pi(_ : Address(n)) => WorkCell) => Pi(mask : Pi(_ : Address(n)) => Bool) => Pi(i : Address(n)) =>
+      Eq(HQResult, candidate_result(m, m.tensor(n, c, mask, i)), candidate_result(m, c(i))),
+    completes : Pi(n : Nat) => Pi(c : Pi(_ : Address(n)) => WorkCell) => Sig(count : Nat) =>
+      Pi(i : Address(n)) => Eq(WorkCell, tensor_trace(m.tensor, n, c, all_ready(n), count, i), inr(candidate_result(m, c(i))))
+  }
+  def StaticPullback : Pi(_ : CAPImplementation) => U(1) = lam(m) =>
+    Pi(H : HostTypes) => Pi(k : Nat) => Pi(chain : Interpreters(H, k)) => Pi(p : ProgramAt(H, k)) =>
+    Pi(R : U(0)) => Pi(r : FaultQuery(H, R)) => Eq(R, m.backward(H, k, chain, R, r, p), r(lower_chain(H, k, chain, p)))
+  def MergeDecision : Pi(_ : MergeBranches) => U(1) = lam(merge) =>
+    Pi(n : Schema) => Pi(d : Replica(n)) => Pi(a : Branch(n)) => Pi(b : Branch(n)) =>
+    (let J = JoinOutcome(n, d, a, b) in (let cut = NNeg.{0}(BranchChu(n, a, b)) in
+      Sig(_ : Pi(_ : Compatible(n, a, b)) => Sig(hit : Joined(n, d, a, b)) => Eq(J, merge(n, d, a, b), inl(hit))) =>
+        Pi(_ : cut) => Sig(reason : cut) => Eq(J, merge(n, d, a, b), inr(reason))))
+  theorem checked_merge_decision : Pi(m : CAPImplementation) => MergeDecision(m.merge) =
+    lam(m) => lam(n) => lam(d) => lam(a) => lam(b) => (let J = JoinOutcome(n, d, a, b) in
+    (let X = BranchChu(n, a, b) in (let out = m.merge(n, d, a, b) in dpair(
+      lam(ok) => sum_ind(lam(y) => Sig(hit : Joined(n, d, a, b)) => Eq(J, y, inl(hit)),
+        out, lam(hit) => dpair(hit, refl), lam(cut) => empty_elim(NClash.{0}(X, ok, cut))),
+      lam(cut) => sum_ind(lam(y) => Sig(reason : NNeg.{0}(X)) => Eq(J, y, inr(reason)),
+        out, lam(hit) => empty_elim(NClash.{0}(X, fst(snd(hit)), cut)), lam(reason) => dpair(reason, refl))))))
+
+  def Ceiling : U(1) = Pi(P : Policy) => Pi(s : Nat) => Pi(extra : Nat) => Pi(id : Nat) =>
+    Pi(_ : HostGrant(P, add(extra, s), id)) => Admission(P, s, id)
+  theorem spawn_ceiling : Ceiling = lam(P) => lam(s) => lam(extra) => lam(id) => lam(grant) =>
+    (nat_ind(lam(d) => Pi(_ : Admission(P, add(d, s), id)) => Admission(P, s, id), extra,
+      lam(h) => h, lam(_) => lam(prev) => lam(h) => prev(snd(h))))(snd(grant))
+  def GuestPort : Pi(_ : HostTypes) => Pi(_ : Nat) => U(1) = lam(H) => lam(k) =>
+    Pi(_ : Device(H.ports, k)) => LivePort
+  def guest_port : Pi(_ : CAPImplementation) => Pi(H : HostTypes) => Pi(k : Nat) => GuestPort(H, k) =
+    lam(m) => lam(H) => lam(k) => m.port(H.ports, k)
+  theorem excluded_guest_port : Pi(H : HostTypes) => Pi(s : Nat) => Pi(extra : Nat) => Pi(id : Nat) =>
+    Pi(_ : Not.{0}(Admission(H.ports.policy, s, id))) =>
+    Pi(dev : Device(H.ports, add(extra, s))) => Pi(_ : E(dev.channel, id)) => Empty =
+    lam(H) => lam(s) => lam(extra) => lam(id) => lam(denied) => lam(dev) => lam(eq) =>
+      denied(eq_ind(Nat, dev.channel, lam(ch) => lam(_) => Admission(H.ports.policy, s, ch),
+        spawn_ceiling(H.ports.policy, s, extra, dev.channel, dev.grant), id, eq))
+  # A successful invocation carries the device and its identity at the
+  # caller's rung. Its result is the observation of this candidate's port.
+  def GuestCall : Pi(_ : CAPImplementation) => Pi(_ : HostTypes) => Pi(_ : Nat) => Pi(_ : Nat) =>
+    Pi(q : PortRequest) => Pi(_ : PortLedger) => Pi(_ : PortRun(q.emitted)) => U(1) =
+    lam(m) => lam(H) => lam(k) => lam(id) => lam(q) => lam(l) => lam(out) =>
+      Sig(dev : Device(H.ports, k)) => Sig(_ : E(dev.channel, id)) => Eq(PortRun(q.emitted), guest_port(m, H, k, dev, q, l), out)
+  def GuestCeiling : Pi(_ : CAPImplementation) => U(1) = lam(m) => Pi(H : HostTypes) => Pi(s : Nat) => Pi(extra : Nat) =>
+    Pi(id : Nat) => Pi(q : PortRequest) => Pi(l : PortLedger) => Pi(out : PortRun(q.emitted)) =>
+    Pi(_ : GuestCall(m, H, add(extra, s), id, q, l, out)) => Admission(H.ports.policy, s, id)
+  theorem grant_for_guest_call : Pi(m : CAPImplementation) => GuestCeiling(m) =
+    lam(_) => lam(H) => lam(s) => lam(extra) => lam(id) => lam(_) => lam(_) => lam(_) => lam(call) =>
+    (let dev = fst(call) in eq_ind(Nat, dev.channel, lam(ch) => lam(_) => Admission(H.ports.policy, s, ch),
+      spawn_ceiling(H.ports.policy, s, extra, dev.channel, dev.grant), id, fst(snd(call))))
+  record CAPCheckedFor(impl : CAPImplementation) : U(1) {
+    reduction : ReductionLaw(impl), schedule : ScheduleLaw(impl),
+    diamond : TensorDiamond(impl.tensor), commit_semantic : CommitSemantics(impl.commit), merge_decision : MergeDecision(impl.merge),
+    ceiling : GuestCeiling(impl),
+    collapse : StepCollapse(impl.specialize), fault_pullback : PairingChain(impl.specialize, impl.backward),
+    static_fault : StaticPullback(impl),
+    native_semantic : NativeLaw(impl.native), adapter : WireLaws(impl.port, impl.wire),
+    port_balanced : BalancedPorts(impl.port), port_pairing : PortPairing(impl.port, impl.port_back),
+    port_response : PortExact(impl.port)
+  }
+  record CAPChecked(impl : CAPImplementation) : U(1) { laws : CAPCheckedFor(impl) }
+  def cap_model_with : Pi(_ : RunNative) => Pi(_ : PortExecutor) => CAPImplementation = lam(native) => lam(port) =>
+    CAPImplementation { reduce = normalize_dag, tensor = tensor_step, commit = commit_image, merge = resolve_branches,
+      specialize = lower_chain, backward = pull_chain, native = native, wire = wire_channel(port), port = port, port_back = pull_port }
+  def reference_impl : CAPImplementation = cap_model_with(emit_native, bracket_port)
+  theorem tensor_schedule : ScheduleLaw(reference_impl) = ScheduleLaw {
+    active = lam(c) => inr(finish_cell(c)),
+    local_step = lam(_) => lam(_) => lam(_) => lam(_) => refl, stable = lam(_) => refl,
+    preserves = lam(_) => lam(c) => lam(mask) => lam(i) => ready_preserves_result(mask(i), c(i)),
+    completes = lam(_) => lam(_) => dpair(one_nat, lam(_) => refl) }
+  theorem reference_laws : CAPCheckedFor(reference_impl) = CAPCheckedFor {
+    reduction = lam(d) => same_result_refl(normalize_dag(d)), schedule = tensor_schedule,
+    diamond = lam(_) => lam(c) => lam(a) => lam(b) => lam(i) => ready_diamond(b(i), a(i), c(i)),
+    commit_semantic = commit_image_seals, merge_decision = checked_merge_decision(reference_impl),
+    ceiling = grant_for_guest_call(reference_impl),
+    collapse = folded_steps, fault_pullback = composed_host_pairing,
+    static_fault = lam(H) => lam(k) => lam(chain) => lam(p) => lam(R) => lam(r) =>
+      EqSym(R, r(lower_chain(H, k, chain, p)), pull_chain(H, k, chain, R, r, p), composed_host_pairing(H, k, chain, p, R, r)),
+    native_semantic = emitted_native_law,
+    adapter = bracketed_adapter_laws(bracket_port, lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => refl),
+    port_balanced = bracket_balance,
+    port_pairing = lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => refl, port_response = lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => refl }
+  theorem checked_tensor_trace : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => Pi(n : Nat) =>
+    Pi(start : Pi(_ : Address(n)) => WorkCell) => Pi(masks : Pi(_ : Nat) => Pi(_ : Address(n)) => Bool) =>
+    Pi(k : Nat) => Pi(i : Address(n)) =>
+      Eq(HQResult, candidate_result(m, tensor_trace(m.tensor, n, start, masks, k, i)), candidate_result(m, start(i))) =
+    lam(m) => lam(C) => lam(n) => lam(start) => lam(masks) => lam(k) =>
+    nat_ind(lam(j) => Pi(i : Address(n)) => Eq(HQResult, candidate_result(m, tensor_trace(m.tensor, n, start, masks, j, i)),
+      candidate_result(m, start(i))), k, lam(_) => refl, lam(j) => lam(ih) => lam(i) =>
+      (let cells = tensor_trace(m.tensor, n, start, masks, j) in
+        EqTrans(HQResult, candidate_result(m, m.tensor(n, cells, masks(j), i)), candidate_result(m, cells(i)),
+          candidate_result(m, start(i)), C.schedule.preserves(n, cells, masks(j), i), ih(i))))
+  # Every finite interleaving extends to a normal form. An implementation
+  # chooses its completion length, uniformly over the cells in the batch.
+  def TensorNormalForm : Pi(_ : CAPImplementation) => U(0) = lam(m) => Pi(n : Nat) =>
+    Pi(start : Pi(_ : Address(n)) => WorkCell) => Pi(masks : Pi(_ : Nat) => Pi(_ : Address(n)) => Bool) =>
+    Pi(k : Nat) => Sig(count : Nat) => Pi(i : Address(n)) =>
+      Eq(WorkCell, tensor_trace(m.tensor, n, tensor_trace(m.tensor, n, start, masks, k), all_ready(n), count, i),
+        inr(candidate_result(m, start(i))))
+  theorem checked_tensor_normal_form : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => TensorNormalForm(m) =
+    lam(m) => lam(C) => lam(n) => lam(start) => lam(masks) => lam(k) =>
+    (let cells = tensor_trace(m.tensor, n, start, masks, k) in (let done = C.schedule.completes(n, cells) in
+      dpair(fst(done), lam(i) => EqTrans(WorkCell, tensor_trace(m.tensor, n, cells, all_ready(n), fst(done), i),
+        inr(candidate_result(m, cells(i))), inr(candidate_result(m, start(i))), snd(done)(i),
+        EqCong(HQResult, WorkCell, lam(v) => inr(v), candidate_result(m, cells(i)), candidate_result(m, start(i)),
+          checked_tensor_trace(m, C, n, start, masks, k, i))))))
+  # A job for each typed slot supplies an asynchronous branch extension.
+  # Decoding the completed jobs preserves its edit independently of order.
+  record BranchJobs(n : Schema) : U(0) {
+    jobs : Pi(_ : Artifact) => Pi(_ : Address(n.width)) => WorkCell,
+    decode : Pi(f : Artifact) => Pi(_ : HQResult) => Assignment(n.value(f)) }
+  def branch_extension : Pi(_ : CAPImplementation) => Pi(n : Schema) => Pi(_ : BranchJobs(n)) =>
+    Pi(_ : Pi(_ : Nat) => Pi(_ : Address(n.width)) => Bool) => Pi(_ : Nat) => Branch(n) =
+    lam(m) => lam(n) => lam(batch) => lam(masks) => lam(count) => lam(i) => lam(f) =>
+      batch.decode(f, candidate_result(m, tensor_trace(m.tensor, n.width, batch.jobs(f), masks, count, i)))
+  def BranchExtensionLaw : Pi(_ : CAPImplementation) => U(1) = lam(m) => Pi(n : Schema) => Pi(batch : BranchJobs(n)) =>
+    Pi(masks : Pi(_ : Nat) => Pi(_ : Address(n.width)) => Bool) => Pi(count : Nat) => Pi(i : Address(n.width)) => Pi(f : Artifact) =>
+    Eq(Assignment(n.value(f)), branch_extension(m, n, batch, masks, count, i, f), batch.decode(f, candidate_result(m, batch.jobs(f, i))))
+  theorem checked_branch_extension : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => BranchExtensionLaw(m) =
+    lam(m) => lam(C) => lam(n) => lam(batch) => lam(masks) => lam(count) => lam(i) => lam(f) =>
+      EqCong(HQResult, Assignment(n.value(f)), batch.decode(f),
+        candidate_result(m, tensor_trace(m.tensor, n.width, batch.jobs(f), masks, count, i)),
+        candidate_result(m, batch.jobs(f, i)), checked_tensor_trace(m, C, n.width, batch.jobs(f), masks, count, i))
+  # Read two earlier inputs in a specified order. Repeating an address
+  # gives a shared subterm, while reversing the addresses reverses the word.
+  def product_dag : Pi(_ : Address(two_nat)) => Pi(_ : Address(two_nat)) => HQDag = lam(a) => lam(b) =>
+    dpair(succ(two_nat), dpair(dpair(inr(inr(inr(inl(dpair(a, b))))),
+      dpair(inl(ftn_axis(inr(btrue))), dpair(inl(ftn_axis(inl(bfalse))), tt))), inl(tt)))
+  theorem checked_hamilton_word : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) =>
+    SameResult(m.reduce(product_dag(inr(inl(tt)), inl(tt))), inl(StagedHQ {
+      value = ftn_hamilton_product(ftn_axis(inl(bfalse)), ftn_axis(inr(btrue))), universe = zero, seal = zero })) =
+    lam(m) => lam(C) => C.reduction(product_dag(inr(inl(tt)), inl(tt)))
+  probe_paradox reversing_shared_edges : Eq(HQResult, normalize_dag(product_dag(inr(inl(tt)), inl(tt))),
+    normalize_dag(product_dag(inl(tt), inr(inl(tt))))) = refl
+  theorem parent_grant : Pi(P : Policy) => Pi(k : Nat) => Pi(id : Nat) =>
+    Pi(_ : Admission(P, succ(k), id)) => Admission(P, k, id) = lam(_) => lam(_) => lam(_) => lam(g) => snd(g)
+  def excluded_root : Policy = lam(k) => lam(_) => nat_ind(lam(_) => U(0), k, Empty, lam(_) => lam(_) => Unit)
+  theorem child_cannot_override_root : Pi(k : Nat) => Pi(id : Nat) => Pi(_ : Admission(excluded_root, k, id)) => Empty =
+    root_grant(excluded_root)
+  probe_paradox guest_escalation : Admission(excluded_root, one_nat, zero) = dpair(tt, tt)
+
+  def slot_projection : Pi(n : Schema) => Pi(a : Branch(n)) => Pi(b : Branch(n)) => Pi(k : DagKey(n.width)) =>
+    Morphism.{0}(BranchChu(n, a, b), ClaimPolar(BothAgree(n.value(snd(k)), a(fst(k), snd(k)), b(fst(k), snd(k))))) =
+    lam(_) => lam(_) => lam(_) => lam(k) => dpair(lam(ok) => ok(k), dpair(lam(no) => dpair(k, no), lam(_) => lam(_) => refl))
+  def Disjoint : Pi(n : Schema) => Pi(_ : Branch(n)) => Pi(_ : Branch(n)) => U(0) = lam(n) => lam(a) => lam(b) =>
+    Pi(k : DagKey(n.width)) => (let A = Assignment(n.value(snd(k))) in
+      Sum(Eq(A, a(fst(k), snd(k)), inl(tt)), Eq(A, b(fst(k), snd(k)), inl(tt))))
+  theorem disjoint_branches_agree : Pi(n : Schema) => Pi(a : Branch(n)) => Pi(b : Branch(n)) =>
+    Pi(_ : Disjoint(n, a, b)) => Compatible(n, a, b) = lam(n) => lam(a) => lam(b) => lam(disjoint) => lam(k) =>
+    (let V = n.value(snd(k)) in (let A = Assignment(V) in (let x = a(fst(k), snd(k)) in (let y = b(fst(k), snd(k)) in
+      sum_ind(lam(_) => BothAgree(V, x, y), disjoint(k),
+        lam(h) => eq_ind(A, inl(tt), lam(v) => lam(_) => BothAgree(V, v, y), tt, x, EqSym(A, x, inl(tt), h)),
+        lam(h) => eq_ind(A, inl(tt), lam(v) => lam(_) => BothAgree(V, x, v),
+          sum_ind(lam(v) => BothAgree(V, v, inl(tt)), x, lam(_) => tt, lam(_) => tt), y, EqSym(A, y, inl(tt), h)))))))
+  def replay_commits : Pi(_ : Commit) => Pi(n : Schema) => Pi(_ : Replica(n)) =>
+    Pi(_ : Pi(_ : Nat) => Image(n)) => Pi(_ : Nat) => Replica(n) = lam(commit) => lam(n) => lam(base) => lam(branch) => lam(count) =>
+      nat_ind(lam(_) => Replica(n), count, base, lam(j) => lam(prev) => commit(n, nil(Nat), prev, branch(j)))
+  def Frozen : Pi(n : Schema) => Pi(_ : Nat) => Pi(_ : Image(n)) => Pi(_ : Replica(n)) => U(0) =
+    lam(n) => lam(s) => lam(im) => lam(d) => Sig(_ : LT(s, d.stage)) => Eq(Image(n), d.history(s), im)
+  def PrefixLaw : Pi(_ : Commit) => U(1) = lam(commit) => Pi(n : Schema) => Pi(base : Replica(n)) =>
+    Pi(s : Nat) => Pi(_ : LT(s, base.stage)) => Pi(branch : Pi(_ : Nat) => Image(n)) => Pi(count : Nat) =>
+      Frozen(n, s, base.history(s), replay_commits(commit, n, base, branch, count))
+  theorem checked_partition_prefix : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => PrefixLaw(m.commit) =
+    lam(m) => lam(C) => lam(n) => lam(base) => lam(s) => lam(before) => lam(branch) => lam(count) =>
+    nat_ind(lam(j) => Frozen(n, s, base.history(s), replay_commits(m.commit, n, base, branch, j)), count, dpair(before, refl),
+      lam(j) => lam(ih) => (let d = replay_commits(m.commit, n, base, branch, j) in (let out = m.commit(n, nil(Nat), d, branch(j)) in
+      (let h = C.commit_semantic(n, nil(Nat), d, branch(j)) in
+      (let strict = cap_lt_trans(s, d.stage, succ(d.stage), fst(ih), cap_lt_succ_self(d.stage)) in
+        dpair(eq_ind(Nat, succ(d.stage), lam(t) => lam(_) => LT(s, t), strict, out.stage, sym(out.stage, succ(d.stage), fst(h))),
+          EqTrans(Image(n), out.history(s), d.history(s), base.history(s), snd(snd(h))(s, strict), snd(ih))))))))
+  theorem cap_layout_independent : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => Pi(n : Schema) =>
+    Pi(a : List(Nat)) => Pi(b : List(Nat)) => Pi(d : Replica(n)) => Pi(im : Image(n)) =>
+    Eq(Image(n), (m.commit(n, a, d, im)).history(succ(d.stage)), (m.commit(n, b, d, im)).history(succ(d.stage))) =
+    lam(m) => lam(C) => lam(n) => lam(a) => lam(b) => lam(d) => lam(im) =>
+    (let x = (m.commit(n, a, d, im)).history(succ(d.stage)) in
+    (let y = (m.commit(n, b, d, im)).history(succ(d.stage)) in
+      EqTrans(Image(n), x, im, y, fst(snd(C.commit_semantic(n, a, d, im))),
+        EqSym(Image(n), y, im, fst(snd(C.commit_semantic(n, b, d, im)))))))
+  theorem checked_merged_frontier : Pi(n : Schema) => Pi(d : Replica(n)) => Pi(a : Branch(n)) => Pi(b : Branch(n)) =>
+    Pi(hit : Joined(n, d, a, b)) => Pi(k : DagKey(n.width)) =>
+    Eq(n.value(snd(k)), (fst(hit)).history(succ(d.stage), k), merged_image(n, d.history(d.stage), b, a, k)) =
+    lam(n) => lam(d) => lam(a) => lam(b) => lam(hit) => lam(k) =>
+    (let old = d.history(d.stage) in (let im = merged_image(n, old, a, b) in (let V = n.value(snd(k)) in
+      EqTrans(V, (fst(hit)).history(succ(d.stage), k), im(k), merged_image(n, old, b, a, k),
+        EqCong(Image(n), V, lam(v) => v(k), (fst(hit)).history(succ(d.stage)), im, fst(snd(snd(snd(hit))))),
+        cap_slot_diamond(V, a(fst(k), snd(k)), b(fst(k), snd(k)), old(k), fst(snd(hit))(k))))))
+  def Fast : Pi(_ : CAPImplementation) => Pi(H : HostTypes) => Pi(k : Nat) => Pi(_ : Interpreters(H, k)) =>
+    Pi(_ : ProgramAt(H, k)) => Pi(_ : H.input) => TowerRun(H) = lam(m) => lam(H) => lam(k) => lam(chain) => lam(p) =>
+      execute_native(H, m.native(H, m.specialize(H, k, chain, p)))
+  def NativeCollapse : Pi(_ : CAPImplementation) => U(1) = lam(m) => Sig(bound : Nat) =>
+    Pi(H : HostTypes) => Pi(k : Nat) => Pi(chain : Interpreters(H, k)) => Pi(c : Nat) => Pi(p : ProgramAt(H, k)) => Pi(x : H.input) =>
+    (let fast = Fast(m, H, k, chain, p, x) in (let slow = interpreted_step(H, k, chain, c, p, x) in
+      Sig(_ : Eq(H0Result(H), fst(fast), fst(slow))) => Sig(_ : E(snd(slow), pow_nat(succ(succ(c)), k))) => LE(snd(fast), bound)))
+  theorem checked_native_specialization : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => NativeCollapse(m) =
+    lam(m) => lam(C) => dpair(fst(C.native_semantic), lam(H) => lam(k) => lam(chain) => lam(c) => lam(p) => lam(x) =>
+    (let base = m.specialize(H, k, chain, p) in (let slow = interpreted_step(H, k, chain, c, p, x) in
+    (let compiled = snd(C.native_semantic)(H, base, x) in (let tower = C.collapse(H, k, chain, c, p, x) in
+      dpair(EqTrans(H0Result(H), fst(Fast(m, H, k, chain, p, x)), H.execute(base, x), fst(slow),
+        fst(compiled), fst(tower)), dpair(fst(snd(tower)), snd(compiled))))))))
+  def LiftedHistory : Pi(H : HostTypes) => Pi(k : Nat) => U(1) = lam(H) => lam(k) =>
+    Pi(_ : Nat) => NPos.{1}(Lift.{0}(ClaimPolar(ProgramAt(H, k))))
+  def SealedClass : Pi(H : HostTypes) => Pi(k : Nat) => Pi(_ : Interpreters(H, k)) => Pi(_ : Nat) =>
+    Pi(_ : LiftedHistory(H, k)) => Pi(_ : LiftedHistory(H, k)) => U(0) = lam(H) => lam(k) => lam(chain) => lam(t) => lam(a) => lam(b) =>
+    Pi(s : Nat) => Pi(_ : LT(s, t)) => Pi(x : H.input) => Eq(H0Result(H),
+      fst(interpreted_step(H, k, chain, zero, snd(a(s)), x)), fst(interpreted_step(H, k, chain, zero, snd(b(s)), x)))
+  def SealedQuotient : Pi(_ : CAPImplementation) => U(1) = lam(m) => Pi(H : HostTypes) => Pi(k : Nat) =>
+    Pi(chain : Interpreters(H, k)) => Pi(t : Nat) => Pi(a : LiftedHistory(H, k)) => Pi(b : LiftedHistory(H, k)) =>
+    Pi(_ : SealedClass(H, k, chain, t, a, b)) => Pi(s : Nat) => Pi(_ : LT(s, t)) => Pi(x : H.input) =>
+      Eq(H0Result(H), fst(Fast(m, H, k, chain, snd(a(s)), x)), fst(Fast(m, H, k, chain, snd(b(s)), x)))
+  theorem checked_sealed_quotient : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => SealedQuotient(m) =
+    lam(m) => lam(C) => lam(H) => lam(k) => lam(chain) => lam(t) => lam(a) => lam(b) => lam(eq) => lam(s) => lam(lt) => lam(x) =>
+    (let u = snd(a(s)) in (let v = snd(b(s)) in
+    (let fast = lam(p : ProgramAt(H, k)) => fst(Fast(m, H, k, chain, p, x)) in
+    (let slow = lam(p : ProgramAt(H, k)) => fst(interpreted_step(H, k, chain, zero, p, x)) in
+    (let sim = lam(p : ProgramAt(H, k)) => fst(snd(checked_native_specialization(m, C))(H, k, chain, zero, p, x)) in
+      EqTrans(H0Result(H), fast(u), slow(u), fast(v), sim(u),
+        EqTrans(H0Result(H), slow(u), slow(v), fast(v), eq(s, lt, x), EqSym(H0Result(H), fast(v), slow(v), sim(v)))))))))
+  theorem checked_port_morphism : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => Pi(host : PortDirectory) => Pi(k : Nat) => Pi(dev : Device(host, k)) => Pi(q : PortRequest) =>
+    Morphism.{0}(ClaimPolar(PortLedger), ClaimPolar(PortReply(q.emitted))) = lam(m) => lam(C) => lam(host) => lam(k) => lam(dev) => lam(q) =>
+      dpair(lam(l) => (m.port(host, k, dev, q, l)).reply, dpair(m.port_back(host, k, dev, q, Empty), lam(l) => lam(r) => C.port_pairing(host, k, dev, q, l, Empty, r)))
+
+  # A terminal cell on any schedule equals the common fully enabled result.
+  def TerminalUnique : Pi(_ : TensorStep) => U(0) = lam(step) => Pi(n : Nat) =>
+    Pi(start : Pi(_ : Address(n)) => WorkCell) =>
+    Pi(a : Pi(_ : Nat) => Pi(_ : Address(n)) => Bool) => Pi(b : Pi(_ : Nat) => Pi(_ : Address(n)) => Bool) =>
+    Pi(j : Nat) => Pi(k : Nat) => Pi(i : Address(n)) => Pi(x : HQResult) => Pi(y : HQResult) =>
+    Pi(_ : Eq(WorkCell, tensor_trace(step, n, start, a, j, i), inr(x))) =>
+    Pi(_ : Eq(WorkCell, tensor_trace(step, n, start, b, k, i), inr(y))) => Eq(HQResult, x, y)
+  theorem checked_terminal_unique : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => TerminalUnique(m.tensor) =
+    lam(m) => lam(C) => lam(n) => lam(start) => lam(a) => lam(b) => lam(j) => lam(k) => lam(i) =>
+    lam(x) => lam(y) => lam(hx) => lam(hy) =>
+    (let result = candidate_result(m, start(i)) in
+    (let terminal = lam(mask : Pi(_ : Nat) => Pi(_ : Address(n)) => Bool) => lam(count : Nat) =>
+      lam(v : HQResult) => (let cell = tensor_trace(m.tensor, n, start, mask, count, i) in lam(h : Eq(WorkCell, cell, inr(v))) =>
+        EqTrans(HQResult, v, candidate_result(m, cell), result,
+          EqCong(WorkCell, HQResult, candidate_result(m), inr(v), cell, EqSym(WorkCell, cell, inr(v), h)), checked_tensor_trace(m, C, n, start, mask, count, i))) in
+      EqTrans(HQResult, x, result, y, terminal(a, j, x, hx), EqSym(HQResult, y, result, terminal(b, k, y, hy)))))
+  theorem minimal_conflict : Pi(V : U(0)) => Pi(a : Assignment(V)) => Pi(b : Assignment(V)) => Pi(_ : Not.{0}(BothAgree(V, a, b))) =>
+    Sig(_ : BothAgree(V, inl(tt), b)) => BothAgree(V, a, inl(tt)) = lam(V) => lam(a) => lam(_) => lam(_) =>
+    dpair(tt, sum_ind(lam(u) => BothAgree(V, u, inl(tt)), a, lam(_) => tt, lam(_) => tt))
+  theorem checked_cut_minimal : Pi(n : Schema) => Pi(a : Branch(n)) => Pi(b : Branch(n)) => Pi(cut : NNeg.{0}(BranchChu(n, a, b))) =>
+    (let k = fst(cut) in (let V = n.value(snd(k)) in (let x = a(fst(k), snd(k)) in (let y = b(fst(k), snd(k)) in
+      Sig(_ : Not.{0}(Compatible(n, a, b))) => Sig(_ : BothAgree(V, inl(tt), y)) => BothAgree(V, x, inl(tt)))))) =
+    lam(n) => lam(a) => lam(b) => lam(cut) => (let k = fst(cut) in
+      dpair(lam(ok) => NClash.{0}(BranchChu(n, a, b), ok, cut),
+        minimal_conflict(n.value(snd(k)), a(fst(k), snd(k)), b(fst(k), snd(k)), snd(cut))))
+  # Covariant Yoneda for a reply at a given trace. Naturality forces
+  # every probe result to be postcomposition of its identity observation.
+  record ReplyObserver : U(1) {
+    observe : Pi(R : U(0)) => Pi(_ : Pi(_ : ChannelReply) => R) => R,
+    respects : Pi(R : U(0)) => Pi(f : Pi(_ : ChannelReply) => R) => Pi(g : Pi(_ : ChannelReply) => R) =>
+      Pi(_ : Pi(x : ChannelReply) => Eq(R, f(x), g(x))) => Eq(R, observe(R, f), observe(R, g)),
+    natural : Pi(A : U(0)) => Pi(B : U(0)) => Pi(f : Pi(_ : ChannelReply) => A) => Pi(g : Pi(_ : A) => B) =>
+      Eq(B, observe(B, lam(x) => g(f(x))), g(observe(A, f)))
+  }
+  theorem yoneda_reply : Pi(o : ReplyObserver) => Pi(R : U(0)) => Pi(r : Pi(_ : ChannelReply) => R) =>
+    Eq(R, o.observe(R, r), r(o.observe(ChannelReply, lam(x) => x))) =
+    lam(o) => lam(R) => lam(r) => EqTrans(R, o.observe(R, r), o.observe(R, lam(x) => r(x)),
+      r(o.observe(ChannelReply, lam(x) => x)), o.respects(R, r, lam(x) => r(x), lam(_) => refl),
+      o.natural(ChannelReply, R, lam(x) => x, r))
+  def represented_reply : Pi(_ : ChannelReply) => ReplyObserver = lam(y) => ReplyObserver {
+    observe = lam(_) => lam(f) => f(y), respects = lam(_) => lam(_) => lam(_) => lam(h) => h(y),
+    natural = lam(_) => lam(_) => lam(_) => lam(_) => refl }
+  def YonedaBisimulation : Pi(_ : Channel) => Pi(_ : Channel) => U(1) = lam(a) => lam(b) =>
+    Pi(trace : Invocation) => Pi(o : ReplyObserver) =>
+    Pi(_ : Eq(ChannelReply, o.observe(ChannelReply, lam(x) => x), a(trace))) =>
+    Pi(R : U(0)) => Pi(r : Pi(_ : ChannelReply) => R) => Eq(R, o.observe(R, r), r(b(trace)))
+  theorem yoneda_probes_complete : Pi(a : Channel) => Pi(b : Channel) =>
+    Sig(_ : Pi(_ : ChannelObservations(a, b)) => YonedaBisimulation(a, b)) =>
+      Pi(_ : YonedaBisimulation(a, b)) => ChannelObservations(a, b) = lam(a) => lam(b) =>
+    dpair(lam(obs) => lam(trace) => lam(o) => lam(id) => lam(R) => lam(r) =>
+      EqTrans(R, o.observe(R, r), r(o.observe(ChannelReply, lam(x) => x)), r(b(trace)), yoneda_reply(o, R, r),
+        EqTrans(R, r(o.observe(ChannelReply, lam(x) => x)), r(a(trace)), r(b(trace)),
+          EqCong(ChannelReply, R, r, o.observe(ChannelReply, lam(x) => x), a(trace), id), obs(trace, R, r))),
+      lam(obs) => lam(trace) => obs(trace, represented_reply(a(trace)), refl))
+  # A failed probe refutes the old adapter at that trace. For the healed
+  # adapter the identity observation recovers the endpoint response, and
+  # every postcomposition agrees on every subsequent input trace.
+  def Diagnosis : Pi(_ : Nat) => Pi(_ : ChannelReply) => Pi(_ : ChannelReply) => ChannelReply =
+    lam(id) => lam(old) => lam(actual) => sum_ind(lam(_) => ChannelReply, identify_reply(old, actual),
+      lam(_) => inl(id), lam(_) => inr(id))
+  theorem refuted_probe : Pi(id : Nat) => Pi(old : ChannelReply) => Pi(actual : ChannelReply) =>
+    Pi(_ : Not.{0}(Eq(ChannelReply, old, actual))) => Eq(ChannelReply, Diagnosis(id, old, actual), inr(id)) =
+    lam(id) => lam(old) => lam(actual) => lam(no) => sum_ind(lam(test) => Eq(ChannelReply,
+      sum_ind(lam(_) => ChannelReply, test, lam(_) => inl(id), lam(_) => inr(id)), inr(id)),
+      identify_reply(old, actual), lam(eq) => empty_elim(no(eq)), lam(_) => refl)
+  def Healing : Pi(_ : PortExecutor) => Pi(_ : WireChannel) => U(1) = lam(run) => lam(wire) => Pi(host : PortDirectory) => Pi(k : Nat) => Pi(id : Nat) =>
+    Pi(h : HostGrant(host.policy, k, id)) => Pi(q : PortRequest) => Pi(l : PortLedger) => Pi(book : AdapterBook(q.emitted)) =>
+    (let t = q.emitted in (let w = wire(host, k, id, h, q, l, book) in
+      Pi(_ : Not.{0}(Eq(ChannelReply, book.at(t, Invocation { request = q, ledger = l }), read_probe(t, w.sandbox.reply)))) =>
+      Sig(_ : Eq(ChannelReply, w.diagnosis, inr(id))) => YonedaBisimulation(w.live.at(succ(t)), host_channel(run, host, k, id, h))))
+  theorem checked_healing : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => Healing(m.port, m.wire) =
+    lam(m) => lam(C) => lam(host) => lam(k) => lam(id) => lam(h) => lam(q) => lam(l) => lam(book) => lam(no) =>
+    (let w = m.wire(host, k, id, h, q, l, book) in (let old = book.at(q.emitted, Invocation { request = q, ledger = l }) in (let actual = read_probe(q.emitted, w.sandbox.reply) in
+    (let law = C.adapter(host, k, id, h, q, l, book) in dpair(
+      EqTrans(ChannelReply, w.diagnosis, Diagnosis(id, old, actual), inr(id), fst(snd(law)), refuted_probe(id, old, actual, no)),
+      fst(yoneda_probes_complete(w.live.at(succ(q.emitted)), host_channel(m.port, host, k, id, h)))(fst(snd(snd(law)))))))))
+  theorem sealed_live_adapter : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) =>
+    Pi(host : PortDirectory) => Pi(k : Nat) => Pi(id : Nat) => Pi(h : HostGrant(host.policy, k, id)) =>
+    Pi(q : PortRequest) => Pi(l : PortLedger) => Pi(book : AdapterBook(q.emitted)) =>
+      Morphism.{0}(ClaimPolar(Invocation), ClaimPolar(ChannelReply)) =
+    lam(m) => lam(C) => lam(host) => lam(k) => lam(id) => lam(h) => lam(q) => lam(l) => lam(book) =>
+    (let w = m.wire(host, k, id, h, q, l, book) in (let ch = host_channel(m.port, host, k, id, h) in
+    (let obs = fst(snd(snd(C.adapter(host, k, id, h, q, l, book)))) in
+      dpair(w.live.at(succ(q.emitted)), dpair(lam(r) => lam(trace) => r(ch(trace)), lam(trace) => lam(r) => obs(trace, Empty, r))))))
+
+  # A leak on either exit contradicts the candidate's own port balance.
+  def retaining_port : Pi(_ : Bool) => PortExecutor = lam(on_success) => lam(host) => lam(k) => lam(dev) => lam(q) => lam(l) =>
+    (let out = bracket_port(host, k, dev, q, l) in PortRun { reply = out.reply, acquired = out.acquired,
+      closed = sum_ind(lam(_) => HandleLedger, out.reply,
+        lam(_) => bool_ind(lam(_) => HandleLedger, on_success, acquire_handle(l), out.closed),
+        lam(_) => bool_ind(lam(_) => HandleLedger, on_success, out.closed, acquire_handle(l))) })
+  def exit_host : Pi(_ : Bool) => PortDirectory = lam(ok) => PortDirectory {
+    policy = lam(_) => lam(_) => Unit,
+    endpoint = lam(_) => lam(_) => lam(_) => lam(q) => lam(_) => lam(_) => lam(_) =>
+      bool_ind(lam(_) => PortReply(q.emitted), ok, inl(dpair(next_stamp(q.emitted), zero)), inr(dpair(next_stamp(q.emitted), zero))) }
+  def exit_device : Pi(ok : Bool) => Device(exit_host(ok), zero) = lam(_) =>
+    Device { channel = zero, grant = dpair(Unit, tt) }
+  def test_request : PortRequest = PortRequest { kind = syscall_kind, emitted = zero, messages = nil(Nat) }
+  theorem leaked_handle_impossible : Pi(ok : Bool) => Not.{1}(CAPCheckedFor(cap_model_with(emit_native, retaining_port(ok)))) =
+    lam(ok) => bool_ind(lam(b) => Not.{1}(CAPCheckedFor(cap_model_with(emit_native, retaining_port(b)))), ok,
+      lam(c) => zero_ne_succ(zero, sym(one_nat, zero,
+        (c.port_balanced(exit_host(btrue), zero, exit_device(btrue), test_request, empty_ledger(zero))).population)),
+      lam(c) => zero_ne_succ(zero, sym(one_nat, zero,
+        (c.port_balanced(exit_host(bfalse), zero, exit_device(bfalse), test_request, empty_ledger(zero))).population)))
+  probe_paradox checked_module_substitutes_reference : CAPChecked(cap_model_with(emit_native, retaining_port(bfalse))) =
+    CAPChecked { laws = reference_laws }
+
+  # The static query and the emitted H0 code observe the same result,
+  # including a negative trap. Refutations use R = Empty at every rung.
+  theorem checked_host_morphism : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) =>
+    Pi(H : HostTypes) => Pi(k : Nat) => Pi(chain : Interpreters(H, k)) =>
+      Morphism.{0}(ClaimPolar(ProgramAt(H, k)), ClaimPolar(H.base)) = lam(m) => lam(C) => lam(H) => lam(k) => lam(chain) =>
+      dpair(m.specialize(H, k, chain), dpair(m.backward(H, k, chain, Empty), lam(p) => lam(r) => C.fault_pullback(H, k, chain, p, Empty, r)))
+  def StaticObservation : Pi(_ : CAPImplementation) => U(1) = lam(m) => Pi(H : HostTypes) => Pi(k : Nat) =>
+    Pi(chain : Interpreters(H, k)) => Pi(p : ProgramAt(H, k)) => Pi(x : H.input) =>
+      Eq(H0Result(H), m.backward(H, k, chain, H0Result(H), lam(q) => H.execute(q, x), p), fst(Fast(m, H, k, chain, p, x)))
+  theorem checked_static_fault : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => StaticObservation(m) =
+    lam(m) => lam(C) => lam(H) => lam(k) => lam(chain) => lam(p) => lam(x) =>
+    (let q = m.specialize(H, k, chain, p) in (let observe : FaultQuery(H, H0Result(H)) = lam(b) => H.execute(b, x) in
+      EqTrans(H0Result(H), m.backward(H, k, chain, H0Result(H), observe, p), H.execute(q, x), fst(Fast(m, H, k, chain, p, x)),
+        EqSym(H0Result(H), H.execute(q, x), m.backward(H, k, chain, H0Result(H), observe, p), C.fault_pullback(H, k, chain, p, H0Result(H), observe)),
+        EqSym(H0Result(H), fst(Fast(m, H, k, chain, p, x)), H.execute(q, x), fst(snd(C.native_semantic)(H, q, x))))))
+  def ClockLaw : Pi(_ : PortExecutor) => U(1) = lam(run) => Pi(host : PortDirectory) => Pi(k : Nat) => Pi(dev : Device(host, k)) => Pi(q : PortRequest) => Pi(l : PortLedger) =>
+    LT(q.emitted, fst(measured_at(q.emitted, (run(host, k, dev, q, l)).reply)))
+  theorem checked_clock : Pi(m : CAPImplementation) => ClockLaw(m.port) =
+    lam(m) => lam(host) => lam(k) => lam(dev) => lam(q) => lam(l) => snd(measured_at(q.emitted, (m.port(host, k, dev, q, l)).reply))
+  theorem checked_closed_handle : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) =>
+    Pi(host : PortDirectory) => Pi(k : Nat) => Pi(dev : Device(host, k)) => Pi(q : PortRequest) => Pi(l : PortLedger) =>
+    (let out = m.port(host, k, dev, q, l) in Not.{0}(OpenMember(out.acquired, fst(out.closed.open_ids), snd(out.closed.open_ids)))) =
+    lam(m) => lam(C) => lam(host) => lam(k) => lam(dev) => lam(q) => lam(l) =>
+      (C.port_balanced(host, k, dev, q, l)).released
+  def SandboxLaw : Pi(_ : WireChannel) => U(1) = lam(wire) => Pi(host : PortDirectory) => Pi(k : Nat) =>
+    Pi(id : Nat) => Pi(h : HostGrant(host.policy, k, id)) => Pi(q : PortRequest) => Pi(l : PortLedger) => Pi(book : AdapterBook(q.emitted)) =>
+      PortBalance(q.emitted, (wire(host, k, id, h, q, l, book)).sandbox, l)
+  theorem checked_sandbox : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) => SandboxLaw(m.wire) =
+    lam(m) => lam(C) => lam(host) => lam(k) => lam(id) => lam(h) => lam(q) => lam(l) => lam(book) =>
+    (let dev = channel_device(host, k, id, h) in (let w = m.wire(host, k, id, h, q, l, book) in
+      eq_ind(PortRun(q.emitted), m.port(host, k, dev, q, l), lam(out) => lam(_) => PortBalance(q.emitted, out, l),
+        C.port_balanced(host, k, dev, q, l), w.sandbox, EqSym(PortRun(q.emitted), w.sandbox, m.port(host, k, dev, q, l), fst(C.adapter(host, k, id, h, q, l, book))))))
+  # Both branches change the same proof field. A candidate must return
+  # a located refutation even though every other field can be merged.
+  def single_node : Schema = Schema { width = one_nat, value = lam(_) => Nat, compare = lam(_) => nat_dec }
+  def edit_proof : Pi(_ : Nat) => Branch(single_node) = lam(v) => lam(_) => lam(f) =>
+    sum_ind(lam(_) => Assignment(Nat), f, lam(_) => inl(tt), lam(rest) =>
+      sum_ind(lam(_) => Assignment(Nat), rest, lam(_) => inr(v), lam(_) => inl(tt)))
+  theorem checked_conflicting_proofs : Pi(m : CAPImplementation) => Pi(d : Replica(single_node)) =>
+    (let a = edit_proof(zero) in (let b = edit_proof(one_nat) in Sig(reason : NNeg.{0}(BranchChu(single_node, a, b))) =>
+      Eq(JoinOutcome(single_node, d, a, b), m.merge(single_node, d, a, b), inr(reason)))) =
+    lam(m) => lam(d) => snd(checked_merge_decision(m, single_node, d, edit_proof(zero), edit_proof(one_nat)))(
+      dpair(dpair(inl(tt), proof_field), zero_ne_succ(zero)))
+  # Keep the stale book after a real bracketed probe. The identity
+  # observation at the successor stage separates it from the live endpoint.
+  def stale_wire : WireChannel = lam(host) => lam(k) => lam(id) => lam(h) => lam(q) => lam(l) => lam(book) =>
+    (let w = wire_channel(bracket_port, host, k, id, h, q, l, book) in Wiring { sandbox = w.sandbox, execute = w.execute, live = AdapterBook { frontier = succ(q.emitted), current = refl, at = book.at }, diagnosis = w.diagnosis })
+  def trapping_endpoint : PortDirectory = exit_host(bfalse)
+  theorem stale_wire_impossible : Not.{1}(WireLaws(bracket_port, stale_wire)) = lam(law) =>
+    (let grant : HostGrant(trapping_endpoint.policy, zero, zero) = dpair(Unit, tt) in
+    (let stale : AdapterBook(zero) = AdapterBook { frontier = zero, current = refl, at = lam(_) => lam(_) => inl(zero) } in
+    (let w = law(trapping_endpoint, zero, zero, grant, test_request, empty_ledger(zero), stale) in
+      inl_ne_inr(Nat, Nat, zero, zero, fst(snd(snd(w)))(Invocation { request = test_request, ledger = empty_ledger(zero) }, ChannelReply, lam(v) => v)))))
+  probe_paradox stale_probe_sealed_as_live : WireLaws(bracket_port, stale_wire) =
+    bracketed_adapter_laws(bracket_port, lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => refl)
+  # A grounded denial at H0 remains visible after specialization.
+  def denial_host : HostTypes = HostTypes { ports = trapping_endpoint, base = Bool, input = Unit, value = Unit, fault = Unit,
+    upper = lam(_) => Bool, execute = lam(b) => lam(_) => bool_ind(lam(_) => Sum(Unit, Unit), b, inl(tt), inr(tt)) }
+  def denial_link : HostLink(Bool, Bool) = HostLink {
+    forward = bnot_sym, backward_query = lam(_) => lam(r) => lam(b) => r(bnot_sym(b)), paired = lam(_) => lam(_) => lam(_) => refl }
+  theorem checked_base_trap : Pi(m : CAPImplementation) => Pi(C : CAPCheckedFor(m)) =>
+    Eq(H0Result(denial_host), fst(Fast(m, denial_host, one_nat, dpair(denial_link, tt), btrue, tt)), inr(tt)) =
+    lam(m) => lam(C) => fst(snd(checked_native_specialization(m, C))(denial_host, one_nat, dpair(denial_link, tt), zero, btrue, tt))
+  probe_paradox swallowed_base_trap : Eq(H0Result(denial_host),
+    reference_impl.backward(denial_host, one_nat, dpair(denial_link, tt), H0Result(denial_host), lam(b) => denial_host.execute(b, tt), btrue), inl(tt)) = refl
+  # Distinct constant-overhead emissions satisfy the same contract.
+  def duplicate_native : RunNative = lam(H) => lam(p) => dpair(p, cons(H.base, p, nil(H.base)))
+  theorem two_dispatch_native : NativeLaw(duplicate_native) =
+    dpair(two_nat, lam(_) => lam(_) => lam(_) => dpair(refl, le_refl(two_nat)))
+  probe_paradox discard_commit : CommitSemantics(lam(_) => lam(_) => lam(d) => lam(_) => d) = commit_image_seals
+
+  record DistributedLaw(m : CAPImplementation) : U(1) {
+    reduction : ReductionLaw(m), schedule : ScheduleLaw(m), diamond : TensorDiamond(m.tensor), normal_form : TensorNormalForm(m), unique : TerminalUnique(m.tensor),
+    extension : BranchExtensionLaw(m), semantic_commit : CommitSemantics(m.commit), prefix : PrefixLaw(m.commit), merge : MergeDecision(m.merge)
+  }
+  record HostLaw(m : CAPImplementation) : U(1) {
+    specialization : StepCollapse(m.specialize), observation : StaticPullback(m), emission : NativeLaw(m.native),
+    pairing : PairingChain(m.specialize, m.backward), static_check : StaticObservation(m),
+    quotient : SealedQuotient(m), native : NativeCollapse(m)
+  }
+  record AuthorityLaw(m : CAPImplementation) : U(1) {
+    ceiling : GuestCeiling(m), probe_and_seal : WireLaws(m.port, m.wire), sandbox : SandboxLaw(m.wire), healing : Healing(m.port, m.wire)
+  }
+  record PhysicalLaw(m : CAPImplementation) : U(1) {
+    pairing : PortPairing(m.port, m.port_back), exact : PortExact(m.port), clock : ClockLaw(m.port), discharge : BalancedPorts(m.port)
+  }
+  record FourLaws(m : CAPImplementation) : U(1) {
+    distributed : DistributedLaw(m), host : HostLaw(m), authority : AuthorityLaw(m), physical : PhysicalLaw(m)
+  }
+  theorem checked_four_laws : Pi(m : CAPImplementation) => Pi(C : CAPChecked(m)) => FourLaws(m) =
+    lam(m) => lam(C) => (let h : CAPCheckedFor(m) = C.laws in FourLaws {
+      distributed = DistributedLaw { reduction = h.reduction, schedule = h.schedule, diamond = h.diamond, normal_form = checked_tensor_normal_form(m, h), unique = checked_terminal_unique(m, h),
+        extension = checked_branch_extension(m, h), semantic_commit = h.commit_semantic, prefix = checked_partition_prefix(m, h), merge = h.merge_decision },
+      host = HostLaw { specialization = h.collapse, observation = h.static_fault, emission = h.native_semantic, pairing = h.fault_pullback, static_check = checked_static_fault(m, h),
+        quotient = checked_sealed_quotient(m, h), native = checked_native_specialization(m, h) },
+      authority = AuthorityLaw { ceiling = h.ceiling, probe_and_seal = h.adapter, sandbox = checked_sandbox(m, h), healing = checked_healing(m, h) },
+      physical = PhysicalLaw { pairing = h.port_pairing, exact = h.port_response, clock = checked_clock(m), discharge = h.port_balanced } })
+  theorem four_laws_checked : Pi(m : CAPImplementation) => Pi(_ : FourLaws(m)) => CAPCheckedFor(m) =
+    lam(_) => lam(laws) => CAPCheckedFor {
+      reduction = laws.distributed.reduction, schedule = laws.distributed.schedule, diamond = laws.distributed.diamond,
+      commit_semantic = laws.distributed.semantic_commit, merge_decision = laws.distributed.merge,
+      ceiling = laws.authority.ceiling, collapse = laws.host.specialization,
+      fault_pullback = laws.host.pairing, static_fault = laws.host.observation, native_semantic = laws.host.emission,
+      adapter = laws.authority.probe_and_seal, port_balanced = laws.physical.discharge,
+      port_pairing = laws.physical.pairing, port_response = laws.physical.exact }
+  def Grounding : U(0) =
+    Sig(_ : cad_prop("CAP_Hamilton_Reduction.word_append")) =>
+    Sig(_ : cad_prop("CAP_Hamilton_Reduction.distribute_left")) =>
+    Sig(_ : cad_prop("CAP_Hamilton_Reduction.distribute_right")) =>
+    Sig(_ : cad_prop("CAP_Hamilton_Reduction.additive_identity")) =>
+    Sig(_ : cad_prop("CAP_Hamilton_Reduction.multiplicative_identity")) => cad_prop("FTN_V2_Synthesis.ftn_v2_theorem")
+  unconditional theorem modified_cap_theorem : Sig(_ : Grounding) =>
+    Sig(_ : CAPChecked(reference_impl)) => Pi(m : CAPImplementation) =>
+    Sig(_ : Pi(_ : CAPCheckedFor(m)) => FourLaws(m)) => Pi(_ : FourLaws(m)) => CAPCheckedFor(m) =
+    dpair(dpair(cad_wit("CAP_Hamilton_Reduction.word_append"),
+      dpair(cad_wit("CAP_Hamilton_Reduction.distribute_left"),
+      dpair(cad_wit("CAP_Hamilton_Reduction.distribute_right"),
+      dpair(cad_wit("CAP_Hamilton_Reduction.additive_identity"),
+      dpair(cad_wit("CAP_Hamilton_Reduction.multiplicative_identity"),
+      cad_wit("FTN_V2_Synthesis.ftn_v2_theorem")))))),
+      dpair(CAPChecked { laws = reference_laws }, lam(m) => dpair(lam(h) => checked_four_laws(m, CAPChecked { laws = h }), four_laws_checked(m))))
+  probe_lob candidate_cannot_assume_consistency from Modified_CAP_Theorem.modified_cap_theorem
 }

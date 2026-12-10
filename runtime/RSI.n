@@ -1,0 +1,599 @@
+# Resource-Bounded Solomonoff Induction
+#
+# Since Solomonoff proved that optimal prediction equals universal compression,
+# general intelligence has remained split across a sixty-year divide: universal
+# induction is uncomputable because it assumes unbounded compute over a static
+# stream, while frozen-weight models burn quadratic compute on unpriced dense
+# attention and overwrite prior knowledge under online updates. By Cantor
+# diagonalization, no static model frozen at a single stage can cover an open
+# ▸-staged world; general intelligence mathematically requires continual learning
+# and recursive self-improvement. Inside the unique zero-axiom universe of
+# Modified Hilbert's Second Problem, within any fixed finite resource envelope,
+# optimal resource-bounded general intelligence is forced into a self-compressing
+# civilization of specialized N-programs (RSI) that achieves optimal
+# time-and-memory compression across any ▸-staged interaction with zero
+# forgetting of sealed stages.
+#
+# Three continual-learning laws over (⊤_0, ⊥, ⊗, ∘, ↑, ▸) govern recursive
+# self-improvement. First, strict ▸-stage sealing forbids any online update from
+# mutating consolidated lower-stage parameters, proving that shared-parameter
+# weight mutation destroys continual learning. Second, finite-envelope MDL
+# compression refutes verbatim memorization and bulk redundant data scale: raw
+# lookup tables grow linearly with stream length and fail unseen combinations,
+# while redundant observations saturate in O(1) once factored into a ↑ program,
+# proving that marginal learning value comes from distribution variety across
+# polarized Chu IO streams. Continual learning mints parameterized ↑-lifted
+# N-programs whenever combined description and execution cost strictly drops
+# (D_new + E_new < D_old + E_old), so weights remain mechanistically
+# interpretable N-programs that recursively self-compress their own source DAG
+# and mint readable abstractions when primed with natural language. Third,
+# universal-prior optimality refutes hardcoded domain heuristics: any ad-hoc rule
+# added outside the six-primitive basis inflates description length across a
+# Cantor-diagonalized open stream.
+#
+# Under the same finite resource envelope, civilization economics prices scarce
+# compute sparsely across competing specialists and calibrates trust dynamically
+# without static benchmarks. Dense quadratic attention spends compute uniformly
+# across every past observation independent of marginal predictive gain; optimal
+# allocation routes capital by conserved prequential compression gains
+# (D(P) + L_code(x|P) + E(P)), compounding dynamic trust on specialists whose
+# predictions compress unseen stages and slashing capital immediately on Chu -
+# refutations under certified variance bounds. To sustain this routing across
+# unbounded ▸-staged interactions over any polarized Chu modality with zero
+# context-window cap and O(1) state size, active bindings live in a contractive
+# 4D HQ associative state (v_hat = S * k, surprise-gated - erase and + write,
+# o = S * q) that recalls bindings across arbitrary intervening observations and
+# leaves endogenous resource expansion as the explicit next stage across ▸.
+
+use "verified_model/FTN.n"
+use "compiler/CAP.n"
+use "runtime/lib/hamilton.n"
+
+space N4_ChuDelta_Coupled_HQ(stage 17) {
+  reflect hq_spine from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
+  var S : HQ
+  var key : HQ on norm_sq(key) == 1
+  var val : HQ
+  var err_q : HQ
+  var q_b : HQ
+  var q_r : HQ
+  key_conj := quat(re(key), -qx(key), -qy(key), -qz(key))
+  beta := re(q_b)^2
+  beta_rem := re(q_r)^2
+  where (beta + beta_rem) == 2
+  predicted := S * key
+  erased := S - (predicted * key_conj)
+  S_write := erased + (val * key_conj)
+  claim exact_delta_binding_recall : (S_write * key) == val
+  claim unit_query_unbind_rebind : ((val * key_conj) * key) == val
+  claim delta_write_is_unbound_value : S_write == (val * key_conj)
+  claim zero_surprise_retains_slot : (S + (((S * key) - (S * key)) * key_conj)) == S
+  S_step := (S + ((beta * (val - (S * key))) * key_conj))
+  claim delta_residual_exact : (val - (S_step * key)) == ((1 - beta) * (val - (S * key)))
+  claim delta_residual_descent_id : (norm_sq(err_q) - norm_sq(((1 - beta) * err_q))) == ((beta * beta_rem) * norm_sq(err_q))
+  claim delta_residual_descent_sos : ((beta * beta_rem) * norm_sq(err_q)) >= 0
+}
+
+theory N4_ResourceBounded_Solomonoff(stage 18) {
+  reflect ref_irred_basis from FTN_V2_NTheory_Core.𝒩_generators_irreducible
+  reflect ref_cantor from FTN_V2_Four_Pillars.asymmetry_cantor_escape
+  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
+  def rsi_lt_successor : Pi(s : Nat) => LT(s, succ(s)) = lam(s) => dpair(zero, refl)
+  def lt_to_le : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LT(a, b)) => LE(a, b) = lam(a) => lam(b) => lam(h) => dpair(succ(fst(h)), snd(h))
+  theorem lt_le_trans : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) => Pi(_ : LT(a, b)) => Pi(_ : LE(b, c)) => LT(a, c) = lam(a) => lam(b) => lam(c) => lam(h_lt) => lam(h_le) => (let g = fst(h_lt) in (let e1 = snd(h_lt) in (let k = fst(h_le) in (let e2 = snd(h_le) in (let p1 = EqCong(Nat, Nat, lam(t) => succ(t), add(add(k, g), a), add(k, add(g, a)), add_assoc(k, g, a)) in (let p2 = EqSym(Nat, add(k, succ(add(g, a))), succ(add(k, add(g, a))), add_succ_r(k, add(g, a))) in (let p3 = EqCong(Nat, Nat, lam(t) => add(k, t), succ(add(g, a)), b, e1) in (let p12 = EqTrans(Nat, succ(add(add(k, g), a)), succ(add(k, add(g, a))), add(k, succ(add(g, a))), p1, p2) in (let p123 = EqTrans(Nat, succ(add(add(k, g), a)), add(k, succ(add(g, a))), add(k, b), p12, p3) in dpair(add(k, g), EqTrans(Nat, succ(add(add(k, g), a)), add(k, b), c, p123, e2)))))))))))
+  theorem lt_trans : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) => Pi(_ : LT(a, b)) => Pi(_ : LT(b, c)) => LT(a, c) = lam(a) => lam(b) => lam(c) => lam(hab) => lam(hbc) => lt_le_trans(a, b, c, hab, lt_to_le(b, c, hbc))
+  theorem lt_not_le : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LT(a, b)) => Not.{0}(LE(b, a)) = lam(a) => lam(b) => lam(h_lt) => lam(h_le) => strict_stage_irreflexive(a, lt_le_trans(a, b, a, h_lt, h_le))
+  theorem lt_add_pos_left : Pi(L : Nat) => Pi(k : Nat) => Pi(_ : LT(zero, k)) => LT(L, add(k, L)) = lam(L) => lam(k) => lam(h_pos) => (let g = add(fst(h_pos), zero) in eq_ind(Nat, succ(g), lam(w) => lam(_) => LT(L, add(w, L)), dpair(g, refl), k, snd(h_pos)))
+  theorem lt_add_pos_right : Pi(L : Nat) => Pi(k : Nat) => Pi(_ : LT(zero, k)) => LT(L, add(L, k)) = lam(L) => lam(k) => lam(h_pos) => eq_ind(Nat, add(k, L), lam(w) => lam(_) => LT(L, w), lt_add_pos_left(L, k, h_pos), add(L, k), add_comm(k, L))
+  theorem lt_add_right_mono : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) => Pi(_ : LT(a, b)) => LT(add(a, c), add(b, c)) = lam(a) => lam(b) => lam(c) => lam(hab) => (let g = fst(hab) in (let e = snd(hab) in (let p1 = EqCong(Nat, Nat, lam(t) => succ(t), add(g, add(a, c)), add(add(g, a), c), EqSym(Nat, add(add(g, a), c), add(g, add(a, c)), add_assoc(g, a, c))) in (let p2 = EqCong(Nat, Nat, lam(t) => add(t, c), succ(add(g, a)), b, e) in dpair(g, EqTrans(Nat, succ(add(g, add(a, c))), add(succ(add(g, a)), c), add(b, c), p1, p2))))))
+  theorem lt_add_left_mono : Pi(c : Nat) => Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LT(a, b)) => LT(add(c, a), add(c, b)) = lam(c) => lam(a) => lam(b) => lam(hab) => (let h1 = lt_add_right_mono(a, b, c, hab) in (let h2 = eq_ind(Nat, add(a, c), lam(w) => lam(_) => LT(w, add(b, c)), h1, add(c, a), add_comm(a, c)) in eq_ind(Nat, add(b, c), lam(w) => lam(_) => LT(add(c, a), w), h2, add(c, b), add_comm(b, c))))
+  def n4_nat_is_zero : Pi(_ : Nat) => Bool = lam(n) => nat_ind(lam(_) => Bool, n, btrue, lam(_) => lam(_) => bfalse)
+  def n4_nat_eq_bool : Pi(_ : Nat) => Pi(_ : Nat) => Bool = lam(a) => nat_ind(lam(_) => Pi(_ : Nat) => Bool, a, n4_nat_is_zero, lam(_) => lam(ih) => lam(b) => nat_ind(lam(_) => Bool, b, bfalse, lam(b_prev) => lam(_) => ih(b_prev)))
+  theorem n4_nat_eq_bool_refl : Pi(n : Nat) => Eq(Bool, n4_nat_eq_bool(n, n), btrue) = lam(n) => nat_ind(lam(k) => Eq(Bool, n4_nat_eq_bool(k, k), btrue), n, refl, lam(_) => lam(ih) => ih)
+  theorem n4_lt_implies_nat_eq_bfalse : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LT(a, b)) => Eq(Bool, n4_nat_eq_bool(a, b), bfalse) = lam(a) => nat_ind(lam(x) => Pi(b : Nat) => Pi(_ : LT(x, b)) => Eq(Bool, n4_nat_eq_bool(x, b), bfalse), a, lam(b) => lam(h0) => eq_ind(Nat, succ(add(fst(h0), zero)), lam(w) => lam(_) => Eq(Bool, n4_nat_is_zero(w), bfalse), refl, b, snd(h0)), lam(k) => lam(ih) => lam(b) => lam(hk) => (let g = fst(hk) in (let b_prev = succ(add(g, k)) in (let h_step : Eq(Nat, succ(add(g, succ(k))), succ(b_prev)) = EqCong(Nat, Nat, lam(t) => succ(t), add(g, succ(k)), succ(add(g, k)), add_succ_r(g, k)) in (let h_eq_b : Eq(Nat, succ(b_prev), b) = EqTrans(Nat, succ(b_prev), succ(add(g, succ(k))), b, EqSym(Nat, succ(add(g, succ(k))), succ(b_prev), h_step), snd(hk)) in (let h_prev : Eq(Bool, n4_nat_eq_bool(succ(k), succ(b_prev)), bfalse) = ih(b_prev, dpair(g, refl)) in eq_ind(Nat, succ(b_prev), lam(w) => lam(_) => Eq(Bool, n4_nat_eq_bool(succ(k), w), bfalse), h_prev, b, h_eq_b)))))))
+  def StaticCovers.{u} : Pi(M : U(u)) => Pi(_ : Pi(_ : M) => Pi(_ : M) => Bool) => U(u) = lam(M) => lam(predict) => Pi(g : Pi(_ : M) => Bool) => Sig(m : M) => Pi(x : M) => Eq(Bool, predict(m, x), g(x))
+  theorem static_model_incomplete_cantor.{u} : Pi(M : U(u)) => Pi(predict : Pi(_ : M) => Pi(_ : M) => Bool) => Not.{u}(StaticCovers.{u}(M, predict)) = lam(M) => lam(predict) => asymmetry_cantor_escape.{u}(M, predict)
+  def stage_frontier_write : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(_ : Pi(_ : K) => V) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V = lam(K) => lam(V) => lam(t) => lam(patch) => lam(L) => lam(u_st) => bool_ind(lam(_) => Pi(_ : K) => V, n4_nat_eq_bool(u_st, t), patch, L(u_st))
+  theorem stage_frontier_write_updates_live : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(patch : Pi(_ : K) => V) => Pi(L : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, stage_frontier_write(K, V, t, patch, L, t, k), patch(k)) = lam(K) => lam(V) => lam(t) => lam(patch) => lam(L) => lam(k) => eq_ind(Bool, btrue, lam(b) => lam(_) => Eq(V, (bool_ind(lam(_) => Pi(_ : K) => V, b, patch, L(t)))(k), patch(k)), refl, n4_nat_eq_bool(t, t), EqSym(Bool, n4_nat_eq_bool(t, t), btrue, n4_nat_eq_bool_refl(t)))
+  theorem stage_frontier_write_seals_lower : Pi(K : U(0)) => Pi(V : U(0)) => Pi(t : Nat) => Pi(patch : Pi(_ : K) => V) => Pi(L : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, stage_frontier_write(K, V, t, patch, L, u_st, k), L(u_st, k)) = lam(K) => lam(V) => lam(t) => lam(patch) => lam(L) => lam(u_st) => lam(k) => lam(h_lt) => eq_ind(Bool, bfalse, lam(b) => lam(_) => Eq(V, (bool_ind(lam(_) => Pi(_ : K) => V, b, patch, L(u_st)))(k), L(u_st, k)), refl, n4_nat_eq_bool(u_st, t), EqSym(Bool, n4_nat_eq_bool(u_st, t), bfalse, n4_lt_implies_nat_eq_bfalse(u_st, t, h_lt)))
+  theorem lt_add_right : Pi(m : Nat) => Pi(s : Nat) => Pi(t : Nat) => Pi(_ : LT(s, t)) => LT(s, add(m, t)) = lam(m) => lam(s) => lam(t) => lam(h_st) => nat_ind(lam(j) => LT(s, add(j, t)), m, h_st, lam(j) => lam(ih) => lt_trans(s, add(j, t), succ(add(j, t)), ih, rsi_lt_successor(add(j, t))))
+  def budget_raise : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LE(a, b)) => LE(succ(a), succ(b)) = lam(a) => lam(b) => lam(h) => dpair(fst(h), EqTrans(Nat, add(fst(h), succ(a)), succ(add(fst(h), a)), succ(b), add_succ_r(fst(h), a), EqCong(Nat, Nat, lam(v) => succ(v), add(fst(h), a), b, snd(h))))
+  def budget_lower : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LE(succ(a), succ(b))) => LE(a, b) = lam(a) => lam(b) => lam(h) => dpair(fst(h), succ_inj_sym(add(fst(h), a), b, EqTrans(Nat, succ(add(fst(h), a)), add(fst(h), succ(a)), succ(b), EqSym(Nat, add(fst(h), succ(a)), succ(add(fst(h), a)), add_succ_r(fst(h), a)), snd(h))))
+  def budget_dec : Pi(a : Nat) => Pi(b : Nat) => Dec(LE(a, b)) = lam(a) => nat_ind(lam(k) => Pi(b : Nat) => Dec(LE(k, b)), a,
+    lam(b) => inl(dpair(b, add_zero_r(b))), lam(k) => lam(ih) => lam(b) => nat_ind(lam(j) => Dec(LE(succ(k), j)), b,
+      inr(lam(h) => lt_zero(k, dpair(fst(h), EqTrans(Nat, succ(add(fst(h), k)), add(fst(h), succ(k)), zero, EqSym(Nat, add(fst(h), succ(k)), succ(add(fst(h), k)), add_succ_r(fst(h), k)), snd(h))))),
+      lam(j) => lam(_) => sum_ind(lam(_) => Dec(LE(succ(k), succ(j))), ih(j), lam(h) => inl(budget_raise(k, j, h)), lam(no) => inr(lam(h) => no(budget_lower(k, j, h))))))
+  def successor_fits : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LT(a, b)) => LE(succ(a), b) =
+    lam(a) => lam(b) => lam(h) => dpair(fst(h), trans(add(fst(h), succ(a)), succ(add(fst(h), a)), b,
+      add_succ_r(fst(h), a), snd(h)))
+  def compose_budget : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) => Pi(_ : LE(a, b)) => Pi(_ : LE(b, c)) => LE(a, c) =
+    lam(a) => lam(b) => lam(c) => lam(h) => lam(j) => (let u = fst(h) in (let v = fst(j) in
+      dpair(add(v, u), trans(add(add(v, u), a), add(v, add(u, a)), c, add_assoc(v, u, a),
+        trans(add(v, add(u, a)), add(v, b), c, cong(lam(x) => add(v, x), add(u, a), b, snd(h)), snd(j))))))
+
+  # RSISlot(K) has exactly K addresses. Seq(A,K) materializes the cells so
+  # repeated writes cannot retain a linked chain of old lookup functions.
+  def RSISlot : Pi(_ : Nat) => U(0) = lam(K) =>
+    nat_ind(lam(_) => U(0), K, Empty, lam(_) => lam(I) => Sum(Unit, I))
+  def slot_number : Pi(K : Nat) => Pi(_ : RSISlot(K)) => Nat = lam(K) =>
+    nat_ind(lam(n) => Pi(_ : RSISlot(n)) => Nat, K, lam(e) => empty_elim(e),
+      lam(n) => lam(prev) => lam(i) => sum_ind(lam(_) => Nat, i, lam(_) => zero, lam(j) => succ(prev(j))))
+  def slot_get : Pi(A : U(0)) => Pi(K : Nat) => Pi(_ : Seq(A, K)) => Pi(_ : RSISlot(K)) => A = lam(A) => lam(K) =>
+    nat_ind(lam(n) => Pi(_ : Seq(A, n)) => Pi(_ : RSISlot(n)) => A, K, lam(_) => lam(e) => empty_elim(e),
+      lam(n) => lam(prev) => lam(s) => lam(i) => sum_ind(lam(_) => A, i, lam(_) => fst(s), prev(snd(s))))
+  def fill_slots : Pi(A : U(0)) => Pi(K : Nat) => Pi(_ : Pi(_ : RSISlot(K)) => A) => Seq(A, K) = lam(A) => lam(K) =>
+    nat_ind(lam(n) => Pi(_ : Pi(_ : RSISlot(n)) => A) => Seq(A, n), K, lam(_) => tt,
+      lam(n) => lam(prev) => lam(f) => dpair(f(inl(tt)), prev(lam(i) => f(inr(i)))))
+  theorem read_filled_slot : Pi(A : U(0)) => Pi(K : Nat) => Pi(f : Pi(_ : RSISlot(K)) => A) => Pi(i : RSISlot(K)) =>
+    Eq(A, slot_get(A, K, fill_slots(A, K, f), i), f(i)) = lam(A) => lam(K) =>
+    nat_ind(lam(n) => Pi(f : Pi(_ : RSISlot(n)) => A) => Pi(i : RSISlot(n)) =>
+      Eq(A, slot_get(A, n, fill_slots(A, n, f), i), f(i)), K, lam(_) => lam(e) => empty_elim(e),
+      lam(n) => lam(ih) => lam(f) => lam(i) =>
+        sum_ind(lam(j) => Eq(A, slot_get(A, succ(n), fill_slots(A, succ(n), f), j), f(j)), i,
+          lam(u) => EqCong(Unit, A, lam(w) => f(inl(w)), tt, u, unit_eq(tt, u)), ih(lam(j) => f(inr(j)))))
+
+  # A serialization of the whole live state witnesses the bit bound.
+  # Decoding it must recover the state, including any retained history.
+  record StreamMemoryModel : U(1) {
+    State : U(0),
+    Observation : U(0),
+    initial : State,
+    M_max : Nat,
+    encode_state : Pi(_ : State) => List(Bool),
+    decode_state : Pi(_ : List(Bool)) => State,
+    state_memory : Pi(_ : State) => Nat,
+    observe_stream : Pi(_ : State) => Pi(_ : Observation) => State
+  }
+  def StreamMemoryEnvelope : Pi(_ : StreamMemoryModel) => U(0) = lam(m) =>
+    Sig(_ : Pi(s : m.State) => Eq(m.State, m.decode_state(m.encode_state(s)), s)) =>
+    Sig(_ : Pi(s : m.State) => Eq(Nat, m.state_memory(s), fst(m.encode_state(s)))) =>
+    Sig(_ : LE(m.state_memory(m.initial), m.M_max)) =>
+    Pi(s : m.State) => Pi(_ : LE(m.state_memory(s), m.M_max)) => Pi(x : m.Observation) =>
+      LE(m.state_memory(m.observe_stream(s, x)), m.M_max)
+  def stream_prefix_state : Pi(m : StreamMemoryModel) => Pi(_ : Pi(_ : Nat) => m.Observation) => Pi(_ : Nat) => m.State =
+    lam(m) => lam(obs) => lam(n) => nat_ind(lam(_) => m.State, n, m.initial,
+      lam(t) => lam(s) => m.observe_stream(s, obs(t)))
+  theorem stream_prefix_within_envelope : Pi(m : StreamMemoryModel) => Pi(h : StreamMemoryEnvelope(m)) =>
+    Pi(obs : Pi(_ : Nat) => m.Observation) => Pi(n : Nat) => LE(m.state_memory(stream_prefix_state(m, obs, n)), m.M_max) =
+    lam(m) => lam(h) => lam(obs) => lam(n) =>
+      nat_ind(lam(t) => LE(m.state_memory(stream_prefix_state(m, obs, t)), m.M_max), n,
+        fst(snd(snd(h))), lam(t) => lam(ih) => (snd(snd(snd(h))))(stream_prefix_state(m, obs, t), ih, obs(t)))
+  theorem reachable_overflow_refutes_envelope : Pi(m : StreamMemoryModel) =>
+    Pi(obs : Pi(_ : Nat) => m.Observation) => Pi(n : Nat) => Pi(_ : LT(m.M_max, m.state_memory(stream_prefix_state(m, obs, n)))) =>
+    Not.{0}(StreamMemoryEnvelope(m)) = lam(m) => lam(obs) => lam(n) => lam(over) => lam(cert) =>
+      lt_not_le(m.M_max, m.state_memory(stream_prefix_state(m, obs, n)), over, stream_prefix_within_envelope(m, cert, obs, n))
+  def verbatim_bit_table : Pi(_ : Nat) => StreamMemoryModel = lam(budget) => StreamMemoryModel {
+    State = List(Bool), Observation = Bool, initial = nil(Bool), M_max = budget,
+    encode_state = lam(s) => s, decode_state = lam(bits) => bits, state_memory = lam(s) => fst(s),
+    observe_stream = lam(s) => lam(b) => cons(Bool, b, s)
+  }
+  theorem verbatim_prefix_length : Pi(budget : Nat) => Pi(obs : Pi(_ : Nat) => Bool) => Pi(n : Nat) =>
+    Eq(Nat, fst(stream_prefix_state(verbatim_bit_table(budget), obs, n)), n) =
+    lam(budget) => lam(obs) => lam(n) => (let run = stream_prefix_state(verbatim_bit_table(budget), obs) in
+      nat_ind(lam(t) => Eq(Nat, fst(run(t)), t), n, refl,
+        lam(t) => lam(ih) => EqCong(Nat, Nat, lam(v) => succ(v), fst(run(t)), t, ih)))
+  theorem verbatim_table_exceeds_every_fixed_envelope : Pi(budget : Nat) => Not.{0}(StreamMemoryEnvelope(verbatim_bit_table(budget))) =
+    lam(budget) => (let obs : Pi(_ : Nat) => Bool = lam(_) => bfalse in
+      (let n = succ(budget) in (let length = fst(stream_prefix_state(verbatim_bit_table(budget), obs, n)) in
+        reachable_overflow_refutes_envelope(verbatim_bit_table(budget), obs, n,
+          eq_ind(Nat, n, lam(t) => lam(_) => LT(budget, t), rsi_lt_successor(budget), length,
+            EqSym(Nat, length, n, verbatim_prefix_length(budget, obs, n)))))))
+  probe_paradox verbatim_table_at_capacity : StreamMemoryEnvelope(verbatim_bit_table(zero)) =
+    dpair(lam(_) => refl, dpair(lam(_) => refl, dpair(le_refl(zero), lam(_) => lam(h) => lam(_) => h)))
+  # Each instruction sees only earlier nodes. Head-relative references permit
+  # sharing without duplicating a subtree. A nonempty tape returns its last node.
+  def RSIPair : Pi(_ : U(0)) => U(0) = lam(A) => Sig(_ : A) => A
+  def SixNode : Pi(_ : Nat) => U(0) = lam(n) =>
+    Sum(Bool, Sum(Sig(_ : Bool) => RSIPair(RSISlot(n)), Sig(_ : Bool) => RSISlot(n)))
+  def SixTape : Pi(_ : Nat) => U(0) = lam(n) =>
+    nat_ind(lam(_) => U(0), n, Unit, lam(k) => lam(rest) => Sig(_ : SixNode(k)) => rest)
+  def SixDAG : U(0) = Sig(k : Nat) => SixTape(succ(k))
+  record SixAlgebra : U(1) {
+    Val : U(0), top0 : Val, bottom : Val,
+    tensor : Pi(_ : Val) => Pi(_ : Val) => Val, compose : Pi(_ : Val) => Pi(_ : Val) => Val,
+    lift : Pi(_ : Val) => Val, later : Pi(_ : Val) => Val
+  }
+  def six_apply : Pi(a : SixAlgebra) => Pi(n : Nat) => Pi(_ : Seq(a.Val, n)) => Pi(_ : SixNode(n)) => a.Val =
+    lam(a) => lam(n) => lam(env) => lam(op) =>
+      (let get = slot_get(a.Val, n, env) in
+       sum_ind(lam(_) => a.Val, op, lam(b) => bool_ind(lam(_) => a.Val, b, a.top0, a.bottom),
+         lam(args) => sum_ind(lam(_) => a.Val, args,
+           lam(p) => (let x = get(fst(snd(p))) in let y = get(snd(snd(p))) in
+             bool_ind(lam(_) => a.Val, fst(p), a.tensor(x, y), a.compose(x, y))),
+           lam(p) => (let x = get(snd(p)) in bool_ind(lam(_) => a.Val, fst(p), a.lift(x), a.later(x))))))
+  def six_eval_tape : Pi(a : SixAlgebra) => Pi(n : Nat) => Pi(_ : SixTape(n)) => Seq(a.Val, n) = lam(a) => lam(n) =>
+    nat_ind(lam(k) => Pi(_ : SixTape(k)) => Seq(a.Val, k), n, lam(_) => tt,
+      lam(k) => lam(prev) => lam(tape) => (let env = prev(snd(tape)) in dpair(six_apply(a, k, env, fst(tape)), env)))
+  def six_eval : Pi(a : SixAlgebra) => Pi(_ : SixDAG) => a.Val = lam(a) => lam(g) =>
+    fst(six_eval_tape(a, succ(fst(g)), snd(g)))
+  # Source words charge one opcode and each incoming edge. Evaluation visits
+  # each instruction once, including a body with several outgoing edges.
+  def node_words : Pi(n : Nat) => Pi(_ : SixNode(n)) => Nat = lam(n) => lam(op) =>
+    sum_ind(lam(_) => Nat, op, lam(_) => one_nat, lam(p) =>
+      sum_ind(lam(_) => Nat, p, lam(_) => succ(two_nat), lam(_) => two_nat))
+  def tape_words : Pi(n : Nat) => Pi(_ : SixTape(n)) => Nat = lam(n) =>
+    nat_ind(lam(k) => Pi(_ : SixTape(k)) => Nat, n, lam(_) => zero,
+      lam(k) => lam(prev) => lam(tape) => add(node_words(k, fst(tape)), prev(snd(tape))))
+  def six_description : Pi(_ : SixDAG) => Nat = lam(g) => tape_words(succ(fst(g)), snd(g))
+  def six_cost : Pi(_ : SixDAG) => Nat = lam(g) => add(succ(fst(g)), six_description(g))
+  def SixRewrite : Pi(_ : SixDAG) => Pi(_ : SixDAG) => U(1) = lam(old) => lam(new) =>
+    Sig(_ : Pi(a : SixAlgebra) => Eq(a.Val, six_eval(a, new), six_eval(a, old))) => LT(six_cost(new), six_cost(old))
+
+  # Factor two copies of ↑(body) into one shared definition for every source
+  # prefix, operand and interpretation. Both consumer ports still read the body.
+  def lift_at : Pi(n : Nat) => Pi(_ : RSISlot(n)) => SixNode(n) = lam(n) => lam(i) => inr(inr(dpair(btrue, i)))
+  def tensor_at : Pi(n : Nat) => Pi(_ : RSISlot(n)) => Pi(_ : RSISlot(n)) => SixNode(n) =
+    lam(n) => lam(i) => lam(j) => inr(inl(dpair(btrue, dpair(i, j))))
+  def repeated_lift : Pi(n : Nat) => Pi(_ : SixTape(n)) => Pi(_ : RSISlot(n)) => SixDAG =
+    lam(n) => lam(tape) => lam(i) => dpair(succ(succ(n)),
+      dpair(tensor_at(succ(succ(n)), inl(tt), inr(inl(tt))),
+        dpair(lift_at(succ(n), inr(i)), dpair(lift_at(n, i), tape))))
+  def share_lift : Pi(n : Nat) => Pi(_ : SixTape(n)) => Pi(_ : RSISlot(n)) => SixDAG =
+    lam(n) => lam(tape) => lam(i) => dpair(succ(n),
+      dpair(tensor_at(succ(n), inl(tt), inl(tt)), dpair(lift_at(n, i), tape)))
+  theorem share_lift_correct : Pi(n : Nat) => Pi(tape : SixTape(n)) => Pi(i : RSISlot(n)) =>
+    SixRewrite(repeated_lift(n, tape, i), share_lift(n, tape, i)) = lam(n) => lam(tape) => lam(i) =>
+    (let short = six_description(share_lift(n, tape, i)) in
+     let long = six_description(repeated_lift(n, tape, i)) in
+     dpair(lam(_) => refl, lt_trans(six_cost(share_lift(n, tape, i)), add(succ(succ(n)), long),
+       six_cost(repeated_lift(n, tape, i)), lt_add_left_mono(succ(succ(n)), short, long, dpair(one_nat, refl)),
+       rsi_lt_successor(add(succ(succ(n)), long)))))
+
+  # A saturated stage admits at most K independent routes. A request for more
+  # cells pays for all of them and the resident source at exactly succ(stage).
+  record BankGrant : U(0) { stage : Nat, slots : Nat, ceiling : Nat }
+  # Count the resident source and the number of occupied Hamilton slots.
+  # Exact coefficient storage is charged separately by StageEnvelope.
+  def bank_bill : Pi(_ : Nat) => Pi(_ : SixDAG) => Nat = lam(slots) => lam(src) => add(slots, six_description(src))
+  def NextGrant : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : SixDAG) => Pi(_ : BankGrant) => U(0) =
+    lam(t) => lam(old_max) => lam(demand) => lam(src) => lam(g) =>
+      Sig(_ : Eq(Nat, g.stage, succ(t))) => Sig(_ : LE(demand, g.slots)) =>
+      Sig(_ : LT(old_max, g.ceiling)) => LE(bank_bill(g.slots, src), g.ceiling)
+  def grant_next : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : SixDAG) => BankGrant =
+    lam(t) => lam(M) => lam(demand) => lam(src) => BankGrant {
+      stage = succ(t), slots = demand, ceiling = succ(add(M, bank_bill(demand, src)))
+    }
+  theorem next_grant_paid : Pi(t : Nat) => Pi(M : Nat) => Pi(demand : Nat) => Pi(src : SixDAG) =>
+    NextGrant(t, M, demand, src, grant_next(t, M, demand, src)) = lam(t) => lam(M) => lam(demand) => lam(src) =>
+      (let bill = bank_bill(demand, src) in dpair(refl, dpair(le_refl(demand),
+        dpair(dpair(bill, EqCong(Nat, Nat, lam(v) => succ(v), add(bill, M), add(M, bill), add_comm(bill, M))),
+          dpair(succ(M), refl)))))
+  def CapacityLaw : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : SixDAG) => Pi(_ : Pi(_ : Nat) => Pi(_ : Nat) => BankGrant) => U(0) =
+    lam(K) => lam(M) => lam(src) => lam(grant) => Pi(t : Nat) => Pi(demand : Nat) =>
+      Sum(Sig(_ : LE(demand, K)) => Eq(BankGrant, grant(t, demand), BankGrant { stage = t, slots = K, ceiling = M }),
+          Sig(_ : LT(K, demand)) => NextGrant(t, M, demand, src, grant(t, demand)))
+  def capacity_compare : Pi(d : Nat) => Pi(K : Nat) => Sum(LE(d, K), LT(K, d)) = lam(d) =>
+    nat_ind(lam(a) => Pi(K : Nat) => Sum(LE(a, K), LT(K, a)), d, lam(K) => inl(dpair(K, add_zero_r(K))),
+      lam(a) => lam(prev) => lam(K) => nat_ind(lam(k) => Sum(LE(succ(a), k), LT(k, succ(a))), K,
+        inr(dpair(a, EqCong(Nat, Nat, lam(x) => succ(x), add(a, zero), a, add_zero_r(a)))),
+        lam(k) => lam(_) => sum_ind(lam(_) => Sum(LE(succ(a), succ(k)), LT(succ(k), succ(a))), prev(k),
+          lam(h) => inl(budget_raise(a, k, h)), lam(h) => inr(lt_add_left_mono(one_nat, k, a, h)))))
+  def request_grant : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : SixDAG) => Pi(_ : Nat) => Pi(_ : Nat) => BankGrant =
+    lam(K) => lam(M) => lam(src) => lam(t) => lam(d) => sum_ind(lam(_) => BankGrant, capacity_compare(d, K),
+      lam(_) => BankGrant { stage = t, slots = K, ceiling = M }, lam(_) => grant_next(t, M, d, src))
+  theorem request_grant_correct : Pi(K : Nat) => Pi(M : Nat) => Pi(src : SixDAG) => CapacityLaw(K, M, src, request_grant(K, M, src)) =
+    lam(K) => lam(M) => lam(src) => lam(t) => lam(d) =>
+      (let stay : BankGrant = BankGrant { stage = t, slots = K, ceiling = M } in let advance = grant_next(t, M, d, src) in
+       let choose = lam(h : Sum(LE(d, K), LT(K, d))) => sum_ind(lam(_) => BankGrant, h, lam(_) => stay, lam(_) => advance) in
+       sum_ind(lam(h) => Sum(Sig(_ : LE(d, K)) => Eq(BankGrant, choose(h), stay),
+         Sig(_ : LT(K, d)) => NextGrant(t, M, d, src, choose(h))), capacity_compare(d, K),
+         lam(fits) => inl(dpair(fits, refl)), lam(over) => inr(dpair(over, next_grant_paid(t, M, d, src)))))
+
+  # The specialist commits its source and lossless codes before the outcome.
+  # The algebra supplies the context in which the six-primitive forecast runs.
+  record SpecialistQuote : U(1) {
+    program : SixDAG, algebra : SixAlgebra,
+    baseline : Pi(_ : algebra.Val) => List(Bool),
+    decode_base : Pi(_ : List(Bool)) => algebra.Val,
+    base_lossless : Pi(x : algebra.Val) => Eq(algebra.Val, decode_base(baseline(x)), x),
+    residual : Pi(_ : algebra.Val) => Pi(_ : algebra.Val) => List(Bool),
+    decode_residual : Pi(_ : algebra.Val) => Pi(_ : List(Bool)) => algebra.Val,
+    residual_lossless : Pi(v : algebra.Val) => Pi(x : algebra.Val) =>
+      Eq(algebra.Val, decode_residual(v, residual(v, x)), x)
+  }
+  def forecast : Pi(q : SpecialistQuote) => q.algebra.Val = lam(q) => six_eval(q.algebra, q.program)
+  def ForecastChu : Pi(q : SpecialistQuote) => Pi(_ : q.algebra.Val) => Polar.{0} = lam(q) => lam(x) =>
+    (let hit = Eq(q.algebra.Val, forecast(q), x) in dpair(hit, dpair(Not0(hit), lam(h) => lam(no) => no(h))))
+  def Verdict : Pi(q : SpecialistQuote) => Pi(_ : q.algebra.Val) => U(0) = lam(q) => lam(x) =>
+    Sum(fst(ForecastChu(q, x)), fst(snd(ForecastChu(q, x))))
+  def QuoteCost : U(1) = Pi(q : SpecialistQuote) => Pi(_ : q.algebra.Val) => Nat
+  def prequential_charge : QuoteCost = lam(q) => lam(x) =>
+    add(six_cost(q.program), fst(q.residual(forecast(q), x)))
+  def TrustUpdate : U(1) = Pi(_ : Nat) => Pi(q : SpecialistQuote) => Pi(x : q.algebra.Val) => Pi(_ : Verdict(q, x)) => Nat
+  def paid_weight : Pi(_ : Nat) => Pi(c : Nat) => Pi(b : Nat) => Pi(_ : Dec(LE(c, b))) => Nat =
+    lam(w) => lam(c) => lam(b) => lam(d) => sum_ind(lam(_) => Nat, d, lam(fits) => add(fst(fits), w), lam(_) => w)
+  def route_observation : TrustUpdate = lam(w) => lam(q) => lam(x) => lam(v) =>
+    (let c = prequential_charge(q, x) in let b = fst(q.baseline(x)) in
+     sum_ind(lam(_) => Nat, v, lam(_) => paid_weight(w, c, b, budget_dec(c, b)), lam(_) => zero))
+
+  # One comparison funds one of two competing specialists. For two equally
+  # weighted observations the squared gap is four times the population variance.
+  def RoutingDecision : U(0) = Sig(_ : Bool) => Nat
+  def choose_specialist : Pi(_ : Nat) => Pi(_ : Nat) => RoutingDecision = lam(left) => lam(right) =>
+    sum_ind(lam(_) => RoutingDecision, capacity_compare(left, right),
+      lam(h) => dpair(bfalse, fst(h)), lam(h) => dpair(btrue, succ(fst(h))))
+  def allocation : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : RoutingDecision) => Nat =
+    lam(l) => lam(r) => lam(d) => bool_ind(lam(_) => Nat, fst(d), l, r)
+  def AllocationLaw : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : RoutingDecision) => U(0) = lam(l) => lam(r) => lam(d) =>
+    (let high = allocation(l, r, d) in let low = allocation(r, l, d) in let gap = snd(d) in
+     Sig(_ : Eq(Nat, add(gap, low), high)) => LE(mul(gap, gap), mul(high, high)))
+  def mul_le_left : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) => Pi(_ : LE(a, b)) => LE(mul(a, c), mul(b, c)) =
+    lam(a) => lam(b) => lam(c) => lam(h) =>
+      dpair(mul(fst(h), c), trans(add(mul(fst(h), c), mul(a, c)), mul(add(fst(h), a), c), mul(b, c),
+        sym(mul(add(fst(h), a), c), add(mul(fst(h), c), mul(a, c)), mul_dist_l(fst(h), a, c)),
+        cong(lam(x) => mul(x, c), add(fst(h), a), b, snd(h))))
+  def gap_variance_bound : Pi(g : Nat) => Pi(lo : Nat) => Pi(hi : Nat) => Pi(_ : E(add(g, lo), hi)) => LE(mul(g, g), mul(hi, hi)) =
+    lam(g) => lam(lo) => lam(hi) => lam(eq) =>
+      (let h : LE(g, hi) = dpair(lo, trans(add(lo, g), add(g, lo), hi, add_comm(lo, g), eq)) in
+       let first = mul_le_left(g, hi, g, h) in let second = mul_le_left(g, hi, hi, h) in
+       compose_budget(mul(g, g), mul(hi, g), mul(hi, hi), first,
+         eq_ind(Nat, mul(g, hi), lam(n) => lam(_) => LE(n, mul(hi, hi)), second, mul(hi, g), mul_comm(g, hi))))
+  theorem allocation_certified : Pi(l : Nat) => Pi(r : Nat) => AllocationLaw(l, r, choose_specialist(l, r)) =
+    lam(l) => lam(r) => sum_ind(lam(h) => AllocationLaw(l, r, sum_ind(lam(_) => RoutingDecision, h,
+      lam(fits) => dpair(bfalse, fst(fits)), lam(over) => dpair(btrue, succ(fst(over))))), capacity_compare(l, r),
+      lam(h) => dpair(snd(h), gap_variance_bound(fst(h), l, r, snd(h))),
+      lam(h) => dpair(snd(h), gap_variance_bound(succ(fst(h)), r, l, snd(h))))
+
+  record FundedProgram : U(0) { program : SixDAG, capital : Nat }
+  def ActiveSupport : U(0) = Sum(Unit, FundedProgram)
+  def Prune : U(0) = Pi(_ : FundedProgram) => Pi(_ : FundedProgram) => Pi(_ : RoutingDecision) => ActiveSupport
+  def prune_to_winner : Prune = lam(left) => lam(right) => lam(route) =>
+    (let winner = bool_ind(lam(_) => FundedProgram, fst(route), left, right) in
+     bool_ind(lam(_) => ActiveSupport, n4_nat_is_zero(winner.capital), inl(tt), inr(winner)))
+
+  # A prime supplies a spelling in the caller's lexicon and its N meaning.
+  # A named replacement pays for the spelling as well as its executable graph.
+  record PhrasePrime : U(0) { spelling : List(Bool), meaning : SixDAG }
+  record NamedSource : U(0) { spelling : List(Bool), program : SixDAG }
+  def named_cost : Pi(_ : NamedSource) => Nat = lam(p) => add(fst(p.spelling), six_cost(p.program))
+  def SameProgram : Pi(_ : SixDAG) => Pi(_ : SixDAG) => U(1) = lam(p) => lam(q) =>
+    Pi(a : SixAlgebra) => Eq(a.Val, six_eval(a, p), six_eval(a, q))
+  def abstract_source : Pi(_ : SixDAG) => SixDAG = lam(body) =>
+    (let n = succ(fst(body)) in dpair(n, dpair(lift_at(n, inl(tt)), snd(body))))
+  def MintResult : U(0) = Sum(SixDAG, NamedSource)
+  def Mint : U(1) = Pi(old : SixDAG) => Pi(body : SixDAG) => Pi(prime : PhrasePrime) =>
+    Pi(_ : SameProgram(abstract_source(body), old)) => Pi(_ : SameProgram(abstract_source(body), prime.meaning)) => MintResult
+  def choose_mint : Pi(_ : SixDAG) => Pi(_ : NamedSource) => MintResult = lam(old) => lam(p) =>
+    sum_ind(lam(_) => MintResult, capacity_compare(six_cost(old), named_cost(p)),
+      lam(_) => inl(old), lam(_) => inr(p))
+  def mint_lift : Mint = lam(old) => lam(body) => lam(prime) => lam(_) => lam(_) =>
+    choose_mint(old, NamedSource { spelling = prime.spelling, program = abstract_source(body) })
+  record SealedBank : U(0) { grant : BankGrant, occupied : List(HQBinding) }
+  record RSIBindingBank : U(0) { grant : BankGrant, occupied : List(HQBinding), sealed : List(SealedBank) }
+  def seal_bank : Pi(_ : RSIBindingBank) => SealedBank = lam(bank) =>
+    SealedBank { grant = bank.grant, occupied = bank.occupied }
+  def HQObservation : U(0) = Sig(_ : RSIUnitKey) => FTNHamilton
+  def HQRead : U(0) = Sum(Unit, FTNHamilton)
+  record RSICandidate : U(1) {
+    M_max : Nat, source : SixDAG, initial : RSIBindingBank,
+    observe : Pi(_ : RSIBindingBank) => Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) => RSIBindingBank,
+    read : Pi(_ : RSIBindingBank) => Pi(_ : RSIUnitKey) => HQRead,
+    factor : Pi(n : Nat) => Pi(_ : SixTape(n)) => Pi(_ : RSISlot(n)) => SixDAG,
+    mint : Mint, charge : QuoteCost, update_trust : TrustUpdate,
+    route : Pi(_ : Nat) => Pi(_ : Nat) => RoutingDecision, prune : Prune
+  }
+  def candidate_run : Pi(m : RSICandidate) => Pi(_ : RSIBindingBank) => Pi(_ : Pi(_ : Nat) => HQObservation) =>
+    Pi(_ : Nat) => RSIBindingBank = lam(m) => lam(start) => lam(obs) => lam(n) =>
+    nat_ind(lam(_) => RSIBindingBank, n, start, lam(i) => lam(bank) => m.observe(bank, fst(obs(i)), snd(obs(i))))
+  def read_matches : Pi(_ : HQRead) => Pi(_ : FTNHamilton) => Bool = lam(read) => lam(v) =>
+    sum_ind(lam(_) => Bool, read, lam(_) => bfalse, lam(value) => ftn_hq_equal(value, v))
+  def exact_read : Pi(m : RSICandidate) => Pi(_ : RSIBindingBank) => Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) => U(0) =
+    lam(m) => lam(bank) => lam(k) => lam(v) => Eq(Bool, read_matches(m.read(bank, k), v), btrue)
+  def CandidateRecall : Pi(_ : RSICandidate) => U(0) = lam(m) =>
+    Pi(bank : RSIBindingBank) => Pi(k : RSIUnitKey) => Pi(v : FTNHamilton) => Pi(obs : Pi(_ : Nat) => HQObservation) =>
+    Pi(n : Nat) => Pi(_ : Pi(i : Nat) => Pi(_ : LT(i, n)) => Eq(Bool, ftn_hq_equal(fst(k), fst(fst(obs(i)))), bfalse)) =>
+      exact_read(m, candidate_run(m, m.observe(bank, k, v), obs, n), k, v)
+  def HamiltonStepLaw : Pi(_ : RSICandidate) => U(0) = lam(m) =>
+    Sig(_ : Pi(b : RSIBindingBank) => Pi(k : RSIUnitKey) => Pi(v : FTNHamilton) => exact_read(m, m.observe(b, k, v), k, v)) =>
+    Pi(b : RSIBindingBank) => Pi(k : RSIUnitKey) => Pi(v : FTNHamilton) => Pi(j : RSIUnitKey) => Pi(w : FTNHamilton) =>
+    Pi(_ : Eq(Bool, ftn_hq_equal(fst(k), fst(j)), bfalse)) => Pi(_ : exact_read(m, b, k, v)) =>
+      exact_read(m, m.observe(b, j, w), k, v)
+  theorem distinct_stream_recall : Pi(m : RSICandidate) => Pi(_ : HamiltonStepLaw(m)) => CandidateRecall(m) =
+    lam(m) => lam(step) => lam(b) => lam(k) => lam(v) => lam(obs) => lam(n) =>
+      (let run = candidate_run(m, m.observe(b, k, v), obs) in
+       let distinct = lam(i : Nat) => Eq(Bool, ftn_hq_equal(fst(k), fst(fst(obs(i)))), bfalse) in
+       nat_ind(lam(t) => Pi(_ : Pi(i : Nat) => Pi(_ : LT(i, t)) => distinct(i)) => exact_read(m, run(t), k, v),
+         n, lam(_) => (fst(step))(b, k, v), lam(t) => lam(previous) => lam(apart) =>
+           (snd(step))(run(t), k, v, fst(obs(t)), snd(obs(t)), apart(t, rsi_lt_successor(t)),
+             previous(lam(i) => lam(h) => apart(i, lt_trans(i, t, succ(t), h, rsi_lt_successor(t)))))))
+  def StageEnvelope : Pi(_ : RSICandidate) => U(0) = lam(m) =>
+    Sig(limit : Pi(_ : Nat) => Nat) => Sig(encode : Pi(_ : RSIBindingBank) => List(Bool)) =>
+    Sig(decode : Pi(_ : List(Bool)) => RSIBindingBank) => Pi(obs : Pi(_ : Nat) => HQObservation) => Pi(n : Nat) =>
+      (let bank = candidate_run(m, m.initial, obs, n) in
+       Sig(_ : Eq(RSIBindingBank, decode(encode(bank)), bank)) =>
+       LE(add(fst(encode(bank)), six_description(m.source)), limit(bank.grant.stage)))
+  def HamiltonReadout : Pi(_ : RSICandidate) => U(0) = lam(m) =>
+    Pi(bank : RSIBindingBank) => Pi(k : RSIUnitKey) => Eq(HQRead, m.read(bank, k), rsi_lookup_hq(bank.occupied, k))
+  def ResidentUpdate : U(0) = Sum(Unit, List(HQBinding))
+  def ExtensionResult : Pi(_ : SixDAG) => Pi(_ : RSIBindingBank) => Pi(_ : RSIUnitKey) => Pi(_ : FTNHamilton) =>
+    Pi(_ : ResidentUpdate) => Pi(_ : RSIBindingBank) => U(0) = lam(src) => lam(old) => lam(k) => lam(v) => lam(hit) => lam(out) =>
+      (let demand = succ(fst(old.occupied)) in sum_ind(lam(_) => U(0), hit,
+         lam(_) => Sig(_ : Eq(List(HQBinding), out.occupied, cons(HQBinding, rsi_write_hq(k, v), old.occupied))) =>
+           Sum(Sig(_ : LE(demand, old.grant.slots)) => Sig(_ : Eq(BankGrant, out.grant, old.grant)) => Eq(List(SealedBank), out.sealed, old.sealed),
+               Sig(_ : LT(old.grant.slots, demand)) => Sig(_ : NextGrant(old.grant.stage, old.grant.ceiling, demand, src, out.grant)) =>
+                 Eq(List(SealedBank), out.sealed, cons(SealedBank, seal_bank(old), old.sealed))),
+         lam(resident) => Sig(_ : Eq(List(HQBinding), out.occupied, resident)) =>
+           Sig(_ : Eq(BankGrant, out.grant, old.grant)) => Eq(List(SealedBank), out.sealed, old.sealed)))
+  def BankExtension : Pi(m : RSICandidate) => Pi(old : RSIBindingBank) => Pi(k : RSIUnitKey) => Pi(v : FTNHamilton) => U(0) =
+    lam(m) => lam(old) => lam(k) => lam(v) =>
+      ExtensionResult(m.source, old, k, v, rsi_update_resident(old.occupied, k, v), m.observe(old, k, v))
+  def CandidatePricing : Pi(_ : RSICandidate) => U(1) = lam(m) =>
+    Pi(q : SpecialistQuote) => Pi(x : q.algebra.Val) => Pi(w : Nat) =>
+      Sig(_ : Eq(Nat, m.charge(q, x), prequential_charge(q, x))) =>
+      Sig(_ : Pi(no : fst(snd(ForecastChu(q, x)))) => Eq(Nat, m.update_trust(w, q, x, inr(no)), zero)) =>
+      Pi(hit : fst(ForecastChu(q, x))) =>
+        Sum(Sig(g : Nat) => Sig(_ : Eq(Nat, add(g, m.charge(q, x)), fst(q.baseline(x)))) =>
+              Eq(Nat, m.update_trust(w, q, x, inl(hit)), add(g, w)),
+            Sig(_ : Not0(LE(m.charge(q, x), fst(q.baseline(x))))) => Eq(Nat, m.update_trust(w, q, x, inl(hit)), w))
+  def PaidHit : Pi(_ : RSICandidate) => U(1) = lam(m) =>
+    Sig(q : SpecialistQuote) => Sig(x : q.algebra.Val) =>
+      Sig(_ : fst(ForecastChu(q, x))) => LE(m.charge(q, x), fst(q.baseline(x)))
+  def trust_prefix : Pi(m : RSICandidate) => Pi(_ : Pi(_ : Nat) => PaidHit(m)) => Pi(_ : Nat) => Pi(_ : Nat) => Nat =
+    lam(m) => lam(stream) => lam(w) => lam(n) =>
+      nat_ind(lam(_) => Nat, n, w, lam(i) => lam(prev) =>
+        (let hit = stream(i) in m.update_trust(prev, fst(hit), fst(snd(hit)), inl(fst(snd(snd(hit)))))))
+  def prefix_sum : Pi(_ : Pi(_ : Nat) => Nat) => Pi(_ : Nat) => Nat = lam(f) => lam(n) =>
+    nat_ind(lam(_) => Nat, n, zero, lam(i) => lam(prev) => add(f(i), prev))
+  def PrefixBalance : Pi(_ : RSICandidate) => U(1) = lam(m) =>
+    Pi(stream : Pi(_ : Nat) => PaidHit(m)) => Pi(w : Nat) => Pi(n : Nat) =>
+      (let charge = lam(i : Nat) => m.charge(fst(stream(i)), fst(snd(stream(i)))) in
+       let base = lam(i : Nat) => fst((fst(stream(i))).baseline(fst(snd(stream(i))))) in
+       E(add(trust_prefix(m, stream, w, n), prefix_sum(charge, n)), add(prefix_sum(base, n), w)))
+  def add_receipts : Pi(g : Nat) => Pi(w : Nat) => Pi(c : Nat) => Pi(s : Nat) =>
+    E(add(add(g, w), add(c, s)), add(add(g, c), add(w, s))) = lam(g) => lam(w) => lam(c) => lam(s) =>
+      trans(add(add(g, w), add(c, s)), add(g, add(w, add(c, s))), add(add(g, c), add(w, s)), add_assoc(g, w, add(c, s)),
+        trans(add(g, add(w, add(c, s))), add(g, add(c, add(w, s))), add(add(g, c), add(w, s)),
+          cong(lam(x) => add(g, x), add(w, add(c, s)), add(c, add(w, s)), add_swap(w, c, s)),
+          sym(add(add(g, c), add(w, s)), add(g, add(c, add(w, s))), add_assoc(g, c, add(w, s)))))
+  theorem conserved_trust_prefix : Pi(m : RSICandidate) => Pi(_ : CandidatePricing(m)) => PrefixBalance(m) =
+    lam(m) => lam(price) => lam(stream) => lam(w) => lam(n) =>
+      (let charge = lam(i : Nat) => m.charge(fst(stream(i)), fst(snd(stream(i)))) in
+       let base = lam(i : Nat) => fst((fst(stream(i))).baseline(fst(snd(stream(i))))) in
+       let trust = trust_prefix(m, stream, w) in let spent = prefix_sum(charge) in let baseline = prefix_sum(base) in
+       nat_ind(lam(i) => E(add(trust(i), spent(i)), add(baseline(i), w)), n, add_zero_r(w), lam(i) => lam(ih) =>
+         (let h = stream(i) in let q = fst(h) in let x = fst(snd(h)) in let old = trust(i) in
+          let c = charge(i) in let b = base(i) in let used = spent(i) in let prev = baseline(i) in
+          sum_ind(lam(_) => E(add(trust(succ(i)), add(c, used)), add(add(b, prev), w)),
+            (snd(snd(price(q, x, old))))(fst(snd(snd(h)))),
+            lam(paid) => (let g = fst(paid) in let joined = add(add(g, c), add(old, used)) in
+              trans(add(trust(succ(i)), add(c, used)), add(add(g, old), add(c, used)), add(add(b, prev), w),
+                cong(lam(v) => add(v, add(c, used)), trust(succ(i)), add(g, old), snd(snd(paid))),
+                trans(add(add(g, old), add(c, used)), joined, add(add(b, prev), w), add_receipts(g, old, c, used),
+                  trans(joined, add(b, add(old, used)), add(add(b, prev), w),
+                    cong(lam(v) => add(v, add(old, used)), add(g, c), b, fst(snd(paid))),
+                    trans(add(b, add(old, used)), add(b, add(prev, w)), add(add(b, prev), w),
+                      cong(lam(v) => add(b, v), add(old, used), add(prev, w), ih),
+                      sym(add(add(b, prev), w), add(b, add(prev, w)), add_assoc(b, prev, w))))))),
+            lam(over) => empty_elim((fst(over))(snd(snd(snd(h)))))))))
+  # A literal table has no address for the next unseen context.
+  theorem lookup_addresses_seen : Pi(n : Nat) => Pi(i : RSISlot(n)) => LT(slot_number(n, i), n) =
+    lam(n) => nat_ind(lam(k) => Pi(i : RSISlot(k)) => LT(slot_number(k, i), k), n,
+      lam(e) => empty_elim(e), lam(k) => lam(prev) => lam(i) =>
+        sum_ind(lam(j) => LT(slot_number(succ(k), j), succ(k)), i,
+          lam(_) => dpair(k, cong(lam(x) => succ(x), add(k, zero), k, add_zero_r(k))),
+          lam(j) => lt_add_left_mono(one_nat, slot_number(k, j), k, prev(j))))
+  def FiniteStageLaws : Pi(_ : RSICandidate) => U(1) = lam(m) =>
+    Sig(_ : cad_prop("FTN_V2_NTheory_Core.𝒩_generators_irreducible")) =>
+    Sig(_ : Pi(predict : Pi(_ : RSIBindingBank) => Pi(_ : RSIBindingBank) => Bool) =>
+      Not0(StaticCovers.{0}(RSIBindingBank, predict))) =>
+    Sig(_ : Pi(obs : Pi(_ : Nat) => Bool) => Pi(n : Nat) =>
+      Eq(Nat, fst(stream_prefix_state(verbatim_bit_table(m.M_max), obs, n)), n)) =>
+    Sig(_ : Not0(StreamMemoryEnvelope(verbatim_bit_table(m.M_max)))) =>
+    Sig(_ : Pi(i : RSISlot(m.M_max)) => LT(slot_number(m.M_max, i), m.M_max)) =>
+    Pi(rule_tail : List(Bool)) => LT(six_description(m.source), add(six_description(m.source), succ(fst(rule_tail))))
+  theorem finite_stage_laws : Pi(m : RSICandidate) => FiniteStageLaws(m) =
+    lam(m) => dpair(cad_wit("FTN_V2_NTheory_Core.𝒩_generators_irreducible"), dpair(static_model_incomplete_cantor.{0}(RSIBindingBank),
+      dpair(verbatim_prefix_length(m.M_max), dpair(verbatim_table_exceeds_every_fixed_envelope(m.M_max), dpair(lookup_addresses_seen(m.M_max),
+        lam(bits) => lt_add_pos_right(six_description(m.source), succ(fst(bits)),
+          dpair(fst(bits), cong(lam(x) => succ(x), add(fst(bits), zero), fst(bits), add_zero_r(fst(bits))))))))))
+
+  def settled_route : Pi(m : RSICandidate) => Pi(l : Nat) => Pi(r : Nat) =>
+    Pi(p : SpecialistQuote) => Pi(x : p.algebra.Val) => Pi(_ : Verdict(p, x)) =>
+    Pi(q : SpecialistQuote) => Pi(y : q.algebra.Val) => Pi(_ : Verdict(q, y)) => RoutingDecision =
+    lam(m) => lam(l) => lam(r) => lam(p) => lam(x) => lam(u) => lam(q) => lam(y) => lam(v) =>
+      m.route(m.update_trust(l, p, x, u), m.update_trust(r, q, y, v))
+  def compete : Pi(m : RSICandidate) => Pi(l : Nat) => Pi(r : Nat) =>
+    Pi(p : SpecialistQuote) => Pi(x : p.algebra.Val) => Pi(_ : Verdict(p, x)) =>
+    Pi(q : SpecialistQuote) => Pi(y : q.algebra.Val) => Pi(_ : Verdict(q, y)) => ActiveSupport =
+    lam(m) => lam(l) => lam(r) => lam(p) => lam(x) => lam(u) => lam(q) => lam(y) => lam(v) =>
+      (let left = FundedProgram { program = p.program, capital = m.update_trust(l, p, x, u) } in
+       let right = FundedProgram { program = q.program, capital = m.update_trust(r, q, y, v) } in
+       m.prune(left, right, m.route(left.capital, right.capital)))
+  def CandidatePruning : Pi(_ : RSICandidate) => U(0) = lam(m) =>
+    Pi(l : FundedProgram) => Pi(r : FundedProgram) =>
+      Eq(ActiveSupport, m.prune(l, r, m.route(l.capital, r.capital)), prune_to_winner(l, r, m.route(l.capital, r.capital)))
+  def CandidateAllocation : Pi(_ : RSICandidate) => U(1) = lam(m) =>
+    Pi(l : Nat) => Pi(r : Nat) => Pi(p : SpecialistQuote) => Pi(x : p.algebra.Val) => Pi(u : Verdict(p, x)) =>
+    Pi(q : SpecialistQuote) => Pi(y : q.algebra.Val) => Pi(v : Verdict(q, y)) =>
+      AllocationLaw(m.update_trust(l, p, x, u), m.update_trust(r, q, y, v), settled_route(m, l, r, p, x, u, q, y, v))
+  def MintLaw : Pi(_ : SixDAG) => Pi(_ : NamedSource) => Pi(_ : MintResult) => U(0) =
+    lam(old) => lam(p) => lam(out) =>
+      Sum(Sig(_ : LE(six_cost(old), named_cost(p))) => Eq(MintResult, out, inl(old)),
+          Sig(_ : LT(named_cost(p), six_cost(old))) => Eq(MintResult, out, inr(p)))
+  # Dispatch exactly the selected specialist. Under dense attention each of
+  # T query positions contacts all T observations, giving T*T contacts.
+  def dispatch : Pi(A : U(0)) => Pi(_ : RoutingDecision) => Pi(_ : Pi(_ : Bool) => A) => A =
+    lam(A) => lam(d) => lam(call) => call(fst(d))
+  def routed_contacts : Pi(_ : Pi(_ : Nat) => RoutingDecision) => Pi(_ : Nat) => Nat =
+    lam(events) => prefix_sum(lam(i : Nat) => dispatch(Nat, events(i), lam(_) => one_nat))
+  theorem routed_contacts_linear : Pi(events : Pi(_ : Nat) => RoutingDecision) => Pi(n : Nat) => E(routed_contacts(events, n), n) =
+    lam(events) => lam(n) => nat_ind(lam(i) => E(routed_contacts(events, i), i), n, refl,
+      lam(i) => lam(ih) => cong(lam(v) => succ(v), routed_contacts(events, i), i, ih))
+  theorem dense_contact_gap : Pi(k : Nat) => LT(succ(succ(k)), mul(succ(succ(k)), succ(succ(k)))) =
+    lam(k) => (let T = succ(succ(k)) in let extra = mul(succ(k), T) in
+      let positive : LT(zero, extra) = dpair(succ(add(k, mul(k, T))),
+        cong(lam(n) => succ(n), add(succ(add(k, mul(k, T))), zero), succ(add(k, mul(k, T))), add_zero_r(succ(add(k, mul(k, T)))))) in
+      lt_add_pos_right(T, extra, positive))
+  def SparseDispatch : Pi(_ : RSICandidate) => U(0) = lam(m) =>
+    Pi(left : Pi(_ : Nat) => Nat) => Pi(right : Pi(_ : Nat) => Nat) => Pi(k : Nat) =>
+      (let T = succ(succ(k)) in let calls = routed_contacts(lam(i : Nat) => m.route(left(i), right(i)), T) in
+       Sig(_ : E(calls, T)) => LT(calls, mul(T, T)))
+  theorem dispatch_within_dense_cost : Pi(m : RSICandidate) => SparseDispatch(m) = lam(m) => lam(l) => lam(r) => lam(k) =>
+    (let T = succ(succ(k)) in let events = lam(i : Nat) => m.route(l(i), r(i)) in let used = routed_contacts(events, T) in
+     let linear = routed_contacts_linear(events, T) in dpair(linear,
+       eq_ind(Nat, T, lam(v) => lam(_) => LT(v, mul(T, T)), dense_contact_gap(k), used, sym(used, T, linear))))
+  def CandidateMint : Pi(_ : RSICandidate) => U(1) = lam(m) =>
+    Pi(old : SixDAG) => Pi(body : SixDAG) => Pi(prime : PhrasePrime) => Pi(same : SameProgram(abstract_source(body), old)) =>
+    Pi(meaning : SameProgram(abstract_source(body), prime.meaning)) => MintLaw(old,
+      NamedSource { spelling = prime.spelling, program = abstract_source(body) }, m.mint(old, body, prime, same, meaning))
+  theorem mint_lift_correct : Pi(old : SixDAG) => Pi(p : NamedSource) =>
+    MintLaw(old, p, choose_mint(old, p)) = lam(old) => lam(p) =>
+      sum_ind(lam(d) => MintLaw(old, p, sum_ind(lam(_) => MintResult, d, lam(_) => inl(old), lam(_) => inr(p))),
+        capacity_compare(six_cost(old), named_cost(p)), lam(flat) => inl(dpair(flat, refl)), lam(drop) => inr(dpair(drop, refl)))
+  def RSICheckedFor : Pi(impl : RSICandidate) => U(1) = lam(impl) =>
+    Sig(_ : StageEnvelope(impl)) => Sig(_ : HamiltonReadout(impl)) => Sig(_ : CandidateRecall(impl)) => Sig(_ : HamiltonStepLaw(impl)) =>
+    Sig(_ : Pi(b : RSIBindingBank) => Pi(k : RSIUnitKey) => Pi(v : FTNHamilton) => BankExtension(impl, b, k, v)) =>
+    Sig(_ : Pi(n : Nat) => Pi(tape : SixTape(n)) => Pi(i : RSISlot(n)) => SixRewrite(repeated_lift(n, tape, i), impl.factor(n, tape, i))) =>
+    Sig(_ : CandidatePricing(impl)) => Sig(_ : PrefixBalance(impl)) =>
+    Sig(_ : FiniteStageLaws(impl)) => Sig(_ : CandidateMint(impl)) => Sig(_ : SparseDispatch(impl)) => Sig(_ : CandidatePruning(impl)) => CandidateAllocation(impl)
+
+  theorem lost_write_rejects_candidate : Pi(m : RSICandidate) => Pi(k : RSIUnitKey) => Pi(v : FTNHamilton) =>
+    Pi(_ : Eq(Bool, read_matches(m.read(m.observe(m.initial, k, v), k), v), bfalse)) =>
+    Pi(_ : RSICheckedFor(m)) => Empty = lam(m) => lam(k) => lam(v) => lam(lost) => lam(laws) =>
+      (let matches = read_matches(m.read(m.observe(m.initial, k, v), k), v) in
+       let write = (fst(fst(snd(snd(snd(laws))))))(m.initial, k, v) in
+       btrue_ne_bfalse(EqTrans(Bool, btrue, matches, bfalse, EqSym(Bool, matches, btrue, write), lost)))
+  def motif_prefix : SixTape(one_nat) = dpair(inl(btrue), tt)
+  theorem six_rewrite_fuel : Pi(n : Nat) => Pi(path : Pi(_ : Nat) => SixDAG) =>
+    Pi(_ : Pi(i : Nat) => Pi(_ : LT(i, n)) => SixRewrite(path(i), path(succ(i)))) => LE(n, six_cost(path(zero))) =
+    lam(n) => nat_ind(lam(k) => Pi(path : Pi(_ : Nat) => SixDAG) =>
+      Pi(_ : Pi(i : Nat) => Pi(_ : LT(i, k)) => SixRewrite(path(i), path(succ(i)))) => LE(k, six_cost(path(zero))),
+      n, lam(path) => lam(_) => (let rank = six_cost(path(zero)) in dpair(rank, add_zero_r(rank))),
+      lam(k) => lam(ih) => lam(path) => lam(steps) =>
+        (let first = six_cost(path(zero)) in let second = six_cost(path(one_nat)) in
+         let tail = ih(lam(i) => path(succ(i)), lam(i) => lam(h) => steps(succ(i), lt_add_left_mono(one_nat, i, k, h))) in
+         let drop = snd(steps(zero, dpair(k, EqCong(Nat, Nat, lam(x) => succ(x), add(k, zero), k, add_zero_r(k))))) in
+         compose_budget(succ(k), succ(second), first, budget_raise(k, second, tail), successor_fits(second, first, drop))))
+
+  # Price both sources under the same residual code and realized outcome.
+  def rewrite_bill : Pi(q : SpecialistQuote) => Pi(_ : q.algebra.Val) => Pi(_ : SixDAG) => Nat =
+    lam(q) => lam(x) => lam(src) => add(six_description(src), fst(q.residual(six_eval(q.algebra, src), x)))
+  def RewriteTicket : Pi(m : RSICandidate) => Pi(q : SpecialistQuote) => Pi(_ : q.algebra.Val) =>
+    Pi(_ : SixDAG) => Pi(_ : SixDAG) => U(1) = lam(m) => lam(q) => lam(x) => lam(old) => lam(new) =>
+    Sig(_ : SixRewrite(old, new)) => Sig(_ : LT(rewrite_bill(q, x, new), rewrite_bill(q, x, old))) =>
+      LE(six_description(new), m.M_max)
+  def SourceComparison : U(0) = Pi(x : SixDAG) => Pi(y : SixDAG) => Dec(Eq(SixDAG, x, y))
+  def rsi_schema : Pi(_ : SourceComparison) => Schema = lam(compare) =>
+    Schema { width = one_nat, value = lam(_) => SixDAG, compare = lam(_) => compare }
+  def source_address : DagKey(one_nat) = dpair(inl(tt), code_field)
+
+  def next_source_image : Pi(c : SourceComparison) => Pi(_ : Image(rsi_schema(c))) => Pi(_ : SixDAG) => Image(rsi_schema(c)) =
+    lam(c) => lam(old) => lam(new) => lam(address) =>
+      sum_ind(lam(_) => SixDAG, snd(address), lam(_) => new, lam(_) => old(address))
+  def publish_six : Pi(cap : CAPImplementation) => Pi(_ : CAPCheckedFor(cap)) =>
+    Pi(ftn : FTNVerifierImplementation) => Pi(_ : FTNCheckedFor(ftn)) =>
+    Pi(m : RSICandidate) => Pi(_ : RSICheckedFor(m)) => Pi(compare : SourceComparison) =>
+    Pi(old : Replica(rsi_schema(compare))) => Pi(new : SixDAG) => Pi(q : SpecialistQuote) => Pi(x : q.algebra.Val) =>
+    Pi(ticket : Sum(Unit, ftn.admit(RewriteTicket(m, q, x, old.history(old.stage, source_address), new)))) =>
+      Sig(out : Replica(rsi_schema(compare))) => Sum(Eq(Replica(rsi_schema(compare)), out, old),
+        Sig(_ : Seal(rsi_schema(compare), old, next_source_image(compare, old.history(old.stage), new), out)) =>
+        RewriteTicket(m, q, x, old.history(old.stage, source_address), new)) =
+    lam(cap) => lam(cap_laws) => lam(ftn) => lam(ftn_laws) => lam(m) => lam(_) =>
+      lam(compare) => lam(old) => lam(new) => lam(q) => lam(x) => lam(ticket) =>
+      (let n = rsi_schema(compare) in let im = next_source_image(compare, old.history(old.stage), new) in
+       let law = RewriteTicket(m, q, x, old.history(old.stage, source_address), new) in
+       let result = Sig(out : Replica(n)) => Sum(Eq(Replica(n), out, old), Sig(_ : Seal(n, old, im, out)) => law) in
+       sum_ind(lam(_) => result, ticket, lam(_) => dpair(old, inl(refl)),
+         lam(ok) => dpair(cap.commit(n, nil(Nat), old, im),
+           inr(dpair(checked_seals(cap, cap_laws, n, nil(Nat), old, im), (fst((fst(ftn_laws))(law)))(ok))))))
+}

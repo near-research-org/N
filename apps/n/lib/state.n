@@ -1,0 +1,133 @@
+use "apps/n/lib/dialogue.n"
+stage 25
+
+# Frames use length-prefixed UTF-8 fields. A separate digest checks
+# the complete payload against accidental truncation or a torn write.
+def n_field : Pi(_ : Str) => Pi(_ : Str) => Str = lam(acc) => lam(s) => str_concat(acc,n_literal(s))
+def n_number : Pi(_ : Str) => Pi(_ : Int64) => Str = lam(acc) => lam(n) => n_field(acc,int_to_str_k(n))
+def n_each_field : Pi(_ : Str) => Pi(_ : Vec(Str)) => Pi(_ : Pi(_ : Str) => Pi(_ : Str) => Str) => Str =
+  lam(prefix) => lam(items) => lam(append) =>
+  (let size = vec_len_i64(Str,items) in let scan = iter_fuel(Sig(_ : Int64) => Str,size,dpair(0,n_number(prefix,size)),lam(p) =>
+     sum_ind(lam(_) => Sum(Sig(_ : Int64) => Str,Sig(_ : Int64) => Str),vec_get_checked(Str,items,fst(p)),lam(v) =>
+       inl(dpair(n_offset(fst(p),1),append(snd(p),v))),lam(_) => inr(p))) in snd(scan))
+def n_save_buckets : Pi(_ : Str) => Pi(_ : Lexicon) => Str = lam(prefix) => lam(m) =>
+  (let scan = iter_fuel(Sig(_ : Int64) => Str,128,dpair(0,prefix),lam(p) =>
+    (let k = int_to_str_k(fst(p)) in
+     let count = sum_ind(lam(_) => Str,dict_get_checked(PhraseEntry,m.observed,k),
+       lam(e) => n_number(n_field(n_field(snd(p),"seen"),e.phrase),e.hits),
+       lam(_) => n_field(snd(p),"empty")) in
+     let context = sum_ind(lam(_) => Str,dict_get_checked(PhraseTransition,m.successors,k),
+       lam(e) => n_field(n_field(n_field(count,"next"),e.context),e.next),lam(_) => n_field(count,"empty")) in
+     inl(dpair(n_offset(fst(p),1),context)))) in snd(scan))
+def n_save_body : Pi(_ : Knowledge) => Str = lam(k) =>
+  (let b = k.facts in let m = k.phrases in
+   let header = n_number(n_number(n_number(n_number("",nat_to_i64(k.stage_number)),nat_to_i64(b.generation)),b.capacity),b.used) in
+   let facts = n_each_field(header,b.keys,lam(acc) => lam(key) =>
+     sum_ind(lam(_) => Str,dict_get_checked(Str,b.payloads,key),lam(cells) => n_field(n_field(acc,key),cells),lam(_) => acc)) in
+   let rules = n_each_field(facts,k.rules,n_field) in let names = n_each_field(rules,m.names,n_field) in
+   n_save_buckets(n_number(n_number(n_number(n_field(names,m.previous),m.repeat_gain),m.follow_gain),m.encoded_bytes),m))
+def n_digest_string : Pi(_ : Str) => Str = lam(s) =>
+  (let digest = macos_impl.page_digest(str_to_utf8(s)) in
+   let scan = iter_fuel(Sig(_ : Int64) => Str,bytes_len_i64(digest),dpair(0,""),lam(p) =>
+     sum_ind(lam(_) => Sum(Sig(_ : Int64) => Str,Sig(_ : Int64) => Str),bytes_get_checked(digest,fst(p)),lam(b) =>
+       (let byte = byte_to_i64(b) in inl(dpair(n_offset(fst(p),1),
+         str_concat(snd(p),str_concat(n_hex(i64_shr(byte,4)),n_hex(i64_and(byte,15))))))),lam(_) => inr(p))) in snd(scan))
+def n_frame : Pi(_ : Knowledge) => Str = lam(k) =>
+  (let body = n_save_body(k) in str_concat("▸N1\n",str_concat(n_digest_string(body),str_concat("\n",body))))
+
+record DecimalScan : U(0) { at : Int64, value : Int64, valid : Bool }
+def n_decimal : Pi(_ : Str) => Sum(Int64,Unit) = lam(text) =>
+  (let negative = i64_eq(n_octet(text,0),45) in let start = bool_ind(lam(_) => Int64,negative,1,0) in
+   let scan = iter_fuel(DecimalScan,str_len_i64(text),DecimalScan { at = start, value = 0, valid = btrue },lam(p) =>
+     (let error : Sum(DecimalScan,DecimalScan) = inr(DecimalScan { at = p.at, value = 0, valid = bfalse }) in
+      let digit = n_offset(n_octet(text,p.at),-48) in
+      bool_ind(lam(_) => Sum(DecimalScan,DecimalScan),i64_eq(p.at,str_len_i64(text)),inr(p),
+        bool_ind(lam(_) => Sum(DecimalScan,DecimalScan),i64_lt(digit,0),error,
+        bool_ind(lam(_) => Sum(DecimalScan,DecimalScan),i64_lt(9,digit),error,
+          sum_ind(lam(_) => Sum(DecimalScan,DecimalScan),i64_mul_checked(p.value,10),lam(t) =>
+            sum_ind(lam(_) => Sum(DecimalScan,DecimalScan),bool_ind(lam(_) => Sum(Int64,Unit),negative,i64_sub_checked(t,digit),i64_add_checked(t,digit)),
+              lam(v) => inl(DecimalScan { at = n_offset(p.at,1), value = v, valid = btrue }),lam(_) => error),lam(_) => error)))))) in
+   bool_ind(lam(_) => Sum(Int64,Unit),scan.valid,
+     bool_ind(lam(_) => Sum(Int64,Unit),str_eq(text,int_to_str_k(scan.value)),inl(scan.value),inr(tt)),inr(tt)))
+record FieldScan : U(0) { at : Int64, fields : Vec(Str), valid : Bool }
+def n_unpack_field : Pi(_ : Str) => Pi(_ : FieldScan) => Sum(FieldScan,FieldScan) = lam(body) => lam(p) =>
+  (let bad : Sum(FieldScan,FieldScan) = inr(FieldScan { at = p.at, fields = p.fields, valid = bfalse }) in
+   let start = n_offset(p.at,1) in let end = iter_fuel(Int64,20,start,lam(i) =>
+     bool_ind(lam(_) => Sum(Int64,Int64),i64_eq(n_octet(body,i),32),inr(i),inl(n_offset(i,1)))) in
+   bool_ind(lam(_) => Sum(FieldScan,FieldScan),i64_eq(p.at,str_len_i64(body)),inr(p),
+     bool_ind(lam(_) => Sum(FieldScan,FieldScan),i64_eq(n_octet(body,p.at),76),
+       sum_ind(lam(_) => Sum(FieldScan,FieldScan),n_decimal(n_slice(body,start,end)),lam(size) =>
+         (let data = n_offset(end,1) in sum_ind(lam(_) => Sum(FieldScan,FieldScan),i64_add_checked(data,size),lam(limit) =>
+           sum_ind(lam(_) => Sum(FieldScan,FieldScan),str_slice_checked(body,data,limit),lam(s) =>
+             inl(FieldScan { at = limit, fields = vec_push_k(Str,p.fields,s), valid = btrue }),lam(_) => bad),lam(_) => bad)),
+         lam(_) => bad),bad)))
+def n_open_frame : Pi(_ : Str) => Sum(Vec(Str),Str) = lam(frame) =>
+  (let prefix = "▸N1\n" in let at = str_len_i64(prefix) in let split = n_offset(at,64) in
+   let body = n_from(frame,n_offset(split,1)) in
+   let bad : Sum(Vec(Str),Str) = inr("The saved state has an invalid header or digest.") in
+   bool_ind(lam(_) => Sum(Vec(Str),Str),str_eq(n_slice(frame,0,at),prefix),
+     bool_ind(lam(_) => Sum(Vec(Str),Str),i64_eq(n_octet(frame,split),10),
+     bool_ind(lam(_) => Sum(Vec(Str),Str),str_eq(n_slice(frame,at,split),n_digest_string(body)),
+       (let p = iter_fuel(FieldScan,str_len_i64(body),FieldScan { at = 0, fields = vec_empty(Str), valid = btrue },n_unpack_field(body)) in
+        bool_ind(lam(_) => Sum(Vec(Str),Str),p.valid,inl(p.fields),inr("The saved state contains an invalid field."))),bad),bad),bad))
+
+def n_get_field : Pi(_ : Vec(Str)) => Pi(_ : Int64) => Str = lam(v) => lam(i) =>
+  sum_ind(lam(_) => Str,vec_get_checked(Str,v,i),lam(s) => s,lam(_) => "")
+def n_get_integer : Pi(_ : Vec(Str)) => Pi(_ : Int64) => Int64 = lam(v) => lam(i) =>
+  sum_ind(lam(_) => Int64,n_decimal(n_get_field(v,i)),lam(n) => n,lam(_) => -1)
+def n_count_at : Pi(_ : Vec(Str)) => Pi(_ : Int64) => Int64 = lam(v) => lam(i) =>
+  (let count = n_get_integer(v,i) in bool_ind(lam(_) => Int64,i64_lt(count,0),0,
+     bool_ind(lam(_) => Int64,i64_le(count,vec_len_i64(Str,v)),count,0)))
+record FactScan : U(0) { at : Int64, keys : Vec(Str), payloads : Dict(Str), used : Int64, valid : Bool }
+def n_valid_cells : Pi(_ : Str) => Bool = lam(s) =>
+  (let count = str_len_i64(s) in let end = iter_fuel(Int64,count,0,lam(i) =>
+    (let b = n_octet(s,i) in let hex = bool_ind(lam(_) => Bool,i64_le(97,b),i64_le(b,102),ftn_and(i64_le(48,b),i64_le(b,57))) in
+     bool_ind(lam(_) => Sum(Int64,Int64),hex,inl(n_offset(i,1)),inr(i)))) in
+   ftn_and(i64_eq(end,count),i64_eq(i64_and(count,1),0)))
+def n_load_fact : Pi(_ : Vec(Str)) => Pi(_ : FactScan) => FactScan = lam(v) => lam(s) =>
+  (let key = n_get_field(v,s.at) in let cells = n_get_field(v,n_offset(s.at,1)) in
+   let fresh = sum_ind(lam(_) => Bool,dict_get_checked(Str,s.payloads,key),lam(_) => bfalse,lam(_) => btrue) in
+   FactScan { at = n_offset(s.at,2), keys = vec_push_k(Str,s.keys,key), payloads = dict_set_k(Str,s.payloads,key,cells),
+     used = n_offset(s.used,str_len_i64(cells)), valid = ftn_and(s.valid,ftn_and(fresh,n_valid_cells(cells))) })
+record StringScan : U(0) { at : Int64, items : Vec(Str) }
+def n_load_strings : Pi(_ : Vec(Str)) => Pi(_ : Int64) => StringScan = lam(v) => lam(at) =>
+  iter_fuel(StringScan,n_count_at(v,at),StringScan { at = n_offset(at,1), items = vec_empty(Str) },lam(p) =>
+    inl(StringScan { at = n_offset(p.at,1), items = vec_push_k(Str,p.items,n_get_field(v,p.at)) }))
+def n_index_names : Pi(_ : Vec(Str)) => Dict(Int64) = lam(names) =>
+  (let p = iter_fuel(Sig(_ : Int64) => Dict(Int64),vec_len_i64(Str,names),dpair(0,dict_empty(Int64)),lam(s) =>
+    inl(dpair(n_offset(fst(s),1),dict_set_k(Int64,snd(s),n_get_field(names,fst(s)),fst(s))))) in snd(p))
+record BucketScan : U(0) { at : Int64, bucket : Int64, observed : Dict(PhraseEntry), successors : Dict(PhraseTransition) }
+def n_load_bucket : Pi(_ : Vec(Str)) => Pi(_ : BucketScan) => BucketScan = lam(v) => lam(s) =>
+  (let id = int_to_str_k(s.bucket) in let seen = str_eq(n_get_field(v,s.at),"seen") in
+   let ctx = n_offset(s.at,bool_ind(lam(_) => Int64,seen,3,1)) in let transition = str_eq(n_get_field(v,ctx),"next") in
+   BucketScan { at = n_offset(ctx,bool_ind(lam(_) => Int64,transition,3,1)), bucket = n_offset(s.bucket,1),
+     observed = bool_ind(lam(_) => Dict(PhraseEntry),seen,dict_set_k(PhraseEntry,s.observed,id,
+       PhraseEntry { phrase = n_get_field(v,n_offset(s.at,1)), hits = n_get_integer(v,n_offset(s.at,2)), id = -1 }),s.observed),
+     successors = bool_ind(lam(_) => Dict(PhraseTransition),transition,dict_set_k(PhraseTransition,s.successors,id,
+       PhraseTransition { context = n_get_field(v,n_offset(ctx,1)), next = n_get_field(v,n_offset(ctx,2)) }),s.successors) })
+def n_unseal : Pi(_ : Str) => Sum(Knowledge,Str) = lam(frame) =>
+  sum_ind(lam(_) => Sum(Knowledge,Str),n_open_frame(frame),lam(v) =>
+    (let stage = n_get_integer(v,0) in let generation = n_get_integer(v,1) in let capacity = n_get_integer(v,2) in
+     let f = iter_fuel(FactScan,n_count_at(v,4),FactScan { at = 5, keys = vec_empty(Str), payloads = dict_empty(Str), used = 0, valid = btrue },
+       lam(p) => inl(n_load_fact(v,p))) in
+     let rules = n_load_strings(v,f.at) in let phrases = n_load_strings(v,rules.at) in let p = phrases.at in
+     let buckets = iter_fuel(BucketScan,128,BucketScan { at = n_offset(p,4), bucket = 0, observed = dict_empty(PhraseEntry),
+       successors = dict_empty(PhraseTransition) },lam(b) => inl(n_load_bucket(v,b))) in
+     let valid = ftn_and(f.valid,ftn_and(i64_le(0,generation),ftn_and(i64_le(generation,stage),ftn_and(i64_eq(f.used,n_get_integer(v,3)),
+       ftn_and(i64_le(f.used,capacity),i64_eq(buckets.at,vec_len_i64(Str,v))))))) in
+     let bad : Sum(Knowledge,Str) = inr("The saved state is inconsistent.") in
+     bool_ind(lam(_) => Sum(Knowledge,Str),valid,
+       (let k : Knowledge = Knowledge { facts = FactBank { keys = f.keys, payloads = f.payloads, used = f.used, capacity = capacity,
+          generation = i64_to_nat(generation) }, rules = rules.items, stage_number = i64_to_nat(stage),
+          phrases = Lexicon { observed = buckets.observed, named = n_index_names(phrases.items), names = phrases.items,
+            previous = n_get_field(v,p), successors = buckets.successors, repeat_gain = n_get_integer(v,n_offset(p,1)),
+            follow_gain = n_get_integer(v,n_offset(p,2)), encoded_bytes = n_get_integer(v,n_offset(p,3)) } } in
+        bool_ind(lam(_) => Sum(Knowledge,Str),str_eq(n_save_body(k),n_from(frame,n_offset(str_len_i64("▸N1\n"),65))),inl(k),bad)),bad)),
+    lam(err) => inr(err))
+
+def n_read_state : Pi(_ : Str) => IO(Sum(Knowledge,Str)) = lam(path) =>
+  io_bind_k(Sum(Str,Str),Sum(Knowledge,Str),io_read_file_k(path),lam(result) =>
+    sum_ind(lam(_) => IO(Sum(Knowledge,Str)),result,lam(raw) => io_pure_k(Sum(Knowledge,Str),n_unseal(raw)),
+      lam(err) => io_pure_k(Sum(Knowledge,Str),inr(err))))
+def n_write_state : Pi(_ : Str) => Pi(_ : Knowledge) => IO(Sum(Unit,Str)) = lam(path) => lam(k) =>
+  io_write_file_atomic_k(path,n_frame(k))

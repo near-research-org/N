@@ -1,6 +1,6 @@
 # 4D Yang-Mills <-> Universal / Automorphic RH Bridge & Proof Neighborhood
 #
-# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Anchored strictly to `verified_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
 # Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
 # ZERO free-parameter smuggling, ZERO numerology, and ZERO fake claims on the
 # two remaining open Millennium/Automorphic obligations.
@@ -61,7 +61,7 @@
 #      `SharedContractionBridge` and `fixed_envelope_strictly_weaker_than_shared`
 #      into `universal_proof_characteristics_theorem`.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space YM_RH_Algebraic_Bridge_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

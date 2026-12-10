@@ -70,7 +70,7 @@
 # (`Cluster4_Open_Obligations`), and enforces `probe_paradox` + Stage-12 Lob.
 
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space Cluster4_Leptons_Neutrinos_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

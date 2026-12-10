@@ -1,6 +1,6 @@
 # 4D Yang-Mills Mass Gap Foundations (Consolidated Core Proofs: 18f–18ai)
 #
-# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Anchored strictly to `verified_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
 # Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
 # ZERO free-parameter smuggling, ZERO numerology, and strictly 4D `HQ` / `PureHQ`
 # continuous coordinates.
@@ -75,7 +75,7 @@
 #          `Re(s) = 1/2` critical line of the Riemann Hypothesis.
 #     4. Dual `S^3 = SU(2)` Crossover in Big Bang History & Future Fate Note
 #        (Pedro, verified benchmark, raw-data falsification & open working
-#        hypothesis — formalized in `world_model/lib/ym_dual_crossover_and_future_fate.n`):
+#        hypothesis — formalized in `verified_model/lib/ym_dual_crossover_and_future_fate.n`):
 #        - Exact `S^3 = SU(2)` Schwinger-Dyson crossover `<Re(u^2)>_x = 1 -
 #          (6/x) I_2(x)/I_1(x)` crosses `0` (`p = 1/2, G = 2/3`) at `x* = 3.906187`
 #          TWICE in cosmic history:
@@ -118,7 +118,7 @@
 #          `OpenObligation_YM_HorizonDualCrossover_Origin`).
 
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space YM_SU2_vs_U1_Geometry_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

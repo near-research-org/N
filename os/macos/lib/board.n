@@ -1,0 +1,24 @@
+use "hardware/apple_m4/APPLE_M4.n"
+
+stage 16
+# Darwin reports the completion of the new job and all previously queued work.
+def makespan : Pi(_ : Market) => Pi(_ : Supplier) => Nat = lam(m) => lam(u) =>
+  max_ticks(queued_horizon(m.queue),job_completion(m,u))
+
+theorem at_most_when_not_before : Pi(a : Nat) => Pi(b : Nat) =>
+  Pi(_ : Eq(Bool,lt_bool(a,b),bfalse)) => NatLe(b,a) =
+  lam(a) => nat_ind(lam(x) => Pi(b : Nat) => Pi(_ : Eq(Bool,lt_bool(x,b),bfalse)) => NatLe(b,x),
+    a, lam(b) => nat_ind(lam(y) => Pi(_ : Eq(Bool,lt_bool(zero,y),bfalse)) => NatLe(y,zero),
+      b, lam(_) => refl, lam(_) => lam(_) => lam(h) => empty_elim(btrue_ne_bfalse(h))),
+    lam(x) => lam(ih) => lam(b) => nat_ind(lam(y) => Pi(_ : Eq(Bool,lt_bool(succ(x),y),bfalse)) => NatLe(y,succ(x)),
+      b, lam(_) => refl, lam(y) => lam(_) => ih(y)))
+
+theorem horizon_monotone : Pi(h : Nat) => Pi(a : Nat) => Pi(b : Nat) =>
+  Pi(_ : NatLe(a,b)) => NatLe(max_ticks(h,a),max_ticks(h,b)) =
+  lam(h) => lam(a) => lam(b) => lam(ab) =>
+    (let upper = lam(z : Nat) => lam(hz : NatLe(h,z)) => lam(az : NatLe(a,z)) =>
+       bool_ind(lam(t) => NatLe(bool_ind(lam(_) => Nat,t,a,h),z),lt_bool(h,a),az,hz) in
+     bool_ind(lam(t) => Pi(_ : Eq(Bool,lt_bool(h,b),t)) =>
+       NatLe(max_ticks(h,a),bool_ind(lam(_) => Nat,t,b,h)),lt_bool(h,b),
+       lam(hb) => upper(b,lt_step(h,b,hb),ab),
+       lam(bh) => upper(h,lt_succ_self(h),le_trans(a,b,h,ab,at_most_when_not_before(h,b,bh))))(refl))

@@ -2,7 +2,7 @@
 # 2024-2026 EXTERNAL PHYSICS STRESS-TEST, CATWISE SYSTEMATIC EXCEPTION &
 # COUPLED N_1+N_2 THERMAL LEPTOGENESIS eta_B CLOSURE
 # ==============================================================================
-# Anchored strictly to `world_model/ToE.n` (zero axioms, zero free parameters).
+# Anchored strictly to `verified_model/ToE.n` (zero axioms, zero free parameters).
 #
 # Full honest audit across all 2024-2026 external particle, gravity, and
 # cosmology stress tests plus our coupled N_1+N_2 2-flavor thermal-mass CSD(3)
@@ -73,7 +73,7 @@
 # and enforces `probe_paradox` + Stage-12 Lob guards.
 
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space Obs2025_2026_External_And_N1N2_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

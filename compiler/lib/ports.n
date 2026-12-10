@@ -1,0 +1,23 @@
+use "compiler/CAP.n"
+
+theory Compiler_Ports(stage 14) {
+  reflect handle_discharge from Modified_CAP_Theorem.release_fresh
+  def compiler_port : PortExecutor = lam(host) => lam(k) => lam(device) => lam(request) => lam(ledger) =>
+    (let id = fresh_handle_id(ledger) in
+    (let opened = acquire_handle(ledger) in PortRun {
+      reply = host.endpoint(k, device.channel, snd(device.grant), request, id, opened, inl(refl)),
+      acquired = id,
+      closed = release_handle(id, opened)
+    }))
+
+  def compiler_port_back : PortBackward =
+    lam(host) => lam(k) => lam(device) => lam(request) => lam(_) => lam(observe) => lam(ledger) =>
+      observe((compiler_port(host, k, device, request, ledger)).reply)
+
+  theorem compiler_port_exact : PortExact(compiler_port) = lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => refl
+
+  theorem compiler_port_balanced : Sig(_ : cad_prop("Modified_CAP_Theorem.release_fresh")) =>
+    BalancedPorts(compiler_port) =
+    dpair(cad_wit("Modified_CAP_Theorem.release_fresh"),
+      bracket_balance)
+}

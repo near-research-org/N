@@ -1,0 +1,1091 @@
+# Apple M4 SoC (T8132 / J773gAP): Exact Board Base Host Under Modified CAP
+#
+# Generic architecture targets blur incompatible silicon revisions into
+# lowest-common-denominator virtual machines and force programmers to hardcode
+# CPU versus GPU placement, manual memory paging, and external crash-recovery
+# logs. Pinning the base Chu host H_0 of Modified CAP to device-tree board
+# J773gAP (Mac16,10) and silicon T8132 (Apple M4: 4P + 6E ARMv9.2-A cores with
+# SME2 matrix tiles, 10-core M4 SIMT GPU, 24 GiB coherent unified memory fabric,
+# and DART-isolated ANS NVMe, display, and audio DMA, with network NIC excluded
+# at ⊥ by default) grounds zero-axiom execution in the physical machine on the
+# desk and turns heterogeneous silicon and tiered storage into one self-priced,
+# crash-atomic resource market.
+#
+# Four proved board laws over (⊤_0, ⊥, ⊗, ∘, ↑, ▸) and 4D HQ govern
+# T8132_J773GAP. First, fixed-width 32-bit ARMv9.2-A A64 instruction coding and
+# M4 SIMT GPU lowering enforce total arithmetic pullback across every execution
+# unit: PSTATE.V signed overflow, SDIV zero and INT64_MIN / -1 cases, IEEE-754
+# bounds, and arena limits pull back (<Encode(p), r> = <p, Decode*(r)>) into
+# typed + values or - traps, while fuel-bounded recursion (iter_fuel) reuses
+# 16-byte-aligned stack frames in O(1) space. Second, weak-memory confluence
+# (⊗), ▸-stage sealing, and CNTVCT_EL0 hardware timing commoditize compute,
+# tiered memory, and power-loss durability across the 24 GiB fabric: 4P + 6E CPU
+# cores, SME2 matrix tiles, and 10-core GPU threadgroups act as fungible
+# zero-copy suppliers allocated by Ricardian comparative advantage (routing
+# work by CNTVCT_EL0 wall-time plus queue opportunity cost so saturated GPU or
+# SME2 queues spill profitably onto available P-cores and E-cores), while
+# append-only ▸-sealed ↑ arenas tier across L1/L2 cache, 24 GiB RAM, and ANS
+# NVMe flash by marginal latency saved per byte (Delta E / D) with zero
+# dirty-swap writebacks, barriers (STLR / LDAR, DMB ISH, DC CVAU, IC IVAU, ISB)
+# confined strictly to ▸ seals, and database-grade power-loss atomicity where an
+# unsealed crash recovers the last NVMe-flushed ▸ root in O(1). Third, 4D
+# Hamilton quaternion (HQ) algebra lowers directly onto paired 128-bit NEON SIMD
+# (FMLA) lanes, SME2 outer-product tiles, and 10-core M4 GPU threadgroups over
+# shared physical pointers, executing HQ products, HATEOAS hyperplane evaluation,
+# and RSI Chu-Delta updates (v_hat = S * k) at single-rounding IEEE-754
+# precision. Fourth, EL0/EL1/EL2 exception levels, W ⊥ X page tables, BTI/PAC
+# guards, and T8132 DART IOMMU tables enforce ↑ capability ceilings and default
+# Cap_net = ⊥ offline sandboxing in silicon: no DMA device can touch memory
+# outside its linear arena handle, uninhabited ⊥ paths trap deterministically
+# (BRK), and SVC, HVC, and CNTVCT_EL0 expose linear boundary morphisms to the
+# operating-system (H_1) rung.
+
+use "verified_model/FTN.n"
+use "compiler/CAP.n"
+use "hardware/apple_m4/lib/market.n"
+
+space T8132_Hamilton(stage 14) {
+  reflect hamilton from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
+  var s : HQ
+  var k : HQ
+  claim scalar_lane : re(s*k) == (((re(s)*re(k) - qx(s)*qx(k)) - qy(s)*qy(k)) - qz(s)*qz(k))
+  claim i_lane : qx(s*k) == (((re(s)*qx(k) + qx(s)*re(k)) + qy(s)*qz(k)) - qz(s)*qy(k))
+  claim j_lane : qy(s*k) == (((re(s)*qy(k) - qx(s)*qz(k)) + qy(s)*re(k)) + qz(s)*qx(k))
+  claim k_lane : qz(s*k) == (((re(s)*qz(k) + qx(s)*qy(k)) - qy(s)*qx(k)) + qz(s)*re(k))
+}
+
+theory T8132_Board(stage 15) {
+  reflect cap from Modified_CAP_Theorem.modified_cap_theorem
+  reflect scalar from T8132_Hamilton.scalar_lane
+  reflect lane_i from T8132_Hamilton.i_lane
+  reflect lane_j from T8132_Hamilton.j_lane
+  reflect lane_k from T8132_Hamilton.k_lane
+  record A64Form : U(0) { mnemonic : Str, opcode : Int64, fields : Int64 }
+  record A64Operands : U(0) { mnemonic : Str, bits : Int64 }
+  theorem board_host_contract : cad_prop("Modified_CAP_Theorem.modified_cap_theorem") =
+    cad_wit("Modified_CAP_Theorem.modified_cap_theorem")
+  def HamiltonLanes : U(0) =
+    Sig(_ : cad_prop("T8132_Hamilton.scalar_lane")) =>
+    Sig(_ : cad_prop("T8132_Hamilton.i_lane")) =>
+    Sig(_ : cad_prop("T8132_Hamilton.j_lane")) => cad_prop("T8132_Hamilton.k_lane")
+  unconditional theorem t8132_hamilton_lanes : HamiltonLanes =
+    dpair(cad_wit("T8132_Hamilton.scalar_lane"), dpair(cad_wit("T8132_Hamilton.i_lane"),
+      dpair(cad_wit("T8132_Hamilton.j_lane"), cad_wit("T8132_Hamilton.k_lane"))))
+
+  def tick : Nat = succ(zero)
+  def three_ticks : Nat = succ(succ(tick))
+  def max_ticks : Pi(a : Nat) => Pi(b : Nat) => Nat =
+    lam(a) => lam(b) => bool_ind(lam(_) => Nat, lt_bool(a, b), b, a)
+  # Law 2. The retained GPU queue finishes at q. Moving the marginal
+  # positive-duration GPU job to the CPU finishes both suppliers at max(c,q).
+  # c includes CPU queueing and execution. All times share one origin.
+  def queued_completion : Pi(_ : Nat) => Pi(_ : Nat) => Nat =
+    lam(q) => lam(job_tail) => add(q, succ(job_tail))
+  theorem queue_finishes_first : Pi(q : Nat) => Pi(j : Nat) => NatLt(q, queued_completion(q, j)) =
+    lam(q) => lam(j) => nat_ind(lam(k) => NatLt(k, queued_completion(k, j)), q, refl, lam(_) => lam(ih) => ih)
+  def StrictSpillThreshold : U(0) =
+    Pi(q : Nat) => Pi(j : Nat) => Pi(cpu : Nat) =>
+    (let gpu = queued_completion(q, j) in
+      Sig(_ : Pi(_ : NatLt(cpu, gpu)) => NatLt(max_ticks(cpu, q), gpu)) =>
+              Pi(_ : NatLt(max_ticks(cpu, q), gpu)) => NatLt(cpu, gpu))
+  unconditional theorem strict_spill_iff : StrictSpillThreshold =
+    lam(q) => lam(j) => lam(cpu) =>
+      (let gpu = queued_completion(q, j) in
+       (let chosen = lam(b : Bool) => bool_ind(lam(_) => Nat, b, q, cpu) in
+       (let queue_early = queue_finishes_first(q, j) in
+       dpair(lam(hcpu) => bool_ind(lam(b) => NatLt(chosen(b), gpu), lt_bool(cpu, q), queue_early, hcpu),
+         bool_ind(lam(b) => Pi(_ : Eq(Bool, lt_bool(cpu, q), b)) =>
+           Pi(_ : NatLt(chosen(b), gpu)) => NatLt(cpu, gpu), lt_bool(cpu, q),
+           lam(hcq) => lam(hq) => lt_of_lt_of_le(cpu, q, gpu, hcq, lt_step(q, gpu, hq)),
+           lam(_) => lam(hcpu) => hcpu)(refl)))))
+  def spill_to_cpu : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Bool =
+    lam(q) => lam(job_tail) => lam(cpu) => lt_bool(cpu, queued_completion(q, job_tail))
+
+  # Law 3. Each lane starts at +0 and consumes four signed products.
+  # FMADD(x,y,a) rounds a + x*y once; FMSUB(x,y,a) rounds a - x*y
+  # once. Each next instruction consumes the rounded binary64 accumulator.
+  # The exact-ring expansions are the four reflected Hamilton identities.
+  record BinaryQuaternion : U(0) { w : Float64, x : Float64, y : Float64, z : Float64 }
+  def HamiltonProduct64 : U(0) = Pi(_ : BinaryQuaternion) => Pi(_ : BinaryQuaternion) => BinaryQuaternion
+  def hamilton_binary64 : HamiltonProduct64 = lam(s) => lam(k) =>
+    (let origin = f64_from_i64(nat_to_i64(zero)) in BinaryQuaternion {
+      w = f64_msub(s.z, k.z, f64_msub(s.y, k.y, f64_msub(s.x, k.x, f64_madd(s.w, k.w, origin)))),
+      x = f64_msub(s.z, k.y, f64_madd(s.y, k.z, f64_madd(s.x, k.w, f64_madd(s.w, k.x, origin)))),
+      y = f64_madd(s.z, k.x, f64_madd(s.y, k.w, f64_msub(s.x, k.z, f64_madd(s.w, k.y, origin)))),
+      z = f64_madd(s.z, k.w, f64_msub(s.y, k.x, f64_madd(s.x, k.y, f64_madd(s.w, k.z, origin)))) })
+
+  # Each of the four offers includes contention for its execution units and
+  # shared fabric. Ticks come from CNTVCT_EL0 in one epoch. CNTFRQ_EL0 is
+  # represented by a positive denominator common to every offer.
+  def Supplier : U(0) = Sum(Bool, Bool)
+  def p_cluster : Supplier = inl(btrue)
+  def e_cluster : Supplier = inl(bfalse)
+  def sme_tiles : Supplier = inr(btrue)
+  def gpu_groups : Supplier = inr(bfalse)
+  def supplier_cases : Pi(A : U(0)) => Pi(_ : A) => Pi(_ : A) => Pi(_ : A) => Pi(_ : A) => Pi(_ : Supplier) => A =
+    lam(A) => lam(p) => lam(e) => lam(t) => lam(g) => lam(u) =>
+      sum_ind(lam(_) => A, u, lam(b) => bool_ind(lam(_) => A, b, p, e),
+                              lam(b) => bool_ind(lam(_) => A, b, t, g))
+  record CounterWindow : U(0) { first : Nat, last : Nat, ordered : NatLe(first,last) }
+  def counter_delta : Pi(_ : CounterWindow) => Nat = lam(w) =>
+    nat_ind(lam(_) => Nat, w.first, w.last, lam(_) => lam(d) => pred(d))
+  record Market : U(0) {
+    frequency_tail : Nat, queue : Pi(_ : Supplier) => Nat, work : Pi(_ : Supplier) => CounterWindow }
+  def TickTable : U(0) = Pi(_ : Supplier) => Nat
+  def queued_horizon : Pi(_ : TickTable) => Nat = lam(q) =>
+    max_ticks(max_ticks(q(p_cluster), q(e_cluster)), max_ticks(q(sme_tiles), q(gpu_groups)))
+  def job_completion : Pi(_ : Market) => Pi(_ : Supplier) => Nat = lam(m) => lam(u) =>
+    add(m.queue(u),counter_delta(m.work(u)))
+  def earlier : Pi(_ : TickTable) => Pi(_ : Supplier) => Pi(_ : Supplier) => Supplier =
+    lam(m) => lam(a) => lam(b) => bool_ind(lam(_) => Supplier, lt_bool(m(a),succ(m(b))), a, b)
+  def least_supplier : Pi(_ : TickTable) => Supplier = lam(m) =>
+    earlier(m, earlier(m,p_cluster,e_cluster), earlier(m,sme_tiles,gpu_groups))
+  theorem reverse_comparison : Pi(a : Nat) => Pi(b : Nat) =>
+    Pi(_ : Eq(Bool,lt_bool(a,succ(b)),bfalse)) => NatLe(b,a) =
+    lam(a) => nat_ind(lam(x) => Pi(b : Nat) => Pi(_ : Eq(Bool,lt_bool(x,succ(b)),bfalse)) => NatLe(b,x),
+      a, lam(_) => lam(h) => empty_elim(btrue_ne_bfalse(h)),
+      lam(x) => lam(ih) => lam(b) => nat_ind(lam(y) => Pi(_ : Eq(Bool,lt_bool(succ(x),succ(y)),bfalse)) => NatLe(y,succ(x)),
+        b, lam(_) => refl, lam(y) => lam(_) => ih(y)))
+  def EarlierBounds : Pi(_ : TickTable) => Pi(_ : Supplier) => Pi(_ : Supplier) => Pi(_ : Supplier) => U(0) =
+    lam(m) => lam(a) => lam(b) => lam(w) =>
+      Sig(_ : NatLe(m(w),m(a))) => NatLe(m(w),m(b))
+  theorem earlier_bounds : Pi(m : TickTable) => Pi(a : Supplier) => Pi(b : Supplier) => EarlierBounds(m,a,b,earlier(m,a,b)) =
+    lam(m) => lam(a) => lam(b) =>
+      (let x = m(a) in (let y = m(b) in (let cmp = lt_bool(x,succ(y)) in
+        bool_ind(lam(flag) => Pi(_ : Eq(Bool,cmp,flag)) => EarlierBounds(m,a,b,bool_ind(lam(_) => Supplier,flag,a,b)),
+          cmp, lam(h) => dpair(lt_succ_self(x),h), lam(h) => dpair(reverse_comparison(x,y,h),lt_succ_self(y)))(refl))))
+  theorem least_supplier_bound : Pi(m : TickTable) => Pi(u : Supplier) => NatLe(m(least_supplier(m)),m(u)) = lam(m) => lam(u) =>
+    (let cpu = earlier(m,p_cluster,e_cluster) in (let accel = earlier(m,sme_tiles,gpu_groups) in
+     (let CPUs = earlier_bounds(m,p_cluster,e_cluster) in (let accelerators = earlier_bounds(m,sme_tiles,gpu_groups) in
+     (let final = earlier_bounds(m,cpu,accel) in (let best = m(least_supplier(m)) in
+       sum_ind(lam(v) => NatLe(best,m(v)),u,
+         lam(b) => bool_ind(lam(f) => NatLe(best,m(inl(f))),b,
+           le_trans(best,m(cpu),m(p_cluster),fst(final),fst(CPUs)),
+           le_trans(best,m(cpu),m(e_cluster),fst(final),snd(CPUs))),
+         lam(b) => bool_ind(lam(f) => NatLe(best,m(inr(f))),b,
+           le_trans(best,m(accel),m(sme_tiles),snd(final),fst(accelerators)),
+           le_trans(best,m(accel),m(gpu_groups),snd(final),snd(accelerators))))))))))
+  def Route : U(0) = Pi(_ : Market) => Supplier
+  def ricardian_route : Route = lam(m) => least_supplier(job_completion(m))
+  def Optimal : Pi(_ : Route) => U(0) = lam(route) => Pi(m : Market) => Pi(u : Supplier) =>
+    NatLe(job_completion(m,route(m)),job_completion(m,u))
+  theorem ricardian_optimal : Optimal(ricardian_route) = lam(m) => least_supplier_bound(job_completion(m))
+
+  # For a batch, assigning the marginally fastest supplier at every step
+  # need not minimize the final horizon. A placement records one choice for
+  # every job. Search compares the best suffix under each of the four choices.
+  def Placement : Pi(_ : Nat) => U(0) = lam(n) =>
+    nat_ind(lam(_) => U(0),n,Unit,lam(_) => lam(tail) => Sig(_ : Supplier) => tail)
+  record Batch : U(0) {
+    queue : TickTable, work : Pi(_ : Nat) => Pi(_ : TickTable) => Pi(_ : Supplier) => CounterWindow }
+  def update_queue : Pi(_ : TickTable) => Pi(_ : Supplier) => Pi(_ : Nat) => TickTable =
+    lam(q) => lam(u) => lam(end) => supplier_cases(TickTable,
+      supplier_cases(Nat,end,q(e_cluster),q(sme_tiles),q(gpu_groups)),
+      supplier_cases(Nat,q(p_cluster),end,q(sme_tiles),q(gpu_groups)),
+      supplier_cases(Nat,q(p_cluster),q(e_cluster),end,q(gpu_groups)),
+      supplier_cases(Nat,q(p_cluster),q(e_cluster),q(sme_tiles),end),u)
+  def queue_after : Pi(_ : Batch) => Pi(_ : Nat) => Pi(_ : TickTable) => Pi(_ : Supplier) => TickTable =
+    lam(jobs) => lam(j) => lam(q) => lam(u) => update_queue(q,u,add(q(u),counter_delta(jobs.work(j,q,u))))
+  def finish_from : Pi(n : Nat) => Pi(_ : Batch) => Pi(_ : TickTable) => Pi(_ : Placement(n)) => Nat =
+    lam(n) => lam(jobs) => nat_ind(lam(j) => Pi(_ : TickTable) => Pi(_ : Placement(j)) => Nat,n,
+      lam(q) => lam(_) => queued_horizon(q),lam(j) => lam(finish) => lam(q) => lam(plan) =>
+        finish(queue_after(jobs,j,q,fst(plan)),snd(plan)))
+  def PlanMinimum : Pi(n : Nat) => Pi(_ : Batch) => Pi(_ : TickTable) => U(0) =
+    lam(n) => lam(jobs) => lam(q) => Sig(best : Placement(n)) => Pi(alt : Placement(n)) =>
+      NatLe(finish_from(n,jobs,q,best),finish_from(n,jobs,q,alt))
+  theorem finite_placement_minimum : Pi(n : Nat) => Pi(jobs : Batch) => Pi(q : TickTable) => PlanMinimum(n,jobs,q) =
+    lam(n) => lam(jobs) => nat_ind(lam(j) => Pi(q : TickTable) => PlanMinimum(j,jobs,q),n,
+      lam(q) => dpair(tt,lam(_) => lt_succ_self(queued_horizon(q))),
+      lam(j) => lam(ih) => lam(q) =>
+        (let next = queue_after(jobs,j,q) in (let suffix = lam(u : Supplier) => ih(next(u)) in
+         (let bid = lam(u : Supplier) => finish_from(j,jobs,next(u),fst(suffix(u))) in
+         (let winner = least_supplier(bid) in
+           dpair(dpair(winner,fst(suffix(winner))),lam(alt) =>
+             le_trans(bid(winner),bid(fst(alt)),finish_from(j,jobs,next(fst(alt)),snd(alt)),
+               least_supplier_bound(bid,fst(alt)),(snd(suffix(fst(alt))))(snd(alt)))))))))
+  def BatchRoute : U(0) = Pi(n : Nat) => Pi(_ : Batch) => Placement(n)
+  def allocate_batch : BatchRoute = lam(n) => lam(jobs) => fst(finite_placement_minimum(n,jobs,jobs.queue))
+  def BatchOptimal : Pi(_ : BatchRoute) => U(0) = lam(allocate) => Pi(n : Nat) => Pi(jobs : Batch) =>
+    Pi(alt : Placement(n)) => NatLe(finish_from(n,jobs,jobs.queue,allocate(n,jobs)),finish_from(n,jobs,jobs.queue,alt))
+  theorem all_placements_compared : BatchOptimal(allocate_batch) = lam(n) => lam(jobs) =>
+    snd(finite_placement_minimum(n,jobs,jobs.queue))
+  def ClockPrice : U(0) = Sig(_ : Nat) => Nat
+  def quote_seconds : Pi(_ : Market) => Pi(_ : Supplier) => ClockPrice = lam(m) => lam(u) =>
+    dpair(job_completion(m,u),succ(m.frequency_tail))
+
+  # Bounds use byte addresses and checked signed arithmetic. The arena and
+  # the whole request must fit. An empty range may end at the exclusive limit.
+  def unified_bytes : Int64 = 25769803776
+  record ArenaRange : U(0) { base : Int64, extent : Int64, offset : Int64, count : Int64 }
+  def within : Pi(_ : Int64) => Pi(_ : Int64) => Pi(_ : Int64) => Bool =
+    lam(start) => lam(length) => lam(limit) =>
+      bool_ind(lam(_) => Bool,i64_lt(start,0),bfalse,
+        bool_ind(lam(_) => Bool,i64_lt(length,0),bfalse,
+          sum_ind(lam(_) => Bool,i64_add_checked(start,length),lam(end) => i64_le(end,limit),lam(_) => bfalse)))
+  def mapped_base : Pi(_ : ArenaRange) => Sum(Int64,Unit) = lam(r) =>
+    bool_ind(lam(_) => Sum(Int64,Unit),within(r.base,r.extent,unified_bytes),
+      bool_ind(lam(_) => Sum(Int64,Unit),within(r.offset,r.count,r.extent),i64_add_checked(r.base,r.offset),inr(tt)),inr(tt))
+  # Three index bits select one of eight bits in a physical byte.
+  def FabricByte : U(0) = Pi(_ : Bool) => Pi(_ : Bool) => Pi(_ : Bool) => Bool
+  def Fabric : U(0) = Pi(_ : Int64) => FabricByte
+  def load_byte : Pi(_ : Fabric) => Pi(_ : Supplier) => Pi(_ : ArenaRange) => Sum(FabricByte,Unit) =
+    lam(mem) => lam(_) => lam(r) =>
+      bool_ind(lam(_) => Sum(FabricByte,Unit),i64_eq(r.count,nat_to_i64(tick)),
+        sum_ind(lam(_) => Sum(FabricByte,Unit),mapped_base(r),lam(a) => inl(mem(a)),lam(_) => inr(tt)),inr(tt))
+  def store_byte : Pi(_ : Fabric) => Pi(_ : Supplier) => Pi(_ : ArenaRange) => Pi(_ : FabricByte) => Sum(Fabric,Unit) =
+    lam(mem) => lam(_) => lam(r) => lam(v) =>
+      bool_ind(lam(_) => Sum(Fabric,Unit),i64_eq(r.count,nat_to_i64(tick)),
+        sum_ind(lam(_) => Sum(Fabric,Unit),mapped_base(r),
+          lam(a) => inl(lam(b) => bool_ind(lam(_) => FabricByte,i64_eq(a,b),v,mem(b))),lam(_) => inr(tt)),inr(tt))
+
+  # A seal has six ordered instruction barriers followed by ANS flush
+  # completion and root publication. An intervening append invalidates
+  # the entire sequence. A rejected step cannot produce a successor state.
+  record DurableState : U(0) { root : Nat, frontier : Nat, phase : Nat }
+  def append_frontier : Pi(_ : DurableState) => Pi(_ : Nat) => DurableState = lam(s) => lam(x) =>
+    DurableState { root = s.root, frontier = x, phase = zero }
+  def stlr_step : Nat = zero
+  def ldar_step : Nat = succ(stlr_step)
+  def dmb_ish_step : Nat = succ(ldar_step)
+  def dc_cvau_step : Nat = succ(dmb_ish_step)
+  def ic_ivau_step : Nat = succ(dc_cvau_step)
+  def isb_step : Nat = succ(ic_ivau_step)
+  def ans_flush_step : Nat = succ(isb_step)
+  def publish_step : Nat = succ(ans_flush_step)
+  def SealStep : U(0) = Pi(_ : DurableState) => Pi(_ : Nat) => Sum(DurableState,Unit)
+  def seal_step : SealStep = lam(s) => lam(event) =>
+    sum_ind(lam(_) => Sum(DurableState,Unit),nat_eq_dec(event,s.phase),
+      lam(_) => bool_ind(lam(_) => Sum(DurableState,Unit),lt_bool(event,publish_step),
+        inl(DurableState { root = s.root, frontier = s.frontier, phase = succ(event) }),
+        sum_ind(lam(_) => Sum(DurableState,Unit),nat_eq_dec(event,publish_step),
+          lam(_) => inl(DurableState { root = s.frontier, frontier = s.frontier, phase = zero }),lam(_) => inr(tt))),
+      lam(_) => inr(tt))
+
+  record BoardProfile : U(0) {
+    silicon : Str, board : Str, model : Str, isa : Str, sme2 : Bool,
+    performance_cores : Nat, efficiency_cores : Nat, gpu_cores : Nat, ram_bytes : Int64 }
+  def m4_profile : BoardProfile = BoardProfile {
+    silicon = "T8132", board = "J773gAP", model = "Mac16,10", isa = "ARMv9.2-A", sme2 = btrue,
+    performance_cores = 4, efficiency_cores = 6, gpu_cores = 10, ram_bytes = unified_bytes }
+  # Law 1. A word consists of eight nibbles, most significant first.
+  # A64 blocks below use X0..X3 for integer arguments and D0..D4 for FP.
+  # Each checked exit is RET or BRK #0. Branch offsets are in instruction words.
+  def and_bit : Pi(_ : Bool) => Pi(_ : Bool) => Bool = lam(a) => lam(b) => bool_ind(lam(_) => Bool,a,b,bfalse)
+  def same_bit : Pi(_ : Bool) => Pi(_ : Bool) => Bool = lam(a) => lam(b) =>
+    bool_ind(lam(_) => Bool,a,b,bool_ind(lam(_) => Bool,b,bfalse,btrue))
+  record Nibble : U(0) { a : Bool, b : Bool, c : Bool, d : Bool }
+  def nibble : Pi(_ : Bool) => Pi(_ : Bool) => Pi(_ : Bool) => Pi(_ : Bool) => Nibble =
+    lam(a) => lam(b) => lam(c) => lam(d) => Nibble { a = a, b = b, c = c, d = d }
+  def same_nibble : Pi(_ : Nibble) => Pi(_ : Nibble) => Bool = lam(x) => lam(y) =>
+    and_bit(same_bit(x.a,y.a),and_bit(same_bit(x.b,y.b),and_bit(same_bit(x.c,y.c),same_bit(x.d,y.d))))
+  def h0 : Nibble = nibble(bfalse,bfalse,bfalse,bfalse)
+  def h1 : Nibble = nibble(bfalse,bfalse,bfalse,btrue)
+  def h2 : Nibble = nibble(bfalse,bfalse,btrue,bfalse)
+  def h3 : Nibble = nibble(bfalse,bfalse,btrue,btrue)
+  def h4 : Nibble = nibble(bfalse,btrue,bfalse,bfalse)
+  def h5 : Nibble = nibble(bfalse,btrue,bfalse,btrue)
+  def h6 : Nibble = nibble(bfalse,btrue,btrue,bfalse)
+  def h7 : Nibble = nibble(bfalse,btrue,btrue,btrue)
+  def h8 : Nibble = nibble(btrue,bfalse,bfalse,bfalse)
+  def h9 : Nibble = nibble(btrue,bfalse,bfalse,btrue)
+  def ha : Nibble = nibble(btrue,bfalse,btrue,bfalse)
+  def hb : Nibble = nibble(btrue,bfalse,btrue,btrue)
+  def hc : Nibble = nibble(btrue,btrue,bfalse,bfalse)
+  def hd : Nibble = nibble(btrue,btrue,bfalse,btrue)
+  def he : Nibble = nibble(btrue,btrue,btrue,bfalse)
+  def hf : Nibble = nibble(btrue,btrue,btrue,btrue)
+  record A64Word : U(0) { a : Nibble, b : Nibble, c : Nibble, d : Nibble, e : Nibble, f : Nibble, g : Nibble, h : Nibble }
+  def word32 : Pi(_ : Nibble) => Pi(_ : Nibble) => Pi(_ : Nibble) => Pi(_ : Nibble) => Pi(_ : Nibble) => Pi(_ : Nibble) => Pi(_ : Nibble) => Pi(_ : Nibble) => A64Word =
+    lam(a) => lam(b) => lam(c) => lam(d) => lam(e) => lam(f) => lam(g) => lam(h) => A64Word { a = a, b = b, c = c, d = d, e = e, f = f, g = g, h = h }
+  def same_word : Pi(_ : A64Word) => Pi(_ : A64Word) => Bool = lam(x) => lam(y) =>
+    and_bit(same_nibble(x.a,y.a),and_bit(same_nibble(x.b,y.b),and_bit(same_nibble(x.c,y.c),and_bit(same_nibble(x.d,y.d),and_bit(same_nibble(x.e,y.e),and_bit(same_nibble(x.f,y.f),and_bit(same_nibble(x.g,y.g),same_nibble(x.h,y.h))))))))
+  def emit32 : Pi(_ : A64Word) => Pi(_ : List(A64Word)) => List(A64Word) = lam(w) => lam(t) => cons(A64Word,w,t)
+  def add_block : List(A64Word) =
+    # adds x0,x0,x1
+    emit32(word32(ha,hb,h0,h1,h0,h0,h0,h0),
+    # b.vs 1f
+    emit32(word32(h5,h4,h0,h0,h0,h0,h4,h6),
+    # ret
+    emit32(word32(hd,h6,h5,hf,h0,h3,hc,h0),
+    # brk #0
+    emit32(word32(hd,h4,h2,h0,h0,h0,h0,h0),
+      nil(A64Word)))))
+  def sub_block : List(A64Word) =
+    # subs x0,x0,x1
+    emit32(word32(he,hb,h0,h1,h0,h0,h0,h0),
+    # b.vs 1f
+    emit32(word32(h5,h4,h0,h0,h0,h0,h4,h6),
+    # ret
+    emit32(word32(hd,h6,h5,hf,h0,h3,hc,h0),
+    # brk #0
+    emit32(word32(hd,h4,h2,h0,h0,h0,h0,h0),
+      nil(A64Word)))))
+  def mul_block : List(A64Word) =
+    # smulh x2,x0,x1
+    emit32(word32(h9,hb,h4,h1,h7,hc,h0,h2),
+    # mul x0,x0,x1
+    emit32(word32(h9,hb,h0,h1,h7,hc,h0,h0),
+    # cmp x2,x0,asr #63
+    emit32(word32(he,hb,h8,h0,hf,hc,h5,hf),
+    # b.ne 1f
+    emit32(word32(h5,h4,h0,h0,h0,h0,h4,h1),
+    # ret
+    emit32(word32(hd,h6,h5,hf,h0,h3,hc,h0),
+    # brk #0
+    emit32(word32(hd,h4,h2,h0,h0,h0,h0,h0),
+      nil(A64Word)))))))
+  def div_block : List(A64Word) =
+    # cbz x1,1f
+    emit32(word32(hb,h4,h0,h0,h0,h1,h0,h1),
+    # cmn x1,#1
+    emit32(word32(hb,h1,h0,h0,h0,h4,h3,hf),
+    # b.ne 2f
+    emit32(word32(h5,h4,h0,h0,h0,h0,h8,h1),
+    # mov x2,#0x8000000000000000
+    emit32(word32(hd,h2,hf,h0,h0,h0,h0,h2),
+    # cmp x0,x2
+    emit32(word32(he,hb,h0,h2,h0,h0,h1,hf),
+    # b.eq 1f
+    emit32(word32(h5,h4,h0,h0,h0,h0,h6,h0),
+    # 2: sdiv x0,x0,x1
+    emit32(word32(h9,ha,hc,h1,h0,hc,h0,h0),
+    # ret
+    emit32(word32(hd,h6,h5,hf,h0,h3,hc,h0),
+    # brk #0
+    emit32(word32(hd,h4,h2,h0,h0,h0,h0,h0),
+      nil(A64Word))))))))))
+  def fma_block : List(A64Word) =
+    # fmadd d0,d0,d1,d2
+    emit32(word32(h1,hf,h4,h1,h0,h8,h0,h0),
+    # fmov x4,d0
+    emit32(word32(h9,he,h6,h6,h0,h0,h0,h4),
+    # ubfx x4,x4,#52,#11
+    emit32(word32(hd,h3,h7,h4,hf,h8,h8,h4),
+    # cmp x4,#2047
+    emit32(word32(hf,h1,h1,hf,hf,hc,h9,hf),
+    # b.eq 1f
+    emit32(word32(h5,h4,h0,h0,h0,h0,hc,h0),
+    # fcmp d0,d3
+    emit32(word32(h1,he,h6,h3,h2,h0,h0,h0),
+    # b.lt 1f
+    emit32(word32(h5,h4,h0,h0,h0,h0,h8,hb),
+    # fcmp d0,d4
+    emit32(word32(h1,he,h6,h4,h2,h0,h0,h0),
+    # b.hi 1f
+    emit32(word32(h5,h4,h0,h0,h0,h0,h4,h8),
+    # ret
+    emit32(word32(hd,h6,h5,hf,h0,h3,hc,h0),
+    # brk #0
+    emit32(word32(hd,h4,h2,h0,h0,h0,h0,h0),
+      nil(A64Word))))))))))))
+  def arena_block : List(A64Word) =
+    # orr x4,x0,x1
+    emit32(word32(ha,ha,h0,h1,h0,h0,h0,h4),
+    # orr x4,x4,x2
+    emit32(word32(ha,ha,h0,h2,h0,h0,h8,h4),
+    # orr x4,x4,x3
+    emit32(word32(ha,ha,h0,h3,h0,h0,h8,h4),
+    # tbnz x4,#63,1f
+    emit32(word32(hb,h7,hf,h8,h0,h1,h8,h4),
+    # adds x4,x0,x1
+    emit32(word32(ha,hb,h0,h1,h0,h0,h0,h4),
+    # b.vs 1f
+    emit32(word32(h5,h4,h0,h0,h0,h1,h4,h6),
+    # mov x5,#0x600000000
+    emit32(word32(hd,h2,hc,h0,h0,h0,hc,h5),
+    # cmp x4,x5
+    emit32(word32(he,hb,h0,h5,h0,h0,h9,hf),
+    # b.hi 1f
+    emit32(word32(h5,h4,h0,h0,h0,h0,he,h8),
+    # adds x4,x2,x3
+    emit32(word32(ha,hb,h0,h3,h0,h0,h4,h4),
+    # b.vs 1f
+    emit32(word32(h5,h4,h0,h0,h0,h0,ha,h6),
+    # cmp x4,x1
+    emit32(word32(he,hb,h0,h1,h0,h0,h9,hf),
+    # b.hi 1f
+    emit32(word32(h5,h4,h0,h0,h0,h0,h6,h8),
+    # add x0,x0,x2
+    emit32(word32(h8,hb,h0,h2,h0,h0,h0,h0),
+    # ret
+    emit32(word32(hd,h6,h5,hf,h0,h3,hc,h0),
+    # brk #0
+    emit32(word32(hd,h4,h2,h0,h0,h0,h0,h0),
+      nil(A64Word)))))))))))))))))
+
+  def same_block : Pi(_ : List(A64Word)) => Pi(_ : List(A64Word)) => Bool = lam(code) =>
+    list_rec(A64Word,Pi(_ : List(A64Word)) => Bool,
+      lam(other) => list_rec(A64Word,Bool,btrue,lam(_) => lam(_) => lam(_) => bfalse,other),
+      lam(w) => lam(_) => lam(tail_eq) => lam(other) =>
+        list_rec(A64Word,Bool,bfalse,lam(v) => lam(tail) => lam(_) => and_bit(same_word(w,v),tail_eq(tail)),other),code)
+  # Four integer operations, bounded FP multiply-add, and checked arena address.
+  def ArithmeticOp : U(0) = Sum(Sum(Bool,Bool),Bool)
+  def op_cases : Pi(A : U(0)) => Pi(_ : A) => Pi(_ : A) => Pi(_ : A) => Pi(_ : A) => Pi(_ : A) => Pi(_ : A) => Pi(_ : ArithmeticOp) => A =
+    lam(A) => lam(plus) => lam(minus) => lam(times) => lam(divide) => lam(fma) => lam(arena) => lam(op) =>
+      sum_ind(lam(_) => A,op,supplier_cases(A,plus,minus,times,divide),lam(b) => bool_ind(lam(_) => A,b,fma,arena))
+  record Registers : U(0) { lhs : Int64, rhs : Int64, x : Float64, y : Float64, acc : Float64,
+    lower : Float64, upper : Float64, arena : ArenaRange }
+  def Value : U(0) = Sum(Int64,Float64)
+  def ALUResult : U(0) = Sum(Value,Unit)
+  def integer_result : Pi(_ : Sum(Int64,Unit)) => ALUResult = lam(v) =>
+    sum_ind(lam(_) => ALUResult,v,lam(i) => inl(inl(i)),lam(_) => inr(tt))
+  def bounded_fma : Pi(_ : Registers) => ALUResult = lam(r) =>
+    (let x = f64_madd(r.x,r.y,r.acc) in
+     (let finite = f64_eq(f64_sub(x,x),f64_from_i64(nat_to_i64(zero))) in
+      bool_ind(lam(_) => ALUResult,and_bit(finite,and_bit(
+        bool_ind(lam(_) => Bool,f64_lt(r.lower,x),btrue,f64_eq(r.lower,x)),
+        bool_ind(lam(_) => Bool,f64_lt(x,r.upper),btrue,f64_eq(x,r.upper)))),inl(inr(x)),inr(tt))))
+  def divisor_is_zero : Pi(_ : Registers) => Bool = lam(r) => i64_eq(r.rhs,nat_to_i64(zero))
+  def division_overflows : Pi(_ : Registers) => Bool = lam(r) =>
+    and_bit(i64_eq(r.rhs,-1),i64_eq(r.lhs,-9223372036854775808))
+  def checked_quotient : Pi(_ : Registers) => ALUResult = lam(r) =>
+    bool_ind(lam(_) => ALUResult,divisor_is_zero(r),inr(tt),
+      bool_ind(lam(_) => ALUResult,division_overflows(r),inr(tt),integer_result(i64_div_checked(r.lhs,r.rhs))))
+  def source_alu : Pi(_ : ArithmeticOp) => Pi(_ : Registers) => ALUResult = lam(op) => lam(r) =>
+    op_cases(ALUResult,integer_result(i64_add_checked(r.lhs,r.rhs)),integer_result(i64_sub_checked(r.lhs,r.rhs)),
+      integer_result(i64_mul_checked(r.lhs,r.rhs)),checked_quotient(r),
+      bounded_fma(r),integer_result(mapped_base(r.arena)),op)
+  # SIMT lanes share a kernel and take independent register inputs and active predicates.
+  # Predicated SIMT intermediate instructions. Each active lane executes the
+  # checked arithmetic and guard sequence before publishing its own result.
+  def simt_add : Nibble = h0
+  def simt_sub : Nibble = h1
+  def simt_mul : Nibble = h2
+  def simt_div : Nibble = h3
+  def simt_fma : Nibble = h4
+  def trap_overflow : Nibble = h5
+  def trap_zero : Nibble = h6
+  def trap_min_over_minus_one : Nibble = h7
+  def trap_nonfinite : Nibble = h8
+  def trap_bounds : Nibble = h9
+  def check_fabric : Nibble = ha
+  def check_extent : Nibble = hb
+  def simt_address : Nibble = hc
+  def issue : Pi(_ : Nibble) => Pi(_ : List(Nibble)) => List(Nibble) = lam(op) => lam(rest) => cons(Nibble,op,rest)
+  def done : List(Nibble) = nil(Nibble)
+  def simt_plus : List(Nibble) = issue(simt_add,issue(trap_overflow,done))
+  def simt_minus : List(Nibble) = issue(simt_sub,issue(trap_overflow,done))
+  def simt_times : List(Nibble) = issue(simt_mul,issue(trap_overflow,done))
+  def simt_quotient : List(Nibble) = issue(trap_zero,issue(trap_min_over_minus_one,issue(simt_div,done)))
+  def simt_bounded_fma : List(Nibble) = issue(simt_fma,issue(trap_nonfinite,issue(trap_bounds,done)))
+  def simt_range : List(Nibble) = issue(check_fabric,issue(check_extent,issue(simt_address,done)))
+  def same_kernel : Pi(_ : List(Nibble)) => Pi(_ : List(Nibble)) => Bool = lam(code) =>
+    list_rec(Nibble,Pi(_ : List(Nibble)) => Bool,
+      lam(other) => list_rec(Nibble,Bool,btrue,lam(_) => lam(_) => lam(_) => bfalse,other),
+      lam(w) => lam(_) => lam(tail_eq) => lam(other) =>
+        list_rec(Nibble,Bool,bfalse,lam(v) => lam(tail) => lam(_) => and_bit(same_nibble(w,v),tail_eq(tail)),other),code)
+  def lower_simt : Pi(_ : ArithmeticOp) => List(Nibble) =
+    op_cases(List(Nibble),simt_plus,simt_minus,simt_times,simt_quotient,simt_bounded_fma,simt_range)
+  def decode_simt : Pi(_ : List(Nibble)) => Sum(ArithmeticOp,Unit) = lam(code) =>
+    bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_kernel(code,simt_plus),inl(inl(inl(btrue))),
+      bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_kernel(code,simt_minus),inl(inl(inl(bfalse))),
+      bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_kernel(code,simt_times),inl(inl(inr(btrue))),
+      bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_kernel(code,simt_quotient),inl(inl(inr(bfalse))),
+      bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_kernel(code,simt_bounded_fma),inl(inr(btrue)),
+      bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_kernel(code,simt_range),inl(inr(bfalse)),inr(tt)))))))
+  def MachineCode : U(0) = Sum(List(A64Word),List(Nibble))
+  def encode_block : Pi(_ : Supplier) => Pi(_ : ArithmeticOp) => MachineCode = lam(u) => lam(op) =>
+    (let cpu : MachineCode = inl(op_cases(List(A64Word),add_block,sub_block,mul_block,div_block,fma_block,arena_block,op)) in
+     supplier_cases(MachineCode,cpu,cpu,cpu,inr(lower_simt(op)),u))
+  def decode_block : Pi(_ : MachineCode) => Sum(ArithmeticOp,Unit) = lam(image) =>
+    sum_ind(lam(_) => Sum(ArithmeticOp,Unit),image,lam(code) =>
+      bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_block(code,add_block),inl(inl(inl(btrue))),
+        bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_block(code,sub_block),inl(inl(inl(bfalse))),
+        bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_block(code,mul_block),inl(inl(inr(btrue))),
+        bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_block(code,div_block),inl(inl(inr(bfalse))),
+        bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_block(code,fma_block),inl(inr(btrue)),
+        bool_ind(lam(_) => Sum(ArithmeticOp,Unit),same_block(code,arena_block),inl(inr(bfalse)),inr(tt))))))),decode_simt)
+  def LaneInput : U(0) = Pi(_ : Nat) => Registers
+  def LaneMask : U(0) = Pi(_ : Nat) => Bool
+  def LaneResult : U(0) = Sum(ALUResult,Unit)
+  def active_result : Pi(_ : Bool) => Pi(_ : ALUResult) => LaneResult = lam(on) => lam(v) =>
+    bool_ind(lam(_) => LaneResult,on,inl(v),inr(tt))
+  def Interpret : U(0) = Pi(_ : MachineCode) => Pi(_ : LaneInput) => Pi(_ : LaneMask) => Pi(_ : Nat) => LaneResult
+  record FlaggedResult : U(0) { overflow : Bool, register : Int64 }
+  def set_v : Pi(_ : Sum(Int64,Unit)) => FlaggedResult = lam(result) =>
+    sum_ind(lam(_) => FlaggedResult,result,lam(i) => FlaggedResult { overflow = bfalse, register = i },
+      lam(_) => FlaggedResult { overflow = btrue, register = nat_to_i64(zero) })
+  def branch_vs : Pi(_ : FlaggedResult) => ALUResult = lam(pstate) =>
+    bool_ind(lam(_) => ALUResult,pstate.overflow,inr(tt),inl(inl(pstate.register)))
+  theorem overflow_pullback : Pi(v : Sum(Int64,Unit)) => Eq(ALUResult,branch_vs(set_v(v)),integer_result(v)) =
+    lam(v) => sum_ind(lam(result) => Eq(ALUResult,branch_vs(set_v(result)),integer_result(result)),v,
+      lam(_) => refl,lam(_) => refl)
+  def machine_quotient : Pi(_ : Registers) => ALUResult = lam(r) =>
+    bool_ind(lam(_) => ALUResult,divisor_is_zero(r),inr(tt),
+      bool_ind(lam(_) => ALUResult,i64_eq(r.rhs,-1),
+        bool_ind(lam(_) => ALUResult,i64_eq(r.lhs,-9223372036854775808),inr(tt),integer_result(i64_div_checked(r.lhs,r.rhs))),
+        integer_result(i64_div_checked(r.lhs,r.rhs))))
+  theorem guarded_division : Pi(r : Registers) => Eq(ALUResult,machine_quotient(r),checked_quotient(r)) = lam(r) =>
+    (let ok = integer_result(i64_div_checked(r.lhs,r.rhs)) in
+     (let min = i64_eq(r.lhs,-9223372036854775808) in
+      bool_ind(lam(neg) => Eq(ALUResult,
+        bool_ind(lam(_) => ALUResult,divisor_is_zero(r),inr(tt),bool_ind(lam(_) => ALUResult,neg,bool_ind(lam(_) => ALUResult,min,inr(tt),ok),ok)),
+        bool_ind(lam(_) => ALUResult,divisor_is_zero(r),inr(tt),bool_ind(lam(_) => ALUResult,and_bit(neg,min),inr(tt),ok))),
+        i64_eq(r.rhs,-1),refl,refl)))
+  def machine_alu : Pi(_ : ArithmeticOp) => Pi(_ : Registers) => ALUResult = lam(op) => lam(r) =>
+    op_cases(ALUResult,branch_vs(set_v(i64_add_checked(r.lhs,r.rhs))),branch_vs(set_v(i64_sub_checked(r.lhs,r.rhs))),
+      branch_vs(set_v(i64_mul_checked(r.lhs,r.rhs))),machine_quotient(r),bounded_fma(r),integer_result(mapped_base(r.arena)),op)
+  def run_block : Interpret = lam(image) => lam(inputs) => lam(mask) => lam(i) =>
+    active_result(mask(i),sum_ind(lam(_) => ALUResult,decode_block(image),lam(op) => machine_alu(op,inputs(i)),lam(_) => inr(tt)))
+  def RoundTrip : Pi(_ : Supplier) => Pi(_ : ArithmeticOp) => U(0) = lam(u) => lam(op) =>
+    Eq(Sum(ArithmeticOp,Unit),decode_block(encode_block(u,op)),inl(op))
+  def op_induction : Pi(P : Pi(_ : ArithmeticOp) => U(0)) =>
+    Pi(_ : P(inl(inl(btrue)))) => Pi(_ : P(inl(inl(bfalse)))) => Pi(_ : P(inl(inr(btrue)))) =>
+    Pi(_ : P(inl(inr(bfalse)))) => Pi(_ : P(inr(btrue))) => Pi(_ : P(inr(bfalse))) => Pi(op : ArithmeticOp) => P(op) =
+    lam(P) => lam(addition) => lam(subtraction) => lam(product) => lam(quotient) => lam(fma) => lam(address) => lam(op) =>
+      sum_ind(P,op,lam(x) => sum_ind(lam(k) => P(inl(k)),x,
+        lam(b) => bool_ind(lam(f) => P(inl(inl(f))),b,addition,subtraction),
+        lam(b) => bool_ind(lam(f) => P(inl(inr(f))),b,product,quotient)),
+        lam(b) => bool_ind(lam(f) => P(inr(f)),b,fma,address))
+  theorem arithmetic_pullback : Pi(op : ArithmeticOp) => Pi(r : Registers) => Eq(ALUResult,machine_alu(op,r),source_alu(op,r)) =
+    lam(op) => lam(r) => op_induction(lam(p) => Eq(ALUResult,machine_alu(p,r),source_alu(p,r)),
+      overflow_pullback(i64_add_checked(r.lhs,r.rhs)),overflow_pullback(i64_sub_checked(r.lhs,r.rhs)),
+      overflow_pullback(i64_mul_checked(r.lhs,r.rhs)),guarded_division(r),refl,refl,op)
+  theorem a64_round_trip : Pi(p : ArithmeticOp) => RoundTrip(p_cluster,p) =
+    op_induction(RoundTrip(p_cluster),refl,refl,refl,refl,refl,refl)
+  theorem simt_round_trip : Pi(p : ArithmeticOp) => RoundTrip(gpu_groups,p) =
+    op_induction(RoundTrip(gpu_groups),refl,refl,refl,refl,refl,refl)
+  theorem standard_round_trip : Pi(u : Supplier) => Pi(p : ArithmeticOp) => RoundTrip(u,p) = lam(u) => lam(p) =>
+    sum_ind(lam(v) => RoundTrip(v,p),u,
+      lam(b) => bool_ind(lam(f) => RoundTrip(inl(f),p),b,a64_round_trip(p),a64_round_trip(p)),
+      lam(b) => bool_ind(lam(f) => RoundTrip(inr(f),p),b,a64_round_trip(p),simt_round_trip(p)))
+  # X0 = fuel, X1 = seed, X2 = step. The step returns (value, stop) in X0/X1.
+  # The back edge targets LDR, after the sole pre-indexed frame allocation.
+  record LoopCode : U(0) { enter : List(A64Word), body : List(A64Word), leave : List(A64Word) }
+  def fuel_loop_code : LoopCode = LoopCode {
+    enter =
+      # stp x29, x30, [sp, #-32]!
+      emit32(word32(ha,h9,hb,he,h7,hb,hf,hd),
+      # mov x29, sp
+      emit32(word32(h9,h1,h0,h0,h0,h3,hf,hd),
+      # stp x0, x2, [sp, #16]
+      emit32(word32(ha,h9,h0,h1,h0,hb,he,h0),
+      # mov x0, x1
+      emit32(word32(ha,ha,h0,h1,h0,h3,he,h0),
+        nil(A64Word))))),
+    body =
+      # 1: ldr x9, [sp, #16]
+      emit32(word32(hf,h9,h4,h0,h0,hb,he,h9),
+      # cmp x9, #0
+      emit32(word32(hf,h1,h0,h0,h0,h1,h3,hf),
+      # b.le 2f
+      emit32(word32(h5,h4,h0,h0,h0,h0,hc,hd),
+      # sub x9, x9, #1
+      emit32(word32(hd,h1,h0,h0,h0,h5,h2,h9),
+      # str x9, [sp, #16]
+      emit32(word32(hf,h9,h0,h0,h0,hb,he,h9),
+      # ldr x10, [sp, #24]
+      emit32(word32(hf,h9,h4,h0,h0,hf,he,ha),
+      # blr x10
+      emit32(word32(hd,h6,h3,hf,h0,h1,h4,h0),
+      # cbz x1, 1b
+      emit32(word32(hb,h4,hf,hf,hf,hf,h2,h1),
+        nil(A64Word))))))))),
+    leave =
+      # 2: ldp x29, x30, [sp], #32
+      emit32(word32(ha,h8,hc,h2,h7,hb,hf,hd),
+      # ret
+      emit32(word32(hd,h6,h5,hf,h0,h3,hc,h0),
+        nil(A64Word))) }
+  def stack_effect : Pi(_ : A64Word) => Pi(_ : Nat) => Nat = lam(w) => lam(bytes) =>
+    bool_ind(lam(_) => Nat,same_word(w,word32(ha,h9,hb,he,h7,hb,hf,hd)),add(32,bytes),
+      bool_ind(lam(_) => Nat,same_word(w,word32(ha,h8,hc,h2,h7,hb,hf,hd)),
+        nat_ind(lam(_) => Nat,32,bytes,lam(_) => lam(n) => pred(n)),bytes))
+  def stack_after : Pi(_ : List(A64Word)) => Pi(_ : Nat) => Nat = lam(code) =>
+    list_rec(A64Word,Pi(_ : Nat) => Nat,lam(n) => n,lam(w) => lam(_) => lam(tail) => lam(n) => tail(stack_effect(w,n)),code)
+  def back_edges : Pi(_ : LoopCode) => Pi(_ : Nat) => Nat = lam(code) => lam(n) =>
+    nat_ind(lam(_) => Nat,n,stack_after(code.enter,zero),lam(_) => lam(bytes) => stack_after(code.body,bytes))
+  theorem loop_frame_depth : Pi(n : Nat) => Eq(Nat,back_edges(fuel_loop_code,n),32) =
+    lam(n) => nat_ind(lam(k) => Eq(Nat,back_edges(fuel_loop_code,k),32),n,refl,lam(_) => lam(ih) => ih)
+  theorem loop_releases_frame : Eq(Nat,stack_after(fuel_loop_code.leave,32),zero) = refl
+  record LoopFrame : U(0) { sp : Nat, peak_bytes : Nat, value : Int64 }
+  def FrameRun : U(0) = Pi(_ : Nat) => Pi(_ : Int64) => Pi(_ : Int64) =>
+    Pi(_ : Pi(_ : Int64) => Sum(Int64,Int64)) => LoopFrame
+  def run_frame : FrameRun = lam(slot) => lam(fuel) => lam(seed) => lam(step) =>
+    LoopFrame { sp = mul(16,slot), peak_bytes = stack_after(fuel_loop_code.enter,zero), value = iter_fuel(Int64,fuel,seed,step) }
+
+  # Law 2. A sealed extent competes against the resident it would evict.
+  # All extents are positive. Ties retain the resident. Each tier quotes
+  # the latency it saves over its backing tier in the same counter epoch.
+  record TierBid : U(0) { free_bytes : Nat, victim_tail : Nat, victim_saved : Nat, saved : Nat }
+  record ArenaBook : U(0) { bytes_tail : Nat, l1 : TierBid, l2 : TierBid, ram : TierBid }
+  def wins_tier : Pi(_ : Nat) => Pi(_ : TierBid) => Bool = lam(tail) => lam(b) =>
+    (let d = succ(tail) in (let victim = succ(b.victim_tail) in
+      and_bit(lt_bool(zero,b.saved),bool_ind(lam(_) => Bool,lt_bool(d,succ(b.free_bytes)),btrue,
+        and_bit(lt_bool(d,succ(add(b.free_bytes,victim))),lt_bool(mul(b.victim_saved,d),mul(b.saved,victim)))))))
+  def ArenaTier : U(0) = Sum(Bool,Bool)
+  def l1_cache : ArenaTier = inl(btrue)
+  def l2_cache : ArenaTier = inl(bfalse)
+  def unified_ram : ArenaTier = inr(btrue)
+  def ans_nvme : ArenaTier = inr(bfalse)
+  record Residency : U(0) { tier : ArenaTier, backing_root : Nat, dirty_swap_writes : Nat }
+  def admit_extent : Pi(_ : ArenaBook) => Pi(_ : DurableState) => Residency = lam(b) => lam(seal) =>
+    Residency { tier = bool_ind(lam(_) => ArenaTier,lt_bool(b.bytes_tail,i64_to_nat(unified_bytes)),
+      bool_ind(lam(_) => ArenaTier,wins_tier(b.bytes_tail,b.l1),l1_cache,
+      bool_ind(lam(_) => ArenaTier,wins_tier(b.bytes_tail,b.l2),l2_cache,
+        bool_ind(lam(_) => ArenaTier,wins_tier(b.bytes_tail,b.ram),unified_ram,ans_nvme))),ans_nvme),
+      backing_root = seal.root, dirty_swap_writes = zero }
+  # A frontier append extends the logical extent and preserves every prior cell.
+  record ArenaLog : U(0) { length : Nat, cell : Pi(_ : Nat) => FabricByte }
+  def append_byte : Pi(_ : ArenaLog) => Pi(_ : FabricByte) => ArenaLog = lam(a) => lam(x) =>
+    ArenaLog { length = succ(a.length), cell = lam(i) =>
+      bool_ind(lam(_) => FabricByte,lt_bool(i,a.length),a.cell(i),x) }
+  theorem append_preserves_prefix : Pi(a : ArenaLog) => Pi(x : FabricByte) => Pi(i : Nat) =>
+    Pi(_ : NatLt(i,a.length)) => Eq(FabricByte,append_byte(a,x).cell(i),a.cell(i)) =
+    lam(a) => lam(x) => lam(i) => lam(p) => EqCong(Bool,FabricByte,
+      lam(b) => bool_ind(lam(_) => FabricByte,b,a.cell(i),x),lt_bool(i,a.length),btrue,p)
+  # A tensor splits ownership. A store to one partition preserves the other
+  # partition even when both lanes address the same local offset.
+  def TensorHeap : U(0) = Sig(_ : Fabric) => Fabric
+  def TensorWrite : U(0) = Pi(_ : TensorHeap) => Pi(_ : Bool) => Pi(_ : Int64) => Pi(_ : FabricByte) => TensorHeap
+  def put_address : Pi(_ : Fabric) => Pi(_ : Int64) => Pi(_ : FabricByte) => Fabric =
+    lam(f) => lam(a) => lam(x) => lam(i) => bool_ind(lam(_) => FabricByte,i64_eq(a,i),x,f(i))
+  def tensor_write : TensorWrite = lam(h) => lam(left) => lam(a) => lam(x) =>
+    bool_ind(lam(_) => TensorHeap,left,dpair(put_address(fst(h),a,x),snd(h)),dpair(fst(h),put_address(snd(h),a,x)))
+  def Confluence : Pi(_ : TensorWrite) => U(0) = lam(write) => Pi(h : TensorHeap) =>
+    Pi(a : Int64) => Pi(b : Int64) => Pi(x : FabricByte) => Pi(y : FabricByte) =>
+    Eq(TensorHeap,write(write(h,btrue,a,x),bfalse,b,y),write(write(h,bfalse,b,y),btrue,a,x))
+  theorem disjoint_stores_confluent : Confluence(tensor_write) = lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => refl
+  def committed_root_slot : Nat = zero
+  def RootRead : U(0) = Sig(root : Nat) => List(Nat)
+  def read_committed : Pi(_ : DurableState) => RootRead = lam(s) =>
+    dpair(s.root,cons(Nat,committed_root_slot,nil(Nat)))
+  # The last two protocol steps are ANS completion and publication.
+  # Only the six preceding steps issue A64 synchronization instructions.
+  def barrier_words : Pi(_ : Nat) => List(A64Word) = lam(e) =>
+    sum_ind(lam(_) => List(A64Word),nat_eq_dec(e,stlr_step),lam(_) => emit32(word32(hc,h8,h9,hf,hf,hc,h2,h0),nil(A64Word)),lam(_) =>
+    sum_ind(lam(_) => List(A64Word),nat_eq_dec(e,ldar_step),lam(_) => emit32(word32(hc,h8,hd,hf,hf,hc,h2,h0),nil(A64Word)),lam(_) =>
+    sum_ind(lam(_) => List(A64Word),nat_eq_dec(e,dmb_ish_step),lam(_) => emit32(word32(hd,h5,h0,h3,h3,hb,hb,hf),nil(A64Word)),lam(_) =>
+    sum_ind(lam(_) => List(A64Word),nat_eq_dec(e,dc_cvau_step),lam(_) => emit32(word32(hd,h5,h0,hb,h7,hb,h2,h1),nil(A64Word)),lam(_) =>
+    sum_ind(lam(_) => List(A64Word),nat_eq_dec(e,ic_ivau_step),lam(_) => emit32(word32(hd,h5,h0,hb,h7,h5,h2,h1),nil(A64Word)),lam(_) =>
+    sum_ind(lam(_) => List(A64Word),nat_eq_dec(e,isb_step),lam(_) => emit32(word32(hd,h5,h0,h3,h3,hf,hd,hf),nil(A64Word)),lam(_) =>
+      nil(A64Word)))))))
+  def SyncTrace : U(0) = Pi(_ : Bool) => Pi(_ : DurableState) => Pi(_ : Nat) => List(A64Word)
+  def seal_events : SyncTrace = lam(sealing) => lam(s) => lam(event) =>
+    bool_ind(lam(_) => List(A64Word),sealing,
+      sum_ind(lam(_) => List(A64Word),seal_step(s,event),lam(_) => barrier_words(event),lam(_) => nil(A64Word)),nil(A64Word))
+
+  # Law 3. The row and column select a product in the SME outer product.
+  # The four columns are accumulated in order, with one rounding per FMA.
+  def Lane : U(0) = Sum(Bool,Bool)
+  def component : Pi(_ : BinaryQuaternion) => Pi(_ : Lane) => Float64 = lam(q) =>
+    supplier_cases(Float64,q.w,q.x,q.y,q.z)
+  def w_lane : Lane = inl(btrue)
+  def x_lane : Lane = inl(bfalse)
+  def y_lane : Lane = inr(btrue)
+  def z_lane : Lane = inr(bfalse)
+  record Tile : U(0) { row : BinaryQuaternion, column : BinaryQuaternion }
+  def tile_fma : Pi(_ : Tile) => Pi(_ : Lane) => Pi(_ : Lane) => Pi(_ : Bool) => Pi(_ : Float64) => Float64 =
+    lam(t) => lam(i) => lam(j) => lam(positive) => lam(a) =>
+      bool_ind(lam(_) => Float64,positive,f64_madd(component(t.row,i),component(t.column,j),a),
+        f64_msub(component(t.row,i),component(t.column,j),a))
+  record HamiltonTerm : U(0) { row : Lane, column : Pi(_ : Lane) => Lane, add : Pi(_ : Lane) => Bool }
+  def real_term : HamiltonTerm = HamiltonTerm { row = w_lane, column = supplier_cases(Lane,w_lane,x_lane,y_lane,z_lane),
+    add = supplier_cases(Bool,btrue,btrue,btrue,btrue) }
+  def i_term : HamiltonTerm = HamiltonTerm { row = x_lane, column = supplier_cases(Lane,x_lane,w_lane,z_lane,y_lane),
+    add = supplier_cases(Bool,bfalse,btrue,bfalse,btrue) }
+  def j_term : HamiltonTerm = HamiltonTerm { row = y_lane, column = supplier_cases(Lane,y_lane,z_lane,w_lane,x_lane),
+    add = supplier_cases(Bool,bfalse,btrue,btrue,bfalse) }
+  def k_term : HamiltonTerm = HamiltonTerm { row = z_lane, column = supplier_cases(Lane,z_lane,y_lane,x_lane,w_lane),
+    add = supplier_cases(Bool,bfalse,bfalse,btrue,btrue) }
+  def accumulate_lane : Pi(_ : Tile) => Pi(_ : HamiltonTerm) => Pi(_ : Lane) => Pi(_ : Float64) => Float64 =
+    lam(tile) => lam(term) => lam(lane) => tile_fma(tile,term.row,term.column(lane),term.add(lane))
+  def fzero : Float64 = f64_from_i64(nat_to_i64(zero))
+  record HQPlan : U(0) { first : HamiltonTerm, second : HamiltonTerm, third : HamiltonTerm, fourth : HamiltonTerm }
+  def hamilton_plan : HQPlan = HQPlan { first = real_term, second = i_term, third = j_term, fourth = k_term }
+  # The image determines the execution layout as well as the signed lane plan.
+  # The CPU arm uses two 128-bit FMLA vectors, the tile arm a ZA row, and
+  # the threadgroup arm one accumulator per participating SIMT lane.
+  def HQImage : U(0) = Sum(HQPlan,Sum(HQPlan,HQPlan))
+  def lower_hq : Pi(_ : Supplier) => HQImage =
+    supplier_cases(HQImage,inl(hamilton_plan),inl(hamilton_plan),inr(inl(hamilton_plan)),inr(inr(hamilton_plan)))
+  record Neon128 : U(0) { low : Float64, high : Float64 }
+  def neon_pair : Pi(_ : HQPlan) => Pi(_ : Tile) => Pi(_ : Lane) => Pi(_ : Lane) => Neon128 = lam(plan) => lam(tile) => lam(lo) => lam(hi) =>
+    (let fmla : Pi(_ : HamiltonTerm) => Pi(_ : Neon128) => Neon128 = lam(term) => lam(a) => Neon128 {
+       low = accumulate_lane(tile,term,lo,a.low), high = accumulate_lane(tile,term,hi,a.high) } in
+     fmla(plan.fourth,fmla(plan.third,fmla(plan.second,fmla(plan.first,Neon128 { low = fzero, high = fzero })))))
+  def paired_fmla : Pi(_ : HQPlan) => Pi(_ : Tile) => BinaryQuaternion = lam(plan) => lam(tile) =>
+    (let lo = neon_pair(plan,tile,w_lane,x_lane) in (let hi = neon_pair(plan,tile,y_lane,z_lane) in
+      BinaryQuaternion { w = lo.low, x = lo.high, y = hi.low, z = hi.high }))
+  def LaneVector : U(0) = Pi(_ : Lane) => Float64
+  def gather_group : Pi(_ : LaneVector) => BinaryQuaternion = lam(f) =>
+    BinaryQuaternion { w = f(w_lane), x = f(x_lane), y = f(y_lane), z = f(z_lane) }
+  # One active ZA row accumulates four signed rank-one updates. The
+  # predicate selects its four output columns, with the indicated permutation.
+  def sme_product : Pi(_ : HQPlan) => Pi(_ : Tile) => BinaryQuaternion = lam(plan) => lam(tile) =>
+    (let fmopa = lam(term : HamiltonTerm) => lam(za : LaneVector) => lam(col : Lane) =>
+       accumulate_lane(tile,term,col,za(col)) in
+     gather_group(fmopa(plan.fourth,fmopa(plan.third,fmopa(plan.second,fmopa(plan.first,lam(_) => fzero))))))
+  def simt_product : Pi(_ : HQPlan) => Pi(_ : Tile) => BinaryQuaternion = lam(plan) => lam(tile) =>
+    gather_group(lam(lane) => accumulate_lane(tile,plan.fourth,lane,accumulate_lane(tile,plan.third,lane,
+      accumulate_lane(tile,plan.second,lane,accumulate_lane(tile,plan.first,lane,fzero)))))
+  def execute_hq_image : Pi(_ : HQImage) => HamiltonProduct64 = lam(image) => lam(s) => lam(k) =>
+    (let t : Tile = Tile { row = s, column = k } in
+     sum_ind(lam(_) => BinaryQuaternion,image,lam(plan) => paired_fmla(plan,t),
+       lam(accelerator) => sum_ind(lam(_) => BinaryQuaternion,accelerator,
+         lam(plan) => sme_product(plan,t),lam(plan) => simt_product(plan,t))))
+  def board_product : Pi(_ : Supplier) => HamiltonProduct64 = lam(u) => execute_hq_image(lower_hq(u))
+  theorem every_product_lane : Pi(u : Supplier) => Pi(s : BinaryQuaternion) => Pi(k : BinaryQuaternion) =>
+    Eq(BinaryQuaternion,board_product(u,s,k),hamilton_binary64(s,k)) = lam(u) => lam(s) => lam(k) =>
+      (let P = lam(v : Supplier) => Eq(BinaryQuaternion,board_product(v,s,k),hamilton_binary64(s,k)) in
+       sum_ind(P,u,lam(b) => bool_ind(lam(f) => P(inl(f)),b,refl,refl),lam(b) => bool_ind(lam(f) => P(inr(f)),b,refl,refl)))
+  # Both inputs name 32-byte HQ objects in the same physical address space.
+  def HQFabric : U(0) = Pi(_ : Int64) => BinaryQuaternion
+  def hq_address : Pi(_ : ArenaRange) => Sum(Int64,Unit) = lam(r) =>
+    bool_ind(lam(_) => Sum(Int64,Unit),i64_eq(r.count,32),mapped_base(r),inr(tt))
+  def HQTask : U(0) = Sum(Bool,Float64)
+  def hq_product_task : HQTask = inl(btrue)
+  def rsi_delta_task : HQTask = inl(bfalse)
+  def HQValue : U(0) = Sum(BinaryQuaternion,Float64)
+  def BoardHQResult : U(0) = Sum(HQValue,Unit)
+  def hyperplane : Pi(_ : BinaryQuaternion) => Pi(_ : BinaryQuaternion) => Pi(_ : Float64) => Float64 =
+    lam(n) => lam(q) => lam(c) => f64_sub(f64_madd(n.z,q.z,f64_madd(n.y,q.y,
+      f64_madd(n.x,q.x,f64_madd(n.w,q.w,f64_from_i64(nat_to_i64(zero)))))),c)
+  def HQKernel : U(0) = Pi(_ : Supplier) => Pi(_ : HQTask) => Pi(_ : HQFabric) =>
+    Pi(_ : ArenaRange) => Pi(_ : ArenaRange) => BoardHQResult
+  def shared_kernel : Pi(_ : Pi(_ : Supplier) => HamiltonProduct64) => HQKernel =
+    lam(product) => lam(u) => lam(task) => lam(mem) => lam(left) => lam(right) =>
+      sum_ind(lam(_) => BoardHQResult,hq_address(left),lam(a) =>
+        sum_ind(lam(_) => BoardHQResult,hq_address(right),lam(b) =>
+          sum_ind(lam(_) => BoardHQResult,task,lam(_) => inl(inl(product(u,mem(a),mem(b)))),
+            lam(c) => inl(inr(hyperplane(mem(a),mem(b),c)))),lam(_) => inr(tt)),lam(_) => inr(tt))
+
+  # Law 4. Lookup uses the device's own DART domain and a live linear
+  # handle. Only the table supplies the physical base and exclusive extent.
+  def DMADevice : U(0) = Sum(Bool,Bool)
+  def ans_device : DMADevice = inl(btrue)
+  def display_device : DMADevice = inl(bfalse)
+  def audio_device : DMADevice = inr(btrue)
+  def network_device : DMADevice = inr(bfalse)
+  record DARTEntry : U(0) { base : Int64, extent : Int64 }
+  def Domain : U(0) = Pi(_ : Nat) => Sum(DARTEntry,Unit)
+  def DART : U(0) = Pi(_ : DMADevice) => Domain
+  record DMARequest : U(0) { device : DMADevice, handle : Nat, offset : Int64, count : Int64 }
+  record DMARun : U(0) { address : Sum(Int64,Unit), next : DART }
+  def revoke_entry : Pi(_ : Domain) => Pi(_ : Nat) => Domain = lam(table) => lam(id) => lam(i) =>
+    sum_ind(lam(_) => Sum(DARTEntry,Unit),nat_eq_dec(id,i),lam(_) => inr(tt),lam(_) => table(i))
+  def replace_domain : Pi(_ : DART) => Pi(_ : DMADevice) => Pi(_ : Domain) => DART =
+    lam(t) => lam(d) => lam(new) => supplier_cases(DART,
+      supplier_cases(Domain,new,t(display_device),t(audio_device),t(network_device)),
+      supplier_cases(Domain,t(ans_device),new,t(audio_device),t(network_device)),
+      supplier_cases(Domain,t(ans_device),t(display_device),new,t(network_device)),
+      supplier_cases(Domain,t(ans_device),t(display_device),t(audio_device),new),d)
+  def dart_transfer : Pi(_ : DART) => Pi(_ : DMARequest) => DMARun = lam(t) => lam(q) =>
+    (let denied : DMARun = DMARun { address = inr(tt), next = t } in
+     (let transfer = sum_ind(lam(_) => DMARun,t(q.device,q.handle),lam(entry) =>
+       DMARun { address = mapped_base(ArenaRange { base = entry.base, extent = entry.extent, offset = q.offset, count = q.count }),
+         next = replace_domain(t,q.device,revoke_entry(t(q.device),q.handle)) },lam(_) => denied) in
+      supplier_cases(DMARun,transfer,transfer,transfer,denied,q.device)))
+  def EL : U(0) = Sum(Unit,Bool)
+  def el0 : EL = inl(tt)
+  def el1 : EL = inr(bfalse)
+  def el2 : EL = inr(btrue)
+  def el_rank : Pi(_ : EL) => Nat = lam(l) =>
+    sum_ind(lam(_) => Nat,l,lam(_) => zero,lam(b) => bool_ind(lam(_) => Nat,b,succ(tick),tick))
+  def under_ceiling : Pi(_ : EL) => Pi(_ : EL) => Bool = lam(level) => lam(ceiling) =>
+    lt_bool(el_rank(level),succ(el_rank(ceiling)))
+  # The PAC verifier binds the authenticated pointer to its context and key.
+  # Page permissions and the BTI landing instruction are fetched at that pointer.
+  record PageEntry : U(0) { rx : Bool, landing_bti : Bool, minimum : EL }
+  record ControlTables : U(0) { authority : Pi(_ : EL) => EL, page : Pi(_ : Int64) => Sum(PageEntry,Unit),
+    pac_tag : Pi(_ : Int64) => Pi(_ : Int64) => Nat }
+  record ControlRequest : U(0) { address : Int64, context : Int64, signature : Nat, level : EL, ceiling : EL }
+  def brk_zero : A64Word = word32(hd,h4,h2,h0,h0,h0,h0,h0)
+  def BranchResult : U(0) = Sum(Int64,A64Word)
+  def guarded_branch : Pi(_ : ControlTables) => Pi(_ : ControlRequest) => BranchResult = lam(t) => lam(q) =>
+    sum_ind(lam(_) => BranchResult,nat_eq_dec(q.signature,t.pac_tag(q.context,q.address)),lam(_) =>
+      sum_ind(lam(_) => BranchResult,t.page(q.address),lam(p) =>
+        bool_ind(lam(_) => BranchResult,and_bit(and_bit(under_ceiling(q.level,q.ceiling),under_ceiling(q.level,t.authority(q.level))),
+          and_bit(under_ceiling(p.minimum,q.level),and_bit(p.rx,p.landing_bti))),inl(q.address),inr(brk_zero)),
+        lam(_) => inr(brk_zero)),lam(_) => inr(brk_zero))
+  def PageAccess : U(0) = Pi(_ : PageEntry) => Pi(_ : Bool) => Bool
+  def page_access : PageAccess = lam(p) => lam(fetch) =>
+    bool_ind(lam(_) => Bool,fetch,p.rx,bool_ind(lam(_) => Bool,p.rx,bfalse,btrue))
+  def WX : Pi(_ : PageAccess) => U(0) = lam(access) => Pi(p : PageEntry) =>
+    Pi(_ : Eq(Bool,access(p,bfalse),btrue)) => Pi(_ : Eq(Bool,access(p,btrue),btrue)) => Empty
+  theorem exclusive_page_table : WX(page_access) = lam(p) =>
+    bool_ind(lam(b) => Pi(_ : Eq(Bool,bool_ind(lam(_) => Bool,b,bfalse,btrue),btrue)) =>
+      Pi(_ : Eq(Bool,b,btrue)) => Empty,p.rx,lam(w) => lam(_) => bfalse_ne_btrue(w),lam(_) => lam(x) => bfalse_ne_btrue(x))
+
+  def H1Op : U(0) = Sum(Bool,Unit)
+  def svc : H1Op = inl(bfalse)
+  def hvc : H1Op = inl(btrue)
+  def cntvct_el0 : H1Op = inr(tt)
+  def exception_word : Pi(_ : H1Op) => A64Word = lam(op) =>
+    sum_ind(lam(_) => A64Word,op,lam(v) => bool_ind(lam(_) => A64Word,v,word32(hd,h4,h0,h0,h0,h0,h0,h2),word32(hd,h4,h0,h0,h0,h0,h0,h1)),lam(_) => word32(hd,h5,h3,hb,he,h0,h4,h0))
+  record H1Request : U(0) { op : H1Op, level : EL, ceiling : EL, argument : Nat }
+  def OSReply : U(0) = Sum(Nat,A64Word)
+  record H1Ports : U(0) { authority : Pi(_ : EL) => EL, supervisor : Pi(_ : Nat) => OSReply, hypervisor : Pi(_ : Nat) => OSReply,
+    counter : Nat, counter_enabled : Bool }
+  record ExceptionResult : U(0) { entered : EL, reply : OSReply }
+  def exception_step : Pi(_ : H1Ports) => Pi(_ : H1Request) => ExceptionResult = lam(h) => lam(q) =>
+    (let trap : ExceptionResult = ExceptionResult { entered = q.level, reply = inr(brk_zero) } in
+     (let enter = lam(ok : Bool) => lam(dest : EL) => lam(reply : OSReply) =>
+       bool_ind(lam(_) => ExceptionResult,and_bit(ok,and_bit(under_ceiling(dest,q.ceiling),under_ceiling(dest,h.authority(q.level)))),ExceptionResult { entered = dest, reply = reply },trap) in
+      sum_ind(lam(_) => ExceptionResult,q.op,lam(virt) => bool_ind(lam(_) => ExceptionResult,virt,
+        enter(sum_ind(lam(_) => Bool,q.level,lam(_) => bfalse,lam(b) => same_bit(b,bfalse)),el2,h.hypervisor(q.argument)),
+        enter(sum_ind(lam(_) => Bool,q.level,lam(_) => btrue,lam(_) => bfalse),el1,h.supervisor(q.argument))),
+        lam(_) => enter(h.counter_enabled,q.level,inl(h.counter)))))
+  # Each quote uses two CNTVCT_EL0 samples from the same counter epoch.
+  record CounterAuction : U(0) { frequency_tail : Nat, queue : TickTable,
+    start : Pi(_ : Supplier) => H1Ports, finish : Pi(_ : Supplier) => H1Ports,
+    ordered : Pi(u : Supplier) => (let a = start(u) in (let b = finish(u) in NatLe(a.counter,b.counter))) }
+  def sampled_market : Pi(_ : CounterAuction) => Market = lam(book) =>
+    Market { frequency_tail = book.frequency_tail, queue = book.queue, work = lam(u) =>
+      (let a = book.start(u) in (let b = book.finish(u) in
+        CounterWindow { first = a.counter, last = b.counter, ordered = book.ordered(u) })) }
+  def clock_admitted : Pi(_ : H1Ports) => Bool = lam(h) =>
+    (let sample = exception_step(h,H1Request { op = cntvct_el0, level = el0, ceiling = el0, argument = zero }) in
+      sum_ind(lam(_) => Bool,sample.reply,lam(_) => btrue,lam(_) => bfalse))
+  def TimedRoute : U(0) = Pi(_ : CounterAuction) => Sum(Supplier,A64Word)
+  def timed_route : Pi(_ : Route) => TimedRoute = lam(route) => lam(b) =>
+    (let quoted = lam(u : Supplier) => and_bit(clock_admitted(b.start(u)),clock_admitted(b.finish(u))) in
+      bool_ind(lam(_) => Sum(Supplier,A64Word),
+        and_bit(and_bit(quoted(p_cluster),quoted(e_cluster)),and_bit(quoted(sme_tiles),quoted(gpu_groups))),
+        inl(route(sampled_market(b))),inr(brk_zero)))
+  record BoundaryRun : U(0) { opened : HandleLedger, id : Nat, outcome : ExceptionResult, closed : HandleLedger }
+  def BoundaryCall : U(0) = Pi(_ : H1Ports) => Pi(_ : HandleLedger) => Pi(_ : H1Request) => BoundaryRun
+  def call_h1 : BoundaryCall = lam(h) => lam(l) => lam(q) =>
+    (let id = fresh_handle_id(l) in (let opened = acquire_handle(l) in
+      BoundaryRun { opened = opened, id = id, outcome = exception_step(h,q), closed = release_handle(id,opened) }))
+  def BoundaryObserver : U(0) = Pi(_ : ExceptionResult) => Bool
+  def h1_pullback : Pi(_ : H1Ports) => Pi(_ : BoundaryObserver) => Pi(_ : H1Request) => Bool =
+    lam(h) => lam(r) => lam(q) => r(exception_step(h,q))
+
+  def Observation : U(0) = Pi(_ : LaneResult) => Bool
+  def DecodeStar : U(0) = Pi(_ : Supplier) => Pi(_ : Observation) => Pi(_ : ArithmeticOp) =>
+    Pi(_ : LaneInput) => Pi(_ : LaneMask) => Pi(_ : Nat) => Bool
+  def pull_response : DecodeStar = lam(_) => lam(r) => lam(op) => lam(inputs) => lam(mask) => lam(i) =>
+    r(active_result(mask(i),source_alu(op,inputs(i))))
+  def Encode : U(0) = Pi(_ : Supplier) => Pi(_ : ArithmeticOp) => MachineCode
+  def Decode : U(0) = Pi(_ : MachineCode) => Sum(ArithmeticOp,Unit)
+  record ExecutionUnit : U(0) { encode : Encode, decode : Decode, execute : Interpret, backward : DecodeStar, loop_code : LoopCode, frame : FrameRun }
+  def ArithmeticSemantics : Pi(_ : ExecutionUnit) => U(0) = lam(m) => Pi(u : Supplier) => Pi(p : ArithmeticOp) =>
+    Pi(x : LaneInput) => Pi(mask : LaneMask) => Pi(i : Nat) =>
+    Eq(LaneResult,m.execute(m.encode(u,p),x,mask,i),active_result(mask(i),source_alu(p,x(i))))
+  def Pairing : Pi(_ : ExecutionUnit) => U(0) = lam(m) => Pi(u : Supplier) => Pi(p : ArithmeticOp) =>
+    Pi(r : Observation) => Pi(x : LaneInput) => Pi(mask : LaneMask) => Pi(i : Nat) =>
+    Eq(Bool,r(m.execute(m.encode(u,p),x,mask,i)),m.backward(u,r,p,x,mask,i))
+  record CodingFor(m : ExecutionUnit) : U(0) {
+    code : Pi(u : Supplier) => Pi(p : ArithmeticOp) => Eq(MachineCode,m.encode(u,p),encode_block(u,p)),
+    decoding : Pi(c : MachineCode) => Eq(Sum(ArithmeticOp,Unit),m.decode(c),decode_block(c)),
+    round_trip : Pi(u : Supplier) => Pi(p : ArithmeticOp) => Eq(Sum(ArithmeticOp,Unit),m.decode(m.encode(u,p)),inl(p)),
+    machine_result : Pi(c : MachineCode) => Pi(x : LaneInput) => Pi(mask : LaneMask) => Pi(i : Nat) =>
+      Eq(LaneResult,m.execute(c,x,mask,i),run_block(c,x,mask,i)),
+    typed_result : ArithmeticSemantics(m), pairing : Pairing(m),
+    loop : Eq(LoopCode,m.loop_code,fuel_loop_code),
+    constant_stack : Pi(n : Nat) => Eq(Nat,back_edges(m.loop_code,n),32),
+    reuse : Pi(slot : Nat) => Pi(fuel : Int64) => Pi(seed : Int64) => Pi(step : Pi(_ : Int64) => Sum(Int64,Int64)) =>
+      Eq(LoopFrame,m.frame(slot,fuel,seed,step),run_frame(slot,fuel,seed,step)) }
+  def board_unit : ExecutionUnit = ExecutionUnit { encode = encode_block, decode = decode_block, execute = run_block,
+    backward = pull_response, loop_code = fuel_loop_code, frame = run_frame }
+  theorem typed_execution : ArithmeticSemantics(board_unit) = lam(u) => lam(p) => lam(x) => lam(mask) => lam(i) =>
+    (let observe = lam(v : ALUResult) => active_result(mask(i),v) in
+     EqTrans(LaneResult,run_block(encode_block(u,p),x,mask,i),observe(machine_alu(p,x(i))),observe(source_alu(p,x(i))),
+       EqCong(Sum(ArithmeticOp,Unit),LaneResult,
+         lam(d) => observe(sum_ind(lam(_) => ALUResult,d,lam(op) => machine_alu(op,x(i)),lam(_) => inr(tt))),
+         decode_block(encode_block(u,p)),inl(p),standard_round_trip(u,p)),
+       EqCong(ALUResult,LaneResult,observe,machine_alu(p,x(i)),source_alu(p,x(i)),arithmetic_pullback(p,x(i)))))
+  theorem board_instruction_coding : CodingFor(board_unit) = CodingFor {
+    code = lam(_) => lam(_) => refl, decoding = lam(_) => refl, round_trip = standard_round_trip,
+    machine_result = lam(_) => lam(_) => lam(_) => lam(_) => refl, typed_result = typed_execution,
+    pairing = lam(u) => lam(p) => lam(r) => lam(x) => lam(mask) => lam(i) =>
+      EqCong(LaneResult,Bool,r,run_block(encode_block(u,p),x,mask,i),active_result(mask(i),source_alu(p,x(i))),
+        typed_execution(u,p,x,mask,i)), loop = refl, constant_stack = loop_frame_depth,
+    reuse = lam(_) => lam(_) => lam(_) => lam(_) => refl }
+
+  record ArenaOps : U(0) { tier : Pi(_ : ArenaBook) => Pi(_ : DurableState) => Residency,
+    extend : Pi(_ : ArenaLog) => Pi(_ : FabricByte) => ArenaLog,
+    tensor : TensorWrite, sync : SyncTrace }
+  def board_arenas : ArenaOps = ArenaOps { tier = admit_extent, extend = append_byte, tensor = tensor_write,
+    sync = seal_events }
+  record Isolation : U(0) { access : PageAccess, branch : Pi(_ : ControlTables) => Pi(_ : ControlRequest) => BranchResult,
+    dma : Pi(_ : DART) => Pi(_ : DMARequest) => DMARun, bottom_trap : Pi(_ : EL) => A64Word,
+    instruction : Pi(_ : H1Op) => A64Word, boundary : BoundaryCall, backward : Pi(_ : H1Ports) => Pi(_ : BoundaryObserver) => Pi(_ : H1Request) => Bool }
+  def board_guards : Isolation = Isolation { access = page_access, branch = guarded_branch, dma = dart_transfer,
+    bottom_trap = lam(_) => brk_zero, instruction = exception_word, boundary = call_h1, backward = h1_pullback }
+  record T8132Implementation : U(1) {
+    profile : BoardProfile, cap_net : NAlg.{0}, unit : ExecutionUnit, arenas : ArenaOps, guard : Isolation,
+    allocate : BatchRoute, route : Route, timed : TimedRoute, price : Pi(_ : Market) => Pi(_ : Supplier) => ClockPrice,
+    map_range : Pi(_ : ArenaRange) => Sum(Int64,Unit),
+    load : Pi(_ : Fabric) => Pi(_ : Supplier) => Pi(_ : ArenaRange) => Sum(FabricByte,Unit),
+    store : Pi(_ : Fabric) => Pi(_ : Supplier) => Pi(_ : ArenaRange) => Pi(_ : FabricByte) => Sum(Fabric,Unit),
+    hq_image : Pi(_ : Supplier) => HQImage, multiply : Pi(_ : Supplier) => HamiltonProduct64, kernel : HQKernel,
+    append : Pi(_ : DurableState) => Pi(_ : Nat) => DurableState, barrier : SealStep, recover : Pi(_ : DurableState) => RootRead,
+    emit : Pi(_ : Nat) => Sum(Nat,Unit) }
+  record MarketFor(m : T8132Implementation) : U(0) {
+    marginal : Optimal(m.route), batch : BatchOptimal(m.allocate),
+    hardware_quote : Pi(book : CounterAuction) => Eq(Sum(Supplier,A64Word),m.timed(book),timed_route(m.route,book)),
+    price : Pi(book : Market) => Pi(u : Supplier) => Eq(ClockPrice,m.price(book,u),quote_seconds(book,u)),
+    range : Pi(r : ArenaRange) => Eq(Sum(Int64,Unit),m.map_range(r),mapped_base(r)),
+    read : Pi(f : Fabric) => Pi(u : Supplier) => Pi(r : ArenaRange) => Eq(Sum(FabricByte,Unit),m.load(f,u,r),load_byte(f,u,r)),
+    write : Pi(f : Fabric) => Pi(u : Supplier) => Pi(r : ArenaRange) => Pi(v : FabricByte) =>
+      Eq(Sum(Fabric,Unit),m.store(f,u,r,v),store_byte(f,u,r,v)),
+    tensor : Pi(h : TensorHeap) => Pi(l : Bool) => Pi(a : Int64) => Pi(v : FabricByte) =>
+      Eq(TensorHeap,m.arenas.tensor(h,l,a,v),tensor_write(h,l,a,v)), confluence : Confluence(m.arenas.tensor),
+    density : Pi(b : ArenaBook) => Pi(root : DurableState) => Eq(Residency,m.arenas.tier(b,root),admit_extent(b,root)),
+    append_only : Pi(a : ArenaLog) => Pi(x : FabricByte) => Eq(ArenaLog,m.arenas.extend(a,x),append_byte(a,x)),
+    frontier : Pi(s : DurableState) => Pi(x : Nat) => Eq(DurableState,m.append(s,x),append_frontier(s,x)),
+    barrier_order : Pi(s : DurableState) => Pi(e : Nat) => Eq(Sum(DurableState,Unit),m.barrier(s,e),seal_step(s,e)),
+    trace : Pi(sealing : Bool) => Pi(s : DurableState) => Pi(e : Nat) =>
+      Eq(List(A64Word),m.arenas.sync(sealing,s,e),seal_events(sealing,s,e)),
+    recovery : Pi(s : DurableState) => Eq(RootRead,m.recover(s),read_committed(s)) }
+  record QuaternionFor(m : T8132Implementation) : U(0) {
+    lanes : HamiltonLanes, lowering : Pi(u : Supplier) => Eq(HQImage,m.hq_image(u),lower_hq(u)),
+    execution : Pi(u : Supplier) => Pi(s : BinaryQuaternion) => Pi(k : BinaryQuaternion) =>
+      Eq(BinaryQuaternion,m.multiply(u,s,k),execute_hq_image(m.hq_image(u),s,k)),
+    product : Pi(u : Supplier) => Pi(s : BinaryQuaternion) => Pi(k : BinaryQuaternion) =>
+      Eq(BinaryQuaternion,m.multiply(u,s,k),hamilton_binary64(s,k)),
+    launch : Pi(u : Supplier) => Pi(task : HQTask) => Pi(mem : HQFabric) => Pi(a : ArenaRange) => Pi(b : ArenaRange) =>
+      Eq(BoardHQResult,m.kernel(u,task,mem,a,b),shared_kernel(m.multiply,u,task,mem,a,b)) }
+  record IsolationFor(m : T8132Implementation) : U(1) {
+    page : Pi(p : PageEntry) => Pi(fetch : Bool) => Eq(Bool,m.guard.access(p,fetch),page_access(p,fetch)), wx : WX(m.guard.access),
+    guarded_target : Pi(t : ControlTables) => Pi(q : ControlRequest) => Eq(BranchResult,m.guard.branch(t,q),guarded_branch(t,q)),
+    dart : Pi(t : DART) => Pi(q : DMARequest) => Eq(DMARun,m.guard.dma(t,q),dart_transfer(t,q)),
+    offline : Eq(NAlg.{0},m.cap_net,CapAbsent.{0}), no_packet : Pi(n : Nat) => Eq(Sum(Nat,Unit),m.emit(n),inr(tt)),
+    bottom : Pi(l : EL) => Eq(A64Word,m.guard.bottom_trap(l),brk_zero),
+    boundary_word : Pi(op : H1Op) => Eq(A64Word,m.guard.instruction(op),exception_word(op)),
+    call : Pi(h : H1Ports) => Pi(l : HandleLedger) => Pi(q : H1Request) =>
+      Eq(BoundaryRun,m.guard.boundary(h,l,q),call_h1(h,l,q)),
+    linear_exit : Pi(h : H1Ports) => Pi(l : HandleLedger) => Pi(q : H1Request) =>
+      (let run = m.guard.boundary(h,l,q) in Eq(HandleLedger,run.closed,discharged(l))),
+    h1_pair : Pi(h : H1Ports) => Pi(l : HandleLedger) => Pi(q : H1Request) => Pi(r : BoundaryObserver) =>
+      (let run = m.guard.boundary(h,l,q) in Eq(Bool,r(run.outcome),m.guard.backward(h,r,q))) }
+  record T8132CheckedFor(impl : T8132Implementation) : U(1) {
+    host : cad_prop("Modified_CAP_Theorem.modified_cap_theorem"), identity : Eq(BoardProfile,impl.profile,m4_profile),
+    coding : CodingFor(impl.unit), market : MarketFor(impl), quaternion : QuaternionFor(impl), isolation : IsolationFor(impl) }
+  def board_model : T8132Implementation = T8132Implementation {
+    profile = m4_profile, cap_net = CapAbsent.{0}, unit = board_unit, arenas = board_arenas, guard = board_guards,
+    allocate = allocate_batch, route = ricardian_route, timed = timed_route(ricardian_route), price = quote_seconds, map_range = mapped_base,
+    load = load_byte, store = store_byte, hq_image = lower_hq, multiply = board_product, kernel = shared_kernel(board_product),
+    append = append_frontier, barrier = seal_step, recover = read_committed, emit = lam(_) => inr(tt) }
+  theorem checked_market : MarketFor(board_model) = MarketFor {
+    marginal = ricardian_optimal, batch = all_placements_compared, hardware_quote = lam(_) => refl, price = lam(_) => lam(_) => refl,
+    range = lam(_) => refl, read = lam(_) => lam(_) => lam(_) => refl, write = lam(_) => lam(_) => lam(_) => lam(_) => refl,
+    tensor = lam(_) => lam(_) => lam(_) => lam(_) => refl, confluence = disjoint_stores_confluent,
+    density = lam(_) => lam(_) => refl, append_only = lam(_) => lam(_) => refl, frontier = lam(_) => lam(_) => refl,
+    barrier_order = lam(_) => lam(_) => refl, trace = lam(_) => lam(_) => lam(_) => refl,
+    recovery = lam(_) => refl }
+  theorem checked_quaternions : QuaternionFor(board_model) = QuaternionFor { lanes = t8132_hamilton_lanes,
+    lowering = lam(_) => refl, execution = lam(_) => lam(_) => lam(_) => refl,
+    product = every_product_lane, launch = lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => refl }
+  theorem checked_isolation : IsolationFor(board_model) = IsolationFor {
+    page = lam(_) => lam(_) => refl, wx = exclusive_page_table, guarded_target = lam(_) => lam(_) => refl,
+    dart = lam(_) => lam(_) => refl, offline = refl, no_packet = lam(_) => refl, bottom = lam(_) => refl,
+    boundary_word = lam(_) => refl, call = lam(_) => lam(_) => lam(_) => refl, linear_exit = lam(_) => lam(l) => lam(_) => release_fresh(l),
+    h1_pair = lam(_) => lam(_) => lam(_) => lam(_) => refl }
+  unconditional theorem checked_board_model : T8132CheckedFor(board_model) = T8132CheckedFor {
+    host = board_host_contract, identity = refl, coding = board_instruction_coding, market = checked_market,
+    quaternion = checked_quaternions, isolation = checked_isolation }
+
+  def CheckedStep : U(0) = Sum(DurableState,Unit)
+  def next_phase : Pi(_ : SealStep) => Pi(_ : CheckedStep) => Pi(_ : Nat) => CheckedStep =
+    lam(step) => lam(prior) => lam(event) =>
+      sum_ind(lam(_) => CheckedStep,prior,lam(s) => step(s,event),lam(_) => inr(tt))
+  def interrupted_seal : Pi(_ : SealStep) => Pi(_ : DurableState) => Pi(_ : Nat) => CheckedStep =
+    lam(step) => lam(s) => lam(n) => nat_ind(lam(_) => CheckedStep,n,inl(s),lam(i) => lam(prior) => next_phase(step,prior,i))
+  theorem checked_seal_prefix : Pi(m : T8132Implementation) => Pi(C : T8132CheckedFor(m)) =>
+    Pi(s : DurableState) => Pi(n : Nat) => Eq(CheckedStep,interrupted_seal(m.barrier,s,n),interrupted_seal(seal_step,s,n)) =
+    lam(m) => lam(C) => lam(s) => lam(n) =>
+      nat_ind(lam(i) => Eq(CheckedStep,interrupted_seal(m.barrier,s,i),interrupted_seal(seal_step,s,i)),n,refl,
+        lam(i) => lam(ih) => (let a = interrupted_seal(m.barrier,s,i) in (let b = interrupted_seal(seal_step,s,i) in
+          EqTrans(CheckedStep,next_phase(m.barrier,a,i),next_phase(m.barrier,b,i),next_phase(seal_step,b,i),
+            EqCong(CheckedStep,CheckedStep,lam(x) => next_phase(m.barrier,x,i),a,b,ih),
+            sum_ind(lam(x) => Eq(CheckedStep,next_phase(m.barrier,x,i),next_phase(seal_step,x,i)),b,
+              lam(st) => C.market.barrier_order(st,i),lam(_) => refl)))))
+  # The eight cut points include the instant after flush completion and
+  # before publication. At the ninth cut the frontier is the committed root.
+  def SealCut : U(0) = Sum(Supplier,Supplier)
+  def cut_index : Pi(_ : SealCut) => Nat = lam(c) => sum_ind(lam(_) => Nat,c,
+    supplier_cases(Nat,stlr_step,ldar_step,dmb_ish_step,dc_cvau_step),
+    supplier_cases(Nat,ic_ivau_step,isb_step,ans_flush_step,publish_step))
+  def BeforePublish : Pi(_ : DurableState) => Pi(_ : SealCut) => U(0) = lam(s) => lam(c) =>
+    Eq(CheckedStep,interrupted_seal(seal_step,append_frontier(s,s.frontier),cut_index(c)),
+      inl(DurableState { root = s.root, frontier = s.frontier, phase = cut_index(c) }))
+  theorem every_unpublished_cut : Pi(s : DurableState) => Pi(c : SealCut) => BeforePublish(s,c) = lam(s) => lam(c) =>
+    sum_ind(lam(v) => BeforePublish(s,v),c,
+      lam(u) => sum_ind(lam(v) => BeforePublish(s,inl(v)),u,
+        lam(b) => bool_ind(lam(f) => BeforePublish(s,inl(inl(f))),b,refl,refl),
+        lam(b) => bool_ind(lam(f) => BeforePublish(s,inl(inr(f))),b,refl,refl)),
+      lam(u) => sum_ind(lam(v) => BeforePublish(s,inr(v)),u,
+        lam(b) => bool_ind(lam(f) => BeforePublish(s,inr(inl(f))),b,refl,refl),
+        lam(b) => bool_ind(lam(f) => BeforePublish(s,inr(inr(f))),b,refl,refl)))
+  theorem flushed_root_published : Pi(m : T8132Implementation) => Pi(C : T8132CheckedFor(m)) => Pi(s : DurableState) =>
+    Eq(CheckedStep,interrupted_seal(m.barrier,append_frontier(s,s.frontier),succ(publish_step)),
+      inl(DurableState { root = s.frontier, frontier = s.frontier, phase = zero })) =
+    lam(m) => lam(C) => lam(s) => checked_seal_prefix(m,C,append_frontier(s,s.frontier),succ(publish_step))
+
+  # A crash can follow any number of frontier writes. Recovery reads one
+  # committed root regardless of the number of writes since publication.
+  def append_prefix : Pi(_ : T8132Implementation) => Pi(_ : DurableState) => Pi(_ : Pi(_ : Nat) => Nat) =>
+    Pi(_ : Nat) => DurableState = lam(m) => lam(s) => lam(data) => lam(n) =>
+      nat_ind(lam(_) => DurableState,n,s,lam(i) => lam(last) => m.append(last,data(i)))
+  theorem committed_prefix : Pi(m : T8132Implementation) => Pi(C : T8132CheckedFor(m)) =>
+    Pi(s : DurableState) => Pi(data : Pi(_ : Nat) => Nat) => Pi(n : Nat) =>
+    (let end = append_prefix(m,s,data,n) in Eq(Nat,end.root,s.root)) =
+    lam(m) => lam(C) => lam(s) => lam(data) => lam(n) =>
+      nat_ind(lam(i) => (let end = append_prefix(m,s,data,i) in Eq(Nat,end.root,s.root)),n,refl,
+        lam(i) => lam(ih) => (let last = append_prefix(m,s,data,i) in (let next = m.append(last,data(i)) in
+          EqTrans(Nat,next.root,last.root,s.root,EqCong(DurableState,Nat,lam(st) => st.root,
+            next,append_frontier(last,data(i)),C.market.frontier(last,data(i))),ih))))
+  theorem unsealed_crash : Pi(m : T8132Implementation) => Pi(C : T8132CheckedFor(m)) =>
+    Pi(s : DurableState) => Pi(data : Pi(_ : Nat) => Nat) => Pi(n : Nat) =>
+    (let read = m.recover(append_prefix(m,s,data,n)) in Sig(_ : Eq(Nat,fst(read),s.root)) =>
+      Eq(Nat,fst(snd(read)),tick)) =
+    lam(m) => lam(C) => lam(s) => lam(data) => lam(n) =>
+      (let end = append_prefix(m,s,data,n) in (let read = m.recover(end) in
+        dpair(EqTrans(Nat,fst(read),end.root,s.root,EqCong(RootRead,Nat,lam(r) => fst(r),
+          read,read_committed(end),C.market.recovery(end)),committed_prefix(m,C,s,data,n)),
+          EqCong(RootRead,Nat,lam(r) => fst(snd(r)),read,read_committed(end),C.market.recovery(end)))))
+  theorem no_dirty_swap : Pi(m : T8132Implementation) => Pi(C : T8132CheckedFor(m)) =>
+    Pi(b : ArenaBook) => Pi(root : DurableState) =>
+    (let placement = m.arenas.tier(b,root) in Eq(Nat,placement.dirty_swap_writes,zero)) =
+    lam(m) => lam(C) => lam(b) => lam(root) => EqCong(Residency,Nat,lam(r) => r.dirty_swap_writes,
+      m.arenas.tier(b,root),admit_extent(b,root),C.market.density(b,root))
+  theorem no_frontier_barriers : Pi(m : T8132Implementation) => Pi(C : T8132CheckedFor(m)) =>
+    Pi(s : DurableState) => Pi(e : Nat) => Eq(List(A64Word),m.arenas.sync(bfalse,s,e),nil(A64Word)) =
+    lam(m) => lam(C) => C.market.trace(bfalse)
+
+  # Closed observations exercise the rejecting directions of the laws.
+  probe_paradox missing_sdiv_guard : Eq(Sum(ArithmeticOp,Unit),decode_simt(issue(simt_div,done)),inl(inl(inr(bfalse)))) = refl
+  probe_paradox unsealed_publication : Eq(Sum(DurableState,Unit),
+    seal_step(DurableState { root = zero, frontier = tick, phase = zero },publish_step),
+    inl(DurableState { root = tick, frontier = tick, phase = zero })) = refl
+  def spill_book : Pi(_ : Supplier) => Market = lam(idle) =>
+    Market { frequency_tail = zero, queue = lam(u) =>
+      supplier_cases(TickTable,supplier_cases(Nat,zero,three_ticks,three_ticks,three_ticks),
+        supplier_cases(Nat,three_ticks,zero,three_ticks,three_ticks),
+        supplier_cases(Nat,three_ticks,three_ticks,zero,three_ticks),
+        supplier_cases(Nat,three_ticks,three_ticks,three_ticks,zero),idle,u),
+      work = lam(_) => CounterWindow { first = zero, last = tick, ordered = refl } }
+  theorem accelerator_queues_spill : Sig(_ : Eq(Supplier,ricardian_route(spill_book(p_cluster)),p_cluster)) =>
+    Eq(Supplier,ricardian_route(spill_book(e_cluster)),e_cluster) = dpair(refl,refl)
+  theorem gpu_only_excluded : Pi(m : T8132Implementation) => Pi(C : T8132CheckedFor(m)) =>
+    Pi(_ : Eq(Supplier,m.route(spill_book(e_cluster)),gpu_groups)) => Empty =
+    lam(m) => lam(C) => lam(h) => (let jobs = spill_book(e_cluster) in
+      bfalse_ne_btrue(eq_ind(Supplier,m.route(jobs),lam(u) => lam(_) => NatLe(job_completion(jobs,u),job_completion(jobs,e_cluster)),
+        C.market.marginal(jobs,e_cluster),gpu_groups,h)))
+  theorem network_authority_excluded : Pi(m : T8132Implementation) => Pi(C : T8132CheckedFor(m)) =>
+    Pi(_ : NPos.{0}(m.cap_net)) => Empty = lam(m) => lam(C) => lam(authority) =>
+      eq_ind(NAlg.{0},m.cap_net,lam(capability) => lam(_) => NPos.{0}(capability),authority,CapAbsent.{0},C.isolation.offline)
+  theorem nic_has_no_dma_mapping : Pi(m : T8132Implementation) => Pi(C : T8132CheckedFor(m)) =>
+    Pi(t : DART) => Pi(id : Nat) => Pi(offset : Int64) => Pi(count : Int64) =>
+    (let q : DMARequest = DMARequest { device = network_device, handle = id, offset = offset, count = count } in
+     (let run = m.guard.dma(t,q) in Eq(Sum(Int64,Unit),run.address,inr(tt)))) =
+    lam(m) => lam(C) => lam(t) => lam(id) => lam(offset) => lam(count) =>
+      (let q : DMARequest = DMARequest { device = network_device, handle = id, offset = offset, count = count } in
+       EqCong(DMARun,Sum(Int64,Unit),lam(run) => run.address,m.guard.dma(t,q),dart_transfer(t,q),C.isolation.dart(t,q)))
+  theorem consumed_dma_handle : Pi(entry : DARTEntry) => Pi(offset : Int64) => Pi(count : Int64) =>
+    (let t : DART = lam(_) => lam(_) => inl(entry) in
+     (let q : DMARequest = DMARequest { device = ans_device, handle = zero, offset = offset, count = count } in
+      (let first = dart_transfer(t,q) in (let replay = dart_transfer(first.next,q) in
+        Eq(Sum(Int64,Unit),replay.address,inr(tt)))))) = lam(_) => lam(_) => lam(_) => refl
+  theorem pac_mismatch_traps : Pi(page : Pi(_ : Int64) => Sum(PageEntry,Unit)) => Pi(address : Int64) => Pi(context : Int64) =>
+    Eq(BranchResult,guarded_branch(ControlTables { authority = lam(_) => el2, page = page, pac_tag = lam(_) => lam(_) => zero },
+      ControlRequest { address = address, context = context, signature = tick, level = el0, ceiling = el2 }),inr(brk_zero)) =
+    lam(_) => lam(_) => lam(_) => refl
+  theorem forbidden_hvc_traps : Pi(h : H1Ports) => Pi(n : Nat) =>
+    (let q : H1Request = H1Request { op = hvc, level = el0, ceiling = el2, argument = n } in
+     (let run = exception_step(h,q) in Eq(OSReply,run.reply,inr(brk_zero)))) = lam(_) => lam(_) => refl
+  probe_paradox writable_instruction_fetch : WX(lam(_) => lam(_) => btrue) = exclusive_page_table
+}

@@ -6,7 +6,7 @@
 # This module contains ONLY external replicated PDG 2024 & Lattice QCD/YM
 # `[lo, hi]` target bands (pure SU(3) 0++ glueball, SU(2) glueball-to-string-
 # tension ratio, proton & pion masses, and alpha_s asymptotic-freedom running)
-# used under Law 2 of `world_model/ToE.n` to grade predictions honestly into
+# used under Law 2 of `verified_model/ToE.n` to grade predictions honestly into
 # `CertifiedPass` vs Chu `-` `ChuFalsified`.
 #
 # By `Nears_Hypothesis_ToE.observation_band_not_derived_constant` (Law 5),
@@ -32,12 +32,12 @@
 #        with exact gaps 1811/10000 and 271/10000 (CertSOS).
 #      - FALSIFIED (CAD SADDLE): QED-like UV growth alpha_s(M_Z) >= alpha_s(M_tau).
 #
-# Stage 12 (ObsQcdYm_Audit) reflects `world_model/ToE.n` Law 2 & Law 5
+# Stage 12 (ObsQcdYm_Audit) reflects `verified_model/ToE.n` Law 2 & Law 5
 # (`observation_band_not_derived_constant`), proves concrete MLTT `ChuFalsified`
 # (massless U(1) vs 0++ glueball) & `CertifiedPass` verdicts, declares
 # uninhabited `ObsQcdYm_OpenTargets`, and enforces paradox & Stage 12 Lob guards.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space ObsQcdYm_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

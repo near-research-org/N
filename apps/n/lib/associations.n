@@ -1,0 +1,59 @@
+use "apps/n/lib/english.n"
+use "apps/n/lib/learning.n"
+use "apps/n/lib/m4_readout.n"
+use "os/macos/src/module.n"
+stage 23
+
+# Each pair of four-bit cells occupies two hexadecimal digits on disk.
+# The payload holds the resident conjugates, including their original order.
+def n_hex : Pi(_ : Int64) => Str = lam(digit) =>
+  n_slice("0123456789abcdef",digit,n_offset(digit,1))
+def n_digit : Pi(_ : Str) => Pi(_ : Int64) => Int64 = lam(s) => lam(at) =>
+  (let b = n_octet(s,at) in bool_ind(lam(_) => Int64,i64_lt(b,97),n_offset(b,-48),n_offset(b,-87)))
+def n_pair_at : Pi(_ : Str) => Pi(_ : Int64) => n_runtime.memory.State = lam(data) => lam(index) =>
+  (let pos = i64_shl(index,1) in
+   bool_ind(lam(_) => n_runtime.memory.State,i64_lt(n_offset(pos,1),str_len_i64(data)),
+     serialize_bank(two_nat,dpair(n_nibble(n_digit(data,pos)),dpair(n_nibble(n_digit(data,n_offset(pos,1))),tt))),
+     n_runtime.memory.initial))
+def n_pack_pair : Pi(_ : n_runtime.memory.State) => Str = lam(bank) =>
+  str_concat(n_hex(n_unsigned(n_runtime.cell(bank,inl(tt)))),n_hex(n_unsigned(n_runtime.cell(bank,inr(inl(tt))))))
+def n_write_payload : Pi(_ : Str) => Pi(_ : Str) => Str = lam(old) => lam(value) =>
+  (let bytes = str_to_utf8(value) in
+   let result = iter_fuel(Sig(_ : Int64) => Str,bytes_len_i64(bytes),dpair(0,""),lam(s) =>
+     sum_ind(lam(_) => Sum(Sig(_ : Int64) => Str,Sig(_ : Int64) => Str),
+       bytes_get_checked(bytes,fst(s)),lam(b) =>
+         inl(dpair(n_offset(fst(s),1),str_concat(snd(s),n_pack_pair(n_feed(n_pair_at(old,fst(s)),b))))),
+       lam(_) => inr(s))) in snd(result))
+def n_hamilton_read : Pi(_ : SignHQ) => SignHQ =
+  (let cpu = bool_ind(lam(_) => Supplier,str_eq(macos_impl.cluster_hint(btrue),"P"),p_cluster,e_cluster) in
+   n_read_sign(m4_impl.multiply(cpu)))
+def n_read_payload : Pi(_ : Str) => Sum(Str,Unit) = lam(data) =>
+  (let result = iter_fuel(Sig(_ : Int64) => Bytes,i64_shr(str_len_i64(data),1),dpair(0,bytes_empty),lam(s) =>
+     sum_ind(lam(_) => Sum(Sig(_ : Int64) => Bytes,Sig(_ : Int64) => Bytes),
+       byte_from_i64_checked(n_read_byte(n_hamilton_read,n_pair_at(data,fst(s)))),lam(b) =>
+         inl(dpair(n_offset(fst(s),1),bytes_concat(snd(s),bytes_singleton(b)))),lam(_) => inr(s))) in
+   str_from_utf8_checked(snd(result)))
+
+record FactBank : U(0) {
+  keys : Vec(Str), payloads : Dict(Str), used : Int64, capacity : Int64, generation : Nat
+}
+def n_empty_bank : FactBank = FactBank {
+  keys = vec_empty(Str), payloads = dict_empty(Str), used = 0, capacity = 2, generation = zero
+}
+def n_fact_lookup : Pi(_ : FactBank) => Pi(_ : Str) => Sum(Str,Unit) = lam(bank) => lam(subject) =>
+  sum_ind(lam(_) => Sum(Str,Unit),dict_get_checked(Str,bank.payloads,n_key(subject)),
+    n_read_payload,lam(_) => inr(tt))
+def n_reserve : Pi(_ : FactBank) => Pi(_ : Int64) => Sig(_ : Nat) => Int64 = lam(bank) => lam(needed) =>
+  bool_ind(lam(_) => Sig(_ : Nat) => Int64,i64_le(needed,bank.capacity),dpair(bank.generation,bank.capacity),
+    (let doubled = n_offset(bank.capacity,bank.capacity) in
+     let slots = bool_ind(lam(_) => Int64,i64_lt(doubled,needed),needed,doubled) in
+     let g = grant_next(bank.generation,bank_bill(i64_to_nat(bank.capacity),n_runtime.source),i64_to_nat(slots),n_runtime.source) in
+     dpair(g.stage,nat_to_i64(g.slots))))
+def n_teach : Pi(_ : FactBank) => Pi(_ : Str) => Pi(_ : Str) => FactBank = lam(bank) => lam(subject) => lam(value) =>
+  (let key = n_key(subject) in let previous = dict_get_checked(Str,bank.payloads,key) in
+   let old = sum_ind(lam(_) => Str,previous,lam(cells) => cells,lam(_) => "") in
+   let keys = sum_ind(lam(_) => Vec(Str),previous,lam(_) => bank.keys,lam(_) => vec_push_k(Str,bank.keys,key)) in
+   let used = sum_ind(lam(_) => Int64,i64_sub_checked(bank.used,str_len_i64(old)),lam(n) => n,lam(_) => bank.used) in
+   let cells = n_write_payload(old,value) in let demand = n_offset(used,str_len_i64(cells)) in
+   let grant = n_reserve(bank,demand) in FactBank { keys = keys, payloads = dict_set_k(Str,bank.payloads,key,cells),
+     used = demand, capacity = snd(grant), generation = fst(grant) })

@@ -17,12 +17,12 @@
 #   Part C (Chu Contravariant Boost -> Lorentz Relativity): Contravariant Chu
 #     scaling (a^+, a^-) -> (lam * a^+, lam^
 #
-# Bound to world_model/ToE.n (Stage 11 -> Stage 12): reflects
+# Bound to verified_model/ToE.n (Stage 11 -> Stage 12): reflects
 # `Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem`,
 # `free_parameter_smuggling_refuted`, and `unit_scale_derived_constant`
 # under Law 5 zero-free-parameter rigidity.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space SpeedOfLight_ChuHQ(stage 9) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

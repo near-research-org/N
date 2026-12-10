@@ -3,7 +3,7 @@
 # FAR-FUTURE w_inf = -3/4 DYSON UNBOUNDED-COMPUTATION FATE & 2.9M-QUASAR
 # RAW-DATA FALSIFICATION OF LATE-TIME COSMIC DIPOLE WAVES
 # ==============================================================================
-# Anchored strictly to `world_model/ToE.n` (zero axioms, zero free parameters,
+# Anchored strictly to `verified_model/ToE.n` (zero axioms, zero free parameters,
 # zero reward hacks; working hypotheses and refutations strictly separated!).
 #
 # === DUAL S^3 = SU(2) YANG-MILLS CROSSOVER NOTE ===
@@ -70,7 +70,7 @@
 # `probe_paradox` (including anti-exfalso + Girard) + Stage-12 `probe_lob` guards.
 
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space YM_DualCrossover_FutureFate_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

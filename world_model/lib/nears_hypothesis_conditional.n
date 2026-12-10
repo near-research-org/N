@@ -22,8 +22,8 @@
 # strictly at 13 + 14 = 27!
 # ============================================================================
 #
-# Bound to world_model/ToE.n (Law 5 Zero-Free-Parameter Constant Rigidity,
-# Stage 11 -> Stage 12) and world_model/lib/discrete_quantum_numbers.n
+# Bound to verified_model/ToE.n (Law 5 Zero-Free-Parameter Constant Rigidity,
+# Stage 11 -> Stage 12) and verified_model/lib/discrete_quantum_numbers.n
 # (Stage 9 24-unit Hurwitz 2T & 16-fermion one-generation charges).
 # ZERO made-up free constant symbols (no pi_s, v, M_R, S_max), ZERO `where`
 # constant tautologies, ZERO hardcoded SI decimals.

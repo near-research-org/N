@@ -1,0 +1,13 @@
+stage 18
+
+def CLIStreamCursor : Pi(A : U(0)) => U(0) = lam(A) => Sig(_ : Int64) => A
+
+# Walk the original octets in order. The offset advances only after the
+# consumer has received its byte. An empty stream leaves the state intact.
+def cli_fold_bytes : Pi(A : U(0)) => Pi(_ : Bytes) => Pi(_ : A) =>
+  Pi(_ : Pi(_ : A) => Pi(_ : Byte) => A) => A = lam(A) => lam(data) => lam(start) => lam(feed) =>
+  (let end = iter_fuel(CLIStreamCursor(A),bytes_len_i64(data),dpair(0,start),lam(s) =>
+     sum_ind(lam(_) => Sum(CLIStreamCursor(A),CLIStreamCursor(A)),bytes_get_checked(data,fst(s)),lam(b) =>
+       sum_ind(lam(_) => Sum(CLIStreamCursor(A),CLIStreamCursor(A)),i64_add_checked(fst(s),1),
+         lam(i) => inl(dpair(i,feed(snd(s),b))),lam(_) => inr(s)),lam(_) => inr(s))) in
+   snd(end))

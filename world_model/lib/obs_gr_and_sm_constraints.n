@@ -6,7 +6,7 @@
 # This module contains ONLY external replicated General Relativity and
 # Standard Model survival bounds (LIGO GW170817, MICROSCOPE Equivalence
 # Principle, Super-Kamiokande Proton Decay, LHC Multi-TeV Desert, and ACME /
-# PSI Electron & Neutron EDM bounds) used under Law 2 of `world_model/ToE.n`
+# PSI Electron & Neutron EDM bounds) used under Law 2 of `verified_model/ToE.n`
 # to grade predictions honestly into `CertifiedPass` vs Chu `-` `ChuFalsified`.
 #
 # By `Nears_Hypothesis_ToE.observation_band_not_derived_constant` (Law 5),
@@ -36,13 +36,13 @@
 #      - FALSIFIED (CAD SADDLE): O(1) theta_QCD neutron EDM (~10^-16 e*cm,
 #        exceeding the PSI bound by ~10 orders of magnitude).
 #
-# Stage 12 (ObsGrSmConstraints_Audit) reflects `world_model/ToE.n` Law 2 &
+# Stage 12 (ObsGrSmConstraints_Audit) reflects `verified_model/ToE.n` Law 2 &
 # Law 5 (`observation_band_not_derived_constant`), packages exact MLTT
 # `ObservationBand` verdicts (`CertifiedPass` & `ChuFalsified`), declares
 # next-generation open observation targets (`ObsGrSm_OpenTargets`), and
 # enforces paradox and Stage 12 Lob kernel guards.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space ObsGrSmConstraints_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

@@ -1,6 +1,6 @@
 # Block 2: Self-Scale Compton-Cell Koide m_l(m_l) & 2T Dihedral 3Z-Yd Hermitian CKM Closure
 #
-# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Anchored strictly to `verified_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
 # Rigidity & Chu `-` ObservationBand Falsification, Stage 11 -> Stage 12) and
 # `verified_model/FTN.n`, with ZERO axioms, ZERO reward hacks, ZERO Sumino gauge
 # bosons, and strictly 4D `HQ` coordinates.
@@ -42,7 +42,7 @@
 #       `block2_flavor_reduces_to_ym_and_2t_micro`, guarded by `probe_paradox` and Stage-12 `probe_lob`.
 
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space Block2_ComptonKoide_And_2T_CKM_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

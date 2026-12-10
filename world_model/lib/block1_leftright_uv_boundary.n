@@ -1,6 +1,6 @@
 # Block 1: 4D Quaternionic Left-Right Unification SU(2)_L x SU(2)_R x U(1)_{B-L} at beta_lambda = 0
 #
-# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Anchored strictly to `verified_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
 # Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
 # ZERO free-parameter smuggling, ZERO overclaims, and strictly 4D `HQ` coordinates.
 #
@@ -50,7 +50,7 @@
 #       guarded by `probe_paradox` and Stage-12 `probe_lob`.
 
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space Block1_LeftRight_UV_Boundary_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

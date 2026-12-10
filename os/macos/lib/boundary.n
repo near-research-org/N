@@ -1,0 +1,8 @@
+use "os/macos/lib/board.n"
+use "os/macos/MACOS.n"
+
+stage 17
+def macos_observe : ObserveCall = observe_darwin
+
+def macos_adapter : DarwinAdapter = seal_observer(macos_observe)
+def macos_install : InstallAdapter = install_native(macos_adapter)

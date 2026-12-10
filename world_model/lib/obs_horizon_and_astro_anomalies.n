@@ -7,7 +7,7 @@
 # quasar-dipole, and CMB-topology `[lo, hi]` audit bands (SPARC 153 galaxies,
 # Bullet Cluster lensing vs gas, Fermi-LAT + H.E.S.S. cosmic voids, SH0ES vs
 # PMF clumping, CatWISE quasar dipole, and Planck matched-circle topology)
-# used under Law 2 of `world_model/ToE.n` to grade predictions honestly into
+# used under Law 2 of `verified_model/ToE.n` to grade predictions honestly into
 # `CertifiedPass` vs Chu `-` `ChuFalsified`.
 #
 # By `Nears_Hypothesis_ToE.observation_band_not_derived_constant` (Law 5),
@@ -56,14 +56,14 @@
 #      - OPEN (Law 5): Exact quantitative `(w_0, w_a)` drift amplitude &
 #        present-epoch wire-budget clock `N_H(today) ~ 3e122`.
 #
-# Stage 13 (ObsHorizonAstro_Audit) reflects `world_model/ToE.n` Law 2 & Law 5
-# (`observation_band_not_derived_constant`) AND `world_model/lib/horizon_cut_unitarity.n`
+# Stage 13 (ObsHorizonAstro_Audit) reflects `verified_model/ToE.n` Law 2 & Law 5
+# (`observation_band_not_derived_constant`) AND `verified_model/lib/horizon_cut_unitarity.n`
 # (`Horizon_Cut_Unitarity.horizon_cut_unitarity_theorem`), packages exact MLTT
 # `CertifiedPass` & `ChuFalsified` verdicts, narrows `ObsHorizonAstro_OpenTargets`
 # honestly to the still-unclosed quantitative targets, and enforces paradox &
 # Stage 13 Lob guards.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 use "world_model/lib/horizon_cut_unitarity.n"
 

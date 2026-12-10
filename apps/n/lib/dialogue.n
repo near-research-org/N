@@ -1,0 +1,80 @@
+use "verified_model/src/module.n"
+use "compiler/src/module.n"
+use "hardware/apple_m4/src/module.n"
+use "os/macos/src/module.n"
+use "runtime/src/module.n"
+use "clients/src/module.n"
+use "clients/cli/src/module.n"
+use "apps/n/lib/associations.n"
+use "apps/n/lib/lexicon.n"
+stage 24
+
+record Knowledge : U(0) { facts : FactBank, rules : Vec(Str), phrases : Lexicon, stage_number : Nat }
+record Reply : U(0) { knowledge : Knowledge, message : Str, done : Bool }
+def n_new_knowledge : Knowledge = Knowledge { facts = n_empty_bank, rules = vec_empty(Str), phrases = n_lexicon, stage_number = zero }
+def n_reply : Pi(_ : Knowledge) => Pi(_ : Str) => Reply = lam(k) => lam(text) =>
+  Reply { knowledge = k, message = text, done = bfalse }
+def n_scene : Pi(_ : Knowledge) => Session(one_nat) = lam(k) =>
+  (let count = i64_to_nat(vec_len_i64(Str,k.facts.keys)) in
+   dpair(Bulk { nodes = dpair(inl(count),tt), focus = inl(tt),
+     replica = Replica { stage = k.stage_number, history = lam(_) => lam(_) => count } },
+     Cursor { depth = zero, context = tt }))
+def n_offered : Pi(_ : Knowledge) => Bool = lam(k) =>
+  (let s = n_scene(k) in let menu = advertise(one_nat,fst(s)) in
+   client_impl.menu(one_nat,inr(fst(agent_tape(one_nat,fst(s)))),s,dpair(menu.stage,inl(menu.action))))
+def n_affordance : Pi(_ : Knowledge) => Str = lam(k) =>
+  bool_ind(lam(_) => Str,n_offered(k),"Teach me with “Remember that <subject> is <value>”.","Teaching is unavailable at this stage.")
+def n_commit_turn : Pi(_ : Knowledge) => Pi(_ : FactBank) => Pi(_ : Vec(Str)) => Pi(_ : Lexicon) =>
+  Pi(_ : Str) => Reply = lam(k) => lam(facts) => lam(rules) => lam(phrases) => lam(text) =>
+  (let s = n_scene(k) in let d = fst(s) in
+   let law : LawVersion = lam(_) => lam(_) => lam(cell) => dpair(succ(fst(cell)),snd(cell)) in
+   let candidate = cli_full_edit(one_nat,law,s) in let after = (fst(candidate)).replica.stage in
+   let cap = compiler_impl.commit(scene_schema(one_nat),nil(Nat),d.replica,lam(_) => i64_to_nat(vec_len_i64(Str,facts.keys))) in
+   let checked = ftn_and(ftn_impl.advance(k.stage_number,after),cap_nat_eq_bool(cap.stage,after)) in
+   bool_ind(lam(_) => Reply,checked,
+     n_reply(Knowledge { facts = facts, rules = rules, phrases = phrases, stage_number = cap.stage },text),
+     n_reply(k,"The stage transition was rejected.")))
+def n_lines : Pi(_ : Vec(Str)) => Str = lam(lines) =>
+  (let result = iter_fuel(Sig(_ : Int64) => Str,vec_len_i64(Str,lines),dpair(0,""),lam(s) =>
+     sum_ind(lam(_) => Sum(Sig(_ : Int64) => Str,Sig(_ : Int64) => Str),vec_get_checked(Str,lines,fst(s)),lam(text) =>
+       inl(dpair(n_offset(fst(s),1),str_concat(snd(s),str_concat(bool_ind(lam(_) => Str,i64_eq(fst(s),0),"","\n"),text)))),
+       lam(_) => inr(s))) in snd(result))
+def n_stats : Pi(_ : Knowledge) => Str = lam(k) =>
+  str_concat("Stage ",str_concat(int_to_str_k(nat_to_i64((fst(n_scene(k))).replica.stage)),
+    str_concat(". Facts ",str_concat(int_to_str_k(vec_len_i64(Str,k.facts.keys)),str_concat(". Instructions ",
+    str_concat(int_to_str_k(vec_len_i64(Str,k.rules)),str_concat(". Abstractions ",
+    str_concat(int_to_str_k(vec_len_i64(Str,k.phrases.names)),str_concat(". Repeat predictor gain ",
+    str_concat(int_to_str_k(k.phrases.repeat_gain),str_concat(" bytes. Context predictor gain ",
+    str_concat(int_to_str_k(k.phrases.follow_gain)," bytes."))))))))))))
+def n_recall : Pi(_ : Knowledge) => Pi(_ : Str) => Str = lam(k) => lam(key) =>
+  sum_ind(lam(_) => Str,n_fact_lookup(k.facts,key),lam(value) => str_concat(key,str_concat(" is ",str_concat(value,"."))),
+    lam(_) => sum_ind(lam(_) => Str,dict_get_checked(Int64,k.phrases.named,key),
+      lam(_) => str_concat("I learned the recurring phrase “",str_concat(key,"”.")),
+      lam(_) => str_concat("I haven’t been taught ",str_concat(key,str_concat(" yet. ",n_affordance(k))))))
+# "Always answer <subject> with <reply>" offers a persistent subject rule.
+# Resolve newer matching rules first. Other instructions keep their exact
+# wording for review. Only clauses with a subject and a reply execute.
+def n_policy_reply : Pi(_ : Knowledge) => Pi(_ : Str) => Str = lam(k) => lam(subject) =>
+  (let size = vec_len_i64(Str,k.rules) in
+   let result = iter_fuel(Sig(_ : Int64) => Str,size,dpair(n_offset(size,-1),""),lam(p) =>
+     (let skip : Sum(Sig(_ : Int64) => Str,Sig(_ : Int64) => Str) = inl(dpair(n_offset(fst(p),-1),"")) in
+      sum_ind(lam(_) => Sum(Sig(_ : Int64) => Str,Sig(_ : Int64) => Str),vec_get_checked(Str,k.rules,fst(p)),lam(rule) =>
+        bool_ind(lam(_) => Sum(Sig(_ : Int64) => Str,Sig(_ : Int64) => Str),n_match_at(rule,0,"answer "),
+          (let clause = n_fact(rule,n_from(rule,7)," with ") in
+           bool_ind(lam(_) => Sum(Sig(_ : Int64) => Str,Sig(_ : Int64) => Str),str_eq(n_key(clause.subject),n_key(subject)),
+             inr(dpair(fst(p),clause.value)),skip)),skip),lam(_) => skip))) in snd(result))
+def n_query_reply : Pi(_ : Knowledge) => Pi(_ : Str) => Str = lam(k) => lam(subject) =>
+  (let rule = n_policy_reply(k,subject) in bool_ind(lam(_) => Str,str_eq(rule,""),n_recall(k,subject),rule))
+def n_answer : Pi(_ : Knowledge) => Pi(_ : EnglishTurn) => Reply = lam(k) => lam(t) =>
+  bool_ind(lam(_) => Reply,str_eq(t.kind,"exit"),Reply { knowledge = k, message = "", done = btrue },
+  bool_ind(lam(_) => Reply,str_eq(t.kind,"help"),n_reply(k,str_concat(n_affordance(k)," Ask “What is <subject>?” or use status, abstractions, instructions, or quit.")),
+  bool_ind(lam(_) => Reply,str_eq(t.kind,"status"),n_reply(k,n_stats(k)),
+  bool_ind(lam(_) => Reply,str_eq(t.kind,"abstractions"),n_reply(k,bool_ind(lam(_) => Str,i64_eq(vec_len_i64(Str,k.phrases.names),0),"I haven’t learned a recurring phrase yet.",n_lines(k.phrases.names))),
+  bool_ind(lam(_) => Reply,str_eq(t.kind,"instructions"),n_reply(k,bool_ind(lam(_) => Str,i64_eq(vec_len_i64(Str,k.rules),0),"I haven’t learned an instruction yet.",n_lines(k.rules))),
+  bool_ind(lam(_) => Reply,str_eq(t.kind,"query"),n_reply(k,n_query_reply(k,t.subject)),
+  bool_ind(lam(_) => Reply,str_eq(t.kind,"fact"),
+    n_commit_turn(k,n_teach(k.facts,t.subject,t.value),k.rules,k.phrases,str_concat("I learned that ",str_concat(t.subject,str_concat(" is ",str_concat(t.value,"."))))),
+  bool_ind(lam(_) => Reply,str_eq(t.kind,"instruction"),
+    n_commit_turn(k,k.facts,vec_push_k(Str,k.rules,t.value),k.phrases,str_concat("I recorded the instruction “",str_concat(t.value,"”."))),
+    bool_ind(lam(_) => Reply,str_eq(t.value,""),n_reply(k,""),
+      n_commit_turn(k,k.facts,k.rules,n_read_prose(k.phrases,t.value),"I read the passage."))))))))))

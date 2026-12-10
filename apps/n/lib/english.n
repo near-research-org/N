@@ -1,0 +1,77 @@
+stage 22
+
+# Offsets are byte offsets. Scan only ASCII syntax and leave UTF-8 payloads intact.
+def n_offset : Pi(_ : Int64) => Pi(_ : Int64) => Int64 = lam(i) => lam(delta) =>
+  sum_ind(lam(_) => Int64,i64_add_checked(i,delta),lam(j) => j,lam(_) => i)
+def n_octet : Pi(_ : Str) => Pi(_ : Int64) => Int64 = lam(s) => lam(i) =>
+  sum_ind(lam(_) => Int64,str_byte_at(s,i),lam(b) => b,lam(_) => -1)
+def n_slice : Pi(_ : Str) => Pi(_ : Int64) => Pi(_ : Int64) => Str = lam(s) => lam(i) => lam(j) =>
+  sum_ind(lam(_) => Str,str_slice_checked(s,i,j),lam(t) => t,lam(_) => "")
+def n_from : Pi(_ : Str) => Pi(_ : Int64) => Str = lam(s) => lam(i) => n_slice(s,i,str_len_i64(s))
+
+def n_ascii_fold : Pi(_ : Int64) => Int64 = lam(b) =>
+  bool_ind(lam(_) => Int64,i64_lt(b,65),b,bool_ind(lam(_) => Int64,i64_le(b,90),n_offset(b,32),b))
+def n_match_at : Pi(_ : Str) => Pi(_ : Int64) => Pi(_ : Str) => Bool = lam(s) => lam(at) => lam(word) =>
+  (let size = str_len_i64(word) in
+   let limit = iter_fuel(Int64,size,0,lam(i) =>
+     bool_ind(lam(_) => Sum(Int64,Int64),i64_eq(n_ascii_fold(n_octet(s,n_offset(at,i))),n_octet(word,i)),
+       inl(n_offset(i,1)),inr(i))) in i64_eq(limit,size))
+
+def n_skip_space : Pi(_ : Str) => Pi(_ : Int64) => Pi(_ : Int64) => Int64 = lam(s) => lam(at) => lam(direction) =>
+  iter_fuel(Int64,str_len_i64(s),at,lam(i) =>
+    (let b = n_octet(s,i) in
+     bool_ind(lam(_) => Sum(Int64,Int64),i64_lt(b,0),inr(i),
+       bool_ind(lam(_) => Sum(Int64,Int64),i64_le(b,32),inl(n_offset(i,direction)),inr(i)))))
+def n_trim : Pi(_ : Str) => Str = lam(s) =>
+  n_slice(s,n_skip_space(s,0,1),n_offset(n_skip_space(s,n_offset(str_len_i64(s),-1),-1),1))
+def n_strip_end : Pi(_ : Str) => Pi(_ : Int64) => Str = lam(s) => lam(b) =>
+  (let i = n_offset(str_len_i64(s),-1) in
+   bool_ind(lam(_) => Str,i64_eq(n_octet(s,i),b),n_trim(n_slice(s,0,i)),s))
+def n_subject : Pi(_ : Str) => Str = lam(text) =>
+  (let s = n_trim(text) in bool_ind(lam(_) => Str,n_match_at(s,0,"my "),n_trim(n_from(s,3)),
+    bool_ind(lam(_) => Str,n_match_at(s,0,"the "),n_trim(n_from(s,4)),s)))
+def n_find_separator : Pi(_ : Str) => Pi(_ : Str) => Int64 = lam(s) => lam(separator) =>
+  iter_fuel(Int64,str_len_i64(s),0,lam(i) =>
+    bool_ind(lam(_) => Sum(Int64,Int64),n_match_at(s,i,separator),inr(i),inl(n_offset(i,1))))
+
+# A fact owns its subject and value. Queries, policies, commands and prose
+# remain distinct so prose cannot overwrite a fact merely by sharing a word.
+record EnglishTurn : U(0) { kind : Str, subject : Str, value : Str }
+def n_turn : Pi(_ : Str) => Pi(_ : Str) => Pi(_ : Str) => EnglishTurn = lam(kind) => lam(key) => lam(value) =>
+  EnglishTurn { kind = kind, subject = key, value = value }
+def n_query : Pi(_ : Str) => EnglishTurn = lam(s) => n_turn("query",n_subject(n_strip_end(n_trim(s),63)),"")
+def n_fact : Pi(_ : Str) => Pi(_ : Str) => Pi(_ : Str) => EnglishTurn = lam(original) => lam(s) => lam(separator) =>
+  (let i = n_find_separator(s,separator) in
+   let key = n_subject(n_slice(s,0,i)) in let value = n_strip_end(n_trim(n_from(s,n_offset(i,str_len_i64(separator)))),46) in
+   let prose = n_turn("text","",original) in
+   bool_ind(lam(_) => EnglishTurn,str_eq(key,""),prose,
+     bool_ind(lam(_) => EnglishTurn,str_eq(value,""),prose,n_turn("fact",key,value))))
+def n_plain_turn : Pi(_ : Str) => EnglishTurn = lam(s) =>
+  bool_ind(lam(_) => EnglishTurn,n_match_at(s,0,"what is "),n_query(n_from(s,8)),
+  bool_ind(lam(_) => EnglishTurn,n_match_at(s,0,"tell me about "),n_query(n_from(s,14)),
+  bool_ind(lam(_) => EnglishTurn,n_match_at(s,0,"recall "),n_query(n_from(s,7)),
+  bool_ind(lam(_) => EnglishTurn,i64_eq(n_octet(s,n_offset(str_len_i64(s),-1)),63),n_query(s),
+  bool_ind(lam(_) => EnglishTurn,n_match_at(s,0,"always "),n_turn("instruction","",n_trim(n_from(s,7))),
+  bool_ind(lam(_) => EnglishTurn,n_match_at(s,0,"remember that "),n_fact(s,n_from(s,14)," is "),
+  bool_ind(lam(_) => EnglishTurn,n_match_at(s,0,"define "),n_fact(s,n_from(s,7)," as "),
+  bool_ind(lam(_) => EnglishTurn,n_match_at(s,0,"set "),n_fact(s,n_from(s,4)," to "),
+    n_fact(s,s," is ")))))))))
+def n_word : Pi(_ : Str) => Pi(_ : Str) => Bool = lam(s) => lam(word) =>
+  bool_ind(lam(_) => Bool,i64_eq(str_len_i64(s),str_len_i64(word)),n_match_at(s,0,word),bfalse)
+def n_parse : Pi(_ : Str) => EnglishTurn = lam(text) =>
+  (let s = n_trim(text) in
+   bool_ind(lam(_) => EnglishTurn,n_word(s,"help"),n_turn("help","",""),
+   bool_ind(lam(_) => EnglishTurn,n_word(s,"instructions"),n_turn("instructions","",""),
+   bool_ind(lam(_) => EnglishTurn,n_word(s,"status"),n_turn("status","",""),
+   bool_ind(lam(_) => EnglishTurn,n_word(s,"abstractions"),n_turn("abstractions","",""),
+   bool_ind(lam(_) => EnglishTurn,n_word(s,"quit"),n_turn("exit","",""),
+   bool_ind(lam(_) => EnglishTurn,n_word(s,"exit"),n_turn("exit","",""),n_plain_turn(s))))))))
+
+# English syntax and subject indexing fold ASCII letters. UTF-8 octets
+# outside that range pass through byte for byte.
+def n_key : Pi(_ : Str) => Str = lam(s) =>
+  (let result = iter_fuel(Sig(_ : Int64) => Bytes,str_len_i64(s),dpair(0,bytes_empty),lam(p) =>
+     sum_ind(lam(_) => Sum(Sig(_ : Int64) => Bytes,Sig(_ : Int64) => Bytes),
+       byte_from_i64_checked(n_ascii_fold(n_octet(s,fst(p)))),lam(b) =>
+         inl(dpair(n_offset(fst(p),1),bytes_concat(snd(p),bytes_singleton(b)))),lam(_) => inr(p))) in
+   sum_ind(lam(_) => Str,str_from_utf8_checked(snd(result)),lam(key) => key,lam(_) => s))

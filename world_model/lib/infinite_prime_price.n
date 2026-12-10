@@ -1,6 +1,6 @@
 # 4-Way Infinite Prime-Price Conjecture Workbench
 #
-# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Anchored strictly to `verified_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
 # Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
 # ZERO free-parameter smuggling, ZERO numerology, and strictly 4D `HQ` / `PureHQ`
 # continuous coordinates.
@@ -31,7 +31,7 @@
 #   4. Neon-marked uninhabited 4-way strongest conjecture frontier record
 #      (`Infinite_Prime_Price_Frontiers`), guarded by `probe_paradox` and Stage 12 `probe_lob`.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space Infinite_Prime_Price_HQ(stage 10) {
   reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos

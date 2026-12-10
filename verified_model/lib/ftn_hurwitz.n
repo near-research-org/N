@@ -1,0 +1,65 @@
+use "verified_model/FTN.n"
+use "verified_model/lib/ftn_decisions.n"
+stage 12
+
+record FTNFactorInput : U(0) {
+  value : FTNHurwitz,
+  claimedNorm : Nat
+}
+
+# Recompute the exact rational norm and decide primality of the claimed
+# integer. The successful branch packages both proofs with the Hurwitz value.
+def ftn_verify_prime_norm : Pi(v : FTNVerifierImplementation) => Pi(h : FTNHurwitz) => Pi(p : Nat) =>
+  Sum(FTNHurwitzPrimeFor(v, h), Unit) =
+  lam(v) => lam(h) => lam(p) => (let matches = ftn_qequal(v.normSq(ftn_hurwitz_value(h)), ftn_whole(p, zero)) in
+    sum_ind(lam(_) => Sum(FTNHurwitzPrimeFor(v, h), Unit), ftn_decide_true(matches),
+      lam(normProof) => sum_ind(lam(_) => Sum(FTNHurwitzPrimeFor(v, h), Unit), ftn_prime_decision(p),
+        lam(primeProof) => inl(dpair(p, dpair(primeProof, normProof))), lam(_) => inr(tt)),
+      lam(_) => inr(tt)))
+
+# Compute from the submitted values so that numeric multiplication never
+# has to evaluate primality proofs to recover a quaternion coordinate.
+def ftn_input_product : Pi(v : FTNVerifierImplementation) => Pi(word : List(FTNFactorInput)) => FTNHamilton =
+  lam(v) => list_rec(FTNFactorInput, FTNHamilton, ftn_hq_one, lam(input) => lam(_) => lam(rest) =>
+    v.product(ftn_hurwitz_value(input.value), rest))
+
+def FTNWordCertificate : Pi(v : FTNVerifierImplementation) => Pi(word : List(FTNFactorInput)) => U(0) =
+  lam(v) => lam(word) => Sig(factors : List(FTNPrimeFactorFor(v))) =>
+    Eq(FTNHamilton, ftn_input_product(v, word), ftn_factor_product(v, factors))
+
+def ftn_verify_factor_word : Pi(v : FTNVerifierImplementation) => Pi(word : List(FTNFactorInput)) =>
+  Sum(FTNWordCertificate(v, word), Unit) =
+  lam(v) => lam(word) =>
+    (let resultType : Pi(w : List(FTNFactorInput)) => U(0) =
+       lam(w) => Sum(FTNWordCertificate(v, w), Unit) in
+     list_proof(FTNFactorInput, resultType, lam(_) => inl(dpair(nil(FTNPrimeFactorFor(v)), refl)),
+       lam(k) => lam(items) => lam(previous) =>
+         (let head = fst(items) in (let tail : List(FTNFactorInput) = dpair(k, snd(items)) in
+          (let result = resultType(dpair(succ(k), items)) in
+           sum_ind(lam(_) => result, ftn_verify_prime_norm(v, head.value, head.claimedNorm),
+             lam(prime) => sum_ind(lam(_) => result, previous, lam(cert) =>
+               inl(dpair(cons(FTNPrimeFactorFor(v), dpair(head.value, prime), fst(cert)),
+                 eq_cong(FTNHamilton, FTNHamilton, lam(r) => v.product(ftn_hurwitz_value(head.value), r),
+                         ftn_input_product(v, tail), ftn_factor_product(v, fst(cert)), snd(cert)))),
+               lam(_) => inr(tt)), lam(_) => inr(tt))))),
+       fst(word), snd(word)))
+
+def ftn_verify_factorization : Pi(v : FTNVerifierImplementation) => Pi(q : FTNHurwitz) =>
+  Pi(unitFactor : FTNHurwitz) => Pi(word : List(FTNFactorInput)) =>
+  Sum(FTNFactorizationFor(v, q), Unit) =
+  lam(v) => lam(q) => lam(unitFactor) => lam(word) =>
+    (let resultType = Sum(FTNFactorizationFor(v, q), Unit) in
+     (let unitValue = ftn_hurwitz_value(unitFactor) in
+      (let matches : Pi(r : FTNHamilton) => U(0) = lam(r) =>
+         Eq(Bool, ftn_hq_equal(v.product(unitValue, r), ftn_hurwitz_value(q)), btrue) in
+       (let raw = ftn_input_product(v, word) in
+        sum_ind(lam(_) => resultType, ftn_decide_true(ftn_qequal(v.normSq(unitValue), ftn_whole(one_nat, zero))),
+          lam(unitProof) => sum_ind(lam(_) => resultType,
+            ftn_decide_true(ftn_hq_equal(v.product(unitValue, raw), ftn_hurwitz_value(q))),
+            lam(productProof) => sum_ind(lam(_) => resultType, ftn_verify_factor_word(v, word),
+              lam(cert) => inl(dpair(unitFactor, dpair(fst(cert), dpair(unitProof,
+                eq_ind(FTNHamilton, raw, lam(r) => lam(_) => matches(r), productProof,
+                       ftn_factor_product(v, fst(cert)), snd(cert)))))),
+              lam(_) => inr(tt)),
+            lam(_) => inr(tt)),
+          lam(_) => inr(tt))))))

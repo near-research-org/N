@@ -5,7 +5,7 @@
 # ============================================================================
 # This module contains ONLY external replicated sky/cosmological `[lo, hi]`
 # target bands (COBE/FIRAS, Planck 2018, BICEP/Keck, BBN, DESI) used under
-# Law 2 of `world_model/ToE.n` to grade predictions honestly into:
+# Law 2 of `verified_model/ToE.n` to grade predictions honestly into:
 #   - `CertifiedPass` (exact cleared rational verification inside `[lo, hi]`)
 #   - Chu `-` `ChuFalsified` (`CAD SADDLE FOUND` proving outside `[lo, hi]`)
 #
@@ -48,7 +48,7 @@
 #        >= 0 (strictly >= 1/4 for inhomogeneous patches + CAD saddle proving
 #        clumping cannot slow recombination).
 #
-# Stage 12 (ObsCmbBigBang_Audit) reflects `world_model/ToE.n` Law 2 & Law 5
+# Stage 12 (ObsCmbBigBang_Audit) reflects `verified_model/ToE.n` Law 2 & Law 5
 # (`observation_band_not_derived_constant`), packages exact `ObservationBand`
 # audit verdicts (`CertifiedPass` vs `ChuFalsified`), declares the 4 open
 # cosmological observation targets (`OpenObs_CMBAmplitude_As`,
@@ -56,7 +56,7 @@
 # `OpenObs_HubbleAndDESI`) as uninhabited obligations waiting for derivation,
 # and enforces paradox and Stage 12 Lob kernel guards.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space ObsCmbBigBang_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

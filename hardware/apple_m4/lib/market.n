@@ -1,0 +1,39 @@
+use "compiler/CAP.n"
+
+stage 14
+
+def pred : Pi(_ : Nat) => Nat = pred_nat
+def nat_eq_dec : Pi(a : Nat) => Pi(b : Nat) => Dec(E(a, b)) = nat_dec
+
+theorem lt_step : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : NatLt(a, b)) => NatLe(a, b) =
+  lam(a) => nat_ind(lam(x) => Pi(y : Nat) => Pi(_ : NatLt(x, y)) => NatLe(x, y),
+    a, lam(_) => lam(_) => refl, lam(x) => lam(ih) => lam(y) =>
+    nat_ind(lam(z) => Pi(_ : NatLt(succ(x), z)) => NatLe(succ(x), z),
+      y, lam(h) => empty_elim(bfalse_ne_btrue(h)), lam(z) => lam(_) => ih(z)))
+
+theorem no_lt_zero : Pi(a : Nat) => Pi(_ : NatLt(a, zero)) => Empty =
+  lam(a) => nat_ind(lam(x) => Pi(_ : NatLt(x, zero)) => Empty, a,
+    bfalse_ne_btrue, lam(_) => lam(_) => bfalse_ne_btrue)
+
+theorem lt_of_lt_of_le : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) =>
+  Pi(_ : NatLt(a, b)) => Pi(_ : NatLe(b, c)) => NatLt(a, c) =
+  lam(a) => nat_ind(lam(x) => Pi(y : Nat) => Pi(z : Nat) =>
+    Pi(_ : NatLt(x, y)) => Pi(_ : NatLe(y, z)) => NatLt(x, z), a,
+    lam(y) => nat_ind(lam(b) => Pi(z : Nat) => Pi(_ : NatLt(zero, b)) => Pi(_ : NatLe(b, z)) => NatLt(zero, z),
+      y, lam(_) => lam(h) => lam(_) => empty_elim(no_lt_zero(zero, h)),
+      lam(b) => lam(_) => lam(z) => lam(_) => nat_ind(lam(c) => Pi(_ : NatLe(succ(b), c)) => NatLt(zero, c),
+        z, lam(h) => empty_elim(no_lt_zero(b, h)), lam(_) => lam(_) => lam(_) => refl)),
+    lam(x) => lam(ih) => lam(y) => nat_ind(lam(b) => Pi(z : Nat) =>
+      Pi(_ : NatLt(succ(x), b)) => Pi(_ : NatLe(b, z)) => NatLt(succ(x), z),
+      y, lam(_) => lam(h) => lam(_) => empty_elim(no_lt_zero(succ(x), h)),
+      lam(b) => lam(_) => lam(z) => nat_ind(lam(c) => Pi(_ : NatLt(x, b)) => Pi(_ : NatLe(succ(b), c)) => NatLt(succ(x), c),
+        z, lam(_) => lam(h) => empty_elim(no_lt_zero(b, h)), lam(c) => lam(_) => ih(b, c))))
+
+theorem le_trans : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) =>
+  Pi(_ : NatLe(a, b)) => Pi(_ : NatLe(b, c)) => NatLe(a, c) =
+  lam(a) => lam(b) => lam(c) => lt_of_lt_of_le(a, succ(b), succ(c))
+
+# A counter quote prices queued work plus the elapsed ticks in one epoch.
+def quoted_ticks : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Nat) => Nat =
+  lam(queue) => lam(first) => lam(last) =>
+    add(queue, nat_ind(lam(_) => Nat, first, last, lam(_) => lam(delta) => pred(delta)))

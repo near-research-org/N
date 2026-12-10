@@ -1,6 +1,6 @@
 # Chu-Quaternionic 4-Level Closure, Prime-Birth & Minimax 1/N Theorem
 #
-# Anchored strictly to `world_model/ToE.n` (Law 2 & Law 5, Stage 11 -> Stage 12)
+# Anchored strictly to `verified_model/ToE.n` (Law 2 & Law 5, Stage 11 -> Stage 12)
 # and `verified_model/FTN.n`, with ZERO axioms, ZERO free-parameter smuggling,
 # strictly 4D `HQ` / `PureHQ` coordinates, and honest separation between proved
 # discrete/algebraic structure, bare/1-loop diagnostic benchmarks, and open
@@ -37,7 +37,7 @@
 #     unconditional `chu_hierarchy_closure_theorem`, unstubbed uninhabited
 #     `ChuHierarchy_Open_Frontiers`, and paradox / Girard / Stage-12 Lob guards.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space ChuHierarchy_Closure_HQ(stage 9) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos

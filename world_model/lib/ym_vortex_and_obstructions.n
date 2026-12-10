@@ -1,6 +1,6 @@
 # 4D Yang-Mills Vortex Geometry & Honest Obstruction Atlas (18ac–18ak)
 #
-# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Anchored strictly to `verified_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
 # Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
 # ZERO free-parameter smuggling, ZERO numerology, and strictly 4D `HQ` / `PureHQ`
 # continuous coordinates.
@@ -48,11 +48,11 @@
 #        stiffness `J_ws == beta`, and single-site BE failure (`probe_saddle`).
 #
 # Stage 12 Synthesis (`YM_Vortex_And_Obstructions_From_FTN`):
-#   - Zero-axiom MLTT bundle anchored to `FTN.n` & `world_model/ToE.n` Law 5,
+#   - Zero-axiom MLTT bundle anchored to `FTN.n` & `verified_model/ToE.n` Law 5,
 #     explicitly uninhabited open obstruction frontier record, and negative
 #     paradox / Girard / Stage 12 Lob guards.
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space YM_Vortex_Z2_Hurwitz_HQ(stage 10) {
   reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos

@@ -1,6 +1,6 @@
 # Zero-Axiom Reduction of m_e / m_p onto the 4D Yang-Mills Mass Gap + UV ~3.8e17 GeV Boundary
 #
-# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Anchored strictly to `verified_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
 # Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
 # ZERO free-parameter smuggling, ZERO numerology, and strictly 4D `HQ` coordinates.
 #
@@ -31,7 +31,7 @@
 #       Girard, and Stage-12 Lob kernel guards.
 
 
-use "world_model/ToE.n"
+use "world_model/lib/physical_claims.n"
 
 space YM_ElectronProton_UV_Closure_HQ(stage 10) {
   reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
