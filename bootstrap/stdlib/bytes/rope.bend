@@ -1,6 +1,9 @@
-# Balanced binary byte-rope data structure for O(log N) slice/concat and tree construction.
+# Balanced binary byte-rope data structure for O(log N) slice/concat, bridged to packed Bytes.
 import Base
 import ../core/control.bend as Ctrl
+import ../collections/list.bend as Lst
+import ../math/int.bend as Int
+import ./bytes.bend as Bytes
 
 type ByteRope is Data:
   BR0{}
@@ -90,15 +93,40 @@ def br_tree_reduce(fuel: Nat, xs: List<&2, ByteRope>) -> ByteRope:
     case 1n+p Con{a, Con{b, rest}}:
       br_tree_reduce(p, br_pair_pass(Con{a, Con{b, rest}}))
 
+def br_leaf_u8(b: U32) -> ByteRope:
+  BR1{Int.U8.to_u32(Int.U8.from_u32(b))}
+
 def br_leaves(bs: List<&2, U32>) -> List<&2, ByteRope>:
-  match bs:
-    case Nil{}:
-      Nil{}
-    case Con{b, rest}:
-      Con{BR1{(b .&. 255 : U32)}, br_leaves(rest)}
+  Lst.list_map(~U32, ~ByteRope, ~br_leaf_u8, bs)
 
 def br_from_list(bs: List<&2, U32>) -> ByteRope:
   br_tree_reduce(32n, br_leaves(bs))
 
 def br_zeros(+n: U32) -> ByteRope:
   br_from_list(br_zeros_list(U32.to_nat(n), Nil{}))
+
+def br_from_bytes(b: Bytes.Bytes) -> ByteRope:
+  br_from_list(Bytes.to_list(b))
+
+def br_to_bytes(r: ByteRope) -> Bytes.Bytes:
+  Bytes.from_list(br_to_list(r, Nil{}))
+
+def br_from_string(+s: String) -> ByteRope:
+  br_from_bytes(Bytes.from_string(s))
+
+def br_to_string(r: ByteRope) -> String:
+  Bytes.to_string(br_to_bytes(r))
+
+def br_from_utf8(s: String) -> ByteRope:
+  br_from_bytes(Bytes.from_utf8(s))
+
+def br_to_utf8(r: ByteRope) -> String:
+  Bytes.to_utf8(br_to_bytes(r))
+
+def br_to_hex(r: ByteRope) -> String:
+  Bytes.to_hex(br_to_bytes(r))
+
+def br_eq(+a: ByteRope, +b: ByteRope) -> Bool:
+  Ctrl.when(Bool, U32.is_eq(br_len(a), br_len(b)),
+    u => Bytes.is_eq(br_to_bytes(a), br_to_bytes(b)),
+    u => False{})

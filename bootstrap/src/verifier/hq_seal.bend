@@ -1,138 +1,25 @@
 # Layer 3 exact rational 4D quaternion (`HQ`) multivariate polynomial & SOS seal verifier.
 import Base
 import ../../stdlib/math/bigint.bend as Big
+import ../../stdlib/math/big_ops.bend as Bops
 import ../../stdlib/math/rational.bend as Rat
 import ../../stdlib/core/control.bend as Ctrl
 import ../../stdlib/core/option.bend as Opt
+import ../../stdlib/core/result.bend as Res
 import ../../stdlib/collections/list.bend as Lst
 import ../../stdlib/collections/assoc.bend as Assoc
+import ../../stdlib/text/ident.bend as Ident
 import ../../stdlib/algebra/poly.bend as Poly
 import ../../stdlib/algebra/hq.bend as Hq
 import ../parser/ast.bend as Ast
-
-type IdealRule is Data:
-  IdealRule{vname: String, exp: U32, repl: List<&2, Poly.Term>}
+import ../parser/syntax.bend as Syn
 
 type AlgDef is Data:
   ADVal{hq: Hq.HQPoly}
   ADMacro{params: List<&2, String>, body: Ast.Expr}
 
 type AlgEnv is Data:
-  AlgEnv{binds: List<&2, Sigma<&2, &2, String, _ => AlgDef>>, rules: List<&2, IdealRule>}
-
-# Ideal reduction (`v^e -> repl`) for constrained variables and `where_*` equations.
-def mono_split_var.tail(
-  head: Poly.VarPow, sub: Maybe<&2, Sigma<&2, &2, Nat, _ => List<&2, Poly.VarPow>>>
-) -> Maybe<&2, Sigma<&2, &2, Nat, _ => List<&2, Poly.VarPow>>>:
-  match sub:
-    case None{}:
-      None{}
-    case Some{(q, rvs)}:
-      Some{(q, Con{head, rvs})}
-
-def mono_split_var(
-  vs: List<&2, Poly.VarPow>, +vname: String, +r_exp: U32
-) -> Maybe<&2, Sigma<&2, &2, Nat, _ => List<&2, Poly.VarPow>>>:
-  match vs:
-    case Nil{}:
-      None{}
-    case Con{Poly.VarPow{+n, +e}, +rest}:
-      Ctrl.when(Maybe<&2, Sigma<&2, &2, Nat, _ => List<&2, Poly.VarPow>>>,
-        String.eq(n, vname) && U32.is_ge(e, r_exp),
-        u => (
-          +q = (e / r_exp : U32)
-          +rem = (e % r_exp : U32)
-          rem_vs = Bool.pick(List<&2, Poly.VarPow>, U32.is_eq(rem, 0), rest, Con{Poly.VarPow{n, rem}, rest})
-          Some{(U32.to_nat(q), rem_vs)}),
-        u => mono_split_var.tail(Poly.VarPow{n, e}, mono_split_var(rest, vname, r_exp)))
-
-def apply_rule_term.hit(
-  hit: Maybe<&2, Sigma<&2, &2, Nat, _ => List<&2, Poly.VarPow>>>, orig_vs: List<&2, Poly.VarPow>, c: Rat.Rational, +repl: List<&2, Poly.Term>
-) -> List<&2, Poly.Term>:
-  match hit:
-    case None{}:
-      [Poly.Term{orig_vs, c}]
-    case Some{(q, rem_vs)}:
-      Poly.poly_mul([Poly.Term{rem_vs, c}], Poly.poly_pow(q, repl))
-
-def apply_rule_poly(p: List<&2, Poly.Term>, rule: IdealRule) -> List<&2, Poly.Term>:
-  match p rule:
-    case Nil{} _:
-      Nil{}
-    case Con{Poly.Term{+vs, c}, rest} IdealRule{+vn, +rexp, +repl}:
-      first = apply_rule_term.hit(mono_split_var(vs, vn, rexp), vs, c, repl)
-      Poly.poly_add(first, apply_rule_poly(rest, IdealRule{vn, rexp, repl}))
-
-def reduce_poly_once(rules: List<&2, IdealRule>, p: List<&2, Poly.Term>) -> List<&2, Poly.Term>:
-  match rules:
-    case Nil{}:
-      p
-    case Con{r, rest}:
-      reduce_poly_once(rest, apply_rule_poly(p, r))
-
-def reduce_poly(passes: Nat, p: List<&2, Poly.Term>, +rules: List<&2, IdealRule>) -> List<&2, Poly.Term>:
-  match passes:
-    case 0n:
-      p
-    case 1n+k:
-      reduce_poly(k, reduce_poly_once(rules, p), rules)
-
-def reduce_hq(q: Hq.HQPoly, +rules: List<&2, IdealRule>) -> Hq.HQPoly:
-  Hq.HQPoly{w, x, y, z} = q
-  Hq.HQPoly{reduce_poly(4n, w, rules), reduce_poly(4n, x, rules), reduce_poly(4n, y, rules), reduce_poly(4n, z, rules)}
-
-def find_last_univar(ts: List<&2, Poly.Term>, cur: Maybe<&2, Poly.Term>) -> Maybe<&2, Poly.Term>:
-  match ts:
-    case Nil{}:
-      cur
-    case Con{Poly.Term{Con{vp, Nil{}}, c}, rest}:
-      find_last_univar(rest, Some{Poly.Term{[vp], c}})
-    case Con{_, rest}:
-      find_last_univar(rest, cur)
-
-def extract_rule.scale(minv: Maybe<&2, Rat.Rational>, vn: String, ve: U32, diff: List<&2, Poly.Term>) -> Maybe<&2, IdealRule>:
-  match minv:
-    case None{}:
-      None{}
-    case Some{neg_inv}:
-      Some{IdealRule{vn, ve, Poly.poly_scale(neg_inv, diff)}}
-
-def extract_rule.hit(mt: Maybe<&2, Poly.Term>, p: List<&2, Poly.Term>) -> Maybe<&2, IdealRule>:
-  match mt:
-    case None{}:
-      None{}
-    case Some{Poly.Term{Con{Poly.VarPow{+vn, +ve}, Nil{}}, +c}}:
-      rest_poly = Poly.poly_sub(p, [Poly.Term{[Poly.VarPow{vn, ve}], c}])
-      extract_rule.scale(Rat.Rational.div(Rat.Rational.neg(Poly.rat_one()), c), vn, ve, rest_poly)
-    case _:
-      None{}
-
-def extract_rule_from_zero_poly(+p: List<&2, Poly.Term>) -> Maybe<&2, IdealRule>:
-  extract_rule.hit(find_last_univar(p, None{}), p)
-
-def vars_all_even(vs: List<&2, Poly.VarPow>) -> Bool:
-  match vs:
-    case Nil{}:
-      True{}
-    case Con{Poly.VarPow{_, e}, rest}:
-      U32.is_eq((e .&. 1 : U32), 0) && vars_all_even(rest)
-
-def poly_is_sos(p: List<&2, Poly.Term>) -> Bool:
-  match p:
-    case Nil{}:
-      True{}
-    case Con{Poly.Term{vs, c}, rest}:
-      Poly.rat_is_pos(c) && vars_all_even(vs) && poly_is_sos(rest)
-
-def parse_uint_str(+s: String) -> Maybe<&2, Big.BigInt>:
-  Ctrl.when(Maybe<&2, Big.BigInt>, String.starts_with(s, "-"), u => None{}, u => Big.BigInt.read(s))
-
-def big_to_nat_small(x: Big.BigInt) -> Nat:
-  match x:
-    case Big.BigInt{False{}, Con{d0, Nil{}}}:
-      U32.to_nat(d0)
-    case _:
-      0n
+  AlgEnv{binds: List<&2, Sigma<&2, &2, String, _ => AlgDef>>, rules: List<&2, Poly.IdealRule>}
 
 def peel_macro_params(
   e: Ast.Expr, +bs: List<&2, Sigma<&2, &2, String, _ => AlgDef>>, +acc_rev: List<&2, String>
@@ -144,24 +31,13 @@ def peel_macro_params(
         String.eq(p, "‖") || String.eq(p, "ℜ") || String.eq(p, "ℑ₁") || String.eq(p, "ℑ₂") ||
         String.eq(p, "ℑ₃") || String.eq(p, "Δ") || String.eq(p, "ℋ") || String.eq(p, "=") ||
         String.eq(p, "≥") || String.eq(p, "✓") || String.eq(p, "✗") ||
-        Opt.opt_is_some(Big.BigInt, parse_uint_str(p)) ||
-        Opt.opt_is_some(AlgDef, Assoc.assoc_lookup(AlgDef, bs, p))
+        Opt.opt_is_some(Big.BigInt, Ident.parse_nat_lit(p)) ||
+        Assoc.assoc_has(AlgDef, bs, p)
       Ctrl.when(Sigma<&2, &2, List<&2, String>, _ => Ast.Expr>, is_op,
         u => (List.reverse(&2, String, acc_rev), Ast.Seq{Ast.Atom{p}, body}),
         u => peel_macro_params(body, bs, Con{p, acc_rev}))
     case other:
       (List.reverse(&2, String, acc_rev), other)
-
-def unpack_n_par(rem_splits: Nat, e: Ast.Expr) -> List<&2, Ast.Expr>:
-  match rem_splits:
-    case 0n:
-      [e]
-    case 1n+p:
-      match e:
-        case Ast.Par{a, b}:
-          Con{a, unpack_n_par(p, b)}
-        case other:
-          [other]
 
 def bind_alg_vals(
   ps: List<&2, String>, vs: List<&2, Hq.HQPoly>,
@@ -190,17 +66,13 @@ def is_hq_sort_name(+s: String) -> Bool:
   String.eq(s, "ℋ") || String.eq(s, "ℍ") || String.eq(s, "PureHQ") ||
   String.eq(s, "ℂ") || String.eq(s, "ℝ") || String.eq(s, "ℝ≥0")
 
-def hq_atom_lit(+s: String, mn: Maybe<&2, Big.BigInt>) -> Maybe<&2, Hq.HQPoly>:
-  match mn:
-    case Some{n}:
-      Some{Hq.hq_const(Rat.Rational.from_bigint(n))}
-    case None{}:
-      Bool.pick(Maybe<&2, Hq.HQPoly>, String.eq(s, "i"), Some{Hq.HQPoly{Nil{}, Poly.poly_const(Poly.rat_one()), Nil{}, Nil{}}},
-      Bool.pick(Maybe<&2, Hq.HQPoly>, String.eq(s, "j"), Some{Hq.HQPoly{Nil{}, Nil{}, Poly.poly_const(Poly.rat_one()), Nil{}}},
-      Bool.pick(Maybe<&2, Hq.HQPoly>, String.eq(s, "k"), Some{Hq.HQPoly{Nil{}, Nil{}, Nil{}, Poly.poly_const(Poly.rat_one())}},
-      Bool.pick(Maybe<&2, Hq.HQPoly>, String.eq(s, "ω"),
-        Some{Hq.HQPoly{Poly.poly_const(Poly.rat_half()), Poly.poly_const(Poly.rat_half()), Poly.poly_const(Poly.rat_half()), Poly.poly_const(Poly.rat_half())}},
-        None{}))))
+def hq_atom_lit(+s: String) -> Maybe<&2, Hq.HQPoly>:
+  Opt.opt_or_else(Hq.HQPoly,
+    Opt.opt_map(Big.BigInt, Hq.HQPoly, Ident.parse_nat_lit(s), n => Hq.hq_const(Rat.Rational.from_bigint(n))),
+    u => Bool.pick(Maybe<&2, Hq.HQPoly>, String.eq(s, "i"), Some{Hq.hq_i()},
+      Bool.pick(Maybe<&2, Hq.HQPoly>, String.eq(s, "j"), Some{Hq.hq_j()},
+      Bool.pick(Maybe<&2, Hq.HQPoly>, String.eq(s, "k"), Some{Hq.hq_k()},
+      Bool.pick(Maybe<&2, Hq.HQPoly>, String.eq(s, "ω"), Some{Hq.hq_omega()}, None{})))))
 
 type HQFocus is Data:
   HFExpr{e: Ast.Expr, bs: List<&2, Sigma<&2, &2, String, _ => AlgDef>>}
@@ -225,17 +97,12 @@ def hq_res_to_focus(r: Result<&2, &2, String, Hq.HQPoly>) -> HQFocus:
     case Fail{e}:
       HFErr{e}
 
-def hq_eval.pow_num(qa: Hq.HQPoly, mn: Maybe<&2, Big.BigInt>) -> Result<&2, &2, String, Hq.HQPoly>:
-  match mn:
-    case None{}:
-      Fail{"invalid exponent in algebraic seal"}
-    case Some{n}:
-      Done{Hq.hq_pow(big_to_nat_small(n), qa)}
-
 def hq_eval.pow(qa: Hq.HQPoly, exp_e: Ast.Expr) -> Result<&2, &2, String, Hq.HQPoly>:
   match exp_e:
     case Ast.Atom{s}:
-      hq_eval.pow_num(qa, parse_uint_str(s))
+      Res.res_map(String, Big.BigInt, Hq.HQPoly,
+        Res.res_from_opt(String, Big.BigInt, Ident.parse_nat_lit(s), "invalid exponent in algebraic seal"),
+        n => Hq.hq_pow(Bops.big_to_nat_small(n), qa))
     case _:
       Fail{"non-literal exponent in algebraic seal"}
 
@@ -260,18 +127,14 @@ def hq_apply_op2(+op: String, +qa: Hq.HQPoly, +qb: Hq.HQPoly, +eb: Ast.Expr) -> 
 def hq_finish_quad(+shift_half: Bool, qs: List<&2, Hq.HQPoly>) -> HQFocus:
   match qs:
     case Con{qw, Con{qx, Con{qy, Con{qz, Nil{}}}}}:
-      +base = {Hq.HQPoly{Hq.hq_w(qw), Hq.hq_w(qx), Hq.hq_w(qy), Hq.hq_w(qz)} : Hq.HQPoly}
-      omega = {Hq.HQPoly{Poly.poly_const(Poly.rat_half()), Poly.poly_const(Poly.rat_half()), Poly.poly_const(Poly.rat_half()), Poly.poly_const(Poly.rat_half())} : Hq.HQPoly}
-      HFVal{Bool.pick(Hq.HQPoly, shift_half, Hq.hq_add(base, omega), base)}
+      HFVal{Hq.hq_hurwitz_quad(shift_half, qw, qx, qy, qz)}
     case _:
       HFErr{"malformed 4D tuple in algebraic seal"}
 
 def hq_finish_delta(qs_list: List<&2, Hq.HQPoly>) -> HQFocus:
   match qs_list:
-    case Con{+qs, Con{+qk, Con{qv, Nil{}}}}:
-      +kc = Hq.hq_conj(qk)
-      erased = Hq.hq_sub(qs, Hq.hq_mul(Hq.hq_mul(qs, qk), kc))
-      HFVal{Hq.hq_add(erased, Hq.hq_mul(qv, kc))}
+    case Con{qs, Con{qk, Con{qv, Nil{}}}}:
+      HFVal{Hq.hq_delta_proj(qs, qk, qv)}
     case _:
       HFErr{"malformed Δ arguments in algebraic seal"}
 
@@ -317,7 +180,7 @@ def hq_step_head_macro(
   match mad:
     case Some{ADMacro{+ps, body}}:
       splits = Nat.sub(List.length(&2, String, ps), 1n)
-      hq_start_call(ps, body, unpack_n_par(splits, arg), bs, bs, ks)
+      hq_start_call(ps, body, Syn.unpack_n_args(splits, arg), bs, bs, ks)
     case _:
       (HFErr{"unknown algebraic operator or macro " ++ hd}, ks)
 
@@ -329,7 +192,7 @@ def hq_step_inline_lam(
     case (Con{p0, pt}, body):
       +ps = {Con{p0, pt} : List<&2, String>}
       splits = Nat.sub(List.length(&2, String, ps), 1n)
-      hq_start_call(ps, body, unpack_n_par(splits, arg), bs, bs, ks)
+      hq_start_call(ps, body, Syn.unpack_n_args(splits, arg), bs, bs, ks)
     case (Nil{}, _):
       (HFErr{"unsupported compound application in algebraic seal"}, ks)
 
@@ -365,7 +228,7 @@ def hq_step_expr(
 ) -> Sigma<&2, &2, HQFocus, _ => List<&2, HQKont>>:
   match e:
     case Ast.Atom{+s}:
-      (hq_eval.atom_hit(hq_atom_lit(s, parse_uint_str(s)), Assoc.assoc_lookup(AlgDef, bs, s), s), ks)
+      (hq_eval.atom_hit(hq_atom_lit(s), Assoc.assoc_lookup(AlgDef, bs, s), s), ks)
     case Ast.Par{Ast.Atom{+flag}, Ast.Par{+ew, Ast.Par{+ex, Ast.Par{+ey, +ez}}}}:
       Ctrl.when(Sigma<&2, &2, HQFocus, _ => List<&2, HQKont>>,
         String.eq(flag, "✓") || String.eq(flag, "✗"),
@@ -439,7 +302,6 @@ def hq_eval(
 ) -> Result<&2, &2, String, Hq.HQPoly>:
   hq_cek(16384n, HQState{HFExpr{e, bs}, Nil{}})
 
-# Extract seal item names from `▸ (⊗ item1 (⊗ item2 ...))`
 def seal_item_names(e: Ast.Expr) -> List<&2, String>:
   match e:
     case Ast.Atom{s}:
@@ -458,19 +320,18 @@ def decl_is_hq_var(body: Ast.Expr) -> Bool:
     case _:
       False{}
 
-def find_decl_body(ds: List<&2, Ast.Decl>, +nm: String) -> Maybe<&2, Ast.Expr>:
-  match ds:
-    case Nil{}:
-      None{}
-    case Con{Ast.Decl{_, +dname, +dbody}, rest}:
-      Ctrl.when(Maybe<&2, Ast.Expr>, String.eq(dname, nm), u => Some{dbody}, u => find_decl_body(rest, nm))
+def decl_body_if_named(+nm: String, d: Ast.Decl) -> Maybe<&2, Ast.Expr>:
+  Ast.Decl{_, dname, dbody} = d
+  Bool.pick(Maybe<&2, Ast.Expr>, String.eq(dname, nm), Some{dbody}, None{})
 
-def any_item_is_hq_var(items: List<&2, String>, +ds: List<&2, Ast.Decl>) -> Bool:
-  match items:
-    case Nil{}:
-      False{}
-    case Con{nm, rest}:
-      Ctrl.when(Bool, Opt.opt_any(Ast.Expr, find_decl_body(ds, nm), b => decl_is_hq_var(b)), u => True{}, u => any_item_is_hq_var(rest, ds))
+def find_decl_body(ds: List<&2, Ast.Decl>, nm: String) -> Maybe<&2, Ast.Expr>:
+  Lst.list_find_map_with(~String, ~Ast.Decl, ~Ast.Expr, ~(k => d => decl_body_if_named(k, d)), nm, ds)
+
+def item_is_hq_var(+ds: List<&2, Ast.Decl>, nm: String) -> Bool:
+  Opt.opt_any(Ast.Expr, find_decl_body(ds, nm), b => decl_is_hq_var(b))
+
+def any_item_is_hq_var(items: List<&2, String>, ds: List<&2, Ast.Decl>) -> Bool:
+  Lst.list_any_with(~List<&2, Ast.Decl>, ~String, ~(dlist => nm => item_is_hq_var(dlist, nm)), ds, items)
 
 def collect_alg_seal_items(ds: List<&2, Ast.Decl>, +all_ds: List<&2, Ast.Decl>) -> List<&2, String>:
   match ds:
@@ -484,13 +345,6 @@ def collect_alg_seal_items(ds: List<&2, Ast.Decl>, +all_ds: List<&2, Ast.Decl>) 
         u => more)
     case Con{_, rest}:
       collect_alg_seal_items(rest, all_ds)
-
-def add_rule_opt(mr: Maybe<&2, IdealRule>, rules: List<&2, IdealRule>) -> List<&2, IdealRule>:
-  match mr:
-    case None{}:
-      rules
-    case Some{r}:
-      Con{r, rules}
 
 def check_eq_claim.eval(
   +rel: String, +ln: U32, +nm: String, +is_where: Bool, +negated: Bool,
@@ -506,9 +360,9 @@ def check_eq_claim.eval(
       AlgEnv{+bs, +rules} = env
       +raw_diff = Hq.hq_sub(qa, qb)
       Bool.pick(Result<&2, &2, String, AlgEnv>, is_where,
-        Done{AlgEnv{bs, add_rule_opt(extract_rule_from_zero_poly(Hq.hq_w(raw_diff)), rules)}},
+        Done{AlgEnv{bs, Lst.list_push_opt(Poly.IdealRule, Poly.extract_rule_from_zero_poly(Hq.hq_w(raw_diff)), rules)}},
         (
-          +red = reduce_hq(raw_diff, rules)
+          +red = Hq.hq_reduce(4n, raw_diff, rules)
           +iz = Hq.hq_is_zero(red)
           Bool.pick(Result<&2, &2, String, AlgEnv>, negated,
             Bool.pick(Result<&2, &2, String, AlgEnv>, Bool.not(iz),
@@ -531,8 +385,8 @@ def check_ge_claim.eval(
     case Done{qa} Done{qb}:
       AlgEnv{bs, +rules} = env
       +raw_diff = Hq.hq_sub(qa, qb)
-      +red_diff = reduce_hq(raw_diff, rules)
-      ok = Hq.hq_is_real(red_diff) && (poly_is_sos(Hq.hq_w(raw_diff)) || poly_is_sos(Hq.hq_w(red_diff)))
+      +red_diff = Hq.hq_reduce(4n, raw_diff, rules)
+      ok = Hq.hq_is_real(red_diff) && (Poly.poly_is_sos(Hq.hq_w(raw_diff)) || Poly.poly_is_sos(Hq.hq_w(red_diff)))
       Bool.pick(Result<&2, &2, String, AlgEnv>, ok,
         Done{AlgEnv{bs, rules}},
         Fail{rel ++ ":" ++ U32.show(ln) ++ ": SOS positivity check `" ++ nm ++ "` failed (not a non-negative sum of squares!)"})
@@ -541,12 +395,10 @@ def step_alg_let.eval(
   +rel: String, +ln: U32, +nm: String,
   rq: Result<&2, &2, String, Hq.HQPoly>, env: AlgEnv
 ) -> Result<&2, &2, String, AlgEnv>:
-  match rq:
-    case Fail{e}:
-      Fail{rel ++ ":" ++ U32.show(ln) ++ " (`" ++ nm ++ "`): " ++ e}
-    case Done{q}:
-      AlgEnv{bs, rules} = env
-      Done{AlgEnv{Con{(nm, ADVal{q}), bs}, rules}}
+  AlgEnv{bs, rules} = env
+  Res.res_map_err(String, String, AlgEnv,
+    Res.res_map(String, Hq.HQPoly, AlgEnv, rq, q => AlgEnv{Con{(nm, ADVal{q}), bs}, rules}),
+    e => rel ++ ":" ++ U32.show(ln) ++ " (`" ++ nm ++ "`): " ++ e)
 
 def step_constrained_var(
   +rel: String, +ln: U32, +nm: String, constraint: Ast.Expr, +env: AlgEnv
@@ -671,15 +523,6 @@ def verify_alg_decls(
         u => Done{register_helper_macro(nm, peel_macro_params(body, bs, Nil{}), AlgEnv{bs, rules})})
       verify_alg_decls(rest, next_cur, rel, alg_items, known_seals)
 
-def verify_module_alg_seals.fin(
-  r: Result<&2, &2, String, Unit>, items: List<&2, String>
-) -> Result<&2, &2, String, List<&2, String>>:
-  match r:
-    case Fail{e}:
-      Fail{e}
-    case Done{_}:
-      Done{items}
-
 def verify_module_alg_seals(
   m: Ast.Module, +imported_seals: List<&2, String>
 ) -> Result<&2, &2, String, List<&2, String>>:
@@ -687,6 +530,6 @@ def verify_module_alg_seals(
   +alg_items = collect_alg_seal_items(ds, ds)
   Ctrl.when(Result<&2, &2, String, List<&2, String>>, List.is_empty(&2, String, alg_items),
     u => Done{Nil{}},
-    u => verify_module_alg_seals.fin(
+    u => Res.res_map(String, Unit, List<&2, String>,
       verify_alg_decls(ds, Done{AlgEnv{Nil{}, Nil{}}}, rel, alg_items, imported_seals),
-      alg_items))
+      _ => alg_items))

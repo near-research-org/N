@@ -1,6 +1,9 @@
 # N six-primitive prefix AST, stack-based total parser, and canonical printer.
 # The six primitive tokens are (⊤, ⊥, ↑, ▸, ⊗, ∘); every other token is an Atom.
 import Base
+import ../../stdlib/core/result.bend as Res
+import ../../stdlib/collections/list.bend as Lst
+import ../../stdlib/text/ident.bend as Ident
 
 type Tok is Data:
   TTop{}
@@ -82,42 +85,11 @@ def is_primitive_tok(t: Tok) -> Bool:
 def is_primitive(s: String) -> Bool:
   is_primitive_tok(tok_of_str(s))
 
-def is_ws_code(+c: U32) -> Bool:
-  U32.is_eq(c, 32) || U32.is_eq(c, 9) || U32.is_eq(c, 13) || U32.is_eq(c, 10)
-
-def flush_tok(cur_rev: List<&2, Char>, acc: List<&2, String>) -> List<&2, String>:
-  match cur_rev:
-    case Nil{}:
-      acc
-    case Con{h, t}:
-      Con{String.from_list(List.reverse(&2, Char, Con{h, t})), acc}
-
-def tokenize.one(ws: Bool, c: U32, st: List<&2, Char> & List<&2, String>) -> List<&2, Char> & List<&2, String>:
-  match ws:
-    case True{}:
-      (cur_rev, acc) = st
-      (Nil{}, flush_tok(cur_rev, acc))
-    case False{}:
-      (cur_rev, acc) = st
-      (Con{Chr{c}, cur_rev}, acc)
-
-def tokenize.go(cs: List<&2, Char>, st: List<&2, Char> & List<&2, String>) -> List<&2, String>:
-  match cs:
-    case Nil{}:
-      (cur_rev, acc) = st
-      List.reverse(&2, String, flush_tok(cur_rev, acc))
-    case Con{Chr{+c}, rest}:
-      tokenize.go(rest, tokenize.one(is_ws_code(c), c, st))
-
 def tokenize(line: String) -> List<&2, String>:
-  tokenize.go(String.to_list(line), (Nil{}, Nil{}))
+  Ident.split_ws(line)
 
 def lex_strings(xs: List<&2, String>) -> List<&2, Tok>:
-  match xs:
-    case Nil{}:
-      Nil{}
-    case Con{h, t}:
-      Con{tok_of_str(h), lex_strings(t)}
+  Lst.list_map(~String, ~Tok, ~(s => tok_of_str(s)), xs)
 
 # Reduce completed sub-expression `e` through pending unary/second-child frames.
 # Returns `Inl{e}` when the entire prefix expression is complete, or `Inr{pending_stack}` when waiting for a right operand.
@@ -210,21 +182,15 @@ def encode_toks(e: Expr) -> List<&2, Tok>:
   encode_toks_acc(e, Nil{})
 
 def toks_to_strings(ts: List<&2, Tok>) -> List<&2, String>:
-  match ts:
-    case Nil{}:
-      Nil{}
-    case Con{h, t}:
-      Con{str_of_tok(h), toks_to_strings(t)}
+  Lst.list_map(~Tok, ~String, ~str_of_tok, ts)
 
 def print_expr(e: Expr) -> String:
   String.join(toks_to_strings(encode_toks(e)), " ")
 
 def parse_decl.body(+rel: String, +ln: U32, name: String, parsed: Result<&2, &2, String, Expr>) -> Result<&2, &2, String, Decl>:
-  match parsed:
-    case Fail{msg}:
-      Fail{rel ++ ":" ++ U32.show(ln) ++ ": " ++ msg}
-    case Done{body}:
-      Done{Decl{ln, name, body}}
+  Res.res_map_err(String, String, Decl,
+    Res.res_map(String, Expr, Decl, parsed, body => Decl{ln, name, body}),
+    msg => rel ++ ":" ++ U32.show(ln) ++ ": " ++ msg)
 
 def parse_decl_toks(+rel: String, +ln: U32, toks: List<&2, String>) -> Result<&2, &2, String, Decl>:
   match toks:
@@ -244,11 +210,8 @@ def step_decl(
   rel: String, is_stdlib: Bool, next_ln: U32, seen_imp: Bool,
   imps: List<&2, String>, decls: List<&2, Decl>
 ) -> Result<&2, &2, String, LineState>:
-  match dres:
-    case Fail{e}:
-      Fail{e}
-    case Done{d}:
-      Done{LineState{rel, is_stdlib, next_ln, seen_imp, False{}, True{}, imps, Con{d, decls}}}
+  Res.res_map(String, Decl, LineState, dres,
+    d => LineState{rel, is_stdlib, next_ln, seen_imp, False{}, True{}, imps, Con{d, decls}})
 
 def step_line(raw: String, has_more: Bool, st: LineState) -> Result<&2, &2, String, LineState>:
   LineState{+rel, +is_stdlib, +ln, +seen_imp, +blank_imp, +seen_code, +imps, +decls} = st

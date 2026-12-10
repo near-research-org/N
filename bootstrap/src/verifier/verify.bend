@@ -4,12 +4,14 @@
 # Layer 3: Exact rational 4D `HQ` multivariate polynomial & SOS verification on algebraic `▸` seals (`hq_seal.bend`).
 # Layer 4: Final `▸` seal required on every non-stdlib module + positive `<X>CheckedFor` witness + full imported-contract discharge.
 import Base
-import ../../stdlib/math/bigint.bend as Big
 import ../../stdlib/core/control.bend as Ctrl
+import ../../stdlib/core/pair.bend as Pr
 import ../../stdlib/core/option.bend as Opt
 import ../../stdlib/collections/list.bend as Lst
+import ../../stdlib/collections/binder.bend as Binder
 import ../../stdlib/text/ident.bend as Ident
 import ../../stdlib/graph/topo.bend as Topo
+import ../../stdlib/graph/reach.bend as Reach
 import ../parser/syntax.bend as Syn
 import ../parser/ast.bend as Ast
 import ./nbe.bend as Nbe
@@ -51,30 +53,20 @@ def empty_prim_scope() -> Nbe.Scope:
   Sc.empty_prim_scope()
 
 # ---- Layer 1 & Layer 2 Declaration Classification & Scope Checks ----
-def prepend_opt_str(s: String, m: Maybe<&2, List<&2, String>>) -> Maybe<&2, List<&2, String>>:
-  match m:
-    case None{}:
-      None{}
-    case Some{xs}:
-      Some{Con{s, xs}}
-
 def extract_seal_atoms(e: Ast.Expr) -> Maybe<&2, List<&2, String>>:
   match e:
     case Ast.Atom{s}:
       Some{[s]}
     case Ast.Par{Ast.Atom{s}, rest}:
-      prepend_opt_str(s, extract_seal_atoms(rest))
+      Opt.opt_prepend(String, s, extract_seal_atoms(rest))
     case _:
       None{}
 
-def check_seal_atoms_exist(items: List<&2, String>, +sc: Nbe.Scope) -> Maybe<&2, String>:
-  match items:
-    case Nil{}:
-      None{}
-    case Con{+it, rest}:
-      Ctrl.when(Maybe<&2, String>, Nbe.scope_has_global(sc, it),
-        u => check_seal_atoms_exist(rest, sc),
-        u => Some{it})
+def atom_missing_in_scope(+sc: Nbe.Scope, it: String) -> Bool:
+  Bool.not(Nbe.scope_has_global(sc, it))
+
+def check_seal_atoms_exist(items: List<&2, String>, sc: Nbe.Scope) -> Maybe<&2, String>:
+  Lst.list_find_with(~Nbe.Scope, ~String, ~(s => it => atom_missing_in_scope(s, it)), sc, items)
 
 def find_implicit_uvars(
   e: Ast.Expr, +bound: List<&2, String>, +sc: Nbe.Scope, +acc: List<&2, String>
@@ -84,9 +76,8 @@ def find_implicit_uvars(
       Ctrl.when(List<&2, String>,
         Bool.not(Lst.str_list_has(bound, u)) &&
         Bool.not(Nbe.scope_has_global(sc, u)) &&
-        Bool.not(Lst.str_list_has(acc, u)) &&
         Ident.is_lower_ascii_all(String.to_list(u)),
-        x => Con{u, acc},
+        x => Lst.str_list_add_unique(acc, u),
         x => acc)
     case Ast.Seq{Ast.Par{Ast.Atom{+xname}, rhs}, body}:
       acc1 = find_implicit_uvars(rhs, bound, sc, acc)
@@ -109,19 +100,11 @@ def find_implicit_uvars(
     case _:
       acc
 
-def make_uvar_env(uvs: List<&2, String>) -> List<&2, Nbe.EnvBind>:
-  match uvs:
-    case Nil{}:
-      Nil{}
-    case Con{+uv, rest}:
-      Con{Nbe.EnvBind{uv, Nbe.TUniv{uv, 0}, True{}, Nbe.TUniv{uv, 1}}, make_uvar_env(rest)}
+def make_one_uvar(+uv: String) -> Nbe.EnvBind:
+  Nbe.EnvBind{uv, Nbe.TUniv{uv, 0}, True{}, Nbe.TUniv{uv, 1}}
 
-def or_opt_str(m1: Maybe<&2, String>, m2: Maybe<&2, String>) -> Maybe<&2, String>:
-  match m1:
-    case Some{s}:
-      Some{s}
-    case None{}:
-      m2
+def make_uvar_env(uvs: List<&2, String>) -> List<&2, Nbe.EnvBind>:
+  Lst.list_map(~String, ~Nbe.EnvBind, ~(uv => make_one_uvar(uv)), uvs)
 
 def check_untyped_push_sigma(
   fs: List<&2, Nbe.FieldSpec>, b: Ast.Expr, +bound: List<&2, String>,
@@ -215,24 +198,17 @@ def check_untyped_atoms(
 ) -> Maybe<&2, String>:
   check_untyped_atoms.loop(65536n, Inr{[(e, bound)]}, sc)
 
-def prepend_opt_field(f: Nbe.FieldSpec, m: Maybe<&2, List<&2, Nbe.FieldSpec>>) -> Maybe<&2, List<&2, Nbe.FieldSpec>>:
-  match m:
-    case None{}:
-      None{}
-    case Some{xs}:
-      Some{Con{f, xs}}
-
 def extract_record_fields_list(e: Ast.Expr) -> Maybe<&2, List<&2, Nbe.FieldSpec>>:
   match e:
     case Ast.Par{Ast.Atom{+fn}, +te}:
       Ctrl.when(Maybe<&2, List<&2, Nbe.FieldSpec>>,
-        Syn.is_valid_ident(fn) && Bool.not(String.eq(fn, "_")),
+        Binder.is_record_field(Syn.is_valid_ident(fn), fn),
         u => Some{[Nbe.FieldSpec{fn, te}]},
         u => None{})
     case Ast.Par{Ast.Par{Ast.Atom{+fn}, +te}, +rest}:
       Ctrl.when(Maybe<&2, List<&2, Nbe.FieldSpec>>,
-        Syn.is_valid_ident(fn) && Bool.not(String.eq(fn, "_")),
-        u => prepend_opt_field(Nbe.FieldSpec{fn, te}, extract_record_fields_list(rest)),
+        Binder.is_record_field(Syn.is_valid_ident(fn), fn),
+        u => Opt.opt_prepend(Nbe.FieldSpec, Nbe.FieldSpec{fn, te}, extract_record_fields_list(rest)),
         u => None{})
     case _:
       None{}
@@ -423,7 +399,7 @@ def finish_untyped_decl.ty(
       +re = Nbe.nbe_eval(body, Nil{}, uid1, sc)
       +uid2 = Nbe.nbe_res_uid(re)
       +mv = Sc.nbe_ok_val(re)
-      +ge = {Nbe.GlobalEntry{rel, ln, nm, body, False{}, Nbe.TTop{}, Maybe.is_some(&2, Nbe.TVal, mv), Sc.opt_or_top(mv), False{}, Nil{}, False{}, Nil{}, False{}} : Nbe.GlobalEntry}
+      +ge = {Nbe.GlobalEntry{rel, ln, nm, body, False{}, Nbe.TTop{}, Opt.opt_is_some(Nbe.TVal, mv), Sc.opt_or_top(mv), False{}, Nil{}, False{}, Nil{}, False{}} : Nbe.GlobalEntry}
       (Sc.scope_put_global(Sc.scope_with_uid(sc, uid2), nm, ge), (ge, None{}))
 
 def finish_untyped_decl.eval(
@@ -436,7 +412,7 @@ def finish_untyped_decl.eval(
       +re = Nbe.nbe_eval(body, Nil{}, Sc.scope_uid(sc), sc)
       +uid1 = Nbe.nbe_res_uid(re)
       +mv = Sc.nbe_ok_val(re)
-      has_d = Maybe.is_some(&2, Nbe.TVal, mv)
+      has_d = Opt.opt_is_some(Nbe.TVal, mv)
       dval = Sc.opt_or_top(mv)
       +ge = {Nbe.GlobalEntry{rel, ln, nm, body, False{}, Nbe.TTop{}, has_d, dval, False{}, Nil{}, False{}, Nil{}, False{}} : Nbe.GlobalEntry}
       (Sc.scope_put_global(Sc.scope_with_uid(sc, uid1), nm, ge), (ge, None{}))
@@ -496,7 +472,7 @@ def classify_and_check_decl.non_alg(
         u => finish_untyped_decl(rel, ln, nm, Ast.Seq{Ast.Atom{uvar}, Ast.Par{sig_e, val_e}}, sc))
     case Ast.Par{+sa, +sb} None{}:
       +uid = Sc.scope_uid(sc)
-      is_sig_def = Maybe.is_some(&2, List<&2, Nbe.FieldSpec>, Nbe.extract_raw_sigma_binders(sa, Nil{}, sc))
+      is_sig_def = Opt.opt_is_some(List<&2, Nbe.FieldSpec>, Nbe.extract_raw_sigma_binders(sa, Nil{}, sc))
       +rsa = Sc.nbe_ok_val(Nbe.nbe_eval(sa, Nil{}, uid, sc))
       sa_is_u = Sc.opt_tval_is_univ(rsa)
       is_prod_alias = is_special_type_alias_name(nm) &&
@@ -547,166 +523,143 @@ def classify_and_check_decl(
       (sc, (ge, Some{VerifyErr{rel, ln, nm, "duplicate declaration `" ++ nm ++ "` (clashes with `" ++ prev_mod ++ "`)"}}))),
     u => classify_and_check_decl.fresh(rel, is_std, ln, nm, body, alg_items, sc))
 
-# ---- Topological Ordering of `stdlib/*/*.n` Declarations ----
-def collect_std_items.decls(+rel: String, ds: List<&2, Ast.Decl>) -> List<&2, StdItem>:
-  match ds:
-    case Nil{}:
-      Nil{}
-    case Con{Ast.Decl{ln, nm, body}, rest}:
-      Con{StdItem{rel, ln, nm, body}, collect_std_items.decls(rel, rest)}
+# ---- Topological Ordering of `stdlib/*/*.n` Declarations via `Topo.topo_sort` ----
+def std_item_name(it: StdItem) -> String:
+  StdItem{_, _, nm, _} = it
+  nm
+
+def decl_to_std_item(+rel: String, d: Ast.Decl) -> StdItem:
+  Ast.Decl{ln, nm, body} = d
+  StdItem{rel, ln, nm, body}
+
+def mod_std_items(m: Ast.Module) -> List<&2, StdItem>:
+  Ast.Module{+rel, _, ds} = m
+  Bool.pick(List<&2, StdItem>, String.starts_with(rel, "stdlib/"),
+    Lst.list_map_with(~String, ~Ast.Decl, ~StdItem, ~(r => d => decl_to_std_item(r, d)), rel, ds),
+    Nil{})
 
 def collect_std_items(ms: List<&2, Ast.Module>) -> List<&2, StdItem>:
-  match ms:
-    case Nil{}:
-      Nil{}
-    case Con{Ast.Module{+rel, _, +ds}, +rest}:
-      Ctrl.when(List<&2, StdItem>, String.starts_with(rel, "stdlib/"),
-        u => List.append(&2, StdItem, collect_std_items.decls(rel, ds), collect_std_items(rest)),
-        u => collect_std_items(rest))
+  Lst.list_flat_map(~Ast.Module, ~StdItem, ~mod_std_items, ms)
 
-def collect_std_names(items: List<&2, StdItem>) -> List<&2, String>:
-  match items:
-    case Nil{}:
-      Nil{}
-    case Con{StdItem{_, _, nm, _}, rest}:
-      Con{nm, collect_std_names(rest)}
+def syntactic_rec_body_fields(body: Ast.Expr) -> Maybe<&2, List<&2, Nbe.FieldSpec>>:
+  match body:
+    case Ast.Par{+ua, +ub}:
+      Opt.opt_or_else(
+        List<&2, Nbe.FieldSpec>,
+        extract_record_fields_list(Ast.Par{ua, ub}),
+        u => extract_record_fields_list(ub))
+    case other:
+      extract_record_fields_list(other)
 
-def expr_needs_unready_std(
-  e: Ast.Expr, +all_std: List<&2, String>, +self_nm: String, +sc: Nbe.Scope
+def std_item_rec_fields(it: StdItem) -> List<&2, String>:
+  StdItem{_, _, +nm, body} = it
+  Ctrl.when(List<&2, String>, Ident.is_upper_start(nm),
+    u => Opt.opt_unwrap_or(
+      List<&2, String>,
+      Opt.opt_map(List<&2, Nbe.FieldSpec>, List<&2, String>, syntactic_rec_body_fields(body),
+        fs => Lst.list_map(~Nbe.FieldSpec, ~String, ~Nbe.fs_name, fs)),
+      Nil{}),
+    u => Nil{})
+
+def is_std_dep_atom(
+  +ctx: Sigma<&2, &2, String, _ => Sigma<&2, &2, List<&2, String>, _ => List<&2, String>>>,
+  +s: String
 ) -> Bool:
-  match e:
-    case Ast.Atom{+s}:
-      Syn.is_valid_ident(s) &&
-      Bool.not(String.eq(s, self_nm)) &&
-      Lst.str_list_has(all_std, s) &&
-      Bool.not(Nbe.scope_has_global(sc, s)) &&
-      Bool.not(Nbe.scope_has_field(sc, s)) &&
-      U32.is_eq(Nbe.prim_arity(s), 0)
-    case Ast.Top{}:
-      False{}
-    case Ast.Bot{a}:
-      expr_needs_unready_std(a, all_std, self_nm, sc)
-    case Ast.Lift{a}:
-      expr_needs_unready_std(a, all_std, self_nm, sc)
-    case Ast.Seal{a}:
-      expr_needs_unready_std(a, all_std, self_nm, sc)
-    case Ast.Par{a, b}:
-      expr_needs_unready_std(a, all_std, self_nm, sc) || expr_needs_unready_std(b, all_std, self_nm, sc)
-    case Ast.Seq{a, b}:
-      expr_needs_unready_std(a, all_std, self_nm, sc) || expr_needs_unready_std(b, all_std, self_nm, sc)
+  +self_nm = Pr.sig_fst(String, Sigma<&2, &2, List<&2, String>, _ => List<&2, String>>, ctx)
+  +lists = Pr.sig_snd(String, Sigma<&2, &2, List<&2, String>, _ => List<&2, String>>, ctx)
+  +all_std = Pr.sig_fst(List<&2, String>, List<&2, String>, lists)
+  +rec_fields = Pr.sig_snd(List<&2, String>, List<&2, String>, lists)
+  Syn.is_valid_ident(s) &&
+  Bool.not(String.eq(s, self_nm)) &&
+  Lst.str_list_has(all_std, s) &&
+  Bool.not(Lst.str_list_has(rec_fields, s)) &&
+  U32.is_eq(Nbe.prim_arity(s), 0)
 
-def decl_res_sc(
-  r: Sigma<&2, &2, Nbe.Scope, _ => (Sigma<&2, &2, Nbe.GlobalEntry, _ => Maybe<&2, VerifyErr>>)>
-) -> Nbe.Scope:
-  match r:
-    case (sc, _):
-      sc
+def std_item_deps(
+  body: Ast.Expr, +self_nm: String, +all_std: List<&2, String>, +rec_fields: List<&2, String>
+) -> List<&2, String>:
+  atoms = Syn.collect_valid_idents(body, Nil{})
+  Lst.list_filter_with(
+    ~Sigma<&2, &2, String, _ => Sigma<&2, &2, List<&2, String>, _ => List<&2, String>>>,
+    ~String,
+    ~(c => s => is_std_dep_atom(c, s)),
+    (self_nm, (all_std, rec_fields)),
+    atoms)
 
-def decl_res_ge(
-  r: Sigma<&2, &2, Nbe.Scope, _ => (Sigma<&2, &2, Nbe.GlobalEntry, _ => Maybe<&2, VerifyErr>>)>
-) -> Nbe.GlobalEntry:
-  match r:
-    case (_, (ge, _)):
-      ge
-
-def decl_res_err(
-  r: Sigma<&2, &2, Nbe.Scope, _ => (Sigma<&2, &2, Nbe.GlobalEntry, _ => Maybe<&2, VerifyErr>>)>
-) -> Maybe<&2, VerifyErr>:
-  match r:
-    case (_, (_, me)):
-      me
-
-def append_opt_err(me: Maybe<&2, VerifyErr>, errs: List<&2, VerifyErr>) -> List<&2, VerifyErr>:
-  match me:
-    case None{}:
-      errs
-    case Some{e}:
-      Con{e, errs}
-
-def check_std_pass(
+def partition_std_items(
   items: List<&2, StdItem>,
   +all_std: List<&2, String>,
-  +sc: Nbe.Scope,
-  +deferred_rev: List<&2, StdItem>,
-  +errs: List<&2, VerifyErr>,
-  +progressed: Bool
-) -> Sigma<&2, &2, Nbe.Scope, _ => (Sigma<&2, &2, List<&2, StdItem>, _ => (Sigma<&2, &2, List<&2, VerifyErr>, _ => Bool>)>)>:
+  +rec_fields: List<&2, String>,
+  +seen: List<&2, String>,
+  +uniq_rev: List<&2, StdItem>,
+  +edges_rev: List<&2, Topo.TopoEdge>,
+  +dups_rev: List<&2, StdItem>
+) -> Sigma<&2, &2, List<&2, StdItem>, _ => Sigma<&2, &2, List<&2, Topo.TopoEdge>, _ => List<&2, StdItem>>>:
   match items:
     case Nil{}:
-      (sc, (List.reverse(&2, StdItem, deferred_rev), (errs, progressed)))
+      (List.reverse(&2, StdItem, uniq_rev),
+        (List.reverse(&2, Topo.TopoEdge, edges_rev),
+          List.reverse(&2, StdItem, dups_rev)))
     case Con{StdItem{+rel, +ln, +nm, +body}, +rest}:
       Ctrl.when(
-        Sigma<&2, &2, Nbe.Scope, _ => (Sigma<&2, &2, List<&2, StdItem>, _ => (Sigma<&2, &2, List<&2, VerifyErr>, _ => Bool>)>)>,
-        expr_needs_unready_std(body, all_std, nm, sc),
-        u => check_std_pass(rest, all_std, sc, Con{StdItem{rel, ln, nm, body}, deferred_rev}, errs, progressed),
+        Sigma<&2, &2, List<&2, StdItem>, _ => Sigma<&2, &2, List<&2, Topo.TopoEdge>, _ => List<&2, StdItem>>>,
+        Lst.str_list_has(seen, nm),
+        u => partition_std_items(rest, all_std, rec_fields, seen, uniq_rev, edges_rev, Con{StdItem{rel, ln, nm, body}, dups_rev}),
         u => (
-          +r = classify_and_check_decl(rel, ln, nm, body, Nil{}, sc)
-          check_std_pass(rest, all_std, decl_res_sc(r), deferred_rev, append_opt_err(decl_res_err(r), errs), True{})))
+          deps = std_item_deps(body, nm, all_std, rec_fields)
+          partition_std_items(
+            rest, all_std, rec_fields, Con{nm, seen},
+            Con{StdItem{rel, ln, nm, body}, uniq_rev},
+            Con{Topo.TopoEdge{nm, deps}, edges_rev},
+            dups_rev)))
 
-def force_std_remaining(
-  items: List<&2, StdItem>, sc: Nbe.Scope, errs: List<&2, VerifyErr>
+def std_item_has_name(+target: String, it: StdItem) -> Bool:
+  StdItem{_, _, nm, _} = it
+  String.eq(nm, target)
+
+def find_std_item(items: List<&2, StdItem>, target: String) -> Maybe<&2, StdItem>:
+  Lst.list_find_with(~String, ~StdItem, ~(t => it => std_item_has_name(t, it)), target, items)
+
+def check_std_ordered(
+  items: List<&2, StdItem>, sc: Nbe.Scope, errs_rev: List<&2, VerifyErr>
 ) -> Sigma<&2, &2, Nbe.Scope, _ => List<&2, VerifyErr>>:
   match items:
     case Nil{}:
-      (sc, errs)
+      (sc, List.reverse(&2, VerifyErr, errs_rev))
     case Con{StdItem{rel, ln, nm, body}, rest}:
       +r = classify_and_check_decl(rel, ln, nm, body, Nil{}, sc)
-      force_std_remaining(rest, decl_res_sc(r), append_opt_err(decl_res_err(r), errs))
+      sc1 = Pr.sig_fst(Nbe.Scope, Sigma<&2, &2, Nbe.GlobalEntry, _ => Maybe<&2, VerifyErr>>, r)
+      me = Pr.sig_snd(Nbe.GlobalEntry, Maybe<&2, VerifyErr>, Pr.sig_snd(Nbe.Scope, Sigma<&2, &2, Nbe.GlobalEntry, _ => Maybe<&2, VerifyErr>>, r))
+      check_std_ordered(rest, sc1, Lst.list_push_opt(VerifyErr, me, errs_rev))
 
-def std_pass_sc(
-  p: Sigma<&2, &2, Nbe.Scope, _ => (Sigma<&2, &2, List<&2, StdItem>, _ => (Sigma<&2, &2, List<&2, VerifyErr>, _ => Bool>)>)>
-) -> Nbe.Scope:
-  match p:
-    case (sc, _):
-      sc
-
-def std_pass_rem(
-  p: Sigma<&2, &2, Nbe.Scope, _ => (Sigma<&2, &2, List<&2, StdItem>, _ => (Sigma<&2, &2, List<&2, VerifyErr>, _ => Bool>)>)>
-) -> List<&2, StdItem>:
-  match p:
-    case (_, (rem, _)):
-      rem
-
-def std_pass_errs(
-  p: Sigma<&2, &2, Nbe.Scope, _ => (Sigma<&2, &2, List<&2, StdItem>, _ => (Sigma<&2, &2, List<&2, VerifyErr>, _ => Bool>)>)>
-) -> List<&2, VerifyErr>:
-  match p:
-    case (_, (_, (es, _))):
-      es
-
-def std_pass_prog(
-  p: Sigma<&2, &2, Nbe.Scope, _ => (Sigma<&2, &2, List<&2, StdItem>, _ => (Sigma<&2, &2, List<&2, VerifyErr>, _ => Bool>)>)>
-) -> Bool:
-  match p:
-    case (_, (_, (_, pr))):
-      pr
-
-def check_std_rounds(
-  fuel: Nat, items: List<&2, StdItem>, +all_std: List<&2, String>,
-  sc: Nbe.Scope, errs: List<&2, VerifyErr>
+def verify_stdlib_items.sorted(
+  tr: Topo.TopoResult, +uniq: List<&2, StdItem>, dups: List<&2, StdItem>
 ) -> Sigma<&2, &2, Nbe.Scope, _ => List<&2, VerifyErr>>:
-  match fuel:
-    case 0n:
-      force_std_remaining(items, sc, errs)
-    case 1n+p:
-      +p2 = p
-      +po = check_std_pass(items, all_std, sc, Nil{}, errs, False{})
-      +rem = std_pass_rem(po)
-      Ctrl.when(Sigma<&2, &2, Nbe.Scope, _ => List<&2, VerifyErr>>, List.is_empty(&2, StdItem, rem),
-        u => (std_pass_sc(po), std_pass_errs(po)),
-        u => Ctrl.when(Sigma<&2, &2, Nbe.Scope, _ => List<&2, VerifyErr>>, std_pass_prog(po),
-          x => check_std_rounds(p2, rem, all_std, std_pass_sc(po), std_pass_errs(po)),
-          x => force_std_remaining(rem, std_pass_sc(po), std_pass_errs(po))))
+  Topo.TopoResult{ord_names, cyc_names} = tr
+  all_names = List.append(&2, String, ord_names, cyc_names)
+  resolved = Lst.list_filter_map_with(~List<&2, StdItem>, ~String, ~StdItem, ~(its => nm => find_std_item(its, nm)), uniq, all_names)
+  schedule = List.append(&2, StdItem, resolved, dups)
+  check_std_ordered(schedule, Sc.empty_prim_scope(), Nil{})
+
+def verify_stdlib_items.go(
+  part: Sigma<&2, &2, List<&2, StdItem>, _ => Sigma<&2, &2, List<&2, Topo.TopoEdge>, _ => List<&2, StdItem>>>
+) -> Sigma<&2, &2, Nbe.Scope, _ => List<&2, VerifyErr>>:
+  (+uniq, (edges, dups)) = part
+  verify_stdlib_items.sorted(Topo.topo_sort(edges), uniq, dups)
+
+def verify_stdlib_items(ms: List<&2, Ast.Module>) -> Sigma<&2, &2, Nbe.Scope, _ => List<&2, VerifyErr>>:
+  +items = collect_std_items(ms)
+  all_std = Lst.list_map(~StdItem, ~String, ~std_item_name, items)
+  rec_fields = Lst.list_flat_map(~StdItem, ~String, ~std_item_rec_fields, items)
+  verify_stdlib_items.go(partition_std_items(items, all_std, rec_fields, Nil{}, Nil{}, Nil{}, Nil{}))
 
 # ---- Topological Ordering of Non-Stdlib Modules & Import Validation ----
-def find_module(ms: List<&2, Ast.Module>, +target_rel: String) -> Maybe<&2, Ast.Module>:
-  match ms:
-    case Nil{}:
-      None{}
-    case Con{Ast.Module{+rel, +imps, +ds}, +rest}:
-      Ctrl.when(Maybe<&2, Ast.Module>, String.eq(rel, target_rel),
-        u => Some{Ast.Module{rel, imps, ds}},
-        u => find_module(rest, target_rel))
+def mod_has_rel(+target_rel: String, m: Ast.Module) -> Bool:
+  Ast.Module{rel, _, _} = m
+  String.eq(rel, target_rel)
+
+def find_module(ms: List<&2, Ast.Module>, target_rel: String) -> Maybe<&2, Ast.Module>:
+  Lst.list_find_with(~String, ~Ast.Module, ~(t => m => mod_has_rel(t, m)), target_rel, ms)
 
 def check_imports_valid(
   +rel: String, imps: List<&2, String>, +all_ms: List<&2, Ast.Module>
@@ -723,29 +676,23 @@ def check_imports_valid(
           x => Con{VerifyErr{rel, 1, imp, "explicit stdlib import is forbidden (stdlib loads ambiently)"}, rest_errs},
           x => Ctrl.when(List<&2, VerifyErr>, String.eq(trel, "verified_model/FTN.n"),
             y => Con{VerifyErr{rel, 1, imp, "explicit `verified_model/FTN` import is forbidden (FTN loads ambiently)"}, rest_errs},
-            y => Ctrl.when(List<&2, VerifyErr>, Bool.not(Maybe.is_some(&2, Ast.Module, find_module(all_ms, trel))),
+            y => Ctrl.when(List<&2, VerifyErr>, Bool.not(Opt.opt_is_some(Ast.Module, find_module(all_ms, trel))),
               z => Con{VerifyErr{rel, 1, imp, "imported module `" ++ trel ++ "` does not exist"}, rest_errs},
               z => rest_errs))))
 
-def collect_non_std_mods(ms: List<&2, Ast.Module>, +has_ftn: Bool) -> List<&2, Ast.Module>:
-  match ms:
-    case Nil{}:
-      Nil{}
-    case Con{Ast.Module{+rel, +imps, +ds}, +rest}:
-      Ctrl.when(List<&2, Ast.Module>, String.starts_with(rel, "stdlib/"),
-        u => collect_non_std_mods(rest, has_ftn),
-        u => Con{Ast.Module{rel, imps, ds}, collect_non_std_mods(rest, has_ftn)})
+def mod_is_non_std(m: Ast.Module) -> Bool:
+  Ast.Module{rel, _, _} = m
+  Bool.not(String.starts_with(rel, "stdlib/"))
 
-def existing_imp_rels(imps: List<&2, String>, +all_ms: List<&2, Ast.Module>) -> List<&2, String>:
-  match imps:
-    case Nil{}:
-      Nil{}
-    case Con{+imp, +rest}:
-      +trel = imp ++ ".n"
-      Ctrl.when(List<&2, String>,
-        Maybe.is_some(&2, Ast.Module, find_module(all_ms, trel)),
-        u => Con{trel, existing_imp_rels(rest, all_ms)},
-        u => existing_imp_rels(rest, all_ms))
+def collect_non_std_mods(ms: List<&2, Ast.Module>) -> List<&2, Ast.Module>:
+  Lst.list_filter(~Ast.Module, ~mod_is_non_std, ms)
+
+def existing_imp_rel(+all_ms: List<&2, Ast.Module>, imp: String) -> Maybe<&2, String>:
+  +trel = imp ++ ".n"
+  Bool.pick(Maybe<&2, String>, Opt.opt_is_some(Ast.Module, find_module(all_ms, trel)), Some{trel}, None{})
+
+def existing_imp_rels(imps: List<&2, String>, all_ms: List<&2, Ast.Module>) -> List<&2, String>:
+  Lst.list_filter_map_with(~List<&2, Ast.Module>, ~String, ~String, ~(ms => imp => existing_imp_rel(ms, imp)), all_ms, imps)
 
 def build_non_std_edges(
   ms: List<&2, Ast.Module>, +all_ms: List<&2, Ast.Module>, +has_ftn: Bool
@@ -761,31 +708,19 @@ def build_non_std_edges(
         u => irels)
       Con{Topo.TopoEdge{rel, deps}, build_non_std_edges(rest, all_ms, has_ftn)}
 
-def resolve_mods_step(m: Maybe<&2, Ast.Module>, rest: List<&2, Ast.Module>) -> List<&2, Ast.Module>:
-  match m:
-    case Some{md}:
-      Con{md, rest}
-    case None{}:
-      rest
+def resolve_mods_by_rels(rels: List<&2, String>, all_ms: List<&2, Ast.Module>) -> List<&2, Ast.Module>:
+  Lst.list_filter_map_with(~List<&2, Ast.Module>, ~String, ~Ast.Module, ~(ms => r => find_module(ms, r)), all_ms, rels)
 
-def resolve_mods_by_rels(rels: List<&2, String>, +all_ms: List<&2, Ast.Module>) -> List<&2, Ast.Module>:
-  match rels:
-    case Nil{}:
-      Nil{}
-    case Con{rel, rest}:
-      resolve_mods_step(find_module(all_ms, rel), resolve_mods_by_rels(rest, all_ms))
+def make_cycle_err(+rel: String) -> VerifyErr:
+  VerifyErr{rel, 1, rel, "cyclic module import dependency detected"}
 
 def cycle_errs_for_rels(rels: List<&2, String>) -> List<&2, VerifyErr>:
-  match rels:
-    case Nil{}:
-      Nil{}
-    case Con{+rel, rest}:
-      Con{VerifyErr{rel, 1, rel, "cyclic module import dependency detected"}, cycle_errs_for_rels(rest)}
+  Lst.list_map(~String, ~VerifyErr, ~(r => make_cycle_err(r)), rels)
 
 # ---- Layer 4: Contract Discovery & Imported-Contract Enforcement ----
 def expr_mentions_head.wrapper(+hd: String, _arg: Ast.Expr, +target: String) -> Bool:
   Bool.pick(Bool, String.ends_with(hd, "Checked") && Bool.not(String.ends_with(hd, "CheckedFor")),
-    String.starts_with(target, String.take(hd, Nat.sub(String.length(hd), 7n))),
+    String.starts_with(target, Ident.strip_suffix(hd, "Checked")),
     False{})
 
 def expr_mentions_head(e: Ast.Expr, +target: String) -> Bool:
@@ -838,27 +773,29 @@ def decl_is_positive_witness_for(
     u => False{},
     u => tval_positively_inhabits(ty_val, cname) || decl_sig_mentions_positively(body, cname))
 
+def entry_names(es: List<&2, Nbe.GlobalEntry>) -> List<&2, String>:
+  Lst.list_map(~Nbe.GlobalEntry, ~String, ~Sc.ge_name, es)
+
 def find_contract_names(gs: List<&2, Nbe.GlobalEntry>) -> List<&2, String>:
-  match gs:
-    case Nil{}:
-      Nil{}
-    case Con{g, +rest}:
-      +nm = Sc.ge_name(g)
-      Ctrl.when(List<&2, String>, String.ends_with(nm, "CheckedFor"),
-        u => Con{nm, find_contract_names(rest)},
-        u => find_contract_names(rest))
+  Lst.list_filter(~String, ~(nm => String.ends_with(nm, "CheckedFor")), entry_names(gs))
+
+def witness_name_if_for(
+  +ctx: Sigma<&2, &2, String, _ => List<&2, String>>, +g: Nbe.GlobalEntry
+) -> Maybe<&2, String>:
+  +cname = Pr.sig_fst(String, List<&2, String>, ctx)
+  +sealed_items = Pr.sig_snd(String, List<&2, String>, ctx)
+  Bool.pick(Maybe<&2, String>, decl_is_positive_witness_for(g, cname, sealed_items), Some{Sc.ge_name(g)}, None{})
 
 def find_witnesses_for_contract(
-  gs: List<&2, Nbe.GlobalEntry>, +cname: String, +sealed_items: List<&2, String>
+  gs: List<&2, Nbe.GlobalEntry>, cname: String, sealed_items: List<&2, String>
 ) -> List<&2, String>:
-  match gs:
-    case Nil{}:
-      Nil{}
-    case Con{+g, +rest}:
-      +nm = Sc.ge_name(g)
-      Ctrl.when(List<&2, String>, decl_is_positive_witness_for(g, cname, sealed_items),
-        u => Con{nm, find_witnesses_for_contract(rest, cname, sealed_items)},
-        u => find_witnesses_for_contract(rest, cname, sealed_items))
+  Lst.list_filter_map_with(
+    ~Sigma<&2, &2, String, _ => List<&2, String>>,
+    ~Nbe.GlobalEntry,
+    ~String,
+    ~(c => g => witness_name_if_for(c, g)),
+    (cname, sealed_items),
+    gs)
 
 def find_all_contract_witnesses.join(
   +cn: String, +ws: List<&2, String>, +rel: String,
@@ -882,14 +819,12 @@ def find_all_contract_witnesses(
       +ws = find_witnesses_for_contract(gs, cn, sealed_items)
       find_all_contract_witnesses.join(cn, ws, rel, find_all_contract_witnesses(rest, gs, sealed_items, rel))
 
-def find_finished_mod(fms: List<&2, FinishedMod>, +target_rel: String) -> Maybe<&2, FinishedMod>:
-  match fms:
-    case Nil{}:
-      None{}
-    case Con{FinishedMod{+rel, +imps, +ds, +es, +lsi, +cs, +cws}, +rest}:
-      Ctrl.when(Maybe<&2, FinishedMod>, String.eq(rel, target_rel),
-        u => Some{FinishedMod{rel, imps, ds, es, lsi, cs, cws}},
-        u => find_finished_mod(rest, target_rel))
+def fm_has_rel(+target_rel: String, fm: FinishedMod) -> Bool:
+  FinishedMod{rel, _, _, _, _, _, _} = fm
+  String.eq(rel, target_rel)
+
+def find_finished_mod(fms: List<&2, FinishedMod>, target_rel: String) -> Maybe<&2, FinishedMod>:
+  Lst.list_find_with(~String, ~FinishedMod, ~(t => fm => fm_has_rel(t, fm)), target_rel, fms)
 
 def import_entries_into_scope(es: List<&2, Nbe.GlobalEntry>, +sc: Nbe.Scope) -> Nbe.Scope:
   match es:
@@ -902,14 +837,11 @@ def import_entries_into_scope(es: List<&2, Nbe.GlobalEntry>, +sc: Nbe.Scope) -> 
         u => Sc.scope_put_global(sc, nm, g))
       import_entries_into_scope(rest, sc2)
 
+def seal_name_if_seal(+g: Nbe.GlobalEntry) -> Maybe<&2, String>:
+  Bool.pick(Maybe<&2, String>, Nbe.ge_is_seal(g), Some{Sc.ge_name(g)}, None{})
+
 def collect_imported_seals(es: List<&2, Nbe.GlobalEntry>) -> List<&2, String>:
-  match es:
-    case Nil{}:
-      Nil{}
-    case Con{+g, +rest}:
-      Ctrl.when(List<&2, String>, Nbe.ge_is_seal(g),
-        u => Con{Sc.ge_name(g), collect_imported_seals(rest)},
-        u => collect_imported_seals(rest))
+  Lst.list_filter_map(~Nbe.GlobalEntry, ~String, ~(g => seal_name_if_seal(g)), es)
 
 def fm_entries(mfm: Maybe<&2, FinishedMod>) -> List<&2, Nbe.GlobalEntry>:
   match mfm:
@@ -933,78 +865,31 @@ def build_module_scope(
       seals2 = List.append(&2, String, collect_imported_seals(es), seals_acc)
       build_module_scope(rest, fms, sc2, seals2)
 
-def find_entry_in_list(es: List<&2, Nbe.GlobalEntry>, +nm: String) -> Maybe<&2, Nbe.GlobalEntry>:
-  match es:
-    case Nil{}:
-      None{}
-    case Con{+g, +rest}:
-      Ctrl.when(Maybe<&2, Nbe.GlobalEntry>, String.eq(Sc.ge_name(g), nm),
-        u => Some{g},
-        u => find_entry_in_list(rest, nm))
+def entry_has_name(+nm: String, g: Nbe.GlobalEntry) -> Bool:
+  String.eq(Sc.ge_name(g), nm)
 
-def expr_atoms(e: Ast.Expr, +acc: List<&2, String>) -> List<&2, String>:
-  match e:
-    case Ast.Atom{+s}:
-      Bool.pick(List<&2, String>, Lst.str_list_has(acc, s), acc, Con{s, acc})
-    case Ast.Top{}:
-      acc
-    case Ast.Bot{a}:
-      expr_atoms(a, acc)
-    case Ast.Lift{a}:
-      expr_atoms(a, acc)
-    case Ast.Seal{a}:
-      expr_atoms(a, acc)
-    case Ast.Par{a, b}:
-      expr_atoms(b, expr_atoms(a, acc))
-    case Ast.Seq{a, b}:
-      expr_atoms(b, expr_atoms(a, acc))
+def find_entry_in_list(es: List<&2, Nbe.GlobalEntry>, nm: String) -> Maybe<&2, Nbe.GlobalEntry>:
+  Lst.list_find_with(~String, ~Nbe.GlobalEntry, ~(k => g => entry_has_name(k, g)), nm, es)
 
-def push_unvisited(xs: List<&2, String>, +visited: List<&2, String>, +todo: List<&2, String>) -> List<&2, String>:
-  match xs:
-    case Nil{}:
-      todo
-    case Con{+x, rest}:
-      next_todo = Bool.pick(List<&2, String>, Lst.str_list_has(visited, x) || Lst.str_list_has(todo, x), todo, Con{x, todo})
-      push_unvisited(rest, visited, next_todo)
+def local_entry_deps(local_es: List<&2, Nbe.GlobalEntry>, sym: String) -> List<&2, String>:
+  Opt.opt_unwrap_or(
+    List<&2, String>,
+    Opt.opt_map(Nbe.GlobalEntry, List<&2, String>, find_entry_in_list(local_es, sym),
+      g => Syn.collect_atoms(Nbe.ge_body(g), Nil{})),
+    Nil{})
 
 def transitive_local_refs(
-  fuel: Nat, todo: List<&2, String>, +local_es: List<&2, Nbe.GlobalEntry>, +visited: List<&2, String>
+  roots: List<&2, String>, local_es: List<&2, Nbe.GlobalEntry>
 ) -> List<&2, String>:
-  match fuel todo:
-    case 0n _:
-      visited
-    case _ Nil{}:
-      visited
-    case 1n+p Con{+sym, rest}:
-      +vis2 = Bool.pick(List<&2, String>, Lst.str_list_has(visited, sym), visited, Con{sym, visited})
-      +mg = find_entry_in_list(local_es, sym)
-      atoms = Opt.opt_unwrap_or(List<&2, String>, Opt.opt_map(Nbe.GlobalEntry, List<&2, String>, mg, g => expr_atoms(Nbe.ge_body(g), Nil{})), Nil{})
-      transitive_local_refs(p, push_unvisited(atoms, vis2, rest), local_es, vis2)
+  Reach.reachable_with(~List<&2, Nbe.GlobalEntry>, ~local_entry_deps, local_es, 2048n, roots)
 
-def any_in_list( needles: List<&2, String>, +hay: List<&2, String> ) -> Bool:
-  match needles:
-    case Nil{}:
-      False{}
-    case Con{+n, +rest}:
-      Ctrl.when(Bool, Lst.str_list_has(hay, n), u => True{}, u => any_in_list(rest, hay))
+def pos_root_if_sealed(+sealed_items: List<&2, String>, +g: Nbe.GlobalEntry) -> Maybe<&2, String>:
+  +nm = Sc.ge_name(g)
+  ok = Lst.str_list_has(sealed_items, nm) && Bool.not(Nbe.ge_is_refute(g)) && Bool.not(Nbe.ge_is_seal(g))
+  Bool.pick(Maybe<&2, String>, ok, Some{nm}, None{})
 
-def entry_names(es: List<&2, Nbe.GlobalEntry>) -> List<&2, String>:
-  match es:
-    case Nil{}:
-      Nil{}
-    case Con{g, rest}:
-      Con{Sc.ge_name(g), entry_names(rest)}
-
-def positive_sealed_roots(es: List<&2, Nbe.GlobalEntry>, +sealed_items: List<&2, String>) -> List<&2, String>:
-  match es:
-    case Nil{}:
-      Nil{}
-    case Con{+g, +rest}:
-      +nm = Sc.ge_name(g)
-      ok = Lst.str_list_has(sealed_items, nm) && Bool.not(Nbe.ge_is_refute(g)) && Bool.not(Nbe.ge_is_seal(g))
-      Ctrl.when(List<&2, String>, ok,
-        u => Con{nm, positive_sealed_roots(rest, sealed_items)},
-        u => positive_sealed_roots(rest, sealed_items))
+def positive_sealed_roots(es: List<&2, Nbe.GlobalEntry>, sealed_items: List<&2, String>) -> List<&2, String>:
+  Lst.list_filter_map_with(~List<&2, String>, ~Nbe.GlobalEntry, ~String, ~(s => g => pos_root_if_sealed(s, g)), sealed_items, es)
 
 def last_decl_seal_items(
   +rel: String, ds: List<&2, Ast.Decl>
@@ -1032,9 +917,9 @@ def check_one_imported_contract(
       Nil{}
     case Some{FinishedMod{+irel, _, _, +ies, _, +ics, +icws}}:
       +pos_roots = positive_sealed_roots(local_es, sealed_items)
-      +all_sealed_refs = transitive_local_refs(2048n, pos_roots, local_es, Nil{})
+      +all_sealed_refs = transitive_local_refs(pos_roots, local_es)
       imp_syms = entry_names(ies)
-      uses_imp = any_in_list(imp_syms, all_sealed_refs)
+      uses_imp = Lst.str_list_intersects(imp_syms, all_sealed_refs)
       Ctrl.when(List<&2, VerifyErr>, Bool.not(uses_imp),
         u => [VerifyErr{rel, 1, imp, "imported module `" ++ irel ++ "` is unused in sealed positive declarations"}],
         u => Ctrl.when(List<&2, VerifyErr>, List.is_empty(&2, String, ics),
@@ -1045,8 +930,8 @@ def check_one_imported_contract(
               Bool.not(List.is_empty(&2, String, local_contracts)),
               List.append(&2, String, local_contracts, local_witnesses),
               pos_roots)
-            contract_refs = transitive_local_refs(2048n, roots, local_es, Nil{})
-            discharged = any_in_list(contract_targets, contract_refs)
+            contract_refs = transitive_local_refs(roots, local_es)
+            discharged = Lst.str_list_intersects(contract_targets, contract_refs)
             Bool.pick(List<&2, VerifyErr>, discharged, Nil{},
               [VerifyErr{rel, 1, imp, "imported contract from `" ++ irel ++ "` is not discharged in sealed contract/witnesses"}]))))
 
@@ -1074,7 +959,7 @@ def check_module_decls.apply2(
 ) -> Sigma<&2, &2, Nbe.Scope, _ => (Sigma<&2, &2, List<&2, Nbe.GlobalEntry>, _ => List<&2, VerifyErr>>)>:
   match sc1:
     case Nbe.Scope{gs, ro, uid}:
-      (Nbe.Scope{gs, ro, uid}, (Con{ge1, es_rev}, append_opt_err(me1, errs_rev)))
+      (Nbe.Scope{gs, ro, uid}, (Con{ge1, es_rev}, Lst.list_push_opt(VerifyErr, me1, errs_rev)))
 
 def check_module_decls.apply(
   r: Sigma<&2, &2, Nbe.Scope, _ => (Sigma<&2, &2, Nbe.GlobalEntry, _ => Maybe<&2, VerifyErr>>)>,
@@ -1143,16 +1028,6 @@ def verify_non_std_one.fin2(
       fm = {FinishedMod{rel, imps, ds, local_es, sealed_items, cnames, cws} : FinishedMod}
       (fm, (acount, (next_uid, all_errs)))
 
-def seal_res_items(sr: Sigma<&2, &2, List<&2, String>, _ => List<&2, VerifyErr>>) -> List<&2, String>:
-  match sr:
-    case (items, _):
-      items
-
-def seal_res_errs(sr: Sigma<&2, &2, List<&2, String>, _ => List<&2, VerifyErr>>) -> List<&2, VerifyErr>:
-  match sr:
-    case (_, es):
-      es
-
 def verify_non_std_one.fin(
   +rel: String, +imps: List<&2, String>, ds: List<&2, Ast.Decl>,
   acount: U32, +fms: List<&2, FinishedMod>,
@@ -1162,8 +1037,8 @@ def verify_non_std_one.fin(
 ) -> Sigma<&2, &2, FinishedMod, _ => (Sigma<&2, &2, U32, _ => (Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>)>)>:
   match checked:
     case (sc_end, (+local_es, decl_errs)):
-      +sealed_items = seal_res_items(seal_res)
-      seal_errs = seal_res_errs(seal_res)
+      +sealed_items = Pr.sig_fst(List<&2, String>, List<&2, VerifyErr>, seal_res)
+      seal_errs = Pr.sig_snd(List<&2, String>, List<&2, VerifyErr>, seal_res)
       +cnames = find_contract_names(local_es)
       cw_pair = find_all_contract_witnesses(cnames, local_es, sealed_items, rel)
       verify_non_std_one.fin2(
@@ -1194,50 +1069,36 @@ def verify_non_std_one.alg(
       acount = U32.from_nat(List.length(&2, String, alg_items))
       verify_non_std_one.run(rel, imps, ds, alg_items, acount, sc0, fms, imp_errs)
 
-def built_sc(b: Sigma<&2, &2, Nbe.Scope, _ => List<&2, String>>) -> Nbe.Scope:
-  match b:
-    case (sc, _):
-      sc
-
-def built_seals(b: Sigma<&2, &2, Nbe.Scope, _ => List<&2, String>>) -> List<&2, String>:
-  match b:
-    case (_, ss):
-      ss
-
 def one_fm(
   o: Sigma<&2, &2, FinishedMod, _ => (Sigma<&2, &2, U32, _ => (Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>)>)>
 ) -> FinishedMod:
-  match o:
-    case (fm, _):
-      fm
+  Pr.sig_fst(FinishedMod, Sigma<&2, &2, U32, _ => (Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>)>, o)
 
 def one_acount(
   o: Sigma<&2, &2, FinishedMod, _ => (Sigma<&2, &2, U32, _ => (Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>)>)>
 ) -> U32:
-  match o:
-    case (_, (ac, _)):
-      ac
+  Pr.sig_fst(U32, Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>,
+    Pr.sig_snd(FinishedMod, Sigma<&2, &2, U32, _ => (Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>)>, o))
 
 def one_uid(
   o: Sigma<&2, &2, FinishedMod, _ => (Sigma<&2, &2, U32, _ => (Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>)>)>
 ) -> U32:
-  match o:
-    case (_, (_, (u, _))):
-      u
+  Pr.sig_fst(U32, List<&2, VerifyErr>,
+    Pr.sig_snd(U32, Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>,
+      Pr.sig_snd(FinishedMod, Sigma<&2, &2, U32, _ => (Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>)>, o)))
 
 def one_errs(
   o: Sigma<&2, &2, FinishedMod, _ => (Sigma<&2, &2, U32, _ => (Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>)>)>
 ) -> List<&2, VerifyErr>:
-  match o:
-    case (_, (_, (_, es))):
-      es
+  Pr.sig_snd(U32, List<&2, VerifyErr>,
+    Pr.sig_snd(U32, Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>,
+      Pr.sig_snd(FinishedMod, Sigma<&2, &2, U32, _ => (Sigma<&2, &2, U32, _ => List<&2, VerifyErr>>)>, o)))
+
+def imp_to_rel(imp: String) -> String:
+  imp ++ ".n"
 
 def imps_to_rels(imps: List<&2, String>) -> List<&2, String>:
-  match imps:
-    case Nil{}:
-      Nil{}
-    case Con{imp, rest}:
-      Con{imp ++ ".n", imps_to_rels(rest)}
+  Lst.list_map(~String, ~String, ~imp_to_rel, imps)
 
 def verify_single_non_std.go(
   +rel: String, +imps: List<&2, String>, +ds: List<&2, Ast.Decl>,
@@ -1319,14 +1180,10 @@ def topo_non_std(
   topo_non_std.unpack(Topo.topo_sort(build_non_std_edges(non_std, all_ms, has_ftn)), all_ms)
 
 def topo_res_mods(tr: Sigma<&2, &2, List<&2, Ast.Module>, _ => List<&2, VerifyErr>>) -> List<&2, Ast.Module>:
-  match tr:
-    case (ms, _):
-      ms
+  Pr.sig_fst(List<&2, Ast.Module>, List<&2, VerifyErr>, tr)
 
 def topo_res_errs(tr: Sigma<&2, &2, List<&2, Ast.Module>, _ => List<&2, VerifyErr>>) -> List<&2, VerifyErr>:
-  match tr:
-    case (_, es):
-      es
+  Pr.sig_snd(List<&2, Ast.Module>, List<&2, VerifyErr>, tr)
 
 def verify_workspace.report(
   mcount: U32, dcount: U32,
@@ -1345,22 +1202,18 @@ def verify_workspace.finish(
   topo_res: Sigma<&2, &2, List<&2, Ast.Module>, _ => List<&2, VerifyErr>>
 ) -> VerifyReport:
   match std_res:
-    case (+base_sc, std_errs_rev):
+    case (+base_sc, std_errs):
       match topo_res:
         case (topo_ms, cyc_errs):
-          std_errs = List.reverse(&2, VerifyErr, std_errs_rev)
           non_std_out = verify_non_std_modules(topo_ms, all_ms, base_sc, Sc.scope_uid(base_sc), Nil{}, 0, Nil{})
           verify_workspace.report(mcount, dcount, std_errs, cyc_errs, non_std_out)
 
 def verify_workspace(+ms: List<&2, Ast.Module>) -> VerifyReport:
   +mcount = U32.from_nat(List.length(&2, Ast.Module, ms))
   +dcount = count_total_decls(ms, 0)
-  +std_items = collect_std_items(ms)
-  all_std_names = collect_std_names(std_items)
-  std_rounds = Nat.add(List.length(&2, StdItem, std_items), 2n)
-  std_res = check_std_rounds(std_rounds, std_items, all_std_names, Sc.empty_prim_scope(), Nil{})
-  +has_ftn = Maybe.is_some(&2, Ast.Module, find_module(ms, "verified_model/FTN.n"))
-  +non_std = collect_non_std_mods(ms, has_ftn)
+  std_res = verify_stdlib_items(ms)
+  +has_ftn = Opt.opt_is_some(Ast.Module, find_module(ms, "verified_model/FTN.n"))
+  +non_std = collect_non_std_mods(ms)
   topo_res = topo_non_std(non_std, ms, has_ftn)
   verify_workspace.finish(mcount, dcount, ms, std_res, topo_res)
 

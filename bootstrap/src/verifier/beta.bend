@@ -1,9 +1,11 @@
 # Capture-avoiding AST substitution and hygienic macro/lambda beta-expansion.
 import Base
 import ../../stdlib/core/control.bend as Ctrl
+import ../../stdlib/core/pair.bend as Pr
 import ../../stdlib/core/option.bend as Opt
 import ../../stdlib/collections/list.bend as Lst
 import ../../stdlib/collections/assoc.bend as Assoc
+import ../../stdlib/collections/binder.bend as Binder
 import ../parser/syntax.bend as Syn
 import ../parser/ast.bend as Ast
 import ./nbe.bend as Nbe
@@ -11,11 +13,7 @@ import ./scope.bend as Sc
 
 # ---- Capture-Avoiding AST Substitution & Hygienic Beta-Expansion ----
 def env_names(env: List<&2, Nbe.EnvBind>) -> List<&2, String>:
-  match env:
-    case Nil{}:
-      Nil{}
-    case Con{Nbe.EnvBind{nm, _, _, _}, rest}:
-      Con{nm, env_names(rest)}
+  Lst.list_map(~Nbe.EnvBind, ~String, ~Nbe.eb_name, env)
 
 def make_dummy_benv(ps: List<&2, String>, +base: List<&2, Nbe.EnvBind>) -> List<&2, Nbe.EnvBind>:
   match ps:
@@ -61,8 +59,8 @@ def free_vars.step(
     case Ast.Seal{a}:
       (Con{(a, benv), rest}, acc)
     case Ast.Atom{+s}:
-      ok = Syn.is_valid_ident(s) && Bool.not(Nbe.env_has(benv, s)) && Bool.not(Lst.str_list_has(acc, s))
-      (rest, Bool.pick(List<&2, String>, ok, Con{s, acc}, acc))
+      ok = Syn.is_valid_ident(s) && Bool.not(Nbe.env_has(benv, s))
+      (rest, Bool.pick(List<&2, String>, ok, Lst.str_list_add_unique(acc, s), acc))
     case Ast.Par{Ast.Atom{+fn}, +val_e}:
       Ctrl.when(Sigma<&2, &2, List<&2, Sigma<&2, &2, Ast.Expr, _ => List<&2, Nbe.EnvBind>>>, _ => List<&2, String>>,
         Nbe.scope_has_field(sc, fn),
@@ -87,16 +85,6 @@ def free_vars.step(
     case Ast.Seq{a, b}:
       (Con{(a, benv), Con{(b, benv), rest}}, acc)
 
-def fv_fst(p: Sigma<&2, &2, List<&2, Sigma<&2, &2, Ast.Expr, _ => List<&2, Nbe.EnvBind>>>, _ => List<&2, String>>) -> List<&2, Sigma<&2, &2, Ast.Expr, _ => List<&2, Nbe.EnvBind>>>:
-  match p:
-    case (t, _):
-      t
-
-def fv_snd(p: Sigma<&2, &2, List<&2, Sigma<&2, &2, Ast.Expr, _ => List<&2, Nbe.EnvBind>>>, _ => List<&2, String>>) -> List<&2, String>:
-  match p:
-    case (_, a):
-      a
-
 def free_vars.loop(
   fuel: Nat,
   todo: List<&2, Sigma<&2, &2, Ast.Expr, _ => List<&2, Nbe.EnvBind>>>,
@@ -109,7 +97,11 @@ def free_vars.loop(
       acc
     case 1n+p Con{(e, benv), rest}:
       +next = free_vars.step(e, benv, rest, sc, acc)
-      free_vars.loop(p, fv_fst(next), sc, fv_snd(next))
+      free_vars.loop(
+        p,
+        Pr.sig_fst(List<&2, Sigma<&2, &2, Ast.Expr, _ => List<&2, Nbe.EnvBind>>>, List<&2, String>, next),
+        sc,
+        Pr.sig_snd(List<&2, Sigma<&2, &2, Ast.Expr, _ => List<&2, Nbe.EnvBind>>>, List<&2, String>, next))
 
 def free_vars(
   e: Ast.Expr, +benv: List<&2, Nbe.EnvBind>, +sc: Nbe.Scope, +acc: List<&2, String>
@@ -124,51 +116,6 @@ def free_vars_list(
       acc
     case Con{e, rest}:
       free_vars_list(rest, benv, sc, free_vars(e, benv, sc, acc))
-
-def collect_ast_names.step(
-  e: Ast.Expr, +rest: List<&2, Ast.Expr>, +acc: List<&2, String>
-) -> Sigma<&2, &2, List<&2, Ast.Expr>, _ => List<&2, String>>:
-  match e:
-    case Ast.Top{}:
-      (rest, acc)
-    case Ast.Bot{a}:
-      (Con{a, rest}, acc)
-    case Ast.Lift{a}:
-      (Con{a, rest}, acc)
-    case Ast.Seal{a}:
-      (Con{a, rest}, acc)
-    case Ast.Atom{+s}:
-      ok = Syn.is_valid_ident(s) && Bool.not(Lst.str_list_has(acc, s))
-      (rest, Bool.pick(List<&2, String>, ok, Con{s, acc}, acc))
-    case Ast.Par{a, b}:
-      (Con{a, Con{b, rest}}, acc)
-    case Ast.Seq{a, b}:
-      (Con{a, Con{b, rest}}, acc)
-
-def ca_fst(p: Sigma<&2, &2, List<&2, Ast.Expr>, _ => List<&2, String>>) -> List<&2, Ast.Expr>:
-  match p:
-    case (t, _):
-      t
-
-def ca_snd(p: Sigma<&2, &2, List<&2, Ast.Expr>, _ => List<&2, String>>) -> List<&2, String>:
-  match p:
-    case (_, a):
-      a
-
-def collect_ast_names.loop(
-  fuel: Nat, todo: List<&2, Ast.Expr>, +acc: List<&2, String>
-) -> List<&2, String>:
-  match fuel todo:
-    case 0n _:
-      acc
-    case _ Nil{}:
-      acc
-    case 1n+p Con{e, rest}:
-      +next = collect_ast_names.step(e, rest, acc)
-      collect_ast_names.loop(p, ca_fst(next), ca_snd(next))
-
-def collect_ast_names(e: Ast.Expr, +acc: List<&2, String>) -> List<&2, String>:
-  collect_ast_names.loop(65536n, [e], acc)
 
 def zip_sub_binders(
   ps: List<&2, String>, args: List<&2, Ast.Expr>
@@ -194,13 +141,7 @@ def subst_binder_prep(
   +nm: String, +sub: List<&2, Sigma<&2, &2, String, _ => Ast.Expr>>,
   +avoid: List<&2, String>, +uid: U32
 ) -> Sigma<&2, &2, String, _ => (Sigma<&2, &2, List<&2, Sigma<&2, &2, String, _ => Ast.Expr>>, _ => (Sigma<&2, &2, List<&2, String>, _ => U32>)>)>:
-  Ctrl.when(
-    Sigma<&2, &2, String, _ => (Sigma<&2, &2, List<&2, Sigma<&2, &2, String, _ => Ast.Expr>>, _ => (Sigma<&2, &2, List<&2, String>, _ => U32>)>)>,
-    Bool.not(String.eq(nm, "_")) && Lst.str_list_has(avoid, nm),
-    u => (
-      +fresh = "_b" ++ U32.show(uid)
-      (fresh, (Assoc.assoc_set(Ast.Expr, sub, nm, Ast.Atom{fresh}), (Con{fresh, avoid}, (uid + 1 : U32))))),
-    u => (nm, (Assoc.assoc_remove(Ast.Expr, sub, nm), (avoid, uid))))
+  Binder.prep_rename(Ast.Expr, nm, sub, avoid, uid, s => Ast.Atom{s})
 
 type SubstFocus is Data:
   SFExpr{e: Ast.Expr, +sub: List<&2, Sigma<&2, &2, String, _ => Ast.Expr>>, +benv: List<&2, Nbe.EnvBind>, +avoid: List<&2, String>}
@@ -364,44 +305,25 @@ def subst_ast(
 ) -> Sigma<&2, &2, Ast.Expr, _ => U32>:
   subst_cek(65536n, SubstState{SFExpr{e, sub, benv, avoid}, Nil{}, uid}, sc)
 
-def split_last_par.cons(
-  x: Ast.Expr,
-  sub: Maybe<&2, Sigma<&2, &2, List<&2, Ast.Expr>, _ => Sigma<&2, &2, Ast.Expr, _ => Ast.Expr>>>
+def as_par_pair(e: Ast.Expr) -> Maybe<&2, Sigma<&2, &2, Ast.Expr, _ => Ast.Expr>>:
+  match e:
+    case Ast.Par{pa, pb}:
+      Some{(pa, pb)}
+    case _:
+      None{}
+
+def split_last_par(
+  xs: List<&2, Ast.Expr>
 ) -> Maybe<&2, Sigma<&2, &2, List<&2, Ast.Expr>, _ => Sigma<&2, &2, Ast.Expr, _ => Ast.Expr>>>:
-  match sub:
-    case None{}:
-      None{}
-    case Some{(init, pair)}:
-      Some{(Con{x, init}, pair)}
-
-def split_last_par(xs: List<&2, Ast.Expr>) -> Maybe<&2, Sigma<&2, &2, List<&2, Ast.Expr>, _ => Sigma<&2, &2, Ast.Expr, _ => Ast.Expr>>>:
-  match xs:
-    case Nil{}:
-      None{}
-    case Con{Ast.Par{pa, pb}, Nil{}}:
-      Some{(Nil{}, (pa, pb))}
-    case Con{_, Nil{}}:
-      None{}
-    case Con{x, rest}:
-      split_last_par.cons(x, split_last_par(rest))
-
-def list_init_str(xs: List<&2, String>) -> List<&2, String>:
-  match xs:
-    case Nil{}:
-      Nil{}
-    case Con{_, Nil{}}:
-      Nil{}
-    case Con{x, rest}:
-      Con{x, list_init_str(rest)}
-
-def list_last_str(xs: List<&2, String>) -> String:
-  match xs:
-    case Nil{}:
-      "_"
-    case Con{x, Nil{}}:
-      x
-    case Con{_, rest}:
-      list_last_str(rest)
+  Opt.opt_and_then(
+    Sigma<&2, &2, List<&2, Ast.Expr>, _ => Ast.Expr>,
+    Sigma<&2, &2, List<&2, Ast.Expr>, _ => Sigma<&2, &2, Ast.Expr, _ => Ast.Expr>>,
+    Lst.list_unsnoc(Ast.Expr, xs),
+    +p => Opt.opt_map(
+      Sigma<&2, &2, Ast.Expr, _ => Ast.Expr>,
+      Sigma<&2, &2, List<&2, Ast.Expr>, _ => Sigma<&2, &2, Ast.Expr, _ => Ast.Expr>>,
+      as_par_pair(Pr.sig_snd(List<&2, Ast.Expr>, Ast.Expr, p)),
+      pair => (Pr.sig_fst(List<&2, Ast.Expr>, Ast.Expr, p), pair)))
 
 def nbe_res_is_callable(r: Sigma<&2, &2, Result<&2, &2, String, Nbe.TVal>, _ => U32>) -> Bool:
   match r:
@@ -425,11 +347,11 @@ def should_split_overapp(
   +prefix_args: List<&2, Ast.Expr>, +fn_benv: List<&2, Nbe.EnvBind>,
   +call_env: List<&2, Nbe.EnvBind>, +sc: Nbe.Scope, +uid: U32
 ) -> Bool:
-  +pk = list_last_str(m_params)
+  +pk = Lst.list_last_or(String, m_params, "_")
   Ctrl.when(Bool, Nbe.param_used_as_pair(inner_m, pk, sc),
     u => False{},
     u => (
-      +pref_ps = list_init_str(m_params)
+      +pref_ps = Lst.list_init(String, m_params)
       +avoid = free_vars_list(prefix_args, call_env, sc, env_names(call_env))
       sub = zip_sub_binders(pref_ps, prefix_args)
       benv = make_dummy_benv(m_params, fn_benv)
@@ -512,11 +434,11 @@ def try_beta_expand.has_params(
 def try_beta_expand.rewrap(
   sub: Maybe<&2, Sigma<&2, &2, Ast.Expr, _ => U32>>, a_e: Ast.Expr
 ) -> Maybe<&2, Sigma<&2, &2, Ast.Expr, _ => U32>>:
-  match sub:
-    case None{}:
-      None{}
-    case Some{(f2, u2)}:
-      Some{(Ast.Seq{f2, a_e}, u2)}
+  Opt.opt_map(
+    Sigma<&2, &2, Ast.Expr, _ => U32>,
+    Sigma<&2, &2, Ast.Expr, _ => U32>,
+    sub,
+    p => subst_wrap_seq_arg(p, a_e))
 
 def try_beta_expand.let_float3(
   +x2: String, +rhs: Ast.Expr, +a_e: Ast.Expr,
@@ -543,19 +465,6 @@ def try_beta_expand.let_float(
   +avoid = free_vars(a_e, env, sc, env_names(env))
   try_beta_expand.let_float2(xname, rhs, lbody, a_e, env, avoid, sc,
     subst_binder_prep(xname, Nil{}, avoid, uid))
-
-def is_callable_def_val(v: Nbe.TVal) -> Bool:
-  match v:
-    case Nbe.TClos{_, _, _}:
-      True{}
-    case Nbe.TPrim{_, _}:
-      True{}
-    case Nbe.TUnivPoly{_, _, _}:
-      True{}
-    case Nbe.TRecTy{_, _, _}:
-      True{}
-    case _:
-      False{}
 
 def try_beta_expand(
   e: Ast.Expr, +env: List<&2, Nbe.EnvBind>, +sc: Nbe.Scope, +uid: U32, +allow_lam_atom: Bool
@@ -586,7 +495,7 @@ def try_beta_expand(
             is_macro = Bool.not(Nbe.ge_has_ty(fg)) && Bool.not(Nbe.ge_is_rec(fg)) &&
               Bool.not(Nbe.ge_is_seal(fg)) && Bool.not(Nbe.ge_is_refute(fg)) &&
               U32.is_eq(Nbe.prim_arity(hd), 0) &&
-              (try_beta_expand.has_params(Nbe.ge_body(fg), sc) || is_callable_def_val(Nbe.ge_def_val(fg)))
+              (try_beta_expand.has_params(Nbe.ge_body(fg), sc) || Nbe.is_callable_val(Nbe.ge_def_val(fg)))
             Ctrl.when(Maybe<&2, Sigma<&2, &2, Ast.Expr, _ => U32>>, is_macro,
               y => Some{beta_expand_applied(Nbe.ge_body(fg), Nil{}, a_e, env, sc, uid)},
               y => None{})),

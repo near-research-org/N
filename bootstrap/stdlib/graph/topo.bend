@@ -1,6 +1,7 @@
 # Generic dependency-order topological sort (fixpoint round scheduler).
 import Base
 import ../core/control.bend as Ctrl
+import ../core/pair.bend as Pr
 import ../collections/list.bend as Lst
 
 type TopoEdge is Data:
@@ -9,12 +10,12 @@ type TopoEdge is Data:
 type TopoResult is Data:
   TopoResult{ordered: List<&2, String>, cyclic: List<&2, String>}
 
+def topo_edge_key(e: TopoEdge) -> String:
+  TopoEdge{k, _} = e
+  k
+
 def topo_all_ready(deps: List<&2, String>, +done_keys: List<&2, String>) -> Bool:
-  match deps:
-    case Nil{}:
-      True{}
-    case Con{+d, rest}:
-      Lst.str_list_has(done_keys, d) && topo_all_ready(rest, done_keys)
+  Lst.list_all_with(~List<&2, String>, ~String, ~(done => d => Lst.str_list_has(done, d)), done_keys, deps)
 
 def topo_pass(
   rem: List<&2, TopoEdge>,
@@ -44,9 +45,7 @@ def topo_pass(
 def topo_pass_done(
   o: Sigma<&2, &2, List<&2, String>, _ => (Sigma<&2, &2, List<&2, String>, _ => (Sigma<&2, &2, List<&2, TopoEdge>, _ => Bool>)>)>
 ) -> List<&2, String>:
-  match o:
-    case (d, _):
-      d
+  Pr.sig_fst(List<&2, String>, Sigma<&2, &2, List<&2, String>, _ => (Sigma<&2, &2, List<&2, TopoEdge>, _ => Bool>)>, o)
 
 def topo_pass_ord(
   o: Sigma<&2, &2, List<&2, String>, _ => (Sigma<&2, &2, List<&2, String>, _ => (Sigma<&2, &2, List<&2, TopoEdge>, _ => Bool>)>)>
@@ -70,11 +69,7 @@ def topo_pass_prog(
       pr
 
 def topo_edge_keys(xs: List<&2, TopoEdge>) -> List<&2, String>:
-  match xs:
-    case Nil{}:
-      Nil{}
-    case Con{TopoEdge{k, _}, rest}:
-      Con{k, topo_edge_keys(rest)}
+  Lst.list_map(~TopoEdge, ~String, ~topo_edge_key, xs)
 
 def topo_rounds(
   fuel: Nat,

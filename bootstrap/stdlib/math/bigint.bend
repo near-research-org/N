@@ -1,19 +1,14 @@
 # Arbitrary-precision signed integers: add, sub, mul, divmod, pow, modpow, gcd and decimal text.
 import Base
+import ../core/control.bend as Ctrl
+import ../core/option.bend as Opt
+import ./int.bend as Int
 
 # A magnitude is a list of base-10^4 limbs in U32, least significant first,
 # with no zero limb on top. Base 10^4 keeps every limb product and its carries
 # below 2^32, and makes decimal show and read linear. Zero is never negative.
 type BigInt is Data:
   BigInt{neg: Bool, mag: List<&2, U32>}
-
-# A match cannot scrutinize a computed Bool, so each branch is a closure.
-def Mag.if(-A: Type, c: Bool, t: Unit -> A, e: Unit -> A) -> A:
-  match c:
-    case True{}:
-      t(Unit{})
-    case False{}:
-      e(Unit{})
 
 def Mag.lone(z: Bool, x: U32) -> List<&2, U32>:
   match z:
@@ -41,10 +36,10 @@ def Mag.len(xs: List<&2, U32>) -> Nat:
   List.length(&2, U32, xs)
 
 def Mag.at(xs: List<&2, U32>, i: Nat) -> U32:
-  Maybe.default(&2, U32, List.get(&2, U32, xs, i), 0)
+  Opt.opt_unwrap_or(U32, List.get(&2, U32, xs, i), 0)
 
 def Mag.top(xs: List<&2, U32>) -> U32:
-  Maybe.default(&2, U32, List.last(&2, U32, xs), 0)
+  Opt.opt_unwrap_or(U32, List.last(&2, U32, xs), 0)
 
 def Mag.odd(xs: List<&2, U32>) -> Bool:
   match xs:
@@ -129,7 +124,7 @@ def Mag.mul1(a: List<&2, U32>, +m: U32, +c: U32) -> List<&2, U32>:
       Con{(t % 10000 : U32), Mag.mul1(xs, m, (t / 10000 : U32))}
 
 def Mag.scale(+a: List<&2, U32>, +m: U32) -> List<&2, U32>:
-  Mag.if(List<&2, U32>, U32.is_zero(m), u => Nil{}, u => Mag.mul1(a, m, 0))
+  Ctrl.when(List<&2, U32>, U32.is_zero(m), u => Nil{}, u => Mag.mul1(a, m, 0))
 
 def Mag.school.put(p: List<&2, U32>, r: List<&2, U32>) -> List<&2, U32>:
   match p:
@@ -181,7 +176,7 @@ def Mag.kmul(+f: Nat, +a: List<&2, U32>, +b: List<&2, U32>) -> List<&2, U32>:
       +a1 = List.drop(&2, U32, a, k)
       +b0 = Mag.lo(b, k)
       +b1 = List.drop(&2, U32, b, k)
-      Mag.if(List<&2, U32>, Nat.is_lt(k, 16n),
+      Ctrl.when(List<&2, U32>, Nat.is_lt(k, 16n),
         u => Mag.school(a, b),
         u => Mag.kara(k, Mag.kmul(p, a0, b0), Mag.kmul(p, a1, b1),
           Mag.kmul(p, Mag.add(a0, a1, 0), Mag.add(b0, b1, 0))))
@@ -211,7 +206,7 @@ def Mag.fix(+f: Nat, +d: U32, +p: List<&2, U32>, +r: List<&2, U32>,
     case 0n:
       (Con{d, q}, Mag.norm(Mag.sub(r, p, 0)))
     case 1n+g:
-      Mag.if(List<&2, U32> & List<&2, U32>, Cmp.is_gt(Mag.cmp(p, r)),
+      Ctrl.when(List<&2, U32> & List<&2, U32>, Cmp.is_gt(Mag.cmp(p, r)),
         u => Mag.fix(g, (d - 1 : U32), Mag.norm(Mag.sub(p, bn, 0)), r, bn, q),
         u => (Con{d, q}, Mag.norm(Mag.sub(r, p, 0))))
 
@@ -251,12 +246,8 @@ def Mag.divmod(a: List<&2, U32>, +b: List<&2, U32>) ->
     Nat.sub(n, 1n), Mag.top(bn),
     {(Nil{}, Nil{}) : List<&2, U32> & List<&2, U32>}))
 
-def Mag.snd(qr: List<&2, U32> & List<&2, U32>) -> List<&2, U32>:
-  (q, r) = qr
-  r
-
 def Mag.rem(a: List<&2, U32>, b: List<&2, U32>) -> List<&2, U32>:
-  Mag.snd(Mag.divmod(a, b))
+  Pair.snd(List<&2, U32>, List<&2, U32>, Mag.divmod(a, b))
 
 # b^e * acc by squaring; e <= f, and e halves as f counts down.
 def Mag.pow(+f: Nat, +b: List<&2, U32>, +e: Nat, +acc: List<&2, U32>) ->
@@ -266,9 +257,9 @@ def Mag.pow(+f: Nat, +b: List<&2, U32>, +e: Nat, +acc: List<&2, U32>) ->
       acc
     case 1n+g:
       +h = Nat.div(e, 2n)
-      +acc2 = Mag.if(List<&2, U32>, Nat.is_eq(Nat.mod(e, 2n), 1n),
+      +acc2 = Ctrl.when(List<&2, U32>, Nat.is_eq(Nat.mod(e, 2n), 1n),
         u => Mag.mul(acc, b), u => acc)
-      Mag.if(List<&2, U32>, Nat.is_eq(h, 0n), u => acc2,
+      Ctrl.when(List<&2, U32>, Nat.is_eq(h, 0n), u => acc2,
         u => Mag.pow(g, Mag.mul(b, b), h, acc2))
 
 # b^e * acc mod m, with b and acc below m. f counts e's bits: 14 per limb,
@@ -280,9 +271,9 @@ def Mag.modpow(+f: Nat, +b: List<&2, U32>, +e: List<&2, U32>,
       acc
     case 1n+g:
       +h = Mag.half(e)
-      +acc2 = Mag.if(List<&2, U32>, Mag.odd(e),
+      +acc2 = Ctrl.when(List<&2, U32>, Mag.odd(e),
         u => Mag.rem(Mag.mul(acc, b), m), u => acc)
-      Mag.if(List<&2, U32>, List.is_empty(&2, U32, h), u => acc2,
+      Ctrl.when(List<&2, U32>, List.is_empty(&2, U32, h), u => acc2,
         u => Mag.modpow(g, Mag.rem(Mag.mul(b, b), m), h, acc2, m))
 
 # Euclid. Lame: under 5 steps per decimal digit of the smaller, so f from
@@ -292,15 +283,12 @@ def Mag.gcd(+f: Nat, +a: List<&2, U32>, +b: List<&2, U32>) -> List<&2, U32>:
     case 0n:
       a
     case 1n+g:
-      Mag.if(List<&2, U32>, List.is_empty(&2, U32, b), u => a,
+      Ctrl.when(List<&2, U32>, List.is_empty(&2, U32, b), u => a,
         u => Mag.gcd(g, b, Mag.rem(a, b)))
 
-def Mag.dig(d: U32) -> Char:
-  Chr{(48 + d : U32)}
-
 def Mag.d4(+x: U32, acc: String) -> String:
-  SCon{Mag.dig((x / 1000 : U32)), SCon{Mag.dig(((x / 100) % 10 : U32)),
-    SCon{Mag.dig(((x / 10) % 10 : U32)), SCon{Mag.dig((x % 10 : U32)), acc}}}}
+  SCon{Int.Radix.digit((x / 1000 : U32)), SCon{Int.Radix.digit(((x / 100) % 10 : U32)),
+    SCon{Int.Radix.digit(((x / 10) % 10 : U32)), SCon{Int.Radix.digit((x % 10 : U32)), acc}}}}
 
 # The top limb unpadded, every lower limb as four digits.
 def Mag.show(xs: List<&2, U32>, acc: String) -> String:
@@ -435,7 +423,7 @@ def Mag.base(neg: Bool, +r: List<&2, U32>, +m: List<&2, U32>) ->
   List<&2, U32>:
   match neg:
     case True{}:
-      Mag.if(List<&2, U32>, List.is_empty(&2, U32, r), u => r,
+      Ctrl.when(List<&2, U32>, List.is_empty(&2, U32, r), u => r,
         u => Mag.norm(Mag.sub(m, r, 0)))
     case False{}:
       r

@@ -2,6 +2,8 @@
 import Base
 import ../../stdlib/math/bigint.bend as Big
 import ../../stdlib/core/control.bend as Ctrl
+import ../../stdlib/core/pair.bend as Pr
+import ../../stdlib/core/option.bend as Opt
 import ../../stdlib/collections/list.bend as Lst
 import ../../stdlib/text/ident.bend as Ident
 import ../parser/syntax.bend as Syn
@@ -312,7 +314,7 @@ def tc_start_rec_lit(
       TCState{TFErr{"malformed record literal for `" ++ rname ++ "`"}, ks, uid}
     case Some{+given}:
       same_len = Nat.is_eq(List.length(&2, Nbe.FieldSpec, given), List.length(&2, Nbe.FieldSpec, exp_fields))
-      no_dups = Bool.not(Sc.has_dup_field_names(given, Nil{}))
+      no_dups = Bool.not(Sc.has_dup_field_names(given))
       Ctrl.when(TCState, same_len && no_dups,
         u => tc_start_rec_lit.step(rname, exp_fields, given, prefix_env, call_env, Nil{}, ret_ty, sc, ks, uid),
         u => TCState{TFErr{"field count or duplicate field mismatch in record `" ++ rname ++ "`"}, ks, uid})
@@ -558,7 +560,7 @@ def tc_check_seq_atom.non_call_global(+sc: Nbe.Scope, +hd: String) -> Bool:
   Ctrl.when(Bool, Nbe.scope_has_global(sc, hd),
     u => (
       +g = Nbe.scope_get_global(sc, hd)
-      Bool.not(Nbe.ge_is_rec(g)) && Bool.not(Nbe.ge_has_ty(g)) && Bool.not(Beta.is_callable_def_val(Nbe.ge_def_val(g)))),
+      Bool.not(Nbe.ge_is_rec(g)) && Bool.not(Nbe.ge_has_ty(g)) && Bool.not(Nbe.is_callable_val(Nbe.ge_def_val(g)))),
     u => True{})
 
 def tc_check_seq_atom(
@@ -611,7 +613,7 @@ def tc_step_check.nonlet(
             x => tc_check_refl(wexp, exp_ty, sc, ks, uid),
             x => Ctrl.when(TCState,
               (String.eq(s, "∅") || String.eq(s, "none")) &&
-              (Maybe.is_some(&2, Nbe.TVal, is_list_elem_ty(exp_ty)) || Maybe.is_some(&2, Nbe.TVal, is_opt_sum_ty(wexp))),
+              (Opt.opt_is_some(Nbe.TVal, is_list_elem_ty(exp_ty)) || Opt.opt_is_some(Nbe.TVal, is_opt_sum_ty(wexp))),
               y => TCState{TFDone{TCVal{exp_ty, Nbe.TInl{Nbe.TTop{}}}}, ks, uid},
               y => tc_check_atom_num(Ident.parse_nat_lit(s), Ident.parse_neg_int_lit(s), s, exp_ty, env, ks, uid)))))
     case Ast.Par{+ea, +eb}:
@@ -652,19 +654,9 @@ def tc_let_inline_lam(
   +env: List<&2, Nbe.EnvBind>, +sc: Nbe.Scope, +uid: U32
 ) -> Sigma<&2, &2, Ast.Expr, _ => U32>:
   +avoid_body = Beta.free_vars(rhs, env, sc, Beta.env_names(env))
-  +avoid_rhs = Beta.collect_ast_names(body, Beta.env_names(env))
+  +avoid_rhs = Syn.collect_valid_idents(body, Beta.env_names(env))
   benv = {Con{Nbe.EnvBind{xname, Nbe.TTop{}, False{}, Nbe.TTop{}}, env} : List<&2, Nbe.EnvBind>}
   tc_let_inline_lam.step(xname, Beta.subst_ast(rhs, Nil{}, env, avoid_rhs, sc, uid), body, benv, avoid_body, sc)
-
-def tc_expand_rhs.or_fallback(
-  m2: Maybe<&2, Sigma<&2, &2, Ast.Expr, _ => U32>>,
-  +e1: Ast.Expr, +u1: U32
-) -> Maybe<&2, Sigma<&2, &2, Ast.Expr, _ => U32>>:
-  match m2:
-    case None{}:
-      Some{(e1, u1)}
-    case Some{r2}:
-      Some{r2}
 
 def tc_expand_rhs.unpack(
   m: Maybe<&2, Sigma<&2, &2, Ast.Expr, _ => U32>>,
@@ -678,7 +670,7 @@ def tc_expand_rhs.unpack(
       Ctrl.when(Maybe<&2, Sigma<&2, &2, Ast.Expr, _ => U32>>,
         Beta.try_beta_expand.has_params_r(Sc.peel_untyped_params(e1, env, sc, Nil{})),
         u => Some{(e1, u1)},
-        u => tc_expand_rhs.or_fallback(cont(e1, u1), e1, u1))
+        u => Opt.opt_or(Sigma<&2, &2, Ast.Expr, _ => U32>, cont(e1, u1), Some{(e1, u1)}))
 
 def tc_expand_rhs_for_lam(
   fuel: Nat, +e: Ast.Expr, +env: List<&2, Nbe.EnvBind>, +sc: Nbe.Scope, +uid: U32
@@ -1034,7 +1026,7 @@ def tc_infer_seq_atom(
         Nbe.ge_has_ty(fg) &&
         Bool.not(is_pi_or_eq_or_univpi(Nbe.whnf_ty(Nbe.ge_ty_val(fg)))) &&
         Bool.not(Nbe.is_univ(Nbe.whnf_ty(Nbe.ge_ty_val(fg)))) &&
-        Bool.not(Beta.is_callable_def_val(Nbe.ge_def_val(fg))))
+        Bool.not(Nbe.is_callable_val(Nbe.ge_def_val(fg))))
       Ctrl.when(TCState, bad_stage_proj,
         u => TCState{TFErr{"non-function `" ++ hd ++ "` applied as invalid stage projection"}, ks, uid},
         u => (
@@ -1066,7 +1058,7 @@ def tc_step_infer(
       tc_infer_atom.env(Nbe.env_lookup(env, s), s, env, sc, ks, uid)
     case Ast.Par{+ea, +eb}:
       Ctrl.when(TCState,
-        Maybe.is_some(&2, List<&2, Nbe.FieldSpec>, Nbe.extract_raw_sigma_binders(ea, env, sc)),
+        Opt.opt_is_some(List<&2, Nbe.FieldSpec>, Nbe.extract_raw_sigma_binders(ea, env, sc)),
         u => TCState{TFIsType{Ast.Par{ea, eb}, env}, Con{TKInfWrapType{}, ks}, uid},
         u => TCState{TFInfer{ea, env}, Con{TKInfPar1{eb, env}, ks}, uid})
     case Ast.Seq{Ast.Par{Ast.Atom{+xname}, +rhs}, +body}:
@@ -1566,7 +1558,7 @@ def tc_step_kont(
     case TKChkPair1{cod, +eb, +env, +exp_ty}:
       +rcod = Nbe.nbe_cod(cod, val, uid, sc)
       +uid1 = Nbe.nbe_res_uid(rcod)
-      Ctrl.when(TCState, Maybe.is_some(&2, Nbe.TVal, Sc.nbe_ok_val(rcod)),
+      Ctrl.when(TCState, Opt.opt_is_some(Nbe.TVal, Sc.nbe_ok_val(rcod)),
         u => (
           cod_ty = Sc.opt_or_top(Sc.nbe_ok_val(rcod))
           TCState{TFCheck{eb, cod_ty, env}, Con{TKChkPair2{val, exp_ty}, ks}, uid1}),
@@ -1616,7 +1608,7 @@ def tc_step_kont(
     case TKInfAppFn{+a_e, +orig_e, +env}:
       Ctrl.when(TCState, Nbe.is_univ(ty) && Nbe.is_non_callable_type(val),
         u => TCState{TFIsType{a_e, env}, Con{TKInfArrowB{val}, ks}, uid},
-        u => Ctrl.when(TCState, Maybe.is_some(&2, Sigma<&2, &2, String, _ => (Sigma<&2, &2, List<&2, Nbe.FieldSpec>, _ => List<&2, Nbe.EnvBind>>)>, is_rec_ty_parts(val)),
+        u => Ctrl.when(TCState, Opt.opt_is_some(Sigma<&2, &2, String, _ => (Sigma<&2, &2, List<&2, Nbe.FieldSpec>, _ => List<&2, Nbe.EnvBind>>)>, is_rec_ty_parts(val)),
           x => TCState{TFIsType{orig_e, env}, Con{TKInfWrapType{}, ks}, uid},
           x => TCState{TFAppSpine{ty, val, a_e, env}, ks, uid}))
     case TKInfArrowB{fval}:
@@ -1627,7 +1619,7 @@ def tc_step_kont(
       tc_proj1_kont(ty, val, sc, ks, uid)
     case TKBuiltinTurnstile{+is_qed}:
       +wpty = Nbe.whnf_ty(ty)
-      Ctrl.when(TCState, Maybe.is_some(&2, Sigma<&2, &2, String, _ => (Sigma<&2, &2, Nbe.TVal, _ => Nbe.Cod>)>, is_sigma_parts(wpty)),
+      Ctrl.when(TCState, Opt.opt_is_some(Sigma<&2, &2, String, _ => (Sigma<&2, &2, Nbe.TVal, _ => Nbe.Cod>)>, is_sigma_parts(wpty)),
         u => Ctrl.when(TCState, is_qed,
           x => tc_proj1_kont(ty, val, sc, ks, uid),
           x => tc_proj0_kont(ty, val, sc, ks, uid)),
@@ -1663,7 +1655,7 @@ def tc_step_kont(
     case TKBuiltinUnitInd2{+p_val, +et, +env}:
       +rpt = Nbe.nbe_apply(p_val, Nbe.TTop{}, uid, sc)
       +uid1 = Nbe.nbe_res_uid(rpt)
-      Ctrl.when(TCState, Maybe.is_some(&2, Nbe.TVal, Sc.nbe_ok_val(rpt)),
+      Ctrl.when(TCState, Opt.opt_is_some(Nbe.TVal, Sc.nbe_ok_val(rpt)),
         u => TCState{TFCheck{et, Sc.opt_or_top(Sc.nbe_ok_val(rpt)), env}, Con{TKBuiltinUnitInd3{p_val, val}, ks}, uid1},
         u => TCState{TFErr{Sc.nbe_err_msg(rpt)}, ks, uid1})
     case TKBuiltinUnitInd3{+p_val, +u_val}:
@@ -1675,13 +1667,13 @@ def tc_step_kont(
     case TKBuiltinBoolInd2{+p_val, +et, +ef, +env}:
       +rpt = Nbe.nbe_apply(p_val, Nbe.TBool{True{}}, uid, sc)
       +uid1 = Nbe.nbe_res_uid(rpt)
-      Ctrl.when(TCState, Maybe.is_some(&2, Nbe.TVal, Sc.nbe_ok_val(rpt)),
+      Ctrl.when(TCState, Opt.opt_is_some(Nbe.TVal, Sc.nbe_ok_val(rpt)),
         u => TCState{TFCheck{et, Sc.opt_or_top(Sc.nbe_ok_val(rpt)), env}, Con{TKBuiltinBoolInd3{p_val, val, ef, env}, ks}, uid1},
         u => TCState{TFErr{Sc.nbe_err_msg(rpt)}, ks, uid1})
     case TKBuiltinBoolInd3{+p_val, +b_val, +ef, +env}:
       +rpf = Nbe.nbe_apply(p_val, Nbe.TBool{False{}}, uid, sc)
       +uid1 = Nbe.nbe_res_uid(rpf)
-      Ctrl.when(TCState, Maybe.is_some(&2, Nbe.TVal, Sc.nbe_ok_val(rpf)),
+      Ctrl.when(TCState, Opt.opt_is_some(Nbe.TVal, Sc.nbe_ok_val(rpf)),
         u => TCState{TFCheck{ef, Sc.opt_or_top(Sc.nbe_ok_val(rpf)), env}, Con{TKBuiltinBoolInd4{p_val, b_val, val}, ks}, uid1},
         u => TCState{TFErr{Sc.nbe_err_msg(rpf)}, ks, uid1})
     case TKBuiltinBoolInd4{+p_val, +b_val, t_val}:
@@ -1693,7 +1685,7 @@ def tc_step_kont(
     case TKBuiltinNatInd2{+p_val, +ez, +es, +mextra, +env}:
       +rp0 = Nbe.nbe_apply(p_val, Nbe.TNat{Big.BigInt.zero()}, uid, sc)
       +uid1 = Nbe.nbe_res_uid(rp0)
-      Ctrl.when(TCState, Maybe.is_some(&2, Nbe.TVal, Sc.nbe_ok_val(rp0)),
+      Ctrl.when(TCState, Opt.opt_is_some(Nbe.TVal, Sc.nbe_ok_val(rp0)),
         u => TCState{TFCheck{ez, Sc.opt_or_top(Sc.nbe_ok_val(rp0)), env}, Con{TKBuiltinNatInd3{p_val, val, es, mextra, env}, ks}, uid1},
         u => TCState{TFErr{Sc.nbe_err_msg(rp0)}, ks, uid1})
     case TKBuiltinNatInd3{+p_val, n_val, es, mextra, +env}:
@@ -1723,11 +1715,11 @@ def tc_step_kont(
     case TKBuiltinEqInd3{+a_ty, +x_val, +epx, +ey, +eqp, +env}:
       +rp1 = Nbe.nbe_apply(val, x_val, uid, sc)
       +uid1 = Nbe.nbe_res_uid(rp1)
-      Ctrl.when(TCState, Maybe.is_some(&2, Nbe.TVal, Sc.nbe_ok_val(rp1)),
+      Ctrl.when(TCState, Opt.opt_is_some(Nbe.TVal, Sc.nbe_ok_val(rp1)),
         u => (
           +rpx = Nbe.nbe_apply(Sc.opt_or_top(Sc.nbe_ok_val(rp1)), Nbe.TRefl{}, uid1, sc)
           +uid2 = Nbe.nbe_res_uid(rpx)
-          Ctrl.when(TCState, Maybe.is_some(&2, Nbe.TVal, Sc.nbe_ok_val(rpx)),
+          Ctrl.when(TCState, Opt.opt_is_some(Nbe.TVal, Sc.nbe_ok_val(rpx)),
             x => TCState{TFCheck{epx, Sc.opt_or_top(Sc.nbe_ok_val(rpx)), env}, Con{TKBuiltinEqInd4{a_ty, x_val, val, ey, eqp, env}, ks}, uid2},
             x => TCState{TFErr{Sc.nbe_err_msg(rpx)}, ks, uid2})),
         u => TCState{TFErr{Sc.nbe_err_msg(rp1)}, ks, uid1})
@@ -1738,7 +1730,7 @@ def tc_step_kont(
     case TKBuiltinEqInd6{+a_ty, +x_val, +p_val, +px_val, +y_val}:
       +rp1 = Nbe.nbe_apply(p_val, y_val, uid, sc)
       +uid1 = Nbe.nbe_res_uid(rp1)
-      Ctrl.when(TCState, Maybe.is_some(&2, Nbe.TVal, Sc.nbe_ok_val(rp1)),
+      Ctrl.when(TCState, Opt.opt_is_some(Nbe.TVal, Sc.nbe_ok_val(rp1)),
         u => (
           +rty = Nbe.nbe_apply(Sc.opt_or_top(Sc.nbe_ok_val(rp1)), val, uid1, sc)
           +rv = Nbe.nbe_prim("eq_ind", [a_ty, x_val, p_val, px_val, y_val, val], Nbe.nbe_res_uid(rty), sc)
@@ -1785,13 +1777,13 @@ def tc_step_kont(
     case TKSpineEq2{+fval, +pv, +py_ty}:
       +rf1 = Nbe.nbe_apply(fval, pv, uid, sc)
       +uid1 = Nbe.nbe_res_uid(rf1)
-      Ctrl.when(TCState, Maybe.is_some(&2, Nbe.TVal, Sc.nbe_ok_val(rf1)),
+      Ctrl.when(TCState, Opt.opt_is_some(Nbe.TVal, Sc.nbe_ok_val(rf1)),
         u => tc_eval_to_state(Nbe.nbe_apply(Sc.opt_or_top(Sc.nbe_ok_val(rf1)), val, uid1, sc), py_ty, ks),
         u => TCState{TFErr{Sc.nbe_err_msg(rf1)}, ks, uid1})
     case TKSpinePiUnpack1{cod, +fval, +eb, +env}:
       +rcod = Nbe.nbe_cod(cod, val, uid, sc)
       +uid1 = Nbe.nbe_res_uid(rcod)
-      Ctrl.when(TCState, Maybe.is_some(&2, Nbe.TVal, Sc.nbe_ok_val(rcod)),
+      Ctrl.when(TCState, Opt.opt_is_some(Nbe.TVal, Sc.nbe_ok_val(rcod)),
         u => tc_finish_unpack_step(
           Nbe.nbe_apply(fval, val, uid1, sc),
           Sc.opt_or_top(Sc.nbe_ok_val(rcod)),
@@ -1820,7 +1812,7 @@ def is_list_macro_check(e: Ast.Expr, +exp_ty: Nbe.TVal, +env: List<&2, Nbe.EnvBi
     case Ast.Seq{Ast.Atom{+hd}, Ast.Par{_, _}}:
       Bool.not(Nbe.env_has(env, hd)) &&
       (String.eq(hd, "++") || String.eq(hd, "map") || String.eq(hd, "filter")) &&
-      Maybe.is_some(&2, Nbe.TVal, is_list_elem_ty(Nbe.whnf_ty(exp_ty)))
+      Opt.opt_is_some(Nbe.TVal, is_list_elem_ty(Nbe.whnf_ty(exp_ty)))
     case _:
       False{}
 
@@ -1832,13 +1824,9 @@ def is_list_macro_infer(e: Ast.Expr, +env: List<&2, Nbe.EnvBind>) -> Bool:
       False{}
 
 def tc_cek.err_state(
-  recov: Maybe<&2, Sigma<&2, &2, TCState, _ => U32>>, msg: String, +uid: U32, +bf: U32
+  recov: Maybe<&2, Sigma<&2, &2, TCState, _ => U32>>, msg: String, uid: U32, bf: U32
 ) -> Sigma<&2, &2, TCState, _ => U32>:
-  match recov:
-    case None{}:
-      (TCState{TFErr{msg}, Nil{}, uid}, bf)
-    case Some{pair}:
-      pair
+  Opt.opt_unwrap_or(Sigma<&2, &2, TCState, _ => U32>, recov, (TCState{TFErr{msg}, Nil{}, uid}, bf))
 
 def tc_cek.istype_next(
   mb: Maybe<&2, Sigma<&2, &2, Ast.Expr, _ => U32>>,
@@ -1899,16 +1887,6 @@ def tc_cek.step(
     case other:
       (other, bf)
 
-def tc_res_st(p: Sigma<&2, &2, TCState, _ => U32>) -> TCState:
-  match p:
-    case (st, _):
-      st
-
-def tc_res_bf(p: Sigma<&2, &2, TCState, _ => U32>) -> U32:
-  match p:
-    case (_, bf):
-      bf
-
 def tc_cek(fuel: Nat, st: TCState, +bf: U32, +sc: Nbe.Scope) -> TCOut:
   match fuel st:
     case 0n TCState{_, _, uid}:
@@ -1919,7 +1897,7 @@ def tc_cek(fuel: Nat, st: TCState, +bf: U32, +sc: Nbe.Scope) -> TCOut:
       TCOut{Fail{msg}, uid}
     case 1n+p cur_st:
       +next = tc_cek.step(cur_st, bf, sc)
-      tc_cek(p, tc_res_st(next), tc_res_bf(next), sc)
+      tc_cek(p, Pr.sig_fst(TCState, U32, next), Pr.sig_snd(TCState, U32, next), sc)
 
 def tc_run_istype(e: Ast.Expr, +env: List<&2, Nbe.EnvBind>, +uid: U32, +sc: Nbe.Scope) -> TCOut:
   tc_cek(65536n, TCState{TFIsType{e, env}, Nil{}, uid}, 4096, sc)

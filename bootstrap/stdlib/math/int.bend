@@ -1,5 +1,6 @@
 # Fixed-width integers U8, U16, U64, I32 and I64: wrapping, checked and saturating arithmetic, and text in radix 2 to 36.
 import Base
+import ../core/option.bend as Opt
 
 # The Int.* core serves only U64 and I64. When Base ships a native U64 (bendlang/bend#1027), delete it.
 def Int.bits.go(n: Nat, qr: Nat & Nat) -> Word(n):
@@ -149,19 +150,11 @@ def Int.divmod(+n: Nat, s: Bool, a: Word(n), +b: Word(n)) ->
   Word(n) & Word(n):
   Int.divmod.if(Int.is_zero(n, b), s, n, a, b)
 
-def Int.fst(-n: Nat, p: Word(n) & Word(n)) -> Word(n):
-  (q, r) = p
-  q
-
-def Int.snd(-n: Nat, p: Word(n) & Word(n)) -> Word(n):
-  (q, r) = p
-  r
-
 def Int.div(+n: Nat, s: Bool, a: Word(n), b: Word(n)) -> Word(n):
-  Int.fst(n, Int.divmod(n, s, a, b))
+  Pair.fst(Word(n), Word(n), Int.divmod(n, s, a, b))
 
 def Int.mod(+n: Nat, s: Bool, a: Word(n), b: Word(n)) -> Word(n):
-  Int.snd(n, Int.divmod(n, s, a, b))
+  Pair.snd(Word(n), Word(n), Int.divmod(n, s, a, b))
 
 # True for signed MIN and -1, the one quotient that overflows.
 def Int.min_neg1(+n: Nat, s: Bool, a: Word(n), b: Word(n)) -> Bool:
@@ -613,19 +606,11 @@ def S32.divmod.if(z: Bool, +a: U32, +b: U32) -> U32 & U32:
         U32.div(S32.abs(a), S32.abs(b))),
         S32.neg_if(S32.is_neg(a), U32.mod(S32.abs(a), S32.abs(b))))
 
-def S32.fst(p: U32 & U32) -> U32:
-  (q, r) = p
-  q
-
-def S32.snd(p: U32 & U32) -> U32:
-  (q, r) = p
-  r
-
 def S32.div(a: U32, +b: U32) -> U32:
-  S32.fst(S32.divmod.if(U32.is_zero(b), a, b))
+  Pair.fst(U32, U32, S32.divmod.if(U32.is_zero(b), a, b))
 
 def S32.mod(a: U32, +b: U32) -> U32:
-  S32.snd(S32.divmod.if(U32.is_zero(b), a, b))
+  Pair.snd(U32, U32, S32.divmod.if(U32.is_zero(b), a, b))
 
 # True for MIN and -1, the one quotient that overflows.
 def S32.min_neg1(a: U32, b: U32) -> Bool:
@@ -694,11 +679,7 @@ def S32.show.if(neg: Bool, r: U32, x: U32) -> String:
       Nar.show(r, x)
 
 def S32.read.neg(m: Maybe<&2, U32>) -> Maybe<&2, U32>:
-  match m:
-    case None{}:
-      None{}
-    case Some{x}:
-      Some{S32.neg(x)}
+  Opt.opt_map(U32, U32, m, x => S32.neg(x))
 
 def S32.read.split(+r: U32, p: Bool & String) -> Maybe<&2, U32>:
   (neg, t) = p
@@ -736,11 +717,7 @@ type U8 is Data:
   U8{data: U32}
 
 def U8.some(m: Maybe<&2, U32>) -> Maybe<&2, U8>:
-  match m:
-    case None{}:
-      None{}
-    case Some{x}:
-      Some{U8{x}}
+  Opt.opt_map(U32, U8, m, x => U8{x})
 
 def U8.MIN() -> U8:
   U8{0}
@@ -905,11 +882,7 @@ type U16 is Data:
   U16{data: U32}
 
 def U16.some(m: Maybe<&2, U32>) -> Maybe<&2, U16>:
-  match m:
-    case None{}:
-      None{}
-    case Some{x}:
-      Some{U16{x}}
+  Opt.opt_map(U32, U16, m, x => U16{x})
 
 def U16.MIN() -> U16:
   U16{0}
@@ -1076,11 +1049,7 @@ type U64 is Data:
   U64{data: Word(64n)}
 
 def U64.some(m: Maybe<&2, Word(64n)>) -> Maybe<&2, U64>:
-  match m:
-    case None{}:
-      None{}
-    case Some{x}:
-      Some{U64{x}}
+  Opt.opt_map(Word(64n), U64, m, x => U64{x})
 
 def U64.MIN() -> U64:
   U64{Int.min(64n, False{})}
@@ -1248,11 +1217,7 @@ type I32 is Data:
   I32{data: U32}
 
 def I32.some(m: Maybe<&2, U32>) -> Maybe<&2, I32>:
-  match m:
-    case None{}:
-      None{}
-    case Some{x}:
-      Some{I32{x}}
+  Opt.opt_map(U32, I32, m, x => I32{x})
 
 def I32.MIN() -> I32:
   I32{S32.MIN()}
@@ -1441,11 +1406,7 @@ type I64 is Data:
   I64{data: Word(64n)}
 
 def I64.some(m: Maybe<&2, Word(64n)>) -> Maybe<&2, I64>:
-  match m:
-    case None{}:
-      None{}
-    case Some{x}:
-      Some{I64{x}}
+  Opt.opt_map(Word(64n), I64, m, x => I64{x})
 
 def I64.MIN() -> I64:
   I64{Int.min(64n, True{})}

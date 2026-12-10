@@ -1,5 +1,9 @@
 # POSIX paths plus directory and metadata effects. Source: https://github.com/paymog/bend-kit/tree/main/files
 import Base
+import ../core/control.bend as Ctrl
+import ../core/option.bend as Opt
+import ../core/pair.bend as Pr
+import ../text/ident.bend as Ident
 import ../bytes/bytes.bend as Bytes
 
 # The path.* defs are pure and lexical: they never touch the disk.
@@ -94,11 +98,8 @@ def path.parent(p: String) -> String:
       List.tail(&2, String, List.reverse(&2, String, String.split(n, '/')))), "/"))
 
 def path.file_name.fin(m: Maybe<&2, String>) -> String:
-  match m:
-    case None{}:
-      ""
-    case Some{+s}:
-      Bool.pick(String, String.eq(s, "."), "", s)
+  +s = Opt.opt_unwrap_or(String, m, "")
+  Bool.pick(String, String.eq(s, "."), "", s)
 
 # The last segment of the normalized path; "" for "/" and ".".
 def path.file_name(p: String) -> String:
@@ -125,6 +126,16 @@ def path.extension.go(rev: List<&2, String>) -> String:
 # does not start one: ".bashrc" has none.
 def path.extension(p: String) -> String:
   path.extension.go(List.reverse(&2, String, String.split(path.file_name(p), '.')))
+
+def path.join_rel(+prefix: String, +name: String) -> String:
+  Ctrl.when(String, String.is_empty(prefix), u => name, u => prefix ++ "/" ++ name)
+
+def path.relative_to(+root: String, +full: String) -> String:
+  +r = Ident.strip_dot_slash(root)
+  +f = Ident.strip_dot_slash(full)
+  Ctrl.when(String, String.eq(r, ".") || String.is_empty(r),
+    u => f,
+    u => Ident.strip_prefix(f, r ++ "/"))
 
 type FileType is Data:
   Regular{}
@@ -256,6 +267,201 @@ def exists(path: String) -> IO(Bool):
   do IO<Bool>:
     r : Result<&1, &1, U32 & String, U32 & (U32 & U32) & (U32 & U32)> <- stat.raw(path)
     return Result.is_done(&1, &1, U32 & String, U32 & (U32 & U32) & (U32 & U32), r)
+
+def info_is_dir(r: Result<&1, &1, U32 & String, Info>) -> Bool:
+  match r:
+    case Done{Info{Directory{}, _, _}}:
+      True{}
+    case _:
+      False{}
+
+def info_is_regular(r: Result<&1, &1, U32 & String, Info>) -> Bool:
+  match r:
+    case Done{Info{Regular{}, _, _}}:
+      True{}
+    case _:
+      False{}
+
+def is_dir(path: String) -> IO(Bool):
+  do IO<Bool>:
+    st : Result<&1, &1, U32 & String, Info> <- stat(path)
+    return info_is_dir(st)
+
+def is_regular(path: String) -> IO(Bool):
+  do IO<Bool>:
+    st : Result<&1, &1, U32 & String, Info> <- stat(path)
+    return info_is_regular(st)
+
+# ---- Whole-File Packed Bytes Read & Write ----
+def read_file.eof(
+  eof: Bool, f: File, acc: Bytes.Bytes, chunk: Bytes.Bytes,
+  cont: File -> Bytes.Bytes -> IO(Result<&2, &1, String, Bytes.Bytes>)
+) -> IO(Result<&2, &1, String, Bytes.Bytes>):
+  match eof chunk:
+    case True{} Bytes.Bytes{_, _}:
+      do IO<Result<&2, &1, String, Bytes.Bytes>>:
+        _ : Unit <- File.close(f)
+        return Done{acc}
+    case False{} chunk2:
+      cont(f, Bytes.append(acc, chunk2))
+
+def read_file.chunk(
+  +path: String,
+  pair: File & Result<&1, &1, U32 & String, Bytes.Bytes>,
+  acc: Bytes.Bytes,
+  cont: File -> Bytes.Bytes -> IO(Result<&2, &1, String, Bytes.Bytes>)
+) -> IO(Result<&2, &1, String, Bytes.Bytes>):
+  match pair acc:
+    case (f, Fail{(_, msg)}) Bytes.Bytes{_, _}:
+      do IO<Result<&2, &1, String, Bytes.Bytes>>:
+        _ : Unit <- File.close(f)
+        return Fail{path ++ ": " ++ msg}
+    case (f, Done{Bytes.Bytes{+clen, cbuf}}) acc2:
+      read_file.eof(U32.is_eq(clen, 0), f, acc2, Bytes.Bytes{clen, cbuf}, cont)
+
+def read_file.loop(
+  fuel: Nat, +path: String, f: File, acc: Bytes.Bytes
+) -> IO(Result<&2, &1, String, Bytes.Bytes>):
+  match fuel:
+    case 0n:
+      do IO<Result<&2, &1, String, Bytes.Bytes>>:
+        _ : Unit <- File.close(f)
+        return Done{acc}
+    case 1n+p:
+      do IO<Result<&2, &1, String, Bytes.Bytes>>:
+        pair : File & Result<&1, &1, U32 & String, Bytes.Bytes> <- read_bytes(f, 1048576)
+        read_file.chunk(path, pair, acc, f2 => acc2 => read_file.loop(p, path, f2, acc2))
+
+def read_file.open(
+  +path: String, res: Result<&1, &1, U32 & String, File>
+) -> IO(Result<&2, &1, String, Bytes.Bytes>):
+  match res:
+    case Fail{(_, msg)}:
+      IO.pure(Result<&2, &1, String, Bytes.Bytes>, Fail{path ++ ": " ++ msg})
+    case Done{f}:
+      read_file.loop(4096n, path, f, Bytes.new(0))
+
+def read_file(+path: String) -> IO(Result<&2, &1, String, Bytes.Bytes>):
+  do IO<Result<&2, &1, String, Bytes.Bytes>>:
+    res : Result<&1, &1, U32 & String, File> <- File.open(path, "r")
+    read_file.open(path, res)
+
+def write_file.close(
+  +path: String, pair: File & Result<&1, &1, U32 & String, Unit>
+) -> IO(Result<&2, &2, String, Unit>):
+  match pair:
+    case (f, Done{_}):
+      do IO<Result<&2, &2, String, Unit>>:
+        _ : Unit <- File.close(f)
+        return Done{Unit{}}
+    case (f, Fail{(_, msg)}):
+      do IO<Result<&2, &2, String, Unit>>:
+        _ : Unit <- File.close(f)
+        return Fail{path ++ ": " ++ msg}
+
+def write_file.open(
+  +path: String, data: Bytes.Bytes, res: Result<&1, &1, U32 & String, File>
+) -> IO(Result<&2, &2, String, Unit>):
+  match res:
+    case Fail{(_, msg)}:
+      IO.pure(Result<&2, &2, String, Unit>, Fail{path ++ ": " ++ msg})
+    case Done{f}:
+      do IO<Result<&2, &2, String, Unit>>:
+        pair : File & Result<&1, &1, U32 & String, Unit> <- write_bytes(f, data)
+        write_file.close(path, pair)
+
+def write_file(+path: String, data: Bytes.Bytes) -> IO(Result<&2, &2, String, Unit>):
+  do IO<Result<&2, &2, String, Unit>>:
+    res : Result<&1, &1, U32 & String, File> <- File.open(path, "w")
+    write_file.open(path, data, res)
+
+# ---- Recursive Directory Walk & Ancestor Discovery ----
+type WalkDir is Data:
+  WalkDir{full: String, rel: String}
+
+def walk_files.stat(
+  ~keep_dir: String -> Bool, ~keep_file: String -> Bool,
+  st: Result<&1, &1, U32 & String, Info>,
+  +name: String, +cfull: String, +crel: String,
+  +acc: Sigma<&2, &2, List<&2, WalkDir>, _ => List<&2, String>>
+) -> Sigma<&2, &2, List<&2, WalkDir>, _ => List<&2, String>>:
+  match st:
+    case Done{Info{Directory{}, _, _}}:
+      +dirs = Pr.sig_fst(List<&2, WalkDir>, List<&2, String>, acc)
+      +files = Pr.sig_snd(List<&2, WalkDir>, List<&2, String>, acc)
+      Bool.pick(Sigma<&2, &2, List<&2, WalkDir>, _ => List<&2, String>>, keep_dir(name),
+        (Con{WalkDir{cfull, crel}, dirs}, files), acc)
+    case Done{Info{Regular{}, _, _}}:
+      +dirs = Pr.sig_fst(List<&2, WalkDir>, List<&2, String>, acc)
+      +files = Pr.sig_snd(List<&2, WalkDir>, List<&2, String>, acc)
+      Bool.pick(Sigma<&2, &2, List<&2, WalkDir>, _ => List<&2, String>>, keep_file(crel),
+        (dirs, Con{crel, files}), acc)
+    case _:
+      acc
+
+def walk_files.entries(
+  ~keep_dir: String -> Bool, ~keep_file: String -> Bool,
+  entries: List<&2, String>, +dir_full: String, +dir_rel: String,
+  +acc: Sigma<&2, &2, List<&2, WalkDir>, _ => List<&2, String>>
+) -> IO(Sigma<&2, &2, List<&2, WalkDir>, _ => List<&2, String>>):
+  match entries:
+    case Nil{}:
+      IO.pure(Sigma<&2, &2, List<&2, WalkDir>, _ => List<&2, String>>, acc)
+    case Con{+name, +rest}:
+      Ctrl.when(IO(Sigma<&2, &2, List<&2, WalkDir>, _ => List<&2, String>>),
+        String.eq(name, ".") || String.eq(name, ".."),
+        u => walk_files.entries(~keep_dir, ~keep_file, rest, dir_full, dir_rel, acc),
+        u => (
+          +cfull = path.join(dir_full, name)
+          +crel = path.join_rel(dir_rel, name)
+          do IO<Sigma<&2, &2, List<&2, WalkDir>, _ => List<&2, String>>>:
+            st : Result<&1, &1, U32 & String, Info> <- stat(cfull)
+            walk_files.entries(~keep_dir, ~keep_file, rest, dir_full, dir_rel,
+              walk_files.stat(~keep_dir, ~keep_file, st, name, cfull, crel, acc))))
+
+def walk_files.loop(
+  ~keep_dir: String -> Bool, ~keep_file: String -> Bool,
+  fuel: Nat, todo: List<&2, WalkDir>, files: List<&2, String>
+) -> IO(List<&2, String>):
+  match fuel todo:
+    case 0n _:
+      IO.pure(List<&2, String>, List.sort(~String, ~String.is_le, files))
+    case _ Nil{}:
+      IO.pure(List<&2, String>, List.sort(~String, ~String.is_le, files))
+    case 1n+p Con{WalkDir{+full, +rel}, rest}:
+      do IO<List<&2, String>>:
+        lr : Result<&1, &1, U32 & String, List<&2, String>> <- list_dir(full)
+        entries : List<&2, String> <- IO.pure(List<&2, String>, Result.default(&1, &1, U32 & String, List<&2, String>, lr, Nil{}))
+        +df : Sigma<&2, &2, List<&2, WalkDir>, _ => List<&2, String>> <- walk_files.entries(~keep_dir, ~keep_file, entries, full, rel, (rest, files))
+        walk_files.loop(~keep_dir, ~keep_file, p, Pr.sig_fst(List<&2, WalkDir>, List<&2, String>, df), Pr.sig_snd(List<&2, WalkDir>, List<&2, String>, df))
+
+def walk_files_under(
+  ~keep_dir: String -> Bool, ~keep_file: String -> Bool,
+  +full_root: String, +rel_root: String
+) -> IO(List<&2, String>):
+  walk_files.loop(~keep_dir, ~keep_file, 4096n, [WalkDir{full_root, rel_root}], Nil{})
+
+def walk_files(
+  ~keep_dir: String -> Bool, ~keep_file: String -> Bool, +root: String
+) -> IO(List<&2, String>):
+  walk_files_under(~keep_dir, ~keep_file, root, "")
+
+def find_ancestor_with_dir(
+  fuel: Nat, +cur: String, +marker_subdir: String
+) -> IO(Maybe<&2, String>):
+  match fuel:
+    case 0n:
+      IO.pure(Maybe<&2, String>, None{})
+    case 1n+p:
+      do IO<Maybe<&2, String>>:
+        hit : Bool <- is_dir(path.join(cur, marker_subdir))
+        Ctrl.when(IO(Maybe<&2, String>), hit,
+          u => IO.pure(Maybe<&2, String>, Some{cur}),
+          u => (
+            +parent = path.parent(cur)
+            Ctrl.when(IO(Maybe<&2, String>), String.eq(parent, cur) || String.eq(cur, "."),
+              x => IO.pure(Maybe<&2, String>, None{}),
+              x => find_ancestor_with_dir(p, parent, marker_subdir))))
 
 def mkdir_all.dir(r: Result<&1, &1, U32 & String, Info>) ->
   Result<&1, &1, U32 & String, Unit>:

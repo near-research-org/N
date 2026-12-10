@@ -1,6 +1,7 @@
 # Byte buffers packed four bytes to a U32, with bounds-checked access. Source: https://github.com/paymog/bend-kit/tree/main/bytes
 import Base
 import ../math/int.bend as Int
+import ../text/utf8.bend as Utf8
 
 # Bytes{len, buf}: byte i is bits 8*(i%4) of buf[i/4]. buf has the fewest 2^d words
 # that hold len bytes. Every byte at or past len is 0, so equal buffers have equal words.
@@ -330,6 +331,39 @@ def to_string(b: Bytes) -> String:
   Bytes{+len, buf} = b
   to.go(U32.to_nat(len), peek(buf, (len - 1 : U32)), (len - 1 : U32), SNil{})
 
+def from_list.go(bs: List<&2, U32>, a: Array<U32>, +i: U32, +w: U32) -> Array<U32>:
+  match bs:
+    case Nil{}:
+      +r = (i .&. 3 : U32)
+      flush(U32.is_ne(r, 0), a, (i >> 2n : U32), U32.shrn(w, U32.to_nat((((4 - r) .&. 3) * 8 : U32))))
+    case Con{+c, t}:
+      +w2 = ((w >> 8n) .|. (b8(c) << 24n) : U32)
+      +full = U32.is_eq((i .&. 3 : U32), 3)
+      from_list.go(t, flush(full, a, (i >> 2n : U32), w2), (i + 1 : U32), Bool.pick(U32, full, 0, w2))
+
+def from_list(+bs: List<&2, U32>) -> Bytes:
+  +n = U32.from_nat(List.length(&2, U32, bs))
+  Bytes{n, from_list.go(bs, alloc(n), 0, 0)}
+
+def to_list.go(n: Nat, r: Array<U32> & U32, +i: U32, acc: List<&2, U32>) -> List<&2, U32>:
+  match n:
+    case 0n:
+      (a, v) = r
+      acc
+    case 1n+p:
+      (a, v) = r
+      to_list.go(p, peek(a, (i - 1 : U32)), (i - 1 : U32), Con{v, acc})
+
+def to_list(b: Bytes) -> List<&2, U32>:
+  Bytes{+len, buf} = b
+  to_list.go(U32.to_nat(len), peek(buf, (len - 1 : U32)), (len - 1 : U32), Nil{})
+
+def from_utf8(s: String) -> Bytes:
+  from_list(Utf8.encode(s))
+
+def to_utf8(b: Bytes) -> String:
+  Utf8.decode(to_list(b))
+
 def slice.fin(+len: U32, +m: U32, r: Array<U32> & Array<U32>) -> Bytes & Bytes:
   (a, c) = r
   (Bytes{len, a}, Bytes{m, c})
@@ -504,16 +538,12 @@ def split.scan(f: Nat, r: Array<U32> & Bool, +sep: String, +m: U32, +i: U32, +sk
       +next = Bool.pick(U32, take, (m - 1 : U32), Bool.pick(U32, U32.is_eq(skip, 0), 0, (skip - 1 : U32)))
       split.scan(p, at(a, sep, (i + 1 : U32)), sep, m, (i + 1 : U32), next, Bool.pick(List<&2, U32>, take, Con{i, cuts}, cuts))
 
-def snd(r: Bytes & Bytes) -> Bytes:
-  (a, b) = r
-  b
-
 # r holds the buffer and the piece that ends at end; each earlier cut j starts one at j + m.
 def split.cut(cuts: List<&2, U32>, r: Bytes & Bytes, +end: U32, +m: U32, acc: List<&1, Bytes>) -> List<&1, Bytes>:
   match cuts:
     case Nil{}:
       (b, piece) = r
-      Con{snd(slice(b, 0, end)), Con{piece, acc}}
+      Con{Pair.snd(Bytes, Bytes, slice(b, 0, end)), Con{piece, acc}}
     case Con{+j, t}:
       (b, piece) = r
       split.cut(t, slice(b, (j + m : U32), (end - j - m : U32)), j, m, Con{piece, acc})
@@ -578,6 +608,13 @@ def eq(a: Bytes, b: Bytes) -> Bytes & Bytes & Bool:
   Bytes{+lb, ya} = b
   eq.len(U32.is_eq(la, lb), la, xa, lb, ya)
 
+def is_eq.fin(r: Bytes & Bytes & Bool) -> Bool:
+  (x, y, ok) = r
+  ok
+
+def is_eq(a: Bytes, b: Bytes) -> Bool:
+  is_eq.fin(eq(a, b))
+
 # Byte 0 of w becomes the most significant, so words compare in byte order.
 def bswap(+w: U32) -> U32:
   ((b8(w) << 24n) .|. (b8(U32.shrn(w, 8n)) << 16n) .|. (b8(U32.shrn(w, 16n)) << 8n) .|. U32.shrn(w, 24n) : U32)
@@ -624,28 +661,23 @@ def cmp(a: Bytes, b: Bytes) -> Bytes & Bytes & Cmp:
   Bytes{+lb, ya} = b
   cmp.fin(la, lb, cmp.go(U32.to_nat(words(U32.min(la, lb))), EQ{}, Array.get(U32, xa, 0), Array.get(U32, ya, 0), 0))
 
-def nibble(+n: U32) -> Char:
-  Chr{Bool.pick(U32, U32.is_lt(n, 10), (48 + n : U32), (87 + n : U32))}
-
 def hex.go(n: Nat, r: Array<U32> & U32, +i: U32, acc: String) -> String:
   match n:
     case 0n:
       acc
     case 1n+p:
       (a, +v) = r
-      hex.go(p, peek(a, (i - 1 : U32)), (i - 1 : U32), SCon{nibble(U32.shrn(v, 4n)), SCon{nibble((v .&. 15 : U32)), acc}})
+      hex.go(p, peek(a, (i - 1 : U32)), (i - 1 : U32), SCon{Int.Radix.digit(U32.shrn(v, 4n)), SCon{Int.Radix.digit((v .&. 15 : U32)), acc}})
 
 # Two lowercase hex digits per byte.
 def to_hex(b: Bytes) -> String:
   Bytes{+len, buf} = b
   hex.go(U32.to_nat(len), peek(buf, (len - 1 : U32)), (len - 1 : U32), SNil{})
 
-def in(+lo: U32, +c: U32, +hi: U32) -> Bool:
-  Bool.and(U32.is_le(lo, c), U32.is_le(c, hi))
-
 # A hex digit's value, or 16.
 def unnibble(+c: U32) -> U32:
-  Bool.pick(U32, in(48, c, 57), (c - 48 : U32), Bool.pick(U32, in(97, c, 102), (c - 87 : U32), Bool.pick(U32, in(65, c, 70), (c - 55 : U32), 16)))
+  +d = Int.Radix.value(c)
+  Bool.pick(U32, U32.is_lt(d, 16), d, 16)
 
 def poke.when(write: Bool, a: Array<U32>, +i: U32, +v: U32) -> Array<U32>:
   match write:
@@ -718,7 +750,7 @@ def to_base64(b: Bytes) -> String:
 
 # A base64 char's value, 64 for '=', or 65.
 def b64.val(+c: U32) -> U32:
-  Bool.pick(U32, in(65, c, 90), (c - 65 : U32), Bool.pick(U32, in(97, c, 122), (c - 71 : U32), Bool.pick(U32, in(48, c, 57), (c + 4 : U32), Bool.pick(U32, U32.is_eq(c, 43), 62, Bool.pick(U32, U32.is_eq(c, 47), 63, Bool.pick(U32, U32.is_eq(c, 61), 64, 65))))))
+  Bool.pick(U32, Int.Radix.in(c, 65, 90), (c - 65 : U32), Bool.pick(U32, Int.Radix.in(c, 97, 122), (c - 71 : U32), Bool.pick(U32, Int.Radix.in(c, 48, 57), (c + 4 : U32), Bool.pick(U32, U32.is_eq(c, 43), 62, Bool.pick(U32, U32.is_eq(c, 47), 63, Bool.pick(U32, U32.is_eq(c, 61), 64, 65))))))
 
 # The count of '=' at the end of s.
 def b64.pads(s: String, +run: U32) -> U32:
@@ -772,7 +804,7 @@ def u32.read.go(n: Nat, r: Array<U32> & U32, +i: U32, +acc: U32, +ok: Bool) -> M
     case 1n+p:
       (a, +v) = r
       +m = (acc * 10 + (v - 48) : U32)
-      u32.read.go(p, peek(a, (i + 1 : U32)), (i + 1 : U32), m, Bool.and(ok, Bool.and(in(48, v, 57), U32.is_eq((m / 10 : U32), acc))))
+      u32.read.go(p, peek(a, (i + 1 : U32)), (i + 1 : U32), m, Bool.and(ok, Bool.and(Int.Radix.in(v, 48, 57), U32.is_eq((m / 10 : U32), acc))))
 
 # ASCII decimal digits to a U32. None when b is empty, holds a non-digit, or exceeds 4294967295.
 def u32.read(b: Bytes) -> Maybe<&2, U32>:

@@ -1,5 +1,7 @@
 # Exact rational numbers over BigInt, always in lowest terms.
 import Base
+import ../core/option.bend as Opt
+import ../core/pair.bend as Pr
 import ./bigint.bend as Big
 import ./decimal.bend as Dec
 
@@ -19,6 +21,18 @@ def Rational.norm(n: Big.BigInt, d: Big.BigInt) -> Rational:
 
 def Rational.from_bigint(n: Big.BigInt) -> Rational:
   Rational{n, Big.BigInt.one()}
+
+def Rational.zero() -> Rational:
+  Rational.from_bigint(Big.BigInt.zero())
+
+def Rational.one() -> Rational:
+  Rational.from_bigint(Big.BigInt.one())
+
+def Rational.from_u32(n: U32) -> Rational:
+  Rational.from_bigint(Big.BigInt.from_u32(n))
+
+def Rational.half() -> Rational:
+  Rational.norm(Big.BigInt.one(), Big.BigInt.from_u32(2))
 
 def Rational.make.if(z: Bool, n: Big.BigInt, d: Big.BigInt) ->
   Maybe<&2, Rational>:
@@ -50,7 +64,7 @@ def Rational.neg(r: Rational) -> Rational:
 
 def Rational.is_zero(r: Rational) -> Bool:
   match r:
-    case Rational{n, d}:
+    case Rational{n, _}:
       Big.BigInt.is_zero(n)
 
 def Rational.add(a: Rational, b: Rational) -> Rational:
@@ -79,6 +93,12 @@ def Rational.cmp(a: Rational, b: Rational) -> Cmp:
     case Rational{an, ad} Rational{bn, bd}:
       Big.BigInt.cmp(Big.BigInt.mul(an, bd), Big.BigInt.mul(bn, ad))
 
+def Rational.is_eq(a: Rational, b: Rational) -> Bool:
+  Cmp.is_eq(Rational.cmp(a, b))
+
+def Rational.is_pos(r: Rational) -> Bool:
+  Cmp.is_gt(Rational.cmp(r, Rational.zero()))
+
 def Rational.show.if(whole: Bool, n: Big.BigInt, d: Big.BigInt) -> String:
   match whole:
     case True{}:
@@ -92,25 +112,22 @@ def Rational.show(r: Rational) -> String:
     case Rational{n, +d}:
       Rational.show.if(Dec.Decimal.is_one(d), n, d)
 
+def Rational.read.frac_pair(p: Sigma<&2, &2, Big.BigInt, _ => Big.BigInt>) -> Maybe<&2, Rational>:
+  (n, d) = p
+  Rational.make(n, d)
+
 def Rational.read.frac(a: Maybe<&2, Big.BigInt>, b: Maybe<&2, Big.BigInt>) ->
   Maybe<&2, Rational>:
-  match a b:
-    case Some{n} Some{d}:
-      Rational.make(n, d)
-    case _ _:
-      None{}
-
-def Rational.read.dec(m: Maybe<&2, Dec.Decimal>) -> Maybe<&2, Rational>:
-  match m:
-    case Some{d}:
-      Some{Rational.from_decimal(d)}
-    case None{}:
-      None{}
+  Opt.opt_and_then(
+    Sigma<&2, &2, Big.BigInt, _ => Big.BigInt>,
+    Rational,
+    Opt.opt_zip(Big.BigInt, Big.BigInt, a, b),
+    p => Rational.read.frac_pair(p))
 
 def Rational.read.parts(ps: List<&2, String>) -> Maybe<&2, Rational>:
   match ps:
     case Con{a, Nil{}}:
-      Rational.read.dec(Dec.Decimal.read(a))
+      Opt.opt_map(Dec.Decimal, Rational, Dec.Decimal.read(a), d => Rational.from_decimal(d))
     case Con{a, Con{b, Nil{}}}:
       Rational.read.frac(Big.BigInt.read(a), Big.BigInt.read(b))
     case _:

@@ -1,9 +1,11 @@
 # Scope, GlobalEntry projections, primitive registry, and syntactic type heuristics.
 import Base
 import ../../stdlib/core/control.bend as Ctrl
+import ../../stdlib/core/pair.bend as Pr
 import ../../stdlib/core/option.bend as Opt
 import ../../stdlib/core/result.bend as Res
 import ../../stdlib/collections/list.bend as Lst
+import ../../stdlib/collections/smap.bend as SMap
 import ../../stdlib/text/ident.bend as Ident
 import ../parser/syntax.bend as Syn
 import ../parser/ast.bend as Ast
@@ -11,9 +13,7 @@ import ./nbe.bend as Nbe
 
 # ---- Small Projections & Helpers ----
 def nbe_ok_val(r: Sigma<&2, &2, Result<&2, &2, String, Nbe.TVal>, _ => U32>) -> Maybe<&2, Nbe.TVal>:
-  match r:
-    case (res, _):
-      Res.res_to_opt(String, Nbe.TVal, res)
+  Res.res_to_opt(String, Nbe.TVal, Pr.sig_fst(Result<&2, &2, String, Nbe.TVal>, U32, r))
 
 def opt_whnf_ty(m: Maybe<&2, Nbe.TVal>) -> Maybe<&2, Nbe.TVal>:
   Opt.opt_map(Nbe.TVal, Nbe.TVal, m, v => Nbe.whnf_ty(v))
@@ -35,9 +35,7 @@ def opt_tval_is_pi(m: Maybe<&2, Nbe.TVal>) -> Bool:
   Opt.opt_any(Nbe.TVal, m, v => is_tval_pi(Nbe.whnf_ty(v)))
 
 def nbe_err_msg(r: Sigma<&2, &2, Result<&2, &2, String, Nbe.TVal>, _ => U32>) -> String:
-  match r:
-    case (res, _):
-      Res.res_err_or(String, Nbe.TVal, res, "")
+  Res.res_err_or(String, Nbe.TVal, Pr.sig_fst(Result<&2, &2, String, Nbe.TVal>, U32, r), "")
 
 def ge_mod_rel(g: Nbe.GlobalEntry) -> String:
   Nbe.GlobalEntry{mr, _, _, _, _, _, _, _, _, _, _, _, _} = g
@@ -55,28 +53,16 @@ def scope_with_uid(sc: Nbe.Scope, uid: U32) -> Nbe.Scope:
   Nbe.Scope{gs, ro, _} = sc
   Nbe.Scope{gs, ro, uid}
 
-def scope_put_global(sc: Nbe.Scope, +nm: String, g: Nbe.GlobalEntry) -> Nbe.Scope:
+def scope_put_global(sc: Nbe.Scope, nm: String, g: Nbe.GlobalEntry) -> Nbe.Scope:
   Nbe.Scope{gs, ro, uid} = sc
-  Nbe.Scope{Map.set(&2, Nbe.GlobalEntry, gs, nm, g), ro, uid}
-
-def add_owner_fields(
-  fs: List<&2, Nbe.FieldSpec>, +rname: String, +ro: Map<&2, List<&2, String>>
-) -> Map<&2, List<&2, String>>:
-  match fs:
-    case Nil{}:
-      ro
-    case Con{Nbe.FieldSpec{+fn, _}, rest}:
-      +cur = Pair.snd(Map<&2, List<&2, String>>, List<&2, String>, Map.get(List<&2, String>, Nil{}, ro, fn))
-      next_list = Ctrl.when(List<&2, String>, Lst.str_list_has(cur, rname),
-        u => cur,
-        u => List.append(&2, String, cur, [rname]))
-      add_owner_fields(rest, rname, Map.set(&2, List<&2, String>, ro, fn, next_list))
+  Nbe.Scope{SMap.smap_set(Nbe.GlobalEntry, gs, nm, g), ro, uid}
 
 def scope_put_record(
-  sc: Nbe.Scope, +rname: String, g: Nbe.GlobalEntry, +fs: List<&2, Nbe.FieldSpec>
+  sc: Nbe.Scope, +rname: String, g: Nbe.GlobalEntry, fs: List<&2, Nbe.FieldSpec>
 ) -> Nbe.Scope:
   Nbe.Scope{gs, ro, uid} = sc
-  Nbe.Scope{Map.set(&2, Nbe.GlobalEntry, gs, rname, g), add_owner_fields(fs, rname, ro), uid}
+  fnames = Lst.list_map(~Nbe.FieldSpec, ~String, ~Nbe.fs_name, fs)
+  Nbe.Scope{SMap.smap_set(Nbe.GlobalEntry, gs, rname, g), SMap.multimap_add_keys(fnames, rname, ro), uid}
 
 def prim_names_list() -> List<&2, String>:
   [
@@ -102,25 +88,17 @@ def init_prims(ps: List<&2, String>, sc: Nbe.Scope) -> Nbe.Scope:
       init_prims(rest, scope_put_global(sc, p, g))
 
 def empty_prim_scope() -> Nbe.Scope:
-  init_prims(prim_names_list(), Nbe.Scope{Map.new(&2, Nbe.GlobalEntry), Map.new(&2, List<&2, String>), 1})
+  init_prims(prim_names_list(), Nbe.Scope{SMap.smap_new(Nbe.GlobalEntry), SMap.multimap_new(), 1})
 
-def field_lookup_expr(fs: List<&2, Nbe.FieldSpec>, +target: String) -> Maybe<&2, Ast.Expr>:
-  match fs:
-    case Nil{}:
-      None{}
-    case Con{Nbe.FieldSpec{+fn, +fe}, rest}:
-      Ctrl.when(Maybe<&2, Ast.Expr>, String.eq(fn, target),
-        u => Some{fe},
-        u => field_lookup_expr(rest, target))
+def field_expr_if_named(+target: String, f: Nbe.FieldSpec) -> Maybe<&2, Ast.Expr>:
+  Nbe.FieldSpec{fn, fe} = f
+  Bool.pick(Maybe<&2, Ast.Expr>, String.eq(fn, target), Some{fe}, None{})
 
-def has_dup_field_names(fs: List<&2, Nbe.FieldSpec>, +seen: List<&2, String>) -> Bool:
-  match fs:
-    case Nil{}:
-      False{}
-    case Con{Nbe.FieldSpec{+fn, _}, rest}:
-      Ctrl.when(Bool, Lst.str_list_has(seen, fn),
-        u => True{},
-        u => has_dup_field_names(rest, Con{fn, seen}))
+def field_lookup_expr(fs: List<&2, Nbe.FieldSpec>, target: String) -> Maybe<&2, Ast.Expr>:
+  Lst.list_find_map_with(~String, ~Nbe.FieldSpec, ~Ast.Expr, ~(k => f => field_expr_if_named(k, f)), target, fs)
+
+def has_dup_field_names(fs: List<&2, Nbe.FieldSpec>) -> Bool:
+  Lst.str_list_has_dups(Lst.list_map(~Nbe.FieldSpec, ~String, ~Nbe.fs_name, fs))
 
 def looks_like_type_atom(
   mb: Maybe<&2, Nbe.EnvBind>, +s: String, +sc: Nbe.Scope
@@ -143,11 +121,7 @@ def looks_like_type_atom(
           x => False{}))
 
 def eval_is_type_opt(mv: Maybe<&2, Nbe.TVal>) -> Bool:
-  match mv:
-    case Some{v}:
-      Nbe.is_type_value(v)
-    case None{}:
-      False{}
+  Opt.opt_any(Nbe.TVal, mv, v => Nbe.is_type_value(v))
 
 def looks_like_type_expr(
   e: Ast.Expr, +env: List<&2, Nbe.EnvBind>, +uid: U32, +sc: Nbe.Scope
@@ -165,7 +139,7 @@ def looks_like_type_expr(
       looks_like_type_atom(Nbe.env_lookup(env, s), s, sc)
     case Ast.Par{+ea, +eb}:
       Ctrl.when(Bool,
-        Maybe.is_some(&2, List<&2, Nbe.FieldSpec>, Nbe.extract_raw_sigma_binders_ty(ea, env, sc)),
+        Opt.opt_is_some(List<&2, Nbe.FieldSpec>, Nbe.extract_raw_sigma_binders_ty(ea, env, sc)),
         u => True{},
         u => looks_like_type_expr(ea, env, uid, sc) && looks_like_type_expr(eb, env, uid, sc))
     case Ast.Seq{Ast.Par{Ast.Atom{+xname}, +rhs}, +body}:

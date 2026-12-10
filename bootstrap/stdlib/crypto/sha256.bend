@@ -1,5 +1,7 @@
 # Pure SHA-256 block compressor producing a 32-byte ByteRope digest.
 import Base
+import ../core/pair.bend as Pr
+import ../bytes/bytes.bend as Bytes
 import ../bytes/rope.bend as Rope
 
 type Sha32 is Data:
@@ -97,21 +99,13 @@ def sha_blocks.w16(
   st64 = sha_blocks.r0(sha_rounds_0_15(sha_k_table(), w16, win0, st))
   (rest, sha_add32(st, st64))
 
-def sha_b_rest(p: Sigma<&2, &2, List<&2, U32>, _ => Sha32>) -> List<&2, U32>:
-  (r, _) = p
-  r
-
-def sha_b_st(p: Sigma<&2, &2, List<&2, U32>, _ => Sha32>) -> Sha32:
-  (_, s) = p
-  s
-
 def sha_blocks(nblocks: Nat, bs: List<&2, U32>, +st: Sha32) -> Sha32:
   match nblocks:
     case 0n:
       st
     case 1n+p:
       +step = sha_blocks.w16(sha_take16_words(16n, bs, Nil{}), st)
-      sha_blocks(p, sha_b_rest(step), sha_b_st(step))
+      sha_blocks(p, Pr.sig_fst(List<&2, U32>, Sha32, step), Pr.sig_snd(List<&2, U32>, Sha32, step))
 
 def sha_be32_bytes(+w: U32, tail: List<&2, U32>) -> List<&2, U32>:
   Con{(U32.shrn(w, 24n) .&. 255 : U32),
@@ -137,3 +131,12 @@ def sha256_fast_list(+bs: List<&2, U32>) -> Rope.ByteRope:
   +nblocks = U32.to_nat(U32.shrn(total_len, 6n))
   init = {Sha32{1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225} : Sha32}
   sha_finish_bytes(sha_blocks(nblocks, full, init))
+
+def sha256_rope(r: Rope.ByteRope) -> Rope.ByteRope:
+  sha256_fast_list(Rope.br_to_list(r, Nil{}))
+
+def sha256_bytes(b: Bytes.Bytes) -> Bytes.Bytes:
+  Rope.br_to_bytes(sha256_fast_list(Bytes.to_list(b)))
+
+def sha256_hex(s: String) -> String:
+  Bytes.to_hex(sha256_bytes(Bytes.from_utf8(s)))

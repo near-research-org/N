@@ -2,8 +2,12 @@
 import Base
 import ../../stdlib/math/bigint.bend as Big
 import ../../stdlib/core/control.bend as Ctrl
+import ../../stdlib/core/pair.bend as Pr
 import ../../stdlib/core/option.bend as Opt
 import ../../stdlib/collections/list.bend as Lst
+import ../../stdlib/collections/assoc.bend as Assoc
+import ../../stdlib/collections/smap.bend as SMap
+import ../../stdlib/collections/binder.bend as Binder
 import ../../stdlib/math/big_ops.bend as Bops
 import ../../stdlib/text/ident.bend as Ident
 import ../../stdlib/bytes/rope.bend as Rope
@@ -22,16 +26,10 @@ type Val is Data:
   VInr{v: Val}
   VPar{a: Val, b: Val}
   VBytes{rope: Rope.ByteRope}
-  VRec{rname: String, fields: List<&2, RField>}
-  VClos{params: List<&2, String>, body: Ast.Expr, env: List<&2, Binding>}
+  VRec{rname: String, fields: List<&2, Sigma<&2, &2, String, _ => Val>>}
+  VClos{params: List<&2, String>, body: Ast.Expr, env: List<&2, Sigma<&2, &2, String, _ => Val>>}
   VPrim{name: String, arity: U32, rev_args: List<&2, Val>}
   VErr{msg: String}
-
-type Binding is Data:
-  Binding{key: String, val: Val}
-
-type RField is Data:
-  RField{key: String, val: Val}
 
 type FieldExpr is Data:
   FieldExpr{key: String, expr: Ast.Expr}
@@ -48,7 +46,7 @@ type Prog is Data:
   Prog{defs: Map<&2, GDef>, rfields: Map<&2, Bool>}
 
 type Focus is Data:
-  FEval{expr: Ast.Expr, env: List<&2, Binding>}
+  FEval{expr: Ast.Expr, env: List<&2, Sigma<&2, &2, String, _ => Val>>}
   FVal{val: Val}
   FApps{fn: Val, args: List<&2, Val>}
 
@@ -61,17 +59,17 @@ type LRecItem is Data:
 type Kont is Data:
   KBot{}
   KLift{}
-  KPar1{b: Ast.Expr, env: List<&2, Binding>}
+  KPar1{b: Ast.Expr, env: List<&2, Sigma<&2, &2, String, _ => Val>>}
   KPar2{va: Val}
-  KLet{xname: String, body: Ast.Expr, env: List<&2, Binding>}
-  KIf{then_e: Ast.Expr, else_e: Ast.Expr, env: List<&2, Binding>}
-  KAnd{lb: Ast.Expr, env: List<&2, Binding>}
-  KOr{lb: Ast.Expr, env: List<&2, Binding>}
+  KLet{xname: String, body: Ast.Expr, env: List<&2, Sigma<&2, &2, String, _ => Val>>}
+  KIf{then_e: Ast.Expr, else_e: Ast.Expr, env: List<&2, Sigma<&2, &2, String, _ => Val>>}
+  KAnd{lb: Ast.Expr, env: List<&2, Sigma<&2, &2, String, _ => Val>>}
+  KOr{lb: Ast.Expr, env: List<&2, Sigma<&2, &2, String, _ => Val>>}
   KProjField{fname: String}
-  KProjOrCall{fname: String, env: List<&2, Binding>}
-  KRecFields{rname: String, cur_key: String, rem: List<&2, FieldExpr>, env: List<&2, Binding>, acc_rev: List<&2, RField>}
-  KDispatch{arg_e: Ast.Expr, env: List<&2, Binding>}
-  KArgs{rem: List<&2, Ast.Expr>, env: List<&2, Binding>, fn: Val, acc_rev: List<&2, Val>}
+  KProjOrCall{fname: String, env: List<&2, Sigma<&2, &2, String, _ => Val>>}
+  KRecFields{rname: String, cur_key: String, rem: List<&2, FieldExpr>, env: List<&2, Sigma<&2, &2, String, _ => Val>>, acc_rev: List<&2, Sigma<&2, &2, String, _ => Val>>}
+  KDispatch{arg_e: Ast.Expr, env: List<&2, Sigma<&2, &2, String, _ => Val>>}
+  KArgs{rem: List<&2, Ast.Expr>, env: List<&2, Sigma<&2, &2, String, _ => Val>>, fn: Val, acc_rev: List<&2, Val>}
   KMoreApps{more: List<&2, Val>}
   KNatInd{next_idx: Big.BigInt, lim: Big.BigInt, step_fn: Val}
   KIterFuel{rem: Big.BigInt, step_fn: Val}
@@ -82,6 +80,9 @@ type Kont is Data:
   KAny{rem: List<&2, Val>, p_fn: Val}
   KAll{rem: List<&2, Val>, p_fn: Val}
 
+def empty_prog() -> Prog:
+  Prog{SMap.smap_new(GDef), SMap.smap_new(Bool)}
+
 def prog_defs(p: Prog) -> Map<&2, GDef>:
   Prog{defs, _} = p
   defs
@@ -90,58 +91,35 @@ def prog_rf(p: Prog) -> Map<&2, Bool>:
   Prog{_, rf} = p
   rf
 
-def env_lookup(env: List<&2, Binding>, +k: String) -> Maybe<&2, Val>:
-  match env:
-    case Nil{}:
-      None{}
-    case Con{Binding{+ek, +ev}, rest}:
-      Ctrl.when(Maybe<&2, Val>, String.eq(ek, k), u => Some{ev}, u => env_lookup(rest, k))
+def env_lookup(env: List<&2, Sigma<&2, &2, String, _ => Val>>, k: String) -> Maybe<&2, Val>:
+  Assoc.assoc_lookup(Val, env, k)
 
-def env_has(env: List<&2, Binding>, +k: String) -> Bool:
-  Opt.opt_is_some(Val, env_lookup(env, k))
+def env_has(env: List<&2, Sigma<&2, &2, String, _ => Val>>, k: String) -> Bool:
+  Assoc.assoc_has(Val, env, k)
 
-def prog_has_def.wrap(p: Map<&2, GDef> & Bool, rf: Map<&2, Bool>) -> Sigma<&2, &2, Prog, _ => Bool>:
+def prog_has_def.wrap(p: Sigma<&2, &2, Map<&2, GDef>, _ => Bool>, rf: Map<&2, Bool>) -> Sigma<&2, &2, Prog, _ => Bool>:
   (defs2, ok) = p
   (Prog{defs2, rf}, ok)
 
-def prog_has_def(prog: Prog, +k: String) -> Sigma<&2, &2, Prog, _ => Bool>:
+def prog_has_def(prog: Prog, k: String) -> Sigma<&2, &2, Prog, _ => Bool>:
   Prog{defs, rf} = prog
-  prog_has_def.wrap(Map.has(&2, GDef, defs, k), rf)
+  prog_has_def.wrap(SMap.smap_has_keep(GDef, defs, k), rf)
 
-def prog_get_def.wrap(p: Map<&2, GDef> & GDef, rf: Map<&2, Bool>) -> Sigma<&2, &2, Prog, _ => GDef>:
+def prog_get_def.wrap(p: Sigma<&2, &2, Map<&2, GDef>, _ => GDef>, rf: Map<&2, Bool>) -> Sigma<&2, &2, Prog, _ => GDef>:
   (defs2, gd) = p
   (Prog{defs2, rf}, gd)
 
-def prog_get_def(prog: Prog, +k: String) -> Sigma<&2, &2, Prog, _ => GDef>:
+def prog_get_def(prog: Prog, k: String) -> Sigma<&2, &2, Prog, _ => GDef>:
   Prog{defs, rf} = prog
-  prog_get_def.wrap(Map.get(GDef, GNone{}, defs, k), rf)
+  prog_get_def.wrap(SMap.smap_get_keep(GDef, GNone{}, defs, k), rf)
 
-def prog_has_rfield.wrap(defs: Map<&2, GDef>, p: Map<&2, Bool> & Bool) -> Sigma<&2, &2, Prog, _ => Bool>:
+def prog_has_rfield.wrap(defs: Map<&2, GDef>, p: Sigma<&2, &2, Map<&2, Bool>, _ => Bool>) -> Sigma<&2, &2, Prog, _ => Bool>:
   (rf2, ok) = p
   (Prog{defs, rf2}, ok)
 
-def prog_has_rfield(prog: Prog, +k: String) -> Sigma<&2, &2, Prog, _ => Bool>:
+def prog_has_rfield(prog: Prog, k: String) -> Sigma<&2, &2, Prog, _ => Bool>:
   Prog{defs, rf} = prog
-  prog_has_rfield.wrap(defs, Map.get(Bool, False{}, rf, k))
-
-def pb_prog(p: Sigma<&2, &2, Prog, _ => Bool>) -> Prog:
-  (pr, _) = p
-  pr
-
-def pb_bool(p: Sigma<&2, &2, Prog, _ => Bool>) -> Bool:
-  (_, b) = p
-  b
-
-def pg_prog(p: Sigma<&2, &2, Prog, _ => GDef>) -> Prog:
-  (pr, _) = p
-  pr
-
-def pg_def(p: Sigma<&2, &2, Prog, _ => GDef>) -> GDef:
-  (_, gd) = p
-  gd
-
-def map_get_def(defs: Map<&2, GDef>, +k: String) -> GDef:
-  Pair.snd(Map<&2, GDef>, GDef, Map.get(GDef, GNone{}, defs, k))
+  prog_has_rfield.wrap(defs, SMap.smap_get_keep(Bool, False{}, rf, k))
 
 def prim_arity(+s: String) -> U32:
   Bool.pick(U32,
@@ -190,22 +168,36 @@ def val_is_callable(v: Val) -> Bool:
     case _:
       False{}
 
-def env_has_callable(env: List<&2, Binding>, +k: String) -> Bool:
+def env_has_callable(env: List<&2, Sigma<&2, &2, String, _ => Val>>, k: String) -> Bool:
   Opt.opt_any(Val, env_lookup(env, k), v => val_is_callable(v))
 
-def is_shadow_binder(+p: String, +body: Ast.Expr, +has_def: Bool, +has_rf: Bool) -> Bool:
-  +not_global_fn = Bool.not(has_def) || has_rf ||
+def is_shadow_binder(+p: String, +body: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, +has_def: Bool, +has_rf: Bool) -> Bool:
+  +allow_g = Bool.not(has_def) || has_rf ||
     Nat.is_le(String.length(p), 4n) ||
     String.eq(p, "finish") || String.eq(p, "older") || String.eq(p, "active") ||
     String.eq(p, "prefix") || String.eq(p, "bytes") || String.eq(p, "other") ||
     String.eq(p, "addition") || String.eq(p, "subtraction") || String.eq(p, "product") ||
     String.eq(p, "quotient") || String.eq(p, "address")
-  not_global_fn && Bool.not(Ident.is_upper_start(p)) &&
-    (U32.is_eq(prim_arity(p), 0) || String.eq(p, "=") || String.eq(p, "−") ||
-     String.eq(p, "*") || String.eq(p, "+") || String.eq(p, "head") ||
-     String.eq(p, "tail") || String.eq(p, "drop") || String.eq(p, "length")) &&
-    Bool.not(Syn.expr_is_par(body)) && Syn.uses_atom(body, p) &&
-    Bool.not(Syn.expr_starts_same_seq(body, p))
+  +is_prim = U32.is_ne(prim_arity(p), 0) &&
+    Bool.not(String.eq(p, "=") || String.eq(p, "−") ||
+      String.eq(p, "*") || String.eq(p, "+") || String.eq(p, "head") ||
+      String.eq(p, "tail") || String.eq(p, "drop") || String.eq(p, "length"))
+  hint = {Binder.BinderHint{
+    String.eq(p, "_"),
+    Syn.is_valid_ident(p),
+    env_has(env, p),
+    has_def || has_rf,
+    allow_g,
+    has_rf,
+    is_prim,
+    Ident.is_upper_start(p),
+    Ident.is_single_lower_ascii(p),
+    Bool.not(has_def) && Bool.not(has_rf),
+    Syn.uses_atom(body, p),
+    Syn.expr_is_par(body),
+    Syn.expr_starts_same_seq(body, p)
+  } : Binder.BinderHint}
+  Binder.decide_binder(hint)
 
 type PeelState is Data:
   PSInspect{prog: Prog}
@@ -217,24 +209,20 @@ type OptState is Data:
 
 def is_lambda_head.q2(
   q2: Sigma<&2, &2, Prog, _ => Bool>, +has_def: Bool,
-  +p: String, +body: Ast.Expr, +env: List<&2, Binding>
+  +p: String, +body: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>
 ) -> Sigma<&2, &2, Prog, _ => Bool>:
   (prog2, +has_rf) = q2
-  ans = Bool.pick(Bool,
-    Bool.not(env_has(env, p)) && Bool.not(has_def) && Bool.not(has_rf) && U32.is_eq(prim_arity(p), 0),
-    True{},
-    is_shadow_binder(p, body, has_def, has_rf))
-  (prog2, ans)
+  (prog2, is_shadow_binder(p, body, env, has_def, has_rf))
 
 def is_lambda_head.q1(
   q1: Sigma<&2, &2, Prog, _ => Bool>,
-  +p: String, +body: Ast.Expr, +env: List<&2, Binding>
+  +p: String, +body: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>
 ) -> Sigma<&2, &2, Prog, _ => Bool>:
   (prog1, +has_def) = q1
   is_lambda_head.q2(prog_has_rfield(prog1, p), has_def, p, body, env)
 
 def is_lambda_head.const(
-  is_const: Bool, +p: String, +body: Ast.Expr, +env: List<&2, Binding>, prog: Prog
+  is_const: Bool, +p: String, +body: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog
 ) -> Sigma<&2, &2, Prog, _ => Bool>:
   match is_const:
     case True{}:
@@ -243,7 +231,7 @@ def is_lambda_head.const(
       is_lambda_head.q1(prog_has_def(prog, p), p, body, env)
 
 def is_lambda_head.wild(
-  is_wild: Bool, +p: String, +body: Ast.Expr, +env: List<&2, Binding>, prog: Prog
+  is_wild: Bool, +p: String, +body: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog
 ) -> Sigma<&2, &2, Prog, _ => Bool>:
   match is_wild:
     case True{}:
@@ -253,11 +241,11 @@ def is_lambda_head.wild(
         String.eq(p, "✓") || String.eq(p, "✗") || String.eq(p, "∅") || String.eq(p, "none")
       is_lambda_head.const(is_const, p, body, env, prog)
 
-def is_lambda_head(+p: String, +body: Ast.Expr, +env: List<&2, Binding>, prog: Prog) -> Sigma<&2, &2, Prog, _ => Bool>:
+def is_lambda_head(+p: String, +body: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog) -> Sigma<&2, &2, Prog, _ => Bool>:
   is_lambda_head.wild(String.eq(p, "_"), p, body, env, prog)
 
 def peel_lambdas.loop(
-  fuel: Nat, st: PeelState, e: Ast.Expr, +env: List<&2, Binding>, +acc_rev: List<&2, String>
+  fuel: Nat, st: PeelState, e: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, +acc_rev: List<&2, String>
 ) -> Sigma<&2, &2, Prog, _ => Sigma<&2, &2, List<&2, String>, _ => Ast.Expr>>:
   match fuel st e:
     case 0n PSInspect{prog} cur_e:
@@ -269,22 +257,14 @@ def peel_lambdas.loop(
     case 1n+_ PSInspect{prog} other:
       (prog, (List.reverse(&2, String, acc_rev), other))
     case 1n+fuel1 PSDecide{(prog1, True{}), +p, body} _:
-      peel_lambdas.loop(fuel1, PSInspect{prog1}, body, Con{Binding{p, VTop{}}, env}, Con{p, acc_rev})
+      peel_lambdas.loop(fuel1, PSInspect{prog1}, body, Con{(p, VTop{}), env}, Con{p, acc_rev})
     case 1n+_ PSDecide{(prog1, False{}), p, body} _:
       (prog1, (List.reverse(&2, String, acc_rev), Ast.Seq{Ast.Atom{p}, body}))
 
 def peel_lambdas(
-  e: Ast.Expr, +env: List<&2, Binding>, prog: Prog, +acc_rev: List<&2, String>
+  e: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, +acc_rev: List<&2, String>
 ) -> Sigma<&2, &2, Prog, _ => Sigma<&2, &2, List<&2, String>, _ => Ast.Expr>>:
   peel_lambdas.loop(128n, PSInspect{prog}, e, env, acc_rev)
-
-def peel_prog(r: Sigma<&2, &2, Prog, _ => Sigma<&2, &2, List<&2, String>, _ => Ast.Expr>>) -> Prog:
-  (pr, _) = r
-  pr
-
-def peel_res(r: Sigma<&2, &2, Prog, _ => Sigma<&2, &2, List<&2, String>, _ => Ast.Expr>>) -> Sigma<&2, &2, List<&2, String>, _ => Ast.Expr>:
-  (_, res) = r
-  res
 
 def parse_field_exprs(e: Ast.Expr) -> List<&2, FieldExpr>:
   match e:
@@ -319,20 +299,20 @@ def val_as_int(v: Val) -> Big.BigInt:
     case _:
       Big.BigInt.zero()
 
-def rec_to_par(fs: List<&2, RField>) -> Val:
+def rec_to_par(fs: List<&2, Sigma<&2, &2, String, _ => Val>>) -> Val:
   match fs:
     case Nil{}:
       VTop{}
-    case Con{RField{_, v}, Nil{}}:
+    case Con{(_, v), Nil{}}:
       v
-    case Con{RField{_, v}, rest}:
+    case Con{(_, v), rest}:
       VPar{v, rec_to_par(rest)}
 
 def val_fst(v: Val) -> Val:
   match v:
     case VPar{a, _}:
       a
-    case VRec{_, Con{RField{_, v}, _}}:
+    case VRec{_, Con{(_, v), _}}:
       v
     case VRec{_, Nil{}}:
       VTop{}
@@ -351,7 +331,7 @@ def val_snd(v: Val) -> Val:
   match v:
     case VPar{_, b}:
       b
-    case VRec{_, Con{_, Con{RField{_, last}, Nil{}}}}:
+    case VRec{_, Con{_, Con{(_, last), Nil{}}}}:
       last
     case VRec{rname, Con{_, rest}}:
       VRec{rname, rest}
@@ -368,13 +348,6 @@ def val_snd(v: Val) -> Val:
         u => VInt{Big.BigInt.sub(n, Big.BigInt.one())})
     case _:
       VTop{}
-
-def rec_get_field(fs: List<&2, RField>, +fname: String) -> Maybe<&2, Val>:
-  match fs:
-    case Nil{}:
-      None{}
-    case Con{RField{+k, +v}, rest}:
-      Ctrl.when(Maybe<&2, Val>, String.eq(k, fname), u => Some{v}, u => rec_get_field(rest, fname))
 
 def val_to_rope.go(v: Val, acc_rev: List<&2, U32>) -> Maybe<&2, Rope.ByteRope>:
   match v:
@@ -398,27 +371,16 @@ def val_to_rope(v: Val) -> Maybe<&2, Rope.ByteRope>:
     case other:
       val_to_rope.go(other, Nil{})
 
-def rope_opt_to_bytes(mr: Maybe<&2, Rope.ByteRope>) -> Maybe<&2, List<&2, U32>>:
-  match mr:
-    case None{}:
-      None{}
-    case Some{r}:
-      Some{Rope.br_to_list(r, Nil{})}
-
 def val_to_bytes(v: Val) -> Maybe<&2, List<&2, U32>>:
-  rope_opt_to_bytes(val_to_rope(v))
+  Opt.opt_map(Rope.ByteRope, List<&2, U32>, val_to_rope(v), r => Rope.br_to_list(r, Nil{}))
 
-def val_to_list.bytes(bs: List<&2, U32>) -> List<&2, Val>:
-  match bs:
-    case Nil{}:
-      Nil{}
-    case Con{b, rest}:
-      Con{VInt{Big.BigInt.from_u32(b)}, val_to_list.bytes(rest)}
+def byte_to_vint(b: U32) -> Val:
+  VInt{Big.BigInt.from_u32(b)}
 
 def val_to_list(v: Val) -> List<&2, Val>:
   match v:
     case VBytes{r}:
-      val_to_list.bytes(Rope.br_to_list(r, Nil{}))
+      Lst.list_map(~U32, ~Val, ~byte_to_vint, Rope.br_to_list(r, Nil{}))
     case VInl{_}:
       Nil{}
     case VPar{VBool{True{}}, _}:
@@ -445,11 +407,11 @@ def build_lrec_rev(xs: List<&2, Val>, acc: List<&2, LRecItem>) -> List<&2, LRecI
       build_lrec_rev(t, Con{LRecItem{h, list_to_val(t)}, acc})
 
 def bind_params(
-  ps: List<&2, String>, vs: List<&2, Val>, env: List<&2, Binding>
-) -> Sigma<&2, &2, List<&2, String>, _ => Sigma<&2, &2, List<&2, Val>, _ => List<&2, Binding>>>:
+  ps: List<&2, String>, vs: List<&2, Val>, env: List<&2, Sigma<&2, &2, String, _ => Val>>
+) -> Sigma<&2, &2, List<&2, String>, _ => Sigma<&2, &2, List<&2, Val>, _ => List<&2, Sigma<&2, &2, String, _ => Val>>>>:
   match ps vs:
     case Con{p, pt} Con{v, vt}:
-      bind_params(pt, vt, Con{Binding{p, v}, env})
+      bind_params(pt, vt, Con{(p, v), env})
     case rem_p rem_v:
       (rem_p, (rem_v, env))
 
@@ -462,13 +424,6 @@ def fn_expected_arity(fn: Val) -> U32:
     case _:
       1
 
-def extract_rec_fields.tail(fname: String, tail: Maybe<&2, List<&2, String>>) -> Maybe<&2, List<&2, String>>:
-  match tail:
-    case None{}:
-      None{}
-    case Some{fs}:
-      Some{Con{fname, fs}}
-
 def extract_rec_fields(e: Ast.Expr) -> Maybe<&2, List<&2, String>>:
   match e:
     case Ast.Par{Ast.Atom{+fname}, _}:
@@ -477,7 +432,7 @@ def extract_rec_fields(e: Ast.Expr) -> Maybe<&2, List<&2, String>>:
         u => None{})
     case Ast.Par{Ast.Par{Ast.Atom{+fname}, _}, rest}:
       Ctrl.when(Maybe<&2, List<&2, String>>, Bool.not(Ast.is_primitive(fname)) && Bool.not(Ident.is_upper_start(fname)),
-        u => extract_rec_fields.tail(fname, extract_rec_fields(rest)),
+        u => Opt.opt_prepend(String, fname, extract_rec_fields(rest)),
         u => None{})
     case _:
       None{}
@@ -519,13 +474,6 @@ def looks_like_type_head(+name: String, e: Ast.Expr) -> Bool:
     case _:
       False{}
 
-def add_rfields(fs: List<&2, String>, rf: Map<&2, Bool>) -> Map<&2, Bool>:
-  match fs:
-    case Nil{}:
-      rf
-    case Con{f, rest}:
-      add_rfields(rest, Map.set(&2, Bool, rf, f, True{}))
-
 def register_rec_opt(
   +name: String, mfs: Maybe<&2, List<&2, String>>, +lhs: Ast.Expr, +rhs: Ast.Expr,
   typed_check: Bool, +defs: Map<&2, GDef>, +rf: Map<&2, Bool>
@@ -533,31 +481,31 @@ def register_rec_opt(
   match mfs:
     case Some{+fs}:
       Ctrl.when(Prog, Nat.is_le(2n, List.length(&2, String, fs)) && Ident.is_upper_start(name),
-        u => Prog{Map.set(&2, GDef, defs, name, GRec{name, fs}), add_rfields(fs, rf)},
+        u => Prog{SMap.smap_set(GDef, defs, name, GRec{name, fs}), SMap.smap_set_many(Bool, fs, True{}, rf)},
         u => Ctrl.when(Prog, typed_check && Bool.not(Ident.is_upper_start(name)) && looks_like_type_head(name, lhs),
-          x => Prog{Map.set(&2, GDef, defs, name, GExpr{rhs}), rf},
-          x => Prog{Map.set(&2, GDef, defs, name, GExpr{Ast.Par{lhs, rhs}}), rf}))
+          x => Prog{SMap.smap_set(GDef, defs, name, GExpr{rhs}), rf},
+          x => Prog{SMap.smap_set(GDef, defs, name, GExpr{Ast.Par{lhs, rhs}}), rf}))
     case None{}:
       Ctrl.when(Prog, typed_check && Bool.not(Ident.is_upper_start(name)) && looks_like_type_head(name, lhs),
-        u => Prog{Map.set(&2, GDef, defs, name, GExpr{rhs}), rf},
-        u => Prog{Map.set(&2, GDef, defs, name, GExpr{Ast.Par{lhs, rhs}}), rf})
+        u => Prog{SMap.smap_set(GDef, defs, name, GExpr{rhs}), rf},
+        u => Prog{SMap.smap_set(GDef, defs, name, GExpr{Ast.Par{lhs, rhs}}), rf})
 
 def register_decl.body(+name: String, body: Ast.Expr, +defs: Map<&2, GDef>, +rf: Map<&2, Bool>) -> Prog:
   match body:
     case Ast.Seal{inner}:
-      Prog{Map.set(&2, GDef, defs, name, GSeal{name, extract_seal_items(inner)}), rf}
+      Prog{SMap.smap_set(GDef, defs, name, GSeal{name, extract_seal_items(inner)}), rf}
     case Ast.Bot{_}:
-      Prog{Map.set(&2, GDef, defs, name, GRefute{}), rf}
+      Prog{SMap.smap_set(GDef, defs, name, GRefute{}), rf}
     case Ast.Par{Ast.Lift{Ast.Top{}}, +rhs}:
       register_rec_opt(name, extract_rec_fields(rhs), Ast.Lift{Ast.Top{}}, rhs, False{}, defs, rf)
     case Ast.Par{+lhs, +rhs}:
       register_rec_opt(name, extract_rec_fields(Ast.Par{lhs, rhs}), lhs, rhs, True{}, defs, rf)
     case Ast.Seq{Ast.Atom{+uvar}, Ast.Par{+lhs, +rhs}}:
       Ctrl.when(Prog, String.eq(uvar, "u") && Bool.not(Ident.is_upper_start(name)),
-        u => Prog{Map.set(&2, GDef, defs, name, GExpr{Ast.Seq{Ast.Atom{uvar}, rhs}}), rf},
-        u => Prog{Map.set(&2, GDef, defs, name, GExpr{Ast.Seq{Ast.Atom{uvar}, Ast.Par{lhs, rhs}}}), rf})
+        u => Prog{SMap.smap_set(GDef, defs, name, GExpr{Ast.Seq{Ast.Atom{uvar}, rhs}}), rf},
+        u => Prog{SMap.smap_set(GDef, defs, name, GExpr{Ast.Seq{Ast.Atom{uvar}, Ast.Par{lhs, rhs}}}), rf})
     case other:
-      Prog{Map.set(&2, GDef, defs, name, GExpr{other}), rf}
+      Prog{SMap.smap_set(GDef, defs, name, GExpr{other}), rf}
 
 def register_decl(d: Ast.Decl, prog: Prog) -> Prog:
   Ast.Decl{_, name, body} = d
@@ -604,15 +552,15 @@ def optimize_defs.loop(fuel: Nat, st: OptState, keys: List<&2, String>) -> Prog:
     case 0n OSNext{prog} _:
       prog
     case 0n OSPut{k, (Prog{defs2, rf2}, gd2)} _:
-      Prog{Map.set(&2, GDef, defs2, k, gd2), rf2}
+      Prog{SMap.smap_set(GDef, defs2, k, gd2), rf2}
     case 1n+p OSNext{prog} Con{+k, rest}:
       optimize_defs.loop(p, OSPut{k, optimize_defs.got(prog_get_def(prog, k))}, rest)
     case 1n+p OSPut{k, (Prog{defs2, rf2}, gd2)} rest:
-      optimize_defs.loop(p, OSNext{Prog{Map.set(&2, GDef, defs2, k, gd2), rf2}}, rest)
+      optimize_defs.loop(p, OSNext{Prog{SMap.smap_set(GDef, defs2, k, gd2), rf2}}, rest)
 
 def finalize_prog(prog: Prog) -> Prog:
   Prog{+defs, rf} = prog
-  optimize_defs.loop(32768n, OSNext{Prog{defs, rf}}, Map.keys(&2, GDef, defs))
+  optimize_defs.loop(32768n, OSNext{Prog{defs, rf}}, SMap.smap_keys(GDef, defs))
 
 def drop_pair_loop(rem: Nat, v: Val) -> Val:
   match rem:
@@ -622,11 +570,7 @@ def drop_pair_loop(rem: Nat, v: Val) -> Val:
       drop_pair_loop(p, val_snd(v))
 
 def prim1_sha256(mr: Maybe<&2, Rope.ByteRope>) -> Val:
-  match mr:
-    case Some{r}:
-      VBytes{Sha.sha256_fast_list(Rope.br_to_list(r, Nil{}))}
-    case None{}:
-      VBytes{Sha.sha256_fast_list(Nil{})}
+  VBytes{Sha.sha256_rope(Opt.opt_unwrap_or(Rope.ByteRope, mr, Rope.BR0{}))}
 
 def prim1_length(a: Val) -> Val:
   match a:
@@ -638,13 +582,10 @@ def prim1_length(a: Val) -> Val:
 def exec_prim1(+name: String, +a: Val) -> Val:
   Ctrl.when(Val, String.eq(name, "≻"), u => VInt{Big.BigInt.add(val_as_int(a), Big.BigInt.one())},
   u => Ctrl.when(Val, String.eq(name, "nat_pred") || String.eq(name, "pred_nat") || String.eq(name, "pred"),
-    u => (
-      +n = val_as_int(a)
-      Ctrl.when(Val, Bops.big_le(n, Big.BigInt.zero()), x => VInt{Big.BigInt.zero()},
-        x => VInt{Big.BigInt.sub(n, Big.BigInt.one())})),
+    u => VInt{Bops.big_monus(val_as_int(a), Big.BigInt.one())},
   u => Ctrl.when(Val, String.eq(name, "−"), u => VInt{Big.BigInt.neg(val_as_int(a))},
   u => Ctrl.when(Val, String.eq(name, "lsb"),
-    u => VBool{Bool.not(Big.BigInt.is_zero(Bops.big_rem(val_as_int(a), Big.BigInt.from_u32(2))))},
+    u => VBool{Bops.big_lsb(val_as_int(a))},
   u => Ctrl.when(Val, String.eq(name, "¬ᵇ"), u => VBool{Bool.not(val_as_bool(a))},
   u => Ctrl.when(Val, String.eq(name, "π₁") || String.eq(name, "⊢"), u => val_fst(a),
   u => Ctrl.when(Val, String.eq(name, "π₂") || String.eq(name, "∎"), u => val_snd(a),
@@ -684,10 +625,8 @@ def prim2_append(ma: Maybe<&2, Rope.ByteRope>, mb: Maybe<&2, Rope.ByteRope>, a: 
 
 def prim2_bytes_eq(ma: Maybe<&2, Rope.ByteRope>, mb: Maybe<&2, Rope.ByteRope>) -> Val:
   match ma mb:
-    case Some{+ra} Some{+rb}:
-      Ctrl.when(Val, U32.is_eq(Rope.br_len(ra), Rope.br_len(rb)),
-        u => VBool{Lst.u32_list_eq(Rope.br_to_list(ra, Nil{}), Rope.br_to_list(rb, Nil{}))},
-        u => VBool{False{}})
+    case Some{ra} Some{rb}:
+      VBool{Rope.br_eq(ra, rb)}
     case _ _:
       VBool{False{}}
 
@@ -733,21 +672,16 @@ def exec_prim2_pure(+name: String, +a: Val, +b: Val) -> Val:
   Ctrl.when(Val, String.eq(name, "+"), x => VInt{Big.BigInt.add(val_as_int(a), val_as_int(b))},
   x => Ctrl.when(Val, String.eq(name, "-"), x => VInt{Big.BigInt.sub(val_as_int(a), val_as_int(b))},
   x => Ctrl.when(Val, String.eq(name, "∸"),
-    x => (
-      +d = Big.BigInt.sub(val_as_int(a), val_as_int(b))
-      Ctrl.when(Val, Bops.big_lt(d, Big.BigInt.zero()), y => VInt{Big.BigInt.zero()}, y => VInt{d})),
+    x => VInt{Bops.big_monus(val_as_int(a), val_as_int(b))},
   x => Ctrl.when(Val, String.eq(name, "*"), x => VInt{Big.BigInt.mul(val_as_int(a), val_as_int(b))},
   x => Ctrl.when(Val, String.eq(name, "/"), x => VInt{Bops.big_div(val_as_int(a), val_as_int(b))},
   x => Ctrl.when(Val, String.eq(name, "rem"), x => VInt{Bops.big_rem(val_as_int(a), val_as_int(b))},
   x => Ctrl.when(Val, String.eq(name, "^"), x => VInt{Big.BigInt.pow(val_as_int(a), U32.to_nat(Bops.big_to_u32(val_as_int(b))))},
   x => Ctrl.when(Val, String.eq(name, "gcd"), x => VInt{Big.BigInt.gcd(val_as_int(a), val_as_int(b))},
   x => Ctrl.when(Val, String.eq(name, "nat_dist"),
-    x => VInt{Big.BigInt.abs(Big.BigInt.sub(val_as_int(a), val_as_int(b)))},
+    x => VInt{Bops.big_dist(val_as_int(a), val_as_int(b))},
   x => Ctrl.when(Val, String.eq(name, "nat_min"),
-    x => (
-      +ia = val_as_int(a)
-      +ib = val_as_int(b)
-      Ctrl.when(Val, Bops.big_le(ia, ib), y => VInt{ia}, y => VInt{ib})),
+    x => VInt{Bops.big_min(val_as_int(a), val_as_int(b))},
   x => Ctrl.when(Val, String.eq(name, "nat_eq_bool") || String.eq(name, "cap_nat_eq_bool") || String.eq(name, "="),
     x => VBool{Bops.big_eq(val_as_int(a), val_as_int(b))},
   x => Ctrl.when(Val, String.eq(name, "nat_lt_bool") || String.eq(name, "lt_bool") || String.eq(name, "<"),
@@ -761,21 +695,9 @@ def exec_prim2_pure(+name: String, +a: Val, +b: Val) -> Val:
   x => Ctrl.when(Val, String.eq(name, "^ᵇ"), x => VInt{Bops.big_bit_op(2, val_as_int(a), val_as_int(b))},
   x => Ctrl.when(Val, String.eq(name, "⊻"), x => prim2_xor(a, b),
   x => Ctrl.when(Val, String.eq(name, "≪"),
-    x => (
-      +ia = val_as_int(a)
-      +sh = Bops.big_to_u32(val_as_int(b))
-      Ctrl.when(Val, U32.is_eq(sh, 0), y => VInt{ia},
-        y => Ctrl.when(Val, Bops.big_fits_u32(ia) && U32.is_lt(sh, 32) &&
-                       U32.is_eq(U32.shrn(Bops.big_to_u32(ia), U32.to_nat((32 - sh : U32))), 0),
-          z => VInt{Big.BigInt.from_u32(U32.shln(Bops.big_to_u32(ia), U32.to_nat(sh)))},
-          z => VInt{Big.BigInt.mul(ia, Big.BigInt.pow(Big.BigInt.from_u32(2), U32.to_nat(sh)))}))),
+    x => VInt{Bops.big_shl(val_as_int(a), Bops.big_to_u32(val_as_int(b)))},
   x => Ctrl.when(Val, String.eq(name, "≫"),
-    x => (
-      +ia = val_as_int(a)
-      +sh = Bops.big_to_u32(val_as_int(b))
-      Ctrl.when(Val, Bops.big_fits_u32(ia) && U32.is_lt(sh, 32),
-        y => VInt{Big.BigInt.from_u32(U32.shrn(Bops.big_to_u32(ia), U32.to_nat(sh)))},
-        y => VInt{Bops.big_div(ia, Big.BigInt.pow(Big.BigInt.from_u32(2), U32.to_nat(sh)))})),
+    x => VInt{Bops.big_shr(val_as_int(a), Bops.big_to_u32(val_as_int(b)))},
   x => Ctrl.when(Val, String.eq(name, "be_bytes"),
     x => (
       +cnt = val_as_int(a)
@@ -959,11 +881,11 @@ def step_atom.env(mv: Maybe<&2, Val>, +s: String, prog: Prog, ks: List<&2, Kont>
     case None{}:
       step_atom.lit(atom_builtin_lit(s), s, prog, ks)
 
-def step_atom(+s: String, +env: List<&2, Binding>, prog: Prog, ks: List<&2, Kont>) -> StepOut:
+def step_atom(+s: String, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, ks: List<&2, Kont>) -> StepOut:
   step_atom.env(env_lookup(env, s), s, prog, ks)
 
 def start_rec_lit(
-  +rname: String, fes: List<&2, FieldExpr>, +env: List<&2, Binding>, prog: Prog, ks: List<&2, Kont>
+  +rname: String, fes: List<&2, FieldExpr>, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, ks: List<&2, Kont>
 ) -> StepOut:
   match fes:
     case Nil{}:
@@ -989,28 +911,28 @@ def is_seal_arg.env(in_env: Bool, +sname: String, prog: Prog) -> Sigma<&2, &2, P
     case False{}:
       is_seal_arg.got(prog_get_def(prog, sname))
 
-def is_seal_arg(b: Ast.Expr, +env: List<&2, Binding>, prog: Prog) -> Sigma<&2, &2, Prog, _ => Bool>:
+def is_seal_arg(b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog) -> Sigma<&2, &2, Prog, _ => Bool>:
   match b:
     case Ast.Atom{+sname}:
       is_seal_arg.env(env_has(env, sname), sname, prog)
     case _:
       (prog, False{})
 
-def step_if(b: Ast.Expr, +hd: String, +env: List<&2, Binding>, prog: Prog, ks: List<&2, Kont>) -> StepOut:
+def step_if(b: Ast.Expr, +hd: String, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, ks: List<&2, Kont>) -> StepOut:
   match b:
     case Ast.Par{cond_e, Ast.Par{then_e, else_e}}:
       StepOut{FEval{cond_e, env}, Con{KIf{then_e, else_e, env}, ks}, prog}
     case other:
       step_atom(hd, env, prog, Con{KDispatch{other, env}, ks})
 
-def step_and(b: Ast.Expr, +env: List<&2, Binding>, prog: Prog, ks: List<&2, Kont>) -> StepOut:
+def step_and(b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, ks: List<&2, Kont>) -> StepOut:
   match b:
     case Ast.Par{la, lb}:
       StepOut{FEval{la, env}, Con{KAnd{lb, env}, ks}, prog}
     case _:
       StepOut{FVal{VBool{False{}}}, ks, prog}
 
-def step_or(b: Ast.Expr, +env: List<&2, Binding>, prog: Prog, ks: List<&2, Kont>) -> StepOut:
+def step_or(b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, ks: List<&2, Kont>) -> StepOut:
   match b:
     case Ast.Par{la, lb}:
       StepOut{FEval{la, env}, Con{KOr{lb, env}, ks}, prog}
@@ -1019,7 +941,7 @@ def step_or(b: Ast.Expr, +env: List<&2, Binding>, prog: Prog, ks: List<&2, Kont>
 
 def step_head_def.proj(
   qd: Sigma<&2, &2, Prog, _ => Bool>,
-  +hd: String, b: Ast.Expr, +env: List<&2, Binding>, ks: List<&2, Kont>
+  +hd: String, b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, ks: List<&2, Kont>
 ) -> StepOut:
   (prog2, has_d) = qd
   k = Bool.pick(Kont, Bool.not(has_d), KProjField{hd}, KProjOrCall{hd, env})
@@ -1027,14 +949,14 @@ def step_head_def.proj(
 
 def step_head_def.call(
   qs: Sigma<&2, &2, Prog, _ => Bool>,
-  +hd: String, +b: Ast.Expr, +env: List<&2, Binding>, +ks: List<&2, Kont>
+  +hd: String, +b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, +ks: List<&2, Kont>
 ) -> StepOut:
   (prog2, is_seal) = qs
   next_ks = Bool.pick(List<&2, Kont>, is_seal, ks, Con{KDispatch{b, env}, ks})
   step_atom(hd, env, prog2, next_ks)
 
 def step_head_def.rf(
-  try_rf: Bool, prog1: Prog, +hd: String, +b: Ast.Expr, +env: List<&2, Binding>, +ks: List<&2, Kont>
+  try_rf: Bool, prog1: Prog, +hd: String, +b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, +ks: List<&2, Kont>
 ) -> StepOut:
   match try_rf:
     case True{}:
@@ -1044,14 +966,14 @@ def step_head_def.rf(
 
 def step_head_def.qrf(
   qrf: Sigma<&2, &2, Prog, _ => Bool>,
-  +hd: String, +b: Ast.Expr, +env: List<&2, Binding>, +ks: List<&2, Kont>
+  +hd: String, +b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, +ks: List<&2, Kont>
 ) -> StepOut:
   (prog1, has_rf) = qrf
   try_rf = Bool.not(env_has_callable(env, hd)) && has_rf && Bool.not(Syn.expr_is_par(b))
   step_head_def.rf(try_rf, prog1, hd, b, env, ks)
 
 def step_head_def(
-  gd: GDef, +hd: String, +b: Ast.Expr, +env: List<&2, Binding>, prog: Prog, +ks: List<&2, Kont>
+  gd: GDef, +hd: String, +b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, +ks: List<&2, Kont>
 ) -> StepOut:
   match gd:
     case GRec{rname, _}:
@@ -1060,7 +982,7 @@ def step_head_def(
       step_head_def.qrf(prog_has_rfield(prog, hd), hd, b, env, ks)
 
 def step_seq.let_ok(
-  ok: Bool, +xname: String, rhs: Ast.Expr, b: Ast.Expr, +env: List<&2, Binding>, prog: Prog, ks: List<&2, Kont>
+  ok: Bool, +xname: String, rhs: Ast.Expr, b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, ks: List<&2, Kont>
 ) -> StepOut:
   match ok:
     case True{}:
@@ -1070,13 +992,13 @@ def step_seq.let_ok(
 
 def step_seq.got(
   got: Sigma<&2, &2, Prog, _ => GDef>,
-  +hd: String, +b: Ast.Expr, +env: List<&2, Binding>, +ks: List<&2, Kont>
+  +hd: String, +b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, +ks: List<&2, Kont>
 ) -> StepOut:
   (prog1, gd) = got
   step_head_def(gd, hd, b, env, prog1, ks)
 
 def step_seq.head_kind(
-  kind: U32, +hd: String, +b: Ast.Expr, +env: List<&2, Binding>, prog: Prog, +ks: List<&2, Kont>
+  kind: U32, +hd: String, +b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, +ks: List<&2, Kont>
 ) -> StepOut:
   match kind:
     case 1:
@@ -1091,7 +1013,7 @@ def step_seq.head_kind(
       step_seq.got(prog_get_def(prog, hd), hd, b, env, ks)
 
 def step_seq.nonlam(
-  +a: Ast.Expr, +b: Ast.Expr, +env: List<&2, Binding>, prog: Prog, +ks: List<&2, Kont>
+  +a: Ast.Expr, +b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, +ks: List<&2, Kont>
 ) -> StepOut:
   match a:
     case Ast.Par{Ast.Atom{+xname}, rhs}:
@@ -1108,7 +1030,7 @@ def step_seq.nonlam(
 
 def step_seq.peeled(
   pl: Sigma<&2, &2, Prog, _ => Sigma<&2, &2, List<&2, String>, _ => Ast.Expr>>,
-  +a: Ast.Expr, +b: Ast.Expr, +env: List<&2, Binding>, +ks: List<&2, Kont>
+  +a: Ast.Expr, +b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, +ks: List<&2, Kont>
 ) -> StepOut:
   match pl:
     case (prog1, (Con{p0, pt}, inner_body)):
@@ -1117,12 +1039,12 @@ def step_seq.peeled(
       step_seq.nonlam(a, b, env, prog1, ks)
 
 def step_seq(
-  +a: Ast.Expr, +b: Ast.Expr, +env: List<&2, Binding>, prog: Prog, +ks: List<&2, Kont>
+  +a: Ast.Expr, +b: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, +ks: List<&2, Kont>
 ) -> StepOut:
   step_seq.peeled(peel_lambdas(Ast.Seq{a, b}, env, prog, Nil{}), a, b, env, ks)
 
 def step_clos_bound(
-  bound: Sigma<&2, &2, List<&2, String>, _ => Sigma<&2, &2, List<&2, Val>, _ => List<&2, Binding>>>,
+  bound: Sigma<&2, &2, List<&2, String>, _ => Sigma<&2, &2, List<&2, Val>, _ => List<&2, Sigma<&2, &2, String, _ => Val>>>>,
   body: Ast.Expr, +ks: List<&2, Kont>
 ) -> Sigma<&2, &2, Focus, _ => List<&2, Kont>>:
   match bound:
@@ -1130,17 +1052,6 @@ def step_clos_bound(
       (FVal{VClos{Con{rp0, rpt}, body, next_env}}, ks)
     case (Nil{}, (rem_v, next_env)):
       (FEval{body, next_env}, push_more_apps(rem_v, ks))
-
-def show_hex_nibble(+n: U32) -> Char:
-  +v = (n .&. 15 : U32)
-  Bool.pick(Char, U32.is_lt(v, 10), Chr{(48 + v : U32)}, Chr{(87 + v : U32)})
-
-def bytes_to_hex(bs: List<&2, U32>) -> String:
-  match bs:
-    case Nil{}:
-      ""
-    case Con{+b, rest}:
-      SCon{show_hex_nibble((b >> 4n : U32)), SCon{show_hex_nibble(b), bytes_to_hex(rest)}}
 
 def show_val(v: Val) -> String:
   match v:
@@ -1153,7 +1064,7 @@ def show_val(v: Val) -> String:
     case VInt{n}:
       Big.BigInt.show(n)
     case VBytes{+r}:
-      "0x" ++ bytes_to_hex(Rope.br_to_list(r, Nil{})) ++ " (" ++ U32.show(Rope.br_len(r)) ++ " bytes)"
+      "0x" ++ Rope.br_to_hex(r) ++ " (" ++ U32.show(Rope.br_len(r)) ++ " bytes)"
     case VInl{a}:
       "(ι₁ " ++ show_val(a) ++ ")"
     case VInr{b}:
@@ -1196,12 +1107,12 @@ def step_apps(fn: Val, args: List<&2, Val>, +ks: List<&2, Kont>) -> Sigma<&2, &2
 def project_rec_val(rv: Val, +hd: String) -> Val:
   match rv:
     case VRec{_, fs}:
-      Opt.opt_unwrap_or(Val, rec_get_field(fs, hd), VErr{"missing field " ++ hd})
+      Opt.opt_unwrap_or(Val, Assoc.assoc_lookup(Val, fs, hd), VErr{"missing field " ++ hd})
     case _:
       VErr{"field " ++ hd ++ " projected from non-record"}
 
 def start_dispatch_args(
-  arg_exprs: List<&2, Ast.Expr>, +env: List<&2, Binding>, fn: Val, +ks: List<&2, Kont>
+  arg_exprs: List<&2, Ast.Expr>, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, fn: Val, +ks: List<&2, Kont>
 ) -> Sigma<&2, &2, Focus, _ => List<&2, Kont>>:
   match arg_exprs:
     case Nil{}:
@@ -1209,10 +1120,10 @@ def start_dispatch_args(
     case Con{e0, erest}:
       (FEval{e0, env}, Con{KArgs{erest, env, fn, Nil{}}, ks})
 
-def try_rec_field(rv: Val, +hd: String) -> Maybe<&2, Val>:
+def try_rec_field(rv: Val, hd: String) -> Maybe<&2, Val>:
   match rv:
     case VRec{_, fs}:
-      rec_get_field(fs, hd)
+      Assoc.assoc_lookup(Val, fs, hd)
     case _:
       None{}
 
@@ -1240,7 +1151,7 @@ def step_kont_pure(+v: Val, +k: Kont, +ks: List<&2, Kont>) -> Sigma<&2, &2, Focu
     case KPar2{va}:
       (FVal{VPar{va, v}}, ks)
     case KLet{xname, body, env}:
-      (FEval{body, Con{Binding{xname, v}, env}}, ks)
+      (FEval{body, Con{(xname, v), env}}, ks)
     case KIf{+then_e, +else_e, +env}:
       Ctrl.when(Sigma<&2, &2, Focus, _ => List<&2, Kont>>, val_as_bool(v),
         u => (FEval{then_e, env}, ks),
@@ -1258,9 +1169,9 @@ def step_kont_pure(+v: Val, +k: Kont, +ks: List<&2, Kont>) -> Sigma<&2, &2, Focu
     case KProjOrCall{_, _}:
       (FVal{v}, ks)
     case KRecFields{rname, cur_key, Nil{}, _, acc_rev}:
-      (FVal{VRec{rname, List.reverse(&2, RField, Con{RField{cur_key, v}, acc_rev})}}, ks)
+      (FVal{VRec{rname, List.reverse(&2, Sigma<&2, &2, String, _ => Val>, Con{(cur_key, v), acc_rev})}}, ks)
     case KRecFields{rname, cur_key, Con{FieldExpr{nk, ne}, rem}, +env, acc_rev}:
-      (FEval{ne, env}, Con{KRecFields{rname, nk, rem, env, Con{RField{cur_key, v}, acc_rev}}, ks})
+      (FEval{ne, env}, Con{KRecFields{rname, nk, rem, env, Con{(cur_key, v), acc_rev}}, ks})
     case KDispatch{arg_e, env}:
       +ar = fn_expected_arity(v)
       +splits = Bool.pick(Nat, U32.is_lt(1, ar), U32.to_nat((ar - 1 : U32)), 0n)
@@ -1322,7 +1233,7 @@ def step_kont(+v: Val, k: Kont, prog: Prog, +ks: List<&2, Kont>) -> StepOut:
       wrap_step(step_kont_pure(v, other_k, ks), prog)
 
 def step_eval(
-  expr: Ast.Expr, +env: List<&2, Binding>, prog: Prog, +ks: List<&2, Kont>
+  expr: Ast.Expr, +env: List<&2, Sigma<&2, &2, String, _ => Val>>, prog: Prog, +ks: List<&2, Kont>
 ) -> StepOut:
   match expr:
     case Ast.Top{}:

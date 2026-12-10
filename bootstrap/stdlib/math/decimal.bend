@@ -1,5 +1,7 @@
 # Exact signed decimals: a BigInt coefficient over a power of ten.
 import Base
+import ../core/option.bend as Opt
+import ./int.bend as Int
 import ./bigint.bend as Big
 
 # The value is unscaled / 10^scale. Scale is kept as written, so 1.50 stays
@@ -272,7 +274,7 @@ def Decimal.class.if(digit: Bool, +c: U32) -> Class:
         Bool.or(U32.is_eq(c, 101), U32.is_eq(c, 69)))
 
 def Decimal.class(+c: U32) -> Class:
-  Decimal.class.if(Bool.and(U32.is_ge(c, 48), U32.is_le(c, 57)), c)
+  Decimal.class.if(Int.Radix.in(c, 48, 57), c)
 
 # Where the reader is. ds holds the coefficient's digits, last first, without
 # leading zeros; sc counts fraction digits; e is the exponent's magnitude.
@@ -387,11 +389,7 @@ def Decimal.read.go(s: String, st: Scan) -> Scan:
       Decimal.read.go(t, Decimal.read.step(st, Decimal.class(x)))
 
 def Decimal.read.abs(m: Maybe<&2, Big.BigInt>) -> Big.BigInt:
-  match m:
-    case Some{v}:
-      v
-    case None{}:
-      Big.BigInt.zero()
+  Opt.opt_unwrap_or(Big.BigInt, m, Big.BigInt.zero())
 
 # The coefficient; ds holds only digits, so read cannot fail.
 def Decimal.read.coef(neg: Bool, ds: String) -> Big.BigInt:

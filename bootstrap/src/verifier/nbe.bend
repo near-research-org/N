@@ -3,8 +3,11 @@
 import Base
 import ../../stdlib/math/bigint.bend as Big
 import ../../stdlib/core/control.bend as Ctrl
+import ../../stdlib/core/pair.bend as Pr
 import ../../stdlib/core/option.bend as Opt
 import ../../stdlib/collections/list.bend as Lst
+import ../../stdlib/collections/smap.bend as SMap
+import ../../stdlib/collections/binder.bend as Binder
 import ../../stdlib/text/ident.bend as Ident
 import ../../stdlib/math/big_ops.bend as Bops
 import ../parser/syntax.bend as Syn
@@ -138,37 +141,42 @@ def ge_is_refute(g: GlobalEntry) -> Bool:
   GlobalEntry{_, _, _, _, _, _, _, _, _, _, _, _, irf} = g
   irf
 
+def eb_name(b: EnvBind) -> String:
+  EnvBind{n, _, _, _} = b
+  n
+
+def fs_name(f: FieldSpec) -> String:
+  FieldSpec{fn, _} = f
+  fn
+
 def nbe_res_uid(r: Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>) -> U32:
-  match r:
-    case (_, uid):
-      uid
+  Pr.sig_snd(Result<&2, &2, String, TVal>, U32, r)
 
-def scope_has_global(+sc: Scope, +k: String) -> Bool:
+def scope_has_global(sc: Scope, k: String) -> Bool:
   Scope{gs, _, _} = sc
-  Pair.snd(Map<&2, GlobalEntry>, Bool, Map.has(&2, GlobalEntry, gs, k))
+  SMap.smap_has(GlobalEntry, gs, k)
 
-def scope_get_global(+sc: Scope, +k: String) -> GlobalEntry:
+def scope_get_global(sc: Scope, k: String) -> GlobalEntry:
   Scope{gs, _, _} = sc
-  Pair.snd(Map<&2, GlobalEntry>, GlobalEntry, Map.get(GlobalEntry, dummy_global(), gs, k))
+  SMap.smap_get_or(GlobalEntry, dummy_global(), gs, k)
 
-def scope_get_owners(+sc: Scope, +fname: String) -> List<&2, String>:
+def scope_get_owners(sc: Scope, fname: String) -> List<&2, String>:
   Scope{_, ro, _} = sc
-  Pair.snd(Map<&2, List<&2, String>>, List<&2, String>, Map.get(List<&2, String>, Nil{}, ro, fname))
+  SMap.multimap_get(ro, fname)
 
-def scope_has_field(+sc: Scope, +fname: String) -> Bool:
-  Bool.not(List.is_empty(&2, String, scope_get_owners(sc, fname)))
+def scope_has_field(sc: Scope, fname: String) -> Bool:
+  Scope{_, ro, _} = sc
+  SMap.multimap_has(ro, fname)
 
-def env_lookup(env: List<&2, EnvBind>, +k: String) -> Maybe<&2, EnvBind>:
-  match env:
-    case Nil{}:
-      None{}
-    case Con{EnvBind{+n, +v, +ht, +t}, rest}:
-      Ctrl.when(Maybe<&2, EnvBind>, String.eq(n, k),
-        u => Some{EnvBind{n, v, ht, t}},
-        u => env_lookup(rest, k))
+def env_bind_has_name(+k: String, b: EnvBind) -> Bool:
+  EnvBind{n, _, _, _} = b
+  String.eq(n, k)
 
-def env_has(env: List<&2, EnvBind>, +k: String) -> Bool:
-  Maybe.is_some(&2, EnvBind, env_lookup(env, k))
+def env_lookup(env: List<&2, EnvBind>, k: String) -> Maybe<&2, EnvBind>:
+  Lst.list_find_with(~String, ~EnvBind, ~(key => b => env_bind_has_name(key, b)), k, env)
+
+def env_has(env: List<&2, EnvBind>, k: String) -> Bool:
+  Opt.opt_is_some(EnvBind, env_lookup(env, k))
 
 def prim_arity(+op: String) -> U32:
   Bool.pick(U32,
@@ -348,17 +356,22 @@ def is_non_callable_data_global(+sc: Scope, +p: String) -> Bool:
     u => False{})
 
 def should_bind_lambda(+p: String, +body: Ast.Expr, +env: List<&2, EnvBind>, +sc: Scope) -> Bool:
-  Ctrl.when(Bool, Bool.not(Syn.is_valid_ident(p)), u => False{},
-    u => Ctrl.when(Bool, String.eq(p, "_"), x => True{},
-      x => Ctrl.when(Bool, env_has(env, p),
-        y => Bool.not(Syn.expr_is_par(body)) && Syn.uses_atom(body, p) && Bool.not(Syn.expr_starts_same_seq(body, p)),
-        y => Ctrl.when(Bool,
-          Bool.not(scope_has_global(sc, p)) && Bool.not(scope_has_field(sc, p)) && U32.is_eq(prim_arity(p), 0),
-          z => True{},
-          z => (
-            is_1char = Nat.is_eq(String.length(p), 1n) && Ident.is_lower_ascii_all(String.to_list(p)) && U32.is_eq(prim_arity(p), 0)
-            has_rf_shadow = scope_has_field(sc, p) && Bool.not(scope_has_global(sc, p)) && Bool.not(Syn.expr_is_par(body)) && Syn.uses_atom(body, p) && Bool.not(Syn.expr_starts_same_seq(body, p))
-            (is_1char && (Syn.uses_atom(body, p) || (Bool.not(scope_has_field(sc, p)) && is_non_callable_data_global(sc, p)))) || has_rf_shadow)))))
+  hint = {Binder.BinderHint{
+    String.eq(p, "_"),
+    Syn.is_valid_ident(p),
+    env_has(env, p),
+    scope_has_global(sc, p),
+    False{},
+    scope_has_field(sc, p),
+    U32.is_ne(prim_arity(p), 0),
+    Ident.is_upper_start(p),
+    Ident.is_single_lower_ascii(p),
+    is_non_callable_data_global(sc, p),
+    Syn.uses_atom(body, p),
+    Syn.expr_is_par(body),
+    Syn.expr_starts_same_seq(body, p)
+  } : Binder.BinderHint}
+  Binder.decide_binder(hint)
 
 def as_sum_view(v: TVal) -> Maybe<&2, Sigma<&2, &2, Bool, _ => TVal>>:
   match v:
@@ -384,38 +397,26 @@ def rec_vals_to_pairs(fs: List<&2, ValField>) -> TVal:
     case Con{ValField{_, v}, rest}:
       TPair{v, rec_vals_to_pairs(rest)}
 
-def val_field_lookup(fs: List<&2, ValField>, +fname: String) -> Maybe<&2, TVal>:
-  match fs:
+def val_field_match(+fname: String, vf: ValField) -> Maybe<&2, TVal>:
+  ValField{k, v} = vf
+  Bool.pick(Maybe<&2, TVal>, String.eq(k, fname), Some{v}, None{})
+
+def val_field_lookup(fs: List<&2, ValField>, fname: String) -> Maybe<&2, TVal>:
+  Lst.list_find_map_with(~String, ~ValField, ~TVal, ~(fn => vf => val_field_match(fn, vf)), fname, fs)
+
+def field_spec_has_name(+fname: String, fs: FieldSpec) -> Bool:
+  FieldSpec{k, _} = fs
+  String.eq(k, fname)
+
+def field_spec_index(fs: List<&2, FieldSpec>, fname: String, idx: U32) -> Maybe<&2, U32>:
+  Lst.list_index_with(~String, ~FieldSpec, ~(fn => f => field_spec_has_name(fn, f)), fname, fs, idx)
+
+def u32_list_to_tval(bs: List<&2, U32>) -> TVal:
+  match bs:
     case Nil{}:
-      None{}
-    case Con{ValField{+k, +v}, rest}:
-      Ctrl.when(Maybe<&2, TVal>, String.eq(k, fname), u => Some{v}, u => val_field_lookup(rest, fname))
-
-def field_spec_index(fs: List<&2, FieldSpec>, +fname: String, +idx: U32) -> Maybe<&2, U32>:
-  match fs:
-    case Nil{}:
-      None{}
-    case Con{FieldSpec{+k, _}, rest}:
-      Ctrl.when(Maybe<&2, U32>, String.eq(k, fname), u => Some{idx}, u => field_spec_index(rest, fname, (idx + 1 : U32)))
-
-def unpack_be_val(rem: Nat, +x: Big.BigInt, acc: TVal) -> TVal:
-  match rem:
-    case 0n:
-      acc
-    case 1n+p:
-      q = Bops.big_div_opt(Big.BigInt.divmod(x, Big.BigInt.from_u32(256)))
-      r = Bops.big_rem_opt(Big.BigInt.divmod(x, Big.BigInt.from_u32(256)))
-      bval = {TNat{Big.BigInt.abs(r)} : TVal}
-      unpack_be_val(p, q, TInr{TPair{bval, acc}})
-
-def parse_rec_lit_exprs.tail(
-  head: FieldSpec, sub: Maybe<&2, List<&2, FieldSpec>>
-) -> Maybe<&2, List<&2, FieldSpec>>:
-  match sub:
-    case None{}:
-      None{}
-    case Some{fs}:
-      Some{Con{head, fs}}
+      TInl{TTop{}}
+    case Con{b, rest}:
+      TInr{TPair{TNat{Big.BigInt.from_u32(b)}, u32_list_to_tval(rest)}}
 
 def parse_rec_lit_exprs(e: Ast.Expr) -> Maybe<&2, List<&2, FieldSpec>>:
   match e:
@@ -425,7 +426,7 @@ def parse_rec_lit_exprs(e: Ast.Expr) -> Maybe<&2, List<&2, FieldSpec>>:
         u => None{})
     case Ast.Par{Ast.Par{Ast.Atom{+fn}, val_e}, rest}:
       Ctrl.when(Maybe<&2, List<&2, FieldSpec>>, Syn.is_valid_ident(fn),
-        u => parse_rec_lit_exprs.tail(FieldSpec{fn, val_e}, parse_rec_lit_exprs(rest)),
+        u => Opt.opt_prepend(FieldSpec, FieldSpec{fn, val_e}, parse_rec_lit_exprs(rest)),
         u => None{})
     case _:
       None{}
@@ -545,24 +546,23 @@ def global_is_type(+sc: Scope, +p: String) -> Bool:
       (ge_has_def(g) && is_type_value(ge_def_val(g)))),
     u => False{})
 
-def env_is_type.m(mb: Maybe<&2, EnvBind>) -> Bool:
-  match mb:
-    case None{}:
-      False{}
-    case Some{EnvBind{_, v, has_ty, ty}}:
-      is_type_value(v) || (has_ty && is_univ(ty))
+def env_bind_is_type(b: EnvBind) -> Bool:
+  EnvBind{_, v, has_ty, ty} = b
+  is_type_value(v) || (has_ty && is_univ(ty))
 
-def env_is_type(env: List<&2, EnvBind>, +p: String) -> Bool:
-  env_is_type.m(env_lookup(env, p))
+def env_is_type(env: List<&2, EnvBind>, p: String) -> Bool:
+  Opt.opt_any(EnvBind, env_lookup(env, p), b => env_bind_is_type(b))
 
 def extract_raw_sigma_binders.join(
   m1: Maybe<&2, List<&2, FieldSpec>>, m2: Maybe<&2, List<&2, FieldSpec>>
 ) -> Maybe<&2, List<&2, FieldSpec>>:
-  match m1 m2:
-    case Some{l1} Some{l2}:
-      Some{List.append(&2, FieldSpec, l1, l2)}
-    case _ _:
-      None{}
+  Opt.opt_map(
+    Sigma<&2, &2, List<&2, FieldSpec>, _ => List<&2, FieldSpec>>,
+    List<&2, FieldSpec>,
+    Opt.opt_zip(List<&2, FieldSpec>, List<&2, FieldSpec>, m1, m2),
+    +p => List.append(&2, FieldSpec,
+      Pr.sig_fst(List<&2, FieldSpec>, List<&2, FieldSpec>, p),
+      Pr.sig_snd(List<&2, FieldSpec>, List<&2, FieldSpec>, p)))
 
 def extract_raw_sigma_binders(lhs: Ast.Expr, +env: List<&2, EnvBind>, +sc: Scope) -> Maybe<&2, List<&2, FieldSpec>>:
   match lhs:
@@ -1134,9 +1134,7 @@ def nbe_prim_pow(+a: TVal, +n: TVal, svn: Maybe<&2, Sigma<&2, &2, Bool, _ => TVa
 def nbe_prim_monus(+a: TVal, +b: TVal, svb: Maybe<&2, Sigma<&2, &2, Bool, _ => TVal>>, ks: List<&2, NbeKont>, +uid: U32) -> NbeState:
   match a b svb:
     case TNat{na} TNat{nb} _:
-      +d = Big.BigInt.sub(na, nb)
-      out = Bool.pick(Big.BigInt, Bops.big_lt(d, Big.BigInt.zero()), Big.BigInt.zero(), d)
-      NbeState{NFVal{TNat{out}}, ks, uid}
+      NbeState{NFVal{TNat{Bops.big_monus(na, nb)}}, ks, uid}
     case va _ Some{(True{}, _)}:
       NbeState{NFVal{va}, ks, uid}
     case va _ Some{(False{}, bp)}:
@@ -1155,19 +1153,15 @@ def nbe_prim_sub(+a: TVal, +b: TVal, ks: List<&2, NbeKont>, +uid: U32) -> NbeSta
 
 def nbe_prim_div(a: TVal, b: TVal, +ks: List<&2, NbeKont>, +uid: U32) -> NbeState:
   match a b:
-    case TNat{+na} TNat{+nb}:
-      Ctrl.when(NbeState, Big.BigInt.is_zero(nb),
-        u => NbeState{NFVal{TNat{Big.BigInt.zero()}}, ks, uid},
-        u => NbeState{NFVal{TNat{Bops.big_div_opt(Big.BigInt.divmod(na, nb))}}, ks, uid})
+    case TNat{na} TNat{nb}:
+      NbeState{NFVal{TNat{Bops.big_div(na, nb)}}, ks, uid}
     case va vb:
       NbeState{NFVal{TNeu{"/", 0, [SPrim{"/", [va, vb]}], TNatTy{}}}, ks, uid}
 
 def nbe_prim_rem(a: TVal, b: TVal, +ks: List<&2, NbeKont>, +uid: U32) -> NbeState:
   match a b:
-    case TNat{+na} TNat{+nb}:
-      Ctrl.when(NbeState, Big.BigInt.is_zero(nb),
-        u => NbeState{NFVal{TNat{Big.BigInt.zero()}}, ks, uid},
-        u => NbeState{NFVal{TNat{Bops.big_rem_opt(Big.BigInt.divmod(na, nb))}}, ks, uid})
+    case TNat{na} TNat{nb}:
+      NbeState{NFVal{TNat{Bops.big_rem(na, nb)}}, ks, uid}
     case va vb:
       NbeState{NFVal{TNeu{"rem", 0, [SPrim{"rem", [va, vb]}], TNatTy{}}}, ks, uid}
 
@@ -1179,7 +1173,7 @@ def nbe_prim_dist(
 ) -> NbeState:
   match a b sva svb:
     case TNat{na} TNat{nb} _ _:
-      NbeState{NFVal{TNat{Big.BigInt.abs(Big.BigInt.sub(na, nb))}}, ks, uid}
+      NbeState{NFVal{TNat{Bops.big_dist(na, nb)}}, ks, uid}
     case _ vb Some{(True{}, _)} _:
       NbeState{NFVal{vb}, ks, uid}
     case _ _ Some{(False{}, ap)} Some{(True{}, _)}:
@@ -1196,9 +1190,8 @@ def nbe_prim_min(
   ks: List<&2, NbeKont>, +uid: U32
 ) -> NbeState:
   match a b sva svb:
-    case TNat{+na} TNat{+nb} _ _:
-      out = Bool.pick(Big.BigInt, Bops.big_le(na, nb), na, nb)
-      NbeState{NFVal{TNat{out}}, ks, uid}
+    case TNat{na} TNat{nb} _ _:
+      NbeState{NFVal{TNat{Bops.big_min(na, nb)}}, ks, uid}
     case _ _ Some{(True{}, _)} _:
       NbeState{NFVal{TNat{Big.BigInt.zero()}}, ks, uid}
     case _ _ Some{(False{}, _)} Some{(True{}, _)}:
@@ -1230,7 +1223,7 @@ def nbe_prim_bool2(+op: String, a: TVal, +b: TVal, +ks: List<&2, NbeKont>, +uid:
 def nbe_prim_be_bytes(a: TVal, b: TVal, ks: List<&2, NbeKont>, +uid: U32) -> NbeState:
   match a b:
     case TNat{cnt} TNat{v}:
-      NbeState{NFVal{unpack_be_val(U32.to_nat(Bops.big_to_u32_small(cnt)), v, TInl{TTop{}})}, ks, uid}
+      NbeState{NFVal{u32_list_to_tval(Bops.unpack_be(U32.to_nat(Bops.big_to_u32_small(cnt)), v, Nil{}))}, ks, uid}
     case va vb:
       NbeState{NFVal{TNeu{"be_bytes", 0, [SPrim{"be_bytes", [va, vb]}], TListTy{TNatTy{}}}}, ks, uid}
 
@@ -1680,21 +1673,8 @@ def unwind_probe_err(ks: List<&2, NbeKont>, +uid: U32) -> Maybe<&2, NbeState>:
     case Con{_, krest}:
       unwind_probe_err(krest, uid)
 
-def nbe_cek.err(
-  recov: Maybe<&2, NbeState>, +msg: String, +uid: U32
-) -> Either<&2, &2, Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>, NbeState>:
-  match recov:
-    case None{}:
-      Inl{(Fail{msg}, uid)}
-    case Some{st2}:
-      Inr{st2}
-
-def nbe_recover_err(recov: Maybe<&2, NbeState>, msg: String, +uid: U32) -> NbeState:
-  match recov:
-    case None{}:
-      NbeState{NFErr{msg}, Nil{}, uid}
-    case Some{st2}:
-      st2
+def nbe_recover_err(recov: Maybe<&2, NbeState>, msg: String, uid: U32) -> NbeState:
+  Opt.opt_unwrap_or(NbeState, recov, NbeState{NFErr{msg}, Nil{}, uid})
 
 def nbe_cek(
   fuel: Nat, st: NbeState, +sc: Scope
@@ -1728,37 +1708,37 @@ def nbe_cek(
 def nbe_eval(
   e: Ast.Expr, env: List<&2, EnvBind>, +uid: U32, +sc: Scope
 ) -> Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>:
-  nbe_cek(32768n, NbeState{NFExpr{e, env}, Nil{}, uid}, sc)
+  nbe_cek(262144n, NbeState{NFExpr{e, env}, Nil{}, uid}, sc)
 
 def nbe_apply(
   fn: TVal, arg: TVal, +uid: U32, +sc: Scope
 ) -> Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>:
-  nbe_cek(32768n, NbeState{NFApp{fn, arg}, Nil{}, uid}, sc)
+  nbe_cek(262144n, NbeState{NFApp{fn, arg}, Nil{}, uid}, sc)
 
 def nbe_apply_expr(
   fn: TVal, arg_e: Ast.Expr, env: List<&2, EnvBind>, +uid: U32, +sc: Scope
 ) -> Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>:
-  nbe_cek(32768n, NbeState{NFAppExpr{fn, arg_e, env}, Nil{}, uid}, sc)
+  nbe_cek(262144n, NbeState{NFAppExpr{fn, arg_e, env}, Nil{}, uid}, sc)
 
 def nbe_cod(
   cod: Cod, arg: TVal, +uid: U32, +sc: Scope
 ) -> Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>:
-  nbe_cek(32768n, NbeState{NFCod{cod, arg}, Nil{}, uid}, sc)
+  nbe_cek(262144n, NbeState{NFCod{cod, arg}, Nil{}, uid}, sc)
 
 def nbe_proj(
   v: TVal, side: U32, +uid: U32, +sc: Scope
 ) -> Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>:
-  nbe_cek(32768n, NbeState{NFProj{v, side}, Nil{}, uid}, sc)
+  nbe_cek(262144n, NbeState{NFProj{v, side}, Nil{}, uid}, sc)
 
 def nbe_field(
   v: TVal, fname: String, +uid: U32, +sc: Scope
 ) -> Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>:
-  nbe_cek(32768n, NbeState{NFField{v, fname}, Nil{}, uid}, sc)
+  nbe_cek(262144n, NbeState{NFField{v, fname}, Nil{}, uid}, sc)
 
 def nbe_prim(
   op: String, args: List<&2, TVal>, +uid: U32, +sc: Scope
 ) -> Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>:
-  nbe_cek(32768n, NbeState{NFPrim{op, args}, Nil{}, uid}, sc)
+  nbe_cek(262144n, NbeState{NFPrim{op, args}, Nil{}, uid}, sc)
 
 def nbe_rec_to_sigma.fin(
   r: Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>,
@@ -1901,36 +1881,14 @@ def conv_both_results(
     case _:
       None{}
 
-def conv_one_left(
-  r1: Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>,
-  v2: TVal,
-  rest: List<&2, Sigma<&2, &2, TVal, _ => TVal>>
-) -> Maybe<&2, Sigma<&2, &2, List<&2, Sigma<&2, &2, TVal, _ => TVal>>, _ => U32>>:
-  match r1:
-    case (Done{w1}, uid1):
-      Some{(Con{(w1, v2), rest}, uid1)}
-    case _:
-      None{}
-
-def conv_one_right(
-  v1: TVal,
-  r2: Sigma<&2, &2, Result<&2, &2, String, TVal>, _ => U32>,
-  rest: List<&2, Sigma<&2, &2, TVal, _ => TVal>>
-) -> Maybe<&2, Sigma<&2, &2, List<&2, Sigma<&2, &2, TVal, _ => TVal>>, _ => U32>>:
-  match r2:
-    case (Done{w2}, uid2):
-      Some{(Con{(v1, w2), rest}, uid2)}
-    case _:
-      None{}
-
 def conv_wrap_opt(
-  m: Maybe<&2, List<&2, Sigma<&2, &2, TVal, _ => TVal>>>, +uid: U32
+  m: Maybe<&2, List<&2, Sigma<&2, &2, TVal, _ => TVal>>>, uid: U32
 ) -> Maybe<&2, Sigma<&2, &2, List<&2, Sigma<&2, &2, TVal, _ => TVal>>, _ => U32>>:
-  match m:
-    case None{}:
-      None{}
-    case Some{ps}:
-      Some{(ps, uid)}
+  Opt.opt_map(
+    List<&2, Sigma<&2, &2, TVal, _ => TVal>>,
+    Sigma<&2, &2, List<&2, Sigma<&2, &2, TVal, _ => TVal>>, _ => U32>,
+    m,
+    ps => (ps, uid))
 
 def conv_sum_views(
   s1: Maybe<&2, Sigma<&2, &2, Bool, _ => TVal>>,

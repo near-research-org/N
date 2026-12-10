@@ -1,6 +1,8 @@
 # Shared N AST inspection and argument-unpacking helpers.
 import Base
 import ../../stdlib/core/control.bend as Ctrl
+import ../../stdlib/core/option.bend as Opt
+import ../../stdlib/collections/list.bend as Lst
 import ../../stdlib/text/ident.bend as Ident
 import ../../stdlib/math/bigint.bend as Big
 import ./ast.bend as Ast
@@ -9,7 +11,7 @@ def is_valid_ident(+s: String) -> Bool:
   Ctrl.when(Bool, String.eq(s, "_"), u => True{},
     u => Ctrl.when(Bool, String.is_empty(s) || Ast.is_primitive(s), u => False{},
       u => Ctrl.when(Bool,
-        Maybe.is_some(&2, Big.BigInt, Ident.parse_nat_lit(s)) || Maybe.is_some(&2, Big.BigInt, Ident.parse_neg_int_lit(s)),
+        Opt.opt_is_some(Big.BigInt, Ident.parse_nat_lit(s)) || Opt.opt_is_some(Big.BigInt, Ident.parse_neg_int_lit(s)),
         x => False{},
         x => Bool.not(
           String.eq(s, "✓") || String.eq(s, "✗") || String.eq(s, "∅") ||
@@ -57,3 +59,26 @@ def unpack_n_args(splits: Nat, e: Ast.Expr) -> List<&2, Ast.Expr>:
       Con{a, unpack_n_args(p, b)}
     case 1n+_ x:
       [x]
+
+def collect_atoms_where(~keep: String -> Bool, e: Ast.Expr, +acc: List<&2, String>) -> List<&2, String>:
+  match e:
+    case Ast.Atom{+s}:
+      Bool.pick(List<&2, String>, keep(s), Lst.str_list_add_unique(acc, s), acc)
+    case Ast.Top{}:
+      acc
+    case Ast.Bot{a}:
+      collect_atoms_where(~keep, a, acc)
+    case Ast.Lift{a}:
+      collect_atoms_where(~keep, a, acc)
+    case Ast.Seal{a}:
+      collect_atoms_where(~keep, a, acc)
+    case Ast.Par{a, b}:
+      collect_atoms_where(~keep, b, collect_atoms_where(~keep, a, acc))
+    case Ast.Seq{a, b}:
+      collect_atoms_where(~keep, b, collect_atoms_where(~keep, a, acc))
+
+def collect_atoms(e: Ast.Expr, +acc: List<&2, String>) -> List<&2, String>:
+  collect_atoms_where(~(_ => True{}), e, acc)
+
+def collect_valid_idents(e: Ast.Expr, +acc: List<&2, String>) -> List<&2, String>:
+  collect_atoms_where(~(s => is_valid_ident(s)), e, acc)
