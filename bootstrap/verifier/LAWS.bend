@@ -25,29 +25,29 @@ def six_to_expr(t: SixTree) -> P.Expr:
     case SSeq{a, b}:
       P.Seq{six_to_expr(a), six_to_expr(b)}
 
-def eval_six(t: SixTree) -> V.Gen:
+def six_to_term(t: SixTree) -> V.Term:
   match t:
     case STop{}:
-      V.top_gen()
+      V.NTop{}
     case SBot{a}:
-      V.bot_gen(eval_six(a))
+      V.bot_norm(six_to_term(a))
     case SLift{a}:
-      V.lift_gen(eval_six(a))
+      V.NLift{six_to_term(a)}
     case SSeal{a}:
-      V.seal_gen(eval_six(a))
+      V.NSeal{six_to_term(a)}
     case SPar{a, b}:
-      V.par_gen(eval_six(a), eval_six(b))
+      V.NPar{six_to_term(a), six_to_term(b)}
     case SSeq{a, b}:
-      V.seq_gen(eval_six(a), eval_six(b))
+      V.NSeq{six_to_term(a), six_to_term(b)}
 
-def fold_parsed(res: Maybe<(P.Expr & List<&2, P.Tok>)>, env: List<&2, V.Bind>) -> Maybe<&2, V.Gen>:
+def unfold_parsed(res: Maybe<(P.Expr & List<&2, P.Tok>)>, env: List<&2, V.Bind>) -> Maybe<&2, V.Term>:
   match res:
     case None{}:
       None{}
     case Some{(e, rem)}:
       match rem:
         case Nil{}:
-          V.fold(e, env)
+          V.unfold(e, env)
         case Con{_, _}:
           None{}
 
@@ -76,53 +76,62 @@ law bot_involution_pol:
   for +p: V.Pol
   {V.bot_gen(V.bot_gen(V.Gen{t, u, s, p})) == V.Gen{V.GBot{}, u, s, p} : V.Gen}
 
+law term_eq_refl:
+  for +t: V.Term
+  {V.term_eq(t, t) == True{} : Bool}
+
+law has_term_head:
+  for +nm: String
+  for +t: V.Term
+  for +g: V.Gen
+  for +rest: List<&2, V.Bind>
+  {V.has_term(Con{V.Bind{nm, t, g}, rest}, t) == True{} : Bool}
+
+law fold_decl_dup_body_rejected:
+  for +nm: String
+  for +nm2: String
+  for +t: V.Term
+  for +g: V.Gen
+  for +rest: List<&2, V.Bind>
+  {V.fold_decl.put(nm2, Some{t}, Con{V.Bind{nm, t, g}, rest}) == None{} : Maybe<&2, List<&2, V.Bind>>}
+
 law fold_unbound_atom_fails:
   for +s: String
   {V.fold(P.Atom{s}, Nil{}) == None{} : Maybe<&2, V.Gen>}
 
-law fold_closed_six_sound:
+law fold_seq_unbound_fails:
+  for +x: String
+  for +b: P.Expr
+  {V.fold(P.Seq{P.Atom{x}, b}, Nil{}) == None{} : Maybe<&2, V.Gen>}
+
+law fold_par_unbound_fails:
+  for +x: String
+  for +b: P.Expr
+  {V.fold(P.Par{P.Atom{x}, b}, Nil{}) == None{} : Maybe<&2, V.Gen>}
+
+law unfold_closed_six_sound:
   for +t: SixTree
   for +env: List<&2, V.Bind>
-  {V.fold(six_to_expr(t), env) == Some{eval_six(t)} : Maybe<&2, V.Gen>}
+  {V.unfold(six_to_expr(t), env) == Some{six_to_term(t)} : Maybe<&2, V.Term>}
 
 law fold_decls_empty:
   for +env: List<&2, V.Bind>
   {V.fold_decls(Nil{}, env) == Some{env} : Maybe<&2, List<&2, V.Bind>>}
 
 law fold_decl_step_dup_fails:
-  for +g: V.Gen
+  for +t: V.Term
   for +nm: String
   for +body: P.Expr
   for +env: List<&2, V.Bind>
-  {V.fold_decl.step(Some{g}, nm, body, env) == None{} : Maybe<&2, List<&2, V.Bind>>}
+  {V.fold_decl.step(Some{t}, nm, body, env) == None{} : Maybe<&2, List<&2, V.Bind>>}
 
 law verify_empty_module:
   for +rel: String
   for +imps: List<&2, String>
   {V.verify_module(P.Module{rel, imps, Nil{}}) == True{} : Bool}
 
-law parse_then_fold_closed_six:
+law parse_then_unfold_closed_six:
   for +t: SixTree
   for +env: List<&2, V.Bind>
-  {fold_parsed(P.parse_one(P.encode_toks(six_to_expr(t))), env)
-   == Some{eval_six(t)} : Maybe<&2, V.Gen>}
-
-law fold_lambda_closed:
-  for +x: String
-  for +t: SixTree
-  {V.fold(P.Seq{P.Atom{x}, six_to_expr(t)}, Nil{})
-   == Some{V.seq_gen(V.top_gen(), eval_six(t))} : Maybe<&2, V.Gen>}
-
-law fold_typed_binder_closed:
-  for +x: String
-  for +t: SixTree
-  for +b: SixTree
-  {V.fold(P.Seq{P.Par{P.Atom{x}, six_to_expr(t)}, six_to_expr(b)}, Nil{})
-   == Some{V.seq_gen(eval_six(t), eval_six(b))} : Maybe<&2, V.Gen>}
-
-law fold_sigma_closed:
-  for +x: String
-  for +t: SixTree
-  for +b: SixTree
-  {V.fold(P.Par{P.Par{P.Atom{x}, six_to_expr(t)}, six_to_expr(b)}, Nil{})
-   == Some{V.par_gen(eval_six(t), eval_six(b))} : Maybe<&2, V.Gen>}
+  {unfold_parsed(P.parse_one(P.encode_toks(six_to_expr(t))), env)
+   == Some{six_to_term(t)} : Maybe<&2, V.Term>}

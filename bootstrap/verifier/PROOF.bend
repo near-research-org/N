@@ -29,134 +29,101 @@ def Laws.bot_involution_pol(t, u, s, p):
   %sp : {V.Gen{V.GBot{}, u, s, _} == V.Gen{V.GBot{}, u, s, p} : V.Gen}
   {==}
 
+def Laws.term_eq_refl(t):
+  match t:
+    case V.NTop{}:
+      {==}
+    case V.NSelf{}:
+      {==}
+    case V.NBot{a}:
+      Laws.term_eq_refl(a)
+    case V.NLift{a}:
+      Laws.term_eq_refl(a)
+    case V.NSeal{a}:
+      Laws.term_eq_refl(a)
+    case V.NPar{+a, +b}:
+      sa = Equal.sym(Bool, V.term_eq(a, a), True{}, Laws.term_eq_refl(a))
+      sb = Equal.sym(Bool, V.term_eq(b, b), True{}, Laws.term_eq_refl(b))
+      %sa : {Bool.and(_, V.term_eq(b, b)) == True{} : Bool}
+      %sb : {Bool.and(True{}, _) == True{} : Bool}
+      {==}
+    case V.NSeq{+a, +b}:
+      sa = Equal.sym(Bool, V.term_eq(a, a), True{}, Laws.term_eq_refl(a))
+      sb = Equal.sym(Bool, V.term_eq(b, b), True{}, Laws.term_eq_refl(b))
+      %sa : {Bool.and(_, V.term_eq(b, b)) == True{} : Bool}
+      %sb : {Bool.and(True{}, _) == True{} : Bool}
+      {==}
+
+def Laws.has_term_head(nm, t, g, rest):
+  st = Equal.sym(Bool, V.term_eq(t, t), True{}, Laws.term_eq_refl(t))
+  %st : {Bool.pick(Bool, _, True{}, V.has_term(rest, t)) == True{} : Bool}
+  {==}
+
+def Laws.fold_decl_dup_body_rejected(nm, nm2, t, g, rest):
+  sh = Equal.sym(Bool, V.has_term(Con{V.Bind{nm, t, g}, rest}, t), True{}, Laws.has_term_head(nm, t, g, rest))
+  %sh : {V.fold_decl.check_dup(_, nm2, t, Con{V.Bind{nm, t, g}, rest}) == None{} : Maybe<&2, List<&2, V.Bind>>}
+  {==}
+
 def Laws.fold_unbound_atom_fails(s):
   {==}
 
-def fold_par_six(a: Laws.SixTree, b: P.Expr, env: List<&2, V.Bind>) -> {V.fold(P.Par{Laws.six_to_expr(a), b}, env) == V.map2_gen(V.fold(Laws.six_to_expr(a), env), V.fold(b, env), ga => gb => V.par_gen(ga, gb)) : Maybe<&2, V.Gen>}:
-  match a:
-    case Laws.STop{}:
+def map2_none_l(mb: Maybe<&2, V.Term>, f: V.Term -> V.Term -> V.Term) -> {V.map2_term(None{}, mb, f) == None{} : Maybe<&2, V.Term>}:
+  match mb:
+    case None{}:
       {==}
-    case Laws.SBot{_}:
+    case Some{_}:
       {==}
-    case Laws.SLift{_}:
-      {==}
-    case Laws.SSeal{_}:
-      {==}
-    case Laws.SSeq{_, _}:
-      {==}
-    case Laws.SPar{a1, _}:
-      match a1:
-        case Laws.STop{}:
-          {==}
-        case Laws.SBot{_}:
-          {==}
-        case Laws.SLift{_}:
-          {==}
-        case Laws.SSeal{_}:
-          {==}
-        case Laws.SPar{_, _}:
-          {==}
-        case Laws.SSeq{_, _}:
-          {==}
 
-def fold_seq_six(a: Laws.SixTree, b: P.Expr, env: List<&2, V.Bind>) -> {V.fold(P.Seq{Laws.six_to_expr(a), b}, env) == V.map2_gen(V.fold(Laws.six_to_expr(a), env), V.fold(b, env), ga => gb => V.seq_gen(ga, gb)) : Maybe<&2, V.Gen>}:
-  match a:
-    case Laws.STop{}:
-      {==}
-    case Laws.SBot{_}:
-      {==}
-    case Laws.SLift{_}:
-      {==}
-    case Laws.SSeal{_}:
-      {==}
-    case Laws.SSeq{_, _}:
-      {==}
-    case Laws.SPar{a1, _}:
-      match a1:
-        case Laws.STop{}:
-          {==}
-        case Laws.SBot{_}:
-          {==}
-        case Laws.SLift{_}:
-          {==}
-        case Laws.SSeal{_}:
-          {==}
-        case Laws.SPar{_, _}:
-          {==}
-        case Laws.SSeq{_, _}:
-          {==}
+def Laws.fold_seq_unbound_fails(x, b):
+  sn = Equal.sym(Maybe<&2, V.Term>, V.map2_term(None{}, V.unfold(b, Nil{}), ta => tb => V.NSeq{ta, tb}), None{}, map2_none_l(V.unfold(b, Nil{}), ta => tb => V.NSeq{ta, tb}))
+  %sn : {V.fold.fin(_) == None{} : Maybe<&2, V.Gen>}
+  {==}
 
-def Laws.fold_closed_six_sound(t, env):
+def Laws.fold_par_unbound_fails(x, b):
+  sn = Equal.sym(Maybe<&2, V.Term>, V.map2_term(None{}, V.unfold(b, Nil{}), ta => tb => V.NPar{ta, tb}), None{}, map2_none_l(V.unfold(b, Nil{}), ta => tb => V.NPar{ta, tb}))
+  %sn : {V.fold.fin(_) == None{} : Maybe<&2, V.Gen>}
+  {==}
+
+def Laws.unfold_closed_six_sound(t, env):
   match t:
     case Laws.STop{}:
       {==}
     case Laws.SBot{+a}:
-      ih = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(a), env), Some{Laws.eval_six(a)}, Laws.fold_closed_six_sound(a, env))
-      %ih : {V.map_gen(_, g => V.bot_gen(g)) == Some{V.bot_gen(Laws.eval_six(a))} : Maybe<&2, V.Gen>}
+      ih = Equal.sym(Maybe<&2, V.Term>, V.unfold(Laws.six_to_expr(a), env), Some{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a, env))
+      %ih : {V.map_term(_, x => V.bot_norm(x)) == Some{V.bot_norm(Laws.six_to_term(a))} : Maybe<&2, V.Term>}
       {==}
     case Laws.SLift{+a}:
-      ih = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(a), env), Some{Laws.eval_six(a)}, Laws.fold_closed_six_sound(a, env))
-      %ih : {V.map_gen(_, g => V.lift_gen(g)) == Some{V.lift_gen(Laws.eval_six(a))} : Maybe<&2, V.Gen>}
+      ih = Equal.sym(Maybe<&2, V.Term>, V.unfold(Laws.six_to_expr(a), env), Some{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a, env))
+      %ih : {V.map_term(_, x => V.NLift{x}) == Some{V.NLift{Laws.six_to_term(a)}} : Maybe<&2, V.Term>}
       {==}
     case Laws.SSeal{+a}:
-      ih = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(a), env), Some{Laws.eval_six(a)}, Laws.fold_closed_six_sound(a, env))
-      %ih : {V.map_gen(_, g => V.seal_gen(g)) == Some{V.seal_gen(Laws.eval_six(a))} : Maybe<&2, V.Gen>}
+      ih = Equal.sym(Maybe<&2, V.Term>, V.unfold(Laws.six_to_expr(a), env), Some{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a, env))
+      %ih : {V.map_term(_, x => V.NSeal{x}) == Some{V.NSeal{Laws.six_to_term(a)}} : Maybe<&2, V.Term>}
       {==}
     case Laws.SPar{+a, +b}:
-      spar = Equal.sym(
-        Maybe<&2, V.Gen>,
-        V.fold(P.Par{Laws.six_to_expr(a), Laws.six_to_expr(b)}, env),
-        V.map2_gen(V.fold(Laws.six_to_expr(a), env), V.fold(Laws.six_to_expr(b), env), ga => gb => V.par_gen(ga, gb)),
-        fold_par_six(a, Laws.six_to_expr(b), env))
-      %spar : {_ == Some{V.par_gen(Laws.eval_six(a), Laws.eval_six(b))} : Maybe<&2, V.Gen>}
-      iha = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(a), env), Some{Laws.eval_six(a)}, Laws.fold_closed_six_sound(a, env))
-      ihb = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(b), env), Some{Laws.eval_six(b)}, Laws.fold_closed_six_sound(b, env))
-      %iha : {V.map2_gen(_, V.fold(Laws.six_to_expr(b), env), ga => gb => V.par_gen(ga, gb)) == Some{V.par_gen(Laws.eval_six(a), Laws.eval_six(b))} : Maybe<&2, V.Gen>}
-      %ihb : {V.map2_gen(Some{Laws.eval_six(a)}, _, ga => gb => V.par_gen(ga, gb)) == Some{V.par_gen(Laws.eval_six(a), Laws.eval_six(b))} : Maybe<&2, V.Gen>}
+      iha = Equal.sym(Maybe<&2, V.Term>, V.unfold(Laws.six_to_expr(a), env), Some{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a, env))
+      ihb = Equal.sym(Maybe<&2, V.Term>, V.unfold(Laws.six_to_expr(b), env), Some{Laws.six_to_term(b)}, Laws.unfold_closed_six_sound(b, env))
+      %iha : {V.map2_term(_, V.unfold(Laws.six_to_expr(b), env), ta => tb => V.NPar{ta, tb}) == Some{V.NPar{Laws.six_to_term(a), Laws.six_to_term(b)}} : Maybe<&2, V.Term>}
+      %ihb : {V.map2_term(Some{Laws.six_to_term(a)}, _, ta => tb => V.NPar{ta, tb}) == Some{V.NPar{Laws.six_to_term(a), Laws.six_to_term(b)}} : Maybe<&2, V.Term>}
       {==}
     case Laws.SSeq{+a, +b}:
-      sseq = Equal.sym(
-        Maybe<&2, V.Gen>,
-        V.fold(P.Seq{Laws.six_to_expr(a), Laws.six_to_expr(b)}, env),
-        V.map2_gen(V.fold(Laws.six_to_expr(a), env), V.fold(Laws.six_to_expr(b), env), ga => gb => V.seq_gen(ga, gb)),
-        fold_seq_six(a, Laws.six_to_expr(b), env))
-      %sseq : {_ == Some{V.seq_gen(Laws.eval_six(a), Laws.eval_six(b))} : Maybe<&2, V.Gen>}
-      iha = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(a), env), Some{Laws.eval_six(a)}, Laws.fold_closed_six_sound(a, env))
-      ihb = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(b), env), Some{Laws.eval_six(b)}, Laws.fold_closed_six_sound(b, env))
-      %iha : {V.map2_gen(_, V.fold(Laws.six_to_expr(b), env), ga => gb => V.seq_gen(ga, gb)) == Some{V.seq_gen(Laws.eval_six(a), Laws.eval_six(b))} : Maybe<&2, V.Gen>}
-      %ihb : {V.map2_gen(Some{Laws.eval_six(a)}, _, ga => gb => V.seq_gen(ga, gb)) == Some{V.seq_gen(Laws.eval_six(a), Laws.eval_six(b))} : Maybe<&2, V.Gen>}
+      iha = Equal.sym(Maybe<&2, V.Term>, V.unfold(Laws.six_to_expr(a), env), Some{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a, env))
+      ihb = Equal.sym(Maybe<&2, V.Term>, V.unfold(Laws.six_to_expr(b), env), Some{Laws.six_to_term(b)}, Laws.unfold_closed_six_sound(b, env))
+      %iha : {V.map2_term(_, V.unfold(Laws.six_to_expr(b), env), ta => tb => V.NSeq{ta, tb}) == Some{V.NSeq{Laws.six_to_term(a), Laws.six_to_term(b)}} : Maybe<&2, V.Term>}
+      %ihb : {V.map2_term(Some{Laws.six_to_term(a)}, _, ta => tb => V.NSeq{ta, tb}) == Some{V.NSeq{Laws.six_to_term(a), Laws.six_to_term(b)}} : Maybe<&2, V.Term>}
       {==}
 
 def Laws.fold_decls_empty(env):
   {==}
 
-def Laws.fold_decl_step_dup_fails(g, nm, body, env):
+def Laws.fold_decl_step_dup_fails(t, nm, body, env):
   {==}
 
 def Laws.verify_empty_module(rel, imps):
   {==}
 
-def Laws.parse_then_fold_closed_six(t, env):
+def Laws.parse_then_unfold_closed_six(t, env):
   +e = Laws.six_to_expr(t)
   sp = Equal.sym(Maybe<(P.Expr & List<&2, P.Tok>)>, P.parse_one(P.encode_toks(e)), Some{(e, Nil{})}, PLaws.parse_encode_roundtrip(e))
-  %sp : {Laws.fold_parsed(_, env) == Some{Laws.eval_six(t)} : Maybe<&2, V.Gen>}
-  Laws.fold_closed_six_sound(t, env)
-
-def Laws.fold_lambda_closed(x, t):
-  ih = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(t), Con{V.Bind{x, V.top_gen()}, Nil{}}), Some{Laws.eval_six(t)}, Laws.fold_closed_six_sound(t, Con{V.Bind{x, V.top_gen()}, Nil{}}))
-  %ih : {V.map_gen(_, gb => V.seq_gen(V.top_gen(), gb)) == Some{V.seq_gen(V.top_gen(), Laws.eval_six(t))} : Maybe<&2, V.Gen>}
-  {==}
-
-def Laws.fold_typed_binder_closed(x, t, b):
-  iht = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(t), Nil{}), Some{Laws.eval_six(t)}, Laws.fold_closed_six_sound(t, Nil{}))
-  %iht : {V.bind_gen(_, +gt => V.map_gen(V.fold(Laws.six_to_expr(b), Con{V.Bind{x, gt}, Nil{}}), gb => V.seq_gen(gt, gb))) == Some{V.seq_gen(Laws.eval_six(t), Laws.eval_six(b))} : Maybe<&2, V.Gen>}
-  ihb = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(b), Con{V.Bind{x, Laws.eval_six(t)}, Nil{}}), Some{Laws.eval_six(b)}, Laws.fold_closed_six_sound(b, Con{V.Bind{x, Laws.eval_six(t)}, Nil{}}))
-  %ihb : {V.map_gen(_, gb => V.seq_gen(Laws.eval_six(t), gb)) == Some{V.seq_gen(Laws.eval_six(t), Laws.eval_six(b))} : Maybe<&2, V.Gen>}
-  {==}
-
-def Laws.fold_sigma_closed(x, t, b):
-  iht = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(t), Nil{}), Some{Laws.eval_six(t)}, Laws.fold_closed_six_sound(t, Nil{}))
-  %iht : {V.bind_gen(_, +gt => V.map_gen(V.fold(Laws.six_to_expr(b), Con{V.Bind{x, gt}, Nil{}}), gb => V.par_gen(gt, gb))) == Some{V.par_gen(Laws.eval_six(t), Laws.eval_six(b))} : Maybe<&2, V.Gen>}
-  ihb = Equal.sym(Maybe<&2, V.Gen>, V.fold(Laws.six_to_expr(b), Con{V.Bind{x, Laws.eval_six(t)}, Nil{}}), Some{Laws.eval_six(b)}, Laws.fold_closed_six_sound(b, Con{V.Bind{x, Laws.eval_six(t)}, Nil{}}))
-  %ihb : {V.map_gen(_, gb => V.par_gen(Laws.eval_six(t), gb)) == Some{V.par_gen(Laws.eval_six(t), Laws.eval_six(b))} : Maybe<&2, V.Gen>}
-  {==}
+  %sp : {Laws.unfold_parsed(_, env) == Some{Laws.six_to_term(t)} : Maybe<&2, V.Term>}
+  Laws.unfold_closed_six_sound(t, env)
