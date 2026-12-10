@@ -177,7 +177,7 @@
 ↑ EnvClockedTrap ⊗ ∘ ℕ ∘ ∘ U u ∘ U u ∘ s_emit ∘ Trap ⊗ ⊗ t_meas ℕ ⊗ ∘ ExternalClockLatency ⊗ s_emit t_meas Trap
 ↑ env_clock_latency_strict_causal ⊗ ∘ ⊗ s_emit ℕ ∘ ⊗ t_meas ℕ ∘ ∘ ExternalClockLatency ⊗ s_emit t_meas ⊗ ⊥ ∘ = ⊗ ℕ ⊗ t_meas s_emit ⊥ ∘ < ⊗ t_meas s_emit ∘ s_emit ∘ t_meas ∘ h_lat ⊗ ∘ h_eq ∘ strict_stage_irreflexive ⊗ s_emit ∘ eq_ind ⊗ ℕ ⊗ t_meas ⊗ ∘ w ∘ _ ∘ < ⊗ s_emit w ⊗ h_lat ⊗ s_emit h_eq ∘ h_rev ∘ strict_stage_irreflexive ⊗ s_emit ∘ cap_lt_trans ⊗ s_emit ⊗ t_meas ⊗ s_emit ⊗ h_lat h_rev
 ↑ env_boundary_response_and_latency_pullback ⊗ ∘ ⊗ Sys ∘ NAlg u_u ∘ ⊗ Env ∘ NAlg u_u ∘ ⊗ port ∘ ∘ Morphism u_u ⊗ Sys Env ∘ ⊗ s_emit ℕ ∘ ⊗ Fault ∘ U u ∘ ⊗ Trap ∘ U u ∘ ⊗ env_neg ∘ ∘ ⊕ ⊗ Fault ∘ ∘ EnvClockedTrap u_u ⊗ s_emit Trap ∘ ∘ NNeg u_u Env ⊗ ∘ ∘ Morphism u_u ⊗ ∘ ∘ ChuDual u_u Env ∘ ∘ ChuDual u_u Sys ⊗ ∘ ∘ ⊕ ⊗ Fault ∘ ∘ EnvClockedTrap u_u ⊗ s_emit Trap ⊗ ∘ ∘ NNeg u_u Sys ⊥ ∘ ∘ NPos u_u Sys ⊗ ∘ ⊗ p ∘ ∘ NPos u_u Sys ∘ ⊗ ev ∘ ⊕ ⊗ Fault ∘ ∘ EnvClockedTrap u_u ⊗ s_emit Trap ∘ = ⊗ ⊥ ⊤ ⊗ ∘ ∘ NClash u_u ⊗ Env ⊗ ∘ ∘ π₁ port p ∘ env_neg ev ∘ ∘ NClash u_u ⊗ Sys ⊗ p ∘ ∘ π₁ ∘ π₂ port ∘ env_neg ev ∘ ⊗ ct ∘ ∘ EnvClockedTrap u_u ⊗ s_emit Trap ⊗ ⊥ ∘ = ⊗ ℕ ⊗ ∘ π₁ ct s_emit ⊗ ⊥ ∘ < ⊗ ∘ π₁ ct s_emit ⊗ ∘ ∘ NNeg u_u Sys ⊥ ∘ ∘ NPos u_u Sys ∘ Sys ∘ Env ∘ port ∘ s_emit ∘ Fault ∘ Trap ∘ env_neg ⊗ ∘ ∘ NDual u_u ⊗ Sys ⊗ Env port ⊗ ∘ ev ⊗ ∘ ∘ π₁ ∘ π₂ port ∘ env_neg ev ∘ p ∘ ∘ NClash u_u ⊗ Sys ⊗ p ∘ ∘ π₁ ∘ π₂ port ∘ env_neg ev ⊗ ∘ p ∘ ev ∘ ∘ π₂ ∘ π₂ port ⊗ p ∘ env_neg ev ∘ ct ∘ ⊗ caus ∘ env_clock_latency_strict_causal ⊗ s_emit ⊗ ∘ π₁ ct ∘ π₁ ∘ π₂ ct ∘ ⊗ pulled ∘ ∘ π₁ ∘ π₂ port ∘ env_neg ∘ ι₂ ct ⊗ ∘ π₁ caus ⊗ ∘ π₂ caus ⊗ pulled ∘ p ∘ ∘ NClash u_u ⊗ Sys ⊗ p pulled
-↑ HandleLedger ⊗ ⊗ next_handle_id ℕ ⊗ open_ids ∘ List ℕ
+↑ HandleLedger ⊗ ⊗ next_handle_id ℕ ⊗ open_ids ∘ [] ℕ
 ↑ empty_ledger ⊗ ∘ ℕ HandleLedger ∘ seed ∘ HandleLedger ⊗ ⊗ next_handle_id seed ⊗ open_ids ∘ ∅ ℕ
 ↑ open_handles ⊗ ∘ HandleLedger ℕ ∘ l ∘ π₁ ∘ open_ids l
 ↑ fresh_handle_id ⊗ ∘ HandleLedger ℕ ∘ l ∘ list_rec ⊗ ℕ ⊗ ℕ ⊗ ∘ next_handle_id l ⊗ ∘ 𝟙 ∘ _ ∘ bound ∘ + ⊗ ∘ ≻ 𝟙 bound ∘ open_ids l
@@ -187,8 +187,8 @@
 ↑ OpenMember ⊗ ∘ ℕ ∘ ⊗ n ℕ ∘ ∘ Seq ⊗ ℕ n ⊤ ∘ 𝟙 ∘ n ∘ nat_ind ⊗ ∘ k ∘ ∘ Seq ⊗ ℕ k ⊤ ⊗ n ⊗ ChuTensor_fn_1 ∘ _ ∘ member ∘ v ∘ ⊕ ⊗ ∘ E ⊗ 𝟙 ∘ π₁ v ∘ member ∘ π₂ v
 ↑ fresh_above_open_seed_1 ∘ next_handle_id l
 ↑ fresh_above_open ⊗ ∘ ⊗ l HandleLedger ∘ ⊗ 𝟙 ℕ ∘ ∘ OpenMember ⊗ 𝟙 ⊗ ∘ π₁ ∘ open_ids l ∘ π₂ ∘ open_ids l ∘ < ⊗ 𝟙 ∘ fresh_handle_id l ∘ l ∘ 𝟙 ∘ ⊗ seed fresh_above_open_seed_1 ∘ ∘ nat_ind ⊗ ∘ n ∘ ⊗ v ∘ Seq ⊗ ℕ n ∘ ∘ OpenMember ⊗ 𝟙 ⊗ n v ∘ < ⊗ 𝟙 ∘ fresh_handle_id ∘ HandleLedger ⊗ ⊗ next_handle_id seed ⊗ open_ids ⊗ n v ⊗ ∘ π₁ ∘ open_ids l ⊗ cap_weaken_pure_fn_3 ∘ n ∘ ih ∘ v ∘ member ∘ ⊗ head ∘ π₁ v ∘ ⊗ tail ∘ fresh_handle_id ∘ HandleLedger ⊗ ⊗ next_handle_id seed ⊗ open_ids ⊗ n ∘ π₂ v ∘ sum_ind ⊗ ∘ _ ∘ < ⊗ 𝟙 ∘ + ⊗ ∘ ≻ head tail ⊗ member ⊗ ∘ = ∘ eq_ind ⊗ ℕ ⊗ head ⊗ ∘ i ∘ _ ∘ < ⊗ i ∘ + ⊗ ∘ ≻ head tail ⊗ ⊗ tail ∘ cong ⊗ ∘ k ∘ ≻ k ⊗ ∘ + ⊗ tail head ⊗ ∘ + ⊗ head tail ∘ add_comm ⊗ tail head ⊗ 𝟙 ∘ sym ⊗ 𝟙 ⊗ head = ∘ in_tail ∘ cap_lt_le_trans ⊗ 𝟙 ⊗ tail ⊗ ∘ + ⊗ ∘ ≻ head tail ⊗ ∘ ih ⊗ ∘ π₂ v in_tail ⊗ ∘ ≻ head ≡ ∘ π₂ ∘ open_ids l
-↑ release_handle_fn_1 ∘ _ ∘ List ℕ
-↑ release_handle ⊗ ∘ ℕ ∘ HandleLedger HandleLedger ∘ 𝟙 ∘ l ∘ HandleLedger ⊗ ⊗ next_handle_id ∘ next_handle_id l ⊗ open_ids ∘ list_rec ⊗ ℕ ⊗ ∘ List ℕ ⊗ ∘ ∅ ℕ ⊗ ∘ head_id ∘ tail ∘ rest ∘ bool_ind ⊗ release_handle_fn_1 ⊗ ∘ cap_nat_eq_bool ⊗ head_id 𝟙 ⊗ tail ∘ cons ⊗ ℕ ⊗ head_id rest ∘ open_ids l
+↑ release_handle_fn_1 ∘ _ ∘ [] ℕ
+↑ release_handle ⊗ ∘ ℕ ∘ HandleLedger HandleLedger ∘ 𝟙 ∘ l ∘ HandleLedger ⊗ ⊗ next_handle_id ∘ next_handle_id l ⊗ open_ids ∘ list_rec ⊗ ℕ ⊗ ∘ [] ℕ ⊗ ∘ ∅ ℕ ⊗ ∘ head_id ∘ tail ∘ rest ∘ bool_ind ⊗ release_handle_fn_1 ⊗ ∘ cap_nat_eq_bool ⊗ head_id 𝟙 ⊗ tail ∘ cons ⊗ ℕ ⊗ head_id rest ∘ open_ids l
 ↑ Address ⊗ ∘ ℕ ⊤ ∘ n ∘ nat_ind ⊗ cap_weaken_pure_fn_1 ⊗ n ⊗ ⊥ ⊤ ∘ _ ∘ older ∘ ⊕ ⊗ ⊤ older
 ↑ Operands ⊗ ∘ ℕ ⊤ ∘ n ⊗ ∘ Address n ∘ Address n
 ↑ Instruction ⊗ ∘ ℕ ⊤ ∘ n ∘ ⊕ ⊗ FTNHamilton ∘ ⊕ ⊗ ℕ ∘ ⊕ ⊗ ∘ Operands n ∘ ⊕ ⊗ ∘ Operands n ∘ ⊕ ⊗ ∘ Address n ∘ Address n
@@ -223,12 +223,12 @@
 ↑ Schema ⊗ ∘ U 1 ⊗ ⊗ width ℕ ⊗ ⊗ value ∘ Artifact ⊤ ⊗ compare ∘ ⊗ f Artifact ∘ ⊗ x ∘ value f ∘ ⊗ y ∘ value f ∘ Dec ∘ = ⊗ ∘ value f ⊗ x y
 ↑ Image ⊗ ∘ Schema ⊤ ∘ n ∘ ⊗ k ∘ DagKey ∘ width n ∘ ∘ value n ∘ π₂ k
 ↑ Replica ⊗ ⊗ n Schema ⊗ ⊗ stage ℕ ⊗ history ∘ ℕ ∘ Image n
-↑ Commit ⊗ ∘ U 1 ∘ ⊗ n Schema ∘ ∘ List ℕ ∘ ∘ Replica n ∘ ∘ Image n ∘ Replica n
+↑ Commit ⊗ ∘ U 1 ∘ ⊗ n Schema ∘ ∘ [] ℕ ∘ ∘ Replica n ∘ ∘ Image n ∘ Replica n
 ↑ commit_image_fn_1 ∘ _ im
 ↑ commit_image_j_2 ∘ j ∘ _ ∘ ∘ history d j
 ↑ commit_image ⊗ Commit ∘ n ∘ _ ∘ d ∘ im ∘ Replica ⊗ ⊗ stage ∘ ≻ ∘ stage d ⊗ history ∘ s ∘ ephemeral_write ⊗ ⊤ ⊗ ∘ Image n ⊗ ∘ ≻ ∘ stage d ⊗ commit_image_fn_1 ⊗ commit_image_j_2 ⊗ s ⊤
 ↑ Seal ⊗ ∘ ⊗ n Schema ∘ ∘ Replica n ∘ ∘ Image n ∘ ∘ Replica n ⊤ ∘ n ∘ d ∘ im ∘ out ⊗ ∘ E ⊗ ∘ stage out ∘ ≻ ∘ stage d ⊗ ∘ = ⊗ ∘ Image n ⊗ ∘ ∘ history out ∘ ≻ ∘ stage d im ∘ ⊗ s ℕ ∘ ∘ < ⊗ s ∘ ≻ ∘ stage d ∘ = ⊗ ∘ Image n ⊗ ∘ ∘ history out s ∘ ∘ history d s
-↑ CommitSemantics ⊗ ∘ Commit ∘ U 1 ∘ commit ∘ ⊗ n Schema ∘ ⊗ ws ∘ List ℕ ∘ ⊗ d ∘ Replica n ∘ ⊗ im ∘ Image n ∘ Seal ⊗ n ⊗ d ⊗ im ∘ commit ⊗ n ⊗ ws ⊗ d im
+↑ CommitSemantics ⊗ ∘ Commit ∘ U 1 ∘ commit ∘ ⊗ n Schema ∘ ⊗ ws ∘ [] ℕ ∘ ⊗ d ∘ Replica n ∘ ⊗ im ∘ Image n ∘ Seal ⊗ n ⊗ d ⊗ im ∘ commit ⊗ n ⊗ ws ⊗ d im
 ↑ commit_image_seals ⊗ ∘ CommitSemantics commit_image ∘ n ∘ _ ∘ d ∘ im ∘ ⊗ next ∘ ≻ ∘ stage d ∘ ⊗ patch commit_image_fn_1 ∘ ⊗ prior commit_image_j_2 ⊗ ≡ ⊗ ∘ ephemeral_write_hits_frontier ⊗ ⊤ ⊗ ∘ Image n ⊗ next ⊗ patch ⊗ prior ⊤ ∘ s ∘ ephemeral_write_seals_lower ⊗ ⊤ ⊗ ∘ Image n ⊗ next ⊗ patch ⊗ prior ⊗ s ⊤
 ↑ Assignment ⊗ ∘ ⊤ ⊤ ∘ V ∘ ⊕ ⊗ ⊤ V
 ↑ write_slot ⊗ ∘ ⊗ V ⊤ ∘ ∘ Assignment V ∘ V V ∘ V ∘ a ∘ old ∘ sum_ind ⊗ ∘ _ V ⊗ a ⊗ ∘ _ old inl_inj_x_2
@@ -260,7 +260,7 @@
 ↑ accelerator_kind ⊗ PhysicalKind ∘ ι₂ ∘ ι₂ ∘ ι₁ ⊤
 ↑ network_kind ⊗ PhysicalKind ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₁ ⊤
 ↑ clock_kind ⊗ PhysicalKind ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₂ ⊤
-↑ PortRequest ⊗ ⊗ kind PhysicalKind ⊗ ⊗ emitted ℕ ⊗ messages ∘ List ℕ
+↑ PortRequest ⊗ ⊗ kind PhysicalKind ⊗ ⊗ emitted ℕ ⊗ messages ∘ [] ℕ
 ↑ ClockStamp ⊗ ∘ ℕ ⊤ ∘ t ⊗ ⊗ measured ℕ ∘ ExternalClockLatency ⊗ t measured
 ↑ next_stamp ⊗ ∘ ⊗ t ℕ ∘ ClockStamp t ∘ t ⊗ ∘ ≻ t ∘ cap_lt_succ_self t
 ↑ Receipt ⊗ ∘ ℕ ⊤ ∘ t ⊗ ∘ ClockStamp t ℕ
@@ -296,7 +296,7 @@
 ↑ StepCollapse_slow_1 ∘ interpreted_step ⊗ H ⊗ k ⊗ chain ⊗ c ⊗ p x
 ↑ StepCollapse ⊗ ∘ SpecializeChain ∘ U 1 ∘ spec ∘ ⊗ H HostTypes ∘ ⊗ k ℕ ∘ ⊗ chain ∘ Interpreters ⊗ H k ∘ ⊗ c ℕ ∘ ⊗ p ∘ ProgramAt ⊗ H k ∘ ⊗ x ∘ input H ∘ ⊗ slow StepCollapse_slow_1 ∘ ⊗ fast ∘ h0_step ⊗ H ⊗ ∘ spec ⊗ H ⊗ k ⊗ chain p x ⊗ ∘ = ⊗ ∘ H0Result H ⊗ ∘ π₁ fast ∘ π₁ slow ⊗ ∘ E ⊗ ∘ π₂ slow ∘ pow_nat ⊗ ∘ ≻ ∘ ≻ c k ∘ E ⊗ ∘ π₂ fast 1
 ↑ folded_steps ⊗ ∘ StepCollapse lower_chain ∘ H ∘ k ∘ nat_ind ⊗ ∘ j ∘ ⊗ chain ∘ Interpreters ⊗ H j ∘ ⊗ c ℕ ∘ ⊗ p ∘ ProgramAt ⊗ H j ∘ ⊗ x ∘ input H ∘ ⊗ slow ∘ interpreted_step ⊗ H ⊗ j ⊗ chain ⊗ c ⊗ p x ⊗ ∘ = ⊗ ∘ H0Result H ⊗ ∘ ∘ execute H ⊗ ∘ lower_chain ⊗ H ⊗ j ⊗ chain p x ∘ π₁ slow ⊗ ∘ E ⊗ ∘ π₂ slow ∘ pow_nat ⊗ ∘ ≻ ∘ ≻ c j ∘ E ⊗ 1 1 ⊗ k ⊗ ∘ _ ∘ _ ∘ _ ∘ _ ⊗ ≡ ⊗ ≡ ≡ ∘ j ∘ ih ∘ chain ∘ c ∘ p ∘ x ∘ ⊗ q ∘ ∘ forward ∘ π₁ chain p ∘ ⊗ h ∘ ih ⊗ ∘ π₂ chain ⊗ c ⊗ q x ∘ ⊗ call ∘ _ ∘ interpreted_step ⊗ H ⊗ j ⊗ ∘ π₂ chain ⊗ c ⊗ q x ⊗ ∘ π₁ h ⊗ ∘ trans ⊗ ∘ π₂ ∘ dispatch_group ⊗ H ⊗ ∘ ≻ c call ⊗ ∘ * ⊗ ∘ ≻ ∘ ≻ c ∘ π₂ ∘ call ⊤ ⊗ ∘ * ⊗ ∘ ≻ ∘ ≻ c ∘ pow_nat ⊗ ∘ ≻ ∘ ≻ c j ⊗ ∘ dispatch_count ⊗ H ⊗ ∘ ≻ c call ∘ cong ⊗ ∘ v ∘ * ⊗ ∘ ≻ ∘ ≻ c v ⊗ ∘ π₂ ∘ call ⊤ ⊗ ∘ pow_nat ⊗ ∘ ≻ ∘ ≻ c j ∘ π₁ ∘ π₂ h ≡
-↑ NativeCode ⊗ ∘ HostTypes ⊤ ∘ H ⊗ ∘ base H ∘ List ∘ base H
+↑ NativeCode ⊗ ∘ HostTypes ⊤ ∘ H ⊗ ∘ base H ∘ [] ∘ base H
 ↑ RunNative ⊗ ∘ U 1 ∘ ⊗ H HostTypes ∘ ∘ base H ∘ NativeCode H
 ↑ emit_native ⊗ RunNative ∘ H ∘ p ⊗ p ∘ ∅ ∘ base H
 ↑ execute_native ⊗ ∘ ⊗ H HostTypes ∘ ∘ NativeCode H ∘ ∘ input H ∘ TowerRun H ∘ H ∘ code ∘ x ∘ list_rec ⊗ ∘ base H ⊗ ∘ TowerRun H ⊗ ∘ h0_step ⊗ H ⊗ ∘ π₁ code x ⊗ ∘ p ∘ _ ∘ prev ⊗ ∘ ∘ execute H ⊗ p x ∘ ≻ ∘ π₂ prev ∘ π₂ code
@@ -402,7 +402,7 @@
 ↑ Frozen ⊗ ∘ ⊗ n Schema ∘ ℕ ∘ ∘ Image n ∘ ∘ Replica n ⊤ ∘ n ∘ s ∘ im ∘ d ⊗ ∘ < ⊗ s ∘ stage d ∘ = ⊗ ∘ Image n ⊗ ∘ ∘ history d s im
 ↑ PrefixLaw ⊗ ∘ Commit ∘ U 1 ∘ commit ∘ ⊗ n Schema ∘ ⊗ base ∘ Replica n ∘ ⊗ s ℕ ∘ ∘ < ⊗ s ∘ stage base ∘ ⊗ branch ∘ ℕ ∘ Image n ∘ ⊗ count ℕ ∘ Frozen ⊗ n ⊗ s ⊗ ∘ ∘ history base s ∘ replay_commits ⊗ commit ⊗ n ⊗ base ⊗ branch count
 ↑ checked_partition_prefix ⊗ ∘ ⊗ m CAPImplementation ∘ ⊗ C ∘ CAPCheckedFor m ∘ PrefixLaw ∘ commit m ∘ m ∘ C ∘ n ∘ base ∘ s ∘ before ∘ branch ∘ count ∘ nat_ind ⊗ ∘ j ∘ Frozen ⊗ n ⊗ s ⊗ ∘ ∘ history base s ∘ replay_commits ⊗ ∘ commit m ⊗ n ⊗ base ⊗ branch j ⊗ count ⊗ ⊗ before ≡ ∘ j ∘ ih ∘ ⊗ d ∘ replay_commits ⊗ ∘ commit m ⊗ n ⊗ base ⊗ branch j ∘ ⊗ out ∘ ∘ commit m ⊗ n ⊗ ∘ ∅ ℕ ⊗ d ∘ branch j ∘ ⊗ h ∘ ∘ commit_semantic C ⊗ n ⊗ ∘ ∅ ℕ ⊗ d ∘ branch j ∘ ⊗ strict ∘ cap_lt_trans ⊗ s ⊗ ∘ stage d ⊗ ∘ ≻ ∘ stage d ⊗ ∘ π₁ ih ∘ cap_lt_succ_self ∘ stage d ⊗ ∘ eq_ind ⊗ ℕ ⊗ ∘ ≻ ∘ stage d ⊗ ∘ t ∘ _ ∘ < ⊗ s t ⊗ strict ⊗ ∘ stage out ∘ sym ⊗ ∘ stage out ⊗ ∘ ≻ ∘ stage d ∘ π₁ h ∘ ⇒ ⊗ ∘ Image n ⊗ ∘ ∘ history out s ⊗ ∘ ∘ history d s ⊗ ∘ ∘ history base s ⊗ ∘ ∘ π₂ ∘ π₂ h ⊗ s strict ∘ π₂ ih
-↑ cap_layout_independent ⊗ ∘ ⊗ m CAPImplementation ∘ ⊗ C ∘ CAPCheckedFor m ∘ ⊗ n Schema ∘ ⊗ a ∘ List ℕ ∘ ⊗ b ∘ List ℕ ∘ ⊗ d ∘ Replica n ∘ ⊗ im ∘ Image n ∘ = ⊗ ∘ Image n ⊗ ∘ ∘ history ∘ ∘ commit m ⊗ n ⊗ a ⊗ d im ∘ ≻ ∘ stage d ∘ ∘ history ∘ ∘ commit m ⊗ n ⊗ b ⊗ d im ∘ ≻ ∘ stage d ∘ m ∘ C ∘ n ∘ a ∘ b ∘ d ∘ im ∘ ⊗ x ∘ ∘ history ∘ ∘ commit m ⊗ n ⊗ a ⊗ d im ∘ ≻ ∘ stage d ∘ ⊗ y ∘ ∘ history ∘ ∘ commit m ⊗ n ⊗ b ⊗ d im ∘ ≻ ∘ stage d ∘ ⇒ ⊗ ∘ Image n ⊗ x ⊗ im ⊗ y ⊗ ∘ π₁ ∘ π₂ ∘ ∘ commit_semantic C ⊗ n ⊗ a ⊗ d im ∘ ↔ ⊗ ∘ Image n ⊗ y ⊗ im ∘ π₁ ∘ π₂ ∘ ∘ commit_semantic C ⊗ n ⊗ b ⊗ d im
+↑ cap_layout_independent ⊗ ∘ ⊗ m CAPImplementation ∘ ⊗ C ∘ CAPCheckedFor m ∘ ⊗ n Schema ∘ ⊗ a ∘ [] ℕ ∘ ⊗ b ∘ [] ℕ ∘ ⊗ d ∘ Replica n ∘ ⊗ im ∘ Image n ∘ = ⊗ ∘ Image n ⊗ ∘ ∘ history ∘ ∘ commit m ⊗ n ⊗ a ⊗ d im ∘ ≻ ∘ stage d ∘ ∘ history ∘ ∘ commit m ⊗ n ⊗ b ⊗ d im ∘ ≻ ∘ stage d ∘ m ∘ C ∘ n ∘ a ∘ b ∘ d ∘ im ∘ ⊗ x ∘ ∘ history ∘ ∘ commit m ⊗ n ⊗ a ⊗ d im ∘ ≻ ∘ stage d ∘ ⊗ y ∘ ∘ history ∘ ∘ commit m ⊗ n ⊗ b ⊗ d im ∘ ≻ ∘ stage d ∘ ⇒ ⊗ ∘ Image n ⊗ x ⊗ im ⊗ y ⊗ ∘ π₁ ∘ π₂ ∘ ∘ commit_semantic C ⊗ n ⊗ a ⊗ d im ∘ ↔ ⊗ ∘ Image n ⊗ y ⊗ im ∘ π₁ ∘ π₂ ∘ ∘ commit_semantic C ⊗ n ⊗ b ⊗ d im
 ↑ checked_merged_frontier ⊗ ∘ ⊗ n Schema ∘ ⊗ d ∘ Replica n ∘ ⊗ a ∘ Branch n ∘ ⊗ b ∘ Branch n ∘ ⊗ hit ∘ Joined ⊗ n ⊗ d ⊗ a b ∘ ⊗ k ∘ DagKey ∘ width n ∘ = ⊗ ∘ ∘ value n ∘ π₂ k ⊗ ∘ ∘ history ∘ π₁ hit ⊗ ∘ ≻ ∘ stage d k ∘ merged_image ⊗ n ⊗ ∘ ∘ history d ∘ stage d ⊗ b ⊗ a k ∘ n ∘ d ∘ a ∘ b ∘ hit ∘ k ∘ ⊗ old ∘ ∘ history d ∘ stage d ∘ ⊗ im ∘ merged_image ⊗ n ⊗ old ⊗ a b ∘ ⊗ V disjoint_branches_agree_V_1 ∘ ⇒ ⊗ V ⊗ ∘ ∘ history ∘ π₁ hit ⊗ ∘ ≻ ∘ stage d k ⊗ ∘ im k ⊗ ∘ merged_image ⊗ n ⊗ old ⊗ b ⊗ a k ⊗ ∘ ≅ ⊗ ∘ Image n ⊗ V ⊗ ∘ v ∘ v k ⊗ ∘ ∘ history ∘ π₁ hit ∘ ≻ ∘ stage d ⊗ im ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ hit ∘ cap_slot_diamond ⊗ V ⊗ ∘ a ⊗ ∘ π₁ k ∘ π₂ k ⊗ ∘ b ⊗ ∘ π₁ k ∘ π₂ k ⊗ ∘ old k ∘ ∘ π₁ ∘ π₂ hit k
 ↑ Fast ⊗ ∘ CAPImplementation ∘ ⊗ H HostTypes ∘ ⊗ k ℕ ∘ ∘ Interpreters ⊗ H k ∘ ∘ ProgramAt ⊗ H k ∘ ∘ input H ∘ TowerRun H ∘ m ∘ H ∘ k ∘ chain ∘ p ∘ execute_native ⊗ H ∘ ∘ native m ⊗ H ∘ ∘ specialize m ⊗ H ⊗ k ⊗ chain p
 ↑ NativeCollapse ⊗ ∘ CAPImplementation ∘ U 1 ∘ m ⊗ ⊗ bound ℕ ∘ ⊗ H HostTypes ∘ ⊗ k ℕ ∘ ⊗ chain ∘ Interpreters ⊗ H k ∘ ⊗ c ℕ ∘ ⊗ p ∘ ProgramAt ⊗ H k ∘ ⊗ x ∘ input H ∘ ⊗ fast ∘ Fast ⊗ m ⊗ H ⊗ k ⊗ chain ⊗ p x ∘ ⊗ slow StepCollapse_slow_1 ⊗ ∘ = ⊗ ∘ H0Result H ⊗ ∘ π₁ fast ∘ π₁ slow ⊗ ∘ E ⊗ ∘ π₂ slow ∘ pow_nat ⊗ ∘ ≻ ∘ ≻ c k ∘ ≤ ⊗ ∘ π₂ fast bound

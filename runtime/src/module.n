@@ -21,8 +21,8 @@
 ↑ read_first_after_rebind_and_growth ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ recalls_value ⊗ three_keys ⊗ unit_i first_value ✓ ≡
 ↑ read_revised_after_growth ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ recalls_value ⊗ three_keys ⊗ unit_j first_value ✓ ≡
 ↑ zero_value_is_occupied ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ recalls_value ⊗ three_keys ⊗ unit_k ftn_hq_zero ✓ ≡
-↑ growth_seals_predecessor ⊗ ∘ = ⊗ ∘ List SealedBank ⊗ ∘ sealed three_keys ∘ cons ⊗ SealedBank ⊗ ∘ seal_bank rebound ∘ sealed rebound ≡
-↑ later_rewrite_preserves_snapshot ⊗ ∘ = ⊗ ∘ List SealedBank ⊗ ∘ sealed ∘ ∘ observe impl ⊗ three_keys ⊗ unit_i ftn_hq_zero ∘ sealed three_keys ≡
+↑ growth_seals_predecessor ⊗ ∘ = ⊗ ∘ [] SealedBank ⊗ ∘ sealed three_keys ∘ cons ⊗ SealedBank ⊗ ∘ seal_bank rebound ∘ sealed rebound ≡
+↑ later_rewrite_preserves_snapshot ⊗ ∘ = ⊗ ∘ [] SealedBank ⊗ ∘ sealed ∘ ∘ observe impl ⊗ three_keys ⊗ unit_i ftn_hq_zero ∘ sealed three_keys ≡
 ↑ pair_with_j_state ⊗ ∘ FTNHamilton RSIBindingBank ∘ state ∘ RSIBindingBank ⊗ ⊗ grant ∘ grant two_keys ⊗ ⊗ sealed ∘ sealed two_keys ⊗ occupied ∘ cons ⊗ HQBinding ⊗ ∘ HQBinding ⊗ ⊗ key ∘ π₁ unit_j ⊗ state state ∘ cons ⊗ HQBinding ⊗ ∘ rsi_write_hq ⊗ unit_i first_value ∘ ∅ HQBinding
 ↑ distinct_values_keep_first_i_1 ∘ i ⊗ unit_j ∘ values i
 ↑ distinct_values_keep_first ⊗ ∘ ⊗ values ∘ ℕ FTNHamilton ∘ ⊗ n ℕ ∘ exact_read ⊗ impl ⊗ ∘ candidate_run ⊗ impl ⊗ two_keys ⊗ distinct_values_keep_first_i_1 n ⊗ unit_i first_value ∘ values ∘ n ∘ ⊗ run ∘ candidate_run ⊗ impl ⊗ two_keys distinct_values_keep_first_i_1 ∘ ⊗ shape ∘ nat_ind ⊗ ∘ t ⊗ ⊗ cell FTNHamilton ∘ = ⊗ RSIBindingBank ⊗ ∘ run t ∘ pair_with_j_state cell ⊗ n ⊗ ⊗ ∘ state ∘ rsi_write_hq ⊗ unit_j ftn_hq_one ≡ ∘ t ∘ ih ∘ ⊗ old ∘ HQBinding ⊗ ⊗ key ∘ π₁ unit_j ⊗ state ∘ π₁ ih ⊗ ∘ state ∘ rsi_rebind_hq ⊗ old ⊗ unit_j ∘ values t ∘ ≅ ⊗ RSIBindingBank ⊗ RSIBindingBank ⊗ ∘ bank ∘ ∘ observe impl ⊗ bank ⊗ unit_j ∘ values t ⊗ ∘ run t ⊗ ∘ pair_with_j_state ∘ π₁ ih ∘ π₂ ih ∘ eq_ind ⊗ RSIBindingBank ⊗ ∘ pair_with_j_state ∘ π₁ shape ⊗ ∘ bank ∘ _ ∘ exact_read ⊗ impl ⊗ bank ⊗ unit_i first_value ⊗ ≡ ⊗ ∘ run n ∘ ↔ ⊗ RSIBindingBank ⊗ ∘ run n ⊗ ∘ pair_with_j_state ∘ π₁ shape ∘ π₂ shape

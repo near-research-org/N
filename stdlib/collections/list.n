@@ -1,0 +1,10 @@
+↑ [] ∘ A ∘ ⊕ ⊗ ∅ ⊗ A ∘ [] A
+↑ ∅ ∘ ι₁ ⊤
+↑ cons ∘ x ∘ xs ∘ ι₂ ⊗ x xs
+↑ is_empty ∘ xs ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ xs ⊗ ∘ _ ✓ ∘ _ ✗
+↑ head ∘ xs ∘ sum_ind ⊗ ∘ _ ∘ ⊕ ⊗ ⊥ ⊤ A ⊗ xs ⊗ ∘ _ ∘ ι₁ ⊥ ⊤ ∘ pair ∘ ι₂ ∘ π₁ pair
+↑ tail ∘ xs ∘ sum_ind ⊗ ∘ _ ∘ [] A ⊗ xs ⊗ ∘ _ ∅ ∘ pair ∘ π₂ pair
+↑ length ∘ xs ∘ list_rec ⊗ 0 ⊗ ∘ _ ∘ _ ∘ acc ∘ ≻ acc xs
+↑ append ∘ xs ∘ ys ∘ list_rec ⊗ ys ⊗ ∘ x ∘ _ ∘ acc ∘ cons ⊗ x acc xs
+↑ map ∘ f ∘ xs ∘ list_rec ⊗ ∅ ⊗ ∘ x ∘ _ ∘ acc ∘ cons ⊗ ∘ f x acc xs
+↑ fold ∘ f ∘ z ∘ xs ∘ list_rec ⊗ z ⊗ ∘ x ∘ _ ∘ acc ∘ f ⊗ x acc xs

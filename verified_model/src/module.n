@@ -25,7 +25,7 @@
 ↑ ftn_reject_self_universe ⊗ ∘ ⊗ k ℕ ∘ = ⊗ 𝔹 ⊗ ∘ ∘ liftLevel ftn_impl ⊗ k k ✗ ∘ ftn_no_self_typing ⊗ ftn_impl ftn_impl_checked
 ↑ ftn_reject_self_stage ⊗ ∘ ⊗ s ℕ ∘ = ⊗ 𝔹 ⊗ ∘ ∘ advance ftn_impl ⊗ s s ✗ ∘ ftn_no_circular_reflection ⊗ ftn_impl ftn_impl_checked
 ↑ ftn_check_prime_norm ⊗ ∘ ⊗ q FTNHurwitz ∘ ⊗ p ℕ ∘ ⊕ ⊗ ∘ FTNHurwitzPrimeFor ⊗ ftn_impl q ⊤ ∘ ftn_verify_prime_norm ftn_impl
-↑ ftn_check_factor_word ⊗ ∘ ⊗ q FTNHurwitz ∘ ⊗ unitFactor FTNHurwitz ∘ ⊗ word ∘ List FTNFactorInput ∘ ⊕ ⊗ ∘ FTNFactorizationFor ⊗ ftn_impl q ⊤ ∘ ftn_verify_factorization ftn_impl
+↑ ftn_check_factor_word ⊗ ∘ ⊗ q FTNHurwitz ∘ ⊗ unitFactor FTNHurwitz ∘ ⊗ word ∘ [] FTNFactorInput ∘ ⊕ ⊗ ∘ FTNFactorizationFor ⊗ ftn_impl q ⊤ ∘ ftn_verify_factorization ftn_impl
 ↑ ftn_poly_impl ⊗ FTNPolynomialImplementation ∘ FTNPolynomialImplementation ⊗ ⊗ arithmetic ftn_impl ⊗ ⊗ polynomialZero ftn_polynomial_zero ⊗ onZeroLocus ftn_on_zero_locus
 ↑ ftn_poly_impl_checked ⊗ ∘ FTNPolynomialCheckedFor ftn_poly_impl ⊗ ftn_impl_checked ⊗ ∘ p ≡ ∘ p ∘ x ≡
 ↑ ftn_bad_polynomial ⊗ FTNPolynomialImplementation ∘ FTNPolynomialImplementation ⊗ ⊗ arithmetic ftn_impl ⊗ ⊗ polynomialZero ∘ p ✓ ⊗ onZeroLocus ftn_on_zero_locus
@@ -34,7 +34,7 @@
 ↑ ftn_false_locus_impossible_fn_1 ∘ _ ∘ ftn_whole ⊗ 0 0
 ↑ ftn_false_locus_impossible ⊗ ⊥ ∘ FTNPolynomialCheckedFor ftn_bad_locus ∘ h ∘ btrue_ne_bfalse ∘ ∘ π₂ ∘ π₂ h ⊗ ftn_unit_poly ftn_false_locus_impossible_fn_1
 ↑ ftn_check_identity ⊗ ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ 𝔹 ∘ ftn_identity_decision ftn_poly_impl
-↑ ftn_check_sos ⊗ ∘ ⊗ target FTNPolyHQ ∘ ⊗ terms ∘ List FTNSquareSummand 𝔹 ∘ ftn_sos_decision ftn_poly_impl
+↑ ftn_check_sos ⊗ ∘ ⊗ target FTNPolyHQ ∘ ⊗ terms ∘ [] FTNSquareSummand 𝔹 ∘ ftn_sos_decision ftn_poly_impl
 ↑ ftn_check_tear ⊗ ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ 𝔹 ∘ ftn_tear_decision ftn_poly_impl
 ↑ ftn_check_point_tear ⊗ ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ ∘ ⊗ point FTNPoint 𝔹 ∘ ftn_tear_at ftn_poly_impl
 ↑ ftn_check_proof ⊗ ∘ ⊗ t ℕ ∘ ⊗ c FTNClaim ∘ ∘ ∘ admit ftn_impl ⊗ t c ∘ ∘ stageProof ftn_impl ⊗ t c ∘ ftn_admitted_stage_proof ⊗ ftn_impl ftn_impl_checked
@@ -56,11 +56,11 @@
 ↑ ftn_variable_tears_zero ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_check_tear ⊗ ftn_x_polynomial ∘ ∅ FTNTerm ✓ ≡
 ↑ ftn_origin_on_variable ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_check_point_tear ⊗ ftn_x_polynomial ⊗ ∘ ∅ FTNTerm ftn_false_locus_impossible_fn_1 ✗ ≡
 ↑ ftn_i_coefficient ⊗ FTNHamilton ∘ FTNHamilton ⊗ ⊗ realPart ∘ ftn_whole ⊗ 0 0 ⊗ ⊗ iPart ∘ ftn_whole ⊗ 1 0 ⊗ ⊗ jPart ∘ ftn_whole ⊗ 0 0 ⊗ kPart ∘ ftn_whole ⊗ 0 0
-↑ ftn_ix_square ⊗ ∘ List FTNSquareSummand ∘ cons ⊗ FTNSquareSummand ⊗ ∘ FTNSquareSummand ⊗ ⊗ numerator 1 ⊗ ⊗ denominatorPred 0 ⊗ base ∘ cons ⊗ FTNTerm ⊗ ⊗ ftn_x_monomial ftn_i_coefficient ∘ ∅ FTNTerm ∘ ∅ FTNSquareSummand
+↑ ftn_ix_square ⊗ ∘ [] FTNSquareSummand ∘ cons ⊗ FTNSquareSummand ⊗ ∘ FTNSquareSummand ⊗ ⊗ numerator 1 ⊗ ⊗ denominatorPred 0 ⊗ base ∘ cons ⊗ FTNTerm ⊗ ⊗ ftn_x_monomial ftn_i_coefficient ∘ ∅ FTNTerm ∘ ∅ FTNSquareSummand
 ↑ ftn_hermitian_square_identity ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_check_sos ⊗ ∘ cons ⊗ FTNTerm ⊗ ⊗ ∘ cons ⊗ ℕ ⊗ 0 ftn_x_monomial ftn_hq_one ∘ ∅ FTNTerm ftn_ix_square ✓ ≡
 ↑ ftn_missing_square_term ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_check_sos ⊗ ftn_unit_poly ftn_ix_square ✗ ≡
 ↑ ftn_gaussian_integer ⊗ ∘ ⊗ r ℕ ∘ ⊗ i ℕ FTNHurwitz ∘ r ∘ i ∘ FTNHurwitz ⊗ ⊗ halfShift ✗ ⊗ ⊗ realInt ⊗ r 0 ⊗ ⊗ iInt ⊗ i 0 ⊗ ⊗ jInt ⊗ 0 0 ⊗ kInt ⊗ 0 0
-↑ ftn_word_accepted ⊗ ∘ ⊗ q FTNHurwitz ∘ ⊗ word ∘ List FTNFactorInput 𝔹 ∘ q ∘ word ∘ sum_ind ⊗ ftn_instruction_accepted_fn_1 ⊗ ∘ ftn_check_factor_word ⊗ q ⊗ ∘ ftn_gaussian_integer ⊗ 1 0 word ⊗ ftn_instruction_accepted_fn_2 ftn_instruction_accepted_fn_3
+↑ ftn_word_accepted ⊗ ∘ ⊗ q FTNHurwitz ∘ ⊗ word ∘ [] FTNFactorInput 𝔹 ∘ q ∘ word ∘ sum_ind ⊗ ftn_instruction_accepted_fn_1 ⊗ ∘ ftn_check_factor_word ⊗ q ⊗ ∘ ftn_gaussian_integer ⊗ 1 0 word ⊗ ftn_instruction_accepted_fn_2 ftn_instruction_accepted_fn_3
 ↑ ftn_two_norm_factor ⊗ FTNFactorInput ∘ FTNFactorInput ⊗ ⊗ value ∘ ftn_gaussian_integer ⊗ 1 1 ⊗ claimedNorm 2
 ↑ ftn_factor_word_reconstructs ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ftn_word_accepted ⊗ ∘ ftn_gaussian_integer ⊗ 1 1 ∘ cons ⊗ FTNFactorInput ⊗ ftn_two_norm_factor ∘ ∅ FTNFactorInput ✓ ≡
 ↑ ftn_factor_order ⊗ ∘ ⊗ a FTNFactorInput ∘ ⊗ b FTNFactorInput ∘ = ⊗ FTNHamilton ⊗ ∘ ftn_input_product ⊗ ftn_impl ∘ cons ⊗ FTNFactorInput ⊗ a ∘ cons ⊗ FTNFactorInput ⊗ b ∘ ∅ FTNFactorInput ∘ ∘ product ftn_impl ⊗ ∘ ftn_hurwitz_value ∘ value a ∘ ∘ product ftn_impl ⊗ ∘ ftn_hurwitz_value ∘ value b ftn_hq_one ∘ a ∘ b ≡

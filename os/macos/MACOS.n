@@ -166,7 +166,7 @@
 ↑ preferred_cluster ⊗ ∘ 𝔹 Str ∘ b ∘ bool_ind ⊗ ∘ _ Str ⊗ b ⊗ str_P str_E
 ↑ darwin_qos_class ⊗ ∘ 𝔹 ℤ ∘ b ∘ bool_ind ⊗ unsigned_value_fn_1 ⊗ b ⊗ 33 9
 ↑ Handle ∘ ⊕ ⊗ ∘ ⊕ ⊗ ℕ ℕ ∘ ⊕ ⊗ ℕ ℕ
-↑ Inventory ∘ List Handle
+↑ Inventory ∘ [] Handle
 ↑ kernel_name_fn_1 ∘ _ ∘ ⊕ ⊗ ℕ ℕ
 ↑ kernel_name_n_3 ∘ n ∘ ι₁ n
 ↑ kernel_name ⊗ ∘ Handle ∘ ⊕ ⊗ ℕ ℕ ∘ h ∘ sum_ind ⊗ kernel_name_fn_1 ⊗ h ⊗ ∘ fd ∘ sum_ind ⊗ kernel_name_fn_1 ⊗ fd ⊗ kernel_name_n_3 kernel_name_n_3 ∘ other ∘ sum_ind ⊗ kernel_name_fn_1 ⊗ other ⊗ kernel_name_n_3 ∘ n ∘ ι₂ n

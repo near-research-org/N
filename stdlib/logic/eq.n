@@ -1,0 +1,6 @@
+↑ = ∘ A ∘ x ∘ y ∘ ⊗ P ∘ A ⊤ ∘ ∘ P x ∘ P y
+↑ ≠ ∘ A ∘ x ∘ y ⊥ ∘ = ⊗ A ⊗ x y
+↑ ≡ ∘ A ∘ x ∘ P ∘ px px
+↑ ↔ ∘ A ∘ x ∘ y ∘ p ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ z ∘ _ ∘ = ⊗ A ⊗ z x ⊗ ≡ ⊗ y p
+↑ ⇒ ∘ A ∘ x ∘ y ∘ z ∘ p ∘ q ∘ eq_ind ⊗ A ⊗ y ⊗ ∘ w ∘ _ ∘ = ⊗ A ⊗ x w ⊗ p ⊗ z q
+↑ ≅ ∘ A ∘ B ∘ f ∘ x ∘ y ∘ p ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ z ∘ _ ∘ = ⊗ B ⊗ ∘ f x ∘ f z ⊗ ≡ ⊗ y p
