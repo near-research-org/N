@@ -22,6 +22,95 @@ type LoadedFile is Data:
 type ParseState is Data:
   ParseState{mods: List<&2, LoadedFile>, decls: List<&2, TaggedDecl>, errs: U32}
 
+type LayerOut is Data:
+  LayerOut{env: V.Env, rewritten: U32, errs: U32}
+
+type CompOut is Data:
+  CompOut{mods: List<&2, LoadedFile>, rewritten: U32, errs: U32}
+
+def drop2(cs: List<&2, Char>) -> List<&2, Char>:
+  match cs:
+    case Con{_, Con{_, rest}}:
+      rest
+    case other:
+      other
+
+def strip_dot_slash(+p: String) -> String:
+  Bool.pick(String, String.starts_with(p, "./"), String.from_list(drop2(String.to_list(p))), p)
+
+def lift_paths(xs: List<&1, String>) -> List<&2, String>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      Con{strip_dot_slash(h), lift_paths(t)}
+
+def str_in_list(+x: String, xs: List<&2, String>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{h, t}:
+      Bool.pick(Bool, String.eq(x, h), True{}, str_in_list(x, t))
+
+def dedup_paths.step(
+  dup: Bool, +h: String, seen: List<&2, String>,
+  cont: List<&2, String> -> List<&2, String>
+) -> List<&2, String>:
+  match dup:
+    case True{}:
+      cont(seen)
+    case False{}:
+      Con{h, cont(Con{h, seen})}
+
+def dedup_paths(xs: List<&2, String>, +seen: List<&2, String>) -> List<&2, String>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+h, t}:
+      dedup_paths.step(str_in_list(h, seen), h, seen, s2 => dedup_paths(t, s2))
+
+def drop_listed(xs: List<&2, String>, +skip: List<&2, String>) -> List<&2, String>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+h, t}:
+      +rest = drop_listed(t, skip)
+      Bool.pick(List<&2, String>, str_in_list(h, skip), rest, Con{h, rest})
+
+def in_world_model(xs: List<&2, String>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{h, t}:
+      Bool.pick(Bool, String.starts_with(h, "verified_model/world_model/"), True{}, in_world_model(t))
+
+def world_model_ambient() -> List<&2, String>:
+  [
+    "verified_model/world_model/standard_model.n",
+    "verified_model/world_model/gravity.n",
+    "verified_model/world_model/cosmology.n"
+  ]
+
+def non_empty_lines(xs: List<&2, String>) -> List<&2, String>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+h, t}:
+      +rest = non_empty_lines(t)
+      Bool.pick(List<&2, String>, String.is_empty(h), rest, Con{h, rest})
+
+def discover_stdlib.fin(r: Result<&1, &1, U32 & String, U32 & (String & String)>) -> List<&2, String>:
+  match r:
+    case Fail{_}:
+      Nil{}
+    case Done{(status, (out, _))}:
+      Bool.pick(List<&2, String>, U32.is_eq(status, 0), non_empty_lines(String.lines(out)), Nil{})
+
+def discover_stdlib() -> IO(List<&2, String>):
+  do IO<List<&2, String>>:
+    r : Result<&1, &1, U32 & String, U32 & (String & String)> <- Process.run("sh", ["-c", "find stdlib -name '*.n' 2>/dev/null | sort"], "", 1048576, 5000)
+    return discover_stdlib.fin(r)
+
 def read_utf8.fin(+path: String, r: Result<&1, &1, U32 & String, U32 & (String & String)>) -> Result<&2, &2, String, String>:
   match r:
     case Fail{(_, msg)}:
@@ -99,7 +188,7 @@ def parse_one_file(
     case Done{+text}:
       parse_one_file.res(rel, take_header(text), P.parse_module(rel, text), st)
 
-def parse_files(paths: List<&1, String>, st: ParseState) -> IO(ParseState):
+def parse_files(paths: List<&2, String>, st: ParseState) -> IO(ParseState):
   match paths:
     case Nil{}:
       ParseState{mods, decls, errs} = st
@@ -160,35 +249,73 @@ def fixpoint(fuel: Nat, ds: List<&2, TaggedDecl>, env: V.Env) -> FixRes:
     case 1n+p:
       fixpoint.step(run_pass(ds, PassRes{env, Nil{}, 0}), d2 => e2 => fixpoint(p, d2, e2))
 
-def rewrite_one.res(+rel: String, wr: Result<&2, &2, String, Unit>, +rewritten: U32, +errs: U32) -> IO(U32 & U32):
-  match wr:
-    case Fail{msg}:
-      do IO<U32 & U32>:
-        _ : Unit <- IO.print("WRITE FAIL: " ++ msg)
-        return (rewritten, (errs + 1 : U32))
-    case Done{_}:
-      do IO<U32 & U32>:
-        _ : Unit <- IO.print("COMPRESSED: " ++ rel)
-        return ((rewritten + 1 : U32), errs)
-
-def rewrite_one.step(mc: R.ModComp, hdr: String, +rewritten: U32, +errs: U32) -> IO(U32 & U32):
-  match mc:
-    case R.ModComp{_, False{}}:
-      IO.pure(U32 & U32, (rewritten, errs))
-    case R.ModComp{P.Module{+rel, imps, ds}, True{}}:
-      do IO<U32 & U32>:
-        wr : Result<&2, &2, String, Unit> <- write_utf8(rel, hdr ++ R.print_module(P.Module{rel, imps, ds}))
-        rewrite_one.res(rel, wr, rewritten, errs)
-
-def compress_and_export(mods: List<&2, LoadedFile>, +env: V.Env, st: U32 & U32) -> IO(U32 & U32):
+def collect_decls(mods: List<&2, LoadedFile>, acc: List<&2, TaggedDecl>) -> List<&2, TaggedDecl>:
   match mods:
     case Nil{}:
-      IO.pure(U32 & U32, st)
-    case Con{LoadedFile{m, hdr}, rest}:
-      (rewritten, errs) = st
-      do IO<U32 & U32>:
-        st2 : U32 & U32 <- rewrite_one.step(R.compress_module(m, env), hdr, rewritten, errs)
-        compress_and_export(rest, env, st2)
+      List.reverse(&2, TaggedDecl, acc)
+    case Con{LoadedFile{P.Module{rel, _, ds}, _}, rest}:
+      collect_decls(rest, tag_decls(rel, ds, acc))
+
+def rewrite_one.res(
+  +rel: String, lf: LoadedFile, wr: Result<&2, &2, String, Unit>,
+  out: List<&2, LoadedFile>, +rewritten: U32, +errs: U32
+) -> IO(CompOut):
+  match wr:
+    case Fail{msg}:
+      do IO<CompOut>:
+        _ : Unit <- IO.print("WRITE FAIL: " ++ msg)
+        return CompOut{Con{lf, out}, rewritten, (errs + 1 : U32)}
+    case Done{_}:
+      do IO<CompOut>:
+        _ : Unit <- IO.print("COMPRESSED: " ++ rel)
+        return CompOut{Con{lf, out}, (rewritten + 1 : U32), errs}
+
+def rewrite_one.step(
+  mc: R.ModComp, +hdr: String, out: List<&2, LoadedFile>, +rewritten: U32, +errs: U32
+) -> IO(CompOut):
+  match mc:
+    case R.ModComp{m, False{}}:
+      IO.pure(CompOut, CompOut{Con{LoadedFile{m, hdr}, out}, rewritten, errs})
+    case R.ModComp{P.Module{+rel, +imps, +ds}, True{}}:
+      +m2 = {P.Module{rel, imps, ds} : P.Module}
+      do IO<CompOut>:
+        wr : Result<&2, &2, String, Unit> <- write_utf8(rel, hdr ++ R.print_module(m2))
+        rewrite_one.res(rel, LoadedFile{m2, hdr}, wr, out, rewritten, errs)
+
+def mod_rel(m: P.Module) -> String:
+  P.Module{rel, _, _} = m
+  rel
+
+def compress_and_export.pick(
+  hit: Bool, m: P.Module, hdr: String, env: V.Env,
+  out: List<&2, LoadedFile>, rewritten: U32, errs: U32
+) -> IO(CompOut):
+  match hit:
+    case True{}:
+      rewrite_one.step(R.compress_module(m, env), hdr, out, rewritten, errs)
+    case False{}:
+      IO.pure(CompOut, CompOut{Con{LoadedFile{m, hdr}, out}, rewritten, errs})
+
+def compress_and_export.one(
+  lf: LoadedFile, env: V.Env, targets: List<&2, String>,
+  out: List<&2, LoadedFile>, rewritten: U32, errs: U32
+) -> IO(CompOut):
+  LoadedFile{+m, hdr} = lf
+  compress_and_export.pick(str_in_list(mod_rel(m), targets), m, hdr, env, out, rewritten, errs)
+
+def compress_and_export(
+  mods: List<&2, LoadedFile>, +env: V.Env, +targets: List<&2, String>,
+  st: CompOut
+) -> IO(CompOut):
+  match mods:
+    case Nil{}:
+      CompOut{out, rewritten, errs} = st
+      IO.pure(CompOut, CompOut{List.reverse(&2, LoadedFile, out), rewritten, errs})
+    case Con{lf, rest}:
+      CompOut{out, rewritten, errs} = st
+      do IO<CompOut>:
+        st2 : CompOut <- compress_and_export.one(lf, env, targets, out, rewritten, errs)
+        compress_and_export(rest, env, targets, st2)
 
 def print_fails(rem: List<&2, FailedDecl>, +errs: U32) -> IO(U32):
   match rem:
@@ -199,34 +326,85 @@ def print_fails(rem: List<&2, FailedDecl>, +errs: U32) -> IO(U32):
         _ : Unit <- IO.print("VERIFY FAIL: " ++ rel ++ ":" ++ U32.show(ln) ++ " " ++ nm ++ " (" ++ msg ++ ")")
         print_fails(rest, (errs + 1 : U32))
 
-def report_compressed(st: U32 & U32) -> IO(Unit):
-  (rewritten, errs) = st
-  IO.print("REWRITTEN: " ++ U32.show(rewritten) ++ " TOTAL ERRORS: " ++ U32.show(errs))
+def layer_finish(env: V.Env, rem: List<&2, FailedDecl>, rewritten: U32, errs: U32) -> IO(LayerOut):
+  do IO<LayerOut>:
+    errs2 : U32 <- print_fails(rem, errs)
+    return LayerOut{env, rewritten, errs2}
 
-def run_args.report(res: FixRes, mods: List<&2, LoadedFile>, parse_errs: U32) -> IO(Unit):
-  match res:
-    case FixRes{env, Nil{}}:
-      do IO<Unit>:
-        st : U32 & U32 <- compress_and_export(mods, env, (0, parse_errs))
-        report_compressed(st)
-    case FixRes{_, Con{h, t}}:
-      do IO<Unit>:
-        total : U32 <- print_fails(Con{h, t}, parse_errs)
-        _ : Unit <- IO.print("TOTAL ERRORS: " ++ U32.show(total))
-        return Unit{}
+def layer_recheck.fin(res2: FixRes, rewritten: U32, errs: U32) -> IO(LayerOut):
+  FixRes{env2, rem2} = res2
+  layer_finish(env2, rem2, rewritten, errs)
 
-def run_args.fin(st: ParseState) -> IO(Unit):
-  ParseState{mods, +all_decls, parse_errs} = st
-  run_args.report(fixpoint(1n+List.length(&2, TaggedDecl, all_decls), all_decls, V.empty_env()), mods, parse_errs)
+def layer_recheck(mods2: List<&2, LoadedFile>, base_env: V.Env, rewritten: U32, errs: U32) -> IO(LayerOut):
+  +decls2 = collect_decls(mods2, Nil{})
+  layer_recheck.fin(fixpoint(1n+List.length(&2, TaggedDecl, decls2), decls2, base_env), rewritten, errs)
+
+def layer_verify.pick(
+  same: Bool, env1: V.Env, rem1: List<&2, FailedDecl>,
+  mods2: List<&2, LoadedFile>, base_env: V.Env, rewritten2: U32, errs2: U32
+) -> IO(LayerOut):
+  match same:
+    case True{}:
+      layer_finish(env1, rem1, rewritten2, errs2)
+    case False{}:
+      layer_recheck(mods2, base_env, rewritten2, errs2)
+
+def layer_verify(
+  rewritten0: U32, res1: FixRes, base_env: V.Env, st: CompOut
+) -> IO(LayerOut):
+  FixRes{env1, rem1} = res1
+  CompOut{mods2, +rewritten2, errs2} = st
+  layer_verify.pick(U32.is_eq(rewritten2, rewritten0), env1, rem1, mods2, base_env, rewritten2, errs2)
+
+def run_layer.stage(
+  +res1: FixRes, mods: List<&2, LoadedFile>, targets: List<&2, String>,
+  +base_env: V.Env, +rewritten: U32, errs1: U32
+) -> IO(LayerOut):
+  FixRes{env1, _} = res1
+  do IO<LayerOut>:
+    comp : CompOut <- compress_and_export(mods, env1, targets, CompOut{Nil{}, rewritten, errs1})
+    layer_verify(rewritten, res1, base_env, comp)
+
+def run_layer.parsed(
+  st: ParseState, targets: List<&2, String>, +base_env: V.Env, +rewritten: U32
+) -> IO(LayerOut):
+  ParseState{mods, +all_decls, errs1} = st
+  run_layer.stage(fixpoint(1n+List.length(&2, TaggedDecl, all_decls), all_decls, base_env), mods, targets, base_env, rewritten, errs1)
+
+def run_layer(
+  paths: List<&2, String>, targets: List<&2, String>, cur: LayerOut
+) -> IO(LayerOut):
+  match paths:
+    case Nil{}:
+      IO.pure(LayerOut, cur)
+    case Con{h, t}:
+      LayerOut{base_env, rewritten, errs} = cur
+      do IO<LayerOut>:
+        st : ParseState <- parse_files(Con{h, t}, ParseState{Nil{}, Nil{}, errs})
+        run_layer.parsed(st, targets, base_env, rewritten)
+
+def report_layer_out(out: LayerOut) -> IO(Unit):
+  LayerOut{_, rw, errs} = out
+  IO.print("REWRITTEN: " ++ U32.show(rw) ++ " TOTAL ERRORS: " ++ U32.show(errs))
+
+def run_all_layers(+targets: List<&2, String>, +stdlib_paths: List<&2, String>) -> IO(Unit):
+  +wm_paths = Bool.pick(List<&2, String>, in_world_model(targets), world_model_ambient(), Nil{})
+  +rest_paths = drop_listed(drop_listed(targets, stdlib_paths), wm_paths)
+  do IO<Unit>:
+    out1 : LayerOut <- run_layer(stdlib_paths, targets, LayerOut{V.empty_env(), 0, 0})
+    out2 : LayerOut <- run_layer(wm_paths, targets, out1)
+    out3 : LayerOut <- run_layer(rest_paths, targets, out2)
+    report_layer_out(out3)
 
 def run_args(args: List<&1, String>) -> IO(Unit):
   match args:
     case Nil{}:
       IO.print("usage: main <file.n ...>")
     case Con{_, files}:
+      +targets = dedup_paths(lift_paths(files), Nil{})
       do IO<Unit>:
-        st : ParseState <- parse_files(files, ParseState{Nil{}, Nil{}, 0})
-        run_args.fin(st)
+        stdlib_paths : List<&2, String> <- discover_stdlib()
+        run_all_layers(targets, stdlib_paths)
 
 def main() -> IO(Unit):
   do IO<Unit>:
