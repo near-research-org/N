@@ -1,4 +1,3 @@
-← verified_model/src/module
 ← compiler/src/module
 ← hardware/apple_m4/src/module
 ← os/macos/src/module
