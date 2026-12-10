@@ -2,9 +2,9 @@
 ℝ≥0 ⊗ ⊗ x ℝ ∘ ≤ ⊗ 0 x
 factorial ∘ n ∘ nat_ind ⊗ ∘ _ ℕ ⊗ n ⊗ 1 ∘ m ∘ acc ∘ * ⊗ ∘ ≻ m acc
 series ∘ term ∘ n ∘ nat_ind ⊗ ∘ _ ℚ ⊗ n ⊗ ∘ term 0 ∘ m ∘ acc ∘ + ⊗ acc ∘ term ∘ ≻ m
-min ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℝ ⊗ ∘ ≤ ⊗ a b ⊗ a b
-max ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℝ ⊗ ∘ ≤ ⊗ a b ⊗ b a
-abs ∘ x ∘ bool_ind ⊗ ∘ _ ℝ ⊗ ∘ ≤ ⊗ 0 x ⊗ x ∘ − x
+min ∘ a ∘ b ∘ if ⊗ ∘ ≤ ⊗ a b ⊗ a b
+max ∘ a ∘ b ∘ if ⊗ ∘ ≤ ⊗ a b ⊗ b a
+abs ∘ x ∘ if ⊗ ∘ ≤ ⊗ 0 x ⊗ x ∘ − x
 √ ∘ x ∘ n ∘ nat_ind ⊗ ∘ _ ℚ ⊗ n ⊗ x ∘ _ ∘ y ∘ / ⊗ ∘ + ⊗ y ∘ / ⊗ x y 2
 exp ∘ x ∘ n ∘ series ⊗ ∘ m ∘ / ⊗ ∘ ^ ⊗ x m ∘ factorial m n
 ln ∘ x ∘ n ∘ series ⊗ ∘ m ∘ / ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ ∘ / ⊗ ∘ - ⊗ x 1 ∘ + ⊗ x 1 ∘ + ⊗ ∘ * ⊗ 2 m 1 ∘ + ⊗ ∘ * ⊗ 2 m 1 n

@@ -1,6 +1,7 @@
 𝔹 ⊥ ⊗ ⊥ ⊤ ⊥ ⊤
 ✓ ∘ k ∘ ∘ π₁ k ⊤
 ✗ ∘ k ∘ ∘ π₂ k ⊤
-∧ ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ 𝔹 ⊗ a ⊗ b ✗
-∨ ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ 𝔹 ⊗ a ⊗ ✓ b
-⊻ ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ 𝔹 ⊗ a ⊗ ∘ bool_ind ⊗ ∘ _ 𝔹 ⊗ b ⊗ ✗ ✓ b
+if ∘ cond ∘ t ∘ f ∘ bool_ind ⊗ ∘ _ ↑ ⊤ ⊗ cond ⊗ t f
+∧ ∘ a ∘ b ∘ if ⊗ a ⊗ b ✗
+∨ ∘ a ∘ b ∘ if ⊗ a ⊗ ✓ b
+⊻ ∘ a ∘ b ∘ if ⊗ a ⊗ ∘ if ⊗ b ⊗ ✗ ✓ b

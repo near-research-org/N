@@ -3,10 +3,13 @@
 i ⊗ ✗ ⊗ 0 ⊗ 1 ⊗ 0 0
 j ⊗ ✗ ⊗ 0 ⊗ 0 ⊗ 1 0
 k ⊗ ✗ ⊗ 0 ⊗ 0 ⊗ 0 1
-half_shift ∘ q ∘ bool_ind ⊗ ∘ _ ℤ ⊗ ∘ π₁ q ⊗ 1 0
-ℜ ∘ q ∘ / ⊗ ∘ + ⊗ ∘ * ⊗ 2 ∘ π₁ ∘ π₂ q ∘ half_shift q 2
-ℑ₁ ∘ q ∘ / ⊗ ∘ + ⊗ ∘ * ⊗ 2 ∘ π₁ ∘ π₂ ∘ π₂ q ∘ half_shift q 2
-ℑ₂ ∘ q ∘ / ⊗ ∘ + ⊗ ∘ * ⊗ 2 ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ q ∘ half_shift q 2
-ℑ₃ ∘ q ∘ / ⊗ ∘ + ⊗ ∘ * ⊗ 2 ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ q ∘ half_shift q 2
-∗ ∘ q ∘ bool_ind ⊗ ∘ _ ℋ ⊗ ∘ π₁ q ⊗ ⊗ ✓ ⊗ ∘ π₁ ∘ π₂ q ⊗ ∘ - ⊗ ∘ − ∘ π₁ ∘ π₂ ∘ π₂ q 1 ⊗ ∘ - ⊗ ∘ − ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ q 1 ∘ - ⊗ ∘ − ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ q 1 ⊗ ✗ ⊗ ∘ π₁ ∘ π₂ q ⊗ ∘ − ∘ π₁ ∘ π₂ ∘ π₂ q ⊗ ∘ − ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ q ∘ − ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ q
-‖ ∘ q ∘ / ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ 2 ∘ π₁ ∘ π₂ q ∘ half_shift q 2 ∘ + ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ 2 ∘ π₁ ∘ π₂ ∘ π₂ q ∘ half_shift q 2 ∘ + ⊗ ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ 2 ∘ π₁ ∘ π₂ ∘ π₂ ∘ π₂ q ∘ half_shift q 2 ∘ ^ ⊗ ∘ + ⊗ ∘ * ⊗ 2 ∘ π₂ ∘ π₂ ∘ π₂ ∘ π₂ q ∘ half_shift q 2 4
+half_shift ∘ q ∘ if ⊗ ∘ π₁ q ⊗ 1 0
+double_coord ∘ q ∘ c ∘ + ⊗ ∘ * ⊗ 2 c ∘ half_shift q
+coords₂ ∘ q ∘ map ⊗ ∘ c ∘ double_coord ⊗ q c ∘ :: ⊗ ∘ at ⊗ 1 q ∘ :: ⊗ ∘ at ⊗ 2 q ∘ :: ⊗ ∘ at ⊗ 3 q ∘ :: ⊗ ∘ drop_pair ⊗ 4 q ∅
+ℜ ∘ q ∘ / ⊗ ∘ double_coord ⊗ q ∘ at ⊗ 1 q 2
+ℑ₁ ∘ q ∘ / ⊗ ∘ double_coord ⊗ q ∘ at ⊗ 2 q 2
+ℑ₂ ∘ q ∘ / ⊗ ∘ double_coord ⊗ q ∘ at ⊗ 3 q 2
+ℑ₃ ∘ q ∘ / ⊗ ∘ double_coord ⊗ q ∘ drop_pair ⊗ 4 q 2
+conj_imag ∘ q ∘ c ∘ - ⊗ ∘ − c ∘ half_shift q
+∗ ∘ q ⊗ ∘ π₁ q ⊗ ∘ at ⊗ 1 q ⊗ ∘ conj_imag ⊗ q ∘ at ⊗ 2 q ⊗ ∘ conj_imag ⊗ q ∘ at ⊗ 3 q ∘ conj_imag ⊗ q ∘ drop_pair ⊗ 4 q
+‖ ∘ q ∘ / ⊗ ∘ ∑ ∘ map ⊗ ∘ d ∘ ^ ⊗ d 2 ∘ coords₂ q 4

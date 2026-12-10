@@ -1,5 +1,6 @@
 lsb ∘ a ∘ = ⊗ ℕ ⊗ ∘ rem ⊗ a 2 1
-& ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℕ ⊗ ∘ ∨ ⊗ ∘ = ⊗ ℕ ⊗ a 0 ∘ = ⊗ ℕ ⊗ b 0 ⊗ 0 ∘ + ⊗ ∘ bool_ind ⊗ ∘ _ ℕ ⊗ ∘ ∧ ⊗ ∘ lsb a ∘ lsb b ⊗ 1 0 ∘ * ⊗ 2 ∘ & ⊗ ∘ / ⊗ a 2 ∘ / ⊗ b 2
-| ∘ a ∘ b ∘ bool_ind ⊗ ∘ _ ℕ ⊗ ∘ ∧ ⊗ ∘ = ⊗ ℕ ⊗ a 0 ∘ = ⊗ ℕ ⊗ b 0 ⊗ 0 ∘ + ⊗ ∘ bool_ind ⊗ ∘ _ ℕ ⊗ ∘ ∨ ⊗ ∘ lsb a ∘ lsb b ⊗ 1 0 ∘ * ⊗ 2 ∘ | ⊗ ∘ / ⊗ a 2 ∘ / ⊗ b 2
+bit_zip ∘ op ∘ a ∘ b ∘ if ⊗ ∘ ∧ ⊗ ∘ = ⊗ ℕ ⊗ a 0 ∘ = ⊗ ℕ ⊗ b 0 ⊗ 0 ∘ + ⊗ ∘ if ⊗ ∘ op ⊗ ∘ lsb a ∘ lsb b ⊗ 1 0 ∘ * ⊗ 2 ∘ bit_zip ⊗ op ⊗ ∘ / ⊗ a 2 ∘ / ⊗ b 2
+& ∘ a ∘ b ∘ bit_zip ⊗ ∧ ⊗ a b
+| ∘ a ∘ b ∘ bit_zip ⊗ ∨ ⊗ a b
 ≪ ∘ a ∘ n ∘ * ⊗ a ∘ ^ ⊗ 2 n
 ≫ ∘ a ∘ n ∘ / ⊗ a ∘ ^ ⊗ 2 n

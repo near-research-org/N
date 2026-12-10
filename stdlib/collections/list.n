@@ -3,11 +3,14 @@
 :: ∘ x ∘ xs ∘ ι₂ ⊗ x xs
 list_rec ∘ z ∘ step ∘ xs ∘ sum_ind ⊗ ∘ _ ↑ ⊤ ⊗ xs ⊗ ∘ _ z ∘ pair ∘ step ⊗ ∘ π₁ pair ⊗ ∘ π₂ pair ∘ list_rec ⊗ z ⊗ step ∘ π₂ pair
 is_empty ∘ xs ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ xs ⊗ ∘ _ ✓ ∘ _ ✗
-head ∘ A ∘ xs ∘ sum_ind ⊗ ∘ _ ∘ ? A ⊗ xs ⊗ ∘ _ none ∘ pair ∘ some ∘ π₁ pair
-tail ∘ A ∘ xs ∘ sum_ind ⊗ ∘ _ ∘ [] A ⊗ xs ⊗ ∘ _ ∅ ∘ pair ∘ π₂ pair
+head ∘ xs ∘ sum_ind ⊗ ∘ _ ↑ ⊤ ⊗ xs ⊗ ∘ _ none ∘ pair ∘ some ∘ π₁ pair
+tail ∘ xs ∘ sum_ind ⊗ ∘ _ ↑ ⊤ ⊗ xs ⊗ ∘ _ ∅ ∘ pair ∘ π₂ pair
 length ∘ xs ∘ list_rec ⊗ 0 ⊗ ∘ _ ∘ _ ∘ acc ∘ ≻ acc xs
 ++ ∘ xs ∘ ys ∘ list_rec ⊗ ys ⊗ ∘ x ∘ _ ∘ acc ∘ :: ⊗ x acc xs
 map ∘ f ∘ xs ∘ list_rec ⊗ ∅ ⊗ ∘ x ∘ _ ∘ acc ∘ :: ⊗ ∘ f x acc xs
 fold ∘ f ∘ z ∘ xs ∘ list_rec ⊗ z ⊗ ∘ x ∘ _ ∘ acc ∘ f ⊗ x acc xs
+filter ∘ p ∘ xs ∘ fold ⊗ ∘ x ∘ acc ∘ if ⊗ ∘ p x ⊗ ∘ :: ⊗ x acc acc ⊗ ∅ xs
+any ∘ p ∘ xs ∘ fold ⊗ ∘ x ∘ acc ∘ ∨ ⊗ ∘ p x acc ⊗ ✗ xs
+all ∘ p ∘ xs ∘ fold ⊗ ∘ x ∘ acc ∘ ∧ ⊗ ∘ p x acc ⊗ ✓ xs
 ∑ ∘ xs ∘ fold ⊗ + ⊗ 0 xs
 ∏ ∘ xs ∘ fold ⊗ * ⊗ 1 xs
