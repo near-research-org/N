@@ -135,9 +135,9 @@
 ↑ q_a1 ℋ
 ↑ q_a2 ℋ
 ↑ q_os ℋ
-↑ t1 ∘ quat ⊗ 0 ⊗ ∘ / ⊗ 1 2 ⊗ 0 0
-↑ t2 ∘ quat ⊗ 0 ⊗ 0 ⊗ ∘ / ⊗ 1 2 0
-↑ t3 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 ∘ / ⊗ 1 2
+↑ t1 ∘ ℋ ⊗ 0 ⊗ ∘ / ⊗ 1 2 ⊗ 0 0
+↑ t2 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ ∘ / ⊗ 1 2 0
+↑ t3 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 ∘ / ⊗ 1 2
 ↑ c1 ∘ - ⊗ ∘ * ⊗ t1 v_lie ∘ * ⊗ v_lie t1
 ↑ c2 ∘ - ⊗ ∘ * ⊗ t2 v_lie ∘ * ⊗ v_lie t2
 ↑ c3 ∘ - ⊗ ∘ * ⊗ t3 v_lie ∘ * ⊗ v_lie t3
@@ -212,8 +212,8 @@
 ↑ hurwitz_24cell_haar_re2_exact ∘ = ⊗ ∘ / ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 2 1 ∘ * ⊗ 6 0 ∘ * ⊗ 16 ∘ / ⊗ 1 4 24 ∘ / ⊗ 1 4
 ↑ hurwitz_24cell_haar_re4_exact ∘ = ⊗ ∘ / ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 2 1 ∘ * ⊗ 6 0 ∘ * ⊗ 16 ∘ / ⊗ 1 16 24 ∘ / ⊗ 1 8
 ↑ comm_mw ∘ - ⊗ ∘ * ⊗ q_m q_w ∘ * ⊗ q_w q_m
-↑ zm_u1 ∘ quat ⊗ ∘ ℜ q_m ⊗ ∘ ℑ₁ q_m ⊗ 0 0
-↑ zw_u1 ∘ quat ⊗ ∘ ℜ q_w ⊗ ∘ ℑ₁ q_w ⊗ 0 0
+↑ zm_u1 ∘ ℋ ⊗ ∘ ℜ q_m ⊗ ∘ ℑ₁ q_m ⊗ 0 0
+↑ zw_u1 ∘ ℋ ⊗ ∘ ℜ q_w ⊗ ∘ ℑ₁ q_w ⊗ 0 0
 ↑ bianchi_2cube_antiscreening_exact ∘ = ⊗ ∘ - ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ q_m q_w ∘ ∗ q_m q_w ∘ * ⊗ ∘ ‖ q_m ∘ ℜ ∘ * ⊗ q_w q_w ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ comm_mw
 ↑ bianchi_2cube_antiscreening_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ q_m q_w ∘ ∗ q_m q_w ∘ * ⊗ ∘ ‖ q_m ∘ ℜ ∘ * ⊗ q_w q_w 0
 ↑ bianchi_2cube_u1_vanishes_exact ∘ = ⊗ ∘ - ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ zm_u1 zw_u1 ∘ ∗ zm_u1 zw_u1 ∘ * ⊗ ∘ ‖ zm_u1 ∘ ℜ ∘ * ⊗ zw_u1 zw_u1 0
@@ -261,7 +261,7 @@
 ↑ u1_2x2_zero_flux_re_one ∘ = ⊗ ∘ ℜ p_2x2_u1 1
 ↑ u1_2x2_zero_flux_action_0 ∘ = ⊗ ∘ - ⊗ 1 ∘ ℜ p_2x2_u1 0
 ↑ u1_2x2_zero_flux_cannot_gap ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 1 ∘ ℜ p_2x2_u1 ∘ / ⊗ 1 100 0
-↑ equatorial_2x2_vortex_minus1 ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ i j ∘ ∗ i ∘ ∗ j ∘ quat ⊗ ∘ − 1 ⊗ 0 ⊗ 0 0
+↑ equatorial_2x2_vortex_minus1 ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ i j ∘ ∗ i ∘ ∗ j ∘ ℋ ⊗ ∘ − 1 ⊗ 0 ⊗ 0 0
 ↑ equatorial_2x2_vortex_gap_2 ∘ = ⊗ ∘ - ⊗ 1 ∘ ℜ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ i j ∘ ∗ i ∘ ∗ j 2
 ↑ YM_2x2_GroupCommutator_HQ ▸ ⊗ hq_24cell ⊗ toe_env ⊗ p1 ⊗ p2 ⊗ z1 ⊗ z2 ⊗ where_1 ⊗ where_2 ⊗ where_3 ⊗ where_4 ⊗ p_2x2 ⊗ comm12 ⊗ cx ⊗ cy ⊗ cz ⊗ p_2x2_u1 ⊗ block2x2_commutator_exact ⊗ block2x2_commutator_sos ⊗ block2x2_cross_exact ⊗ block2x2_cross_sos ⊗ u1_2x2_zero_flux_re_one ⊗ u1_2x2_zero_flux_action_0 ⊗ u1_2x2_zero_flux_cannot_gap ⊗ equatorial_2x2_vortex_minus1 equatorial_2x2_vortex_gap_2
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
@@ -318,10 +318,10 @@
 ↑ ym_1step_cont_vs_mk_exact ∘ = ⊗ ∘ - ⊗ ∘ − 2575 3750 ∘ − 6325
 ↑ ym_1step_2loop_accelerates_pass ∘ ≥ ⊗ ∘ - ⊗ 2717 2575 142
 ↑ ym_1step_lat_uv_shell_faster_pass ∘ ≥ ⊗ ∘ - ⊗ 6018 2575 3443
-↑ ym_wilson_timelike_norm_exact ∘ = ⊗ ∘ ‖ ∘ - ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 ∘ * ⊗ 2 ∘ - ⊗ 1 ∘ ℜ u_tl
-↑ ym_wilson_timelike_norm_nonneg_sos ∘ ≥ ⊗ ∘ ‖ ∘ - ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 0
-↑ ym_wilson_additive_factor_exact ∘ = ⊗ ∘ + ⊗ 1 ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ ∘ - ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 ∘ - ⊗ 2 ∘ ℜ u_tl
-↑ ym_wilson_additive_ge_one_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ ∘ - ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 0
+↑ ym_wilson_timelike_norm_exact ∘ = ⊗ ∘ ‖ ∘ - ⊗ u_tl ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0 ∘ * ⊗ 2 ∘ - ⊗ 1 ∘ ℜ u_tl
+↑ ym_wilson_timelike_norm_nonneg_sos ∘ ≥ ⊗ ∘ ‖ ∘ - ⊗ u_tl ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0 0
+↑ ym_wilson_additive_factor_exact ∘ = ⊗ ∘ + ⊗ 1 ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ ∘ - ⊗ u_tl ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0 ∘ - ⊗ 2 ∘ ℜ u_tl
+↑ ym_wilson_additive_ge_one_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ ∘ - ⊗ u_tl ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0 0
 ↑ ym_4law_alpha_disp_gt47s_pass ∘ ≥ ⊗ ∘ - ⊗ 994 ∘ * ⊗ 47 21 7
 ↑ ym_4law_alpha_oslog_gt46s_pass ∘ ≥ ⊗ ∘ - ⊗ 979 ∘ * ⊗ 46 21 13
 ↑ ym_4law_alpha_lm_gt93s_pass ∘ ≥ ⊗ ∘ - ⊗ 1973 ∘ * ⊗ 93 21 20
@@ -335,7 +335,7 @@
 ↑ ym_vev_qcd_cott_subhalf_s_pass ∘ ≥ ⊗ ∘ - ⊗ 79 ∘ * ⊗ 2 ∘ - ⊗ 246240 246220 39
 ↑ ym_4law_vev_disp_gt2s_pass ∘ ≥ ⊗ ∘ - ⊗ ∘ - ⊗ 246220 246127 74 19
 ↑ ym_4law_vev_lm_4s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 111 ∘ - ⊗ 246375 246220 0
-↑ ym_chu_forward_forces_r1_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ u_tl ∘ ∗ u_tl ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ - ⊗ ∘ quat ⊗ 2 ⊗ 0 ⊗ 0 0 u_tl ∘ ∗ u_tl ∘ - ⊗ u_tl ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ ym_chu_forward_forces_r1_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ u_tl ∘ ∗ u_tl ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ - ⊗ ∘ ℋ ⊗ 2 ⊗ 0 ⊗ 0 0 u_tl ∘ ∗ u_tl ∘ - ⊗ u_tl ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ ym_u1_2loop_plaq_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 8 ∘ * ⊗ ∘ / ⊗ 1 24 ∘ / ⊗ 3 4 ∘ / ⊗ 1 32
 ↑ ym_u1_2loop_lm_c4_exact ∘ = ⊗ ∘ + ⊗ ∘ * ⊗ ∘ / ⊗ 1 4 ∘ / ⊗ 1 32 ∘ * ⊗ ∘ / ⊗ 3 32 ∘ / ⊗ 1 16 ∘ / ⊗ 7 512
 ↑ ym_vs_fluct_su2_alpha_93s_falsified ⊥ ∘ ≥ ⊗ ∘ - ⊗ 63 1962 0

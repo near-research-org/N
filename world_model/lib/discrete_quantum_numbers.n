@@ -68,27 +68,27 @@
 ↑ q_om ℋ
 ↑ u_L ⊗ ℋ ∘ = ⊗ ∘ ‖ u_L 1
 ↑ u_R ⊗ ℋ ∘ = ⊗ ∘ ‖ u_R 1
-↑ om ∘ quat ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
-↑ om_conj ∘ quat ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ ∘ − 1 2
-↑ qi ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0
-↑ qj ∘ quat ⊗ 0 ⊗ 0 ⊗ 1 0
-↑ qk ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 1
+↑ om ∘ ℋ ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
+↑ om_conj ∘ ℋ ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ ∘ − 1 2
+↑ qi ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 0 0
+↑ qj ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 1 0
+↑ qk ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 1
 ↑ hurwitz_om_unit_norm ∘ = ⊗ ∘ ‖ om 1
-↑ hurwitz_om_cubed_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om om om ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ hurwitz_om_cubed_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om om om ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ hurwitz_om_cycle_ik ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om qi om_conj qk
 ↑ hurwitz_om_cycle_kj ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om qk om_conj qj
 ↑ hurwitz_om_cycle_ji ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om qj om_conj qi
-↑ hurwitz_om_inv_cubed_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om_conj om_conj om_conj ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ hurwitz_om_inv_cubed_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om_conj om_conj om_conj ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ hurwitz_om_inv_cycle_ij ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om_conj qi om qj
 ↑ hurwitz_om_inv_cycle_jk ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om_conj qj om qk
 ↑ hurwitz_om_inv_cycle_ki ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om_conj qk om qi
 ↑ burnside_2t_bosonic_12 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 3 2 12
 ↑ burnside_2t_fermionic_12 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 2 2 ∘ ^ ⊗ 2 2 ∘ ^ ⊗ 2 2 12
 ↑ burnside_2t_total_24 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 1 2 ∘ ^ ⊗ 3 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 2 2 ∘ ^ ⊗ 2 2 ∘ ^ ⊗ 2 2 24
-↑ vp ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ qp ⊗ ∘ ℑ₂ qp ∘ ℑ₃ qp
-↑ vm ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ qm ⊗ ∘ ℑ₂ qm ∘ ℑ₃ qm
-↑ vp2 ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ qp2 ⊗ ∘ ℑ₂ qp2 ∘ ℑ₃ qp2
-↑ vm2 ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ qm2 ⊗ ∘ ℑ₂ qm2 ∘ ℑ₃ qm2
+↑ vp ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ qp ⊗ ∘ ℑ₂ qp ∘ ℑ₃ qp
+↑ vm ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ qm ⊗ ∘ ℑ₂ qm ∘ ℑ₃ qm
+↑ vp2 ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ qp2 ⊗ ∘ ℑ₂ qp2 ∘ ℑ₃ qp2
+↑ vm2 ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ qm2 ⊗ ∘ ℑ₂ qm2 ∘ ℑ₃ qm2
 ↑ jp1 vm
 ↑ jm1 ∘ − vp
 ↑ jp2 jm1
@@ -112,20 +112,20 @@
 ↑ u1_phase_preserves_symplectic ∘ = ⊗ omega12_u1 ∘ * ⊗ ∘ ^ ⊗ den 2 omega12
 ↑ u1_commutes_with_J_p ∘ = ⊗ vm_u1 ∘ - ⊗ ∘ * ⊗ c_n vm ∘ * ⊗ s_n vp
 ↑ u1_commutes_with_J_m ∘ = ⊗ ∘ − vp_u1 ∘ - ⊗ ∘ * ⊗ ∘ − s_n vm ∘ * ⊗ c_n vp
-↑ vp_l2 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vp ∘ * ⊗ s_n ∘ ℑ₂ vp ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ ℑ₁ vp ∘ * ⊗ c_n ∘ ℑ₂ vp ∘ * ⊗ den ∘ ℑ₃ vp
-↑ vm_l2 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vm ∘ * ⊗ s_n ∘ ℑ₂ vm ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ ℑ₁ vm ∘ * ⊗ c_n ∘ ℑ₂ vm ∘ * ⊗ den ∘ ℑ₃ vm
-↑ vp2_l2 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vp2 ∘ * ⊗ s_n ∘ ℑ₂ vp2 ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ ℑ₁ vp2 ∘ * ⊗ c_n ∘ ℑ₂ vp2 ∘ * ⊗ den ∘ ℑ₃ vp2
-↑ vm2_l2 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vm2 ∘ * ⊗ s_n ∘ ℑ₂ vm2 ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ ℑ₁ vm2 ∘ * ⊗ c_n ∘ ℑ₂ vm2 ∘ * ⊗ den ∘ ℑ₃ vm2
+↑ vp_l2 ∘ ℋ ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vp ∘ * ⊗ s_n ∘ ℑ₂ vp ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ ℑ₁ vp ∘ * ⊗ c_n ∘ ℑ₂ vp ∘ * ⊗ den ∘ ℑ₃ vp
+↑ vm_l2 ∘ ℋ ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vm ∘ * ⊗ s_n ∘ ℑ₂ vm ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ ℑ₁ vm ∘ * ⊗ c_n ∘ ℑ₂ vm ∘ * ⊗ den ∘ ℑ₃ vm
+↑ vp2_l2 ∘ ℋ ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vp2 ∘ * ⊗ s_n ∘ ℑ₂ vp2 ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ ℑ₁ vp2 ∘ * ⊗ c_n ∘ ℑ₂ vp2 ∘ * ⊗ den ∘ ℑ₃ vp2
+↑ vm2_l2 ∘ ℋ ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vm2 ∘ * ⊗ s_n ∘ ℑ₂ vm2 ⊗ ∘ + ⊗ ∘ * ⊗ s_n ∘ ℑ₁ vm2 ∘ * ⊗ c_n ∘ ℑ₂ vm2 ∘ * ⊗ den ∘ ℑ₃ vm2
 ↑ omega12_l2 ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℑ₁ vp_l2 ∘ ℑ₁ vm2_l2 ∘ * ⊗ ∘ ℑ₂ vp_l2 ∘ ℑ₂ vm2_l2 ∘ * ⊗ ∘ ℑ₃ vp_l2 ∘ ℑ₃ vm2_l2 ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℑ₁ vm_l2 ∘ ℑ₁ vp2_l2 ∘ * ⊗ ∘ ℑ₂ vm_l2 ∘ ℑ₂ vp2_l2 ∘ * ⊗ ∘ ℑ₃ vm_l2 ∘ ℑ₃ vp2_l2
 ↑ su3_lambda2_preserves_norm ∘ = ⊗ ∘ + ⊗ ∘ ‖ vp_l2 ∘ ‖ vm_l2 ∘ * ⊗ ∘ ^ ⊗ den 2 ∘ + ⊗ ∘ ‖ vp ∘ ‖ vm
 ↑ su3_lambda2_preserves_symplectic ∘ = ⊗ omega12_l2 ∘ * ⊗ ∘ ^ ⊗ den 2 omega12
-↑ vp_l1 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vp ∘ * ⊗ s_n ∘ ℑ₂ vm ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₂ vp ∘ * ⊗ s_n ∘ ℑ₁ vm ∘ * ⊗ den ∘ ℑ₃ vp
-↑ vm_l1 ∘ quat ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vm ∘ * ⊗ s_n ∘ ℑ₂ vp ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ ℑ₂ vm ∘ * ⊗ s_n ∘ ℑ₁ vp ∘ * ⊗ den ∘ ℑ₃ vm
-↑ vp2_l1 ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vp2 ∘ * ⊗ s_n ∘ ℑ₂ vm2 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₂ vp2 ∘ * ⊗ s_n ∘ ℑ₁ vm2 ∘ * ⊗ den ∘ ℑ₃ vp2
-↑ vm2_l1 ∘ quat ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vm2 ∘ * ⊗ s_n ∘ ℑ₂ vp2 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ ℑ₂ vm2 ∘ * ⊗ s_n ∘ ℑ₁ vp2 ∘ * ⊗ den ∘ ℑ₃ vm2
+↑ vp_l1 ∘ ℋ ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vp ∘ * ⊗ s_n ∘ ℑ₂ vm ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₂ vp ∘ * ⊗ s_n ∘ ℑ₁ vm ∘ * ⊗ den ∘ ℑ₃ vp
+↑ vm_l1 ∘ ℋ ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vm ∘ * ⊗ s_n ∘ ℑ₂ vp ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ ℑ₂ vm ∘ * ⊗ s_n ∘ ℑ₁ vp ∘ * ⊗ den ∘ ℑ₃ vm
+↑ vp2_l1 ∘ ℋ ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vp2 ∘ * ⊗ s_n ∘ ℑ₂ vm2 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₂ vp2 ∘ * ⊗ s_n ∘ ℑ₁ vm2 ∘ * ⊗ den ∘ ℑ₃ vp2
+↑ vm2_l1 ∘ ℋ ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vm2 ∘ * ⊗ s_n ∘ ℑ₂ vp2 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ ℑ₂ vm2 ∘ * ⊗ s_n ∘ ℑ₁ vp2 ∘ * ⊗ den ∘ ℑ₃ vm2
 ↑ omega12_l1 ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℑ₁ vp_l1 ∘ ℑ₁ vm2_l1 ∘ * ⊗ ∘ ℑ₂ vp_l1 ∘ ℑ₂ vm2_l1 ∘ * ⊗ ∘ ℑ₃ vp_l1 ∘ ℑ₃ vm2_l1 ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℑ₁ vm_l1 ∘ ℑ₁ vp2_l1 ∘ * ⊗ ∘ ℑ₂ vm_l1 ∘ ℑ₂ vp2_l1 ∘ * ⊗ ∘ ℑ₃ vm_l1 ∘ ℑ₃ vp2_l1
-↑ l1_J_p ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vm ∘ * ⊗ s_n ∘ − ∘ ℑ₂ vp ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₂ vm ∘ * ⊗ s_n ∘ − ∘ ℑ₁ vp ∘ * ⊗ den ∘ ℑ₃ vm
-↑ l1_J_m ∘ quat ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ − ∘ ℑ₁ vp ∘ * ⊗ s_n ∘ ℑ₂ vm ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ − ∘ ℑ₂ vp ∘ * ⊗ s_n ∘ ℑ₁ vm ∘ * ⊗ den ∘ − ∘ ℑ₃ vp
+↑ l1_J_p ∘ ℋ ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₁ vm ∘ * ⊗ s_n ∘ − ∘ ℑ₂ vp ⊗ ∘ - ⊗ ∘ * ⊗ c_n ∘ ℑ₂ vm ∘ * ⊗ s_n ∘ − ∘ ℑ₁ vp ∘ * ⊗ den ∘ ℑ₃ vm
+↑ l1_J_m ∘ ℋ ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ − ∘ ℑ₁ vp ∘ * ⊗ s_n ∘ ℑ₂ vm ⊗ ∘ + ⊗ ∘ * ⊗ c_n ∘ − ∘ ℑ₂ vp ∘ * ⊗ s_n ∘ ℑ₁ vm ∘ * ⊗ den ∘ − ∘ ℑ₃ vp
 ↑ su3_lambda1_preserves_norm ∘ = ⊗ ∘ + ⊗ ∘ ‖ vp_l1 ∘ ‖ vm_l1 ∘ * ⊗ ∘ ^ ⊗ den 2 ∘ + ⊗ ∘ ‖ vp ∘ ‖ vm
 ↑ su3_lambda1_preserves_symplectic ∘ = ⊗ omega12_l1 ∘ * ⊗ ∘ ^ ⊗ den 2 omega12
 ↑ su3_lambda1_commutes_with_J_p ∘ = ⊗ vm_l1 l1_J_p
@@ -135,15 +135,15 @@
 ↑ vx ∘ ℑ₁ qv
 ↑ vy ∘ ℑ₂ qv
 ↑ vz ∘ ℑ₃ qv
-↑ w_t3_v ∘ quat ⊗ 0 ⊗ 0 ⊗ vx ∘ − vy
-↑ t3_w_v ∘ quat ⊗ 0 ⊗ vz ⊗ ∘ − vx 0
+↑ w_t3_v ∘ ℋ ⊗ 0 ⊗ 0 ⊗ vx ∘ − vy
+↑ t3_w_v ∘ ℋ ⊗ 0 ⊗ vz ⊗ ∘ − vx 0
 ↑ comm_w_t3 ∘ - ⊗ w_t3_v t3_w_v
-↑ single_copy_commutator_exact ∘ = ⊗ comm_w_t3 ∘ quat ⊗ 0 ⊗ ∘ − vz ⊗ ∘ * ⊗ 2 vx ∘ − vy
+↑ single_copy_commutator_exact ∘ = ⊗ comm_w_t3 ∘ ℋ ⊗ 0 ⊗ ∘ − vz ⊗ ∘ * ⊗ 2 vx ∘ − vy
 ↑ single_copy_commutator_norm_exact ∘ = ⊗ ∘ ‖ comm_w_t3 ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ vx 2 ∘ ^ ⊗ vy 2 ∘ ^ ⊗ vz 2
 ↑ vx_nz ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ qnz 2 1
 ↑ vy_nz ∘ ℑ₂ qnz
 ↑ vz_nz ∘ ℑ₃ qnz
-↑ comm_nz ∘ quat ⊗ 0 ⊗ ∘ − vz_nz ⊗ ∘ * ⊗ 2 vx_nz ∘ − vy_nz
+↑ comm_nz ∘ ℋ ⊗ 0 ⊗ ∘ − vz_nz ⊗ ∘ * ⊗ 2 vx_nz ∘ − vy_nz
 ↑ single_copy_commutator_strict_pos_sos ∘ ≥ ⊗ ∘ ‖ comm_nz 4
 ↑ single_copy_omega_t3_cannot_commute ⊥ ∘ ≥ ⊗ ∘ − ∘ ‖ comm_w_t3 0
 ↑ c0 ∘ ℑ₁ qvc
@@ -152,20 +152,20 @@
 ↑ g0 ∘ ℑ₁ qvg
 ↑ g1 ∘ ℑ₂ qvg
 ↑ g2 ∘ ℑ₃ qvg
-↑ tensor_separated_color_gen_commute_r0 ∘ = ⊗ ∘ - ⊗ ∘ quat ⊗ 0 ⊗ ∘ * ⊗ c0 g2 ⊗ ∘ * ⊗ c0 g0 ∘ * ⊗ c0 g1 ∘ quat ⊗ 0 ⊗ ∘ * ⊗ c0 g2 ⊗ ∘ * ⊗ c0 g0 ∘ * ⊗ c0 g1 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
-↑ tensor_separated_color_gen_commute_r1 ∘ = ⊗ ∘ - ⊗ ∘ quat ⊗ 0 ⊗ ∘ * ⊗ ∘ − c1 g2 ⊗ ∘ * ⊗ ∘ − c1 g0 ∘ * ⊗ ∘ − c1 g1 ∘ quat ⊗ 0 ⊗ ∘ − ∘ * ⊗ c1 g2 ⊗ ∘ − ∘ * ⊗ c1 g0 ∘ − ∘ * ⊗ c1 g1 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
-↑ tensor_separated_color_gen_commute_r2 ∘ = ⊗ ∘ - ⊗ ∘ quat ⊗ 0 ⊗ ∘ * ⊗ 0 g2 ⊗ ∘ * ⊗ 0 g0 ∘ * ⊗ 0 g1 ∘ quat ⊗ 0 ⊗ ∘ * ⊗ 0 ∘ + ⊗ g2 g0 ⊗ ∘ * ⊗ 0 g1 ∘ * ⊗ 0 c2 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
-↑ om_p ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_om ⊗ ∘ ℑ₂ q_om ∘ ℑ₃ q_om
-↑ u_L_conj ∘ quat ⊗ ∘ ℜ u_L ⊗ ∘ − ∘ ℑ₁ u_L ⊗ ∘ − ∘ ℑ₂ u_L ∘ − ∘ ℑ₃ u_L
-↑ q_conj ∘ quat ⊗ ∘ ℜ q ⊗ ∘ − ∘ ℑ₁ q ⊗ ∘ − ∘ ℑ₂ q ∘ − ∘ ℑ₃ q
+↑ tensor_separated_color_gen_commute_r0 ∘ = ⊗ ∘ - ⊗ ∘ ℋ ⊗ 0 ⊗ ∘ * ⊗ c0 g2 ⊗ ∘ * ⊗ c0 g0 ∘ * ⊗ c0 g1 ∘ ℋ ⊗ 0 ⊗ ∘ * ⊗ c0 g2 ⊗ ∘ * ⊗ c0 g0 ∘ * ⊗ c0 g1 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ tensor_separated_color_gen_commute_r1 ∘ = ⊗ ∘ - ⊗ ∘ ℋ ⊗ 0 ⊗ ∘ * ⊗ ∘ − c1 g2 ⊗ ∘ * ⊗ ∘ − c1 g0 ∘ * ⊗ ∘ − c1 g1 ∘ ℋ ⊗ 0 ⊗ ∘ − ∘ * ⊗ c1 g2 ⊗ ∘ − ∘ * ⊗ c1 g0 ∘ − ∘ * ⊗ c1 g1 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ tensor_separated_color_gen_commute_r2 ∘ = ⊗ ∘ - ⊗ ∘ ℋ ⊗ 0 ⊗ ∘ * ⊗ 0 g2 ⊗ ∘ * ⊗ 0 g0 ∘ * ⊗ 0 g1 ∘ ℋ ⊗ 0 ⊗ ∘ * ⊗ 0 ∘ + ⊗ g2 g0 ⊗ ∘ * ⊗ 0 g1 ∘ * ⊗ 0 c2 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ om_p ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_om ⊗ ∘ ℑ₂ q_om ∘ ℑ₃ q_om
+↑ u_L_conj ∘ ℋ ⊗ ∘ ℜ u_L ⊗ ∘ − ∘ ℑ₁ u_L ⊗ ∘ − ∘ ℑ₂ u_L ∘ − ∘ ℑ₃ u_L
+↑ q_conj ∘ ℋ ⊗ ∘ ℜ q ⊗ ∘ − ∘ ℑ₁ q ⊗ ∘ − ∘ ℑ₂ q ∘ − ∘ ℑ₃ q
 ↑ chiral_su2_left_transforms_omega ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ u_L om_p u_L_conj ∘ * ⊗ u_L q ∘ * ⊗ u_L ∘ * ⊗ om_p q
 ↑ diff_su2_L ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ u_L om_p u_L_conj om_p
 ↑ su2_left_does_not_commute_with_omega ⊥ ∘ ≥ ⊗ ∘ − ∘ ‖ diff_su2_L 0
 ↑ chiral_su2_right_decouples ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ om_p q u_R ∘ * ⊗ om_p ∘ * ⊗ q u_R
 ↑ lhs_evol ∘ * ⊗ om_p q
-↑ conj_evol ∘ quat ⊗ ∘ ℜ lhs_evol ⊗ ∘ − ∘ ℑ₁ lhs_evol ⊗ ∘ − ∘ ℑ₂ lhs_evol ∘ − ∘ ℑ₃ lhs_evol
+↑ conj_evol ∘ ℋ ⊗ ∘ ℜ lhs_evol ⊗ ∘ − ∘ ℑ₁ lhs_evol ⊗ ∘ − ∘ ℑ₂ lhs_evol ∘ − ∘ ℑ₃ lhs_evol
 ↑ rhs_c_flipped ∘ − ∘ * ⊗ q_conj om_p
-↑ conj_back ∘ quat ⊗ ∘ ℜ rhs_c_flipped ⊗ ∘ − ∘ ℑ₁ rhs_c_flipped ⊗ ∘ − ∘ ℑ₂ rhs_c_flipped ∘ − ∘ ℑ₃ rhs_c_flipped
+↑ conj_back ∘ ℋ ⊗ ∘ ℜ rhs_c_flipped ⊗ ∘ − ∘ ℑ₁ rhs_c_flipped ⊗ ∘ − ∘ ℑ₂ rhs_c_flipped ∘ − ∘ ℑ₃ rhs_c_flipped
 ↑ conj_flips_left_to_right_chiral ∘ = ⊗ conj_evol rhs_c_flipped
 ↑ cp_restores_left_evolution ∘ = ⊗ conj_back lhs_evol
 ↑ proton_electron_neutrality ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ / ⊗ 2 3 ∘ / ⊗ 2 3 ∘ / ⊗ ∘ − 1 3 ∘ − 1 0

@@ -47,8 +47,8 @@
 ↑ word_append ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ a b c ∘ * ⊗ a ∘ * ⊗ b c
 ↑ distribute_left ∘ = ⊗ ∘ * ⊗ ∘ + ⊗ a b c ∘ + ⊗ ∘ * ⊗ a c ∘ * ⊗ b c
 ↑ distribute_right ∘ = ⊗ ∘ * ⊗ a ∘ + ⊗ b c ∘ + ⊗ ∘ * ⊗ a b ∘ * ⊗ a c
-↑ additive_identity ∘ = ⊗ ∘ + ⊗ a ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0 a
-↑ multiplicative_identity ∘ = ⊗ ∘ * ⊗ a ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 a
+↑ additive_identity ∘ = ⊗ ∘ + ⊗ a ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0 a
+↑ multiplicative_identity ∘ = ⊗ ∘ * ⊗ a ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0 a
 ↑ swapping_hamilton_factors ⊥ ∘ = ⊗ ∘ * ⊗ a b ∘ * ⊗ b a
 ↑ CAP_Hamilton_Reduction ▸ ⊗ hq_norm ⊗ a ⊗ b ⊗ c ⊗ word_append ⊗ distribute_left ⊗ distribute_right ⊗ additive_identity ⊗ multiplicative_identity swapping_hamilton_factors
 ↑ ref_word_append ∘ word_append CAP_Hamilton_Reduction

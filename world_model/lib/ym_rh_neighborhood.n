@@ -74,7 +74,7 @@
 ↑ q_off ℋ
 ↑ p_q ∘ ‖ q
 ↑ a_p ∘ * ⊗ 2 ∘ ℜ q
-↑ im_q ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q ⊗ ∘ ℑ₂ q ∘ ℑ₃ q
+↑ im_q ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q ⊗ ∘ ℑ₂ q ∘ ℑ₃ q
 ↑ master_compass_eq_ramanujan ∘ = ⊗ ∘ * ⊗ 3 ∘ - ⊗ p_q ∘ compass_eig q ∘ - ⊗ ∘ * ⊗ 4 p_q ∘ ^ ⊗ a_p 2
 ↑ master_ramanujan_eq_4im_sq ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 p_q ∘ ^ ⊗ a_p 2 ∘ * ⊗ 4 ∘ ‖ im_q
 ↑ master_ramanujan_nonneg_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 4 p_q ∘ ^ ⊗ a_p 2 0
@@ -85,15 +85,15 @@
 ↑ ym_comm_sq_eq_lagrange ∘ = ⊗ ∘ ‖ comm_uw ∘ * ⊗ 4 ∘ - ⊗ ∘ * ⊗ ∘ ‖ u_gen ∘ ‖ w_gen ∘ ^ ⊗ dot_uw 2
 ↑ ym_comm_sq_eq_3_compass_gap ∘ = ⊗ ∘ ‖ comm_uw ∘ * ⊗ 3 ∘ - ⊗ ∘ ‖ prod_uw ∘ compass_eig prod_uw
 ↑ ym_comm_sq_nonneg_sos ∘ ≥ ⊗ ∘ ‖ comm_uw 0
-↑ P3 ∘ quat ⊗ 1 ⊗ 1 ⊗ 1 0
-↑ P5 ∘ quat ⊗ 2 ⊗ 1 ⊗ 0 0
-↑ P7 ∘ quat ⊗ 2 ⊗ 1 ⊗ 1 1
+↑ P3 ∘ ℋ ⊗ 1 ⊗ 1 ⊗ 1 0
+↑ P5 ∘ ℋ ⊗ 2 ⊗ 1 ⊗ 0 0
+↑ P7 ∘ ℋ ⊗ 2 ⊗ 1 ⊗ 1 1
 ↑ hurwitz_P3_disc_8 ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ‖ P3 ∘ ^ ⊗ ∘ * ⊗ 2 ∘ ℜ P3 2 8
 ↑ hurwitz_P5_disc_4 ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ‖ P5 ∘ ^ ⊗ ∘ * ⊗ 2 ∘ ℜ P5 2 4
 ↑ hurwitz_P7_disc_12 ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ‖ P7 ∘ ^ ⊗ ∘ * ⊗ 2 ∘ ℜ P7 2 12
 ↑ brandt_hecke_gap_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ p_q 1 2 ∘ * ⊗ 4 p_q ∘ ^ ⊗ ∘ - ⊗ p_q 1 2
 ↑ brandt_hecke_gap_nonneg_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ ∘ + ⊗ p_q 1 2 ∘ * ⊗ 4 p_q 0
-↑ u_im ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ u ⊗ ∘ ℑ₂ u ∘ ℑ₃ u
+↑ u_im ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ u ⊗ ∘ ℑ₂ u ∘ ℑ₃ u
 ↑ u2 ∘ * ⊗ u u
 ↑ u3 ∘ * ⊗ u2 u
 ↑ u4 ∘ * ⊗ u3 u
@@ -101,7 +101,7 @@
 ↑ li_2 ∘ - ⊗ 1 ∘ ℜ u2
 ↑ li_3 ∘ - ⊗ 1 ∘ ℜ u3
 ↑ li_4 ∘ - ⊗ 1 ∘ ℜ u4
-↑ li_mode1_eq_wilson_action ∘ = ⊗ li_1 ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ ∘ - ⊗ ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 u
+↑ li_mode1_eq_wilson_action ∘ = ⊗ li_1 ∘ * ⊗ ∘ / ⊗ 1 2 ∘ ‖ ∘ - ⊗ ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0 u
 ↑ li_mode2_eq_compass_gap ∘ = ⊗ li_2 ∘ * ⊗ ∘ / ⊗ 3 2 ∘ - ⊗ 1 ∘ compass_eig u
 ↑ li_mode2_eq_2im_sq ∘ = ⊗ li_2 ∘ * ⊗ 2 ∘ ‖ u_im
 ↑ li_mode3_factored_exact ∘ = ⊗ li_3 ∘ * ⊗ ∘ - ⊗ 1 ∘ ℜ u ∘ ^ ⊗ ∘ + ⊗ 1 ∘ * ⊗ 2 ∘ ℜ u 2
@@ -129,24 +129,24 @@
 ↑ where_2 ∘ = ⊗ ∘ ℑ₃ qo1 0
 ↑ where_3 ∘ = ⊗ ∘ ℑ₁ qo2 0
 ↑ where_4 ∘ = ⊗ ∘ ℑ₃ qo2 0
-↑ g00 ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
-↑ g01 ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0
-↑ g02 ∘ quat ⊗ 0 ⊗ 0 ⊗ 1 0
-↑ g03 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 1
-↑ g04 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
-↑ g05 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ ∘ − 1 2
-↑ g06 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ 1 2
-↑ g07 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ ∘ − 1 2
-↑ g08 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
-↑ g09 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ ∘ − 1 2
-↑ g10 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ 1 2
-↑ g11 ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ ∘ − 1 2
+↑ g00 ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ g01 ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 0 0
+↑ g02 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 1 0
+↑ g03 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 1
+↑ g04 ∘ ℋ ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
+↑ g05 ∘ ℋ ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ ∘ − 1 2
+↑ g06 ∘ ℋ ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ 1 2
+↑ g07 ∘ ℋ ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ ∘ − 1 2
+↑ g08 ∘ ℋ ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
+↑ g09 ∘ ℋ ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ ∘ − 1 2
+↑ g10 ∘ ℋ ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ 1 2
+↑ g11 ∘ ℋ ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ⊗ ∘ / ⊗ ∘ − 1 2 ∘ / ⊗ ∘ − 1 2
 ↑ a4_sum ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g00 q2 ∘ ∗ g00 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g01 q2 ∘ ∗ g01 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g02 q2 ∘ ∗ g02 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g03 q2 ∘ ∗ g03 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g04 q2 ∘ ∗ g04 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g05 q2 ∘ ∗ g05 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g06 q2 ∘ ∗ g06 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g07 q2 ∘ ∗ g07 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g08 q2 ∘ ∗ g08 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g09 q2 ∘ ∗ g09 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g10 q2 ∘ ∗ g10 ∘ compass_eig ∘ * ⊗ q1 ∘ * ⊗ ∘ * ⊗ g11 q2 ∘ ∗ g11
 ↑ a4_multiplicative_compass_product ∘ = ⊗ a4_sum ∘ * ⊗ ∘ * ⊗ 12 ∘ compass_eig q1 ∘ compass_eig q2
-↑ z1 ∘ quat ⊗ ∘ ℜ q1 ⊗ ∘ ℑ₁ q1 ⊗ 0 0
-↑ z2 ∘ quat ⊗ ∘ ℜ q2 ⊗ ∘ ℑ₁ q2 ⊗ 0 0
-↑ z3 ∘ quat ⊗ ∘ ℜ q3 ⊗ ∘ ℑ₁ q3 ⊗ 0 0
-↑ u1_commutator_vanishes ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ z1 z2 ∘ * ⊗ z2 z1 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ z1 ∘ ℋ ⊗ ∘ ℜ q1 ⊗ ∘ ℑ₁ q1 ⊗ 0 0
+↑ z2 ∘ ℋ ⊗ ∘ ℜ q2 ⊗ ∘ ℑ₁ q2 ⊗ 0 0
+↑ z3 ∘ ℋ ⊗ ∘ ℜ q3 ⊗ ∘ ℑ₁ q3 ⊗ 0 0
+↑ u1_commutator_vanishes ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ z1 z2 ∘ * ⊗ z2 z1 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ u1_chiral_triple_vanishes ∘ = ⊗ ∘ - ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ z1 z2 z3 ∘ ℜ ∘ * ⊗ ∘ * ⊗ z2 z1 z3 0
 ↑ hq_chiral_triple_nonzero ∘ = ⊗ ∘ - ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ g01 g02 g03 ∘ ℜ ∘ * ⊗ ∘ * ⊗ g02 g01 g03 ∘ − 2
 ↑ u1_defect ∘ - ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ + ⊗ ∘ compass_eig ∘ * ⊗ z1 z2 ∘ compass_eig ∘ * ⊗ z1 ∘ ∗ z2 ∘ * ⊗ ∘ compass_eig z1 ∘ compass_eig z2
@@ -159,7 +159,7 @@
 ↑ orthogonal_nonabelian_gap_law ∘ = ⊗ g_o12 ∘ - ⊗ ∘ + ⊗ g_o1 g_o2 ∘ * ⊗ ∘ * ⊗ ∘ / ⊗ 3 4 g_o1 g_o2
 ↑ a_h ∘ + ⊗ 1 ∘ ‖ qc
 ↑ d_h ∘ + ⊗ 3 ∘ ‖ qc
-↑ qh_im ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_hyp ⊗ ∘ ℑ₂ q_hyp ∘ ℑ₃ q_hyp
+↑ qh_im ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_hyp ⊗ ∘ ℑ₂ q_hyp ∘ ℑ₃ q_hyp
 ↑ hyp_lhs ∘ - ⊗ ∘ ^ ⊗ ∘ * ⊗ a_h ∘ ‖ q_hyp 2 ∘ ^ ⊗ ∘ * ⊗ d_h ∘ compass_eig q_hyp 2
 ↑ hyp_f1 ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ 4 d_h ∘ ‖ qh_im ∘ * ⊗ 6 ∘ ‖ q_hyp
 ↑ hyp_f2 ∘ + ⊗ ∘ * ⊗ ∘ * ⊗ 2 ∘ ‖ qc ∘ ‖ q_hyp ∘ * ⊗ ∘ * ⊗ 4 d_h ∘ ^ ⊗ ∘ ℜ q_hyp 2
@@ -169,7 +169,7 @@
 ↑ chu_hyperbolic_18am_not_globally_nonpos ⊥ ∘ ≥ ⊗ ∘ − hyp_lhs 0
 ↑ single_step_ym_gap_not_uniform ⊥ ∘ ≥ ⊗ ∘ - ⊗ 1 ∘ compass_eig u_s3 ∘ / ⊗ 1 100
 ↑ r_trap ∘ / ⊗ 101 100
-↑ u_trap ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0
+↑ u_trap ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 0 0
 ↑ li1_trap ∘ - ⊗ ∘ * ⊗ 2 r_trap ∘ * ⊗ ∘ + ⊗ ∘ ^ ⊗ r_trap 2 1 ∘ ℜ u_trap
 ↑ disc_tr ∘ - ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ r_trap 2 ∘ ^ ⊗ ∘ + ⊗ ∘ ^ ⊗ r_trap 2 1 2
 ↑ finite_mode_li1_trap_exact ∘ = ⊗ li1_trap ∘ / ⊗ 202 100

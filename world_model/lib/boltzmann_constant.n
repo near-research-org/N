@@ -110,9 +110,9 @@
 ↑ p2_mix_num ∘ + ⊗ ∘ * ⊗ ∘ ^ ⊗ a 2 p1 ∘ * ⊗ ∘ ^ ⊗ b 2 p2
 ↑ doubly_stochastic_purity_drop_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ^ ⊗ S_ab 2 ∘ + ⊗ ∘ ^ ⊗ p1 2 ∘ ^ ⊗ p2 2 ∘ + ⊗ ∘ ^ ⊗ p1_mix_num 2 ∘ ^ ⊗ p2_mix_num 2 ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ a 2 ∘ ^ ⊗ b 2 ∘ ^ ⊗ ∘ - ⊗ p1 p2 2
 ↑ doubly_stochastic_purity_drop_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ^ ⊗ S_ab 2 ∘ + ⊗ ∘ ^ ⊗ p1 2 ∘ ^ ⊗ p2 2 ∘ + ⊗ ∘ ^ ⊗ p1_mix_num 2 ∘ ^ ⊗ p2_mix_num 2 0
-↑ om ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_om ⊗ ∘ ℑ₂ q_om ∘ ℑ₃ q_om
+↑ om ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_om ⊗ ∘ ℑ₂ q_om ∘ ℑ₃ q_om
 ↑ gamma ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_g 2 1
-↑ q_nz ∘ quat ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q 2 1 ⊗ ∘ ℑ₁ q ⊗ ∘ ℑ₂ q ∘ ℑ₃ q
+↑ q_nz ∘ ℋ ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q 2 1 ⊗ ∘ ℑ₁ q ⊗ ∘ ℑ₂ q ∘ ℑ₃ q
 ↑ dq_d ∘ + ⊗ ∘ * ⊗ ∘ − gamma q_nz ∘ * ⊗ om q_nz
 ↑ micro_unitary_zero_entropy_rate ∘ = ⊗ ∘ lyapunov_dV ⊗ q ∘ * ⊗ om q 0
 ↑ macro_dissipative_arrow_exact ∘ = ⊗ ∘ − ∘ lyapunov_dV ⊗ q_nz dq_d ∘ * ⊗ ∘ * ⊗ 2 gamma ∘ ‖ q_nz
@@ -136,7 +136,7 @@
 ↑ r_num ∘ - ⊗ a_s b_s
 ↑ spin_det4_interior_exact ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ S_pm 2 ∘ ^ ⊗ r_num 2 ∘ * ⊗ ∘ * ⊗ 4 a_s b_s
 ↑ spin_det4_interior_pos_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ S_pm 2 ∘ ^ ⊗ r_num 2 4
-↑ B_pure ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_B ⊗ ∘ ℑ₂ q_B ∘ ℑ₃ q_B
+↑ B_pure ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_B ⊗ ∘ ℑ₂ q_B ∘ ℑ₃ q_B
 ↑ om_w ∘ ℜ q_w
 ↑ Omega_mod ∘ * ⊗ om_w u_ax
 ↑ comm_OB ∘ - ⊗ ∘ * ⊗ Omega_mod B_pure ∘ * ⊗ B_pure Omega_mod

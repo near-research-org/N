@@ -76,7 +76,7 @@
 ↑ c2_hq_norm_1plus3_split_exact ∘ = ⊗ ∘ ‖ q_ps ∘ + ⊗ ∘ ^ ⊗ ps_w 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ps_x 2 ∘ ^ ⊗ ps_y 2 ∘ ^ ⊗ ps_z 2
 ↑ yb_v ∘ ℜ q_ps
 ↑ ytau_v ∘ ℑ₁ q_ps
-↑ q_bt ∘ quat ⊗ ytau_v ⊗ yb_v ⊗ yb_v yb_v
+↑ q_bt ∘ ℋ ⊗ ytau_v ⊗ yb_v ⊗ yb_v yb_v
 ↑ c2_btau_hq_norm_exact ∘ = ⊗ ∘ ‖ q_bt ∘ + ⊗ ∘ ^ ⊗ ytau_v 2 ∘ * ⊗ 3 ∘ ^ ⊗ yb_v 2
 ↑ c2_btau_equipartition_split ∘ = ⊗ ∘ - ⊗ ∘ ‖ q_bt ∘ * ⊗ 2 ∘ ^ ⊗ ytau_v 2 ∘ - ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ yb_v 2 ∘ ^ ⊗ ytau_v 2
 ↑ c2_btau_3color_sum_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ yb_v 2 ∘ ^ ⊗ yb_v 2 ∘ ^ ⊗ yb_v 2 ∘ * ⊗ 3 ∘ ^ ⊗ yb_v 2

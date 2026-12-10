@@ -63,18 +63,18 @@
 ↑ h ⊗ ℋ ∘ = ⊗ ∘ ‖ h 1
 ↑ where_1 ∘ = ⊗ ∘ * ⊗ z i ∘ * ⊗ i z
 ↑ where_2 ∘ = ⊗ ∘ * ⊗ h i ∘ * ⊗ i h
-↑ one_q ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ one_q ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ s3 ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ 3 ∘ ℜ p1 ∘ ℜ p2 ∘ ℜ ∘ * ⊗ p1 p2
-↑ omega ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ − ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
+↑ omega ∘ ℋ ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ − ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
 ↑ q_g ∘ * ⊗ ∘ * ⊗ g omega ∘ ∗ g
 ↑ s3_g ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ 3 ∘ ℜ q_g ∘ ℜ q_g ∘ ℜ ∘ * ⊗ q_g q_g
 ↑ twisted_s3_global_perfect_sq_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 2 s3 3 ∘ ‖ ∘ - ⊗ ∘ + ⊗ p1 ∘ ∗ p2 one_q
 ↑ twisted_s3_global_residual_sos ∘ ≥ ⊗ ∘ ‖ ∘ - ⊗ ∘ + ⊗ p1 ∘ ∗ p2 one_q 0
 ↑ hurwitz_omega_cubed_minus_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ omega omega omega ∘ − one_q
-↑ hurwitz_2t_a4_axis_cycle ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ ∗ omega i omega ∘ quat ⊗ 0 ⊗ 0 ⊗ ∘ − 1 0
+↑ hurwitz_2t_a4_axis_cycle ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ ∗ omega i omega ∘ ℋ ⊗ 0 ⊗ 0 ⊗ ∘ − 1 0
 ↑ su2_vortex_s2_goldstone_valley_exact ∘ = ⊗ s3_g ∘ / ⊗ 3 2
 ↑ su2_vortex_s2_valley_norm_exact ∘ = ⊗ ∘ ‖ ∘ - ⊗ ∘ + ⊗ q_g ∘ ∗ q_g one_q 0
-↑ su2_vortex_s2_valley_nontrivial ⊥ ∘ = ⊗ ∘ - ⊗ q_g omega ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ su2_vortex_s2_valley_nontrivial ⊥ ∘ = ⊗ ∘ - ⊗ q_g omega ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ u1_vortex_zero_goldstone_modes ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ h z ∘ ∗ h z
 ↑ YM_Vortex_Z2_Hurwitz_HQ ▸ ⊗ toe_env ⊗ ftn_24cell ⊗ p1 ⊗ p2 ⊗ g ⊗ z ⊗ h ⊗ where_1 ⊗ where_2 ⊗ one_q ⊗ s3 ⊗ omega ⊗ q_g ⊗ s3_g ⊗ twisted_s3_global_perfect_sq_exact ⊗ twisted_s3_global_residual_sos ⊗ hurwitz_omega_cubed_minus_one ⊗ hurwitz_2t_a4_axis_cycle ⊗ su2_vortex_s2_goldstone_valley_exact ⊗ su2_vortex_s2_valley_norm_exact ⊗ su2_vortex_s2_valley_nontrivial u1_vortex_zero_goldstone_modes
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
@@ -117,7 +117,7 @@
 ↑ where_9 ∘ = ⊗ ∘ ℜ q0 ∘ ℑ₁ q0
 ↑ where_10 ∘ = ⊗ ∘ ℑ₂ q0 0
 ↑ where_11 ∘ = ⊗ ∘ ℑ₃ q0 0
-↑ one_q ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ one_q ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ c ∘ ℜ q0
 ↑ q12 ∘ * ⊗ p1 p2
 ↑ s4 ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ - ⊗ 4 ∘ ℜ p1 ∘ ℜ p2 ∘ ℜ p3 ∘ ℜ ∘ * ⊗ q12 p3
@@ -133,7 +133,7 @@
 ↑ where_13 ∘ = ⊗ ∘ ℜ q0 ∘ ℑ₁ q0
 ↑ where_14 ∘ = ⊗ ∘ ℑ₂ q0 0
 ↑ where_15 ∘ = ⊗ ∘ ℑ₃ q0 0
-↑ one_q ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ one_q ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ c ∘ ℜ q0
 ↑ q0_2 ∘ * ⊗ q0 q0
 ↑ q_g ∘ * ⊗ ∘ * ⊗ g q0 ∘ ∗ g
@@ -142,7 +142,7 @@
 ↑ n4_conj_square_hom ∘ = ⊗ ∘ * ⊗ q_g q_g qg_2
 ↑ n4_s2_valley_action_exact ∘ = ⊗ ∘ + ⊗ ∘ - ⊗ 4 ∘ * ⊗ 3 ∘ ℜ q_g ∘ ℜ ∘ * ⊗ qg_2 q_g ∘ - ⊗ 4 ∘ * ⊗ 4 c
 ↑ n4_action_beats_n3_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 64 ∘ ^ ⊗ c 2 25 7
-↑ n4_s2_valley_nontrivial ⊥ ∘ = ⊗ ∘ - ⊗ q_g q0 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ n4_s2_valley_nontrivial ⊥ ∘ = ⊗ ∘ - ⊗ q_g q0 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ YM_Vortex_N4_Valley_HQ ▸ ⊗ toe_env ⊗ ftn_24cell ⊗ q0 ⊗ g ⊗ where_12 ⊗ where_13 ⊗ where_14 ⊗ where_15 ⊗ one_q ⊗ c ⊗ q0_2 ⊗ q_g ⊗ qg_2 ⊗ n4_saddle_fourth_minus1 ⊗ n4_conj_square_hom ⊗ n4_s2_valley_action_exact ⊗ n4_action_beats_n3_exact n4_s2_valley_nontrivial
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ ftn_bochner ∘ k4_bochner_gap_exact_four FTN_Bochner_2Cell_Lichnerowicz
@@ -242,12 +242,12 @@
 ↑ h2 ℋ
 ↑ d1 ℋ
 ↑ d2 ℋ
-↑ omega ∘ quat ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ − ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
+↑ omega ∘ ℋ ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ − ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
 ↑ sl ∘ ^ ⊗ ∘ ℜ q_oct 2
 ↑ ax ∘ ^ ⊗ ∘ ℑ₁ q_oct 2
 ↑ ay ∘ ^ ⊗ ∘ ℑ₂ q_oct 2
 ↑ az ∘ ^ ⊗ ∘ ℑ₃ q_oct 2
-↑ d ∘ quat ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ sl ax ay az ⊗ ax ⊗ ay az
+↑ d ∘ ℋ ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ sl ax ay az ⊗ ax ⊗ ay az
 ↑ w ∘ ℜ d
 ↑ nsq ∘ ‖ d
 ↑ vor_gap ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ sl 2 ∘ * ⊗ ∘ * ⊗ 2 sl ∘ + ⊗ ∘ + ⊗ ax ay az ∘ * ⊗ 2 ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ax ay ∘ * ⊗ ay az ∘ * ⊗ az ax
@@ -256,8 +256,8 @@
 ↑ voronoi_beats_core_two_thirds ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 9 ∘ ^ ⊗ w 2 ∘ * ⊗ 4 nsq ∘ + ⊗ ∘ * ⊗ ∘ / ⊗ 9 2 ∘ - ⊗ ∘ * ⊗ 2 ∘ ^ ⊗ w 2 nsq ∘ * ⊗ ∘ / ⊗ 1 2 nsq
 ↑ voronoi_strictly_inside_two_thirds_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ 9 ∘ ^ ⊗ w 2 ∘ * ⊗ 4 nsq 0
 ↑ voronoi_24cell_breaks_zassenhaus_quarter ⊥ ∘ ≥ ⊗ ∘ - ⊗ nsq ∘ * ⊗ 4 ∘ ‖ ∘ im d 0
-↑ hurwitz_omega_preserves_voronoi_coords ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ omega q_sym ∘ ∗ omega ∘ quat ⊗ ∘ ℜ q_sym ⊗ ∘ − ∘ ℑ₂ q_sym ⊗ ∘ − ∘ ℑ₃ q_sym ∘ ℑ₁ q_sym
-↑ hurwitz_i_preserves_voronoi_coords ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ i q_sym ∘ ∗ i ∘ quat ⊗ ∘ ℜ q_sym ⊗ ∘ ℑ₁ q_sym ⊗ ∘ − ∘ ℑ₂ q_sym ∘ − ∘ ℑ₃ q_sym
+↑ hurwitz_omega_preserves_voronoi_coords ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ omega q_sym ∘ ∗ omega ∘ ℋ ⊗ ∘ ℜ q_sym ⊗ ∘ − ∘ ℑ₂ q_sym ⊗ ∘ − ∘ ℑ₃ q_sym ∘ ℑ₁ q_sym
+↑ hurwitz_i_preserves_voronoi_coords ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ i q_sym ∘ ∗ i ∘ ℋ ⊗ ∘ ℜ q_sym ⊗ ∘ ℑ₁ q_sym ⊗ ∘ − ∘ ℑ₂ q_sym ∘ − ∘ ℑ₃ q_sym
 ↑ link_split_plaquette_factorization ∘ = ⊗ ∘ * ⊗ ∘ ‖ h2 ∘ * ⊗ ∘ * ⊗ h1 d1 ∘ * ⊗ h2 d2 ∘ * ⊗ ∘ * ⊗ h1 h2 ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ ∘ ∗ h2 d1 h2 d2
 ↑ YM_Voronoi_24Cell_Core_HQ ▸ ⊗ toe_env ⊗ ftn_24cell ⊗ q_oct ⊗ q_sym ⊗ h1 ⊗ h2 ⊗ d1 ⊗ d2 ⊗ omega ⊗ sl ⊗ ax ⊗ ay ⊗ az ⊗ d ⊗ w ⊗ nsq ⊗ vor_gap ⊗ voronoi_v1_exact_sos_identity ⊗ voronoi_v1_half_norm_floor_sos ⊗ voronoi_beats_core_two_thirds ⊗ voronoi_strictly_inside_two_thirds_sos ⊗ voronoi_24cell_breaks_zassenhaus_quarter ⊗ hurwitz_omega_preserves_voronoi_coords ⊗ hurwitz_i_preserves_voronoi_coords link_split_plaquette_factorization
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
@@ -271,7 +271,7 @@
 ↑ where_28 ∘ = ⊗ ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ 4 ∘ ^ ⊗ ∘ ℜ q5 2 ∘ * ⊗ 2 ∘ ℜ q5 1 0
 ↑ where_29 ∘ = ⊗ ∘ ℑ₂ q5 0
 ↑ where_30 ∘ = ⊗ ∘ ℑ₃ q5 0
-↑ one_q ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ one_q ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ voronoi_vertex_saturates_floor ∘ = ⊗ ∘ ^ ⊗ ∘ ℜ v_star 2 ∘ / ⊗ 1 2
 ↑ voronoi_vertex_exceeds_zassenhaus ∘ = ⊗ ∘ - ⊗ ∘ ‖ ∘ im v_star ∘ / ⊗ 1 4 ∘ / ⊗ 1 4
 ↑ four_voronoi_vertices_hit_antipode ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ v_star v_star ∘ * ⊗ v_star v_star ∘ − one_q
@@ -350,7 +350,7 @@
 ↑ w_b1 ∘ * ⊗ ∘ * ⊗ ∘ ∗ e ∘ ∗ m ∘ * ⊗ b0 cb
 ↑ m_coupled ∘ + ⊗ ∘ + ⊗ a0 ∘ ∗ b0 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ ca a0 ∘ * ⊗ ∘ ∗ cb ∘ ∗ b0 m
 ↑ coarse_bottom_rect_cancels_e ∘ = ⊗ ∘ * ⊗ w_a0 w_b0 ∘ * ⊗ ∘ ‖ e ∘ * ⊗ a0 b0
-↑ coarse_top_interior_cancels_em ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ m e ∘ * ⊗ ∘ ∗ e ∘ ∗ m ∘ * ⊗ ∘ * ⊗ ∘ ‖ e ∘ ‖ m ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ coarse_top_interior_cancels_em ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ m e ∘ * ⊗ ∘ ∗ e ∘ ∗ m ∘ * ⊗ ∘ * ⊗ ∘ ‖ e ∘ ‖ m ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ coupled_6link_staple_identity_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ℜ w_a0 ∘ ℜ w_b0 ∘ ℜ w_a1 ∘ ℜ w_b1 ∘ ℜ ∘ * ⊗ e m_coupled
 ↑ YM_Obstruction_2Cube_Staple_HQ ▸ ⊗ toe_env ⊗ ftn_24cell ⊗ a0 ⊗ b0 ⊗ ca ⊗ cb ⊗ e ⊗ m ⊗ w_a0 ⊗ w_b0 ⊗ w_a1 ⊗ w_b1 ⊗ m_coupled ⊗ coarse_bottom_rect_cancels_e ⊗ coarse_top_interior_cancels_em coupled_6link_staple_identity_exact
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
@@ -359,17 +359,17 @@
 ↑ ca ℋ
 ↑ cb ℋ
 ↑ m ℋ
-↑ one_q ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ one_q ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ stack_a_gf ∘ + ⊗ one_q ∘ * ⊗ ca m
 ↑ stack_b_gf ∘ + ⊗ one_q ∘ * ⊗ ∘ ∗ cb m
 ↑ m_anti ∘ + ⊗ ∘ + ⊗ a0 ∘ − a0 ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ ca a0 ∘ * ⊗ ∘ ∗ cb ∘ − a0 m
 ↑ m_flat_ext ∘ * ⊗ ∘ + ⊗ ∘ * ⊗ ca a0 ∘ * ⊗ ca ∘ − a0 m
-↑ overlapping_stacks_polar_alignment_tears ⊥ ∘ = ⊗ ∘ im ∘ * ⊗ stack_a_gf ∘ ∗ stack_b_gf ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ overlapping_stacks_polar_alignment_tears ⊥ ∘ = ⊗ ∘ im ∘ * ⊗ stack_a_gf ∘ ∗ stack_b_gf ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ antipode_coupled_norm_drops_m_exact ∘ = ⊗ m_anti ∘ * ⊗ ∘ * ⊗ ∘ - ⊗ ca ∘ ∗ cb a0 m
 ↑ antipode_coupled_norm_is_2sw_cacb_exact ∘ = ⊗ ∘ ‖ ∘ - ⊗ ca ∘ ∗ cb ∘ - ⊗ ∘ + ⊗ ∘ ‖ ca ∘ ‖ cb ∘ * ⊗ 2 ∘ ℜ ∘ * ⊗ ca cb
 ↑ flat_exterior_hits_zero_despite_nonabelian_m ∘ = ⊗ ∘ ‖ m_flat_ext 0
 ↑ exterior_curvature_lifts_coupled_seam_sos ∘ ≥ ⊗ ∘ ‖ ∘ - ⊗ ca ∘ ∗ cb 0
-↑ exterior_curvature_generically_nonzero ⊥ ∘ = ⊗ ∘ - ⊗ ca ∘ ∗ cb ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ exterior_curvature_generically_nonzero ⊥ ∘ = ⊗ ∘ - ⊗ ca ∘ ∗ cb ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ YM_Obstruction_2Cube_Antipode_HQ ▸ ⊗ toe_env ⊗ ftn_8d ⊗ a0 ⊗ ca ⊗ cb ⊗ m ⊗ one_q ⊗ stack_a_gf ⊗ stack_b_gf ⊗ m_anti ⊗ m_flat_ext ⊗ overlapping_stacks_polar_alignment_tears ⊗ antipode_coupled_norm_drops_m_exact ⊗ antipode_coupled_norm_is_2sw_cacb_exact ⊗ flat_exterior_hits_zero_despite_nonabelian_m ⊗ exterior_curvature_lifts_coupled_seam_sos exterior_curvature_generically_nonzero
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ ftn_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine

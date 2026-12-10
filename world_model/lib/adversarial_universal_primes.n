@@ -89,7 +89,7 @@
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ ftn_bochner ∘ k4_bochner_gap_exact_four FTN_Bochner_2Cell_Lichnerowicz
 ↑ u ⊗ ℋ ∘ = ⊗ ∘ ‖ u 1
-↑ u_flat ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ u_flat ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ flat_point_zero_wilson ∘ = ⊗ ∘ - ⊗ 1 ∘ ℜ u_flat 0
 ↑ flat_point_zero_compass ∘ = ⊗ ∘ - ⊗ 1 ∘ compass_eig u_flat 0
 ↑ gibbs_nonabelian_compass_exact ∘ = ⊗ ∘ - ⊗ 1 ∘ compass_eig u ∘ * ⊗ ∘ / ⊗ 4 3 ∘ ‖ ∘ im u

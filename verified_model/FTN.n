@@ -80,11 +80,11 @@
 ↑ b R
 ↑ real_commutes ∘ = ⊗ ∘ * ⊗ a b ∘ * ⊗ b a
 ↑ complex_commutes ∘ = ⊗ ∘ * ⊗ z1 z2 ∘ * ⊗ z2 z1
-↑ z0 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ z0 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ pinch_2d_chiral_dead ∘ = ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ z1 z2 z3 ∘ ℜ ∘ * ⊗ ∘ * ⊗ z2 z1 z3
-↑ pinch_16d_norm_explode ∘ = ⊗ ∘ sed_norm_diff ⊗ ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 1 ⊗ z0 ⊗ ∘ quat ⊗ 0 ⊗ 0 ⊗ 1 0 ⊗ z0 ⊗ z0 ⊗ ∘ quat ⊗ 0 ⊗ 0 ⊗ 1 0 ⊗ z0 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 ∘ − 1 ∘ − 4
-↑ ocL ∘ oct_assoc_l ⊗ ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0 ⊗ z0 ⊗ ∘ quat ⊗ 0 ⊗ 0 ⊗ 1 0 ⊗ z0 ⊗ z0 r8
-↑ ocR ∘ oct_assoc_r ⊗ ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0 ⊗ z0 ⊗ ∘ quat ⊗ 0 ⊗ 0 ⊗ 1 0 ⊗ z0 ⊗ z0 r8
+↑ pinch_16d_norm_explode ∘ = ⊗ ∘ sed_norm_diff ⊗ ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 1 ⊗ z0 ⊗ ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 1 0 ⊗ z0 ⊗ z0 ⊗ ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 1 0 ⊗ z0 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 ∘ − 1 ∘ − 4
+↑ ocL ∘ oct_assoc_l ⊗ ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 0 0 ⊗ z0 ⊗ ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 1 0 ⊗ z0 ⊗ z0 r8
+↑ ocR ∘ oct_assoc_r ⊗ ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 0 0 ⊗ z0 ⊗ ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 1 0 ⊗ z0 ⊗ z0 r8
 ↑ pinch_8d_assoc_explode ∘ = ⊗ ∘ + ⊗ ∘ ‖ ocL ∘ ‖ ocR ∘ * ⊗ 4 ∘ ‖ r8
 ↑ pinch_8d_assoc_nonzero ⊥ ∘ = ⊗ ocR 0
 ↑ dq ∘ + ⊗ ∘ * ⊗ ∘ − gamma q ∘ * ⊗ omega q
@@ -401,7 +401,7 @@
 ↑ x ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ a ∘ ℑ₁ b ∘ * ⊗ ∘ ℑ₁ a ∘ ℜ b ∘ - ⊗ ∘ * ⊗ ∘ ℑ₂ a ∘ ℑ₃ b ∘ * ⊗ ∘ ℑ₃ a ∘ ℑ₂ b
 ↑ y ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ℜ a ∘ ℑ₂ b ∘ * ⊗ ∘ ℑ₁ a ∘ ℑ₃ b ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ a ∘ ℜ b ∘ * ⊗ ∘ ℑ₃ a ∘ ℑ₁ b
 ↑ z ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ a ∘ ℑ₃ b ∘ * ⊗ ∘ ℑ₁ a ∘ ℑ₂ b ∘ - ⊗ ∘ * ⊗ ∘ ℑ₃ a ∘ ℜ b ∘ * ⊗ ∘ ℑ₂ a ∘ ℑ₁ b
-↑ coordinate_product ∘ = ⊗ ∘ quat ⊗ w ⊗ x ⊗ y z ∘ * ⊗ a b
+↑ coordinate_product ∘ = ⊗ ∘ ℋ ⊗ w ⊗ x ⊗ y z ∘ * ⊗ a b
 ↑ coordinate_norm ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ a 2 ∘ ^ ⊗ ∘ ℑ₁ a 2 ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₂ a 2 ∘ ^ ⊗ ∘ ℑ₃ a 2 ∘ ‖ a
 ↑ FTN_Verifier_Hamilton_Model ▸ ⊗ reference_product ⊗ a ⊗ b ⊗ w ⊗ x ⊗ y ⊗ z ⊗ coordinate_product coordinate_norm
 ↑ CDBasis ⊗ ∘ ⊗ n ℕ ⊤ ∘ n ∘ nat_ind ⊗ BoolIsTrue_fn_1 ⊗ n ⊗ 𝔹 ∘ _ ∘ A ∘ ⊕ ⊗ A A

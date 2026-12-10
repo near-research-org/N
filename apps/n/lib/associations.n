@@ -4,12 +4,12 @@
 ↑ n_hex ⊗ ∘ ℤ String ∘ digit ∘ n_slice ⊗ hex_0123456789abcdef ⊗ digit ∘ n_offset ⊗ digit 1
 ↑ n_digit_fn_2 ∘ _ ℤ
 ↑ n_digit ⊗ ∘ String ∘ ℤ ℤ ∘ s ∘ at ∘ ⊗ b ∘ n_octet ⊗ s at ∘ bool_ind ⊗ n_digit_fn_2 ⊗ ∘ < ⊗ b 97 ⊗ ∘ n_offset ⊗ b ∘ − 48 ∘ n_offset ⊗ b ∘ − 87
-↑ n_pair_at ⊗ ∘ String ∘ ℤ ∘ State ∘ memory n_runtime ∘ data ∘ index ∘ ⊗ pos ∘ i64_shl ⊗ index 1 ∘ bool_ind ⊗ ∘ _ ∘ State ∘ memory n_runtime ⊗ ∘ < ⊗ ∘ n_offset ⊗ pos 1 ∘ length data ⊗ ∘ serialize_bank ⊗ 2 ⊗ ∘ n_nibble ∘ n_digit ⊗ data pos ⊗ ∘ n_nibble ∘ n_digit ⊗ data ∘ n_offset ⊗ pos 1 ⊤ ∘ initial ∘ memory n_runtime
+↑ n_pair_at ⊗ ∘ String ∘ ℤ ∘ State ∘ memory n_runtime ∘ data ∘ index ∘ ⊗ pos ∘ ≪ ⊗ index 1 ∘ bool_ind ⊗ ∘ _ ∘ State ∘ memory n_runtime ⊗ ∘ < ⊗ ∘ n_offset ⊗ pos 1 ∘ length data ⊗ ∘ serialize_bank ⊗ 2 ⊗ ∘ n_nibble ∘ n_digit ⊗ data pos ⊗ ∘ n_nibble ∘ n_digit ⊗ data ∘ n_offset ⊗ pos 1 ⊤ ∘ initial ∘ memory n_runtime
 ↑ n_pack_pair ⊗ ∘ ∘ State ∘ memory n_runtime String ∘ bank ∘ ++ ⊗ ∘ n_hex ∘ n_unsigned ∘ ∘ cell n_runtime ⊗ bank ∘ ι₁ ⊤ ∘ n_hex ∘ n_unsigned ∘ ∘ cell n_runtime ⊗ bank ∘ ι₂ ∘ ι₁ ⊤
 ↑ n_write_payload_fn_4 ∘ _ ∘ ι₂ s
 ↑ n_write_payload ⊗ ∘ String ∘ String String ∘ old ∘ value ∘ ⊗ bytes ∘ str_to_utf8 value ∘ ⊗ result ∘ iter_fuel ⊗ ⊗ ℤ String ⊗ ∘ bytes_len_i64 bytes ⊗ ⊗ 0 ⊤ ∘ s ∘ sum_ind ⊗ ∘ _ ∘ ⊕ ⊗ ⊗ ℤ String ⊗ ℤ String ⊗ ∘ bytes_get_checked ⊗ bytes ∘ π₁ s ⊗ ∘ b ∘ ι₁ ⊗ ∘ n_offset ⊗ ∘ π₁ s 1 ∘ ++ ⊗ ∘ π₂ s ∘ n_pack_pair ∘ n_feed ⊗ ∘ n_pair_at ⊗ old ∘ π₁ s b n_write_payload_fn_4 ∘ π₂ result
 ↑ n_hamilton_read ⊗ ∘ SignHQ SignHQ ∘ ⊗ cpu ∘ bool_ind ⊗ ∘ _ Supplier ⊗ ∘ = ⊗ ∘ ∘ cluster_hint macos_impl ✓ str_P ⊗ p_cluster e_cluster ∘ n_read_sign ∘ ∘ multiply m4_impl cpu
-↑ n_read_payload ⊗ ∘ String ∘ Result ⊗ String ⊤ ∘ data ∘ ⊗ result ∘ iter_fuel ⊗ ⊗ ℤ Bytes ⊗ ∘ i64_shr ⊗ ∘ length data 1 ⊗ ⊗ 0 bytes_empty ∘ s ∘ sum_ind ⊗ ∘ _ ∘ ⊕ ⊗ ⊗ ℤ Bytes ⊗ ℤ Bytes ⊗ ∘ byte_from_i64_checked ∘ n_read_byte ⊗ n_hamilton_read ∘ n_pair_at ⊗ data ∘ π₁ s ⊗ ∘ b ∘ ι₁ ⊗ ∘ n_offset ⊗ ∘ π₁ s 1 ∘ ++ ⊗ ∘ π₂ s ∘ bytes_singleton b n_write_payload_fn_4 ∘ str_from_utf8_checked ∘ π₂ result
+↑ n_read_payload ⊗ ∘ String ∘ Result ⊗ String ⊤ ∘ data ∘ ⊗ result ∘ iter_fuel ⊗ ⊗ ℤ Bytes ⊗ ∘ ≫ ⊗ ∘ length data 1 ⊗ ⊗ 0 bytes_empty ∘ s ∘ sum_ind ⊗ ∘ _ ∘ ⊕ ⊗ ⊗ ℤ Bytes ⊗ ℤ Bytes ⊗ ∘ byte_from_i64_checked ∘ n_read_byte ⊗ n_hamilton_read ∘ n_pair_at ⊗ data ∘ π₁ s ⊗ ∘ b ∘ ι₁ ⊗ ∘ n_offset ⊗ ∘ π₁ s 1 ∘ ++ ⊗ ∘ π₂ s ∘ bytes_singleton b n_write_payload_fn_4 ∘ str_from_utf8_checked ∘ π₂ result
 ↑ FactBank ⊗ ⊗ keys ∘ Vector String ⊗ ⊗ payloads ∘ ↦ String ⊗ ⊗ used ℤ ⊗ ⊗ capacity ℤ ⊗ generation ℕ
 ↑ n_empty_bank ⊗ FactBank ∘ FactBank ⊗ ⊗ keys ∘ ∅ String ⊗ ⊗ payloads ∘ ∅ String ⊗ ⊗ used 0 ⊗ ⊗ capacity 2 ⊗ generation 0
 ↑ n_fact_lookup ⊗ ∘ FactBank ∘ String ∘ Result ⊗ String ⊤ ∘ bank ∘ subject ∘ sum_ind ⊗ ∘ _ ∘ Result ⊗ String ⊤ ⊗ ∘ dict_get_checked ⊗ String ⊗ ∘ payloads bank ∘ n_key subject ⊗ n_read_payload ∘ _ ∘ ι₂ ⊤

@@ -91,9 +91,9 @@
 ↑ ftn_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
 ↑ q_u ℋ
 ↑ q_triad ∘ + ⊗ ∘ + ⊗ i j k
-↑ one_q ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
-↑ zero_q ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
-↑ omega3 ∘ quat ⊗ ∘ − ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
+↑ one_q ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ zero_q ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ omega3 ∘ ℋ ⊗ ∘ − ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ⊗ ∘ / ⊗ 1 2 ∘ / ⊗ 1 2
 ↑ hurwitz_q3_prime_norm_3 ∘ = ⊗ ∘ ‖ q_triad 3
 ↑ z3_omega_unit_norm ∘ = ⊗ ∘ ‖ omega3 1
 ↑ z3_omega_cubed_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ omega3 omega3 omega3 one_q

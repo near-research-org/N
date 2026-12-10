@@ -36,13 +36,13 @@
 ↑ hurwitz_imag_i_norm_one ∘ = ⊗ ∘ ‖ i 1
 ↑ hurwitz_imag_j_norm_one ∘ = ⊗ ∘ ‖ j 1
 ↑ hurwitz_imag_k_norm_one ∘ = ⊗ ∘ ‖ k 1
-↑ v_pure ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_v ⊗ ∘ ℑ₂ q_v ∘ ℑ₃ q_v
-↑ hurwitz_wh_cube_neg_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ w_h w_h w_h ∘ quat ⊗ ∘ − 1 ⊗ 0 ⊗ 0 0
-↑ hurwitz_wh_sixth_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ w_h w_h w_h w_h w_h w_h ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
-↑ hurwitz_i_sq_neg_one ∘ = ⊗ ∘ * ⊗ i i ∘ quat ⊗ ∘ − 1 ⊗ 0 ⊗ 0 0
-↑ hurwitz_i_fourth_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ i i i i ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ v_pure ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_v ⊗ ∘ ℑ₂ q_v ∘ ℑ₃ q_v
+↑ hurwitz_wh_cube_neg_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ w_h w_h w_h ∘ ℋ ⊗ ∘ − 1 ⊗ 0 ⊗ 0 0
+↑ hurwitz_wh_sixth_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ w_h w_h w_h w_h w_h w_h ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ hurwitz_i_sq_neg_one ∘ = ⊗ ∘ * ⊗ i i ∘ ℋ ⊗ ∘ − 1 ⊗ 0 ⊗ 0 0
+↑ hurwitz_i_fourth_one ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ i i i i ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0
 ↑ hurwitz_spin_half_double_cover ∘ = ⊗ ∘ spin_act ⊗ ∘ − q v_pure ∘ spin_act ⊗ q v_pure
-↑ hurwitz_wh_cube_adjoint_trivial ∘ = ⊗ ∘ spin_act ⊗ ∘ * ⊗ ∘ * ⊗ w_h w_h w_h v_pure ∘ spin_act ⊗ ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 v_pure
+↑ hurwitz_wh_cube_adjoint_trivial ∘ = ⊗ ∘ spin_act ⊗ ∘ * ⊗ ∘ * ⊗ w_h w_h w_h v_pure ∘ spin_act ⊗ ∘ ℋ ⊗ 1 ⊗ 0 ⊗ 0 0 v_pure
 ↑ hurwitz_commutator_ij_four ∘ = ⊗ ∘ ‖ ∘ - ⊗ ∘ * ⊗ i j ∘ * ⊗ j i 4
 ↑ hurwitz_commutator_floor ∘ = ⊗ ∘ ‖ ∘ - ⊗ ∘ * ⊗ i w_h ∘ * ⊗ w_h i 2
 ↑ hurwitz_commutator_wh_wh2_two ∘ = ⊗ ∘ ‖ ∘ - ⊗ ∘ * ⊗ w_h w_h2 ∘ * ⊗ w_h2 w_h 2
@@ -52,7 +52,7 @@
 ↑ su2_spin_half_algebra ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ Ji Jj ∘ * ⊗ Jj Ji Jk
 ↑ su2_spin_half_jk_cycle ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ Jj Jk ∘ * ⊗ Jk Jj Ji
 ↑ su2_spin_half_ki_cycle ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ Jk Ji ∘ * ⊗ Ji Jk Jj
-↑ su2_spin_half_casimir ∘ = ⊗ ∘ − ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ Ji Ji ∘ * ⊗ Jj Jj ∘ * ⊗ Jk Jk ∘ quat ⊗ ∘ / ⊗ 3 4 ⊗ 0 ⊗ 0 0
+↑ su2_spin_half_casimir ∘ = ⊗ ∘ − ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ Ji Ji ∘ * ⊗ Jj Jj ∘ * ⊗ Jk Jk ∘ ℋ ⊗ ∘ / ⊗ 3 4 ⊗ 0 ⊗ 0 0
 ↑ lam ∘ ℜ q_lam
 ↑ E_val ∘ ℜ q_E
 ↑ om_val ∘ ℜ q_om
@@ -60,8 +60,8 @@
 ↑ om_boost ∘ * ⊗ lam om_val
 ↑ hbar_chu_boost_invariant ∘ = ⊗ ∘ * ⊗ E_boost om_val ∘ * ⊗ E_val om_boost
 ↑ heisenberg_cauchy_schwarz_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ‖ q_a ∘ ‖ q_b ∘ ^ ⊗ ∘ dot4 ⊗ q_a q_b 2 0
-↑ x_pure ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_a ⊗ ∘ ℑ₂ q_a ∘ ℑ₃ q_a
-↑ p_pure ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_b ⊗ ∘ ℑ₂ q_b ∘ ℑ₃ q_b
+↑ x_pure ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_a ⊗ ∘ ℑ₂ q_a ∘ ℑ₃ q_a
+↑ p_pure ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_b ⊗ ∘ ℑ₂ q_b ∘ ℑ₃ q_b
 ↑ robertson_commutator_exact ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ‖ x_pure ∘ ‖ p_pure ∘ * ⊗ ∘ / ⊗ 1 4 ∘ ‖ ∘ - ⊗ ∘ * ⊗ x_pure p_pure ∘ * ⊗ p_pure x_pure ∘ ^ ⊗ ∘ dot3 ⊗ x_pure p_pure 2
 ↑ robertson_commutator_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ‖ x_pure ∘ ‖ p_pure ∘ * ⊗ ∘ / ⊗ 1 4 ∘ ‖ ∘ - ⊗ ∘ * ⊗ x_pure p_pure ∘ * ⊗ p_pure x_pure 0
 ↑ a00 ∘ ℜ q_A
@@ -92,9 +92,9 @@
 ↑ finite_dim_cannot_satisfy_xp_commutator ⊥ ∘ ≥ ⊗ ∘ − ∘ ^ ⊗ ∘ - ⊗ 2 tr_comm 2 0
 ↑ finite_dim_complex_cannot_satisfy_ihbar ⊥ ∘ ≥ ⊗ ∘ − ∘ ^ ⊗ ∘ - ⊗ 2 tr_comm_c_im 2 0
 ↑ hq_commutator_cannot_have_scalar_hbar ⊥ ∘ ≥ ⊗ ∘ − ∘ ^ ⊗ ∘ - ⊗ 1 ∘ ℜ ∘ - ⊗ ∘ * ⊗ q_A q_B ∘ * ⊗ q_B q_A 2 0
-↑ c_a ∘ quat ⊗ ∘ ℜ q_A ⊗ ∘ ℑ₁ q_A ⊗ 0 0
-↑ c_b ∘ quat ⊗ ∘ ℜ q_B ⊗ ∘ ℑ₁ q_B ⊗ 0 0
-↑ commutative_slice_kills_commutator ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ c_a c_b ∘ * ⊗ c_b c_a ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ c_a ∘ ℋ ⊗ ∘ ℜ q_A ⊗ ∘ ℑ₁ q_A ⊗ 0 0
+↑ c_b ∘ ℋ ⊗ ∘ ℜ q_B ⊗ ∘ ℑ₁ q_B ⊗ 0 0
+↑ commutative_slice_kills_commutator ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ c_a c_b ∘ * ⊗ c_b c_a ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ complex_slice_breaks_nonzero_commutator ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ ∘ - ⊗ ∘ * ⊗ c_a c_b ∘ * ⊗ c_b c_a 1 0
 ↑ x_op ∘ + ⊗ q_a q_b
 ↑ p_op ∘ - ⊗ q_b q_a
@@ -109,7 +109,7 @@
 ↑ hilbert_hotel_ladder_commutator_one ∘ = ⊗ ∘ - ⊗ a_adag adag_a 1
 ↑ hilbert_hotel_xp_reduces_to_two_comm ∘ = ⊗ ∘ - ⊗ xp_diag px_diag ∘ * ⊗ 2 ∘ - ⊗ a_adag adag_a
 ↑ hilbert_hotel_xp_commutator_two ∘ = ⊗ ∘ - ⊗ xp_diag px_diag 2
-↑ hilbert_hotel_xp_ihbar_two ∘ = ⊗ ∘ quat ⊗ 0 ⊗ ∘ - ⊗ xp_diag px_diag ⊗ 0 0 ∘ * ⊗ 2 i
+↑ hilbert_hotel_xp_ihbar_two ∘ = ⊗ ∘ ℋ ⊗ 0 ⊗ ∘ - ⊗ xp_diag px_diag ⊗ 0 0 ∘ * ⊗ 2 i
 ↑ hilbert_hotel_fock_n_nonneg_sos ∘ ≥ ⊗ n_fock 0
 ↑ hilbert_hotel_a_adag_ge_one_sos ∘ ≥ ⊗ ∘ - ⊗ a_adag 1 0
 ↑ Planck_Hurwitz_HQ ▸ ⊗ hq_compass ⊗ hq_s4 ⊗ hq_laver ⊗ hq_hopf ⊗ hq_sink ⊗ hq_24cell ⊗ q ⊗ q_v ⊗ q_a ⊗ q_b ⊗ q_n ⊗ q_lam ⊗ q_E ⊗ q_om ⊗ q_A ⊗ q_B ⊗ q_Ai ⊗ q_Bi ⊗ w_h ⊗ w_h2 ⊗ hurwitz_half_unit_norm_one ⊗ hurwitz_half_unit2_norm_one ⊗ hurwitz_imag_i_norm_one ⊗ hurwitz_imag_j_norm_one ⊗ hurwitz_imag_k_norm_one ⊗ v_pure ⊗ hurwitz_wh_cube_neg_one ⊗ hurwitz_wh_sixth_one ⊗ hurwitz_i_sq_neg_one ⊗ hurwitz_i_fourth_one ⊗ hurwitz_spin_half_double_cover ⊗ hurwitz_wh_cube_adjoint_trivial ⊗ hurwitz_commutator_ij_four ⊗ hurwitz_commutator_floor ⊗ hurwitz_commutator_wh_wh2_two ⊗ Ji ⊗ Jj ⊗ Jk ⊗ su2_spin_half_algebra ⊗ su2_spin_half_jk_cycle ⊗ su2_spin_half_ki_cycle ⊗ su2_spin_half_casimir ⊗ lam ⊗ E_val ⊗ om_val ⊗ E_boost ⊗ om_boost ⊗ hbar_chu_boost_invariant ⊗ heisenberg_cauchy_schwarz_sos ⊗ x_pure ⊗ p_pure ⊗ robertson_commutator_exact ⊗ robertson_commutator_sos ⊗ a00 ⊗ a01 ⊗ a10 ⊗ a11 ⊗ b00 ⊗ b01 ⊗ b10 ⊗ b11 ⊗ tr_AB ⊗ tr_BA ⊗ tr_comm ⊗ ai00 ⊗ ai01 ⊗ ai10 ⊗ ai11 ⊗ bi00 ⊗ bi01 ⊗ bi10 ⊗ bi11 ⊗ tr_comm_c_re ⊗ tr_comm_c_im ⊗ wintner_wielandt_trace_zero ⊗ wintner_wielandt_complex_re_zero ⊗ wintner_wielandt_complex_im_zero ⊗ wintner_wielandt_hq_scalar_comm_zero ⊗ finite_dim_cannot_satisfy_xp_commutator ⊗ finite_dim_complex_cannot_satisfy_ihbar ⊗ hq_commutator_cannot_have_scalar_hbar ⊗ c_a ⊗ c_b ⊗ commutative_slice_kills_commutator ⊗ complex_slice_breaks_nonzero_commutator ⊗ x_op ⊗ p_op ⊗ ladder_xp_commutator_noncomm_hq ⊗ n_fock ⊗ a_adag ⊗ adag_a ⊗ a_sq ⊗ adag_sq ⊗ xp_diag ⊗ px_diag ⊗ hilbert_hotel_ladder_commutator_one ⊗ hilbert_hotel_xp_reduces_to_two_comm ⊗ hilbert_hotel_xp_commutator_two ⊗ hilbert_hotel_xp_ihbar_two ⊗ hilbert_hotel_fock_n_nonneg_sos hilbert_hotel_a_adag_ge_one_sos

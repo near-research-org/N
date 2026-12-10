@@ -11,7 +11,7 @@
 ↑ n_profitable_fn_3 ∘ _ 𝔹
 ↑ n_profitable_fn_7 ∘ _ ✗
 ↑ n_profitable ⊗ ∘ String ∘ ℤ ∘ ℤ 𝔹 ∘ s ∘ 𝟙 ∘ hits ∘ ⊗ literal n_profitable_literal_1 ∘ ⊗ ref ∘ length ∘ n_reference 𝟙 ∘ sum_ind ⊗ n_profitable_fn_3 ⊗ ∘ n_times ⊗ hits literal ⊗ ∘ old ∘ sum_ind ⊗ n_profitable_fn_3 ⊗ ∘ n_times ⊗ hits ref ⊗ ∘ residual ∘ sum_ind ⊗ n_profitable_fn_3 ⊗ ∘ i64_add_checked ⊗ ∘ n_offset ⊗ literal ref residual ⊗ ∘ total ∘ < ⊗ total old n_profitable_fn_7 n_profitable_fn_7 n_profitable_fn_7
-↑ n_bucket ⊗ ∘ String String ∘ s ∘ ⊗ pair ∘ iter_fuel ⊗ ⊗ ℤ ℤ ⊗ ∘ length s ⊗ ⊗ 0 0 ∘ p ∘ ι₁ ⊗ ∘ n_offset ⊗ ∘ π₁ p 1 ∘ i64_and ⊗ ∘ i64_xor ⊗ ∘ n_offset ⊗ ∘ i64_shl ⊗ ∘ π₂ p 5 ∘ π₂ p ∘ n_octet ⊗ s ∘ π₁ p 127 ∘ int_to_str_k ∘ π₂ pair
+↑ n_bucket ⊗ ∘ String String ∘ s ∘ ⊗ pair ∘ iter_fuel ⊗ ⊗ ℤ ℤ ⊗ ∘ length s ⊗ ⊗ 0 0 ∘ p ∘ ι₁ ⊗ ∘ n_offset ⊗ ∘ π₁ p 1 ∘ & ⊗ ∘ ⊻ ⊗ ∘ n_offset ⊗ ∘ ≪ ⊗ ∘ π₂ p 5 ∘ π₂ p ∘ n_octet ⊗ s ∘ π₁ p 127 ∘ int_to_str_k ∘ π₂ pair
 ↑ n_phrase_entry_fn_2 ∘ _ PhraseEntry
 ↑ n_phrase_entry ⊗ ∘ Lexicon ∘ String PhraseEntry ∘ model ∘ s ∘ ⊗ fresh ∘ PhraseEntry ⊗ ⊗ phrase s ⊗ ⊗ hits 0 ⊗ 𝟙 ∘ − 1 ∘ sum_ind ⊗ n_phrase_entry_fn_2 ⊗ ∘ dict_get_checked ⊗ ℤ ⊗ ∘ named model s ⊗ ∘ 𝟙 ∘ PhraseEntry ⊗ ⊗ phrase s ⊗ ⊗ hits 0 ⊗ 𝟙 𝟙 ∘ _ ∘ sum_ind ⊗ n_phrase_entry_fn_2 ⊗ ∘ dict_get_checked ⊗ PhraseEntry ⊗ ∘ observed model ∘ n_bucket s ⊗ ∘ e ∘ bool_ind ⊗ n_phrase_entry_fn_2 ⊗ ∘ = ⊗ ∘ phrase e s ⊗ e fresh ∘ _ fresh
 ↑ n_follow_fn_1 ∘ _ String

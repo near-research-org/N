@@ -92,7 +92,7 @@
 ↑ rs_in ∘ + ⊗ r_in d
 ↑ interior_lapse_neg_exact ∘ = ⊗ ∘ - ⊗ r_in rs_in ∘ − d
 ↑ interior_horizon_flips_polarity ⊥ ∘ ≥ ⊗ ∘ - ⊗ r_in rs_in 0
-↑ q2_conj ∘ quat ⊗ ∘ ℜ q2 ⊗ ∘ − ∘ ℑ₁ q2 ⊗ ∘ − ∘ ℑ₂ q2 ∘ − ∘ ℑ₃ q2
+↑ q2_conj ∘ ℋ ⊗ ∘ ℜ q2 ⊗ ∘ − ∘ ℑ₁ q2 ⊗ ∘ − ∘ ℑ₂ q2 ∘ − ∘ ℑ₃ q2
 ↑ q_rel ∘ * ⊗ q1 q2_conj
 ↑ cos_th ∘ ℜ q_rel
 ↑ sin_th_sq ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℑ₁ q_rel 2 ∘ ^ ⊗ ∘ ℑ₂ q_rel 2 ∘ ^ ⊗ ∘ ℑ₃ q_rel 2

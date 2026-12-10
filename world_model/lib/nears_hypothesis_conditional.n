@@ -178,26 +178,26 @@
 ↑ vy ∘ ℑ₂ q_v
 ↑ vz ∘ ℑ₃ q_v
 ↑ s_v ∘ + ⊗ ∘ + ⊗ vx vy vz
-↑ mv ∘ quat ⊗ 0 ⊗ s_v ⊗ s_v s_v
-↑ m2v ∘ quat ⊗ 0 ⊗ ∘ * ⊗ 3 s_v ⊗ ∘ * ⊗ 3 s_v ∘ * ⊗ 3 s_v
-↑ e_sym ∘ quat ⊗ 0 ⊗ 1 ⊗ 1 1
-↑ e_p1 ∘ quat ⊗ 0 ⊗ 1 ⊗ ∘ − 1 0
-↑ e_p2 ∘ quat ⊗ 0 ⊗ 1 ⊗ 1 ∘ − 2
-↑ m_esym ∘ quat ⊗ 0 ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 1 ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 1 ∘ + ⊗ ∘ + ⊗ 1 1 1
-↑ m_ep1 ∘ quat ⊗ 0 ⊗ ∘ + ⊗ ∘ + ⊗ 1 ∘ − 1 0 ⊗ ∘ + ⊗ ∘ + ⊗ 1 ∘ − 1 0 ∘ + ⊗ ∘ + ⊗ 1 ∘ − 1 0
-↑ m_ep2 ∘ quat ⊗ 0 ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 ∘ − 2 ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 ∘ − 2 ∘ + ⊗ ∘ + ⊗ 1 1 ∘ − 2
+↑ mv ∘ ℋ ⊗ 0 ⊗ s_v ⊗ s_v s_v
+↑ m2v ∘ ℋ ⊗ 0 ⊗ ∘ * ⊗ 3 s_v ⊗ ∘ * ⊗ 3 s_v ∘ * ⊗ 3 s_v
+↑ e_sym ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 1 1
+↑ e_p1 ∘ ℋ ⊗ 0 ⊗ 1 ⊗ ∘ − 1 0
+↑ e_p2 ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 1 ∘ − 2
+↑ m_esym ∘ ℋ ⊗ 0 ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 1 ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 1 ∘ + ⊗ ∘ + ⊗ 1 1 1
+↑ m_ep1 ∘ ℋ ⊗ 0 ⊗ ∘ + ⊗ ∘ + ⊗ 1 ∘ − 1 0 ⊗ ∘ + ⊗ ∘ + ⊗ 1 ∘ − 1 0 ∘ + ⊗ ∘ + ⊗ 1 ∘ − 1 0
+↑ m_ep2 ∘ ℋ ⊗ 0 ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 ∘ − 2 ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 ∘ − 2 ∘ + ⊗ ∘ + ⊗ 1 1 ∘ − 2
 ↑ dem_trace_three_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ 1 1 1 3
 ↑ dem_m_sq_eq_3m_exact ∘ = ⊗ m2v ∘ * ⊗ 3 mv
 ↑ dem_singlet_eig3_exact ∘ = ⊗ m_esym ∘ * ⊗ 3 e_sym
-↑ dem_kernel_p1_zero_exact ∘ = ⊗ m_ep1 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
-↑ dem_kernel_p2_zero_exact ∘ = ⊗ m_ep2 ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ dem_kernel_p1_zero_exact ∘ = ⊗ m_ep1 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ dem_kernel_p2_zero_exact ∘ = ⊗ m_ep2 ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ dem_basis_orth_sym_p1 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 1 1 ∘ * ⊗ 1 ∘ − 1 ∘ * ⊗ 1 0 0
 ↑ dem_basis_orth_sym_p2 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 1 1 ∘ * ⊗ 1 1 ∘ * ⊗ 1 ∘ − 2 0
 ↑ dem_basis_orth_p1_p2 ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 1 1 ∘ * ⊗ ∘ − 1 1 ∘ * ⊗ 0 ∘ − 2 0
 ↑ dem_minor_12_zero ∘ = ⊗ ∘ - ⊗ ∘ * ⊗ 1 1 ∘ * ⊗ 1 1 0
 ↑ dem_det_zero_exact ∘ = ⊗ ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ 1 ∘ - ⊗ ∘ * ⊗ 1 1 ∘ * ⊗ 1 1 ∘ * ⊗ 1 ∘ - ⊗ ∘ * ⊗ 1 1 ∘ * ⊗ 1 1 ∘ * ⊗ 1 ∘ - ⊗ ∘ * ⊗ 1 1 ∘ * ⊗ 1 1 0
-↑ E_pure ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_E ⊗ ∘ ℑ₂ q_E ∘ ℑ₃ q_E
-↑ B_pure ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_B ⊗ ∘ ℑ₂ q_B ∘ ℑ₃ q_B
+↑ E_pure ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_E ⊗ ∘ ℑ₂ q_E ∘ ℑ₃ q_E
+↑ B_pure ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_B ⊗ ∘ ℑ₂ q_B ∘ ℑ₃ q_B
 ↑ strong_cp_parity_odd_exact ∘ = ⊗ ∘ + ⊗ ∘ ℜ ∘ * ⊗ ∘ − E_pure B_pure ∘ ℜ ∘ * ⊗ E_pure B_pure 0
 ↑ strong_cp_parity_double_exact ∘ = ⊗ ∘ - ⊗ ∘ ℜ ∘ * ⊗ E_pure B_pure ∘ ℜ ∘ * ⊗ ∘ − E_pure B_pure ∘ * ⊗ 2 ∘ ℜ ∘ * ⊗ E_pure B_pure
 ↑ ha ∘ ℜ q_d
@@ -384,7 +384,7 @@
 ↑ csd3_uu_eq_2 ∘ = ⊗ uu_c 2
 ↑ csd3_ww_eq_11 ∘ = ⊗ ww_c 11
 ↑ csd3_uw_eq_4 ∘ = ⊗ uw_c 4
-↑ csd3_cross_vec_exact ∘ = ⊗ ∘ quat ⊗ 0 ⊗ cx_c ⊗ cy_c cz_c ∘ quat ⊗ 0 ⊗ ∘ − 2 ⊗ 1 ∘ − 1
+↑ csd3_cross_vec_exact ∘ = ⊗ ∘ ℋ ⊗ 0 ⊗ cx_c ⊗ cy_c cz_c ∘ ℋ ⊗ 0 ⊗ ∘ − 2 ⊗ 1 ∘ − 1
 ↑ csd3_cross_norm_sq_6 ∘ = ⊗ c_sq 6
 ↑ csd3_tm1_ue1_sq_2_3 ∘ = ⊗ ∘ * ⊗ ∘ ^ ⊗ cx_c 2 3 ∘ * ⊗ 2 c_sq
 ↑ csd3_null_u_dot_zero ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ 0 cx_c ∘ * ⊗ 1 cy_c ∘ * ⊗ 1 cz_c 0

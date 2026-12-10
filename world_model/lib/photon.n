@@ -26,17 +26,17 @@
 ↑ q_cfl ℋ
 ↑ q_bad ℋ
 ↑ where_1 ∘ ≥ ⊗ ∘ - ⊗ 4 ∘ ^ ⊗ ∘ ℜ q_cfl 2 0
-↑ k ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_k ⊗ ∘ ℑ₂ q_k ∘ ℑ₃ q_k
-↑ qp ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_p ⊗ ∘ ℑ₂ q_p ∘ ℑ₃ q_p
-↑ qm ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_m ⊗ ∘ ℑ₂ q_m ∘ ℑ₃ q_m
-↑ v ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_v ⊗ ∘ ℑ₂ q_v ∘ ℑ₃ q_v
+↑ k ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_k ⊗ ∘ ℑ₂ q_k ∘ ℑ₃ q_k
+↑ qp ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_p ⊗ ∘ ℑ₂ q_p ∘ ℑ₃ q_p
+↑ qm ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_m ⊗ ∘ ℑ₂ q_m ∘ ℑ₃ q_m
+↑ v ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_v ⊗ ∘ ℑ₂ q_v ∘ ℑ₃ q_v
 ↑ cross_k_qp ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k qp ∘ * ⊗ qp k
 ↑ cross_k_qm ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k qm ∘ * ⊗ qm k
-↑ cross_k_qp_3d ∘ quat ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ℑ₂ k ∘ ℑ₃ qp ∘ * ⊗ ∘ ℑ₃ k ∘ ℑ₂ qp ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ℑ₃ k ∘ ℑ₁ qp ∘ * ⊗ ∘ ℑ₁ k ∘ ℑ₃ qp ∘ - ⊗ ∘ * ⊗ ∘ ℑ₁ k ∘ ℑ₂ qp ∘ * ⊗ ∘ ℑ₂ k ∘ ℑ₁ qp
+↑ cross_k_qp_3d ∘ ℋ ⊗ 0 ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ℑ₂ k ∘ ℑ₃ qp ∘ * ⊗ ∘ ℑ₃ k ∘ ℑ₂ qp ⊗ ∘ - ⊗ ∘ * ⊗ ∘ ℑ₃ k ∘ ℑ₁ qp ∘ * ⊗ ∘ ℑ₁ k ∘ ℑ₃ qp ∘ - ⊗ ∘ * ⊗ ∘ ℑ₁ k ∘ ℑ₂ qp ∘ * ⊗ ∘ ℑ₂ k ∘ ℑ₁ qp
 ↑ pure_prod_re_neg_dot3 ∘ = ⊗ ∘ ℜ ∘ * ⊗ k qp ∘ − ∘ dot3 ⊗ k qp
 ↑ pure_comm_eq_cross3 ∘ = ⊗ cross_k_qp cross_k_qp_3d
-↑ pure_prod_exact_split ∘ = ⊗ ∘ * ⊗ k qp ∘ + ⊗ ∘ quat ⊗ ∘ − ∘ dot3 ⊗ k qp ⊗ 0 ⊗ 0 0 cross_k_qp
-↑ pure_square_neg_norm_sq ∘ = ⊗ ∘ * ⊗ k k ∘ quat ⊗ ∘ − ∘ ‖ k ⊗ 0 ⊗ 0 0
+↑ pure_prod_exact_split ∘ = ⊗ ∘ * ⊗ k qp ∘ + ⊗ ∘ ℋ ⊗ ∘ − ∘ dot3 ⊗ k qp ⊗ 0 ⊗ 0 0 cross_k_qp
+↑ pure_square_neg_norm_sq ∘ = ⊗ ∘ * ⊗ k k ∘ ℋ ⊗ ∘ − ∘ ‖ k ⊗ 0 ⊗ 0 0
 ↑ pure_square_re_nonpos_sos ∘ ≥ ⊗ ∘ − ∘ ℜ ∘ * ⊗ k k 0
 ↑ pure_iterated_assoc ∘ = ⊗ ∘ * ⊗ k ∘ * ⊗ k qp ∘ * ⊗ ∘ − ∘ ‖ k qp
 ↑ double_cross_bac_cab ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k cross_k_qp ∘ * ⊗ cross_k_qp k ∘ - ⊗ ∘ * ⊗ ∘ dot3 ⊗ k qp k ∘ * ⊗ ∘ ‖ k qp
@@ -54,7 +54,7 @@
 ↑ dqm_sym ∘ − ∘ * ⊗ k qp
 ↑ sym_coupling_norm_rate_exact ∘ = ⊗ ∘ + ⊗ ∘ lyapunov_dV ⊗ qp dqp_sym ∘ lyapunov_dV ⊗ qm dqm_sym ∘ * ⊗ 4 ∘ dot3 ⊗ qp cross_k_qm
 ↑ sym_fourier_iterated_euclidean ∘ = ⊗ ∘ * ⊗ k ∘ * ⊗ k qp ∘ * ⊗ ∘ − ∘ ‖ k qp
-↑ k_nz ∘ quat ⊗ 0 ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_k 2 1 ⊗ ∘ ℑ₂ q_k ∘ ℑ₃ q_k
+↑ k_nz ∘ ℋ ⊗ 0 ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_k 2 1 ⊗ ∘ ℑ₂ q_k ∘ ℑ₃ q_k
 ↑ k_nz_norm_ge_one_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ k_nz 1 0
 ↑ sym_coupling_breaks_lyapunov_nonpos ⊥ ∘ ≥ ⊗ ∘ − ∘ + ⊗ ∘ lyapunov_dV ⊗ qp dqp_sym ∘ lyapunov_dV ⊗ qm dqm_sym 0
 ↑ sym_coupling_breaks_lyapunov_nonneg ⊥ ∘ ≥ ⊗ ∘ + ⊗ ∘ lyapunov_dV ⊗ qp dqp_sym ∘ lyapunov_dV ⊗ qm dqm_sym 0
@@ -79,17 +79,17 @@
 ↑ c_pos ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_s 2 1
 ↑ q_long ∘ * ⊗ c_pos k_nz
 ↑ cross_k_long ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k_nz q_long ∘ * ⊗ q_long k_nz
-↑ longitudinal_curl_killed ∘ = ⊗ cross_k_long ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ longitudinal_curl_killed ∘ = ⊗ cross_k_long ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ longitudinal_leaks_real_part ∘ = ⊗ ∘ ℜ ∘ * ⊗ k_nz q_long ∘ * ⊗ ∘ − c_pos ∘ ‖ k_nz
 ↑ longitudinal_leak_strict_neg_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ − ∘ ℜ ∘ * ⊗ k_nz q_long 1 0
 ↑ longitudinal_breaks_pure_closure ⊥ ∘ ≥ ⊗ ∘ ℜ ∘ * ⊗ k_nz q_long 0
-↑ k_c ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_k ⊗ 0 0
-↑ q_c ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_p ⊗ 0 0
+↑ k_c ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_k ⊗ 0 0
+↑ q_c ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_p ⊗ 0 0
 ↑ cross_c ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ k_c q_c ∘ * ⊗ q_c k_c
-↑ i_u ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0
-↑ j_u ∘ quat ⊗ 0 ⊗ 0 ⊗ 1 0
-↑ k_u ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 1
-↑ complex_slice_cross_vanishes ∘ = ⊗ cross_c ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ i_u ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 0 0
+↑ j_u ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 1 0
+↑ k_u ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 1
+↑ complex_slice_cross_vanishes ∘ = ⊗ cross_c ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ hq_pinch_enables_transverse ∘ = ⊗ ∘ * ⊗ ∘ / ⊗ 1 2 ∘ - ⊗ ∘ * ⊗ i_u j_u ∘ * ⊗ j_u i_u k_u
 ↑ hq_pinch_chiral_triple_neg1 ∘ = ⊗ ∘ ℜ ∘ * ⊗ ∘ * ⊗ i_u j_u k_u ∘ − 1
 ↑ complex_slice_cannot_support_transverse ⊥ ∘ ≥ ⊗ ∘ - ⊗ ∘ ‖ cross_c 1 0

@@ -56,7 +56,7 @@
 ↑ err_q ℋ
 ↑ q_b ℋ
 ↑ q_r ℋ
-↑ key_conj ∘ quat ⊗ ∘ ℜ key ⊗ ∘ − ∘ ℑ₁ key ⊗ ∘ − ∘ ℑ₂ key ∘ − ∘ ℑ₃ key
+↑ key_conj ∘ ℋ ⊗ ∘ ℜ key ⊗ ∘ − ∘ ℑ₁ key ⊗ ∘ − ∘ ℑ₂ key ∘ − ∘ ℑ₃ key
 ↑ beta ∘ ^ ⊗ ∘ ℜ q_b 2
 ↑ beta_rem ∘ ^ ⊗ ∘ ℜ q_r 2
 ↑ where_1 ∘ = ⊗ ∘ + ⊗ beta beta_rem 2

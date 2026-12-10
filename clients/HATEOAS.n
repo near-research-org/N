@@ -72,18 +72,18 @@
 ↑ outgoing ∘ + ⊗ path ∘ + ⊗ ∘ * ⊗ ∘ ℜ delta seam_v ∘ * ⊗ ∘ / ⊗ ∘ ^ ⊗ ∘ ℜ delta 2 2 a
 ↑ incoming ∘ + ⊗ q ∘ + ⊗ ∘ * ⊗ ∘ + ⊗ h ∘ ℜ delta v ∘ * ⊗ ∘ / ⊗ ∘ ^ ⊗ ∘ + ⊗ h ∘ ℜ delta 2 2 acceleration
 ↑ sealed_c1 ∘ = ⊗ ∘ - ⊗ outgoing incoming ∘ * ⊗ ∘ / ⊗ ∘ ^ ⊗ ∘ ℜ delta 2 2 ∘ - ⊗ a acceleration
-↑ n ∘ quat ⊗ ∘ ℜ normal ⊗ ∘ ℑ₁ normal ⊗ ∘ ℑ₂ normal 1
+↑ n ∘ ℋ ⊗ ∘ ℜ normal ⊗ ∘ ℑ₁ normal ⊗ ∘ ℑ₂ normal 1
 ↑ z ∘ - ⊗ ∘ - ⊗ ∘ - ⊗ ∘ ℑ₃ origin ∘ * ⊗ ∘ ℜ n ∘ ℜ q ∘ * ⊗ ∘ ℑ₁ n ∘ ℑ₁ q ∘ * ⊗ ∘ ℑ₂ n ∘ ℑ₂ q
-↑ chart ∘ quat ⊗ ∘ ℜ q ⊗ ∘ ℑ₁ q ⊗ ∘ ℑ₂ q z
+↑ chart ∘ ℋ ⊗ ∘ ℜ q ⊗ ∘ ℑ₁ q ⊗ ∘ ℑ₂ q z
 ↑ chart_plane ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ n ∘ ℜ chart ∘ * ⊗ ∘ ℑ₁ n ∘ ℑ₁ chart ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ n ∘ ℑ₂ chart ∘ * ⊗ ∘ ℑ₃ n ∘ ℑ₃ chart ∘ ℑ₃ origin
-↑ n_x ∘ quat ⊗ ∘ ℜ n ⊗ 1 ⊗ ∘ ℑ₁ n ∘ ℑ₂ n
-↑ chart_x ∘ quat ⊗ ∘ ℜ q ⊗ z ⊗ ∘ ℑ₁ q ∘ ℑ₂ q
-↑ n_y ∘ quat ⊗ ∘ ℜ n ⊗ ∘ ℑ₁ n ⊗ 1 ∘ ℑ₂ n
-↑ chart_y ∘ quat ⊗ ∘ ℜ q ⊗ ∘ ℑ₁ q ⊗ z ∘ ℑ₂ q
+↑ n_x ∘ ℋ ⊗ ∘ ℜ n ⊗ 1 ⊗ ∘ ℑ₁ n ∘ ℑ₂ n
+↑ chart_x ∘ ℋ ⊗ ∘ ℜ q ⊗ z ⊗ ∘ ℑ₁ q ∘ ℑ₂ q
+↑ n_y ∘ ℋ ⊗ ∘ ℜ n ⊗ ∘ ℑ₁ n ⊗ 1 ∘ ℑ₂ n
+↑ chart_y ∘ ℋ ⊗ ∘ ℜ q ⊗ ∘ ℑ₁ q ⊗ z ∘ ℑ₂ q
 ↑ x_pivot_plane ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ n_x ∘ ℜ chart_x ∘ * ⊗ ∘ ℑ₁ n_x ∘ ℑ₁ chart_x ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ n_x ∘ ℑ₂ chart_x ∘ * ⊗ ∘ ℑ₃ n_x ∘ ℑ₃ chart_x ∘ ℑ₃ origin
 ↑ y_pivot_plane ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ n_y ∘ ℜ chart_y ∘ * ⊗ ∘ ℑ₁ n_y ∘ ℑ₁ chart_y ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ n_y ∘ ℑ₂ chart_y ∘ * ⊗ ∘ ℑ₃ n_y ∘ ℑ₃ chart_y ∘ ℑ₃ origin
 ↑ tangent_z ∘ − ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ n ∘ ℜ v ∘ * ⊗ ∘ ℑ₁ n ∘ ℑ₁ v ∘ * ⊗ ∘ ℑ₂ n ∘ ℑ₂ v
-↑ contact_v ∘ quat ⊗ ∘ ℜ v ⊗ ∘ ℑ₁ v ⊗ ∘ ℑ₂ v tangent_z
+↑ contact_v ∘ ℋ ⊗ ∘ ℜ v ⊗ ∘ ℑ₁ v ⊗ ∘ ℑ₂ v tangent_z
 ↑ tangent_plane ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ n ∘ ℜ contact_v ∘ * ⊗ ∘ ℑ₁ n ∘ ℑ₁ contact_v ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ n ∘ ℑ₂ contact_v ∘ * ⊗ ∘ ℑ₃ n ∘ ℑ₃ contact_v 0
 ↑ regular_chart ∘ ≥ ⊗ ∘ ‖ n 1
 ↑ ordered_gesture ∘ = ⊗ ∘ * ⊗ ∘ * ⊗ a b q ∘ * ⊗ a ∘ * ⊗ b q

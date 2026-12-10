@@ -94,8 +94,8 @@
 ↑ s3_ijk ∘ - ⊗ ∘ + ⊗ ∘ - ⊗ ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ i j k ∘ * ⊗ ∘ * ⊗ i k j ∘ * ⊗ ∘ * ⊗ j k i ∘ * ⊗ ∘ * ⊗ j i k ∘ * ⊗ ∘ * ⊗ k i j ∘ * ⊗ ∘ * ⊗ k j i
 ↑ s4_abcd ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ + ⊗ ∘ + ⊗ ∘ - ⊗ ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a b c d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a b d c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a c b d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a c d b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a d b c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ a d c b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b a c d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b a d c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b c a d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b c d a ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b d a c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ b d c a ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c a b d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c a d b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c b a d ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c b d a ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c d a b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ c d b a ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d a b c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d a c b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d b a c ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d b c a ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d c a b ∘ * ⊗ ∘ * ⊗ ∘ * ⊗ d c b a
 ↑ rank2_commutator_zero_scalar ∘ = ⊗ ∘ ℜ ∘ - ⊗ ∘ * ⊗ i j ∘ * ⊗ j i 0
-↑ rank3_s3_ijk_scalar_singlet ∘ = ⊗ s3_ijk ∘ quat ⊗ ∘ − 6 ⊗ 0 ⊗ 0 0
-↑ rank4_s4_vanishes_on_hq ∘ = ⊗ s4_abcd ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ rank3_s3_ijk_scalar_singlet ∘ = ⊗ s3_ijk ∘ ℋ ⊗ ∘ − 6 ⊗ 0 ⊗ 0 0
+↑ rank4_s4_vanishes_on_hq ∘ = ⊗ s4_abcd ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ Horizon_Rank3_Primality_HQ ▸ ⊗ toe_env ⊗ ftn_s4 ⊗ a ⊗ b ⊗ c ⊗ d ⊗ s3_ijk ⊗ s4_abcd ⊗ rank2_commutator_zero_scalar ⊗ rank3_s3_ijk_scalar_singlet rank4_s4_vanishes_on_hq
 ↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ ref_hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine

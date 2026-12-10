@@ -92,9 +92,9 @@
 ↑ sw_5way_yu_sub1s_pass ∘ ≥ ⊗ ∘ - ⊗ 100 49 51
 ↑ sw_5way_chi2_sum_exact ∘ = ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ 8 2 ∘ ^ ⊗ 32 2 ∘ ^ ⊗ 27 2 ∘ ^ ⊗ 89 2 ∘ ^ ⊗ 49 2 12139
 ↑ sw_5way_chi2_per_dof_pass ∘ ≥ ⊗ ∘ - ⊗ 50000 12139 37861
-↑ v_atm ∘ quat ⊗ 0 ⊗ 0 ⊗ 1 ∘ − 1
-↑ w_131 ∘ quat ⊗ 0 ⊗ 1 ⊗ 3 1
-↑ w_113 ∘ quat ⊗ 0 ⊗ 1 ⊗ 1 3
+↑ v_atm ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 1 ∘ − 1
+↑ w_131 ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 3 1
+↑ w_113 ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 1 3
 ↑ csd_v_atm_norm_exact ∘ = ⊗ ∘ ‖ v_atm 2
 ↑ csd_w131_norm_exact ∘ = ⊗ ∘ ‖ w_131 11
 ↑ csd_w113_norm_exact ∘ = ⊗ ∘ ‖ w_113 11

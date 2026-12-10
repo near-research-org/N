@@ -4,10 +4,10 @@
 ↑ dot4 ∘ a ∘ b ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ a ∘ ℜ b ∘ * ⊗ ∘ ℑ₁ a ∘ ℑ₁ b ∘ * ⊗ ∘ ℑ₂ a ∘ ℑ₂ b ∘ * ⊗ ∘ ℑ₃ a ∘ ℑ₃ b
 ↑ spin_act ∘ q ∘ v ∘ * ⊗ ∘ * ⊗ q v ∘ ∗ q
 ↑ lyapunov_dV ∘ q ∘ dq ∘ * ⊗ 2 ∘ dot4 ⊗ q dq
-↑ P3 ∘ quat ⊗ 1 ⊗ 1 ⊗ 1 0
-↑ P5 ∘ quat ⊗ 2 ⊗ 1 ⊗ 0 0
-↑ P7 ∘ quat ⊗ 2 ⊗ 1 ⊗ 1 1
-↑ h1 ∘ / ⊗ ∘ quat ⊗ 1 ⊗ 1 ⊗ 1 1 2
+↑ P3 ∘ ℋ ⊗ 1 ⊗ 1 ⊗ 1 0
+↑ P5 ∘ ℋ ⊗ 2 ⊗ 1 ⊗ 0 0
+↑ P7 ∘ ℋ ⊗ 2 ⊗ 1 ⊗ 1 1
+↑ h1 ∘ / ⊗ ∘ ℋ ⊗ 1 ⊗ 1 ⊗ 1 1 2
 ↑ lyap_fwd ∘ q ∘ om ∘ lyapunov_dV ⊗ q ∘ + ⊗ ∘ * ⊗ ∘ − ∘ / ⊗ 4 3 q ∘ * ⊗ om q
 ↑ compass_disc ∘ q ∘ - ⊗ ∘ * ⊗ 4 ∘ ‖ q ∘ ^ ⊗ ∘ * ⊗ 2 ∘ ℜ q 2
 ↑ s3_alt ∘ a ∘ b ∘ c ∘ - ⊗ ∘ + ⊗ ∘ - ⊗ ∘ + ⊗ ∘ - ⊗ ∘ * ⊗ ∘ * ⊗ a b c ∘ * ⊗ ∘ * ⊗ a c b ∘ * ⊗ ∘ * ⊗ b c a ∘ * ⊗ ∘ * ⊗ b a c ∘ * ⊗ ∘ * ⊗ c a b ∘ * ⊗ ∘ * ⊗ c b a
@@ -62,9 +62,9 @@
 ↑ p ℋ
 ↑ om PureHQ
 ↑ ftn2_compass_sos ∘ ≥ ⊗ ∘ compass_disc q 0
-↑ ftn2_s4_refolds ∘ = ⊗ ∘ s4_alt ⊗ a ⊗ b ⊗ c d ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ ftn2_s4_refolds ∘ = ⊗ ∘ s4_alt ⊗ a ⊗ b ⊗ c d ∘ ℋ ⊗ 0 ⊗ 0 ⊗ 0 0
 ↑ ftn2_laver_self_dist ∘ = ⊗ ∘ spin_act ⊗ ∘ spin_act ⊗ a b ∘ spin_act ⊗ a c ∘ * ⊗ ∘ * ⊗ ∘ ‖ a ∘ ‖ a ∘ spin_act ⊗ a ∘ spin_act ⊗ b c
-↑ u_ph ∘ quat ⊗ ∘ ℜ p ⊗ ∘ ℑ₁ p ⊗ 0 0
-↑ ftn2_hopf_s1_fiber ∘ = ⊗ ∘ spin_act ⊗ ∘ * ⊗ q u_ph ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0 ∘ * ⊗ ∘ ‖ u_ph ∘ spin_act ⊗ q ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0
+↑ u_ph ∘ ℋ ⊗ ∘ ℜ p ⊗ ∘ ℑ₁ p ⊗ 0 0
+↑ ftn2_hopf_s1_fiber ∘ = ⊗ ∘ spin_act ⊗ ∘ * ⊗ q u_ph ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 0 0 ∘ * ⊗ ∘ ‖ u_ph ∘ spin_act ⊗ q ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 0 0
 ↑ ftn2_lyap_sink_sos ∘ ≥ ⊗ ∘ − ∘ lyap_fwd ⊗ q om 0
 ↑ FTN_V2_HQ_Spine ▸ ⊗ hq_product ⊗ ftn_24cell ⊗ a ⊗ b ⊗ c ⊗ d ⊗ q ⊗ p ⊗ om ⊗ ftn2_compass_sos ⊗ ftn2_s4_refolds ⊗ ftn2_laver_self_dist ⊗ u_ph ⊗ ftn2_hopf_s1_fiber ftn2_lyap_sink_sos

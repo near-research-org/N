@@ -61,8 +61,8 @@
 ↑ energy_momentum_mass_exact ∘ = ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ * ⊗ E qw 2 ∘ * ⊗ ∘ ^ ⊗ E 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ qi 2 ∘ ^ ⊗ qj 2 ∘ ^ ⊗ qk 2 ∘ * ⊗ ∘ ^ ⊗ E 2 ∘ ‖ q
 ↑ energy_momentum_on_shell ∘ = ⊗ ∘ + ⊗ ∘ ^ ⊗ ∘ * ⊗ E qw 2 ∘ * ⊗ ∘ ^ ⊗ E 2 ∘ + ⊗ ∘ + ⊗ ∘ ^ ⊗ qi 2 ∘ ^ ⊗ qj 2 ∘ ^ ⊗ qk 2 ∘ ^ ⊗ E 2
 ↑ t_obs ∘ ℜ q_t
-↑ q_light ∘ quat ⊗ 0 ⊗ 1 ⊗ 0 0
-↑ q_obs_poly ∘ quat ⊗ ∘ - ⊗ 1 ∘ ^ ⊗ t_obs 2 ⊗ ∘ * ⊗ 2 t_obs ⊗ 0 0
+↑ q_light ∘ ℋ ⊗ 0 ⊗ 1 ⊗ 0 0
+↑ q_obs_poly ∘ ℋ ⊗ ∘ - ⊗ 1 ∘ ^ ⊗ t_obs 2 ⊗ ∘ * ⊗ 2 t_obs ⊗ 0 0
 ↑ q_naive ∘ * ⊗ q_light q_obs_poly
 ↑ obs_s1_param_norm ∘ = ⊗ ∘ ‖ q_obs_poly ∘ ^ ⊗ ∘ + ⊗ 1 ∘ ^ ⊗ t_obs 2 2
 ↑ naive_hq_mul_clock_exact ∘ = ⊗ ∘ ℜ q_naive ∘ * ⊗ ∘ − 2 t_obs
@@ -122,7 +122,7 @@
 ↑ null_ray_doppler_x_exact ∘ = ⊗ x_null_b ∘ * ⊗ lam t_c
 ↑ null_ray_interval_zero ∘ = ⊗ ∘ - ⊗ ∘ ^ ⊗ t_null_b 2 ∘ ^ ⊗ x_null_b 2 0
 ↑ t_3d ∘ ℜ q_x
-↑ x_vec ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_x ⊗ ∘ ℑ₂ q_x ∘ ℑ₃ q_x
+↑ x_vec ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_x ⊗ ∘ ℑ₂ q_x ∘ ℑ₃ q_x
 ↑ x_par ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℑ₁ q_x ∘ ℑ₁ q_u ∘ * ⊗ ∘ ℑ₂ q_x ∘ ℑ₂ q_u ∘ * ⊗ ∘ ℑ₃ q_x ∘ ℑ₃ q_u
 ↑ x_perp ∘ - ⊗ x_vec ∘ * ⊗ x_par q_u
 ↑ ap_3d ∘ + ⊗ t_3d x_par

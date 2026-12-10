@@ -37,7 +37,7 @@
 ↑ multiscale_envelope_diff_exact ∘ = ⊗ ∘ - ⊗ E_macro E_micro e_coarse
 ↑ multiscale_envelope_monotone_sos ∘ ≥ ⊗ ∘ - ⊗ E_macro E_micro 0
 ↑ multiscale_envelope_sq_monotone_sos ∘ ≥ ⊗ ∘ - ⊗ ∘ ^ ⊗ E_macro 2 ∘ ^ ⊗ E_micro 2 0
-↑ om ∘ quat ⊗ 0 ⊗ ∘ ℑ₁ q_om ⊗ ∘ ℑ₂ q_om ∘ ℑ₃ q_om
+↑ om ∘ ℋ ⊗ 0 ⊗ ∘ ℑ₁ q_om ⊗ ∘ ℑ₂ q_om ∘ ℑ₃ q_om
 ↑ unitary_boundary_zero_decay_hq ∘ = ⊗ ∘ lyapunov_dV ⊗ q ∘ * ⊗ om q 0
 ↑ c1_free ∘ ℜ q_c1
 ↑ delta_c ∘ + ⊗ ∘ ^ ⊗ ∘ ℜ q_sp 2 1
