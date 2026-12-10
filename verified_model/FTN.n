@@ -275,7 +275,6 @@
 ↑ List ⊗ ∘ ⊤ ⊤ ∘ A ⊗ ⊗ n ℕ ∘ Seq ⊗ A n
 ↑ nil ⊗ ∘ ⊗ A ⊤ ∘ [] A ∘ _ ⊗ 0 ⊤
 ↑ cons ⊗ ∘ ⊗ A ⊤ ∘ A ∘ ∘ [] A ∘ [] A ∘ A ∘ x ∘ s ⊗ ∘ ≻ ∘ π₁ s ⊗ x ∘ π₂ s
-↑ list_rec ⊗ ∘ ⊗ A ⊤ ∘ ⊗ B ⊤ ∘ B ∘ ∘ A ∘ ∘ [] A ∘ B B ∘ ∘ [] A B ∘ A ∘ B ∘ z ∘ step ∘ s ∘ ∘ nat_ind ⊗ ∘ n ∘ ∘ Seq ⊗ A n B ⊗ ∘ π₁ s ⊗ ∘ _ z ∘ k ∘ ih ∘ v ∘ step ⊗ ∘ π₁ v ⊗ ⊗ k ∘ π₂ v ∘ ih ∘ π₂ v ∘ π₂ s
 ↑ list_proof ⊗ ∘ ⊗ A ⊤ ∘ ⊗ P ∘ ∘ [] A ⊤ ∘ ∘ ⊗ u ⊤ ∘ P ⊗ 0 u ∘ ∘ ⊗ k ℕ ∘ ⊗ v ∘ Seq ⊗ A ∘ ≻ k ∘ ∘ P ⊗ k ∘ π₂ v ∘ P ⊗ ∘ ≻ k v ∘ ⊗ n ℕ ∘ ⊗ v ∘ Seq ⊗ A n ∘ P ⊗ n v ∘ A ∘ P ∘ base ∘ step ∘ n ∘ nat_ind ⊗ ∘ k ∘ ⊗ v ∘ Seq ⊗ A k ∘ P ⊗ k v ⊗ n ⊗ base ∘ k ∘ ih ∘ v ∘ step ⊗ k ⊗ v ∘ ih ∘ π₂ v
 ↑ nat_le_bool_fn_2 ∘ _ ✓
 ↑ nat_le_bool_j_4 ∘ j ∘ _ ∘ ih j

@@ -1,9 +1,10 @@
 ↑ [] ∘ A ∘ ⊕ ⊗ ∅ ⊗ A ∘ [] A
 ↑ ∅ ∘ ι₁ ⊤
 ↑ :: ∘ x ∘ xs ∘ ι₂ ⊗ x xs
+↑ list_rec ∘ z ∘ step ∘ xs ∘ sum_ind ⊗ ∘ _ ⊤ ⊗ xs ⊗ ∘ _ z ∘ pair ∘ step ⊗ ∘ π₁ pair ⊗ ∘ π₂ pair ∘ list_rec ⊗ z ⊗ step ∘ π₂ pair
 ↑ is_empty ∘ xs ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ xs ⊗ ∘ _ ✓ ∘ _ ✗
-↑ head ∘ xs ∘ sum_ind ⊗ ∘ _ ∘ ? A ⊗ xs ⊗ ∘ _ none ∘ pair ∘ some ∘ π₁ pair
-↑ tail ∘ xs ∘ sum_ind ⊗ ∘ _ ∘ [] A ⊗ xs ⊗ ∘ _ ∅ ∘ pair ∘ π₂ pair
+↑ head ∘ A ∘ xs ∘ sum_ind ⊗ ∘ _ ∘ ? A ⊗ xs ⊗ ∘ _ none ∘ pair ∘ some ∘ π₁ pair
+↑ tail ∘ A ∘ xs ∘ sum_ind ⊗ ∘ _ ∘ [] A ⊗ xs ⊗ ∘ _ ∅ ∘ pair ∘ π₂ pair
 ↑ length ∘ xs ∘ list_rec ⊗ 0 ⊗ ∘ _ ∘ _ ∘ acc ∘ ≻ acc xs
 ↑ ++ ∘ xs ∘ ys ∘ list_rec ⊗ ys ⊗ ∘ x ∘ _ ∘ acc ∘ :: ⊗ x acc xs
 ↑ map ∘ f ∘ xs ∘ list_rec ⊗ ∅ ⊗ ∘ x ∘ _ ∘ acc ∘ :: ⊗ ∘ f x acc xs
