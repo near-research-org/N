@@ -1,3 +1,5 @@
+← verified_model/FTN
+
 ↑ Mono ∘ [] ℕ
 ↑ mono_le_bool_fn_5 ∘ _ 𝔹
 ↑ mono_le_bool ⊗ ∘ Mono ∘ Mono 𝔹 ∘ list_rec ⊗ ℕ ⊗ ∘ Mono 𝔹 ⊗ ∘ _ ✓ ∘ a ∘ _ ∘ compare ∘ s ∘ ∘ nat_ind ⊗ ∘ k ∘ ∘ Seq ⊗ ℕ k 𝔹 ⊗ ∘ π₁ s ⊗ ∘ _ ✗ ∘ k ∘ _ ∘ v ∘ ⊗ b ∘ π₁ v ∘ bool_ind ⊗ mono_le_bool_fn_5 ⊗ ∘ nat_le_bool ⊗ a b ⊗ ∘ bool_ind ⊗ mono_le_bool_fn_5 ⊗ ∘ nat_le_bool ⊗ b a ⊗ ∘ compare ⊗ k ∘ π₂ v ✓ ✗ ∘ π₂ s

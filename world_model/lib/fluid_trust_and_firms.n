@@ -39,6 +39,8 @@
 #     plus honest neon-marked uninhabited `Fluid_Trust_Open_Frontiers`, guarded
 #     by `probe_paradox` and Stage 13 `probe_lob`.
 
+← world_model/lib/adversarial_universal_primes
+
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ ftn_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
 ↑ qp ℋ

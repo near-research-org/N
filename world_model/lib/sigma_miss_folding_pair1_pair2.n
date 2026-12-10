@@ -36,6 +36,8 @@
 #       obligations in strictly uninhabited `SigmaMiss_Pair1_Pair2_Open_Obligations`,
 #       and enforces paradox, Girard, and Stage-12 Lob guards.
 
+← world_model/lib/physical_claims
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_sm ℋ

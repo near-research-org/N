@@ -52,6 +52,8 @@
 #     explicitly uninhabited open obstruction frontier record, and negative
 #     paradox / Girard / Stage 12 Lob guards.
 
+← world_model/lib/physical_claims
+
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ ftn_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
 ↑ p1 ⊗ ℋ ∘ = ⊗ ∘ ‖ p1 1

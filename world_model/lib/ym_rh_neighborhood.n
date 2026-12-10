@@ -61,6 +61,8 @@
 #      `SharedContractionBridge` and `fixed_envelope_strictly_weaker_than_shared`
 #      into `universal_proof_characteristics_theorem`.
 
+← world_model/lib/physical_claims
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine

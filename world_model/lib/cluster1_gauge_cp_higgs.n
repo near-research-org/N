@@ -88,6 +88,8 @@
 # declares the 3 strictly minimal uninhabited UV obligations (`Cluster1_OpenUVObligations`),
 # and enforces `probe_paradox` + Stage 13 Lob barriers.
 
+← world_model/lib/nears_hypothesis_conditional
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine

@@ -1,3 +1,5 @@
+← hardware/apple_m4/APPLE_M4
+
 ↑ makespan ⊗ ∘ Market ∘ Supplier ℕ ∘ m ∘ u ∘ max_ticks ⊗ ∘ queued_horizon ∘ queue m ∘ job_completion ⊗ m u
 ↑ at_most_when_not_before_fn_3 ∘ _ ≡
 ↑ at_most_when_not_before ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ a b ✗ ∘ NatLe ⊗ b a ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ b ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ x b ✗ ∘ NatLe ⊗ b x ⊗ a ⊗ ∘ b ∘ nat_ind ⊗ ∘ y ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ 0 y ✗ ∘ NatLe ⊗ y 0 ⊗ b ⊗ at_most_when_not_before_fn_3 ∘ _ ∘ _ ∘ h ∘ empty_elim ∘ btrue_ne_bfalse h ∘ x ∘ ih ∘ b ∘ nat_ind ⊗ ∘ y ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ ∘ ≻ x y ✗ ∘ NatLe ⊗ y ∘ ≻ x ⊗ b ⊗ at_most_when_not_before_fn_3 ∘ y ∘ _ ∘ ih y

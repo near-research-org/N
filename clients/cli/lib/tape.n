@@ -1,3 +1,6 @@
+← clients/src/module
+← clients/cli/lib/stream
+
 ↑ cli_opcode_text_fn_1 ∘ _ Str
 ↑ cli_opcode_text ⊗ ∘ Opcode Str ∘ opcode_cases ⊗ cli_opcode_text_fn_1 ⊗ str_lit_8e1c10e8 ⊗ str_lit_4dc3afe5 ⊗ str_lit_f120f64b ⊗ str_lit_5b5909fd ⊗ str_lit_9555ffd7 str_lit_7db03923
 ↑ cli_decimal_fn_2 ∘ _ ∘ ⊕ ⊗ ⊤ Str

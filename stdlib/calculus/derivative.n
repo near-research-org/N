@@ -1,1 +1,3 @@
+← stdlib/logic/pair
+
 ↑ ∂ ∘ F ∘ hole ⊗ ∘ π₁ ∘ F hole ∘ π₂ ∘ F hole

@@ -1,3 +1,6 @@
+← verified_model/FTN
+← verified_model/lib/ftn_decisions
+
 ↑ FTNFactorInput ⊗ ⊗ value FTNHurwitz ⊗ claimedNorm ℕ
 ↑ ftn_verify_prime_norm_fn_2 ∘ _ ∘ ⊕ ⊗ ∘ FTNHurwitzPrimeFor ⊗ v h ⊤
 ↑ ftn_verify_prime_norm_fn_5 ∘ _ ∘ ι₂ ⊤

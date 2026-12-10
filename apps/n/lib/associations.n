@@ -1,3 +1,6 @@
+← apps/n/lib
+← os/macos/src/module
+
 ↑ n_hex ⊗ ∘ ℤ Str ∘ digit ∘ n_slice ⊗ hex_0123456789abcdef ⊗ digit ∘ n_offset ⊗ digit 1
 ↑ n_digit_fn_2 ∘ _ ℤ
 ↑ n_digit ⊗ ∘ Str ∘ ℤ ℤ ∘ s ∘ at ∘ ⊗ b ∘ n_octet ⊗ s at ∘ bool_ind ⊗ n_digit_fn_2 ⊗ ∘ i64_lt ⊗ b 97 ⊗ ∘ n_offset ⊗ b ∘ − 48 ∘ n_offset ⊗ b ∘ − 87

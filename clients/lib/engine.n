@@ -1,3 +1,5 @@
+← clients/HATEOAS
+
 ↑ client_lookup ⊗ ResolveTag ∘ n ∘ index ∘ tag ⊗ ∘ Address n ∘ index ⊗ ∘ π₁ tag ∘ π₂ tag
 ↑ client_folders ⊗ Folders ∘ n ∘ table ∘ copy_entries ⊗ ∘ ≻ ∘ ≻ n ⊗ ∘ π₁ table ∘ π₂ table
 ↑ client_grant ⊗ ∘ ⊗ n ℕ ∘ ⊗ o Observer ∘ ⊗ s ∘ Session n ∘ ⊗ c ∘ Command n ∘ Dec ∘ Hole ∘ allowed ⊗ n ⊗ o ⊗ s c ∘ n ∘ o ∘ s ∘ c ∘ check_hole ∘ allowed ⊗ n ⊗ o ⊗ s c

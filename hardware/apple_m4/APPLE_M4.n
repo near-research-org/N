@@ -40,6 +40,10 @@
 # (BRK), and SVC, HVC, and CNTVCT_EL0 expose linear boundary morphisms to the
 # operating-system (H_1) rung.
 
+← verified_model/FTN
+← compiler/CAP
+← hardware/apple_m4/lib/market
+
 ↑ hamilton ∘ prime_norm_multiplicative FTN_RecursiveCompass_Chain
 ↑ s ℋ
 ↑ k ℋ

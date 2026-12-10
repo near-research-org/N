@@ -1,3 +1,6 @@
+← stdlib/logic
+← stdlib/numbers
+
 ↑ ℚ ⊗ ℤ ℕ
 ↑ rat_add ∘ p ∘ q ⊗ ∘ + ⊗ ∘ * ⊗ ∘ π₁ p ∘ π₂ q ∘ * ⊗ ∘ π₁ q ∘ π₂ p ∘ * ⊗ ∘ π₂ p ∘ π₂ q
 ↑ rat_mul ∘ p ∘ q ⊗ ∘ * ⊗ ∘ π₁ p ∘ π₁ q ∘ * ⊗ ∘ π₂ p ∘ π₂ q

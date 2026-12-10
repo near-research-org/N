@@ -69,6 +69,8 @@
 # uninhabited working-hypothesis obligation `OpenObligation_YM_HorizonDualCrossover_Origin`, and enforces
 # `probe_paradox` (including anti-exfalso + Girard) + Stage-12 `probe_lob` guards.
 
+← world_model/lib/physical_claims
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine

@@ -1,2 +1,5 @@
+← clients/HATEOAS
+← clients/lib
+
 ↑ client_impl ⊗ HATEOASImplementation ∘ HATEOASImplementation ⊗ ⊗ lookup client_lookup ⊗ ⊗ store ∘ _ ∘ t t ⊗ ⊗ folders client_folders ⊗ ⊗ commit commit_image ⊗ ⊗ merge resolve_branches ⊗ ⊗ observe client_observe ⊗ ⊗ cone cone_program ⊗ ⊗ print print_source ⊗ ⊗ parse parse_source ⊗ ⊗ parse_expression ∘ parse_tree parse_source ⊗ ⊗ contact client_contact ⊗ ⊗ gesture client_gesture ⊗ ⊗ integrate client_integrate ⊗ ⊗ retarget client_retarget ⊗ ⊗ menu allowed ⊗ ⊗ check client_grant ⊗ ⊗ step client_step ⊗ ⊗ encode encode_patch ⊗ ⊗ apply apply_patch ⊗ ⊗ tick ∘ tick_with commit_image ⊗ install install_version
 ↑ client_checked ⊗ ∘ HATEOASCheckedFor client_impl ∘ HATEOASCheckedFor ⊗ ⊗ organization organization_model ⊗ ⊗ observation observation_model ⊗ ⊗ closure closure_model ⊗ stratification stratification_model

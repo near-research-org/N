@@ -44,6 +44,9 @@
 # whereas mutating the interface law F_v itself requires an ↑(U_0) lift separating
 # live-evolving clients from capability-pinned clients.
 
+← verified_model/FTN
+← compiler/CAP
+
 ↑ hamilton_norm ∘ coordinate_norm FTN_Verifier_Hamilton_Model
 ↑ q ℋ
 ↑ v ℋ

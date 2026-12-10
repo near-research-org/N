@@ -42,6 +42,8 @@
 # Lambda, and the Planck-to-proton hierarchy), and enforces paradox and Lob
 # kernel guards.
 
+← world_model/lib/physical_claims
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
 ↑ hq_laver ∘ ftn2_laver_self_dist FTN_V2_HQ_Spine

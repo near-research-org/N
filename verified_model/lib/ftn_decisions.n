@@ -1,3 +1,5 @@
+← verified_model/FTN
+
 ↑ ftn_basis_member ⊗ ∘ ⊗ code ℕ 𝔹 ∘ code ∘ lt_bool ⊗ code ftn_basis_size
 ↑ ftn_decide_true ⊗ ∘ ⊗ b 𝔹 ∘ Dec ∘ = ⊗ 𝔹 ⊗ b ✓ ∘ b ∘ bool_ind ⊗ ∘ flag ∘ Dec ∘ = ⊗ 𝔹 ⊗ flag ✓ ⊗ b ⊗ ∘ ι₁ ≡ ∘ ι₂ bfalse_ne_btrue
 ↑ ftn_stage_gap ⊗ ∘ ⊗ s ℕ ∘ ⊗ t ℕ ∘ ∘ = ⊗ 𝔹 ⊗ ∘ lt_bool ⊗ s t ✓ ∘ StageLT ⊗ s t ∘ s ∘ t ∘ ordered ∘ ⊗ gap ∘ lt_exists_add ⊗ s ⊗ t ordered ⊗ ∘ π₁ gap ∘ trans ⊗ ∘ ≻ ∘ + ⊗ ∘ π₁ gap s ⊗ ∘ + ⊗ ∘ π₁ gap ∘ ≻ s ⊗ t ⊗ ∘ sym ⊗ ∘ + ⊗ ∘ π₁ gap ∘ ≻ s ⊗ ∘ ≻ ∘ + ⊗ ∘ π₁ gap s ∘ add_succ_r ⊗ ∘ π₁ gap s ∘ π₂ gap

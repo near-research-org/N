@@ -117,6 +117,8 @@
 #          remains an explicitly UNPROVED working hypothesis (guarded inside
 #          `OpenObligation_YM_HorizonDualCrossover_Origin`).
 
+← world_model/lib/physical_claims
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ

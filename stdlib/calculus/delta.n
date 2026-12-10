@@ -1,1 +1,4 @@
+← stdlib/numbers/arith
+← stdlib/quaternions/hurwitz
+
 ↑ Δ ∘ S ∘ k ∘ v ▸ ∘ + ⊗ ∘ - ⊗ S ∘ * ⊗ ∘ * ⊗ S k ∘ ∗ k ∘ * ⊗ v ∘ ∗ k

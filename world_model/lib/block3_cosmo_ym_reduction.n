@@ -73,6 +73,8 @@
 # uninhabited `OpenObligation_CosmoMicroBoundary` & `OpenObligation_YM_And_CosmoMicroBoundary`,
 # constructs `ym_mass_gap_folds_cosmology`, and enforces `probe_paradox` + Lob guards.
 
+← world_model/lib/physical_claims
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine

@@ -45,6 +45,10 @@
 # o = S * q) that recalls bindings across arbitrary intervening observations and
 # leaves endogenous resource expansion as the explicit next stage across ▸.
 
+← verified_model/FTN
+← compiler/CAP
+← runtime/lib/hamilton
+
 ↑ hq_spine ∘ prime_norm_multiplicative FTN_RecursiveCompass_Chain
 ↑ S ℋ
 ↑ key ⊗ ℋ ∘ = ⊗ ∘ ‖ key 1

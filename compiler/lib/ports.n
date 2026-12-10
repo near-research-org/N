@@ -1,3 +1,5 @@
+← compiler/CAP
+
 ↑ handle_discharge ∘ release_fresh Modified_CAP_Theorem
 ↑ compiler_port ⊗ PortExecutor ∘ host ∘ k ∘ device ∘ request ∘ ledger ∘ ⊗ 𝟙 ∘ fresh_handle_id ledger ∘ ⊗ opened ∘ acquire_handle ledger ∘ PortRun ⊗ ⊗ reply ∘ ∘ endpoint host ⊗ k ⊗ ∘ channel device ⊗ ∘ π₂ ∘ grant device ⊗ request ⊗ 𝟙 ⊗ opened ∘ ι₁ ≡ ⊗ ⊗ acquired 𝟙 ⊗ closed ∘ release_handle ⊗ 𝟙 opened
 ↑ compiler_port_back ⊗ PortBackward ∘ host ∘ k ∘ device ∘ request ∘ _ ∘ observe ∘ ledger ∘ observe ∘ reply ∘ compiler_port ⊗ host ⊗ k ⊗ device ⊗ request ledger

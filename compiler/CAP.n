@@ -38,6 +38,8 @@
 # <f(p), r> = <p, b(r)> and linear handle conservation across both + responses
 # and - traps so no acquired resource can leak undischarged.
 
+← verified_model/FTN
+
 ↑ hq_norm ∘ prime_norm_multiplicative FTN_RecursiveCompass_Chain
 ↑ a ℋ
 ↑ b ℋ

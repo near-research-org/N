@@ -33,6 +33,11 @@
 # default, and closed-source 25G83 userland behaviors are verified inside
 # bracketed sandboxes before ▸-sealing into O(1) native adapters.
 
+← verified_model/FTN
+← compiler/CAP
+← os/macos/lib/board
+← hardware/apple_m4/APPLE_M4
+
 ↑ conjunction_fn_1 ∘ _ 𝔹
 ↑ conjunction ⊗ ∘ 𝔹 ∘ 𝔹 𝔹 ∘ a ∘ b ∘ bool_ind ⊗ conjunction_fn_1 ⊗ a ⊗ b ✗
 ↑ aligned16k_fn_3 ∘ _ ✗

@@ -1,3 +1,5 @@
+← compiler/CAP
+
 ↑ cell_commutation ∘ ready_diamond Modified_CAP_Theorem
 ↑ compiler_reduce ⊗ ∘ HQDag HQResult ∘ dag ∘ eval_prefix ⊗ ∘ π₁ dag ⊗ ∘ π₁ ∘ π₂ dag ∘ π₂ ∘ π₂ dag
 ↑ compiler_tensor ⊗ TensorStep ∘ _ ∘ cells ∘ ready ∘ i ∘ reduce_ready ⊗ ∘ ready i ∘ cells i

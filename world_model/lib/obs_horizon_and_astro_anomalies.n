@@ -63,6 +63,8 @@
 # honestly to the still-unclosed quantitative targets, and enforces paradox &
 # Stage 13 Lob guards.
 
+← world_model/lib
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_ha ℋ

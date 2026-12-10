@@ -1,3 +1,5 @@
+← compiler/CAP
+
 ↑ pred ⊗ ∘ ℕ ℕ pred_nat
 ↑ nat_eq_dec ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ Dec ∘ E ⊗ a b nat_dec
 ↑ lt_step ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ NatLt ⊗ a b ∘ NatLe ⊗ a b ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ y ℕ ∘ ∘ NatLt ⊗ x y ∘ NatLe ⊗ x y ⊗ a ⊗ ∘ _ ∘ _ ≡ ∘ x ∘ ih ∘ y ∘ nat_ind ⊗ ∘ z ∘ ∘ NatLt ⊗ ∘ ≻ x z ∘ NatLe ⊗ ∘ ≻ x z ⊗ y ⊗ ∘ h ∘ empty_elim ∘ bfalse_ne_btrue h ∘ z ∘ _ ∘ ih z

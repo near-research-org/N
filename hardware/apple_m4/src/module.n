@@ -1,3 +1,6 @@
+← hardware/apple_m4/lib
+← hardware/apple_m4/APPLE_M4
+
 ↑ cap ∘ modified_cap_theorem Modified_CAP_Theorem
 ↑ m4_route ⊗ Route ∘ book ∘ least_supplier ∘ job_completion book
 ↑ m4_arenas ⊗ ArenaOps ∘ ArenaOps ⊗ ⊗ tier admit_extent ⊗ ⊗ extend append_byte ⊗ ⊗ tensor tensor_write ⊗ sync seal_events

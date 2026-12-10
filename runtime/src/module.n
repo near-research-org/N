@@ -1,3 +1,6 @@
+← runtime/RSI
+← runtime/lib/bank
+
 ↑ impl ⊗ RSICandidate ∘ ⊗ src ∘ repeated_lift ⊗ 1 ⊗ motif_prefix ∘ ι₁ ⊤ ∘ ⊗ ceiling ∘ bank_bill ⊗ 2 src ∘ RSICandidate ⊗ ⊗ M_max ceiling ⊗ ⊗ source src ⊗ ⊗ initial ∘ rsi_empty_hq ∘ BankGrant ⊗ ⊗ stage 0 ⊗ ⊗ slots 2 ⊗ ceiling ceiling ⊗ ⊗ observe ∘ rsi_observe_hq src ⊗ ⊗ read ∘ bank ∘ rsi_lookup_hq ∘ occupied bank ⊗ ⊗ factor share_lift ⊗ ⊗ mint mint_lift ⊗ ⊗ charge prequential_charge ⊗ ⊗ update_trust route_observation ⊗ ⊗ route choose_specialist ⊗ prune prune_to_winner
 ↑ impl_readout ⊗ ∘ HamiltonReadout impl ∘ _ ∘ _ ≡
 ↑ impl_extension ⊗ ∘ ⊗ b RSIBindingBank ∘ ⊗ k RSIUnitKey ∘ ⊗ v FTNHamilton ∘ BankExtension ⊗ impl ⊗ b ⊗ k v ∘ rsi_extension_checked ∘ source impl

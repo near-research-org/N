@@ -1,3 +1,5 @@
+← apps/n/lib/english
+
 ↑ PhraseEntry ⊗ ⊗ phrase Str ⊗ ⊗ hits ℤ ⊗ 𝟙 ℤ
 ↑ PhraseTransition ⊗ ⊗ context Str ⊗ next Str
 ↑ Lexicon ⊗ ⊗ observed ∘ ↦ PhraseEntry ⊗ ⊗ named ∘ ↦ ℤ ⊗ ⊗ names ∘ Vec Str ⊗ ⊗ previous Str ⊗ ⊗ successors ∘ ↦ PhraseTransition ⊗ ⊗ repeat_gain ℤ ⊗ ⊗ follow_gain ℤ ⊗ encoded_bytes ℤ

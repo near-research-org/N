@@ -1,3 +1,5 @@
+← runtime/RSI
+
 ↑ rsi_empty_hq ⊗ ∘ BankGrant RSIBindingBank ∘ g ∘ RSIBindingBank ⊗ ⊗ grant g ⊗ ⊗ occupied ∘ ∅ HQBinding ⊗ sealed ∘ ∅ SealedBank
 ↑ rsi_allocate_fn_1 ∘ _ RSIBindingBank
 ↑ rsi_allocate ⊗ ∘ ⊗ src SixDAG ∘ ⊗ bank RSIBindingBank ∘ ⊗ slots ∘ [] HQBinding ∘ ∘ ⊕ ⊗ ∘ ≤ ⊗ ∘ π₁ slots ∘ slots ∘ grant bank ∘ < ⊗ ∘ slots ∘ grant bank ∘ π₁ slots RSIBindingBank ∘ src ∘ bank ∘ slots ∘ room ∘ sum_ind ⊗ rsi_allocate_fn_1 ⊗ room ⊗ ∘ _ ∘ RSIBindingBank ⊗ ⊗ grant ∘ grant bank ⊗ ⊗ occupied slots ⊗ sealed ∘ sealed bank ∘ _ ∘ RSIBindingBank ⊗ ⊗ grant ∘ grant_next ⊗ ∘ stage ∘ grant bank ⊗ ∘ ceiling ∘ grant bank ⊗ ∘ π₁ slots src ⊗ ⊗ occupied slots ⊗ sealed ∘ :: ⊗ SealedBank ⊗ ∘ seal_bank bank ∘ sealed bank

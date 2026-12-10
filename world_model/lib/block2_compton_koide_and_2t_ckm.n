@@ -41,6 +41,8 @@
 #     - Explicit uninhabited `OpenObligation_Block2_FlavorMicroOrigin` + constructive reduction
 #       `block2_flavor_reduces_to_ym_and_2t_micro`, guarded by `probe_paradox` and Stage-12 `probe_lob`.
 
+← world_model/lib/physical_claims
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_ckm ℋ

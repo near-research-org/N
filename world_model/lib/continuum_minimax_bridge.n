@@ -51,6 +51,8 @@
 #     parameter corresponds to an actual global adversarial exploitability strategy, and
 #     whether any rigorous implication connects stronger RH families to 4D Yang-Mills.
 
+← world_model/lib/physical_claims
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ

@@ -1,3 +1,5 @@
+← verified_model/FTN
+
 ↑ dot3 ∘ a ∘ b ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℑ₁ a ∘ ℑ₁ b ∘ * ⊗ ∘ ℑ₂ a ∘ ℑ₂ b ∘ * ⊗ ∘ ℑ₃ a ∘ ℑ₃ b
 ↑ dot4 ∘ a ∘ b ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ a ∘ ℜ b ∘ * ⊗ ∘ ℑ₁ a ∘ ℑ₁ b ∘ * ⊗ ∘ ℑ₂ a ∘ ℑ₂ b ∘ * ⊗ ∘ ℑ₃ a ∘ ℑ₃ b
 ↑ spin_act ∘ q ∘ v ∘ * ⊗ ∘ * ⊗ q v ∘ ∗ q

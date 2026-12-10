@@ -1,3 +1,5 @@
+← stdlib/logic/sum
+
 ↑ ℕ ∘ ⊕ ⊗ ⊤ ℕ
 ↑ 0 ∘ ι₁ ⊤
 ↑ ≻ ∘ n ∘ ι₂ n

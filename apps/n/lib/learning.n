@@ -1,3 +1,5 @@
+← runtime/src/module
+
 ↑ n_runtime ⊗ RSICandidate impl
 ↑ n_nibble ⊗ ∘ ℤ SignHQ ∘ bits ∘ ⊗ test ∘ mask ∘ i64_lt ⊗ 0 ∘ i64_and ⊗ bits mask ∘ sign_hq ⊗ ∘ test 8 ⊗ ∘ test 4 ⊗ ∘ test 2 ∘ test 1
 ↑ n_unsigned ⊗ ∘ SignHQ ℤ ∘ q ∘ ⊗ bit ∘ flag ∘ weight ∘ bool_ind ⊗ ∘ _ ℤ ⊗ flag ⊗ weight 0 ∘ i64_or ⊗ ∘ i64_or ⊗ ∘ bit ⊗ ∘ sign_w q 8 ∘ bit ⊗ ∘ sign_x q 4 ∘ i64_or ⊗ ∘ bit ⊗ ∘ sign_y q 2 ∘ bit ⊗ ∘ sign_z q 1

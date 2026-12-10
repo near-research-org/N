@@ -107,6 +107,8 @@
 # unconditional `unconditional_symmetry_algebra_theorem`, and enforces
 # `forged_unconditional_symmetry_reduction_blocked` + Stage 12 Lob barrier.
 
+← world_model/lib/discrete_quantum_numbers
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
 ↑ hq_laver ∘ ftn2_laver_self_dist FTN_V2_HQ_Spine

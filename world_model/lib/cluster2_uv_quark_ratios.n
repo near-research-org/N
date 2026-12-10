@@ -55,6 +55,8 @@
 # `ChuFalsified` verdicts, declares the 2 strictly minimal uninhabited UV
 # obligations (`Cluster2_OpenUVObligations`), and enforces paradox + Stage 13 Lob.
 
+← world_model/lib/nears_hypothesis_conditional
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine

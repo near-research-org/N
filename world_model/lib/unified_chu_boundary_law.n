@@ -35,6 +35,8 @@
 #   - Unconditional `unified_chu_boundary_theorem`, unstubbed uninhabited
 #     `Unified_Chu_Open_Frontiers`, and paradox / Girard / Stage-12 Lob guards.
 
+← world_model/lib/physical_claims
+
 ↑ spine_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ spine_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
 ↑ spine_lyap ∘ ftn2_lyap_sink_sos FTN_V2_HQ_Spine

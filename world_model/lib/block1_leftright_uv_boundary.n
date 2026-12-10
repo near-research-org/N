@@ -49,6 +49,8 @@
 #       two remaining Block 1 micro-obligations inside `OpenObligation_Block1_LR_MicroOrigin`,
 #       guarded by `probe_paradox` and Stage-12 `probe_lob`.
 
+← world_model/lib/physical_claims
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_lr ℋ

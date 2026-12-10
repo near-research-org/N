@@ -37,6 +37,8 @@
 #     unconditional `chu_hierarchy_closure_theorem`, unstubbed uninhabited
 #     `ChuHierarchy_Open_Frontiers`, and paradox / Girard / Stage-12 Lob guards.
 
+← world_model/lib/physical_claims
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
 ↑ qp ℋ

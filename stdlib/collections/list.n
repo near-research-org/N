@@ -1,3 +1,7 @@
+← stdlib/collections/option
+← stdlib/logic
+← stdlib/numbers
+
 ↑ [] ∘ A ∘ ⊕ ⊗ ∅ ⊗ A ∘ [] A
 ↑ ∅ ∘ ι₁ ⊤
 ↑ :: ∘ x ∘ xs ∘ ι₂ ⊗ x xs

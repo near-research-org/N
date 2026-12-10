@@ -1,3 +1,5 @@
+← verified_model/FTN
+
 ↑ RSIUnitKey ⊗ ⊗ k FTNHamilton ∘ = ⊗ 𝔹 ⊗ ∘ ftn_qequal ⊗ ∘ ftn_norm_sq k ∘ ftn_whole ⊗ 1 0 ✓
 ↑ HQBinding ⊗ ⊗ key FTNHamilton ⊗ state FTNHamilton
 ↑ rsi_conjugate ⊗ ∘ FTNHamilton FTNHamilton ∘ k ∘ FTNHamilton ⊗ ⊗ realPart ∘ realPart k ⊗ ⊗ iPart ∘ ftn_qneg ∘ iPart k ⊗ ⊗ jPart ∘ ftn_qneg ∘ jPart k ⊗ kPart ∘ ftn_qneg ∘ kPart k

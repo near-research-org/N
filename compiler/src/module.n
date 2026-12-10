@@ -1,3 +1,6 @@
+← compiler/CAP
+← compiler/lib
+
 ↑ cap_contract ∘ modified_cap_theorem Modified_CAP_Theorem
 ↑ compiler_impl ⊗ CAPImplementation ∘ CAPImplementation ⊗ ⊗ reduce compiler_reduce ⊗ ⊗ tensor compiler_tensor ⊗ ⊗ commit compiler_commit ⊗ ⊗ merge compiler_merge ⊗ ⊗ specialize lower_chain ⊗ ⊗ backward pull_chain ⊗ ⊗ native compiler_native ⊗ ⊗ wire ∘ wire_channel compiler_port ⊗ ⊗ port compiler_port ⊗ port_back compiler_port_back
 ↑ compiler_laws_fn_4 ∘ _ ≡

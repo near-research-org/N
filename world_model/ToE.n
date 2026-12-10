@@ -72,6 +72,8 @@
 #        3-loop QCD/QED Feynman integrals naturally generate odd zeta values
 #        (`zeta(3)`, `zeta(5)`).
 
+← world_model/lib
+
 ↑ audited ∘ mfs_audit_verdicts Master_ToE_Folding_Synthesis_From_FTN
 ↑ planck_band_pass_does_not_fix_a_constant ⊗ ⊗ ∘ ⊢ str_Master_ToE_Folding_Synth_1f7a3dc9 ⊗ ∘ CertifiedPass ⊗ Band_Lambda_Pl 2 ⊥ ∘ DerivedConstant ⊗ ℕ ∘ InObsBand Band_Lambda_Pl ⊗ ∘ ∎ str_Master_ToE_Folding_Synth_1f7a3dc9 ⊗ ⊗ ⊗ 1 ≡ ⊗ 1 ≡ ∘ law_five_obs_guard mfs_audit_verdicts
 ↑ ToE_Observational_Validation ▸ ⊗ audited planck_band_pass_does_not_fix_a_constant

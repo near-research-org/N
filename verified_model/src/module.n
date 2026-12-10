@@ -1,3 +1,6 @@
+← verified_model/FTN
+← verified_model/lib
+
 ↑ checked_stages ∘ ftn_v2_theorem FTN_V2_Synthesis
 ↑ ftn_impl ⊗ FTNVerifierImplementation ∘ FTNVerifierImplementation ⊗ ⊗ velocity ftn_velocity ⊗ ⊗ towerMul cd_product ⊗ ⊗ primitives ∘ ftn_chu_primitives u_0 ⊗ ⊗ stageProof FTNDerivation ⊗ ⊗ reflection ∘ s ∘ ι₂ s ⊗ ⊗ admit FTNDerivation ⊗ ⊗ basis ftn_basis_member ⊗ ⊗ positive ∘ X ∘ π₁ X ⊗ ⊗ negative ∘ X ∘ π₁ ∘ π₂ X ⊗ ⊗ product ftn_hamilton_product ⊗ ⊗ normSq ftn_norm_sq ⊗ ⊗ liftLevel lt_bool ⊗ advance lt_bool
 ↑ ftn_impl_checked ⊗ ∘ FTNCheckedFor ftn_impl ftn_reference_checked

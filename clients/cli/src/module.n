@@ -1,3 +1,6 @@
+← clients/src/module
+← clients/cli/lib
+
 ↑ cli_ingest_bytes ⊗ ∘ ⊗ A ⊤ ∘ Bytes ∘ A ∘ ∘ A ∘ Byte A A cli_fold_bytes
 ↑ cli_ingest ⊗ ∘ ⊗ A ⊤ ∘ Str ∘ A ∘ ∘ A ∘ Byte A A ∘ A ∘ input ∘ cli_ingest_bytes ⊗ A ∘ str_to_utf8 input
 ↑ cli_view ⊗ ∘ ⊗ n ℕ ∘ ∘ Session n ∘ ⊗ b ℕ ∘ Bounded b ∘ n ∘ s ∘ b ∘ ∘ observe client_impl ⊗ n ⊗ ∘ π₁ s ∘ ι₂ b

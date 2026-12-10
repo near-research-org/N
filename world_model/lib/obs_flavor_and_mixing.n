@@ -59,6 +59,8 @@
 # observation targets (`ObsFlavorMixing_OpenTargets`), and enforces paradox and
 # Stage 12 Lob kernel guards.
 
+← world_model/lib/physical_claims
+
 ↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
 ↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
 ↑ q_fl ℋ

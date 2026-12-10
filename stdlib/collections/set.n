@@ -1,3 +1,6 @@
+← stdlib/collections/list
+← stdlib/logic/bool
+
 ↑ {} ∘ A ∘ [] A
 ↑ ∈ ∘ x ∘ s ∘ fold ⊗ ∘ y ∘ acc ∘ ∨ ⊗ ∘ eq_bool ⊗ x y acc ⊗ ✗ s
 ↑ ∪ ∘ a ∘ b ∘ fold ⊗ ∘ x ∘ acc ∘ bool_ind ⊗ ∘ _ ∘ {} A ⊗ ∘ ∈ ⊗ x acc ⊗ acc ∘ :: ⊗ x acc ⊗ b a
