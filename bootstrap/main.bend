@@ -443,31 +443,93 @@ def run_stream(kind: String, +path: String) -> IO(Unit):
     src : Result<&2, &2, String, String> <- read_utf8(path)
     run_stream.loaded(kind, hash, src)
 
-def dispatch_targets.pick(is_st: Bool, rest: List<&2, String>, all: List<&2, String>) -> IO(Unit):
+def lift_dots(xs: List<&2, String>) -> List<&2, String>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      Con{strip_dot_slash(h), lift_dots(t)}
+
+def discover_all_n() -> IO(List<&2, String>):
+  do IO<List<&2, String>>:
+    r : Result<&1, &1, U32 & String, U32 & (String & String)> <- Process.run("sh", ["-c", "find . -name '*.n' -not -path './.git/*' 2>/dev/null | sort"], "", 1048576, 5000)
+    return lift_dots(discover_stdlib.fin(r))
+
+def run_verify_list(files: List<&2, String>) -> IO(Unit):
+  +targets = dedup_paths(files, Nil{})
+  do IO<Unit>:
+    stdlib_paths : List<&2, String> <- discover_stdlib()
+    run_all_layers(targets, stdlib_paths)
+
+def run_verify_args(rest: List<&2, String>) -> IO(Unit):
+  match rest:
+    case Nil{}:
+      do IO<Unit>:
+        all_n : List<&2, String> <- discover_all_n()
+        run_verify_list(all_n)
+    case Con{h, t}:
+      run_verify_list(Con{h, t})
+
+def run_install.fin(r: Result<&1, &1, U32 & String, U32 & (String & String)>) -> IO(Unit):
+  match r:
+    case Fail{(_, msg)}:
+      IO.print("INSTALL FAIL: " ++ msg)
+    case Done{(status, (_, err))}:
+      Bool.pick(IO(Unit), U32.is_eq(status, 0),
+        IO.print("INSTALLED: ~/.local/bin/n"),
+        IO.print("INSTALL FAIL: " ++ err))
+
+def run_install() -> IO(Unit):
+  do IO<Unit>:
+    r : Result<&1, &1, U32 & String, U32 & (String & String)> <- Process.run("sh", ["-c", "mkdir -p \"$HOME/.local/bin\" && \"$HOME/.bend/bin/bend\" bootstrap/main.bend -o \"$HOME/.local/bin/.n.tmp\" && mv \"$HOME/.local/bin/.n.tmp\" \"$HOME/.local/bin/n\""], "", 1048576, 60000)
+    run_install.fin(r)
+
+def usage_str() -> String:
+  "usage: n <file.n ...> | --verify [file.n ...] | --stream <cc|gwtc|sparc|pantheon|planck> <path> | --install | --help"
+
+def dispatch_flag.inst(is_inst: Bool, all: List<&2, String>) -> IO(Unit):
+  match is_inst:
+    case True{}:
+      run_install()
+    case False{}:
+      run_verify_list(all)
+
+def dispatch_flag.ver(is_ver: Bool, +h: String, rest: List<&2, String>, all: List<&2, String>) -> IO(Unit):
+  match is_ver:
+    case True{}:
+      run_verify_args(rest)
+    case False{}:
+      dispatch_flag.inst(String.eq(h, "--install"), all)
+
+def dispatch_flag.help(is_help: Bool, +h: String, rest: List<&2, String>, all: List<&2, String>) -> IO(Unit):
+  match is_help:
+    case True{}:
+      IO.print(usage_str())
+    case False{}:
+      dispatch_flag.ver(String.eq(h, "--verify"), h, rest, all)
+
+def dispatch_targets.pick(is_st: Bool, +h: String, rest: List<&2, String>, all: List<&2, String>) -> IO(Unit):
   match is_st:
     case True{}:
       match rest:
         case Con{kind, Con{path, Nil{}}}:
           run_stream(kind, path)
         case _:
-          IO.print("usage: main --stream <cc|gwtc|sparc|pantheon|planck> <path>")
+          IO.print(usage_str())
     case False{}:
-      +targets = dedup_paths(all, Nil{})
-      do IO<Unit>:
-        stdlib_paths : List<&2, String> <- discover_stdlib()
-        run_all_layers(targets, stdlib_paths)
+      dispatch_flag.help(String.eq(h, "--help"), h, rest, all)
 
 def dispatch_targets(xs: List<&2, String>) -> IO(Unit):
   match xs:
     case Nil{}:
-      IO.print("usage: main <file.n ...> | --stream <cc|gwtc|sparc|pantheon|planck> <path>")
+      IO.print(usage_str())
     case Con{+h, +t}:
-      dispatch_targets.pick(String.eq(h, "--stream"), t, Con{h, t})
+      dispatch_targets.pick(String.eq(h, "--stream"), h, t, Con{h, t})
 
 def run_args(args: List<&1, String>) -> IO(Unit):
   match args:
     case Nil{}:
-      IO.print("usage: main <file.n ...> | --stream <cc|gwtc|sparc|pantheon|planck> <path>")
+      IO.print(usage_str())
     case Con{_, files}:
       dispatch_targets(lift_paths(files))
 
