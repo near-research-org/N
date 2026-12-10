@@ -1,2 +1,2 @@
-Dec ∘ P ∘ ⊕ ⊗ P ⊥ P
-Iso ∘ u ∘ A ∘ B ⊗ ⊗ to ∘ A B ⊗ ⊗ from ∘ B A ⊗ ∘ ⊗ a A ∘ = ⊗ A ⊗ ∘ from ∘ to a a ∘ ⊗ b B ∘ = ⊗ B ⊗ ∘ to ∘ from b b
+⁇ ∘ ⊕ ⊗ ⊤ ¬
+≃ ⊗ ⊗ 𝟙 𝟙 ⊗ = =

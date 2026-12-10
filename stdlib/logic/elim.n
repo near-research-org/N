@@ -1,6 +1,1 @@
-empty_elim ∘ p ⊥ p
-unit_ind ∘ P ∘ u ∘ t t
-bool_ind ∘ P ∘ b ∘ t ∘ f ∘ b ⊗ ∘ _ t ∘ _ f
-sum_ind ∘ P ∘ s ∘ fl ∘ fr ∘ if ⊗ ∘ π₁ s ⊗ ∘ fl ∘ π₂ s ∘ fr ∘ π₂ s
-nat_ind ∘ P ∘ n ∘ z ∘ step ∘ sum_ind ⊗ ∘ _ ↑ ⊤ ⊗ n ⊗ ∘ _ z ∘ pred ∘ ∘ step pred ∘ nat_ind ⊗ P ⊗ pred ⊗ z step
-eq_ind ∘ A ∘ x ∘ P ∘ px ∘ y ∘ p ∘ ∘ p ∘ z ∘ ∘ P z p px
+⦇⦈ ∘ ↑ ⊤ ↑ ⊤

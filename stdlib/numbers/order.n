@@ -1,33 +1,33 @@
-≤ ∘ a ∘ b ⊗ ⊗ k ℕ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ a k b
-< ∘ a ∘ b ∘ ≤ ⊗ ∘ ≻ a b
-≥ ∘ a ∘ b ∘ ≤ ⊗ b a
-> ∘ a ∘ b ∘ < ⊗ b a
-nat_lt_bool ⊗ ∘ ℕ ∘ ℕ 𝔹 ∘ a ∘ nat_ind ⊗ ∘ _ ∘ ℕ 𝔹 ⊗ a ⊗ ∘ b ∘ nat_ind ⊗ ∘ _ 𝔹 ⊗ b ⊗ ✗ ∘ _ ∘ _ ✓ ∘ _ ∘ ih ∘ b ∘ nat_ind ⊗ ∘ _ 𝔹 ⊗ b ⊗ ✗ ∘ k ∘ _ ∘ ih k
-nat_le_bool ⊗ ∘ ℕ ∘ ℕ 𝔹 ∘ a ∘ b ∘ nat_lt_bool ⊗ a ∘ ≻ b
-nat_eq_bool ⊗ ∘ ℕ ∘ ℕ 𝔹 ∘ a ∘ nat_ind ⊗ ∘ _ ∘ ℕ 𝔹 ⊗ a ⊗ ∘ b ∘ nat_ind ⊗ ∘ _ 𝔹 ⊗ b ⊗ ✓ ∘ _ ∘ _ ✗ ∘ _ ∘ ih ∘ b ∘ nat_ind ⊗ ∘ _ 𝔹 ⊗ b ⊗ ✗ ∘ k ∘ _ ∘ ih k
-nat_eq_bool_refl ⊗ ∘ ⊗ n ℕ ∘ = ⊗ 𝔹 ⊗ ∘ nat_eq_bool ⊗ n n ✓ ∘ n ∘ nat_ind ⊗ ∘ k ∘ = ⊗ 𝔹 ⊗ ∘ nat_eq_bool ⊗ k k ✓ ⊗ n ⊗ ≡ ∘ _ ∘ ih ih
-nat_lt_to_bool ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ < ⊗ a b ∘ = ⊗ 𝔹 ⊗ ∘ nat_lt_bool ⊗ a b ✓ ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ b ℕ ∘ ∘ < ⊗ x b ∘ = ⊗ 𝔹 ⊗ ∘ nat_lt_bool ⊗ x b ✓ ⊗ a ⊗ ∘ b ∘ h ∘ subst ⊗ ℕ ⊗ ∘ w ∘ = ⊗ 𝔹 ⊗ ∘ nat_lt_bool ⊗ 0 w ✓ ⊗ ∘ ≻ ∘ π₁ h ⊗ b ⊗ ∘ π₂ h ≡ ∘ x ∘ ih ∘ b ∘ h ∘ subst ⊗ ℕ ⊗ ∘ w ∘ = ⊗ 𝔹 ⊗ ∘ nat_lt_bool ⊗ ∘ ≻ x w ✓ ⊗ ∘ ≻ ∘ + ⊗ ∘ ≻ x ∘ π₁ h ⊗ b ⊗ ∘ π₂ h ∘ ih ⊗ ∘ + ⊗ ∘ ≻ x ∘ π₁ h ⊗ ∘ π₁ h ≡
-order_lt_as_le ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ h ∘ < ⊗ a b ∘ ≤ ⊗ a b ∘ a ∘ b ∘ h ∘ ⊗ k ∘ π₁ h ⊗ ∘ ≻ k ∘ eq_chain ⊗ ∘ nat_add_succ_r ⊗ a k ∘ π₂ h
-order_lt_irrefl ⊗ ∘ ⊗ a ℕ ∘ ∘ < ⊗ a a ⊥ ⊤ ∘ a ∘ nat_ind ⊗ ∘ n ∘ ∘ < ⊗ n n ⊥ ⊤ ⊗ a ⊗ ∘ h ∘ succ_ne_zero ⊗ ∘ π₁ h ∘ π₂ h ∘ n ∘ ih ∘ h ∘ ih ⊗ ∘ π₁ h ∘ succ_inj ⊗ ∘ + ⊗ ∘ ≻ n ∘ π₁ h ⊗ n ∘ π₂ h
-order_le_trans ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ ⊗ ab ∘ ≤ ⊗ a b ∘ ⊗ bc ∘ ≤ ⊗ b c ∘ ≤ ⊗ a c ∘ a ∘ b ∘ c ∘ ab ∘ bc ∘ ⊗ u ∘ π₁ ab ∘ ⊗ v ∘ π₁ bc ⊗ ∘ + ⊗ u v ∘ eq_chain ⊗ ∘ eq_back ⊗ ℕ ⊗ ∘ + ⊗ ∘ + ⊗ a u v ∘ nat_add_assoc ⊗ a ⊗ u v ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ x ∘ + ⊗ x v ∘ π₂ ab ∘ π₂ bc
-order_lt_le ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ ⊗ ab ∘ < ⊗ a b ∘ ⊗ bc ∘ ≤ ⊗ b c ∘ < ⊗ a c ∘ a ∘ b ∘ c ∘ ab ∘ bc ∘ order_le_trans ⊗ ∘ ≻ a ⊗ b ⊗ c ⊗ ab bc
-nonzero_pos ⊗ ∘ ⊗ n ℕ ∘ ⊗ neg ⊥ ∘ = ⊗ ℕ ⊗ n 0 ∘ < ⊗ 0 n ∘ n ∘ nat_ind ⊗ ∘ k ∘ ⊗ neg ⊥ ∘ = ⊗ ℕ ⊗ k 0 ∘ < ⊗ 0 k ⊗ n ⊗ ∘ h ∘ empty_elim ∘ h ≡ ∘ k ∘ _ ∘ _ ⊗ k ≡
-pos_add_r ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ h ∘ < ⊗ 0 b ∘ < ⊗ a ∘ + ⊗ a b ∘ a ∘ b ∘ h ∘ ⊗ k ∘ π₁ h ∘ subst ⊗ ℕ ⊗ ∘ t ∘ < ⊗ a ∘ + ⊗ a t ⊗ ∘ ≻ k ⊗ b ⊗ ∘ π₂ h ⊗ k ∘ eq_back ⊗ ℕ ⊗ ∘ + ⊗ a ∘ ≻ k ∘ nat_add_succ_r ⊗ a k
-nat_mul_pos_gap ∘ k ∘ a ∘ g ∘ hk ∘ hg ∘ ⊗ d ∘ * ⊗ k a ∘ ⊗ e ∘ * ⊗ k g ∘ subst ⊗ ℕ ⊗ ∘ < d ⊗ ∘ + ⊗ d e ⊗ ∘ * ⊗ k ∘ + ⊗ a g ⊗ ∘ eq_back ⊗ ℕ ⊗ ∘ * ⊗ k ∘ + ⊗ a g ∘ nat_mul_dist_r ⊗ k ⊗ a g ∘ pos_add_r ⊗ d ⊗ e ∘ pos_mul ⊗ k ⊗ g ⊗ hk hg
-nat_mul_lt_left ⊗ ∘ ⊗ k ℕ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ hk ∘ < ⊗ 0 k ∘ ⊗ h ∘ < ⊗ a b ∘ < ⊗ ∘ * ⊗ k a ∘ * ⊗ k b ∘ k ∘ a ∘ b ∘ hk ∘ h ∘ ⊗ j ∘ π₁ h ∘ ⊗ g ∘ ≻ j ∘ subst ⊗ ℕ ⊗ ∘ t ∘ < ⊗ ∘ * ⊗ k a ∘ * ⊗ k t ⊗ ∘ + ⊗ a g ⊗ b ⊗ ∘ π₂ ∘ order_lt_as_le ⊗ a ⊗ b h ∘ nat_mul_pos_gap ⊗ k ⊗ a ⊗ g ⊗ hk ⊗ j ≡
-sub_zero_r ⊗ ∘ ⊗ n ℕ ∘ = ⊗ ℕ ⊗ ∘ ∸ ⊗ n 0 n ∘ n ≡
-sub_self ⊗ ∘ ⊗ n ℕ ∘ = ⊗ ℕ ⊗ ∘ ∸ ⊗ n n 0 ∘ n ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ ∸ ⊗ k k 0 ⊗ n ⊗ ≡ ∘ _ ∘ ih ih
-sub_add_cancel ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ = ⊗ ℕ ⊗ ∘ ∸ ⊗ ∘ + ⊗ a b a b ∘ a ∘ b ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ ∸ ⊗ ∘ + ⊗ k b k b ⊗ a ⊗ ≡ ∘ _ ∘ ih ih
-sub_pos ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ h ∘ < ⊗ a b ∘ < ⊗ 0 ∘ ∸ ⊗ b a ∘ a ∘ b ∘ h ∘ ⊗ g ∘ ≻ ∘ π₁ h ∘ ⊗ d ∘ ∸ ⊗ ∘ + ⊗ a g a ∘ subst ⊗ ℕ ⊗ ∘ t ∘ < ⊗ 0 ∘ ∸ ⊗ t a ⊗ ∘ + ⊗ a g ⊗ b ⊗ ∘ π₂ ∘ order_lt_as_le ⊗ a ⊗ b h ∘ subst ⊗ ℕ ⊗ ∘ < 0 ⊗ g ⊗ d ⊗ ∘ eq_back ⊗ ℕ ⊗ d ∘ sub_add_cancel ⊗ a g ⊗ ∘ π₁ h ≡
-min_zero_r ⊗ ∘ ⊗ a ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_min ⊗ a 0 0 ∘ a ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ nat_min ⊗ k 0 0 ⊗ a ⊗ ≡ ∘ _ ∘ _ ≡
-min_self ⊗ ∘ ⊗ a ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_min ⊗ a a a ∘ a ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ nat_min ⊗ k k k ⊗ a ⊗ ≡ ∘ k ∘ ih ∘ eq_map ⊗ ≻ ih
-min_comm ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ commutes_at ⊗ ℕ nat_min ⊗ a b ∘ a ∘ b ∘ ∘ nat_ind ⊗ ∘ x ∘ ⊗ y ℕ ∘ ∘ commutes_at ⊗ ℕ nat_min ⊗ x y ⊗ a ⊗ ∘ y ∘ eq_back ⊗ ℕ ⊗ ∘ nat_min ⊗ y 0 ∘ min_zero_r y ∘ a ∘ ih ∘ b ∘ nat_ind ⊗ ∘ ∘ commutes_at ⊗ ℕ nat_min ∘ ≻ a ⊗ b ⊗ ≡ ∘ k ∘ _ ∘ eq_map ⊗ ≻ ∘ ih k b
-dist_zero_r ⊗ ∘ ⊗ a ℕ ∘ = ⊗ ℕ ⊗ ∘ nat_dist ⊗ a 0 a ∘ a ∘ nat_ind ⊗ ∘ k ∘ = ⊗ ℕ ⊗ ∘ nat_dist ⊗ k 0 k ⊗ a ⊗ ≡ ∘ _ ∘ _ ≡
-dist_symm ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ∘ commutes_at ⊗ ℕ nat_dist ⊗ a b ∘ a ∘ b ∘ ∘ nat_ind ⊗ ∘ x ∘ ⊗ y ℕ ∘ ∘ commutes_at ⊗ ℕ nat_dist ⊗ x y ⊗ a ⊗ ∘ y ∘ eq_back ⊗ ℕ ⊗ ∘ nat_dist ⊗ y 0 ∘ dist_zero_r y ∘ a ∘ ih ∘ b ∘ nat_ind ⊗ ∘ ∘ commutes_at ⊗ ℕ nat_dist ∘ ≻ a ⊗ b ⊗ ≡ ∘ k ∘ _ ∘ ih k b
-NatDistOrder ∘ a ∘ b ∘ ⊕ ⊗ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ a ∘ nat_dist ⊗ a b b ∘ = ⊗ ℕ ⊗ ∘ + ⊗ b ∘ nat_dist ⊗ a b a
-dist_order_succ ∘ a ∘ b ∘ h ∘ sum_ind ⊗ ∘ _ ∘ NatDistOrder ⊗ ∘ ≻ a ∘ ≻ b ⊗ h ⊗ ∘ p ∘ ι₁ ∘ eq_map ⊗ ≻ p ∘ p ∘ ι₂ ∘ eq_map ⊗ ≻ p
-dist_order ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ NatDistOrder ⊗ a b ∘ a ∘ b ∘ ∘ nat_ind ⊗ ∘ x ∘ ⊗ y ℕ ∘ NatDistOrder ⊗ x y ⊗ a ⊗ ∘ y ∘ ι₁ ≡ ∘ a ∘ ih ∘ b ∘ nat_ind ⊗ ∘ NatDistOrder ∘ ≻ a ⊗ b ⊗ ∘ ι₂ ≡ ∘ k ∘ _ ∘ dist_order_succ ⊗ a ⊗ k ∘ ih k b
-dist_zero_ordered ∘ a ∘ b ∘ d ∘ zero ∘ h ∘ eq_chain ⊗ ∘ subst ⊗ ℕ ⊗ ∘ t ∘ = ⊗ ℕ ⊗ a ∘ + ⊗ a t ⊗ 0 ⊗ d ⊗ ∘ eq_back ⊗ ℕ ⊗ d zero ∘ eq_back ⊗ ℕ ⊗ ∘ + ⊗ a 0 ∘ nat_add_zero_r a h
-dist_pos ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ unequal ⊥ ∘ = ⊗ ℕ ⊗ a b ∘ < ⊗ 0 ∘ nat_dist ⊗ a b ∘ a ∘ b ∘ unequal ∘ ⊗ d ∘ nat_dist ⊗ a b ∘ nonzero_pos ⊗ d ∘ zero ∘ unequal ∘ sum_ind ⊗ ∘ _ ∘ = ⊗ ℕ ⊗ a b ⊗ ∘ dist_order ⊗ a b ⊗ ∘ dist_zero_ordered ⊗ a ⊗ b ⊗ d zero ∘ h ∘ eq_back ⊗ ℕ ⊗ b ∘ dist_zero_ordered ⊗ b ⊗ a ⊗ d ⊗ zero h
-dist_le_sum_left ∘ a ∘ b ∘ d ∘ h ∘ order_le_trans ⊗ d ⊗ b ⊗ ∘ + ⊗ a b ⊗ ⊗ a ∘ eq_chain ⊗ ∘ nat_add_comm ⊗ d a h ⊗ a ∘ nat_add_comm ⊗ b a
-dist_le_add ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ≤ ⊗ ∘ nat_dist ⊗ a b ∘ + ⊗ a b ∘ a ∘ b ∘ ⊗ d ∘ nat_dist ⊗ a b ∘ sum_ind ⊗ ∘ _ ∘ ≤ ⊗ d ∘ + ⊗ a b ⊗ ∘ dist_order ⊗ a b ⊗ ∘ dist_le_sum_left ⊗ a ⊗ b d ∘ h ∘ subst ⊗ ℕ ⊗ ∘ ≤ d ⊗ ∘ + ⊗ b a ⊗ ∘ + ⊗ a b ⊗ ∘ nat_add_comm ⊗ b a ∘ dist_le_sum_left ⊗ b ⊗ a ⊗ d h
+≤ ⊗ ℕ ∘ = ⊗ ℕ ⊗ + ℕ
+< ∘ ≤ ≻
+≥ ∘ ≤ ⊗ ℕ ℕ
+> ∘ < ⊗ ℕ ℕ
+<? ⊗ ∘ ℕ ∘ ℕ 𝔹 ∘ ∘ ⦇⦈ ℕ ⊗ ✗ ✓
+≤? ⊗ ∘ ℕ ∘ ℕ 𝔹 ∘ <? ≻
+=? ⊗ ∘ ℕ ∘ ℕ 𝔹 ∘ ∘ ⦇⦈ ℕ ⊗ ✓ ✗
+=?≡ ⊗ ∘ = ⊗ 𝔹 ⊗ =? ✓ ∘ ∘ ⦇⦈ ℕ ⊗ ≡ 𝟙
+<→<? ⊗ ∘ < ∘ = ⊗ 𝔹 ⊗ <? ✓ ∘ ∘ ⦇⦈ ℕ ⊗ ▷ ≡
+<→≤ ⊗ ∘ < ≤ ⊗ ≻ ∘ ⇒ ⊗ +≻ π₂
+≮ ⊗ ∘ < ⊥ ⊤ ∘ ∘ ⦇⦈ ℕ ⊗ ≻≠0 ≻⁻¹
+≤⇒ ⊗ ∘ ≤ ∘ ≤ ≤ ⊗ + ∘ ⇒ ⊗ ∘ ↔ +(+) ∘ ⇒ ⊗ ≅ π₂
+<≤⇒ ⊗ ∘ < ∘ ≤ < ∘ ≤⇒ ≻
+≠0→+ ⊗ ∘ ∘ ≠ ⊗ ℕ 0 ∘ < ⊗ 0 ℕ ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ≡
++>0 ⊗ ∘ ∘ < ⊗ 0 ℕ ∘ < ⊗ ℕ + ∘ ▷ ⊗ ℕ ∘ ↔ +≻
+*+> ∘ ▷ ⊗ ℕ ⊗ ∘ ↔ *+ᵣ ∘ +>0 0<*
+*< ⊗ ∘ < ∘ < < ∘ ▷ ⊗ ℕ ⊗ ∘ π₂ <→≤ *+>
+∸0 ⊗ ∘ = ⊗ ℕ ⊗ ∸ ℕ ≡
+∸=0 ⊗ ∘ = ⊗ ℕ ⊗ ∸ 0 ∘ ∘ ⦇⦈ ℕ ⊗ ≡ 𝟙
++∸ ⊗ ∘ = ⊗ ℕ ⊗ ∘ ∸ + ℕ ∘ ∘ ⦇⦈ ℕ ⊗ ≡ 𝟙
+∸>0 ⊗ ∘ < ∘ < ⊗ 0 ∸ ∘ ▷ ⊗ ℕ ⊗ ∘ π₂ <→≤ ∘ ↔ +∸
+⊓0 ⊗ ∘ = ⊗ ℕ ⊗ ⊓ 0 ∘ ∘ ⦇⦈ ℕ ⊗ ≡ ≡
+⊓≡ ⊗ ∘ = ⊗ ℕ ⊗ ⊓ ℕ ∘ ∘ ⦇⦈ ℕ ⊗ ≡ ∘ ≅ ≻
+⊓⇌ ⊗ ∘ ⇌ ⊗ ℕ ⊓ ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ↔ ⊓0 ∘ ≅ ≻
+|−|0 ⊗ ∘ = ⊗ ℕ ⊗ |−| ℕ ∘ ∘ ⦇⦈ ℕ ⊗ ≡ ≡
+|−|⇌ ⊗ ∘ ⇌ ⊗ ℕ |−| ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ↔ |−|0 𝟙
+|−|⊕ ∘ ⊕ ⊗ ∘ = ⊗ ℕ ⊗ ∘ + |−| ℕ ∘ = ⊗ ℕ ⊗ ∘ + |−| ℕ
+|−|≻ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ∘ ≅ ≻ ∘ ι₂ ∘ ≅ ≻
+|−|≤ ⊗ |−|⊕ ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ι₁ ≡ ∘ ι₂ |−|≻
+|−|0= ∘ ⇒ ⊗ ∘ ▷ ⊗ ℕ ⊗ ↔ ∘ ↔ +0 𝟙
+|−|>0 ⊗ ∘ ≠ ∘ < ⊗ 0 |−| ∘ ≠0→+ ∘ ∘ ⦇⦈ ⊕ ⊗ |−|≤ ⊗ |−|0= ∘ ↔ |−|0=
+|−|≤+ ∘ ≤⇒ ⊗ ∘ ⇒ ⊗ +⇌ 𝟙 +⇌
+|−|≤++ ⊗ ∘ ≤ ⊗ |−| + ∘ ∘ ⦇⦈ ⊕ ⊗ |−|≤ ⊗ |−|≤+ ∘ ▷ ⊗ ℕ ⊗ +⇌ |−|≤+

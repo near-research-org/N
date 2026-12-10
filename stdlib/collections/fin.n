@@ -1,2 +1,2 @@
-Fin ∘ n ∘ nat_ind ⊗ ∘ _ ↑ ⊤ ⊗ n ⊗ ⊥ ⊤ ∘ _ ∘ A ∘ ? A
-fin_to_nat ∘ n ∘ nat_ind ⊗ ∘ k ∘ ∘ Fin k ℕ ⊗ n ⊗ empty_elim ∘ _ ∘ prev ∘ j ∘ sum_ind ⊗ ∘ _ ℕ ⊗ j ⊗ ∘ _ 0 ∘ r ∘ ≻ ∘ prev r
+𝔽 ∘ ∘ ⦇⦈ ℕ ⊗ ⊥ ⊤ ?
+𝔽→ℕ ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ 0 ≻

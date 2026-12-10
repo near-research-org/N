@@ -3,13 +3,13 @@
 i ⊗ ✗ ⊗ 0 ⊗ 1 ⊗ 0 0
 j ⊗ ✗ ⊗ 0 ⊗ 0 ⊗ 1 0
 k ⊗ ✗ ⊗ 0 ⊗ 0 ⊗ 0 1
-half_shift ∘ q ∘ if ⊗ ∘ π₁ q ⊗ 1 0
-double_coord ∘ q ∘ c ∘ + ⊗ ∘ * ⊗ 2 c ∘ half_shift q
-coords₂ ∘ q ∘ map ⊗ ∘ c ∘ double_coord ⊗ q c ∘ :: ⊗ ∘ at ⊗ 1 q ∘ :: ⊗ ∘ at ⊗ 2 q ∘ :: ⊗ ∘ at ⊗ 3 q ∘ :: ⊗ ∘ drop_pair ⊗ 4 q ∅
-ℜ ∘ q ∘ / ⊗ ∘ double_coord ⊗ q ∘ at ⊗ 1 q 2
-ℑ₁ ∘ q ∘ / ⊗ ∘ double_coord ⊗ q ∘ at ⊗ 2 q 2
-ℑ₂ ∘ q ∘ / ⊗ ∘ double_coord ⊗ q ∘ at ⊗ 3 q 2
-ℑ₃ ∘ q ∘ / ⊗ ∘ double_coord ⊗ q ∘ drop_pair ⊗ 4 q 2
-conj_imag ∘ q ∘ c ∘ - ⊗ ∘ − c ∘ half_shift q
-∗ ∘ q ⊗ ∘ π₁ q ⊗ ∘ at ⊗ 1 q ⊗ ∘ conj_imag ⊗ q ∘ at ⊗ 2 q ⊗ ∘ conj_imag ⊗ q ∘ at ⊗ 3 q ∘ conj_imag ⊗ q ∘ drop_pair ⊗ 4 q
-‖ ∘ q ∘ / ⊗ ∘ ∑ ∘ map ⊗ ∘ d ∘ ^ ⊗ d 2 ∘ coords₂ q 4
+½? ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ π₁ ℋ ⊗ 1 0
+2· ∘ + ⊗ ∘ * ⊗ 2 ℤ ½?
+2ℋ ∘ ⇶ ⊗ 2· ∘ :: ⊗ ∘ ‼ ⊗ 1 ℋ ∘ :: ⊗ ∘ ‼ ⊗ 2 ℋ ∘ :: ⊗ ∘ ‼ ⊗ 3 ℋ ∘ :: ⊗ ∘ ↘ ⊗ 4 ℋ ∅
+ℜ ∘ / ⊗ ∘ 2· ∘ ‼ ⊗ 1 ℋ 2
+ℑ₁ ∘ / ⊗ ∘ 2· ∘ ‼ ⊗ 2 ℋ 2
+ℑ₂ ∘ / ⊗ ∘ 2· ∘ ‼ ⊗ 3 ℋ 2
+ℑ₃ ∘ / ⊗ ∘ 2· ∘ ↘ ⊗ 4 ℋ 2
+−ℑ ∘ - ⊗ − ½?
+∗ ⊗ ∘ π₁ ℋ ⊗ ∘ ‼ ⊗ 1 ℋ ⊗ ∘ −ℑ ∘ ‼ ⊗ 2 ℋ ⊗ ∘ −ℑ ∘ ‼ ⊗ 3 ℋ ∘ −ℑ ∘ ↘ ⊗ 4 ℋ
+‖ ∘ / ⊗ ∘ ∑ ∘ ⇶ ⊗ ∘ ^ ⊗ ℤ 2 2ℋ 4

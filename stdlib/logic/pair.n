@@ -1,4 +1,4 @@
-π₁ ∘ p ∘ p ∘ a ∘ _ a
-π₂ ∘ p ∘ p ∘ _ ∘ b b
-drop_pair ∘ n ∘ p ∘ nat_ind ⊗ ∘ _ ↑ ⊤ ⊗ n ⊗ p ∘ _ ∘ r ∘ π₂ r
-at ∘ n ∘ p ∘ π₁ ∘ drop_pair ⊗ n p
+π₁ ∘ ⊤ ⊗ ⊤ ¬
+π₂ ∘ ⊤ ⊗ ¬ ⊤
+↘ ∘ π₂ ⊗ ℕ 𝟙
+‼ ∘ π₁ ↘

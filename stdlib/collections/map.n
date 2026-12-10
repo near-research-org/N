@@ -1,4 +1,4 @@
-↦ ∘ K ∘ V ∘ [] ⊗ K V
-lookup ∘ k ∘ m ∘ fold ⊗ ∘ entry ∘ acc ∘ if ⊗ ∘ = ⊗ k ∘ π₁ entry ⊗ ∘ some ∘ π₂ entry acc ⊗ none m
-insert ∘ k ∘ v ∘ m ∘ :: ⊗ ⊗ k v m
-remove ∘ k ∘ m ∘ filter ⊗ ∘ entry ∘ if ⊗ ∘ = ⊗ k ∘ π₁ entry ⊗ ✗ ✓ m
+↦ ∘ [] ⊗ ↑ ⊤ ↑ ⊤
+↦? ∘ ∘ ⦇⦈ [] ⊗ ⊘ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ = π₁ ⊗ ∘ ⊙ π₂ 𝟙
+↦+ ∘ :: ⊗ ⊗ ↑ ⊤ ↑ ⊤ ↦
+↦- ∘ ↾ ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ = π₁ ⊗ ✗ ✓ ↦

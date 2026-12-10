@@ -1,4 +1,4 @@
-? ∘ A ∘ ⊕ ⊗ ⊤ A
-none ∘ ι₁ ⊤
-some ∘ x ∘ ι₂ x
-unwrap_or ∘ opt ∘ fallback ∘ sum_ind ⊗ ∘ _ ↑ ⊤ ⊗ opt ⊗ ∘ _ fallback ∘ x x
+? ∘ ⊕ ⊗ ⊤ ↑ ⊤
+⊘ ∘ ι₁ ↑ ⊤
+⊙ ∘ ι₂ ↑ ⊤
+?? ∘ ∘ ⦇⦈ ? ⊗ ⊤ 𝟙

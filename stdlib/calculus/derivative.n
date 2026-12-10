@@ -1,3 +1,3 @@
-∂ ∘ F ∘ A ∘ F ∘ ? A
-TreeCtx ∘ X ∘ d ∘ nat_ind ⊗ ∘ _ ↑ ⊤ ⊗ d ⊗ ⊤ ∘ k ∘ Z ⊗ 𝔹 ⊗ ∘ BinTree ⊗ X k Z
-TreePatch ∘ X ∘ d ⊗ ∘ Seq ⊗ 𝔹 d X
+∂ ∘ ↑ ⊤ ?
+∂𝒯 ∘ ∘ ⦇⦈ ℕ ⊗ ⊤ ⊗ 𝔹 𝒯₂
+∂𝒯◇ ⊗ ∘ ⟪⟫ ⊗ 𝔹 ℕ ↑ ⊤

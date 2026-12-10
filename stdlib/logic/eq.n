@@ -1,15 +1,10 @@
-= ∘ A ∘ x ∘ y ∘ ⊗ P ∘ A ↑ ⊤ ∘ ∘ P x ∘ P y
-≠ ∘ A ∘ x ∘ y ⊥ ∘ = ⊗ A ⊗ x y
-≡ ∘ A ∘ x ∘ P ∘ px px
-↔ ∘ A ∘ x ∘ y ∘ p ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ z ∘ _ ∘ = ⊗ A ⊗ z x ⊗ ≡ ⊗ y p
-⇒ ∘ A ∘ x ∘ y ∘ z ∘ p ∘ q ∘ eq_ind ⊗ A ⊗ y ⊗ ∘ w ∘ _ ∘ = ⊗ A ⊗ x w ⊗ p ⊗ z q
-≅ ∘ A ∘ B ∘ f ∘ x ∘ y ∘ p ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ z ∘ _ ∘ = ⊗ B ⊗ ∘ f x ∘ f z ⊗ ≡ ⊗ y p
-subst ⊗ ∘ ⊗ A ↑ ⊤ ∘ ⊗ P ∘ A ↑ ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ∘ = ⊗ A ⊗ x y ∘ ∘ P x ∘ P y ∘ A ∘ P ∘ x ∘ y ∘ p ∘ px ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ z ∘ _ ∘ P z ⊗ px ⊗ y p
-≅₂ ∘ A ∘ B ∘ C ∘ op ∘ x ∘ u ∘ y ∘ v ∘ hx ∘ hy ∘ subst ⊗ B ⊗ ∘ z ∘ = ⊗ C ⊗ ∘ op ⊗ x y ∘ op ⊗ u z ⊗ y ⊗ v ⊗ hy ∘ ≅ ⊗ A ⊗ C ⊗ ∘ z ∘ op ⊗ z y ⊗ x ⊗ u hx
-eq_chain ∘ h ∘ j ∘ P ∘ p ∘ j ⊗ P ∘ h ⊗ P p
-eq_map ∘ f ∘ h ∘ P ∘ h ∘ x ∘ P ∘ f x
-eq_back ∘ A ∘ x ∘ h ∘ h ⊗ ∘ z ∘ = ⊗ A ⊗ z x ≡
-eq_map₂ ∘ f ∘ u ∘ y ∘ h ∘ j ∘ eq_chain ⊗ ∘ eq_map ⊗ ∘ x ∘ f ⊗ x y h ∘ eq_map ⊗ ∘ f u j
-eq_map₃ ∘ f ∘ u ∘ v ∘ y ∘ z ∘ h ∘ j ∘ k ∘ eq_chain ⊗ ∘ eq_map₂ ⊗ ∘ x ∘ t ∘ f ⊗ x ⊗ t z ⊗ u ⊗ y ⊗ h j ∘ eq_map ⊗ ∘ f ⊗ u v k
-eq_on₂ ∘ op ∘ f ∘ g ∘ h ∘ x ∘ y ∘ eq_map₂ ⊗ op ⊗ ∘ g x ⊗ ∘ f y ⊗ ∘ h x ∘ h y
-commutes_at ∘ A ∘ op ∘ x ∘ y ∘ = ⊗ A ⊗ ∘ op ⊗ x y ∘ op ⊗ y x
+= ∘ ↑ ⊤ ⊗ ⊤ ⊤
+≠ ⊥ =
+≡ ∘ = ⊗ ⊤ ⊤
+↔ ∘ ∘ ⦇⦈ = ⊗ ≡ ⊤
+⇒ ∘ ∘ ⦇⦈ = ⊗ 𝟙 ⊤
+≅ ∘ ∘ ⦇⦈ = ⊗ ≡ ↑ ⊤
+▷ ⊗ ∘ = 𝟙 ∘ ∘ ⦇⦈ = ⊗ ↑ ⊤ 𝟙
+≅₂ ∘ ⇒ ⊗ ≅ ≅
+≅₃ ∘ ⇒ ⊗ ≅₂ ≅
+⇌ ∘ = ⊗ ⊗ 𝟙 𝟙 ⊗ 𝟙 𝟙

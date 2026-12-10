@@ -1,2 +1,2 @@
-Tree ∘ A ∘ ⊕ ⊗ A ⊗ A ∘ [] ∘ Tree A
-BinTree ∘ X ∘ d ∘ nat_ind ⊗ ∘ _ ↑ ⊤ ⊗ d ⊗ X ∘ _ ∘ T ⊗ T T
+𝒯 ∘ ⊕ ⊗ ↑ ⊤ ⊗ ↑ ⊤ ∘ [] 𝒯
+𝒯₂ ∘ ∘ ⦇⦈ ℕ ⊗ ↑ ⊤ ⊗ 𝒯₂ 𝒯₂

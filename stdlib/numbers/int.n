@@ -1,15 +1,15 @@
 ℤ ⊗ ℕ ℕ
-− ∘ z ⊗ ∘ π₂ z ∘ π₁ z
-int_zero ⊗ ℤ ⊗ 0 0
-int_one ⊗ ℤ ⊗ 1 0
-int_sign ∘ b ∘ if ⊗ b ⊗ int_one ⊗ 0 1
-int_add ∘ x ∘ y ⊗ ∘ + ⊗ ∘ π₁ x ∘ π₁ y ∘ + ⊗ ∘ π₂ x ∘ π₂ y
-int_scale ∘ k ∘ x ⊗ ∘ * ⊗ k ∘ π₁ x ∘ * ⊗ k ∘ π₂ x
-int_eq ∘ x ∘ y ∘ = ⊗ ℕ ⊗ ∘ + ⊗ ∘ π₁ x ∘ π₂ y ∘ + ⊗ ∘ π₂ x ∘ π₁ y
-int_eq_bool ∘ x ∘ y ∘ nat_eq_bool ⊗ ∘ + ⊗ ∘ π₁ x ∘ π₂ y ∘ + ⊗ ∘ π₂ x ∘ π₁ y
-int_lt_bool ∘ x ∘ y ∘ nat_lt_bool ⊗ ∘ + ⊗ ∘ π₁ x ∘ π₂ y ∘ + ⊗ ∘ π₂ x ∘ π₁ y
-int_le_bool ∘ x ∘ y ∘ nat_le_bool ⊗ ∘ + ⊗ ∘ π₁ x ∘ π₂ y ∘ + ⊗ ∘ π₂ x ∘ π₁ y
-int_mag ∘ x ∘ nat_dist ⊗ ∘ π₁ x ∘ π₂ x
-int_cube ∘ x ∘ ⊗ mag ∘ int_mag x ∘ ⊗ cube ∘ * ⊗ mag ∘ ^ ⊗ mag 2 ∘ if ⊗ ∘ nat_lt_bool ⊗ ∘ π₁ x ∘ π₂ x ⊗ ⊗ 0 cube ⊗ cube 0
-int_sum_by ∘ f ∘ xs ∘ fold ⊗ ∘ s ∘ acc ∘ int_add ⊗ ∘ f s acc ⊗ int_zero xs
-int_mul ∘ x ∘ y ∘ ⊗ a ∘ π₁ x ∘ ⊗ b ∘ π₂ x ∘ ⊗ c ∘ π₁ y ∘ ⊗ d ∘ π₂ y ⊗ ∘ + ⊗ ∘ * ⊗ a c ∘ * ⊗ b d ∘ + ⊗ ∘ * ⊗ a d ∘ * ⊗ b c
+− ⊗ π₂ π₁
+0ℤ ⊗ ℤ ⊗ 0 0
+1ℤ ⊗ ℤ ⊗ 1 0
+± ∘ ∘ ⦇⦈ 𝔹 ⊗ 1ℤ ⊗ 0 1
++ℤ ⊗ ∘ + ⊗ π₁ π₁ ∘ + ⊗ π₂ π₂
+·ℤ ⊗ ∘ * ⊗ ℕ π₁ ∘ * ⊗ ℕ π₂
+=ℤ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ π₁ π₂ ∘ + ⊗ π₂ π₁
+=ℤ? ∘ =? ⊗ ∘ + ⊗ π₁ π₂ ∘ + ⊗ π₂ π₁
+<ℤ? ∘ <? ⊗ ∘ + ⊗ π₁ π₂ ∘ + ⊗ π₂ π₁
+≤ℤ? ∘ ≤? ⊗ ∘ + ⊗ π₁ π₂ ∘ + ⊗ π₂ π₁
+|ℤ| ∘ |−| ⊗ π₁ π₂
+³ℤ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ <? ⊗ π₁ π₂ ⊗ ⊗ 0 ∘ * ⊗ |ℤ| ∘ ^ ⊗ |ℤ| 2 ⊗ ∘ * ⊗ |ℤ| ∘ ^ ⊗ |ℤ| 2 0
+∑ℤ ∘ ∘ ⦇⦈ [] ⊗ 0ℤ +ℤ
+*ℤ ⊗ ∘ + ⊗ ∘ * ⊗ π₁ π₁ ∘ * ⊗ π₂ π₂ ∘ + ⊗ ∘ * ⊗ π₁ π₂ ∘ * ⊗ π₂ π₁
