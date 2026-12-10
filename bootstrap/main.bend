@@ -1,8 +1,9 @@
-# Parser + verifier + runtime compressor/re-exporter CLI for N.
+# Parser + verifier + runtime compressor/re-exporter + stream IO CLI for N.
 import Base
 import ./parser/parser.bend as P
 import ./verifier/verifier.bend as V
 import ./runtime/runtime.bend as R
+import ./io/io.bend as I
 
 type TaggedDecl is Data:
   TaggedDecl{rel: String, decl: P.Decl}
@@ -120,7 +121,7 @@ def read_utf8.fin(+path: String, r: Result<&1, &1, U32 & String, U32 & (String &
 
 def read_utf8(+path: String) -> IO(Result<&2, &2, String, String>):
   do IO<Result<&2, &2, String, String>>:
-    r : Result<&1, &1, U32 & String, U32 & (String & String)> <- Process.run("cat", [path], "", 1048576, 5000)
+    r : Result<&1, &1, U32 & String, U32 & (String & String)> <- Process.run("cat", [path], "", 8388608, 10000)
     return read_utf8.fin(path, r)
 
 def write_utf8.fin(+path: String, r: Result<&1, &1, U32 & String, U32 & (String & String)>) -> Result<&2, &2, String, Unit>:
@@ -396,15 +397,79 @@ def run_all_layers(+targets: List<&2, String>, +stdlib_paths: List<&2, String>) 
     out3 : LayerOut <- run_layer(rest_paths, targets, out2)
     report_layer_out(out3)
 
-def run_args(args: List<&1, String>) -> IO(Unit):
-  match args:
+def first_tok(xs: List<&2, String>) -> String:
+  match xs:
     case Nil{}:
-      IO.print("usage: main <file.n ...>")
-    case Con{_, files}:
-      +targets = dedup_paths(lift_paths(files), Nil{})
+      "unknown"
+    case Con{h, _}:
+      h
+
+def sha256_file.fin(r: Result<&1, &1, U32 & String, U32 & (String & String)>) -> String:
+  match r:
+    case Fail{_}:
+      "error"
+    case Done{(status, (out, _))}:
+      Bool.pick(String, U32.is_eq(status, 0), first_tok(I.split_ws(out)), "error")
+
+def sha256_file(+path: String) -> IO(String):
+  do IO<String>:
+    r : Result<&1, &1, U32 & String, U32 & (String & String)> <- Process.run("shasum", ["-a", "256", path], "", 4096, 5000)
+    return sha256_file.fin(r)
+
+def fmt_2dec(+val100: U32) -> String:
+  +w = (val100 / 100 : U32)
+  +f = (val100 % 100 : U32)
+  pad = Bool.pick(String, (f < 10 : U32), "0", "")
+  U32.show(w) ++ "." ++ pad ++ U32.show(f)
+
+def report_stream(kind: String, hash: String, res: Maybe<&2, I.StreamStats>) -> IO(Unit):
+  match res:
+    case None{}:
+      IO.print("STREAM FAIL: unknown stream kind " ++ kind)
+    case Some{I.StreamStats{+rows, +w1, +w2, +w3, +chi2}}:
+      chi2_dof = Bool.pick(U32, U32.is_eq(rows, 0), 0, (chi2 / rows : U32))
+      IO.print("STREAM " ++ kind ++ " sha256=" ++ hash ++ " rows=" ++ U32.show(rows) ++ " w1=" ++ U32.show(w1) ++ "/" ++ U32.show(rows) ++ " w2=" ++ U32.show(w2) ++ "/" ++ U32.show(rows) ++ " w3=" ++ U32.show(w3) ++ "/" ++ U32.show(rows) ++ " chi2_dof=" ++ fmt_2dec(chi2_dof))
+
+def run_stream.loaded(+kind: String, hash: String, src: Result<&2, &2, String, String>) -> IO(Unit):
+  match src:
+    case Fail{msg}:
+      IO.print("STREAM READ FAIL: " ++ msg)
+    case Done{text}:
+      report_stream(kind, hash, I.eval_stream(kind, text))
+
+def run_stream(kind: String, +path: String) -> IO(Unit):
+  do IO<Unit>:
+    hash : String <- sha256_file(path)
+    src : Result<&2, &2, String, String> <- read_utf8(path)
+    run_stream.loaded(kind, hash, src)
+
+def dispatch_targets.pick(is_st: Bool, rest: List<&2, String>, all: List<&2, String>) -> IO(Unit):
+  match is_st:
+    case True{}:
+      match rest:
+        case Con{kind, Con{path, Nil{}}}:
+          run_stream(kind, path)
+        case _:
+          IO.print("usage: main --stream <cc|gwtc|sparc|pantheon|planck> <path>")
+    case False{}:
+      +targets = dedup_paths(all, Nil{})
       do IO<Unit>:
         stdlib_paths : List<&2, String> <- discover_stdlib()
         run_all_layers(targets, stdlib_paths)
+
+def dispatch_targets(xs: List<&2, String>) -> IO(Unit):
+  match xs:
+    case Nil{}:
+      IO.print("usage: main <file.n ...> | --stream <cc|gwtc|sparc|pantheon|planck> <path>")
+    case Con{+h, +t}:
+      dispatch_targets.pick(String.eq(h, "--stream"), t, Con{h, t})
+
+def run_args(args: List<&1, String>) -> IO(Unit):
+  match args:
+    case Nil{}:
+      IO.print("usage: main <file.n ...> | --stream <cc|gwtc|sparc|pantheon|planck> <path>")
+    case Con{_, files}:
+      dispatch_targets(lift_paths(files))
 
 def main() -> IO(Unit):
   do IO<Unit>:

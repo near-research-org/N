@@ -1,0 +1,16 @@
+# Raw-Stream Forward-Projection Contracts (Model-Independent Cosmology and Gravity)
+#
+# Each stream pins an immutable external dataset by SHA-256 hash (𝔹₈[]),
+# projects the world model forward onto the raw observable column without
+# fiducial ΛCDM post-processing, and certifies residuals via |Δ𝒪|≤σ and χ².
+
+𝕊ₜ ⊗ 𝔹₈[] ⊗ ℕ ⊗ ∘ ℕ ℕ |Δ𝒪|≤σ
+χ² ∘ / ⊗ ∘ ∑ ∘ ⇶ ⊗ ∘ / ⊗ ∘ ^ ⊗ |−| 2 ² [] |[]|
+𝕊✓ ⊗ 𝕊ₜ ⊗ ∘ ≤ ⊗ χ² 1 ∘ ∀ |Δ𝒪|≤σ
+𝕊:CC ⊗ 𝕊ₜ ∘ √ ∘ + ⊗ ∘ * ⊗ Ωᶜ/Ωᵇ ∘ ^ ⊗ ≻ d₃ ∘ * ⊗ wₐ e^
+𝕊:SN ⊗ 𝕊ₜ ∘ * ⊗ 5 ∘ ln ∘ * ⊗ ≻ ∘ ∑∞ ∘ / ⊗ cot³ 𝕊:CC
+𝕊:SPARC ⊗ 𝕊ₜ ∘ √ ∘ / ⊗ ℕ ∘ - ⊗ 1 ∘ e^ ∘ − ∘ √ ∘ / ⊗ ℕ ∘ / ⊗ c=1 ∘ * ⊗ 2 π
+𝕊:GW ⊗ 𝕊ₜ ⊗ ΔA>0 ∘ < ⊗ +² ²
+𝕊:CMB ⊗ 𝕊ₜ ⊗ ∘ * ⊗ Aₛ ∘ ^ ⊗ ℕ nₛ ⊗ rₜ ⊗ Ωᶜ/Ωᵇ ΔT
+𝕊:CatWISE ⊗ 𝕊ₜ ⊗ ∘ ↾ ⊗ 𝔹 ΔT k²<kₕ
+𝕊_ToE ▸ ⊗ 𝕊✓ ⊗ 𝕊:CC ⊗ 𝕊:SN ⊗ 𝕊:SPARC ⊗ 𝕊:GW ⊗ 𝕊:CMB 𝕊:CatWISE
