@@ -1,5 +1,5 @@
 ← verified_model/FTN
-← compiler/src/module
+← compiler/CAP
 ← hardware/apple_m4/src/module
 ← os/macos/src/module
 ← runtime/src/module
@@ -17,7 +17,7 @@
 ↑ n_affordance_fn_1 ∘ _ String
 ↑ n_affordance ⊗ ∘ Knowledge String ∘ k ∘ bool_ind ⊗ n_affordance_fn_1 ⊗ ∘ n_offered k ⊗ str_Teach_me_with_Remember_t_181f5741 str_Teaching_is_unavailable_at_this_stage
 ↑ n_commit_turn_fn_10 ∘ _ Reply
-↑ n_commit_turn ⊗ ∘ Knowledge ∘ FactBank ∘ ∘ Vector String ∘ Lexicon ∘ String Reply ∘ k ∘ facts ∘ rules ∘ phrases ∘ text ∘ ⊗ s n_offered_s_1 ∘ ⊗ d ∘ π₁ s ∘ ⊗ law ∘ _ ∘ _ ∘ cell ⊗ ∘ ≻ ∘ π₁ cell ∘ π₂ cell ∘ ⊗ candidate ∘ cli_full_edit ⊗ 1 ⊗ law s ∘ ⊗ after ∘ stage ∘ replica ∘ π₁ candidate ∘ ⊗ cap ∘ ∘ commit compiler_impl ⊗ ∘ scene_schema 1 ⊗ ∘ ∅ ℕ ⊗ ∘ replica d ∘ _ ∘ i64_to_nat ∘ length ⊗ String ∘ keys facts ∘ ⊗ checked ∘ ∧ ⊗ ∘ ∘ advance ftn_reference ⊗ ∘ stage_number k after ∘ cap_nat_eq_bool ⊗ ∘ stage cap after ∘ bool_ind ⊗ n_commit_turn_fn_10 ⊗ checked ⊗ ∘ n_reply ⊗ ∘ Knowledge ⊗ ⊗ facts facts ⊗ ⊗ rules rules ⊗ ⊗ phrases phrases ⊗ stage_number ∘ stage cap text ∘ n_reply ⊗ k str_The_stage_transition_was_rejected
+↑ n_commit_turn ⊗ ∘ Knowledge ∘ FactBank ∘ ∘ Vector String ∘ Lexicon ∘ String Reply ∘ k ∘ facts ∘ rules ∘ phrases ∘ text ∘ ⊗ s n_offered_s_1 ∘ ⊗ d ∘ π₁ s ∘ ⊗ law ∘ _ ∘ _ ∘ cell ⊗ ∘ ≻ ∘ π₁ cell ∘ π₂ cell ∘ ⊗ candidate ∘ cli_full_edit ⊗ 1 ⊗ law s ∘ ⊗ after ∘ stage ∘ replica ∘ π₁ candidate ∘ ⊗ cap ∘ ∘ commit reference_impl ⊗ ∘ scene_schema 1 ⊗ ∘ ∅ ℕ ⊗ ∘ replica d ∘ _ ∘ i64_to_nat ∘ length ⊗ String ∘ keys facts ∘ ⊗ checked ∘ ∧ ⊗ ∘ ∘ advance ftn_reference ⊗ ∘ stage_number k after ∘ cap_nat_eq_bool ⊗ ∘ stage cap after ∘ bool_ind ⊗ n_commit_turn_fn_10 ⊗ checked ⊗ ∘ n_reply ⊗ ∘ Knowledge ⊗ ⊗ facts facts ⊗ ⊗ rules rules ⊗ ⊗ phrases phrases ⊗ stage_number ∘ stage cap text ∘ n_reply ⊗ k str_The_stage_transition_was_rejected
 ↑ n_lines_fn_1 ∘ _ ∘ ⊕ ⊗ ⊗ ℤ String ⊗ ℤ String
 ↑ n_lines ⊗ ∘ ∘ Vector String String ∘ lines ∘ ⊗ result ∘ iter_fuel ⊗ ⊗ ℤ String ⊗ ∘ length ⊗ String lines ⊗ ⊗ 0 ⊤ ∘ s ∘ sum_ind ⊗ n_lines_fn_1 ⊗ ∘ vec_get_checked ⊗ String ⊗ lines ∘ π₁ s ⊗ ∘ text ∘ ι₁ ⊗ ∘ n_offset ⊗ ∘ π₁ s 1 ∘ ++ ⊗ ∘ π₂ s ∘ ++ ⊗ ∘ bool_ind ⊗ n_affordance_fn_1 ⊗ ∘ = ⊗ ∘ π₁ s 0 ⊗ ⊤ newline text ∘ _ ∘ ι₂ s ∘ π₂ result
 ↑ n_stats ⊗ ∘ Knowledge String ∘ k ∘ ++ ⊗ str_Stage ∘ ++ ⊗ ∘ int_to_str_k ∘ nat_to_i64 ∘ stage ∘ replica ∘ π₁ ∘ n_scene k ∘ ++ ⊗ str_Facts ∘ ++ ⊗ ∘ int_to_str_k ∘ length ⊗ String ∘ keys ∘ facts k ∘ ++ ⊗ str_Instructions ∘ ++ ⊗ ∘ int_to_str_k ∘ length ⊗ String ∘ rules k ∘ ++ ⊗ str_Abstractions ∘ ++ ⊗ ∘ int_to_str_k ∘ length ⊗ String ∘ names ∘ phrases k ∘ ++ ⊗ str_Repeat_predictor_gain ∘ ++ ⊗ ∘ int_to_str_k ∘ repeat_gain ∘ phrases k ∘ ++ ⊗ str_bytes_Context_predictor_af0fa9c4 ∘ ++ ⊗ ∘ int_to_str_k ∘ follow_gain ∘ phrases k str_bytes

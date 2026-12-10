@@ -93,7 +93,7 @@
 ↑ hamilton_product ∘ coordinate_product FTN_Verifier_Hamilton_Model
 ↑ energy_balance ∘ coupled_energy Screen_Hamilton
 ↑ cap_sealing ∘ checked_seals Modified_CAP_Theorem
-↑ AxisPair ∘ ∘ NPos u_0 ∘ ∘ ChuTensor u_0 ⊗ ∘ ClaimPolar ℕ ∘ ClaimPolar ℕ
+↑ AxisPair ∘ ∘ NPos u_0 ∘ ∘ 𝒩⊗ u_0 ⊗ ∘ ClaimPolar ℕ ∘ ClaimPolar ℕ
 ↑ Body ⊗ ℕ ∘ [] ℕ
 ↑ body_words ⊗ ∘ Body ℕ ∘ body ∘ ≻ ∘ π₁ ∘ π₂ body
 ↑ Table ⊗ ∘ ⊗ n ℕ ⊤ ∘ n ⊗ ∘ Seq ⊗ AxisPair ∘ ≻ ∘ ≻ n Body

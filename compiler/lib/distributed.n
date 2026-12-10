@@ -1,9 +1,0 @@
-← compiler/CAP
-
-↑ cell_commutation ∘ ready_diamond Modified_CAP_Theorem
-↑ compiler_reduce ⊗ ∘ HQDag HQResult ∘ dag ∘ eval_prefix ⊗ ∘ π₁ dag ⊗ ∘ π₁ ∘ π₂ dag ∘ π₂ ∘ π₂ dag
-↑ compiler_tensor ⊗ TensorStep ∘ _ ∘ cells ∘ ready ∘ i ∘ reduce_ready ⊗ ∘ ready i ∘ cells i
-↑ compiler_diamond ⊗ ⊗ ∘ ⊢ str_Modified_CAP_Theorem_ready_diamond ∘ TensorDiamond compiler_tensor ⊗ ∘ ∎ str_Modified_CAP_Theorem_ready_diamond ∘ _ ∘ cells ∘ a ∘ b ∘ i ∘ ready_diamond ⊗ ∘ b i ⊗ ∘ a i ∘ cells i
-↑ compiler_commit ⊗ Commit ∘ schema ∘ _ ∘ replica ∘ image ∘ ⊗ next ∘ ≻ ∘ stage replica ∘ Replica ⊗ ⊗ stage next ⊗ history ∘ s ∘ ephemeral_write ⊗ ⊤ ⊗ ∘ Image schema ⊗ next ⊗ ∘ _ image ⊗ ∘ j ∘ _ ∘ ∘ history replica j ⊗ s ⊤
-↑ compiler_merge ⊗ MergeBranches ∘ schema ∘ replica ∘ a ∘ b ∘ sum_ind ⊗ ∘ _ ∘ JoinOutcome ⊗ schema ⊗ replica ⊗ a b ⊗ ∘ decide_branches ⊗ schema ⊗ a b ⊗ ∘ ok ∘ ⊗ image ∘ merged_image ⊗ schema ⊗ ∘ ∘ history replica ∘ stage replica ⊗ a b ∘ ι₁ ⊗ ∘ compiler_commit ⊗ schema ⊗ ∘ ∅ ℕ ⊗ replica image ⊗ ok ∘ commit_image_seals ⊗ schema ⊗ ∘ ∅ ℕ ⊗ replica image ∘ cut ∘ ι₂ cut
-↑ Compiler_Distributed ▸ ⊗ cell_commutation ⊗ compiler_reduce ⊗ compiler_tensor ⊗ compiler_diamond ⊗ compiler_commit compiler_merge

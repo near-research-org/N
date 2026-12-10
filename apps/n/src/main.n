@@ -1,4 +1,3 @@
-← compiler/src/module
 ← hardware/apple_m4/src/module
 ← os/macos/src/module
 ← runtime/src/module
