@@ -1,7 +1,6 @@
 # Standard Model and Left-Right Gauge / Flavor / Yang-Mills Definitions
 
 T₃ᶜ ⊗ 0 ⊗ ℑ₁ ⊗ ∘ − ℑ₂ 0
-nᵇ ∘ |[]| 2Tᵇ
 nᶠ ∘ |[]| ℑ₆
 𝒢ᴸᴿ ∘ ⊞ ⊗ 𝔰𝔲₃ ∘ ⊞ ⊗ 𝔰𝔲₂ᴸᴿ 𝔲₁
 𝒢ˢᴹ ∘ ⊞ ⊗ 𝔰𝔲₃ ∘ ⊞ ⊗ 𝔰𝔲₂ 𝔲₁
