@@ -55,260 +55,196 @@
 # `ChuFalsified` verdicts, declares the 2 strictly minimal uninhabited UV
 # obligations (`Cluster2_OpenUVObligations`), and enforces paradox + Stage 13 Lob.
 
-use "world_model/lib/nears_hypothesis_conditional.n"
-
-space Cluster2_UV_QuarkRatios_HQ(stage 10) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect hq_s4 from FTN_V2_HQ_Spine.ftn2_s4_refolds
-  reflect hq_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  reflect cs_sin2 from ConditionalSymmetry_HQ.bare_sin2_tw_ratio_exact
-  reflect cs_dc_beta from ConditionalSymmetry_HQ.higgs_dc_beta_factor_exact
-  var q_ps : HQ
-  var q_tz : HQ
-  var q_rg1 : HQ
-  var q_rg2 : HQ
-  var q_tb : HQ
-  claim c2_hq_pati_salam_1plus3_eq_4 : (1 + 3) == 4
-  ps_w := re(q_ps)
-  ps_x := qx(q_ps)
-  ps_y := qy(q_ps)
-  ps_z := qz(q_ps)
-  claim c2_hq_norm_1plus3_split_exact : norm_sq(q_ps) == (ps_w^2 + ((ps_x^2 + ps_y^2) + ps_z^2))
-  yb_v := re(q_ps)
-  ytau_v := qx(q_ps)
-  q_bt := quat(ytau_v, yb_v, yb_v, yb_v)
-  claim c2_btau_hq_norm_exact : norm_sq(q_bt) == (ytau_v^2 + (3 * yb_v^2))
-  claim c2_btau_equipartition_split : (norm_sq(q_bt) - (2 * ytau_v^2)) == ((3 * yb_v^2) - ytau_v^2)
-  claim c2_btau_3color_sum_exact : ((yb_v^2 + yb_v^2) + yb_v^2) == (3 * yb_v^2)
-  yb_nz := (re(q_ps)^2 + 1)
-  claim c2_btau_3color_gap_pos_sos : ((3 * yb_nz^2) - yb_nz^2) >= 2
-  probe_saddle c2_single_color_cannot_equal_3color_budget : (yb_nz^2 - (3 * yb_nz^2)) >= 0
-  yt_v := re(q_tz)
-  g2_v := qx(q_tz)
-  g1_v := qy(q_tz)
-  v_ew := qz(q_tz)
-  gY2_v := ((3 / 5) * g1_v^2)
-  gZ2_v := (g2_v^2 + gY2_v)
-  Mt2_v := (((1 / 2) * yt_v^2) * v_ew^2)
-  MZ2_v := (((1 / 4) * gZ2_v) * v_ew^2)
-  claim c2_top_z_mass_equiv_exact : ((3 * Mt2_v) - (2 * MZ2_v)) == (((1 / 2) * v_ew^2) * ((3 * yt_v^2) - gZ2_v))
-  claim c2_top_z_gut_cleared_exact : (5 * ((3 * yt_v^2) - gZ2_v)) == ((15 * yt_v^2) - ((5 * g2_v^2) + (3 * g1_v^2)))
-  claim c2_third_gen_product_exact : ((3 * yb_v^2) * (3 * yt_v^2)) == ((9 * yb_v^2) * yt_v^2)
-  g1s := (re(q_rg1)^2 + 1)
-  g2s := (qx(q_rg1)^2 + 1)
-  g3s := (qy(q_rg1)^2 + 1)
-  yts := (qz(q_rg1)^2 + 1)
-  ybs := re(q_rg2)^2
-  yts_tau := qx(q_rg2)^2
-  lam_v := qy(q_rg2)
-  T1 := (((3 * yts) + (3 * ybs)) + yts_tau)
-  gam_u1 := (((T1 - (8 * g3s)) - ((9 / 4) * g2s)) - ((17 / 20) * g1s))
-  gam_c1 := (((T1 - (8 * g3s)) - ((9 / 4) * g2s)) - ((17 / 20) * g1s))
-  gam_d1 := (((T1 - (8 * g3s)) - ((9 / 4) * g2s)) - ((1 / 4) * g1s))
-  gam_s1 := (((T1 - (8 * g3s)) - ((9 / 4) * g2s)) - ((1 / 4) * g1s))
-  gam_b1 := (((((T1 + ((3 / 2) * ybs)) - ((3 / 2) * yts)) - (8 * g3s)) - ((9 / 4) * g2s)) - ((1 / 4) * g1s))
-  gam_e1 := ((T1 - ((9 / 4) * g2s)) - ((9 / 4) * g1s))
-  gam_mu1 := ((T1 - ((9 / 4) * g2s)) - ((9 / 4) * g1s))
-  gam_tau1 := (((T1 + ((3 / 2) * yts_tau)) - ((9 / 4) * g2s)) - ((9 / 4) * g1s))
-  Y2_2 := ((((6 * lam_v^2) + (yts * (((((-((27 / 4)) * yts) + ((3 / 2) * ybs)) + (20 * g3s)) + ((45 / 8) * g2s)) + ((17 / 8) * g1s)))) + (ybs * ((((-((27 / 4)) * ybs) + (20 * g3s)) + ((45 / 8) * g2s)) + ((5 / 8) * g1s)))) + (yts_tau * (((-((9 / 4)) * yts_tau) + ((15 / 8) * g2s)) + ((15 / 8) * g1s))))
-  Gu_2 := ((((((-108 * g3s^2) - ((23 / 4) * g2s^2)) + ((1187 / 600) * g1s^2)) + ((9 * g3s) * g2s)) + (((19 / 15) * g3s) * g1s)) - (((9 / 20) * g2s) * g1s))
-  Gd_2 := ((((((-108 * g3s^2) - ((23 / 4) * g2s^2)) - ((127 / 600) * g1s^2)) + ((9 * g3s) * g2s)) + (((31 / 15) * g3s) * g1s)) - (((27 / 20) * g2s) * g1s))
-  Ge_2 := (((-((23 / 4)) * g2s^2) + ((1371 / 200) * g1s^2)) + (((27 / 20) * g2s) * g1s))
-  gam_u2 := (Y2_2 + Gu_2)
-  gam_c2 := (Y2_2 + Gu_2)
-  gam_d2 := (Y2_2 + Gd_2)
-  gam_s2 := (Y2_2 + Gd_2)
-  gam_e2 := (Y2_2 + Ge_2)
-  gam_mu2 := (Y2_2 + Ge_2)
-  claim c2_ys_yd_1loop_rg_invariant : (gam_s1 - gam_d1) == 0
-  claim c2_ys_yd_2loop_rg_invariant : (gam_s2 - gam_d2) == 0
-  claim c2_yc_yu_1loop_rg_invariant : (gam_c1 - gam_u1) == 0
-  claim c2_yc_yu_2loop_rg_invariant : (gam_c2 - gam_u2) == 0
-  claim c2_ymu_ye_1loop_rg_invariant : (gam_mu1 - gam_e1) == 0
-  claim c2_ymu_ye_2loop_rg_invariant : (gam_mu2 - gam_e2) == 0
-  claim c2_yu_ye_1loop_diff_exact : (gam_u1 - gam_e1) == ((-8 * g3s) + ((7 / 5) * g1s))
-  claim c2_yd_ye_1loop_diff_exact : (gam_d1 - gam_e1) == ((-8 * g3s) + (2 * g1s))
-  claim c2_yu_yd_pure_u1y_1loop_exact : (gam_u1 - gam_d1) == (-((3 / 5)) * g1s)
-  claim c2_yu_yd_2loop_g3_cancels : (gam_u2 - gam_d2) == ((((657 / 300) * g1s^2) - (((4 / 5) * g3s) * g1s)) + (((9 / 10) * g2s) * g1s))
-  claim c2_double_ratio_qcd_free_1loop : ((gam_c1 - gam_tau1) - (gam_d1 - gam_e1)) == ((-((3 / 5)) * g1s) - ((3 / 2) * yts_tau))
-  claim c2_yb_yd_1loop_top_split_exact : (gam_b1 - gam_d1) == ((-((3 / 2)) * yts) + ((3 / 2) * ybs))
-  yb_h := re(q_tb)^2
-  delta_tb := (qx(q_tb)^2 + 1)
-  yt_h := (yb_h + delta_tb)
-  diff_db := (((3 / 2) * yt_h) - ((3 / 2) * yb_h))
-  claim c2_top_suppresses_b_vs_light_exact : diff_db == ((3 / 2) * delta_tb)
-  claim c2_top_suppresses_b_vs_light_sos : diff_db >= (3 / 2)
-  probe_saddle c2_universal_b_running_for_light_quarks_falsified : -diff_db >= 0
-  claim c2_btau_uv_diff_exact : (100817 - 100000) == 817
-  claim c2_btau_uv_pass_1sigma_sos : (840 - 817) >= 23
-  claim c2_btau_smdr_pass_1s_sos : (840 - (100745 - 100000)) >= 95
-  claim c2_tZ_uv_diff_exact : (100748 - 100000) == 748
-  claim c2_tZ_uv_pass_1sigma_sos : (779 - 748) >= 31
-  claim c2_tZ_smdr_pass_1s_sos : (779 - (100212 - 100000)) >= 567
-  claim c2_btau_tZ_scale_diff_exact : (177488 - 176155) == 1333
-  claim c2_btau_tZ_scale_sub1s_sos : (4175 - 1333) >= 2842
-  claim c2_btau_tZ_smdr_sub1s_sos : (4175 - (177190 - 174656)) >= 1641
-  claim c2_ys_20yd_diff_exact : (100000 - 99468) == 532
-  claim c2_ys_20yd_pass_1sigma_sos : (1709 - 532) >= 1177
-  claim c2_yu_ye_uv_diff_exact : (100000 - 97926) == 2074
-  claim c2_yu_ye_uv_pass_1s_sos : (3422 - 2074) >= 1348
-  claim c2_yu_ye_smdr_uv_1s_sos : (3422 - (100000 - 98309)) >= 1731
-  claim c2_yu_ye_mu_diff_exact : (100621 - 100000) == 621
-  claim c2_yu_ye_mu_pass_1s_sos : (3514 - 621) >= 2893
-  claim c2_double_ratio_diff_exact : (100000 - 99823) == 177
-  claim c2_double_ratio_pass_1s_sos : (2500 - 177) >= 2323
-  claim c2_mc_mtau8_uv_gap_exact : (110879 - 100000) == 10879
-  claim c2_mc_mtau8_uv_gt5s_sos : (10879 - (5 * 2163)) >= 64
-  probe_saddle c2_mc_eq_mtau_div8_uv_falsified : ((100000 + (5 * 2163)) - 110879) >= 0
-  claim c2_md_2me_uv_gap_exact : (111076 - 100000) == 11076
-  claim c2_md_2me_uv_gt5s_sos : (11076 - (5 * 2200)) >= 76
-  probe_saddle c2_md_eq_2me_uv_falsified : ((100000 + (5 * 2200)) - 111076) >= 0
-  claim c2_ms_40me_uv_gap_exact : (110485 - 100000) == 10485
-  claim c2_ms_40me_uv_gt6s_sos : (10485 - (6 * 1725)) >= 135
-  probe_saddle c2_ms_eq_40me_uv_falsified : ((100000 + (6 * 1725)) - 110485) >= 0
-  claim c2_mc_mpl_still_gt3s_sos : ((108439 - 100000) - (3 * 2163)) >= 1950
-  claim c2_md_mpl_still_gt4s_sos : ((108965 - 100000) - (4 * 2200)) >= 165
-  claim c2_ms_mpl_still_gt4s_sos : ((108385 - 100000) - (4 * 1725)) >= 1485
-  probe_saddle c2_mc_mpl_rescue_falsified : ((100000 + (3 * 2163)) - 108439) >= 0
-  probe_saddle c2_md_mpl_rescue_falsified : ((100000 + (4 * 2200)) - 108965) >= 0
-  probe_saddle c2_ms_mpl_rescue_falsified : ((100000 + (4 * 1725)) - 108385) >= 0
-  claim c2_gj_3ms_mmu_gt37s_sos : ((100000 - 63004) - (37 * 984)) >= 588
-  claim c2_gj_md_3me_gt17s_sos : ((100000 - 74051) - (17 * 1467)) >= 1010
-  probe_saddle c2_gj_3ms_eq_mmu_falsified : (63004 - (100000 - (37 * 984))) >= 0
-  probe_saddle c2_gj_md_eq_3me_falsified : (74051 - (100000 - (17 * 1467))) >= 0
-}
-
-theory Cluster2_UV_QuarkRatios_Proofs(stage 13) {
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_6prim_irred from FTN_V2_NTheory_Core.𝒩_generators_irreducible
-  reflect ref_4pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_contract from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_free_param from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_obs_guard from Nears_Hypothesis_ToE.observation_band_not_derived_constant
-  reflect ref_cs_master from ConditionalSymmetryReductions_From_FTN.unconditional_symmetry_algebra_theorem
-  reflect ref_ps_134 from Cluster2_UV_QuarkRatios_HQ.c2_hq_pati_salam_1plus3_eq_4
-  reflect ref_norm_split from Cluster2_UV_QuarkRatios_HQ.c2_hq_norm_1plus3_split_exact
-  reflect ref_btau_eq from Cluster2_UV_QuarkRatios_HQ.c2_btau_equipartition_split
-  reflect ref_top_z_eq from Cluster2_UV_QuarkRatios_HQ.c2_top_z_mass_equiv_exact
-  reflect ref_top_z_gut from Cluster2_UV_QuarkRatios_HQ.c2_top_z_gut_cleared_exact
-  reflect ref_ys_yd_1l from Cluster2_UV_QuarkRatios_HQ.c2_ys_yd_1loop_rg_invariant
-  reflect ref_ys_yd_2l from Cluster2_UV_QuarkRatios_HQ.c2_ys_yd_2loop_rg_invariant
-  reflect ref_yc_yu_1l from Cluster2_UV_QuarkRatios_HQ.c2_yc_yu_1loop_rg_invariant
-  reflect ref_yc_yu_2l from Cluster2_UV_QuarkRatios_HQ.c2_yc_yu_2loop_rg_invariant
-  reflect ref_yu_ye_1l from Cluster2_UV_QuarkRatios_HQ.c2_yu_ye_1loop_diff_exact
-  reflect ref_yd_ye_1l from Cluster2_UV_QuarkRatios_HQ.c2_yd_ye_1loop_diff_exact
-  reflect ref_yu_yd_u1y from Cluster2_UV_QuarkRatios_HQ.c2_yu_yd_pure_u1y_1loop_exact
-  reflect ref_dbl_qcdfree from Cluster2_UV_QuarkRatios_HQ.c2_double_ratio_qcd_free_1loop
-  reflect ref_yb_yd_top from Cluster2_UV_QuarkRatios_HQ.c2_yb_yd_1loop_top_split_exact
-  reflect ref_top_sup_sos from Cluster2_UV_QuarkRatios_HQ.c2_top_suppresses_b_vs_light_sos
-  reflect ref_btau_1s from Cluster2_UV_QuarkRatios_HQ.c2_btau_uv_pass_1sigma_sos
-  reflect ref_tZ_1s from Cluster2_UV_QuarkRatios_HQ.c2_tZ_uv_pass_1sigma_sos
-  reflect ref_scale_coinc from Cluster2_UV_QuarkRatios_HQ.c2_btau_tZ_scale_sub1s_sos
-  reflect ref_ys20_1s from Cluster2_UV_QuarkRatios_HQ.c2_ys_20yd_pass_1sigma_sos
-  reflect ref_yu_ye_uv_1s from Cluster2_UV_QuarkRatios_HQ.c2_yu_ye_uv_pass_1s_sos
-  reflect ref_dbl_1s from Cluster2_UV_QuarkRatios_HQ.c2_double_ratio_pass_1s_sos
-  reflect ref_mc_kill_5s from Cluster2_UV_QuarkRatios_HQ.c2_mc_mtau8_uv_gt5s_sos
-  reflect ref_md_kill_5s from Cluster2_UV_QuarkRatios_HQ.c2_md_2me_uv_gt5s_sos
-  reflect ref_ms_kill_6s from Cluster2_UV_QuarkRatios_HQ.c2_ms_40me_uv_gt6s_sos
-  reflect ref_gj_ms_37s from Cluster2_UV_QuarkRatios_HQ.c2_gj_3ms_mmu_gt37s_sos
-  reflect ref_gj_md_17s from Cluster2_UV_QuarkRatios_HQ.c2_gj_md_3me_gt17s_sos
-  def c2_n1 : Nat = one_nat
-  def c2_n2 : Nat = succ(c2_n1)
-  def c2_n3 : Nat = succ(c2_n2)
-  def c2_n4 : Nat = succ(c2_n3)
-  def c2_n5 : Nat = succ(c2_n4)
-  def c2_n6 : Nat = succ(c2_n5)
-  def c2_n7 : Nat = succ(c2_n6)
-  def c2_n8 : Nat = succ(c2_n7)
-  def c2_n9 : Nat = succ(c2_n8)
-  def c2_n10 : Nat = succ(c2_n9)
-  def c2_n11 : Nat = succ(c2_n10)
-  def c2_n12 : Nat = succ(c2_n11)
-  def c2_n15 : Nat = add(c2_n5, c2_n10)
-  def c2_n16 : Nat = succ(c2_n15)
-  def c2_n20 : Nat = add(c2_n10, c2_n10)
-  def c2_n22 : Nat = add(c2_n10, c2_n12)
-  def c2_n31 : Nat = add(c2_n15, c2_n16)
-  def c2_n32 : Nat = succ(c2_n31)
-  record Cluster2_Certificates : U(0) {
-    hqCompass : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    sixPrimIrred : cad_prop("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
-    fourPillars : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    stageIrref : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContract : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParam : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeObsGuard : cad_prop("Nears_Hypothesis_ToE.observation_band_not_derived_constant"),
-    csMaster : cad_prop("ConditionalSymmetryReductions_From_FTN.unconditional_symmetry_algebra_theorem"),
-    psOnePlusThree : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_hq_pati_salam_1plus3_eq_4"),
-    hqNormSplit : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_hq_norm_1plus3_split_exact"),
-    btauEquipart : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_btau_equipartition_split"),
-    topZMassEquiv : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_top_z_mass_equiv_exact"),
-    topZGutCleared : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_top_z_gut_cleared_exact"),
-    ysYd1LoopInv : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_ys_yd_1loop_rg_invariant"),
-    ysYd2LoopInv : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_ys_yd_2loop_rg_invariant"),
-    ycYu1LoopInv : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_yc_yu_1loop_rg_invariant"),
-    ycYu2LoopInv : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_yc_yu_2loop_rg_invariant"),
-    yuYe1LoopDiff : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_yu_ye_1loop_diff_exact"),
-    ydYe1LoopDiff : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_yd_ye_1loop_diff_exact"),
-    yuYdPureU1Y : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_yu_yd_pure_u1y_1loop_exact"),
-    dblQcdFree : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_double_ratio_qcd_free_1loop"),
-    ybYdTopSplit : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_yb_yd_1loop_top_split_exact"),
-    topSupSos : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_top_suppresses_b_vs_light_sos"),
-    btauPass1s : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_btau_uv_pass_1sigma_sos"),
-    tZPass1s : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_tZ_uv_pass_1sigma_sos"),
-    scaleCoinc1s : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_btau_tZ_scale_sub1s_sos"),
-    ys20Pass1s : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_ys_20yd_pass_1sigma_sos"),
-    yuYeUvPass1s : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_yu_ye_uv_pass_1s_sos"),
-    dblPass1s : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_double_ratio_pass_1s_sos"),
-    mcKill5s : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_mc_mtau8_uv_gt5s_sos"),
-    mdKill5s : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_md_2me_uv_gt5s_sos"),
-    msKill6s : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_ms_40me_uv_gt6s_sos"),
-    gjMsKill37s : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_gj_3ms_mmu_gt37s_sos"),
-    gjMdKill17s : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_gj_md_3me_gt17s_sos")
-  }
-  def PsDim4Spec : Pi(_ : Nat) => U(0) = lam(d) => Eq(Nat, mul(c2_n2, d), c2_n8)
-  theorem c2_pati_salam_dim4_derived : DerivedConstant(Nat, PsDim4Spec) = dpair(c2_n4, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(c2_n1, x, c2_n4, hx), dpair(zero, lam(h0) => zero_ne_succ(c2_n7, h0)))))
-  def TopZCoeff3Spec : Pi(_ : Nat) => U(0) = lam(k) => Eq(Nat, mul(c2_n2, k), c2_n6)
-  theorem c2_top_z_coeff3_derived : DerivedConstant(Nat, TopZCoeff3Spec) = dpair(c2_n3, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(c2_n1, x, c2_n3, hx), dpair(zero, lam(h0) => zero_ne_succ(c2_n5, h0)))))
-  def DoubleRatio16Spec : Pi(_ : Nat) => U(0) = lam(r) => Eq(Nat, mul(c2_n2, r), c2_n32)
-  theorem c2_double_ratio_16_derived : DerivedConstant(Nat, DoubleRatio16Spec) = dpair(c2_n16, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(c2_n1, x, c2_n16, hx), dpair(zero, lam(h0) => zero_ne_succ(c2_n31, h0)))))
-  def ThirdGen_1Sig_Band : ObservationBand = ObservationBand { lo_num = c2_n9, hi_num = c2_n11, den_pos = c2_n10, lo_le_hi = dpair(c2_n2, refl), den_gt_zero = dpair(c2_n9, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def LightQuark_1Sig_Band : ObservationBand = ObservationBand { lo_num = c2_n8, hi_num = c2_n12, den_pos = c2_n10, lo_le_hi = dpair(c2_n4, refl), den_gt_zero = dpair(c2_n9, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def c2_n21 : Nat = succ(c2_n20)
-  unconditional theorem cluster2_audit_verdicts : Sig(_ : AuditVerdict(ThirdGen_1Sig_Band, c2_n11)) => Sig(_ : AuditVerdict(LightQuark_1Sig_Band, c2_n10)) => Sig(_ : AuditVerdict(LightQuark_1Sig_Band, c2_n8)) => Sig(_ : AuditVerdict(LightQuark_1Sig_Band, c2_n21)) => Not.{1}(DerivedConstant(Nat, InObsBand(LightQuark_1Sig_Band))) = dpair(inl(dpair(dpair(c2_n2, refl), dpair(zero, refl))), dpair(inl(dpair(dpair(c2_n2, refl), dpair(c2_n2, refl))), dpair(inl(dpair(dpair(zero, refl), dpair(c2_n4, refl))), dpair(inr(inr(dpair(c2_n8, refl))), observation_band_not_derived_constant(LightQuark_1Sig_Band, dpair(c2_n3, refl))))))
-  record OPEN_C2_UV_QuarkYukawa_EquipartitionOrigin : U(1) {
-    stage_id : Nat,
-    stage_after_c2 : LT(c2_n12, stage_id),
-    YukawaCarrier : U(0),
-    uv_thirdgen_ratio : Pi(_ : YukawaCarrier) => Nat,
-    passes_thirdgen : Pi(y : YukawaCarrier) => CertifiedPass(ThirdGen_1Sig_Band, uv_thirdgen_ratio(y)),
-    ps_1plus3_anchor : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_hq_pati_salam_1plus3_eq_4"),
-    btau_pass_anchor : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_btau_uv_pass_1sigma_sos"),
-    tZ_pass_anchor : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_tZ_uv_pass_1sigma_sos"),
-    StrippedNoEquipart : U(0),
-    falsify_no_eq : Not.{0}(StrippedNoEquipart)
-  }
-  record OPEN_C2_LightQuark_11pct_OffsetResolution : U(1) {
-    stage_id : Nat,
-    stage_after_c2 : LT(c2_n12, stage_id),
-    OffsetCarrier : U(0),
-    uv_light_ratio : Pi(_ : OffsetCarrier) => Nat,
-    passes_light_1sig : Pi(o : OffsetCarrier) => CertifiedPass(LightQuark_1Sig_Band, uv_light_ratio(o)),
-    top_diff_anchor : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_top_suppresses_b_vs_light_sos"),
-    dbl_ratio_anchor : cad_prop("Cluster2_UV_QuarkRatios_HQ.c2_double_ratio_pass_1s_sos"),
-    StrippedNaiveSM : U(0),
-    falsify_naive_sm : Not.{0}(StrippedNaiveSM)
-  }
-  record Cluster2_OpenUVObligations : U(2) {
-    uv_equipartition_origin : OPEN_C2_UV_QuarkYukawa_EquipartitionOrigin,
-    light_11pct_resolution : OPEN_C2_LightQuark_11pct_OffsetResolution
-  }
-  unconditional theorem cluster2_uv_quark_ratios_master_theorem : Sig(_ : Cluster2_Certificates) => Sig(_ : Sig(_ : DerivedConstant(Nat, PsDim4Spec)) => Sig(_ : DerivedConstant(Nat, TopZCoeff3Spec)) => DerivedConstant(Nat, DoubleRatio16Spec)) => Sig(_ : Sig(_ : AuditVerdict(ThirdGen_1Sig_Band, c2_n11)) => AuditVerdict(LightQuark_1Sig_Band, c2_n21)) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(Cluster2_Certificates { hqCompass = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), sixPrimIrred = cad_wit("FTN_V2_NTheory_Core.𝒩_generators_irreducible"), fourPillars = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), stageIrref = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContract = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParam = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeObsGuard = cad_wit("Nears_Hypothesis_ToE.observation_band_not_derived_constant"), csMaster = cad_wit("ConditionalSymmetryReductions_From_FTN.unconditional_symmetry_algebra_theorem"), psOnePlusThree = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_hq_pati_salam_1plus3_eq_4"), hqNormSplit = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_hq_norm_1plus3_split_exact"), btauEquipart = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_btau_equipartition_split"), topZMassEquiv = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_top_z_mass_equiv_exact"), topZGutCleared = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_top_z_gut_cleared_exact"), ysYd1LoopInv = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_ys_yd_1loop_rg_invariant"), ysYd2LoopInv = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_ys_yd_2loop_rg_invariant"), ycYu1LoopInv = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_yc_yu_1loop_rg_invariant"), ycYu2LoopInv = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_yc_yu_2loop_rg_invariant"), yuYe1LoopDiff = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_yu_ye_1loop_diff_exact"), ydYe1LoopDiff = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_yd_ye_1loop_diff_exact"), yuYdPureU1Y = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_yu_yd_pure_u1y_1loop_exact"), dblQcdFree = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_double_ratio_qcd_free_1loop"), ybYdTopSplit = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_yb_yd_1loop_top_split_exact"), topSupSos = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_top_suppresses_b_vs_light_sos"), btauPass1s = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_btau_uv_pass_1sigma_sos"), tZPass1s = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_tZ_uv_pass_1sigma_sos"), scaleCoinc1s = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_btau_tZ_scale_sub1s_sos"), ys20Pass1s = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_ys_20yd_pass_1sigma_sos"), yuYeUvPass1s = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_yu_ye_uv_pass_1s_sos"), dblPass1s = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_double_ratio_pass_1s_sos"), mcKill5s = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_mc_mtau8_uv_gt5s_sos"), mdKill5s = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_md_2me_uv_gt5s_sos"), msKill6s = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_ms_40me_uv_gt6s_sos"), gjMsKill37s = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_gj_3ms_mmu_gt37s_sos"), gjMdKill17s = cad_wit("Cluster2_UV_QuarkRatios_HQ.c2_gj_md_3me_gt17s_sos") }, dpair(dpair(c2_pati_salam_dim4_derived, dpair(c2_top_z_coeff3_derived, c2_double_ratio_16_derived)), dpair(dpair(fst(cluster2_audit_verdicts), fst(snd(snd(snd(cluster2_audit_verdicts))))), strict_stage_irreflexive)))
-  probe_paradox forged_cluster2_open_obligations_blocked : Cluster2_OpenUVObligations = tt
-  probe_paradox forged_cluster2_uv_equipartition_blocked : OPEN_C2_UV_QuarkYukawa_EquipartitionOrigin = tt
-  probe_paradox forged_cluster2_light_offset_blocked : OPEN_C2_LightQuark_11pct_OffsetResolution = tt
-  probe_paradox cluster2_girard_blocked.{u} : U(u) = U(u)
-  probe_lob cluster2_lob_stage13_blocked from Cluster2_UV_QuarkRatios_Proofs.cluster2_uv_quark_ratios_master_theorem
-}
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ cs_sin2 ∘ bare_sin2_tw_ratio_exact ConditionalSymmetry_HQ
+↑ cs_dc_beta ∘ higgs_dc_beta_factor_exact ConditionalSymmetry_HQ
+↑ q_ps ℋ
+↑ q_tz ℋ
+↑ q_rg1 ℋ
+↑ q_rg2 ℋ
+↑ q_tb ℋ
+↑ c2_hq_pati_salam_1plus3_eq_4 ∘ eq ⊗ ∘ add ⊗ 1 3 4
+↑ ps_w ∘ re q_ps
+↑ ps_x ∘ qx q_ps
+↑ ps_y ∘ qy q_ps
+↑ ps_z ∘ qz q_ps
+↑ c2_hq_norm_1plus3_split_exact ∘ eq ⊗ ∘ norm_sq q_ps ∘ add ⊗ ∘ pow ⊗ ps_w 2 ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ ps_x 2 ∘ pow ⊗ ps_y 2 ∘ pow ⊗ ps_z 2
+↑ yb_v ∘ re q_ps
+↑ ytau_v ∘ qx q_ps
+↑ q_bt ∘ quat ⊗ ytau_v ⊗ yb_v ⊗ yb_v yb_v
+↑ c2_btau_hq_norm_exact ∘ eq ⊗ ∘ norm_sq q_bt ∘ add ⊗ ∘ pow ⊗ ytau_v 2 ∘ mul ⊗ 3 ∘ pow ⊗ yb_v 2
+↑ c2_btau_equipartition_split ∘ eq ⊗ ∘ sub ⊗ ∘ norm_sq q_bt ∘ mul ⊗ 2 ∘ pow ⊗ ytau_v 2 ∘ sub ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ yb_v 2 ∘ pow ⊗ ytau_v 2
+↑ c2_btau_3color_sum_exact ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ yb_v 2 ∘ pow ⊗ yb_v 2 ∘ pow ⊗ yb_v 2 ∘ mul ⊗ 3 ∘ pow ⊗ yb_v 2
+↑ yb_nz ∘ add ⊗ ∘ pow ⊗ ∘ re q_ps 2 1
+↑ c2_btau_3color_gap_pos_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ yb_nz 2 ∘ pow ⊗ yb_nz 2 2
+↑ c2_single_color_cannot_equal_3color_budget ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ yb_nz 2 ∘ mul ⊗ 3 ∘ pow ⊗ yb_nz 2 0
+↑ yt_v ∘ re q_tz
+↑ g2_v ∘ qx q_tz
+↑ g1_v ∘ qy q_tz
+↑ v_ew ∘ qz q_tz
+↑ gY2_v ∘ mul ⊗ ∘ div ⊗ 3 5 ∘ pow ⊗ g1_v 2
+↑ gZ2_v ∘ add ⊗ ∘ pow ⊗ g2_v 2 gY2_v
+↑ Mt2_v ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ pow ⊗ yt_v 2 ∘ pow ⊗ v_ew 2
+↑ MZ2_v ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 1 4 gZ2_v ∘ pow ⊗ v_ew 2
+↑ c2_top_z_mass_equiv_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 Mt2_v ∘ mul ⊗ 2 MZ2_v ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ pow ⊗ v_ew 2 ∘ sub ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ yt_v 2 gZ2_v
+↑ c2_top_z_gut_cleared_exact ∘ eq ⊗ ∘ mul ⊗ 5 ∘ sub ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ yt_v 2 gZ2_v ∘ sub ⊗ ∘ mul ⊗ 15 ∘ pow ⊗ yt_v 2 ∘ add ⊗ ∘ mul ⊗ 5 ∘ pow ⊗ g2_v 2 ∘ mul ⊗ 3 ∘ pow ⊗ g1_v 2
+↑ c2_third_gen_product_exact ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ yb_v 2 ∘ mul ⊗ 3 ∘ pow ⊗ yt_v 2 ∘ mul ⊗ ∘ mul ⊗ 9 ∘ pow ⊗ yb_v 2 ∘ pow ⊗ yt_v 2
+↑ g1s ∘ add ⊗ ∘ pow ⊗ ∘ re q_rg1 2 1
+↑ g2s ∘ add ⊗ ∘ pow ⊗ ∘ qx q_rg1 2 1
+↑ g3s ∘ add ⊗ ∘ pow ⊗ ∘ qy q_rg1 2 1
+↑ yts ∘ add ⊗ ∘ pow ⊗ ∘ qz q_rg1 2 1
+↑ ybs ∘ pow ⊗ ∘ re q_rg2 2
+↑ yts_tau ∘ pow ⊗ ∘ qx q_rg2 2
+↑ lam_v ∘ qy q_rg2
+↑ T1 ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 3 yts ∘ mul ⊗ 3 ybs yts_tau
+↑ gam_u1 ∘ sub ⊗ ∘ sub ⊗ ∘ sub ⊗ T1 ∘ mul ⊗ 8 g3s ∘ mul ⊗ ∘ div ⊗ 9 4 g2s ∘ mul ⊗ ∘ div ⊗ 17 20 g1s
+↑ gam_c1 ∘ sub ⊗ ∘ sub ⊗ ∘ sub ⊗ T1 ∘ mul ⊗ 8 g3s ∘ mul ⊗ ∘ div ⊗ 9 4 g2s ∘ mul ⊗ ∘ div ⊗ 17 20 g1s
+↑ gam_d1 ∘ sub ⊗ ∘ sub ⊗ ∘ sub ⊗ T1 ∘ mul ⊗ 8 g3s ∘ mul ⊗ ∘ div ⊗ 9 4 g2s ∘ mul ⊗ ∘ div ⊗ 1 4 g1s
+↑ gam_s1 ∘ sub ⊗ ∘ sub ⊗ ∘ sub ⊗ T1 ∘ mul ⊗ 8 g3s ∘ mul ⊗ ∘ div ⊗ 9 4 g2s ∘ mul ⊗ ∘ div ⊗ 1 4 g1s
+↑ gam_b1 ∘ sub ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ T1 ∘ mul ⊗ ∘ div ⊗ 3 2 ybs ∘ mul ⊗ ∘ div ⊗ 3 2 yts ∘ mul ⊗ 8 g3s ∘ mul ⊗ ∘ div ⊗ 9 4 g2s ∘ mul ⊗ ∘ div ⊗ 1 4 g1s
+↑ gam_e1 ∘ sub ⊗ ∘ sub ⊗ T1 ∘ mul ⊗ ∘ div ⊗ 9 4 g2s ∘ mul ⊗ ∘ div ⊗ 9 4 g1s
+↑ gam_mu1 ∘ sub ⊗ ∘ sub ⊗ T1 ∘ mul ⊗ ∘ div ⊗ 9 4 g2s ∘ mul ⊗ ∘ div ⊗ 9 4 g1s
+↑ gam_tau1 ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ T1 ∘ mul ⊗ ∘ div ⊗ 3 2 yts_tau ∘ mul ⊗ ∘ div ⊗ 9 4 g2s ∘ mul ⊗ ∘ div ⊗ 9 4 g1s
+↑ Y2_2 ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 6 ∘ pow ⊗ lam_v 2 ∘ mul ⊗ yts ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ neg ∘ div ⊗ 27 4 yts ∘ mul ⊗ ∘ div ⊗ 3 2 ybs ∘ mul ⊗ 20 g3s ∘ mul ⊗ ∘ div ⊗ 45 8 g2s ∘ mul ⊗ ∘ div ⊗ 17 8 g1s ∘ mul ⊗ ybs ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ neg ∘ div ⊗ 27 4 ybs ∘ mul ⊗ 20 g3s ∘ mul ⊗ ∘ div ⊗ 45 8 g2s ∘ mul ⊗ ∘ div ⊗ 5 8 g1s ∘ mul ⊗ yts_tau ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ neg ∘ div ⊗ 9 4 yts_tau ∘ mul ⊗ ∘ div ⊗ 15 8 g2s ∘ mul ⊗ ∘ div ⊗ 15 8 g1s
+↑ Gu_2 ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ neg 108 ∘ pow ⊗ g3s 2 ∘ mul ⊗ ∘ div ⊗ 23 4 ∘ pow ⊗ g2s 2 ∘ mul ⊗ ∘ div ⊗ 1187 600 ∘ pow ⊗ g1s 2 ∘ mul ⊗ ∘ mul ⊗ 9 g3s g2s ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 19 15 g3s g1s ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 9 20 g2s g1s
+↑ Gd_2 ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ neg 108 ∘ pow ⊗ g3s 2 ∘ mul ⊗ ∘ div ⊗ 23 4 ∘ pow ⊗ g2s 2 ∘ mul ⊗ ∘ div ⊗ 127 600 ∘ pow ⊗ g1s 2 ∘ mul ⊗ ∘ mul ⊗ 9 g3s g2s ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 31 15 g3s g1s ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 27 20 g2s g1s
+↑ Ge_2 ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ neg ∘ div ⊗ 23 4 ∘ pow ⊗ g2s 2 ∘ mul ⊗ ∘ div ⊗ 1371 200 ∘ pow ⊗ g1s 2 ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 27 20 g2s g1s
+↑ gam_u2 ∘ add ⊗ Y2_2 Gu_2
+↑ gam_c2 ∘ add ⊗ Y2_2 Gu_2
+↑ gam_d2 ∘ add ⊗ Y2_2 Gd_2
+↑ gam_s2 ∘ add ⊗ Y2_2 Gd_2
+↑ gam_e2 ∘ add ⊗ Y2_2 Ge_2
+↑ gam_mu2 ∘ add ⊗ Y2_2 Ge_2
+↑ c2_ys_yd_1loop_rg_invariant ∘ eq ⊗ ∘ sub ⊗ gam_s1 gam_d1 0
+↑ c2_ys_yd_2loop_rg_invariant ∘ eq ⊗ ∘ sub ⊗ gam_s2 gam_d2 0
+↑ c2_yc_yu_1loop_rg_invariant ∘ eq ⊗ ∘ sub ⊗ gam_c1 gam_u1 0
+↑ c2_yc_yu_2loop_rg_invariant ∘ eq ⊗ ∘ sub ⊗ gam_c2 gam_u2 0
+↑ c2_ymu_ye_1loop_rg_invariant ∘ eq ⊗ ∘ sub ⊗ gam_mu1 gam_e1 0
+↑ c2_ymu_ye_2loop_rg_invariant ∘ eq ⊗ ∘ sub ⊗ gam_mu2 gam_e2 0
+↑ c2_yu_ye_1loop_diff_exact ∘ eq ⊗ ∘ sub ⊗ gam_u1 gam_e1 ∘ add ⊗ ∘ mul ⊗ ∘ neg 8 g3s ∘ mul ⊗ ∘ div ⊗ 7 5 g1s
+↑ c2_yd_ye_1loop_diff_exact ∘ eq ⊗ ∘ sub ⊗ gam_d1 gam_e1 ∘ add ⊗ ∘ mul ⊗ ∘ neg 8 g3s ∘ mul ⊗ 2 g1s
+↑ c2_yu_yd_pure_u1y_1loop_exact ∘ eq ⊗ ∘ sub ⊗ gam_u1 gam_d1 ∘ mul ⊗ ∘ neg ∘ div ⊗ 3 5 g1s
+↑ c2_yu_yd_2loop_g3_cancels ∘ eq ⊗ ∘ sub ⊗ gam_u2 gam_d2 ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 657 300 ∘ pow ⊗ g1s 2 ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 4 5 g3s g1s ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 9 10 g2s g1s
+↑ c2_double_ratio_qcd_free_1loop ∘ eq ⊗ ∘ sub ⊗ ∘ sub ⊗ gam_c1 gam_tau1 ∘ sub ⊗ gam_d1 gam_e1 ∘ sub ⊗ ∘ mul ⊗ ∘ neg ∘ div ⊗ 3 5 g1s ∘ mul ⊗ ∘ div ⊗ 3 2 yts_tau
+↑ c2_yb_yd_1loop_top_split_exact ∘ eq ⊗ ∘ sub ⊗ gam_b1 gam_d1 ∘ add ⊗ ∘ mul ⊗ ∘ neg ∘ div ⊗ 3 2 yts ∘ mul ⊗ ∘ div ⊗ 3 2 ybs
+↑ yb_h ∘ pow ⊗ ∘ re q_tb 2
+↑ delta_tb ∘ add ⊗ ∘ pow ⊗ ∘ qx q_tb 2 1
+↑ yt_h ∘ add ⊗ yb_h delta_tb
+↑ diff_db ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 3 2 yt_h ∘ mul ⊗ ∘ div ⊗ 3 2 yb_h
+↑ c2_top_suppresses_b_vs_light_exact ∘ eq ⊗ diff_db ∘ mul ⊗ ∘ div ⊗ 3 2 delta_tb
+↑ c2_top_suppresses_b_vs_light_sos ∘ ge ⊗ diff_db ∘ div ⊗ 3 2
+↑ c2_universal_b_running_for_light_quarks_falsified ⊥ ∘ ge ⊗ ∘ neg diff_db 0
+↑ c2_btau_uv_diff_exact ∘ eq ⊗ ∘ sub ⊗ 100817 100000 817
+↑ c2_btau_uv_pass_1sigma_sos ∘ ge ⊗ ∘ sub ⊗ 840 817 23
+↑ c2_btau_smdr_pass_1s_sos ∘ ge ⊗ ∘ sub ⊗ 840 ∘ sub ⊗ 100745 100000 95
+↑ c2_tZ_uv_diff_exact ∘ eq ⊗ ∘ sub ⊗ 100748 100000 748
+↑ c2_tZ_uv_pass_1sigma_sos ∘ ge ⊗ ∘ sub ⊗ 779 748 31
+↑ c2_tZ_smdr_pass_1s_sos ∘ ge ⊗ ∘ sub ⊗ 779 ∘ sub ⊗ 100212 100000 567
+↑ c2_btau_tZ_scale_diff_exact ∘ eq ⊗ ∘ sub ⊗ 177488 176155 1333
+↑ c2_btau_tZ_scale_sub1s_sos ∘ ge ⊗ ∘ sub ⊗ 4175 1333 2842
+↑ c2_btau_tZ_smdr_sub1s_sos ∘ ge ⊗ ∘ sub ⊗ 4175 ∘ sub ⊗ 177190 174656 1641
+↑ c2_ys_20yd_diff_exact ∘ eq ⊗ ∘ sub ⊗ 100000 99468 532
+↑ c2_ys_20yd_pass_1sigma_sos ∘ ge ⊗ ∘ sub ⊗ 1709 532 1177
+↑ c2_yu_ye_uv_diff_exact ∘ eq ⊗ ∘ sub ⊗ 100000 97926 2074
+↑ c2_yu_ye_uv_pass_1s_sos ∘ ge ⊗ ∘ sub ⊗ 3422 2074 1348
+↑ c2_yu_ye_smdr_uv_1s_sos ∘ ge ⊗ ∘ sub ⊗ 3422 ∘ sub ⊗ 100000 98309 1731
+↑ c2_yu_ye_mu_diff_exact ∘ eq ⊗ ∘ sub ⊗ 100621 100000 621
+↑ c2_yu_ye_mu_pass_1s_sos ∘ ge ⊗ ∘ sub ⊗ 3514 621 2893
+↑ c2_double_ratio_diff_exact ∘ eq ⊗ ∘ sub ⊗ 100000 99823 177
+↑ c2_double_ratio_pass_1s_sos ∘ ge ⊗ ∘ sub ⊗ 2500 177 2323
+↑ c2_mc_mtau8_uv_gap_exact ∘ eq ⊗ ∘ sub ⊗ 110879 100000 10879
+↑ c2_mc_mtau8_uv_gt5s_sos ∘ ge ⊗ ∘ sub ⊗ 10879 ∘ mul ⊗ 5 2163 64
+↑ c2_mc_eq_mtau_div8_uv_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ 100000 ∘ mul ⊗ 5 2163 110879 0
+↑ c2_md_2me_uv_gap_exact ∘ eq ⊗ ∘ sub ⊗ 111076 100000 11076
+↑ c2_md_2me_uv_gt5s_sos ∘ ge ⊗ ∘ sub ⊗ 11076 ∘ mul ⊗ 5 2200 76
+↑ c2_md_eq_2me_uv_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ 100000 ∘ mul ⊗ 5 2200 111076 0
+↑ c2_ms_40me_uv_gap_exact ∘ eq ⊗ ∘ sub ⊗ 110485 100000 10485
+↑ c2_ms_40me_uv_gt6s_sos ∘ ge ⊗ ∘ sub ⊗ 10485 ∘ mul ⊗ 6 1725 135
+↑ c2_ms_eq_40me_uv_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ 100000 ∘ mul ⊗ 6 1725 110485 0
+↑ c2_mc_mpl_still_gt3s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 108439 100000 ∘ mul ⊗ 3 2163 1950
+↑ c2_md_mpl_still_gt4s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 108965 100000 ∘ mul ⊗ 4 2200 165
+↑ c2_ms_mpl_still_gt4s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 108385 100000 ∘ mul ⊗ 4 1725 1485
+↑ c2_mc_mpl_rescue_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ 100000 ∘ mul ⊗ 3 2163 108439 0
+↑ c2_md_mpl_rescue_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ 100000 ∘ mul ⊗ 4 2200 108965 0
+↑ c2_ms_mpl_rescue_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ 100000 ∘ mul ⊗ 4 1725 108385 0
+↑ c2_gj_3ms_mmu_gt37s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 100000 63004 ∘ mul ⊗ 37 984 588
+↑ c2_gj_md_3me_gt17s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 100000 74051 ∘ mul ⊗ 17 1467 1010
+↑ c2_gj_3ms_eq_mmu_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 63004 ∘ sub ⊗ 100000 ∘ mul ⊗ 37 984 0
+↑ c2_gj_md_eq_3me_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 74051 ∘ sub ⊗ 100000 ∘ mul ⊗ 17 1467 0
+↑ Cluster2_UV_QuarkRatios_HQ ▸ ⊗ hq_spine ⊗ hq_s4 ⊗ hq_24cell ⊗ toe_env ⊗ cs_sin2 ⊗ cs_dc_beta ⊗ q_ps ⊗ q_tz ⊗ q_rg1 ⊗ q_rg2 ⊗ q_tb ⊗ c2_hq_pati_salam_1plus3_eq_4 ⊗ ps_w ⊗ ps_x ⊗ ps_y ⊗ ps_z ⊗ c2_hq_norm_1plus3_split_exact ⊗ yb_v ⊗ ytau_v ⊗ q_bt ⊗ c2_btau_hq_norm_exact ⊗ c2_btau_equipartition_split ⊗ c2_btau_3color_sum_exact ⊗ yb_nz ⊗ c2_btau_3color_gap_pos_sos ⊗ c2_single_color_cannot_equal_3color_budget ⊗ yt_v ⊗ g2_v ⊗ g1_v ⊗ v_ew ⊗ gY2_v ⊗ gZ2_v ⊗ Mt2_v ⊗ MZ2_v ⊗ c2_top_z_mass_equiv_exact ⊗ c2_top_z_gut_cleared_exact ⊗ c2_third_gen_product_exact ⊗ g1s ⊗ g2s ⊗ g3s ⊗ yts ⊗ ybs ⊗ yts_tau ⊗ lam_v ⊗ T1 ⊗ gam_u1 ⊗ gam_c1 ⊗ gam_d1 ⊗ gam_s1 ⊗ gam_b1 ⊗ gam_e1 ⊗ gam_mu1 ⊗ gam_tau1 ⊗ Y2_2 ⊗ Gu_2 ⊗ Gd_2 ⊗ Ge_2 ⊗ gam_u2 ⊗ gam_c2 ⊗ gam_d2 ⊗ gam_s2 ⊗ gam_e2 ⊗ gam_mu2 ⊗ c2_ys_yd_1loop_rg_invariant ⊗ c2_ys_yd_2loop_rg_invariant ⊗ c2_yc_yu_1loop_rg_invariant ⊗ c2_yc_yu_2loop_rg_invariant ⊗ c2_ymu_ye_1loop_rg_invariant ⊗ c2_ymu_ye_2loop_rg_invariant ⊗ c2_yu_ye_1loop_diff_exact ⊗ c2_yd_ye_1loop_diff_exact ⊗ c2_yu_yd_pure_u1y_1loop_exact ⊗ c2_yu_yd_2loop_g3_cancels ⊗ c2_double_ratio_qcd_free_1loop ⊗ c2_yb_yd_1loop_top_split_exact ⊗ yb_h ⊗ delta_tb ⊗ yt_h ⊗ diff_db ⊗ c2_top_suppresses_b_vs_light_exact ⊗ c2_top_suppresses_b_vs_light_sos ⊗ c2_universal_b_running_for_light_quarks_falsified ⊗ c2_btau_uv_diff_exact ⊗ c2_btau_uv_pass_1sigma_sos ⊗ c2_btau_smdr_pass_1s_sos ⊗ c2_tZ_uv_diff_exact ⊗ c2_tZ_uv_pass_1sigma_sos ⊗ c2_tZ_smdr_pass_1s_sos ⊗ c2_btau_tZ_scale_diff_exact ⊗ c2_btau_tZ_scale_sub1s_sos ⊗ c2_btau_tZ_smdr_sub1s_sos ⊗ c2_ys_20yd_diff_exact ⊗ c2_ys_20yd_pass_1sigma_sos ⊗ c2_yu_ye_uv_diff_exact ⊗ c2_yu_ye_uv_pass_1s_sos ⊗ c2_yu_ye_smdr_uv_1s_sos ⊗ c2_yu_ye_mu_diff_exact ⊗ c2_yu_ye_mu_pass_1s_sos ⊗ c2_double_ratio_diff_exact ⊗ c2_double_ratio_pass_1s_sos ⊗ c2_mc_mtau8_uv_gap_exact ⊗ c2_mc_mtau8_uv_gt5s_sos ⊗ c2_mc_eq_mtau_div8_uv_falsified ⊗ c2_md_2me_uv_gap_exact ⊗ c2_md_2me_uv_gt5s_sos ⊗ c2_md_eq_2me_uv_falsified ⊗ c2_ms_40me_uv_gap_exact ⊗ c2_ms_40me_uv_gt6s_sos ⊗ c2_ms_eq_40me_uv_falsified ⊗ c2_mc_mpl_still_gt3s_sos ⊗ c2_md_mpl_still_gt4s_sos ⊗ c2_ms_mpl_still_gt4s_sos ⊗ c2_mc_mpl_rescue_falsified ⊗ c2_md_mpl_rescue_falsified ⊗ c2_ms_mpl_rescue_falsified ⊗ c2_gj_3ms_mmu_gt37s_sos ⊗ c2_gj_md_3me_gt17s_sos ⊗ c2_gj_3ms_eq_mmu_falsified c2_gj_md_eq_3me_falsified
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_6prim_irred ∘ 𝒩_generators_irreducible FTN_V2_NTheory_Core
+↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_obs_guard ∘ observation_band_not_derived_constant Nears_Hypothesis_ToE
+↑ ref_cs_master ∘ unconditional_symmetry_algebra_theorem ConditionalSymmetryReductions_From_FTN
+↑ ref_ps_134 ∘ c2_hq_pati_salam_1plus3_eq_4 Cluster2_UV_QuarkRatios_HQ
+↑ ref_norm_split ∘ c2_hq_norm_1plus3_split_exact Cluster2_UV_QuarkRatios_HQ
+↑ ref_btau_eq ∘ c2_btau_equipartition_split Cluster2_UV_QuarkRatios_HQ
+↑ ref_top_z_eq ∘ c2_top_z_mass_equiv_exact Cluster2_UV_QuarkRatios_HQ
+↑ ref_top_z_gut ∘ c2_top_z_gut_cleared_exact Cluster2_UV_QuarkRatios_HQ
+↑ ref_ys_yd_1l ∘ c2_ys_yd_1loop_rg_invariant Cluster2_UV_QuarkRatios_HQ
+↑ ref_ys_yd_2l ∘ c2_ys_yd_2loop_rg_invariant Cluster2_UV_QuarkRatios_HQ
+↑ ref_yc_yu_1l ∘ c2_yc_yu_1loop_rg_invariant Cluster2_UV_QuarkRatios_HQ
+↑ ref_yc_yu_2l ∘ c2_yc_yu_2loop_rg_invariant Cluster2_UV_QuarkRatios_HQ
+↑ ref_yu_ye_1l ∘ c2_yu_ye_1loop_diff_exact Cluster2_UV_QuarkRatios_HQ
+↑ ref_yd_ye_1l ∘ c2_yd_ye_1loop_diff_exact Cluster2_UV_QuarkRatios_HQ
+↑ ref_yu_yd_u1y ∘ c2_yu_yd_pure_u1y_1loop_exact Cluster2_UV_QuarkRatios_HQ
+↑ ref_dbl_qcdfree ∘ c2_double_ratio_qcd_free_1loop Cluster2_UV_QuarkRatios_HQ
+↑ ref_yb_yd_top ∘ c2_yb_yd_1loop_top_split_exact Cluster2_UV_QuarkRatios_HQ
+↑ ref_top_sup_sos ∘ c2_top_suppresses_b_vs_light_sos Cluster2_UV_QuarkRatios_HQ
+↑ ref_btau_1s ∘ c2_btau_uv_pass_1sigma_sos Cluster2_UV_QuarkRatios_HQ
+↑ ref_tZ_1s ∘ c2_tZ_uv_pass_1sigma_sos Cluster2_UV_QuarkRatios_HQ
+↑ ref_scale_coinc ∘ c2_btau_tZ_scale_sub1s_sos Cluster2_UV_QuarkRatios_HQ
+↑ ref_ys20_1s ∘ c2_ys_20yd_pass_1sigma_sos Cluster2_UV_QuarkRatios_HQ
+↑ ref_yu_ye_uv_1s ∘ c2_yu_ye_uv_pass_1s_sos Cluster2_UV_QuarkRatios_HQ
+↑ ref_dbl_1s ∘ c2_double_ratio_pass_1s_sos Cluster2_UV_QuarkRatios_HQ
+↑ ref_mc_kill_5s ∘ c2_mc_mtau8_uv_gt5s_sos Cluster2_UV_QuarkRatios_HQ
+↑ ref_md_kill_5s ∘ c2_md_2me_uv_gt5s_sos Cluster2_UV_QuarkRatios_HQ
+↑ ref_ms_kill_6s ∘ c2_ms_40me_uv_gt6s_sos Cluster2_UV_QuarkRatios_HQ
+↑ ref_gj_ms_37s ∘ c2_gj_3ms_mmu_gt37s_sos Cluster2_UV_QuarkRatios_HQ
+↑ ref_gj_md_17s ∘ c2_gj_md_3me_gt17s_sos Cluster2_UV_QuarkRatios_HQ
+↑ c2_n1 ⊗ Nat one_nat
+↑ c2_n2 ⊗ Nat ∘ succ c2_n1
+↑ c2_n3 ⊗ Nat ∘ succ c2_n2
+↑ c2_n4 ⊗ Nat ∘ succ c2_n3
+↑ c2_n5 ⊗ Nat ∘ succ c2_n4
+↑ c2_n6 ⊗ Nat ∘ succ c2_n5
+↑ c2_n7 ⊗ Nat ∘ succ c2_n6
+↑ c2_n8 ⊗ Nat ∘ succ c2_n7
+↑ c2_n9 ⊗ Nat ∘ succ c2_n8
+↑ c2_n10 ⊗ Nat ∘ succ c2_n9
+↑ c2_n11 ⊗ Nat ∘ succ c2_n10
+↑ c2_n12 ⊗ Nat ∘ succ c2_n11
+↑ c2_n15 ⊗ Nat ∘ add ⊗ c2_n5 c2_n10
+↑ c2_n16 ⊗ Nat ∘ succ c2_n15
+↑ c2_n20 ⊗ Nat ∘ add ⊗ c2_n10 c2_n10
+↑ c2_n22 ⊗ Nat ∘ add ⊗ c2_n10 c2_n12
+↑ c2_n31 ⊗ Nat ∘ add ⊗ c2_n15 c2_n16
+↑ c2_n32 ⊗ Nat ∘ succ c2_n31
+↑ Cluster2_Certificates ⊗ ⊗ hqCompass ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ csMaster ∘ cad_prop str_ConditionalSymmetryReduc_8f7bf0d3 ⊗ ⊗ psOnePlusThree ∘ cad_prop str_Cluster2_UV_QuarkRatios_bb6effa5 ⊗ ⊗ hqNormSplit ∘ cad_prop str_Cluster2_UV_QuarkRatios_df448f76 ⊗ ⊗ btauEquipart ∘ cad_prop str_Cluster2_UV_QuarkRatios_74b8a42b ⊗ ⊗ topZMassEquiv ∘ cad_prop str_Cluster2_UV_QuarkRatios_ba6fd216 ⊗ ⊗ topZGutCleared ∘ cad_prop str_Cluster2_UV_QuarkRatios_5ede2ab0 ⊗ ⊗ ysYd1LoopInv ∘ cad_prop str_Cluster2_UV_QuarkRatios_9904f1fd ⊗ ⊗ ysYd2LoopInv ∘ cad_prop str_Cluster2_UV_QuarkRatios_747c22ab ⊗ ⊗ ycYu1LoopInv ∘ cad_prop str_Cluster2_UV_QuarkRatios_dab2525f ⊗ ⊗ ycYu2LoopInv ∘ cad_prop str_Cluster2_UV_QuarkRatios_8630650a ⊗ ⊗ yuYe1LoopDiff ∘ cad_prop str_Cluster2_UV_QuarkRatios_2ba3a143 ⊗ ⊗ ydYe1LoopDiff ∘ cad_prop str_Cluster2_UV_QuarkRatios_7220f366 ⊗ ⊗ yuYdPureU1Y ∘ cad_prop str_Cluster2_UV_QuarkRatios_939b1b0c ⊗ ⊗ dblQcdFree ∘ cad_prop str_Cluster2_UV_QuarkRatios_c18b4a70 ⊗ ⊗ ybYdTopSplit ∘ cad_prop str_Cluster2_UV_QuarkRatios_5aa8c2a0 ⊗ ⊗ topSupSos ∘ cad_prop str_Cluster2_UV_QuarkRatios_264083ac ⊗ ⊗ btauPass1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_b6e92eff ⊗ ⊗ tZPass1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_ed863d55 ⊗ ⊗ scaleCoinc1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_c7dc15c5 ⊗ ⊗ ys20Pass1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_09b8735f ⊗ ⊗ yuYeUvPass1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_fc90d835 ⊗ ⊗ dblPass1s ∘ cad_prop str_Cluster2_UV_QuarkRatios_b03a50f0 ⊗ ⊗ mcKill5s ∘ cad_prop str_Cluster2_UV_QuarkRatios_ae0395e0 ⊗ ⊗ mdKill5s ∘ cad_prop str_Cluster2_UV_QuarkRatios_HQ_c2_md_2me_uv_gt5s_sos ⊗ ⊗ msKill6s ∘ cad_prop str_Cluster2_UV_QuarkRatios_f097e1f6 ⊗ ⊗ gjMsKill37s ∘ cad_prop str_Cluster2_UV_QuarkRatios_d46086d9 ⊗ gjMdKill17s ∘ cad_prop str_Cluster2_UV_QuarkRatios_0b20ceee
+↑ PsDim4Spec ⊗ ∘ Nat ⊤ ∘ d ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ c2_n2 d c2_n8
+↑ c2_pati_salam_dim4_derived ⊗ ∘ DerivedConstant ⊗ Nat PsDim4Spec ⊗ c2_n4 ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c2_n1 ⊗ x ⊗ c2_n4 hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ c2_n7 h0
+↑ TopZCoeff3Spec ⊗ ∘ Nat ⊤ ∘ k ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ c2_n2 k c2_n6
+↑ c2_top_z_coeff3_derived ⊗ ∘ DerivedConstant ⊗ Nat TopZCoeff3Spec ⊗ c2_n3 ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c2_n1 ⊗ x ⊗ c2_n3 hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ c2_n5 h0
+↑ DoubleRatio16Spec ⊗ ∘ Nat ⊤ ∘ r ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ c2_n2 r c2_n32
+↑ c2_double_ratio_16_derived ⊗ ∘ DerivedConstant ⊗ Nat DoubleRatio16Spec ⊗ c2_n16 ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c2_n1 ⊗ x ⊗ c2_n16 hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ c2_n31 h0
+↑ ThirdGen_1Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c2_n9 ⊗ ⊗ hi_num c2_n11 ⊗ ⊗ den_pos c2_n10 ⊗ ⊗ lo_le_hi ⊗ c2_n2 refl ⊗ ⊗ den_gt_zero ⊗ c2_n9 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ LightQuark_1Sig_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c2_n8 ⊗ ⊗ hi_num c2_n12 ⊗ ⊗ den_pos c2_n10 ⊗ ⊗ lo_le_hi ⊗ c2_n4 refl ⊗ ⊗ den_gt_zero ⊗ c2_n9 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ c2_n21 ⊗ Nat ∘ succ c2_n20
+↑ cluster2_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ ThirdGen_1Sig_Band c2_n11 ⊗ ∘ AuditVerdict ⊗ LightQuark_1Sig_Band c2_n10 ⊗ ∘ AuditVerdict ⊗ LightQuark_1Sig_Band c2_n8 ⊗ ∘ AuditVerdict ⊗ LightQuark_1Sig_Band c2_n21 ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand LightQuark_1Sig_Band ⊗ ∘ inl ⊗ ⊗ c2_n2 refl ⊗ zero refl ⊗ ∘ inl ⊗ ⊗ c2_n2 refl ⊗ c2_n2 refl ⊗ ∘ inl ⊗ ⊗ zero refl ⊗ c2_n4 refl ⊗ ∘ inr ∘ inr ⊗ c2_n8 refl ∘ observation_band_not_derived_constant ⊗ LightQuark_1Sig_Band ⊗ c2_n3 refl
+↑ OPEN_C2_UV_QuarkYukawa_EquipartitionOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_c2 ∘ LT ⊗ c2_n12 stage_id ⊗ ⊗ YukawaCarrier ⊤ ⊗ ⊗ uv_thirdgen_ratio ∘ YukawaCarrier Nat ⊗ ⊗ passes_thirdgen ∘ ⊗ y YukawaCarrier ∘ CertifiedPass ⊗ ThirdGen_1Sig_Band ∘ uv_thirdgen_ratio y ⊗ ⊗ ps_1plus3_anchor ∘ cad_prop str_Cluster2_UV_QuarkRatios_bb6effa5 ⊗ ⊗ btau_pass_anchor ∘ cad_prop str_Cluster2_UV_QuarkRatios_b6e92eff ⊗ ⊗ tZ_pass_anchor ∘ cad_prop str_Cluster2_UV_QuarkRatios_ed863d55 ⊗ ⊗ StrippedNoEquipart ⊤ ⊗ falsify_no_eq ⊥ StrippedNoEquipart
+↑ OPEN_C2_LightQuark_11pct_OffsetResolution ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_c2 ∘ LT ⊗ c2_n12 stage_id ⊗ ⊗ OffsetCarrier ⊤ ⊗ ⊗ uv_light_ratio ∘ OffsetCarrier Nat ⊗ ⊗ passes_light_1sig ∘ ⊗ o OffsetCarrier ∘ CertifiedPass ⊗ LightQuark_1Sig_Band ∘ uv_light_ratio o ⊗ ⊗ top_diff_anchor ∘ cad_prop str_Cluster2_UV_QuarkRatios_264083ac ⊗ ⊗ dbl_ratio_anchor ∘ cad_prop str_Cluster2_UV_QuarkRatios_b03a50f0 ⊗ ⊗ StrippedNaiveSM ⊤ ⊗ falsify_naive_sm ⊥ StrippedNaiveSM
+↑ Cluster2_OpenUVObligations ⊗ ∘ U 2 ⊗ ⊗ uv_equipartition_origin OPEN_C2_UV_QuarkYukawa_EquipartitionOrigin ⊗ light_11pct_resolution OPEN_C2_LightQuark_11pct_OffsetResolution
+↑ cluster2_uv_quark_ratios_master_theorem ⊗ ⊗ Cluster2_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ Nat PsDim4Spec ⊗ ∘ DerivedConstant ⊗ Nat TopZCoeff3Spec ∘ DerivedConstant ⊗ Nat DoubleRatio16Spec ⊗ ⊗ ∘ AuditVerdict ⊗ ThirdGen_1Sig_Band c2_n11 ∘ AuditVerdict ⊗ LightQuark_1Sig_Band c2_n21 ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Cluster2_Certificates ⊗ ⊗ hqCompass ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ csMaster ∘ cad_wit str_ConditionalSymmetryReduc_8f7bf0d3 ⊗ ⊗ psOnePlusThree ∘ cad_wit str_Cluster2_UV_QuarkRatios_bb6effa5 ⊗ ⊗ hqNormSplit ∘ cad_wit str_Cluster2_UV_QuarkRatios_df448f76 ⊗ ⊗ btauEquipart ∘ cad_wit str_Cluster2_UV_QuarkRatios_74b8a42b ⊗ ⊗ topZMassEquiv ∘ cad_wit str_Cluster2_UV_QuarkRatios_ba6fd216 ⊗ ⊗ topZGutCleared ∘ cad_wit str_Cluster2_UV_QuarkRatios_5ede2ab0 ⊗ ⊗ ysYd1LoopInv ∘ cad_wit str_Cluster2_UV_QuarkRatios_9904f1fd ⊗ ⊗ ysYd2LoopInv ∘ cad_wit str_Cluster2_UV_QuarkRatios_747c22ab ⊗ ⊗ ycYu1LoopInv ∘ cad_wit str_Cluster2_UV_QuarkRatios_dab2525f ⊗ ⊗ ycYu2LoopInv ∘ cad_wit str_Cluster2_UV_QuarkRatios_8630650a ⊗ ⊗ yuYe1LoopDiff ∘ cad_wit str_Cluster2_UV_QuarkRatios_2ba3a143 ⊗ ⊗ ydYe1LoopDiff ∘ cad_wit str_Cluster2_UV_QuarkRatios_7220f366 ⊗ ⊗ yuYdPureU1Y ∘ cad_wit str_Cluster2_UV_QuarkRatios_939b1b0c ⊗ ⊗ dblQcdFree ∘ cad_wit str_Cluster2_UV_QuarkRatios_c18b4a70 ⊗ ⊗ ybYdTopSplit ∘ cad_wit str_Cluster2_UV_QuarkRatios_5aa8c2a0 ⊗ ⊗ topSupSos ∘ cad_wit str_Cluster2_UV_QuarkRatios_264083ac ⊗ ⊗ btauPass1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_b6e92eff ⊗ ⊗ tZPass1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_ed863d55 ⊗ ⊗ scaleCoinc1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_c7dc15c5 ⊗ ⊗ ys20Pass1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_09b8735f ⊗ ⊗ yuYeUvPass1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_fc90d835 ⊗ ⊗ dblPass1s ∘ cad_wit str_Cluster2_UV_QuarkRatios_b03a50f0 ⊗ ⊗ mcKill5s ∘ cad_wit str_Cluster2_UV_QuarkRatios_ae0395e0 ⊗ ⊗ mdKill5s ∘ cad_wit str_Cluster2_UV_QuarkRatios_HQ_c2_md_2me_uv_gt5s_sos ⊗ ⊗ msKill6s ∘ cad_wit str_Cluster2_UV_QuarkRatios_f097e1f6 ⊗ ⊗ gjMsKill37s ∘ cad_wit str_Cluster2_UV_QuarkRatios_d46086d9 ⊗ gjMdKill17s ∘ cad_wit str_Cluster2_UV_QuarkRatios_0b20ceee ⊗ ⊗ c2_pati_salam_dim4_derived ⊗ c2_top_z_coeff3_derived c2_double_ratio_16_derived ⊗ ⊗ ∘ fst cluster2_audit_verdicts ∘ fst ∘ snd ∘ snd ∘ snd cluster2_audit_verdicts strict_stage_irreflexive
+↑ forged_cluster2_open_obligations_blocked ⊥ ⊗ Cluster2_OpenUVObligations ⊤
+↑ forged_cluster2_uv_equipartition_blocked ⊥ ⊗ OPEN_C2_UV_QuarkYukawa_EquipartitionOrigin ⊤
+↑ forged_cluster2_light_offset_blocked ⊥ ⊗ OPEN_C2_LightQuark_11pct_OffsetResolution ⊤
+↑ cluster2_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ cluster2_lob_stage13_blocked ⊥ ∘ cluster2_uv_quark_ratios_master_theorem Cluster2_UV_QuarkRatios_Proofs
+↑ Cluster2_UV_QuarkRatios_Proofs ▸ ⊗ ref_hq_compass ⊗ ref_6prim_irred ⊗ ref_4pillar ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_obs_guard ⊗ ref_cs_master ⊗ ref_ps_134 ⊗ ref_norm_split ⊗ ref_btau_eq ⊗ ref_top_z_eq ⊗ ref_top_z_gut ⊗ ref_ys_yd_1l ⊗ ref_ys_yd_2l ⊗ ref_yc_yu_1l ⊗ ref_yc_yu_2l ⊗ ref_yu_ye_1l ⊗ ref_yd_ye_1l ⊗ ref_yu_yd_u1y ⊗ ref_dbl_qcdfree ⊗ ref_yb_yd_top ⊗ ref_top_sup_sos ⊗ ref_btau_1s ⊗ ref_tZ_1s ⊗ ref_scale_coinc ⊗ ref_ys20_1s ⊗ ref_yu_ye_uv_1s ⊗ ref_dbl_1s ⊗ ref_mc_kill_5s ⊗ ref_md_kill_5s ⊗ ref_ms_kill_6s ⊗ ref_gj_ms_37s ⊗ ref_gj_md_17s ⊗ c2_n1 ⊗ c2_n2 ⊗ c2_n3 ⊗ c2_n4 ⊗ c2_n5 ⊗ c2_n6 ⊗ c2_n7 ⊗ c2_n8 ⊗ c2_n9 ⊗ c2_n10 ⊗ c2_n11 ⊗ c2_n12 ⊗ c2_n15 ⊗ c2_n16 ⊗ c2_n20 ⊗ c2_n22 ⊗ c2_n31 ⊗ c2_n32 ⊗ Cluster2_Certificates ⊗ PsDim4Spec ⊗ c2_pati_salam_dim4_derived ⊗ TopZCoeff3Spec ⊗ c2_top_z_coeff3_derived ⊗ DoubleRatio16Spec ⊗ c2_double_ratio_16_derived ⊗ ThirdGen_1Sig_Band ⊗ LightQuark_1Sig_Band ⊗ c2_n21 ⊗ cluster2_audit_verdicts ⊗ OPEN_C2_UV_QuarkYukawa_EquipartitionOrigin ⊗ OPEN_C2_LightQuark_11pct_OffsetResolution ⊗ Cluster2_OpenUVObligations ⊗ cluster2_uv_quark_ratios_master_theorem ⊗ forged_cluster2_open_obligations_blocked ⊗ forged_cluster2_uv_equipartition_blocked ⊗ forged_cluster2_light_offset_blocked ⊗ cluster2_girard_blocked cluster2_lob_stage13_blocked

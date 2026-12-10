@@ -1,2 +1,1 @@
-↑ client_observe_fn_1 ∘ _ ⊗ ∘ screen_mask ⊗ n d ∘ advertise ⊗ n d
-↑ client_observe ⊗ Observe ∘ n ∘ d ∘ observer ∘ sum_ind ⊗ projection ⊗ observer ⊗ client_observe_fn_1 ∘ window ⊗ n d
+↑ client_observe ⊗ Observe ∘ n ∘ d ∘ observer ∘ sum_ind ⊗ projection ⊗ observer ⊗ ∘ _ ⊗ ∘ screen_mask ⊗ n d ∘ advertise ⊗ n d ∘ window ⊗ n d

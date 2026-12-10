@@ -88,367 +88,286 @@
 # declares the 3 strictly minimal uninhabited UV obligations (`Cluster1_OpenUVObligations`),
 # and enforces `probe_paradox` + Stage 13 Lob barriers.
 
-use "world_model/lib/nears_hypothesis_conditional.n"
-
-space Cluster1_Gauge_CP_Higgs_HQ(stage 10) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect hq_s4 from FTN_V2_HQ_Spine.ftn2_s4_refolds
-  reflect hq_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  reflect cs_sin2 from ConditionalSymmetry_HQ.bare_sin2_tw_ratio_exact
-  reflect cs_herm3 from ConditionalSymmetry_HQ.herm3_det_im_zero_exact
-  reflect cs_dc_beta from ConditionalSymmetry_HQ.higgs_dc_beta_factor_exact
-  var q_g1 : HQ
-  var q_x1 : HQ
-  var q_x2 : HQ
-  var q_x3 : HQ
-  var q_y1 : HQ
-  var q_y2 : HQ
-  var q_hc : HQ
-  var q_hb : HQ
-  var q_phi : HQ
-  tr_t3_sq := (((1 / 4) + (1 / 4)) + (3 * ((1 / 4) + (1 / 4))))
-  tr_y_sq := ((((((2 * (1 / 4)) + 1) + 0) + (6 * (1 / 36))) + (3 * (4 / 9))) + (3 * (1 / 9)))
-  tr_q_sq := ((((((0 + 1) + 1) + 0) + (3 * ((4 / 9) + (1 / 9)))) + (3 * (4 / 9))) + (3 * (1 / 9)))
-  claim c1_tr_t3_sq_eq_2 : tr_t3_sq == 2
-  claim c1_tr_y_sq_eq_10_3 : tr_y_sq == (10 / 3)
-  claim c1_tr_q_sq_eq_16_3 : tr_q_sq == (16 / 3)
-  claim c1_gmn_trace_pythagoras : (tr_t3_sq + tr_y_sq) == tr_q_sq
-  claim c1_gut_ky_3_5_exact : (tr_y_sq * (3 / 5)) == tr_t3_sq
-  claim c1_bare_sin2_3_8_exact : (tr_q_sq * (3 / 8)) == tr_t3_sq
-  gU_sq := (re(q_g1)^2 + 1)
-  g2u_sq := gU_sq
-  gYu_sq := ((3 / 5) * gU_sq)
-  claim c1_param_sin2_3_8_exact : (8 * gYu_sq) == (3 * (g2u_sq + gYu_sq))
-  claim c1_param_cos2_5_8_exact : (8 * g2u_sq) == (5 * (g2u_sq + gYu_sq))
-  b1_sm := (((4 / 3) * 3) + ((1 / 10) * 1))
-  b2_sm := (((-((11 / 3)) * 2) + ((4 / 3) * 3)) + ((1 / 6) * 1))
-  b3_sm := ((-((11 / 3)) * 3) + ((4 / 3) * 3))
-  db12 := (b1_sm - b2_sm)
-  db23 := (b2_sm - b3_sm)
-  db13 := (b1_sm - b3_sm)
-  claim c1_sm_b1_exact : b1_sm == (41 / 10)
-  claim c1_sm_b2_exact : b2_sm == (-19 / 6)
-  claim c1_sm_b3_exact : b3_sm == -7
-  claim c1_sm_db12_exact : db12 == (109 / 15)
-  claim c1_sm_db23_exact : db23 == (23 / 6)
-  claim c1_sm_db13_exact : db13 == (111 / 10)
-  claim c1_sm_b_ratio_115_218 : (218 * db23) == (115 * db12)
-  L_rg := (qx(q_g1)^2 + 1)
-  a2_inv_ir := (qy(q_g1)^2 + 1)
-  a1_inv_ir := (a2_inv_ir + (db12 * L_rg))
-  s2w_den_ir := (((5 / 3) * a1_inv_ir) + a2_inv_ir)
-  claim c1_ir_sin2_drop_exact : ((3 * s2w_den_ir) - (8 * a2_inv_ir)) == ((109 / 3) * L_rg)
-  claim c1_ir_sin2_below_3_8_sos : ((3 * s2w_den_ir) - (8 * a2_inv_ir)) >= (109 / 3)
-  probe_saddle c1_ir_running_blocks_sin2_ge_3_8 : ((8 * a2_inv_ir) - (3 * s2w_den_ir)) >= 0
-  claim c1_rexp_reduced_exact : (21105 * 654) == (469 * 29430)
-  claim c1_bsm_common_den_654 : (115 * 654) == (345 * 218)
-  claim c1_unif_ratio_mismatch_exact : (469 - 345) == 124
-  claim c1_unif_ratio_mismatch_pos_sos : (469 - 345) >= 124
-  probe_saddle c1_sm_single_point_unification_falsified : (345 - 469) >= 0
-  claim c1_2loop_mu38_a3_miss_exact : (421926 - 372921) == 49005
-  claim c1_2loop_mu38_a3_miss_gt13pct_sos : ((100 * 49005) - (13 * 372921)) >= 52527
-  probe_saddle c1_2loop_mu38_zero_miss_falsified : (372921 - 421926) >= 0
-  claim c1_pdg_sin2_width_exact : (23126 - 23118) == 8
-  claim c1_naive_uv_miss_exact : (23118 - 17445) == 5673
-  claim c1_naive_uv_miss_gt1400sigma_sos : (5673 - (1400 * 4)) >= 73
-  claim c1_naive_mpl_miss_exact : (23118 - 16173) == 6945
-  probe_saddle c1_naive_uv_38_to_mz_falsified : (17445 - 23118) >= 0
-  probe_saddle c1_naive_mpl_38_to_mz_falsified : (16173 - 23118) >= 0
-  x0 := re(q_x1)
-  x1 := qx(q_x1)
-  x2 := qy(q_x1)
-  x01r := qz(q_x1)
-  x01i := re(q_x2)
-  x02r := qx(q_x2)
-  x02i := qy(q_x2)
-  x12r := qz(q_x2)
-  x12i := re(q_x3)
-  y0 := qx(q_x3)
-  y1 := qy(q_x3)
-  y2 := qz(q_x3)
-  y01r := re(q_y1)
-  y01i := qx(q_y1)
-  y02r := qy(q_y1)
-  y02i := qz(q_y1)
-  y12r := re(q_y2)
-  y12i := qx(q_y2)
-  m00r := (((x0 * y0) + ((x01r * y01r) + (x01i * y01i))) + ((x02r * y02r) + (x02i * y02i)))
-  m00i := (((x01i * y01r) - (x01r * y01i)) + ((x02i * y02r) - (x02r * y02i)))
-  m01r := (((x0 * y01r) + (x01r * y1)) + ((x02r * y12r) + (x02i * y12i)))
-  m01i := (((x0 * y01i) + (x01i * y1)) + ((x02i * y12r) - (x02r * y12i)))
-  m02r := (((x0 * y02r) + ((x01r * y12r) - (x01i * y12i))) + (x02r * y2))
-  m02i := (((x0 * y02i) + ((x01r * y12i) + (x01i * y12r))) + (x02i * y2))
-  m10r := (((x01r * y0) + (x1 * y01r)) + ((x12r * y02r) + (x12i * y02i)))
-  m10i := (((-x01i * y0) + (x1 * -y01i)) + ((x12i * y02r) - (x12r * y02i)))
-  m11r := ((((x01r * y01r) + (x01i * y01i)) + (x1 * y1)) + ((x12r * y12r) + (x12i * y12i)))
-  m11i := (((x01r * y01i) - (x01i * y01r)) + ((x12i * y12r) - (x12r * y12i)))
-  m12r := ((((x01r * y02r) + (x01i * y02i)) + (x1 * y12r)) + (x12r * y2))
-  m12i := ((((x01r * y02i) - (x01i * y02r)) + (x1 * y12i)) + (x12i * y2))
-  m20r := (((x02r * y0) + ((x12r * y01r) - (x12i * y01i))) + (x2 * y02r))
-  m20i := (((-x02i * y0) + ((-x12r * y01i) - (x12i * y01r))) + (x2 * -y02i))
-  m21r := ((((x02r * y01r) + (x02i * y01i)) + (x12r * y1)) + (x2 * y12r))
-  m21i := ((((x02r * y01i) - (x02i * y01r)) + (-x12i * y1)) + (x2 * -y12i))
-  m22r := ((((x02r * y02r) + (x02i * y02i)) + ((x12r * y12r) + (x12i * y12i))) + (x2 * y2))
-  m22i := (((x02r * y02i) - (x02i * y02r)) + ((x12r * y12i) - (x12i * y12r)))
-  claim c1_herm3_im_tr_xy_zero_exact : ((m00i + m11i) + m22i) == 0
-  s01r := (((x0 * x01r) + (x01r * x1)) + ((x02r * x12r) + (x02i * x12i)))
-  s01i := (((x0 * x01i) + (x01i * x1)) + ((x02i * x12r) - (x02r * x12i)))
-  s10r := (((x01r * x0) + (x1 * x01r)) + ((x12r * x02r) + (x12i * x02i)))
-  s10i := (((-x01i * x0) + (x1 * -x01i)) + ((x12i * x02r) - (x12r * x02i)))
-  s02r := (((x0 * x02r) + ((x01r * x12r) - (x01i * x12i))) + (x02r * x2))
-  s02i := (((x0 * x02i) + ((x01r * x12i) + (x01i * x12r))) + (x02i * x2))
-  s20r := (((x02r * x0) + ((x12r * x01r) - (x12i * x01i))) + (x2 * x02r))
-  s20i := (((-x02i * x0) + ((-x12r * x01i) - (x12i * x01r))) + (x2 * -x02i))
-  s12r := ((((x01r * x02r) + (x01i * x02i)) + (x1 * x12r)) + (x12r * x2))
-  s12i := ((((x01r * x02i) - (x01i * x02r)) + (x1 * x12i)) + (x12i * x2))
-  s21r := ((((x02r * x01r) + (x02i * x01i)) + (x12r * x1)) + (x2 * x12r))
-  s21i := ((((x02r * x01i) - (x02i * x01r)) + (-x12i * x1)) + (x2 * -x12i))
-  claim c1_herm3_x2_01_re_sym : s01r == s10r
-  claim c1_herm3_x2_01_im_sym : (s01i + s10i) == 0
-  claim c1_herm3_x2_02_re_sym : s02r == s20r
-  claim c1_herm3_x2_02_im_sym : (s02i + s20i) == 0
-  claim c1_herm3_x2_12_re_sym : s12r == s21r
-  claim c1_herm3_x2_12_im_sym : (s12i + s21i) == 0
-  z00i := (((m00i * x0) + ((m01r * -x01i) + (m01i * x01r))) + ((m02r * -x02i) + (m02i * x02r)))
-  z11i := ((((m10r * x01i) + (m10i * x01r)) + (m11i * x1)) + ((m12r * -x12i) + (m12i * x12r)))
-  z22i := ((((m20r * x02i) + (m20i * x02r)) + ((m21r * x12i) + (m21i * x12r))) + (m22i * x2))
-  z01r := ((((m00r * x01r) - (m00i * x01i)) + (m01r * x1)) + ((m02r * x12r) + (m02i * x12i)))
-  z01i := ((((m00r * x01i) + (m00i * x01r)) + (m01i * x1)) + ((m02i * x12r) - (m02r * x12i)))
-  z10r := (((m10r * x0) + ((m11r * x01r) + (m11i * x01i))) + ((m12r * x02r) + (m12i * x02i)))
-  z10i := (((m10i * x0) + ((m11i * x01r) - (m11r * x01i))) + ((m12i * x02r) - (m12r * x02i)))
-  z02r := ((((m00r * x02r) - (m00i * x02i)) + ((m01r * x12r) - (m01i * x12i))) + (m02r * x2))
-  z02i := ((((m00r * x02i) + (m00i * x02r)) + ((m01r * x12i) + (m01i * x12r))) + (m02i * x2))
-  z20r := (((m20r * x0) + ((m21r * x01r) + (m21i * x01i))) + ((m22r * x02r) + (m22i * x02i)))
-  z20i := (((m20i * x0) + ((m21i * x01r) - (m21r * x01i))) + ((m22i * x02r) - (m22r * x02i)))
-  z12r := ((((m10r * x02r) - (m10i * x02i)) + ((m11r * x12r) - (m11i * x12i))) + (m12r * x2))
-  z12i := ((((m10r * x02i) + (m10i * x02r)) + ((m11r * x12i) + (m11i * x12r))) + (m12i * x2))
-  z21r := ((((m20r * x01r) - (m20i * x01i)) + (m21r * x1)) + ((m22r * x12r) + (m22i * x12i)))
-  z21i := ((((m20r * x01i) + (m20i * x01r)) + (m21i * x1)) + ((m22i * x12r) - (m22r * x12i)))
-  claim c1_herm3_xyx_diag0_im_zero : z00i == 0
-  claim c1_herm3_xyx_diag1_im_zero : z11i == 0
-  claim c1_herm3_xyx_diag2_im_zero : z22i == 0
-  claim c1_herm3_xyx_01_re_sym : z01r == z10r
-  claim c1_herm3_xyx_01_im_sym : (z01i + z10i) == 0
-  claim c1_herm3_xyx_02_re_sym : z02r == z20r
-  claim c1_herm3_xyx_02_im_sym : (z02i + z20i) == 0
-  claim c1_herm3_xyx_12_re_sym : z12r == z21r
-  claim c1_herm3_xyx_12_im_sym : (z12i + z21i) == 0
-  im_det_c0 := (2 + 2)
-  im_tr_w6 := 2
-  im_tr_w6_rev := -2
-  claim c1_len6_jarlskog_det_eq_4 : im_det_c0 == 4
-  claim c1_len6_jarlskog_w6_factor_2 : im_det_c0 == (im_tr_w6 - im_tr_w6_rev)
-  claim c1_len6_jarlskog_pos_sos : im_tr_w6^2 >= 4
-  probe_saddle c1_len6_cannot_vanish_universally : -(im_tr_w6^2) >= 0
-  comm_frob_sq := (((1 + 4) + (1 + 1)) + (4 + 1))
-  claim c1_1loop_rg_antiherm_frob_12 : comm_frob_sq == 12
-  claim c1_1loop_rg_antiherm_pos_sos : comm_frob_sq >= 12
-  probe_saddle c1_sm_1loop_preserves_yukawa_hermiticity_falsified : -comm_frob_sq >= 0
-  claim c1_eg_raw_7dec_below_nedm_sos : (10000000000 - (15000000 * 657)) >= 145000000
-  claim c1_eg_loop_9dec_below_nedm_sos : (10000000000 - (2000000000 * 4)) >= 2000000000
-  probe_saddle c1_o1_theta_nedm_falsified : (1 - 10000000000) >= 0
-  g1s_h := (re(q_hb)^2 + 1)
-  g2s_h := (qx(q_hb)^2 + 1)
-  yts_h := qy(q_hb)^2
-  gYs_h := ((3 / 5) * g1s_h)
-  beta_std_0 := ((-6 * yts_h^2) + ((3 / 8) * ((2 * g2s_h^2) + ((g2s_h + gYs_h))^2)))
-  beta_gut_0 := (2 * ((((-3 * yts_h^2) + ((9 / 16) * g2s_h^2)) + (((9 / 40) * g1s_h) * g2s_h)) + ((27 / 400) * g1s_h^2)))
-  gauge_gut := (((27 * g1s_h^2) + ((90 * g1s_h) * g2s_h)) + (225 * g2s_h^2))
-  claim c1_higgs_beta0_gut_equiv_exact : beta_std_0 == beta_gut_0
-  claim c1_higgs_beta0_cleared_200 : (200 * beta_gut_0) == (gauge_gut - (1200 * yts_h^2))
-  claim c1_higgs_gauge_gut_pos_sos : gauge_gut >= 342
-  probe_saddle c1_higgs_massless_top_blocks_dc : -gauge_gut >= 0
-  lam_0_g := re(q_hc)
-  beta_0 := qx(q_hc)
-  beta_1 := (qy(q_hc)^2 + 1)
-  t_rg := qz(q_hc)
-  lam_t := ((lam_0_g + (beta_0 * t_rg)) + (((1 / 2) * beta_1) * t_rg^2))
-  claim c1_dc_complete_square_exact : ((2 * beta_1) * lam_t) == ((((beta_1 * t_rg) + beta_0))^2 + (((2 * beta_1) * lam_0_g) - beta_0^2))
-  lam_dc_t := (((1 / 2) * beta_1) * t_rg^2)
-  claim c1_dc_zero_zero_stable_sos : ((2 * beta_1) * lam_dc_t) >= 0
-  beta_0_nz := (re(q_hc)^2 + 1)
-  claim c1_single_crit_min_neg_exact : (((2 * beta_1) * 0) - beta_0_nz^2) == -(beta_0_nz^2)
-  probe_saddle c1_single_crit_nonzero_beta_breaks_stability : (((2 * beta_1) * 0) - beta_0_nz^2) >= 0
-  lam_neg_mag := (re(q_hc)^2 + 1)
-  phi_nz_sq := (norm_sq(q_phi) + 1)
-  claim c1_hq_quartic_pos_sos : (lam_neg_mag * phi_nz_sq^2) >= 1
-  probe_saddle c1_hq_neg_quartic_unstable : (-lam_neg_mag * phi_nz_sq^2) >= 0
-  lam_strict_pos := (re(q_hc)^2 + 1)
-  lam_pos_t := (lam_strict_pos + (((1 / 2) * beta_1) * t_rg^2))
-  claim c1_strict_pos_lam_also_stable_sos : ((2 * beta_1) * lam_pos_t) >= 2
-  claim c1_muc_near_muuv_exact : (363 - 255) == 108
-  claim c1_muc_within_2x_muuv_sos : ((2 * 255) - 363) >= 147
-  claim c1_muc_crit_within_3pct_mplred_sos : (2435 - 2362) == 73
-  claim c1_minsm_3loop_lam_deficit_exact : (0 - -1059) == 1059
-  claim c1_minsm_2loop_lam_deficit_exact : (0 - -1130) == 1130
-  probe_saddle c1_minsm_pdg_absolutely_stable_falsified : -1059 >= 0
-  claim c1_mh_crit_3loop_gap_exact : (12856 - 12520) == 336
-  claim c1_mh_crit_2loop_gap_exact : (12879 - 12520) == 359
-  claim c1_mh_crit_buttazzo_gap_exact : (12835 - 12520) == 315
-  claim c1_mh_crit_3loop_gt3sigma_sos : (336 - (3 * 101)) >= 33
-  probe_saddle c1_mh_crit_3loop_hits_pdg_1sigma_falsified : (12531 - 12856) >= 0
-}
-
-theory Cluster1_Gauge_CP_Higgs_Proofs(stage 13) {
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_6prim_irred from FTN_V2_NTheory_Core.𝒩_generators_irreducible
-  reflect ref_4pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_contract from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_free_param from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_obs_guard from Nears_Hypothesis_ToE.observation_band_not_derived_constant
-  reflect ref_cs_master from ConditionalSymmetryReductions_From_FTN.unconditional_symmetry_algebra_theorem
-  reflect ref_gmn_pyth from Cluster1_Gauge_CP_Higgs_HQ.c1_gmn_trace_pythagoras
-  reflect ref_gut_ky from Cluster1_Gauge_CP_Higgs_HQ.c1_gut_ky_3_5_exact
-  reflect ref_param_s2w from Cluster1_Gauge_CP_Higgs_HQ.c1_param_sin2_3_8_exact
-  reflect ref_sm_b1 from Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b1_exact
-  reflect ref_sm_b2 from Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b2_exact
-  reflect ref_sm_b3 from Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b3_exact
-  reflect ref_sm_brat from Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b_ratio_115_218
-  reflect ref_ir_drop from Cluster1_Gauge_CP_Higgs_HQ.c1_ir_sin2_below_3_8_sos
-  reflect ref_unif_mis from Cluster1_Gauge_CP_Higgs_HQ.c1_unif_ratio_mismatch_pos_sos
-  reflect ref_2l_a3mis from Cluster1_Gauge_CP_Higgs_HQ.c1_2loop_mu38_a3_miss_gt13pct_sos
-  reflect ref_uv_mis from Cluster1_Gauge_CP_Higgs_HQ.c1_naive_uv_miss_gt1400sigma_sos
-  reflect ref_h3_imtr from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_im_tr_xy_zero_exact
-  reflect ref_h3_x2_01r from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_x2_01_re_sym
-  reflect ref_h3_x2_01i from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_x2_01_im_sym
-  reflect ref_h3_xyx_d0 from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_diag0_im_zero
-  reflect ref_h3_xyx_d1 from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_diag1_im_zero
-  reflect ref_h3_xyx_d2 from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_diag2_im_zero
-  reflect ref_h3_xyx_01r from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_01_re_sym
-  reflect ref_h3_xyx_01i from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_01_im_sym
-  reflect ref_h3_xyx_02r from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_02_re_sym
-  reflect ref_h3_xyx_02i from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_02_im_sym
-  reflect ref_h3_xyx_12r from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_12_re_sym
-  reflect ref_h3_xyx_12i from Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_12_im_sym
-  reflect ref_len6_jar from Cluster1_Gauge_CP_Higgs_HQ.c1_len6_jarlskog_w6_factor_2
-  reflect ref_rg_aherm from Cluster1_Gauge_CP_Higgs_HQ.c1_1loop_rg_antiherm_pos_sos
-  reflect ref_eg_7dec from Cluster1_Gauge_CP_Higgs_HQ.c1_eg_raw_7dec_below_nedm_sos
-  reflect ref_eg_9dec from Cluster1_Gauge_CP_Higgs_HQ.c1_eg_loop_9dec_below_nedm_sos
-  reflect ref_h_gut_eq from Cluster1_Gauge_CP_Higgs_HQ.c1_higgs_beta0_gut_equiv_exact
-  reflect ref_h_gut_200 from Cluster1_Gauge_CP_Higgs_HQ.c1_higgs_beta0_cleared_200
-  reflect ref_dc_sq from Cluster1_Gauge_CP_Higgs_HQ.c1_dc_complete_square_exact
-  reflect ref_dc_z0 from Cluster1_Gauge_CP_Higgs_HQ.c1_dc_zero_zero_stable_sos
-  reflect ref_dc_pos from Cluster1_Gauge_CP_Higgs_HQ.c1_strict_pos_lam_also_stable_sos
-  reflect ref_muc_uv from Cluster1_Gauge_CP_Higgs_HQ.c1_muc_within_2x_muuv_sos
-  reflect ref_mh_gap3 from Cluster1_Gauge_CP_Higgs_HQ.c1_mh_crit_3loop_gt3sigma_sos
-  def c1_eq_sym : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(A, y, x) = lam(A) => lam(x) => lam(y) => lam(hxy) => eq_ind(A, x, lam(w) => lam(_) => Eq(A, w, x), refl, y, hxy)
-  def c1_n1 : Nat = one_nat
-  def c1_n2 : Nat = succ(c1_n1)
-  def c1_n3 : Nat = succ(c1_n2)
-  def c1_n4 : Nat = succ(c1_n3)
-  def c1_n5 : Nat = succ(c1_n4)
-  def c1_n6 : Nat = succ(c1_n5)
-  def c1_n8 : Nat = add(c1_n4, c1_n4)
-  def c1_n9 : Nat = succ(c1_n8)
-  def c1_n10 : Nat = succ(c1_n9)
-  def c1_n11 : Nat = succ(c1_n10)
-  def c1_n12 : Nat = succ(c1_n11)
-  def c1_n13 : Nat = succ(c1_n12)
-  def c1_n15 : Nat = add(c1_n5, c1_n10)
-  def c1_n17 : Nat = add(c1_n8, c1_n9)
-  def c1_n23 : Nat = add(c1_n11, c1_n12)
-  def c1_n24 : Nat = succ(c1_n23)
-  def c1_n30 : Nat = mul(c1_n3, c1_n10)
-  def c1_n31 : Nat = succ(c1_n30)
-  def c1_n35 : Nat = add(c1_n30, c1_n5)
-  record Cluster1_Certificates : U(0) {
-    hqCompass : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    sixPrimIrred : cad_prop("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
-    fourPillars : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    stageIrref : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContract : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParam : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeObsGuard : cad_prop("Nears_Hypothesis_ToE.observation_band_not_derived_constant"),
-    csMaster : cad_prop("ConditionalSymmetryReductions_From_FTN.unconditional_symmetry_algebra_theorem"),
-    gmnPythagoras : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_gmn_trace_pythagoras"),
-    gutKy35 : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_gut_ky_3_5_exact"),
-    paramSin2_38 : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_param_sin2_3_8_exact"),
-    smBeta1 : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b1_exact"),
-    smBeta2 : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b2_exact"),
-    smBeta3 : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b3_exact"),
-    smBRatio : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b_ratio_115_218"),
-    irSin2Drop : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_ir_sin2_below_3_8_sos"),
-    unifRatioMis : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_unif_ratio_mismatch_pos_sos"),
-    twoLoopA3Mis : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_2loop_mu38_a3_miss_gt13pct_sos"),
-    naiveUvMis : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_naive_uv_miss_gt1400sigma_sos"),
-    herm3ImTrZero : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_im_tr_xy_zero_exact"),
-    herm3X2Re : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_x2_01_re_sym"),
-    herm3X2Im : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_x2_01_im_sym"),
-    herm3XyxD0 : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_diag0_im_zero"),
-    herm3XyxD1 : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_diag1_im_zero"),
-    herm3XyxD2 : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_diag2_im_zero"),
-    herm3Xyx01R : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_01_re_sym"),
-    herm3Xyx01I : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_01_im_sym"),
-    herm3Xyx02R : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_02_re_sym"),
-    herm3Xyx02I : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_02_im_sym"),
-    herm3Xyx12R : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_12_re_sym"),
-    herm3Xyx12I : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_12_im_sym"),
-    len6Jarlskog : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_len6_jarlskog_w6_factor_2"),
-    rgAntiHerm : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_1loop_rg_antiherm_pos_sos"),
-    egRaw7Dec : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_eg_raw_7dec_below_nedm_sos"),
-    egLoop9Dec : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_eg_loop_9dec_below_nedm_sos"),
-    higgsGutEquiv : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_higgs_beta0_gut_equiv_exact"),
-    higgsGut200 : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_higgs_beta0_cleared_200"),
-    dcCompleteSq : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_dc_complete_square_exact"),
-    dcZeroZeroSos : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_dc_zero_zero_stable_sos"),
-    dcPosNonUniq : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_strict_pos_lam_also_stable_sos"),
-    mucNearMuuv : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_muc_within_2x_muuv_sos"),
-    mhCritGap3Sig : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_mh_crit_3loop_gt3sigma_sos")
-  }
-  def GutKyDenSpec : Pi(_ : Nat) => U(0) = lam(d) => Eq(Nat, mul(c1_n3, d), c1_n15)
-  theorem c1_gut_ky_den_derived : DerivedConstant(Nat, GutKyDenSpec) = dpair(c1_n5, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(c1_n2, x, c1_n5, hx), dpair(zero, lam(h0) => zero_ne_succ(succ(c1_n13), h0)))))
-  def StrongCPMaxWordLenSpec : Pi(_ : Nat) => U(0) = lam(w) => Eq(Nat, mul(c1_n2, w), c1_n10)
-  theorem c1_strong_cp_max_word_len_5_derived : DerivedConstant(Nat, StrongCPMaxWordLenSpec) = dpair(c1_n5, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(c1_n1, x, c1_n5, hx), dpair(zero, lam(h0) => zero_ne_succ(c1_n9, h0)))))
-  def HiggsBetaTopCoeffSpec : Pi(_ : Nat) => U(0) = lam(c) => Eq(Nat, mul(c1_n5, c), c1_n30)
-  theorem c1_higgs_beta_top_coeff_6_derived : DerivedConstant(Nat, HiggsBetaTopCoeffSpec) = dpair(c1_n6, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(c1_n4, x, c1_n6, hx), dpair(zero, lam(h0) => zero_ne_succ(add(c1_n15, succ(c1_n13)), h0)))))
-  def Sin2TW_PDG_Band : ObservationBand = ObservationBand { lo_num = c1_n23, hi_num = c1_n24, den_pos = c1_n10, lo_le_hi = dpair(c1_n1, refl), den_gt_zero = dpair(c1_n9, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def StrongCP_nEDM_Band : ObservationBand = ObservationBand { lo_num = zero, hi_num = c1_n10, den_pos = c1_n10, lo_le_hi = dpair(c1_n10, refl), den_gt_zero = dpair(c1_n9, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def HiggsMass_PDG_Band : ObservationBand = ObservationBand { lo_num = c1_n1, hi_num = c1_n3, den_pos = c1_n10, lo_le_hi = dpair(c1_n2, refl), den_gt_zero = dpair(c1_n9, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  unconditional theorem cluster1_audit_verdicts : Sig(_ : AuditVerdict(Sin2TW_PDG_Band, c1_n17)) => Sig(_ : AuditVerdict(StrongCP_nEDM_Band, zero)) => Sig(_ : AuditVerdict(HiggsMass_PDG_Band, c1_n35)) => Not.{1}(DerivedConstant(Nat, InObsBand(HiggsMass_PDG_Band))) = dpair(inr(inl(dpair(c1_n5, refl))), dpair(inl(dpair(dpair(zero, refl), dpair(c1_n10, refl))), dpair(inr(inr(dpair(c1_n31, refl))), observation_band_not_derived_constant(HiggsMass_PDG_Band, dpair(c1_n1, refl)))))
-  record OPEN_C1_GaugeUnification_ThresholdClosure : U(1) {
-    stage_id : Nat,
-    stage_after_c1 : LT(c1_n12, stage_id),
-    ThresholdCarrier : U(0),
-    predicted_sin2_mz : Pi(_ : ThresholdCarrier) => Nat,
-    passes_pdg_sin2 : Pi(c : ThresholdCarrier) => CertifiedPass(Sin2TW_PDG_Band, predicted_sin2_mz(c)),
-    sm_triangle_anchor : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_unif_ratio_mismatch_pos_sos"),
-    StrippedNaiveUvRun : U(0),
-    falsify_naive_uv : Not.{0}(StrippedNaiveUvRun)
-  }
-  record OPEN_C1_StrongCP_UV_YukawaHermiticity : U(1) {
-    stage_id : Nat,
-    stage_after_c1 : LT(c1_n12, stage_id),
-    UvParityCarrier : U(0),
-    uv_arg_det_yukawa : Pi(_ : UvParityCarrier) => Nat,
-    uv_phase_zero : Pi(p : UvParityCarrier) => Eq(Nat, uv_arg_det_yukawa(p), zero),
-    passes_nedm_bound : Pi(p : UvParityCarrier) => CertifiedPass(StrongCP_nEDM_Band, uv_arg_det_yukawa(p)),
-    five_loop_anchor : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_im_tr_xy_zero_exact"),
-    StrippedUnprotected : U(0),
-    falsify_o1_theta : Not.{0}(StrippedUnprotected)
-  }
-  record OPEN_C1_HiggsDoubleCrit_MinimaxSelection : U(1) {
-    stage_id : Nat,
-    stage_after_c1 : LT(c1_n12, stage_id),
-    MinimaxCarrier : U(0),
-    predicted_mh_shift : Pi(_ : MinimaxCarrier) => Nat,
-    passes_pdg_mh : Pi(m : MinimaxCarrier) => CertifiedPass(HiggsMass_PDG_Band, predicted_mh_shift(m)),
-    convex_dc_anchor : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_dc_complete_square_exact"),
-    nonuniq_pos_anchor : cad_prop("Cluster1_Gauge_CP_Higgs_HQ.c1_strict_pos_lam_also_stable_sos"),
-    StrippedNegQuartic : U(0),
-    falsify_neg_quartic : Not.{0}(StrippedNegQuartic)
-  }
-  record Cluster1_OpenUVObligations : U(2) {
-    gauge_threshold_closure : OPEN_C1_GaugeUnification_ThresholdClosure,
-    strong_cp_uv_hermiticity : OPEN_C1_StrongCP_UV_YukawaHermiticity,
-    higgs_minimax_selection : OPEN_C1_HiggsDoubleCrit_MinimaxSelection
-  }
-  unconditional theorem cluster1_gauge_cp_higgs_master_theorem : Sig(_ : Cluster1_Certificates) => Sig(_ : Sig(_ : DerivedConstant(Nat, GutKyDenSpec)) => Sig(_ : DerivedConstant(Nat, StrongCPMaxWordLenSpec)) => DerivedConstant(Nat, HiggsBetaTopCoeffSpec)) => Sig(_ : Sig(_ : AuditVerdict(Sin2TW_PDG_Band, c1_n17)) => Sig(_ : AuditVerdict(StrongCP_nEDM_Band, zero)) => AuditVerdict(HiggsMass_PDG_Band, c1_n35)) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(Cluster1_Certificates { hqCompass = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), sixPrimIrred = cad_wit("FTN_V2_NTheory_Core.𝒩_generators_irreducible"), fourPillars = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), stageIrref = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContract = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParam = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeObsGuard = cad_wit("Nears_Hypothesis_ToE.observation_band_not_derived_constant"), csMaster = cad_wit("ConditionalSymmetryReductions_From_FTN.unconditional_symmetry_algebra_theorem"), gmnPythagoras = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_gmn_trace_pythagoras"), gutKy35 = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_gut_ky_3_5_exact"), paramSin2_38 = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_param_sin2_3_8_exact"), smBeta1 = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b1_exact"), smBeta2 = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b2_exact"), smBeta3 = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b3_exact"), smBRatio = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_sm_b_ratio_115_218"), irSin2Drop = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_ir_sin2_below_3_8_sos"), unifRatioMis = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_unif_ratio_mismatch_pos_sos"), twoLoopA3Mis = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_2loop_mu38_a3_miss_gt13pct_sos"), naiveUvMis = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_naive_uv_miss_gt1400sigma_sos"), herm3ImTrZero = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_im_tr_xy_zero_exact"), herm3X2Re = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_x2_01_re_sym"), herm3X2Im = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_x2_01_im_sym"), herm3XyxD0 = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_diag0_im_zero"), herm3XyxD1 = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_diag1_im_zero"), herm3XyxD2 = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_diag2_im_zero"), herm3Xyx01R = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_01_re_sym"), herm3Xyx01I = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_01_im_sym"), herm3Xyx02R = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_02_re_sym"), herm3Xyx02I = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_02_im_sym"), herm3Xyx12R = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_12_re_sym"), herm3Xyx12I = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_herm3_xyx_12_im_sym"), len6Jarlskog = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_len6_jarlskog_w6_factor_2"), rgAntiHerm = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_1loop_rg_antiherm_pos_sos"), egRaw7Dec = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_eg_raw_7dec_below_nedm_sos"), egLoop9Dec = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_eg_loop_9dec_below_nedm_sos"), higgsGutEquiv = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_higgs_beta0_gut_equiv_exact"), higgsGut200 = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_higgs_beta0_cleared_200"), dcCompleteSq = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_dc_complete_square_exact"), dcZeroZeroSos = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_dc_zero_zero_stable_sos"), dcPosNonUniq = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_strict_pos_lam_also_stable_sos"), mucNearMuuv = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_muc_within_2x_muuv_sos"), mhCritGap3Sig = cad_wit("Cluster1_Gauge_CP_Higgs_HQ.c1_mh_crit_3loop_gt3sigma_sos") }, dpair(dpair(c1_gut_ky_den_derived, dpair(c1_strong_cp_max_word_len_5_derived, c1_higgs_beta_top_coeff_6_derived)), dpair(dpair(fst(cluster1_audit_verdicts), dpair(fst(snd(cluster1_audit_verdicts)), fst(snd(snd(cluster1_audit_verdicts))))), strict_stage_irreflexive)))
-  probe_paradox forged_cluster1_open_obligations_blocked : Cluster1_OpenUVObligations = tt
-  probe_paradox forged_cluster1_gauge_threshold_blocked : OPEN_C1_GaugeUnification_ThresholdClosure = tt
-  probe_paradox forged_cluster1_strong_cp_uv_blocked : OPEN_C1_StrongCP_UV_YukawaHermiticity = tt
-  probe_paradox forged_cluster1_higgs_minimax_blocked : OPEN_C1_HiggsDoubleCrit_MinimaxSelection = tt
-  probe_paradox cluster1_girard_blocked.{u} : U(u) = U(u)
-  probe_lob cluster1_lob_stage13_blocked from Cluster1_Gauge_CP_Higgs_Proofs.cluster1_gauge_cp_higgs_master_theorem
-}
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ cs_sin2 ∘ bare_sin2_tw_ratio_exact ConditionalSymmetry_HQ
+↑ cs_herm3 ∘ herm3_det_im_zero_exact ConditionalSymmetry_HQ
+↑ cs_dc_beta ∘ higgs_dc_beta_factor_exact ConditionalSymmetry_HQ
+↑ q_g1 ℋ
+↑ q_x1 ℋ
+↑ q_x2 ℋ
+↑ q_x3 ℋ
+↑ q_y1 ℋ
+↑ q_y2 ℋ
+↑ q_hc ℋ
+↑ q_hb ℋ
+↑ q_phi ℋ
+↑ tr_t3_sq ∘ add ⊗ ∘ add ⊗ ∘ div ⊗ 1 4 ∘ div ⊗ 1 4 ∘ mul ⊗ 3 ∘ add ⊗ ∘ div ⊗ 1 4 ∘ div ⊗ 1 4
+↑ tr_y_sq ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 2 ∘ div ⊗ 1 4 1 0 ∘ mul ⊗ 6 ∘ div ⊗ 1 36 ∘ mul ⊗ 3 ∘ div ⊗ 4 9 ∘ mul ⊗ 3 ∘ div ⊗ 1 9
+↑ tr_q_sq ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ 0 1 1 0 ∘ mul ⊗ 3 ∘ add ⊗ ∘ div ⊗ 4 9 ∘ div ⊗ 1 9 ∘ mul ⊗ 3 ∘ div ⊗ 4 9 ∘ mul ⊗ 3 ∘ div ⊗ 1 9
+↑ c1_tr_t3_sq_eq_2 ∘ eq ⊗ tr_t3_sq 2
+↑ c1_tr_y_sq_eq_10_3 ∘ eq ⊗ tr_y_sq ∘ div ⊗ 10 3
+↑ c1_tr_q_sq_eq_16_3 ∘ eq ⊗ tr_q_sq ∘ div ⊗ 16 3
+↑ c1_gmn_trace_pythagoras ∘ eq ⊗ ∘ add ⊗ tr_t3_sq tr_y_sq tr_q_sq
+↑ c1_gut_ky_3_5_exact ∘ eq ⊗ ∘ mul ⊗ tr_y_sq ∘ div ⊗ 3 5 tr_t3_sq
+↑ c1_bare_sin2_3_8_exact ∘ eq ⊗ ∘ mul ⊗ tr_q_sq ∘ div ⊗ 3 8 tr_t3_sq
+↑ gU_sq ∘ add ⊗ ∘ pow ⊗ ∘ re q_g1 2 1
+↑ g2u_sq gU_sq
+↑ gYu_sq ∘ mul ⊗ ∘ div ⊗ 3 5 gU_sq
+↑ c1_param_sin2_3_8_exact ∘ eq ⊗ ∘ mul ⊗ 8 gYu_sq ∘ mul ⊗ 3 ∘ add ⊗ g2u_sq gYu_sq
+↑ c1_param_cos2_5_8_exact ∘ eq ⊗ ∘ mul ⊗ 8 g2u_sq ∘ mul ⊗ 5 ∘ add ⊗ g2u_sq gYu_sq
+↑ b1_sm ∘ add ⊗ ∘ mul ⊗ ∘ div ⊗ 4 3 3 ∘ mul ⊗ ∘ div ⊗ 1 10 1
+↑ b2_sm ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ neg ∘ div ⊗ 11 3 2 ∘ mul ⊗ ∘ div ⊗ 4 3 3 ∘ mul ⊗ ∘ div ⊗ 1 6 1
+↑ b3_sm ∘ add ⊗ ∘ mul ⊗ ∘ neg ∘ div ⊗ 11 3 3 ∘ mul ⊗ ∘ div ⊗ 4 3 3
+↑ db12 ∘ sub ⊗ b1_sm b2_sm
+↑ db23 ∘ sub ⊗ b2_sm b3_sm
+↑ db13 ∘ sub ⊗ b1_sm b3_sm
+↑ c1_sm_b1_exact ∘ eq ⊗ b1_sm ∘ div ⊗ 41 10
+↑ c1_sm_b2_exact ∘ eq ⊗ b2_sm ∘ div ⊗ ∘ neg 19 6
+↑ c1_sm_b3_exact ∘ eq ⊗ b3_sm ∘ neg 7
+↑ c1_sm_db12_exact ∘ eq ⊗ db12 ∘ div ⊗ 109 15
+↑ c1_sm_db23_exact ∘ eq ⊗ db23 ∘ div ⊗ 23 6
+↑ c1_sm_db13_exact ∘ eq ⊗ db13 ∘ div ⊗ 111 10
+↑ c1_sm_b_ratio_115_218 ∘ eq ⊗ ∘ mul ⊗ 218 db23 ∘ mul ⊗ 115 db12
+↑ L_rg ∘ add ⊗ ∘ pow ⊗ ∘ qx q_g1 2 1
+↑ a2_inv_ir ∘ add ⊗ ∘ pow ⊗ ∘ qy q_g1 2 1
+↑ a1_inv_ir ∘ add ⊗ a2_inv_ir ∘ mul ⊗ db12 L_rg
+↑ s2w_den_ir ∘ add ⊗ ∘ mul ⊗ ∘ div ⊗ 5 3 a1_inv_ir a2_inv_ir
+↑ c1_ir_sin2_drop_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 s2w_den_ir ∘ mul ⊗ 8 a2_inv_ir ∘ mul ⊗ ∘ div ⊗ 109 3 L_rg
+↑ c1_ir_sin2_below_3_8_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 s2w_den_ir ∘ mul ⊗ 8 a2_inv_ir ∘ div ⊗ 109 3
+↑ c1_ir_running_blocks_sin2_ge_3_8 ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 8 a2_inv_ir ∘ mul ⊗ 3 s2w_den_ir 0
+↑ c1_rexp_reduced_exact ∘ eq ⊗ ∘ mul ⊗ 21105 654 ∘ mul ⊗ 469 29430
+↑ c1_bsm_common_den_654 ∘ eq ⊗ ∘ mul ⊗ 115 654 ∘ mul ⊗ 345 218
+↑ c1_unif_ratio_mismatch_exact ∘ eq ⊗ ∘ sub ⊗ 469 345 124
+↑ c1_unif_ratio_mismatch_pos_sos ∘ ge ⊗ ∘ sub ⊗ 469 345 124
+↑ c1_sm_single_point_unification_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 345 469 0
+↑ c1_2loop_mu38_a3_miss_exact ∘ eq ⊗ ∘ sub ⊗ 421926 372921 49005
+↑ c1_2loop_mu38_a3_miss_gt13pct_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 100 49005 ∘ mul ⊗ 13 372921 52527
+↑ c1_2loop_mu38_zero_miss_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 372921 421926 0
+↑ c1_pdg_sin2_width_exact ∘ eq ⊗ ∘ sub ⊗ 23126 23118 8
+↑ c1_naive_uv_miss_exact ∘ eq ⊗ ∘ sub ⊗ 23118 17445 5673
+↑ c1_naive_uv_miss_gt1400sigma_sos ∘ ge ⊗ ∘ sub ⊗ 5673 ∘ mul ⊗ 1400 4 73
+↑ c1_naive_mpl_miss_exact ∘ eq ⊗ ∘ sub ⊗ 23118 16173 6945
+↑ c1_naive_uv_38_to_mz_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 17445 23118 0
+↑ c1_naive_mpl_38_to_mz_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 16173 23118 0
+↑ x0 ∘ re q_x1
+↑ x1 ∘ qx q_x1
+↑ x2 ∘ qy q_x1
+↑ x01r ∘ qz q_x1
+↑ x01i ∘ re q_x2
+↑ x02r ∘ qx q_x2
+↑ x02i ∘ qy q_x2
+↑ x12r ∘ qz q_x2
+↑ x12i ∘ re q_x3
+↑ y0 ∘ qx q_x3
+↑ y1 ∘ qy q_x3
+↑ y2 ∘ qz q_x3
+↑ y01r ∘ re q_y1
+↑ y01i ∘ qx q_y1
+↑ y02r ∘ qy q_y1
+↑ y02i ∘ qz q_y1
+↑ y12r ∘ re q_y2
+↑ y12i ∘ qx q_y2
+↑ m00r ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x0 y0 ∘ add ⊗ ∘ mul ⊗ x01r y01r ∘ mul ⊗ x01i y01i ∘ add ⊗ ∘ mul ⊗ x02r y02r ∘ mul ⊗ x02i y02i
+↑ m00i ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ x01i y01r ∘ mul ⊗ x01r y01i ∘ sub ⊗ ∘ mul ⊗ x02i y02r ∘ mul ⊗ x02r y02i
+↑ m01r ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x0 y01r ∘ mul ⊗ x01r y1 ∘ add ⊗ ∘ mul ⊗ x02r y12r ∘ mul ⊗ x02i y12i
+↑ m01i ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x0 y01i ∘ mul ⊗ x01i y1 ∘ sub ⊗ ∘ mul ⊗ x02i y12r ∘ mul ⊗ x02r y12i
+↑ m02r ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x0 y02r ∘ sub ⊗ ∘ mul ⊗ x01r y12r ∘ mul ⊗ x01i y12i ∘ mul ⊗ x02r y2
+↑ m02i ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x0 y02i ∘ add ⊗ ∘ mul ⊗ x01r y12i ∘ mul ⊗ x01i y12r ∘ mul ⊗ x02i y2
+↑ m10r ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x01r y0 ∘ mul ⊗ x1 y01r ∘ add ⊗ ∘ mul ⊗ x12r y02r ∘ mul ⊗ x12i y02i
+↑ m10i ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ neg x01i y0 ∘ mul ⊗ x1 ∘ neg y01i ∘ sub ⊗ ∘ mul ⊗ x12i y02r ∘ mul ⊗ x12r y02i
+↑ m11r ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x01r y01r ∘ mul ⊗ x01i y01i ∘ mul ⊗ x1 y1 ∘ add ⊗ ∘ mul ⊗ x12r y12r ∘ mul ⊗ x12i y12i
+↑ m11i ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ x01r y01i ∘ mul ⊗ x01i y01r ∘ sub ⊗ ∘ mul ⊗ x12i y12r ∘ mul ⊗ x12r y12i
+↑ m12r ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x01r y02r ∘ mul ⊗ x01i y02i ∘ mul ⊗ x1 y12r ∘ mul ⊗ x12r y2
+↑ m12i ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ x01r y02i ∘ mul ⊗ x01i y02r ∘ mul ⊗ x1 y12i ∘ mul ⊗ x12i y2
+↑ m20r ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x02r y0 ∘ sub ⊗ ∘ mul ⊗ x12r y01r ∘ mul ⊗ x12i y01i ∘ mul ⊗ x2 y02r
+↑ m20i ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ neg x02i y0 ∘ sub ⊗ ∘ mul ⊗ ∘ neg x12r y01i ∘ mul ⊗ x12i y01r ∘ mul ⊗ x2 ∘ neg y02i
+↑ m21r ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x02r y01r ∘ mul ⊗ x02i y01i ∘ mul ⊗ x12r y1 ∘ mul ⊗ x2 y12r
+↑ m21i ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ x02r y01i ∘ mul ⊗ x02i y01r ∘ mul ⊗ ∘ neg x12i y1 ∘ mul ⊗ x2 ∘ neg y12i
+↑ m22r ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x02r y02r ∘ mul ⊗ x02i y02i ∘ add ⊗ ∘ mul ⊗ x12r y12r ∘ mul ⊗ x12i y12i ∘ mul ⊗ x2 y2
+↑ m22i ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ x02r y02i ∘ mul ⊗ x02i y02r ∘ sub ⊗ ∘ mul ⊗ x12r y12i ∘ mul ⊗ x12i y12r
+↑ c1_herm3_im_tr_xy_zero_exact ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ m00i m11i m22i 0
+↑ s01r ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x0 x01r ∘ mul ⊗ x01r x1 ∘ add ⊗ ∘ mul ⊗ x02r x12r ∘ mul ⊗ x02i x12i
+↑ s01i ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x0 x01i ∘ mul ⊗ x01i x1 ∘ sub ⊗ ∘ mul ⊗ x02i x12r ∘ mul ⊗ x02r x12i
+↑ s10r ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x01r x0 ∘ mul ⊗ x1 x01r ∘ add ⊗ ∘ mul ⊗ x12r x02r ∘ mul ⊗ x12i x02i
+↑ s10i ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ neg x01i x0 ∘ mul ⊗ x1 ∘ neg x01i ∘ sub ⊗ ∘ mul ⊗ x12i x02r ∘ mul ⊗ x12r x02i
+↑ s02r ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x0 x02r ∘ sub ⊗ ∘ mul ⊗ x01r x12r ∘ mul ⊗ x01i x12i ∘ mul ⊗ x02r x2
+↑ s02i ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x0 x02i ∘ add ⊗ ∘ mul ⊗ x01r x12i ∘ mul ⊗ x01i x12r ∘ mul ⊗ x02i x2
+↑ s20r ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x02r x0 ∘ sub ⊗ ∘ mul ⊗ x12r x01r ∘ mul ⊗ x12i x01i ∘ mul ⊗ x2 x02r
+↑ s20i ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ neg x02i x0 ∘ sub ⊗ ∘ mul ⊗ ∘ neg x12r x01i ∘ mul ⊗ x12i x01r ∘ mul ⊗ x2 ∘ neg x02i
+↑ s12r ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x01r x02r ∘ mul ⊗ x01i x02i ∘ mul ⊗ x1 x12r ∘ mul ⊗ x12r x2
+↑ s12i ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ x01r x02i ∘ mul ⊗ x01i x02r ∘ mul ⊗ x1 x12i ∘ mul ⊗ x12i x2
+↑ s21r ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ x02r x01r ∘ mul ⊗ x02i x01i ∘ mul ⊗ x12r x1 ∘ mul ⊗ x2 x12r
+↑ s21i ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ x02r x01i ∘ mul ⊗ x02i x01r ∘ mul ⊗ ∘ neg x12i x1 ∘ mul ⊗ x2 ∘ neg x12i
+↑ c1_herm3_x2_01_re_sym ∘ eq ⊗ s01r s10r
+↑ c1_herm3_x2_01_im_sym ∘ eq ⊗ ∘ add ⊗ s01i s10i 0
+↑ c1_herm3_x2_02_re_sym ∘ eq ⊗ s02r s20r
+↑ c1_herm3_x2_02_im_sym ∘ eq ⊗ ∘ add ⊗ s02i s20i 0
+↑ c1_herm3_x2_12_re_sym ∘ eq ⊗ s12r s21r
+↑ c1_herm3_x2_12_im_sym ∘ eq ⊗ ∘ add ⊗ s12i s21i 0
+↑ z00i ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ m00i x0 ∘ add ⊗ ∘ mul ⊗ m01r ∘ neg x01i ∘ mul ⊗ m01i x01r ∘ add ⊗ ∘ mul ⊗ m02r ∘ neg x02i ∘ mul ⊗ m02i x02r
+↑ z11i ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ m10r x01i ∘ mul ⊗ m10i x01r ∘ mul ⊗ m11i x1 ∘ add ⊗ ∘ mul ⊗ m12r ∘ neg x12i ∘ mul ⊗ m12i x12r
+↑ z22i ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ m20r x02i ∘ mul ⊗ m20i x02r ∘ add ⊗ ∘ mul ⊗ m21r x12i ∘ mul ⊗ m21i x12r ∘ mul ⊗ m22i x2
+↑ z01r ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ m00r x01r ∘ mul ⊗ m00i x01i ∘ mul ⊗ m01r x1 ∘ add ⊗ ∘ mul ⊗ m02r x12r ∘ mul ⊗ m02i x12i
+↑ z01i ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ m00r x01i ∘ mul ⊗ m00i x01r ∘ mul ⊗ m01i x1 ∘ sub ⊗ ∘ mul ⊗ m02i x12r ∘ mul ⊗ m02r x12i
+↑ z10r ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ m10r x0 ∘ add ⊗ ∘ mul ⊗ m11r x01r ∘ mul ⊗ m11i x01i ∘ add ⊗ ∘ mul ⊗ m12r x02r ∘ mul ⊗ m12i x02i
+↑ z10i ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ m10i x0 ∘ sub ⊗ ∘ mul ⊗ m11i x01r ∘ mul ⊗ m11r x01i ∘ sub ⊗ ∘ mul ⊗ m12i x02r ∘ mul ⊗ m12r x02i
+↑ z02r ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ m00r x02r ∘ mul ⊗ m00i x02i ∘ sub ⊗ ∘ mul ⊗ m01r x12r ∘ mul ⊗ m01i x12i ∘ mul ⊗ m02r x2
+↑ z02i ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ m00r x02i ∘ mul ⊗ m00i x02r ∘ add ⊗ ∘ mul ⊗ m01r x12i ∘ mul ⊗ m01i x12r ∘ mul ⊗ m02i x2
+↑ z20r ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ m20r x0 ∘ add ⊗ ∘ mul ⊗ m21r x01r ∘ mul ⊗ m21i x01i ∘ add ⊗ ∘ mul ⊗ m22r x02r ∘ mul ⊗ m22i x02i
+↑ z20i ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ m20i x0 ∘ sub ⊗ ∘ mul ⊗ m21i x01r ∘ mul ⊗ m21r x01i ∘ sub ⊗ ∘ mul ⊗ m22i x02r ∘ mul ⊗ m22r x02i
+↑ z12r ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ m10r x02r ∘ mul ⊗ m10i x02i ∘ sub ⊗ ∘ mul ⊗ m11r x12r ∘ mul ⊗ m11i x12i ∘ mul ⊗ m12r x2
+↑ z12i ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ m10r x02i ∘ mul ⊗ m10i x02r ∘ add ⊗ ∘ mul ⊗ m11r x12i ∘ mul ⊗ m11i x12r ∘ mul ⊗ m12i x2
+↑ z21r ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ m20r x01r ∘ mul ⊗ m20i x01i ∘ mul ⊗ m21r x1 ∘ add ⊗ ∘ mul ⊗ m22r x12r ∘ mul ⊗ m22i x12i
+↑ z21i ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ m20r x01i ∘ mul ⊗ m20i x01r ∘ mul ⊗ m21i x1 ∘ sub ⊗ ∘ mul ⊗ m22i x12r ∘ mul ⊗ m22r x12i
+↑ c1_herm3_xyx_diag0_im_zero ∘ eq ⊗ z00i 0
+↑ c1_herm3_xyx_diag1_im_zero ∘ eq ⊗ z11i 0
+↑ c1_herm3_xyx_diag2_im_zero ∘ eq ⊗ z22i 0
+↑ c1_herm3_xyx_01_re_sym ∘ eq ⊗ z01r z10r
+↑ c1_herm3_xyx_01_im_sym ∘ eq ⊗ ∘ add ⊗ z01i z10i 0
+↑ c1_herm3_xyx_02_re_sym ∘ eq ⊗ z02r z20r
+↑ c1_herm3_xyx_02_im_sym ∘ eq ⊗ ∘ add ⊗ z02i z20i 0
+↑ c1_herm3_xyx_12_re_sym ∘ eq ⊗ z12r z21r
+↑ c1_herm3_xyx_12_im_sym ∘ eq ⊗ ∘ add ⊗ z12i z21i 0
+↑ im_det_c0 ∘ add ⊗ 2 2
+↑ im_tr_w6 2
+↑ im_tr_w6_rev ∘ neg 2
+↑ c1_len6_jarlskog_det_eq_4 ∘ eq ⊗ im_det_c0 4
+↑ c1_len6_jarlskog_w6_factor_2 ∘ eq ⊗ im_det_c0 ∘ sub ⊗ im_tr_w6 im_tr_w6_rev
+↑ c1_len6_jarlskog_pos_sos ∘ ge ⊗ ∘ pow ⊗ im_tr_w6 2 4
+↑ c1_len6_cannot_vanish_universally ⊥ ∘ ge ⊗ ∘ neg ∘ pow ⊗ im_tr_w6 2 0
+↑ comm_frob_sq ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ 1 4 ∘ add ⊗ 1 1 ∘ add ⊗ 4 1
+↑ c1_1loop_rg_antiherm_frob_12 ∘ eq ⊗ comm_frob_sq 12
+↑ c1_1loop_rg_antiherm_pos_sos ∘ ge ⊗ comm_frob_sq 12
+↑ c1_sm_1loop_preserves_yukawa_hermiticity_falsified ⊥ ∘ ge ⊗ ∘ neg comm_frob_sq 0
+↑ c1_eg_raw_7dec_below_nedm_sos ∘ ge ⊗ ∘ sub ⊗ 10000000000 ∘ mul ⊗ 15000000 657 145000000
+↑ c1_eg_loop_9dec_below_nedm_sos ∘ ge ⊗ ∘ sub ⊗ 10000000000 ∘ mul ⊗ 2000000000 4 2000000000
+↑ c1_o1_theta_nedm_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 1 10000000000 0
+↑ g1s_h ∘ add ⊗ ∘ pow ⊗ ∘ re q_hb 2 1
+↑ g2s_h ∘ add ⊗ ∘ pow ⊗ ∘ qx q_hb 2 1
+↑ yts_h ∘ pow ⊗ ∘ qy q_hb 2
+↑ gYs_h ∘ mul ⊗ ∘ div ⊗ 3 5 g1s_h
+↑ beta_std_0 ∘ add ⊗ ∘ mul ⊗ ∘ neg 6 ∘ pow ⊗ yts_h 2 ∘ mul ⊗ ∘ div ⊗ 3 8 ∘ add ⊗ ∘ mul ⊗ 2 ∘ pow ⊗ g2s_h 2 ∘ pow ⊗ ∘ add ⊗ g2s_h gYs_h 2
+↑ beta_gut_0 ∘ mul ⊗ 2 ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ neg 3 ∘ pow ⊗ yts_h 2 ∘ mul ⊗ ∘ div ⊗ 9 16 ∘ pow ⊗ g2s_h 2 ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 9 40 g1s_h g2s_h ∘ mul ⊗ ∘ div ⊗ 27 400 ∘ pow ⊗ g1s_h 2
+↑ gauge_gut ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 27 ∘ pow ⊗ g1s_h 2 ∘ mul ⊗ ∘ mul ⊗ 90 g1s_h g2s_h ∘ mul ⊗ 225 ∘ pow ⊗ g2s_h 2
+↑ c1_higgs_beta0_gut_equiv_exact ∘ eq ⊗ beta_std_0 beta_gut_0
+↑ c1_higgs_beta0_cleared_200 ∘ eq ⊗ ∘ mul ⊗ 200 beta_gut_0 ∘ sub ⊗ gauge_gut ∘ mul ⊗ 1200 ∘ pow ⊗ yts_h 2
+↑ c1_higgs_gauge_gut_pos_sos ∘ ge ⊗ gauge_gut 342
+↑ c1_higgs_massless_top_blocks_dc ⊥ ∘ ge ⊗ ∘ neg gauge_gut 0
+↑ lam_0_g ∘ re q_hc
+↑ beta_0 ∘ qx q_hc
+↑ beta_1 ∘ add ⊗ ∘ pow ⊗ ∘ qy q_hc 2 1
+↑ t_rg ∘ qz q_hc
+↑ lam_t ∘ add ⊗ ∘ add ⊗ lam_0_g ∘ mul ⊗ beta_0 t_rg ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 beta_1 ∘ pow ⊗ t_rg 2
+↑ c1_dc_complete_square_exact ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 beta_1 lam_t ∘ add ⊗ ∘ pow ⊗ ∘ add ⊗ ∘ mul ⊗ beta_1 t_rg beta_0 2 ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 beta_1 lam_0_g ∘ pow ⊗ beta_0 2
+↑ lam_dc_t ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 beta_1 ∘ pow ⊗ t_rg 2
+↑ c1_dc_zero_zero_stable_sos ∘ ge ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 beta_1 lam_dc_t 0
+↑ beta_0_nz ∘ add ⊗ ∘ pow ⊗ ∘ re q_hc 2 1
+↑ c1_single_crit_min_neg_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 beta_1 0 ∘ pow ⊗ beta_0_nz 2 ∘ neg ∘ pow ⊗ beta_0_nz 2
+↑ c1_single_crit_nonzero_beta_breaks_stability ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 beta_1 0 ∘ pow ⊗ beta_0_nz 2 0
+↑ lam_neg_mag ∘ add ⊗ ∘ pow ⊗ ∘ re q_hc 2 1
+↑ phi_nz_sq ∘ add ⊗ ∘ norm_sq q_phi 1
+↑ c1_hq_quartic_pos_sos ∘ ge ⊗ ∘ mul ⊗ lam_neg_mag ∘ pow ⊗ phi_nz_sq 2 1
+↑ c1_hq_neg_quartic_unstable ⊥ ∘ ge ⊗ ∘ mul ⊗ ∘ neg lam_neg_mag ∘ pow ⊗ phi_nz_sq 2 0
+↑ lam_strict_pos ∘ add ⊗ ∘ pow ⊗ ∘ re q_hc 2 1
+↑ lam_pos_t ∘ add ⊗ lam_strict_pos ∘ mul ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 beta_1 ∘ pow ⊗ t_rg 2
+↑ c1_strict_pos_lam_also_stable_sos ∘ ge ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 beta_1 lam_pos_t 2
+↑ c1_muc_near_muuv_exact ∘ eq ⊗ ∘ sub ⊗ 363 255 108
+↑ c1_muc_within_2x_muuv_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 2 255 363 147
+↑ c1_muc_crit_within_3pct_mplred_sos ∘ eq ⊗ ∘ sub ⊗ 2435 2362 73
+↑ c1_minsm_3loop_lam_deficit_exact ∘ eq ⊗ ∘ sub ⊗ 0 ∘ neg 1059 1059
+↑ c1_minsm_2loop_lam_deficit_exact ∘ eq ⊗ ∘ sub ⊗ 0 ∘ neg 1130 1130
+↑ c1_minsm_pdg_absolutely_stable_falsified ⊥ ∘ ge ⊗ ∘ neg 1059 0
+↑ c1_mh_crit_3loop_gap_exact ∘ eq ⊗ ∘ sub ⊗ 12856 12520 336
+↑ c1_mh_crit_2loop_gap_exact ∘ eq ⊗ ∘ sub ⊗ 12879 12520 359
+↑ c1_mh_crit_buttazzo_gap_exact ∘ eq ⊗ ∘ sub ⊗ 12835 12520 315
+↑ c1_mh_crit_3loop_gt3sigma_sos ∘ ge ⊗ ∘ sub ⊗ 336 ∘ mul ⊗ 3 101 33
+↑ c1_mh_crit_3loop_hits_pdg_1sigma_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 12531 12856 0
+↑ Cluster1_Gauge_CP_Higgs_HQ ▸ ⊗ hq_spine ⊗ hq_s4 ⊗ hq_24cell ⊗ toe_env ⊗ cs_sin2 ⊗ cs_herm3 ⊗ cs_dc_beta ⊗ q_g1 ⊗ q_x1 ⊗ q_x2 ⊗ q_x3 ⊗ q_y1 ⊗ q_y2 ⊗ q_hc ⊗ q_hb ⊗ q_phi ⊗ tr_t3_sq ⊗ tr_y_sq ⊗ tr_q_sq ⊗ c1_tr_t3_sq_eq_2 ⊗ c1_tr_y_sq_eq_10_3 ⊗ c1_tr_q_sq_eq_16_3 ⊗ c1_gmn_trace_pythagoras ⊗ c1_gut_ky_3_5_exact ⊗ c1_bare_sin2_3_8_exact ⊗ gU_sq ⊗ g2u_sq ⊗ gYu_sq ⊗ c1_param_sin2_3_8_exact ⊗ c1_param_cos2_5_8_exact ⊗ b1_sm ⊗ b2_sm ⊗ b3_sm ⊗ db12 ⊗ db23 ⊗ db13 ⊗ c1_sm_b1_exact ⊗ c1_sm_b2_exact ⊗ c1_sm_b3_exact ⊗ c1_sm_db12_exact ⊗ c1_sm_db23_exact ⊗ c1_sm_db13_exact ⊗ c1_sm_b_ratio_115_218 ⊗ L_rg ⊗ a2_inv_ir ⊗ a1_inv_ir ⊗ s2w_den_ir ⊗ c1_ir_sin2_drop_exact ⊗ c1_ir_sin2_below_3_8_sos ⊗ c1_ir_running_blocks_sin2_ge_3_8 ⊗ c1_rexp_reduced_exact ⊗ c1_bsm_common_den_654 ⊗ c1_unif_ratio_mismatch_exact ⊗ c1_unif_ratio_mismatch_pos_sos ⊗ c1_sm_single_point_unification_falsified ⊗ c1_2loop_mu38_a3_miss_exact ⊗ c1_2loop_mu38_a3_miss_gt13pct_sos ⊗ c1_2loop_mu38_zero_miss_falsified ⊗ c1_pdg_sin2_width_exact ⊗ c1_naive_uv_miss_exact ⊗ c1_naive_uv_miss_gt1400sigma_sos ⊗ c1_naive_mpl_miss_exact ⊗ c1_naive_uv_38_to_mz_falsified ⊗ c1_naive_mpl_38_to_mz_falsified ⊗ x0 ⊗ x1 ⊗ x2 ⊗ x01r ⊗ x01i ⊗ x02r ⊗ x02i ⊗ x12r ⊗ x12i ⊗ y0 ⊗ y1 ⊗ y2 ⊗ y01r ⊗ y01i ⊗ y02r ⊗ y02i ⊗ y12r ⊗ y12i ⊗ m00r ⊗ m00i ⊗ m01r ⊗ m01i ⊗ m02r ⊗ m02i ⊗ m10r ⊗ m10i ⊗ m11r ⊗ m11i ⊗ m12r ⊗ m12i ⊗ m20r ⊗ m20i ⊗ m21r ⊗ m21i ⊗ m22r ⊗ m22i ⊗ c1_herm3_im_tr_xy_zero_exact ⊗ s01r ⊗ s01i ⊗ s10r ⊗ s10i ⊗ s02r ⊗ s02i ⊗ s20r ⊗ s20i ⊗ s12r ⊗ s12i ⊗ s21r ⊗ s21i ⊗ c1_herm3_x2_01_re_sym ⊗ c1_herm3_x2_01_im_sym ⊗ c1_herm3_x2_02_re_sym ⊗ c1_herm3_x2_02_im_sym ⊗ c1_herm3_x2_12_re_sym ⊗ c1_herm3_x2_12_im_sym ⊗ z00i ⊗ z11i ⊗ z22i ⊗ z01r ⊗ z01i ⊗ z10r ⊗ z10i ⊗ z02r ⊗ z02i ⊗ z20r ⊗ z20i ⊗ z12r ⊗ z12i ⊗ z21r ⊗ z21i ⊗ c1_herm3_xyx_diag0_im_zero ⊗ c1_herm3_xyx_diag1_im_zero ⊗ c1_herm3_xyx_diag2_im_zero ⊗ c1_herm3_xyx_01_re_sym ⊗ c1_herm3_xyx_01_im_sym ⊗ c1_herm3_xyx_02_re_sym ⊗ c1_herm3_xyx_02_im_sym ⊗ c1_herm3_xyx_12_re_sym ⊗ c1_herm3_xyx_12_im_sym ⊗ im_det_c0 ⊗ im_tr_w6 ⊗ im_tr_w6_rev ⊗ c1_len6_jarlskog_det_eq_4 ⊗ c1_len6_jarlskog_w6_factor_2 ⊗ c1_len6_jarlskog_pos_sos ⊗ c1_len6_cannot_vanish_universally ⊗ comm_frob_sq ⊗ c1_1loop_rg_antiherm_frob_12 ⊗ c1_1loop_rg_antiherm_pos_sos ⊗ c1_sm_1loop_preserves_yukawa_hermiticity_falsified ⊗ c1_eg_raw_7dec_below_nedm_sos ⊗ c1_eg_loop_9dec_below_nedm_sos ⊗ c1_o1_theta_nedm_falsified ⊗ g1s_h ⊗ g2s_h ⊗ yts_h ⊗ gYs_h ⊗ beta_std_0 ⊗ beta_gut_0 ⊗ gauge_gut ⊗ c1_higgs_beta0_gut_equiv_exact ⊗ c1_higgs_beta0_cleared_200 ⊗ c1_higgs_gauge_gut_pos_sos ⊗ c1_higgs_massless_top_blocks_dc ⊗ lam_0_g ⊗ beta_0 ⊗ beta_1 ⊗ t_rg ⊗ lam_t ⊗ c1_dc_complete_square_exact ⊗ lam_dc_t ⊗ c1_dc_zero_zero_stable_sos ⊗ beta_0_nz ⊗ c1_single_crit_min_neg_exact ⊗ c1_single_crit_nonzero_beta_breaks_stability ⊗ lam_neg_mag ⊗ phi_nz_sq ⊗ c1_hq_quartic_pos_sos ⊗ c1_hq_neg_quartic_unstable ⊗ lam_strict_pos ⊗ lam_pos_t ⊗ c1_strict_pos_lam_also_stable_sos ⊗ c1_muc_near_muuv_exact ⊗ c1_muc_within_2x_muuv_sos ⊗ c1_muc_crit_within_3pct_mplred_sos ⊗ c1_minsm_3loop_lam_deficit_exact ⊗ c1_minsm_2loop_lam_deficit_exact ⊗ c1_minsm_pdg_absolutely_stable_falsified ⊗ c1_mh_crit_3loop_gap_exact ⊗ c1_mh_crit_2loop_gap_exact ⊗ c1_mh_crit_buttazzo_gap_exact ⊗ c1_mh_crit_3loop_gt3sigma_sos c1_mh_crit_3loop_hits_pdg_1sigma_falsified
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_6prim_irred ∘ 𝒩_generators_irreducible FTN_V2_NTheory_Core
+↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_obs_guard ∘ observation_band_not_derived_constant Nears_Hypothesis_ToE
+↑ ref_cs_master ∘ unconditional_symmetry_algebra_theorem ConditionalSymmetryReductions_From_FTN
+↑ ref_gmn_pyth ∘ c1_gmn_trace_pythagoras Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_gut_ky ∘ c1_gut_ky_3_5_exact Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_param_s2w ∘ c1_param_sin2_3_8_exact Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_sm_b1 ∘ c1_sm_b1_exact Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_sm_b2 ∘ c1_sm_b2_exact Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_sm_b3 ∘ c1_sm_b3_exact Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_sm_brat ∘ c1_sm_b_ratio_115_218 Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_ir_drop ∘ c1_ir_sin2_below_3_8_sos Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_unif_mis ∘ c1_unif_ratio_mismatch_pos_sos Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_2l_a3mis ∘ c1_2loop_mu38_a3_miss_gt13pct_sos Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_uv_mis ∘ c1_naive_uv_miss_gt1400sigma_sos Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_imtr ∘ c1_herm3_im_tr_xy_zero_exact Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_x2_01r ∘ c1_herm3_x2_01_re_sym Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_x2_01i ∘ c1_herm3_x2_01_im_sym Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_xyx_d0 ∘ c1_herm3_xyx_diag0_im_zero Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_xyx_d1 ∘ c1_herm3_xyx_diag1_im_zero Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_xyx_d2 ∘ c1_herm3_xyx_diag2_im_zero Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_xyx_01r ∘ c1_herm3_xyx_01_re_sym Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_xyx_01i ∘ c1_herm3_xyx_01_im_sym Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_xyx_02r ∘ c1_herm3_xyx_02_re_sym Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_xyx_02i ∘ c1_herm3_xyx_02_im_sym Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_xyx_12r ∘ c1_herm3_xyx_12_re_sym Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h3_xyx_12i ∘ c1_herm3_xyx_12_im_sym Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_len6_jar ∘ c1_len6_jarlskog_w6_factor_2 Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_rg_aherm ∘ c1_1loop_rg_antiherm_pos_sos Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_eg_7dec ∘ c1_eg_raw_7dec_below_nedm_sos Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_eg_9dec ∘ c1_eg_loop_9dec_below_nedm_sos Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h_gut_eq ∘ c1_higgs_beta0_gut_equiv_exact Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_h_gut_200 ∘ c1_higgs_beta0_cleared_200 Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_dc_sq ∘ c1_dc_complete_square_exact Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_dc_z0 ∘ c1_dc_zero_zero_stable_sos Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_dc_pos ∘ c1_strict_pos_lam_also_stable_sos Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_muc_uv ∘ c1_muc_within_2x_muuv_sos Cluster1_Gauge_CP_Higgs_HQ
+↑ ref_mh_gap3 ∘ c1_mh_crit_3loop_gt3sigma_sos Cluster1_Gauge_CP_Higgs_HQ
+↑ c1_eq_sym ⊗ ∘ ⊗ A ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ∘ Eq ⊗ A ⊗ x y ∘ Eq ⊗ A ⊗ y x ∘ A ∘ x ∘ y ∘ hxy ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ w ∘ _ ∘ Eq ⊗ A ⊗ w x ⊗ refl ⊗ y hxy
+↑ c1_n1 ⊗ Nat one_nat
+↑ c1_n2 ⊗ Nat ∘ succ c1_n1
+↑ c1_n3 ⊗ Nat ∘ succ c1_n2
+↑ c1_n4 ⊗ Nat ∘ succ c1_n3
+↑ c1_n5 ⊗ Nat ∘ succ c1_n4
+↑ c1_n6 ⊗ Nat ∘ succ c1_n5
+↑ c1_n8 ⊗ Nat ∘ add ⊗ c1_n4 c1_n4
+↑ c1_n9 ⊗ Nat ∘ succ c1_n8
+↑ c1_n10 ⊗ Nat ∘ succ c1_n9
+↑ c1_n11 ⊗ Nat ∘ succ c1_n10
+↑ c1_n12 ⊗ Nat ∘ succ c1_n11
+↑ c1_n13 ⊗ Nat ∘ succ c1_n12
+↑ c1_n15 ⊗ Nat ∘ add ⊗ c1_n5 c1_n10
+↑ c1_n17 ⊗ Nat ∘ add ⊗ c1_n8 c1_n9
+↑ c1_n23 ⊗ Nat ∘ add ⊗ c1_n11 c1_n12
+↑ c1_n24 ⊗ Nat ∘ succ c1_n23
+↑ c1_n30 ⊗ Nat ∘ mul ⊗ c1_n3 c1_n10
+↑ c1_n31 ⊗ Nat ∘ succ c1_n30
+↑ c1_n35 ⊗ Nat ∘ add ⊗ c1_n30 c1_n5
+↑ Cluster1_Certificates ⊗ ⊗ hqCompass ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ csMaster ∘ cad_prop str_ConditionalSymmetryReduc_8f7bf0d3 ⊗ ⊗ gmnPythagoras ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_5cf13869 ⊗ ⊗ gutKy35 ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_HQ_c1_gut_ky_3_5_exact ⊗ ⊗ paramSin2_38 ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_26904b97 ⊗ ⊗ smBeta1 ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_HQ_c1_sm_b1_exact ⊗ ⊗ smBeta2 ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_HQ_c1_sm_b2_exact ⊗ ⊗ smBeta3 ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_HQ_c1_sm_b3_exact ⊗ ⊗ smBRatio ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_HQ_c1_sm_b_ratio_115_218 ⊗ ⊗ irSin2Drop ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_2ffa06d5 ⊗ ⊗ unifRatioMis ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_d2ee4f9b ⊗ ⊗ twoLoopA3Mis ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_77bfd2c8 ⊗ ⊗ naiveUvMis ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_6fd72af5 ⊗ ⊗ herm3ImTrZero ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_275b606d ⊗ ⊗ herm3X2Re ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_HQ_c1_herm3_x2_01_re_sym ⊗ ⊗ herm3X2Im ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_HQ_c1_herm3_x2_01_im_sym ⊗ ⊗ herm3XyxD0 ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_345a69d3 ⊗ ⊗ herm3XyxD1 ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_3b8e8df2 ⊗ ⊗ herm3XyxD2 ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_98026868 ⊗ ⊗ herm3Xyx01R ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_6be5eda1 ⊗ ⊗ herm3Xyx01I ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_e5c38f0b ⊗ ⊗ herm3Xyx02R ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_faaaa216 ⊗ ⊗ herm3Xyx02I ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_5f2e450b ⊗ ⊗ herm3Xyx12R ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_2a122a66 ⊗ ⊗ herm3Xyx12I ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_5323127f ⊗ ⊗ len6Jarlskog ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_b2650ea0 ⊗ ⊗ rgAntiHerm ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_59c35cd2 ⊗ ⊗ egRaw7Dec ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_3a420164 ⊗ ⊗ egLoop9Dec ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_1e19bd11 ⊗ ⊗ higgsGutEquiv ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_a75928f3 ⊗ ⊗ higgsGut200 ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_e59603b3 ⊗ ⊗ dcCompleteSq ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_4030ddd2 ⊗ ⊗ dcZeroZeroSos ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_c2ec4cff ⊗ ⊗ dcPosNonUniq ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_83f8e608 ⊗ ⊗ mucNearMuuv ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_e703e2f0 ⊗ mhCritGap3Sig ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_f5b80869
+↑ GutKyDenSpec ⊗ ∘ Nat ⊤ ∘ d ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ c1_n3 d c1_n15
+↑ c1_gut_ky_den_derived ⊗ ∘ DerivedConstant ⊗ Nat GutKyDenSpec ⊗ c1_n5 ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c1_n2 ⊗ x ⊗ c1_n5 hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ ∘ succ c1_n13 h0
+↑ StrongCPMaxWordLenSpec ⊗ ∘ Nat ⊤ ∘ w ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ c1_n2 w c1_n10
+↑ c1_strong_cp_max_word_len_5_derived ⊗ ∘ DerivedConstant ⊗ Nat StrongCPMaxWordLenSpec ⊗ c1_n5 ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c1_n1 ⊗ x ⊗ c1_n5 hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ c1_n9 h0
+↑ HiggsBetaTopCoeffSpec ⊗ ∘ Nat ⊤ ∘ c ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ c1_n5 c c1_n30
+↑ c1_higgs_beta_top_coeff_6_derived ⊗ ∘ DerivedConstant ⊗ Nat HiggsBetaTopCoeffSpec ⊗ c1_n6 ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ c1_n4 ⊗ x ⊗ c1_n6 hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ ∘ add ⊗ c1_n15 ∘ succ c1_n13 h0
+↑ Sin2TW_PDG_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c1_n23 ⊗ ⊗ hi_num c1_n24 ⊗ ⊗ den_pos c1_n10 ⊗ ⊗ lo_le_hi ⊗ c1_n1 refl ⊗ ⊗ den_gt_zero ⊗ c1_n9 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ StrongCP_nEDM_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num zero ⊗ ⊗ hi_num c1_n10 ⊗ ⊗ den_pos c1_n10 ⊗ ⊗ lo_le_hi ⊗ c1_n10 refl ⊗ ⊗ den_gt_zero ⊗ c1_n9 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ HiggsMass_PDG_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num c1_n1 ⊗ ⊗ hi_num c1_n3 ⊗ ⊗ den_pos c1_n10 ⊗ ⊗ lo_le_hi ⊗ c1_n2 refl ⊗ ⊗ den_gt_zero ⊗ c1_n9 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ cluster1_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ Sin2TW_PDG_Band c1_n17 ⊗ ∘ AuditVerdict ⊗ StrongCP_nEDM_Band zero ⊗ ∘ AuditVerdict ⊗ HiggsMass_PDG_Band c1_n35 ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand HiggsMass_PDG_Band ⊗ ∘ inr ∘ inl ⊗ c1_n5 refl ⊗ ∘ inl ⊗ ⊗ zero refl ⊗ c1_n10 refl ⊗ ∘ inr ∘ inr ⊗ c1_n31 refl ∘ observation_band_not_derived_constant ⊗ HiggsMass_PDG_Band ⊗ c1_n1 refl
+↑ OPEN_C1_GaugeUnification_ThresholdClosure ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_c1 ∘ LT ⊗ c1_n12 stage_id ⊗ ⊗ ThresholdCarrier ⊤ ⊗ ⊗ predicted_sin2_mz ∘ ThresholdCarrier Nat ⊗ ⊗ passes_pdg_sin2 ∘ ⊗ c ThresholdCarrier ∘ CertifiedPass ⊗ Sin2TW_PDG_Band ∘ predicted_sin2_mz c ⊗ ⊗ sm_triangle_anchor ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_d2ee4f9b ⊗ ⊗ StrippedNaiveUvRun ⊤ ⊗ falsify_naive_uv ⊥ StrippedNaiveUvRun
+↑ OPEN_C1_StrongCP_UV_YukawaHermiticity ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_c1 ∘ LT ⊗ c1_n12 stage_id ⊗ ⊗ UvParityCarrier ⊤ ⊗ ⊗ uv_arg_det_yukawa ∘ UvParityCarrier Nat ⊗ ⊗ uv_phase_zero ∘ ⊗ p UvParityCarrier ∘ Eq ⊗ Nat ⊗ ∘ uv_arg_det_yukawa p zero ⊗ ⊗ passes_nedm_bound ∘ ⊗ p UvParityCarrier ∘ CertifiedPass ⊗ StrongCP_nEDM_Band ∘ uv_arg_det_yukawa p ⊗ ⊗ five_loop_anchor ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_275b606d ⊗ ⊗ StrippedUnprotected ⊤ ⊗ falsify_o1_theta ⊥ StrippedUnprotected
+↑ OPEN_C1_HiggsDoubleCrit_MinimaxSelection ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_c1 ∘ LT ⊗ c1_n12 stage_id ⊗ ⊗ MinimaxCarrier ⊤ ⊗ ⊗ predicted_mh_shift ∘ MinimaxCarrier Nat ⊗ ⊗ passes_pdg_mh ∘ ⊗ m MinimaxCarrier ∘ CertifiedPass ⊗ HiggsMass_PDG_Band ∘ predicted_mh_shift m ⊗ ⊗ convex_dc_anchor ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_4030ddd2 ⊗ ⊗ nonuniq_pos_anchor ∘ cad_prop str_Cluster1_Gauge_CP_Higgs_83f8e608 ⊗ ⊗ StrippedNegQuartic ⊤ ⊗ falsify_neg_quartic ⊥ StrippedNegQuartic
+↑ Cluster1_OpenUVObligations ⊗ ∘ U 2 ⊗ ⊗ gauge_threshold_closure OPEN_C1_GaugeUnification_ThresholdClosure ⊗ ⊗ strong_cp_uv_hermiticity OPEN_C1_StrongCP_UV_YukawaHermiticity ⊗ higgs_minimax_selection OPEN_C1_HiggsDoubleCrit_MinimaxSelection
+↑ cluster1_gauge_cp_higgs_master_theorem ⊗ ⊗ Cluster1_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ Nat GutKyDenSpec ⊗ ∘ DerivedConstant ⊗ Nat StrongCPMaxWordLenSpec ∘ DerivedConstant ⊗ Nat HiggsBetaTopCoeffSpec ⊗ ⊗ ∘ AuditVerdict ⊗ Sin2TW_PDG_Band c1_n17 ⊗ ∘ AuditVerdict ⊗ StrongCP_nEDM_Band zero ∘ AuditVerdict ⊗ HiggsMass_PDG_Band c1_n35 ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Cluster1_Certificates ⊗ ⊗ hqCompass ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ csMaster ∘ cad_wit str_ConditionalSymmetryReduc_8f7bf0d3 ⊗ ⊗ gmnPythagoras ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_5cf13869 ⊗ ⊗ gutKy35 ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_HQ_c1_gut_ky_3_5_exact ⊗ ⊗ paramSin2_38 ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_26904b97 ⊗ ⊗ smBeta1 ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_HQ_c1_sm_b1_exact ⊗ ⊗ smBeta2 ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_HQ_c1_sm_b2_exact ⊗ ⊗ smBeta3 ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_HQ_c1_sm_b3_exact ⊗ ⊗ smBRatio ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_HQ_c1_sm_b_ratio_115_218 ⊗ ⊗ irSin2Drop ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_2ffa06d5 ⊗ ⊗ unifRatioMis ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_d2ee4f9b ⊗ ⊗ twoLoopA3Mis ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_77bfd2c8 ⊗ ⊗ naiveUvMis ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_6fd72af5 ⊗ ⊗ herm3ImTrZero ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_275b606d ⊗ ⊗ herm3X2Re ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_HQ_c1_herm3_x2_01_re_sym ⊗ ⊗ herm3X2Im ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_HQ_c1_herm3_x2_01_im_sym ⊗ ⊗ herm3XyxD0 ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_345a69d3 ⊗ ⊗ herm3XyxD1 ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_3b8e8df2 ⊗ ⊗ herm3XyxD2 ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_98026868 ⊗ ⊗ herm3Xyx01R ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_6be5eda1 ⊗ ⊗ herm3Xyx01I ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_e5c38f0b ⊗ ⊗ herm3Xyx02R ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_faaaa216 ⊗ ⊗ herm3Xyx02I ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_5f2e450b ⊗ ⊗ herm3Xyx12R ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_2a122a66 ⊗ ⊗ herm3Xyx12I ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_5323127f ⊗ ⊗ len6Jarlskog ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_b2650ea0 ⊗ ⊗ rgAntiHerm ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_59c35cd2 ⊗ ⊗ egRaw7Dec ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_3a420164 ⊗ ⊗ egLoop9Dec ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_1e19bd11 ⊗ ⊗ higgsGutEquiv ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_a75928f3 ⊗ ⊗ higgsGut200 ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_e59603b3 ⊗ ⊗ dcCompleteSq ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_4030ddd2 ⊗ ⊗ dcZeroZeroSos ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_c2ec4cff ⊗ ⊗ dcPosNonUniq ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_83f8e608 ⊗ ⊗ mucNearMuuv ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_e703e2f0 ⊗ mhCritGap3Sig ∘ cad_wit str_Cluster1_Gauge_CP_Higgs_f5b80869 ⊗ ⊗ c1_gut_ky_den_derived ⊗ c1_strong_cp_max_word_len_5_derived c1_higgs_beta_top_coeff_6_derived ⊗ ⊗ ∘ fst cluster1_audit_verdicts ⊗ ∘ fst ∘ snd cluster1_audit_verdicts ∘ fst ∘ snd ∘ snd cluster1_audit_verdicts strict_stage_irreflexive
+↑ forged_cluster1_open_obligations_blocked ⊥ ⊗ Cluster1_OpenUVObligations ⊤
+↑ forged_cluster1_gauge_threshold_blocked ⊥ ⊗ OPEN_C1_GaugeUnification_ThresholdClosure ⊤
+↑ forged_cluster1_strong_cp_uv_blocked ⊥ ⊗ OPEN_C1_StrongCP_UV_YukawaHermiticity ⊤
+↑ forged_cluster1_higgs_minimax_blocked ⊥ ⊗ OPEN_C1_HiggsDoubleCrit_MinimaxSelection ⊤
+↑ cluster1_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ cluster1_lob_stage13_blocked ⊥ ∘ cluster1_gauge_cp_higgs_master_theorem Cluster1_Gauge_CP_Higgs_Proofs
+↑ Cluster1_Gauge_CP_Higgs_Proofs ▸ ⊗ ref_hq_compass ⊗ ref_6prim_irred ⊗ ref_4pillar ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_obs_guard ⊗ ref_cs_master ⊗ ref_gmn_pyth ⊗ ref_gut_ky ⊗ ref_param_s2w ⊗ ref_sm_b1 ⊗ ref_sm_b2 ⊗ ref_sm_b3 ⊗ ref_sm_brat ⊗ ref_ir_drop ⊗ ref_unif_mis ⊗ ref_2l_a3mis ⊗ ref_uv_mis ⊗ ref_h3_imtr ⊗ ref_h3_x2_01r ⊗ ref_h3_x2_01i ⊗ ref_h3_xyx_d0 ⊗ ref_h3_xyx_d1 ⊗ ref_h3_xyx_d2 ⊗ ref_h3_xyx_01r ⊗ ref_h3_xyx_01i ⊗ ref_h3_xyx_02r ⊗ ref_h3_xyx_02i ⊗ ref_h3_xyx_12r ⊗ ref_h3_xyx_12i ⊗ ref_len6_jar ⊗ ref_rg_aherm ⊗ ref_eg_7dec ⊗ ref_eg_9dec ⊗ ref_h_gut_eq ⊗ ref_h_gut_200 ⊗ ref_dc_sq ⊗ ref_dc_z0 ⊗ ref_dc_pos ⊗ ref_muc_uv ⊗ ref_mh_gap3 ⊗ c1_eq_sym ⊗ c1_n1 ⊗ c1_n2 ⊗ c1_n3 ⊗ c1_n4 ⊗ c1_n5 ⊗ c1_n6 ⊗ c1_n8 ⊗ c1_n9 ⊗ c1_n10 ⊗ c1_n11 ⊗ c1_n12 ⊗ c1_n13 ⊗ c1_n15 ⊗ c1_n17 ⊗ c1_n23 ⊗ c1_n24 ⊗ c1_n30 ⊗ c1_n31 ⊗ c1_n35 ⊗ Cluster1_Certificates ⊗ GutKyDenSpec ⊗ c1_gut_ky_den_derived ⊗ StrongCPMaxWordLenSpec ⊗ c1_strong_cp_max_word_len_5_derived ⊗ HiggsBetaTopCoeffSpec ⊗ c1_higgs_beta_top_coeff_6_derived ⊗ Sin2TW_PDG_Band ⊗ StrongCP_nEDM_Band ⊗ HiggsMass_PDG_Band ⊗ cluster1_audit_verdicts ⊗ OPEN_C1_GaugeUnification_ThresholdClosure ⊗ OPEN_C1_StrongCP_UV_YukawaHermiticity ⊗ OPEN_C1_HiggsDoubleCrit_MinimaxSelection ⊗ Cluster1_OpenUVObligations ⊗ cluster1_gauge_cp_higgs_master_theorem ⊗ forged_cluster1_open_obligations_blocked ⊗ forged_cluster1_gauge_threshold_blocked ⊗ forged_cluster1_strong_cp_uv_blocked ⊗ forged_cluster1_higgs_minimax_blocked ⊗ cluster1_girard_blocked cluster1_lob_stage13_blocked

@@ -72,204 +72,145 @@
 # `OpenWatch_CatWISE_SystematicException` & `OpenObligation_M1_M2_SeesawScaleOrigin`),
 # and enforces `probe_paradox` + Stage-12 Lob guards.
 
-
-use "world_model/lib/physical_claims.n"
-
-space Obs2025_2026_External_And_N1N2_HQ(stage 10) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect hq_s4 from FTN_V2_HQ_Spine.ftn2_s4_refolds
-  reflect hq_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  var q_lep : HQ
-  var q_kerr : HQ
-  var q_de : HQ
-  var q_inf : HQ
-  k_one_tau := re(q_lep)
-  k_two_tau := (10 * k_one_tau)
-  k_one := (11 * k_one_tau)
-  k_two := (2 * k_two_tau)
-  claim ext_csd_n_one_norm_eleven : (((1 * 1) + (3 * 3)) + (1 * 1)) == 11
-  claim ext_csd_n_two_norm_two : (((0 * 0) + (1 * 1)) + (-1 * -1)) == 2
-  claim ext_csd_ktau_tenfold : k_two_tau == (10 * k_one_tau)
-  claim ext_csd_k_ratio_twenty_eleven : (11 * k_two) == (20 * k_one)
-  claim ext_csd_ktau_num_tenfold : 2940 == (10 * 294)
-  claim ext_csd_k_one_num_consistent : (1 - ((11 * 294) - 3233)) >= 0
-  claim ext_csd_k_two_num_consistent : (1 - ((2 * 2940) - 5879)) >= 0
-  claim ext_etab_ratio_six_pass_sos : (400 - (61200 - 60805)) >= 5
-  claim ext_etab_ratio_eight_pass_sos : (400 - (61204 - 61200)) >= 396
-  claim ext_etab_ratio_ten_pass_sos : (480 - (61200 - 60750)) >= 30
-  probe_saddle ext_etab_ratio_ten_strict_one_sigma_falsified : (60750 - (61200 - 400)) >= 0
-  claim ext_etab_base_gt_eleven_s_sos : ((61200 - 56600) - (11 * 400)) >= 200
-  claim ext_etab_ratio_four_gt_twelve_s : ((61200 - 56240) - (12 * 400)) >= 160
-  probe_saddle ext_etab_ratio_four_three_sigma_falsified : (56240 - (61200 - (3 * 400))) >= 0
-  probe_saddle ext_etab_ratio_four_twelve_sigma_falsified : (56240 - (61200 - (12 * 400))) >= 0
-  claim ext_etab_decay_only_gt_seven_s : ((61200 - 58300) - (7 * 400)) >= 100
-  probe_saddle ext_etab_decay_only_three_sigma_falsified : (58300 - (61200 - (3 * 400))) >= 0
-  probe_saddle ext_etab_decay_only_seven_sigma_falsified : (58300 - (61200 - (7 * 400))) >= 0
-  claim ext_muon_g_minus_two_wp_pass : (637 - (715 - 330)) >= 252
-  probe_saddle ext_muon_old_four_sigma_bsm_falsified : ((715 - 330) - (4 * 637)) >= 0
-  a_one := re(q_kerr)
-  a_two := qx(q_kerr)
-  d_ar := qy(q_kerr)
-  a_fin := ((a_one + a_two) + d_ar^2)
-  claim ext_hawking_area_nonneg_sos : (a_fin - (a_one + a_two)) >= 0
-  claim ext_gw_ringdown_area_inc_sos : (((627 * 627) * 173) - (((336 * 336) * 200) + ((322 * 322) * 200))) >= 24000000
-  probe_saddle ext_gw_ringdown_area_dec_falsified : ((((336 * 336) * 200) + ((322 * 322) * 200)) - ((627 * 627) * 173)) >= 0
-  claim ext_spa_ns_sixty_half_s_sos : (15 - (9680 - 9667)) >= 2
-  claim ext_spa_ns_fiftynine_one_s_sos : (30 - (9680 - 9661)) >= 11
-  claim ext_spa_ns_fiftyfive_pass_sos : (45 - (9680 - 9636)) >= 1
-  claim ext_thawing_sum_mnu_margin_sos : (1100 - 590) >= 510
-  s_rt := re(q_de)
-  om_r := qx(q_de)
-  ep_t := qy(q_de)
-  claim ext_hde_wa_nonneg_sos : (((1 + (2 * s_rt^2)) * s_rt^2) * om_r^2) >= 0
-  claim ext_hde_wa_num_pos_sos : (231 - 230) >= 1
-  probe_saddle ext_hde_reaches_desi_wa_neg_falsified : -231 >= 0
-  w_zero_th := (-1 + ep_t^2)
-  w_a_th := (-1 - w_zero_th)
-  claim ext_thawing_de_wa_exact : w_a_th == -(ep_t^2)
-  claim ext_thawing_de_w_zero_gt_m_one : (w_zero_th + 1) >= 0
-  claim ext_thawing_de_wa_lt_zero_sos : -w_a_th >= 0
-  m_pl := re(q_inf)
-  mu_c := qx(q_inf)
-  xi_c := qy(q_inf)
-  claim ext_crit_higgs_unitarity_id : ((m_pl^2 - (xi_c * mu_c^2)) * mu_c^2) == ((m_pl^2 * mu_c^2) - (xi_c * mu_c^4))
-  claim ext_crit_higgs_xi_gt_fortyfour : ((24350 * 24350) - ((44 * 3641) * 3641)) >= 1
-  claim ext_crit_higgs_xi_lt_fortyfive : (((45 * 3641) * 3641) - (24350 * 24350)) >= 1
-  claim ext_hier_mpl_gt_muc_sos : (24350 - 3641) >= 20000
-  claim ext_hier_muc_gt_lcut_sos : (36410 - 5444) >= 30000
-  claim ext_hier_lcut_gt_hinf_sos : (5444000 - (3700 * 1440)) >= 116000
-  claim ext_hier_hinf_gt_mtwo_sos : (14400 - (58 * 245)) >= 190
-  claim ext_hier_mtwo_ten_mone_exact : 2450 == (10 * 245)
-  claim ext_cchp_nufit_pass_sos : (255 - (6950 - 6701)) >= 6
-  claim ext_cchp_csd_pass_sos : (204 - (6950 - 6770)) >= 24
-  probe_saddle ext_shoes_cepheid_five_sigma_falsified : (6701 - (7304 - (5 * 117))) >= 0
-  claim ext_lz_mdm_fog_window_lo_sos : (5004 - 3000) >= 2004
-  claim ext_lz_mdm_fog_window_hi_sos : (9000 - 5004) >= 3996
-  probe_saddle ext_lz_light_mediator_wimp_falsified : (1 - 10000) >= 0
-  claim ext_catwise_secrest_ratio_gt_two : (215 - 200) >= 15
-  claim ext_catwise_secrest_raw_five_s : (51 - 50) >= 1
-  probe_saddle ext_catwise_kinematic_raw_falsified : (50 - 51) >= 0
-  claim ext_catwise_flask_mask_lt_five_s : (50 - 36) >= 14
-  probe_saddle ext_catwise_flask_discovery_falsified : (36 - 50) >= 0
-  claim ext_catwise_quad_isocurv_kill : (59 - 10) >= 49
-  probe_saddle ext_catwise_quad_isocurv_fits_falsified : (10 - 59) >= 0
-}
-
-theory Obs2025_2026_External_And_N1N2_From_FTN(stage 12) {
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_six_prim from FTN_V2_NTheory_Core.𝒩_generators_irreducible
-  reflect ref_four_pillars from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_contract from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_free_param from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_obs_guard from Nears_Hypothesis_ToE.observation_band_not_derived_constant
-  reflect ref_ktau_ten from Obs2025_2026_External_And_N1N2_HQ.ext_csd_ktau_tenfold
-  reflect ref_k_ratio from Obs2025_2026_External_And_N1N2_HQ.ext_csd_k_ratio_twenty_eleven
-  reflect ref_etab_six from Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_six_pass_sos
-  reflect ref_etab_eight from Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_eight_pass_sos
-  reflect ref_etab_ten from Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_ten_pass_sos
-  reflect ref_etab_four_kill from Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_four_gt_twelve_s
-  reflect ref_etab_dec_kill from Obs2025_2026_External_And_N1N2_HQ.ext_etab_decay_only_gt_seven_s
-  reflect ref_muon_wp from Obs2025_2026_External_And_N1N2_HQ.ext_muon_g_minus_two_wp_pass
-  reflect ref_gw_area from Obs2025_2026_External_And_N1N2_HQ.ext_gw_ringdown_area_inc_sos
-  reflect ref_spa_ns from Obs2025_2026_External_And_N1N2_HQ.ext_spa_ns_sixty_half_s_sos
-  reflect ref_thaw_mnu from Obs2025_2026_External_And_N1N2_HQ.ext_thawing_sum_mnu_margin_sos
-  reflect ref_hde_wa_pos from Obs2025_2026_External_And_N1N2_HQ.ext_hde_wa_nonneg_sos
-  reflect ref_thaw_wa from Obs2025_2026_External_And_N1N2_HQ.ext_thawing_de_wa_exact
-  reflect ref_xi_unitarity from Obs2025_2026_External_And_N1N2_HQ.ext_crit_higgs_unitarity_id
-  reflect ref_hier_lcut from Obs2025_2026_External_And_N1N2_HQ.ext_hier_lcut_gt_hinf_sos
-  reflect ref_cchp_pass from Obs2025_2026_External_And_N1N2_HQ.ext_cchp_nufit_pass_sos
-  reflect ref_lz_mdm_lo from Obs2025_2026_External_And_N1N2_HQ.ext_lz_mdm_fog_window_lo_sos
-  reflect ref_cat_raw from Obs2025_2026_External_And_N1N2_HQ.ext_catwise_secrest_raw_five_s
-  reflect ref_cat_flask from Obs2025_2026_External_And_N1N2_HQ.ext_catwise_flask_mask_lt_five_s
-  reflect ref_cat_quad from Obs2025_2026_External_And_N1N2_HQ.ext_catwise_quad_isocurv_kill
-  def n_one : Nat = one_nat
-  def n_two : Nat = succ(n_one)
-  def n_three : Nat = succ(n_two)
-  def n_four : Nat = succ(n_three)
-  def n_five : Nat = succ(n_four)
-  def n_six : Nat = succ(n_five)
-  def n_seven : Nat = succ(n_six)
-  def n_eight : Nat = succ(n_seven)
-  def n_nine : Nat = succ(n_eight)
-  def n_ten : Nat = succ(n_nine)
-  def n_eleven : Nat = succ(n_ten)
-  def n_nineteen : Nat = add(n_nine, n_ten)
-  def n_twenty : Nat = succ(n_nineteen)
-  def n_tw_one : Nat = succ(n_twenty)
-  def n_tw_two : Nat = succ(n_tw_one)
-  record External_Stress_Certificates : U(0) {
-    hqCompass : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    sixPrimIrred : cad_prop("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
-    fourPillars : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    stageIrref : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContract : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParam : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeObsGuard : cad_prop("Nears_Hypothesis_ToE.observation_band_not_derived_constant"),
-    ktauTen : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_csd_ktau_tenfold"),
-    kRatio : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_csd_k_ratio_twenty_eleven"),
-    etabSixPass : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_six_pass_sos"),
-    etabEightPas : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_eight_pass_sos"),
-    etabTenPass : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_ten_pass_sos"),
-    etabFourKill : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_four_gt_twelve_s"),
-    etabDecKill : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_etab_decay_only_gt_seven_s"),
-    muonWpPass : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_muon_g_minus_two_wp_pass"),
-    gwAreaInc : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_gw_ringdown_area_inc_sos"),
-    spaNsPass : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_spa_ns_sixty_half_s_sos"),
-    thawMnuPass : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_thawing_sum_mnu_margin_sos"),
-    hdeWaPosKill : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_hde_wa_nonneg_sos"),
-    thawingWa : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_thawing_de_wa_exact"),
-    xiUnitarity : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_crit_higgs_unitarity_id"),
-    hierLcut : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_hier_lcut_gt_hinf_sos"),
-    cchpPass : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_cchp_nufit_pass_sos"),
-    lzMdmLo : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_lz_mdm_fog_window_lo_sos"),
-    catRawFive : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_catwise_secrest_raw_five_s"),
-    catFlaskDrop : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_catwise_flask_mask_lt_five_s"),
-    catQuadKill : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_catwise_quad_isocurv_kill")
-  }
-  def CSD_TauWashoutTenSpec : Pi(_ : Nat) => U(0) = lam(k) => Eq(Nat, mul(n_two, k), n_twenty)
-  theorem ext_tau_washout_ten_derived : DerivedConstant(Nat, CSD_TauWashoutTenSpec) = dpair(n_ten, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(n_one, x, n_ten, hx), dpair(zero, lam(h0) => zero_ne_succ(n_nineteen, h0)))))
-  def CSD_NormElevenSpec : Pi(_ : Nat) => U(0) = lam(n) => Eq(Nat, mul(n_two, n), n_tw_two)
-  theorem ext_csd_norm_eleven_derived : DerivedConstant(Nat, CSD_NormElevenSpec) = dpair(n_eleven, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(n_one, x, n_eleven, hx), dpair(zero, lam(h0) => zero_ne_succ(n_tw_one, h0)))))
-  def CSD_NormTwoSpec : Pi(_ : Nat) => U(0) = lam(n) => Eq(Nat, mul(n_two, n), n_four)
-  theorem ext_csd_norm_two_derived : DerivedConstant(Nat, CSD_NormTwoSpec) = dpair(n_two, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(n_one, x, n_two, hx), dpair(zero, lam(h0) => zero_ne_succ(n_three, h0)))))
-  def EtaB_Coupled_Band : ObservationBand = ObservationBand { lo_num = n_five, hi_num = n_six, den_pos = n_ten, lo_le_hi = dpair(n_one, refl), den_gt_zero = dpair(n_nine, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def SPA_Ns_Band : ObservationBand = ObservationBand { lo_num = n_one, hi_num = n_three, den_pos = n_ten, lo_le_hi = dpair(n_two, refl), den_gt_zero = dpair(n_nine, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def MuonG_WP_Band : ObservationBand = ObservationBand { lo_num = zero, hi_num = n_two, den_pos = n_ten, lo_le_hi = dpair(n_two, refl), den_gt_zero = dpair(n_nine, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  unconditional theorem ext_stress_audit_verdicts : Sig(_ : AuditVerdict(EtaB_Coupled_Band, n_five)) => Sig(_ : AuditVerdict(EtaB_Coupled_Band, zero)) => Sig(_ : AuditVerdict(EtaB_Coupled_Band, n_two)) => Sig(_ : AuditVerdict(SPA_Ns_Band, n_two)) => Sig(_ : AuditVerdict(MuonG_WP_Band, n_one)) => Not.{1}(DerivedConstant(Nat, InObsBand(EtaB_Coupled_Band))) = dpair(inl(dpair(dpair(zero, refl), dpair(n_one, refl))), dpair(inr(inl(dpair(n_four, refl))), dpair(inr(inl(dpair(n_two, refl))), dpair(inl(dpair(dpair(n_one, refl), dpair(n_one, refl))), dpair(inl(dpair(dpair(n_one, refl), dpair(n_one, refl))), observation_band_not_derived_constant(EtaB_Coupled_Band, dpair(zero, refl)))))))
-  record OpenWatch_CatWISE_SystematicException : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(n_eleven, stage_id),
-    EuclidSkaCarrier : U(0),
-    dipole_ratio : Pi(_ : EuclidSkaCarrier) => Nat,
-    ratio_pos : Pi(c : EuclidSkaCarrier) => LT(zero, dipole_ratio(c)),
-    secrest_raw_anc : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_catwise_secrest_raw_five_s"),
-    flask_drop_anc : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_catwise_flask_mask_lt_five_s"),
-    quad_kill_anc : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_catwise_quad_isocurv_kill"),
-    StrippedIsoCurv : U(0),
-    falsify_isocurv : Not.{0}(StrippedIsoCurv)
-  }
-  record OpenObligation_M1_M2_SeesawScaleOrigin : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(n_eleven, stage_id),
-    SeesawOriginCarr : U(0),
-    predicted_etab : Pi(_ : SeesawOriginCarr) => Nat,
-    passes_planck : Pi(s : SeesawOriginCarr) => CertifiedPass(EtaB_Coupled_Band, predicted_etab(s)),
-    ktau_ten_anc : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_csd_ktau_tenfold"),
-    ratio_eight_anc : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_eight_pass_sos"),
-    decay_spread_anc : cad_prop("Obs2025_2026_External_And_N1N2_HQ.ext_etab_decay_only_gt_seven_s"),
-    StrippedNaive : U(0),
-    falsify_naive : Not.{0}(StrippedNaive)
-  }
-  record External_Open_WatchItems : U(2) {
-    catwise_exception : OpenWatch_CatWISE_SystematicException,
-    seesaw_scale_origin : OpenObligation_M1_M2_SeesawScaleOrigin
-  }
-  unconditional theorem ext_stress_master_theorem : Sig(_ : External_Stress_Certificates) => Sig(_ : Sig(_ : DerivedConstant(Nat, CSD_TauWashoutTenSpec)) => Sig(_ : DerivedConstant(Nat, CSD_NormElevenSpec)) => DerivedConstant(Nat, CSD_NormTwoSpec)) => Sig(_ : Sig(_ : AuditVerdict(EtaB_Coupled_Band, n_five)) => Sig(_ : AuditVerdict(SPA_Ns_Band, n_two)) => AuditVerdict(MuonG_WP_Band, n_one)) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(External_Stress_Certificates { hqCompass = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), sixPrimIrred = cad_wit("FTN_V2_NTheory_Core.𝒩_generators_irreducible"), fourPillars = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), stageIrref = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContract = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParam = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeObsGuard = cad_wit("Nears_Hypothesis_ToE.observation_band_not_derived_constant"), ktauTen = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_csd_ktau_tenfold"), kRatio = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_csd_k_ratio_twenty_eleven"), etabSixPass = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_six_pass_sos"), etabEightPas = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_eight_pass_sos"), etabTenPass = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_ten_pass_sos"), etabFourKill = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_etab_ratio_four_gt_twelve_s"), etabDecKill = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_etab_decay_only_gt_seven_s"), muonWpPass = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_muon_g_minus_two_wp_pass"), gwAreaInc = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_gw_ringdown_area_inc_sos"), spaNsPass = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_spa_ns_sixty_half_s_sos"), thawMnuPass = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_thawing_sum_mnu_margin_sos"), hdeWaPosKill = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_hde_wa_nonneg_sos"), thawingWa = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_thawing_de_wa_exact"), xiUnitarity = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_crit_higgs_unitarity_id"), hierLcut = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_hier_lcut_gt_hinf_sos"), cchpPass = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_cchp_nufit_pass_sos"), lzMdmLo = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_lz_mdm_fog_window_lo_sos"), catRawFive = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_catwise_secrest_raw_five_s"), catFlaskDrop = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_catwise_flask_mask_lt_five_s"), catQuadKill = cad_wit("Obs2025_2026_External_And_N1N2_HQ.ext_catwise_quad_isocurv_kill") }, dpair(dpair(ext_tau_washout_ten_derived, dpair(ext_csd_norm_eleven_derived, ext_csd_norm_two_derived)), dpair(dpair(fst(ext_stress_audit_verdicts), dpair(fst(snd(snd(snd(ext_stress_audit_verdicts)))), fst(snd(snd(snd(snd(ext_stress_audit_verdicts))))))), strict_stage_irreflexive)))
-  probe_paradox forged_ext_watch_items_blocked : External_Open_WatchItems = tt
-  probe_paradox forged_catwise_exception_blocked : OpenWatch_CatWISE_SystematicException = tt
-  probe_paradox forged_seesaw_origin_blocked : OpenObligation_M1_M2_SeesawScaleOrigin = tt
-  probe_paradox ext_girard_blocked.{u} : U(u) = U(u)
-  probe_lob ext_lob_stage_twelve_blocked from Obs2025_2026_External_And_N1N2_From_FTN.ext_stress_master_theorem
-}
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_lep ℋ
+↑ q_kerr ℋ
+↑ q_de ℋ
+↑ q_inf ℋ
+↑ k_one_tau ∘ re q_lep
+↑ k_two_tau ∘ mul ⊗ 10 k_one_tau
+↑ k_one ∘ mul ⊗ 11 k_one_tau
+↑ k_two ∘ mul ⊗ 2 k_two_tau
+↑ ext_csd_n_one_norm_eleven ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 1 1 ∘ mul ⊗ 3 3 ∘ mul ⊗ 1 1 11
+↑ ext_csd_n_two_norm_two ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 0 0 ∘ mul ⊗ 1 1 ∘ mul ⊗ ∘ neg 1 ∘ neg 1 2
+↑ ext_csd_ktau_tenfold ∘ eq ⊗ k_two_tau ∘ mul ⊗ 10 k_one_tau
+↑ ext_csd_k_ratio_twenty_eleven ∘ eq ⊗ ∘ mul ⊗ 11 k_two ∘ mul ⊗ 20 k_one
+↑ ext_csd_ktau_num_tenfold ∘ eq ⊗ 2940 ∘ mul ⊗ 10 294
+↑ ext_csd_k_one_num_consistent ∘ ge ⊗ ∘ sub ⊗ 1 ∘ sub ⊗ ∘ mul ⊗ 11 294 3233 0
+↑ ext_csd_k_two_num_consistent ∘ ge ⊗ ∘ sub ⊗ 1 ∘ sub ⊗ ∘ mul ⊗ 2 2940 5879 0
+↑ ext_etab_ratio_six_pass_sos ∘ ge ⊗ ∘ sub ⊗ 400 ∘ sub ⊗ 61200 60805 5
+↑ ext_etab_ratio_eight_pass_sos ∘ ge ⊗ ∘ sub ⊗ 400 ∘ sub ⊗ 61204 61200 396
+↑ ext_etab_ratio_ten_pass_sos ∘ ge ⊗ ∘ sub ⊗ 480 ∘ sub ⊗ 61200 60750 30
+↑ ext_etab_ratio_ten_strict_one_sigma_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 60750 ∘ sub ⊗ 61200 400 0
+↑ ext_etab_base_gt_eleven_s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 61200 56600 ∘ mul ⊗ 11 400 200
+↑ ext_etab_ratio_four_gt_twelve_s ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 61200 56240 ∘ mul ⊗ 12 400 160
+↑ ext_etab_ratio_four_three_sigma_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 56240 ∘ sub ⊗ 61200 ∘ mul ⊗ 3 400 0
+↑ ext_etab_ratio_four_twelve_sigma_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 56240 ∘ sub ⊗ 61200 ∘ mul ⊗ 12 400 0
+↑ ext_etab_decay_only_gt_seven_s ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 61200 58300 ∘ mul ⊗ 7 400 100
+↑ ext_etab_decay_only_three_sigma_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 58300 ∘ sub ⊗ 61200 ∘ mul ⊗ 3 400 0
+↑ ext_etab_decay_only_seven_sigma_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 58300 ∘ sub ⊗ 61200 ∘ mul ⊗ 7 400 0
+↑ ext_muon_g_minus_two_wp_pass ∘ ge ⊗ ∘ sub ⊗ 637 ∘ sub ⊗ 715 330 252
+↑ ext_muon_old_four_sigma_bsm_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 715 330 ∘ mul ⊗ 4 637 0
+↑ a_one ∘ re q_kerr
+↑ a_two ∘ qx q_kerr
+↑ d_ar ∘ qy q_kerr
+↑ a_fin ∘ add ⊗ ∘ add ⊗ a_one a_two ∘ pow ⊗ d_ar 2
+↑ ext_hawking_area_nonneg_sos ∘ ge ⊗ ∘ sub ⊗ a_fin ∘ add ⊗ a_one a_two 0
+↑ ext_gw_ringdown_area_inc_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 627 627 173 ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 336 336 200 ∘ mul ⊗ ∘ mul ⊗ 322 322 200 24000000
+↑ ext_gw_ringdown_area_dec_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 336 336 200 ∘ mul ⊗ ∘ mul ⊗ 322 322 200 ∘ mul ⊗ ∘ mul ⊗ 627 627 173 0
+↑ ext_spa_ns_sixty_half_s_sos ∘ ge ⊗ ∘ sub ⊗ 15 ∘ sub ⊗ 9680 9667 2
+↑ ext_spa_ns_fiftynine_one_s_sos ∘ ge ⊗ ∘ sub ⊗ 30 ∘ sub ⊗ 9680 9661 11
+↑ ext_spa_ns_fiftyfive_pass_sos ∘ ge ⊗ ∘ sub ⊗ 45 ∘ sub ⊗ 9680 9636 1
+↑ ext_thawing_sum_mnu_margin_sos ∘ ge ⊗ ∘ sub ⊗ 1100 590 510
+↑ s_rt ∘ re q_de
+↑ om_r ∘ qx q_de
+↑ ep_t ∘ qy q_de
+↑ ext_hde_wa_nonneg_sos ∘ ge ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ add ⊗ 1 ∘ mul ⊗ 2 ∘ pow ⊗ s_rt 2 ∘ pow ⊗ s_rt 2 ∘ pow ⊗ om_r 2 0
+↑ ext_hde_wa_num_pos_sos ∘ ge ⊗ ∘ sub ⊗ 231 230 1
+↑ ext_hde_reaches_desi_wa_neg_falsified ⊥ ∘ ge ⊗ ∘ neg 231 0
+↑ w_zero_th ∘ add ⊗ ∘ neg 1 ∘ pow ⊗ ep_t 2
+↑ w_a_th ∘ sub ⊗ ∘ neg 1 w_zero_th
+↑ ext_thawing_de_wa_exact ∘ eq ⊗ w_a_th ∘ neg ∘ pow ⊗ ep_t 2
+↑ ext_thawing_de_w_zero_gt_m_one ∘ ge ⊗ ∘ add ⊗ w_zero_th 1 0
+↑ ext_thawing_de_wa_lt_zero_sos ∘ ge ⊗ ∘ neg w_a_th 0
+↑ m_pl ∘ re q_inf
+↑ mu_c ∘ qx q_inf
+↑ xi_c ∘ qy q_inf
+↑ ext_crit_higgs_unitarity_id ∘ eq ⊗ ∘ mul ⊗ ∘ sub ⊗ ∘ pow ⊗ m_pl 2 ∘ mul ⊗ xi_c ∘ pow ⊗ mu_c 2 ∘ pow ⊗ mu_c 2 ∘ sub ⊗ ∘ mul ⊗ ∘ pow ⊗ m_pl 2 ∘ pow ⊗ mu_c 2 ∘ mul ⊗ xi_c ∘ pow ⊗ mu_c 4
+↑ ext_crit_higgs_xi_gt_fortyfour ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 24350 24350 ∘ mul ⊗ ∘ mul ⊗ 44 3641 3641 1
+↑ ext_crit_higgs_xi_lt_fortyfive ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 45 3641 3641 ∘ mul ⊗ 24350 24350 1
+↑ ext_hier_mpl_gt_muc_sos ∘ ge ⊗ ∘ sub ⊗ 24350 3641 20000
+↑ ext_hier_muc_gt_lcut_sos ∘ ge ⊗ ∘ sub ⊗ 36410 5444 30000
+↑ ext_hier_lcut_gt_hinf_sos ∘ ge ⊗ ∘ sub ⊗ 5444000 ∘ mul ⊗ 3700 1440 116000
+↑ ext_hier_hinf_gt_mtwo_sos ∘ ge ⊗ ∘ sub ⊗ 14400 ∘ mul ⊗ 58 245 190
+↑ ext_hier_mtwo_ten_mone_exact ∘ eq ⊗ 2450 ∘ mul ⊗ 10 245
+↑ ext_cchp_nufit_pass_sos ∘ ge ⊗ ∘ sub ⊗ 255 ∘ sub ⊗ 6950 6701 6
+↑ ext_cchp_csd_pass_sos ∘ ge ⊗ ∘ sub ⊗ 204 ∘ sub ⊗ 6950 6770 24
+↑ ext_shoes_cepheid_five_sigma_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 6701 ∘ sub ⊗ 7304 ∘ mul ⊗ 5 117 0
+↑ ext_lz_mdm_fog_window_lo_sos ∘ ge ⊗ ∘ sub ⊗ 5004 3000 2004
+↑ ext_lz_mdm_fog_window_hi_sos ∘ ge ⊗ ∘ sub ⊗ 9000 5004 3996
+↑ ext_lz_light_mediator_wimp_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 1 10000 0
+↑ ext_catwise_secrest_ratio_gt_two ∘ ge ⊗ ∘ sub ⊗ 215 200 15
+↑ ext_catwise_secrest_raw_five_s ∘ ge ⊗ ∘ sub ⊗ 51 50 1
+↑ ext_catwise_kinematic_raw_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 50 51 0
+↑ ext_catwise_flask_mask_lt_five_s ∘ ge ⊗ ∘ sub ⊗ 50 36 14
+↑ ext_catwise_flask_discovery_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 36 50 0
+↑ ext_catwise_quad_isocurv_kill ∘ ge ⊗ ∘ sub ⊗ 59 10 49
+↑ ext_catwise_quad_isocurv_fits_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 10 59 0
+↑ Obs2025_2026_External_And_N1N2_HQ ▸ ⊗ hq_spine ⊗ hq_s4 ⊗ hq_24cell ⊗ toe_env ⊗ q_lep ⊗ q_kerr ⊗ q_de ⊗ q_inf ⊗ k_one_tau ⊗ k_two_tau ⊗ k_one ⊗ k_two ⊗ ext_csd_n_one_norm_eleven ⊗ ext_csd_n_two_norm_two ⊗ ext_csd_ktau_tenfold ⊗ ext_csd_k_ratio_twenty_eleven ⊗ ext_csd_ktau_num_tenfold ⊗ ext_csd_k_one_num_consistent ⊗ ext_csd_k_two_num_consistent ⊗ ext_etab_ratio_six_pass_sos ⊗ ext_etab_ratio_eight_pass_sos ⊗ ext_etab_ratio_ten_pass_sos ⊗ ext_etab_ratio_ten_strict_one_sigma_falsified ⊗ ext_etab_base_gt_eleven_s_sos ⊗ ext_etab_ratio_four_gt_twelve_s ⊗ ext_etab_ratio_four_three_sigma_falsified ⊗ ext_etab_ratio_four_twelve_sigma_falsified ⊗ ext_etab_decay_only_gt_seven_s ⊗ ext_etab_decay_only_three_sigma_falsified ⊗ ext_etab_decay_only_seven_sigma_falsified ⊗ ext_muon_g_minus_two_wp_pass ⊗ ext_muon_old_four_sigma_bsm_falsified ⊗ a_one ⊗ a_two ⊗ d_ar ⊗ a_fin ⊗ ext_hawking_area_nonneg_sos ⊗ ext_gw_ringdown_area_inc_sos ⊗ ext_gw_ringdown_area_dec_falsified ⊗ ext_spa_ns_sixty_half_s_sos ⊗ ext_spa_ns_fiftynine_one_s_sos ⊗ ext_spa_ns_fiftyfive_pass_sos ⊗ ext_thawing_sum_mnu_margin_sos ⊗ s_rt ⊗ om_r ⊗ ep_t ⊗ ext_hde_wa_nonneg_sos ⊗ ext_hde_wa_num_pos_sos ⊗ ext_hde_reaches_desi_wa_neg_falsified ⊗ w_zero_th ⊗ w_a_th ⊗ ext_thawing_de_wa_exact ⊗ ext_thawing_de_w_zero_gt_m_one ⊗ ext_thawing_de_wa_lt_zero_sos ⊗ m_pl ⊗ mu_c ⊗ xi_c ⊗ ext_crit_higgs_unitarity_id ⊗ ext_crit_higgs_xi_gt_fortyfour ⊗ ext_crit_higgs_xi_lt_fortyfive ⊗ ext_hier_mpl_gt_muc_sos ⊗ ext_hier_muc_gt_lcut_sos ⊗ ext_hier_lcut_gt_hinf_sos ⊗ ext_hier_hinf_gt_mtwo_sos ⊗ ext_hier_mtwo_ten_mone_exact ⊗ ext_cchp_nufit_pass_sos ⊗ ext_cchp_csd_pass_sos ⊗ ext_shoes_cepheid_five_sigma_falsified ⊗ ext_lz_mdm_fog_window_lo_sos ⊗ ext_lz_mdm_fog_window_hi_sos ⊗ ext_lz_light_mediator_wimp_falsified ⊗ ext_catwise_secrest_ratio_gt_two ⊗ ext_catwise_secrest_raw_five_s ⊗ ext_catwise_kinematic_raw_falsified ⊗ ext_catwise_flask_mask_lt_five_s ⊗ ext_catwise_flask_discovery_falsified ⊗ ext_catwise_quad_isocurv_kill ext_catwise_quad_isocurv_fits_falsified
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_six_prim ∘ 𝒩_generators_irreducible FTN_V2_NTheory_Core
+↑ ref_four_pillars ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_obs_guard ∘ observation_band_not_derived_constant Nears_Hypothesis_ToE
+↑ ref_ktau_ten ∘ ext_csd_ktau_tenfold Obs2025_2026_External_And_N1N2_HQ
+↑ ref_k_ratio ∘ ext_csd_k_ratio_twenty_eleven Obs2025_2026_External_And_N1N2_HQ
+↑ ref_etab_six ∘ ext_etab_ratio_six_pass_sos Obs2025_2026_External_And_N1N2_HQ
+↑ ref_etab_eight ∘ ext_etab_ratio_eight_pass_sos Obs2025_2026_External_And_N1N2_HQ
+↑ ref_etab_ten ∘ ext_etab_ratio_ten_pass_sos Obs2025_2026_External_And_N1N2_HQ
+↑ ref_etab_four_kill ∘ ext_etab_ratio_four_gt_twelve_s Obs2025_2026_External_And_N1N2_HQ
+↑ ref_etab_dec_kill ∘ ext_etab_decay_only_gt_seven_s Obs2025_2026_External_And_N1N2_HQ
+↑ ref_muon_wp ∘ ext_muon_g_minus_two_wp_pass Obs2025_2026_External_And_N1N2_HQ
+↑ ref_gw_area ∘ ext_gw_ringdown_area_inc_sos Obs2025_2026_External_And_N1N2_HQ
+↑ ref_spa_ns ∘ ext_spa_ns_sixty_half_s_sos Obs2025_2026_External_And_N1N2_HQ
+↑ ref_thaw_mnu ∘ ext_thawing_sum_mnu_margin_sos Obs2025_2026_External_And_N1N2_HQ
+↑ ref_hde_wa_pos ∘ ext_hde_wa_nonneg_sos Obs2025_2026_External_And_N1N2_HQ
+↑ ref_thaw_wa ∘ ext_thawing_de_wa_exact Obs2025_2026_External_And_N1N2_HQ
+↑ ref_xi_unitarity ∘ ext_crit_higgs_unitarity_id Obs2025_2026_External_And_N1N2_HQ
+↑ ref_hier_lcut ∘ ext_hier_lcut_gt_hinf_sos Obs2025_2026_External_And_N1N2_HQ
+↑ ref_cchp_pass ∘ ext_cchp_nufit_pass_sos Obs2025_2026_External_And_N1N2_HQ
+↑ ref_lz_mdm_lo ∘ ext_lz_mdm_fog_window_lo_sos Obs2025_2026_External_And_N1N2_HQ
+↑ ref_cat_raw ∘ ext_catwise_secrest_raw_five_s Obs2025_2026_External_And_N1N2_HQ
+↑ ref_cat_flask ∘ ext_catwise_flask_mask_lt_five_s Obs2025_2026_External_And_N1N2_HQ
+↑ ref_cat_quad ∘ ext_catwise_quad_isocurv_kill Obs2025_2026_External_And_N1N2_HQ
+↑ n_one ⊗ Nat one_nat
+↑ n_two ⊗ Nat ∘ succ n_one
+↑ n_three ⊗ Nat ∘ succ n_two
+↑ n_four ⊗ Nat ∘ succ n_three
+↑ n_five ⊗ Nat ∘ succ n_four
+↑ n_six ⊗ Nat ∘ succ n_five
+↑ n_seven ⊗ Nat ∘ succ n_six
+↑ n_eight ⊗ Nat ∘ succ n_seven
+↑ n_nine ⊗ Nat ∘ succ n_eight
+↑ n_ten ⊗ Nat ∘ succ n_nine
+↑ n_eleven ⊗ Nat ∘ succ n_ten
+↑ n_nineteen ⊗ Nat ∘ add ⊗ n_nine n_ten
+↑ n_twenty ⊗ Nat ∘ succ n_nineteen
+↑ n_tw_one ⊗ Nat ∘ succ n_twenty
+↑ n_tw_two ⊗ Nat ∘ succ n_tw_one
+↑ External_Stress_Certificates ⊗ ⊗ hqCompass ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ ktauTen ∘ cad_prop str_Obs2025_2026_External_An_d7f14021 ⊗ ⊗ kRatio ∘ cad_prop str_Obs2025_2026_External_An_2c0c88e2 ⊗ ⊗ etabSixPass ∘ cad_prop str_Obs2025_2026_External_An_2ad8e669 ⊗ ⊗ etabEightPas ∘ cad_prop str_Obs2025_2026_External_An_ca355d26 ⊗ ⊗ etabTenPass ∘ cad_prop str_Obs2025_2026_External_An_388d343f ⊗ ⊗ etabFourKill ∘ cad_prop str_Obs2025_2026_External_An_9e9382b6 ⊗ ⊗ etabDecKill ∘ cad_prop str_Obs2025_2026_External_An_286b3a15 ⊗ ⊗ muonWpPass ∘ cad_prop str_Obs2025_2026_External_An_4f8db133 ⊗ ⊗ gwAreaInc ∘ cad_prop str_Obs2025_2026_External_An_df6737c9 ⊗ ⊗ spaNsPass ∘ cad_prop str_Obs2025_2026_External_An_0a0c310c ⊗ ⊗ thawMnuPass ∘ cad_prop str_Obs2025_2026_External_An_3965f0f5 ⊗ ⊗ hdeWaPosKill ∘ cad_prop str_Obs2025_2026_External_An_73f33ece ⊗ ⊗ thawingWa ∘ cad_prop str_Obs2025_2026_External_An_5beadaf5 ⊗ ⊗ xiUnitarity ∘ cad_prop str_Obs2025_2026_External_An_8fe751dd ⊗ ⊗ hierLcut ∘ cad_prop str_Obs2025_2026_External_An_38b4d367 ⊗ ⊗ cchpPass ∘ cad_prop str_Obs2025_2026_External_An_1e4b9bf9 ⊗ ⊗ lzMdmLo ∘ cad_prop str_Obs2025_2026_External_An_a8d5b5cd ⊗ ⊗ catRawFive ∘ cad_prop str_Obs2025_2026_External_An_c5055e77 ⊗ ⊗ catFlaskDrop ∘ cad_prop str_Obs2025_2026_External_An_70b03af6 ⊗ catQuadKill ∘ cad_prop str_Obs2025_2026_External_An_4a0143fe
+↑ CSD_TauWashoutTenSpec ⊗ ∘ Nat ⊤ ∘ k ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ n_two k n_twenty
+↑ ext_tau_washout_ten_derived ⊗ ∘ DerivedConstant ⊗ Nat CSD_TauWashoutTenSpec ⊗ n_ten ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ n_one ⊗ x ⊗ n_ten hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ n_nineteen h0
+↑ CSD_NormElevenSpec ⊗ ∘ Nat ⊤ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ n_two n n_tw_two
+↑ ext_csd_norm_eleven_derived ⊗ ∘ DerivedConstant ⊗ Nat CSD_NormElevenSpec ⊗ n_eleven ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ n_one ⊗ x ⊗ n_eleven hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ n_tw_one h0
+↑ CSD_NormTwoSpec ⊗ ∘ Nat ⊤ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ n_two n n_four
+↑ ext_csd_norm_two_derived ⊗ ∘ DerivedConstant ⊗ Nat CSD_NormTwoSpec ⊗ n_two ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ n_one ⊗ x ⊗ n_two hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ n_three h0
+↑ EtaB_Coupled_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num n_five ⊗ ⊗ hi_num n_six ⊗ ⊗ den_pos n_ten ⊗ ⊗ lo_le_hi ⊗ n_one refl ⊗ ⊗ den_gt_zero ⊗ n_nine refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ SPA_Ns_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num n_one ⊗ ⊗ hi_num n_three ⊗ ⊗ den_pos n_ten ⊗ ⊗ lo_le_hi ⊗ n_two refl ⊗ ⊗ den_gt_zero ⊗ n_nine refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ MuonG_WP_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num zero ⊗ ⊗ hi_num n_two ⊗ ⊗ den_pos n_ten ⊗ ⊗ lo_le_hi ⊗ n_two refl ⊗ ⊗ den_gt_zero ⊗ n_nine refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ ext_stress_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ EtaB_Coupled_Band n_five ⊗ ∘ AuditVerdict ⊗ EtaB_Coupled_Band zero ⊗ ∘ AuditVerdict ⊗ EtaB_Coupled_Band n_two ⊗ ∘ AuditVerdict ⊗ SPA_Ns_Band n_two ⊗ ∘ AuditVerdict ⊗ MuonG_WP_Band n_one ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand EtaB_Coupled_Band ⊗ ∘ inl ⊗ ⊗ zero refl ⊗ n_one refl ⊗ ∘ inr ∘ inl ⊗ n_four refl ⊗ ∘ inr ∘ inl ⊗ n_two refl ⊗ ∘ inl ⊗ ⊗ n_one refl ⊗ n_one refl ⊗ ∘ inl ⊗ ⊗ n_one refl ⊗ n_one refl ∘ observation_band_not_derived_constant ⊗ EtaB_Coupled_Band ⊗ zero refl
+↑ OpenWatch_CatWISE_SystematicException ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ n_eleven stage_id ⊗ ⊗ EuclidSkaCarrier ⊤ ⊗ ⊗ dipole_ratio ∘ EuclidSkaCarrier Nat ⊗ ⊗ ratio_pos ∘ ⊗ c EuclidSkaCarrier ∘ LT ⊗ zero ∘ dipole_ratio c ⊗ ⊗ secrest_raw_anc ∘ cad_prop str_Obs2025_2026_External_An_c5055e77 ⊗ ⊗ flask_drop_anc ∘ cad_prop str_Obs2025_2026_External_An_70b03af6 ⊗ ⊗ quad_kill_anc ∘ cad_prop str_Obs2025_2026_External_An_4a0143fe ⊗ ⊗ StrippedIsoCurv ⊤ ⊗ falsify_isocurv ⊥ StrippedIsoCurv
+↑ OpenObligation_M1_M2_SeesawScaleOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ n_eleven stage_id ⊗ ⊗ SeesawOriginCarr ⊤ ⊗ ⊗ predicted_etab ∘ SeesawOriginCarr Nat ⊗ ⊗ passes_planck ∘ ⊗ s SeesawOriginCarr ∘ CertifiedPass ⊗ EtaB_Coupled_Band ∘ predicted_etab s ⊗ ⊗ ktau_ten_anc ∘ cad_prop str_Obs2025_2026_External_An_d7f14021 ⊗ ⊗ ratio_eight_anc ∘ cad_prop str_Obs2025_2026_External_An_ca355d26 ⊗ ⊗ decay_spread_anc ∘ cad_prop str_Obs2025_2026_External_An_286b3a15 ⊗ ⊗ StrippedNaive ⊤ ⊗ falsify_naive ⊥ StrippedNaive
+↑ External_Open_WatchItems ⊗ ∘ U 2 ⊗ ⊗ catwise_exception OpenWatch_CatWISE_SystematicException ⊗ seesaw_scale_origin OpenObligation_M1_M2_SeesawScaleOrigin
+↑ ext_stress_master_theorem ⊗ ⊗ External_Stress_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ Nat CSD_TauWashoutTenSpec ⊗ ∘ DerivedConstant ⊗ Nat CSD_NormElevenSpec ∘ DerivedConstant ⊗ Nat CSD_NormTwoSpec ⊗ ⊗ ∘ AuditVerdict ⊗ EtaB_Coupled_Band n_five ⊗ ∘ AuditVerdict ⊗ SPA_Ns_Band n_two ∘ AuditVerdict ⊗ MuonG_WP_Band n_one ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ External_Stress_Certificates ⊗ ⊗ hqCompass ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ ktauTen ∘ cad_wit str_Obs2025_2026_External_An_d7f14021 ⊗ ⊗ kRatio ∘ cad_wit str_Obs2025_2026_External_An_2c0c88e2 ⊗ ⊗ etabSixPass ∘ cad_wit str_Obs2025_2026_External_An_2ad8e669 ⊗ ⊗ etabEightPas ∘ cad_wit str_Obs2025_2026_External_An_ca355d26 ⊗ ⊗ etabTenPass ∘ cad_wit str_Obs2025_2026_External_An_388d343f ⊗ ⊗ etabFourKill ∘ cad_wit str_Obs2025_2026_External_An_9e9382b6 ⊗ ⊗ etabDecKill ∘ cad_wit str_Obs2025_2026_External_An_286b3a15 ⊗ ⊗ muonWpPass ∘ cad_wit str_Obs2025_2026_External_An_4f8db133 ⊗ ⊗ gwAreaInc ∘ cad_wit str_Obs2025_2026_External_An_df6737c9 ⊗ ⊗ spaNsPass ∘ cad_wit str_Obs2025_2026_External_An_0a0c310c ⊗ ⊗ thawMnuPass ∘ cad_wit str_Obs2025_2026_External_An_3965f0f5 ⊗ ⊗ hdeWaPosKill ∘ cad_wit str_Obs2025_2026_External_An_73f33ece ⊗ ⊗ thawingWa ∘ cad_wit str_Obs2025_2026_External_An_5beadaf5 ⊗ ⊗ xiUnitarity ∘ cad_wit str_Obs2025_2026_External_An_8fe751dd ⊗ ⊗ hierLcut ∘ cad_wit str_Obs2025_2026_External_An_38b4d367 ⊗ ⊗ cchpPass ∘ cad_wit str_Obs2025_2026_External_An_1e4b9bf9 ⊗ ⊗ lzMdmLo ∘ cad_wit str_Obs2025_2026_External_An_a8d5b5cd ⊗ ⊗ catRawFive ∘ cad_wit str_Obs2025_2026_External_An_c5055e77 ⊗ ⊗ catFlaskDrop ∘ cad_wit str_Obs2025_2026_External_An_70b03af6 ⊗ catQuadKill ∘ cad_wit str_Obs2025_2026_External_An_4a0143fe ⊗ ⊗ ext_tau_washout_ten_derived ⊗ ext_csd_norm_eleven_derived ext_csd_norm_two_derived ⊗ ⊗ ∘ fst ext_stress_audit_verdicts ⊗ ∘ fst ∘ snd ∘ snd ∘ snd ext_stress_audit_verdicts ∘ fst ∘ snd ∘ snd ∘ snd ∘ snd ext_stress_audit_verdicts strict_stage_irreflexive
+↑ forged_ext_watch_items_blocked ⊥ ⊗ External_Open_WatchItems ⊤
+↑ forged_catwise_exception_blocked ⊥ ⊗ OpenWatch_CatWISE_SystematicException ⊤
+↑ forged_seesaw_origin_blocked ⊥ ⊗ OpenObligation_M1_M2_SeesawScaleOrigin ⊤
+↑ ext_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ ext_lob_stage_twelve_blocked ⊥ ∘ ext_stress_master_theorem Obs2025_2026_External_And_N1N2_From_FTN
+↑ Obs2025_2026_External_And_N1N2_From_FTN ▸ ⊗ ref_hq_compass ⊗ ref_six_prim ⊗ ref_four_pillars ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_obs_guard ⊗ ref_ktau_ten ⊗ ref_k_ratio ⊗ ref_etab_six ⊗ ref_etab_eight ⊗ ref_etab_ten ⊗ ref_etab_four_kill ⊗ ref_etab_dec_kill ⊗ ref_muon_wp ⊗ ref_gw_area ⊗ ref_spa_ns ⊗ ref_thaw_mnu ⊗ ref_hde_wa_pos ⊗ ref_thaw_wa ⊗ ref_xi_unitarity ⊗ ref_hier_lcut ⊗ ref_cchp_pass ⊗ ref_lz_mdm_lo ⊗ ref_cat_raw ⊗ ref_cat_flask ⊗ ref_cat_quad ⊗ n_one ⊗ n_two ⊗ n_three ⊗ n_four ⊗ n_five ⊗ n_six ⊗ n_seven ⊗ n_eight ⊗ n_nine ⊗ n_ten ⊗ n_eleven ⊗ n_nineteen ⊗ n_twenty ⊗ n_tw_one ⊗ n_tw_two ⊗ External_Stress_Certificates ⊗ CSD_TauWashoutTenSpec ⊗ ext_tau_washout_ten_derived ⊗ CSD_NormElevenSpec ⊗ ext_csd_norm_eleven_derived ⊗ CSD_NormTwoSpec ⊗ ext_csd_norm_two_derived ⊗ EtaB_Coupled_Band ⊗ SPA_Ns_Band ⊗ MuonG_WP_Band ⊗ ext_stress_audit_verdicts ⊗ OpenWatch_CatWISE_SystematicException ⊗ OpenObligation_M1_M2_SeesawScaleOrigin ⊗ External_Open_WatchItems ⊗ ext_stress_master_theorem ⊗ forged_ext_watch_items_blocked ⊗ forged_catwise_exception_blocked ⊗ forged_seesaw_origin_blocked ⊗ ext_girard_blocked ext_lob_stage_twelve_blocked

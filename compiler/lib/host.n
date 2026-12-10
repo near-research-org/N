@@ -1,18 +1,4 @@
-use "compiler/CAP.n"
-
-theory Compiler_Host(stage 14) {
-  reflect host_pairing from Modified_CAP_Theorem.composed_host_pairing
-  # The chain folds to a single base program. Its empty tail costs no dispatch.
-  def compiler_native : RunNative = lam(host) => lam(program) =>
-    dpair(program, nil(host.base))
-
-  theorem compiler_static_fault : Sig(_ : cad_prop("Modified_CAP_Theorem.composed_host_pairing")) =>
-    Pi(H : HostTypes) => Pi(k : Nat) =>
-    Pi(chain : Interpreters(H, k)) => Pi(p : ProgramAt(H, k)) =>
-    Pi(R : U(0)) => Pi(r : FaultQuery(H, R)) =>
-      Eq(R, pull_chain(H, k, chain, R, r, p), r(lower_chain(H, k, chain, p))) =
-    dpair(cad_wit("Modified_CAP_Theorem.composed_host_pairing"),
-      lam(H) => lam(k) => lam(chain) => lam(p) => lam(R) => lam(r) =>
-      EqSym(R, r(lower_chain(H, k, chain, p)), pull_chain(H, k, chain, R, r, p),
-        composed_host_pairing(H, k, chain, p, R, r)))
-}
+↑ host_pairing ∘ composed_host_pairing Modified_CAP_Theorem
+↑ compiler_native ⊗ RunNative ∘ host ∘ program ⊗ program ∘ nil ∘ base host
+↑ compiler_static_fault ⊗ ⊗ ∘ cad_prop str_Modified_CAP_Theorem_composed_host_pairing ∘ ⊗ H HostTypes ∘ ⊗ k Nat ∘ ⊗ chain ∘ Interpreters ⊗ H k ∘ ⊗ p ∘ ProgramAt ⊗ H k ∘ ⊗ R ⊤ ∘ ⊗ r ∘ FaultQuery ⊗ H R ∘ Eq ⊗ R ⊗ ∘ pull_chain ⊗ H ⊗ k ⊗ chain ⊗ R ⊗ r p ∘ r ∘ lower_chain ⊗ H ⊗ k ⊗ chain p ⊗ ∘ cad_wit str_Modified_CAP_Theorem_composed_host_pairing ∘ H ∘ k ∘ chain ∘ p ∘ R ∘ r ∘ EqSym ⊗ R ⊗ ∘ r ∘ lower_chain ⊗ H ⊗ k ⊗ chain p ⊗ ∘ pull_chain ⊗ H ⊗ k ⊗ chain ⊗ R ⊗ r p ∘ composed_host_pairing ⊗ H ⊗ k ⊗ chain ⊗ p ⊗ R r
+↑ Compiler_Host ▸ ⊗ host_pairing ⊗ compiler_native compiler_static_fault

@@ -1,4 +1,2 @@
 ↑ macos_admit ⊗ ∘ Bytes Bool ∘ image ∘ conjunction ⊗ ∘ signed_layout image ∘ all_slots ⊗ image ∘ covered_pages image
-↑ macos_emit_fn_1 ∘ _ ImageResult
-↑ macos_emit_image_2 ∘ pack_image code
-↑ macos_emit ⊗ ∘ Bytes ImageResult ∘ code ∘ bool_ind ⊗ macos_emit_fn_1 ⊗ ∘ code_extent_ok ∘ bytes_len_i64 code ⊗ ∘ ⊗ image macos_emit_image_2 ∘ release_image ⊗ image ∘ macos_admit image ∘ inr ⊤
+↑ macos_emit ⊗ ∘ Bytes ImageResult ∘ code ∘ bool_ind ⊗ ∘ _ ImageResult ⊗ ∘ code_extent_ok ∘ bytes_len_i64 code ⊗ ∘ ⊗ image ∘ pack_image code ∘ release_image ⊗ image ∘ macos_admit image ∘ inr ⊤

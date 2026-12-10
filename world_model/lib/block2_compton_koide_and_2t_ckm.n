@@ -41,221 +41,151 @@
 #     - Explicit uninhabited `OpenObligation_Block2_FlavorMicroOrigin` + constructive reduction
 #       `block2_flavor_reduces_to_ym_and_2t_micro`, guarded by `probe_paradox` and Stage-12 `probe_lob`.
 
-
-use "world_model/lib/physical_claims.n"
-
-space Block2_ComptonKoide_And_2T_CKM_HQ(stage 10) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  var q_ckm : HQ
-  var q_yu : HQ
-  var q_yd : HQ
-  pi_s := re(q_ckm)
-  claim b2_gray_c2light_exact : (96 * ((71 / 96) + (pi_s^2 / 12))) == (71 + (8 * pi_s^2))
-  claim b2_gray_c2light_lo_pass : (((71 * 1000000) + (8 * 9869604)) - (96 * 1562050)) >= 32
-  claim b2_gray_c2light_hi_pass : ((96 * 1562051) - ((71 * 1000000) + (8 * 9869604))) >= 64
-  claim b2_alpha_run_e_mu_drop : (1370360 - 1359046) == 11314
-  claim b2_alpha_run_mu_tau_drop : (1359046 - 1347067) == 11979
-  claim b2_koide_2loop_ppm_exact : (200000000 - (3 * 66666318)) == 1046
-  claim b2_koide_1loop_ppm_exact : (200000000 - (3 * 66666317)) == 1049
-  claim b2_koide_pole_ppm_exact : (200000000 - (3 * 66666446)) == 662
-  claim b2_mtau_pred_diff_exact : (17769917 - 17769300) == 617
-  claim b2_mtau_sub1s_pass : (900 - 617) >= 283
-  claim b2_mtau_0p69s_upper_pass : ((69 * 900) - (100 * 617)) >= 400
-  claim b2_koide_mz_ppm_exact : (2000000 - (3 * 666294)) == 1118
-  claim b2_koide_300x_collapse_pass : ((228 * 100) - (300 * 69)) >= 2100
-  probe_saddle b2_koide_mz_3s_falsified : (2700 - 205000) >= 0
-  probe_saddle b2_koide_mz_ppm_falsified : (100 - 559) >= 0
-  claim b2_vcb_1_24_ew_diff_exact : (41830 - 41667) == 163
-  claim b2_vcb_1_24_ew_sub0p21s : ((21 * 790) - (100 * 163)) >= 290
-  claim b2_vcb_uv_rtop_diff_exact : (46940 - 41667) == 5273
-  probe_saddle b2_vcb_1_24_at_uv_falsified : (2670 - 5273) >= 0
-  claim b2_kill1_4z_vub_diff_exact : (8920 - 6109) == 2811
-  claim b2_kill1_4z_s2b_diff_exact : (7130 - 5148) == 1982
-  claim b2_kill1_4z_chi2_gt700 : (72107 - 70000) >= 2107
-  probe_saddle b2_kill1_4z_vub_3s_falsified : (600 - 2811) >= 0
-  probe_saddle b2_kill1_4z_s2b_3s_falsified : (330 - 1982) >= 0
-  d2_u := re(q_yu)
-  d3_u := qx(q_yu)
-  a12_u := qy(q_yu)
-  c13_r := qz(q_yu)
-  c13_i := qx(q_ckm)
-  claim b2_kill2_det_yu_real_exact : (-((a12_u * (a12_u * d3_u))) + (-((c13_r * (c13_r * d2_u))) - (c13_i * (c13_i * d2_u)))) == (-((a12_u^2 * d3_u)) - ((c13_r^2 + c13_i^2) * d2_u))
-  claim b2_kill2_det_yu_imag_zero : (((c13_r * c13_i) - (c13_i * c13_r)) * d2_u) == 0
-  claim b2_kill2_a12_budget_sum : ((7204^2 + 48160000) - 100000000) == 57616
-  claim b2_kill2_3zu_vub_diff_exact : (8920 - 7955) == 965
-  claim b2_kill2_3zu_s2b_diff_exact : (7130 - 6592) == 538
-  claim b2_kill2_3zu_chi2_gt75 : (7504 - 7500) >= 4
-  probe_saddle b2_kill2_3zu_vub_3s_falsified : (600 - 965) >= 0
-  probe_saddle b2_kill2_3zu_s2b_3s_falsified : (330 - 538) >= 0
-  s2_alg := qy(q_ckm)
-  claim b2_zdih_norm_exact : (((1 / 3))^2 + (8 * ((1 / 3))^2)) == 1
-  claim b2_zdih_denom9_exact : (1^2 + (8 * 1^2)) == 9
-  claim b2_zdih_interf_poly_exact : ((((1 / 3))^2 + ((1 + ((2 / 3) * s2_alg)))^2) - (2 + ((4 / 3) * s2_alg))) == ((4 / 9) * (s2_alg^2 - 2))
-  claim b2_zdih_minpoly_288_exact : (((9 * ((2 + ((4 / 3) * s2_alg)) - 2)))^2 - 288) == (144 * (s2_alg^2 - 2))
-  claim b2_zdih_x_bracket_lo_pass : (28800000000 - ((9 * (38856 - 20000)))^2) >= 552384
-  claim b2_zdih_x_bracket_hi_pass : (((9 * (38857 - 20000)))^2 - 28800000000) >= 2502369
-  claim b2_zdih_sqrt_lo_pass : (388560000 - 19711^2) >= 36479
-  claim b2_zdih_sqrt_hi_pass : (19712^2 - 388560000) >= 2944
-  a_d_r := re(q_yd)
-  d2_d := qx(q_yd)
-  d3_d := qy(q_yd)
-  claim b2_3zyd_im_tr_yuyd_zero : (-((a12_u * a_d_r)) + (a12_u * a_d_r)) == 0
-  claim b2_3zyd_re_tr_yuyd_exact : (((0 * 0) + (d2_u * d2_d)) + (d3_u * d3_d)) == ((d2_u * d2_d) + (d3_u * d3_d))
-  claim b2_3zyd_mass_shift_lt0p4pct : (40 - 37) >= 3
-  claim b2_3zyd_ad_ratio_sub0p6pct : (60 - (10050 - 10000)) >= 10
-  claim b2_ckm_vcb_sub1s_pass : (79 - (4183 - 4155)) >= 51
-  claim b2_ckm_vub_ew_sub0p1s_pass : (20 - (8920 - 8900)) >= 0
-  claim b2_ckm_vub_uv_sub0p1s_pass : (20 - (8920 - 8904)) >= 4
-  claim b2_ckm_vtd_ew_sub1s_pass : (220 - (20934 - 20740)) >= 26
-  claim b2_ckm_vtd_uv_sub1s_pass : (220 - (20912 - 20740)) >= 48
-  claim b2_ckm_s2b_ew_sub1s_pass : (110 - (7194 - 7130)) >= 46
-  claim b2_ckm_s2b_uv_sub1s_pass : (110 - (7205 - 7130)) >= 35
-  claim b2_ckm_j_flag_sub1s_pass : (90 - (3120 - 3078)) >= 48
-  claim b2_ckm_j_pdg_sub1s_pass : (90 - (3142 - 3120)) >= 68
-  claim b2_ckm_j_smdr_exact : (3120 - 3120) == 0
-  claim b2_ckm_vus_flag_sub2s_pass : (360 - (22500 - 22216)) >= 76
-  claim b2_ckm_vus_pdg_sub1s_pass : (180 - (22500 - 22381)) >= 61
-  claim b2_ckm_alpha_glob_sub2s : (270 - (9157 - 8924)) >= 37
-  claim b2_ckm_alpha_dir_sub1s : (440 - (8924 - 8520)) >= 36
-  claim b2_ckm_gamma_glob_sub2s : (240 - (6776 - 6570)) >= 34
-  claim b2_ckm_gamma_lhcb_sub1s : (300 - (6776 - 6540)) >= 64
-  claim b2_ckm_chi2_lt12_pass : (1200 - 991) >= 209
-  claim b2_ckm_chi2_dof_lt1p25_pass : ((125 * 8) - 991) >= 9
-  claim b2_2t_order_24_exact : (2 * 12) == 24
-  claim b2_a4_order_12_exact : (3 * 4) == 12
-  claim b2_z3_omega_sum_real_exact : ((1 + -((1 / 2))) + -((1 / 2))) == 0
-  claim b2_z3_omega_norm_exact : ((-((1 / 2)))^2 + (3 * ((1 / 2))^2)) == 1
-}
-
-theory Block2_ComptonKoide_And_2T_CKM_From_FTN(stage 12) {
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_4pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_contract from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_free_param from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_unit_const from Nears_Hypothesis_ToE.unit_scale_derived_constant
-  reflect ref_gray_c2 from Block2_ComptonKoide_And_2T_CKM_HQ.b2_gray_c2light_exact
-  reflect ref_mtau_1s from Block2_ComptonKoide_And_2T_CKM_HQ.b2_mtau_sub1s_pass
-  reflect ref_koide_300x from Block2_ComptonKoide_And_2T_CKM_HQ.b2_koide_300x_collapse_pass
-  reflect ref_vcb_ew from Block2_ComptonKoide_And_2T_CKM_HQ.b2_vcb_1_24_ew_sub0p21s
-  reflect ref_det_yu_re from Block2_ComptonKoide_And_2T_CKM_HQ.b2_kill2_det_yu_real_exact
-  reflect ref_det_yu_im from Block2_ComptonKoide_And_2T_CKM_HQ.b2_kill2_det_yu_imag_zero
-  reflect ref_zdih_norm from Block2_ComptonKoide_And_2T_CKM_HQ.b2_zdih_norm_exact
-  reflect ref_zdih_interf from Block2_ComptonKoide_And_2T_CKM_HQ.b2_zdih_interf_poly_exact
-  reflect ref_zdih_288 from Block2_ComptonKoide_And_2T_CKM_HQ.b2_zdih_minpoly_288_exact
-  reflect ref_im_tr_zero from Block2_ComptonKoide_And_2T_CKM_HQ.b2_3zyd_im_tr_yuyd_zero
-  reflect ref_ckm_vub_ew from Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_vub_ew_sub0p1s_pass
-  reflect ref_ckm_vtd_ew from Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_vtd_ew_sub1s_pass
-  reflect ref_ckm_s2b_ew from Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_s2b_ew_sub1s_pass
-  reflect ref_ckm_chi2 from Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_chi2_lt12_pass
-  reflect ref_2t_order24 from Block2_ComptonKoide_And_2T_CKM_HQ.b2_2t_order_24_exact
-  reflect ref_z3_omega from Block2_ComptonKoide_And_2T_CKM_HQ.b2_z3_omega_norm_exact
-  def b2_n3 : Nat = succ(two_nat_toe)
-  def b2_n6 : Nat = add(b2_n3, b2_n3)
-  def b2_n7 : Nat = succ(b2_n6)
-  def b2_n9 : Nat = succ(eight_nat)
-  def b2_n10 : Nat = succ(b2_n9)
-  def b2_n11 : Nat = succ(b2_n10)
-  def b2_n12 : Nat = mul(b2_n3, four_nat_toe)
-  def b2_n18 : Nat = add(b2_n12, b2_n6)
-  def b2_n19 : Nat = succ(b2_n18)
-  def b2_n24 : Nat = mul(two_nat_toe, b2_n12)
-  def b2_n30 : Nat = mul(b2_n3, b2_n10)
-  def b2_n48 : Nat = add(b2_n24, b2_n24)
-  def b2_n61 : Nat = succ(add(b2_n30, b2_n30))
-  def b2_n228 : Nat = mul(b2_n12, b2_n19)
-  def Spec2T_Order24 : Pi(_ : Nat) => U(0) = lam(x : Nat) => Eq(Nat, x, b2_n24)
-  def SpecA4_Order12 : Pi(_ : Nat) => U(0) = lam(x : Nat) => Eq(Nat, x, b2_n12)
-  def SpecDih_Denom9 : Pi(_ : Nat) => U(0) = lam(x : Nat) => Eq(Nat, x, b2_n9)
-  theorem b2_derived_const_2t_24 : DerivedConstant(Nat, Spec2T_Order24) = dpair(b2_n24, dpair(refl, dpair(lam(x : Nat) => lam(hx : Eq(Nat, x, b2_n24)) => hx, dpair(zero, lam(h0 : Eq(Nat, zero, b2_n24)) => zero_ne_succ(add(b2_n11, b2_n12), h0)))))
-  theorem b2_derived_const_a4_12 : DerivedConstant(Nat, SpecA4_Order12) = dpair(b2_n12, dpair(refl, dpair(lam(x : Nat) => lam(hx : Eq(Nat, x, b2_n12)) => hx, dpair(zero, lam(h0 : Eq(Nat, zero, b2_n12)) => zero_ne_succ(b2_n11, h0)))))
-  theorem b2_derived_const_dih_9 : DerivedConstant(Nat, SpecDih_Denom9) = dpair(b2_n9, dpair(refl, dpair(lam(x : Nat) => lam(hx : Eq(Nat, x, b2_n9)) => hx, dpair(zero, lam(h0 : Eq(Nat, zero, b2_n9)) => zero_ne_succ(eight_nat, h0)))))
-  def band_3s_unit : ObservationBand = ObservationBand { lo_num = zero, hi_num = b2_n3, den_pos = one_nat, lo_le_hi = dpair(b2_n3, refl), den_gt_zero = dpair(zero, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def band_3s_tenth : ObservationBand = ObservationBand { lo_num = zero, hi_num = b2_n30, den_pos = b2_n10, lo_le_hi = dpair(b2_n30, refl), den_gt_zero = dpair(b2_n9, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def b2_n23 : Nat = add(b2_n11, b2_n12)
-  theorem pass_self_scale_compton_koide : CertifiedPass(band_3s_tenth, b2_n7) = dpair(dpair(b2_n7, refl), dpair(b2_n23, refl))
-  def b2_n224 : Nat = add(mul(b2_n12, b2_n18), eight_nat)
-  theorem chu_falsified_common_scale_msbar_koide : ChuFalsified(band_3s_unit, b2_n228) = inr(dpair(b2_n224, refl))
-  def b2_n14 : Nat = add(eight_nat, b2_n6)
-  theorem chu_falsified_four_zero_hermitian_ckm : ChuFalsified(band_3s_unit, b2_n18) = inr(dpair(b2_n14, refl))
-  def b2_n17 : Nat = add(b2_n10, b2_n7)
-  theorem chu_falsified_three_zero_yu_13_ckm : ChuFalsified(band_3s_tenth, b2_n48) = inr(dpair(b2_n17, refl))
-  theorem chu_falsified_uv_vcb_one_24th : ChuFalsified(band_3s_tenth, b2_n61) = inr(dpair(b2_n30, refl))
-  record Block2_Stage10_Certificates : U(0) {
-    hqCompassRoot : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    fourPillarsRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    stageIrrefRoot : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContractRoot : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParamRef : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeUnitConst : cad_prop("Nears_Hypothesis_ToE.unit_scale_derived_constant"),
-    grayC2LightEq : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_gray_c2light_exact"),
-    mtauSub1sPass : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_mtau_sub1s_pass"),
-    koide300xPass : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_koide_300x_collapse_pass"),
-    vcbEwSub0p21s : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_vcb_1_24_ew_sub0p21s"),
-    detYuRealExact : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_kill2_det_yu_real_exact"),
-    detYuImagZero : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_kill2_det_yu_imag_zero"),
-    zdihNormExact : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_zdih_norm_exact"),
-    zdihInterfExact : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_zdih_interf_poly_exact"),
-    zdihMinpoly288 : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_zdih_minpoly_288_exact"),
-    imTrYuYdZero : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_3zyd_im_tr_yuyd_zero"),
-    ckmVubEwPass : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_vub_ew_sub0p1s_pass"),
-    ckmVtdEwPass : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_vtd_ew_sub1s_pass"),
-    ckmS2bEwPass : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_s2b_ew_sub1s_pass"),
-    ckmChi2Pass : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_chi2_lt12_pass"),
-    order2t24Exact : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_2t_order_24_exact"),
-    z3OmegaNorm : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_z3_omega_norm_exact")
-  }
-  record Block2_Law5_And_ChuAudit : U(1) {
-    stage_certs : Block2_Stage10_Certificates,
-    const_2t_24 : DerivedConstant(Nat, Spec2T_Order24),
-    const_a4_12 : DerivedConstant(Nat, SpecA4_Order12),
-    const_dih_9 : DerivedConstant(Nat, SpecDih_Denom9),
-    pass_koide : CertifiedPass(band_3s_tenth, b2_n7),
-    kill_msbar_mz : ChuFalsified(band_3s_unit, b2_n228),
-    kill_4z_ckm : ChuFalsified(band_3s_unit, b2_n18),
-    kill_3zu_ckm : ChuFalsified(band_3s_tenth, b2_n48),
-    kill_uv_vcb24 : ChuFalsified(band_3s_tenth, b2_n61)
-  }
-  record OpenObligation_Block2_FlavorMicroOrigin : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(b2_n11, stage_id),
-    Flavon3ZYdCarrier : U(0),
-    derived_dih_num : Pi(_ : Flavon3ZYdCarrier) => Nat,
-    dih_num_pos : Pi(f : Flavon3ZYdCarrier) => LT(zero, derived_dih_num(f)),
-    zdih_anchor : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_zdih_norm_exact"),
-    im_tr_zero_anchor : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_3zyd_im_tr_yuyd_zero"),
-    StrippedNo3ZYdAlign : U(0),
-    falsify_no_3zyd : Not.{0}(StrippedNo3ZYdAlign),
-    KoidePhaseCarrier : U(0),
-    derived_phase_den9 : Pi(_ : KoidePhaseCarrier) => Nat,
-    phase_den_pos : Pi(k : KoidePhaseCarrier) => LT(zero, derived_phase_den9(k)),
-    mtau_1s_anchor : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_mtau_sub1s_pass"),
-    StrippedNoKoidePhase : U(0),
-    falsify_no_koideph : Not.{0}(StrippedNoKoidePhase),
-    Csd3FlavonCarrier : U(0),
-    derived_r_inv10 : Pi(_ : Csd3FlavonCarrier) => Nat,
-    r_inv_pos : Pi(c : Csd3FlavonCarrier) => LT(zero, derived_r_inv10(c)),
-    z3_omega_anchor : cad_prop("Block2_ComptonKoide_And_2T_CKM_HQ.b2_z3_omega_norm_exact"),
-    StrippedNoCsd3Align : U(0),
-    falsify_no_csd3 : Not.{0}(StrippedNoCsd3Align)
-  }
-  record OpenObligation_YM_And_Block2_FlavorMicro : U(2) {
-    ym_compton_carrier : U(0),
-    ym_compton_witness : ym_compton_carrier,
-    block2_flavor_micro : OpenObligation_Block2_FlavorMicroOrigin
-  }
-  record Closed_Block2_Koide_CKM_Flavor : U(2) {
-    law5_and_audit : Block2_Law5_And_ChuAudit,
-    stage_irref : Pi(s : Nat) => Not.{0}(LT(s, s)),
-    ym_compton_carrier : U(0),
-    ym_compton_witness : ym_compton_carrier,
-    block2_flavor_micro : OpenObligation_Block2_FlavorMicroOrigin
-  }
-  unconditional theorem block2_compton_koide_and_2t_ckm_theorem : Sig(_ : Block2_Law5_And_ChuAudit) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(Block2_Law5_And_ChuAudit { stage_certs = Block2_Stage10_Certificates { hqCompassRoot = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), fourPillarsRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), stageIrrefRoot = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContractRoot = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParamRef = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeUnitConst = cad_wit("Nears_Hypothesis_ToE.unit_scale_derived_constant"), grayC2LightEq = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_gray_c2light_exact"), mtauSub1sPass = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_mtau_sub1s_pass"), koide300xPass = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_koide_300x_collapse_pass"), vcbEwSub0p21s = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_vcb_1_24_ew_sub0p21s"), detYuRealExact = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_kill2_det_yu_real_exact"), detYuImagZero = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_kill2_det_yu_imag_zero"), zdihNormExact = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_zdih_norm_exact"), zdihInterfExact = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_zdih_interf_poly_exact"), zdihMinpoly288 = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_zdih_minpoly_288_exact"), imTrYuYdZero = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_3zyd_im_tr_yuyd_zero"), ckmVubEwPass = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_vub_ew_sub0p1s_pass"), ckmVtdEwPass = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_vtd_ew_sub1s_pass"), ckmS2bEwPass = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_s2b_ew_sub1s_pass"), ckmChi2Pass = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_ckm_chi2_lt12_pass"), order2t24Exact = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_2t_order_24_exact"), z3OmegaNorm = cad_wit("Block2_ComptonKoide_And_2T_CKM_HQ.b2_z3_omega_norm_exact") }, const_2t_24 = b2_derived_const_2t_24, const_a4_12 = b2_derived_const_a4_12, const_dih_9 = b2_derived_const_dih_9, pass_koide = pass_self_scale_compton_koide, kill_msbar_mz = chu_falsified_common_scale_msbar_koide, kill_4z_ckm = chu_falsified_four_zero_hermitian_ckm, kill_3zu_ckm = chu_falsified_three_zero_yu_13_ckm, kill_uv_vcb24 = chu_falsified_uv_vcb_one_24th }, strict_stage_irreflexive)
-  theorem block2_flavor_reduces_to_ym_and_2t_micro : Pi(_ : OpenObligation_YM_And_Block2_FlavorMicro) => Closed_Block2_Koide_CKM_Flavor = lam(dyn : OpenObligation_YM_And_Block2_FlavorMicro) => Closed_Block2_Koide_CKM_Flavor { law5_and_audit = fst(block2_compton_koide_and_2t_ckm_theorem), stage_irref = snd(block2_compton_koide_and_2t_ckm_theorem), ym_compton_carrier = dyn.ym_compton_carrier, ym_compton_witness = dyn.ym_compton_witness, block2_flavor_micro = dyn.block2_flavor_micro }
-  probe_paradox forged_block2_flavor_micro_blocked : OpenObligation_Block2_FlavorMicroOrigin = tt
-  probe_paradox forged_block2_ym_flavor_blocked : OpenObligation_YM_And_Block2_FlavorMicro = tt
-  probe_paradox block2_girard_blocked.{u} : U(u) = U(u)
-  probe_lob block2_lob_stage12_blocked from Block2_ComptonKoide_And_2T_CKM_From_FTN.block2_compton_koide_and_2t_ckm_theorem
-}
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_ckm ℋ
+↑ q_yu ℋ
+↑ q_yd ℋ
+↑ pi_s ∘ re q_ckm
+↑ b2_gray_c2light_exact ∘ eq ⊗ ∘ mul ⊗ 96 ∘ add ⊗ ∘ div ⊗ 71 96 ∘ div ⊗ ∘ pow ⊗ pi_s 2 12 ∘ add ⊗ 71 ∘ mul ⊗ 8 ∘ pow ⊗ pi_s 2
+↑ b2_gray_c2light_lo_pass ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ mul ⊗ 71 1000000 ∘ mul ⊗ 8 9869604 ∘ mul ⊗ 96 1562050 32
+↑ b2_gray_c2light_hi_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 96 1562051 ∘ add ⊗ ∘ mul ⊗ 71 1000000 ∘ mul ⊗ 8 9869604 64
+↑ b2_alpha_run_e_mu_drop ∘ eq ⊗ ∘ sub ⊗ 1370360 1359046 11314
+↑ b2_alpha_run_mu_tau_drop ∘ eq ⊗ ∘ sub ⊗ 1359046 1347067 11979
+↑ b2_koide_2loop_ppm_exact ∘ eq ⊗ ∘ sub ⊗ 200000000 ∘ mul ⊗ 3 66666318 1046
+↑ b2_koide_1loop_ppm_exact ∘ eq ⊗ ∘ sub ⊗ 200000000 ∘ mul ⊗ 3 66666317 1049
+↑ b2_koide_pole_ppm_exact ∘ eq ⊗ ∘ sub ⊗ 200000000 ∘ mul ⊗ 3 66666446 662
+↑ b2_mtau_pred_diff_exact ∘ eq ⊗ ∘ sub ⊗ 17769917 17769300 617
+↑ b2_mtau_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 900 617 283
+↑ b2_mtau_0p69s_upper_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 69 900 ∘ mul ⊗ 100 617 400
+↑ b2_koide_mz_ppm_exact ∘ eq ⊗ ∘ sub ⊗ 2000000 ∘ mul ⊗ 3 666294 1118
+↑ b2_koide_300x_collapse_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 228 100 ∘ mul ⊗ 300 69 2100
+↑ b2_koide_mz_3s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 2700 205000 0
+↑ b2_koide_mz_ppm_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 100 559 0
+↑ b2_vcb_1_24_ew_diff_exact ∘ eq ⊗ ∘ sub ⊗ 41830 41667 163
+↑ b2_vcb_1_24_ew_sub0p21s ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 21 790 ∘ mul ⊗ 100 163 290
+↑ b2_vcb_uv_rtop_diff_exact ∘ eq ⊗ ∘ sub ⊗ 46940 41667 5273
+↑ b2_vcb_1_24_at_uv_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 2670 5273 0
+↑ b2_kill1_4z_vub_diff_exact ∘ eq ⊗ ∘ sub ⊗ 8920 6109 2811
+↑ b2_kill1_4z_s2b_diff_exact ∘ eq ⊗ ∘ sub ⊗ 7130 5148 1982
+↑ b2_kill1_4z_chi2_gt700 ∘ ge ⊗ ∘ sub ⊗ 72107 70000 2107
+↑ b2_kill1_4z_vub_3s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 600 2811 0
+↑ b2_kill1_4z_s2b_3s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 330 1982 0
+↑ d2_u ∘ re q_yu
+↑ d3_u ∘ qx q_yu
+↑ a12_u ∘ qy q_yu
+↑ c13_r ∘ qz q_yu
+↑ c13_i ∘ qx q_ckm
+↑ b2_kill2_det_yu_real_exact ∘ eq ⊗ ∘ add ⊗ ∘ neg ∘ mul ⊗ a12_u ∘ mul ⊗ a12_u d3_u ∘ sub ⊗ ∘ neg ∘ mul ⊗ c13_r ∘ mul ⊗ c13_r d2_u ∘ mul ⊗ c13_i ∘ mul ⊗ c13_i d2_u ∘ sub ⊗ ∘ neg ∘ mul ⊗ ∘ pow ⊗ a12_u 2 d3_u ∘ mul ⊗ ∘ add ⊗ ∘ pow ⊗ c13_r 2 ∘ pow ⊗ c13_i 2 d2_u
+↑ b2_kill2_det_yu_imag_zero ∘ eq ⊗ ∘ mul ⊗ ∘ sub ⊗ ∘ mul ⊗ c13_r c13_i ∘ mul ⊗ c13_i c13_r d2_u 0
+↑ b2_kill2_a12_budget_sum ∘ eq ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ pow ⊗ 7204 2 48160000 100000000 57616
+↑ b2_kill2_3zu_vub_diff_exact ∘ eq ⊗ ∘ sub ⊗ 8920 7955 965
+↑ b2_kill2_3zu_s2b_diff_exact ∘ eq ⊗ ∘ sub ⊗ 7130 6592 538
+↑ b2_kill2_3zu_chi2_gt75 ∘ ge ⊗ ∘ sub ⊗ 7504 7500 4
+↑ b2_kill2_3zu_vub_3s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 600 965 0
+↑ b2_kill2_3zu_s2b_3s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 330 538 0
+↑ s2_alg ∘ qy q_ckm
+↑ b2_zdih_norm_exact ∘ eq ⊗ ∘ add ⊗ ∘ pow ⊗ ∘ div ⊗ 1 3 2 ∘ mul ⊗ 8 ∘ pow ⊗ ∘ div ⊗ 1 3 2 1
+↑ b2_zdih_denom9_exact ∘ eq ⊗ ∘ add ⊗ ∘ pow ⊗ 1 2 ∘ mul ⊗ 8 ∘ pow ⊗ 1 2 9
+↑ b2_zdih_interf_poly_exact ∘ eq ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ pow ⊗ ∘ div ⊗ 1 3 2 ∘ pow ⊗ ∘ add ⊗ 1 ∘ mul ⊗ ∘ div ⊗ 2 3 s2_alg 2 ∘ add ⊗ 2 ∘ mul ⊗ ∘ div ⊗ 4 3 s2_alg ∘ mul ⊗ ∘ div ⊗ 4 9 ∘ sub ⊗ ∘ pow ⊗ s2_alg 2 2
+↑ b2_zdih_minpoly_288_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ mul ⊗ 9 ∘ sub ⊗ ∘ add ⊗ 2 ∘ mul ⊗ ∘ div ⊗ 4 3 s2_alg 2 2 288 ∘ mul ⊗ 144 ∘ sub ⊗ ∘ pow ⊗ s2_alg 2 2
+↑ b2_zdih_x_bracket_lo_pass ∘ ge ⊗ ∘ sub ⊗ 28800000000 ∘ pow ⊗ ∘ mul ⊗ 9 ∘ sub ⊗ 38856 20000 2 552384
+↑ b2_zdih_x_bracket_hi_pass ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ mul ⊗ 9 ∘ sub ⊗ 38857 20000 2 28800000000 2502369
+↑ b2_zdih_sqrt_lo_pass ∘ ge ⊗ ∘ sub ⊗ 388560000 ∘ pow ⊗ 19711 2 36479
+↑ b2_zdih_sqrt_hi_pass ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ 19712 2 388560000 2944
+↑ a_d_r ∘ re q_yd
+↑ d2_d ∘ qx q_yd
+↑ d3_d ∘ qy q_yd
+↑ b2_3zyd_im_tr_yuyd_zero ∘ eq ⊗ ∘ add ⊗ ∘ neg ∘ mul ⊗ a12_u a_d_r ∘ mul ⊗ a12_u a_d_r 0
+↑ b2_3zyd_re_tr_yuyd_exact ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ 0 0 ∘ mul ⊗ d2_u d2_d ∘ mul ⊗ d3_u d3_d ∘ add ⊗ ∘ mul ⊗ d2_u d2_d ∘ mul ⊗ d3_u d3_d
+↑ b2_3zyd_mass_shift_lt0p4pct ∘ ge ⊗ ∘ sub ⊗ 40 37 3
+↑ b2_3zyd_ad_ratio_sub0p6pct ∘ ge ⊗ ∘ sub ⊗ 60 ∘ sub ⊗ 10050 10000 10
+↑ b2_ckm_vcb_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 79 ∘ sub ⊗ 4183 4155 51
+↑ b2_ckm_vub_ew_sub0p1s_pass ∘ ge ⊗ ∘ sub ⊗ 20 ∘ sub ⊗ 8920 8900 0
+↑ b2_ckm_vub_uv_sub0p1s_pass ∘ ge ⊗ ∘ sub ⊗ 20 ∘ sub ⊗ 8920 8904 4
+↑ b2_ckm_vtd_ew_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 220 ∘ sub ⊗ 20934 20740 26
+↑ b2_ckm_vtd_uv_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 220 ∘ sub ⊗ 20912 20740 48
+↑ b2_ckm_s2b_ew_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 110 ∘ sub ⊗ 7194 7130 46
+↑ b2_ckm_s2b_uv_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 110 ∘ sub ⊗ 7205 7130 35
+↑ b2_ckm_j_flag_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 90 ∘ sub ⊗ 3120 3078 48
+↑ b2_ckm_j_pdg_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 90 ∘ sub ⊗ 3142 3120 68
+↑ b2_ckm_j_smdr_exact ∘ eq ⊗ ∘ sub ⊗ 3120 3120 0
+↑ b2_ckm_vus_flag_sub2s_pass ∘ ge ⊗ ∘ sub ⊗ 360 ∘ sub ⊗ 22500 22216 76
+↑ b2_ckm_vus_pdg_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 180 ∘ sub ⊗ 22500 22381 61
+↑ b2_ckm_alpha_glob_sub2s ∘ ge ⊗ ∘ sub ⊗ 270 ∘ sub ⊗ 9157 8924 37
+↑ b2_ckm_alpha_dir_sub1s ∘ ge ⊗ ∘ sub ⊗ 440 ∘ sub ⊗ 8924 8520 36
+↑ b2_ckm_gamma_glob_sub2s ∘ ge ⊗ ∘ sub ⊗ 240 ∘ sub ⊗ 6776 6570 34
+↑ b2_ckm_gamma_lhcb_sub1s ∘ ge ⊗ ∘ sub ⊗ 300 ∘ sub ⊗ 6776 6540 64
+↑ b2_ckm_chi2_lt12_pass ∘ ge ⊗ ∘ sub ⊗ 1200 991 209
+↑ b2_ckm_chi2_dof_lt1p25_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 125 8 991 9
+↑ b2_2t_order_24_exact ∘ eq ⊗ ∘ mul ⊗ 2 12 24
+↑ b2_a4_order_12_exact ∘ eq ⊗ ∘ mul ⊗ 3 4 12
+↑ b2_z3_omega_sum_real_exact ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ 1 ∘ neg ∘ div ⊗ 1 2 ∘ neg ∘ div ⊗ 1 2 0
+↑ b2_z3_omega_norm_exact ∘ eq ⊗ ∘ add ⊗ ∘ pow ⊗ ∘ neg ∘ div ⊗ 1 2 2 ∘ mul ⊗ 3 ∘ pow ⊗ ∘ div ⊗ 1 2 2 1
+↑ Block2_ComptonKoide_And_2T_CKM_HQ ▸ ⊗ hq_spine ⊗ toe_env ⊗ q_ckm ⊗ q_yu ⊗ q_yd ⊗ pi_s ⊗ b2_gray_c2light_exact ⊗ b2_gray_c2light_lo_pass ⊗ b2_gray_c2light_hi_pass ⊗ b2_alpha_run_e_mu_drop ⊗ b2_alpha_run_mu_tau_drop ⊗ b2_koide_2loop_ppm_exact ⊗ b2_koide_1loop_ppm_exact ⊗ b2_koide_pole_ppm_exact ⊗ b2_mtau_pred_diff_exact ⊗ b2_mtau_sub1s_pass ⊗ b2_mtau_0p69s_upper_pass ⊗ b2_koide_mz_ppm_exact ⊗ b2_koide_300x_collapse_pass ⊗ b2_koide_mz_3s_falsified ⊗ b2_koide_mz_ppm_falsified ⊗ b2_vcb_1_24_ew_diff_exact ⊗ b2_vcb_1_24_ew_sub0p21s ⊗ b2_vcb_uv_rtop_diff_exact ⊗ b2_vcb_1_24_at_uv_falsified ⊗ b2_kill1_4z_vub_diff_exact ⊗ b2_kill1_4z_s2b_diff_exact ⊗ b2_kill1_4z_chi2_gt700 ⊗ b2_kill1_4z_vub_3s_falsified ⊗ b2_kill1_4z_s2b_3s_falsified ⊗ d2_u ⊗ d3_u ⊗ a12_u ⊗ c13_r ⊗ c13_i ⊗ b2_kill2_det_yu_real_exact ⊗ b2_kill2_det_yu_imag_zero ⊗ b2_kill2_a12_budget_sum ⊗ b2_kill2_3zu_vub_diff_exact ⊗ b2_kill2_3zu_s2b_diff_exact ⊗ b2_kill2_3zu_chi2_gt75 ⊗ b2_kill2_3zu_vub_3s_falsified ⊗ b2_kill2_3zu_s2b_3s_falsified ⊗ s2_alg ⊗ b2_zdih_norm_exact ⊗ b2_zdih_denom9_exact ⊗ b2_zdih_interf_poly_exact ⊗ b2_zdih_minpoly_288_exact ⊗ b2_zdih_x_bracket_lo_pass ⊗ b2_zdih_x_bracket_hi_pass ⊗ b2_zdih_sqrt_lo_pass ⊗ b2_zdih_sqrt_hi_pass ⊗ a_d_r ⊗ d2_d ⊗ d3_d ⊗ b2_3zyd_im_tr_yuyd_zero ⊗ b2_3zyd_re_tr_yuyd_exact ⊗ b2_3zyd_mass_shift_lt0p4pct ⊗ b2_3zyd_ad_ratio_sub0p6pct ⊗ b2_ckm_vcb_sub1s_pass ⊗ b2_ckm_vub_ew_sub0p1s_pass ⊗ b2_ckm_vub_uv_sub0p1s_pass ⊗ b2_ckm_vtd_ew_sub1s_pass ⊗ b2_ckm_vtd_uv_sub1s_pass ⊗ b2_ckm_s2b_ew_sub1s_pass ⊗ b2_ckm_s2b_uv_sub1s_pass ⊗ b2_ckm_j_flag_sub1s_pass ⊗ b2_ckm_j_pdg_sub1s_pass ⊗ b2_ckm_j_smdr_exact ⊗ b2_ckm_vus_flag_sub2s_pass ⊗ b2_ckm_vus_pdg_sub1s_pass ⊗ b2_ckm_alpha_glob_sub2s ⊗ b2_ckm_alpha_dir_sub1s ⊗ b2_ckm_gamma_glob_sub2s ⊗ b2_ckm_gamma_lhcb_sub1s ⊗ b2_ckm_chi2_lt12_pass ⊗ b2_ckm_chi2_dof_lt1p25_pass ⊗ b2_2t_order_24_exact ⊗ b2_a4_order_12_exact ⊗ b2_z3_omega_sum_real_exact b2_z3_omega_norm_exact
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_unit_const ∘ unit_scale_derived_constant Nears_Hypothesis_ToE
+↑ ref_gray_c2 ∘ b2_gray_c2light_exact Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_mtau_1s ∘ b2_mtau_sub1s_pass Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_koide_300x ∘ b2_koide_300x_collapse_pass Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_vcb_ew ∘ b2_vcb_1_24_ew_sub0p21s Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_det_yu_re ∘ b2_kill2_det_yu_real_exact Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_det_yu_im ∘ b2_kill2_det_yu_imag_zero Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_zdih_norm ∘ b2_zdih_norm_exact Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_zdih_interf ∘ b2_zdih_interf_poly_exact Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_zdih_288 ∘ b2_zdih_minpoly_288_exact Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_im_tr_zero ∘ b2_3zyd_im_tr_yuyd_zero Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_ckm_vub_ew ∘ b2_ckm_vub_ew_sub0p1s_pass Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_ckm_vtd_ew ∘ b2_ckm_vtd_ew_sub1s_pass Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_ckm_s2b_ew ∘ b2_ckm_s2b_ew_sub1s_pass Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_ckm_chi2 ∘ b2_ckm_chi2_lt12_pass Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_2t_order24 ∘ b2_2t_order_24_exact Block2_ComptonKoide_And_2T_CKM_HQ
+↑ ref_z3_omega ∘ b2_z3_omega_norm_exact Block2_ComptonKoide_And_2T_CKM_HQ
+↑ b2_n3 ⊗ Nat ∘ succ two_nat_toe
+↑ b2_n6 ⊗ Nat ∘ add ⊗ b2_n3 b2_n3
+↑ b2_n7 ⊗ Nat ∘ succ b2_n6
+↑ b2_n9 ⊗ Nat ∘ succ eight_nat
+↑ b2_n10 ⊗ Nat ∘ succ b2_n9
+↑ b2_n11 ⊗ Nat ∘ succ b2_n10
+↑ b2_n12 ⊗ Nat ∘ mul ⊗ b2_n3 four_nat_toe
+↑ b2_n18 ⊗ Nat ∘ add ⊗ b2_n12 b2_n6
+↑ b2_n19 ⊗ Nat ∘ succ b2_n18
+↑ b2_n24 ⊗ Nat ∘ mul ⊗ two_nat_toe b2_n12
+↑ b2_n30 ⊗ Nat ∘ mul ⊗ b2_n3 b2_n10
+↑ b2_n48 ⊗ Nat ∘ add ⊗ b2_n24 b2_n24
+↑ b2_n61 ⊗ Nat ∘ succ ∘ add ⊗ b2_n30 b2_n30
+↑ b2_n228 ⊗ Nat ∘ mul ⊗ b2_n12 b2_n19
+↑ Spec2T_Order24 ⊗ ∘ Nat ⊤ ∘ x ∘ Eq ⊗ Nat ⊗ x b2_n24
+↑ SpecA4_Order12 ⊗ ∘ Nat ⊤ ∘ x ∘ Eq ⊗ Nat ⊗ x b2_n12
+↑ SpecDih_Denom9 ⊗ ∘ Nat ⊤ ∘ x ∘ Eq ⊗ Nat ⊗ x b2_n9
+↑ b2_derived_const_2t_24_x_1 ∘ x ∘ hx hx
+↑ b2_derived_const_2t_24 ⊗ ∘ DerivedConstant ⊗ Nat Spec2T_Order24 ⊗ b2_n24 ⊗ refl ⊗ b2_derived_const_2t_24_x_1 ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ ∘ add ⊗ b2_n11 b2_n12 h0
+↑ b2_derived_const_a4_12 ⊗ ∘ DerivedConstant ⊗ Nat SpecA4_Order12 ⊗ b2_n12 ⊗ refl ⊗ b2_derived_const_2t_24_x_1 ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ b2_n11 h0
+↑ b2_derived_const_dih_9 ⊗ ∘ DerivedConstant ⊗ Nat SpecDih_Denom9 ⊗ b2_n9 ⊗ refl ⊗ b2_derived_const_2t_24_x_1 ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ eight_nat h0
+↑ band_3s_unit ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num zero ⊗ ⊗ hi_num b2_n3 ⊗ ⊗ den_pos one_nat ⊗ ⊗ lo_le_hi ⊗ b2_n3 refl ⊗ ⊗ den_gt_zero ⊗ zero refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ band_3s_tenth ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num zero ⊗ ⊗ hi_num b2_n30 ⊗ ⊗ den_pos b2_n10 ⊗ ⊗ lo_le_hi ⊗ b2_n30 refl ⊗ ⊗ den_gt_zero ⊗ b2_n9 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ b2_n23 ⊗ Nat ∘ add ⊗ b2_n11 b2_n12
+↑ pass_self_scale_compton_koide ⊗ ∘ CertifiedPass ⊗ band_3s_tenth b2_n7 ⊗ ⊗ b2_n7 refl ⊗ b2_n23 refl
+↑ b2_n224 ⊗ Nat ∘ add ⊗ ∘ mul ⊗ b2_n12 b2_n18 eight_nat
+↑ chu_falsified_common_scale_msbar_koide ⊗ ∘ ChuFalsified ⊗ band_3s_unit b2_n228 ∘ inr ⊗ b2_n224 refl
+↑ b2_n14 ⊗ Nat ∘ add ⊗ eight_nat b2_n6
+↑ chu_falsified_four_zero_hermitian_ckm ⊗ ∘ ChuFalsified ⊗ band_3s_unit b2_n18 ∘ inr ⊗ b2_n14 refl
+↑ b2_n17 ⊗ Nat ∘ add ⊗ b2_n10 b2_n7
+↑ chu_falsified_three_zero_yu_13_ckm ⊗ ∘ ChuFalsified ⊗ band_3s_tenth b2_n48 ∘ inr ⊗ b2_n17 refl
+↑ chu_falsified_uv_vcb_one_24th ⊗ ∘ ChuFalsified ⊗ band_3s_tenth b2_n61 ∘ inr ⊗ b2_n30 refl
+↑ Block2_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ grayC2LightEq ∘ cad_prop str_Block2_ComptonKoide_And_5c9534d6 ⊗ ⊗ mtauSub1sPass ∘ cad_prop str_Block2_ComptonKoide_And_875a3818 ⊗ ⊗ koide300xPass ∘ cad_prop str_Block2_ComptonKoide_And_20e6435e ⊗ ⊗ vcbEwSub0p21s ∘ cad_prop str_Block2_ComptonKoide_And_9dd399c3 ⊗ ⊗ detYuRealExact ∘ cad_prop str_Block2_ComptonKoide_And_c05fb0c2 ⊗ ⊗ detYuImagZero ∘ cad_prop str_Block2_ComptonKoide_And_59681ef1 ⊗ ⊗ zdihNormExact ∘ cad_prop str_Block2_ComptonKoide_And_cad501ee ⊗ ⊗ zdihInterfExact ∘ cad_prop str_Block2_ComptonKoide_And_1698ab04 ⊗ ⊗ zdihMinpoly288 ∘ cad_prop str_Block2_ComptonKoide_And_60aa97c9 ⊗ ⊗ imTrYuYdZero ∘ cad_prop str_Block2_ComptonKoide_And_e2cc8e5e ⊗ ⊗ ckmVubEwPass ∘ cad_prop str_Block2_ComptonKoide_And_6e293b58 ⊗ ⊗ ckmVtdEwPass ∘ cad_prop str_Block2_ComptonKoide_And_1a8afd4e ⊗ ⊗ ckmS2bEwPass ∘ cad_prop str_Block2_ComptonKoide_And_730bed3e ⊗ ⊗ ckmChi2Pass ∘ cad_prop str_Block2_ComptonKoide_And_bdf47d8d ⊗ ⊗ order2t24Exact ∘ cad_prop str_Block2_ComptonKoide_And_b6329e8a ⊗ z3OmegaNorm ∘ cad_prop str_Block2_ComptonKoide_And_ab847d08
+↑ Block2_Law5_And_ChuAudit ⊗ ∘ U 1 ⊗ ⊗ stage_certs Block2_Stage10_Certificates ⊗ ⊗ const_2t_24 ∘ DerivedConstant ⊗ Nat Spec2T_Order24 ⊗ ⊗ const_a4_12 ∘ DerivedConstant ⊗ Nat SpecA4_Order12 ⊗ ⊗ const_dih_9 ∘ DerivedConstant ⊗ Nat SpecDih_Denom9 ⊗ ⊗ pass_koide ∘ CertifiedPass ⊗ band_3s_tenth b2_n7 ⊗ ⊗ kill_msbar_mz ∘ ChuFalsified ⊗ band_3s_unit b2_n228 ⊗ ⊗ kill_4z_ckm ∘ ChuFalsified ⊗ band_3s_unit b2_n18 ⊗ ⊗ kill_3zu_ckm ∘ ChuFalsified ⊗ band_3s_tenth b2_n48 ⊗ kill_uv_vcb24 ∘ ChuFalsified ⊗ band_3s_tenth b2_n61
+↑ OpenObligation_Block2_FlavorMicroOrigin ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ b2_n11 stage_id ⊗ ⊗ Flavon3ZYdCarrier ⊤ ⊗ ⊗ derived_dih_num ∘ Flavon3ZYdCarrier Nat ⊗ ⊗ dih_num_pos ∘ ⊗ f Flavon3ZYdCarrier ∘ LT ⊗ zero ∘ derived_dih_num f ⊗ ⊗ zdih_anchor ∘ cad_prop str_Block2_ComptonKoide_And_cad501ee ⊗ ⊗ im_tr_zero_anchor ∘ cad_prop str_Block2_ComptonKoide_And_e2cc8e5e ⊗ ⊗ StrippedNo3ZYdAlign ⊤ ⊗ ⊗ falsify_no_3zyd ⊥ StrippedNo3ZYdAlign ⊗ ⊗ KoidePhaseCarrier ⊤ ⊗ ⊗ derived_phase_den9 ∘ KoidePhaseCarrier Nat ⊗ ⊗ phase_den_pos ∘ ⊗ k KoidePhaseCarrier ∘ LT ⊗ zero ∘ derived_phase_den9 k ⊗ ⊗ mtau_1s_anchor ∘ cad_prop str_Block2_ComptonKoide_And_875a3818 ⊗ ⊗ StrippedNoKoidePhase ⊤ ⊗ ⊗ falsify_no_koideph ⊥ StrippedNoKoidePhase ⊗ ⊗ Csd3FlavonCarrier ⊤ ⊗ ⊗ derived_r_inv10 ∘ Csd3FlavonCarrier Nat ⊗ ⊗ r_inv_pos ∘ ⊗ c Csd3FlavonCarrier ∘ LT ⊗ zero ∘ derived_r_inv10 c ⊗ ⊗ z3_omega_anchor ∘ cad_prop str_Block2_ComptonKoide_And_ab847d08 ⊗ ⊗ StrippedNoCsd3Align ⊤ ⊗ falsify_no_csd3 ⊥ StrippedNoCsd3Align
+↑ OpenObligation_YM_And_Block2_FlavorMicro ⊗ ∘ U 2 ⊗ ⊗ ym_compton_carrier ⊤ ⊗ ⊗ ym_compton_witness ym_compton_carrier ⊗ block2_flavor_micro OpenObligation_Block2_FlavorMicroOrigin
+↑ Closed_Block2_Koide_CKM_Flavor ⊗ ∘ U 2 ⊗ ⊗ law5_and_audit Block2_Law5_And_ChuAudit ⊗ ⊗ stage_irref ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ⊗ ym_compton_carrier ⊤ ⊗ ⊗ ym_compton_witness ym_compton_carrier ⊗ block2_flavor_micro OpenObligation_Block2_FlavorMicroOrigin
+↑ block2_compton_koide_and_2t_ckm_theorem ⊗ ⊗ Block2_Law5_And_ChuAudit ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Block2_Law5_And_ChuAudit ⊗ ⊗ stage_certs ∘ Block2_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ grayC2LightEq ∘ cad_wit str_Block2_ComptonKoide_And_5c9534d6 ⊗ ⊗ mtauSub1sPass ∘ cad_wit str_Block2_ComptonKoide_And_875a3818 ⊗ ⊗ koide300xPass ∘ cad_wit str_Block2_ComptonKoide_And_20e6435e ⊗ ⊗ vcbEwSub0p21s ∘ cad_wit str_Block2_ComptonKoide_And_9dd399c3 ⊗ ⊗ detYuRealExact ∘ cad_wit str_Block2_ComptonKoide_And_c05fb0c2 ⊗ ⊗ detYuImagZero ∘ cad_wit str_Block2_ComptonKoide_And_59681ef1 ⊗ ⊗ zdihNormExact ∘ cad_wit str_Block2_ComptonKoide_And_cad501ee ⊗ ⊗ zdihInterfExact ∘ cad_wit str_Block2_ComptonKoide_And_1698ab04 ⊗ ⊗ zdihMinpoly288 ∘ cad_wit str_Block2_ComptonKoide_And_60aa97c9 ⊗ ⊗ imTrYuYdZero ∘ cad_wit str_Block2_ComptonKoide_And_e2cc8e5e ⊗ ⊗ ckmVubEwPass ∘ cad_wit str_Block2_ComptonKoide_And_6e293b58 ⊗ ⊗ ckmVtdEwPass ∘ cad_wit str_Block2_ComptonKoide_And_1a8afd4e ⊗ ⊗ ckmS2bEwPass ∘ cad_wit str_Block2_ComptonKoide_And_730bed3e ⊗ ⊗ ckmChi2Pass ∘ cad_wit str_Block2_ComptonKoide_And_bdf47d8d ⊗ ⊗ order2t24Exact ∘ cad_wit str_Block2_ComptonKoide_And_b6329e8a ⊗ z3OmegaNorm ∘ cad_wit str_Block2_ComptonKoide_And_ab847d08 ⊗ ⊗ const_2t_24 b2_derived_const_2t_24 ⊗ ⊗ const_a4_12 b2_derived_const_a4_12 ⊗ ⊗ const_dih_9 b2_derived_const_dih_9 ⊗ ⊗ pass_koide pass_self_scale_compton_koide ⊗ ⊗ kill_msbar_mz chu_falsified_common_scale_msbar_koide ⊗ ⊗ kill_4z_ckm chu_falsified_four_zero_hermitian_ckm ⊗ ⊗ kill_3zu_ckm chu_falsified_three_zero_yu_13_ckm ⊗ kill_uv_vcb24 chu_falsified_uv_vcb_one_24th strict_stage_irreflexive
+↑ block2_flavor_reduces_to_ym_and_2t_micro ⊗ ∘ OpenObligation_YM_And_Block2_FlavorMicro Closed_Block2_Koide_CKM_Flavor ∘ dyn ∘ Closed_Block2_Koide_CKM_Flavor ⊗ ⊗ law5_and_audit ∘ fst block2_compton_koide_and_2t_ckm_theorem ⊗ ⊗ stage_irref ∘ snd block2_compton_koide_and_2t_ckm_theorem ⊗ ⊗ ym_compton_carrier ∘ ym_compton_carrier dyn ⊗ ⊗ ym_compton_witness ∘ ym_compton_witness dyn ⊗ block2_flavor_micro ∘ block2_flavor_micro dyn
+↑ forged_block2_flavor_micro_blocked ⊥ ⊗ OpenObligation_Block2_FlavorMicroOrigin ⊤
+↑ forged_block2_ym_flavor_blocked ⊥ ⊗ OpenObligation_YM_And_Block2_FlavorMicro ⊤
+↑ block2_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ block2_lob_stage12_blocked ⊥ ∘ block2_compton_koide_and_2t_ckm_theorem Block2_ComptonKoide_And_2T_CKM_From_FTN
+↑ Block2_ComptonKoide_And_2T_CKM_From_FTN ▸ ⊗ ref_hq_compass ⊗ ref_4pillar ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_unit_const ⊗ ref_gray_c2 ⊗ ref_mtau_1s ⊗ ref_koide_300x ⊗ ref_vcb_ew ⊗ ref_det_yu_re ⊗ ref_det_yu_im ⊗ ref_zdih_norm ⊗ ref_zdih_interf ⊗ ref_zdih_288 ⊗ ref_im_tr_zero ⊗ ref_ckm_vub_ew ⊗ ref_ckm_vtd_ew ⊗ ref_ckm_s2b_ew ⊗ ref_ckm_chi2 ⊗ ref_2t_order24 ⊗ ref_z3_omega ⊗ b2_n3 ⊗ b2_n6 ⊗ b2_n7 ⊗ b2_n9 ⊗ b2_n10 ⊗ b2_n11 ⊗ b2_n12 ⊗ b2_n18 ⊗ b2_n19 ⊗ b2_n24 ⊗ b2_n30 ⊗ b2_n48 ⊗ b2_n61 ⊗ b2_n228 ⊗ Spec2T_Order24 ⊗ SpecA4_Order12 ⊗ SpecDih_Denom9 ⊗ b2_derived_const_2t_24_x_1 ⊗ b2_derived_const_2t_24 ⊗ b2_derived_const_a4_12 ⊗ b2_derived_const_dih_9 ⊗ band_3s_unit ⊗ band_3s_tenth ⊗ b2_n23 ⊗ pass_self_scale_compton_koide ⊗ b2_n224 ⊗ chu_falsified_common_scale_msbar_koide ⊗ b2_n14 ⊗ chu_falsified_four_zero_hermitian_ckm ⊗ b2_n17 ⊗ chu_falsified_three_zero_yu_13_ckm ⊗ chu_falsified_uv_vcb_one_24th ⊗ Block2_Stage10_Certificates ⊗ Block2_Law5_And_ChuAudit ⊗ OpenObligation_Block2_FlavorMicroOrigin ⊗ OpenObligation_YM_And_Block2_FlavorMicro ⊗ Closed_Block2_Koide_CKM_Flavor ⊗ block2_compton_koide_and_2t_ckm_theorem ⊗ block2_flavor_reduces_to_ym_and_2t_micro ⊗ forged_block2_flavor_micro_blocked ⊗ forged_block2_ym_flavor_blocked ⊗ block2_girard_blocked block2_lob_stage12_blocked

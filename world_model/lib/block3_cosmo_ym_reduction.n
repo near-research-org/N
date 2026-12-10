@@ -73,253 +73,168 @@
 # uninhabited `OpenObligation_CosmoMicroBoundary` & `OpenObligation_YM_And_CosmoMicroBoundary`,
 # constructs `ym_mass_gap_folds_cosmology`, and enforces `probe_paradox` + Lob guards.
 
-
-use "world_model/lib/physical_claims.n"
-
-space Block3_Cosmo_YM_Reduction_HQ(stage 10) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect hq_s4 from FTN_V2_HQ_Spine.ftn2_s4_refolds
-  reflect hq_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  var q_lam : HQ
-  var q_mass : HQ
-  var q_ym : HQ
-  var q_red : HQ
-  var q_inf : HQ
-  var q_thaw : HQ
-  claim cym_prefactor_sq_exact : (16 * 144) == (48 * 48)
-  claim cym_prefactor_fourth_exact : (((((4 * 4) * 4) * 4) * 144) * 144) == (((48 * 48) * 48) * 48)
-  claim cym_prefactor_val_exact : (((48 * 48) * 48) * 48) == 5308416
-  om_l := re(q_lam)
-  r_dm := qx(q_lam)
-  al_cub := qy(q_lam)
-  m_pl := re(q_mass)
-  m_p := qx(q_mass)
-  m_e := qy(q_mass)
-  h_zero := qz(q_mass)
-  claim cym_lambda_quartic_factor : ((((5308416 * ((1 - r_dm))^2) * m_pl^2) * ((3 * om_l) * h_zero^2)) - (((3 * om_l) * al_cub^4) * m_e^4)) == (((3 * om_l) * ((((2304 * (1 - r_dm)) * m_pl) * h_zero) - (al_cub^2 * m_e^2))) * ((((2304 * (1 - r_dm)) * m_pl) * h_zero) + (al_cub^2 * m_e^2)))
-  mp_four := re(q_ym)
-  me_four := qx(q_ym)
-  mpl_four := qy(q_ym)
-  al_twelve := qz(q_ym)
-  one_mr_sq := re(q_red)
-  om_l_r := qx(q_red)
-  lam_r := qy(q_red)
-  claim cym_lambda_mp_cancellation : (((((5308416 * one_mr_sq) * lam_r) * mpl_four) - (((3 * om_l_r) * al_twelve) * me_four)) * mp_four) == (((((5308416 * one_mr_sq) * lam_r) * mpl_four) * mp_four) - ((((3 * om_l_r) * al_twelve) * me_four) * mp_four))
-  claim cym_hzero_planck_pass_sos : (500 - (67695 - 67400)) >= 205
-  claim cym_lambda_planck_pass_sos : (520 - (28735 - 28485)) >= 270
-  claim cym_naive_lambda_gt_two_s_sos : ((28485 - 27078) - (2 * 520)) >= 367
-  probe_saddle cym_naive_lambda_pass_two_s_falsified : (27078 - (28485 - (2 * 520))) >= 0
-  probe_saddle cym_naive_lambda_pass_twopsev_falsified : (27078 - (28485 - (27 * 52))) >= 0
-  claim cym_dm_mass_ym_ratio_exact : (3 * (16 * m_p)) == (16 * (3 * m_p))
-  claim cym_dm_mass_num_consistent_sos : (1 - ((3 * 50041) - (16 * 9383))) >= 0
-  claim cym_sm_sphaleron_num_exact : ((8 * 3) + (4 * 1)) == 28
-  claim cym_sm_sphaleron_den_exact : ((22 * 3) + (13 * 1)) == 79
-  claim cym_lr_sphaleron_num_exact : ((8 * 3) + (4 * 2)) == 32
-  claim cym_lr_sphaleron_den_exact : ((22 * 3) + (13 * 2)) == 92
-  claim cym_lr_sphaleron_reduced_exact : (32 * 23) == (8 * 92)
-  claim cym_lz_heavy_s_m_one_safe_sos : (7930 - 4500) >= 3400
-  claim cym_lz_heavy_s_m_two_safe_sos : (8291 - 4500) >= 3790
-  claim cym_lz_heavy_s_muc_safe_sos : (10799 - 4500) >= 6290
-  claim cym_lz_oneloop_portal_safe_sos : (4754 - 4500) >= 250
-  claim cym_lz_direct_portal_exceeds : (((21 * 21) * 289) - ((108 * 108) * 10)) >= 10000
-  probe_saddle cym_lz_direct_portal_safe_falsified : (((108 * 108) * 10) - ((21 * 21) * 289)) >= 0
-  claim cym_as_planck_pass_sos : (300 - (21268 - 21000)) >= 32
-  pi_sq := re(q_inf)
-  xi_sq := qx(q_inf)
-  al_four := qy(q_inf)
-  lam_eff := qz(q_inf)
-  claim cym_higgs_inf_as_consistency : ((((72 * pi_sq) * xi_sq) * (3 * al_four)) - ((4 * lam_eff) * (60 * 60))) == (4 * ((((54 * pi_sq) * xi_sq) * al_four) - (3600 * lam_eff)))
-  claim cym_crit_higgs_lameff_win_sos : (60000 - 8403) >= 51000
-  claim cym_crit_higgs_ns_spa_pass_sos : (15 - (9680 - 9667)) >= 2
-  claim cym_crit_higgs_r_bk_pass_sos : (36000 - 3333) >= 32000
-  claim cym_ytwo_gamma_chu_clue_sos : (97 - (1944 - 1865)) >= 18
-  ep_v := re(q_thaw)
-  x_v := qx(q_thaw)
-  a_rt := qy(q_thaw)
-  w_a_lin := (-3 * ep_v)
-  claim cym_thawing_acube_taylor_exact : ((-1 + (ep_v * ((1 - x_v))^3)) - ((-1 + ep_v) + (w_a_lin * x_v))) == ((ep_v * x_v^2) * (3 - x_v))
-  claim cym_thawing_acube_rem_pos_sos : ((ep_v^2 * x_v^2) * (2 + a_rt^2)) >= 0
-  claim cym_desi_pantheon_pass_sos : (143 - ((-3 * 162) - -620)) >= 9
-  claim cym_desi_desy_pass_sos : (149 - ((-3 * 248) - -860)) >= 33
-  claim cym_desi_union_pass_sos : (201 - ((-3 * 333) - -1090)) >= 110
-  claim cym_sparc_rar_sys_pass_sos : (2400 - (12000 - 10468)) >= 868
-  claim cym_sparc_rar_stat_gt_seven_s : ((12000 - 10468) - (7 * 200)) >= 132
-  probe_saddle cym_sparc_rar_stat_only_seven_s_falsified : (10468 - (12000 - (7 * 200))) >= 0
-}
-
-theory Block3_Cosmo_YM_Reduction_From_FTN(stage 12) {
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_six_prim from FTN_V2_NTheory_Core.𝒩_generators_irreducible
-  reflect ref_four_pillars from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_contract from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_free_param from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_obs_guard from Nears_Hypothesis_ToE.observation_band_not_derived_constant
-  reflect ref_pref_fourth from Block3_Cosmo_YM_Reduction_HQ.cym_prefactor_fourth_exact
-  reflect ref_pref_val from Block3_Cosmo_YM_Reduction_HQ.cym_prefactor_val_exact
-  reflect ref_lam_quartic from Block3_Cosmo_YM_Reduction_HQ.cym_lambda_quartic_factor
-  reflect ref_lam_mp_cancel from Block3_Cosmo_YM_Reduction_HQ.cym_lambda_mp_cancellation
-  reflect ref_hzero_pass from Block3_Cosmo_YM_Reduction_HQ.cym_hzero_planck_pass_sos
-  reflect ref_lam_pass from Block3_Cosmo_YM_Reduction_HQ.cym_lambda_planck_pass_sos
-  reflect ref_naive_kill from Block3_Cosmo_YM_Reduction_HQ.cym_naive_lambda_gt_two_s_sos
-  reflect ref_dm_ym_ratio from Block3_Cosmo_YM_Reduction_HQ.cym_dm_mass_ym_ratio_exact
-  reflect ref_sm_sph_num from Block3_Cosmo_YM_Reduction_HQ.cym_sm_sphaleron_num_exact
-  reflect ref_sm_sph_den from Block3_Cosmo_YM_Reduction_HQ.cym_sm_sphaleron_den_exact
-  reflect ref_lr_sph_red from Block3_Cosmo_YM_Reduction_HQ.cym_lr_sphaleron_reduced_exact
-  reflect ref_lz_s_mone from Block3_Cosmo_YM_Reduction_HQ.cym_lz_heavy_s_m_one_safe_sos
-  reflect ref_lz_s_muc from Block3_Cosmo_YM_Reduction_HQ.cym_lz_heavy_s_muc_safe_sos
-  reflect ref_lz_oneloop from Block3_Cosmo_YM_Reduction_HQ.cym_lz_oneloop_portal_safe_sos
-  reflect ref_lz_dir_kill from Block3_Cosmo_YM_Reduction_HQ.cym_lz_direct_portal_exceeds
-  reflect ref_as_pass from Block3_Cosmo_YM_Reduction_HQ.cym_as_planck_pass_sos
-  reflect ref_inf_cons from Block3_Cosmo_YM_Reduction_HQ.cym_higgs_inf_as_consistency
-  reflect ref_inf_lameff from Block3_Cosmo_YM_Reduction_HQ.cym_crit_higgs_lameff_win_sos
-  reflect ref_inf_ns from Block3_Cosmo_YM_Reduction_HQ.cym_crit_higgs_ns_spa_pass_sos
-  reflect ref_inf_r from Block3_Cosmo_YM_Reduction_HQ.cym_crit_higgs_r_bk_pass_sos
-  reflect ref_ytwo_clue from Block3_Cosmo_YM_Reduction_HQ.cym_ytwo_gamma_chu_clue_sos
-  reflect ref_thaw_taylor from Block3_Cosmo_YM_Reduction_HQ.cym_thawing_acube_taylor_exact
-  reflect ref_desi_pan from Block3_Cosmo_YM_Reduction_HQ.cym_desi_pantheon_pass_sos
-  reflect ref_desi_desy from Block3_Cosmo_YM_Reduction_HQ.cym_desi_desy_pass_sos
-  reflect ref_desi_union from Block3_Cosmo_YM_Reduction_HQ.cym_desi_union_pass_sos
-  reflect ref_sparc_sys from Block3_Cosmo_YM_Reduction_HQ.cym_sparc_rar_sys_pass_sos
-  reflect ref_sparc_stat from Block3_Cosmo_YM_Reduction_HQ.cym_sparc_rar_stat_gt_seven_s
-  def n_one : Nat = one_nat
-  def n_two : Nat = succ(n_one)
-  def n_three : Nat = succ(n_two)
-  def n_four : Nat = succ(n_three)
-  def n_five : Nat = succ(n_four)
-  def n_six : Nat = succ(n_five)
-  def n_seven : Nat = succ(n_six)
-  def n_eight : Nat = succ(n_seven)
-  def n_nine : Nat = succ(n_eight)
-  def n_ten : Nat = succ(n_nine)
-  def n_eleven : Nat = succ(n_ten)
-  def n_twelve : Nat = succ(n_eleven)
-  def n_thirteen : Nat = succ(n_twelve)
-  def n_fifteen : Nat = add(n_five, n_ten)
-  def n_sixteen : Nat = succ(n_fifteen)
-  def n_tw_two : Nat = add(n_ten, n_twelve)
-  def n_tw_three : Nat = succ(n_tw_two)
-  def n_tw_seven : Nat = add(n_fifteen, n_twelve)
-  def n_tw_eight : Nat = succ(n_tw_seven)
-  def n_th_one : Nat = add(n_fifteen, n_sixteen)
-  def n_th_two : Nat = succ(n_th_one)
-  def n_ft_seven : Nat = add(n_tw_three, add(n_twelve, n_twelve))
-  def n_ft_eight : Nat = succ(n_ft_seven)
-  def n_sv_eight : Nat = add(mul(n_six, n_thirteen), zero)
-  def n_sv_nine : Nat = succ(n_sv_eight)
-  def n_nt_one : Nat = add(n_sv_nine, n_twelve)
-  def n_nt_two : Nat = succ(n_nt_one)
-  record Block_Cosmo_YM_Certificates : U(0) {
-    hqCompass : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    sixPrimIrred : cad_prop("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
-    fourPillars : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    stageIrref : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContract : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParam : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeObsGuard : cad_prop("Nears_Hypothesis_ToE.observation_band_not_derived_constant"),
-    prefFourth : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_prefactor_fourth_exact"),
-    prefVal : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_prefactor_val_exact"),
-    lamQuartic : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_lambda_quartic_factor"),
-    lamMpCancel : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_lambda_mp_cancellation"),
-    hzeroPass : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_hzero_planck_pass_sos"),
-    lamPass : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_lambda_planck_pass_sos"),
-    naiveKill : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_naive_lambda_gt_two_s_sos"),
-    dmYmRatio : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_dm_mass_ym_ratio_exact"),
-    smSphNum : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_sm_sphaleron_num_exact"),
-    smSphDen : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_sm_sphaleron_den_exact"),
-    lrSphRed : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_lr_sphaleron_reduced_exact"),
-    lzHeavyMOne : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_lz_heavy_s_m_one_safe_sos"),
-    lzHeavyMuc : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_lz_heavy_s_muc_safe_sos"),
-    lzOneLoop : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_lz_oneloop_portal_safe_sos"),
-    lzDirectKill : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_lz_direct_portal_exceeds"),
-    asPass : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_as_planck_pass_sos"),
-    infCons : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_higgs_inf_as_consistency"),
-    infLamEff : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_crit_higgs_lameff_win_sos"),
-    infNsPass : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_crit_higgs_ns_spa_pass_sos"),
-    infRPass : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_crit_higgs_r_bk_pass_sos"),
-    ytwoClue : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_ytwo_gamma_chu_clue_sos"),
-    thawTaylor : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_thawing_acube_taylor_exact"),
-    desiPanPass : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_desi_pantheon_pass_sos"),
-    desiDesyPass : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_desi_desy_pass_sos"),
-    desiUnPass : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_desi_union_pass_sos"),
-    sparcSysPass : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_sparc_rar_sys_pass_sos"),
-    sparcStatKil : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_sparc_rar_stat_gt_seven_s")
-  }
-  def HorizonPrefactorBaseSpec : Pi(_ : Nat) => U(0) = lam(k) => Eq(Nat, k, mul(n_four, n_twelve))
-  theorem cym_prefactor_base_derived : DerivedConstant(Nat, HorizonPrefactorBaseSpec) = dpair(n_ft_eight, dpair(refl, dpair(lam(x) => lam(hx) => hx, dpair(zero, lam(h0) => zero_ne_succ(n_ft_seven, h0)))))
-  def DarkMatterFactorSpec : Pi(_ : Nat) => U(0) = lam(d) => Eq(Nat, d, mul(n_four, n_four))
-  theorem cym_dm_factor_sixteen_derived : DerivedConstant(Nat, DarkMatterFactorSpec) = dpair(n_sixteen, dpair(refl, dpair(lam(x) => lam(hx) => hx, dpair(zero, lam(h0) => zero_ne_succ(n_fifteen, h0)))))
-  def ColorAndThawingSlopeSpec : Pi(_ : Nat) => U(0) = lam(c) => Eq(Nat, mul(n_two, c), n_six)
-  theorem cym_color_and_slope_three_derived : DerivedConstant(Nat, ColorAndThawingSlopeSpec) = dpair(n_three, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(n_one, x, n_three, hx), dpair(zero, lam(h0) => zero_ne_succ(n_five, h0)))))
-  def SmSphaleronNumSpec : Pi(_ : Nat) => U(0) = lam(u) => Eq(Nat, u, add(mul(n_eight, n_three), mul(n_four, n_one)))
-  theorem cym_sm_sphaleron_num_derived : DerivedConstant(Nat, SmSphaleronNumSpec) = dpair(n_tw_eight, dpair(refl, dpair(lam(x) => lam(hx) => hx, dpair(zero, lam(h0) => zero_ne_succ(n_tw_seven, h0)))))
-  def SmSphaleronDenSpec : Pi(_ : Nat) => U(0) = lam(v) => Eq(Nat, v, add(mul(n_tw_two, n_three), mul(n_thirteen, n_one)))
-  theorem cym_sm_sphaleron_den_derived : DerivedConstant(Nat, SmSphaleronDenSpec) = dpair(n_sv_nine, dpair(refl, dpair(lam(x) => lam(hx) => hx, dpair(zero, lam(h0) => zero_ne_succ(n_sv_eight, h0)))))
-  def LrSphaleronNumSpec : Pi(_ : Nat) => U(0) = lam(u) => Eq(Nat, mul(n_four, u), add(mul(n_eight, n_three), mul(n_four, n_two)))
-  theorem cym_lr_sphaleron_num_derived : DerivedConstant(Nat, LrSphaleronNumSpec) = dpair(n_eight, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(n_three, x, n_eight, hx), dpair(zero, lam(h0) => zero_ne_succ(n_th_one, h0)))))
-  def LrSphaleronDenSpec : Pi(_ : Nat) => U(0) = lam(v) => Eq(Nat, mul(n_four, v), add(mul(n_tw_two, n_three), mul(n_thirteen, n_two)))
-  theorem cym_lr_sphaleron_den_derived : DerivedConstant(Nat, LrSphaleronDenSpec) = dpair(n_tw_three, dpair(refl, dpair(lam(x) => lam(hx) => mul_cancel_l(n_three, x, n_tw_three, hx), dpair(zero, lam(h0) => zero_ne_succ(n_nt_one, h0)))))
-  def Lambda_Planck_Band : ObservationBand = ObservationBand { lo_num = n_four, hi_num = n_six, den_pos = n_ten, lo_le_hi = dpair(n_two, refl), den_gt_zero = dpair(n_nine, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def LZ_Portal_Safe_Band : ObservationBand = ObservationBand { lo_num = zero, hi_num = n_two, den_pos = n_ten, lo_le_hi = dpair(n_two, refl), den_gt_zero = dpair(n_nine, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def SPARC_Stat_Band : ObservationBand = ObservationBand { lo_num = n_six, hi_num = n_eight, den_pos = n_ten, lo_le_hi = dpair(n_two, refl), den_gt_zero = dpair(n_nine, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def DESI_ThawingSlope_Band : ObservationBand = ObservationBand { lo_num = n_one, hi_num = n_three, den_pos = n_ten, lo_le_hi = dpair(n_two, refl), den_gt_zero = dpair(n_nine, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  unconditional theorem cym_audit_verdicts : Sig(_ : AuditVerdict(Lambda_Planck_Band, n_five)) => Sig(_ : AuditVerdict(Lambda_Planck_Band, n_one)) => Sig(_ : AuditVerdict(LZ_Portal_Safe_Band, zero)) => Sig(_ : AuditVerdict(LZ_Portal_Safe_Band, n_five)) => Sig(_ : AuditVerdict(SPARC_Stat_Band, n_one)) => Sig(_ : AuditVerdict(DESI_ThawingSlope_Band, n_two)) => Not.{1}(DerivedConstant(Nat, InObsBand(Lambda_Planck_Band))) = dpair(inl(dpair(dpair(n_one, refl), dpair(n_one, refl))), dpair(inr(inl(dpair(n_two, refl))), dpair(inl(dpair(dpair(zero, refl), dpair(n_two, refl))), dpair(inr(inr(dpair(n_two, refl))), dpair(inr(inl(dpair(n_four, refl))), dpair(inl(dpair(dpair(n_one, refl), dpair(n_one, refl))), observation_band_not_derived_constant(Lambda_Planck_Band, dpair(n_one, refl))))))))
-  record OpenObligation_CosmoMicroBoundary : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(n_eleven, stage_id),
-    HorizonTwelveCar : U(0),
-    SeesawScaleCar : U(0),
-    AsymDmOriginCar : U(0),
-    InfAmpOriginCar : U(0),
-    ThawAmpOriginCar : U(0),
-    BhRarMicroCar : U(0),
-    lam_factor_anc : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_lambda_quartic_factor"),
-    mp_cancel_anc : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_lambda_mp_cancellation"),
-    dm_ratio_anc : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_dm_mass_ym_ratio_exact"),
-    inf_cons_anc : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_higgs_inf_as_consistency"),
-    thaw_slope_anc : cad_prop("Block3_Cosmo_YM_Reduction_HQ.cym_thawing_acube_taylor_exact"),
-    StrippedNaiveLam : U(0),
-    falsify_naive : Not.{0}(StrippedNaiveLam)
-  }
-  record OpenObligation_YM_MassGap_Input : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(n_eleven, stage_id),
-    YmMassGapCar : U(0),
-    proton_mass_nat : Pi(_ : YmMassGapCar) => Nat,
-    gap_strict_pos : Pi(g : YmMassGapCar) => LT(zero, proton_mass_nat(g)),
-    StrippedGapless : U(0),
-    falsify_gapless : Not.{0}(StrippedGapless)
-  }
-  record OpenObligation_YM_And_CosmoMicroBoundary : U(2) {
-    ym_mass_gap : OpenObligation_YM_MassGap_Input,
-    cosmo_micro : OpenObligation_CosmoMicroBoundary
-  }
-  record Closed_Block3_Cosmology_Lambda_DM_Inflation : U(2) {
-    certs : Block_Cosmo_YM_Certificates,
-    ym_gap_witness : OpenObligation_YM_MassGap_Input,
-    micro_witness : OpenObligation_CosmoMicroBoundary,
-    prefactor_base_c : DerivedConstant(Nat, HorizonPrefactorBaseSpec),
-    dm_factor_c : DerivedConstant(Nat, DarkMatterFactorSpec),
-    color_slope_c : DerivedConstant(Nat, ColorAndThawingSlopeSpec),
-    sm_sph_num_c : DerivedConstant(Nat, SmSphaleronNumSpec),
-    sm_sph_den_c : DerivedConstant(Nat, SmSphaleronDenSpec),
-    lr_sph_num_c : DerivedConstant(Nat, LrSphaleronNumSpec),
-    lr_sph_den_c : DerivedConstant(Nat, LrSphaleronDenSpec),
-    lambda_pass_v : AuditVerdict(Lambda_Planck_Band, n_five),
-    naive_lam_kill_v : AuditVerdict(Lambda_Planck_Band, n_one),
-    lz_safe_v : AuditVerdict(LZ_Portal_Safe_Band, zero),
-    lz_direct_kill_v : AuditVerdict(LZ_Portal_Safe_Band, n_five),
-    sparc_stat_kill_v : AuditVerdict(SPARC_Stat_Band, n_one),
-    desi_slope_pass_v : AuditVerdict(DESI_ThawingSlope_Band, n_two),
-    stage_arrow_irref : Pi(s : Nat) => Not.{0}(LT(s, s))
-  }
-  unconditional theorem block3_cosmo_ym_reduction_theorem : Sig(_ : Block_Cosmo_YM_Certificates) => Sig(_ : Sig(_ : DerivedConstant(Nat, HorizonPrefactorBaseSpec)) => Sig(_ : DerivedConstant(Nat, DarkMatterFactorSpec)) => Sig(_ : DerivedConstant(Nat, ColorAndThawingSlopeSpec)) => Sig(_ : Sig(_ : DerivedConstant(Nat, SmSphaleronNumSpec)) => DerivedConstant(Nat, SmSphaleronDenSpec)) => Sig(_ : DerivedConstant(Nat, LrSphaleronNumSpec)) => DerivedConstant(Nat, LrSphaleronDenSpec)) => Sig(_ : Sig(_ : AuditVerdict(Lambda_Planck_Band, n_five)) => Sig(_ : AuditVerdict(Lambda_Planck_Band, n_one)) => Sig(_ : AuditVerdict(LZ_Portal_Safe_Band, n_five)) => Sig(_ : AuditVerdict(SPARC_Stat_Band, n_one)) => AuditVerdict(DESI_ThawingSlope_Band, n_two)) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(Block_Cosmo_YM_Certificates { hqCompass = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), sixPrimIrred = cad_wit("FTN_V2_NTheory_Core.𝒩_generators_irreducible"), fourPillars = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), stageIrref = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContract = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParam = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeObsGuard = cad_wit("Nears_Hypothesis_ToE.observation_band_not_derived_constant"), prefFourth = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_prefactor_fourth_exact"), prefVal = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_prefactor_val_exact"), lamQuartic = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_lambda_quartic_factor"), lamMpCancel = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_lambda_mp_cancellation"), hzeroPass = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_hzero_planck_pass_sos"), lamPass = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_lambda_planck_pass_sos"), naiveKill = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_naive_lambda_gt_two_s_sos"), dmYmRatio = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_dm_mass_ym_ratio_exact"), smSphNum = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_sm_sphaleron_num_exact"), smSphDen = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_sm_sphaleron_den_exact"), lrSphRed = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_lr_sphaleron_reduced_exact"), lzHeavyMOne = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_lz_heavy_s_m_one_safe_sos"), lzHeavyMuc = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_lz_heavy_s_muc_safe_sos"), lzOneLoop = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_lz_oneloop_portal_safe_sos"), lzDirectKill = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_lz_direct_portal_exceeds"), asPass = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_as_planck_pass_sos"), infCons = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_higgs_inf_as_consistency"), infLamEff = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_crit_higgs_lameff_win_sos"), infNsPass = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_crit_higgs_ns_spa_pass_sos"), infRPass = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_crit_higgs_r_bk_pass_sos"), ytwoClue = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_ytwo_gamma_chu_clue_sos"), thawTaylor = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_thawing_acube_taylor_exact"), desiPanPass = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_desi_pantheon_pass_sos"), desiDesyPass = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_desi_desy_pass_sos"), desiUnPass = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_desi_union_pass_sos"), sparcSysPass = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_sparc_rar_sys_pass_sos"), sparcStatKil = cad_wit("Block3_Cosmo_YM_Reduction_HQ.cym_sparc_rar_stat_gt_seven_s") }, dpair(dpair(cym_prefactor_base_derived, dpair(cym_dm_factor_sixteen_derived, dpair(cym_color_and_slope_three_derived, dpair(dpair(cym_sm_sphaleron_num_derived, cym_sm_sphaleron_den_derived), dpair(cym_lr_sphaleron_num_derived, cym_lr_sphaleron_den_derived))))), dpair(dpair(fst(cym_audit_verdicts), dpair(fst(snd(cym_audit_verdicts)), dpair(fst(snd(snd(snd(cym_audit_verdicts)))), dpair(fst(snd(snd(snd(snd(cym_audit_verdicts))))), fst(snd(snd(snd(snd(snd(cym_audit_verdicts)))))))))), strict_stage_irreflexive)))
-  theorem ym_mass_gap_folds_cosmology : Pi(_ : OpenObligation_YM_And_CosmoMicroBoundary) => Closed_Block3_Cosmology_Lambda_DM_Inflation = lam(obs_in) => Closed_Block3_Cosmology_Lambda_DM_Inflation { certs = fst(block3_cosmo_ym_reduction_theorem), ym_gap_witness = fst(obs_in), micro_witness = snd(obs_in), prefactor_base_c = cym_prefactor_base_derived, dm_factor_c = cym_dm_factor_sixteen_derived, color_slope_c = cym_color_and_slope_three_derived, sm_sph_num_c = cym_sm_sphaleron_num_derived, sm_sph_den_c = cym_sm_sphaleron_den_derived, lr_sph_num_c = cym_lr_sphaleron_num_derived, lr_sph_den_c = cym_lr_sphaleron_den_derived, lambda_pass_v = fst(cym_audit_verdicts), naive_lam_kill_v = fst(snd(cym_audit_verdicts)), lz_safe_v = fst(snd(snd(cym_audit_verdicts))), lz_direct_kill_v = fst(snd(snd(snd(cym_audit_verdicts)))), sparc_stat_kill_v = fst(snd(snd(snd(snd(cym_audit_verdicts))))), desi_slope_pass_v = fst(snd(snd(snd(snd(snd(cym_audit_verdicts)))))), stage_arrow_irref = strict_stage_irreflexive }
-  probe_paradox forged_cosmo_micro_boundary_blocked : OpenObligation_CosmoMicroBoundary = tt
-  probe_paradox forged_ym_mass_gap_input_blocked : OpenObligation_YM_MassGap_Input = tt
-  probe_paradox forged_ym_and_cosmo_combined_blocked : OpenObligation_YM_And_CosmoMicroBoundary = tt
-  probe_paradox forged_closed_block_cosmo_blocked : Closed_Block3_Cosmology_Lambda_DM_Inflation = tt
-  probe_paradox cym_girard_blocked.{u} : U(u) = U(u)
-  probe_lob cym_lob_stage_twelve_blocked from Block3_Cosmo_YM_Reduction_From_FTN.block3_cosmo_ym_reduction_theorem
-}
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_lam ℋ
+↑ q_mass ℋ
+↑ q_ym ℋ
+↑ q_red ℋ
+↑ q_inf ℋ
+↑ q_thaw ℋ
+↑ cym_prefactor_sq_exact ∘ eq ⊗ ∘ mul ⊗ 16 144 ∘ mul ⊗ 48 48
+↑ cym_prefactor_fourth_exact ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 4 4 4 4 144 144 ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 48 48 48 48
+↑ cym_prefactor_val_exact ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 48 48 48 48 5308416
+↑ om_l ∘ re q_lam
+↑ r_dm ∘ qx q_lam
+↑ al_cub ∘ qy q_lam
+↑ m_pl ∘ re q_mass
+↑ m_p ∘ qx q_mass
+↑ m_e ∘ qy q_mass
+↑ h_zero ∘ qz q_mass
+↑ cym_lambda_quartic_factor ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 5308416 ∘ pow ⊗ ∘ sub ⊗ 1 r_dm 2 ∘ pow ⊗ m_pl 2 ∘ mul ⊗ ∘ mul ⊗ 3 om_l ∘ pow ⊗ h_zero 2 ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 om_l ∘ pow ⊗ al_cub 4 ∘ pow ⊗ m_e 4 ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 om_l ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 2304 ∘ sub ⊗ 1 r_dm m_pl h_zero ∘ mul ⊗ ∘ pow ⊗ al_cub 2 ∘ pow ⊗ m_e 2 ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 2304 ∘ sub ⊗ 1 r_dm m_pl h_zero ∘ mul ⊗ ∘ pow ⊗ al_cub 2 ∘ pow ⊗ m_e 2
+↑ mp_four ∘ re q_ym
+↑ me_four ∘ qx q_ym
+↑ mpl_four ∘ qy q_ym
+↑ al_twelve ∘ qz q_ym
+↑ one_mr_sq ∘ re q_red
+↑ om_l_r ∘ qx q_red
+↑ lam_r ∘ qy q_red
+↑ cym_lambda_mp_cancellation ∘ eq ⊗ ∘ mul ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 5308416 one_mr_sq lam_r mpl_four ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 om_l_r al_twelve me_four mp_four ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 5308416 one_mr_sq lam_r mpl_four mp_four ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 om_l_r al_twelve me_four mp_four
+↑ cym_hzero_planck_pass_sos ∘ ge ⊗ ∘ sub ⊗ 500 ∘ sub ⊗ 67695 67400 205
+↑ cym_lambda_planck_pass_sos ∘ ge ⊗ ∘ sub ⊗ 520 ∘ sub ⊗ 28735 28485 270
+↑ cym_naive_lambda_gt_two_s_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 28485 27078 ∘ mul ⊗ 2 520 367
+↑ cym_naive_lambda_pass_two_s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 27078 ∘ sub ⊗ 28485 ∘ mul ⊗ 2 520 0
+↑ cym_naive_lambda_pass_twopsev_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 27078 ∘ sub ⊗ 28485 ∘ mul ⊗ 27 52 0
+↑ cym_dm_mass_ym_ratio_exact ∘ eq ⊗ ∘ mul ⊗ 3 ∘ mul ⊗ 16 m_p ∘ mul ⊗ 16 ∘ mul ⊗ 3 m_p
+↑ cym_dm_mass_num_consistent_sos ∘ ge ⊗ ∘ sub ⊗ 1 ∘ sub ⊗ ∘ mul ⊗ 3 50041 ∘ mul ⊗ 16 9383 0
+↑ cym_sm_sphaleron_num_exact ∘ eq ⊗ ∘ add ⊗ ∘ mul ⊗ 8 3 ∘ mul ⊗ 4 1 28
+↑ cym_sm_sphaleron_den_exact ∘ eq ⊗ ∘ add ⊗ ∘ mul ⊗ 22 3 ∘ mul ⊗ 13 1 79
+↑ cym_lr_sphaleron_num_exact ∘ eq ⊗ ∘ add ⊗ ∘ mul ⊗ 8 3 ∘ mul ⊗ 4 2 32
+↑ cym_lr_sphaleron_den_exact ∘ eq ⊗ ∘ add ⊗ ∘ mul ⊗ 22 3 ∘ mul ⊗ 13 2 92
+↑ cym_lr_sphaleron_reduced_exact ∘ eq ⊗ ∘ mul ⊗ 32 23 ∘ mul ⊗ 8 92
+↑ cym_lz_heavy_s_m_one_safe_sos ∘ ge ⊗ ∘ sub ⊗ 7930 4500 3400
+↑ cym_lz_heavy_s_m_two_safe_sos ∘ ge ⊗ ∘ sub ⊗ 8291 4500 3790
+↑ cym_lz_heavy_s_muc_safe_sos ∘ ge ⊗ ∘ sub ⊗ 10799 4500 6290
+↑ cym_lz_oneloop_portal_safe_sos ∘ ge ⊗ ∘ sub ⊗ 4754 4500 250
+↑ cym_lz_direct_portal_exceeds ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 21 21 289 ∘ mul ⊗ ∘ mul ⊗ 108 108 10 10000
+↑ cym_lz_direct_portal_safe_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 108 108 10 ∘ mul ⊗ ∘ mul ⊗ 21 21 289 0
+↑ cym_as_planck_pass_sos ∘ ge ⊗ ∘ sub ⊗ 300 ∘ sub ⊗ 21268 21000 32
+↑ pi_sq ∘ re q_inf
+↑ xi_sq ∘ qx q_inf
+↑ al_four ∘ qy q_inf
+↑ lam_eff ∘ qz q_inf
+↑ cym_higgs_inf_as_consistency ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 72 pi_sq xi_sq ∘ mul ⊗ 3 al_four ∘ mul ⊗ ∘ mul ⊗ 4 lam_eff ∘ mul ⊗ 60 60 ∘ mul ⊗ 4 ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 54 pi_sq xi_sq al_four ∘ mul ⊗ 3600 lam_eff
+↑ cym_crit_higgs_lameff_win_sos ∘ ge ⊗ ∘ sub ⊗ 60000 8403 51000
+↑ cym_crit_higgs_ns_spa_pass_sos ∘ ge ⊗ ∘ sub ⊗ 15 ∘ sub ⊗ 9680 9667 2
+↑ cym_crit_higgs_r_bk_pass_sos ∘ ge ⊗ ∘ sub ⊗ 36000 3333 32000
+↑ cym_ytwo_gamma_chu_clue_sos ∘ ge ⊗ ∘ sub ⊗ 97 ∘ sub ⊗ 1944 1865 18
+↑ ep_v ∘ re q_thaw
+↑ x_v ∘ qx q_thaw
+↑ a_rt ∘ qy q_thaw
+↑ w_a_lin ∘ mul ⊗ ∘ neg 3 ep_v
+↑ cym_thawing_acube_taylor_exact ∘ eq ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ neg 1 ∘ mul ⊗ ep_v ∘ pow ⊗ ∘ sub ⊗ 1 x_v 3 ∘ add ⊗ ∘ add ⊗ ∘ neg 1 ep_v ∘ mul ⊗ w_a_lin x_v ∘ mul ⊗ ∘ mul ⊗ ep_v ∘ pow ⊗ x_v 2 ∘ sub ⊗ 3 x_v
+↑ cym_thawing_acube_rem_pos_sos ∘ ge ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ pow ⊗ ep_v 2 ∘ pow ⊗ x_v 2 ∘ add ⊗ 2 ∘ pow ⊗ a_rt 2 0
+↑ cym_desi_pantheon_pass_sos ∘ ge ⊗ ∘ sub ⊗ 143 ∘ sub ⊗ ∘ mul ⊗ ∘ neg 3 162 ∘ neg 620 9
+↑ cym_desi_desy_pass_sos ∘ ge ⊗ ∘ sub ⊗ 149 ∘ sub ⊗ ∘ mul ⊗ ∘ neg 3 248 ∘ neg 860 33
+↑ cym_desi_union_pass_sos ∘ ge ⊗ ∘ sub ⊗ 201 ∘ sub ⊗ ∘ mul ⊗ ∘ neg 3 333 ∘ neg 1090 110
+↑ cym_sparc_rar_sys_pass_sos ∘ ge ⊗ ∘ sub ⊗ 2400 ∘ sub ⊗ 12000 10468 868
+↑ cym_sparc_rar_stat_gt_seven_s ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ 12000 10468 ∘ mul ⊗ 7 200 132
+↑ cym_sparc_rar_stat_only_seven_s_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 10468 ∘ sub ⊗ 12000 ∘ mul ⊗ 7 200 0
+↑ Block3_Cosmo_YM_Reduction_HQ ▸ ⊗ hq_spine ⊗ hq_s4 ⊗ hq_24cell ⊗ toe_env ⊗ q_lam ⊗ q_mass ⊗ q_ym ⊗ q_red ⊗ q_inf ⊗ q_thaw ⊗ cym_prefactor_sq_exact ⊗ cym_prefactor_fourth_exact ⊗ cym_prefactor_val_exact ⊗ om_l ⊗ r_dm ⊗ al_cub ⊗ m_pl ⊗ m_p ⊗ m_e ⊗ h_zero ⊗ cym_lambda_quartic_factor ⊗ mp_four ⊗ me_four ⊗ mpl_four ⊗ al_twelve ⊗ one_mr_sq ⊗ om_l_r ⊗ lam_r ⊗ cym_lambda_mp_cancellation ⊗ cym_hzero_planck_pass_sos ⊗ cym_lambda_planck_pass_sos ⊗ cym_naive_lambda_gt_two_s_sos ⊗ cym_naive_lambda_pass_two_s_falsified ⊗ cym_naive_lambda_pass_twopsev_falsified ⊗ cym_dm_mass_ym_ratio_exact ⊗ cym_dm_mass_num_consistent_sos ⊗ cym_sm_sphaleron_num_exact ⊗ cym_sm_sphaleron_den_exact ⊗ cym_lr_sphaleron_num_exact ⊗ cym_lr_sphaleron_den_exact ⊗ cym_lr_sphaleron_reduced_exact ⊗ cym_lz_heavy_s_m_one_safe_sos ⊗ cym_lz_heavy_s_m_two_safe_sos ⊗ cym_lz_heavy_s_muc_safe_sos ⊗ cym_lz_oneloop_portal_safe_sos ⊗ cym_lz_direct_portal_exceeds ⊗ cym_lz_direct_portal_safe_falsified ⊗ cym_as_planck_pass_sos ⊗ pi_sq ⊗ xi_sq ⊗ al_four ⊗ lam_eff ⊗ cym_higgs_inf_as_consistency ⊗ cym_crit_higgs_lameff_win_sos ⊗ cym_crit_higgs_ns_spa_pass_sos ⊗ cym_crit_higgs_r_bk_pass_sos ⊗ cym_ytwo_gamma_chu_clue_sos ⊗ ep_v ⊗ x_v ⊗ a_rt ⊗ w_a_lin ⊗ cym_thawing_acube_taylor_exact ⊗ cym_thawing_acube_rem_pos_sos ⊗ cym_desi_pantheon_pass_sos ⊗ cym_desi_desy_pass_sos ⊗ cym_desi_union_pass_sos ⊗ cym_sparc_rar_sys_pass_sos ⊗ cym_sparc_rar_stat_gt_seven_s cym_sparc_rar_stat_only_seven_s_falsified
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_six_prim ∘ 𝒩_generators_irreducible FTN_V2_NTheory_Core
+↑ ref_four_pillars ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_obs_guard ∘ observation_band_not_derived_constant Nears_Hypothesis_ToE
+↑ ref_pref_fourth ∘ cym_prefactor_fourth_exact Block3_Cosmo_YM_Reduction_HQ
+↑ ref_pref_val ∘ cym_prefactor_val_exact Block3_Cosmo_YM_Reduction_HQ
+↑ ref_lam_quartic ∘ cym_lambda_quartic_factor Block3_Cosmo_YM_Reduction_HQ
+↑ ref_lam_mp_cancel ∘ cym_lambda_mp_cancellation Block3_Cosmo_YM_Reduction_HQ
+↑ ref_hzero_pass ∘ cym_hzero_planck_pass_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_lam_pass ∘ cym_lambda_planck_pass_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_naive_kill ∘ cym_naive_lambda_gt_two_s_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_dm_ym_ratio ∘ cym_dm_mass_ym_ratio_exact Block3_Cosmo_YM_Reduction_HQ
+↑ ref_sm_sph_num ∘ cym_sm_sphaleron_num_exact Block3_Cosmo_YM_Reduction_HQ
+↑ ref_sm_sph_den ∘ cym_sm_sphaleron_den_exact Block3_Cosmo_YM_Reduction_HQ
+↑ ref_lr_sph_red ∘ cym_lr_sphaleron_reduced_exact Block3_Cosmo_YM_Reduction_HQ
+↑ ref_lz_s_mone ∘ cym_lz_heavy_s_m_one_safe_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_lz_s_muc ∘ cym_lz_heavy_s_muc_safe_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_lz_oneloop ∘ cym_lz_oneloop_portal_safe_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_lz_dir_kill ∘ cym_lz_direct_portal_exceeds Block3_Cosmo_YM_Reduction_HQ
+↑ ref_as_pass ∘ cym_as_planck_pass_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_inf_cons ∘ cym_higgs_inf_as_consistency Block3_Cosmo_YM_Reduction_HQ
+↑ ref_inf_lameff ∘ cym_crit_higgs_lameff_win_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_inf_ns ∘ cym_crit_higgs_ns_spa_pass_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_inf_r ∘ cym_crit_higgs_r_bk_pass_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_ytwo_clue ∘ cym_ytwo_gamma_chu_clue_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_thaw_taylor ∘ cym_thawing_acube_taylor_exact Block3_Cosmo_YM_Reduction_HQ
+↑ ref_desi_pan ∘ cym_desi_pantheon_pass_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_desi_desy ∘ cym_desi_desy_pass_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_desi_union ∘ cym_desi_union_pass_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_sparc_sys ∘ cym_sparc_rar_sys_pass_sos Block3_Cosmo_YM_Reduction_HQ
+↑ ref_sparc_stat ∘ cym_sparc_rar_stat_gt_seven_s Block3_Cosmo_YM_Reduction_HQ
+↑ n_one ⊗ Nat one_nat
+↑ n_two ⊗ Nat ∘ succ n_one
+↑ n_three ⊗ Nat ∘ succ n_two
+↑ n_four ⊗ Nat ∘ succ n_three
+↑ n_five ⊗ Nat ∘ succ n_four
+↑ n_six ⊗ Nat ∘ succ n_five
+↑ n_seven ⊗ Nat ∘ succ n_six
+↑ n_eight ⊗ Nat ∘ succ n_seven
+↑ n_nine ⊗ Nat ∘ succ n_eight
+↑ n_ten ⊗ Nat ∘ succ n_nine
+↑ n_eleven ⊗ Nat ∘ succ n_ten
+↑ n_twelve ⊗ Nat ∘ succ n_eleven
+↑ n_thirteen ⊗ Nat ∘ succ n_twelve
+↑ n_fifteen ⊗ Nat ∘ add ⊗ n_five n_ten
+↑ n_sixteen ⊗ Nat ∘ succ n_fifteen
+↑ n_tw_two ⊗ Nat ∘ add ⊗ n_ten n_twelve
+↑ n_tw_three ⊗ Nat ∘ succ n_tw_two
+↑ n_tw_seven ⊗ Nat ∘ add ⊗ n_fifteen n_twelve
+↑ n_tw_eight ⊗ Nat ∘ succ n_tw_seven
+↑ n_th_one ⊗ Nat ∘ add ⊗ n_fifteen n_sixteen
+↑ n_th_two ⊗ Nat ∘ succ n_th_one
+↑ n_ft_seven ⊗ Nat ∘ add ⊗ n_tw_three ∘ add ⊗ n_twelve n_twelve
+↑ n_ft_eight ⊗ Nat ∘ succ n_ft_seven
+↑ n_sv_eight ⊗ Nat ∘ add ⊗ ∘ mul ⊗ n_six n_thirteen zero
+↑ n_sv_nine ⊗ Nat ∘ succ n_sv_eight
+↑ n_nt_one ⊗ Nat ∘ add ⊗ n_sv_nine n_twelve
+↑ n_nt_two ⊗ Nat ∘ succ n_nt_one
+↑ Block_Cosmo_YM_Certificates ⊗ ⊗ hqCompass ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ prefFourth ∘ cad_prop str_Block3_Cosmo_YM_Reductio_59d14613 ⊗ ⊗ prefVal ∘ cad_prop str_Block3_Cosmo_YM_Reductio_3238e30a ⊗ ⊗ lamQuartic ∘ cad_prop str_Block3_Cosmo_YM_Reductio_f4020ee0 ⊗ ⊗ lamMpCancel ∘ cad_prop str_Block3_Cosmo_YM_Reductio_bf227b21 ⊗ ⊗ hzeroPass ∘ cad_prop str_Block3_Cosmo_YM_Reductio_96211346 ⊗ ⊗ lamPass ∘ cad_prop str_Block3_Cosmo_YM_Reductio_29cff1c2 ⊗ ⊗ naiveKill ∘ cad_prop str_Block3_Cosmo_YM_Reductio_f2442166 ⊗ ⊗ dmYmRatio ∘ cad_prop str_Block3_Cosmo_YM_Reductio_073e1212 ⊗ ⊗ smSphNum ∘ cad_prop str_Block3_Cosmo_YM_Reductio_47ca3bda ⊗ ⊗ smSphDen ∘ cad_prop str_Block3_Cosmo_YM_Reductio_6cca44d9 ⊗ ⊗ lrSphRed ∘ cad_prop str_Block3_Cosmo_YM_Reductio_634a7f93 ⊗ ⊗ lzHeavyMOne ∘ cad_prop str_Block3_Cosmo_YM_Reductio_57212a26 ⊗ ⊗ lzHeavyMuc ∘ cad_prop str_Block3_Cosmo_YM_Reductio_548ce084 ⊗ ⊗ lzOneLoop ∘ cad_prop str_Block3_Cosmo_YM_Reductio_8c78767d ⊗ ⊗ lzDirectKill ∘ cad_prop str_Block3_Cosmo_YM_Reductio_82029875 ⊗ ⊗ asPass ∘ cad_prop str_Block3_Cosmo_YM_Reductio_ce4a2ccc ⊗ ⊗ infCons ∘ cad_prop str_Block3_Cosmo_YM_Reductio_4d59fb12 ⊗ ⊗ infLamEff ∘ cad_prop str_Block3_Cosmo_YM_Reductio_c7192722 ⊗ ⊗ infNsPass ∘ cad_prop str_Block3_Cosmo_YM_Reductio_f53b82ae ⊗ ⊗ infRPass ∘ cad_prop str_Block3_Cosmo_YM_Reductio_c28ee083 ⊗ ⊗ ytwoClue ∘ cad_prop str_Block3_Cosmo_YM_Reductio_785fea7b ⊗ ⊗ thawTaylor ∘ cad_prop str_Block3_Cosmo_YM_Reductio_bcfd5034 ⊗ ⊗ desiPanPass ∘ cad_prop str_Block3_Cosmo_YM_Reductio_bc0d8a0c ⊗ ⊗ desiDesyPass ∘ cad_prop str_Block3_Cosmo_YM_Reductio_cbeb24b0 ⊗ ⊗ desiUnPass ∘ cad_prop str_Block3_Cosmo_YM_Reductio_af3b5726 ⊗ ⊗ sparcSysPass ∘ cad_prop str_Block3_Cosmo_YM_Reductio_f4a82d0d ⊗ sparcStatKil ∘ cad_prop str_Block3_Cosmo_YM_Reductio_466b2055
+↑ HorizonPrefactorBaseSpec ⊗ ∘ Nat ⊤ ∘ k ∘ Eq ⊗ Nat ⊗ k ∘ mul ⊗ n_four n_twelve
+↑ cym_prefactor_base_derived_x_1 ∘ x ∘ hx hx
+↑ cym_prefactor_base_derived ⊗ ∘ DerivedConstant ⊗ Nat HorizonPrefactorBaseSpec ⊗ n_ft_eight ⊗ refl ⊗ cym_prefactor_base_derived_x_1 ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ n_ft_seven h0
+↑ DarkMatterFactorSpec ⊗ ∘ Nat ⊤ ∘ d ∘ Eq ⊗ Nat ⊗ d ∘ mul ⊗ n_four n_four
+↑ cym_dm_factor_sixteen_derived ⊗ ∘ DerivedConstant ⊗ Nat DarkMatterFactorSpec ⊗ n_sixteen ⊗ refl ⊗ cym_prefactor_base_derived_x_1 ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ n_fifteen h0
+↑ ColorAndThawingSlopeSpec ⊗ ∘ Nat ⊤ ∘ c ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ n_two c n_six
+↑ cym_color_and_slope_three_derived ⊗ ∘ DerivedConstant ⊗ Nat ColorAndThawingSlopeSpec ⊗ n_three ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ n_one ⊗ x ⊗ n_three hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ n_five h0
+↑ SmSphaleronNumSpec ⊗ ∘ Nat ⊤ ∘ u ∘ Eq ⊗ Nat ⊗ u ∘ add ⊗ ∘ mul ⊗ n_eight n_three ∘ mul ⊗ n_four n_one
+↑ cym_sm_sphaleron_num_derived ⊗ ∘ DerivedConstant ⊗ Nat SmSphaleronNumSpec ⊗ n_tw_eight ⊗ refl ⊗ cym_prefactor_base_derived_x_1 ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ n_tw_seven h0
+↑ SmSphaleronDenSpec ⊗ ∘ Nat ⊤ ∘ v ∘ Eq ⊗ Nat ⊗ v ∘ add ⊗ ∘ mul ⊗ n_tw_two n_three ∘ mul ⊗ n_thirteen n_one
+↑ cym_sm_sphaleron_den_derived ⊗ ∘ DerivedConstant ⊗ Nat SmSphaleronDenSpec ⊗ n_sv_nine ⊗ refl ⊗ cym_prefactor_base_derived_x_1 ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ n_sv_eight h0
+↑ LrSphaleronNumSpec ⊗ ∘ Nat ⊤ ∘ u ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ n_four u ∘ add ⊗ ∘ mul ⊗ n_eight n_three ∘ mul ⊗ n_four n_two
+↑ cym_lr_sphaleron_num_derived ⊗ ∘ DerivedConstant ⊗ Nat LrSphaleronNumSpec ⊗ n_eight ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ n_three ⊗ x ⊗ n_eight hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ n_th_one h0
+↑ LrSphaleronDenSpec ⊗ ∘ Nat ⊤ ∘ v ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ n_four v ∘ add ⊗ ∘ mul ⊗ n_tw_two n_three ∘ mul ⊗ n_thirteen n_two
+↑ cym_lr_sphaleron_den_derived ⊗ ∘ DerivedConstant ⊗ Nat LrSphaleronDenSpec ⊗ n_tw_three ⊗ refl ⊗ ∘ x ∘ hx ∘ mul_cancel_l ⊗ n_three ⊗ x ⊗ n_tw_three hx ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ n_nt_one h0
+↑ Lambda_Planck_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num n_four ⊗ ⊗ hi_num n_six ⊗ ⊗ den_pos n_ten ⊗ ⊗ lo_le_hi ⊗ n_two refl ⊗ ⊗ den_gt_zero ⊗ n_nine refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ LZ_Portal_Safe_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num zero ⊗ ⊗ hi_num n_two ⊗ ⊗ den_pos n_ten ⊗ ⊗ lo_le_hi ⊗ n_two refl ⊗ ⊗ den_gt_zero ⊗ n_nine refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ SPARC_Stat_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num n_six ⊗ ⊗ hi_num n_eight ⊗ ⊗ den_pos n_ten ⊗ ⊗ lo_le_hi ⊗ n_two refl ⊗ ⊗ den_gt_zero ⊗ n_nine refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ DESI_ThawingSlope_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num n_one ⊗ ⊗ hi_num n_three ⊗ ⊗ den_pos n_ten ⊗ ⊗ lo_le_hi ⊗ n_two refl ⊗ ⊗ den_gt_zero ⊗ n_nine refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ cym_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ Lambda_Planck_Band n_five ⊗ ∘ AuditVerdict ⊗ Lambda_Planck_Band n_one ⊗ ∘ AuditVerdict ⊗ LZ_Portal_Safe_Band zero ⊗ ∘ AuditVerdict ⊗ LZ_Portal_Safe_Band n_five ⊗ ∘ AuditVerdict ⊗ SPARC_Stat_Band n_one ⊗ ∘ AuditVerdict ⊗ DESI_ThawingSlope_Band n_two ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand Lambda_Planck_Band ⊗ ∘ inl ⊗ ⊗ n_one refl ⊗ n_one refl ⊗ ∘ inr ∘ inl ⊗ n_two refl ⊗ ∘ inl ⊗ ⊗ zero refl ⊗ n_two refl ⊗ ∘ inr ∘ inr ⊗ n_two refl ⊗ ∘ inr ∘ inl ⊗ n_four refl ⊗ ∘ inl ⊗ ⊗ n_one refl ⊗ n_one refl ∘ observation_band_not_derived_constant ⊗ Lambda_Planck_Band ⊗ n_one refl
+↑ OpenObligation_CosmoMicroBoundary ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ n_eleven stage_id ⊗ ⊗ HorizonTwelveCar ⊤ ⊗ ⊗ SeesawScaleCar ⊤ ⊗ ⊗ AsymDmOriginCar ⊤ ⊗ ⊗ InfAmpOriginCar ⊤ ⊗ ⊗ ThawAmpOriginCar ⊤ ⊗ ⊗ BhRarMicroCar ⊤ ⊗ ⊗ lam_factor_anc ∘ cad_prop str_Block3_Cosmo_YM_Reductio_f4020ee0 ⊗ ⊗ mp_cancel_anc ∘ cad_prop str_Block3_Cosmo_YM_Reductio_bf227b21 ⊗ ⊗ dm_ratio_anc ∘ cad_prop str_Block3_Cosmo_YM_Reductio_073e1212 ⊗ ⊗ inf_cons_anc ∘ cad_prop str_Block3_Cosmo_YM_Reductio_4d59fb12 ⊗ ⊗ thaw_slope_anc ∘ cad_prop str_Block3_Cosmo_YM_Reductio_bcfd5034 ⊗ ⊗ StrippedNaiveLam ⊤ ⊗ falsify_naive ⊥ StrippedNaiveLam
+↑ OpenObligation_YM_MassGap_Input ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ n_eleven stage_id ⊗ ⊗ YmMassGapCar ⊤ ⊗ ⊗ proton_mass_nat ∘ YmMassGapCar Nat ⊗ ⊗ gap_strict_pos ∘ ⊗ g YmMassGapCar ∘ LT ⊗ zero ∘ proton_mass_nat g ⊗ ⊗ StrippedGapless ⊤ ⊗ falsify_gapless ⊥ StrippedGapless
+↑ OpenObligation_YM_And_CosmoMicroBoundary ⊗ ∘ U 2 ⊗ ⊗ ym_mass_gap OpenObligation_YM_MassGap_Input ⊗ cosmo_micro OpenObligation_CosmoMicroBoundary
+↑ Closed_Block3_Cosmology_Lambda_DM_Inflation ⊗ ∘ U 2 ⊗ ⊗ certs Block_Cosmo_YM_Certificates ⊗ ⊗ ym_gap_witness OpenObligation_YM_MassGap_Input ⊗ ⊗ micro_witness OpenObligation_CosmoMicroBoundary ⊗ ⊗ prefactor_base_c ∘ DerivedConstant ⊗ Nat HorizonPrefactorBaseSpec ⊗ ⊗ dm_factor_c ∘ DerivedConstant ⊗ Nat DarkMatterFactorSpec ⊗ ⊗ color_slope_c ∘ DerivedConstant ⊗ Nat ColorAndThawingSlopeSpec ⊗ ⊗ sm_sph_num_c ∘ DerivedConstant ⊗ Nat SmSphaleronNumSpec ⊗ ⊗ sm_sph_den_c ∘ DerivedConstant ⊗ Nat SmSphaleronDenSpec ⊗ ⊗ lr_sph_num_c ∘ DerivedConstant ⊗ Nat LrSphaleronNumSpec ⊗ ⊗ lr_sph_den_c ∘ DerivedConstant ⊗ Nat LrSphaleronDenSpec ⊗ ⊗ lambda_pass_v ∘ AuditVerdict ⊗ Lambda_Planck_Band n_five ⊗ ⊗ naive_lam_kill_v ∘ AuditVerdict ⊗ Lambda_Planck_Band n_one ⊗ ⊗ lz_safe_v ∘ AuditVerdict ⊗ LZ_Portal_Safe_Band zero ⊗ ⊗ lz_direct_kill_v ∘ AuditVerdict ⊗ LZ_Portal_Safe_Band n_five ⊗ ⊗ sparc_stat_kill_v ∘ AuditVerdict ⊗ SPARC_Stat_Band n_one ⊗ ⊗ desi_slope_pass_v ∘ AuditVerdict ⊗ DESI_ThawingSlope_Band n_two ⊗ stage_arrow_irref ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s
+↑ block3_cosmo_ym_reduction_theorem ⊗ ⊗ Block_Cosmo_YM_Certificates ⊗ ⊗ ∘ DerivedConstant ⊗ Nat HorizonPrefactorBaseSpec ⊗ ∘ DerivedConstant ⊗ Nat DarkMatterFactorSpec ⊗ ∘ DerivedConstant ⊗ Nat ColorAndThawingSlopeSpec ⊗ ⊗ ∘ DerivedConstant ⊗ Nat SmSphaleronNumSpec ∘ DerivedConstant ⊗ Nat SmSphaleronDenSpec ⊗ ∘ DerivedConstant ⊗ Nat LrSphaleronNumSpec ∘ DerivedConstant ⊗ Nat LrSphaleronDenSpec ⊗ ⊗ ∘ AuditVerdict ⊗ Lambda_Planck_Band n_five ⊗ ∘ AuditVerdict ⊗ Lambda_Planck_Band n_one ⊗ ∘ AuditVerdict ⊗ LZ_Portal_Safe_Band n_five ⊗ ∘ AuditVerdict ⊗ SPARC_Stat_Band n_one ∘ AuditVerdict ⊗ DESI_ThawingSlope_Band n_two ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Block_Cosmo_YM_Certificates ⊗ ⊗ hqCompass ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillars ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrref ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContract ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParam ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsGuard ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ prefFourth ∘ cad_wit str_Block3_Cosmo_YM_Reductio_59d14613 ⊗ ⊗ prefVal ∘ cad_wit str_Block3_Cosmo_YM_Reductio_3238e30a ⊗ ⊗ lamQuartic ∘ cad_wit str_Block3_Cosmo_YM_Reductio_f4020ee0 ⊗ ⊗ lamMpCancel ∘ cad_wit str_Block3_Cosmo_YM_Reductio_bf227b21 ⊗ ⊗ hzeroPass ∘ cad_wit str_Block3_Cosmo_YM_Reductio_96211346 ⊗ ⊗ lamPass ∘ cad_wit str_Block3_Cosmo_YM_Reductio_29cff1c2 ⊗ ⊗ naiveKill ∘ cad_wit str_Block3_Cosmo_YM_Reductio_f2442166 ⊗ ⊗ dmYmRatio ∘ cad_wit str_Block3_Cosmo_YM_Reductio_073e1212 ⊗ ⊗ smSphNum ∘ cad_wit str_Block3_Cosmo_YM_Reductio_47ca3bda ⊗ ⊗ smSphDen ∘ cad_wit str_Block3_Cosmo_YM_Reductio_6cca44d9 ⊗ ⊗ lrSphRed ∘ cad_wit str_Block3_Cosmo_YM_Reductio_634a7f93 ⊗ ⊗ lzHeavyMOne ∘ cad_wit str_Block3_Cosmo_YM_Reductio_57212a26 ⊗ ⊗ lzHeavyMuc ∘ cad_wit str_Block3_Cosmo_YM_Reductio_548ce084 ⊗ ⊗ lzOneLoop ∘ cad_wit str_Block3_Cosmo_YM_Reductio_8c78767d ⊗ ⊗ lzDirectKill ∘ cad_wit str_Block3_Cosmo_YM_Reductio_82029875 ⊗ ⊗ asPass ∘ cad_wit str_Block3_Cosmo_YM_Reductio_ce4a2ccc ⊗ ⊗ infCons ∘ cad_wit str_Block3_Cosmo_YM_Reductio_4d59fb12 ⊗ ⊗ infLamEff ∘ cad_wit str_Block3_Cosmo_YM_Reductio_c7192722 ⊗ ⊗ infNsPass ∘ cad_wit str_Block3_Cosmo_YM_Reductio_f53b82ae ⊗ ⊗ infRPass ∘ cad_wit str_Block3_Cosmo_YM_Reductio_c28ee083 ⊗ ⊗ ytwoClue ∘ cad_wit str_Block3_Cosmo_YM_Reductio_785fea7b ⊗ ⊗ thawTaylor ∘ cad_wit str_Block3_Cosmo_YM_Reductio_bcfd5034 ⊗ ⊗ desiPanPass ∘ cad_wit str_Block3_Cosmo_YM_Reductio_bc0d8a0c ⊗ ⊗ desiDesyPass ∘ cad_wit str_Block3_Cosmo_YM_Reductio_cbeb24b0 ⊗ ⊗ desiUnPass ∘ cad_wit str_Block3_Cosmo_YM_Reductio_af3b5726 ⊗ ⊗ sparcSysPass ∘ cad_wit str_Block3_Cosmo_YM_Reductio_f4a82d0d ⊗ sparcStatKil ∘ cad_wit str_Block3_Cosmo_YM_Reductio_466b2055 ⊗ ⊗ cym_prefactor_base_derived ⊗ cym_dm_factor_sixteen_derived ⊗ cym_color_and_slope_three_derived ⊗ ⊗ cym_sm_sphaleron_num_derived cym_sm_sphaleron_den_derived ⊗ cym_lr_sphaleron_num_derived cym_lr_sphaleron_den_derived ⊗ ⊗ ∘ fst cym_audit_verdicts ⊗ ∘ fst ∘ snd cym_audit_verdicts ⊗ ∘ fst ∘ snd ∘ snd ∘ snd cym_audit_verdicts ⊗ ∘ fst ∘ snd ∘ snd ∘ snd ∘ snd cym_audit_verdicts ∘ fst ∘ snd ∘ snd ∘ snd ∘ snd ∘ snd cym_audit_verdicts strict_stage_irreflexive
+↑ ym_mass_gap_folds_cosmology ⊗ ∘ OpenObligation_YM_And_CosmoMicroBoundary Closed_Block3_Cosmology_Lambda_DM_Inflation ∘ obs_in ∘ Closed_Block3_Cosmology_Lambda_DM_Inflation ⊗ ⊗ certs ∘ fst block3_cosmo_ym_reduction_theorem ⊗ ⊗ ym_gap_witness ∘ fst obs_in ⊗ ⊗ micro_witness ∘ snd obs_in ⊗ ⊗ prefactor_base_c cym_prefactor_base_derived ⊗ ⊗ dm_factor_c cym_dm_factor_sixteen_derived ⊗ ⊗ color_slope_c cym_color_and_slope_three_derived ⊗ ⊗ sm_sph_num_c cym_sm_sphaleron_num_derived ⊗ ⊗ sm_sph_den_c cym_sm_sphaleron_den_derived ⊗ ⊗ lr_sph_num_c cym_lr_sphaleron_num_derived ⊗ ⊗ lr_sph_den_c cym_lr_sphaleron_den_derived ⊗ ⊗ lambda_pass_v ∘ fst cym_audit_verdicts ⊗ ⊗ naive_lam_kill_v ∘ fst ∘ snd cym_audit_verdicts ⊗ ⊗ lz_safe_v ∘ fst ∘ snd ∘ snd cym_audit_verdicts ⊗ ⊗ lz_direct_kill_v ∘ fst ∘ snd ∘ snd ∘ snd cym_audit_verdicts ⊗ ⊗ sparc_stat_kill_v ∘ fst ∘ snd ∘ snd ∘ snd ∘ snd cym_audit_verdicts ⊗ ⊗ desi_slope_pass_v ∘ fst ∘ snd ∘ snd ∘ snd ∘ snd ∘ snd cym_audit_verdicts ⊗ stage_arrow_irref strict_stage_irreflexive
+↑ forged_cosmo_micro_boundary_blocked ⊥ ⊗ OpenObligation_CosmoMicroBoundary ⊤
+↑ forged_ym_mass_gap_input_blocked ⊥ ⊗ OpenObligation_YM_MassGap_Input ⊤
+↑ forged_ym_and_cosmo_combined_blocked ⊥ ⊗ OpenObligation_YM_And_CosmoMicroBoundary ⊤
+↑ forged_closed_block_cosmo_blocked ⊥ ⊗ Closed_Block3_Cosmology_Lambda_DM_Inflation ⊤
+↑ cym_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ cym_lob_stage_twelve_blocked ⊥ ∘ block3_cosmo_ym_reduction_theorem Block3_Cosmo_YM_Reduction_From_FTN
+↑ Block3_Cosmo_YM_Reduction_From_FTN ▸ ⊗ ref_hq_compass ⊗ ref_six_prim ⊗ ref_four_pillars ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_obs_guard ⊗ ref_pref_fourth ⊗ ref_pref_val ⊗ ref_lam_quartic ⊗ ref_lam_mp_cancel ⊗ ref_hzero_pass ⊗ ref_lam_pass ⊗ ref_naive_kill ⊗ ref_dm_ym_ratio ⊗ ref_sm_sph_num ⊗ ref_sm_sph_den ⊗ ref_lr_sph_red ⊗ ref_lz_s_mone ⊗ ref_lz_s_muc ⊗ ref_lz_oneloop ⊗ ref_lz_dir_kill ⊗ ref_as_pass ⊗ ref_inf_cons ⊗ ref_inf_lameff ⊗ ref_inf_ns ⊗ ref_inf_r ⊗ ref_ytwo_clue ⊗ ref_thaw_taylor ⊗ ref_desi_pan ⊗ ref_desi_desy ⊗ ref_desi_union ⊗ ref_sparc_sys ⊗ ref_sparc_stat ⊗ n_one ⊗ n_two ⊗ n_three ⊗ n_four ⊗ n_five ⊗ n_six ⊗ n_seven ⊗ n_eight ⊗ n_nine ⊗ n_ten ⊗ n_eleven ⊗ n_twelve ⊗ n_thirteen ⊗ n_fifteen ⊗ n_sixteen ⊗ n_tw_two ⊗ n_tw_three ⊗ n_tw_seven ⊗ n_tw_eight ⊗ n_th_one ⊗ n_th_two ⊗ n_ft_seven ⊗ n_ft_eight ⊗ n_sv_eight ⊗ n_sv_nine ⊗ n_nt_one ⊗ n_nt_two ⊗ Block_Cosmo_YM_Certificates ⊗ HorizonPrefactorBaseSpec ⊗ cym_prefactor_base_derived_x_1 ⊗ cym_prefactor_base_derived ⊗ DarkMatterFactorSpec ⊗ cym_dm_factor_sixteen_derived ⊗ ColorAndThawingSlopeSpec ⊗ cym_color_and_slope_three_derived ⊗ SmSphaleronNumSpec ⊗ cym_sm_sphaleron_num_derived ⊗ SmSphaleronDenSpec ⊗ cym_sm_sphaleron_den_derived ⊗ LrSphaleronNumSpec ⊗ cym_lr_sphaleron_num_derived ⊗ LrSphaleronDenSpec ⊗ cym_lr_sphaleron_den_derived ⊗ Lambda_Planck_Band ⊗ LZ_Portal_Safe_Band ⊗ SPARC_Stat_Band ⊗ DESI_ThawingSlope_Band ⊗ cym_audit_verdicts ⊗ OpenObligation_CosmoMicroBoundary ⊗ OpenObligation_YM_MassGap_Input ⊗ OpenObligation_YM_And_CosmoMicroBoundary ⊗ Closed_Block3_Cosmology_Lambda_DM_Inflation ⊗ block3_cosmo_ym_reduction_theorem ⊗ ym_mass_gap_folds_cosmology ⊗ forged_cosmo_micro_boundary_blocked ⊗ forged_ym_mass_gap_input_blocked ⊗ forged_ym_and_cosmo_combined_blocked ⊗ forged_closed_block_cosmo_blocked ⊗ cym_girard_blocked cym_lob_stage_twelve_blocked

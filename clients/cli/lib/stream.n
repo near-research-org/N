@@ -1,10 +1,4 @@
 ↑ CLIStreamCursor ⊗ ∘ ⊗ A ⊤ ⊤ ∘ A ⊗ Int64 A
 ↑ cli_fold_bytes_fn_1 ∘ _ ∘ Sum ⊗ ∘ CLIStreamCursor A ∘ CLIStreamCursor A
-↑ cli_fold_bytes_fn_2 ∘ _ ∘ Sum ⊗ ∘ CLIStreamCursor A ∘ CLIStreamCursor A
-↑ cli_fold_bytes_i_3 ∘ i ∘ inl ⊗ i ∘ feed ⊗ ∘ snd s b
 ↑ cli_fold_bytes_fn_4 ∘ _ ∘ inr s
-↑ cli_fold_bytes_b_5 ∘ b ∘ sum_ind ⊗ cli_fold_bytes_fn_2 ⊗ ∘ i64_add_checked ⊗ ∘ fst s 1 ⊗ cli_fold_bytes_i_3 cli_fold_bytes_fn_4
-↑ cli_fold_bytes_fn_6 ∘ _ ∘ inr s
-↑ cli_fold_bytes_s_7 ∘ s ∘ sum_ind ⊗ cli_fold_bytes_fn_1 ⊗ ∘ bytes_get_checked ⊗ data ∘ fst s ⊗ cli_fold_bytes_b_5 cli_fold_bytes_fn_6
-↑ cli_fold_bytes_end_8 ∘ iter_fuel ⊗ ∘ CLIStreamCursor A ⊗ ∘ bytes_len_i64 data ⊗ ⊗ 0 start cli_fold_bytes_s_7
-↑ cli_fold_bytes ⊗ ∘ ⊗ A ⊤ ∘ Bytes ∘ A ∘ ∘ A ∘ Byte A A ∘ A ∘ data ∘ start ∘ feed ∘ ⊗ end cli_fold_bytes_end_8 ∘ snd end
+↑ cli_fold_bytes ⊗ ∘ ⊗ A ⊤ ∘ Bytes ∘ A ∘ ∘ A ∘ Byte A A ∘ A ∘ data ∘ start ∘ feed ∘ ⊗ end ∘ iter_fuel ⊗ ∘ CLIStreamCursor A ⊗ ∘ bytes_len_i64 data ⊗ ⊗ 0 start ∘ s ∘ sum_ind ⊗ cli_fold_bytes_fn_1 ⊗ ∘ bytes_get_checked ⊗ data ∘ fst s ⊗ ∘ b ∘ sum_ind ⊗ cli_fold_bytes_fn_1 ⊗ ∘ i64_add_checked ⊗ ∘ fst s 1 ⊗ ∘ i ∘ inl ⊗ i ∘ feed ⊗ ∘ snd s b cli_fold_bytes_fn_4 cli_fold_bytes_fn_4 ∘ snd end

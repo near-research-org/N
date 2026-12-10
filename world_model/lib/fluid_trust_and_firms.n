@@ -39,177 +39,125 @@
 #     plus honest neon-marked uninhabited `Fluid_Trust_Open_Frontiers`, guarded
 #     by `probe_paradox` and Stage 13 `probe_lob`.
 
-use "world_model/lib/adversarial_universal_primes.n"
-
-space Fluid_Trust_Cooperation_HQ(stage 10) {
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  var qp : HQ
-  var qc : HQ
-  var qt : HQ
-  var qs : HQ
-  var qm : HQ
-  var qa : HQ
-  var qb : HQ
-  var qcw : HQ
-  var qlm : HQ
-  var qsm : HQ
-  var qk : HQ
-  var qd : HQ
-  p_pay := re(qp)
-  g_coop := (1 + re(qc)^2)
-  r_pay := (p_pay + g_coop)
-  g_tempt := (1 + re(qt)^2)
-  t_pay := (r_pay + g_tempt)
-  g_suck := (1 + re(qs)^2)
-  s_pay := (p_pay - g_suck)
-  margin := (1 + re(qm)^2)
-  w_num := (g_tempt + margin)
-  claim positive_sum_coop_surplus_exact : ((r_pay + r_pay) - (p_pay + p_pay)) == (2 * g_coop)
-  claim positive_sum_coop_surplus_sos : (((r_pay + r_pay) - (p_pay + p_pay)) - 2) >= 0
-  claim one_shot_temptation_exact : (t_pay - r_pay) == g_tempt
-  claim one_shot_temptation_sos : ((t_pay - r_pay) - 1) >= 0
-  claim sucker_penalty_exact : (p_pay - s_pay) == g_suck
-  probe_saddle one_shot_cooperation_exploited : (r_pay - t_pay) >= 0
-  claim folk_repeated_advantage_exact : (((g_coop * r_pay) + (w_num * r_pay)) - ((g_coop * t_pay) + (w_num * p_pay))) == (g_coop * margin)
-  claim folk_repeated_advantage_sos : ((((g_coop * r_pay) + (w_num * r_pay)) - ((g_coop * t_pay) + (w_num * p_pay))) - 1) >= 0
-  va := (1 + re(qa)^2)
-  vb := (1 + re(qb)^2)
-  cw := (1 + re(qcw)^2)
-  beta_c := qx(qcw)
-  lock_m := (1 + re(qlm)^2)
-  beta_hi_num := (((3 * va) * vb) + lock_m)
-  split_m := (1 + re(qsm)^2)
-  beta_lo_num := (((3 * va) * vb) - split_m)
-  k_pool := (2 + re(qk)^2)
-  d_sh := (1 + re(qd)^2)
-  claim coase_cubic_split_identity : (((va + vb))^3 - ((va^3 + vb^3) + ((beta_c * ((va + vb))^2) * cw))) == ((va + vb) * (((3 * va) * vb) - ((beta_c * (va + vb)) * cw)))
-  claim locked_firm_split_penalty_exact : ((va + vb) * (beta_hi_num - ((3 * va) * vb))) == ((va + vb) * lock_m)
-  claim locked_firm_split_penalty_sos : (((va + vb) * (beta_hi_num - ((3 * va) * vb))) - 2) >= 0
-  probe_saddle locked_firm_cannot_profit_from_mitosis : (-((va + vb)) * lock_m) >= 0
-  claim mitosis_fission_gain_exact : ((va + vb) * (((3 * va) * vb) - beta_lo_num)) == ((va + vb) * split_m)
-  claim mitosis_fission_gain_sos : (((va + vb) * (((3 * va) * vb) - beta_lo_num)) - 2) >= 0
-  probe_saddle bloated_monolith_cannot_stay_unified : (-((va + vb)) * split_m) >= 0
-  claim dag_pooling_surplus_exact : ((k_pool * d_sh) - d_sh) == ((k_pool - 1) * d_sh)
-  claim dag_pooling_surplus_sos : (((k_pool * d_sh) - d_sh) - 1) >= 0
-}
-
-space Fluid_Trust_Alignment_HQ(stage 10) {
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  reflect ftn_bochner from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
-  var u : HQ on norm_sq(u) == 1
-  var v : HQ on norm_sq(v) == 1
-  var qtau : HQ
-  var qrem : HQ
-  align_uv := re((u * conj(v)))
-  claim wilson_trust_alignment_exact : (1 - align_uv) == ((1 / 2) * norm_sq((u - v)))
-  claim wilson_trust_alignment_sos : ((1 / 2) * norm_sq((u - v))) >= 0
-  claim exact_cooperation_align_one : re((u * conj(u))) == 1
-  claim antipodal_betrayal_align_neg : re((u * conj(-u))) == -1
-  claim antipodal_betrayal_cost_two : (1 - re((u * conj(-u)))) == 2
-  tau := re(qtau)^2
-  tau_rem := re(qrem)^2
-  tau_coop := (tau + ((1 / 4) * tau_rem))
-  tau_defect := ((1 / 2) * tau)
-  s_hi := qx(qtau)^2
-  tau_hi := ((1 / 2) + s_hi)
-  rem_hi := ((1 / 2) - s_hi)
-  claim trust_coop_step_exact : (tau_coop - tau) == ((1 / 4) * tau_rem)
-  claim trust_coop_step_sos : (tau_coop - tau) >= 0
-  claim trust_defect_drop_exact : (tau - tau_defect) == ((1 / 2) * tau)
-  claim trust_defect_drop_sos : (tau - tau_defect) >= 0
-  claim high_trust_fast_pullback_exact : (((1 / 2) * tau_hi) - ((1 / 4) * rem_hi)) == ((1 / 8) + ((3 / 4) * s_hi))
-  claim high_trust_fast_pullback_sos : ((((1 / 2) * tau_hi) - ((1 / 4) * rem_hi)) - (1 / 8)) >= 0
-}
-
-theory Fluid_Trust_And_Firms(stage 13) {
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_four_pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_main from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_nohack from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_unit from Nears_Hypothesis_ToE.unit_scale_derived_constant
-  reflect ref_adv_master from Adversarial_Universal_Primes.adversarial_universal_primes_theorem
-  reflect ref_adv_half from Adversarial_Universal_Primes.universal_prime_family_beats_half_all_K
-  reflect ref_adv_rev from Adversarial_Universal_Primes.chu_adversarial_game_reversal
-  reflect ref_coop_surp from Fluid_Trust_Cooperation_HQ.positive_sum_coop_surplus_sos
-  reflect ref_tempt_sos from Fluid_Trust_Cooperation_HQ.one_shot_temptation_sos
-  reflect ref_folk_eq from Fluid_Trust_Cooperation_HQ.folk_repeated_advantage_exact
-  reflect ref_folk_sos from Fluid_Trust_Cooperation_HQ.folk_repeated_advantage_sos
-  reflect ref_coase_id from Fluid_Trust_Cooperation_HQ.coase_cubic_split_identity
-  reflect ref_lock_sos from Fluid_Trust_Cooperation_HQ.locked_firm_split_penalty_sos
-  reflect ref_mitosis_sos from Fluid_Trust_Cooperation_HQ.mitosis_fission_gain_sos
-  reflect ref_dag_pool from Fluid_Trust_Cooperation_HQ.dag_pooling_surplus_sos
-  reflect ref_align_eq from Fluid_Trust_Alignment_HQ.wilson_trust_alignment_exact
-  reflect ref_align_sos from Fluid_Trust_Alignment_HQ.wilson_trust_alignment_sos
-  reflect ref_align_coop from Fluid_Trust_Alignment_HQ.exact_cooperation_align_one
-  reflect ref_align_anti from Fluid_Trust_Alignment_HQ.antipodal_betrayal_cost_two
-  reflect ref_tr_build from Fluid_Trust_Alignment_HQ.trust_coop_step_sos
-  reflect ref_tr_drop from Fluid_Trust_Alignment_HQ.trust_defect_drop_sos
-  reflect ref_tr_asym from Fluid_Trust_Alignment_HQ.high_trust_fast_pullback_sos
-  record Fluid_Trust_Certificates : U(0) {
-    hqCompassRoot : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    fourPillarsRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    stageIrrefRoot : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContractRoot : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParamRef : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeUnitConst : cad_prop("Nears_Hypothesis_ToE.unit_scale_derived_constant"),
-    advPokerMaster : cad_prop("Adversarial_Universal_Primes.adversarial_universal_primes_theorem"),
-    advBeatsHalf : cad_prop("Adversarial_Universal_Primes.universal_prime_family_beats_half_all_K"),
-    advChuReversal : cad_prop("Adversarial_Universal_Primes.chu_adversarial_game_reversal"),
-    coopSurplusSos : cad_prop("Fluid_Trust_Cooperation_HQ.positive_sum_coop_surplus_sos"),
-    temptationSos : cad_prop("Fluid_Trust_Cooperation_HQ.one_shot_temptation_sos"),
-    folkAdvExact : cad_prop("Fluid_Trust_Cooperation_HQ.folk_repeated_advantage_exact"),
-    folkAdvSos : cad_prop("Fluid_Trust_Cooperation_HQ.folk_repeated_advantage_sos"),
-    coaseSplitId : cad_prop("Fluid_Trust_Cooperation_HQ.coase_cubic_split_identity"),
-    firmLockSos : cad_prop("Fluid_Trust_Cooperation_HQ.locked_firm_split_penalty_sos"),
-    mitosisGainSos : cad_prop("Fluid_Trust_Cooperation_HQ.mitosis_fission_gain_sos"),
-    dagPoolSos : cad_prop("Fluid_Trust_Cooperation_HQ.dag_pooling_surplus_sos"),
-    alignExact : cad_prop("Fluid_Trust_Alignment_HQ.wilson_trust_alignment_exact"),
-    alignSos : cad_prop("Fluid_Trust_Alignment_HQ.wilson_trust_alignment_sos"),
-    alignCoopOne : cad_prop("Fluid_Trust_Alignment_HQ.exact_cooperation_align_one"),
-    alignAntiTwo : cad_prop("Fluid_Trust_Alignment_HQ.antipodal_betrayal_cost_two"),
-    trustBuildSos : cad_prop("Fluid_Trust_Alignment_HQ.trust_coop_step_sos"),
-    trustDropSos : cad_prop("Fluid_Trust_Alignment_HQ.trust_defect_drop_sos"),
-    trustAsymSos : cad_prop("Fluid_Trust_Alignment_HQ.high_trust_fast_pullback_sos")
-  }
-  def TrustEvent : U(0) = Sum(Unit, Unit)
-  def CoopEv : TrustEvent = inl(tt)
-  def DefectEv : TrustEvent = inr(tt)
-  def trust_step : Pi(_ : Nat) => Pi(_ : TrustEvent) => Nat = lam(tau) => lam(ev) => sum_ind(lam(_) => Nat, ev, lam(_) => succ(tau), lam(_) => zero)
-  def trust_run_coop : Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(tau) => lam(k) => nat_ind(lam(_) => Nat, k, tau, lam(_) => lam(acc) => trust_step(acc, CoopEv))
-  theorem coop_builds_trust_strictly : Pi(tau : Nat) => LT(tau, trust_step(tau, CoopEv)) = lam(_) => dpair(zero, refl)
-  theorem defect_triggers_instant_defense : Pi(tau : Nat) => Eq(Nat, trust_step(tau, DefectEv), zero) = lam(_) => refl
-  theorem repeated_coop_reaches_firm_lock : Pi(k : Nat) => Eq(Nat, trust_run_coop(zero, k), k) = lam(k) => nat_ind(lam(n) => Eq(Nat, trust_run_coop(zero, n), n), k, refl, lam(j) => lam(ih) => ToEEqCong(Nat, Nat, lam(x) => succ(x), trust_run_coop(zero, j), j, ih))
-  theorem single_defect_after_k_coops_resets_to_zero : Pi(k : Nat) => Eq(Nat, trust_step(trust_run_coop(zero, k), DefectEv), zero) = lam(_) => refl
-  theorem fluid_trust_refutes_static_rule : Pi(tau : Nat) => Not.{0}(Eq(Nat, trust_step(tau, CoopEv), trust_step(tau, DefectEv))) = lam(tau) => lam(h) => (let is_succ_ft : Pi(_ : Nat) => U(0) = lam(n) => nat_ind(lam(_) => U(0), n, Empty, lam(_) => lam(_) => Unit) in eq_ind(Nat, succ(tau), lam(w) => lam(_) => is_succ_ft(w), tt, zero, h))
-  def thirteen_ft : Nat = succ(succ(succ(succ(succ(eight_nat)))))
-  record OpenFrontier_ContinuousHQ_ReplicatorNash_Convergence : U(1) {
-    stage_id : Nat,
-    stage_after_13 : LT(thirteen_ft, stage_id),
-    ReplicatorFlow : U(0),
-    convergence_rate : Pi(_ : ReplicatorFlow) => Nat,
-    strict_rate_pos : Pi(f : ReplicatorFlow) => LT(zero, convergence_rate(f)),
-    align_anchor : cad_prop("Fluid_Trust_Alignment_HQ.wilson_trust_alignment_sos"),
-    StrippedDiverge : U(0),
-    falsify_diverge : Not.{0}(StrippedDiverge)
-  }
-  record OpenFrontier_Nuclear_Binding_Fission_Curve : U(1) {
-    stage_id : Nat,
-    stage_after_13 : LT(thirteen_ft, stage_id),
-    NucleonCarrier : U(0),
-    iron56_peak_mass : Pi(_ : NucleonCarrier) => Nat,
-    strict_peak_pos : Pi(n : NucleonCarrier) => LT(zero, iron56_peak_mass(n)),
-    coase_anchor : cad_prop("Fluid_Trust_Cooperation_HQ.coase_cubic_split_identity"),
-    StrippedNoFission : U(0),
-    falsify_no_fission : Not.{0}(StrippedNoFission)
-  }
-  record Fluid_Trust_Open_Frontiers : U(2) {
-    continuous_hq_replicator_nash : OpenFrontier_ContinuousHQ_ReplicatorNash_Convergence,
-    nuclear_binding_fission_curve : OpenFrontier_Nuclear_Binding_Fission_Curve
-  }
-  unconditional theorem fluid_trust_and_firms_master_theorem : Sig(_ : Fluid_Trust_Certificates) => Sig(_ : Pi(tau : Nat) => LT(tau, trust_step(tau, CoopEv))) => Sig(_ : Pi(tau : Nat) => Eq(Nat, trust_step(tau, DefectEv), zero)) => Sig(_ : Pi(k : Nat) => Eq(Nat, trust_run_coop(zero, k), k)) => Sig(_ : Pi(k : Nat) => Eq(Nat, trust_step(trust_run_coop(zero, k), DefectEv), zero)) => Sig(_ : Pi(tau : Nat) => Not.{0}(Eq(Nat, trust_step(tau, CoopEv), trust_step(tau, DefectEv)))) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(Fluid_Trust_Certificates { hqCompassRoot = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), fourPillarsRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), stageIrrefRoot = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContractRoot = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParamRef = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeUnitConst = cad_wit("Nears_Hypothesis_ToE.unit_scale_derived_constant"), advPokerMaster = cad_wit("Adversarial_Universal_Primes.adversarial_universal_primes_theorem"), advBeatsHalf = cad_wit("Adversarial_Universal_Primes.universal_prime_family_beats_half_all_K"), advChuReversal = cad_wit("Adversarial_Universal_Primes.chu_adversarial_game_reversal"), coopSurplusSos = cad_wit("Fluid_Trust_Cooperation_HQ.positive_sum_coop_surplus_sos"), temptationSos = cad_wit("Fluid_Trust_Cooperation_HQ.one_shot_temptation_sos"), folkAdvExact = cad_wit("Fluid_Trust_Cooperation_HQ.folk_repeated_advantage_exact"), folkAdvSos = cad_wit("Fluid_Trust_Cooperation_HQ.folk_repeated_advantage_sos"), coaseSplitId = cad_wit("Fluid_Trust_Cooperation_HQ.coase_cubic_split_identity"), firmLockSos = cad_wit("Fluid_Trust_Cooperation_HQ.locked_firm_split_penalty_sos"), mitosisGainSos = cad_wit("Fluid_Trust_Cooperation_HQ.mitosis_fission_gain_sos"), dagPoolSos = cad_wit("Fluid_Trust_Cooperation_HQ.dag_pooling_surplus_sos"), alignExact = cad_wit("Fluid_Trust_Alignment_HQ.wilson_trust_alignment_exact"), alignSos = cad_wit("Fluid_Trust_Alignment_HQ.wilson_trust_alignment_sos"), alignCoopOne = cad_wit("Fluid_Trust_Alignment_HQ.exact_cooperation_align_one"), alignAntiTwo = cad_wit("Fluid_Trust_Alignment_HQ.antipodal_betrayal_cost_two"), trustBuildSos = cad_wit("Fluid_Trust_Alignment_HQ.trust_coop_step_sos"), trustDropSos = cad_wit("Fluid_Trust_Alignment_HQ.trust_defect_drop_sos"), trustAsymSos = cad_wit("Fluid_Trust_Alignment_HQ.high_trust_fast_pullback_sos") }, dpair(coop_builds_trust_strictly, dpair(defect_triggers_instant_defense, dpair(repeated_coop_reaches_firm_lock, dpair(single_defect_after_k_coops_resets_to_zero, dpair(fluid_trust_refutes_static_rule, strict_stage_irreflexive))))))
-  probe_paradox forged_fluid_trust_frontiers_blocked : Fluid_Trust_Open_Frontiers = tt
-  probe_paradox fluid_trust_girard_blocked.{u} : U(u) = U(u)
-  probe_lob fluid_trust_lob_stage13_blocked from Fluid_Trust_And_Firms.fluid_trust_and_firms_master_theorem
-}
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ ftn_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ qp ℋ
+↑ qc ℋ
+↑ qt ℋ
+↑ qs ℋ
+↑ qm ℋ
+↑ qa ℋ
+↑ qb ℋ
+↑ qcw ℋ
+↑ qlm ℋ
+↑ qsm ℋ
+↑ qk ℋ
+↑ qd ℋ
+↑ p_pay ∘ re qp
+↑ g_coop ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qc 2
+↑ r_pay ∘ add ⊗ p_pay g_coop
+↑ g_tempt ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qt 2
+↑ t_pay ∘ add ⊗ r_pay g_tempt
+↑ g_suck ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qs 2
+↑ s_pay ∘ sub ⊗ p_pay g_suck
+↑ margin ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qm 2
+↑ w_num ∘ add ⊗ g_tempt margin
+↑ positive_sum_coop_surplus_exact ∘ eq ⊗ ∘ sub ⊗ ∘ add ⊗ r_pay r_pay ∘ add ⊗ p_pay p_pay ∘ mul ⊗ 2 g_coop
+↑ positive_sum_coop_surplus_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ r_pay r_pay ∘ add ⊗ p_pay p_pay 2 0
+↑ one_shot_temptation_exact ∘ eq ⊗ ∘ sub ⊗ t_pay r_pay g_tempt
+↑ one_shot_temptation_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ t_pay r_pay 1 0
+↑ sucker_penalty_exact ∘ eq ⊗ ∘ sub ⊗ p_pay s_pay g_suck
+↑ one_shot_cooperation_exploited ⊥ ∘ ge ⊗ ∘ sub ⊗ r_pay t_pay 0
+↑ folk_repeated_advantage_exact ∘ eq ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ mul ⊗ g_coop r_pay ∘ mul ⊗ w_num r_pay ∘ add ⊗ ∘ mul ⊗ g_coop t_pay ∘ mul ⊗ w_num p_pay ∘ mul ⊗ g_coop margin
+↑ folk_repeated_advantage_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ mul ⊗ g_coop r_pay ∘ mul ⊗ w_num r_pay ∘ add ⊗ ∘ mul ⊗ g_coop t_pay ∘ mul ⊗ w_num p_pay 1 0
+↑ va ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qa 2
+↑ vb ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qb 2
+↑ cw ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qcw 2
+↑ beta_c ∘ qx qcw
+↑ lock_m ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qlm 2
+↑ beta_hi_num ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 va vb lock_m
+↑ split_m ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qsm 2
+↑ beta_lo_num ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 va vb split_m
+↑ k_pool ∘ add ⊗ 2 ∘ pow ⊗ ∘ re qk 2
+↑ d_sh ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qd 2
+↑ coase_cubic_split_identity ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ add ⊗ va vb 3 ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ va 3 ∘ pow ⊗ vb 3 ∘ mul ⊗ ∘ mul ⊗ beta_c ∘ pow ⊗ ∘ add ⊗ va vb 2 cw ∘ mul ⊗ ∘ add ⊗ va vb ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 va vb ∘ mul ⊗ ∘ mul ⊗ beta_c ∘ add ⊗ va vb cw
+↑ locked_firm_split_penalty_exact ∘ eq ⊗ ∘ mul ⊗ ∘ add ⊗ va vb ∘ sub ⊗ beta_hi_num ∘ mul ⊗ ∘ mul ⊗ 3 va vb ∘ mul ⊗ ∘ add ⊗ va vb lock_m
+↑ locked_firm_split_penalty_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ add ⊗ va vb ∘ sub ⊗ beta_hi_num ∘ mul ⊗ ∘ mul ⊗ 3 va vb 2 0
+↑ locked_firm_cannot_profit_from_mitosis ⊥ ∘ ge ⊗ ∘ mul ⊗ ∘ neg ∘ add ⊗ va vb lock_m 0
+↑ mitosis_fission_gain_exact ∘ eq ⊗ ∘ mul ⊗ ∘ add ⊗ va vb ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 va vb beta_lo_num ∘ mul ⊗ ∘ add ⊗ va vb split_m
+↑ mitosis_fission_gain_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ add ⊗ va vb ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 va vb beta_lo_num 2 0
+↑ bloated_monolith_cannot_stay_unified ⊥ ∘ ge ⊗ ∘ mul ⊗ ∘ neg ∘ add ⊗ va vb split_m 0
+↑ dag_pooling_surplus_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ k_pool d_sh d_sh ∘ mul ⊗ ∘ sub ⊗ k_pool 1 d_sh
+↑ dag_pooling_surplus_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ mul ⊗ k_pool d_sh d_sh 1 0
+↑ Fluid_Trust_Cooperation_HQ ▸ ⊗ toe_env ⊗ ftn_24cell ⊗ qp ⊗ qc ⊗ qt ⊗ qs ⊗ qm ⊗ qa ⊗ qb ⊗ qcw ⊗ qlm ⊗ qsm ⊗ qk ⊗ qd ⊗ p_pay ⊗ g_coop ⊗ r_pay ⊗ g_tempt ⊗ t_pay ⊗ g_suck ⊗ s_pay ⊗ margin ⊗ w_num ⊗ positive_sum_coop_surplus_exact ⊗ positive_sum_coop_surplus_sos ⊗ one_shot_temptation_exact ⊗ one_shot_temptation_sos ⊗ sucker_penalty_exact ⊗ one_shot_cooperation_exploited ⊗ folk_repeated_advantage_exact ⊗ folk_repeated_advantage_sos ⊗ va ⊗ vb ⊗ cw ⊗ beta_c ⊗ lock_m ⊗ beta_hi_num ⊗ split_m ⊗ beta_lo_num ⊗ k_pool ⊗ d_sh ⊗ coase_cubic_split_identity ⊗ locked_firm_split_penalty_exact ⊗ locked_firm_split_penalty_sos ⊗ locked_firm_cannot_profit_from_mitosis ⊗ mitosis_fission_gain_exact ⊗ mitosis_fission_gain_sos ⊗ bloated_monolith_cannot_stay_unified ⊗ dag_pooling_surplus_exact dag_pooling_surplus_sos
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ ftn_bochner ∘ k4_bochner_gap_exact_four FTN_Bochner_2Cell_Lichnerowicz
+↑ u ⊗ ℋ ∘ eq ⊗ ∘ norm_sq u 1
+↑ v ⊗ ℋ ∘ eq ⊗ ∘ norm_sq v 1
+↑ qtau ℋ
+↑ qrem ℋ
+↑ align_uv ∘ re ∘ mul ⊗ u ∘ conj v
+↑ wilson_trust_alignment_exact ∘ eq ⊗ ∘ sub ⊗ 1 align_uv ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ norm_sq ∘ sub ⊗ u v
+↑ wilson_trust_alignment_sos ∘ ge ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ norm_sq ∘ sub ⊗ u v 0
+↑ exact_cooperation_align_one ∘ eq ⊗ ∘ re ∘ mul ⊗ u ∘ conj u 1
+↑ antipodal_betrayal_align_neg ∘ eq ⊗ ∘ re ∘ mul ⊗ u ∘ conj ∘ neg u ∘ neg 1
+↑ antipodal_betrayal_cost_two ∘ eq ⊗ ∘ sub ⊗ 1 ∘ re ∘ mul ⊗ u ∘ conj ∘ neg u 2
+↑ tau ∘ pow ⊗ ∘ re qtau 2
+↑ tau_rem ∘ pow ⊗ ∘ re qrem 2
+↑ tau_coop ∘ add ⊗ tau ∘ mul ⊗ ∘ div ⊗ 1 4 tau_rem
+↑ tau_defect ∘ mul ⊗ ∘ div ⊗ 1 2 tau
+↑ s_hi ∘ pow ⊗ ∘ qx qtau 2
+↑ tau_hi ∘ add ⊗ ∘ div ⊗ 1 2 s_hi
+↑ rem_hi ∘ sub ⊗ ∘ div ⊗ 1 2 s_hi
+↑ trust_coop_step_exact ∘ eq ⊗ ∘ sub ⊗ tau_coop tau ∘ mul ⊗ ∘ div ⊗ 1 4 tau_rem
+↑ trust_coop_step_sos ∘ ge ⊗ ∘ sub ⊗ tau_coop tau 0
+↑ trust_defect_drop_exact ∘ eq ⊗ ∘ sub ⊗ tau tau_defect ∘ mul ⊗ ∘ div ⊗ 1 2 tau
+↑ trust_defect_drop_sos ∘ ge ⊗ ∘ sub ⊗ tau tau_defect 0
+↑ high_trust_fast_pullback_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 tau_hi ∘ mul ⊗ ∘ div ⊗ 1 4 rem_hi ∘ add ⊗ ∘ div ⊗ 1 8 ∘ mul ⊗ ∘ div ⊗ 3 4 s_hi
+↑ high_trust_fast_pullback_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 tau_hi ∘ mul ⊗ ∘ div ⊗ 1 4 rem_hi ∘ div ⊗ 1 8 0
+↑ Fluid_Trust_Alignment_HQ ▸ ⊗ toe_env ⊗ ftn_bochner ⊗ u ⊗ v ⊗ qtau ⊗ qrem ⊗ align_uv ⊗ wilson_trust_alignment_exact ⊗ wilson_trust_alignment_sos ⊗ exact_cooperation_align_one ⊗ antipodal_betrayal_align_neg ⊗ antipodal_betrayal_cost_two ⊗ tau ⊗ tau_rem ⊗ tau_coop ⊗ tau_defect ⊗ s_hi ⊗ tau_hi ⊗ rem_hi ⊗ trust_coop_step_exact ⊗ trust_coop_step_sos ⊗ trust_defect_drop_exact ⊗ trust_defect_drop_sos ⊗ high_trust_fast_pullback_exact high_trust_fast_pullback_sos
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_four_pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_main ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_nohack ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_unit ∘ unit_scale_derived_constant Nears_Hypothesis_ToE
+↑ ref_adv_master ∘ adversarial_universal_primes_theorem Adversarial_Universal_Primes
+↑ ref_adv_half ∘ universal_prime_family_beats_half_all_K Adversarial_Universal_Primes
+↑ ref_adv_rev ∘ chu_adversarial_game_reversal Adversarial_Universal_Primes
+↑ ref_coop_surp ∘ positive_sum_coop_surplus_sos Fluid_Trust_Cooperation_HQ
+↑ ref_tempt_sos ∘ one_shot_temptation_sos Fluid_Trust_Cooperation_HQ
+↑ ref_folk_eq ∘ folk_repeated_advantage_exact Fluid_Trust_Cooperation_HQ
+↑ ref_folk_sos ∘ folk_repeated_advantage_sos Fluid_Trust_Cooperation_HQ
+↑ ref_coase_id ∘ coase_cubic_split_identity Fluid_Trust_Cooperation_HQ
+↑ ref_lock_sos ∘ locked_firm_split_penalty_sos Fluid_Trust_Cooperation_HQ
+↑ ref_mitosis_sos ∘ mitosis_fission_gain_sos Fluid_Trust_Cooperation_HQ
+↑ ref_dag_pool ∘ dag_pooling_surplus_sos Fluid_Trust_Cooperation_HQ
+↑ ref_align_eq ∘ wilson_trust_alignment_exact Fluid_Trust_Alignment_HQ
+↑ ref_align_sos ∘ wilson_trust_alignment_sos Fluid_Trust_Alignment_HQ
+↑ ref_align_coop ∘ exact_cooperation_align_one Fluid_Trust_Alignment_HQ
+↑ ref_align_anti ∘ antipodal_betrayal_cost_two Fluid_Trust_Alignment_HQ
+↑ ref_tr_build ∘ trust_coop_step_sos Fluid_Trust_Alignment_HQ
+↑ ref_tr_drop ∘ trust_defect_drop_sos Fluid_Trust_Alignment_HQ
+↑ ref_tr_asym ∘ high_trust_fast_pullback_sos Fluid_Trust_Alignment_HQ
+↑ Fluid_Trust_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ advPokerMaster ∘ cad_prop str_Adversarial_Universal_Pr_87674bf9 ⊗ ⊗ advBeatsHalf ∘ cad_prop str_Adversarial_Universal_Pr_d3e0bb98 ⊗ ⊗ advChuReversal ∘ cad_prop str_Adversarial_Universal_Pr_09dbd295 ⊗ ⊗ coopSurplusSos ∘ cad_prop str_Fluid_Trust_Cooperation_c23402fa ⊗ ⊗ temptationSos ∘ cad_prop str_Fluid_Trust_Cooperation_894387b0 ⊗ ⊗ folkAdvExact ∘ cad_prop str_Fluid_Trust_Cooperation_b193b2b1 ⊗ ⊗ folkAdvSos ∘ cad_prop str_Fluid_Trust_Cooperation_346b8b3b ⊗ ⊗ coaseSplitId ∘ cad_prop str_Fluid_Trust_Cooperation_26d2432c ⊗ ⊗ firmLockSos ∘ cad_prop str_Fluid_Trust_Cooperation_463a4b41 ⊗ ⊗ mitosisGainSos ∘ cad_prop str_Fluid_Trust_Cooperation_e9d57737 ⊗ ⊗ dagPoolSos ∘ cad_prop str_Fluid_Trust_Cooperation_d4b2415e ⊗ ⊗ alignExact ∘ cad_prop str_Fluid_Trust_Alignment_HQ_de85b627 ⊗ ⊗ alignSos ∘ cad_prop str_Fluid_Trust_Alignment_HQ_da788267 ⊗ ⊗ alignCoopOne ∘ cad_prop str_Fluid_Trust_Alignment_HQ_3084dea1 ⊗ ⊗ alignAntiTwo ∘ cad_prop str_Fluid_Trust_Alignment_HQ_b5e7d6e3 ⊗ ⊗ trustBuildSos ∘ cad_prop str_Fluid_Trust_Alignment_HQ_trust_coop_step_sos ⊗ ⊗ trustDropSos ∘ cad_prop str_Fluid_Trust_Alignment_HQ_trust_defect_drop_sos ⊗ trustAsymSos ∘ cad_prop str_Fluid_Trust_Alignment_HQ_2dc16291
+↑ TrustEvent ∘ Sum ⊗ ⊤ ⊤
+↑ CoopEv ⊗ TrustEvent ∘ inl ⊤
+↑ DefectEv ⊗ TrustEvent ∘ inr ⊤
+↑ trust_step_fn_1 ∘ _ Nat
+↑ trust_step ⊗ ∘ Nat ∘ TrustEvent Nat ∘ tau ∘ ev ∘ sum_ind ⊗ trust_step_fn_1 ⊗ ev ⊗ ∘ _ ∘ succ tau ∘ _ zero
+↑ trust_run_coop ⊗ ∘ Nat ∘ Nat Nat ∘ tau ∘ k ∘ nat_ind ⊗ trust_step_fn_1 ⊗ k ⊗ tau ∘ _ ∘ acc ∘ trust_step ⊗ acc CoopEv
+↑ coop_builds_trust_strictly ⊗ ∘ ⊗ tau Nat ∘ LT ⊗ tau ∘ trust_step ⊗ tau CoopEv ∘ _ ⊗ zero refl
+↑ defect_triggers_instant_defense ⊗ ∘ ⊗ tau Nat ∘ Eq ⊗ Nat ⊗ ∘ trust_step ⊗ tau DefectEv zero ∘ _ refl
+↑ repeated_coop_reaches_firm_lock ⊗ ∘ ⊗ k Nat ∘ Eq ⊗ Nat ⊗ ∘ trust_run_coop ⊗ zero k k ∘ k ∘ nat_ind ⊗ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ trust_run_coop ⊗ zero n n ⊗ k ⊗ refl ∘ j ∘ ih ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ succ x ⊗ ∘ trust_run_coop ⊗ zero j ⊗ j ih
+↑ single_defect_after_k_coops_resets_to_zero ⊗ ∘ ⊗ k Nat ∘ Eq ⊗ Nat ⊗ ∘ trust_step ⊗ ∘ trust_run_coop ⊗ zero k DefectEv zero ∘ _ refl
+↑ fluid_trust_refutes_static_rule ⊗ ∘ ⊗ tau Nat ⊥ ∘ Eq ⊗ Nat ⊗ ∘ trust_step ⊗ tau CoopEv ∘ trust_step ⊗ tau DefectEv ∘ tau ∘ h ∘ ⊗ is_succ_ft ∘ n ∘ nat_ind ⊗ ∘ _ ⊤ ⊗ n ⊗ ⊥ ⊤ ∘ _ ∘ _ ⊤ ∘ eq_ind ⊗ Nat ⊗ ∘ succ tau ⊗ ∘ w ∘ _ ∘ is_succ_ft w ⊗ ⊤ ⊗ zero h
+↑ thirteen_ft ⊗ Nat ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ eight_nat
+↑ OpenFrontier_ContinuousHQ_ReplicatorNash_Convergence ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_13 ∘ LT ⊗ thirteen_ft stage_id ⊗ ⊗ ReplicatorFlow ⊤ ⊗ ⊗ convergence_rate ∘ ReplicatorFlow Nat ⊗ ⊗ strict_rate_pos ∘ ⊗ f ReplicatorFlow ∘ LT ⊗ zero ∘ convergence_rate f ⊗ ⊗ align_anchor ∘ cad_prop str_Fluid_Trust_Alignment_HQ_da788267 ⊗ ⊗ StrippedDiverge ⊤ ⊗ falsify_diverge ⊥ StrippedDiverge
+↑ OpenFrontier_Nuclear_Binding_Fission_Curve ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_13 ∘ LT ⊗ thirteen_ft stage_id ⊗ ⊗ NucleonCarrier ⊤ ⊗ ⊗ iron56_peak_mass ∘ NucleonCarrier Nat ⊗ ⊗ strict_peak_pos ∘ ⊗ n NucleonCarrier ∘ LT ⊗ zero ∘ iron56_peak_mass n ⊗ ⊗ coase_anchor ∘ cad_prop str_Fluid_Trust_Cooperation_26d2432c ⊗ ⊗ StrippedNoFission ⊤ ⊗ falsify_no_fission ⊥ StrippedNoFission
+↑ Fluid_Trust_Open_Frontiers ⊗ ∘ U 2 ⊗ ⊗ continuous_hq_replicator_nash OpenFrontier_ContinuousHQ_ReplicatorNash_Convergence ⊗ nuclear_binding_fission_curve OpenFrontier_Nuclear_Binding_Fission_Curve
+↑ fluid_trust_and_firms_master_theorem ⊗ ⊗ Fluid_Trust_Certificates ⊗ ∘ ⊗ tau Nat ∘ LT ⊗ tau ∘ trust_step ⊗ tau CoopEv ⊗ ∘ ⊗ tau Nat ∘ Eq ⊗ Nat ⊗ ∘ trust_step ⊗ tau DefectEv zero ⊗ ∘ ⊗ k Nat ∘ Eq ⊗ Nat ⊗ ∘ trust_run_coop ⊗ zero k k ⊗ ∘ ⊗ k Nat ∘ Eq ⊗ Nat ⊗ ∘ trust_step ⊗ ∘ trust_run_coop ⊗ zero k DefectEv zero ⊗ ∘ ⊗ tau Nat ⊥ ∘ Eq ⊗ Nat ⊗ ∘ trust_step ⊗ tau CoopEv ∘ trust_step ⊗ tau DefectEv ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Fluid_Trust_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ advPokerMaster ∘ cad_wit str_Adversarial_Universal_Pr_87674bf9 ⊗ ⊗ advBeatsHalf ∘ cad_wit str_Adversarial_Universal_Pr_d3e0bb98 ⊗ ⊗ advChuReversal ∘ cad_wit str_Adversarial_Universal_Pr_09dbd295 ⊗ ⊗ coopSurplusSos ∘ cad_wit str_Fluid_Trust_Cooperation_c23402fa ⊗ ⊗ temptationSos ∘ cad_wit str_Fluid_Trust_Cooperation_894387b0 ⊗ ⊗ folkAdvExact ∘ cad_wit str_Fluid_Trust_Cooperation_b193b2b1 ⊗ ⊗ folkAdvSos ∘ cad_wit str_Fluid_Trust_Cooperation_346b8b3b ⊗ ⊗ coaseSplitId ∘ cad_wit str_Fluid_Trust_Cooperation_26d2432c ⊗ ⊗ firmLockSos ∘ cad_wit str_Fluid_Trust_Cooperation_463a4b41 ⊗ ⊗ mitosisGainSos ∘ cad_wit str_Fluid_Trust_Cooperation_e9d57737 ⊗ ⊗ dagPoolSos ∘ cad_wit str_Fluid_Trust_Cooperation_d4b2415e ⊗ ⊗ alignExact ∘ cad_wit str_Fluid_Trust_Alignment_HQ_de85b627 ⊗ ⊗ alignSos ∘ cad_wit str_Fluid_Trust_Alignment_HQ_da788267 ⊗ ⊗ alignCoopOne ∘ cad_wit str_Fluid_Trust_Alignment_HQ_3084dea1 ⊗ ⊗ alignAntiTwo ∘ cad_wit str_Fluid_Trust_Alignment_HQ_b5e7d6e3 ⊗ ⊗ trustBuildSos ∘ cad_wit str_Fluid_Trust_Alignment_HQ_trust_coop_step_sos ⊗ ⊗ trustDropSos ∘ cad_wit str_Fluid_Trust_Alignment_HQ_trust_defect_drop_sos ⊗ trustAsymSos ∘ cad_wit str_Fluid_Trust_Alignment_HQ_2dc16291 ⊗ coop_builds_trust_strictly ⊗ defect_triggers_instant_defense ⊗ repeated_coop_reaches_firm_lock ⊗ single_defect_after_k_coops_resets_to_zero ⊗ fluid_trust_refutes_static_rule strict_stage_irreflexive
+↑ forged_fluid_trust_frontiers_blocked ⊥ ⊗ Fluid_Trust_Open_Frontiers ⊤
+↑ fluid_trust_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ fluid_trust_lob_stage13_blocked ⊥ ∘ fluid_trust_and_firms_master_theorem Fluid_Trust_And_Firms
+↑ Fluid_Trust_And_Firms ▸ ⊗ ref_hq_compass ⊗ ref_four_pillar ⊗ ref_stage_irref ⊗ ref_toe_main ⊗ ref_toe_nohack ⊗ ref_toe_unit ⊗ ref_adv_master ⊗ ref_adv_half ⊗ ref_adv_rev ⊗ ref_coop_surp ⊗ ref_tempt_sos ⊗ ref_folk_eq ⊗ ref_folk_sos ⊗ ref_coase_id ⊗ ref_lock_sos ⊗ ref_mitosis_sos ⊗ ref_dag_pool ⊗ ref_align_eq ⊗ ref_align_sos ⊗ ref_align_coop ⊗ ref_align_anti ⊗ ref_tr_build ⊗ ref_tr_drop ⊗ ref_tr_asym ⊗ Fluid_Trust_Certificates ⊗ TrustEvent ⊗ CoopEv ⊗ DefectEv ⊗ trust_step_fn_1 ⊗ trust_step ⊗ trust_run_coop ⊗ coop_builds_trust_strictly ⊗ defect_triggers_instant_defense ⊗ repeated_coop_reaches_firm_lock ⊗ single_defect_after_k_coops_resets_to_zero ⊗ fluid_trust_refutes_static_rule ⊗ thirteen_ft ⊗ OpenFrontier_ContinuousHQ_ReplicatorNash_Convergence ⊗ OpenFrontier_Nuclear_Binding_Fission_Curve ⊗ Fluid_Trust_Open_Frontiers ⊗ fluid_trust_and_firms_master_theorem ⊗ forged_fluid_trust_frontiers_blocked ⊗ fluid_trust_girard_blocked fluid_trust_lob_stage13_blocked

@@ -31,202 +31,126 @@
 #   4. Neon-marked uninhabited 4-way strongest conjecture frontier record
 #      (`Infinite_Prime_Price_Frontiers`), guarded by `probe_paradox` and Stage 12 `probe_lob`.
 
-use "world_model/lib/physical_claims.n"
-
-space Infinite_Prime_Price_HQ(stage 10) {
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  var qc : HQ
-  var qb1 : HQ
-  var qb2 : HQ
-  var qs1 : HQ
-  var qs2 : HQ
-  var qi : HQ
-  var qa : HQ
-  var qb : HQ
-  var qg : HQ
-  var qrh : HQ
-  c_const := (1 + re(qc)^2)
-  b1 := re(qb1)^2
-  b2 := re(qb2)^2
-  s1 := re(qs1)^2
-  s2 := re(qs2)^2
-  a1 := ((c_const * b1) - s1)
-  a2 := ((c_const * b2) - s2)
-  i_mut := (((1 + re(qi)^2) + s1) + s2)
-  claim additive_tensorization_exact : ((c_const * (b1 + b2)) - (a1 + a2)) == (s1 + s2)
-  claim additive_tensorization_sos : ((c_const * (b1 + b2)) - (a1 + a2)) >= 0
-  claim mutual_info_deficit_exact : ((c_const * (b1 + b2)) - ((a1 + a2) + i_mut)) == -((1 + re(qi)^2))
-  probe_saddle uncompensated_mutual_info_breaks_tensorization : ((c_const * (b1 + b2)) - ((a1 + a2) + i_mut)) >= 0
-  va := re(qa)^2
-  vb := re(qb)^2
-  claim cubic_coase_bipartition_exact : ((((va + vb))^3 - va^3) - vb^3) == (((3 * va) * vb) * (va + vb))
-  claim cubic_coase_bipartition_sos : ((((va + vb))^3 - va^3) - vb^3) >= 0
-  claim k2_birth_threshold_exact : ((3 * (2 - 1)) / 2) == (3 / 2)
-  claim k3_birth_threshold_exact : ((3 * (3 - 1)) / 3) == 2
-  claim k4_birth_threshold_exact : ((3 * (4 - 1)) / 4) == (9 / 4)
-  claim k2_below_three_margin : (3 - (3 / 2)) == (3 / 2)
-  claim k3_below_three_margin : (3 - 2) == 1
-  claim k4_below_three_margin : (3 - (9 / 4)) == (3 / 4)
-  claim k2_lt_k3_order_gap : (2 - (3 / 2)) == (1 / 2)
-  claim k3_lt_k4_order_gap : ((9 / 4) - 2) == (1 / 4)
-  claim k3_cut_rayleigh_ratio : ((3 / 2) * 2) == 3
-  gamma_rg := (re(qg)^2 + (1 / 10))
-  r_h := (re(qrh)^2 + 1)
-  claim quasiprime_quotient_rg_exact : ((1 + gamma_rg) * (gamma_rg * r_h)) == (gamma_rg * ((1 + gamma_rg) * r_h))
-  claim quasiprime_scale_sep_exact : (((1 + gamma_rg) * r_h) - (gamma_rg * r_h)) == r_h
-  claim quasiprime_scale_sep_sos : (((1 + gamma_rg) * r_h) - (gamma_rg * r_h)) >= 0
-  claim two_k3_coupled_scale_gap : ((15 / 2) - 5) == (5 / 2)
-  claim tower_graph_gap_1 : (6 - (3 / 2)) == (9 / 2)
-  claim tower_graph_gap_2 : (24 - 6) == 18
-  claim tower_graph_gap_3 : (96 - 24) == 72
-  claim cheeger_mitosis_cross_exact : ((4 * 11) - (6 * 7)) == 2
-  claim cheeger_mitosis_gap_exact : ((4 / 7) - (6 / 11)) == (2 / 77)
-  p_cop := qx(qa)
-  q_cop := qx(qb)
-  claim coprime_condensation_sos : (((2 * va) * vb) * (((p_cop * vb) - (q_cop * va)))^2) >= 0
-  claim coprime_k23_birth_exact : ((3 * (36 - 1)) / 36) == (35 / 12)
-  claim coprime_k23_below_three_exact : (3 - (35 / 12)) == (1 / 12)
-}
-
-space Infinite_Prime_Price_Triad_HQ(stage 10) {
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  var q_u : HQ
-  q_triad := ((i + j) + k)
-  one_q := quat(1, 0, 0, 0)
-  zero_q := quat(0, 0, 0, 0)
-  omega3 := quat(-((1 / 2)), (1 / 2), (1 / 2), (1 / 2))
-  claim hurwitz_q3_prime_norm_3 : norm_sq(q_triad) == 3
-  claim z3_omega_unit_norm : norm_sq(omega3) == 1
-  claim z3_omega_cubed_one : ((omega3 * omega3) * omega3) == one_q
-  claim z3_color_singlet_sum_zero : ((one_q + omega3) + (omega3 * omega3)) == zero_q
-  claim k3_chiral_ordering_exact : (re(((i * j) * k)) - re(((j * i) * k))) == -2
-  claim k2_opposite_pair_cancels : (q_u + -q_u) == zero_q
-}
-
-theory Infinite_Prime_Price_Workbench(stage 12) {
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_four_pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_main from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_nohack from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_unit from Nears_Hypothesis_ToE.unit_scale_derived_constant
-  reflect ref_add_tens_eq from Infinite_Prime_Price_HQ.additive_tensorization_exact
-  reflect ref_add_tens_sos from Infinite_Prime_Price_HQ.additive_tensorization_sos
-  reflect ref_mut_def_eq from Infinite_Prime_Price_HQ.mutual_info_deficit_exact
-  reflect ref_cubic_eq from Infinite_Prime_Price_HQ.cubic_coase_bipartition_exact
-  reflect ref_cubic_sos from Infinite_Prime_Price_HQ.cubic_coase_bipartition_sos
-  reflect ref_k2_birth from Infinite_Prime_Price_HQ.k2_birth_threshold_exact
-  reflect ref_k3_birth from Infinite_Prime_Price_HQ.k3_birth_threshold_exact
-  reflect ref_k4_birth from Infinite_Prime_Price_HQ.k4_birth_threshold_exact
-  reflect ref_qp_rg from Infinite_Prime_Price_HQ.quasiprime_quotient_rg_exact
-  reflect ref_qp_sep_sos from Infinite_Prime_Price_HQ.quasiprime_scale_sep_sos
-  reflect ref_cheeger_gap from Infinite_Prime_Price_HQ.cheeger_mitosis_gap_exact
-  reflect ref_coprime_sos from Infinite_Prime_Price_HQ.coprime_condensation_sos
-  reflect ref_k23_birth from Infinite_Prime_Price_HQ.coprime_k23_birth_exact
-  reflect ref_q3_norm from Infinite_Prime_Price_Triad_HQ.hurwitz_q3_prime_norm_3
-  reflect ref_z3_unit from Infinite_Prime_Price_Triad_HQ.z3_omega_unit_norm
-  reflect ref_z3_cube from Infinite_Prime_Price_Triad_HQ.z3_omega_cubed_one
-  reflect ref_z3_singlet from Infinite_Prime_Price_Triad_HQ.z3_color_singlet_sum_zero
-  reflect ref_k3_chiral from Infinite_Prime_Price_Triad_HQ.k3_chiral_ordering_exact
-  reflect ref_k2_cancel from Infinite_Prime_Price_Triad_HQ.k2_opposite_pair_cancels
-  record PrimePrice_Stage10_Certificates : U(0) {
-    hqCompassRoot : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    fourPillarsRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    stageIrrefRoot : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContractRoot : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParamRef : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeUnitConst : cad_prop("Nears_Hypothesis_ToE.unit_scale_derived_constant"),
-    addTensEq : cad_prop("Infinite_Prime_Price_HQ.additive_tensorization_exact"),
-    addTensSos : cad_prop("Infinite_Prime_Price_HQ.additive_tensorization_sos"),
-    mutDefEq : cad_prop("Infinite_Prime_Price_HQ.mutual_info_deficit_exact"),
-    cubicEq : cad_prop("Infinite_Prime_Price_HQ.cubic_coase_bipartition_exact"),
-    cubicSos : cad_prop("Infinite_Prime_Price_HQ.cubic_coase_bipartition_sos"),
-    k2Birth : cad_prop("Infinite_Prime_Price_HQ.k2_birth_threshold_exact"),
-    k3Birth : cad_prop("Infinite_Prime_Price_HQ.k3_birth_threshold_exact"),
-    k4Birth : cad_prop("Infinite_Prime_Price_HQ.k4_birth_threshold_exact"),
-    qpRg : cad_prop("Infinite_Prime_Price_HQ.quasiprime_quotient_rg_exact"),
-    qpSepSos : cad_prop("Infinite_Prime_Price_HQ.quasiprime_scale_sep_sos"),
-    cheegerGap : cad_prop("Infinite_Prime_Price_HQ.cheeger_mitosis_gap_exact"),
-    coprimeSos : cad_prop("Infinite_Prime_Price_HQ.coprime_condensation_sos"),
-    k23Birth : cad_prop("Infinite_Prime_Price_HQ.coprime_k23_birth_exact"),
-    q3Norm : cad_prop("Infinite_Prime_Price_Triad_HQ.hurwitz_q3_prime_norm_3"),
-    z3Unit : cad_prop("Infinite_Prime_Price_Triad_HQ.z3_omega_unit_norm"),
-    z3Cube : cad_prop("Infinite_Prime_Price_Triad_HQ.z3_omega_cubed_one"),
-    z3Singlet : cad_prop("Infinite_Prime_Price_Triad_HQ.z3_color_singlet_sum_zero"),
-    k3Chiral : cad_prop("Infinite_Prime_Price_Triad_HQ.k3_chiral_ordering_exact"),
-    k2Cancel : cad_prop("Infinite_Prime_Price_Triad_HQ.k2_opposite_pair_cancels")
-  }
-  def sum_nat : Pi(_ : Pi(_ : Nat) => Nat) => Pi(_ : Nat) => Nat = lam(f) => lam(n) => nat_ind(lam(_) => Nat, n, zero, lam(k) => lam(ih) => add(ih, f(k)))
-  theorem add_le_add_nat : Pi(a1 : Nat) => Pi(b1 : Nat) => Pi(a2 : Nat) => Pi(b2 : Nat) => Pi(_ : LE(a1, b1)) => Pi(_ : LE(a2, b2)) => LE(add(a1, a2), add(b1, b2)) = lam(a1) => lam(b1) => lam(a2) => lam(b2) => lam(h1) => lam(h2) => (let g1 = fst(h1) in (let e1 = snd(h1) in (let g2 = fst(h2) in (let e2 = snd(h2) in (let p1 : Eq(Nat, add(add(g1, g2), add(a1, a2)), add(add(add(g1, g2), a1), a2)) = ToEEqSym(Nat, add(add(add(g1, g2), a1), a2), add(add(g1, g2), add(a1, a2)), add_assoc(add(g1, g2), a1, a2)) in (let p2_in : Eq(Nat, add(add(g1, g2), a1), add(g1, add(g2, a1))) = add_assoc(g1, g2, a1) in (let p2_sw : Eq(Nat, add(g1, add(g2, a1)), add(g1, add(a1, g2))) = ToEEqCong(Nat, Nat, lam(t) => add(g1, t), add(g2, a1), add(a1, g2), add_comm(g2, a1)) in (let p2_re : Eq(Nat, add(g1, add(a1, g2)), add(add(g1, a1), g2)) = ToEEqSym(Nat, add(add(g1, a1), g2), add(g1, add(a1, g2)), add_assoc(g1, a1, g2)) in (let p2_b1 : Eq(Nat, add(add(g1, a1), g2), add(b1, g2)) = ToEEqCong(Nat, Nat, lam(t) => add(t, g2), add(g1, a1), b1, e1) in (let p2_all : Eq(Nat, add(add(g1, g2), a1), add(b1, g2)) = ToEEqTrans(Nat, add(add(g1, g2), a1), add(g1, add(g2, a1)), add(b1, g2), p2_in, ToEEqTrans(Nat, add(g1, add(g2, a1)), add(g1, add(a1, g2)), add(b1, g2), p2_sw, ToEEqTrans(Nat, add(g1, add(a1, g2)), add(add(g1, a1), g2), add(b1, g2), p2_re, p2_b1))) in (let p3 : Eq(Nat, add(add(add(g1, g2), a1), a2), add(add(b1, g2), a2)) = ToEEqCong(Nat, Nat, lam(t) => add(t, a2), add(add(g1, g2), a1), add(b1, g2), p2_all) in (let p4 : Eq(Nat, add(add(b1, g2), a2), add(b1, add(g2, a2))) = add_assoc(b1, g2, a2) in (let p5 : Eq(Nat, add(b1, add(g2, a2)), add(b1, b2)) = ToEEqCong(Nat, Nat, lam(t) => add(b1, t), add(g2, a2), b2, e2) in dpair(add(g1, g2), ToEEqTrans(Nat, add(add(g1, g2), add(a1, a2)), add(add(add(g1, g2), a1), a2), add(b1, b2), p1, ToEEqTrans(Nat, add(add(add(g1, g2), a1), a2), add(add(b1, g2), a2), add(b1, b2), p3, ToEEqTrans(Nat, add(add(b1, g2), a2), add(b1, add(g2, a2)), add(b1, b2), p4, p5)))))))))))))))))
-  theorem additive_tensorization_all_N : Pi(A : Pi(_ : Nat) => Nat) => Pi(B : Pi(_ : Nat) => Nat) => Pi(C : Nat) => Pi(_ : Pi(i : Nat) => LE(A(i), mul(C, B(i)))) => Pi(N : Nat) => LE(sum_nat(A, N), mul(C, sum_nat(B, N))) = lam(A) => lam(B) => lam(C) => lam(h_each) => lam(N) => nat_ind(lam(n) => LE(sum_nat(A, n), mul(C, sum_nat(B, n))), N, dpair(zero, ToEEqSym(Nat, mul(C, zero), zero, mul_zero_r(C))), lam(k) => lam(ih) => (let h_step : LE(add(sum_nat(A, k), A(k)), add(mul(C, sum_nat(B, k)), mul(C, B(k)))) = add_le_add_nat(sum_nat(A, k), mul(C, sum_nat(B, k)), A(k), mul(C, B(k)), ih, h_each(k)) in eq_ind(Nat, add(mul(C, sum_nat(B, k)), mul(C, B(k))), lam(w) => lam(_) => LE(add(sum_nat(A, k), A(k)), w), h_step, mul(C, add(sum_nat(B, k), B(k))), ToEEqSym(Nat, mul(C, add(sum_nat(B, k), B(k))), add(mul(C, sum_nat(B, k)), mul(C, B(k))), mul_dist_r(C, sum_nat(B, k), B(k))))))
-  def pow2 : Pi(_ : Nat) => Nat = lam(k) => nat_ind(lam(_) => Nat, k, succ(zero), lam(_) => lam(ih) => add(ih, ih))
-  def sum_pow2 : Pi(_ : Nat) => Nat = lam(k) => nat_ind(lam(_) => Nat, k, zero, lam(j) => lam(ih) => add(ih, pow2(j)))
-  theorem pow2_pos_all_k : Pi(k : Nat) => LT(zero, pow2(k)) = lam(k) => nat_ind(lam(n) => LT(zero, pow2(n)), k, dpair(zero, refl), lam(j) => lam(ih) => (let h_le : LE(pow2(j), add(pow2(j), pow2(j))) = dpair(pow2(j), refl) in toe_lt_le_trans(zero, pow2(j), add(pow2(j), pow2(j)), ih, h_le)))
-  theorem sum_pow2_succ_eq_pow2 : Pi(k : Nat) => Eq(Nat, succ(sum_pow2(k)), pow2(k)) = lam(k) => nat_ind(lam(n) => Eq(Nat, succ(sum_pow2(n)), pow2(n)), k, refl, lam(j) => lam(ih) => (let e_pull : Eq(Nat, succ(add(sum_pow2(j), pow2(j))), add(succ(sum_pow2(j)), pow2(j))) = refl in (let e_step : Eq(Nat, add(succ(sum_pow2(j)), pow2(j)), add(pow2(j), pow2(j))) = ToEEqCong(Nat, Nat, lam(t) => add(t, pow2(j)), succ(sum_pow2(j)), pow2(j), ih) in ToEEqTrans(Nat, succ(add(sum_pow2(j), pow2(j))), add(succ(sum_pow2(j)), pow2(j)), add(pow2(j), pow2(j)), e_pull, e_step))))
-  theorem geometric_reserve_positive_all_k : Pi(k : Nat) => Sig(_ : LT(zero, pow2(k))) => Sig(_ : Eq(Nat, succ(sum_pow2(k)), pow2(k))) => LE(succ(sum_pow2(k)), pow2(succ(k))) = lam(k) => (let h_eq = sum_pow2_succ_eq_pow2(k) in (let h_le : LE(succ(sum_pow2(k)), pow2(succ(k))) = dpair(pow2(k), ToEEqCong(Nat, Nat, lam(t) => add(pow2(k), t), succ(sum_pow2(k)), pow2(k), h_eq)) in dpair(pow2_pos_all_k(k), dpair(h_eq, h_le))))
-  def ForceChu.{u} : U(max(1, u+1)) = Sig(FPos : Pi(_ : Nat) => U(u)) => Sig(FNeg : Pi(_ : Nat) => U(u)) => Pi(w : Nat) => Pi(_ : FPos(w)) => Pi(_ : FNeg(w)) => Empty
-  def match3_world.{u} : Pi(_ : Nat) => Pi(_ : U(u)) => Pi(_ : U(u)) => Pi(_ : U(u)) => Pi(_ : U(u)) => U(u) = lam(n) => lam(z) => lam(o) => lam(t) => lam(d) => nat_ind(lam(_) => U(u), n, z, lam(k) => lam(_) => nat_ind(lam(_) => U(u), k, o, lam(m) => lam(_) => nat_ind(lam(_) => U(u), m, t, lam(_) => lam(_) => d)))
-  def NPeqCoNP_World.{u} : Pi(_ : Nat) => U(u) = lam(w) => match3_world.{u}(w, Empty, Unit, Empty, Empty)
-  def NPneqCoNP_World.{u} : Pi(_ : Nat) => U(u) = lam(w) => match3_world.{u}(w, Empty, Empty, Unit, Empty)
-  def NP_coNP_ForceSplit.{u} : ForceChu.{u} = dpair(NPeqCoNP_World.{u}, dpair(NPneqCoNP_World.{u}, lam(w) => nat_ind(lam(n) => Pi(_ : NPeqCoNP_World.{u}(n)) => Pi(_ : NPneqCoNP_World.{u}(n)) => Empty, w, lam(e) => lam(_) => e, lam(k) => lam(_) => nat_ind(lam(j) => Pi(_ : NPeqCoNP_World.{u}(succ(j))) => Pi(_ : NPneqCoNP_World.{u}(succ(j))) => Empty, k, lam(_) => lam(e) => e, lam(m) => lam(_) => nat_ind(lam(r) => Pi(_ : NPeqCoNP_World.{u}(succ(succ(r)))) => Pi(_ : NPneqCoNP_World.{u}(succ(succ(r)))) => Empty, m, lam(e) => lam(_) => e, lam(_) => lam(_) => lam(e) => lam(_) => e)))))
-  theorem np_conp_relativization_crack.{u} : Sig(_ : Not.{u}((fst(NP_coNP_ForceSplit.{u}))(zero))) => Sig(_ : Not.{u}((fst(snd(NP_coNP_ForceSplit.{u})))(zero))) => Sig(_ : (fst(NP_coNP_ForceSplit.{u}))(succ(zero))) => (fst(snd(NP_coNP_ForceSplit.{u})))(succ(succ(zero))) = dpair(lam(e) => e, dpair(lam(e) => e, dpair(tt, tt)))
-  def twelve_pp : Nat = succ(succ(succ(succ(eight_nat))))
-  record CONJECTURE_Unbounded_N4_Tensorization : U(1) {
-    stage_id : Nat,
-    stage_after_12 : LT(twelve_pp, stage_id),
-    ScaleCarrier : U(0),
-    kl_cost : Pi(_ : ScaleCarrier) => Nat,
-    fisher_info : Pi(_ : ScaleCarrier) => Nat,
-    const_C : Nat,
-    uniform_n4_bound : Pi(x : ScaleCarrier) => LE(kl_cost(x), mul(const_C, fisher_info(x))),
-    tensor_anchor : cad_prop("Infinite_Prime_Price_HQ.additive_tensorization_sos"),
-    StrippedMutualBlow : U(0),
-    falsify_blowup : Not.{0}(StrippedMutualBlow)
-  }
-  record CONJECTURE_NP_neq_coNP_PrimeCircuits : U(1) {
-    stage_id : Nat,
-    stage_after_12 : LT(twelve_pp, stage_id),
-    CircuitFamily : U(0),
-    pos_cost : Pi(_ : CircuitFamily) => Nat,
-    neg_cost : Pi(_ : CircuitFamily) => Nat,
-    superpoly_asymmetry : Pi(c : CircuitFamily) => LT(pos_cost(c), neg_cost(c)),
-    coprime_anchor : cad_prop("Infinite_Prime_Price_HQ.coprime_condensation_sos"),
-    cheeger_anchor : cad_prop("Infinite_Prime_Price_HQ.cheeger_mitosis_gap_exact"),
-    StrippedPolySymm : U(0),
-    falsify_poly_symm : Not.{0}(StrippedPolySymm)
-  }
-  record CONJECTURE_RelaxedSelbergRH : U(1) {
-    stage_id : Nat,
-    stage_after_12 : LT(twelve_pp, stage_id),
-    AutomorphicExpander : U(0),
-    sdpi_num : Pi(_ : AutomorphicExpander) => Nat,
-    sdpi_den : Pi(_ : AutomorphicExpander) => Nat,
-    uniform_sdpi_lt_1 : Pi(a : AutomorphicExpander) => LT(sdpi_num(a), sdpi_den(a)),
-    triad_anchor : cad_prop("Infinite_Prime_Price_Triad_HQ.hurwitz_q3_prime_norm_3"),
-    StrippedOffLine : U(0),
-    falsify_offline : Not.{0}(StrippedOffLine)
-  }
-  record CONJECTURE_YM_4D_Quasiprime_MassGap : U(1) {
-    stage_id : Nat,
-    stage_after_12 : LT(twelve_pp, stage_id),
-    LatticeScaleCarrier : U(0),
-    ir_quasiprime_gap : Pi(_ : LatticeScaleCarrier) => Nat,
-    uniform_ir_pos : Pi(g : LatticeScaleCarrier) => LT(zero, ir_quasiprime_gap(g)),
-    qp_rg_anchor : cad_prop("Infinite_Prime_Price_HQ.quasiprime_scale_sep_sos"),
-    cubic_anchor : cad_prop("Infinite_Prime_Price_HQ.cubic_coase_bipartition_sos"),
-    StrippedMassless : U(0),
-    falsify_massless : Not.{0}(StrippedMassless)
-  }
-  record Infinite_Prime_Price_Frontiers : U(2) {
-    unbounded_n4_tensorization : CONJECTURE_Unbounded_N4_Tensorization,
-    np_neq_conp_prime_circuits : CONJECTURE_NP_neq_coNP_PrimeCircuits,
-    relaxed_selberg_rh : CONJECTURE_RelaxedSelbergRH,
-    ym_4d_quasiprime_mass_gap : CONJECTURE_YM_4D_Quasiprime_MassGap
-  }
-  unconditional theorem infinite_prime_price_workbench_theorem : Sig(_ : PrimePrice_Stage10_Certificates) => Sig(_ : Pi(A : Pi(_ : Nat) => Nat) => Pi(B : Pi(_ : Nat) => Nat) => Pi(C : Nat) => Pi(_ : Pi(i : Nat) => LE(A(i), mul(C, B(i)))) => Pi(N : Nat) => LE(sum_nat(A, N), mul(C, sum_nat(B, N)))) => Sig(_ : Pi(k : Nat) => Sig(_ : LT(zero, pow2(k))) => Sig(_ : Eq(Nat, succ(sum_pow2(k)), pow2(k))) => LE(succ(sum_pow2(k)), pow2(succ(k)))) => Sig(_ : Sig(_ : Not.{0}((fst(NP_coNP_ForceSplit.{0}))(zero))) => Sig(_ : Not.{0}((fst(snd(NP_coNP_ForceSplit.{0})))(zero))) => Sig(_ : (fst(NP_coNP_ForceSplit.{0}))(succ(zero))) => (fst(snd(NP_coNP_ForceSplit.{0})))(succ(succ(zero)))) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(PrimePrice_Stage10_Certificates { hqCompassRoot = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), fourPillarsRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), stageIrrefRoot = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContractRoot = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParamRef = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeUnitConst = cad_wit("Nears_Hypothesis_ToE.unit_scale_derived_constant"), addTensEq = cad_wit("Infinite_Prime_Price_HQ.additive_tensorization_exact"), addTensSos = cad_wit("Infinite_Prime_Price_HQ.additive_tensorization_sos"), mutDefEq = cad_wit("Infinite_Prime_Price_HQ.mutual_info_deficit_exact"), cubicEq = cad_wit("Infinite_Prime_Price_HQ.cubic_coase_bipartition_exact"), cubicSos = cad_wit("Infinite_Prime_Price_HQ.cubic_coase_bipartition_sos"), k2Birth = cad_wit("Infinite_Prime_Price_HQ.k2_birth_threshold_exact"), k3Birth = cad_wit("Infinite_Prime_Price_HQ.k3_birth_threshold_exact"), k4Birth = cad_wit("Infinite_Prime_Price_HQ.k4_birth_threshold_exact"), qpRg = cad_wit("Infinite_Prime_Price_HQ.quasiprime_quotient_rg_exact"), qpSepSos = cad_wit("Infinite_Prime_Price_HQ.quasiprime_scale_sep_sos"), cheegerGap = cad_wit("Infinite_Prime_Price_HQ.cheeger_mitosis_gap_exact"), coprimeSos = cad_wit("Infinite_Prime_Price_HQ.coprime_condensation_sos"), k23Birth = cad_wit("Infinite_Prime_Price_HQ.coprime_k23_birth_exact"), q3Norm = cad_wit("Infinite_Prime_Price_Triad_HQ.hurwitz_q3_prime_norm_3"), z3Unit = cad_wit("Infinite_Prime_Price_Triad_HQ.z3_omega_unit_norm"), z3Cube = cad_wit("Infinite_Prime_Price_Triad_HQ.z3_omega_cubed_one"), z3Singlet = cad_wit("Infinite_Prime_Price_Triad_HQ.z3_color_singlet_sum_zero"), k3Chiral = cad_wit("Infinite_Prime_Price_Triad_HQ.k3_chiral_ordering_exact"), k2Cancel = cad_wit("Infinite_Prime_Price_Triad_HQ.k2_opposite_pair_cancels") }, dpair(additive_tensorization_all_N, dpair(geometric_reserve_positive_all_k, dpair(np_conp_relativization_crack.{0}, strict_stage_irreflexive))))
-  probe_paradox forged_prime_price_frontiers_blocked : Infinite_Prime_Price_Frontiers = tt
-  probe_paradox infinite_prime_price_girard_blocked.{u} : U(u) = U(u)
-  probe_lob infinite_prime_price_lob_stage12_blocked from Infinite_Prime_Price_Workbench.infinite_prime_price_workbench_theorem
-}
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ ftn_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ qc ℋ
+↑ qb1 ℋ
+↑ qb2 ℋ
+↑ qs1 ℋ
+↑ qs2 ℋ
+↑ qi ℋ
+↑ qa ℋ
+↑ qb ℋ
+↑ qg ℋ
+↑ qrh ℋ
+↑ c_const ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qc 2
+↑ b1 ∘ pow ⊗ ∘ re qb1 2
+↑ b2 ∘ pow ⊗ ∘ re qb2 2
+↑ s1 ∘ pow ⊗ ∘ re qs1 2
+↑ s2 ∘ pow ⊗ ∘ re qs2 2
+↑ a1 ∘ sub ⊗ ∘ mul ⊗ c_const b1 s1
+↑ a2 ∘ sub ⊗ ∘ mul ⊗ c_const b2 s2
+↑ i_mut ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qi 2 s1 s2
+↑ additive_tensorization_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ c_const ∘ add ⊗ b1 b2 ∘ add ⊗ a1 a2 ∘ add ⊗ s1 s2
+↑ additive_tensorization_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ c_const ∘ add ⊗ b1 b2 ∘ add ⊗ a1 a2 0
+↑ mutual_info_deficit_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ c_const ∘ add ⊗ b1 b2 ∘ add ⊗ ∘ add ⊗ a1 a2 i_mut ∘ neg ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qi 2
+↑ uncompensated_mutual_info_breaks_tensorization ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ c_const ∘ add ⊗ b1 b2 ∘ add ⊗ ∘ add ⊗ a1 a2 i_mut 0
+↑ va ∘ pow ⊗ ∘ re qa 2
+↑ vb ∘ pow ⊗ ∘ re qb 2
+↑ cubic_coase_bipartition_exact ∘ eq ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ add ⊗ va vb 3 ∘ pow ⊗ va 3 ∘ pow ⊗ vb 3 ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 va vb ∘ add ⊗ va vb
+↑ cubic_coase_bipartition_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ add ⊗ va vb 3 ∘ pow ⊗ va 3 ∘ pow ⊗ vb 3 0
+↑ k2_birth_threshold_exact ∘ eq ⊗ ∘ div ⊗ ∘ mul ⊗ 3 ∘ sub ⊗ 2 1 2 ∘ div ⊗ 3 2
+↑ k3_birth_threshold_exact ∘ eq ⊗ ∘ div ⊗ ∘ mul ⊗ 3 ∘ sub ⊗ 3 1 3 2
+↑ k4_birth_threshold_exact ∘ eq ⊗ ∘ div ⊗ ∘ mul ⊗ 3 ∘ sub ⊗ 4 1 4 ∘ div ⊗ 9 4
+↑ k2_below_three_margin ∘ eq ⊗ ∘ sub ⊗ 3 ∘ div ⊗ 3 2 ∘ div ⊗ 3 2
+↑ k3_below_three_margin ∘ eq ⊗ ∘ sub ⊗ 3 2 1
+↑ k4_below_three_margin ∘ eq ⊗ ∘ sub ⊗ 3 ∘ div ⊗ 9 4 ∘ div ⊗ 3 4
+↑ k2_lt_k3_order_gap ∘ eq ⊗ ∘ sub ⊗ 2 ∘ div ⊗ 3 2 ∘ div ⊗ 1 2
+↑ k3_lt_k4_order_gap ∘ eq ⊗ ∘ sub ⊗ ∘ div ⊗ 9 4 2 ∘ div ⊗ 1 4
+↑ k3_cut_rayleigh_ratio ∘ eq ⊗ ∘ mul ⊗ ∘ div ⊗ 3 2 2 3
+↑ gamma_rg ∘ add ⊗ ∘ pow ⊗ ∘ re qg 2 ∘ div ⊗ 1 10
+↑ r_h ∘ add ⊗ ∘ pow ⊗ ∘ re qrh 2 1
+↑ quasiprime_quotient_rg_exact ∘ eq ⊗ ∘ mul ⊗ ∘ add ⊗ 1 gamma_rg ∘ mul ⊗ gamma_rg r_h ∘ mul ⊗ gamma_rg ∘ mul ⊗ ∘ add ⊗ 1 gamma_rg r_h
+↑ quasiprime_scale_sep_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ add ⊗ 1 gamma_rg r_h ∘ mul ⊗ gamma_rg r_h r_h
+↑ quasiprime_scale_sep_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ add ⊗ 1 gamma_rg r_h ∘ mul ⊗ gamma_rg r_h 0
+↑ two_k3_coupled_scale_gap ∘ eq ⊗ ∘ sub ⊗ ∘ div ⊗ 15 2 5 ∘ div ⊗ 5 2
+↑ tower_graph_gap_1 ∘ eq ⊗ ∘ sub ⊗ 6 ∘ div ⊗ 3 2 ∘ div ⊗ 9 2
+↑ tower_graph_gap_2 ∘ eq ⊗ ∘ sub ⊗ 24 6 18
+↑ tower_graph_gap_3 ∘ eq ⊗ ∘ sub ⊗ 96 24 72
+↑ cheeger_mitosis_cross_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 11 ∘ mul ⊗ 6 7 2
+↑ cheeger_mitosis_gap_exact ∘ eq ⊗ ∘ sub ⊗ ∘ div ⊗ 4 7 ∘ div ⊗ 6 11 ∘ div ⊗ 2 77
+↑ p_cop ∘ qx qa
+↑ q_cop ∘ qx qb
+↑ coprime_condensation_sos ∘ ge ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 va vb ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ p_cop vb ∘ mul ⊗ q_cop va 2 0
+↑ coprime_k23_birth_exact ∘ eq ⊗ ∘ div ⊗ ∘ mul ⊗ 3 ∘ sub ⊗ 36 1 36 ∘ div ⊗ 35 12
+↑ coprime_k23_below_three_exact ∘ eq ⊗ ∘ sub ⊗ 3 ∘ div ⊗ 35 12 ∘ div ⊗ 1 12
+↑ Infinite_Prime_Price_HQ ▸ ⊗ toe_env ⊗ ftn_24cell ⊗ qc ⊗ qb1 ⊗ qb2 ⊗ qs1 ⊗ qs2 ⊗ qi ⊗ qa ⊗ qb ⊗ qg ⊗ qrh ⊗ c_const ⊗ b1 ⊗ b2 ⊗ s1 ⊗ s2 ⊗ a1 ⊗ a2 ⊗ i_mut ⊗ additive_tensorization_exact ⊗ additive_tensorization_sos ⊗ mutual_info_deficit_exact ⊗ uncompensated_mutual_info_breaks_tensorization ⊗ va ⊗ vb ⊗ cubic_coase_bipartition_exact ⊗ cubic_coase_bipartition_sos ⊗ k2_birth_threshold_exact ⊗ k3_birth_threshold_exact ⊗ k4_birth_threshold_exact ⊗ k2_below_three_margin ⊗ k3_below_three_margin ⊗ k4_below_three_margin ⊗ k2_lt_k3_order_gap ⊗ k3_lt_k4_order_gap ⊗ k3_cut_rayleigh_ratio ⊗ gamma_rg ⊗ r_h ⊗ quasiprime_quotient_rg_exact ⊗ quasiprime_scale_sep_exact ⊗ quasiprime_scale_sep_sos ⊗ two_k3_coupled_scale_gap ⊗ tower_graph_gap_1 ⊗ tower_graph_gap_2 ⊗ tower_graph_gap_3 ⊗ cheeger_mitosis_cross_exact ⊗ cheeger_mitosis_gap_exact ⊗ p_cop ⊗ q_cop ⊗ coprime_condensation_sos ⊗ coprime_k23_birth_exact coprime_k23_below_three_exact
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ ftn_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ q_u ℋ
+↑ q_triad ∘ add ⊗ ∘ add ⊗ i j k
+↑ one_q ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ zero_q ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ omega3 ∘ quat ⊗ ∘ neg ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ 1 2 ⊗ ∘ div ⊗ 1 2 ∘ div ⊗ 1 2
+↑ hurwitz_q3_prime_norm_3 ∘ eq ⊗ ∘ norm_sq q_triad 3
+↑ z3_omega_unit_norm ∘ eq ⊗ ∘ norm_sq omega3 1
+↑ z3_omega_cubed_one ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ omega3 omega3 omega3 one_q
+↑ z3_color_singlet_sum_zero ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ one_q omega3 ∘ mul ⊗ omega3 omega3 zero_q
+↑ k3_chiral_ordering_exact ∘ eq ⊗ ∘ sub ⊗ ∘ re ∘ mul ⊗ ∘ mul ⊗ i j k ∘ re ∘ mul ⊗ ∘ mul ⊗ j i k ∘ neg 2
+↑ k2_opposite_pair_cancels ∘ eq ⊗ ∘ add ⊗ q_u ∘ neg q_u zero_q
+↑ Infinite_Prime_Price_Triad_HQ ▸ ⊗ toe_env ⊗ ftn_24cell ⊗ q_u ⊗ q_triad ⊗ one_q ⊗ zero_q ⊗ omega3 ⊗ hurwitz_q3_prime_norm_3 ⊗ z3_omega_unit_norm ⊗ z3_omega_cubed_one ⊗ z3_color_singlet_sum_zero ⊗ k3_chiral_ordering_exact k2_opposite_pair_cancels
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_four_pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_main ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_nohack ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_unit ∘ unit_scale_derived_constant Nears_Hypothesis_ToE
+↑ ref_add_tens_eq ∘ additive_tensorization_exact Infinite_Prime_Price_HQ
+↑ ref_add_tens_sos ∘ additive_tensorization_sos Infinite_Prime_Price_HQ
+↑ ref_mut_def_eq ∘ mutual_info_deficit_exact Infinite_Prime_Price_HQ
+↑ ref_cubic_eq ∘ cubic_coase_bipartition_exact Infinite_Prime_Price_HQ
+↑ ref_cubic_sos ∘ cubic_coase_bipartition_sos Infinite_Prime_Price_HQ
+↑ ref_k2_birth ∘ k2_birth_threshold_exact Infinite_Prime_Price_HQ
+↑ ref_k3_birth ∘ k3_birth_threshold_exact Infinite_Prime_Price_HQ
+↑ ref_k4_birth ∘ k4_birth_threshold_exact Infinite_Prime_Price_HQ
+↑ ref_qp_rg ∘ quasiprime_quotient_rg_exact Infinite_Prime_Price_HQ
+↑ ref_qp_sep_sos ∘ quasiprime_scale_sep_sos Infinite_Prime_Price_HQ
+↑ ref_cheeger_gap ∘ cheeger_mitosis_gap_exact Infinite_Prime_Price_HQ
+↑ ref_coprime_sos ∘ coprime_condensation_sos Infinite_Prime_Price_HQ
+↑ ref_k23_birth ∘ coprime_k23_birth_exact Infinite_Prime_Price_HQ
+↑ ref_q3_norm ∘ hurwitz_q3_prime_norm_3 Infinite_Prime_Price_Triad_HQ
+↑ ref_z3_unit ∘ z3_omega_unit_norm Infinite_Prime_Price_Triad_HQ
+↑ ref_z3_cube ∘ z3_omega_cubed_one Infinite_Prime_Price_Triad_HQ
+↑ ref_z3_singlet ∘ z3_color_singlet_sum_zero Infinite_Prime_Price_Triad_HQ
+↑ ref_k3_chiral ∘ k3_chiral_ordering_exact Infinite_Prime_Price_Triad_HQ
+↑ ref_k2_cancel ∘ k2_opposite_pair_cancels Infinite_Prime_Price_Triad_HQ
+↑ PrimePrice_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ addTensEq ∘ cad_prop str_Infinite_Prime_Price_HQ_e0d81c0f ⊗ ⊗ addTensSos ∘ cad_prop str_Infinite_Prime_Price_HQ_e1073f53 ⊗ ⊗ mutDefEq ∘ cad_prop str_Infinite_Prime_Price_HQ_85c6330f ⊗ ⊗ cubicEq ∘ cad_prop str_Infinite_Prime_Price_HQ_cdb3f6c2 ⊗ ⊗ cubicSos ∘ cad_prop str_Infinite_Prime_Price_HQ_195b30c2 ⊗ ⊗ k2Birth ∘ cad_prop str_Infinite_Prime_Price_HQ_k2_birth_threshold_exact ⊗ ⊗ k3Birth ∘ cad_prop str_Infinite_Prime_Price_HQ_k3_birth_threshold_exact ⊗ ⊗ k4Birth ∘ cad_prop str_Infinite_Prime_Price_HQ_k4_birth_threshold_exact ⊗ ⊗ qpRg ∘ cad_prop str_Infinite_Prime_Price_HQ_69ad71eb ⊗ ⊗ qpSepSos ∘ cad_prop str_Infinite_Prime_Price_HQ_quasiprime_scale_sep_sos ⊗ ⊗ cheegerGap ∘ cad_prop str_Infinite_Prime_Price_HQ_b0293703 ⊗ ⊗ coprimeSos ∘ cad_prop str_Infinite_Prime_Price_HQ_coprime_condensation_sos ⊗ ⊗ k23Birth ∘ cad_prop str_Infinite_Prime_Price_HQ_coprime_k23_birth_exact ⊗ ⊗ q3Norm ∘ cad_prop str_Infinite_Prime_Price_Tri_a0c7fd61 ⊗ ⊗ z3Unit ∘ cad_prop str_Infinite_Prime_Price_Triad_HQ_z3_omega_unit_norm ⊗ ⊗ z3Cube ∘ cad_prop str_Infinite_Prime_Price_Triad_HQ_z3_omega_cubed_one ⊗ ⊗ z3Singlet ∘ cad_prop str_Infinite_Prime_Price_Tri_1144827b ⊗ ⊗ k3Chiral ∘ cad_prop str_Infinite_Prime_Price_Tri_a20e2ee3 ⊗ k2Cancel ∘ cad_prop str_Infinite_Prime_Price_Tri_c1677b00
+↑ sum_nat_fn_1 ∘ _ Nat
+↑ sum_nat ⊗ ∘ ∘ Nat Nat ∘ Nat Nat ∘ f ∘ n ∘ nat_ind ⊗ sum_nat_fn_1 ⊗ n ⊗ zero ∘ k ∘ ih ∘ add ⊗ ih ∘ f k
+↑ add_le_add_nat ⊗ ∘ ⊗ a1 Nat ∘ ⊗ b1 Nat ∘ ⊗ a2 Nat ∘ ⊗ b2 Nat ∘ ∘ LE ⊗ a1 b1 ∘ ∘ LE ⊗ a2 b2 ∘ LE ⊗ ∘ add ⊗ a1 a2 ∘ add ⊗ b1 b2 ∘ a1 ∘ b1 ∘ a2 ∘ b2 ∘ h1 ∘ h2 ∘ ⊗ g1 ∘ fst h1 ∘ ⊗ e1 ∘ snd h1 ∘ ⊗ g2 ∘ fst h2 ∘ ⊗ e2 ∘ snd h2 ∘ ⊗ p1 ∘ ToEEqSym ⊗ Nat ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ g1 g2 a1 a2 ⊗ ∘ add ⊗ ∘ add ⊗ g1 g2 ∘ add ⊗ a1 a2 ∘ add_assoc ⊗ ∘ add ⊗ g1 g2 ⊗ a1 a2 ∘ ⊗ p2_in ∘ add_assoc ⊗ g1 ⊗ g2 a1 ∘ ⊗ p2_sw ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ g1 t ⊗ ∘ add ⊗ g2 a1 ⊗ ∘ add ⊗ a1 g2 ∘ add_comm ⊗ g2 a1 ∘ ⊗ p2_re ∘ ToEEqSym ⊗ Nat ⊗ ∘ add ⊗ ∘ add ⊗ g1 a1 g2 ⊗ ∘ add ⊗ g1 ∘ add ⊗ a1 g2 ∘ add_assoc ⊗ g1 ⊗ a1 g2 ∘ ⊗ p2_b1 ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ t g2 ⊗ ∘ add ⊗ g1 a1 ⊗ b1 e1 ∘ ⊗ p2_all ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ add ⊗ g1 g2 a1 ⊗ ∘ add ⊗ g1 ∘ add ⊗ g2 a1 ⊗ ∘ add ⊗ b1 g2 ⊗ p2_in ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ g1 ∘ add ⊗ g2 a1 ⊗ ∘ add ⊗ g1 ∘ add ⊗ a1 g2 ⊗ ∘ add ⊗ b1 g2 ⊗ p2_sw ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ g1 ∘ add ⊗ a1 g2 ⊗ ∘ add ⊗ ∘ add ⊗ g1 a1 g2 ⊗ ∘ add ⊗ b1 g2 ⊗ p2_re p2_b1 ∘ ⊗ p3 ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ t a2 ⊗ ∘ add ⊗ ∘ add ⊗ g1 g2 a1 ⊗ ∘ add ⊗ b1 g2 p2_all ∘ ⊗ p4 ∘ add_assoc ⊗ b1 ⊗ g2 a2 ∘ ⊗ p5 ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ b1 t ⊗ ∘ add ⊗ g2 a2 ⊗ b2 e2 ⊗ ∘ add ⊗ g1 g2 ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ add ⊗ g1 g2 ∘ add ⊗ a1 a2 ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ g1 g2 a1 a2 ⊗ ∘ add ⊗ b1 b2 ⊗ p1 ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ g1 g2 a1 a2 ⊗ ∘ add ⊗ ∘ add ⊗ b1 g2 a2 ⊗ ∘ add ⊗ b1 b2 ⊗ p3 ∘ ToEEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ add ⊗ b1 g2 a2 ⊗ ∘ add ⊗ b1 ∘ add ⊗ g2 a2 ⊗ ∘ add ⊗ b1 b2 ⊗ p4 p5
+↑ additive_tensorization_all_N ⊗ ∘ ⊗ A ∘ Nat Nat ∘ ⊗ B ∘ Nat Nat ∘ ⊗ C Nat ∘ ∘ ⊗ i Nat ∘ LE ⊗ ∘ A i ∘ mul ⊗ C ∘ B i ∘ ⊗ N Nat ∘ LE ⊗ ∘ sum_nat ⊗ A N ∘ mul ⊗ C ∘ sum_nat ⊗ B N ∘ A ∘ B ∘ C ∘ h_each ∘ N ∘ nat_ind ⊗ ∘ n ∘ LE ⊗ ∘ sum_nat ⊗ A n ∘ mul ⊗ C ∘ sum_nat ⊗ B n ⊗ N ⊗ ⊗ zero ∘ ToEEqSym ⊗ Nat ⊗ ∘ mul ⊗ C zero ⊗ zero ∘ mul_zero_r C ∘ k ∘ ih ∘ ⊗ h_step ∘ add_le_add_nat ⊗ ∘ sum_nat ⊗ A k ⊗ ∘ mul ⊗ C ∘ sum_nat ⊗ B k ⊗ ∘ A k ⊗ ∘ mul ⊗ C ∘ B k ⊗ ih ∘ h_each k ∘ eq_ind ⊗ Nat ⊗ ∘ add ⊗ ∘ mul ⊗ C ∘ sum_nat ⊗ B k ∘ mul ⊗ C ∘ B k ⊗ ∘ w ∘ _ ∘ LE ⊗ ∘ add ⊗ ∘ sum_nat ⊗ A k ∘ A k w ⊗ h_step ⊗ ∘ mul ⊗ C ∘ add ⊗ ∘ sum_nat ⊗ B k ∘ B k ∘ ToEEqSym ⊗ Nat ⊗ ∘ mul ⊗ C ∘ add ⊗ ∘ sum_nat ⊗ B k ∘ B k ⊗ ∘ add ⊗ ∘ mul ⊗ C ∘ sum_nat ⊗ B k ∘ mul ⊗ C ∘ B k ∘ mul_dist_r ⊗ C ⊗ ∘ sum_nat ⊗ B k ∘ B k
+↑ pow2 ⊗ ∘ Nat Nat ∘ k ∘ nat_ind ⊗ sum_nat_fn_1 ⊗ k ⊗ ∘ succ zero ∘ _ ∘ ih ∘ add ⊗ ih ih
+↑ sum_pow2 ⊗ ∘ Nat Nat ∘ k ∘ nat_ind ⊗ sum_nat_fn_1 ⊗ k ⊗ zero ∘ j ∘ ih ∘ add ⊗ ih ∘ pow2 j
+↑ pow2_pos_all_k ⊗ ∘ ⊗ k Nat ∘ LT ⊗ zero ∘ pow2 k ∘ k ∘ nat_ind ⊗ ∘ n ∘ LT ⊗ zero ∘ pow2 n ⊗ k ⊗ ⊗ zero refl ∘ j ∘ ih ∘ ⊗ h_le ⊗ ∘ pow2 j refl ∘ toe_lt_le_trans ⊗ zero ⊗ ∘ pow2 j ⊗ ∘ add ⊗ ∘ pow2 j ∘ pow2 j ⊗ ih h_le
+↑ sum_pow2_succ_eq_pow2 ⊗ ∘ ⊗ k Nat ∘ Eq ⊗ Nat ⊗ ∘ succ ∘ sum_pow2 k ∘ pow2 k ∘ k ∘ nat_ind ⊗ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ succ ∘ sum_pow2 n ∘ pow2 n ⊗ k ⊗ refl ∘ j ∘ ih ∘ ⊗ e_pull refl ∘ ⊗ e_step ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ t ∘ pow2 j ⊗ ∘ succ ∘ sum_pow2 j ⊗ ∘ pow2 j ih ∘ ToEEqTrans ⊗ Nat ⊗ ∘ succ ∘ add ⊗ ∘ sum_pow2 j ∘ pow2 j ⊗ ∘ add ⊗ ∘ succ ∘ sum_pow2 j ∘ pow2 j ⊗ ∘ add ⊗ ∘ pow2 j ∘ pow2 j ⊗ e_pull e_step
+↑ geometric_reserve_positive_all_k ⊗ ∘ ⊗ k Nat ⊗ ∘ LT ⊗ zero ∘ pow2 k ⊗ ∘ Eq ⊗ Nat ⊗ ∘ succ ∘ sum_pow2 k ∘ pow2 k ∘ LE ⊗ ∘ succ ∘ sum_pow2 k ∘ pow2 ∘ succ k ∘ k ∘ ⊗ h_eq ∘ sum_pow2_succ_eq_pow2 k ∘ ⊗ h_le ⊗ ∘ pow2 k ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ ∘ pow2 k t ⊗ ∘ succ ∘ sum_pow2 k ⊗ ∘ pow2 k h_eq ⊗ ∘ pow2_pos_all_k k ⊗ h_eq h_le
+↑ ForceChu ⊗ ∘ U ∘ max ⊗ 1 ∘ add ⊗ u 1 ⊗ ⊗ FPos ∘ Nat ∘ U u ⊗ ⊗ FNeg ∘ Nat ∘ U u ∘ ⊗ w Nat ∘ ∘ FPos w ∘ ∘ FNeg w ⊥ ⊤
+↑ match3_world_fn_1 ∘ _ ∘ U u
+↑ match3_world ⊗ ∘ Nat ∘ ∘ U u ∘ ∘ U u ∘ ∘ U u ∘ ∘ U u ∘ U u ∘ n ∘ z ∘ o ∘ t ∘ d ∘ nat_ind ⊗ match3_world_fn_1 ⊗ n ⊗ z ∘ k ∘ _ ∘ nat_ind ⊗ match3_world_fn_1 ⊗ k ⊗ o ∘ m ∘ _ ∘ nat_ind ⊗ match3_world_fn_1 ⊗ m ⊗ t ∘ _ ∘ _ d
+↑ NPeqCoNP_World ⊗ ∘ Nat ∘ U u ∘ w ∘ ∘ match3_world u_u ⊗ w ⊗ ⊥ ⊤ ⊗ ⊤ ⊗ ⊥ ⊤ ⊥ ⊤
+↑ NPneqCoNP_World ⊗ ∘ Nat ∘ U u ∘ w ∘ ∘ match3_world u_u ⊗ w ⊗ ⊥ ⊤ ⊗ ⊥ ⊤ ⊗ ⊤ ⊥ ⊤
+↑ NP_coNP_ForceSplit_e_2 ∘ e ∘ _ e
+↑ NP_coNP_ForceSplit ⊗ ∘ ForceChu u_u ⊗ ∘ NPeqCoNP_World u_u ⊗ ∘ NPneqCoNP_World u_u ∘ w ∘ nat_ind ⊗ ∘ n ∘ ∘ ∘ NPeqCoNP_World u_u n ∘ ∘ ∘ NPneqCoNP_World u_u n ⊥ ⊤ ⊗ w ⊗ NP_coNP_ForceSplit_e_2 ∘ k ∘ _ ∘ nat_ind ⊗ ∘ j ∘ ∘ ∘ NPeqCoNP_World u_u ∘ succ j ∘ ∘ ∘ NPneqCoNP_World u_u ∘ succ j ⊥ ⊤ ⊗ k ⊗ ∘ _ ∘ e e ∘ m ∘ _ ∘ nat_ind ⊗ ∘ r ∘ ∘ ∘ NPeqCoNP_World u_u ∘ succ ∘ succ r ∘ ∘ ∘ NPneqCoNP_World u_u ∘ succ ∘ succ r ⊥ ⊤ ⊗ m ⊗ NP_coNP_ForceSplit_e_2 ∘ _ ∘ _ ∘ e ∘ _ e
+↑ np_conp_relativization_crack_e_1 ∘ e e
+↑ np_conp_relativization_crack ⊗ ⊗ ⊥ ∘ ∘ fst ∘ NP_coNP_ForceSplit u_u zero ⊗ ⊥ ∘ ∘ fst ∘ snd ∘ NP_coNP_ForceSplit u_u zero ⊗ ∘ ∘ fst ∘ NP_coNP_ForceSplit u_u ∘ succ zero ∘ ∘ fst ∘ snd ∘ NP_coNP_ForceSplit u_u ∘ succ ∘ succ zero ⊗ np_conp_relativization_crack_e_1 ⊗ np_conp_relativization_crack_e_1 ⊗ ⊤ ⊤
+↑ twelve_pp ⊗ Nat ∘ succ ∘ succ ∘ succ ∘ succ eight_nat
+↑ CONJECTURE_Unbounded_N4_Tensorization ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_12 ∘ LT ⊗ twelve_pp stage_id ⊗ ⊗ ScaleCarrier ⊤ ⊗ ⊗ kl_cost ∘ ScaleCarrier Nat ⊗ ⊗ fisher_info ∘ ScaleCarrier Nat ⊗ ⊗ const_C Nat ⊗ ⊗ uniform_n4_bound ∘ ⊗ x ScaleCarrier ∘ LE ⊗ ∘ kl_cost x ∘ mul ⊗ const_C ∘ fisher_info x ⊗ ⊗ tensor_anchor ∘ cad_prop str_Infinite_Prime_Price_HQ_e1073f53 ⊗ ⊗ StrippedMutualBlow ⊤ ⊗ falsify_blowup ⊥ StrippedMutualBlow
+↑ CONJECTURE_NP_neq_coNP_PrimeCircuits ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_12 ∘ LT ⊗ twelve_pp stage_id ⊗ ⊗ CircuitFamily ⊤ ⊗ ⊗ pos_cost ∘ CircuitFamily Nat ⊗ ⊗ neg_cost ∘ CircuitFamily Nat ⊗ ⊗ superpoly_asymmetry ∘ ⊗ c CircuitFamily ∘ LT ⊗ ∘ pos_cost c ∘ neg_cost c ⊗ ⊗ coprime_anchor ∘ cad_prop str_Infinite_Prime_Price_HQ_coprime_condensation_sos ⊗ ⊗ cheeger_anchor ∘ cad_prop str_Infinite_Prime_Price_HQ_b0293703 ⊗ ⊗ StrippedPolySymm ⊤ ⊗ falsify_poly_symm ⊥ StrippedPolySymm
+↑ CONJECTURE_RelaxedSelbergRH ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_12 ∘ LT ⊗ twelve_pp stage_id ⊗ ⊗ AutomorphicExpander ⊤ ⊗ ⊗ sdpi_num ∘ AutomorphicExpander Nat ⊗ ⊗ sdpi_den ∘ AutomorphicExpander Nat ⊗ ⊗ uniform_sdpi_lt_1 ∘ ⊗ a AutomorphicExpander ∘ LT ⊗ ∘ sdpi_num a ∘ sdpi_den a ⊗ ⊗ triad_anchor ∘ cad_prop str_Infinite_Prime_Price_Tri_a0c7fd61 ⊗ ⊗ StrippedOffLine ⊤ ⊗ falsify_offline ⊥ StrippedOffLine
+↑ CONJECTURE_YM_4D_Quasiprime_MassGap ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_12 ∘ LT ⊗ twelve_pp stage_id ⊗ ⊗ LatticeScaleCarrier ⊤ ⊗ ⊗ ir_quasiprime_gap ∘ LatticeScaleCarrier Nat ⊗ ⊗ uniform_ir_pos ∘ ⊗ g LatticeScaleCarrier ∘ LT ⊗ zero ∘ ir_quasiprime_gap g ⊗ ⊗ qp_rg_anchor ∘ cad_prop str_Infinite_Prime_Price_HQ_quasiprime_scale_sep_sos ⊗ ⊗ cubic_anchor ∘ cad_prop str_Infinite_Prime_Price_HQ_195b30c2 ⊗ ⊗ StrippedMassless ⊤ ⊗ falsify_massless ⊥ StrippedMassless
+↑ Infinite_Prime_Price_Frontiers ⊗ ∘ U 2 ⊗ ⊗ unbounded_n4_tensorization CONJECTURE_Unbounded_N4_Tensorization ⊗ ⊗ np_neq_conp_prime_circuits CONJECTURE_NP_neq_coNP_PrimeCircuits ⊗ ⊗ relaxed_selberg_rh CONJECTURE_RelaxedSelbergRH ⊗ ym_4d_quasiprime_mass_gap CONJECTURE_YM_4D_Quasiprime_MassGap
+↑ infinite_prime_price_workbench_theorem ⊗ ⊗ PrimePrice_Stage10_Certificates ⊗ ∘ ⊗ A ∘ Nat Nat ∘ ⊗ B ∘ Nat Nat ∘ ⊗ C Nat ∘ ∘ ⊗ i Nat ∘ LE ⊗ ∘ A i ∘ mul ⊗ C ∘ B i ∘ ⊗ N Nat ∘ LE ⊗ ∘ sum_nat ⊗ A N ∘ mul ⊗ C ∘ sum_nat ⊗ B N ⊗ ∘ ⊗ k Nat ⊗ ∘ LT ⊗ zero ∘ pow2 k ⊗ ∘ Eq ⊗ Nat ⊗ ∘ succ ∘ sum_pow2 k ∘ pow2 k ∘ LE ⊗ ∘ succ ∘ sum_pow2 k ∘ pow2 ∘ succ k ⊗ ⊗ ⊥ ∘ ∘ fst ∘ NP_coNP_ForceSplit u_0 zero ⊗ ⊥ ∘ ∘ fst ∘ snd ∘ NP_coNP_ForceSplit u_0 zero ⊗ ∘ ∘ fst ∘ NP_coNP_ForceSplit u_0 ∘ succ zero ∘ ∘ fst ∘ snd ∘ NP_coNP_ForceSplit u_0 ∘ succ ∘ succ zero ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ PrimePrice_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ addTensEq ∘ cad_wit str_Infinite_Prime_Price_HQ_e0d81c0f ⊗ ⊗ addTensSos ∘ cad_wit str_Infinite_Prime_Price_HQ_e1073f53 ⊗ ⊗ mutDefEq ∘ cad_wit str_Infinite_Prime_Price_HQ_85c6330f ⊗ ⊗ cubicEq ∘ cad_wit str_Infinite_Prime_Price_HQ_cdb3f6c2 ⊗ ⊗ cubicSos ∘ cad_wit str_Infinite_Prime_Price_HQ_195b30c2 ⊗ ⊗ k2Birth ∘ cad_wit str_Infinite_Prime_Price_HQ_k2_birth_threshold_exact ⊗ ⊗ k3Birth ∘ cad_wit str_Infinite_Prime_Price_HQ_k3_birth_threshold_exact ⊗ ⊗ k4Birth ∘ cad_wit str_Infinite_Prime_Price_HQ_k4_birth_threshold_exact ⊗ ⊗ qpRg ∘ cad_wit str_Infinite_Prime_Price_HQ_69ad71eb ⊗ ⊗ qpSepSos ∘ cad_wit str_Infinite_Prime_Price_HQ_quasiprime_scale_sep_sos ⊗ ⊗ cheegerGap ∘ cad_wit str_Infinite_Prime_Price_HQ_b0293703 ⊗ ⊗ coprimeSos ∘ cad_wit str_Infinite_Prime_Price_HQ_coprime_condensation_sos ⊗ ⊗ k23Birth ∘ cad_wit str_Infinite_Prime_Price_HQ_coprime_k23_birth_exact ⊗ ⊗ q3Norm ∘ cad_wit str_Infinite_Prime_Price_Tri_a0c7fd61 ⊗ ⊗ z3Unit ∘ cad_wit str_Infinite_Prime_Price_Triad_HQ_z3_omega_unit_norm ⊗ ⊗ z3Cube ∘ cad_wit str_Infinite_Prime_Price_Triad_HQ_z3_omega_cubed_one ⊗ ⊗ z3Singlet ∘ cad_wit str_Infinite_Prime_Price_Tri_1144827b ⊗ ⊗ k3Chiral ∘ cad_wit str_Infinite_Prime_Price_Tri_a20e2ee3 ⊗ k2Cancel ∘ cad_wit str_Infinite_Prime_Price_Tri_c1677b00 ⊗ additive_tensorization_all_N ⊗ geometric_reserve_positive_all_k ⊗ ∘ np_conp_relativization_crack u_0 strict_stage_irreflexive
+↑ forged_prime_price_frontiers_blocked ⊥ ⊗ Infinite_Prime_Price_Frontiers ⊤
+↑ infinite_prime_price_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ infinite_prime_price_lob_stage12_blocked ⊥ ∘ infinite_prime_price_workbench_theorem Infinite_Prime_Price_Workbench
+↑ Infinite_Prime_Price_Workbench ▸ ⊗ ref_hq_compass ⊗ ref_four_pillar ⊗ ref_stage_irref ⊗ ref_toe_main ⊗ ref_toe_nohack ⊗ ref_toe_unit ⊗ ref_add_tens_eq ⊗ ref_add_tens_sos ⊗ ref_mut_def_eq ⊗ ref_cubic_eq ⊗ ref_cubic_sos ⊗ ref_k2_birth ⊗ ref_k3_birth ⊗ ref_k4_birth ⊗ ref_qp_rg ⊗ ref_qp_sep_sos ⊗ ref_cheeger_gap ⊗ ref_coprime_sos ⊗ ref_k23_birth ⊗ ref_q3_norm ⊗ ref_z3_unit ⊗ ref_z3_cube ⊗ ref_z3_singlet ⊗ ref_k3_chiral ⊗ ref_k2_cancel ⊗ PrimePrice_Stage10_Certificates ⊗ sum_nat_fn_1 ⊗ sum_nat ⊗ add_le_add_nat ⊗ additive_tensorization_all_N ⊗ pow2 ⊗ sum_pow2 ⊗ pow2_pos_all_k ⊗ sum_pow2_succ_eq_pow2 ⊗ geometric_reserve_positive_all_k ⊗ ForceChu ⊗ match3_world_fn_1 ⊗ match3_world ⊗ NPeqCoNP_World ⊗ NPneqCoNP_World ⊗ NP_coNP_ForceSplit_e_2 ⊗ NP_coNP_ForceSplit ⊗ np_conp_relativization_crack_e_1 ⊗ np_conp_relativization_crack ⊗ twelve_pp ⊗ CONJECTURE_Unbounded_N4_Tensorization ⊗ CONJECTURE_NP_neq_coNP_PrimeCircuits ⊗ CONJECTURE_RelaxedSelbergRH ⊗ CONJECTURE_YM_4D_Quasiprime_MassGap ⊗ Infinite_Prime_Price_Frontiers ⊗ infinite_prime_price_workbench_theorem ⊗ forged_prime_price_frontiers_blocked ⊗ infinite_prime_price_girard_blocked infinite_prime_price_lob_stage12_blocked

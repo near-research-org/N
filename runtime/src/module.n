@@ -1,21 +1,11 @@
-↑ impl_src_1 ∘ repeated_lift ⊗ one_nat ⊗ motif_prefix ∘ inl ⊤
-↑ impl_ceiling_2 ∘ bank_bill ⊗ two_nat src
-↑ impl_bank_3 ∘ bank ∘ rsi_lookup_hq ∘ occupied bank
-↑ impl ⊗ RSICandidate ∘ ⊗ src impl_src_1 ∘ ⊗ ceiling impl_ceiling_2 ∘ RSICandidate ⊗ ⊗ M_max ceiling ⊗ ⊗ source src ⊗ ⊗ initial ∘ rsi_empty_hq ∘ BankGrant ⊗ ⊗ stage zero ⊗ ⊗ slots two_nat ⊗ ceiling ceiling ⊗ ⊗ observe ∘ rsi_observe_hq src ⊗ ⊗ read impl_bank_3 ⊗ ⊗ factor share_lift ⊗ ⊗ mint mint_lift ⊗ ⊗ charge prequential_charge ⊗ ⊗ update_trust route_observation ⊗ ⊗ route choose_specialist ⊗ prune prune_to_winner
+↑ impl ⊗ RSICandidate ∘ ⊗ src ∘ repeated_lift ⊗ one_nat ⊗ motif_prefix ∘ inl ⊤ ∘ ⊗ ceiling ∘ bank_bill ⊗ two_nat src ∘ RSICandidate ⊗ ⊗ M_max ceiling ⊗ ⊗ source src ⊗ ⊗ initial ∘ rsi_empty_hq ∘ BankGrant ⊗ ⊗ stage zero ⊗ ⊗ slots two_nat ⊗ ceiling ceiling ⊗ ⊗ observe ∘ rsi_observe_hq src ⊗ ⊗ read ∘ bank ∘ rsi_lookup_hq ∘ occupied bank ⊗ ⊗ factor share_lift ⊗ ⊗ mint mint_lift ⊗ ⊗ charge prequential_charge ⊗ ⊗ update_trust route_observation ⊗ ⊗ route choose_specialist ⊗ prune prune_to_winner
 ↑ impl_readout ⊗ ∘ HamiltonReadout impl ∘ _ ∘ _ refl
 ↑ impl_extension ⊗ ∘ ⊗ b RSIBindingBank ∘ ⊗ k RSIUnitKey ∘ ⊗ v FTNHamilton ∘ BankExtension ⊗ impl ⊗ b ⊗ k v ∘ rsi_extension_checked ∘ source impl
 ↑ impl_mint ⊗ ∘ CandidateMint impl ∘ old ∘ body ∘ prime ∘ _ ∘ _ ∘ mint_lift_correct ⊗ old ∘ NamedSource ⊗ ⊗ spelling ∘ spelling prime ⊗ program ∘ abstract_source body
 ↑ impl_factor ⊗ ∘ ⊗ n Nat ∘ ⊗ tape ∘ SixTape n ∘ ⊗ i ∘ RSISlot n ∘ SixRewrite ⊗ ∘ repeated_lift ⊗ n ⊗ tape i ∘ ∘ factor impl ⊗ n ⊗ tape i share_lift_correct
 ↑ impl_pruning ⊗ ∘ CandidatePruning impl ∘ _ ∘ _ refl
 ↑ impl_allocation ⊗ ∘ CandidateAllocation impl ∘ l ∘ r ∘ p ∘ x ∘ u ∘ q ∘ y ∘ v ∘ allocation_certified ⊗ ∘ ∘ update_trust impl ⊗ l ⊗ p ⊗ x u ∘ ∘ update_trust impl ⊗ r ⊗ q ⊗ y v
-↑ impl_pricing_fn_1 ∘ _ refl
-↑ impl_pricing_c_2 ∘ prequential_charge ⊗ q x
-↑ impl_pricing_b_3 ∘ fst ∘ ∘ baseline q x
-↑ impl_pricing_d_4 ∘ d ∘ Sum ⊗ ⊗ ⊗ g Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ g c b ∘ Eq ⊗ Nat ⊗ ∘ paid_weight ⊗ w ⊗ c ⊗ b d ∘ add ⊗ g w ⊗ ⊥ ∘ LE ⊗ c b ∘ Eq ⊗ Nat ⊗ ∘ paid_weight ⊗ w ⊗ c ⊗ b d w
-↑ impl_pricing_fits_5 ∘ fits ∘ inl ⊗ ∘ fst fits ⊗ ∘ snd fits refl
-↑ impl_pricing_over_6 ∘ over ∘ inr ⊗ over refl
-↑ impl_pricing_hit_7 ∘ hit ∘ ⊗ c impl_pricing_c_2 ∘ ⊗ b impl_pricing_b_3 ∘ sum_ind ⊗ impl_pricing_d_4 ⊗ ∘ budget_dec ⊗ c b ⊗ impl_pricing_fits_5 impl_pricing_over_6
-↑ impl_pricing ⊗ ∘ CandidatePricing impl ∘ q ∘ x ∘ w ⊗ refl ⊗ impl_pricing_fn_1 impl_pricing_hit_7
+↑ impl_pricing ⊗ ∘ CandidatePricing impl ∘ q ∘ x ∘ w ⊗ refl ⊗ ∘ _ refl ∘ hit ∘ ⊗ c ∘ prequential_charge ⊗ q x ∘ ⊗ b ∘ fst ∘ ∘ baseline q x ∘ sum_ind ⊗ ∘ d ∘ Sum ⊗ ⊗ ⊗ g Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ g c b ∘ Eq ⊗ Nat ⊗ ∘ paid_weight ⊗ w ⊗ c ⊗ b d ∘ add ⊗ g w ⊗ ⊥ ∘ LE ⊗ c b ∘ Eq ⊗ Nat ⊗ ∘ paid_weight ⊗ w ⊗ c ⊗ b d w ⊗ ∘ budget_dec ⊗ c b ⊗ ∘ fits ∘ inl ⊗ ∘ fst fits ⊗ ∘ snd fits refl ∘ over ∘ inr ⊗ over refl
 ↑ impl_prefix_balance ⊗ ∘ PrefixBalance impl ∘ conserved_trust_prefix ⊗ impl impl_pricing
 ↑ unit_i ⊗ RSIUnitKey ⊗ ∘ ftn_axis ∘ inl bfalse refl
 ↑ unit_j ⊗ RSIUnitKey ⊗ ∘ ftn_axis ∘ inr btrue refl
@@ -35,15 +25,6 @@
 ↑ later_rewrite_preserves_snapshot ⊗ ∘ Eq ⊗ ∘ List SealedBank ⊗ ∘ sealed ∘ ∘ observe impl ⊗ three_keys ⊗ unit_i ftn_hq_zero ∘ sealed three_keys refl
 ↑ pair_with_j_state ⊗ ∘ FTNHamilton RSIBindingBank ∘ state ∘ RSIBindingBank ⊗ ⊗ grant ∘ grant two_keys ⊗ ⊗ sealed ∘ sealed two_keys ⊗ occupied ∘ cons ⊗ HQBinding ⊗ ∘ HQBinding ⊗ ⊗ key ∘ fst unit_j ⊗ state state ∘ cons ⊗ HQBinding ⊗ ∘ rsi_write_hq ⊗ unit_i first_value ∘ nil HQBinding
 ↑ distinct_values_keep_first_i_1 ∘ i ⊗ unit_j ∘ values i
-↑ distinct_values_keep_first_i_2 ∘ i ⊗ unit_j ∘ values i
-↑ distinct_values_keep_first_run_3 ∘ candidate_run ⊗ impl ⊗ two_keys distinct_values_keep_first_i_2
-↑ distinct_values_keep_first_t_4 ∘ t ⊗ ⊗ cell FTNHamilton ∘ Eq ⊗ RSIBindingBank ⊗ ∘ run t ∘ pair_with_j_state cell
-↑ distinct_values_keep_first_old_5 ∘ HQBinding ⊗ ⊗ key ∘ fst unit_j ⊗ state ∘ fst ih
-↑ distinct_values_keep_first_bank_6 ∘ bank ∘ ∘ observe impl ⊗ bank ⊗ unit_j ∘ values t
-↑ distinct_values_keep_first_t_7 ∘ t ∘ ih ∘ ⊗ old distinct_values_keep_first_old_5 ⊗ ∘ state ∘ rsi_rebind_hq ⊗ old ⊗ unit_j ∘ values t ∘ EqCong ⊗ RSIBindingBank ⊗ RSIBindingBank ⊗ distinct_values_keep_first_bank_6 ⊗ ∘ run t ⊗ ∘ pair_with_j_state ∘ fst ih ∘ snd ih
-↑ distinct_values_keep_first_shape_8 ∘ nat_ind ⊗ distinct_values_keep_first_t_4 ⊗ n ⊗ ⊗ ∘ state ∘ rsi_write_hq ⊗ unit_j ftn_hq_one refl distinct_values_keep_first_t_7
-↑ distinct_values_keep_first_bank_9 ∘ bank ∘ _ ∘ exact_read ⊗ impl ⊗ bank ⊗ unit_i first_value
-↑ distinct_values_keep_first ⊗ ∘ ⊗ values ∘ Nat FTNHamilton ∘ ⊗ n Nat ∘ exact_read ⊗ impl ⊗ ∘ candidate_run ⊗ impl ⊗ two_keys ⊗ distinct_values_keep_first_i_1 n ⊗ unit_i first_value ∘ values ∘ n ∘ ⊗ run distinct_values_keep_first_run_3 ∘ ⊗ shape distinct_values_keep_first_shape_8 ∘ eq_ind ⊗ RSIBindingBank ⊗ ∘ pair_with_j_state ∘ fst shape ⊗ distinct_values_keep_first_bank_9 ⊗ refl ⊗ ∘ run n ∘ EqSym ⊗ RSIBindingBank ⊗ ∘ run n ⊗ ∘ pair_with_j_state ∘ fst shape ∘ snd shape
-↑ missing_read_fn_1 ∘ _ ∘ _ ∘ inl ⊤
-↑ missing_read ⊗ RSICandidate ∘ RSICandidate ⊗ ⊗ M_max ∘ M_max impl ⊗ ⊗ source ∘ source impl ⊗ ⊗ initial ∘ initial impl ⊗ ⊗ observe ∘ observe impl ⊗ ⊗ read missing_read_fn_1 ⊗ ⊗ factor ∘ factor impl ⊗ ⊗ mint ∘ mint impl ⊗ ⊗ charge ∘ charge impl ⊗ ⊗ update_trust ∘ update_trust impl ⊗ ⊗ route ∘ route impl ⊗ prune ∘ prune impl
+↑ distinct_values_keep_first ⊗ ∘ ⊗ values ∘ Nat FTNHamilton ∘ ⊗ n Nat ∘ exact_read ⊗ impl ⊗ ∘ candidate_run ⊗ impl ⊗ two_keys ⊗ distinct_values_keep_first_i_1 n ⊗ unit_i first_value ∘ values ∘ n ∘ ⊗ run ∘ candidate_run ⊗ impl ⊗ two_keys distinct_values_keep_first_i_1 ∘ ⊗ shape ∘ nat_ind ⊗ ∘ t ⊗ ⊗ cell FTNHamilton ∘ Eq ⊗ RSIBindingBank ⊗ ∘ run t ∘ pair_with_j_state cell ⊗ n ⊗ ⊗ ∘ state ∘ rsi_write_hq ⊗ unit_j ftn_hq_one refl ∘ t ∘ ih ∘ ⊗ old ∘ HQBinding ⊗ ⊗ key ∘ fst unit_j ⊗ state ∘ fst ih ⊗ ∘ state ∘ rsi_rebind_hq ⊗ old ⊗ unit_j ∘ values t ∘ EqCong ⊗ RSIBindingBank ⊗ RSIBindingBank ⊗ ∘ bank ∘ ∘ observe impl ⊗ bank ⊗ unit_j ∘ values t ⊗ ∘ run t ⊗ ∘ pair_with_j_state ∘ fst ih ∘ snd ih ∘ eq_ind ⊗ RSIBindingBank ⊗ ∘ pair_with_j_state ∘ fst shape ⊗ ∘ bank ∘ _ ∘ exact_read ⊗ impl ⊗ bank ⊗ unit_i first_value ⊗ refl ⊗ ∘ run n ∘ EqSym ⊗ RSIBindingBank ⊗ ∘ run n ⊗ ∘ pair_with_j_state ∘ fst shape ∘ snd shape
+↑ missing_read ⊗ RSICandidate ∘ RSICandidate ⊗ ⊗ M_max ∘ M_max impl ⊗ ⊗ source ∘ source impl ⊗ ⊗ initial ∘ initial impl ⊗ ⊗ observe ∘ observe impl ⊗ ⊗ read ∘ _ ∘ _ ∘ inl ⊤ ⊗ ⊗ factor ∘ factor impl ⊗ ⊗ mint ∘ mint impl ⊗ ⊗ charge ∘ charge impl ⊗ ⊗ update_trust ∘ update_trust impl ⊗ ⊗ route ∘ route impl ⊗ prune ∘ prune impl
 ↑ missing_read_rejected ⊗ ∘ ∘ RSICheckedFor missing_read ⊥ ⊤ ∘ lost_write_rejects_candidate ⊗ missing_read ⊗ unit_i ⊗ first_value refl

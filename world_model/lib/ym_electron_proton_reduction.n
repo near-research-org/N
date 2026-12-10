@@ -30,153 +30,87 @@
 #       bundles unconditional `ym_electron_proton_reduction_theorem`, and enforces paradox,
 #       Girard, and Stage-12 Lob kernel guards.
 
-
-use "world_model/lib/physical_claims.n"
-
-space YM_ElectronProton_UV_Closure_HQ(stage 10) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  var q_ep : HQ
-  var q_uv : HQ
-  m_e_v := re(q_ep)
-  y_tau_ew := qx(q_ep)
-  r_vmp := qy(q_ep)
-  r_koide := qz(q_ep)
-  sqrt_2_v := re(q_uv)
-  m_p_v := qx(q_uv)
-  v_ew_v := (r_vmp * m_p_v)
-  m_tau_v := (r_koide * m_e_v)
-  claim ep_closure_cleared_identity_exact : (((m_p_v * y_tau_ew) * r_vmp) - ((m_e_v * sqrt_2_v) * r_koide)) == ((y_tau_ew * v_ew_v) - (sqrt_2_v * m_tau_v))
-  claim ep_closure_residual_sq_sos : ((((m_p_v * y_tau_ew) * r_vmp) - ((m_e_v * sqrt_2_v) * r_koide)))^2 >= 0
-  y_b_uv := qy(q_uv)
-  y_tau_uv := qz(q_uv)
-  alp_uv := re(q_ep)
-  y_t_uv := qx(q_ep)
-  g2_uv := qy(q_ep)
-  gy_uv := qz(q_ep)
-  claim ep_uv_3yt2_gz2_exact : (((y_t_uv^2 + y_t_uv^2) + y_t_uv^2) - (g2_uv^2 + gy_uv^2)) == ((3 * y_t_uv^2) - (g2_uv^2 + gy_uv^2))
-  claim ep_uv_3yb2_transitivity_exact : ((3 * y_b_uv^2) - alp_uv^2) == (((3 * y_b_uv^2) - y_tau_uv^2) + ((y_tau_uv + alp_uv) * (y_tau_uv - alp_uv)))
-  claim ep_uv_3yb2_alpha2_sq_sos : (((3 * y_b_uv^2) - alp_uv^2))^2 >= 0
-  claim ep_quad_ytau_vs_blam_diff_exact : (17588 - 17561) == 27
-  claim ep_quad_ytau_vs_blam_sub1s_pass : (81 - 27) >= 54
-  claim ep_quad_yt_vs_blam_diff_exact : (17615 - 17561) == 54
-  claim ep_quad_yt_vs_blam_sub1s_pass : (218 - 54) >= 164
-  claim ep_quad_yb_vs_blam_diff_exact : (17749 - 17561) == 188
-  claim ep_quad_yb_vs_blam_sub1s_pass : (346 - 188) >= 158
-  claim ep_a1_butt_diff_exact : (100071 - 100000) == 71
-  claim ep_a1_butt_sub1s_pass : (222 - 71) >= 151
-  claim ep_a1_smdr_diff_exact : (100000 - 99855) == 145
-  claim ep_a1_smdr_sub1s_pass : (222 - 145) >= 77
-  claim ep_a1_mpme_butt_diff : (183748 - 183615) == 133
-  claim ep_a1_mpme_butt_lt0p08p : ((8 * 183615) - (10000 * 133)) >= 138920
-  claim ep_a1_mpme_smdr_diff : (183615 - 183352) == 263
-  claim ep_a1_mpme_smdr_lt0p15p : ((15 * 183615) - (10000 * 263)) >= 124225
-  claim ep_a2_butt_diff_exact : (100000 - 99929) == 71
-  claim ep_a2_butt_sub1s_pass : (357 - 71) >= 286
-  claim ep_a2_smdr_diff_exact : (100000 - 99714) == 286
-  claim ep_a2_smdr_sub1s_pass : (357 - 286) >= 71
-  claim ep_a2_mpme_butt_diff : (183615 - 183488) == 127
-  claim ep_a2_mpme_butt_lt0p08p : ((8 * 183615) - (10000 * 127)) >= 198920
-  claim ep_a2_mpme_smdr_diff : (183615 - 183093) == 522
-  claim ep_a2_mpme_smdr_lt0p30p : ((30 * 183615) - (10000 * 522)) >= 288450
-  claim ep_6pi5_vs_mpqcd_diff_exact : (1836118 - 1834196) == 1922
-  claim ep_6pi5_vs_mpqcd_gt1000ppm_pass : ((1000 * 1922) - 1834196) >= 87804
-  probe_saddle ep_6pi5_fits_mpqcd_within_1000ppm_falsified : (1834196 - (1000 * 1922)) >= 0
-}
-
-theory YM_ElectronProton_Reduction_From_FTN(stage 12) {
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_4pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_contract from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_free_param from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_unit_const from Nears_Hypothesis_ToE.unit_scale_derived_constant
-  reflect ref_ep_closure from YM_ElectronProton_UV_Closure_HQ.ep_closure_cleared_identity_exact
-  reflect ref_ep_3yt2 from YM_ElectronProton_UV_Closure_HQ.ep_uv_3yt2_gz2_exact
-  reflect ref_ep_3yb2_tr from YM_ElectronProton_UV_Closure_HQ.ep_uv_3yb2_transitivity_exact
-  reflect ref_ep_quad_ytau from YM_ElectronProton_UV_Closure_HQ.ep_quad_ytau_vs_blam_sub1s_pass
-  reflect ref_ep_quad_yt from YM_ElectronProton_UV_Closure_HQ.ep_quad_yt_vs_blam_sub1s_pass
-  reflect ref_ep_quad_yb from YM_ElectronProton_UV_Closure_HQ.ep_quad_yb_vs_blam_sub1s_pass
-  reflect ref_ep_a1_butt from YM_ElectronProton_UV_Closure_HQ.ep_a1_butt_sub1s_pass
-  reflect ref_ep_a1_smdr from YM_ElectronProton_UV_Closure_HQ.ep_a1_smdr_sub1s_pass
-  reflect ref_ep_a1_mpme_b from YM_ElectronProton_UV_Closure_HQ.ep_a1_mpme_butt_lt0p08p
-  reflect ref_ep_a1_mpme_s from YM_ElectronProton_UV_Closure_HQ.ep_a1_mpme_smdr_lt0p15p
-  reflect ref_ep_a2_butt from YM_ElectronProton_UV_Closure_HQ.ep_a2_butt_sub1s_pass
-  reflect ref_ep_a2_smdr from YM_ElectronProton_UV_Closure_HQ.ep_a2_smdr_sub1s_pass
-  reflect ref_ep_a2_mpme_b from YM_ElectronProton_UV_Closure_HQ.ep_a2_mpme_butt_lt0p08p
-  reflect ref_ep_a2_mpme_s from YM_ElectronProton_UV_Closure_HQ.ep_a2_mpme_smdr_lt0p30p
-  reflect ref_ep_6pi5_1000 from YM_ElectronProton_UV_Closure_HQ.ep_6pi5_vs_mpqcd_gt1000ppm_pass
-  record YM_ElectronProton_Certificates : U(0) {
-    hqCompassRoot : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    fourPillarsRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    stageIrrefRoot : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContractRoot : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParamRef : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeUnitConst : cad_prop("Nears_Hypothesis_ToE.unit_scale_derived_constant"),
-    epClosureExact : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_closure_cleared_identity_exact"),
-    epUv3Yt2Gz2 : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_uv_3yt2_gz2_exact"),
-    epUv3Yb2Trans : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_uv_3yb2_transitivity_exact"),
-    epQuadYtauPass : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_quad_ytau_vs_blam_sub1s_pass"),
-    epQuadYtPass : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_quad_yt_vs_blam_sub1s_pass"),
-    epQuadYbPass : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_quad_yb_vs_blam_sub1s_pass"),
-    epA1ButtPass : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a1_butt_sub1s_pass"),
-    epA1SmdrPass : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a1_smdr_sub1s_pass"),
-    epA1MpMeButt : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a1_mpme_butt_lt0p08p"),
-    epA1MpMeSmdr : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a1_mpme_smdr_lt0p15p"),
-    epA2ButtPass : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a2_butt_sub1s_pass"),
-    epA2SmdrPass : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a2_smdr_sub1s_pass"),
-    epA2MpMeButt : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a2_mpme_butt_lt0p08p"),
-    epA2MpMeSmdr : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a2_mpme_smdr_lt0p30p"),
-    epSixPi5MissQcd : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_6pi5_vs_mpqcd_gt1000ppm_pass")
-  }
-  def ep_n11 : Nat = succ(succ(succ(eight_nat)))
-  record OpenObligation_YM_MassGap_Embedding_EP : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(ep_n11, stage_id),
-    YmEmbeddingCarrier : U(0),
-    derived_mp_kev : Pi(_ : YmEmbeddingCarrier) => Nat,
-    derived_vmp_scale : Pi(_ : YmEmbeddingCarrier) => Nat,
-    mp_pos : Pi(c : YmEmbeddingCarrier) => LT(zero, derived_mp_kev(c)),
-    vmp_pos : Pi(c : YmEmbeddingCarrier) => LT(zero, derived_vmp_scale(c)),
-    closure_anchor : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_closure_cleared_identity_exact"),
-    StrippedNoYmGap : U(0),
-    falsify_no_ym_gap : Not.{0}(StrippedNoYmGap)
-  }
-  record OpenObligation_UV_TauAlpha_Boundary : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(ep_n11, stage_id),
-    UvTauAlphaCarrier : U(0),
-    derived_ytau_ew_num : Pi(_ : UvTauAlphaCarrier) => Nat,
-    ytau_ew_pos : Pi(u : UvTauAlphaCarrier) => LT(zero, derived_ytau_ew_num(u)),
-    uv_transitivity_anchor : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_uv_3yb2_transitivity_exact"),
-    quad_anchor : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_quad_ytau_vs_blam_sub1s_pass"),
-    StrippedNoUvBoundary : U(0),
-    falsify_no_uv_bound : Not.{0}(StrippedNoUvBoundary)
-  }
-  record OpenObligation_YM_And_UV_TauAlpha : U(2) {
-    ym_mass_gap_embedding : OpenObligation_YM_MassGap_Embedding_EP,
-    uv_tau_alpha_boundary : OpenObligation_UV_TauAlpha_Boundary,
-    StrippedNoCombined : U(0),
-    falsify_no_combined : Not.{0}(StrippedNoCombined)
-  }
-  record Closed_ElectronProtonRatio_From_YM : U(2) {
-    closureIdCert : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_closure_cleared_identity_exact"),
-    uvTransitivityCert : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_uv_3yb2_transitivity_exact"),
-    quadYtauBlamCert : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_quad_ytau_vs_blam_sub1s_pass"),
-    a1ButtSub1sCert : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a1_butt_sub1s_pass"),
-    a1SmdrSub1sCert : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a1_smdr_sub1s_pass"),
-    a2ButtSub1sCert : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a2_butt_sub1s_pass"),
-    a2SmdrSub1sCert : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a2_smdr_sub1s_pass"),
-    a1MpMeButtCert : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a1_mpme_butt_lt0p08p"),
-    a2MpMeButtCert : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_a2_mpme_butt_lt0p08p"),
-    sixPi5MissQcdCert : cad_prop("YM_ElectronProton_UV_Closure_HQ.ep_6pi5_vs_mpqcd_gt1000ppm_pass"),
-    ym_and_uv_discharge : OpenObligation_YM_And_UV_TauAlpha
-  }
-  theorem ym_mass_gap_closes_me_over_mp : Pi(_ : OpenObligation_YM_And_UV_TauAlpha) => Closed_ElectronProtonRatio_From_YM = lam(h) => Closed_ElectronProtonRatio_From_YM { closureIdCert = (h.ym_mass_gap_embedding).closure_anchor, uvTransitivityCert = (h.uv_tau_alpha_boundary).uv_transitivity_anchor, quadYtauBlamCert = (h.uv_tau_alpha_boundary).quad_anchor, a1ButtSub1sCert = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a1_butt_sub1s_pass"), a1SmdrSub1sCert = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a1_smdr_sub1s_pass"), a2ButtSub1sCert = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a2_butt_sub1s_pass"), a2SmdrSub1sCert = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a2_smdr_sub1s_pass"), a1MpMeButtCert = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a1_mpme_butt_lt0p08p"), a2MpMeButtCert = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a2_mpme_butt_lt0p08p"), sixPi5MissQcdCert = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_6pi5_vs_mpqcd_gt1000ppm_pass"), ym_and_uv_discharge = h }
-  unconditional theorem ym_electron_proton_reduction_theorem : Sig(_ : YM_ElectronProton_Certificates) => Sig(_ : Pi(_ : OpenObligation_YM_And_UV_TauAlpha) => Closed_ElectronProtonRatio_From_YM) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(YM_ElectronProton_Certificates { hqCompassRoot = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), fourPillarsRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), stageIrrefRoot = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContractRoot = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParamRef = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeUnitConst = cad_wit("Nears_Hypothesis_ToE.unit_scale_derived_constant"), epClosureExact = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_closure_cleared_identity_exact"), epUv3Yt2Gz2 = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_uv_3yt2_gz2_exact"), epUv3Yb2Trans = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_uv_3yb2_transitivity_exact"), epQuadYtauPass = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_quad_ytau_vs_blam_sub1s_pass"), epQuadYtPass = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_quad_yt_vs_blam_sub1s_pass"), epQuadYbPass = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_quad_yb_vs_blam_sub1s_pass"), epA1ButtPass = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a1_butt_sub1s_pass"), epA1SmdrPass = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a1_smdr_sub1s_pass"), epA1MpMeButt = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a1_mpme_butt_lt0p08p"), epA1MpMeSmdr = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a1_mpme_smdr_lt0p15p"), epA2ButtPass = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a2_butt_sub1s_pass"), epA2SmdrPass = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a2_smdr_sub1s_pass"), epA2MpMeButt = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a2_mpme_butt_lt0p08p"), epA2MpMeSmdr = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_a2_mpme_smdr_lt0p30p"), epSixPi5MissQcd = cad_wit("YM_ElectronProton_UV_Closure_HQ.ep_6pi5_vs_mpqcd_gt1000ppm_pass") }, dpair(ym_mass_gap_closes_me_over_mp, strict_stage_irreflexive))
-  probe_paradox forged_ym_me_mp_obligation_blocked : OpenObligation_YM_And_UV_TauAlpha = tt
-  probe_paradox forged_closed_ep_without_ym_blocked : Closed_ElectronProtonRatio_From_YM = tt
-  probe_paradox anti_exfalso_ep_ym_not_empty_blocked : Pi(_ : OpenObligation_YM_And_UV_TauAlpha) => Empty = lam(h) => tt
-  probe_paradox ym_ep_reduction_girard_blocked.{u} : U(u) = U(u)
-  probe_lob ym_ep_reduction_lob_stage12_blocked from YM_ElectronProton_Reduction_From_FTN.ym_electron_proton_reduction_theorem
-}
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_ep ℋ
+↑ q_uv ℋ
+↑ m_e_v ∘ re q_ep
+↑ y_tau_ew ∘ qx q_ep
+↑ r_vmp ∘ qy q_ep
+↑ r_koide ∘ qz q_ep
+↑ sqrt_2_v ∘ re q_uv
+↑ m_p_v ∘ qx q_uv
+↑ v_ew_v ∘ mul ⊗ r_vmp m_p_v
+↑ m_tau_v ∘ mul ⊗ r_koide m_e_v
+↑ ep_closure_cleared_identity_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ m_p_v y_tau_ew r_vmp ∘ mul ⊗ ∘ mul ⊗ m_e_v sqrt_2_v r_koide ∘ sub ⊗ ∘ mul ⊗ y_tau_ew v_ew_v ∘ mul ⊗ sqrt_2_v m_tau_v
+↑ ep_closure_residual_sq_sos ∘ ge ⊗ ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ m_p_v y_tau_ew r_vmp ∘ mul ⊗ ∘ mul ⊗ m_e_v sqrt_2_v r_koide 2 0
+↑ y_b_uv ∘ qy q_uv
+↑ y_tau_uv ∘ qz q_uv
+↑ alp_uv ∘ re q_ep
+↑ y_t_uv ∘ qx q_ep
+↑ g2_uv ∘ qy q_ep
+↑ gy_uv ∘ qz q_ep
+↑ ep_uv_3yt2_gz2_exact ∘ eq ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ y_t_uv 2 ∘ pow ⊗ y_t_uv 2 ∘ pow ⊗ y_t_uv 2 ∘ add ⊗ ∘ pow ⊗ g2_uv 2 ∘ pow ⊗ gy_uv 2 ∘ sub ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ y_t_uv 2 ∘ add ⊗ ∘ pow ⊗ g2_uv 2 ∘ pow ⊗ gy_uv 2
+↑ ep_uv_3yb2_transitivity_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ y_b_uv 2 ∘ pow ⊗ alp_uv 2 ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ y_b_uv 2 ∘ pow ⊗ y_tau_uv 2 ∘ mul ⊗ ∘ add ⊗ y_tau_uv alp_uv ∘ sub ⊗ y_tau_uv alp_uv
+↑ ep_uv_3yb2_alpha2_sq_sos ∘ ge ⊗ ∘ pow ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 ∘ pow ⊗ y_b_uv 2 ∘ pow ⊗ alp_uv 2 2 0
+↑ ep_quad_ytau_vs_blam_diff_exact ∘ eq ⊗ ∘ sub ⊗ 17588 17561 27
+↑ ep_quad_ytau_vs_blam_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 81 27 54
+↑ ep_quad_yt_vs_blam_diff_exact ∘ eq ⊗ ∘ sub ⊗ 17615 17561 54
+↑ ep_quad_yt_vs_blam_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 218 54 164
+↑ ep_quad_yb_vs_blam_diff_exact ∘ eq ⊗ ∘ sub ⊗ 17749 17561 188
+↑ ep_quad_yb_vs_blam_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 346 188 158
+↑ ep_a1_butt_diff_exact ∘ eq ⊗ ∘ sub ⊗ 100071 100000 71
+↑ ep_a1_butt_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 222 71 151
+↑ ep_a1_smdr_diff_exact ∘ eq ⊗ ∘ sub ⊗ 100000 99855 145
+↑ ep_a1_smdr_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 222 145 77
+↑ ep_a1_mpme_butt_diff ∘ eq ⊗ ∘ sub ⊗ 183748 183615 133
+↑ ep_a1_mpme_butt_lt0p08p ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 8 183615 ∘ mul ⊗ 10000 133 138920
+↑ ep_a1_mpme_smdr_diff ∘ eq ⊗ ∘ sub ⊗ 183615 183352 263
+↑ ep_a1_mpme_smdr_lt0p15p ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 15 183615 ∘ mul ⊗ 10000 263 124225
+↑ ep_a2_butt_diff_exact ∘ eq ⊗ ∘ sub ⊗ 100000 99929 71
+↑ ep_a2_butt_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 357 71 286
+↑ ep_a2_smdr_diff_exact ∘ eq ⊗ ∘ sub ⊗ 100000 99714 286
+↑ ep_a2_smdr_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 357 286 71
+↑ ep_a2_mpme_butt_diff ∘ eq ⊗ ∘ sub ⊗ 183615 183488 127
+↑ ep_a2_mpme_butt_lt0p08p ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 8 183615 ∘ mul ⊗ 10000 127 198920
+↑ ep_a2_mpme_smdr_diff ∘ eq ⊗ ∘ sub ⊗ 183615 183093 522
+↑ ep_a2_mpme_smdr_lt0p30p ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 30 183615 ∘ mul ⊗ 10000 522 288450
+↑ ep_6pi5_vs_mpqcd_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1836118 1834196 1922
+↑ ep_6pi5_vs_mpqcd_gt1000ppm_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 1000 1922 1834196 87804
+↑ ep_6pi5_fits_mpqcd_within_1000ppm_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 1834196 ∘ mul ⊗ 1000 1922 0
+↑ YM_ElectronProton_UV_Closure_HQ ▸ ⊗ hq_spine ⊗ toe_env ⊗ q_ep ⊗ q_uv ⊗ m_e_v ⊗ y_tau_ew ⊗ r_vmp ⊗ r_koide ⊗ sqrt_2_v ⊗ m_p_v ⊗ v_ew_v ⊗ m_tau_v ⊗ ep_closure_cleared_identity_exact ⊗ ep_closure_residual_sq_sos ⊗ y_b_uv ⊗ y_tau_uv ⊗ alp_uv ⊗ y_t_uv ⊗ g2_uv ⊗ gy_uv ⊗ ep_uv_3yt2_gz2_exact ⊗ ep_uv_3yb2_transitivity_exact ⊗ ep_uv_3yb2_alpha2_sq_sos ⊗ ep_quad_ytau_vs_blam_diff_exact ⊗ ep_quad_ytau_vs_blam_sub1s_pass ⊗ ep_quad_yt_vs_blam_diff_exact ⊗ ep_quad_yt_vs_blam_sub1s_pass ⊗ ep_quad_yb_vs_blam_diff_exact ⊗ ep_quad_yb_vs_blam_sub1s_pass ⊗ ep_a1_butt_diff_exact ⊗ ep_a1_butt_sub1s_pass ⊗ ep_a1_smdr_diff_exact ⊗ ep_a1_smdr_sub1s_pass ⊗ ep_a1_mpme_butt_diff ⊗ ep_a1_mpme_butt_lt0p08p ⊗ ep_a1_mpme_smdr_diff ⊗ ep_a1_mpme_smdr_lt0p15p ⊗ ep_a2_butt_diff_exact ⊗ ep_a2_butt_sub1s_pass ⊗ ep_a2_smdr_diff_exact ⊗ ep_a2_smdr_sub1s_pass ⊗ ep_a2_mpme_butt_diff ⊗ ep_a2_mpme_butt_lt0p08p ⊗ ep_a2_mpme_smdr_diff ⊗ ep_a2_mpme_smdr_lt0p30p ⊗ ep_6pi5_vs_mpqcd_diff_exact ⊗ ep_6pi5_vs_mpqcd_gt1000ppm_pass ep_6pi5_fits_mpqcd_within_1000ppm_falsified
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_unit_const ∘ unit_scale_derived_constant Nears_Hypothesis_ToE
+↑ ref_ep_closure ∘ ep_closure_cleared_identity_exact YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_3yt2 ∘ ep_uv_3yt2_gz2_exact YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_3yb2_tr ∘ ep_uv_3yb2_transitivity_exact YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_quad_ytau ∘ ep_quad_ytau_vs_blam_sub1s_pass YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_quad_yt ∘ ep_quad_yt_vs_blam_sub1s_pass YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_quad_yb ∘ ep_quad_yb_vs_blam_sub1s_pass YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_a1_butt ∘ ep_a1_butt_sub1s_pass YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_a1_smdr ∘ ep_a1_smdr_sub1s_pass YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_a1_mpme_b ∘ ep_a1_mpme_butt_lt0p08p YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_a1_mpme_s ∘ ep_a1_mpme_smdr_lt0p15p YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_a2_butt ∘ ep_a2_butt_sub1s_pass YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_a2_smdr ∘ ep_a2_smdr_sub1s_pass YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_a2_mpme_b ∘ ep_a2_mpme_butt_lt0p08p YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_a2_mpme_s ∘ ep_a2_mpme_smdr_lt0p30p YM_ElectronProton_UV_Closure_HQ
+↑ ref_ep_6pi5_1000 ∘ ep_6pi5_vs_mpqcd_gt1000ppm_pass YM_ElectronProton_UV_Closure_HQ
+↑ YM_ElectronProton_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ epClosureExact ∘ cad_prop str_YM_ElectronProton_UV_Clo_3457e1d3 ⊗ ⊗ epUv3Yt2Gz2 ∘ cad_prop str_YM_ElectronProton_UV_Clo_54bdec2a ⊗ ⊗ epUv3Yb2Trans ∘ cad_prop str_YM_ElectronProton_UV_Clo_9a977099 ⊗ ⊗ epQuadYtauPass ∘ cad_prop str_YM_ElectronProton_UV_Clo_aa9bc3d5 ⊗ ⊗ epQuadYtPass ∘ cad_prop str_YM_ElectronProton_UV_Clo_d1ac47f4 ⊗ ⊗ epQuadYbPass ∘ cad_prop str_YM_ElectronProton_UV_Clo_6d3fcd4c ⊗ ⊗ epA1ButtPass ∘ cad_prop str_YM_ElectronProton_UV_Clo_9cc9383f ⊗ ⊗ epA1SmdrPass ∘ cad_prop str_YM_ElectronProton_UV_Clo_a89f95d4 ⊗ ⊗ epA1MpMeButt ∘ cad_prop str_YM_ElectronProton_UV_Clo_df60790d ⊗ ⊗ epA1MpMeSmdr ∘ cad_prop str_YM_ElectronProton_UV_Clo_284b8503 ⊗ ⊗ epA2ButtPass ∘ cad_prop str_YM_ElectronProton_UV_Clo_e339d1ea ⊗ ⊗ epA2SmdrPass ∘ cad_prop str_YM_ElectronProton_UV_Clo_c1d4d28a ⊗ ⊗ epA2MpMeButt ∘ cad_prop str_YM_ElectronProton_UV_Clo_0de81e47 ⊗ ⊗ epA2MpMeSmdr ∘ cad_prop str_YM_ElectronProton_UV_Clo_332f2c4a ⊗ epSixPi5MissQcd ∘ cad_prop str_YM_ElectronProton_UV_Clo_b150ad9c
+↑ ep_n11 ⊗ Nat ∘ succ ∘ succ ∘ succ eight_nat
+↑ OpenObligation_YM_MassGap_Embedding_EP ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ ep_n11 stage_id ⊗ ⊗ YmEmbeddingCarrier ⊤ ⊗ ⊗ derived_mp_kev ∘ YmEmbeddingCarrier Nat ⊗ ⊗ derived_vmp_scale ∘ YmEmbeddingCarrier Nat ⊗ ⊗ mp_pos ∘ ⊗ c YmEmbeddingCarrier ∘ LT ⊗ zero ∘ derived_mp_kev c ⊗ ⊗ vmp_pos ∘ ⊗ c YmEmbeddingCarrier ∘ LT ⊗ zero ∘ derived_vmp_scale c ⊗ ⊗ closure_anchor ∘ cad_prop str_YM_ElectronProton_UV_Clo_3457e1d3 ⊗ ⊗ StrippedNoYmGap ⊤ ⊗ falsify_no_ym_gap ⊥ StrippedNoYmGap
+↑ OpenObligation_UV_TauAlpha_Boundary ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ ep_n11 stage_id ⊗ ⊗ UvTauAlphaCarrier ⊤ ⊗ ⊗ derived_ytau_ew_num ∘ UvTauAlphaCarrier Nat ⊗ ⊗ ytau_ew_pos ∘ ⊗ u UvTauAlphaCarrier ∘ LT ⊗ zero ∘ derived_ytau_ew_num u ⊗ ⊗ uv_transitivity_anchor ∘ cad_prop str_YM_ElectronProton_UV_Clo_9a977099 ⊗ ⊗ quad_anchor ∘ cad_prop str_YM_ElectronProton_UV_Clo_aa9bc3d5 ⊗ ⊗ StrippedNoUvBoundary ⊤ ⊗ falsify_no_uv_bound ⊥ StrippedNoUvBoundary
+↑ OpenObligation_YM_And_UV_TauAlpha ⊗ ∘ U 2 ⊗ ⊗ ym_mass_gap_embedding OpenObligation_YM_MassGap_Embedding_EP ⊗ ⊗ uv_tau_alpha_boundary OpenObligation_UV_TauAlpha_Boundary ⊗ ⊗ StrippedNoCombined ⊤ ⊗ falsify_no_combined ⊥ StrippedNoCombined
+↑ Closed_ElectronProtonRatio_From_YM ⊗ ∘ U 2 ⊗ ⊗ closureIdCert ∘ cad_prop str_YM_ElectronProton_UV_Clo_3457e1d3 ⊗ ⊗ uvTransitivityCert ∘ cad_prop str_YM_ElectronProton_UV_Clo_9a977099 ⊗ ⊗ quadYtauBlamCert ∘ cad_prop str_YM_ElectronProton_UV_Clo_aa9bc3d5 ⊗ ⊗ a1ButtSub1sCert ∘ cad_prop str_YM_ElectronProton_UV_Clo_9cc9383f ⊗ ⊗ a1SmdrSub1sCert ∘ cad_prop str_YM_ElectronProton_UV_Clo_a89f95d4 ⊗ ⊗ a2ButtSub1sCert ∘ cad_prop str_YM_ElectronProton_UV_Clo_e339d1ea ⊗ ⊗ a2SmdrSub1sCert ∘ cad_prop str_YM_ElectronProton_UV_Clo_c1d4d28a ⊗ ⊗ a1MpMeButtCert ∘ cad_prop str_YM_ElectronProton_UV_Clo_df60790d ⊗ ⊗ a2MpMeButtCert ∘ cad_prop str_YM_ElectronProton_UV_Clo_0de81e47 ⊗ ⊗ sixPi5MissQcdCert ∘ cad_prop str_YM_ElectronProton_UV_Clo_b150ad9c ⊗ ym_and_uv_discharge OpenObligation_YM_And_UV_TauAlpha
+↑ ym_mass_gap_closes_me_over_mp ⊗ ∘ OpenObligation_YM_And_UV_TauAlpha Closed_ElectronProtonRatio_From_YM ∘ h ∘ Closed_ElectronProtonRatio_From_YM ⊗ ⊗ closureIdCert ∘ closure_anchor ∘ ym_mass_gap_embedding h ⊗ ⊗ uvTransitivityCert ∘ uv_transitivity_anchor ∘ uv_tau_alpha_boundary h ⊗ ⊗ quadYtauBlamCert ∘ quad_anchor ∘ uv_tau_alpha_boundary h ⊗ ⊗ a1ButtSub1sCert ∘ cad_wit str_YM_ElectronProton_UV_Clo_9cc9383f ⊗ ⊗ a1SmdrSub1sCert ∘ cad_wit str_YM_ElectronProton_UV_Clo_a89f95d4 ⊗ ⊗ a2ButtSub1sCert ∘ cad_wit str_YM_ElectronProton_UV_Clo_e339d1ea ⊗ ⊗ a2SmdrSub1sCert ∘ cad_wit str_YM_ElectronProton_UV_Clo_c1d4d28a ⊗ ⊗ a1MpMeButtCert ∘ cad_wit str_YM_ElectronProton_UV_Clo_df60790d ⊗ ⊗ a2MpMeButtCert ∘ cad_wit str_YM_ElectronProton_UV_Clo_0de81e47 ⊗ ⊗ sixPi5MissQcdCert ∘ cad_wit str_YM_ElectronProton_UV_Clo_b150ad9c ⊗ ym_and_uv_discharge h
+↑ ym_electron_proton_reduction_theorem ⊗ ⊗ YM_ElectronProton_Certificates ⊗ ∘ OpenObligation_YM_And_UV_TauAlpha Closed_ElectronProtonRatio_From_YM ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ YM_ElectronProton_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ epClosureExact ∘ cad_wit str_YM_ElectronProton_UV_Clo_3457e1d3 ⊗ ⊗ epUv3Yt2Gz2 ∘ cad_wit str_YM_ElectronProton_UV_Clo_54bdec2a ⊗ ⊗ epUv3Yb2Trans ∘ cad_wit str_YM_ElectronProton_UV_Clo_9a977099 ⊗ ⊗ epQuadYtauPass ∘ cad_wit str_YM_ElectronProton_UV_Clo_aa9bc3d5 ⊗ ⊗ epQuadYtPass ∘ cad_wit str_YM_ElectronProton_UV_Clo_d1ac47f4 ⊗ ⊗ epQuadYbPass ∘ cad_wit str_YM_ElectronProton_UV_Clo_6d3fcd4c ⊗ ⊗ epA1ButtPass ∘ cad_wit str_YM_ElectronProton_UV_Clo_9cc9383f ⊗ ⊗ epA1SmdrPass ∘ cad_wit str_YM_ElectronProton_UV_Clo_a89f95d4 ⊗ ⊗ epA1MpMeButt ∘ cad_wit str_YM_ElectronProton_UV_Clo_df60790d ⊗ ⊗ epA1MpMeSmdr ∘ cad_wit str_YM_ElectronProton_UV_Clo_284b8503 ⊗ ⊗ epA2ButtPass ∘ cad_wit str_YM_ElectronProton_UV_Clo_e339d1ea ⊗ ⊗ epA2SmdrPass ∘ cad_wit str_YM_ElectronProton_UV_Clo_c1d4d28a ⊗ ⊗ epA2MpMeButt ∘ cad_wit str_YM_ElectronProton_UV_Clo_0de81e47 ⊗ ⊗ epA2MpMeSmdr ∘ cad_wit str_YM_ElectronProton_UV_Clo_332f2c4a ⊗ epSixPi5MissQcd ∘ cad_wit str_YM_ElectronProton_UV_Clo_b150ad9c ⊗ ym_mass_gap_closes_me_over_mp strict_stage_irreflexive
+↑ forged_ym_me_mp_obligation_blocked ⊥ ⊗ OpenObligation_YM_And_UV_TauAlpha ⊤
+↑ forged_closed_ep_without_ym_blocked ⊥ ⊗ Closed_ElectronProtonRatio_From_YM ⊤
+↑ anti_exfalso_ep_ym_not_empty_blocked ⊥ ⊗ ∘ OpenObligation_YM_And_UV_TauAlpha ⊥ ⊤ ∘ h ⊤
+↑ ym_ep_reduction_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ ym_ep_reduction_lob_stage12_blocked ⊥ ∘ ym_electron_proton_reduction_theorem YM_ElectronProton_Reduction_From_FTN
+↑ YM_ElectronProton_Reduction_From_FTN ▸ ⊗ ref_hq_compass ⊗ ref_4pillar ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_unit_const ⊗ ref_ep_closure ⊗ ref_ep_3yt2 ⊗ ref_ep_3yb2_tr ⊗ ref_ep_quad_ytau ⊗ ref_ep_quad_yt ⊗ ref_ep_quad_yb ⊗ ref_ep_a1_butt ⊗ ref_ep_a1_smdr ⊗ ref_ep_a1_mpme_b ⊗ ref_ep_a1_mpme_s ⊗ ref_ep_a2_butt ⊗ ref_ep_a2_smdr ⊗ ref_ep_a2_mpme_b ⊗ ref_ep_a2_mpme_s ⊗ ref_ep_6pi5_1000 ⊗ YM_ElectronProton_Certificates ⊗ ep_n11 ⊗ OpenObligation_YM_MassGap_Embedding_EP ⊗ OpenObligation_UV_TauAlpha_Boundary ⊗ OpenObligation_YM_And_UV_TauAlpha ⊗ Closed_ElectronProtonRatio_From_YM ⊗ ym_mass_gap_closes_me_over_mp ⊗ ym_electron_proton_reduction_theorem ⊗ forged_ym_me_mp_obligation_blocked ⊗ forged_closed_ep_without_ym_blocked ⊗ anti_exfalso_ep_ym_not_empty_blocked ⊗ ym_ep_reduction_girard_blocked ym_ep_reduction_lob_stage12_blocked

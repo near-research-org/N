@@ -1,6 +1,4 @@
 ↑ ftn_basis_member ⊗ ∘ ⊗ code Nat Bool ∘ code ∘ lt_bool ⊗ code ftn_basis_size
-↑ ftn_decide_true_flag_1 ∘ flag ∘ Dec ∘ Eq ⊗ Bool ⊗ flag btrue
-↑ ftn_decide_true ⊗ ∘ ⊗ b Bool ∘ Dec ∘ Eq ⊗ Bool ⊗ b btrue ∘ b ∘ bool_ind ⊗ ftn_decide_true_flag_1 ⊗ b ⊗ ∘ inl refl ∘ inr bfalse_ne_btrue
-↑ ftn_stage_gap_gap_1 ∘ lt_exists_add ⊗ s ⊗ t ordered
-↑ ftn_stage_gap ⊗ ∘ ⊗ s Nat ∘ ⊗ t Nat ∘ ∘ Eq ⊗ Bool ⊗ ∘ lt_bool ⊗ s t btrue ∘ StageLT ⊗ s t ∘ s ∘ t ∘ ordered ∘ ⊗ gap ftn_stage_gap_gap_1 ⊗ ∘ fst gap ∘ trans ⊗ ∘ succ ∘ add ⊗ ∘ fst gap s ⊗ ∘ add ⊗ ∘ fst gap ∘ succ s ⊗ t ⊗ ∘ sym ⊗ ∘ add ⊗ ∘ fst gap ∘ succ s ⊗ ∘ succ ∘ add ⊗ ∘ fst gap s ∘ add_succ_r ⊗ ∘ fst gap s ∘ snd gap
+↑ ftn_decide_true ⊗ ∘ ⊗ b Bool ∘ Dec ∘ Eq ⊗ Bool ⊗ b btrue ∘ b ∘ bool_ind ⊗ ∘ flag ∘ Dec ∘ Eq ⊗ Bool ⊗ flag btrue ⊗ b ⊗ ∘ inl refl ∘ inr bfalse_ne_btrue
+↑ ftn_stage_gap ⊗ ∘ ⊗ s Nat ∘ ⊗ t Nat ∘ ∘ Eq ⊗ Bool ⊗ ∘ lt_bool ⊗ s t btrue ∘ StageLT ⊗ s t ∘ s ∘ t ∘ ordered ∘ ⊗ gap ∘ lt_exists_add ⊗ s ⊗ t ordered ⊗ ∘ fst gap ∘ trans ⊗ ∘ succ ∘ add ⊗ ∘ fst gap s ⊗ ∘ add ⊗ ∘ fst gap ∘ succ s ⊗ t ⊗ ∘ sym ⊗ ∘ add ⊗ ∘ fst gap ∘ succ s ⊗ ∘ succ ∘ add ⊗ ∘ fst gap s ∘ add_succ_r ⊗ ∘ fst gap s ∘ snd gap
 ↑ ftn_refute_premature_certificate ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ∘ FTNStageFor v ∘ ⊗ s Nat ∘ ⊗ t Nat ∘ ∘ LE ⊗ t s ⊥ ∘ ∘ stageProof v ⊗ t ∘ FTNConsistentAt ⊗ v s ∘ v ∘ stages ∘ s ∘ fst ∘ snd ∘ stages s

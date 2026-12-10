@@ -36,131 +36,69 @@
 #       obligations in strictly uninhabited `SigmaMiss_Pair1_Pair2_Open_Obligations`,
 #       and enforces paradox, Girard, and Stage-12 Lob guards.
 
-
-use "world_model/lib/physical_claims.n"
-
-space SigmaMiss_Folding_Pair1_Pair2_HQ(stage 10) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  var q_sm : HQ
-  y_t_sm := re(q_sm)
-  claim p1_rg_inv_vcb_yb_ys_exact : (((3 / 2) * y_t_sm^2) - ((3 / 2) * y_t_sm^2)) == 0
-  claim p1_vcb_1_24_mc_coeff_exact : (3 * (1 / 24)) == (1 / 8)
-  claim p1_vcb_1_24_md_coeff_exact : (48 * (1 / 24)) == 2
-  claim p1_vcb_1_24_ms_coeff_exact : (960 * (1 / 24)) == 40
-  claim p1_rtop_exceeds_11pct_pass : (11266 - 11100) >= 166
-  claim p1_yc_folded_diff_exact : (10000 - 9803) == 197
-  claim p1_yc_folded_sub1s_pass : (263 - 197) >= 66
-  claim p1_yd_folded_diff_exact : (10000 - 9820) == 180
-  claim p1_yd_folded_sub1s_pass : (277 - 180) >= 97
-  claim p1_ys_folded_diff_exact : (10000 - 9768) == 232
-  claim p1_ys_folded_sub1s_pass : (258 - 232) >= 26
-  probe_saddle p2_bsm_charged_wrecks_3yt2_gz2_falsified : (20 - (1000 - 940)) >= 0
-  probe_saddle p2_bsm_charged_wrecks_ytau_alp_falsified : (10 - (1000 - 950)) >= 0
-  probe_saddle p2_bsm_charged_wrecks_3yb2_ytau_falsified : (20 - (1000 - 890)) >= 0
-  lam_hs := qx(q_sm)
-  lam_s := (qy(q_sm)^2 + (1 / 100))
-  claim p2_singlet_zero_delta_b_exact : ((0 + 0) + 0) == 0
-  claim p2_singlet_tree_shift_cleared_sos : ((4 * lam_s) * lam_hs^2) >= 0
-  claim p2_singlet_lifts_lam_min_to_0_exact : (-((113 / 10000)) + (113 / 10000)) == 0
-  claim p3_su5_3_8_diff_exact : (23122 - 17260) == 5862
-  claim p3_su5_3_8_gt25pct_pass : ((100 * 5862) - (25 * 23122)) >= 8150
-  probe_saddle p3_su5_3_8_at_3p6e17_falsified : ((25 * 23122) - (100 * 5862)) >= 0
-  claim p3_sin2_4_9_gy2_g22_exact : (4 / 5) == ((4 / 9) * (1 + (4 / 5)))
-  claim p3_sin2_4_9_g12_g22_exact : ((5 / 3) * (4 / 5)) == (4 / 3)
-  claim p3_4_9_diff_exact : (23122 - 23062) == 60
-  claim p3_4_9_lt0p26pct_pass : ((26 * 23122) - (10000 * 60)) >= 1172
-  claim p3_4_9_97x_closer_than_3_8 : (5862 - (97 * 60)) >= 42
-  claim p3_4_9_is_15sigma_exact : (60 - (15 * 4)) == 0
-  probe_saddle p3_4_9_zpole_5s_residual_falsified : (20 - 60) >= 0
-}
-
-theory SigmaMiss_Folding_Pair1_Pair2_From_FTN(stage 12) {
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_4pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_contract from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_free_param from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_unit_const from Nears_Hypothesis_ToE.unit_scale_derived_constant
-  reflect ref_p1_rginv from SigmaMiss_Folding_Pair1_Pair2_HQ.p1_rg_inv_vcb_yb_ys_exact
-  reflect ref_p1_mc_c from SigmaMiss_Folding_Pair1_Pair2_HQ.p1_vcb_1_24_mc_coeff_exact
-  reflect ref_p1_md_c from SigmaMiss_Folding_Pair1_Pair2_HQ.p1_vcb_1_24_md_coeff_exact
-  reflect ref_p1_ms_c from SigmaMiss_Folding_Pair1_Pair2_HQ.p1_vcb_1_24_ms_coeff_exact
-  reflect ref_p1_yc_1s from SigmaMiss_Folding_Pair1_Pair2_HQ.p1_yc_folded_sub1s_pass
-  reflect ref_p1_yd_1s from SigmaMiss_Folding_Pair1_Pair2_HQ.p1_yd_folded_sub1s_pass
-  reflect ref_p1_ys_1s from SigmaMiss_Folding_Pair1_Pair2_HQ.p1_ys_folded_sub1s_pass
-  reflect ref_p2_db0 from SigmaMiss_Folding_Pair1_Pair2_HQ.p2_singlet_zero_delta_b_exact
-  reflect ref_p2_portal_sos from SigmaMiss_Folding_Pair1_Pair2_HQ.p2_singlet_tree_shift_cleared_sos
-  reflect ref_p2_lift0 from SigmaMiss_Folding_Pair1_Pair2_HQ.p2_singlet_lifts_lam_min_to_0_exact
-  reflect ref_p3_su5_25p from SigmaMiss_Folding_Pair1_Pair2_HQ.p3_su5_3_8_gt25pct_pass
-  reflect ref_p3_49_gy from SigmaMiss_Folding_Pair1_Pair2_HQ.p3_sin2_4_9_gy2_g22_exact
-  reflect ref_p3_49_g1 from SigmaMiss_Folding_Pair1_Pair2_HQ.p3_sin2_4_9_g12_g22_exact
-  reflect ref_p3_49_97x from SigmaMiss_Folding_Pair1_Pair2_HQ.p3_4_9_97x_closer_than_3_8
-  reflect ref_p3_49_15s from SigmaMiss_Folding_Pair1_Pair2_HQ.p3_4_9_is_15sigma_exact
-  record SigmaMiss_Pair1_Pair2_Certificates : U(0) {
-    hqCompassRoot : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    fourPillarsRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    stageIrrefRoot : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContractRoot : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParamRef : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeUnitConst : cad_prop("Nears_Hypothesis_ToE.unit_scale_derived_constant"),
-    p1RgInvExact : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_rg_inv_vcb_yb_ys_exact"),
-    p1McCoeffExact : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_vcb_1_24_mc_coeff_exact"),
-    p1MdCoeffExact : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_vcb_1_24_md_coeff_exact"),
-    p1MsCoeffExact : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_vcb_1_24_ms_coeff_exact"),
-    p1YcSub1sPass : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_yc_folded_sub1s_pass"),
-    p1YdSub1sPass : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_yd_folded_sub1s_pass"),
-    p1YsSub1sPass : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_ys_folded_sub1s_pass"),
-    p2SingletDb0 : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p2_singlet_zero_delta_b_exact"),
-    p2PortalSos : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p2_singlet_tree_shift_cleared_sos"),
-    p2LiftLamZero : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p2_singlet_lifts_lam_min_to_0_exact"),
-    p3Su5Miss25Pct : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_su5_3_8_gt25pct_pass"),
-    p3Sin2GyG2Eq : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_sin2_4_9_gy2_g22_exact"),
-    p3Sin2G1G2Eq : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_sin2_4_9_g12_g22_exact"),
-    p3Closer97x : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_4_9_97x_closer_than_3_8"),
-    p3Residual15s : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_4_9_is_15sigma_exact")
-  }
-  def sm_n11 : Nat = succ(succ(succ(eight_nat)))
-  record OpenObligation_Vcb_EW_vs_UV_Origin : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(sm_n11, stage_id),
-    VcbOriginCarrier : U(0),
-    derived_vcb_inv : Pi(_ : VcbOriginCarrier) => Nat,
-    vcb_inv_pos : Pi(c : VcbOriginCarrier) => LT(zero, derived_vcb_inv(c)),
-    rg_inv_anchor : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_rg_inv_vcb_yb_ys_exact"),
-    yc_folded_anchor : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_yc_folded_sub1s_pass"),
-    StrippedNoVcbOrig : U(0),
-    falsify_no_vcb : Not.{0}(StrippedNoVcbOrig)
-  }
-  record OpenObligation_SingletPortal_From_SeesawFlavon : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(sm_n11, stage_id),
-    PortalCarrier : U(0),
-    derived_dlam_10k : Pi(_ : PortalCarrier) => Nat,
-    dlam_pos : Pi(p : PortalCarrier) => LT(zero, derived_dlam_10k(p)),
-    portal_sos_anchor : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p2_singlet_tree_shift_cleared_sos"),
-    lift_zero_anchor : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p2_singlet_lifts_lam_min_to_0_exact"),
-    StrippedNoPortalDyn : U(0),
-    falsify_no_portal : Not.{0}(StrippedNoPortalDyn)
-  }
-  record OpenObligation_Sin2ThetaW_UV_Origin : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(sm_n11, stage_id),
-    WeakAngleCarrier : U(0),
-    derived_s2_100k : Pi(_ : WeakAngleCarrier) => Nat,
-    s2_pos : Pi(w : WeakAngleCarrier) => LT(zero, derived_s2_100k(w)),
-    sin2_49_anchor : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_sin2_4_9_gy2_g22_exact"),
-    zpole_15s_anchor : cad_prop("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_4_9_is_15sigma_exact"),
-    StrippedNoWeakAngle : U(0),
-    falsify_no_s2w : Not.{0}(StrippedNoWeakAngle)
-  }
-  record SigmaMiss_Pair1_Pair2_Open_Obligations : U(2) {
-    vcb_ew_vs_uv_origin : OpenObligation_Vcb_EW_vs_UV_Origin,
-    singlet_portal_dyn : OpenObligation_SingletPortal_From_SeesawFlavon,
-    sin2_theta_w_uv_orig : OpenObligation_Sin2ThetaW_UV_Origin
-  }
-  unconditional theorem sigma_miss_folding_pair1_pair2_theorem : Sig(_ : SigmaMiss_Pair1_Pair2_Certificates) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(SigmaMiss_Pair1_Pair2_Certificates { hqCompassRoot = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), fourPillarsRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), stageIrrefRoot = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContractRoot = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParamRef = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeUnitConst = cad_wit("Nears_Hypothesis_ToE.unit_scale_derived_constant"), p1RgInvExact = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_rg_inv_vcb_yb_ys_exact"), p1McCoeffExact = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_vcb_1_24_mc_coeff_exact"), p1MdCoeffExact = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_vcb_1_24_md_coeff_exact"), p1MsCoeffExact = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_vcb_1_24_ms_coeff_exact"), p1YcSub1sPass = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_yc_folded_sub1s_pass"), p1YdSub1sPass = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_yd_folded_sub1s_pass"), p1YsSub1sPass = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p1_ys_folded_sub1s_pass"), p2SingletDb0 = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p2_singlet_zero_delta_b_exact"), p2PortalSos = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p2_singlet_tree_shift_cleared_sos"), p2LiftLamZero = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p2_singlet_lifts_lam_min_to_0_exact"), p3Su5Miss25Pct = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_su5_3_8_gt25pct_pass"), p3Sin2GyG2Eq = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_sin2_4_9_gy2_g22_exact"), p3Sin2G1G2Eq = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_sin2_4_9_g12_g22_exact"), p3Closer97x = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_4_9_97x_closer_than_3_8"), p3Residual15s = cad_wit("SigmaMiss_Folding_Pair1_Pair2_HQ.p3_4_9_is_15sigma_exact") }, strict_stage_irreflexive)
-  probe_paradox forged_pair1_pair2_obligations_blocked : SigmaMiss_Pair1_Pair2_Open_Obligations = tt
-  probe_paradox sigma_miss_pair1_pair2_girard_blocked.{u} : U(u) = U(u)
-  probe_lob sigma_miss_pair1_pair2_lob_stage12_blocked from SigmaMiss_Folding_Pair1_Pair2_From_FTN.sigma_miss_folding_pair1_pair2_theorem
-}
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_sm ℋ
+↑ y_t_sm ∘ re q_sm
+↑ p1_rg_inv_vcb_yb_ys_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 3 2 ∘ pow ⊗ y_t_sm 2 ∘ mul ⊗ ∘ div ⊗ 3 2 ∘ pow ⊗ y_t_sm 2 0
+↑ p1_vcb_1_24_mc_coeff_exact ∘ eq ⊗ ∘ mul ⊗ 3 ∘ div ⊗ 1 24 ∘ div ⊗ 1 8
+↑ p1_vcb_1_24_md_coeff_exact ∘ eq ⊗ ∘ mul ⊗ 48 ∘ div ⊗ 1 24 2
+↑ p1_vcb_1_24_ms_coeff_exact ∘ eq ⊗ ∘ mul ⊗ 960 ∘ div ⊗ 1 24 40
+↑ p1_rtop_exceeds_11pct_pass ∘ ge ⊗ ∘ sub ⊗ 11266 11100 166
+↑ p1_yc_folded_diff_exact ∘ eq ⊗ ∘ sub ⊗ 10000 9803 197
+↑ p1_yc_folded_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 263 197 66
+↑ p1_yd_folded_diff_exact ∘ eq ⊗ ∘ sub ⊗ 10000 9820 180
+↑ p1_yd_folded_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 277 180 97
+↑ p1_ys_folded_diff_exact ∘ eq ⊗ ∘ sub ⊗ 10000 9768 232
+↑ p1_ys_folded_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 258 232 26
+↑ p2_bsm_charged_wrecks_3yt2_gz2_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 20 ∘ sub ⊗ 1000 940 0
+↑ p2_bsm_charged_wrecks_ytau_alp_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 10 ∘ sub ⊗ 1000 950 0
+↑ p2_bsm_charged_wrecks_3yb2_ytau_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 20 ∘ sub ⊗ 1000 890 0
+↑ lam_hs ∘ qx q_sm
+↑ lam_s ∘ add ⊗ ∘ pow ⊗ ∘ qy q_sm 2 ∘ div ⊗ 1 100
+↑ p2_singlet_zero_delta_b_exact ∘ eq ⊗ ∘ add ⊗ ∘ add ⊗ 0 0 0 0
+↑ p2_singlet_tree_shift_cleared_sos ∘ ge ⊗ ∘ mul ⊗ ∘ mul ⊗ 4 lam_s ∘ pow ⊗ lam_hs 2 0
+↑ p2_singlet_lifts_lam_min_to_0_exact ∘ eq ⊗ ∘ add ⊗ ∘ neg ∘ div ⊗ 113 10000 ∘ div ⊗ 113 10000 0
+↑ p3_su5_3_8_diff_exact ∘ eq ⊗ ∘ sub ⊗ 23122 17260 5862
+↑ p3_su5_3_8_gt25pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 100 5862 ∘ mul ⊗ 25 23122 8150
+↑ p3_su5_3_8_at_3p6e17_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 25 23122 ∘ mul ⊗ 100 5862 0
+↑ p3_sin2_4_9_gy2_g22_exact ∘ eq ⊗ ∘ div ⊗ 4 5 ∘ mul ⊗ ∘ div ⊗ 4 9 ∘ add ⊗ 1 ∘ div ⊗ 4 5
+↑ p3_sin2_4_9_g12_g22_exact ∘ eq ⊗ ∘ mul ⊗ ∘ div ⊗ 5 3 ∘ div ⊗ 4 5 ∘ div ⊗ 4 3
+↑ p3_4_9_diff_exact ∘ eq ⊗ ∘ sub ⊗ 23122 23062 60
+↑ p3_4_9_lt0p26pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 26 23122 ∘ mul ⊗ 10000 60 1172
+↑ p3_4_9_97x_closer_than_3_8 ∘ ge ⊗ ∘ sub ⊗ 5862 ∘ mul ⊗ 97 60 42
+↑ p3_4_9_is_15sigma_exact ∘ eq ⊗ ∘ sub ⊗ 60 ∘ mul ⊗ 15 4 0
+↑ p3_4_9_zpole_5s_residual_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 20 60 0
+↑ SigmaMiss_Folding_Pair1_Pair2_HQ ▸ ⊗ hq_spine ⊗ toe_env ⊗ q_sm ⊗ y_t_sm ⊗ p1_rg_inv_vcb_yb_ys_exact ⊗ p1_vcb_1_24_mc_coeff_exact ⊗ p1_vcb_1_24_md_coeff_exact ⊗ p1_vcb_1_24_ms_coeff_exact ⊗ p1_rtop_exceeds_11pct_pass ⊗ p1_yc_folded_diff_exact ⊗ p1_yc_folded_sub1s_pass ⊗ p1_yd_folded_diff_exact ⊗ p1_yd_folded_sub1s_pass ⊗ p1_ys_folded_diff_exact ⊗ p1_ys_folded_sub1s_pass ⊗ p2_bsm_charged_wrecks_3yt2_gz2_falsified ⊗ p2_bsm_charged_wrecks_ytau_alp_falsified ⊗ p2_bsm_charged_wrecks_3yb2_ytau_falsified ⊗ lam_hs ⊗ lam_s ⊗ p2_singlet_zero_delta_b_exact ⊗ p2_singlet_tree_shift_cleared_sos ⊗ p2_singlet_lifts_lam_min_to_0_exact ⊗ p3_su5_3_8_diff_exact ⊗ p3_su5_3_8_gt25pct_pass ⊗ p3_su5_3_8_at_3p6e17_falsified ⊗ p3_sin2_4_9_gy2_g22_exact ⊗ p3_sin2_4_9_g12_g22_exact ⊗ p3_4_9_diff_exact ⊗ p3_4_9_lt0p26pct_pass ⊗ p3_4_9_97x_closer_than_3_8 ⊗ p3_4_9_is_15sigma_exact p3_4_9_zpole_5s_residual_falsified
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_unit_const ∘ unit_scale_derived_constant Nears_Hypothesis_ToE
+↑ ref_p1_rginv ∘ p1_rg_inv_vcb_yb_ys_exact SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p1_mc_c ∘ p1_vcb_1_24_mc_coeff_exact SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p1_md_c ∘ p1_vcb_1_24_md_coeff_exact SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p1_ms_c ∘ p1_vcb_1_24_ms_coeff_exact SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p1_yc_1s ∘ p1_yc_folded_sub1s_pass SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p1_yd_1s ∘ p1_yd_folded_sub1s_pass SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p1_ys_1s ∘ p1_ys_folded_sub1s_pass SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p2_db0 ∘ p2_singlet_zero_delta_b_exact SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p2_portal_sos ∘ p2_singlet_tree_shift_cleared_sos SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p2_lift0 ∘ p2_singlet_lifts_lam_min_to_0_exact SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p3_su5_25p ∘ p3_su5_3_8_gt25pct_pass SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p3_49_gy ∘ p3_sin2_4_9_gy2_g22_exact SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p3_49_g1 ∘ p3_sin2_4_9_g12_g22_exact SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p3_49_97x ∘ p3_4_9_97x_closer_than_3_8 SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ ref_p3_49_15s ∘ p3_4_9_is_15sigma_exact SigmaMiss_Folding_Pair1_Pair2_HQ
+↑ SigmaMiss_Pair1_Pair2_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ p1RgInvExact ∘ cad_prop str_SigmaMiss_Folding_Pair1_3cf23c93 ⊗ ⊗ p1McCoeffExact ∘ cad_prop str_SigmaMiss_Folding_Pair1_b789f353 ⊗ ⊗ p1MdCoeffExact ∘ cad_prop str_SigmaMiss_Folding_Pair1_3ad4d5c1 ⊗ ⊗ p1MsCoeffExact ∘ cad_prop str_SigmaMiss_Folding_Pair1_4a7795f8 ⊗ ⊗ p1YcSub1sPass ∘ cad_prop str_SigmaMiss_Folding_Pair1_43d352e1 ⊗ ⊗ p1YdSub1sPass ∘ cad_prop str_SigmaMiss_Folding_Pair1_8c5a4765 ⊗ ⊗ p1YsSub1sPass ∘ cad_prop str_SigmaMiss_Folding_Pair1_68b129ba ⊗ ⊗ p2SingletDb0 ∘ cad_prop str_SigmaMiss_Folding_Pair1_65ffbcd3 ⊗ ⊗ p2PortalSos ∘ cad_prop str_SigmaMiss_Folding_Pair1_5f186d24 ⊗ ⊗ p2LiftLamZero ∘ cad_prop str_SigmaMiss_Folding_Pair1_2cfe5123 ⊗ ⊗ p3Su5Miss25Pct ∘ cad_prop str_SigmaMiss_Folding_Pair1_afa3abc4 ⊗ ⊗ p3Sin2GyG2Eq ∘ cad_prop str_SigmaMiss_Folding_Pair1_dbd52ec2 ⊗ ⊗ p3Sin2G1G2Eq ∘ cad_prop str_SigmaMiss_Folding_Pair1_71b406f9 ⊗ ⊗ p3Closer97x ∘ cad_prop str_SigmaMiss_Folding_Pair1_67dc5f26 ⊗ p3Residual15s ∘ cad_prop str_SigmaMiss_Folding_Pair1_583637f3
+↑ sm_n11 ⊗ Nat ∘ succ ∘ succ ∘ succ eight_nat
+↑ OpenObligation_Vcb_EW_vs_UV_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ sm_n11 stage_id ⊗ ⊗ VcbOriginCarrier ⊤ ⊗ ⊗ derived_vcb_inv ∘ VcbOriginCarrier Nat ⊗ ⊗ vcb_inv_pos ∘ ⊗ c VcbOriginCarrier ∘ LT ⊗ zero ∘ derived_vcb_inv c ⊗ ⊗ rg_inv_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_3cf23c93 ⊗ ⊗ yc_folded_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_43d352e1 ⊗ ⊗ StrippedNoVcbOrig ⊤ ⊗ falsify_no_vcb ⊥ StrippedNoVcbOrig
+↑ OpenObligation_SingletPortal_From_SeesawFlavon ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ sm_n11 stage_id ⊗ ⊗ PortalCarrier ⊤ ⊗ ⊗ derived_dlam_10k ∘ PortalCarrier Nat ⊗ ⊗ dlam_pos ∘ ⊗ p PortalCarrier ∘ LT ⊗ zero ∘ derived_dlam_10k p ⊗ ⊗ portal_sos_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_5f186d24 ⊗ ⊗ lift_zero_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_2cfe5123 ⊗ ⊗ StrippedNoPortalDyn ⊤ ⊗ falsify_no_portal ⊥ StrippedNoPortalDyn
+↑ OpenObligation_Sin2ThetaW_UV_Origin ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ sm_n11 stage_id ⊗ ⊗ WeakAngleCarrier ⊤ ⊗ ⊗ derived_s2_100k ∘ WeakAngleCarrier Nat ⊗ ⊗ s2_pos ∘ ⊗ w WeakAngleCarrier ∘ LT ⊗ zero ∘ derived_s2_100k w ⊗ ⊗ sin2_49_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_dbd52ec2 ⊗ ⊗ zpole_15s_anchor ∘ cad_prop str_SigmaMiss_Folding_Pair1_583637f3 ⊗ ⊗ StrippedNoWeakAngle ⊤ ⊗ falsify_no_s2w ⊥ StrippedNoWeakAngle
+↑ SigmaMiss_Pair1_Pair2_Open_Obligations ⊗ ∘ U 2 ⊗ ⊗ vcb_ew_vs_uv_origin OpenObligation_Vcb_EW_vs_UV_Origin ⊗ ⊗ singlet_portal_dyn OpenObligation_SingletPortal_From_SeesawFlavon ⊗ sin2_theta_w_uv_orig OpenObligation_Sin2ThetaW_UV_Origin
+↑ sigma_miss_folding_pair1_pair2_theorem ⊗ ⊗ SigmaMiss_Pair1_Pair2_Certificates ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ SigmaMiss_Pair1_Pair2_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ p1RgInvExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_3cf23c93 ⊗ ⊗ p1McCoeffExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_b789f353 ⊗ ⊗ p1MdCoeffExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_3ad4d5c1 ⊗ ⊗ p1MsCoeffExact ∘ cad_wit str_SigmaMiss_Folding_Pair1_4a7795f8 ⊗ ⊗ p1YcSub1sPass ∘ cad_wit str_SigmaMiss_Folding_Pair1_43d352e1 ⊗ ⊗ p1YdSub1sPass ∘ cad_wit str_SigmaMiss_Folding_Pair1_8c5a4765 ⊗ ⊗ p1YsSub1sPass ∘ cad_wit str_SigmaMiss_Folding_Pair1_68b129ba ⊗ ⊗ p2SingletDb0 ∘ cad_wit str_SigmaMiss_Folding_Pair1_65ffbcd3 ⊗ ⊗ p2PortalSos ∘ cad_wit str_SigmaMiss_Folding_Pair1_5f186d24 ⊗ ⊗ p2LiftLamZero ∘ cad_wit str_SigmaMiss_Folding_Pair1_2cfe5123 ⊗ ⊗ p3Su5Miss25Pct ∘ cad_wit str_SigmaMiss_Folding_Pair1_afa3abc4 ⊗ ⊗ p3Sin2GyG2Eq ∘ cad_wit str_SigmaMiss_Folding_Pair1_dbd52ec2 ⊗ ⊗ p3Sin2G1G2Eq ∘ cad_wit str_SigmaMiss_Folding_Pair1_71b406f9 ⊗ ⊗ p3Closer97x ∘ cad_wit str_SigmaMiss_Folding_Pair1_67dc5f26 ⊗ p3Residual15s ∘ cad_wit str_SigmaMiss_Folding_Pair1_583637f3 strict_stage_irreflexive
+↑ forged_pair1_pair2_obligations_blocked ⊥ ⊗ SigmaMiss_Pair1_Pair2_Open_Obligations ⊤
+↑ sigma_miss_pair1_pair2_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ sigma_miss_pair1_pair2_lob_stage12_blocked ⊥ ∘ sigma_miss_folding_pair1_pair2_theorem SigmaMiss_Folding_Pair1_Pair2_From_FTN
+↑ SigmaMiss_Folding_Pair1_Pair2_From_FTN ▸ ⊗ ref_hq_compass ⊗ ref_4pillar ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_unit_const ⊗ ref_p1_rginv ⊗ ref_p1_mc_c ⊗ ref_p1_md_c ⊗ ref_p1_ms_c ⊗ ref_p1_yc_1s ⊗ ref_p1_yd_1s ⊗ ref_p1_ys_1s ⊗ ref_p2_db0 ⊗ ref_p2_portal_sos ⊗ ref_p2_lift0 ⊗ ref_p3_su5_25p ⊗ ref_p3_49_gy ⊗ ref_p3_49_g1 ⊗ ref_p3_49_97x ⊗ ref_p3_49_15s ⊗ SigmaMiss_Pair1_Pair2_Certificates ⊗ sm_n11 ⊗ OpenObligation_Vcb_EW_vs_UV_Origin ⊗ OpenObligation_SingletPortal_From_SeesawFlavon ⊗ OpenObligation_Sin2ThetaW_UV_Origin ⊗ SigmaMiss_Pair1_Pair2_Open_Obligations ⊗ sigma_miss_folding_pair1_pair2_theorem ⊗ forged_pair1_pair2_obligations_blocked ⊗ sigma_miss_pair1_pair2_girard_blocked sigma_miss_pair1_pair2_lob_stage12_blocked

@@ -1,29 +1,7 @@
-use "compiler/CAP.n"
-
-theory Compiler_Distributed(stage 14) {
-  reflect cell_commutation from Modified_CAP_Theorem.ready_diamond
-  def compiler_reduce : Pi(_ : HQDag) => HQResult = lam(dag) =>
-    eval_prefix(fst(dag), fst(snd(dag)), snd(snd(dag)))
-
-  def compiler_tensor : TensorStep = lam(_) => lam(cells) => lam(ready) => lam(i) =>
-    reduce_ready(ready(i), cells(i))
-
-  theorem compiler_diamond : Sig(_ : cad_prop("Modified_CAP_Theorem.ready_diamond")) =>
-    TensorDiamond(compiler_tensor) =
-    dpair(cad_wit("Modified_CAP_Theorem.ready_diamond"),
-      lam(_) => lam(cells) => lam(a) => lam(b) => lam(i) =>
-        ready_diamond(b(i), a(i), cells(i)))
-
-  def compiler_commit : Commit = lam(schema) => lam(_) => lam(replica) => lam(image) =>
-    (let next = succ(replica.stage) in Replica {
-      stage = next,
-      history = lam(s) => ephemeral_write(Unit, Image(schema), next, lam(_) => image,
-        lam(j) => lam(_) => replica.history(j), s, tt)
-    })
-
-  def compiler_merge : MergeBranches = lam(schema) => lam(replica) => lam(a) => lam(b) =>
-    sum_ind(lam(_) => JoinOutcome(schema, replica, a, b), decide_branches(schema, a, b),
-      lam(ok) => (let image = merged_image(schema, replica.history(replica.stage), a, b) in
-        inl(dpair(compiler_commit(schema, nil(Nat), replica, image), dpair(ok, commit_image_seals(schema, nil(Nat), replica, image))))),
-      lam(cut) => inr(cut))
-}
+↑ cell_commutation ∘ ready_diamond Modified_CAP_Theorem
+↑ compiler_reduce ⊗ ∘ HQDag HQResult ∘ dag ∘ eval_prefix ⊗ ∘ fst dag ⊗ ∘ fst ∘ snd dag ∘ snd ∘ snd dag
+↑ compiler_tensor ⊗ TensorStep ∘ _ ∘ cells ∘ ready ∘ i ∘ reduce_ready ⊗ ∘ ready i ∘ cells i
+↑ compiler_diamond ⊗ ⊗ ∘ cad_prop str_Modified_CAP_Theorem_ready_diamond ∘ TensorDiamond compiler_tensor ⊗ ∘ cad_wit str_Modified_CAP_Theorem_ready_diamond ∘ _ ∘ cells ∘ a ∘ b ∘ i ∘ ready_diamond ⊗ ∘ b i ⊗ ∘ a i ∘ cells i
+↑ compiler_commit ⊗ Commit ∘ schema ∘ _ ∘ replica ∘ image ∘ ⊗ next ∘ succ ∘ stage replica ∘ Replica ⊗ ⊗ stage next ⊗ history ∘ s ∘ ephemeral_write ⊗ ⊤ ⊗ ∘ Image schema ⊗ next ⊗ ∘ _ image ⊗ ∘ j ∘ _ ∘ ∘ history replica j ⊗ s ⊤
+↑ compiler_merge ⊗ MergeBranches ∘ schema ∘ replica ∘ a ∘ b ∘ sum_ind ⊗ ∘ _ ∘ JoinOutcome ⊗ schema ⊗ replica ⊗ a b ⊗ ∘ decide_branches ⊗ schema ⊗ a b ⊗ ∘ ok ∘ ⊗ image ∘ merged_image ⊗ schema ⊗ ∘ ∘ history replica ∘ stage replica ⊗ a b ∘ inl ⊗ ∘ compiler_commit ⊗ schema ⊗ ∘ nil Nat ⊗ replica image ⊗ ok ∘ commit_image_seals ⊗ schema ⊗ ∘ nil Nat ⊗ replica image ∘ cut ∘ inr cut
+↑ Compiler_Distributed ▸ ⊗ cell_commutation ⊗ compiler_reduce ⊗ compiler_tensor ⊗ compiler_diamond ⊗ compiler_commit compiler_merge

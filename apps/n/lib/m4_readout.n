@@ -1,9 +1,1 @@
-↑ n_read_sign_fn_1 ∘ _ Int64
-↑ n_read_sign_b_2 ∘ b ∘ f64_from_i64 ∘ bool_ind ⊗ n_read_sign_fn_1 ⊗ b ⊗ 1 ∘ neg 1
-↑ n_read_sign_lane_3 n_read_sign_b_2
-↑ n_read_sign_s_4 ∘ BinaryQuaternion ⊗ ⊗ w ∘ lane ∘ sign_w q ⊗ ⊗ x ∘ lane ∘ sign_x q ⊗ ⊗ y ∘ lane ∘ sign_y q ⊗ z ∘ lane ∘ sign_z q
-↑ n_read_sign_i_5 ∘ BinaryQuaternion ⊗ ⊗ w fzero ⊗ ⊗ x ∘ f64_from_i64 1 ⊗ ⊗ y fzero ⊗ z fzero
-↑ n_read_sign_result_6 ∘ product ⊗ s i
-↑ n_read_sign_x_7 ∘ x ∘ f64_lt ⊗ fzero x
-↑ n_read_sign_positive_8 n_read_sign_x_7
-↑ n_read_sign ⊗ ∘ HamiltonProduct64 ∘ SignHQ SignHQ ∘ product ∘ q ∘ ⊗ lane n_read_sign_lane_3 ∘ ⊗ s n_read_sign_s_4 ∘ ⊗ i n_read_sign_i_5 ∘ ⊗ result n_read_sign_result_6 ∘ ⊗ positive n_read_sign_positive_8 ∘ sign_hq ⊗ ∘ positive ∘ w result ⊗ ∘ positive ∘ x result ⊗ ∘ positive ∘ y result ∘ positive ∘ z result
+↑ n_read_sign ⊗ ∘ HamiltonProduct64 ∘ SignHQ SignHQ ∘ product ∘ q ∘ ⊗ lane ∘ b ∘ f64_from_i64 ∘ bool_ind ⊗ ∘ _ Int64 ⊗ b ⊗ 1 ∘ neg 1 ∘ ⊗ s ∘ BinaryQuaternion ⊗ ⊗ w ∘ lane ∘ sign_w q ⊗ ⊗ x ∘ lane ∘ sign_x q ⊗ ⊗ y ∘ lane ∘ sign_y q ⊗ z ∘ lane ∘ sign_z q ∘ ⊗ i ∘ BinaryQuaternion ⊗ ⊗ w fzero ⊗ ⊗ x ∘ f64_from_i64 1 ⊗ ⊗ y fzero ⊗ z fzero ∘ ⊗ result ∘ product ⊗ s i ∘ ⊗ positive ∘ x ∘ f64_lt ⊗ fzero x ∘ sign_hq ⊗ ∘ positive ∘ w result ⊗ ∘ positive ∘ x result ⊗ ∘ positive ∘ y result ∘ positive ∘ z result

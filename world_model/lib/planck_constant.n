@@ -9,258 +9,188 @@
 # `free_parameter_smuggling_refuted`, and `unit_scale_derived_constant`
 # under Law 5 zero-free-parameter rigidity.
 
-use "world_model/lib/physical_claims.n"
-
-space Planck_Hurwitz_HQ(stage 9) {
-  reflect hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect hq_s4 from FTN_V2_HQ_Spine.ftn2_s4_refolds
-  reflect hq_laver from FTN_V2_HQ_Spine.ftn2_laver_self_dist
-  reflect hq_hopf from FTN_V2_HQ_Spine.ftn2_hopf_s1_fiber
-  reflect hq_sink from FTN_V2_HQ_Spine.ftn2_lyap_sink_sos
-  reflect hq_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  var q : HQ
-  var q_v : HQ
-  var q_a : HQ
-  var q_b : HQ
-  var q_n : HQ
-  var q_lam : HQ
-  var q_E : HQ
-  var q_om : HQ
-  var q_A : HQ
-  var q_B : HQ
-  var q_Ai : HQ
-  var q_Bi : HQ
-  w_h := ((((1 + i) + j) + k) / 2)
-  w_h2 := ((((1 + i) + j) - k) / 2)
-  claim hurwitz_half_unit_norm_one : norm_sq(w_h) == 1
-  claim hurwitz_half_unit2_norm_one : norm_sq(w_h2) == 1
-  claim hurwitz_imag_i_norm_one : norm_sq(i) == 1
-  claim hurwitz_imag_j_norm_one : norm_sq(j) == 1
-  claim hurwitz_imag_k_norm_one : norm_sq(k) == 1
-  v_pure := quat(0, qx(q_v), qy(q_v), qz(q_v))
-  claim hurwitz_wh_cube_neg_one : ((w_h * w_h) * w_h) == quat(-1, 0, 0, 0)
-  claim hurwitz_wh_sixth_one : (((((w_h * w_h) * w_h) * w_h) * w_h) * w_h) == quat(1, 0, 0, 0)
-  claim hurwitz_i_sq_neg_one : (i * i) == quat(-1, 0, 0, 0)
-  claim hurwitz_i_fourth_one : (((i * i) * i) * i) == quat(1, 0, 0, 0)
-  claim hurwitz_spin_half_double_cover : spin_act(-q, v_pure) == spin_act(q, v_pure)
-  claim hurwitz_wh_cube_adjoint_trivial : spin_act(((w_h * w_h) * w_h), v_pure) == spin_act(quat(1, 0, 0, 0), v_pure)
-  claim hurwitz_commutator_ij_four : norm_sq(((i * j) - (j * i))) == 4
-  claim hurwitz_commutator_floor : norm_sq(((i * w_h) - (w_h * i))) == 2
-  claim hurwitz_commutator_wh_wh2_two : norm_sq(((w_h * w_h2) - (w_h2 * w_h))) == 2
-  Ji := ((1 / 2) * i)
-  Jj := ((1 / 2) * j)
-  Jk := ((1 / 2) * k)
-  claim su2_spin_half_algebra : ((Ji * Jj) - (Jj * Ji)) == Jk
-  claim su2_spin_half_jk_cycle : ((Jj * Jk) - (Jk * Jj)) == Ji
-  claim su2_spin_half_ki_cycle : ((Jk * Ji) - (Ji * Jk)) == Jj
-  claim su2_spin_half_casimir : -((((Ji * Ji) + (Jj * Jj)) + (Jk * Jk))) == quat((3 / 4), 0, 0, 0)
-  lam := re(q_lam)
-  E_val := re(q_E)
-  om_val := re(q_om)
-  E_boost := (lam * E_val)
-  om_boost := (lam * om_val)
-  claim hbar_chu_boost_invariant : (E_boost * om_val) == (E_val * om_boost)
-  claim heisenberg_cauchy_schwarz_sos : ((norm_sq(q_a) * norm_sq(q_b)) - dot4(q_a, q_b)^2) >= 0
-  x_pure := quat(0, qx(q_a), qy(q_a), qz(q_a))
-  p_pure := quat(0, qx(q_b), qy(q_b), qz(q_b))
-  claim robertson_commutator_exact : ((norm_sq(x_pure) * norm_sq(p_pure)) - ((1 / 4) * norm_sq(((x_pure * p_pure) - (p_pure * x_pure))))) == dot3(x_pure, p_pure)^2
-  claim robertson_commutator_sos : ((norm_sq(x_pure) * norm_sq(p_pure)) - ((1 / 4) * norm_sq(((x_pure * p_pure) - (p_pure * x_pure))))) >= 0
-  a00 := re(q_A)
-  a01 := qx(q_A)
-  a10 := qy(q_A)
-  a11 := qz(q_A)
-  b00 := re(q_B)
-  b01 := qx(q_B)
-  b10 := qy(q_B)
-  b11 := qz(q_B)
-  tr_AB := ((((a00 * b00) + (a01 * b10)) + (a10 * b01)) + (a11 * b11))
-  tr_BA := ((((b00 * a00) + (b01 * a10)) + (b10 * a01)) + (b11 * a11))
-  tr_comm := (tr_AB - tr_BA)
-  ai00 := re(q_Ai)
-  ai01 := qx(q_Ai)
-  ai10 := qy(q_Ai)
-  ai11 := qz(q_Ai)
-  bi00 := re(q_Bi)
-  bi01 := qx(q_Bi)
-  bi10 := qy(q_Bi)
-  bi11 := qz(q_Bi)
-  tr_comm_c_re := (((((((((a00 * b00) - (ai00 * bi00)) + (a01 * b10)) - (ai01 * bi10)) + (a10 * b01)) - (ai10 * bi01)) + (a11 * b11)) - (ai11 * bi11)) - ((((((((b00 * a00) - (bi00 * ai00)) + (b01 * a10)) - (bi01 * ai10)) + (b10 * a01)) - (bi10 * ai01)) + (b11 * a11)) - (bi11 * ai11)))
-  tr_comm_c_im := (((((((((a00 * bi00) + (ai00 * b00)) + (a01 * bi10)) + (ai01 * b10)) + (a10 * bi01)) + (ai10 * b01)) + (a11 * bi11)) + (ai11 * b11)) - ((((((((b00 * ai00) + (bi00 * a00)) + (b01 * ai10)) + (bi01 * a10)) + (b10 * ai01)) + (bi10 * a01)) + (b11 * ai11)) + (bi11 * a11)))
-  claim wintner_wielandt_trace_zero : tr_comm == 0
-  claim wintner_wielandt_complex_re_zero : tr_comm_c_re == 0
-  claim wintner_wielandt_complex_im_zero : tr_comm_c_im == 0
-  claim wintner_wielandt_hq_scalar_comm_zero : re(((q_A * q_B) - (q_B * q_A))) == 0
-  probe_saddle finite_dim_cannot_satisfy_xp_commutator : -(((2 - tr_comm))^2) >= 0
-  probe_saddle finite_dim_complex_cannot_satisfy_ihbar : -(((2 - tr_comm_c_im))^2) >= 0
-  probe_saddle hq_commutator_cannot_have_scalar_hbar : -(((1 - re(((q_A * q_B) - (q_B * q_A)))))^2) >= 0
-  c_a := quat(re(q_A), qx(q_A), 0, 0)
-  c_b := quat(re(q_B), qx(q_B), 0, 0)
-  claim commutative_slice_kills_commutator : ((c_a * c_b) - (c_b * c_a)) == quat(0, 0, 0, 0)
-  probe_saddle complex_slice_breaks_nonzero_commutator : (norm_sq(((c_a * c_b) - (c_b * c_a))) - 1) >= 0
-  x_op := (q_a + q_b)
-  p_op := (q_b - q_a)
-  claim ladder_xp_commutator_noncomm_hq : ((x_op * p_op) - (p_op * x_op)) == (2 * ((q_a * q_b) - (q_b * q_a)))
-  n_fock := re(q_n)^2
-  a_adag := (n_fock + 1)
-  adag_a := n_fock
-  a_sq := re(q_a)^2
-  adag_sq := re(q_b)^2
-  xp_diag := (((a_adag - a_sq) + adag_sq) - adag_a)
-  px_diag := (((adag_a + adag_sq) - a_sq) - a_adag)
-  claim hilbert_hotel_ladder_commutator_one : (a_adag - adag_a) == 1
-  claim hilbert_hotel_xp_reduces_to_two_comm : (xp_diag - px_diag) == (2 * (a_adag - adag_a))
-  claim hilbert_hotel_xp_commutator_two : (xp_diag - px_diag) == 2
-  claim hilbert_hotel_xp_ihbar_two : quat(0, (xp_diag - px_diag), 0, 0) == (2 * i)
-  claim hilbert_hotel_fock_n_nonneg_sos : n_fock >= 0
-  claim hilbert_hotel_a_adag_ge_one_sos : (a_adag - 1) >= 0
-}
-
-theory PlanckConstant_From_FTN(stage 12) {
-  reflect ref_toe_contract from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_free_param from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_unit_const from Nears_Hypothesis_ToE.unit_scale_derived_constant
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_hq_s4 from FTN_V2_HQ_Spine.ftn2_s4_refolds
-  reflect ref_hq_laver from FTN_V2_HQ_Spine.ftn2_laver_self_dist
-  reflect ref_hq_hopf from FTN_V2_HQ_Spine.ftn2_hopf_s1_fiber
-  reflect ref_hq_sink from FTN_V2_HQ_Spine.ftn2_lyap_sink_sos
-  reflect ref_6prim_irred from FTN_V2_NTheory_Core.𝒩_generators_irreducible
-  reflect ref_4pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_v2_thm from FTN_V2_Synthesis.ftn_v2_theorem
-  reflect ref_hilbert_hotel from FTN_V2_Four_Pillars.hilbert_hotel_iso
-  reflect ref_no_cancel_all from FTN_V2_Four_Pillars.disprove_cardinal_cancellation
-  reflect ref_cantor from FTN_V2_Four_Pillars.asymmetry_cantor_escape
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_closure from FTN_V2_Four_Pillars.all_universe_closure
-  reflect ref_hurwitz_wh_norm from Planck_Hurwitz_HQ.hurwitz_half_unit_norm_one
-  reflect ref_hurwitz_wh2_norm from Planck_Hurwitz_HQ.hurwitz_half_unit2_norm_one
-  reflect ref_hurwitz_i_norm from Planck_Hurwitz_HQ.hurwitz_imag_i_norm_one
-  reflect ref_hurwitz_j_norm from Planck_Hurwitz_HQ.hurwitz_imag_j_norm_one
-  reflect ref_hurwitz_k_norm from Planck_Hurwitz_HQ.hurwitz_imag_k_norm_one
-  reflect ref_wh_cube_neg1 from Planck_Hurwitz_HQ.hurwitz_wh_cube_neg_one
-  reflect ref_wh_sixth_1 from Planck_Hurwitz_HQ.hurwitz_wh_sixth_one
-  reflect ref_i_sq_neg1 from Planck_Hurwitz_HQ.hurwitz_i_sq_neg_one
-  reflect ref_i_fourth_1 from Planck_Hurwitz_HQ.hurwitz_i_fourth_one
-  reflect ref_spin_double_cover from Planck_Hurwitz_HQ.hurwitz_spin_half_double_cover
-  reflect ref_wh_cube_adj_trivial from Planck_Hurwitz_HQ.hurwitz_wh_cube_adjoint_trivial
-  reflect ref_comm_ij_4 from Planck_Hurwitz_HQ.hurwitz_commutator_ij_four
-  reflect ref_comm_floor_2 from Planck_Hurwitz_HQ.hurwitz_commutator_floor
-  reflect ref_comm_wh_wh2_2 from Planck_Hurwitz_HQ.hurwitz_commutator_wh_wh2_two
-  reflect ref_su2_ij from Planck_Hurwitz_HQ.su2_spin_half_algebra
-  reflect ref_su2_jk from Planck_Hurwitz_HQ.su2_spin_half_jk_cycle
-  reflect ref_su2_ki from Planck_Hurwitz_HQ.su2_spin_half_ki_cycle
-  reflect ref_su2_casimir from Planck_Hurwitz_HQ.su2_spin_half_casimir
-  reflect ref_hbar_boost from Planck_Hurwitz_HQ.hbar_chu_boost_invariant
-  reflect ref_heisenberg_cs_sos from Planck_Hurwitz_HQ.heisenberg_cauchy_schwarz_sos
-  reflect ref_robertson_exact from Planck_Hurwitz_HQ.robertson_commutator_exact
-  reflect ref_robertson_sos from Planck_Hurwitz_HQ.robertson_commutator_sos
-  reflect ref_ww_trace_zero from Planck_Hurwitz_HQ.wintner_wielandt_trace_zero
-  reflect ref_ww_c_re_zero from Planck_Hurwitz_HQ.wintner_wielandt_complex_re_zero
-  reflect ref_ww_c_im_zero from Planck_Hurwitz_HQ.wintner_wielandt_complex_im_zero
-  reflect ref_ww_hq_scalar_zero from Planck_Hurwitz_HQ.wintner_wielandt_hq_scalar_comm_zero
-  reflect ref_comm_slice_kills from Planck_Hurwitz_HQ.commutative_slice_kills_commutator
-  reflect ref_ladder_noncomm_hq from Planck_Hurwitz_HQ.ladder_xp_commutator_noncomm_hq
-  reflect ref_hh_ladder_one from Planck_Hurwitz_HQ.hilbert_hotel_ladder_commutator_one
-  reflect ref_hh_xp_reduces_two from Planck_Hurwitz_HQ.hilbert_hotel_xp_reduces_to_two_comm
-  reflect ref_hh_xp_two from Planck_Hurwitz_HQ.hilbert_hotel_xp_commutator_two
-  reflect ref_hh_xp_ihbar_two from Planck_Hurwitz_HQ.hilbert_hotel_xp_ihbar_two
-  reflect ref_hh_fock_nonneg from Planck_Hurwitz_HQ.hilbert_hotel_fock_n_nonneg_sos
-  reflect ref_hh_a_adag_ge_one from Planck_Hurwitz_HQ.hilbert_hotel_a_adag_ge_one_sos
-  def one : Nat = succ(zero)
-  def two : Nat = succ(one)
-  def PlEqSym : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(A, y, x) = lam(A) => lam(x) => lam(y) => lam(hxy) => eq_ind(A, x, lam(w) => lam(_) => Eq(A, w, x), refl, y, hxy)
-  def PlEqTrans : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(z : A) => Pi(_ : Eq(A, x, y)) => Pi(_ : Eq(A, y, z)) => Eq(A, x, z) = lam(A) => lam(x) => lam(y) => lam(z) => lam(hxy) => lam(hyz) => eq_ind(A, y, lam(w) => lam(_) => Eq(A, x, w), hxy, z, hyz)
-  def pl_pred : Pi(_ : Nat) => Nat = lam(n) => nat_ind(lam(_) => Nat, n, zero, lam(k) => lam(_) => k)
-  def pl_succ_inj : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : Eq(Nat, succ(a), succ(b))) => Eq(Nat, a, b) = lam(a) => lam(b) => lam(h) => eq_ind(Nat, succ(a), lam(k) => lam(_) => Eq(Nat, a, pl_pred(k)), refl, succ(b), h)
-  def pl_lt_succ_self : Pi(n : Nat) => LT(n, succ(n)) = lam(n) => dpair(zero, refl)
-  def pl_succ_ne_self : Pi(n : Nat) => Not.{0}(Eq(Nat, succ(n), n)) = lam(n) => lam(h) => strict_stage_irreflexive(n, eq_ind(Nat, succ(n), lam(w) => lam(_) => LT(n, w), pl_lt_succ_self(n), n, h))
-  def pl_add_one_eq_succ : Pi(n : Nat) => Eq(Nat, add(n, one), succ(n)) = lam(n) => PlEqTrans(Nat, add(n, succ(zero)), succ(add(n, zero)), succ(n), add_succ_r(n, zero), eq_ind(Nat, add(n, zero), lam(w) => lam(_) => Eq(Nat, succ(add(n, zero)), succ(w)), refl, n, add_zero_r(n)))
-  def pl_inr_ne_inl : Pi(n : Nat) => Pi(u : Unit) => Not.{0}(Eq(Sum(Unit, Nat), inr(n), inl(u))) = lam(n) => lam(u) => lam(h) => eq_ind(Sum(Unit, Nat), inr(n), lam(s) => lam(_) => sum_ind(lam(_) => U(0), s, lam(_) => Empty, lam(_) => Unit), tt, inl(u), h)
-  record Planck_Hurwitz_Anchor_Certificates : U(0) {
-    hqCompassRoot : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    hqS4Root : cad_prop("FTN_V2_HQ_Spine.ftn2_s4_refolds"),
-    hqLaverRoot : cad_prop("FTN_V2_HQ_Spine.ftn2_laver_self_dist"),
-    hqHopfRoot : cad_prop("FTN_V2_HQ_Spine.ftn2_hopf_s1_fiber"),
-    hqSinkRoot : cad_prop("FTN_V2_HQ_Spine.ftn2_lyap_sink_sos"),
-    sixPrimIrred : cad_prop("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
-    fourPillarsRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    v2SynthesisRoot : cad_prop("FTN_V2_Synthesis.ftn_v2_theorem"),
-    hilbertHotelIso : cad_prop("FTN_V2_Four_Pillars.hilbert_hotel_iso"),
-    noCancelAll : cad_prop("FTN_V2_Four_Pillars.disprove_cardinal_cancellation"),
-    cantorEscape : cad_prop("FTN_V2_Four_Pillars.asymmetry_cantor_escape"),
-    stageIrrefRoot : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    chuClosureRoot : cad_prop("FTN_V2_Four_Pillars.all_universe_closure"),
-    hurwitzWhNorm : cad_prop("Planck_Hurwitz_HQ.hurwitz_half_unit_norm_one"),
-    hurwitzWh2Norm : cad_prop("Planck_Hurwitz_HQ.hurwitz_half_unit2_norm_one"),
-    hurwitzINorm : cad_prop("Planck_Hurwitz_HQ.hurwitz_imag_i_norm_one"),
-    hurwitzJNorm : cad_prop("Planck_Hurwitz_HQ.hurwitz_imag_j_norm_one"),
-    hurwitzKNorm : cad_prop("Planck_Hurwitz_HQ.hurwitz_imag_k_norm_one"),
-    whCubeNeg1 : cad_prop("Planck_Hurwitz_HQ.hurwitz_wh_cube_neg_one"),
-    whSixth1 : cad_prop("Planck_Hurwitz_HQ.hurwitz_wh_sixth_one"),
-    iSqNeg1 : cad_prop("Planck_Hurwitz_HQ.hurwitz_i_sq_neg_one"),
-    iFourth1 : cad_prop("Planck_Hurwitz_HQ.hurwitz_i_fourth_one"),
-    spinDoubleCover : cad_prop("Planck_Hurwitz_HQ.hurwitz_spin_half_double_cover"),
-    whCubeAdjTrivial : cad_prop("Planck_Hurwitz_HQ.hurwitz_wh_cube_adjoint_trivial"),
-    commIJ4 : cad_prop("Planck_Hurwitz_HQ.hurwitz_commutator_ij_four"),
-    commFloor2 : cad_prop("Planck_Hurwitz_HQ.hurwitz_commutator_floor"),
-    commWhWh2 : cad_prop("Planck_Hurwitz_HQ.hurwitz_commutator_wh_wh2_two"),
-    su2IJ : cad_prop("Planck_Hurwitz_HQ.su2_spin_half_algebra"),
-    su2JK : cad_prop("Planck_Hurwitz_HQ.su2_spin_half_jk_cycle"),
-    su2KI : cad_prop("Planck_Hurwitz_HQ.su2_spin_half_ki_cycle"),
-    su2Casimir : cad_prop("Planck_Hurwitz_HQ.su2_spin_half_casimir"),
-    hbarBoost : cad_prop("Planck_Hurwitz_HQ.hbar_chu_boost_invariant"),
-    heisenbergCsSos : cad_prop("Planck_Hurwitz_HQ.heisenberg_cauchy_schwarz_sos"),
-    robertsonExact : cad_prop("Planck_Hurwitz_HQ.robertson_commutator_exact"),
-    robertsonSos : cad_prop("Planck_Hurwitz_HQ.robertson_commutator_sos"),
-    wwTraceZero : cad_prop("Planck_Hurwitz_HQ.wintner_wielandt_trace_zero"),
-    wwComplexReZero : cad_prop("Planck_Hurwitz_HQ.wintner_wielandt_complex_re_zero"),
-    wwComplexImZero : cad_prop("Planck_Hurwitz_HQ.wintner_wielandt_complex_im_zero"),
-    wwHqScalarZero : cad_prop("Planck_Hurwitz_HQ.wintner_wielandt_hq_scalar_comm_zero"),
-    commSliceKills : cad_prop("Planck_Hurwitz_HQ.commutative_slice_kills_commutator"),
-    ladderNoncommHq : cad_prop("Planck_Hurwitz_HQ.ladder_xp_commutator_noncomm_hq"),
-    hhLadderOne : cad_prop("Planck_Hurwitz_HQ.hilbert_hotel_ladder_commutator_one"),
-    hhXpReducesTwo : cad_prop("Planck_Hurwitz_HQ.hilbert_hotel_xp_reduces_to_two_comm"),
-    hhXpTwo : cad_prop("Planck_Hurwitz_HQ.hilbert_hotel_xp_commutator_two"),
-    hhXpIhbarTwo : cad_prop("Planck_Hurwitz_HQ.hilbert_hotel_xp_ihbar_two"),
-    hhFockNonneg : cad_prop("Planck_Hurwitz_HQ.hilbert_hotel_fock_n_nonneg_sos"),
-    hhAAdagGeOne : cad_prop("Planck_Hurwitz_HQ.hilbert_hotel_a_adag_ge_one_sos"),
-    toeContractRoot : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParamRef : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeUnitConst : cad_prop("Nears_Hypothesis_ToE.unit_scale_derived_constant")
-  }
-  theorem hurwitz_nonzero_norm_floor_nat : Pi(n : Nat) => Pi(_ : LT(zero, n)) => LE(one, n) = lam(n) => lam(h_pos) => dpair(fst(h_pos), PlEqTrans(Nat, add(fst(h_pos), one), succ(add(fst(h_pos), zero)), n, add_succ_r(fst(h_pos), zero), snd(h_pos)))
-  theorem hurwitz_no_gap_between_zero_and_one : Pi(n : Nat) => Pi(_ : LT(zero, n)) => Pi(_ : LT(n, one)) => Empty = lam(n) => lam(h_gt0) => lam(h_lt1) => (let g = fst(h_gt0) in (let eg = snd(h_gt0) in (let k = fst(h_lt1) in (let ek = snd(h_lt1) in (let eq1 = eq_ind(Nat, succ(add(g, zero)), lam(w) => lam(_) => Eq(Nat, succ(add(k, w)), succ(zero)), PlEqTrans(Nat, succ(add(k, succ(add(g, zero)))), succ(add(k, n)), succ(zero), eq_ind(Nat, succ(add(g, zero)), lam(w) => lam(_) => Eq(Nat, succ(add(k, succ(add(g, zero)))), succ(add(k, w))), refl, n, eg), ek), succ(add(g, zero)), refl) in (let eq2 = pl_succ_inj(add(k, succ(add(g, zero))), zero, eq1) in (let eq3 = PlEqTrans(Nat, zero, add(k, succ(add(g, zero))), succ(add(k, add(g, zero))), PlEqSym(Nat, add(k, succ(add(g, zero))), zero, eq2), add_succ_r(k, add(g, zero))) in zero_ne_succ(add(k, add(g, zero)), eq3))))))))
-  record FiniteDimHeisenbergAttempt : U(0) {
-    wintner_cert : cad_prop("Planck_Hurwitz_HQ.wintner_wielandt_trace_zero"),
-    dim_m1 : Nat,
-    hbar_m1 : Nat,
-    trace_val : Nat,
-    tr_eq_zero : Eq(Nat, trace_val, zero),
-    tr_eq_dim_hbar : Eq(Nat, trace_val, mul(succ(dim_m1), succ(hbar_m1)))
-  }
-  theorem finite_dim_heisenberg_impossible : Pi(_ : FiniteDimHeisenbergAttempt) => Empty = lam(att) => zero_ne_succ(add(att.hbar_m1, mul(att.dim_m1, succ(att.hbar_m1))), PlEqTrans(Nat, zero, att.trace_val, mul(succ(att.dim_m1), succ(att.hbar_m1)), PlEqSym(Nat, att.trace_val, zero, att.tr_eq_zero), att.tr_eq_dim_hbar))
-  theorem finite_dim_trace_two_impossible : Pi(tr : Nat) => Pi(_ : cad_prop("Planck_Hurwitz_HQ.wintner_wielandt_trace_zero")) => Pi(_ : Eq(Nat, tr, zero)) => Pi(_ : Eq(Nat, tr, two)) => Empty = lam(tr) => lam(_) => lam(h0) => lam(h2) => zero_ne_succ(one, PlEqTrans(Nat, zero, tr, two, PlEqSym(Nat, tr, zero, h0), h2))
-  def hotel_S : Pi(_ : Nat) => Nat = lam(n) => hh_to(inr(n))
-  def hotel_S_dag : Pi(_ : Nat) => Sum(Unit, Nat) = hh_from
-  def hotel_S_S_dag : Pi(_ : Nat) => Sum(Unit, Nat) = lam(n) => sum_ind(lam(_) => Sum(Unit, Nat), hotel_S_dag(n), lam(_) => inl(tt), lam(k) => inr(hotel_S(k)))
-  def VacuumBoundaryChu : Pi(_ : Nat) => Polar.{0} = lam(n) => dpair(Sig(k : Nat) => Eq(Nat, n, hotel_S(k)), dpair(Eq(Nat, n, zero), lam(h_occ) => lam(h_vac) => zero_ne_succ(fst(h_occ), PlEqTrans(Nat, zero, n, succ(fst(h_occ)), PlEqSym(Nat, n, zero, h_vac), snd(h_occ)))))
-  theorem hilbert_hotel_left_inverse : Pi(n : Nat) => Eq(Sum(Unit, Nat), hotel_S_dag(hotel_S(n)), inr(n)) = lam(n) => refl
-  theorem hilbert_hotel_right_inverse_nonzero : Sig(_ : Pi(n : Nat) => Eq(Sum(Unit, Nat), hotel_S_S_dag(succ(n)), inr(succ(n)))) => Sig(_ : Eq(Sum(Unit, Nat), hotel_S_dag(zero), inl(tt))) => Sig(_ : Not.{0}(Eq(Sum(Unit, Nat), hotel_S_dag(hotel_S(zero)), hotel_S_S_dag(zero)))) => Pi(n : Nat) => Sig(_ : NPos.{0}(VacuumBoundaryChu(hotel_S(n)))) => Not.{0}(NNeg.{0}(VacuumBoundaryChu(hotel_S(n)))) = dpair(lam(n) => refl, dpair(refl, dpair(pl_inr_ne_inl(zero, tt), lam(n) => dpair(dpair(n, refl), lam(h_vac) => zero_ne_succ(n, PlEqSym(Nat, succ(n), zero, h_vac))))))
-  theorem hilbert_hotel_ladder_commutator_nat : Pi(n : Nat) => Sig(_ : Eq(Nat, add(n, one), succ(n))) => Sig(_ : Not.{0}(Eq(Nat, add(n, one), n))) => LT(n, add(n, one)) = lam(n) => (let h_eq = pl_add_one_eq_succ(n) in dpair(h_eq, dpair(lam(h_same) => pl_succ_ne_self(n, PlEqTrans(Nat, succ(n), add(n, one), n, PlEqSym(Nat, add(n, one), succ(n), h_eq), h_same)), eq_ind(Nat, succ(n), lam(w) => lam(_) => LT(n, w), pl_lt_succ_self(n), add(n, one), PlEqSym(Nat, add(n, one), succ(n), h_eq)))))
-  record Planck_Open_Frontiers : U(1) {
-    stage_id : Nat,
-    OscillatorCarrier : U(0),
-    UniversalSectorCarrier : U(0),
-    hbar_boost_cert : cad_prop("Planck_Hurwitz_HQ.hbar_chu_boost_invariant"),
-    ladder_comm_cert : cad_prop("Planck_Hurwitz_HQ.hilbert_hotel_xp_ihbar_two"),
-    oscillator_half_shift : Pi(_ : OscillatorCarrier) => Pi(_ : Nat) => Nat,
-    sector_coupling_unified : Pi(_ : UniversalSectorCarrier) => Pi(_ : OscillatorCarrier) => Nat,
-    truncation_guard : Pi(_ : FiniteDimHeisenbergAttempt) => Empty
-  }
-  theorem planck_open_frontiers_respect_stage_and_wall : Pi(cand : Planck_Open_Frontiers) => Sig(_ : Not.{0}(LT(cand.stage_id, cand.stage_id))) => Pi(_ : FiniteDimHeisenbergAttempt) => Empty = lam(cand) => dpair(strict_stage_irreflexive(cand.stage_id), cand.truncation_guard)
-  unconditional theorem planck_hurwitz_bridge_theorem : Sig(_ : Planck_Hurwitz_Anchor_Certificates) => Sig(_ : Pi(n : Nat) => Pi(_ : LT(zero, n)) => LE(one, n)) => Sig(_ : Pi(n : Nat) => Pi(_ : LT(zero, n)) => Pi(_ : LT(n, one)) => Empty) => Sig(_ : Pi(_ : FiniteDimHeisenbergAttempt) => Empty) => Sig(_ : Sig(_ : Iso.{0}(Sum(Unit, Nat), Nat)) => Sig(_ : Pi(n : Nat) => Eq(Sum(Unit, Nat), hotel_S_dag(hotel_S(n)), inr(n))) => Sig(_ : Sig(_ : Pi(n : Nat) => Eq(Sum(Unit, Nat), hotel_S_S_dag(succ(n)), inr(succ(n)))) => Sig(_ : Eq(Sum(Unit, Nat), hotel_S_dag(zero), inl(tt))) => Sig(_ : Not.{0}(Eq(Sum(Unit, Nat), hotel_S_dag(hotel_S(zero)), hotel_S_S_dag(zero)))) => Pi(n : Nat) => Sig(_ : NPos.{0}(VacuumBoundaryChu(hotel_S(n)))) => Not.{0}(NNeg.{0}(VacuumBoundaryChu(hotel_S(n))))) => Pi(n : Nat) => Sig(_ : Eq(Nat, add(n, one), succ(n))) => Sig(_ : Not.{0}(Eq(Nat, add(n, one), n))) => LT(n, add(n, one))) => Sig(_ : Pi(s : Nat) => Sig(_ : LT(s, succ(s))) => Not.{0}(LT(s, s))) => Pi(cand : Planck_Open_Frontiers) => Sig(_ : Not.{0}(LT(cand.stage_id, cand.stage_id))) => Pi(_ : FiniteDimHeisenbergAttempt) => Empty = dpair(Planck_Hurwitz_Anchor_Certificates { hqCompassRoot = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), hqS4Root = cad_wit("FTN_V2_HQ_Spine.ftn2_s4_refolds"), hqLaverRoot = cad_wit("FTN_V2_HQ_Spine.ftn2_laver_self_dist"), hqHopfRoot = cad_wit("FTN_V2_HQ_Spine.ftn2_hopf_s1_fiber"), hqSinkRoot = cad_wit("FTN_V2_HQ_Spine.ftn2_lyap_sink_sos"), sixPrimIrred = cad_wit("FTN_V2_NTheory_Core.𝒩_generators_irreducible"), fourPillarsRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), v2SynthesisRoot = cad_wit("FTN_V2_Synthesis.ftn_v2_theorem"), hilbertHotelIso = cad_wit("FTN_V2_Four_Pillars.hilbert_hotel_iso"), noCancelAll = cad_wit("FTN_V2_Four_Pillars.disprove_cardinal_cancellation"), cantorEscape = cad_wit("FTN_V2_Four_Pillars.asymmetry_cantor_escape"), stageIrrefRoot = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), chuClosureRoot = cad_wit("FTN_V2_Four_Pillars.all_universe_closure"), hurwitzWhNorm = cad_wit("Planck_Hurwitz_HQ.hurwitz_half_unit_norm_one"), hurwitzWh2Norm = cad_wit("Planck_Hurwitz_HQ.hurwitz_half_unit2_norm_one"), hurwitzINorm = cad_wit("Planck_Hurwitz_HQ.hurwitz_imag_i_norm_one"), hurwitzJNorm = cad_wit("Planck_Hurwitz_HQ.hurwitz_imag_j_norm_one"), hurwitzKNorm = cad_wit("Planck_Hurwitz_HQ.hurwitz_imag_k_norm_one"), whCubeNeg1 = cad_wit("Planck_Hurwitz_HQ.hurwitz_wh_cube_neg_one"), whSixth1 = cad_wit("Planck_Hurwitz_HQ.hurwitz_wh_sixth_one"), iSqNeg1 = cad_wit("Planck_Hurwitz_HQ.hurwitz_i_sq_neg_one"), iFourth1 = cad_wit("Planck_Hurwitz_HQ.hurwitz_i_fourth_one"), spinDoubleCover = cad_wit("Planck_Hurwitz_HQ.hurwitz_spin_half_double_cover"), whCubeAdjTrivial = cad_wit("Planck_Hurwitz_HQ.hurwitz_wh_cube_adjoint_trivial"), commIJ4 = cad_wit("Planck_Hurwitz_HQ.hurwitz_commutator_ij_four"), commFloor2 = cad_wit("Planck_Hurwitz_HQ.hurwitz_commutator_floor"), commWhWh2 = cad_wit("Planck_Hurwitz_HQ.hurwitz_commutator_wh_wh2_two"), su2IJ = cad_wit("Planck_Hurwitz_HQ.su2_spin_half_algebra"), su2JK = cad_wit("Planck_Hurwitz_HQ.su2_spin_half_jk_cycle"), su2KI = cad_wit("Planck_Hurwitz_HQ.su2_spin_half_ki_cycle"), su2Casimir = cad_wit("Planck_Hurwitz_HQ.su2_spin_half_casimir"), hbarBoost = cad_wit("Planck_Hurwitz_HQ.hbar_chu_boost_invariant"), heisenbergCsSos = cad_wit("Planck_Hurwitz_HQ.heisenberg_cauchy_schwarz_sos"), robertsonExact = cad_wit("Planck_Hurwitz_HQ.robertson_commutator_exact"), robertsonSos = cad_wit("Planck_Hurwitz_HQ.robertson_commutator_sos"), wwTraceZero = cad_wit("Planck_Hurwitz_HQ.wintner_wielandt_trace_zero"), wwComplexReZero = cad_wit("Planck_Hurwitz_HQ.wintner_wielandt_complex_re_zero"), wwComplexImZero = cad_wit("Planck_Hurwitz_HQ.wintner_wielandt_complex_im_zero"), wwHqScalarZero = cad_wit("Planck_Hurwitz_HQ.wintner_wielandt_hq_scalar_comm_zero"), commSliceKills = cad_wit("Planck_Hurwitz_HQ.commutative_slice_kills_commutator"), ladderNoncommHq = cad_wit("Planck_Hurwitz_HQ.ladder_xp_commutator_noncomm_hq"), hhLadderOne = cad_wit("Planck_Hurwitz_HQ.hilbert_hotel_ladder_commutator_one"), hhXpReducesTwo = cad_wit("Planck_Hurwitz_HQ.hilbert_hotel_xp_reduces_to_two_comm"), hhXpTwo = cad_wit("Planck_Hurwitz_HQ.hilbert_hotel_xp_commutator_two"), hhXpIhbarTwo = cad_wit("Planck_Hurwitz_HQ.hilbert_hotel_xp_ihbar_two"), hhFockNonneg = cad_wit("Planck_Hurwitz_HQ.hilbert_hotel_fock_n_nonneg_sos"), hhAAdagGeOne = cad_wit("Planck_Hurwitz_HQ.hilbert_hotel_a_adag_ge_one_sos"), toeContractRoot = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParamRef = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeUnitConst = cad_wit("Nears_Hypothesis_ToE.unit_scale_derived_constant") }, dpair(hurwitz_nonzero_norm_floor_nat, dpair(hurwitz_no_gap_between_zero_and_one, dpair(finite_dim_heisenberg_impossible, dpair(dpair(hilbert_hotel_iso, dpair(hilbert_hotel_left_inverse, dpair(hilbert_hotel_right_inverse_nonzero, hilbert_hotel_ladder_commutator_nat))), dpair(lam(s) => dpair(pl_lt_succ_self(s), strict_stage_irreflexive(s)), planck_open_frontiers_respect_stage_and_wall))))))
-  probe_paradox forged_finite_heisenberg_blocked : FiniteDimHeisenbergAttempt = FiniteDimHeisenbergAttempt { wintner_cert = cad_wit("Planck_Hurwitz_HQ.wintner_wielandt_trace_zero"), dim_m1 = one, hbar_m1 = zero, trace_val = zero, tr_eq_zero = refl, tr_eq_dim_hbar = refl }
-  probe_paradox forged_hotel_right_inverse_at_zero_blocked : Eq(Sum(Unit, Nat), hotel_S_dag(hotel_S(zero)), hotel_S_S_dag(zero)) = refl
-  probe_paradox planck_girard_blocked.{u} : U(u) = U(u)
-  probe_lob planck_lob_stage12_blocked from PlanckConstant_From_FTN.planck_hurwitz_bridge_theorem
-}
+↑ hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ hq_laver ∘ ftn2_laver_self_dist FTN_V2_HQ_Spine
+↑ hq_hopf ∘ ftn2_hopf_s1_fiber FTN_V2_HQ_Spine
+↑ hq_sink ∘ ftn2_lyap_sink_sos FTN_V2_HQ_Spine
+↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ q ℋ
+↑ q_v ℋ
+↑ q_a ℋ
+↑ q_b ℋ
+↑ q_n ℋ
+↑ q_lam ℋ
+↑ q_E ℋ
+↑ q_om ℋ
+↑ q_A ℋ
+↑ q_B ℋ
+↑ q_Ai ℋ
+↑ q_Bi ℋ
+↑ w_h ∘ div ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ 1 i j k 2
+↑ w_h2 ∘ div ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ 1 i j k 2
+↑ hurwitz_half_unit_norm_one ∘ eq ⊗ ∘ norm_sq w_h 1
+↑ hurwitz_half_unit2_norm_one ∘ eq ⊗ ∘ norm_sq w_h2 1
+↑ hurwitz_imag_i_norm_one ∘ eq ⊗ ∘ norm_sq i 1
+↑ hurwitz_imag_j_norm_one ∘ eq ⊗ ∘ norm_sq j 1
+↑ hurwitz_imag_k_norm_one ∘ eq ⊗ ∘ norm_sq k 1
+↑ v_pure ∘ quat ⊗ 0 ⊗ ∘ qx q_v ⊗ ∘ qy q_v ∘ qz q_v
+↑ hurwitz_wh_cube_neg_one ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ w_h w_h w_h ∘ quat ⊗ ∘ neg 1 ⊗ 0 ⊗ 0 0
+↑ hurwitz_wh_sixth_one ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ w_h w_h w_h w_h w_h w_h ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ hurwitz_i_sq_neg_one ∘ eq ⊗ ∘ mul ⊗ i i ∘ quat ⊗ ∘ neg 1 ⊗ 0 ⊗ 0 0
+↑ hurwitz_i_fourth_one ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ i i i i ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0
+↑ hurwitz_spin_half_double_cover ∘ eq ⊗ ∘ spin_act ⊗ ∘ neg q v_pure ∘ spin_act ⊗ q v_pure
+↑ hurwitz_wh_cube_adjoint_trivial ∘ eq ⊗ ∘ spin_act ⊗ ∘ mul ⊗ ∘ mul ⊗ w_h w_h w_h v_pure ∘ spin_act ⊗ ∘ quat ⊗ 1 ⊗ 0 ⊗ 0 0 v_pure
+↑ hurwitz_commutator_ij_four ∘ eq ⊗ ∘ norm_sq ∘ sub ⊗ ∘ mul ⊗ i j ∘ mul ⊗ j i 4
+↑ hurwitz_commutator_floor ∘ eq ⊗ ∘ norm_sq ∘ sub ⊗ ∘ mul ⊗ i w_h ∘ mul ⊗ w_h i 2
+↑ hurwitz_commutator_wh_wh2_two ∘ eq ⊗ ∘ norm_sq ∘ sub ⊗ ∘ mul ⊗ w_h w_h2 ∘ mul ⊗ w_h2 w_h 2
+↑ Ji ∘ mul ⊗ ∘ div ⊗ 1 2 i
+↑ Jj ∘ mul ⊗ ∘ div ⊗ 1 2 j
+↑ Jk ∘ mul ⊗ ∘ div ⊗ 1 2 k
+↑ su2_spin_half_algebra ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ Ji Jj ∘ mul ⊗ Jj Ji Jk
+↑ su2_spin_half_jk_cycle ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ Jj Jk ∘ mul ⊗ Jk Jj Ji
+↑ su2_spin_half_ki_cycle ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ Jk Ji ∘ mul ⊗ Ji Jk Jj
+↑ su2_spin_half_casimir ∘ eq ⊗ ∘ neg ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ Ji Ji ∘ mul ⊗ Jj Jj ∘ mul ⊗ Jk Jk ∘ quat ⊗ ∘ div ⊗ 3 4 ⊗ 0 ⊗ 0 0
+↑ lam ∘ re q_lam
+↑ E_val ∘ re q_E
+↑ om_val ∘ re q_om
+↑ E_boost ∘ mul ⊗ lam E_val
+↑ om_boost ∘ mul ⊗ lam om_val
+↑ hbar_chu_boost_invariant ∘ eq ⊗ ∘ mul ⊗ E_boost om_val ∘ mul ⊗ E_val om_boost
+↑ heisenberg_cauchy_schwarz_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ norm_sq q_a ∘ norm_sq q_b ∘ pow ⊗ ∘ dot4 ⊗ q_a q_b 2 0
+↑ x_pure ∘ quat ⊗ 0 ⊗ ∘ qx q_a ⊗ ∘ qy q_a ∘ qz q_a
+↑ p_pure ∘ quat ⊗ 0 ⊗ ∘ qx q_b ⊗ ∘ qy q_b ∘ qz q_b
+↑ robertson_commutator_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ norm_sq x_pure ∘ norm_sq p_pure ∘ mul ⊗ ∘ div ⊗ 1 4 ∘ norm_sq ∘ sub ⊗ ∘ mul ⊗ x_pure p_pure ∘ mul ⊗ p_pure x_pure ∘ pow ⊗ ∘ dot3 ⊗ x_pure p_pure 2
+↑ robertson_commutator_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ norm_sq x_pure ∘ norm_sq p_pure ∘ mul ⊗ ∘ div ⊗ 1 4 ∘ norm_sq ∘ sub ⊗ ∘ mul ⊗ x_pure p_pure ∘ mul ⊗ p_pure x_pure 0
+↑ a00 ∘ re q_A
+↑ a01 ∘ qx q_A
+↑ a10 ∘ qy q_A
+↑ a11 ∘ qz q_A
+↑ b00 ∘ re q_B
+↑ b01 ∘ qx q_B
+↑ b10 ∘ qy q_B
+↑ b11 ∘ qz q_B
+↑ tr_AB ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ a00 b00 ∘ mul ⊗ a01 b10 ∘ mul ⊗ a10 b01 ∘ mul ⊗ a11 b11
+↑ tr_BA ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ b00 a00 ∘ mul ⊗ b01 a10 ∘ mul ⊗ b10 a01 ∘ mul ⊗ b11 a11
+↑ tr_comm ∘ sub ⊗ tr_AB tr_BA
+↑ ai00 ∘ re q_Ai
+↑ ai01 ∘ qx q_Ai
+↑ ai10 ∘ qy q_Ai
+↑ ai11 ∘ qz q_Ai
+↑ bi00 ∘ re q_Bi
+↑ bi01 ∘ qx q_Bi
+↑ bi10 ∘ qy q_Bi
+↑ bi11 ∘ qz q_Bi
+↑ tr_comm_c_re ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ a00 b00 ∘ mul ⊗ ai00 bi00 ∘ mul ⊗ a01 b10 ∘ mul ⊗ ai01 bi10 ∘ mul ⊗ a10 b01 ∘ mul ⊗ ai10 bi01 ∘ mul ⊗ a11 b11 ∘ mul ⊗ ai11 bi11 ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ b00 a00 ∘ mul ⊗ bi00 ai00 ∘ mul ⊗ b01 a10 ∘ mul ⊗ bi01 ai10 ∘ mul ⊗ b10 a01 ∘ mul ⊗ bi10 ai01 ∘ mul ⊗ b11 a11 ∘ mul ⊗ bi11 ai11
+↑ tr_comm_c_im ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ a00 bi00 ∘ mul ⊗ ai00 b00 ∘ mul ⊗ a01 bi10 ∘ mul ⊗ ai01 b10 ∘ mul ⊗ a10 bi01 ∘ mul ⊗ ai10 b01 ∘ mul ⊗ a11 bi11 ∘ mul ⊗ ai11 b11 ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ add ⊗ ∘ mul ⊗ b00 ai00 ∘ mul ⊗ bi00 a00 ∘ mul ⊗ b01 ai10 ∘ mul ⊗ bi01 a10 ∘ mul ⊗ b10 ai01 ∘ mul ⊗ bi10 a01 ∘ mul ⊗ b11 ai11 ∘ mul ⊗ bi11 a11
+↑ wintner_wielandt_trace_zero ∘ eq ⊗ tr_comm 0
+↑ wintner_wielandt_complex_re_zero ∘ eq ⊗ tr_comm_c_re 0
+↑ wintner_wielandt_complex_im_zero ∘ eq ⊗ tr_comm_c_im 0
+↑ wintner_wielandt_hq_scalar_comm_zero ∘ eq ⊗ ∘ re ∘ sub ⊗ ∘ mul ⊗ q_A q_B ∘ mul ⊗ q_B q_A 0
+↑ finite_dim_cannot_satisfy_xp_commutator ⊥ ∘ ge ⊗ ∘ neg ∘ pow ⊗ ∘ sub ⊗ 2 tr_comm 2 0
+↑ finite_dim_complex_cannot_satisfy_ihbar ⊥ ∘ ge ⊗ ∘ neg ∘ pow ⊗ ∘ sub ⊗ 2 tr_comm_c_im 2 0
+↑ hq_commutator_cannot_have_scalar_hbar ⊥ ∘ ge ⊗ ∘ neg ∘ pow ⊗ ∘ sub ⊗ 1 ∘ re ∘ sub ⊗ ∘ mul ⊗ q_A q_B ∘ mul ⊗ q_B q_A 2 0
+↑ c_a ∘ quat ⊗ ∘ re q_A ⊗ ∘ qx q_A ⊗ 0 0
+↑ c_b ∘ quat ⊗ ∘ re q_B ⊗ ∘ qx q_B ⊗ 0 0
+↑ commutative_slice_kills_commutator ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ c_a c_b ∘ mul ⊗ c_b c_a ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ complex_slice_breaks_nonzero_commutator ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ norm_sq ∘ sub ⊗ ∘ mul ⊗ c_a c_b ∘ mul ⊗ c_b c_a 1 0
+↑ x_op ∘ add ⊗ q_a q_b
+↑ p_op ∘ sub ⊗ q_b q_a
+↑ ladder_xp_commutator_noncomm_hq ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ x_op p_op ∘ mul ⊗ p_op x_op ∘ mul ⊗ 2 ∘ sub ⊗ ∘ mul ⊗ q_a q_b ∘ mul ⊗ q_b q_a
+↑ n_fock ∘ pow ⊗ ∘ re q_n 2
+↑ a_adag ∘ add ⊗ n_fock 1
+↑ adag_a n_fock
+↑ a_sq ∘ pow ⊗ ∘ re q_a 2
+↑ adag_sq ∘ pow ⊗ ∘ re q_b 2
+↑ xp_diag ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ a_adag a_sq adag_sq adag_a
+↑ px_diag ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ adag_a adag_sq a_sq a_adag
+↑ hilbert_hotel_ladder_commutator_one ∘ eq ⊗ ∘ sub ⊗ a_adag adag_a 1
+↑ hilbert_hotel_xp_reduces_to_two_comm ∘ eq ⊗ ∘ sub ⊗ xp_diag px_diag ∘ mul ⊗ 2 ∘ sub ⊗ a_adag adag_a
+↑ hilbert_hotel_xp_commutator_two ∘ eq ⊗ ∘ sub ⊗ xp_diag px_diag 2
+↑ hilbert_hotel_xp_ihbar_two ∘ eq ⊗ ∘ quat ⊗ 0 ⊗ ∘ sub ⊗ xp_diag px_diag ⊗ 0 0 ∘ mul ⊗ 2 i
+↑ hilbert_hotel_fock_n_nonneg_sos ∘ ge ⊗ n_fock 0
+↑ hilbert_hotel_a_adag_ge_one_sos ∘ ge ⊗ ∘ sub ⊗ a_adag 1 0
+↑ Planck_Hurwitz_HQ ▸ ⊗ hq_compass ⊗ hq_s4 ⊗ hq_laver ⊗ hq_hopf ⊗ hq_sink ⊗ hq_24cell ⊗ q ⊗ q_v ⊗ q_a ⊗ q_b ⊗ q_n ⊗ q_lam ⊗ q_E ⊗ q_om ⊗ q_A ⊗ q_B ⊗ q_Ai ⊗ q_Bi ⊗ w_h ⊗ w_h2 ⊗ hurwitz_half_unit_norm_one ⊗ hurwitz_half_unit2_norm_one ⊗ hurwitz_imag_i_norm_one ⊗ hurwitz_imag_j_norm_one ⊗ hurwitz_imag_k_norm_one ⊗ v_pure ⊗ hurwitz_wh_cube_neg_one ⊗ hurwitz_wh_sixth_one ⊗ hurwitz_i_sq_neg_one ⊗ hurwitz_i_fourth_one ⊗ hurwitz_spin_half_double_cover ⊗ hurwitz_wh_cube_adjoint_trivial ⊗ hurwitz_commutator_ij_four ⊗ hurwitz_commutator_floor ⊗ hurwitz_commutator_wh_wh2_two ⊗ Ji ⊗ Jj ⊗ Jk ⊗ su2_spin_half_algebra ⊗ su2_spin_half_jk_cycle ⊗ su2_spin_half_ki_cycle ⊗ su2_spin_half_casimir ⊗ lam ⊗ E_val ⊗ om_val ⊗ E_boost ⊗ om_boost ⊗ hbar_chu_boost_invariant ⊗ heisenberg_cauchy_schwarz_sos ⊗ x_pure ⊗ p_pure ⊗ robertson_commutator_exact ⊗ robertson_commutator_sos ⊗ a00 ⊗ a01 ⊗ a10 ⊗ a11 ⊗ b00 ⊗ b01 ⊗ b10 ⊗ b11 ⊗ tr_AB ⊗ tr_BA ⊗ tr_comm ⊗ ai00 ⊗ ai01 ⊗ ai10 ⊗ ai11 ⊗ bi00 ⊗ bi01 ⊗ bi10 ⊗ bi11 ⊗ tr_comm_c_re ⊗ tr_comm_c_im ⊗ wintner_wielandt_trace_zero ⊗ wintner_wielandt_complex_re_zero ⊗ wintner_wielandt_complex_im_zero ⊗ wintner_wielandt_hq_scalar_comm_zero ⊗ finite_dim_cannot_satisfy_xp_commutator ⊗ finite_dim_complex_cannot_satisfy_ihbar ⊗ hq_commutator_cannot_have_scalar_hbar ⊗ c_a ⊗ c_b ⊗ commutative_slice_kills_commutator ⊗ complex_slice_breaks_nonzero_commutator ⊗ x_op ⊗ p_op ⊗ ladder_xp_commutator_noncomm_hq ⊗ n_fock ⊗ a_adag ⊗ adag_a ⊗ a_sq ⊗ adag_sq ⊗ xp_diag ⊗ px_diag ⊗ hilbert_hotel_ladder_commutator_one ⊗ hilbert_hotel_xp_reduces_to_two_comm ⊗ hilbert_hotel_xp_commutator_two ⊗ hilbert_hotel_xp_ihbar_two ⊗ hilbert_hotel_fock_n_nonneg_sos hilbert_hotel_a_adag_ge_one_sos
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_unit_const ∘ unit_scale_derived_constant Nears_Hypothesis_ToE
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ ref_hq_laver ∘ ftn2_laver_self_dist FTN_V2_HQ_Spine
+↑ ref_hq_hopf ∘ ftn2_hopf_s1_fiber FTN_V2_HQ_Spine
+↑ ref_hq_sink ∘ ftn2_lyap_sink_sos FTN_V2_HQ_Spine
+↑ ref_6prim_irred ∘ 𝒩_generators_irreducible FTN_V2_NTheory_Core
+↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_v2_thm ∘ ftn_v2_theorem FTN_V2_Synthesis
+↑ ref_hilbert_hotel ∘ hilbert_hotel_iso FTN_V2_Four_Pillars
+↑ ref_no_cancel_all ∘ disprove_cardinal_cancellation FTN_V2_Four_Pillars
+↑ ref_cantor ∘ asymmetry_cantor_escape FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_closure ∘ all_universe_closure FTN_V2_Four_Pillars
+↑ ref_hurwitz_wh_norm ∘ hurwitz_half_unit_norm_one Planck_Hurwitz_HQ
+↑ ref_hurwitz_wh2_norm ∘ hurwitz_half_unit2_norm_one Planck_Hurwitz_HQ
+↑ ref_hurwitz_i_norm ∘ hurwitz_imag_i_norm_one Planck_Hurwitz_HQ
+↑ ref_hurwitz_j_norm ∘ hurwitz_imag_j_norm_one Planck_Hurwitz_HQ
+↑ ref_hurwitz_k_norm ∘ hurwitz_imag_k_norm_one Planck_Hurwitz_HQ
+↑ ref_wh_cube_neg1 ∘ hurwitz_wh_cube_neg_one Planck_Hurwitz_HQ
+↑ ref_wh_sixth_1 ∘ hurwitz_wh_sixth_one Planck_Hurwitz_HQ
+↑ ref_i_sq_neg1 ∘ hurwitz_i_sq_neg_one Planck_Hurwitz_HQ
+↑ ref_i_fourth_1 ∘ hurwitz_i_fourth_one Planck_Hurwitz_HQ
+↑ ref_spin_double_cover ∘ hurwitz_spin_half_double_cover Planck_Hurwitz_HQ
+↑ ref_wh_cube_adj_trivial ∘ hurwitz_wh_cube_adjoint_trivial Planck_Hurwitz_HQ
+↑ ref_comm_ij_4 ∘ hurwitz_commutator_ij_four Planck_Hurwitz_HQ
+↑ ref_comm_floor_2 ∘ hurwitz_commutator_floor Planck_Hurwitz_HQ
+↑ ref_comm_wh_wh2_2 ∘ hurwitz_commutator_wh_wh2_two Planck_Hurwitz_HQ
+↑ ref_su2_ij ∘ su2_spin_half_algebra Planck_Hurwitz_HQ
+↑ ref_su2_jk ∘ su2_spin_half_jk_cycle Planck_Hurwitz_HQ
+↑ ref_su2_ki ∘ su2_spin_half_ki_cycle Planck_Hurwitz_HQ
+↑ ref_su2_casimir ∘ su2_spin_half_casimir Planck_Hurwitz_HQ
+↑ ref_hbar_boost ∘ hbar_chu_boost_invariant Planck_Hurwitz_HQ
+↑ ref_heisenberg_cs_sos ∘ heisenberg_cauchy_schwarz_sos Planck_Hurwitz_HQ
+↑ ref_robertson_exact ∘ robertson_commutator_exact Planck_Hurwitz_HQ
+↑ ref_robertson_sos ∘ robertson_commutator_sos Planck_Hurwitz_HQ
+↑ ref_ww_trace_zero ∘ wintner_wielandt_trace_zero Planck_Hurwitz_HQ
+↑ ref_ww_c_re_zero ∘ wintner_wielandt_complex_re_zero Planck_Hurwitz_HQ
+↑ ref_ww_c_im_zero ∘ wintner_wielandt_complex_im_zero Planck_Hurwitz_HQ
+↑ ref_ww_hq_scalar_zero ∘ wintner_wielandt_hq_scalar_comm_zero Planck_Hurwitz_HQ
+↑ ref_comm_slice_kills ∘ commutative_slice_kills_commutator Planck_Hurwitz_HQ
+↑ ref_ladder_noncomm_hq ∘ ladder_xp_commutator_noncomm_hq Planck_Hurwitz_HQ
+↑ ref_hh_ladder_one ∘ hilbert_hotel_ladder_commutator_one Planck_Hurwitz_HQ
+↑ ref_hh_xp_reduces_two ∘ hilbert_hotel_xp_reduces_to_two_comm Planck_Hurwitz_HQ
+↑ ref_hh_xp_two ∘ hilbert_hotel_xp_commutator_two Planck_Hurwitz_HQ
+↑ ref_hh_xp_ihbar_two ∘ hilbert_hotel_xp_ihbar_two Planck_Hurwitz_HQ
+↑ ref_hh_fock_nonneg ∘ hilbert_hotel_fock_n_nonneg_sos Planck_Hurwitz_HQ
+↑ ref_hh_a_adag_ge_one ∘ hilbert_hotel_a_adag_ge_one_sos Planck_Hurwitz_HQ
+↑ one ⊗ Nat ∘ succ zero
+↑ two ⊗ Nat ∘ succ one
+↑ PlEqSym ⊗ ∘ ⊗ A ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ∘ Eq ⊗ A ⊗ x y ∘ Eq ⊗ A ⊗ y x ∘ A ∘ x ∘ y ∘ hxy ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ w ∘ _ ∘ Eq ⊗ A ⊗ w x ⊗ refl ⊗ y hxy
+↑ PlEqTrans ⊗ ∘ ⊗ A ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ⊗ z A ∘ ∘ Eq ⊗ A ⊗ x y ∘ ∘ Eq ⊗ A ⊗ y z ∘ Eq ⊗ A ⊗ x z ∘ A ∘ x ∘ y ∘ z ∘ hxy ∘ hyz ∘ eq_ind ⊗ A ⊗ y ⊗ ∘ w ∘ _ ∘ Eq ⊗ A ⊗ x w ⊗ hxy ⊗ z hyz
+↑ pl_pred ⊗ ∘ Nat Nat ∘ n ∘ nat_ind ⊗ ∘ _ Nat ⊗ n ⊗ zero ∘ k ∘ _ k
+↑ pl_succ_inj ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ∘ Eq ⊗ Nat ⊗ ∘ succ a ∘ succ b ∘ Eq ⊗ Nat ⊗ a b ∘ a ∘ b ∘ h ∘ eq_ind ⊗ Nat ⊗ ∘ succ a ⊗ ∘ k ∘ _ ∘ Eq ⊗ Nat ⊗ a ∘ pl_pred k ⊗ refl ⊗ ∘ succ b h
+↑ pl_lt_succ_self ⊗ ∘ ⊗ n Nat ∘ LT ⊗ n ∘ succ n ∘ n ⊗ zero refl
+↑ pl_succ_ne_self_w_1 ∘ w ∘ _ ∘ LT ⊗ n w
+↑ pl_succ_ne_self ⊗ ∘ ⊗ n Nat ⊥ ∘ Eq ⊗ Nat ⊗ ∘ succ n n ∘ n ∘ h ∘ strict_stage_irreflexive ⊗ n ∘ eq_ind ⊗ Nat ⊗ ∘ succ n ⊗ pl_succ_ne_self_w_1 ⊗ ∘ pl_lt_succ_self n ⊗ n h
+↑ pl_add_one_eq_succ ⊗ ∘ ⊗ n Nat ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ n one ∘ succ n ∘ n ∘ PlEqTrans ⊗ Nat ⊗ ∘ add ⊗ n ∘ succ zero ⊗ ∘ succ ∘ add ⊗ n zero ⊗ ∘ succ n ⊗ ∘ add_succ_r ⊗ n zero ∘ eq_ind ⊗ Nat ⊗ ∘ add ⊗ n zero ⊗ ∘ w ∘ _ ∘ Eq ⊗ Nat ⊗ ∘ succ ∘ add ⊗ n zero ∘ succ w ⊗ refl ⊗ n ∘ add_zero_r n
+↑ pl_inr_ne_inl_fn_1 ∘ _ ⊤
+↑ pl_inr_ne_inl ⊗ ∘ ⊗ n Nat ∘ ⊗ u ⊤ ⊥ ∘ Eq ⊗ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ inr n ∘ inl u ∘ n ∘ u ∘ h ∘ eq_ind ⊗ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ inr n ⊗ ∘ s ∘ _ ∘ sum_ind ⊗ pl_inr_ne_inl_fn_1 ⊗ s ⊗ ∘ _ ⊥ ⊤ pl_inr_ne_inl_fn_1 ⊗ ⊤ ⊗ ∘ inl u h
+↑ Planck_Hurwitz_Anchor_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ hqLaverRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_laver_self_dist ⊗ ⊗ hqHopfRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_hopf_s1_fiber ⊗ ⊗ hqSinkRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_lyap_sink_sos ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_prop str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ hilbertHotelIso ∘ cad_prop str_FTN_V2_Four_Pillars_hilbert_hotel_iso ⊗ ⊗ noCancelAll ∘ cad_prop str_FTN_V2_Four_Pillars_disp_35d5cebf ⊗ ⊗ cantorEscape ∘ cad_prop str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_prop str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ hurwitzWhNorm ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_half_unit_norm_one ⊗ ⊗ hurwitzWh2Norm ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_half_unit2_norm_one ⊗ ⊗ hurwitzINorm ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_imag_i_norm_one ⊗ ⊗ hurwitzJNorm ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_imag_j_norm_one ⊗ ⊗ hurwitzKNorm ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_imag_k_norm_one ⊗ ⊗ whCubeNeg1 ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_wh_cube_neg_one ⊗ ⊗ whSixth1 ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_wh_sixth_one ⊗ ⊗ iSqNeg1 ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_i_sq_neg_one ⊗ ⊗ iFourth1 ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_i_fourth_one ⊗ ⊗ spinDoubleCover ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_spin_half_double_cover ⊗ ⊗ whCubeAdjTrivial ∘ cad_prop str_Planck_Hurwitz_HQ_hurwit_1650786c ⊗ ⊗ commIJ4 ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_commutator_ij_four ⊗ ⊗ commFloor2 ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_commutator_floor ⊗ ⊗ commWhWh2 ∘ cad_prop str_Planck_Hurwitz_HQ_hurwitz_commutator_wh_wh2_two ⊗ ⊗ su2IJ ∘ cad_prop str_Planck_Hurwitz_HQ_su2_spin_half_algebra ⊗ ⊗ su2JK ∘ cad_prop str_Planck_Hurwitz_HQ_su2_spin_half_jk_cycle ⊗ ⊗ su2KI ∘ cad_prop str_Planck_Hurwitz_HQ_su2_spin_half_ki_cycle ⊗ ⊗ su2Casimir ∘ cad_prop str_Planck_Hurwitz_HQ_su2_spin_half_casimir ⊗ ⊗ hbarBoost ∘ cad_prop str_Planck_Hurwitz_HQ_hbar_chu_boost_invariant ⊗ ⊗ heisenbergCsSos ∘ cad_prop str_Planck_Hurwitz_HQ_heisenberg_cauchy_schwarz_sos ⊗ ⊗ robertsonExact ∘ cad_prop str_Planck_Hurwitz_HQ_robertson_commutator_exact ⊗ ⊗ robertsonSos ∘ cad_prop str_Planck_Hurwitz_HQ_robertson_commutator_sos ⊗ ⊗ wwTraceZero ∘ cad_prop str_Planck_Hurwitz_HQ_wintner_wielandt_trace_zero ⊗ ⊗ wwComplexReZero ∘ cad_prop str_Planck_Hurwitz_HQ_wintne_df32e6be ⊗ ⊗ wwComplexImZero ∘ cad_prop str_Planck_Hurwitz_HQ_wintne_75a1f04e ⊗ ⊗ wwHqScalarZero ∘ cad_prop str_Planck_Hurwitz_HQ_wintne_7076c27c ⊗ ⊗ commSliceKills ∘ cad_prop str_Planck_Hurwitz_HQ_commut_996ea245 ⊗ ⊗ ladderNoncommHq ∘ cad_prop str_Planck_Hurwitz_HQ_ladder_db8820b5 ⊗ ⊗ hhLadderOne ∘ cad_prop str_Planck_Hurwitz_HQ_hilber_f5a39519 ⊗ ⊗ hhXpReducesTwo ∘ cad_prop str_Planck_Hurwitz_HQ_hilber_945aa2bb ⊗ ⊗ hhXpTwo ∘ cad_prop str_Planck_Hurwitz_HQ_hilber_0d6de8f0 ⊗ ⊗ hhXpIhbarTwo ∘ cad_prop str_Planck_Hurwitz_HQ_hilbert_hotel_xp_ihbar_two ⊗ ⊗ hhFockNonneg ∘ cad_prop str_Planck_Hurwitz_HQ_hilber_e4b75994 ⊗ ⊗ hhAAdagGeOne ∘ cad_prop str_Planck_Hurwitz_HQ_hilber_96578e37 ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant
+↑ hurwitz_nonzero_norm_floor_nat ⊗ ∘ ⊗ n Nat ∘ ∘ LT ⊗ zero n ∘ LE ⊗ one n ∘ n ∘ h_pos ⊗ ∘ fst h_pos ∘ PlEqTrans ⊗ Nat ⊗ ∘ add ⊗ ∘ fst h_pos one ⊗ ∘ succ ∘ add ⊗ ∘ fst h_pos zero ⊗ n ⊗ ∘ add_succ_r ⊗ ∘ fst h_pos zero ∘ snd h_pos
+↑ hurwitz_no_gap_between_zero_and_one ⊗ ∘ ⊗ n Nat ∘ ∘ LT ⊗ zero n ∘ ∘ LT ⊗ n one ⊥ ⊤ ∘ n ∘ h_gt0 ∘ h_lt1 ∘ ⊗ g ∘ fst h_gt0 ∘ ⊗ eg ∘ snd h_gt0 ∘ ⊗ k ∘ fst h_lt1 ∘ ⊗ ek ∘ snd h_lt1 ∘ ⊗ eq1 ∘ eq_ind ⊗ Nat ⊗ ∘ succ ∘ add ⊗ g zero ⊗ ∘ w ∘ _ ∘ Eq ⊗ Nat ⊗ ∘ succ ∘ add ⊗ k w ∘ succ zero ⊗ ∘ PlEqTrans ⊗ Nat ⊗ ∘ succ ∘ add ⊗ k ∘ succ ∘ add ⊗ g zero ⊗ ∘ succ ∘ add ⊗ k n ⊗ ∘ succ zero ⊗ ∘ eq_ind ⊗ Nat ⊗ ∘ succ ∘ add ⊗ g zero ⊗ ∘ w ∘ _ ∘ Eq ⊗ Nat ⊗ ∘ succ ∘ add ⊗ k ∘ succ ∘ add ⊗ g zero ∘ succ ∘ add ⊗ k w ⊗ refl ⊗ n eg ek ⊗ ∘ succ ∘ add ⊗ g zero refl ∘ ⊗ eq2 ∘ pl_succ_inj ⊗ ∘ add ⊗ k ∘ succ ∘ add ⊗ g zero ⊗ zero eq1 ∘ ⊗ eq3 ∘ PlEqTrans ⊗ Nat ⊗ zero ⊗ ∘ add ⊗ k ∘ succ ∘ add ⊗ g zero ⊗ ∘ succ ∘ add ⊗ k ∘ add ⊗ g zero ⊗ ∘ PlEqSym ⊗ Nat ⊗ ∘ add ⊗ k ∘ succ ∘ add ⊗ g zero ⊗ zero eq2 ∘ add_succ_r ⊗ k ∘ add ⊗ g zero ∘ zero_ne_succ ⊗ ∘ add ⊗ k ∘ add ⊗ g zero eq3
+↑ FiniteDimHeisenbergAttempt ⊗ ⊗ wintner_cert ∘ cad_prop str_Planck_Hurwitz_HQ_wintner_wielandt_trace_zero ⊗ ⊗ dim_m1 Nat ⊗ ⊗ hbar_m1 Nat ⊗ ⊗ trace_val Nat ⊗ ⊗ tr_eq_zero ∘ Eq ⊗ Nat ⊗ trace_val zero ⊗ tr_eq_dim_hbar ∘ Eq ⊗ Nat ⊗ trace_val ∘ mul ⊗ ∘ succ dim_m1 ∘ succ hbar_m1
+↑ finite_dim_heisenberg_impossible ⊗ ∘ FiniteDimHeisenbergAttempt ⊥ ⊤ ∘ att ∘ zero_ne_succ ⊗ ∘ add ⊗ ∘ hbar_m1 att ∘ mul ⊗ ∘ dim_m1 att ∘ succ ∘ hbar_m1 att ∘ PlEqTrans ⊗ Nat ⊗ zero ⊗ ∘ trace_val att ⊗ ∘ mul ⊗ ∘ succ ∘ dim_m1 att ∘ succ ∘ hbar_m1 att ⊗ ∘ PlEqSym ⊗ Nat ⊗ ∘ trace_val att ⊗ zero ∘ tr_eq_zero att ∘ tr_eq_dim_hbar att
+↑ finite_dim_trace_two_impossible ⊗ ∘ ⊗ tr Nat ∘ ∘ cad_prop str_Planck_Hurwitz_HQ_wintner_wielandt_trace_zero ∘ ∘ Eq ⊗ Nat ⊗ tr zero ∘ ∘ Eq ⊗ Nat ⊗ tr two ⊥ ⊤ ∘ tr ∘ _ ∘ h0 ∘ h2 ∘ zero_ne_succ ⊗ one ∘ PlEqTrans ⊗ Nat ⊗ zero ⊗ tr ⊗ two ⊗ ∘ PlEqSym ⊗ Nat ⊗ tr ⊗ zero h0 h2
+↑ hotel_S ⊗ ∘ Nat Nat ∘ n ∘ hh_to ∘ inr n
+↑ hotel_S_dag ⊗ ∘ Nat ∘ Sum ⊗ ⊤ Nat hh_from
+↑ hotel_S_S_dag ⊗ ∘ Nat ∘ Sum ⊗ ⊤ Nat ∘ n ∘ sum_ind ⊗ ∘ _ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ hotel_S_dag n ⊗ ∘ _ ∘ inl ⊤ ∘ k ∘ inr ∘ hotel_S k
+↑ VacuumBoundaryChu ⊗ ∘ Nat ∘ Polar u_0 ∘ n ⊗ ⊗ ⊗ k Nat ∘ Eq ⊗ Nat ⊗ n ∘ hotel_S k ⊗ ∘ Eq ⊗ Nat ⊗ n zero ∘ h_occ ∘ h_vac ∘ zero_ne_succ ⊗ ∘ fst h_occ ∘ PlEqTrans ⊗ Nat ⊗ zero ⊗ n ⊗ ∘ succ ∘ fst h_occ ⊗ ∘ PlEqSym ⊗ Nat ⊗ n ⊗ zero h_vac ∘ snd h_occ
+↑ hilbert_hotel_left_inverse ⊗ ∘ ⊗ n Nat ∘ Eq ⊗ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ hotel_S_dag ∘ hotel_S n ∘ inr n ∘ n refl
+↑ hilbert_hotel_right_inverse_nonzero ⊗ ⊗ ∘ ⊗ n Nat ∘ Eq ⊗ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ hotel_S_S_dag ∘ succ n ∘ inr ∘ succ n ⊗ ∘ Eq ⊗ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ hotel_S_dag zero ∘ inl ⊤ ⊗ ⊥ ∘ Eq ⊗ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ hotel_S_dag ∘ hotel_S zero ∘ hotel_S_S_dag zero ∘ ⊗ n Nat ⊗ ∘ ∘ NPos u_0 ∘ VacuumBoundaryChu ∘ hotel_S n ⊥ ∘ ∘ NNeg u_0 ∘ VacuumBoundaryChu ∘ hotel_S n ⊗ ∘ n refl ⊗ refl ⊗ ∘ pl_inr_ne_inl ⊗ zero ⊤ ∘ n ⊗ ⊗ n refl ∘ h_vac ∘ zero_ne_succ ⊗ n ∘ PlEqSym ⊗ Nat ⊗ ∘ succ n ⊗ zero h_vac
+↑ hilbert_hotel_ladder_commutator_nat ⊗ ∘ ⊗ n Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ n one ∘ succ n ⊗ ⊥ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ n one n ∘ LT ⊗ n ∘ add ⊗ n one ∘ n ∘ ⊗ h_eq ∘ pl_add_one_eq_succ n ⊗ h_eq ⊗ ∘ h_same ∘ pl_succ_ne_self ⊗ n ∘ PlEqTrans ⊗ Nat ⊗ ∘ succ n ⊗ ∘ add ⊗ n one ⊗ n ⊗ ∘ PlEqSym ⊗ Nat ⊗ ∘ add ⊗ n one ⊗ ∘ succ n h_eq h_same ∘ eq_ind ⊗ Nat ⊗ ∘ succ n ⊗ pl_succ_ne_self_w_1 ⊗ ∘ pl_lt_succ_self n ⊗ ∘ add ⊗ n one ∘ PlEqSym ⊗ Nat ⊗ ∘ add ⊗ n one ⊗ ∘ succ n h_eq
+↑ Planck_Open_Frontiers ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ OscillatorCarrier ⊤ ⊗ ⊗ UniversalSectorCarrier ⊤ ⊗ ⊗ hbar_boost_cert ∘ cad_prop str_Planck_Hurwitz_HQ_hbar_chu_boost_invariant ⊗ ⊗ ladder_comm_cert ∘ cad_prop str_Planck_Hurwitz_HQ_hilbert_hotel_xp_ihbar_two ⊗ ⊗ oscillator_half_shift ∘ OscillatorCarrier ∘ Nat Nat ⊗ ⊗ sector_coupling_unified ∘ UniversalSectorCarrier ∘ OscillatorCarrier Nat ⊗ truncation_guard ∘ FiniteDimHeisenbergAttempt ⊥ ⊤
+↑ planck_open_frontiers_respect_stage_and_wall ⊗ ∘ ⊗ cand Planck_Open_Frontiers ⊗ ⊥ ∘ LT ⊗ ∘ stage_id cand ∘ stage_id cand ∘ FiniteDimHeisenbergAttempt ⊥ ⊤ ∘ cand ⊗ ∘ strict_stage_irreflexive ∘ stage_id cand ∘ truncation_guard cand
+↑ planck_hurwitz_bridge_theorem ⊗ ⊗ Planck_Hurwitz_Anchor_Certificates ⊗ ∘ ⊗ n Nat ∘ ∘ LT ⊗ zero n ∘ LE ⊗ one n ⊗ ∘ ⊗ n Nat ∘ ∘ LT ⊗ zero n ∘ ∘ LT ⊗ n one ⊥ ⊤ ⊗ ∘ FiniteDimHeisenbergAttempt ⊥ ⊤ ⊗ ⊗ ∘ ∘ Iso u_0 ⊗ ∘ Sum ⊗ ⊤ Nat Nat ⊗ ∘ ⊗ n Nat ∘ Eq ⊗ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ hotel_S_dag ∘ hotel_S n ∘ inr n ⊗ ⊗ ∘ ⊗ n Nat ∘ Eq ⊗ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ hotel_S_S_dag ∘ succ n ∘ inr ∘ succ n ⊗ ∘ Eq ⊗ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ hotel_S_dag zero ∘ inl ⊤ ⊗ ⊥ ∘ Eq ⊗ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ hotel_S_dag ∘ hotel_S zero ∘ hotel_S_S_dag zero ∘ ⊗ n Nat ⊗ ∘ ∘ NPos u_0 ∘ VacuumBoundaryChu ∘ hotel_S n ⊥ ∘ ∘ NNeg u_0 ∘ VacuumBoundaryChu ∘ hotel_S n ∘ ⊗ n Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ n one ∘ succ n ⊗ ⊥ ∘ Eq ⊗ Nat ⊗ ∘ add ⊗ n one n ∘ LT ⊗ n ∘ add ⊗ n one ⊗ ∘ ⊗ s Nat ⊗ ∘ LT ⊗ s ∘ succ s ⊥ ∘ LT ⊗ s s ∘ ⊗ cand Planck_Open_Frontiers ⊗ ⊥ ∘ LT ⊗ ∘ stage_id cand ∘ stage_id cand ∘ FiniteDimHeisenbergAttempt ⊥ ⊤ ⊗ ∘ Planck_Hurwitz_Anchor_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ hqLaverRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_laver_self_dist ⊗ ⊗ hqHopfRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_hopf_s1_fiber ⊗ ⊗ hqSinkRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_lyap_sink_sos ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ hilbertHotelIso ∘ cad_wit str_FTN_V2_Four_Pillars_hilbert_hotel_iso ⊗ ⊗ noCancelAll ∘ cad_wit str_FTN_V2_Four_Pillars_disp_35d5cebf ⊗ ⊗ cantorEscape ∘ cad_wit str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_wit str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ hurwitzWhNorm ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_half_unit_norm_one ⊗ ⊗ hurwitzWh2Norm ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_half_unit2_norm_one ⊗ ⊗ hurwitzINorm ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_imag_i_norm_one ⊗ ⊗ hurwitzJNorm ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_imag_j_norm_one ⊗ ⊗ hurwitzKNorm ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_imag_k_norm_one ⊗ ⊗ whCubeNeg1 ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_wh_cube_neg_one ⊗ ⊗ whSixth1 ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_wh_sixth_one ⊗ ⊗ iSqNeg1 ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_i_sq_neg_one ⊗ ⊗ iFourth1 ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_i_fourth_one ⊗ ⊗ spinDoubleCover ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_spin_half_double_cover ⊗ ⊗ whCubeAdjTrivial ∘ cad_wit str_Planck_Hurwitz_HQ_hurwit_1650786c ⊗ ⊗ commIJ4 ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_commutator_ij_four ⊗ ⊗ commFloor2 ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_commutator_floor ⊗ ⊗ commWhWh2 ∘ cad_wit str_Planck_Hurwitz_HQ_hurwitz_commutator_wh_wh2_two ⊗ ⊗ su2IJ ∘ cad_wit str_Planck_Hurwitz_HQ_su2_spin_half_algebra ⊗ ⊗ su2JK ∘ cad_wit str_Planck_Hurwitz_HQ_su2_spin_half_jk_cycle ⊗ ⊗ su2KI ∘ cad_wit str_Planck_Hurwitz_HQ_su2_spin_half_ki_cycle ⊗ ⊗ su2Casimir ∘ cad_wit str_Planck_Hurwitz_HQ_su2_spin_half_casimir ⊗ ⊗ hbarBoost ∘ cad_wit str_Planck_Hurwitz_HQ_hbar_chu_boost_invariant ⊗ ⊗ heisenbergCsSos ∘ cad_wit str_Planck_Hurwitz_HQ_heisenberg_cauchy_schwarz_sos ⊗ ⊗ robertsonExact ∘ cad_wit str_Planck_Hurwitz_HQ_robertson_commutator_exact ⊗ ⊗ robertsonSos ∘ cad_wit str_Planck_Hurwitz_HQ_robertson_commutator_sos ⊗ ⊗ wwTraceZero ∘ cad_wit str_Planck_Hurwitz_HQ_wintner_wielandt_trace_zero ⊗ ⊗ wwComplexReZero ∘ cad_wit str_Planck_Hurwitz_HQ_wintne_df32e6be ⊗ ⊗ wwComplexImZero ∘ cad_wit str_Planck_Hurwitz_HQ_wintne_75a1f04e ⊗ ⊗ wwHqScalarZero ∘ cad_wit str_Planck_Hurwitz_HQ_wintne_7076c27c ⊗ ⊗ commSliceKills ∘ cad_wit str_Planck_Hurwitz_HQ_commut_996ea245 ⊗ ⊗ ladderNoncommHq ∘ cad_wit str_Planck_Hurwitz_HQ_ladder_db8820b5 ⊗ ⊗ hhLadderOne ∘ cad_wit str_Planck_Hurwitz_HQ_hilber_f5a39519 ⊗ ⊗ hhXpReducesTwo ∘ cad_wit str_Planck_Hurwitz_HQ_hilber_945aa2bb ⊗ ⊗ hhXpTwo ∘ cad_wit str_Planck_Hurwitz_HQ_hilber_0d6de8f0 ⊗ ⊗ hhXpIhbarTwo ∘ cad_wit str_Planck_Hurwitz_HQ_hilbert_hotel_xp_ihbar_two ⊗ ⊗ hhFockNonneg ∘ cad_wit str_Planck_Hurwitz_HQ_hilber_e4b75994 ⊗ ⊗ hhAAdagGeOne ∘ cad_wit str_Planck_Hurwitz_HQ_hilber_96578e37 ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ hurwitz_nonzero_norm_floor_nat ⊗ hurwitz_no_gap_between_zero_and_one ⊗ finite_dim_heisenberg_impossible ⊗ ⊗ hilbert_hotel_iso ⊗ hilbert_hotel_left_inverse ⊗ hilbert_hotel_right_inverse_nonzero hilbert_hotel_ladder_commutator_nat ⊗ ∘ s ⊗ ∘ pl_lt_succ_self s ∘ strict_stage_irreflexive s planck_open_frontiers_respect_stage_and_wall
+↑ forged_finite_heisenberg_blocked ⊥ ⊗ FiniteDimHeisenbergAttempt ∘ FiniteDimHeisenbergAttempt ⊗ ⊗ wintner_cert ∘ cad_wit str_Planck_Hurwitz_HQ_wintner_wielandt_trace_zero ⊗ ⊗ dim_m1 one ⊗ ⊗ hbar_m1 zero ⊗ ⊗ trace_val zero ⊗ ⊗ tr_eq_zero refl ⊗ tr_eq_dim_hbar refl
+↑ forged_hotel_right_inverse_at_zero_blocked ⊥ ⊗ ∘ Eq ⊗ ∘ Sum ⊗ ⊤ Nat ⊗ ∘ hotel_S_dag ∘ hotel_S zero ∘ hotel_S_S_dag zero refl
+↑ planck_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ planck_lob_stage12_blocked ⊥ ∘ planck_hurwitz_bridge_theorem PlanckConstant_From_FTN
+↑ PlanckConstant_From_FTN ▸ ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_unit_const ⊗ ref_hq_compass ⊗ ref_hq_s4 ⊗ ref_hq_laver ⊗ ref_hq_hopf ⊗ ref_hq_sink ⊗ ref_6prim_irred ⊗ ref_4pillar ⊗ ref_v2_thm ⊗ ref_hilbert_hotel ⊗ ref_no_cancel_all ⊗ ref_cantor ⊗ ref_stage_irref ⊗ ref_closure ⊗ ref_hurwitz_wh_norm ⊗ ref_hurwitz_wh2_norm ⊗ ref_hurwitz_i_norm ⊗ ref_hurwitz_j_norm ⊗ ref_hurwitz_k_norm ⊗ ref_wh_cube_neg1 ⊗ ref_wh_sixth_1 ⊗ ref_i_sq_neg1 ⊗ ref_i_fourth_1 ⊗ ref_spin_double_cover ⊗ ref_wh_cube_adj_trivial ⊗ ref_comm_ij_4 ⊗ ref_comm_floor_2 ⊗ ref_comm_wh_wh2_2 ⊗ ref_su2_ij ⊗ ref_su2_jk ⊗ ref_su2_ki ⊗ ref_su2_casimir ⊗ ref_hbar_boost ⊗ ref_heisenberg_cs_sos ⊗ ref_robertson_exact ⊗ ref_robertson_sos ⊗ ref_ww_trace_zero ⊗ ref_ww_c_re_zero ⊗ ref_ww_c_im_zero ⊗ ref_ww_hq_scalar_zero ⊗ ref_comm_slice_kills ⊗ ref_ladder_noncomm_hq ⊗ ref_hh_ladder_one ⊗ ref_hh_xp_reduces_two ⊗ ref_hh_xp_two ⊗ ref_hh_xp_ihbar_two ⊗ ref_hh_fock_nonneg ⊗ ref_hh_a_adag_ge_one ⊗ one ⊗ two ⊗ PlEqSym ⊗ PlEqTrans ⊗ pl_pred ⊗ pl_succ_inj ⊗ pl_lt_succ_self ⊗ pl_succ_ne_self_w_1 ⊗ pl_succ_ne_self ⊗ pl_add_one_eq_succ ⊗ pl_inr_ne_inl_fn_1 ⊗ pl_inr_ne_inl ⊗ Planck_Hurwitz_Anchor_Certificates ⊗ hurwitz_nonzero_norm_floor_nat ⊗ hurwitz_no_gap_between_zero_and_one ⊗ FiniteDimHeisenbergAttempt ⊗ finite_dim_heisenberg_impossible ⊗ finite_dim_trace_two_impossible ⊗ hotel_S ⊗ hotel_S_dag ⊗ hotel_S_S_dag ⊗ VacuumBoundaryChu ⊗ hilbert_hotel_left_inverse ⊗ hilbert_hotel_right_inverse_nonzero ⊗ hilbert_hotel_ladder_commutator_nat ⊗ Planck_Open_Frontiers ⊗ planck_open_frontiers_respect_stage_and_wall ⊗ planck_hurwitz_bridge_theorem ⊗ forged_finite_heisenberg_blocked ⊗ forged_hotel_right_inverse_at_zero_blocked ⊗ planck_girard_blocked planck_lob_stage12_blocked

@@ -1,46 +1,7 @@
-use "compiler/CAP.n"
-use "compiler/lib/distributed.n"
-use "compiler/lib/host.n"
-use "compiler/lib/ports.n"
-
-theory Verified_Compiler(stage 15) {
-  reflect cap_contract from Modified_CAP_Theorem.modified_cap_theorem
-  def compiler_impl : CAPImplementation = CAPImplementation {
-    reduce = compiler_reduce,
-    tensor = compiler_tensor,
-    commit = compiler_commit,
-    merge = compiler_merge,
-    specialize = lower_chain,
-    backward = pull_chain,
-    native = compiler_native,
-    wire = wire_channel(compiler_port),
-    port = compiler_port,
-    port_back = compiler_port_back
-  }
-
-  theorem compiler_laws : CAPCheckedFor(compiler_impl) = CAPCheckedFor {
-    reduction = lam(d) => same_result_refl(compiler_reduce(d)),
-    schedule = ScheduleLaw {
-      active = lam(c) => inr(finish_cell(c)), local_step = lam(_) => lam(_) => lam(_) => lam(_) => refl,
-      stable = lam(_) => refl, preserves = lam(_) => lam(c) => lam(mask) => lam(i) => ready_preserves_result(mask(i), c(i)),
-      completes = lam(_) => lam(_) => dpair(one_nat, lam(_) => refl) },
-    diamond = snd(compiler_diamond),
-    commit_semantic = commit_image_seals,
-    merge_decision = checked_merge_decision(compiler_impl),
-    ceiling = grant_for_guest_call(compiler_impl),
-    collapse = folded_steps,
-    fault_pullback = composed_host_pairing,
-    static_fault = snd(compiler_static_fault),
-    native_semantic = emitted_native_law,
-    adapter = bracketed_adapter_laws(compiler_port, compiler_port_exact),
-    port_balanced = snd(compiler_port_balanced),
-    port_pairing = lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => lam(_) => refl,
-    port_response = compiler_port_exact
-  }
-
-  theorem compiler_checked : CAPChecked(compiler_impl) = CAPChecked { laws = compiler_laws }
-
-  unconditional theorem compiler_four_laws : Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) =>
-    FourLaws(compiler_impl) = dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"),
-      checked_four_laws(compiler_impl, compiler_checked))
-}
+↑ cap_contract ∘ modified_cap_theorem Modified_CAP_Theorem
+↑ compiler_impl ⊗ CAPImplementation ∘ CAPImplementation ⊗ ⊗ reduce compiler_reduce ⊗ ⊗ tensor compiler_tensor ⊗ ⊗ commit compiler_commit ⊗ ⊗ merge compiler_merge ⊗ ⊗ specialize lower_chain ⊗ ⊗ backward pull_chain ⊗ ⊗ native compiler_native ⊗ ⊗ wire ∘ wire_channel compiler_port ⊗ ⊗ port compiler_port ⊗ port_back compiler_port_back
+↑ compiler_laws_fn_4 ∘ _ refl
+↑ compiler_laws ⊗ ∘ CAPCheckedFor compiler_impl ∘ CAPCheckedFor ⊗ ⊗ reduction ∘ d ∘ same_result_refl ∘ compiler_reduce d ⊗ ⊗ schedule ∘ ScheduleLaw ⊗ ⊗ active ∘ c ∘ inr ∘ finish_cell c ⊗ ⊗ local_step ∘ _ ∘ _ ∘ _ ∘ _ refl ⊗ ⊗ stable compiler_laws_fn_4 ⊗ ⊗ preserves ∘ _ ∘ c ∘ mask ∘ i ∘ ready_preserves_result ⊗ ∘ mask i ∘ c i ⊗ completes ∘ _ ∘ _ ⊗ one_nat compiler_laws_fn_4 ⊗ ⊗ diamond ∘ snd compiler_diamond ⊗ ⊗ commit_semantic commit_image_seals ⊗ ⊗ merge_decision ∘ checked_merge_decision compiler_impl ⊗ ⊗ ceiling ∘ grant_for_guest_call compiler_impl ⊗ ⊗ collapse folded_steps ⊗ ⊗ fault_pullback composed_host_pairing ⊗ ⊗ static_fault ∘ snd compiler_static_fault ⊗ ⊗ native_semantic emitted_native_law ⊗ ⊗ adapter ∘ bracketed_adapter_laws ⊗ compiler_port compiler_port_exact ⊗ ⊗ port_balanced ∘ snd compiler_port_balanced ⊗ ⊗ port_pairing ∘ _ ∘ _ ∘ _ ∘ _ ∘ _ ∘ _ ∘ _ refl ⊗ port_response compiler_port_exact
+↑ compiler_checked ⊗ ∘ CAPChecked compiler_impl ∘ CAPChecked ⊗ laws compiler_laws
+↑ compiler_four_laws ⊗ ⊗ ∘ cad_prop str_Modified_CAP_Theorem_modified_cap_theorem ∘ FourLaws compiler_impl ⊗ ∘ cad_wit str_Modified_CAP_Theorem_modified_cap_theorem ∘ checked_four_laws ⊗ compiler_impl compiler_checked
+↑ Verified_Compiler ▸ ⊗ cap_contract ⊗ compiler_impl ⊗ compiler_laws_fn_4 ⊗ compiler_laws ⊗ compiler_checked compiler_four_laws

@@ -1,43 +1,10 @@
 ↑ FTNFactorInput ⊗ ⊗ value FTNHurwitz ⊗ claimedNorm Nat
-↑ ftn_verify_prime_norm_matches_1 ∘ ftn_qequal ⊗ ∘ ∘ normSq v ∘ ftn_hurwitz_value h ∘ ftn_whole ⊗ p zero
 ↑ ftn_verify_prime_norm_fn_2 ∘ _ ∘ Sum ⊗ ∘ FTNHurwitzPrimeFor ⊗ v h ⊤
-↑ ftn_verify_prime_norm_fn_3 ∘ _ ∘ Sum ⊗ ∘ FTNHurwitzPrimeFor ⊗ v h ⊤
-↑ ftn_verify_prime_norm_primeProof_4 ∘ primeProof ∘ inl ⊗ p ⊗ primeProof normProof
 ↑ ftn_verify_prime_norm_fn_5 ∘ _ ∘ inr ⊤
-↑ ftn_verify_prime_norm_normProof_6 ∘ normProof ∘ sum_ind ⊗ ftn_verify_prime_norm_fn_3 ⊗ ∘ ftn_prime_decision p ⊗ ftn_verify_prime_norm_primeProof_4 ftn_verify_prime_norm_fn_5
-↑ ftn_verify_prime_norm_fn_7 ∘ _ ∘ inr ⊤
-↑ ftn_verify_prime_norm ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ h FTNHurwitz ∘ ⊗ p Nat ∘ Sum ⊗ ∘ FTNHurwitzPrimeFor ⊗ v h ⊤ ∘ v ∘ h ∘ p ∘ ⊗ matches ftn_verify_prime_norm_matches_1 ∘ sum_ind ⊗ ftn_verify_prime_norm_fn_2 ⊗ ∘ ftn_decide_true matches ⊗ ftn_verify_prime_norm_normProof_6 ftn_verify_prime_norm_fn_7
-↑ ftn_input_product_input_1 ∘ input ∘ _ ∘ rest ∘ ∘ product v ⊗ ∘ ftn_hurwitz_value ∘ value input rest
-↑ ftn_input_product ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ word ∘ List FTNFactorInput FTNHamilton ∘ v ∘ list_rec ⊗ FTNFactorInput ⊗ FTNHamilton ⊗ ftn_hq_one ftn_input_product_input_1
+↑ ftn_verify_prime_norm ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ h FTNHurwitz ∘ ⊗ p Nat ∘ Sum ⊗ ∘ FTNHurwitzPrimeFor ⊗ v h ⊤ ∘ v ∘ h ∘ p ∘ ⊗ matches ∘ ftn_qequal ⊗ ∘ ∘ normSq v ∘ ftn_hurwitz_value h ∘ ftn_whole ⊗ p zero ∘ sum_ind ⊗ ftn_verify_prime_norm_fn_2 ⊗ ∘ ftn_decide_true matches ⊗ ∘ normProof ∘ sum_ind ⊗ ftn_verify_prime_norm_fn_2 ⊗ ∘ ftn_prime_decision p ⊗ ∘ primeProof ∘ inl ⊗ p ⊗ primeProof normProof ftn_verify_prime_norm_fn_5 ftn_verify_prime_norm_fn_5
+↑ ftn_input_product ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ word ∘ List FTNFactorInput FTNHamilton ∘ v ∘ list_rec ⊗ FTNFactorInput ⊗ FTNHamilton ⊗ ftn_hq_one ∘ input ∘ _ ∘ rest ∘ ∘ product v ⊗ ∘ ftn_hurwitz_value ∘ value input rest
 ↑ FTNWordCertificate ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ word ∘ List FTNFactorInput ⊤ ∘ v ∘ word ⊗ ⊗ factors ∘ List ∘ FTNPrimeFactorFor v ∘ Eq ⊗ FTNHamilton ⊗ ∘ ftn_input_product ⊗ v word ∘ ftn_factor_product ⊗ v factors
-↑ ftn_verify_factor_word_w_1 ∘ w ∘ Sum ⊗ ∘ FTNWordCertificate ⊗ v w ⊤
-↑ ftn_verify_factor_word_resultType_2 ftn_verify_factor_word_w_1
-↑ ftn_verify_factor_word_fn_3 ∘ _ ∘ inl ⊗ ∘ nil ∘ FTNPrimeFactorFor v refl
-↑ ftn_verify_factor_word_head_4 ∘ fst items
-↑ ftn_verify_factor_word_tail_5 ⊗ k ∘ snd items
-↑ ftn_verify_factor_word_result_6 ∘ resultType ⊗ ∘ succ k items
 ↑ ftn_verify_factor_word_fn_7 ∘ _ result
-↑ ftn_verify_factor_word_fn_8 ∘ _ result
-↑ ftn_verify_factor_word_r_9 ∘ r ∘ ∘ product v ⊗ ∘ ftn_hurwitz_value ∘ value head r
-↑ ftn_verify_factor_word_cert_10 ∘ cert ∘ inl ⊗ ∘ cons ⊗ ∘ FTNPrimeFactorFor v ⊗ ⊗ ∘ value head prime ∘ fst cert ∘ eq_cong ⊗ FTNHamilton ⊗ FTNHamilton ⊗ ftn_verify_factor_word_r_9 ⊗ ∘ ftn_input_product ⊗ v tail ⊗ ∘ ftn_factor_product ⊗ v ∘ fst cert ∘ snd cert
-↑ ftn_verify_factor_word_fn_11 ∘ _ ∘ inr ⊤
-↑ ftn_verify_factor_word_prime_12 ∘ prime ∘ sum_ind ⊗ ftn_verify_factor_word_fn_8 ⊗ previous ⊗ ftn_verify_factor_word_cert_10 ftn_verify_factor_word_fn_11
-↑ ftn_verify_factor_word_fn_13 ∘ _ ∘ inr ⊤
-↑ ftn_verify_factor_word_k_14 ∘ k ∘ items ∘ previous ∘ ⊗ head ftn_verify_factor_word_head_4 ∘ ⊗ tail ftn_verify_factor_word_tail_5 ∘ ⊗ result ftn_verify_factor_word_result_6 ∘ sum_ind ⊗ ftn_verify_factor_word_fn_7 ⊗ ∘ ftn_verify_prime_norm ⊗ v ⊗ ∘ value head ∘ claimedNorm head ⊗ ftn_verify_factor_word_prime_12 ftn_verify_factor_word_fn_13
-↑ ftn_verify_factor_word ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ word ∘ List FTNFactorInput ∘ Sum ⊗ ∘ FTNWordCertificate ⊗ v word ⊤ ∘ v ∘ word ∘ ⊗ resultType ftn_verify_factor_word_resultType_2 ∘ list_proof ⊗ FTNFactorInput ⊗ resultType ⊗ ftn_verify_factor_word_fn_3 ⊗ ftn_verify_factor_word_k_14 ⊗ ∘ fst word ∘ snd word
-↑ ftn_verify_factorization_resultType_1 ∘ Sum ⊗ ∘ FTNFactorizationFor ⊗ v q ⊤
-↑ ftn_verify_factorization_unitValue_2 ∘ ftn_hurwitz_value unitFactor
-↑ ftn_verify_factorization_r_3 ∘ r ∘ Eq ⊗ Bool ⊗ ∘ ftn_hq_equal ⊗ ∘ ∘ product v ⊗ unitValue r ∘ ftn_hurwitz_value q btrue
-↑ ftn_verify_factorization_matches_4 ftn_verify_factorization_r_3
-↑ ftn_verify_factorization_raw_5 ∘ ftn_input_product ⊗ v word
+↑ ftn_verify_factor_word ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ word ∘ List FTNFactorInput ∘ Sum ⊗ ∘ FTNWordCertificate ⊗ v word ⊤ ∘ v ∘ word ∘ ⊗ resultType ∘ w ∘ Sum ⊗ ∘ FTNWordCertificate ⊗ v w ⊤ ∘ list_proof ⊗ FTNFactorInput ⊗ resultType ⊗ ∘ _ ∘ inl ⊗ ∘ nil ∘ FTNPrimeFactorFor v refl ⊗ ∘ k ∘ items ∘ previous ∘ ⊗ head ∘ fst items ∘ ⊗ tail ⊗ k ∘ snd items ∘ ⊗ result ∘ resultType ⊗ ∘ succ k items ∘ sum_ind ⊗ ftn_verify_factor_word_fn_7 ⊗ ∘ ftn_verify_prime_norm ⊗ v ⊗ ∘ value head ∘ claimedNorm head ⊗ ∘ prime ∘ sum_ind ⊗ ftn_verify_factor_word_fn_7 ⊗ previous ⊗ ∘ cert ∘ inl ⊗ ∘ cons ⊗ ∘ FTNPrimeFactorFor v ⊗ ⊗ ∘ value head prime ∘ fst cert ∘ eq_cong ⊗ FTNHamilton ⊗ FTNHamilton ⊗ ∘ r ∘ ∘ product v ⊗ ∘ ftn_hurwitz_value ∘ value head r ⊗ ∘ ftn_input_product ⊗ v tail ⊗ ∘ ftn_factor_product ⊗ v ∘ fst cert ∘ snd cert ftn_verify_prime_norm_fn_5 ftn_verify_prime_norm_fn_5 ⊗ ∘ fst word ∘ snd word
 ↑ ftn_verify_factorization_fn_6 ∘ _ resultType
-↑ ftn_verify_factorization_fn_7 ∘ _ resultType
-↑ ftn_verify_factorization_fn_8 ∘ _ resultType
-↑ ftn_verify_factorization_r_9 ∘ r ∘ _ ∘ matches r
-↑ ftn_verify_factorization_cert_10 ∘ cert ∘ inl ⊗ unitFactor ⊗ ∘ fst cert ⊗ unitProof ∘ eq_ind ⊗ FTNHamilton ⊗ raw ⊗ ftn_verify_factorization_r_9 ⊗ productProof ⊗ ∘ ftn_factor_product ⊗ v ∘ fst cert ∘ snd cert
-↑ ftn_verify_factorization_fn_11 ∘ _ ∘ inr ⊤
-↑ ftn_verify_factorization_productProof_12 ∘ productProof ∘ sum_ind ⊗ ftn_verify_factorization_fn_8 ⊗ ∘ ftn_verify_factor_word ⊗ v word ⊗ ftn_verify_factorization_cert_10 ftn_verify_factorization_fn_11
-↑ ftn_verify_factorization_fn_13 ∘ _ ∘ inr ⊤
-↑ ftn_verify_factorization_unitProof_14 ∘ unitProof ∘ sum_ind ⊗ ftn_verify_factorization_fn_7 ⊗ ∘ ftn_decide_true ∘ ftn_hq_equal ⊗ ∘ ∘ product v ⊗ unitValue raw ∘ ftn_hurwitz_value q ⊗ ftn_verify_factorization_productProof_12 ftn_verify_factorization_fn_13
-↑ ftn_verify_factorization_fn_15 ∘ _ ∘ inr ⊤
-↑ ftn_verify_factorization ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ q FTNHurwitz ∘ ⊗ unitFactor FTNHurwitz ∘ ⊗ word ∘ List FTNFactorInput ∘ Sum ⊗ ∘ FTNFactorizationFor ⊗ v q ⊤ ∘ v ∘ q ∘ unitFactor ∘ word ∘ ⊗ resultType ftn_verify_factorization_resultType_1 ∘ ⊗ unitValue ftn_verify_factorization_unitValue_2 ∘ ⊗ matches ftn_verify_factorization_matches_4 ∘ ⊗ raw ftn_verify_factorization_raw_5 ∘ sum_ind ⊗ ftn_verify_factorization_fn_6 ⊗ ∘ ftn_decide_true ∘ ftn_qequal ⊗ ∘ ∘ normSq v unitValue ∘ ftn_whole ⊗ one_nat zero ⊗ ftn_verify_factorization_unitProof_14 ftn_verify_factorization_fn_15
+↑ ftn_verify_factorization ⊗ ∘ ⊗ v FTNVerifierImplementation ∘ ⊗ q FTNHurwitz ∘ ⊗ unitFactor FTNHurwitz ∘ ⊗ word ∘ List FTNFactorInput ∘ Sum ⊗ ∘ FTNFactorizationFor ⊗ v q ⊤ ∘ v ∘ q ∘ unitFactor ∘ word ∘ ⊗ resultType ∘ Sum ⊗ ∘ FTNFactorizationFor ⊗ v q ⊤ ∘ ⊗ unitValue ∘ ftn_hurwitz_value unitFactor ∘ ⊗ matches ∘ r ∘ Eq ⊗ Bool ⊗ ∘ ftn_hq_equal ⊗ ∘ ∘ product v ⊗ unitValue r ∘ ftn_hurwitz_value q btrue ∘ ⊗ raw ∘ ftn_input_product ⊗ v word ∘ sum_ind ⊗ ftn_verify_factorization_fn_6 ⊗ ∘ ftn_decide_true ∘ ftn_qequal ⊗ ∘ ∘ normSq v unitValue ∘ ftn_whole ⊗ one_nat zero ⊗ ∘ unitProof ∘ sum_ind ⊗ ftn_verify_factorization_fn_6 ⊗ ∘ ftn_decide_true ∘ ftn_hq_equal ⊗ ∘ ∘ product v ⊗ unitValue raw ∘ ftn_hurwitz_value q ⊗ ∘ productProof ∘ sum_ind ⊗ ftn_verify_factorization_fn_6 ⊗ ∘ ftn_verify_factor_word ⊗ v word ⊗ ∘ cert ∘ inl ⊗ unitFactor ⊗ ∘ fst cert ⊗ unitProof ∘ eq_ind ⊗ FTNHamilton ⊗ raw ⊗ ∘ r ∘ _ ∘ matches r ⊗ productProof ⊗ ∘ ftn_factor_product ⊗ v ∘ fst cert ∘ snd cert ftn_verify_prime_norm_fn_5 ftn_verify_prime_norm_fn_5 ftn_verify_prime_norm_fn_5

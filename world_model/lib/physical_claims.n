@@ -1,227 +1,156 @@
-use "world_model/lib/ftn_physics.n"
-
-space ToE_ErrorEnvelope_HQ(stage 9) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect hq_s4 from FTN_V2_HQ_Spine.ftn2_s4_refolds
-  reflect hq_laver from FTN_V2_HQ_Spine.ftn2_laver_self_dist
-  reflect hq_hopf from FTN_V2_HQ_Spine.ftn2_hopf_s1_fiber
-  reflect hq_sink from FTN_V2_HQ_Spine.ftn2_lyap_sink_sos
-  reflect hq_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  var q_m : HQ
-  var q_l : HQ
-  var q_pred : HQ
-  var q_obs : HQ
-  var q_d : HQ
-  var q_c : HQ
-  var q : HQ
-  var q_om : HQ
-  var q_g : HQ
-  var q_c1 : HQ
-  var q_sp : HQ
-  var q_sc : HQ
-  e_m := re(q_m)^2
-  e_l := re(q_l)^2
-  E_tot := (e_m + e_l)
-  r := (re(q_pred) - re(q_obs))
-  claim envelope_nonneg_sos : E_tot >= 0
-  claim envelope_margin_exact : (((e_m + e_l))^2 - (e_m^2 + e_l^2)) == ((2 * e_m) * e_l)
-  claim envelope_margin_sos : (((e_m + e_l))^2 - (e_m^2 + e_l^2)) >= 0
-  claim residual_sq_nonneg_sos : r^2 >= 0
-  d := (re(q_d)^2 + 1)
-  r_out := (E_tot + d)
-  claim falsification_margin_exact : (r_out^2 - E_tot^2) == (((2 * E_tot) * d) + d^2)
-  claim falsification_sign_symmetric_exact : ((-r_out)^2 - E_tot^2) == (((2 * E_tot) * d) + d^2)
-  claim falsification_exceeds_envelope_sos : (r_out^2 - E_tot^2) >= 1
-  E_micro := E_tot
-  e_coarse := re(q_c)^2
-  E_macro := (E_micro + e_coarse)
-  claim multiscale_envelope_diff_exact : (E_macro - E_micro) == e_coarse
-  claim multiscale_envelope_monotone_sos : (E_macro - E_micro) >= 0
-  claim multiscale_envelope_sq_monotone_sos : (E_macro^2 - E_micro^2) >= 0
-  om := quat(0, qx(q_om), qy(q_om), qz(q_om))
-  claim unitary_boundary_zero_decay_hq : lyapunov_dV(q, (om * q)) == 0
-  c1_free := re(q_c1)
-  delta_c := (re(q_sp)^2 + 1)
-  c2_free := (c1_free + delta_c)
-  k_scale := re(q_sc)
-  claim free_param_separation_exact : ((c2_free - c1_free))^2 == delta_c^2
-  claim free_param_separation_pos_sos : ((c2_free - c1_free))^2 >= 1
-  claim scale_tautology_invariant_exact : (((k_scale * c2_free) * c1_free) - ((k_scale * c1_free) * c2_free)) == 0
-  e_coarse_pos := (re(q_c)^2 + 1)
-  gamma_pos := (re(q_g)^2 + 1)
-  dq_diss := ((-gamma_pos * q) + (om * q))
-  probe_saddle falsified_residual_cannot_fit_envelope : (E_tot^2 - r_out^2) >= 0
-  probe_saddle coarse_stage_cannot_shrink_envelope_without_proof : (E_micro - (E_micro + e_coarse_pos)) >= 0
-  probe_saddle dissipative_flow_breaks_unitary_boundary : lyapunov_dV(q, dq_diss) >= 0
-  probe_saddle free_parameter_cannot_pin_unique_value : -(((c2_free - c1_free))^2) >= 0
-}
-
-theory Nears_Hypothesis_ToE(stage 11) {
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_hq_s4 from FTN_V2_HQ_Spine.ftn2_s4_refolds
-  reflect ref_6prim_irred from FTN_V2_NTheory_Core.𝒩_generators_irreducible
-  reflect ref_4pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_v2_thm from FTN_V2_Synthesis.ftn_v2_theorem
-  reflect ref_cantor from FTN_V2_Four_Pillars.asymmetry_cantor_escape
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_closure from FTN_V2_Four_Pillars.all_universe_closure
-  reflect ref_env_nonneg from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  reflect ref_env_margin_eq from ToE_ErrorEnvelope_HQ.envelope_margin_exact
-  reflect ref_env_margin_sos from ToE_ErrorEnvelope_HQ.envelope_margin_sos
-  reflect ref_res_nonneg from ToE_ErrorEnvelope_HQ.residual_sq_nonneg_sos
-  reflect ref_fals_exact from ToE_ErrorEnvelope_HQ.falsification_margin_exact
-  reflect ref_fals_sym from ToE_ErrorEnvelope_HQ.falsification_sign_symmetric_exact
-  reflect ref_fals_sos from ToE_ErrorEnvelope_HQ.falsification_exceeds_envelope_sos
-  reflect ref_ms_diff_eq from ToE_ErrorEnvelope_HQ.multiscale_envelope_diff_exact
-  reflect ref_ms_mon_sos from ToE_ErrorEnvelope_HQ.multiscale_envelope_monotone_sos
-  reflect ref_ms_sq_mon_sos from ToE_ErrorEnvelope_HQ.multiscale_envelope_sq_monotone_sos
-  reflect ref_unitary_hq from ToE_ErrorEnvelope_HQ.unitary_boundary_zero_decay_hq
-  reflect ref_fp_sep_exact from ToE_ErrorEnvelope_HQ.free_param_separation_exact
-  reflect ref_fp_sep_pos from ToE_ErrorEnvelope_HQ.free_param_separation_pos_sos
-  reflect ref_scale_taut from ToE_ErrorEnvelope_HQ.scale_tautology_invariant_exact
-  def NAlg.{u} : U(max(1, u+1)) = Polar.{u}
-  def NPos.{u} : Pi(_ : NAlg.{u}) => U(u) = 𝒩⁺.{u}
-  def NNeg.{u} : Pi(_ : NAlg.{u}) => U(u) = 𝒩⁻.{u}
-  def NClash.{u} : Pi(X : NAlg.{u}) => Pi(_ : NPos.{u}(X)) => Pi(_ : NNeg.{u}(X)) => Empty = 𝒩⚡.{u}
-  def NHom.{u} : Pi(_ : NAlg.{u}) => Pi(_ : NAlg.{u}) => U(u) = Morphism.{u}
-  def NDual.{u} : Pi(_ : NAlg.{u}) => NAlg.{u} = 𝒩⊥.{u}
-  def NTensor.{u} : Pi(_ : NAlg.{u}) => Pi(_ : NAlg.{u}) => NAlg.{u} = 𝒩⊗.{u}
-  def NLift.{u} : Pi(_ : NAlg.{u}) => NAlg.{max(1, u+1)} = Lift.{u}
-  theorem NComp.{u} : Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(Z : NAlg.{u}) => Pi(_ : NHom.{u}(X, Y)) => Pi(_ : NHom.{u}(Y, Z)) => NHom.{u}(X, Z) = 𝒩∘.{u}
-  theorem NDualHom.{u} : Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(_ : NHom.{u}(X, Y)) => NHom.{u}(NDual.{u}(Y), NDual.{u}(X)) = 𝒩⊥→.{u}
-  theorem NLiftHom.{u} : Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(_ : NHom.{u}(X, Y)) => NHom.{max(1, u+1)}(NLift.{u}(X), NLift.{u}(Y)) = lam(X) => lam(Y) => lam(m) => dpair(lam(up) => dpair(fst(up), (fst(m))(snd(up))), dpair(lam(ur) => dpair(fst(ur), (fst(snd(m)))(snd(ur))), lam(up) => lam(ur) => empty_elim(NClash.{u}(X, snd(up), (fst(snd(m)))(snd(ur))))))
-  theorem NLift_commutes_dual.{u} : Pi(X : NAlg.{u}) => Eq(NAlg.{max(1, u+1)}, NLift.{u}(NDual.{u}(X)), NDual.{max(1, u+1)}(NLift.{u}(X))) = lam(X) => refl
-  theorem NBuild.{u} : Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(_ : NHom.{u}(X, Y)) => Pi(_ : NPos.{u}(X)) => NPos.{u}(Y) = lam(X) => lam(Y) => lam(m) => lam(p) => (fst(m))(p)
-  theorem NKill.{u} : Pi(X : NAlg.{u}) => Pi(Y : NAlg.{u}) => Pi(_ : NHom.{u}(X, Y)) => Pi(_ : NNeg.{u}(Y)) => NNeg.{u}(X) = lam(X) => lam(Y) => lam(m) => lam(r) => (fst(snd(m)))(r)
-  def Surjective : Pi(X : U(0)) => Pi(Y : U(0)) => Pi(_ : Pi(_ : X) => Y) => U(0) = lam(X) => lam(Y) => lam(f) => Pi(y : Y) => Sig(x : X) => Eq(Y, f(x), y)
-  theorem cantor_nat_no_surjection : Pi(f : Pi(_ : Nat) => Pi(_ : Nat) => Bool) =>
-    Not0(Surjective(Nat, Pi(_ : Nat) => Bool, f)) =
-    lam(f) => lam(onto) => asymmetry_cantor_escape.{0}(Nat,f,lam(g) =>
-      (let h = onto(g) in dpair(fst(h), lam(x) => eq_ind(Pi(_ : Nat) => Bool,f(fst(h)),
-        lam(p) => lam(_) => Eq(Bool,f(fst(h),x),p(x)),refl,g,snd(h)))))
-
-  def ToEEqSym : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(A, y, x) = lam(A) => lam(x) => lam(y) => lam(hxy) => eq_ind(A, x, lam(w) => lam(_) => Eq(A, w, x), refl, y, hxy)
-  def ToEEqTrans : Pi(A : U(0)) => Pi(x : A) => Pi(y : A) => Pi(z : A) => Pi(_ : Eq(A, x, y)) => Pi(_ : Eq(A, y, z)) => Eq(A, x, z) = lam(A) => lam(x) => lam(y) => lam(z) => lam(hxy) => lam(hyz) => eq_ind(A, y, lam(w) => lam(_) => Eq(A, x, w), hxy, z, hyz)
-  def ToEEqCong : Pi(A : U(0)) => Pi(B : U(0)) => Pi(f : Pi(_ : A) => B) => Pi(x : A) => Pi(y : A) => Pi(_ : Eq(A, x, y)) => Eq(B, f(x), f(y)) = lam(A) => lam(B) => lam(f) => lam(x) => lam(y) => lam(hxy) => eq_ind(A, x, lam(w) => lam(_) => Eq(B, f(x), f(w)), refl, y, hxy)
-  def eight_nat : Nat = succ(succ(succ(succ(succ(succ(succ(succ(zero))))))))
-  def toe_le_refl : Pi(a : Nat) => LE(a, a) = lam(a) => dpair(zero, refl)
-  def toe_le_add_right : Pi(a : Nat) => Pi(b : Nat) => LE(a, add(a, b)) = lam(a) => lam(b) => dpair(b, add_comm(b, a))
-  def toe_lt_succ_self : Pi(n : Nat) => LT(n, succ(n)) = lam(n) => dpair(zero, refl)
-  def toe_lt_to_le : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LT(a, b)) => LE(a, b) = lam(a) => lam(b) => lam(h) => dpair(succ(fst(h)), snd(h))
-  theorem toe_lt_le_trans : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) => Pi(_ : LT(a, b)) => Pi(_ : LE(b, c)) => LT(a, c) = lam(a) => lam(b) => lam(c) => lam(h_lt) => lam(h_le) => (let g = fst(h_lt) in (let e1 = snd(h_lt) in (let k = fst(h_le) in (let e2 = snd(h_le) in (let p1 = ToEEqCong(Nat, Nat, lam(t) => succ(t), add(add(k, g), a), add(k, add(g, a)), add_assoc(k, g, a)) in (let p2 = ToEEqSym(Nat, add(k, succ(add(g, a))), succ(add(k, add(g, a))), add_succ_r(k, add(g, a))) in (let p3 = ToEEqCong(Nat, Nat, lam(t) => add(k, t), succ(add(g, a)), b, e1) in (let p12 = ToEEqTrans(Nat, succ(add(add(k, g), a)), succ(add(k, add(g, a))), add(k, succ(add(g, a))), p1, p2) in (let p123 = ToEEqTrans(Nat, succ(add(add(k, g), a)), add(k, succ(add(g, a))), add(k, b), p12, p3) in dpair(add(k, g), ToEEqTrans(Nat, succ(add(add(k, g), a)), add(k, b), c, p123, e2)))))))))))
-  theorem toe_lt_trans : Pi(a : Nat) => Pi(b : Nat) => Pi(c : Nat) => Pi(_ : LT(a, b)) => Pi(_ : LT(b, c)) => LT(a, c) = lam(a) => lam(b) => lam(c) => lam(hab) => lam(hbc) => toe_lt_le_trans(a, b, c, hab, toe_lt_to_le(b, c, hbc))
-  theorem toe_le_lt_contradiction : Pi(a : Nat) => Pi(b : Nat) => Pi(_ : LE(b, a)) => Pi(_ : LT(a, b)) => Empty = lam(a) => lam(b) => lam(h_le) => lam(h_lt) => strict_stage_irreflexive(a, toe_lt_le_trans(a, b, a, h_lt, h_le))
-  theorem toe_lt_add_right : Pi(m : Nat) => Pi(s : Nat) => Pi(t : Nat) => Pi(_ : LT(s, t)) => LT(s, add(m, t)) = lam(m) => lam(s) => lam(t) => lam(h_st) => nat_ind(lam(j) => LT(s, add(j, t)), m, h_st, lam(j) => lam(ih) => toe_lt_trans(s, add(j, t), succ(add(j, t)), ih, toe_lt_succ_self(add(j, t))))
-  record ToE_Anchor_Certificates : U(0) {
-    hqCompassRoot : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    hqS4Root : cad_prop("FTN_V2_HQ_Spine.ftn2_s4_refolds"),
-    sixPrimIrred : cad_prop("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
-    fourPillarsRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    v2SynthesisRoot : cad_prop("FTN_V2_Synthesis.ftn_v2_theorem"),
-    cantorEscape : cad_prop("FTN_V2_Four_Pillars.asymmetry_cantor_escape"),
-    stageIrrefRoot : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    chuClosureRoot : cad_prop("FTN_V2_Four_Pillars.all_universe_closure"),
-    envNonneg : cad_prop("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos"),
-    envMarginExact : cad_prop("ToE_ErrorEnvelope_HQ.envelope_margin_exact"),
-    envMarginSos : cad_prop("ToE_ErrorEnvelope_HQ.envelope_margin_sos"),
-    residualNonneg : cad_prop("ToE_ErrorEnvelope_HQ.residual_sq_nonneg_sos"),
-    falsMarginExact : cad_prop("ToE_ErrorEnvelope_HQ.falsification_margin_exact"),
-    falsSignSym : cad_prop("ToE_ErrorEnvelope_HQ.falsification_sign_symmetric_exact"),
-    falsExceedsSos : cad_prop("ToE_ErrorEnvelope_HQ.falsification_exceeds_envelope_sos"),
-    msDiffExact : cad_prop("ToE_ErrorEnvelope_HQ.multiscale_envelope_diff_exact"),
-    msMonotoneSos : cad_prop("ToE_ErrorEnvelope_HQ.multiscale_envelope_monotone_sos"),
-    msSqMonotoneSos : cad_prop("ToE_ErrorEnvelope_HQ.multiscale_envelope_sq_monotone_sos"),
-    unitaryZeroHq : cad_prop("ToE_ErrorEnvelope_HQ.unitary_boundary_zero_decay_hq"),
-    fpSepExact : cad_prop("ToE_ErrorEnvelope_HQ.free_param_separation_exact"),
-    fpSepPosSos : cad_prop("ToE_ErrorEnvelope_HQ.free_param_separation_pos_sos"),
-    scaleTautExact : cad_prop("ToE_ErrorEnvelope_HQ.scale_tautology_invariant_exact")
-  }
-  record ErrorEnvelope : U(0) {
-    err_model : Nat,
-    err_lab : Nat,
-    hq_env_cert : cad_prop("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos")
-  }
-  def env_total : Pi(_ : ErrorEnvelope) => Nat = lam(E) => add(E.err_model, E.err_lab)
-  def LabEnvelopeChu : Pi(_ : ErrorEnvelope) => Pi(_ : Nat) => Polar.{0} = lam(E) => lam(r) => dpair(LE(r, env_total(E)), dpair(LT(env_total(E), r), lam(h_in) => lam(h_out) => toe_le_lt_contradiction(env_total(E), r, h_in, h_out)))
-  record PhysicalClaim : U(1) {
-    DynPos : U(0),
-    DynNeg : U(0),
-    dyn_clash : Pi(_ : DynPos) => Pi(_ : DynNeg) => Empty,
-    TransferPos : U(0),
-    TransferNeg : U(0),
-    transfer_clash : Pi(_ : TransferPos) => Pi(_ : TransferNeg) => Empty,
-    observable : Pi(_ : DynPos) => Nat,
-    envelope : ErrorEnvelope,
-    dynamics_chu : Pi(residual : Nat) => Morphism.{0}(dpair(DynPos, dpair(DynNeg, dyn_clash)), LabEnvelopeChu(envelope, residual)),
-    transfer_chu : Pi(residual : Nat) => Morphism.{0}(LabEnvelopeChu(envelope, residual), dpair(TransferPos, dpair(TransferNeg, transfer_clash))),
-    RequiredFTN : U(0),
-    StrippedProperty : U(0),
-    falsification_guard : Not.{0}(StrippedProperty)
-  }
-  def ClaimDynamics : Pi(_ : PhysicalClaim) => Polar.{0} = lam(C) => dpair(C.DynPos, dpair(C.DynNeg, C.dyn_clash))
-  def ClaimTransfer : Pi(_ : PhysicalClaim) => Polar.{0} = lam(C) => dpair(C.TransferPos, dpair(C.TransferNeg, C.transfer_clash))
-  record SealedSector : U(2) {
-    stage_id : Nat,
-    Domain : U(0),
-    claim : PhysicalClaim,
-    valid_in_dom : Pi(_ : Domain) => claim.DynPos
-  }
-  def OpenFrontier_Photon : U(2) = Sig(sec : SealedSector) => Sig(_ : LT(eight_nat, sec.stage_id)) => Eq(U(0), (sec.claim).RequiredFTN, cad_prop("ToE_ErrorEnvelope_HQ.unitary_boundary_zero_decay_hq"))
-  def OpenFrontier_Electroweak_Leptons : U(2) = Sig(sec : SealedSector) => Sig(_ : LT(eight_nat, sec.stage_id)) => Eq(U(0), (sec.claim).RequiredFTN, cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"))
-  def OpenFrontier_YangMills_MassGap : U(2) = Sig(sec : SealedSector) => Sig(_ : LT(eight_nat, sec.stage_id)) => Pi(d : (sec.claim).DynPos) => LT(zero, (sec.claim).observable(d))
-  def OpenFrontier_GaugeCouplings_Masses : U(2) = Sig(sec : SealedSector) => Sig(_ : LT(eight_nat, sec.stage_id)) => Sig(_ : Eq(U(0), (sec.claim).RequiredFTN, cad_prop("FTN_V2_NTheory_Core.𝒩_generators_irreducible"))) => Pi(d : (sec.claim).DynPos) => LT(zero, (sec.claim).observable(d))
-  def OpenFrontier_Chemistry_Molecules : U(2) = Sig(micro : SealedSector) => Sig(macro : SealedSector) => Sig(_ : LT(micro.stage_id, macro.stage_id)) => LE(env_total((micro.claim).envelope), env_total((macro.claim).envelope))
-  def OpenFrontier_Continuum_Fluids_Aero : U(2) = Sig(micro : SealedSector) => Sig(macro : SealedSector) => Sig(_ : LT(micro.stage_id, macro.stage_id)) => LE(env_total((micro.claim).envelope), env_total((macro.claim).envelope))
-  def OpenFrontier_Gravity_Cosmology : U(2) = Sig(sec : SealedSector) => Sig(_ : LT(eight_nat, sec.stage_id)) => Eq(U(0), (sec.claim).RequiredFTN, cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"))
-  record NearsHypothesis_OpenFrontiers : U(2) {
-    photon : OpenFrontier_Photon,
-    electroweak_leptons : OpenFrontier_Electroweak_Leptons,
-    yang_mills_mass_gap : OpenFrontier_YangMills_MassGap,
-    gauge_couplings_mass : OpenFrontier_GaugeCouplings_Masses,
-    chemistry_molecules : OpenFrontier_Chemistry_Molecules,
-    continuum_fluids : OpenFrontier_Continuum_Fluids_Aero,
-    gravity_cosmology : OpenFrontier_Gravity_Cosmology
-  }
-  theorem certified_transfer_sound : Pi(C : PhysicalClaim) => Pi(residual : Nat) => Pi(_ : LE(residual, env_total(C.envelope))) => Sig(_ : C.TransferPos) => Sig(_ : Not.{0}(C.TransferNeg)) => Not.{0}(LT(env_total(C.envelope), residual)) = lam(C) => lam(residual) => lam(h_in) => (let w_pos = (fst(C.transfer_chu(residual)))(h_in) in dpair(w_pos, dpair(lam(r_neg) => C.transfer_clash(w_pos, r_neg), lam(h_out) => toe_le_lt_contradiction(env_total(C.envelope), residual, h_in, h_out))))
-  theorem experimental_falsification_pullback : Pi(C : PhysicalClaim) => Pi(residual : Nat) => Pi(_ : LT(env_total(C.envelope), residual)) => Sig(_ : NHom.{0}(NDual.{0}(LabEnvelopeChu(C.envelope, residual)), NDual.{0}(ClaimDynamics(C)))) => Sig(_ : C.DynNeg) => Sig(_ : Not.{0}(C.DynPos)) => Not.{0}(LE(residual, env_total(C.envelope))) = lam(C) => lam(residual) => lam(h_out) => (let dual_m = NDualHom.{0}(ClaimDynamics(C), LabEnvelopeChu(C.envelope, residual), C.dynamics_chu(residual)) in (let dyn_ref = (fst(dual_m))(h_out) in dpair(dual_m, dpair(dyn_ref, dpair(lam(d_pos) => C.dyn_clash(d_pos, dyn_ref), lam(h_in) => toe_le_lt_contradiction(env_total(C.envelope), residual, h_in, h_out))))))
-  theorem mandatory_guard_rejects_vacuous_claim : Pi(C : PhysicalClaim) => Sig(_ : Not.{0}(C.StrippedProperty)) => Not.{0}(Pi(_ : Unit) => C.StrippedProperty) = lam(C) => dpair(C.falsification_guard, lam(vacuous_fit) => C.falsification_guard(vacuous_fit(tt)))
-  theorem multiscale_coarse_graining_monotone : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t : Nat) => Pi(h_st : LT(s, t)) => Pi(ledger : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(coarse_step : Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal : Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, coarse_step(ledger, u_st, k), ledger(u_st, k))) => Pi(E_micro : Nat) => Pi(E_coarse : Nat) => Pi(k : K) => Sig(_ : Not.{0}(LT(s, s))) => Sig(_ : Not.{0}(LT(t, t))) => Sig(_ : Eq(V, coarse_step(ledger, s, k), ledger(s, k))) => LE(E_micro, add(E_micro, E_coarse)) = lam(K) => lam(V) => lam(s) => lam(t) => lam(h_st) => lam(ledger) => lam(coarse_step) => lam(h_seal) => lam(E_micro) => lam(E_coarse) => lam(k) => dpair(strict_stage_irreflexive(s), dpair(strict_stage_irreflexive(t), dpair(h_seal(s, k, h_st), toe_le_add_right(E_micro, E_coarse))))
-  def iter_coarse : Pi(K : U(0)) => Pi(V : U(0)) => Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V = lam(K) => lam(V) => lam(n) => lam(step_stage) => lam(t0) => lam(ledger0) => nat_ind(lam(_) => Pi(_ : Nat) => Pi(_ : K) => V, n, ledger0, lam(m) => lam(acc) => step_stage(add(m, t0), acc))
-  theorem multiscale_iterated_sealing_immutable : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_st : LT(s, t0)) => Pi(step_stage : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal : Pi(t : Nat) => Pi(L : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, step_stage(t, L, u_st, k), L(u_st, k))) => Pi(n : Nat) => Pi(ledger0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_coarse(K, V, n, step_stage, t0, ledger0, s, k), ledger0(s, k)) = lam(K) => lam(V) => lam(s) => lam(t0) => lam(h_st) => lam(step_stage) => lam(h_seal) => lam(n) => lam(ledger0) => lam(k) => nat_ind(lam(m) => Eq(V, iter_coarse(K, V, m, step_stage, t0, ledger0, s, k), ledger0(s, k)), n, refl, lam(m) => lam(ih) => ToEEqTrans(V, step_stage(add(m, t0), iter_coarse(K, V, m, step_stage, t0, ledger0), s, k), iter_coarse(K, V, m, step_stage, t0, ledger0, s, k), ledger0(s, k), h_seal(add(m, t0), iter_coarse(K, V, m, step_stage, t0, ledger0), s, k, toe_lt_add_right(m, s, t0, h_st)), ih))
-  theorem open_frontier_photon_falsifiable : Pi(cand : OpenFrontier_Photon) => Pi(residual : Nat) => Pi(_ : LT(env_total(((fst(cand)).claim).envelope), residual)) => Sig(_ : ((fst(cand)).claim).DynNeg) => Not.{0}(((fst(cand)).claim).DynPos) = lam(cand) => lam(residual) => lam(h_out) => (let res = experimental_falsification_pullback((fst(cand)).claim, residual, h_out) in dpair(fst(snd(res)), fst(snd(snd(res)))))
-  def DerivedConstant : Pi(A : U(0)) => Pi(_ : Pi(_ : A) => U(0)) => U(1) = lam(A) => lam(Spec) => Sig(val : A) => Sig(_ : Spec(val)) => Sig(_ : Pi(x : A) => Pi(_ : Spec(x)) => Eq(A, x, val)) => Sig(x_bad : A) => Not.{0}(Spec(x_bad))
-  def FreeParameterEscape : Pi(A : U(0)) => Pi(_ : Pi(_ : A) => U(0)) => U(1) = lam(A) => lam(Spec) => Sig(c1 : A) => Sig(c2 : A) => Sig(_ : Spec(c1)) => Sig(_ : Spec(c2)) => Not.{0}(Eq(A, c1, c2))
-  theorem free_parameter_smuggling_refuted : Pi(A : U(0)) => Pi(Spec : Pi(_ : A) => U(0)) => Pi(_ : FreeParameterEscape(A, Spec)) => Not.{1}(DerivedConstant(A, Spec)) = lam(A) => lam(Spec) => lam(esc) => lam(dc) => (let c1 = fst(esc) in (let c2 = fst(snd(esc)) in (let h1 = fst(snd(snd(esc))) in (let h2 = fst(snd(snd(snd(esc)))) in (let hne = snd(snd(snd(snd(esc)))) in (let val = fst(dc) in (let uniq = fst(snd(snd(dc))) in (let e1 = uniq(c1, h1) in (let e2 = uniq(c2, h2) in hne(ToEEqTrans(A, c1, val, c2, e1, ToEEqSym(A, c2, val, e2))))))))))))
-  def ConstantRigidityChu : Pi(A : U(0)) => Pi(_ : Pi(_ : A) => U(0)) => Polar.{1} = lam(A) => lam(Spec) => dpair(DerivedConstant(A, Spec), dpair(FreeParameterEscape(A, Spec), lam(dc) => lam(esc) => free_parameter_smuggling_refuted(A, Spec, esc, dc)))
-  def UnitScaleSpec : Pi(_ : Nat) => U(0) = lam(n) => Pi(k : Nat) => Eq(Nat, mul(n, k), k)
-  theorem unit_scale_derived_constant : DerivedConstant(Nat, UnitScaleSpec) = dpair(one_nat, dpair(mul_one_l, dpair(lam(x) => lam(hx) => ToEEqTrans(Nat, x, mul(x, one_nat), one_nat, ToEEqSym(Nat, mul(x, one_nat), x, mul_one_r(x)), hx(one_nat)), dpair(zero, lam(h0) => zero_ne_succ(zero, h0(one_nat))))))
-  def two_nat_toe : Nat = succ(one_nat)
-  def four_nat_toe : Nat = succ(succ(two_nat_toe))
-  def ScaleTautologySpec : Pi(_ : Nat) => U(0) = lam(x) => Eq(Nat, mul(four_nat_toe, x), mul(two_nat_toe, mul(two_nat_toe, x)))
-  theorem scale_tautology_escapes : FreeParameterEscape(Nat, ScaleTautologySpec) = dpair(zero, dpair(one_nat, dpair(refl, dpair(refl, zero_ne_succ(zero)))))
-  theorem scale_tautology_refuted_as_constant : Not.{1}(DerivedConstant(Nat, ScaleTautologySpec)) = free_parameter_smuggling_refuted(Nat, ScaleTautologySpec, scale_tautology_escapes)
-  record ObservationBand : U(0) {
-    lo_num : Nat,
-    hi_num : Nat,
-    den_pos : Nat,
-    lo_le_hi : LE(lo_num, hi_num),
-    den_gt_zero : LT(zero, den_pos),
-    hq_obs_cert : cad_prop("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos")
-  }
-  def InObsBand : Pi(_ : ObservationBand) => Pi(_ : Nat) => U(0) = lam(B) => lam(x_num) => Sig(_ : LE(B.lo_num, x_num)) => LE(x_num, B.hi_num)
-  def OutObsBand : Pi(_ : ObservationBand) => Pi(_ : Nat) => U(0) = lam(B) => lam(x_num) => Sum(LT(x_num, B.lo_num), LT(B.hi_num, x_num))
-  def CertifiedPass : Pi(_ : ObservationBand) => Pi(_ : Nat) => U(0) = InObsBand
-  def ChuFalsified : Pi(_ : ObservationBand) => Pi(_ : Nat) => U(0) = OutObsBand
-  def AuditVerdict : Pi(_ : ObservationBand) => Pi(_ : Nat) => U(0) = lam(B) => lam(x_num) => Sum(CertifiedPass(B, x_num), ChuFalsified(B, x_num))
-  theorem obs_band_clash : Pi(B : ObservationBand) => Pi(x_num : Nat) => Pi(_ : CertifiedPass(B, x_num)) => Pi(_ : ChuFalsified(B, x_num)) => Empty = lam(B) => lam(x_num) => lam(h_pass) => lam(h_fail) => sum_ind(lam(_) => Empty, h_fail, lam(h_lt_lo) => toe_le_lt_contradiction(x_num, B.lo_num, fst(h_pass), h_lt_lo), lam(h_gt_hi) => toe_le_lt_contradiction(B.hi_num, x_num, snd(h_pass), h_gt_hi))
-  def ObsAuditChu : Pi(_ : ObservationBand) => Pi(_ : Nat) => Polar.{0} = lam(B) => lam(x_num) => dpair(CertifiedPass(B, x_num), dpair(ChuFalsified(B, x_num), obs_band_clash(B, x_num)))
-  theorem observation_band_escapes : Pi(B : ObservationBand) => Pi(_ : LT(B.lo_num, B.hi_num)) => FreeParameterEscape(Nat, InObsBand(B)) = lam(B) => lam(h_lt) => dpair(B.lo_num, dpair(B.hi_num, dpair(dpair(toe_le_refl(B.lo_num), B.lo_le_hi), dpair(dpair(B.lo_le_hi, toe_le_refl(B.hi_num)), lam(h_eq) => strict_stage_irreflexive(B.lo_num, eq_ind(Nat, B.hi_num, lam(w) => lam(_) => LT(B.lo_num, w), h_lt, B.lo_num, ToEEqSym(Nat, B.lo_num, B.hi_num, h_eq)))))))
-  theorem observation_band_not_derived_constant : Pi(B : ObservationBand) => Pi(_ : LT(B.lo_num, B.hi_num)) => Not.{1}(DerivedConstant(Nat, InObsBand(B))) = lam(B) => lam(h_lt) => free_parameter_smuggling_refuted(Nat, InObsBand(B), observation_band_escapes(B, h_lt))
-  unconditional theorem nears_hypothesis_contract_theorem : Sig(_ : ToE_Anchor_Certificates) => Sig(_ : Pi(C : PhysicalClaim) => Pi(residual : Nat) => Pi(_ : LE(residual, env_total(C.envelope))) => Sig(_ : C.TransferPos) => Sig(_ : Not.{0}(C.TransferNeg)) => Not.{0}(LT(env_total(C.envelope), residual))) => Sig(_ : Pi(C : PhysicalClaim) => Pi(residual : Nat) => Pi(_ : LT(env_total(C.envelope), residual)) => Sig(_ : NHom.{0}(NDual.{0}(LabEnvelopeChu(C.envelope, residual)), NDual.{0}(ClaimDynamics(C)))) => Sig(_ : C.DynNeg) => Sig(_ : Not.{0}(C.DynPos)) => Not.{0}(LE(residual, env_total(C.envelope)))) => Sig(_ : Pi(C : PhysicalClaim) => Sig(_ : Not.{0}(C.StrippedProperty)) => Not.{0}(Pi(_ : Unit) => C.StrippedProperty)) => Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t : Nat) => Pi(h_st : LT(s, t)) => Pi(ledger : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(coarse_step : Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal : Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, coarse_step(ledger, u_st, k), ledger(u_st, k))) => Pi(E_micro : Nat) => Pi(E_coarse : Nat) => Pi(k : K) => Sig(_ : Not.{0}(LT(s, s))) => Sig(_ : Not.{0}(LT(t, t))) => Sig(_ : Eq(V, coarse_step(ledger, s, k), ledger(s, k))) => LE(E_micro, add(E_micro, E_coarse))) => Sig(_ : Pi(cand : OpenFrontier_Photon) => Pi(residual : Nat) => Pi(_ : LT(env_total(((fst(cand)).claim).envelope), residual)) => Sig(_ : ((fst(cand)).claim).DynNeg) => Not.{0}(((fst(cand)).claim).DynPos)) => Sig(_ : Pi(A : U(0)) => Pi(Spec : Pi(_ : A) => U(0)) => Pi(_ : FreeParameterEscape(A, Spec)) => Not.{1}(DerivedConstant(A, Spec))) => Sig(_ : DerivedConstant(Nat, UnitScaleSpec)) => Not.{1}(DerivedConstant(Nat, ScaleTautologySpec)) = dpair(ToE_Anchor_Certificates { hqCompassRoot = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), hqS4Root = cad_wit("FTN_V2_HQ_Spine.ftn2_s4_refolds"), sixPrimIrred = cad_wit("FTN_V2_NTheory_Core.𝒩_generators_irreducible"), fourPillarsRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), v2SynthesisRoot = cad_wit("FTN_V2_Synthesis.ftn_v2_theorem"), cantorEscape = cad_wit("FTN_V2_Four_Pillars.asymmetry_cantor_escape"), stageIrrefRoot = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), chuClosureRoot = cad_wit("FTN_V2_Four_Pillars.all_universe_closure"), envNonneg = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos"), envMarginExact = cad_wit("ToE_ErrorEnvelope_HQ.envelope_margin_exact"), envMarginSos = cad_wit("ToE_ErrorEnvelope_HQ.envelope_margin_sos"), residualNonneg = cad_wit("ToE_ErrorEnvelope_HQ.residual_sq_nonneg_sos"), falsMarginExact = cad_wit("ToE_ErrorEnvelope_HQ.falsification_margin_exact"), falsSignSym = cad_wit("ToE_ErrorEnvelope_HQ.falsification_sign_symmetric_exact"), falsExceedsSos = cad_wit("ToE_ErrorEnvelope_HQ.falsification_exceeds_envelope_sos"), msDiffExact = cad_wit("ToE_ErrorEnvelope_HQ.multiscale_envelope_diff_exact"), msMonotoneSos = cad_wit("ToE_ErrorEnvelope_HQ.multiscale_envelope_monotone_sos"), msSqMonotoneSos = cad_wit("ToE_ErrorEnvelope_HQ.multiscale_envelope_sq_monotone_sos"), unitaryZeroHq = cad_wit("ToE_ErrorEnvelope_HQ.unitary_boundary_zero_decay_hq"), fpSepExact = cad_wit("ToE_ErrorEnvelope_HQ.free_param_separation_exact"), fpSepPosSos = cad_wit("ToE_ErrorEnvelope_HQ.free_param_separation_pos_sos"), scaleTautExact = cad_wit("ToE_ErrorEnvelope_HQ.scale_tautology_invariant_exact") }, dpair(certified_transfer_sound, dpair(experimental_falsification_pullback, dpair(mandatory_guard_rejects_vacuous_claim, dpair(multiscale_coarse_graining_monotone, dpair(open_frontier_photon_falsifiable, dpair(free_parameter_smuggling_refuted, dpair(unit_scale_derived_constant, scale_tautology_refuted_as_constant))))))))
-  probe_paradox toe_forged_transfer_from_refutation_blocked : Pi(X : Polar.{0}) => Pi(_ : NNeg.{0}(X)) => NPos.{0}(X) = lam(X) => lam(r) => r
-  probe_paradox toe_zero_error_on_positive_residual_blocked : Pi(k : Nat) => Eq(Nat, succ(k), zero) = lam(k) => refl
-  probe_paradox forged_constant_from_scale_tautology_blocked : DerivedConstant(Nat, ScaleTautologySpec) = tt
-  probe_paradox forged_derived_constant_from_obs_band_blocked : Pi(B : ObservationBand) => Pi(_ : LT(B.lo_num, B.hi_num)) => DerivedConstant(Nat, InObsBand(B)) = lam(B) => lam(h_lt) => tt
-  probe_paradox toe_girard_blocked.{u} : U(u) = U(u)
-  probe_lob toe_lob_stage11_blocked from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-}
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ hq_laver ∘ ftn2_laver_self_dist FTN_V2_HQ_Spine
+↑ hq_hopf ∘ ftn2_hopf_s1_fiber FTN_V2_HQ_Spine
+↑ hq_sink ∘ ftn2_lyap_sink_sos FTN_V2_HQ_Spine
+↑ hq_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ q_m ℋ
+↑ q_l ℋ
+↑ q_pred ℋ
+↑ q_obs ℋ
+↑ q_d ℋ
+↑ q_c ℋ
+↑ q ℋ
+↑ q_om ℋ
+↑ q_g ℋ
+↑ q_c1 ℋ
+↑ q_sp ℋ
+↑ q_sc ℋ
+↑ e_m ∘ pow ⊗ ∘ re q_m 2
+↑ e_l ∘ pow ⊗ ∘ re q_l 2
+↑ E_tot ∘ add ⊗ e_m e_l
+↑ r ∘ sub ⊗ ∘ re q_pred ∘ re q_obs
+↑ envelope_nonneg_sos ∘ ge ⊗ E_tot 0
+↑ envelope_margin_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ add ⊗ e_m e_l 2 ∘ add ⊗ ∘ pow ⊗ e_m 2 ∘ pow ⊗ e_l 2 ∘ mul ⊗ ∘ mul ⊗ 2 e_m e_l
+↑ envelope_margin_sos ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ add ⊗ e_m e_l 2 ∘ add ⊗ ∘ pow ⊗ e_m 2 ∘ pow ⊗ e_l 2 0
+↑ residual_sq_nonneg_sos ∘ ge ⊗ ∘ pow ⊗ r 2 0
+↑ d ∘ add ⊗ ∘ pow ⊗ ∘ re q_d 2 1
+↑ r_out ∘ add ⊗ E_tot d
+↑ falsification_margin_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ r_out 2 ∘ pow ⊗ E_tot 2 ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 E_tot d ∘ pow ⊗ d 2
+↑ falsification_sign_symmetric_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ neg r_out 2 ∘ pow ⊗ E_tot 2 ∘ add ⊗ ∘ mul ⊗ ∘ mul ⊗ 2 E_tot d ∘ pow ⊗ d 2
+↑ falsification_exceeds_envelope_sos ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ r_out 2 ∘ pow ⊗ E_tot 2 1
+↑ E_micro E_tot
+↑ e_coarse ∘ pow ⊗ ∘ re q_c 2
+↑ E_macro ∘ add ⊗ E_micro e_coarse
+↑ multiscale_envelope_diff_exact ∘ eq ⊗ ∘ sub ⊗ E_macro E_micro e_coarse
+↑ multiscale_envelope_monotone_sos ∘ ge ⊗ ∘ sub ⊗ E_macro E_micro 0
+↑ multiscale_envelope_sq_monotone_sos ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ E_macro 2 ∘ pow ⊗ E_micro 2 0
+↑ om ∘ quat ⊗ 0 ⊗ ∘ qx q_om ⊗ ∘ qy q_om ∘ qz q_om
+↑ unitary_boundary_zero_decay_hq ∘ eq ⊗ ∘ lyapunov_dV ⊗ q ∘ mul ⊗ om q 0
+↑ c1_free ∘ re q_c1
+↑ delta_c ∘ add ⊗ ∘ pow ⊗ ∘ re q_sp 2 1
+↑ c2_free ∘ add ⊗ c1_free delta_c
+↑ k_scale ∘ re q_sc
+↑ free_param_separation_exact ∘ eq ⊗ ∘ pow ⊗ ∘ sub ⊗ c2_free c1_free 2 ∘ pow ⊗ delta_c 2
+↑ free_param_separation_pos_sos ∘ ge ⊗ ∘ pow ⊗ ∘ sub ⊗ c2_free c1_free 2 1
+↑ scale_tautology_invariant_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ k_scale c2_free c1_free ∘ mul ⊗ ∘ mul ⊗ k_scale c1_free c2_free 0
+↑ e_coarse_pos ∘ add ⊗ ∘ pow ⊗ ∘ re q_c 2 1
+↑ gamma_pos ∘ add ⊗ ∘ pow ⊗ ∘ re q_g 2 1
+↑ dq_diss ∘ add ⊗ ∘ mul ⊗ ∘ neg gamma_pos q ∘ mul ⊗ om q
+↑ falsified_residual_cannot_fit_envelope ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ E_tot 2 ∘ pow ⊗ r_out 2 0
+↑ coarse_stage_cannot_shrink_envelope_without_proof ⊥ ∘ ge ⊗ ∘ sub ⊗ E_micro ∘ add ⊗ E_micro e_coarse_pos 0
+↑ dissipative_flow_breaks_unitary_boundary ⊥ ∘ ge ⊗ ∘ lyapunov_dV ⊗ q dq_diss 0
+↑ free_parameter_cannot_pin_unique_value ⊥ ∘ ge ⊗ ∘ neg ∘ pow ⊗ ∘ sub ⊗ c2_free c1_free 2 0
+↑ ToE_ErrorEnvelope_HQ ▸ ⊗ hq_spine ⊗ hq_s4 ⊗ hq_laver ⊗ hq_hopf ⊗ hq_sink ⊗ hq_24cell ⊗ q_m ⊗ q_l ⊗ q_pred ⊗ q_obs ⊗ q_d ⊗ q_c ⊗ q ⊗ q_om ⊗ q_g ⊗ q_c1 ⊗ q_sp ⊗ q_sc ⊗ e_m ⊗ e_l ⊗ E_tot ⊗ r ⊗ envelope_nonneg_sos ⊗ envelope_margin_exact ⊗ envelope_margin_sos ⊗ residual_sq_nonneg_sos ⊗ d ⊗ r_out ⊗ falsification_margin_exact ⊗ falsification_sign_symmetric_exact ⊗ falsification_exceeds_envelope_sos ⊗ E_micro ⊗ e_coarse ⊗ E_macro ⊗ multiscale_envelope_diff_exact ⊗ multiscale_envelope_monotone_sos ⊗ multiscale_envelope_sq_monotone_sos ⊗ om ⊗ unitary_boundary_zero_decay_hq ⊗ c1_free ⊗ delta_c ⊗ c2_free ⊗ k_scale ⊗ free_param_separation_exact ⊗ free_param_separation_pos_sos ⊗ scale_tautology_invariant_exact ⊗ e_coarse_pos ⊗ gamma_pos ⊗ dq_diss ⊗ falsified_residual_cannot_fit_envelope ⊗ coarse_stage_cannot_shrink_envelope_without_proof ⊗ dissipative_flow_breaks_unitary_boundary free_parameter_cannot_pin_unique_value
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ ref_6prim_irred ∘ 𝒩_generators_irreducible FTN_V2_NTheory_Core
+↑ ref_4pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_v2_thm ∘ ftn_v2_theorem FTN_V2_Synthesis
+↑ ref_cantor ∘ asymmetry_cantor_escape FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_closure ∘ all_universe_closure FTN_V2_Four_Pillars
+↑ ref_env_nonneg ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ ref_env_margin_eq ∘ envelope_margin_exact ToE_ErrorEnvelope_HQ
+↑ ref_env_margin_sos ∘ envelope_margin_sos ToE_ErrorEnvelope_HQ
+↑ ref_res_nonneg ∘ residual_sq_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ ref_fals_exact ∘ falsification_margin_exact ToE_ErrorEnvelope_HQ
+↑ ref_fals_sym ∘ falsification_sign_symmetric_exact ToE_ErrorEnvelope_HQ
+↑ ref_fals_sos ∘ falsification_exceeds_envelope_sos ToE_ErrorEnvelope_HQ
+↑ ref_ms_diff_eq ∘ multiscale_envelope_diff_exact ToE_ErrorEnvelope_HQ
+↑ ref_ms_mon_sos ∘ multiscale_envelope_monotone_sos ToE_ErrorEnvelope_HQ
+↑ ref_ms_sq_mon_sos ∘ multiscale_envelope_sq_monotone_sos ToE_ErrorEnvelope_HQ
+↑ ref_unitary_hq ∘ unitary_boundary_zero_decay_hq ToE_ErrorEnvelope_HQ
+↑ ref_fp_sep_exact ∘ free_param_separation_exact ToE_ErrorEnvelope_HQ
+↑ ref_fp_sep_pos ∘ free_param_separation_pos_sos ToE_ErrorEnvelope_HQ
+↑ ref_scale_taut ∘ scale_tautology_invariant_exact ToE_ErrorEnvelope_HQ
+↑ NAlg ⊗ ∘ U ∘ max ⊗ 1 ∘ add ⊗ u 1 ∘ Polar u_u
+↑ NPos ⊗ ∘ ∘ NAlg u_u ∘ U u ∘ 𝒩⁺ u_u
+↑ NNeg ⊗ ∘ ∘ NAlg u_u ∘ U u ∘ 𝒩⁻ u_u
+↑ NClash ⊗ ∘ ⊗ X ∘ NAlg u_u ∘ ∘ ∘ NPos u_u X ∘ ∘ ∘ NNeg u_u X ⊥ ⊤ ∘ 𝒩⚡ u_u
+↑ NHom ⊗ ∘ ∘ NAlg u_u ∘ ∘ NAlg u_u ∘ U u ∘ Morphism u_u
+↑ NDual ⊗ ∘ ∘ NAlg u_u ∘ NAlg u_u ∘ 𝒩 u_u
+↑ NTensor ⊗ ∘ ∘ NAlg u_u ∘ ∘ NAlg u_u ∘ NAlg u_u ∘ 𝒩 u_u
+↑ NLift ⊗ ∘ ∘ NAlg u_u ∘ NAlg ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ∘ Lift u_u
+↑ NComp ⊗ ∘ ⊗ X ∘ NAlg u_u ∘ ⊗ Y ∘ NAlg u_u ∘ ⊗ Z ∘ NAlg u_u ∘ ∘ ∘ NHom u_u ⊗ X Y ∘ ∘ ∘ NHom u_u ⊗ Y Z ∘ ∘ NHom u_u ⊗ X Z ∘ 𝒩 u_u
+↑ NDualHom ⊗ ∘ ⊗ X ∘ NAlg u_u ∘ ⊗ Y ∘ NAlg u_u ∘ ∘ ∘ NHom u_u ⊗ X Y ∘ ∘ NHom u_u ⊗ ∘ ∘ NDual u_u Y ∘ ∘ NDual u_u X ∘ 𝒩_→ u_u
+↑ NLiftHom ⊗ ∘ ⊗ X ∘ NAlg u_u ∘ ⊗ Y ∘ NAlg u_u ∘ ∘ ∘ NHom u_u ⊗ X Y ∘ ∘ NHom ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ⊗ ∘ ∘ NLift u_u X ∘ ∘ NLift u_u Y ∘ X ∘ Y ∘ m ⊗ ∘ up ⊗ ∘ fst up ∘ ∘ fst m ∘ snd up ⊗ ∘ ur ⊗ ∘ fst ur ∘ ∘ fst ∘ snd m ∘ snd ur ∘ up ∘ ur ∘ empty_elim ∘ ∘ NClash u_u ⊗ X ⊗ ∘ snd up ∘ ∘ fst ∘ snd m ∘ snd ur
+↑ NLift_commutes_dual ⊗ ∘ ⊗ X ∘ NAlg u_u ∘ Eq ⊗ ∘ NAlg ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ⊗ ∘ ∘ NLift u_u ∘ ∘ NDual u_u X ∘ ∘ NDual ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ∘ ∘ NLift u_u X ∘ X refl
+↑ NBuild ⊗ ∘ ⊗ X ∘ NAlg u_u ∘ ⊗ Y ∘ NAlg u_u ∘ ∘ ∘ NHom u_u ⊗ X Y ∘ ∘ ∘ NPos u_u X ∘ ∘ NPos u_u Y ∘ X ∘ Y ∘ m ∘ p ∘ ∘ fst m p
+↑ NKill ⊗ ∘ ⊗ X ∘ NAlg u_u ∘ ⊗ Y ∘ NAlg u_u ∘ ∘ ∘ NHom u_u ⊗ X Y ∘ ∘ ∘ NNeg u_u Y ∘ ∘ NNeg u_u X ∘ X ∘ Y ∘ m ∘ r ∘ ∘ fst ∘ snd m r
+↑ Surjective ⊗ ∘ ⊗ X ⊤ ∘ ⊗ Y ⊤ ∘ ∘ X Y ⊤ ∘ X ∘ Y ∘ f ∘ ⊗ y Y ⊗ ⊗ x X ∘ Eq ⊗ Y ⊗ ∘ f x y
+↑ cantor_nat_no_surjection ⊗ ∘ ⊗ f ∘ Nat ∘ Nat Bool ⊥ ∘ Surjective ⊗ Nat ⊗ ∘ Nat Bool f ∘ f ∘ onto ∘ ∘ asymmetry_cantor_escape u_0 ⊗ Nat ⊗ f ∘ g ∘ ⊗ h ∘ onto g ⊗ ∘ fst h ∘ x ∘ eq_ind ⊗ ∘ Nat Bool ⊗ ∘ f ∘ fst h ⊗ ∘ p ∘ _ ∘ Eq ⊗ Bool ⊗ ∘ f ⊗ ∘ fst h x ∘ p x ⊗ refl ⊗ g ∘ snd h
+↑ ToEEqSym ⊗ ∘ ⊗ A ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ∘ Eq ⊗ A ⊗ x y ∘ Eq ⊗ A ⊗ y x ∘ A ∘ x ∘ y ∘ hxy ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ w ∘ _ ∘ Eq ⊗ A ⊗ w x ⊗ refl ⊗ y hxy
+↑ ToEEqTrans ⊗ ∘ ⊗ A ⊤ ∘ ⊗ x A ∘ ⊗ y A ∘ ⊗ z A ∘ ∘ Eq ⊗ A ⊗ x y ∘ ∘ Eq ⊗ A ⊗ y z ∘ Eq ⊗ A ⊗ x z ∘ A ∘ x ∘ y ∘ z ∘ hxy ∘ hyz ∘ eq_ind ⊗ A ⊗ y ⊗ ∘ w ∘ _ ∘ Eq ⊗ A ⊗ x w ⊗ hxy ⊗ z hyz
+↑ ToEEqCong ⊗ ∘ ⊗ A ⊤ ∘ ⊗ B ⊤ ∘ ⊗ f ∘ A B ∘ ⊗ x A ∘ ⊗ y A ∘ ∘ Eq ⊗ A ⊗ x y ∘ Eq ⊗ B ⊗ ∘ f x ∘ f y ∘ A ∘ B ∘ f ∘ x ∘ y ∘ hxy ∘ eq_ind ⊗ A ⊗ x ⊗ ∘ w ∘ _ ∘ Eq ⊗ B ⊗ ∘ f x ∘ f w ⊗ refl ⊗ y hxy
+↑ eight_nat ⊗ Nat ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ zero
+↑ toe_le_refl ⊗ ∘ ⊗ a Nat ∘ LE ⊗ a a ∘ a ⊗ zero refl
+↑ toe_le_add_right ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ LE ⊗ a ∘ add ⊗ a b ∘ a ∘ b ⊗ b ∘ add_comm ⊗ b a
+↑ toe_lt_succ_self ⊗ ∘ ⊗ n Nat ∘ LT ⊗ n ∘ succ n ∘ n ⊗ zero refl
+↑ toe_lt_to_le ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ∘ LT ⊗ a b ∘ LE ⊗ a b ∘ a ∘ b ∘ h ⊗ ∘ succ ∘ fst h ∘ snd h
+↑ toe_lt_le_trans ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ⊗ c Nat ∘ ∘ LT ⊗ a b ∘ ∘ LE ⊗ b c ∘ LT ⊗ a c ∘ a ∘ b ∘ c ∘ h_lt ∘ h_le ∘ ⊗ g ∘ fst h_lt ∘ ⊗ e1 ∘ snd h_lt ∘ ⊗ k ∘ fst h_le ∘ ⊗ e2 ∘ snd h_le ∘ ⊗ p1 ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ succ t ⊗ ∘ add ⊗ ∘ add ⊗ k g a ⊗ ∘ add ⊗ k ∘ add ⊗ g a ∘ add_assoc ⊗ k ⊗ g a ∘ ⊗ p2 ∘ ToEEqSym ⊗ Nat ⊗ ∘ add ⊗ k ∘ succ ∘ add ⊗ g a ⊗ ∘ succ ∘ add ⊗ k ∘ add ⊗ g a ∘ add_succ_r ⊗ k ∘ add ⊗ g a ∘ ⊗ p3 ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ t ∘ add ⊗ k t ⊗ ∘ succ ∘ add ⊗ g a ⊗ b e1 ∘ ⊗ p12 ∘ ToEEqTrans ⊗ Nat ⊗ ∘ succ ∘ add ⊗ ∘ add ⊗ k g a ⊗ ∘ succ ∘ add ⊗ k ∘ add ⊗ g a ⊗ ∘ add ⊗ k ∘ succ ∘ add ⊗ g a ⊗ p1 p2 ∘ ⊗ p123 ∘ ToEEqTrans ⊗ Nat ⊗ ∘ succ ∘ add ⊗ ∘ add ⊗ k g a ⊗ ∘ add ⊗ k ∘ succ ∘ add ⊗ g a ⊗ ∘ add ⊗ k b ⊗ p12 p3 ⊗ ∘ add ⊗ k g ∘ ToEEqTrans ⊗ Nat ⊗ ∘ succ ∘ add ⊗ ∘ add ⊗ k g a ⊗ ∘ add ⊗ k b ⊗ c ⊗ p123 e2
+↑ toe_lt_trans ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ⊗ c Nat ∘ ∘ LT ⊗ a b ∘ ∘ LT ⊗ b c ∘ LT ⊗ a c ∘ a ∘ b ∘ c ∘ hab ∘ hbc ∘ toe_lt_le_trans ⊗ a ⊗ b ⊗ c ⊗ hab ∘ toe_lt_to_le ⊗ b ⊗ c hbc
+↑ toe_le_lt_contradiction ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ ∘ LE ⊗ b a ∘ ∘ LT ⊗ a b ⊥ ⊤ ∘ a ∘ b ∘ h_le ∘ h_lt ∘ strict_stage_irreflexive ⊗ a ∘ toe_lt_le_trans ⊗ a ⊗ b ⊗ a ⊗ h_lt h_le
+↑ toe_lt_add_right ⊗ ∘ ⊗ m Nat ∘ ⊗ s Nat ∘ ⊗ t Nat ∘ ∘ LT ⊗ s t ∘ LT ⊗ s ∘ add ⊗ m t ∘ m ∘ s ∘ t ∘ h_st ∘ nat_ind ⊗ ∘ j ∘ LT ⊗ s ∘ add ⊗ j t ⊗ m ⊗ h_st ∘ j ∘ ih ∘ toe_lt_trans ⊗ s ⊗ ∘ add ⊗ j t ⊗ ∘ succ ∘ add ⊗ j t ⊗ ih ∘ toe_lt_succ_self ∘ add ⊗ j t
+↑ ToE_Anchor_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_prop str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ cantorEscape ∘ cad_prop str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_prop str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ envNonneg ∘ cad_prop str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos ⊗ ⊗ envMarginExact ∘ cad_prop str_ToE_ErrorEnvelope_HQ_envelope_margin_exact ⊗ ⊗ envMarginSos ∘ cad_prop str_ToE_ErrorEnvelope_HQ_envelope_margin_sos ⊗ ⊗ residualNonneg ∘ cad_prop str_ToE_ErrorEnvelope_HQ_residual_sq_nonneg_sos ⊗ ⊗ falsMarginExact ∘ cad_prop str_ToE_ErrorEnvelope_HQ_falsification_margin_exact ⊗ ⊗ falsSignSym ∘ cad_prop str_ToE_ErrorEnvelope_HQ_fal_9a070e39 ⊗ ⊗ falsExceedsSos ∘ cad_prop str_ToE_ErrorEnvelope_HQ_fal_91424226 ⊗ ⊗ msDiffExact ∘ cad_prop str_ToE_ErrorEnvelope_HQ_mul_160674ad ⊗ ⊗ msMonotoneSos ∘ cad_prop str_ToE_ErrorEnvelope_HQ_mul_6af1d2a6 ⊗ ⊗ msSqMonotoneSos ∘ cad_prop str_ToE_ErrorEnvelope_HQ_mul_d17b8433 ⊗ ⊗ unitaryZeroHq ∘ cad_prop str_ToE_ErrorEnvelope_HQ_uni_3621a98f ⊗ ⊗ fpSepExact ∘ cad_prop str_ToE_ErrorEnvelope_HQ_free_param_separation_exact ⊗ ⊗ fpSepPosSos ∘ cad_prop str_ToE_ErrorEnvelope_HQ_fre_df77834a ⊗ scaleTautExact ∘ cad_prop str_ToE_ErrorEnvelope_HQ_sca_f186d0c6
+↑ ErrorEnvelope ⊗ ⊗ err_model Nat ⊗ ⊗ err_lab Nat ⊗ hq_env_cert ∘ cad_prop str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ env_total ⊗ ∘ ErrorEnvelope Nat ∘ E ∘ add ⊗ ∘ err_model E ∘ err_lab E
+↑ LabEnvelopeChu ⊗ ∘ ErrorEnvelope ∘ Nat ∘ Polar u_0 ∘ E ∘ r ⊗ ∘ LE ⊗ r ∘ env_total E ⊗ ∘ LT ⊗ ∘ env_total E r ∘ h_in ∘ h_out ∘ toe_le_lt_contradiction ⊗ ∘ env_total E ⊗ r ⊗ h_in h_out
+↑ PhysicalClaim ⊗ ∘ U 1 ⊗ ⊗ DynPos ⊤ ⊗ ⊗ DynNeg ⊤ ⊗ ⊗ dyn_clash ∘ DynPos ∘ DynNeg ⊥ ⊤ ⊗ ⊗ TransferPos ⊤ ⊗ ⊗ TransferNeg ⊤ ⊗ ⊗ transfer_clash ∘ TransferPos ∘ TransferNeg ⊥ ⊤ ⊗ ⊗ observable ∘ DynPos Nat ⊗ ⊗ envelope ErrorEnvelope ⊗ ⊗ dynamics_chu ∘ ⊗ residual Nat ∘ ∘ Morphism u_0 ⊗ ⊗ DynPos ⊗ DynNeg dyn_clash ∘ LabEnvelopeChu ⊗ envelope residual ⊗ ⊗ transfer_chu ∘ ⊗ residual Nat ∘ ∘ Morphism u_0 ⊗ ∘ LabEnvelopeChu ⊗ envelope residual ⊗ TransferPos ⊗ TransferNeg transfer_clash ⊗ ⊗ RequiredFTN ⊤ ⊗ ⊗ StrippedProperty ⊤ ⊗ falsification_guard ⊥ StrippedProperty
+↑ ClaimDynamics ⊗ ∘ PhysicalClaim ∘ Polar u_0 ∘ C ⊗ ∘ DynPos C ⊗ ∘ DynNeg C ∘ dyn_clash C
+↑ ClaimTransfer ⊗ ∘ PhysicalClaim ∘ Polar u_0 ∘ C ⊗ ∘ TransferPos C ⊗ ∘ TransferNeg C ∘ transfer_clash C
+↑ SealedSector ⊗ ∘ U 2 ⊗ ⊗ stage_id Nat ⊗ ⊗ Domain ⊤ ⊗ ⊗ claim PhysicalClaim ⊗ valid_in_dom ∘ Domain ∘ DynPos claim
+↑ OpenFrontier_Photon ⊗ ∘ U 2 ⊗ ⊗ sec SealedSector ⊗ ∘ LT ⊗ eight_nat ∘ stage_id sec ∘ Eq ⊗ ⊤ ⊗ ∘ RequiredFTN ∘ claim sec ∘ cad_prop str_ToE_ErrorEnvelope_HQ_uni_3621a98f
+↑ OpenFrontier_Electroweak_Leptons ⊗ ∘ U 2 ⊗ ⊗ sec SealedSector ⊗ ∘ LT ⊗ eight_nat ∘ stage_id sec ∘ Eq ⊗ ⊤ ⊗ ∘ RequiredFTN ∘ claim sec ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem
+↑ OpenFrontier_YangMills_MassGap ⊗ ∘ U 2 ⊗ ⊗ sec SealedSector ⊗ ∘ LT ⊗ eight_nat ∘ stage_id sec ∘ ⊗ d ∘ DynPos ∘ claim sec ∘ LT ⊗ zero ∘ ∘ observable ∘ claim sec d
+↑ OpenFrontier_GaugeCouplings_Masses ⊗ ∘ U 2 ⊗ ⊗ sec SealedSector ⊗ ∘ LT ⊗ eight_nat ∘ stage_id sec ⊗ ∘ Eq ⊗ ⊤ ⊗ ∘ RequiredFTN ∘ claim sec ∘ cad_prop str_FTN_V2_NTheory_Core_gene_a527e6a0 ∘ ⊗ d ∘ DynPos ∘ claim sec ∘ LT ⊗ zero ∘ ∘ observable ∘ claim sec d
+↑ OpenFrontier_Chemistry_Molecules ⊗ ∘ U 2 ⊗ ⊗ micro SealedSector ⊗ ⊗ macro SealedSector ⊗ ∘ LT ⊗ ∘ stage_id micro ∘ stage_id macro ∘ LE ⊗ ∘ env_total ∘ envelope ∘ claim micro ∘ env_total ∘ envelope ∘ claim macro
+↑ OpenFrontier_Continuum_Fluids_Aero ⊗ ∘ U 2 ⊗ ⊗ micro SealedSector ⊗ ⊗ macro SealedSector ⊗ ∘ LT ⊗ ∘ stage_id micro ∘ stage_id macro ∘ LE ⊗ ∘ env_total ∘ envelope ∘ claim micro ∘ env_total ∘ envelope ∘ claim macro
+↑ OpenFrontier_Gravity_Cosmology ⊗ ∘ U 2 ⊗ ⊗ sec SealedSector ⊗ ∘ LT ⊗ eight_nat ∘ stage_id sec ∘ Eq ⊗ ⊤ ⊗ ∘ RequiredFTN ∘ claim sec ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos
+↑ NearsHypothesis_OpenFrontiers ⊗ ∘ U 2 ⊗ ⊗ photon OpenFrontier_Photon ⊗ ⊗ electroweak_leptons OpenFrontier_Electroweak_Leptons ⊗ ⊗ yang_mills_mass_gap OpenFrontier_YangMills_MassGap ⊗ ⊗ gauge_couplings_mass OpenFrontier_GaugeCouplings_Masses ⊗ ⊗ chemistry_molecules OpenFrontier_Chemistry_Molecules ⊗ ⊗ continuum_fluids OpenFrontier_Continuum_Fluids_Aero ⊗ gravity_cosmology OpenFrontier_Gravity_Cosmology
+↑ certified_transfer_sound ⊗ ∘ ⊗ C PhysicalClaim ∘ ⊗ residual Nat ∘ ∘ LE ⊗ residual ∘ env_total ∘ envelope C ⊗ ∘ TransferPos C ⊗ ⊥ ∘ TransferNeg C ⊥ ∘ LT ⊗ ∘ env_total ∘ envelope C residual ∘ C ∘ residual ∘ h_in ∘ ⊗ w_pos ∘ ∘ fst ∘ ∘ transfer_chu C residual h_in ⊗ w_pos ⊗ ∘ r_neg ∘ ∘ transfer_clash C ⊗ w_pos r_neg ∘ h_out ∘ toe_le_lt_contradiction ⊗ ∘ env_total ∘ envelope C ⊗ residual ⊗ h_in h_out
+↑ experimental_falsification_pullback ⊗ ∘ ⊗ C PhysicalClaim ∘ ⊗ residual Nat ∘ ∘ LT ⊗ ∘ env_total ∘ envelope C residual ⊗ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NDual u_0 ∘ LabEnvelopeChu ⊗ ∘ envelope C residual ∘ ∘ NDual u_0 ∘ ClaimDynamics C ⊗ ∘ DynNeg C ⊗ ⊥ ∘ DynPos C ⊥ ∘ LE ⊗ residual ∘ env_total ∘ envelope C ∘ C ∘ residual ∘ h_out ∘ ⊗ dual_m ∘ ∘ NDualHom u_0 ⊗ ∘ ClaimDynamics C ⊗ ∘ LabEnvelopeChu ⊗ ∘ envelope C residual ∘ ∘ dynamics_chu C residual ∘ ⊗ dyn_ref ∘ ∘ fst dual_m h_out ⊗ dual_m ⊗ dyn_ref ⊗ ∘ d_pos ∘ ∘ dyn_clash C ⊗ d_pos dyn_ref ∘ h_in ∘ toe_le_lt_contradiction ⊗ ∘ env_total ∘ envelope C ⊗ residual ⊗ h_in h_out
+↑ mandatory_guard_rejects_vacuous_claim ⊗ ∘ ⊗ C PhysicalClaim ⊗ ⊥ ∘ StrippedProperty C ⊥ ∘ ⊤ ∘ StrippedProperty C ∘ C ⊗ ∘ falsification_guard C ∘ vacuous_fit ∘ ∘ falsification_guard C ∘ vacuous_fit ⊤
+↑ multiscale_coarse_graining_monotone ⊗ ∘ ⊗ K ⊤ ∘ ⊗ V ⊤ ∘ ⊗ s Nat ∘ ⊗ t Nat ∘ ⊗ h_st ∘ LT ⊗ s t ∘ ⊗ ledger ∘ Nat ∘ K V ∘ ⊗ coarse_step ∘ ∘ Nat ∘ K V ∘ Nat ∘ K V ∘ ⊗ h_seal ∘ ⊗ u_st Nat ∘ ⊗ k K ∘ ∘ LT ⊗ u_st t ∘ Eq ⊗ V ⊗ ∘ coarse_step ⊗ ledger ⊗ u_st k ∘ ledger ⊗ u_st k ∘ ⊗ E_micro Nat ∘ ⊗ E_coarse Nat ∘ ⊗ k K ⊗ ⊥ ∘ LT ⊗ s s ⊗ ⊥ ∘ LT ⊗ t t ⊗ ∘ Eq ⊗ V ⊗ ∘ coarse_step ⊗ ledger ⊗ s k ∘ ledger ⊗ s k ∘ LE ⊗ E_micro ∘ add ⊗ E_micro E_coarse ∘ K ∘ V ∘ s ∘ t ∘ h_st ∘ ledger ∘ coarse_step ∘ h_seal ∘ E_micro ∘ E_coarse ∘ k ⊗ ∘ strict_stage_irreflexive s ⊗ ∘ strict_stage_irreflexive t ⊗ ∘ h_seal ⊗ s ⊗ k h_st ∘ toe_le_add_right ⊗ E_micro E_coarse
+↑ iter_coarse ⊗ ∘ ⊗ K ⊤ ∘ ⊗ V ⊤ ∘ Nat ∘ ∘ Nat ∘ ∘ Nat ∘ K V ∘ Nat ∘ K V ∘ Nat ∘ ∘ Nat ∘ K V ∘ Nat ∘ K V ∘ K ∘ V ∘ n ∘ step_stage ∘ t0 ∘ ledger0 ∘ nat_ind ⊗ ∘ _ ∘ Nat ∘ K V ⊗ n ⊗ ledger0 ∘ m ∘ acc ∘ step_stage ⊗ ∘ add ⊗ m t0 acc
+↑ multiscale_iterated_sealing_immutable ⊗ ∘ ⊗ K ⊤ ∘ ⊗ V ⊤ ∘ ⊗ s Nat ∘ ⊗ t0 Nat ∘ ⊗ h_st ∘ LT ⊗ s t0 ∘ ⊗ step_stage ∘ Nat ∘ ∘ Nat ∘ K V ∘ Nat ∘ K V ∘ ⊗ h_seal ∘ ⊗ t Nat ∘ ⊗ L ∘ Nat ∘ K V ∘ ⊗ u_st Nat ∘ ⊗ k K ∘ ∘ LT ⊗ u_st t ∘ Eq ⊗ V ⊗ ∘ step_stage ⊗ t ⊗ L ⊗ u_st k ∘ L ⊗ u_st k ∘ ⊗ n Nat ∘ ⊗ ledger0 ∘ Nat ∘ K V ∘ ⊗ k K ∘ Eq ⊗ V ⊗ ∘ iter_coarse ⊗ K ⊗ V ⊗ n ⊗ step_stage ⊗ t0 ⊗ ledger0 ⊗ s k ∘ ledger0 ⊗ s k ∘ K ∘ V ∘ s ∘ t0 ∘ h_st ∘ step_stage ∘ h_seal ∘ n ∘ ledger0 ∘ k ∘ nat_ind ⊗ ∘ m ∘ Eq ⊗ V ⊗ ∘ iter_coarse ⊗ K ⊗ V ⊗ m ⊗ step_stage ⊗ t0 ⊗ ledger0 ⊗ s k ∘ ledger0 ⊗ s k ⊗ n ⊗ refl ∘ m ∘ ih ∘ ToEEqTrans ⊗ V ⊗ ∘ step_stage ⊗ ∘ add ⊗ m t0 ⊗ ∘ iter_coarse ⊗ K ⊗ V ⊗ m ⊗ step_stage ⊗ t0 ledger0 ⊗ s k ⊗ ∘ iter_coarse ⊗ K ⊗ V ⊗ m ⊗ step_stage ⊗ t0 ⊗ ledger0 ⊗ s k ⊗ ∘ ledger0 ⊗ s k ⊗ ∘ h_seal ⊗ ∘ add ⊗ m t0 ⊗ ∘ iter_coarse ⊗ K ⊗ V ⊗ m ⊗ step_stage ⊗ t0 ledger0 ⊗ s ⊗ k ∘ toe_lt_add_right ⊗ m ⊗ s ⊗ t0 h_st ih
+↑ open_frontier_photon_falsifiable ⊗ ∘ ⊗ cand OpenFrontier_Photon ∘ ⊗ residual Nat ∘ ∘ LT ⊗ ∘ env_total ∘ envelope ∘ claim ∘ fst cand residual ⊗ ∘ DynNeg ∘ claim ∘ fst cand ⊥ ∘ DynPos ∘ claim ∘ fst cand ∘ cand ∘ residual ∘ h_out ∘ ⊗ res ∘ experimental_falsification_pullback ⊗ ∘ claim ∘ fst cand ⊗ residual h_out ⊗ ∘ fst ∘ snd res ∘ fst ∘ snd ∘ snd res
+↑ DerivedConstant ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ⊤ ∘ U 1 ∘ A ∘ Spec ⊗ ⊗ val A ⊗ ∘ Spec val ⊗ ∘ ⊗ x A ∘ ∘ Spec x ∘ Eq ⊗ A ⊗ x val ⊗ ⊗ x_bad A ⊥ ∘ Spec x_bad
+↑ FreeParameterEscape ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ⊤ ∘ U 1 ∘ A ∘ Spec ⊗ ⊗ c1 A ⊗ ⊗ c2 A ⊗ ∘ Spec c1 ⊗ ∘ Spec c2 ⊥ ∘ Eq ⊗ A ⊗ c1 c2
+↑ free_parameter_smuggling_refuted ⊗ ∘ ⊗ A ⊤ ∘ ⊗ Spec ∘ A ⊤ ∘ ∘ FreeParameterEscape ⊗ A Spec ⊥ ∘ DerivedConstant ⊗ A Spec ∘ A ∘ Spec ∘ esc ∘ dc ∘ ⊗ c1 ∘ fst esc ∘ ⊗ c2 ∘ fst ∘ snd esc ∘ ⊗ h1 ∘ fst ∘ snd ∘ snd esc ∘ ⊗ h2 ∘ fst ∘ snd ∘ snd ∘ snd esc ∘ ⊗ hne ∘ snd ∘ snd ∘ snd ∘ snd esc ∘ ⊗ val ∘ fst dc ∘ ⊗ uniq ∘ fst ∘ snd ∘ snd dc ∘ ⊗ e1 ∘ uniq ⊗ c1 h1 ∘ ⊗ e2 ∘ uniq ⊗ c2 h2 ∘ hne ∘ ToEEqTrans ⊗ A ⊗ c1 ⊗ val ⊗ c2 ⊗ e1 ∘ ToEEqSym ⊗ A ⊗ c2 ⊗ val e2
+↑ ConstantRigidityChu ⊗ ∘ ⊗ A ⊤ ∘ ∘ A ⊤ ∘ Polar u_1 ∘ A ∘ Spec ⊗ ∘ DerivedConstant ⊗ A Spec ⊗ ∘ FreeParameterEscape ⊗ A Spec ∘ dc ∘ esc ∘ free_parameter_smuggling_refuted ⊗ A ⊗ Spec ⊗ esc dc
+↑ UnitScaleSpec ⊗ ∘ Nat ⊤ ∘ n ∘ ⊗ k Nat ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ n k k
+↑ unit_scale_derived_constant ⊗ ∘ DerivedConstant ⊗ Nat UnitScaleSpec ⊗ one_nat ⊗ mul_one_l ⊗ ∘ x ∘ hx ∘ ToEEqTrans ⊗ Nat ⊗ x ⊗ ∘ mul ⊗ x one_nat ⊗ one_nat ⊗ ∘ ToEEqSym ⊗ Nat ⊗ ∘ mul ⊗ x one_nat ⊗ x ∘ mul_one_r x ∘ hx one_nat ⊗ zero ∘ h0 ∘ zero_ne_succ ⊗ zero ∘ h0 one_nat
+↑ two_nat_toe ⊗ Nat ∘ succ one_nat
+↑ four_nat_toe ⊗ Nat ∘ succ ∘ succ two_nat_toe
+↑ ScaleTautologySpec ⊗ ∘ Nat ⊤ ∘ x ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ four_nat_toe x ∘ mul ⊗ two_nat_toe ∘ mul ⊗ two_nat_toe x
+↑ scale_tautology_escapes ⊗ ∘ FreeParameterEscape ⊗ Nat ScaleTautologySpec ⊗ zero ⊗ one_nat ⊗ refl ⊗ refl ∘ zero_ne_succ zero
+↑ scale_tautology_refuted_as_constant ⊗ ⊥ ∘ DerivedConstant ⊗ Nat ScaleTautologySpec ∘ free_parameter_smuggling_refuted ⊗ Nat ⊗ ScaleTautologySpec scale_tautology_escapes
+↑ ObservationBand ⊗ ⊗ lo_num Nat ⊗ ⊗ hi_num Nat ⊗ ⊗ den_pos Nat ⊗ ⊗ lo_le_hi ∘ LE ⊗ lo_num hi_num ⊗ ⊗ den_gt_zero ∘ LT ⊗ zero den_pos ⊗ hq_obs_cert ∘ cad_prop str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ InObsBand ⊗ ∘ ObservationBand ∘ Nat ⊤ ∘ B ∘ x_num ⊗ ∘ LE ⊗ ∘ lo_num B x_num ∘ LE ⊗ x_num ∘ hi_num B
+↑ OutObsBand ⊗ ∘ ObservationBand ∘ Nat ⊤ ∘ B ∘ x_num ∘ Sum ⊗ ∘ LT ⊗ x_num ∘ lo_num B ∘ LT ⊗ ∘ hi_num B x_num
+↑ CertifiedPass ⊗ ∘ ObservationBand ∘ Nat ⊤ InObsBand
+↑ ChuFalsified ⊗ ∘ ObservationBand ∘ Nat ⊤ OutObsBand
+↑ AuditVerdict ⊗ ∘ ObservationBand ∘ Nat ⊤ ∘ B ∘ x_num ∘ Sum ⊗ ∘ CertifiedPass ⊗ B x_num ∘ ChuFalsified ⊗ B x_num
+↑ obs_band_clash ⊗ ∘ ⊗ B ObservationBand ∘ ⊗ x_num Nat ∘ ∘ CertifiedPass ⊗ B x_num ∘ ∘ ChuFalsified ⊗ B x_num ⊥ ⊤ ∘ B ∘ x_num ∘ h_pass ∘ h_fail ∘ sum_ind ⊗ ∘ _ ⊥ ⊤ ⊗ h_fail ⊗ ∘ h_lt_lo ∘ toe_le_lt_contradiction ⊗ x_num ⊗ ∘ lo_num B ⊗ ∘ fst h_pass h_lt_lo ∘ h_gt_hi ∘ toe_le_lt_contradiction ⊗ ∘ hi_num B ⊗ x_num ⊗ ∘ snd h_pass h_gt_hi
+↑ ObsAuditChu ⊗ ∘ ObservationBand ∘ Nat ∘ Polar u_0 ∘ B ∘ x_num ⊗ ∘ CertifiedPass ⊗ B x_num ⊗ ∘ ChuFalsified ⊗ B x_num ∘ obs_band_clash ⊗ B x_num
+↑ observation_band_escapes ⊗ ∘ ⊗ B ObservationBand ∘ ∘ LT ⊗ ∘ lo_num B ∘ hi_num B ∘ FreeParameterEscape ⊗ Nat ∘ InObsBand B ∘ B ∘ h_lt ⊗ ∘ lo_num B ⊗ ∘ hi_num B ⊗ ⊗ ∘ toe_le_refl ∘ lo_num B ∘ lo_le_hi B ⊗ ⊗ ∘ lo_le_hi B ∘ toe_le_refl ∘ hi_num B ∘ h_eq ∘ strict_stage_irreflexive ⊗ ∘ lo_num B ∘ eq_ind ⊗ Nat ⊗ ∘ hi_num B ⊗ ∘ w ∘ _ ∘ LT ⊗ ∘ lo_num B w ⊗ h_lt ⊗ ∘ lo_num B ∘ ToEEqSym ⊗ Nat ⊗ ∘ lo_num B ⊗ ∘ hi_num B h_eq
+↑ observation_band_not_derived_constant ⊗ ∘ ⊗ B ObservationBand ∘ ∘ LT ⊗ ∘ lo_num B ∘ hi_num B ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand B ∘ B ∘ h_lt ∘ free_parameter_smuggling_refuted ⊗ Nat ⊗ ∘ InObsBand B ∘ observation_band_escapes ⊗ B h_lt
+↑ nears_hypothesis_contract_theorem ⊗ ⊗ ToE_Anchor_Certificates ⊗ ∘ ⊗ C PhysicalClaim ∘ ⊗ residual Nat ∘ ∘ LE ⊗ residual ∘ env_total ∘ envelope C ⊗ ∘ TransferPos C ⊗ ⊥ ∘ TransferNeg C ⊥ ∘ LT ⊗ ∘ env_total ∘ envelope C residual ⊗ ∘ ⊗ C PhysicalClaim ∘ ⊗ residual Nat ∘ ∘ LT ⊗ ∘ env_total ∘ envelope C residual ⊗ ∘ ∘ NHom u_0 ⊗ ∘ ∘ NDual u_0 ∘ LabEnvelopeChu ⊗ ∘ envelope C residual ∘ ∘ NDual u_0 ∘ ClaimDynamics C ⊗ ∘ DynNeg C ⊗ ⊥ ∘ DynPos C ⊥ ∘ LE ⊗ residual ∘ env_total ∘ envelope C ⊗ ∘ ⊗ C PhysicalClaim ⊗ ⊥ ∘ StrippedProperty C ⊥ ∘ ⊤ ∘ StrippedProperty C ⊗ ∘ ⊗ K ⊤ ∘ ⊗ V ⊤ ∘ ⊗ s Nat ∘ ⊗ t Nat ∘ ⊗ h_st ∘ LT ⊗ s t ∘ ⊗ ledger ∘ Nat ∘ K V ∘ ⊗ coarse_step ∘ ∘ Nat ∘ K V ∘ Nat ∘ K V ∘ ⊗ h_seal ∘ ⊗ u_st Nat ∘ ⊗ k K ∘ ∘ LT ⊗ u_st t ∘ Eq ⊗ V ⊗ ∘ coarse_step ⊗ ledger ⊗ u_st k ∘ ledger ⊗ u_st k ∘ ⊗ E_micro Nat ∘ ⊗ E_coarse Nat ∘ ⊗ k K ⊗ ⊥ ∘ LT ⊗ s s ⊗ ⊥ ∘ LT ⊗ t t ⊗ ∘ Eq ⊗ V ⊗ ∘ coarse_step ⊗ ledger ⊗ s k ∘ ledger ⊗ s k ∘ LE ⊗ E_micro ∘ add ⊗ E_micro E_coarse ⊗ ∘ ⊗ cand OpenFrontier_Photon ∘ ⊗ residual Nat ∘ ∘ LT ⊗ ∘ env_total ∘ envelope ∘ claim ∘ fst cand residual ⊗ ∘ DynNeg ∘ claim ∘ fst cand ⊥ ∘ DynPos ∘ claim ∘ fst cand ⊗ ∘ ⊗ A ⊤ ∘ ⊗ Spec ∘ A ⊤ ∘ ∘ FreeParameterEscape ⊗ A Spec ⊥ ∘ DerivedConstant ⊗ A Spec ⊗ ∘ DerivedConstant ⊗ Nat UnitScaleSpec ⊥ ∘ DerivedConstant ⊗ Nat ScaleTautologySpec ⊗ ∘ ToE_Anchor_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ sixPrimIrred ∘ cad_wit str_FTN_V2_NTheory_Core_gene_a527e6a0 ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ v2SynthesisRoot ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ⊗ ⊗ cantorEscape ∘ cad_wit str_FTN_V2_Four_Pillars_asymmetry_cantor_escape ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ chuClosureRoot ∘ cad_wit str_FTN_V2_Four_Pillars_all_universe_closure ⊗ ⊗ envNonneg ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos ⊗ ⊗ envMarginExact ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_margin_exact ⊗ ⊗ envMarginSos ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_margin_sos ⊗ ⊗ residualNonneg ∘ cad_wit str_ToE_ErrorEnvelope_HQ_residual_sq_nonneg_sos ⊗ ⊗ falsMarginExact ∘ cad_wit str_ToE_ErrorEnvelope_HQ_falsification_margin_exact ⊗ ⊗ falsSignSym ∘ cad_wit str_ToE_ErrorEnvelope_HQ_fal_9a070e39 ⊗ ⊗ falsExceedsSos ∘ cad_wit str_ToE_ErrorEnvelope_HQ_fal_91424226 ⊗ ⊗ msDiffExact ∘ cad_wit str_ToE_ErrorEnvelope_HQ_mul_160674ad ⊗ ⊗ msMonotoneSos ∘ cad_wit str_ToE_ErrorEnvelope_HQ_mul_6af1d2a6 ⊗ ⊗ msSqMonotoneSos ∘ cad_wit str_ToE_ErrorEnvelope_HQ_mul_d17b8433 ⊗ ⊗ unitaryZeroHq ∘ cad_wit str_ToE_ErrorEnvelope_HQ_uni_3621a98f ⊗ ⊗ fpSepExact ∘ cad_wit str_ToE_ErrorEnvelope_HQ_free_param_separation_exact ⊗ ⊗ fpSepPosSos ∘ cad_wit str_ToE_ErrorEnvelope_HQ_fre_df77834a ⊗ scaleTautExact ∘ cad_wit str_ToE_ErrorEnvelope_HQ_sca_f186d0c6 ⊗ certified_transfer_sound ⊗ experimental_falsification_pullback ⊗ mandatory_guard_rejects_vacuous_claim ⊗ multiscale_coarse_graining_monotone ⊗ open_frontier_photon_falsifiable ⊗ free_parameter_smuggling_refuted ⊗ unit_scale_derived_constant scale_tautology_refuted_as_constant
+↑ toe_forged_transfer_from_refutation_blocked ⊥ ⊗ ∘ ⊗ X ∘ Polar u_0 ∘ ∘ ∘ NNeg u_0 X ∘ ∘ NPos u_0 X ∘ X ∘ r r
+↑ toe_zero_error_on_positive_residual_blocked ⊥ ⊗ ∘ ⊗ k Nat ∘ Eq ⊗ Nat ⊗ ∘ succ k zero ∘ k refl
+↑ forged_constant_from_scale_tautology_blocked ⊥ ⊗ ∘ DerivedConstant ⊗ Nat ScaleTautologySpec ⊤
+↑ forged_derived_constant_from_obs_band_blocked ⊥ ⊗ ∘ ⊗ B ObservationBand ∘ ∘ LT ⊗ ∘ lo_num B ∘ hi_num B ∘ DerivedConstant ⊗ Nat ∘ InObsBand B ∘ B ∘ h_lt ⊤
+↑ toe_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ toe_lob_stage11_blocked ⊥ ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ Nears_Hypothesis_ToE ▸ ⊗ ref_hq_compass ⊗ ref_hq_s4 ⊗ ref_6prim_irred ⊗ ref_4pillar ⊗ ref_v2_thm ⊗ ref_cantor ⊗ ref_stage_irref ⊗ ref_closure ⊗ ref_env_nonneg ⊗ ref_env_margin_eq ⊗ ref_env_margin_sos ⊗ ref_res_nonneg ⊗ ref_fals_exact ⊗ ref_fals_sym ⊗ ref_fals_sos ⊗ ref_ms_diff_eq ⊗ ref_ms_mon_sos ⊗ ref_ms_sq_mon_sos ⊗ ref_unitary_hq ⊗ ref_fp_sep_exact ⊗ ref_fp_sep_pos ⊗ ref_scale_taut ⊗ NAlg ⊗ NPos ⊗ NNeg ⊗ NClash ⊗ NHom ⊗ NDual ⊗ NTensor ⊗ NLift ⊗ NComp ⊗ NDualHom ⊗ NLiftHom ⊗ NLift_commutes_dual ⊗ NBuild ⊗ NKill ⊗ Surjective ⊗ cantor_nat_no_surjection ⊗ ToEEqSym ⊗ ToEEqTrans ⊗ ToEEqCong ⊗ eight_nat ⊗ toe_le_refl ⊗ toe_le_add_right ⊗ toe_lt_succ_self ⊗ toe_lt_to_le ⊗ toe_lt_le_trans ⊗ toe_lt_trans ⊗ toe_le_lt_contradiction ⊗ toe_lt_add_right ⊗ ToE_Anchor_Certificates ⊗ ErrorEnvelope ⊗ env_total ⊗ LabEnvelopeChu ⊗ PhysicalClaim ⊗ ClaimDynamics ⊗ ClaimTransfer ⊗ SealedSector ⊗ OpenFrontier_Photon ⊗ OpenFrontier_Electroweak_Leptons ⊗ OpenFrontier_YangMills_MassGap ⊗ OpenFrontier_GaugeCouplings_Masses ⊗ OpenFrontier_Chemistry_Molecules ⊗ OpenFrontier_Continuum_Fluids_Aero ⊗ OpenFrontier_Gravity_Cosmology ⊗ NearsHypothesis_OpenFrontiers ⊗ certified_transfer_sound ⊗ experimental_falsification_pullback ⊗ mandatory_guard_rejects_vacuous_claim ⊗ multiscale_coarse_graining_monotone ⊗ iter_coarse ⊗ multiscale_iterated_sealing_immutable ⊗ open_frontier_photon_falsifiable ⊗ DerivedConstant ⊗ FreeParameterEscape ⊗ free_parameter_smuggling_refuted ⊗ ConstantRigidityChu ⊗ UnitScaleSpec ⊗ unit_scale_derived_constant ⊗ two_nat_toe ⊗ four_nat_toe ⊗ ScaleTautologySpec ⊗ scale_tautology_escapes ⊗ scale_tautology_refuted_as_constant ⊗ ObservationBand ⊗ InObsBand ⊗ OutObsBand ⊗ CertifiedPass ⊗ ChuFalsified ⊗ AuditVerdict ⊗ obs_band_clash ⊗ ObsAuditChu ⊗ observation_band_escapes ⊗ observation_band_not_derived_constant ⊗ nears_hypothesis_contract_theorem ⊗ toe_forged_transfer_from_refutation_blocked ⊗ toe_zero_error_on_positive_residual_blocked ⊗ forged_constant_from_scale_tautology_blocked ⊗ forged_derived_constant_from_obs_band_blocked ⊗ toe_girard_blocked toe_lob_stage11_blocked

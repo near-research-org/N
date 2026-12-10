@@ -1,252 +1,71 @@
-use "verified_model/FTN.n"
-use "verified_model/lib/ftn_decisions.n"
-use "verified_model/lib/ftn_hurwitz.n"
-use "verified_model/lib/ftn_polynomials.n"
-stage 13
-
-theory FTN_Verified_Verifier(stage 13) {
-  reflect checked_stages from FTN_V2_Synthesis.ftn_v2_theorem
-
-  def ftn_impl : FTNVerifierImplementation = FTNVerifierImplementation {
-    velocity = ftn_velocity, towerMul = cd_product, primitives = ftn_chu_primitives.{0},
-    stageProof = FTNDerivation, reflection = lam(s) => inr(s), admit = FTNDerivation,
-    basis = ftn_basis_member, positive = lam(X) => fst(X), negative = lam(X) => fst(snd(X)),
-    product = ftn_hamilton_product, normSq = ftn_norm_sq, liftLevel = lt_bool, advance = lt_bool
-  }
-  theorem ftn_impl_checked : FTNCheckedFor(ftn_impl) = ftn_reference_checked
-
-  theorem ftn_impl_stages : Sig(_ : cad_prop("FTN_V2_Synthesis.ftn_v2_theorem")) => FTNStageFor(ftn_impl) =
-    dpair(cad_wit("FTN_V2_Synthesis.ftn_v2_theorem"), (snd(snd(ftn_v2_theorem)))(ftn_impl, ftn_impl_checked))
-
-  theorem ftn_impl_certify_later : Pi(s : Nat) => Pi(t : Nat) => Pi(_ : StageLT(s,t)) =>
-    ftn_impl.stageProof(t, FTNConsistentAt(ftn_impl,s)) =
-    lam(s) => lam(t) => lam(gap) => dpair(gap, dpair(ftn_stage_read(s,ftn_absurd),
-      lam(h) => btrue_ne_bfalse(ftn_stage_read(s,ftn_false_equation,h))))
-  theorem ftn_reject_premature_certificate : Pi(s : Nat) => Pi(t : Nat) => Pi(_ : LE(t,s)) =>
-    Not0(ftn_impl.stageProof(t, FTNConsistentAt(ftn_impl,s))) =
-    ftn_refute_premature_certificate(ftn_impl, snd(ftn_impl_stages))
-  theorem ftn_reject_self_certificate : Pi(s : Nat) =>
-    Not0(ftn_impl.stageProof(s, FTNConsistentAt(ftn_impl,s))) =
-    lam(s) => ftn_reject_premature_certificate(s,s,le_refl(s))
-
-  def ftn_verifier : Sig(v : FTNVerifierImplementation) => FTNCheckedFor(v) =
-    dpair(ftn_impl, ftn_impl_checked)
-
-  # Each constructor computes its result from typed operands. Its opcode
-  # selects the result type and proof obligation through FTNPrimitiveEvidence.
-  # Composition requires the target of f and the source of g to coincide.
-  def ftn_top_term.{u} : FTNPrimitiveEvidenceAt.{u}(ftn_impl, ftn_chu_primitives.{u}, zero) =
-    dpair(ftn_chu_checked.{u}, dpair(refl, dpair(Truth.{u}, refl)))
-
-  def ftn_dual_term.{u} : Pi(X : Polar.{u}) => FTNPrimitiveEvidenceAt.{u}(ftn_impl, ftn_chu_primitives.{u}, one_nat) =
-    lam(X) => dpair(ftn_chu_checked.{u}, dpair(refl, dpair(X, dpair(𝒩⊥.{u}(X), refl))))
-
-  def ftn_tensor_term.{u} : Pi(X : Polar.{u}) => Pi(Y : Polar.{u}) =>
-    FTNPrimitiveEvidenceAt.{u}(ftn_impl, ftn_chu_primitives.{u}, two_nat) =
-    lam(X) => lam(Y) => dpair(ftn_chu_checked.{u}, dpair(refl, dpair(X, dpair(Y, dpair(𝒩⊗.{u}(X, Y), refl)))))
-
-  def ftn_compose_code : Nat = succ(two_nat)
-  def ftn_lift_code : Nat = succ(ftn_compose_code)
-  def ftn_advance_code : Nat = succ(ftn_lift_code)
-
-  def ftn_compose_term.{u} : Pi(X : Polar.{u}) => Pi(Y : Polar.{u}) => Pi(Z : Polar.{u}) =>
-    Pi(f : Morphism.{u}(X, Y)) => Pi(g : Morphism.{u}(Y, Z)) =>
-    FTNPrimitiveEvidenceAt.{u}(ftn_impl, ftn_chu_primitives.{u}, ftn_compose_code) =
-    lam(X) => lam(Y) => lam(Z) => lam(f) => lam(g) =>
-      dpair(ftn_chu_checked.{u}, dpair(refl, dpair(X, dpair(Y, dpair(Z, dpair(f, dpair(g,
-        dpair(𝒩∘.{u}(X, Y, Z, f, g), refl))))))))
-
-  def ftn_lift_term.{u} : Pi(k : Nat) => Pi(X : Polar.{u}) =>
-    FTNPrimitiveEvidenceAt.{u}(ftn_impl, ftn_chu_primitives.{u}, ftn_lift_code) =
-    lam(k) => lam(X) => dpair(ftn_chu_checked.{u}, dpair(refl, dpair(k, dpair(lt_succ_self(k),
-                                           dpair(X, dpair(Lift.{u}(X), refl))))))
-
-  def ftn_advance_term.{u} : Pi(s : Nat) => Pi(t : Nat) => Pi(X : Polar.{u}) =>
-    Sum(FTNPrimitiveEvidenceAt.{u}(ftn_impl, ftn_chu_primitives.{u}, ftn_advance_code), Unit) =
-    lam(s) => lam(t) => lam(X) =>
-      sum_ind(lam(_) => Sum(FTNPrimitiveEvidenceAt.{u}(ftn_impl, ftn_chu_primitives.{u}, ftn_advance_code), Unit),
-        ftn_decide_true(ftn_impl.advance(s, t)),
-        lam(ordered) => inl(dpair(ftn_chu_checked.{u}, dpair(refl, dpair(s, dpair(t, dpair(ordered,
-          dpair(ftn_stage_gap(s, t, ordered), dpair(X, dpair(𝒩▸.{u}(s, t, X), refl))))))))),
-        lam(_) => inr(tt))
-
-  # Decode the operands at the submitted opcode. Morphisms carry their source
-  # and target types. A lift consumes a level and an advance consumes two stages.
-  def FTNOperands.{u} : Pi(_ : Nat) => U(max(1, u+1)) =
-    (let rule = ftn_rule_cons.{max(1, u+1)} in
-     rule(Unit, rule(Polar.{u},
-     rule(Sig(_ : Polar.{u}) => Polar.{u},
-     rule(Sig(X : Polar.{u}) => Sig(Y : Polar.{u}) => Sig(Z : Polar.{u}) =>
-          Sig(_ : Morphism.{u}(X, Y)) => Morphism.{u}(Y, Z),
-     rule(Sig(_ : Nat) => Polar.{u},
-     rule(Sig(_ : Nat) => Sig(_ : Nat) => Polar.{u}, lam(_) => Unit)))))))
-
-  def ftn_opcode_case.{u} : Pi(P : Pi(_ : Nat) => U(u)) =>
-    Pi(_ : P(zero)) => Pi(_ : Pi(n : Nat) => P(succ(n))) => Pi(n : Nat) => P(n) =
-    lam(P) => lam(head) => lam(tail) => lam(n) =>
-      nat_ind(P, n, head, lam(k) => lam(_) => tail(k))
-
-  def FTNElaboration.{u} : Pi(code : Nat) => U(max(2, u+2)) =
-    lam(code) => Pi(_ : FTNOperands.{u}(code)) => Sum(FTNPrimitiveEvidenceAt.{u}(ftn_impl, ftn_chu_primitives.{u}, code), Unit)
-
-  def ftn_elaborate.{u} : Pi(code : Nat) => FTNElaboration.{u}(code) =
-    (let split = ftn_opcode_case.{max(2, u+2)} in
-     (let P = FTNElaboration.{u} in
-      split(P, lam(_) => inl(ftn_top_term.{u}),
-      split(lam(n) => P(add(one_nat, n)), lam(X) => inl(ftn_dual_term.{u}(X)),
-      split(lam(n) => P(add(two_nat, n)), lam(args) => inl(ftn_tensor_term.{u}(fst(args), snd(args))),
-      split(lam(n) => P(add(ftn_compose_code, n)), lam(args) =>
-        (let yz = snd(args) in (let zfg = snd(yz) in (let fg = snd(zfg) in
-         inl(ftn_compose_term.{u}(fst(args), fst(yz), fst(zfg), fst(fg), snd(fg)))))),
-      split(lam(n) => P(add(ftn_lift_code, n)), lam(args) => inl(ftn_lift_term.{u}(fst(args), snd(args))),
-      split(lam(n) => P(add(ftn_advance_code, n)), lam(args) =>
-              ftn_advance_term.{u}(fst(args), fst(snd(args)), snd(snd(args))),
-            lam(_) => lam(_) => inr(tt)))))))))
-
-  def ftn_elaborate_checked : Pi(code : Nat) => Pi(args : FTNOperands.{0}(code)) =>
-    Sum(FTNPrimitiveEvidence(ftn_impl,code),Unit) = ftn_elaborate.{0}
-
-  # The caller supplies evidence in the selected polarity. A forward witness
-  # refutes every backward witness, and conversely.
-  def ftn_check_polarity : Pi(X : Polar.{0}) => Pi(forward : Bool) =>
-    Pi(_ : bool_ind(lam(_) => U(0), forward, ftn_impl.positive(X), ftn_impl.negative(X))) =>
-    Not0(bool_ind(lam(_) => U(0), forward, ftn_impl.negative(X), ftn_impl.positive(X))) =
-    lam(X) => lam(forward) =>
-      (let exclude = ftn_chu_exclusion(ftn_impl, ftn_impl_checked, X) in
-       bool_ind(lam(b) => Pi(_ : bool_ind(lam(_) => U(0), b, ftn_impl.positive(X), ftn_impl.negative(X))) =>
-                          Not0(bool_ind(lam(_) => U(0), b, ftn_impl.negative(X), ftn_impl.positive(X))),
-                forward, exclude, lam(n) => lam(p) => exclude(p, n)))
-
-  theorem ftn_reject_self_universe : Pi(k : Nat) => Eq(Bool, ftn_impl.liftLevel(k, k), bfalse) =
-    ftn_no_self_typing(ftn_impl, ftn_impl_checked)
-  theorem ftn_reject_self_stage : Pi(s : Nat) => Eq(Bool, ftn_impl.advance(s, s), bfalse) =
-    ftn_no_circular_reflection(ftn_impl, ftn_impl_checked)
-
-  def ftn_check_prime_norm : Pi(q : FTNHurwitz) => Pi(p : Nat) => Sum(FTNHurwitzPrimeFor(ftn_impl, q), Unit) =
-    ftn_verify_prime_norm(ftn_impl)
-
-  def ftn_check_factor_word : Pi(q : FTNHurwitz) => Pi(unitFactor : FTNHurwitz) =>
-    Pi(word : List(FTNFactorInput)) => Sum(FTNFactorizationFor(ftn_impl, q), Unit) =
-    ftn_verify_factorization(ftn_impl)
-
-  def ftn_poly_impl : FTNPolynomialImplementation = FTNPolynomialImplementation {
-    arithmetic = ftn_impl, polynomialZero = ftn_polynomial_zero, onZeroLocus = ftn_on_zero_locus
-  }
-  theorem ftn_poly_impl_checked : FTNPolynomialCheckedFor(ftn_poly_impl) =
-    dpair(ftn_impl_checked,dpair(lam(p) => refl,lam(p) => lam(x) => refl))
-  def ftn_bad_polynomial : FTNPolynomialImplementation = FTNPolynomialImplementation {
-    arithmetic = ftn_impl, polynomialZero = lam(p) => btrue, onZeroLocus = ftn_on_zero_locus
-  }
-  def ftn_bad_locus : FTNPolynomialImplementation = FTNPolynomialImplementation {
-    arithmetic = ftn_impl, polynomialZero = ftn_polynomial_zero, onZeroLocus = lam(p) => lam(x) => btrue
-  }
-  theorem ftn_nonzero_polynomial_impossible : Not.{3}(FTNPolynomialCheckedFor(ftn_bad_polynomial)) =
-    lam(h) => btrue_ne_bfalse((fst(snd(h)))(ftn_unit_poly))
-  theorem ftn_false_locus_impossible : Not.{3}(FTNPolynomialCheckedFor(ftn_bad_locus)) =
-    lam(h) => btrue_ne_bfalse((snd(snd(h)))(ftn_unit_poly,lam(_) => ftn_whole(zero,zero)))
-
-  def ftn_check_identity : Pi(a : FTNPolyHQ) => Pi(b : FTNPolyHQ) => Bool =
-    ftn_identity_decision(ftn_poly_impl)
-  def ftn_check_sos : Pi(target : FTNPolyHQ) => Pi(terms : List(FTNSquareSummand)) => Bool =
-    ftn_sos_decision(ftn_poly_impl)
-  def ftn_check_tear : Pi(a : FTNPolyHQ) => Pi(b : FTNPolyHQ) => Bool =
-    ftn_tear_decision(ftn_poly_impl)
-  def ftn_check_point_tear : Pi(a : FTNPolyHQ) => Pi(b : FTNPolyHQ) => Pi(point : FTNPoint) => Bool =
-    ftn_tear_at(ftn_poly_impl)
-
-  def ftn_check_proof : Pi(t : Nat) => Pi(c : FTNClaim) =>
-    Pi(_ : ftn_impl.admit(t,c)) => ftn_impl.stageProof(t,c) =
-    ftn_admitted_stage_proof(ftn_impl,ftn_impl_checked)
-
-  theorem ftn_reject_self_admission : Pi(s : Nat) => Not0(ftn_impl.admit(s,FTNConsistentAt(ftn_impl,s))) =
-    lam(s) => lam(ticket) => ftn_reject_self_certificate(s,ftn_check_proof(s,FTNConsistentAt(ftn_impl,s),ticket))
-
-  theorem ftn_pi01_eliminate : Pi(s : Nat) => Pi(test : Pi(_ : Nat) => Bool) =>
-    Pi(_ : ftn_impl.admit(s,ftn_pi01_claim(test))) => Pi(n : Nat) => Eq(Bool,test(n),btrue) =
-    ftn_verified_pi01(ftn_impl,ftn_impl_checked)
-
-  theorem ftn_diagonal_exclusion : Pi(s : Nat) => Pi(f : Pi(_ : Nat) => Pi(_ : Nat) => Bool) =>
-    Not0(ftn_impl.admit(s,ftn_diagonal_claim(f))) = ftn_open_frontier(ftn_impl,ftn_impl_checked)
-
-  probe_paradox ftn_universe_cannot_type_itself.{u} : U(u) = U(u)
-  probe_lob ftn_reflection_requires_later_stage from FTN_Verified_Verifier.ftn_impl_checked
-
-  def ftn_instruction_accepted : Pi(code : Nat) => Pi(args : FTNOperands.{0}(code)) => Bool =
-    lam(code) => lam(args) => sum_ind(lam(_) => Bool, ftn_elaborate_checked(code, args),
-      lam(_) => btrue, lam(_) => bfalse)
-  theorem ftn_accept_composition : Pi(X : Polar.{0}) => Pi(Y : Polar.{0}) => Pi(Z : Polar.{0}) =>
-    Pi(f : Morphism.{0}(X, Y)) => Pi(g : Morphism.{0}(Y, Z)) =>
-    Eq(Bool, ftn_instruction_accepted(ftn_compose_code, dpair(X, dpair(Y, dpair(Z, dpair(f, g))))), btrue) =
-    lam(X) => lam(Y) => lam(Z) => lam(f) => lam(g) => refl
-  theorem ftn_accept_stage_gap : Eq(Bool, ftn_instruction_accepted(ftn_advance_code,
-    dpair(zero, dpair(two_nat, Truth.{0}))), btrue) = refl
-  theorem ftn_reject_backwards : Eq(Bool, ftn_instruction_accepted(ftn_advance_code,
-    dpair(two_nat, dpair(zero, Truth.{0}))), bfalse) = refl
-  theorem ftn_reject_unknown_instruction : Pi(n : Nat) =>
-    Eq(Bool, ftn_instruction_accepted(add(ftn_basis_size, n), tt), bfalse) = lam(n) => refl
-
-  # The scalar variable x vanishes at the origin and still tears x = 0.
-  def ftn_x_monomial : Mono = cons(Nat, zero, nil(Nat))
-  def ftn_x_polynomial : FTNPolyHQ = cons(FTNTerm, dpair(ftn_x_monomial, ftn_hq_one), nil(FTNTerm))
-  theorem ftn_variable_tears_zero :
-    Eq(Bool, ftn_check_tear(ftn_x_polynomial, nil(FTNTerm)), btrue) = refl
-  theorem ftn_origin_on_variable :
-    Eq(Bool, ftn_check_point_tear(ftn_x_polynomial, nil(FTNTerm), lam(_) => ftn_whole(zero, zero)), bfalse) = refl
-
-  # |ix|² = x² exercises Hamilton conjugation and multiplication of monomials.
-  # Submitting the same square for the constant polynomial one must fail.
-  def ftn_i_coefficient : FTNHamilton = FTNHamilton {
-    realPart = ftn_whole(zero, zero), iPart = ftn_whole(one_nat, zero),
-    jPart = ftn_whole(zero, zero), kPart = ftn_whole(zero, zero)
-  }
-  def ftn_ix_square : List(FTNSquareSummand) =
-    cons(FTNSquareSummand, FTNSquareSummand {
-      numerator = one_nat, denominatorPred = zero,
-      base = cons(FTNTerm, dpair(ftn_x_monomial, ftn_i_coefficient), nil(FTNTerm))
-    }, nil(FTNSquareSummand))
-  theorem ftn_hermitian_square_identity :
-    Eq(Bool, ftn_check_sos(cons(FTNTerm, dpair(cons(Nat, zero, ftn_x_monomial), ftn_hq_one), nil(FTNTerm)),
-                           ftn_ix_square), btrue) = refl
-  theorem ftn_missing_square_term :
-    Eq(Bool, ftn_check_sos(ftn_unit_poly, ftn_ix_square), bfalse) = refl
-
-  def ftn_gaussian_integer : Pi(r : Nat) => Pi(i : Nat) => FTNHurwitz =
-    lam(r) => lam(i) => FTNHurwitz {
-      halfShift = bfalse, realInt = dpair(r, zero), iInt = dpair(i, zero),
-      jInt = dpair(zero, zero), kInt = dpair(zero, zero)
-    }
-  def ftn_word_accepted : Pi(q : FTNHurwitz) => Pi(word : List(FTNFactorInput)) => Bool =
-    lam(q) => lam(word) => sum_ind(lam(_) => Bool,
-      ftn_check_factor_word(q, ftn_gaussian_integer(one_nat, zero), word),
-      lam(_) => btrue, lam(_) => bfalse)
-  def ftn_two_norm_factor : FTNFactorInput = FTNFactorInput {
-    value = ftn_gaussian_integer(one_nat, one_nat), claimedNorm = two_nat
-  }
-  theorem ftn_factor_word_reconstructs :
-    Eq(Bool, ftn_word_accepted(ftn_gaussian_integer(one_nat, one_nat),
-      cons(FTNFactorInput, ftn_two_norm_factor, nil(FTNFactorInput))), btrue) = refl
-
-  theorem ftn_factor_order : Pi(a : FTNFactorInput) => Pi(b : FTNFactorInput) =>
-    Eq(FTNHamilton, ftn_input_product(ftn_impl, cons(FTNFactorInput, a,
-                    cons(FTNFactorInput, b, nil(FTNFactorInput)))),
-       ftn_impl.product(ftn_hurwitz_value(a.value),
-         ftn_impl.product(ftn_hurwitz_value(b.value), ftn_hq_one))) =
-    lam(a) => lam(b) => refl
-
-  # (1+i+j+k)/2 has norm squared one and is its own empty-word unit factor.
-  def ftn_half_unit : FTNHurwitz = FTNHurwitz {
-    halfShift = btrue, realInt = dpair(zero, zero), iInt = dpair(zero, zero),
-    jInt = dpair(zero, zero), kInt = dpair(zero, zero)
-  }
-  theorem ftn_half_unit_factorization : Eq(Bool, sum_ind(lam(_) => Bool,
-    ftn_check_factor_word(ftn_half_unit, ftn_half_unit, nil(FTNFactorInput)),
-    lam(_) => btrue, lam(_) => bfalse), btrue) = refl
-  theorem ftn_composite_norm_rejected :
-    Eq(Bool, ftn_word_accepted(ftn_gaussian_integer(two_nat, zero),
-      cons(FTNFactorInput, FTNFactorInput { value = ftn_gaussian_integer(two_nat, zero), claimedNorm = succ(succ(two_nat)) },
-           nil(FTNFactorInput))), bfalse) = refl
-  theorem ftn_wrong_norm_rejected :
-    Eq(Bool, ftn_word_accepted(ftn_gaussian_integer(one_nat, one_nat),
-      cons(FTNFactorInput, FTNFactorInput { value = ftn_gaussian_integer(one_nat, one_nat), claimedNorm = succ(two_nat) },
-           nil(FTNFactorInput))), bfalse) = refl
-}
+↑ checked_stages ∘ ftn_v2_theorem FTN_V2_Synthesis
+↑ ftn_impl ⊗ FTNVerifierImplementation ∘ FTNVerifierImplementation ⊗ ⊗ velocity ftn_velocity ⊗ ⊗ towerMul cd_product ⊗ ⊗ primitives ∘ ftn_chu_primitives u_0 ⊗ ⊗ stageProof FTNDerivation ⊗ ⊗ reflection ∘ s ∘ inr s ⊗ ⊗ admit FTNDerivation ⊗ ⊗ basis ftn_basis_member ⊗ ⊗ positive ∘ X ∘ fst X ⊗ ⊗ negative ∘ X ∘ fst ∘ snd X ⊗ ⊗ product ftn_hamilton_product ⊗ ⊗ normSq ftn_norm_sq ⊗ ⊗ liftLevel lt_bool ⊗ advance lt_bool
+↑ ftn_impl_checked ⊗ ∘ FTNCheckedFor ftn_impl ftn_reference_checked
+↑ ftn_impl_stages ⊗ ⊗ ∘ cad_prop str_FTN_V2_Synthesis_ftn_v2_theorem ∘ FTNStageFor ftn_impl ⊗ ∘ cad_wit str_FTN_V2_Synthesis_ftn_v2_theorem ∘ ∘ snd ∘ snd ftn_v2_theorem ⊗ ftn_impl ftn_impl_checked
+↑ ftn_impl_certify_later ⊗ ∘ ⊗ s Nat ∘ ⊗ t Nat ∘ ∘ StageLT ⊗ s t ∘ ∘ stageProof ftn_impl ⊗ t ∘ FTNConsistentAt ⊗ ftn_impl s ∘ s ∘ t ∘ gap ⊗ gap ⊗ ∘ ftn_stage_read ⊗ s ftn_absurd ∘ h ∘ btrue_ne_bfalse ∘ ftn_stage_read ⊗ s ⊗ ftn_false_equation h
+↑ ftn_reject_premature_certificate ⊗ ∘ ⊗ s Nat ∘ ⊗ t Nat ∘ ∘ LE ⊗ t s ⊥ ∘ ∘ stageProof ftn_impl ⊗ t ∘ FTNConsistentAt ⊗ ftn_impl s ∘ ftn_refute_premature_certificate ⊗ ftn_impl ∘ snd ftn_impl_stages
+↑ ftn_reject_self_certificate ⊗ ∘ ⊗ s Nat ⊥ ∘ ∘ stageProof ftn_impl ⊗ s ∘ FTNConsistentAt ⊗ ftn_impl s ∘ s ∘ ftn_reject_premature_certificate ⊗ s ⊗ s ∘ le_refl s
+↑ ftn_verifier ⊗ ⊗ ⊗ v FTNVerifierImplementation ∘ FTNCheckedFor v ⊗ ftn_impl ftn_impl_checked
+↑ ftn_top_term ⊗ ∘ ∘ FTNPrimitiveEvidenceAt u_u ⊗ ftn_impl ⊗ ∘ ftn_chu_primitives u_u zero ⊗ ∘ ftn_chu_checked u_u ⊗ refl ⊗ ∘ Truth u_u refl
+↑ ftn_dual_term ⊗ ∘ ⊗ X ∘ Polar u_u ∘ ∘ FTNPrimitiveEvidenceAt u_u ⊗ ftn_impl ⊗ ∘ ftn_chu_primitives u_u one_nat ∘ X ⊗ ∘ ftn_chu_checked u_u ⊗ refl ⊗ X ⊗ ∘ ∘ 𝒩 u_u X refl
+↑ ftn_tensor_term ⊗ ∘ ⊗ X ∘ Polar u_u ∘ ⊗ Y ∘ Polar u_u ∘ ∘ FTNPrimitiveEvidenceAt u_u ⊗ ftn_impl ⊗ ∘ ftn_chu_primitives u_u two_nat ∘ X ∘ Y ⊗ ∘ ftn_chu_checked u_u ⊗ refl ⊗ X ⊗ Y ⊗ ∘ ∘ 𝒩 u_u ⊗ X Y refl
+↑ ftn_compose_code ⊗ Nat ∘ succ two_nat
+↑ ftn_lift_code ⊗ Nat ∘ succ ftn_compose_code
+↑ ftn_advance_code ⊗ Nat ∘ succ ftn_lift_code
+↑ ftn_compose_term ⊗ ∘ ⊗ X ∘ Polar u_u ∘ ⊗ Y ∘ Polar u_u ∘ ⊗ Z ∘ Polar u_u ∘ ⊗ f ∘ ∘ Morphism u_u ⊗ X Y ∘ ⊗ g ∘ ∘ Morphism u_u ⊗ Y Z ∘ ∘ FTNPrimitiveEvidenceAt u_u ⊗ ftn_impl ⊗ ∘ ftn_chu_primitives u_u ftn_compose_code ∘ X ∘ Y ∘ Z ∘ f ∘ g ⊗ ∘ ftn_chu_checked u_u ⊗ refl ⊗ X ⊗ Y ⊗ Z ⊗ f ⊗ g ⊗ ∘ ∘ 𝒩 u_u ⊗ X ⊗ Y ⊗ Z ⊗ f g refl
+↑ ftn_lift_term ⊗ ∘ ⊗ k Nat ∘ ⊗ X ∘ Polar u_u ∘ ∘ FTNPrimitiveEvidenceAt u_u ⊗ ftn_impl ⊗ ∘ ftn_chu_primitives u_u ftn_lift_code ∘ k ∘ X ⊗ ∘ ftn_chu_checked u_u ⊗ refl ⊗ k ⊗ ∘ lt_succ_self k ⊗ X ⊗ ∘ ∘ Lift u_u X refl
+↑ ftn_advance_term ⊗ ∘ ⊗ s Nat ∘ ⊗ t Nat ∘ ⊗ X ∘ Polar u_u ∘ Sum ⊗ ∘ ∘ FTNPrimitiveEvidenceAt u_u ⊗ ftn_impl ⊗ ∘ ftn_chu_primitives u_u ftn_advance_code ⊤ ∘ s ∘ t ∘ X ∘ sum_ind ⊗ ∘ _ ∘ Sum ⊗ ∘ ∘ FTNPrimitiveEvidenceAt u_u ⊗ ftn_impl ⊗ ∘ ftn_chu_primitives u_u ftn_advance_code ⊤ ⊗ ∘ ftn_decide_true ∘ ∘ advance ftn_impl ⊗ s t ⊗ ∘ ordered ∘ inl ⊗ ∘ ftn_chu_checked u_u ⊗ refl ⊗ s ⊗ t ⊗ ordered ⊗ ∘ ftn_stage_gap ⊗ s ⊗ t ordered ⊗ X ⊗ ∘ ∘ 𝒩 u_u ⊗ s ⊗ t X refl ∘ _ ∘ inr ⊤
+↑ FTNOperands_fn_2 ∘ _ ⊤
+↑ FTNOperands ⊗ ∘ Nat ∘ U ∘ max ⊗ 1 ∘ add ⊗ u 1 ∘ ⊗ rule ∘ ftn_rule_cons ⊗ u_max ⊗ u ⊗ u_1 ⊗ u ⊗ u_u ⊗ u ⊗ u_1 u ∘ rule ⊗ ⊤ ∘ rule ⊗ ∘ Polar u_u ∘ rule ⊗ ⊗ ∘ Polar u_u ∘ Polar u_u ∘ rule ⊗ ⊗ ⊗ X ∘ Polar u_u ⊗ ⊗ Y ∘ Polar u_u ⊗ ⊗ Z ∘ Polar u_u ⊗ ∘ ∘ Morphism u_u ⊗ X Y ∘ ∘ Morphism u_u ⊗ Y Z ∘ rule ⊗ ⊗ Nat ∘ Polar u_u ∘ rule ⊗ ⊗ Nat ⊗ Nat ∘ Polar u_u FTNOperands_fn_2
+↑ ftn_opcode_case ⊗ ∘ ⊗ P ∘ Nat ∘ U u ∘ ∘ P zero ∘ ∘ ⊗ n Nat ∘ P ∘ succ n ∘ ⊗ n Nat ∘ P n ∘ P ∘ head ∘ tail ∘ n ∘ nat_ind ⊗ P ⊗ n ⊗ head ∘ k ∘ _ ∘ tail k
+↑ FTNElaboration ⊗ ∘ ⊗ code Nat ∘ U ∘ max ⊗ 2 ∘ add ⊗ u 2 ∘ code ∘ ∘ ∘ FTNOperands u_u code ∘ Sum ⊗ ∘ ∘ FTNPrimitiveEvidenceAt u_u ⊗ ftn_impl ⊗ ∘ ftn_chu_primitives u_u code ⊤
+↑ ftn_elaborate ⊗ ∘ ⊗ code Nat ∘ ∘ FTNElaboration u_u code ∘ ⊗ split ∘ ftn_opcode_case ⊗ u_max ⊗ u ⊗ u_2 ⊗ u ⊗ u_u ⊗ u ⊗ u_2 u ∘ ⊗ P ∘ FTNElaboration u_u ∘ split ⊗ P ⊗ ∘ _ ∘ inl ∘ ftn_top_term u_u ∘ split ⊗ ∘ n ∘ P ∘ add ⊗ one_nat n ⊗ ∘ X ∘ inl ∘ ∘ ftn_dual_term u_u X ∘ split ⊗ ∘ n ∘ P ∘ add ⊗ two_nat n ⊗ ∘ args ∘ inl ∘ ∘ ftn_tensor_term u_u ⊗ ∘ fst args ∘ snd args ∘ split ⊗ ∘ n ∘ P ∘ add ⊗ ftn_compose_code n ⊗ ∘ args ∘ ⊗ yz ∘ snd args ∘ ⊗ zfg ∘ snd yz ∘ ⊗ fg ∘ snd zfg ∘ inl ∘ ∘ ftn_compose_term u_u ⊗ ∘ fst args ⊗ ∘ fst yz ⊗ ∘ fst zfg ⊗ ∘ fst fg ∘ snd fg ∘ split ⊗ ∘ n ∘ P ∘ add ⊗ ftn_lift_code n ⊗ ∘ args ∘ inl ∘ ∘ ftn_lift_term u_u ⊗ ∘ fst args ∘ snd args ∘ split ⊗ ∘ n ∘ P ∘ add ⊗ ftn_advance_code n ⊗ ∘ args ∘ ∘ ftn_advance_term u_u ⊗ ∘ fst args ⊗ ∘ fst ∘ snd args ∘ snd ∘ snd args ∘ _ ∘ _ ∘ inr ⊤
+↑ ftn_elaborate_checked ⊗ ∘ ⊗ code Nat ∘ ⊗ args ∘ ∘ FTNOperands u_0 code ∘ Sum ⊗ ∘ FTNPrimitiveEvidence ⊗ ftn_impl code ⊤ ∘ ftn_elaborate u_0
+↑ ftn_check_polarity ⊗ ∘ ⊗ X ∘ Polar u_0 ∘ ⊗ forward Bool ∘ ∘ bool_ind ⊗ FTNOperands_fn_2 ⊗ forward ⊗ ∘ ∘ positive ftn_impl X ∘ ∘ negative ftn_impl X ⊥ ∘ bool_ind ⊗ FTNOperands_fn_2 ⊗ forward ⊗ ∘ ∘ negative ftn_impl X ∘ ∘ positive ftn_impl X ∘ X ∘ forward ∘ ⊗ exclude ∘ ftn_chu_exclusion ⊗ ftn_impl ⊗ ftn_impl_checked X ∘ bool_ind ⊗ ∘ b ∘ ∘ bool_ind ⊗ FTNOperands_fn_2 ⊗ b ⊗ ∘ ∘ positive ftn_impl X ∘ ∘ negative ftn_impl X ⊥ ∘ bool_ind ⊗ FTNOperands_fn_2 ⊗ b ⊗ ∘ ∘ negative ftn_impl X ∘ ∘ positive ftn_impl X ⊗ forward ⊗ exclude ∘ n ∘ p ∘ exclude ⊗ p n
+↑ ftn_reject_self_universe ⊗ ∘ ⊗ k Nat ∘ Eq ⊗ Bool ⊗ ∘ ∘ liftLevel ftn_impl ⊗ k k bfalse ∘ ftn_no_self_typing ⊗ ftn_impl ftn_impl_checked
+↑ ftn_reject_self_stage ⊗ ∘ ⊗ s Nat ∘ Eq ⊗ Bool ⊗ ∘ ∘ advance ftn_impl ⊗ s s bfalse ∘ ftn_no_circular_reflection ⊗ ftn_impl ftn_impl_checked
+↑ ftn_check_prime_norm ⊗ ∘ ⊗ q FTNHurwitz ∘ ⊗ p Nat ∘ Sum ⊗ ∘ FTNHurwitzPrimeFor ⊗ ftn_impl q ⊤ ∘ ftn_verify_prime_norm ftn_impl
+↑ ftn_check_factor_word ⊗ ∘ ⊗ q FTNHurwitz ∘ ⊗ unitFactor FTNHurwitz ∘ ⊗ word ∘ List FTNFactorInput ∘ Sum ⊗ ∘ FTNFactorizationFor ⊗ ftn_impl q ⊤ ∘ ftn_verify_factorization ftn_impl
+↑ ftn_poly_impl ⊗ FTNPolynomialImplementation ∘ FTNPolynomialImplementation ⊗ ⊗ arithmetic ftn_impl ⊗ ⊗ polynomialZero ftn_polynomial_zero ⊗ onZeroLocus ftn_on_zero_locus
+↑ ftn_poly_impl_checked ⊗ ∘ FTNPolynomialCheckedFor ftn_poly_impl ⊗ ftn_impl_checked ⊗ ∘ p refl ∘ p ∘ x refl
+↑ ftn_bad_polynomial ⊗ FTNPolynomialImplementation ∘ FTNPolynomialImplementation ⊗ ⊗ arithmetic ftn_impl ⊗ ⊗ polynomialZero ∘ p btrue ⊗ onZeroLocus ftn_on_zero_locus
+↑ ftn_bad_locus ⊗ FTNPolynomialImplementation ∘ FTNPolynomialImplementation ⊗ ⊗ arithmetic ftn_impl ⊗ ⊗ polynomialZero ftn_polynomial_zero ⊗ onZeroLocus ∘ p ∘ x btrue
+↑ ftn_nonzero_polynomial_impossible ⊗ ⊥ ∘ FTNPolynomialCheckedFor ftn_bad_polynomial ∘ h ∘ btrue_ne_bfalse ∘ ∘ fst ∘ snd h ftn_unit_poly
+↑ ftn_false_locus_impossible_fn_1 ∘ _ ∘ ftn_whole ⊗ zero zero
+↑ ftn_false_locus_impossible ⊗ ⊥ ∘ FTNPolynomialCheckedFor ftn_bad_locus ∘ h ∘ btrue_ne_bfalse ∘ ∘ snd ∘ snd h ⊗ ftn_unit_poly ftn_false_locus_impossible_fn_1
+↑ ftn_check_identity ⊗ ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ Bool ∘ ftn_identity_decision ftn_poly_impl
+↑ ftn_check_sos ⊗ ∘ ⊗ target FTNPolyHQ ∘ ⊗ terms ∘ List FTNSquareSummand Bool ∘ ftn_sos_decision ftn_poly_impl
+↑ ftn_check_tear ⊗ ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ Bool ∘ ftn_tear_decision ftn_poly_impl
+↑ ftn_check_point_tear ⊗ ∘ ⊗ a FTNPolyHQ ∘ ⊗ b FTNPolyHQ ∘ ⊗ point FTNPoint Bool ∘ ftn_tear_at ftn_poly_impl
+↑ ftn_check_proof ⊗ ∘ ⊗ t Nat ∘ ⊗ c FTNClaim ∘ ∘ ∘ admit ftn_impl ⊗ t c ∘ ∘ stageProof ftn_impl ⊗ t c ∘ ftn_admitted_stage_proof ⊗ ftn_impl ftn_impl_checked
+↑ ftn_reject_self_admission ⊗ ∘ ⊗ s Nat ⊥ ∘ ∘ admit ftn_impl ⊗ s ∘ FTNConsistentAt ⊗ ftn_impl s ∘ s ∘ ticket ∘ ftn_reject_self_certificate ⊗ s ∘ ftn_check_proof ⊗ s ⊗ ∘ FTNConsistentAt ⊗ ftn_impl s ticket
+↑ ftn_pi01_eliminate ⊗ ∘ ⊗ s Nat ∘ ⊗ test ∘ Nat Bool ∘ ∘ ∘ admit ftn_impl ⊗ s ∘ ftn_pi01_claim test ∘ ⊗ n Nat ∘ Eq ⊗ Bool ⊗ ∘ test n btrue ∘ ftn_verified_pi01 ⊗ ftn_impl ftn_impl_checked
+↑ ftn_diagonal_exclusion ⊗ ∘ ⊗ s Nat ∘ ⊗ f ∘ Nat ∘ Nat Bool ⊥ ∘ ∘ admit ftn_impl ⊗ s ∘ ftn_diagonal_claim f ∘ ftn_open_frontier ⊗ ftn_impl ftn_impl_checked
+↑ ftn_universe_cannot_type_itself ⊥ ⊗ ∘ U u ∘ U u
+↑ ftn_reflection_requires_later_stage ⊥ ∘ ftn_impl_checked FTN_Verified_Verifier
+↑ ftn_instruction_accepted_fn_1 ∘ _ Bool
+↑ ftn_instruction_accepted_fn_2 ∘ _ btrue
+↑ ftn_instruction_accepted_fn_3 ∘ _ bfalse
+↑ ftn_instruction_accepted ⊗ ∘ ⊗ code Nat ∘ ⊗ args ∘ ∘ FTNOperands u_0 code Bool ∘ code ∘ args ∘ sum_ind ⊗ ftn_instruction_accepted_fn_1 ⊗ ∘ ftn_elaborate_checked ⊗ code args ⊗ ftn_instruction_accepted_fn_2 ftn_instruction_accepted_fn_3
+↑ ftn_accept_composition ⊗ ∘ ⊗ X ∘ Polar u_0 ∘ ⊗ Y ∘ Polar u_0 ∘ ⊗ Z ∘ Polar u_0 ∘ ⊗ f ∘ ∘ Morphism u_0 ⊗ X Y ∘ ⊗ g ∘ ∘ Morphism u_0 ⊗ Y Z ∘ Eq ⊗ Bool ⊗ ∘ ftn_instruction_accepted ⊗ ftn_compose_code ⊗ X ⊗ Y ⊗ Z ⊗ f g btrue ∘ X ∘ Y ∘ Z ∘ f ∘ g refl
+↑ ftn_accept_stage_gap ⊗ ∘ Eq ⊗ Bool ⊗ ∘ ftn_instruction_accepted ⊗ ftn_advance_code ⊗ zero ⊗ two_nat ∘ Truth u_0 btrue refl
+↑ ftn_reject_backwards ⊗ ∘ Eq ⊗ Bool ⊗ ∘ ftn_instruction_accepted ⊗ ftn_advance_code ⊗ two_nat ⊗ zero ∘ Truth u_0 bfalse refl
+↑ ftn_reject_unknown_instruction ⊗ ∘ ⊗ n Nat ∘ Eq ⊗ Bool ⊗ ∘ ftn_instruction_accepted ⊗ ∘ add ⊗ ftn_basis_size n ⊤ bfalse ∘ n refl
+↑ ftn_x_monomial ⊗ Mono ∘ cons ⊗ Nat ⊗ zero ∘ nil Nat
+↑ ftn_x_polynomial ⊗ FTNPolyHQ ∘ cons ⊗ FTNTerm ⊗ ⊗ ftn_x_monomial ftn_hq_one ∘ nil FTNTerm
+↑ ftn_variable_tears_zero ⊗ ∘ Eq ⊗ Bool ⊗ ∘ ftn_check_tear ⊗ ftn_x_polynomial ∘ nil FTNTerm btrue refl
+↑ ftn_origin_on_variable ⊗ ∘ Eq ⊗ Bool ⊗ ∘ ftn_check_point_tear ⊗ ftn_x_polynomial ⊗ ∘ nil FTNTerm ftn_false_locus_impossible_fn_1 bfalse refl
+↑ ftn_i_coefficient ⊗ FTNHamilton ∘ FTNHamilton ⊗ ⊗ realPart ∘ ftn_whole ⊗ zero zero ⊗ ⊗ iPart ∘ ftn_whole ⊗ one_nat zero ⊗ ⊗ jPart ∘ ftn_whole ⊗ zero zero ⊗ kPart ∘ ftn_whole ⊗ zero zero
+↑ ftn_ix_square ⊗ ∘ List FTNSquareSummand ∘ cons ⊗ FTNSquareSummand ⊗ ∘ FTNSquareSummand ⊗ ⊗ numerator one_nat ⊗ ⊗ denominatorPred zero ⊗ base ∘ cons ⊗ FTNTerm ⊗ ⊗ ftn_x_monomial ftn_i_coefficient ∘ nil FTNTerm ∘ nil FTNSquareSummand
+↑ ftn_hermitian_square_identity ⊗ ∘ Eq ⊗ Bool ⊗ ∘ ftn_check_sos ⊗ ∘ cons ⊗ FTNTerm ⊗ ⊗ ∘ cons ⊗ Nat ⊗ zero ftn_x_monomial ftn_hq_one ∘ nil FTNTerm ftn_ix_square btrue refl
+↑ ftn_missing_square_term ⊗ ∘ Eq ⊗ Bool ⊗ ∘ ftn_check_sos ⊗ ftn_unit_poly ftn_ix_square bfalse refl
+↑ ftn_gaussian_integer ⊗ ∘ ⊗ r Nat ∘ ⊗ i Nat FTNHurwitz ∘ r ∘ i ∘ FTNHurwitz ⊗ ⊗ halfShift bfalse ⊗ ⊗ realInt ⊗ r zero ⊗ ⊗ iInt ⊗ i zero ⊗ ⊗ jInt ⊗ zero zero ⊗ kInt ⊗ zero zero
+↑ ftn_word_accepted ⊗ ∘ ⊗ q FTNHurwitz ∘ ⊗ word ∘ List FTNFactorInput Bool ∘ q ∘ word ∘ sum_ind ⊗ ftn_instruction_accepted_fn_1 ⊗ ∘ ftn_check_factor_word ⊗ q ⊗ ∘ ftn_gaussian_integer ⊗ one_nat zero word ⊗ ftn_instruction_accepted_fn_2 ftn_instruction_accepted_fn_3
+↑ ftn_two_norm_factor ⊗ FTNFactorInput ∘ FTNFactorInput ⊗ ⊗ value ∘ ftn_gaussian_integer ⊗ one_nat one_nat ⊗ claimedNorm two_nat
+↑ ftn_factor_word_reconstructs ⊗ ∘ Eq ⊗ Bool ⊗ ∘ ftn_word_accepted ⊗ ∘ ftn_gaussian_integer ⊗ one_nat one_nat ∘ cons ⊗ FTNFactorInput ⊗ ftn_two_norm_factor ∘ nil FTNFactorInput btrue refl
+↑ ftn_factor_order ⊗ ∘ ⊗ a FTNFactorInput ∘ ⊗ b FTNFactorInput ∘ Eq ⊗ FTNHamilton ⊗ ∘ ftn_input_product ⊗ ftn_impl ∘ cons ⊗ FTNFactorInput ⊗ a ∘ cons ⊗ FTNFactorInput ⊗ b ∘ nil FTNFactorInput ∘ ∘ product ftn_impl ⊗ ∘ ftn_hurwitz_value ∘ value a ∘ ∘ product ftn_impl ⊗ ∘ ftn_hurwitz_value ∘ value b ftn_hq_one ∘ a ∘ b refl
+↑ ftn_half_unit ⊗ FTNHurwitz ∘ FTNHurwitz ⊗ ⊗ halfShift btrue ⊗ ⊗ realInt ⊗ zero zero ⊗ ⊗ iInt ⊗ zero zero ⊗ ⊗ jInt ⊗ zero zero ⊗ kInt ⊗ zero zero
+↑ ftn_half_unit_factorization ⊗ ∘ Eq ⊗ Bool ⊗ ∘ sum_ind ⊗ ftn_instruction_accepted_fn_1 ⊗ ∘ ftn_check_factor_word ⊗ ftn_half_unit ⊗ ftn_half_unit ∘ nil FTNFactorInput ⊗ ftn_instruction_accepted_fn_2 ftn_instruction_accepted_fn_3 btrue refl
+↑ ftn_composite_norm_rejected ⊗ ∘ Eq ⊗ Bool ⊗ ∘ ftn_word_accepted ⊗ ∘ ftn_gaussian_integer ⊗ two_nat zero ∘ cons ⊗ FTNFactorInput ⊗ ∘ FTNFactorInput ⊗ ⊗ value ∘ ftn_gaussian_integer ⊗ two_nat zero ⊗ claimedNorm ∘ succ ∘ succ two_nat ∘ nil FTNFactorInput bfalse refl
+↑ ftn_wrong_norm_rejected ⊗ ∘ Eq ⊗ Bool ⊗ ∘ ftn_word_accepted ⊗ ∘ ftn_gaussian_integer ⊗ one_nat one_nat ∘ cons ⊗ FTNFactorInput ⊗ ∘ FTNFactorInput ⊗ ⊗ value ∘ ftn_gaussian_integer ⊗ one_nat one_nat ⊗ claimedNorm ∘ succ two_nat ∘ nil FTNFactorInput bfalse refl
+↑ FTN_Verified_Verifier ▸ ⊗ checked_stages ⊗ ftn_impl ⊗ ftn_impl_checked ⊗ ftn_impl_stages ⊗ ftn_impl_certify_later ⊗ ftn_reject_premature_certificate ⊗ ftn_reject_self_certificate ⊗ ftn_verifier ⊗ ftn_top_term ⊗ ftn_dual_term ⊗ ftn_tensor_term ⊗ ftn_compose_code ⊗ ftn_lift_code ⊗ ftn_advance_code ⊗ ftn_compose_term ⊗ ftn_lift_term ⊗ ftn_advance_term ⊗ FTNOperands_fn_2 ⊗ FTNOperands ⊗ ftn_opcode_case ⊗ FTNElaboration ⊗ ftn_elaborate ⊗ ftn_elaborate_checked ⊗ ftn_check_polarity ⊗ ftn_reject_self_universe ⊗ ftn_reject_self_stage ⊗ ftn_check_prime_norm ⊗ ftn_check_factor_word ⊗ ftn_poly_impl ⊗ ftn_poly_impl_checked ⊗ ftn_bad_polynomial ⊗ ftn_bad_locus ⊗ ftn_nonzero_polynomial_impossible ⊗ ftn_false_locus_impossible_fn_1 ⊗ ftn_false_locus_impossible ⊗ ftn_check_identity ⊗ ftn_check_sos ⊗ ftn_check_tear ⊗ ftn_check_point_tear ⊗ ftn_check_proof ⊗ ftn_reject_self_admission ⊗ ftn_pi01_eliminate ⊗ ftn_diagonal_exclusion ⊗ ftn_universe_cannot_type_itself ⊗ ftn_reflection_requires_later_stage ⊗ ftn_instruction_accepted_fn_1 ⊗ ftn_instruction_accepted_fn_2 ⊗ ftn_instruction_accepted_fn_3 ⊗ ftn_instruction_accepted ⊗ ftn_accept_composition ⊗ ftn_accept_stage_gap ⊗ ftn_reject_backwards ⊗ ftn_reject_unknown_instruction ⊗ ftn_x_monomial ⊗ ftn_x_polynomial ⊗ ftn_variable_tears_zero ⊗ ftn_origin_on_variable ⊗ ftn_i_coefficient ⊗ ftn_ix_square ⊗ ftn_hermitian_square_identity ⊗ ftn_missing_square_term ⊗ ftn_gaussian_integer ⊗ ftn_word_accepted ⊗ ftn_two_norm_factor ⊗ ftn_factor_word_reconstructs ⊗ ftn_factor_order ⊗ ftn_half_unit ⊗ ftn_half_unit_factorization ⊗ ftn_composite_norm_rejected ftn_wrong_norm_rejected

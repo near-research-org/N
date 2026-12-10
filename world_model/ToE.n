@@ -72,47 +72,6 @@
 #        3-loop QCD/QED Feynman integrals naturally generate odd zeta values
 #        (`zeta(3)`, `zeta(5)`).
 
-use "world_model/lib/physical_claims.n"
-use "world_model/lib/block1_leftright_uv_boundary.n"
-use "world_model/lib/block2_compton_koide_and_2t_ckm.n"
-use "world_model/lib/block3_cosmo_ym_reduction.n"
-use "world_model/lib/boltzmann_constant.n"
-use "world_model/lib/chu_hierarchy_closure.n"
-use "world_model/lib/cluster1_gauge_cp_higgs.n"
-use "world_model/lib/cluster2_uv_quark_ratios.n"
-use "world_model/lib/cluster3_ckm_mixing.n"
-use "world_model/lib/cluster4_leptons_neutrinos.n"
-use "world_model/lib/cluster5_cosmology_horizon.n"
-use "world_model/lib/continuum_minimax_bridge.n"
-use "world_model/lib/fluid_trust_and_firms.n"
-use "world_model/lib/gravity.n"
-use "world_model/lib/infinite_prime_price.n"
-use "world_model/lib/master_toe_folding_synthesis.n"
-use "world_model/lib/obs_2025_2026_external_and_catwise.n"
-use "world_model/lib/obs_cmb_big_bang.n"
-use "world_model/lib/obs_flavor_and_mixing.n"
-use "world_model/lib/obs_gr_and_sm_constraints.n"
-use "world_model/lib/obs_horizon_and_astro_anomalies.n"
-use "world_model/lib/obs_qcd_and_ym.n"
-use "world_model/lib/photon.n"
-use "world_model/lib/planck_constant.n"
-use "world_model/lib/sigma_miss_folding_pair1_pair2.n"
-use "world_model/lib/sin2_tw_and_etab_closure.n"
-use "world_model/lib/speed_of_light.n"
-use "world_model/lib/unified_chu_boundary_law.n"
-use "world_model/lib/ym_dual_crossover_and_future_fate.n"
-use "world_model/lib/ym_electron_proton_reduction.n"
-use "world_model/lib/ym_mass_gap_foundations.n"
-use "world_model/lib/ym_rh_neighborhood.n"
-use "world_model/lib/ym_vortex_and_obstructions.n"
-
-theory ToE_Observational_Validation(stage 13) {
-  reflect audited from Master_ToE_Folding_Synthesis_From_FTN.mfs_audit_verdicts
-
-  unconditional theorem planck_band_pass_does_not_fix_a_constant :
-    Sig(_ : cad_prop("Master_ToE_Folding_Synthesis_From_FTN.mfs_audit_verdicts")) =>
-    Sig(_ : CertifiedPass(Band_Lambda_Pl,two_nat)) =>
-    Not.{1}(DerivedConstant(Nat,InObsBand(Band_Lambda_Pl))) =
-    dpair(cad_wit("Master_ToE_Folding_Synthesis_From_FTN.mfs_audit_verdicts"),
-      dpair(dpair(dpair(one_nat,refl),dpair(one_nat,refl)),mfs_audit_verdicts.law_five_obs_guard))
-}
+↑ audited ∘ mfs_audit_verdicts Master_ToE_Folding_Synthesis_From_FTN
+↑ planck_band_pass_does_not_fix_a_constant ⊗ ⊗ ∘ cad_prop str_Master_ToE_Folding_Synth_1f7a3dc9 ⊗ ∘ CertifiedPass ⊗ Band_Lambda_Pl two_nat ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand Band_Lambda_Pl ⊗ ∘ cad_wit str_Master_ToE_Folding_Synth_1f7a3dc9 ⊗ ⊗ ⊗ one_nat refl ⊗ one_nat refl ∘ law_five_obs_guard mfs_audit_verdicts
+↑ ToE_Observational_Validation ▸ ⊗ audited planck_band_pass_does_not_fix_a_constant

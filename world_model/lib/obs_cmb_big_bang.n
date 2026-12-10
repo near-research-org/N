@@ -56,195 +56,119 @@
 # `OpenObs_HubbleAndDESI`) as uninhabited obligations waiting for derivation,
 # and enforces paradox and Stage 12 Lob kernel guards.
 
-use "world_model/lib/physical_claims.n"
-
-space ObsCmbBigBang_HQ(stage 10) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect env_nn from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  var q_aud : HQ
-  var q_hub : HQ
-  claim obs_cmb_ns_n57_lo_exact : ((55 * 10000) - (9607 * 57)) == 2401
-  claim obs_cmb_ns_n57_lo_pass : ((55 * 10000) - (9607 * 57)) >= 2401
-  claim obs_cmb_ns_n57_hi_exact : ((9691 * 57) - (55 * 10000)) == 2387
-  claim obs_cmb_ns_n57_hi_pass : ((9691 * 57) - (55 * 10000)) >= 2387
-  claim obs_cmb_ns_n10_deficit_exact : ((9607 * 5) - (4 * 10000)) == 8035
-  probe_saddle obs_cmb_ns_n10_falsified : ((4 * 10000) - (9607 * 5)) >= 0
-  claim obs_cmb_r_n57_margin_exact : ((36 * 3249) - (12 * 1000)) == 104964
-  claim obs_cmb_r_n57_pass : ((36 * 3249) - (12 * 1000)) >= 104964
-  claim obs_cmb_r_quad_excess_exact : ((8 * 1000) - (36 * 57)) == 5948
-  probe_saddle obs_cmb_r_quadratic_falsified : ((36 * 57) - (8 * 1000)) >= 0
-  claim obs_cmb_neff_3gen_lo_exact : ((3044 * 100) - (282 * 1000)) == 22400
-  claim obs_cmb_neff_3gen_lo_pass : ((3044 * 100) - (282 * 1000)) >= 22400
-  claim obs_cmb_neff_3gen_hi_exact : ((316 * 1000) - (3044 * 100)) == 11600
-  claim obs_cmb_neff_3gen_hi_pass : ((316 * 1000) - (3044 * 100)) >= 11600
-  claim obs_cmb_neff_4gen_excess_exact : ((4044 * 100) - (316 * 1000)) == 88400
-  probe_saddle obs_cmb_neff_4gen_falsified : ((316 * 1000) - (4044 * 100)) >= 0
-  claim obs_cmb_unstretched_s3_deficit_exact : (1000 - 4) == 996
-  probe_saddle obs_cmb_unstretched_s3_falsified : (4 - 1000) >= 0
-  claim obs_cmb_desi_numsm_margin_exact : (700 - 587) == 113
-  claim obs_cmb_desi_numsm_pass : (700 - 587) >= 113
-  claim obs_cmb_desi_100mev_excess_exact : (1000 - 700) == 300
-  probe_saddle obs_cmb_desi_100mev_falsified : (700 - 1000) >= 0
-  claim obs_bbn_yp_2sigma_lo_exact : (250 - 239) == 11
-  claim obs_bbn_yp_2sigma_lo_pass : (250 - 239) >= 11
-  claim obs_bbn_yp_2sigma_hi_exact : (251 - 250) == 1
-  claim obs_bbn_yp_2sigma_hi_pass : (251 - 250) >= 1
-  claim obs_bbn_yp_1sigma_excess_exact : (250 - 248) == 2
-  probe_saddle obs_bbn_yp_250_outside_1sigma : (248 - 250) >= 0
-  claim obs_cmb_hq_slack_nonneg_sos : re(q_aud)^2 >= 0
-  h_cand := re(q_hub)
-  claim obs_cmb_hubble_gap_exact : (720 - 679) == 41
-  claim obs_cmb_hubble_bands_disjoint : ((720 / 10) - (679 / 10)) >= (41 / 10)
-  claim obs_cmb_hubble_sum_gap_exact : ((h_cand - (679 / 10)) + ((720 / 10) - h_cand)) == (41 / 10)
-  probe_saddle obs_cmb_hubble_no_common_value : (((679 / 10) - h_cand) + (h_cand - (720 / 10))) >= 0
-  claim obs_cmb_rs_h0_product_exact : (1471 * 674) == 991454
-  claim obs_cmb_rs_shrink_below_136_exact : ((136 * 7300) - (1471 * 674)) == 1346
-  claim obs_cmb_rs_shrink_below_136_sos : ((136 * 7300) - (1471 * 674)) >= 1346
-  claim obs_cmb_fixed_rs_h0_72_excess_exact : ((1471 * 720) - (1471 * 674)) == 67666
-  probe_saddle obs_cmb_fixed_rs_blocks_shoes_h0 : ((1471 * 674) - (1471 * 720)) >= 0
-  n1_c := qx(q_hub)
-  n2_c := qy(q_hub)
-  d_clump := (qz(q_hub)^2 + 1)
-  n2_sep := (n1_c + d_clump)
-  claim obs_cmb_jensen_clumping_exact : (((1 / 2) * (n1_c^2 + n2_c^2)) - (((1 / 2) * (n1_c + n2_c)))^2) == ((1 / 4) * ((n1_c - n2_c))^2)
-  claim obs_cmb_jensen_clumping_nonneg_sos : (((1 / 2) * (n1_c^2 + n2_c^2)) - (((1 / 2) * (n1_c + n2_c)))^2) >= 0
-  claim obs_cmb_jensen_clumping_strict_sos : (((1 / 2) * (n1_c^2 + n2_sep^2)) - (((1 / 2) * (n1_c + n2_sep)))^2) >= (1 / 4)
-  probe_saddle obs_cmb_clumping_cannot_slow_recomb : ((((1 / 2) * (n1_c + n2_sep)))^2 - ((1 / 2) * (n1_c^2 + n2_sep^2))) >= 0
-}
-
-theory ObsCmbBigBang_Audit(stage 12) {
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_contract from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_free_param from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_obs_guard from Nears_Hypothesis_ToE.observation_band_not_derived_constant
-  reflect ref_ns_lo_eq from ObsCmbBigBang_HQ.obs_cmb_ns_n57_lo_exact
-  reflect ref_ns_lo_pass from ObsCmbBigBang_HQ.obs_cmb_ns_n57_lo_pass
-  reflect ref_ns_hi_eq from ObsCmbBigBang_HQ.obs_cmb_ns_n57_hi_exact
-  reflect ref_ns_hi_pass from ObsCmbBigBang_HQ.obs_cmb_ns_n57_hi_pass
-  reflect ref_ns_n10_def from ObsCmbBigBang_HQ.obs_cmb_ns_n10_deficit_exact
-  reflect ref_r_n57_eq from ObsCmbBigBang_HQ.obs_cmb_r_n57_margin_exact
-  reflect ref_r_n57_pass from ObsCmbBigBang_HQ.obs_cmb_r_n57_pass
-  reflect ref_r_quad_ex from ObsCmbBigBang_HQ.obs_cmb_r_quad_excess_exact
-  reflect ref_neff_lo_eq from ObsCmbBigBang_HQ.obs_cmb_neff_3gen_lo_exact
-  reflect ref_neff_lo_p from ObsCmbBigBang_HQ.obs_cmb_neff_3gen_lo_pass
-  reflect ref_neff_hi_eq from ObsCmbBigBang_HQ.obs_cmb_neff_3gen_hi_exact
-  reflect ref_neff_hi_p from ObsCmbBigBang_HQ.obs_cmb_neff_3gen_hi_pass
-  reflect ref_neff_4g_ex from ObsCmbBigBang_HQ.obs_cmb_neff_4gen_excess_exact
-  reflect ref_omk_def from ObsCmbBigBang_HQ.obs_cmb_unstretched_s3_deficit_exact
-  reflect ref_desi_eq from ObsCmbBigBang_HQ.obs_cmb_desi_numsm_margin_exact
-  reflect ref_desi_pass from ObsCmbBigBang_HQ.obs_cmb_desi_numsm_pass
-  reflect ref_desi_100 from ObsCmbBigBang_HQ.obs_cmb_desi_100mev_excess_exact
-  reflect ref_bbn_2lo_eq from ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_lo_exact
-  reflect ref_bbn_2lo_p from ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_lo_pass
-  reflect ref_bbn_2hi_eq from ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_hi_exact
-  reflect ref_bbn_2hi_p from ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_hi_pass
-  reflect ref_bbn_1ex from ObsCmbBigBang_HQ.obs_bbn_yp_1sigma_excess_exact
-  reflect ref_hq_slack from ObsCmbBigBang_HQ.obs_cmb_hq_slack_nonneg_sos
-  reflect ref_hub_gap from ObsCmbBigBang_HQ.obs_cmb_hubble_gap_exact
-  reflect ref_hub_disj from ObsCmbBigBang_HQ.obs_cmb_hubble_bands_disjoint
-  reflect ref_hub_sum from ObsCmbBigBang_HQ.obs_cmb_hubble_sum_gap_exact
-  reflect ref_rs_prod from ObsCmbBigBang_HQ.obs_cmb_rs_h0_product_exact
-  reflect ref_rs_136_eq from ObsCmbBigBang_HQ.obs_cmb_rs_shrink_below_136_exact
-  reflect ref_rs_136_sos from ObsCmbBigBang_HQ.obs_cmb_rs_shrink_below_136_sos
-  reflect ref_rs_72_ex from ObsCmbBigBang_HQ.obs_cmb_fixed_rs_h0_72_excess_exact
-  reflect ref_jens_eq from ObsCmbBigBang_HQ.obs_cmb_jensen_clumping_exact
-  reflect ref_jens_nn from ObsCmbBigBang_HQ.obs_cmb_jensen_clumping_nonneg_sos
-  reflect ref_jens_str from ObsCmbBigBang_HQ.obs_cmb_jensen_clumping_strict_sos
-  record ObsCmbBigBang_Certificates : U(0) {
-    stageIrrefRoot : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContractRoot : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParamRef : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeObsNotConst : cad_prop("Nears_Hypothesis_ToE.observation_band_not_derived_constant"),
-    nsLoExact : cad_prop("ObsCmbBigBang_HQ.obs_cmb_ns_n57_lo_exact"),
-    nsLoPass : cad_prop("ObsCmbBigBang_HQ.obs_cmb_ns_n57_lo_pass"),
-    nsHiExact : cad_prop("ObsCmbBigBang_HQ.obs_cmb_ns_n57_hi_exact"),
-    nsHiPass : cad_prop("ObsCmbBigBang_HQ.obs_cmb_ns_n57_hi_pass"),
-    nsN10Deficit : cad_prop("ObsCmbBigBang_HQ.obs_cmb_ns_n10_deficit_exact"),
-    rN57Exact : cad_prop("ObsCmbBigBang_HQ.obs_cmb_r_n57_margin_exact"),
-    rN57Pass : cad_prop("ObsCmbBigBang_HQ.obs_cmb_r_n57_pass"),
-    rQuadExcess : cad_prop("ObsCmbBigBang_HQ.obs_cmb_r_quad_excess_exact"),
-    neffLoExact : cad_prop("ObsCmbBigBang_HQ.obs_cmb_neff_3gen_lo_exact"),
-    neffLoPass : cad_prop("ObsCmbBigBang_HQ.obs_cmb_neff_3gen_lo_pass"),
-    neffHiExact : cad_prop("ObsCmbBigBang_HQ.obs_cmb_neff_3gen_hi_exact"),
-    neffHiPass : cad_prop("ObsCmbBigBang_HQ.obs_cmb_neff_3gen_hi_pass"),
-    neff4gExcess : cad_prop("ObsCmbBigBang_HQ.obs_cmb_neff_4gen_excess_exact"),
-    omkDeficit : cad_prop("ObsCmbBigBang_HQ.obs_cmb_unstretched_s3_deficit_exact"),
-    desiMargin : cad_prop("ObsCmbBigBang_HQ.obs_cmb_desi_numsm_margin_exact"),
-    desiPass : cad_prop("ObsCmbBigBang_HQ.obs_cmb_desi_numsm_pass"),
-    desi100Excess : cad_prop("ObsCmbBigBang_HQ.obs_cmb_desi_100mev_excess_exact"),
-    bbn2LoExact : cad_prop("ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_lo_exact"),
-    bbn2LoPass : cad_prop("ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_lo_pass"),
-    bbn2HiExact : cad_prop("ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_hi_exact"),
-    bbn2HiPass : cad_prop("ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_hi_pass"),
-    bbn1Excess : cad_prop("ObsCmbBigBang_HQ.obs_bbn_yp_1sigma_excess_exact"),
-    hqSlackNonneg : cad_prop("ObsCmbBigBang_HQ.obs_cmb_hq_slack_nonneg_sos"),
-    hubbleGapExact : cad_prop("ObsCmbBigBang_HQ.obs_cmb_hubble_gap_exact"),
-    hubbleDisjoint : cad_prop("ObsCmbBigBang_HQ.obs_cmb_hubble_bands_disjoint"),
-    hubbleSumGap : cad_prop("ObsCmbBigBang_HQ.obs_cmb_hubble_sum_gap_exact"),
-    rsH0ProdExact : cad_prop("ObsCmbBigBang_HQ.obs_cmb_rs_h0_product_exact"),
-    rsShrink136Eq : cad_prop("ObsCmbBigBang_HQ.obs_cmb_rs_shrink_below_136_exact"),
-    rsShrink136Sos : cad_prop("ObsCmbBigBang_HQ.obs_cmb_rs_shrink_below_136_sos"),
-    fixedRs72Excess : cad_prop("ObsCmbBigBang_HQ.obs_cmb_fixed_rs_h0_72_excess_exact"),
-    jensenClumpEq : cad_prop("ObsCmbBigBang_HQ.obs_cmb_jensen_clumping_exact"),
-    jensenClumpNn : cad_prop("ObsCmbBigBang_HQ.obs_cmb_jensen_clumping_nonneg_sos"),
-    jensenClumpStr : cad_prop("ObsCmbBigBang_HQ.obs_cmb_jensen_clumping_strict_sos")
-  }
-  def obs_n1 : Nat = one_nat
-  def obs_n2 : Nat = succ(obs_n1)
-  def obs_n3 : Nat = succ(obs_n2)
-  def obs_n6 : Nat = mul(obs_n2, obs_n3)
-  def obs_n9 : Nat = add(obs_n3, obs_n6)
-  def obs_n11 : Nat = succ(succ(obs_n9))
-  def obs_n12 : Nat = succ(obs_n11)
-  def BBN_2Sigma_Band : ObservationBand = ObservationBand { lo_num = zero, hi_num = obs_n12, den_pos = obs_n12, lo_le_hi = dpair(obs_n12, refl), den_gt_zero = dpair(obs_n11, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def BBN_1Sigma_Band : ObservationBand = ObservationBand { lo_num = obs_n3, hi_num = obs_n9, den_pos = obs_n12, lo_le_hi = dpair(obs_n6, refl), den_gt_zero = dpair(obs_n11, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def obs_n5 : Nat = add(obs_n2, obs_n3)
-  def obs_n7 : Nat = succ(obs_n6)
-  def Planck_H0_Band : ObservationBand = ObservationBand { lo_num = zero, hi_num = obs_n1, den_pos = obs_n1, lo_le_hi = dpair(obs_n1, refl), den_gt_zero = dpair(zero, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def SH0ES_H0_Band : ObservationBand = ObservationBand { lo_num = obs_n5, hi_num = obs_n7, den_pos = obs_n1, lo_le_hi = dpair(obs_n2, refl), den_gt_zero = dpair(zero, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  theorem hubble_tension_chu_disjoint : Pi(h : Nat) => Pi(_ : CertifiedPass(Planck_H0_Band, h)) => Not.{0}(CertifiedPass(SH0ES_H0_Band, h)) = lam(h) => lam(hp) => lam(hs) => toe_le_lt_contradiction(obs_n1, h, snd(hp), toe_lt_le_trans(obs_n1, obs_n5, h, dpair(obs_n3, refl), fst(hs)))
-  unconditional theorem bbn_yp_250_audit_verdicts : Sig(_ : AuditVerdict(BBN_2Sigma_Band, obs_n11)) => Sig(_ : AuditVerdict(BBN_1Sigma_Band, obs_n11)) => Not.{1}(DerivedConstant(Nat, InObsBand(BBN_2Sigma_Band))) = dpair(inl(dpair(dpair(obs_n11, refl), dpair(obs_n1, refl))), dpair(inr(inr(dpair(obs_n1, refl))), observation_band_not_derived_constant(BBN_2Sigma_Band, dpair(obs_n11, refl))))
-  record OpenObs_CMBAmplitude_As : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(obs_n11, stage_id),
-    TargetCarrier : U(0),
-    predicted_as_num : Pi(_ : TargetCarrier) => Nat,
-    target_band : ObservationBand,
-    passes_planck : Pi(c : TargetCarrier) => CertifiedPass(target_band, predicted_as_num(c))
-  }
-  record OpenObs_BaryonAsymmetry_EtaB : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(obs_n11, stage_id),
-    TargetCarrier : U(0),
-    predicted_eta_num : Pi(_ : TargetCarrier) => Nat,
-    target_band : ObservationBand,
-    passes_bbn_planck : Pi(c : TargetCarrier) => CertifiedPass(target_band, predicted_eta_num(c))
-  }
-  record OpenObs_DarkBaryonRatio_536 : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(obs_n11, stage_id),
-    TargetCarrier : U(0),
-    predicted_ratio_num : Pi(_ : TargetCarrier) => Nat,
-    target_band : ObservationBand,
-    passes_planck_dm : Pi(c : TargetCarrier) => CertifiedPass(target_band, predicted_ratio_num(c))
-  }
-  record OpenObs_HubbleAndDESI : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(obs_n11, stage_id),
-    TargetCarrier : U(0),
-    predicted_h0_num : Pi(_ : TargetCarrier) => Nat,
-    target_band : ObservationBand,
-    passes_h0_desi : Pi(c : TargetCarrier) => CertifiedPass(target_band, predicted_h0_num(c))
-  }
-  record ObsCmbBigBang_OpenTargets : U(2) {
-    cmb_amplitude_as : OpenObs_CMBAmplitude_As,
-    baryon_asymmetry_eta : OpenObs_BaryonAsymmetry_EtaB,
-    dark_baryon_ratio : OpenObs_DarkBaryonRatio_536,
-    hubble_and_desi : OpenObs_HubbleAndDESI
-  }
-  unconditional theorem obs_cmb_big_bang_audit_theorem : Sig(_ : ObsCmbBigBang_Certificates) => Sig(_ : AuditVerdict(BBN_2Sigma_Band, obs_n11)) => Sig(_ : AuditVerdict(BBN_1Sigma_Band, obs_n11)) => Sig(_ : Not.{1}(DerivedConstant(Nat, InObsBand(BBN_2Sigma_Band)))) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(ObsCmbBigBang_Certificates { stageIrrefRoot = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContractRoot = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParamRef = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeObsNotConst = cad_wit("Nears_Hypothesis_ToE.observation_band_not_derived_constant"), nsLoExact = cad_wit("ObsCmbBigBang_HQ.obs_cmb_ns_n57_lo_exact"), nsLoPass = cad_wit("ObsCmbBigBang_HQ.obs_cmb_ns_n57_lo_pass"), nsHiExact = cad_wit("ObsCmbBigBang_HQ.obs_cmb_ns_n57_hi_exact"), nsHiPass = cad_wit("ObsCmbBigBang_HQ.obs_cmb_ns_n57_hi_pass"), nsN10Deficit = cad_wit("ObsCmbBigBang_HQ.obs_cmb_ns_n10_deficit_exact"), rN57Exact = cad_wit("ObsCmbBigBang_HQ.obs_cmb_r_n57_margin_exact"), rN57Pass = cad_wit("ObsCmbBigBang_HQ.obs_cmb_r_n57_pass"), rQuadExcess = cad_wit("ObsCmbBigBang_HQ.obs_cmb_r_quad_excess_exact"), neffLoExact = cad_wit("ObsCmbBigBang_HQ.obs_cmb_neff_3gen_lo_exact"), neffLoPass = cad_wit("ObsCmbBigBang_HQ.obs_cmb_neff_3gen_lo_pass"), neffHiExact = cad_wit("ObsCmbBigBang_HQ.obs_cmb_neff_3gen_hi_exact"), neffHiPass = cad_wit("ObsCmbBigBang_HQ.obs_cmb_neff_3gen_hi_pass"), neff4gExcess = cad_wit("ObsCmbBigBang_HQ.obs_cmb_neff_4gen_excess_exact"), omkDeficit = cad_wit("ObsCmbBigBang_HQ.obs_cmb_unstretched_s3_deficit_exact"), desiMargin = cad_wit("ObsCmbBigBang_HQ.obs_cmb_desi_numsm_margin_exact"), desiPass = cad_wit("ObsCmbBigBang_HQ.obs_cmb_desi_numsm_pass"), desi100Excess = cad_wit("ObsCmbBigBang_HQ.obs_cmb_desi_100mev_excess_exact"), bbn2LoExact = cad_wit("ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_lo_exact"), bbn2LoPass = cad_wit("ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_lo_pass"), bbn2HiExact = cad_wit("ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_hi_exact"), bbn2HiPass = cad_wit("ObsCmbBigBang_HQ.obs_bbn_yp_2sigma_hi_pass"), bbn1Excess = cad_wit("ObsCmbBigBang_HQ.obs_bbn_yp_1sigma_excess_exact"), hqSlackNonneg = cad_wit("ObsCmbBigBang_HQ.obs_cmb_hq_slack_nonneg_sos"), hubbleGapExact = cad_wit("ObsCmbBigBang_HQ.obs_cmb_hubble_gap_exact"), hubbleDisjoint = cad_wit("ObsCmbBigBang_HQ.obs_cmb_hubble_bands_disjoint"), hubbleSumGap = cad_wit("ObsCmbBigBang_HQ.obs_cmb_hubble_sum_gap_exact"), rsH0ProdExact = cad_wit("ObsCmbBigBang_HQ.obs_cmb_rs_h0_product_exact"), rsShrink136Eq = cad_wit("ObsCmbBigBang_HQ.obs_cmb_rs_shrink_below_136_exact"), rsShrink136Sos = cad_wit("ObsCmbBigBang_HQ.obs_cmb_rs_shrink_below_136_sos"), fixedRs72Excess = cad_wit("ObsCmbBigBang_HQ.obs_cmb_fixed_rs_h0_72_excess_exact"), jensenClumpEq = cad_wit("ObsCmbBigBang_HQ.obs_cmb_jensen_clumping_exact"), jensenClumpNn = cad_wit("ObsCmbBigBang_HQ.obs_cmb_jensen_clumping_nonneg_sos"), jensenClumpStr = cad_wit("ObsCmbBigBang_HQ.obs_cmb_jensen_clumping_strict_sos") }, dpair(fst(bbn_yp_250_audit_verdicts), dpair(fst(snd(bbn_yp_250_audit_verdicts)), dpair(snd(snd(bbn_yp_250_audit_verdicts)), strict_stage_irreflexive))))
-  probe_paradox forged_cmb_open_target_blocked : ObsCmbBigBang_OpenTargets = tt
-  probe_paradox forged_cmb_obs_as_derived_constant_blocked : DerivedConstant(Nat, InObsBand(BBN_2Sigma_Band)) = tt
-  probe_paradox obs_cmb_girard_blocked.{u} : U(u) = U(u)
-  probe_lob obs_cmb_lob_stage12_blocked from ObsCmbBigBang_Audit.obs_cmb_big_bang_audit_theorem
-}
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_aud ℋ
+↑ q_hub ℋ
+↑ obs_cmb_ns_n57_lo_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 55 10000 ∘ mul ⊗ 9607 57 2401
+↑ obs_cmb_ns_n57_lo_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 55 10000 ∘ mul ⊗ 9607 57 2401
+↑ obs_cmb_ns_n57_hi_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 9691 57 ∘ mul ⊗ 55 10000 2387
+↑ obs_cmb_ns_n57_hi_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 9691 57 ∘ mul ⊗ 55 10000 2387
+↑ obs_cmb_ns_n10_deficit_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 9607 5 ∘ mul ⊗ 4 10000 8035
+↑ obs_cmb_ns_n10_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 4 10000 ∘ mul ⊗ 9607 5 0
+↑ obs_cmb_r_n57_margin_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 36 3249 ∘ mul ⊗ 12 1000 104964
+↑ obs_cmb_r_n57_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 36 3249 ∘ mul ⊗ 12 1000 104964
+↑ obs_cmb_r_quad_excess_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 8 1000 ∘ mul ⊗ 36 57 5948
+↑ obs_cmb_r_quadratic_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 36 57 ∘ mul ⊗ 8 1000 0
+↑ obs_cmb_neff_3gen_lo_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 3044 100 ∘ mul ⊗ 282 1000 22400
+↑ obs_cmb_neff_3gen_lo_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 3044 100 ∘ mul ⊗ 282 1000 22400
+↑ obs_cmb_neff_3gen_hi_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 316 1000 ∘ mul ⊗ 3044 100 11600
+↑ obs_cmb_neff_3gen_hi_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 316 1000 ∘ mul ⊗ 3044 100 11600
+↑ obs_cmb_neff_4gen_excess_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 4044 100 ∘ mul ⊗ 316 1000 88400
+↑ obs_cmb_neff_4gen_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 316 1000 ∘ mul ⊗ 4044 100 0
+↑ obs_cmb_unstretched_s3_deficit_exact ∘ eq ⊗ ∘ sub ⊗ 1000 4 996
+↑ obs_cmb_unstretched_s3_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 4 1000 0
+↑ obs_cmb_desi_numsm_margin_exact ∘ eq ⊗ ∘ sub ⊗ 700 587 113
+↑ obs_cmb_desi_numsm_pass ∘ ge ⊗ ∘ sub ⊗ 700 587 113
+↑ obs_cmb_desi_100mev_excess_exact ∘ eq ⊗ ∘ sub ⊗ 1000 700 300
+↑ obs_cmb_desi_100mev_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 700 1000 0
+↑ obs_bbn_yp_2sigma_lo_exact ∘ eq ⊗ ∘ sub ⊗ 250 239 11
+↑ obs_bbn_yp_2sigma_lo_pass ∘ ge ⊗ ∘ sub ⊗ 250 239 11
+↑ obs_bbn_yp_2sigma_hi_exact ∘ eq ⊗ ∘ sub ⊗ 251 250 1
+↑ obs_bbn_yp_2sigma_hi_pass ∘ ge ⊗ ∘ sub ⊗ 251 250 1
+↑ obs_bbn_yp_1sigma_excess_exact ∘ eq ⊗ ∘ sub ⊗ 250 248 2
+↑ obs_bbn_yp_250_outside_1sigma ⊥ ∘ ge ⊗ ∘ sub ⊗ 248 250 0
+↑ obs_cmb_hq_slack_nonneg_sos ∘ ge ⊗ ∘ pow ⊗ ∘ re q_aud 2 0
+↑ h_cand ∘ re q_hub
+↑ obs_cmb_hubble_gap_exact ∘ eq ⊗ ∘ sub ⊗ 720 679 41
+↑ obs_cmb_hubble_bands_disjoint ∘ ge ⊗ ∘ sub ⊗ ∘ div ⊗ 720 10 ∘ div ⊗ 679 10 ∘ div ⊗ 41 10
+↑ obs_cmb_hubble_sum_gap_exact ∘ eq ⊗ ∘ add ⊗ ∘ sub ⊗ h_cand ∘ div ⊗ 679 10 ∘ sub ⊗ ∘ div ⊗ 720 10 h_cand ∘ div ⊗ 41 10
+↑ obs_cmb_hubble_no_common_value ⊥ ∘ ge ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ div ⊗ 679 10 h_cand ∘ sub ⊗ h_cand ∘ div ⊗ 720 10 0
+↑ obs_cmb_rs_h0_product_exact ∘ eq ⊗ ∘ mul ⊗ 1471 674 991454
+↑ obs_cmb_rs_shrink_below_136_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 136 7300 ∘ mul ⊗ 1471 674 1346
+↑ obs_cmb_rs_shrink_below_136_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 136 7300 ∘ mul ⊗ 1471 674 1346
+↑ obs_cmb_fixed_rs_h0_72_excess_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ 1471 720 ∘ mul ⊗ 1471 674 67666
+↑ obs_cmb_fixed_rs_blocks_shoes_h0 ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 1471 674 ∘ mul ⊗ 1471 720 0
+↑ n1_c ∘ qx q_hub
+↑ n2_c ∘ qy q_hub
+↑ d_clump ∘ add ⊗ ∘ pow ⊗ ∘ qz q_hub 2 1
+↑ n2_sep ∘ add ⊗ n1_c d_clump
+↑ obs_cmb_jensen_clumping_exact ∘ eq ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ add ⊗ ∘ pow ⊗ n1_c 2 ∘ pow ⊗ n2_c 2 ∘ pow ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ add ⊗ n1_c n2_c 2 ∘ mul ⊗ ∘ div ⊗ 1 4 ∘ pow ⊗ ∘ sub ⊗ n1_c n2_c 2
+↑ obs_cmb_jensen_clumping_nonneg_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ add ⊗ ∘ pow ⊗ n1_c 2 ∘ pow ⊗ n2_c 2 ∘ pow ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ add ⊗ n1_c n2_c 2 0
+↑ obs_cmb_jensen_clumping_strict_sos ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ add ⊗ ∘ pow ⊗ n1_c 2 ∘ pow ⊗ n2_sep 2 ∘ pow ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ add ⊗ n1_c n2_sep 2 ∘ div ⊗ 1 4
+↑ obs_cmb_clumping_cannot_slow_recomb ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ add ⊗ n1_c n2_sep 2 ∘ mul ⊗ ∘ div ⊗ 1 2 ∘ add ⊗ ∘ pow ⊗ n1_c 2 ∘ pow ⊗ n2_sep 2 0
+↑ ObsCmbBigBang_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_aud ⊗ q_hub ⊗ obs_cmb_ns_n57_lo_exact ⊗ obs_cmb_ns_n57_lo_pass ⊗ obs_cmb_ns_n57_hi_exact ⊗ obs_cmb_ns_n57_hi_pass ⊗ obs_cmb_ns_n10_deficit_exact ⊗ obs_cmb_ns_n10_falsified ⊗ obs_cmb_r_n57_margin_exact ⊗ obs_cmb_r_n57_pass ⊗ obs_cmb_r_quad_excess_exact ⊗ obs_cmb_r_quadratic_falsified ⊗ obs_cmb_neff_3gen_lo_exact ⊗ obs_cmb_neff_3gen_lo_pass ⊗ obs_cmb_neff_3gen_hi_exact ⊗ obs_cmb_neff_3gen_hi_pass ⊗ obs_cmb_neff_4gen_excess_exact ⊗ obs_cmb_neff_4gen_falsified ⊗ obs_cmb_unstretched_s3_deficit_exact ⊗ obs_cmb_unstretched_s3_falsified ⊗ obs_cmb_desi_numsm_margin_exact ⊗ obs_cmb_desi_numsm_pass ⊗ obs_cmb_desi_100mev_excess_exact ⊗ obs_cmb_desi_100mev_falsified ⊗ obs_bbn_yp_2sigma_lo_exact ⊗ obs_bbn_yp_2sigma_lo_pass ⊗ obs_bbn_yp_2sigma_hi_exact ⊗ obs_bbn_yp_2sigma_hi_pass ⊗ obs_bbn_yp_1sigma_excess_exact ⊗ obs_bbn_yp_250_outside_1sigma ⊗ obs_cmb_hq_slack_nonneg_sos ⊗ h_cand ⊗ obs_cmb_hubble_gap_exact ⊗ obs_cmb_hubble_bands_disjoint ⊗ obs_cmb_hubble_sum_gap_exact ⊗ obs_cmb_hubble_no_common_value ⊗ obs_cmb_rs_h0_product_exact ⊗ obs_cmb_rs_shrink_below_136_exact ⊗ obs_cmb_rs_shrink_below_136_sos ⊗ obs_cmb_fixed_rs_h0_72_excess_exact ⊗ obs_cmb_fixed_rs_blocks_shoes_h0 ⊗ n1_c ⊗ n2_c ⊗ d_clump ⊗ n2_sep ⊗ obs_cmb_jensen_clumping_exact ⊗ obs_cmb_jensen_clumping_nonneg_sos ⊗ obs_cmb_jensen_clumping_strict_sos obs_cmb_clumping_cannot_slow_recomb
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_obs_guard ∘ observation_band_not_derived_constant Nears_Hypothesis_ToE
+↑ ref_ns_lo_eq ∘ obs_cmb_ns_n57_lo_exact ObsCmbBigBang_HQ
+↑ ref_ns_lo_pass ∘ obs_cmb_ns_n57_lo_pass ObsCmbBigBang_HQ
+↑ ref_ns_hi_eq ∘ obs_cmb_ns_n57_hi_exact ObsCmbBigBang_HQ
+↑ ref_ns_hi_pass ∘ obs_cmb_ns_n57_hi_pass ObsCmbBigBang_HQ
+↑ ref_ns_n10_def ∘ obs_cmb_ns_n10_deficit_exact ObsCmbBigBang_HQ
+↑ ref_r_n57_eq ∘ obs_cmb_r_n57_margin_exact ObsCmbBigBang_HQ
+↑ ref_r_n57_pass ∘ obs_cmb_r_n57_pass ObsCmbBigBang_HQ
+↑ ref_r_quad_ex ∘ obs_cmb_r_quad_excess_exact ObsCmbBigBang_HQ
+↑ ref_neff_lo_eq ∘ obs_cmb_neff_3gen_lo_exact ObsCmbBigBang_HQ
+↑ ref_neff_lo_p ∘ obs_cmb_neff_3gen_lo_pass ObsCmbBigBang_HQ
+↑ ref_neff_hi_eq ∘ obs_cmb_neff_3gen_hi_exact ObsCmbBigBang_HQ
+↑ ref_neff_hi_p ∘ obs_cmb_neff_3gen_hi_pass ObsCmbBigBang_HQ
+↑ ref_neff_4g_ex ∘ obs_cmb_neff_4gen_excess_exact ObsCmbBigBang_HQ
+↑ ref_omk_def ∘ obs_cmb_unstretched_s3_deficit_exact ObsCmbBigBang_HQ
+↑ ref_desi_eq ∘ obs_cmb_desi_numsm_margin_exact ObsCmbBigBang_HQ
+↑ ref_desi_pass ∘ obs_cmb_desi_numsm_pass ObsCmbBigBang_HQ
+↑ ref_desi_100 ∘ obs_cmb_desi_100mev_excess_exact ObsCmbBigBang_HQ
+↑ ref_bbn_2lo_eq ∘ obs_bbn_yp_2sigma_lo_exact ObsCmbBigBang_HQ
+↑ ref_bbn_2lo_p ∘ obs_bbn_yp_2sigma_lo_pass ObsCmbBigBang_HQ
+↑ ref_bbn_2hi_eq ∘ obs_bbn_yp_2sigma_hi_exact ObsCmbBigBang_HQ
+↑ ref_bbn_2hi_p ∘ obs_bbn_yp_2sigma_hi_pass ObsCmbBigBang_HQ
+↑ ref_bbn_1ex ∘ obs_bbn_yp_1sigma_excess_exact ObsCmbBigBang_HQ
+↑ ref_hq_slack ∘ obs_cmb_hq_slack_nonneg_sos ObsCmbBigBang_HQ
+↑ ref_hub_gap ∘ obs_cmb_hubble_gap_exact ObsCmbBigBang_HQ
+↑ ref_hub_disj ∘ obs_cmb_hubble_bands_disjoint ObsCmbBigBang_HQ
+↑ ref_hub_sum ∘ obs_cmb_hubble_sum_gap_exact ObsCmbBigBang_HQ
+↑ ref_rs_prod ∘ obs_cmb_rs_h0_product_exact ObsCmbBigBang_HQ
+↑ ref_rs_136_eq ∘ obs_cmb_rs_shrink_below_136_exact ObsCmbBigBang_HQ
+↑ ref_rs_136_sos ∘ obs_cmb_rs_shrink_below_136_sos ObsCmbBigBang_HQ
+↑ ref_rs_72_ex ∘ obs_cmb_fixed_rs_h0_72_excess_exact ObsCmbBigBang_HQ
+↑ ref_jens_eq ∘ obs_cmb_jensen_clumping_exact ObsCmbBigBang_HQ
+↑ ref_jens_nn ∘ obs_cmb_jensen_clumping_nonneg_sos ObsCmbBigBang_HQ
+↑ ref_jens_str ∘ obs_cmb_jensen_clumping_strict_sos ObsCmbBigBang_HQ
+↑ ObsCmbBigBang_Certificates ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ nsLoExact ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_ns_n57_lo_exact ⊗ ⊗ nsLoPass ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_ns_n57_lo_pass ⊗ ⊗ nsHiExact ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_ns_n57_hi_exact ⊗ ⊗ nsHiPass ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_ns_n57_hi_pass ⊗ ⊗ nsN10Deficit ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_ns_n10_deficit_exact ⊗ ⊗ rN57Exact ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_r_n57_margin_exact ⊗ ⊗ rN57Pass ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_r_n57_pass ⊗ ⊗ rQuadExcess ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_r_quad_excess_exact ⊗ ⊗ neffLoExact ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_neff_3gen_lo_exact ⊗ ⊗ neffLoPass ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_neff_3gen_lo_pass ⊗ ⊗ neffHiExact ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_neff_3gen_hi_exact ⊗ ⊗ neffHiPass ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_neff_3gen_hi_pass ⊗ ⊗ neff4gExcess ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_neff_4gen_excess_exact ⊗ ⊗ omkDeficit ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_b456ce91 ⊗ ⊗ desiMargin ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_desi_numsm_margin_exact ⊗ ⊗ desiPass ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_desi_numsm_pass ⊗ ⊗ desi100Excess ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_76616f7d ⊗ ⊗ bbn2LoExact ∘ cad_prop str_ObsCmbBigBang_HQ_obs_bbn_yp_2sigma_lo_exact ⊗ ⊗ bbn2LoPass ∘ cad_prop str_ObsCmbBigBang_HQ_obs_bbn_yp_2sigma_lo_pass ⊗ ⊗ bbn2HiExact ∘ cad_prop str_ObsCmbBigBang_HQ_obs_bbn_yp_2sigma_hi_exact ⊗ ⊗ bbn2HiPass ∘ cad_prop str_ObsCmbBigBang_HQ_obs_bbn_yp_2sigma_hi_pass ⊗ ⊗ bbn1Excess ∘ cad_prop str_ObsCmbBigBang_HQ_obs_bbn_yp_1sigma_excess_exact ⊗ ⊗ hqSlackNonneg ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_hq_slack_nonneg_sos ⊗ ⊗ hubbleGapExact ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_hubble_gap_exact ⊗ ⊗ hubbleDisjoint ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_hubble_bands_disjoint ⊗ ⊗ hubbleSumGap ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_hubble_sum_gap_exact ⊗ ⊗ rsH0ProdExact ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_rs_h0_product_exact ⊗ ⊗ rsShrink136Eq ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_61ce7685 ⊗ ⊗ rsShrink136Sos ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_rs_shrink_below_136_sos ⊗ ⊗ fixedRs72Excess ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_d3019f48 ⊗ ⊗ jensenClumpEq ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_jensen_clumping_exact ⊗ ⊗ jensenClumpNn ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_8797fc65 ⊗ jensenClumpStr ∘ cad_prop str_ObsCmbBigBang_HQ_obs_cmb_cfe9a1c5
+↑ obs_n1 ⊗ Nat one_nat
+↑ obs_n2 ⊗ Nat ∘ succ obs_n1
+↑ obs_n3 ⊗ Nat ∘ succ obs_n2
+↑ obs_n6 ⊗ Nat ∘ mul ⊗ obs_n2 obs_n3
+↑ obs_n9 ⊗ Nat ∘ add ⊗ obs_n3 obs_n6
+↑ obs_n11 ⊗ Nat ∘ succ ∘ succ obs_n9
+↑ obs_n12 ⊗ Nat ∘ succ obs_n11
+↑ BBN_2Sigma_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num zero ⊗ ⊗ hi_num obs_n12 ⊗ ⊗ den_pos obs_n12 ⊗ ⊗ lo_le_hi ⊗ obs_n12 refl ⊗ ⊗ den_gt_zero ⊗ obs_n11 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ BBN_1Sigma_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num obs_n3 ⊗ ⊗ hi_num obs_n9 ⊗ ⊗ den_pos obs_n12 ⊗ ⊗ lo_le_hi ⊗ obs_n6 refl ⊗ ⊗ den_gt_zero ⊗ obs_n11 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ obs_n5 ⊗ Nat ∘ add ⊗ obs_n2 obs_n3
+↑ obs_n7 ⊗ Nat ∘ succ obs_n6
+↑ Planck_H0_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num zero ⊗ ⊗ hi_num obs_n1 ⊗ ⊗ den_pos obs_n1 ⊗ ⊗ lo_le_hi ⊗ obs_n1 refl ⊗ ⊗ den_gt_zero ⊗ zero refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ SH0ES_H0_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num obs_n5 ⊗ ⊗ hi_num obs_n7 ⊗ ⊗ den_pos obs_n1 ⊗ ⊗ lo_le_hi ⊗ obs_n2 refl ⊗ ⊗ den_gt_zero ⊗ zero refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ hubble_tension_chu_disjoint ⊗ ∘ ⊗ h Nat ∘ ∘ CertifiedPass ⊗ Planck_H0_Band h ⊥ ∘ CertifiedPass ⊗ SH0ES_H0_Band h ∘ h ∘ hp ∘ hs ∘ toe_le_lt_contradiction ⊗ obs_n1 ⊗ h ⊗ ∘ snd hp ∘ toe_lt_le_trans ⊗ obs_n1 ⊗ obs_n5 ⊗ h ⊗ ⊗ obs_n3 refl ∘ fst hs
+↑ bbn_yp_250_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ BBN_2Sigma_Band obs_n11 ⊗ ∘ AuditVerdict ⊗ BBN_1Sigma_Band obs_n11 ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand BBN_2Sigma_Band ⊗ ∘ inl ⊗ ⊗ obs_n11 refl ⊗ obs_n1 refl ⊗ ∘ inr ∘ inr ⊗ obs_n1 refl ∘ observation_band_not_derived_constant ⊗ BBN_2Sigma_Band ⊗ obs_n11 refl
+↑ OpenObs_CMBAmplitude_As ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ obs_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_as_num ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_planck ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_as_num c
+↑ OpenObs_BaryonAsymmetry_EtaB ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ obs_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_eta_num ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_bbn_planck ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_eta_num c
+↑ OpenObs_DarkBaryonRatio_536 ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ obs_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_ratio_num ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_planck_dm ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_ratio_num c
+↑ OpenObs_HubbleAndDESI ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ obs_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_h0_num ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_h0_desi ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_h0_num c
+↑ ObsCmbBigBang_OpenTargets ⊗ ∘ U 2 ⊗ ⊗ cmb_amplitude_as OpenObs_CMBAmplitude_As ⊗ ⊗ baryon_asymmetry_eta OpenObs_BaryonAsymmetry_EtaB ⊗ ⊗ dark_baryon_ratio OpenObs_DarkBaryonRatio_536 ⊗ hubble_and_desi OpenObs_HubbleAndDESI
+↑ obs_cmb_big_bang_audit_theorem ⊗ ⊗ ObsCmbBigBang_Certificates ⊗ ∘ AuditVerdict ⊗ BBN_2Sigma_Band obs_n11 ⊗ ∘ AuditVerdict ⊗ BBN_1Sigma_Band obs_n11 ⊗ ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand BBN_2Sigma_Band ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ ObsCmbBigBang_Certificates ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ nsLoExact ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_ns_n57_lo_exact ⊗ ⊗ nsLoPass ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_ns_n57_lo_pass ⊗ ⊗ nsHiExact ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_ns_n57_hi_exact ⊗ ⊗ nsHiPass ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_ns_n57_hi_pass ⊗ ⊗ nsN10Deficit ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_ns_n10_deficit_exact ⊗ ⊗ rN57Exact ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_r_n57_margin_exact ⊗ ⊗ rN57Pass ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_r_n57_pass ⊗ ⊗ rQuadExcess ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_r_quad_excess_exact ⊗ ⊗ neffLoExact ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_neff_3gen_lo_exact ⊗ ⊗ neffLoPass ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_neff_3gen_lo_pass ⊗ ⊗ neffHiExact ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_neff_3gen_hi_exact ⊗ ⊗ neffHiPass ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_neff_3gen_hi_pass ⊗ ⊗ neff4gExcess ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_neff_4gen_excess_exact ⊗ ⊗ omkDeficit ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_b456ce91 ⊗ ⊗ desiMargin ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_desi_numsm_margin_exact ⊗ ⊗ desiPass ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_desi_numsm_pass ⊗ ⊗ desi100Excess ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_76616f7d ⊗ ⊗ bbn2LoExact ∘ cad_wit str_ObsCmbBigBang_HQ_obs_bbn_yp_2sigma_lo_exact ⊗ ⊗ bbn2LoPass ∘ cad_wit str_ObsCmbBigBang_HQ_obs_bbn_yp_2sigma_lo_pass ⊗ ⊗ bbn2HiExact ∘ cad_wit str_ObsCmbBigBang_HQ_obs_bbn_yp_2sigma_hi_exact ⊗ ⊗ bbn2HiPass ∘ cad_wit str_ObsCmbBigBang_HQ_obs_bbn_yp_2sigma_hi_pass ⊗ ⊗ bbn1Excess ∘ cad_wit str_ObsCmbBigBang_HQ_obs_bbn_yp_1sigma_excess_exact ⊗ ⊗ hqSlackNonneg ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_hq_slack_nonneg_sos ⊗ ⊗ hubbleGapExact ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_hubble_gap_exact ⊗ ⊗ hubbleDisjoint ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_hubble_bands_disjoint ⊗ ⊗ hubbleSumGap ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_hubble_sum_gap_exact ⊗ ⊗ rsH0ProdExact ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_rs_h0_product_exact ⊗ ⊗ rsShrink136Eq ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_61ce7685 ⊗ ⊗ rsShrink136Sos ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_rs_shrink_below_136_sos ⊗ ⊗ fixedRs72Excess ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_d3019f48 ⊗ ⊗ jensenClumpEq ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_jensen_clumping_exact ⊗ ⊗ jensenClumpNn ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_8797fc65 ⊗ jensenClumpStr ∘ cad_wit str_ObsCmbBigBang_HQ_obs_cmb_cfe9a1c5 ⊗ ∘ fst bbn_yp_250_audit_verdicts ⊗ ∘ fst ∘ snd bbn_yp_250_audit_verdicts ⊗ ∘ snd ∘ snd bbn_yp_250_audit_verdicts strict_stage_irreflexive
+↑ forged_cmb_open_target_blocked ⊥ ⊗ ObsCmbBigBang_OpenTargets ⊤
+↑ forged_cmb_obs_as_derived_constant_blocked ⊥ ⊗ ∘ DerivedConstant ⊗ Nat ∘ InObsBand BBN_2Sigma_Band ⊤
+↑ obs_cmb_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ obs_cmb_lob_stage12_blocked ⊥ ∘ obs_cmb_big_bang_audit_theorem ObsCmbBigBang_Audit
+↑ ObsCmbBigBang_Audit ▸ ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_obs_guard ⊗ ref_ns_lo_eq ⊗ ref_ns_lo_pass ⊗ ref_ns_hi_eq ⊗ ref_ns_hi_pass ⊗ ref_ns_n10_def ⊗ ref_r_n57_eq ⊗ ref_r_n57_pass ⊗ ref_r_quad_ex ⊗ ref_neff_lo_eq ⊗ ref_neff_lo_p ⊗ ref_neff_hi_eq ⊗ ref_neff_hi_p ⊗ ref_neff_4g_ex ⊗ ref_omk_def ⊗ ref_desi_eq ⊗ ref_desi_pass ⊗ ref_desi_100 ⊗ ref_bbn_2lo_eq ⊗ ref_bbn_2lo_p ⊗ ref_bbn_2hi_eq ⊗ ref_bbn_2hi_p ⊗ ref_bbn_1ex ⊗ ref_hq_slack ⊗ ref_hub_gap ⊗ ref_hub_disj ⊗ ref_hub_sum ⊗ ref_rs_prod ⊗ ref_rs_136_eq ⊗ ref_rs_136_sos ⊗ ref_rs_72_ex ⊗ ref_jens_eq ⊗ ref_jens_nn ⊗ ref_jens_str ⊗ ObsCmbBigBang_Certificates ⊗ obs_n1 ⊗ obs_n2 ⊗ obs_n3 ⊗ obs_n6 ⊗ obs_n9 ⊗ obs_n11 ⊗ obs_n12 ⊗ BBN_2Sigma_Band ⊗ BBN_1Sigma_Band ⊗ obs_n5 ⊗ obs_n7 ⊗ Planck_H0_Band ⊗ SH0ES_H0_Band ⊗ hubble_tension_chu_disjoint ⊗ bbn_yp_250_audit_verdicts ⊗ OpenObs_CMBAmplitude_As ⊗ OpenObs_BaryonAsymmetry_EtaB ⊗ OpenObs_DarkBaryonRatio_536 ⊗ OpenObs_HubbleAndDESI ⊗ ObsCmbBigBang_OpenTargets ⊗ obs_cmb_big_bang_audit_theorem ⊗ forged_cmb_open_target_blocked ⊗ forged_cmb_obs_as_derived_constant_blocked ⊗ obs_cmb_girard_blocked obs_cmb_lob_stage12_blocked

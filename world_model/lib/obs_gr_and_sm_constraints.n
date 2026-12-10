@@ -42,261 +42,172 @@
 # next-generation open observation targets (`ObsGrSm_OpenTargets`), and
 # enforces paradox and Stage 12 Lob kernel guards.
 
-use "world_model/lib/physical_claims.n"
-
-space ObsGrSmConstraints_HQ(stage 10) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect env_nn from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  var q_gr : HQ
-  claim obs_gr_gw170817_zero_diff : (1 - 1) == 0
-  claim obs_gr_gw170817_pass : (1 - (0 * 1000000000000000)) >= 1
-  shift_gw := (re(q_gr)^2 + 1)
-  claim obs_gr_gw170817_shift_excess_sos : shift_gw >= 1
-  probe_saddle obs_gr_gw170817_massive_shift_falsified : (0 - shift_gw) >= 0
-  claim obs_gr_tt_polarizations_two : (1 + 1) == 2
-  probe_saddle obs_gr_scalar_pol_exceeds_two : (2 - 3) >= 0
-  claim obs_gr_microscope_pass : (1 - 0) >= 1
-  eta_bad := (qx(q_gr)^2 + 1)
-  claim obs_gr_microscope_violation_sos : eta_bad >= 1
-  probe_saddle obs_gr_microscope_ep_violation_falsified : (0 - eta_bad) >= 0
-  claim obs_sm_su5_proton_decay_deficit : (24000 - 1) == 23999
-  probe_saddle obs_sm_su5_proton_decay_falsified : (1 - 24000) >= 0
-  tau_high_mu := (25000 + qy(q_gr)^2)
-  claim obs_sm_high_mu_proton_pass : (tau_high_mu - 24000) >= 1000
-  claim obs_sm_desert_48_fermions : (3 * 16) == 48
-  claim obs_sm_electron_edm_pass : (41 - 0) >= 41
-  claim obs_sm_neutron_edm_pass : (18 - 0) >= 18
-  claim obs_sm_o1_theta_nedm_excess : (100000000000 - 18) == 99999999982
-  probe_saddle obs_sm_o1_theta_nedm_falsified : (18 - 100000000000) >= 0
-  claim obs_gr_sm_hq_slack_nonneg_sos : qz(q_gr)^2 >= 0
-}
-
-space ObsPrecisionBenchmarks_HQ(stage 10) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect env_nn from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  var q_pb : HQ
-  claim pb_lep_nnu_diff_exact : (30000 - 29963) == 37
-  claim pb_lep_nnu_half_sigma_pass : (74 - (2 * 37)) >= 0
-  claim pb_ew_rho_diff_exact : (101052 - 100933) == 119
-  claim pb_ew_rho_sub0p2pct_pass : (200 - 119) >= 81
-  claim pb_bbn_5gev_neff_diff_exact : (3044 - 2990) == 54
-  claim pb_bbn_5gev_neff_0p35s_pass : ((35 * 170) - (100 * 54)) >= 550
-  claim pb_bbn_1mev_neff_sum_exact : (3044 + 570) == 3614
-  probe_saddle pb_bbn_1mev_fermion_falsified : (3500 - 3614) >= 0
-  claim pb_llr_fixed_hierarchy_pass : (71 - 0) >= 71
-  claim pb_llr_dirac_1020x_exact : (72530 - (1020 * 71)) == 110
-  probe_saddle pb_llr_dirac_drift_falsified : (71 - 72530) >= 0
-  claim pb_eht_sch_b2_eq_27 : ((3 * 3) * 3) == 27
-  claim pb_eht_vlti_0p8sigma_pass : (5 - 4) >= 1
-  claim pb_eht_2e_wider_than_sch_exact : (((2 * 2718))^2 - (27 * 1000^2)) == 2550096
-  claim pb_eht_2e_wider_than_sch_pass : (((2 * 2718))^2 - (27 * 1000^2)) >= 2550096
-  claim pb_pulsar_diff_exact : (1000000 - 999963) == 37
-  claim pb_pulsar_sub0p6sigma_pass : ((6 * 63) - (10 * 37)) >= 8
-  claim pb_wep_microscope_15_pass : (15 - 0) >= 15
-  claim pb_superk_m23_37000x_pass : ((89000 * 10) - (37000 * 24)) >= 2000
-  probe_saddle pb_superk_su5_mx1e15_falsified : (1 - 2400) >= 0
-  claim pb_ckm_kaon_vus_diff_exact : (22431 - 22361) == 70
-  claim pb_ckm_kaon_vus_0p85s_pass : ((85 * 85) - (100 * 70)) >= 225
-  claim pb_ckm_beta_3sigma_hi_exact : (97367 + (3 * 32)) == 97463
-  probe_saddle pb_ckm_cabibbo_anomaly_3p1sigma : (97463 - 97467) >= 0
-  claim pb_ae_1loop_diff_exact : (1161409732 - 1159652181) == 1757551
-  claim pb_ae_2loop_diff_exact : (1159652181 - 1159637427) == 14754
-  claim pb_ae_2loop_sub13ppm_pass : ((13 * 1159652181) - (1000000 * 14754)) >= 321478353
-  claim pb_ae_3loop_diff_exact : (1159652231 - 1159652181) == 50
-  claim pb_ae_3loop_sub50ppb_pass : ((50 * 1159652181) - (1000000000 * 50)) >= 7982609050
-  claim pb_nedm_theta_z2_zero : 0 == 0
-  claim pb_nedm_theta_pass : (1 - (0 * 10000000000)) >= 1
-  claim pb_muon_g2_mdm_heavy_pass : (500400 - (47 * 10566)) >= 3798
-  claim pb_muon_g2_bmw_diff_exact : (116592059 - 116592019) == 40
-  claim pb_muon_g2_bmw_errsq_exact : ((38 * 38) + (22 * 22)) == 1928
-  claim pb_muon_g2_bmw_sub1sigma_pass : (((38 * 38) + (22 * 22)) - (40 * 40)) >= 328
-  claim pb_muon_g2_bmw_lt44_pass : (44 - 40) >= 4
-  claim pb_muon_g2_wp2020_diff_exact : (116592059 - 116591810) == 249
-  claim pb_muon_g2_wp2020_errsq_exact : ((43 * 43) + (22 * 22)) == 2333
-  probe_saddle pb_muon_g2_wp2020_5sigma_falsified : ((5 * 49) - 249) >= 0
-  probe_saddle pb_muon_g2_wp2020_5sigma_sq_falsified : ((25 * ((43 * 43) + (22 * 22))) - (249 * 249)) >= 0
-  claim pb_qcd_alphas_diff_exact : (1180 - 1169) == 11
-  claim pb_qcd_alphas_lt12_pass : (12 - 11) >= 1
-  claim pb_qcd_alphas_sub1p3s_pass : ((13 * 9) - (10 * 11)) >= 7
-  claim pb_hq_slack_nonneg_sos : re(q_pb)^2 >= 0
-}
-
-space CabibboUnitarityQCDWall_HQ(stage 10) {
-  reflect hq_spine from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect env_nn from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  var q_cab : HQ
-  claim cab_pion_beta_diff_exact : (97467 - 97390) == 77
-  claim cab_pion_beta_sub1s_pass : (290 - 77) >= 213
-  claim cab_kaon_avg_diff_exact : (97467 - 97451) == 16
-  claim cab_kaon_avg_sub1s_pass : (20 - 16) >= 4
-  claim cab_kl3_unit_diff_exact : (97479 - 97467) == 12
-  claim cab_kl3_unit_sub1s_pass : (13 - 12) >= 1
-  claim cab_neutron_free_diff_exact : (97467 - 97413) == 54
-  claim cab_neutron_free_sub1p3s_pass : ((13 * 43) - (10 * 54)) >= 19
-  claim cab_pdg_unit_deficit_exact : (((97367^2 + 22431^2) + 382^2) - 100000^2) == -16371626
-  claim cab_kl3_unit_deficit_exact : (((97367^2 + 22308^2) + 382^2) - 100000^2) == -21874523
-  probe_saddle cab_pdg_unitarity_deficit_falsified : (((97367^2 + 22431^2) + 382^2) - 100000^2) >= 0
-  probe_saddle cab_kl3_unitarity_deficit_falsified : (((97367^2 + 22308^2) + 382^2) - 100000^2) >= 0
-  claim cab_req_vus_kl3_gap_exact : (22793 - 22308) == 485
-  claim cab_req_vus_kl3_gt8p8s_pass : ((10 * 485) - (88 * 55)) >= 10
-  probe_saddle cab_unitarity_kl3_8p8s_blowup_falsified : ((3 * 55) - 485) >= 0
-  claim cab_req_vus_kmu2_gap_exact : (22793 - 22536) == 257
-  claim cab_req_vus_kmu2_gt5p9s_pass : ((10 * 257) - (59 * 43)) >= 33
-  probe_saddle cab_unitarity_kmu2_5p9s_blowup_falsified : ((3 * 43) - 257) >= 0
-  claim cab_gst_up_kl3_gap_exact : (22799 - 22308) == 491
-  claim cab_gst_up_kl3_gt8p9s_pass : ((10 * 491) - (89 * 55)) >= 15
-  probe_saddle cab_gst_up_kl3_8p9s_blowup_falsified : ((3 * 55) - 491) >= 0
-  claim cab_sm_rg_100x_short_pass : (1029 - (100 * 10)) >= 29
-  probe_saddle cab_sm_rg_running_too_small_falsified : ((100 * 10) - 1029) >= 0
-  claim cab_sgpr_box_gt51pct_pass : ((100 * 530) - (51 * 1029)) >= 521
-  claim cab_hq_slack_nonneg_sos : re(q_cab)^2 >= 0
-}
-
-theory ObsGrSmConstraints_Audit(stage 12) {
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_contract from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_free_param from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_obs_guard from Nears_Hypothesis_ToE.observation_band_not_derived_constant
-  reflect ref_gw_zero from ObsGrSmConstraints_HQ.obs_gr_gw170817_zero_diff
-  reflect ref_gw_pass from ObsGrSmConstraints_HQ.obs_gr_gw170817_pass
-  reflect ref_gw_shift from ObsGrSmConstraints_HQ.obs_gr_gw170817_shift_excess_sos
-  reflect ref_tt_pol2 from ObsGrSmConstraints_HQ.obs_gr_tt_polarizations_two
-  reflect ref_ep_pass from ObsGrSmConstraints_HQ.obs_gr_microscope_pass
-  reflect ref_ep_viol from ObsGrSmConstraints_HQ.obs_gr_microscope_violation_sos
-  reflect ref_su5_def from ObsGrSmConstraints_HQ.obs_sm_su5_proton_decay_deficit
-  reflect ref_pdec_pass from ObsGrSmConstraints_HQ.obs_sm_high_mu_proton_pass
-  reflect ref_desert48 from ObsGrSmConstraints_HQ.obs_sm_desert_48_fermions
-  reflect ref_eedm_pass from ObsGrSmConstraints_HQ.obs_sm_electron_edm_pass
-  reflect ref_nedm_pass from ObsGrSmConstraints_HQ.obs_sm_neutron_edm_pass
-  reflect ref_o1_nedm from ObsGrSmConstraints_HQ.obs_sm_o1_theta_nedm_excess
-  reflect ref_hq_slack from ObsGrSmConstraints_HQ.obs_gr_sm_hq_slack_nonneg_sos
-  reflect ref_pb_nnu from ObsPrecisionBenchmarks_HQ.pb_lep_nnu_half_sigma_pass
-  reflect ref_pb_rho from ObsPrecisionBenchmarks_HQ.pb_ew_rho_sub0p2pct_pass
-  reflect ref_pb_bbn5 from ObsPrecisionBenchmarks_HQ.pb_bbn_5gev_neff_0p35s_pass
-  reflect ref_pb_llr from ObsPrecisionBenchmarks_HQ.pb_llr_fixed_hierarchy_pass
-  reflect ref_pb_eht27 from ObsPrecisionBenchmarks_HQ.pb_eht_sch_b2_eq_27
-  reflect ref_pb_eht2e from ObsPrecisionBenchmarks_HQ.pb_eht_2e_wider_than_sch_pass
-  reflect ref_pb_pulsar from ObsPrecisionBenchmarks_HQ.pb_pulsar_sub0p6sigma_pass
-  reflect ref_pb_sk37k from ObsPrecisionBenchmarks_HQ.pb_superk_m23_37000x_pass
-  reflect ref_pb_kaon from ObsPrecisionBenchmarks_HQ.pb_ckm_kaon_vus_0p85s_pass
-  reflect ref_pb_beta3s from ObsPrecisionBenchmarks_HQ.pb_ckm_beta_3sigma_hi_exact
-  reflect ref_pb_ae2l from ObsPrecisionBenchmarks_HQ.pb_ae_2loop_sub13ppm_pass
-  reflect ref_pb_ae3l from ObsPrecisionBenchmarks_HQ.pb_ae_3loop_sub50ppb_pass
-  reflect ref_pb_theta0 from ObsPrecisionBenchmarks_HQ.pb_nedm_theta_pass
-  reflect ref_pb_g2_bmw from ObsPrecisionBenchmarks_HQ.pb_muon_g2_bmw_sub1sigma_pass
-  reflect ref_pb_g2_lt44 from ObsPrecisionBenchmarks_HQ.pb_muon_g2_bmw_lt44_pass
-  reflect ref_pb_g2_wp20 from ObsPrecisionBenchmarks_HQ.pb_muon_g2_wp2020_diff_exact
-  reflect ref_pb_as_lt12 from ObsPrecisionBenchmarks_HQ.pb_qcd_alphas_lt12_pass
-  reflect ref_pb_as_1p3s from ObsPrecisionBenchmarks_HQ.pb_qcd_alphas_sub1p3s_pass
-  reflect ref_cab_pion from CabibboUnitarityQCDWall_HQ.cab_pion_beta_sub1s_pass
-  reflect ref_cab_kaon from CabibboUnitarityQCDWall_HQ.cab_kaon_avg_sub1s_pass
-  reflect ref_cab_kl3 from CabibboUnitarityQCDWall_HQ.cab_kl3_unit_sub1s_pass
-  reflect ref_cab_neut from CabibboUnitarityQCDWall_HQ.cab_neutron_free_sub1p3s_pass
-  reflect ref_cab_pdg_def from CabibboUnitarityQCDWall_HQ.cab_pdg_unit_deficit_exact
-  reflect ref_cab_kl3_def from CabibboUnitarityQCDWall_HQ.cab_kl3_unit_deficit_exact
-  reflect ref_cab_kl3_88s from CabibboUnitarityQCDWall_HQ.cab_req_vus_kl3_gt8p8s_pass
-  reflect ref_cab_kmu_59s from CabibboUnitarityQCDWall_HQ.cab_req_vus_kmu2_gt5p9s_pass
-  reflect ref_cab_rg_100x from CabibboUnitarityQCDWall_HQ.cab_sm_rg_100x_short_pass
-  reflect ref_cab_sgpr_51 from CabibboUnitarityQCDWall_HQ.cab_sgpr_box_gt51pct_pass
-  record ObsGrSmConstraints_Certificates : U(0) {
-    stageIrrefRoot : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContractRoot : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParamRef : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeObsNotConst : cad_prop("Nears_Hypothesis_ToE.observation_band_not_derived_constant"),
-    gwZeroDiff : cad_prop("ObsGrSmConstraints_HQ.obs_gr_gw170817_zero_diff"),
-    gwSpeedPass : cad_prop("ObsGrSmConstraints_HQ.obs_gr_gw170817_pass"),
-    gwShiftExcess : cad_prop("ObsGrSmConstraints_HQ.obs_gr_gw170817_shift_excess_sos"),
-    gwTtPol2 : cad_prop("ObsGrSmConstraints_HQ.obs_gr_tt_polarizations_two"),
-    epMicroscope : cad_prop("ObsGrSmConstraints_HQ.obs_gr_microscope_pass"),
-    epViolExcess : cad_prop("ObsGrSmConstraints_HQ.obs_gr_microscope_violation_sos"),
-    su5PdecayDef : cad_prop("ObsGrSmConstraints_HQ.obs_sm_su5_proton_decay_deficit"),
-    highMuPdecay : cad_prop("ObsGrSmConstraints_HQ.obs_sm_high_mu_proton_pass"),
-    desert48 : cad_prop("ObsGrSmConstraints_HQ.obs_sm_desert_48_fermions"),
-    electronEdmPass : cad_prop("ObsGrSmConstraints_HQ.obs_sm_electron_edm_pass"),
-    neutronEdmPass : cad_prop("ObsGrSmConstraints_HQ.obs_sm_neutron_edm_pass"),
-    o1ThetaNedmEx : cad_prop("ObsGrSmConstraints_HQ.obs_sm_o1_theta_nedm_excess"),
-    hqSlackNonneg : cad_prop("ObsGrSmConstraints_HQ.obs_gr_sm_hq_slack_nonneg_sos"),
-    pbLepNnuPass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_lep_nnu_half_sigma_pass"),
-    pbEwRhoPass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_ew_rho_sub0p2pct_pass"),
-    pbBbn5GeVPass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_bbn_5gev_neff_0p35s_pass"),
-    pbLlrFixedPass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_llr_fixed_hierarchy_pass"),
-    pbEhtSch27 : cad_prop("ObsPrecisionBenchmarks_HQ.pb_eht_sch_b2_eq_27"),
-    pbEht2eWider : cad_prop("ObsPrecisionBenchmarks_HQ.pb_eht_2e_wider_than_sch_pass"),
-    pbPulsarPass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_pulsar_sub0p6sigma_pass"),
-    pbSuperK37kPass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_superk_m23_37000x_pass"),
-    pbCkmKaonPass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_ckm_kaon_vus_0p85s_pass"),
-    pbCkmBeta3sHi : cad_prop("ObsPrecisionBenchmarks_HQ.pb_ckm_beta_3sigma_hi_exact"),
-    pbAe2LoopPass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_ae_2loop_sub13ppm_pass"),
-    pbAe3LoopPass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_ae_3loop_sub50ppb_pass"),
-    pbThetaZ2Pass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_nedm_theta_pass"),
-    pbMuonG2BmwPass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_muon_g2_bmw_sub1sigma_pass"),
-    pbMuonG2Lt44 : cad_prop("ObsPrecisionBenchmarks_HQ.pb_muon_g2_bmw_lt44_pass"),
-    pbMuonG2Wp20 : cad_prop("ObsPrecisionBenchmarks_HQ.pb_muon_g2_wp2020_diff_exact"),
-    pbQcdAsLt12Pass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_qcd_alphas_lt12_pass"),
-    pbQcdAs1p3sPass : cad_prop("ObsPrecisionBenchmarks_HQ.pb_qcd_alphas_sub1p3s_pass"),
-    cabPionBetaPass : cad_prop("CabibboUnitarityQCDWall_HQ.cab_pion_beta_sub1s_pass"),
-    cabKaonAvgPass : cad_prop("CabibboUnitarityQCDWall_HQ.cab_kaon_avg_sub1s_pass"),
-    cabKl3UnitPass : cad_prop("CabibboUnitarityQCDWall_HQ.cab_kl3_unit_sub1s_pass"),
-    cabNeutFreePass : cad_prop("CabibboUnitarityQCDWall_HQ.cab_neutron_free_sub1p3s_pass"),
-    cabPdgUnitDef : cad_prop("CabibboUnitarityQCDWall_HQ.cab_pdg_unit_deficit_exact"),
-    cabKl3UnitDef : cad_prop("CabibboUnitarityQCDWall_HQ.cab_kl3_unit_deficit_exact"),
-    cabKl3Blowup8p8 : cad_prop("CabibboUnitarityQCDWall_HQ.cab_req_vus_kl3_gt8p8s_pass"),
-    cabKmuBlowup5p9 : cad_prop("CabibboUnitarityQCDWall_HQ.cab_req_vus_kmu2_gt5p9s_pass"),
-    cabSmRg100xShort : cad_prop("CabibboUnitarityQCDWall_HQ.cab_sm_rg_100x_short_pass"),
-    cabSgprBox51Pct : cad_prop("CabibboUnitarityQCDWall_HQ.cab_sgpr_box_gt51pct_pass")
-  }
-  def gr_n1 : Nat = one_nat
-  def gr_n2 : Nat = succ(gr_n1)
-  def gr_n3 : Nat = succ(gr_n2)
-  def gr_n11 : Nat = succ(succ(mul(gr_n3, gr_n3)))
-  def gr_n18 : Nat = add(gr_n11, succ(mul(gr_n2, gr_n3)))
-  def gr_n24 : Nat = mul(gr_n2, succ(gr_n11))
-  def gr_n25 : Nat = succ(gr_n24)
-  def PSI_NeutronEDM_Band : ObservationBand = ObservationBand { lo_num = zero, hi_num = gr_n18, den_pos = gr_n18, lo_le_hi = dpair(gr_n18, refl), den_gt_zero = dpair(succ(succ(succ(succ(succ(succ(gr_n11)))))), refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  def SuperK_ProtonDecay_Band : ObservationBand = ObservationBand { lo_num = gr_n24, hi_num = gr_n25, den_pos = gr_n1, lo_le_hi = dpair(gr_n1, refl), den_gt_zero = dpair(zero, refl), hq_obs_cert = cad_wit("ToE_ErrorEnvelope_HQ.envelope_nonneg_sos") }
-  unconditional theorem gr_sm_survival_audit_verdicts : Sig(_ : AuditVerdict(PSI_NeutronEDM_Band, zero)) => Sig(_ : AuditVerdict(SuperK_ProtonDecay_Band, zero)) => Sig(_ : AuditVerdict(SuperK_ProtonDecay_Band, gr_n25)) => Not.{1}(DerivedConstant(Nat, InObsBand(PSI_NeutronEDM_Band))) = dpair(inl(dpair(dpair(zero, refl), dpair(gr_n18, refl))), dpair(inr(inl(dpair(succ(succ(succ(succ(succ(succ(succ(succ(succ(succ(succ(succ(gr_n11)))))))))))), refl))), dpair(inl(dpair(dpair(gr_n1, refl), dpair(zero, refl))), observation_band_not_derived_constant(PSI_NeutronEDM_Band, dpair(succ(succ(succ(succ(succ(succ(gr_n11)))))), refl)))))
-  record OpenObs_ProtonLifetime_HyperK : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(gr_n11, stage_id),
-    TargetCarrier : U(0),
-    predicted_tau : Pi(_ : TargetCarrier) => Nat,
-    target_band : ObservationBand,
-    passes_hyperk : Pi(c : TargetCarrier) => CertifiedPass(target_band, predicted_tau(c))
-  }
-  record OpenObs_NeutronEDM_NextGen : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(gr_n11, stage_id),
-    TargetCarrier : U(0),
-    predicted_dn : Pi(_ : TargetCarrier) => Nat,
-    target_band : ObservationBand,
-    passes_nedm : Pi(c : TargetCarrier) => CertifiedPass(target_band, predicted_dn(c))
-  }
-  record OpenObs_LHC_FCC_NewPhysics : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(gr_n11, stage_id),
-    TargetCarrier : U(0),
-    predicted_scale : Pi(_ : TargetCarrier) => Nat,
-    target_band : ObservationBand,
-    passes_collider : Pi(c : TargetCarrier) => CertifiedPass(target_band, predicted_scale(c))
-  }
-  record OpenFrontier_YM_MassGap_Dimensionless_Ratio : U(1) {
-    stage_id : Nat,
-    stage_after_toe : LT(gr_n11, stage_id),
-    TargetCarrier : U(0),
-    predicted_ratio : Pi(_ : TargetCarrier) => Nat,
-    target_band : ObservationBand,
-    alphas_cond_anchor : cad_prop("ObsPrecisionBenchmarks_HQ.pb_qcd_alphas_sub1p3s_pass"),
-    passes_ym_ratio : Pi(c : TargetCarrier) => CertifiedPass(target_band, predicted_ratio(c))
-  }
-  record ObsGrSm_OpenTargets : U(2) {
-    proton_lifetime_hyperk : OpenObs_ProtonLifetime_HyperK,
-    neutron_edm_nextgen : OpenObs_NeutronEDM_NextGen,
-    collider_new_physics : OpenObs_LHC_FCC_NewPhysics,
-    ym_mass_gap_ratio : OpenFrontier_YM_MassGap_Dimensionless_Ratio
-  }
-  unconditional theorem obs_gr_sm_constraints_audit_theorem : Sig(_ : ObsGrSmConstraints_Certificates) => Sig(_ : AuditVerdict(PSI_NeutronEDM_Band, zero)) => Sig(_ : AuditVerdict(SuperK_ProtonDecay_Band, zero)) => Sig(_ : Not.{1}(DerivedConstant(Nat, InObsBand(PSI_NeutronEDM_Band)))) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(ObsGrSmConstraints_Certificates { stageIrrefRoot = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContractRoot = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParamRef = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeObsNotConst = cad_wit("Nears_Hypothesis_ToE.observation_band_not_derived_constant"), gwZeroDiff = cad_wit("ObsGrSmConstraints_HQ.obs_gr_gw170817_zero_diff"), gwSpeedPass = cad_wit("ObsGrSmConstraints_HQ.obs_gr_gw170817_pass"), gwShiftExcess = cad_wit("ObsGrSmConstraints_HQ.obs_gr_gw170817_shift_excess_sos"), gwTtPol2 = cad_wit("ObsGrSmConstraints_HQ.obs_gr_tt_polarizations_two"), epMicroscope = cad_wit("ObsGrSmConstraints_HQ.obs_gr_microscope_pass"), epViolExcess = cad_wit("ObsGrSmConstraints_HQ.obs_gr_microscope_violation_sos"), su5PdecayDef = cad_wit("ObsGrSmConstraints_HQ.obs_sm_su5_proton_decay_deficit"), highMuPdecay = cad_wit("ObsGrSmConstraints_HQ.obs_sm_high_mu_proton_pass"), desert48 = cad_wit("ObsGrSmConstraints_HQ.obs_sm_desert_48_fermions"), electronEdmPass = cad_wit("ObsGrSmConstraints_HQ.obs_sm_electron_edm_pass"), neutronEdmPass = cad_wit("ObsGrSmConstraints_HQ.obs_sm_neutron_edm_pass"), o1ThetaNedmEx = cad_wit("ObsGrSmConstraints_HQ.obs_sm_o1_theta_nedm_excess"), hqSlackNonneg = cad_wit("ObsGrSmConstraints_HQ.obs_gr_sm_hq_slack_nonneg_sos"), pbLepNnuPass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_lep_nnu_half_sigma_pass"), pbEwRhoPass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_ew_rho_sub0p2pct_pass"), pbBbn5GeVPass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_bbn_5gev_neff_0p35s_pass"), pbLlrFixedPass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_llr_fixed_hierarchy_pass"), pbEhtSch27 = cad_wit("ObsPrecisionBenchmarks_HQ.pb_eht_sch_b2_eq_27"), pbEht2eWider = cad_wit("ObsPrecisionBenchmarks_HQ.pb_eht_2e_wider_than_sch_pass"), pbPulsarPass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_pulsar_sub0p6sigma_pass"), pbSuperK37kPass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_superk_m23_37000x_pass"), pbCkmKaonPass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_ckm_kaon_vus_0p85s_pass"), pbCkmBeta3sHi = cad_wit("ObsPrecisionBenchmarks_HQ.pb_ckm_beta_3sigma_hi_exact"), pbAe2LoopPass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_ae_2loop_sub13ppm_pass"), pbAe3LoopPass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_ae_3loop_sub50ppb_pass"), pbThetaZ2Pass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_nedm_theta_pass"), pbMuonG2BmwPass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_muon_g2_bmw_sub1sigma_pass"), pbMuonG2Lt44 = cad_wit("ObsPrecisionBenchmarks_HQ.pb_muon_g2_bmw_lt44_pass"), pbMuonG2Wp20 = cad_wit("ObsPrecisionBenchmarks_HQ.pb_muon_g2_wp2020_diff_exact"), pbQcdAsLt12Pass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_qcd_alphas_lt12_pass"), pbQcdAs1p3sPass = cad_wit("ObsPrecisionBenchmarks_HQ.pb_qcd_alphas_sub1p3s_pass"), cabPionBetaPass = cad_wit("CabibboUnitarityQCDWall_HQ.cab_pion_beta_sub1s_pass"), cabKaonAvgPass = cad_wit("CabibboUnitarityQCDWall_HQ.cab_kaon_avg_sub1s_pass"), cabKl3UnitPass = cad_wit("CabibboUnitarityQCDWall_HQ.cab_kl3_unit_sub1s_pass"), cabNeutFreePass = cad_wit("CabibboUnitarityQCDWall_HQ.cab_neutron_free_sub1p3s_pass"), cabPdgUnitDef = cad_wit("CabibboUnitarityQCDWall_HQ.cab_pdg_unit_deficit_exact"), cabKl3UnitDef = cad_wit("CabibboUnitarityQCDWall_HQ.cab_kl3_unit_deficit_exact"), cabKl3Blowup8p8 = cad_wit("CabibboUnitarityQCDWall_HQ.cab_req_vus_kl3_gt8p8s_pass"), cabKmuBlowup5p9 = cad_wit("CabibboUnitarityQCDWall_HQ.cab_req_vus_kmu2_gt5p9s_pass"), cabSmRg100xShort = cad_wit("CabibboUnitarityQCDWall_HQ.cab_sm_rg_100x_short_pass"), cabSgprBox51Pct = cad_wit("CabibboUnitarityQCDWall_HQ.cab_sgpr_box_gt51pct_pass") }, dpair(fst(gr_sm_survival_audit_verdicts), dpair(fst(snd(gr_sm_survival_audit_verdicts)), dpair(snd(snd(snd(gr_sm_survival_audit_verdicts))), strict_stage_irreflexive))))
-  probe_paradox forged_gr_sm_open_target_blocked : ObsGrSm_OpenTargets = tt
-  probe_paradox forged_gr_sm_obs_as_derived_constant_blocked : DerivedConstant(Nat, InObsBand(PSI_NeutronEDM_Band)) = tt
-  probe_paradox obs_gr_sm_girard_blocked.{u} : U(u) = U(u)
-  probe_lob obs_gr_sm_lob_stage12_blocked from ObsGrSmConstraints_Audit.obs_gr_sm_constraints_audit_theorem
-}
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_gr ℋ
+↑ obs_gr_gw170817_zero_diff ∘ eq ⊗ ∘ sub ⊗ 1 1 0
+↑ obs_gr_gw170817_pass ∘ ge ⊗ ∘ sub ⊗ 1 ∘ mul ⊗ 0 1000000000000000 1
+↑ shift_gw ∘ add ⊗ ∘ pow ⊗ ∘ re q_gr 2 1
+↑ obs_gr_gw170817_shift_excess_sos ∘ ge ⊗ shift_gw 1
+↑ obs_gr_gw170817_massive_shift_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 0 shift_gw 0
+↑ obs_gr_tt_polarizations_two ∘ eq ⊗ ∘ add ⊗ 1 1 2
+↑ obs_gr_scalar_pol_exceeds_two ⊥ ∘ ge ⊗ ∘ sub ⊗ 2 3 0
+↑ obs_gr_microscope_pass ∘ ge ⊗ ∘ sub ⊗ 1 0 1
+↑ eta_bad ∘ add ⊗ ∘ pow ⊗ ∘ qx q_gr 2 1
+↑ obs_gr_microscope_violation_sos ∘ ge ⊗ eta_bad 1
+↑ obs_gr_microscope_ep_violation_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 0 eta_bad 0
+↑ obs_sm_su5_proton_decay_deficit ∘ eq ⊗ ∘ sub ⊗ 24000 1 23999
+↑ obs_sm_su5_proton_decay_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 1 24000 0
+↑ tau_high_mu ∘ add ⊗ 25000 ∘ pow ⊗ ∘ qy q_gr 2
+↑ obs_sm_high_mu_proton_pass ∘ ge ⊗ ∘ sub ⊗ tau_high_mu 24000 1000
+↑ obs_sm_desert_48_fermions ∘ eq ⊗ ∘ mul ⊗ 3 16 48
+↑ obs_sm_electron_edm_pass ∘ ge ⊗ ∘ sub ⊗ 41 0 41
+↑ obs_sm_neutron_edm_pass ∘ ge ⊗ ∘ sub ⊗ 18 0 18
+↑ obs_sm_o1_theta_nedm_excess ∘ eq ⊗ ∘ sub ⊗ 100000000000 18 99999999982
+↑ obs_sm_o1_theta_nedm_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 18 100000000000 0
+↑ obs_gr_sm_hq_slack_nonneg_sos ∘ ge ⊗ ∘ pow ⊗ ∘ qz q_gr 2 0
+↑ ObsGrSmConstraints_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_gr ⊗ obs_gr_gw170817_zero_diff ⊗ obs_gr_gw170817_pass ⊗ shift_gw ⊗ obs_gr_gw170817_shift_excess_sos ⊗ obs_gr_gw170817_massive_shift_falsified ⊗ obs_gr_tt_polarizations_two ⊗ obs_gr_scalar_pol_exceeds_two ⊗ obs_gr_microscope_pass ⊗ eta_bad ⊗ obs_gr_microscope_violation_sos ⊗ obs_gr_microscope_ep_violation_falsified ⊗ obs_sm_su5_proton_decay_deficit ⊗ obs_sm_su5_proton_decay_falsified ⊗ tau_high_mu ⊗ obs_sm_high_mu_proton_pass ⊗ obs_sm_desert_48_fermions ⊗ obs_sm_electron_edm_pass ⊗ obs_sm_neutron_edm_pass ⊗ obs_sm_o1_theta_nedm_excess ⊗ obs_sm_o1_theta_nedm_falsified obs_gr_sm_hq_slack_nonneg_sos
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_pb ℋ
+↑ pb_lep_nnu_diff_exact ∘ eq ⊗ ∘ sub ⊗ 30000 29963 37
+↑ pb_lep_nnu_half_sigma_pass ∘ ge ⊗ ∘ sub ⊗ 74 ∘ mul ⊗ 2 37 0
+↑ pb_ew_rho_diff_exact ∘ eq ⊗ ∘ sub ⊗ 101052 100933 119
+↑ pb_ew_rho_sub0p2pct_pass ∘ ge ⊗ ∘ sub ⊗ 200 119 81
+↑ pb_bbn_5gev_neff_diff_exact ∘ eq ⊗ ∘ sub ⊗ 3044 2990 54
+↑ pb_bbn_5gev_neff_0p35s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 35 170 ∘ mul ⊗ 100 54 550
+↑ pb_bbn_1mev_neff_sum_exact ∘ eq ⊗ ∘ add ⊗ 3044 570 3614
+↑ pb_bbn_1mev_fermion_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 3500 3614 0
+↑ pb_llr_fixed_hierarchy_pass ∘ ge ⊗ ∘ sub ⊗ 71 0 71
+↑ pb_llr_dirac_1020x_exact ∘ eq ⊗ ∘ sub ⊗ 72530 ∘ mul ⊗ 1020 71 110
+↑ pb_llr_dirac_drift_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 71 72530 0
+↑ pb_eht_sch_b2_eq_27 ∘ eq ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 3 3 27
+↑ pb_eht_vlti_0p8sigma_pass ∘ ge ⊗ ∘ sub ⊗ 5 4 1
+↑ pb_eht_2e_wider_than_sch_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ mul ⊗ 2 2718 2 ∘ mul ⊗ 27 ∘ pow ⊗ 1000 2 2550096
+↑ pb_eht_2e_wider_than_sch_pass ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ mul ⊗ 2 2718 2 ∘ mul ⊗ 27 ∘ pow ⊗ 1000 2 2550096
+↑ pb_pulsar_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1000000 999963 37
+↑ pb_pulsar_sub0p6sigma_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 6 63 ∘ mul ⊗ 10 37 8
+↑ pb_wep_microscope_15_pass ∘ ge ⊗ ∘ sub ⊗ 15 0 15
+↑ pb_superk_m23_37000x_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 89000 10 ∘ mul ⊗ 37000 24 2000
+↑ pb_superk_su5_mx1e15_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ 1 2400 0
+↑ pb_ckm_kaon_vus_diff_exact ∘ eq ⊗ ∘ sub ⊗ 22431 22361 70
+↑ pb_ckm_kaon_vus_0p85s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 85 85 ∘ mul ⊗ 100 70 225
+↑ pb_ckm_beta_3sigma_hi_exact ∘ eq ⊗ ∘ add ⊗ 97367 ∘ mul ⊗ 3 32 97463
+↑ pb_ckm_cabibbo_anomaly_3p1sigma ⊥ ∘ ge ⊗ ∘ sub ⊗ 97463 97467 0
+↑ pb_ae_1loop_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1161409732 1159652181 1757551
+↑ pb_ae_2loop_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1159652181 1159637427 14754
+↑ pb_ae_2loop_sub13ppm_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 13 1159652181 ∘ mul ⊗ 1000000 14754 321478353
+↑ pb_ae_3loop_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1159652231 1159652181 50
+↑ pb_ae_3loop_sub50ppb_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 50 1159652181 ∘ mul ⊗ 1000000000 50 7982609050
+↑ pb_nedm_theta_z2_zero ∘ eq ⊗ 0 0
+↑ pb_nedm_theta_pass ∘ ge ⊗ ∘ sub ⊗ 1 ∘ mul ⊗ 0 10000000000 1
+↑ pb_muon_g2_mdm_heavy_pass ∘ ge ⊗ ∘ sub ⊗ 500400 ∘ mul ⊗ 47 10566 3798
+↑ pb_muon_g2_bmw_diff_exact ∘ eq ⊗ ∘ sub ⊗ 116592059 116592019 40
+↑ pb_muon_g2_bmw_errsq_exact ∘ eq ⊗ ∘ add ⊗ ∘ mul ⊗ 38 38 ∘ mul ⊗ 22 22 1928
+↑ pb_muon_g2_bmw_sub1sigma_pass ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ mul ⊗ 38 38 ∘ mul ⊗ 22 22 ∘ mul ⊗ 40 40 328
+↑ pb_muon_g2_bmw_lt44_pass ∘ ge ⊗ ∘ sub ⊗ 44 40 4
+↑ pb_muon_g2_wp2020_diff_exact ∘ eq ⊗ ∘ sub ⊗ 116592059 116591810 249
+↑ pb_muon_g2_wp2020_errsq_exact ∘ eq ⊗ ∘ add ⊗ ∘ mul ⊗ 43 43 ∘ mul ⊗ 22 22 2333
+↑ pb_muon_g2_wp2020_5sigma_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 5 49 249 0
+↑ pb_muon_g2_wp2020_5sigma_sq_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 25 ∘ add ⊗ ∘ mul ⊗ 43 43 ∘ mul ⊗ 22 22 ∘ mul ⊗ 249 249 0
+↑ pb_qcd_alphas_diff_exact ∘ eq ⊗ ∘ sub ⊗ 1180 1169 11
+↑ pb_qcd_alphas_lt12_pass ∘ ge ⊗ ∘ sub ⊗ 12 11 1
+↑ pb_qcd_alphas_sub1p3s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 13 9 ∘ mul ⊗ 10 11 7
+↑ pb_hq_slack_nonneg_sos ∘ ge ⊗ ∘ pow ⊗ ∘ re q_pb 2 0
+↑ ObsPrecisionBenchmarks_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_pb ⊗ pb_lep_nnu_diff_exact ⊗ pb_lep_nnu_half_sigma_pass ⊗ pb_ew_rho_diff_exact ⊗ pb_ew_rho_sub0p2pct_pass ⊗ pb_bbn_5gev_neff_diff_exact ⊗ pb_bbn_5gev_neff_0p35s_pass ⊗ pb_bbn_1mev_neff_sum_exact ⊗ pb_bbn_1mev_fermion_falsified ⊗ pb_llr_fixed_hierarchy_pass ⊗ pb_llr_dirac_1020x_exact ⊗ pb_llr_dirac_drift_falsified ⊗ pb_eht_sch_b2_eq_27 ⊗ pb_eht_vlti_0p8sigma_pass ⊗ pb_eht_2e_wider_than_sch_exact ⊗ pb_eht_2e_wider_than_sch_pass ⊗ pb_pulsar_diff_exact ⊗ pb_pulsar_sub0p6sigma_pass ⊗ pb_wep_microscope_15_pass ⊗ pb_superk_m23_37000x_pass ⊗ pb_superk_su5_mx1e15_falsified ⊗ pb_ckm_kaon_vus_diff_exact ⊗ pb_ckm_kaon_vus_0p85s_pass ⊗ pb_ckm_beta_3sigma_hi_exact ⊗ pb_ckm_cabibbo_anomaly_3p1sigma ⊗ pb_ae_1loop_diff_exact ⊗ pb_ae_2loop_diff_exact ⊗ pb_ae_2loop_sub13ppm_pass ⊗ pb_ae_3loop_diff_exact ⊗ pb_ae_3loop_sub50ppb_pass ⊗ pb_nedm_theta_z2_zero ⊗ pb_nedm_theta_pass ⊗ pb_muon_g2_mdm_heavy_pass ⊗ pb_muon_g2_bmw_diff_exact ⊗ pb_muon_g2_bmw_errsq_exact ⊗ pb_muon_g2_bmw_sub1sigma_pass ⊗ pb_muon_g2_bmw_lt44_pass ⊗ pb_muon_g2_wp2020_diff_exact ⊗ pb_muon_g2_wp2020_errsq_exact ⊗ pb_muon_g2_wp2020_5sigma_falsified ⊗ pb_muon_g2_wp2020_5sigma_sq_falsified ⊗ pb_qcd_alphas_diff_exact ⊗ pb_qcd_alphas_lt12_pass ⊗ pb_qcd_alphas_sub1p3s_pass pb_hq_slack_nonneg_sos
+↑ hq_spine ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ env_nn ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ q_cab ℋ
+↑ cab_pion_beta_diff_exact ∘ eq ⊗ ∘ sub ⊗ 97467 97390 77
+↑ cab_pion_beta_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 290 77 213
+↑ cab_kaon_avg_diff_exact ∘ eq ⊗ ∘ sub ⊗ 97467 97451 16
+↑ cab_kaon_avg_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 20 16 4
+↑ cab_kl3_unit_diff_exact ∘ eq ⊗ ∘ sub ⊗ 97479 97467 12
+↑ cab_kl3_unit_sub1s_pass ∘ ge ⊗ ∘ sub ⊗ 13 12 1
+↑ cab_neutron_free_diff_exact ∘ eq ⊗ ∘ sub ⊗ 97467 97413 54
+↑ cab_neutron_free_sub1p3s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 13 43 ∘ mul ⊗ 10 54 19
+↑ cab_pdg_unit_deficit_exact ∘ eq ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 97367 2 ∘ pow ⊗ 22431 2 ∘ pow ⊗ 382 2 ∘ pow ⊗ 100000 2 ∘ neg 16371626
+↑ cab_kl3_unit_deficit_exact ∘ eq ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 97367 2 ∘ pow ⊗ 22308 2 ∘ pow ⊗ 382 2 ∘ pow ⊗ 100000 2 ∘ neg 21874523
+↑ cab_pdg_unitarity_deficit_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 97367 2 ∘ pow ⊗ 22431 2 ∘ pow ⊗ 382 2 ∘ pow ⊗ 100000 2 0
+↑ cab_kl3_unitarity_deficit_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ pow ⊗ 97367 2 ∘ pow ⊗ 22308 2 ∘ pow ⊗ 382 2 ∘ pow ⊗ 100000 2 0
+↑ cab_req_vus_kl3_gap_exact ∘ eq ⊗ ∘ sub ⊗ 22793 22308 485
+↑ cab_req_vus_kl3_gt8p8s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 10 485 ∘ mul ⊗ 88 55 10
+↑ cab_unitarity_kl3_8p8s_blowup_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 55 485 0
+↑ cab_req_vus_kmu2_gap_exact ∘ eq ⊗ ∘ sub ⊗ 22793 22536 257
+↑ cab_req_vus_kmu2_gt5p9s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 10 257 ∘ mul ⊗ 59 43 33
+↑ cab_unitarity_kmu2_5p9s_blowup_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 43 257 0
+↑ cab_gst_up_kl3_gap_exact ∘ eq ⊗ ∘ sub ⊗ 22799 22308 491
+↑ cab_gst_up_kl3_gt8p9s_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 10 491 ∘ mul ⊗ 89 55 15
+↑ cab_gst_up_kl3_8p9s_blowup_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 3 55 491 0
+↑ cab_sm_rg_100x_short_pass ∘ ge ⊗ ∘ sub ⊗ 1029 ∘ mul ⊗ 100 10 29
+↑ cab_sm_rg_running_too_small_falsified ⊥ ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 100 10 1029 0
+↑ cab_sgpr_box_gt51pct_pass ∘ ge ⊗ ∘ sub ⊗ ∘ mul ⊗ 100 530 ∘ mul ⊗ 51 1029 521
+↑ cab_hq_slack_nonneg_sos ∘ ge ⊗ ∘ pow ⊗ ∘ re q_cab 2 0
+↑ CabibboUnitarityQCDWall_HQ ▸ ⊗ hq_spine ⊗ env_nn ⊗ q_cab ⊗ cab_pion_beta_diff_exact ⊗ cab_pion_beta_sub1s_pass ⊗ cab_kaon_avg_diff_exact ⊗ cab_kaon_avg_sub1s_pass ⊗ cab_kl3_unit_diff_exact ⊗ cab_kl3_unit_sub1s_pass ⊗ cab_neutron_free_diff_exact ⊗ cab_neutron_free_sub1p3s_pass ⊗ cab_pdg_unit_deficit_exact ⊗ cab_kl3_unit_deficit_exact ⊗ cab_pdg_unitarity_deficit_falsified ⊗ cab_kl3_unitarity_deficit_falsified ⊗ cab_req_vus_kl3_gap_exact ⊗ cab_req_vus_kl3_gt8p8s_pass ⊗ cab_unitarity_kl3_8p8s_blowup_falsified ⊗ cab_req_vus_kmu2_gap_exact ⊗ cab_req_vus_kmu2_gt5p9s_pass ⊗ cab_unitarity_kmu2_5p9s_blowup_falsified ⊗ cab_gst_up_kl3_gap_exact ⊗ cab_gst_up_kl3_gt8p9s_pass ⊗ cab_gst_up_kl3_8p9s_blowup_falsified ⊗ cab_sm_rg_100x_short_pass ⊗ cab_sm_rg_running_too_small_falsified ⊗ cab_sgpr_box_gt51pct_pass cab_hq_slack_nonneg_sos
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_contract ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_free_param ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_obs_guard ∘ observation_band_not_derived_constant Nears_Hypothesis_ToE
+↑ ref_gw_zero ∘ obs_gr_gw170817_zero_diff ObsGrSmConstraints_HQ
+↑ ref_gw_pass ∘ obs_gr_gw170817_pass ObsGrSmConstraints_HQ
+↑ ref_gw_shift ∘ obs_gr_gw170817_shift_excess_sos ObsGrSmConstraints_HQ
+↑ ref_tt_pol2 ∘ obs_gr_tt_polarizations_two ObsGrSmConstraints_HQ
+↑ ref_ep_pass ∘ obs_gr_microscope_pass ObsGrSmConstraints_HQ
+↑ ref_ep_viol ∘ obs_gr_microscope_violation_sos ObsGrSmConstraints_HQ
+↑ ref_su5_def ∘ obs_sm_su5_proton_decay_deficit ObsGrSmConstraints_HQ
+↑ ref_pdec_pass ∘ obs_sm_high_mu_proton_pass ObsGrSmConstraints_HQ
+↑ ref_desert48 ∘ obs_sm_desert_48_fermions ObsGrSmConstraints_HQ
+↑ ref_eedm_pass ∘ obs_sm_electron_edm_pass ObsGrSmConstraints_HQ
+↑ ref_nedm_pass ∘ obs_sm_neutron_edm_pass ObsGrSmConstraints_HQ
+↑ ref_o1_nedm ∘ obs_sm_o1_theta_nedm_excess ObsGrSmConstraints_HQ
+↑ ref_hq_slack ∘ obs_gr_sm_hq_slack_nonneg_sos ObsGrSmConstraints_HQ
+↑ ref_pb_nnu ∘ pb_lep_nnu_half_sigma_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_rho ∘ pb_ew_rho_sub0p2pct_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_bbn5 ∘ pb_bbn_5gev_neff_0p35s_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_llr ∘ pb_llr_fixed_hierarchy_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_eht27 ∘ pb_eht_sch_b2_eq_27 ObsPrecisionBenchmarks_HQ
+↑ ref_pb_eht2e ∘ pb_eht_2e_wider_than_sch_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_pulsar ∘ pb_pulsar_sub0p6sigma_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_sk37k ∘ pb_superk_m23_37000x_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_kaon ∘ pb_ckm_kaon_vus_0p85s_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_beta3s ∘ pb_ckm_beta_3sigma_hi_exact ObsPrecisionBenchmarks_HQ
+↑ ref_pb_ae2l ∘ pb_ae_2loop_sub13ppm_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_ae3l ∘ pb_ae_3loop_sub50ppb_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_theta0 ∘ pb_nedm_theta_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_g2_bmw ∘ pb_muon_g2_bmw_sub1sigma_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_g2_lt44 ∘ pb_muon_g2_bmw_lt44_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_g2_wp20 ∘ pb_muon_g2_wp2020_diff_exact ObsPrecisionBenchmarks_HQ
+↑ ref_pb_as_lt12 ∘ pb_qcd_alphas_lt12_pass ObsPrecisionBenchmarks_HQ
+↑ ref_pb_as_1p3s ∘ pb_qcd_alphas_sub1p3s_pass ObsPrecisionBenchmarks_HQ
+↑ ref_cab_pion ∘ cab_pion_beta_sub1s_pass CabibboUnitarityQCDWall_HQ
+↑ ref_cab_kaon ∘ cab_kaon_avg_sub1s_pass CabibboUnitarityQCDWall_HQ
+↑ ref_cab_kl3 ∘ cab_kl3_unit_sub1s_pass CabibboUnitarityQCDWall_HQ
+↑ ref_cab_neut ∘ cab_neutron_free_sub1p3s_pass CabibboUnitarityQCDWall_HQ
+↑ ref_cab_pdg_def ∘ cab_pdg_unit_deficit_exact CabibboUnitarityQCDWall_HQ
+↑ ref_cab_kl3_def ∘ cab_kl3_unit_deficit_exact CabibboUnitarityQCDWall_HQ
+↑ ref_cab_kl3_88s ∘ cab_req_vus_kl3_gt8p8s_pass CabibboUnitarityQCDWall_HQ
+↑ ref_cab_kmu_59s ∘ cab_req_vus_kmu2_gt5p9s_pass CabibboUnitarityQCDWall_HQ
+↑ ref_cab_rg_100x ∘ cab_sm_rg_100x_short_pass CabibboUnitarityQCDWall_HQ
+↑ ref_cab_sgpr_51 ∘ cab_sgpr_box_gt51pct_pass CabibboUnitarityQCDWall_HQ
+↑ ObsGrSmConstraints_Certificates ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ cad_prop str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ gwZeroDiff ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_gr_gw170817_zero_diff ⊗ ⊗ gwSpeedPass ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_gr_gw170817_pass ⊗ ⊗ gwShiftExcess ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_cf8f9ebf ⊗ ⊗ gwTtPol2 ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_d315598e ⊗ ⊗ epMicroscope ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_gr_microscope_pass ⊗ ⊗ epViolExcess ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_372f9e25 ⊗ ⊗ su5PdecayDef ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_57f4e0ea ⊗ ⊗ highMuPdecay ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_sm_high_mu_proton_pass ⊗ ⊗ desert48 ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_sm_desert_48_fermions ⊗ ⊗ electronEdmPass ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_sm_electron_edm_pass ⊗ ⊗ neutronEdmPass ∘ cad_prop str_ObsGrSmConstraints_HQ_obs_sm_neutron_edm_pass ⊗ ⊗ o1ThetaNedmEx ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_a1b83f1f ⊗ ⊗ hqSlackNonneg ∘ cad_prop str_ObsGrSmConstraints_HQ_ob_bf4f570b ⊗ ⊗ pbLepNnuPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_e9ffb44c ⊗ ⊗ pbEwRhoPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_70af09d0 ⊗ ⊗ pbBbn5GeVPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_7a3dba47 ⊗ ⊗ pbLlrFixedPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_baad26ae ⊗ ⊗ pbEhtSch27 ∘ cad_prop str_ObsPrecisionBenchmarks_HQ_pb_eht_sch_b2_eq_27 ⊗ ⊗ pbEht2eWider ∘ cad_prop str_ObsPrecisionBenchmarks_H_a8904144 ⊗ ⊗ pbPulsarPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_23177829 ⊗ ⊗ pbSuperK37kPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_68df11b3 ⊗ ⊗ pbCkmKaonPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_465eadfd ⊗ ⊗ pbCkmBeta3sHi ∘ cad_prop str_ObsPrecisionBenchmarks_H_6ead4e31 ⊗ ⊗ pbAe2LoopPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_a3f94315 ⊗ ⊗ pbAe3LoopPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_0d1c66c6 ⊗ ⊗ pbThetaZ2Pass ∘ cad_prop str_ObsPrecisionBenchmarks_HQ_pb_nedm_theta_pass ⊗ ⊗ pbMuonG2BmwPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_ca7e670b ⊗ ⊗ pbMuonG2Lt44 ∘ cad_prop str_ObsPrecisionBenchmarks_H_873c66ce ⊗ ⊗ pbMuonG2Wp20 ∘ cad_prop str_ObsPrecisionBenchmarks_H_8f6e63de ⊗ ⊗ pbQcdAsLt12Pass ∘ cad_prop str_ObsPrecisionBenchmarks_H_b25af31f ⊗ ⊗ pbQcdAs1p3sPass ∘ cad_prop str_ObsPrecisionBenchmarks_H_b83f9e88 ⊗ ⊗ cabPionBetaPass ∘ cad_prop str_CabibboUnitarityQCDWall_3c9c7f60 ⊗ ⊗ cabKaonAvgPass ∘ cad_prop str_CabibboUnitarityQCDWall_06a9d79d ⊗ ⊗ cabKl3UnitPass ∘ cad_prop str_CabibboUnitarityQCDWall_3e953584 ⊗ ⊗ cabNeutFreePass ∘ cad_prop str_CabibboUnitarityQCDWall_ea6d9fc2 ⊗ ⊗ cabPdgUnitDef ∘ cad_prop str_CabibboUnitarityQCDWall_515c572b ⊗ ⊗ cabKl3UnitDef ∘ cad_prop str_CabibboUnitarityQCDWall_3f6bbcea ⊗ ⊗ cabKl3Blowup8p8 ∘ cad_prop str_CabibboUnitarityQCDWall_b20a66fb ⊗ ⊗ cabKmuBlowup5p9 ∘ cad_prop str_CabibboUnitarityQCDWall_56fc5582 ⊗ ⊗ cabSmRg100xShort ∘ cad_prop str_CabibboUnitarityQCDWall_07bb0030 ⊗ cabSgprBox51Pct ∘ cad_prop str_CabibboUnitarityQCDWall_bca176a9
+↑ gr_n1 ⊗ Nat one_nat
+↑ gr_n2 ⊗ Nat ∘ succ gr_n1
+↑ gr_n3 ⊗ Nat ∘ succ gr_n2
+↑ gr_n11 ⊗ Nat ∘ succ ∘ succ ∘ mul ⊗ gr_n3 gr_n3
+↑ gr_n18 ⊗ Nat ∘ add ⊗ gr_n11 ∘ succ ∘ mul ⊗ gr_n2 gr_n3
+↑ gr_n24 ⊗ Nat ∘ mul ⊗ gr_n2 ∘ succ gr_n11
+↑ gr_n25 ⊗ Nat ∘ succ gr_n24
+↑ PSI_NeutronEDM_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num zero ⊗ ⊗ hi_num gr_n18 ⊗ ⊗ den_pos gr_n18 ⊗ ⊗ lo_le_hi ⊗ gr_n18 refl ⊗ ⊗ den_gt_zero ⊗ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ gr_n11 refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ SuperK_ProtonDecay_Band ⊗ ObservationBand ∘ ObservationBand ⊗ ⊗ lo_num gr_n24 ⊗ ⊗ hi_num gr_n25 ⊗ ⊗ den_pos gr_n1 ⊗ ⊗ lo_le_hi ⊗ gr_n1 refl ⊗ ⊗ den_gt_zero ⊗ zero refl ⊗ hq_obs_cert ∘ cad_wit str_ToE_ErrorEnvelope_HQ_envelope_nonneg_sos
+↑ gr_sm_survival_audit_verdicts ⊗ ⊗ ∘ AuditVerdict ⊗ PSI_NeutronEDM_Band zero ⊗ ∘ AuditVerdict ⊗ SuperK_ProtonDecay_Band zero ⊗ ∘ AuditVerdict ⊗ SuperK_ProtonDecay_Band gr_n25 ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand PSI_NeutronEDM_Band ⊗ ∘ inl ⊗ ⊗ zero refl ⊗ gr_n18 refl ⊗ ∘ inr ∘ inl ⊗ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ gr_n11 refl ⊗ ∘ inl ⊗ ⊗ gr_n1 refl ⊗ zero refl ∘ observation_band_not_derived_constant ⊗ PSI_NeutronEDM_Band ⊗ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ ∘ succ gr_n11 refl
+↑ OpenObs_ProtonLifetime_HyperK ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_tau ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_hyperk ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_tau c
+↑ OpenObs_NeutronEDM_NextGen ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_dn ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_nedm ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_dn c
+↑ OpenObs_LHC_FCC_NewPhysics ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_scale ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ passes_collider ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_scale c
+↑ OpenFrontier_YM_MassGap_Dimensionless_Ratio ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_toe ∘ LT ⊗ gr_n11 stage_id ⊗ ⊗ TargetCarrier ⊤ ⊗ ⊗ predicted_ratio ∘ TargetCarrier Nat ⊗ ⊗ target_band ObservationBand ⊗ ⊗ alphas_cond_anchor ∘ cad_prop str_ObsPrecisionBenchmarks_H_b83f9e88 ⊗ passes_ym_ratio ∘ ⊗ c TargetCarrier ∘ CertifiedPass ⊗ target_band ∘ predicted_ratio c
+↑ ObsGrSm_OpenTargets ⊗ ∘ U 2 ⊗ ⊗ proton_lifetime_hyperk OpenObs_ProtonLifetime_HyperK ⊗ ⊗ neutron_edm_nextgen OpenObs_NeutronEDM_NextGen ⊗ ⊗ collider_new_physics OpenObs_LHC_FCC_NewPhysics ⊗ ym_mass_gap_ratio OpenFrontier_YM_MassGap_Dimensionless_Ratio
+↑ obs_gr_sm_constraints_audit_theorem ⊗ ⊗ ObsGrSmConstraints_Certificates ⊗ ∘ AuditVerdict ⊗ PSI_NeutronEDM_Band zero ⊗ ∘ AuditVerdict ⊗ SuperK_ProtonDecay_Band zero ⊗ ⊥ ∘ DerivedConstant ⊗ Nat ∘ InObsBand PSI_NeutronEDM_Band ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ ObsGrSmConstraints_Certificates ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeObsNotConst ∘ cad_wit str_Nears_Hypothesis_ToE_obs_76e8eb7e ⊗ ⊗ gwZeroDiff ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_gr_gw170817_zero_diff ⊗ ⊗ gwSpeedPass ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_gr_gw170817_pass ⊗ ⊗ gwShiftExcess ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_cf8f9ebf ⊗ ⊗ gwTtPol2 ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_d315598e ⊗ ⊗ epMicroscope ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_gr_microscope_pass ⊗ ⊗ epViolExcess ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_372f9e25 ⊗ ⊗ su5PdecayDef ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_57f4e0ea ⊗ ⊗ highMuPdecay ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_high_mu_proton_pass ⊗ ⊗ desert48 ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_desert_48_fermions ⊗ ⊗ electronEdmPass ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_electron_edm_pass ⊗ ⊗ neutronEdmPass ∘ cad_wit str_ObsGrSmConstraints_HQ_obs_sm_neutron_edm_pass ⊗ ⊗ o1ThetaNedmEx ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_a1b83f1f ⊗ ⊗ hqSlackNonneg ∘ cad_wit str_ObsGrSmConstraints_HQ_ob_bf4f570b ⊗ ⊗ pbLepNnuPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_e9ffb44c ⊗ ⊗ pbEwRhoPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_70af09d0 ⊗ ⊗ pbBbn5GeVPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_7a3dba47 ⊗ ⊗ pbLlrFixedPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_baad26ae ⊗ ⊗ pbEhtSch27 ∘ cad_wit str_ObsPrecisionBenchmarks_HQ_pb_eht_sch_b2_eq_27 ⊗ ⊗ pbEht2eWider ∘ cad_wit str_ObsPrecisionBenchmarks_H_a8904144 ⊗ ⊗ pbPulsarPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_23177829 ⊗ ⊗ pbSuperK37kPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_68df11b3 ⊗ ⊗ pbCkmKaonPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_465eadfd ⊗ ⊗ pbCkmBeta3sHi ∘ cad_wit str_ObsPrecisionBenchmarks_H_6ead4e31 ⊗ ⊗ pbAe2LoopPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_a3f94315 ⊗ ⊗ pbAe3LoopPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_0d1c66c6 ⊗ ⊗ pbThetaZ2Pass ∘ cad_wit str_ObsPrecisionBenchmarks_HQ_pb_nedm_theta_pass ⊗ ⊗ pbMuonG2BmwPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_ca7e670b ⊗ ⊗ pbMuonG2Lt44 ∘ cad_wit str_ObsPrecisionBenchmarks_H_873c66ce ⊗ ⊗ pbMuonG2Wp20 ∘ cad_wit str_ObsPrecisionBenchmarks_H_8f6e63de ⊗ ⊗ pbQcdAsLt12Pass ∘ cad_wit str_ObsPrecisionBenchmarks_H_b25af31f ⊗ ⊗ pbQcdAs1p3sPass ∘ cad_wit str_ObsPrecisionBenchmarks_H_b83f9e88 ⊗ ⊗ cabPionBetaPass ∘ cad_wit str_CabibboUnitarityQCDWall_3c9c7f60 ⊗ ⊗ cabKaonAvgPass ∘ cad_wit str_CabibboUnitarityQCDWall_06a9d79d ⊗ ⊗ cabKl3UnitPass ∘ cad_wit str_CabibboUnitarityQCDWall_3e953584 ⊗ ⊗ cabNeutFreePass ∘ cad_wit str_CabibboUnitarityQCDWall_ea6d9fc2 ⊗ ⊗ cabPdgUnitDef ∘ cad_wit str_CabibboUnitarityQCDWall_515c572b ⊗ ⊗ cabKl3UnitDef ∘ cad_wit str_CabibboUnitarityQCDWall_3f6bbcea ⊗ ⊗ cabKl3Blowup8p8 ∘ cad_wit str_CabibboUnitarityQCDWall_b20a66fb ⊗ ⊗ cabKmuBlowup5p9 ∘ cad_wit str_CabibboUnitarityQCDWall_56fc5582 ⊗ ⊗ cabSmRg100xShort ∘ cad_wit str_CabibboUnitarityQCDWall_07bb0030 ⊗ cabSgprBox51Pct ∘ cad_wit str_CabibboUnitarityQCDWall_bca176a9 ⊗ ∘ fst gr_sm_survival_audit_verdicts ⊗ ∘ fst ∘ snd gr_sm_survival_audit_verdicts ⊗ ∘ snd ∘ snd ∘ snd gr_sm_survival_audit_verdicts strict_stage_irreflexive
+↑ forged_gr_sm_open_target_blocked ⊥ ⊗ ObsGrSm_OpenTargets ⊤
+↑ forged_gr_sm_obs_as_derived_constant_blocked ⊥ ⊗ ∘ DerivedConstant ⊗ Nat ∘ InObsBand PSI_NeutronEDM_Band ⊤
+↑ obs_gr_sm_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ obs_gr_sm_lob_stage12_blocked ⊥ ∘ obs_gr_sm_constraints_audit_theorem ObsGrSmConstraints_Audit
+↑ ObsGrSmConstraints_Audit ▸ ⊗ ref_stage_irref ⊗ ref_toe_contract ⊗ ref_toe_free_param ⊗ ref_toe_obs_guard ⊗ ref_gw_zero ⊗ ref_gw_pass ⊗ ref_gw_shift ⊗ ref_tt_pol2 ⊗ ref_ep_pass ⊗ ref_ep_viol ⊗ ref_su5_def ⊗ ref_pdec_pass ⊗ ref_desert48 ⊗ ref_eedm_pass ⊗ ref_nedm_pass ⊗ ref_o1_nedm ⊗ ref_hq_slack ⊗ ref_pb_nnu ⊗ ref_pb_rho ⊗ ref_pb_bbn5 ⊗ ref_pb_llr ⊗ ref_pb_eht27 ⊗ ref_pb_eht2e ⊗ ref_pb_pulsar ⊗ ref_pb_sk37k ⊗ ref_pb_kaon ⊗ ref_pb_beta3s ⊗ ref_pb_ae2l ⊗ ref_pb_ae3l ⊗ ref_pb_theta0 ⊗ ref_pb_g2_bmw ⊗ ref_pb_g2_lt44 ⊗ ref_pb_g2_wp20 ⊗ ref_pb_as_lt12 ⊗ ref_pb_as_1p3s ⊗ ref_cab_pion ⊗ ref_cab_kaon ⊗ ref_cab_kl3 ⊗ ref_cab_neut ⊗ ref_cab_pdg_def ⊗ ref_cab_kl3_def ⊗ ref_cab_kl3_88s ⊗ ref_cab_kmu_59s ⊗ ref_cab_rg_100x ⊗ ref_cab_sgpr_51 ⊗ ObsGrSmConstraints_Certificates ⊗ gr_n1 ⊗ gr_n2 ⊗ gr_n3 ⊗ gr_n11 ⊗ gr_n18 ⊗ gr_n24 ⊗ gr_n25 ⊗ PSI_NeutronEDM_Band ⊗ SuperK_ProtonDecay_Band ⊗ gr_sm_survival_audit_verdicts ⊗ OpenObs_ProtonLifetime_HyperK ⊗ OpenObs_NeutronEDM_NextGen ⊗ OpenObs_LHC_FCC_NewPhysics ⊗ OpenFrontier_YM_MassGap_Dimensionless_Ratio ⊗ ObsGrSm_OpenTargets ⊗ obs_gr_sm_constraints_audit_theorem ⊗ forged_gr_sm_open_target_blocked ⊗ forged_gr_sm_obs_as_derived_constant_blocked ⊗ obs_gr_sm_girard_blocked obs_gr_sm_lob_stage12_blocked

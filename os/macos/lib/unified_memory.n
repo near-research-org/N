@@ -1,3 +1,2 @@
-↑ macos_map_arena_fn_1 ∘ _ ∘ Sum ⊗ SharedViews ⊤
-↑ macos_map_arena ⊗ MapOp ∘ object ∘ address ∘ length ∘ bool_ind ⊗ macos_map_arena_fn_1 ⊗ ∘ share_region ⊗ address length ⊗ ∘ inl ∘ SharedViews ⊗ ⊗ cpu_object object ⊗ ⊗ gpu_object object ⊗ ⊗ virtual_base address ⊗ ⊗ length length ⊗ copied_bytes zero ∘ inr ⊤
+↑ macos_map_arena ⊗ MapOp ∘ object ∘ address ∘ length ∘ bool_ind ⊗ ∘ _ ∘ Sum ⊗ SharedViews ⊤ ⊗ ∘ share_region ⊗ address length ⊗ ∘ inl ∘ SharedViews ⊗ ⊗ cpu_object object ⊗ ⊗ gpu_object object ⊗ ⊗ virtual_base address ⊗ ⊗ length length ⊗ copied_bytes zero ∘ inr ⊤
 ↑ macos_queues ⊗ PlaceQueues ∘ place_queues ⊗ m4_impl darwin_qos_class

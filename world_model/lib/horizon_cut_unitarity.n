@@ -38,160 +38,114 @@
 #     Planck-area coefficient `1/4` and present-epoch value `N_H(today)` open,
 #     guarded by `probe_paradox` and Stage 12 `probe_lob`.
 
-use "world_model/lib/physical_claims.n"
-
-space Horizon_Cut_Unitarity_HQ(stage 10) {
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  var qt1 : HQ
-  var qt2 : HQ
-  var qd : HQ
-  var qn : HQ
-  var qdn : HQ
-  var qp : HQ
-  var qh : HQ
-  var qew : HQ
-  var qep : HQ
-  t_ev := re(qt1)^2
-  r_cut := re(qt2)^2
-  t_tot := (t_ev + r_cut)
-  d_post := (1 + re(qd)^2)
-  t_post := (r_cut + d_post)
-  claim page_turnover_am_gm_exact : (t_tot^2 - ((4 * t_ev) * r_cut)) == ((t_ev - r_cut))^2
-  claim page_turnover_am_gm_sos : (t_tot^2 - ((4 * t_ev) * r_cut)) >= 0
-  claim page_peak_equality_at_half : (((r_cut + r_cut))^2 - ((4 * r_cut) * r_cut)) == 0
-  claim page_boundary_start_zero : (0 * t_tot) == 0
-  claim page_boundary_end_zero : (t_tot - t_tot) == 0
-  claim page_hawking_recovery_gap_exact : (t_post - r_cut) == d_post
-  claim page_hawking_recovery_gap_sos : ((t_post - r_cut) - 1) >= 0
-  probe_saddle hawking_thermal_violates_unitarity_post_page : (r_cut - t_post) >= 0
-  n_h := (1 + re(qn)^2)
-  dn_h := (1 + re(qdn)^2)
-  n_h_next := (n_h + dn_h)
-  c_pi := (1 + re(qp)^2)
-  lam_diff_cleared := (((3 * c_pi) * n_h_next) - ((3 * c_pi) * n_h))
-  claim horizon_reciprocal_scaling_exact : (n_h * (3 * c_pi)) == ((3 * c_pi) * n_h)
-  claim horizon_thawing_de_drop_exact : lam_diff_cleared == ((3 * c_pi) * dn_h)
-  claim horizon_thawing_de_strict_sos : (lam_diff_cleared - 3) >= 0
-  probe_saddle expanding_horizon_cannot_keep_static_lambda : -lam_diff_cleared >= 0
-  h_hub := (1 + re(qh)^2)
-  eps_w := (1 + re(qew)^2)
-  eps_p := (1 + re(qep)^2)
-  dnh_static := (((3 * (1 + -1)) * h_hub) * n_h)
-  dnh_thawing := (((3 * (1 + (-1 + eps_w))) * h_hub) * n_h)
-  dnh_phantom := (((3 * (1 + (-1 - eps_p))) * h_hub) * n_h)
-  claim gsl_static_w_neg1_zero : dnh_static == 0
-  claim gsl_thawing_growth_exact : dnh_thawing == (((3 * eps_w) * h_hub) * n_h)
-  claim gsl_thawing_growth_strict_sos : (dnh_thawing - 3) >= 0
-  claim gsl_phantom_shrink_exact : dnh_phantom == -((((3 * eps_p) * h_hub) * n_h))
-  probe_saddle phantom_dark_energy_violates_gsl : dnh_phantom >= 0
-}
-
-space Horizon_Rank3_Primality_HQ(stage 10) {
-  reflect toe_env from ToE_ErrorEnvelope_HQ.envelope_nonneg_sos
-  reflect ftn_s4 from FTN_V2_HQ_Spine.ftn2_s4_refolds
-  var a : HQ
-  var b : HQ
-  var c : HQ
-  var d : HQ
-  s3_ijk := (((((((i * j) * k) - ((i * k) * j)) + ((j * k) * i)) - ((j * i) * k)) + ((k * i) * j)) - ((k * j) * i))
-  s4_abcd := ((((((((((((((((((((((((((a * b) * c) * d) - (((a * b) * d) * c)) - (((a * c) * b) * d)) + (((a * c) * d) * b)) + (((a * d) * b) * c)) - (((a * d) * c) * b)) - (((b * a) * c) * d)) + (((b * a) * d) * c)) + (((b * c) * a) * d)) - (((b * c) * d) * a)) - (((b * d) * a) * c)) + (((b * d) * c) * a)) + (((c * a) * b) * d)) - (((c * a) * d) * b)) - (((c * b) * a) * d)) + (((c * b) * d) * a)) + (((c * d) * a) * b)) - (((c * d) * b) * a)) - (((d * a) * b) * c)) + (((d * a) * c) * b)) + (((d * b) * a) * c)) - (((d * b) * c) * a)) - (((d * c) * a) * b)) + (((d * c) * b) * a))
-  claim rank2_commutator_zero_scalar : re(((i * j) - (j * i))) == 0
-  claim rank3_s3_ijk_scalar_singlet : s3_ijk == quat(-6, 0, 0, 0)
-  claim rank4_s4_vanishes_on_hq : s4_abcd == quat(0, 0, 0, 0)
-}
-
-theory Horizon_Cut_Unitarity(stage 12) {
-  reflect ref_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
-  reflect ref_hq_s4 from FTN_V2_HQ_Spine.ftn2_s4_refolds
-  reflect ref_four_pillar from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
-  reflect ref_stage_irref from FTN_V2_Four_Pillars.strict_stage_irreflexive
-  reflect ref_toe_main from Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem
-  reflect ref_toe_nohack from Nears_Hypothesis_ToE.free_parameter_smuggling_refuted
-  reflect ref_toe_unit from Nears_Hypothesis_ToE.unit_scale_derived_constant
-  reflect ref_page_amgm_eq from Horizon_Cut_Unitarity_HQ.page_turnover_am_gm_exact
-  reflect ref_page_amgm_sos from Horizon_Cut_Unitarity_HQ.page_turnover_am_gm_sos
-  reflect ref_page_peak_eq from Horizon_Cut_Unitarity_HQ.page_peak_equality_at_half
-  reflect ref_page_gap_eq from Horizon_Cut_Unitarity_HQ.page_hawking_recovery_gap_exact
-  reflect ref_page_gap_sos from Horizon_Cut_Unitarity_HQ.page_hawking_recovery_gap_sos
-  reflect ref_hor_recip from Horizon_Cut_Unitarity_HQ.horizon_reciprocal_scaling_exact
-  reflect ref_hor_thaw_eq from Horizon_Cut_Unitarity_HQ.horizon_thawing_de_drop_exact
-  reflect ref_hor_thaw_sos from Horizon_Cut_Unitarity_HQ.horizon_thawing_de_strict_sos
-  reflect ref_gsl_static from Horizon_Cut_Unitarity_HQ.gsl_static_w_neg1_zero
-  reflect ref_gsl_thaw_eq from Horizon_Cut_Unitarity_HQ.gsl_thawing_growth_exact
-  reflect ref_gsl_thaw_sos from Horizon_Cut_Unitarity_HQ.gsl_thawing_growth_strict_sos
-  reflect ref_gsl_phant_eq from Horizon_Cut_Unitarity_HQ.gsl_phantom_shrink_exact
-  reflect ref_rank2_zero from Horizon_Rank3_Primality_HQ.rank2_commutator_zero_scalar
-  reflect ref_rank3_s3 from Horizon_Rank3_Primality_HQ.rank3_s3_ijk_scalar_singlet
-  reflect ref_rank4_s4 from Horizon_Rank3_Primality_HQ.rank4_s4_vanishes_on_hq
-  record Horizon_Cut_Stage10_Certificates : U(0) {
-    hqCompassRoot : cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
-    hqS4Root : cad_prop("FTN_V2_HQ_Spine.ftn2_s4_refolds"),
-    fourPillarsRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
-    stageIrrefRoot : cad_prop("FTN_V2_Four_Pillars.strict_stage_irreflexive"),
-    toeContractRoot : cad_prop("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"),
-    toeFreeParamRef : cad_prop("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"),
-    toeUnitConst : cad_prop("Nears_Hypothesis_ToE.unit_scale_derived_constant"),
-    pageAmGmEq : cad_prop("Horizon_Cut_Unitarity_HQ.page_turnover_am_gm_exact"),
-    pageAmGmSos : cad_prop("Horizon_Cut_Unitarity_HQ.page_turnover_am_gm_sos"),
-    pagePeakEq : cad_prop("Horizon_Cut_Unitarity_HQ.page_peak_equality_at_half"),
-    pageGapEq : cad_prop("Horizon_Cut_Unitarity_HQ.page_hawking_recovery_gap_exact"),
-    pageGapSos : cad_prop("Horizon_Cut_Unitarity_HQ.page_hawking_recovery_gap_sos"),
-    horRecip : cad_prop("Horizon_Cut_Unitarity_HQ.horizon_reciprocal_scaling_exact"),
-    horThawEq : cad_prop("Horizon_Cut_Unitarity_HQ.horizon_thawing_de_drop_exact"),
-    horThawSos : cad_prop("Horizon_Cut_Unitarity_HQ.horizon_thawing_de_strict_sos"),
-    gslStaticZero : cad_prop("Horizon_Cut_Unitarity_HQ.gsl_static_w_neg1_zero"),
-    gslThawEq : cad_prop("Horizon_Cut_Unitarity_HQ.gsl_thawing_growth_exact"),
-    gslThawSos : cad_prop("Horizon_Cut_Unitarity_HQ.gsl_thawing_growth_strict_sos"),
-    gslPhantomEq : cad_prop("Horizon_Cut_Unitarity_HQ.gsl_phantom_shrink_exact"),
-    rank2Zero : cad_prop("Horizon_Rank3_Primality_HQ.rank2_commutator_zero_scalar"),
-    rank3S3 : cad_prop("Horizon_Rank3_Primality_HQ.rank3_s3_ijk_scalar_singlet"),
-    rank4S4 : cad_prop("Horizon_Rank3_Primality_HQ.rank4_s4_vanishes_on_hq")
-  }
-  def nat_sub : Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(a) => nat_ind(lam(_) => Pi(_ : Nat) => Nat, a, lam(_) => zero, lam(a1) => lam(ih) => lam(b) => nat_ind(lam(_) => Nat, b, succ(a1), lam(b1) => lam(_) => ih(b1)))
-  def nat_min : Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(a) => nat_ind(lam(_) => Pi(_ : Nat) => Nat, a, lam(_) => zero, lam(a1) => lam(ih) => lam(b) => nat_ind(lam(_) => Nat, b, zero, lam(b1) => lam(_) => succ(ih(b1))))
-  def S_page : Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(T) => lam(t) => nat_min(t, nat_sub(T, t))
-  theorem nat_sub_zero_r : Pi(T : Nat) => Eq(Nat, nat_sub(T, zero), T) = lam(T) => nat_ind(lam(n) => Eq(Nat, nat_sub(n, zero), n), T, refl, lam(_) => lam(_) => refl)
-  theorem nat_sub_self : Pi(T : Nat) => Eq(Nat, nat_sub(T, T), zero) = lam(T) => nat_ind(lam(n) => Eq(Nat, nat_sub(n, n), zero), T, refl, lam(_) => lam(ih) => ih)
-  theorem nat_sub_add_cancel : Pi(m : Nat) => Pi(n : Nat) => Eq(Nat, nat_sub(add(m, n), m), n) = lam(m) => lam(n) => nat_ind(lam(k) => Eq(Nat, nat_sub(add(k, n), k), n), m, nat_sub_zero_r(n), lam(_) => lam(ih) => ih)
-  theorem nat_min_zero_r : Pi(a : Nat) => Eq(Nat, nat_min(a, zero), zero) = lam(a) => nat_ind(lam(n) => Eq(Nat, nat_min(n, zero), zero), a, refl, lam(_) => lam(_) => refl)
-  theorem nat_min_self : Pi(m : Nat) => Eq(Nat, nat_min(m, m), m) = lam(m) => nat_ind(lam(n) => Eq(Nat, nat_min(n, n), n), m, refl, lam(k) => lam(ih) => ToEEqCong(Nat, Nat, lam(x) => succ(x), nat_min(k, k), k, ih))
-  theorem nat_min_comm : Pi(a : Nat) => Pi(b : Nat) => Eq(Nat, nat_min(a, b), nat_min(b, a)) = lam(a) => nat_ind(lam(x) => Pi(y : Nat) => Eq(Nat, nat_min(x, y), nat_min(y, x)), a, lam(y) => ToEEqSym(Nat, nat_min(y, zero), zero, nat_min_zero_r(y)), lam(k) => lam(ih) => lam(y) => nat_ind(lam(z) => Eq(Nat, nat_min(succ(k), z), nat_min(z, succ(k))), y, refl, lam(j) => lam(_) => ToEEqCong(Nat, Nat, lam(x) => succ(x), nat_min(k, j), nat_min(j, k), ih(j))))
-  theorem page_starts_zero : Pi(T : Nat) => Eq(Nat, S_page(T, zero), zero) = lam(_) => refl
-  theorem page_ends_zero : Pi(T : Nat) => Eq(Nat, S_page(T, T), zero) = lam(T) => ToEEqTrans(Nat, nat_min(T, nat_sub(T, T)), nat_min(T, zero), zero, ToEEqCong(Nat, Nat, lam(x) => nat_min(T, x), nat_sub(T, T), zero, nat_sub_self(T)), nat_min_zero_r(T))
-  theorem page_half_life_peak : Pi(m : Nat) => Eq(Nat, S_page(add(m, m), m), m) = lam(m) => ToEEqTrans(Nat, nat_min(m, nat_sub(add(m, m), m)), nat_min(m, m), m, ToEEqCong(Nat, Nat, lam(x) => nat_min(m, x), nat_sub(add(m, m), m), m, nat_sub_add_cancel(m, m)), nat_min_self(m))
-  theorem page_symmetric_turnover : Pi(a : Nat) => Pi(b : Nat) => Eq(Nat, S_page(add(a, b), a), S_page(add(a, b), b)) = lam(a) => lam(b) => (let e_lhs : Eq(Nat, S_page(add(a, b), a), nat_min(a, b)) = ToEEqCong(Nat, Nat, lam(x) => nat_min(a, x), nat_sub(add(a, b), a), b, nat_sub_add_cancel(a, b)) in (let e_sub_r1 : Eq(Nat, nat_sub(add(a, b), b), nat_sub(add(b, a), b)) = ToEEqCong(Nat, Nat, lam(x) => nat_sub(x, b), add(a, b), add(b, a), add_comm(a, b)) in (let e_sub_r : Eq(Nat, nat_sub(add(a, b), b), a) = ToEEqTrans(Nat, nat_sub(add(a, b), b), nat_sub(add(b, a), b), a, e_sub_r1, nat_sub_add_cancel(b, a)) in (let e_rhs : Eq(Nat, S_page(add(a, b), b), nat_min(b, a)) = ToEEqCong(Nat, Nat, lam(x) => nat_min(b, x), nat_sub(add(a, b), b), a, e_sub_r) in ToEEqTrans(Nat, S_page(add(a, b), a), nat_min(a, b), S_page(add(a, b), b), e_lhs, ToEEqTrans(Nat, nat_min(a, b), nat_min(b, a), S_page(add(a, b), b), nat_min_comm(a, b), ToEEqSym(Nat, S_page(add(a, b), b), nat_min(b, a), e_rhs)))))))
-  theorem succ_ne_zero_hc : Pi(k : Nat) => Not.{0}(Eq(Nat, succ(k), zero)) = lam(k) => lam(h) => (let is_succ : Pi(_ : Nat) => U(0) = lam(n) => nat_ind(lam(_) => U(0), n, Empty, lam(_) => lam(_) => Unit) in eq_ind(Nat, succ(k), lam(w) => lam(_) => is_succ(w), tt, zero, h))
-  theorem hawking_fails_unitarity_at_end : Pi(k : Nat) => Sig(_ : Eq(Nat, S_page(succ(k), succ(k)), zero)) => Not.{0}(Eq(Nat, succ(k), zero)) = lam(k) => dpair(page_ends_zero(succ(k)), succ_ne_zero_hc(k))
-  theorem min_cut_page_curve_unitary : Sig(_ : Pi(T : Nat) => Eq(Nat, S_page(T, zero), zero)) => Sig(_ : Pi(T : Nat) => Eq(Nat, S_page(T, T), zero)) => Sig(_ : Pi(m : Nat) => Eq(Nat, S_page(add(m, m), m), m)) => Sig(_ : Pi(a : Nat) => Pi(b : Nat) => Eq(Nat, S_page(add(a, b), a), S_page(add(a, b), b))) => Pi(k : Nat) => Sig(_ : Eq(Nat, S_page(succ(k), succ(k)), zero)) => Not.{0}(Eq(Nat, succ(k), zero)) = dpair(page_starts_zero, dpair(page_ends_zero, dpair(page_half_life_peak, dpair(page_symmetric_turnover, hawking_fails_unitarity_at_end))))
-  def twelve_hc : Nat = succ(succ(succ(succ(eight_nat))))
-  record OpenObligation_Microscopic_Quarter_Coeff : U(1) {
-    stage_id : Nat,
-    stage_after_12 : LT(twelve_hc, stage_id),
-    HorizonMicrostate : U(0),
-    area_bits : Pi(_ : HorizonMicrostate) => Nat,
-    entropy_bits : Pi(_ : HorizonMicrostate) => Nat,
-    exact_quarter_lock : Pi(m : HorizonMicrostate) => Eq(Nat, mul(succ(succ(succ(succ(zero)))), entropy_bits(m)), area_bits(m)),
-    page_anchor : cad_prop("Horizon_Cut_Unitarity_HQ.page_turnover_am_gm_sos"),
-    StrippedWrongCoeff : U(0),
-    falsify_wrong_coeff : Not.{0}(StrippedWrongCoeff)
-  }
-  record OpenObligation_PresentEpoch_HorizonBudget : U(1) {
-    stage_id : Nat,
-    stage_after_12 : LT(twelve_hc, stage_id),
-    CosmicClockCarrier : U(0),
-    horizon_wire_count : Pi(_ : CosmicClockCarrier) => Nat,
-    positive_wire_count : Pi(c : CosmicClockCarrier) => LT(zero, horizon_wire_count(c)),
-    thaw_anchor : cad_prop("Horizon_Cut_Unitarity_HQ.horizon_thawing_de_strict_sos"),
-    StrippedStaticDE : U(0),
-    falsify_static_de : Not.{0}(StrippedStaticDE)
-  }
-  record Horizon_Cut_Open_Obligations : U(2) {
-    microscopic_planck_quarter : OpenObligation_Microscopic_Quarter_Coeff,
-    present_epoch_wire_budget : OpenObligation_PresentEpoch_HorizonBudget
-  }
-  unconditional theorem horizon_cut_unitarity_theorem : Sig(_ : Horizon_Cut_Stage10_Certificates) => Sig(_ : Sig(_ : Pi(T : Nat) => Eq(Nat, S_page(T, zero), zero)) => Sig(_ : Pi(T : Nat) => Eq(Nat, S_page(T, T), zero)) => Sig(_ : Pi(m : Nat) => Eq(Nat, S_page(add(m, m), m), m)) => Sig(_ : Pi(a : Nat) => Pi(b : Nat) => Eq(Nat, S_page(add(a, b), a), S_page(add(a, b), b))) => Pi(k : Nat) => Sig(_ : Eq(Nat, S_page(succ(k), succ(k)), zero)) => Not.{0}(Eq(Nat, succ(k), zero))) => Pi(s : Nat) => Not.{0}(LT(s, s)) = dpair(Horizon_Cut_Stage10_Certificates { hqCompassRoot = cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"), hqS4Root = cad_wit("FTN_V2_HQ_Spine.ftn2_s4_refolds"), fourPillarsRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), stageIrrefRoot = cad_wit("FTN_V2_Four_Pillars.strict_stage_irreflexive"), toeContractRoot = cad_wit("Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem"), toeFreeParamRef = cad_wit("Nears_Hypothesis_ToE.free_parameter_smuggling_refuted"), toeUnitConst = cad_wit("Nears_Hypothesis_ToE.unit_scale_derived_constant"), pageAmGmEq = cad_wit("Horizon_Cut_Unitarity_HQ.page_turnover_am_gm_exact"), pageAmGmSos = cad_wit("Horizon_Cut_Unitarity_HQ.page_turnover_am_gm_sos"), pagePeakEq = cad_wit("Horizon_Cut_Unitarity_HQ.page_peak_equality_at_half"), pageGapEq = cad_wit("Horizon_Cut_Unitarity_HQ.page_hawking_recovery_gap_exact"), pageGapSos = cad_wit("Horizon_Cut_Unitarity_HQ.page_hawking_recovery_gap_sos"), horRecip = cad_wit("Horizon_Cut_Unitarity_HQ.horizon_reciprocal_scaling_exact"), horThawEq = cad_wit("Horizon_Cut_Unitarity_HQ.horizon_thawing_de_drop_exact"), horThawSos = cad_wit("Horizon_Cut_Unitarity_HQ.horizon_thawing_de_strict_sos"), gslStaticZero = cad_wit("Horizon_Cut_Unitarity_HQ.gsl_static_w_neg1_zero"), gslThawEq = cad_wit("Horizon_Cut_Unitarity_HQ.gsl_thawing_growth_exact"), gslThawSos = cad_wit("Horizon_Cut_Unitarity_HQ.gsl_thawing_growth_strict_sos"), gslPhantomEq = cad_wit("Horizon_Cut_Unitarity_HQ.gsl_phantom_shrink_exact"), rank2Zero = cad_wit("Horizon_Rank3_Primality_HQ.rank2_commutator_zero_scalar"), rank3S3 = cad_wit("Horizon_Rank3_Primality_HQ.rank3_s3_ijk_scalar_singlet"), rank4S4 = cad_wit("Horizon_Rank3_Primality_HQ.rank4_s4_vanishes_on_hq") }, dpair(min_cut_page_curve_unitary, strict_stage_irreflexive))
-  probe_paradox forged_horizon_open_obligations_blocked : Horizon_Cut_Open_Obligations = tt
-  probe_paradox horizon_cut_girard_blocked.{u} : U(u) = U(u)
-  probe_lob horizon_cut_lob_stage12_blocked from Horizon_Cut_Unitarity.horizon_cut_unitarity_theorem
-}
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ ftn_24cell ∘ a4_shell_commutes FTN_Hurwitz_4D_Spine
+↑ qt1 ℋ
+↑ qt2 ℋ
+↑ qd ℋ
+↑ qn ℋ
+↑ qdn ℋ
+↑ qp ℋ
+↑ qh ℋ
+↑ qew ℋ
+↑ qep ℋ
+↑ t_ev ∘ pow ⊗ ∘ re qt1 2
+↑ r_cut ∘ pow ⊗ ∘ re qt2 2
+↑ t_tot ∘ add ⊗ t_ev r_cut
+↑ d_post ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qd 2
+↑ t_post ∘ add ⊗ r_cut d_post
+↑ page_turnover_am_gm_exact ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ t_tot 2 ∘ mul ⊗ ∘ mul ⊗ 4 t_ev r_cut ∘ pow ⊗ ∘ sub ⊗ t_ev r_cut 2
+↑ page_turnover_am_gm_sos ∘ ge ⊗ ∘ sub ⊗ ∘ pow ⊗ t_tot 2 ∘ mul ⊗ ∘ mul ⊗ 4 t_ev r_cut 0
+↑ page_peak_equality_at_half ∘ eq ⊗ ∘ sub ⊗ ∘ pow ⊗ ∘ add ⊗ r_cut r_cut 2 ∘ mul ⊗ ∘ mul ⊗ 4 r_cut r_cut 0
+↑ page_boundary_start_zero ∘ eq ⊗ ∘ mul ⊗ 0 t_tot 0
+↑ page_boundary_end_zero ∘ eq ⊗ ∘ sub ⊗ t_tot t_tot 0
+↑ page_hawking_recovery_gap_exact ∘ eq ⊗ ∘ sub ⊗ t_post r_cut d_post
+↑ page_hawking_recovery_gap_sos ∘ ge ⊗ ∘ sub ⊗ ∘ sub ⊗ t_post r_cut 1 0
+↑ hawking_thermal_violates_unitarity_post_page ⊥ ∘ ge ⊗ ∘ sub ⊗ r_cut t_post 0
+↑ n_h ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qn 2
+↑ dn_h ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qdn 2
+↑ n_h_next ∘ add ⊗ n_h dn_h
+↑ c_pi ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qp 2
+↑ lam_diff_cleared ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 c_pi n_h_next ∘ mul ⊗ ∘ mul ⊗ 3 c_pi n_h
+↑ horizon_reciprocal_scaling_exact ∘ eq ⊗ ∘ mul ⊗ n_h ∘ mul ⊗ 3 c_pi ∘ mul ⊗ ∘ mul ⊗ 3 c_pi n_h
+↑ horizon_thawing_de_drop_exact ∘ eq ⊗ lam_diff_cleared ∘ mul ⊗ ∘ mul ⊗ 3 c_pi dn_h
+↑ horizon_thawing_de_strict_sos ∘ ge ⊗ ∘ sub ⊗ lam_diff_cleared 3 0
+↑ expanding_horizon_cannot_keep_static_lambda ⊥ ∘ ge ⊗ ∘ neg lam_diff_cleared 0
+↑ h_hub ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qh 2
+↑ eps_w ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qew 2
+↑ eps_p ∘ add ⊗ 1 ∘ pow ⊗ ∘ re qep 2
+↑ dnh_static ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 ∘ add ⊗ 1 ∘ neg 1 h_hub n_h
+↑ dnh_thawing ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 ∘ add ⊗ 1 ∘ add ⊗ ∘ neg 1 eps_w h_hub n_h
+↑ dnh_phantom ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 ∘ add ⊗ 1 ∘ sub ⊗ ∘ neg 1 eps_p h_hub n_h
+↑ gsl_static_w_neg1_zero ∘ eq ⊗ dnh_static 0
+↑ gsl_thawing_growth_exact ∘ eq ⊗ dnh_thawing ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 eps_w h_hub n_h
+↑ gsl_thawing_growth_strict_sos ∘ ge ⊗ ∘ sub ⊗ dnh_thawing 3 0
+↑ gsl_phantom_shrink_exact ∘ eq ⊗ dnh_phantom ∘ neg ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ 3 eps_p h_hub n_h
+↑ phantom_dark_energy_violates_gsl ⊥ ∘ ge ⊗ dnh_phantom 0
+↑ Horizon_Cut_Unitarity_HQ ▸ ⊗ toe_env ⊗ ftn_24cell ⊗ qt1 ⊗ qt2 ⊗ qd ⊗ qn ⊗ qdn ⊗ qp ⊗ qh ⊗ qew ⊗ qep ⊗ t_ev ⊗ r_cut ⊗ t_tot ⊗ d_post ⊗ t_post ⊗ page_turnover_am_gm_exact ⊗ page_turnover_am_gm_sos ⊗ page_peak_equality_at_half ⊗ page_boundary_start_zero ⊗ page_boundary_end_zero ⊗ page_hawking_recovery_gap_exact ⊗ page_hawking_recovery_gap_sos ⊗ hawking_thermal_violates_unitarity_post_page ⊗ n_h ⊗ dn_h ⊗ n_h_next ⊗ c_pi ⊗ lam_diff_cleared ⊗ horizon_reciprocal_scaling_exact ⊗ horizon_thawing_de_drop_exact ⊗ horizon_thawing_de_strict_sos ⊗ expanding_horizon_cannot_keep_static_lambda ⊗ h_hub ⊗ eps_w ⊗ eps_p ⊗ dnh_static ⊗ dnh_thawing ⊗ dnh_phantom ⊗ gsl_static_w_neg1_zero ⊗ gsl_thawing_growth_exact ⊗ gsl_thawing_growth_strict_sos ⊗ gsl_phantom_shrink_exact phantom_dark_energy_violates_gsl
+↑ toe_env ∘ envelope_nonneg_sos ToE_ErrorEnvelope_HQ
+↑ ftn_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ a ℋ
+↑ b ℋ
+↑ c ℋ
+↑ d ℋ
+↑ s3_ijk ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ i j k ∘ mul ⊗ ∘ mul ⊗ i k j ∘ mul ⊗ ∘ mul ⊗ j k i ∘ mul ⊗ ∘ mul ⊗ j i k ∘ mul ⊗ ∘ mul ⊗ k i j ∘ mul ⊗ ∘ mul ⊗ k j i
+↑ s4_abcd ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ add ⊗ ∘ add ⊗ ∘ sub ⊗ ∘ sub ⊗ ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a b c d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a b d c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a c b d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a c d b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a d b c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ a d c b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b a c d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b a d c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b c a d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b c d a ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b d a c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ b d c a ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c a b d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c a d b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c b a d ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c b d a ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c d a b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ c d b a ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d a b c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d a c b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d b a c ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d b c a ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d c a b ∘ mul ⊗ ∘ mul ⊗ ∘ mul ⊗ d c b a
+↑ rank2_commutator_zero_scalar ∘ eq ⊗ ∘ re ∘ sub ⊗ ∘ mul ⊗ i j ∘ mul ⊗ j i 0
+↑ rank3_s3_ijk_scalar_singlet ∘ eq ⊗ s3_ijk ∘ quat ⊗ ∘ neg 6 ⊗ 0 ⊗ 0 0
+↑ rank4_s4_vanishes_on_hq ∘ eq ⊗ s4_abcd ∘ quat ⊗ 0 ⊗ 0 ⊗ 0 0
+↑ Horizon_Rank3_Primality_HQ ▸ ⊗ toe_env ⊗ ftn_s4 ⊗ a ⊗ b ⊗ c ⊗ d ⊗ s3_ijk ⊗ s4_abcd ⊗ rank2_commutator_zero_scalar ⊗ rank3_s3_ijk_scalar_singlet rank4_s4_vanishes_on_hq
+↑ ref_hq_compass ∘ ftn2_compass_sos FTN_V2_HQ_Spine
+↑ ref_hq_s4 ∘ ftn2_s4_refolds FTN_V2_HQ_Spine
+↑ ref_four_pillar ∘ ftn_v2_4pillar_theorem FTN_V2_Four_Pillars
+↑ ref_stage_irref ∘ strict_stage_irreflexive FTN_V2_Four_Pillars
+↑ ref_toe_main ∘ nears_hypothesis_contract_theorem Nears_Hypothesis_ToE
+↑ ref_toe_nohack ∘ free_parameter_smuggling_refuted Nears_Hypothesis_ToE
+↑ ref_toe_unit ∘ unit_scale_derived_constant Nears_Hypothesis_ToE
+↑ ref_page_amgm_eq ∘ page_turnover_am_gm_exact Horizon_Cut_Unitarity_HQ
+↑ ref_page_amgm_sos ∘ page_turnover_am_gm_sos Horizon_Cut_Unitarity_HQ
+↑ ref_page_peak_eq ∘ page_peak_equality_at_half Horizon_Cut_Unitarity_HQ
+↑ ref_page_gap_eq ∘ page_hawking_recovery_gap_exact Horizon_Cut_Unitarity_HQ
+↑ ref_page_gap_sos ∘ page_hawking_recovery_gap_sos Horizon_Cut_Unitarity_HQ
+↑ ref_hor_recip ∘ horizon_reciprocal_scaling_exact Horizon_Cut_Unitarity_HQ
+↑ ref_hor_thaw_eq ∘ horizon_thawing_de_drop_exact Horizon_Cut_Unitarity_HQ
+↑ ref_hor_thaw_sos ∘ horizon_thawing_de_strict_sos Horizon_Cut_Unitarity_HQ
+↑ ref_gsl_static ∘ gsl_static_w_neg1_zero Horizon_Cut_Unitarity_HQ
+↑ ref_gsl_thaw_eq ∘ gsl_thawing_growth_exact Horizon_Cut_Unitarity_HQ
+↑ ref_gsl_thaw_sos ∘ gsl_thawing_growth_strict_sos Horizon_Cut_Unitarity_HQ
+↑ ref_gsl_phant_eq ∘ gsl_phantom_shrink_exact Horizon_Cut_Unitarity_HQ
+↑ ref_rank2_zero ∘ rank2_commutator_zero_scalar Horizon_Rank3_Primality_HQ
+↑ ref_rank3_s3 ∘ rank3_s3_ijk_scalar_singlet Horizon_Rank3_Primality_HQ
+↑ ref_rank4_s4 ∘ rank4_s4_vanishes_on_hq Horizon_Rank3_Primality_HQ
+↑ Horizon_Cut_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_prop str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ fourPillarsRoot ∘ cad_prop str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_prop str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_prop str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_prop str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_prop str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ pageAmGmEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_e978ecf9 ⊗ ⊗ pageAmGmSos ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_page_turnover_am_gm_sos ⊗ ⊗ pagePeakEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_4d269612 ⊗ ⊗ pageGapEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_5d13ecaa ⊗ ⊗ pageGapSos ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_28a55213 ⊗ ⊗ horRecip ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_fcf28705 ⊗ ⊗ horThawEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_86c21b1f ⊗ ⊗ horThawSos ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_8d1fc43e ⊗ ⊗ gslStaticZero ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_gsl_static_w_neg1_zero ⊗ ⊗ gslThawEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_a15764bd ⊗ ⊗ gslThawSos ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_a2d50f98 ⊗ ⊗ gslPhantomEq ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_964e9259 ⊗ ⊗ rank2Zero ∘ cad_prop str_Horizon_Rank3_Primality_1f2350f2 ⊗ ⊗ rank3S3 ∘ cad_prop str_Horizon_Rank3_Primality_207db0c6 ⊗ rank4S4 ∘ cad_prop str_Horizon_Rank3_Primality_1d2f4460
+↑ nat_sub_fn_1 ∘ _ ∘ Nat Nat
+↑ nat_sub_fn_2 ∘ _ zero
+↑ nat_sub_fn_3 ∘ _ Nat
+↑ nat_sub ⊗ ∘ Nat ∘ Nat Nat ∘ a ∘ nat_ind ⊗ nat_sub_fn_1 ⊗ a ⊗ nat_sub_fn_2 ∘ a1 ∘ ih ∘ b ∘ nat_ind ⊗ nat_sub_fn_3 ⊗ b ⊗ ∘ succ a1 ∘ b1 ∘ _ ∘ ih b1
+↑ nat_min ⊗ ∘ Nat ∘ Nat Nat ∘ a ∘ nat_ind ⊗ nat_sub_fn_1 ⊗ a ⊗ nat_sub_fn_2 ∘ a1 ∘ ih ∘ b ∘ nat_ind ⊗ nat_sub_fn_3 ⊗ b ⊗ zero ∘ b1 ∘ _ ∘ succ ∘ ih b1
+↑ S_page ⊗ ∘ Nat ∘ Nat Nat ∘ T ∘ t ∘ nat_min ⊗ t ∘ nat_sub ⊗ T t
+↑ nat_sub_zero_r_fn_2 ∘ _ ∘ _ refl
+↑ nat_sub_zero_r ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ T zero T ∘ T ∘ nat_ind ⊗ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ n zero n ⊗ T ⊗ refl nat_sub_zero_r_fn_2
+↑ nat_sub_self_fn_2 ∘ _ ∘ ih ih
+↑ nat_sub_self ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ T T zero ∘ T ∘ nat_ind ⊗ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ n n zero ⊗ T ⊗ refl nat_sub_self_fn_2
+↑ nat_sub_add_cancel ⊗ ∘ ⊗ m Nat ∘ ⊗ n Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ ∘ add ⊗ m n m n ∘ m ∘ n ∘ nat_ind ⊗ ∘ k ∘ Eq ⊗ Nat ⊗ ∘ nat_sub ⊗ ∘ add ⊗ k n k n ⊗ m ⊗ ∘ nat_sub_zero_r n nat_sub_self_fn_2
+↑ nat_min_zero_r ⊗ ∘ ⊗ a Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ a zero zero ∘ a ∘ nat_ind ⊗ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ n zero zero ⊗ a ⊗ refl nat_sub_zero_r_fn_2
+↑ nat_min_self_x_2 ∘ x ∘ succ x
+↑ nat_min_self ⊗ ∘ ⊗ m Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ m m m ∘ m ∘ nat_ind ⊗ ∘ n ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ n n n ⊗ m ⊗ refl ∘ k ∘ ih ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ nat_min_self_x_2 ⊗ ∘ nat_min ⊗ k k ⊗ k ih
+↑ nat_min_comm ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ a b ∘ nat_min ⊗ b a ∘ a ∘ nat_ind ⊗ ∘ x ∘ ⊗ y Nat ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ x y ∘ nat_min ⊗ y x ⊗ a ⊗ ∘ y ∘ ToEEqSym ⊗ Nat ⊗ ∘ nat_min ⊗ y zero ⊗ zero ∘ nat_min_zero_r y ∘ k ∘ ih ∘ y ∘ nat_ind ⊗ ∘ z ∘ Eq ⊗ Nat ⊗ ∘ nat_min ⊗ ∘ succ k z ∘ nat_min ⊗ z ∘ succ k ⊗ y ⊗ refl ∘ j ∘ _ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ nat_min_self_x_2 ⊗ ∘ nat_min ⊗ k j ⊗ ∘ nat_min ⊗ j k ∘ ih j
+↑ page_starts_zero ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T zero zero ∘ _ refl
+↑ page_ends_zero ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T T zero ∘ T ∘ ToEEqTrans ⊗ Nat ⊗ ∘ nat_min ⊗ T ∘ nat_sub ⊗ T T ⊗ ∘ nat_min ⊗ T zero ⊗ zero ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ nat_min ⊗ T x ⊗ ∘ nat_sub ⊗ T T ⊗ zero ∘ nat_sub_self T ∘ nat_min_zero_r T
+↑ page_half_life_peak ⊗ ∘ ⊗ m Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ m m m m ∘ m ∘ ToEEqTrans ⊗ Nat ⊗ ∘ nat_min ⊗ m ∘ nat_sub ⊗ ∘ add ⊗ m m m ⊗ ∘ nat_min ⊗ m m ⊗ m ⊗ ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ nat_min ⊗ m x ⊗ ∘ nat_sub ⊗ ∘ add ⊗ m m m ⊗ m ∘ nat_sub_add_cancel ⊗ m m ∘ nat_min_self m
+↑ page_symmetric_turnover ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ a b a ∘ S_page ⊗ ∘ add ⊗ a b b ∘ a ∘ b ∘ ⊗ e_lhs ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ nat_min ⊗ a x ⊗ ∘ nat_sub ⊗ ∘ add ⊗ a b a ⊗ b ∘ nat_sub_add_cancel ⊗ a b ∘ ⊗ e_sub_r1 ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ nat_sub ⊗ x b ⊗ ∘ add ⊗ a b ⊗ ∘ add ⊗ b a ∘ add_comm ⊗ a b ∘ ⊗ e_sub_r ∘ ToEEqTrans ⊗ Nat ⊗ ∘ nat_sub ⊗ ∘ add ⊗ a b b ⊗ ∘ nat_sub ⊗ ∘ add ⊗ b a b ⊗ a ⊗ e_sub_r1 ∘ nat_sub_add_cancel ⊗ b a ∘ ⊗ e_rhs ∘ ToEEqCong ⊗ Nat ⊗ Nat ⊗ ∘ x ∘ nat_min ⊗ b x ⊗ ∘ nat_sub ⊗ ∘ add ⊗ a b b ⊗ a e_sub_r ∘ ToEEqTrans ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ a b a ⊗ ∘ nat_min ⊗ a b ⊗ ∘ S_page ⊗ ∘ add ⊗ a b b ⊗ e_lhs ∘ ToEEqTrans ⊗ Nat ⊗ ∘ nat_min ⊗ a b ⊗ ∘ nat_min ⊗ b a ⊗ ∘ S_page ⊗ ∘ add ⊗ a b b ⊗ ∘ nat_min_comm ⊗ a b ∘ ToEEqSym ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ a b b ⊗ ∘ nat_min ⊗ b a e_rhs
+↑ succ_ne_zero_hc ⊗ ∘ ⊗ k Nat ⊥ ∘ Eq ⊗ Nat ⊗ ∘ succ k zero ∘ k ∘ h ∘ ⊗ is_succ ∘ n ∘ nat_ind ⊗ ∘ _ ⊤ ⊗ n ⊗ ⊥ ⊤ ∘ _ ∘ _ ⊤ ∘ eq_ind ⊗ Nat ⊗ ∘ succ k ⊗ ∘ w ∘ _ ∘ is_succ w ⊗ ⊤ ⊗ zero h
+↑ hawking_fails_unitarity_at_end ⊗ ∘ ⊗ k Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ succ k ∘ succ k zero ⊥ ∘ Eq ⊗ Nat ⊗ ∘ succ k zero ∘ k ⊗ ∘ page_ends_zero ∘ succ k ∘ succ_ne_zero_hc k
+↑ min_cut_page_curve_unitary ⊗ ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T zero zero ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T T zero ⊗ ∘ ⊗ m Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ m m m m ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ a b a ∘ S_page ⊗ ∘ add ⊗ a b b ∘ ⊗ k Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ succ k ∘ succ k zero ⊥ ∘ Eq ⊗ Nat ⊗ ∘ succ k zero ⊗ page_starts_zero ⊗ page_ends_zero ⊗ page_half_life_peak ⊗ page_symmetric_turnover hawking_fails_unitarity_at_end
+↑ twelve_hc ⊗ Nat ∘ succ ∘ succ ∘ succ ∘ succ eight_nat
+↑ OpenObligation_Microscopic_Quarter_Coeff ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_12 ∘ LT ⊗ twelve_hc stage_id ⊗ ⊗ HorizonMicrostate ⊤ ⊗ ⊗ area_bits ∘ HorizonMicrostate Nat ⊗ ⊗ entropy_bits ∘ HorizonMicrostate Nat ⊗ ⊗ exact_quarter_lock ∘ ⊗ m HorizonMicrostate ∘ Eq ⊗ Nat ⊗ ∘ mul ⊗ ∘ succ ∘ succ ∘ succ ∘ succ zero ∘ entropy_bits m ∘ area_bits m ⊗ ⊗ page_anchor ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_page_turnover_am_gm_sos ⊗ ⊗ StrippedWrongCoeff ⊤ ⊗ falsify_wrong_coeff ⊥ StrippedWrongCoeff
+↑ OpenObligation_PresentEpoch_HorizonBudget ⊗ ∘ U 1 ⊗ ⊗ stage_id Nat ⊗ ⊗ stage_after_12 ∘ LT ⊗ twelve_hc stage_id ⊗ ⊗ CosmicClockCarrier ⊤ ⊗ ⊗ horizon_wire_count ∘ CosmicClockCarrier Nat ⊗ ⊗ positive_wire_count ∘ ⊗ c CosmicClockCarrier ∘ LT ⊗ zero ∘ horizon_wire_count c ⊗ ⊗ thaw_anchor ∘ cad_prop str_Horizon_Cut_Unitarity_HQ_8d1fc43e ⊗ ⊗ StrippedStaticDE ⊤ ⊗ falsify_static_de ⊥ StrippedStaticDE
+↑ Horizon_Cut_Open_Obligations ⊗ ∘ U 2 ⊗ ⊗ microscopic_planck_quarter OpenObligation_Microscopic_Quarter_Coeff ⊗ present_epoch_wire_budget OpenObligation_PresentEpoch_HorizonBudget
+↑ horizon_cut_unitarity_theorem ⊗ ⊗ Horizon_Cut_Stage10_Certificates ⊗ ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T zero zero ⊗ ∘ ⊗ T Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ T T zero ⊗ ∘ ⊗ m Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ m m m m ⊗ ∘ ⊗ a Nat ∘ ⊗ b Nat ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ add ⊗ a b a ∘ S_page ⊗ ∘ add ⊗ a b b ∘ ⊗ k Nat ⊗ ∘ Eq ⊗ Nat ⊗ ∘ S_page ⊗ ∘ succ k ∘ succ k zero ⊥ ∘ Eq ⊗ Nat ⊗ ∘ succ k zero ∘ ⊗ s Nat ⊥ ∘ LT ⊗ s s ⊗ ∘ Horizon_Cut_Stage10_Certificates ⊗ ⊗ hqCompassRoot ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_compass_sos ⊗ ⊗ hqS4Root ∘ cad_wit str_FTN_V2_HQ_Spine_ftn2_s4_refolds ⊗ ⊗ fourPillarsRoot ∘ cad_wit str_FTN_V2_Four_Pillars_ftn_v2_4pillar_theorem ⊗ ⊗ stageIrrefRoot ∘ cad_wit str_FTN_V2_Four_Pillars_strict_stage_irreflexive ⊗ ⊗ toeContractRoot ∘ cad_wit str_Nears_Hypothesis_ToE_nea_0184c87e ⊗ ⊗ toeFreeParamRef ∘ cad_wit str_Nears_Hypothesis_ToE_fre_285e2ffd ⊗ ⊗ toeUnitConst ∘ cad_wit str_Nears_Hypothesis_ToE_unit_scale_derived_constant ⊗ ⊗ pageAmGmEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_e978ecf9 ⊗ ⊗ pageAmGmSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_page_turnover_am_gm_sos ⊗ ⊗ pagePeakEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_4d269612 ⊗ ⊗ pageGapEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_5d13ecaa ⊗ ⊗ pageGapSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_28a55213 ⊗ ⊗ horRecip ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_fcf28705 ⊗ ⊗ horThawEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_86c21b1f ⊗ ⊗ horThawSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_8d1fc43e ⊗ ⊗ gslStaticZero ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_gsl_static_w_neg1_zero ⊗ ⊗ gslThawEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_a15764bd ⊗ ⊗ gslThawSos ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_a2d50f98 ⊗ ⊗ gslPhantomEq ∘ cad_wit str_Horizon_Cut_Unitarity_HQ_964e9259 ⊗ ⊗ rank2Zero ∘ cad_wit str_Horizon_Rank3_Primality_1f2350f2 ⊗ ⊗ rank3S3 ∘ cad_wit str_Horizon_Rank3_Primality_207db0c6 ⊗ rank4S4 ∘ cad_wit str_Horizon_Rank3_Primality_1d2f4460 ⊗ min_cut_page_curve_unitary strict_stage_irreflexive
+↑ forged_horizon_open_obligations_blocked ⊥ ⊗ Horizon_Cut_Open_Obligations ⊤
+↑ horizon_cut_girard_blocked ⊥ ⊗ ∘ U u ∘ U u
+↑ horizon_cut_lob_stage12_blocked ⊥ ∘ horizon_cut_unitarity_theorem Horizon_Cut_Unitarity
+↑ Horizon_Cut_Unitarity ▸ ⊗ ref_hq_compass ⊗ ref_hq_s4 ⊗ ref_four_pillar ⊗ ref_stage_irref ⊗ ref_toe_main ⊗ ref_toe_nohack ⊗ ref_toe_unit ⊗ ref_page_amgm_eq ⊗ ref_page_amgm_sos ⊗ ref_page_peak_eq ⊗ ref_page_gap_eq ⊗ ref_page_gap_sos ⊗ ref_hor_recip ⊗ ref_hor_thaw_eq ⊗ ref_hor_thaw_sos ⊗ ref_gsl_static ⊗ ref_gsl_thaw_eq ⊗ ref_gsl_thaw_sos ⊗ ref_gsl_phant_eq ⊗ ref_rank2_zero ⊗ ref_rank3_s3 ⊗ ref_rank4_s4 ⊗ Horizon_Cut_Stage10_Certificates ⊗ nat_sub_fn_1 ⊗ nat_sub_fn_2 ⊗ nat_sub_fn_3 ⊗ nat_sub ⊗ nat_min ⊗ S_page ⊗ nat_sub_zero_r_fn_2 ⊗ nat_sub_zero_r ⊗ nat_sub_self_fn_2 ⊗ nat_sub_self ⊗ nat_sub_add_cancel ⊗ nat_min_zero_r ⊗ nat_min_self_x_2 ⊗ nat_min_self ⊗ nat_min_comm ⊗ page_starts_zero ⊗ page_ends_zero ⊗ page_half_life_peak ⊗ page_symmetric_turnover ⊗ succ_ne_zero_hc ⊗ hawking_fails_unitarity_at_end ⊗ min_cut_page_curve_unitary ⊗ twelve_hc ⊗ OpenObligation_Microscopic_Quarter_Coeff ⊗ OpenObligation_PresentEpoch_HorizonBudget ⊗ Horizon_Cut_Open_Obligations ⊗ horizon_cut_unitarity_theorem ⊗ forged_horizon_open_obligations_blocked ⊗ horizon_cut_girard_blocked horizon_cut_lob_stage12_blocked

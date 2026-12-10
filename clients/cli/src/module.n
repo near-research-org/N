@@ -2,71 +2,23 @@
 ↑ cli_ingest ⊗ ∘ ⊗ A ⊤ ∘ Str ∘ A ∘ ∘ A ∘ Byte A A ∘ A ∘ input ∘ cli_ingest_bytes ⊗ A ∘ str_to_utf8 input
 ↑ cli_view ⊗ ∘ ⊗ n Nat ∘ ∘ Session n ∘ ⊗ b Nat ∘ Bounded b ∘ n ∘ s ∘ b ∘ ∘ observe client_impl ⊗ n ⊗ ∘ fst s ∘ inr b
 ↑ cli_render ⊗ ∘ ⊗ n Nat ∘ ∘ Session n ∘ Nat Str ∘ n ∘ s ∘ b ∘ cli_tape_text ∘ fst ∘ cli_view ⊗ n ⊗ s b
-↑ cli_turn_fn_1 ∘ _ ∘ Session n
-↑ cli_turn_fn_2 ∘ _ s
-↑ cli_turn ⊗ ∘ ⊗ n Nat ∘ LawVersion ∘ Nat ∘ ∘ Session n ∘ ∘ Command n ∘ Session n ∘ n ∘ law ∘ b ∘ s ∘ c ∘ sum_ind ⊗ cli_turn_fn_1 ⊗ ∘ ∘ check client_impl ⊗ n ⊗ ∘ inr b ⊗ s c ⊗ ∘ ∘ step client_impl ⊗ n ⊗ law ⊗ ∘ inr b ⊗ s c cli_turn_fn_2
+↑ cli_turn ⊗ ∘ ⊗ n Nat ∘ LawVersion ∘ Nat ∘ ∘ Session n ∘ ∘ Command n ∘ Session n ∘ n ∘ law ∘ b ∘ s ∘ c ∘ sum_ind ⊗ ∘ _ ∘ Session n ⊗ ∘ ∘ check client_impl ⊗ n ⊗ ∘ inr b ⊗ s c ⊗ ∘ ∘ step client_impl ⊗ n ⊗ law ⊗ ∘ inr b ⊗ s c ∘ _ s
 ↑ cli_window_exact ⊗ ∘ ⊗ n Nat ∘ ⊗ s ∘ Session n ∘ ⊗ b Nat ∘ WindowSpec ⊗ n ⊗ ∘ fst s ⊗ b ∘ fst ∘ cli_view ⊗ n ⊗ s b ∘ n ∘ s ∘ b ∘ fst ∘ snd ∘ checked_agent_slice ⊗ client_impl ⊗ ∘ observation client_checked ⊗ n ⊗ ∘ fst s b
 ↑ cli_rejected_turn ⊗ ∘ ⊗ n Nat ∘ ⊗ law LawVersion ∘ ⊗ b Nat ∘ ⊗ s ∘ Session n ∘ ⊗ c ∘ Command n ∘ ∘ Eq ⊗ Bool ⊗ ∘ allowed ⊗ n ⊗ ∘ inr b ⊗ s c bfalse ∘ Eq ⊗ ∘ Session n ⊗ ∘ cli_turn ⊗ n ⊗ law ⊗ b ⊗ s c s ∘ n ∘ law ∘ b ∘ s ∘ c ∘ no ∘ fst ∘ unoffered_turn ⊗ client_impl ⊗ client_checked ⊗ n ⊗ law ⊗ ∘ inr b ⊗ s ⊗ c no
 ↑ cli_granted_seal ⊗ ∘ ⊗ n Nat ∘ ⊗ law LawVersion ∘ ⊗ b Nat ∘ ⊗ s ∘ Session n ∘ ⊗ c ∘ Command n ∘ ⊗ grant ∘ Hole ∘ ∘ menu client_impl ⊗ n ⊗ ∘ inr b ⊗ s c ∘ Seal ⊗ ∘ schema_at n ⊗ ∘ replica ∘ fst s ⊗ ∘ proposed ⊗ n ⊗ law ⊗ ∘ inr b ⊗ s c ∘ replica ∘ fst ∘ ∘ step client_impl ⊗ n ⊗ law ⊗ ∘ inr b ⊗ s ⊗ c grant ∘ n ∘ law ∘ b ∘ s ∘ c ∘ grant ∘ fixed_state_turn ⊗ client_impl ⊗ client_checked ⊗ n ⊗ ⊗ law s ⊗ ∘ inr b ⊗ c grant
-↑ cli_length_fits_i_1 ∘ i ∘ Eq ⊗ Bool ⊗ ∘ nat_le_bool ⊗ i i btrue
-↑ cli_length_fits_fn_2 ∘ _ ∘ ih ih
-↑ cli_length_fits ⊗ ∘ ⊗ k Nat ∘ Eq ⊗ Bool ⊗ ∘ nat_le_bool ⊗ k k btrue ∘ k ∘ nat_ind ⊗ cli_length_fits_i_1 ⊗ k ⊗ refl cli_length_fits_fn_2
+↑ cli_length_fits ⊗ ∘ ⊗ k Nat ∘ Eq ⊗ Bool ⊗ ∘ nat_le_bool ⊗ k k btrue ∘ k ∘ nat_ind ⊗ ∘ i ∘ Eq ⊗ Bool ⊗ ∘ nat_le_bool ⊗ i i btrue ⊗ k ⊗ refl ∘ _ ∘ ih ih
 ↑ cli_full_source ⊗ ∘ ⊗ n Nat ∘ ∘ Bulk n Source ∘ n ∘ d ∘ menu_source ⊗ ∘ advertise ⊗ n d ∘ ∘ cone client_impl ⊗ n d
 ↑ cli_full_observation ⊗ ∘ ⊗ n Nat ∘ ⊗ d ∘ Bulk n ∘ ⊗ b Nat ∘ ∘ Eq ⊗ Bool ⊗ ∘ nat_le_bool ⊗ ∘ fst ∘ agent_tape ⊗ n d b btrue ∘ Eq ⊗ Tape ⊗ ∘ fst ∘ ∘ observe client_impl ⊗ n ⊗ d ∘ inr b ∘ words ⊗ Token ∘ ∘ print client_impl ∘ cli_full_source ⊗ n d ∘ observed_program ⊗ client_impl ∘ observation client_checked
-↑ cli_grant_bit_x_1 ∘ x ∘ ∘ Hole x ∘ Eq ⊗ Bool ⊗ x btrue
-↑ cli_grant_bit_fn_2 ∘ _ refl
-↑ cli_grant_bit_no_3 ∘ no ∘ empty_elim no
-↑ cli_grant_bit ⊗ ∘ ⊗ bit Bool ∘ ∘ Hole bit ∘ Eq ⊗ Bool ⊗ bit btrue ∘ bit ∘ bool_ind ⊗ cli_grant_bit_x_1 ⊗ bit ⊗ cli_grant_bit_fn_2 cli_grant_bit_no_3
-↑ cli_advertised_edit_o_1 ∘ inr b
-↑ cli_advertised_edit_menu_2 ∘ advertise ⊗ n ∘ fst s
-↑ cli_advertised_edit_c_3 ⊗ ∘ stage menu ∘ inl ∘ action menu
-↑ cli_advertised_edit_x_4 ∘ x ∘ _ ∘ Hole x
-↑ cli_advertised_edit ⊗ ∘ ⊗ n Nat ∘ LawVersion ∘ ⊗ s ∘ Session n ∘ ⊗ b Nat ∘ ∘ Eq ⊗ Bool ⊗ ∘ nat_le_bool ⊗ ∘ fst ∘ agent_tape ⊗ n ∘ fst s b btrue ∘ Session n ∘ n ∘ law ∘ s ∘ b ∘ fits ∘ ⊗ o cli_advertised_edit_o_1 ∘ ⊗ menu cli_advertised_edit_menu_2 ∘ ⊗ c cli_advertised_edit_c_3 ∘ ∘ step client_impl ⊗ n ⊗ law ⊗ o ⊗ s ⊗ c ∘ eq_ind ⊗ Bool ⊗ btrue ⊗ cli_advertised_edit_x_4 ⊗ ⊤ ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ o ⊗ s c ∘ EqSym ⊗ Bool ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ o ⊗ s c ⊗ btrue ∘ cli_grant_bit ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ o ⊗ s c ∘ offered_agent_edit ⊗ client_impl ⊗ client_checked ⊗ n ⊗ s ⊗ b fits
-↑ cli_full_edit_b_1 ∘ fst ∘ agent_tape ⊗ n ∘ fst s
-↑ cli_full_edit ⊗ ∘ ⊗ n Nat ∘ LawVersion ∘ ∘ Session n ∘ Session n ∘ n ∘ law ∘ s ∘ ⊗ b cli_full_edit_b_1 ∘ cli_advertised_edit ⊗ n ⊗ law ⊗ s ⊗ b ∘ cli_length_fits b
-↑ cli_address_k_1 ∘ k ∘ Nat ∘ Sum ⊗ ⊤ ∘ Address k
+↑ cli_grant_bit ⊗ ∘ ⊗ bit Bool ∘ ∘ Hole bit ∘ Eq ⊗ Bool ⊗ bit btrue ∘ bit ∘ bool_ind ⊗ ∘ x ∘ ∘ Hole x ∘ Eq ⊗ Bool ⊗ x btrue ⊗ bit ⊗ ∘ _ refl ∘ no ∘ empty_elim no
+↑ cli_advertised_edit ⊗ ∘ ⊗ n Nat ∘ LawVersion ∘ ⊗ s ∘ Session n ∘ ⊗ b Nat ∘ ∘ Eq ⊗ Bool ⊗ ∘ nat_le_bool ⊗ ∘ fst ∘ agent_tape ⊗ n ∘ fst s b btrue ∘ Session n ∘ n ∘ law ∘ s ∘ b ∘ fits ∘ ⊗ o ∘ inr b ∘ ⊗ menu ∘ advertise ⊗ n ∘ fst s ∘ ⊗ c ⊗ ∘ stage menu ∘ inl ∘ action menu ∘ ∘ step client_impl ⊗ n ⊗ law ⊗ o ⊗ s ⊗ c ∘ eq_ind ⊗ Bool ⊗ btrue ⊗ ∘ x ∘ _ ∘ Hole x ⊗ ⊤ ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ o ⊗ s c ∘ EqSym ⊗ Bool ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ o ⊗ s c ⊗ btrue ∘ cli_grant_bit ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ o ⊗ s c ∘ offered_agent_edit ⊗ client_impl ⊗ client_checked ⊗ n ⊗ s ⊗ b fits
+↑ cli_full_edit ⊗ ∘ ⊗ n Nat ∘ LawVersion ∘ ∘ Session n ∘ Session n ∘ n ∘ law ∘ s ∘ ⊗ b ∘ fst ∘ agent_tape ⊗ n ∘ fst s ∘ cli_advertised_edit ⊗ n ⊗ law ⊗ s ⊗ b ∘ cli_length_fits b
 ↑ cli_address_fn_2 ∘ _ ∘ inl ⊤
 ↑ cli_address_fn_3 ∘ _ ∘ Sum ⊗ ⊤ ∘ Address ∘ succ k
-↑ cli_address_fn_4 ∘ _ ∘ Sum ⊗ ⊤ ∘ Address ∘ succ k
-↑ cli_address_fn_5 ∘ _ ∘ inl ⊤
-↑ cli_address_i_6 ∘ i ∘ inr ∘ inr i
-↑ cli_address_k_7 ∘ k ∘ older ∘ id ∘ bool_ind ⊗ cli_address_fn_3 ⊗ ∘ cap_nat_eq_bool ⊗ k id ⊗ ∘ inr ∘ inl ⊤ ∘ sum_ind ⊗ cli_address_fn_4 ⊗ ∘ older id ⊗ cli_address_fn_5 cli_address_i_6
-↑ cli_address ⊗ ∘ ⊗ n Nat ∘ Nat ∘ Sum ⊗ ⊤ ∘ Address n ∘ n ∘ nat_ind ⊗ cli_address_k_1 ⊗ n ⊗ cli_address_fn_2 cli_address_k_7
-↑ cli_menu_commands_d_1 ∘ fst s
-↑ cli_menu_commands_menu_2 ∘ advertise ⊗ n d
+↑ cli_address ⊗ ∘ ⊗ n Nat ∘ Nat ∘ Sum ⊗ ⊤ ∘ Address n ∘ n ∘ nat_ind ⊗ ∘ k ∘ Nat ∘ Sum ⊗ ⊤ ∘ Address k ⊗ n ⊗ cli_address_fn_2 ∘ k ∘ older ∘ id ∘ bool_ind ⊗ cli_address_fn_3 ⊗ ∘ cap_nat_eq_bool ⊗ k id ⊗ ∘ inr ∘ inl ⊤ ∘ sum_ind ⊗ cli_address_fn_3 ⊗ ∘ older id ⊗ cli_address_fn_2 ∘ i ∘ inr ∘ inr i
 ↑ cli_menu_commands_fn_3 ∘ _ ∘ List ∘ Command n
-↑ cli_menu_commands_c_4 ∘ c ∘ rest ∘ bool_ind ⊗ cli_menu_commands_fn_3 ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ ∘ inr b ⊗ s c ⊗ ∘ cons ⊗ ∘ Command n ⊗ c rest rest
-↑ cli_menu_commands_offer_5 cli_menu_commands_c_4
-↑ cli_menu_commands_i_6 ∘ i ∘ offer ⊗ ∘ stage menu ∘ inr i
-↑ cli_menu_commands_drill_7 cli_menu_commands_i_6
-↑ cli_menu_commands_fn_8 ∘ _ ∘ List ∘ Command n
-↑ cli_menu_commands_fn_9 ∘ _ ∘ List ∘ Command n
-↑ cli_menu_commands_fn_10 ∘ _ rest
-↑ cli_menu_commands_i_11 ∘ i ∘ drill ⊗ i rest
-↑ cli_menu_commands_id_12 ∘ id ∘ tail ∘ rest ∘ bool_ind ⊗ cli_menu_commands_fn_8 ⊗ ∘ lists_child ⊗ tail id ⊗ rest ∘ sum_ind ⊗ cli_menu_commands_fn_9 ⊗ ∘ cli_address ⊗ n id ⊗ cli_menu_commands_fn_10 cli_menu_commands_i_11
-↑ cli_menu_commands_children_13 ∘ list_rec ⊗ Nat ⊗ ∘ List ∘ Command n ⊗ ∘ drill ⊗ ∘ focus d ∘ nil ∘ Command n ⊗ cli_menu_commands_id_12 ∘ drill menu
-↑ cli_menu_commands ⊗ ∘ ⊗ n Nat ∘ ∘ Session n ∘ Nat ∘ List ∘ Command n ∘ n ∘ s ∘ b ∘ ⊗ d cli_menu_commands_d_1 ∘ ⊗ menu cli_menu_commands_menu_2 ∘ ⊗ offer cli_menu_commands_offer_5 ∘ ⊗ drill cli_menu_commands_drill_7 ∘ ⊗ children cli_menu_commands_children_13 ∘ offer ⊗ ⊗ ∘ stage menu ∘ inl ∘ action menu children
-↑ cli_command_text_fn_1 ∘ _ OpWord
-↑ cli_command_text_i_2 ∘ i ∘ lift_word ∘ inr ∘ inr ∘ address_id ⊗ n i
-↑ cli_command_text_selection_3 ∘ sum_ind ⊗ cli_command_text_fn_1 ⊗ ∘ snd c ⊗ dot_word cli_command_text_i_2
-↑ cli_command_text ⊗ ∘ ⊗ n Nat ∘ ∘ Command n Str ∘ n ∘ c ∘ ⊗ selection cli_command_text_selection_3 ∘ cli_tape_text ∘ emit_word ⊗ ∘ dot_word ∘ fst c ∘ emit_word ⊗ selection ∘ nil Token
-↑ cli_render_menu_fn_1 ∘ _ Str
-↑ cli_render_menu_c_2 ∘ c ∘ _ ∘ rest ∘ str_concat ⊗ ∘ cli_command_text ⊗ n c ∘ bool_ind ⊗ cli_render_menu_fn_1 ⊗ ∘ str_eq ⊗ rest ⊤ ⊗ ⊤ ∘ str_concat ⊗ newline rest
-↑ cli_render_menu ⊗ ∘ ⊗ n Nat ∘ ∘ Session n ∘ Nat Str ∘ n ∘ s ∘ b ∘ list_rec ⊗ ∘ Command n ⊗ Str ⊗ ⊤ ⊗ cli_render_menu_c_2 ∘ cli_menu_commands ⊗ n ⊗ s b
+↑ cli_menu_commands ⊗ ∘ ⊗ n Nat ∘ ∘ Session n ∘ Nat ∘ List ∘ Command n ∘ n ∘ s ∘ b ∘ ⊗ d ∘ fst s ∘ ⊗ menu ∘ advertise ⊗ n d ∘ ⊗ offer ∘ c ∘ rest ∘ bool_ind ⊗ cli_menu_commands_fn_3 ⊗ ∘ ∘ menu client_impl ⊗ n ⊗ ∘ inr b ⊗ s c ⊗ ∘ cons ⊗ ∘ Command n ⊗ c rest rest ∘ ⊗ drill ∘ i ∘ offer ⊗ ∘ stage menu ∘ inr i ∘ ⊗ children ∘ list_rec ⊗ Nat ⊗ ∘ List ∘ Command n ⊗ ∘ drill ⊗ ∘ focus d ∘ nil ∘ Command n ⊗ ∘ id ∘ tail ∘ rest ∘ bool_ind ⊗ cli_menu_commands_fn_3 ⊗ ∘ lists_child ⊗ tail id ⊗ rest ∘ sum_ind ⊗ cli_menu_commands_fn_3 ⊗ ∘ cli_address ⊗ n id ⊗ ∘ _ rest ∘ i ∘ drill ⊗ i rest ∘ drill menu ∘ offer ⊗ ⊗ ∘ stage menu ∘ inl ∘ action menu children
+↑ cli_command_text ⊗ ∘ ⊗ n Nat ∘ ∘ Command n Str ∘ n ∘ c ∘ ⊗ selection ∘ sum_ind ⊗ ∘ _ OpWord ⊗ ∘ snd c ⊗ dot_word ∘ i ∘ lift_word ∘ inr ∘ inr ∘ address_id ⊗ n i ∘ cli_tape_text ∘ emit_word ⊗ ∘ dot_word ∘ fst c ∘ emit_word ⊗ selection ∘ nil Token
+↑ cli_render_menu ⊗ ∘ ⊗ n Nat ∘ ∘ Session n ∘ Nat Str ∘ n ∘ s ∘ b ∘ list_rec ⊗ ∘ Command n ⊗ Str ⊗ ⊤ ⊗ ∘ c ∘ _ ∘ rest ∘ str_concat ⊗ ∘ cli_command_text ⊗ n c ∘ bool_ind ⊗ ∘ _ Str ⊗ ∘ str_eq ⊗ rest ⊤ ⊗ ⊤ ∘ str_concat ⊗ newline rest ∘ cli_menu_commands ⊗ n ⊗ s b
 ↑ cli_finish_turn_fn_1 ∘ _ ∘ Sum ⊗ ⊤ ∘ Session n
-↑ cli_finish_turn_fn_2 ∘ _ ∘ inl ⊤
-↑ cli_finish_turn_fn_3 ∘ _ ∘ Sum ⊗ ⊤ ∘ Session n
-↑ cli_finish_turn_fn_4 ∘ _ ∘ inl ⊤
-↑ cli_finish_turn_fn_5 ∘ _ ∘ Sum ⊗ ⊤ ∘ Command n
-↑ cli_finish_turn_c_6 ∘ c ∘ _ ∘ rest ∘ bool_ind ⊗ cli_finish_turn_fn_5 ⊗ ∘ str_eq ⊗ line ∘ cli_command_text ⊗ n c ⊗ ∘ inr c rest
-↑ cli_finish_turn_hit_7 ∘ list_rec ⊗ ∘ Command n ⊗ ∘ Sum ⊗ ⊤ ∘ Command n ⊗ ∘ inl ⊤ ⊗ cli_finish_turn_c_6 ∘ cli_menu_commands ⊗ n ⊗ s b
-↑ cli_finish_turn_fn_8 ∘ _ ∘ Sum ⊗ ⊤ ∘ Session n
-↑ cli_finish_turn_fn_9 ∘ _ ∘ inl ⊤
-↑ cli_finish_turn_fn_10 ∘ _ ∘ Sum ⊗ ⊤ ∘ Session n
-↑ cli_finish_turn_grant_11 ∘ grant ∘ inr ∘ ∘ step client_impl ⊗ n ⊗ law ⊗ ∘ inr b ⊗ s ⊗ c grant
-↑ cli_finish_turn_fn_12 ∘ _ ∘ inl ⊤
-↑ cli_finish_turn_c_13 ∘ c ∘ sum_ind ⊗ cli_finish_turn_fn_10 ⊗ ∘ ∘ check client_impl ⊗ n ⊗ ∘ inr b ⊗ s c ⊗ cli_finish_turn_grant_11 cli_finish_turn_fn_12
-↑ cli_finish_turn_line_14 ∘ line ∘ ⊗ hit cli_finish_turn_hit_7 ∘ sum_ind ⊗ cli_finish_turn_fn_8 ⊗ hit ⊗ cli_finish_turn_fn_9 cli_finish_turn_c_13
-↑ cli_finish_turn_ts_15 ∘ ts ∘ sum_ind ⊗ cli_finish_turn_fn_3 ⊗ ∘ cli_tape_text_checked ts ⊗ cli_finish_turn_fn_4 cli_finish_turn_line_14
-↑ cli_finish_turn ⊗ ∘ ⊗ n Nat ∘ LawVersion ∘ Nat ∘ ∘ Session n ∘ CLILexer ∘ Sum ⊗ ⊤ ∘ Session n ∘ n ∘ law ∘ b ∘ s ∘ input ∘ sum_ind ⊗ cli_finish_turn_fn_1 ⊗ ∘ cli_finish_tape input ⊗ cli_finish_turn_fn_2 cli_finish_turn_ts_15
+↑ cli_finish_turn ⊗ ∘ ⊗ n Nat ∘ LawVersion ∘ Nat ∘ ∘ Session n ∘ CLILexer ∘ Sum ⊗ ⊤ ∘ Session n ∘ n ∘ law ∘ b ∘ s ∘ input ∘ sum_ind ⊗ cli_finish_turn_fn_1 ⊗ ∘ cli_finish_tape input ⊗ cli_address_fn_2 ∘ ts ∘ sum_ind ⊗ cli_finish_turn_fn_1 ⊗ ∘ cli_tape_text_checked ts ⊗ cli_address_fn_2 ∘ line ∘ ⊗ hit ∘ list_rec ⊗ ∘ Command n ⊗ ∘ Sum ⊗ ⊤ ∘ Command n ⊗ ∘ inl ⊤ ⊗ ∘ c ∘ _ ∘ rest ∘ bool_ind ⊗ ∘ _ ∘ Sum ⊗ ⊤ ∘ Command n ⊗ ∘ str_eq ⊗ line ∘ cli_command_text ⊗ n c ⊗ ∘ inr c rest ∘ cli_menu_commands ⊗ n ⊗ s b ∘ sum_ind ⊗ cli_finish_turn_fn_1 ⊗ hit ⊗ cli_address_fn_2 ∘ c ∘ sum_ind ⊗ cli_finish_turn_fn_1 ⊗ ∘ ∘ check client_impl ⊗ n ⊗ ∘ inr b ⊗ s c ⊗ ∘ grant ∘ inr ∘ ∘ step client_impl ⊗ n ⊗ law ⊗ ∘ inr b ⊗ s ⊗ c grant cli_address_fn_2
 ↑ cli_bytes_turn ⊗ ∘ ⊗ n Nat ∘ LawVersion ∘ Nat ∘ ∘ Session n ∘ Bytes ∘ Sum ⊗ ⊤ ∘ Session n ∘ n ∘ law ∘ b ∘ s ∘ bytes ∘ cli_finish_turn ⊗ n ⊗ law ⊗ b ⊗ s ∘ cli_feed_chunk ⊗ cli_begin bytes
