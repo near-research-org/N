@@ -1,0 +1,6 @@
+↑ {} ∘ A ∘ [] A
+↑ ∈ ∘ x ∘ s ∘ fold ⊗ ∘ y ∘ acc ∘ ∨ ⊗ ∘ eq_bool ⊗ x y acc ⊗ ✗ s
+↑ ∪ ∘ a ∘ b ∘ fold ⊗ ∘ x ∘ acc ∘ bool_ind ⊗ ∘ _ ∘ {} A ⊗ ∘ ∈ ⊗ x acc ⊗ acc ∘ :: ⊗ x acc ⊗ b a
+↑ ∩ ∘ a ∘ b ∘ fold ⊗ ∘ x ∘ acc ∘ bool_ind ⊗ ∘ _ ∘ {} A ⊗ ∘ ∈ ⊗ x b ⊗ ∘ :: ⊗ x acc acc ⊗ ∅ a
+↑ ∖ ∘ a ∘ b ∘ fold ⊗ ∘ x ∘ acc ∘ bool_ind ⊗ ∘ _ ∘ {} A ⊗ ∘ ∈ ⊗ x b ⊗ acc ∘ :: ⊗ x acc ⊗ ∅ a
+↑ ⊆ ∘ a ∘ b ∘ fold ⊗ ∘ x ∘ acc ∘ ∧ ⊗ ∘ ∈ ⊗ x b acc ⊗ ✓ a

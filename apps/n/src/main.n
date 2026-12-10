@@ -3,14 +3,14 @@
 ↑ n_output ∘ ∘ str_eq ⊗ text ⊤ ⊗ emit_only ⊥ emit_print
 
 ↑ arg_sep ∘ ∘ i64_eq ⊗ π₁ 1 ⊗ ⊤ ⊥ space
-↑ arg_join ∘ str_concat ⊗ π₂ ∘ str_concat ⊗ arg_sep word
+↑ arg_join ∘ ++ ⊗ π₂ ∘ ++ ⊗ arg_sep word
 ↑ arg_step ∘ ∘ vec_get_checked ⊗ args π₁ ⊗ ⊗ ∘ n_offset ⊗ π₁ 1 arg_join ⊥ ⊤
 ↑ n_arguments ∘ π₂ ∘ iter_fuel ⊗ ∘ vec_len_i64 args ⊗ ⊗ 1 ⊤ arg_step
 
 ↑ line_text ∘ n_slice ⊗ input ⊗ start at
 ↑ line_answer ▸ ∘ n_answer ⊗ knowledge ∘ n_parse line_text
 ↑ msg_sep ∘ ∘ str_eq ⊗ messages ⊤ ⊗ ⊤ ⊥ newline
-↑ msg_append ∘ str_concat ⊗ messages ∘ str_concat ⊗ msg_sep answer_message
+↑ msg_append ∘ ++ ⊗ messages ∘ ++ ⊗ msg_sep answer_message
 ↑ msg_next ∘ ∘ str_eq ⊗ answer_message ⊤ ⊗ messages ⊥ msg_append
 ↑ next_pos ∘ n_offset ⊗ at 1
 ↑ n_take_line ⊗ next_pos ⊗ next_pos ⊗ answer_knowledge ⊗ msg_next answer_done

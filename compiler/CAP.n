@@ -181,14 +181,14 @@
 ↑ empty_ledger ⊗ ∘ ℕ HandleLedger ∘ seed ∘ HandleLedger ⊗ ⊗ next_handle_id seed ⊗ open_ids ∘ ∅ ℕ
 ↑ open_handles ⊗ ∘ HandleLedger ℕ ∘ l ∘ π₁ ∘ open_ids l
 ↑ fresh_handle_id ⊗ ∘ HandleLedger ℕ ∘ l ∘ list_rec ⊗ ℕ ⊗ ℕ ⊗ ∘ next_handle_id l ⊗ ∘ 𝟙 ∘ _ ∘ bound ∘ + ⊗ ∘ ≻ 𝟙 bound ∘ open_ids l
-↑ open_handle ⊗ ∘ ℕ ∘ HandleLedger HandleLedger ∘ 𝟙 ∘ l ∘ HandleLedger ⊗ ⊗ next_handle_id ∘ ≻ 𝟙 ⊗ open_ids ∘ cons ⊗ ℕ ⊗ 𝟙 ∘ open_ids l
+↑ open_handle ⊗ ∘ ℕ ∘ HandleLedger HandleLedger ∘ 𝟙 ∘ l ∘ HandleLedger ⊗ ⊗ next_handle_id ∘ ≻ 𝟙 ⊗ open_ids ∘ :: ⊗ ℕ ⊗ 𝟙 ∘ open_ids l
 ↑ acquire_handle ⊗ ∘ HandleLedger HandleLedger ∘ l ∘ open_handle ⊗ ∘ fresh_handle_id l l
 ↑ acquisition_increases_live_count ⊗ ∘ ⊗ l HandleLedger ∘ E ⊗ ∘ open_handles ∘ acquire_handle l ∘ ≻ ∘ open_handles l ∘ l ≡
 ↑ OpenMember ⊗ ∘ ℕ ∘ ⊗ n ℕ ∘ ∘ Seq ⊗ ℕ n ⊤ ∘ 𝟙 ∘ n ∘ nat_ind ⊗ ∘ k ∘ ∘ Seq ⊗ ℕ k ⊤ ⊗ n ⊗ ChuTensor_fn_1 ∘ _ ∘ member ∘ v ∘ ⊕ ⊗ ∘ E ⊗ 𝟙 ∘ π₁ v ∘ member ∘ π₂ v
 ↑ fresh_above_open_seed_1 ∘ next_handle_id l
 ↑ fresh_above_open ⊗ ∘ ⊗ l HandleLedger ∘ ⊗ 𝟙 ℕ ∘ ∘ OpenMember ⊗ 𝟙 ⊗ ∘ π₁ ∘ open_ids l ∘ π₂ ∘ open_ids l ∘ < ⊗ 𝟙 ∘ fresh_handle_id l ∘ l ∘ 𝟙 ∘ ⊗ seed fresh_above_open_seed_1 ∘ ∘ nat_ind ⊗ ∘ n ∘ ⊗ v ∘ Seq ⊗ ℕ n ∘ ∘ OpenMember ⊗ 𝟙 ⊗ n v ∘ < ⊗ 𝟙 ∘ fresh_handle_id ∘ HandleLedger ⊗ ⊗ next_handle_id seed ⊗ open_ids ⊗ n v ⊗ ∘ π₁ ∘ open_ids l ⊗ cap_weaken_pure_fn_3 ∘ n ∘ ih ∘ v ∘ member ∘ ⊗ head ∘ π₁ v ∘ ⊗ tail ∘ fresh_handle_id ∘ HandleLedger ⊗ ⊗ next_handle_id seed ⊗ open_ids ⊗ n ∘ π₂ v ∘ sum_ind ⊗ ∘ _ ∘ < ⊗ 𝟙 ∘ + ⊗ ∘ ≻ head tail ⊗ member ⊗ ∘ = ∘ eq_ind ⊗ ℕ ⊗ head ⊗ ∘ i ∘ _ ∘ < ⊗ i ∘ + ⊗ ∘ ≻ head tail ⊗ ⊗ tail ∘ cong ⊗ ∘ k ∘ ≻ k ⊗ ∘ + ⊗ tail head ⊗ ∘ + ⊗ head tail ∘ add_comm ⊗ tail head ⊗ 𝟙 ∘ sym ⊗ 𝟙 ⊗ head = ∘ in_tail ∘ cap_lt_le_trans ⊗ 𝟙 ⊗ tail ⊗ ∘ + ⊗ ∘ ≻ head tail ⊗ ∘ ih ⊗ ∘ π₂ v in_tail ⊗ ∘ ≻ head ≡ ∘ π₂ ∘ open_ids l
 ↑ release_handle_fn_1 ∘ _ ∘ [] ℕ
-↑ release_handle ⊗ ∘ ℕ ∘ HandleLedger HandleLedger ∘ 𝟙 ∘ l ∘ HandleLedger ⊗ ⊗ next_handle_id ∘ next_handle_id l ⊗ open_ids ∘ list_rec ⊗ ℕ ⊗ ∘ [] ℕ ⊗ ∘ ∅ ℕ ⊗ ∘ head_id ∘ tail ∘ rest ∘ bool_ind ⊗ release_handle_fn_1 ⊗ ∘ cap_nat_eq_bool ⊗ head_id 𝟙 ⊗ tail ∘ cons ⊗ ℕ ⊗ head_id rest ∘ open_ids l
+↑ release_handle ⊗ ∘ ℕ ∘ HandleLedger HandleLedger ∘ 𝟙 ∘ l ∘ HandleLedger ⊗ ⊗ next_handle_id ∘ next_handle_id l ⊗ open_ids ∘ list_rec ⊗ ℕ ⊗ ∘ [] ℕ ⊗ ∘ ∅ ℕ ⊗ ∘ head_id ∘ tail ∘ rest ∘ bool_ind ⊗ release_handle_fn_1 ⊗ ∘ cap_nat_eq_bool ⊗ head_id 𝟙 ⊗ tail ∘ :: ⊗ ℕ ⊗ head_id rest ∘ open_ids l
 ↑ Address ⊗ ∘ ℕ ⊤ ∘ n ∘ nat_ind ⊗ cap_weaken_pure_fn_1 ⊗ n ⊗ ⊥ ⊤ ∘ _ ∘ older ∘ ⊕ ⊗ ⊤ older
 ↑ Operands ⊗ ∘ ℕ ⊤ ∘ n ⊗ ∘ Address n ∘ Address n
 ↑ Instruction ⊗ ∘ ℕ ⊤ ∘ n ∘ ⊕ ⊗ FTNHamilton ∘ ⊕ ⊗ ℕ ∘ ⊕ ⊗ ∘ Operands n ∘ ⊕ ⊗ ∘ Operands n ∘ ⊕ ⊗ ∘ Address n ∘ Address n
@@ -309,7 +309,7 @@
 ↑ bracket_port_id_1 ∘ fresh_handle_id l
 ↑ bracket_port ⊗ PortExecutor ∘ host ∘ k ∘ dev ∘ q ∘ l ∘ ⊗ 𝟙 bracket_port_id_1 ∘ PortRun ⊗ ⊗ reply ∘ invoke_device ⊗ host ⊗ k ⊗ dev ⊗ q ⊗ l 𝟙 ⊗ ⊗ acquired 𝟙 ⊗ closed ∘ release_handle ⊗ 𝟙 ∘ acquire_handle l
 ↑ discharged ⊗ ∘ HandleLedger HandleLedger ∘ l ∘ HandleLedger ⊗ ⊗ next_handle_id ∘ ≻ ∘ fresh_handle_id l ⊗ open_ids ⊗ ∘ π₁ ∘ open_ids l ∘ π₂ ∘ open_ids l
-↑ release_fresh ⊗ ∘ ⊗ l HandleLedger ∘ = ⊗ HandleLedger ⊗ ∘ release_handle ⊗ ∘ fresh_handle_id l ∘ acquire_handle l ∘ discharged l ∘ l ∘ ⊗ 𝟙 bracket_port_id_1 ∘ ⊗ tail ⊗ ∘ π₁ ∘ open_ids l ∘ π₂ ∘ open_ids l ∘ ⊗ close ∘ hit ∘ HandleLedger ⊗ ⊗ next_handle_id ∘ ≻ 𝟙 ⊗ open_ids ∘ bool_ind ⊗ release_handle_fn_1 ⊗ hit ⊗ tail ∘ cons ⊗ ℕ ⊗ 𝟙 ∘ open_ids ∘ release_handle ⊗ 𝟙 l ∘ ≅ ⊗ 𝔹 ⊗ HandleLedger ⊗ close ⊗ ∘ cap_nat_eq_bool ⊗ 𝟙 𝟙 ⊗ ✓ ∘ cap_nat_eq_bool_refl 𝟙
+↑ release_fresh ⊗ ∘ ⊗ l HandleLedger ∘ = ⊗ HandleLedger ⊗ ∘ release_handle ⊗ ∘ fresh_handle_id l ∘ acquire_handle l ∘ discharged l ∘ l ∘ ⊗ 𝟙 bracket_port_id_1 ∘ ⊗ tail ⊗ ∘ π₁ ∘ open_ids l ∘ π₂ ∘ open_ids l ∘ ⊗ close ∘ hit ∘ HandleLedger ⊗ ⊗ next_handle_id ∘ ≻ 𝟙 ⊗ open_ids ∘ bool_ind ⊗ release_handle_fn_1 ⊗ hit ⊗ tail ∘ :: ⊗ ℕ ⊗ 𝟙 ∘ open_ids ∘ release_handle ⊗ 𝟙 l ∘ ≅ ⊗ 𝔹 ⊗ HandleLedger ⊗ close ⊗ ∘ cap_nat_eq_bool ⊗ 𝟙 𝟙 ⊗ ✓ ∘ cap_nat_eq_bool_refl 𝟙
 ↑ LiveHandle ⊗ ∘ ℕ ∘ HandleLedger ⊤ ∘ 𝟙 ∘ l ∘ OpenMember ⊗ 𝟙 ⊗ ∘ π₁ ∘ open_ids l ∘ π₂ ∘ open_ids l
 ↑ handle_count ⊗ ∘ ℕ ∘ HandleLedger ℕ ∘ 𝟙 ∘ l ∘ list_rec ⊗ ℕ ⊗ ℕ ⊗ 0 ⊗ ∘ x ∘ _ ∘ count ∘ bool_ind ⊗ inl_ne_inr_fn_1 ⊗ ∘ cap_nat_eq_bool ⊗ x 𝟙 ⊗ ∘ ≻ count count ∘ open_ids l
 ↑ fresh_after_cursor ⊗ ∘ ⊗ l HandleLedger ∘ ≤ ⊗ ∘ next_handle_id l ∘ fresh_handle_id l ∘ l ∘ ⊗ seed fresh_above_open_seed_1 ∘ ⊗ bound ∘ n ∘ v ∘ fresh_handle_id ∘ HandleLedger ⊗ ⊗ next_handle_id seed ⊗ open_ids ⊗ n v ∘ ∘ nat_ind ⊗ ∘ n ∘ ⊗ v ∘ Seq ⊗ ℕ n ∘ ≤ ⊗ seed ∘ bound ⊗ n v ⊗ ∘ π₁ ∘ open_ids l ⊗ ∘ _ ∘ le_refl seed ∘ n ∘ prev ∘ v ∘ ⊗ g ∘ prev ∘ π₂ v ∘ ⊗ h ∘ ≻ ∘ π₁ v ⊗ ∘ + ⊗ h ∘ π₁ g ∘ trans ⊗ ∘ + ⊗ ∘ + ⊗ h ∘ π₁ g seed ⊗ ∘ + ⊗ h ∘ + ⊗ ∘ π₁ g seed ⊗ ∘ + ⊗ h ∘ bound ⊗ n ∘ π₂ v ⊗ ∘ add_assoc ⊗ h ⊗ ∘ π₁ g seed ∘ cong ⊗ ∘ x ∘ + ⊗ h x ⊗ ∘ + ⊗ ∘ π₁ g seed ⊗ ∘ bound ⊗ n ∘ π₂ v ∘ π₂ g ∘ π₂ ∘ open_ids l
@@ -457,7 +457,7 @@
 ↑ denial_link ⊗ ∘ HostLink ⊗ 𝔹 𝔹 ∘ HostLink ⊗ ⊗ forward bnot_sym ⊗ ⊗ backward_query ∘ _ ∘ r ∘ b ∘ r ∘ bnot_sym b ⊗ paired bracketed_adapter_laws_fn_4
 ↑ checked_base_trap ⊗ ∘ ⊗ m CAPImplementation ∘ ⊗ C ∘ CAPCheckedFor m ∘ = ⊗ ∘ H0Result denial_host ⊗ ∘ π₁ ∘ Fast ⊗ m ⊗ denial_host ⊗ 1 ⊗ ⊗ denial_link ⊤ ⊗ ✓ ⊤ ∘ ι₂ ⊤ ∘ m ∘ C ∘ π₁ ∘ ∘ π₂ ∘ checked_native_specialization ⊗ m C ⊗ denial_host ⊗ 1 ⊗ ⊗ denial_link ⊤ ⊗ 0 ⊗ ✓ ⊤
 ↑ swallowed_base_trap ⊥ ⊗ ∘ = ⊗ ∘ H0Result denial_host ⊗ ∘ ∘ backward reference_impl ⊗ denial_host ⊗ 1 ⊗ ⊗ denial_link ⊤ ⊗ ∘ H0Result denial_host ⊗ ∘ b ∘ ∘ execute denial_host ⊗ b ⊤ ✓ ∘ ι₁ ⊤ ≡
-↑ duplicate_native ⊗ RunNative ∘ H ∘ p ⊗ p ∘ cons ⊗ ∘ base H ⊗ p ∘ ∅ ∘ base H
+↑ duplicate_native ⊗ RunNative ∘ H ∘ p ⊗ p ∘ :: ⊗ ∘ base H ⊗ p ∘ ∅ ∘ base H
 ↑ two_dispatch_native ⊗ ∘ NativeLaw duplicate_native ⊗ 2 ∘ _ ∘ _ ∘ _ ⊗ ≡ ∘ le_refl 2
 ↑ discard_commit ⊥ ⊗ ∘ CommitSemantics ∘ _ ∘ _ ∘ d ∘ _ d commit_image_seals
 ↑ DistributedLaw ⊗ ∘ U 1 ⊗ ⊗ m CAPImplementation ⊗ ⊗ reduction ∘ ReductionLaw m ⊗ ⊗ schedule ∘ ScheduleLaw m ⊗ ⊗ diamond ∘ TensorDiamond ∘ tensor m ⊗ ⊗ normal_form ∘ TensorNormalForm m ⊗ ⊗ unique ∘ TerminalUnique ∘ tensor m ⊗ ⊗ extension ∘ BranchExtensionLaw m ⊗ ⊗ semantic_commit ∘ CommitSemantics ∘ commit m ⊗ ⊗ prefix ∘ PrefixLaw ∘ commit m ⊗ merge ∘ MergeDecision ∘ merge m
