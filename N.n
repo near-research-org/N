@@ -1,0 +1,48 @@
+compiler/CAP
+compiler/hardware/apple_m4
+compiler/os/macos
+compiler/clients/HATEOAS
+compiler/clients/cli
+runtime/RSI
+
+flag_compile ⊗ String ∘ be_bytes ⊗ 9 833374063587159010405
+flag_learn ⊗ String ∘ be_bytes ⊗ 7 12716317532582510
+flag_export ⊗ String ∘ be_bytes ⊗ 16 60050971234501804413233949927830746227
+flag_decompile ⊗ String ∘ be_bytes ⊗ 11 54616020354600354204707941
+flag_step ⊗ String ∘ be_bytes ⊗ 6 49673233786224
+flag_help ⊗ String ∘ be_bytes ⊗ 6 49673048255600
+nw_magic ⊗ String ∘ be_bytes ⊗ 3 5134129
+n_usage ⊗ String ∘ be_bytes ⊗ 74 6972826767055838705014055281781735678084059131536271812961963931998692696347334482484388118608062124204725319715754058918600633806727236740271368298898592276734669475939108024413
+n_hex_nibble ⊗ ∘ ℕ Byte ∘ v ∘ if ⊗ ∘ < ⊗ v 10 ⊗ ∘ + ⊗ 48 v ∘ + ⊗ 87 v
+n_hex_byte ⊗ ∘ Byte String ∘ b ∘ :: ⊗ ∘ n_hex_nibble ∘ & ⊗ ∘ ≫ ⊗ b 4 15 ∘ :: ⊗ ∘ n_hex_nibble ∘ & ⊗ b 15 ∅
+n_hex_encode ⊗ ∘ Bytes String ∘ bs ∘ list_rec ⊗ ∅ ⊗ ∘ b ∘ _ ∘ acc ∘ ++ ⊗ ∘ n_hex_byte b acc bs
+n_bit_val ⊗ ∘ 𝔹 ∘ ℕ ℕ ∘ b ∘ w ∘ if ⊗ b ⊗ w 0
+n_nibble_val ⊗ ∘ Nibble ℕ ∘ nb ∘ + ⊗ ∘ n_bit_val ⊗ ∘ a nb 8 ∘ + ⊗ ∘ n_bit_val ⊗ ∘ b nb 4 ∘ + ⊗ ∘ n_bit_val ⊗ ∘ c nb 2 ∘ n_bit_val ⊗ ∘ d nb 1
+n_word32_val ⊗ ∘ A64Word ℤ ∘ wd ∘ | ⊗ ∘ ≪ ⊗ ∘ n_nibble_val ∘ a wd 28 ∘ | ⊗ ∘ ≪ ⊗ ∘ n_nibble_val ∘ b wd 24 ∘ | ⊗ ∘ ≪ ⊗ ∘ n_nibble_val ∘ c wd 20 ∘ | ⊗ ∘ ≪ ⊗ ∘ n_nibble_val ∘ d wd 16 ∘ | ⊗ ∘ ≪ ⊗ ∘ n_nibble_val ∘ e wd 12 ∘ | ⊗ ∘ ≪ ⊗ ∘ n_nibble_val ∘ f wd 8 ∘ | ⊗ ∘ ≪ ⊗ ∘ n_nibble_val ∘ g wd 4 ∘ n_nibble_val ∘ h wd
+n_encode_words ⊗ ∘ ∘ [] A64Word Bytes ∘ ws ∘ list_rec ⊗ ∅ ⊗ ∘ wd ∘ _ ∘ acc ∘ ++ ⊗ ∘ macho_le32 ∘ n_word32_val wd acc ws
+n_op_a64 ⊗ ∘ OpWord ∘ [] A64Word ∘ w ∘ word_cases ⊗ ∘ _ ∘ [] A64Word ⊗ ∘ _ add_block ⊗ ∘ _ sub_block ⊗ mul_block ⊗ div_block ⊗ fma_block ⊗ ∘ _ arena_block ⊗ ∘ _ arena_block ⊗ ∘ enter fuel_loop_code w
+n_lower_source ⊗ ∘ Source Bytes ∘ src ∘ ++ ⊗ ∘ seq_rec ⊗ OpWord ⊗ Bytes ⊗ ∅ ⊗ ∘ w ∘ _ ∘ acc ∘ ++ ⊗ ∘ n_encode_words ∘ n_op_a64 w acc src ∘ ++ ⊗ ∘ n_encode_words ∘ leave fuel_loop_code ∘ ++ ⊗ ∘ fullfsync_code macos_impl ∘ renameat_code macos_impl
+n_compile_source ⊗ ∘ Source ImageResult ∘ src ∘ ∘ emit macos_impl ∘ n_lower_source src
+n_compile_macho ⊗ ∘ Bytes ImageResult ∘ raw ∘ sum_ind ⊗ ∘ _ ImageResult ⊗ ∘ cli_read_source raw ⊗ ∘ _ ∘ ι₂ ⊤ n_compile_source
+NWeights ⊗ ⊗ nw_width ℕ ⊗ ⊗ nw_session ∘ Session nw_width ⊗ ⊗ nw_bank RSIBindingBank ⊗ ⊗ nw_dag SixDAG ⊗ ⊗ nw_minted ∘ [] NamedSource ⊗ ⊗ nw_trust_l ℕ ⊗ nw_trust_r ℕ
+n_genesis ⊗ NWeights ∘ NWeights ⊗ ⊗ nw_width 1 ⊗ ⊗ nw_session dot_cursor ⊗ ⊗ nw_bank ∘ initial rsi_reference ⊗ ⊗ nw_dag ∘ source rsi_reference ⊗ ⊗ nw_minted ∅ ⊗ ⊗ nw_trust_l 1 ⊗ nw_trust_r 1
+n_axis_key ⊗ ∘ ℕ RSIUnitKey ∘ step_idx ∘ ⊗ r ∘ rem ⊗ step_idx 3 ∘ if ⊗ ∘ = ⊗ r 0 ⊗ unit_i ∘ if ⊗ ∘ = ⊗ r 1 ⊗ unit_j unit_k
+n_byte_hq ⊗ ∘ Byte ∘ ℕ ∘ ℕ FTNHamilton ∘ b ∘ idx ∘ stg ∘ FTNHamilton ⊗ ⊗ realPart ∘ ftn_whole ⊗ b 0 ⊗ ⊗ iPart ∘ ftn_whole ⊗ idx 0 ⊗ ⊗ jPart ∘ ftn_whole ⊗ stg 0 ⊗ kPart ∘ ftn_whole ⊗ 1 0
+n_active_cluster ⊗ Supplier ∘ if ⊗ ∘ bytes_eq ⊗ ∘ ∘ cluster_hint macos_impl ✓ str_P ⊗ p_cluster e_cluster
+n_m4_hq ⊗ ∘ BinaryQuaternion ∘ BinaryQuaternion BinaryQuaternion ∘ q1 ∘ q2 ∘ ∘ multiply m4_impl ⊗ n_active_cluster ⊗ q1 q2
+n_compress_dag ⊗ ∘ SixDAG SixDAG ∘ g ∘ ∘ factor rsi_reference ⊗ 1 ⊗ motif_prefix ∘ ι₁ ⊤
+n_try_mint ⊗ ∘ SixDAG ∘ Bytes ∘ ∘ [] NamedSource ⊗ SixDAG ∘ [] NamedSource ∘ cur ∘ label ∘ acc ∘ ⊗ cand ∘ NamedSource ⊗ ⊗ spelling ∘ list_rec ⊗ ∅ ⊗ ∘ b ∘ _ ∘ bits ∘ :: ⊗ ∘ lsb b bits label ⊗ program ∘ abstract_source cur ∘ sum_ind ⊗ ∘ _ ⊗ SixDAG ∘ [] NamedSource ⊗ ∘ choose_mint ⊗ cur cand ⊗ ∘ kept ⊗ kept acc ∘ minted ⊗ ∘ program minted ∘ :: ⊗ minted acc
+n_observe_byte ⊗ ∘ NWeights ∘ Byte NWeights ∘ w ∘ b ∘ ⊗ stg ∘ stage ∘ grant ∘ nw_bank w ∘ ⊗ idx ∘ + ⊗ ∘ nw_trust_l w ∘ nw_trust_r w ∘ ⊗ key ∘ n_axis_key idx ∘ ⊗ val ∘ n_byte_hq ⊗ b ⊗ idx stg ∘ ⊗ next_bank ∘ ∘ observe rsi_reference ⊗ ∘ nw_bank w ⊗ key val ∘ ⊗ compressed ∘ if ⊗ ∘ < ⊗ ∘ six_cost ∘ n_compress_dag ∘ nw_dag w ∘ six_cost ∘ nw_dag w ⊗ ∘ n_compress_dag ∘ nw_dag w ∘ nw_dag w ∘ ⊗ mint_step ∘ n_try_mint ⊗ compressed ⊗ ∘ :: ⊗ b ∅ ∘ nw_minted w ∘ ⊗ decision ∘ ∘ route rsi_reference ⊗ ∘ nw_trust_l w ∘ nw_trust_r w ∘ ⊗ next_sess ∘ if ⊗ ∘ < ⊗ stg ∘ stage ∘ grant next_bank ⊗ ∘ cli_full_edit ⊗ ∘ nw_width w ⊗ author_word ∘ nw_session w ∘ nw_session w ∘ NWeights ⊗ ⊗ nw_width ∘ nw_width w ⊗ ⊗ nw_session next_sess ⊗ ⊗ nw_bank next_bank ⊗ ⊗ nw_dag ∘ π₁ mint_step ⊗ ⊗ nw_minted ∘ π₂ mint_step ⊗ ⊗ nw_trust_l ∘ if ⊗ ∘ π₁ decision ⊗ ∘ ≻ ∘ nw_trust_l w ∘ nw_trust_l w ⊗ nw_trust_r ∘ if ⊗ ∘ π₁ decision ⊗ ∘ nw_trust_r w ∘ ≻ ∘ nw_trust_r w
+n_learn ⊗ ∘ NWeights ∘ Bytes NWeights ∘ w ∘ stream ∘ cli_fold_bytes ⊗ NWeights ⊗ stream ⊗ w n_observe_byte
+n_decompile ⊗ ∘ NWeights ∘ ℕ String ∘ w ∘ budget ∘ ⊗ cone_txt ∘ cli_render ⊗ ∘ nw_width w ⊗ ∘ nw_session w budget ∘ ⊗ menu_txt ∘ cli_render_menu ⊗ ∘ nw_width w ⊗ ∘ nw_session w budget ∘ if ⊗ ∘ is_empty menu_txt ⊗ cone_txt ∘ ++ ⊗ cone_txt ∘ ++ ⊗ newline menu_txt
+n_nw_payload ⊗ ∘ NWeights String ∘ w ∘ ⊗ g ∘ grant ∘ nw_bank w ∘ ++ ⊗ ∘ cli_decimal ∘ stage g ∘ ++ ⊗ space ∘ ++ ⊗ ∘ cli_decimal ∘ slots g ∘ ++ ⊗ space ∘ ++ ⊗ ∘ cli_decimal ∘ six_cost ∘ nw_dag w ∘ ++ ⊗ space ∘ ++ ⊗ ∘ cli_decimal ∘ nw_trust_l w ∘ ++ ⊗ space ∘ ++ ⊗ ∘ cli_decimal ∘ nw_trust_r w ∘ ++ ⊗ newline ∘ n_decompile ⊗ w 64
+n_export_weights ⊗ ∘ NWeights Bytes ∘ w ∘ ⊗ body ∘ n_nw_payload w ∘ ⊗ digest ∘ n_hex_encode ∘ ∘ page_digest macos_impl body ∘ ++ ⊗ nw_magic ∘ ++ ⊗ space ∘ ++ ⊗ digest ∘ ++ ⊗ newline body
+n_verify_weights ⊗ ∘ Bytes 𝔹 ∘ frame ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ ∘ bytes_slice_checked ⊗ frame ⊗ 0 3 ⊗ ∘ hdr ∘ if ⊗ ∘ bytes_eq ⊗ hdr nw_magic ⊗ ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ ∘ bytes_slice_checked ⊗ frame ⊗ 4 68 ⊗ ∘ sig ∘ sum_ind ⊗ ∘ _ 𝔹 ⊗ ∘ bytes_slice_checked ⊗ frame ⊗ 69 ∘ length frame ⊗ ∘ body ∘ bytes_eq ⊗ sig ∘ n_hex_encode ∘ ∘ page_digest macos_impl body ∘ _ ✗ ∘ _ ✗ ✗ ∘ _ ✗
+CLIOutput ⊗ ⊗ out_weights NWeights ⊗ ⊗ out_text Bytes ⊗ out_binary ImageResult
+n_step_turn ⊗ ∘ NWeights ∘ ℕ ∘ Bytes NWeights ∘ w ∘ budget ∘ line ∘ sum_ind ⊗ ∘ _ NWeights ⊗ ∘ cli_bytes_turn ⊗ ∘ nw_width w ⊗ author_word ⊗ budget ⊗ ∘ nw_session w line ⊗ ∘ _ w ∘ next_s ∘ NWeights ⊗ ⊗ nw_width ∘ nw_width w ⊗ ⊗ nw_session next_s ⊗ ⊗ nw_bank ∘ nw_bank w ⊗ ⊗ nw_dag ∘ nw_dag w ⊗ ⊗ nw_minted ∘ nw_minted w ⊗ ⊗ nw_trust_l ∘ nw_trust_l w ⊗ nw_trust_r ∘ nw_trust_r w
+n_cli ⊗ ∘ NWeights ∘ String ∘ Bytes ∘ ℕ CLIOutput ∘ w ∘ flag ∘ input ∘ budget ∘ if ⊗ ∘ bytes_eq ⊗ flag flag_compile ⊗ ∘ CLIOutput ⊗ ⊗ out_weights w ⊗ ⊗ out_text ∅ ⊗ out_binary ∘ n_compile_macho input ∘ if ⊗ ∘ bytes_eq ⊗ flag flag_learn ⊗ ∘ ⊗ learned ∘ n_learn ⊗ w input ∘ CLIOutput ⊗ ⊗ out_weights learned ⊗ ⊗ out_text ∘ n_decompile ⊗ learned budget ⊗ out_binary ∘ ι₂ ⊤ ∘ if ⊗ ∘ bytes_eq ⊗ flag flag_export ⊗ ∘ CLIOutput ⊗ ⊗ out_weights w ⊗ ⊗ out_text ∘ n_export_weights w ⊗ out_binary ∘ ι₂ ⊤ ∘ if ⊗ ∘ bytes_eq ⊗ flag flag_decompile ⊗ ∘ CLIOutput ⊗ ⊗ out_weights w ⊗ ⊗ out_text ∘ n_decompile ⊗ w budget ⊗ out_binary ∘ ι₂ ⊤ ∘ if ⊗ ∘ bytes_eq ⊗ flag flag_step ⊗ ∘ ⊗ stepped ∘ n_step_turn ⊗ w ⊗ budget input ∘ CLIOutput ⊗ ⊗ out_weights stepped ⊗ ⊗ out_text ∘ n_decompile ⊗ stepped budget ⊗ out_binary ∘ ι₂ ⊤ ∘ CLIOutput ⊗ ⊗ out_weights w ⊗ ⊗ out_text n_usage ⊗ out_binary ∘ ι₂ ⊤
+n_compiled_image_admitted ⊗ ∘ ⊗ src Source ∘ ⊗ img Bytes ∘ ∘ = ⊗ ImageResult ⊗ ∘ n_compile_source src ∘ ι₁ img ∘ = ⊗ 𝔹 ⊗ ∘ ∘ admit macos_impl img ✓ ∘ src ∘ img ∘ h ∘ emitted_image_admitted ⊗ macos_impl ⊗ macos_checked ⊗ ∘ n_lower_source src ⊗ img h
+n_self_compression_sound ⊗ ∘ ⊗ n ℕ ∘ ⊗ tape ∘ SixTape n ∘ ⊗ i ∘ Fin n ∘ SixRewrite ⊗ ∘ repeated_lift ⊗ n ⊗ tape i ∘ ∘ factor rsi_reference ⊗ n ⊗ tape i impl_factor
+n_decompile_cone_lossless ⊗ ∘ ⊗ n ℕ ∘ ⊗ d ∘ Bulk n ∘ = ⊗ ∘ ? Source ⊗ ∘ ∘ parse_expression client_impl ∘ ∘ print client_impl ∘ ∘ cone client_impl ⊗ n d ∘ ι₂ ∘ words ⊗ OpWord ∘ ∘ cone client_impl ⊗ n d ∘ checked_cone_parse ⊗ client_impl ∘ observation client_checked
+n_offline_host_certified ⊗ ⊗ ∘ = ⊗ ∘ 𝒩 0 ⊗ ∘ cap_net ∘ board macos_impl ∘ 𝒩0 0 ∘ ⊗ op NetCall ∘ = ⊗ NetResult ⊗ ∘ ∘ syscall macos_impl op ∘ ι₂ seatbelt_eperm ∘ offline_kernel_boundary ⊗ macos_impl macos_checked
+N_CLI ▸ ⊗ flag_compile ⊗ flag_learn ⊗ flag_export ⊗ flag_decompile ⊗ flag_step ⊗ flag_help ⊗ nw_magic ⊗ n_usage ⊗ n_hex_nibble ⊗ n_hex_byte ⊗ n_hex_encode ⊗ n_bit_val ⊗ n_nibble_val ⊗ n_word32_val ⊗ n_encode_words ⊗ n_op_a64 ⊗ n_lower_source ⊗ n_compile_source ⊗ n_compile_macho ⊗ NWeights ⊗ n_genesis ⊗ n_axis_key ⊗ n_byte_hq ⊗ n_active_cluster ⊗ n_m4_hq ⊗ n_compress_dag ⊗ n_try_mint ⊗ n_observe_byte ⊗ n_learn ⊗ n_decompile ⊗ n_nw_payload ⊗ n_export_weights ⊗ n_verify_weights ⊗ CLIOutput ⊗ n_step_turn ⊗ n_cli ⊗ n_compiled_image_admitted ⊗ n_self_compression_sound ⊗ n_decompile_cone_lossless n_offline_host_certified
