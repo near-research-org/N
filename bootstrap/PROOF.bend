@@ -1,6 +1,6 @@
 # Machine-checked proofs of N's Stage-0 prefix grammar and stack parser laws.
 import Base
-import ./ast.bend as Ast
+import ./src/parser/ast.bend as Ast
 import ./LAWS.bend as Laws
 
 def Laws.six_generators_classified():

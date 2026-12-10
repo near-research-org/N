@@ -1,6 +1,6 @@
 # Formal specification laws for N's six-primitive Stage-0 seed in Bend 2.
 import Base
-import ./ast.bend as Ast
+import ./src/parser/ast.bend as Ast
 
 # 1. Exact classification of the six universal generators (⊤, ⊥, ↑, ▸, ⊗, ∘).
 law six_generators_classified:

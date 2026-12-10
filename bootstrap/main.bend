@@ -1,11 +1,13 @@
 # Stage-0 Bend 2 bootstrap CLI for N (`check`, `eval`, `stage1`).
 import Base
-import bend-kit-bignum@0.1.0.0/bigint.bend as Big
-import bend-kit-files@0.4.0.3/files.bend as Fs
-import ./ast.bend as Ast
-import ./eval.bend as Eval
-import ./nbe.bend as Nbe
-import ./verify.bend as Ver
+import ./lib/math/bigint.bend as Big
+import ./lib/io/files.bend as Fs
+import ./lib/core/control.bend as Ctrl
+import ./lib/bytes/rope.bend as Rope
+import ./src/parser/ast.bend as Ast
+import ./src/runtime/eval.bend as Eval
+import ./src/verifier/nbe.bend as Nbe
+import ./src/verifier/verify.bend as Ver
 
 type DirItem is Data:
   DirItem{full: String, rel: String}
@@ -98,7 +100,7 @@ def write_exec_binary(+path: String, data: List<&2, U32>) -> IO(Result<&2, &2, S
     write_bytes_open(path, data, res)
 
 def join_rel(+prefix: String, +name: String) -> String:
-  Eval.when(String, String.is_empty(prefix), u => name, u => prefix ++ "/" ++ name)
+  Ctrl.when(String, String.is_empty(prefix), u => name, u => prefix ++ "/" ++ name)
 
 def skip_dir_entry(+name: String) -> Bool:
   String.starts_with(name, ".") || String.eq(name, "bootstrap") || String.eq(name, "target")
@@ -120,7 +122,7 @@ def classify_entry.stat(
     case Done{Fs.Info{Fs.Directory{}, _, _}}:
       (Con{DirItem{cfull, crel}, df_dirs(acc)}, df_files(acc))
     case Done{Fs.Info{Fs.Regular{}, _, _}}:
-      Eval.when(Sigma<&2, &2, List<&2, DirItem>, _ => List<&2, String>>, String.ends_with(crel, ".n"),
+      Ctrl.when(Sigma<&2, &2, List<&2, DirItem>, _ => List<&2, String>>, String.ends_with(crel, ".n"),
         u => (df_dirs(acc), Con{crel, df_files(acc)}),
         u => acc)
     case _:
@@ -134,7 +136,7 @@ def classify_entries(
     case Nil{}:
       IO.pure(Sigma<&2, &2, List<&2, DirItem>, _ => List<&2, String>>, acc)
     case Con{+name, +rest}:
-      Eval.when(IO(Sigma<&2, &2, List<&2, DirItem>, _ => List<&2, String>>), skip_dir_entry(name),
+      Ctrl.when(IO(Sigma<&2, &2, List<&2, DirItem>, _ => List<&2, String>>), skip_dir_entry(name),
         u => classify_entries(rest, dir_full, dir_rel, acc),
         u => (
           +cfull = Fs.path.join(dir_full, name)
@@ -224,7 +226,7 @@ def load_all_modules(
         tr : Result<&2, &2, String, String> <- read_text(full)
         br : Result<&2, &2, String, List<&2, U32>> <- read_raw_bytes(full)
         +one : Result<&2, &2, String, Sigma<&2, &2, Ast.Module, _ => RawFile>> = check_loaded_one(rel, tr, br)
-        Eval.when(IO(Result<&2, &2, String, Sigma<&2, &2, List<&2, Ast.Module>, _ => List<&2, RawFile>>>),
+        Ctrl.when(IO(Result<&2, &2, String, Sigma<&2, &2, List<&2, Ast.Module>, _ => List<&2, RawFile>>>),
           Result.is_done(&2, &2, String, Sigma<&2, &2, Ast.Module, _ => RawFile>, one),
           u => (
             +mr = res_get_ok(one)
@@ -280,7 +282,7 @@ def raw_files_to_val(rfs: List<&2, RawFile>) -> Eval.Val:
     case Nil{}:
       Eval.VInl{Eval.VTop{}}
     case Con{RawFile{rel, _, bs}, rest}:
-      pair = {Eval.VPar{Eval.VBytes{Eval.br_from_list(string_to_ascii_bytes(rel))}, Eval.VBytes{Eval.br_from_list(bs)}} : Eval.Val}
+      pair = {Eval.VPar{Eval.VBytes{Rope.br_from_list(string_to_ascii_bytes(rel))}, Eval.VBytes{Rope.br_from_list(bs)}} : Eval.Val}
       Eval.VInr{Eval.VPar{pair, raw_files_to_val(rest)}}
 
 def run_check.done(
@@ -305,7 +307,7 @@ def run_check(+root: String) -> IO(Unit):
 def run_verify.report(rep: Ver.VerifyReport) -> IO(Unit):
   Ver.VerifyReport{+mc, +dc, +ac, +errs} = rep
   +ecnt = U32.from_nat(List.length(&2, Ver.VerifyErr, errs))
-  Eval.when(IO(Unit), U32.is_eq(ecnt, 0),
+  Ctrl.when(IO(Unit), U32.is_eq(ecnt, 0),
     u => IO.print("VERIFIED: " ++ U32.show(mc) ++ " modules, " ++ U32.show(dc) ++ " declarations, " ++ U32.show(ac) ++ " HQ seal items, 0 errors"),
     u => (
       do IO<Unit>:
@@ -359,8 +361,7 @@ def run_verify.stream(+ms: List<&2, Ast.Module>) -> IO(Unit):
     _ : Unit <- IO.print("    -> stdlib: " ++ U32.show(U32.from_nat(List.length(&2, Ver.VerifyErr, std_errs))) ++ " errors")
     +has_ftn : Bool = Maybe.is_some(&2, Ast.Module, Ver.find_module(ms, "verified_model/FTN.n"))
     +non_std : List<&2, Ast.Module> = Ver.collect_non_std_mods(ms, has_ftn)
-    topo_rounds : Nat = Nat.add(List.length(&2, Ast.Module, non_std), 2n)
-    +topo_res : Sigma<&2, &2, List<&2, Ast.Module>, _ => List<&2, Ver.VerifyErr>> = Ver.topo_non_std_rounds(topo_rounds, non_std, ms, has_ftn, Nil{}, Nil{})
+    +topo_res : Sigma<&2, &2, List<&2, Ast.Module>, _ => List<&2, Ver.VerifyErr>> = Ver.topo_non_std(non_std, ms, has_ftn)
     non_std_out : Sigma<&2, &2, U32, _ => List<&2, Ver.VerifyErr>> <- run_verify_mods_io(Ver.topo_res_mods(topo_res), ms, base_sc, Ver.scope_uid(base_sc), Nil{}, 0, Nil{})
     run_verify.report(Ver.verify_workspace.report(mcount, dcount, std_errs, Ver.topo_res_errs(topo_res), non_std_out))
 
@@ -535,21 +536,21 @@ def run_emit(+root: String, +expr_str: String, +out_path: String) -> IO(Unit):
 def dispatch_cli(args: List<String>) -> IO(Unit):
   match args:
     case Con{_, Con{+cmd, Con{+root, Nil{}}}}:
-      Eval.when(IO(Unit), String.eq(cmd, "check"),
+      Ctrl.when(IO(Unit), String.eq(cmd, "check"),
         u => run_check(root),
-        u => Eval.when(IO(Unit), String.eq(cmd, "verify"),
+        u => Ctrl.when(IO(Unit), String.eq(cmd, "verify"),
           x => run_verify(root),
           x => IO.print_err("usage: n_stage0 <check root | verify root | eval root expr | emit root expr out | stage1 root out>")))
     case Con{_, Con{+cmd, Con{+root, Con{+arg2, Nil{}}}}}:
-      Eval.when(IO(Unit), String.eq(cmd, "eval"),
+      Ctrl.when(IO(Unit), String.eq(cmd, "eval"),
         u => run_eval(root, arg2),
-        u => Eval.when(IO(Unit), String.eq(cmd, "stage1"),
+        u => Ctrl.when(IO(Unit), String.eq(cmd, "stage1"),
           x => run_stage1(root, arg2),
-          x => Eval.when(IO(Unit), String.eq(cmd, "verify") && String.eq(arg2, "stdlib"),
+          x => Ctrl.when(IO(Unit), String.eq(cmd, "verify") && String.eq(arg2, "stdlib"),
             y => run_verify_stdlib_only(root),
             y => IO.print_err("usage: n_stage0 <check root | verify root | eval root expr | emit root expr out | stage1 root out>"))))
     case Con{_, Con{+cmd, Con{+root, Con{+arg2, Con{+arg3, Nil{}}}}}}:
-      Eval.when(IO(Unit), String.eq(cmd, "emit"),
+      Ctrl.when(IO(Unit), String.eq(cmd, "emit"),
         u => run_emit(root, arg2, arg3),
         u => IO.print_err("usage: n_stage0 <check root | verify root | eval root expr | emit root expr out | stage1 root out>"))
     case _:
