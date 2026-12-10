@@ -191,13 +191,13 @@
 ↑ fresh_above_open ⊗ ∘ ⊗ l HandleLedger ∘ ⊗ 𝟙 ℕ ∘ ∘ OpenMember ⊗ 𝟙 ⊗ ∘ π₁ ∘ open_ids l ∘ π₂ ∘ open_ids l ∘ < ⊗ 𝟙 ∘ fresh_handle_id l ∘ l ∘ 𝟙 ∘ ⊗ seed fresh_above_open_seed_1 ∘ ∘ nat_ind ⊗ ∘ n ∘ ⊗ v ∘ Seq ⊗ ℕ n ∘ ∘ OpenMember ⊗ 𝟙 ⊗ n v ∘ < ⊗ 𝟙 ∘ fresh_handle_id ∘ HandleLedger ⊗ ⊗ next_handle_id seed ⊗ open_ids ⊗ n v ⊗ ∘ π₁ ∘ open_ids l ⊗ cap_weaken_pure_fn_3 ∘ n ∘ ih ∘ v ∘ member ∘ ⊗ head ∘ π₁ v ∘ ⊗ tail ∘ fresh_handle_id ∘ HandleLedger ⊗ ⊗ next_handle_id seed ⊗ open_ids ⊗ n ∘ π₂ v ∘ sum_ind ⊗ ∘ _ ∘ < ⊗ 𝟙 ∘ + ⊗ ∘ ≻ head tail ⊗ member ⊗ ∘ = ∘ eq_ind ⊗ ℕ ⊗ head ⊗ ∘ i ∘ _ ∘ < ⊗ i ∘ + ⊗ ∘ ≻ head tail ⊗ ⊗ tail ∘ cong ⊗ ∘ k ∘ ≻ k ⊗ ∘ + ⊗ tail head ⊗ ∘ + ⊗ head tail ∘ add_comm ⊗ tail head ⊗ 𝟙 ∘ sym ⊗ 𝟙 ⊗ head = ∘ in_tail ∘ cap_lt_le_trans ⊗ 𝟙 ⊗ tail ⊗ ∘ + ⊗ ∘ ≻ head tail ⊗ ∘ ih ⊗ ∘ π₂ v in_tail ⊗ ∘ ≻ head ≡ ∘ π₂ ∘ open_ids l
 ↑ release_handle_fn_1 ∘ _ ∘ [] ℕ
 ↑ release_handle ⊗ ∘ ℕ ∘ HandleLedger HandleLedger ∘ 𝟙 ∘ l ∘ HandleLedger ⊗ ⊗ next_handle_id ∘ next_handle_id l ⊗ open_ids ∘ list_rec ⊗ ℕ ⊗ ∘ [] ℕ ⊗ ∘ ∅ ℕ ⊗ ∘ head_id ∘ tail ∘ rest ∘ bool_ind ⊗ release_handle_fn_1 ⊗ ∘ cap_nat_eq_bool ⊗ head_id 𝟙 ⊗ tail ∘ :: ⊗ ℕ ⊗ head_id rest ∘ open_ids l
-↑ Address ⊗ ∘ ℕ ⊤ ∘ n ∘ nat_ind ⊗ cap_weaken_pure_fn_1 ⊗ n ⊗ ⊥ ⊤ ∘ _ ∘ older ∘ ⊕ ⊗ ⊤ older
+↑ Address ⊗ ∘ ℕ ⊤ ∘ n ∘ nat_ind ⊗ cap_weaken_pure_fn_1 ⊗ n ⊗ ⊥ ⊤ ∘ _ ∘ older ∘ ? older
 ↑ Operands ⊗ ∘ ℕ ⊤ ∘ n ⊗ ∘ Address n ∘ Address n
 ↑ Instruction ⊗ ∘ ℕ ⊤ ∘ n ∘ ⊕ ⊗ FTNHamilton ∘ ⊕ ⊗ ℕ ∘ ⊕ ⊗ ∘ Operands n ∘ ⊕ ⊗ ∘ Operands n ∘ ⊕ ⊗ ∘ Address n ∘ Address n
 ↑ TermPrefix ⊗ ∘ ℕ ⊤ ∘ n ∘ nat_ind ⊗ cap_weaken_pure_fn_1 ⊗ n ⊗ ⊤ ∘ j ∘ prefix ⊗ ∘ Instruction j prefix
 ↑ HQDag ⊗ ⊗ n ℕ ⊗ ∘ TermPrefix n ∘ Address n
 ↑ StagedHQ ⊗ ⊗ value FTNHamilton ⊗ ⊗ universe ℕ ⊗ seal ℕ
-↑ HQResult ∘ ⊕ ⊗ StagedHQ ℕ
+↑ HQResult ∘ Result ⊗ StagedHQ ℕ
 ↑ hq_binary_fn_1 ∘ _ HQResult
 ↑ hq_binary_err_4 ∘ err ∘ ι₂ err
 ↑ hq_binary ⊗ ∘ ∘ FTNHamilton ∘ FTNHamilton FTNHamilton ∘ HQResult ∘ HQResult HQResult ∘ op ∘ a ∘ b ∘ sum_ind ⊗ hq_binary_fn_1 ⊗ a ⊗ ∘ x ∘ sum_ind ⊗ hq_binary_fn_1 ⊗ b ⊗ ∘ y ∘ ι₁ ∘ StagedHQ ⊗ ⊗ value ∘ op ⊗ ∘ value x ∘ value y ⊗ ⊗ universe ∘ + ⊗ ∘ universe x ∘ universe y ⊗ seal ∘ + ⊗ ∘ seal x ∘ seal y hq_binary_err_4 hq_binary_err_4
@@ -232,7 +232,7 @@
 ↑ Seal ⊗ ∘ ⊗ n Schema ∘ ∘ Replica n ∘ ∘ Image n ∘ ∘ Replica n ⊤ ∘ n ∘ d ∘ im ∘ out ⊗ ∘ E ⊗ ∘ stage out ∘ ≻ ∘ stage d ⊗ ∘ = ⊗ ∘ Image n ⊗ ∘ ∘ history out ∘ ≻ ∘ stage d im ∘ ⊗ s ℕ ∘ ∘ < ⊗ s ∘ ≻ ∘ stage d ∘ = ⊗ ∘ Image n ⊗ ∘ ∘ history out s ∘ ∘ history d s
 ↑ CommitSemantics ⊗ ∘ Commit ∘ U 1 ∘ commit ∘ ⊗ n Schema ∘ ⊗ ws ∘ [] ℕ ∘ ⊗ d ∘ Replica n ∘ ⊗ im ∘ Image n ∘ Seal ⊗ n ⊗ d ⊗ im ∘ commit ⊗ n ⊗ ws ⊗ d im
 ↑ commit_image_seals ⊗ ∘ CommitSemantics commit_image ∘ n ∘ _ ∘ d ∘ im ∘ ⊗ next ∘ ≻ ∘ stage d ∘ ⊗ patch commit_image_fn_1 ∘ ⊗ prior commit_image_j_2 ⊗ ≡ ⊗ ∘ ephemeral_write_hits_frontier ⊗ ⊤ ⊗ ∘ Image n ⊗ next ⊗ patch ⊗ prior ⊤ ∘ s ∘ ephemeral_write_seals_lower ⊗ ⊤ ⊗ ∘ Image n ⊗ next ⊗ patch ⊗ prior ⊗ s ⊤
-↑ Assignment ⊗ ∘ ⊤ ⊤ ∘ V ∘ ⊕ ⊗ ⊤ V
+↑ Assignment ⊗ ∘ ⊤ ⊤ ∘ V ∘ ? V
 ↑ write_slot ⊗ ∘ ⊗ V ⊤ ∘ ∘ Assignment V ∘ V V ∘ V ∘ a ∘ old ∘ sum_ind ⊗ ∘ _ V ⊗ a ⊗ ∘ _ old inl_inj_x_2
 ↑ BothAgree ⊗ ∘ ⊗ V ⊤ ∘ ∘ Assignment V ∘ ∘ Assignment V ⊤ ∘ V ∘ a ∘ b ∘ sum_ind ⊗ cap_weaken_pure_fn_1 ⊗ a ⊗ cap_weaken_pure_fn_1 ∘ x ∘ sum_ind ⊗ cap_weaken_pure_fn_1 ⊗ b ⊗ cap_weaken_pure_fn_1 ∘ y ∘ = ⊗ V ⊗ x y
 ↑ slot_agreement_fn_2 ∘ _ ∘ ι₁ ⊤
@@ -278,7 +278,7 @@
 ↑ PortDirectory ⊗ ∘ U 1 ⊗ ⊗ policy Policy ⊗ endpoint ∘ ⊗ k ℕ ∘ ⊗ 𝟙 ℕ ∘ ∘ Admission ⊗ policy ⊗ k 𝟙 DeviceBody
 ↑ HostTypes ⊗ ∘ U 1 ⊗ ⊗ ports PortDirectory ⊗ ⊗ base ⊤ ⊗ ⊗ input ⊤ ⊗ ⊗ value ⊤ ⊗ ⊗ fault ⊤ ⊗ ⊗ upper ∘ ℕ ⊤ ⊗ execute ∘ base ∘ input ∘ ⊕ ⊗ value fault
 ↑ sealed_base ⊗ ∘ ⊗ H HostTypes ∘ ⊗ t ℕ ∘ ∘ ℕ ∘ base H HostTypes ∘ H ∘ t ∘ history ∘ HostTypes ⊗ ⊗ ports ∘ ports H ⊗ ⊗ base ⊗ ⊗ s ℕ ∘ < ⊗ s t ⊗ ⊗ input ∘ input H ⊗ ⊗ value ∘ value H ⊗ ⊗ fault ∘ fault H ⊗ ⊗ upper ∘ upper H ⊗ execute ∘ cut ∘ ∘ execute H ∘ history ∘ π₁ cut
-↑ H0Result ⊗ ∘ HostTypes ⊤ ∘ H ∘ ⊕ ⊗ ∘ value H ∘ fault H
+↑ H0Result ⊗ ∘ HostTypes ⊤ ∘ H ∘ Result ⊗ ∘ value H ∘ fault H
 ↑ TowerRun ⊗ ∘ HostTypes ⊤ ∘ H ⊗ ∘ H0Result H ℕ
 ↑ h0_step ⊗ ∘ ⊗ H HostTypes ∘ ∘ base H ∘ ∘ input H ∘ TowerRun H ∘ H ∘ p ∘ x ⊗ ∘ ∘ execute H ⊗ p x 1
 ↑ ProgramAt ⊗ ∘ HostTypes ∘ ℕ ⊤ ∘ H ∘ k ∘ nat_ind ⊗ cap_weaken_pure_fn_1 ⊗ k ⊗ ∘ base H ∘ j ∘ _ ∘ ∘ upper H j

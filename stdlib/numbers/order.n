@@ -1,6 +1,3 @@
-← stdlib/logic/eq
-← stdlib/numbers
-
 ↑ ≤ ∘ a ∘ b ⊗ ⊗ k ℕ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ a k b
 ↑ < ∘ a ∘ b ∘ ≤ ⊗ ∘ ≻ a b
 ↑ ≥ ∘ a ∘ b ∘ ≤ ⊗ b a

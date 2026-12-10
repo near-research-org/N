@@ -1,0 +1,3 @@
+↑ Stack ∘ A ∘ [] A
+↑ push ∘ x ∘ s ∘ :: ⊗ x s
+↑ pop ∘ s ⊗ ∘ head s ∘ tail s

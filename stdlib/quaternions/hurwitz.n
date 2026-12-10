@@ -1,6 +1,3 @@
-← stdlib/logic/pair
-← stdlib/numbers
-
 ↑ ℋ ⊗ ℤ ⊗ ℤ ⊗ ℤ ℤ
 ↑ ℜ ∘ q ∘ π₁ q
 ↑ ℑ₁ ∘ q ∘ π₁ ∘ π₂ q

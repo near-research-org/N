@@ -1,5 +1,3 @@
-← stdlib/logic/bool
-
 ↑ ⊕ ∘ A ∘ B ⊥ ⊗ ⊥ A ⊥ B
 ↑ ι₁ ∘ a ⊗ ✓ a
 ↑ ι₂ ∘ b ⊗ ✗ b

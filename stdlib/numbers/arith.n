@@ -1,5 +1,3 @@
-← stdlib/numbers
-
 ↑ + ∘ a ∘ b ∘ nat_ind ⊗ ∘ _ ℕ ⊗ a ⊗ b ∘ _ ∘ acc ∘ ≻ acc
 ↑ - ∘ a ∘ b ∘ + ⊗ a ∘ − b
 ↑ * ∘ a ∘ b ∘ nat_ind ⊗ ∘ _ ℕ ⊗ a ⊗ 0 ∘ _ ∘ acc ∘ + ⊗ b acc

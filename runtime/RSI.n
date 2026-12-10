@@ -105,7 +105,7 @@
 ↑ compose_budget_u_1 ∘ π₁ h
 ↑ compose_budget ⊗ ∘ ⊗ a ℕ ∘ ⊗ b ℕ ∘ ⊗ c ℕ ∘ ∘ ≤ ⊗ a b ∘ ∘ ≤ ⊗ b c ∘ ≤ ⊗ a c ∘ a ∘ b ∘ c ∘ h ∘ j ∘ ⊗ u compose_budget_u_1 ∘ ⊗ v ∘ π₁ j ⊗ ∘ + ⊗ v u ∘ trans ⊗ ∘ + ⊗ ∘ + ⊗ v u a ⊗ ∘ + ⊗ v ∘ + ⊗ u a ⊗ c ⊗ ∘ add_assoc ⊗ v ⊗ u a ∘ trans ⊗ ∘ + ⊗ v ∘ + ⊗ u a ⊗ ∘ + ⊗ v b ⊗ c ⊗ ∘ cong ⊗ ∘ x ∘ + ⊗ v x ⊗ ∘ + ⊗ u a ⊗ b ∘ π₂ h ∘ π₂ j
 ↑ RSISlot_fn_1 ∘ _ ⊤
-↑ RSISlot ⊗ ∘ ℕ ⊤ ∘ K ∘ nat_ind ⊗ RSISlot_fn_1 ⊗ K ⊗ ⊥ ⊤ ∘ _ ∘ I ∘ ⊕ ⊗ ⊤ I
+↑ RSISlot ⊗ ∘ ℕ ⊤ ∘ K ∘ nat_ind ⊗ RSISlot_fn_1 ⊗ K ⊗ ⊥ ⊤ ∘ _ ∘ I ∘ ? I
 ↑ slot_number_e_2 ∘ e ∘ empty_elim e
 ↑ slot_number_fn_3 ∘ _ ℕ
 ↑ slot_number_fn_4 ∘ _ 0
@@ -174,7 +174,7 @@
 ↑ gap_variance_bound ⊗ ∘ ⊗ g ℕ ∘ ⊗ lo ℕ ∘ ⊗ hi ℕ ∘ ∘ E ⊗ ∘ + ⊗ g lo hi ∘ ≤ ⊗ ∘ * ⊗ g g ∘ * ⊗ hi hi ∘ g ∘ lo ∘ hi ∘ = ∘ ⊗ h ⊗ lo ∘ trans ⊗ ∘ + ⊗ lo g ⊗ ∘ + ⊗ g lo ⊗ hi ⊗ ∘ add_comm ⊗ lo g = ∘ ⊗ first ∘ mul_le_left ⊗ g ⊗ hi ⊗ g h ∘ ⊗ second ∘ mul_le_left ⊗ g ⊗ hi ⊗ hi h ∘ compose_budget ⊗ ∘ * ⊗ g g ⊗ ∘ * ⊗ hi g ⊗ ∘ * ⊗ hi hi ⊗ first ∘ eq_ind ⊗ ℕ ⊗ ∘ * ⊗ g hi ⊗ ∘ n ∘ _ ∘ ≤ ⊗ n ∘ * ⊗ hi hi ⊗ second ⊗ ∘ * ⊗ hi g ∘ mul_comm ⊗ g hi
 ↑ allocation_certified ⊗ ∘ ⊗ l ℕ ∘ ⊗ r ℕ ∘ AllocationLaw ⊗ l ⊗ r ∘ choose_specialist ⊗ l r ∘ l ∘ r ∘ sum_ind ⊗ ∘ h ∘ AllocationLaw ⊗ l ⊗ r ∘ sum_ind ⊗ choose_specialist_fn_1 ⊗ h ⊗ ∘ fits ⊗ ✗ ∘ π₁ fits ∘ over ⊗ ✓ ∘ ≻ ∘ π₁ over ⊗ ∘ capacity_compare ⊗ l r ⊗ ∘ h ⊗ ∘ π₂ h ∘ gap_variance_bound ⊗ ∘ π₁ h ⊗ l ⊗ r ∘ π₂ h ∘ h ⊗ ∘ π₂ h ∘ gap_variance_bound ⊗ ∘ ≻ ∘ π₁ h ⊗ r ⊗ l ∘ π₂ h
 ↑ FundedProgram ⊗ ⊗ program SixDAG ⊗ capital ℕ
-↑ ActiveSupport ∘ ⊕ ⊗ ⊤ FundedProgram
+↑ ActiveSupport ∘ ? FundedProgram
 ↑ Prune ∘ FundedProgram ∘ FundedProgram ∘ RoutingDecision ActiveSupport
 ↑ prune_to_winner ⊗ Prune ∘ left ∘ right ∘ route ∘ ⊗ winner ∘ bool_ind ⊗ ∘ _ FundedProgram ⊗ ∘ π₁ route ⊗ left right ∘ bool_ind ⊗ ∘ _ ActiveSupport ⊗ ∘ n4_nat_is_zero ∘ capital winner ⊗ ∘ ι₁ ⊤ ∘ ι₂ winner
 ↑ PhrasePrime ⊗ ⊗ spelling ∘ [] 𝔹 ⊗ meaning SixDAG
@@ -182,7 +182,7 @@
 ↑ named_cost ⊗ ∘ NamedSource ℕ ∘ p ∘ + ⊗ ∘ π₁ ∘ spelling p ∘ six_cost ∘ program p
 ↑ SameProgram ⊗ ∘ SixDAG ∘ SixDAG ∘ U 1 ∘ p ∘ q ∘ ⊗ a SixAlgebra ∘ = ⊗ ∘ Val a ⊗ ∘ six_eval ⊗ a p ∘ six_eval ⊗ a q
 ↑ abstract_source ⊗ ∘ SixDAG SixDAG ∘ body ∘ ⊗ n ∘ ≻ ∘ π₁ body ⊗ n ⊗ ∘ lift_at ⊗ n ∘ ι₁ ⊤ ∘ π₂ body
-↑ MintResult ∘ ⊕ ⊗ SixDAG NamedSource
+↑ MintResult ∘ Result ⊗ SixDAG NamedSource
 ↑ Mint ⊗ ∘ U 1 ∘ ⊗ old SixDAG ∘ ⊗ body SixDAG ∘ ⊗ prime PhrasePrime ∘ ∘ SameProgram ⊗ ∘ abstract_source body old ∘ ∘ SameProgram ⊗ ∘ abstract_source body ∘ meaning prime MintResult
 ↑ choose_mint_fn_1 ∘ _ MintResult
 ↑ choose_mint_fn_2 ∘ _ ∘ ι₁ old
@@ -193,7 +193,7 @@
 ↑ RSIBindingBank ⊗ ⊗ grant BankGrant ⊗ ⊗ occupied ∘ [] HQBinding ⊗ sealed ∘ [] SealedBank
 ↑ seal_bank ⊗ ∘ RSIBindingBank SealedBank ∘ bank ∘ SealedBank ⊗ ⊗ grant ∘ grant bank ⊗ occupied ∘ occupied bank
 ↑ HQObservation ⊗ RSIUnitKey FTNHamilton
-↑ HQRead ∘ ⊕ ⊗ ⊤ FTNHamilton
+↑ HQRead ∘ ? FTNHamilton
 ↑ RSICandidate ⊗ ∘ U 1 ⊗ ⊗ M_max ℕ ⊗ ⊗ source SixDAG ⊗ ⊗ initial RSIBindingBank ⊗ ⊗ observe ∘ RSIBindingBank ∘ RSIUnitKey ∘ FTNHamilton RSIBindingBank ⊗ ⊗ read ∘ RSIBindingBank ∘ RSIUnitKey HQRead ⊗ ⊗ factor ∘ ⊗ n ℕ ∘ ∘ SixTape n ∘ ∘ RSISlot n SixDAG ⊗ ⊗ mint Mint ⊗ ⊗ charge QuoteCost ⊗ ⊗ update_trust TrustUpdate ⊗ ⊗ route ∘ ℕ ∘ ℕ RoutingDecision ⊗ prune Prune
 ↑ candidate_run ⊗ ∘ ⊗ m RSICandidate ∘ RSIBindingBank ∘ ∘ ℕ HQObservation ∘ ℕ RSIBindingBank ∘ m ∘ start ∘ obs ∘ n ∘ nat_ind ⊗ ∘ _ RSIBindingBank ⊗ n ⊗ start ∘ i ∘ bank ∘ ∘ observe m ⊗ bank ⊗ ∘ π₁ ∘ obs i ∘ π₂ ∘ obs i
 ↑ read_matches ⊗ ∘ HQRead ∘ FTNHamilton 𝔹 ∘ read ∘ v ∘ sum_ind ⊗ n4_nat_is_zero_fn_1 ⊗ read ⊗ verbatim_table_exceeds_every_fixed_envelope_fn_1 ∘ value ∘ ftn_hq_equal ⊗ value v

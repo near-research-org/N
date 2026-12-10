@@ -1,5 +1,3 @@
-← stdlib/logic/sum
-
 ↑ ? ∘ A ∘ ⊕ ⊗ ⊤ A
 ↑ none ∘ ι₁ ⊤
 ↑ some ∘ x ∘ ι₂ x

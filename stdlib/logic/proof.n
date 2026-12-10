@@ -1,4 +1,2 @@
-← stdlib/logic/pair
-
 ↑ ⊢ ∘ ref ∘ π₁ ref
 ↑ ∎ ∘ ref ∘ π₂ ref
