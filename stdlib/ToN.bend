@@ -4,3 +4,6 @@ type Particle is Data:
   Boson{shell: Particle}
   Fermion{shell: Particle}
   Coupled{shell: Particle}
+
+def construct(Kira: Particle) -> Particle:
+  Kira
