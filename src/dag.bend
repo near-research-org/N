@@ -1169,7 +1169,7 @@ def type_metadata(t: Ty) -> Bool:
     case Sum{a, b}: type_metadata(a) && type_metadata(b)
     case Fun{a, b}: type_metadata(a) && type_metadata(b)
     case Vec{n, a}: metadata_ok(n) && type_metadata(a)
-    case Port{i}: Nat.is_le(i,10n)
+    case Port{i}: Nat.is_le(i,14n)
     case _: True{}
 
 def signature_metadata(h: Header) -> Bool:
@@ -1795,14 +1795,6 @@ def match_hq_op(op: HQ.HQ -> HQ.HQ -> HQ.HQ, v: Value, domain: Ty, +codomain: Ty
     case VPair{l,r} Prod{THQ{},THQ{}}: vector_operation(op,l,r,codomain,id)
     case _ _: Cut{EqCut{id}, 1n}
 
-def algebra_fields(p: Pattern, v: Value, domain: Ty, +codomain: Ty, +id: Nat) -> EvalResult:
-  match p:
-    case FullAddBit{}: match_full_add(v,domain,codomain,id)
-    case HQMul{}: match_hq_op(HQ.mul,v,domain,codomain,id)
-    case HQAdd{}: match_hq_op(HQ.add,v,domain,codomain,id)
-    case CarryFold{}: match_carry_fold(v,domain,codomain,id)
-    case _: Cut{EqCut{id}, 1n}
-
 def pattern_fields(+p: Pattern, +v: Value, +domain: Ty, +codomain: Ty, +id: Nat) -> EvalResult:
   match p:
     case FullAddBit{}: match_full_add(v,domain,codomain,id)
@@ -2109,7 +2101,7 @@ def type_items(+t: Ty, +tail: List<&2,AdmissionItem>) -> Pending:
     case Sum{+a,+b}: branch(Pending,small_type(4n,t),u => More{tail,0n},u => More{TypeField{a} <> (TypeField{b} <> tail),0n})
     case Fun{+a,+b}: branch(Pending,small_type(4n,t),u => More{tail,0n},u => More{TypeField{a} <> (TypeField{b} <> tail),0n})
     case Vec{n,a}: More{Field{n} <> (TypeField{a} <> tail),0n}
-    case Port{+i}: branch(Pending,Nat.is_le(i,10n),u => More{Field{i} <> tail,0n},u => BadItem{InvalidGraph{}})
+    case Port{+i}: branch(Pending,Nat.is_le(i,14n),u => More{Field{i} <> tail,0n},u => BadItem{InvalidGraph{}})
     case _: More{tail,0n}
 
 # Plain constructor values can likewise be validated in one bounded

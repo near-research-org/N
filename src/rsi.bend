@@ -422,7 +422,7 @@ def dyadic_mag(+n: H.Mag,+d: H.Mag) -> U32:
       +wn = word_value(n)
       +wd = word_value(d)
       D.branch(U32,Nat.is_gt(wd,0n),
-        v => U32.min(8388608,U32.from_nat(Nat.div(Nat.add(Nat.mul(wn,U32.to_nat(8388608)),Nat.div(wd,2n)),wd))),
+        v => U32.min(8388608,U32.from_nat(Nat.div(Nat.mul(wn,U32.to_nat(8388608)),wd))),
         v => 0),
     u => U32.min(8388608,H.mag_u32(H.quotient(H.mag_mul(n,H.mag_word(32n,8388608)),d))))
 
@@ -509,11 +509,14 @@ def small_unit(q: H.HQ) -> Bool:
           Nat.is_eq(Nat.add(Nat.mul(a,a),Nat.mul(b,b)),Nat.mul(den,den)),u => False{})
     case _: False{}
 
+def is_unit_4d(+q: H.HQ) -> Bool:
+  D.branch(Bool,small_unit(q),u => True{},u => H.wide_eq(H.work_dot4(q,q),H.rat_one()))
+
 def write_ambient(+bank: H.HQBank,+key: H.HQ) -> AmbientWrite:
   H.Bank{roles,_,_} = bank
   +path = H.path_bits(6n,0)
   +rates = H.ambient_at(path,roles)
-  +report = D.branch(H.AmbientReport,canonical_cell(key) && small_unit(key),
+  +report = D.branch(H.AmbientReport,canonical_cell(key) && is_unit_4d(key),
     u => unit_rates(rates,key,H.work_conj(key)),u => compact_rates(rates,key))
   changes(H.ambient_commit(H.some_write(report),path,bank,report))
 
@@ -1363,7 +1366,7 @@ def frame_book(order: E.Instruction,p: H.Ports,rows: +List<E.Evidence>,ambient: 
 # (2 tickets per expert) keeps trained CSPRNG overhead below 0.002 BPB while
 # switching experts within 3-4 informative bytes.
 def expert_weights(+size: Nat) -> S.Bytes:
-  D.branch(S.Bytes,Nat.is_le(size,64n),
+  D.branch(S.Bytes,Nat.is_le(size,16n),
     u => List.replicate(U32,size,2048),u => [])
 
 def valid_tickets(ws: S.Bytes,+remaining: U32) -> Bool:
@@ -1372,7 +1375,7 @@ def valid_tickets(ws: S.Bytes,+remaining: U32) -> Bool:
     case Con{+w,t}: (U32.is_ne(w,0) && U32.is_le(w,remaining)) && valid_tickets(t,U32.sub(remaining,w))
 
 def session_tickets(+ws: S.Bytes,+n: Nat) -> S.Bytes:
-  D.branch(S.Bytes,Nat.is_le(n,64n) && (Nat.is_eq(L.size(ws),n) && valid_tickets(ws,U32.mul(2048,U32.from_nat(n)))),
+  D.branch(S.Bytes,Nat.is_le(n,16n) && (Nat.is_eq(L.size(ws),n) && valid_tickets(ws,U32.mul(2048,U32.from_nat(n)))),
     u => ws,u => expert_weights(n))
 
 type WeightedForecast is Data:
@@ -1445,7 +1448,7 @@ def quantized_forecast(value: WeightedForecast,+den: U32) -> E.Forecast:
 
 def mixed_forecast(ws: S.Bytes,+fs: +List<E.Forecast>) -> E.Forecast:
   +n = List.length(&2,E.Forecast,fs)
-  D.branch(E.Forecast,Nat.is_gt(n,0n) && Nat.is_le(n,64n),u =>
+  D.branch(E.Forecast,Nat.is_gt(n,0n) && Nat.is_le(n,16n),u =>
     quantized_forecast(weighted_sum(session_tickets(ws,n),fs,WeightedForecast{0,E.Vacant{}}),U32.mul(U32.from_nat(n),2048)),
     u => E.Uniform{})
 
@@ -1469,7 +1472,7 @@ def share_tickets(xs: S.Bytes,+pool: Nat,+den: Nat,carry: Nat) -> S.Bytes:
 def fixed_share(ws: S.Bytes,+fs: +List<E.Forecast>,+b: U32) -> S.Bytes:
   +n = List.length(&2,E.Forecast,fs)
   +tickets = session_tickets(ws,n)
-  D.branch(S.Bytes,U32.is_lt(b,256) && (Nat.is_gt(n,0n) && Nat.is_le(n,64n)),u =>
+  D.branch(S.Bytes,U32.is_lt(b,256) && (Nat.is_gt(n,0n) && Nat.is_le(n,16n)),u =>
     +terms = likelihoods(tickets,fs,b)
     share_tickets(terms,Nat.mul(2046n,n),U32.to_nat(ticket_total(terms,0)),0n),u => tickets)
 
@@ -1901,8 +1904,9 @@ def put_be16(+v: U32,tail: S.Bytes) -> S.Bytes:
 
 def put_stage_cells(t: Associative,+tail: S.Bytes) -> S.Bytes:
   match t:
-    case Cell{a,b,+n,l,_}:
-      D.branch(S.Bytes,U32.is_zero(n),u => 0 <> tail,
+    case Cell{+a,+b,+n,l,_}:
+      empty = U32.is_zero(n) && (U32.is_zero(a) && U32.is_zero(b))
+      D.branch(S.Bytes,empty,u => 0 <> tail,
         u => 1 <> S.be32(a,S.be32(b,put_be16(n,put_be16(l,tail)))))
     case Fork{False{},_,_}: 0 <> tail
     case Fork{True{},a,b}: 1 <> put_stage_cells(a,put_stage_cells(b,tail))
@@ -2863,7 +2867,7 @@ def read_stage_cell(+address: U32,tag: Nat) -> L.Read(Associative):
         tag_ok : Bool = {U32.is_le(cell_tag(a,b),1048576) : Bool}
         distinct : Bool = {Bool.not(matches_lane(a,lane_label(b))) || U32.is_zero(lane_weight(b)) : Bool}
         L.guard(Associative,(tag_ok && distinct) &&
-          (U32.is_gt(n,0) && (U32.is_lt(n,4096) && U32.is_le(l,U32.mul(16,n)))),Cell{a,b,n,l,address})
+          (U32.is_lt(n,4096) && U32.is_le(l,U32.mul(16,n))),Cell{a,b,n,l,address})
     case _: L.reject(Associative)
 
 def read_stage_fork(+depth: Nat,+address: U32,+stride: U32,left: L.Read(Associative),right: L.Read(Associative),tag: Nat) -> L.Read(Associative):

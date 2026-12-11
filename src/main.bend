@@ -1023,7 +1023,7 @@ def evaluate(input: String,p: String,name: String) -> IO(Unit):
     l : Loaded <- load(p,False{})
     s : R.RSIState <- snapshot(l,name)
     xs : S.Bytes <- read_bytes(input)
-    print_eval(eval_bytes(xs,Eval{s,0n,[],hash_start(),hash_start(),hash_start()}))
+    print_eval(eval_bytes(xs,Eval{R.reset_session_experts(s),0n,[],hash_start(),hash_start(),hash_start()}))
 
 def flag_value(flags: +List<Flag>,+text: String) -> Argument:
   match flags:
