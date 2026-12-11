@@ -1,24 +1,35 @@
 import Base
 
-type N is Data:
-  Construct{}
-  Refute{}
-  Pile{n: N}
-  Tick{n: N}
-  Parallel{m: N, l: N}
-  Sequence{m: N, l: N}
+type Hurwitz is Data:
+  Origin{}
+  Step{unit: Bool, half: Bool, next: Hurwitz}
 
-def invert(Kira: N) -> N:
+def construct(Kira: Hurwitz) -> Hurwitz:
+  Kira
+
+def refute(Kira: Hurwitz) -> Hurwitz:
   match Kira:
-    case Construct{}:
-      Refute{}
-    case Refute{}:
-      Construct{}
-    case Pile{L}:
-      Pile{invert(L)}
-    case Tick{L}:
-      Tick{invert(L)}
-    case Parallel{Mello, Near}:
-      Parallel{invert(Mello), invert(Near)}
-    case Sequence{Mello, Near}:
-      Sequence{invert(Near), invert(Mello)}
+    case Origin{}:
+      Origin{}
+    case Step{+unit, +half, +L}:
+      Step{unit, half, Step{False{}, False{}, Step{unit, half, L}}}
+
+def pile(L: Hurwitz) -> Hurwitz:
+  Step{False{}, False{}, L}
+
+def tick(L: Hurwitz) -> Hurwitz:
+  Step{True{}, False{}, L}
+
+def parallel(Mello: Hurwitz, Near: Hurwitz) -> Hurwitz:
+  match Mello:
+    case Origin{}:
+      Near
+    case Step{+unit, +half, +L}:
+      Step{unit, half, parallel(L, Near)}
+
+def sequence(Mello: Hurwitz, +Near: Hurwitz) -> Hurwitz:
+  match Mello:
+    case Origin{}:
+      Origin{}
+    case Step{_, _, L}:
+      parallel(pile(sequence(L, Near)), Near)
