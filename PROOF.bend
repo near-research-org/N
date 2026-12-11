@@ -51,7 +51,7 @@ def checked_prefix(ok: Bool,+s: I.RSIState,+b: U32) ->
       +book = I.prices(v,c)
       +e = I.auction(v,book)
       +priced = I.settled_reader(I.executable_reader(I.learner(v),I.bank(v),c),e,b)
-      published_prefix(s,b,book,I.excite(s,b),L.resident(M.learning_step(priced,b,None{})),I.commit(v,c,I.quoted_leaf(book),e),I.last_receipt(L.learner_funds(priced)))
+      published_prefix(s,b,book,I.excite(s,b),L.resident(I.portfolio_contact(c,priced,b)),I.open_forecast(v,c,I.quoted_leaf(book),e),I.last_receipt(L.learner_funds(priced)))
 
 def rsi_step_preserves_sealed(+s: I.RSIState,+b: U32) -> A.rsi_step_preserves_sealed(s,b):
   checked_prefix(I.reader_ready(I.learner(I.live(s)),b),s,b)
@@ -97,7 +97,7 @@ def rsi_seal_monotonic(s: I.RSIState) -> A.rsi_seal_monotonic(s):
     case I.RSIState{L.Ledger{p,L.LiveStage{i,g,h,d,L.Model{f,v,r},e}},c}: {==}
     case I.UninhabitedState{_,empty}: match empty:
 
-def successor_prefix(book: L.Ledger,l: M.Learner) -> {L.sealed_prefix(I.install_successor(book,l)) == L.sealed_prefix(book) : +List<L.SealedStage>}:
+def successor_prefix(book: L.Ledger,l: M.Learner,p: I.Portfolio) -> {L.sealed_prefix(I.install_successor(book,l,p)) == L.sealed_prefix(book) : +List<L.SealedStage>}:
   match book:
     case L.Ledger{_,_}: {==}
 
@@ -106,7 +106,7 @@ def rsi_seal_extension(+s: I.RSIState) -> A.rsi_seal_extension(s):
   +v = I.live(s)
   +next = L.seal(b,v)
   +snap = L.live_stage(b)
-  Equal.trans(+List<L.SealedStage>,I.sealed_prefix(I.seal_state(I.seal_stage(s))),L.sealed_prefix(next),L.freeze(snap,L.retire(snap)) <> I.sealed_prefix(s),successor_prefix(next,I.learner(v)),LP.seal_extension(b,v))
+  Equal.trans(+List<L.SealedStage>,I.sealed_prefix(I.seal_state(I.seal_stage(s))),L.sealed_prefix(next),L.freeze(snap,L.retire(snap)) <> I.sealed_prefix(s),successor_prefix(next,I.learner(v),I.portfolio(I.session(s))),LP.seal_extension(b,v))
 
 def wire_valid(ok: Bool,+xs: S.Bytes,f: E.Forecast,d: S.Bytes,p: H.Ports,e: E.EconomyState,h: {I.valid_counts(xs) == ok : Bool}) ->
   {I.valid_counts(I.counts(I.wire_commit(ok,xs,f,d,p,e))) == True{} : Bool}:
@@ -142,6 +142,12 @@ def settled_stock(l: M.Learner,+e: E.EconomyState,+b: U32) ->
       +after = M.close_quote(e,b)
       Equal.trans(Nat,E.total_capital(M.funds(M.trading_market(m,after))),E.total_capital(after),E.total_capital(e),MP.trading_stock(m,after),MP.quote_settled(e,b))
 
+def bounded_contact_stock(room: Bool,+l: M.Learner,+b: U32) ->
+    {MP.stock(I.admitted_contact(room,l,b)) == MP.stock(l) : Nat}:
+  match room l:
+    case True{} state: MP.learning_conserves(state,b,None{})
+    case False{} M.Learner{_,_,_,_,_,_,_,_,_}: {==}
+
 def checked_stock(ok: Bool,+s: I.RSIState,+b: U32) ->
   {I.total_capital(I.step_state(I.checked_step(ok,s,b))) == I.total_capital(s) : Nat}:
   match ok:
@@ -153,10 +159,10 @@ def checked_stock(ok: Bool,+s: I.RSIState,+b: U32) ->
       +book = I.prices(v,c)
       +e = I.auction(v,book)
       +priced = I.settled_reader(l,e,b)
-      +next = M.learning_step(priced,b,None{})
+      +next = I.portfolio_contact(c,priced,b)
       Equal.trans(Nat,I.total_capital(I.step_state(I.checked_step(True{},s,b))),MP.stock(next),I.total_capital(s),
-        published_stock(s,b,book,I.excite(s,b),next,I.commit(v,c,I.quoted_leaf(book),e),I.last_receipt(L.learner_funds(priced))),
-        Equal.trans(Nat,MP.stock(next),MP.stock(priced),I.total_capital(s),MP.learning_conserves(priced,b,None{}),
+        published_stock(s,b,book,I.excite(s,b),next,I.open_forecast(v,c,I.quoted_leaf(book),e),I.last_receipt(L.learner_funds(priced))),
+        Equal.trans(Nat,MP.stock(next),MP.stock(priced),I.total_capital(s),bounded_contact_stock(I.synthesis_room(I.portfolio(c),priced),priced,b),
           Equal.trans(Nat,MP.stock(priced),E.total_capital(e),I.total_capital(s),settled_stock(l,e,b),
             EP.execute_conserves(I.funds(v),E.shortlist_order(I.funds(v),I.ids(I.quoted_leaf(book)),I.priced_rows(book),E.WorkBid{1n,1n,1n})))))
 
@@ -175,3 +181,39 @@ def route_minimum(+now: Nat,+cpu: R.Supplier,+gpu: R.Supplier) -> A.route_minimu
   +g = R.bid(now,gpu)
   (Equal.trans(Bool,A.within_bid(choice,c),EP.within(choice,c),True{},within_bid(choice,c),EP.route_min_cpu(now,cpu,gpu)),
    Equal.trans(Bool,A.within_bid(choice,g),EP.within(choice,g),True{},within_bid(choice,g),EP.route_min_gpu(now,cpu,gpu)))
+
+def materialized_pre_reveal(+s: L.LiveStage,+c: I.Session,+p: H.Ports,+e: E.EconomyState) ->
+    A.materialized_pre_reveal(s,c,p,e):
+  {==}
+
+def zero_region_readout(b: H.HQBank,r: I.Role,a: I.Alphabet) -> A.zero_region_readout(b,r,a):
+  match b:
+    case H.Bank{_,_,_}: {==}
+
+# The numerator of the ambient update after clearing the rate denominator.
+# For a unit key, the multiplier of the prior state reduces to d-1.
+def ambient_hamilton_numerator(+env: List<&2,Nat>) ->
+  HP.q_equal(
+    HP.z_correct(HP.z_scale(HP.integer_parameter(16n,env),HP.integer_input(0n,env)),HP.integer_input(8n,env),
+      HP.z_sub(HP.z_real(HP.z_one()),HP.z_product(HP.integer_input(0n,env),HP.integer_input(8n,env))),HP.z_one()),
+    HP.z_add(HP.z_scale(HP.z_minus(HP.integer_parameter(16n,env),HP.z_norm(HP.integer_input(8n,env))),HP.integer_input(0n,env)),
+      HP.z_conj(HP.integer_input(8n,env)))):
+  +s = HP.unknown_q(0n)
+  +k = HP.unknown_q(8n)
+  +d = HP.unknown(16n)
+  HP.reflect_quaternion(HP.e_correct(HP.e_scale(d,s),k,HP.e_sub(HP.e_real(HP.e_one()),HP.e_product(s,k)),HP.e_one()),
+    HP.e_add(HP.e_scale(HP.e_minus(d,HP.e_norm(k)),s),HP.e_conj(k)),env,({==},({==},({==},{==}))))
+
+def noncompetitive_rank(+score: E.Score,id: U32,f: E.Forecast,effect: Nat,claim: +Maybe<U32>,stake: Nat,rent: Nat,
+    accounts: +List<E.Account>,+prior: E.Ranking) -> A.noncompetitive_rank(score,id,f,effect,claim,stake,rent,accounts,prior):
+  match score:
+    case E.Nonnegative{1n+k}: {==}
+    case E.Nonnegative{0n}: {==}
+    case E.Negative{_}: {==}
+
+def funded_row_parity(+ok: Bool,+row: E.Evidence,+w: E.WorkBid,+tail: +List<E.Offer>) ->
+    {E.list_offer(ok,D.branch(+Maybe<E.Evidence>,ok,u => Some{row},u => None{}),w,tail) ==
+      E.list_offer(ok,Some{row},w,tail) : +List<E.Offer>}:
+  match ok:
+    case True{}: {==}
+    case False{}: {==}

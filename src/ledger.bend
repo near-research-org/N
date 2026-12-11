@@ -2097,32 +2097,137 @@ def restore_frame(expect_seal: Bool,parts: Parsed<Bytes>,prefix: +List<SealedSta
 def read_extent() -> Read(Bytes):
   Read.bind(Nat,Bytes,read_nat(),take_bytes)
 
-def restore(seals: Nat,b: Bytes,prefix: +List<SealedStage>,a: Anchor) -> Reply(Ledger):
+def decode_image(seals: Nat,b: Bytes,prefix: +List<SealedStage>,a: Anchor) -> Reply(Ledger):
   match seals:
     case 0n: restore_frame(False{},read_extent()(b),prefix,a,t => p => z => Fail{OutOfOrder{}})
-    case 1n+k: restore_frame(True{},read_extent()(b),prefix,a,t => p => z => restore(k,t,p,z))
+    case 1n+k: restore_frame(True{},read_extent()(b),prefix,a,t => p => z => decode_image(k,t,p,z))
+
+# The byte codec reconstructs the committed image exactly. An operational
+# restore consumes that publication once, as the journal acknowledgement does.
+def continue_committed(image: Reply(Ledger)) -> Reply(Ledger):
+  match image:
+    case Fail{fault}: Fail{fault}
+    case Done{Ledger{p,LiveStage{i,g,h,l,m,e}}}: Done{Ledger{p,LiveStage{i,1n+g,h,l,m,e}}}
+
+def restore(seals: Nat,b: Bytes,prefix: +List<SealedStage>,a: Anchor) -> Reply(Ledger):
+  continue_committed(decode_image(seals,b,prefix,a))
 
 def restore_count(law_id: Bytes,p: Parsed<Nat>) -> Reply(Ledger):
   match p:
     case Invalid{}: Fail{ShortFrame{}}
-    case Field{n,b}: restore(n,b,[],genesis(law_id))
+    case Field{n,b}: decode_image(n,b,[],genesis(law_id))
 
 def decode(law_digest: Bytes,b: Bytes) -> Reply(Ledger):
   restore_count(law_digest,read_nat()(b))
 
+# Compact consecutive records by sharing their identical body prefix.
+# Each original header and trailer stays on the wire. Replay reconstructs
+# every logical frame and verifies every journal edge from genesis.
+def common_bytes(a: Bytes,b: Bytes) -> Nat:
+  match a b:
+    case Con{x,t} Con{y,u}: D.branch(Nat,U32.is_eq(x,y),v => 1n+common_bytes(t,u),v => 0n)
+    case _ _: 0n
+
+def journal_body(+frame: Bytes) -> Bytes:
+  List.take(&2,U32,List.drop(&2,U32,frame,86n),Nat.sub(size(frame),118n))
+
+def journal_piece(previous: Bytes,+frame: Bytes,tail: Bytes) -> Bytes:
+  +shared = common_bytes(previous,journal_body(frame))
+  extent(S.cat(List.take(&2,U32,frame,86n),put_nat(shared,List.drop(&2,U32,frame,Nat.add(86n,shared)))),tail)
+
+def journal_extents(xs: +List<Bytes>,previous: Bytes) -> Bytes:
+  match xs:
+    case Nil{}: []
+    case Con{+b,t}: journal_piece(previous,b,journal_extents(t,journal_body(b)))
+
+def is_current_header(h: Parsed<Header>) -> Bool:
+  match h:
+    case Field{Header{_,_,_,_,_,_,_,k},_}: Nat.is_eq(k,0n)
+    case _: False{}
+
+def last_current(xs: +List<Bytes>) -> Bool:
+  match xs:
+    case Nil{}: False{}
+    case Con{b,Nil{}}: is_current_header(read_header()(b))
+    case Con{_,t}: last_current(t)
+
+def export_committed(law_id: Bytes,+frames: +List<Bytes>,pin: RecordHeadDigest) -> Reply(Bytes):
+  RecordHeadDigest{expected} = pin
+  do Result<&2,&2,JournalFault,Bytes>:
+    a : Anchor <- verify_chain(frames,genesis(law_id))
+    D.branch(Reply(Bytes),last_current(frames) && S.digest_eq(head(a),expected),
+      u => Done{3 <> put_nat(List.length(&2,Bytes,frames),journal_extents(frames,[]))},u => Fail{WrongHead{}})
+
+def next_journal_image(+r: Record,+frame: Bytes,rest: Bytes,prefix: +List<SealedStage>,more: Bool,
+    next: Bytes -> +List<SealedStage> -> Anchor -> Reply(Ledger)) -> Reply(Ledger):
+  match r more:
+    case Record{i,g,x,l,Current{p,m,e}} False{}:
+      end_export(rest,Ledger{prefix,LiveStage{U32.to_nat(i),U32.to_nat(g),p,l,m,e}})
+    case Record{i,g,x,l,Current{p,m,e}} True{}: next(rest,prefix,advance(r,List.drop(&2,U32,frame,Nat.sub(size(frame),32n))))
+    case Record{i,g,x,l,Frozen{p,d,m,c}} True{}:
+      next(rest,SealedStage{U32.to_nat(i),U32.to_nat(g),p,l,d,m,c} <> prefix,advance(r,List.drop(&2,U32,frame,Nat.sub(size(frame),32n))))
+    case _ _: Fail{OutOfOrder{}}
+
+def expand_run(header: Bytes,+previous: Bytes,parts: Parsed<Nat>,tail: Bytes) -> Parsed<Bytes>:
+  match parts:
+    case Invalid{}: Invalid{}
+    case Field{+n,+literal}:
+      +body = S.cat(List.take(&2,U32,previous,n),List.take(&2,U32,literal,Nat.sub(size(literal),32n)))
+      ok = (Nat.is_ge(size(literal),32n) && Nat.is_le(n,size(previous))) && Nat.is_eq(n,common_bytes(previous,body))
+      D.branch(Parsed<Bytes>,ok,u => Field{S.cat(header,S.cat(List.take(&2,U32,previous,n),literal)),tail},u => Invalid{})
+
+def expand_header(h: Parsed<Bytes>,previous: Bytes,tail: Bytes) -> Parsed<Bytes>:
+  match h:
+    case Invalid{}: Invalid{}
+    case Field{header,b}: expand_run(header,previous,read_nat()(b),tail)
+
+def read_piece(parts: Parsed<Bytes>,previous: Bytes) -> Parsed<Bytes>:
+  match parts:
+    case Invalid{}: Invalid{}
+    case Field{piece,tail}: expand_header(take_bytes(86n)(piece),previous,tail)
+
+def journal_image_frame(parts: Parsed<Bytes>,prefix: +List<SealedStage>,a: Anchor,more: Bool,
+    next: Bytes -> +List<SealedStage> -> Anchor -> Bytes -> Reply(Ledger)) -> Reply(Ledger):
+  match parts:
+    case Invalid{}: Fail{ShortFrame{}}
+    case Field{+b,t}:
+      do Result<&2,&2,JournalFault,Ledger>:
+        r : Record <- verify_checkpoint(a,b)
+        next_journal_image(r,b,t,prefix,more,rest => p => z => next(rest,p,z,journal_body(b)))
+
+def journal_image(n: Nat,b: Bytes,p: +List<SealedStage>,a: Anchor,previous: Bytes) -> Reply(Ledger):
+  match n:
+    case 0n: Fail{OutOfOrder{}}
+    case 1n++k: journal_image_frame(read_piece(read_extent()(b),previous),p,a,Nat.is_lt(0n,k),t => xs => z => prev => journal_image(k,t,xs,z,prev))
+
+def journal_count(law_id: Bytes,p: Parsed<Nat>) -> Reply(Ledger):
+  match p:
+    case Invalid{}: Fail{ShortFrame{}}
+    case Field{n,b}: journal_image(n,b,[],genesis(law_id),[])
+
+def committed_image(law_id: Bytes,+wire: Bytes) -> Reply(Ledger):
+  match wire:
+    case Con{3,t}: journal_count(law_id,read_nat()(t))
+    case _: decode(law_id,wire)
+
 def decode_trusted(ok: Bool,law_digest: Bytes,b: Bytes) -> Reply(Ledger):
   match ok:
     case False{}: Fail{WrongHead{}}
-    case True{}: decode(law_digest,b)
+    case True{}: committed_image(law_digest,b)
 
 def decode_pinned(law_digest: Bytes,trusted_wire: WireDigest,+b: Bytes) -> Reply(Ledger):
   WireDigest{wire} = trusted_wire
   decode_trusted(S.digest_eq(wire,wire_hash(b)),law_digest,b)
 
+def continue_pinned(ok: Bool,law_id: Bytes,wire: Bytes) -> Reply(Ledger):
+  match ok:
+    case False{}: Fail{WrongHead{}}
+    case True{}: continue_committed(committed_image(law_id,wire))
+
 # The last logical trailer binds all authenticated predecessor links.
 def restore_pinned(law_digest: Bytes,trusted: RecordHeadDigest,+b: Bytes) -> Reply(Ledger):
   RecordHeadDigest{d} = trusted
-  decode_trusted(S.digest_eq(d,List.drop(&2,U32,b,Nat.sub(size(b),32n))),law_digest,b)
+  continue_pinned(S.digest_eq(d,List.drop(&2,U32,b,Nat.sub(size(b),32n))),law_digest,b)
 
 # A lost acknowledgement is resolved against the verified head of the
 # journal. The same logical request may be acknowledged without appending.

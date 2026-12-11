@@ -69,3 +69,15 @@ def route_minimum(+now: Nat,+cpu: R.Supplier,+gpu: R.Supplier) -> Type:
   +chosen = R.chosen_bid(R.route(now,cpu,gpu))
   {within_bid(chosen,R.bid(now,cpu)) == True{} : Bool} &
     {within_bid(chosen,R.bid(now,gpu)) == True{} : Bool}
+
+def materialized_pre_reveal(+s: L.LiveStage,+c: I.Session,+p: H.Ports,+e: E.EconomyState) -> Type:
+  {I.materialize(I.open_forecast(s,c,p,e)) == I.commit(s,c,p,e) : I.ForecastCommit}
+
+def zero_region_readout(b: H.HQBank,r: I.Role,a: I.Alphabet) -> Type:
+  {I.region_readout(I.ZeroHQ{},b,r,a) == H.NoPorts{} : H.Ports}
+
+def noncompetitive_rank(+score: E.Score,id: U32,f: E.Forecast,effect: Nat,claim: +Maybe<U32>,stake: Nat,rent: Nat,
+    accounts: +List<E.Account>,+prior: E.Ranking) -> Type:
+    +offer = {E.Offer{id,f,effect,claim,stake,rent,score} : E.Offer}
+    {D.branch(E.Ranking,I.rankable(score),u => E.consider(offer,accounts,prior),u => prior) ==
+      E.consider(offer,accounts,prior) : E.Ranking}

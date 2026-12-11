@@ -33,8 +33,13 @@ type Axis is Data:
 type Plane is Data:
   Plane{normal: H.HQ, offset: H.Rat}
 
+# The first three directions form the original orthonormal spatial frame.
+# The last two are its lifted screen-coordinate tangents in the plane.
+type Basis is Data:
+  Basis{depth: H.HQ,horizontal: H.HQ,vertical: H.HQ,dx: H.HQ,dy: H.HQ}
+
 type Chart is Data:
-  Chart{plane: Plane, pivot: Axis, origin: H.HQ, pixel: H.Rat}
+  Chart{plane: Plane, basis: Basis, origin: H.HQ, pixel: H.Rat}
 
 def component(a: Axis,q: H.HQ) -> H.Rat:
   match a q:
@@ -80,6 +85,30 @@ def pivot(q: H.HQ) -> Axis:
   +zz = abs_rat(z)
   Bool.pick(Axis,H.wide_lt(xx,yy),Bool.pick(Axis,H.wide_lt(yy,zz),Z{},Y{}),Bool.pick(Axis,H.wide_lt(xx,zz),Z{},X{}))
 
+def chart_basis(+a: Axis,+n: H.HQ) -> Basis:
+  +z = H.rat_zero()
+  +one = H.rat_one()
+  +d = pack_axis(a,z,one,z,z)
+  +u = pack_axis(a,z,z,one,z)
+  +v = pack_axis(a,z,z,z,one)
+  +den = component(a,n)
+  +pair = free_pair(a,n)
+  dx = pack_axis(a,z,H.rat_neg(H.wide_div(fst_rat(pair),den)),one,z)
+  dy = pack_axis(a,z,H.rat_neg(H.wide_div(snd_rat(pair),den)),z,one)
+  Basis{d,u,v,dx,dy}
+
+def publish_chart(reason: Maybe<&2,H.Cut>,c: Chart) -> Result<&2,&2,MediaCut,Chart>:
+  match reason:
+    case None{}: Done{c}
+    case Some{e}: Fail{Arithmetic{e}}
+
+def checked_basis(pl: Plane,+b: Basis,+o: H.HQ,s: H.Rat) -> Result<&2,&2,MediaCut,Chart>:
+  Plane{+n,+c} = pl
+  Basis{d,u,v,dx,dy} = b
+  fault = H.first_cut(H.failure(n),H.first_cut(H.scalar_cut(c),H.first_cut(H.failure(o),H.first_cut(H.failure(d),
+    H.first_cut(H.failure(u),H.first_cut(H.failure(v),H.first_cut(H.failure(dx),H.failure(dy))))))))
+  publish_chart(fault,Chart{Plane{n,c},b,o,s})
+
 def chart_checked(fault: Maybe<&2,H.Cut>,+n: H.HQ,c: H.Rat,o: H.HQ,+pixel: H.Rat) -> Result<&2,&2,MediaCut,Chart>:
   match fault:
     case Some{e}: Fail{Arithmetic{e}}
@@ -87,7 +116,7 @@ def chart_checked(fault: Maybe<&2,H.Cut>,+n: H.HQ,c: H.Rat,o: H.HQ,+pixel: H.Rat
       +axis = pivot(n)
       Bool.pick(Result<&2,&2,MediaCut,Chart>,H.wide_eq(component(axis,n),H.rat_zero()),Fail{Degenerate{}},
           Bool.pick(Result<&2,&2,MediaCut,Chart>,H.wide_lt(H.rat_zero(),pixel),
-            Done{Chart{Plane{n,c},axis,o,pixel}},Fail{BadControl{}}))
+            checked_basis(Plane{n,c},chart_basis(axis,n),o,pixel),Fail{BadControl{}}))
 
 def make_chart(pl: Plane,origin: H.HQ,pitch: H.Rat) -> Result<&2,&2,MediaCut,Chart>:
   Plane{n,c} = pl
@@ -98,14 +127,11 @@ def make_chart(pl: Plane,origin: H.HQ,pitch: H.Rat) -> Result<&2,&2,MediaCut,Cha
   chart_checked(H.first_cut(H.failure(v),H.first_cut(H.scalar_cut(b),H.first_cut(H.failure(o),H.scalar_cut(s)))),v,b,o,s)
 
 def screen_point(chart: Chart,time: H.Rat,x: H.Rat,y: H.Rat) -> H.HQ:
-  Chart{Plane{+n,c},+a,origin,+s} = chart
-  H.HQ{t,ox,oy,oz} = origin
-  +uv = free_pair(a,H.HQ{H.rat_zero(),ox,oy,oz})
-  +w = H.wide_add(t,time)
-  +i = H.wide_add(fst_rat(uv),H.wide_mul(s,x))
-  +j = H.wide_add(snd_rat(uv),H.wide_mul(s,y))
-  offset = H.wide_sub(c,H.work_dot4(n,pack_axis(a,w,H.rat_zero(),i,j)))
-  H.finish_hq(pack_axis(a,w,H.wide_div(offset,component(a,n)),i,j))
+  Chart{Plane{+n,c},Basis{+depth,_,_,dx,dy},+origin,+s} = chart
+  +at = spatial_at(H.wide_add(scalar(origin),time),origin)
+  distance = H.wide_div(H.wide_sub(c,H.work_dot4(n,at)),H.work_dot4(n,depth))
+  center = H.work_add(at,H.work_scale(distance,depth))
+  H.finish_hq(H.work_add(center,H.work_add(H.work_scale(H.wide_mul(s,x),dx),H.work_scale(H.wide_mul(s,y),dy))))
 
 def plane_value(pl: Plane,q: H.HQ) -> H.Rat:
   Plane{n,c} = pl
@@ -118,7 +144,7 @@ def translate_plane(pl: Plane,+a: H.HQ) -> Plane:
 def translate_chart(chart: Chart,a: H.HQ) -> Result<&2,&2,MediaCut,Chart>:
   Chart{pl,axis,o,pixel} = chart
   +shift = H.hq_admit(a)
-  make_chart(translate_plane(pl,shift),H.add(o,shift),pixel)
+  checked_basis(translate_plane(pl,shift),axis,H.add(o,shift),pixel)
 
 # In homogeneous coordinates N/d and V/e, the normal denominator d
 # cancels. The projected numerator is ||N||² V - (N·V) N and the
@@ -210,9 +236,13 @@ def transport_existing(point: Result<&2,&2,MediaCut,PlanePoint>,a: H.HQ) -> Resu
 def translate_cut(pl: Plane,q: H.HQ,a: H.HQ) -> Result<&2,&2,MediaCut,PlanePoint>:
   transport_existing(check_point(pl,q),a)
 
+def rotate_basis(+r: H.HQ,b: Basis) -> Basis:
+  Basis{d,u,v,dx,dy} = b
+  Basis{H.rotate_frame(r,d),H.rotate_frame(r,u),H.rotate_frame(r,v),H.rotate_frame(r,dx),H.rotate_frame(r,dy)}
+
 def rotate_chart(+rotor: H.HQ,chart: Chart) -> Result<&2,&2,MediaCut,Chart>:
   Chart{Plane{n,c},axis,o,pixel} = chart
-  make_chart(Plane{H.rotate_frame(rotor,n),c},H.rotate_frame(rotor,o),pixel)
+  checked_basis(Plane{H.rotate_frame(rotor,n),c},rotate_basis(rotor,axis),H.rotate_frame(rotor,o),pixel)
 
 def rotate_cut(rotor: H.HQ,point: PlanePoint) -> Result<&2,&2,MediaCut,PlanePoint>:
   PlanePoint{Plane{n,c},q} = point
@@ -305,19 +335,17 @@ type Stroke is Data:
   PlaneStroke{x0: F32,y0: F32,x1: F32,y1: F32,radius: F32,color: U32,slope_x: F32,slope_y: F32}
 
 def screen_xy(chart: Chart,q: H.HQ) -> XY:
-  Chart{pl,a,o,+s} = chart
-  +uv = free_pair(a,H.work_sub(q,o))
-  XY{H.limit(H.wide_div(fst_rat(uv),s)),H.limit(H.wide_div(snd_rat(uv),s))}
+  Chart{pl,Basis{_,u,v,_,_},o,+s} = chart
+  +delta = H.work_sub(q,o)
+  XY{H.limit(H.wide_div(H.work_dot4(u,delta),s)),H.limit(H.wide_div(H.work_dot4(v,delta),s))}
 
 def chart_pixel(chart: Chart) -> H.Rat:
   Chart{pl,a,o,s} = chart
   s
 
 def chart_stroke(chart: Chart,x0: F32,y0: F32,x1: F32,y1: F32,r: F32,c: U32) -> Stroke:
-  Chart{Plane{+n,offset},+axis,o,s} = chart
-  +den = component(axis,n)
-  +axes = free_pair(axis,n)
-  PlaneStroke{x0,y0,x1,y1,r,c,rat_float(H.wide_div(fst_rat(axes),den)),rat_float(H.wide_div(snd_rat(axes),den))}
+  Chart{_,Basis{+d,_,_,dx,dy},_,_} = chart
+  PlaneStroke{x0,y0,x1,y1,r,c,rat_float(H.work_dot4(dx,d)),rat_float(H.work_dot4(dy,d))}
 
 # A displacement (u,v) on the plane lifts to (u,v,-gx*u-gy*v).
 # Distances and the closest-point parameter use this induced metric.
@@ -384,19 +412,21 @@ def raster_rows(fuel: Nat,+depth: Nat,+img: Image,+size: U32,+x: U32,+y: U32,+al
       +tail = raster_rows(k,depth,img,size,Bool.pick(U32,wrap,0,U32.inc(x)),U32.add(y,Bool.to_u32(wrap)),alpha)
       byte(c,16n) <> byte(c,8n) <> byte(c,0n) <> Bool.pick(List<&2,U32>,alpha,255 <> tail,tail)
 
-def rgba_raster(+depth: Nat,img: Image) -> List<&2,U32>:
-  +side = U32.shln(1,depth)
-  raster_rows(U32.to_nat(U32.mul(side,side)),depth,img,side,0,0,True{})
+def rgba_raster(+depth: Nat,img: Image) -> Result<&2,&2,MediaCut,List<&2,U32>>:
+  D.branch(Result<&2,&2,MediaCut,List<&2,U32>>,Nat.is_lt(depth,16n),u =>
+    +side = U32.shln(1,depth)
+    Done{raster_rows(U32.to_nat(U32.mul(side,side)),depth,img,side,0,0,True{})},u => Fail{Range{}})
 
 def ascii_bytes(s: String,tail: List<&2,U32>) -> List<&2,U32>:
   match s:
     case SNil{}: tail
     case SCon{c,t}: Char.to_u32(c) <> ascii_bytes(t,tail)
 
-def ppm_raster(+depth: Nat,img: Image) -> List<&2,U32>:
-  +s = U32.shln(1,depth)
-  +width = U32.show(s)
-  ascii_bytes("P6\n" ++ width ++ " " ++ width ++ "\n255\n",raster_rows(U32.to_nat(U32.mul(s,s)),depth,img,s,0,0,False{}))
+def ppm_raster(+depth: Nat,img: Image) -> Result<&2,&2,MediaCut,List<&2,U32>>:
+  D.branch(Result<&2,&2,MediaCut,List<&2,U32>>,Nat.is_lt(depth,16n),u =>
+    +s = U32.shln(1,depth)
+    +width = U32.show(s)
+    Done{ascii_bytes("P6\n" ++ width ++ " " ++ width ++ "\n255\n",raster_rows(U32.to_nat(U32.mul(s,s)),depth,img,s,0,0,False{}))},u => Fail{Range{}})
 
 # A sample is offset binary: 0 = -32768, 32768 = silence, 65535 = +32767.
 # On wire the bias bit is toggled to produce the signed little-endian code.
@@ -569,6 +599,13 @@ def aud_hq(xs: List<&2,PCM16>,state: FilterState) -> Result<&2,&2,MediaCut,Audio
 type Knot is Data:
   Knot{envelope: H.HQ,pitch: U32,noise: U32,pole: U32}
 
+  FramedKnot{envelope: H.HQ,frame: H.HQ,pitch: U32,noise: U32,pole: U32}
+
+def rotate_knot(+r: H.HQ,k: Knot) -> Knot:
+  match k:
+    case Knot{q,p,n,f}: FramedKnot{H.rotate_frame(r,q),r,p,n,f}
+    case FramedKnot{q,b,p,n,f}: FramedKnot{H.rotate_frame(r,q),H.mul(r,b),p,n,f}
+
 type SynthState is Data:
   SynthState{phase: U32,seed: U32,low: PCM16}
 
@@ -592,14 +629,19 @@ def round_unsigned(r: H.Rat) -> U32:
     case H.Frac{s,n,+d}: round_div_mag(H.mag_divmod(n,d),d)
     case H.Invalid{e}: 0
 
-def admit_knot(k: Knot) -> Result<&2,&2,MediaCut,Controls>:
-  Knot{H.HQ{+r,+z,+l,+h},+p,+n,+f} = k
+def knot_controls(q: H.HQ,+p: U32,+n: U32,+f: U32) -> Result<&2,&2,MediaCut,Controls>:
+  H.HQ{+r,+z,+l,+h} = q
   ok = (((bounded_ratio(r,32768) && bounded_ratio(z,1)) && (bounded_ratio(l,1) && bounded_ratio(h,1))) && ((U32.is_le(p,8000) && U32.is_le(n,256)) && U32.is_le(f,256)))
   # High-band energy and crossings drive excitation. Low-band energy drives
   # the pole independently of explicit excitation/filter controls.
   mix = U32.min(256,U32.add(n,round_unsigned(H.rat_mul(number(128),H.rat_add(h,z)))))
   pole = U32.min(256,U32.add(f,round_unsigned(H.rat_mul(number(128),l))))
   Bool.pick(Result<&2,&2,MediaCut,Controls>,ok,Done{Controls{round_unsigned(r),p,mix,pole}},Fail{BadControl{}})
+
+def admit_knot(k: Knot) -> Result<&2,&2,MediaCut,Controls>:
+  match k:
+    case Knot{q,p,n,f}: knot_controls(q,p,n,f)
+    case FramedKnot{q,b,p,n,f}: knot_controls(H.rotate_frame(H.conj(b),q),p,n,f)
 
 def mix_code(a: U32,b: U32,+weight: U32,+den: U32) -> U32:
   U32.div(U32.add(U32.mul(a,U32.sub(den,weight)),U32.mul(b,weight)),den)
@@ -772,12 +814,40 @@ def anchor_width(n: Nat,octets: S.Bytes) -> Bool:
     case 1n+k Con{b,t}: U32.is_le(b,255) && anchor_width(k,t)
     case _ _: False{}
 
-# Canonicalize once when a new immutable revision enters the view.
-def mount(g: D.DAG,+anchor: S.Bytes,rev: Nat) -> Result<&2,&2,MediaCut,Root>:
-  D.branch(Result<&2,&2,MediaCut,Root>,anchor_width(32n,anchor),u => mounted(D.canonicalize(g),anchor,rev),u => Fail{BadControl{}})
+# A pin comes from the owning ledger. It binds both the ledger identity
+# and the canonical program exposed by that revision.
+def check_mount(pin: Revision,candidate: Result<&2,&2,MediaCut,Root>) -> Result<&2,&2,MediaCut,Root>:
+  match candidate:
+    case Fail{e}: Fail{e}
+    case Done{Root{+rev,g}}:
+      D.branch(Result<&2,&2,MediaCut,Root>,revision_eq(pin,rev),u => Done{Root{rev,g}},u => Fail{BadControl{}})
+
+def mount(g: D.DAG,+anchor: S.Bytes,rev: Nat,pin: Revision) -> Result<&2,&2,MediaCut,Root>:
+  D.branch(Result<&2,&2,MediaCut,Root>,anchor_width(32n,anchor),
+    u => check_mount(pin,mounted(D.canonicalize(g),anchor,rev)),u => Fail{BadControl{}})
+
+type Validity is Data:
+  Validity{from_revision: Nat,until_revision: Nat}
+
+def revision_number(r: Revision) -> Nat:
+  Revision{_,_,n} = r
+  n
+
+def valid_at(v: Validity,+revision: Nat) -> Bool:
+  Validity{lo,hi} = v
+  Nat.is_le(lo,revision) && Nat.is_lt(revision,hi)
+
+def same_interval(x: Validity,y: Validity) -> Bool:
+  Validity{lo,hi} = x
+  Validity{a,b} = y
+  Nat.is_eq(lo,a) && Nat.is_eq(hi,b)
+
+def interval_text(v: Validity) -> String:
+  Validity{lo,hi} = v
+  " revisions=[" ++ Nat.show(lo) ++ "," ++ Nat.show(hi) ++ ")"
 
 type HoleOffer is Data:
-  HoleOffer{revision: Revision,address: D.Bits,law_version: Nat,cap_id: U32,input_kind: InputKind,shape: D.Ty}
+  HoleOffer{revision: Revision,address: D.Bits,law_version: Nat,cap_id: U32,input_kind: InputKind,shape: D.Ty,validity: Validity}
 
 type Role is Data:
   Role{address: D.Bits,cap_id: U32,input_kind: InputKind}
@@ -834,7 +904,7 @@ def roles_at(roles: List<&2,Role>,+p: D.Bits,+r: Revision,+ty: D.Ty) -> List<&2,
     case Nil{}: []
     case Con{Role{at,cap,+kind},tail}:
       +rest = roles_at(tail,p,r,ty)
-      Bool.pick(List<&2,HoleOffer>,D.bits_eq(at,p) && shape_ok(kind,ty),HoleOffer{r,p,1n,cap,kind,ty} <> rest,rest)
+      Bool.pick(List<&2,HoleOffer>,D.bits_eq(at,p) && shape_ok(kind,ty),HoleOffer{r,p,1n,cap,kind,ty,Validity{revision_number(r),1n+revision_number(r)}} <> rest,rest)
 
 def offer(g: D.DAG,p: D.Bits,rev: Revision,roles: List<&2,Role>) -> List<&2,HoleOffer>:
   match g:
@@ -881,13 +951,13 @@ def drill(view: Cone,target: DrillAddress) -> Result<&2,&2,MediaCut,D.DAG>:
   D.branch(Result<&2,&2,MediaCut,D.DAG>,revision_eq(r,v) && has_fold(rows,v,p),u => read_focus(descend(p,g,[])),u => Fail{Hidden{}})
 
 def hole_text(h: HoleOffer) -> String:
-  HoleOffer{Revision{r,g,n},p,v,c,k,t} = h
-  "- " ++ Nat.show(n) ++ "/" ++ S.digest_to_hex(r) ++ "/" ++ S.digest_to_hex(g) ++ "/" ++ D.field_text(p,"") ++ " law=" ++ Nat.show(v) ++ " cap=" ++ U32.show(c) ++ " kind=" ++ U32.show(kind_code(k)) ++ " type=" ++ D.field_text(D.ty_put(t,[]),"")
+  HoleOffer{Revision{r,g,n},p,v,c,k,t,interval} = h
+  "- " ++ Nat.show(n) ++ "/" ++ S.digest_to_hex(r) ++ "/" ++ S.digest_to_hex(g) ++ "/" ++ D.field_text(p,"") ++ " law=" ++ Nat.show(v) ++ " cap=" ++ U32.show(c) ++ " kind=" ++ U32.show(kind_code(k)) ++ " type=" ++ D.field_text(D.ty_put(t,[]),"") ++ interval_text(interval)
 
 def hole_eq(a: HoleOffer,b: HoleOffer) -> Bool:
-  HoleOffer{r,p,l,c,k,t} = a
-  HoleOffer{s,q,m,d,j,u} = b
-  ((revision_eq(r,s) && D.bits_eq(p,q)) && (Nat.is_eq(l,m) && U32.is_eq(c,d))) && (U32.is_eq(kind_code(k),kind_code(j)) && D.ty_eq(t,u))
+  HoleOffer{r,p,l,c,k,t,x} = a
+  HoleOffer{s,q,m,d,j,u,y} = b
+  ((revision_eq(r,s) && D.bits_eq(p,q)) && (Nat.is_eq(l,m) && U32.is_eq(c,d))) && (U32.is_eq(kind_code(k),kind_code(j)) && D.ty_eq(t,u)) && same_interval(x,y)
 
 def has_offer(hs: List<&2,HoleOffer>,+h: HoleOffer) -> Bool:
   match hs:
@@ -902,9 +972,9 @@ type Turn is Data:
   Applied{next: EditState,patch: Request}
 
 def is_current(s: EditState,e: Request) -> Bool:
-  EditState{Root{r,g},hs,policy} = s
-  Edit{HoleOffer{q,p,l,c,k,t},j,v} = e
-  revision_eq(r,q)
+  EditState{Root{+r,g},hs,policy} = s
+  Edit{HoleOffer{q,p,l,c,k,t,interval},j,v} = e
+  revision_eq(r,q) && valid_at(interval,revision_number(r))
 
 def is_offered(s: EditState,e: Request) -> Bool:
   EditState{root,hs,policy} = s
@@ -926,14 +996,14 @@ def commit_edit(r: Result<&2,&2,MediaCut,Root>,old: EditState) -> Result<&2,&2,M
 
 def replace_focus(z: Maybe<&2,Zipper>,+old: EditState,req: Request) -> Result<&2,&2,MediaCut,EditState>:
   match z old req:
-    case Some{Zipper{D.Top0{+h,D.Literal{prior}},parents}} EditState{Root{Revision{r,g,n},node},hs,policy} Edit{HoleOffer{rev,p,version,cap,+k,+t},+j,+v}:
+    case Some{Zipper{D.Top0{+h,D.Literal{prior}},parents}} EditState{Root{Revision{r,g,n},node},hs,policy} Edit{HoleOffer{rev,p,version,cap,+k,+t,_},+j,+v}:
       ok = (((Nat.is_eq(version,1n) && U32.is_eq(kind_code(k),kind_code(j))) && shape_ok(k,t)) && D.ty_eq(t,D.header_cod(h))) && D.inhabits(v,t)
-      D.branch(Result<&2,&2,MediaCut,EditState>,ok,u => commit_edit(mount(plug(parents,D.Top0{h,D.Literal{v}}),r,1n+n),old),u => Fail{BadControl{}})
+      D.branch(Result<&2,&2,MediaCut,EditState>,ok,u => commit_edit(mounted(D.canonicalize(plug(parents,D.Top0{h,D.Literal{v}})),r,1n+n),old),u => Fail{BadControl{}})
     case _ _ _: Fail{Hidden{}}
 
 def edit_path(+s: EditState,+e: Request) -> Result<&2,&2,MediaCut,EditState>:
   EditState{Root{r,g},hs,policy} = s
-  Edit{HoleOffer{rev,p,l,c,k,t},j,v} = e
+  Edit{HoleOffer{rev,p,l,c,k,t,_},j,v} = e
   replace_focus(descend(p,g,[]),s,e)
 
 def finish_turn(out: Result<&2,&2,MediaCut,EditState>,old: EditState,e: Request) -> Turn:
@@ -1036,12 +1106,12 @@ def submitted(s: EditState,h: HoleOffer,k: InputKind,v: Maybe<&2,D.Value>) -> In
     case Some{x}: Answer{turn(s,Edit{h,k,x})}
 
 def eligible_capture(s: EditState,+h: HoleOffer) -> Bool:
-  EditState{Root{rev,g},hs,policy} = s
-  HoleOffer{r,p,l,c,k,t} = h
-  (revision_eq(rev,r) && has_offer(hs,h)) && (U32.is_eq(kind_code(k),2) || U32.is_eq(kind_code(k),3))
+  EditState{Root{+rev,g},hs,policy} = s
+  HoleOffer{r,p,l,c,k,t,interval} = h
+  (valid_at(interval,revision_number(rev)) && (revision_eq(rev,r) && has_offer(hs,h))) && (U32.is_eq(kind_code(k),2) || U32.is_eq(kind_code(k),3))
 
 def gesture(h: HoleOffer) -> Bool:
-  HoleOffer{r,p,l,c,k,t} = h
+  HoleOffer{r,p,l,c,k,t,_} = h
   U32.is_eq(kind_code(k),3)
 
 def finger_id(f: Finger) -> U32:
@@ -1098,7 +1168,7 @@ def pointer(+s: EditState,+cap: Capture,+h: HoleOffer,+chart: Chart,frame_time: 
 
 def text_commit(+s: EditState,+h: HoleOffer,text: String) -> Interaction:
   match h:
-    case HoleOffer{r,p,l,c,TextInput{},D.Vec{bound,D.TByte{}}}: submitted(s,h,TextInput{},utf8(bound,text))
+    case HoleOffer{r,p,l,c,TextInput{},D.Vec{bound,D.TByte{}},_}: submitted(s,h,TextInput{},utf8(bound,text))
     case _: Answer{Bottom{s}}
 
 def pull(event: Event,+s: EditState,cap: Capture,h: HoleOffer,chart: Chart,time: H.Rat) -> Interaction:
@@ -1214,7 +1284,7 @@ def patch_prefix(h: HoleOffer) -> S.Bytes:
 
 def patch_bytes(req: Request) -> Result<&2,&2,MediaCut,S.Bytes>:
   Edit{+h,j,+v} = req
-  HoleOffer{r,p,l,c,+k,+t} = h
+  HoleOffer{r,p,l,c,+k,+t,_} = h
   ok = (U32.is_eq(kind_code(j),kind_code(k)) && shape_ok(k,t)) && D.inhabits(v,t)
   D.branch(Result<&2,&2,MediaCut,S.Bytes>,ok,u => Done{List.append(&2,U32,patch_prefix(h),
     digest_octets(D.octets(D.encode_canonical(D.Top0{D.Sig{0n,0n,D.TUnit{},t},D.Literal{v}}))))},u => Fail{BadControl{}})
@@ -1232,7 +1302,7 @@ def wire_octets(xs: S.Bytes) -> D.Bytes:
 
 def parse_patch(g: Result<&2,&2,Unit,D.DAG>,+h: HoleOffer,+s: EditState) -> Turn:
   match g h:
-    case Done{D.Top0{D.Sig{0n,0n,D.TUnit{},t},D.Literal{v}}} HoleOffer{r,p,l,c,k,ty}:
+    case Done{D.Top0{D.Sig{0n,0n,D.TUnit{},t},D.Literal{v}}} HoleOffer{r,p,l,c,k,ty,_}:
       D.branch(Turn,D.ty_eq(t,ty),u => turn(s,Edit{h,k,v}),u => Bottom{s})
     case _ _: Bottom{s}
 

@@ -2820,7 +2820,7 @@ def export_valid(ok: Bool,+a: L.Anchor,+r: L.Record,yes: {ok == True{} : Bool},
 
 def live_restored(+s: L.LiveStage,+a: L.Anchor,+p: +List<L.SealedStage>,widths: live_indices(s),
     valid: {L.verified_export(a,L.encode_record(L.live_record(L.head(a),s))) == Done{L.live_record(L.head(a),s)} : L.Reply(L.Record)}) ->
-    {L.restore(0n,archive_wire([],s,a),p,a) == Done{L.Ledger{p,s}} : L.Reply(L.Ledger)}:
+    {L.decode_image(0n,archive_wire([],s,a),p,a) == Done{L.Ledger{p,s}} : L.Reply(L.Ledger)}:
   match s:
     case L.LiveStage{+i,+g,+parent,+law_id,+m,+e}:
       Tuple{iw,gw} = widths
@@ -2838,29 +2838,29 @@ def live_restored(+s: L.LiveStage,+a: L.Anchor,+p: +List<L.SealedStage>,widths: 
 
 def frozen_restored(+s: L.SealedStage,+a: L.Anchor,+p: +List<L.SealedStage>,+wire: S.Bytes,+k: Nat,+result: L.Ledger,widths: seal_indices(s),
     valid: {L.verified_export(a,L.encode_record(L.frozen_record(L.head(a),s))) == Done{L.frozen_record(L.head(a),s)} : L.Reply(L.Record)},
-    ih: {L.restore(k,wire,s <> p,after_frame(a,L.frozen_record(L.head(a),s))) == Done{result} : L.Reply(L.Ledger)}) ->
-    {L.restore(1n+k,L.extent(L.encode_record(L.frozen_record(L.head(a),s)),wire),p,a) == Done{result} : L.Reply(L.Ledger)}:
+    ih: {L.decode_image(k,wire,s <> p,after_frame(a,L.frozen_record(L.head(a),s))) == Done{result} : L.Reply(L.Ledger)}) ->
+    {L.decode_image(1n+k,L.extent(L.encode_record(L.frozen_record(L.head(a),s)),wire),p,a) == Done{result} : L.Reply(L.Ledger)}:
   match s:
     case L.SealedStage{+i,+g,+parent,+law_id,+d,+m,+c}:
       Tuple{iw,gw} = widths
       +r = L.frozen_record(L.head(a),s)
       +b = L.encode_record(r)
       %Equal.sym(L.Parsed<S.Bytes>,L.read_extent()(L.extent(b,wire)),L.Field{b,wire},extent_reads(b,wire)) :
-        {L.restore_frame(True{},_,p,a,t => prefix => z => L.restore(k,t,prefix,z)) == Done{result} : L.Reply(L.Ledger)}
+        {L.restore_frame(True{},_,p,a,t => prefix => z => L.decode_image(k,t,prefix,z)) == Done{result} : L.Reply(L.Ledger)}
       %Equal.sym(L.Reply(L.Record),L.verified_export(a,b),Done{r},valid) :
-        {L.restore_record(L.restore_kind(True{},_),b,wire,p,t => prefix => z => L.restore(k,t,prefix,z)) == Done{result} : L.Reply(L.Ledger)}
-      %Equal.sym(Nat,U32.to_nat(U32.from_nat(i)),i,iw) : {L.restore(k,wire,L.SealedStage{_,U32.to_nat(U32.from_nat(g)),parent,law_id,d,m,c} <> p,after_frame(a,r)) == Done{result} : L.Reply(L.Ledger)}
-      %Equal.sym(Nat,U32.to_nat(U32.from_nat(g)),g,gw) : {L.restore(k,wire,L.SealedStage{i,_,parent,law_id,d,m,c} <> p,after_frame(a,r)) == Done{result} : L.Reply(L.Ledger)}
+        {L.restore_record(L.restore_kind(True{},_),b,wire,p,t => prefix => z => L.decode_image(k,t,prefix,z)) == Done{result} : L.Reply(L.Ledger)}
+      %Equal.sym(Nat,U32.to_nat(U32.from_nat(i)),i,iw) : {L.decode_image(k,wire,L.SealedStage{_,U32.to_nat(U32.from_nat(g)),parent,law_id,d,m,c} <> p,after_frame(a,r)) == Done{result} : L.Reply(L.Ledger)}
+      %Equal.sym(Nat,U32.to_nat(U32.from_nat(g)),g,gw) : {L.decode_image(k,wire,L.SealedStage{i,_,parent,law_id,d,m,c} <> p,after_frame(a,r)) == Done{result} : L.Reply(L.Ledger)}
       ih
 
 def archive_step(+t: +List<L.SealedStage>,+s: L.LiveStage,+a: L.Anchor,+prefix: +List<L.SealedStage>,+item: L.SealedStage,width: seal_indices(item),
     verified: {L.verified_export(a,L.encode_record(L.frozen_record(L.head(a),item))) == Done{L.frozen_record(L.head(a),item)} : L.Reply(L.Record)},
     checked: {L.check_export(L.frozen_bounds(item),a,L.encode_record(L.frozen_record(L.head(a),item))) == Done{L.frozen_record(L.head(a),item)} : L.Reply(L.Record)},
     ih: {L.export_list(t,s,after_frame(a,L.frozen_record(L.head(a),item))) == Done{archive_wire(t,s,after_frame(a,L.frozen_record(L.head(a),item)))} : L.Reply(S.Bytes)} &
-      {L.restore(List.length(&2,L.SealedStage,t),archive_wire(t,s,after_frame(a,L.frozen_record(L.head(a),item))),item <> prefix,after_frame(a,L.frozen_record(L.head(a),item))) ==
+      {L.decode_image(List.length(&2,L.SealedStage,t),archive_wire(t,s,after_frame(a,L.frozen_record(L.head(a),item))),item <> prefix,after_frame(a,L.frozen_record(L.head(a),item))) ==
         Done{L.Ledger{List.reverse.go(&2,L.SealedStage,t,item <> prefix),s}} : L.Reply(L.Ledger)}) ->
     {L.export_list(item <> t,s,a) == Done{archive_wire(item <> t,s,a)} : L.Reply(S.Bytes)} &
-    {L.restore(1n+List.length(&2,L.SealedStage,t),archive_wire(item <> t,s,a),prefix,a) ==
+    {L.decode_image(1n+List.length(&2,L.SealedStage,t),archive_wire(item <> t,s,a),prefix,a) ==
       Done{L.Ledger{List.reverse.go(&2,L.SealedStage,t,item <> prefix),s}} : L.Reply(L.Ledger)}:
   Tuple{encoded,decoded} = ih
   +r = L.frozen_record(L.head(a),item)
@@ -2876,7 +2876,7 @@ def archive_step(+t: +List<L.SealedStage>,+s: L.LiveStage,+a: L.Anchor,+prefix: 
 
 def archive_roundtrip(xs: +List<L.SealedStage>,+s: L.LiveStage,+a: L.Anchor,+prefix: +List<L.SealedStage>,h: archive_shape(xs,s,a)) ->
     {L.export_list(xs,s,a) == Done{archive_wire(xs,s,a)} : L.Reply(S.Bytes)} &
-    {L.restore(List.length(&2,L.SealedStage,xs),archive_wire(xs,s,a),prefix,a) ==
+    {L.decode_image(List.length(&2,L.SealedStage,xs),archive_wire(xs,s,a),prefix,a) ==
       Done{L.Ledger{List.reverse.go(&2,L.SealedStage,xs,prefix),s}} : L.Reply(L.Ledger)}:
   match xs:
     case Nil{}:
@@ -2925,7 +2925,7 @@ def archive_bytes(book: L.Ledger) -> S.Bytes:
 def whole_ledger(+p: +List<L.SealedStage>,+s: L.LiveStage,
     result: {L.export_list(List.reverse(&2,L.SealedStage,p),s,L.genesis(L.live_law(s))) ==
       Done{archive_wire(List.reverse(&2,L.SealedStage,p),s,L.genesis(L.live_law(s)))} : L.Reply(S.Bytes)} &
-    {L.restore(List.length(&2,L.SealedStage,List.reverse(&2,L.SealedStage,p)),archive_wire(List.reverse(&2,L.SealedStage,p),s,L.genesis(L.live_law(s))),[],L.genesis(L.live_law(s))) ==
+    {L.decode_image(List.length(&2,L.SealedStage,List.reverse(&2,L.SealedStage,p)),archive_wire(List.reverse(&2,L.SealedStage,p),s,L.genesis(L.live_law(s))),[],L.genesis(L.live_law(s))) ==
       Done{L.Ledger{List.reverse(&2,L.SealedStage,List.reverse(&2,L.SealedStage,p)),s}} : L.Reply(L.Ledger)}) ->
     {L.encode(L.Ledger{p,s}) == Done{archive_bytes(L.Ledger{p,s})} : L.Reply(S.Bytes)} &
     {L.decode(L.live_law(s),archive_bytes(L.Ledger{p,s})) == Done{L.Ledger{p,s}} : L.Reply(L.Ledger)}:
@@ -2939,8 +2939,8 @@ def whole_ledger(+p: +List<L.SealedStage>,+s: L.LiveStage,
   parsed = Equal.cong(L.Parsed<Nat>,L.Reply(L.Ledger),L.restore_count(L.live_law(s)),L.read_nat()(wire),L.Field{n,raw},nat_field(n,raw))
   ordered = Equal.cong(+List<L.SealedStage>,L.Reply(L.Ledger),xs => Done{L.Ledger{xs,s}},List.reverse(&2,L.SealedStage,order),p,restored_order(p))
   (Equal.cong(L.Reply(S.Bytes),L.Reply(S.Bytes),L.with_count(n),L.export_list(order,s,a),Done{raw},encoded),
-   Equal.trans(L.Reply(L.Ledger),L.decode(L.live_law(s),wire),L.restore(n,raw,[],a),Done{book},parsed,
-     Equal.trans(L.Reply(L.Ledger),L.restore(n,raw,[],a),Done{L.Ledger{List.reverse(&2,L.SealedStage,order),s}},Done{book},decoded,ordered)))
+   Equal.trans(L.Reply(L.Ledger),L.decode(L.live_law(s),wire),L.decode_image(n,raw,[],a),Done{book},parsed,
+     Equal.trans(L.Reply(L.Ledger),L.decode_image(n,raw,[],a),Done{L.Ledger{List.reverse(&2,L.SealedStage,order),s}},Done{book},decoded,ordered)))
 
 def canonical_ledger_roundtrip(book: L.Ledger,h: representable(book)) ->
     {L.encode(book) == Done{archive_bytes(book)} : L.Reply(S.Bytes)} &
@@ -2992,7 +2992,7 @@ def replacement_rejected(+law_id: S.Bytes,+trusted: S.Bytes,+wire: S.Bytes,
     opposite: {S.digest_eq(trusted,List.drop(&2,U32,wire,Nat.sub(L.size(wire),32n))) == False{} : Bool}) ->
     {L.restore_pinned(law_id,L.RecordHeadDigest{trusted},wire) == Fail{L.WrongHead{}} : L.Reply(L.Ledger)}:
   +same = S.digest_eq(trusted,List.drop(&2,U32,wire,Nat.sub(L.size(wire),32n)))
-  %Equal.sym(Bool,same,False{},opposite) : {L.decode_trusted(_,law_id,wire) == Fail{L.WrongHead{}} : L.Reply(L.Ledger)}
+  %Equal.sym(Bool,same,False{},opposite) : {L.continue_pinned(_,law_id,wire) == Fail{L.WrongHead{}} : L.Reply(L.Ledger)}
   {==}
 
 def archive_tip(xs: +List<L.SealedStage>,+anchor: L.Anchor) -> L.Anchor:
@@ -3259,3 +3259,8 @@ def complete_step_bound(~meter: M.Learner -> U32 -> M.Learner -> Nat,+capacity: 
   %learner_field(fuel,state,[],shape) :
     {Nat.is_le(measured_read(~meter,_,x),arena_max(~meter,capacity,Nat.mul(capacity,32n),[])) == True{} : Bool}
   arena_cost_bound(~meter,capacity,x <> wire,room)
+
+def restored_commit_generation(p: +List<L.SealedStage>,i: Nat,g: Nat,h: S.Bytes,l: S.Bytes,m: L.Model,e: E.EconomyState) ->
+    {L.continue_committed(Done{L.Ledger{p,L.LiveStage{i,g,h,l,m,e}}}) ==
+      Done{L.Ledger{p,L.LiveStage{i,1n+g,h,l,m,e}}} : L.Reply(L.Ledger)}:
+  {==}

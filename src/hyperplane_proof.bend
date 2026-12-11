@@ -244,3 +244,29 @@ def translation_numerator_invariance(+n: H.Q4<H.Difference<H.Mag>>,+q: H.Q4<H.Di
   %Equal.sym(H.Difference<Nat>,P.int_value(H.integer_dot(n,a)),z_dot(P.quat_value(n),P.quat_value(a)),P.dot_denotation(n,a)) :
     P.integer_equal(lhs,P.z_plus(P.z_times(ee,z_dot(P.quat_value(n),P.quat_value(q))),P.z_times(dd,_)))
   translation_algebra(P.quat_value(n),P.quat_value(q),P.magnitude(d),P.quat_value(a),P.magnitude(e))
+
+def chart_x(c: Result<&2,&2,M.MediaCut,M.Chart>) -> H.HQ:
+  match c:
+    case Done{chart}: M.screen_point(chart,H.rat_zero(),H.rat_one(),H.rat_zero())
+    case Fail{_}: H.failed_hq(H.Denied{})
+
+def rotated_pullback(r: H.HQ,c: Result<&2,&2,M.MediaCut,M.Chart>) -> H.HQ:
+  match c:
+    case Done{chart}: chart_x(M.rotate_chart(r,chart))
+    case Fail{_}: H.failed_hq(H.Denied{})
+
+def j_transports_screen_x() ->
+  {rotated_pullback(H.HQ{H.rat_zero(),H.rat_zero(),H.rat_one(),H.rat_zero()},
+    M.make_chart(M.Plane{H.HQ{H.rat_zero(),H.rat_zero(),H.rat_zero(),H.rat_one()},H.rat_zero()},H.hq_zero(),H.rat_one())) ==
+    H.HQ{H.rat_zero(),H.rat_neg(H.rat_one()),H.rat_zero(),H.rat_zero()} : H.HQ}:
+  {==}
+
+def raster_overflow_cut(img: Image) ->
+    {M.rgba_raster(16n,img) == Fail{M.Range{}} : Result<&2,&2,M.MediaCut,List<&2,U32>>}:
+  {==}
+
+def j_transports_crossings() ->
+  {M.admit_knot(M.rotate_knot(H.HQ{H.rat_zero(),H.rat_zero(),H.rat_one(),H.rat_zero()},
+    M.Knot{H.HQ{H.rat_one(),H.rat_one(),H.rat_zero(),H.rat_zero()},440,0,0})) ==
+    Done{M.Controls{1,440,128,0}} : Result<&2,&2,M.MediaCut,M.Controls>}:
+  {==}

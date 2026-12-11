@@ -16,8 +16,11 @@ type HQMode is Data:
 
 # The alphabet stores declaration order only. Its size is bounded by the
 # octet domain. The continuation contains a capability and a lane offset.
+type Symbol is Data:
+  Symbol{ordinal: U32,key: Result<&2,&2,H.Cut,H.HQ>}
+
 type Alphabet is Data:
-  Alphabet{symbols: S.Bytes}
+  Alphabet{symbols: S.Bytes,index: H.Pool<Symbol>}
 
 type Role is Data:
   Listening{}
@@ -29,15 +32,18 @@ type Role is Data:
 type Density is Data:
   Density{votes: +List<E.Vote>,contacts: Nat,loss: Nat,ticket: U32}
 
+type PaidProgram is Data:
+  PaidProgram{account: U32,graph: D.DAG,epoch: M.Epoch,admission_epoch: M.Epoch}
+
 type Portfolio is Data:
   Portfolio{warmup: Nat,threshold: H.Rat,below: Density,above: Density}
+  Regions{cells: H.Pool<Density>,programs: +List<PaidProgram>}
 
 type Context is Data:
   Context{alphabet: Alphabet,portfolio: Portfolio,operand: +Maybe<H.Capability>}
 
 def empty_portfolio() -> Portfolio:
-  +d = {Density{[],0n,0n,0} : Density}
-  Portfolio{16n,H.rat_zero(),d,d}
+  Regions{H.Unused{},[]}
 
 type Session is Data:
   Session{context: Context,role: Role,history: R.CompletionHistory,mode: HQMode,trace: +List<S.Bytes>}
@@ -85,10 +91,17 @@ def total_capital(s: RSIState) -> Nat:
   E.total_capital(funds(live(s)))
 
 def fresh_session() -> Session:
-  Session{Context{Alphabet{[]},empty_portfolio(),None{}},Listening{},R.History{None{},None{}},NormalHQ{},[]}
+  Session{Context{Alphabet{[],H.Unused{}},empty_portfolio(),None{}},Listening{},R.History{None{},None{}},NormalHQ{},[]}
+
+# Allocate half of genesis capital equally to the eight predictive regions.
+# The remaining treasury pays for independent MDL trials and admissions.
+def seed_regions(n: Nat,+id: U32,e: E.EconomyState) -> E.EconomyState:
+  match n:
+    case 0n: e
+    case 1n+k: seed_regions(k,U32.inc(id),E.endow_specialist(e,id,4096n))
 
 def init_rsi(seed: U32) -> RSIState:
-  +e = E.endow_specialist(E.endow_specialist(E.initial(65536n),62,2048n),63,2048n)
+  +e = seed_regions(8n,56,E.initial(65536n))
   m = {M.Market{0,0,M.Demonstrated{D.TByte{},D.TByte{},[]},M.literal_interpreter(D.TByte{},D.TByte{}),e} : M.Market}
   l = {M.Learner{m,0,M.Fresh{},M.empty_frame(),M.Search{None{},None{},0,None{},M.empty_epoch()},M.Vacant{},None{},0,256n} : M.Learner}
   devices = R.browser_market(R.ShapeClass{0,0,16},R.supplier(0n,1n,True{}))
@@ -106,24 +119,34 @@ def position(xs: S.Bytes,+byte: U32,+ordinal: U32) -> +Maybe<U32>:
     case Con{x,t}: D.branch(+Maybe<U32>,U32.is_eq(x,byte),u => Some{ordinal},u => position(t,byte,U32.inc(ordinal)))
 
 type Declaration is Data:
-  Declaration{alphabet: Alphabet,ordinal: U32}
+  Declaration{alphabet: Alphabet,symbol: Symbol}
 
 def declared(d: Declaration) -> Alphabet:
   Declaration{a,_} = d
   a
 
-def ordinal(d: Declaration) -> U32:
-  Declaration{_,i} = d
-  i
+def key_of(d: Declaration) -> Result<&2,&2,H.Cut,H.HQ>:
+  Declaration{_,Symbol{_,key}} = d
+  key
 
-def assign(found: +Maybe<U32>,+xs: S.Bytes,b: U32) -> Declaration:
+def assign(found: +Maybe<Symbol>,+xs: S.Bytes,index: H.Pool<Symbol>,+b: U32) -> Declaration:
   match found:
-    case Some{i}: Declaration{Alphabet{xs},i}
-    case None{}: Declaration{Alphabet{S.cat(xs,[b])},U32.inc(U32.from_nat(L.size(xs)))}
+    case Some{x}: Declaration{Alphabet{xs,index},x}
+    case None{}:
+      +ordinal = U32.inc(U32.from_nat(L.size(xs)))
+      +x = {Symbol{ordinal,H.neutral_byte_key(ordinal)} : Symbol}
+      Declaration{Alphabet{S.cat(xs,[b]),H.put(~Symbol,H.path_bits(8n,b),index,x)},x}
 
 def contact(a: Alphabet,+b: U32) -> Declaration:
-  Alphabet{+xs} = a
-  assign(position(xs,b,1),xs,b)
+  Alphabet{xs,+index} = a
+  assign(H.lookup(~Symbol,H.path_bits(8n,b),index),xs,index,b)
+
+# The index and neutral keys are pure derivatives of declaration order.
+# Checkpoints need only the canonical sequence of opaque octets.
+def reindex(xs: S.Bytes,a: Alphabet) -> Alphabet:
+  match xs:
+    case Nil{}: a
+    case Con{b,t}: reindex(t,declared(contact(a,b)))
 
 type AmbientWrite is Data:
   AmbientWrite{bank: H.HQBank,report: S.Bytes}
@@ -145,15 +168,147 @@ def changes(out: H.HQBank & Result<&2,&2,H.Cut,H.AmbientReport>) -> AmbientWrite
     case Tuple{b,Done{H.Changes{a,x,y,z}}}: AmbientWrite{b,[update_code(a),update_code(x),update_code(y),update_code(z)]}
     case Tuple{b,Fail{_}}: AmbientWrite{b,[6]}
 
+# Admission boundary for the ambient profile. Protected lanes retain the
+# general HQ envelope. Apply the ceiling to the exact reduced coordinate.
+def compact_scalar(q: H.Rat) -> Bool:
+  match q:
+    case H.Frac{_,n,d}: H.mag_valid(32n,n) && H.mag_valid(32n,d)
+    case _: False{}
+
+def compact_coordinates(q: H.HQ) -> Bool:
+  H.HQ{w,x,y,z} = q
+  (compact_scalar(w) && compact_scalar(x)) && (compact_scalar(y) && compact_scalar(z))
+
+def compact_update(out: H.CellUpdate,+old: H.HQ) -> H.CellUpdate:
+  match out:
+    case H.Written{+q}: D.branch(H.CellUpdate,compact_coordinates(q),u => H.Written{q},u => H.Refused{old,H.Overflow{}})
+    case x: x
+
+def ambient_rate(+old: H.HQ,+key: H.HQ,+beta: H.Rat) -> H.RateReport:
+  first = compact_update(H.delta(old,key,H.hq_one(),beta,True{}),old)
+  H.offer_rebase(first,True{},old,key,H.hq_one(),beta)
+
+# Native Nat temporaries are 48 bits. The width guard below leaves a carry
+# bit for the signed sum. Larger intermediates use the same exact limb
+# arithmetic as the full HQ evaluator.
+def euclid(fuel: Nat,a: Nat,+b: Nat) -> Nat:
+  match fuel b:
+    case _ 0n: a
+    case 0n _: 0n
+    case 1n+k 1n+n: euclid(k,b,Nat.mod(a,b))
+
+def reduced_word(s: Bool,+n: Nat,+d: Nat) -> H.Rat:
+  +g = euclid(72n,n,d)
+  +a = Nat.div(n,g)
+  +b = Nat.div(d,g)
+  D.branch(H.Rat,(Nat.is_gt(g,0n) && Nat.is_gt(b,0n)) && (Nat.is_le(a,4294967295n) && Nat.is_le(b,4294967295n)),
+    u => H.Frac{s && Nat.is_gt(a,0n),H.mag_word(32n,U32.from_nat(a)),H.mag_word(32n,U32.from_nat(b))},u => H.Invalid{H.Overflow{}})
+
+def signed_mean(s: Bool,+a: Nat,t: Bool,+b: Nat,den: Nat) -> H.Rat:
+  match s t:
+    case False{} False{}: reduced_word(False{},Nat.add(a,b),den)
+    case True{} True{}: reduced_word(True{},Nat.add(a,b),den)
+    case False{} True{}: reduced_word(Nat.is_lt(a,b),Nat.add(Nat.sub(a,b),Nat.sub(b,a)),den)
+    case True{} False{}: reduced_word(Nat.is_gt(a,b),Nat.add(Nat.sub(a,b),Nat.sub(b,a)),den)
+
+def word_value(m: H.Mag) -> Nat:
+  U32.to_nat(H.mag_u32(m))
+
+# After reducing (k-1)*a/d, write the two denominators as g*u and
+# g*v with coprime u,v. The sum's reduced denominator is a multiple
+# of u*v. Subsequent division by the positive integer k preserves this
+# lower bound. Test the bound by division to avoid overflowing scratch.
+def cannot_fit(+d: Nat,+e: Nat,+k: Nat) -> Bool:
+  +left = Nat.div(d,euclid(48n,d,Nat.sub(k,1n)))
+  +g = euclid(48n,left,e)
+  Nat.is_gt(Nat.div(left,g),Nat.div(4294967295n,Nat.div(e,g)))
+
+def weighted_coordinate(+old: H.Rat,+target: H.Rat,+k: U32) -> H.Rat:
+  match old target:
+    case H.Frac{s,+n,+d} H.Frac{t,+m,+e}:
+      +old_width = Nat.max(H.width(n),H.width(d))
+      +new_width = Nat.max(H.width(m),H.width(e))
+      D.branch(H.Rat,H.wide_eq(old,target),u => old,u =>
+        D.branch(H.Rat,Nat.is_le(Nat.add(old_width,new_width),39n),
+          u => signed_mean(s,Nat.mul(U32.to_nat(U32.sub(k,1)),Nat.mul(word_value(n),word_value(e))),
+            t,Nat.mul(word_value(m),word_value(d)),Nat.mul(U32.to_nat(k),Nat.mul(word_value(d),word_value(e)))),
+          u => D.branch(H.Rat,cannot_fit(word_value(d),word_value(e),U32.to_nat(k)),
+            v => H.Invalid{H.Overflow{}},
+            v => H.wide_mul(H.rate(k),H.wide_add(H.wide_mul(H.rat_from_int(False{},U32.sub(k,1)),old),target)))))
+    case H.Invalid{fault} _: H.Invalid{fault}
+    case _ H.Invalid{fault}: H.Invalid{fault}
+
+def compact_valid(r: H.Rat) -> Bool:
+  match r:
+    case H.Frac{+s,+n,+d}:
+      D.branch(Bool,H.mag_valid(32n,n) && H.mag_valid(32n,d),u =>
+        H.signed_den_ok(s,n,d) && Nat.is_eq(euclid(48n,word_value(n),word_value(d)),1n),u => False{})
+    case _: False{}
+
+def canonical_cell(q: H.HQ) -> Bool:
+  H.HQ{w,x,y,z} = q
+  (compact_valid(w) && compact_valid(x)) && (compact_valid(y) && compact_valid(z))
+
+def same_cell(a: H.HQ,b: H.HQ) -> Bool:
+  H.HQ{w,x,y,z} = a
+  H.HQ{p,q,r,s} = b
+  (H.wide_eq(w,p) && H.wide_eq(x,q)) && (H.wide_eq(y,r) && H.wide_eq(z,s))
+
+def weighted_cell(a: H.HQ,b: H.HQ,+k: U32) -> H.HQ:
+  H.HQ{w,x,y,z} = a
+  H.HQ{p,q,r,s} = b
+  H.HQ{weighted_coordinate(w,p,k),weighted_coordinate(x,q,k),weighted_coordinate(y,r,k),weighted_coordinate(z,s,k)}
+
+# For unit k and target one, (1-S*k)*conj(k) = conj(k)-S. All four
+# components share the admitted rate. The second offer is recorded only
+# when the reduced candidate exceeds the ambient representation.
+def unit_rate(+old: H.HQ,+key: H.HQ,+goal: H.HQ,+k: U32) -> H.RateReport:
+  D.branch(H.RateReport,canonical_cell(old),u =>
+    D.branch(H.RateReport,same_cell(old,goal),v => H.Regular{H.Kept{old}},v =>
+      D.branch(H.RateReport,U32.is_eq(k,1),z => H.Regular{H.Written{goal}},z =>
+        +candidate = weighted_cell(old,goal,k)
+        D.branch(H.RateReport,compact_coordinates(candidate),t => H.Regular{H.Written{candidate}},
+          t => H.PrecisionRebase{H.rate(k),H.Refused{old,H.Overflow{}},H.Written{goal}}))),
+    u => ambient_rate(old,key,H.rate(k)))
+
+def unit_rates(r: H.Ambient,+key: H.HQ,+goal: H.HQ) -> H.AmbientReport:
+  H.Rates{a,b,c,d} = r
+  H.RateChanges{H.effective(unit_rate(a,key,goal,1)),unit_rate(b,key,goal,2),unit_rate(c,key,goal,16),unit_rate(d,key,goal,256)}
+
+def compact_rates(r: H.Ambient,+key: H.HQ) -> H.AmbientReport:
+  H.Rates{a,b,c,d} = r
+  H.RateChanges{H.delta(a,key,H.hq_one(),H.rat_one(),True{}),ambient_rate(b,key,H.rate(2)),
+    ambient_rate(c,key,H.rate(16)),ambient_rate(d,key,H.rate(256))}
+
+def small_unit(q: H.HQ) -> Bool:
+  match q:
+    case H.HQ{H.Frac{_,+n,+d},H.Frac{_,+m,+e},+y,+z}:
+      ok = (H.mag_valid(17n,n) && H.mag_valid(17n,d)) && (H.mag_valid(17n,m) && H.mag_valid(17n,e))
+      D.branch(Bool,ok && (H.wide_eq(y,H.rat_zero()) && H.wide_eq(z,H.rat_zero())),u =>
+        +a = word_value(n)
+        +b = word_value(m)
+        +den = word_value(e)
+        (Nat.is_gt(den,0n) && (Nat.is_eq(a,0n) || Nat.is_eq(word_value(d),den))) &&
+          Nat.is_eq(Nat.add(Nat.mul(a,a),Nat.mul(b,b)),Nat.mul(den,den)),u => False{})
+    case _: False{}
+
+def write_ambient(+bank: H.HQBank,+key: H.HQ) -> AmbientWrite:
+  H.Bank{roles,_,_} = bank
+  +path = H.path_bits(6n,0)
+  +rates = H.ambient_at(path,roles)
+  +report = D.branch(H.AmbientReport,canonical_cell(key) && small_unit(key),
+    u => unit_rates(rates,key,H.work_conj(key)),u => compact_rates(rates,key))
+  changes(H.ambient_commit(H.some_write(report),path,bank,report))
+
 def ambient_delta(b: H.HQBank,key: Result<&2,&2,H.Cut,H.HQ>) -> AmbientWrite:
   match key:
     case Fail{_}: AmbientWrite{b,[6]}
-    case Done{k}: changes(H.update_ambient(b,0,k,H.hq_one(),True{}))
+    case Done{k}: write_ambient(b,k)
 
-def write_rates(mode: HQMode,b: H.HQBank,ordinal: U32) -> AmbientWrite:
+def write_rates(mode: HQMode,b: H.HQBank,key: Result<&2,&2,H.Cut,H.HQ>) -> AmbientWrite:
   match mode:
     case FreezeRoutingHQ{}: AmbientWrite{b,[7]}
-    case _: ambient_delta(b,H.neutral_byte_key(ordinal))
+    case _: ambient_delta(b,key)
 
 def written_bank(w: AmbientWrite) -> H.HQBank:
   AmbientWrite{b,_} = w
@@ -163,8 +318,8 @@ def write_report(w: AmbientWrite) -> S.Bytes:
   AmbientWrite{_,r} = w
   r
 
-def observe_rates(mode: HQMode,b: H.HQBank,ordinal: U32) -> H.HQBank:
-  written_bank(write_rates(mode,b,ordinal))
+def observe_rates(mode: HQMode,b: H.HQBank,key: Result<&2,&2,H.Cut,H.HQ>) -> H.HQBank:
+  written_bank(write_rates(mode,b,key))
 
 def increment_role(r: Role,+b: H.HQBank) -> Role:
   match r:
@@ -212,7 +367,7 @@ def recall(mode: HQMode,b: H.HQBank,r: Role) -> +Maybe<U32>:
   match mode r:
     case _ Listening{}: None{}
     case _ Held{_}: None{}
-    case ZeroHQ{} Emitting{_,i}: read_octet(H.decode_byte(Done{H.hq_zero()},i))
+    case ZeroHQ{} Emitting{_,_}: None{}
     case _ Emitting{cap,i}: read_octet(H.read_byte(b,cap,i))
 
 def mode_of(c: Session) -> HQMode:
@@ -261,11 +416,23 @@ def density_forecast(d: Density) -> E.Forecast:
   Density{vs,_,_,_} = d
   E.make_sparse_forecast(32,vs)
 
+# The production auction can rank only a strictly positive net score.
+# Check the same debit and score before materializing the 256-way forecast.
+def rankable(s: E.Score) -> Bool:
+  match s:
+    case E.Nonnegative{1n+k}: True{}
+    case _: False{}
+
+def positive_density_gain(+gain: Nat,work: Nat) -> Bool:
+  +bill = Nat.add(work,2n)
+  rankable(E.signed_score(Nat.cmp(gain,bill),gain,bill))
+
 def evidence(+d: Density,+id: U32,stage: U32) -> +List<E.Evidence>:
   Density{_,+n,+loss,+ticket} = d
   +baseline = Nat.mul(8n,n)
-  D.branch(+List<E.Evidence>,U32.is_ne(ticket,4294967295) && M.significant(stage,ticket,M.Loss{n,loss,baseline}),
-    u => [E.Evidence{id,density_forecast(d),U32.to_nat(id),True{},Nat.sub(baseline,loss),n}],u => [])
+  +gain = Nat.sub(baseline,loss)
+  D.branch(+List<E.Evidence>,positive_density_gain(gain,n) && (U32.is_ne(ticket,4294967295) && M.significant(stage,ticket,M.Loss{n,loss,baseline})),
+    u => [E.Evidence{id,density_forecast(d),U32.to_nat(id),True{},gain,n}],u => [])
 
 def scale_votes(xs: +List<E.Vote>) -> +List<E.Vote>:
   match xs:
@@ -283,12 +450,29 @@ def increment_vote(xs: +List<E.Vote>,+byte: U32) -> +List<E.Vote>:
     case Con{E.Vote{+b,+u},+t}: D.branch(+List<E.Vote>,U32.is_eq(b,byte),
       z => E.Vote{b,U32.inc(u)} <> t,z => E.Vote{b,u} <> increment_vote(t,byte))
 
-def observe_density(+d: Density,+b: U32) -> Density:
+# Admitted histograms contain one vote per octet. This is the same integer
+# apportionment as make_sparse_forecast, projected onto a single outcome.
+def demand(vs: +List<E.Vote>) -> U32:
+  match vs:
+    case Nil{}: 0
+    case Con{E.Vote{_,u},t}: U32.add(u,demand(t))
+
+def projected_count(vs: +List<E.Vote>,+b: U32,+total: U32,+base: U32,+extra: U32) -> U32:
+  match vs:
+    case Nil{}: U32.add(base,extra)
+    case Con{E.Vote{x,+u},t}:
+      +grant = Bool.pick(U32,U32.is_le(total,224),u,U32.div(U32.mul(224,u),total))
+      projected_count(t,b,total,U32.sub(base,grant),U32.add(extra,Bool.pick(U32,U32.is_eq(x,b),U32.shln(grant,8n),0)))
+
+def update_density(+d: Density,+b: U32,+stride: U32) -> Density:
   Density{+vs,+n,loss,+ticket} = d
-  length = U32.to_nat(E.shannon_len(E.count_at(density_forecast(d),b)))
-  +votes = increment_vote(Bool.pick(+List<E.Vote>,saturated(vs,b),scale_votes(vs),vs),b)
+  length = U32.to_nat(E.shannon_len(projected_count(vs,b,demand(vs),256,0)))
+  +votes = increment_vote(D.branch(+List<E.Vote>,saturated(vs,b),u => scale_votes(vs),u => vs),b)
   D.branch(Density,Nat.is_lt(n,4095n),u => Density{votes,1n+n,Nat.add(loss,length),ticket},
-    u => Density{votes,0n,0n,U32.add(ticket,Bool.to_u32(U32.is_ne(ticket,4294967295)))})
+    u => Density{votes,0n,0n,U32.add(ticket,U32.min(stride,U32.sub(4294967295,ticket)))})
+
+def observe_density(d: Density,b: U32) -> Density:
+  update_density(d,b,1)
 
 def density_tree(threshold: H.Rat) -> H.RouteTree:
   weights = {H.HQ{H.rat_zero(),H.rat_zero(),H.rat_one(),H.rat_zero()} : H.HQ}
@@ -299,8 +483,9 @@ def ports(t: H.RouteTree,f: Result<&2,&2,H.Cut,H.Features>) -> H.Ports:
   Result.default(&2,&2,H.Cut,H.Ports,H.score_features(t,f),H.NoPorts{})
 
 def split(p: Portfolio,f: Result<&2,&2,H.Cut,H.Features>) -> H.Ports:
-  Portfolio{_,t,_,_} = p
-  ports(density_tree(t),f)
+  match p:
+    case Portfolio{_,t,_,_}: ports(density_tree(t),f)
+    case Regions{_,_}: H.NoPorts{}
 
 def observed_threshold(f: Result<&2,&2,H.Cut,H.Features>,old: H.Rat) -> H.Rat:
   match f:
@@ -326,13 +511,24 @@ def priced_rows(x: LeafEvidence) -> +List<E.Evidence>:
   LeafEvidence{_,_,_,rs} = x
   rs
 
+def region_density(+id: U32,cells: H.Pool<Density>) -> Density:
+  Maybe.default(&2,Density,H.lookup(~Density,H.path_bits(3n,id),cells),Density{[],0n,0n,id})
+
+def update_region(p: H.Ports,+cells: H.Pool<Density>,b: U32) -> H.Pool<Density>:
+  match p:
+    case H.OnePort{+id}:
+      H.put(~Density,H.path_bits(3n,id),cells,update_density(region_density(id,cells),b,8))
+    case _: cells
+
 def adapt(p: Portfolio,book: LeafEvidence,b: U32) -> Portfolio:
   match p book:
+    case Regions{cells,programs} LeafEvidence{_,port,_,_}: Regions{update_region(port,cells,b),programs}
     case Portfolio{1n+k,_,l,h} LeafEvidence{_,_,t,_}: Portfolio{k,t,l,h}
     case Portfolio{0n,t,l,h} LeafEvidence{_,port,_,_}: update_leaf(port,Portfolio{0n,t,l,h},b)
 
 def eligible_density(p: H.Ports,pool: Portfolio,stage: U32) -> +List<E.Evidence>:
   match p pool:
+    case H.OnePort{+id} Regions{cells,_}: evidence(region_density(id,cells),id,stage)
     case H.OnePort{62} Portfolio{0n,_,d,_}: evidence(d,62,stage)
     case H.OnePort{63} Portfolio{0n,_,_,d}: evidence(d,63,stage)
     case _ _: []
@@ -344,8 +540,9 @@ def combined_ports(p: H.Ports,q: H.Ports) -> H.Ports:
     case x _: x
 
 def threshold(p: Portfolio) -> H.Rat:
-  Portfolio{_,t,_,_} = p
-  t
+  match p:
+    case Portfolio{_,t,_,_}: t
+    case Regions{_,_}: H.rat_zero()
 
 def active_operand(cap: +Maybe<H.Capability>,l: M.Learner) -> Role:
   match cap l:
@@ -376,11 +573,18 @@ def density_choice(+x: PricingFrame) -> H.Ports:
 def program_choice(+x: PricingFrame) -> H.Ports:
   ports(tree(bank(live(frame_state(x)))),frame_features(x))
 
+def funded_density(p: H.Ports,pool: Portfolio,stage: U32,e: E.EconomyState) -> +List<E.Evidence>:
+  match p e:
+    case H.OnePort{+id} E.EconomyState{_,_,_,a,_,E.Idle{},_}:
+      D.branch(+List<E.Evidence>,E.eligible(E.lookup_balance(64n,a,id),E.WorkBid{1n,1n,1n}),
+        u => eligible_density(H.OnePort{id},pool,stage),u => [])
+    case _ _: []
+
 def priced_evidence(+s: RSIState,p: H.Ports) -> +List<E.Evidence>:
   +v = live(s)
   +c = session(s)
   List.append(&2,E.Evidence,leaf_evidence(executable_reader(learner(v),bank(v),c)),
-    eligible_density(p,portfolio(c),U32.from_nat(L.stage_id(v))))
+    funded_density(p,portfolio(c),U32.from_nat(L.stage_id(v)),funds(v)))
 
 # A funded executable with an actual output owns the continuation until its
 # response closes. Unframed byte histograms forecast and learn in the other
@@ -402,7 +606,7 @@ def leaf_book(+x: PricingFrame) -> LeafEvidence:
   fitted = observed_threshold(frame_features(x),threshold(portfolio(session(s))))
   routed_book(program_choice(x),p,fitted,priced_evidence(s,p),funds(live(s)))
 
-def prices(+s: L.LiveStage,+c: Session) -> LeafEvidence:
+def legacy_prices(+s: L.LiveStage,+c: Session) -> LeafEvidence:
   match c:
     case Session{Context{_,_,cap},Listening{},_,m,_}:
       readout = routing(m,bank(s),active_operand(cap,learner(s)))
@@ -411,6 +615,148 @@ def prices(+s: L.LiveStage,+c: Session) -> LeafEvidence:
       readout = routing(m,bank(s),Held{k})
       leaf_book(PricingFrame{RSIState{L.Ledger{[],s},c},readout})
     case Session{Context{_,p,_},Emitting{_,_},_,_,_}: LeafEvidence{H.NoPorts{},H.NoPorts{},threshold(p),[]}
+
+# Quantize the real coordinate and the squared imaginary norm. Both
+# measurements survive conjugation by an arbitrary unit rotor.
+def shifted(n: Nat,m: H.Mag) -> H.Mag:
+  match n:
+    case 0n: m
+    case 1n+k: H.Bit{False{},shifted(k,m)}
+
+# 2048 offsets the signed dyadic exponent. Align leading bits before the
+# final comparison so equivalent ratios always land in the same interval.
+def exponent_bin(+n: H.Mag,+d: H.Mag) -> U32:
+  +nw = H.width(n)
+  +dw = H.width(d)
+  +below = Cmp.is_lt(H.mag_cmp(shifted(Nat.sub(dw,nw),n),shifted(Nat.sub(nw,dw),d)))
+  U32.sub(U32.from_nat(Nat.sub(Nat.add(2048n,nw),dw)),Bool.to_u32(below))
+
+def magnitude_bin(q: H.Rat) -> U32:
+  match q:
+    case H.Frac{_,H.End{},_}: 0
+    case H.Frac{s,n,d}: U32.add(U32.shl(exponent_bin(n,d)),Bool.to_u32(s))
+    case _: 0
+
+def length_bin(q: H.Rat) -> U32:
+  match q:
+    case H.Frac{_,H.End{},_}: 0
+    case H.Frac{_,n,d}: U32.shr(U32.add(exponent_bin(n,d),2048))
+    case _: 0
+
+def spatial_bin(x: H.Rat,y: H.Rat,z: H.Rat) -> U32:
+  match x y z:
+    case H.Frac{_,H.End{},_} H.Frac{_,H.End{},_} H.Frac{_,H.End{},_}: 0
+    case H.Frac{_,n,d} H.Frac{_,H.End{},_} H.Frac{_,H.End{},_}: exponent_bin(n,d)
+    case a b c:
+      +v = {H.HQ{H.rat_zero(),a,b,c} : H.HQ}
+      length_bin(H.work_dot4(v,v))
+
+def mix_signature(seed: U32,x: U32) -> U32:
+  U32.mul(U32.xor(seed,x),16777619)
+
+def scale_signature(q: H.HQ,h: U32) -> U32:
+  H.HQ{w,x,y,z} = q
+  mix_signature(mix_signature(h,magnitude_bin(w)),spatial_bin(x,y,z))
+
+def bound_signature(k: H.Capability,x: +Maybe<U32>) -> U32:
+  match k x:
+    case H.Cap{slot,owner,generation} Some{ordinal}: mix_signature(mix_signature(mix_signature(ordinal,owner),slot),generation)
+    case _ None{}: 0
+
+def role_signature(cap: +Maybe<H.Capability>,bank: H.HQBank,alphabet: Alphabet) -> U32:
+  match cap alphabet:
+    case None{} _: 0
+    case Some{+k} Alphabet{xs,_}: bound_signature(k,Maybe.bind(&2,U32,U32,read_octet(H.read_byte(bank,k,0)),b => position(xs,b,1)))
+
+def region_port(r: H.Ambient,+role: U32) -> H.Ports:
+  H.Rates{+a,+b,+c,+d} = r
+  +h = mix_signature(scale_signature(d,scale_signature(c,scale_signature(b,scale_signature(a,2166136261)))),role)
+  D.branch(H.Ports,U32.is_zero(role) && ((same_cell(a,H.hq_zero()) && same_cell(b,H.hq_zero())) && (same_cell(c,H.hq_zero()) && same_cell(d,H.hq_zero()))),
+    u => H.NoPorts{},u => H.OnePort{U32.add(56,U32.shrn(h,29n))})
+
+def region_readout(mode: HQMode,+b: H.HQBank,r: Role,a: Alphabet) -> H.Ports:
+  match mode b:
+    case ZeroHQ{} _: region_port(H.idle_rates(),0)
+    case _ H.Bank{rates,_,_}: region_port(H.ambient_at(H.path_bits(6n,0),rates),role_signature(role_cap(r),b,a))
+
+def eligible_program(t: H.RouteTree,m: HQMode,b: H.HQBank,r: Role) -> H.Ports:
+  match t:
+    case H.Leaf{p}: p
+    case +other: ports(other,routing(m,b,r))
+
+def context_alphabet(c: Session) -> Alphabet:
+  Session{Context{a,_,_},_,_,_,_} = c
+  a
+
+def old_output(p: M.Phase,n: Nat) -> +Maybe<U32>:
+  match p:
+    case M.Capture{}: None{}
+    case M.Respond{_,xs,_}: List.head(&2,U32,List.drop(&2,U32,xs,n))
+
+def program_bid(out: +Maybe<U32>,+id: U32,e: M.Epoch) -> +List<E.Evidence>:
+  match out e:
+    case Some{x} M.Epoch{_,g,c}: [E.Evidence{id,M.forecast(Some{x}),U32.to_nat(id),True{},g,c}]
+    case _ _: []
+
+def accounts(e: E.EconomyState) -> +List<E.Account>:
+  E.EconomyState{_,_,_,a,_,_,_} = e
+  a
+
+def offered_rows(rows: +List<E.Evidence>,remaining: Nat,next: Nat -> +List<E.Evidence>) -> +List<E.Evidence>:
+  match rows:
+    case Nil{}: next(1n+remaining)
+    case Con{x,_}: x <> next(remaining)
+
+def archive_rows(xs: +List<PaidProgram>,room: Nat,+slot: U32,+roles: M.Roles,+a: M.Alphabet,+n: Nat,+funds: E.EconomyState) -> +List<E.Evidence>:
+  match xs room:
+    case Nil{} _: []
+    case _ 0n: []
+    case Con{PaidProgram{+id,g,epoch,_},t} 1n+k:
+      next = {left => archive_rows(t,left,slot,roles,a,n,funds) : Nat -> +List<E.Evidence>}
+      +funded = Nat.is_gt(E.lookup_balance(64n,accounts(funds),id),0n)
+      out = D.branch(+List<E.Evidence>,U32.is_ne(U32.inc(id),slot) && funded,
+        u => program_bid(old_output(M.streams(Some{M.Executables{D.intern(g),Fail{Unit{}}}},a,roles),n),id,epoch),u => [])
+      offered_rows(out,k,next)
+
+def incumbent_slot(domain: M.Contract,id: U32) -> U32:
+  match domain:
+    case M.Demonstrated{_,_,_}: 0
+    case M.Conditioned{_,inner}: incumbent_slot(inner,id)
+    case _: id
+
+def supplementary(p: Portfolio,reader: M.Learner,eligible: H.Ports) -> +List<E.Evidence>:
+  match p reader eligible:
+    case Regions{_,programs} M.Learner{M.Market{_,slot,domain,_,e},_,a,M.Frame{M.Respond{roles,_,_},_,n,_},_,_,_,_,_} H.OnePort{_}:
+      archive_rows(programs,2n,incumbent_slot(domain,slot),roles,a,n,e)
+    case _ _ _: []
+
+def add_port(id: U32,p: H.Ports) -> H.Ports:
+  match p:
+    case H.NoPorts{}: H.OnePort{id}
+    case H.OnePort{b}: H.TwoPorts{b,id}
+    case H.TwoPorts{a,b}: H.ThreePorts{a,b,id}
+    case H.ThreePorts{a,b,c}: H.FourPorts{a,b,c,id}
+    case full: full
+
+def extra_ports(xs: +List<E.Evidence>,p: H.Ports) -> H.Ports:
+  match xs:
+    case Nil{}: p
+    case Con{E.Evidence{id,_,_,_,_,_},t}: extra_ports(t,add_port(id,p))
+
+def region_prices(+s: L.LiveStage,+c: Session,+r: Role) -> LeafEvidence:
+  +m = mode_of(c)
+  +b = bank(s)
+  +density = region_readout(m,b,r,context_alphabet(c))
+  +program = eligible_program(tree(b),m,b,r)
+  +extra = supplementary(portfolio(c),executable_reader(learner(s),b,c),program)
+  rows = List.append(&2,E.Evidence,priced_evidence(RSIState{L.Ledger{[],s},c},density),extra)
+  LeafEvidence{extra_ports(extra,combined_ports(program,density)),density,H.rat_zero(),rows}
+
+def prices(+s: L.LiveStage,+c: Session) -> LeafEvidence:
+  match c:
+    case Session{Context{_,Regions{_,_},cap},Listening{},_,_,_}: region_prices(s,c,active_operand(cap,learner(s)))
+    case Session{Context{_,Regions{_,_},_},Held{k},_,_,_}: region_prices(s,c,Held{k})
+    case _: legacy_prices(s,c)
 
 def auction(+s: L.LiveStage,+book: LeafEvidence) -> E.EconomyState:
   E.choose_shortlist(funds(s),ids(quoted_leaf(book)),priced_rows(book),E.WorkBid{1n,1n,1n})
@@ -458,9 +804,20 @@ def put_density(d: Density,t: S.Bytes) -> S.Bytes:
   Density{vs,n,l,id} = d
   L.put_list(~E.Vote,~put_vote,vs,L.put_nat(n,L.put_nat(l,S.be32(id,t))))
 
+def put_regions(t: H.Pool<Density>,tail: S.Bytes) -> S.Bytes:
+  match t:
+    case H.Unused{}: 0 <> tail
+    case H.Tip{d}: 1 <> put_density(d,tail)
+    case H.Branch{x,y}: 2 <> put_regions(x,put_regions(y,tail))
+
+def put_program(p: PaidProgram,tail: S.Bytes) -> S.Bytes:
+  PaidProgram{id,g,e,base} = p
+  S.be32(id,L.put_dag(g,L.put_epoch(e,L.put_epoch(base,tail))))
+
 def put_portfolio(p: Portfolio,t: S.Bytes) -> S.Bytes:
-  Portfolio{n,cut,l,r} = p
-  L.put_nat(n,L.put_rat(cut,put_density(l,put_density(r,t))))
+  match p:
+    case Regions{cells,ps}: 4 <> put_regions(cells,L.put_list(~PaidProgram,~put_program,ps,t))
+    case Portfolio{n,cut,l,r}: L.put_nat(n,L.put_rat(cut,put_density(l,put_density(r,t))))
 
 def put_operand(cap: +Maybe<H.Capability>,t: S.Bytes) -> S.Bytes:
   match cap:
@@ -468,7 +825,7 @@ def put_operand(cap: +Maybe<H.Capability>,t: S.Bytes) -> S.Bytes:
     case Some{H.Cap{i,o,g}}: 1 <> S.be32(i,S.be32(o,S.be32(g,t)))
 
 def put_session(c: Session,t: S.Bytes) -> S.Bytes:
-  Session{Context{Alphabet{a},p,cap},r,R.History{cpu,gpu},m,h} = c
+  Session{Context{Alphabet{a,_},p,cap},r,R.History{cpu,gpu},m,h} = c
   L.extent(a,put_role(r,put_sample(cpu,put_sample(gpu,put_mode(m,L.put_list(~S.Bytes,~put_trace,h,put_portfolio(p,put_operand(cap,t))))))))
 
 def counter(+n: Nat,t: S.Bytes) -> S.Bytes:
@@ -494,6 +851,8 @@ def digest(s: L.LiveStage,c: Session) -> S.Bytes:
 
 type ForecastCommit is Data:
   ForecastCommit{counts: S.Bytes,forecast: E.Forecast,state_sha256: S.Bytes,quote_sha256: S.Bytes,leaf: H.Ports,selected: +Maybe<U32>}
+
+  OpenForecast{before: RSIState,distribution: E.Forecast,leaf: H.Ports,market: E.EconomyState}
 
 def selected(e: E.EconomyState) -> +Maybe<U32>:
   match e:
@@ -530,9 +889,22 @@ def commit(+s: L.LiveStage,+c: Session,p: H.Ports,+e: E.EconomyState) -> Forecas
   +xs = frequencies(256n,f,0)
   wire_commit(valid_counts(xs),xs,f,digest(s,c),p,e)
 
+# Capture the paid pre-reveal distribution once. The bounded before-image
+# contains only the live frontier and is owned by the caller's receipt.
+def open_forecast(+s: L.LiveStage,+c: Session,p: H.Ports,+e: E.EconomyState) -> ForecastCommit:
+  OpenForecast{RSIState{L.Ledger{[],s},c},prediction(s,c,e),p,e}
+
+def materialize(+q: ForecastCommit) -> ForecastCommit:
+  match q:
+    case ForecastCommit{_,_,_,_,_,_}: q
+    case OpenForecast{+before,+f,p,e}:
+      +xs = frequencies(256n,f,0)
+      wire_commit(valid_counts(xs),xs,f,digest(live(before),session(before)),p,e)
+
 def counts(q: ForecastCommit) -> S.Bytes:
-  ForecastCommit{xs,_,_,_,_,_} = q
-  xs
+  match q:
+    case ForecastCommit{xs,_,_,_,_,_}: xs
+    case OpenForecast{_,f,_,_}: frequencies(256n,f,0)
 
 def predict_next(+state: RSIState) -> ForecastCommit:
   +s = live(state)
@@ -540,9 +912,16 @@ def predict_next(+state: RSIState) -> ForecastCommit:
   +book = prices(s,c)
   commit(s,c,quoted_leaf(book),auction(s,book))
 
+def next_distribution(+state: RSIState) -> E.Forecast:
+  +s = live(state)
+  +c = session(state)
+  +book = prices(s,c)
+  prediction(s,c,auction(s,book))
+
 def forecast(q: ForecastCommit) -> E.Forecast:
-  ForecastCommit{_,f,_,_,_,_} = q
-  f
+  match q:
+    case ForecastCommit{_,f,_,_,_,_}: f
+    case OpenForecast{_,f,_,_}: f
 
 def specialist_epoch(m: M.Market,+e: E.EconomyState,+s: M.Search,b: U32) -> M.Search:
   match m e:
@@ -585,13 +964,23 @@ def reader_ready(l: M.Learner,b: U32) -> Bool:
   M.Learner{_,_,_,_,_,_,_,cursor,_} = l
   U32.is_lt(b,256) && U32.is_ne(cursor,4294967295)
 
-def context_alphabet(c: Session) -> Alphabet:
-  Session{Context{a,_,_},_,_,_,_} = c
-  a
-
 def quote_hash(q: ForecastCommit) -> S.Bytes:
-  ForecastCommit{_,_,_,h,_,_} = q
-  h
+  match q:
+    case ForecastCommit{_,_,_,h,_,_}: h
+    case OpenForecast{+s,f,p,e}: S.sha256_domain("NEARRSI1.open",S.cat(digest(live(s),session(s)),quote_digest(f,p,e)))
+
+def reveal_digest(q: ForecastCommit,b: U32) -> S.Bytes:
+  S.sha256_domain("NEARRSI1.reveal",S.cat(quote_hash(q),[b]))
+
+def selected_wire(id: +Maybe<U32>,t: S.Bytes) -> S.Bytes:
+  match id:
+    case None{}: 0 <> t
+    case Some{x}: 1 <> S.be32(x,t)
+
+def quote_selection(q: ForecastCommit) -> +Maybe<U32>:
+  match q:
+    case ForecastCommit{_,_,_,_,_,id}: id
+    case OpenForecast{_,_,_,e}: selected(e)
 
 def phase_after(m: HQMode,+r: Role,b: H.HQBank) -> Role:
   match m:
@@ -684,7 +1073,7 @@ type Observation is Data:
 def excite(+state: RSIState,b: U32) -> Observation:
   +c = session(state)
   +sym = contact(context_alphabet(c),b)
-  Observation{sym,write_rates(mode_of(c),bank(live(state)),ordinal(sym))}
+  Observation{sym,write_rates(mode_of(c),bank(live(state)),key_of(sym))}
 
 def observed_bank(o: Observation) -> H.HQBank:
   Observation{_,w} = o
@@ -697,15 +1086,53 @@ def observed_phase(+r: Role,+b: H.HQBank,+mode: HQMode,byte: U32) -> Role:
       D.branch(Role,hit,u => phase_after(mode,r,b),u => Held{k})
     case old: old
 
-def session_after(c: Session,o: Observation,+book: LeafEvidence,+updated: BoundFrame,+b: U32,+q: ForecastCommit,l: L.Resident,receipt: E.Receipt) -> Session:
+def settle_programs(xs: +List<PaidProgram>,+market: E.EconomyState,+b: U32) -> +List<PaidProgram>:
+  match xs market:
+    case Con{PaidProgram{+id,g,+epoch,admission},t} E.EconomyState{_,_,_,_,_,E.Reserved{_,E.Offer{+winner,f,_,claim,_,rent,_}},_}:
+      e = D.branch(M.Epoch,U32.is_eq(winner,id),u => M.counted_contact(epoch,f,claim,b,rent),u => epoch)
+      PaidProgram{id,g,e,admission} <> settle_programs(t,market,b)
+    case prior _: prior
+
+# Each canonical DAG octet has a list tag on the checkpoint wire. Reserve
+# four account octets, the list tags, and two epochs with three native Nat fields each.
+def program_charge(g: D.DAG) -> Nat:
+  Nat.add(320n,Nat.mul(2n,List.length(&2,Word(8n),D.print_bytes(g))))
+
+def fit_programs(xs: +List<PaidProgram>,+bytes: Nat) -> +List<PaidProgram>:
+  match xs:
+    case Nil{}: []
+    case Con{+p,+t}:
+      PaidProgram{_,g,_,_} = p
+      +cost = program_charge(g)
+      D.branch(+List<PaidProgram>,Nat.is_le(cost,bytes),u => p <> fit_programs(t,Nat.sub(bytes,cost)),u => fit_programs(t,bytes))
+
+def retained_programs(l: M.Learner,+prior: +List<PaidProgram>) -> +List<PaidProgram>:
+  match l:
+    case M.Learner{_,_,_,_,_,_,Some{+outcome},_,_}:
+      match outcome:
+        case M.Admitted{M.Market{_,_,_,+g,_},M.CertReceipt{_,_,_,_,_,+id,_}}:
+          D.branch(+List<PaidProgram>,U32.is_lt(id,56) && Nat.is_le(List.length(&2,Word(8n),D.print_bytes(g)),2048n),
+            u =>
+              +epoch = M.paid_epoch(outcome,M.empty_epoch())
+              fit_programs(PaidProgram{id,g,epoch,epoch} <> prior,12288n),u => prior)
+        case _: prior
+    case _: prior
+
+def program_transition(p: Portfolio,l: M.Learner,q: ForecastCommit,b: U32) -> Portfolio:
+  match p q:
+    case Regions{cells,ps} OpenForecast{_,_,_,market}: Regions{cells,retained_programs(l,settle_programs(ps,market,b))}
+    case old _: old
+
+def session_after(c: Session,o: Observation,+book: LeafEvidence,+updated: BoundFrame,+b: U32,+q: ForecastCommit,+l: L.Resident,receipt: E.Receipt) -> Session:
   Session{Context{_,p,_},+r,h,+m,t} = c
   Observation{symbol,w} = o
-  event = S.sha256_domain("NEARRSI1.reveal",S.cat(quote_hash(q),[b]))
+  # Journal the decision fields directly. Hashing this ring on demand avoids
+  # retaining a recursively linked series of pre-reveal state snapshots.
   data = L.put_ports(quoted_leaf(book),S.be32(E.count_at(forecast(q),b),L.put_receipt(receipt,
     mint_status(L.resident_value(l)) <> write_report(w))))
-  trace = S.cat(event,put_mode(m,put_role(r,data)))
+  trace = {1 <> b <> selected_wire(quote_selection(q),put_mode(m,put_role(r,data))) : S.Bytes}
   +cap = binding_cap(updated)
-  Session{Context{declared(symbol),adapt(p,book,b),cap},observed_phase(current_role(r,cap),binding_bank(updated),m,b),h,m,trace <> List.take(&2,S.Bytes,t,7n)}
+  Session{Context{declared(symbol),program_transition(adapt(p,book,b),L.resident_value(l),q,b),cap},observed_phase(current_role(r,cap),binding_bank(updated),m,b),h,m,trace <> List.take(&2,S.Bytes,t,7n)}
 
 def publish_step(+state: RSIState,+b: U32,book: LeafEvidence,+o: Observation,+image: L.Resident,+q: ForecastCommit,receipt: E.Receipt) -> StepResult:
   +s = live(state)
@@ -726,7 +1153,7 @@ def prepare(+state: RSIState,b: U32) -> Transaction:
   +c = session(state)
   +book = prices(s,c)
   +e = auction(s,book)
-  Transaction{state,b,commit(s,c,quoted_leaf(book),e),e,book}
+  Transaction{state,b,open_forecast(s,c,quoted_leaf(book),e),e,book}
 
 def settled_image(t: Transaction) -> L.Resident:
   match t:
@@ -745,9 +1172,30 @@ def reveal_transaction(+t: Transaction,settled: L.Resident) -> Revealed:
     case Transaction{s,b,_,_,_}: Revealed{t,settled,excite(s,b)}
     case UninhabitedTransaction{_,empty}: Empty.absurd(Revealed,empty)
 
+def synthesis_room(p: Portfolio,l: M.Learner) -> Bool:
+  match p l:
+    case Regions{_,_} M.Learner{M.Market{_,slot,_,_,_},_,_,_,_,_,_,_,_}: U32.is_lt(slot,56)
+    case _ _: True{}
+
+# All program addresses are occupied. Continue executing, settling and
+# advancing the input frame without opening a trial on a density account.
+def full_bank_contact(l: M.Learner,+byte: U32) -> M.Learner:
+  M.Learner{+m,id,a,f,s,_,_,cursor,n} = l
+  +alpha = M.learn_symbol(a,byte)
+  frame = M.next_frame(M.reveal(f,M.market_domain(m),alpha,M.installed(m),byte))
+  M.Learner{m,id,alpha,frame,s,M.Vacant{},None{},U32.inc(cursor),n}
+
+def admitted_contact(room: Bool,l: M.Learner,b: U32) -> M.Learner:
+  match room:
+    case True{}: M.learning_step(l,b,None{})
+    case False{}: full_bank_contact(l,b)
+
+def portfolio_contact(c: Session,+l: M.Learner,b: U32) -> M.Learner:
+  admitted_contact(synthesis_room(portfolio(c),l),l,b)
+
 def train(r: Revealed) -> L.Resident:
   match r:
-    case Revealed{Transaction{_,b,_,_,_},l,_}: L.resident(M.learning_step(L.resident_value(l),b,None{}))
+    case Revealed{Transaction{s,b,_,_,_},l,_}: L.resident(portfolio_contact(session(s),L.resident_value(l),b))
     case Revealed{UninhabitedTransaction{_,empty},_,_}: Empty.absurd(L.Resident,empty)
     case UninhabitedReveal{_,empty}: Empty.absurd(L.Resident,empty)
 
@@ -830,7 +1278,7 @@ def taught_context(xs: S.Bytes,+m: HQMode,a: Alphabet,b: H.HQBank) -> TeachingCo
     case Nil{}: TeachingContext{a,b}
     case Con{x,t}:
       +d = contact(a,x)
-      taught_context(t,m,declared(d),observe_rates(m,b,ordinal(d)))
+      taught_context(t,m,declared(d),observe_rates(m,b,key_of(d)))
 
 def taught_bank(t: TeachingContext) -> H.HQBank:
   TeachingContext{_,b} = t
@@ -886,18 +1334,40 @@ def read_context(l: M.Learner,+byte: U32) -> M.Learner:
   frame = M.next_frame(M.reveal(f,M.market_domain(m),alpha,M.installed(m),byte))
   M.Learner{m,id,alpha,frame,s,p,last,c,h}
 
-def context_after(consume: Bool,+s: L.LiveStage,+c: Session,+b: U32) -> RSIState:
-  Session{Context{+a,+pool,+cap},+r,+h,+mode,+t} = c
-  +sym = contact(a,b)
-  +updated = observe_rates(mode,bank(s),ordinal(sym))
-  +reader = read_context(executable_reader(learner(s),bank(s),c),b)
-  +frame = capture_frame(reader,updated,c)
-  next = replace(s,with_bank(core(s),binding_bank(frame)),detached(binding_fresh(frame),reader))
-  +active = current_role(r,binding_cap(frame))
-  RSIState{L.Ledger{[],next},Session{Context{declared(sym),pool,binding_cap(frame)},Bool.pick(Role,consume,phase_after(mode,active,binding_bank(frame)),active),h,mode,t}}
+type ContextWrite is Data:
+  ContextWrite{source: RSIState,observation: Observation,reader: L.Resident}
+  UninhabitedContextWrite{prior: ContextWrite,empty: Empty}
 
-def context_only(+s: RSIState,b: U32) -> RSIState:
-  context_after(True{},live(s),session(s),b)
+def decoded_session(c: Session,d: Declaration,+frame: BoundFrame,consume: Bool) -> Session:
+  Session{Context{_,p,_},r,h,+m,t} = c
+  +cap = binding_cap(frame)
+  +active = current_role(r,cap)
+  role = D.branch(Role,consume,u => phase_after(m,active,binding_bank(frame)),u => active)
+  Session{Context{declared(d),p,cap},role,h,m,t}
+
+def context_commit(w: ContextWrite,+frame: BoundFrame,consume: Bool) -> RSIState:
+  match w:
+    case ContextWrite{+s,Observation{d,_},reader}:
+      +v = live(s)
+      next = replace(v,with_bank(core(v),binding_bank(frame)),detached(binding_fresh(frame),L.resident_value(reader)))
+      RSIState{L.Ledger{[],next},decoded_session(session(s),d,frame,consume)}
+    case UninhabitedContextWrite{_,empty}: Empty.absurd(RSIState,empty)
+
+def context_capture(+w: ContextWrite,consume: Bool) -> RSIState:
+  match w:
+    case ContextWrite{s,o,reader}: context_commit(w,capture_frame(L.resident_value(reader),observed_bank(o),session(s)),consume)
+    case UninhabitedContextWrite{_,empty}: Empty.absurd(RSIState,empty)
+
+def decode_context(+s: RSIState,+b: U32,consume: Bool) -> RSIState:
+  +v = live(s)
+  reader = read_context(executable_reader(learner(v),bank(v),session(s)),b)
+  context_capture(ContextWrite{s,excite(s,b),L.resident(reader)},consume)
+
+def context_after(consume: Bool,s: L.LiveStage,c: Session,b: U32) -> RSIState:
+  decode_context(RSIState{L.Ledger{[],s},c},b,consume)
+
+def context_only(s: RSIState,b: U32) -> RSIState:
+  decode_context(s,b,True{})
 
 def sample(fuel: Nat,+f: E.Forecast,+i: U32,+rank: U32) -> U32:
   match fuel:
@@ -922,7 +1392,7 @@ def emit(fuel: Nat,+s: RSIState,remaining: Nat,seed: U32,rev: S.Bytes) -> GenRes
     case _ 0n: GenResult{List.reverse(&2,U32,rev),seed,None{}}
     case 0n 1n+k: GenResult{List.reverse(&2,U32,rev),seed,Some{H.Overflow{}}}
     case 1n+f 1n+k:
-      +q = forecast(predict_next(s))
+      +q = next_distribution(s)
       +n = next_seed(seed)
       +x = sample_mode(q,E.unique_mode(q),n)
       emit(f,context_only(s,x),k,n,x <> rev)
@@ -938,8 +1408,12 @@ type EvalResult is Data:
   EvalResult{frequencies: S.Bytes,byte_count: Nat,shannon_bits: Nat,trace_sha256: S.Bytes,cut: +Maybe<H.Cut>}
 
 def score_digest(previous: S.Bytes,q: ForecastCommit,b: U32,c: U32) -> S.Bytes:
-  ForecastCommit{_,_,d,h,_,_} = q
-  S.sha256_domain("NEARRSI1.score",S.cat(previous,S.cat(d,S.cat(h,b <> S.be32(c,[])))))
+  match q:
+    case ForecastCommit{_,_,d,h,_,_}: S.sha256_domain("NEARRSI1.score",S.cat(previous,S.cat(d,S.cat(h,b <> S.be32(c,[])))))
+    case OpenForecast{+s,f,p,e}:
+      +d = digest(live(s),session(s))
+      h = S.sha256_domain("NEARRSI1.open",S.cat(d,quote_digest(f,p,e)))
+      S.sha256_domain("NEARRSI1.score",S.cat(previous,S.cat(d,S.cat(h,b <> S.be32(c,[])))))
 
 def score(xs: S.Bytes,+s: RSIState,+n: Nat,+bits: Nat,+rev: S.Bytes,+trace: S.Bytes) -> EvalResult:
   match xs:
@@ -977,7 +1451,7 @@ def with_table(c: L.Components,gs: +List<D.DAG>) -> L.Components:
 
 def persist_live(s: L.LiveStage,c: Session) -> L.LiveStage:
   L.LiveStage{i,g,p,d,L.Model{fields,rev,r},e} = s
-  table = meta_blocks(256n,put_session(c,[]))
+  table = meta_blocks(768n,put_session(c,[]))
   L.LiveStage{i,g,p,d,L.Model{with_table(fields,table),rev,r},e}
 
 def persisted(+s: RSIState) -> L.Ledger:
@@ -1033,13 +1507,55 @@ def read_density() -> L.Read(Density):
     id : U32 <- L.read_u32
     L.guard(Density,Nat.is_lt(n,4096n) && Nat.is_le(l,Nat.mul(n,16n)),Density{vs,n,l,id})
 
-def read_portfolio() -> L.Read(Portfolio):
+def read_legacy_portfolio() -> L.Read(Portfolio):
   do L.Read<Portfolio>:
     +n : Nat <- L.read_nat()
     +cut : H.Rat <- L.read_rat(257n)
     l : Density <- read_density()
     r : Density <- read_density()
     L.guard(Portfolio,Nat.is_le(n,16n) && H.valid_rat(cut),Portfolio{n,cut,l,r})
+
+def region_branch(left: L.Read(H.Pool<Density>),right: L.Read(H.Pool<Density>),tag: Nat) -> L.Read(H.Pool<Density>):
+  match tag:
+    case 0n: L.Read.pure(H.Pool<Density>,H.Unused{})
+    case 1n: L.Read.bind(Density,H.Pool<Density>,read_density(),d => L.Read.pure(H.Pool<Density>,H.Tip{d}))
+    case 2n:
+      do L.Read<H.Pool<Density>>:
+        x : H.Pool<Density> <- left
+        y : H.Pool<Density> <- right
+        return H.Branch{x,y}
+    case _: L.reject(H.Pool<Density>)
+
+def read_regions(f: Nat) -> L.Read(H.Pool<Density>):
+  match f:
+    case 0n: L.reject(H.Pool<Density>)
+    case 1n++k: L.Read.bind(Nat,H.Pool<Density>,L.read_tag,region_branch(b => read_regions(k)(b),b => read_regions(k)(b)))
+
+def read_program(+f: Nat,has_prior: Bool) -> L.Read(PaidProgram):
+  do L.Read<PaidProgram>:
+    +id : U32 <- L.read_u32
+    +g : D.DAG <- L.read_dag(4097n)
+    +e : M.Epoch <- L.read_epoch(f)
+    +base : M.Epoch <- D.branch(L.Read(M.Epoch),has_prior,u => L.read_epoch(f),u => L.Read.pure(M.Epoch,e))
+    L.guard(PaidProgram,M.search_bounded(M.Search{None{},None{},0,None{},base}) && U32.is_lt(id,56) && (M.search_bounded(M.Search{None{},None{},0,None{},e}) && Nat.is_le(List.length(&2,Word(8n),D.print_bytes(g)),2048n)),PaidProgram{id,g,e,base})
+
+def read_program_list(fuel: Nat,+has_prior: Bool) -> L.Read(+List<PaidProgram>):
+  match fuel:
+    case 0n: L.reject(+List<PaidProgram>)
+    case 1n+k: L.Read.bind(Nat,+List<PaidProgram>,L.read_tag,
+      L.list_arm(PaidProgram,read_program(0n,has_prior),b => read_program_list(k,has_prior)(b)))
+
+def read_bank(has_prior: Bool) -> L.Read(Portfolio):
+  do L.Read<Portfolio>:
+    cells : H.Pool<Density> <- read_regions(4n)
+    programs : +List<PaidProgram> <- read_program_list(57n,has_prior)
+    return Regions{cells,programs}
+
+def portfolio_wire(+bytes: S.Bytes) -> L.Parsed<Portfolio>:
+  match bytes:
+    case Con{3,t}: read_bank(False{})(t)
+    case Con{4,t}: read_bank(True{})(t)
+    case _: read_legacy_portfolio()(bytes)
 
 def read_operand(tag: Nat) -> L.Read(+Maybe<H.Capability>):
   match tag:
@@ -1066,9 +1582,9 @@ def read_session() -> L.Read(Session):
     g : +Maybe<R.Sample> <- L.Read.bind(Nat,+Maybe<R.Sample>,L.read_tag,read_sample)
     m : HQMode <- L.Read.bind(Nat,HQMode,L.read_tag,read_mode)
     t : +List<S.Bytes> <- L.read_list(~S.Bytes,~(d => read_trace()),9n,128n)
-    p : Portfolio <- read_portfolio()
+    p : Portfolio <- bytes => portfolio_wire(bytes)
     cap : +Maybe<H.Capability> <- L.Read.bind(Nat,+Maybe<H.Capability>,L.read_tag,read_operand)
-    return Session{Context{Alphabet{a},p,cap},r,R.History{c,g},m,t}
+    return Session{Context{Alphabet{a,H.Unused{}},p,cap},r,R.History{c,g},m,t}
 
 def unvec(v: D.Value,tail: +Maybe<S.Bytes>) -> +Maybe<S.Bytes>:
   match v:
@@ -1118,9 +1634,17 @@ def density_ok(d: Density) -> Bool:
   Density{vs,_,_,_} = d
   histogram_ok(vs,[])
 
+def registry_ok(xs: +List<PaidProgram>,+bytes: Nat,upper: U32) -> Bool:
+  match xs:
+    case Nil{}: True{}
+    case Con{PaidProgram{+id,g,_,_},t}:
+      +cost = program_charge(g)
+      (U32.is_lt(id,upper) && Nat.is_le(cost,bytes)) && registry_ok(t,Nat.sub(bytes,cost),id)
+
 def portfolio_ok(p: Portfolio) -> Bool:
-  Portfolio{_,t,l,r} = p
-  H.valid_rat(H.rat_admit(t)) && (density_ok(l) && density_ok(r))
+  match p:
+    case Regions{cells,ps}: L.pool_ok(~Density,~density_ok,3n,cells) && registry_ok(ps,12288n,56)
+    case Portfolio{_,t,l,r}: H.valid_rat(H.rat_admit(t)) && (density_ok(l) && density_ok(r))
 
 def restored_session(ok: Bool,book: L.Ledger,c: Session) -> L.Reply(RSIState):
   match ok book:
@@ -1130,10 +1654,10 @@ def restored_session(ok: Bool,book: L.Ledger,c: Session) -> L.Reply(RSIState):
 
 def check_session(parsed: L.Parsed<Session>,+book: L.Ledger) -> L.Reply(RSIState):
   match parsed:
-    case L.Field{Session{Context{Alphabet{+xs},+p,+cap},+r,h,m,t},Nil{}}:
+    case L.Field{Session{Context{Alphabet{+xs,_},+p,+cap},+r,h,m,t},Nil{}}:
       +b = bank(L.live_stage(book))
       ok = (Nat.is_le(L.size(xs),256n) && distinct_bytes(xs,[])) && (valid_role(r,b) && (operand_ok(cap,b) && portfolio_ok(p)))
-      restored_session(ok,book,Session{Context{Alphabet{xs},p,cap},r,h,m,t})
+      D.branch(L.Reply(RSIState),ok,u => restored_session(True{},book,Session{Context{reindex(xs,Alphabet{[],H.Unused{}}),p,cap},r,h,m,t}),u => Fail{L.Malformed{}})
     case _: Fail{L.Malformed{}}
 
 def restore_session(bytes: +Maybe<S.Bytes>,book: L.Ledger) -> L.Reply(RSIState):
@@ -1166,7 +1690,7 @@ def import_checkpoint(pinned_head: +Maybe<S.Bytes>,+bytes: S.Bytes) -> L.Reply(R
   match pinned_head:
     case None{}:
       do Result<&2,&2,L.JournalFault,RSIState>:
-        l : L.Ledger <- L.decode(L.profile_law(),bytes)
+        l : L.Ledger <- L.committed_image(L.profile_law(),bytes)
         restore_book(l)
     case Some{head}:
       do Result<&2,&2,L.JournalFault,RSIState>:
@@ -1180,35 +1704,67 @@ def seal_state(r: SealResult) -> RSIState:
   SealResult{s} = r
   s
 
-def successor_context(c: Session) -> Session:
-  Session{a,_,h,m,_} = c
-  Session{a,Listening{},h,m,[]}
+# Historical account balances keep their earned capital. A successor
+# starts scoring each executable from its actual admission witness.
+def restart_programs(xs: +List<PaidProgram>) -> +List<PaidProgram>:
+  match xs:
+    case Nil{}: []
+    case Con{PaidProgram{id,g,_,+base},t}: PaidProgram{id,g,base,base} <> restart_programs(t)
 
-def previous_allowance(e: E.EconomyState,id: U32) -> Nat:
-  E.EconomyState{_,_,_,accounts,_,_,_} = e
-  E.lookup_balance(64n,accounts,id)
+def successor_portfolio(p: Portfolio) -> Portfolio:
+  match p:
+    case Regions{cells,ps}: Regions{cells,restart_programs(ps)}
+    case old: old
+
+def successor_context(c: Session) -> Session:
+  Session{Context{a,p,cap},_,h,m,_} = c
+  Session{Context{a,successor_portfolio(p),cap},Listening{},h,m,[]}
+
+def certified_epoch(xs: +List<PaidProgram>,+next: U32,+fallback: M.Epoch) -> M.Epoch:
+  match xs:
+    case Nil{}: fallback
+    case Con{PaidProgram{id,_,_,base},t}:
+      D.branch(M.Epoch,U32.is_eq(U32.inc(id),next),u => base,u => certified_epoch(t,next,fallback))
+
+def promotion_epoch(p: Portfolio,id: U32,fallback: M.Epoch) -> M.Epoch:
+  match p:
+    case Regions{_,ps}: certified_epoch(ps,id,fallback)
+    case _: fallback
 
 def inherited_epoch(s: M.Search) -> M.Epoch:
   M.Search{_,_,_,_,e} = s
   e
 
-def promoted(old: M.Learner,l: M.Learner) -> M.Learner:
-  M.Learner{market,_,_,_,previous,_,_,_,_} = old
-  M.Learner{M.Market{i,+slot,domain,g,e},id,a,f,_,p,last,c,h} = l
-  +new = E.endow_specialist(E.endow_specialist(e,62,2048n),63,2048n)
-  +acct = U32.sub(slot,1)
-  grant = previous_allowance(M.funds(market),acct)
-  funds = D.branch(E.EconomyState,U32.is_ne(slot,0) && U32.is_lt(acct,62),
-    u => E.endow_specialist(new,acct,grant),u => new)
-  M.Learner{M.Market{i,slot,domain,g,funds},id,a,f,M.Search{None{},None{},0,None{},inherited_epoch(previous)},p,last,c,h}
+# A seal retires all balances to treasury. Explicitly re-endow each live
+# account with its previous balance, including earlier admitted programs.
+def promote_accounts(xs: +List<E.Account>,e: E.EconomyState) -> E.EconomyState:
+  match xs:
+    case Nil{}: e
+    case Con{E.Account{id,n},t}: promote_accounts(t,E.endow_specialist(e,id,n))
 
-def install_successor(book: L.Ledger,old: M.Learner) -> L.Ledger:
+def transferred(prior: E.EconomyState,e: E.EconomyState) -> E.EconomyState:
+  E.EconomyState{_,_,_,a,_,_,_} = prior
+  promote_accounts(a,e)
+
+# An unfinished trial belongs to the sealed predecessor. Its next-slot
+# stake returns to treasury so a successor can fund its own trial.
+def promotable_market(+m: M.Market,p: M.Pending) -> E.EconomyState:
+  match p:
+    case M.Validating{_,_}: M.funds(M.release_trial(m))
+    case _: M.funds(m)
+
+def promoted(old: M.Learner,l: M.Learner,profile: Portfolio) -> M.Learner:
+  M.Learner{market,_,alphabet,_,previous,pending,_,_,_} = old
+  M.Learner{M.Market{i,+slot,domain,g,e},id,a,f,_,p,last,c,h} = l
+  M.Learner{M.Market{i,slot,domain,g,transferred(promotable_market(market,pending),e)},id,alphabet,f,M.Search{None{},None{},0,None{},promotion_epoch(profile,slot,inherited_epoch(previous))},p,last,c,h}
+
+def install_successor(book: L.Ledger,old: M.Learner,profile: Portfolio) -> L.Ledger:
   L.Ledger{p,+s} = book
-  L.Ledger{p,replace(s,core(s),promoted(old,learner(s)))}
+  L.Ledger{p,replace(s,core(s),promoted(old,learner(s),profile))}
 
 def seal_stage(+state: RSIState) -> SealResult:
   +s = live(state)
-  SealResult{RSIState{install_successor(L.seal(persisted(state),s),learner(s)),successor_context(session(state))}}
+  SealResult{RSIState{install_successor(L.seal(persisted(state),s),learner(s),portfolio(session(state))),successor_context(session(state))}}
 
 def locate(xs: +List<L.SealedStage>,+i: Nat) -> L.Reply(RSIState):
   match xs:
@@ -1223,15 +1779,22 @@ def eval_sealed_snapshot(+state: RSIState,stage_idx: Nat,bytes: S.Bytes) -> L.Re
 
 def unopened(l: M.Learner) -> Bool:
   match l:
-    case M.Learner{M.Market{_,0,_,_,_},0,_,_,_,M.Vacant{},None{},0,_}: True{}
+    case M.Learner{M.Market{stage,slot,_,_,_},0,_,_,_,M.Vacant{},None{},0,_}: U32.is_zero(slot) || U32.is_ne(stage,0)
     case _: False{}
+
+# A fresh declared port pair starts with its literal comparator. Keep the
+# next unallocated account and the established opaque symbol convention.
+def fresh_comparator(prior: M.Learner,proposal: M.Learner) -> M.Learner:
+  M.Learner{M.Market{_,next,_,_,_},_,alphabet,_,_,_,_,_,_} = prior
+  M.Learner{M.Market{stage,_,c,g,e},ticket,_,f,search,p,last,cursor,h} = proposal
+  M.Learner{M.Market{stage,next,c,g,e},ticket,alphabet,f,search,p,last,cursor,h}
 
 def accept_schema(proposal: +Maybe<M.Learner>,+s: RSIState) -> L.Reply(RSIState):
   match proposal:
     case None{}: Fail{L.Malformed{}}
     case Some{l}:
       +v = live(s)
-      Done{RSIState{L.teach_live(ledger(s),replace(v,core(v),l)),session(s)}}
+      Done{RSIState{L.teach_live(ledger(s),replace(v,core(v),fresh_comparator(learner(v),l))),session(s)}}
 
 def declare_ports(+state: RSIState,domain: D.Ty,codomain: D.Ty) -> L.Reply(RSIState):
   +v = live(state)
