@@ -1,11 +1,212 @@
 compiler/CAP
 compiler/hardware/apple_m4
 
-MachO ⊗ ℱᵣ ⊗ le32 A64[]
-fsync ⊗ ℐ𝒪 ⊗ M4_bar ▸ ⊤
-renat ⊗ ℐ𝒪 ⊗ fsync 𝒟▸
-mmap ⊗ ℐ𝒪 ⊗ 𝔹[]↾ M4_WX⊥
-kqueue ⊗ ℐ𝒪 ⟪ℐ𝒪⟫
-M4_hint ⊗ 𝔹 ⊗ P_core E_core
-emit_bin ⊗ ∘ A64[] MachO ⊗ mmap fsync
-MacOS ▸ ⊗ Apple_M4 ⊗ MachO ⊗ fsync ⊗ renat ⊗ mmap ⊗ kqueue ⊗ M4_hint emit_bin
+str_P ∘ :: ⊗ ∘ + ⊗ 64 16 ∅
+str_E ∘ :: ⊗ ∘ + ⊗ 64 5 ∅
+makespan ∘ ⊔ ⊗ queued_horizon job_completion
+DarwinText ⊗ ℤ ⊗ ℤ ⊗ ℤ ⊗ ℤ ℤ⁴
+macho_magic ∘ + ⊗ ∘ ≪ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ + ⊗ 16 ∘ + ⊗ 10 4 ∘ * ⊗ 3 8 ∘ + ⊗ ∘ ≪ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ + ⊗ 10 3 16 ∘ + ⊗ ∘ ≪ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ + ⊗ 16 10 8 ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 10 5
+macho_cpu_arm64 ∘ + ⊗ ∘ ≪ ⊗ 1 ∘ * ⊗ 3 8 ∘ + ⊗ 10 2
+text_admitted ∘ ∧ ⊗ ∘ =ℤ? ⊗ ℤ macho_magic ∘ ∧ ⊗ ∘ =ℤ? ⊗ ℤ macho_cpu_arm64 ∘ ∧ ⊗ ∘ =ℤ? ⊗ ℤ 2 ∘ ∧ ⊗ 16K∣ ∘ ∧ ⊗ 16K∣ ∘ ∧ ⊗ ≤ℤ? ∘ ∧ ⊗ ≤ℤ? <ℤ?
+ascii_lo ∘ ⇶ ∘ + ⊗ ∘ + ⊗ 64 32 ℕ
+ascii_hi ∘ ⇶ ∘ + ⊗ 64 ℕ
+ascii_dig ∘ ⇶ ∘ + ⊗ ∘ * ⊗ 6 8 ℕ
+macho_header64 ∘ le32[] ∘ :: ⊗ macho_magic ∘ :: ⊗ macho_cpu_arm64 ∘ :: ⊗ 0 ∘ :: ⊗ 2 ∘ :: ⊗ 7 ∘ :: ⊗ ∘ + ⊗ 256 ∘ + ⊗ 128 8 ∘ :: ⊗ ∘ + ⊗ ∘ ≪ ⊗ 32 16 ∘ + ⊗ 128 5 ∘ :: ⊗ 0 ∅
+macho_pagezero_segment ∘ ++ ⊗ ∘ le32[] ∘ :: ⊗ ∘ + ⊗ 16 9 ∘ :: ⊗ ∘ + ⊗ 64 8 ∅ ∘ ++ ⊗ ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ ascii_hi ∘ :: ⊗ 16 ∘ :: ⊗ 1 ∘ :: ⊗ 7 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ + ⊗ 16 10 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ ∘ + ⊗ 10 5 ∅ ∘ ++ ⊗ ∘ 0ₙ ∘ + ⊗ 16 2 ∘ ++ ⊗ ∘ le32ᵇ 1 ∘ 0ₙ 32
+macho_text_segment ∘ ++ ⊗ ∘ le32[] ∘ :: ⊗ ∘ + ⊗ 16 9 ∘ :: ⊗ ∘ + ⊗ 128 ∘ + ⊗ 16 8 ∅ ∘ ++ ⊗ ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ ascii_hi ∘ :: ⊗ ∘ * ⊗ 2 10 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ * ⊗ 3 8 ∘ :: ⊗ ∘ * ⊗ 2 10 ∅ ∘ ++ ⊗ ∘ 0ₙ ∘ + ⊗ 10 4 ∘ ++ ⊗ ∘ le32[] ∘ :: ⊗ 1 ∘ :: ⊗ 16K ∅ ∘ ++ ⊗ ∘ 0ₙ ∘ + ⊗ 10 2 ∘ le32[] ∘ :: ⊗ 16K ∘ :: ⊗ 0 ∘ :: ⊗ 5 ∘ :: ⊗ 5 ∘ :: ⊗ 1 ∘ :: ⊗ 0 ∅
+macho_section_prefix ∘ ++ ⊗ ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ ascii_lo ∘ :: ⊗ ∘ * ⊗ 2 10 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ * ⊗ 3 8 ∘ :: ⊗ ∘ * ⊗ 2 10 ∅ ∘ ++ ⊗ ∘ 0ₙ 10 ∘ ++ ⊗ ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ ascii_hi ∘ :: ⊗ ∘ * ⊗ 2 10 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ * ⊗ 3 8 ∘ :: ⊗ ∘ * ⊗ 2 10 ∅ ∘ ++ ⊗ ∘ 0ₙ 10 ∘ le32[] ∘ :: ⊗ ∘ ^ ⊗ 2 10 ∘ :: ⊗ 1 ∅
+macho_section_suffix ∘ le32[] ∘ :: ⊗ ∘ ^ ⊗ 2 10 ∘ :: ⊗ 2 ∘ :: ⊗ 0 ∘ :: ⊗ 0 ∘ :: ⊗ ∘ | ⊗ ∘ ≪ ⊗ 1 ∘ ≺ 32 ∘ ^ ⊗ 2 10 ∘ :: ⊗ 0 ∘ :: ⊗ 0 ∘ :: ⊗ 0 ∅
+macho_linkedit_segment ∘ ++ ⊗ ∘ le32[] ∘ :: ⊗ ∘ + ⊗ 16 9 ∘ :: ⊗ ∘ + ⊗ 64 8 ∅ ∘ ++ ⊗ ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ ascii_hi ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ 9 ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ 10 1 ∘ :: ⊗ 5 ∘ :: ⊗ 4 ∘ :: ⊗ 9 ∘ :: ⊗ ∘ * ⊗ 2 10 ∅ ∘ ++ ⊗ ∘ 0ₙ 6 ∘ le32[] ∘ :: ⊗ 16K ∘ :: ⊗ 1 ∘ :: ⊗ 16K ∘ :: ⊗ 0 ∘ :: ⊗ 16K ∘ :: ⊗ 0 ∘ :: ⊗ ∘ + ⊗ 128 ∘ * ⊗ 2 10 ∘ :: ⊗ 0 ∘ :: ⊗ 1 ∘ :: ⊗ 1 ∘ :: ⊗ 0 ∘ :: ⊗ 0 ∅
+macho_load_dyld ∘ ++ ⊗ ∘ le32[] ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ 32 ∘ :: ⊗ ∘ + ⊗ 10 2 ∅ ∘ ++ ⊗ ∘ :: ⊗ ∘ ≺ ∘ * ⊗ 6 8 ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 5 ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ ∘ + ⊗ 16 2 ∅ ∘ :: ⊗ ∘ ≺ ∘ * ⊗ 6 8 ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ 9 ∘ :: ⊗ 2 ∅ ∘ :: ⊗ ∘ ≺ ∘ * ⊗ 6 8 ∘ ascii_lo ∘ :: ⊗ 4 ∘ :: ⊗ ∘ + ⊗ 16 9 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ 4 ∅ ∘ 0ₙ 7
+macho_build_version ∘ le32[] ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 16 2 ∘ :: ⊗ ∘ * ⊗ 3 8 ∘ :: ⊗ 1 ∘ :: ⊗ ∘ ≪ ⊗ ∘ + ⊗ 10 1 16 ∘ :: ⊗ ∘ ≪ ⊗ ∘ + ⊗ 10 1 16 ∘ :: ⊗ 0 ∅
+macho_entry_command ∘ le32[] ∘ :: ⊗ ∘ | ⊗ ∘ ≪ ⊗ 1 ∘ ≺ 32 ∘ + ⊗ 32 8 ∘ :: ⊗ ∘ * ⊗ 3 8 ∘ :: ⊗ ∘ ^ ⊗ 2 10 ∘ :: ⊗ 0 ∘ :: ⊗ 0 ∘ :: ⊗ 0 ∅
+macho_signature_command ∘ le32[] ∘ :: ⊗ ∘ ∸ ⊗ 32 3 ∘ :: ⊗ 16 ∘ :: ⊗ 16K ∘ :: ⊗ ∘ + ⊗ 128 ∘ * ⊗ 2 10 ∅
+macho_directory_prefix ∘ ++ ⊗ ∘ be32[] ∘ :: ⊗ ∘ + ⊗ ∘ ≪ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ + ⊗ 16 10 ∘ * ⊗ 3 8 ∘ + ⊗ ∘ ≪ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 16 ∘ + ⊗ 10 4 16 ∘ + ⊗ ∘ ≪ ⊗ ∘ + ⊗ 10 2 8 ∘ + ⊗ 128 64 ∘ :: ⊗ ∘ + ⊗ 128 ∘ * ⊗ 2 10 ∘ :: ⊗ 1 ∘ :: ⊗ 0 ∘ :: ⊗ ∘ * ⊗ 2 10 ∘ :: ⊗ ∘ + ⊗ ∘ ≪ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ + ⊗ 16 10 ∘ * ⊗ 3 8 ∘ + ⊗ ∘ ≪ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 16 ∘ + ⊗ 10 4 16 ∘ + ⊗ ∘ ≪ ⊗ ∘ + ⊗ 10 2 8 2 ∘ :: ⊗ 128 ∘ :: ⊗ ∘ + ⊗ ∘ ≪ ⊗ 2 16 ∘ ^ ⊗ 2 10 ∘ :: ⊗ ∘ + ⊗ ∘ ≪ ⊗ 2 16 2 ∘ :: ⊗ ∘ + ⊗ 64 32 ∘ :: ⊗ ∘ + ⊗ 64 ∘ * ⊗ 3 8 ∘ :: ⊗ 0 ∘ :: ⊗ 1 ∘ :: ⊗ 16K ∘ :: ⊗ ∘ + ⊗ ∘ ≪ ⊗ 32 ∘ * ⊗ 3 8 ∘ + ⊗ ∘ ≪ ⊗ 2 16 ∘ + ⊗ 10 4 ∅ ∘ ++ ⊗ ∘ 0ₙ ∘ + ⊗ 32 4 ∘ ++ ⊗ ∘ be32[] ∘ :: ⊗ 16K ∘ :: ⊗ 0 ∘ :: ⊗ 1 ∅ ∘ ++ ⊗ ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ ascii_lo ∘ :: ⊗ 8 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ ∘ * ⊗ 2 10 ∅ ∘ 0ₙ 2
+macho_fixed_header ∘ ++ ⊗ ∘ ++ ⊗ macho_header64 macho_pagezero_segment ∘ ++ ⊗ macho_text_segment ∘ ++ ⊗ ∘ ++ ⊗ macho_section_prefix ∘ ++ ⊗ le32ᵇ ∘ le32ᵇ 0 ∘ ++ ⊗ macho_section_suffix ∘ ++ ⊗ macho_linkedit_segment ∘ ++ ⊗ macho_load_dyld ∘ ++ ⊗ macho_build_version ∘ ++ ⊗ macho_entry_command macho_signature_command
+macho_page_count ∘ ≫ ⊗ ∘ + ⊗ ℕ ∘ + ⊗ 16K ∘ ≺ ∘ ^ ⊗ 2 10 ∘ + ⊗ 10 4
+macho_text_limit ∘ ≪ ⊗ macho_page_count ∘ + ⊗ 10 4
+macho_signature_size ∘ + ⊗ ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ * ⊗ 2 10 ∘ ≪ ⊗ macho_page_count 5
+macho_host_header ∘ []⇄ ⊗ ∘ []⇄ ⊗ ∘ []⇄ ⊗ ∘ []⇄ ⊗ ∘ []⇄ ⊗ ∘ []⇄ ⊗ ∘ []⇄ ⊗ ∘ []⇄ ⊗ macho_fixed_header ∘ le32ᵇ macho_text_limit ∘ le32ᵇ macho_text_limit ∘ le32ᵇ macho_text_limit ∘ le32ᵇ macho_text_limit ∘ le32ᵇ ∘ ≪ ⊗ ∘ ≫ ⊗ ∘ + ⊗ macho_signature_size ∘ ≺ 16K ∘ + ⊗ 10 4 ∘ + ⊗ 10 4 ∘ le32ᵇ macho_signature_size ∘ le32ᵇ macho_text_limit ∘ le32ᵇ macho_signature_size
+macho_directory_for ∘ []⇄ ⊗ ∘ []⇄ ⊗ ∘ []⇄ ⊗ ∘ []⇄ ⊗ ∘ []⇄ ⊗ macho_directory_prefix ∘ be32 macho_signature_size ∘ be32 ∘ ∸ ⊗ macho_signature_size ∘ * ⊗ 2 10 ∘ be32 macho_page_count ∘ be32 macho_text_limit ∘ be32 macho_text_limit
+macho_text_pages ∘ ++ ⊗ ∘ ++ ⊗ macho_host_header ∘ 0ₙ ∘ ∸ ⊗ ∘ ^ ⊗ 2 10 ∘ |[]| macho_host_header ∘ ++ ⊗ 𝔹₈[] ∘ 0ₙ ∘ ∸ ⊗ macho_text_limit ∘ + ⊗ ∘ ^ ⊗ 2 10 |[]|
+macho_directory_slots ∘ ↻ₙ ⊗ macho_page_count ⊗ ⊗ 0 ∅ ∘ ι₁ ⊗ ∘ + ⊗ π₁ 16K ∘ ++ ⊗ π₂ ∘ SHA256 ∘ []↾ₙ ⊗ 16K ∘ ↓ ⊗ π₁ 𝔹₈[]
+code_extent_ok ∘ ∧ ⊗ ∘ <? ⊗ 0 ℕ ∘ ∧ ⊗ ∘ ≤? ⊗ ℕ ∘ ∸ ⊗ ∘ ^ ⊗ 2 32 ∘ + ⊗ 16K ∘ ^ ⊗ 2 10 ∘ 0?ᵇ ∘ & oct_level
+image_code_size ∘ le32@ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ * ⊗ 3 8 𝔹₈[]
+has_signature_command ∘ =? ⊗ ∘ le32@ ⊗ ∘ + ⊗ 256 ∘ + ⊗ 128 ∘ * ⊗ 3 8 𝔹₈[] ∘ ∸ ⊗ 32 3
+directory_layout ∘ ∧ ⊗ ∘ code_extent_ok image_code_size ∘ ∧ ⊗ ∘ =? ⊗ |[]| ∘ + ⊗ ∘ macho_text_limit image_code_size ∘ macho_signature_size image_code_size ∘ ∧ ⊗ ∘ 𝔹₈= ⊗ ∘ []↾ₙ ⊗ ∘ + ⊗ 256 ∘ + ⊗ 128 ∘ + ⊗ 32 8 𝔹₈[] ∘ macho_host_header image_code_size ∘ 𝔹₈= ⊗ ∘ []↾ₙ ⊗ ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ * ⊗ 2 10 ∘ ↓ ⊗ ∘ macho_text_limit image_code_size 𝔹₈[] ∘ macho_directory_for image_code_size
+signed_layout ∘ ∧ ⊗ has_signature_command directory_layout
+slot_matches ∘ 𝔹₈= ⊗ ∘ SHA256 ∘ []↾ₙ ⊗ 16K ∘ ↓ ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 10 4 𝔹₈[] ∘ []↾ₙ ⊗ 32 ∘ ↓ ⊗ ∘ + ⊗ ∘ + ⊗ ∘ macho_text_limit image_code_size ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ * ⊗ 2 10 ∘ ≪ ⊗ ℕ 5 𝔹₈[]
+covered_pages ∘ macho_page_count image_code_size
+all_slots ∘ ∘ ⦇⦈ ℕ ⊗ ✓ ∘ ∧ ⊗ 𝔹 slot_matches
+admit_binary ∘ ∧ ⊗ signed_layout ∘ all_slots covered_pages
+pack_image ∘ ++ ⊗ macho_text_pages ∘ ++ ⊗ ∘ macho_directory_for |[]| ∘ macho_directory_slots ⊗ macho_text_pages ∘ macho_page_count |[]|
+release_image ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ι₁ 𝔹₈[] ∘ ι₂ ⊤
+signed_binary ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ code_extent_ok |[]| ⊗ ∘ release_image ⊗ pack_image ∘ admit_binary pack_image ∘ ι₂ ⊤
+release_image_sound ⊗ ∘ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ release_image ι₁ ⊗ ∘ = ⊗ 𝔹₈[] ⊗ 𝔹₈[] 𝔹₈[] ∘ 𝔹✓ 𝔹 ∘ ∘ ⦇⦈ 𝔹 ⊗ ⊗ ι₁⁻¹ ≡ ∘ ∘ ⦇⦈ ¬ ∘ ι₁≠ι₂ ↔
+signed_image_sound ⊗ ∘ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ signed_binary ι₁ ∘ 𝔹✓ admit_binary ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ⇒ ⊗ ∘ ↔ ∘ ≅ ⊗ admit_binary π₁ π₂ ∘ ∘ ⦇⦈ ¬ ∘ ι₁≠ι₂ ↔
+admitted_slot ⊗ ∘ ∘ = ⊗ ℕ ⊗ covered_pages queued_completion ∘ ∘ 𝔹✓ admit_binary ∘ 𝔹✓ slot_matches ∘ ∘ ⦇⦈ ℕ ⊗ ∧ᴿ ∧ᴸ
+scale_counter ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ 0ℤ ±+ ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ 0ℤ ±* ∘ ≤ℤ? ⊗ 0ℤ ±* ⊗ ∘ ±+ ⊗ ±* ±/ −1
+clock_snapshot_valid ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ ∘ <ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ ℤ ∘ ≺ ∘ ^ ⊗ 2 32 =ℤ?
+clock_guard ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ ℤ scale_counter ∘ clock_snapshot_valid scale_counter
+clock_reply ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ι₁ ℤ ∘ ι₂ ⊤
+sample_time ∘ clock_reply ⊗ scale_counter clock_guard
+clock_reply_success ⊗ ∘ ∘ = ⊗ ∘ ⇕ ⊗ ℤ ⊤ ⊗ clock_reply ι₁ ⊗ ∘ 𝔹✓ 𝔹 ∘ = ⊗ ℤ ℤ² ∘ ∘ ⦇⦈ 𝔹 ⊗ ⊗ ≡ ι₁⁻¹ ∘ ∘ ⦇⦈ ¬ ∘ ι₁≠ι₂ ↔
+DarwinTrapReply ⊗ ℤ ⊗ ℤ FlaggedResult
+FcntlReply ⊗ ℕ ⊗ ℤ ⊗ ℤ DarwinTrapReply
+DarwinBarrierReceipt ⊗ ℕ ⊗ ℕ ⊗ ℤ ⊗ ℤ ⊗ FcntlReply ⊗ FcntlReply FcntlReply
+Barrier ∘ ⇕ ⊗ DarwinBarrierReceipt ⊤
+a64_movk ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 16 2 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ 4 ℕ ∘ + ⊗ 16 5 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
+a64_movn ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 16 2 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ 4 ℕ ∘ + ⊗ 16 5 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
+a64_b ∘ | ⊗ ∘ ≪ ⊗ ∘ * ⊗ 2 10 ∘ * ⊗ 3 8 ℕ
+a64_tbnz ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 16 7 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ∘ ≺ 32 ∘ + ⊗ 16 3 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
+a64_cbnz ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 16 5 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
+a64_cbz32 ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ 32 ∘ * ⊗ 2 10 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
+a64_movw ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ 64 ∘ + ⊗ 16 2 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ 1 ∘ + ⊗ 16 7 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
+bsd_trap ∘ le32[] ∘ :: ⊗ ∘ a64_movz ⊗ 0 𝔹₈ ∘ :: ⊗ ∘ a64_exc ⊗ 0 ⊗ 128 1 ∘ :: ⊗ a64_ret ∅
+clonefile_entry ∘ bsd_trap ∘ + ⊗ 256 ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 10 4
+fullfsync_entry ∘ le32[] ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ ∘ + ⊗ 32 ∘ + ⊗ 16 3 1 ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ 0 2 ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ ∘ + ⊗ 64 ∘ + ⊗ 16 ∘ + ⊗ 10 2 16 ∘ :: ⊗ ∘ a64_movk ⊗ 1 ⊗ 2 16 ∘ :: ⊗ ∘ a64_exc ⊗ 0 ⊗ 128 1 ∘ :: ⊗ a64_ret ∅
+trap_zero_return ∘ ∧ ⊗ =ℤ? ∘ ∧ ⊗ ∘ =ℤ? ⊗ ℤ 128 ∘ ∘ ⦇⦈ 𝔹 ⊗ ✗ divisor_is_zero
+fullfsync_ok ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ =ℤ? ∘ ∧ ⊗ ∘ =ℤ? ⊗ ℤ ∘ + ⊗ 32 ∘ + ⊗ 16 3 ∘ trap_zero_return ∘ + ⊗ 64 ∘ + ⊗ 16 ∘ + ⊗ 10 2
+renamed_generation ∘ ∧ ⊗ =? ∘ ∧ ⊗ =? ∘ ∧ ⊗ fullfsync_ok ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ ∘ ¬ᵇ =ℤ? ∘ ∧ ⊗ =ℤ? ∘ ∧ ⊗ =ℤ? ∘ ∧ ⊗ <? ∘ trap_zero_return ∘ + ⊗ 256 ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 16 1
+directory_persisted ∘ ∧ ⊗ <? fullfsync_ok
+seal_ack ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∧ ⊗ renamed_generation directory_persisted ✗
+CommitObservation ⊗ 𝔹 ∘ ⇕ ⊗ ℕ² ⊤
+commit_observed ⊗ seal_ack ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ renamed_generation ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ directory_persisted ⊗ ∘ ι₁ ℕ² ∘ ι₁ ℕ² ∘ ι₂ ⊤ ∘ ι₂ ⊤
+CloneReceipt ⊗ ℕ ⊗ ℕ DarwinTrapReply
+clone_ok ∘ ∧ ⊗ =? ∘ ∧ ⊗ =? ∘ trap_zero_return ∘ + ⊗ 256 ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 10 4
+CloneObservation ⊗ ℤ ⊗ ℤ ⊗ ℕ ⊗ ℕ² ℕ
+clone_apfs ∘ ∘ ⦇⦈ 𝔹 ⊗ clone_ok ⊗ ∘ ι₁ ⊗ CloneObservation 0 ∘ ι₂ ℤ
+cow_write ∘ ∘ ⦇⦈ 𝔹 ⊗ ⊗ ℕ π₂ ⊗ π₁ ℕ
+share_region ∘ ∧ ⊗ 16K∣ ∘ ∧ ⊗ ∘ <ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ ∘ <ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ 16K∣ ∘ <ℤ? ⊗ ℤ ±+
+mmap_shared_entry ∘ ++ ⊗ ∘ le32[] ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ 0 0 ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ 3 2 ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ ∘ + ⊗ ∘ ^ ⊗ 2 ∘ + ⊗ 10 2 1 3 ∘ :: ⊗ ∘ a64_movn ⊗ 0 ⊗ 0 4 ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ 0 5 ∅ ∘ bsd_trap ∘ + ⊗ 128 ∘ + ⊗ 64 5
+SharedViews ⊗ ℕ ⊗ ℕ ⊗ ℤ ℚ
+map_shared ∘ ∘ ⦇⦈ 𝔹 ⊗ share_region ⊗ ∘ ι₁ ⊗ SharedViews 0 ∘ ι₂ ⊤
+preferred_cluster ∘ ∘ ⦇⦈ 𝔹 ⊗ str_P str_E
+darwin_qos_class ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ≻ 32 9
+Handle ∘ ⊕ ⊗ ChannelReply ChannelReply
+Inventory ∘ [] Handle
+kernel_name ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ ι₁ ι₁ ∘ ∘ ⦇⦈ ⊕ ⊗ ι₁ ι₂
+names_equal ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ =? ✗ ∘ ∘ ⦇⦈ ⊕ ⊗ ✗ =?
+fresh_handle ∘ ∉? names_equal
+linear_frame ∘ []⊥? fresh_handle
+LinearFrame ∘ 𝔹✓ linear_frame
+fault_errno ∘ ∘ ⦇⦈ ⊕ ⊗ ℤ 32
+Completion ∘ ? ∘ ⇕ ⊗ ℤ ⊤
+Discharge ⊗ Inventory ⊗ Inventory Completion
+BracketOp ∘ Inventory ∘ Inventory ∘ Completion Discharge
+run_bracket ⊗ BracketOp ∘ io_bracket_totality ⊗ Discharge ⊤
+sb_deny ∘ ++ ⊗ ∘ :: ⊗ ∘ + ⊗ 32 8 ∘ ascii_lo ∘ :: ⊗ 4 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ 16 9 ∅ ∘ :: ⊗ 32 ∅
+sb_file ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ 6 ∘ :: ⊗ 9 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ 5 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 ∅
+sb_proc ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ 16 ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ 3 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ ∘ + ⊗ 16 3 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 ∅
+sb_syscall ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ ∘ + ⊗ 16 9 ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ 3 ∘ :: ⊗ 1 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ + ⊗ 10 2 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 ∅
+sb_unix ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 5 ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ 9 ∘ :: ⊗ ∘ * ⊗ 3 8 ∅
+sb_mach ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 10 3 ∘ :: ⊗ 1 ∘ :: ⊗ 3 ∘ :: ⊗ 8 ∅
+sb_sys_pfx ∘ ++ ⊗ ∘ ascii_hi ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ ∘ + ⊗ 16 9 ∘ :: ⊗ ∘ + ⊗ 16 3 ∅ ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∅
+sb_connect ∘ ascii_lo ∘ :: ⊗ 3 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ 5 ∘ :: ⊗ 3 ∘ :: ⊗ ∘ * ⊗ 2 10 ∅
+sb_allow_clause ∘ ++ ⊗ ∘ :: ⊗ ∘ + ⊗ 32 8 ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ 1 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ ∘ + ⊗ 16 7 ∅ ∘ :: ⊗ 32 ∅ ∘ ++ ⊗ ∘ ++ ⊗ sb_file ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ 5 ∘ :: ⊗ 1 ∘ :: ⊗ 4 ∅ ∘ :: ⊗ ∘ + ⊗ 32 10 ∘ :: ⊗ 32 ∅ ∘ ++ ⊗ ∘ ++ ⊗ sb_file ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 7 ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ 9 ∘ :: ⊗ ∘ * ⊗ 2 10 ∘ :: ⊗ 5 ∅ ∘ :: ⊗ ∘ + ⊗ 32 10 ∘ :: ⊗ 32 ∅ ∘ ++ ⊗ ∘ ++ ⊗ sb_proc ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ 5 ∘ :: ⊗ ∘ * ⊗ 3 8 ∘ :: ⊗ 5 ∘ :: ⊗ 3 ∅ ∘ :: ⊗ 32 ∅ ∘ ++ ⊗ ∘ ++ ⊗ sb_proc ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ 6 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ ∘ + ⊗ 10 1 ∅ ∘ :: ⊗ 32 ∅ ∘ ++ ⊗ ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ ∘ + ⊗ 16 9 ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ 3 ∘ :: ⊗ ∘ * ⊗ 2 10 ∘ :: ⊗ ∘ + ⊗ 10 2 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ 5 ∘ :: ⊗ 1 ∘ :: ⊗ 4 ∅ ∘ :: ⊗ 32 ∅ ∘ ++ ⊗ ∘ ++ ⊗ sb_mach ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ ∘ + ⊗ 10 1 ∘ :: ⊗ ∘ + ⊗ 16 5 ∘ :: ⊗ 16 ∅ ∘ :: ⊗ 32 ∅ ∘ ++ ⊗ ∘ ++ ⊗ sb_syscall ∘ ++ ⊗ sb_unix ∘ :: ⊗ 32 ∅ ∘ ++ ⊗ sb_syscall ∘ ++ ⊗ sb_mach ∘ :: ⊗ ∘ + ⊗ 32 9 ∅
+darwin_offline_profile ∘ ++ ⊗ ∘ :: ⊗ ∘ + ⊗ 32 8 ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 6 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ 9 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ ∘ + ⊗ 10 4 ∅ ∘ :: ⊗ 32 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 1 ∘ :: ⊗ ∘ + ⊗ 32 9 ∅ ∘ ++ ⊗ ∘ ++ ⊗ sb_deny ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ 4 ∘ :: ⊗ 5 ∘ :: ⊗ 6 ∘ :: ⊗ 1 ∘ :: ⊗ ∘ + ⊗ 16 5 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ * ⊗ 2 10 ∅ ∘ :: ⊗ ∘ + ⊗ 32 9 ∅ ∘ ++ ⊗ sb_allow_clause ∘ ++ ⊗ ∘ ++ ⊗ sb_deny ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ * ⊗ 2 10 ∘ :: ⊗ ∘ + ⊗ 16 7 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ ∘ + ⊗ 10 1 ∅ ∘ :: ⊗ ∘ + ⊗ 32 10 ∘ :: ⊗ ∘ + ⊗ 32 9 ∅ ∘ ++ ⊗ sb_deny ∘ ++ ⊗ sb_syscall ∘ ++ ⊗ sb_unix ∘ :: ⊗ 32 ∘ :: ⊗ ∘ + ⊗ 32 8 ∘ ++ ⊗ sb_syscall ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ 16 5 ∘ :: ⊗ ∘ + ⊗ 10 3 ∘ :: ⊗ 2 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ + ⊗ 16 2 ∅ ∘ :: ⊗ 32 ∘ ++ ⊗ sb_sys_pfx ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ 3 ∘ :: ⊗ ∘ + ⊗ 10 1 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ * ⊗ 2 10 ∅ ∘ :: ⊗ 32 ∘ ++ ⊗ sb_sys_pfx ∘ ++ ⊗ sb_connect ∘ :: ⊗ 32 ∘ ++ ⊗ sb_sys_pfx ∘ ++ ⊗ sb_connect ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ 3 ∘ :: ⊗ 1 ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ 3 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ + ⊗ 10 2 ∅ ∘ :: ⊗ ∘ + ⊗ 32 9 ∘ :: ⊗ ∘ + ⊗ 32 9 ∅
+NetResult ∘ ⇕ ⊗ ℕ ℤ
+net_number ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ + ⊗ 64 ∘ + ⊗ 32 1 ∘ + ⊗ 64 ∘ + ⊗ 32 2
+denied_call ⊗ ∘ 𝔹 NetResult ∘ ι₂ 1
+BracketCall ⊗ Inventory ⊗ Inventory ⊗ LinearFrame Completion
+SysRequest ∘ ⊕ ⊗ BracketCall 𝔹
+ReleaseTrace ⊗ Inventory Inventory
+SysSuccess ∘ ⊕ ⊗ ReleaseTrace ℕ
+BracketFaultTrace ⊗ ReleaseTrace ∘ ⇕ ⊗ ℤ ⊤
+SysFault ∘ ⊕ ⊗ BracketFaultTrace ℤ
+SysObservation ∘ ⊕ ⊗ SysSuccess SysFault
+bracket_fault_edge ∘ ι₂ ∘ ι₁ BracketFaultTrace
+observe_discharge ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ∘ ι₁ ReleaseTrace bracket_fault_edge
+observe_network ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ι₂ ∘ ι₂ ι₂
+dispatch_observed ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ observe_discharge BracketOp ∘ observe_network denied_call
+ObserveCall ∘ SysRequest ∘ ∘ SysObservation ↑ ⊤ ↑ ⊤
+observe_boundary ⊗ ObserveCall dispatch_observed
+observe_darwin ∘ observe_boundary ⊗ run_bracket denied_call
+seal_observer ∘ ObserveCall 𝟙
+HostBuild ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ ℤ ℤ²
+darwin_kernel_str ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ * ⊗ 3 8 ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ 16 5 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 ∘ ++ ⊗ ∘ ascii_dig ∘ :: ⊗ 1 ∘ :: ⊗ 2 ∘ :: ⊗ 3 ∘ :: ⊗ 7 ∘ :: ⊗ 7 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ ++ ⊗ ∘ ascii_dig ∘ :: ⊗ 1 ∘ :: ⊗ 6 ∘ :: ⊗ 1 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ ++ ⊗ ∘ ascii_dig ∘ :: ⊗ 1 ∘ :: ⊗ 4 ∅ ∘ :: ⊗ ∘ ∸ ⊗ 128 2 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 5 ∘ :: ⊗ ∘ ≺ ∘ * ⊗ 6 8 ∘ ++ ⊗ ∘ ascii_hi ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ 5 ∘ :: ⊗ 1 ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ 5 ∅ ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ ++ ⊗ ∘ ascii_hi ∘ :: ⊗ 1 ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ ∘ + ⊗ 10 3 ∅ ∘ ++ ⊗ ∘ ascii_dig ∘ :: ⊗ 6 ∘ :: ⊗ 4 ∅ ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 m4_silicon
+darwin_t8132_build ⊗ HostBuild ⊗ ∘ ++ ⊗ ∘ ascii_dig ∘ :: ⊗ 2 ∘ :: ⊗ 6 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 6 ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 2 ∅ ⊗ ∘ ++ ⊗ ∘ ascii_dig simt_times ∘ :: ⊗ ∘ + ⊗ 64 7 ∘ ascii_dig ∘ :: ⊗ 8 ∘ :: ⊗ 3 ∅ ⊗ ∘ ++ ⊗ ∘ ascii_dig simt_times ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 6 ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ * ⊗ 6 8 ∅ ⊗ darwin_kernel_str ⊗ 4 ⊗ 6 10
+commpage_head ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ ∘ * ⊗ 3 16K 9 ∘ :: ⊗ ∘ a64_movk ⊗ 1 ⊗ ∘ ≺ ∘ ^ ⊗ 2 16 9 ∘ :: ⊗ ∘ a64_movk ⊗ 2 ⊗ ∘ ≺ 16 9 ∘ :: ⊗ ∘ a64_ldst ⊗ ∘ + ⊗ 128 ∘ + ⊗ 16 5 ⊗ ∘ + ⊗ 128 16 ⊗ 9 8 ∘ :: ⊗ ∘ a64_cbz32 ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 2 8 ∘ :: ⊗ ∘ a64_ldst ⊗ ∘ + ⊗ ∘ * ⊗ 3 256 ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 32 5 ⊗ ∘ + ⊗ 16 1 ⊗ 9 10 ∘ :: ⊗ ∘ a64_cbz ⊗ 8 10 ∘ :: ⊗ ∘ a64_imm ⊗ ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ + ⊗ 16 1 ⊗ 3 ⊗ 8 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 6 1 ∘ :: ⊗ ∘ a64_sys ⊗ 1 ⊗ 3 ⊗ 4 ⊗ ∘ ≺ 16 ⊗ 10 ⊗ 6 ∘ + ⊗ 10 1 ∘ :: ⊗ ∘ a64_sys ⊗ 1 ⊗ 3 ⊗ 4 ⊗ ∘ ≺ 16 ⊗ 10 ⊗ 6 ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ ∘ * ⊗ ∘ + ⊗ 10 4 ∘ ^ ⊗ 2 10 ∘ + ⊗ 10 3 ∘ :: ⊗ ∘ a64_movk ⊗ 1 ⊗ ∘ + ⊗ 256 ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ + ⊗ 10 3 ∘ :: ⊗ ∘ a64_b 7 ∘ :: ⊗ a64_isb ∘ :: ⊗ ∘ a64_sys ⊗ 1 ⊗ 3 ⊗ 3 ⊗ ∘ + ⊗ 10 4 ⊗ 0 ⊗ 2 ∘ + ⊗ 10 1 ∘ :: ⊗ a64_isb ∘ :: ⊗ ∘ a64_sys ⊗ 1 ⊗ 3 ⊗ 3 ⊗ ∘ + ⊗ 10 4 ⊗ 0 ⊗ 2 ∘ + ⊗ 10 2 ∘ :: ⊗ a64_isb ∘ :: ⊗ ∘ a64_sys ⊗ 1 ⊗ 3 ⊗ 3 ⊗ ∘ + ⊗ 10 4 ⊗ 0 ⊗ 0 ∘ + ⊗ 10 3 ∘ :: ⊗ ∘ a64_ldst ⊗ ∘ + ⊗ ∘ * ⊗ 3 256 ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 32 5 ⊗ ∘ + ⊗ 16 1 ⊗ 9 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ ∘ + ⊗ 10 4 ⊗ 0 ⊗ 10 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ ∘ ∸ ⊗ ∘ ^ ⊗ 2 ∘ + ⊗ 16 3 ∘ + ⊗ 16 1 1 ∅
+commpage_tail ∘ :: ⊗ ∘ a64_tbnz ⊗ ∘ + ⊗ 16 9 ∘ + ⊗ 10 1 ∘ :: ⊗ ∘ a64_tbnz ⊗ ∘ * ⊗ 3 8 ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ ∘ + ⊗ 10 1 ⊗ 0 ⊗ ∘ + ⊗ 10 2 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ ∘ + ⊗ 16 6 3 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 10 ⊗ 0 ⊗ ∘ + ⊗ 10 1 ∘ + ⊗ 10 1 ∘ :: ⊗ ∘ a64_bcc ⊗ ∘ * ⊗ 2 10 6 ∘ :: ⊗ ∘ a64_bcc ⊗ ∘ + ⊗ 16 3 4 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 10 ⊗ 0 ⊗ ∘ + ⊗ 10 2 ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ a64_bcc ⊗ ∘ + ⊗ 16 1 6 ∘ :: ⊗ ∘ a64_bcc ⊗ 16 4 ∘ :: ⊗ ∘ a64_cbz ⊗ ∘ ≺ 16 ∘ + ⊗ 10 3 ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ ∘ + ⊗ ∘ * ⊗ 3 16K ∘ * ⊗ ∘ + ⊗ 10 2 256 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ a64_movk ⊗ 1 ⊗ ∘ + ⊗ ∘ * ⊗ 10 ∘ ^ ⊗ 2 10 ∘ + ⊗ ∘ * ⊗ 16 256 ∘ + ⊗ ∘ * ⊗ 4 256 ∘ + ⊗ 128 ∘ + ⊗ 16 10 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 16 10 ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 10 3 ⊗ 2 ⊗ ∘ + ⊗ 10 2 ∘ ≺ 16 ∘ :: ⊗ ∘ a64_mul ⊗ ∘ + ⊗ ∘ * ⊗ 3 256 ∘ + ⊗ ∘ * ⊗ 2 64 ∘ + ⊗ 8 2 ⊗ ∘ + ⊗ 10 3 ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 2 ⊗ ∘ ≺ 16 ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ a64_mul ⊗ ∘ + ⊗ ∘ * ⊗ 3 256 ∘ + ⊗ ∘ * ⊗ 2 64 ∘ + ⊗ 8 2 ⊗ ∘ + ⊗ 10 4 ⊗ ∘ ≺ 32 ⊗ ∘ + ⊗ 10 2 ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 16 10 ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 10 3 ⊗ 2 ⊗ ∘ + ⊗ 10 2 ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ a64_mul ⊗ ∘ + ⊗ ∘ * ⊗ 3 256 ∘ + ⊗ ∘ * ⊗ 2 64 ∘ + ⊗ 16 4 ⊗ ∘ + ⊗ 10 4 ⊗ ∘ ≺ 32 ⊗ ∘ ≺ 16 10 ∘ :: ⊗ ∘ a64_cbnz ⊗ 7 10 ∘ :: ⊗ ∘ a64_mul ⊗ ∘ + ⊗ ∘ * ⊗ 3 256 ∘ + ⊗ ∘ * ⊗ 2 64 ∘ + ⊗ 8 2 ⊗ ∘ + ⊗ 10 4 ⊗ ∘ ≺ 32 ⊗ ∘ ≺ 16 ∘ ≺ 16 ∘ :: ⊗ ∘ a64_tbnz ⊗ 5 ∘ ≺ 16 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ ∘ + ⊗ 10 2 ⊗ 0 ⊗ ∘ ≺ 16 1 ∘ :: ⊗ ∘ a64_bcc ⊗ 3 6 ∘ :: ⊗ ∘ a64_movw ⊗ 0 0 ∘ :: ⊗ a64_ret ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ 0 1 ∘ :: ⊗ ∘ a64_movw ⊗ 1 0 ∘ :: ⊗ a64_ret ∅
+commpage_reader ∘ le32[] ∘ ++ ⊗ commpage_head commpage_tail
+CommitOp ∘ ℕ ∘ ℕ ∘ Barrier CommitObservation
+MapOp ∘ ℕ ∘ ℤ ∘ ℤ ∘ ⇕ ⊗ SharedViews ⊤
+DiskCommit ∘ ℕ ∘ ℕ ∘ ℕ ∘ Barrier ∘ ⇕ ⊗ ℕ ⊤
+committed_disk ⊗ ℕ ⊗ ℕ 0
+disk_prefix ∘ interrupted_seal ⊗ seal_step ∘ append_frontier committed_disk
+disk_recovery ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ∘ π₁ read_committed ∘ ι₂ ⊤
+publish_ans ∘ disk_recovery ∘ disk_prefix 8
+commit_disk ∘ ∘ ⦇⦈ 𝔹 ⊗ =? ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ π₁ CommitOp ⊗ publish_ans ∘ ι₂ ⊤ ∘ ι₂ ⊤
+QueuePlacement ⊗ ℍₐ ⊗ ℤ ℍₐ
+QueuePair ⊗ QueuePlacement QueuePlacement
+PlaceQueues ∘ Market ∘ Market QueuePair
+place_queues ⊗ ⊗ Route ⊗ darwin_qos_class p_cluster ⊗ Route ⊗ darwin_qos_class e_cluster
+DarwinAdapter ∘ SysRequest SysObservation
+adapter_host ⊗ ℋₜ ⊗ DarwinAdapter ⊗ SysRequest ⊗ SysSuccess ⊗ SysFault 𝟙
+AdapterHistory ∘ ℕ ∘ ⊤ NativeCode
+InstallAdapter ∘ ℕ ∘ AdapterHistory AdapterHistory
+install_native ⊗ InstallAdapter ∘ ▸⇄ ∘ emit_native adapter_host
+MacOS25G83Implementation ⊗ T8132Implementation ⊗ HostBuild ⊗ ∘ DarwinText 𝔹 ⊗ ∘ 𝔹₈[] 𝔹₈[] ⊗ ∘ 𝔹₈[] ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ ∘ 𝔹₈[] 𝔹 ⊗ 𝔹₈[] ⊗ ∘ ℤ ∘ ℤ⁴ ∘ ⇕ ⊗ ℤ ⊤ ⊗ CommitOp ⊗ ∘ ℕ ∘ ℕ ∘ CloneReceipt ∘ ⊕ ⊗ CloneObservation ℤ ⊗ ∘ ℕ² ∘ 𝔹 ∘ ℕ ℕ² ⊗ ∘ ℤ ∘ ℤ 𝔹 ⊗ MapOp ⊗ ∘ 𝔹 ℤ ⊗ ∘ 𝔹 𝔹₈[] ⊗ BracketOp ⊗ 𝔹₈[] ⊗ ∘ 𝔹 ℤ ⊗ ∘ 𝔹 NetResult ⊗ ObserveCall ⊗ DarwinAdapter ⊗ InstallAdapter ⊗ DiskCommit ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ 𝔹₈[] PlaceQueues
+MachOClockFor ⊗ MacOS25G83Implementation ⊗ admit_binary ⊗ signed_binary ⊗ text_admitted ⊗ SHA256 ⊗ commpage_reader sample_time
+APFSFor ⊗ MacOS25G83Implementation ⊗ commit_observed ⊗ clone_apfs cow_write
+UnifiedMemoryFor ⊗ MacOS25G83Implementation ⊗ map_shared ⊗ share_region ⊗ darwin_qos_class preferred_cluster
+BoundaryFor ⊗ MacOS25G83Implementation ⊗ Discharge ⊗ denied_call ⊗ darwin_offline_profile ⊗ net_number ⊗ seal_observer dispatch_observed
+DarwinBindings ⊗ MacOS25G83Implementation ⊗ commit_disk ⊗ fullfsync_entry ⊗ bsd_trap ⊗ clonefile_entry ⊗ mmap_shared_entry ⊗ place_queues ⊗ emit_native ▸⇄<
+board ∘ m4_checked Apple_M4
+MacOSCheckedFor ⊗ MacOS25G83Implementation ⊗ MachOClockFor ⊗ APFSFor ⊗ UnifiedMemoryFor ⊗ BoundaryFor ⊗ ∘ = ⊗ HostBuild ⊗ HostBuild darwin_t8132_build ⊗ T8132CheckedFor DarwinBindings
+host_model ⊗ MacOS25G83Implementation ⊗ T8132Implementation ⊗ darwin_t8132_build ⊗ text_admitted ⊗ SHA256 ⊗ signed_binary ⊗ admit_binary ⊗ commpage_reader ⊗ sample_time ⊗ commit_observed ⊗ clone_apfs ⊗ cow_write ⊗ share_region ⊗ map_shared ⊗ darwin_qos_class ⊗ preferred_cluster ⊗ run_bracket ⊗ darwin_offline_profile ⊗ net_number ⊗ denied_call ⊗ observe_darwin ⊗ dispatch_observed ⊗ install_native ⊗ commit_disk ⊗ fullfsync_entry ⊗ bsd_trap ⊗ clonefile_entry ⊗ mmap_shared_entry place_queues
+darwin_on_board ∘ host_model T8132Implementation
+macos_impl ∘ darwin_on_board m4_impl
+reference_bracket ⊗ ∘ = ⊗ Discharge ⊗ run_bracket Discharge ∘ ∘ ⦇⦈ ⊕ ⊗ ≡ ≡
+darwin_on_checked_board ⊗ MacOSCheckedFor ⊗ ⊗ ≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ≡ ⊗ ⊗ ≡ ⊗ ≡ ≡ ⊗ ⊗ ≡ ⊗ ≡ ⊗ ≡ ≡ ⊗ ⊗ reference_bracket ⊗ ≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ≡ ⊗ ≡ ⊗ T8132CheckedFor ⊗ DarwinBindings ⊗ ▸⇄= ▸⇄<
+macos_checked ∘ darwin_on_checked_board ⊗ m4_impl m4_checked
+host_bindings ∘ ↘ ⊗ 6 MacOSCheckedFor
+host_board_proof ∘ ‼ ⊗ 5 MacOSCheckedFor
+checked_disk_prefix ⊗ ∘ T8132CheckedFor ∘ = ⊗ ∘ ⇕ ⊗ DurableState ⊤ ⊗ disk_prefix interrupted_seal ∘ ⇒ ⊗ ≅ checked_seal_prefix
+interrupted_disk_recovers_old ⊗ ∘ T8132CheckedFor ∘ = ⊗ ∘ ⇕ ⊗ ℕ ⊤ ⊗ disk_recovery ι₁ ∘ ⇒ ⊗ ∘ ⇒ ⊗ checked_disk_prefix every_unpublished_cut ∘ ≅ ⊗ ℋₗ MarketFor
+flushed_ans_recovers_frontier ⊗ ∘ T8132CheckedFor ∘ = ⊗ ∘ ⇕ ⊗ ℕ ⊤ ⊗ publish_ans ι₁ ∘ ⇒ ⊗ ∘ ≅ checked_disk_prefix ∘ ≅ ⊗ ℋₗ MarketFor
+durable_commit ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ seal_ack ∘ = ⊗ ∘ ⇕ ⊗ ℕ ⊤ ⊗ DiskCommit ι₁ ∘ ⇒ ⊗ host_bindings ∘ ⇒ ⊗ ∘ ≅ =?≡ ∘ ⇒ ⊗ ∘ ≅ APFSFor flushed_ans_recovers_frontier
+publish_stage_root ∘ ∘ ⦇⦈ ⊕ ⊗ ▸⇄ 𝟙
+durable_stage_seal ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ seal_ack ⊗ ∘ = ⊗ ℕ ⊗ publish_stage_root ℕ ∘ = ⊗ ℕ ⊗ publish_stage_root ℕ ∘ ▷ ⊗ ∘ ⇕ ⊗ ℕ ⊤ ⊗ ⊗ ▸⇄= ▸⇄< ∘ ↔ durable_commit
+stale_transaction_rejected ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✗ =? ∘ = ⊗ ∘ ⇕ ⊗ ℕ ⊤ ⊗ DiskCommit ∘ ι₂ ⊤ ∘ ⇒ ⊗ host_bindings ∘ ≅ ⊗ 𝔹 ∘ ⇕ ⊗ ℕ ⊤
+clone_isolates_writes ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ clone_ok ⊗ ∘ = ⊗ ∘ ⊕ ⊗ CloneObservation ℤ ⊗ clone_apfs ι₁ ⊗ ∘ = ⊗ ℕ² ⊗ cow_write ℕ² ∘ = ⊗ ℕ² ⊗ cow_write ℕ² ⊗ ∘ ⇒ ⊗ APFSFor ≅ ⊗ APFSFor APFSFor
+shared_mmap_views ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ share_region ∘ = ⊗ ∘ ⇕ ⊗ SharedViews ⊤ ⊗ MapOp ι₁ ∘ ⇒ ⊗ UnifiedMemoryFor ≅
+BackingLookup ∘ ℕ ∘ ℤ ∘ ℤ ∘ ⇕ ⊗ ℤ ⊤
+view_span ⊗ ℤ ⊗ ℤ ⊗ ℤ 1
+read_view ∘ ∘ ⦇⦈ ⊕ ⊗ BackingLookup ⊗ ∘ load_byte view_span ∘ ι₂ ⊤
+mapped_arena_cpu_gpu_agree ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ share_region ⊗ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈ ⊤ ⊗ read_view ι₁ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈ ⊤ ⊗ read_view ι₁ ∘ ▷ ⊗ SharedViews ⊗ ⊗ ι₁⁻¹ shared_mmap_views ∘ ⇒ ⊗ MarketFor ≅
+queue_policy_requests ⊗ ∘ MacOSCheckedFor ⊗ ∘ = ⊗ ℤ ⊗ ℤ ∘ ≻ 32 ⊗ ∘ = ⊗ ℤ ⊗ ℤ 9 ⊗ ∘ = ⊗ ℍₐ ⊗ ℍₐ p_cluster ∘ = ⊗ ℍₐ ⊗ ℍₐ e_cluster ∘ ▷ ⊗ QueuePair ⊗ ⊗ UnifiedMemoryFor ⊗ ≡ ≡ ∘ ↔ host_bindings
+queues_minimize_makespan ⊗ ∘ MacOSCheckedFor ⊗ ∘ ≤ ⊗ makespan makespan ∘ ≤ ⊗ makespan makespan ∘ ▷ ⊗ QueuePair ⊗ ⊗ ∘ ⊔≤ MarketFor ∘ ⊔≤ MarketFor ∘ ↔ host_bindings
+emitted_image_admitted ⊗ ∘ MacOSCheckedFor ∘ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ signed_binary ι₁ ∘ 𝔹✓ admit_binary ∘ ⇒ ⊗ MachOClockFor ∘ signed_image_sound ∘ ⇒ ⊗ ↔ MachOClockFor
+emit_checked_layout ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ code_extent_ok ∘ ∘ 𝔹✓ ∘ admit_binary pack_image ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ signed_binary ∘ ι₁ pack_image ∘ ⇒ ⊗ MachOClockFor ≅₂
+admitted_by_checked ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ admit_binary ∘ 𝔹✓ admit_binary ∘ ⇒ ⊗ ↔ MachOClockFor
+commpage_monotone ⊗ ∘ MacOSCheckedFor ∘ ∘ = ⊗ ∘ ⇕ ⊗ ℤ ⊤ ⊗ sample_time ι₁ ∘ 𝔹✓ ≤ℤ? ∘ ⇒ ⊗ ∘ ≅ ∘ ↔ ∘ π₂ clock_reply_success ∘ ∧ᴸ ∘ π₁ clock_reply_success
+unsigned_candidate_excluded ⊗ ∘ MacOS25G83Implementation ∘ ∘ 𝔹✗ has_signature_command ∘ ∘ 𝔹✓ admit_binary ∘ ¬ MacOSCheckedFor ∘ ✗≠✓ ∘ ⇒ ⊗ ↔ ∘ ∧ᴸ ∘ ∧ᴸ admitted_by_checked
+malformed_directory_excluded ⊗ ∘ MacOS25G83Implementation ∘ ∘ 𝔹✗ signed_layout ∘ ∘ 𝔹✓ admit_binary ∘ ¬ MacOSCheckedFor ∘ ✗≠✓ ∘ ⇒ ⊗ ↔ ∘ ∧ᴸ admitted_by_checked
+tampered_candidate_excluded ⊗ ∘ MacOS25G83Implementation ∘ ∘ 𝔹✗ slot_matches ∘ ∘ 𝔹✓ admit_binary ∘ ¬ MacOSCheckedFor ∘ ✗≠✓ ∘ ⇒ ⊗ ↔ ∘ admitted_slot admitted_by_checked
+unflushed_candidate_excluded ⊗ ∘ MacOS25G83Implementation ∘ ∘ 𝔹✗ seal_ack ∘ ∘ 𝔹✓ CommitObservation ∘ ¬ MacOSCheckedFor ∘ ✓≠✗ ∘ ⇒ ⊗ ↔ ∘ ⇒ ⊗ ≅ APFSFor
+unaligned_share_excluded ⊗ ∘ MacOS25G83Implementation ∘ ∘ 𝔹✗ 16K∣ ∘ ∘ 𝔹✓ share_region ∘ ¬ MacOSCheckedFor ∘ ✗≠✓ ∘ ⇒ ⊗ ↔ ∘ ∧ᴸ UnifiedMemoryFor
+invalid_mapping_excluded ⊗ ∘ MacOS25G83Implementation ∘ ∘ 𝔹✗ share_region ∘ ∘ = ⊗ ∘ ⇕ ⊗ SharedViews ⊤ ⊗ MapOp ι₁ ∘ ¬ MacOSCheckedFor ∘ ι₁≠ι₂ ∘ ⇒ ⊗ ↔ ∘ ⇒ ⊗ UnifiedMemoryFor ≅
+leaked_descriptor_excluded ⊗ ∘ MacOS25G83Implementation ∘ ⊥ ∘ = ⊗ Inventory ReleaseTrace ∘ ¬ MacOSCheckedFor ∘ ≅ ⊗ Discharge BoundaryFor
+network_leak_excluded ⊗ ∘ MacOS25G83Implementation ∘ ∘ = ⊗ NetResult ⊗ denied_call ι₁ ∘ ¬ MacOSCheckedFor ∘ ι₁≠ι₂ ∘ ⇒ ⊗ ↔ BoundaryFor
+syscall_adapter_bisimulation ⊗ ∘ MacOSCheckedFor ∘ = ⊗ ↑ ⊤ ⊗ DarwinAdapter ObserveCall ∘ ⇒ ⊗ ∘ ≅ ∘ ⇒ ⊗ BoundaryFor BoundaryFor ∘ ↔ BoundaryFor
+sealed_native_observations ⊗ ∘ MacOSCheckedFor ∘ > ⊗ ∘ = ⊗ ↑ ⊤ ⊗ execute_native ObserveCall ⊗ ∘ = ⊗ ℕ ⊗ π₂ 1 ∘ = ⊗ NativeCode ⊗ InstallAdapter AdapterHistory ⊗ ∘ ⇒ ⊗ ≅ syscall_adapter_bisimulation ⊗ ∘ ≅ host_bindings host_bindings
+sealed_negative_boundary ⊗ ∘ MacOSCheckedFor ∘ > ∘ 𝒩→ ⊗ 𝒩? 𝒩? ⊗ execute_native ∘ ObserveCall ∘ π₁ sealed_native_observations
+offline_kernel_boundary ⊗ ∘ MacOSCheckedFor ⊗ ∘ = ⊗ 𝒩 ⊗ 𝒩 𝒩0 ∘ = ⊗ NetResult ⊗ denied_call ∘ ι₂ 1 ⊗ ∘ IsolationFor host_board_proof BoundaryFor
+descriptor_conservation ⊗ ∘ MacOSCheckedFor ∘ LinearFrame ∘ = ⊗ Discharge ⊗ BracketOp Discharge BoundaryFor
+broken_pipe_releases_both_ends ⊗ ∘ MacOSCheckedFor ∘ LinearFrame ⊗ ∘ = ⊗ ℤ ⊗ ∘ fault_errno ∘ ι₂ ⊤ 32 ∘ = ⊗ Discharge ⊗ BracketOp Discharge ⊗ ≡ descriptor_conservation
+required_boundary_result ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ observe_discharge Discharge ∘ ι₂ ∘ ι₂ 1
+observed_boundary_result ⊗ ∘ MacOSCheckedFor ∘ = ⊗ SysObservation ⊗ dispatch_observed required_boundary_result ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ≅ ⊗ observe_discharge descriptor_conservation ∘ ≅ ⊗ observe_network ∘ π₂ offline_kernel_boundary
+installed_boundary_result ⊗ ∘ MacOSCheckedFor ∘ = ⊗ SysObservation ⊗ ∘ π₁ execute_native required_boundary_result ∘ ⇒ ⊗ ∘ ≅ host_bindings ∘ ⇒ ⊗ BoundaryFor ∘ ⇒ ⊗ BoundaryFor observed_boundary_result
+installed_bracket_fault ⊗ ∘ MacOSCheckedFor ∘ LinearFrame ∘ = ⊗ SysObservation ⊗ ∘ π₁ execute_native bracket_fault_edge installed_boundary_result
+wrong_board_excluded ⊗ ∘ MacOS25G83Implementation ∘ ⊥ T8132CheckedFor ∘ ¬ MacOSCheckedFor host_board_proof
+accepts_unsigned ⊥ ⊗ ∘ MacOSCheckedFor host_model macos_checked
+skips_page_hashes ⊥ ⊗ ∘ MacOSCheckedFor ⊗ host_model signed_layout macos_checked
+publishes_before_barrier ⊥ ⊗ ∘ MacOSCheckedFor ⊗ host_model ⊗ CommitObservation ✓ macos_checked
+accepts_unaligned_views ⊥ ⊗ ∘ MacOSCheckedFor ⊗ host_model ⊗ SharedViews 0 macos_checked
+skips_fault_release ⊥ ⊗ ∘ MacOSCheckedFor ⊗ host_model ⊗ Discharge ∅ macos_checked
+socket_fd_candidate ⊗ host_model ∘ ∘ ⦇⦈ ⊕ ⊗ ftn_absurd denied_call
+socket_fd_candidate_excluded ⊗ ⊥ ∘ MacOSCheckedFor socket_fd_candidate ∘ network_leak_excluded ⊗ socket_fd_candidate ≡
+socket_returns_fd ⊥ ⊗ ∘ MacOSCheckedFor socket_fd_candidate macos_checked
+connect_succeeds ⊥ ⊗ ∘ MacOSCheckedFor ⊗ host_model ∘ ∘ ⦇⦈ ⊕ ⊗ denied_call ftn_absurd macos_checked
+MacOS ▸ ⊗ board ⊗ MacOSCheckedFor ⊗ host_model ⊗ darwin_on_board ⊗ macos_impl ⊗ reference_bracket ⊗ darwin_on_checked_board ⊗ macos_checked ⊗ host_bindings ⊗ host_board_proof ⊗ checked_disk_prefix ⊗ interrupted_disk_recovers_old ⊗ flushed_ans_recovers_frontier ⊗ durable_commit ⊗ publish_stage_root ⊗ durable_stage_seal ⊗ stale_transaction_rejected ⊗ clone_isolates_writes ⊗ shared_mmap_views ⊗ BackingLookup ⊗ view_span ⊗ read_view ⊗ mapped_arena_cpu_gpu_agree ⊗ queue_policy_requests ⊗ queues_minimize_makespan ⊗ emitted_image_admitted ⊗ emit_checked_layout ⊗ admitted_by_checked ⊗ commpage_monotone ⊗ unsigned_candidate_excluded ⊗ malformed_directory_excluded ⊗ tampered_candidate_excluded ⊗ unflushed_candidate_excluded ⊗ unaligned_share_excluded ⊗ invalid_mapping_excluded ⊗ leaked_descriptor_excluded ⊗ network_leak_excluded ⊗ syscall_adapter_bisimulation ⊗ sealed_native_observations ⊗ sealed_negative_boundary ⊗ offline_kernel_boundary ⊗ descriptor_conservation ⊗ broken_pipe_releases_both_ends ⊗ required_boundary_result ⊗ observed_boundary_result ⊗ installed_boundary_result ⊗ installed_bracket_fault ⊗ wrong_board_excluded ⊗ accepts_unsigned ⊗ skips_page_hashes ⊗ publishes_before_barrier ⊗ accepts_unaligned_views ⊗ skips_fault_release ⊗ socket_fd_candidate ⊗ socket_fd_candidate_excluded ⊗ socket_returns_fd connect_succeeds

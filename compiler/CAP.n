@@ -40,16 +40,245 @@
 
 verified_model/FTN
 
-CAP*() ⊗ ∘ = ⊗ ℋ ⊗ ℋ*() FTN_RecursiveCompass_Chain ≡
-CAP*+ₗ ⊗ ∘ = ⊗ ℋ ⊗ ∘ * ⊗ + ℋ 2× *+ₗ
-CAP*+ᵣ ⊗ ∘ = ⊗ ℋ ⊗ ∘ * ⊗ ℋ + 2× *+ᵣ
-CAP+0 ⊗ ∘ = ⊗ ℋ ⊗ ∘ + ⊗ ℋ 0 ℋ +0
-CAP*1 ⊗ ∘ = ⊗ ℋ ⊗ ∘ * ⊗ ℋ 1 ℋ *1
-¬CAP⇌ ⊗ ⊥ ∘ = ⊗ ℋ ⊗ ℳ* ℳ* ¬[i,j]=0
-CAP_Hamilton_Reduction ▸ ⊗ CAP*() ⊗ CAP*+ₗ ⊗ CAP*+ᵣ ⊗ CAP+0 ⊗ CAP*1 ¬CAP⇌
-CAP_IO ⊗ ℐ𝒪 ⊗ ℐ𝒪₀ ⊗ ℐ𝒪∘ ℐ𝒪⊗
-CAP_Linear ⊗ ⟪ℐ𝒪⟫ ⊥ ⊗ 𝒩⁺ 𝒩⁻
-CAP_VCS ⊗ 𝒟▸ ⊗ 𝒟⊕ ⊗ 𝒟⋈ [⊗ᴸ,⊗ᴿ]=0
-CAP_Futamura ⊗ ℋ₀ ⊗ ℋ↑ ⊗ ℋ≤ 𝒴≃
-CAP_Auth ⊗ 𝒩⊤← ⊗ ¬𝒩⊤→𝒩0 ℋ≤
-Modified_CAP_Theorem ▸ ⊗ FTN_Later_Synthesis ⊗ CAP_Hamilton_Reduction ⊗ CAP_IO ⊗ CAP_Linear ⊗ CAP_VCS ⊗ CAP_Futamura CAP_Auth
+word_append ∘ ℋ() FTN_RecursiveCompass_Chain
+distribute_left ∘ = ⊗ ℋ ⊗ ∘ * ⊗ ∘ + ⊗ ℋ ℋ ℋ ∘ + ⊗ ℳ* ℳ*
+distribute_right ∘ = ⊗ ℋ ⊗ ∘ * ⊗ ℋ ∘ + ⊗ ℋ ℋ ∘ + ⊗ ℳ* ℳ*
+additive_identity ∘ = ⊗ ℋ ⊗ ∘ + ⊗ ℋ ⊗ ✗ z0 ℋ
+multiplicative_identity ∘ = ⊗ ℋ ⊗ ∘ * ⊗ ℋ ⊗ ✗ ⊗ 1 ⊗ 0 ⊗ 0 0 ℋ
+swapping_hamilton_factors ⊥ ∘ = ⊗ ℋ ⊗ ℳ* ∘ * ⊗ − ℋ
+CAP_Hamilton_Reduction ▸ ⊗ ‖*‖ ⊗ word_append ⊗ distribute_left ⊗ distribute_right ⊗ additive_identity ⊗ multiplicative_identity swapping_hamilton_factors
+absent_cap_left_tensor_unforgeable ⊥ ∘ 𝒩→ ⊗ 𝒩⊤ ∘ 𝒩⊗ ⊗ 𝒩0 𝒩
+ChuIO ⊗ ∘ ↑ ⊤ ∘ ↑ ⊤ ⦇⦈ ⊗ ↑ ⊤ ⊗ ↑ ⊤ ⊗ ∘ ↑ ⊤ ∘ ↑ ⊤ ¬ ∘ ↑ ⊤ ∘ ↑ ⊤ ¬
+chu_io_run ∘ π₁ ChuIO
+ChuIO_OutObj ⊗ ⊗ ↑ ⊤ ↑² ⊗ ↑ ⊤ ∘ ↘ ⊗ 3 ChuIO
+chu_io_mutual_exclusion ⊗ ChuIO ⊗ ∘ ↑ ⊤ ∘ ↑ ⊤ ¬ ∘ ↘ ⊗ 3 ChuIO
+io_bracket ⊗ ⦇⦈ ⊗ ∘ ↑ ⊤ ⇕ ⊗ ⦇⦈ ℐ𝒪⇄
+io_bracket_totality ⊗ io_bracket ∘ π₂ ℐ𝒪⇄
+io_bracket_releases_on_pos ⊗ ∘ = ⊗ ⇕ ⊗ ⇕ ι₁ ⊗ ∘ = ⊗ ↑ ⊤ ⊗ io_bracket_totality ↑ ⊤ ≡
+io_bracket_releases_on_neg ⊗ ∘ = ⊗ ⇕ ⊗ ⇕ ι₂ ⊗ ∘ = ⊗ ↑ ⊤ ⊗ io_bracket_totality ↑ ⊤ ≡
+untracked_io_uninhabitable ⊥ ∘ ℐ𝒪 ⊗ 𝒩⊤ ⊗ 𝒩⊤ 𝒩0
+unclosed_bracket_uninhabitable ⊥ ⦇⦈
+sealed_stage_immutable_under_partition ⊗ > ⊗ ▸⇄< ⊗ ∘ = ⊗ ↑ ⊤ ⊗ ⦇▸⦈ ↑ ⊤ ∘ ∘ ⦇⦈ ℕ ⊗ ≡ ∘ ⇒ ⊗ ▸⇄< <+
+partition_replicas_agree_on_sealed_stage ⊗ sealed_stage_immutable_under_partition ∘ ⇒ ⊗ sealed_stage_immutable_under_partition ↔
+StratCapGrant ∘ 𝒩⁺ 𝒩↑
+StratCapDeny ∘ 𝒩⁻ 𝒩↑
+StratifiedBoundary ∘ ℐ𝒪 𝒩↑
+zero_ambient_authority ⊗ ⊥ ∘ 𝒩→ ⊗ 𝒩⊤ ∘ 𝒩↑ 𝒩0 ⊗ ⊥ ∘ 𝒩→ ⊗ 𝒩⊤ 𝒩↑ ⊗ ⊥ ∘ 𝒩→ ⊗ 𝒩 ∘ 𝒩⊗ ⊗ ∘ 𝒩↑ 𝒩0 𝒩 ⊗ ∘ StratCapGrant ∘ StratCapDeny ¬ ∘ StratifiedBoundary ∘ StratCapGrant 𝒩⁺
+permission_denial_chu_pullback ⊗ ∘ 𝒩→ ⊗ 𝒩 ∘ 𝒩⊗ ⊗ 𝒩↑ 𝒩 ⊗ StratifiedBoundary ⊗ 𝒩← ⊗ ∘ StratCapDeny 𝒩⁻ ∘ 𝒩⚡ 𝒩↑
+missing_permission_immediate_refutation ⊗ ∘ 𝒩→ ⊗ 𝒩 ∘ 𝒩⊗ ⊗ ∘ 𝒩↑ 𝒩0 𝒩 ⊗ 𝒩⁻ ⊥ 𝒩⁺
+no_cross_universe_privilege_escalation ⊗ ∘ ∘ 𝒩→ ⊗ 𝒩⊤ 𝒩↑ ∘ 𝒩→ ⊗ 𝒩⊤ 𝒩 ⊗ ∘ ⊥ ∘ 𝒩→ ⊗ 𝒩⊤ 𝒩 ⊥ ∘ 𝒩→ ⊗ 𝒩⊤ 𝒩↑ ⊗ 𝒩↓⁻ 𝒩↑↦
+boundary_contravariant_pullback ⊗ 𝒩→ ⊗ ∘ = ⊗ ¬ ⊗ 𝒩⚡ 𝒩⚡ ⊗ ∘ 𝒩⁻ 𝒩⁻ ∘ 𝒩⁻ ⊥ 𝒩⁺
+boundary_no_forged_witness ⊥ ∘ 𝒩→ 𝒩⁺
+dual_host_guest_symmetry ⊗ 𝒩→ ⊗ 𝒩← ⊗ ∘ = ⊗ ↑ ⊤ ⊗ ∘ 𝒩⁺ ∘ 𝒩⊥ 𝒩⊥ 𝒩⁺ ⊗ ∘ = ⊗ ↑ ⊤ ⊗ ∘ 𝒩⁻ ∘ 𝒩⊥ 𝒩⊥ 𝒩⁻ ⊗ ≡ ∘ ⦇⦈ ¬
+linear_obligation_conservation ⊗ io_bracket ⊗ io_bracket_totality ⊗ io_bracket_releases_on_pos io_bracket_releases_on_neg
+distributed_pipeline_composition_sound ⊗ ℐ𝒪⊗ ⊗ ℐ𝒪∘ ∘ 𝒩⚡ ℐ𝒪
+EnvClockedTrap ⊗ ℕ ⊗ ▸<ₜ ↑ ⊤
+env_boundary_response_and_latency_pullback ⊗ 𝒩→ ⊗ EnvClockedTrap ⊗ 𝒩← ⊗ ▸<ₜ ∘ 𝒩⚡ 𝒩
+empty_ledger ⊗ ℕ ∅
+open_handles ∘ |[]| ∘ π₂ ℋₗ
+acquisition_increases_live_count ⊗ ∘ = ⊗ ℕ ⊗ ∘ open_handles ℋₗ+ ∘ ≻ open_handles ≡
+fresh_above_open ⊗ ∈ ⊗ ∘ < ⊗ ℕ ∘ π₁ ℋₗ+ ∘ ∘ ⦇⦈ [] ⊗ ∘ ⦇⦈ ¬ <≤⇒
+Instruction ∘ ⊕ ⊗ ℍ⁴ ∘ ⊕ ⊗ ℕ ∘ ⊕ ⊗ ⊗ 𝔽 𝔽 ∘ ⊕ ⊗ ⊗ 𝔽 𝔽 ∘ ⊕ ⊗ 𝔽 𝔽
+TermPrefix ∘ ∘ ⦇⦈ ℕ ⊗ ⊤ ⊗ Instruction TermPrefix
+HQDag ⊗ ℕ ⊗ TermPrefix 𝔽
+StagedHQ ⊗ ℍ⁴ ℕ²
+HQResult ∘ ⇕ ⊗ StagedHQ ℕ
+hq_binary ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ⊗ ℍ⁴ ⊗ + + ι₂ ι₂
+hq_stratify ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ⊗ ℍ⁴ ⊗ ≻ ≻ ι₂
+eval_instruction ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ⊗ ℍ⁴ ⊗ 0 0 ∘ ∘ ⦇⦈ ⊕ ⊗ ι₂ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ hq_binary ℍ+ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ hq_binary ℍ* ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ hq_stratify ≻ ∘ hq_stratify 𝟙
+eval_prefix ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ eval_instruction eval_prefix
+normalize_dag ∘ eval_prefix HQDag
+WorkCell ∘ ⊕ ⊗ HQDag HQResult
+finish_cell ∘ ∘ ⦇⦈ ⊕ ⊗ normalize_dag 𝟙
+reduce_ready ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ι₂ finish_cell WorkCell
+TensorStep ∘ ℕ ∘ ∘ 𝔽 WorkCell ∘ ∘ 𝔽 𝔹 ∘ 𝔽 WorkCell
+tensor_step ⊗ TensorStep reduce_ready
+ready_diamond ⊗ ∘ = ⊗ WorkCell ⊗ ∘ reduce_ready reduce_ready ∘ reduce_ready reduce_ready ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ≡ ≡ ≡
+TensorDiamond ∘ = ⊗ WorkCell ⊗ ∘ TensorStep TensorStep ∘ TensorStep TensorStep
+tensor_trace ∘ ∘ ⦇⦈ ℕ ⊗ ∘ 𝔽 WorkCell TensorStep
+ready_preserves_result ⊗ ∘ = ⊗ HQResult ⊗ ∘ finish_cell reduce_ready finish_cell ∘ ∘ ⦇⦈ 𝔹 ⊗ ≡ ≡
+Artifact ∘ ⊕ ⊗ ⊤ ∘ ⊕ ⊗ ⊤ ∘ ⊕ ⊗ ⊤ ⊤
+DagKey ⊗ 𝔽 Artifact
+code_field ⊗ Artifact 0
+proof_field ⊗ Artifact ∘ ι₂ 0
+state_field ⊗ Artifact ∘ ι₂ ∘ ι₂ 0
+weight_field ⊗ Artifact ∘ ι₂ ∘ ι₂ ∘ ι₂ ⊤
+Schema ⊗ ℕ ⊗ ∘ Artifact ↑ ⊤ ∘ Artifact ⁇
+Image ∘ DagKey ↑ ⊤
+Replica ⊗ Schema ⊗ ℕ ∘ ℕ Image
+Commit ∘ Schema ∘ ∘ [] ℕ ∘ Replica ∘ Image Replica
+commit_image ⊗ Commit ⊗ ≻ ▸⇄
+Seal ⊗ ∘ = ⊗ ℕ ⊗ ℕ ≻ ⊗ ∘ = ⊗ Image ⊗ Image Image Frozen
+CommitSemantics ∘ Commit Seal
+commit_image_seals ⊗ ∘ CommitSemantics commit_image ⊗ ≡ ⊗ ▸⇄= ▸⇄<
+Branch ∘ 𝔽 ∘ Artifact ?
+Compatible ∘ DagKey ℬ≍
+merged_image ∘ Image ∘ Branch ∘ Branch Image
+BranchChu ⊗ Compatible ⊗ ⊗ DagKey ⊥ ℬ≍ ∘ 𝒩⚡ 𝒩
+search_artifact ∘ ∄? Artifact
+search_address ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ∄? ¬ ∘ ∄? 𝔽
+decide_branches ⊗ ∘ ⊕ ⊗ Compatible ∘ 𝒩⁻ BranchChu ⊗ search_artifact search_address
+Joined ⊗ Replica ⊗ Compatible Seal
+JoinOutcome ∘ ⊕ ⊗ Joined ∘ 𝒩⁻ BranchChu
+MergeBranches ∘ Schema ∘ Replica ∘ Branch ∘ Branch JoinOutcome
+resolve_branches ⊗ MergeBranches ∘ ∘ ⦇⦈ ⊕ ⊗ decide_branches ⊗ ∘ ι₁ ⊗ commit_image commit_image_seals ι₂
+PhysicalKind ∘ ⊕ ⊗ ⊤ Artifact
+syscall_kind ⊗ PhysicalKind 0
+storage_kind ⊗ PhysicalKind ∘ ι₂ 0
+accelerator_kind ⊗ PhysicalKind ∘ ι₂ ∘ ι₂ 0
+network_kind ⊗ PhysicalKind ∘ ι₂ ∘ ι₂ ∘ ι₂ 0
+clock_kind ⊗ PhysicalKind ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₂ ⊤
+PortRequest ⊗ PhysicalKind ℋₗ
+ClockStamp ⊗ ℕ ▸<ₜ
+next_stamp ⊗ ≻ <≻
+Receipt ⊗ ClockStamp ℕ
+PortReply ∘ ⊕ ⊗ Receipt Receipt
+measured_at ∘ ∘ ⦇⦈ ⊕ π₁²
+root_grant ⊗ ∘ 𝒫≤ 𝒫ᶜ ∘ ∘ ⦇⦈ ℕ ⊗ 𝟙 π₂
+HostGrant ∘ StratCapGrant ∘ 𝒩? 𝒫≤
+DeviceBody ∘ PortRequest ∘ ℕ ∘ ℋₗ ∘ ∈ PortReply
+PortDirectory ⊗ 𝒫ᶜ ∘ ℕ ∘ ℕ ∘ 𝒫≤ DeviceBody
+sealed_base ⊗ ℋₜ ⊗ ℕ ∘ ℕ ℋₜ
+H0Result ∘ ⇕ ↑²
+TowerRun ⊗ H0Result ℕ
+h0_step ⊗ ℋₜ 1
+ProgramAt ∘ ∘ ⦇⦈ ℕ ⊗ ℋₜ ↑ ⊤
+Interpreters ∘ ∘ ⦇⦈ ℕ ⊗ ⊤ ⊗ ℋ→ Interpreters
+SpecializeChain ∘ ℋₜ ∘ ℕ ∘ Interpreters ∘ ProgramAt ℋₜ
+lower_chain ⊗ SpecializeChain ∘ ∘ ⦇⦈ ℕ ⊗ 𝟙 ∘ π₁ ℋ→
+PullFault ∘ ℋₜ ∘ ℕ ∘ Interpreters ∘ ∘ ℋₜ ↑ ⊤ ∘ ProgramAt ↑ ⊤
+pull_chain ⊗ PullFault ∘ ∘ ⦇⦈ ℕ ⊗ 𝟙 ∘ ‼ ⊗ 2 ℋ→
+PairingChain ⊗ SpecializeChain ⊗ PullFault ∘ = ⊗ ↑ ⊤ ⊗ SpecializeChain PullFault
+composed_host_pairing ⊗ ∘ PairingChain ⊗ lower_chain pull_chain ∘ ∘ ⦇⦈ ℕ ⊗ ≡ ∘ ⇒ ⊗ 𝟙 ∘ ↘ ⊗ 3 ℋ→
+dispatch_group ∘ ∘ ⦇⦈ ℕ ⊗ TowerRun ⊗ π₁ +
+dispatch_count ⊗ ∘ = ⊗ ℕ ⊗ ∘ π₂ dispatch_group ∘ * ⊗ ≻ ℕ ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ↔ +0 ∘ ≅ +
+interpreted_step ∘ ∘ ⦇⦈ ℕ ⊗ h0_step dispatch_group
+StepCollapse ⊗ ∘ = ⊗ H0Result ⊗ H0Result H0Result ⊗ ∘ = ⊗ ℕ ⊗ ∘ π₂ interpreted_step ∘ ^ ⊗ ∘ ≻ ≻ ℕ ∘ = ⊗ ℕ ⊗ 1 1
+folded_steps ⊗ ∘ StepCollapse lower_chain ∘ ∘ ⦇⦈ ℕ ⊗ ⊗ ≡ ⊗ ≡ ≡ ∘ ⇒ ⊗ dispatch_count ≅
+NativeCode ⊗ ℋₜ ∘ [] ℋₜ
+RunNative ∘ ℋₜ ∘ ℋₜ NativeCode
+emit_native ⊗ RunNative ⊗ ℋₜ ∅
+execute_native ∘ ∘ ⦇⦈ [] ⊗ h0_step ⊗ ℋₜ ≻
+NativeLaw ⊗ ℕ ⊗ ∘ = ⊗ H0Result ⊗ ∘ π₁ execute_native H0Result ∘ ≤ ⊗ ∘ π₂ execute_native ℕ
+emitted_native_law ⊗ ∘ NativeLaw emit_native ⊗ 1 ⊗ ≡ ∘ ≤≡ 1
+Device ⊗ PortDirectory ⊗ ℕ ⊗ ℕ HostGrant
+invoke_device ⊗ PortDirectory ⊗ Device ⊗ PortRequest ⊗ ℋₗ PortReply
+PortRun ⊗ PortReply ⊗ ℕ ℋₗ
+PortExecutor ∘ PortDirectory ∘ ℕ ∘ Device ∘ PortRequest ∘ ℋₗ PortRun
+bracket_port ⊗ PortExecutor ⊗ invoke_device ⊗ ∘ π₁ ℋₗ+ ℋₗ-
+release_fresh ⊗ ∘ = ⊗ ℋₗ ⊗ ∘ ℋₗ- ℋₗ+ ℋₗ ∘ ≅ ⊗ 𝔹 ⊗ ℋₗ =?≡
+fresh_after_cursor ⊗ ∘ ≤ ⊗ ∘ π₁ ℋₗ ∘ π₁ ℋₗ+ ∘ ∘ ⦇⦈ [] ⊗ ≤≡ ∘ ≤⇒ +⇌
+PortBalance ⊗ ⊥ ∈ ⊗ ⊥ ∈ ⊗ ℋₗ= ⊗ ∘ = ⊗ ℕ ⊗ open_handles open_handles ⊗ ≤ <
+bracket_balance ⊗ ∘ PortBalance bracket_port ⊗ ▸< ⊗ release_fresh ⊗ fresh_after_cursor <≻
+BalancedPorts ∘ PortExecutor PortBalance
+PortBackward ∘ PortDirectory ∘ ℕ ∘ Device ∘ PortRequest ∘ ∘ PortReply ↑ ⊤ ∘ ℋₗ ↑ ⊤
+pull_port ⊗ PortBackward invoke_device
+PortPairing ⊗ PortExecutor ⊗ PortBackward ∘ = ⊗ ↑ ⊤ ⊗ PortExecutor PortBackward
+ChannelReply ∘ ⊕ ℕ²
+Invocation ⊗ PortRequest ℋₗ
+Channel ∘ Invocation ChannelReply
+AdapterBook ⊗ ℕ ⊗ ∘ = DurableState ∘ ℕ Channel
+identify_reply ⊗ ∘ ⁇ ∘ = ⊗ ChannelReply ⊗ ChannelReply ChannelReply ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ ℕ⁇ ⊕≠ ∘ ∘ ⦇⦈ ⊕ ⊗ ⊕≠ ℕ⁇
+read_probe ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ π₂ ∘ ι₂ π₂
+Wiring ⊗ PortRun ⊗ AdapterBook ⊗ ∘ PortRequest ∘ ≤ ∘ ℋₗ PortRun ChannelReply
+WireChannel ∘ PortDirectory ∘ ℕ ∘ ℕ ∘ HostGrant ∘ PortRequest ∘ ℋₗ ∘ AdapterBook Wiring
+PortExact ∘ = ⊗ PortReply ⊗ ∘ π₁ PortRun invoke_device
+observe_port ∘ read_probe ∘ π₁ PortRun
+host_channel ∘ read_probe invoke_device
+live_forward_exact ⊗ PortExact ⊗ ∘ = ⊗ ChannelReply ⊗ observe_port host_channel ∘ ≅ ⊗ read_probe PortExact
+wire_channel ⊗ PortExecutor ⊗ WireChannel ⊗ PortRun ⊗ AdapterBook ⊗ ▸⇄ identify_reply
+ChannelObservations ∘ = ⊗ ↑ ⊤ ⊗ Channel Channel
+adapter_observations_complete ⊗ ∘ ChannelObservations ∘ = ⊗ ChannelReply ⊗ Channel Channel ∘ ∘ = ⊗ ChannelReply ⊗ Channel Channel ChannelObservations
+WireLaws ⊗ ∘ = ⊗ PortRun ⊗ PortRun PortRun ⊗ ∘ = ⊗ ChannelReply ⊗ ChannelReply ChannelReply ⊗ ChannelObservations ⊗ > ∘ = ⊗ ChannelReply ⊗ ChannelReply ChannelReply
+bracketed_adapter_laws ⊗ PortExact ⊗ WireLaws ⊗ ▸⇄= ⊗ live_forward_exact ▸⇄<
+CAPImplementation ⊗ ∘ HQDag HQResult ⊗ TensorStep ⊗ Commit ⊗ MergeBranches ⊗ SpecializeChain ⊗ PullFault ⊗ RunNative ⊗ WireChannel ⊗ PortExecutor PortBackward
+SameResult ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ ⊗ ∘ = DurableState ⊗ ∘ = DurableState ∘ 𝔹✓ ℍ=? ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ¬ ∘ = DurableState
+same_result_refl ⊗ SameResult ∘ ∘ ⦇⦈ ⊕ ⊗ ⊗ ≡ ⊗ ≡ ℍ=≡ ≡
+ReductionLaw ∘ SameResult ⊗ ∘ π₁ CAPImplementation normalize_dag
+ScheduleLaw ⊗ ∘ WorkCell WorkCell ⊗ ∘ = ⊗ WorkCell ⊗ TensorStep WorkCell ⊗ ∘ = ⊗ WorkCell ⊗ ι₂ ι₂ ⊗ ∘ = ⊗ HQResult ⊗ finish_cell finish_cell ∘ = ⊗ WorkCell ⊗ tensor_trace ι₂
+StaticPullback ∘ = ⊗ ↑ ⊤ ⊗ PullFault lower_chain
+MergeDecision ⊗ ∘ Compatible ∘ = ⊗ JoinOutcome ⊗ MergeBranches ι₁ ∘ ∘ 𝒩⁻ BranchChu ∘ = ⊗ JoinOutcome ⊗ MergeBranches ι₂
+checked_merge_decision ⊗ MergeDecision ∘ ∘ ⦇⦈ ⊕ ⊗ ≡ ∘ ⦇⦈ ¬
+spawn_ceiling ⊗ ∘ HostGrant 𝒫≤ ∘ ∘ ⦇⦈ ℕ ⊗ 𝟙 π₂
+GuestCeiling ∘ Device ∘ PortRun 𝒫≤
+grant_for_guest_call ⊗ GuestCeiling ∘ ▷ ⊗ ℕ ⊗ 𝒫≤ spawn_ceiling
+CAPCheckedFor ⊗ CAPImplementation ⊗ ReductionLaw ⊗ ScheduleLaw ⊗ TensorDiamond ⊗ CommitSemantics ⊗ MergeDecision ⊗ GuestCeiling ⊗ StepCollapse ⊗ PairingChain ⊗ StaticPullback ⊗ NativeLaw ⊗ WireLaws ⊗ BalancedPorts ⊗ PortPairing PortExact
+CAPChecked ⊗ CAPImplementation CAPCheckedFor
+cap_model_with ⊗ normalize_dag ⊗ tensor_step ⊗ commit_image ⊗ resolve_branches ⊗ lower_chain ⊗ pull_chain ⊗ RunNative ⊗ wire_channel ⊗ PortExecutor pull_port
+reference_impl ∘ cap_model_with ⊗ emit_native bracket_port
+tensor_schedule ⊗ ScheduleLaw ⊗ ∘ ι₂ finish_cell ⊗ ≡ ⊗ ≡ ⊗ ready_preserves_result ≡
+reference_laws ⊗ ∘ CAPCheckedFor reference_impl ⊗ same_result_refl ⊗ tensor_schedule ⊗ ready_diamond ⊗ commit_image_seals ⊗ checked_merge_decision ⊗ grant_for_guest_call ⊗ folded_steps ⊗ composed_host_pairing ⊗ emitted_native_law ⊗ bracketed_adapter_laws ⊗ bracket_balance ≡
+checked_tensor_trace ⊗ CAPCheckedFor ⊗ ∘ = ⊗ HQResult ⊗ tensor_trace finish_cell ∘ ∘ ⦇⦈ ℕ ⊗ ≡ ∘ ⇒ ⊗ ScheduleLaw 𝟙
+TensorNormalForm ∘ = ⊗ WorkCell ⊗ ∘ tensor_trace tensor_trace ∘ ι₂ finish_cell
+checked_tensor_normal_form ⊗ CAPCheckedFor ⊗ TensorNormalForm ∘ ⇒ ⊗ ScheduleLaw ∘ ≅ ⊗ ι₂ checked_tensor_trace
+BranchJobs ⊗ ∘ Artifact ∘ 𝔽 WorkCell ∘ Artifact ∘ HQResult ?
+branch_extension ∘ BranchJobs ∘ tensor_trace Branch
+BranchExtensionLaw ∘ = ⊗ ? ⊗ branch_extension finish_cell
+checked_branch_extension ⊗ CAPCheckedFor ⊗ BranchExtensionLaw ∘ ≅ ⊗ BranchJobs checked_tensor_trace
+product_dag ⊗ 3 ⊗ ⊗ ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₁ ⊗ 𝔽 𝔽 ⊗ ∘ ι₁ ℍₑ ∘ ι₁ ℍₑ 0
+checked_hamilton_word ⊗ CAPCheckedFor ⊗ SameResult ∘ ReductionLaw product_dag
+reversing_shared_edges ⊥ ⊗ ∘ = ⊗ HQResult ⊗ ∘ normalize_dag product_dag ∘ normalize_dag product_dag ≡
+excluded_root ∘ ∘ ⦇⦈ ℕ ⊗ ¬ ⊤
+child_cannot_override_root ⊗ ∘ 𝒫≤ excluded_root ⊗ ¬ root_grant
+guest_escalation ⊥ ⊗ ∘ 𝒫≤ excluded_root ⊗ ⊤ ⊤
+slot_projection ⊗ ∘ 𝒩→ ⊗ BranchChu ∘ 𝒩? ℬ≍ ≡
+Disjoint ∘ DagKey ∘ ⊕ ⊗ ∘ = ⊗ ? ⊗ ? ⊘ ∘ = ⊗ ? ⊗ ? ⊘
+disjoint_branches_agree ⊗ Disjoint ⊗ Compatible ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ▷ ⊗ ? ⊗ ⊤ ↔ ∘ ▷ ⊗ ? ⊗ ⊤ ↔
+replay_commits ∘ ∘ ⦇⦈ ℕ ⊗ Replica Commit
+Frozen ⊗ > ∘ = ⊗ Image ⊗ Image Image
+PrefixLaw ⊗ > ∘ Frozen replay_commits
+checked_partition_prefix ⊗ CAPCheckedFor ⊗ PrefixLaw ∘ ∘ ⦇⦈ ℕ ⊗ ≡ ∘ ⇒ ⊗ CommitSemantics <<⇒
+cap_layout_independent ⊗ CAPCheckedFor ⊗ ∘ = ⊗ Image ⊗ Commit Commit ∘ ⇒ ⊗ CommitSemantics ↔
+checked_merged_frontier ⊗ Joined ⊗ ∘ = ⊗ Image ⊗ merged_image merged_image ∘ ⇒ ⊗ ≅ ℬ◇
+Fast ∘ execute_native ∘ RunNative SpecializeChain
+NativeCollapse ⊗ ℕ ⊗ ∘ = ⊗ H0Result ⊗ ∘ π₁ Fast ∘ π₁ interpreted_step ⊗ ∘ = ⊗ ℕ ⊗ ∘ π₂ interpreted_step ∘ ^ ⊗ ∘ ≻ ≻ ℕ ∘ ≤ ⊗ ∘ π₂ Fast ℕ
+checked_native_specialization ⊗ CAPCheckedFor ⊗ NativeCollapse ∘ ⇒ ⊗ NativeLaw StepCollapse
+LiftedHistory ∘ ℕ ∘ 𝒩⁺ ∘ 𝒩↑ ∘ 𝒩? ProgramAt
+SealedClass ⊗ > ∘ = ⊗ H0Result ⊗ ∘ π₁ interpreted_step ∘ π₁ interpreted_step
+SealedQuotient ⊗ SealedClass ⊗ > ∘ = ⊗ H0Result ⊗ ∘ π₁ Fast ∘ π₁ Fast
+checked_sealed_quotient ⊗ CAPCheckedFor ⊗ SealedQuotient ∘ ⇒ ⊗ checked_native_specialization ↔
+checked_port_morphism ⊗ CAPCheckedFor ⊗ ∘ 𝒩→ ⊗ ∘ 𝒩? ℋₗ ∘ 𝒩? PortReply PortPairing
+TerminalUnique ⊗ ∘ = ⊗ WorkCell ⊗ tensor_trace ι₂ ⊗ ∘ = ⊗ WorkCell ⊗ tensor_trace ι₂ ∘ = ⊗ HQResult ⊗ HQResult HQResult
+checked_terminal_unique ⊗ CAPCheckedFor ⊗ TerminalUnique ∘ ⇒ ⊗ checked_tensor_trace ↔
+checked_cut_minimal ⊗ ∘ 𝒩⁻ BranchChu ⊗ ⊥ Compatible ℬ⊥
+yoneda_reply ⊗ 𝒴ᵒ ⊗ ∘ = ⊗ ↑ ⊤ ⊗ 𝒴ᵒ 𝒴ᵒ ∘ ⇒ ⊗ 𝒴ᵒ 𝒴ᵒ
+yoneda_probes_complete ⊗ ∘ ChannelObservations 𝒴≃ ⊗ ∘ 𝒴≃ ChannelObservations yoneda_reply
+Diagnosis ∘ ∘ ⦇⦈ ⊕ ⊗ identify_reply ⊗ 0 ι₂
+refuted_probe ⊗ ⊥ ∘ = ⊗ ChannelReply ⊗ ChannelReply ChannelReply ⊗ ∘ = ⊗ ChannelReply ⊗ Diagnosis ι₂ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ⦇⦈ ¬ ≡
+Healing ⊗ ⊥ ∘ = ⊗ ChannelReply ⊗ ChannelReply ChannelReply ⊗ ∘ = ⊗ ChannelReply ⊗ ChannelReply ι₂ 𝒴≃
+checked_healing ⊗ CAPCheckedFor ⊗ Healing ⊗ ∘ ⇒ ⊗ WireLaws refuted_probe yoneda_probes_complete
+sealed_live_adapter ⊗ CAPCheckedFor ⊗ ∘ 𝒩→ ⊗ ∘ 𝒩? Invocation ∘ 𝒩? ChannelReply WireLaws
+retaining_port ⊗ 𝔹 ∘ ∘ ⦇⦈ ⊕ ⊗ bracket_port ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ℋₗ+ ℋₗ- ∘ ∘ ⦇⦈ 𝔹 ⊗ ℋₗ- ℋₗ+
+exit_host ⊗ 𝔹 ⊗ ⊤ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ι₁ ⊗ next_stamp 0 ∘ ι₂ ⊗ next_stamp 0
+leaked_handle_impossible ⊗ 𝔹 ⊗ ⊥ ∘ CAPCheckedFor ∘ cap_model_with ⊗ emit_native retaining_port ∘ ∘ ⦇⦈ 𝔹 ⊗ 0≠≻ 0≠≻
+checked_module_substitutes_reference ⊥ ⊗ ∘ CAPChecked ∘ cap_model_with ⊗ emit_native ∘ retaining_port ✗ ∘ CAPChecked ⊗ reference_impl reference_laws
+checked_host_morphism ⊗ CAPCheckedFor ⊗ ∘ 𝒩→ ⊗ ∘ 𝒩? ProgramAt ∘ 𝒩? ℋₜ PairingChain
+StaticObservation ∘ = ⊗ H0Result ⊗ PullFault ∘ π₁ Fast
+checked_static_fault ⊗ CAPCheckedFor ⊗ StaticObservation ∘ ⇒ ⊗ ∘ ↔ PairingChain ∘ ↔ NativeLaw
+ClockLaw ∘ < ⊗ ℕ ∘ π₁ measured_at
+checked_clock ⊗ ClockLaw ∘ π₂ measured_at
+checked_closed_handle ⊗ CAPCheckedFor ⊗ ⊥ ∈ PortBalance
+SandboxLaw ∘ WireChannel PortBalance
+checked_sandbox ⊗ CAPCheckedFor ⊗ SandboxLaw ∘ ▷ ⊗ PortRun ⊗ PortBalance WireLaws
+checked_conflicting_proofs ⊗ ∘ = ⊗ JoinOutcome ⊗ MergeBranches ι₂ ∘ checked_merge_decision 0≠≻
+stale_wire ⊗ WireChannel ⊗ wire_channel AdapterBook
+stale_wire_impossible ⊗ ⊥ ∘ WireLaws ⊗ bracket_port stale_wire ∘ ⊕≠ exit_host
+stale_probe_sealed_as_live ⊥ ⊗ ∘ WireLaws ⊗ bracket_port stale_wire bracketed_adapter_laws
+denial_host ⊗ ℋₜ ⊗ exit_host ∘ ∘ ⦇⦈ 𝔹 ⊗ 0 ∘ ι₂ ⊤
+denial_link ⊗ ℋ→ ¬ᵇ
+checked_base_trap ⊗ CAPCheckedFor ⊗ ∘ = ⊗ H0Result ⊗ ∘ π₁ Fast ∘ ι₂ ⊤ ∘ checked_native_specialization ⊗ denial_host denial_link
+swallowed_base_trap ⊥ ⊗ ∘ = ⊗ H0Result ⊗ ∘ PullFault ⊗ denial_host denial_link 0 ≡
+duplicate_native ⊗ RunNative ⊗ ℋₜ ∘ :: ⊗ ℋₜ ∅
+two_dispatch_native ⊗ ∘ NativeLaw duplicate_native ⊗ 2 ⊗ ≡ ∘ ≤≡ 2
+discard_commit ⊥ ⊗ ∘ CommitSemantics 𝟙 commit_image_seals
+DistributedLaw ⊗ CAPImplementation ⊗ ReductionLaw ⊗ ScheduleLaw ⊗ TensorDiamond ⊗ TensorNormalForm ⊗ TerminalUnique ⊗ BranchExtensionLaw ⊗ CommitSemantics ⊗ PrefixLaw MergeDecision
+HostLaw ⊗ CAPImplementation ⊗ StepCollapse ⊗ StaticPullback ⊗ NativeLaw ⊗ PairingChain ⊗ StaticObservation ⊗ SealedQuotient NativeCollapse
+AuthorityLaw ⊗ CAPImplementation ⊗ GuestCeiling ⊗ WireLaws ⊗ SandboxLaw Healing
+PhysicalLaw ⊗ CAPImplementation ⊗ PortPairing ⊗ PortExact ⊗ ClockLaw BalancedPorts
+FourLaws ⊗ CAPImplementation ⊗ DistributedLaw ⊗ HostLaw ⊗ AuthorityLaw PhysicalLaw
+checked_four_laws ⊗ CAPChecked ⊗ FourLaws ⊗ checked_tensor_normal_form ⊗ checked_terminal_unique ⊗ checked_branch_extension ⊗ checked_partition_prefix ⊗ checked_static_fault ⊗ checked_sealed_quotient ⊗ checked_native_specialization ⊗ checked_sandbox ⊗ checked_healing checked_clock
+four_laws_checked ⊗ FourLaws ⊗ CAPCheckedFor ⊗ DistributedLaw ⊗ HostLaw ⊗ AuthorityLaw PhysicalLaw
+Grounding ⊗ ∘ ⊢ word_append ⊗ ∘ ⊢ distribute_left ⊗ ∘ ⊢ distribute_right ⊗ ∘ ⊢ additive_identity ⊗ ∘ ⊢ multiplicative_identity ∘ ⊢ ftn_stage_theorem
+modified_cap_theorem ⊗ Grounding ⊗ ∘ CAPChecked ⊗ reference_impl reference_laws ⊗ checked_four_laws four_laws_checked
+candidate_cannot_assume_consistency ⊥ modified_cap_theorem
+Modified_CAP_Theorem ▸ ⊗ CAP_Hamilton_Reduction ⊗ zero_ambient_authority ⊗ permission_denial_chu_pullback ⊗ missing_permission_immediate_refutation ⊗ no_cross_universe_privilege_escalation ⊗ boundary_contravariant_pullback ⊗ dual_host_guest_symmetry ⊗ linear_obligation_conservation ⊗ distributed_pipeline_composition_sound ⊗ env_boundary_response_and_latency_pullback ⊗ sealed_stage_immutable_under_partition ⊗ partition_replicas_agree_on_sealed_stage ⊗ acquisition_increases_live_count ⊗ fresh_above_open ⊗ ready_diamond ⊗ commit_image_seals ⊗ decide_branches ⊗ resolve_branches ⊗ composed_host_pairing ⊗ folded_steps ⊗ emitted_native_law ⊗ bracket_balance ⊗ bracketed_adapter_laws ⊗ checked_four_laws ⊗ four_laws_checked ⊗ checked_hamilton_word ⊗ reversing_shared_edges ⊗ child_cannot_override_root ⊗ guest_escalation ⊗ disjoint_branches_agree ⊗ cap_layout_independent ⊗ checked_merged_frontier ⊗ checked_port_morphism ⊗ checked_cut_minimal ⊗ yoneda_probes_complete ⊗ sealed_live_adapter ⊗ leaked_handle_impossible ⊗ checked_module_substitutes_reference ⊗ checked_host_morphism ⊗ checked_closed_handle ⊗ checked_conflicting_proofs ⊗ stale_wire_impossible ⊗ stale_probe_sealed_as_live ⊗ checked_base_trap ⊗ swallowed_base_trap ⊗ two_dispatch_native ⊗ discard_commit ⊗ modified_cap_theorem candidate_cannot_assume_consistency
