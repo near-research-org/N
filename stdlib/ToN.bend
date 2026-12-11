@@ -1,5 +1,3 @@
-import Base
-
 type Spacetime is Data:
   Origin{}
   Step{unit: Bool, half: Bool, next: Spacetime}
