@@ -20,3 +20,18 @@ def polarity(Kira: Category) -> Category:
       Parallel{polarity(Mello), polarity(Near)}
     case Sequence{Mello, Near}:
       Sequence{polarity(Near), polarity(Mello)}
+
+def evolution(Kira: Category) -> Category:
+  match Kira:
+    case Construct{}:
+      Tick{Construct{}}
+    case Refute{}:
+      Tick{Refute{}}
+    case Pile{L}:
+      Pile{evolution(L)}
+    case Tick{L}:
+      Tick{evolution(L)}
+    case Parallel{Mello, Near}:
+      Parallel{evolution(Mello), evolution(Near)}
+    case Sequence{Mello, Near}:
+      Sequence{evolution(Mello), evolution(Near)}
