@@ -1,4 +1,5 @@
 import Base
+import ./mdl.bend as M
 import ./sha256.bend as S
 import ./ledger.bend as L
 import ./dag.bend as D
@@ -401,9 +402,16 @@ def trailer_failure(+p: S.Bytes,+d: S.Bytes,len: {L.size(d) == 32n : Nat},
       bad) : {L.authenticated(_,p) == Fail{L.DigestMismatch{}} : L.Reply(L.Record)}
   {==}
 
-def reject_parts(a: L.Anchor,+p: S.Bytes,+d: S.Bytes,len: {L.size(d) == 32n : Nat},
+def preflight_denial(preflight: L.Reply(Unit),next: Unit -> L.Reply(L.Record),bad: {denied(next(Unit{})) == True{} : Bool}) ->
+    {denied(L.ordered_decode(preflight,next)) == True{} : Bool}:
+  match preflight:
+    case Fail{_}: {==}
+    case Done{_}: bad
+
+def reject_parts(+a: L.Anchor,+p: S.Bytes,+d: S.Bytes,len: {L.size(d) == 32n : Nat},
     bad: {Bool.not(L.parity(p)) && S.digest_eq(L.record_hash(p),d) == False{} : Bool}) -> {denied(L.verify_checkpoint(a,S.cat(p,d))) == True{} : Bool}:
-  failed_octets(L.octets_ok(S.cat(p,d)),a,S.cat(p,d),trailer_failure(p,d,len,bad))
+  preflight_denial(L.ancestry(False{},a,L.read_header()(S.cat(p,d))),u => L.check_anchor(a,L.decode_record(S.cat(p,d))),
+    failed_octets(L.octets_ok(S.cat(p,d)),a,S.cat(p,d),trailer_failure(p,d,len,bad)))
 
 def odd_reject(+p: S.Bytes,+d: S.Bytes,
     odd: {L.parity(p) == True{} : Bool}) -> {Bool.not(L.parity(p)) && S.digest_eq(L.record_hash(p),d) == False{} : Bool}:
@@ -503,44 +511,44 @@ def common_equal(+n: Nat,m: Nat,e: {n == m : Nat}) -> {L.common(n,m) == Some{n} 
   %e : {L.common(n,_) == Some{n} : +Maybe<Nat>}
   common_self(n)
 
-def clash_offset(+k: Nat,a: L.Writes,b: L.Writes,+i: Nat,w: first_clash(k,a,b)) -> {L.join_writes(a,b,i) == L.ConflictCut{Nat.add(k,i)} : L.Join}:
+def clash_offset(+k: Nat,a: L.Writes,b: L.Writes,+i: Nat,w: first_clash(k,a,b)) -> {L.join_writes(a,b,i) == L.OffsetCut{Nat.add(k,i)} : L.Join}:
   match k a b:
     case 0n L.Assign{+x,+t} L.Assign{+y,+u}:
       %Equal.sym(+Maybe<Nat>,L.common(x,y),None{},
-          common_clash(x,y,w)) : {L.reconcile_cell(_,i,z => L.join_writes(t,u,1n+i)) == L.ConflictCut{i} : L.Join}
+          common_clash(x,y,w)) : {L.reconcile_cell(_,i,z => L.join_writes(t,u,1n+i)) == L.OffsetCut{i} : L.Join}
       {==}
     case 1n+p L.Pass{+t} L.Pass{+u}:
-      %Equal.sym(L.Join,L.join_writes(t,u,1n+i),L.ConflictCut{Nat.add(p,1n+i)},
-          clash_offset(p,t,u,1n+i,w)) : {L.prepend_pass(_) == L.ConflictCut{1n+Nat.add(p,i)} : L.Join}
-      Equal.cong(Nat,L.Join,n => L.ConflictCut{n},Nat.add(p,1n+i),1n+Nat.add(p,i),add_right(p,i))
+      %Equal.sym(L.Join,L.join_writes(t,u,1n+i),L.OffsetCut{Nat.add(p,1n+i)},
+          clash_offset(p,t,u,1n+i,w)) : {L.prepend_pass(_) == L.OffsetCut{1n+Nat.add(p,i)} : L.Join}
+      Equal.cong(Nat,L.Join,n => L.OffsetCut{n},Nat.add(p,1n+i),1n+Nat.add(p,i),add_right(p,i))
     case 1n+p L.Pass{+t} L.Assign{+y,+u}:
-      %Equal.sym(L.Join,L.join_writes(t,u,1n+i),L.ConflictCut{Nat.add(p,1n+i)},
-          clash_offset(p,t,u,1n+i,w)) : {L.prepend_write(y,_) == L.ConflictCut{1n+Nat.add(p,i)} : L.Join}
-      Equal.cong(Nat,L.Join,n => L.ConflictCut{n},Nat.add(p,1n+i),1n+Nat.add(p,i),add_right(p,i))
+      %Equal.sym(L.Join,L.join_writes(t,u,1n+i),L.OffsetCut{Nat.add(p,1n+i)},
+          clash_offset(p,t,u,1n+i,w)) : {L.prepend_write(y,_) == L.OffsetCut{1n+Nat.add(p,i)} : L.Join}
+      Equal.cong(Nat,L.Join,n => L.OffsetCut{n},Nat.add(p,1n+i),1n+Nat.add(p,i),add_right(p,i))
     case 1n+p L.Assign{+x,+t} L.Pass{+u}:
-      %Equal.sym(L.Join,L.join_writes(t,u,1n+i),L.ConflictCut{Nat.add(p,1n+i)},
-          clash_offset(p,t,u,1n+i,w)) : {L.prepend_write(x,_) == L.ConflictCut{1n+Nat.add(p,i)} : L.Join}
-      Equal.cong(Nat,L.Join,n => L.ConflictCut{n},Nat.add(p,1n+i),1n+Nat.add(p,i),add_right(p,i))
+      %Equal.sym(L.Join,L.join_writes(t,u,1n+i),L.OffsetCut{Nat.add(p,1n+i)},
+          clash_offset(p,t,u,1n+i,w)) : {L.prepend_write(x,_) == L.OffsetCut{1n+Nat.add(p,i)} : L.Join}
+      Equal.cong(Nat,L.Join,n => L.OffsetCut{n},Nat.add(p,1n+i),1n+Nat.add(p,i),add_right(p,i))
     case 1n+p L.Assign{+x,+t} L.Assign{+y,+u}:
       Tuple{eq,tail} = w
       %Equal.sym(+Maybe<Nat>,L.common(x,y),Some{x},
-          common_equal(x,y,eq)) : {L.reconcile_cell(_,i,z => L.join_writes(t,u,1n+i)) == L.ConflictCut{1n+Nat.add(p,i)} : L.Join}
-      %Equal.sym(L.Join,L.join_writes(t,u,1n+i),L.ConflictCut{Nat.add(p,1n+i)},
-          clash_offset(p,t,u,1n+i,tail)) : {L.prepend_write(x,_) == L.ConflictCut{1n+Nat.add(p,i)} : L.Join}
-      Equal.cong(Nat,L.Join,n => L.ConflictCut{n},Nat.add(p,1n+i),1n+Nat.add(p,i),add_right(p,i))
-    case 0n L.EndWrites{} L.EndWrites{}: Empty.absurd({L.join_writes(L.EndWrites{},L.EndWrites{},i) == L.ConflictCut{Nat.add(0n,i)} : L.Join},w)
-    case 0n L.EndWrites{} L.Pass{u}: Empty.absurd({L.join_writes(L.EndWrites{},L.Pass{u},i) == L.ConflictCut{Nat.add(0n,i)} : L.Join},w)
-    case 0n L.EndWrites{} L.Assign{y,u}: Empty.absurd({L.join_writes(L.EndWrites{},L.Assign{y,u},i) == L.ConflictCut{Nat.add(0n,i)} : L.Join},w)
-    case 0n L.Pass{t} L.EndWrites{}: Empty.absurd({L.join_writes(L.Pass{t},L.EndWrites{},i) == L.ConflictCut{Nat.add(0n,i)} : L.Join},w)
-    case 0n L.Pass{t} L.Pass{u}: Empty.absurd({L.join_writes(L.Pass{t},L.Pass{u},i) == L.ConflictCut{Nat.add(0n,i)} : L.Join},w)
-    case 0n L.Pass{t} L.Assign{y,u}: Empty.absurd({L.join_writes(L.Pass{t},L.Assign{y,u},i) == L.ConflictCut{Nat.add(0n,i)} : L.Join},w)
-    case 0n L.Assign{x,t} L.EndWrites{}: Empty.absurd({L.join_writes(L.Assign{x,t},L.EndWrites{},i) == L.ConflictCut{Nat.add(0n,i)} : L.Join},w)
-    case 0n L.Assign{x,t} L.Pass{u}: Empty.absurd({L.join_writes(L.Assign{x,t},L.Pass{u},i) == L.ConflictCut{Nat.add(0n,i)} : L.Join},w)
-    case 1n+p L.EndWrites{} L.EndWrites{}: Empty.absurd({L.join_writes(L.EndWrites{},L.EndWrites{},i) == L.ConflictCut{Nat.add(1n+p,i)} : L.Join},w)
-    case 1n+p L.EndWrites{} L.Pass{u}: Empty.absurd({L.join_writes(L.EndWrites{},L.Pass{u},i) == L.ConflictCut{Nat.add(1n+p,i)} : L.Join},w)
-    case 1n+p L.EndWrites{} L.Assign{y,u}: Empty.absurd({L.join_writes(L.EndWrites{},L.Assign{y,u},i) == L.ConflictCut{Nat.add(1n+p,i)} : L.Join},w)
-    case 1n+p L.Pass{t} L.EndWrites{}: Empty.absurd({L.join_writes(L.Pass{t},L.EndWrites{},i) == L.ConflictCut{Nat.add(1n+p,i)} : L.Join},w)
-    case 1n+p L.Assign{x,t} L.EndWrites{}: Empty.absurd({L.join_writes(L.Assign{x,t},L.EndWrites{},i) == L.ConflictCut{Nat.add(1n+p,i)} : L.Join},w)
+          common_equal(x,y,eq)) : {L.reconcile_cell(_,i,z => L.join_writes(t,u,1n+i)) == L.OffsetCut{1n+Nat.add(p,i)} : L.Join}
+      %Equal.sym(L.Join,L.join_writes(t,u,1n+i),L.OffsetCut{Nat.add(p,1n+i)},
+          clash_offset(p,t,u,1n+i,tail)) : {L.prepend_write(x,_) == L.OffsetCut{1n+Nat.add(p,i)} : L.Join}
+      Equal.cong(Nat,L.Join,n => L.OffsetCut{n},Nat.add(p,1n+i),1n+Nat.add(p,i),add_right(p,i))
+    case 0n L.EndWrites{} L.EndWrites{}: Empty.absurd({L.join_writes(L.EndWrites{},L.EndWrites{},i) == L.OffsetCut{Nat.add(0n,i)} : L.Join},w)
+    case 0n L.EndWrites{} L.Pass{u}: Empty.absurd({L.join_writes(L.EndWrites{},L.Pass{u},i) == L.OffsetCut{Nat.add(0n,i)} : L.Join},w)
+    case 0n L.EndWrites{} L.Assign{y,u}: Empty.absurd({L.join_writes(L.EndWrites{},L.Assign{y,u},i) == L.OffsetCut{Nat.add(0n,i)} : L.Join},w)
+    case 0n L.Pass{t} L.EndWrites{}: Empty.absurd({L.join_writes(L.Pass{t},L.EndWrites{},i) == L.OffsetCut{Nat.add(0n,i)} : L.Join},w)
+    case 0n L.Pass{t} L.Pass{u}: Empty.absurd({L.join_writes(L.Pass{t},L.Pass{u},i) == L.OffsetCut{Nat.add(0n,i)} : L.Join},w)
+    case 0n L.Pass{t} L.Assign{y,u}: Empty.absurd({L.join_writes(L.Pass{t},L.Assign{y,u},i) == L.OffsetCut{Nat.add(0n,i)} : L.Join},w)
+    case 0n L.Assign{x,t} L.EndWrites{}: Empty.absurd({L.join_writes(L.Assign{x,t},L.EndWrites{},i) == L.OffsetCut{Nat.add(0n,i)} : L.Join},w)
+    case 0n L.Assign{x,t} L.Pass{u}: Empty.absurd({L.join_writes(L.Assign{x,t},L.Pass{u},i) == L.OffsetCut{Nat.add(0n,i)} : L.Join},w)
+    case 1n+p L.EndWrites{} L.EndWrites{}: Empty.absurd({L.join_writes(L.EndWrites{},L.EndWrites{},i) == L.OffsetCut{Nat.add(1n+p,i)} : L.Join},w)
+    case 1n+p L.EndWrites{} L.Pass{u}: Empty.absurd({L.join_writes(L.EndWrites{},L.Pass{u},i) == L.OffsetCut{Nat.add(1n+p,i)} : L.Join},w)
+    case 1n+p L.EndWrites{} L.Assign{y,u}: Empty.absurd({L.join_writes(L.EndWrites{},L.Assign{y,u},i) == L.OffsetCut{Nat.add(1n+p,i)} : L.Join},w)
+    case 1n+p L.Pass{t} L.EndWrites{}: Empty.absurd({L.join_writes(L.Pass{t},L.EndWrites{},i) == L.OffsetCut{Nat.add(1n+p,i)} : L.Join},w)
+    case 1n+p L.Assign{x,t} L.EndWrites{}: Empty.absurd({L.join_writes(L.Assign{x,t},L.EndWrites{},i) == L.OffsetCut{Nat.add(1n+p,i)} : L.Join},w)
 
 # Left inverses of the body fields, with independent shape and width bounds.
 def consume(-A: Data,-B: Data,-k: A -> L.Read(B),-before: L.Parsed<A>,-x: A,-rest: S.Bytes,-y: B,-tail: S.Bytes,
@@ -1412,17 +1420,17 @@ def candidate_field(+fuel: Nat,v: L.Candidate,+tail: S.Bytes,
           L.read_nat()(L.put_nat(x0,rest1)),x0,rest1,L.Candidate{x0,x1,x2,x3,x4},tail,
         nat_field(x0,rest1),step1)
 
-def model_shape(+fuel: Nat,v: L.Model) -> Type:
+def components_shape(+fuel: Nat,v: L.Components) -> Type:
   match v:
-    case L.Model{+x0,+x1,+x2,+x3,+x4,+x5,+x6,+x7,+x8,
+    case L.Components{+x0,+x1,+x2,+x3,+x4,+x5,+x6,+x7,+x8,
         +x9}: (bank_shape(fuel,x0) & (list_shape(~D.DAG,~(d => y => dag_shape(d,y)),fuel,fuel,
         x1) & (list_shape(~L.Specialist,~(d => y => specialist_shape(d,y)),fuel,fuel,
         x2) & (list_shape(~L.Candidate,~(d => y => candidate_shape(d,y)),fuel,fuel,x3) & market_shape(fuel,x4)))))
 
-def model_field(+fuel: Nat,v: L.Model,+tail: S.Bytes,
-    ok: model_shape(fuel,v)) -> {L.read_model(fuel)(L.put_model(v,tail)) == L.Field{v,tail} : L.Parsed<L.Model>}:
+def components_field(+fuel: Nat,v: L.Components,+tail: S.Bytes,
+    ok: components_shape(fuel,v)) -> {L.read_components(fuel)(L.put_components(v,tail)) == L.Field{v,tail} : L.Parsed<L.Components>}:
   match v:
-    case L.Model{+x0,+x1,+x2,+x3,+x4,+x5,+x6,+x7,+x8,+x9}:
+    case L.Components{+x0,+x1,+x2,+x3,+x4,+x5,+x6,+x7,+x8,+x9}:
       Tuple{h0,Tuple{h1,Tuple{h2,Tuple{h3,h4}}}} = ok
       +rest9 = L.put_nat(x9,tail)
       +rest8 = S.be32(x8,rest9)
@@ -1433,82 +1441,776 @@ def model_field(+fuel: Nat,v: L.Model,+tail: S.Bytes,
       +rest3 = L.put_list(~L.Candidate,~L.put_candidate,x3,rest4)
       +rest2 = L.put_list(~L.Specialist,~L.put_specialist,x2,rest3)
       +rest1 = L.put_list(~D.DAG,~L.put_dag,x1,rest2)
-      step9 = consume(Nat,L.Model,x9 => L.Read.pure(L.Model,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9}),L.read_nat()(rest9),x9,tail,
-          L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
+      step9 = consume(Nat,L.Components,x9 => L.Read.pure(L.Components,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9}),L.read_nat()(rest9),x9,tail,
+          L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
         nat_field(x9,tail),{==})
-      step8 = consume(U32,L.Model,x8 => L.Read.bind(Nat,L.Model,L.read_nat(),x9 => L.Read.pure(L.Model,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9})),
-          L.read_u32(rest8),x8,rest9,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
+      step8 = consume(U32,L.Components,x8 => L.Read.bind(Nat,L.Components,L.read_nat(),x9 => L.Read.pure(L.Components,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9})),
+          L.read_u32(rest8),x8,rest9,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
         u32_field(x8,rest9),step9)
-      step7 = consume(U32,L.Model,
-          x7 => L.Read.bind(U32,L.Model,L.read_u32,
-          x8 => L.Read.bind(Nat,L.Model,L.read_nat(),x9 => L.Read.pure(L.Model,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9}))),L.read_u32(rest7),x7,
-          rest8,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
+      step7 = consume(U32,L.Components,
+          x7 => L.Read.bind(U32,L.Components,L.read_u32,
+          x8 => L.Read.bind(Nat,L.Components,L.read_nat(),x9 => L.Read.pure(L.Components,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9}))),L.read_u32(rest7),x7,
+          rest8,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
         u32_field(x7,rest8),step8)
-      step6 = consume(U32,L.Model,
-          x6 => L.Read.bind(U32,L.Model,L.read_u32,
-          x7 => L.Read.bind(U32,L.Model,L.read_u32,
-          x8 => L.Read.bind(Nat,L.Model,L.read_nat(),x9 => L.Read.pure(L.Model,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9})))),L.read_u32(rest6),x6,
-          rest7,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
+      step6 = consume(U32,L.Components,
+          x6 => L.Read.bind(U32,L.Components,L.read_u32,
+          x7 => L.Read.bind(U32,L.Components,L.read_u32,
+          x8 => L.Read.bind(Nat,L.Components,L.read_nat(),x9 => L.Read.pure(L.Components,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9})))),L.read_u32(rest6),x6,
+          rest7,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
         u32_field(x6,rest7),step7)
-      step5 = consume(U32,L.Model,
-          x5 => L.Read.bind(U32,L.Model,L.read_u32,
-          x6 => L.Read.bind(U32,L.Model,L.read_u32,
-          x7 => L.Read.bind(U32,L.Model,L.read_u32,
-          x8 => L.Read.bind(Nat,L.Model,L.read_nat(),x9 => L.Read.pure(L.Model,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9}))))),L.read_u32(rest5),x5,
-          rest6,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
+      step5 = consume(U32,L.Components,
+          x5 => L.Read.bind(U32,L.Components,L.read_u32,
+          x6 => L.Read.bind(U32,L.Components,L.read_u32,
+          x7 => L.Read.bind(U32,L.Components,L.read_u32,
+          x8 => L.Read.bind(Nat,L.Components,L.read_nat(),x9 => L.Read.pure(L.Components,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9}))))),L.read_u32(rest5),x5,
+          rest6,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
         u32_field(x5,rest6),step6)
-      step4 = consume(R.DeviceMarket,L.Model,
-          x4 => L.Read.bind(U32,L.Model,L.read_u32,
-          x5 => L.Read.bind(U32,L.Model,L.read_u32,
-          x6 => L.Read.bind(U32,L.Model,L.read_u32,
-          x7 => L.Read.bind(U32,L.Model,L.read_u32,
-          x8 => L.Read.bind(Nat,L.Model,L.read_nat(),x9 => L.Read.pure(L.Model,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9})))))),
-          L.read_market(fuel)(rest4),x4,rest5,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
+      step4 = consume(R.DeviceMarket,L.Components,
+          x4 => L.Read.bind(U32,L.Components,L.read_u32,
+          x5 => L.Read.bind(U32,L.Components,L.read_u32,
+          x6 => L.Read.bind(U32,L.Components,L.read_u32,
+          x7 => L.Read.bind(U32,L.Components,L.read_u32,
+          x8 => L.Read.bind(Nat,L.Components,L.read_nat(),x9 => L.Read.pure(L.Components,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9})))))),
+          L.read_market(fuel)(rest4),x4,rest5,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
         market_field(fuel,x4,rest5,h4),step5)
-      step3 = consume(+List<L.Candidate>,L.Model,
-          x3 => L.Read.bind(R.DeviceMarket,L.Model,L.read_market(fuel),
-          x4 => L.Read.bind(U32,L.Model,L.read_u32,
-          x5 => L.Read.bind(U32,L.Model,L.read_u32,
-          x6 => L.Read.bind(U32,L.Model,L.read_u32,
-          x7 => L.Read.bind(U32,L.Model,L.read_u32,
-          x8 => L.Read.bind(Nat,L.Model,L.read_nat(),x9 => L.Read.pure(L.Model,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9}))))))),
-          L.read_list(~L.Candidate,~(d => L.read_candidate(d)),fuel,fuel)(rest3),x3,rest4,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
+      step3 = consume(+List<L.Candidate>,L.Components,
+          x3 => L.Read.bind(R.DeviceMarket,L.Components,L.read_market(fuel),
+          x4 => L.Read.bind(U32,L.Components,L.read_u32,
+          x5 => L.Read.bind(U32,L.Components,L.read_u32,
+          x6 => L.Read.bind(U32,L.Components,L.read_u32,
+          x7 => L.Read.bind(U32,L.Components,L.read_u32,
+          x8 => L.Read.bind(Nat,L.Components,L.read_nat(),x9 => L.Read.pure(L.Components,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9}))))))),
+          L.read_list(~L.Candidate,~(d => L.read_candidate(d)),fuel,fuel)(rest3),x3,rest4,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
         list_fields(~L.Candidate,~(d => y => candidate_shape(d,y)),~L.put_candidate,~(d => L.read_candidate(d)),
             ~(d => y => z => bound => candidate_field(d,y,z,bound)),fuel,fuel,x3,rest4,h3),step4)
-      step2 = consume(+List<L.Specialist>,L.Model,
-          x2 => L.Read.bind(+List<L.Candidate>,L.Model,L.read_list(~L.Candidate,~(d => L.read_candidate(d)),fuel,fuel),
-          x3 => L.Read.bind(R.DeviceMarket,L.Model,L.read_market(fuel),
-          x4 => L.Read.bind(U32,L.Model,L.read_u32,
-          x5 => L.Read.bind(U32,L.Model,L.read_u32,
-          x6 => L.Read.bind(U32,L.Model,L.read_u32,
-          x7 => L.Read.bind(U32,L.Model,L.read_u32,
-          x8 => L.Read.bind(Nat,L.Model,L.read_nat(),x9 => L.Read.pure(L.Model,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9})))))))),
-          L.read_list(~L.Specialist,~(d => L.read_specialist(d)),fuel,fuel)(rest2),x2,rest3,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
+      step2 = consume(+List<L.Specialist>,L.Components,
+          x2 => L.Read.bind(+List<L.Candidate>,L.Components,L.read_list(~L.Candidate,~(d => L.read_candidate(d)),fuel,fuel),
+          x3 => L.Read.bind(R.DeviceMarket,L.Components,L.read_market(fuel),
+          x4 => L.Read.bind(U32,L.Components,L.read_u32,
+          x5 => L.Read.bind(U32,L.Components,L.read_u32,
+          x6 => L.Read.bind(U32,L.Components,L.read_u32,
+          x7 => L.Read.bind(U32,L.Components,L.read_u32,
+          x8 => L.Read.bind(Nat,L.Components,L.read_nat(),x9 => L.Read.pure(L.Components,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9})))))))),
+          L.read_list(~L.Specialist,~(d => L.read_specialist(d)),fuel,fuel)(rest2),x2,rest3,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
         list_fields(~L.Specialist,~(d => y => specialist_shape(d,y)),~L.put_specialist,~(d => L.read_specialist(d)),
             ~(d => y => z => bound => specialist_field(d,y,z,bound)),fuel,fuel,x2,rest3,h2),step3)
-      step1 = consume(+List<D.DAG>,L.Model,
-          x1 => L.Read.bind(+List<L.Specialist>,L.Model,L.read_list(~L.Specialist,~(d => L.read_specialist(d)),fuel,fuel),
-          x2 => L.Read.bind(+List<L.Candidate>,L.Model,L.read_list(~L.Candidate,~(d => L.read_candidate(d)),fuel,fuel),
-          x3 => L.Read.bind(R.DeviceMarket,L.Model,L.read_market(fuel),
-          x4 => L.Read.bind(U32,L.Model,L.read_u32,
-          x5 => L.Read.bind(U32,L.Model,L.read_u32,
-          x6 => L.Read.bind(U32,L.Model,L.read_u32,
-          x7 => L.Read.bind(U32,L.Model,L.read_u32,
-          x8 => L.Read.bind(Nat,L.Model,L.read_nat(),x9 => L.Read.pure(L.Model,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9}))))))))),
-          L.read_list(~D.DAG,~(d => L.read_dag(d)),fuel,fuel)(rest1),x1,rest2,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
+      step1 = consume(+List<D.DAG>,L.Components,
+          x1 => L.Read.bind(+List<L.Specialist>,L.Components,L.read_list(~L.Specialist,~(d => L.read_specialist(d)),fuel,fuel),
+          x2 => L.Read.bind(+List<L.Candidate>,L.Components,L.read_list(~L.Candidate,~(d => L.read_candidate(d)),fuel,fuel),
+          x3 => L.Read.bind(R.DeviceMarket,L.Components,L.read_market(fuel),
+          x4 => L.Read.bind(U32,L.Components,L.read_u32,
+          x5 => L.Read.bind(U32,L.Components,L.read_u32,
+          x6 => L.Read.bind(U32,L.Components,L.read_u32,
+          x7 => L.Read.bind(U32,L.Components,L.read_u32,
+          x8 => L.Read.bind(Nat,L.Components,L.read_nat(),x9 => L.Read.pure(L.Components,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9}))))))))),
+          L.read_list(~D.DAG,~(d => L.read_dag(d)),fuel,fuel)(rest1),x1,rest2,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
         list_fields(~D.DAG,~(d => y => dag_shape(d,y)),~L.put_dag,~(d => L.read_dag(d)),~(d => y => z => bound => dag_field(d,y,z,bound)),fuel,
             fuel,x1,rest2,h1),step2)
-      consume(H.HQBank,L.Model,x0 => L.Read.bind(+List<D.DAG>,L.Model,L.read_list(~D.DAG,~(d => L.read_dag(d)),fuel,fuel),
-          x1 => L.Read.bind(+List<L.Specialist>,L.Model,L.read_list(~L.Specialist,~(d => L.read_specialist(d)),fuel,fuel),
-          x2 => L.Read.bind(+List<L.Candidate>,L.Model,L.read_list(~L.Candidate,~(d => L.read_candidate(d)),fuel,fuel),
-          x3 => L.Read.bind(R.DeviceMarket,L.Model,L.read_market(fuel),
-          x4 => L.Read.bind(U32,L.Model,L.read_u32,
-          x5 => L.Read.bind(U32,L.Model,L.read_u32,
-          x6 => L.Read.bind(U32,L.Model,L.read_u32,
-          x7 => L.Read.bind(U32,L.Model,L.read_u32,
-          x8 => L.Read.bind(Nat,L.Model,L.read_nat(),x9 => L.Read.pure(L.Model,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9})))))))))),
-          L.read_bank(fuel)(L.put_bank(x0,rest1)),x0,rest1,L.Model{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
+      consume(H.HQBank,L.Components,x0 => L.Read.bind(+List<D.DAG>,L.Components,L.read_list(~D.DAG,~(d => L.read_dag(d)),fuel,fuel),
+          x1 => L.Read.bind(+List<L.Specialist>,L.Components,L.read_list(~L.Specialist,~(d => L.read_specialist(d)),fuel,fuel),
+          x2 => L.Read.bind(+List<L.Candidate>,L.Components,L.read_list(~L.Candidate,~(d => L.read_candidate(d)),fuel,fuel),
+          x3 => L.Read.bind(R.DeviceMarket,L.Components,L.read_market(fuel),
+          x4 => L.Read.bind(U32,L.Components,L.read_u32,
+          x5 => L.Read.bind(U32,L.Components,L.read_u32,
+          x6 => L.Read.bind(U32,L.Components,L.read_u32,
+          x7 => L.Read.bind(U32,L.Components,L.read_u32,
+          x8 => L.Read.bind(Nat,L.Components,L.read_nat(),x9 => L.Read.pure(L.Components,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9})))))))))),
+          L.read_bank(fuel)(L.put_bank(x0,rest1)),x0,rest1,L.Components{x0,x1,x2,x3,x4,x5,x6,x7,x8,x9},tail,
         bank_field(fuel,x0,rest1,h0),step1)
+
+def signed_shape(+fuel: Nat,v: D.Signed) -> Type:
+  match v:
+    case D.Zed{}: Unit
+    case D.Neg{+x0}: Unit
+    case D.Pos{+x0}: Unit
+
+def signed_field(+fuel: Nat,v: D.Signed,+tail: S.Bytes,ok: signed_shape(fuel,v)) -> {L.read_signed(fuel)(L.put_signed(v,tail)) == L.Field{v,tail} : L.Parsed<D.Signed>}:
+  match v:
+    case D.Zed{}:
+      {==}
+    case D.Neg{+x0}:
+      consume(D.UInt,D.Signed,x0 => L.Read.pure(D.Signed,D.Neg{x0}),
+        L.read_digits(L.put_digits(x0,tail)),x0,tail,D.Neg{x0},tail,digits_field(x0,tail),{==})
+    case D.Pos{+x0}:
+      consume(D.UInt,D.Signed,x0 => L.Read.pure(D.Signed,D.Pos{x0}),
+        L.read_digits(L.put_digits(x0,tail)),x0,tail,D.Pos{x0},tail,digits_field(x0,tail),{==})
+
+def fraction_shape(+fuel: Nat,v: D.Rational) -> Type:
+  match v:
+    case D.Fraction{+x0,+x1}: signed_shape(fuel,x0)
+
+def fraction_field(+fuel: Nat,v: D.Rational,+tail: S.Bytes,ok: fraction_shape(fuel,v)) -> {L.read_fraction(fuel)(L.put_fraction(v,tail)) == L.Field{v,tail} : L.Parsed<D.Rational>}:
+  match v:
+    case D.Fraction{+x0,+x1}:
+      +rest1 = L.put_digits(x1,tail)
+      step1 = consume(D.UInt,D.Rational,x1 => L.Read.pure(D.Rational,D.Fraction{x0,x1}),
+        L.read_digits(rest1),x1,tail,D.Fraction{x0,x1},tail,digits_field(x1,tail),{==})
+      consume(D.Signed,D.Rational,x0 => L.Read.bind(D.UInt,D.Rational,L.read_digits,x1 => L.Read.pure(D.Rational,D.Fraction{x0,x1})),
+        L.read_signed(fuel)(L.put_signed(x0,rest1)),x0,rest1,D.Fraction{x0,x1},tail,signed_field(fuel,x0,rest1,ok),step1)
+
+def domain_type_shape(+fuel: Nat,v: D.Ty) -> Type:
+  match fuel v:
+    case 0n _: Empty
+    case 1n++f D.TUnit{}: Unit
+    case 1n++f D.TBool{}: Unit
+    case 1n++f D.TByte{}: Unit
+    case 1n++f D.THQ{}: Unit
+    case 1n++f D.Prod{+x0,+x1}: (domain_type_shape(f,x0) & domain_type_shape(f,x1))
+    case 1n+f _: Empty
+
+def domain_type_field(+fuel: Nat,v: D.Ty,+tail: S.Bytes,ok: domain_type_shape(fuel,v)) -> {L.read_domain_type(fuel)(L.put_domain_type(v,tail)) == L.Field{v,tail} : L.Parsed<D.Ty>}:
+  match fuel v:
+    case 0n x: Empty.absurd({L.read_domain_type(0n)(L.put_domain_type(x,tail)) == L.Field{x,tail} : L.Parsed<D.Ty>},ok)
+    case 1n++f D.TUnit{}:
+      {==}
+    case 1n++f D.TBool{}:
+      {==}
+    case 1n++f D.TByte{}:
+      {==}
+    case 1n++f D.THQ{}:
+      {==}
+    case 1n++f D.Prod{+x0,+x1}:
+      Tuple{h0,h1} = ok
+      +rest1 = L.put_domain_type(x1,tail)
+      step1 = consume(D.Ty,D.Ty,x1 => L.Read.pure(D.Ty,D.Prod{x0,x1}),
+        L.read_domain_type(f)(rest1),x1,tail,D.Prod{x0,x1},tail,domain_type_field(f,x1,tail,h1),{==})
+      consume(D.Ty,D.Ty,x0 => L.Read.bind(D.Ty,D.Ty,L.read_domain_type(f),x1 => L.Read.pure(D.Ty,D.Prod{x0,x1})),
+        L.read_domain_type(f)(L.put_domain_type(x0,rest1)),x0,rest1,D.Prod{x0,x1},tail,domain_type_field(f,x0,rest1,h0),step1)
+    case 1n+f D.TNat{}: Empty.absurd({L.read_domain_type(1n+f)(L.put_domain_type(D.TNat{},tail)) == L.Field{D.TNat{},tail} : L.Parsed<D.Ty>},ok)
+    case 1n+f D.TInt{}: Empty.absurd({L.read_domain_type(1n+f)(L.put_domain_type(D.TInt{},tail)) == L.Field{D.TInt{},tail} : L.Parsed<D.Ty>},ok)
+    case 1n+f D.TRat{}: Empty.absurd({L.read_domain_type(1n+f)(L.put_domain_type(D.TRat{},tail)) == L.Field{D.TRat{},tail} : L.Parsed<D.Ty>},ok)
+    case 1n+f D.Sum{x0,x1}: Empty.absurd({L.read_domain_type(1n+f)(L.put_domain_type(D.Sum{x0,x1},tail)) == L.Field{D.Sum{x0,x1},tail} : L.Parsed<D.Ty>},ok)
+    case 1n+f D.Vec{x0,x1}: Empty.absurd({L.read_domain_type(1n+f)(L.put_domain_type(D.Vec{x0,x1},tail)) == L.Field{D.Vec{x0,x1},tail} : L.Parsed<D.Ty>},ok)
+    case 1n+f D.Fun{x0,x1}: Empty.absurd({L.read_domain_type(1n+f)(L.put_domain_type(D.Fun{x0,x1},tail)) == L.Field{D.Fun{x0,x1},tail} : L.Parsed<D.Ty>},ok)
+    case 1n+f D.Port{x0}: Empty.absurd({L.read_domain_type(1n+f)(L.put_domain_type(D.Port{x0},tail)) == L.Field{D.Port{x0},tail} : L.Parsed<D.Ty>},ok)
+
+def ground_value_shape(+fuel: Nat,v: D.Value) -> Type:
+  match fuel v:
+    case 0n _: Empty
+    case 1n++f D.VUnit{}: Unit
+    case 1n++f D.VBool{+x0}: Unit
+    case 1n++f D.VByte{+x0}: Unit
+    case 1n++f D.VHQ{+x0,+x1,+x2,+x3}: (fraction_shape(f,x0) & (fraction_shape(f,x1) & (fraction_shape(f,x2) & fraction_shape(f,x3))))
+    case 1n++f D.VPair{+x0,+x1}: (ground_value_shape(f,x0) & ground_value_shape(f,x1))
+    case 1n+f _: Empty
+
+def ground_value_field(+fuel: Nat,v: D.Value,+tail: S.Bytes,ok: ground_value_shape(fuel,v)) -> {L.read_ground_value(fuel)(L.put_ground_value(v,tail)) == L.Field{v,tail} : L.Parsed<D.Value>}:
+  match fuel v:
+    case 0n x: Empty.absurd({L.read_ground_value(0n)(L.put_ground_value(x,tail)) == L.Field{x,tail} : L.Parsed<D.Value>},ok)
+    case 1n++f D.VUnit{}:
+      {==}
+    case 1n++f D.VBool{+x0}:
+      consume(Bool,D.Value,x0 => L.Read.pure(D.Value,D.VBool{x0}),
+        L.read_bool(L.put_bool(x0,tail)),x0,tail,D.VBool{x0},tail,bool_field(x0,tail),{==})
+    case 1n++f D.VByte{+x0}:
+      consume(Word(8n),D.Value,x0 => L.Read.pure(D.Value,D.VByte{x0}),
+        L.read_octet(L.put_octet(x0,tail)),x0,tail,D.VByte{x0},tail,octet_field(x0,tail),{==})
+    case 1n++f D.VHQ{+x0,+x1,+x2,+x3}:
+      Tuple{h0,Tuple{h1,Tuple{h2,h3}}} = ok
+      +rest3 = L.put_fraction(x3,tail)
+      +rest2 = L.put_fraction(x2,rest3)
+      +rest1 = L.put_fraction(x1,rest2)
+      step3 = consume(D.Rational,D.Value,x3 => L.Read.pure(D.Value,D.VHQ{x0,x1,x2,x3}),
+        L.read_fraction(f)(rest3),x3,tail,D.VHQ{x0,x1,x2,x3},tail,fraction_field(f,x3,tail,h3),{==})
+      step2 = consume(D.Rational,D.Value,x2 => L.Read.bind(D.Rational,D.Value,L.read_fraction(f),x3 => L.Read.pure(D.Value,D.VHQ{x0,x1,x2,x3})),
+        L.read_fraction(f)(rest2),x2,rest3,D.VHQ{x0,x1,x2,x3},tail,fraction_field(f,x2,rest3,h2),step3)
+      step1 = consume(D.Rational,D.Value,x1 => L.Read.bind(D.Rational,D.Value,L.read_fraction(f),x2 => L.Read.bind(D.Rational,D.Value,L.read_fraction(f),x3 => L.Read.pure(D.Value,D.VHQ{x0,x1,x2,x3}))),
+        L.read_fraction(f)(rest1),x1,rest2,D.VHQ{x0,x1,x2,x3},tail,fraction_field(f,x1,rest2,h1),step2)
+      consume(D.Rational,D.Value,x0 => L.Read.bind(D.Rational,D.Value,L.read_fraction(f),x1 => L.Read.bind(D.Rational,D.Value,L.read_fraction(f),x2 => L.Read.bind(D.Rational,D.Value,L.read_fraction(f),x3 => L.Read.pure(D.Value,D.VHQ{x0,x1,x2,x3})))),
+        L.read_fraction(f)(L.put_fraction(x0,rest1)),x0,rest1,D.VHQ{x0,x1,x2,x3},tail,fraction_field(f,x0,rest1,h0),step1)
+    case 1n++f D.VPair{+x0,+x1}:
+      Tuple{h0,h1} = ok
+      +rest1 = L.put_ground_value(x1,tail)
+      step1 = consume(D.Value,D.Value,x1 => L.Read.pure(D.Value,D.VPair{x0,x1}),
+        L.read_ground_value(f)(rest1),x1,tail,D.VPair{x0,x1},tail,ground_value_field(f,x1,tail,h1),{==})
+      consume(D.Value,D.Value,x0 => L.Read.bind(D.Value,D.Value,L.read_ground_value(f),x1 => L.Read.pure(D.Value,D.VPair{x0,x1})),
+        L.read_ground_value(f)(L.put_ground_value(x0,rest1)),x0,rest1,D.VPair{x0,x1},tail,ground_value_field(f,x0,rest1,h0),step1)
+    case 1n+f D.VNat{x0}: Empty.absurd({L.read_ground_value(1n+f)(L.put_ground_value(D.VNat{x0},tail)) == L.Field{D.VNat{x0},tail} : L.Parsed<D.Value>},ok)
+    case 1n+f D.VInt{x0}: Empty.absurd({L.read_ground_value(1n+f)(L.put_ground_value(D.VInt{x0},tail)) == L.Field{D.VInt{x0},tail} : L.Parsed<D.Value>},ok)
+    case 1n+f D.VRat{x0}: Empty.absurd({L.read_ground_value(1n+f)(L.put_ground_value(D.VRat{x0},tail)) == L.Field{D.VRat{x0},tail} : L.Parsed<D.Value>},ok)
+    case 1n+f D.VLeft{x0}: Empty.absurd({L.read_ground_value(1n+f)(L.put_ground_value(D.VLeft{x0},tail)) == L.Field{D.VLeft{x0},tail} : L.Parsed<D.Value>},ok)
+    case 1n+f D.VRight{x0}: Empty.absurd({L.read_ground_value(1n+f)(L.put_ground_value(D.VRight{x0},tail)) == L.Field{D.VRight{x0},tail} : L.Parsed<D.Value>},ok)
+    case 1n+f D.VNil{}: Empty.absurd({L.read_ground_value(1n+f)(L.put_ground_value(D.VNil{},tail)) == L.Field{D.VNil{},tail} : L.Parsed<D.Value>},ok)
+    case 1n+f D.VCons{x0,x1}: Empty.absurd({L.read_ground_value(1n+f)(L.put_ground_value(D.VCons{x0,x1},tail)) == L.Field{D.VCons{x0,x1},tail} : L.Parsed<D.Value>},ok)
+    case 1n+f D.VClosure{x0,x1,x2,x3,x4}: Empty.absurd({L.read_ground_value(1n+f)(L.put_ground_value(D.VClosure{x0,x1,x2,x3,x4},tail)) == L.Field{D.VClosure{x0,x1,x2,x3,x4},tail} : L.Parsed<D.Value>},ok)
+
+def role_value_shape(+fuel: Nat,v: M.Roles) -> Type:
+  match fuel v:
+    case 0n _: Empty
+    case 1n++f M.BoundByte{+x0,+x1}: (hq_shape(f,x0) & hq_shape(f,x1))
+    case 1n++f M.Fields{+x0,+x1}: (role_value_shape(f,x0) & role_value_shape(f,x1))
+    case 1n++f M.Datum{+x0}: ground_value_shape(f,x0)
+
+def role_value_field(+fuel: Nat,v: M.Roles,+tail: S.Bytes,ok: role_value_shape(fuel,v)) -> {L.read_role_value(fuel)(L.put_role_value(v,tail)) == L.Field{v,tail} : L.Parsed<M.Roles>}:
+  match fuel v:
+    case 0n x: Empty.absurd({L.read_role_value(0n)(L.put_role_value(x,tail)) == L.Field{x,tail} : L.Parsed<M.Roles>},ok)
+    case 1n++f M.BoundByte{+x0,+x1}:
+      Tuple{h0,h1} = ok
+      +rest1 = L.put_hq(x1,tail)
+      step1 = consume(H.HQ,M.Roles,x1 => L.Read.pure(M.Roles,M.BoundByte{x0,x1}),
+        L.read_hq(f)(rest1),x1,tail,M.BoundByte{x0,x1},tail,hq_field(f,x1,tail,h1),{==})
+      consume(H.HQ,M.Roles,x0 => L.Read.bind(H.HQ,M.Roles,L.read_hq(f),x1 => L.Read.pure(M.Roles,M.BoundByte{x0,x1})),
+        L.read_hq(f)(L.put_hq(x0,rest1)),x0,rest1,M.BoundByte{x0,x1},tail,hq_field(f,x0,rest1,h0),step1)
+    case 1n++f M.Fields{+x0,+x1}:
+      Tuple{h0,h1} = ok
+      +rest1 = L.put_role_value(x1,tail)
+      step1 = consume(M.Roles,M.Roles,x1 => L.Read.pure(M.Roles,M.Fields{x0,x1}),
+        L.read_role_value(f)(rest1),x1,tail,M.Fields{x0,x1},tail,role_value_field(f,x1,tail,h1),{==})
+      consume(M.Roles,M.Roles,x0 => L.Read.bind(M.Roles,M.Roles,L.read_role_value(f),x1 => L.Read.pure(M.Roles,M.Fields{x0,x1})),
+        L.read_role_value(f)(L.put_role_value(x0,rest1)),x0,rest1,M.Fields{x0,x1},tail,role_value_field(f,x0,rest1,h0),step1)
+    case 1n++f M.Datum{+x0}:
+      consume(D.Value,M.Roles,x0 => L.Read.pure(M.Roles,M.Datum{x0}),
+        L.read_ground_value(f)(L.put_ground_value(x0,tail)),x0,tail,M.Datum{x0},tail,ground_value_field(f,x0,tail,ok),{==})
+
+def reduction_shape(+fuel: Nat,v: M.Demonstration) -> Type:
+  match v:
+    case M.Reduction{+x0,+x1}: (ground_value_shape(fuel,x0) & ground_value_shape(fuel,x1))
+
+def reduction_field(+fuel: Nat,v: M.Demonstration,+tail: S.Bytes,ok: reduction_shape(fuel,v)) -> {L.read_reduction(fuel)(L.put_reduction(v,tail)) == L.Field{v,tail} : L.Parsed<M.Demonstration>}:
+  match v:
+    case M.Reduction{+x0,+x1}:
+      Tuple{h0,h1} = ok
+      +rest1 = L.put_ground_value(x1,tail)
+      step1 = consume(D.Value,M.Demonstration,x1 => L.Read.pure(M.Demonstration,M.Reduction{x0,x1}),
+        L.read_ground_value(fuel)(rest1),x1,tail,M.Reduction{x0,x1},tail,ground_value_field(fuel,x1,tail,h1),{==})
+      consume(D.Value,M.Demonstration,x0 => L.Read.bind(D.Value,M.Demonstration,L.read_ground_value(fuel),x1 => L.Read.pure(M.Demonstration,M.Reduction{x0,x1})),
+        L.read_ground_value(fuel)(L.put_ground_value(x0,rest1)),x0,rest1,M.Reduction{x0,x1},tail,ground_value_field(fuel,x0,rest1,h0),step1)
+
+def contract_shape(+fuel: Nat,v: M.Contract) -> Type:
+  match fuel v:
+    case 0n _: Empty
+    case 1n++f M.Contract{+x0,+x1,+x2}: (domain_type_shape(f,x0) & (domain_type_shape(f,x1) & list_shape(~D.Value,~(d => y => ground_value_shape(d,y)),f,f,x2)))
+    case 1n++f M.Demonstrated{+x0,+x1,+x2}: (domain_type_shape(f,x0) & (domain_type_shape(f,x1) & list_shape(~M.Demonstration,~(d => y => reduction_shape(d,y)),f,f,x2)))
+    case 1n++f M.Conditioned{+x0,+x1}: (group_shape(f,x0) & contract_shape(f,x1))
+
+def contract_field(+fuel: Nat,v: M.Contract,+tail: S.Bytes,ok: contract_shape(fuel,v)) -> {L.read_contract(fuel)(L.put_contract(v,tail)) == L.Field{v,tail} : L.Parsed<M.Contract>}:
+  match fuel v:
+    case 0n x: Empty.absurd({L.read_contract(0n)(L.put_contract(x,tail)) == L.Field{x,tail} : L.Parsed<M.Contract>},ok)
+    case 1n++f M.Contract{+x0,+x1,+x2}:
+      Tuple{h0,Tuple{h1,h2}} = ok
+      +rest2 = L.put_list(~D.Value,~L.put_ground_value,x2,tail)
+      +rest1 = L.put_domain_type(x1,rest2)
+      step2 = consume(+List<D.Value>,M.Contract,x2 => L.Read.pure(M.Contract,M.Contract{x0,x1,x2}),
+        L.read_list(~D.Value,~(d => L.read_ground_value(d)),f,f)(rest2),x2,tail,M.Contract{x0,x1,x2},tail,list_fields(~D.Value,~(d => y => ground_value_shape(d,y)),~L.put_ground_value,~(d => L.read_ground_value(d)),~(d => y => z => bound => ground_value_field(d,y,z,bound)),f,f,x2,tail,h2),{==})
+      step1 = consume(D.Ty,M.Contract,x1 => L.Read.bind(+List<D.Value>,M.Contract,L.read_list(~D.Value,~(d => L.read_ground_value(d)),f,f),x2 => L.Read.pure(M.Contract,M.Contract{x0,x1,x2})),
+        L.read_domain_type(f)(rest1),x1,rest2,M.Contract{x0,x1,x2},tail,domain_type_field(f,x1,rest2,h1),step2)
+      consume(D.Ty,M.Contract,x0 => L.Read.bind(D.Ty,M.Contract,L.read_domain_type(f),x1 => L.Read.bind(+List<D.Value>,M.Contract,L.read_list(~D.Value,~(d => L.read_ground_value(d)),f,f),x2 => L.Read.pure(M.Contract,M.Contract{x0,x1,x2}))),
+        L.read_domain_type(f)(L.put_domain_type(x0,rest1)),x0,rest1,M.Contract{x0,x1,x2},tail,domain_type_field(f,x0,rest1,h0),step1)
+    case 1n++f M.Demonstrated{+x0,+x1,+x2}:
+      Tuple{h0,Tuple{h1,h2}} = ok
+      +rest2 = L.put_list(~M.Demonstration,~L.put_reduction,x2,tail)
+      +rest1 = L.put_domain_type(x1,rest2)
+      step2 = consume(+List<M.Demonstration>,M.Contract,x2 => L.Read.pure(M.Contract,M.Demonstrated{x0,x1,x2}),
+        L.read_list(~M.Demonstration,~(d => L.read_reduction(d)),f,f)(rest2),x2,tail,M.Demonstrated{x0,x1,x2},tail,list_fields(~M.Demonstration,~(d => y => reduction_shape(d,y)),~L.put_reduction,~(d => L.read_reduction(d)),~(d => y => z => bound => reduction_field(d,y,z,bound)),f,f,x2,tail,h2),{==})
+      step1 = consume(D.Ty,M.Contract,x1 => L.Read.bind(+List<M.Demonstration>,M.Contract,L.read_list(~M.Demonstration,~(d => L.read_reduction(d)),f,f),x2 => L.Read.pure(M.Contract,M.Demonstrated{x0,x1,x2})),
+        L.read_domain_type(f)(rest1),x1,rest2,M.Demonstrated{x0,x1,x2},tail,domain_type_field(f,x1,rest2,h1),step2)
+      consume(D.Ty,M.Contract,x0 => L.Read.bind(D.Ty,M.Contract,L.read_domain_type(f),x1 => L.Read.bind(+List<M.Demonstration>,M.Contract,L.read_list(~M.Demonstration,~(d => L.read_reduction(d)),f,f),x2 => L.Read.pure(M.Contract,M.Demonstrated{x0,x1,x2}))),
+        L.read_domain_type(f)(L.put_domain_type(x0,rest1)),x0,rest1,M.Demonstrated{x0,x1,x2},tail,domain_type_field(f,x0,rest1,h0),step1)
+    case 1n++f M.Conditioned{+x0,+x1}:
+      Tuple{h0,h1} = ok
+      +rest1 = L.put_contract(x1,tail)
+      step1 = consume(M.Contract,M.Contract,x1 => L.Read.pure(M.Contract,M.Conditioned{x0,x1}),
+        L.read_contract(f)(rest1),x1,tail,M.Conditioned{x0,x1},tail,contract_field(f,x1,tail,h1),{==})
+      consume(H.FeatureGroup,M.Contract,x0 => L.Read.bind(M.Contract,M.Contract,L.read_contract(f),x1 => L.Read.pure(M.Contract,M.Conditioned{x0,x1})),
+        L.read_group(f)(L.put_group(x0,rest1)),x0,rest1,M.Conditioned{x0,x1},tail,group_field(f,x0,rest1,h0),step1)
+
+def mdl_market_shape(+fuel: Nat,v: M.Market) -> Type:
+  match v:
+    case M.Market{+x0,+x1,+x2,+x3,+x4}: (contract_shape(fuel,x2) & (dag_shape(fuel,x3) & economy_shape(fuel,x4)))
+
+def mdl_market_field(+fuel: Nat,v: M.Market,+tail: S.Bytes,ok: mdl_market_shape(fuel,v)) -> {L.read_mdl_market(fuel)(L.put_mdl_market(v,tail)) == L.Field{v,tail} : L.Parsed<M.Market>}:
+  match v:
+    case M.Market{+x0,+x1,+x2,+x3,+x4}:
+      Tuple{h2,Tuple{h3,h4}} = ok
+      +rest4 = L.put_economy(x4,tail)
+      +rest3 = L.put_dag(x3,rest4)
+      +rest2 = L.put_contract(x2,rest3)
+      +rest1 = S.be32(x1,rest2)
+      step4 = consume(E.EconomyState,M.Market,x4 => L.Read.pure(M.Market,M.Market{x0,x1,x2,x3,x4}),
+        L.read_economy(fuel)(rest4),x4,tail,M.Market{x0,x1,x2,x3,x4},tail,economy_field(fuel,x4,tail,h4),{==})
+      step3 = consume(D.DAG,M.Market,x3 => L.Read.bind(E.EconomyState,M.Market,L.read_economy(fuel),x4 => L.Read.pure(M.Market,M.Market{x0,x1,x2,x3,x4})),
+        L.read_dag(fuel)(rest3),x3,rest4,M.Market{x0,x1,x2,x3,x4},tail,dag_field(fuel,x3,rest4,h3),step4)
+      step2 = consume(M.Contract,M.Market,x2 => L.Read.bind(D.DAG,M.Market,L.read_dag(fuel),x3 => L.Read.bind(E.EconomyState,M.Market,L.read_economy(fuel),x4 => L.Read.pure(M.Market,M.Market{x0,x1,x2,x3,x4}))),
+        L.read_contract(fuel)(rest2),x2,rest3,M.Market{x0,x1,x2,x3,x4},tail,contract_field(fuel,x2,rest3,h2),step3)
+      step1 = consume(U32,M.Market,x1 => L.Read.bind(M.Contract,M.Market,L.read_contract(fuel),x2 => L.Read.bind(D.DAG,M.Market,L.read_dag(fuel),x3 => L.Read.bind(E.EconomyState,M.Market,L.read_economy(fuel),x4 => L.Read.pure(M.Market,M.Market{x0,x1,x2,x3,x4})))),
+        L.read_u32(rest1),x1,rest2,M.Market{x0,x1,x2,x3,x4},tail,u32_field(x1,rest2),step2)
+      consume(U32,M.Market,x0 => L.Read.bind(U32,M.Market,L.read_u32,x1 => L.Read.bind(M.Contract,M.Market,L.read_contract(fuel),x2 => L.Read.bind(D.DAG,M.Market,L.read_dag(fuel),x3 => L.Read.bind(E.EconomyState,M.Market,L.read_economy(fuel),x4 => L.Read.pure(M.Market,M.Market{x0,x1,x2,x3,x4}))))),
+        L.read_u32(S.be32(x0,rest1)),x0,rest1,M.Market{x0,x1,x2,x3,x4},tail,u32_field(x0,rest1),step1)
+
+def alphabet_shape(+fuel: Nat,v: M.Alphabet) -> Type:
+  match v:
+    case M.Fresh{}: Unit
+    case M.First{+x0}: Unit
+    case M.Ordered{+x0,+x1}: Unit
+
+def alphabet_field(+fuel: Nat,v: M.Alphabet,+tail: S.Bytes,ok: alphabet_shape(fuel,v)) -> {L.read_alphabet(fuel)(L.put_alphabet(v,tail)) == L.Field{v,tail} : L.Parsed<M.Alphabet>}:
+  match v:
+    case M.Fresh{}:
+      {==}
+    case M.First{+x0}:
+      consume(U32,M.Alphabet,x0 => L.Read.pure(M.Alphabet,M.First{x0}),
+        L.read_u32(S.be32(x0,tail)),x0,tail,M.First{x0},tail,u32_field(x0,tail),{==})
+    case M.Ordered{+x0,+x1}:
+      +rest1 = S.be32(x1,tail)
+      step1 = consume(U32,M.Alphabet,x1 => L.Read.pure(M.Alphabet,M.Ordered{x0,x1}),
+        L.read_u32(rest1),x1,tail,M.Ordered{x0,x1},tail,u32_field(x1,tail),{==})
+      consume(U32,M.Alphabet,x0 => L.Read.bind(U32,M.Alphabet,L.read_u32,x1 => L.Read.pure(M.Alphabet,M.Ordered{x0,x1})),
+        L.read_u32(S.be32(x0,rest1)),x0,rest1,M.Ordered{x0,x1},tail,u32_field(x0,rest1),step1)
+
+def phase_shape(+fuel: Nat,v: M.Phase) -> Type:
+  match v:
+    case M.Capture{}: Unit
+    case M.Respond{+x0,+x1,+x2}: (role_value_shape(fuel,x0) & (list_shape(~U32,~(d => y => Unit),fuel,fuel,x1) & list_shape(~U32,~(d => y => Unit),fuel,fuel,x2)))
+
+def phase_field(+fuel: Nat,v: M.Phase,+tail: S.Bytes,ok: phase_shape(fuel,v)) -> {L.read_phase(fuel)(L.put_phase(v,tail)) == L.Field{v,tail} : L.Parsed<M.Phase>}:
+  match v:
+    case M.Capture{}:
+      {==}
+    case M.Respond{+x0,+x1,+x2}:
+      Tuple{h0,Tuple{h1,h2}} = ok
+      +rest2 = L.put_list(~U32,~S.be32,x2,tail)
+      +rest1 = L.put_list(~U32,~S.be32,x1,rest2)
+      step2 = consume(+List<U32>,M.Phase,x2 => L.Read.pure(M.Phase,M.Respond{x0,x1,x2}),
+        L.read_list(~U32,~(d => L.read_u32),fuel,fuel)(rest2),x2,tail,M.Respond{x0,x1,x2},tail,list_fields(~U32,~(d => y => Unit),~S.be32,~(d => L.read_u32),~(d => y => z => bound => u32_field(y,z)),fuel,fuel,x2,tail,h2),{==})
+      step1 = consume(+List<U32>,M.Phase,x1 => L.Read.bind(+List<U32>,M.Phase,L.read_list(~U32,~(d => L.read_u32),fuel,fuel),x2 => L.Read.pure(M.Phase,M.Respond{x0,x1,x2})),
+        L.read_list(~U32,~(d => L.read_u32),fuel,fuel)(rest1),x1,rest2,M.Respond{x0,x1,x2},tail,list_fields(~U32,~(d => y => Unit),~S.be32,~(d => L.read_u32),~(d => y => z => bound => u32_field(y,z)),fuel,fuel,x1,rest2,h1),step2)
+      consume(M.Roles,M.Phase,x0 => L.Read.bind(+List<U32>,M.Phase,L.read_list(~U32,~(d => L.read_u32),fuel,fuel),x1 => L.Read.bind(+List<U32>,M.Phase,L.read_list(~U32,~(d => L.read_u32),fuel,fuel),x2 => L.Read.pure(M.Phase,M.Respond{x0,x1,x2}))),
+        L.read_role_value(fuel)(L.put_role_value(x0,rest1)),x0,rest1,M.Respond{x0,x1,x2},tail,role_value_field(fuel,x0,rest1,h0),step1)
+
+def gamma_phase_shape(+fuel: Nat,v: M.GammaPhase) -> Type:
+  match v:
+    case M.Prefix{+x0}: Unit
+    case M.Suffix{+x0}: Unit
+
+def gamma_phase_field(+fuel: Nat,v: M.GammaPhase,+tail: S.Bytes,ok: gamma_phase_shape(fuel,v)) -> {L.read_gamma_phase(fuel)(L.put_gamma_phase(v,tail)) == L.Field{v,tail} : L.Parsed<M.GammaPhase>}:
+  match v:
+    case M.Prefix{+x0}:
+      consume(Nat,M.GammaPhase,x0 => L.Read.pure(M.GammaPhase,M.Prefix{x0}),
+        L.read_nat()(L.put_nat(x0,tail)),x0,tail,M.Prefix{x0},tail,nat_field(x0,tail),{==})
+    case M.Suffix{+x0}:
+      consume(Nat,M.GammaPhase,x0 => L.Read.pure(M.GammaPhase,M.Suffix{x0}),
+        L.read_nat()(L.put_nat(x0,tail)),x0,tail,M.Suffix{x0},tail,nat_field(x0,tail),{==})
+
+def parser_shape(+fuel: Nat,v: M.Parser) -> Type:
+  match v:
+    case M.StartFrame{}: Unit
+    case M.Reading{+x0,+x1,+x2}: (list_shape(~D.Ty,~(d => y => domain_type_shape(d,y)),fuel,fuel,x0) & gamma_phase_shape(fuel,x2))
+
+def parser_field(+fuel: Nat,v: M.Parser,+tail: S.Bytes,ok: parser_shape(fuel,v)) -> {L.read_parser(fuel)(L.put_parser(v,tail)) == L.Field{v,tail} : L.Parsed<M.Parser>}:
+  match v:
+    case M.StartFrame{}:
+      {==}
+    case M.Reading{+x0,+x1,+x2}:
+      Tuple{h0,h2} = ok
+      +rest2 = L.put_gamma_phase(x2,tail)
+      +rest1 = L.put_nat(x1,rest2)
+      step2 = consume(M.GammaPhase,M.Parser,x2 => L.Read.pure(M.Parser,M.Reading{x0,x1,x2}),
+        L.read_gamma_phase(fuel)(rest2),x2,tail,M.Reading{x0,x1,x2},tail,gamma_phase_field(fuel,x2,tail,h2),{==})
+      step1 = consume(Nat,M.Parser,x1 => L.Read.bind(M.GammaPhase,M.Parser,L.read_gamma_phase(fuel),x2 => L.Read.pure(M.Parser,M.Reading{x0,x1,x2})),
+        L.read_nat()(rest1),x1,rest2,M.Reading{x0,x1,x2},tail,nat_field(x1,rest2),step2)
+      consume(+List<D.Ty>,M.Parser,x0 => L.Read.bind(Nat,M.Parser,L.read_nat(),x1 => L.Read.bind(M.GammaPhase,M.Parser,L.read_gamma_phase(fuel),x2 => L.Read.pure(M.Parser,M.Reading{x0,x1,x2}))),
+        L.read_list(~D.Ty,~(d => L.read_domain_type(d)),fuel,fuel)(L.put_list(~D.Ty,~L.put_domain_type,x0,rest1)),x0,rest1,M.Reading{x0,x1,x2},tail,list_fields(~D.Ty,~(d => y => domain_type_shape(d,y)),~L.put_domain_type,~(d => L.read_domain_type(d)),~(d => y => z => bound => domain_type_field(d,y,z,bound)),fuel,fuel,x0,rest1,h0),step1)
+
+def frame_shape(+fuel: Nat,v: M.Frame) -> Type:
+  match v:
+    case M.Frame{+x0,+x1,+x2,+x3}: (phase_shape(fuel,x0) & (list_shape(~U32,~(d => y => Unit),fuel,fuel,x1) & parser_shape(fuel,x3)))
+
+def frame_field(+fuel: Nat,v: M.Frame,+tail: S.Bytes,ok: frame_shape(fuel,v)) -> {L.read_frame(fuel)(L.put_frame(v,tail)) == L.Field{v,tail} : L.Parsed<M.Frame>}:
+  match v:
+    case M.Frame{+x0,+x1,+x2,+x3}:
+      Tuple{h0,Tuple{h1,h3}} = ok
+      +rest3 = L.put_parser(x3,tail)
+      +rest2 = L.put_nat(x2,rest3)
+      +rest1 = L.put_list(~U32,~S.be32,x1,rest2)
+      step3 = consume(M.Parser,M.Frame,x3 => L.Read.pure(M.Frame,M.Frame{x0,x1,x2,x3}),
+        L.read_parser(fuel)(rest3),x3,tail,M.Frame{x0,x1,x2,x3},tail,parser_field(fuel,x3,tail,h3),{==})
+      step2 = consume(Nat,M.Frame,x2 => L.Read.bind(M.Parser,M.Frame,L.read_parser(fuel),x3 => L.Read.pure(M.Frame,M.Frame{x0,x1,x2,x3})),
+        L.read_nat()(rest2),x2,rest3,M.Frame{x0,x1,x2,x3},tail,nat_field(x2,rest3),step3)
+      step1 = consume(+List<U32>,M.Frame,x1 => L.Read.bind(Nat,M.Frame,L.read_nat(),x2 => L.Read.bind(M.Parser,M.Frame,L.read_parser(fuel),x3 => L.Read.pure(M.Frame,M.Frame{x0,x1,x2,x3}))),
+        L.read_list(~U32,~(d => L.read_u32),fuel,fuel)(rest1),x1,rest2,M.Frame{x0,x1,x2,x3},tail,list_fields(~U32,~(d => y => Unit),~S.be32,~(d => L.read_u32),~(d => y => z => bound => u32_field(y,z)),fuel,fuel,x1,rest2,h1),step2)
+      consume(M.Phase,M.Frame,x0 => L.Read.bind(+List<U32>,M.Frame,L.read_list(~U32,~(d => L.read_u32),fuel,fuel),x1 => L.Read.bind(Nat,M.Frame,L.read_nat(),x2 => L.Read.bind(M.Parser,M.Frame,L.read_parser(fuel),x3 => L.Read.pure(M.Frame,M.Frame{x0,x1,x2,x3})))),
+        L.read_phase(fuel)(L.put_phase(x0,rest1)),x0,rest1,M.Frame{x0,x1,x2,x3},tail,phase_field(fuel,x0,rest1,h0),step1)
+
+def episode_shape(+fuel: Nat,v: M.Episode) -> Type:
+  match v:
+    case M.Episode{+x0,+x1,+x2,+x3,+x4}: (domain_type_shape(fuel,x0) & (domain_type_shape(fuel,x1) & (ground_value_shape(fuel,x2) & (ground_value_shape(fuel,x3) & hq_shape(fuel,x4)))))
+
+def episode_field(+fuel: Nat,v: M.Episode,+tail: S.Bytes,ok: episode_shape(fuel,v)) -> {L.read_episode(fuel)(L.put_episode(v,tail)) == L.Field{v,tail} : L.Parsed<M.Episode>}:
+  match v:
+    case M.Episode{+x0,+x1,+x2,+x3,+x4}:
+      Tuple{h0,Tuple{h1,Tuple{h2,Tuple{h3,h4}}}} = ok
+      +rest4 = L.put_hq(x4,tail)
+      +rest3 = L.put_ground_value(x3,rest4)
+      +rest2 = L.put_ground_value(x2,rest3)
+      +rest1 = L.put_domain_type(x1,rest2)
+      step4 = consume(H.HQ,M.Episode,x4 => L.Read.pure(M.Episode,M.Episode{x0,x1,x2,x3,x4}),
+        L.read_hq(fuel)(rest4),x4,tail,M.Episode{x0,x1,x2,x3,x4},tail,hq_field(fuel,x4,tail,h4),{==})
+      step3 = consume(D.Value,M.Episode,x3 => L.Read.bind(H.HQ,M.Episode,L.read_hq(fuel),x4 => L.Read.pure(M.Episode,M.Episode{x0,x1,x2,x3,x4})),
+        L.read_ground_value(fuel)(rest3),x3,rest4,M.Episode{x0,x1,x2,x3,x4},tail,ground_value_field(fuel,x3,rest4,h3),step4)
+      step2 = consume(D.Value,M.Episode,x2 => L.Read.bind(D.Value,M.Episode,L.read_ground_value(fuel),x3 => L.Read.bind(H.HQ,M.Episode,L.read_hq(fuel),x4 => L.Read.pure(M.Episode,M.Episode{x0,x1,x2,x3,x4}))),
+        L.read_ground_value(fuel)(rest2),x2,rest3,M.Episode{x0,x1,x2,x3,x4},tail,ground_value_field(fuel,x2,rest3,h2),step3)
+      step1 = consume(D.Ty,M.Episode,x1 => L.Read.bind(D.Value,M.Episode,L.read_ground_value(fuel),x2 => L.Read.bind(D.Value,M.Episode,L.read_ground_value(fuel),x3 => L.Read.bind(H.HQ,M.Episode,L.read_hq(fuel),x4 => L.Read.pure(M.Episode,M.Episode{x0,x1,x2,x3,x4})))),
+        L.read_domain_type(fuel)(rest1),x1,rest2,M.Episode{x0,x1,x2,x3,x4},tail,domain_type_field(fuel,x1,rest2,h1),step2)
+      consume(D.Ty,M.Episode,x0 => L.Read.bind(D.Ty,M.Episode,L.read_domain_type(fuel),x1 => L.Read.bind(D.Value,M.Episode,L.read_ground_value(fuel),x2 => L.Read.bind(D.Value,M.Episode,L.read_ground_value(fuel),x3 => L.Read.bind(H.HQ,M.Episode,L.read_hq(fuel),x4 => L.Read.pure(M.Episode,M.Episode{x0,x1,x2,x3,x4}))))),
+        L.read_domain_type(fuel)(L.put_domain_type(x0,rest1)),x0,rest1,M.Episode{x0,x1,x2,x3,x4},tail,domain_type_field(fuel,x0,rest1,h0),step1)
+
+def optional_episode_shape(+fuel: Nat,v: +Maybe<M.Episode>) -> Type:
+  match v:
+    case None{}: Unit
+    case Some{+x0}: episode_shape(fuel,x0)
+
+def optional_episode_field(+fuel: Nat,v: +Maybe<M.Episode>,+tail: S.Bytes,ok: optional_episode_shape(fuel,v)) -> {L.read_optional_episode(fuel)(L.put_optional_episode(v,tail)) == L.Field{v,tail} : L.Parsed<+Maybe<M.Episode>>}:
+  match v:
+    case None{}:
+      {==}
+    case Some{+x0}:
+      consume(M.Episode,+Maybe<M.Episode>,x0 => L.Read.pure(+Maybe<M.Episode>,Some{x0}),
+        L.read_episode(fuel)(L.put_episode(x0,tail)),x0,tail,Some{x0},tail,episode_field(fuel,x0,tail,ok),{==})
+
+def optional_dag_shape(+fuel: Nat,v: +Maybe<D.DAG>) -> Type:
+  match v:
+    case None{}: Unit
+    case Some{+x0}: dag_shape(fuel,x0)
+
+def optional_dag_field(+fuel: Nat,v: +Maybe<D.DAG>,+tail: S.Bytes,ok: optional_dag_shape(fuel,v)) -> {L.read_optional_dag(fuel)(L.put_optional_dag(v,tail)) == L.Field{v,tail} : L.Parsed<+Maybe<D.DAG>>}:
+  match v:
+    case None{}:
+      {==}
+    case Some{+x0}:
+      consume(D.DAG,+Maybe<D.DAG>,x0 => L.Read.pure(+Maybe<D.DAG>,Some{x0}),
+        L.read_dag(fuel)(L.put_dag(x0,tail)),x0,tail,Some{x0},tail,dag_field(fuel,x0,tail,ok),{==})
+
+def epoch_shape(+fuel: Nat,v: M.Epoch) -> Type:
+  match v:
+    case M.Epoch{+x0,+x1,+x2}: Unit
+
+def epoch_field(+fuel: Nat,v: M.Epoch,+tail: S.Bytes,ok: epoch_shape(fuel,v)) -> {L.read_epoch(fuel)(L.put_epoch(v,tail)) == L.Field{v,tail} : L.Parsed<M.Epoch>}:
+  match v:
+    case M.Epoch{+x0,+x1,+x2}:
+      +rest2 = L.put_nat(x2,tail)
+      +rest1 = L.put_nat(x1,rest2)
+      step2 = consume(Nat,M.Epoch,x2 => L.Read.pure(M.Epoch,M.Epoch{x0,x1,x2}),
+        L.read_nat()(rest2),x2,tail,M.Epoch{x0,x1,x2},tail,nat_field(x2,tail),{==})
+      step1 = consume(Nat,M.Epoch,x1 => L.Read.bind(Nat,M.Epoch,L.read_nat(),x2 => L.Read.pure(M.Epoch,M.Epoch{x0,x1,x2})),
+        L.read_nat()(rest1),x1,rest2,M.Epoch{x0,x1,x2},tail,nat_field(x1,rest2),step2)
+      consume(Nat,M.Epoch,x0 => L.Read.bind(Nat,M.Epoch,L.read_nat(),x1 => L.Read.bind(Nat,M.Epoch,L.read_nat(),x2 => L.Read.pure(M.Epoch,M.Epoch{x0,x1,x2}))),
+        L.read_nat()(L.put_nat(x0,rest1)),x0,rest1,M.Epoch{x0,x1,x2},tail,nat_field(x0,rest1),step1)
+
+def search_shape(+fuel: Nat,v: M.Search) -> Type:
+  match v:
+    case M.Search{+x0,+x1,+x2,+x3,+x4}: (optional_episode_shape(fuel,x0) & (optional_episode_shape(fuel,x1) & (optional_dag_shape(fuel,x3) & epoch_shape(fuel,x4))))
+
+def search_field(+fuel: Nat,v: M.Search,+tail: S.Bytes,ok: search_shape(fuel,v)) -> {L.read_search(fuel)(L.put_search(v,tail)) == L.Field{v,tail} : L.Parsed<M.Search>}:
+  match v:
+    case M.Search{+x0,+x1,+x2,+x3,+x4}:
+      Tuple{h0,Tuple{h1,Tuple{h3,h4}}} = ok
+      +rest4 = L.put_epoch(x4,tail)
+      +rest3 = L.put_optional_dag(x3,rest4)
+      +rest2 = S.be32(x2,rest3)
+      +rest1 = L.put_optional_episode(x1,rest2)
+      step4 = consume(M.Epoch,M.Search,x4 => L.Read.pure(M.Search,M.Search{x0,x1,x2,x3,x4}),
+        L.read_epoch(fuel)(rest4),x4,tail,M.Search{x0,x1,x2,x3,x4},tail,epoch_field(fuel,x4,tail,h4),{==})
+      step3 = consume(+Maybe<D.DAG>,M.Search,x3 => L.Read.bind(M.Epoch,M.Search,L.read_epoch(fuel),x4 => L.Read.pure(M.Search,M.Search{x0,x1,x2,x3,x4})),
+        L.read_optional_dag(fuel)(rest3),x3,rest4,M.Search{x0,x1,x2,x3,x4},tail,optional_dag_field(fuel,x3,rest4,h3),step4)
+      step2 = consume(U32,M.Search,x2 => L.Read.bind(+Maybe<D.DAG>,M.Search,L.read_optional_dag(fuel),x3 => L.Read.bind(M.Epoch,M.Search,L.read_epoch(fuel),x4 => L.Read.pure(M.Search,M.Search{x0,x1,x2,x3,x4}))),
+        L.read_u32(rest2),x2,rest3,M.Search{x0,x1,x2,x3,x4},tail,u32_field(x2,rest3),step3)
+      step1 = consume(+Maybe<M.Episode>,M.Search,x1 => L.Read.bind(U32,M.Search,L.read_u32,x2 => L.Read.bind(+Maybe<D.DAG>,M.Search,L.read_optional_dag(fuel),x3 => L.Read.bind(M.Epoch,M.Search,L.read_epoch(fuel),x4 => L.Read.pure(M.Search,M.Search{x0,x1,x2,x3,x4})))),
+        L.read_optional_episode(fuel)(rest1),x1,rest2,M.Search{x0,x1,x2,x3,x4},tail,optional_episode_field(fuel,x1,rest2,h1),step2)
+      consume(+Maybe<M.Episode>,M.Search,x0 => L.Read.bind(+Maybe<M.Episode>,M.Search,L.read_optional_episode(fuel),x1 => L.Read.bind(U32,M.Search,L.read_u32,x2 => L.Read.bind(+Maybe<D.DAG>,M.Search,L.read_optional_dag(fuel),x3 => L.Read.bind(M.Epoch,M.Search,L.read_epoch(fuel),x4 => L.Read.pure(M.Search,M.Search{x0,x1,x2,x3,x4}))))),
+        L.read_optional_episode(fuel)(L.put_optional_episode(x0,rest1)),x0,rest1,M.Search{x0,x1,x2,x3,x4},tail,optional_episode_field(fuel,x0,rest1,h0),step1)
+
+def terms_shape(+fuel: Nat,v: M.Frozen) -> Type:
+  match v:
+    case M.Frozen{+x0,+x1,+x2,+x3,+x4}: (contract_shape(fuel,x2) & (dag_shape(fuel,x3) & dag_shape(fuel,x4)))
+
+def terms_field(+fuel: Nat,v: M.Frozen,+tail: S.Bytes,ok: terms_shape(fuel,v)) -> {L.read_terms(fuel)(L.put_terms(v,tail)) == L.Field{v,tail} : L.Parsed<M.Frozen>}:
+  match v:
+    case M.Frozen{+x0,+x1,+x2,+x3,+x4}:
+      Tuple{h2,Tuple{h3,h4}} = ok
+      +rest4 = L.put_dag(x4,tail)
+      +rest3 = L.put_dag(x3,rest4)
+      +rest2 = L.put_contract(x2,rest3)
+      +rest1 = S.be32(x1,rest2)
+      step4 = consume(D.DAG,M.Frozen,x4 => L.Read.pure(M.Frozen,M.Frozen{x0,x1,x2,x3,x4}),
+        L.read_dag(fuel)(rest4),x4,tail,M.Frozen{x0,x1,x2,x3,x4},tail,dag_field(fuel,x4,tail,h4),{==})
+      step3 = consume(D.DAG,M.Frozen,x3 => L.Read.bind(D.DAG,M.Frozen,L.read_dag(fuel),x4 => L.Read.pure(M.Frozen,M.Frozen{x0,x1,x2,x3,x4})),
+        L.read_dag(fuel)(rest3),x3,rest4,M.Frozen{x0,x1,x2,x3,x4},tail,dag_field(fuel,x3,rest4,h3),step4)
+      step2 = consume(M.Contract,M.Frozen,x2 => L.Read.bind(D.DAG,M.Frozen,L.read_dag(fuel),x3 => L.Read.bind(D.DAG,M.Frozen,L.read_dag(fuel),x4 => L.Read.pure(M.Frozen,M.Frozen{x0,x1,x2,x3,x4}))),
+        L.read_contract(fuel)(rest2),x2,rest3,M.Frozen{x0,x1,x2,x3,x4},tail,contract_field(fuel,x2,rest3,h2),step3)
+      step1 = consume(U32,M.Frozen,x1 => L.Read.bind(M.Contract,M.Frozen,L.read_contract(fuel),x2 => L.Read.bind(D.DAG,M.Frozen,L.read_dag(fuel),x3 => L.Read.bind(D.DAG,M.Frozen,L.read_dag(fuel),x4 => L.Read.pure(M.Frozen,M.Frozen{x0,x1,x2,x3,x4})))),
+        L.read_u32(rest1),x1,rest2,M.Frozen{x0,x1,x2,x3,x4},tail,u32_field(x1,rest2),step2)
+      consume(U32,M.Frozen,x0 => L.Read.bind(U32,M.Frozen,L.read_u32,x1 => L.Read.bind(M.Contract,M.Frozen,L.read_contract(fuel),x2 => L.Read.bind(D.DAG,M.Frozen,L.read_dag(fuel),x3 => L.Read.bind(D.DAG,M.Frozen,L.read_dag(fuel),x4 => L.Read.pure(M.Frozen,M.Frozen{x0,x1,x2,x3,x4}))))),
+        L.read_u32(S.be32(x0,rest1)),x0,rest1,M.Frozen{x0,x1,x2,x3,x4},tail,u32_field(x0,rest1),step1)
+
+def trial_commit_shape(+fuel: Nat,v: M.TrialCommit) -> Type:
+  match v:
+    case M.TrialCommit{+x0,+x1,+x2,+x3,+x4,+x5,+x6}: (terms_shape(fuel,x0) & (alphabet_shape(fuel,x1) & list_shape(~U32,~(d => y => Unit),fuel,fuel,x4)))
+
+def trial_commit_field(+fuel: Nat,v: M.TrialCommit,+tail: S.Bytes,ok: trial_commit_shape(fuel,v)) -> {L.read_trial_commit(fuel)(L.put_trial_commit(v,tail)) == L.Field{v,tail} : L.Parsed<M.TrialCommit>}:
+  match v:
+    case M.TrialCommit{+x0,+x1,+x2,+x3,+x4,+x5,+x6}:
+      Tuple{h0,Tuple{h1,h4}} = ok
+      +rest6 = L.put_nat(x6,tail)
+      +rest5 = S.be32(x5,rest6)
+      +rest4 = L.put_list(~U32,~S.be32,x4,rest5)
+      +rest3 = L.put_nat(x3,rest4)
+      +rest2 = S.be32(x2,rest3)
+      +rest1 = L.put_alphabet(x1,rest2)
+      step6 = consume(Nat,M.TrialCommit,x6 => L.Read.pure(M.TrialCommit,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6}),
+        L.read_nat()(rest6),x6,tail,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6},tail,nat_field(x6,tail),{==})
+      step5 = consume(U32,M.TrialCommit,x5 => L.Read.bind(Nat,M.TrialCommit,L.read_nat(),x6 => L.Read.pure(M.TrialCommit,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6})),
+        L.read_u32(rest5),x5,rest6,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6},tail,u32_field(x5,rest6),step6)
+      step4 = consume(+List<U32>,M.TrialCommit,x4 => L.Read.bind(U32,M.TrialCommit,L.read_u32,x5 => L.Read.bind(Nat,M.TrialCommit,L.read_nat(),x6 => L.Read.pure(M.TrialCommit,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6}))),
+        L.read_list(~U32,~(d => L.read_u32),fuel,fuel)(rest4),x4,rest5,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6},tail,list_fields(~U32,~(d => y => Unit),~S.be32,~(d => L.read_u32),~(d => y => z => bound => u32_field(y,z)),fuel,fuel,x4,rest5,h4),step5)
+      step3 = consume(Nat,M.TrialCommit,x3 => L.Read.bind(+List<U32>,M.TrialCommit,L.read_list(~U32,~(d => L.read_u32),fuel,fuel),x4 => L.Read.bind(U32,M.TrialCommit,L.read_u32,x5 => L.Read.bind(Nat,M.TrialCommit,L.read_nat(),x6 => L.Read.pure(M.TrialCommit,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6})))),
+        L.read_nat()(rest3),x3,rest4,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6},tail,nat_field(x3,rest4),step4)
+      step2 = consume(U32,M.TrialCommit,x2 => L.Read.bind(Nat,M.TrialCommit,L.read_nat(),x3 => L.Read.bind(+List<U32>,M.TrialCommit,L.read_list(~U32,~(d => L.read_u32),fuel,fuel),x4 => L.Read.bind(U32,M.TrialCommit,L.read_u32,x5 => L.Read.bind(Nat,M.TrialCommit,L.read_nat(),x6 => L.Read.pure(M.TrialCommit,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6}))))),
+        L.read_u32(rest2),x2,rest3,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6},tail,u32_field(x2,rest3),step3)
+      step1 = consume(M.Alphabet,M.TrialCommit,x1 => L.Read.bind(U32,M.TrialCommit,L.read_u32,x2 => L.Read.bind(Nat,M.TrialCommit,L.read_nat(),x3 => L.Read.bind(+List<U32>,M.TrialCommit,L.read_list(~U32,~(d => L.read_u32),fuel,fuel),x4 => L.Read.bind(U32,M.TrialCommit,L.read_u32,x5 => L.Read.bind(Nat,M.TrialCommit,L.read_nat(),x6 => L.Read.pure(M.TrialCommit,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6})))))),
+        L.read_alphabet(fuel)(rest1),x1,rest2,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6},tail,alphabet_field(fuel,x1,rest2,h1),step2)
+      consume(M.Frozen,M.TrialCommit,x0 => L.Read.bind(M.Alphabet,M.TrialCommit,L.read_alphabet(fuel),x1 => L.Read.bind(U32,M.TrialCommit,L.read_u32,x2 => L.Read.bind(Nat,M.TrialCommit,L.read_nat(),x3 => L.Read.bind(+List<U32>,M.TrialCommit,L.read_list(~U32,~(d => L.read_u32),fuel,fuel),x4 => L.Read.bind(U32,M.TrialCommit,L.read_u32,x5 => L.Read.bind(Nat,M.TrialCommit,L.read_nat(),x6 => L.Read.pure(M.TrialCommit,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6}))))))),
+        L.read_terms(fuel)(L.put_terms(x0,rest1)),x0,rest1,M.TrialCommit{x0,x1,x2,x3,x4,x5,x6},tail,terms_field(fuel,x0,rest1,h0),step1)
+
+def loss_shape(+fuel: Nat,v: M.Loss) -> Type:
+  match v:
+    case M.Loss{+x0,+x1,+x2}: Unit
+
+def loss_field(+fuel: Nat,v: M.Loss,+tail: S.Bytes,ok: loss_shape(fuel,v)) -> {L.read_loss(fuel)(L.put_loss(v,tail)) == L.Field{v,tail} : L.Parsed<M.Loss>}:
+  match v:
+    case M.Loss{+x0,+x1,+x2}:
+      +rest2 = L.put_nat(x2,tail)
+      +rest1 = L.put_nat(x1,rest2)
+      step2 = consume(Nat,M.Loss,x2 => L.Read.pure(M.Loss,M.Loss{x0,x1,x2}),
+        L.read_nat()(rest2),x2,tail,M.Loss{x0,x1,x2},tail,nat_field(x2,tail),{==})
+      step1 = consume(Nat,M.Loss,x1 => L.Read.bind(Nat,M.Loss,L.read_nat(),x2 => L.Read.pure(M.Loss,M.Loss{x0,x1,x2})),
+        L.read_nat()(rest1),x1,rest2,M.Loss{x0,x1,x2},tail,nat_field(x1,rest2),step2)
+      consume(Nat,M.Loss,x0 => L.Read.bind(Nat,M.Loss,L.read_nat(),x1 => L.Read.bind(Nat,M.Loss,L.read_nat(),x2 => L.Read.pure(M.Loss,M.Loss{x0,x1,x2}))),
+        L.read_nat()(L.put_nat(x0,rest1)),x0,rest1,M.Loss{x0,x1,x2},tail,nat_field(x0,rest1),step1)
+
+def validation_shape(+fuel: Nat,v: M.Validation) -> Type:
+  match v:
+    case M.Validation{+x0,+x1,+x2}: (trial_commit_shape(fuel,x0) & (frame_shape(fuel,x1) & loss_shape(fuel,x2)))
+
+def validation_field(+fuel: Nat,v: M.Validation,+tail: S.Bytes,ok: validation_shape(fuel,v)) -> {L.read_validation(fuel)(L.put_validation(v,tail)) == L.Field{v,tail} : L.Parsed<M.Validation>}:
+  match v:
+    case M.Validation{+x0,+x1,+x2}:
+      Tuple{h0,Tuple{h1,h2}} = ok
+      +rest2 = L.put_loss(x2,tail)
+      +rest1 = L.put_frame(x1,rest2)
+      step2 = consume(M.Loss,M.Validation,x2 => L.Read.pure(M.Validation,M.Validation{x0,x1,x2}),
+        L.read_loss(fuel)(rest2),x2,tail,M.Validation{x0,x1,x2},tail,loss_field(fuel,x2,tail,h2),{==})
+      step1 = consume(M.Frame,M.Validation,x1 => L.Read.bind(M.Loss,M.Validation,L.read_loss(fuel),x2 => L.Read.pure(M.Validation,M.Validation{x0,x1,x2})),
+        L.read_frame(fuel)(rest1),x1,rest2,M.Validation{x0,x1,x2},tail,frame_field(fuel,x1,rest2,h1),step2)
+      consume(M.TrialCommit,M.Validation,x0 => L.Read.bind(M.Frame,M.Validation,L.read_frame(fuel),x1 => L.Read.bind(M.Loss,M.Validation,L.read_loss(fuel),x2 => L.Read.pure(M.Validation,M.Validation{x0,x1,x2}))),
+        L.read_trial_commit(fuel)(L.put_trial_commit(x0,rest1)),x0,rest1,M.Validation{x0,x1,x2},tail,trial_commit_field(fuel,x0,rest1,h0),step1)
+
+def mdl_pending_shape(+fuel: Nat,v: M.Pending) -> Type:
+  match v:
+    case M.Vacant{}: Unit
+    case M.Aligning{+x0,+x1,+x2}: dag_shape(fuel,x1)
+    case M.Validating{+x0,+x1}: validation_shape(fuel,x1)
+
+def mdl_pending_field(+fuel: Nat,v: M.Pending,+tail: S.Bytes,ok: mdl_pending_shape(fuel,v)) -> {L.read_mdl_pending(fuel)(L.put_mdl_pending(v,tail)) == L.Field{v,tail} : L.Parsed<M.Pending>}:
+  match v:
+    case M.Vacant{}:
+      {==}
+    case M.Aligning{+x0,+x1,+x2}:
+      +rest2 = S.be32(x2,tail)
+      +rest1 = L.put_dag(x1,rest2)
+      step2 = consume(U32,M.Pending,x2 => L.Read.pure(M.Pending,M.Aligning{x0,x1,x2}),
+        L.read_u32(rest2),x2,tail,M.Aligning{x0,x1,x2},tail,u32_field(x2,tail),{==})
+      step1 = consume(D.DAG,M.Pending,x1 => L.Read.bind(U32,M.Pending,L.read_u32,x2 => L.Read.pure(M.Pending,M.Aligning{x0,x1,x2})),
+        L.read_dag(fuel)(rest1),x1,rest2,M.Aligning{x0,x1,x2},tail,dag_field(fuel,x1,rest2,ok),step2)
+      consume(Nat,M.Pending,x0 => L.Read.bind(D.DAG,M.Pending,L.read_dag(fuel),x1 => L.Read.bind(U32,M.Pending,L.read_u32,x2 => L.Read.pure(M.Pending,M.Aligning{x0,x1,x2}))),
+        L.read_nat()(L.put_nat(x0,rest1)),x0,rest1,M.Aligning{x0,x1,x2},tail,nat_field(x0,rest1),step1)
+    case M.Validating{+x0,+x1}:
+      +rest1 = L.put_validation(x1,tail)
+      step1 = consume(M.Validation,M.Pending,x1 => L.Read.pure(M.Pending,M.Validating{x0,x1}),
+        L.read_validation(fuel)(rest1),x1,tail,M.Validating{x0,x1},tail,validation_field(fuel,x1,tail,ok),{==})
+      consume(Nat,M.Pending,x0 => L.Read.bind(M.Validation,M.Pending,L.read_validation(fuel),x1 => L.Read.pure(M.Pending,M.Validating{x0,x1})),
+        L.read_nat()(L.put_nat(x0,rest1)),x0,rest1,M.Validating{x0,x1},tail,nat_field(x0,rest1),step1)
+
+def bill_shape(+fuel: Nat,v: M.Record) -> Type:
+  match v:
+    case M.Record{+x0,+x1,+x2,+x3,+x4}: (mag_shape(fuel,x1) & mag_shape(fuel,x3))
+
+def bill_field(+fuel: Nat,v: M.Record,+tail: S.Bytes,ok: bill_shape(fuel,v)) -> {L.read_bill(fuel)(L.put_bill(v,tail)) == L.Field{v,tail} : L.Parsed<M.Record>}:
+  match v:
+    case M.Record{+x0,+x1,+x2,+x3,+x4}:
+      Tuple{h1,h3} = ok
+      +rest4 = L.put_nat(x4,tail)
+      +rest3 = L.put_mag(x3,rest4)
+      +rest2 = L.put_nat(x2,rest3)
+      +rest1 = L.put_mag(x1,rest2)
+      step4 = consume(Nat,M.Record,x4 => L.Read.pure(M.Record,M.Record{x0,x1,x2,x3,x4}),
+        L.read_nat()(rest4),x4,tail,M.Record{x0,x1,x2,x3,x4},tail,nat_field(x4,tail),{==})
+      step3 = consume(H.Mag,M.Record,x3 => L.Read.bind(Nat,M.Record,L.read_nat(),x4 => L.Read.pure(M.Record,M.Record{x0,x1,x2,x3,x4})),
+        L.read_mag(fuel)(rest3),x3,rest4,M.Record{x0,x1,x2,x3,x4},tail,mag_field(fuel,x3,rest4,h3),step4)
+      step2 = consume(Nat,M.Record,x2 => L.Read.bind(H.Mag,M.Record,L.read_mag(fuel),x3 => L.Read.bind(Nat,M.Record,L.read_nat(),x4 => L.Read.pure(M.Record,M.Record{x0,x1,x2,x3,x4}))),
+        L.read_nat()(rest2),x2,rest3,M.Record{x0,x1,x2,x3,x4},tail,nat_field(x2,rest3),step3)
+      step1 = consume(H.Mag,M.Record,x1 => L.Read.bind(Nat,M.Record,L.read_nat(),x2 => L.Read.bind(H.Mag,M.Record,L.read_mag(fuel),x3 => L.Read.bind(Nat,M.Record,L.read_nat(),x4 => L.Read.pure(M.Record,M.Record{x0,x1,x2,x3,x4})))),
+        L.read_mag(fuel)(rest1),x1,rest2,M.Record{x0,x1,x2,x3,x4},tail,mag_field(fuel,x1,rest2,h1),step2)
+      consume(Nat,M.Record,x0 => L.Read.bind(H.Mag,M.Record,L.read_mag(fuel),x1 => L.Read.bind(Nat,M.Record,L.read_nat(),x2 => L.Read.bind(H.Mag,M.Record,L.read_mag(fuel),x3 => L.Read.bind(Nat,M.Record,L.read_nat(),x4 => L.Read.pure(M.Record,M.Record{x0,x1,x2,x3,x4}))))),
+        L.read_nat()(L.put_nat(x0,rest1)),x0,rest1,M.Record{x0,x1,x2,x3,x4},tail,nat_field(x0,rest1),step1)
+
+def certificate_shape(+fuel: Nat,v: M.CertReceipt) -> Type:
+  match v:
+    case M.CertReceipt{+x0,+x1,+x2,+x3,+x4,+x5,+x6}: (contract_shape(fuel,x2) & (bill_shape(fuel,x3) & loss_shape(fuel,x4)))
+
+def certificate_field(+fuel: Nat,v: M.CertReceipt,+tail: S.Bytes,ok: certificate_shape(fuel,v)) -> {L.read_certificate(fuel)(L.put_certificate(v,tail)) == L.Field{v,tail} : L.Parsed<M.CertReceipt>}:
+  match v:
+    case M.CertReceipt{+x0,+x1,+x2,+x3,+x4,+x5,+x6}:
+      Tuple{h2,Tuple{h3,h4}} = ok
+      +rest6 = L.put_nat(x6,tail)
+      +rest5 = S.be32(x5,rest6)
+      +rest4 = L.put_loss(x4,rest5)
+      +rest3 = L.put_bill(x3,rest4)
+      +rest2 = L.put_contract(x2,rest3)
+      +rest1 = S.be32(x1,rest2)
+      step6 = consume(Nat,M.CertReceipt,x6 => L.Read.pure(M.CertReceipt,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6}),
+        L.read_nat()(rest6),x6,tail,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6},tail,nat_field(x6,tail),{==})
+      step5 = consume(U32,M.CertReceipt,x5 => L.Read.bind(Nat,M.CertReceipt,L.read_nat(),x6 => L.Read.pure(M.CertReceipt,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6})),
+        L.read_u32(rest5),x5,rest6,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6},tail,u32_field(x5,rest6),step6)
+      step4 = consume(M.Loss,M.CertReceipt,x4 => L.Read.bind(U32,M.CertReceipt,L.read_u32,x5 => L.Read.bind(Nat,M.CertReceipt,L.read_nat(),x6 => L.Read.pure(M.CertReceipt,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6}))),
+        L.read_loss(fuel)(rest4),x4,rest5,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6},tail,loss_field(fuel,x4,rest5,h4),step5)
+      step3 = consume(M.Record,M.CertReceipt,x3 => L.Read.bind(M.Loss,M.CertReceipt,L.read_loss(fuel),x4 => L.Read.bind(U32,M.CertReceipt,L.read_u32,x5 => L.Read.bind(Nat,M.CertReceipt,L.read_nat(),x6 => L.Read.pure(M.CertReceipt,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6})))),
+        L.read_bill(fuel)(rest3),x3,rest4,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6},tail,bill_field(fuel,x3,rest4,h3),step4)
+      step2 = consume(M.Contract,M.CertReceipt,x2 => L.Read.bind(M.Record,M.CertReceipt,L.read_bill(fuel),x3 => L.Read.bind(M.Loss,M.CertReceipt,L.read_loss(fuel),x4 => L.Read.bind(U32,M.CertReceipt,L.read_u32,x5 => L.Read.bind(Nat,M.CertReceipt,L.read_nat(),x6 => L.Read.pure(M.CertReceipt,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6}))))),
+        L.read_contract(fuel)(rest2),x2,rest3,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6},tail,contract_field(fuel,x2,rest3,h2),step3)
+      step1 = consume(U32,M.CertReceipt,x1 => L.Read.bind(M.Contract,M.CertReceipt,L.read_contract(fuel),x2 => L.Read.bind(M.Record,M.CertReceipt,L.read_bill(fuel),x3 => L.Read.bind(M.Loss,M.CertReceipt,L.read_loss(fuel),x4 => L.Read.bind(U32,M.CertReceipt,L.read_u32,x5 => L.Read.bind(Nat,M.CertReceipt,L.read_nat(),x6 => L.Read.pure(M.CertReceipt,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6})))))),
+        L.read_u32(rest1),x1,rest2,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6},tail,u32_field(x1,rest2),step2)
+      consume(U32,M.CertReceipt,x0 => L.Read.bind(U32,M.CertReceipt,L.read_u32,x1 => L.Read.bind(M.Contract,M.CertReceipt,L.read_contract(fuel),x2 => L.Read.bind(M.Record,M.CertReceipt,L.read_bill(fuel),x3 => L.Read.bind(M.Loss,M.CertReceipt,L.read_loss(fuel),x4 => L.Read.bind(U32,M.CertReceipt,L.read_u32,x5 => L.Read.bind(Nat,M.CertReceipt,L.read_nat(),x6 => L.Read.pure(M.CertReceipt,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6}))))))),
+        L.read_u32(S.be32(x0,rest1)),x0,rest1,M.CertReceipt{x0,x1,x2,x3,x4,x5,x6},tail,u32_field(x0,rest1),step1)
+
+def reason_shape(+fuel: Nat,v: M.RejectReason) -> Type:
+  match v:
+    case M.BadShape{}: Unit
+    case M.BadContract{}: Unit
+    case M.BadTyping{}: Unit
+    case M.Disagreement{}: Unit
+    case M.NoReuse{}: Unit
+    case M.Inflation{}: Unit
+    case M.PredictiveLoss{}: Unit
+    case M.UniformThreshold{}: Unit
+    case M.DebitDenied{}: Unit
+    case M.StaleOffer{}: Unit
+    case M.TraceMismatch{}: Unit
+
+def reason_field(+fuel: Nat,v: M.RejectReason,+tail: S.Bytes,ok: reason_shape(fuel,v)) -> {L.read_reason(fuel)(L.put_reason(v,tail)) == L.Field{v,tail} : L.Parsed<M.RejectReason>}:
+  match v:
+    case M.BadShape{}:
+      {==}
+    case M.BadContract{}:
+      {==}
+    case M.BadTyping{}:
+      {==}
+    case M.Disagreement{}:
+      {==}
+    case M.NoReuse{}:
+      {==}
+    case M.Inflation{}:
+      {==}
+    case M.PredictiveLoss{}:
+      {==}
+    case M.UniformThreshold{}:
+      {==}
+    case M.DebitDenied{}:
+      {==}
+    case M.StaleOffer{}:
+      {==}
+    case M.TraceMismatch{}:
+      {==}
+
+def outcome_shape(+fuel: Nat,v: M.Admission) -> Type:
+  match v:
+    case M.Admitted{+x0,+x1}: (mdl_market_shape(fuel,x0) & certificate_shape(fuel,x1))
+    case M.Rejected{+x0,+x1}: (mdl_market_shape(fuel,x0) & reason_shape(fuel,x1))
+
+def outcome_field(+fuel: Nat,v: M.Admission,+tail: S.Bytes,ok: outcome_shape(fuel,v)) -> {L.read_outcome(fuel)(L.put_outcome(v,tail)) == L.Field{v,tail} : L.Parsed<M.Admission>}:
+  match v:
+    case M.Admitted{+x0,+x1}:
+      Tuple{h0,h1} = ok
+      +rest1 = L.put_certificate(x1,tail)
+      step1 = consume(M.CertReceipt,M.Admission,x1 => L.Read.pure(M.Admission,M.Admitted{x0,x1}),
+        L.read_certificate(fuel)(rest1),x1,tail,M.Admitted{x0,x1},tail,certificate_field(fuel,x1,tail,h1),{==})
+      consume(M.Market,M.Admission,x0 => L.Read.bind(M.CertReceipt,M.Admission,L.read_certificate(fuel),x1 => L.Read.pure(M.Admission,M.Admitted{x0,x1})),
+        L.read_mdl_market(fuel)(L.put_mdl_market(x0,rest1)),x0,rest1,M.Admitted{x0,x1},tail,mdl_market_field(fuel,x0,rest1,h0),step1)
+    case M.Rejected{+x0,+x1}:
+      Tuple{h0,h1} = ok
+      +rest1 = L.put_reason(x1,tail)
+      step1 = consume(M.RejectReason,M.Admission,x1 => L.Read.pure(M.Admission,M.Rejected{x0,x1}),
+        L.read_reason(fuel)(rest1),x1,tail,M.Rejected{x0,x1},tail,reason_field(fuel,x1,tail,h1),{==})
+      consume(M.Market,M.Admission,x0 => L.Read.bind(M.RejectReason,M.Admission,L.read_reason(fuel),x1 => L.Read.pure(M.Admission,M.Rejected{x0,x1})),
+        L.read_mdl_market(fuel)(L.put_mdl_market(x0,rest1)),x0,rest1,M.Rejected{x0,x1},tail,mdl_market_field(fuel,x0,rest1,h0),step1)
+
+def optional_outcome_shape(+fuel: Nat,v: +Maybe<M.Admission>) -> Type:
+  match v:
+    case None{}: Unit
+    case Some{+x0}: outcome_shape(fuel,x0)
+
+def optional_outcome_field(+fuel: Nat,v: +Maybe<M.Admission>,+tail: S.Bytes,ok: optional_outcome_shape(fuel,v)) -> {L.read_optional_outcome(fuel)(L.put_optional_outcome(v,tail)) == L.Field{v,tail} : L.Parsed<+Maybe<M.Admission>>}:
+  match v:
+    case None{}:
+      {==}
+    case Some{+x0}:
+      consume(M.Admission,+Maybe<M.Admission>,x0 => L.Read.pure(+Maybe<M.Admission>,Some{x0}),
+        L.read_outcome(fuel)(L.put_outcome(x0,tail)),x0,tail,Some{x0},tail,outcome_field(fuel,x0,tail,ok),{==})
+
+def learner_shape(+fuel: Nat,v: M.Learner) -> Type:
+  match v:
+    case M.Learner{+x0,+x1,+x2,+x3,+x4,+x5,+x6,+x7,+x8}: (mdl_market_shape(fuel,x0) & (alphabet_shape(fuel,x2) & (frame_shape(fuel,x3) & (search_shape(fuel,x4) & (mdl_pending_shape(fuel,x5) & optional_outcome_shape(fuel,x6))))))
+
+def learner_field(+fuel: Nat,v: M.Learner,+tail: S.Bytes,ok: learner_shape(fuel,v)) -> {L.read_learner(fuel)(L.put_learner(v,tail)) == L.Field{v,tail} : L.Parsed<M.Learner>}:
+  match v:
+    case M.Learner{+x0,+x1,+x2,+x3,+x4,+x5,+x6,+x7,+x8}:
+      Tuple{h0,Tuple{h2,Tuple{h3,Tuple{h4,Tuple{h5,h6}}}}} = ok
+      +rest8 = L.put_nat(x8,tail)
+      +rest7 = S.be32(x7,rest8)
+      +rest6 = L.put_optional_outcome(x6,rest7)
+      +rest5 = L.put_mdl_pending(x5,rest6)
+      +rest4 = L.put_search(x4,rest5)
+      +rest3 = L.put_frame(x3,rest4)
+      +rest2 = L.put_alphabet(x2,rest3)
+      +rest1 = S.be32(x1,rest2)
+      step8 = consume(Nat,M.Learner,x8 => L.Read.pure(M.Learner,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8}),
+        L.read_nat()(rest8),x8,tail,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8},tail,nat_field(x8,tail),{==})
+      step7 = consume(U32,M.Learner,x7 => L.Read.bind(Nat,M.Learner,L.read_nat(),x8 => L.Read.pure(M.Learner,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8})),
+        L.read_u32(rest7),x7,rest8,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8},tail,u32_field(x7,rest8),step8)
+      step6 = consume(+Maybe<M.Admission>,M.Learner,x6 => L.Read.bind(U32,M.Learner,L.read_u32,x7 => L.Read.bind(Nat,M.Learner,L.read_nat(),x8 => L.Read.pure(M.Learner,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8}))),
+        L.read_optional_outcome(fuel)(rest6),x6,rest7,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8},tail,optional_outcome_field(fuel,x6,rest7,h6),step7)
+      step5 = consume(M.Pending,M.Learner,x5 => L.Read.bind(+Maybe<M.Admission>,M.Learner,L.read_optional_outcome(fuel),x6 => L.Read.bind(U32,M.Learner,L.read_u32,x7 => L.Read.bind(Nat,M.Learner,L.read_nat(),x8 => L.Read.pure(M.Learner,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8})))),
+        L.read_mdl_pending(fuel)(rest5),x5,rest6,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8},tail,mdl_pending_field(fuel,x5,rest6,h5),step6)
+      step4 = consume(M.Search,M.Learner,x4 => L.Read.bind(M.Pending,M.Learner,L.read_mdl_pending(fuel),x5 => L.Read.bind(+Maybe<M.Admission>,M.Learner,L.read_optional_outcome(fuel),x6 => L.Read.bind(U32,M.Learner,L.read_u32,x7 => L.Read.bind(Nat,M.Learner,L.read_nat(),x8 => L.Read.pure(M.Learner,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8}))))),
+        L.read_search(fuel)(rest4),x4,rest5,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8},tail,search_field(fuel,x4,rest5,h4),step5)
+      step3 = consume(M.Frame,M.Learner,x3 => L.Read.bind(M.Search,M.Learner,L.read_search(fuel),x4 => L.Read.bind(M.Pending,M.Learner,L.read_mdl_pending(fuel),x5 => L.Read.bind(+Maybe<M.Admission>,M.Learner,L.read_optional_outcome(fuel),x6 => L.Read.bind(U32,M.Learner,L.read_u32,x7 => L.Read.bind(Nat,M.Learner,L.read_nat(),x8 => L.Read.pure(M.Learner,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8})))))),
+        L.read_frame(fuel)(rest3),x3,rest4,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8},tail,frame_field(fuel,x3,rest4,h3),step4)
+      step2 = consume(M.Alphabet,M.Learner,x2 => L.Read.bind(M.Frame,M.Learner,L.read_frame(fuel),x3 => L.Read.bind(M.Search,M.Learner,L.read_search(fuel),x4 => L.Read.bind(M.Pending,M.Learner,L.read_mdl_pending(fuel),x5 => L.Read.bind(+Maybe<M.Admission>,M.Learner,L.read_optional_outcome(fuel),x6 => L.Read.bind(U32,M.Learner,L.read_u32,x7 => L.Read.bind(Nat,M.Learner,L.read_nat(),x8 => L.Read.pure(M.Learner,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8}))))))),
+        L.read_alphabet(fuel)(rest2),x2,rest3,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8},tail,alphabet_field(fuel,x2,rest3,h2),step3)
+      step1 = consume(U32,M.Learner,x1 => L.Read.bind(M.Alphabet,M.Learner,L.read_alphabet(fuel),x2 => L.Read.bind(M.Frame,M.Learner,L.read_frame(fuel),x3 => L.Read.bind(M.Search,M.Learner,L.read_search(fuel),x4 => L.Read.bind(M.Pending,M.Learner,L.read_mdl_pending(fuel),x5 => L.Read.bind(+Maybe<M.Admission>,M.Learner,L.read_optional_outcome(fuel),x6 => L.Read.bind(U32,M.Learner,L.read_u32,x7 => L.Read.bind(Nat,M.Learner,L.read_nat(),x8 => L.Read.pure(M.Learner,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8})))))))),
+        L.read_u32(rest1),x1,rest2,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8},tail,u32_field(x1,rest2),step2)
+      consume(M.Market,M.Learner,x0 => L.Read.bind(U32,M.Learner,L.read_u32,x1 => L.Read.bind(M.Alphabet,M.Learner,L.read_alphabet(fuel),x2 => L.Read.bind(M.Frame,M.Learner,L.read_frame(fuel),x3 => L.Read.bind(M.Search,M.Learner,L.read_search(fuel),x4 => L.Read.bind(M.Pending,M.Learner,L.read_mdl_pending(fuel),x5 => L.Read.bind(+Maybe<M.Admission>,M.Learner,L.read_optional_outcome(fuel),x6 => L.Read.bind(U32,M.Learner,L.read_u32,x7 => L.Read.bind(Nat,M.Learner,L.read_nat(),x8 => L.Read.pure(M.Learner,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8}))))))))),
+        L.read_mdl_market(fuel)(L.put_mdl_market(x0,rest1)),x0,rest1,M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8},tail,mdl_market_field(fuel,x0,rest1,h0),step1)
+
+def model_shape(+fuel: Nat,v: L.Model) -> Type:
+  match v:
+    case L.Model{+x0,+x1,L.Direct{+x2}}: (components_shape(fuel,x0) & learner_shape(fuel,x2))
+
+    case L.Model{_,_,L.UninhabitedImage{_,_}}: Empty
+
+def model_field(+fuel: Nat,v: L.Model,+tail: S.Bytes,ok: model_shape(fuel,v)) -> {L.read_model(fuel)(L.put_model(v,tail)) == L.Field{v,tail} : L.Parsed<L.Model>}:
+  match v:
+    case L.Model{+x0,+x1,L.Direct{+x2}}:
+      Tuple{h0,h2} = ok
+      +rest2 = L.put_learner(x2,tail)
+      +rest1 = L.put_nat(x1,rest2)
+      step2 = consume(M.Learner,L.Model,x2 => L.Read.pure(L.Model,L.model(x0,x1,x2)),
+        L.read_learner(fuel)(rest2),x2,tail,L.model(x0,x1,x2),tail,learner_field(fuel,x2,tail,h2),{==})
+      step1 = consume(Nat,L.Model,x1 => L.Read.bind(M.Learner,L.Model,L.read_learner(fuel),x2 => L.Read.pure(L.Model,L.model(x0,x1,x2))),
+        L.read_nat()(rest1),x1,rest2,L.model(x0,x1,x2),tail,nat_field(x1,rest2),step2)
+      consume(L.Components,L.Model,x0 => L.Read.bind(Nat,L.Model,L.read_nat(),x1 => L.Read.bind(M.Learner,L.Model,L.read_learner(fuel),x2 => L.Read.pure(L.Model,L.model(x0,x1,x2)))),
+        L.read_components(fuel)(L.put_components(x0,rest1)),x0,rest1,L.model(x0,x1,x2),tail,components_field(fuel,x0,rest1,h0),step1)
+    case L.Model{_,_,L.UninhabitedImage{_,empty}}:
+      Empty.absurd({L.read_model(fuel)(L.put_model(v,tail)) == L.Field{v,tail} : L.Parsed<L.Model>},empty)
 
 def history_shape(+fuel: Nat,v: L.HistoricalCapital) -> Type:
   L.HistoricalCapital{_,_,_,a,_,_,p,r} = v
@@ -1612,7 +2314,7 @@ def header_suffix(i: U32,g: U32,n: U32,+p: S.Bytes,+l: S.Bytes,+k: U32,+b: S.Byt
       tail_eq = Equal.trans(S.Bytes,S.cat(S.cat(p,S.cat(l,k <> b)),t),S.cat(p,S.cat(S.cat(l,k <> b),t)),S.cat(p,S.cat(l,k <> S.cat(b,t))),
           append_assoc(p,S.cat(l,k <> b),t),
           Equal.cong(S.Bytes,S.Bytes,r => S.cat(p,r),S.cat(S.cat(l,k <> b),t),S.cat(l,k <> S.cat(b,t)),append_assoc(l,k <> b,t)))
-      Equal.cong(S.Bytes,S.Bytes,r => S.cat(L.magic(),1 <> S.be32(U32{x},S.be32(U32{y},S.be32(U32{z},r)))),S.cat(S.cat(p,S.cat(l,k <> b)),t),
+      Equal.cong(S.Bytes,S.Bytes,r => S.cat(L.magic(),2 <> S.be32(U32{x},S.be32(U32{y},S.be32(U32{z},r)))),S.cat(S.cat(p,S.cat(l,k <> b)),t),
           S.cat(p,S.cat(l,k <> S.cat(b,t))),tail_eq)
 
 def fixed_digest(+p: S.Bytes,+t: S.Bytes,len: {L.size(p) == 32n : Nat}) -> {L.take_bytes(32n)(S.cat(p,t)) == L.Field{p,t} : L.Parsed<S.Bytes>}:
@@ -1620,37 +2322,37 @@ def fixed_digest(+p: S.Bytes,+t: S.Bytes,len: {L.size(p) == 32n : Nat}) -> {L.ta
   split_cat(p,t)
 
 def header_field(+i: U32,+g: U32,+n: U32,+p: S.Bytes,+l: S.Bytes,+k: U32,+tail: S.Bytes,plen: {L.size(p) == 32n : Nat},llen: {L.size(l) == 32n : Nat})
-    -> {L.read_header()(L.header(i,g,n,p,l,k,tail)) == L.Field{L.Header{L.magic(),1n,i,g,n,p,l,U32.to_nat(k)},tail} : L.Parsed<L.Header>}:
-  step5 = consume(Nat,L.Header,h => L.Read.pure(L.Header,L.Header{L.magic(),1n,i,g,n,p,l,h}),L.read_tag(k <> tail),U32.to_nat(k),tail,
-      L.Header{L.magic(),1n,i,g,n,p,l,U32.to_nat(k)},tail,
+    -> {L.read_header()(L.header(i,g,n,p,l,k,tail)) == L.Field{L.Header{L.magic(),2n,i,g,n,p,l,U32.to_nat(k)},tail} : L.Parsed<L.Header>}:
+  step5 = consume(Nat,L.Header,h => L.Read.pure(L.Header,L.Header{L.magic(),2n,i,g,n,p,l,h}),L.read_tag(k <> tail),U32.to_nat(k),tail,
+      L.Header{L.magic(),2n,i,g,n,p,l,U32.to_nat(k)},tail,
     {==},{==})
-  step4 = consume(S.Bytes,L.Header,e => L.Read.bind(Nat,L.Header,L.read_tag,h => L.Read.pure(L.Header,L.Header{L.magic(),1n,i,g,n,p,e,h})),
-      L.take_bytes(32n)(S.cat(l,k <> tail)),l,k <> tail,L.Header{L.magic(),1n,i,g,n,p,l,U32.to_nat(k)},tail,
+  step4 = consume(S.Bytes,L.Header,e => L.Read.bind(Nat,L.Header,L.read_tag,h => L.Read.pure(L.Header,L.Header{L.magic(),2n,i,g,n,p,e,h})),
+      L.take_bytes(32n)(S.cat(l,k <> tail)),l,k <> tail,L.Header{L.magic(),2n,i,g,n,p,l,U32.to_nat(k)},tail,
     fixed_digest(l,k <> tail,llen),step5)
   step3 = consume(S.Bytes,L.Header,
       d => L.Read.bind(S.Bytes,L.Header,L.take_bytes(32n),
-      e => L.Read.bind(Nat,L.Header,L.read_tag,h => L.Read.pure(L.Header,L.Header{L.magic(),1n,i,g,n,d,e,h}))),
-      L.take_bytes(32n)(S.cat(p,S.cat(l,k <> tail))),p,S.cat(l,k <> tail),L.Header{L.magic(),1n,i,g,n,p,l,U32.to_nat(k)},tail,
+      e => L.Read.bind(Nat,L.Header,L.read_tag,h => L.Read.pure(L.Header,L.Header{L.magic(),2n,i,g,n,d,e,h}))),
+      L.take_bytes(32n)(S.cat(p,S.cat(l,k <> tail))),p,S.cat(l,k <> tail),L.Header{L.magic(),2n,i,g,n,p,l,U32.to_nat(k)},tail,
     fixed_digest(p,S.cat(l,k <> tail),plen),step4)
   step2 = consume(U32,L.Header,c => L.Read.bind(S.Bytes,L.Header,L.take_bytes(32n),
       d => L.Read.bind(S.Bytes,L.Header,L.take_bytes(32n),
-      e => L.Read.bind(Nat,L.Header,L.read_tag,h => L.Read.pure(L.Header,L.Header{L.magic(),1n,i,g,c,d,e,h})))),
-      L.read_u32(S.be32(n,S.cat(p,S.cat(l,k <> tail)))),n,S.cat(p,S.cat(l,k <> tail)),L.Header{L.magic(),1n,i,g,n,p,l,U32.to_nat(k)},tail,
+      e => L.Read.bind(Nat,L.Header,L.read_tag,h => L.Read.pure(L.Header,L.Header{L.magic(),2n,i,g,c,d,e,h})))),
+      L.read_u32(S.be32(n,S.cat(p,S.cat(l,k <> tail)))),n,S.cat(p,S.cat(l,k <> tail)),L.Header{L.magic(),2n,i,g,n,p,l,U32.to_nat(k)},tail,
     u32_field(n,S.cat(p,S.cat(l,k <> tail))),step3)
   step1 = consume(U32,L.Header,b => L.Read.bind(U32,L.Header,L.read_u32,
       c => L.Read.bind(S.Bytes,L.Header,L.take_bytes(32n),
       d => L.Read.bind(S.Bytes,L.Header,L.take_bytes(32n),
-      e => L.Read.bind(Nat,L.Header,L.read_tag,h => L.Read.pure(L.Header,L.Header{L.magic(),1n,i,b,c,d,e,h}))))),
+      e => L.Read.bind(Nat,L.Header,L.read_tag,h => L.Read.pure(L.Header,L.Header{L.magic(),2n,i,b,c,d,e,h}))))),
       L.read_u32(S.be32(g,S.be32(n,S.cat(p,S.cat(l,k <> tail))))),g,S.be32(n,S.cat(p,S.cat(l,k <> tail))),
-      L.Header{L.magic(),1n,i,g,n,p,l,U32.to_nat(k)},tail,
+      L.Header{L.magic(),2n,i,g,n,p,l,U32.to_nat(k)},tail,
     u32_field(g,S.be32(n,S.cat(p,S.cat(l,k <> tail)))),step2)
   consume(U32,L.Header,a => L.Read.bind(U32,L.Header,L.read_u32,
       b => L.Read.bind(U32,L.Header,L.read_u32,
       c => L.Read.bind(S.Bytes,L.Header,L.take_bytes(32n),
       d => L.Read.bind(S.Bytes,L.Header,L.take_bytes(32n),
-      e => L.Read.bind(Nat,L.Header,L.read_tag,h => L.Read.pure(L.Header,L.Header{L.magic(),1n,a,b,c,d,e,h})))))),
+      e => L.Read.bind(Nat,L.Header,L.read_tag,h => L.Read.pure(L.Header,L.Header{L.magic(),2n,a,b,c,d,e,h})))))),
       L.read_u32(S.be32(i,S.be32(g,S.be32(n,S.cat(p,S.cat(l,k <> tail)))))),i,S.be32(g,S.be32(n,S.cat(p,S.cat(l,k <> tail)))),
-      L.Header{L.magic(),1n,i,g,n,p,l,U32.to_nat(k)},tail,
+      L.Header{L.magic(),2n,i,g,n,p,l,U32.to_nat(k)},tail,
     u32_field(i,S.be32(g,S.be32(n,S.cat(p,S.cat(l,k <> tail))))),step1)
 
 def payload_shape(+f: Nat,b: L.Payload) -> Type:
@@ -1696,19 +2398,19 @@ def payload_fields(+f: Nat,b: L.Payload,
 
 def appropriate(i: U32,g: U32,l: S.Bytes,b: L.Payload) -> Type:
   match b:
-    case L.Current{_,m,e}: {L.model_ok(m) && L.capital_valid(e) == True{} : Bool}
-    case L.Frozen{p,d,m,c}: {(L.model_ok(m) && L.history_valid(c)) && S.digest_eq(d,
+    case L.Current{_,m,e}: {(L.model_state_ok(i,l,m,e) && L.model_ok(m)) && L.capital_valid(e) == True{} : Bool}
+    case L.Frozen{p,d,m,c}: {((L.model_state_ok(i,l,m,L.historical_economy(c)) && L.model_ok(m)) && L.history_valid(c)) && S.digest_eq(d,
         L.stage_commit(U32.to_nat(i),U32.to_nat(g),p,l,m,c)) == True{} : Bool}
 
 def valid_record(+i: U32,+g: U32,+p: S.Bytes,+l: S.Bytes,b: L.Payload,
     ok: appropriate(i,g,l,b)) -> {L.validate_body(i,g,p,l,b) == Done{L.Record{i,g,p,l,b}} : L.Reply(L.Record)}:
   match b:
     case L.Current{+q,+m,+e}:
-      %Equal.sym(Bool,L.model_ok(m) && L.capital_valid(e),True{},
+      %Equal.sym(Bool,(L.model_state_ok(i,l,m,e) && L.model_ok(m)) && L.capital_valid(e),True{},
           ok) : {L.accepted(_,L.Malformed{},L.Record{i,g,p,l,L.Current{q,m,e}}) == Done{L.Record{i,g,p,l,L.Current{q,m,e}}} : L.Reply(L.Record)}
       {==}
     case L.Frozen{+q,+d,+m,+c}:
-      %Equal.sym(Bool,(L.model_ok(m) && L.history_valid(c)) && S.digest_eq(d,L.stage_commit(U32.to_nat(i),U32.to_nat(g),q,l,m,c)),True{},
+      %Equal.sym(Bool,((L.model_state_ok(i,l,m,L.historical_economy(c)) && L.model_ok(m)) && L.history_valid(c)) && S.digest_eq(d,L.stage_commit(U32.to_nat(i),U32.to_nat(g),q,l,m,c)),True{},
           ok) : {L.accepted(_,L.BadStageCommitment{},
           L.Record{i,g,p,l,L.Frozen{q,d,m,c}}) == Done{L.Record{i,g,p,l,L.Frozen{q,d,m,c}}} : L.Reply(L.Record)}
       {==}
@@ -1761,13 +2463,13 @@ def parsed_record(+i: U32,+g: U32,+p: S.Bytes,+l: S.Bytes,+b: L.Payload,plen: {L
   +digit = Bool.to_u32(L.parity(first))
   +body = S.cat(raw,[digit])
   +packet = L.header(i,g,n,p,l,k,body)
-  +h = {L.Header{L.magic(),1n,i,g,n,p,l,U32.to_nat(k)} : L.Header}
+  +h = {L.Header{L.magic(),2n,i,g,n,p,l,U32.to_nat(k)} : L.Header}
   %Equal.sym(S.Bytes,S.cat(first,[digit]),packet,
       header_suffix(i,g,n,p,l,k,raw,[digit])) : {L.interpret(L.read_header()(_)) == Done{r} : L.Reply(L.Record)}
   %Equal.sym(L.Parsed<L.Header>,L.read_header()(packet),L.Field{h,body},
       header_field(i,g,n,p,l,k,body,plen,llen)) : {L.interpret(_) == Done{r} : L.Reply(L.Record)}
   %Equal.sym(Bool,S.digest_eq(L.magic(),L.magic()),True{},
-      bytes_refl(L.magic())) : {L.dispatch_header(_,1n,i,g,n,p,l,U32.to_nat(k),body) == Done{r} : L.Reply(L.Record)}
+      bytes_refl(L.magic())) : {L.dispatch_header(_,2n,i,g,n,p,l,U32.to_nat(k),body) == Done{r} : L.Reply(L.Record)}
   %Equal.sym(Bool,Nat.is_eq(L.size(body),U32.to_nat(n)),True{},
       correct_size(raw,digit,n,fit)) : {L.with_length(_,i,g,p,l,U32.to_nat(k),body) == Done{r} : L.Reply(L.Record)}
   slice_body(i,g,p,l,b,digit,shape,valid)
@@ -1833,36 +2535,727 @@ def retained(prefix: +List<L.SealedStage>,result: L.MergeResult) -> Type:
     case L.Merged{b}: {L.sealed_prefix(b) == prefix : +List<L.SealedStage>}
     case _: Unit
 
-def linked_retained(ok: Bool,+book: L.Ledger,next: L.LiveStage) -> retained(L.sealed_prefix(book),L.linked_patch(ok,book,next)):
-  match ok:
-    case True{}: observe_prefix(book,next)
-    case False{}: Unit{}
+def published_prefix(+book: L.Ledger,s: L.LiveStage,r: L.Reply(L.Record)) -> retained(L.sealed_prefix(book),L.publish_fields(book,s,r)):
+  match s r:
+    case L.LiveStage{i,g,_,l,_,_} Done{L.Record{_,_,_,_,L.Current{p,m,e}}}: observe_prefix(book,L.LiveStage{i,g,p,l,m,e})
+    case L.LiveStage{_,_,_,_,_,_} Fail{_}: Unit{}
+    case L.LiveStage{_,_,_,_,_,_} Done{L.Record{_,_,_,_,L.Frozen{_,_,_,_}}}: Unit{}
 
-def import_retained(+book: L.Ledger,p: S.Bytes,i: Nat,g: Nat,l: S.Bytes,r: L.Reply(L.Record)) -> retained(L.sealed_prefix(book),
-    L.import_live(book,p,i,g,l,r)):
-  match r:
-    case Fail{e}: Unit{}
-    case Done{L.Record{_,_,_,_,L.Frozen{_,_,_,_}}}: Unit{}
-    case Done{L.Record{_,_,_,_,L.Current{+q,m,e}}}: linked_retained(S.digest_eq(p,q),book,L.LiveStage{i,g,q,l,m,e})
+def restored_prefix(+book: L.Ledger,+s: L.LiveStage,j: L.FieldJoin) -> retained(L.sealed_prefix(book),L.restore_fields(book,s,j)):
+  match s j:
+    case L.LiveStage{i,g,p,l,_,_} L.Combined{raw}:
+      +b = S.cat(p,raw)
+      published_prefix(book,s,L.unpack(U32.from_nat(i),U32.from_nat(g),L.zero_digest(),l,L.read_body(0n,1n+L.size(b))(b)))
+    case L.LiveStage{_,_,_,_,_,_} L.FieldClash{_}: Unit{}
+    case L.LiveStage{_,_,_,_,_,_} L.FieldShapeCut{}: Unit{}
 
-def patch_retained(s: L.LiveStage,+book: L.Ledger,b: L.Reply(S.Bytes)) -> retained(L.sealed_prefix(book),L.import_patch(s,book,b)):
-  match s b:
-    case _ Fail{e}: Unit{}
-    case L.LiveStage{+i,+g,p,+l,_,_} Done{+raw}: import_retained(book,p,i,g,l,L.validate_patch(i,g,l,raw,L.read_body(0n,1n+L.size(raw))(raw)))
+def joined_prefix(p: Bool,l: Bool,+book: L.Ledger,+s: L.LiveStage,a: L.LiveStage,b: L.LiveStage) ->
+    retained(L.sealed_prefix(book),L.join_live(p,l,book,s,a,b)):
+  match p l:
+    case True{} True{}: restored_prefix(book,s,L.merge_fields(L.stage_fields(s),L.stage_fields(a),L.stage_fields(b)))
+    case False{} _: Unit{}
+    case True{} False{}: Unit{}
 
-def join_retained(+book: L.Ledger,+s: L.LiveStage,j: L.Join) -> retained(L.sealed_prefix(book),L.apply_join(book,s,j)):
-  match j:
-    case L.Joined{xs}: patch_retained(s,book,L.patch_payload(xs,L.body_bytes(L.live_payload(s))))
-    case L.ConflictCut{_}: Unit{}
-    case L.ParentCut{}: Unit{}
-    case L.LawCut{}: Unit{}
+def merge_prefix(+book: L.Ledger,a: L.LiveReplica,b: L.LiveReplica) -> retained(L.sealed_prefix(book),L.merge_live(book,a,b)):
+  match a b:
+    case L.LiveReplica{p,l,x} L.LiveReplica{q,k,y}:
+      +s = L.live_stage(book)
+      +h = L.fork_id(s)
+      +v = L.live_law(s)
+      joined_prefix(S.digest_eq(h,p) && S.digest_eq(h,q),S.digest_eq(v,l) && S.digest_eq(v,k),book,s,x,y)
 
-def replicas_retained(ok: Bool,+book: L.Ledger,+s: L.LiveStage,a: L.Replica,b: L.Replica) -> retained(L.sealed_prefix(book),
-    L.apply_replicas(ok,book,s,a,b)):
-  match ok:
-    case True{}: join_retained(book,s,L.merge(L.fork_id(s),a,b))
-    case False{}: Unit{}
+def pick_swap(a: Bool,b: Bool,agree: Bool,+z: S.Bytes,+x: S.Bytes,+y: S.Bytes,h: {S.digest_eq(x,y) == agree : Bool}) ->
+    {L.pick_field(a,b,agree,z,x,y) == L.pick_field(b,a,agree,z,y,x) : +Maybe<S.Bytes>}:
+  match a b agree:
+    case True{} True{} _: {==}
+    case True{} False{} _: {==}
+    case False{} True{} _: {==}
+    case False{} False{} False{}: {==}
+    case False{} False{} True{}:
+      Equal.cong(S.Bytes,+Maybe<S.Bytes>,v => Some{v},x,y,bytes_identity(x,y,at_true(S.digest_eq(x,y),h)))
 
-def merge_prefix(+book: L.Ledger,+a: L.Replica,b: L.Replica) -> retained(L.sealed_prefix(book),L.merge_live(book,a,b)):
+def select_swap(+z: S.Bytes,+x: S.Bytes,+y: S.Bytes) -> {L.select_field(z,x,y) == L.select_field(z,y,x) : +Maybe<S.Bytes>}:
+  %bytes_swap(x,y) : {L.select_field(z,x,y) == L.pick_field(S.digest_eq(z,y),S.digest_eq(z,x),_,z,y,x) : +Maybe<S.Bytes>}
+  pick_swap(S.digest_eq(z,x),S.digest_eq(z,y),S.digest_eq(x,y),z,x,y,{==})
+
+def joined_swap(v: +Maybe<S.Bytes>,a: L.FieldAddress,x: Unit -> L.FieldJoin,y: Unit -> L.FieldJoin,h: {x(Unit{}) == y(Unit{}) : L.FieldJoin}) ->
+    {L.joined_field(v,a,x) == L.joined_field(v,a,y) : L.FieldJoin}:
+  match v:
+    case None{}: {==}
+    case Some{b}: Equal.cong(L.FieldJoin,L.FieldJoin,L.prepend_field(b),x(Unit{}),y(Unit{}),h)
+
+def fields_swap(z: +List<L.FieldImage>,x: +List<L.FieldImage>,y: +List<L.FieldImage>) ->
+    {L.merge_fields(z,x,y) == L.merge_fields(z,y,x) : L.FieldJoin}:
+  match z x y:
+    case Nil{} Nil{} Nil{}: {==}
+    case Nil{} Nil{} Con{L.FieldImage{_,_},_}: {==}
+    case Nil{} Con{L.FieldImage{_,_},_} Nil{}: {==}
+    case Nil{} Con{L.FieldImage{_,_},_} Con{L.FieldImage{_,_},_}: {==}
+    case Con{L.FieldImage{_,_},_} Nil{} Nil{}: {==}
+    case Con{L.FieldImage{_,_},_} Nil{} Con{L.FieldImage{_,_},_}: {==}
+    case Con{L.FieldImage{_,_},_} Con{L.FieldImage{_,_},_} Nil{}: {==}
+    case Con{L.FieldImage{+a,+base},+rest} Con{L.FieldImage{_,+left},+xs} Con{L.FieldImage{_,+right},+ys}:
+      %select_swap(base,left,right) : {L.joined_field(L.select_field(base,left,right),a,u => L.merge_fields(rest,xs,ys)) ==
+        L.joined_field(_,a,u => L.merge_fields(rest,ys,xs)) : L.FieldJoin}
+      joined_swap(L.select_field(base,left,right),a,u => L.merge_fields(rest,xs,ys),u => L.merge_fields(rest,ys,xs),fields_swap(rest,xs,ys))
+
+def join_live_swap(p: Bool,l: Bool,+book: L.Ledger,+s: L.LiveStage,+a: L.LiveStage,+b: L.LiveStage) ->
+    {L.join_live(p,l,book,s,a,b) == L.join_live(p,l,book,s,b,a) : L.MergeResult}:
+  match p l:
+    case False{} _: {==}
+    case True{} False{}: {==}
+    case True{} True{}:
+      Equal.cong(L.FieldJoin,L.MergeResult,L.restore_fields(book,s),L.merge_fields(L.stage_fields(s),L.stage_fields(a),L.stage_fields(b)),
+        L.merge_fields(L.stage_fields(s),L.stage_fields(b),L.stage_fields(a)),fields_swap(L.stage_fields(s),L.stage_fields(a),L.stage_fields(b)))
+
+def merge_live_commutes(+book: L.Ledger,a: L.LiveReplica,b: L.LiveReplica) ->
+    {L.merge_live(book,a,b) == L.merge_live(book,b,a) : L.MergeResult}:
+  match a b:
+    case L.LiveReplica{+p,+l,+x} L.LiveReplica{+q,+k,+y}:
+      +s = L.live_stage(book)
+      +h = L.fork_id(s)
+      +v = L.live_law(s)
+      %and_swap(S.digest_eq(h,p),S.digest_eq(h,q)) : {L.merge_live(book,L.LiveReplica{p,l,x},L.LiveReplica{q,k,y}) ==
+        L.join_live(_,S.digest_eq(v,k) && S.digest_eq(v,l),book,s,y,x) : L.MergeResult}
+      %and_swap(S.digest_eq(v,l),S.digest_eq(v,k)) : {L.merge_live(book,L.LiveReplica{p,l,x},L.LiveReplica{q,k,y}) ==
+        L.join_live(S.digest_eq(h,p) && S.digest_eq(h,q),_,book,s,y,x) : L.MergeResult}
+      join_live_swap(S.digest_eq(h,p) && S.digest_eq(h,q),S.digest_eq(v,l) && S.digest_eq(v,k),book,s,x,y)
+
+# Positional witness over the canonical typed address order. Earlier
+# positions have at least one unchanged writer or two identical writes.
+def disjoint_or_equal(+z: S.Bytes,+x: S.Bytes,+y: S.Bytes) -> Bool:
+  S.digest_eq(z,x) || (S.digest_eq(z,y) || S.digest_eq(x,y))
+
+def first_contest(n: Nat,a: L.FieldAddress,z: +List<L.FieldImage>,x: +List<L.FieldImage>,y: +List<L.FieldImage>) -> Type:
+  match n z x y:
+    case 0n Con{L.FieldImage{addr,+v},_} Con{L.FieldImage{_,+w},_} Con{L.FieldImage{_,+k},_}:
+      {addr == a : L.FieldAddress} & {disjoint_or_equal(v,w,k) == False{} : Bool}
+    case 1n+t Con{L.FieldImage{_,+v},zs} Con{L.FieldImage{_,+w},xs} Con{L.FieldImage{_,+k},ys}:
+      {disjoint_or_equal(v,w,k) == True{} : Bool} & first_contest(t,a,zs,xs,ys)
+    case _ _ _ _: Empty
+
+def no_common(l: Bool,r: Bool,e: Bool,z: S.Bytes,x: S.Bytes,y: S.Bytes,h: {l || (r || e) == False{} : Bool}) ->
+    {L.pick_field(l,r,e,z,x,y) == None{} : +Maybe<S.Bytes>}:
+  match l r e:
+    case False{} False{} False{}: {==}
+    case True{} _ _: Empty.absurd({L.pick_field(True{},r,e,z,x,y) == None{} : +Maybe<S.Bytes>},at_true(False{},Equal.sym(Bool,True{},False{},h)))
+    case False{} True{} _: Empty.absurd({L.pick_field(False{},True{},e,z,x,y) == None{} : +Maybe<S.Bytes>},at_true(False{},Equal.sym(Bool,True{},False{},h)))
+    case False{} False{} True{}: Empty.absurd({L.pick_field(False{},False{},True{},z,x,y) == None{} : +Maybe<S.Bytes>},at_true(False{},Equal.sym(Bool,True{},False{},h)))
+
+def pass_contest(l: Bool,r: Bool,e: Bool,z: S.Bytes,x: S.Bytes,y: S.Bytes,here: L.FieldAddress,a: L.FieldAddress,
+    next: Unit -> L.FieldJoin,h: {l || (r || e) == True{} : Bool},ih: {next(Unit{}) == L.FieldClash{a} : L.FieldJoin}) ->
+    {L.joined_field(L.pick_field(l,r,e,z,x,y),here,next) == L.FieldClash{a} : L.FieldJoin}:
+  match l r e:
+    case True{} True{} _: Equal.cong(L.FieldJoin,L.FieldJoin,L.prepend_field(z),next(Unit{}),L.FieldClash{a},ih)
+    case True{} False{} _: Equal.cong(L.FieldJoin,L.FieldJoin,L.prepend_field(y),next(Unit{}),L.FieldClash{a},ih)
+    case False{} True{} _: Equal.cong(L.FieldJoin,L.FieldJoin,L.prepend_field(x),next(Unit{}),L.FieldClash{a},ih)
+    case False{} False{} True{}: Equal.cong(L.FieldJoin,L.FieldJoin,L.prepend_field(x),next(Unit{}),L.FieldClash{a},ih)
+    case False{} False{} False{}: Empty.absurd({L.FieldClash{here} == L.FieldClash{a} : L.FieldJoin},at_true(False{},h))
+
+def lowest_fields(n: Nat,+a: L.FieldAddress,z: +List<L.FieldImage>,x: +List<L.FieldImage>,y: +List<L.FieldImage>,h: first_contest(n,a,z,x,y)) ->
+    {L.merge_fields(z,x,y) == L.FieldClash{a} : L.FieldJoin}:
+  match n z x y:
+    case 0n Con{L.FieldImage{+addr,+v},+zs} Con{L.FieldImage{_,+w},+xs} Con{L.FieldImage{_,+k},+ys}:
+      Tuple{address,bad} = h
+      %Equal.sym(+Maybe<S.Bytes>,L.select_field(v,w,k),None{},no_common(S.digest_eq(v,w),S.digest_eq(v,k),S.digest_eq(w,k),v,w,k,bad)) :
+        {L.joined_field(_,addr,u => L.merge_fields(zs,xs,ys)) == L.FieldClash{a} : L.FieldJoin}
+      Equal.cong(L.FieldAddress,L.FieldJoin,b => L.FieldClash{b},addr,a,address)
+    case 1n+t Con{L.FieldImage{addr,+v},+zs} Con{L.FieldImage{_,+w},+xs} Con{L.FieldImage{_,+k},+ys}:
+      Tuple{ok,rest} = h
+      pass_contest(S.digest_eq(v,w),S.digest_eq(v,k),S.digest_eq(w,k),v,w,k,addr,a,u => L.merge_fields(zs,xs,ys),ok,lowest_fields(t,a,zs,xs,ys,rest))
+    case 0n Nil{} _ _: Empty.absurd({L.merge_fields(z,x,y) == L.FieldClash{a} : L.FieldJoin},h)
+    case 0n Con{L.FieldImage{_,_},_} Nil{} _: Empty.absurd({L.merge_fields(z,x,y) == L.FieldClash{a} : L.FieldJoin},h)
+    case 0n Con{L.FieldImage{_,_},_} Con{L.FieldImage{_,_},_} Nil{}: Empty.absurd({L.merge_fields(z,x,y) == L.FieldClash{a} : L.FieldJoin},h)
+    case 1n+t Nil{} _ _: Empty.absurd({L.merge_fields(z,x,y) == L.FieldClash{a} : L.FieldJoin},h)
+    case 1n+t Con{L.FieldImage{_,_},_} Nil{} _: Empty.absurd({L.merge_fields(z,x,y) == L.FieldClash{a} : L.FieldJoin},h)
+    case 1n+t Con{L.FieldImage{_,_},_} Con{L.FieldImage{_,_},_} Nil{}: Empty.absurd({L.merge_fields(z,x,y) == L.FieldClash{a} : L.FieldJoin},h)
+
+def clash_result(book: L.Ledger,s: L.LiveStage,a: L.FieldAddress) -> {L.restore_fields(book,s,L.FieldClash{a}) == L.ConflictCut{a} : L.MergeResult}:
+  match s:
+    case L.LiveStage{_,_,_,_,_,_}: {==}
+
+def merge_live_lowest(+book: L.Ledger,+p: S.Bytes,+q: S.Bytes,+l: S.Bytes,+k: S.Bytes,+x: L.LiveStage,+y: L.LiveStage,n: Nat,+address: L.FieldAddress,
+    parents: {S.digest_eq(L.fork_id(L.live_stage(book)),p) && S.digest_eq(L.fork_id(L.live_stage(book)),q) == True{} : Bool},
+    laws: {S.digest_eq(L.live_law(L.live_stage(book)),l) && S.digest_eq(L.live_law(L.live_stage(book)),k) == True{} : Bool},
+    clash: first_contest(n,address,L.stage_fields(L.live_stage(book)),L.stage_fields(x),L.stage_fields(y))) ->
+    {L.merge_live(book,L.LiveReplica{p,l,x},L.LiveReplica{q,k,y}) == L.ConflictCut{address} : L.MergeResult}:
   +s = L.live_stage(book)
-  replicas_retained(S.digest_eq(L.live_law(s),L.replica_law(a)),book,s,a,b)
+  +par = S.digest_eq(L.fork_id(s),p) && S.digest_eq(L.fork_id(s),q)
+  +law_ok = S.digest_eq(L.live_law(s),l) && S.digest_eq(L.live_law(s),k)
+  %Equal.sym(Bool,par,True{},parents) : {L.join_live(_,law_ok,book,s,x,y) == L.ConflictCut{address} : L.MergeResult}
+  %Equal.sym(Bool,law_ok,True{},laws) : {L.join_live(True{},_,book,s,x,y) == L.ConflictCut{address} : L.MergeResult}
+  %Equal.sym(L.FieldJoin,L.merge_fields(L.stage_fields(s),L.stage_fields(x),L.stage_fields(y)),L.FieldClash{address},
+      lowest_fields(n,address,L.stage_fields(s),L.stage_fields(x),L.stage_fields(y),clash)) : {L.restore_fields(book,s,_) == L.ConflictCut{address} : L.MergeResult}
+  clash_result(book,s,address)
+
+def encoded_header(r: L.Record) -> L.Header:
+  L.Record{i,g,p,l,+b} = r
+  L.Header{L.magic(),2n,i,g,U32.from_nat(1n+L.size(L.body_bytes(b))),p,l,U32.to_nat(L.kind(b))}
+
+def encoded_suffix(+r: L.Record) -> S.Bytes:
+  L.Record{i,g,p,l,+b} = r
+  +raw = L.body_bytes(b)
+  h = L.header(i,g,U32.from_nat(1n+L.size(raw)),p,l,L.kind(b),raw)
+  S.cat(raw,Bool.to_u32(L.parity(h)) <> L.record_hash(L.unsigned(r)))
+
+def digest_widths(r: L.Record) -> Type:
+  L.Record{_,_,p,l,_} = r
+  {L.size(p) == 32n : Nat} & {L.size(l) == 32n : Nat}
+
+def frame_header(+r: L.Record,bounds: digest_widths(r)) ->
+    {L.read_header()(L.encode_record(r)) == L.Field{encoded_header(r),encoded_suffix(r)} : L.Parsed<L.Header>}:
+  match r:
+    case L.Record{+i,+g,+p,+l,+b}:
+      Tuple{plen,llen} = bounds
+      +raw = L.body_bytes(b)
+      +n = U32.from_nat(1n+L.size(raw))
+      +tag = L.kind(b)
+      +h = L.header(i,g,n,p,l,tag,raw)
+      +digit = Bool.to_u32(L.parity(h))
+      +d = L.record_hash(L.unsigned(r))
+      %Equal.sym(S.Bytes,S.cat(S.cat(h,[digit]),d),S.cat(h,digit <> d),append_assoc(h,[digit],d)) :
+         {L.read_header()(_) == L.Field{encoded_header(r),encoded_suffix(r)} : L.Parsed<L.Header>}
+      %Equal.sym(S.Bytes,S.cat(h,digit <> d),L.header(i,g,n,p,l,tag,S.cat(raw,digit <> d)),
+        header_suffix(i,g,n,p,l,tag,raw,digit <> d)) : {L.read_header()(_) == L.Field{encoded_header(r),encoded_suffix(r)} : L.Parsed<L.Header>}
+      header_field(i,g,n,p,l,tag,S.cat(raw,digit <> d),plen,llen)
+
+def extends_anchor(a: L.Anchor,r: L.Record) -> Type:
+  match a r:
+    case L.Anchor{h,s,l,i,g} L.Record{ri,rg,p,rl,b}:
+      ({S.digest_eq(p,h) == True{} : Bool} & {S.digest_eq(rl,l) == True{} : Bool}) &
+      (({Nat.is_eq(i,U32.to_nat(ri)) == True{} : Bool} & {Nat.is_le(g,U32.to_nat(rg)) == True{} : Bool}) &
+        {S.digest_eq(s,L.parent(b)) == True{} : Bool})
+
+def header_links(a: L.Anchor,r: L.Record) -> Type:
+  match a r:
+    case L.Anchor{h,_,l,i,g} L.Record{ri,rg,p,rl,_}:
+      ({S.digest_eq(p,h) == True{} : Bool} & {S.digest_eq(rl,l) == True{} : Bool}) &
+        ({Nat.is_eq(i,U32.to_nat(ri)) == True{} : Bool} & {Nat.is_le(g,U32.to_nat(rg)) == True{} : Bool})
+
+def parent_link(a: L.Anchor,r: L.Record) -> Type:
+  match a r:
+    case L.Anchor{_,s,_,_,_} L.Record{_,_,_,_,b}: {S.digest_eq(s,L.parent(b)) == True{} : Bool}
+
+def ancestor_header(a: L.Anchor,r: L.Record,+tail: S.Bytes,links: header_links(a,r)) ->
+    {L.ancestry(True{},a,L.Field{encoded_header(r),tail}) == Done{Unit{}} : L.Reply(Unit)}:
+  match a r:
+    case L.Anchor{+h,+s,+l,+i,+g} L.Record{+ri,+rg,+p,+rl,+b}:
+      Tuple{Tuple{head_ok,law_ok},Tuple{stage_ok,gen_ok}} = links
+      +order = Nat.is_eq(i,U32.to_nat(ri)) && Nat.is_le(g,U32.to_nat(rg))
+      +ordered = D.branch(L.Reply(Unit),order,u => Done{Unit{}},u => Fail{L.OutOfOrder{}})
+      +pinned = D.branch(L.Reply(Unit),S.digest_eq(rl,l),u => ordered,u => Fail{L.WrongLaw{}})
+      +linked = D.branch(L.Reply(Unit),S.digest_eq(p,h),u => pinned,u => Fail{L.BrokenLink{}})
+      %Equal.sym(Bool,S.digest_eq(L.magic(),L.magic()),True{},bytes_refl(L.magic())) :
+        {D.branch(L.Reply(Unit),_,u => linked,u => Fail{L.BadMagic{}}) == Done{Unit{}} : L.Reply(Unit)}
+      %Equal.sym(Bool,S.digest_eq(p,h),True{},head_ok) : {D.branch(L.Reply(Unit),_,u => pinned,u => Fail{L.BrokenLink{}}) == Done{Unit{}} : L.Reply(Unit)}
+      %Equal.sym(Bool,S.digest_eq(rl,l),True{},law_ok) : {D.branch(L.Reply(Unit),_,u => ordered,u => Fail{L.WrongLaw{}}) == Done{Unit{}} : L.Reply(Unit)}
+      %Equal.sym(Bool,Nat.is_eq(i,U32.to_nat(ri)),True{},stage_ok) :
+        {D.branch(L.Reply(Unit),_ && Nat.is_le(g,U32.to_nat(rg)),u => Done{Unit{}},u => Fail{L.OutOfOrder{}}) == Done{Unit{}} : L.Reply(Unit)}
+      %Equal.sym(Bool,Nat.is_le(g,U32.to_nat(rg)),True{},gen_ok) :
+        {D.branch(L.Reply(Unit),_,u => Done{Unit{}},u => Fail{L.OutOfOrder{}}) == Done{Unit{}} : L.Reply(Unit)}
+      {==}
+
+def export_parent(a: L.Anchor,r: L.Record,parent_ok: parent_link(a,r)) -> {L.export_check(a,Done{r}) == Done{r} : L.Reply(L.Record)}:
+  match a r:
+    case L.Anchor{_,+s,_,_,_} L.Record{i,g,p,l,+b}:
+      %Equal.sym(Bool,S.digest_eq(s,L.parent(b)),True{},parent_ok) : {L.accepted(_,L.BrokenLink{},r) == Done{r} : L.Reply(L.Record)}
+      {==}
+
+def linked_frame(+a: L.Anchor,+r: L.Record,bounds: canonical(r),links: extends_anchor(a,r)) ->
+    {L.verified_export(a,L.encode_record(r)) == Done{r} : L.Reply(L.Record)}:
+  match a r:
+    case L.Anchor{_,_,_,_,_} L.Record{_,_,_,_,_}:
+      Tuple{+plen,Tuple{+llen,rest}} = bounds
+      Tuple{pair1,Tuple{pair2,fifth}} = links
+      +wire = L.encode_record(r)
+      %Equal.sym(L.Parsed<L.Header>,L.read_header()(wire),L.Field{encoded_header(r),encoded_suffix(r)},frame_header(r,(plen,llen))) :
+        {L.ordered_decode(L.ancestry(True{},a,_),u => L.export_check(a,L.decode_record(wire))) == Done{r} : L.Reply(L.Record)}
+      %Equal.sym(L.Reply(Unit),L.ancestry(True{},a,L.Field{encoded_header(r),encoded_suffix(r)}),Done{Unit{}},ancestor_header(a,r,encoded_suffix(r),(pair1,pair2))) :
+        {L.ordered_decode(_,u => L.export_check(a,L.decode_record(wire))) == Done{r} : L.Reply(L.Record)}
+      %Equal.sym(L.Reply(L.Record),L.decode_record(wire),Done{r},canonical_roundtrip(r,(plen,(llen,rest)))) :
+        {L.export_check(a,_) == Done{r} : L.Reply(L.Record)}
+      export_parent(a,r,fifth)
+
+
+def extent_reads(+b: S.Bytes,+tail: S.Bytes) -> {L.read_extent()(L.extent(b,tail)) == L.Field{b,tail} : L.Parsed<S.Bytes>}:
+  consume(Nat,S.Bytes,L.take_bytes,L.read_nat()(L.extent(b,tail)),L.size(b),S.cat(b,tail),b,tail,
+    nat_field(L.size(b),S.cat(b,tail)),split_cat(b,tail))
+
+def after_frame(+a: L.Anchor,+r: L.Record) -> L.Anchor:
+  +b = L.encode_record(r)
+  L.advance(r,List.drop(&2,U32,b,Nat.sub(L.size(b),32n)))
+
+def archive_wire(xs: +List<L.SealedStage>,+live: L.LiveStage,+a: L.Anchor) -> S.Bytes:
+  match xs:
+    case Nil{}: L.extent(L.encode_record(L.live_record(L.head(a),live)),[])
+    case Con{s,t}:
+      +r = L.frozen_record(L.head(a),s)
+      L.extent(L.encode_record(r),archive_wire(t,live,after_frame(a,r)))
+
+def live_indices(s: L.LiveStage) -> Type:
+  L.LiveStage{+i,+g,_,_,_,_} = s
+  {U32.to_nat(U32.from_nat(i)) == i : Nat} & {U32.to_nat(U32.from_nat(g)) == g : Nat}
+
+def seal_indices(s: L.SealedStage) -> Type:
+  L.SealedStage{+i,+g,_,_,_,_,_} = s
+  {U32.to_nat(U32.from_nat(i)) == i : Nat} & {U32.to_nat(U32.from_nat(g)) == g : Nat}
+
+# Only typed representability, record-local capital/codec invariants and
+# the two ancestry relations are premises. No parsed wire is supplied.
+def archive_shape(xs: +List<L.SealedStage>,+live: L.LiveStage,+a: L.Anchor) -> Type:
+  match xs:
+    case Nil{}:
+      +r = L.live_record(L.head(a),live)
+      (live_indices(live) & {L.live_bounds(live) == True{} : Bool}) & (canonical(r) & extends_anchor(a,r))
+    case Con{+s,t}:
+      +r = L.frozen_record(L.head(a),s)
+      ((seal_indices(s) & {L.frozen_bounds(s) == True{} : Bool}) & (canonical(r) & extends_anchor(a,r))) &
+        archive_shape(t,live,after_frame(a,r))
+
+def export_valid(ok: Bool,+a: L.Anchor,+r: L.Record,yes: {ok == True{} : Bool},
+    valid: {L.verified_export(a,L.encode_record(r)) == Done{r} : L.Reply(L.Record)}) ->
+    {L.check_export(ok,a,L.encode_record(r)) == Done{r} : L.Reply(L.Record)}:
+  %Equal.sym(Bool,ok,True{},yes) : {L.check_export(_,a,L.encode_record(r)) == Done{r} : L.Reply(L.Record)}
+  valid
+
+def live_restored(+s: L.LiveStage,+a: L.Anchor,+p: +List<L.SealedStage>,widths: live_indices(s),
+    valid: {L.verified_export(a,L.encode_record(L.live_record(L.head(a),s))) == Done{L.live_record(L.head(a),s)} : L.Reply(L.Record)}) ->
+    {L.restore(0n,archive_wire([],s,a),p,a) == Done{L.Ledger{p,s}} : L.Reply(L.Ledger)}:
+  match s:
+    case L.LiveStage{+i,+g,+parent,+law_id,+m,+e}:
+      Tuple{iw,gw} = widths
+      +r = L.live_record(L.head(a),s)
+      +b = L.encode_record(r)
+      %Equal.sym(L.Parsed<S.Bytes>,L.read_extent()(L.extent(b,[])),L.Field{b,[]},extent_reads(b,[])) :
+        {L.restore_frame(False{},_,p,a,t => prefix => z => Fail{L.OutOfOrder{}}) == Done{L.Ledger{p,s}} : L.Reply(L.Ledger)}
+      %Equal.sym(L.Reply(L.Record),L.verified_export(a,b),Done{r},valid) :
+        {L.restore_record(L.restore_kind(False{},_),b,[],p,t => prefix => z => Fail{L.OutOfOrder{}}) == Done{L.Ledger{p,s}} : L.Reply(L.Ledger)}
+      %iw : {Done{L.Ledger{p,L.LiveStage{U32.to_nat(U32.from_nat(i)),U32.to_nat(U32.from_nat(g)),parent,law_id,m,e}}} ==
+        Done{L.Ledger{p,L.LiveStage{_,g,parent,law_id,m,e}}} : L.Reply(L.Ledger)}
+      %gw : {Done{L.Ledger{p,L.LiveStage{U32.to_nat(U32.from_nat(i)),U32.to_nat(U32.from_nat(g)),parent,law_id,m,e}}} ==
+        Done{L.Ledger{p,L.LiveStage{U32.to_nat(U32.from_nat(i)),_,parent,law_id,m,e}}} : L.Reply(L.Ledger)}
+      {==}
+
+def frozen_restored(+s: L.SealedStage,+a: L.Anchor,+p: +List<L.SealedStage>,+wire: S.Bytes,+k: Nat,+result: L.Ledger,widths: seal_indices(s),
+    valid: {L.verified_export(a,L.encode_record(L.frozen_record(L.head(a),s))) == Done{L.frozen_record(L.head(a),s)} : L.Reply(L.Record)},
+    ih: {L.restore(k,wire,s <> p,after_frame(a,L.frozen_record(L.head(a),s))) == Done{result} : L.Reply(L.Ledger)}) ->
+    {L.restore(1n+k,L.extent(L.encode_record(L.frozen_record(L.head(a),s)),wire),p,a) == Done{result} : L.Reply(L.Ledger)}:
+  match s:
+    case L.SealedStage{+i,+g,+parent,+law_id,+d,+m,+c}:
+      Tuple{iw,gw} = widths
+      +r = L.frozen_record(L.head(a),s)
+      +b = L.encode_record(r)
+      %Equal.sym(L.Parsed<S.Bytes>,L.read_extent()(L.extent(b,wire)),L.Field{b,wire},extent_reads(b,wire)) :
+        {L.restore_frame(True{},_,p,a,t => prefix => z => L.restore(k,t,prefix,z)) == Done{result} : L.Reply(L.Ledger)}
+      %Equal.sym(L.Reply(L.Record),L.verified_export(a,b),Done{r},valid) :
+        {L.restore_record(L.restore_kind(True{},_),b,wire,p,t => prefix => z => L.restore(k,t,prefix,z)) == Done{result} : L.Reply(L.Ledger)}
+      %Equal.sym(Nat,U32.to_nat(U32.from_nat(i)),i,iw) : {L.restore(k,wire,L.SealedStage{_,U32.to_nat(U32.from_nat(g)),parent,law_id,d,m,c} <> p,after_frame(a,r)) == Done{result} : L.Reply(L.Ledger)}
+      %Equal.sym(Nat,U32.to_nat(U32.from_nat(g)),g,gw) : {L.restore(k,wire,L.SealedStage{i,_,parent,law_id,d,m,c} <> p,after_frame(a,r)) == Done{result} : L.Reply(L.Ledger)}
+      ih
+
+def archive_step(+t: +List<L.SealedStage>,+s: L.LiveStage,+a: L.Anchor,+prefix: +List<L.SealedStage>,+item: L.SealedStage,width: seal_indices(item),
+    verified: {L.verified_export(a,L.encode_record(L.frozen_record(L.head(a),item))) == Done{L.frozen_record(L.head(a),item)} : L.Reply(L.Record)},
+    checked: {L.check_export(L.frozen_bounds(item),a,L.encode_record(L.frozen_record(L.head(a),item))) == Done{L.frozen_record(L.head(a),item)} : L.Reply(L.Record)},
+    ih: {L.export_list(t,s,after_frame(a,L.frozen_record(L.head(a),item))) == Done{archive_wire(t,s,after_frame(a,L.frozen_record(L.head(a),item)))} : L.Reply(S.Bytes)} &
+      {L.restore(List.length(&2,L.SealedStage,t),archive_wire(t,s,after_frame(a,L.frozen_record(L.head(a),item))),item <> prefix,after_frame(a,L.frozen_record(L.head(a),item))) ==
+        Done{L.Ledger{List.reverse.go(&2,L.SealedStage,t,item <> prefix),s}} : L.Reply(L.Ledger)}) ->
+    {L.export_list(item <> t,s,a) == Done{archive_wire(item <> t,s,a)} : L.Reply(S.Bytes)} &
+    {L.restore(1n+List.length(&2,L.SealedStage,t),archive_wire(item <> t,s,a),prefix,a) ==
+      Done{L.Ledger{List.reverse.go(&2,L.SealedStage,t,item <> prefix),s}} : L.Reply(L.Ledger)}:
+  Tuple{encoded,decoded} = ih
+  +r = L.frozen_record(L.head(a),item)
+  +b = L.encode_record(r)
+  +next = after_frame(a,r)
+  +rest = archive_wire(t,s,next)
+  +book = {L.Ledger{List.reverse.go(&2,L.SealedStage,t,item <> prefix),s} : L.Ledger}
+  first = Equal.cong(L.Reply(L.Record),L.Reply(S.Bytes),v => L.export_after(v,b,z => L.export_list(t,s,z)),
+    L.check_export(L.frozen_bounds(item),a,b),Done{r},checked)
+  last = Equal.cong(L.Reply(S.Bytes),L.Reply(S.Bytes),L.prepend_export(b),L.export_list(t,s,next),Done{rest},encoded)
+  (Equal.trans(L.Reply(S.Bytes),L.export_list(item <> t,s,a),L.prepend_export(b,L.export_list(t,s,next)),Done{L.extent(b,rest)},first,last),
+    frozen_restored(item,a,prefix,rest,List.length(&2,L.SealedStage,t),book,width,verified,decoded))
+
+def archive_roundtrip(xs: +List<L.SealedStage>,+s: L.LiveStage,+a: L.Anchor,+prefix: +List<L.SealedStage>,h: archive_shape(xs,s,a)) ->
+    {L.export_list(xs,s,a) == Done{archive_wire(xs,s,a)} : L.Reply(S.Bytes)} &
+    {L.restore(List.length(&2,L.SealedStage,xs),archive_wire(xs,s,a),prefix,a) ==
+      Done{L.Ledger{List.reverse.go(&2,L.SealedStage,xs,prefix),s}} : L.Reply(L.Ledger)}:
+  match xs:
+    case Nil{}:
+      Tuple{Tuple{width,bound},Tuple{shape,links}} = h
+      +r = L.live_record(L.head(a),s)
+      +wire = L.encode_record(r)
+      +verified = linked_frame(a,r,shape,links)
+      emitted = Equal.cong(L.Reply(L.Record),L.Reply(S.Bytes),v => L.export_after(v,wire,z => Done{[]}),
+        L.check_export(L.live_bounds(s),a,wire),Done{r},export_valid(L.live_bounds(s),a,r,bound,verified))
+      (emitted,live_restored(s,a,prefix,width,verified))
+    case Con{+item,+t}:
+      Tuple{Tuple{Tuple{width,bound},Tuple{shape,links}},rest} = h
+      +r = L.frozen_record(L.head(a),item)
+      +b = L.encode_record(r)
+      +next = after_frame(a,r)
+      +wire = archive_wire(t,s,next)
+      +verified = linked_frame(a,r,shape,links)
+      archive_step(t,s,a,prefix,item,width,verified,export_valid(L.frozen_bounds(item),a,r,bound,verified),
+        archive_roundtrip(t,s,next,item <> prefix,rest))
+
+def reverse_stages(xs: +List<L.SealedStage>,acc: +List<L.SealedStage>,tail: +List<L.SealedStage>) ->
+    {List.reverse.go(&2,L.SealedStage,List.reverse.go(&2,L.SealedStage,xs,acc),tail) ==
+     List.reverse.go(&2,L.SealedStage,acc,List.append(&2,L.SealedStage,xs,tail)) : +List<L.SealedStage>}:
+  match xs:
+    case Nil{}: {==}
+    case Con{x,t}: reverse_stages(t,x <> acc,tail)
+
+def empty_suffix(xs: +List<L.SealedStage>) -> {List.append(&2,L.SealedStage,xs,[]) == xs : +List<L.SealedStage>}:
+  match xs:
+    case Nil{}: {==}
+    case Con{+x,+t}: Equal.cong(+List<L.SealedStage>,+List<L.SealedStage>,v => x <> v,List.append(&2,L.SealedStage,t,[]),t,empty_suffix(t))
+
+def restored_order(+xs: +List<L.SealedStage>) -> {List.reverse(&2,L.SealedStage,List.reverse(&2,L.SealedStage,xs)) == xs : +List<L.SealedStage>}:
+  Equal.trans(+List<L.SealedStage>,List.reverse(&2,L.SealedStage,List.reverse(&2,L.SealedStage,xs)),List.append(&2,L.SealedStage,xs,[]),xs,
+    reverse_stages(xs,[],[]),empty_suffix(xs))
+
+def representable(book: L.Ledger) -> Type:
+  L.Ledger{p,+s} = book
+  archive_shape(List.reverse(&2,L.SealedStage,p),s,L.genesis(L.live_law(s)))
+
+def archive_bytes(book: L.Ledger) -> S.Bytes:
+  L.Ledger{p,+s} = book
+  +order = List.reverse(&2,L.SealedStage,p)
+  L.put_nat(List.length(&2,L.SealedStage,order),archive_wire(order,s,L.genesis(L.live_law(s))))
+
+def whole_ledger(+p: +List<L.SealedStage>,+s: L.LiveStage,
+    result: {L.export_list(List.reverse(&2,L.SealedStage,p),s,L.genesis(L.live_law(s))) ==
+      Done{archive_wire(List.reverse(&2,L.SealedStage,p),s,L.genesis(L.live_law(s)))} : L.Reply(S.Bytes)} &
+    {L.restore(List.length(&2,L.SealedStage,List.reverse(&2,L.SealedStage,p)),archive_wire(List.reverse(&2,L.SealedStage,p),s,L.genesis(L.live_law(s))),[],L.genesis(L.live_law(s))) ==
+      Done{L.Ledger{List.reverse(&2,L.SealedStage,List.reverse(&2,L.SealedStage,p)),s}} : L.Reply(L.Ledger)}) ->
+    {L.encode(L.Ledger{p,s}) == Done{archive_bytes(L.Ledger{p,s})} : L.Reply(S.Bytes)} &
+    {L.decode(L.live_law(s),archive_bytes(L.Ledger{p,s})) == Done{L.Ledger{p,s}} : L.Reply(L.Ledger)}:
+  Tuple{encoded,decoded} = result
+  +order = List.reverse(&2,L.SealedStage,p)
+  +a = L.genesis(L.live_law(s))
+  +n = List.length(&2,L.SealedStage,order)
+  +raw = archive_wire(order,s,a)
+  +wire = L.put_nat(n,raw)
+  +book = {L.Ledger{p,s} : L.Ledger}
+  parsed = Equal.cong(L.Parsed<Nat>,L.Reply(L.Ledger),L.restore_count(L.live_law(s)),L.read_nat()(wire),L.Field{n,raw},nat_field(n,raw))
+  ordered = Equal.cong(+List<L.SealedStage>,L.Reply(L.Ledger),xs => Done{L.Ledger{xs,s}},List.reverse(&2,L.SealedStage,order),p,restored_order(p))
+  (Equal.cong(L.Reply(S.Bytes),L.Reply(S.Bytes),L.with_count(n),L.export_list(order,s,a),Done{raw},encoded),
+   Equal.trans(L.Reply(L.Ledger),L.decode(L.live_law(s),wire),L.restore(n,raw,[],a),Done{book},parsed,
+     Equal.trans(L.Reply(L.Ledger),L.restore(n,raw,[],a),Done{L.Ledger{List.reverse(&2,L.SealedStage,order),s}},Done{book},decoded,ordered)))
+
+def canonical_ledger_roundtrip(book: L.Ledger,h: representable(book)) ->
+    {L.encode(book) == Done{archive_bytes(book)} : L.Reply(S.Bytes)} &
+    {L.decode(L.live_law(L.live_stage(book)),archive_bytes(book)) == Done{book} : L.Reply(L.Ledger)}:
+  match book:
+    case L.Ledger{+p,+s}:
+      +order = List.reverse(&2,L.SealedStage,p)
+      +a = L.genesis(L.live_law(s))
+      whole_ledger(p,s,archive_roundtrip(order,s,a,[],h))
+
+def resume_result(v: L.Reply(L.Ledger),byte: U32) -> L.Reply(L.Ledger):
+  match v:
+    case Fail{e}: Fail{e}
+    case Done{b}: Done{L.resume_observation(b,byte)}
+
+def exact_next_observation(+book: L.Ledger,wire: S.Bytes,law_id: S.Bytes,byte: U32,
+    restored: {L.decode(law_id,wire) == Done{book} : L.Reply(L.Ledger)}) ->
+    {resume_result(L.decode(law_id,wire),byte) == Done{L.resume_observation(book,byte)} : L.Reply(L.Ledger)}:
+  Equal.cong(L.Reply(L.Ledger),L.Reply(L.Ledger),v => resume_result(v,byte),L.decode(law_id,wire),Done{book},restored)
+
+def roundtrip_reader(-P: Type,-Q: Type,pair: P & Q) -> Q:
+  Tuple{_,v} = pair
+  v
+
+def restored_next_step(+book: L.Ledger,+byte: U32,h: representable(book)) ->
+    {resume_result(L.decode(L.live_law(L.live_stage(book)),archive_bytes(book)),byte) ==
+        Done{L.resume_observation(book,byte)} : L.Reply(L.Ledger)}:
+  restored = roundtrip_reader({L.encode(book) == Done{archive_bytes(book)} : L.Reply(S.Bytes)},
+    {L.decode(L.live_law(L.live_stage(book)),archive_bytes(book)) == Done{book} : L.Reply(L.Ledger)},canonical_ledger_roundtrip(book,h))
+  exact_next_observation(book,archive_bytes(book),L.live_law(L.live_stage(book)),byte,restored)
+
+def prefix_choice(ok: Bool,+book: L.Ledger,+next: L.Ledger,h: {L.sealed_prefix(next) == L.sealed_prefix(book) : +List<L.SealedStage>}) ->
+    {L.sealed_prefix(D.branch(L.Ledger,ok,u => next,u => book)) == L.sealed_prefix(book) : +List<L.SealedStage>}:
+  match ok:
+    case True{}: h
+    case False{}: {==}
+
+def next_prefix(+book: L.Ledger,+byte: U32) ->
+    {L.sealed_prefix(L.resume_observation(book,byte)) == L.sealed_prefix(book) : +List<L.SealedStage>}:
+  match book:
+    case L.Ledger{+p,L.LiveStage{+i,+g,+h,+law_id,L.Model{+core,+rev,L.Direct{+learner}},_}}:
+      +next = M.advance(learner,byte,None{})
+      prefix_choice(L.observation_open(learner,byte),book,L.Ledger{p,L.LiveStage{i,g,h,law_id,L.model(core,1n+rev,next),L.learner_funds(next)}},{==})
+
+    case L.Ledger{_,L.LiveStage{_,_,_,_,L.Model{_,_,L.UninhabitedImage{_,empty}},_}}:
+      Empty.absurd({L.sealed_prefix(L.resume_observation(book,byte)) == L.sealed_prefix(book) : +List<L.SealedStage>},empty)
+
+def replacement_rejected(+law_id: S.Bytes,+trusted: S.Bytes,+wire: S.Bytes,
+    opposite: {S.digest_eq(trusted,List.drop(&2,U32,wire,Nat.sub(L.size(wire),32n))) == False{} : Bool}) ->
+    {L.restore_pinned(law_id,L.RecordHeadDigest{trusted},wire) == Fail{L.WrongHead{}} : L.Reply(L.Ledger)}:
+  +same = S.digest_eq(trusted,List.drop(&2,U32,wire,Nat.sub(L.size(wire),32n)))
+  %Equal.sym(Bool,same,False{},opposite) : {L.decode_trusted(_,law_id,wire) == Fail{L.WrongHead{}} : L.Reply(L.Ledger)}
+  {==}
+
+def archive_tip(xs: +List<L.SealedStage>,+anchor: L.Anchor) -> L.Anchor:
+  match xs:
+    case Nil{}: anchor
+    case Con{s,t}: archive_tip(t,after_frame(anchor,L.frozen_record(L.head(anchor),s)))
+
+# Extending an existing history requires checks on the new current frame.
+# Every previously committed record inherits its original codec and link
+# witnesses, including when two observations separate journal generations.
+def replace_tip(xs: +List<L.SealedStage>,+old: L.LiveStage,+next: L.LiveStage,+anchor: L.Anchor,
+    history: archive_shape(xs,old,anchor),tip: archive_shape([],next,archive_tip(xs,anchor))) ->
+    archive_shape(xs,next,anchor):
+  match xs:
+    case Nil{}: tip
+    case Con{+s,+t}:
+      Tuple{sealed,remaining} = history
+      (sealed,replace_tip(t,old,next,after_frame(anchor,L.frozen_record(L.head(anchor),s)),remaining,tip))
+
+def same_history_law(+xs: +List<L.SealedStage>,+old: L.LiveStage,+from_law: S.Bytes,+to_law: S.Bytes,
+    h: {from_law == to_law : S.Bytes},source: archive_shape(xs,old,L.genesis(from_law))) -> archive_shape(xs,old,L.genesis(to_law)):
+  %h : archive_shape(xs,old,L.genesis(_))
+  source
+
+def reachable_live_roundtrip(+prefix: +List<L.SealedStage>,+old: L.LiveStage,+next: L.LiveStage,
+    same_law: {L.live_law(old) == L.live_law(next) : S.Bytes},
+    history: representable(L.Ledger{prefix,old}),
+    tip: archive_shape([],next,archive_tip(List.reverse(&2,L.SealedStage,prefix),L.genesis(L.live_law(next))))) ->
+    {L.encode(L.Ledger{prefix,next}) == Done{archive_bytes(L.Ledger{prefix,next})} : L.Reply(S.Bytes)} &
+    {L.decode(L.live_law(next),archive_bytes(L.Ledger{prefix,next})) == Done{L.Ledger{prefix,next}} : L.Reply(L.Ledger)}:
+  +xs = List.reverse(&2,L.SealedStage,prefix)
+  prior = same_history_law(xs,old,L.live_law(old),L.live_law(next),same_law,history)
+  canonical_ledger_roundtrip(L.Ledger{prefix,next},replace_tip(xs,old,next,L.genesis(L.live_law(next)),prior,tip))
+
+def law_choice(ok: Bool,+book: L.Ledger,+next: L.Ledger,
+    same: {L.live_law(L.live_stage(book)) == L.live_law(L.live_stage(next)) : S.Bytes}) ->
+    {L.live_law(L.live_stage(book)) == L.live_law(L.live_stage(D.branch(L.Ledger,ok,u => next,u => book))) : S.Bytes}:
+  match ok:
+    case False{}: {==}
+    case True{}: same
+
+def observation_law(+book: L.Ledger,+x: U32) ->
+    {L.live_law(L.live_stage(book)) == L.live_law(L.live_stage(L.resume_observation(book,x))) : S.Bytes}:
+  match book:
+    case L.Ledger{+p,L.LiveStage{+i,+g,+h,+l,L.Model{+core,+rev,+r},_}}:
+      +learner = L.resident_value(r)
+      +next = M.advance(learner,x,None{})
+      law_choice(L.observation_open(learner,x),book,L.Ledger{p,L.LiveStage{i,g,h,l,L.model(core,1n+rev,next),L.learner_funds(next)}},{==})
+
+def live_roundtrip(book: L.Ledger) -> Type:
+  {L.encode(book) == Done{archive_bytes(book)} : L.Reply(S.Bytes)} &
+    {L.decode(L.live_law(L.live_stage(book)),archive_bytes(book)) == Done{book} : L.Reply(L.Ledger)}
+
+def unchanged_archive(+before: L.Ledger,+after: L.Ledger,history: representable(before),
+    prefix: {L.sealed_prefix(after) == L.sealed_prefix(before) : +List<L.SealedStage>},
+    law_ok: {L.live_law(L.live_stage(before)) == L.live_law(L.live_stage(after)) : S.Bytes},
+    tip: archive_shape([],L.live_stage(after),archive_tip(List.reverse(&2,L.SealedStage,L.sealed_prefix(before)),L.genesis(L.live_law(L.live_stage(after)))))) ->
+    live_roundtrip(after):
+  match before after:
+    case L.Ledger{+p,+old} L.Ledger{+q,+next}:
+      %Equal.sym(+List<L.SealedStage>,q,p,prefix) : live_roundtrip(L.Ledger{_,next})
+      reachable_live_roundtrip(p,old,next,law_ok,history,tip)
+
+def observation_roundtrip(+book: L.Ledger,+x: U32,history: representable(book),
+    tip: archive_shape([],L.live_stage(L.resume_observation(book,x)),
+      archive_tip(List.reverse(&2,L.SealedStage,L.sealed_prefix(book)),L.genesis(L.live_law(L.live_stage(L.resume_observation(book,x))))))) ->
+    live_roundtrip(L.resume_observation(book,x)):
+  unchanged_archive(book,L.resume_observation(book,x),history,next_prefix(book,x),observation_law(book,x),tip)
+
+# The complete step is a total pure function of one bounded live image and
+# one octet. This proof ranges over that fixed image arena, independently of
+# prior observations and sealed storage. The caller fixes a deterministic
+# work or space metric. The resulting maximum is proof-only. Dispatch and
+# parser limits in mdl_proof give smaller operational bounds on those jobs.
+def measured_read(~meter: M.Learner -> U32 -> M.Learner -> Nat,r: L.Parsed<M.Learner>,+x: U32) -> Nat:
+  match r:
+    case L.Field{+s,Nil{}}: meter(s,x,M.advance(s,x,None{}))
+    case _: 0n
+
+def image_cost(~meter: M.Learner -> U32 -> M.Learner -> Nat,wire: S.Bytes) -> Nat:
+  match wire:
+    case Nil{}: 0n
+    case Con{x,+b}: measured_read(~meter,L.read_learner(1n+L.size(b))(b),x)
+
+def collect_word(+n: Nat,w: Word(n)) -> +List<Bool>:
+  match n w:
+    case 0n WNil{}: []
+    case 1n+k WCon{x,t}: x <> collect_word(k,t)
+
+def append_one(-A: Data,pre: +List<A>,+x: A,+tail: +List<A>) ->
+    {List.append(&2,A,List.append(&2,A,pre,[x]),tail) == List.append(&2,A,pre,x <> tail) : +List<A>}:
+  match pre:
+    case Nil{}: {==}
+    case Con{+h,+t}: Equal.cong(+List<A>,+List<A>,v => h <> v,List.append(&2,A,List.append(&2,A,t,[x]),tail),
+      List.append(&2,A,t,x <> tail),append_one(A,t,x,tail))
+
+def append_empty(-A: Data,pre: +List<A>) -> {List.append(&2,A,pre,[]) == pre : +List<A>}:
+  match pre:
+    case Nil{}: {==}
+    case Con{+x,+t}: Equal.cong(+List<A>,+List<A>,v => x <> v,List.append(&2,A,t,[]),t,append_empty(A,t))
+
+def le_reflex(n: Nat) -> {Nat.is_le(n,n) == True{} : Bool}:
+  match n:
+    case 0n: {==}
+    case 1n+k: le_reflex(k)
+
+def le_zero(n: Nat) -> {Nat.is_le(0n,n) == True{} : Bool}:
+  match n:
+    case 0n: {==}
+    case 1n+k: {==}
+
+def le_chain(a: Nat,b: Nat,c: Nat,h: {Nat.is_le(a,b) == True{} : Bool},j: {Nat.is_le(b,c) == True{} : Bool}) ->
+    {Nat.is_le(a,c) == True{} : Bool}:
+  match a b c:
+    case 0n _ 0n: {==}
+    case 0n _ 1n+_: {==}
+    case 1n+k 0n z: Empty.absurd({Nat.is_le(1n+k,z) == True{} : Bool},bool_clash(False{},h))
+    case 1n+k 1n+m 0n: j
+    case 1n+k 1n+m 1n+n: le_chain(k,m,n,h,j)
+
+def maximum_left(a: Nat,b: Nat) -> {Nat.is_le(a,Nat.max(a,b)) == True{} : Bool}:
+  match a b:
+    case 0n v: le_zero(v)
+    case 1n+k 0n: le_reflex(k)
+    case 1n+k 1n+m: maximum_left(k,m)
+
+def maximum_right(a: Nat,b: Nat) -> {Nat.is_le(b,Nat.max(a,b)) == True{} : Bool}:
+  match a b:
+    case 0n v: le_reflex(v)
+    case 1n+k 0n: {==}
+    case 1n+k 1n+m: maximum_right(k,m)
+
+type BlockRead<-A: Data> is Data:
+  ShortBlock{}
+  WholeBlock{data: A,more: +List<Bool>}
+
+def read_head(-n: Nat,b: Bool,tail: BlockRead<Word(n)>) -> BlockRead<Word(1n+n)>:
+  match tail:
+    case ShortBlock{}: ShortBlock{}
+    case WholeBlock{w,t}: WholeBlock{WCon{b,w},t}
+
+def read_block(n: Nat,bits: +List<Bool>) -> BlockRead<Word(n)>:
+  match n bits:
+    case 0n t: WholeBlock{WNil{},t}
+    case 1n+k Nil{}: ShortBlock{}
+    case 1n++k Con{x,t}: read_head(k,x,read_block(k,t))
+
+def block_roundtrip(+n: Nat,w: Word(n),+tail: +List<Bool>) ->
+    {read_block(n,List.append(&2,Bool,collect_word(n,w),tail)) == WholeBlock{w,tail} : BlockRead<Word(n)>}:
+  match n w:
+    case 0n WNil{}: {==}
+    case 1n++k WCon{+b,+v}:
+      Equal.cong(BlockRead<Word(k)>,BlockRead<Word(1n+k)>,z => read_head(k,b,z),
+        read_block(k,List.append(&2,Bool,collect_word(k,v),tail)),WholeBlock{v,tail},block_roundtrip(k,v,tail))
+
+def collect_image(xs: S.Bytes) -> +List<Bool>:
+  match xs:
+    case Nil{}: []
+    case Con{U32{w},t}: List.append(&2,Bool,collect_word(32n,w),collect_image(t))
+
+def add_image_word(r: BlockRead<Word(32n)>,next: +List<Bool> -> S.Bytes) -> S.Bytes:
+  match r:
+    case ShortBlock{}: []
+    case WholeBlock{w,t}: U32{w} <> next(t)
+
+def unpack_image(slots: Nat,bits: +List<Bool>) -> S.Bytes:
+  match slots:
+    case 0n: []
+    case 1n+k: add_image_word(read_block(32n,bits),t => unpack_image(k,t))
+
+def arena_room(-A: Data,slots: Nat,xs: +List<A>) -> Data:
+  match slots xs:
+    case _ Nil{}: Unit
+    case 0n Con{_,_}: Empty
+    case 1n+k Con{_,t}: arena_room(A,k,t)
+
+def unpack_collected(slots: Nat,xs: S.Bytes,room: arena_room(U32,slots,xs)) ->
+    {unpack_image(slots,collect_image(xs)) == xs : S.Bytes}:
+  match slots xs:
+    case 0n Nil{}: {==}
+    case 0n Con{x,t}: Empty.absurd({[] == x <> t : S.Bytes},room)
+    case 1n+k Nil{}: {==}
+    case 1n++k Con{U32{+w},+t}:
+      +tail = collect_image(t)
+      %Equal.sym(BlockRead<Word(32n)>,read_block(32n,List.append(&2,Bool,collect_word(32n,w),tail)),WholeBlock{w,tail},block_roundtrip(32n,w,tail)) :
+        {add_image_word(_,z => unpack_image(k,z)) == U32{w} <> t : S.Bytes}
+      Equal.cong(S.Bytes,S.Bytes,z => U32{w} <> z,unpack_image(k,tail),t,unpack_collected(k,t,room))
+
+def word_room(n: Nat,w: Word(n),+slots: Nat,+tail: +List<Bool>,h: arena_room(Bool,slots,tail)) ->
+    arena_room(Bool,Nat.add(n,slots),List.append(&2,Bool,collect_word(n,w),tail)):
+  match n w:
+    case 0n WNil{}: h
+    case 1n+k WCon{_,t}: word_room(k,t,slots,tail,h)
+
+def collected_room(slots: Nat,xs: S.Bytes,room: arena_room(U32,slots,xs)) ->
+    arena_room(Bool,Nat.mul(slots,32n),collect_image(xs)):
+  match slots xs:
+    case 0n Nil{}: Unit{}
+    case 0n Con{U32{w},t}: Empty.absurd(arena_room(Bool,0n,collect_image(U32{w} <> t)),room)
+    case 1n+k Nil{}: Unit{}
+    case 1n++k Con{U32{+w},+t}: word_room(32n,w,Nat.mul(k,32n),collect_image(t),collected_room(k,t,room))
+
+def bit_cost(~meter: M.Learner -> U32 -> M.Learner -> Nat,slots: Nat,prefix: +List<Bool>) -> Nat:
+  image_cost(~meter,unpack_image(slots,prefix))
+
+# The universe includes malformed encodings. Their cost cannot lower the
+# maximum for a well-formed encoding of an actual learner and contact.
+def arena_max(~meter: M.Learner -> U32 -> M.Learner -> Nat,+slots: Nat,n: Nat,+prefix: +List<Bool>) -> Nat:
+  match n:
+    case 0n: bit_cost(~meter,slots,prefix)
+    case 1n++k:
+      Nat.max(bit_cost(~meter,slots,prefix),
+        Nat.max(arena_max(~meter,slots,k,List.append(&2,Bool,prefix,[False{}])),
+                arena_max(~meter,slots,k,List.append(&2,Bool,prefix,[True{}]))))
+
+def selected_image(~meter: M.Learner -> U32 -> M.Learner -> Nat,+slots: Nat,+k: Nat,+prefix: +List<Bool>,b: Bool) ->
+    {Nat.is_le(arena_max(~meter,slots,k,List.append(&2,Bool,prefix,[b])),arena_max(~meter,slots,1n+k,prefix)) == True{} : Bool}:
+  match b:
+    case False{}:
+      +x = arena_max(~meter,slots,k,List.append(&2,Bool,prefix,[False{}]))
+      +y = arena_max(~meter,slots,k,List.append(&2,Bool,prefix,[True{}]))
+      le_chain(x,Nat.max(x,y),arena_max(~meter,slots,1n+k,prefix),maximum_left(x,y),
+        maximum_right(bit_cost(~meter,slots,prefix),Nat.max(x,y)))
+    case True{}:
+      +x = arena_max(~meter,slots,k,List.append(&2,Bool,prefix,[False{}]))
+      +y = arena_max(~meter,slots,k,List.append(&2,Bool,prefix,[True{}]))
+      le_chain(y,Nat.max(x,y),arena_max(~meter,slots,1n+k,prefix),maximum_right(x,y),
+        maximum_right(bit_cost(~meter,slots,prefix),Nat.max(x,y)))
+
+def image_bound(~meter: M.Learner -> U32 -> M.Learner -> Nat,+slots: Nat,n: Nat,+bits: +List<Bool>,+prefix: +List<Bool>,
+    room: arena_room(Bool,n,bits)) ->
+    {Nat.is_le(bit_cost(~meter,slots,List.append(&2,Bool,prefix,bits)),arena_max(~meter,slots,n,prefix)) == True{} : Bool}:
+  match n bits:
+    case 0n Nil{}:
+      %Equal.sym(+List<Bool>,List.append(&2,Bool,prefix,[]),prefix,append_empty(Bool,prefix)) :
+        {Nat.is_le(bit_cost(~meter,slots,_),bit_cost(~meter,slots,prefix)) == True{} : Bool}
+      le_reflex(bit_cost(~meter,slots,prefix))
+    case 0n Con{b,t}: Empty.absurd({Nat.is_le(bit_cost(~meter,slots,List.append(&2,Bool,prefix,b <> t)),bit_cost(~meter,slots,prefix)) == True{} : Bool},room)
+    case 1n++k Nil{}:
+      %Equal.sym(+List<Bool>,List.append(&2,Bool,prefix,[]),prefix,append_empty(Bool,prefix)) :
+        {Nat.is_le(bit_cost(~meter,slots,_),arena_max(~meter,slots,1n+k,prefix)) == True{} : Bool}
+      maximum_left(bit_cost(~meter,slots,prefix),Nat.max(arena_max(~meter,slots,k,List.append(&2,Bool,prefix,[False{}])),
+        arena_max(~meter,slots,k,List.append(&2,Bool,prefix,[True{}]))))
+    case 1n++k Con{+b,+t}:
+      +p = List.append(&2,Bool,prefix,[b])
+      %append_one(Bool,prefix,b,t) : {Nat.is_le(bit_cost(~meter,slots,_),arena_max(~meter,slots,1n+k,prefix)) == True{} : Bool}
+      le_chain(bit_cost(~meter,slots,List.append(&2,Bool,p,t)),arena_max(~meter,slots,k,p),arena_max(~meter,slots,1n+k,prefix),
+        image_bound(~meter,slots,k,t,p,room),selected_image(~meter,slots,k,prefix,b))
+
+def arena_cost_bound(~meter: M.Learner -> U32 -> M.Learner -> Nat,+capacity: Nat,+wire: S.Bytes,
+    +room: arena_room(U32,capacity,wire)) ->
+    {Nat.is_le(image_cost(~meter,wire),arena_max(~meter,capacity,Nat.mul(capacity,32n),[])) == True{} : Bool}:
+  +bits = collect_image(wire)
+  %unpack_collected(capacity,wire,room) :
+    {Nat.is_le(image_cost(~meter,_),arena_max(~meter,capacity,Nat.mul(capacity,32n),[])) == True{} : Bool}
+  image_bound(~meter,capacity,Nat.mul(capacity,32n),bits,[],collected_room(capacity,wire,room))
+
+def complete_step_bound(~meter: M.Learner -> U32 -> M.Learner -> Nat,+capacity: Nat,+state: M.Learner,+x: U32,
+    shape: learner_shape(1n+L.size(L.put_learner(state,[])),state),
+    room: arena_room(U32,capacity,x <> L.put_learner(state,[]))) ->
+    {Nat.is_le(meter(state,x,M.advance(state,x,None{})),arena_max(~meter,capacity,Nat.mul(capacity,32n),[])) == True{} : Bool}:
+  +wire = L.put_learner(state,[])
+  +fuel = {1n+L.size(wire) : Nat}
+  %learner_field(fuel,state,[],shape) :
+    {Nat.is_le(measured_read(~meter,_,x),arena_max(~meter,capacity,Nat.mul(capacity,32n),[])) == True{} : Bool}
+  arena_cost_bound(~meter,capacity,x <> wire,room)

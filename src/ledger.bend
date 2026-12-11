@@ -1,4 +1,5 @@
 import Base
+import ./mdl.bend as M
 import ./hq.bend as H
 import ./dag.bend as D
 import ./economy.bend as E
@@ -16,12 +17,33 @@ type Candidate is Data:
 
 # The HQ bank owns the semantic routing tree. Specialist and candidate roots
 # are indices in the ordered table of canonical production DAGs.
-type Model is Data:
-  Model{bank: H.HQBank, table: +List<D.DAG>, pool: +List<Specialist>, frontier: +List<Candidate>,
+type Components is Data:
+  Components{bank: H.HQBank, table: +List<D.DAG>, pool: +List<Specialist>, frontier: +List<Candidate>,
         market: R.DeviceMarket, rng: U32, coder: U32, evaluator: U32, codec: U32, publication: Nat}
 
+# Resident is a heap reference under the native backend. The recursive
+# alternative has an empty payload and cannot be constructed. This keeps
+# checkpoint, merge and seal continuations within the backend arity limit.
+type Resident is Data:
+  Direct{learner: M.Learner}
+  UninhabitedImage{target: Resident,empty: Empty}
+
+def resident(l: M.Learner) -> Resident:
+  Direct{l}
+
+def resident_value(r: Resident) -> M.Learner:
+  match r:
+    case Direct{l}: l
+    case UninhabitedImage{_,empty}: Empty.absurd(M.Learner,empty)
+
+type Model is Data:
+  Model{core: Components,live_revision: Nat,image: Resident}
+
+def model(core: Components,rev: Nat,l: M.Learner) -> Model:
+  Model{core,rev,resident(l)}
+
 type LiveStage is Data:
-  LiveStage{stage_id: Nat, generation: Nat, parent_digest: Bytes, law_digest: Bytes, model: Model, economy: E.EconomyState}
+  LiveStage{stage_id: Nat, commit_generation: Nat, parent_digest: Bytes, law_digest: Bytes, model: Model, economy: E.EconomyState}
 
 # Balances in a historical report cannot be passed to economy settlement.
 type HistoricalCapital is Data:
@@ -48,9 +70,9 @@ def stage_id(s: LiveStage) -> Nat:
   i
 
 def replace_live(old: LiveStage,next: LiveStage) -> LiveStage:
-  LiveStage{i,g,p,l,_,_} = old
-  LiveStage{_,_,_,_,m,e} = next
-  LiveStage{i,1n+g,p,l,m,e}
+  LiveStage{i,g,p,l,Model{_,revision,_},_} = old
+  LiveStage{_,_,_,_,Model{core,_,learner},e} = next
+  LiveStage{i,g,p,l,Model{core,1n+revision,learner},e}
 
 def observe_live(book: Ledger,next: LiveStage) -> Ledger:
   Ledger{p,old} = book
@@ -692,16 +714,16 @@ def read_candidate(+f: Nat) -> Read(Candidate):
     billed_work : Nat <- read_nat()
     return Candidate{root,owner,remaining,evidence,billed_work}
 
-def put_model(v: Model,t: Bytes) -> Bytes:
+def put_components(v: Components,t: Bytes) -> Bytes:
   match v:
-    case Model{bank,dag_table,pool,frontier,market,rng,coder,evaluator,codec,publication}: put_bank(bank,
+    case Components{bank,dag_table,pool,frontier,market,rng,coder,evaluator,codec,publication}: put_bank(bank,
         put_list(~D.DAG,~put_dag,dag_table,
         put_list(~Specialist,~put_specialist,pool,
         put_list(~Candidate,~put_candidate,frontier,
         put_market(market,S.be32(rng,S.be32(coder,S.be32(evaluator,S.be32(codec,put_nat(publication,t))))))))))
 
-def read_model(+f: Nat) -> Read(Model):
-  do Read<Model>:
+def read_components(+f: Nat) -> Read(Components):
+  do Read<Components>:
     bank : H.HQBank <- read_bank(f)
     dag_table : +List<D.DAG> <- read_list(~D.DAG,~(d => read_dag(d)),f,f)
     pool : +List<Specialist> <- read_list(~Specialist,~(d => read_specialist(d)),f,f)
@@ -712,7 +734,579 @@ def read_model(+f: Nat) -> Read(Model):
     evaluator : U32 <- read_u32
     codec : U32 <- read_u32
     publication : Nat <- read_nat()
-    return Model{bank,dag_table,pool,frontier,market,rng,coder,evaluator,codec,publication}
+    return Components{bank,dag_table,pool,frontier,market,rng,coder,evaluator,codec,publication}
+
+def put_signed(v: D.Signed,t: Bytes) -> Bytes:
+  match v:
+    case D.Zed{}: 0 <> t
+    case D.Neg{x0}: 1 <> put_digits(x0,t)
+    case D.Pos{x0}: 2 <> put_digits(x0,t)
+
+def signed_tag(+f: Nat,tag: Nat) -> Read(D.Signed):
+  match tag:
+    case 0n:
+      Read.pure(D.Signed,D.Zed{})
+    case 1n:
+      do Read<D.Signed>:
+        x0 : D.UInt <- read_digits
+        return D.Neg{x0}
+    case 2n:
+      do Read<D.Signed>:
+        x0 : D.UInt <- read_digits
+        return D.Pos{x0}
+    case _: reject(D.Signed)
+
+def read_signed(+fuel: Nat) -> Read(D.Signed):
+  Read.bind(Nat,D.Signed,read_tag,signed_tag(fuel))
+
+def put_fraction(v: D.Rational,t: Bytes) -> Bytes:
+  match v:
+    case D.Fraction{x0,x1}: put_signed(x0,put_digits(x1,t))
+
+def read_fraction(+f: Nat) -> Read(D.Rational):
+  do Read<D.Rational>:
+    x0 : D.Signed <- read_signed(f)
+    x1 : D.UInt <- read_digits
+    return D.Fraction{x0,x1}
+
+def put_domain_type(v: D.Ty,t: Bytes) -> Bytes:
+  match v:
+    case D.TUnit{}: 0 <> t
+    case D.TBool{}: 1 <> t
+    case D.TByte{}: 2 <> t
+    case D.THQ{}: 3 <> t
+    case D.Prod{x0,x1}: 4 <> put_domain_type(x0,put_domain_type(x1,t))
+    case _: 255 <> t
+
+def domain_type_tag(+f: Nat,left: Read(D.Ty),right: Read(D.Ty),tag: Nat) -> Read(D.Ty):
+  match tag:
+    case 0n:
+      Read.pure(D.Ty,D.TUnit{})
+    case 1n:
+      Read.pure(D.Ty,D.TBool{})
+    case 2n:
+      Read.pure(D.Ty,D.TByte{})
+    case 3n:
+      Read.pure(D.Ty,D.THQ{})
+    case 4n:
+      do Read<D.Ty>:
+        x0 : D.Ty <- left
+        x1 : D.Ty <- right
+        return D.Prod{x0,x1}
+    case _: reject(D.Ty)
+
+def read_domain_type(+fuel: Nat) -> Read(D.Ty):
+  match fuel:
+    case 0n: reject(D.Ty)
+    case 1n+f: Read.bind(Nat,D.Ty,read_tag,domain_type_tag(f,b => read_domain_type(f)(b),b => read_domain_type(f)(b)))
+
+def put_ground_value(v: D.Value,t: Bytes) -> Bytes:
+  match v:
+    case D.VUnit{}: 0 <> t
+    case D.VBool{x0}: 1 <> put_bool(x0,t)
+    case D.VByte{x0}: 2 <> put_octet(x0,t)
+    case D.VHQ{x0,x1,x2,x3}: 3 <> put_fraction(x0,put_fraction(x1,put_fraction(x2,put_fraction(x3,t))))
+    case D.VPair{x0,x1}: 4 <> put_ground_value(x0,put_ground_value(x1,t))
+    case _: 255 <> t
+
+def ground_value_tag(+f: Nat,left: Read(D.Value),right: Read(D.Value),tag: Nat) -> Read(D.Value):
+  match tag:
+    case 0n:
+      Read.pure(D.Value,D.VUnit{})
+    case 1n:
+      do Read<D.Value>:
+        x0 : Bool <- read_bool
+        return D.VBool{x0}
+    case 2n:
+      do Read<D.Value>:
+        x0 : Word(8n) <- read_octet
+        return D.VByte{x0}
+    case 3n:
+      do Read<D.Value>:
+        x0 : D.Rational <- read_fraction(f)
+        x1 : D.Rational <- read_fraction(f)
+        x2 : D.Rational <- read_fraction(f)
+        x3 : D.Rational <- read_fraction(f)
+        return D.VHQ{x0,x1,x2,x3}
+    case 4n:
+      do Read<D.Value>:
+        x0 : D.Value <- left
+        x1 : D.Value <- right
+        return D.VPair{x0,x1}
+    case _: reject(D.Value)
+
+def read_ground_value(+fuel: Nat) -> Read(D.Value):
+  match fuel:
+    case 0n: reject(D.Value)
+    case 1n+f: Read.bind(Nat,D.Value,read_tag,ground_value_tag(f,b => read_ground_value(f)(b),b => read_ground_value(f)(b)))
+
+def put_role_value(v: M.Roles,t: Bytes) -> Bytes:
+  match v:
+    case M.BoundByte{x0,x1}: 0 <> put_hq(x0,put_hq(x1,t))
+    case M.Fields{x0,x1}: 1 <> put_role_value(x0,put_role_value(x1,t))
+    case M.Datum{x0}: 2 <> put_ground_value(x0,t)
+
+def role_value_tag(+f: Nat,left: Read(M.Roles),right: Read(M.Roles),tag: Nat) -> Read(M.Roles):
+  match tag:
+    case 0n:
+      do Read<M.Roles>:
+        x0 : H.HQ <- read_hq(f)
+        x1 : H.HQ <- read_hq(f)
+        return M.BoundByte{x0,x1}
+    case 1n:
+      do Read<M.Roles>:
+        x0 : M.Roles <- left
+        x1 : M.Roles <- right
+        return M.Fields{x0,x1}
+    case 2n:
+      do Read<M.Roles>:
+        x0 : D.Value <- read_ground_value(f)
+        return M.Datum{x0}
+    case _: reject(M.Roles)
+
+def read_role_value(+fuel: Nat) -> Read(M.Roles):
+  match fuel:
+    case 0n: reject(M.Roles)
+    case 1n+f: Read.bind(Nat,M.Roles,read_tag,role_value_tag(f,b => read_role_value(f)(b),b => read_role_value(f)(b)))
+
+def put_reduction(v: M.Demonstration,t: Bytes) -> Bytes:
+  match v:
+    case M.Reduction{x0,x1}: put_ground_value(x0,put_ground_value(x1,t))
+
+def read_reduction(+f: Nat) -> Read(M.Demonstration):
+  do Read<M.Demonstration>:
+    x0 : D.Value <- read_ground_value(f)
+    x1 : D.Value <- read_ground_value(f)
+    return M.Reduction{x0,x1}
+
+def put_contract(v: M.Contract,t: Bytes) -> Bytes:
+  match v:
+    case M.Contract{x0,x1,x2}: 0 <> put_domain_type(x0,put_domain_type(x1,put_list(~D.Value,~put_ground_value,x2,t)))
+    case M.Demonstrated{x0,x1,x2}: 1 <> put_domain_type(x0,put_domain_type(x1,put_list(~M.Demonstration,~put_reduction,x2,t)))
+    case M.Conditioned{x0,x1}: 2 <> put_group(x0,put_contract(x1,t))
+
+def contract_tag(+f: Nat,left: Read(M.Contract),right: Read(M.Contract),tag: Nat) -> Read(M.Contract):
+  match tag:
+    case 0n:
+      do Read<M.Contract>:
+        x0 : D.Ty <- read_domain_type(f)
+        x1 : D.Ty <- read_domain_type(f)
+        x2 : +List<D.Value> <- read_list(~D.Value,~(d => read_ground_value(d)),f,f)
+        return M.Contract{x0,x1,x2}
+    case 1n:
+      do Read<M.Contract>:
+        x0 : D.Ty <- read_domain_type(f)
+        x1 : D.Ty <- read_domain_type(f)
+        x2 : +List<M.Demonstration> <- read_list(~M.Demonstration,~(d => read_reduction(d)),f,f)
+        return M.Demonstrated{x0,x1,x2}
+    case 2n:
+      do Read<M.Contract>:
+        x0 : H.FeatureGroup <- read_group(f)
+        x1 : M.Contract <- left
+        return M.Conditioned{x0,x1}
+    case _: reject(M.Contract)
+
+def read_contract(+fuel: Nat) -> Read(M.Contract):
+  match fuel:
+    case 0n: reject(M.Contract)
+    case 1n+f: Read.bind(Nat,M.Contract,read_tag,contract_tag(f,b => read_contract(f)(b),b => read_contract(f)(b)))
+
+def put_mdl_market(v: M.Market,t: Bytes) -> Bytes:
+  match v:
+    case M.Market{x0,x1,x2,x3,x4}: S.be32(x0,S.be32(x1,put_contract(x2,put_dag(x3,put_economy(x4,t)))))
+
+def read_mdl_market(+f: Nat) -> Read(M.Market):
+  do Read<M.Market>:
+    x0 : U32 <- read_u32
+    x1 : U32 <- read_u32
+    x2 : M.Contract <- read_contract(f)
+    x3 : D.DAG <- read_dag(f)
+    x4 : E.EconomyState <- read_economy(f)
+    return M.Market{x0,x1,x2,x3,x4}
+
+def put_alphabet(v: M.Alphabet,t: Bytes) -> Bytes:
+  match v:
+    case M.Fresh{}: 0 <> t
+    case M.First{x0}: 1 <> S.be32(x0,t)
+    case M.Ordered{x0,x1}: 2 <> S.be32(x0,S.be32(x1,t))
+
+def alphabet_tag(+f: Nat,tag: Nat) -> Read(M.Alphabet):
+  match tag:
+    case 0n:
+      Read.pure(M.Alphabet,M.Fresh{})
+    case 1n:
+      do Read<M.Alphabet>:
+        x0 : U32 <- read_u32
+        return M.First{x0}
+    case 2n:
+      do Read<M.Alphabet>:
+        x0 : U32 <- read_u32
+        x1 : U32 <- read_u32
+        return M.Ordered{x0,x1}
+    case _: reject(M.Alphabet)
+
+def read_alphabet(+fuel: Nat) -> Read(M.Alphabet):
+  Read.bind(Nat,M.Alphabet,read_tag,alphabet_tag(fuel))
+
+def put_phase(v: M.Phase,t: Bytes) -> Bytes:
+  match v:
+    case M.Capture{}: 0 <> t
+    case M.Respond{x0,x1,x2}: 1 <> put_role_value(x0,put_list(~U32,~S.be32,x1,put_list(~U32,~S.be32,x2,t)))
+
+def phase_tag(+f: Nat,tag: Nat) -> Read(M.Phase):
+  match tag:
+    case 0n:
+      Read.pure(M.Phase,M.Capture{})
+    case 1n:
+      do Read<M.Phase>:
+        x0 : M.Roles <- read_role_value(f)
+        x1 : +List<U32> <- read_list(~U32,~(d => read_u32),f,f)
+        x2 : +List<U32> <- read_list(~U32,~(d => read_u32),f,f)
+        return M.Respond{x0,x1,x2}
+    case _: reject(M.Phase)
+
+def read_phase(+fuel: Nat) -> Read(M.Phase):
+  Read.bind(Nat,M.Phase,read_tag,phase_tag(fuel))
+
+def put_gamma_phase(v: M.GammaPhase,t: Bytes) -> Bytes:
+  match v:
+    case M.Prefix{x0}: 0 <> put_nat(x0,t)
+    case M.Suffix{x0}: 1 <> put_nat(x0,t)
+
+def gamma_phase_tag(+f: Nat,tag: Nat) -> Read(M.GammaPhase):
+  match tag:
+    case 0n:
+      do Read<M.GammaPhase>:
+        x0 : Nat <- read_nat()
+        return M.Prefix{x0}
+    case 1n:
+      do Read<M.GammaPhase>:
+        x0 : Nat <- read_nat()
+        return M.Suffix{x0}
+    case _: reject(M.GammaPhase)
+
+def read_gamma_phase(+fuel: Nat) -> Read(M.GammaPhase):
+  Read.bind(Nat,M.GammaPhase,read_tag,gamma_phase_tag(fuel))
+
+def put_parser(v: M.Parser,t: Bytes) -> Bytes:
+  match v:
+    case M.StartFrame{}: 0 <> t
+    case M.Reading{x0,x1,x2}: 1 <> put_list(~D.Ty,~put_domain_type,x0,put_nat(x1,put_gamma_phase(x2,t)))
+
+def parser_tag(+f: Nat,tag: Nat) -> Read(M.Parser):
+  match tag:
+    case 0n:
+      Read.pure(M.Parser,M.StartFrame{})
+    case 1n:
+      do Read<M.Parser>:
+        x0 : +List<D.Ty> <- read_list(~D.Ty,~(d => read_domain_type(d)),f,f)
+        x1 : Nat <- read_nat()
+        x2 : M.GammaPhase <- read_gamma_phase(f)
+        return M.Reading{x0,x1,x2}
+    case _: reject(M.Parser)
+
+def read_parser(+fuel: Nat) -> Read(M.Parser):
+  Read.bind(Nat,M.Parser,read_tag,parser_tag(fuel))
+
+def put_frame(v: M.Frame,t: Bytes) -> Bytes:
+  match v:
+    case M.Frame{x0,x1,x2,x3}: put_phase(x0,put_list(~U32,~S.be32,x1,put_nat(x2,put_parser(x3,t))))
+
+def read_frame(+f: Nat) -> Read(M.Frame):
+  do Read<M.Frame>:
+    x0 : M.Phase <- read_phase(f)
+    x1 : +List<U32> <- read_list(~U32,~(d => read_u32),f,f)
+    x2 : Nat <- read_nat()
+    x3 : M.Parser <- read_parser(f)
+    return M.Frame{x0,x1,x2,x3}
+
+def put_episode(v: M.Episode,t: Bytes) -> Bytes:
+  match v:
+    case M.Episode{x0,x1,x2,x3,x4}: put_domain_type(x0,put_domain_type(x1,put_ground_value(x2,put_ground_value(x3,put_hq(x4,t)))))
+
+def read_episode(+f: Nat) -> Read(M.Episode):
+  do Read<M.Episode>:
+    x0 : D.Ty <- read_domain_type(f)
+    x1 : D.Ty <- read_domain_type(f)
+    x2 : D.Value <- read_ground_value(f)
+    x3 : D.Value <- read_ground_value(f)
+    x4 : H.HQ <- read_hq(f)
+    return M.Episode{x0,x1,x2,x3,x4}
+
+def put_optional_episode(v: +Maybe<M.Episode>,t: Bytes) -> Bytes:
+  match v:
+    case None{}: 0 <> t
+    case Some{x0}: 1 <> put_episode(x0,t)
+
+def optional_episode_tag(+f: Nat,tag: Nat) -> Read(+Maybe<M.Episode>):
+  match tag:
+    case 0n:
+      Read.pure(+Maybe<M.Episode>,None{})
+    case 1n:
+      do Read<+Maybe<M.Episode>>:
+        x0 : M.Episode <- read_episode(f)
+        return Some{x0}
+    case _: reject(+Maybe<M.Episode>)
+
+def read_optional_episode(+fuel: Nat) -> Read(+Maybe<M.Episode>):
+  Read.bind(Nat,+Maybe<M.Episode>,read_tag,optional_episode_tag(fuel))
+
+def put_optional_dag(v: +Maybe<D.DAG>,t: Bytes) -> Bytes:
+  match v:
+    case None{}: 0 <> t
+    case Some{x0}: 1 <> put_dag(x0,t)
+
+def optional_dag_tag(+f: Nat,tag: Nat) -> Read(+Maybe<D.DAG>):
+  match tag:
+    case 0n:
+      Read.pure(+Maybe<D.DAG>,None{})
+    case 1n:
+      do Read<+Maybe<D.DAG>>:
+        x0 : D.DAG <- read_dag(f)
+        return Some{x0}
+    case _: reject(+Maybe<D.DAG>)
+
+def read_optional_dag(+fuel: Nat) -> Read(+Maybe<D.DAG>):
+  Read.bind(Nat,+Maybe<D.DAG>,read_tag,optional_dag_tag(fuel))
+
+def put_epoch(v: M.Epoch,t: Bytes) -> Bytes:
+  match v:
+    case M.Epoch{x0,x1,x2}: put_nat(x0,put_nat(x1,put_nat(x2,t)))
+
+def read_epoch(+f: Nat) -> Read(M.Epoch):
+  do Read<M.Epoch>:
+    x0 : Nat <- read_nat()
+    x1 : Nat <- read_nat()
+    x2 : Nat <- read_nat()
+    return M.Epoch{x0,x1,x2}
+
+def put_search(v: M.Search,t: Bytes) -> Bytes:
+  match v:
+    case M.Search{x0,x1,x2,x3,x4}: put_optional_episode(x0,put_optional_episode(x1,S.be32(x2,put_optional_dag(x3,put_epoch(x4,t)))))
+
+def read_search(+f: Nat) -> Read(M.Search):
+  do Read<M.Search>:
+    x0 : +Maybe<M.Episode> <- read_optional_episode(f)
+    x1 : +Maybe<M.Episode> <- read_optional_episode(f)
+    x2 : U32 <- read_u32
+    x3 : +Maybe<D.DAG> <- read_optional_dag(f)
+    x4 : M.Epoch <- read_epoch(f)
+    return M.Search{x0,x1,x2,x3,x4}
+
+def put_terms(v: M.Frozen,t: Bytes) -> Bytes:
+  match v:
+    case M.Frozen{x0,x1,x2,x3,x4}: S.be32(x0,S.be32(x1,put_contract(x2,put_dag(x3,put_dag(x4,t)))))
+
+def read_terms(+f: Nat) -> Read(M.Frozen):
+  do Read<M.Frozen>:
+    x0 : U32 <- read_u32
+    x1 : U32 <- read_u32
+    x2 : M.Contract <- read_contract(f)
+    x3 : D.DAG <- read_dag(f)
+    x4 : D.DAG <- read_dag(f)
+    return M.Frozen{x0,x1,x2,x3,x4}
+
+def put_trial_commit(v: M.TrialCommit,t: Bytes) -> Bytes:
+  match v:
+    case M.TrialCommit{x0,x1,x2,x3,x4,x5,x6}: put_terms(x0,put_alphabet(x1,S.be32(x2,put_nat(x3,put_list(~U32,~S.be32,x4,S.be32(x5,put_nat(x6,t)))))))
+
+def read_trial_commit(+f: Nat) -> Read(M.TrialCommit):
+  do Read<M.TrialCommit>:
+    x0 : M.Frozen <- read_terms(f)
+    x1 : M.Alphabet <- read_alphabet(f)
+    x2 : U32 <- read_u32
+    x3 : Nat <- read_nat()
+    x4 : +List<U32> <- read_list(~U32,~(d => read_u32),f,f)
+    x5 : U32 <- read_u32
+    x6 : Nat <- read_nat()
+    return M.TrialCommit{x0,x1,x2,x3,x4,x5,x6}
+
+def put_loss(v: M.Loss,t: Bytes) -> Bytes:
+  match v:
+    case M.Loss{x0,x1,x2}: put_nat(x0,put_nat(x1,put_nat(x2,t)))
+
+def read_loss(+f: Nat) -> Read(M.Loss):
+  do Read<M.Loss>:
+    x0 : Nat <- read_nat()
+    x1 : Nat <- read_nat()
+    x2 : Nat <- read_nat()
+    return M.Loss{x0,x1,x2}
+
+def put_validation(v: M.Validation,t: Bytes) -> Bytes:
+  match v:
+    case M.Validation{x0,x1,x2}: put_trial_commit(x0,put_frame(x1,put_loss(x2,t)))
+
+def read_validation(+f: Nat) -> Read(M.Validation):
+  do Read<M.Validation>:
+    x0 : M.TrialCommit <- read_trial_commit(f)
+    x1 : M.Frame <- read_frame(f)
+    x2 : M.Loss <- read_loss(f)
+    return M.Validation{x0,x1,x2}
+
+def put_mdl_pending(v: M.Pending,t: Bytes) -> Bytes:
+  match v:
+    case M.Vacant{}: 0 <> t
+    case M.Aligning{x0,x1,x2}: 1 <> put_nat(x0,put_dag(x1,S.be32(x2,t)))
+    case M.Validating{x0,x1}: 2 <> put_nat(x0,put_validation(x1,t))
+
+def mdl_pending_tag(+f: Nat,tag: Nat) -> Read(M.Pending):
+  match tag:
+    case 0n:
+      Read.pure(M.Pending,M.Vacant{})
+    case 1n:
+      do Read<M.Pending>:
+        x0 : Nat <- read_nat()
+        x1 : D.DAG <- read_dag(f)
+        x2 : U32 <- read_u32
+        return M.Aligning{x0,x1,x2}
+    case 2n:
+      do Read<M.Pending>:
+        x0 : Nat <- read_nat()
+        x1 : M.Validation <- read_validation(f)
+        return M.Validating{x0,x1}
+    case _: reject(M.Pending)
+
+def read_mdl_pending(+fuel: Nat) -> Read(M.Pending):
+  Read.bind(Nat,M.Pending,read_tag,mdl_pending_tag(fuel))
+
+def put_bill(v: M.Record,t: Bytes) -> Bytes:
+  match v:
+    case M.Record{x0,x1,x2,x3,x4}: put_nat(x0,put_mag(x1,put_nat(x2,put_mag(x3,put_nat(x4,t)))))
+
+def read_bill(+f: Nat) -> Read(M.Record):
+  do Read<M.Record>:
+    x0 : Nat <- read_nat()
+    x1 : H.Mag <- read_mag(f)
+    x2 : Nat <- read_nat()
+    x3 : H.Mag <- read_mag(f)
+    x4 : Nat <- read_nat()
+    return M.Record{x0,x1,x2,x3,x4}
+
+def put_certificate(v: M.CertReceipt,t: Bytes) -> Bytes:
+  match v:
+    case M.CertReceipt{x0,x1,x2,x3,x4,x5,x6}: S.be32(x0,S.be32(x1,put_contract(x2,put_bill(x3,put_loss(x4,S.be32(x5,put_nat(x6,t)))))))
+
+def read_certificate(+f: Nat) -> Read(M.CertReceipt):
+  do Read<M.CertReceipt>:
+    x0 : U32 <- read_u32
+    x1 : U32 <- read_u32
+    x2 : M.Contract <- read_contract(f)
+    x3 : M.Record <- read_bill(f)
+    x4 : M.Loss <- read_loss(f)
+    x5 : U32 <- read_u32
+    x6 : Nat <- read_nat()
+    return M.CertReceipt{x0,x1,x2,x3,x4,x5,x6}
+
+def put_reason(v: M.RejectReason,t: Bytes) -> Bytes:
+  match v:
+    case M.BadShape{}: 0 <> t
+    case M.BadContract{}: 1 <> t
+    case M.BadTyping{}: 2 <> t
+    case M.Disagreement{}: 3 <> t
+    case M.NoReuse{}: 4 <> t
+    case M.Inflation{}: 5 <> t
+    case M.PredictiveLoss{}: 6 <> t
+    case M.UniformThreshold{}: 7 <> t
+    case M.DebitDenied{}: 8 <> t
+    case M.StaleOffer{}: 9 <> t
+    case M.TraceMismatch{}: 10 <> t
+
+def reason_tag(+f: Nat,tag: Nat) -> Read(M.RejectReason):
+  match tag:
+    case 0n:
+      Read.pure(M.RejectReason,M.BadShape{})
+    case 1n:
+      Read.pure(M.RejectReason,M.BadContract{})
+    case 2n:
+      Read.pure(M.RejectReason,M.BadTyping{})
+    case 3n:
+      Read.pure(M.RejectReason,M.Disagreement{})
+    case 4n:
+      Read.pure(M.RejectReason,M.NoReuse{})
+    case 5n:
+      Read.pure(M.RejectReason,M.Inflation{})
+    case 6n:
+      Read.pure(M.RejectReason,M.PredictiveLoss{})
+    case 7n:
+      Read.pure(M.RejectReason,M.UniformThreshold{})
+    case 8n:
+      Read.pure(M.RejectReason,M.DebitDenied{})
+    case 9n:
+      Read.pure(M.RejectReason,M.StaleOffer{})
+    case 10n:
+      Read.pure(M.RejectReason,M.TraceMismatch{})
+    case _: reject(M.RejectReason)
+
+def read_reason(+fuel: Nat) -> Read(M.RejectReason):
+  Read.bind(Nat,M.RejectReason,read_tag,reason_tag(fuel))
+
+def put_outcome(v: M.Admission,t: Bytes) -> Bytes:
+  match v:
+    case M.Admitted{x0,x1}: 0 <> put_mdl_market(x0,put_certificate(x1,t))
+    case M.Rejected{x0,x1}: 1 <> put_mdl_market(x0,put_reason(x1,t))
+
+def outcome_tag(+f: Nat,tag: Nat) -> Read(M.Admission):
+  match tag:
+    case 0n:
+      do Read<M.Admission>:
+        x0 : M.Market <- read_mdl_market(f)
+        x1 : M.CertReceipt <- read_certificate(f)
+        return M.Admitted{x0,x1}
+    case 1n:
+      do Read<M.Admission>:
+        x0 : M.Market <- read_mdl_market(f)
+        x1 : M.RejectReason <- read_reason(f)
+        return M.Rejected{x0,x1}
+    case _: reject(M.Admission)
+
+def read_outcome(+fuel: Nat) -> Read(M.Admission):
+  Read.bind(Nat,M.Admission,read_tag,outcome_tag(fuel))
+
+def put_optional_outcome(v: +Maybe<M.Admission>,t: Bytes) -> Bytes:
+  match v:
+    case None{}: 0 <> t
+    case Some{x0}: 1 <> put_outcome(x0,t)
+
+def optional_outcome_tag(+f: Nat,tag: Nat) -> Read(+Maybe<M.Admission>):
+  match tag:
+    case 0n:
+      Read.pure(+Maybe<M.Admission>,None{})
+    case 1n:
+      do Read<+Maybe<M.Admission>>:
+        x0 : M.Admission <- read_outcome(f)
+        return Some{x0}
+    case _: reject(+Maybe<M.Admission>)
+
+def read_optional_outcome(+fuel: Nat) -> Read(+Maybe<M.Admission>):
+  Read.bind(Nat,+Maybe<M.Admission>,read_tag,optional_outcome_tag(fuel))
+
+def put_learner(v: M.Learner,t: Bytes) -> Bytes:
+  match v:
+    case M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8}: put_mdl_market(x0,S.be32(x1,put_alphabet(x2,put_frame(x3,put_search(x4,put_mdl_pending(x5,put_optional_outcome(x6,S.be32(x7,put_nat(x8,t)))))))))
+
+def read_learner(+f: Nat) -> Read(M.Learner):
+  do Read<M.Learner>:
+    x0 : M.Market <- read_mdl_market(f)
+    x1 : U32 <- read_u32
+    x2 : M.Alphabet <- read_alphabet(f)
+    x3 : M.Frame <- read_frame(f)
+    x4 : M.Search <- read_search(f)
+    x5 : M.Pending <- read_mdl_pending(f)
+    x6 : +Maybe<M.Admission> <- read_optional_outcome(f)
+    x7 : U32 <- read_u32
+    x8 : Nat <- read_nat()
+    return M.Learner{x0,x1,x2,x3,x4,x5,x6,x7,x8}
+
+def put_model(v: Model,t: Bytes) -> Bytes:
+  match v:
+    case Model{x0,x1,x2}: put_components(x0,put_nat(x1,put_learner(resident_value(x2),t)))
+
+def read_model(+f: Nat) -> Read(Model):
+  do Read<Model>:
+    x0 : Components <- read_components(f)
+    x1 : Nat <- read_nat()
+    x2 : M.Learner <- read_learner(f)
+    return model(x0,x1,x2)
 
 def put_history(v: HistoricalCapital,t: Bytes) -> Bytes:
   match v:
@@ -740,15 +1334,33 @@ def history(before: E.EconomyState,after: E.EconomyState) -> HistoricalCapital:
 def stage_commit(i: Nat,g: Nat,p: Bytes,l: Bytes,m: Model,c: HistoricalCapital) -> Bytes:
   S.sha256_domain("NEARRSI1.stage",put_nat(i,put_nat(g,S.cat(p,S.cat(l,put_model(m,put_history(c,[])))))))
 
-def freeze(s: LiveStage,retired: E.EconomyState) -> SealedStage:
-  LiveStage{+i,+g,+p,+l,+m,e} = s
-  +c = history(e,retired)
-  SealedStage{i,g,p,l,stage_commit(i,g,p,l,m,c),m,c}
+def stage_image_digest(s: LiveStage,c: HistoricalCapital) -> Bytes:
+  LiveStage{i,g,p,l,m,_} = s
+  stage_commit(i,g,p,l,m,c)
 
-def successor(s: SealedStage,init: LiveStage,retired: E.EconomyState) -> LiveStage:
-  SealedStage{i,g,_,l,d,_,_} = s
+def frozen_image(s: LiveStage,c: HistoricalCapital,d: Bytes) -> SealedStage:
+  LiveStage{i,g,p,l,m,_} = s
+  SealedStage{i,g,p,l,d,m,c}
+
+def freeze_image(+s: LiveStage,+c: HistoricalCapital) -> SealedStage:
+  frozen_image(s,c,stage_image_digest(s,c))
+
+def freeze(+s: LiveStage,retired: E.EconomyState) -> SealedStage:
+  LiveStage{_,_,_,_,_,e} = s
+  freeze_image(s,history(e,retired))
+
+def restart_learner(learner: M.Learner,i: U32,e: E.EconomyState) -> M.Learner:
+  M.Learner{M.Market{_,slot,c,g,_},_,_,_,_,_,_,_,h} = learner
+  M.Learner{M.Market{i,slot,c,g,e},0,M.Fresh{},M.empty_frame(),M.Search{None{},None{},0,None{},M.empty_epoch()},M.Vacant{},None{},0,h}
+
+def next_model(m: Model,i: U32,e: E.EconomyState) -> Model:
+  Model{core,_,r} = m
+  model(core,0n,restart_learner(resident_value(r),i,e))
+
+def successor(s: SealedStage,init: LiveStage,+retired: E.EconomyState) -> LiveStage:
+  SealedStage{+i,g,_,l,d,_,_} = s
   LiveStage{_,_,_,_,m,_} = init
-  LiveStage{1n+i,1n+g,d,l,m,retired}
+  LiveStage{1n+i,1n+g,d,l,next_model(m,U32.from_nat(1n+i),retired),retired}
 
 def retire(s: LiveStage) -> E.EconomyState:
   LiveStage{_,_,_,_,_,e} = s
@@ -822,7 +1434,7 @@ def digest_ok(+b: Bytes) -> Bool:
   Nat.is_eq(size(b),32n) && octets_ok(b)
 
 def header(stage: U32,generation: U32,length: U32,prior: Bytes,law_digest: Bytes,tag: U32,body: Bytes) -> Bytes:
-  S.cat(magic(),1 <> S.be32(stage,S.be32(generation,S.be32(length,S.cat(prior,S.cat(law_digest,tag <> body))))))
+  S.cat(magic(),2 <> S.be32(stage,S.be32(generation,S.be32(length,S.cat(prior,S.cat(law_digest,tag <> body))))))
 
 # One parity bit at the end of the canonical body gives unconditional
 # single-bit detection even in a hypothetical SHA-256 collision.
@@ -845,7 +1457,7 @@ def parity(b: Bytes) -> Bool:
 def protect(+packet: Bytes) -> Bytes:
   S.cat(packet,[Bool.to_u32(parity(packet))])
 
-# Wire offsets in schema 1: magic [0,8), version 8, three BE32 fields
+# Wire offsets in schema 2: magic [0,8), version 8, three BE32 fields
 # at 9/13/17, prior at 21, law at 53, kind at 85, body at 86.
 # body_len includes its final parity octet. The record digest follows.
 def unsigned(r: Record) -> Bytes:
@@ -943,14 +1555,24 @@ def pending_escrow(p: E.Pending,esc: Nat,next: U32) -> Bool:
       (U32.is_ne(ticket,4294967295) && U32.is_eq(U32.inc(ticket),next)) &&
         (Nat.is_eq(esc,Nat.add(stake,rent)) && (forecast_ok(f) && E.valid_claim(claim,f)))
 
+def escrow_closed(e: E.EconomyState) -> Bool:
+  match e:
+    case E.EconomyState{_,_,0n,_,_,E.Idle{},_}: True{}
+    case _: False{}
+
 def capital_valid(+e: E.EconomyState) -> Bool:
   E.EconomyState{i,_,esc,+accounts,next,pending,_} = e
   total = Nat.is_eq(i,E.total_capital(e))
-  total && ((E.room(65n,accounts) && accounts_ok(accounts)) && pending_escrow(pending,esc,next))
+  (escrow_closed(e) && total) && ((E.room(65n,accounts) && accounts_ok(accounts)) && pending_escrow(pending,esc,next))
 
-def history_valid(c: HistoricalCapital) -> Bool:
+def historical_idle(c: HistoricalCapital) -> Bool:
+  match c:
+    case HistoricalCapital{_,_,0n,_,_,_,E.Idle{},_}: True{}
+    case _: False{}
+
+def history_valid(+c: HistoricalCapital) -> Bool:
   HistoricalCapital{initial,t,+e,+a,+retired,n,p,_} = c
-  (pending_escrow(p,e,n) && (E.room(65n,a) && accounts_ok(a))) && (Nat.is_eq(initial,retired) && Nat.is_eq(retired,
+  (historical_idle(c) && pending_escrow(p,e,n) && (E.room(65n,a) && accounts_ok(a))) && (Nat.is_eq(initial,retired) && Nat.is_eq(retired,
       Nat.add(E.sum_accounts(a),Nat.add(e,t))))
 
 def accepted(ok: Bool,e: JournalFault,r: Record) -> Reply(Record):
@@ -1015,22 +1637,53 @@ def canonical_graph(+g: D.DAG) -> Bool:
   D.bits_eq(D.encode_canonical(g),D.print_bits(g))
 
 def canonical_table(m: Model) -> Bool:
-  Model{_,gs,_,_,_,_,_,_,_,_} = m
+  Model{Components{_,gs,_,_,_,_,_,_,_,_},_,_} = m
   List.all(~&2,~D.DAG,~(g => canonical_graph(g)),gs)
 
+# RSI/1 evaluator and schema-2 codec are an immutable configuration.
+def profile_law() -> Bytes:
+  S.sha256_domain("NEARRSI1.law",S.cat(S.ascii("RSI/1"),S.be32(1,S.be32(2,[]))))
+
+def model_law(+law_id: Bytes,m: Model) -> Bool:
+  Model{Components{_,_,_,_,_,_,_,eval,codec,_},_,_} = m
+  S.digest_eq(law_id,profile_law()) && (U32.is_eq(eval,1) && U32.is_eq(codec,2))
+
+def learner_funds(learner: M.Learner) -> E.EconomyState:
+  M.Learner{m,_,_,_,_,_,_,_,_} = learner
+  M.funds(m)
+
+def learner_capital(m: Model) -> E.EconomyState:
+  Model{_,_,r} = m
+  learner_funds(resident_value(r))
+
+def learner_stage_of(l: M.Learner) -> U32:
+  M.Learner{M.Market{stage,_,_,_,_},_,_,_,_,_,_,_,_} = l
+  stage
+
+def learner_stage(m: Model) -> U32:
+  Model{_,_,r} = m
+  learner_stage_of(resident_value(r))
+
+def historical_economy(c: HistoricalCapital) -> E.EconomyState:
+  HistoricalCapital{i,t,e,a,_,n,p,r} = c
+  E.EconomyState{i,t,e,a,n,p,r}
+
+def model_state_ok(i: U32,l: Bytes,+m: Model,e: E.EconomyState) -> Bool:
+  (model_law(l,m) && U32.is_eq(i,learner_stage(m))) && S.digest_eq(put_economy(learner_capital(m),[]),put_economy(e,[]))
+
 def model_ok(m: Model) -> Bool:
-  Model{H.Bank{roles,slots,tree},+graphs,+pool,candidates,_,_,_,_,_,_} = m
+  Model{Components{H.Bank{roles,slots,tree},+graphs,+pool,+candidates,_,_,_,_,_,_},_,+learner} = m
   +n = List.length(&2,D.DAG,graphs)
   bank = pool_ok(~H.Ambient,~(x => True{}),6n,roles) && (pool_ok(~H.Slot,~slot_ok,6n,slots) && H.tree_valid(6n,tree))
-  (bank && Nat.is_le(graph_nodes(graphs),65536n)) &&
-    (Nat.is_le(List.length(&2,Specialist,pool),64n) && (roots_ok(pool,n) && candidates_ok(candidates,n)))
+  ((bank && M.learner_bounded(resident_value(learner))) && Nat.is_le(graph_nodes(graphs),65536n)) &&
+    (Nat.is_le(List.length(&2,Specialist,pool),64n) && (roots_ok(pool,n) && (Nat.is_le(List.length(&2,Candidate,candidates),1n) && candidates_ok(candidates,n))))
 
 def validate_body(+i: U32,+g: U32,p: Bytes,+l: Bytes,b: Payload) -> Reply(Record):
   match b:
     case Current{s,+m,+e}:
-      accepted(model_ok(m) && capital_valid(e),Malformed{},Record{i,g,p,l,Current{s,m,e}})
+      accepted((model_state_ok(i,l,m,e) && model_ok(m)) && capital_valid(e),Malformed{},Record{i,g,p,l,Current{s,m,e}})
     case Frozen{+s,+d,+m,+c}:
-      valid = (model_ok(m) && history_valid(c)) && S.digest_eq(d,stage_commit(U32.to_nat(i),U32.to_nat(g),s,l,m,c))
+      valid = ((model_state_ok(i,l,m,historical_economy(c)) && model_ok(m)) && history_valid(c)) && S.digest_eq(d,stage_commit(U32.to_nat(i),U32.to_nat(g),s,l,m,c))
       accepted(valid,BadStageCommitment{},Record{i,g,p,l,Frozen{s,d,m,c}})
 
 def unpack(i: U32,g: U32,p: Bytes,l: Bytes,body: Parsed<Payload>) -> Reply(Record):
@@ -1046,7 +1699,7 @@ def with_length(ok: Bool,i: U32,g: U32,p: Bytes,l: Bytes,tag: Nat,+b: Bytes) -> 
 def dispatch_header(magic_ok: Bool,v: Nat,i: U32,g: U32,length: U32,p: Bytes,l: Bytes,tag: Nat,+b: Bytes) -> Reply(Record):
   match magic_ok v:
     case False{} _: Fail{BadMagic{}}
-    case True{} 1n: with_length(Nat.is_eq(size(b),U32.to_nat(length)),i,g,p,l,tag,b)
+    case True{} 2n: with_length(Nat.is_eq(size(b),U32.to_nat(length)),i,g,p,l,tag,b)
     case _ _: Fail{UnknownVersion{}}
 
 def interpret(h: Parsed<Header>) -> Reply(Record):
@@ -1102,8 +1755,30 @@ def check_anchor(a: Anchor,result: Reply(Record)) -> Reply(Record):
       order = Nat.is_eq(i,U32.to_nat(ri)) && Nat.is_eq(g,U32.to_nat(rg))
       check_order(link,S.digest_eq(l,rl),order,Record{ri,rg,rp,rl,b})
 
-def verify_checkpoint(a: Anchor,b: Bytes) -> Reply(Record):
-  check_anchor(a,decode_record(b))
+def header_order(compact: Bool,expected: Nat,actual: U32) -> Bool:
+  match compact:
+    case True{}: Nat.is_le(expected,U32.to_nat(actual))
+    case False{}: Nat.is_eq(expected,U32.to_nat(actual))
+
+def ancestry(compact: Bool,a: Anchor,h: Parsed<Header>) -> Reply(Unit):
+  match a h:
+    case _ Invalid{}: Fail{ShortFrame{}}
+    case Anchor{p,s,l,i,g} Field{Header{magic_bytes,version,stage,generation,_,prior,law_id,_},body}:
+      D.branch(Reply(Unit),S.digest_eq(magic_bytes,magic()),u =>
+        D.branch(Reply(Unit),Nat.is_eq(version,2n),u =>
+          D.branch(Reply(Unit),S.digest_eq(prior,p),u =>
+            D.branch(Reply(Unit),S.digest_eq(law_id,l),u =>
+              D.branch(Reply(Unit),Nat.is_eq(i,U32.to_nat(stage)) && header_order(compact,g,generation),
+                u => Done{Unit{}},u => Fail{OutOfOrder{}}),u => Fail{WrongLaw{}}),u => Fail{BrokenLink{}}),
+          u => Fail{UnknownVersion{}}),u => Fail{BadMagic{}})
+
+def ordered_decode(preflight: Reply(Unit),next: Unit -> Reply(Record)) -> Reply(Record):
+  match preflight:
+    case Fail{why}: Fail{why}
+    case Done{_}: next(Unit{})
+
+def verify_checkpoint(+a: Anchor,+b: Bytes) -> Reply(Record):
+  ordered_decode(ancestry(False{},a,read_header()(b)),u => check_anchor(a,decode_record(b)))
 
 def pinned(ok: Bool,a: Anchor,b: Bytes) -> Reply(Record):
   match ok:
@@ -1111,8 +1786,18 @@ def pinned(ok: Bool,a: Anchor,b: Bytes) -> Reply(Record):
     case True{}: verify_checkpoint(a,b)
 
 # A pinned wire head also detects a replacement with a fresh self-hash.
-def verify_head(a: Anchor,trusted: Bytes,+b: Bytes) -> Reply(Record):
-  pinned(S.digest_eq(trusted,wire_hash(b)),a,b)
+type RecordHeadDigest is Data:
+  RecordHeadDigest{bytes: Bytes}
+
+type WireDigest is Data:
+  WireDigest{bytes: Bytes}
+
+def record_head(+b: Bytes) -> RecordHeadDigest:
+  RecordHeadDigest{List.drop(&2,U32,b,Nat.sub(size(b),32n))}
+
+def verify_head(a: Anchor,trusted: RecordHeadDigest,+b: Bytes) -> Reply(Record):
+  RecordHeadDigest{d} = trusted
+  pinned(S.digest_eq(d,List.drop(&2,U32,b,Nat.sub(size(b),32n))),a,b)
 
 def advance(r: Record,head: Bytes) -> Anchor:
   match r:
@@ -1141,7 +1826,7 @@ type Replica is Data:
 
 type Join is Data:
   Joined{writes: Writes}
-  ConflictCut{address: Nat}
+  OffsetCut{address: Nat}
   ParentCut{}
   LawCut{}
 
@@ -1169,7 +1854,7 @@ def common(a: Nat,b: Nat) -> +Maybe<Nat>:
 
 def reconcile_cell(v: +Maybe<Nat>,i: Nat,tail: Unit -> Join) -> Join:
   match v:
-    case None{}: ConflictCut{i}
+    case None{}: OffsetCut{i}
     case Some{x}: prepend_write(x,tail(Unit{}))
 
 def join_writes(a: Writes,b: Writes,+i: Nat) -> Join:
@@ -1304,10 +1989,16 @@ def head(a: Anchor) -> Bytes:
   Anchor{p,_,_,_,_} = a
   p
 
+# The compact container declares its seal count and each logical frame
+# length. The logical frame and its record-head digest are identical to
+# the journal form. The final trailer remains the export's record head.
+def extent(+frame: Bytes,tail: Bytes) -> Bytes:
+  put_nat(size(frame),S.cat(frame,tail))
+
 def prepend_export(b: Bytes,next: Reply(Bytes)) -> Reply(Bytes):
   match next:
     case Fail{e}: Fail{e}
-    case Done{t}: Done{S.cat(b,t)}
+    case Done{t}: Done{extent(b,t)}
 
 def export_after(v: Reply(Record),+b: Bytes,next: Anchor -> Reply(Bytes)) -> Reply(Bytes):
   match v:
@@ -1317,19 +2008,19 @@ def export_after(v: Reply(Record),+b: Bytes,next: Anchor -> Reply(Bytes)) -> Rep
 # A compact export omits intermediate live publications. Sealed IDs remain
 # consecutive and the retained generation sequence is strictly increasing.
 # Physical journal updates still require exactly the next logical generation.
-def export_anchor(a: Anchor,r: U32) -> Anchor:
-  Anchor{h,s,l,i,g} = a
-  Anchor{h,s,l,i,Nat.max(g,U32.to_nat(r))}
-
 def export_check(a: Anchor,v: Reply(Record)) -> Reply(Record):
-  match v:
-    case Fail{e}: Fail{e}
-    case Done{Record{i,+g,p,l,b}}: check_anchor(export_anchor(a,g),Done{Record{i,g,p,l,b}})
+  match a v:
+    case _ Fail{e}: Fail{e}
+    case Anchor{_,h,_,_,_} Done{Record{i,g,p,l,+b}}:
+      accepted(S.digest_eq(h,parent(b)),BrokenLink{},Record{i,g,p,l,b})
+
+def verified_export(+a: Anchor,+b: Bytes) -> Reply(Record):
+  ordered_decode(ancestry(True{},a,read_header()(b)),u => export_check(a,decode_record(b)))
 
 def check_export(ok: Bool,a: Anchor,b: Bytes) -> Reply(Record):
   match ok:
     case False{}: Fail{OutOfOrder{}}
-    case True{}: export_check(a,decode_record(b))
+    case True{}: verified_export(a,b)
 
 def live_bounds(s: LiveStage) -> Bool:
   LiveStage{i,g,p,l,m,_} = s
@@ -1339,62 +2030,99 @@ def frozen_bounds(s: SealedStage) -> Bool:
   SealedStage{i,g,p,l,d,m,_} = s
   (encode_bounds(i) && encode_bounds(g)) && ((digest_ok(p) && digest_ok(l)) && (digest_ok(d) && canonical_table(m)))
 
-def export_list(xs: +List<SealedStage>,+live: LiveStage,+a: Anchor) -> Reply(Bytes):
+def export_item(ok: Bool,r: Record,a: Anchor,next: Anchor -> Reply(Bytes)) -> Reply(Bytes):
+  +wire = encode_record(r)
+  export_after(check_export(ok,a,wire),wire,next)
+
+def export_current(+live: LiveStage,+a: Anchor) -> Reply(Bytes):
+  export_item(live_bounds(live),live_record(head(a),live),a,z => Done{[]})
+
+def export_seals(xs: +List<SealedStage>,+a: Anchor,last: Anchor -> Reply(Bytes)) -> Reply(Bytes):
   match xs:
-    case Nil{}:
-      +b = encode_record(live_record(head(a),live))
-      export_after(check_export(live_bounds(live),a,b),b,z => Done{[]})
+    case Nil{}: last(a)
     case Con{+s,rest}:
-      +b = encode_record(frozen_record(head(a),s))
-      export_after(check_export(frozen_bounds(s),a,b),b,z => export_list(rest,live,z))
+      export_item(frozen_bounds(s),frozen_record(head(a),s),a,z => export_seals(rest,z,last))
+
+def export_list(xs: +List<SealedStage>,live: LiveStage,a: Anchor) -> Reply(Bytes):
+  export_seals(xs,a,z => export_current(live,z))
+
+def with_count(n: Nat,r: Reply(Bytes)) -> Reply(Bytes):
+  match r:
+    case Fail{why}: Fail{why}
+    case Done{b}: Done{put_nat(n,b)}
 
 def encode(book: Ledger) -> Reply(Bytes):
   Ledger{p,+s} = book
-  export_list(List.reverse(&2,SealedStage,p),s,genesis(live_law(s)))
+  +order = List.reverse(&2,SealedStage,p)
+  with_count(List.length(&2,SealedStage,order),export_list(order,s,genesis(live_law(s))))
 
 def end_export(t: Bytes,book: Ledger) -> Reply(Ledger):
   match t:
     case Nil{}: Done{book}
     case _: Fail{BadLength{}}
 
-def restore_record(v: Reply(Record),+frame: Bytes,rest: Bytes,prefix: +List<SealedStage>,
+def restore_payload(body: Payload,+i: U32,+g: U32,x: Bytes,+l: Bytes,+frame: Bytes,rest: Bytes,prefix: +List<SealedStage>,
+    next: Bytes -> +List<SealedStage> -> Anchor -> Reply(Ledger)) -> Reply(Ledger):
+  match body:
+    case Current{p,m,e}:
+      end_export(rest,Ledger{prefix,LiveStage{U32.to_nat(i),U32.to_nat(g),p,l,m,e}})
+    case Frozen{+p,+d,+m,+c}:
+      s = {SealedStage{U32.to_nat(i),U32.to_nat(g),p,l,d,m,c} : SealedStage}
+      a = {Anchor{List.drop(&2,U32,frame,Nat.sub(size(frame),32n)),d,l,1n+U32.to_nat(i),1n+U32.to_nat(g)} : Anchor}
+      next(rest,s <> prefix,a)
+
+def restore_record(v: Reply(Record),frame: Bytes,rest: Bytes,prefix: +List<SealedStage>,
     next: Bytes -> +List<SealedStage> -> Anchor -> Reply(Ledger)) -> Reply(Ledger):
   match v:
     case Fail{e}: Fail{e}
-    case Done{Record{i,g,_,l,Current{p,m,e}}}:
-      end_export(rest,Ledger{prefix,LiveStage{U32.to_nat(i),U32.to_nat(g),p,l,m,e}})
-    case Done{Record{+i,+g,x,+l,Frozen{+p,+d,+m,+c}}}:
-      s = {SealedStage{U32.to_nat(i),U32.to_nat(g),p,l,d,m,c} : SealedStage}
-      a = advance(Record{i,g,x,l,Frozen{p,d,m,c}},List.drop(&2,U32,frame,Nat.sub(size(frame),32n)))
-      next(rest,s <> prefix,a)
+    case Done{Record{i,g,x,l,body}}: restore_payload(body,i,g,x,l,frame,rest,prefix,next)
 
-def restore_frame(parts: Parsed<Bytes>,prefix: +List<SealedStage>,a: Anchor,
+def is_sealed(body: Payload) -> Bool:
+  match body:
+    case Frozen{_,_,_,_}: True{}
+    case Current{_,_,_}: False{}
+
+def restore_kind(expect_seal: Bool,v: Reply(Record)) -> Reply(Record):
+  match v:
+    case Fail{e}: Fail{e}
+    case Done{Record{i,g,p,l,+body}}:
+      D.branch(Reply(Record),Bool.not(Bool.xor(expect_seal,is_sealed(body))),u => Done{Record{i,g,p,l,body}},u => Fail{OutOfOrder{}})
+
+def restore_frame(expect_seal: Bool,parts: Parsed<Bytes>,prefix: +List<SealedStage>,a: Anchor,
     next: Bytes -> +List<SealedStage> -> Anchor -> Reply(Ledger)) -> Reply(Ledger):
   match parts:
     case Invalid{}: Fail{ShortFrame{}}
-    case Field{+frame,t}: restore_record(export_check(a,decode_record(frame)),frame,t,prefix,next)
+    case Field{+frame,t}: restore_record(restore_kind(expect_seal,verified_export(a,frame)),frame,t,prefix,next)
 
-def restore_sized(header_fields: Parsed<Header>,b: Bytes,prefix: +List<SealedStage>,a: Anchor,
-    next: Bytes -> +List<SealedStage> -> Anchor -> Reply(Ledger)) -> Reply(Ledger):
-  match header_fields:
+def read_extent() -> Read(Bytes):
+  Read.bind(Nat,Bytes,read_nat(),take_bytes)
+
+def restore(seals: Nat,b: Bytes,prefix: +List<SealedStage>,a: Anchor) -> Reply(Ledger):
+  match seals:
+    case 0n: restore_frame(False{},read_extent()(b),prefix,a,t => p => z => Fail{OutOfOrder{}})
+    case 1n+k: restore_frame(True{},read_extent()(b),prefix,a,t => p => z => restore(k,t,p,z))
+
+def restore_count(law_id: Bytes,p: Parsed<Nat>) -> Reply(Ledger):
+  match p:
     case Invalid{}: Fail{ShortFrame{}}
-    case Field{Header{_,_,_,_,length,_,_,_},_}: restore_frame(take_bytes(Nat.add(118n,U32.to_nat(length)))(b),prefix,a,next)
+    case Field{n,b}: restore(n,b,[],genesis(law_id))
 
-def restore(fuel: Nat,+b: Bytes,prefix: +List<SealedStage>,a: Anchor) -> Reply(Ledger):
-  match fuel:
-    case 0n: Fail{ShortFrame{}}
-    case 1n+f: restore_sized(read_header()(b),b,prefix,a,t => p => z => restore(f,t,p,z))
-
-def decode(law_digest: Bytes,+b: Bytes) -> Reply(Ledger):
-  restore(1n+Nat.div(size(b),118n),b,[],genesis(law_digest))
+def decode(law_digest: Bytes,b: Bytes) -> Reply(Ledger):
+  restore_count(law_digest,read_nat()(b))
 
 def decode_trusted(ok: Bool,law_digest: Bytes,b: Bytes) -> Reply(Ledger):
   match ok:
     case False{}: Fail{WrongHead{}}
     case True{}: decode(law_digest,b)
 
-def decode_pinned(law_digest: Bytes,trusted_head: Bytes,+b: Bytes) -> Reply(Ledger):
-  decode_trusted(S.digest_eq(trusted_head,wire_hash(b)),law_digest,b)
+def decode_pinned(law_digest: Bytes,trusted_wire: WireDigest,+b: Bytes) -> Reply(Ledger):
+  WireDigest{wire} = trusted_wire
+  decode_trusted(S.digest_eq(wire,wire_hash(b)),law_digest,b)
+
+# The last logical trailer binds all authenticated predecessor links.
+def restore_pinned(law_digest: Bytes,trusted: RecordHeadDigest,+b: Bytes) -> Reply(Ledger):
+  RecordHeadDigest{d} = trusted
+  decode_trusted(S.digest_eq(d,List.drop(&2,U32,b,Nat.sub(size(b),32n))),law_digest,b)
 
 # A lost acknowledgement is resolved against the verified head of the
 # journal. The same logical request may be acknowledged without appending.
@@ -1428,127 +2156,184 @@ def check_known_head(t: JournalTail,+trusted: Bytes) -> JournalTail:
     case Partial{+a,n}: tail_verified(S.digest_eq(head(a),trusted),Partial{a,n})
     case JournalCut{e}: JournalCut{e}
 
-def parse_pinned_tail(slot_width: Nat,b: Bytes,start: Anchor,expected_head: Bytes) -> JournalTail:
-  check_known_head(parse_journal_tail(slot_width,b,start),expected_head)
+def parse_pinned_tail(slot_width: Nat,b: Bytes,start: Anchor,expected_head: RecordHeadDigest) -> JournalTail:
+  RecordHeadDigest{d} = expected_head
+  check_known_head(parse_journal_tail(slot_width,b,start),d)
 
-# Address zero is the live body length. Later addresses are its octets.
-# Every removed byte is a write of 256 when a payload shrinks. Expansion must assign every
-# new byte. Applying a join reparses and checks the whole resulting state.
-def difference(same: Bool,y: U32,t: Writes) -> Writes:
-  match same t:
-    case True{} EndWrites{}: EndWrites{}
-    case True{} rest: Pass{rest}
-    case False{} rest: Assign{U32.to_nat(y),rest}
+type FieldAddress is Data:
+  FieldAmbient{}
+  FieldHQBranch{node: Nat}
+  FieldHQSlot{slot: Nat}
+  FieldRouteTree{}
+  FieldDAGTable{}
+  FieldSpecialists{}
+  FieldCandidates{}
+  FieldDeviceMarket{}
+  FieldRNG{}
+  FieldCoder{}
+  FieldEvaluator{}
+  FieldCodec{}
+  FieldPublication{}
+  FieldRevision{}
+  FieldMDL{}
+  FieldEconomy{}
 
-def diff_bytes(a: Bytes,b: Bytes) -> Writes:
-  match a b:
-    case Nil{} Nil{}: EndWrites{}
-    case Con{x,t} Nil{}: Assign{256n,diff_bytes(t,[])}
-    case Nil{} Con{y,u}: Assign{U32.to_nat(y),diff_bytes([],u)}
-    case Con{x,t} Con{+y,u}: difference(U32.is_eq(x,y),y,diff_bytes(t,u))
+type FieldImage is Data:
+  FieldImage{address: FieldAddress,body: Bytes}
 
-def live_payload(s: LiveStage) -> Payload:
-  LiveStage{_,_,p,_,m,e} = s
-  Current{p,m,e}
+type FieldJoin is Data:
+  Combined{wire: Bytes}
+  FieldClash{address: FieldAddress}
+  FieldShapeCut{}
 
-def fork_id(+s: LiveStage) -> Bytes:
+def branch_tag(slots: H.Pool<H.Slot>) -> Bytes:
+  match slots:
+    case H.Unused{}: [0]
+    case H.Branch{_,_}: [2]
+    case H.Tip{x}: 1 <> put_slot(x,[])
+
+# A fixed preorder gives every slot a stable address, even when a
+# replica allocates a previously unused branch. Empty fragments consume
+# no wire bytes. The root shape and each leaf are separate atomic writes.
+def slot_fields(depth: Nat,+index: Nat,slots: +Maybe<H.Pool<H.Slot>>,t: +List<FieldImage>) -> +List<FieldImage>:
+  match depth slots:
+    case 0n None{}: FieldImage{FieldHQSlot{Nat.sub(index,64n)},[]} <> t
+    case 0n Some{x}: FieldImage{FieldHQSlot{Nat.sub(index,64n)},put_slots(x,[])} <> t
+    case 1n++d None{}:
+      FieldImage{FieldHQBranch{index},[]} <> slot_fields(d,Nat.mul(2n,index),None{},slot_fields(d,1n+Nat.mul(2n,index),None{},t))
+    case 1n++d Some{H.Branch{l,r}}:
+      FieldImage{FieldHQBranch{index},[2]} <> slot_fields(d,Nat.mul(2n,index),Some{l},slot_fields(d,1n+Nat.mul(2n,index),Some{r},t))
+    case 1n++d Some{x}:
+      FieldImage{FieldHQBranch{index},branch_tag(x)} <> slot_fields(d,Nat.mul(2n,index),None{},slot_fields(d,1n+Nat.mul(2n,index),None{},t))
+
+def live_fields(m: Model,e: E.EconomyState) -> +List<FieldImage>:
+  Model{Components{H.Bank{roles,slots,tree},gs,pool,candidates,market,rng,coder,evaluator,codec,publication},revision,mdl} = m
+  FieldImage{FieldAmbient{},put_roles(roles,[])} <> slot_fields(6n,1n,Some{slots},[
+    FieldImage{FieldRouteTree{},put_tree(tree,[])},FieldImage{FieldDAGTable{},put_list(~D.DAG,~put_dag,gs,[])},
+    FieldImage{FieldSpecialists{},put_list(~Specialist,~put_specialist,pool,[])},
+    FieldImage{FieldCandidates{},put_list(~Candidate,~put_candidate,candidates,[])},
+    FieldImage{FieldDeviceMarket{},put_market(market,[])},FieldImage{FieldRNG{},S.be32(rng,[])},
+    FieldImage{FieldCoder{},S.be32(coder,[])},FieldImage{FieldEvaluator{},S.be32(evaluator,[])},
+    FieldImage{FieldCodec{},S.be32(codec,[])},FieldImage{FieldPublication{},put_nat(publication,[])},
+    FieldImage{FieldRevision{},put_nat(revision,[])},FieldImage{FieldMDL{},put_learner(resident_value(mdl),[])},
+    FieldImage{FieldEconomy{},put_economy(e,[])}])
+
+def stage_fields(s: LiveStage) -> +List<FieldImage>:
+  LiveStage{_,_,_,_,m,e} = s
+  live_fields(m,e)
+
+type LiveReplica is Data:
+  LiveReplica{parent: Bytes,law_id: Bytes,target: LiveStage}
+
+def fork_id(s: LiveStage) -> Bytes:
   record_hash(unsigned(live_record(zero_digest(),s)))
 
-def length_edit(same: Bool,n: Nat,tail: Writes) -> Writes:
-  match same:
-    case True{}: Pass{tail}
-    case False{}: Assign{n,tail}
+def fork_replica(+base: LiveStage,+next: LiveStage) -> LiveReplica:
+  LiveReplica{fork_id(base),live_law(next),replace_live(base,next)}
 
-def payload_edits(+a: Bytes,+b: Bytes) -> Writes:
-  length_edit(Nat.is_eq(size(a),size(b)),size(b),diff_bytes(a,b))
+def pick_field(same_left: Bool,same_right: Bool,agree: Bool,base: Bytes,left: Bytes,right: Bytes) -> +Maybe<Bytes>:
+  match same_left same_right agree:
+    case True{} True{} _: Some{base}
+    case True{} False{} _: Some{right}
+    case False{} True{} _: Some{left}
+    case False{} False{} True{}: Some{left}
+    case False{} False{} False{}: None{}
 
-def fork_replica(+s: LiveStage,next: LiveStage) -> Replica:
-  Replica{fork_id(s),live_law(s),payload_edits(body_bytes(live_payload(s)),body_bytes(live_payload(replace_live(s,next))))}
+def select_field(+base: Bytes,+left: Bytes,+right: Bytes) -> +Maybe<Bytes>:
+  pick_field(S.digest_eq(base,left),S.digest_eq(base,right),S.digest_eq(left,right),base,left,right)
 
-def patch_cell(ok: Bool,n: Nat,next: Unit -> Reply(Bytes)) -> Reply(Bytes):
-  match ok:
-    case False{}: Fail{BadOctet{}}
-    case True{}: prepend_export([U32.from_nat(n)],next(Unit{}))
+def prepend_field(bytes: Bytes,j: FieldJoin) -> FieldJoin:
+  match j:
+    case Combined{t}: Combined{S.cat(bytes,t)}
+    case cut: cut
 
-def erase_tail(xs: Writes,b: Bytes) -> Reply(Bytes):
-  match xs b:
-    case EndWrites{} Nil{}: Done{[]}
-    case Assign{256n,t} Con{_,u}: erase_tail(t,u)
-    case _ _: Fail{Malformed{}}
+def joined_field(value: +Maybe<Bytes>,address: FieldAddress,next: Unit -> FieldJoin) -> FieldJoin:
+  match value:
+    case None{}: FieldClash{address}
+    case Some{x}: prepend_field(x,next(Unit{}))
 
-def patch_bytes(xs: Writes,b: Bytes) -> Reply(Bytes):
-  match xs b:
-    case EndWrites{} rest: Done{rest}
-    case Pass{t} Con{x,rest}: prepend_export([x],patch_bytes(t,rest))
-    case Assign{256n,t} Con{x,rest}: erase_tail(t,rest)
-    case Assign{+n,t} Con{x,rest}: patch_cell(Nat.is_lt(n,256n),n,u => patch_bytes(t,rest))
-    case Assign{+n,t} Nil{}: patch_cell(Nat.is_lt(n,256n),n,u => patch_bytes(t,[]))
-    case _ _: Fail{Malformed{}}
-
-def length_result(ok: Bool,b: Bytes) -> Reply(Bytes):
-  match ok:
-    case True{}: Done{b}
-    case False{}: Fail{BadLength{}}
-
-def expect_size(n: Nat,r: Reply(Bytes)) -> Reply(Bytes):
-  match r:
-    case Fail{e}: Fail{e}
-    case Done{+b}: length_result(Nat.is_eq(n,size(b)),b)
-
-def patch_payload(xs: Writes,+b: Bytes) -> Reply(Bytes):
-  match xs:
-    case EndWrites{}: Done{b}
-    case Pass{t}: expect_size(size(b),patch_bytes(t,b))
-    case Assign{n,t}: expect_size(n,patch_bytes(t,b))
+def merge_fields(base: +List<FieldImage>,left: +List<FieldImage>,right: +List<FieldImage>) -> FieldJoin:
+  match base left right:
+    case Nil{} Nil{} Nil{}: Combined{[]}
+    case Con{FieldImage{address,old},tail} Con{FieldImage{_,a},xs} Con{FieldImage{_,b},ys}:
+      joined_field(select_field(old,a,b),address,u => merge_fields(tail,xs,ys))
+    case _ _ _: FieldShapeCut{}
 
 type MergeResult is Data:
   Merged{book: Ledger}
-  Contested{address: Nat}
+  ConflictCut{address: FieldAddress}
   DeniedMerge{reason: JournalFault}
 
-def linked_patch(ok: Bool,book: Ledger,next: LiveStage) -> MergeResult:
-  match ok:
-    case False{}: DeniedMerge{BrokenLink{}}
-    case True{}: Merged{observe_live(book,next)}
-
-def import_live(book: Ledger,p: Bytes,i: Nat,g: Nat,l: Bytes,r: Reply(Record)) -> MergeResult:
-  match r:
-    case Fail{e}: DeniedMerge{e}
-    case Done{Record{_,_,_,_,Current{+q,m,e}}}: linked_patch(S.digest_eq(p,q),book,LiveStage{i,g,q,l,m,e})
-    case _: DeniedMerge{Malformed{}}
-
-def validate_patch_bytes(ok: Bool,i: Nat,g: Nat,l: Bytes,v: Payload) -> Reply(Record):
-  match ok:
-    case False{}: Fail{Malformed{}}
-    case True{}: validate_body(U32.from_nat(i),U32.from_nat(g),zero_digest(),l,v)
-
-def validate_patch(i: Nat,g: Nat,l: Bytes,b: Bytes,r: Parsed<Payload>) -> Reply(Record):
-  match r:
-    case Field{+v,Nil{}}: validate_patch_bytes(S.digest_eq(b,body_bytes(v)),i,g,l,v)
-    case _: Fail{Malformed{}}
-
-def import_patch(s: LiveStage,base: Ledger,bytes: Reply(Bytes)) -> MergeResult:
-  match s bytes:
+def publish_fields(book: Ledger,+s: LiveStage,r: Reply(Record)) -> MergeResult:
+  match s r:
+    case LiveStage{i,g,_,l,_,_} Done{Record{_,_,_,_,Current{p,m,e}}}: Merged{observe_live(book,LiveStage{i,g,p,l,m,e})}
     case _ Fail{e}: DeniedMerge{e}
-    case LiveStage{+i,+g,+p,+l,_,_} Done{+b}:
-      import_live(base,p,i,g,l,validate_patch(i,g,l,b,read_body(0n,1n+size(b))(b)))
+    case _ _: DeniedMerge{Malformed{}}
 
-def apply_join(+book: Ledger,+s: LiveStage,j: Join) -> MergeResult:
-  match j:
-    case Joined{xs}: import_patch(s,book,patch_payload(xs,body_bytes(live_payload(s))))
-    case ConflictCut{i}: Contested{i}
-    case ParentCut{}: DeniedMerge{BrokenLink{}}
-    case LawCut{}: DeniedMerge{WrongLaw{}}
+def restore_fields(+book: Ledger,+s: LiveStage,j: FieldJoin) -> MergeResult:
+  match s j:
+    case LiveStage{i,g,p,l,_,_} Combined{raw}:
+      +b = S.cat(p,raw)
+      publish_fields(book,s,unpack(U32.from_nat(i),U32.from_nat(g),zero_digest(),l,read_body(0n,1n+size(b))(b)))
+    case _ FieldClash{a}: ConflictCut{a}
+    case _ FieldShapeCut{}: DeniedMerge{Malformed{}}
 
-def apply_replicas(laws: Bool,+book: Ledger,+s: LiveStage,a: Replica,b: Replica) -> MergeResult:
-  match laws:
-    case True{}: apply_join(book,s,merge(fork_id(s),a,b))
-    case False{}: DeniedMerge{WrongLaw{}}
+def join_live(parents: Bool,laws: Bool,+book: Ledger,+s: LiveStage,a: LiveStage,b: LiveStage) -> MergeResult:
+  match parents laws:
+    case False{} _: DeniedMerge{BrokenLink{}}
+    case True{} False{}: DeniedMerge{WrongLaw{}}
+    case True{} True{}: restore_fields(book,s,merge_fields(stage_fields(s),stage_fields(a),stage_fields(b)))
 
-def replica_law(r: Replica) -> Bytes:
-  Replica{_,l,_} = r
-  l
-
-def merge_live(+book: Ledger,+a: Replica,b: Replica) -> MergeResult:
+def merge_live(+book: Ledger,a: LiveReplica,b: LiveReplica) -> MergeResult:
+  LiveReplica{p,l,x} = a
+  LiveReplica{q,k,y} = b
   +s = live_stage(book)
-  apply_replicas(S.digest_eq(live_law(s),replica_law(a)),book,s,a,b)
+  +h = fork_id(s)
+  +v = live_law(s)
+  join_live(S.digest_eq(h,p) && S.digest_eq(h,q),S.digest_eq(v,l) && S.digest_eq(v,k),book,s,x,y)
+
+def observation_open(l: M.Learner,byte: U32) -> Bool:
+  M.Learner{_,_,_,_,_,_,_,cursor,_} = l
+  U32.is_lt(byte,256) && U32.is_ne(cursor,4294967295)
+
+def resume_observation(+book: Ledger,+byte: U32) -> Ledger:
+  Ledger{p,LiveStage{i,g,h,l,Model{core,rev,r},_}} = book
+  +learner = resident_value(r)
+  D.branch(Ledger,observation_open(learner,byte),u =>
+    +next = M.advance(learner,byte,None{})
+    Ledger{p,LiveStage{i,g,h,l,model(core,1n+rev,next),learner_funds(next)}},u => book)
+
+def observed_checkpoint(r: Reply(Ledger),byte: U32) -> Reply(Ledger):
+  match r:
+    case Fail{fault}: Fail{fault}
+    case Done{book}: Done{resume_observation(book,byte)}
+
+# Historical scoring starts from the independently retained journal head.
+def resume_pinned(law_id: Bytes,expected: RecordHeadDigest,wire: Bytes,byte: U32) -> Reply(Ledger):
+  observed_checkpoint(restore_pinned(law_id,expected,wire),byte)
+
+type CommitReceipt is Data:
+  CommitReceipt{book: Ledger,anchor: Anchor,head: RecordHeadDigest}
+
+def acknowledged_record(v: Reply(Record),prefix: +List<SealedStage>,pin: RecordHeadDigest) -> Reply(CommitReceipt):
+  match v pin:
+    case Fail{fault} _: Fail{fault}
+    case Done{Record{+i,+g,_,+l,Current{+parent,m,e}}} RecordHeadDigest{+h}:
+      +stage = U32.to_nat(i)
+      +gen = {1n+U32.to_nat(g) : Nat}
+      Done{CommitReceipt{Ledger{prefix,LiveStage{stage,gen,parent,l,m,e}},Anchor{h,parent,l,stage,gen},RecordHeadDigest{h}}}
+    case _ _: Fail{OutOfOrder{}}
+
+def checked_ack(same: Bool,prefix: +List<SealedStage>,anchor: Anchor,+wire: Bytes) -> Reply(CommitReceipt):
+  match same:
+    case False{}: Fail{WrongHead{}}
+    case True{}: acknowledged_record(verify_checkpoint(anchor,wire),prefix,record_head(wire))
+
+def acknowledge_image(prefix: +List<SealedStage>,expected: Bytes,+anchor: Anchor,+reread: Bytes) -> Reply(CommitReceipt):
+  checked_ack(S.digest_eq(expected,reread),prefix,anchor,reread)
+
+# Acknowledgement consumes the exact committed current image reread by the
+# writer. Reconstructing the live record also bounds native continuation size.
+def acknowledge_current(book: Ledger,+anchor: Anchor,reread: Bytes) -> Reply(CommitReceipt):
+  Ledger{prefix,s} = book
+  acknowledge_image(prefix,encode_record(live_record(head(anchor),s)),anchor,reread)

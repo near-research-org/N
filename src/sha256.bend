@@ -28,35 +28,37 @@ def digest_to_hex(d: Bytes) -> String:
 
 # Base stores the low bit at the head of a Word. At the byte boundary
 # the highest group of eight bits is emitted first.
-def low8(-n: Nat,w: Word(8n+n)) -> Word(8n):
+# Specialize each word width so the native backend uses the same bit
+# representation at the octet boundary as the checked interpreter.
+def low8(~n: Nat,w: Word(8n+n)) -> Word(8n):
   match w:
     case WCon{b0,WCon{b1,WCon{b2,WCon{b3,WCon{b4,WCon{b5,WCon{b6,WCon{b7,_}}}}}}}}: WCon{b0,
         WCon{b1,WCon{b2,WCon{b3,WCon{b4,WCon{b5,WCon{b6,WCon{b7,WNil{}}}}}}}}}
 
-def upper(-n: Nat,w: Word(8n+n)) -> Word(n):
+def upper(~n: Nat,w: Word(8n+n)) -> Word(n):
   match w:
     case WCon{_,WCon{_,WCon{_,WCon{_,WCon{_,WCon{_,WCon{_,WCon{_,t}}}}}}}}: t
 
-def combine8(-n: Nat,w: Word(8n),t: Word(n)) -> Word(8n+n):
+def combine8(~n: Nat,w: Word(8n),t: Word(n)) -> Word(8n+n):
   match w:
     case WCon{b0,WCon{b1,WCon{b2,WCon{b3,WCon{b4,WCon{b5,WCon{b6,WCon{b7,WNil{}}}}}}}}}: WCon{b0,
         WCon{b1,WCon{b2,WCon{b3,WCon{b4,WCon{b5,WCon{b6,WCon{b7,t}}}}}}}}
 
 def widen8(w: Word(8n)) -> U32:
-  U32{combine8(24n,w,Word.zero(24n))}
+  U32{combine8(~24n,w,Word.zero(24n))}
 
 def narrow8(x: U32) -> Word(8n):
   U32{w} = x
-  low8(24n,w)
+  low8(~24n,w)
 
 def be32(x: U32,t: Bytes) -> Bytes:
   U32{+a} = x
-  +b = upper(24n,a)
-  +c = upper(16n,b)
-  widen8(upper(8n,c)) <> widen8(low8(8n,c)) <> widen8(low8(16n,b)) <> widen8(low8(24n,a)) <> t
+  +b = upper(~24n,a)
+  +c = upper(~16n,b)
+  widen8(upper(~8n,c)) <> widen8(low8(~8n,c)) <> widen8(low8(~16n,b)) <> widen8(low8(~24n,a)) <> t
 
 def pack(a: U32,b: U32,c: U32,d: U32) -> U32:
-  U32{combine8(24n,narrow8(d),combine8(16n,narrow8(c),combine8(8n,narrow8(b),narrow8(a))))}
+  U32{combine8(~24n,narrow8(d),combine8(~16n,narrow8(c),combine8(~8n,narrow8(b),narrow8(a))))}
 
 def rotr(+x: U32, +n: Nat) -> U32:
   ((x >> n) .|. (x << Nat.sub(32n,n)) : U32)
@@ -173,3 +175,37 @@ def array_octets(a: Array<U32>,tail: Bytes) -> Bytes:
 
 def sha256_array(a: Array<U32>) -> Bytes:
   sha256(array_octets(a,[]))
+
+type OctetError is Data:
+  NonOctet{offset: Nat,value: U32}
+
+def octet_step(ok: Bool,x: U32,offset: Nat,next: Unit -> Result<&2,&2,OctetError,Unit>) -> Result<&2,&2,OctetError,Unit>:
+  match ok:
+    case False{}: Fail{NonOctet{offset,x}}
+    case True{}: next(Unit{})
+
+def check_input(xs: Bytes,+offset: Nat) -> Result<&2,&2,OctetError,Unit>:
+  match xs:
+    case Nil{}: Done{Unit{}}
+    case Con{+x,t}:
+      octet_step(U32.is_lt(x,256),x,offset,u => check_input(t,1n+offset))
+
+def checked_digest(r: Result<&2,&2,OctetError,Unit>,xs: Bytes) -> Result<&2,&2,OctetError,Bytes>:
+  match r:
+    case Fail{e}: Fail{e}
+    case Done{_}: Done{sha256(xs)}
+
+def sha256_checked(+xs: Bytes) -> Result<&2,&2,OctetError,Bytes>:
+  checked_digest(check_input(xs,0n),xs)
+
+# Standard SHA-256 known answers for the two sides of the padding split.
+def matches_digest(r: Result<&2,&2,OctetError,Bytes>,d: Bytes) -> Bool:
+  match r:
+    case Done{x}: digest_eq(x,d)
+    case _: False{}
+
+def padding_vector55() -> Bool:
+  matches_digest(sha256_checked(List.replicate(U32,55n,97)),[159,67,144,248,211,12,45,217,46,201,240,149,182,94,43,154,233,176,169,37,165,37,142,36,28,159,30,145,15,115,67,24])
+
+def padding_vector56() -> Bool:
+  matches_digest(sha256_checked(List.replicate(U32,56n,97)),[179,84,57,164,172,111,9,72,182,214,249,227,198,175,15,95,89,12,226,15,27,222,112,144,239,121,112,104,110,198,115,138])

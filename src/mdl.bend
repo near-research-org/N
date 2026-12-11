@@ -1,4 +1,5 @@
 import Base
+import ./sha256.bend as S
 import ./dag.bend as D
 import ./hq.bend as H
 import ./economy.bend as E
@@ -132,6 +133,7 @@ def antiunify(depth: Nat, +dom: D.Ty, +a: D.Value, +b: D.Value, +t: D.Ty, +x: D.
 def bind_template(body: +Maybe<D.DAG>, +a: D.Ty, +b: D.Ty) -> +Maybe<D.DAG>:
   match body:
     case None{}: None{}
+    case Some{D.Lift{D.ParamRef{_,i}}}: Some{D.Lift{D.Bind{sig(a,b),parameters(a),D.parameter(grade(),a,b,i)}}}
     case Some{g}:
       discard = {D.Top0{sig(a,D.TUnit{}),D.One{}} : D.DAG}
       Some{D.Lift{D.Bind{sig(a,b),parameters(a),D.linked_compose(sig(a,b),g,discard)}}}
@@ -168,16 +170,15 @@ def value_fits(depth: Nat,v: D.Value) -> Bool:
 def valid_value(+x: D.Value,t: D.Ty) -> Bool:
   D.branch(Bool,value_fits(8n,x),u => D.inhabits(x,t),u => False{})
 
+def bounded_key(q: H.HQ) -> Bool:
+  H.HQ{w,x,y,z} = q
+  (H.valid_rat(H.rat_admit(w)) && H.valid_rat(H.rat_admit(x))) &&
+    (H.valid_rat(H.rat_admit(y)) && H.valid_rat(H.rat_admit(z)))
+
 def episode_ok(+e: Episode) -> Bool:
   match e:
-    case Episode{a,b,x,y,k}:
-      (bounded_type(8n,a) && bounded_type(8n,b)) && ((valid_value(x,a) && valid_value(y,b)) && H.rat_eq(H.norm_sq(k),H.rat_one()))
-
-def compatible(+e: Episode, +f: Episode) -> Bool:
-  match e f:
-    case Episode{a,b,x,y,k} Episode{c,d,z,w,j}:
-      ((episode_ok(e) && episode_ok(f)) && (D.ty_eq(a,c) && D.ty_eq(b,d))) &&
-        (Bool.not(D.value_same(x,z)) && Bool.not(D.value_same(y,w)))
+    case Episode{a,b,x,y,+k}:
+      (bounded_type(8n,a) && bounded_type(8n,b)) && ((valid_value(x,a) && valid_value(y,b)) && (bounded_key(k) && H.rat_eq(H.norm_sq(k),H.rat_one())))
 
 def output(r: D.EvalResult) -> +Maybe<D.Value>:
   match r:
@@ -633,9 +634,20 @@ def applicable(rule: Rule,e: Episode) -> Bool:
       (D.ty_eq(a,b) || (D.ty_eq(a,D.Prod{b,b}) && U32.is_eq(coef,0))) && coefficient_fits(word_width(6n,b,0n),coef)
     case _ _: False{}
 
+def informative(rule: Rule,y: D.Value,w: D.Value) -> Bool:
+  match rule:
+    case Cycle{}: True{}
+    case _: Bool.not(D.value_same(y,w))
+
+def compatible(rule: Rule,+e: Episode, +f: Episode) -> Bool:
+  match e f:
+    case Episode{a,b,x,y,k} Episode{c,d,z,w,j}:
+      ((episode_ok(e) && episode_ok(f)) && (D.ty_eq(a,c) && D.ty_eq(b,d))) &&
+        (Bool.not(D.value_same(x,z)) && informative(rule,y,w))
+
 def synthesize(+rule: Rule,+a: Episode,+b: Episode) -> +Maybe<D.DAG>:
   D.branch(+Maybe<D.DAG>,applicable(rule,a),u =>
-    D.branch(+Maybe<D.DAG>,compatible(a,b),u => verified_trial(elaborate(rule,a,b),a,b),u => None{}),u => None{})
+    D.branch(+Maybe<D.DAG>,compatible(rule,a,b),u => verified_trial(elaborate(rule,a,b),a,b),u => None{}),u => None{})
 
 # The envelope denotes exactly these typed states, each with weight one.
 # Its immutable port basis has no grants, supplies, or mutable effects.
@@ -694,11 +706,6 @@ def verification_env(base: D.Env,b: D.Ty,v: D.Value) -> D.Env:
   match base:
     case D.Env{ports,gs}: D.Env{D.Supplied{6n,b,v} <> ports,gs}
 
-def replay_probes(+b: D.Ty,rows: +List<Demonstration>) -> +List<D.Probe>:
-  match rows:
-    case Nil{}: []
-    case Con{Reduction{+x,y},rest}: D.Probe{D.End{},evaluation_fuel(x),verification_env(environment(),b,y),x} <> replay_probes(b,rest)
-
 def demonstration_tape(rows: +List<Demonstration>) -> D.Value:
   match rows:
     case Nil{}: D.VNil{}
@@ -751,12 +758,44 @@ def outcome_same(a: D.EvalResult,b: D.EvalResult, +kind: D.Ty) -> Bool:
 def run(g: D.DAG,+x: D.Value) -> D.EvalResult:
   D.eval(evaluation_fuel(x),environment(),x,g)
 
-def compare_reductions(rows: +List<Demonstration>,+b: D.Ty,+g: D.DAG,+old: D.DAG) -> Bool:
+# The prior representation is an ordered table of reductions. Port 6
+# receives the result of the actual table lookup on this input. Each row
+# inspection pays one lookup quantum even when its key differs.
+type Lookup is Data:
+  Lookup{answer: +Maybe<D.Value>,reads: Nat}
+
+def inspected(found: Bool,y: D.Value,reads: Nat,rest: Unit -> Lookup) -> Lookup:
+  match found:
+    case True{}: Lookup{Some{y},reads}
+    case False{}: rest(Unit{})
+
+def table_lookup(rows: +List<Demonstration>,+x: D.Value,+reads: Nat) -> Lookup:
   match rows:
+    case Nil{}: Lookup{None{},reads}
+    case Con{Reduction{key,y},rest}: inspected(D.value_same(x,key),y,1n+reads,u => table_lookup(rest,x,1n+reads))
+
+def table_result(hit: Lookup,+x: D.Value,b: D.Ty,old: Result<&2,&2,Unit,D.Built(D.Address)>) -> D.EvalResult:
+  match hit:
+    case Lookup{None{},reads}: D.Cut{D.MissingPort{6n},reads}
+    case Lookup{Some{y},+reads}:
+      +fuel = evaluation_fuel(x)
+      D.branch(D.EvalResult,Nat.is_le(reads,fuel),
+        u => D.settle(D.charged(reads,D.eval_index(old,Nat.sub(fuel,reads),verification_env(environment(),b,y),x,D.LeftFirst{}))),
+        u => D.Cut{D.OutOfFuel{},fuel})
+
+def cached_eval(index: Result<&2,&2,Unit,D.Built(D.Address)>,+x: D.Value) -> D.EvalResult:
+  D.settle(D.eval_index(index,evaluation_fuel(x),environment(),x,D.LeftFirst{}))
+
+def table_agrees(todo: +List<Demonstration>,+rows: +List<Demonstration>,+b: D.Ty,
+    +g: Result<&2,&2,Unit,D.Built(D.Address)>,+old: Result<&2,&2,Unit,D.Built(D.Address)>) -> Bool:
+  match todo:
     case Nil{}: True{}
-    case Con{Reduction{+x,y},rest}:
-      +e = verification_env(environment(),b,y)
-      outcome_same(D.eval(evaluation_fuel(x),e,x,g),D.eval(evaluation_fuel(x),e,x,old),b) && compare_reductions(rest,b,g,old)
+    case Con{Reduction{+x,+y},rest}:
+      +prior = table_result(table_lookup(rows,x,0n),x,b,old)
+      equal_read(output(prior),y) && (outcome_same(cached_eval(g,x),prior,b) && table_agrees(rest,rows,b,g,old))
+
+def compare_reductions(+rows: +List<Demonstration>,b: D.Ty,g: D.DAG,old: D.DAG) -> Bool:
+  table_agrees(rows,rows,b,D.intern(g),D.intern(old))
 
 def agreement(xs: +List<D.Value>, +kind: D.Ty, +a: D.DAG,+b: D.DAG) -> Bool:
   match xs:
@@ -801,19 +840,87 @@ type Witness is Data:
   Seen{argument: D.Value,result: D.Value}
   Unequal{}
 
-def witness(previous: Witness,+arg: D.Value,r: D.EvalResult) -> Witness:
+# Change one ground argument leaf at a time while all surrounding roles
+# retain the first instantiation. A successful change in the released
+# output witnesses semantic dependence on an input role.
+def changes_result(r: D.EvalResult,old: D.Value) -> Bool:
+  match r:
+    case D.Ok{y,_}: Bool.not(D.value_same(y,old))
+    case _: False{}
+
+type ValueContext is Data:
+  AtRoot{}
+  InLeft{right: D.Value,up: ValueContext}
+  InRight{left: D.Value,up: ValueContext}
+
+def plug(context: ValueContext,x: D.Value) -> D.Value:
+  match context:
+    case AtRoot{}: x
+    case InLeft{y,up}: plug(up,D.VPair{x,y})
+    case InRight{y,up}: plug(up,D.VPair{y,x})
+
+def contains_symbol(v: D.Value,+symbol: U32) -> Bool:
+  match v:
+    case D.VByte{w}: U32.is_eq(symbol,U32.from_nat(Word.to_nat(8n,w)))
+    case D.VPair{x,y}: contains_symbol(x,symbol) || contains_symbol(y,symbol)
+    case D.VLeft{x}: contains_symbol(x,symbol)
+    case D.VRight{x}: contains_symbol(x,symbol)
+    case D.VCons{x,t}: contains_symbol(x,symbol) || contains_symbol(t,symbol)
+    case _: False{}
+
+def literal_symbol(g: D.DAG,+x: U32) -> Bool:
+  match g:
+    case D.Top0{_,D.Literal{v}}: contains_symbol(v,x)
+    case D.Tensor{_,l,r}: literal_symbol(l,x) || literal_symbol(r,x)
+    case D.Compose{_,l,r}: literal_symbol(l,x) || literal_symbol(r,x)
+    case D.Lift{D.Raise{_,_,v}}: literal_symbol(v,x)
+    case D.Lift{D.Bind{_,_,v}}: literal_symbol(v,x)
+    case D.Lift{D.ShareDef{v}}: literal_symbol(v,x)
+    case D.Stage{_,_,_,v}: literal_symbol(v,x)
+    case _: False{}
+
+def unseen_symbol(fuel: Nat,+x: U32,+g: D.DAG,+arg: D.Value,+baseline: D.Value) -> +Maybe<U32>:
+  match fuel:
+    case 0n: None{}
+    case 1n+k: D.branch(+Maybe<U32>,contains_symbol(arg,x) || (contains_symbol(baseline,x) || literal_symbol(g,x)),
+      u => unseen_symbol(k,U32.and(U32.inc(x),255),g,arg,baseline),u => Some{x})
+
+def transported_byte(r: D.EvalResult,x: U32) -> Bool:
+  match r:
+    case D.Ok{v,_}: contains_symbol(v,x)
+    case _: False{}
+
+def substitute_byte(x: +Maybe<U32>,context: ValueContext,g: D.DAG) -> Bool:
+  match x:
+    case None{}: False{}
+    case Some{+fresh}: transported_byte(run(g,plug(context,byte_value(fresh))),fresh)
+
+def role_changes(depth: Nat,+g: D.DAG,+x: D.Value,+y: D.Value,+baseline: D.Value,+context: ValueContext) -> Bool:
+  match depth x y:
+    case 0n _ _: False{}
+    case 1n++k D.VPair{+a,+b} D.VPair{c,d}:
+      role_changes(k,g,a,c,baseline,InLeft{b,context}) ||
+        role_changes(k,g,b,d,baseline,InRight{a,context})
+    case 1n+k D.VByte{+w} D.VByte{z}:
+      +old = U32.from_nat(Word.to_nat(8n,w))
+      D.branch(Bool,U32.is_ne(old,U32.from_nat(Word.to_nat(8n,z))),u =>
+        substitute_byte(unseen_symbol(256n,U32.and(U32.inc(old),255),g,plug(context,D.VByte{w}),baseline),context,g),u => False{})
+    case 1n+k old +fresh:
+      D.branch(Bool,Bool.not(D.value_same(old,fresh)),u => changes_result(run(g,plug(context,fresh)),baseline),u => False{})
+
+def witness(previous: Witness,+arg: D.Value,r: D.EvalResult,+g: D.DAG) -> Witness:
   match previous r:
     case Unequal{} _: Unequal{}
     case Seeking{} D.Ok{y,_}: Seen{arg,y}
     case Seen{+v,+w} D.Ok{y,_}:
-      Bool.pick(Witness,Bool.not(D.value_same(v,arg)) && Bool.not(D.value_same(w,y)),Unequal{},Seen{v,w})
+      Bool.pick(Witness,(Bool.not(D.value_same(v,arg)) && Bool.not(D.value_same(w,y))) && role_changes(8n,g,v,arg,w,AtRoot{}),Unequal{},Seen{v,w})
     case prev _: prev
 
 def distinct(xs: +List<D.Value>,+g: D.DAG,prev: Witness) -> Bool:
   match xs prev:
     case _ Unequal{}: True{}
     case Nil{} _: False{}
-    case Con{+x,rest} w: distinct(rest,g,witness(w,x,run(g,x)))
+    case Con{+x,rest} w: distinct(rest,g,witness(w,x,run(g,x),g))
 
 def uses_argument(g: D.DAG) -> Bool:
   match g:
@@ -850,7 +957,7 @@ type Record is Data:
   Record{new_d: Nat,new_e: H.Mag,old_d: Nat,old_e: H.Mag,proof_bits: Nat}
 
 type Loss is Data:
-  Loss{bytes: Nat,challenger: Nat,incumbent: Nat}
+  Loss{accumulated_scored_bytes: Nat,accumulated_cand_bits: Nat,accumulated_inc_bits: Nat}
 
 def cost_fields(d: Nat,e: H.Mag,b: Nat,f: H.Mag,tail: D.Bits) -> D.Bits:
   D.nat_put(d,D.gamma_put(D.positive_bits(H.mag_inc(e)),D.nat_put(b,D.gamma_put(D.positive_bits(H.mag_inc(f)),tail))))
@@ -899,17 +1006,45 @@ def record(a: Result<&2,&2,D.Fault,H.Mag>,b: Result<&2,&2,D.Fault,H.Mag>,+da: Na
 def billed(+ps: +List<D.Probe>,+g: D.DAG,+old: D.DAG,c: Contract,s: U32,id: U32,dependency: Nat) -> +Maybe<Record>:
   record(D.energy_bill(g,ps),D.energy_bill(old,ps),D.desc_bits(g),Nat.add(D.desc_bits(old),dependency),c,s,id)
 
-def price_contract(inner: Contract,c: Contract,g: D.DAG,old: D.DAG,s: U32,id: U32) -> +Maybe<Record>:
+def has_row(rows: +List<Demonstration>,+x: D.Value,+y: D.Value) -> Bool:
+  match rows:
+    case Nil{}: False{}
+    case Con{Reduction{a,b},rest}: D.branch(Bool,D.value_same(x,a) && D.value_same(y,b),u => True{},u => has_row(rest,x,y))
+
+def unique_rows(rows: +List<Demonstration>) -> +List<Demonstration>:
+  match rows:
+    case Nil{}: []
+    case Con{Reduction{+x,+y},+rest}: D.branch(+List<Demonstration>,has_row(rest,x,y),u => unique_rows(rest),u => Reduction{x,y} <> unique_rows(rest))
+
+def Index() -> Data:
+  Result<&2,&2,Unit,D.Built(D.Address)>
+
+def magnitude(n: Nat) -> H.Mag:
+  H.mag_dec(D.positive_mag(D.operand(n)))
+
+def table_energy(todo: +List<Demonstration>,+rows: +List<Demonstration>,+b: D.Ty,
+    +g: Index,+old: Index,xsum: H.Mag,ysum: H.Mag) -> H.Mag & H.Mag:
+  match todo:
+    case Nil{}: (xsum,ysum)
+    case Con{Reduction{+x,_},rest}:
+      new = D.tariff_bill(cached_eval(g,x))
+      prior = D.tariff_bill(table_result(table_lookup(rows,x,0n),x,b,old))
+      table_energy(rest,rows,b,g,old,H.mag_plus(xsum,magnitude(new)),H.mag_plus(ysum,magnitude(prior)))
+
+def table_record(costs: H.Mag & H.Mag,d: Nat,b: Nat,c: Contract,s: U32,id: U32) -> +Maybe<Record>:
+  (x,y) = costs
+  record(Done{x},Done{y},d,b,c,s,id)
+
+def price_contract(inner: Contract,c: Contract,+g: D.DAG,+old: D.DAG,s: U32,id: U32) -> +Maybe<Record>:
   match inner:
     case Contract{_,_,xs}: billed(probes(xs),g,old,c,s,id,0n)
-    case Demonstrated{a,+b,+rows}: billed(replay_probes(b,rows),g,old,c,s,id,tape_description(a,b,rows))
+    case Demonstrated{a,+b,rs}:
+      +rows = unique_rows(rs)
+      table_record(table_energy(rows,rows,b,D.intern(g),D.intern(old),H.End{},H.End{}),D.desc_bits(g),Nat.add(D.desc_bits(old),tape_description(a,b,rows)),c,s,id)
     case _: None{}
 
 def bill(+c: Contract,g: D.DAG,old: D.DAG,stage: U32,ticket: U32) -> +Maybe<Record>:
   price_contract(literal_domain(c),c,g,old,stage,ticket)
-
-def magnitude(n: Nat) -> H.Mag:
-  H.mag_dec(D.positive_mag(D.operand(n)))
 
 def less(+a: H.Mag,+b: H.Mag) -> Bool:
   (H.mag_valid(256n,a) && H.mag_valid(256n,b)) && Cmp.is_lt(H.mag_cmp(a,b))
@@ -992,6 +1127,26 @@ def compare_contract(c: Contract,g: D.DAG,old: D.DAG) -> Bool:
     case Demonstrated{_,b,rows}: compare_reductions(rows,b,g,old)
     case Conditioned{_,inner}: compare_contract(inner,g,old)
 
+def generated_identity(g: D.DAG,r: Result<&2,&2,Unit,D.DAG>) -> Bool:
+  match r:
+    case Done{canonical}: D.bits_eq(D.meaningful(g),D.meaningful(canonical))
+    case Fail{_}: False{}
+
+def same_generator(g: D.DAG,constructed: +Maybe<D.DAG>) -> Bool:
+  match constructed:
+    case None{}: False{}
+    case Some{candidate}: generated_identity(g,D.canonicalize(candidate))
+
+# Reconstruct the bounded countdown circuit from the witnessed update.
+# counted_transition elaborates decrement, zero guard, and at most 2^w-1
+# repetitions. Equality covers the code of the update as well as the guard.
+def decreasing_reduction(c: Contract,g: D.DAG) -> Bool:
+  match c:
+    case Demonstrated{a,b,Con{Reduction{x,y},Con{Reduction{z,w},_}}}:
+      same_generator(g,periodic(a,b,x,z,y,w,H.hq_one(),H.hq_one()))
+    case Conditioned{_,inner}: decreasing_reduction(inner,g)
+    case _: False{}
+
 def examples(c: Contract,g: D.DAG) -> Bool:
   match c:
     case Contract{_,_,xs}: distinct(xs,g,Seeking{})
@@ -1011,7 +1166,7 @@ def judge(o: Obligations) -> Verdict:
     case Obligations{a,b,c,d,e,f,g,h}: gates(a,b,c,d,e,f,g,h)
 
 def assess(s: U32,t: U32,+c: Contract,+g: D.DAG,+old: D.DAG,+l: Loss,+r: +Maybe<Record>) -> Obligations:
-  Obligations{reusable(g),True{},type_check(c,g,old),compare_contract(c,g,old),examples(c,g),improves(r,0n,0n),future_improves(r,l),significant(s,t,l)}
+  Obligations{reusable(g),True{},type_check(c,g,old),compare_contract(c,g,old),examples(c,g) || decreasing_reduction(c,g),improves(r,0n,0n),future_improves(r,l),significant(s,t,l)}
 
 def invalid_domain(shape: Bool) -> Obligations:
   Obligations{shape,False{},False{},False{},False{},False{},False{},False{}}
@@ -1078,25 +1233,27 @@ def boolean(b: +Maybe<Bool>,xs: +List<U32>) -> Decoding:
     case None{}: Broken{}
     case Some{x}: Parsed{D.VBool{x},xs}
 
-def ended_hq(r: D.Read<D.Value>,rest: +List<U32>,more: Unit -> Decoding) -> Decoding:
-  match r:
-    case D.Got{v,Nil{}}: Parsed{v,rest}
-    case _: more(Unit{})
+type BitPrefix is Data:
+  BitPrefix{bits: D.Bits,length: Nat}
 
-def with_bit(b: +Maybe<Bool>,next: Bool -> Decoding) -> Decoding:
-  match b:
-    case None{}: Broken{}
+def prefix_bit(bit: +Maybe<Bool>,next: Bool -> BitPrefix,rev: D.Bits,n: Nat) -> BitPrefix:
+  match bit:
+    case None{}: BitPrefix{List.reverse(&2,Bool,rev),n}
     case Some{x}: next(x)
 
-def hq_prefix(+rev: D.Bits,rest: +List<U32>,more: D.Bits -> Decoding) -> Decoding:
-  ended_hq(D.value_read(D.THQ{},D.Single{},List.reverse(&2,Bool,rev)),rest,u => more(rev))
-
-def read_hq(xs: +List<U32>,+a: Alphabet,rev: D.Bits) -> Decoding:
+def symbol_prefix(xs: +List<U32>,+a: Alphabet,+rev: D.Bits,+n: Nat) -> BitPrefix:
   match xs:
-    case Nil{}: Await{}
-    case Con{b,+rest}:
-      with_bit(bit_of(a,b),x =>
-        hq_prefix(x <> rev,rest,bits => read_hq(rest,a,bits)))
+    case Nil{}: BitPrefix{List.reverse(&2,Bool,rev),n}
+    case Con{x,t}: prefix_bit(bit_of(a,x),bit => symbol_prefix(t,a,bit <> rev,1n+n),rev,n)
+
+def parsed_hq(r: D.Read<D.Value>,n: Nat,raw: +List<U32>) -> Decoding:
+  match r:
+    case D.Got{v,rest}: Parsed{v,List.drop(&2,U32,raw,Nat.sub(n,D.bit_len(rest)))}
+    case D.Bad{}: Broken{}
+
+def decode_hq(prefix: BitPrefix,raw: +List<U32>) -> Decoding:
+  BitPrefix{bits,n} = prefix
+  parsed_hq(D.value_read(D.THQ{},D.Single{},bits),n,raw)
 
 def attach_value(x: D.Value,r: Decoding) -> Decoding:
   match r:
@@ -1115,7 +1272,7 @@ def parse_value(depth: Nat,t: D.Ty,+a: Alphabet,+xs: +List<U32>) -> Decoding:
     case 1n+k D.TByte{} Con{b,tail}: Parsed{byte_value(b),tail}
     case 1n+k D.TBool{} Con{b,tail}: boolean(bit_of(a,b),tail)
     case 1n++k D.Prod{l,r} bytes: second(parse_value(k,l,a,bytes),tail => parse_value(k,r,a,tail))
-    case 1n+k D.THQ{} bytes: read_hq(bytes,a,[])
+    case 1n+k D.THQ{} +bytes: decode_hq(symbol_prefix(bytes,a,[],0n),bytes)
     case _ _ _: Await{}
 
 def predicted(r: D.EvalResult,a: Alphabet) -> +List<U32>:
@@ -1142,11 +1299,86 @@ type Phase is Data:
   Capture{}
   Respond{input: Roles,new_bytes: +List<U32>,old_bytes: +List<U32>}
 
+# Flatten only the unfinished portion of the typed product. A quaternion
+# has eight prefix-free gamma fields. Its unary prefix determines exactly
+# how many suffix bits can arrive before the next field starts.
+type GammaPhase is Data:
+  Prefix{zeroes: Nat}
+  Suffix{left: Nat}
+
+type Parser is Data:
+  StartFrame{}
+  Reading{todo: +List<D.Ty>,fields: Nat,phase: GammaPhase}
+
+type ParseStep is Data:
+  MoreInput{parser: Parser}
+  CompleteInput{}
+  InvalidInput{}
+
+type ParserRun is Data:
+  ParserRun{result: ParseStep,visits: Nat}
+
+def visited(r: ParserRun) -> ParserRun:
+  ParserRun{step,n} = r
+  ParserRun{step,1n+n}
+
+def normalize_run(fuel: Nat,todo: +List<D.Ty>) -> ParserRun:
+  match fuel todo:
+    case _ Nil{}: ParserRun{CompleteInput{},0n}
+    case 0n _: ParserRun{InvalidInput{},0n}
+    case 1n+k Con{D.TUnit{},rest}: visited(normalize_run(k,rest))
+    case 1n+k Con{D.Prod{l,r},rest}: visited(normalize_run(k,l <> r <> rest))
+    case 1n+k Con{D.THQ{},rest}: ParserRun{MoreInput{Reading{D.THQ{} <> rest,8n,Prefix{0n}}},1n}
+    case 1n+k Con{D.TByte{},rest}: ParserRun{MoreInput{Reading{D.TByte{} <> rest,0n,Prefix{0n}}},1n}
+    case 1n+k Con{D.TBool{},rest}: ParserRun{MoreInput{Reading{D.TBool{} <> rest,0n,Prefix{0n}}},1n}
+    case _ _: ParserRun{InvalidInput{},1n}
+
+def parse_out(r: ParserRun) -> ParseStep:
+  ParserRun{step,_} = r
+  step
+
+def normalized(fuel: Nat,todo: +List<D.Ty>) -> ParseStep:
+  parse_out(normalize_run(fuel,todo))
+
+def gamma_end(fields: Nat,rest: +List<D.Ty>) -> ParseStep:
+  match fields:
+    case 1n+0n: normalized(256n,rest)
+    case 1n+(1n+k): MoreInput{Reading{D.THQ{} <> rest,1n+k,Prefix{0n}}}
+    case 0n: InvalidInput{}
+
+def gamma_contact(phase: GammaPhase,bit: +Maybe<Bool>,fields: Nat,rest: +List<D.Ty>) -> ParseStep:
+  match phase bit:
+    case _ None{}: InvalidInput{}
+    case Prefix{n} Some{False{}}: MoreInput{Reading{D.THQ{} <> rest,fields,Prefix{1n+n}}}
+    case Prefix{0n} Some{True{}}: gamma_end(fields,rest)
+    case Prefix{1n+k} Some{True{}}: MoreInput{Reading{D.THQ{} <> rest,fields,Suffix{1n+k}}}
+    case Suffix{1n+0n} Some{_}: gamma_end(fields,rest)
+    case Suffix{1n+(1n+k)} Some{_}: MoreInput{Reading{D.THQ{} <> rest,fields,Suffix{1n+k}}}
+    case _ _: InvalidInput{}
+
+def with_bool_symbol(bit: +Maybe<Bool>,rest: +List<D.Ty>) -> ParseStep:
+  match bit:
+    case None{}: InvalidInput{}
+    case Some{_}: normalized(256n,rest)
+
+def atomic_contact(p: ParseStep,a: Alphabet,x: U32) -> ParseStep:
+  match p:
+    case MoreInput{Reading{Con{D.TByte{},rest},_,_}}: normalized(256n,rest)
+    case MoreInput{Reading{Con{D.TBool{},rest},_,_}}:
+      with_bool_symbol(bit_of(a,x),rest)
+    case MoreInput{Reading{Con{D.THQ{},rest},fields,phase}}: gamma_contact(phase,bit_of(a,x),fields,rest)
+    case _: InvalidInput{}
+
+def parser_step(p: Parser,t: D.Ty,a: Alphabet,x: U32) -> ParseStep:
+  match p:
+    case StartFrame{}: atomic_contact(normalized(256n,[t]),a,x)
+    case r: atomic_contact(MoreInput{r},a,x)
+
 type Frame is Data:
-  Frame{phase: Phase,buffer: +List<U32>,size: Nat}
+  Frame{phase: Phase,buffer: +List<U32>,size: Nat,parser: Parser}
 
 def empty_frame() -> Frame:
-  Frame{Capture{},[],0n}
+  Frame{Capture{},[],0n,StartFrame{}}
 
 type Contact is Data:
   Contact{next: Frame,episode: +Maybe<Episode>}
@@ -1170,9 +1402,6 @@ def consume_prediction(p: Phase) -> Phase:
     case Capture{}: Capture{}
     case Respond{x,a,b}: Respond{x,remaining(a),remaining(b)}
 
-def Index() -> Data:
-  Result<&2,&2,Unit,D.Built(D.Address)>
-
 type Executables is Data:
   Executables{new: Index,old: Index}
 
@@ -1195,7 +1424,7 @@ def streams(pair: +Maybe<Executables>,+alpha: Alphabet,+roles: Roles) -> Phase:
 def opened(held: +Maybe<Roles>,graphs: +Maybe<Executables>,alpha: Alphabet) -> Contact:
   match held:
     case None{}: Contact{empty_frame(),None{}}
-    case Some{r}: Contact{Frame{streams(graphs,alpha,r),[],0n},None{}}
+    case Some{r}: Contact{Frame{streams(graphs,alpha,r),[],0n,StartFrame{}},None{}}
 
 def observed(arg: +Maybe<D.Value>,a: D.Ty,b: D.Ty,y: D.Value) -> Contact:
   match arg:
@@ -1264,21 +1493,24 @@ def contact(r: Decoding,p: Phase,c: Contract,+alpha: Alphabet,graphs: +Maybe<Exe
   match r p:
     case Parsed{x,Nil{}} Capture{}: opened(position(c,x,alpha,bytes),graphs,alpha)
     case Parsed{y,Nil{}} Respond{x,_,_}: finish_episode(c,x,y)
-    case Await{} phase: Contact{Frame{consume_prediction(phase),bytes,size},None{}}
     case _ _: Contact{empty_frame(),None{}}
+
+def parsed_contact(progress: ParseStep,+p: Phase,+c: Contract,+alpha: Alphabet,graphs: +Maybe<Executables>,+bytes: +List<U32>,n: Nat) -> Contact:
+  match progress:
+    case InvalidInput{}: Contact{empty_frame(),None{}}
+    case MoreInput{parser}: Contact{Frame{consume_prediction(p),bytes,n,parser},None{}}
+    case CompleteInput{}: contact(parse_value(8n,target_type(c,p),alpha,List.reverse(&2,U32,bytes)),p,c,alpha,graphs,bytes,n)
 
 def reveal(f: Frame,+c: Contract,+alpha: Alphabet,graphs: +Maybe<Executables>,+byte: U32) -> Contact:
   match f:
-    case Frame{+p,tail,+n}:
-      +bytes = {byte <> tail : +List<U32>}
+    case Frame{+p,tail,+n,r}:
       D.branch(Contact,Nat.is_lt(n,256n) && U32.is_lt(byte,256),u =>
-        contact(parse_value(8n,target_type(c,p),alpha,List.reverse(&2,U32,bytes)),p,c,alpha,graphs,bytes,1n+n),
-        u => Contact{empty_frame(),None{}})
+        parsed_contact(parser_step(r,target_type(c,p),alpha,byte),p,c,alpha,graphs,byte <> tail,1n+n),u => Contact{empty_frame(),None{}})
 
 def commitments(f: Frame) -> E.Forecast & E.Forecast:
   match f:
-    case Frame{Capture{},_,_}: (E.uniform_forecast(),E.uniform_forecast())
-    case Frame{Respond{_,a,b},_,_}: (forecast(head(a)),forecast(head(b)))
+    case Frame{Capture{},_,_,_}: (E.uniform_forecast(),E.uniform_forecast())
+    case Frame{Respond{_,a,b},_,_,_}: (forecast(head(a)),forecast(head(b)))
 
 def charged_loss(l: Loss,offers: E.Forecast & E.Forecast,+byte: U32) -> Loss:
   match l offers:
@@ -1313,35 +1545,34 @@ def score(fuel: Nat,xs: +List<U32>,+c: Contract,+programs: Executables,+alphabet
 type Market is Data:
   Market{stage: U32,slot: U32,domain: Contract,program: D.DAG,capital: E.EconomyState}
 
-type Trial is Data:
-  Trial{origin: Market,ticket: U32,alphabet: Alphabet,graph: D.DAG,reveals: +List<U32>}
+# Shared immutable admission terms. A pending validation owns the funded
+# trial account. Only the live byte transition consumes its next position.
+type TrialCommit is Data:
+  TrialCommit{terms: Frozen,alphabet: Alphabet,start_cursor: U32,horizon: Nat,
+              comparator_digest: S.Bytes,account: U32,reserved_stake: Nat}
 
-def frozen(t: Trial) -> Frozen:
-  match t:
-    case Trial{Market{s,_,c,old,_},id,_,g,_}: Frozen{s,id,c,g,old}
+def comparator_wire(c: Contract,rest: D.Bits) -> D.Bits:
+  match c:
+    case Conditioned{g,inner}: D.nat_put(2n,D.nat_put(feature_group(g),comparator_wire(inner,rest)))
+    case Demonstrated{a,b,+rows}: D.nat_put(1n,D.ty_put(a,D.ty_put(b,D.nat_put(List.length(&2,Demonstration,rows),D.value_put(demonstration_tape(rows),False{},rest)))))
+    case Contract{a,b,+xs}: D.nat_put(0n,D.ty_put(a,D.ty_put(b,D.nat_put(List.length(&2,D.Value,xs),support_wire(xs,rest)))))
 
-def reversed_window(fuel: Nat,xs: +List<U32>,acc: +List<U32>) -> +Maybe<+List<U32>>:
-  match fuel xs:
-    case _ Nil{}: Some{acc}
-    case 0n _: None{}
-    case 1n+k Con{x,rest}: reversed_window(k,rest,x <> acc)
-
-def replay(xs: +Maybe<+List<U32>>,+f: Frozen,a: Alphabet) -> +Maybe<Loss>:
+def bit_octets(xs: D.Bits) -> S.Bytes:
   match xs:
-    case None{}: None{}
-    case Some{tape}: score(4096n,tape,declared(f),prepare(f),a,empty_frame(),Loss{0n,0n,0n})
+    case Nil{}: []
+    case Con{x,t}: Bool.to_u32(x) <> bit_octets(t)
 
-def measured(t: Trial) -> +Maybe<Loss>:
-  match t:
-    case Trial{s,id,+a,g,xs}: replay(reversed_window(4096n,xs,[]),frozen(Trial{s,id,a,g,[]}),a)
+def comparator_digest(f: Frozen) -> S.Bytes:
+  match f:
+    case Frozen{s,t,c,g,old}:
+      bits = comparator_wire(c,D.meaningful(old))
+      S.sha256_domain("NEARRSI1.trial",S.be32(s,S.be32(t,bit_octets(List.append(&2,Bool,D.meaningful(g),bits)))))
 
 type Admission is Data:
   Admitted{market: Market,receipt: CertReceipt}
   Rejected{market: Market,reason: RejectReason}
 
-def original(t: Trial) -> Market:
-  match t:
-    case Trial{s,_,_,_,_}: s
+
 
 def funds(m: Market) -> E.EconomyState:
   match m:
@@ -1390,50 +1621,63 @@ def same_domain(a: Contract,b: Contract) -> Bool:
     case Conditioned{g,p} Conditioned{h,q}: Nat.is_eq(feature_group(g),feature_group(h)) && same_domain(p,q)
     case _ _: False{}
 
-def current(origin: Market,live: Market) -> Bool:
-  match origin live:
-    case Market{s,i,c,g,_} Market{t,j,d,h,_}:
-      (U32.is_eq(s,t) && U32.is_eq(i,j)) && (same_domain(c,d) && D.bits_eq(D.meaningful(g),D.meaningful(h)))
+def horizon_room(cursor: U32,+n: Nat) -> Bool:
+  Nat.is_gt(n,0n) && (Nat.is_le(n,4096n) && U32.is_le(cursor,U32.sub(4294967295,U32.from_nat(n))))
 
-def authorized(ok: Bool,v: Verdict) -> Verdict:
-  match ok:
-    case True{}: v
-    case False{}: Deny{StaleOffer{}}
+def current(commit: TrialCommit,live: Market,+ticket: U32,+cursor: U32,l: Loss) -> Bool:
+  match commit live l:
+    case TrialCommit{Frozen{+s,+t,+c,+g,+old},_,+start,+n,digest,+owner,+stake} Market{stage,slot,domain,program,E.EconomyState{_,_,_,accounts,_,_,_}} Loss{count,_,_}:
+      bound = horizon_room(start,n)
+      sequence = U32.is_ne(t,4294967295) && (U32.is_eq(ticket,U32.inc(t)) && U32.is_eq(U32.sub(cursor,start),U32.from_nat(n)))
+      funded = Nat.is_eq(stake,1n) && Nat.is_eq(E.lookup_balance(64n,accounts,owner),stake)
+      domain_ok = same_domain(c,domain) && D.bits_eq(D.meaningful(old),D.meaningful(program))
+      (bound && Nat.is_eq(n,count)) && ((sequence && funded) &&
+        ((U32.is_eq(slot,owner) && U32.is_eq(stage,s)) && (domain_ok && S.digest_eq(digest,comparator_digest(Frozen{s,t,c,g,old})))))
 
-def publish(v: Verdict,t: Trial,l: Loss,live: Market) -> Admission:
-  match v t:
-    case Deny{reason} _: Rejected{live,reason}
-    case Pass{} Trial{Market{+s,slot,+c,+old,e},+id,_,+g,_}:
-      purchase(bill(c,g,old,s,id),live,id,g,l)
+def released(i: Nat,t: Nat,esc: Nat,r: E.Located,n: U32,p: E.Pending,receipt: E.Receipt) -> E.EconomyState:
+  E.Located{credit,others} = r
+  E.EconomyState{i,Nat.add(credit,t),esc,others,n,p,receipt}
 
-type Certification is Data:
-  BadWindow{}
-  Reviewed{loss: Loss,verdict: Verdict}
+def release_account(e: E.EconomyState,id: U32) -> E.EconomyState:
+  E.EconomyState{i,t,esc,accounts,n,p,r} = e
+  released(i,t,esc,E.locate(accounts,id),n,p,r)
 
-def review(l: +Maybe<Loss>,f: Frozen) -> Certification:
-  match l:
-    case None{}: BadWindow{}
-    case Some{+loss}: Reviewed{loss,screen(f,loss)}
+def release_trial(m: Market) -> Market:
+  Market{s,+slot,c,g,e} = m
+  Market{s,slot,c,g,release_account(e,slot)}
 
-def certify(+t: Trial) -> Certification:
-  review(measured(t),frozen(t))
+def settle_checks(decision: Verdict,+f: Frozen,+l: Loss,live: Market,witness: {screen(f,l) == decision : Verdict}) -> Admission:
+  match decision f:
+    case Deny{why} _: Rejected{live,why}
+    case Pass{} Frozen{s,+id,+c,+g,+old}: purchase(bill(c,g,old,s,id),live,id,g,l)
 
-def finish(v: Certification,+t: Trial,+live: Market) -> Admission:
-  match v:
-    case BadWindow{}: Rejected{live,UniformThreshold{}}
-    case Reviewed{loss,decision}: publish(authorized(current(original(t),live),decision),t,loss,live)
+def frozen(t: TrialCommit) -> Frozen:
+  TrialCommit{f,_,_,_,_,_,_} = t
+  f
 
-def admit(live: Market,+t: Trial) -> Admission:
-  finish(certify(t),t,live)
+def close_commit(valid: Bool,+commit: TrialCommit,+l: Loss,+live: Market,id: U32,cursor: U32,
+    -bound: {current(commit,live,id,cursor,l) == valid : Bool}) -> Admission:
+  match valid:
+    case False{}: Rejected{live,StaleOffer{}}
+    case True{}:
+      +terms = frozen(commit)
+      settle_checks(screen(terms,l),terms,l,release_trial(live),{==})
+
+# Paid evidence for the installed executable's bounded contact epoch.
+type Epoch is Data:
+  Epoch{contacts: Nat,heldout_gain: Nat,billed_cost: Nat}
+
+def empty_epoch() -> Epoch:
+  Epoch{0n,0n,0n}
 
 type Search is Data:
-  Search{previous: +Maybe<Episode>,anchor: +Maybe<Episode>,phase: U32,best: +Maybe<D.DAG>}
+  Search{previous: +Maybe<Episode>,anchor: +Maybe<Episode>,phase: U32,best: +Maybe<D.DAG>,epoch: Epoch}
 
 type Validation is Data:
-  Validation{trial: Trial,compiled: Executables,frame: Frame,score: Loss}
+  Validation{commit: TrialCommit,frame: Frame,score: Loss}
 
-def begin_validation(+t: Trial) -> Validation:
-  Validation{t,prepare(frozen(t)),empty_frame(),Loss{0n,0n,0n}}
+def begin_validation(+t: TrialCommit) -> Validation:
+  Validation{t,empty_frame(),Loss{0n,0n,0n}}
 
 type Scope is Data:
   InputContact{}
@@ -1463,8 +1707,8 @@ def scope(c: Contract,x: +Maybe<D.Value>) -> Scope:
 
 def frame_scope(c: Contract,f: Frame) -> Scope:
   match f:
-    case Frame{Capture{},_,_}: InputContact{}
-    case Frame{Respond{r,_,_},_,_}: scope(c,read_roles(r))
+    case Frame{Capture{},_,_,_}: InputContact{}
+    case Frame{Respond{r,_,_},_,_,_}: scope(c,read_roles(r))
 
 type ForecastCommitment is Data:
   ForecastCommitment{scope: Scope,challenger: E.Forecast,incumbent: E.Forecast}
@@ -1475,7 +1719,7 @@ def labeled_forecasts(s: Scope,offers: E.Forecast & E.Forecast) -> ForecastCommi
 
 def trial_forecasts(v: Validation) -> ForecastCommitment:
   match v:
-    case Validation{t,_,+f,_}:
+    case Validation{t,+f,_}:
       labeled_forecasts(frame_scope(declared(frozen(t)),f),commitments(f))
 
 type Prediction is Data:
@@ -1489,22 +1733,63 @@ def predict_specialist(m: Market,key: H.HQ,x: D.Value) -> Prediction:
 
 type Pending is Data:
   Vacant{}
-  Aligning{remaining: Nat,trial: Trial}
+  Aligning{remaining: Nat,graph: D.DAG,ticket: U32}
   Validating{remaining: Nat,validation: Validation}
 
 type Learner is Data:
-  Learner{market: Market,next_ticket: U32,alphabet: Alphabet,reader: Frame,search: Search,pending: Pending,last: +Maybe<Admission>}
+  Learner{market: Market,next_ticket: U32,alphabet: Alphabet,reader: Frame,search: Search,
+          pending: Pending,last: +Maybe<Admission>,cursor: U32,horizon: Nat}
 
-def initial(m: Market) -> Learner:
-  Learner{m,0,Fresh{},empty_frame(),Search{None{},None{},0,None{}},Vacant{},None{}}
+def in_bounds(c: Contract) -> Bool:
+  match c:
+    case Demonstrated{+a,+b,rows}: (bounded_type(8n,a) && bounded_type(8n,b)) && tape_rows(64n,a,b,rows)
+    case Contract{+a,b,xs}: (bounded_type(8n,a) && bounded_type(8n,b)) && valid_points(64n,a,xs)
+    case Conditioned{_,+inner}: D.branch(Bool,role_domain(inner),u => in_bounds(inner),u => False{})
 
-def cold(stage: U32,+dom: D.Ty,+cod: D.Ty,e: E.EconomyState) -> Learner:
+def market_domain(m: Market) -> Contract:
+  match m:
+    case Market{_,_,c,_,_}: c
+
+def admitted_graph(index: Index) -> Bool:
+  match index:
+    case Done{_}: True{}
+    case _: False{}
+
+def graph_bounded(+g: D.DAG) -> Bool:
+  D.branch(Bool,admitted_graph(D.raw_index(g)),u => canonical(D.canonicalize(g),g),u => False{})
+
+def balances_fit(fuel: Nat,accounts: +List<E.Account>,+limit: Nat) -> Bool:
+  match fuel accounts:
+    case _ Nil{}: True{}
+    case 0n _: False{}
+    case 1n++k Con{E.Account{+id,+credit},+rest}:
+      (U32.is_lt(id,64) && (Nat.is_gt(credit,0n) && (Nat.is_le(credit,limit) && Nat.is_eq(E.lookup_balance(k,rest,id),0n)))) && balances_fit(k,rest,limit)
+
+def idle_capital(e: E.EconomyState) -> Bool:
+  match e:
+    case E.EconomyState{_,_,0n,_,_,E.Idle{},_}: True{}
+    case _: False{}
+
+def market_bounded(m: Market) -> Bool:
+  Market{_,slot,c,g,+econ} = m
+  E.EconomyState{+init,treasury,esc,+accounts,_,_,_} = econ
+  (idle_capital(econ) && (in_bounds(c) && graph_bounded(g))) && ((U32.is_le(slot,64) && balances_fit(64n,accounts,init)) &&
+    (Nat.is_le(init,4294967295n) && ((Nat.is_le(treasury,init) && Nat.is_le(esc,init)) && Nat.is_eq(init,E.total_capital(econ)))))
+
+def initial_horizon(+m: Market,+horizon: Nat) -> +Maybe<Learner>:
+  D.branch(+Maybe<Learner>,market_bounded(m) && (Nat.is_gt(horizon,0n) && Nat.is_le(horizon,4096n)),
+    u => Some{Learner{m,0,Fresh{},empty_frame(),Search{None{},None{},0,None{},empty_epoch()},Vacant{},None{},0,horizon}},u => None{})
+
+def initial(m: Market) -> +Maybe<Learner>:
+  initial_horizon(m,256n)
+
+def cold(stage: U32,+dom: D.Ty,+cod: D.Ty,e: E.EconomyState) -> +Maybe<Learner>:
   initial(Market{stage,0,Demonstrated{dom,cod,[]},literal_interpreter(dom,cod),e})
 
 def extend_support(c: Contract,e: +Maybe<Episode>) -> Contract:
   match c e:
-    case Demonstrated{+a,+b,+rows} Some{Episode{u,v,x,y,k}}:
-      ok = (D.ty_eq(a,u) && D.ty_eq(b,v)) && Nat.is_lt(List.length(&2,Demonstration,rows),64n)
+    case Demonstrated{+a,+b,+rows} Some{Episode{u,v,+x,+y,k}}:
+      ok = (D.ty_eq(a,u) && D.ty_eq(b,v)) && (Nat.is_lt(List.length(&2,Demonstration,rows),64n) && Bool.not(has_row(rows,x,y)))
       Demonstrated{a,b,Bool.pick(+List<Demonstration>,ok,Reduction{x,y} <> rows,rows)}
     case Conditioned{group,inner} episode: Conditioned{group,extend_support(inner,episode)}
     case other _: other
@@ -1537,10 +1822,6 @@ def changed(fresh: +Maybe<Episode>,old: +Maybe<Episode>) -> +Maybe<Episode>:
     case Some{e}: Some{e}
     case None{}: old
 
-def market_domain(m: Market) -> Contract:
-  match m:
-    case Market{_,_,c,_,_}: c
-
 def resulting(a: Admission) -> Market:
   match a:
     case Admitted{m,_}: m
@@ -1548,89 +1829,306 @@ def resulting(a: Admission) -> Market:
 
 def aligned(frame: Frame) -> Bool:
   match frame:
-    case Frame{Capture{},Nil{},0n}: True{}
+    case Frame{Capture{},Nil{},0n,StartFrame{}}: True{}
     case _: False{}
 
-def await_frame(ready: Bool,count: Nat,t: Trial) -> Pending:
-  match ready count:
-    case True{} _: Validating{64n,begin_validation(t)}
-    case False{} 0n: Vacant{}
-    case False{} n: Aligning{n,t}
+type Opening is Data:
+  Opening{live: Market,pending: Pending}
 
-def start(g: +Maybe<D.DAG>,m: Market,id: U32,a: Alphabet,f: Frame) -> Pending:
+def fund_trial(+m: Market,+g: D.DAG,+id: U32,a: Alphabet,+cursor: U32,+n: Nat) -> Opening:
+  match m:
+    case Market{+stage,+slot,+c,+old,+e}:
+      +after = E.endow_specialist(e,slot,1n)
+      +terms = {Frozen{stage,id,c,g,old} : Frozen}
+      commit = {TrialCommit{terms,a,cursor,n,comparator_digest(terms),slot,1n} : TrialCommit}
+      D.branch(Opening,horizon_room(cursor,n) && exact_debit(e,after,slot,1n),u =>
+        Opening{Market{stage,slot,c,old,after},Validating{n,begin_validation(commit)}},u => Opening{m,Vacant{}})
+
+def await_frame(ready: Bool,count: Nat,m: Market,g: D.DAG,id: U32,a: Alphabet,cursor: U32,n: Nat) -> Opening:
+  match ready count:
+    case True{} _: fund_trial(m,g,id,a,cursor,n)
+    case False{} 0n: Opening{m,Vacant{}}
+    case False{} k: Opening{m,Aligning{k,g,id}}
+
+def start(g: +Maybe<D.DAG>,m: Market,id: U32,a: Alphabet,f: Frame,cursor: U32,n: Nat) -> Opening:
   match g:
-    case None{}: Vacant{}
-    case Some{h}: await_frame(aligned(f),256n,Trial{m,id,a,h,[]})
+    case None{}: Opening{m,Vacant{}}
+    case Some{h}: await_frame(aligned(f),256n,m,h,id,a,cursor,n)
+
+def opened_trial(o: Opening,id: U32,a: Alphabet,f: Frame,s: Search,cursor: U32,n: Nat) -> Learner:
+  Opening{m,p} = o
+  Learner{m,id,a,f,s,p,None{},cursor,n}
 
 def schedule(done: Bool,+m: Market,+next: U32,+a: Alphabet,+f: Frame,+prev: +Maybe<Episode>,+anchor: +Maybe<Episode>,
-    phase: U32,+best: +Maybe<D.DAG>,fresh: +Maybe<Episode>) -> Learner:
+    phase: U32,+best: +Maybe<D.DAG>,fresh: +Maybe<Episode>,+epoch: Epoch,+cursor: U32,+n: Nat) -> Learner:
   match done:
-    case False{}: Learner{m,next,a,f,Search{prev,anchor,U32.add(phase,1),best},Vacant{},None{}}
+    case False{}: Learner{m,next,a,f,Search{prev,anchor,U32.add(phase,1),best,epoch},Vacant{},None{},cursor,n}
     case True{}:
-      # The entire grammar batch shares its two training episodes. Only
-      # the shortest fitting graph is frozen, before any validation byte.
-      Learner{m,next,a,f,Search{anchor,changed(fresh,anchor),0,None{}},start(best,m,U32.sub(next,1),a,f),None{}}
+      opened_trial(start(best,m,U32.sub(next,1),a,f,cursor,n),next,a,f,Search{anchor,changed(fresh,anchor),0,None{},epoch},cursor,n)
 
-def enumerate(+m: Market,+id: U32,+a: Alphabet,+f: Frame,s: Search,+fresh: +Maybe<Episode>) -> Learner:
-  match id s:
-    case 4294967295 z: Learner{m,id,a,f,z,Vacant{},None{}}
-    case i Search{None{},anchor,_,_}: Learner{m,i,a,f,Search{changed(fresh,anchor),None{},0,None{}},Vacant{},None{}}
-    case i Search{Some{e},None{},_,_}: Learner{m,i,a,f,Search{Some{e},fresh,0,None{}},Vacant{},None{}}
-    case i Search{Some{+e},Some{+b},+p,best}:
+def enumerate_open(open: Bool,+m: Market,+id: U32,+a: Alphabet,+f: Frame,s: Search,+fresh: +Maybe<Episode>,cursor: U32,n: Nat) -> Learner:
+  match open s:
+    case False{} z: Learner{m,id,a,f,z,Vacant{},None{},cursor,n}
+    case True{} Search{None{},anchor,_,_,epoch}: Learner{m,id,a,f,Search{changed(fresh,anchor),None{},0,None{},epoch},Vacant{},None{},cursor,n}
+    case True{} Search{Some{e},None{},_,_,epoch}: Learner{m,id,a,f,Search{Some{e},fresh,0,None{},epoch},Vacant{},None{},cursor,n}
+    case True{} Search{Some{+e},Some{+b},+p,best,epoch}:
       candidate = synthesize(rule(p),e,b)
-      schedule(U32.is_eq(p,72),m,U32.add(i,1),a,f,Some{e},Some{b},p,cheaper(best,candidate),fresh)
+      schedule(U32.is_eq(p,72),m,U32.add(id,1),a,f,Some{e},Some{b},p,cheaper(best,candidate),fresh,epoch,cursor,n)
 
-def append_byte(t: Trial,x: U32) -> Trial:
-  match t:
-    case Trial{s,id,a,g,xs}: Trial{s,id,a,g,x <> xs}
+def enumerate(+m: Market,+id: U32,+a: Alphabet,+f: Frame,s: Search,+fresh: +Maybe<Episode>,cursor: U32,n: Nat) -> Learner:
+  enumerate_open(U32.is_ne(id,4294967295),m,id,a,f,s,fresh,cursor,n)
 
-def trial_alphabet(t: Trial) -> Alphabet:
-  match t:
-    case Trial{_,_,a,_,_}: a
+def trial_alphabet(t: TrialCommit) -> Alphabet:
+  TrialCommit{_,a,_,_,_,_,_} = t
+  a
 
 def validate_byte(v: Validation,+b: U32) -> Validation:
   match v:
-    case Validation{+t,+programs,+f,l}:
+    case Validation{+t,+f,l}:
+      programs = prepare(frozen(t))
       next = next_frame(reveal(f,declared(frozen(t)),trial_alphabet(t),Some{programs},b))
-      Validation{append_byte(t,b),programs,next,charge(l,f,b)}
+      Validation{t,next,charge(l,f,b)}
 
-def same_loss(a: Loss,b: Loss) -> Bool:
-  match a b:
-    case Loss{n,x,y} Loss{m,u,v}: Nat.is_eq(n,m) && (Nat.is_eq(x,u) && Nat.is_eq(y,v))
+def close_validation(v: Validation,+live: Market,+id: U32,+cursor: U32) -> Admission:
+  Validation{+commit,_,+loss} = v
+  close_commit(current(commit,live,id,cursor,loss),commit,loss,live,id,cursor,{==})
 
-def audited(+a: Admission,l: Loss,live: Market) -> Admission:
-  match a:
-    case Admitted{_,CertReceipt{_,_,_,_,observed,_,_}}: Bool.pick(Admission,same_loss(l,observed),a,Rejected{live,TraceMismatch{}})
-    case r: r
+# Publication consumes the live pending slot and the same observed byte
+# as advance. There is no detached admission entry accepting scores.
+def admit_priced(state: Learner,+byte: U32) -> Admission:
+  match state:
+    case Learner{+m,id,_,_,_,Validating{1n+0n,v},_,+cursor,_}:
+      D.branch(Admission,U32.is_lt(byte,256) && U32.is_ne(cursor,4294967295),
+        u => close_validation(validate_byte(v,byte),m,id,U32.inc(cursor)),u => Rejected{m,TraceMismatch{}})
+    case Learner{m,_,_,_,_,_,_,_,_}: Rejected{m,StaleOffer{}}
 
-def settle_validation(v: Validation,+live: Market) -> Admission:
-  match v:
-    case Validation{t,_,_,l}: audited(admit(live,t),l,live)
+def paid_epoch(result: Admission,previous: Epoch) -> Epoch:
+  match result:
+    case Rejected{_,_}: previous
+    case Admitted{_,CertReceipt{_,_,_,_,Loss{+n,x,_},_,_}}:
+      Epoch{0n,Nat.sub(Nat.mul(8n,n),x),1n}
 
-def completed(+result: Admission,id: U32,a: Alphabet,f: Frame,search: Search) -> Learner:
-  Learner{resulting(result),id,a,f,search,Vacant{},Some{result}}
+def calibrated(s: Search,+result: Admission) -> Search:
+  Search{a,b,p,g,prior} = s
+  Search{a,b,p,g,paid_epoch(result,prior)}
 
-def checked_trace(trace: +Maybe<Episode>) -> +Maybe<Episode>:
-  match trace:
-    case None{}: None{}
-    case Some{+e}: D.branch(+Maybe<Episode>,episode_ok(e),u => Some{e},u => None{})
+def completed(+result: Admission,id: U32,a: Alphabet,f: Frame,search: Search,cursor: U32,n: Nat) -> Learner:
+  Learner{resulting(result),id,a,f,calibrated(search,result),Vacant{},Some{result},cursor,n}
 
-def advance_contact(p: Pending,c: Contact,+m: Market,id: U32,a: Alphabet,s: Search,byte: U32,trace: +Maybe<Episode>) -> Learner:
+def last_contact(v: Validation,m: Market,id: U32,cursor: U32,byte: U32) -> Admission:
+  close_validation(validate_byte(v,byte),m,id,cursor)
+
+def advance_contact(p: Pending,c: Contact,+m: Market,+id: U32,+a: Alphabet,s: Search,byte: U32,+cursor: U32,+n: Nat) -> Learner:
   match p c:
-    case Vacant{} Contact{f,e}:
-      +seen = changed(checked_trace(trace),e)
-      enumerate(add_observation(m,seen),id,a,f,s,seen)
-    case Aligning{1n+k,t} Contact{+f,_}: Learner{m,id,a,f,s,await_frame(aligned(f),k,t),None{}}
-    case Aligning{0n,_} Contact{f,_}: Learner{m,id,a,f,s,Vacant{},None{}}
-    case Validating{1n+0n,t} Contact{f,_}: completed(settle_validation(validate_byte(t,byte),m),id,a,f,s)
-    case Validating{1n+(1n+k),t} Contact{f,_}: Learner{m,id,a,f,s,Validating{1n+k,validate_byte(t,byte)},None{}}
-    case Validating{0n,_} Contact{f,_}: Learner{m,id,a,f,s,Vacant{},None{}}
+    case Vacant{} Contact{f,+e}: enumerate(add_observation(m,e),id,a,f,s,e,cursor,n)
+    case Aligning{1n+k,g,t} Contact{+f,_}: opened_trial(await_frame(aligned(f),k,m,g,t,a,cursor,n),id,a,f,s,cursor,n)
+    case Aligning{0n,_,_} Contact{f,_}: Learner{m,id,a,f,s,Vacant{},None{},cursor,n}
+    case Validating{1n+0n,t} Contact{f,_}: completed(last_contact(t,m,id,cursor,byte),id,a,f,s,cursor,n)
+    case Validating{1n+(1n+k),t} Contact{f,_}: Learner{m,id,a,f,s,Validating{1n+k,validate_byte(t,byte)},None{},cursor,n}
+    case Validating{0n,_} Contact{f,_}: Learner{m,id,a,f,s,Vacant{},None{},cursor,n}
 
-# One hypothesis expansion or one validation contact per input byte. The
-# fixed final contact also settles a bounded 64-byte replay. Neither work
-# term depends on age. The tape is private to the pending certification.
+def installed(m: Market) -> +Maybe<Executables>:
+  match m:
+    case Market{_,0,_,_,_}: None{}
+    case Market{_,slot,_,g,E.EconomyState{_,_,_,accounts,_,_,_}}:
+      D.branch(+Maybe<Executables>,Nat.is_gt(E.lookup_balance(64n,accounts,U32.sub(slot,1)),0n),
+        u => Some{Executables{D.intern(g),Fail{Unit{}}}},u => None{})
+
+def quote_live(+market: Market,frame: Frame,search: Search) -> E.EconomyState:
+  match market frame search:
+    case Market{_,+slot,_,_,+capital} Frame{Respond{_,Con{byte,_},_},_,_,_} Search{_,_,_,_,Epoch{_,gain,cost}}:
+      +id = U32.sub(slot,1)
+      D.branch(E.EconomyState,U32.is_ne(slot,0),u =>
+        E.choose_shortlist(capital,[id],[E.Evidence{id,forecast(Some{byte}),U32.to_nat(id),True{},gain,cost}],E.WorkBid{1n,1n,1n}),
+        u => capital)
+    case Market{_,_,_,_,e} _ _: e
+
+def predict_next(l: Learner) -> E.Forecast:
+  Learner{m,_,_,f,s,_,_,_,_} = l
+  E.committed_forecast(quote_live(m,f,s))
+
+def close_quote(+e: E.EconomyState,b: U32) -> E.EconomyState:
+  match e:
+    case E.EconomyState{_,_,_,_,_,E.Reserved{tx,_},_}: E.settle(e,tx,b)
+    case _: e
+
+def counted_contact(prior: Epoch,+forecast: E.Forecast,claim: +Maybe<U32>,+byte: U32,rent: Nat) -> Epoch:
+  match prior claim:
+    case Epoch{+k,+g,+c} Some{+mode}:
+      +length = U32.to_nat(E.shannon_len(E.count_at(forecast,byte)))
+      gain = Bool.pick(Nat,U32.is_eq(mode,byte),Nat.sub(8n,length),0n)
+      penalty = Bool.pick(Nat,U32.is_eq(mode,byte),Nat.min(1n,Nat.sub(length,8n)),1n)
+      cost = Nat.add(c,Nat.add(rent,penalty))
+      D.branch(Epoch,Nat.is_lt(k,4095n),u => Epoch{1n+k,Nat.add(g,gain),cost},u => empty_epoch())
+    case previous None{}: previous
+
+def contact_epoch(e: E.EconomyState,s: Search,byte: U32) -> Search:
+  match e s:
+    case E.EconomyState{_,_,_,_,_,E.Reserved{_,E.Offer{_,f,_,claim,_,rent,_}},_} Search{a,b,p,g,prior}:
+      Search{a,b,p,g,counted_contact(prior,f,claim,byte,rent)}
+    case _ previous: previous
+
+def trading_market(m: Market,e: E.EconomyState) -> Market:
+  Market{stage,slot,c,g,_} = m
+  Market{stage,slot,c,g,e}
+
+def priced_state(+state: Learner,+byte: U32) -> Learner:
+  Learner{+m,id,a,+f,+s,p,last,cursor,h} = state
+  +auction = quote_live(m,f,s)
+  Learner{trading_market(m,close_quote(auction,byte)),id,a,f,contact_epoch(auction,s,byte),p,last,cursor,h}
+
+# The legacy trace argument carries no authority. All search episodes
+# come from decoding the very same byte supplied to prospective scoring.
+def learning_step(+state: Learner,+byte: U32,trace: +Maybe<Episode>) -> Learner:
+  match state:
+    case Learner{+m,id,a,f,s,p,_,+cursor,n}:
+      +alpha = learn_symbol(a,byte)
+      D.branch(Learner,U32.is_lt(byte,256) && U32.is_ne(cursor,4294967295),u =>
+        advance_contact(p,reveal(f,market_domain(m),alpha,installed(m),byte),m,id,alpha,s,byte,U32.inc(cursor),n),u => state)
+
+def live_admission(+state: Learner,+byte: U32) -> Admission:
+  match state:
+    case Learner{m,_,_,_,_,_,_,+cursor,_}:
+      D.branch(Admission,U32.is_lt(byte,256) && U32.is_ne(cursor,4294967295),
+        u => admit_priced(priced_state(state,byte),byte),u => Rejected{m,TraceMismatch{}})
+
+# One ordinary quote/settlement and one reader/search quantum per octet.
+# The remaining fuel travels with the actual work, including abstentions.
+type ByteJob is Data:
+  PriceByte{before: Learner,byte: U32}
+  ReadByte{settled: Learner,byte: U32}
+  FinishedByte{after: Learner}
+
+type Dispatch is Data:
+  Dispatch{job: ByteJob,used: Nat}
+
+def ticked(run: Dispatch) -> Dispatch:
+  Dispatch{job,n} = run
+  Dispatch{job,1n+n}
+
+def dispatch(fuel: Nat,job: ByteJob) -> Dispatch:
+  match fuel job:
+    case 0n v: Dispatch{v,0n}
+    case 1n+k FinishedByte{s}: Dispatch{FinishedByte{s},0n}
+    case 1n+k PriceByte{s,+byte}: ticked(dispatch(k,ReadByte{priced_state(s,byte),byte}))
+    case 1n+k ReadByte{s,byte}: ticked(dispatch(k,FinishedByte{learning_step(s,byte,None{})}))
+
+def published(run: Dispatch) -> Learner:
+  match run:
+    case Dispatch{FinishedByte{s},_}: s
+    case Dispatch{PriceByte{s,_},_}: s
+    case Dispatch{ReadByte{s,_},_}: s
+
+def available_byte(ok: Bool,state: Learner,byte: U32) -> Learner:
+  match ok:
+    case True{}: published(dispatch(2n,PriceByte{state,byte}))
+    case False{}: state
+
 def advance(+state: Learner,+byte: U32,trace: +Maybe<Episode>) -> Learner:
   match state:
-    case Learner{+m,id,a,f,s,p,_}:
-      +alpha = learn_symbol(a,byte)
-      D.branch(Learner,U32.is_lt(byte,256),u => advance_contact(p,reveal(f,market_domain(m),alpha,None{},byte),m,id,alpha,s,byte,trace),u => state)
+    case Learner{_,_,_,_,_,_,_,cursor,_}:
+      available_byte(U32.is_lt(byte,256) && U32.is_ne(cursor,4294967295),state,byte)
+
+# External publication is anchored at an initialized learner and the exact
+# production byte fold. The history and its equality witnesses are erased.
+# Physical checkpoint resume gets its trusted image from ledger.restore_pinned.
+def observations(xs: +List<U32>,l: Learner) -> Learner:
+  match xs:
+    case Nil{}: l
+    case Con{x,t}: observations(t,advance(l,x,None{}))
+
+def admit(-seed: Market,-horizon: Nat,-root: Learner,state: Learner,byte: U32,-prefix: +List<U32>,
+    -boot: {initial_horizon(seed,horizon) == Some{root} : +Maybe<Learner>},
+    -lineage: {observations(prefix,root) == state : Learner}) -> Admission:
+  live_admission(state,byte)
+
+def octets_bounded(fuel: Nat,xs: +List<U32>) -> Bool:
+  match fuel xs:
+    case _ Nil{}: True{}
+    case 0n _: False{}
+    case 1n+k Con{x,t}: U32.is_lt(x,256) && octets_bounded(k,t)
+
+def alpha_bounded(a: Alphabet) -> Bool:
+  match a:
+    case Fresh{}: True{}
+    case First{x}: U32.is_lt(x,256)
+    case Ordered{+x,+y}: (U32.is_lt(x,256) && U32.is_lt(y,256)) && U32.is_ne(x,y)
+
+def roles_bounded(depth: Nat,r: Roles) -> Bool:
+  match depth r:
+    case 0n _: False{}
+    case 1n+k BoundByte{cell,+key}: bounded_key(cell) && (bounded_key(key) && H.rat_eq(H.norm_sq(key),H.rat_one()))
+    case 1n++k Fields{a,b}: roles_bounded(k,a) && roles_bounded(k,b)
+    case 1n+k Datum{x}: value_fits(8n,x)
+
+def phase_bounded(p: Phase) -> Bool:
+  match p:
+    case Capture{}: True{}
+    case Respond{r,x,y}: roles_bounded(8n,r) && (octets_bounded(65536n,x) && octets_bounded(65536n,y))
+
+def sorts_bounded(fuel: Nat,xs: +List<D.Ty>) -> Bool:
+  match fuel xs:
+    case _ Nil{}: True{}
+    case 0n _: False{}
+    case 1n+k Con{x,t}: bounded_type(8n,x) && sorts_bounded(k,t)
+
+def gamma_bounded(p: GammaPhase) -> Bool:
+  match p:
+    case Prefix{n}: Nat.is_le(n,256n)
+    case Suffix{+n}: Nat.is_gt(n,0n) && Nat.is_le(n,256n)
+
+def parser_bounded(p: Parser) -> Bool:
+  match p:
+    case StartFrame{}: True{}
+    case Reading{xs,n,g}: sorts_bounded(8n,xs) && (Nat.is_le(n,8n) && gamma_bounded(g))
+
+def frame_bounded(f: Frame) -> Bool:
+  Frame{p,+buf,n,r} = f
+  D.branch(Bool,octets_bounded(256n,buf),u => Nat.is_eq(n,List.length(&2,U32,buf)) && (phase_bounded(p) && parser_bounded(r)),u => False{})
+
+def episode_bounded(e: +Maybe<Episode>) -> Bool:
+  match e:
+    case None{}: True{}
+    case Some{x}: episode_ok(x)
+
+def best_bounded(g: +Maybe<D.DAG>) -> Bool:
+  match g:
+    case None{}: True{}
+    case Some{x}: graph_bounded(x)
+
+def search_bounded(s: Search) -> Bool:
+  Search{a,b,p,g,Epoch{+k,x,y}} = s
+  (episode_bounded(a) && episode_bounded(b)) && ((U32.is_le(p,72) && best_bounded(g)) && (Nat.is_le(k,4096n) && (Nat.is_le(x,65536n) && Nat.is_le(y,65536n))))
+
+def terms_bounded(f: Frozen) -> Bool:
+  Frozen{_,_,c,g,old} = f
+  in_bounds(c) && (graph_bounded(g) && graph_bounded(old))
+
+def receipt_bounded(r: CertReceipt) -> Bool:
+  CertReceipt{_,_,c,Record{d,e,b,f,p},Loss{+n,x,y},slot,debit} = r
+  +limit = Nat.mul(16n,n)
+  in_bounds(c) && ((H.mag_valid(256n,e) && H.mag_valid(256n,f)) &&
+    ((Nat.is_le(d,4294967295n) && Nat.is_le(b,4294967295n)) && ((Nat.is_le(p,4294967295n) && Nat.is_le(debit,4294967295n)) &&
+    (U32.is_lt(slot,64) && (Nat.is_le(n,4096n) && (Nat.is_le(x,limit) && Nat.is_le(y,limit)))))))
+
+def last_bounded(r: +Maybe<Admission>) -> Bool:
+  match r:
+    case None{}: True{}
+    case Some{Admitted{m,c}}: market_bounded(m) && receipt_bounded(c)
+    case Some{Rejected{m,_}}: market_bounded(m)
+
+def pending_bounded(p: Pending,+m: Market,next: U32,cursor: U32,+horizon: Nat) -> Bool:
+  match p:
+    case Vacant{}: True{}
+    case Aligning{k,g,t}: (Nat.is_le(k,256n) && U32.is_eq(U32.inc(t),next)) && graph_bounded(g)
+    case Validating{+remaining,Validation{TrialCommit{+f,+a,+start,+n,+d,+slot,+stake},reader,Loss{+count,+x,+y}}}:
+      +limit = Nat.mul(16n,count)
+      end = U32.add(start,U32.from_nat(n))
+      (Nat.is_gt(remaining,0n) && (Nat.is_eq(n,horizon) && Nat.is_eq(Nat.add(remaining,count),n))) &&
+        ((Nat.is_le(x,limit) && Nat.is_le(y,limit)) && (((terms_bounded(f) && octets_bounded(32n,d)) && (alpha_bounded(a) && frame_bounded(reader))) &&
+        (U32.is_eq(cursor,U32.add(start,U32.from_nat(count))) && current(TrialCommit{f,a,start,n,d,slot,stake},m,next,end,Loss{n,x,y}))))
+
+def learner_bounded(l: Learner) -> Bool:
+  Learner{+m,id,a,f,s,p,last,cursor,+h} = l
+  (Nat.is_gt(h,0n) && Nat.is_le(h,4096n)) && (((market_bounded(m) && last_bounded(last)) && alpha_bounded(a)) &&
+    ((frame_bounded(f) && search_bounded(s)) && pending_bounded(p,m,id,cursor,h)))
