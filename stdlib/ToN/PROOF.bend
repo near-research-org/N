@@ -1,5 +1,5 @@
 import ./LAWS.bend as Laws
-import ./ToN.bend as N
+import ./MAIN.bend as N
 
 def Laws.polarity(category):
   match category:

@@ -1,4 +1,4 @@
-import ./ToN.bend as N
+import ./MAIN.bend as N
 
 law polarity:
   for category: N.Category
