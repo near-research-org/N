@@ -3,4 +3,4 @@ compiler/CAP
 H₀_Bend ⊗ ℋ₀ ⊢₆
 eval₆ ⊗ ∘ 𝕋₆ 𝕋₆ ℋ₀
 run₆ ⊗ ∘ eval₆ ℐ𝒪 ⟪ℐ𝒪⟫
-Host_Bend ▸ ⊗ CAP_Futamura ⊗ CAP_Auth ⊗ H₀_Bend ⊗ eval₆ run₆
+Host_Bend ▸ ⊗ Modified_CAP_Theorem ⊗ AuthorityLaw ⊗ H₀_Bend ⊗ eval₆ run₆

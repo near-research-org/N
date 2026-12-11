@@ -59,7 +59,7 @@ def unary_term(
       se = Equal.sym(Maybe<&2, V.Term>, mt, Some{ta}, eq)
       %se : {R.comp_term(R.comp_unary(R.CompRes{ea, _, ca}, idx, mk_e, mk_t)) == Some{mk_t(ta)} : Maybe<&2, V.Term>}
       +t = mk_t(ta)
-      pick_term(V.trie_find(12n, V.term_hash(t), t, idx), mk_e(ea), t, ca)
+      pick_term(V.trie_find(32n, V.term_hash(t), t, idx), mk_e(ea), t, ca)
 
 def binary_term(
   ra: R.CompRes, rb: R.CompRes, +ta: V.Term, +tb: V.Term, idx: V.TermTrie,
@@ -74,7 +74,7 @@ def binary_term(
       %sa : {R.comp_term(R.comp_binary(R.CompRes{ea, _, ca}, R.CompRes{eb, mtb, cb}, idx, mk_e, mk_t)) == Some{mk_t(ta, tb)} : Maybe<&2, V.Term>}
       %sb : {R.comp_term(R.comp_binary(R.CompRes{ea, Some{ta}, ca}, R.CompRes{eb, _, cb}, idx, mk_e, mk_t)) == Some{mk_t(ta, tb)} : Maybe<&2, V.Term>}
       +t = mk_t(ta, tb)
-      pick_term(V.trie_find(12n, V.term_hash(t), t, idx), mk_e(ea, eb), t, ca || cb)
+      pick_term(V.trie_find(32n, V.term_hash(t), t, idx), mk_e(ea, eb), t, ca || cb)
 
 def Laws.compress_preserves_term(t, env):
   match t:
@@ -114,13 +114,13 @@ def Laws.compress_preserves_term(t, env):
 
 def compress_bot_node(+nm: String, env: V.Env) -> {R.compress_node(P.Bot{P.Top{}}, V.env_add(nm, V.mk_bot(V.NTop{}), env)) == R.CompRes{P.Atom{nm}, Some{V.mk_bot(V.NTop{})}, True{}} : R.CompRes}:
   match env:
-    case V.Env{_, idx}:
+    case V.Env{_, idx, _}:
       +t = V.mk_bot(V.NTop{})
       sf = Equal.sym(
         Maybe<&2, String>,
-        V.trie_find(12n, V.term_hash(t), t, V.trie_insert(12n, V.term_hash(t), V.Entry{nm, t}, idx)),
+        V.trie_find(32n, V.term_hash(t), t, V.trie_insert(32n, V.term_hash(t), V.Entry{nm, t}, idx)),
         Some{nm},
-        VLaws.trie_find_insert(12n, V.term_hash(t), nm, t, idx))
+        VLaws.trie_find_insert(32n, V.term_hash(t), nm, t, idx))
       %sf : {R.pick_compressed(_, P.Bot{P.Top{}}, t, False{}) == R.CompRes{P.Atom{nm}, Some{t}, True{}} : R.CompRes}
       {==}
 

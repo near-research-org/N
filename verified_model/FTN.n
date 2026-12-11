@@ -35,7 +35,7 @@ k_square_bound ∘ ≥ ⊗ ∘ - ⊗ ‖ ∘ ² ℑ₃ 0
 FTN_Hamilton_Definiteness ▸ ⊗ real_square_bound ⊗ i_square_bound ⊗ j_square_bound k_square_bound
 real_commutes ∘ = ⊗ ℝ ⊗ * ∘ * −
 complex_commutes ∘ = ⊗ ℂ ⊗ * ∘ * −
-z0 ⊗ 0 ⊗ 0 ⊗ 0 0
+z0 ⊗ 0 ⊗ 0 source_address
 pinch_2d_chiral_dead ∘ = ⊗ ℝ ⊗ ∘ ℜ ∘ * ⊗ ∘ * ℍ ℂ ∘ ℜ ∘ * ⊗ ∘ * ⊗ − ℂ ℂ
 pinch_16d_norm_explode ∘ = ⊗ ℝ ⊗ ∘ ‖𝕊₁₆‖≠ ⊗ ⊗ k z0 ⊗ ⊗ j z0 ⊗ ⊗ z0 j ⊗ z0 ∘ ∗ k ∘ − 4
 ocL ∘ oct_assoc_l ⊗ ⊗ i z0 ⊗ ⊗ j z0 ⊗ z0 ℍ
@@ -75,7 +75,7 @@ ftn_absurd ∘ ι₁ 0
 ftn_false_equation ∘ ι₁ ∘ ι₂ ∘ ι₁ ⊗ ✓ ✗
 ftn_pi01_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₁ LaneMask
 ftn_diagonal_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₁ ∘ ℕ LaneMask
-ftn_finite_hotel_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₁ ℕ
+ftn_finite_hotel_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₂ cut_word
 ftn_infinite_hotel_claim ∘ ι₁ ∘ ι₂ clock_kind
 FTNStageJudgment ∘ ℕ ∘ FTNClaim ↑ ⊤
 FTNRefutation ⊗ ⊥ ∘ FTNStageJudgment ⊗ ℕ ftn_absurd ⊥ ∘ FTNStageJudgment ⊗ ℕ ftn_false_equation

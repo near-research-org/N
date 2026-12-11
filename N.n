@@ -43,12 +43,190 @@ compiler/clients/HATEOAS
 compiler/clients/cli
 runtime/RSI
 
-N_verify ⊗ ∘ 𝔹₈[] 𝔹 ⊗ CLI_tape ⊢₆
-N_compile ⊗ ∘ 𝕋[] MachO ⊗ emit_bin A64[]
-N_install ⊗ ∘ N_compile CLI_install renat
-N_Weights ⊗ ℱᵣ ⊗ ℱᵣ⇄ ⊗ 𝒟# RSI_Bank
-N_CSE ⊗ 𝒟↑ ⊗ 𝒟▽ ⊗ ℨ∂ MDL<
-N_Lexicon ⊗ 𝒟⋈ ⊗ ℳ≡ ⊗ be8 hex
-N_Fidelity ⊗ 𝒴≃ ⊗ HyperTUI ⊗ N_CSE N_Lexicon
-N_Refute ⊗ ⊥ N_Fidelity ⊗ ⊥ ℱᵣ⇄ ⊗ 𝒰ℐ⊥ ⊥ MDL<
-N_CLI ▸ ⊗ CLI ⊗ RSI_Verified_Runtime ⊗ N_verify ⊗ N_compile ⊗ N_install ⊗ N_Weights ⊗ N_Fidelity N_Refute
+flag_dash ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 ∅
+flag_verify ∘ ++ ⊗ flag_dash ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 6 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ 9 ∘ :: ⊗ 6 ∘ :: ⊗ ∘ + ⊗ 16 9 ∅
+flag_compile ∘ ++ ⊗ flag_dash ∘ ascii_lo ∘ :: ⊗ 3 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ ∘ + ⊗ 10 3 ∘ :: ⊗ 16 ∘ :: ⊗ 9 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ 5 ∅
+flag_install ∘ ++ ⊗ flag_dash ∘ ascii_lo ∘ :: ⊗ 9 ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ ∘ * ⊗ 2 10 ∘ :: ⊗ 1 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ + ⊗ 10 2 ∅
+flag_export ∘ ++ ⊗ flag_dash ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ 5 ∘ :: ⊗ ∘ * ⊗ 3 8 ∘ :: ⊗ 16 ∘ :: ⊗ ∘ + ⊗ 10 5 ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ ∘ * ⊗ 2 10 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 7 ∘ :: ⊗ 5 ∘ :: ⊗ 9 ∘ :: ⊗ 7 ∘ :: ⊗ 8 ∘ :: ⊗ ∘ * ⊗ 2 10 ∘ :: ⊗ ∘ + ⊗ 16 3 ∅
+flag_decompile ∘ ++ ⊗ flag_dash ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ 4 ∘ :: ⊗ 5 ∅ ∘ ↓ ⊗ 2 flag_compile
+flag_help ∘ ++ ⊗ flag_dash ∘ ascii_lo ∘ :: ⊗ 8 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ 16 ∅
+nw_magic ∘ ++ ⊗ ∘ ascii_hi ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ 16 7 ∅ ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 1 ∅
+flag_sep ∘ :: ⊗ 32 ∘ :: ⊗ ∘ ∸ ⊗ 128 4 space
+n_usage ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ + ⊗ 16 5 ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ 1 ∘ :: ⊗ 7 ∘ :: ⊗ 5 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 16 10 ∘ ++ ⊗ space ∘ ++ ⊗ cli_bin_name ∘ ++ ⊗ flag_sep ∘ ++ ⊗ flag_verify ∘ ++ ⊗ flag_sep ∘ ++ ⊗ flag_compile ∘ ++ ⊗ flag_sep ∘ ++ ⊗ flag_install ∘ ++ ⊗ flag_sep ∘ ++ ⊗ flag_export ∘ ++ ⊗ flag_sep ∘ ++ ⊗ flag_decompile ∘ ++ ⊗ flag_sep ∘ ++ ⊗ flag_help newline
+n_opcode_arity ∘ ∘ ⦇⦈ ⊕ ⊗ 0 ∘ ∘ ⦇⦈ ⊕ ⊗ 1 ∘ ∘ ⦇⦈ ⊕ ⊗ 2 ∘ ∘ ⦇⦈ ⊕ ⊗ 2 ∘ ∘ ⦇⦈ ⊕ ⊗ 1 1
+n_token_arity ∘ ∘ ⦇⦈ ⊕ ⊗ n_opcode_arity 0
+n_arity_step ∘ ∘ ⦇⦈ ⊕ ⊗ 0 ∘ ∘ ⦇⦈ 𝔹 ⊗ 0?ᵇ ⊗ 0 ∘ ι₂ ∘ + ⊗ ≺ n_token_arity
+n_verify_tape ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ [] ⊗ ∘ ι₂ 1 n_arity_step ⊗ ✗ 0?ᵇ
+n_verify_bytes ∘ ∘ ⦇⦈ ⊕ ⊗ cli_read_tape ⊗ ✗ ∘ ∧ ⊗ n_verify_tape ∘ ∘ ⦇⦈ ⊕ ⊗ ℙₐ ⊗ ✗ ✓
+n_op_a64 ∘ ∘ ⦇⦈ ⊕ ⊗ add_block ∘ ∘ ⦇⦈ ⊕ ⊗ sub_block ∘ ∘ ⦇⦈ ⊕ ⊗ mul_block ∘ ∘ ⦇⦈ ⊕ ⊗ div_block ∘ ∘ ⦇⦈ ⊕ ⊗ fma_block ∘ ∘ ⦇⦈ ⊕ ⊗ arena_block fuel_loop_enter
+n_lower_source ∘ ++ ⊗ ∘ ∘ ⦇⦈ [] ⊗ ∅ ∘ ++ ∘ le32[] n_op_a64 ∘ ++ ⊗ ∘ le32[] fuel_loop_leave ∘ ++ ⊗ fullfsync_entry ∘ bsd_trap ∘ + ⊗ 256 ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 16 1
+n_compile_source ∘ signed_binary n_lower_source
+n_compile_macho ∘ ∘ ⦇⦈ ⊕ ⊗ cli_read_source ⊗ ∘ ι₂ ⊤ n_compile_source
+n_install_self ∘ ∘ ⦇⦈ ⊕ ⊗ n_compile_macho ⊗ cli_register_path ∘ ι₂ ⊤
+NWeights ⊗ ℕ ⊗ Session ⊗ RSIBindingBank ⊗ 𝔻₆ ⊗ ∘ [] NamedSource ℕ²
+n_genesis ⊗ NWeights ⊗ 1 ⊗ dot_cursor ⊗ rsi_probe_start ⊗ repeated_lift ⊗ ∅ ⊗ 1 1
+n_axis_key ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 0?ᵇ ∘ % oct_level ⊗ unit_i ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ =? ⊗ ∘ % oct_level 1 ⊗ unit_j unit_k
+n_byte_hq ⊗ ℍ⁴ ⊗ ⊗ ℕ 0 ⊗ ⊗ ℕ 0 ⊗ ⊗ ℕ 0 ⊗ 1 0
+n_active_cluster ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 𝔹₈= ⊗ ∘ preferred_cluster ✓ str_P ⊗ p_cluster e_cluster
+n_m4_hq ∘ board_product n_active_cluster
+StructuralMatch ∘ ↑ ⊤ ∘ ↑ ⊤ ∘ ? =
+n_match_bit ⊗ ∘ StructuralMatch 𝔹 ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ι₂ ≡ ∅ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∅ ∘ ι₂ ≡
+n_match_pair ⊗ ∘ StructuralMatch ↑² ∘ ∘ ⦇⦈ ⊕ ⊗ ∅ ∘ ∘ ⦇⦈ ⊕ ⊗ ∅ ∘ ι₂ ≅₂
+n_match_sum ⊗ ∘ StructuralMatch ⇕ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₂ ∘ ≅ ι₁ ∅ ∘ ∘ ⦇⦈ ⊕ ⊗ ∅ ∘ ι₂ ∘ ≅ ι₂
+n_match_index ⊗ ∘ StructuralMatch 𝔽 ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ n_match_sum ⊗ ∘ ι₂ ⊤= n_match_index
+n_match_node ⊗ ∘ StructuralMatch ℕ₆ ∘ n_match_sum ⊗ n_match_bit ∘ n_match_sum ⊗ ∘ n_match_pair ⊗ n_match_bit ∘ n_match_pair ⊗ n_match_index n_match_index ∘ n_match_pair ⊗ n_match_bit n_match_index
+n_match_tape ⊗ ∘ StructuralMatch ∘ [] ℕ₆ ∘ ∘ ⦇⦈ [] ⊗ ∘ ι₂ ⊤= ∘ n_match_pair ⊗ n_match_node n_match_tape
+n_map_node ∘ ∘ ⦇⦈ ⊕ ⊗ ι₁ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₂ ∘ ι₁ ⊗ π₁ ⊗ 𝔽 𝔽 ∘ ι₂ ∘ ι₂ ⊗ π₁ 𝔽
+n_apply_map ⊗ ∘ 𝔻₆≡ ∘ = ⊗ ↑ ⊤ ⊗ ∘ ⦇𝔻₆⦈ n_map_node ⦇𝔻₆⦈ ∘ ∘ ⦇⦈ ⊕ ⊗ ≡ ∘ ∘ ⦇⦈ ⊕ ⊗ ≅ ≅
+NEntry ⊗ ℕ₆ 𝔻₆≡
+n_widen_entry ⊗ ∘ n_map_node ι₂ n_apply_map
+n_entry ⊗ NEntry ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ n_widen_entry ∘ ⇒ π₂²
+n_node_key ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ 0 1 ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ + ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ 4 5 ∘ * ⊗ 4 ∘ + ⊗ ² ℕ ∘ + ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ 2 3 ∘ * ⊗ 4 ℕ
+NCSE ⊗ ℕ ⊗ ∘ [] ℕ₆ ⊗ ∘ 𝔽 𝔽 ⊗ ∘ ℕ ∘ ? 𝔽 𝔻₆≡
+n_cons_map ∘ ∘ ⦇⦈ ⊕ ⊗ 𝔽 ∘ 𝔽 𝔽
+n_cse_append ⊗ ≻ ⊗ ∘ :: ⊗ n_map_node ∘ [] ℕ₆ ⊗ n_cons_map ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ =? ⊗ ∘ ι₂ 0 ∘ ? 𝔽 n_apply_map
+n_cse_reuse ⊗ ℕ ⊗ ∘ [] ℕ₆ ⊗ n_cons_map ⊗ ∘ ℕ ∘ ? 𝔽 ∘ ⇒ ⊗ 𝔻₆≡ n_apply_map
+n_cse_step ∘ ∘ ⦇⦈ ⊕ ⊗ n_cse_append ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ n_match_node n_entry ⊗ n_cse_append ∘ n_cse_reuse ∘ ▷ ⊗ ℕ₆ ⊗ ↔ π₂
+n_cse_tape ∘ ∘ ⦇⦈ ℕ ⊗ ⊗ 0 ⊗ ∅ ⊗ ∘ ⦇⦈ ¬ ⊗ ∅ ∘ ⦇⦈ ¬ n_cse_step
+n_root_slice ⊗ 𝔻₆# ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ⊗ 𝔻₆ ≡ n_root_slice
+n_context_program ⊗ 𝔻₆# ⊗ ∘ π₁ n_root_slice ∘ ⇒ ⊗ ∘ π₂ n_root_slice 𝔻₆≡
+n_cse_program ∘ n_context_program n_cse_tape
+n_compress_dag ∘ π₁ n_cse_program
+n_projection_fidelity ⊗ ∘ 𝔻₆≡ ⊗ n_compress_dag 𝔻₆ ∘ π₂ n_cse_program
+n_node_text ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ utf8_3 ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ + ⊗ ∘ * ⊗ 8 ∘ ^ ⊗ 2 10 ∘ + ⊗ ∘ * ⊗ 2 256 ∘ + ⊗ 128 ∘ + ⊗ 32 4 ∘ + ⊗ ∘ * ⊗ 8 ∘ ^ ⊗ 2 10 ∘ + ⊗ ∘ * ⊗ 2 256 ∘ + ⊗ 128 ∘ + ⊗ 32 5 ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ++ ⊗ ∘ cli_opcode_text tensor_code ∘ ++ ⊗ space ∘ ++ ⊗ dec_str ∘ ++ ⊗ space dec_str ∘ ++ ⊗ ∘ cli_opcode_text lift_code ∘ ++ ⊗ space dec_str
+n_tape_text ∘ ∘ ⦇⦈ [] ⊗ ∅ ∘ ++ ⊗ n_tape_text ∘ ++ ⊗ n_node_text newline
+n_dag_text ∘ ++ ⊗ ∘ dec_str |𝔻₆| ∘ ++ ⊗ newline n_tape_text
+n_octet_bits ∘ 2→𝔹 8
+n_phrase_bits ∘ ∘ ⦇⦈ [] ⊗ ∅ ∘ ++ n_octet_bits
+n_node_rank ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ 0 1 ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ + ⊗ 2 ∘ + ⊗ 2ℕ ∘ * ⊗ 2 ∘ + ⊗ * ℕ ∘ + ⊗ 2 ∘ + ⊗ 2ℕ ∘ ∘ ⦇⦈ 𝔹 ⊗ 0 1
+n_graph_code ∘ ∘ ⦇⦈ [] ⊗ 1 ∘ % ⊗ ∘ + ⊗ n_node_rank ∘ * ⊗ ∘ + ⊗ 2 ∘ 2ℕ ∘ + ⊗ ℕ ² ℕ ∘ ∸ ⊗ ∘ ^ ⊗ 2 ∘ * ⊗ 2 10 3
+n_whole_read ∘ / ⊗ |−| ℕ
+LexicalAnchor ⊗ RSIUnitKey ℕ
+n_lexical_hq ⊗ ℍ⁴ ⊗ ⊗ 𝔹→2 0 ⊗ ⊗ |[]| 0 ⊗ ⊗ n_graph_code 0 ⊗ ℕ 0
+n_prime_bank ∘ rsi_observe_hq ⊗ RSIBindingBank ⊗ ∘ π₁ LexicalAnchor n_lexical_hq
+PrimeMeaning ∘ ∘ ⦇⦈ ⊕ ⊗ ⊤ ∘ = ⊗ 𝔻₆ ⊗ π₂ 𝔻₆
+n_decode_prime ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ℍ=? ⊗ ℍ⁴ ∘ n_lexical_hq ⊗ ∘ 2→𝔹 n_whole_read 𝔻₆ ⊗ ∘ ι₂ PhrasePrime ∅
+n_read_prime ∘ ∘ ⦇⦈ ⊕ ⊗ rsi_lookup_hq ⊗ ∅ n_decode_prime
+n_read_meaning ⊗ ∘ PrimeMeaning n_read_prime ∘ ∘ ⦇⦈ ⊕ ⊗ rsi_lookup_hq ⊗ ⊤ ∘ ∘ ⦇⦈ 𝔹 ⊗ ≡ ⊤
+n_named_prime ⊗ PhrasePrime ∘ π₂ PhrasePrime
+n_try_mint ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ n_read_prime n_compress_dag ⊗ ∘ ι₁ 𝔻₆ ∘ choose_mint n_named_prime
+MintSemantics ∘ ∘ ⦇⦈ ⊕ ⊗ 𝔻₆≡ 𝔻₆≡
+n_quote_semantics ⊗ ∘ 𝔻₆≡ ∘ MintSemantics choose_mint ∘ ∘ ⦇⦈ ⊕ ⊗ mint_lift_correct ⊗ ∘ ▷ ⊗ MintResult ⊗ ≡ ↔ ∘ ▷ ⊗ MintResult ⊗ 𝔻₆≡ ↔
+n_mint_semantics ⊗ ∘ MintSemantics n_try_mint ∘ ∘ ⦇⦈ ⊕ ⊗ n_read_prime ⊗ ≡ ∘ n_quote_semantics ∘ ▷ ⊗ 𝔻₆ ⊗ n_projection_fidelity ∘ ↔ n_read_meaning
+n_with_program ⊗ ∘ π₁ NWeights ⊗ Session ⊗ RSIBindingBank ⊗ 𝔻₆ ⊗ ∘ [] NamedSource ⊗ ≻ ℕ
+n_spelling_present ∘ ∃ ∘ ∧ ⊗ =? ∘ =? ⊗ 𝔹→2 𝔹→2
+n_ground_phrase ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ n_try_mint n_prime_bank ⊗ n_with_program ∘ n_with_program ∘ ∘ ⦇⦈ 𝔹 ⊗ n_spelling_present ⊗ ∘ [] NamedSource ∘ :: ⊗ NamedSource ∘ [] NamedSource
+n_observe_byte ⊗ ℕ ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ <? ⊗ cli_full_edit Session ⊗ ∘ rsi_observe_hq ⊗ n_axis_key n_byte_hq ⊗ 𝔻₆ ⊗ ∘ [] NamedSource ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ≻ ℕ ∘ ∘ ⦇⦈ 𝔹 ⊗ ℕ ≻
+n_pattern_scan ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ∨ ⊗ 0?ᵇ ∅? ⊗ source_address ⊗ ∘ ≻ π₁ ∘ + ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 𝔹₈= ⊗ 𝔹₈[] ↾ₙ ⊗ 1 0 π₂
+n_leading_bytes ∘ ∘ ⦇⦈ [] ⊗ 0 ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 0?ᵇ ∘ π₂ n_pattern_scan ⊗ 0 ∘ ≻ n_leading_bytes
+n_line_space ∘ :: ⊗ 9 ∘ :: ⊗ 10 ∘ :: ⊗ ∘ + ⊗ 10 1 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ + ⊗ 10 3 space
+n_token_space ∘ ∨ ⊗ ∘ =? ⊗ ℕ 32 ∘ ∧ ⊗ ∘ ≤? ⊗ 9 ℕ ∘ ≤? ⊗ ℕ ∘ + ⊗ 10 3
+n_name_prefix ∘ ∘ ⦇⦈ [] ⊗ ∅ ∘ ∘ ⦇⦈ 𝔹 ⊗ n_token_space ⊗ ∅ ::
+n_words ∘ ∘ ⦇⦈ [] ⊗ ⊗ ∅ ∅ ∘ ∘ ⦇⦈ 𝔹 ⊗ n_token_space ⊗ ⊗ ∅ :: ⊗ :: ∘ [] 𝔹₈[]
+n_token_hash ∘ ∘ ⦇⦈ [] ⊗ 0 ∘ % ⊗ ∘ + ⊗ ℕ ∘ * ⊗ ∘ + ⊗ 128 3 ℕ ∘ * ⊗ 2 256
+n_slot ∘ ∘ ⦇⦈ ℕ ⊗ 0 ∘ ∘ ⦇⦈ 𝔹 ⊗ 0?ᵇ ⊗ 0 ∘ ι₂ n_slot
+NParseStack ⊗ ℕ ⊗ ∘ [] ℕ₆ ∘ [] ℕ
+n_emit_node ⊗ ≻ ⊗ :: ∘ :: ℋₗ
+n_op_with_args ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ <? ⊗ ℕ 5 ⊗ ∘ ι₂ ∘ ι₁ ⊗ ∘ =? oct_level ⊗ n_slot n_slot ∘ ι₂ ∘ ι₂ ⊗ ∘ =? ⊗ ℕ 5 n_slot
+n_emit_op ∘ n_emit_node ∘ ∘ ⦇⦈ ℕ ⊗ e_cluster n_op_with_args
+n_atom_digit ∘ n_emit_op ⊗ ∘ + ⊗ 3 ∘ % ⊗ ℕ 4 ∘ ◁ ∘ [] ℕ
+n_emit_atom ∘ n_atom_digit ∘ n_atom_digit ∘ n_atom_digit ∘ n_atom_digit ∘ n_emit_node ∘ ι₁ ∘ =? ⊗ ∘ % ⊗ n_token_hash 2 1
+n_token_op ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ =? ⊗ |[]| 3 ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ cli_read_opcode ⊗ 0 ≻ 0
+n_extend_ast ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 0?ᵇ n_token_op ⊗ n_emit_atom ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ =? ⊗ n_token_op 1 ⊗ ∘ n_emit_node p_cluster ∘ ∘ ⦇⦈ 𝔹 ⊗ ∅? ⊗ n_emit_atom ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ =? ⊗ n_token_op 2 ⊗ ∘ n_emit_op ∘ n_emit_node e_cluster n_emit_op
+n_phrase_join ∘ ∘ ⦇⦈ 𝔹 ⊗ ∅? ⊗ NParseStack ∘ n_phrase_join n_emit_op
+n_parse_tokens ∘ ∘ ⦇⦈ ℕ ⊗ ⊗ 0 motif_prefix 𝔻₆
+n_empty_stack ⊗ NParseStack ⊗ 0 ⊗ ∅ ∅
+n_parse_line_dag ∘ n_parse_tokens ⊗ n_empty_stack ∘ ⊳ n_words
+n_line_anchor ⊗ ∘ n_axis_key + ∘ π₁ ∘ π₁ RSIBindingBank
+n_cache_seed ⊗ ℕ ⊗ ∘ [] ℕ₆ ⊗ ∘ ⦇⦈ ¬ ⊗ ∘ ℕ ∘ ? 𝔽 ∘ ⦇⦈ ¬
+n_build_context ∘ ∘ ⦇⦈ ℕ ⊗ n_cache_seed ∘ ∘ ⦇⦈ 𝔹 ⊗ n_cse_step n_cse_append
+n_cache_prefix ∘ ∘ ⦇⦈ ℕ ⊗ 𝔻₆ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ <? ⊗ ℕ ∘ ≺ ∘ + ⊗ 64 32 ⊗ 𝔻₆ n_cache_prefix
+NResident ∘ ⊕ ⊗ 𝔻₆ NCSE
+n_resident_tape ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ι₂ n_cse_tape ∘ ∘ ⦇⦈ ⊕ ⊗ ι₁ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ <? ⊗ ℕ ∘ + ⊗ 64 ∘ + ⊗ 32 1 ⊗ ∘ ι₂ n_cse_step ∘ ι₁ n_cache_prefix
+n_ground_context ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ n_read_prime n_prime_bank ⊗ n_with_program ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ choose_mint n_named_prime ⊗ n_with_program ∘ n_with_program ∘ ∘ ⦇⦈ 𝔹 ⊗ n_spelling_present ⊗ ∘ [] NamedSource ∘ :: ⊗ NamedSource ∘ [] NamedSource
+NDeclaration ⊗ 𝔹₈[] 𝔻₆
+n_ingest_decl ∘ ∘ ⦇⦈ ⊕ ⊗ n_resident_tape ⊗ n_with_program ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ <? ⊗ named_cost ∘ + ⊗ |𝔻₆| |𝔻₆| ⊗ ∘ n_ground_context ∘ n_context_program n_build_context n_with_program
+NLineWindow ⊗ ∘ [] NDeclaration NWeights
+n_window_empty ⊗ ∅ NWeights
+n_ingest_line ∘ ∘ ⦇⦈ [] ⊗ NLineWindow ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ =? ⊗ ℕ ∘ + ⊗ 32 3 ⊗ NLineWindow ⊗ ∘ :: ⊗ ⊗ n_name_prefix n_parse_line_dag ∘ ↾ₙ ⊗ 3 ∘ [] NDeclaration ∘ n_observe_byte ∘ ◁ SHA256
+NIngestScan ⊗ 𝔹₈[] NLineWindow
+n_scan_line ⊗ ↓ ∘ n_ingest_line ∘ ↓ n_leading_bytes
+n_scan_span ∘ ∘ ⦇⦈ 𝔹 ⊗ ∅? ⊗ NIngestScan ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ≤? ⊗ ℕ 1 ⊗ n_scan_line ∘ n_scan_span n_scan_span
+n_ingest_with ∘ π₂ ∘ ∘ ⦇⦈ [] ⊗ ⊗ ∘ <? ⊗ 2 + NWeights ⊗ ✓ n_ingest_decl
+n_ingest ∘ n_ingest_with n_parse_line_dag
+n_bit_text ∘ ⇶ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 1 ∘ * ⊗ 6 8
+n_spelling_text ∘ ∘ ⦇⦈ 𝔹 ⊗ ∅? ⊗ ∅ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ <? ⊗ |[]| 8 ⊗ ∘ ++ ⊗ ∘ :: ⊗ ∘ ∸ ⊗ 128 2 ∅ n_bit_text ∘ ++ ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ∧ ⊗ ∘ ≤? ⊗ 32 𝔹→2 ∘ <? ⊗ 𝔹→2 ∘ ≺ 128 ⊗ ∘ :: ⊗ 𝔹→2 ∅ ∘ hex_str ∘ :: ⊗ 𝔹→2 ∅ n_spelling_text
+n_symbol_text ∘ ++ ⊗ ∘ cli_opcode_text lift_code ∘ ++ ⊗ space ∘ ++ ⊗ n_spelling_text ∘ ++ ⊗ newline n_dag_text
+n_symbol_table ∘ ∘ ⦇⦈ [] ⊗ ∅ ∘ ++ n_symbol_text
+n_hole_prefix ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 space
+n_holes_text ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ∅? cli_render_menu ⊗ ∅ ∘ ++ ⊗ n_hole_prefix ∘ ∘ ⦇⦈ [] ⊗ ∅ ∘ :: ⊗ 𝔹₈ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ =? ⊗ ℕ 10 ⊗ ∘ ++ ⊗ n_hole_prefix 𝔹₈[] 𝔹₈[]
+n_edit_line ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 𝔹₈= ⊗ ∘ ↾ₙ ⊗ 2 𝔹₈[] n_hole_prefix ⊗ ∘ ↓ ⊗ 2 𝔹₈[] 𝔹₈[]
+n_with_session ⊗ ∘ π₁ NWeights ⊗ Session ∘ π₂ ∘ π₂ NWeights
+n_command_turn ∘ n_with_session cli_turn
+n_offered_edit ∘ n_with_session cli_advertised_edit
+n_edit_crlf ∘ :: ⊗ ∘ + ⊗ 10 3 newline
+n_edit_same_line ∘ ∨ ⊗ 𝔹₈= ∘ ∨ ⊗ ∘ 𝔹₈= ∘ ++ ⊗ 𝔹₈[] newline ∘ 𝔹₈= ∘ ++ ⊗ 𝔹₈[] n_edit_crlf
+n_edit_offered ∘ ∘ ⦇⦈ [] ⊗ ∅ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ n_edit_same_line cli_command_text ⊗ cli_command_text 𝔹₈[]
+n_edit_result ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 𝔹₈= ⊗ ∘ ↾ₙ ⊗ 2 𝔹₈[] n_hole_prefix ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ∅? n_edit_offered ⊗ ∅ ∘ cli_bytes_turn n_edit_offered ∅
+n_step_turn ∘ ∘ ⦇⦈ ⊕ ⊗ n_edit_result ⊗ NWeights n_with_session
+n_view_text ∘ ++ ⊗ n_symbol_table ∘ ++ ⊗ n_dag_text ∘ ++ ⊗ cli_tape_text ∘ ∘ ⦇⦈ 𝔹 ⊗ ∅? ⊗ ∅ ∘ ++ ⊗ newline 𝔹₈[]
+n_decompile ∘ n_view_text ⊗ n_compress_dag ⊗ ∘ [] NamedSource ⊗ ∘ π₁ cli_view n_holes_text
+n_nw_payload ∘ ++ ⊗ dec_str ∘ ++ ⊗ space ∘ ++ ⊗ dec_str ∘ ++ ⊗ space ∘ ++ ⊗ ∘ dec_str |𝔻₆| ∘ ++ ⊗ space ∘ ++ ⊗ dec_str ∘ ++ ⊗ space ∘ ++ ⊗ dec_str ∘ ++ ⊗ newline ∘ n_decompile 64
+n_frame_magic ∘ ++ ⊗ nw_magic space
+n_frame_header ∘ ++ ⊗ n_frame_magic ∘ ++ ⊗ ∘ hex_str SHA256 newline
+n_prefix_appended ⊗ ∘ 𝔹✓ ∘ prefix? ++ ∘ ∘ ⦇⦈ [] ⊗ ≡ ∘ ⇒ ⊗ ∘ ≅ =?≡ n_prefix_appended
+n_frame_bytes ∘ ++ ⊗ n_frame_header 𝔹₈[]
+n_export_weights ∘ n_frame_bytes n_nw_payload
+n_verify_weights ∘ ∘ ⦇⦈ [] ⊗ ✗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ =? ⊗ ℕ 10 ⊗ ∘ ∧ ⊗ ∘ prefix? n_frame_magic ∘ prefix? n_frame_header ✗
+n_frame_roundtrip ⊗ ∘ 𝔹✓ ∘ n_verify_weights n_frame_bytes ∘ n_prefix_appended n_frame_header
+n_weights_roundtrip ⊗ ∘ 𝔹✓ ∘ n_verify_weights n_export_weights ∘ n_frame_roundtrip n_nw_payload
+CLIOutput ⊗ NWeights ⊗ 𝔹₈[] ∘ ⇕ ⊗ 𝔹₈[] ⊤
+n_direct_input ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ n_edit_result ⊗ n_ingest n_with_session ⊗ n_decompile ∘ ι₂ ⊤
+n_cli ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 𝔹₈= flag_verify ⊗ ⊗ NWeights ⊗ ∘ dec_str ∘ ∘ ⦇⦈ 𝔹 ⊗ n_verify_bytes ⊗ 1 0 ∘ ι₂ ⊤ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 𝔹₈= flag_compile ⊗ ⊗ NWeights ⊗ ∅ n_compile_macho ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 𝔹₈= flag_install ⊗ ⊗ NWeights ⊗ ∘ cli_stage_target cli_resolve_bin n_compile_macho ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 𝔹₈= flag_export ⊗ ⊗ NWeights ⊗ n_export_weights ∘ ι₂ ⊤ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 𝔹₈= flag_decompile ⊗ ⊗ NWeights ⊗ n_decompile ∘ ι₂ ⊤ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∅? ⊗ n_direct_input ⊗ NWeights ⊗ n_usage ∘ ι₂ ⊤
+n_compiled_image_admitted ⊗ ∘ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ n_compile_source ι₁ ∘ 𝔹✓ admit_binary ∘ emitted_image_admitted ⊗ macos_impl macos_checked
+n_install_source_committed ⊗ ∘ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ n_compile_source ι₁ ∘ ∘ 𝔹✓ seal_ack ∘ = ⊗ CLIInstallResult ⊗ cli_register_path ∘ ι₁ CLIPathRegistration ∘ cli_register_atomic_commit n_compiled_image_admitted
+n_bootstrap_fixed_point ⊗ ∘ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ n_compile_source ι₁ ∘ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ n_compile_source ι₁ ∘ = ⊗ 𝔹₈[] ⊗ 𝔹₈[] 𝔹₈[] ∘ ι₁⁻¹ ∘ ⇒ ⊗ ↔ =
+n_self_compression_sound ⊗ ∘ 𝔻₆< ⊗ repeated_lift share_lift impl_factor
+n_decompile_cone_lossless ⊗ ∘ = ⊗ ∘ ? Source ⊗ ∘ parse_tree ∘ ℙᵣ cone_program ι₂ checked_cone_parse
+n_offline_host_certified ⊗ ⊗ ∘ = ⊗ 𝒩 ⊗ 𝒩 𝒩0 ∘ = ⊗ NetResult ⊗ denied_call ∘ ι₂ 1 ∘ offline_kernel_boundary ⊗ macos_impl macos_checked
+n_sample_anchor ⊗ LexicalAnchor ⊗ unit_i 0
+n_axis_pair ⊗ ∘ π₁ two_keys ⊗ ∘ :: ⊗ ⊗ ∘ π₁ unit_j ℍ⁴ ∘ :: ⊗ ∘ rsi_write_hq ⊗ unit_i ℍ⁴ ∅ ∘ π₂ ∘ π₂ two_keys
+n_lexical_axis_recall ⊗ ∘ ∘ exact_read ⊗ rsi_reference ⊗ n_axis_pair ⊗ unit_i n_lexical_hq ∘ exact_read ⊗ rsi_reference ⊗ candidate_run ⊗ unit_i n_lexical_hq ∘ ▷ ⊗ RSIBindingBank ⊗ 𝟙 ∘ ↔ ∘ ∘ ⦇⦈ ℕ ⊗ ≡ ∘ ≅ rsi_observe_hq
+n_primed_stream ⊗ ∘ exact_read ⊗ rsi_reference ⊗ candidate_run ⊗ unit_i n_lexical_hq ∘ n_lexical_axis_recall ⊗ n_sample_anchor ≡
+DecompilerCandidate ⊗ ∘ NWeights ∘ 𝔹₈[] NWeights ⊗ ∘ 𝔹₈[] 𝔻₆ ⊗ ∘ 𝔻₆ 𝔻₆ ⊗ ∘ 𝔹₈[] 𝔹 ⊗ ∘ NWeights ∘ [] NamedSource ⊗ ∘ Session ∘ ℕ Bounded ⊗ ∘ NWeights ∘ ℕ 𝔹₈[] ⊗ ∘ NWeights ∘ ℕ ∘ Command NWeights ⊗ ∘ NWeights ∘ ℕ ∘ 𝔹₈[] NWeights ⊗ ∘ RSIBindingBank ∘ LexicalAnchor ∘ 𝔻₆ ∘ ? PhrasePrime ⊗ ∘ 𝔻₆ ∘ NamedSource MintResult ∘ RSIBindingBank ∘ LexicalAnchor ∘ 𝔻₆ MintResult
+n_decompiler_model ⊗ DecompilerCandidate ⊗ n_ingest_with ⊗ n_parse_line_dag ⊗ n_compress_dag ⊗ n_verify_weights ⊗ ∘ [] NamedSource ⊗ cli_view ⊗ n_view_text ⊗ n_command_turn ⊗ n_step_turn ⊗ n_read_prime ⊗ choose_mint n_try_mint
+n_decompiler_impl ⊗ DecompilerCandidate n_decompiler_model
+DecompilerFidelity ⊗ DecompilerCandidate ⊗ ∘ = ⊗ 𝔻₆ ⊗ n_compress_dag 𝔻₆ ⊗ 𝔻₆≡ ⊗ n_decompile_cone_lossless ⊗ ∘ = ⊗ 𝔹 ⊗ n_verify_weights 𝔹 ⊗ MintSemantics n_weights_roundtrip
+DecompilerSlice ⊗ DecompilerCandidate ⊗ ∘ = ⊗ ∘ [] NamedSource ⊗ ∘ [] NamedSource ∘ [] NamedSource ⊗ WindowSpec ⊗ cli_full_observation ⊗ ∘ = ⊗ 𝔹₈[] ⊗ n_view_text 𝔹₈[] ⊗ cli_rejected_turn ⊗ ∘ = ⊗ NWeights ⊗ n_step_turn NWeights ⊗ ∘ = ⊗ NWeights ⊗ n_command_turn n_command_turn ∘ = ⊗ NWeights ⊗ n_step_turn n_with_session
+DecompilerLexicon ⊗ DecompilerCandidate ⊗ ∘ = ⊗ ∘ ? PhrasePrime ⊗ n_read_prime ∘ ? PhrasePrime ⊗ 𝕄ₙ ⊗ ∘ = ⊗ MintResult ⊗ n_try_mint choose_mint ⊗ ∘ = ⊗ MintResult ⊗ n_try_mint ι₁ ⊗ n_primed_stream distinct_stream_recall
+n_parse_top ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 ∘ * ⊗ 3 8 ∘ ++ ⊗ space ∘ cli_opcode_text top_code
+n_parse_pair ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 ∘ * ⊗ 3 8 ∘ ++ ⊗ space ∘ ++ ⊗ ∘ cli_opcode_text tensor_code ∘ ++ ⊗ space ∘ ++ ⊗ ∘ cli_opcode_text top_code ∘ ++ ⊗ space ∘ cli_opcode_text top_code
+n_parse_left ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 ∘ * ⊗ 3 8 ∘ ++ ⊗ space ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 1 ∅
+n_parse_right ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 ∘ * ⊗ 3 8 ∘ ++ ⊗ space ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 2 ∅
+n_first_leaf ∘ ∘ ⦇⦈ [] ⊗ ✗ ∘ ∘ ⦇⦈ ⊕ ⊗ 𝟙 ✗
+n_parse_separates ⊥ ∘ = ⊗ 𝔻₆ ⊗ n_parse_line_dag n_parse_line_dag
+DecompilerParsing ⊗ DecompilerCandidate ⊗ ∘ = ⊗ NWeights ⊗ n_ingest_with NWeights ⊗ ∘ = ⊗ 𝔻₆ ⊗ n_parse_line_dag 𝔻₆ ⊗ n_parse_separates n_parse_separates
+DecompilerCheckedFor ⊗ DecompilerCandidate ⊗ DecompilerParsing ⊗ DecompilerFidelity ⊗ DecompilerSlice DecompilerLexicon
+n_decompiler_checked ⊗ ∘ DecompilerCheckedFor n_decompiler_impl ⊗ ⊗ ≡ ⊗ ≡ ⊗ ∘ 0≠≻ ∘ ≅ π₁ ∘ ✓≠✗ ∘ ≅ n_first_leaf ⊗ ⊗ ≡ ⊗ n_projection_fidelity ⊗ n_decompile_cone_lossless ⊗ ≡ ⊗ n_mint_semantics n_weights_roundtrip ⊗ ⊗ ≡ ⊗ cli_window_exact ⊗ cli_full_observation ⊗ ≡ ⊗ ∘ ≅ cli_rejected_turn ⊗ ≅ ⊗ ≡ ≅ ⊗ ≡ ⊗ mint_lift_correct ⊗ ≅ ⊗ ≅ ⊗ n_primed_stream distinct_stream_recall
+n_mint_cheaper ⊗ ∘ 𝕄ₙ ∘ ∘ < ⊗ named_cost |𝔻₆| ∘ = ⊗ MintResult ⊗ MintResult ι₂ ∘ ∘ ⦇⦈ ⊕ ⊗ 𝕄ₙ ⊗ ∘ ∘ ⦇⦈ ¬ ∘ ≮ <≤⇒ π₂
+n_mint_costlier ⊗ ∘ 𝕄ₙ ∘ ∘ ≤ ⊗ |𝔻₆| named_cost ∘ = ⊗ MintResult ⊗ MintResult ι₁ ∘ ∘ ⦇⦈ ⊕ ⊗ 𝕄ₙ ⊗ π₂ ∘ ∘ ⦇⦈ ¬ ∘ ≮ <≤⇒
+n_shorter_spelling ⊗ ∘ DecompilerCheckedFor ∘ ∘ < ⊗ named_cost |𝔻₆| ∘ ∘ ≤ ⊗ |𝔻₆| named_cost ⊗ ∘ = ⊗ MintResult ⊗ choose_mint ι₂ ∘ = ⊗ MintResult ⊗ choose_mint ι₁ ⊗ n_mint_cheaper n_mint_costlier
+n_test_algebra ⊗ 𝒜₆ ⊗ 𝔹 ⊗ ✓ ⊗ ✗ ⊗ ∧ ⊗ ∨ ⊗ 𝟙 𝟙
+n_dummy_parser ⊗ DecompilerCandidate ⊗ n_decompiler_model ⊗ 0 motif_prefix
+n_dummy_parse_refuted ⊗ ∘ ¬ ∘ DecompilerCheckedFor n_dummy_parser ∘ DecompilerParsing ≡
+n_lossy ⊗ DecompilerCandidate ⊗ n_decompiler_model ⊗ 0 ∘ :: ⊗ e_cluster ∅
+n_lossy_refuted ⊗ ∘ ¬ ∘ DecompilerCheckedFor n_lossy ∘ ✗≠✓ ∘ DecompilerFidelity n_test_algebra
+n_tampered_frame ∘ ++ ⊗ n_frame_magic ∘ ++ ⊗ ∘ hex_str ∘ SHA256 ∅ ∘ :: ⊗ 9 ∅
+n_accepts_tampering ⊗ DecompilerCandidate ⊗ n_decompiler_model ✓
+n_tampering_refuted ⊗ ∘ ¬ ∘ DecompilerCheckedFor n_accepts_tampering ∘ ✓≠✗ ∘ DecompilerFidelity n_tampered_frame
+n_anonymous ⊗ DecompilerCandidate ⊗ n_decompiler_model ∅
+n_anonymous_refuted ⊗ ∘ ¬ ∘ DecompilerCheckedFor n_anonymous ∘ 0≠≻ ∘ ≅ ⊗ |[]| DecompilerSlice
+n_open_turn ⊗ DecompilerCandidate ⊗ n_decompiler_model cli_full_edit
+n_open_turn_refuted ⊗ ∘ ¬ ∘ DecompilerCheckedFor n_open_turn ∘ ≻≠ℕ ∘ ≅ ⊗ NWeights DecompilerSlice
+n_inflating ⊗ DecompilerCandidate ⊗ n_decompiler_model ∘ ι₂ NamedSource
+n_inflation_excluded ⊗ ∘ DecompilerCandidate ∘ ∘ ≤ ⊗ |𝔻₆| named_cost ∘ ∘ = ⊗ MintResult ⊗ choose_mint ι₂ ∘ ¬ DecompilerCheckedFor ∘ ι₁≠ι₂ ∘ ⇒ ⊗ ↔ n_mint_costlier
+n_inflating_refuted ⊗ ∘ ¬ ∘ DecompilerCheckedFor n_inflating ∘ ∘ ⦇⦈ ⊕ ⊗ DecompilerLexicon ⊗ ∘ ι₁≠ι₂ ↔ ∘ ≻≠ℕ ∘ ≅ |[]|
+n_sample_mint ∘ n_try_mint ⊗ n_prime_bank ⊗ n_sample_anchor repeated_lift
+n_sample_weights ∘ n_ground_phrase ⊗ n_genesis ⊗ n_sample_anchor ∘ :: ⊗ ✓ ∅
+n_grounded_preference ⊗ ∘ DecompilerCheckedFor ⊗ ∘ = ⊗ MintResult ⊗ n_try_mint ι₂ ∘ = ⊗ MintResult ⊗ n_try_mint ι₁ ⊗ ∘ ⇒ ⊗ DecompilerLexicon ∘ π₁ n_shorter_spelling ∘ ⇒ ⊗ DecompilerLexicon ∘ π₂ n_shorter_spelling
+N_CLI ▸ ⊗ flag_verify ⊗ flag_compile ⊗ flag_install ⊗ flag_export ⊗ flag_decompile ⊗ flag_help ⊗ nw_magic ⊗ n_usage ⊗ n_opcode_arity ⊗ n_token_arity ⊗ n_arity_step ⊗ n_verify_tape ⊗ n_verify_bytes ⊗ n_op_a64 ⊗ n_lower_source ⊗ n_compile_source ⊗ n_compile_macho ⊗ n_install_self ⊗ NWeights ⊗ n_genesis ⊗ n_axis_key ⊗ n_byte_hq ⊗ n_active_cluster ⊗ n_m4_hq ⊗ StructuralMatch ⊗ n_match_bit ⊗ n_match_pair ⊗ n_match_sum ⊗ n_match_index ⊗ n_match_node ⊗ n_match_tape ⊗ n_cse_tape ⊗ n_context_program ⊗ n_compress_dag ⊗ n_projection_fidelity ⊗ n_node_text ⊗ n_tape_text ⊗ n_dag_text ⊗ n_octet_bits ⊗ n_phrase_bits ⊗ n_node_rank ⊗ n_graph_code ⊗ n_whole_read ⊗ LexicalAnchor ⊗ n_lexical_hq ⊗ n_prime_bank ⊗ PrimeMeaning ⊗ n_decode_prime ⊗ n_read_prime ⊗ n_read_meaning ⊗ n_named_prime ⊗ n_try_mint ⊗ MintSemantics ⊗ n_quote_semantics ⊗ n_mint_semantics ⊗ n_with_program ⊗ n_ground_phrase ⊗ n_observe_byte ⊗ n_parse_line_dag ⊗ n_ingest_with ⊗ n_ingest ⊗ n_bit_text ⊗ n_spelling_text ⊗ n_symbol_text ⊗ n_symbol_table ⊗ n_hole_prefix ⊗ n_holes_text ⊗ n_edit_line ⊗ n_with_session ⊗ n_command_turn ⊗ n_offered_edit ⊗ n_edit_result ⊗ n_step_turn ⊗ n_view_text ⊗ n_decompile ⊗ n_nw_payload ⊗ n_frame_magic ⊗ n_frame_header ⊗ n_prefix_appended ⊗ n_frame_bytes ⊗ n_export_weights ⊗ n_verify_weights ⊗ n_frame_roundtrip ⊗ n_weights_roundtrip ⊗ CLIOutput ⊗ n_direct_input ⊗ n_cli ⊗ n_compiled_image_admitted ⊗ n_install_source_committed ⊗ n_bootstrap_fixed_point ⊗ n_self_compression_sound ⊗ n_decompile_cone_lossless ⊗ n_offline_host_certified ⊗ n_sample_anchor ⊗ n_axis_pair ⊗ n_lexical_axis_recall ⊗ n_primed_stream ⊗ DecompilerCandidate ⊗ n_decompiler_model ⊗ n_decompiler_impl ⊗ DecompilerFidelity ⊗ DecompilerSlice ⊗ DecompilerLexicon ⊗ DecompilerCheckedFor ⊗ n_decompiler_checked ⊗ n_mint_cheaper ⊗ n_mint_costlier ⊗ n_shorter_spelling ⊗ n_test_algebra ⊗ n_lossy ⊗ n_dummy_parse_refuted ⊗ n_lossy_refuted ⊗ n_tampered_frame ⊗ n_accepts_tampering ⊗ n_tampering_refuted ⊗ n_anonymous ⊗ n_anonymous_refuted ⊗ n_open_turn ⊗ n_open_turn_refuted ⊗ n_inflating ⊗ n_inflation_excluded ⊗ n_inflating_refuted ⊗ n_sample_mint ⊗ n_sample_weights n_grounded_preference

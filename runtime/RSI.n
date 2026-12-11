@@ -48,11 +48,162 @@
 verified_model/FTN
 compiler/CAP
 
-RSI_HQ ⊗ ℳ* ⊗ ℳΔ ⊗ ℳ≡ ℳ↓
-RSI_ChuDelta_Coupled_HQ ▸ ⊗ FTN_RecursiveCompass_Chain ⊗ RSI_HQ ⊗ ‖[i,j]‖=4 V̇_fwd
-RSI_Seal ⊗ 𝒟▸ ⊗ ▸< ⊗ ℳ≡ ⊥ >
-RSI_MDL ⊗ MDL ⊗ MDL< ⊗ 𝒟↑ ¬#
-RSI_Route ⊗ ℛ$ ⊗ ℐ𝒪⊗ ⊗ 𝒩_irred Π⁰₁↓
-RSI_ResourceBounded_Solomonoff ▸ ⊗ FTN_Four_Pillars ⊗ Modified_CAP_Theorem ⊗ RSI_Seal ⊗ RSI_MDL RSI_Route
-RSI_Bank ⊗ 𝒟▸ ⊗ ℳΔ ⊗ ℛ$ ⊗ i ⊗ j k
-RSI_Verified_Runtime ▸ ⊗ RSI_ChuDelta_Coupled_HQ ⊗ RSI_ResourceBounded_Solomonoff RSI_Bank
+unit_key ⊗ ℋ ∘ = ⊗ ℕ ⊗ ∘ ‖ ℋ 1
+key_conj ∘ ∗ unit_key
+beta ∘ ^ ⊗ sh_h 2
+beta_rem ∘ - ⊗ 2 beta
+predicted ∘ * ⊗ ℋ unit_key
+erased ∘ - ⊗ ℋ ∘ * ⊗ predicted key_conj
+S_write ∘ Δ ⊗ ℋ ⊗ unit_key ℋ
+exact_delta_binding_recall ∘ = ⊗ ℋ ⊗ ∘ * ⊗ S_write unit_key ℋ
+unit_query_unbind_rebind ∘ = ⊗ ℋ ⊗ ∘ * ⊗ ∘ * ⊗ ℋ key_conj unit_key ℋ
+delta_write_is_unbound_value ∘ = ⊗ ℋ ⊗ S_write ∘ * ⊗ ℋ key_conj
+zero_surprise_retains_slot ∘ = ⊗ ℋ ⊗ ∘ + ⊗ ℋ ∘ * ⊗ ∘ - ⊗ predicted predicted key_conj ℋ
+S_step ∘ + ⊗ ℋ ∘ * ⊗ ∘ * ⊗ beta ∘ - ⊗ ℋ predicted key_conj
+delta_residual_exact ∘ = ⊗ ℋ ⊗ ∘ - ⊗ ℋ ∘ * ⊗ S_step unit_key ∘ * ⊗ ∘ - ⊗ 1 beta ∘ - ⊗ ℋ predicted
+delta_residual_descent_id ∘ = ⊗ ℕ ⊗ ∘ - ⊗ ∘ ‖ ℋ ∘ ‖ ∘ * ⊗ ∘ - ⊗ 1 beta ℋ ∘ * ⊗ ∘ * ⊗ beta beta_rem ∘ ‖ ℋ
+delta_residual_descent_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ * ⊗ beta beta_rem ∘ ‖ ℋ 0
+RSI_ChuDelta_Coupled_HQ ▸ ⊗ ‖*‖ ⊗ unit_key ⊗ key_conj ⊗ beta ⊗ beta_rem ⊗ predicted ⊗ erased ⊗ S_write ⊗ exact_delta_binding_recall ⊗ unit_query_unbind_rebind ⊗ delta_write_is_unbound_value ⊗ zero_surprise_retains_slot ⊗ S_step ⊗ delta_residual_exact ⊗ delta_residual_descent_id delta_residual_descent_sos
+StaticCovers ⊗ ∘ ↑ ⊤ 𝔹 ⊗ ↑ ⊤ ∘ = ⊗ 𝔹 ⊗ 𝔹 𝔹
+static_model_incomplete_cantor ⊗ ⊥ StaticCovers ¬↠
+stage_frontier_write_updates_live ⊗ ∘ = ⊗ ↑ ⊤ ⊗ ▸⇄ ↑ ⊤ ▸⇄=
+stage_frontier_write_seals_lower ⊗ ∘ > ∘ = ⊗ ↑ ⊤ ⊗ ▸⇄ ↑ ⊤ ▸⇄<
+budget_raise ⊗ ∘ ≥ ∘ ≤ ⊗ ≻ ≻ ⊗ π₁ ∘ ⇒ ⊗ +≻ ≅
+budget_lower ⊗ ∘ ∘ ≤ ⊗ ≻ ≻ ≥ ⊗ π₁ ∘ ≻⁻¹ ∘ ⇒ ⊗ ∘ ↔ +≻ π₂
+budget_dec ⊗ ∘ ⁇ ≥ ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ι₁ ⊗ ℕ +0 ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ι₂ <0⊥ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ budget_raise ∘ ι₂ budget_lower
+successor_fits ⊗ ∘ > ∘ ≤ ⊗ ≻ ℕ ⊗ π₁ ∘ ⇒ ⊗ +≻ π₂
+read_filled_slot ⊗ ∘ = ⊗ ↑ ⊤ ⊗ ∘ ‼ ⊗ 𝔽 [] ↑ ⊤ ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ≅ ⊤= read_filled_slot
+stream_prefix_state ∘ ∘ ⦇⦈ ℕ ⊗ 𝕊ₘ 𝕊ₘ
+stream_prefix_within_envelope ⊗ ∘ 𝕊≤ ∘ ≤ ⊗ ∘ 𝕊ₘ stream_prefix_state ℕ ∘ ∘ ⦇⦈ ℕ ⊗ 𝕊≤ 𝕊≤
+reachable_overflow_refutes_envelope ⊗ ∘ ∘ < ⊗ ℕ ∘ 𝕊ₘ stream_prefix_state ⊥ 𝕊≤ ∘ ≮ ∘ <≤⇒ stream_prefix_within_envelope
+verbatim_bit_table ⊗ 𝕊ₘ ⊗ ∘ [] 𝔹 ⊗ 𝔹 ⊗ ∅ ⊗ ℕ ⊗ 𝟙 ⊗ 𝟙 ⊗ |[]| ::
+verbatim_prefix_length ⊗ ∘ = ⊗ ℕ ⊗ ∘ |[]| ∘ stream_prefix_state verbatim_bit_table ℕ ⦇≡≻⦈
+verbatim_table_exceeds_every_fixed_envelope ⊗ ⊥ ∘ 𝕊≤ verbatim_bit_table ∘ reachable_overflow_refutes_envelope ∘ ▷ ⊗ ℕ ⊗ <≻ ∘ ↔ verbatim_prefix_length
+verbatim_table_at_capacity ⊥ ⊗ ∘ 𝕊≤ ∘ verbatim_bit_table 0 ⊗ ≡ ⊗ ≡ ⊗ ≤≡ 𝟙
+lift_at ∘ ι₂ ∘ ι₂ ⊗ ✓ 𝔽
+tensor_at ∘ ι₂ ∘ ι₁ ⊗ ✓ ⊗ 𝔽 𝔽
+repeated_lift ⊗ ∘ ≻ ≻ ∘ :: ⊗ tensor_at ∘ :: ⊗ lift_at ∘ :: ⊗ lift_at ∘ [] ℕ₆
+share_lift ⊗ ≻ ∘ :: ⊗ tensor_at ∘ :: ⊗ lift_at ∘ [] ℕ₆
+share_lift_correct ⊗ ∘ 𝔻₆< ⊗ repeated_lift share_lift ⊗ ≡ ∘ <<⇒ ⊗ <+ <≻
+bank_bill ∘ + ⊗ ℕ |𝔻₆|
+grant_next ⊗ ≻ ⊗ ℕ ∘ ≻ ∘ + ⊗ ℕ bank_bill
+next_grant_paid ⊗ ∘ 𝔹ₘ< grant_next ⊗ ≡ ⊗ ≤≡ ⊗ ∘ ≅ +⇌ ≡
+CapacityLaw ∘ ⊕ ⊗ ⊗ ≥ ∘ = ⊗ DurableState ⊗ DurableState DurableState ⊗ > 𝔹ₘ<
+capacity_compare ⊗ ∘ ⊕ ⊗ ≥ > ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ι₁ ⊗ ℕ +0 ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ι₂ ⊗ ℕ ∘ ≅ +0 ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ budget_raise ∘ ι₂ <+
+request_grant ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ DurableState grant_next
+request_grant_correct ⊗ ∘ CapacityLaw request_grant ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ ∘ ι₁ ⊗ ≥ ≡ ∘ ι₂ ⊗ > next_grant_paid
+forecast ∘ ⦇𝔻₆⦈ ℚₛ
+ForecastChu ⊗ ∘ = ⊗ ↑ ⊤ ⊗ forecast ↑ ⊤ ⊗ ⊥ ∘ = ⊗ ↑ ⊤ ⊗ forecast ↑ ⊤ 𝟙
+Verdict ∘ ⊕ ⊗ ∘ π₁ ForecastChu ∘ π₁ ∘ π₂ ForecastChu
+QuoteCost ∘ ℚₛ ∘ ↑ ⊤ ℕ
+prequential_charge ⊗ QuoteCost rewrite_bill
+TrustUpdate ∘ ℕ ∘ ℚₛ ∘ ↑ ⊤ ∘ Verdict ℕ
+paid_weight ∘ ∘ ⦇⦈ ⊕ ⊗ budget_dec ⊗ ∘ + ⊗ π₁ ℕ ℕ
+route_observation ⊗ TrustUpdate ∘ ∘ ⦇⦈ ⊕ ⊗ paid_weight 0
+choose_specialist ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ ⊗ ✗ π₁ ⊗ ✓ ∘ ≻ π₁
+allocation ∘ ∘ ⦇⦈ 𝔹 ⊗ π₁ ℕ²
+AllocationLaw ⊗ ∘ = ⊗ ℕ ⊗ ∘ + ⊗ π₂ allocation allocation ∘ ≤ ⊗ ² ²
+allocation_certified ⊗ ∘ AllocationLaw choose_specialist ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ ⊗ π₂ ℝᵈ! ⊗ π₂ ℝᵈ!
+FundedProgram ⊗ 𝔻₆ ℕ
+ActiveSupport ∘ ? FundedProgram
+Prune ∘ FundedProgram ∘ FundedProgram ∘ ℝᵈ ActiveSupport
+prune_to_winner ⊗ Prune ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ 0?ᵇ π₂ ⊗ 0 ∘ ι₂ FundedProgram
+PhrasePrime ⊗ ∘ [] 𝔹 𝔻₆
+NamedSource ⊗ PhrasePrime 𝔻₆
+named_cost ∘ + ⊗ |[]| |𝔻₆|
+abstract_source ⊗ ≻ ∘ :: ⊗ lift_at ∘ π₂ 𝔻₆
+MintResult ∘ ⇕ ⊗ 𝔻₆ NamedSource
+Mint ∘ 𝔻₆ ∘ 𝔻₆ ∘ PhrasePrime ∘ 𝔻₆≡ ∘ 𝔻₆≡ MintResult
+choose_mint ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ ∘ ι₁ 𝔻₆ ∘ ι₂ NamedSource
+mint_lift ⊗ Mint choose_mint
+RSIUnitKey ⊗ ℍ⁴ ∘ 𝔹✓ ∘ =ℚ? ⊗ ℍ‖ 1ℚ
+rsi_conjugate ⊗ ℍw ⊗ ∘ −ℚ ℍi ⊗ ∘ −ℚ ℍj ∘ −ℚ ℍk
+rsi_write_hq ⊗ ∘ π₁ RSIUnitKey ∘ ℍ* ⊗ ℍ⁴ ∘ rsi_conjugate π₁
+rsi_predict_hq ∘ ℍ* ⊗ π₂ ∘ π₁ RSIUnitKey
+rsi_rebind_hq ⊗ π₁ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ℍ=? ⊗ rsi_predict_hq ℍ⁴ ⊗ π₂ ∘ π₂ rsi_write_hq
+rsi_lookup_hq ∘ ∘ ⦇⦈ [] ⊗ 0 ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ℍ=? π₁² ⊗ ∘ ι₂ rsi_predict_hq HQRead
+rsi_update_resident ∘ ∘ ⦇⦈ [] ⊗ 0 ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ℍ=? π₁² ⊗ ∘ ι₂ ∘ :: ⊗ rsi_rebind_hq ∘ [] ℍ⁴² ∘ ∘ ⦇⦈ ⊕ ⊗ rsi_update_resident ⊗ 0 ∘ ι₂ ::
+SealedBank ⊗ DurableState ∘ [] ℍ⁴²
+RSIBindingBank ⊗ DurableState ⊗ ∘ [] ℍ⁴² ∘ [] SealedBank
+seal_bank ⊗ π₁ ∘ π₁ π₂
+HQObservation ⊗ RSIUnitKey ℍ⁴
+HQRead ∘ ? ℍ⁴
+RSICandidate ⊗ ℕ ⊗ 𝔻₆ ⊗ RSIBindingBank ⊗ ∘ RSIBindingBank ∘ RSIUnitKey ∘ ℍ⁴ RSIBindingBank ⊗ ∘ RSIBindingBank ∘ RSIUnitKey HQRead ⊗ ∘ 𝔻₆ 𝔻₆ ⊗ Mint ⊗ QuoteCost ⊗ TrustUpdate ⊗ ∘ ℕ ∘ ℕ ℝᵈ Prune
+candidate_run ∘ ∘ ⦇⦈ ℕ ⊗ RSIBindingBank RSICandidate
+read_matches ∘ ∘ ⦇⦈ ⊕ ⊗ ✗ ℍ=?
+exact_read ∘ 𝔹✓ read_matches
+CandidateRecall ∘ ∘ > ∘ 𝔹✗ ℍ=? ∘ exact_read candidate_run
+HamiltonStepLaw ⊗ exact_read ∘ ∘ 𝔹✗ ℍ=? ∘ exact_read exact_read
+distinct_stream_recall ⊗ ∘ HamiltonStepLaw CandidateRecall ∘ ∘ ⦇⦈ ℕ ⊗ π₁ ∘ π₂ <<⇒
+StageEnvelope ⊗ ∘ = ⊗ RSIBindingBank ⊗ RSIBindingBank RSIBindingBank ∘ ≤ ⊗ named_cost ℕ
+HamiltonReadout ∘ = ⊗ HQRead ⊗ RSICandidate rsi_lookup_hq
+ResidentUpdate ∘ ? ∘ [] ℍ⁴²
+ExtensionResult ∘ ∘ ⦇⦈ ⊕ ⊗ ⊗ ∘ = ⊗ ∘ [] ℍ⁴² ⊗ ∘ [] ℍ⁴² ∘ :: ⊗ rsi_write_hq ∘ [] ℍ⁴² ∘ ⊕ ⊗ ⊗ ≥ ⊗ = = ⊗ > ⊗ 𝔹ₘ< = ⊗ = ⊗ = =
+BankExtension ∘ ExtensionResult rsi_update_resident
+CandidatePricing ⊗ ∘ = ⊗ ℕ ⊗ QuoteCost prequential_charge ⊗ ∘ = ⊗ ℕ ⊗ TrustUpdate 0 ∘ ⊕ ⊗ ⊗ ∘ = ⊗ ℕ ⊗ + |[]| ∘ = ⊗ ℕ ⊗ TrustUpdate + ⊗ ⊥ ≥ ∘ = ⊗ ℕ ⊗ TrustUpdate ℕ
+PaidHit ⊗ ℚₛ ⊗ ∘ π₁ ForecastChu ≥
+trust_prefix ∘ ∘ ⦇⦈ ℕ ⊗ ℕ TrustUpdate
+prefix_sum ∘ ∑ ∘ ⇶ ⋯
+PrefixBalance ∘ = ⊗ ℕ ⊗ ∘ + ⊗ trust_prefix prefix_sum ∘ + ⊗ prefix_sum ℕ
+conserved_trust_prefix ⊗ ∘ CandidatePricing PrefixBalance ∘ ∘ ⦇⦈ ℕ ⊗ +0 ∘ ∘ ⦇⦈ ⊕ ⊗ CandidatePricing ⊗ ∘ ⇒ ⊗ ≅ +(+) ∘ ⦇⦈ ¬
+lookup_addresses_seen ⊗ ∘ < ⊗ 𝔽 ℕ ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ≅ +0 <+
+FiniteStageLaws ⊗ ∘ ⊢ FTN_Chu_Core ⊗ ⊥ StaticCovers ⊗ verbatim_prefix_length ⊗ ⊥ ∘ 𝕊≤ verbatim_bit_table ⊗ lookup_addresses_seen <+
+finite_stage_laws ⊗ FiniteStageLaws ⊗ ∘ ∎ FTN_Chu_Core ⊗ static_model_incomplete_cantor ⊗ verbatim_prefix_length ⊗ verbatim_table_exceeds_every_fixed_envelope ⊗ lookup_addresses_seen <+
+settled_route ∘ ℝᵈ ⊗ TrustUpdate TrustUpdate
+compete ∘ Prune ⊗ FundedProgram ⊗ FundedProgram settled_route
+CandidatePruning ∘ = ⊗ ActiveSupport ⊗ Prune prune_to_winner
+CandidateAllocation ∘ AllocationLaw settled_route
+routed_contacts ∘ prefix_sum 1
+routed_contacts_linear ⊗ ∘ = ⊗ ℕ ⊗ routed_contacts ℕ ⦇≡≻⦈
+dense_contact_gap ⊗ ∘ < ⊗ ∘ ≻ ≻ ∘ * ⊗ ∘ ≻ ≻ ∘ ≻ ≻ ∘ <+ ∘ ≅ +0
+SparseDispatch ⊗ ∘ = ⊗ ℕ ⊗ routed_contacts ℕ ∘ < ⊗ routed_contacts ²
+dispatch_within_dense_cost ⊗ SparseDispatch ⊗ routed_contacts_linear ∘ ▷ ⊗ ℕ ⊗ dense_contact_gap ∘ ↔ routed_contacts_linear
+CandidateMint ∘ 𝕄ₙ Mint
+mint_lift_correct ⊗ ∘ 𝕄ₙ choose_mint ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ ∘ ι₁ ⊗ ≥ ≡ ∘ ι₂ ⊗ > ≡
+RSICheckedFor ⊗ RSICandidate ⊗ StageEnvelope ⊗ HamiltonReadout ⊗ CandidateRecall ⊗ HamiltonStepLaw ⊗ BankExtension ⊗ 𝔻₆< ⊗ CandidatePricing ⊗ PrefixBalance ⊗ FiniteStageLaws ⊗ CandidateMint ⊗ SparseDispatch ⊗ CandidatePruning CandidateAllocation
+lost_write_rejects_candidate ⊗ ∘ ∘ 𝔹✗ read_matches ∘ ¬ RSICheckedFor ∘ ✓≠✗ ∘ ⇒ ⊗ ↔ HamiltonStepLaw
+motif_prefix ∘ :: ⊗ p_cluster ∅
+six_rewrite_fuel ⊗ ∘ ∘ > 𝔻₆< ≥ ∘ ∘ ⦇⦈ ℕ ⊗ +0 ∘ ≤⇒ ⊗ budget_raise successor_fits
+rewrite_bill ∘ + ⊗ |𝔻₆| |[]|
+RewriteTicket ⊗ 𝔻₆< ⊗ ∘ < ⊗ rewrite_bill rewrite_bill ∘ ≤ ⊗ |𝔻₆| ℕ
+SourceComparison ∘ 𝔻₆ ∘ 𝔻₆ ⁇
+rsi_schema ⊗ Schema ⊗ 1 ⊗ 𝔻₆ SourceComparison
+source_address ⊗ 0 0
+next_source_image ∘ ∘ ⦇⦈ ⊕ ⊗ 𝔻₆ Image
+publish_six ⊗ ∘ CAPCheckedFor ∘ FTNCheckedFor ∘ RSICheckedFor ∘ ⊕ ⊗ ∘ = ⊗ Image ⊗ next_source_image next_source_image ⊗ Seal RewriteTicket ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ≡ ∘ ι₂ ⊗ commit_image_seals FTNCheckedFor
+RSI_ResourceBounded_Solomonoff ▸ ⊗ RSI_ChuDelta_Coupled_HQ ⊗ StaticCovers ⊗ static_model_incomplete_cantor ⊗ stage_frontier_write_updates_live ⊗ stage_frontier_write_seals_lower ⊗ budget_raise ⊗ budget_lower ⊗ budget_dec ⊗ successor_fits ⊗ read_filled_slot ⊗ stream_prefix_state ⊗ stream_prefix_within_envelope ⊗ reachable_overflow_refutes_envelope ⊗ verbatim_bit_table ⊗ verbatim_prefix_length ⊗ verbatim_table_exceeds_every_fixed_envelope ⊗ verbatim_table_at_capacity ⊗ lift_at ⊗ tensor_at ⊗ repeated_lift ⊗ share_lift ⊗ share_lift_correct ⊗ bank_bill ⊗ grant_next ⊗ next_grant_paid ⊗ CapacityLaw ⊗ capacity_compare ⊗ request_grant ⊗ request_grant_correct ⊗ forecast ⊗ ForecastChu ⊗ Verdict ⊗ QuoteCost ⊗ prequential_charge ⊗ TrustUpdate ⊗ paid_weight ⊗ route_observation ⊗ choose_specialist ⊗ allocation ⊗ AllocationLaw ⊗ allocation_certified ⊗ FundedProgram ⊗ ActiveSupport ⊗ Prune ⊗ prune_to_winner ⊗ PhrasePrime ⊗ NamedSource ⊗ named_cost ⊗ abstract_source ⊗ MintResult ⊗ Mint ⊗ choose_mint ⊗ mint_lift ⊗ SealedBank ⊗ RSIBindingBank ⊗ seal_bank ⊗ HQObservation ⊗ HQRead ⊗ RSICandidate ⊗ candidate_run ⊗ read_matches ⊗ exact_read ⊗ CandidateRecall ⊗ HamiltonStepLaw ⊗ distinct_stream_recall ⊗ StageEnvelope ⊗ HamiltonReadout ⊗ ResidentUpdate ⊗ ExtensionResult ⊗ BankExtension ⊗ CandidatePricing ⊗ PaidHit ⊗ trust_prefix ⊗ prefix_sum ⊗ PrefixBalance ⊗ conserved_trust_prefix ⊗ lookup_addresses_seen ⊗ FiniteStageLaws ⊗ finite_stage_laws ⊗ settled_route ⊗ compete ⊗ CandidatePruning ⊗ CandidateAllocation ⊗ routed_contacts ⊗ routed_contacts_linear ⊗ dense_contact_gap ⊗ SparseDispatch ⊗ dispatch_within_dense_cost ⊗ CandidateMint ⊗ mint_lift_correct ⊗ RSICheckedFor ⊗ lost_write_rejects_candidate ⊗ motif_prefix ⊗ six_rewrite_fuel ⊗ rewrite_bill ⊗ RewriteTicket ⊗ SourceComparison ⊗ rsi_schema ⊗ source_address ⊗ next_source_image publish_six
+rsi_empty_hq ⊗ DurableState ⊗ ∅ ∅
+rsi_allocate ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ RSIBindingBank ⊗ grant_next ⊗ ∘ [] ℍ⁴² ∘ :: ⊗ seal_bank ∘ [] SealedBank
+rsi_finish_update ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ rsi_allocate ∘ :: ⊗ rsi_write_hq ∘ [] ℍ⁴² RSIBindingBank
+rsi_observe_hq ∘ rsi_finish_update rsi_update_resident
+rsi_extension_checked ⊗ BankExtension ∘ ∘ ⦇⦈ ⊕ ⊗ rsi_update_resident ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ ⊗ ≡ ∘ ι₁ ⊗ ≥ ⊗ ≡ ≡ ⊗ ≡ ∘ ι₂ ⊗ > ⊗ next_grant_paid ≡ ⊗ ≡ ⊗ ≡ ≡
+rsi_reference ⊗ RSICandidate ⊗ bank_bill ⊗ repeated_lift ⊗ ∘ rsi_empty_hq ⊗ 0 ⊗ 2 bank_bill ⊗ rsi_observe_hq ⊗ rsi_lookup_hq ⊗ share_lift ⊗ mint_lift ⊗ prequential_charge ⊗ route_observation ⊗ choose_specialist prune_to_winner
+impl_readout ⊗ ∘ HamiltonReadout rsi_reference ≡
+impl_extension ⊗ ∘ BankExtension rsi_reference rsi_extension_checked
+impl_mint ⊗ ∘ CandidateMint rsi_reference mint_lift_correct
+impl_factor ⊗ ∘ 𝔻₆< ⊗ repeated_lift share_lift share_lift_correct
+impl_pruning ⊗ ∘ CandidatePruning rsi_reference ≡
+impl_allocation ⊗ ∘ CandidateAllocation rsi_reference allocation_certified
+impl_pricing ⊗ ∘ CandidatePricing rsi_reference ⊗ ≡ ⊗ ≡ ∘ ∘ ⦇⦈ ⊕ ⊗ budget_dec ⊗ ∘ ι₁ ⊗ π₁ ⊗ π₂ ≡ ∘ ι₂ ⊗ ¬ ≡
+impl_prefix_balance ⊗ ∘ PrefixBalance rsi_reference ∘ conserved_trust_prefix ⊗ rsi_reference impl_pricing
+unit_i ⊗ RSIUnitKey ⊗ ∘ ℍₑ e_cluster ≡
+unit_j ⊗ RSIUnitKey ⊗ ∘ ℍₑ sme_tiles ≡
+unit_k ⊗ RSIUnitKey ⊗ ∘ ℍₑ gpu_groups ≡
+first_value ⊗ ℍ⁴ ⊗ ⊗ 2 0 ⊗ ⊗ 0 1 ⊗ ⊗ 1 0 ⊗ 0 2
+rsi_probe_start ⊗ RSIBindingBank ∘ rsi_empty_hq ⊗ 0 ⊗ 2 bank_bill
+two_keys ∘ rsi_observe_hq ⊗ ∘ rsi_observe_hq ⊗ rsi_probe_start ⊗ unit_i first_value ⊗ unit_j ℍ1
+rebound ∘ rsi_observe_hq ⊗ two_keys ⊗ unit_j first_value
+three_keys ∘ rsi_observe_hq ⊗ rebound ⊗ unit_k ℍ0
+recalls_value ∘ read_matches rsi_lookup_hq
+surprise_keeps_resident_capacity ⊗ ∘ = ⊗ DurableState ⊗ ∘ π₁ rebound ∘ π₁ two_keys ≡
+full_bank_advances_once ⊗ ∘ = ⊗ ℕ ⊗ ∘ π₁ ∘ π₁ three_keys 1 ≡
+read_first_after_rebind_and_growth ⊗ ∘ 𝔹✓ ∘ recalls_value ⊗ three_keys ⊗ unit_i first_value ≡
+read_revised_after_growth ⊗ ∘ 𝔹✓ ∘ recalls_value ⊗ three_keys ⊗ unit_j first_value ≡
+zero_value_is_occupied ⊗ ∘ 𝔹✓ ∘ recalls_value ⊗ three_keys ⊗ unit_k ℍ0 ≡
+growth_seals_predecessor ⊗ ∘ = ⊗ ∘ [] SealedBank ⊗ ∘ π₂ ∘ π₂ three_keys ∘ :: ⊗ ∘ seal_bank rebound ∘ π₂ ∘ π₂ rebound ≡
+later_rewrite_preserves_snapshot ⊗ ∘ = ⊗ ∘ [] SealedBank ⊗ ∘ π₂ ∘ π₂ ∘ rsi_observe_hq ⊗ three_keys ⊗ unit_i ℍ0 ∘ π₂ ∘ π₂ three_keys ≡
+pair_with_j_state ⊗ ∘ π₁ two_keys ⊗ ∘ :: ⊗ ⊗ ∘ π₁ unit_j ℍ⁴ ∘ :: ⊗ ∘ rsi_write_hq ⊗ unit_i first_value ∅ ∘ π₂ ∘ π₂ two_keys
+distinct_values_keep_first ⊗ ∘ exact_read ⊗ rsi_reference ⊗ candidate_run ⊗ unit_i first_value ∘ ▷ ⊗ RSIBindingBank ⊗ ≡ ∘ ↔ ∘ ∘ ⦇⦈ ℕ ⊗ ≡ ∘ ≅ rsi_observe_hq
+missing_read ⊗ RSICandidate ⊗ rsi_reference 0
+missing_read_rejected ⊗ ∘ ¬ ∘ RSICheckedFor missing_read ∘ lost_write_rejects_candidate ⊗ missing_read ⊗ unit_i ⊗ first_value ≡
+RSI_Verified_Runtime ▸ ⊗ RSI_ResourceBounded_Solomonoff ⊗ rsi_empty_hq ⊗ rsi_allocate ⊗ rsi_finish_update ⊗ rsi_observe_hq ⊗ rsi_extension_checked ⊗ rsi_reference ⊗ impl_readout ⊗ impl_extension ⊗ impl_mint ⊗ impl_factor ⊗ impl_pruning ⊗ impl_allocation ⊗ impl_pricing ⊗ impl_prefix_balance ⊗ unit_i ⊗ unit_j ⊗ unit_k ⊗ first_value ⊗ rsi_probe_start ⊗ two_keys ⊗ rebound ⊗ three_keys ⊗ recalls_value ⊗ surprise_keeps_resident_capacity ⊗ full_bank_advances_once ⊗ read_first_after_rebind_and_growth ⊗ read_revised_after_growth ⊗ zero_value_is_occupied ⊗ growth_seals_predecessor ⊗ later_rewrite_preserves_snapshot ⊗ pair_with_j_state ⊗ distinct_values_keep_first ⊗ missing_read missing_read_rejected

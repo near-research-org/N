@@ -43,20 +43,16 @@ def Laws.term_eq_refl(t):
       Laws.term_eq_refl(a)
     case V.NPar{_, +a, +b}:
       sa = Equal.sym(Bool, V.term_eq(a, a), True{}, Laws.term_eq_refl(a))
-      sb = Equal.sym(Bool, V.term_eq(b, b), True{}, Laws.term_eq_refl(b))
-      %sa : {Bool.and(_, V.term_eq(b, b)) == True{} : Bool}
-      %sb : {Bool.and(True{}, _) == True{} : Bool}
-      {==}
+      %sa : {V.and_lazy(_, _ => V.term_eq(b, b)) == True{} : Bool}
+      Laws.term_eq_refl(b)
     case V.NSeq{_, +a, +b}:
       sa = Equal.sym(Bool, V.term_eq(a, a), True{}, Laws.term_eq_refl(a))
-      sb = Equal.sym(Bool, V.term_eq(b, b), True{}, Laws.term_eq_refl(b))
-      %sa : {Bool.and(_, V.term_eq(b, b)) == True{} : Bool}
-      %sb : {Bool.and(True{}, _) == True{} : Bool}
-      {==}
+      %sa : {V.and_lazy(_, _ => V.term_eq(b, b)) == True{} : Bool}
+      Laws.term_eq_refl(b)
 
 def bucket_find_head(+nm: String, +t: V.Term, rest: List<&2, V.Entry>) -> {V.bucket_find(Con{V.Entry{nm, t}, rest}, t) == Some{nm} : Maybe<&2, String>}:
   st = Equal.sym(Bool, V.term_eq(t, t), True{}, Laws.term_eq_refl(t))
-  %st : {Bool.pick(Maybe<&2, String>, _, Some{nm}, V.bucket_find(rest, t)) == Some{nm} : Maybe<&2, String>}
+  %st : {V.bucket_find.pick(_, nm, _ => V.bucket_find(rest, t)) == Some{nm} : Maybe<&2, String>}
   {==}
 
 def trie_find_insert_eq(
@@ -105,8 +101,8 @@ def Laws.trie_find_insert(d, h, nm, t, tr):
 
 def Laws.env_find_after_add(nm, t, env):
   match env:
-    case V.Env{_, idx}:
-      Laws.trie_find_insert(12n, V.term_hash(t), nm, t, idx)
+    case V.Env{_, idx, _}:
+      Laws.trie_find_insert(32n, V.term_hash(t), nm, t, idx)
 
 def Laws.fold_decl_dup_body_rejected(nm, nm2, t, env):
   sf = Equal.sym(Maybe<&2, String>, V.env_find_term(V.env_add(nm, t, env), t), Some{nm}, Laws.env_find_after_add(nm, t, env))

@@ -41,7 +41,7 @@ def comp_unary(
       CompRes{mk_e(ea), None{}, ca}
     case CompRes{ea, Some{ta}, ca}:
       +t = mk_t(ta)
-      pick_compressed(V.trie_find(12n, V.term_hash(t), t, idx), mk_e(ea), t, ca)
+      pick_compressed(V.trie_find(32n, V.term_hash(t), t, idx), mk_e(ea), t, ca)
 
 def comp_binary(
   ra: CompRes, rb: CompRes, idx: V.TermTrie,
@@ -51,7 +51,7 @@ def comp_binary(
   match ra rb:
     case CompRes{ea, Some{ta}, ca} CompRes{eb, Some{tb}, cb}:
       +t = mk_t(ta, tb)
-      pick_compressed(V.trie_find(12n, V.term_hash(t), t, idx), mk_e(ea, eb), t, ca || cb)
+      pick_compressed(V.trie_find(32n, V.term_hash(t), t, idx), mk_e(ea, eb), t, ca || cb)
     case CompRes{ea, _, ca} CompRes{eb, _, cb}:
       CompRes{mk_e(ea, eb), None{}, ca || cb}
 
@@ -295,15 +295,15 @@ def term_to_expr_in(t: V.Term, +idx: V.TermTrie) -> P.Expr:
     case V.NSelf{}:
       P.Top{}
     case V.NBot{+h, +a}:
-      term_to_expr_pick(V.trie_find(12n, h, V.NBot{h, a}, idx), _ => P.Bot{term_to_expr_in(a, idx)})
+      term_to_expr_pick(V.trie_find(32n, h, V.NBot{h, a}, idx), _ => P.Bot{term_to_expr_in(a, idx)})
     case V.NLift{+h, +a}:
-      term_to_expr_pick(V.trie_find(12n, h, V.NLift{h, a}, idx), _ => P.Lift{term_to_expr_in(a, idx)})
+      term_to_expr_pick(V.trie_find(32n, h, V.NLift{h, a}, idx), _ => P.Lift{term_to_expr_in(a, idx)})
     case V.NSeal{+h, +a}:
-      term_to_expr_pick(V.trie_find(12n, h, V.NSeal{h, a}, idx), _ => P.Seal{term_to_expr_in(a, idx)})
+      term_to_expr_pick(V.trie_find(32n, h, V.NSeal{h, a}, idx), _ => P.Seal{term_to_expr_in(a, idx)})
     case V.NPar{+h, +a, +b}:
-      term_to_expr_pick(V.trie_find(12n, h, V.NPar{h, a, b}, idx), _ => P.Par{term_to_expr_in(a, idx), term_to_expr_in(b, idx)})
+      term_to_expr_pick(V.trie_find(32n, h, V.NPar{h, a, b}, idx), _ => P.Par{term_to_expr_in(a, idx), term_to_expr_in(b, idx)})
     case V.NSeq{+h, +a, +b}:
-      term_to_expr_pick(V.trie_find(12n, h, V.NSeq{h, a, b}, idx), _ => P.Seq{term_to_expr_in(a, idx), term_to_expr_in(b, idx)})
+      term_to_expr_pick(V.trie_find(32n, h, V.NSeq{h, a, b}, idx), _ => P.Seq{term_to_expr_in(a, idx), term_to_expr_in(b, idx)})
 
 def norm_binds_index.skip(
   is_skip: Bool, nm: String, t: V.Term, acc: V.TermTrie
@@ -313,17 +313,17 @@ def norm_binds_index.skip(
       acc
     case False{}:
       +nf = eval_term(64n, t)
-      V.trie_insert(12n, V.term_hash(nf), V.Entry{nm, nf}, acc)
+      V.trie_insert(32n, V.term_hash(nf), V.Entry{nm, nf}, acc)
 
 def norm_binds_index(bs: List<&2, V.Bind>, +skip: String, acc: V.TermTrie) -> V.TermTrie:
   match bs:
     case Nil{}:
       acc
-    case Con{V.Bind{+nm, t, _}, rest}:
+    case Con{V.Bind{+nm, t}, rest}:
       norm_binds_index(rest, skip, norm_binds_index.skip(String.eq(nm, skip), nm, t, acc))
 
 def eval_index(env: V.Env, skip: String) -> V.TermTrie:
-  V.Env{bs, _} = env
+  V.Env{bs, _, _} = env
   norm_binds_index(bs, skip, V.TEmpty{})
 
 def eval_skip_name(e: P.Expr) -> String:
