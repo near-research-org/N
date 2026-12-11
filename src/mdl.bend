@@ -220,6 +220,93 @@ def finish_integer(+dom: D.Ty,+cod: D.Ty,+w: D.Ty,result: D.Ty,+g: D.DAG) -> D.D
   h = D.branch(D.DAG,D.ty_eq(cod,result),u => g,u => D.compose_maps(grade(),dom,w,D.field_projection(grade(),w,D.TBool{},True{}),g))
   close_map(dom,cod,h)
 
+# A word is already a right-associated product. Destructure each input
+# word once, keep the bits in lexical registers, and thread just the two
+# result fields of each digit. Canonicalization shares equal subcircuits.
+def unit_product(n: Nat) -> D.Ty:
+  match n:
+    case 0n: D.TUnit{}
+    case 1n+k: D.Prod{D.TUnit{},unit_product(k)}
+
+def unit_args(n: Nat) -> D.Value:
+  match n:
+    case 0n: D.VUnit{}
+    case 1n+k: D.VPair{D.VUnit{},unit_args(k)}
+
+def bit_parameters(n: Nat) -> +List<D.Ty>:
+  match n:
+    case 0n: [D.TUnit{}]
+    case 1n+k: D.TBool{} <> bit_parameters(k)
+
+def bits_pair() -> D.Ty:
+  D.Prod{D.TBool{},D.TBool{}}
+
+# Supply one selector on its own affine wire. The right wire carries the
+# typed alternatives produced so far and is consumed directly by port 0.
+def digit_select(+input: D.Ty,+out: D.Ty,selector: D.DAG,source: D.DAG) -> D.DAG:
+  +args = {D.Prod{D.TUnit{},input} : D.Ty}
+  +options = {D.Prod{D.TBool{},D.Prod{out,out}} : D.Ty}
+  ports = {D.Tensor{sig(args,options),selector,source} : D.DAG}
+  D.Compose{sig(args,out),D.Top0{sig(options,out),D.Input{0n}},ports}
+
+def bit_register(i: Nat) -> D.DAG:
+  D.parameter(grade(),D.TUnit{},D.TBool{},i)
+
+def bit_literal(b: Bool) -> D.DAG:
+  D.Top0{sig(D.TUnit{},D.TBool{}),D.Literal{D.VBool{b}}}
+
+def half_digit(a: Nat,c: D.DAG) -> D.DAG:
+  +out = bits_pair()
+  +pair = {D.Prod{out,out} : D.Ty}
+  table = {D.VPair{D.carry_alternatives(False{},False{}),D.carry_alternatives(True{},False{})} : D.Value}
+  row = digit_select(D.TUnit{},pair,bit_register(a),D.Top0{sig(D.TUnit{},D.Prod{pair,pair}),D.Literal{table}})
+  digit_select(unit_product(1n),out,c,row)
+
+def full_digit(a: Nat,b: Nat,c: D.DAG) -> D.DAG:
+  +out = bits_pair()
+  +pair = {D.Prod{out,out} : D.Ty}
+  +quad = {D.Prod{pair,pair} : D.Ty}
+  lo = {D.VPair{D.carry_alternatives(False{},False{}),D.carry_alternatives(False{},True{})} : D.Value}
+  hi = {D.VPair{D.carry_alternatives(True{},False{}),D.carry_alternatives(True{},True{})} : D.Value}
+  slab = digit_select(D.TUnit{},quad,bit_register(a),D.Top0{sig(D.TUnit{},D.Prod{quad,quad}),D.Literal{D.VPair{lo,hi}}})
+  row = digit_select(unit_product(1n),pair,bit_register(b),slab)
+  digit_select(unit_product(2n),out,c,row)
+
+def sum_spine(n: Nat,+index: Nat) -> D.DAG:
+  match n:
+    case 0n: D.identity(grade(),D.TUnit{})
+    case 1n++k: D.Tensor{sig(unit_product(1n+k),D.word_type(1n+k)),bit_register(index),sum_spine(k,Nat.sub(index,2n))}
+
+def sum_result(+n: Nat,+cod: D.Ty,+input: D.Ty) -> D.DAG:
+  +units = unit_product(n)
+  +values = unit_args(n)
+  +fields = sum_spine(n,Nat.sub(Nat.mul(2n,n),1n))
+  D.branch(D.DAG,D.ty_eq(cod,D.word_type(n)),u =>
+    D.Compose{sig(input,cod),fields,D.Top0{sig(input,units),D.Literal{values}}},u =>
+    +pair = {D.Prod{units,D.TUnit{}} : D.Ty}
+    D.Compose{sig(input,cod),D.Tensor{sig(pair,cod),fields,bit_register(0n)},
+      D.Top0{sig(input,pair),D.Literal{D.VPair{values,D.VUnit{}}}}})
+
+def lower_digits(left: Nat,+width: Nat,+index: Nat,+first: Bool,+add: Bool,+input: D.Ty,+cod: D.Ty) -> D.DAG:
+  match left:
+    case 0n: sum_result(width,cod,input)
+    case 1n+k:
+      +carry = D.branch(D.DAG,first,u => bit_literal(Bool.not(add)),u => bit_register(0n))
+      +arity = Bool.pick(Nat,add,3n,2n)
+      digit = D.branch(D.DAG,add,u => full_digit(Nat.add(1n+width,index),index,carry),u => half_digit(index,carry))
+      evaluate = {D.Compose{sig(input,bits_pair()),digit,D.Top0{sig(input,unit_product(arity)),D.Literal{unit_args(arity)}}} : D.DAG}
+      D.bind_local(grade(),input,cod,[D.TBool{},D.TBool{}],evaluate,lower_digits(k,width,1n+index,False{},add,bits_pair(),cod))
+
+def word_reducer(+n: Nat,+add: Bool,+dom: D.Ty,+cod: D.Ty) -> D.DAG:
+  +word = D.word_type(n)
+  +fold = lower_digits(n,n,n,True{},add,word,cod)
+  +inner = D.result_binder(grade(),cod,bit_parameters(n),fold)
+  D.branch(D.DAG,add,u =>
+    right = D.parameter(grade(),word,word,1n+n)
+    left = D.parameter(grade(),dom,word,1n)
+    after = D.bind_local(grade(),dom,cod,bit_parameters(n),left,D.Compose{sig(word,cod),inner,right})
+    D.Lift{D.Bind{sig(dom,cod),[word,word],after}},u => inner)
+
 def integer_candidate(+add: Bool, width: +Maybe<Nat>, +dom: D.Ty, +cod: D.Ty) -> +Maybe<D.DAG>:
   match width:
     case Some{1n++n}:
@@ -227,8 +314,7 @@ def integer_candidate(+add: Bool, width: +Maybe<Nat>, +dom: D.Ty, +cod: D.Ty) ->
       +result = {D.Prod{w,D.TBool{}} : D.Ty}
       +arg = Bool.pick(D.Ty,add,D.Prod{w,w},w)
       D.branch(+Maybe<D.DAG>, D.ty_eq(arg,dom) && (D.ty_eq(cod,result) || D.ty_eq(cod,w)), u =>
-        D.branch(+Maybe<D.DAG>, add, u => Some{finish_integer(dom,cod,w,result,D.add_words(1n+n,grade(),0n))},
-          u => Some{finish_integer(dom,cod,w,result,D.successor(1n+n,grade(),0n))}), u => None{})
+        Some{word_reducer(1n+n,add,dom,cod)}, u => None{})
     case _: None{}
 
 def add_candidate(+dom: D.Ty,cod: D.Ty) -> +Maybe<D.DAG>:
@@ -350,13 +436,6 @@ def grid_scale(grid: Grid) -> H.Rat:
     case UnitGrid{}: H.rat_one()
     case ScaledGrid{_,_,step}: step
 
-def fraction_fields(axis: D.Axis,+width: Nat,+port: Nat) -> D.Expression:
-  +four = D.four_type(D.TRat{})
-  coords = D.after_map(D.variable(grade(),D.THQ{}),four,D.Top0{sig(D.THQ{},four),D.Input{3n}})
-  q = D.after_map(coords,D.TRat{},D.coordinate_wire(grade(),D.TRat{},axis))
-  +parts = D.rational_parts_type(width)
-  D.after_map(q,parts,D.Top0{sig(D.TRat{},parts),D.Input{port}})
-
 def check_bit(+expected: Bool,+bit: D.Expression,+rest: D.Expression) -> D.Expression:
   +miss = D.bit_constant(grade(),D.rational_parts_type(2n),False{})
   D.branch(D.Expression,expected,u => D.conditional(bit,miss,rest,0n),u => D.conditional(bit,rest,miss,0n))
@@ -381,35 +460,122 @@ def grid_tag(n: U32,d: U32) -> D.DAG:
   is_zero = D.after_map(mag,D.TBool{},D.zero_test(2n,grade(),0n))
   D.expression(D.conditional(is_zero,D.conditional(valid,cut,signed,0n),zero,0n))
 
-def grid_flags(grid: Grid,axis: D.Axis) -> D.Expression:
-  match grid:
-    case UnitGrid{}:
-      +parts = fraction_fields(axis,1n,7n)
-      D.paired(D.fst(D.fst(D.snd(parts))),D.fst(parts))
-    case ScaledGrid{n,d,_}: D.after_map(fraction_fields(axis,2n,1n),D.Prod{D.TBool{},D.TBool{}},grid_tag(n,d))
-
 def grid_choice(+flags: D.Expression,zero: D.Expression,positive: D.Expression,negative: D.Expression) -> D.Expression:
   D.conditional(D.fst(flags),zero,D.conditional(D.snd(flags),positive,negative,0n),0n)
 
-def grid_sum(axes: +List<D.Axis>,+grid: Grid,+coeff: H.HQ,+row: D.Axis,+sum: H.Rat) -> D.Expression:
+# Decode each exact rational once on a disjoint tensor wire. The four
+# rows of the ordered Hamilton product share the resulting flag tuple.
+def scalar_flags(grid: Grid) -> D.DAG:
+  match grid:
+    case UnitGrid{}:
+      +parts = D.rational_parts_type(1n)
+      +v = D.variable(grade(),parts)
+      fields = D.expression(D.paired(D.fst(D.fst(D.snd(v))),D.fst(v)))
+      D.compose_maps(grade(),D.TRat{},bits_pair(),fields,D.Top0{sig(D.TRat{},parts),D.Input{7n}})
+    case ScaledGrid{n,d,_}:
+      +parts = D.rational_parts_type(2n)
+      D.compose_maps(grade(),D.TRat{},bits_pair(),grid_tag(n,d),D.Top0{sig(D.TRat{},parts),D.Input{1n}})
+
+def parallel_four(+a: D.Ty,+b: D.Ty,w: D.DAG,x: D.DAG,y: D.DAG,z: D.DAG) -> D.DAG:
+  +aa = {D.Prod{a,a} : D.Ty}
+  +bb = {D.Prod{b,b} : D.Ty}
+  yz = D.linked_tensor(sig(aa,bb),y,z)
+  xyz = D.linked_tensor(sig(D.Prod{a,aa},D.Prod{b,bb}),x,yz)
+  D.linked_tensor(sig(D.four_type(a),D.four_type(b)),w,xyz)
+
+def shared_flags(+grid: Grid) -> D.DAG:
+  +f = scalar_flags(grid)
+  +input = D.four_type(D.TRat{})
+  D.compose_maps(grade(),D.THQ{},D.four_type(bits_pair()),parallel_four(D.TRat{},bits_pair(),f,f,f,f),D.Top0{sig(D.THQ{},input),D.Input{3n}})
+
+def grid_sum(axes: +List<D.Axis>,+coeff: H.HQ,+row: D.Axis,+sum: H.Rat) -> D.Expression:
   match axes:
     case Nil{}:
-      +h = sig(D.THQ{},D.TRat{})
-      D.branch(D.Expression,H.valid_rat(sum),u => D.constant(grade(),D.THQ{},D.TRat{},D.VRat{as_fraction(sum)}),
+      +dom = D.four_type(bits_pair())
+      +h = sig(dom,D.TRat{})
+      D.branch(D.Expression,H.valid_rat(sum),u => D.constant(grade(),dom,D.TRat{},D.VRat{as_fraction(sum)}),
         u => D.MapExpr{h,D.Bot{h,D.Refusal{1n}}})
     case Con{+axis,+rest}:
       +weight = axis_value(row,H.mul(coeff,direction(axis)))
-      D.branch(D.Expression,H.rat_eq(weight,H.rat_zero()),u => grid_sum(rest,grid,coeff,row,sum),u =>
-        grid_choice(grid_flags(grid,axis),grid_sum(rest,grid,coeff,row,sum),
-          grid_sum(rest,grid,coeff,row,H.rat_add(sum,weight)),grid_sum(rest,grid,coeff,row,H.rat_sub(sum,weight))))
+      D.branch(D.Expression,H.rat_eq(weight,H.rat_zero()),u => grid_sum(rest,coeff,row,sum),u =>
+        flags = {D.MapExpr{sig(D.four_type(bits_pair()),bits_pair()),D.coordinate_wire(grade(),bits_pair(),axis)} : D.Expression}
+        grid_choice(flags,grid_sum(rest,coeff,row,sum),
+          grid_sum(rest,coeff,row,H.rat_add(sum,weight)),grid_sum(rest,coeff,row,H.rat_sub(sum,weight))))
+
+# Select a partial sum by its two typed grid constructors. For a row with
+# one or two nonzero coefficients the exact alternatives fit in one
+# literal operand. There is no table of observed poses or output tuples.
+type Contribution is Data:
+  Contribution{axis: D.Axis,weight: H.Rat}
+
+def active_terms(axes: +List<D.Axis>,+coeff: H.HQ,+row: D.Axis) -> +List<Contribution>:
+  match axes:
+    case Nil{}: []
+    case Con{+ax,t}:
+      +w = axis_value(row,H.mul(coeff,direction(ax)))
+      +tail = active_terms(t,coeff,row)
+      D.branch(+List<Contribution>,H.rat_eq(w,H.rat_zero()),u => tail,u => Contribution{ax,w} <> tail)
+
+def options_type(n: Nat) -> D.Ty:
+  match n:
+    case 0n: D.TRat{}
+    case 1n+k:
+      +child = options_type(k)
+      D.Prod{child,child}
+
+def case_fields(z: +Maybe<D.Value>,p: +Maybe<D.Value>,n: +Maybe<D.Value>) -> +Maybe<D.Value>:
+  match z p n:
+    case Some{+zero} Some{up} Some{down}: Some{D.VPair{D.VPair{zero,zero},D.VPair{up,down}}}
+    case _ _ _: None{}
+
+def axis_cases(terms: +List<Contribution>,+sum: H.Rat) -> +Maybe<D.Value>:
+  match terms:
+    case Nil{}: D.branch(+Maybe<D.Value>,H.valid_rat(sum),u => Some{D.VRat{as_fraction(sum)}},u => None{})
+    case Con{Contribution{_,+w},+t}: case_fields(axis_cases(t,sum),axis_cases(t,H.rat_add(sum,w)),axis_cases(t,H.rat_sub(sum,w)))
+
+def flag_register(+ax: D.Axis,first: Bool) -> D.DAG:
+  +tuple = D.four_type(bits_pair())
+  reg = D.parameter(grade(),D.TUnit{},tuple,0n)
+  pair = D.compose_maps(grade(),D.TUnit{},bits_pair(),D.coordinate_wire(grade(),bits_pair(),ax),reg)
+  D.compose_maps(grade(),D.TUnit{},D.TBool{},D.field_projection(grade(),D.TBool{},D.TBool{},first),pair)
+
+def reduce_axes(terms: +List<Contribution>,+depth: Nat,+count: Nat,source: D.DAG) -> D.DAG:
+  match terms:
+    case Nil{}: D.compose_maps(grade(),D.TUnit{},D.TRat{},source,D.Top0{sig(D.TUnit{},unit_product(depth)),D.Literal{unit_args(depth)}})
+    case Con{Contribution{+ax,_},t}:
+      nonzero = digit_select(unit_product(depth),options_type(Nat.sub(count,1n)),flag_register(ax,True{}),source)
+      signed = digit_select(unit_product(1n+depth),options_type(Nat.sub(count,2n)),flag_register(ax,False{}),nonzero)
+      reduce_axes(t,Nat.add(2n,depth),Nat.sub(count,2n),signed)
+
+def small_row(+terms: +List<Contribution>,sum: H.Rat) -> +Maybe<D.DAG>:
+  +n = Nat.mul(2n,List.length(&2,Contribution,terms))
+  Maybe.map(&2,D.Value,D.DAG,v => reduce_axes(terms,0n,n,D.Top0{sig(D.TUnit{},options_type(n)),D.Literal{v}}),axis_cases(terms,sum))
+
+def compact_or_row(candidate: +Maybe<D.DAG>,coeff: H.HQ,axis: D.Axis,sum: H.Rat) -> D.DAG:
+  match candidate:
+    case Some{g}: g
+    case None{}:
+      +tuple = D.four_type(bits_pair())
+      row = grid_sum([D.W{},D.X{},D.Y{},D.Z{}],coeff,axis,sum)
+      D.compose_maps(grade(),D.TUnit{},D.TRat{},D.expression(row),D.parameter(grade(),D.TUnit{},tuple,0n))
+
+def jet_scalar(+coeff: H.HQ,+axis: D.Axis,+force: H.HQ) -> D.DAG:
+  +terms = active_terms([D.W{},D.X{},D.Y{},D.Z{}],coeff,axis)
+  +sum = axis_value(axis,force)
+  compact = D.branch(+Maybe<D.DAG>,Nat.is_le(List.length(&2,Contribution,terms),2n),u => small_row(terms,sum),u => None{})
+  compact_or_row(compact,coeff,axis,sum)
 
 def grid_jet(+grid: Grid,k: H.HQ,+force: H.HQ) -> +Maybe<D.DAG>:
-  +axes = {[D.W{},D.X{},D.Y{},D.Z{}] : +List<D.Axis>}
-  +coefficient = H.scale(grid_scale(grid),k)
-  assemble_jet(Some{D.expression(grid_sum(axes,grid,coefficient,D.W{},axis_value(D.W{},force)))},
-    Some{D.expression(grid_sum(axes,grid,coefficient,D.X{},axis_value(D.X{},force)))},
-    Some{D.expression(grid_sum(axes,grid,coefficient,D.Y{},axis_value(D.Y{},force)))},
-    Some{D.expression(grid_sum(axes,grid,coefficient,D.Z{},axis_value(D.Z{},force)))})
+  +coeff = H.scale(grid_scale(grid),k)
+  +tuple = D.four_type(bits_pair())
+  +values = D.four_type(D.TRat{})
+  +units = D.four_type(D.TUnit{})
+  rows = parallel_four(D.TUnit{},D.TRat{},jet_scalar(coeff,D.W{},force),jet_scalar(coeff,D.X{},force),
+    jet_scalar(coeff,D.Y{},force),jet_scalar(coeff,D.Z{},force))
+  args = {D.Top0{sig(tuple,units),D.Literal{D.VPair{D.VUnit{},D.VPair{D.VUnit{},D.VPair{D.VUnit{},D.VUnit{}}}}}} : D.DAG}
+  packed = D.compose_maps(grade(),tuple,values,rows,args)
+  output = D.compose_maps(grade(),tuple,D.THQ{},D.Top0{sig(values,D.THQ{}),D.Input{4n}},packed)
+  Some{close_map(D.THQ{},D.THQ{},D.compose_maps(grade(),D.THQ{},D.THQ{},close_map(tuple,D.THQ{},output),shared_flags(grid)))}
 
 def specialize_grid(grid: +Maybe<Grid>,k: H.HQ,force: H.HQ,full: Unit -> +Maybe<D.DAG>) -> +Maybe<D.DAG>:
   match grid:
@@ -1489,23 +1655,28 @@ def finish_episode(c: Contract,x: Roles,y: D.Value) -> Contact:
     case Demonstrated{a,b,_}: observed(read_roles(x),a,b,y)
     case Conditioned{_,inner}: finish_episode(inner,x,y)
 
-def contact(r: Decoding,p: Phase,c: Contract,+alpha: Alphabet,graphs: +Maybe<Executables>,bytes: +List<U32>,size: Nat) -> Contact:
+def contact(r: Decoding,p: Phase,c: Contract,+alpha: Alphabet,graphs: Unit -> +Maybe<Executables>,bytes: +List<U32>,size: Nat) -> Contact:
   match r p:
-    case Parsed{x,Nil{}} Capture{}: opened(position(c,x,alpha,bytes),graphs,alpha)
+    case Parsed{x,Nil{}} Capture{}: opened(position(c,x,alpha,bytes),graphs(Unit{}),alpha)
     case Parsed{y,Nil{}} Respond{x,_,_}: finish_episode(c,x,y)
     case _ _: Contact{empty_frame(),None{}}
 
-def parsed_contact(progress: ParseStep,+p: Phase,+c: Contract,+alpha: Alphabet,graphs: +Maybe<Executables>,+bytes: +List<U32>,n: Nat) -> Contact:
+def parsed_contact(progress: ParseStep,+p: Phase,+c: Contract,+alpha: Alphabet,graphs: Unit -> +Maybe<Executables>,+bytes: +List<U32>,n: Nat) -> Contact:
   match progress:
     case InvalidInput{}: Contact{empty_frame(),None{}}
     case MoreInput{parser}: Contact{Frame{consume_prediction(p),bytes,n,parser},None{}}
     case CompleteInput{}: contact(parse_value(8n,target_type(c,p),alpha,List.reverse(&2,U32,bytes)),p,c,alpha,graphs,bytes,n)
 
-def reveal(f: Frame,+c: Contract,+alpha: Alphabet,graphs: +Maybe<Executables>,+byte: U32) -> Contact:
+def reveal_deferred(f: Frame,+c: Contract,+alpha: Alphabet,graphs: Unit -> +Maybe<Executables>,+byte: U32) -> Contact:
   match f:
     case Frame{+p,tail,+n,r}:
       D.branch(Contact,Nat.is_lt(n,256n) && U32.is_lt(byte,256),u =>
         parsed_contact(parser_step(r,target_type(c,p),alpha,byte),p,c,alpha,graphs,byte <> tail,1n+n),u => Contact{empty_frame(),None{}})
+
+# Intern a frozen program only when a complete input opens a response.
+# Every validation byte still sees the same pre-reveal commitments.
+def reveal(f: Frame,c: Contract,alpha: Alphabet,graphs: +Maybe<Executables>,byte: U32) -> Contact:
+  reveal_deferred(f,c,alpha,u => graphs,byte)
 
 def commitments(f: Frame) -> E.Forecast & E.Forecast:
   match f:
@@ -1885,8 +2056,7 @@ def trial_alphabet(t: TrialCommit) -> Alphabet:
 def validate_byte(v: Validation,+b: U32) -> Validation:
   match v:
     case Validation{+t,+f,l}:
-      programs = prepare(frozen(t))
-      next = next_frame(reveal(f,declared(frozen(t)),trial_alphabet(t),Some{programs},b))
+      next = next_frame(reveal_deferred(f,declared(frozen(t)),trial_alphabet(t),u => Some{prepare(frozen(t))},b))
       Validation{t,next,charge(l,f,b)}
 
 def close_validation(v: Validation,+live: Market,+id: U32,+cursor: U32) -> Admission:
@@ -1984,7 +2154,7 @@ def learning_step(+state: Learner,+byte: U32,trace: +Maybe<Episode>) -> Learner:
     case Learner{+m,id,a,f,s,p,_,+cursor,n}:
       +alpha = learn_symbol(a,byte)
       D.branch(Learner,U32.is_lt(byte,256) && U32.is_ne(cursor,4294967295),u =>
-        advance_contact(p,reveal(f,market_domain(m),alpha,installed(m),byte),m,id,alpha,s,byte,U32.inc(cursor),n),u => state)
+        advance_contact(p,reveal_deferred(f,market_domain(m),alpha,u => installed(m),byte),m,id,alpha,s,byte,U32.inc(cursor),n),u => state)
 
 def live_admission(+state: Learner,+byte: U32) -> Admission:
   match state:

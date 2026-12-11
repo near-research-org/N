@@ -21,6 +21,8 @@ type Symbol is Data:
 
 type Alphabet is Data:
   Alphabet{symbols: S.Bytes,index: H.Pool<Symbol>}
+  OrderedAlphabet{ordinals: H.Pool<U32>,octets: H.Pool<U32>,keys: H.Pool<Symbol>,size: U32}
+  UninhabitedAlphabet{prior: Alphabet,empty: Empty}
 
 type Role is Data:
   Listening{}
@@ -35,15 +37,63 @@ type Density is Data:
 type PaidProgram is Data:
   PaidProgram{account: U32,graph: D.DAG,epoch: M.Epoch,admission_epoch: M.Epoch}
 
+# Two bounded heavy hitters per cell. Each lane packs an opaque octet in
+# the low byte and its frequency in the high byte. The ticket labels
+# disjoint evidence windows, including windows following saturation.
+type Associative is Data:
+  Cell{first: U32,second: U32,contacts: U32,loss: U32,ticket: U32}
+  Fork{used: Bool,left: Associative,right: Associative}
+
+def allocate_cells(depth: Nat,+address: U32,+stride: U32) -> Associative:
+  match depth:
+    case 0n: Cell{0,0,0,0,address}
+    case 1n++k: Fork{False{},allocate_cells(k,address,U32.shl(stride)),allocate_cells(k,U32.add(address,stride),U32.shl(stride))}
+
+type Calibration is Data:
+  Audit{contacts: U32,loss: U32,ticket: U32}
+
+type ScaleAudits is Data:
+  Audits{local: Calibration,phrase: Calibration,turn: Calibration,joint: Calibration}
+  UninhabitedAudits{prior: ScaleAudits,empty: Empty}
+
+def empty_audits() -> ScaleAudits:
+  Audits{Audit{0,0,4096},Audit{0,0,4097},Audit{0,0,4098},Audit{0,0,4099}}
+
+def audit_at(a: ScaleAudits,id: U32) -> Calibration:
+  match a:
+    case UninhabitedAudits{_,empty}: Empty.absurd(Calibration,empty)
+    case Audits{l,p,t,j}:
+      match id:
+        case 56: l
+        case 57: p
+        case 58: t
+        case _: j
+
+def record_loss(a: Calibration,b: U32) -> Calibration:
+  Audit{+n,l,+id} = a
+  D.branch(Calibration,U32.is_lt(n,4095),u => Audit{U32.inc(n),U32.add(l,b),id},
+    u => Audit{0,0,U32.add(id,U32.min(4100,U32.sub(4294967295,id)))})
+
+def audit_contact(a: ScaleAudits,id: U32,loss: U32) -> ScaleAudits:
+  match a:
+    case UninhabitedAudits{_,empty}: Empty.absurd(ScaleAudits,empty)
+    case Audits{l,p,t,j}:
+      match id:
+        case 56: Audits{record_loss(l,loss),p,t,j}
+        case 57: Audits{l,record_loss(p,loss),t,j}
+        case 58: Audits{l,p,record_loss(t,loss),j}
+        case _: Audits{l,p,t,record_loss(j,loss)}
+
 type Portfolio is Data:
   Portfolio{warmup: Nat,threshold: H.Rat,below: Density,above: Density}
   Regions{cells: H.Pool<Density>,programs: +List<PaidProgram>}
+  Scales{cells: Associative,programs: +List<PaidProgram>,audit: ScaleAudits}
 
 type Context is Data:
   Context{alphabet: Alphabet,portfolio: Portfolio,operand: +Maybe<H.Capability>}
 
 def empty_portfolio() -> Portfolio:
-  Regions{H.Unused{},[]}
+  Scales{allocate_cells(12n,0,1),[],empty_audits()}
 
 type Session is Data:
   Session{context: Context,role: Role,history: R.CompletionHistory,mode: HQMode,trace: +List<S.Bytes>}
@@ -90,18 +140,77 @@ def funds(s: L.LiveStage) -> E.EconomyState:
 def total_capital(s: RSIState) -> Nat:
   E.total_capital(funds(live(s)))
 
-def fresh_session() -> Session:
-  Session{Context{Alphabet{[],H.Unused{}},empty_portfolio(),None{}},Listening{},R.History{None{},None{}},NormalHQ{},[]}
+def word_pool(depth: Nat) -> H.Pool<U32>:
+  match depth:
+    case 0n: H.Tip{0}
+    case 1n++k: H.Branch{word_pool(k),word_pool(k)}
 
-# Allocate half of genesis capital equally to the eight predictive regions.
+def key_catalog(depth: Nat,+index: U32,+stride: U32) -> H.Pool<Symbol>:
+  match depth:
+    case 0n:
+      +ordinal = U32.inc(index)
+      H.Tip{Symbol{ordinal,H.neutral_byte_key(ordinal)}}
+    case 1n++k: H.Branch{key_catalog(k,index,U32.shl(stride)),key_catalog(k,U32.add(index,stride),U32.shl(stride))}
+
+def fresh_alphabet() -> Alphabet:
+  OrderedAlphabet{word_pool(8n),word_pool(8n),key_catalog(8n,0,1),0}
+
+def indexed_word(t: H.Pool<U32>,i: U32) -> U32:
+  Maybe.default(&2,U32,H.lookup(~U32,H.path_bits(8n,i),t),0)
+
+def declared_octets(n: Nat,+i: U32,+t: H.Pool<U32>) -> S.Bytes:
+  match n:
+    case 0n: []
+    case 1n+k: indexed_word(t,i) <> declared_octets(k,U32.inc(i),t)
+
+def alphabet_wire(a: Alphabet) -> S.Bytes:
+  match a:
+    case Alphabet{xs,_}: xs
+    case OrderedAlphabet{_,t,_,n}: declared_octets(U32.to_nat(n),0,t)
+    case UninhabitedAlphabet{_,empty}: Empty.absurd(S.Bytes,empty)
+
+# The receipt fields occupy at most 56 octets. Reserve eight 64-octet
+# records. A zero tag denotes an unused slot and is excluded from the wire.
+def trace_record(left: Nat,xs: S.Bytes) -> S.Bytes:
+  match left xs:
+    case 0n _: []
+    case 1n+k Con{x,t}: x <> trace_record(k,t)
+    case 1n+k Nil{}: 0 <> trace_record(k,[])
+
+def trace_slots(n: Nat,xs: +List<S.Bytes>) -> +List<S.Bytes>:
+  match n xs:
+    case 0n _: []
+    case 1n+k Con{x,t}: trace_record(64n,x) <> trace_slots(k,t)
+    case 1n+k Nil{}: trace_record(64n,[]) <> trace_slots(k,[])
+
+def live_traces(t: +List<S.Bytes>) -> +List<S.Bytes>:
+  match t:
+    case Nil{}: []
+    case Con{Con{0,_},_}: []
+    case Con{x,tail}: x <> live_traces(tail)
+
+def store_trace(p: Portfolio,x: S.Bytes) -> S.Bytes:
+  match p:
+    case Scales{_,_,_}: trace_record(64n,x)
+    case _: x
+
+def resume_traces(p: Portfolio,t: +List<S.Bytes>) -> +List<S.Bytes>:
+  match p:
+    case Scales{_,_,_}: trace_slots(8n,t)
+    case _: t
+
+def fresh_session() -> Session:
+  Session{Context{fresh_alphabet(),empty_portfolio(),None{}},Listening{},R.History{None{},None{}},NormalHQ{},trace_slots(8n,[])}
+
+# Allocate half of genesis capital equally to the four context scales.
 # The remaining treasury pays for independent MDL trials and admissions.
 def seed_regions(n: Nat,+id: U32,e: E.EconomyState) -> E.EconomyState:
   match n:
     case 0n: e
-    case 1n+k: seed_regions(k,U32.inc(id),E.endow_specialist(e,id,4096n))
+    case 1n+k: seed_regions(k,U32.inc(id),E.endow_specialist(e,id,8192n))
 
 def init_rsi(seed: U32) -> RSIState:
-  +e = seed_regions(8n,56,E.initial(65536n))
+  +e = seed_regions(4n,56,E.initial(65536n))
   m = {M.Market{0,0,M.Demonstrated{D.TByte{},D.TByte{},[]},M.literal_interpreter(D.TByte{},D.TByte{}),e} : M.Market}
   l = {M.Learner{m,0,M.Fresh{},M.empty_frame(),M.Search{None{},None{},0,None{},M.empty_epoch()},M.Vacant{},None{},0,256n} : M.Learner}
   devices = R.browser_market(R.ShapeClass{0,0,16},R.supplier(0n,1n,True{}))
@@ -137,9 +246,19 @@ def assign(found: +Maybe<Symbol>,+xs: S.Bytes,index: H.Pool<Symbol>,+b: U32) -> 
       +x = {Symbol{ordinal,H.neutral_byte_key(ordinal)} : Symbol}
       Declaration{Alphabet{S.cat(xs,[b]),H.put(~Symbol,H.path_bits(8n,b),index,x)},x}
 
+def ordinal_contact(+found: U32,+ords: H.Pool<U32>,+octets: H.Pool<U32>,+keys: H.Pool<Symbol>,+size: U32,+b: U32) -> Declaration:
+  +ordinal = Bool.pick(U32,U32.is_zero(found),U32.inc(size),found)
+  sym = Maybe.default(&2,Symbol,H.lookup(~Symbol,H.path_bits(8n,U32.sub(ordinal,1)),keys),Symbol{0,Fail{H.BadIndex{}}})
+  next = D.branch(Alphabet,U32.is_zero(found),u =>
+    OrderedAlphabet{H.put(~U32,H.path_bits(8n,b),ords,ordinal),H.put(~U32,H.path_bits(8n,size),octets,b),keys,ordinal},
+    u => OrderedAlphabet{ords,octets,keys,size})
+  Declaration{next,sym}
+
 def contact(a: Alphabet,+b: U32) -> Declaration:
-  Alphabet{xs,+index} = a
-  assign(H.lookup(~Symbol,H.path_bits(8n,b),index),xs,index,b)
+  match a:
+    case Alphabet{xs,+index}: assign(H.lookup(~Symbol,H.path_bits(8n,b),index),xs,index,b)
+    case OrderedAlphabet{+ord,octets,keys,n}: ordinal_contact(indexed_word(ord,b),ord,octets,keys,n,b)
+    case UninhabitedAlphabet{_,empty}: Empty.absurd(Declaration,empty)
 
 # The index and neutral keys are pure derivatives of declaration order.
 # Checkpoints need only the canonical sequence of opaque octets.
@@ -485,7 +604,7 @@ def ports(t: H.RouteTree,f: Result<&2,&2,H.Cut,H.Features>) -> H.Ports:
 def split(p: Portfolio,f: Result<&2,&2,H.Cut,H.Features>) -> H.Ports:
   match p:
     case Portfolio{_,t,_,_}: ports(density_tree(t),f)
-    case Regions{_,_}: H.NoPorts{}
+    case _: H.NoPorts{}
 
 def observed_threshold(f: Result<&2,&2,H.Cut,H.Features>,old: H.Rat) -> H.Rat:
   match f:
@@ -503,13 +622,20 @@ def update_leaf(port: H.Ports,p: Portfolio,b: U32) -> Portfolio:
 type LeafEvidence is Data:
   LeafEvidence{leaf: H.Ports,density: H.Ports,threshold: H.Rat,rows: +List<E.Evidence>}
 
+  Shadow{leaf: H.Ports,keys: H.Ports,rows: +List<E.Evidence>,account: U32,forecast: E.Forecast}
+  UninhabitedEvidence{prior: LeafEvidence,empty: Empty}
+
 def quoted_leaf(x: LeafEvidence) -> H.Ports:
-  LeafEvidence{p,_,_,_} = x
-  p
+  match x:
+    case LeafEvidence{p,_,_,_}: p
+    case Shadow{p,_,_,_,_}: p
+    case UninhabitedEvidence{_,empty}: Empty.absurd(H.Ports,empty)
 
 def priced_rows(x: LeafEvidence) -> +List<E.Evidence>:
-  LeafEvidence{_,_,_,rs} = x
-  rs
+  match x:
+    case LeafEvidence{_,_,_,rs}: rs
+    case Shadow{_,_,rs,_,_}: rs
+    case UninhabitedEvidence{_,empty}: Empty.absurd(+List<E.Evidence>,empty)
 
 def region_density(+id: U32,cells: H.Pool<Density>) -> Density:
   Maybe.default(&2,Density,H.lookup(~Density,H.path_bits(3n,id),cells),Density{[],0n,0n,id})
@@ -520,8 +646,63 @@ def update_region(p: H.Ports,+cells: H.Pool<Density>,b: U32) -> H.Pool<Density>:
       H.put(~Density,H.path_bits(3n,id),cells,update_density(region_density(id,cells),b,8))
     case _: cells
 
-def adapt(p: Portfolio,book: LeafEvidence,b: U32) -> Portfolio:
+def lane_weight(x: U32) -> U32:
+  U32.shrn(x,8n)
+
+def lane_label(x: U32) -> U32:
+  U32.and(x,255)
+
+def matches_lane(+x: U32,b: U32) -> Bool:
+  U32.is_ne(lane_weight(x),0) && U32.is_eq(lane_label(x),b)
+
+def local_units(+x: U32,total: U32) -> U32:
+  U32.div(U32.mul(224,lane_weight(x)),U32.add(4,total))
+
+def lane_count(+a: U32,+b: U32,+x: U32) -> U32:
+  +total = U32.add(lane_weight(a),lane_weight(b))
+  +u = local_units(a,total)
+  +v = local_units(b,total)
+  U32.add(U32.sub(256,U32.add(u,v)),U32.shln(U32.add(Bool.pick(U32,matches_lane(a,x),u,0),Bool.pick(U32,matches_lane(b,x),v,0)),8n))
+
+def half_lane(+x: U32) -> U32:
+  U32.add(lane_label(x),U32.shln(U32.shr(U32.inc(lane_weight(x))),8n))
+
+def take_contact(+a: U32,+b: U32,+x: U32) -> U32 & U32:
+  D.branch(U32 & U32,matches_lane(a,x),u => (U32.add(256,a),b),u =>
+    D.branch(U32 & U32,matches_lane(b,x),v => (a,U32.add(256,b)),v =>
+      D.branch(U32 & U32,U32.is_zero(lane_weight(a)),w => (U32.add(256,x),b),w =>
+        D.branch(U32 & U32,U32.is_zero(lane_weight(b)),z => (a,U32.add(256,x)),z => (U32.sub(a,256),U32.sub(b,256))))))
+
+def record_cell(pair: U32 & U32,+n: U32,loss: U32,+ticket: U32) -> Associative:
+  (+y,+z) = pair
+  D.branch(Associative,U32.is_lt(n,4095),u => Cell{y,z,U32.inc(n),loss,ticket},
+    u => Cell{y,z,0,0,U32.add(ticket,U32.min(4100,U32.sub(4294967295,ticket)))})
+
+def update_cell(t: Associative,+address: U32,+x: U32) -> Associative:
+  match t:
+    case Fork{_,+a,+b}: D.branch(Associative,U32.is_zero(U32.and(address,1)),
+      u => Fork{True{},update_cell(a,U32.shr(address),x),b},u => Fork{True{},a,update_cell(b,U32.shr(address),x)})
+    case Cell{+a,+b,+n,l,+ticket}:
+      +loss = U32.add(l,E.shannon_len(lane_count(a,b,x)))
+      shrink = U32.is_ge(U32.max(lane_weight(a),lane_weight(b)),255)
+      record_cell(D.branch(U32 & U32,shrink,u => take_contact(half_lane(a),half_lane(b),x),u => take_contact(a,b,x)),n,loss,ticket)
+
+def lookup_cell(t: Associative,+address: U32) -> Associative:
+  match t:
+    case Fork{_,a,b}: D.branch(Associative,U32.is_zero(U32.and(address,1)),u => lookup_cell(a,U32.shr(address)),u => lookup_cell(b,U32.shr(address)))
+    case cell: cell
+
+def update_scales(p: H.Ports,t: Associative,+b: U32) -> Associative:
+  match p:
+    case H.FourPorts{w,x,y,z}: update_cell(update_cell(update_cell(update_cell(t,w,b),x,b),y,b),z,b)
+    case _: t
+
+def adapt(p: Portfolio,book: LeafEvidence,+b: U32) -> Portfolio:
   match p book:
+    case Scales{cells,ps,audit} LeafEvidence{_,keys,_,_}: Scales{update_scales(keys,cells,b),ps,audit}
+    case Scales{cells,ps,audit} Shadow{_,keys,_,id,f}: Scales{update_scales(keys,cells,b),ps,audit_contact(audit,id,E.shannon_len(E.count_at(f,b)))}
+    case old Shadow{_,_,_,_,_}: old
+    case _ UninhabitedEvidence{_,empty}: Empty.absurd(Portfolio,empty)
     case Regions{cells,programs} LeafEvidence{_,port,_,_}: Regions{update_region(port,cells,b),programs}
     case Portfolio{1n+k,_,l,h} LeafEvidence{_,_,t,_}: Portfolio{k,t,l,h}
     case Portfolio{0n,t,l,h} LeafEvidence{_,port,_,_}: update_leaf(port,Portfolio{0n,t,l,h},b)
@@ -542,7 +723,7 @@ def combined_ports(p: H.Ports,q: H.Ports) -> H.Ports:
 def threshold(p: Portfolio) -> H.Rat:
   match p:
     case Portfolio{_,t,_,_}: t
-    case Regions{_,_}: H.rat_zero()
+    case _: H.rat_zero()
 
 def active_operand(cap: +Maybe<H.Capability>,l: M.Learner) -> Role:
   match cap l:
@@ -663,10 +844,34 @@ def bound_signature(k: H.Capability,x: +Maybe<U32>) -> U32:
     case H.Cap{slot,owner,generation} Some{ordinal}: mix_signature(mix_signature(mix_signature(ordinal,owner),slot),generation)
     case _ None{}: 0
 
+def binding_feature(k: H.Capability,x: +Maybe<U32>) -> U32:
+  match k x:
+    case H.Cap{slot,owner,_} Some{ordinal}: mix_signature(mix_signature(ordinal,owner),slot)
+    case _ None{}: 0
+
+def choose_ordinal(n: U32) -> +Maybe<U32>:
+  match n:
+    case 0: None{}
+    case v: Some{v}
+
+def symbol_ordinal(a: Alphabet,b: U32) -> +Maybe<U32>:
+  match a:
+    case OrderedAlphabet{ord,_,_,_}: choose_ordinal(indexed_word(ord,b))
+    case Alphabet{xs,_}: position(xs,b,1)
+    case UninhabitedAlphabet{_,empty}: Empty.absurd(+Maybe<U32>,empty)
+
+def protected_ordinal(+k: H.Capability,b: H.HQBank,a: Alphabet) -> +Maybe<U32>:
+  Maybe.bind(&2,U32,U32,read_octet(H.read_byte(b,k,0)),x => symbol_ordinal(a,x))
+
 def role_signature(cap: +Maybe<H.Capability>,bank: H.HQBank,alphabet: Alphabet) -> U32:
-  match cap alphabet:
-    case None{} _: 0
-    case Some{+k} Alphabet{xs,_}: bound_signature(k,Maybe.bind(&2,U32,U32,read_octet(H.read_byte(bank,k,0)),b => position(xs,b,1)))
+  match cap:
+    case None{}: 0
+    case Some{+k}: bound_signature(k,protected_ordinal(k,bank,alphabet))
+
+def scale_role(cap: +Maybe<H.Capability>,bank: H.HQBank,alphabet: Alphabet) -> U32:
+  match cap:
+    case None{}: 0
+    case Some{+k}: binding_feature(k,protected_ordinal(k,bank,alphabet))
 
 def region_port(r: H.Ambient,+role: U32) -> H.Ports:
   H.Rates{+a,+b,+c,+d} = r
@@ -678,6 +883,60 @@ def region_readout(mode: HQMode,+b: H.HQBank,r: Role,a: Alphabet) -> H.Ports:
   match mode b:
     case ZeroHQ{} _: region_port(H.idle_rates(),0)
     case _ H.Bank{rates,_,_}: region_port(H.ambient_at(H.path_bits(6n,0),rates),role_signature(role_cap(r),b,a))
+
+# Hash progressively finer joint HQ readouts. Scalar and imaginary
+# length are invariant under unit conjugation. The one-axis fast path
+# avoids a full rational square on the neutral input frame.
+def fixed_magnitude(+n: H.Mag,+d: H.Mag,+scale: U32) -> U32:
+  D.branch(U32,H.mag_valid(32n,n) && H.mag_valid(32n,d) && U32.is_le(scale,32768),
+    u => U32.from_nat(Nat.div(Nat.mul(word_value(n),U32.to_nat(scale)),word_value(d))),
+    u => H.mag_u32(H.quotient(H.mag_mul(n,H.mag_word(32n,scale)),d)))
+
+def fixed_fraction(q: H.Rat) -> U32:
+  match q:
+    case H.Frac{s,n,d}: U32.xor(fixed_magnitude(n,d,32768),Bool.pick(U32,s,2147483648,0))
+    case _: 0
+
+def root_bits(f: Nat,+n: Nat,+root: Nat,+bit: Nat) -> U32:
+  match f:
+    case 0n: U32.from_nat(root)
+    case 1n+k:
+      +v = Nat.add(root,bit)
+      root_bits(k,n,Bool.pick(Nat,Nat.is_le(Nat.mul(v,v),n),v,root),Nat.div(bit,2n))
+
+def length_root(r: H.Rat) -> U32:
+  match r:
+    case H.Frac{False{},n,d}: root_bits(16n,U32.to_nat(fixed_magnitude(n,d,1073741824)),0n,32768n)
+    case _: 0
+
+def radial_bin(x: H.Rat,y: H.Rat,z: H.Rat) -> U32:
+  match x y z:
+    case H.Frac{_,n,d} H.Frac{_,H.End{},_} H.Frac{_,H.End{},_}: fixed_magnitude(n,d,32768)
+    case a b c:
+      +v = {H.HQ{H.rat_zero(),a,b,c} : H.HQ}
+      length_root(H.work_dot4(v,v))
+
+def context_bin(q: H.HQ,+shift: Nat) -> U32:
+  H.HQ{w,x,y,z} = q
+  mix_signature(U32.shrn(fixed_fraction(w),shift),U32.shrn(radial_bin(x,y,z),shift))
+
+def slot(base: U32,+h: U32) -> U32:
+  +x = U32.mul(U32.xor(h,U32.shrn(h,16n)),2246822519)
+  U32.add(base,U32.shrn(U32.mul(U32.xor(x,U32.shrn(x,13n)),3266489917),22n))
+
+def scale_ports(r: H.Ambient,+role: U32) -> H.Ports:
+  H.Rates{+a,+b,+c,+d} = r
+  +local = mix_signature(role,context_bin(a,0n))
+  +phrase = mix_signature(local,context_bin(b,3n))
+  +turn = mix_signature(phrase,context_bin(c,7n))
+  +joint = mix_signature(turn,context_bin(d,9n))
+  D.branch(H.Ports,U32.is_zero(role) && ((same_cell(a,H.hq_zero()) && same_cell(b,H.hq_zero())) && (same_cell(c,H.hq_zero()) && same_cell(d,H.hq_zero()))),
+    u => H.NoPorts{},u => H.FourPorts{slot(0,local),slot(1024,phrase),slot(2048,turn),slot(3072,joint)})
+
+def scale_readout(mode: HQMode,+bank: H.HQBank,r: Role,a: Alphabet) -> H.Ports:
+  match mode bank:
+    case ZeroHQ{} _: scale_ports(H.idle_rates(),0)
+    case _ H.Bank{rates,_,_}: scale_ports(H.ambient_at(H.path_bits(6n,0),rates),scale_role(role_cap(r),bank,a))
 
 def eligible_program(t: H.RouteTree,m: HQMode,b: H.HQBank,r: Role) -> H.Ports:
   match t:
@@ -726,6 +985,8 @@ def incumbent_slot(domain: M.Contract,id: U32) -> U32:
 
 def supplementary(p: Portfolio,reader: M.Learner,eligible: H.Ports) -> +List<E.Evidence>:
   match p reader eligible:
+    case Scales{_,programs,_} M.Learner{M.Market{_,slot,domain,_,e},_,a,M.Frame{M.Respond{roles,_,_},_,n,_},_,_,_,_,_} H.OnePort{_}:
+      archive_rows(programs,2n,incumbent_slot(domain,slot),roles,a,n,e)
     case Regions{_,programs} M.Learner{M.Market{_,slot,domain,_,e},_,a,M.Frame{M.Respond{roles,_,_},_,n,_},_,_,_,_,_} H.OnePort{_}:
       archive_rows(programs,2n,incumbent_slot(domain,slot),roles,a,n,e)
     case _ _ _: []
@@ -752,8 +1013,79 @@ def region_prices(+s: L.LiveStage,+c: Session,+r: Role) -> LeafEvidence:
   rows = List.append(&2,E.Evidence,priced_evidence(RSIState{L.Ledger{[],s},c},density),extra)
   LeafEvidence{extra_ports(extra,combined_ports(program,density)),density,H.rat_zero(),rows}
 
+type ScaleBid is Data:
+  Abstaining{}
+  Blend{owner: U32,capital: Nat,votes: +List<E.Vote>}
+
+def discount(xs: +List<E.Vote>,+numerator: Nat,+denominator: Nat) -> +List<E.Vote>:
+  match xs:
+    case Nil{}: []
+    case Con{E.Vote{x,v},t}: E.Vote{x,U32.from_nat(Nat.div(Nat.mul(U32.to_nat(v),numerator),denominator))} <> discount(t,numerator,denominator)
+
+def combine_bid(prior: ScaleBid,id: U32,+weight: Nat,vs: +List<E.Vote>) -> ScaleBid:
+  match prior:
+    case Abstaining{}: Blend{id,weight,vs}
+    case Blend{_,+old,previous}:
+      +total = Nat.add(old,weight)
+      Blend{id,total,List.append(&2,E.Vote,discount(previous,old,total),discount(vs,weight,total))}
+
+def calibrated_bid(cell: Associative,+id: U32,+e: E.EconomyState,+prior: ScaleBid) -> ScaleBid:
+  match cell:
+    case Cell{+a,+b,+n,+l,+ticket}:
+      +length = U32.to_nat(n)
+      +baseline = Nat.mul(8n,length)
+      +g = Nat.sub(baseline,U32.to_nat(l))
+      +balance = E.lookup_balance(64n,accounts(e),id)
+      # A positive local margin selects components of a shadow forecast.
+      # Its own significance test below gates every bid on the public byte.
+      ok = (positive_density_gain(g,length) && E.eligible(balance,E.WorkBid{1n,1n,1n})) &&
+        (U32.is_ne(ticket,4294967295) && U32.is_ge(n,3))
+      D.branch(ScaleBid,ok,u =>
+        +total = U32.add(lane_weight(a),lane_weight(b))
+        votes = {[E.Vote{lane_label(a),local_units(a,total)},E.Vote{lane_label(b),local_units(b,total)}] : +List<E.Vote>}
+        combine_bid(prior,id,Nat.mul(balance,Nat.div(Nat.mul(16n,g),length)),votes),u => prior)
+    case _: prior
+
+def scale_bid(keys: H.Ports,+t: Associative,+e: E.EconomyState) -> ScaleBid:
+  match keys:
+    case H.FourPorts{a,b,c,d}:
+      base = calibrated_bid(lookup_cell(t,a),56,e,Abstaining{})
+      phrase = calibrated_bid(lookup_cell(t,b),57,e,base)
+      turn = calibrated_bid(lookup_cell(t,c),58,e,phrase)
+      calibrated_bid(lookup_cell(t,d),59,e,turn)
+    case _: Abstaining{}
+
+# A component's past gain qualifies its participation. Price the combined
+# distribution using its own pre-reveal shadow loss, including abstentions.
+def shadow_book(a: Calibration,+id: U32,stage: U32,+mix: E.Forecast,+keys: H.Ports,+p: H.Ports,+rs: +List<E.Evidence>) -> LeafEvidence:
+  Audit{n,l,+ticket} = a
+  +contacts = U32.to_nat(n)
+  +loss = U32.to_nat(l)
+  +base = Nat.mul(8n,contacts)
+  +gain = Nat.sub(base,loss)
+  eligible = positive_density_gain(gain,contacts) && (U32.is_ne(ticket,4294967295) && M.significant(stage,ticket,M.Loss{contacts,loss,base}))
+  D.branch(LeafEvidence,eligible,u => Shadow{add_port(id,p),keys,E.Evidence{id,mix,U32.to_nat(id),True{},gain,contacts} <> rs,id,mix},
+    u => Shadow{p,keys,rs,id,mix})
+
+def scale_book(bid: ScaleBid,audit: ScaleAudits,stage: U32,keys: H.Ports,p: H.Ports,rs: +List<E.Evidence>) -> LeafEvidence:
+  match bid:
+    case Abstaining{}: LeafEvidence{p,keys,H.rat_zero(),rs}
+    case Blend{+id,_,votes}: shadow_book(audit_at(audit,id),id,stage,E.make_sparse_forecast(32,votes),keys,p,rs)
+
+def scale_prices(+s: L.LiveStage,+c: Session,+r: Role,t: Associative,audit: ScaleAudits) -> LeafEvidence:
+  +bank = bank(s)
+  +mode = mode_of(c)
+  +keys = scale_readout(mode,bank,r,context_alphabet(c))
+  +program = eligible_program(tree(bank),mode,bank,r)
+  +reader = executable_reader(learner(s),bank,c)
+  +extra = supplementary(portfolio(c),reader,program)
+  +stage = U32.from_nat(L.stage_id(s))
+  scale_book(scale_bid(keys,t,funds(s)),audit,stage,keys,extra_ports(extra,program),List.append(&2,E.Evidence,leaf_evidence(reader),extra))
+
 def prices(+s: L.LiveStage,+c: Session) -> LeafEvidence:
   match c:
+    case Session{Context{_,Scales{t,_,audit},cap},Listening{},_,_,_}: scale_prices(s,c,active_operand(cap,learner(s)),t,audit)
+    case Session{Context{_,Scales{t,_,audit},_},Held{k},_,_,_}: scale_prices(s,c,Held{k},t,audit)
     case Session{Context{_,Regions{_,_},cap},Listening{},_,_,_}: region_prices(s,c,active_operand(cap,learner(s)))
     case Session{Context{_,Regions{_,_},_},Held{k},_,_,_}: region_prices(s,c,Held{k})
     case _: legacy_prices(s,c)
@@ -814,8 +1146,26 @@ def put_program(p: PaidProgram,tail: S.Bytes) -> S.Bytes:
   PaidProgram{id,g,e,base} = p
   S.be32(id,L.put_dag(g,L.put_epoch(e,L.put_epoch(base,tail))))
 
+def put_cells(t: Associative,+address: U32,+stride: U32,+tail: S.Bytes) -> S.Bytes:
+  match t:
+    case Cell{0,0,0,0,+id}: D.branch(S.Bytes,U32.is_eq(id,address),u => 0 <> tail,u => 1 <> S.be32(0,S.be32(0,S.be32(0,S.be32(0,S.be32(id,tail))))))
+    case Cell{a,b,n,l,ticket}: 1 <> S.be32(a,S.be32(b,S.be32(n,S.be32(l,S.be32(ticket,tail)))))
+    case Fork{False{},_,_}: 0 <> tail
+    case Fork{True{},a,b}: 1 <> put_cells(a,address,U32.shl(stride),put_cells(b,U32.add(address,stride),U32.shl(stride),tail))
+
+def put_audit(a: Calibration,tail: S.Bytes) -> S.Bytes:
+  Audit{n,l,t} = a
+  S.be32(n,S.be32(l,S.be32(t,tail)))
+
+def put_audits(a: ScaleAudits,tail: S.Bytes) -> S.Bytes:
+  match a:
+    case UninhabitedAudits{_,empty}: Empty.absurd(S.Bytes,empty)
+    case Audits{l,p,t,j}:
+      put_audit(l,put_audit(p,put_audit(t,put_audit(j,tail))))
+
 def put_portfolio(p: Portfolio,t: S.Bytes) -> S.Bytes:
   match p:
+    case Scales{cells,ps,audit}: 5 <> put_audits(audit,put_cells(cells,0,1,L.put_list(~PaidProgram,~put_program,ps,t)))
     case Regions{cells,ps}: 4 <> put_regions(cells,L.put_list(~PaidProgram,~put_program,ps,t))
     case Portfolio{n,cut,l,r}: L.put_nat(n,L.put_rat(cut,put_density(l,put_density(r,t))))
 
@@ -825,8 +1175,8 @@ def put_operand(cap: +Maybe<H.Capability>,t: S.Bytes) -> S.Bytes:
     case Some{H.Cap{i,o,g}}: 1 <> S.be32(i,S.be32(o,S.be32(g,t)))
 
 def put_session(c: Session,t: S.Bytes) -> S.Bytes:
-  Session{Context{Alphabet{a,_},p,cap},r,R.History{cpu,gpu},m,h} = c
-  L.extent(a,put_role(r,put_sample(cpu,put_sample(gpu,put_mode(m,L.put_list(~S.Bytes,~put_trace,h,put_portfolio(p,put_operand(cap,t))))))))
+  Session{Context{a,p,cap},r,R.History{cpu,gpu},m,h} = c
+  L.extent(alphabet_wire(a),put_role(r,put_sample(cpu,put_sample(gpu,put_mode(m,L.put_list(~S.Bytes,~put_trace,live_traces(h),put_portfolio(p,put_operand(cap,t))))))))
 
 def counter(+n: Nat,t: S.Bytes) -> S.Bytes:
   S.be32(U32.from_nat(Nat.div(n,1n+4294967295n)),S.be32(U32.from_nat(n),t))
@@ -1120,11 +1470,12 @@ def retained_programs(l: M.Learner,+prior: +List<PaidProgram>) -> +List<PaidProg
 
 def program_transition(p: Portfolio,l: M.Learner,q: ForecastCommit,b: U32) -> Portfolio:
   match p q:
+    case Scales{cells,ps,audit} OpenForecast{_,_,_,market}: Scales{cells,retained_programs(l,settle_programs(ps,market,b)),audit}
     case Regions{cells,ps} OpenForecast{_,_,_,market}: Regions{cells,retained_programs(l,settle_programs(ps,market,b))}
     case old _: old
 
 def session_after(c: Session,o: Observation,+book: LeafEvidence,+updated: BoundFrame,+b: U32,+q: ForecastCommit,+l: L.Resident,receipt: E.Receipt) -> Session:
-  Session{Context{_,p,_},+r,h,+m,t} = c
+  Session{Context{_,+p,_},+r,h,+m,t} = c
   Observation{symbol,w} = o
   # Journal the decision fields directly. Hashing this ring on demand avoids
   # retaining a recursively linked series of pre-reveal state snapshots.
@@ -1132,7 +1483,7 @@ def session_after(c: Session,o: Observation,+book: LeafEvidence,+updated: BoundF
     mint_status(L.resident_value(l)) <> write_report(w))))
   trace = {1 <> b <> selected_wire(quote_selection(q),put_mode(m,put_role(r,data))) : S.Bytes}
   +cap = binding_cap(updated)
-  Session{Context{declared(symbol),program_transition(adapt(p,book,b),L.resident_value(l),q,b),cap},observed_phase(current_role(r,cap),binding_bank(updated),m,b),h,m,trace <> List.take(&2,S.Bytes,t,7n)}
+  Session{Context{declared(symbol),program_transition(adapt(p,book,b),L.resident_value(l),q,b),cap},observed_phase(current_role(r,cap),binding_bank(updated),m,b),h,m,store_trace(p,trace) <> List.take(&2,S.Bytes,t,7n)}
 
 def publish_step(+state: RSIState,+b: U32,book: LeafEvidence,+o: Observation,+image: L.Resident,+q: ForecastCommit,receipt: E.Receipt) -> StepResult:
   +s = live(state)
@@ -1174,6 +1525,7 @@ def reveal_transaction(+t: Transaction,settled: L.Resident) -> Revealed:
 
 def synthesis_room(p: Portfolio,l: M.Learner) -> Bool:
   match p l:
+    case Scales{_,_,_} M.Learner{M.Market{_,slot,_,_,_},_,_,_,_,_,_,_,_}: U32.is_lt(slot,56)
     case Regions{_,_} M.Learner{M.Market{_,slot,_,_,_},_,_,_,_,_,_,_,_}: U32.is_lt(slot,56)
     case _ _: True{}
 
@@ -1387,15 +1739,94 @@ def next_seed(seed: U32) -> U32:
 type GenResult is Data:
   GenResult{bytes: S.Bytes,seed: U32,cut: +Maybe<H.Cut>}
 
-def emit(fuel: Nat,+s: RSIState,remaining: Nat,seed: U32,rev: S.Bytes) -> GenResult:
+# Decode from calibrated excess mass in occurrence order. A repeated
+# period removes that continuation from the ambient decoder. An empty
+# supported set returns a typed cut. Protected lanes bypass sampling until their typed close.
+def repeats_prefix(n: Nat,xs: S.Bytes,ys: S.Bytes) -> Bool:
+  match n xs ys:
+    case 0n _ _: True{}
+    case 1n+k Con{x,xt} Con{y,yt}: U32.is_eq(x,y) && repeats_prefix(k,xt,yt)
+    case _ _ _: False{}
+
+def repeats_period(f: Nat,+p: Nat,+xs: S.Bytes) -> Bool:
+  match f:
+    case 0n: False{}
+    case 1n+k:
+      repeats_prefix(Nat.mul(3n,p),xs,List.drop(&2,U32,xs,p)) || repeats_period(k,1n+p,xs)
+
+type Choice is Data:
+  Choice{weight: U32,byte: U32}
+
+def decoded_weights(xs: S.Bytes,+q: E.Forecast,+base: U32,+history: S.Bytes) -> +List<Choice>:
+  match xs:
+    case Nil{}: []
+    case Con{+b,t}:
+      +w = U32.shrn(U32.sub(E.count_at(q,b),base),8n)
+      +tail = decoded_weights(t,q,base,history)
+      D.branch(+List<Choice>,U32.is_ne(w,0) && Bool.not(repeats_period(8n,1n,b <> history)),u => Choice{U32.mul(w,w),b} <> tail,u => tail)
+
+def weight_sum(xs: +List<Choice>) -> U32:
+  match xs:
+    case Nil{}: 0
+    case Con{Choice{w,_},t}: U32.add(w,weight_sum(t))
+
+def draw(xs: +List<Choice>,+rank: U32) -> +Maybe<U32>:
+  match xs:
+    case Nil{}: None{}
+    case Con{Choice{+w,b},t}: D.branch(+Maybe<U32>,U32.is_lt(rank,w),u => Some{b},u => draw(t,U32.sub(rank,w)))
+
+def weighted_draw(+xs: +List<Choice>,seed: U32) -> +Maybe<U32>:
+  +total = weight_sum(xs)
+  D.branch(+Maybe<U32>,U32.is_zero(total),u => None{},u => draw(xs,U32.mod(seed,total)))
+
+def decode_distribution(q: E.Forecast,c: Session,history: S.Bytes,seed: U32) -> +Maybe<U32>:
+  match q:
+    case E.Uniform{}: None{}
+    case E.Sparse{+n,t}: weighted_draw(decoded_weights(alphabet_wire(context_alphabet(c)),E.Sparse{n,t},U32.sub(256,n),history),seed)
+
+def explicit_role(c: Session) -> Role:
+  Session{_,r,_,_,_} = c
+  r
+
+def decoded_byte(bound: +Maybe<U32>,q: E.Forecast,c: Session,rev: S.Bytes,seed: U32) -> +Maybe<U32>:
+  match bound:
+    case Some{x}: Some{x}
+    case None{}: decode_distribution(q,c,rev,seed)
+
+def program_mode(winner: +Maybe<U32>,q: E.Forecast) -> +Maybe<U32>:
+  match winner:
+    case Some{id}: D.branch(+Maybe<U32>,U32.is_lt(id,56),u => E.unique_mode(q),u => None{})
+    case None{}: None{}
+
+def generation_choice(+s: RSIState,rev: S.Bytes,seed: U32) -> +Maybe<U32>:
+  +v = live(s)
+  +c = session(s)
+  +market = auction(v,prices(v,c))
+  +q = prediction(v,c,market)
+  +bound = recall(mode_of(c),bank(v),explicit_role(c))
+  certain = D.branch(+Maybe<U32>,Maybe.is_some(&2,U32,bound),u => bound,u => program_mode(selected(market),q))
+  decoded_byte(certain,q,c,rev,seed)
+
+def closed_role(before: Role,after: Role) -> Bool:
+  match before after:
+    case Emitting{_,_} Held{_}: True{}
+    case _ _: False{}
+
+def emit_choice(choice: +Maybe<U32>,+s: RSIState,+rev: S.Bytes,+seed: U32,next: RSIState -> S.Bytes -> GenResult) -> GenResult:
+  match choice:
+    case None{}: GenResult{List.reverse(&2,U32,rev),seed,Some{H.Missing{}}}
+    case Some{+x}:
+      +after = context_only(s,x)
+      D.branch(GenResult,closed_role(explicit_role(session(s)),explicit_role(session(after))),
+        u => GenResult{List.reverse(&2,U32,x <> rev),seed,None{}},u => next(after,x <> rev))
+
+def emit(fuel: Nat,+s: RSIState,remaining: Nat,seed: U32,+rev: S.Bytes) -> GenResult:
   match fuel remaining:
     case _ 0n: GenResult{List.reverse(&2,U32,rev),seed,None{}}
     case 0n 1n+k: GenResult{List.reverse(&2,U32,rev),seed,Some{H.Overflow{}}}
     case 1n+f 1n+k:
-      +q = next_distribution(s)
       +n = next_seed(seed)
-      +x = sample_mode(q,E.unique_mode(q),n)
-      emit(f,context_only(s,x),k,n,x <> rev)
+      emit_choice(generation_choice(s,rev,n),s,rev,n,after => xs => emit(f,after,k,n,xs))
 
 def generate(fuel: Nat,+state: RSIState,prompt: S.Bytes,max_out: Nat,+seed: U32) -> GenResult:
   match fuel prompt:
@@ -1451,7 +1882,7 @@ def with_table(c: L.Components,gs: +List<D.DAG>) -> L.Components:
 
 def persist_live(s: L.LiveStage,c: Session) -> L.LiveStage:
   L.LiveStage{i,g,p,d,L.Model{fields,rev,r},e} = s
-  table = meta_blocks(768n,put_session(c,[]))
+  table = meta_blocks(4096n,put_session(c,[]))
   L.LiveStage{i,g,p,d,L.Model{with_table(fields,table),rev,r},e}
 
 def persisted(+s: RSIState) -> L.Ledger:
@@ -1551,10 +1982,67 @@ def read_bank(has_prior: Bool) -> L.Read(Portfolio):
     programs : +List<PaidProgram> <- read_program_list(57n,has_prior)
     return Regions{cells,programs}
 
+def read_cell(+address: U32,tag: Nat) -> L.Read(Associative):
+  match tag:
+    case 0n: L.Read.pure(Associative,Cell{0,0,0,0,address})
+    case 1n:
+      do L.Read<Associative>:
+        +a : U32 <- L.read_u32
+        +b : U32 <- L.read_u32
+        +n : U32 <- L.read_u32
+        +l : U32 <- L.read_u32
+        +id : U32 <- L.read_u32
+        distinct : Bool = {Bool.not(matches_lane(a,lane_label(b))) || U32.is_zero(lane_weight(b)) : Bool}
+        epoch : Bool = {U32.is_eq(id,4294967295) || U32.is_eq(U32.mod(id,4100),address) : Bool}
+        L.guard(Associative,((U32.is_le(U32.max(a,b),65535) && distinct) && epoch) &&
+          (U32.is_lt(n,4096) && U32.is_le(l,U32.mul(16,n))),Cell{a,b,n,l,id})
+    case _: L.reject(Associative)
+
+def used_fork(t: Associative,id: U32) -> Bool:
+  match t:
+    case Fork{on,_,_}: on
+    case Cell{0,0,0,0,t}: U32.is_ne(t,id)
+    case _: True{}
+
+def read_fork(+depth: Nat,+address: U32,+stride: U32,left: L.Read(Associative),right: L.Read(Associative),tag: Nat) -> L.Read(Associative):
+  match tag:
+    case 0n: L.Read.pure(Associative,allocate_cells(depth,address,stride))
+    case 1n:
+      do L.Read<Associative>:
+        +a : Associative <- left
+        +b : Associative <- right
+        L.guard(Associative,used_fork(a,address) || used_fork(b,U32.add(address,stride)),Fork{True{},a,b})
+    case _: L.reject(Associative)
+
+def read_cells(depth: Nat,+address: U32,+stride: U32) -> L.Read(Associative):
+  match depth:
+    case 0n: L.Read.bind(Nat,Associative,L.read_tag,read_cell(address))
+    case 1n++k:
+      L.Read.bind(Nat,Associative,L.read_tag,read_fork(1n+k,address,stride,
+        xs => read_cells(k,address,U32.shl(stride))(xs),xs => read_cells(k,U32.add(address,stride),U32.shl(stride))(xs)))
+def read_audit(initial: U32) -> L.Read(Calibration):
+  do L.Read<Calibration>:
+    +n : U32 <- L.read_u32
+    +l : U32 <- L.read_u32
+    +id : U32 <- L.read_u32
+    L.guard(Calibration,(U32.is_lt(n,4096) && U32.is_le(l,U32.mul(n,16))) &&
+      (U32.is_eq(id,4294967295) || U32.is_eq(U32.mod(id,4100),initial)),Audit{n,l,id})
+
+def read_scale_bank() -> L.Read(Portfolio):
+  do L.Read<Portfolio>:
+    l : Calibration <- read_audit(4096)
+    p : Calibration <- read_audit(4097)
+    t : Calibration <- read_audit(4098)
+    j : Calibration <- read_audit(4099)
+    cells : Associative <- read_cells(12n,0,1)
+    ps : +List<PaidProgram> <- read_program_list(57n,True{})
+    return Scales{cells,ps,Audits{l,p,t,j}}
+
 def portfolio_wire(+bytes: S.Bytes) -> L.Parsed<Portfolio>:
   match bytes:
     case Con{3,t}: read_bank(False{})(t)
     case Con{4,t}: read_bank(True{})(t)
+    case Con{5,t}: read_scale_bank()(t)
     case _: read_legacy_portfolio()(bytes)
 
 def read_operand(tag: Nat) -> L.Read(+Maybe<H.Capability>):
@@ -1643,6 +2131,7 @@ def registry_ok(xs: +List<PaidProgram>,+bytes: Nat,upper: U32) -> Bool:
 
 def portfolio_ok(p: Portfolio) -> Bool:
   match p:
+    case Scales{_,ps,_}: registry_ok(ps,12288n,56)
     case Regions{cells,ps}: L.pool_ok(~Density,~density_ok,3n,cells) && registry_ok(ps,12288n,56)
     case Portfolio{_,t,l,r}: H.valid_rat(H.rat_admit(t)) && (density_ok(l) && density_ok(r))
 
@@ -1657,7 +2146,7 @@ def check_session(parsed: L.Parsed<Session>,+book: L.Ledger) -> L.Reply(RSIState
     case L.Field{Session{Context{Alphabet{+xs,_},+p,+cap},+r,h,m,t},Nil{}}:
       +b = bank(L.live_stage(book))
       ok = (Nat.is_le(L.size(xs),256n) && distinct_bytes(xs,[])) && (valid_role(r,b) && (operand_ok(cap,b) && portfolio_ok(p)))
-      D.branch(L.Reply(RSIState),ok,u => restored_session(True{},book,Session{Context{reindex(xs,Alphabet{[],H.Unused{}}),p,cap},r,h,m,t}),u => Fail{L.Malformed{}})
+      D.branch(L.Reply(RSIState),ok,u => restored_session(True{},book,Session{Context{reindex(xs,fresh_alphabet()),p,cap},r,h,m,resume_traces(p,t)}),u => Fail{L.Malformed{}})
     case _: Fail{L.Malformed{}}
 
 def restore_session(bytes: +Maybe<S.Bytes>,book: L.Ledger) -> L.Reply(RSIState):
@@ -1713,12 +2202,13 @@ def restart_programs(xs: +List<PaidProgram>) -> +List<PaidProgram>:
 
 def successor_portfolio(p: Portfolio) -> Portfolio:
   match p:
+    case Scales{cells,ps,audit}: Scales{cells,restart_programs(ps),audit}
     case Regions{cells,ps}: Regions{cells,restart_programs(ps)}
     case old: old
 
 def successor_context(c: Session) -> Session:
-  Session{Context{a,p,cap},_,h,m,_} = c
-  Session{Context{a,successor_portfolio(p),cap},Listening{},h,m,[]}
+  Session{Context{a,+p,cap},_,h,m,_} = c
+  Session{Context{a,successor_portfolio(p),cap},Listening{},h,m,resume_traces(p,[])}
 
 def certified_epoch(xs: +List<PaidProgram>,+next: U32,+fallback: M.Epoch) -> M.Epoch:
   match xs:
@@ -1728,6 +2218,7 @@ def certified_epoch(xs: +List<PaidProgram>,+next: U32,+fallback: M.Epoch) -> M.E
 
 def promotion_epoch(p: Portfolio,id: U32,fallback: M.Epoch) -> M.Epoch:
   match p:
+    case Scales{_,ps,_}: certified_epoch(ps,id,fallback)
     case Regions{_,ps}: certified_epoch(ps,id,fallback)
     case _: fallback
 

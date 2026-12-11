@@ -81,3 +81,27 @@ def noncompetitive_rank(+score: E.Score,id: U32,f: E.Forecast,effect: Nat,claim:
     +offer = {E.Offer{id,f,effect,claim,stake,rent,score} : E.Offer}
     {D.branch(E.Ranking,I.rankable(score),u => E.consider(offer,accounts,prior),u => prior) ==
       E.consider(offer,accounts,prior) : E.Ranking}
+
+def associative_slots(t: I.Associative) -> Nat:
+  match t:
+    case I.Cell{_,_,_,_,_}: 1n
+    case I.Fork{_,l,r}: Nat.add(associative_slots(l),associative_slots(r))
+
+def associative_update_size(+t: I.Associative,i: U32,b: U32) -> Type:
+  {associative_slots(I.update_cell(t,i,b)) == associative_slots(t) : Nat}
+
+def associative_zero(bank: H.HQBank,r: I.Role,a: I.Alphabet) -> Type:
+  {I.scale_readout(I.ZeroHQ{},bank,r,a) == H.NoPorts{} : H.Ports}
+
+def slots_at_depth(d: Nat) -> Nat:
+  match d:
+    case 0n: 1n
+    case 1n+k:
+      +n = slots_at_depth(k)
+      Nat.add(n,n)
+
+def associative_genesis(d: Nat,i: U32,stride: U32) -> Type:
+  {associative_slots(I.allocate_cells(d,i,stride)) == slots_at_depth(d) : Nat}
+
+def associative_reveal(p: H.Ports,+t: I.Associative,b: U32) -> Type:
+  {associative_slots(I.update_scales(p,t,b)) == associative_slots(t) : Nat}

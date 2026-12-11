@@ -217,3 +217,61 @@ def funded_row_parity(+ok: Bool,+row: E.Evidence,+w: E.WorkBid,+tail: +List<E.Of
   match ok:
     case True{}: {==}
     case False{}: {==}
+
+def associative_zero(bank: H.HQBank,r: I.Role,a: I.Alphabet) -> A.associative_zero(bank,r,a):
+  match bank:
+    case H.Bank{_,_,_}: {==}
+
+def chosen_slots(ok: Bool,+l: I.Associative,+r: I.Associative,+n: Nat,
+    hl: {A.associative_slots(l) == n : Nat},hr: {A.associative_slots(r) == n : Nat}) ->
+    {A.associative_slots(D.branch(I.Associative,ok,u => l,u => r)) == n : Nat}:
+  match ok:
+    case True{}: hl
+    case False{}: hr
+
+def record_slots(pair: U32 & U32,+n: U32,l: U32,+t: U32) -> {A.associative_slots(I.record_cell(pair,n,l,t)) == 1n : Nat}:
+  (+a,+b) = pair
+  chosen_slots(U32.is_lt(n,4095),I.Cell{a,b,U32.inc(n),l,t},I.Cell{a,b,0,0,U32.add(t,U32.min(4100,U32.sub(4294967295,t)))},1n,{==},{==})
+
+def associative_update_size(+t: I.Associative,+i: U32,+b: U32) -> A.associative_update_size(t,i,b):
+  match t:
+    case I.Cell{+x,+y,+n,l,ticket}:
+      pair = D.branch(U32 & U32,U32.is_ge(U32.max(I.lane_weight(x),I.lane_weight(y)),255),
+        u => I.take_contact(I.half_lane(x),I.half_lane(y),b),u => I.take_contact(x,y,b))
+      record_slots(pair,n,U32.add(l,E.shannon_len(I.lane_count(x,y,b))),ticket)
+    case I.Fork{_,+left,+right}:
+      +lu = I.update_cell(left,U32.shr(i),b)
+      +ru = I.update_cell(right,U32.shr(i),b)
+      hi = Equal.cong(Nat,Nat,x => Nat.add(A.associative_slots(left),x),A.associative_slots(ru),A.associative_slots(right),associative_update_size(right,U32.shr(i),b))
+      lo = Equal.cong(Nat,Nat,x => Nat.add(x,A.associative_slots(right)),A.associative_slots(lu),A.associative_slots(left),associative_update_size(left,U32.shr(i),b))
+      chosen_slots(U32.is_zero(U32.and(i,1)),I.Fork{True{},lu,right},I.Fork{True{},left,ru},
+        Nat.add(A.associative_slots(left),A.associative_slots(right)),lo,hi)
+
+def associative_genesis(d: Nat,+i: U32,+stride: U32) -> A.associative_genesis(d,i,stride):
+  match d:
+    case 0n: {==}
+    case 1n++k:
+      +next = U32.shl(stride)
+      +j = U32.add(i,stride)
+      +l = A.associative_slots(I.allocate_cells(k,i,next))
+      +r = A.associative_slots(I.allocate_cells(k,j,next))
+      +n = A.slots_at_depth(k)
+      Equal.trans(Nat,Nat.add(l,r),Nat.add(n,r),Nat.add(n,n),
+        Equal.cong(Nat,Nat,x => Nat.add(x,r),l,n,associative_genesis(k,i,next)),
+        Equal.cong(Nat,Nat,x => Nat.add(n,x),r,n,associative_genesis(k,j,next)))
+
+def associative_reveal(p: H.Ports,+t: I.Associative,+b: U32) -> A.associative_reveal(p,t,b):
+  match p:
+    case H.FourPorts{+w,+x,+y,+z}:
+      +one = I.update_cell(t,w,b)
+      +two = I.update_cell(one,x,b)
+      +three = I.update_cell(two,y,b)
+      +four = I.update_cell(three,z,b)
+      Equal.trans(Nat,A.associative_slots(four),A.associative_slots(three),A.associative_slots(t),
+        associative_update_size(three,z,b),Equal.trans(Nat,A.associative_slots(three),A.associative_slots(two),A.associative_slots(t),
+          associative_update_size(two,y,b),Equal.trans(Nat,A.associative_slots(two),A.associative_slots(one),A.associative_slots(t),
+            associative_update_size(one,x,b),associative_update_size(t,w,b))))
+    case H.NoPorts{}: {==}
+    case H.OnePort{_}: {==}
+    case H.TwoPorts{_,_}: {==}
+    case H.ThreePorts{_,_,_}: {==}
