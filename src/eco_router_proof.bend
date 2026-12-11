@@ -811,7 +811,7 @@ def replay_committed(+i: Nat,+t: Nat,+e: Nat,+a: +List<E.Account>,+n: U32,+ticke
   replay_claim(c,bits,l,i,t,e,id,rent,n,presented,replay_byte)
 
 def slack(a: E.Allocation) -> Nat:
-  E.Allocation{_,_,_,s} = a
+  E.Allocation{_,_,_,_,s} = a
   s
 
 def add_both(+x: Nat,+y: Nat,+z: Nat,+w: Nat,h: {x == y : Nat},k: {z == w : Nat}) -> {Nat.add(x,z) == Nat.add(y,w) : Nat}:
@@ -832,14 +832,14 @@ def combine_slack(+n: Nat,+s: Nat,+w: Nat) ->
 def count_mass(depth: Nat,a: E.Allocation) ->
   {E.count_tree(depth,a) == Nat.add(E.leaf_count(depth),slack(a)) : Nat}:
   match depth a:
-    case 0n E.Allocation{_,_,_,_}: {==}
-    case 1n++p E.Allocation{+t,+u,+base,+s}:
+    case 0n E.Allocation{_,_,_,_,_}: {==}
+    case 1n++p E.Allocation{+t,+u,+base,+size,+s}:
       +l = E.left(t)
       +ul = E.cap(E.mass(l),u)
       +n = E.leaf_count(p)
-      +w = Nat.add(Nat.mul(n,U32.to_nat(base)),Nat.mul(256n,U32.to_nat(ul)))
-      +left = {E.Allocation{l,ul,base,Nat.min(s,w)} : E.Allocation}
-      +right = {E.Allocation{E.right(t),U32.sub(u,ul),base,Nat.sub(s,w)} : E.Allocation}
+      +w = Nat.add(Nat.mul(n,U32.to_nat(base)),Nat.mul(size,U32.to_nat(ul)))
+      +left = {E.Allocation{l,ul,base,size,Nat.min(s,w)} : E.Allocation}
+      +right = {E.Allocation{E.right(t),U32.sub(u,ul),base,size,Nat.sub(s,w)} : E.Allocation}
       Equal.trans(Nat,Nat.add(E.count_tree(p,left),E.count_tree(p,right)),
         Nat.add(Nat.add(n,Nat.min(s,w)),Nat.add(n,Nat.sub(s,w))),Nat.add(Nat.add(n,n),s),
         add_both(E.count_tree(p,left),Nat.add(n,Nat.min(s,w)),E.count_tree(p,right),Nat.add(n,Nat.sub(s,w)),
@@ -849,9 +849,13 @@ def sparse_total(+units: U32,+t: E.VoteTree) -> {E.sum_counts(E.Sparse{units,t})
   +a = E.root_allocation(units,t)
   Equal.cong(Nat,U32,U32.from_nat,E.count_tree(8n,a),65536n,count_mass(8n,a))
 
+def exact_total(+base: U32,+t: E.VoteTree) -> {E.sum_counts(E.Exact{base,t}) == 65536 : U32}:
+  +a = E.exact_allocation(base,t)
+  Equal.cong(Nat,U32,U32.from_nat,E.count_tree(8n,a),65536n,count_mass(8n,a))
+
 def lookup_positive(depth: Nat,a: E.Allocation,+b: U32) -> {Nat.is_gt(E.lookup_count(depth,a,b),0n) == True{} : Bool}:
   match depth a:
-    case 0n E.Allocation{_,_,_,_}: {==}
+    case 0n E.Allocation{_,_,_,_,_}: {==}
     case 1n++p allocation:
       lookup_positive(p,E.select_child(U32.is_eq(U32.and(b,1),0),E.allocation_split(p,allocation)),U32.shr(b))
 
@@ -875,17 +879,17 @@ def min_le(a: Nat,b: Nat) -> {Nat.is_le(Nat.min(a,b),a) == True{} : Bool}:
 def child_bound(low: Bool,d: Nat,a: E.Allocation) ->
   {Nat.is_le(slack(E.select_child(low,E.allocation_split(d,a))),slack(a)) == True{} : Bool}:
   match low a:
-    case True{} E.Allocation{t,u,base,+s}:
-      w = Nat.add(Nat.mul(E.leaf_count(d),U32.to_nat(base)),Nat.mul(256n,U32.to_nat(E.cap(E.mass(E.left(t)),u))))
+    case True{} E.Allocation{t,u,base,size,+s}:
+      w = Nat.add(Nat.mul(E.leaf_count(d),U32.to_nat(base)),Nat.mul(size,U32.to_nat(E.cap(E.mass(E.left(t)),u))))
       min_le(s,w)
-    case False{} E.Allocation{t,u,base,+s}:
-      w = Nat.add(Nat.mul(E.leaf_count(d),U32.to_nat(base)),Nat.mul(256n,U32.to_nat(E.cap(E.mass(E.left(t)),u))))
+    case False{} E.Allocation{t,u,base,size,+s}:
+      w = Nat.add(Nat.mul(E.leaf_count(d),U32.to_nat(base)),Nat.mul(size,U32.to_nat(E.cap(E.mass(E.left(t)),u))))
       sub_le(s,w)
 
 def lookup_bound(d: Nat,+a: E.Allocation,+b: U32) ->
   {Nat.is_le(E.lookup_count(d,a,b),1n+slack(a)) == True{} : Bool}:
   match d a:
-    case 0n E.Allocation{_,_,_,s}: le_self(1n+s)
+    case 0n E.Allocation{_,_,_,_,s}: le_self(1n+s)
     case 1n++p alloc:
       +low = U32.is_eq(U32.and(b,1),0)
       +child = E.select_child(low,E.allocation_split(p,alloc))
@@ -953,6 +957,31 @@ def sparse_positive(+n: U32,+t: E.VoteTree,+b: U32) ->
   %Equal.sym(Nat,U32.to_nat(E.count_at(E.Sparse{n,t},b)),E.lookup_count(8n,a,b),sparse_count_value(n,t,b)) :
     {Nat.is_gt(_,0n) == True{} : Bool}
   lookup_positive(8n,a,b)
+
+def exact_count_value(+n: U32,+t: E.VoteTree,+b: U32) ->
+  {U32.to_nat(E.count_at(E.Exact{n,t},b)) == E.lookup_count(8n,E.exact_allocation(n,t),b) : Nat}:
+  +a = E.exact_allocation(n,t)
+  cast_count(E.lookup_count(8n,a,b),lookup_bound(8n,a,b))
+
+def exact_positive(+n: U32,+t: E.VoteTree,+b: U32) ->
+  {Nat.is_gt(U32.to_nat(E.count_at(E.Exact{n,t},b)),0n) == True{} : Bool}:
+  +a = E.exact_allocation(n,t)
+  %Equal.sym(Nat,U32.to_nat(E.count_at(E.Exact{n,t},b)),E.lookup_count(8n,a,b),exact_count_value(n,t,b)) :
+    {Nat.is_gt(_,0n) == True{} : Bool}
+  lookup_positive(8n,a,b)
+
+def forecast_total(f: E.Forecast) -> {E.sum_counts(f) == 65536 : U32}:
+  match f:
+    case E.Uniform{}: uniform_total()
+    case E.Sparse{n,t}: sparse_total(n,t)
+    case E.Exact{base,t}: exact_total(base,t)
+
+def forecast_positive(f: E.Forecast,b: U32) ->
+  {Nat.is_gt(U32.to_nat(E.count_at(f,b)),0n) == True{} : Bool}:
+  match f:
+    case E.Uniform{}: {==}
+    case E.Sparse{n,t}: sparse_positive(n,t,b)
+    case E.Exact{base,t}: exact_positive(base,t,b)
 
 def declared(s: E.EconomyState) -> Nat:
   E.EconomyState{i,_,_,_,_,_,_} = s

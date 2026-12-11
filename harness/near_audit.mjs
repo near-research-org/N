@@ -100,10 +100,11 @@ function launchSpec(exe,cwd,args,trusted,readOnly=false) {
   }
   if(process.platform==='darwin') {
     const strings=[exe,exe+'.gpu',cwd,'/System/Library','/System/Cryptexes/OS','/usr/lib','/dev/null','/dev/urandom'].map(p=>'(subpath '+JSON.stringify(p)+')').join(' ');
+    const stdin='(literal "/dev/stdin") (literal "/dev/fd/0")';
     // dyld opens "/" during startup. A literal grant keeps the rest of the
     // volume, especially /System/Volumes/Data, outside the candidate profile.
     const immutable=readOnly?'(deny file-write* (literal '+JSON.stringify(join(cwd,'checkpoint'))+'))':'';
-    const profile=`(version 1)(deny default)(allow sysctl-read)(allow process-exec (literal ${JSON.stringify(exe)}))(allow file-read* (literal "/") ${strings})(allow file-write* (subpath ${JSON.stringify(cwd)}))${immutable}(allow signal (target self))`;
+    const profile=`(version 1)(deny default)(allow sysctl-read)(allow process-exec (literal ${JSON.stringify(exe)}))(allow file-read* (literal "/") ${stdin} ${strings})(allow file-write* (subpath ${JSON.stringify(cwd)}))${immutable}(allow signal (target self))`;
     return {exe:'/usr/bin/sandbox-exec',args:['-p',profile,exe,...args],options:{cwd,env}};
   }
   throw new AuditError('environment','isolated worker unavailable');

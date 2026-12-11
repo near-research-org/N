@@ -516,7 +516,7 @@ def scheduled_stock(done: Bool,+m: M.Market,+id: U32,+a: M.Alphabet,+f: M.Frame,
     case False{}: {==}
     case True{}:
       +o = M.start(g,m,U32.sub(id,1),a,f,cursor,n)
-      +s = {M.Search{anchor,M.changed(fresh,anchor),0,None{},epoch} : M.Search}
+      +s = {M.Search{anchor,fresh,0,None{},epoch} : M.Search}
       Equal.trans(Nat,stock(M.opened_trial(o,id,a,f,s,cursor,n)),opening_stock(o),E.total_capital(M.funds(m)),
         opened_stock(o,id,a,f,s,cursor,n),starting_stock(g,m,U32.sub(id,1),a,f,cursor,n))
 
@@ -528,7 +528,7 @@ def enumerated_stock(open: Bool,+m: M.Market,+id: U32,+a: M.Alphabet,+f: M.Frame
     case True{} M.Search{Some{_},None{},_,_,_}: {==}
     case True{} M.Search{Some{+prev},Some{+anchor},+phase,best,epoch}:
       scheduled_stock(U32.is_eq(phase,72),m,U32.add(id,1),a,f,Some{prev},Some{anchor},phase,
-        M.cheaper(best,M.synthesize(M.rule(phase),prev,anchor)),fresh,epoch,cursor,n)
+        M.cheaper(best,M.competitive(m,M.synthesize(M.rule(phase),prev,anchor),id)),fresh,epoch,cursor,n)
 
 def observed_stock(m: M.Market,e: +Maybe<M.Episode>) ->
     {E.total_capital(M.funds(M.add_observation(m,e))) == E.total_capital(M.funds(m)) : Nat}:
@@ -909,3 +909,21 @@ def uniform_refutation(-seed: M.Market,-limit: Nat,-root: M.Learner,-xs: +List<U
     bad: below_bar(M.frozen(t),M.charge(l,reader,byte))) ->
     {rejected(M.admit(seed,limit,root,M.Learner{m,id,a,f,s,M.Validating{1n,M.Validation{t,reader,l}},previous,cursor,h},byte,xs,boot,path)) == True{} : Bool}:
   live_uniform_refutation(m,id,a,f,s,t,reader,l,previous,cursor,h,byte,bad)
+
+# A rounded query bill pays one more unit exactly when division leaves a
+# remainder. Empty probe distributions cannot produce a successful bill.
+def rounding(pair: H.Mag & H.Mag) -> Type:
+  (q,r) = pair
+  match r:
+    case H.End{}: {M.ceiling_quotient((q,H.End{})) == q : H.Mag}
+    case H.Bit{b,t}: {M.ceiling_quotient((q,H.Bit{b,t})) == H.mag_inc(q) : H.Mag}
+
+def rounding_sound(pair: H.Mag & H.Mag) -> rounding(pair):
+  (q,r) = pair
+  match r:
+    case H.End{}: {==}
+    case H.Bit{_,_}: {==}
+
+def no_empty_distribution(total: H.Mag) ->
+    {M.mean_charge(Done{total},H.End{}) == Fail{D.BadArgument{}} : Result<&2,&2,D.Fault,H.Mag>}:
+  {==}

@@ -233,17 +233,32 @@ def record_slots(pair: U32 & U32,+n: U32,l: U32,+t: U32) -> {A.associative_slots
   (+a,+b) = pair
   chosen_slots(U32.is_lt(n,4095),I.Cell{a,b,U32.inc(n),l,t},I.Cell{a,b,0,0,U32.add(t,U32.min(4100,U32.sub(4294967295,t)))},1n,{==},{==})
 
-def associative_update_size(+t: I.Associative,+i: U32,+b: U32) -> A.associative_update_size(t,i,b):
+def learn_slots(+a: U32,+b: U32,+n: U32,l: U32,ticket: U32,+x: U32,modern: Bool,tag: U32) ->
+    {A.associative_slots(I.learn_lanes(a,b,n,l,ticket,x,modern,tag)) == 1n : Nat}:
+  pair = D.branch(U32 & U32,U32.is_ge(U32.max(I.lane_weight(a),I.lane_weight(b)),255),
+    u => I.take_contact(I.half_lane(a),I.half_lane(b),x),u => I.take_contact(a,b,x))
+  record_slots(I.tagged_lanes(pair,tag),n,U32.add(l,E.shannon_len(I.lane_count(modern,a,b,x,n))),ticket)
+
+def replace_slots(+a: U32,+b: U32,+n: U32,+l: U32,+ticket: U32,+tag: U32,+x: U32) ->
+    {A.associative_slots(I.replace_cell(a,b,n,l,ticket,tag,x)) == 1n : Nat}:
+  +occupied = U32.is_ne(I.cell_tag(a,b),0)
+  +next = Bool.pick(U32,occupied,U32.add(ticket,U32.min(4100,U32.sub(4294967295,ticket))),ticket)
+  ok = occupied && I.positive_density_gain(Nat.sub(Nat.mul(8n,U32.to_nat(n)),U32.to_nat(l)),U32.to_nat(n))
+  chosen_slots(ok,I.Cell{a,b,n,l,ticket},I.learn_lanes(0,0,0,0,next,x,True{},tag),1n,{==},learn_slots(0,0,0,0,next,x,True{},tag))
+
+def associative_update_size(+t: I.Associative,+i: U32,+b: U32,+modern: Bool) -> A.associative_update_size(t,i,b,modern):
   match t:
-    case I.Cell{+x,+y,+n,l,ticket}:
-      pair = D.branch(U32 & U32,U32.is_ge(U32.max(I.lane_weight(x),I.lane_weight(y)),255),
-        u => I.take_contact(I.half_lane(x),I.half_lane(y),b),u => I.take_contact(x,y,b))
-      record_slots(pair,n,U32.add(l,E.shannon_len(I.lane_count(x,y,b))),ticket)
+    case I.Cell{+x,+y,+n,+l,+ticket}:
+      +tag = Bool.pick(U32,modern,U32.inc(i),0)
+      +a = U32.and(x,65535)
+      +c = U32.and(y,65535)
+      chosen_slots(U32.is_eq(tag,I.cell_tag(x,y)),I.learn_lanes(a,c,n,l,ticket,b,modern,tag),I.replace_cell(x,y,n,l,ticket,tag,b),
+        1n,learn_slots(a,c,n,l,ticket,b,modern,tag),replace_slots(x,y,n,l,ticket,tag,b))
     case I.Fork{_,+left,+right}:
-      +lu = I.update_cell(left,U32.shr(i),b)
-      +ru = I.update_cell(right,U32.shr(i),b)
-      hi = Equal.cong(Nat,Nat,x => Nat.add(A.associative_slots(left),x),A.associative_slots(ru),A.associative_slots(right),associative_update_size(right,U32.shr(i),b))
-      lo = Equal.cong(Nat,Nat,x => Nat.add(x,A.associative_slots(right)),A.associative_slots(lu),A.associative_slots(left),associative_update_size(left,U32.shr(i),b))
+      +lu = I.update_cell(left,U32.shr(i),b,modern)
+      +ru = I.update_cell(right,U32.shr(i),b,modern)
+      hi = Equal.cong(Nat,Nat,x => Nat.add(A.associative_slots(left),x),A.associative_slots(ru),A.associative_slots(right),associative_update_size(right,U32.shr(i),b,modern))
+      lo = Equal.cong(Nat,Nat,x => Nat.add(x,A.associative_slots(right)),A.associative_slots(lu),A.associative_slots(left),associative_update_size(left,U32.shr(i),b,modern))
       chosen_slots(U32.is_zero(U32.and(i,1)),I.Fork{True{},lu,right},I.Fork{True{},left,ru},
         Nat.add(A.associative_slots(left),A.associative_slots(right)),lo,hi)
 
@@ -260,18 +275,22 @@ def associative_genesis(d: Nat,+i: U32,+stride: U32) -> A.associative_genesis(d,
         Equal.cong(Nat,Nat,x => Nat.add(x,r),l,n,associative_genesis(k,i,next)),
         Equal.cong(Nat,Nat,x => Nat.add(n,x),r,n,associative_genesis(k,j,next)))
 
-def associative_reveal(p: H.Ports,+t: I.Associative,+b: U32) -> A.associative_reveal(p,t,b):
+def associative_reveal(p: H.Ports,+t: I.Associative,+b: U32,+modern: Bool) -> A.associative_reveal(p,t,b,modern):
   match p:
     case H.FourPorts{+w,+x,+y,+z}:
-      +one = I.update_cell(t,w,b)
-      +two = I.update_cell(one,x,b)
-      +three = I.update_cell(two,y,b)
-      +four = I.update_cell(three,z,b)
+      +one = I.update_cell(t,w,b,modern)
+      +two = I.update_cell(one,x,b,modern)
+      +three = I.update_cell(two,y,b,modern)
+      +four = I.update_cell(three,z,b,modern)
       Equal.trans(Nat,A.associative_slots(four),A.associative_slots(three),A.associative_slots(t),
-        associative_update_size(three,z,b),Equal.trans(Nat,A.associative_slots(three),A.associative_slots(two),A.associative_slots(t),
-          associative_update_size(two,y,b),Equal.trans(Nat,A.associative_slots(two),A.associative_slots(one),A.associative_slots(t),
-            associative_update_size(one,x,b),associative_update_size(t,w,b))))
+        associative_update_size(three,z,b,modern),Equal.trans(Nat,A.associative_slots(three),A.associative_slots(two),A.associative_slots(t),
+          associative_update_size(two,y,b,modern),Equal.trans(Nat,A.associative_slots(two),A.associative_slots(one),A.associative_slots(t),
+            associative_update_size(one,x,b,modern),associative_update_size(t,w,b,modern))))
     case H.NoPorts{}: {==}
     case H.OnePort{_}: {==}
     case H.TwoPorts{_,_}: {==}
     case H.ThreePorts{_,_,_}: {==}
+
+def trajectory_zero(bank: H.HQBank,r: I.Role,a: I.Alphabet) -> A.trajectory_zero(bank,r,a):
+  match bank:
+    case H.Bank{_,_,_}: {==}

@@ -1,7 +1,7 @@
 import Base
 
-# A trie over the eight bits of a byte. During construction its nodes carry
-# subtree demand. The frozen trie carries granted 256-count units instead.
+# Each address is one byte. Nodes cache the sum of their leaf weights.
+# Sparse scales those weights by 256, while Exact stores individual counts.
 type VoteTree is Data:
   Vacant{}
   Votes{total: U32, left: VoteTree, right: VoteTree}
@@ -12,6 +12,7 @@ type Vote is Data:
 type Forecast is Data:
   Uniform{}
   Sparse{units: U32, tree: VoteTree}
+  Exact{base: U32, bonuses: VoteTree}
 
 def uniform_forecast() -> Forecast:
   Uniform{}
@@ -126,6 +127,30 @@ def make_sparse_forecast(base_mass: U32, votes: +List<Vote>) -> Forecast:
   room = cap(U32.sub(256, cap(base_mass, 256)), 255)
   build_forecast(room, gather(256n, votes, Vacant{}))
 
+# Exact votes request individual counts above the common baseline. Each
+# insertion spends from the remaining budget before it touches the tree.
+def gather_exact(fuel: Nat, votes: +List<Vote>, +room: U32, t: VoteTree) -> +Maybe<VoteTree>:
+  match fuel votes:
+    case _ Nil{}:
+      accept_vote(U32.is_eq(room,0), u => Some{t})
+    case 0n Con{_,_}: None{}
+    case 1n+f Con{Vote{+byte,+bonus},rest}:
+      accept_vote(U32.is_lt(byte,256) && U32.is_le(bonus,room), u =>
+        gather_exact(f,rest,U32.sub(room,bonus),add_vote(8n,t,byte,bonus)))
+
+def exact_result(+base: U32, tree: +Maybe<VoteTree>) -> +Maybe<Forecast>:
+  match tree:
+    case None{}: None{}
+    case Some{t}: Some{Bool.pick(Forecast,U32.is_eq(base,256),Uniform{},Exact{base,t})}
+
+def gather_at_base(valid: Bool,+base: U32, bonuses: +List<Vote>) -> +Maybe<Forecast>:
+  match valid:
+    case False{}: None{}
+    case True{}: exact_result(base,gather_exact(256n,bonuses,U32.mul(256,U32.sub(256,base)),Vacant{}))
+
+def make_exact_forecast(+base: U32, bonuses: +List<Vote>) -> +Maybe<Forecast>:
+  gather_at_base(U32.is_gt(base,0) && U32.is_le(base,256),base,bonuses)
+
 def descend(low: Bool, l: VoteTree, r: VoteTree, left_units: U32, right_units: U32, k: VoteTree -> U32 -> U32) -> U32:
   match low:
     case True{}:
@@ -146,7 +171,7 @@ def units_at(depth: Nat, +t: VoteTree, +units: U32, +b: U32) -> U32:
 # Slack is the count mass above the one compulsory count per leaf.
 # Both lookup and enumeration use the same bounded partition at every fork.
 type Allocation is Data:
-  Allocation{tree: VoteTree,units: U32,base_extra: U32,slack: Nat}
+  Allocation{tree: VoteTree,units: U32,base_extra: U32,unit_size: Nat,slack: Nat}
 
 def leaf_count(depth: Nat) -> Nat:
   match depth:
@@ -157,21 +182,25 @@ def leaf_count(depth: Nat) -> Nat:
 
 def root_allocation(n: U32,t: VoteTree) -> Allocation:
   +u = cap(n,255)
-  Allocation{t,u,U32.sub(255,u),65280n}
+  Allocation{t,u,U32.sub(255,u),256n,65280n}
+
+def exact_allocation(base: U32,t: VoteTree) -> Allocation:
+  +extra = cap(U32.sub(U32.max(base,1),1),255)
+  Allocation{t,U32.mul(256,U32.sub(255,extra)),extra,1n,65280n}
 
 def allocation_split(depth: Nat,a: Allocation) -> Allocation & Allocation:
-  Allocation{+t,+units,+base,+slack} = a
+  Allocation{+t,+units,+base,+size,+slack} = a
   +l = left(t)
   +u = cap(mass(l),units)
-  +wanted = Nat.add(Nat.mul(leaf_count(depth),U32.to_nat(base)),Nat.mul(256n,U32.to_nat(u)))
-  (Allocation{l,u,base,Nat.min(slack,wanted)},Allocation{right(t),U32.sub(units,u),base,Nat.sub(slack,wanted)})
+  +wanted = Nat.add(Nat.mul(leaf_count(depth),U32.to_nat(base)),Nat.mul(size,U32.to_nat(u)))
+  (Allocation{l,u,base,size,Nat.min(slack,wanted)},Allocation{right(t),U32.sub(units,u),base,size,Nat.sub(slack,wanted)})
 
 def select_child(low: Bool,pair: Allocation & Allocation) -> Allocation:
   (l,r) = pair
   Bool.pick(Allocation,low,l,r)
 
 def count_leaf(a: Allocation) -> Nat:
-  Allocation{_,_,_,slack} = a
+  Allocation{_,_,_,_,slack} = a
   1n+slack
 
 def lookup_count(depth: Nat,a: Allocation,+byte: U32) -> Nat:
@@ -185,6 +214,7 @@ def count_at(f: Forecast,b: U32) -> U32:
   match f:
     case Uniform{}: 256
     case Sparse{n,t}: U32.from_nat(lookup_count(8n,root_allocation(n,t),b))
+    case Exact{n,t}: U32.from_nat(lookup_count(8n,exact_allocation(n,t),b))
 
 def count_children(pair: Allocation & Allocation,fold_left: Allocation -> Nat,fold_right: Allocation -> Nat) -> Nat:
   (l,r) = pair
@@ -206,6 +236,7 @@ def sum_counts(f: Forecast) -> U32:
   match f:
     case Uniform{}: sum_range(256n,Uniform{},0,0)
     case Sparse{n,t}: U32.from_nat(count_tree(8n,root_allocation(n,t)))
+    case Exact{n,t}: U32.from_nat(count_tree(8n,exact_allocation(n,t)))
 
 type Peak is Data:
   Peak{count: U32, mode: +Maybe<U32>}
@@ -233,12 +264,31 @@ def peak_scan(fuel: Nat, +f: Forecast, +b: U32, peak: Peak) -> +Maybe<U32>:
     case 1n+p:
       peak_scan(p, f, U32.add(b, 1), update_peak(peak, b, count_at(f, b)))
 
+def peak_tree(depth: Nat,+addr: U32,+stride: U32,+room: U32,+t: VoteTree,peak: Peak) -> Peak:
+  match depth room:
+    case _ 0: peak
+    case 0n n: update_peak(peak,addr,n)
+    case 1n++k +n:
+      +l = left(t)
+      +used = cap(n,mass(l))
+      peak_tree(k,U32.add(addr,stride),U32.shl(stride),U32.sub(n,used),right(t),
+        peak_tree(k,addr,U32.shl(stride),used,l,peak))
+
+def peak_choice(p: Peak) -> +Maybe<U32>:
+  Peak{_,who} = p
+  who
+
 def unique_mode(f: Forecast) -> +Maybe<U32>:
   match f:
     case Uniform{}:
       None{}
-    case Sparse{n, t}:
-      peak_scan(256n, Sparse{n, t}, 0, Peak{0, None{}})
+    case Sparse{u,t}:
+      +room = cap(u,255)
+      peak_choice(peak_tree(8n,0,1,room,t,Peak{0,None{}}))
+    case Exact{base,t}:
+      +extra = cap(U32.sub(U32.max(base,1),1),255)
+      +room = U32.mul(256,U32.sub(255,extra))
+      peak_choice(peak_tree(8n,0,1,room,t,Peak{0,None{}}))
 
 # 65536 times the Kraft mass of a codeword. Comparing this integer with
 # c avoids both a potentially overflowing product and logarithms.

@@ -1134,6 +1134,7 @@ def forecast_shape(+fuel: Nat,v: E.Forecast) -> Type:
   match v:
     case E.Uniform{}: Unit
     case E.Sparse{+x0,+x1}: vote_tree_shape(fuel,x1)
+    case E.Exact{+x0,+x1}: vote_tree_shape(fuel,x1)
 
 def forecast_field(+fuel: Nat,v: E.Forecast,+tail: S.Bytes,
     ok: forecast_shape(fuel,v)) -> {L.read_forecast(fuel)(L.put_forecast(v,tail)) == L.Field{v,tail} : L.Parsed<E.Forecast>}:
@@ -1146,6 +1147,13 @@ def forecast_field(+fuel: Nat,v: E.Forecast,+tail: S.Bytes,
         vote_tree_field(fuel,x1,tail,ok),{==})
       consume(U32,E.Forecast,x0 => L.Read.bind(E.VoteTree,E.Forecast,L.read_vote_tree(fuel),x1 => L.Read.pure(E.Forecast,E.Sparse{x0,x1})),
           L.read_u32(S.be32(x0,rest1)),x0,rest1,E.Sparse{x0,x1},tail,
+        u32_field(x0,rest1),step1)
+    case E.Exact{+x0,+x1}:
+      +rest1 = L.put_vote_tree(x1,tail)
+      step1 = consume(E.VoteTree,E.Forecast,x1 => L.Read.pure(E.Forecast,E.Exact{x0,x1}),L.read_vote_tree(fuel)(rest1),x1,tail,E.Exact{x0,x1},tail,
+        vote_tree_field(fuel,x1,tail,ok),{==})
+      consume(U32,E.Forecast,x0 => L.Read.bind(E.VoteTree,E.Forecast,L.read_vote_tree(fuel),x1 => L.Read.pure(E.Forecast,E.Exact{x0,x1})),
+          L.read_u32(S.be32(x0,rest1)),x0,rest1,E.Exact{x0,x1},tail,
         u32_field(x0,rest1),step1)
 
 def claim_shape(+fuel: Nat,v: +Maybe<U32>) -> Type:

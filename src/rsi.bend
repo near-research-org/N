@@ -54,13 +54,20 @@ type Calibration is Data:
 
 type ScaleAudits is Data:
   Audits{local: Calibration,phrase: Calibration,turn: Calibration,joint: Calibration}
+  Geometric{epochs: ScaleAudits}
   UninhabitedAudits{prior: ScaleAudits,empty: Empty}
 
 def empty_audits() -> ScaleAudits:
-  Audits{Audit{0,0,4096},Audit{0,0,4097},Audit{0,0,4098},Audit{0,0,4099}}
+  Geometric{Audits{Audit{0,0,4096},Audit{0,0,4097},Audit{0,0,4098},Audit{0,0,4099}}}
+
+def geometric_profile(a: ScaleAudits) -> Bool:
+  match a:
+    case Geometric{_}: True{}
+    case _: False{}
 
 def audit_at(a: ScaleAudits,id: U32) -> Calibration:
   match a:
+    case Geometric{epochs}: audit_at(epochs,id)
     case UninhabitedAudits{_,empty}: Empty.absurd(Calibration,empty)
     case Audits{l,p,t,j}:
       match id:
@@ -76,6 +83,7 @@ def record_loss(a: Calibration,b: U32) -> Calibration:
 
 def audit_contact(a: ScaleAudits,id: U32,loss: U32) -> ScaleAudits:
   match a:
+    case Geometric{epochs}: Geometric{audit_contact(epochs,id,loss)}
     case UninhabitedAudits{_,empty}: Empty.absurd(ScaleAudits,empty)
     case Audits{l,p,t,j}:
       match id:
@@ -89,8 +97,74 @@ type Portfolio is Data:
   Regions{cells: H.Pool<Density>,programs: +List<PaidProgram>}
   Scales{cells: Associative,programs: +List<PaidProgram>,audit: ScaleAudits}
 
+def next_seed(seed: U32) -> U32:
+  U32.add(U32.mul(seed,1664525),1013904223)
+
+type StageHistogram is Data:
+  StageHistogram{counts: E.VoteTree,clock: U32}
+
+type StageExpert is Data:
+  StageExpert{cells: Associative,unigram: StageHistogram}
+
+type ExpertBank is Data:
+  ExpertBank{active: Nat,sealed: +List<StageExpert>,current: StageExpert}
+
+def unigram_tree(depth: Nat) -> E.VoteTree:
+  match depth:
+    case 0n: E.Votes{0,E.Vacant{},E.Vacant{}}
+    case 1n++p:
+      +child = unigram_tree(p)
+      E.Votes{0,child,child}
+
+def empty_stage_expert() -> StageExpert:
+  StageExpert{allocate_cells(12n,0,1),StageHistogram{unigram_tree(8n),0}}
+
+def stage_slots(fuel: Nat) -> +List<StageExpert>:
+  List.replicate(StageExpert,fuel,empty_stage_expert())
+
+def empty_expert_bank() -> ExpertBank:
+  ExpertBank{0n,stage_slots(6n),empty_stage_expert()}
+
+type DeltaCounts is Data:
+  DeltaLeaf{count: U32}
+  DeltaFork{peak: U32,low: DeltaCounts,high: DeltaCounts}
+
+type Structural is Data:
+  Structural{observations: U32,deltas: DeltaCounts,ranks: S.Bytes}
+
+type Recency is Data:
+  Recency{octets: S.Bytes}
+
+def delta_pool(depth: Nat) -> DeltaCounts:
+  match depth:
+    case 0n: DeltaLeaf{0}
+    case 1n++k:
+      +child = delta_pool(k)
+      DeltaFork{0,child,child}
+
+def delta_peak(t: DeltaCounts) -> U32:
+  match t:
+    case DeltaLeaf{n}: n
+    case DeltaFork{n,_,_}: n
+
+def delta_fork(+l: DeltaCounts,+r: DeltaCounts) -> DeltaCounts:
+  DeltaFork{U32.max(delta_peak(l),delta_peak(r)),l,r}
+
+def empty_structural() -> Structural:
+  Structural{0,delta_pool(8n),List.replicate(U32,16n,0)}
+
+def empty_recency() -> Recency:
+  Recency{List.replicate(U32,16n,256)}
+
+type Experts is Data:
+  PriorMarket{}
+  Experts{stages: ExpertBank,structure: Structural,recent: Recency,weights: S.Bytes}
+
+def empty_experts() -> Experts:
+  Experts{empty_expert_bank(),empty_structural(),empty_recency(),[]}
+
 type Context is Data:
-  Context{alphabet: Alphabet,portfolio: Portfolio,operand: +Maybe<H.Capability>}
+  Context{alphabet: Alphabet,portfolio: Portfolio,operand: +Maybe<H.Capability>,experts: Experts}
 
 def empty_portfolio() -> Portfolio:
   Scales{allocate_cells(12n,0,1),[],empty_audits()}
@@ -200,7 +274,7 @@ def resume_traces(p: Portfolio,t: +List<S.Bytes>) -> +List<S.Bytes>:
     case _: t
 
 def fresh_session() -> Session:
-  Session{Context{fresh_alphabet(),empty_portfolio(),None{}},Listening{},R.History{None{},None{}},NormalHQ{},trace_slots(8n,[])}
+  Session{Context{fresh_alphabet(),empty_portfolio(),None{},empty_experts()},Listening{},R.History{None{},None{}},NormalHQ{},trace_slots(8n,[])}
 
 # Allocate half of genesis capital equally to the four context scales.
 # The remaining treasury pays for independent MDL trials and admissions.
@@ -214,7 +288,7 @@ def init_rsi(seed: U32) -> RSIState:
   m = {M.Market{0,0,M.Demonstrated{D.TByte{},D.TByte{},[]},M.literal_interpreter(D.TByte{},D.TByte{}),e} : M.Market}
   l = {M.Learner{m,0,M.Fresh{},M.empty_frame(),M.Search{None{},None{},0,None{},M.empty_epoch()},M.Vacant{},None{},0,256n} : M.Learner}
   devices = R.browser_market(R.ShapeClass{0,0,16},R.supplier(0n,1n,True{}))
-  c = {L.Components{H.empty_bank(),[],[],[],devices,seed,0,1,2,0n} : L.Components}
+  c = {L.Components{H.empty_bank(),[],[],[],devices,seed,0,2,2,0n} : L.Components}
   RSIState{L.Ledger{[],L.LiveStage{0n,0n,L.zero_digest(),L.profile_law(),L.model(c,0n,l),e}},fresh_session()}
 
 def intervene(s: RSIState,mode: HQMode) -> RSIState:
@@ -342,18 +416,42 @@ def cannot_fit(+d: Nat,+e: Nat,+k: Nat) -> Bool:
   +g = euclid(48n,left,e)
   Nat.is_gt(Nat.div(left,g),Nat.div(4294967295n,Nat.div(e,g)))
 
+def dyadic_mag(+n: H.Mag,+d: H.Mag) -> U32:
+  D.branch(U32,H.mag_valid(24n,n) && H.mag_valid(24n,d),
+    u =>
+      +wn = word_value(n)
+      +wd = word_value(d)
+      D.branch(U32,Nat.is_gt(wd,0n),
+        v => U32.min(8388608,U32.from_nat(Nat.div(Nat.add(Nat.mul(wn,U32.to_nat(8388608)),Nat.div(wd,2n)),wd))),
+        v => 0),
+    u => U32.min(8388608,H.mag_u32(H.quotient(H.mag_mul(n,H.mag_word(32n,8388608)),d))))
+
+def dyadic_reduce(fuel: Nat,+s: Bool,+q: U32,+den: U32) -> H.Rat:
+  match fuel:
+    case 0n: H.Frac{s,H.mag_word(32n,q),H.mag_word(32n,den)}
+    case 1n+k:
+      D.branch(H.Rat,U32.is_zero(U32.and(q,1)) && U32.is_gt(den,1),
+        u => dyadic_reduce(k,s,U32.shr(q),U32.shr(den)),
+        u => H.Frac{s,H.mag_word(32n,q),H.mag_word(32n,den)})
+
+def dyadic_rat(s: Bool,+q: U32) -> H.Rat:
+  D.branch(H.Rat,U32.is_zero(q),u => H.rat_zero(),u => dyadic_reduce(23n,s,q,8388608))
+
+def dyadic_diff(+p1: U32,+p2: U32) -> U32:
+  Bool.pick(U32,U32.is_ge(p1,p2),U32.sub(p1,p2),U32.sub(p2,p1))
+
+def dyadic_combine(s: Bool,+p1: U32,t: Bool,+p2: U32,+k: U32) -> H.Rat:
+  match s t:
+    case False{} False{}: dyadic_rat(False{},U32.div(U32.add(U32.add(p1,p2),U32.shr(k)),k))
+    case True{} True{}: dyadic_rat(True{},U32.div(U32.add(U32.add(p1,p2),U32.shr(k)),k))
+    case False{} True{}: dyadic_rat(U32.is_lt(p1,p2),U32.div(U32.add(dyadic_diff(p1,p2),U32.shr(k)),k))
+    case True{} False{}: dyadic_rat(U32.is_gt(p1,p2),U32.div(U32.add(dyadic_diff(p1,p2),U32.shr(k)),k))
+
 def weighted_coordinate(+old: H.Rat,+target: H.Rat,+k: U32) -> H.Rat:
   match old target:
-    case H.Frac{s,+n,+d} H.Frac{t,+m,+e}:
-      +old_width = Nat.max(H.width(n),H.width(d))
-      +new_width = Nat.max(H.width(m),H.width(e))
+    case H.Frac{s,n,d} H.Frac{t,m,e}:
       D.branch(H.Rat,H.wide_eq(old,target),u => old,u =>
-        D.branch(H.Rat,Nat.is_le(Nat.add(old_width,new_width),39n),
-          u => signed_mean(s,Nat.mul(U32.to_nat(U32.sub(k,1)),Nat.mul(word_value(n),word_value(e))),
-            t,Nat.mul(word_value(m),word_value(d)),Nat.mul(U32.to_nat(k),Nat.mul(word_value(d),word_value(e)))),
-          u => D.branch(H.Rat,cannot_fit(word_value(d),word_value(e),U32.to_nat(k)),
-            v => H.Invalid{H.Overflow{}},
-            v => H.wide_mul(H.rate(k),H.wide_add(H.wide_mul(H.rat_from_int(False{},U32.sub(k,1)),old),target)))))
+        dyadic_combine(s,U32.mul(U32.sub(k,1),dyadic_mag(n,d)),t,dyadic_mag(m,e),k))
     case H.Invalid{fault} _: H.Invalid{fault}
     case _ H.Invalid{fault}: H.Invalid{fault}
 
@@ -494,7 +592,7 @@ def mode_of(c: Session) -> HQMode:
   m
 
 def frame_cap(c: Session) -> +Maybe<H.Capability>:
-  Session{Context{_,_,cap},_,_,_,_} = c
+  Session{Context{_,_,cap,_},_,_,_,_} = c
   cap
 
 def operand_readout(mode: HQMode,b: H.HQBank,cap: H.Capability) -> Result<&2,&2,H.Cut,H.HQ>:
@@ -647,7 +745,7 @@ def update_region(p: H.Ports,+cells: H.Pool<Density>,b: U32) -> H.Pool<Density>:
     case _: cells
 
 def lane_weight(x: U32) -> U32:
-  U32.shrn(x,8n)
+  U32.and(U32.shrn(x,8n),255)
 
 def lane_label(x: U32) -> U32:
   U32.and(x,255)
@@ -658,8 +756,14 @@ def matches_lane(+x: U32,b: U32) -> Bool:
 def local_units(+x: U32,total: U32) -> U32:
   U32.div(U32.mul(224,lane_weight(x)),U32.add(4,total))
 
-def lane_count(+a: U32,+b: U32,+x: U32) -> U32:
-  +total = U32.add(lane_weight(a),lane_weight(b))
+# The two counters lose a vote on a three-way mismatch. Leave that
+# unrepresented mass, and eight prior observations, in the uniform escape.
+def effective_demand(modern: Bool,+a: U32,+b: U32,n: U32) -> U32:
+  +retained = U32.add(lane_weight(a),lane_weight(b))
+  Bool.pick(U32,modern,U32.add(4,U32.max(retained,U32.min(n,255))),retained)
+
+def lane_count(modern: Bool,+a: U32,+b: U32,+x: U32,n: U32) -> U32:
+  +total = effective_demand(modern,a,b,n)
   +u = local_units(a,total)
   +v = local_units(b,total)
   U32.add(U32.sub(256,U32.add(u,v)),U32.shln(U32.add(Bool.pick(U32,matches_lane(a,x),u,0),Bool.pick(U32,matches_lane(b,x),v,0)),8n))
@@ -678,29 +782,52 @@ def record_cell(pair: U32 & U32,+n: U32,loss: U32,+ticket: U32) -> Associative:
   D.branch(Associative,U32.is_lt(n,4095),u => Cell{y,z,U32.inc(n),loss,ticket},
     u => Cell{y,z,0,0,U32.add(ticket,U32.min(4100,U32.sub(4294967295,ticket)))})
 
-def update_cell(t: Associative,+address: U32,+x: U32) -> Associative:
+# The two unused high halfwords store the quantized key's tag. The low
+# twelve address bits select the pool slot and never enter the counters.
+def cell_tag(a: U32,b: U32) -> U32:
+  U32.or(U32.shrn(a,16n),U32.and(b,4294901760))
+
+def tagged_lanes(pair: U32 & U32,+tag: U32) -> U32 & U32:
+  (a,b) = pair
+  (U32.or(a,U32.shln(tag,16n)),U32.or(b,U32.and(tag,4294901760)))
+
+def learn_lanes(+a: U32,+b: U32,+n: U32,l: U32,ticket: U32,+x: U32,modern: Bool,tag: U32) -> Associative:
+  +loss = U32.add(l,E.shannon_len(lane_count(modern,a,b,x,n)))
+  shrink = U32.is_ge(U32.max(lane_weight(a),lane_weight(b)),255)
+  pair = D.branch(U32 & U32,shrink,u => take_contact(half_lane(a),half_lane(b),x),u => take_contact(a,b,x))
+  record_cell(tagged_lanes(pair,tag),n,loss,ticket)
+
+def replace_cell(+a: U32,+b: U32,+n: U32,+l: U32,+ticket: U32,+tag: U32,+x: U32) -> Associative:
+  +occupied = U32.is_ne(cell_tag(a,b),0)
+  earned = positive_density_gain(Nat.sub(Nat.mul(8n,U32.to_nat(n)),U32.to_nat(l)),U32.to_nat(n))
+  +next = Bool.pick(U32,occupied,U32.add(ticket,U32.min(4100,U32.sub(4294967295,ticket))),ticket)
+  D.branch(Associative,occupied && earned,u => Cell{a,b,n,l,ticket},u => learn_lanes(0,0,0,0,next,x,True{},tag))
+
+def update_cell(t: Associative,+address: U32,+x: U32,+modern: Bool) -> Associative:
   match t:
     case Fork{_,+a,+b}: D.branch(Associative,U32.is_zero(U32.and(address,1)),
-      u => Fork{True{},update_cell(a,U32.shr(address),x),b},u => Fork{True{},a,update_cell(b,U32.shr(address),x)})
-    case Cell{+a,+b,+n,l,+ticket}:
-      +loss = U32.add(l,E.shannon_len(lane_count(a,b,x)))
-      shrink = U32.is_ge(U32.max(lane_weight(a),lane_weight(b)),255)
-      record_cell(D.branch(U32 & U32,shrink,u => take_contact(half_lane(a),half_lane(b),x),u => take_contact(a,b,x)),n,loss,ticket)
+      u => Fork{True{},update_cell(a,U32.shr(address),x,modern),b},u => Fork{True{},a,update_cell(b,U32.shr(address),x,modern)})
+    case Cell{+a,+b,+n,+l,+ticket}:
+      +tag = Bool.pick(U32,modern,U32.inc(address),0)
+      D.branch(Associative,U32.is_eq(tag,cell_tag(a,b)),
+        u => learn_lanes(U32.and(a,65535),U32.and(b,65535),n,l,ticket,x,modern,tag),
+        u => replace_cell(a,b,n,l,ticket,tag,x))
 
-def lookup_cell(t: Associative,+address: U32) -> Associative:
+def lookup_cell(t: Associative,+address: U32,+modern: Bool) -> Associative:
   match t:
-    case Fork{_,a,b}: D.branch(Associative,U32.is_zero(U32.and(address,1)),u => lookup_cell(a,U32.shr(address)),u => lookup_cell(b,U32.shr(address)))
-    case cell: cell
+    case Fork{_,a,b}: D.branch(Associative,U32.is_zero(U32.and(address,1)),u => lookup_cell(a,U32.shr(address),modern),u => lookup_cell(b,U32.shr(address),modern))
+    case Cell{+a,+b,n,l,ticket}: Bool.pick(Associative,modern && U32.is_ne(U32.inc(address),cell_tag(a,b)),
+      Cell{0,0,0,0,0},Cell{a,b,n,l,ticket})
 
-def update_scales(p: H.Ports,t: Associative,+b: U32) -> Associative:
+def update_scales(p: H.Ports,t: Associative,+b: U32,+modern: Bool) -> Associative:
   match p:
-    case H.FourPorts{w,x,y,z}: update_cell(update_cell(update_cell(update_cell(t,w,b),x,b),y,b),z,b)
+    case H.FourPorts{w,x,y,z}: update_cell(update_cell(update_cell(update_cell(t,w,b,modern),x,b,modern),y,b,modern),z,b,modern)
     case _: t
 
 def adapt(p: Portfolio,book: LeafEvidence,+b: U32) -> Portfolio:
   match p book:
-    case Scales{cells,ps,audit} LeafEvidence{_,keys,_,_}: Scales{update_scales(keys,cells,b),ps,audit}
-    case Scales{cells,ps,audit} Shadow{_,keys,_,id,f}: Scales{update_scales(keys,cells,b),ps,audit_contact(audit,id,E.shannon_len(E.count_at(f,b)))}
+    case Scales{cells,ps,+audit} LeafEvidence{_,keys,_,_}: Scales{update_scales(keys,cells,b,geometric_profile(audit)),ps,audit}
+    case Scales{cells,ps,+audit} Shadow{_,keys,_,id,f}: Scales{update_scales(keys,cells,b,geometric_profile(audit)),ps,audit_contact(audit,id,E.shannon_len(E.count_at(f,b)))}
     case old Shadow{_,_,_,_,_}: old
     case _ UninhabitedEvidence{_,empty}: Empty.absurd(Portfolio,empty)
     case Regions{cells,programs} LeafEvidence{_,port,_,_}: Regions{update_region(port,cells,b),programs}
@@ -735,7 +862,7 @@ type PricingFrame is Data:
   UninhabitedPricingFrame{prior: PricingFrame,empty: Empty}
 
 def portfolio(c: Session) -> Portfolio:
-  Session{Context{_,p,_},_,_,_,_} = c
+  Session{Context{_,p,_,_},_,_,_,_} = c
   p
 
 def frame_state(f: PricingFrame) -> RSIState:
@@ -761,11 +888,16 @@ def funded_density(p: H.Ports,pool: Portfolio,stage: U32,e: E.EconomyState) -> +
         u => eligible_density(H.OnePort{id},pool,stage),u => [])
     case _ _: []
 
+def priced_reader(+v: L.LiveStage,c: Session) -> +List<E.Evidence>:
+  leaf_evidence(executable_reader(learner(v),bank(v),c))
+
+def priced_density(p: H.Ports,+v: L.LiveStage,c: Session) -> +List<E.Evidence>:
+  funded_density(p,portfolio(c),U32.from_nat(L.stage_id(v)),funds(v))
+
 def priced_evidence(+s: RSIState,p: H.Ports) -> +List<E.Evidence>:
   +v = live(s)
   +c = session(s)
-  List.append(&2,E.Evidence,leaf_evidence(executable_reader(learner(v),bank(v),c)),
-    funded_density(p,portfolio(c),U32.from_nat(L.stage_id(v)),funds(v)))
+  List.append(&2,E.Evidence,priced_reader(v,c),priced_density(p,v,c))
 
 # A funded executable with an actual output owns the continuation until its
 # response closes. Unframed byte histograms forecast and learn in the other
@@ -787,15 +919,15 @@ def leaf_book(+x: PricingFrame) -> LeafEvidence:
   fitted = observed_threshold(frame_features(x),threshold(portfolio(session(s))))
   routed_book(program_choice(x),p,fitted,priced_evidence(s,p),funds(live(s)))
 
+def legacy_readout(+s: L.LiveStage,+c: Session,r: Role,m: HQMode,p: Portfolio,cap: +Maybe<H.Capability>) -> LeafEvidence:
+  match r:
+    case Listening{}: leaf_book(PricingFrame{RSIState{L.Ledger{[],s},c},routing(m,bank(s),active_operand(cap,learner(s)))})
+    case Held{k}: leaf_book(PricingFrame{RSIState{L.Ledger{[],s},c},routing(m,bank(s),Held{k})})
+    case Emitting{_,_}: LeafEvidence{H.NoPorts{},H.NoPorts{},threshold(p),[]}
+
 def legacy_prices(+s: L.LiveStage,+c: Session) -> LeafEvidence:
-  match c:
-    case Session{Context{_,_,cap},Listening{},_,m,_}:
-      readout = routing(m,bank(s),active_operand(cap,learner(s)))
-      leaf_book(PricingFrame{RSIState{L.Ledger{[],s},c},readout})
-    case Session{_,Held{k},_,m,_}:
-      readout = routing(m,bank(s),Held{k})
-      leaf_book(PricingFrame{RSIState{L.Ledger{[],s},c},readout})
-    case Session{Context{_,p,_},Emitting{_,_},_,_,_}: LeafEvidence{H.NoPorts{},H.NoPorts{},threshold(p),[]}
+  Session{Context{_,p,cap,_},r,_,m,_} = c
+  legacy_readout(s,c,r,m,p,cap)
 
 # Quantize the real coordinate and the squared imaginary norm. Both
 # measurements survive conjugation by an arbitrary unit rotor.
@@ -938,13 +1070,117 @@ def scale_readout(mode: HQMode,+bank: H.HQBank,r: Role,a: Alphabet) -> H.Ports:
     case ZeroHQ{} _: scale_ports(H.idle_rates(),0)
     case _ H.Bank{rates,_,_}: scale_ports(H.ambient_at(H.path_bits(6n,0),rates),scale_role(role_cap(r),bank,a))
 
+# Use the scalar and imaginary radius when the readouts share an axis.
+# Away from that plane, signed dot products and the ordered volume locate
+# the vector relative to two moving HQ axes. Conjugating all three leaves
+# these coordinates invariant.
+def imaginary(q: H.HQ) -> H.HQ:
+  H.HQ{_,x,y,z} = q
+  H.HQ{H.rat_zero(),x,y,z}
+
+def relative_bin(+q: H.HQ,+a: H.HQ,+b: H.HQ,+shift: Nat) -> U32:
+  +v = imaginary(q)
+  +u = imaginary(a)
+  +t = imaginary(b)
+  +radius = context_bin(q,shift)
+  +one = U32.shrn(fixed_fraction(H.work_dot4(v,u)),shift)
+  +two = U32.shrn(fixed_fraction(H.work_dot4(v,t)),shift)
+  +three = U32.shrn(fixed_fraction(H.work_dot4(v,H.mul(u,t))),shift)
+  mix_signature(mix_signature(mix_signature(radius,one),two),three)
+
+def orbit_bin(+q: H.HQ,+a: H.HQ,+b: H.HQ,+shift: Nat) -> U32:
+  match q a b:
+    case H.HQ{_,H.Frac{False{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}} H.HQ{_,H.Frac{False{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}} H.HQ{_,H.Frac{False{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}}: context_bin(q,shift)
+    case H.HQ{_,H.Frac{True{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}} H.HQ{_,H.Frac{True{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}} H.HQ{_,H.Frac{True{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}}: context_bin(q,shift)
+    case v u t:
+      +x = imaginary(v)
+      +y = imaginary(u)
+      +z = imaginary(t)
+      +xy = H.mul(x,y)
+      +xz = H.mul(x,z)
+      # Imaginary parts of these products are the cross products.
+      aligned = (same_cell(imaginary(xy),H.hq_zero()) && same_cell(imaginary(xz),H.hq_zero())) &&
+        (H.rat_le(H.rat_zero(),H.work_dot4(x,y)) && H.rat_le(H.rat_zero(),H.work_dot4(x,z)))
+      D.branch(U32,aligned,w => context_bin(v,shift),w => relative_bin(v,u,t,shift))
+
+def tagged_slot(base: U32,+h: U32) -> U32:
+  U32.or(U32.and(h,4294963200),slot(base,h))
+
+def mag_nat(m: H.Mag) -> Nat:
+  match m:
+    case H.End{}: 0n
+    case H.Bit{b,t}: Nat.add(U32.to_nat(Bool.to_u32(b)),Nat.mul(2n,mag_nat(t)))
+
+def fixed_fraction_23(q: H.Rat) -> U32:
+  match q:
+    case H.Frac{s,n,d}: U32.xor(dyadic_mag(n,d),Bool.pick(U32,s,2147483648,0))
+    case _: 0
+
+def length_root_23(r: H.Rat) -> U32:
+  match r:
+    case H.Frac{False{},n,d}:
+      +scale = H.mag_mul(H.mag_word(32n,8388608),H.mag_word(32n,8388608))
+      root_bits(24n,mag_nat(H.quotient(H.mag_mul(n,scale),d)),0n,8388608n)
+    case _: 0
+
+def radial_bin_23(x: H.Rat,y: H.Rat,z: H.Rat) -> U32:
+  match x y z:
+    case H.Frac{_,n,d} H.Frac{_,H.End{},_} H.Frac{_,H.End{},_}: dyadic_mag(n,d)
+    case a b c:
+      +v = {H.HQ{H.rat_zero(),a,b,c} : H.HQ}
+      length_root_23(H.work_dot4(v,v))
+
+def context_bin_23(q: H.HQ,+shift: Nat) -> U32:
+  H.HQ{w,x,y,z} = q
+  mix_signature(U32.shrn(fixed_fraction_23(w),shift),U32.shrn(radial_bin_23(x,y,z),shift))
+
+def relative_bin_23(+q: H.HQ,+a: H.HQ,+b: H.HQ,+shift: Nat) -> U32:
+  +v = imaginary(q)
+  +u = imaginary(a)
+  +t = imaginary(b)
+  +radius = context_bin_23(q,shift)
+  +one = U32.shrn(fixed_fraction_23(H.work_dot4(v,u)),shift)
+  +two = U32.shrn(fixed_fraction_23(H.work_dot4(v,t)),shift)
+  +three = U32.shrn(fixed_fraction_23(H.work_dot4(v,H.mul(u,t))),shift)
+  mix_signature(mix_signature(mix_signature(radius,one),two),three)
+
+def orbit_bin_23(+q: H.HQ,+a: H.HQ,+b: H.HQ,+shift: Nat) -> U32:
+  match q a b:
+    case H.HQ{_,H.Frac{False{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}} H.HQ{_,H.Frac{False{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}} H.HQ{_,H.Frac{False{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}}: context_bin_23(q,shift)
+    case H.HQ{_,H.Frac{True{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}} H.HQ{_,H.Frac{True{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}} H.HQ{_,H.Frac{True{},_,_},H.Frac{_,H.End{},_},H.Frac{_,H.End{},_}}: context_bin_23(q,shift)
+    case v u t:
+      +x = imaginary(v)
+      +y = imaginary(u)
+      +z = imaginary(t)
+      +xy = H.mul(x,y)
+      +xz = H.mul(x,z)
+      aligned = (same_cell(imaginary(xy),H.hq_zero()) && same_cell(imaginary(xz),H.hq_zero())) &&
+        (H.rat_le(H.rat_zero(),H.work_dot4(x,y)) && H.rat_le(H.rat_zero(),H.work_dot4(x,z)))
+      D.branch(U32,aligned,w => context_bin_23(v,shift),w => relative_bin_23(v,u,t,shift))
+
+def trajectory_ports(r: H.Ambient,+role: U32) -> H.Ports:
+  H.Rates{+a,+b,+c,+d} = r
+  +empty = U32.is_zero(role) && ((same_cell(a,H.hq_zero()) && same_cell(b,H.hq_zero())) && (same_cell(c,H.hq_zero()) && same_cell(d,H.hq_zero())))
+  D.branch(H.Ports,empty,u => H.NoPorts{},u =>
+    +head = context_bin_23(a,0n)
+    +local = mix_signature(role,mix_signature(head,context_bin_23(b,13n)))
+    +phrase = mix_signature(role,mix_signature(head,context_bin_23(b,9n)))
+    +turn = mix_signature(role,mix_signature(head,context_bin_23(b,5n)))
+    +long = mix_signature(role,mix_signature(head,orbit_bin_23(b,a,c,2n)))
+    H.FourPorts{tagged_slot(0,local),tagged_slot(1024,phrase),tagged_slot(2048,turn),tagged_slot(3072,long)})
+
+def trajectory_readout(mode: HQMode,+bank: H.HQBank,r: Role,a: Alphabet) -> H.Ports:
+  match mode bank:
+    case ZeroHQ{} _: H.NoPorts{}
+    case _ H.Bank{rates,_,_}: trajectory_ports(H.ambient_at(H.path_bits(6n,0),rates),scale_role(role_cap(r),bank,a))
+
 def eligible_program(t: H.RouteTree,m: HQMode,b: H.HQBank,r: Role) -> H.Ports:
   match t:
     case H.Leaf{p}: p
     case +other: ports(other,routing(m,b,r))
 
 def context_alphabet(c: Session) -> Alphabet:
-  Session{Context{a,_,_},_,_,_,_} = c
+  Session{Context{a,_,_,_},_,_,_,_} = c
   a
 
 def old_output(p: M.Phase,n: Nat) -> +Maybe<U32>:
@@ -1004,14 +1240,19 @@ def extra_ports(xs: +List<E.Evidence>,p: H.Ports) -> H.Ports:
     case Nil{}: p
     case Con{E.Evidence{id,_,_,_,_,_},t}: extra_ports(t,add_port(id,p))
 
+def region_extra(+s: L.LiveStage,+c: Session,program: H.Ports) -> +List<E.Evidence>:
+  supplementary(portfolio(c),executable_reader(learner(s),bank(s),c),program)
+
+def region_build(+extra: +List<E.Evidence>,base: +List<E.Evidence>,+density: H.Ports,program: H.Ports) -> LeafEvidence:
+  LeafEvidence{extra_ports(extra,combined_ports(program,density)),density,H.rat_zero(),List.append(&2,E.Evidence,base,extra)}
+
+def region_finish(+s: L.LiveStage,+c: Session,+density: H.Ports,+program: H.Ports) -> LeafEvidence:
+  region_build(region_extra(s,c,program),priced_evidence(RSIState{L.Ledger{[],s},c},density),density,program)
+
 def region_prices(+s: L.LiveStage,+c: Session,+r: Role) -> LeafEvidence:
   +m = mode_of(c)
   +b = bank(s)
-  +density = region_readout(m,b,r,context_alphabet(c))
-  +program = eligible_program(tree(b),m,b,r)
-  +extra = supplementary(portfolio(c),executable_reader(learner(s),b,c),program)
-  rows = List.append(&2,E.Evidence,priced_evidence(RSIState{L.Ledger{[],s},c},density),extra)
-  LeafEvidence{extra_ports(extra,combined_ports(program,density)),density,H.rat_zero(),rows}
+  region_finish(s,c,region_readout(m,b,r,context_alphabet(c)),eligible_program(tree(b),m,b,r))
 
 type ScaleBid is Data:
   Abstaining{}
@@ -1029,7 +1270,7 @@ def combine_bid(prior: ScaleBid,id: U32,+weight: Nat,vs: +List<E.Vote>) -> Scale
       +total = Nat.add(old,weight)
       Blend{id,total,List.append(&2,E.Vote,discount(previous,old,total),discount(vs,weight,total))}
 
-def calibrated_bid(cell: Associative,+id: U32,+e: E.EconomyState,+prior: ScaleBid) -> ScaleBid:
+def calibrated_bid(cell: Associative,+id: U32,+e: E.EconomyState,+prior: ScaleBid,+modern: Bool) -> ScaleBid:
   match cell:
     case Cell{+a,+b,+n,+l,+ticket}:
       +length = U32.to_nat(n)
@@ -1041,23 +1282,64 @@ def calibrated_bid(cell: Associative,+id: U32,+e: E.EconomyState,+prior: ScaleBi
       ok = (positive_density_gain(g,length) && E.eligible(balance,E.WorkBid{1n,1n,1n})) &&
         (U32.is_ne(ticket,4294967295) && U32.is_ge(n,3))
       D.branch(ScaleBid,ok,u =>
-        +total = U32.add(lane_weight(a),lane_weight(b))
+        +total = effective_demand(modern,a,b,n)
         votes = {[E.Vote{lane_label(a),local_units(a,total)},E.Vote{lane_label(b),local_units(b,total)}] : +List<E.Vote>}
-        combine_bid(prior,id,Nat.mul(balance,Nat.div(Nat.mul(16n,g),length)),votes),u => prior)
+        +rate = Nat.div(Nat.mul(16n,g),length)
+        # Capping capital in the weight prevents a rich diffuse cell from
+        # displacing a repeatedly accurate context. The auction still prices
+        # the actual account, gain, rent and stake.
+        +weight = Bool.pick(Nat,modern,Nat.mul(Nat.min(balance,256n),Nat.mul(rate,rate)),Nat.mul(balance,rate))
+        combine_bid(prior,id,weight,votes),u => prior)
     case _: prior
 
-def scale_bid(keys: H.Ports,+t: Associative,+e: E.EconomyState) -> ScaleBid:
+def scale_bid(keys: H.Ports,+t: Associative,+e: E.EconomyState,+modern: Bool) -> ScaleBid:
   match keys:
     case H.FourPorts{a,b,c,d}:
-      base = calibrated_bid(lookup_cell(t,a),56,e,Abstaining{})
-      phrase = calibrated_bid(lookup_cell(t,b),57,e,base)
-      turn = calibrated_bid(lookup_cell(t,c),58,e,phrase)
-      calibrated_bid(lookup_cell(t,d),59,e,turn)
+      base = calibrated_bid(lookup_cell(t,a,modern),56,e,Abstaining{},modern)
+      phrase = calibrated_bid(lookup_cell(t,b,modern),57,e,base,modern)
+      turn = calibrated_bid(lookup_cell(t,c,modern),58,e,phrase,modern)
+      calibrated_bid(lookup_cell(t,d,modern),59,e,turn,modern)
     case _: Abstaining{}
 
 # A component's past gain qualifies its participation. Price the combined
 # distribution using its own pre-reveal shadow loss, including abstentions.
-def shadow_book(a: Calibration,+id: U32,stage: U32,+mix: E.Forecast,+keys: H.Ports,+p: H.Ports,+rs: +List<E.Evidence>) -> LeafEvidence:
+# A locally calibrated forecast remains eligible after unrelated cells
+# change the global mixture's score. Check the local forecast's own bill,
+# ticket, escape mass and account before exposing it to the auction.
+def cell_offer(cell: Associative,+id: U32,stage: U32,e: E.EconomyState) -> +Maybe<E.Evidence>:
+  match cell:
+    case Cell{+a,+b,+n,l,+ticket}:
+      +len = U32.to_nat(n)
+      +baseline = Nat.mul(8n,len)
+      +loss = U32.to_nat(l)
+      +gain = Nat.sub(baseline,loss)
+      ok = positive_density_gain(gain,len) && (U32.is_ne(ticket,4294967295) && M.significant(stage,ticket,M.Loss{len,loss,baseline}))
+      D.branch(+Maybe<E.Evidence>,ok && E.eligible(E.lookup_balance(64n,accounts(e),id),E.WorkBid{1n,1n,1n}),u =>
+        +total = effective_demand(True{},a,b,n)
+        votes = {[E.Vote{lane_label(a),local_units(a,total)},E.Vote{lane_label(b),local_units(b,total)}] : +List<E.Vote>}
+        Some{E.Evidence{id,E.make_sparse_forecast(32,votes),U32.to_nat(id),True{},gain,len}},u => None{})
+    case _: None{}
+
+def first_offer(x: +Maybe<E.Evidence>,next: Unit -> +Maybe<E.Evidence>) -> +Maybe<E.Evidence>:
+  match x:
+    case Some{row}: Some{row}
+    case None{}: next(Unit{})
+
+def local_offer(keys: H.Ports,+t: Associative,+stage: U32,+e: E.EconomyState) -> +Maybe<E.Evidence>:
+  match keys:
+    case H.FourPorts{a,b,c,d}: first_offer(cell_offer(lookup_cell(t,b,True{}),57,stage,e),u =>
+      first_offer(cell_offer(lookup_cell(t,a,True{}),56,stage,e),v =>
+        first_offer(cell_offer(lookup_cell(t,c,True{}),58,stage,e),w => cell_offer(lookup_cell(t,d,True{}),59,stage,e))))
+    case _: None{}
+
+def local_book(row: +Maybe<E.Evidence>,p: H.Ports,keys: H.Ports,rs: +List<E.Evidence>,shadow: U32,mix: E.Forecast) -> LeafEvidence:
+  match row:
+    case Some{+x}:
+      E.Evidence{id,_,_,_,_,_} = x
+      Shadow{add_port(id,p),keys,x <> rs,shadow,mix}
+    case None{}: Shadow{p,keys,rs,shadow,mix}
+
+def shadow_book(a: Calibration,+id: U32,stage: U32,+mix: E.Forecast,+keys: H.Ports,+p: H.Ports,+rs: +List<E.Evidence>,backup: Unit -> +Maybe<E.Evidence>) -> LeafEvidence:
   Audit{n,l,+ticket} = a
   +contacts = U32.to_nat(n)
   +loss = U32.to_nat(l)
@@ -1065,30 +1347,461 @@ def shadow_book(a: Calibration,+id: U32,stage: U32,+mix: E.Forecast,+keys: H.Por
   +gain = Nat.sub(base,loss)
   eligible = positive_density_gain(gain,contacts) && (U32.is_ne(ticket,4294967295) && M.significant(stage,ticket,M.Loss{contacts,loss,base}))
   D.branch(LeafEvidence,eligible,u => Shadow{add_port(id,p),keys,E.Evidence{id,mix,U32.to_nat(id),True{},gain,contacts} <> rs,id,mix},
-    u => Shadow{p,keys,rs,id,mix})
+    u => local_book(backup(Unit{}),p,keys,rs,id,mix))
 
-def scale_book(bid: ScaleBid,audit: ScaleAudits,stage: U32,keys: H.Ports,p: H.Ports,rs: +List<E.Evidence>) -> LeafEvidence:
+def scale_book(bid: ScaleBid,audit: ScaleAudits,stage: U32,keys: H.Ports,p: H.Ports,rs: +List<E.Evidence>,backup: Unit -> +Maybe<E.Evidence>) -> LeafEvidence:
   match bid:
     case Abstaining{}: LeafEvidence{p,keys,H.rat_zero(),rs}
-    case Blend{+id,_,votes}: shadow_book(audit_at(audit,id),id,stage,E.make_sparse_forecast(32,votes),keys,p,rs)
+    case Blend{+id,_,votes}: shadow_book(audit_at(audit,id),id,stage,E.make_sparse_forecast(32,votes),keys,p,rs,backup)
 
-def scale_prices(+s: L.LiveStage,+c: Session,+r: Role,t: Associative,audit: ScaleAudits) -> LeafEvidence:
-  +bank = bank(s)
-  +mode = mode_of(c)
-  +keys = scale_readout(mode,bank,r,context_alphabet(c))
-  +program = eligible_program(tree(bank),mode,bank,r)
-  +reader = executable_reader(learner(s),bank,c)
+def frame_book(order: E.Instruction,p: H.Ports,rows: +List<E.Evidence>,ambient: Unit -> LeafEvidence) -> LeafEvidence:
+  match order:
+    case E.BookTransfer{_,_,_,E.Reserved{_,_},_}: LeafEvidence{p,H.NoPorts{},H.rat_zero(),rows}
+    case _: ambient(Unit{})
+
+# Every active expert starts with 2048 tickets. A 1/1024 fixed-share floor
+# (2 tickets per expert) keeps trained CSPRNG overhead below 0.002 BPB while
+# switching experts within 3-4 informative bytes.
+def expert_weights(+size: Nat) -> S.Bytes:
+  D.branch(S.Bytes,Nat.is_le(size,64n),
+    u => List.replicate(U32,size,2048),u => [])
+
+def valid_tickets(ws: S.Bytes,+remaining: U32) -> Bool:
+  match ws:
+    case Nil{}: U32.is_eq(remaining,0)
+    case Con{+w,t}: (U32.is_ne(w,0) && U32.is_le(w,remaining)) && valid_tickets(t,U32.sub(remaining,w))
+
+def session_tickets(+ws: S.Bytes,+n: Nat) -> S.Bytes:
+  D.branch(S.Bytes,Nat.is_le(n,64n) && (Nat.is_eq(L.size(ws),n) && valid_tickets(ws,U32.mul(2048,U32.from_nat(n)))),
+    u => ws,u => expert_weights(n))
+
+type WeightedForecast is Data:
+  WeightedForecast{common: U32, bonuses: E.VoteTree}
+
+def weight_tree(depth: Nat,+room: U32,+scale: U32,+source: E.VoteTree,+acc: E.VoteTree) -> E.VoteTree:
+  match depth room:
+    case _ 0: acc
+    case 0n n: E.Votes{U32.add(E.mass(acc),U32.mul(n,scale)),E.Vacant{},E.Vacant{}}
+    case 1n++k +n:
+      +l = E.left(source)
+      +used = E.cap(n,E.mass(l))
+      E.fork(weight_tree(k,used,scale,l,E.left(acc)),
+             weight_tree(k,U32.sub(n,used),scale,E.right(source),E.right(acc)))
+
+def weighted_add(+w: U32,f: E.Forecast,acc: WeightedForecast) -> WeightedForecast:
+  match f acc:
+    case E.Uniform{} WeightedForecast{base,tree}: WeightedForecast{U32.add(base,U32.mul(w,256)),tree}
+    case E.Sparse{n,t} WeightedForecast{base,tree}:
+      +u = E.cap(n,255)
+      WeightedForecast{U32.add(base,U32.mul(w,U32.sub(256,u))),weight_tree(8n,u,U32.mul(w,256),t,tree)}
+    case E.Exact{b,t} WeightedForecast{base,tree}:
+      +common = U32.max(1,E.cap(b,256))
+      +bonus = U32.sub(65536,U32.mul(256,common))
+      WeightedForecast{U32.add(base,U32.mul(w,common)),weight_tree(8n,bonus,w,t,tree)}
+
+def weighted_sum(ws: S.Bytes,fs: +List<E.Forecast>,acc: WeightedForecast) -> WeightedForecast:
+  match ws fs:
+    case Con{w,t} Con{f,rest}: weighted_sum(t,rest,weighted_add(w,f,acc))
+    case _ _: acc
+
+def bonus_ones(depth: Nat) -> E.VoteTree:
+  match depth:
+    case 0n: E.Votes{1,E.Vacant{},E.Vacant{}}
+    case 1n+k:
+      +child = bonus_ones(k)
+      E.fork(child,child)
+
+def bonus_prefix(depth: Nat,+width: U32,+occupied: U32,+full: E.VoteTree) -> E.VoteTree:
+  match depth occupied:
+    case _ 0: E.Vacant{}
+    case 0n _: full
+    case 1n++k +n:
+      +half = U32.shr(width)
+      +child = E.left(full)
+      D.branch(E.VoteTree,U32.is_eq(n,width),u => full,u =>
+        D.branch(E.VoteTree,U32.is_le(n,half),
+          v => E.fork(bonus_prefix(k,half,n,child),E.Vacant{}),
+          v => E.fork(child,bonus_prefix(k,half,U32.sub(n,half),child))))
+
+def quota_tree(depth: Nat,+width: U32,t: E.VoteTree,+common: U32,+den: U32,+carry: U32,+full: E.VoteTree) -> E.VoteTree:
+  match depth t:
+    case +d E.Vacant{}:
+      n = U32.div(U32.add(carry,U32.mul(width,common)),den)
+      bonus_prefix(d,width,n,full)
+    case 0n E.Votes{n,_,_}:
+      +grant = U32.div(U32.add(carry,U32.add(n,common)),den)
+      D.branch(E.VoteTree,U32.is_eq(grant,0),u => E.Vacant{},u => E.Votes{grant,E.Vacant{},E.Vacant{}})
+    case 1n++k E.Votes{_,+l,r}:
+      +half = U32.shr(width)
+      +child = E.left(full)
+      next = U32.mod(U32.add(carry,U32.add(E.mass(l),U32.mul(half,common))),den)
+      E.fork(quota_tree(k,half,l,common,den,carry,child),quota_tree(k,half,r,common,den,next,child))
+
+def quantized_forecast(value: WeightedForecast,+den: U32) -> E.Forecast:
+  WeightedForecast{+common,tree} = value
+  +base = U32.div(common,den)
+  D.branch(E.Forecast,U32.is_eq(base,256),u => E.Uniform{},u =>
+    E.Exact{base,quota_tree(8n,256,tree,U32.mod(common,den),den,0,bonus_ones(8n))})
+
+def mixed_forecast(ws: S.Bytes,+fs: +List<E.Forecast>) -> E.Forecast:
+  +n = List.length(&2,E.Forecast,fs)
+  D.branch(E.Forecast,Nat.is_gt(n,0n) && Nat.is_le(n,64n),u =>
+    quantized_forecast(weighted_sum(session_tickets(ws,n),fs,WeightedForecast{0,E.Vacant{}}),U32.mul(U32.from_nat(n),2048)),
+    u => E.Uniform{})
+
+def likelihoods(ws: S.Bytes,fs: +List<E.Forecast>,+b: U32) -> S.Bytes:
+  match ws fs:
+    case Con{w,t} Con{f,rest}: U32.mul(w,E.count_at(f,b)) <> likelihoods(t,rest,b)
+    case _ _: []
+
+def ticket_total(xs: S.Bytes,acc: U32) -> U32:
+  match xs:
+    case Nil{}: acc
+    case Con{x,t}: ticket_total(t,U32.add(acc,x))
+
+def share_tickets(xs: S.Bytes,+pool: Nat,+den: Nat,carry: Nat) -> S.Bytes:
+  match xs:
+    case Nil{}: []
+    case Con{x,t}:
+      +numerator = Nat.add(carry,Nat.mul(pool,U32.to_nat(x)))
+      U32.add(2,U32.from_nat(Nat.div(numerator,den))) <> share_tickets(t,pool,den,Nat.mod(numerator,den))
+
+def fixed_share(ws: S.Bytes,+fs: +List<E.Forecast>,+b: U32) -> S.Bytes:
+  +n = List.length(&2,E.Forecast,fs)
+  +tickets = session_tickets(ws,n)
+  D.branch(S.Bytes,U32.is_lt(b,256) && (Nat.is_gt(n,0n) && Nat.is_le(n,64n)),u =>
+    +terms = likelihoods(tickets,fs,b)
+    share_tickets(terms,Nat.mul(2046n,n),U32.to_nat(ticket_total(terms,0)),0n),u => tickets)
+
+def live_expert(bank: ExpertBank) -> StageExpert:
+  ExpertBank{_,_,x} = bank
+  x
+
+def set_live_expert(bank: ExpertBank,x: StageExpert) -> ExpertBank:
+  ExpertBank{n,slots,_} = bank
+  ExpertBank{n,slots,x}
+
+def insert_sealed_expert(bank: ExpertBank,x: StageExpert) -> ExpertBank:
+  ExpertBank{n,slots,current} = bank
+  ExpertBank{Nat.min(6n,1n+n),x <> List.take(&2,StageExpert,slots,5n),current}
+
+def seal_experts(+bank: ExpertBank) -> ExpertBank:
+  set_live_expert(insert_sealed_expert(bank,live_expert(bank)),empty_stage_expert())
+
+def retire_unigram(depth: Nat,t: E.VoteTree,+rank: U32) -> E.VoteTree:
+  match depth t:
+    case 0n E.Votes{n,l,r}: E.Votes{U32.sub(n,7),l,r}
+    case 1n++p E.Votes{_,+l,+r}:
+      +left = E.mass(l)
+      D.branch(E.VoteTree,U32.is_lt(rank,left),
+        u => E.fork(retire_unigram(p,l,rank),r),
+        u => E.fork(l,retire_unigram(p,r,U32.sub(rank,left))))
+    case _ x: x
+
+def train_unigram(h: StageHistogram,+byte: U32) -> StageHistogram:
+  StageHistogram{+counts,clock} = h
+  +next = next_seed(clock)
+  smaller = D.branch(E.VoteTree,U32.is_eq(E.mass(counts),224),
+    u => retire_unigram(8n,counts,U32.mul(7,U32.shrn(next,27n))),u => counts)
+  StageHistogram{E.add_vote(8n,smaller,byte,7),next}
+
+def expert_ports(p: H.Ports) -> H.Ports:
+  match p:
+    case H.FourPorts{w,x,y,z}: H.FourPorts{U32.shrn(w,2n),U32.shrn(x,2n),U32.shrn(y,2n),U32.shrn(z,2n)}
+    case _: H.NoPorts{}
+
+def train_stage_expert(s: StageExpert,p: H.Ports,+b: U32) -> StageExpert:
+  match s p:
+    case StageExpert{t,h} H.FourPorts{w,x,y,z}:
+      StageExpert{update_scales(H.FourPorts{w,x,y,z},t,b,True{}),train_unigram(h,b)}
+    case stage _: stage
+
+def observe_experts(bank: ExpertBank,p: H.Ports,b: U32) -> ExpertBank:
+  ExpertBank{n,slots,current} = bank
+  ExpertBank{n,slots,train_stage_expert(current,p,b)}
+
+def unigram_forecast(h: StageHistogram) -> E.Forecast:
+  StageHistogram{+counts,_} = h
+  E.freeze(counts,E.mass(counts))
+
+def stage_backoff(cell: Associative,otherwise: Unit -> E.Forecast) -> E.Forecast:
+  match cell:
+    case Cell{+a,+b,+n,+loss,_}:
+      D.branch(E.Forecast,U32.is_ge(n,2) && U32.is_gt(U32.mul(8,n),loss),
+        u => +total = effective_demand(True{},a,b,n)
+             +escape = U32.max(8,U32.div(256,U32.inc(n)))
+             E.make_sparse_forecast(escape,[E.Vote{lane_label(a),local_units(a,total)},E.Vote{lane_label(b),local_units(b,total)}]),
+        u => otherwise(Unit{}))
+    case _: otherwise(Unit{})
+
+def stage_distribution(s: StageExpert,p: H.Ports) -> E.Forecast:
+  match s p:
+    case StageExpert{+t,h} H.FourPorts{w,x,y,z}:
+      stage_backoff(lookup_cell(t,z,True{}),u =>
+        stage_backoff(lookup_cell(t,y,True{}),u =>
+          stage_backoff(lookup_cell(t,x,True{}),u =>
+            stage_backoff(lookup_cell(t,w,True{}),u => unigram_forecast(h)))))
+    case _ _: E.Uniform{}
+
+def sealed_distributions(n: Nat,slots: +List<StageExpert>,+p: H.Ports,tail: +List<E.Forecast>) -> +List<E.Forecast>:
+  match n slots:
+    case 1n+k Con{x,t}: sealed_distributions(k,t,p,stage_distribution(x,p) <> tail)
+    case _ _: tail
+
+def expert_forecasts(bank: ExpertBank,+p: H.Ports) -> +List<E.Forecast>:
+  ExpertBank{n,slots,current} = bank
+  sealed_distributions(n,slots,p,[stage_distribution(current,p)])
+
+def insert_recent(slots: S.Bytes,previous: U32,+x: U32) -> S.Bytes:
+  match slots:
+    case Nil{}: []
+    case Con{+b,+tail}:
+      previous <> D.branch(S.Bytes,U32.is_eq(x,b) || U32.is_eq(b,256),
+        u => tail,u => insert_recent(tail,b,x))
+
+def structural_advance(r: Recency,route: H.Ports,+x: U32) -> Recency:
+  match r route:
+    case _ H.NoPorts{}: empty_recency()
+    case Recency{xs} _: Recency{insert_recent(xs,x,x)}
+
+def increment_delta(t: DeltaCounts,+delta: U32) -> DeltaCounts:
+  match t:
+    case DeltaLeaf{n}: DeltaLeaf{U32.inc(n)}
+    case DeltaFork{_,+l,+r}:
+      D.branch(DeltaCounts,U32.is_zero(U32.and(delta,1)),
+        u => delta_fork(increment_delta(l,U32.shr(delta)),r),
+        u => delta_fork(l,increment_delta(r,U32.shr(delta))))
+
+def increment_rank(counts: S.Bytes,recent: S.Bytes,+x: U32) -> S.Bytes:
+  match counts recent:
+    case Con{+n,+rest} Con{+b,bs}:
+      D.branch(S.Bytes,U32.is_eq(x,b),u => U32.inc(n) <> rest,u =>
+        n <> D.branch(S.Bytes,U32.is_eq(b,256),v => rest,v => increment_rank(rest,bs,x)))
+    case c _: c
+
+def halve_delta(t: DeltaCounts) -> DeltaCounts:
+  match t:
+    case DeltaLeaf{n}: DeltaLeaf{U32.shr(n)}
+    case DeltaFork{n,l,r}: DeltaFork{U32.shr(n),halve_delta(l),halve_delta(r)}
+
+def halve_ranks(xs: S.Bytes) -> S.Bytes:
+  match xs:
+    case Nil{}: []
+    case Con{n,r}: U32.shr(n) <> halve_ranks(r)
+
+def decay_structural(s: Structural) -> Structural:
+  match s:
+    case Structural{16384,t,rs}: Structural{8192,halve_delta(t),halve_ranks(rs)}
+    case prior: prior
+
+def structural_contact(s: Structural,+recent: S.Bytes,p: U32,+x: U32) -> Structural:
+  Structural{n,t,rs} = s
+  delta = U32.and(U32.sub(x,p),255)
+  Structural{U32.inc(n),increment_delta(t,delta),increment_rank(rs,recent,x)}
+
+def structural_train(+s: Structural,r: Recency,route: H.Ports,+x: U32) -> Structural:
+  match r route:
+    case _ H.NoPorts{}: s
+    case Recency{Con{256,_}} _: s
+    case Recency{Con{+p,+bs}} _: structural_contact(decay_structural(s),p <> bs,p,x)
+    case _ _: s
+
+def delta_votes(t: DeltaCounts,+limit: U32,+floor: U32,+byte: U32,+offset: U32,+stride: U32,+tail: +List<E.Vote>) -> +List<E.Vote>:
+  match t:
+    case DeltaLeaf{+n}:
+      D.branch(+List<E.Vote>,U32.is_gt(n,limit),u =>
+        E.Vote{U32.and(U32.add(byte,offset),255),U32.sub(n,floor)} <> tail,u => tail)
+    case DeltaFork{n,l,r}:
+      D.branch(+List<E.Vote>,U32.is_gt(n,limit),u =>
+        delta_votes(l,limit,floor,byte,offset,U32.shl(stride),
+          delta_votes(r,limit,floor,byte,U32.add(offset,stride),U32.shl(stride),tail)),u => tail)
+
+def rank_votes(counts: S.Bytes,recent: S.Bytes,+floor: U32) -> +List<E.Vote>:
+  match counts recent:
+    case Con{_,_} Con{256,_}: []
+    case Con{+c,cs} Con{b,bs}:
+      +tail = rank_votes(cs,bs,floor)
+      D.branch(+List<E.Vote>,U32.is_gt(c,floor),u => E.Vote{b,U32.sub(c,floor)} <> tail,u => tail)
+    case _ _: []
+
+type StructuralVotes is Data:
+  StructuralVotes{base: U32,bonuses: +List<E.Vote>}
+
+def structural_apportion(vs: +List<E.Vote>,+sum: U32,+budget: U32,prefix: U32,old: U32) -> +List<E.Vote>:
+  match vs:
+    case Nil{}: []
+    case Con{E.Vote{b,n},rest}:
+      +next = U32.add(prefix,n)
+      +paid = U32.div(U32.mul(next,budget),sum)
+      E.Vote{b,U32.sub(paid,old)} <> structural_apportion(rest,sum,budget,next,paid)
+
+def allocate_structural(+n: U32,vs: +List<E.Vote>,total: U32) -> StructuralVotes:
+  match total:
+    case 0: StructuralVotes{256,[]}
+    case +sum:
+      +units = E.cap(U32.div(U32.mul(255,sum),U32.shl(U32.inc(n))),255)
+      StructuralVotes{U32.sub(256,units),structural_apportion(vs,sum,U32.shln(units,8n),0,0)}
+
+def normalize_structural(n: U32,+vs: +List<E.Vote>) -> StructuralVotes:
+  allocate_structural(n,vs,demand(vs))
+
+def structural_votes(s: Structural,r: Recency,route: H.Ports) -> StructuralVotes:
+  match s r route:
+    case _ _ H.NoPorts{}: StructuralVotes{256,[]}
+    case _ Recency{Con{256,_}} _: StructuralVotes{256,[]}
+    case Structural{+n,t,rs} Recency{Con{+p,bs}} _:
+      +floor = U32.shrn(n,8n)
+      normalize_structural(n,delta_votes(t,U32.shrn(n,6n),floor,p,0,1,rank_votes(rs,p <> bs,floor)))
+    case _ _ _: StructuralVotes{256,[]}
+
+def finish_structural_forecast(v: StructuralVotes) -> E.Forecast:
+  StructuralVotes{base,bonuses} = v
+  Maybe.default(&2,E.Forecast,E.make_exact_forecast(base,bonuses),E.Uniform{})
+
+def structural_forecast(s: Structural,r: Recency,route: H.Ports) -> E.Forecast:
+  finish_structural_forecast(structural_votes(s,r,route))
+
+def experts_of(c: Session) -> Experts:
+  Session{Context{_,_,_,ex},_,_,_,_} = c
+  ex
+
+def pool_forecasts(ex: Experts,+keys: H.Ports) -> +List<E.Forecast>:
+  match ex:
+    case PriorMarket{}: [E.Uniform{}]
+    case Experts{stages,structure,recent,_}:
+      E.Uniform{} <> (structural_forecast(structure,recent,keys) <> expert_forecasts(stages,keys))
+
+def is_uniform(f: E.Forecast) -> Bool:
+  match f:
+    case E.Uniform{}: True{}
+    case _: False{}
+
+def uniform_dominant(ws: S.Bytes,+n: Nat) -> Bool:
+  match ws:
+    case Con{w0,_}: Nat.is_gt(n,1n) && U32.is_gt(w0,U32.mul(1800,U32.from_nat(n)))
+    case Nil{}: False{}
+
+def pick_funded_account(xs: S.Bytes,+cash: E.EconomyState) -> +Maybe<U32>:
+  match xs:
+    case Nil{}: None{}
+    case Con{+id,t}:
+      D.branch(+Maybe<U32>,E.eligible(E.lookup_balance(64n,accounts(cash),id),E.WorkBid{1n,1n,1n}),
+        u => Some{id},u => pick_funded_account(t,cash))
+
+def experts_offer(acct: +Maybe<U32>,mix: E.Forecast,keys: H.Ports,p: H.Ports,rows: +List<E.Evidence>) -> LeafEvidence:
+  match acct:
+    case None{}: LeafEvidence{p,keys,H.rat_zero(),rows}
+    case Some{+id}: LeafEvidence{add_port(id,p),keys,H.rat_zero(),E.Evidence{id,mix,U32.to_nat(id),True{},10n,1n} <> rows}
+
+def experts_book(ex: Experts,+keys: H.Ports,cash: E.EconomyState,+p: H.Ports,+rows: +List<E.Evidence>) -> LeafEvidence:
+  match ex:
+    case PriorMarket{}: LeafEvidence{p,keys,H.rat_zero(),rows}
+    case Experts{stages,structure,recent,+ws}:
+      +pool = pool_forecasts(Experts{stages,structure,recent,ws},keys)
+      +n = List.length(&2,E.Forecast,pool)
+      +mix = mixed_forecast(ws,pool)
+      D.branch(LeafEvidence,is_uniform(mix) || uniform_dominant(ws,n),
+        u => LeafEvidence{p,keys,H.rat_zero(),rows},
+        u => experts_offer(pick_funded_account([56,57,58,59],cash),mix,keys,p,rows))
+
+def experts_train_step(ex: Experts,+keys: H.Ports,+b: U32) -> Experts:
+  match ex:
+    case PriorMarket{}: PriorMarket{}
+    case Experts{+stages,+structure,+recent,+ws}:
+      pool = pool_forecasts(Experts{stages,structure,recent,ws},keys)
+      Experts{observe_experts(stages,keys,b),structural_train(structure,recent,keys,b),structural_advance(recent,keys,b),fixed_share(ws,pool,b)}
+
+def experts_eval_step(ex: Experts,+keys: H.Ports,+b: U32) -> Experts:
+  match ex:
+    case PriorMarket{}: PriorMarket{}
+    case Experts{+stages,+structure,+recent,+ws}:
+      pool = pool_forecasts(Experts{stages,structure,recent,ws},keys)
+      Experts{stages,structure,structural_advance(recent,keys,b),fixed_share(ws,pool,b)}
+
+def experts_seal(ex: Experts) -> Experts:
+  match ex:
+    case PriorMarket{}: PriorMarket{}
+    case Experts{stages,structure,_,_}: Experts{seal_experts(stages),structure,empty_recency(),[]}
+
+def experts_reset(ex: Experts) -> Experts:
+  match ex:
+    case PriorMarket{}: PriorMarket{}
+    case Experts{stages,structure,_,_}: Experts{stages,structure,empty_recency(),[]}
+
+def clear_ambient_rates(b: H.HQBank) -> H.HQBank:
+  H.Bank{_,slots,tree} = b
+  H.Bank{H.Unused{},slots,tree}
+
+def clear_live_ambient(s: L.LiveStage) -> L.LiveStage:
+  L.LiveStage{i,g,p,d,L.Model{L.Components{b,gs,ss,cs,m,r,k,e,v,pub},rev,res},econ} = s
+  L.LiveStage{i,g,p,d,L.Model{L.Components{clear_ambient_rates(b),gs,ss,cs,m,r,k,e,v,pub},rev,res},econ}
+
+def reset_ledger_ambient(r: Role,l: L.Ledger) -> L.Ledger:
+  match r l:
+    case Listening{} L.Ledger{pre,cur}: L.Ledger{pre,clear_live_ambient(cur)}
+    case _ prior: prior
+
+def reset_session_experts(s: RSIState) -> RSIState:
+  match s:
+    case RSIState{l,Session{Context{a,p,cap,ex},+r,h,m,t}}:
+      RSIState{reset_ledger_ambient(r,l),Session{Context{a,p,cap,experts_reset(ex)},r,h,m,t}}
+    case UninhabitedState{_,empty}: Empty.absurd(RSIState,empty)
+
+def prior_market_book(+keys: H.Ports,+t: Associative,+cash: E.EconomyState,+modern: Bool,audit: ScaleAudits,+stage: U32,p: H.Ports,rows: +List<E.Evidence>) -> LeafEvidence:
+  scale_book(scale_bid(keys,t,cash,modern),audit,stage,keys,p,rows,
+    v => D.branch(+Maybe<E.Evidence>,modern,w => local_offer(keys,t,stage,cash),w => None{}))
+
+def ambient_book(ex: Experts,+keys: H.Ports,+t: Associative,+cash: E.EconomyState,+modern: Bool,audit: ScaleAudits,+stage: U32,p: H.Ports,rows: +List<E.Evidence>) -> LeafEvidence:
+  match ex:
+    case PriorMarket{}: prior_market_book(keys,t,cash,modern,audit,stage,p,rows)
+    case active_ex: experts_book(active_ex,keys,cash,p,rows)
+
+def scale_choice(order: E.Instruction,ex: Experts,keys: H.Ports,t: Associative,cash: E.EconomyState,modern: Bool,audit: ScaleAudits,stage: U32,p: H.Ports,rows: +List<E.Evidence>) -> LeafEvidence:
+  match order:
+    case E.BookTransfer{_,_,_,E.Reserved{_,_},_}: LeafEvidence{p,H.NoPorts{},H.rat_zero(),rows}
+    case _: ambient_book(ex,keys,t,cash,modern,audit,stage,p,rows)
+
+def scale_rows(+s: L.LiveStage,+c: Session,+program: H.Ports) -> H.Ports & +List<E.Evidence>:
+  +reader = executable_reader(learner(s),bank(s),c)
   +extra = supplementary(portfolio(c),reader,program)
-  +stage = U32.from_nat(L.stage_id(s))
-  scale_book(scale_bid(keys,t,funds(s)),audit,stage,keys,extra_ports(extra,program),List.append(&2,E.Evidence,leaf_evidence(reader),extra))
+  (extra_ports(extra,program),List.append(&2,E.Evidence,leaf_evidence(reader),extra))
+
+def scale_dispatch(pair: H.Ports & +List<E.Evidence>,+s: L.LiveStage,c: Session,keys: H.Ports,t: Associative,audit: ScaleAudits,+modern: Bool) -> LeafEvidence:
+  (+p,+rows) = pair
+  +cash = funds(s)
+  order = D.branch(E.Instruction,modern && Bool.not(List.is_empty(&2,E.Evidence,rows)),
+    u => E.shortlist_order(cash,ids(p),rows,E.WorkBid{1n,1n,1n}),u => E.Report{E.Abstain{}})
+  scale_choice(order,experts_of(c),keys,t,cash,modern,audit,U32.from_nat(L.stage_id(s)),p,rows)
+
+def scale_prices(+s: L.LiveStage,+c: Session,+r: Role,t: Associative,+audit: ScaleAudits) -> LeafEvidence:
+  +b = bank(s)
+  +mode = mode_of(c)
+  +modern = geometric_profile(audit)
+  keys = D.branch(H.Ports,modern,u => trajectory_readout(mode,b,r,context_alphabet(c)),u => scale_readout(mode,b,r,context_alphabet(c)))
+  program = eligible_program(tree(b),mode,b,r)
+  scale_dispatch(scale_rows(s,c,program),s,c,keys,t,audit,modern)
+
+def prices_scale(+s: L.LiveStage,+c: Session,t: Associative,audit: ScaleAudits,cap: +Maybe<H.Capability>,r: Role) -> LeafEvidence:
+  match r:
+    case Listening{}: scale_prices(s,c,active_operand(cap,learner(s)),t,audit)
+    case Held{k}: scale_prices(s,c,Held{k},t,audit)
+    case Emitting{_,_}: legacy_prices(s,c)
+
+def prices_region(+s: L.LiveStage,+c: Session,cap: +Maybe<H.Capability>,r: Role) -> LeafEvidence:
+  match r:
+    case Listening{}: region_prices(s,c,active_operand(cap,learner(s)))
+    case Held{k}: region_prices(s,c,Held{k})
+    case Emitting{_,_}: legacy_prices(s,c)
+
+def prices_for_role(+s: L.LiveStage,+c: Session,p: Portfolio,cap: +Maybe<H.Capability>,r: Role) -> LeafEvidence:
+  match p:
+    case Scales{t,_,audit}: prices_scale(s,c,t,audit,cap,r)
+    case Regions{_,_}: prices_region(s,c,cap,r)
+    case Portfolio{_,_,_,_}: legacy_prices(s,c)
 
 def prices(+s: L.LiveStage,+c: Session) -> LeafEvidence:
-  match c:
-    case Session{Context{_,Scales{t,_,audit},cap},Listening{},_,_,_}: scale_prices(s,c,active_operand(cap,learner(s)),t,audit)
-    case Session{Context{_,Scales{t,_,audit},_},Held{k},_,_,_}: scale_prices(s,c,Held{k},t,audit)
-    case Session{Context{_,Regions{_,_},cap},Listening{},_,_,_}: region_prices(s,c,active_operand(cap,learner(s)))
-    case Session{Context{_,Regions{_,_},_},Held{k},_,_,_}: region_prices(s,c,Held{k})
-    case _: legacy_prices(s,c)
+  Session{Context{_,p,cap,_},r,_,_,_} = c
+  prices_for_role(s,c,p,cap,r)
 
 def auction(+s: L.LiveStage,+book: LeafEvidence) -> E.EconomyState:
   E.choose_shortlist(funds(s),ids(quoted_leaf(book)),priced_rows(book),E.WorkBid{1n,1n,1n})
@@ -1159,13 +1872,14 @@ def put_audit(a: Calibration,tail: S.Bytes) -> S.Bytes:
 
 def put_audits(a: ScaleAudits,tail: S.Bytes) -> S.Bytes:
   match a:
+    case Geometric{epochs}: put_audits(epochs,tail)
     case UninhabitedAudits{_,empty}: Empty.absurd(S.Bytes,empty)
     case Audits{l,p,t,j}:
       put_audit(l,put_audit(p,put_audit(t,put_audit(j,tail))))
 
 def put_portfolio(p: Portfolio,t: S.Bytes) -> S.Bytes:
   match p:
-    case Scales{cells,ps,audit}: 5 <> put_audits(audit,put_cells(cells,0,1,L.put_list(~PaidProgram,~put_program,ps,t)))
+    case Scales{cells,ps,+audit}: Bool.pick(U32,geometric_profile(audit),6,5) <> put_audits(audit,put_cells(cells,0,1,L.put_list(~PaidProgram,~put_program,ps,t)))
     case Regions{cells,ps}: 4 <> put_regions(cells,L.put_list(~PaidProgram,~put_program,ps,t))
     case Portfolio{n,cut,l,r}: L.put_nat(n,L.put_rat(cut,put_density(l,put_density(r,t))))
 
@@ -1174,9 +1888,63 @@ def put_operand(cap: +Maybe<H.Capability>,t: S.Bytes) -> S.Bytes:
     case None{}: 0 <> t
     case Some{H.Cap{i,o,g}}: 1 <> S.be32(i,S.be32(o,S.be32(g,t)))
 
+
+def put_stage_hist(depth: Nat,+t: E.VoteTree,+tail: S.Bytes) -> S.Bytes:
+  match depth:
+    case 0n: U32.div(E.mass(t),7) <> tail
+    case 1n++p:
+      D.branch(S.Bytes,U32.is_zero(E.mass(t)),u => 0 <> tail,u =>
+        1 <> put_stage_hist(p,E.left(t),put_stage_hist(p,E.right(t),tail)))
+
+def put_be16(+v: U32,tail: S.Bytes) -> S.Bytes:
+  U32.and(U32.shrn(v,8n),255) <> (U32.and(v,255) <> tail)
+
+def put_stage_cells(t: Associative,+tail: S.Bytes) -> S.Bytes:
+  match t:
+    case Cell{a,b,+n,l,_}:
+      D.branch(S.Bytes,U32.is_zero(n),u => 0 <> tail,
+        u => 1 <> S.be32(a,S.be32(b,put_be16(n,put_be16(l,tail)))))
+    case Fork{False{},_,_}: 0 <> tail
+    case Fork{True{},a,b}: 1 <> put_stage_cells(a,put_stage_cells(b,tail))
+
+def put_stage_expert(s: StageExpert,tail: S.Bytes) -> S.Bytes:
+  StageExpert{cells,StageHistogram{t,clock}} = s
+  S.be32(clock,put_stage_hist(8n,t,put_stage_cells(cells,tail)))
+
+def put_expert_bank(b: ExpertBank,tail: S.Bytes) -> S.Bytes:
+  ExpertBank{_,_,current} = b
+  put_stage_expert(current,tail)
+
+def put_deltas(t: DeltaCounts,tail: S.Bytes) -> S.Bytes:
+  match t:
+    case DeltaLeaf{n}: S.be32(n,tail)
+    case DeltaFork{_,l,r}: put_deltas(l,put_deltas(r,tail))
+
+def put_rank_counts(rs: S.Bytes,tail: S.Bytes) -> S.Bytes:
+  match rs:
+    case Nil{}: tail
+    case Con{n,t}: S.be32(n,put_rank_counts(t,tail))
+
+def put_recency(r: Recency,tail: S.Bytes) -> S.Bytes:
+  Recency{slots} = r
+  put_rank_counts(slots,tail)
+
+def put_structural(s: Structural,tail: S.Bytes) -> S.Bytes:
+  Structural{n,t,rs} = s
+  S.be32(n,put_deltas(t,put_rank_counts(rs,tail)))
+
+def put_weights(+ws: S.Bytes,tail: S.Bytes) -> S.Bytes:
+  L.put_nat(L.size(ws),put_rank_counts(ws,tail))
+
+def put_experts(ex: Experts,tail: S.Bytes) -> S.Bytes:
+  match ex:
+    case PriorMarket{}: 0 <> tail
+    case Experts{stages,structure,recent,ws}:
+      1 <> put_expert_bank(stages,put_structural(structure,put_recency(recent,put_weights(ws,tail))))
+
 def put_session(c: Session,t: S.Bytes) -> S.Bytes:
-  Session{Context{a,p,cap},r,R.History{cpu,gpu},m,h} = c
-  L.extent(alphabet_wire(a),put_role(r,put_sample(cpu,put_sample(gpu,put_mode(m,L.put_list(~S.Bytes,~put_trace,live_traces(h),put_portfolio(p,put_operand(cap,t))))))))
+  Session{Context{a,p,cap,ex},r,R.History{cpu,gpu},m,h} = c
+  L.extent(alphabet_wire(a),put_role(r,put_sample(cpu,put_sample(gpu,put_mode(m,L.put_list(~S.Bytes,~put_trace,live_traces(h),put_portfolio(p,put_operand(cap,put_experts(ex,t)))))))))
 
 def counter(+n: Nat,t: S.Bytes) -> S.Bytes:
   S.be32(U32.from_nat(Nat.div(n,1n+4294967295n)),S.be32(U32.from_nat(n),t))
@@ -1474,8 +2242,18 @@ def program_transition(p: Portfolio,l: M.Learner,q: ForecastCommit,b: U32) -> Po
     case Regions{cells,ps} OpenForecast{_,_,_,market}: Regions{cells,retained_programs(l,settle_programs(ps,market,b))}
     case old _: old
 
-def session_after(c: Session,o: Observation,+book: LeafEvidence,+updated: BoundFrame,+b: U32,+q: ForecastCommit,+l: L.Resident,receipt: E.Receipt) -> Session:
-  Session{Context{_,+p,_},+r,h,+m,t} = c
+def role_for_keys(c: Session,l: M.Learner) -> Role:
+  match c:
+    case Session{Context{_,_,cap,_},Listening{},_,_,_}: active_operand(cap,l)
+    case Session{_,r,_,_,_}: r
+
+def next_portfolio(ex: Experts,p: Portfolio,book: LeafEvidence,l: M.Learner,q: ForecastCommit,+b: U32) -> Portfolio:
+  match ex:
+    case PriorMarket{}: program_transition(adapt(p,book,b),l,q,b)
+    case _: program_transition(p,l,q,b)
+
+def session_after(c: Session,keys: H.Ports,o: Observation,+book: LeafEvidence,+updated: BoundFrame,+b: U32,+q: ForecastCommit,+l: L.Resident,receipt: E.Receipt) -> Session:
+  Session{Context{_,+p,_,+ex},+r,h,+m,t} = c
   Observation{symbol,w} = o
   # Journal the decision fields directly. Hashing this ring on demand avoids
   # retaining a recursively linked series of pre-reveal state snapshots.
@@ -1483,15 +2261,16 @@ def session_after(c: Session,o: Observation,+book: LeafEvidence,+updated: BoundF
     mint_status(L.resident_value(l)) <> write_report(w))))
   trace = {1 <> b <> selected_wire(quote_selection(q),put_mode(m,put_role(r,data))) : S.Bytes}
   +cap = binding_cap(updated)
-  Session{Context{declared(symbol),program_transition(adapt(p,book,b),L.resident_value(l),q,b),cap},observed_phase(current_role(r,cap),binding_bank(updated),m,b),h,m,store_trace(p,trace) <> List.take(&2,S.Bytes,t,7n)}
+  Session{Context{declared(symbol),next_portfolio(ex,p,book,L.resident_value(l),q,b),cap,experts_train_step(ex,keys,b)},observed_phase(current_role(r,cap),binding_bank(updated),m,b),h,m,store_trace(p,trace) <> List.take(&2,S.Bytes,t,7n)}
 
 def publish_step(+state: RSIState,+b: U32,book: LeafEvidence,+o: Observation,+image: L.Resident,+q: ForecastCommit,receipt: E.Receipt) -> StepResult:
   +s = live(state)
   +c = session(state)
+  keys = trajectory_readout(mode_of(c),bank(s),role_for_keys(c,learner(s)),context_alphabet(c))
   updated = publish_program(observed_bank(o),L.resident_value(image))
   +frame = capture_frame(L.resident_value(image),updated,c)
   after = replace(s,with_bank(core(s),binding_bank(frame)),detached(binding_fresh(frame),L.resident_value(image)))
-  Advanced{RSIState{L.observe_live(ledger(state),after),session_after(c,o,book,frame,b,q,image,receipt)},q}
+  Advanced{RSIState{L.observe_live(ledger(state),after),session_after(c,keys,o,book,frame,b,q,image,receipt)},q}
 
 # Box the transit record so native continuations carry one address while
 # executing the exact MDL and SHA implementations.
@@ -1643,8 +2422,8 @@ def operand_after_teach(old: +Maybe<H.Capability>,+cap: H.Capability) -> +Maybe<
 
 def taught_session(t: TeachingContext,c: Session,+cap: H.Capability) -> Session:
   TeachingContext{a,_} = t
-  Session{Context{_,p,operand},_,h,m,trace} = c
-  Session{Context{a,p,operand_after_teach(operand,cap)},Emitting{cap,0},h,m,trace}
+  Session{Context{_,p,operand,ex},_,h,m,trace} = c
+  Session{Context{a,p,operand_after_teach(operand,cap),experts_reset(ex)},Emitting{cap,0},h,m,trace}
 
 def teach_commit(result: H.HQBank & Result<&2,&2,H.Cut,H.Capability>,+state: RSIState,+xs: S.Bytes) -> TeachResult:
   match result:
@@ -1687,33 +2466,35 @@ def read_context(l: M.Learner,+byte: U32) -> M.Learner:
   M.Learner{m,id,alpha,frame,s,p,last,c,h}
 
 type ContextWrite is Data:
-  ContextWrite{source: RSIState,observation: Observation,reader: L.Resident}
+  ContextWrite{source: RSIState,observation: Observation,reader: L.Resident,byte: U32}
   UninhabitedContextWrite{prior: ContextWrite,empty: Empty}
 
-def decoded_session(c: Session,d: Declaration,+frame: BoundFrame,consume: Bool) -> Session:
-  Session{Context{_,p,_},r,h,+m,t} = c
+def decoded_session(c: Session,keys: H.Ports,b: U32,d: Declaration,+frame: BoundFrame,consume: Bool) -> Session:
+  Session{Context{_,p,_,ex},r,h,+m,t} = c
   +cap = binding_cap(frame)
   +active = current_role(r,cap)
   role = D.branch(Role,consume,u => phase_after(m,active,binding_bank(frame)),u => active)
-  Session{Context{declared(d),p,cap},role,h,m,t}
+  Session{Context{declared(d),p,cap,experts_eval_step(ex,keys,b)},role,h,m,t}
 
 def context_commit(w: ContextWrite,+frame: BoundFrame,consume: Bool) -> RSIState:
   match w:
-    case ContextWrite{+s,Observation{d,_},reader}:
+    case ContextWrite{+s,Observation{d,_},reader,b}:
       +v = live(s)
+      +c = session(s)
+      keys = trajectory_readout(mode_of(c),bank(v),role_for_keys(c,learner(v)),context_alphabet(c))
       next = replace(v,with_bank(core(v),binding_bank(frame)),detached(binding_fresh(frame),L.resident_value(reader)))
-      RSIState{L.Ledger{[],next},decoded_session(session(s),d,frame,consume)}
+      RSIState{L.Ledger{[],next},decoded_session(c,keys,b,d,frame,consume)}
     case UninhabitedContextWrite{_,empty}: Empty.absurd(RSIState,empty)
 
 def context_capture(+w: ContextWrite,consume: Bool) -> RSIState:
   match w:
-    case ContextWrite{s,o,reader}: context_commit(w,capture_frame(L.resident_value(reader),observed_bank(o),session(s)),consume)
+    case ContextWrite{s,o,reader,_}: context_commit(w,capture_frame(L.resident_value(reader),observed_bank(o),session(s)),consume)
     case UninhabitedContextWrite{_,empty}: Empty.absurd(RSIState,empty)
 
 def decode_context(+s: RSIState,+b: U32,consume: Bool) -> RSIState:
   +v = live(s)
   reader = read_context(executable_reader(learner(v),bank(v),session(s)),b)
-  context_capture(ContextWrite{s,excite(s,b),L.resident(reader)},consume)
+  context_capture(ContextWrite{s,excite(s,b),L.resident(reader),b},consume)
 
 def context_after(consume: Bool,s: L.LiveStage,c: Session,b: U32) -> RSIState:
   decode_context(RSIState{L.Ledger{[],s},c},b,consume)
@@ -1728,84 +2509,57 @@ def sample(fuel: Nat,+f: E.Forecast,+i: U32,+rank: U32) -> U32:
       +mass = E.count_at(f,i)
       D.branch(U32,U32.is_lt(rank,mass),u => i,u => sample(k,f,U32.inc(i),U32.sub(rank,mass)))
 
-def sample_mode(f: E.Forecast,top: +Maybe<U32>,seed: U32) -> U32:
-  match top:
-    case Some{x}: x
-    case None{}: sample(256n,f,0,U32.shrn(seed,16n))
-
-def next_seed(seed: U32) -> U32:
-  U32.add(U32.mul(seed,1664525),1013904223)
 
 type GenResult is Data:
   GenResult{bytes: S.Bytes,seed: U32,cut: +Maybe<H.Cut>}
 
-# Decode from calibrated excess mass in occurrence order. A repeated
-# period removes that continuation from the ambient decoder. An empty
-# supported set returns a typed cut. Protected lanes bypass sampling until their typed close.
-def repeats_prefix(n: Nat,xs: S.Bytes,ys: S.Bytes) -> Bool:
-  match n xs ys:
-    case 0n _ _: True{}
-    case 1n+k Con{x,xt} Con{y,yt}: U32.is_eq(x,y) && repeats_prefix(k,xt,yt)
-    case _ _ _: False{}
-
-def repeats_period(f: Nat,+p: Nat,+xs: S.Bytes) -> Bool:
-  match f:
-    case 0n: False{}
-    case 1n+k:
-      repeats_prefix(Nat.mul(3n,p),xs,List.drop(&2,U32,xs,p)) || repeats_period(k,1n+p,xs)
-
-type Choice is Data:
-  Choice{weight: U32,byte: U32}
-
-def decoded_weights(xs: S.Bytes,+q: E.Forecast,+base: U32,+history: S.Bytes) -> +List<Choice>:
+# Break equal positive peaks by first declaration, which is transported
+# with the alphabet. If there is no distinguished outcome, draw from the
+# committed distribution with the caller's seed.
+def declared_peak(xs: S.Bytes,+q: E.Forecast,prior: U32,+best: U32) -> U32:
   match xs:
-    case Nil{}: []
+    case Nil{}: prior
     case Con{+b,t}:
-      +w = U32.shrn(U32.sub(E.count_at(q,b),base),8n)
-      +tail = decoded_weights(t,q,base,history)
-      D.branch(+List<Choice>,U32.is_ne(w,0) && Bool.not(repeats_period(8n,1n,b <> history)),u => Choice{U32.mul(w,w),b} <> tail,u => tail)
+      +n = E.count_at(q,b)
+      declared_peak(t,q,Bool.pick(U32,U32.is_gt(n,best),b,prior),U32.max(n,best))
 
-def weight_sum(xs: +List<Choice>) -> U32:
-  match xs:
-    case Nil{}: 0
-    case Con{Choice{w,_},t}: U32.add(w,weight_sum(t))
-
-def draw(xs: +List<Choice>,+rank: U32) -> +Maybe<U32>:
-  match xs:
-    case Nil{}: None{}
-    case Con{Choice{+w,b},t}: D.branch(+Maybe<U32>,U32.is_lt(rank,w),u => Some{b},u => draw(t,U32.sub(rank,w)))
-
-def weighted_draw(+xs: +List<Choice>,seed: U32) -> +Maybe<U32>:
-  +total = weight_sum(xs)
-  D.branch(+Maybe<U32>,U32.is_zero(total),u => None{},u => draw(xs,U32.mod(seed,total)))
-
-def decode_distribution(q: E.Forecast,c: Session,history: S.Bytes,seed: U32) -> +Maybe<U32>:
+def decode_distribution(q: E.Forecast,c: Session,seed: U32) -> U32:
   match q:
-    case E.Uniform{}: None{}
-    case E.Sparse{+n,t}: weighted_draw(decoded_weights(alphabet_wire(context_alphabet(c)),E.Sparse{n,t},U32.sub(256,n),history),seed)
+    case E.Uniform{}: U32.shrn(seed,24n)
+    case +f:
+      +winner = declared_peak(alphabet_wire(context_alphabet(c)),f,0,0)
+      D.branch(U32,U32.is_gt(E.count_at(f,winner),256),u => winner,u => sample(256n,f,0,U32.shrn(seed,16n)))
 
 def explicit_role(c: Session) -> Role:
   Session{_,r,_,_,_} = c
   r
 
-def decoded_byte(bound: +Maybe<U32>,q: E.Forecast,c: Session,rev: S.Bytes,seed: U32) -> +Maybe<U32>:
-  match bound:
-    case Some{x}: Some{x}
-    case None{}: decode_distribution(q,c,rev,seed)
+def alternative_peak(xs: S.Bytes,+q: E.Forecast,+excluded: U32,prior: U32,+best: U32) -> U32:
+  match xs:
+    case Nil{}: prior
+    case Con{+b,t}:
+      +n = Bool.pick(U32,U32.is_eq(b,excluded),0,E.count_at(q,b))
+      alternative_peak(t,q,excluded,Bool.pick(U32,U32.is_gt(n,best),b,prior),U32.max(n,best))
 
-def program_mode(winner: +Maybe<U32>,q: E.Forecast) -> +Maybe<U32>:
-  match winner:
-    case Some{id}: D.branch(+Maybe<U32>,U32.is_lt(id,56),u => E.unique_mode(q),u => None{})
-    case None{}: None{}
+# On a statistical bid, break a generated run if the same committed
+# forecast also supports another outcome above its uniform probability.
+# Protected emissions and paid program continuations keep their decoder.
+def decode_run(rev: S.Bytes,winner: +Maybe<U32>,role: Role,+q: E.Forecast,+c: Session,+seed: U32) -> U32:
+  match rev winner role:
+    case Con{+x,Con{y,_}} Some{id} Listening{}:
+      +mode = decode_distribution(q,c,seed)
+      D.branch(U32,U32.is_ge(id,56) && (U32.is_eq(x,y) && U32.is_eq(x,mode)),
+        u => alternative_peak(alphabet_wire(context_alphabet(c)),q,x,mode,256),u => mode)
+    case _ _ _: decode_distribution(q,c,seed)
 
-def generation_choice(+s: RSIState,rev: S.Bytes,seed: U32) -> +Maybe<U32>:
+def generation_after(+s: RSIState,rev: S.Bytes,seed: U32) -> +Maybe<U32>:
   +v = live(s)
   +c = session(s)
   +market = auction(v,prices(v,c))
-  +q = prediction(v,c,market)
-  +bound = recall(mode_of(c),bank(v),explicit_role(c))
-  certain = D.branch(+Maybe<U32>,Maybe.is_some(&2,U32,bound),u => bound,u => program_mode(selected(market),q))
-  decoded_byte(certain,q,c,rev,seed)
+  Some{decode_run(rev,selected(market),explicit_role(c),prediction(v,c,market),c,seed)}
+
+def generation_choice(s: RSIState,seed: U32) -> +Maybe<U32>:
+  generation_after(s,[],seed)
 
 def closed_role(before: Role,after: Role) -> Bool:
   match before after:
@@ -1826,14 +2580,19 @@ def emit(fuel: Nat,+s: RSIState,remaining: Nat,seed: U32,+rev: S.Bytes) -> GenRe
     case 0n 1n+k: GenResult{List.reverse(&2,U32,rev),seed,Some{H.Overflow{}}}
     case 1n+f 1n+k:
       +n = next_seed(seed)
-      emit_choice(generation_choice(s,rev,n),s,rev,n,after => xs => emit(f,after,k,n,xs))
+      emit_choice(generation_after(s,rev,n),s,rev,n,after => xs => emit(f,after,k,n,xs))
 
-def generate(fuel: Nat,+state: RSIState,prompt: S.Bytes,max_out: Nat,+seed: U32) -> GenResult:
+def feed_prompt(fuel: Nat,+state: RSIState,prompt: S.Bytes,max_out: Nat,+seed: U32) -> GenResult:
   match fuel prompt:
     case +f Nil{}: emit(f,state,max_out,seed,[])
     case 0n Con{_,_}: GenResult{[],seed,Some{H.Overflow{}}}
     case 1n+f Con{+b,t}:
-      D.branch(GenResult,U32.is_lt(b,256),u => generate(f,context_after(False{},live(state),session(state),b),t,max_out,seed),u => GenResult{[],seed,Some{H.BadIndex{}}})
+      D.branch(GenResult,U32.is_lt(b,256),u => feed_prompt(f,context_after(False{},live(state),session(state),b),t,max_out,seed),u => GenResult{[],seed,Some{H.BadIndex{}}})
+
+def generate(fuel: Nat,+state: RSIState,prompt: S.Bytes,max_out: Nat,+seed: U32) -> GenResult:
+  match prompt:
+    case Nil{}: emit(fuel,state,max_out,seed,[])
+    case Con{b,t}: feed_prompt(fuel,reset_session_experts(state),b <> t,max_out,seed)
 
 type EvalResult is Data:
   EvalResult{frequencies: S.Bytes,byte_count: Nat,shannon_bits: Nat,trace_sha256: S.Bytes,cut: +Maybe<H.Cut>}
@@ -1857,7 +2616,7 @@ def score(xs: S.Bytes,+s: RSIState,+n: Nat,+bits: Nat,+rev: S.Bytes,+trace: S.By
         u => EvalResult{List.reverse(&2,U32,rev),n,bits,trace,Some{H.BadIndex{}}})
 
 def eval_bpb(+state: RSIState,bytes: S.Bytes) -> EvalResult:
-  score(bytes,state,0n,0n,[],S.sha256_domain("NEARRSI1.eval",[]))
+  score(bytes,reset_session_experts(state),0n,0n,[],S.sha256_domain("NEARRSI1.eval",[]))
 
 # Freeze the session as typed data in the ledger's canonical table. These
 # literal records belong to the persistence format and have no specialist
@@ -1882,7 +2641,7 @@ def with_table(c: L.Components,gs: +List<D.DAG>) -> L.Components:
 
 def persist_live(s: L.LiveStage,c: Session) -> L.LiveStage:
   L.LiveStage{i,g,p,d,L.Model{fields,rev,r},e} = s
-  table = meta_blocks(4096n,put_session(c,[]))
+  table = meta_blocks(8192n,put_session(c,[]))
   L.LiveStage{i,g,p,d,L.Model{with_table(fields,table),rev,r},e}
 
 def persisted(+s: RSIState) -> L.Ledger:
@@ -1982,7 +2741,7 @@ def read_bank(has_prior: Bool) -> L.Read(Portfolio):
     programs : +List<PaidProgram> <- read_program_list(57n,has_prior)
     return Regions{cells,programs}
 
-def read_cell(+address: U32,tag: Nat) -> L.Read(Associative):
+def read_cell(+address: U32,modern: Bool,tag: Nat) -> L.Read(Associative):
   match tag:
     case 0n: L.Read.pure(Associative,Cell{0,0,0,0,address})
     case 1n:
@@ -1992,9 +2751,10 @@ def read_cell(+address: U32,tag: Nat) -> L.Read(Associative):
         +n : U32 <- L.read_u32
         +l : U32 <- L.read_u32
         +id : U32 <- L.read_u32
+        tag_ok : Bool = {Bool.pick(Bool,modern,U32.is_le(cell_tag(a,b),1048576),U32.is_zero(cell_tag(a,b))) : Bool}
         distinct : Bool = {Bool.not(matches_lane(a,lane_label(b))) || U32.is_zero(lane_weight(b)) : Bool}
         epoch : Bool = {U32.is_eq(id,4294967295) || U32.is_eq(U32.mod(id,4100),address) : Bool}
-        L.guard(Associative,((U32.is_le(U32.max(a,b),65535) && distinct) && epoch) &&
+        L.guard(Associative,((tag_ok && distinct) && epoch) &&
           (U32.is_lt(n,4096) && U32.is_le(l,U32.mul(16,n))),Cell{a,b,n,l,id})
     case _: L.reject(Associative)
 
@@ -2014,12 +2774,12 @@ def read_fork(+depth: Nat,+address: U32,+stride: U32,left: L.Read(Associative),r
         L.guard(Associative,used_fork(a,address) || used_fork(b,U32.add(address,stride)),Fork{True{},a,b})
     case _: L.reject(Associative)
 
-def read_cells(depth: Nat,+address: U32,+stride: U32) -> L.Read(Associative):
+def read_cells(depth: Nat,+address: U32,+stride: U32,+modern: Bool) -> L.Read(Associative):
   match depth:
-    case 0n: L.Read.bind(Nat,Associative,L.read_tag,read_cell(address))
+    case 0n: L.Read.bind(Nat,Associative,L.read_tag,read_cell(address,modern))
     case 1n++k:
       L.Read.bind(Nat,Associative,L.read_tag,read_fork(1n+k,address,stride,
-        xs => read_cells(k,address,U32.shl(stride))(xs),xs => read_cells(k,U32.add(address,stride),U32.shl(stride))(xs)))
+        xs => read_cells(k,address,U32.shl(stride),modern)(xs),xs => read_cells(k,U32.add(address,stride),U32.shl(stride),modern)(xs)))
 def read_audit(initial: U32) -> L.Read(Calibration):
   do L.Read<Calibration>:
     +n : U32 <- L.read_u32
@@ -2028,21 +2788,23 @@ def read_audit(initial: U32) -> L.Read(Calibration):
     L.guard(Calibration,(U32.is_lt(n,4096) && U32.is_le(l,U32.mul(n,16))) &&
       (U32.is_eq(id,4294967295) || U32.is_eq(U32.mod(id,4100),initial)),Audit{n,l,id})
 
-def read_scale_bank() -> L.Read(Portfolio):
+def read_scale_bank(+modern: Bool) -> L.Read(Portfolio):
   do L.Read<Portfolio>:
     l : Calibration <- read_audit(4096)
     p : Calibration <- read_audit(4097)
     t : Calibration <- read_audit(4098)
     j : Calibration <- read_audit(4099)
-    cells : Associative <- read_cells(12n,0,1)
+    cells : Associative <- read_cells(12n,0,1,modern)
     ps : +List<PaidProgram> <- read_program_list(57n,True{})
-    return Scales{cells,ps,Audits{l,p,t,j}}
+    +audit : ScaleAudits = {Audits{l,p,t,j} : ScaleAudits}
+    return Scales{cells,ps,Bool.pick(ScaleAudits,modern,Geometric{audit},audit)}
 
 def portfolio_wire(+bytes: S.Bytes) -> L.Parsed<Portfolio>:
   match bytes:
     case Con{3,t}: read_bank(False{})(t)
     case Con{4,t}: read_bank(True{})(t)
-    case Con{5,t}: read_scale_bank()(t)
+    case Con{5,t}: read_scale_bank(False{})(t)
+    case Con{6,t}: read_scale_bank(True{})(t)
     case _: read_legacy_portfolio()(bytes)
 
 def read_operand(tag: Nat) -> L.Read(+Maybe<H.Capability>):
@@ -2062,6 +2824,142 @@ def trace_bytes(+n: Nat) -> L.Read(S.Bytes):
 def read_trace() -> L.Read(S.Bytes):
   L.Read.bind(Nat,S.Bytes,L.read_nat(),n => trace_bytes(n))
 
+
+def stage_hist_leaf(+tag: Nat) -> L.Read(E.VoteTree):
+  L.guard(E.VoteTree,Nat.is_le(tag,32n),E.Votes{U32.mul(7,U32.from_nat(tag)),E.Vacant{},E.Vacant{}})
+
+def stage_hist_fork(depth: Nat,left: L.Read(E.VoteTree),right: L.Read(E.VoteTree),tag: Nat) -> L.Read(E.VoteTree):
+  match tag:
+    case 0n: L.Read.pure(E.VoteTree,unigram_tree(depth))
+    case 1n:
+      do L.Read<E.VoteTree>:
+        +a : E.VoteTree <- left
+        +b : E.VoteTree <- right
+        +total : U32 = U32.add(E.mass(a),E.mass(b))
+        L.guard(E.VoteTree,U32.is_ne(total,0) && U32.is_le(total,224),E.Votes{total,a,b})
+    case _: L.reject(E.VoteTree)
+
+def read_stage_hist(depth: Nat) -> L.Read(E.VoteTree):
+  match depth:
+    case 0n: L.Read.bind(Nat,E.VoteTree,L.read_tag,t => stage_hist_leaf(t))
+    case 1n++p: L.Read.bind(Nat,E.VoteTree,L.read_tag,stage_hist_fork(1n+p,
+      xs => read_stage_hist(p)(xs),xs => read_stage_hist(p)(xs)))
+
+def read_be16() -> L.Read(U32):
+  do L.Read<U32>:
+    hi : Nat <- L.read_tag
+    lo : Nat <- L.read_tag
+    return U32.add(U32.shln(U32.from_nat(hi),8n),U32.from_nat(lo))
+
+def read_stage_cell(+address: U32,tag: Nat) -> L.Read(Associative):
+  match tag:
+    case 0n: L.Read.pure(Associative,Cell{0,0,0,0,address})
+    case 1n:
+      do L.Read<Associative>:
+        +a : U32 <- L.read_u32
+        +b : U32 <- L.read_u32
+        +n : U32 <- read_be16()
+        +l : U32 <- read_be16()
+        tag_ok : Bool = {U32.is_le(cell_tag(a,b),1048576) : Bool}
+        distinct : Bool = {Bool.not(matches_lane(a,lane_label(b))) || U32.is_zero(lane_weight(b)) : Bool}
+        L.guard(Associative,(tag_ok && distinct) &&
+          (U32.is_gt(n,0) && (U32.is_lt(n,4096) && U32.is_le(l,U32.mul(16,n)))),Cell{a,b,n,l,address})
+    case _: L.reject(Associative)
+
+def read_stage_fork(+depth: Nat,+address: U32,+stride: U32,left: L.Read(Associative),right: L.Read(Associative),tag: Nat) -> L.Read(Associative):
+  match tag:
+    case 0n: L.Read.pure(Associative,allocate_cells(depth,address,stride))
+    case 1n:
+      do L.Read<Associative>:
+        a : Associative <- left
+        b : Associative <- right
+        return Fork{True{},a,b}
+    case _: L.reject(Associative)
+
+def read_stage_cells(depth: Nat,+address: U32,+stride: U32) -> L.Read(Associative):
+  match depth:
+    case 0n: L.Read.bind(Nat,Associative,L.read_tag,read_stage_cell(address))
+    case 1n++k:
+      L.Read.bind(Nat,Associative,L.read_tag,read_stage_fork(1n+k,address,stride,
+        xs => read_stage_cells(k,address,U32.shl(stride))(xs),xs => read_stage_cells(k,U32.add(address,stride),U32.shl(stride))(xs)))
+
+def read_stage_expert() -> L.Read(StageExpert):
+  do L.Read<StageExpert>:
+    clock : U32 <- L.read_u32
+    t : E.VoteTree <- read_stage_hist(8n)
+    cells : Associative <- read_stage_cells(12n,0,1)
+    return StageExpert{cells,StageHistogram{t,clock}}
+
+def pad_stage_slots(n: Nat,xs: +List<StageExpert>) -> +List<StageExpert>:
+  List.append(&2,StageExpert,xs,stage_slots(Nat.sub(6n,n)))
+
+def read_expert_bank() -> L.Read(ExpertBank):
+  do L.Read<ExpertBank>:
+    cur : StageExpert <- read_stage_expert()
+    return ExpertBank{0n,stage_slots(6n),cur}
+
+def read_delta_counts(depth: Nat,+limit: U32) -> L.Read(DeltaCounts):
+  match depth:
+    case 0n:
+      do L.Read<DeltaCounts>:
+        +n : U32 <- L.read_u32
+        L.guard(DeltaCounts,U32.is_le(n,limit),DeltaLeaf{n})
+    case 1n++k:
+      do L.Read<DeltaCounts>:
+        l : DeltaCounts <- read_delta_counts(k,limit)
+        r : DeltaCounts <- read_delta_counts(k,limit)
+        return delta_fork(l,r)
+
+def read_rank_counts(left: Nat,+limit: U32) -> L.Read(S.Bytes):
+  match left:
+    case 0n: L.Read.pure(S.Bytes,[])
+    case 1n+k:
+      do L.Read<S.Bytes>:
+        +n : U32 <- L.read_u32
+        t : S.Bytes <- read_rank_counts(k,limit)
+        L.guard(S.Bytes,U32.is_le(n,limit),n <> t)
+
+def delta_sum(t: DeltaCounts) -> U32:
+  match t:
+    case DeltaLeaf{n}: n
+    case DeltaFork{_,l,r}: U32.add(delta_sum(l),delta_sum(r))
+
+def read_structural() -> L.Read(Structural):
+  do L.Read<Structural>:
+    +n : U32 <- L.read_u32
+    +bound : U32 = U32.min(n,16384)
+    +t : DeltaCounts <- read_delta_counts(8n,bound)
+    +rs : S.Bytes <- read_rank_counts(16n,bound)
+    L.guard(Structural,U32.is_le(n,16384) && (U32.is_le(delta_sum(t),n) && Nat.is_le(count_sum(rs),U32.to_nat(n))),Structural{n,t,rs})
+
+def read_recency() -> L.Read(Recency):
+  do L.Read<Recency>:
+    rs : S.Bytes <- read_rank_counts(16n,256)
+    return Recency{rs}
+
+def read_weights() -> L.Read(S.Bytes):
+  do L.Read<S.Bytes>:
+    +n : Nat <- L.read_nat()
+    ok : Unit <- L.guard(Unit,Nat.is_le(n,64n),Unit{})
+    read_rank_counts(n,131072)
+
+def read_experts_tag(tag: Nat) -> L.Read(Experts):
+  match tag:
+    case 0n: L.Read.pure(Experts,PriorMarket{})
+    case 1n:
+      do L.Read<Experts>:
+        stages : ExpertBank <- read_expert_bank()
+        structure : Structural <- read_structural()
+        recent : Recency <- read_recency()
+        ws : S.Bytes <- read_weights()
+        return Experts{stages,structure,recent,ws}
+    case _: L.reject(Experts)
+
+def read_experts(xs: S.Bytes) -> L.Parsed<Experts>:
+  match xs:
+    case Nil{}: L.Field{PriorMarket{},[]}
+    case Con{b,t}: read_experts_tag(U32.to_nat(b))(t)
+
 def read_session() -> L.Read(Session):
   do L.Read<Session>:
     a : S.Bytes <- L.read_extent()
@@ -2072,7 +2970,8 @@ def read_session() -> L.Read(Session):
     t : +List<S.Bytes> <- L.read_list(~S.Bytes,~(d => read_trace()),9n,128n)
     p : Portfolio <- bytes => portfolio_wire(bytes)
     cap : +Maybe<H.Capability> <- L.Read.bind(Nat,+Maybe<H.Capability>,L.read_tag,read_operand)
-    return Session{Context{Alphabet{a,H.Unused{}},p,cap},r,R.History{c,g},m,t}
+    ex : Experts <- bytes => read_experts(bytes)
+    return Session{Context{Alphabet{a,H.Unused{}},p,cap,ex},r,R.History{c,g},m,t}
 
 def unvec(v: D.Value,tail: +Maybe<S.Bytes>) -> +Maybe<S.Bytes>:
   match v:
@@ -2143,10 +3042,10 @@ def restored_session(ok: Bool,book: L.Ledger,c: Session) -> L.Reply(RSIState):
 
 def check_session(parsed: L.Parsed<Session>,+book: L.Ledger) -> L.Reply(RSIState):
   match parsed:
-    case L.Field{Session{Context{Alphabet{+xs,_},+p,+cap},+r,h,m,t},Nil{}}:
+    case L.Field{Session{Context{Alphabet{+xs,_},+p,+cap,ex},+r,h,m,t},Nil{}}:
       +b = bank(L.live_stage(book))
       ok = (Nat.is_le(L.size(xs),256n) && distinct_bytes(xs,[])) && (valid_role(r,b) && (operand_ok(cap,b) && portfolio_ok(p)))
-      D.branch(L.Reply(RSIState),ok,u => restored_session(True{},book,Session{Context{reindex(xs,fresh_alphabet()),p,cap},r,h,m,resume_traces(p,t)}),u => Fail{L.Malformed{}})
+      D.branch(L.Reply(RSIState),ok,u => restored_session(True{},book,Session{Context{reindex(xs,fresh_alphabet()),p,cap,ex},r,h,m,resume_traces(p,t)}),u => Fail{L.Malformed{}})
     case _: Fail{L.Malformed{}}
 
 def restore_session(bytes: +Maybe<S.Bytes>,book: L.Ledger) -> L.Reply(RSIState):
@@ -2163,9 +3062,55 @@ def export_checked(+state: RSIState) -> L.Reply(S.Bytes):
 def export_checkpoint(+state: RSIState) -> S.Bytes:
   Result.default(&2,&2,L.JournalFault,S.Bytes,export_checked(state),[])
 
-def historical(s: L.SealedStage) -> L.Ledger:
+def with_sealed_experts(ex: Experts,+xs: +List<StageExpert>) -> Experts:
+  match ex:
+    case PriorMarket{}: PriorMarket{}
+    case Experts{ExpertBank{_,_,cur},structure,recent,ws}:
+      +n = Nat.min(6n,List.length(&2,StageExpert,xs))
+      Experts{ExpertBank{n,pad_stage_slots(n,List.take(&2,StageExpert,xs,6n)),cur},structure,recent,ws}
+
+def hydrate_session(c: Session,xs: +List<StageExpert>) -> Session:
+  Session{Context{a,p,cap,ex},r,h,m,t} = c
+  Session{Context{a,p,cap,with_sealed_experts(ex,xs)},r,h,m,t}
+
+def current_of_experts(ex: Experts) -> +Maybe<StageExpert>:
+  match ex:
+    case PriorMarket{}: None{}
+    case Experts{ExpertBank{_,_,cur},_,_,_}: Some{cur}
+
+def extract_stage_expert(r: L.Reply(RSIState)) -> +Maybe<StageExpert>:
+  match r:
+    case Done{s}: current_of_experts(experts_of(session(s)))
+    case Fail{_}: None{}
+
+def historical_with_prefix(prefix: +List<L.SealedStage>,s: L.SealedStage) -> L.Ledger:
   L.SealedStage{i,g,p,l,_,m,c} = s
-  L.Ledger{[],L.LiveStage{i,g,p,l,m,L.historical_economy(c)}}
+  L.Ledger{prefix,L.LiveStage{i,g,p,l,m,L.historical_economy(c)}}
+
+def historical(s: L.SealedStage) -> L.Ledger:
+  historical_with_prefix([],s)
+
+def cons_stage_expert(m: +Maybe<StageExpert>,tail: +List<StageExpert>) -> +List<StageExpert>:
+  match m:
+    case None{}: tail
+    case Some{se}: se <> tail
+
+def collect_sealed_experts(fuel: Nat,xs: +List<L.SealedStage>) -> +List<StageExpert>:
+  match fuel xs:
+    case 0n _: []
+    case _ Nil{}: []
+    case 1n+k Con{x,t}: cons_stage_expert(extract_stage_expert(restored(historical(x))),collect_sealed_experts(k,t))
+
+def hydrated_state(r: L.Reply(RSIState),xs: +List<L.SealedStage>) -> L.Reply(RSIState):
+  match r:
+    case Fail{e}: Fail{e}
+    case Done{s}:
+      match s:
+        case RSIState{book,c}: Done{RSIState{book,hydrate_session(c,collect_sealed_experts(6n,xs))}}
+        case UninhabitedState{_,empty}: Empty.absurd(L.Reply(RSIState),empty)
+
+def restored_hydrated(+book: L.Ledger) -> L.Reply(RSIState):
+  hydrated_state(restored(book),L.sealed_prefix(book))
 
 def valid_archive(xs: +List<L.SealedStage>) -> Bool:
   match xs:
@@ -2173,7 +3118,7 @@ def valid_archive(xs: +List<L.SealedStage>) -> Bool:
     case Con{x,t}: Result.is_done(&2,&2,L.JournalFault,RSIState,restored(historical(x))) && valid_archive(t)
 
 def restore_book(+l: L.Ledger) -> L.Reply(RSIState):
-  D.branch(L.Reply(RSIState),valid_archive(L.sealed_prefix(l)),u => restored(l),u => Fail{L.Malformed{}})
+  D.branch(L.Reply(RSIState),valid_archive(L.sealed_prefix(l)),u => restored_hydrated(l),u => Fail{L.Malformed{}})
 
 def import_checkpoint(pinned_head: +Maybe<S.Bytes>,+bytes: S.Bytes) -> L.Reply(RSIState):
   match pinned_head:
@@ -2207,8 +3152,8 @@ def successor_portfolio(p: Portfolio) -> Portfolio:
     case old: old
 
 def successor_context(c: Session) -> Session:
-  Session{Context{a,+p,cap},_,h,m,_} = c
-  Session{Context{a,successor_portfolio(p),cap},Listening{},h,m,resume_traces(p,[])}
+  Session{Context{a,+p,cap,ex},_,h,m,_} = c
+  Session{Context{a,successor_portfolio(p),cap,experts_seal(ex)},Listening{},h,m,resume_traces(p,[])}
 
 def certified_epoch(xs: +List<PaidProgram>,+next: U32,+fallback: M.Epoch) -> M.Epoch:
   match xs:
@@ -2260,8 +3205,8 @@ def seal_stage(+state: RSIState) -> SealResult:
 def locate(xs: +List<L.SealedStage>,+i: Nat) -> L.Reply(RSIState):
   match xs:
     case Nil{}: Fail{L.OutOfOrder{}}
-    case Con{L.SealedStage{+id,g,p,l,d,m,c},t}:
-      D.branch(L.Reply(RSIState),Nat.is_eq(i,id),u => restored(historical(L.SealedStage{id,g,p,l,d,m,c})),u => locate(t,i))
+    case Con{L.SealedStage{+id,g,p,l,d,m,c},+t}:
+      D.branch(L.Reply(RSIState),Nat.is_eq(i,id),u => restored_hydrated(historical_with_prefix(t,L.SealedStage{id,g,p,l,d,m,c})),u => locate(t,i))
 
 def eval_sealed_snapshot(+state: RSIState,stage_idx: Nat,bytes: S.Bytes) -> L.Reply(EvalResult):
   do Result<&2,&2,L.JournalFault,EvalResult>:
@@ -2520,3 +3465,4 @@ def execute_live_program(+state: RSIState,fuel: Nat,input: D.Value,+successor_en
   +v = live(state)
   env = granted_env(M.environment(),L.stage_id(v),successor_envelope)
   program_result(D.request(fuel,env,input,executable(learner(v))),state,successor_envelope)
+

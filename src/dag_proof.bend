@@ -1,5 +1,6 @@
 import Base
 import ./dag.bend as D
+import ./hq.bend as H
 
 def tag_prefix(t: D.Tag, b: D.Bits) -> {D.tag_read(D.tag_put(t, b)) == D.Got{t, b} : D.Read<D.Tag>}:
   match t:
@@ -2526,3 +2527,76 @@ def length_by_result(+g: D.DAG, r: graph_result, eq: {D.canonicalize(g) == r : g
 def public_bit_length(+g: D.DAG) ->
     {D.bit_len(D.print_bits(g)) == Nat.mul(Nat.div(7n+D.desc_bits(g),8n),8n) : Nat}:
   length_by_result(g,D.canonicalize(g),{==})
+
+# All three release ports use the ordinary six-form graph codec. Check
+# concrete canonical wires, so each new signature must actually import.
+def arithmetic_atom_wire() ->
+    {D.parse(D.print(D.Top0{adder_sig(),D.Input{11n}})) == Done{D.Top0{adder_sig(),D.Input{11n}}} : graph_result}:
+  {==}
+
+def hamilton_signature() -> D.Header:
+  D.Sig{0n,0n,D.Prod{D.THQ{},D.THQ{}},D.THQ{}}
+
+def product_atom_wire() ->
+    {D.parse(D.print(D.Top0{hamilton_signature(),D.Input{12n}})) == Done{D.Top0{hamilton_signature(),D.Input{12n}}} : graph_result}:
+  {==}
+
+def addition_atom_wire() ->
+    {D.parse(D.print(D.Top0{hamilton_signature(),D.Input{13n}})) == Done{D.Top0{hamilton_signature(),D.Input{13n}}} : graph_result}:
+  {==}
+
+def full_add_reduction(+a: Bool,+b: Bool,+c: Bool) ->
+    {D.match_offer(D.FullAddBit{},digit_input(a,b,c),D.header_dom(adder_sig()),D.header_cod(adder_sig()),11n) ==
+      D.Ok{D.VPair{D.VBool{Bool.xor(Bool.xor(a,b),c)},D.VBool{(a && b) || (c && (a || b))}},1n} : D.EvalResult}:
+  {==}
+
+def product_reduction(+a: D.Value,+b: D.Value) ->
+    {D.match_offer(D.HQMul{},D.VPair{a,b},D.Prod{D.THQ{},D.THQ{}},D.THQ{},12n) ==
+      D.exact_answer(H.mul(D.exact_vector(a),D.exact_vector(b))) : D.EvalResult}:
+  {==}
+
+def addition_reduction(+a: D.Value,+b: D.Value) ->
+    {D.match_offer(D.HQAdd{},D.VPair{a,b},D.Prod{D.THQ{},D.THQ{}},D.THQ{},13n) ==
+      D.exact_answer(H.add(D.exact_vector(a),D.exact_vector(b))) : D.EvalResult}:
+  {==}
+
+def full_add_signature(+a: D.Ty,+b: D.Ty) ->
+    {D.positive_port(11n,a,b) == (D.ty_eq(a,D.header_dom(adder_sig())) && D.ty_eq(b,D.header_cod(adder_sig()))) : Bool}:
+  {==}
+
+def product_signature(+a: D.Ty,+b: D.Ty) ->
+    {D.positive_port(12n,a,b) == (D.ty_eq(a,D.Prod{D.THQ{},D.THQ{}}) && D.ty_eq(b,D.THQ{})) : Bool}:
+  {==}
+
+def addition_signature(+a: D.Ty,+b: D.Ty) ->
+    {D.positive_port(13n,a,b) == (D.ty_eq(a,D.Prod{D.THQ{},D.THQ{}}) && D.ty_eq(b,D.THQ{})) : Bool}:
+  {==}
+
+def product_reservation(perform: Unit -> D.EvalResult) ->
+    {D.transact(28n,D.pattern_tariff(D.HQMul{}),perform) == D.Meter{D.Cut{D.OutOfFuel{},27n},0n} : D.Work}:
+  {==}
+
+def addition_reservation(perform: Unit -> D.EvalResult) ->
+    {D.transact(4n,D.pattern_tariff(D.HQAdd{}),perform) == D.Meter{D.Cut{D.OutOfFuel{},3n},0n} : D.Work}:
+  {==}
+
+def full_add_reservation(perform: Unit -> D.EvalResult) ->
+    {D.transact(1n,D.pattern_tariff(D.FullAddBit{}),perform) == D.Meter{D.Cut{D.OutOfFuel{},0n},0n} : D.Work}:
+  {==}
+
+def carry_fold_signature(+n: Nat) -> D.Header:
+  +w = D.word_type(n)
+  D.Sig{0n,0n,D.Prod{w,D.Prod{w,D.TBool{}}},D.Prod{w,D.TBool{}}}
+
+def carry_fold_wire() ->
+    {D.parse(D.print(D.Top0{carry_fold_signature(3n),D.Input{14n}})) == Done{D.Top0{carry_fold_signature(3n),D.Input{14n}}} : graph_result}:
+  {==}
+
+def carry_fold_step_exact(+a: Bool,+b: Bool,+c: Bool) ->
+    {D.carry_fold_bits(1n,D.VPair{D.VBool{a},D.VUnit{}},D.VPair{D.VBool{b},D.VUnit{}},c) ==
+      Some{D.CarryOut{D.VPair{D.VBool{Bool.xor(Bool.xor(a,b),c)},D.VUnit{}},(a && b) || (c && (a || b))}} : Maybe<&2, D.CarryOut>}:
+  {==}
+
+def carry_fold_reservation(perform: Unit -> D.EvalResult) ->
+    {D.transact(8n,D.pattern_tariff(D.CarryFold{}),perform) == D.Meter{D.Cut{D.OutOfFuel{},7n},0n} : D.Work}:
+  {==}

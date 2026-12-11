@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101513">
+<link rel="icon" href="data:,">
+<title>Near RSI · Local learner</title>
+<style>
+:root{color-scheme:dark;--bg:#101513;--panel:#171d1a;--rule:#38443d;--ink:#eff3ed;--muted:#adb9ae;--accent:#b4f58a;font-family:"Instrument Sans",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}main{max-width:1160px;margin:auto;padding:32px clamp(16px,4vw,56px) 56px}
+header,.bar,.actions,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bar,header{justify-content:space-between}
+header{border-bottom:1px solid var(--rule);padding-bottom:20px}h1,h2,p{margin:0}h1{font-weight:550;letter-spacing:-.055em;font-size:clamp(2rem,5vw,3.4rem)}h1 span{color:var(--accent)}h2{font-size:1.1rem;letter-spacing:-.025em;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1.1fr;gap:18px;margin:24px 0 18px}section{background:var(--panel);border:1px solid var(--rule);border-radius:13px;padding:20px;min-width:0}
+button,.file{display:inline-flex;align-items:center;justify-content:center;background:#222c26;color:var(--ink);border:1px solid #48594c;border-radius:7px;padding:8px 12px;cursor:pointer;font:inherit;font-size:.85rem}
+button:hover,.file:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.primary{background:var(--accent);color:#132015;border-color:var(--accent);font-weight:600}
+.file{position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.file:focus-within{outline:2px solid var(--accent)}
+.frame{display:grid;place-items:center;background:#0c1018;border:1px solid var(--rule);border-radius:8px;margin:16px 0}
+canvas{width:min(100%,320px);aspect-ratio:1;image-rendering:pixelated;cursor:crosshair;touch-action:none}
+label,.muted,output{font-size:.85rem;color:var(--muted)}textarea,input[type=number],input[type=text]{background:#101613;color:var(--ink);border:1px solid var(--rule);border-radius:7px;font:inherit;padding:9px;min-width:0}textarea{resize:vertical;width:100%;display:block;margin:6px 0 10px}
+#messages{height:170px;overflow:auto;border-block:1px solid var(--rule);margin:16px 0;padding:10px 0;overflow-wrap:anywhere}
+#messages p{white-space:pre-wrap;margin:4px 0 10px}strong{color:var(--accent);font-size:.8rem}form+form{margin-top:16px}
+pre{font: .8rem/1.55 "IBM Plex Mono",ui-monospace,monospace;color:#d5ded4;white-space:pre-wrap;overflow-wrap:anywhere;max-height:24em;overflow:auto;margin:16px 0 0}
+#holes{display:grid;gap:6px;margin-top:10px}#holes button{text-align:left;display:block;overflow-wrap:anywhere}input[type=number]{width:6em}.edit{margin-top:12px}.edit[hidden]{display:none}output{display:block;min-height:1.6em;margin-top:12px;overflow-wrap:anywhere}
+@media(max-width:750px){.grid{grid-template-columns:1fr}main{padding-top:18px}section{padding:15px}.bar .row{margin-top:6px}}
+</style>
+<script type="module" crossorigin src="./chunk-f8fseya0.js"></script></head>
+<body><main>
+<header><h1>Near <span>RSI</span></h1><div class="actions"><label class="file">Import checkpoint<input type="file" id="import"></label><button id="export">Export checkpoint</button><button id="seal">Seal stage ▸</button></div></header>
+<div class="grid">
+<section aria-labelledby="field-title"><div class="bar"><h2 id="field-title">Hamilton field</h2><span class="muted">64 × 64 · Q6.2</span></div>
+<div class="frame"><canvas width="64" height="64" tabindex="0" aria-label="Projected trajectory. Click to add a knot."></canvas></div>
+<div class="actions"><label class="file">Load trajectory<input type="file" id="trajectory"></label><button id="play">Play audio</button><label class="file">Load audio controls<input type="file" id="controls"></label></div></section>
+<section aria-labelledby="dialogue-title"><h2 id="dialogue-title">Dialogue</h2><div id="messages" role="log" aria-live="polite"></div>
+<form id="chat"><label for="prompt">Message</label><textarea id="prompt" rows="2" placeholder="Enter a question or a mathematical expression" required></textarea><button class="primary">Send</button></form>
+<form id="teach"><label for="lesson">Teach the live stage</label><textarea id="lesson" rows="2" required></textarea><button>Teach</button></form></section>
+</div>
+<section aria-labelledby="cone-title"><div class="bar"><h2 id="cone-title">Causal cone</h2><form class="row" id="drill"><label for="address">Address</label><input id="address" type="number" value="0" min="0" max="281474976710655" required><label for="budget">Budget</label><input id="budget" type="number" value="32" min="0" max="64" required><button>Inspect</button></form></div>
+<pre id="cone"></pre><div id="holes"></div><form hidden class="edit" id="edit"><label for="literal">Value for selected hole</label><div class="row"><input type="text" id="literal"><button>Apply edit</button><label class="file">Load NHP1 patch<input type="file" id="patch"></label></div></form></section>
+<output id="status" role="status"></output>
+</main></body></html>

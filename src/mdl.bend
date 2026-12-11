@@ -16,11 +16,14 @@ def sig(a: D.Ty, b: D.Ty) -> D.Header:
   D.retype(grade(), a, b)
 
 def basis() -> D.Basis:
-  D.Basis{0n, 1n, 2n, 3n, 4n}
+  D.Basis{0n, 1n, 2n, 3n, 4n, 11n, 12n, 13n}
+
+def with_narrow_fractions(env: D.Env) -> D.Env:
+  D.Env{ports,grants} = env
+  D.Env{D.Schema{5n,D.BuildFraction{2n}} <> (D.Schema{7n,D.RationalParts{1n}} <> (D.Schema{14n,D.CarryFold{}} <> ports)),grants}
 
 def environment() -> D.Env:
-  D.Env{[D.Schema{0n,D.BoolAlternatives{}},D.Schema{1n,D.RationalParts{2n}},D.Schema{2n,D.BuildFraction{5n}},
-    D.Schema{3n,D.HQFields{}},D.Schema{4n,D.HQValue{}},D.Schema{5n,D.BuildFraction{2n}},D.Schema{7n,D.RationalParts{1n}}],[]}
+  with_narrow_fractions(D.numeric_environment(2n,basis()))
 
 def octet(n: Nat, +b: U32) -> Word(n):
   match n:
@@ -241,36 +244,20 @@ def bit_parameters(n: Nat) -> +List<D.Ty>:
 def bits_pair() -> D.Ty:
   D.Prod{D.TBool{},D.TBool{}}
 
-# Supply one selector on its own affine wire. The right wire carries the
-# typed alternatives produced so far and is consumed directly by port 0.
-def digit_select(+input: D.Ty,+out: D.Ty,selector: D.DAG,source: D.DAG) -> D.DAG:
-  +args = {D.Prod{D.TUnit{},input} : D.Ty}
-  +options = {D.Prod{D.TBool{},D.Prod{out,out}} : D.Ty}
-  ports = {D.Tensor{sig(args,options),selector,source} : D.DAG}
-  D.Compose{sig(args,out),D.Top0{sig(options,out),D.Input{0n}},ports}
-
 def bit_register(i: Nat) -> D.DAG:
   D.parameter(grade(),D.TUnit{},D.TBool{},i)
 
 def bit_literal(b: Bool) -> D.DAG:
   D.Top0{sig(D.TUnit{},D.TBool{}),D.Literal{D.VBool{b}}}
 
-def half_digit(a: Nat,c: D.DAG) -> D.DAG:
-  +out = bits_pair()
-  +pair = {D.Prod{out,out} : D.Ty}
-  table = {D.VPair{D.carry_alternatives(False{},False{}),D.carry_alternatives(True{},False{})} : D.Value}
-  row = digit_select(D.TUnit{},pair,bit_register(a),D.Top0{sig(D.TUnit{},D.Prod{pair,pair}),D.Literal{table}})
-  digit_select(unit_product(1n),out,c,row)
-
-def full_digit(a: Nat,b: Nat,c: D.DAG) -> D.DAG:
-  +out = bits_pair()
-  +pair = {D.Prod{out,out} : D.Ty}
-  +quad = {D.Prod{pair,pair} : D.Ty}
-  lo = {D.VPair{D.carry_alternatives(False{},False{}),D.carry_alternatives(False{},True{})} : D.Value}
-  hi = {D.VPair{D.carry_alternatives(True{},False{}),D.carry_alternatives(True{},True{})} : D.Value}
-  slab = digit_select(D.TUnit{},quad,bit_register(a),D.Top0{sig(D.TUnit{},D.Prod{quad,quad}),D.Literal{D.VPair{lo,hi}}})
-  row = digit_select(unit_product(1n),pair,bit_register(b),slab)
-  digit_select(unit_product(2n),out,c,row)
+def digit_gate(+input: D.Ty,left: D.DAG,right: D.DAG,carry: D.DAG) -> D.DAG:
+  +u = {D.TUnit{} : D.Ty}
+  +two = {D.Prod{u,u} : D.Ty}
+  +three = {D.Prod{u,two} : D.Ty}
+  +triple = {D.Prod{D.TBool{},bits_pair()} : D.Ty}
+  pack = {D.Tensor{sig(three,triple),left,D.Tensor{sig(two,bits_pair()),right,carry}} : D.DAG}
+  wires = {D.Top0{sig(input,three),D.Literal{D.VPair{D.VUnit{},D.VPair{D.VUnit{},D.VUnit{}}}}} : D.DAG}
+  D.Compose{sig(input,bits_pair()),D.Top0{D.full_adder_sig(grade()),D.Input{11n}},D.Compose{sig(input,triple),pack,wires}}
 
 def sum_spine(n: Nat,+index: Nat) -> D.DAG:
   match n:
@@ -292,20 +279,52 @@ def lower_digits(left: Nat,+width: Nat,+index: Nat,+first: Bool,+add: Bool,+inpu
     case 0n: sum_result(width,cod,input)
     case 1n+k:
       +carry = D.branch(D.DAG,first,u => bit_literal(Bool.not(add)),u => bit_register(0n))
-      +arity = Bool.pick(Nat,add,3n,2n)
-      digit = D.branch(D.DAG,add,u => full_digit(Nat.add(1n+width,index),index,carry),u => half_digit(index,carry))
-      evaluate = {D.Compose{sig(input,bits_pair()),digit,D.Top0{sig(input,unit_product(arity)),D.Literal{unit_args(arity)}}} : D.DAG}
+      left = D.branch(D.DAG,add,u => bit_register(Nat.add(1n+width,index)),u => bit_literal(False{}))
+      evaluate = digit_gate(input,left,bit_register(index),carry)
       D.bind_local(grade(),input,cod,[D.TBool{},D.TBool{}],evaluate,lower_digits(k,width,1n+index,False{},add,bits_pair(),cod))
 
+# Each tensor emits the current sum bit and routes its carry directly to
+# the remaining digits. The carry binder shifts the input register frame
+# by one at each position, keeping the next source bit at the same index.
+def successor_digits(left: Nat,+index: Nat) -> D.DAG:
+  match left:
+    case 0n: D.Top0{sig(D.TBool{},D.TUnit{}),D.One{}}
+    case 1n++k:
+      +b = {D.TBool{} : D.Ty}
+      +out = D.word_type(1n+k)
+      gate = digit_gate(b,bit_literal(False{}),bit_register(index),bit_register(0n))
+      emit = {D.Tensor{sig(bits_pair(),out),D.identity(grade(),b),successor_digits(k,index)} : D.DAG}
+      D.result_binder(grade(),out,[b],D.Compose{sig(b,out),emit,gate})
+
+def modular_successor(+n: Nat,+word: D.Ty) -> D.DAG:
+  seed = {D.Top0{sig(word,D.TBool{}),D.Literal{D.VBool{True{}}}} : D.DAG}
+  D.result_binder(grade(),word,bit_parameters(n),D.Compose{sig(word,word),successor_digits(n,1n+n),seed})
+
+def fold_carry_body(+w: D.Ty,left: D.DAG,right: D.DAG,carry: D.DAG,+input: D.Ty,+cod: D.Ty) -> D.DAG:
+  +u = {D.TUnit{} : D.Ty}
+  +two = {D.Prod{u,u} : D.Ty}
+  +three = {D.Prod{u,two} : D.Ty}
+  +cf_dom = {D.Prod{w,D.Prod{w,D.TBool{}}} : D.Ty}
+  pack = {D.Tensor{sig(three,cf_dom),left,D.Tensor{sig(two,D.Prod{w,D.TBool{}}),right,carry}} : D.DAG}
+  wires = {D.Top0{sig(input,three),D.Literal{D.VPair{D.VUnit{},D.VPair{D.VUnit{},D.VUnit{}}}}} : D.DAG}
+  D.Compose{sig(input,cod),D.Top0{sig(cf_dom,cod),D.Input{14n}},D.Compose{sig(input,cf_dom),pack,wires}}
+
+def fold_inc_body(+w: D.Ty,arg: D.DAG,carry: D.DAG,+cod: D.Ty) -> D.DAG:
+  +u = {D.TUnit{} : D.Ty}
+  +two = {D.Prod{u,u} : D.Ty}
+  +cf_dom = {D.Prod{w,D.TBool{}} : D.Ty}
+  pack = {D.Tensor{sig(two,cf_dom),arg,carry} : D.DAG}
+  wires = {D.Top0{sig(w,two),D.Literal{D.VPair{D.VUnit{},D.VUnit{}}}} : D.DAG}
+  D.Compose{sig(w,cod),D.Top0{sig(cf_dom,cod),D.Input{14n}},D.Compose{sig(w,cf_dom),pack,wires}}
+
 def word_reducer(+n: Nat,+add: Bool,+dom: D.Ty,+cod: D.Ty) -> D.DAG:
-  +word = D.word_type(n)
-  +fold = lower_digits(n,n,n,True{},add,word,cod)
-  +inner = D.result_binder(grade(),cod,bit_parameters(n),fold)
+  +w = D.word_type(n)
   D.branch(D.DAG,add,u =>
-    right = D.parameter(grade(),word,word,1n+n)
-    left = D.parameter(grade(),dom,word,1n)
-    after = D.bind_local(grade(),dom,cod,bit_parameters(n),left,D.Compose{sig(word,cod),inner,right})
-    D.Lift{D.Bind{sig(dom,cod),[word,word],after}},u => inner)
+    left = D.parameter(grade(),D.TUnit{},w,1n)
+    right = D.parameter(grade(),D.TUnit{},w,0n)
+    D.Lift{D.Bind{sig(dom,cod),[w,w],fold_carry_body(w,left,right,bit_literal(False{}),dom,cod)}},u =>
+    arg = D.parameter(grade(),D.TUnit{},w,0n)
+    D.Lift{D.Bind{sig(dom,cod),[w],fold_inc_body(w,arg,bit_literal(True{}),cod)}})
 
 def integer_candidate(+add: Bool, width: +Maybe<Nat>, +dom: D.Ty, +cod: D.Ty) -> +Maybe<D.DAG>:
   match width:
@@ -319,21 +338,18 @@ def integer_candidate(+add: Bool, width: +Maybe<Nat>, +dom: D.Ty, +cod: D.Ty) ->
 
 def add_candidate(+dom: D.Ty,cod: D.Ty) -> +Maybe<D.DAG>:
   match dom:
-    case D.Prod{a,b}: integer_candidate(True{},word_width(6n,a,0n),dom,cod)
+    case D.Prod{a,b}: integer_candidate(True{},word_width(16n,a,0n),dom,cod)
     case _: None{}
 
 def as_rat(r: D.Rational) -> H.Rat:
-  match r:
-    case D.Fraction{+n,d}: H.rat_from_parts(D.signed_negative(n),D.signed_mag(n),D.positive_mag(d))
+  D.exact_coordinate(r)
 
 def as_hq(v: D.Value) -> H.HQ:
-  match v:
-    case D.VHQ{a,b,c,d}: H.HQ{as_rat(a),as_rat(b),as_rat(c),as_rat(d)}
-    case _: H.failed_hq(H.BadPayload{})
+  D.exact_vector(v)
 
 def as_fraction(r: H.Rat) -> D.Rational:
   match r:
-    case H.Frac{s,n,d}: D.Fraction{D.signed_bits(s,n),D.positive_bits(d)}
+    case H.Frac{s,n,d}: D.ratio_parts(s,n,d)
     case H.Invalid{_}: D.Fraction{D.Zed{},D.End{}}
 
 def as_value(q: H.HQ) -> D.Value:
@@ -361,239 +377,42 @@ def axis_value(axis: D.Axis,q: H.HQ) -> H.Rat:
     case D.Y{} H.HQ{_,_,y,_}: y
     case D.Z{} H.HQ{_,_,_,z}: z
 
-def scalar_negation() -> D.DAG:
-  +parts = D.rational_parts_type(2n)
-  +x = D.variable(grade(),parts)
-  sign = D.after_map(D.fst(x),D.TBool{},D.invert_bit(grade(),0n))
-  flip = D.expression(D.paired(sign,D.snd(x)))
-  source = {D.Top0{sig(D.TRat{},parts),D.Input{1n}} : D.DAG}
-  build = {D.Top0{sig(parts,D.TRat{}),D.Input{5n}} : D.DAG}
-  D.compose_maps(grade(),D.TRat{},D.TRat{},build,D.compose_maps(grade(),D.TRat{},parts,flip,source))
+def binary_hq(port: Nat) -> D.DAG:
+  D.Top0{sig(D.Prod{D.THQ{},D.THQ{}},D.THQ{}),D.Input{port}}
 
-def signed_coordinate(+coefficient: H.Rat,input: D.Axis) -> +Maybe<D.DAG>:
-  +scalar = D.coordinate_wire(grade(),D.TRat{},input)
-  +four = D.four_type(D.TRat{})
-  read = {D.Top0{sig(D.THQ{},four),D.Input{3n}} : D.DAG}
-  +wire = D.compose_maps(grade(),D.THQ{},D.TRat{},scalar,read)
-  D.branch(+Maybe<D.DAG>,H.rat_eq(coefficient,H.rat_one()),u => Some{wire},u =>
-    D.branch(+Maybe<D.DAG>,H.rat_eq(coefficient,H.rat_neg(H.rat_one())),u =>
-      Some{D.compose_maps(grade(),D.THQ{},D.TRat{},scalar_negation(),wire)},u => None{}))
+# Apply a typed binary reducer on the left edge of a product and pass
+# its right edge through. The next reducer consumes both results.
+def compose_hq(first: Nat,second: Nat) -> D.DAG:
+  +pair = {D.Prod{D.THQ{},D.THQ{}} : D.Ty}
+  +dom = {D.Prod{pair,D.THQ{}} : D.Ty}
+  D.Compose{sig(dom,D.THQ{}),binary_hq(second),D.Tensor{sig(dom,pair),binary_hq(first),D.identity(grade(),D.THQ{})}}
 
-def motion_row(axes: +List<D.Axis>,+k: H.HQ,+row: D.Axis) -> +Maybe<D.DAG>:
-  match axes:
-    case Nil{}: None{}
-    case Con{+axis,rest}:
-      entry = axis_value(row,H.mul(k,direction(axis)))
-      prefer(signed_coordinate(entry,axis),u => motion_row(rest,k,row))
-
-def assemble_jet(a: +Maybe<D.DAG>,b: +Maybe<D.DAG>,c: +Maybe<D.DAG>,d: +Maybe<D.DAG>) -> +Maybe<D.DAG>:
-  match a b c d:
-    case Some{w} Some{x} Some{y} Some{z}:
-      +four = D.four_type(D.TRat{})
-      value = {D.Top0{sig(four,D.THQ{}),D.Input{4n}} : D.DAG}
-      packed = D.pack_four(grade(),D.THQ{},D.TRat{},w,x,y,z)
-      Some{close_map(D.THQ{},D.THQ{},D.compose_maps(grade(),D.THQ{},D.THQ{},value,packed))}
-    case _ _ _ _: None{}
-
-def unit_motion(+k: H.HQ,+force: H.HQ) -> +Maybe<D.DAG>:
-  +axes = {[D.W{},D.X{},D.Y{},D.Z{}] : +List<D.Axis>}
-  D.branch(+Maybe<D.DAG>,H.hq_is_zero(force) && H.rat_eq(H.norm_sq(k),H.rat_one()),u =>
-    assemble_jet(motion_row(axes,k,D.W{}),motion_row(axes,k,D.X{}),motion_row(axes,k,D.Y{}),motion_row(axes,k,D.Z{})),u => None{})
-
-# Partially evaluate the Hamilton sum on a measured symmetric grid. Each
-# checked scalar constructor supplies zero, one positive step or its
-# negative. Off-grid inputs return a cut. The terms come from columns
-# of the ordered Hamilton product, including its noncommuting signs.
-type Grid is Data:
-  UnitGrid{}
-  ScaledGrid{numerator: U32,denominator: U32,step: H.Rat}
-
-def first_magnitude(r: H.Rat,other: H.Rat) -> H.Rat:
-  match r:
-    case H.Frac{_,H.Bit{b,n},d}: H.Frac{False{},H.Bit{b,n},d}
-    case _: other
-
-def step_of(q: H.HQ,other: H.Rat) -> H.Rat:
-  match q:
-    case H.HQ{w,x,y,z}: first_magnitude(w,first_magnitude(x,first_magnitude(y,first_magnitude(z,other))))
-
-def on_grid(q: H.HQ,+step: H.Rat) -> Bool:
-  match q:
-    case H.HQ{w,x,y,z}:
-      (H.rat_eq(first_magnitude(w,step),step) && H.rat_eq(first_magnitude(x,step),step)) &&
-        (H.rat_eq(first_magnitude(y,step),step) && H.rat_eq(first_magnitude(z,step),step))
-
-def measured_grid(+step: H.Rat,p: H.HQ,q: H.HQ) -> +Maybe<Grid>:
-  match step:
-    case H.Frac{False{},+n,+d}:
-      ok = (H.mag_valid(2n,n) && H.mag_valid(2n,d)) && (on_grid(p,step) && on_grid(q,step))
-      grid = Bool.pick(Grid,H.rat_eq(step,H.rat_one()),UnitGrid{},ScaledGrid{H.mag_u32(n),H.mag_u32(d),step})
-      Bool.pick(+Maybe<Grid>,ok,Some{grid},None{})
-    case _: None{}
-
-def grid_scale(grid: Grid) -> H.Rat:
-  match grid:
-    case UnitGrid{}: H.rat_one()
-    case ScaledGrid{_,_,step}: step
-
-def check_bit(+expected: Bool,+bit: D.Expression,+rest: D.Expression) -> D.Expression:
-  +miss = D.bit_constant(grade(),D.rational_parts_type(2n),False{})
-  D.branch(D.Expression,expected,u => D.conditional(bit,miss,rest,0n),u => D.conditional(bit,rest,miss,0n))
-
-def check_word(+i: U32,+x: D.Expression,rest: D.Expression) -> D.Expression:
-  low = U32.is_ne(U32.and(i,1),0)
-  high = U32.is_ne(U32.and(i,2),0)
-  check_bit(low,D.fst(x),check_bit(high,D.fst(D.snd(x)),rest))
-
-def grid_tag(n: U32,d: U32) -> D.DAG:
-  +parts = D.rational_parts_type(2n)
-  +pair = {D.Prod{D.TBool{},D.TBool{}} : D.Ty}
-  +args = D.variable(grade(),parts)
-  +mag = D.fst(D.snd(args))
-  den = D.snd(D.snd(args))
-  +one = D.bit_constant(grade(),parts,True{})
-  valid = check_word(n,mag,check_word(d,den,one))
-  +h = sig(parts,pair)
-  cut = {D.MapExpr{h,D.Bot{h,D.Refusal{3n}}} : D.Expression}
-  signed = D.paired(one,D.fst(args))
-  zero = D.constant(grade(),parts,pair,D.VPair{D.VBool{False{}},D.VBool{False{}}})
-  is_zero = D.after_map(mag,D.TBool{},D.zero_test(2n,grade(),0n))
-  D.expression(D.conditional(is_zero,D.conditional(valid,cut,signed,0n),zero,0n))
-
-def grid_choice(+flags: D.Expression,zero: D.Expression,positive: D.Expression,negative: D.Expression) -> D.Expression:
-  D.conditional(D.fst(flags),zero,D.conditional(D.snd(flags),positive,negative,0n),0n)
-
-# Decode each exact rational once on a disjoint tensor wire. The four
-# rows of the ordered Hamilton product share the resulting flag tuple.
-def scalar_flags(grid: Grid) -> D.DAG:
-  match grid:
-    case UnitGrid{}:
-      +parts = D.rational_parts_type(1n)
-      +v = D.variable(grade(),parts)
-      fields = D.expression(D.paired(D.fst(D.fst(D.snd(v))),D.fst(v)))
-      D.compose_maps(grade(),D.TRat{},bits_pair(),fields,D.Top0{sig(D.TRat{},parts),D.Input{7n}})
-    case ScaledGrid{n,d,_}:
-      +parts = D.rational_parts_type(2n)
-      D.compose_maps(grade(),D.TRat{},bits_pair(),grid_tag(n,d),D.Top0{sig(D.TRat{},parts),D.Input{1n}})
-
-def parallel_four(+a: D.Ty,+b: D.Ty,w: D.DAG,x: D.DAG,y: D.DAG,z: D.DAG) -> D.DAG:
-  +aa = {D.Prod{a,a} : D.Ty}
-  +bb = {D.Prod{b,b} : D.Ty}
-  yz = D.linked_tensor(sig(aa,bb),y,z)
-  xyz = D.linked_tensor(sig(D.Prod{a,aa},D.Prod{b,bb}),x,yz)
-  D.linked_tensor(sig(D.four_type(a),D.four_type(b)),w,xyz)
-
-def shared_flags(+grid: Grid) -> D.DAG:
-  +f = scalar_flags(grid)
-  +input = D.four_type(D.TRat{})
-  D.compose_maps(grade(),D.THQ{},D.four_type(bits_pair()),parallel_four(D.TRat{},bits_pair(),f,f,f,f),D.Top0{sig(D.THQ{},input),D.Input{3n}})
-
-def grid_sum(axes: +List<D.Axis>,+coeff: H.HQ,+row: D.Axis,+sum: H.Rat) -> D.Expression:
-  match axes:
-    case Nil{}:
-      +dom = D.four_type(bits_pair())
-      +h = sig(dom,D.TRat{})
-      D.branch(D.Expression,H.valid_rat(sum),u => D.constant(grade(),dom,D.TRat{},D.VRat{as_fraction(sum)}),
-        u => D.MapExpr{h,D.Bot{h,D.Refusal{1n}}})
-    case Con{+axis,+rest}:
-      +weight = axis_value(row,H.mul(coeff,direction(axis)))
-      D.branch(D.Expression,H.rat_eq(weight,H.rat_zero()),u => grid_sum(rest,coeff,row,sum),u =>
-        flags = {D.MapExpr{sig(D.four_type(bits_pair()),bits_pair()),D.coordinate_wire(grade(),bits_pair(),axis)} : D.Expression}
-        grid_choice(flags,grid_sum(rest,coeff,row,sum),
-          grid_sum(rest,coeff,row,H.rat_add(sum,weight)),grid_sum(rest,coeff,row,H.rat_sub(sum,weight))))
-
-# Select a partial sum by its two typed grid constructors. For a row with
-# one or two nonzero coefficients the exact alternatives fit in one
-# literal operand. There is no table of observed poses or output tuples.
-type Contribution is Data:
-  Contribution{axis: D.Axis,weight: H.Rat}
-
-def active_terms(axes: +List<D.Axis>,+coeff: H.HQ,+row: D.Axis) -> +List<Contribution>:
-  match axes:
-    case Nil{}: []
-    case Con{+ax,t}:
-      +w = axis_value(row,H.mul(coeff,direction(ax)))
-      +tail = active_terms(t,coeff,row)
-      D.branch(+List<Contribution>,H.rat_eq(w,H.rat_zero()),u => tail,u => Contribution{ax,w} <> tail)
-
-def options_type(n: Nat) -> D.Ty:
-  match n:
-    case 0n: D.TRat{}
-    case 1n+k:
-      +child = options_type(k)
-      D.Prod{child,child}
-
-def case_fields(z: +Maybe<D.Value>,p: +Maybe<D.Value>,n: +Maybe<D.Value>) -> +Maybe<D.Value>:
-  match z p n:
-    case Some{+zero} Some{up} Some{down}: Some{D.VPair{D.VPair{zero,zero},D.VPair{up,down}}}
-    case _ _ _: None{}
-
-def axis_cases(terms: +List<Contribution>,+sum: H.Rat) -> +Maybe<D.Value>:
-  match terms:
-    case Nil{}: D.branch(+Maybe<D.Value>,H.valid_rat(sum),u => Some{D.VRat{as_fraction(sum)}},u => None{})
-    case Con{Contribution{_,+w},+t}: case_fields(axis_cases(t,sum),axis_cases(t,H.rat_add(sum,w)),axis_cases(t,H.rat_sub(sum,w)))
-
-def flag_register(+ax: D.Axis,first: Bool) -> D.DAG:
-  +tuple = D.four_type(bits_pair())
-  reg = D.parameter(grade(),D.TUnit{},tuple,0n)
-  pair = D.compose_maps(grade(),D.TUnit{},bits_pair(),D.coordinate_wire(grade(),bits_pair(),ax),reg)
-  D.compose_maps(grade(),D.TUnit{},D.TBool{},D.field_projection(grade(),D.TBool{},D.TBool{},first),pair)
-
-def reduce_axes(terms: +List<Contribution>,+depth: Nat,+count: Nat,source: D.DAG) -> D.DAG:
-  match terms:
-    case Nil{}: D.compose_maps(grade(),D.TUnit{},D.TRat{},source,D.Top0{sig(D.TUnit{},unit_product(depth)),D.Literal{unit_args(depth)}})
-    case Con{Contribution{+ax,_},t}:
-      nonzero = digit_select(unit_product(depth),options_type(Nat.sub(count,1n)),flag_register(ax,True{}),source)
-      signed = digit_select(unit_product(1n+depth),options_type(Nat.sub(count,2n)),flag_register(ax,False{}),nonzero)
-      reduce_axes(t,Nat.add(2n,depth),Nat.sub(count,2n),signed)
-
-def small_row(+terms: +List<Contribution>,sum: H.Rat) -> +Maybe<D.DAG>:
-  +n = Nat.mul(2n,List.length(&2,Contribution,terms))
-  Maybe.map(&2,D.Value,D.DAG,v => reduce_axes(terms,0n,n,D.Top0{sig(D.TUnit{},options_type(n)),D.Literal{v}}),axis_cases(terms,sum))
-
-def compact_or_row(candidate: +Maybe<D.DAG>,coeff: H.HQ,axis: D.Axis,sum: H.Rat) -> D.DAG:
-  match candidate:
-    case Some{g}: g
-    case None{}:
-      +tuple = D.four_type(bits_pair())
-      row = grid_sum([D.W{},D.X{},D.Y{},D.Z{}],coeff,axis,sum)
-      D.compose_maps(grade(),D.TUnit{},D.TRat{},D.expression(row),D.parameter(grade(),D.TUnit{},tuple,0n))
-
-def jet_scalar(+coeff: H.HQ,+axis: D.Axis,+force: H.HQ) -> D.DAG:
-  +terms = active_terms([D.W{},D.X{},D.Y{},D.Z{}],coeff,axis)
-  +sum = axis_value(axis,force)
-  compact = D.branch(+Maybe<D.DAG>,Nat.is_le(List.length(&2,Contribution,terms),2n),u => small_row(terms,sum),u => None{})
-  compact_or_row(compact,coeff,axis,sum)
-
-def grid_jet(+grid: Grid,k: H.HQ,+force: H.HQ) -> +Maybe<D.DAG>:
-  +coeff = H.scale(grid_scale(grid),k)
-  +tuple = D.four_type(bits_pair())
-  +values = D.four_type(D.TRat{})
-  +units = D.four_type(D.TUnit{})
-  rows = parallel_four(D.TUnit{},D.TRat{},jet_scalar(coeff,D.W{},force),jet_scalar(coeff,D.X{},force),
-    jet_scalar(coeff,D.Y{},force),jet_scalar(coeff,D.Z{},force))
-  args = {D.Top0{sig(tuple,units),D.Literal{D.VPair{D.VUnit{},D.VPair{D.VUnit{},D.VPair{D.VUnit{},D.VUnit{}}}}}} : D.DAG}
-  packed = D.compose_maps(grade(),tuple,values,rows,args)
-  output = D.compose_maps(grade(),tuple,D.THQ{},D.Top0{sig(values,D.THQ{}),D.Input{4n}},packed)
-  Some{close_map(D.THQ{},D.THQ{},D.compose_maps(grade(),D.THQ{},D.THQ{},close_map(tuple,D.THQ{},output),shared_flags(grid)))}
-
-def specialize_grid(grid: +Maybe<Grid>,k: H.HQ,force: H.HQ,full: Unit -> +Maybe<D.DAG>) -> +Maybe<D.DAG>:
-  match grid:
-    case None{}: full(Unit{})
-    case Some{g}: grid_jet(g,k,force)
-
-def compile_motion(+k: H.HQ,+force: H.HQ,grid: +Maybe<Grid>) -> +Maybe<D.DAG>:
-  match k:
-    case H.HQ{w,x,y,z}:
-      D.branch(+Maybe<D.DAG>, H.valid_vector(k) && (H.valid_vector(force) && H.rat_le(w,H.rat_zero())), u =>
-        prefer(unit_motion(k,force),u => specialize_grid(grid,k,force,u => closed_result(D.exact_jet(2n,grade(),basis(),as_fraction(H.rat_neg(w)),as_value(H.HQ{H.rat_zero(),x,y,z}),as_value(force)),
-          D.THQ{},D.THQ{}))),u => None{})
+def fixed_motion(+k: H.HQ,+force: H.HQ) -> +Maybe<D.DAG>:
+  +q = {D.THQ{} : D.Ty}
+  +input = {D.Prod{D.Prod{q,D.TUnit{}},q} : D.Ty}
+  +pair = {D.Prod{q,q} : D.Ty}
+  +dom = {D.Prod{pair,q} : D.Ty}
+  constants = {D.Top0{sig(q,input),D.Literal{D.VPair{D.VPair{as_value(k),D.VUnit{}},as_value(force)}}} : D.DAG}
+  pose = {D.Tensor{sig(D.Prod{q,D.TUnit{}},pair),D.identity(grade(),q),D.parameter(grade(),D.TUnit{},q,0n)} : D.DAG}
+  args = {D.Tensor{sig(input,dom),pose,D.identity(grade(),q)} : D.DAG}
+  D.branch(+Maybe<D.DAG>,H.valid_vector(k) && H.valid_vector(force),u =>
+    Some{close_map(q,q,D.Compose{sig(q,q),compose_hq(12n,13n),D.Compose{sig(q,dom),args,constants}})},u => None{})
 
 def motion(+p: H.HQ,+q: H.HQ,+v: H.HQ,w: H.HQ) -> +Maybe<D.DAG>:
   +difference = H.sub(q,p)
   inverse = H.scale(H.rat_div(H.rat_one(),H.norm_sq(difference)),H.conj(difference))
   +k = H.mul(H.sub(w,v),inverse)
-  compile_motion(k,H.sub(v,H.mul(k,p)),measured_grid(step_of(p,step_of(q,H.rat_one())),p,q))
+  fixed_motion(k,H.sub(v,H.mul(k,p)))
+
+def fitted_reducers(first: Nat,second: Nat,+a: Episode,+b: Episode) -> +Maybe<D.DAG>:
+  +q = {D.THQ{} : D.Ty}
+  +dom = {D.Prod{D.Prod{q,q},q} : D.Ty}
+  +g = close_map(dom,q,compose_hq(first,second))
+  D.branch(+Maybe<D.DAG>,fit(g,a) && fit(g,b),u => Some{g},u => None{})
+
+def composed_reducers(+a: Episode,+b: Episode) -> +Maybe<D.DAG>:
+  prefer(fitted_reducers(12n,12n,a,b),u => prefer(fitted_reducers(12n,13n,a,b),
+    u => prefer(fitted_reducers(13n,12n,a,b),u => fitted_reducers(13n,13n,a,b))))
 
 def step_generator(step: +Maybe<D.DAG>,+n: Nat,dom: D.Ty,+state: D.Ty) -> +Maybe<D.DAG>:
   match step:
@@ -754,15 +573,32 @@ def role_transition(bank: H.HQBank,slot: U32,+key: H.HQ,target: H.HQ,owner: +May
     roles: D.Ty,cod: D.Ty,values: D.Value,outcome: D.Value) -> +Maybe<Episode>:
   grounded(H.route_features(bank,slot,key,target,owner,lane),group,roles,cod,values,outcome,key)
 
-def elaborate(rule: Rule,e: Episode,f: Episode) -> +Maybe<D.DAG>:
+# A modular affine relation must have the same intercept on both traces.
+# Test this necessary condition before expanding a multiplier circuit.
+def modular_offset(+n: Nat,dom: D.Ty,+cod: D.Ty,+x: D.Value,y: D.Value,c: U32) -> U32:
+  match x:
+    case D.VPair{l,r}:
+      base = D.branch(U32,D.ty_eq(dom,D.Prod{cod,cod}),u => U32.add(word_number(n,l),word_number(n,r)),u => U32.mul(c,word_number(n,x)))
+      U32.and(U32.sub(word_number(n,y),base),U32.sub(U32.shln(1,n),1))
+    case _: word_number(n,y)
+
+def affine_trial(width: +Maybe<Nat>,+dom: D.Ty,+cod: D.Ty,+x: D.Value,+y: D.Value,z: D.Value,w: D.Value,+coef: U32) -> +Maybe<D.DAG>:
+  match width:
+    case Some{+n}:
+      D.branch(+Maybe<D.DAG>,U32.is_eq(modular_offset(n,dom,cod,x,y,coef),modular_offset(n,dom,cod,z,w,coef)),
+        u => shifted(Some{n},dom,cod,x,y,coef),u => None{})
+    case None{}: None{}
+
+def elaborate(rule: Rule,+e: Episode,+f: Episode) -> +Maybe<D.DAG>:
   match rule e f:
     case Structural{} Episode{a,b,x,y,k} Episode{_,_,z,w,j}: template(a,b,x,z,y,w,k,j)
-    case Increment{} Episode{+a,b,_,_,_} _: integer_candidate(False{},word_width(6n,a,0n),a,b)
+    case Increment{} Episode{+a,b,_,_,_} _: integer_candidate(False{},word_width(16n,a,0n),a,b)
     case Sum{} Episode{a,b,_,_,_} _: add_candidate(a,b)
     case Cycle{} Episode{a,b,x,y,k} Episode{_,_,z,w,j}: periodic(a,b,x,z,y,w,k,j)
+    case AffineMotion{} Episode{D.Prod{D.Prod{D.THQ{},D.THQ{}},D.THQ{}},D.THQ{},_,_,_} _: composed_reducers(e,f)
     case AffineMotion{} Episode{D.THQ{},D.THQ{},x,y,k} Episode{_,_,z,w,j}: motion(as_hq(x),as_hq(z),as_hq(y),as_hq(w))
     case ContextCut{axis} Episode{a,b,x,y,k} Episode{_,_,z,w,j}: context_cut(axis,a,b,x,z,y,w,k,j)
-    case Linear{c} Episode{a,+b,x,y,k} _: shifted(word_width(6n,b,0n),a,b,x,y,c)
+    case Linear{c} Episode{a,+b,x,y,k} Episode{_,_,z,w,_}: affine_trial(word_width(6n,b,0n),a,b,x,y,z,w,c)
     case _ _ _: None{}
 
 def checked_graph(r: Result<&2,&2,Unit,D.DAG>) -> +Maybe<D.DAG>:
@@ -791,10 +627,11 @@ def coefficient_fits(width: +Maybe<Nat>,c: U32) -> Bool:
 def applicable(rule: Rule,e: Episode) -> Bool:
   match rule e:
     case Structural{} _: True{}
+    case AffineMotion{} Episode{D.Prod{D.Prod{D.THQ{},D.THQ{}},D.THQ{}},D.THQ{},_,_,_}: True{}
     case AffineMotion{} Episode{D.THQ{},D.THQ{},_,_,_}: True{}
     case ContextCut{_} Episode{D.Prod{D.THQ{},_},_,_,_,_}: True{}
-    case Increment{} Episode{w,_,_,_,_}: width_present(word_width(6n,w,0n))
-    case Sum{} Episode{D.Prod{+a,b},_,_,_,_}: D.ty_eq(a,b) && width_present(word_width(6n,a,0n))
+    case Increment{} Episode{w,_,_,_,_}: width_present(word_width(16n,w,0n))
+    case Sum{} Episode{D.Prod{+a,b},_,_,_,_}: D.ty_eq(a,b) && width_present(word_width(16n,a,0n))
     case Cycle{} Episode{D.Prod{w,s},b,_,_,_}: D.ty_eq(s,b) && width_present(word_width(4n,w,0n))
     case Linear{+coef} Episode{+a,+b,_,_,_}:
       (D.ty_eq(a,b) || (D.ty_eq(a,D.Prod{b,b}) && U32.is_eq(coef,0))) && coefficient_fits(word_width(6n,b,0n),coef)
@@ -1144,7 +981,7 @@ def remaining_bits(xs: D.Bits) -> D.Bits:
 def proof_wire(c: Contract,tail: D.Bits) -> D.Bits:
   match c:
     case Contract{a,b,+xs}: False{} <> D.ty_put(a,D.ty_put(b,D.nat_put(List.length(&2,D.Value,xs),support_wire(xs,tail))))
-    case Demonstrated{a,b,+rows}: False{} <> D.ty_put(a,D.ty_put(b,D.nat_put(List.length(&2,Demonstration,rows),support_wire(inputs(rows),tail))))
+    case Demonstrated{a,b,+rows}: False{} <> D.ty_put(a,D.ty_put(b,D.nat_put(List.length(&2,Demonstration,rows),tail)))
     case Conditioned{group,inner}: True{} <> D.nat_put(feature_group(group),remaining_bits(proof_wire(inner,tail)))
 
 def field_bits(n: Nat,+word: U32,tail: D.Bits) -> D.Bits:
@@ -1169,8 +1006,30 @@ def record(a: Result<&2,&2,D.Fault,H.Mag>,b: Result<&2,&2,D.Fault,H.Mag>,+da: Na
       Some{Record{da,x,db,y,D.bit_len(proof)}}
     case _ _: None{}
 
+# Price one query drawn from the frozen distribution. Round the exact
+# weighted mean upward once, after summation, on both sides of the bill.
+def ceiling_quotient(pair: H.Mag & H.Mag) -> H.Mag:
+  (q,r) = pair
+  match r:
+    case H.End{}: q
+    case H.Bit{_,_}: H.mag_inc(q)
+
+def mean_charge(total: Result<&2,&2,D.Fault,H.Mag>,+weight: H.Mag) -> Result<&2,&2,D.Fault,H.Mag>:
+  match total weight:
+    case Fail{fault} _: Fail{fault}
+    case Done{_} H.End{}: Fail{D.BadArgument{}}
+    case Done{+sum} H.Bit{_,_}:
+      D.branch(Result<&2,&2,D.Fault,H.Mag>,H.mag_valid(256n,sum) && H.mag_valid(256n,weight),
+        u => Done{ceiling_quotient(H.mag_divmod(sum,weight))},u => Fail{D.BudgetOverflow{}})
+
+def probe_weight(ps: +List<D.Probe>) -> H.Mag:
+  match ps:
+    case Nil{}: H.End{}
+    case Con{D.Probe{w,_,_,_},rest}: H.mag_plus(D.positive_mag(w),probe_weight(rest))
+
 def billed(+ps: +List<D.Probe>,+g: D.DAG,+old: D.DAG,c: Contract,s: U32,id: U32,dependency: Nat) -> +Maybe<Record>:
-  record(D.energy_bill(g,ps),D.energy_bill(old,ps),D.desc_bits(g),Nat.add(D.desc_bits(old),dependency),c,s,id)
+  +weight = probe_weight(ps)
+  record(mean_charge(D.energy_bill(g,ps),weight),mean_charge(D.energy_bill(old,ps),weight),D.desc_bits(g),Nat.add(D.desc_bits(old),dependency),c,s,id)
 
 def has_row(rows: +List<Demonstration>,+x: D.Value,+y: D.Value) -> Bool:
   match rows:
@@ -1197,16 +1056,16 @@ def table_energy(todo: +List<Demonstration>,+rows: +List<Demonstration>,+b: D.Ty
       prior = D.tariff_bill(table_result(table_lookup(rows,x,0n),x,b,old))
       table_energy(rest,rows,b,g,old,H.mag_plus(xsum,magnitude(new)),H.mag_plus(ysum,magnitude(prior)))
 
-def table_record(costs: H.Mag & H.Mag,d: Nat,b: Nat,c: Contract,s: U32,id: U32) -> +Maybe<Record>:
+def table_record(costs: H.Mag & H.Mag,+weight: H.Mag,d: Nat,b: Nat,c: Contract,s: U32,id: U32) -> +Maybe<Record>:
   (x,y) = costs
-  record(Done{x},Done{y},d,b,c,s,id)
+  record(mean_charge(Done{x},weight),mean_charge(Done{y},weight),d,b,c,s,id)
 
 def price_contract(inner: Contract,c: Contract,+g: D.DAG,+old: D.DAG,s: U32,id: U32) -> +Maybe<Record>:
   match inner:
     case Contract{_,_,xs}: billed(probes(xs),g,old,c,s,id,0n)
     case Demonstrated{a,+b,rs}:
       +rows = unique_rows(rs)
-      table_record(table_energy(rows,rows,b,D.intern(g),D.intern(old),H.End{},H.End{}),D.desc_bits(g),Nat.add(D.desc_bits(old),tape_description(a,b,rows)),c,s,id)
+      table_record(table_energy(rows,rows,b,D.intern(g),D.intern(old),H.End{},H.End{}),magnitude(List.length(&2,Demonstration,rows)),D.desc_bits(g),Nat.add(D.desc_bits(old),tape_description(a,b,rows)),c,s,id)
     case _: None{}
 
 def bill(+c: Contract,g: D.DAG,old: D.DAG,stage: U32,ticket: U32) -> +Maybe<Record>:
@@ -1267,8 +1126,8 @@ def canonical(r: Result<&2,&2,Unit,D.DAG>,g: D.DAG) -> Bool:
 
 def prediction_ports(g: D.DAG) -> Bool:
   match g:
-    case D.Top0{_,D.Input{+id}}: (Nat.is_lt(id,6n) || Nat.is_eq(id,7n))
-    case D.Bot{_,D.Refutation{+id,_}}: (Nat.is_lt(id,6n) || Nat.is_eq(id,7n))
+    case D.Top0{_,D.Input{+id}}: (Nat.is_lt(id,6n) || Nat.is_eq(id,7n)) || (Nat.is_le(11n,id) && Nat.is_le(id,14n))
+    case D.Bot{_,D.Refutation{+id,_}}: Nat.is_lt(id,6n) || Nat.is_eq(id,7n)
     case D.Compose{_,l,r}: prediction_ports(l) && prediction_ports(r)
     case D.Tensor{_,l,r}: prediction_ports(l) && prediction_ports(r)
     case D.Lift{D.Raise{_,_,body}}: prediction_ports(body)
@@ -2035,7 +1894,18 @@ def schedule(done: Bool,+m: Market,+next: U32,+a: Alphabet,+f: Frame,+prev: +May
   match done:
     case False{}: Learner{m,next,a,f,Search{prev,anchor,U32.add(phase,1),best,epoch},Vacant{},None{},cursor,n}
     case True{}:
-      opened_trial(start(best,m,U32.sub(next,1),a,f,cursor,n),next,a,f,Search{anchor,changed(fresh,anchor),0,None{},epoch},cursor,n)
+      opened_trial(start(best,m,U32.sub(next,1),a,f,cursor,n),next,a,f,Search{anchor,fresh,0,None{},epoch},cursor,n)
+
+# Check the frozen static comparison before spending a prospective window.
+# A pair that happened to fit two anchors cannot crowd out a candidate
+# that explains the accumulated reductions. The publication gate prices
+# the final contract again after the strictly later validation bytes.
+def competitive(m: Market,proposal: +Maybe<D.DAG>,ticket: U32) -> +Maybe<D.DAG>:
+  match m proposal:
+    case Market{s,_,+c,+old,_} Some{+g}:
+      D.branch(+Maybe<D.DAG>,compare_contract(c,g,old),u =>
+        D.branch(+Maybe<D.DAG>,improves(bill(c,g,old,s,ticket),0n,0n),v => Some{g},v => None{}),u => None{})
+    case _ None{}: None{}
 
 def enumerate_open(open: Bool,+m: Market,+id: U32,+a: Alphabet,+f: Frame,s: Search,+fresh: +Maybe<Episode>,cursor: U32,n: Nat) -> Learner:
   match open s:
@@ -2043,7 +1913,7 @@ def enumerate_open(open: Bool,+m: Market,+id: U32,+a: Alphabet,+f: Frame,s: Sear
     case True{} Search{None{},anchor,_,_,epoch}: Learner{m,id,a,f,Search{changed(fresh,anchor),None{},0,None{},epoch},Vacant{},None{},cursor,n}
     case True{} Search{Some{e},None{},_,_,epoch}: Learner{m,id,a,f,Search{Some{e},fresh,0,None{},epoch},Vacant{},None{},cursor,n}
     case True{} Search{Some{+e},Some{+b},+p,best,epoch}:
-      candidate = synthesize(rule(p),e,b)
+      candidate = competitive(m,synthesize(rule(p),e,b),id)
       schedule(U32.is_eq(p,72),m,U32.add(id,1),a,f,Some{e},Some{b},p,cheaper(best,candidate),fresh,epoch,cursor,n)
 
 def enumerate(+m: Market,+id: U32,+a: Alphabet,+f: Frame,s: Search,+fresh: +Maybe<Episode>,cursor: U32,n: Nat) -> Learner:
@@ -2126,10 +1996,11 @@ def counted_contact(prior: Epoch,+forecast: E.Forecast,claim: +Maybe<U32>,+byte:
   match prior claim:
     case Epoch{+k,+g,+c} Some{+mode}:
       +length = U32.to_nat(E.shannon_len(E.count_at(forecast,byte)))
-      gain = Bool.pick(Nat,U32.is_eq(mode,byte),Nat.sub(8n,length),0n)
+      +gain = Bool.pick(Nat,U32.is_eq(mode,byte),Nat.sub(8n,length),0n)
       penalty = Bool.pick(Nat,U32.is_eq(mode,byte),Nat.min(1n,Nat.sub(length,8n)),1n)
-      cost = Nat.add(c,Nat.add(rent,penalty))
-      D.branch(Epoch,Nat.is_lt(k,4095n),u => Epoch{1n+k,Nat.add(g,gain),cost},u => empty_epoch())
+      +charge = Nat.add(rent,penalty)
+      D.branch(Epoch,Nat.is_lt(k,4095n),u => Epoch{1n+k,Nat.add(g,gain),Nat.add(c,charge)},
+        u => Epoch{1n,gain,charge})
     case previous None{}: previous
 
 def contact_epoch(e: E.EconomyState,s: Search,byte: U32) -> Search:

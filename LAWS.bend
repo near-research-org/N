@@ -87,8 +87,8 @@ def associative_slots(t: I.Associative) -> Nat:
     case I.Cell{_,_,_,_,_}: 1n
     case I.Fork{_,l,r}: Nat.add(associative_slots(l),associative_slots(r))
 
-def associative_update_size(+t: I.Associative,i: U32,b: U32) -> Type:
-  {associative_slots(I.update_cell(t,i,b)) == associative_slots(t) : Nat}
+def associative_update_size(+t: I.Associative,i: U32,b: U32,modern: Bool) -> Type:
+  {associative_slots(I.update_cell(t,i,b,modern)) == associative_slots(t) : Nat}
 
 def associative_zero(bank: H.HQBank,r: I.Role,a: I.Alphabet) -> Type:
   {I.scale_readout(I.ZeroHQ{},bank,r,a) == H.NoPorts{} : H.Ports}
@@ -103,5 +103,8 @@ def slots_at_depth(d: Nat) -> Nat:
 def associative_genesis(d: Nat,i: U32,stride: U32) -> Type:
   {associative_slots(I.allocate_cells(d,i,stride)) == slots_at_depth(d) : Nat}
 
-def associative_reveal(p: H.Ports,+t: I.Associative,b: U32) -> Type:
-  {associative_slots(I.update_scales(p,t,b)) == associative_slots(t) : Nat}
+def associative_reveal(p: H.Ports,+t: I.Associative,b: U32,modern: Bool) -> Type:
+  {associative_slots(I.update_scales(p,t,b,modern)) == associative_slots(t) : Nat}
+
+def trajectory_zero(bank: H.HQBank,r: I.Role,a: I.Alphabet) -> Type:
+  {I.trajectory_readout(I.ZeroHQ{},bank,r,a) == H.NoPorts{} : H.Ports}

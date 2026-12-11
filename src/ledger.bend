@@ -534,6 +534,7 @@ def put_forecast(v: E.Forecast,t: Bytes) -> Bytes:
   match v:
     case E.Uniform{}: 0 <> t
     case E.Sparse{units,tree}: 1 <> S.be32(units,put_vote_tree(tree,t))
+    case E.Exact{base,tree}: 2 <> S.be32(base,put_vote_tree(tree,t))
 
 def forecast_tag(+f: Nat,tag: Nat) -> Read(E.Forecast):
   match tag:
@@ -544,6 +545,11 @@ def forecast_tag(+f: Nat,tag: Nat) -> Read(E.Forecast):
         units : U32 <- read_u32
         tree : E.VoteTree <- read_vote_tree(f)
         return E.Sparse{units,tree}
+    case 2n:
+      do Read<E.Forecast>:
+        base : U32 <- read_u32
+        tree : E.VoteTree <- read_vote_tree(f)
+        return E.Exact{base,tree}
     case _: reject(E.Forecast)
 
 def read_forecast(+fuel: Nat) -> Read(E.Forecast):
@@ -1535,18 +1541,24 @@ def accounts_ok(xs: +List<E.Account>) -> Bool:
     case Con{E.Account{_,0n},_}: False{}
     case Con{E.Account{j,1n+n},+t}: other_accounts(t,j) && accounts_ok(t)
 
-def vote_tree_ok(+depth: Nat,tree: E.VoteTree) -> Bool:
+def bounded_vote_tree(+depth: Nat,tree: E.VoteTree,+limit: U32) -> Bool:
   match depth tree:
     case _ E.Vacant{}: True{}
-    case 0n E.Votes{n,E.Vacant{},E.Vacant{}}: U32.is_lt(n,256)
+    case 0n E.Votes{n,E.Vacant{},E.Vacant{}}: U32.is_le(n,limit)
     case 0n _: False{}
     case 1n+p E.Votes{+n,+l,+r}:
-      (U32.is_lt(n,256) && U32.is_eq(n,U32.add(E.mass(l),E.mass(r)))) && (vote_tree_ok(p,l) && vote_tree_ok(p,r))
+      (U32.is_le(n,limit) && U32.is_eq(n,U32.add(E.mass(l),E.mass(r)))) && (bounded_vote_tree(p,l,limit) && bounded_vote_tree(p,r,limit))
+
+def vote_tree_ok(depth: Nat,tree: E.VoteTree) -> Bool:
+  bounded_vote_tree(depth,tree,255)
 
 def forecast_ok(f: E.Forecast) -> Bool:
   match f:
     case E.Uniform{}: True{}
     case E.Sparse{+n,+t}: U32.is_ne(n,0) && (U32.is_eq(n,E.mass(t)) && vote_tree_ok(8n,t))
+    case E.Exact{+base,+t}:
+      (U32.is_gt(base,0) && U32.is_lt(base,256)) &&
+        (U32.is_eq(E.mass(t),U32.mul(256,U32.sub(256,base))) && bounded_vote_tree(8n,t,65280))
 
 def pending_escrow(p: E.Pending,esc: Nat,next: U32) -> Bool:
   match p:
@@ -1640,13 +1652,14 @@ def canonical_table(m: Model) -> Bool:
   Model{Components{_,gs,_,_,_,_,_,_,_,_},_,_} = m
   List.all(~&2,~D.DAG,~(g => canonical_graph(g)),gs)
 
-# RSI/1 evaluator and schema-2 codec are an immutable configuration.
+# Evaluator 2 adds the typed bit and Hamilton reducers. The graph wire
+# and checkpoint body still use their original layouts.
 def profile_law() -> Bytes:
-  S.sha256_domain("NEARRSI1.law",S.cat(S.ascii("RSI/1"),S.be32(1,S.be32(2,[]))))
+  S.sha256_domain("NEARRSI1.law",S.cat(S.ascii("RSI/1"),S.be32(2,S.be32(2,[]))))
 
 def model_law(+law_id: Bytes,m: Model) -> Bool:
   Model{Components{_,_,_,_,_,_,_,eval,codec,_},_,_} = m
-  S.digest_eq(law_id,profile_law()) && (U32.is_eq(eval,1) && U32.is_eq(codec,2))
+  S.digest_eq(law_id,profile_law()) && (U32.is_eq(eval,2) && U32.is_eq(codec,2))
 
 def learner_funds(learner: M.Learner) -> E.EconomyState:
   M.Learner{m,_,_,_,_,_,_,_,_} = learner

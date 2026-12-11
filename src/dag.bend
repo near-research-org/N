@@ -961,6 +961,12 @@ def word_type(width: Nat) -> Ty:
     case 0n: TUnit{}
     case 1n+k: Prod{TBool{}, word_type(k)}
 
+def is_bounded_word(left: Nat, t: Ty) -> Bool:
+  match left t:
+    case _ TUnit{}: True{}
+    case 1n+k Prod{TBool{}, rest}: is_bounded_word(k, rest)
+    case _ _: False{}
+
 def four_type(+scalar: Ty) -> Ty:
   Prod{scalar, Prod{scalar, Prod{scalar, scalar}}}
 
@@ -981,6 +987,16 @@ def positive_port(id: Nat, +a: Ty, +b: Ty) -> Bool:
     case 5n: ty_eq(a, rational_parts_type(2n)) && ty_eq(b, TRat{})
     case 6n: True{}
     case 7n: ty_eq(a, TRat{}) && ty_eq(b, rational_parts_type(1n))
+    case 11n: ty_eq(a, Prod{TBool{}, Prod{TBool{}, TBool{}}}) && ty_eq(b, Prod{TBool{}, TBool{}})
+    case 12n: ty_eq(a, Prod{THQ{}, THQ{}}) && ty_eq(b, THQ{})
+    case 13n: ty_eq(a, Prod{THQ{}, THQ{}}) && ty_eq(b, THQ{})
+    case 14n:
+      match a:
+        case Prod{+w1, Prod{+w2, TBool{}}}:
+          (ty_eq(w1, w2) && (ty_eq(b, Prod{w1, TBool{}}) || ty_eq(b, w1))) && is_bounded_word(16n, w1)
+        case Prod{+w1, TBool{}}:
+          (ty_eq(b, Prod{w1, TBool{}}) || ty_eq(b, w1)) && is_bounded_word(16n, w1)
+        case _: False{}
     case 8n: ty_eq(a, Prod{b, b})
     case 9n:
       match a:
@@ -1546,6 +1562,10 @@ type Pattern is Data:
   SumAlternatives{}
   HQFields{}
   HQValue{}
+  FullAddBit{}
+  HQMul{}
+  HQAdd{}
+  CarryFold{}
   RationalParts{width: Nat}
   BuildFraction{width: Nat}
   OnFalse{}
@@ -1579,6 +1599,10 @@ def release_pattern(id: Nat, p: Pattern) -> Bool:
     case 8n RepeatedField{}: True{}
     case 9n SumAlternatives{}: True{}
     case 10n EqualTo{x}: True{}
+    case 11n FullAddBit{}: True{}
+    case 12n HQMul{}: True{}
+    case 13n HQAdd{}: True{}
+    case 14n CarryFold{}: True{}
     case _ _: False{}
 
 # The commitment is the immutable structural preimage. It includes the
@@ -1689,37 +1713,168 @@ def build_fraction(negative: Bool, n: HQ.Mag, +d: HQ.Mag, width: Nat, a: Ty, b: 
       +q = {Fraction{signed_bits(negative, n), positive_bits(d)} : Rational}
       port_answer((ty_eq(a, rational_parts_type(width)) && ty_eq(b, TRat{})) && reduced(q), id, VRat{q})
 
-def pattern_fields(p: Pattern, +v: Value, +domain: Ty, +codomain: Ty, +id: Nat) -> EvalResult:
-  match p v domain:
-    case RationalParts{+width} VRat{q} TRat{}:
-      branch(EvalResult, Nat.is_le(width, 513n), u => expose_fraction(q, width, codomain, id), u => Cut{BudgetOverflow{}, 1n})
-    case BuildFraction{+width} VPair{VBool{neg}, VPair{num, den}} a:
-      branch(EvalResult, Nat.is_le(width, 513n), u => build_fraction(neg, digits_mag(num), digits_mag(den), width, a, codomain, id),
-          u => Cut{BudgetOverflow{}, 1n})
-    case HQFields{} VHQ{w, x, y, z} THQ{}:
-      port_answer(ty_eq(codomain, four_type(TRat{})), id, coordinates(w, x, y, z))
-    case HQValue{} VPair{VRat{w}, VPair{VRat{x}, VPair{VRat{y}, VRat{z}}}} a:
-      port_answer(ty_eq(a, four_type(TRat{})) && ty_eq(codomain, THQ{}), id, VHQ{w, x, y, z})
-    case EqualTo{+x} y t:
-      port_answer(ty_eq(t, codomain) && inhabits(x, t), id, y)
-    # Both alternative values are supplied by the circuit. If they are
-    # closures their bodies are still suspended. False is field zero.
-    case BoolAlternatives{} VPair{VBool{bit}, VPair{f, t}} Prod{TBool{}, Prod{+a, b}}:
-      port_answer(ty_eq(a, b) && ty_eq(a, codomain), id, Bool.pick(Value, bit, t, f))
-    case SumAlternatives{} VPair{VLeft{x}, VPair{f, t}} Prod{Sum{l, r}, Prod{+a, b}}:
-      port_answer(ty_eq(a, b) && ty_eq(a, codomain), id, f)
-    case SumAlternatives{} VPair{VRight{x}, VPair{f, t}} Prod{Sum{l, r}, Prod{+a, b}}:
-      port_answer(ty_eq(a, b) && ty_eq(a, codomain), id, t)
-    case RepeatedField{} VPair{+x, y} Prod{+a, b}:
-      Bool.pick(EvalResult, value_same(x, y), port_answer((ty_eq(a, b) && ty_eq(a, codomain)) && inhabits(x, a), id, x), Cut{EqCut{id}, 1n})
-    case OnFalse{} VBool{False{}} TBool{}: port_answer(ty_eq(codomain, TUnit{}), id, VUnit{})
-    case OnTrue{} VBool{True{}} TBool{}: port_answer(ty_eq(codomain, TUnit{}), id, VUnit{})
-    case OnLeft{} VLeft{x} Sum{a, b}: port_answer(ty_eq(codomain, a), id, x)
-    case OnRight{} VRight{x} Sum{a, b}: port_answer(ty_eq(codomain, b), id, x)
-    case OnPair{} VPair{x, y} Prod{a, b}: port_answer(ty_eq(codomain, domain), id, VPair{x, y})
-    case OnNil{} VNil{} Vec{n, a}: port_answer(ty_eq(codomain, TUnit{}), id, VUnit{})
-    case OnCons{} VCons{x, xs} Vec{1n+k, +a}: port_answer(ty_eq(codomain, Prod{a, Vec{k, a}}), id, VPair{x, xs})
-    case _ _ _: Cut{EqCut{id}, 1n}
+def digit_value(+a: Bool, +b: Bool, +c: Bool) -> Value:
+  parity = Bool.xor(Bool.xor(a, b), c)
+  majority = (a && b) || (c && (a || b))
+  VPair{VBool{parity}, VBool{majority}}
+
+def exact_coordinate(q: Rational) -> HQ.Rat:
+  Fraction{+s,d} = q
+  HQ.rat_from_parts(signed_negative(s),signed_mag(s),positive_mag(d))
+
+def exact_vector(v: Value) -> HQ.HQ:
+  match v:
+    case VHQ{w,x,y,z}: HQ.HQ{exact_coordinate(w),exact_coordinate(x),exact_coordinate(y),exact_coordinate(z)}
+    case _: HQ.failed_hq(HQ.BadPayload{})
+
+def ratio_parts(s: Bool,n: HQ.Mag,d: HQ.Mag) -> Rational:
+  Fraction{signed_bits(s,n),positive_bits(d)}
+
+def exact_answer(q: HQ.HQ) -> EvalResult:
+  match q:
+    case HQ.HQ{HQ.Frac{a,w,d},HQ.Frac{b,x,e},HQ.Frac{c,y,f},HQ.Frac{h,z,g}}:
+      Ok{VHQ{ratio_parts(a,w,d),ratio_parts(b,x,e),ratio_parts(c,y,f),ratio_parts(h,z,g)},1n}
+    case _: Cut{BudgetOverflow{},1n}
+
+def vector_operation(op: HQ.HQ -> HQ.HQ -> HQ.HQ,l: Value,r: Value,cod: Ty,id: Nat) -> EvalResult:
+  match cod:
+    case THQ{}: exact_answer(op(exact_vector(l),exact_vector(r)))
+    case _: Cut{MissingPort{id},1n}
+
+type CarryOut is Data:
+  CarryOut{word: Value, carry: Bool}
+
+def carry_fold_finish(bit: Bool, next: Maybe<&2, CarryOut>) -> Maybe<&2, CarryOut>:
+  match next:
+    case None{}: None{}
+    case Some{CarryOut{rest, cout}}: Some{CarryOut{VPair{VBool{bit}, rest}, cout}}
+
+def carry_fold_bits(fuel: Nat, a: Value, b: Value, +cin: Bool) -> Maybe<&2, CarryOut>:
+  match fuel a b:
+    case _ VUnit{} VUnit{}: Some{CarryOut{VUnit{}, cin}}
+    case 1n+k VPair{VBool{+x}, xs} VPair{VBool{+y}, ys}:
+      parity = Bool.xor(Bool.xor(x, y), cin)
+      majority = (x && y) || (cin && (x || y))
+      carry_fold_finish(parity, carry_fold_bits(k, xs, ys, majority))
+    case _ _ _: None{}
+
+def carry_fold_inc(fuel: Nat, b: Value, +cin: Bool) -> Maybe<&2, CarryOut>:
+  match fuel b:
+    case _ VUnit{}: Some{CarryOut{VUnit{}, cin}}
+    case 1n+k VPair{VBool{+y}, ys}:
+      parity = Bool.xor(y, cin)
+      majority = y && cin
+      carry_fold_finish(parity, carry_fold_inc(k, ys, majority))
+    case _ _: None{}
+
+def carry_fold_answer(r: Maybe<&2, CarryOut>, ok: Bool, keep_carry: Bool, id: Nat) -> EvalResult:
+  match r:
+    case None{}: Cut{EqCut{id}, 1n}
+    case Some{CarryOut{+w, cout}}: port_answer(ok, id, Bool.pick(Value, keep_carry, VPair{w, VBool{cout}}, w))
+
+def match_carry_fold(v: Value, domain: Ty, +codomain: Ty, +id: Nat) -> EvalResult:
+  match v domain:
+    case VPair{x,VPair{y,VBool{cin}}} Prod{+w1,Prod{+w2,TBool{}}}:
+      +keep = ty_eq(codomain,Prod{w1,TBool{}})
+      ok = (ty_eq(w1,w2) && (keep || ty_eq(codomain,w1))) && is_bounded_word(16n,w1)
+      carry_fold_answer(carry_fold_bits(16n,x,y,cin),ok,keep,id)
+    case VPair{y,VBool{cin}} Prod{+w1,TBool{}}:
+      +keep = ty_eq(codomain,Prod{w1,TBool{}})
+      ok = (keep || ty_eq(codomain,w1)) && is_bounded_word(16n,w1)
+      carry_fold_answer(carry_fold_inc(16n,y,cin),ok,keep,id)
+    case _ _: Cut{EqCut{id}, 1n}
+
+def match_full_add(v: Value, domain: Ty, +codomain: Ty, +id: Nat) -> EvalResult:
+  match v domain:
+    case VPair{VBool{a},VPair{VBool{b},VBool{c}}} Prod{TBool{},Prod{TBool{},TBool{}}}:
+      port_answer(ty_eq(codomain,Prod{TBool{},TBool{}}),id,digit_value(a,b,c))
+    case _ _: Cut{EqCut{id}, 1n}
+
+def match_hq_op(op: HQ.HQ -> HQ.HQ -> HQ.HQ, v: Value, domain: Ty, +codomain: Ty, +id: Nat) -> EvalResult:
+  match v domain:
+    case VPair{l,r} Prod{THQ{},THQ{}}: vector_operation(op,l,r,codomain,id)
+    case _ _: Cut{EqCut{id}, 1n}
+
+def algebra_fields(p: Pattern, v: Value, domain: Ty, +codomain: Ty, +id: Nat) -> EvalResult:
+  match p:
+    case FullAddBit{}: match_full_add(v,domain,codomain,id)
+    case HQMul{}: match_hq_op(HQ.mul,v,domain,codomain,id)
+    case HQAdd{}: match_hq_op(HQ.add,v,domain,codomain,id)
+    case CarryFold{}: match_carry_fold(v,domain,codomain,id)
+    case _: Cut{EqCut{id}, 1n}
+
+def pattern_fields(+p: Pattern, +v: Value, +domain: Ty, +codomain: Ty, +id: Nat) -> EvalResult:
+  match p:
+    case FullAddBit{}: match_full_add(v,domain,codomain,id)
+    case HQMul{}: match_hq_op(HQ.mul,v,domain,codomain,id)
+    case HQAdd{}: match_hq_op(HQ.add,v,domain,codomain,id)
+    case CarryFold{}: match_carry_fold(v,domain,codomain,id)
+    case RationalParts{+width}:
+      match v domain:
+        case VRat{q} TRat{}:
+          branch(EvalResult, Nat.is_le(width, 513n), u => expose_fraction(q, width, codomain, id), u => Cut{BudgetOverflow{}, 1n})
+        case _ _: Cut{EqCut{id}, 1n}
+    case BuildFraction{+width}:
+      match v domain:
+        case VPair{VBool{neg}, VPair{num, den}} a:
+          branch(EvalResult, Nat.is_le(width, 513n), u => build_fraction(neg, digits_mag(num), digits_mag(den), width, a, codomain, id),
+              u => Cut{BudgetOverflow{}, 1n})
+        case _ _: Cut{EqCut{id}, 1n}
+    case HQFields{}:
+      match v domain:
+        case VHQ{w, x, y, z} THQ{}: port_answer(ty_eq(codomain, four_type(TRat{})), id, coordinates(w, x, y, z))
+        case _ _: Cut{EqCut{id}, 1n}
+    case HQValue{}:
+      match v domain:
+        case VPair{VRat{w}, VPair{VRat{x}, VPair{VRat{y}, VRat{z}}}} a:
+          port_answer(ty_eq(a, four_type(TRat{})) && ty_eq(codomain, THQ{}), id, VHQ{w, x, y, z})
+        case _ _: Cut{EqCut{id}, 1n}
+    case EqualTo{+x}: port_answer(ty_eq(domain, codomain) && inhabits(x, domain), id, v)
+    case BoolAlternatives{}:
+      match v domain:
+        case VPair{VBool{bit}, VPair{f, t}} Prod{TBool{}, Prod{+a, b}}:
+          port_answer(ty_eq(a, b) && ty_eq(a, codomain), id, Bool.pick(Value, bit, t, f))
+        case _ _: Cut{EqCut{id}, 1n}
+    case SumAlternatives{}:
+      match v domain:
+        case VPair{VLeft{x}, VPair{f, t}} Prod{Sum{l, r}, Prod{+a, b}}:
+          port_answer(ty_eq(a, b) && ty_eq(a, codomain), id, f)
+        case VPair{VRight{x}, VPair{f, t}} Prod{Sum{l, r}, Prod{+a, b}}:
+          port_answer(ty_eq(a, b) && ty_eq(a, codomain), id, t)
+        case _ _: Cut{EqCut{id}, 1n}
+    case RepeatedField{}:
+      match v domain:
+        case VPair{+x, y} Prod{+a, b}:
+          Bool.pick(EvalResult, value_same(x, y), port_answer((ty_eq(a, b) && ty_eq(a, codomain)) && inhabits(x, a), id, x), Cut{EqCut{id}, 1n})
+        case _ _: Cut{EqCut{id}, 1n}
+    case OnFalse{}:
+      match v domain:
+        case VBool{False{}} TBool{}: port_answer(ty_eq(codomain, TUnit{}), id, VUnit{})
+        case _ _: Cut{EqCut{id}, 1n}
+    case OnTrue{}:
+      match v domain:
+        case VBool{True{}} TBool{}: port_answer(ty_eq(codomain, TUnit{}), id, VUnit{})
+        case _ _: Cut{EqCut{id}, 1n}
+    case OnLeft{}:
+      match v domain:
+        case VLeft{x} Sum{a, b}: port_answer(ty_eq(codomain, a), id, x)
+        case _ _: Cut{EqCut{id}, 1n}
+    case OnRight{}:
+      match v domain:
+        case VRight{x} Sum{a, b}: port_answer(ty_eq(codomain, b), id, x)
+        case _ _: Cut{EqCut{id}, 1n}
+    case OnPair{}:
+      match v domain:
+        case VPair{x, y} Prod{a, b}: port_answer(ty_eq(codomain, domain), id, VPair{x, y})
+        case _ _: Cut{EqCut{id}, 1n}
+    case OnNil{}:
+      match v domain:
+        case VNil{} Vec{n, a}: port_answer(ty_eq(codomain, TUnit{}), id, VUnit{})
+        case _ _: Cut{EqCut{id}, 1n}
+    case OnCons{}:
+      match v domain:
+        case VCons{x, xs} Vec{1n+k, +a}: port_answer(ty_eq(codomain, Prod{a, Vec{k, a}}), id, VPair{x, xs})
+        case _ _: Cut{EqCut{id}, 1n}
 
 def match_offer(+p: Pattern, +v: Value, +domain: Ty, codomain: Ty, +id: Nat) -> EvalResult:
   match p:
@@ -1929,7 +2084,7 @@ def insert_port(+mask: U32, +seen: U32, slots: Nat, b: Binding, rest: List<&2,Bi
   branch(Pending,U32.is_zero(U32.and(mask,seen)),u => binding_items(b,Ports{slots,U32.or(mask,seen),rest} <> tail),u => BadItem{InvalidGraph{}})
 
 def unique_port(+id: Nat, seen: U32, slots: Nat, b: Binding, rest: List<&2,Binding>, tail: List<&2,AdmissionItem>) -> Pending:
-  branch(Pending,Nat.is_le(id,10n),u => insert_port(U32.shln(1,id),seen,slots,b,rest,tail),u => BadItem{InvalidGraph{}})
+  branch(Pending,Nat.is_le(id,14n),u => insert_port(U32.shln(1,id),seen,slots,b,rest,tail),u => BadItem{InvalidGraph{}})
 
 def limb_tariff(k: Nat) -> Nat:
   +width = Nat.sub(256n, k)
@@ -2170,6 +2325,10 @@ def pattern_tariff(p: Pattern) -> Nat:
   match p:
     case BuildFraction{+w}: Nat.mul(4n, Nat.mul(1n+w, Nat.mul(1n+w, 1n+w)))
     case RationalParts{+w}: Nat.mul(4n, 1n+w)
+    case HQMul{}: 28n
+    case HQAdd{}: 4n
+    case FullAddBit{}: 1n
+    case CarryFold{}: 8n
     case HQFields{}: 4n
     case HQValue{}: 4n
     case _: 0n
@@ -2193,6 +2352,8 @@ def pattern_operands(p: Pattern, input: Value) -> List<&2, AdmissionItem>:
     case RepeatedField{}: [DataValue{input}]
     case RationalParts{_}: [DataValue{input}]
     case BuildFraction{_}: [DataValue{input}]
+    case HQMul{}: [DataValue{input}]
+    case HQAdd{}: [DataValue{input}]
     case HQFields{}: [DataValue{input}]
     case HQValue{}: [DataValue{input}]
     case _: []
@@ -2649,11 +2810,6 @@ def field_projection(+h: Header, +left: Ty, +right: Ty, +first: Bool) -> DAG:
   +out = Bool.pick(Ty, first, left, right)
   +sig = retype(h, arg, out)
   Lift{Bind{sig, [left, right], Lift{ParamRef{sig, Bool.pick(Nat, first, 1n, 0n)}}}}
-
-def digit_value(+a: Bool, +b: Bool, +c: Bool) -> Value:
-  parity = Bool.xor(Bool.xor(a, b), c)
-  majority = (a && b) || (c && (a || b))
-  VPair{VBool{parity}, VBool{majority}}
 
 def carry_alternatives(+a: Bool, +b: Bool) -> Value:
   VPair{digit_value(a, b, False{}), digit_value(a, b, True{})}
@@ -3236,18 +3392,18 @@ def rational_operator(op: ScalarOperation, +width: Nat, +h: Header, +cases: Nat,
       input, output), u => Fail{Unit{}})
 
 type Basis is Data:
-  Basis{cases: Nat, fraction_view: Nat, fraction_make: Nat, hq_view: Nat, hq_make: Nat}
+  Basis{cases: Nat, fraction_view: Nat, fraction_make: Nat, hq_view: Nat, hq_make: Nat, full_add_bit: Nat, hq_mul: Nat, hq_add: Nat}
 
 def numeric_environment(+width: Nat, ids: Basis) -> Env:
   match ids:
-    case Basis{p, a, b, x, y}:
-      Env{[Schema{p, BoolAlternatives{}}, Schema{a, RationalParts{width}}, Schema{b, BuildFraction{1n+Nat.double(width)}}, Schema{x, HQFields{}}, Schema{y, HQValue{}}], []}
+    case Basis{p, a, b, x, y, carry, mul, add}:
+      Env{[Schema{p, BoolAlternatives{}}, Schema{a, RationalParts{width}}, Schema{b, BuildFraction{1n+Nat.double(width)}}, Schema{x, HQFields{}}, Schema{y, HQValue{}}, Schema{carry, FullAddBit{}}, Schema{mul, HQMul{}}, Schema{add, HQAdd{}}], []}
 
 def compile_jet_ops(gcd: Result<&2, &2, Unit, DAG>, +width: Nat, +h: Header, ids: Basis, gamma: Rational, omega: Value,
     a0: Value) -> Result<&2, &2, Unit, DAG>:
   match gcd ids:
     case Fail{e} _: Fail{e}
-    case Done{g} Basis{+p, +a, b, x, y}:
+    case Done{g} Basis{+p, +a, b, x, y, _, _, _}:
       +reduce = reduce_parts(1n+Nat.double(width), h, p, b, g)
       do Result<&2, &2, Unit, DAG>:
         add : DAG <- canonicalize(scalar_circuit(Addition{}, width, h, p, a, reduce))
@@ -3257,7 +3413,7 @@ def compile_jet_ops(gcd: Result<&2, &2, Unit, DAG>, +width: Nat, +h: Header, ids
 
 def exact_jet(+width: Nat, +h: Header, +ids: Basis, gamma: Rational, omega: Value, a0: Value) -> Result<&2, &2, Unit, DAG>:
   match ids:
-    case Basis{p, a, b, x, y}:
+    case Basis{p, a, b, x, y, _, _, _}:
       branch(Result<&2, &2, Unit, DAG>, scalar_width(width), u => compile_jet_ops(gcd_words(1n+Nat.double(width), h, p), width, h, ids,
           gamma, omega, a0), u => Fail{Unit{}})
 def Bytes() -> Data:
