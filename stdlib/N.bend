@@ -21,6 +21,36 @@ def polarity(Kira: Category) -> Category:
     case Sequence{Mello, Near}:
       Sequence{polarity(Near), polarity(Mello)}
 
+def evolution(Kira: Category) -> Category:
+  match Kira:
+    case Construct{}:
+      Tick{Construct{}}
+    case Refute{}:
+      Tick{Refute{}}
+    case Pile{L}:
+      Pile{evolution(L)}
+    case Tick{L}:
+      Tick{evolution(L)}
+    case Parallel{Mello, Near}:
+      Parallel{evolution(Mello), evolution(Near)}
+    case Sequence{Mello, Near}:
+      Sequence{evolution(Mello), evolution(Near)}
+
+def superposition(Kira: Category, +L: Category) -> Category:
+  match Kira:
+    case Construct{}:
+      L
+    case Refute{}:
+      polarity(L)
+    case Pile{Near}:
+      Pile{superposition(Near, L)}
+    case Tick{Near}:
+      Tick{superposition(Near, L)}
+    case Parallel{Mello, Near}:
+      Parallel{superposition(Mello, L), superposition(Near, L)}
+    case Sequence{Mello, Near}:
+      superposition(Mello, superposition(Near, L))
+
 law Laws.polarity:
   for category: Category
   {polarity(polarity(category)) == category : Category}
@@ -52,21 +82,6 @@ def Laws.polarity(category):
          Sequence{polarity(polarity(Mello)), _} : Category}
       {==}
 
-def evolution(Kira: Category) -> Category:
-  match Kira:
-    case Construct{}:
-      Tick{Construct{}}
-    case Refute{}:
-      Tick{Refute{}}
-    case Pile{L}:
-      Pile{evolution(L)}
-    case Tick{L}:
-      Tick{evolution(L)}
-    case Parallel{Mello, Near}:
-      Parallel{evolution(Mello), evolution(Near)}
-    case Sequence{Mello, Near}:
-      Sequence{evolution(Mello), evolution(Near)}
-
 law Laws.evolution:
   for category: Category
   {evolution(polarity(category)) == polarity(evolution(category)) : Category}
@@ -97,21 +112,6 @@ def Laws.evolution(category):
         {evolution(polarity(category)) ==
          Sequence{evolution(polarity(Near)), _} : Category}
       {==}
-
-def superposition(Kira: Category, +L: Category) -> Category:
-  match Kira:
-    case Construct{}:
-      L
-    case Refute{}:
-      polarity(L)
-    case Pile{Near}:
-      Pile{superposition(Near, L)}
-    case Tick{Near}:
-      Tick{superposition(Near, L)}
-    case Parallel{Mello, Near}:
-      Parallel{superposition(Mello, L), superposition(Near, L)}
-    case Sequence{Mello, Near}:
-      superposition(Mello, superposition(Near, L))
 
 law Laws.superposition:
   for category: Category
