@@ -41,7 +41,7 @@ cl_stage_digest ∘ SHA256 ∘ ++ ⊗ ∘ be32 ℕ ∘ dec_str |𝔻₆|
 cl_seal_live ⊗ SealedStage ⊗ ℕ ⊗ ∘ seal_bank RSIBindingBank ⊗ ∘ [] NamedSource ⊗ 𝔻₆ ⊗ cl_eval_bpb cl_stage_digest
 cl_next_live ⊗ LiveStage ⊗ ∘ ≻ ℕ ⊗ rsi_probe_start ⊗ ∘ [] FundedProgram ⊗ 𝔻₆ ⊗ ∘ [] NamedSource 0
 cl_seal_stage ⊗ ∘ :: ⊗ cl_seal_live ∘ π₁ CLLedger ⊗ cl_next_live commit_disk
-cl_checkpoint_payload ∘ ++ ⊗ ∘ dec_str ∘ |[]| ∘ π₁ CLLedger ∘ ++ ⊗ space ∘ ++ ⊗ ∘ dec_str ℕ ∘ ++ ⊗ newline cl_stage_digest
+cl_checkpoint_payload ∘ ++ ⊗ ∘ dec_str ∘ |[]| ∘ π₁ CLLedger ∘ ++ ⊗ ∘ :: ⊗ 32 ∅ ∘ ++ ⊗ ∘ dec_str ℕ ∘ ++ ⊗ ∘ :: ⊗ 10 ∅ cl_stage_digest
 cl_checkpoint_bytes ∘ ++ ⊗ ∘ SHA256 cl_checkpoint_payload cl_checkpoint_payload
 cl_verify_checkpoint ∘ 𝔹₈= ⊗ ∘ ↾ₙ ⊗ 32 𝔹₈[] ∘ SHA256 ∘ ↓ ⊗ 32 𝔹₈[]
 cl_restore_checkpoint ∘ ∘ ⦇⦈ 𝔹 ⊗ cl_verify_checkpoint ⊗ ∘ ι₁ CLLedger ι₂
@@ -52,7 +52,7 @@ CLZeroForgetting ⊗ CLImplementation ⊗ ∘ = ⊗ ∘ [] SealedStage ⊗ ∘ �
 cl_zero_forgetting ⊗ ∘ CLZeroForgetting cl_reference ⊗ ≡ ⊗ ∘ ≅ later_rewrite_preserves_snapshot stage_frontier_write_seals_lower
 CLForwardTransfer ⊗ CLImplementation ∘ ℚ⁺≤ ⊗ cl_eval_bpb base_bpb
 cl_forward_transfer ⊗ ∘ CLForwardTransfer cl_reference ∘ ≤⇒ ⊗ share_lift_correct <≤⇒
-CLCapitalConserved ⊗ CLImplementation ∘ = ⊗ ℕ ⊗ ∘ + ⊗ trust_prefix prefix_sum ∘ + ⊗ prefix_sum ℕ
+CLCapitalConserved ⊗ CLImplementation PrefixBalance
 cl_capital_conserved ⊗ ∘ CLCapitalConserved cl_reference conserved_trust_prefix
 CLCrossRestart ⊗ CLImplementation ⊗ ∘ 𝔹✓ ∘ cl_verify_checkpoint cl_checkpoint_bytes ∘ = ⊗ ∘ ⇕ ⊗ CLLedger ⊤ ⊗ ∘ cl_restore_checkpoint cl_checkpoint_bytes ∘ ι₁ CLLedger
 cl_cross_restart ⊗ ∘ CLCrossRestart cl_reference ⊗ ∘ ≅ 𝔹₈= ≡

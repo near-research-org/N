@@ -35,7 +35,7 @@ k_square_bound ∘ ≥ ⊗ ∘ - ⊗ ‖ ∘ ² ℑ₃ 0
 FTN_Hamilton_Definiteness ▸ ⊗ real_square_bound ⊗ i_square_bound ⊗ j_square_bound k_square_bound
 real_commutes ∘ = ⊗ ℝ ⊗ * ∘ * −
 complex_commutes ∘ = ⊗ ℂ ⊗ * ∘ * −
-z0 ⊗ 0 ⊗ 0 source_address
+z0 ⊗ 0 ⊗ 0 ⊗ 0 0
 pinch_2d_chiral_dead ∘ = ⊗ ℝ ⊗ ∘ ℜ ∘ * ⊗ ∘ * ℍ ℂ ∘ ℜ ∘ * ⊗ ∘ * ⊗ − ℂ ℂ
 pinch_16d_norm_explode ∘ = ⊗ ℝ ⊗ ∘ ‖𝕊₁₆‖≠ ⊗ ⊗ k z0 ⊗ ⊗ j z0 ⊗ ⊗ z0 j ⊗ z0 ∘ ∗ k ∘ − 4
 ocL ∘ oct_assoc_l ⊗ ⊗ i z0 ⊗ ⊗ j z0 ⊗ z0 ℍ
@@ -50,7 +50,7 @@ FTN_Polarized_Continuum_Pinch ▸ ⊗ real_commutes ⊗ complex_commutes ⊗ z0 
 FTN_Chu_Core ▸ ⊗ ¬ ⊗ ▸< ⊗ 𝒩⊥↑= ⊗ 𝒩∅ ⊗ 𝒩⁺? ⊗ 𝒩≤1 ⊗ 𝒩⇅ ⊗ 𝒩!₆ ↑!
 Closure ⊗ ¬𝒩⊤→𝒩0 ∘ 𝒩→ ⊗ 𝒩0 𝒩⊤
 all_universe_closure ⊗ Closure ⊗ ¬𝒩⊤→𝒩0 ∘ ⦇⦈ ¬
-Collapse ⊗ LaneMask 𝔹✓
+Collapse ⊗ ∘ ℕ 𝔹 𝔹✓
 pi01_collapse ⊗ Collapse ¬¬𝔹
 PrimeArithmetic ⊗ +⁻¹ ⊗ *⁻¹ ⊗ ÷ ⊗ ∣⁇ ⊗ ≬! ⊗ ℙ∣* ⊗ ∏ℙ ∏ℙ!
 PhaseDichotomy ⊗ ≻≠ℕ ⊗ +⁻¹ ⊗ ℋₒ ⊗ ¬# ¬𝔽ℋ
@@ -68,15 +68,15 @@ cd_complex_comm ⊗ ∘ ℂ𝔻⇌ 1 ∘ ℍₐ⦇⦈ ⊗ ≡ ⊗ ≡ ⊗ ≡ �
 cd_defect_not_assoc ⊗ ∘ ℂ𝔻⊥ ℕ ⊗ ⊥ ∘ ℂ𝔻() ℕ ∘ ↘ ⊗ 3 ℂ𝔻⊥
 FTN_Cayley_Dickson_Basis ▸ ⊗ ℂ𝔻 ⊗ ℂ𝔻− ⊗ ℂ𝔻∗ ⊗ ℂ𝔻* ⊗ ℂ𝔻± ⊗ oct_level ⊗ ℂ𝔻₃⊥ ⊗ ℂ𝔻↑⊥ ⊗ ℂ𝔻≥₃⊥ ⊗ cd_real_comm ⊗ cd_complex_comm ⊗ cd_defect_not_assoc ℂ𝔻₂!
 ftn_basis_size ⊗ ℕ 6
-FTNArithmeticClaim ∘ ⊕ ⊗ ⊤ ∘ ⊕ ⊗ ⊗ 𝔹 𝔹 ∘ ⊕ ⊗ LaneMask ∘ ⊕ ⊗ ∘ ℕ LaneMask ∘ ⇕ ⊗ ℕ ⊤
+FTNArithmeticClaim ∘ ⊕ ⊗ ⊤ ∘ ⊕ ⊗ ⊗ 𝔹 𝔹 ∘ ⊕ ⊗ ∘ ℕ 𝔹 ∘ ⊕ ⊗ ∘ ℕ ∘ ℕ 𝔹 ∘ ⇕ ⊗ ℕ ⊤
 FTNArithmeticTruth ∘ ∘ ⦇⦈ ⊕ ⊗ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ = ⊗ 𝔹 ⊗ 𝔹 𝔹 ∘ ∘ ⦇⦈ ⊕ ⊗ Collapse ∘ ∘ ⦇⦈ ⊕ ⊗ ↠ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ≃ ⊗ ∘ ? 𝔽 𝔽 ℋₒ
 FTNClaim ∘ ⊕ ⊗ FTNArithmeticClaim ℕ
 ftn_absurd ∘ ι₁ 0
 ftn_false_equation ∘ ι₁ ∘ ι₂ ∘ ι₁ ⊗ ✓ ✗
-ftn_pi01_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₁ LaneMask
-ftn_diagonal_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₁ ∘ ℕ LaneMask
-ftn_finite_hotel_claim ∘ ι₁ ∘ ι₂ compose_word
-ftn_infinite_hotel_claim ∘ ι₁ ∘ ι₂ clock_kind
+ftn_pi01_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₁ ∘ ℕ 𝔹
+ftn_diagonal_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₁ ∘ ℕ ∘ ℕ 𝔹
+ftn_finite_hotel_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₂ 0
+ftn_infinite_hotel_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₂ ι₂
 FTNStageJudgment ∘ ℕ ∘ FTNClaim 𝒩⁺
 FTNRefutation ⊗ ⊥ ∘ FTNStageJudgment ⊗ ℕ ftn_absurd ⊥ ∘ FTNStageJudgment ⊗ ℕ ftn_false_equation
 FTNTruth ∘ ∘ ⦇⦈ ⊕ ⊗ FTNArithmeticTruth FTNRefutation
@@ -85,14 +85,14 @@ ftn_arithmetic_read ⊗ ∘ FTNArithmeticProof FTNArithmeticTruth ℂ𝔻±
 ftn_arithmetic_term ⊗ ∘ FTNArithmeticTruth FTNArithmeticProof ∘ ∘ ⦇⦈ ℕ ⊗ 𝟙 ι₁
 FTNDerivation ∘ ∘ ⦇⦈ ⊕ ⊗ FTNArithmeticProof ⊗ < FTNRefutation
 ftn_stage_read ⊗ ∘ FTNDerivation FTNTruth ∘ ∘ ⦇⦈ ⊕ ⊗ ftn_arithmetic_read π₂
-FTNVerifierImplementation ⊗ ℍv ⊗ ℂ𝔻* ⊗ 𝒩₆ ⊗ FTNStageJudgment ⊗ ∘ ℕ FTNClaim ⊗ FTNStageJudgment ⊗ LaneMask ⊗ ∘ 𝒩 𝒩⁺ ⊗ ∘ 𝒩 𝒩⁺ ⊗ ℍ* ⊗ ℍ‖ ⊗ <? <?
+FTNVerifierImplementation ⊗ ℍv ⊗ ℂ𝔻* ⊗ 𝒩₆ ⊗ FTNStageJudgment ⊗ ∘ ℕ FTNClaim ⊗ FTNStageJudgment ⊗ ∘ ℕ 𝔹 ⊗ ∘ 𝒩 𝒩⁺ ⊗ ∘ 𝒩 𝒩⁺ ⊗ ℍ* ⊗ ℍ‖ ⊗ <? <?
 FTNHurwitzPrimeFor ⊗ ℙ ∘ 𝔹✓ ∘ =ℚ? ⊗ ∘ ℍ‖ ℋ→ℍ ⊗ ℕ 1
 FTNPrimeFactorFor ⊗ ℋ FTNHurwitzPrimeFor
 ftn_factor_product ∘ ∘ ⦇⦈ [] ⊗ ℍ1 ∘ ℍ* ℋ→ℍ
 FTNFactorizationFor ⊗ ℋ ⊗ ∘ [] FTNPrimeFactorFor ⊗ ∘ 𝔹✓ ∘ =ℚ? ⊗ ∘ ℍ‖ ℋ→ℍ 1ℚ ∘ 𝔹✓ ∘ ℍ=? ⊗ ∘ ℍ* ⊗ ℋ→ℍ ftn_factor_product ℋ→ℍ
 FTNAdmissionFor ⊗ ∘ FTNStageJudgment FTNDerivation ∘ FTNDerivation FTNStageJudgment
 FTNPolarFor ⊗ ∘ = ⊗ 𝒩⁺ ⊗ ∘ 𝒩 𝒩⁺ 𝒩⁺ ∘ = ⊗ 𝒩⁺ ⊗ ∘ 𝒩 𝒩⁺ 𝒩⁻
-FTNBasisFor ∘ = ⊗ 𝔹 ⊗ LaneMask ∘ <? ⊗ ℕ ftn_basis_size
+FTNBasisFor ∘ = ⊗ 𝔹 ⊗ ∘ ℕ 𝔹 ∘ <? ⊗ ℕ ftn_basis_size
 FTNHamiltonFor ⊗ ∘ 𝔹✓ ∘ ℍ=? ⊗ ℍ* ℍ* ∘ 𝔹✓ ∘ =ℚ? ⊗ ℍ‖ ℍ‖
 FTNModalFor ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ℕ² 𝔹 <? ∘ = ⊗ 𝔹 ⊗ ∘ ℕ² 𝔹 <?
 ftn_chu_checked ⊗ 𝒩₆≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ≡

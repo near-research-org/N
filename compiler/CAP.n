@@ -44,7 +44,7 @@ word_append ∘ ℋ() FTN_RecursiveCompass_Chain
 distribute_left ∘ = ⊗ ℋ ⊗ ∘ * ⊗ ∘ + ⊗ ℋ ℋ ℋ ∘ + ⊗ ℳ* ℳ*
 distribute_right ∘ = ⊗ ℋ ⊗ ∘ * ⊗ ℋ ∘ + ⊗ ℋ ℋ ∘ + ⊗ ℳ* ℳ*
 additive_identity ∘ = ⊗ ℋ ⊗ ∘ + ⊗ ℋ ⊗ ✗ z0 ℋ
-multiplicative_identity ∘ = ⊗ ℋ ⊗ ∘ * ⊗ ℋ ⊗ ✗ ⊗ 1 ⊗ 0 source_address ℋ
+multiplicative_identity ∘ = ⊗ ℋ ⊗ ∘ * ⊗ ℋ ⊗ ✗ ⊗ 1 ⊗ 0 ⊗ 0 0 ℋ
 swapping_hamilton_factors ⊥ ∘ = ⊗ ℋ ⊗ ℳ* ∘ * ⊗ − ℋ
 CAP_Hamilton_Reduction ▸ ⊗ ‖*‖ ⊗ word_append ⊗ distribute_left ⊗ distribute_right ⊗ additive_identity ⊗ multiplicative_identity swapping_hamilton_factors
 absent_cap_left_tensor_unforgeable ⊥ ∘ 𝒩→ ⊗ 𝒩⊤ ∘ 𝒩⊗ ⊗ 𝒩0 𝒩
@@ -85,7 +85,7 @@ StagedHQ ⊗ ℍ⁴ ℕ²
 HQResult ∘ ⇕ ⊗ StagedHQ ℕ
 hq_binary ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ⊗ ℍ⁴ ⊗ + + ι₂ ι₂
 hq_stratify ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ⊗ ℍ⁴ ⊗ ≻ ≻ ι₂
-eval_instruction ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ⊗ ℍ⁴ source_address ∘ ∘ ⦇⦈ ⊕ ⊗ ι₂ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ hq_binary ℍ+ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ hq_binary ℍ* ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ hq_stratify ≻ hq_stratify
+eval_instruction ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ⊗ ℍ⁴ ⊗ 0 0 ∘ ∘ ⦇⦈ ⊕ ⊗ ι₂ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ hq_binary ℍ+ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ hq_binary ℍ* ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ hq_stratify ≻ hq_stratify
 eval_prefix ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ eval_instruction eval_prefix
 normalize_dag ∘ eval_prefix HQDag
 WorkCell ∘ ⊕ ⊗ HQDag HQResult
@@ -101,7 +101,7 @@ Artifact ∘ ⊕ ⊗ ⊤ ∘ ⊕ ⊗ ⊤ ∘ ⊕ ⊗ ⊤ ⊤
 DagKey ⊗ 𝔽 Artifact
 code_field ⊗ Artifact 0
 proof_field ⊗ Artifact ∘ ι₂ 0
-state_field ⊗ Artifact tensor_word
+state_field ⊗ Artifact ∘ ι₂ ∘ ι₂ 0
 weight_field ⊗ Artifact ∘ ι₂ ∘ ι₂ ι₂
 Schema ⊗ ℕ ⊗ ∘ Artifact 𝒩⁺ ∘ Artifact ⁇
 Image ∘ DagKey 𝒩⁺
@@ -125,8 +125,8 @@ resolve_branches ⊗ MergeBranches ∘ ∘ ⦇⦈ ⊕ ⊗ decide_branches ⊗ �
 PhysicalKind ∘ ⊕ ⊗ ⊤ Artifact
 syscall_kind ⊗ PhysicalKind 0
 storage_kind ⊗ PhysicalKind ∘ ι₂ 0
-accelerator_kind ⊗ PhysicalKind tensor_word
-network_kind ⊗ PhysicalKind compose_word
+accelerator_kind ⊗ PhysicalKind ∘ ι₂ ∘ ι₂ 0
+network_kind ⊗ PhysicalKind ∘ ι₂ ∘ ι₂ ∘ ι₂ 0
 clock_kind ⊗ PhysicalKind ∘ ι₂ ∘ ι₂ ∘ ι₂ ι₂
 PortRequest ⊗ PhysicalKind ℋₗ
 ClockStamp ⊗ ℕ ▸<ₜ
@@ -163,7 +163,7 @@ NativeLaw ⊗ ℕ ⊗ ∘ = ⊗ H0Result ⊗ ∘ π₁ execute_native H0Result �
 emitted_native_law ⊗ ∘ NativeLaw emit_native ⊗ 1 ⊗ ≡ ∘ ≤≡ 1
 Device ⊗ PortDirectory ⊗ ℕ ⊗ ℕ HostGrant
 invoke_device ⊗ PortDirectory ⊗ Device ⊗ PortRequest ⊗ ℋₗ PortReply
-PortRun ⊗ PortReply Affordances
+PortRun ⊗ PortReply ⊗ ℕ ℋₗ
 PortExecutor ∘ PortDirectory ∘ ℕ ∘ Device ∘ PortRequest ∘ ℋₗ PortRun
 bracket_port ⊗ PortExecutor ⊗ invoke_device ⊗ ∘ π₁ ℋₗ+ ℋₗ-
 release_fresh ⊗ ∘ = ⊗ ℋₗ ⊗ ∘ ℋₗ- ℋₗ+ ℋₗ ∘ ≅ ⊗ 𝔹 ⊗ ℋₗ =?≡
@@ -177,7 +177,7 @@ PortPairing ⊗ PortExecutor ⊗ PortBackward ∘ = ⊗ 𝒩⁺ ⊗ PortExecutor
 ChannelReply ∘ ⊕ ℕ²
 Invocation ⊗ PortRequest ℋₗ
 Channel ∘ Invocation ChannelReply
-AdapterBook ⊗ ℕ ⊗ ∘ = DurableState ∘ ℕ Channel
+AdapterBook ⊗ ℕ ⊗ ∘ = ⊗ ℕ ℕ² ∘ ℕ Channel
 identify_reply ⊗ ∘ ⁇ ∘ = ⊗ ChannelReply ⊗ ChannelReply ChannelReply ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ ℕ⁇ ⊕≠ ∘ ∘ ⦇⦈ ⊕ ⊗ ⊕≠ ℕ⁇
 read_probe ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ π₂ ∘ ι₂ π₂
 Wiring ⊗ PortRun ⊗ AdapterBook ⊗ ∘ PortRequest ∘ ≤ ∘ ℋₗ PortRun ChannelReply
@@ -192,7 +192,7 @@ adapter_observations_complete ⊗ ∘ ChannelObservations ∘ = ⊗ ChannelReply
 WireLaws ⊗ ∘ = ⊗ PortRun ⊗ PortRun PortRun ⊗ ∘ = ⊗ ChannelReply ⊗ ChannelReply ChannelReply ⊗ ChannelObservations ⊗ > ∘ = ⊗ ChannelReply ⊗ ChannelReply ChannelReply
 bracketed_adapter_laws ⊗ PortExact ⊗ WireLaws ⊗ ▸⇄= ⊗ live_forward_exact ▸⇄<
 CAPImplementation ⊗ ∘ HQDag HQResult ⊗ TensorStep ⊗ Commit ⊗ MergeBranches ⊗ SpecializeChain ⊗ PullFault ⊗ RunNative ⊗ WireChannel ⊗ PortExecutor PortBackward
-SameResult ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ ⊗ ∘ = DurableState ⊗ ∘ = DurableState ∘ 𝔹✓ ℍ=? ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ¬ ∘ = DurableState
+SameResult ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ ⊗ ∘ = ⊗ ℕ ℕ² ⊗ ∘ = ⊗ ℕ ℕ² ∘ 𝔹✓ ℍ=? ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ¬ ∘ = ⊗ ℕ ℕ²
 same_result_refl ⊗ SameResult ∘ ∘ ⦇⦈ ⊕ ⊗ ⊗ ≡ ⊗ ≡ ℍ=≡ ≡
 ReductionLaw ∘ SameResult ⊗ ∘ π₁ CAPImplementation normalize_dag
 ScheduleLaw ⊗ ∘ WorkCell WorkCell ⊗ ∘ = ⊗ WorkCell ⊗ TensorStep WorkCell ⊗ ∘ = ⊗ WorkCell ⊗ ι₂ ι₂ ⊗ ∘ = ⊗ HQResult ⊗ finish_cell finish_cell ∘ = ⊗ WorkCell ⊗ tensor_trace ι₂
@@ -264,7 +264,7 @@ checked_conflicting_proofs ⊗ ∘ = ⊗ JoinOutcome ⊗ MergeBranches ι₂ ∘
 stale_wire ⊗ WireChannel ⊗ wire_channel AdapterBook
 stale_wire_impossible ⊗ ⊥ ∘ WireLaws ⊗ bracket_port stale_wire ∘ ⊕≠ exit_host
 stale_probe_sealed_as_live ⊥ ⊗ ∘ WireLaws ⊗ bracket_port stale_wire bracketed_adapter_laws
-denial_host ⊗ ℋₜ ⊗ exit_host check_hole
+denial_host ⊗ ℋₜ ⊗ exit_host ∘ ∘ ⦇⦈ 𝔹 ⊗ 0 ι₂
 denial_link ⊗ ℋ→ ¬ᵇ
 checked_base_trap ⊗ CAPCheckedFor ⊗ ∘ = ⊗ H0Result ⊗ ∘ π₁ Fast ι₂ ∘ checked_native_specialization ⊗ denial_host denial_link
 swallowed_base_trap ⊥ ⊗ ∘ = ⊗ H0Result ⊗ ∘ PullFault ⊗ denial_host denial_link 0 ≡

@@ -47,15 +47,15 @@
 compiler/CAP
 
 sh_h ∘ ℜ ℋ
-acceleration ∘ + ⊗ ∘ - ⊗ ℋ ℋ ∘ + ⊗ ∘ * ⊗ ∘ − beta ℋ ∘ * ⊗ ℍ₃ ℋ
-path ∘ + ⊗ ∘ + ⊗ ℋ ∘ * ⊗ sh_h ℋ ∘ * ⊗ ∘ / ⊗ beta 2 acceleration
-coupled_energy ∘ = ⊗ ℚ ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ ∘ - ⊗ ℋ ℋ sh_h ∘ * ⊗ ∘ ℑ₁ ∘ - ⊗ ℋ ℋ ∘ ℑ₁ ℋ ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ ∘ - ⊗ ℋ ℋ ∘ ℑ₂ ℋ ∘ * ⊗ ∘ ℑ₃ ∘ - ⊗ ℋ ℋ ∘ ℑ₃ ℋ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ sh_h ∘ ℜ acceleration ∘ * ⊗ ∘ ℑ₁ ℋ ∘ ℑ₁ acceleration ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ ℋ ∘ ℑ₂ acceleration ∘ * ⊗ ∘ ℑ₃ ℋ ∘ ℑ₃ acceleration ∘ * ⊗ ∘ − beta ∘ ‖ ℋ
-position_jet ∘ = ⊗ ℋ ⊗ ∘ - ⊗ path ∘ + ⊗ ℋ ∘ * ⊗ sh_h ℋ ∘ * ⊗ ∘ / ⊗ beta 2 acceleration
-swept_dot ∘ = ⊗ ℕ ⊗ ∘ ‖ ∘ - ⊗ path ℋ ∘ * ⊗ beta ∘ ‖ ∘ + ⊗ ℋ ∘ * ⊗ ∘ / ⊗ sh_h 2 acceleration
+acceleration ∘ + ⊗ ∘ - ⊗ ℋ ℋ ∘ + ⊗ ∘ * ⊗ ∘ − ∘ ^ ⊗ sh_h 2 ℋ ∘ * ⊗ ℍ₃ ℋ
+path ∘ + ⊗ ∘ + ⊗ ℋ ∘ * ⊗ sh_h ℋ ∘ * ⊗ ∘ / ⊗ ∘ ^ ⊗ sh_h 2 2 acceleration
+coupled_energy ∘ = ⊗ ℚ ⊗ ∘ + ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ ∘ - ⊗ ℋ ℋ sh_h ∘ * ⊗ ∘ ℑ₁ ∘ - ⊗ ℋ ℋ ∘ ℑ₁ ℋ ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ ∘ - ⊗ ℋ ℋ ∘ ℑ₂ ℋ ∘ * ⊗ ∘ ℑ₃ ∘ - ⊗ ℋ ℋ ∘ ℑ₃ ℋ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ sh_h ∘ ℜ acceleration ∘ * ⊗ ∘ ℑ₁ ℋ ∘ ℑ₁ acceleration ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ ℋ ∘ ℑ₂ acceleration ∘ * ⊗ ∘ ℑ₃ ℋ ∘ ℑ₃ acceleration ∘ * ⊗ ∘ − ∘ ^ ⊗ sh_h 2 ∘ ‖ ℋ
+position_jet ∘ = ⊗ ℋ ⊗ ∘ - ⊗ path ∘ + ⊗ ℋ ∘ * ⊗ sh_h ℋ ∘ * ⊗ ∘ / ⊗ ∘ ^ ⊗ sh_h 2 2 acceleration
+swept_dot ∘ = ⊗ ℕ ⊗ ∘ ‖ ∘ - ⊗ path ℋ ∘ * ⊗ ∘ ^ ⊗ sh_h 2 ∘ ‖ ∘ + ⊗ ℋ ∘ * ⊗ ∘ / ⊗ sh_h 2 acceleration
 seam_v ∘ + ⊗ ℋ ∘ * ⊗ sh_h acceleration
-outgoing ∘ + ⊗ path ∘ + ⊗ ∘ * ⊗ sh_h seam_v ∘ * ⊗ ∘ / ⊗ beta 2 ℋ
+outgoing ∘ + ⊗ path ∘ + ⊗ ∘ * ⊗ sh_h seam_v ∘ * ⊗ ∘ / ⊗ ∘ ^ ⊗ sh_h 2 2 ℋ
 incoming ∘ + ⊗ ℋ ∘ + ⊗ ∘ * ⊗ ∘ + ⊗ sh_h sh_h ℋ ∘ * ⊗ ∘ / ⊗ ∘ ^ ⊗ ∘ + ⊗ sh_h sh_h 2 2 acceleration
-sealed_c1 ∘ = ⊗ ℋ ⊗ ∘ - ⊗ outgoing incoming ∘ * ⊗ ∘ / ⊗ beta 2 ∘ - ⊗ ℋ acceleration
+sealed_c1 ∘ = ⊗ ℋ ⊗ ∘ - ⊗ outgoing incoming ∘ * ⊗ ∘ / ⊗ ∘ ^ ⊗ sh_h 2 2 ∘ - ⊗ ℋ acceleration
 sh_n ⊗ ✗ ⊗ sh_h ⊗ ∘ ℑ₁ ℋ ⊗ ∘ ℑ₂ ℋ 1
 sh_z ∘ - ⊗ ∘ - ⊗ ∘ - ⊗ ∘ ℑ₃ ℋ ∘ * ⊗ ∘ ℜ sh_n sh_h ∘ * ⊗ ∘ ℑ₁ sh_n ∘ ℑ₁ ℋ ∘ * ⊗ ∘ ℑ₂ sh_n ∘ ℑ₂ ℋ
 chart ⊗ ✗ ⊗ sh_h ⊗ ∘ ℑ₁ ℋ ⊗ ∘ ℑ₂ ℋ sh_z
@@ -71,7 +71,7 @@ contact_v ⊗ ✗ ⊗ sh_h ⊗ ∘ ℑ₁ ℋ ⊗ ∘ ℑ₂ ℋ tangent_z
 tangent_plane ∘ = ⊗ ℚ ⊗ ∘ + ⊗ ∘ + ⊗ ∘ * ⊗ ∘ ℜ sh_n ∘ ℜ contact_v ∘ * ⊗ ∘ ℑ₁ sh_n ∘ ℑ₁ contact_v ∘ + ⊗ ∘ * ⊗ ∘ ℑ₂ sh_n ∘ ℑ₂ contact_v ∘ * ⊗ ∘ ℑ₃ sh_n ∘ ℑ₃ contact_v 0
 regular_chart ∘ ≥ ⊗ ∘ ‖ sh_n 1
 ordered_gesture ∘ = ⊗ ℋ ⊗ ∘ * ⊗ ℳ* ℋ ∘ * ⊗ ℋ ℳ*
-frame_derivative ∘ = ⊗ ℋ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ + ⊗ ℋ ∘ * ⊗ sh_h ℋ ∘ + ⊗ ℋ ∘ * ⊗ sh_h ℋ ∘ + ⊗ ℳ* ∘ * ⊗ beta ℳ* ∘ * ⊗ sh_h ∘ + ⊗ ℳ* ℳ*
+frame_derivative ∘ = ⊗ ℋ ⊗ ∘ - ⊗ ∘ * ⊗ ∘ + ⊗ ℋ ∘ * ⊗ sh_h ℋ ∘ + ⊗ ℋ ∘ * ⊗ sh_h ℋ ∘ + ⊗ ℳ* ∘ * ⊗ ∘ ^ ⊗ sh_h 2 ℳ* ∘ * ⊗ sh_h ∘ + ⊗ ℳ* ℳ*
 reversed_frame ⊥ ∘ = ⊗ ℋ ⊗ ∘ + ⊗ ℳ* ℳ* ∘ + ⊗ ℳ* ℳ*
 Screen_Hamilton ▸ ⊗ ‖≥0 ⊗ sh_h ⊗ acceleration ⊗ path ⊗ coupled_energy ⊗ position_jet ⊗ swept_dot ⊗ seam_v ⊗ outgoing ⊗ incoming ⊗ sealed_c1 ⊗ sh_n ⊗ sh_z ⊗ chart ⊗ chart_plane ⊗ n_x ⊗ chart_x ⊗ n_y ⊗ chart_y ⊗ x_pivot_plane ⊗ y_pivot_plane ⊗ tangent_z ⊗ contact_v ⊗ tangent_plane ⊗ regular_chart ⊗ ordered_gesture ⊗ frame_derivative reversed_frame
 AxisPair ∘ 𝒩⁺ ∘ 𝒩⊗ ⊗ 𝒩? 𝒩?
@@ -127,8 +127,8 @@ with_fields ⊗ ConePlan ⊗ prefix_fields binary_tree
 plan_prefix ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ visit_plan with_fields plan_prefix
 focus_plan ∘ plan_prefix ⊗ TermPrefix version_body
 cone_program ∘ π₂ focus_plan
-single_use_inline ⊗ ∘ ∘ = ⊗ ℕ ⊗ ℕ 1 ∘ ∘ = committed_disk ∘ = ⊗ ⊗ ∘ ℕ ℕ Source ⊗ visit ∘ Walk touch ∘ ▷ ⊗ ℕ ⊗ ≡ ↔
-shared_first_definition ⊗ ∘ ∘ 𝔹✓ ∘ ≤? ⊗ 2 ℕ ∘ ∘ = committed_disk ∘ = ⊗ Source ⊗ ∘ π₂ visit ∘ :: ⊗ lift_word π₂ ∘ ▷ ⊗ 𝔹 ⊗ ≡ ↔
+single_use_inline ⊗ ∘ ∘ = ⊗ ℕ ⊗ ℕ 1 ∘ ∘ = ⊗ ℕ ⊗ ℕ 0 ∘ = ⊗ ⊗ ∘ ℕ ℕ Source ⊗ visit ∘ Walk touch ∘ ▷ ⊗ ℕ ⊗ ≡ ↔
+shared_first_definition ⊗ ∘ ∘ 𝔹✓ ∘ ≤? ⊗ 2 ℕ ∘ ∘ = ⊗ ℕ ⊗ ℕ 0 ∘ = ⊗ Source ⊗ ∘ π₂ visit ∘ :: ⊗ lift_word π₂ ∘ ▷ ⊗ 𝔹 ⊗ ≡ ↔
 depth_first_locality ⊗ ∘ = ⊗ Source ⊗ ∘ π₂ children ∘ :: ⊗ 𝕆ₚ ∘ ++ π₂² ≡
 repeated_edge_is_reference ⊗ ∘ ∘ = ⊗ ℕ ⊗ ℕ ≻ ∘ = ⊗ Source ⊗ ∘ π₂ visit ∘ :: ⊗ lift_word ∅ ∘ ▷ ⊗ ℕ ⊗ ≡ ↔
 Source ∘ [] 𝕆ₚ
@@ -265,14 +265,14 @@ malformed_source_denied ⊗ ∘ HATEOASCheckedFor ⊥ ∘ = ⊗ ∘ ? Source ⊗
 source_roundtrip_observations ⊗ ∘ HATEOASCheckedFor ∘ = ⊗ ∘ ? 𝒩⁺ ⊗ ∘ Parser Printer ι₂ ∘ ⇒ ⊗ ∘ ≅ ℙ⇄ ∘ ≅ ⦇⦈
 tape_roundtrip_observations ⊗ ∘ HATEOASCheckedFor ∘ ∘ = ⊗ ∘ ? Source ⊗ Parser ι₂ ∘ = ⊗ 𝒩⁺ ⊗ Printer 𝕋[] ∘ ⇒ ⊗ ∘ ≅ ∘ ↔ ∘ ▷ ⊗ ∘ ? Source ⊗ ℙ⇄ = ⦇⦈
 source_chu_iso ⊗ ∘ HATEOASCheckedFor 𝕋⇄ ⊗ ∘ ⇒ ⊗ ∘ ↔ ℙ⇄ ≅ ∘ ⇒ ⊗ ∘ ▷ ⊗ ∘ ? Source ⊗ ℙ⇄ = ObservationFor
-single_dot ⊗ Bulk ⊗ ⊗ ftn_absurd ⊤ ⊗ source_address 0
+single_dot ⊗ Bulk ⊗ ⊗ ∘ ι₁ 0 ⊤ ⊗ ⊗ 0 0 0
 dot_cursor ⊗ Session ⊗ single_dot ⊗ 0 ⊤
 origin_screen ∘ ι₁ ⊗ Touch ⊗ ⊗ 0 ℍ0 ⊗ ⊗ 0ℚ ⊗ 0ℚ 0ℚ ⊗ ⊗ 0ℚ ⊗ 0ℚ 0ℚ 0
 author_word ⊗ LawVersion ⊗ ≻ π₂
-first_write ⊗ 0 ftn_absurd
+first_write ⊗ 0 ∘ ι₁ 0
 screen_authorship ⊗ ⊗ ∘ 𝔹? ∘ allowed ⊗ origin_screen ⊗ dot_cursor first_write ∘ = ⊗ ℕ ⊗ ∘ focus_value drive 1 ⊗ ⊤ ≡
 folded_agent_drill ⊗ ∘ 𝔹? ∘ allowed ⊗ ∘ ι₂ 3 ⊗ dot_cursor ⊗ 0 cut_word ⊤
-stale_screen_action ⊥ ⊗ ∘ 𝔹? ∘ allowed ⊗ origin_screen ⊗ dot_cursor ⊗ 1 ftn_absurd ⊤
+stale_screen_action ⊥ ⊗ ∘ 𝔹? ∘ allowed ⊗ origin_screen ⊗ dot_cursor ⊗ 1 ∘ ι₁ 0 ⊤
 hidden_agent_action ⊥ ⊗ ∘ 𝔹? ∘ allowed ⊗ cut_word ⊗ dot_cursor first_write ⊤
 forged_pinned_grant ⊥ ⊗ ∘ StratCapGrant ∘ Upgrade ✗ ⊗ ⊤ ⊤
 substituted_candidate ⊥ ⊗ ∘ HATEOASCheckedFor client_impl client_checked

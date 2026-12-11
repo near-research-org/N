@@ -15,9 +15,9 @@ queue_finishes_first ⊗ ∘ < ⊗ ℕ queued_completion ⦇≡𝟙⦈
 StrictSpillThreshold ⊗ ∘ ∘ < ⊗ ℕ queued_completion ∘ < ⊗ ⊔ queued_completion ∘ ∘ < ⊗ ⊔ queued_completion ∘ < ⊗ ℕ queued_completion
 strict_spill_iff ⊗ StrictSpillThreshold ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ queue_finishes_first 𝟙 ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ <≤⇒ <→≤ 𝟙
 spill_to_cpu ∘ <? ⊗ ℕ queued_completion
-BinaryQuaternion ⊗ ℝ ⊗ ℝ ℂ
+BinaryQuaternion ⊗ ℝ ⊗ ℝ ⊗ ℝ ℝ
 HamiltonProduct64 ∘ BinaryQuaternion ∘ BinaryQuaternion BinaryQuaternion
-hamilton_binary64 ⊗ HamiltonProduct64 ⊗ ∘ fma- ⊗ ∘ fma- ⊗ ∘ fma- ⊗ ∘ fma+ ⊗ ℝ ⊗ ℝ 0 ℂ ℂ ℂ ⊗ ∘ fma- ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ℝ ⊗ ℝ 0 ℂ ℂ ℂ ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ∘ fma- ⊗ ∘ fma+ ⊗ ℝ ⊗ ℝ 0 ℂ ℂ ℂ ∘ fma+ ⊗ ∘ fma- ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ℝ ⊗ ℝ 0 ℂ ℂ ℂ
+hamilton_binary64 ⊗ HamiltonProduct64 ⊗ ∘ fma- ⊗ ∘ fma- ⊗ ∘ fma- ⊗ ∘ fma+ ⊗ ℝ ⊗ ℝ 0 ⊗ ℝ ℝ ⊗ ℝ ℝ ⊗ ℝ ℝ ⊗ ∘ fma- ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ℝ ⊗ ℝ 0 ⊗ ℝ ℝ ⊗ ℝ ℝ ⊗ ℝ ℝ ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ∘ fma- ⊗ ∘ fma+ ⊗ ℝ ⊗ ℝ 0 ⊗ ℝ ℝ ⊗ ℝ ℝ ⊗ ℝ ℝ ∘ fma+ ⊗ ∘ fma- ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ℝ ⊗ ℝ 0 ⊗ ℝ ℝ ⊗ ℝ ℝ ⊗ ℝ ℝ
 p_cluster ∘ ι₁ ✓
 e_cluster ∘ ι₁ ✗
 sme_tiles ∘ ι₂ ✓
@@ -63,12 +63,12 @@ SealStep ∘ DurableState ∘ ℕ ∘ ⇕ ⊗ DurableState ⊤
 seal_step ⊗ SealStep ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ <? ⊗ ℕ 7 ⊗ ∘ ι₁ ⊗ π₁ ⊗ ∘ ‼ ⊗ 1 DurableState ≻ ∘ ι₁ ⊗ ∘ ‼ ⊗ 1 DurableState ⊗ ∘ ‼ ⊗ 1 DurableState 0 ι₂
 BoardProfile ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ 𝔹 TierBid
 m4_silicon ∘ :: ⊗ ∘ + ⊗ 64 ∘ * ⊗ 2 10 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 8 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 1 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 3 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 2 ∅
-m4_board ∘ :: ⊗ ∘ + ⊗ 64 10 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 7 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 7 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 3 ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 7 ∘ :: ⊗ ∘ + ⊗ 64 1 str_P
+m4_board ∘ :: ⊗ ∘ + ⊗ 64 10 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 7 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 7 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 3 ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 7 ∘ :: ⊗ ∘ + ⊗ 64 1 ∘ :: ⊗ ∘ + ⊗ 64 16 ∅
 m4_model ∘ :: ⊗ ∘ + ⊗ 64 ∘ + ⊗ 10 3 ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 1 ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 3 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 1 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 6 ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 2 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 1 ∘ :: ⊗ ∘ * ⊗ 6 8 ∅
 m4_isa ∘ :: ⊗ ∘ + ⊗ 64 1 ∘ :: ⊗ ∘ + ⊗ 64 ∘ + ⊗ 16 2 ∘ :: ⊗ ∘ + ⊗ 64 ∘ + ⊗ 10 3 ∘ :: ⊗ ∘ + ⊗ ∘ + ⊗ 64 32 ∘ + ⊗ 16 6 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 9 ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 2 ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 ∘ :: ⊗ ∘ + ⊗ 64 1 ∅
 m4_profile ⊗ BoardProfile ⊗ m4_silicon ⊗ m4_board ⊗ m4_model ⊗ m4_isa ⊗ ✓ ⊗ 4 ⊗ 6 ⊗ 10 unified_bytes
-a64_dp ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ 𝔹₈ ∘ | ⊗ ∘ ≪ ⊗ ℕ 10 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
-a64_mul ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 16 5 ∘ | ⊗ ∘ ≪ 𝔹₈ ∘ | ⊗ ∘ ≪ ⊗ ℕ 10 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
+a64_dp ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ 16 ∘ | ⊗ ∘ ≪ ⊗ ℕ 10 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
+a64_mul ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 16 5 ∘ | ⊗ ∘ ≪ ⊗ ℕ 16 ∘ | ⊗ ∘ ≪ ⊗ ℕ 10 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
 a64_imm ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ 10 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
 a64_bcc ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ 64 ∘ + ⊗ 16 4 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
 a64_cbz ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 16 4 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
@@ -77,17 +77,17 @@ a64_pair ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 16 6 ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ 
 a64_ldst ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 16 6 ∘ | ⊗ ∘ ≪ ⊗ ℕ 10 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
 a64_exc ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 16 4 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 16 5 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
 a64_br ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 16 6 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 16 5 ∘ | ⊗ ∘ ≪ ⊗ ∘ ≺ 32 16 ∘ ≪ ⊗ ℕ 5
-a64_sys ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 16 5 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 16 5 ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 16 3 ∘ | ⊗ ∘ ≪ 𝔹₈ ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 8 4 ∘ | ⊗ ∘ ≪ ⊗ ℕ 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
-a64_ord ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 8 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ Nₑ ∘ + ⊗ 16 6 ∘ | ⊗ ∘ ∸ ⊗ ∘ ≪ ⊗ 1 ∘ + ⊗ 16 5 ∘ ≪ ⊗ 1 10 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
+a64_sys ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 16 5 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 16 5 ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 16 3 ∘ | ⊗ ∘ ≪ ⊗ ℕ 16 ∘ | ⊗ ∘ ≪ ⊗ ℕ ∘ + ⊗ 8 4 ∘ | ⊗ ∘ ≪ ⊗ ℕ 8 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
+a64_ord ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 8 ∘ * ⊗ 3 8 ∘ | ⊗ ∘ ≪ ⊗ ∘ + ⊗ 2 ℕ ∘ + ⊗ 16 6 ∘ | ⊗ ∘ ∸ ⊗ ∘ ≪ ⊗ 1 ∘ + ⊗ 16 5 ∘ ≪ ⊗ 1 10 ∘ | ⊗ ∘ ≪ ⊗ ℕ 5 ℕ
 a64_ret ∘ a64_br ⊗ 2 ∘ * ⊗ 3 10
-brk_zero ∘ a64_exc ⊗ 1 source_address
+brk_zero ∘ a64_exc ⊗ 1 ⊗ 0 0
 a64_tail ∘ :: ⊗ a64_ret ∘ :: ⊗ brk_zero ∅
-add_block ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 1 ⊗ 0 source_address ∘ :: ⊗ ∘ a64_bcc ⊗ 2 6 a64_tail
-sub_block ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 1 ⊗ 0 source_address ∘ :: ⊗ ∘ a64_bcc ⊗ 2 6 a64_tail
-mul_block ∘ :: ⊗ ∘ a64_mul ⊗ ∘ + ⊗ ∘ * ⊗ 3 256 ∘ + ⊗ ∘ * ⊗ 2 64 ∘ + ⊗ 10 2 ⊗ 1 ⊗ ∘ ≺ 32 ⊗ 0 2 ∘ :: ⊗ ∘ a64_mul ⊗ ∘ + ⊗ ∘ * ⊗ 3 256 ∘ + ⊗ ∘ * ⊗ 2 64 ∘ + ⊗ 8 2 ⊗ 1 ⊗ ∘ ≺ 32 source_address ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 0 ⊗ ∘ ≺ 64 ⊗ 2 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 2 1 a64_tail
-div_block ∘ :: ⊗ ∘ a64_cbz base_bpb ∘ :: ⊗ ∘ a64_imm ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 16 1 ⊗ 1 ⊗ 1 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 4 1 ∘ :: ⊗ ∘ a64_movz ⊗ 3 ⊗ ∘ ≪ ⊗ 1 ∘ + ⊗ 10 5 2 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 2 ⊗ 0 ⊗ 0 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 3 0 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 16 10 ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 1 ⊗ 3 source_address a64_tail
-fma_block ∘ :: ⊗ ∘ a64_mul ⊗ ∘ + ⊗ 256 ∘ ≺ 2 ⊗ 1 ⊗ 2 source_address ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 16 ∘ + ⊗ 10 4 ⊗ ∘ + ⊗ 64 ∘ + ⊗ 32 6 ⊗ 0 ⊗ 0 4 ∘ :: ⊗ ∘ a64_imm ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 16 3 ⊗ ∘ + ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ 2 10 ∘ + ⊗ ∘ * ⊗ 2 256 ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ * ⊗ 3 10 ⊗ 4 4 ∘ :: ⊗ ∘ a64_imm ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 16 1 ⊗ ∘ ≺ ∘ ^ ⊗ 2 ∘ + ⊗ 10 1 ⊗ 4 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 6 0 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 16 ∘ + ⊗ 10 4 ⊗ ∘ + ⊗ 64 ∘ + ⊗ 32 3 ⊗ 8 source_address ∘ :: ⊗ ∘ a64_bcc ⊗ 4 ∘ + ⊗ 10 1 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 16 ∘ + ⊗ 10 4 ⊗ ∘ + ⊗ 64 ∘ + ⊗ 32 4 ⊗ 8 source_address ∘ :: ⊗ ∘ a64_bcc ⊗ 2 8 a64_tail
-arena_block ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 10 ⊗ 1 ⊗ 0 ⊗ 0 4 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 10 ⊗ 2 ⊗ 0 ⊗ 4 4 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 10 ⊗ 3 ⊗ 0 ⊗ 4 4 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 16 7 ⊗ ∘ ≺ 256 ⊗ 0 ⊗ ∘ + ⊗ 10 2 4 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 1 ⊗ 0 ⊗ 0 4 ∘ :: ⊗ ∘ a64_bcc ⊗ 10 6 ∘ :: ⊗ ∘ a64_movz ⊗ 2 ⊗ 6 5 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 5 ⊗ 0 ⊗ 4 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 7 8 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 3 ⊗ 0 ⊗ 2 4 ∘ :: ⊗ ∘ a64_bcc ⊗ 5 6 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 1 ⊗ 0 ⊗ 4 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 3 8 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 10 1 ⊗ 2 ⊗ 0 source_address a64_tail
+add_block ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 1 ⊗ 0 ⊗ 0 0 ∘ :: ⊗ ∘ a64_bcc ⊗ 2 6 a64_tail
+sub_block ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 1 ⊗ 0 ⊗ 0 0 ∘ :: ⊗ ∘ a64_bcc ⊗ 2 6 a64_tail
+mul_block ∘ :: ⊗ ∘ a64_mul ⊗ ∘ + ⊗ ∘ * ⊗ 3 256 ∘ + ⊗ ∘ * ⊗ 2 64 ∘ + ⊗ 10 2 ⊗ 1 ⊗ ∘ ≺ 32 ⊗ 0 2 ∘ :: ⊗ ∘ a64_mul ⊗ ∘ + ⊗ ∘ * ⊗ 3 256 ∘ + ⊗ ∘ * ⊗ 2 64 ∘ + ⊗ 8 2 ⊗ 1 ⊗ ∘ ≺ 32 ⊗ 0 0 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 0 ⊗ ∘ ≺ 64 ⊗ 2 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 2 1 a64_tail
+div_block ∘ :: ⊗ ∘ a64_cbz ⊗ 8 1 ∘ :: ⊗ ∘ a64_imm ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 16 1 ⊗ 1 ⊗ 1 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 4 1 ∘ :: ⊗ ∘ a64_movz ⊗ 3 ⊗ ∘ ≪ ⊗ 1 ∘ + ⊗ 10 5 2 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 2 ⊗ 0 ⊗ 0 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 3 0 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 16 10 ⊗ ∘ + ⊗ 128 ∘ + ⊗ 64 1 ⊗ 3 ⊗ 0 0 a64_tail
+fma_block ∘ :: ⊗ ∘ a64_mul ⊗ ∘ + ⊗ 256 ∘ ≺ 2 ⊗ 1 ⊗ 2 ⊗ 0 0 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 16 ∘ + ⊗ 10 4 ⊗ ∘ + ⊗ 64 ∘ + ⊗ 32 6 ⊗ 0 ⊗ 0 4 ∘ :: ⊗ ∘ a64_imm ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 16 3 ⊗ ∘ + ⊗ ∘ * ⊗ 3 ∘ ^ ⊗ 2 10 ∘ + ⊗ ∘ * ⊗ 2 256 ∘ + ⊗ 64 ∘ + ⊗ 32 ∘ * ⊗ 3 10 ⊗ 4 4 ∘ :: ⊗ ∘ a64_imm ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 16 1 ⊗ ∘ ≺ ∘ ^ ⊗ 2 ∘ + ⊗ 10 1 ⊗ 4 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 6 0 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 16 ∘ + ⊗ 10 4 ⊗ ∘ + ⊗ 64 ∘ + ⊗ 32 3 ⊗ 8 ⊗ 0 0 ∘ :: ⊗ ∘ a64_bcc ⊗ 4 ∘ + ⊗ 10 1 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 16 ∘ + ⊗ 10 4 ⊗ ∘ + ⊗ 64 ∘ + ⊗ 32 4 ⊗ 8 ⊗ 0 0 ∘ :: ⊗ ∘ a64_bcc ⊗ 2 8 a64_tail
+arena_block ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 10 ⊗ 1 ⊗ 0 ⊗ 0 4 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 10 ⊗ 2 ⊗ 0 ⊗ 4 4 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 10 ⊗ 3 ⊗ 0 ⊗ 4 4 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 16 7 ⊗ ∘ ≺ 256 ⊗ 0 ⊗ ∘ + ⊗ 10 2 4 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 1 ⊗ 0 ⊗ 0 4 ∘ :: ⊗ ∘ a64_bcc ⊗ 10 6 ∘ :: ⊗ ∘ a64_movz ⊗ 2 ⊗ 6 5 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 5 ⊗ 0 ⊗ 4 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 7 8 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 3 ⊗ 0 ⊗ 2 4 ∘ :: ⊗ ∘ a64_bcc ⊗ 5 6 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ ∘ + ⊗ 128 64 ∘ + ⊗ 32 ∘ + ⊗ 10 1 ⊗ 1 ⊗ 0 ⊗ 4 ∘ ≺ 32 ∘ :: ⊗ ∘ a64_bcc ⊗ 3 8 ∘ :: ⊗ ∘ a64_dp ⊗ ∘ + ⊗ 128 ∘ + ⊗ 10 1 ⊗ 2 ⊗ 0 ⊗ 0 0 a64_tail
 ArithmeticOp ∘ ⊕ ⊗ ℍₐ 𝔹
 op_cases ∘ ∘ ⦇⦈ ⊕ ⊗ ℍₐ⦇⦈ ∘ ⦇⦈ 𝔹
 Registers ⊗ ℤ ⊗ ℤ ⊗ ℝ ⊗ ℝ ⊗ ℝ ⊗ ℝ ⊗ ℝ ℤ⁴
@@ -176,7 +176,7 @@ HQPlan ⊗ HamiltonTerm ⊗ HamiltonTerm ⊗ HamiltonTerm HamiltonTerm
 hamilton_plan ⊗ real_term ⊗ i_term ⊗ j_term k_term
 HQImage ∘ ⊕ ⊗ HQPlan ∘ ⊕ ⊗ HQPlan HQPlan
 lower_hq ∘ ℍₐ⦇⦈ ⊗ ∘ ι₁ hamilton_plan ⊗ ∘ ι₁ hamilton_plan ⊗ ∘ ι₂ ∘ ι₁ hamilton_plan ∘ ι₂ ∘ ι₂ hamilton_plan
-paired_fmla ⊗ ∘ accumulate_lane ℂ ∘ accumulate_lane ℂ
+paired_fmla ⊗ ∘ accumulate_lane ⊗ ℝ ℝ ∘ accumulate_lane ⊗ ℝ ℝ
 sme_product ⊗ ∘ accumulate_lane HQPlan ∘ ℍₐ⦇⦈ 0
 simt_product ⊗ ∘ accumulate_lane ∘ accumulate_lane HQPlan 0
 execute_hq_image ∘ ∘ ⦇⦈ ⊕ ⊗ paired_fmla ∘ ∘ ⦇⦈ ⊕ ⊗ sme_product simt_product
@@ -187,7 +187,7 @@ hq_address ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ =? ⊗ ℕ 32 ⊗ mapped_base ι₂
 HQTask ∘ ⊕ ⊗ 𝔹 ℝ
 HQValue ∘ ⊕ ⊗ BinaryQuaternion ℝ
 BoardHQResult ∘ ⇕ ⊗ HQValue ⊤
-hyperplane ∘ - ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ℝ ⊗ ℝ 0 ℂ ℂ ℂ ℝ
+hyperplane ∘ - ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ∘ fma+ ⊗ ℝ ⊗ ℝ 0 ⊗ ℝ ℝ ⊗ ℝ ℝ ⊗ ℝ ℝ ℝ
 HQKernel ∘ ℍₐ ∘ HQTask ∘ HQFabric ∘ ℤ⁴ ∘ ℤ⁴ BoardHQResult
 shared_kernel ⊗ HQKernel ∘ ∘ ⦇⦈ ⊕ ⊗ hq_address ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ hq_address ⊗ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ∘ ι₁ board_product ∘ ι₁ ∘ ι₂ hyperplane ι₂ ι₂
 Domain ∘ ℕ ∘ ⇕ ⊗ ℤ² ⊤
