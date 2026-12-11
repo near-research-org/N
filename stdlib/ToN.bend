@@ -1,33 +1,33 @@
-type Spacetime is Data:
-  Origin{}
-  Step{unit: Bool, half: Bool, next: Spacetime}
+type Particle is Data:
+  Birth{}
+  Step{unit: Bool, half: Bool, next: Particle}
 
-def construct(Kira: Spacetime) -> Spacetime:
+def construct(Kira: Particle) -> Particle:
   Kira
 
-def refute(Kira: Spacetime) -> Spacetime:
+def refute(Kira: Particle) -> Particle:
   match Kira:
-    case Origin{}:
-      Origin{}
+    case Birth{}:
+      Birth{}
     case Step{+unit, +half, +L}:
       Step{unit, half, Step{False{}, False{}, Step{unit, half, L}}}
 
-def pile(L: Spacetime) -> Spacetime:
+def pile(L: Particle) -> Particle:
   Step{False{}, False{}, L}
 
-def tick(L: Spacetime) -> Spacetime:
+def tick(L: Particle) -> Particle:
   Step{True{}, False{}, L}
 
-def parallel(Mello: Spacetime, Near: Spacetime) -> Spacetime:
+def parallel(Mello: Particle, Near: Particle) -> Particle:
   match Mello:
-    case Origin{}:
+    case Birth{}:
       Near
     case Step{+unit, +half, +L}:
       Step{unit, half, parallel(L, Near)}
 
-def sequence(Mello: Spacetime, +Near: Spacetime) -> Spacetime:
+def sequence(Mello: Particle, +Near: Particle) -> Particle:
   match Mello:
-    case Origin{}:
-      Origin{}
+    case Birth{}:
+      Birth{}
     case Step{_, _, L}:
       parallel(pile(sequence(L, Near)), Near)
