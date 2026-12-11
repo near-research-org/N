@@ -77,6 +77,8 @@ def settled_positive(w: D.Work) -> {Nat.is_lt(0n, D.tariff_bill(D.settle(w))) ==
   match w:
     case D.Meter{D.Ok{x, n}, remaining}: {==}
     case D.Meter{D.Cut{c, n}, remaining}: {==}
+    case D.Transition{s, D.Ok{x, n}, remaining}: {==}
+    case D.Transition{s, D.Cut{c, n}, remaining}: {==}
 
 def eval_positive(fuel: Nat, env: D.Env, input: D.Value, g: D.DAG) -> {Nat.is_lt(0n, D.tariff_bill(D.eval(fuel, env, input,
     g))) == True{} : Bool}:
@@ -203,18 +205,18 @@ def small_field(+n: Nat, +tail: D.Bits, bounded: {D.fits_width(D.operand(n), 16n
   %gamma_prefix(D.operand(n), tail) : {D.nat_read()(D.nat_put(n, tail)) == D.Reader.next(D.UInt, Nat, _, +x => D.small_uint(x,
       D.fits_width(x, 16n))) : D.Read<Nat>}
   {==}
-def field_bound(-n: Nat) -> Type:
-  {D.fits_width(D.operand(n), 16n) == True{} : Bool}
+def evidence(check: D.CodecCheck) -> Type:
+  match check:
+    case D.Trivial{}: Unit
+    case D.Impossible{}: Empty
+    case D.Test{b}: {b == True{} : Bool}
+    case D.Both{a, b}: evidence(a) & evidence(b)
+
+def field_bound(n: Nat) -> Type:
+  evidence(D.field_check(n))
 
 def ty_bounds(depth: Nat, t: D.Ty) -> Type:
-  match depth t:
-    case 0n _: Empty
-    case 1n+d D.Prod{x, y}: ty_bounds(d, x) & ty_bounds(d, y)
-    case 1n+d D.Sum{x, y}: ty_bounds(d, x) & ty_bounds(d, y)
-    case 1n+d D.Fun{x, y}: ty_bounds(d, x) & ty_bounds(d, y)
-    case 1n+d D.Vec{n, x}: field_bound(n) & ty_bounds(d, x)
-    case 1n+d D.Port{n}: field_bound(n)
-    case 1n+d _: Unit
+  evidence(D.ty_checks(depth, t))
 
 def consume(-A: Data, -B: Data, -k: A -> D.Reader(B), -before: D.Read<A>, -x: A, -rest: D.Bits, -y: B, -tail: D.Bits,
     field: {before == D.Got{x, rest} : D.Read<A>}, after: {k(x)(rest) == D.Got{y, tail} : D.Read<B>}) -> {D.Reader.next(A, B, before,
@@ -304,8 +306,7 @@ def byte_fields(w: Word(8n), tail: D.Bits) -> {D.byte_read(D.byte_put(w, tail)) 
     case WCon{a, WCon{b, WCon{c, WCon{d, WCon{e, WCon{f, WCon{g, WCon{h, WNil{}}}}}}}}}: {==}
 
 def header_bounds(depth: Nat, h: D.Header) -> Type:
-  match h:
-    case D.Sig{u, s, a, b}: field_bound(u) & (field_bound(s) & (ty_bounds(depth, a) & ty_bounds(depth, b)))
+  evidence(D.header_checks(depth, h))
 
 def header_fields(+depth: Nat, +h: D.Header, +tail: D.Bits, bounds: header_bounds(depth, h)) -> {D.header_read(depth)(D.header_put(h,
     tail)) == D.Got{h, tail} : D.Read<D.Header>}:
@@ -325,24 +326,7 @@ def header_fields(+depth: Nat, +h: D.Header, +tail: D.Bits, bounds: header_bound
           s, a, b}, tail, ty_prefix(depth, a, D.ty_put(b, tail), pa), consume(D.Ty, D.Header, b => D.Reader.pure(D.Header, D.Sig{u, s, a,
           b}), D.ty_read(depth)(D.ty_put(b, tail)), b, tail, D.Sig{u, s, a, b}, tail, ty_prefix(depth, b, tail, pb), {==}))))
 def value_bounds(+v: D.Value, +t: D.Ty, repeated: Bool) -> Type:
-  match v t repeated:
-    case D.VNil{} _ True{}: Unit
-    case D.VCons{x, xs} item True{}: value_bounds(x, item, False{}) & value_bounds(xs, item, True{})
-    case D.VNil{} D.Vec{n, item} False{}: field_bound(D.vec_len(v)) & ({Nat.is_le(D.vec_len(v), n) == True{} : Bool} & value_bounds(v, item,
-        True{}))
-    case D.VCons{x, xs} D.Vec{n, item} False{}: field_bound(D.vec_len(v)) & ({Nat.is_le(D.vec_len(v), n) == True{} : Bool} & value_bounds(v,
-        item, True{}))
-    case D.VUnit{} D.TUnit{} False{}: Unit
-    case D.VBool{x} D.TBool{} False{}: Unit
-    case D.VByte{x} D.TByte{} False{}: Unit
-    case D.VNat{x} D.TNat{} False{}: Unit
-    case D.VInt{x} D.TInt{} False{}: Unit
-    case D.VRat{x} D.TRat{} False{}: Unit
-    case D.VHQ{w, x, y, z} D.THQ{} False{}: Unit
-    case D.VPair{x, y} D.Prod{a, b} False{}: value_bounds(x, a, False{}) & value_bounds(y, b, False{})
-    case D.VLeft{x} D.Sum{a, b} False{}: value_bounds(x, a, False{})
-    case D.VRight{x} D.Sum{a, b} False{}: value_bounds(x, b, False{})
-    case _ _ _: Empty
+  evidence(D.value_checks(v, t, repeated))
 
 def value_mode(v: D.Value, repeated: Bool) -> D.LiteralMode:
   match repeated:
@@ -1031,9 +1015,7 @@ def value_fields(+v: D.Value, +t: D.Ty, repeated: Bool, +tail: D.Bits, bounds: v
       match bounds:
 
 def types_bounds(+depth: Nat, ts: List<&2, D.Ty>) -> Type:
-  match ts:
-    case Nil{}: Unit
-    case Con{t, xs}: ty_bounds(depth, t) & types_bounds(depth, xs)
+  evidence(D.types_checks(depth, ts))
 
 def types_fields(+depth: Nat, +ts: List<&2, D.Ty>, +tail: D.Bits, bounds: types_bounds(depth, ts)) -> {D.types_read(List.length(&2, D.Ty,
     ts), depth)(D.types_put(ts, tail)) == D.Got{ts, tail} : D.Read<List<&2, D.Ty>>}:
@@ -1175,23 +1157,8 @@ def value_append(+v: D.Value, rep: Bool, +b: D.Bits, +t: D.Bits) -> {append(D.va
 # Independent well-formedness assumptions for the wire theorem. These
 # describe depth, finite metadata widths and the shape of typed literals.
 def graph_bounds(depth: Nat, +g: D.DAG) -> Type:
-  match depth g:
-    case 0n _: Empty
-    case 1n+d D.Top0{h, D.One{}}: header_bounds(1n+d, h)
-    case 1n+d D.Top0{h, D.Literal{v}}: header_bounds(1n+d, h) & (value_bounds(v, D.header_cod(h), False{}))
-    case 1n+d D.Top0{h, D.Input{i}}: header_bounds(1n+d, h) & (field_bound(i))
-    case 1n+d D.Top0{h, D.Wire{}}: header_bounds(1n+d, h)
-    case 1n+d D.Bot{h, D.Refusal{i}}: header_bounds(1n+d, h) & (field_bound(i))
-    case 1n+d D.Bot{h, D.Refutation{i, t}}: header_bounds(1n+d, h) & (field_bound(i) & (ty_bounds(1n+d, t)))
-    case 1n+d D.Tensor{h, l, r}: header_bounds(1n+d, h) & (graph_bounds(d, l) & (graph_bounds(d, r)))
-    case 1n+d D.Compose{h, l, r}: header_bounds(1n+d, h) & (graph_bounds(d, l) & (graph_bounds(d, r)))
-    case 1n+d D.Lift{D.Raise{h, n, x}}: header_bounds(1n+d, h) & (field_bound(n) & (graph_bounds(d, x)))
-    case 1n+d D.Lift{D.Bind{h, ts, x}}: header_bounds(1n+d, h) & (field_bound(List.length(&2, D.Ty, ts)) & (types_bounds(1n+d,
-        ts) & (graph_bounds(d, x))))
-    case 1n+d D.Lift{D.ParamRef{h, i}}: header_bounds(1n+d, h) & (field_bound(i))
-    case 1n+d D.Lift{D.ShareDef{x}}: graph_bounds(d, x)
-    case 1n+d D.Lift{D.ShareRef{i}}: field_bound(i)
-    case 1n+d D.Stage{h, n, e, x}: header_bounds(1n+d, h) & (field_bound(n) & (field_bound(e) & (graph_bounds(d, x))))
+  evidence(D.graph_checks(depth, g))
+
 def node_fields(+depth: Nat, +g: D.DAG, +events: List<&2, D.PrefixEvent>, bounds: graph_bounds(depth,
     g)) -> {D.node_read(depth)(D.pack(D.visit(g, events))) == D.Got{g, D.pack(events)} : D.Read<D.DAG>}:
   match depth g:
@@ -1623,12 +1590,32 @@ def parse_text_roundtrip(+g: D.DAG, depth: graph_bounds(1n+D.bit_len(root(g)), g
 def adder_sig() -> D.Header:
   D.full_adder_sig(D.Sig{0n, 0n, D.TUnit{}, D.TUnit{}})
 
-def adder_execution(x: Bool, y: Bool, carry: Bool) -> D.EvalResult:
-  +sig = adder_sig()
-  D.eval(512n, D.Env{[D.Schema{7n, D.BoolAlternatives{}}], []}, D.VPair{D.VBool{x}, D.VPair{D.VBool{y}, D.VBool{carry}}}, D.carry_step(sig, 7n))
+def digit_input(x: Bool, y: Bool, c: Bool) -> D.Value:
+  D.VPair{D.VBool{x}, D.VPair{D.VBool{y}, D.VBool{c}}}
 
-def full_adder(x: Bool, y: Bool, carry: Bool) -> {adder_execution(x, y, carry) == D.Ok{D.VPair{D.VBool{Bool.xor(Bool.xor(x, y),
-    carry)}, D.VBool{(x && y) || (carry && (x || y))}}, 33n} : D.EvalResult}:
+def digit_env() -> D.Env:
+  D.Env{[D.Schema{0n, D.BoolAlternatives{}}], []}
+
+def adder_execution(x: Bool, y: Bool, c: Bool) -> D.EvalResult:
+  D.eval(948n, digit_env(), digit_input(x,y,c), D.carry_step(adder_sig(),0n))
+
+def digit_scan(x: Bool, y: Bool, c: Bool) -> D.Inspection:
+  D.admission_scan(948n,digit_env(),digit_input(x,y,c),D.carry_step(adder_sig(),0n))
+
+def digit_admission(x: Bool, y: Bool, c: Bool) -> {digit_scan(x,y,c) == D.Inspected{663n,29n,285n} : D.Inspection}:
+  {==}
+
+def digit_reservation() -> {D.reserve_index(D.Inspected{663n,29n,285n}) == D.Funded{320n,628n} : D.Reservation}:
+  {==}
+
+def evaluated_reservation(r: D.Reservation, g: D.DAG, e: D.Env, input: D.Value) -> D.EvalResult:
+  D.settle(D.run_admission(D.prepare(r,g,e,input)))
+
+def digit_answer(+x: Bool, +y: Bool, +carry: Bool) -> D.EvalResult:
+  D.Ok{D.VPair{D.VBool{Bool.xor(Bool.xor(x,y),carry)}, D.VBool{(x && y) || (carry && (x || y))}},737n}
+
+def run_digit(x: Bool, y: Bool, carry: Bool) -> {evaluated_reservation(D.Funded{320n,628n}, D.carry_step(adder_sig(),0n), digit_env(),digit_input(x,y,carry)) == D.Ok{D.VPair{D.VBool{Bool.xor(Bool.xor(x, y),
+    carry)}, D.VBool{(x && y) || (carry && (x || y))}}, 737n} : D.EvalResult}:
   match x y carry:
     case False{} False{} False{}: {==}
     case False{} False{} True{}: {==}
@@ -1638,6 +1625,66 @@ def full_adder(x: Bool, y: Bool, carry: Bool) -> {adder_execution(x, y, carry) =
     case True{} False{} True{}: {==}
     case True{} True{} False{}: {==}
     case True{} True{} True{}: {==}
+
+# Compose kernel-checked intermediate equalities at generic arguments so
+# the kernel can share the inspection, reservation and execution witnesses.
+def checked_quote(+fuel: Nat, +g: D.DAG, +e: D.Env, +input: D.Value, +scan: D.Inspection,
+    +r: D.Reservation, fits: {D.live_budget(fuel) == True{} : Bool},
+    inspected: {D.admission_scan(fuel,e,input,g) == scan : D.Inspection}, reserved: {D.reserve_index(scan) == r : D.Reservation}) ->
+    {D.admission_quote(fuel,e,input,g) == r : D.Reservation}:
+  +actual = D.admission_scan(fuel,e,input,g)
+  %Equal.sym(Bool,D.live_budget(fuel),True{},fits) :
+      {D.branch(D.Reservation,_,u => D.reserve_index(actual),u => D.Unfunded{D.budget_fault(fuel),0n,0n}) == r : D.Reservation}
+  Equal.trans(D.Reservation,D.reserve_index(actual),D.reserve_index(scan),r,
+      Equal.cong(D.Inspection,D.Reservation,D.reserve_index,actual,scan,inspected),reserved)
+
+def eval_quoted(+fuel: Nat, +g: D.DAG, +e: D.Env, +input: D.Value, +r: D.Reservation, +answer: D.EvalResult,
+    quote: {D.admission_quote(fuel,e,input,g) == r : D.Reservation},
+    executed: {evaluated_reservation(r,g,e,input) == answer : D.EvalResult}) -> {D.eval(fuel,e,input,g) == answer : D.EvalResult}:
+  Equal.trans(D.EvalResult,D.eval(fuel,e,input,g),evaluated_reservation(r,g,e,input),answer,
+      Equal.cong(D.Reservation,D.EvalResult,q => evaluated_reservation(q,g,e,input),D.admission_quote(fuel,e,input,g),r,quote),executed)
+
+def evaluation_from_reservation(+fuel: Nat, +g: D.DAG, +e: D.Env, +input: D.Value, +scan: D.Inspection,
+    +r: D.Reservation, +answer: D.EvalResult, fits: {D.live_budget(fuel) == True{} : Bool},
+    inspected: {D.admission_scan(fuel,e,input,g) == scan : D.Inspection}, reserved: {D.reserve_index(scan) == r : D.Reservation},
+    executed: {evaluated_reservation(r,g,e,input) == answer : D.EvalResult}) -> {D.eval(fuel,e,input,g) == answer : D.EvalResult}:
+  eval_quoted(fuel,g,e,input,r,answer,checked_quote(fuel,g,e,input,scan,r,fits,inspected,reserved),executed)
+
+def full_adder(+x: Bool, +y: Bool, +carry: Bool) -> {adder_execution(x, y, carry) == D.Ok{D.VPair{D.VBool{Bool.xor(Bool.xor(x, y),
+    carry)}, D.VBool{(x && y) || (carry && (x || y))}}, 737n} : D.EvalResult}:
+  match x y carry:
+    case False{} False{} False{}:
+      evaluation_from_reservation(948n,D.carry_step(adder_sig(),0n),digit_env(),digit_input(False{},False{},False{}),D.Inspected{663n,29n,285n},
+          D.Funded{320n,628n},digit_answer(False{},False{},False{}),
+          {==},digit_admission(False{},False{},False{}),digit_reservation(),run_digit(False{},False{},False{}))
+    case False{} False{} True{}:
+      evaluation_from_reservation(948n,D.carry_step(adder_sig(),0n),digit_env(),digit_input(False{},False{},True{}),D.Inspected{663n,29n,285n},
+          D.Funded{320n,628n},digit_answer(False{},False{},True{}),
+          {==},digit_admission(False{},False{},True{}),digit_reservation(),run_digit(False{},False{},True{}))
+    case False{} True{} False{}:
+      evaluation_from_reservation(948n,D.carry_step(adder_sig(),0n),digit_env(),digit_input(False{},True{},False{}),D.Inspected{663n,29n,285n},
+          D.Funded{320n,628n},digit_answer(False{},True{},False{}),
+          {==},digit_admission(False{},True{},False{}),digit_reservation(),run_digit(False{},True{},False{}))
+    case False{} True{} True{}:
+      evaluation_from_reservation(948n,D.carry_step(adder_sig(),0n),digit_env(),digit_input(False{},True{},True{}),D.Inspected{663n,29n,285n},
+          D.Funded{320n,628n},digit_answer(False{},True{},True{}),
+          {==},digit_admission(False{},True{},True{}),digit_reservation(),run_digit(False{},True{},True{}))
+    case True{} False{} False{}:
+      evaluation_from_reservation(948n,D.carry_step(adder_sig(),0n),digit_env(),digit_input(True{},False{},False{}),D.Inspected{663n,29n,285n},
+          D.Funded{320n,628n},digit_answer(True{},False{},False{}),
+          {==},digit_admission(True{},False{},False{}),digit_reservation(),run_digit(True{},False{},False{}))
+    case True{} False{} True{}:
+      evaluation_from_reservation(948n,D.carry_step(adder_sig(),0n),digit_env(),digit_input(True{},False{},True{}),D.Inspected{663n,29n,285n},
+          D.Funded{320n,628n},digit_answer(True{},False{},True{}),
+          {==},digit_admission(True{},False{},True{}),digit_reservation(),run_digit(True{},False{},True{}))
+    case True{} True{} False{}:
+      evaluation_from_reservation(948n,D.carry_step(adder_sig(),0n),digit_env(),digit_input(True{},True{},False{}),D.Inspected{663n,29n,285n},
+          D.Funded{320n,628n},digit_answer(True{},True{},False{}),
+          {==},digit_admission(True{},True{},False{}),digit_reservation(),run_digit(True{},True{},False{}))
+    case True{} True{} True{}:
+      evaluation_from_reservation(948n,D.carry_step(adder_sig(),0n),digit_env(),digit_input(True{},True{},True{}),D.Inspected{663n,29n,285n},
+          D.Funded{320n,628n},digit_answer(True{},True{},True{}),
+          {==},digit_admission(True{},True{},True{}),digit_reservation(),run_digit(True{},True{},True{}))
 
 def held(test: Bool, claim: Type) -> Type:
   match test:
@@ -1893,12 +1940,12 @@ def carry_bit(r: D.EvalResult) -> Bool:
     case _: False{}
 
 def observed_digit(+a: Bool, +b: Bool, +c: Bool, x: Bool, next: Bool, +ha: Nat, +hb: Nat, +actual: {adder_execution(a, b,
-    c) == D.Ok{D.VPair{D.VBool{x}, D.VBool{next}}, 33n} : D.EvalResult}) -> {plus_carry(Nat.add(bit_value(a), Nat.double(ha)),
+    c) == D.Ok{D.VPair{D.VBool{x}, D.VBool{next}}, 737n} : D.EvalResult}) -> {plus_carry(Nat.add(bit_value(a), Nat.double(ha)),
     Nat.add(bit_value(b), Nat.double(hb)), c) == Nat.add(bit_value(x), Nat.double(plus_carry(ha, hb, next))) : Nat}:
   +sum = parity(a, b, c)
   +carry = majority(a, b, c)
-  +expected = {D.Ok{D.VPair{D.VBool{sum}, D.VBool{carry}}, 33n} : D.EvalResult}
-  +observed = {D.Ok{D.VPair{D.VBool{x}, D.VBool{next}}, 33n} : D.EvalResult}
+  +expected = {D.Ok{D.VPair{D.VBool{sum}, D.VBool{carry}}, 737n} : D.EvalResult}
+  +observed = {D.Ok{D.VPair{D.VBool{x}, D.VBool{next}}, 737n} : D.EvalResult}
   +same = Equal.trans(D.EvalResult, expected, adder_execution(a, b, c), observed, Equal.sym(D.EvalResult, adder_execution(a, b, c), expected,
       full_adder(a, b, c)), actual)
   %Equal.cong(D.EvalResult, Bool, sum_bit, expected, observed, same) : {plus_carry(Nat.add(bit_value(a), Nat.double(ha)),
@@ -1913,7 +1960,7 @@ def carry_chain(a: D.Bits, b: D.Bits, output: D.Bits, cin: Bool, cout: Bool) -> 
   match a b output:
     case Nil{} Nil{} Nil{}: {cin == cout : Bool}
     case Con{x, xs} Con{y, ys} Con{z, zs}:
-      &next: Bool -> ({adder_execution(x, y, cin) == D.Ok{D.VPair{D.VBool{z}, D.VBool{next}}, 33n} : D.EvalResult} & carry_chain(xs, ys, zs,
+      &next: Bool -> ({adder_execution(x, y, cin) == D.Ok{D.VPair{D.VBool{z}, D.VBool{next}}, 737n} : D.EvalResult} & carry_chain(xs, ys, zs,
           next, cout))
     case _ _ _: Empty
 
@@ -1947,6 +1994,8 @@ def settlement_witness(w: D.Work) -> positive_outcome(D.settle(w)):
   match w:
     case D.Meter{D.Ok{x, n}, unused}: Inl{(x, (n, {==}))}
     case D.Meter{D.Cut{c, n}, unused}: Inr{(c, (n, {==}))}
+    case D.Transition{s, D.Ok{x, n}, unused}: Inr{(D.StageOutput{s, x}, (n, {==}))}
+    case D.Transition{s, D.Cut{c, n}, unused}: Inr{(D.StageFailure{s, c}, (n, {==}))}
 
 def total_evaluation(fuel: Nat, e: D.Env, input: D.Value, g: D.DAG) -> positive_outcome(D.eval(fuel, e, input, g)):
   settlement_witness(D.request(fuel, e, input, g))
@@ -1959,10 +2008,27 @@ def octet_values(bytes: D.Bytes) -> List<&2, Nat>:
     case Nil{}: []
     case Con{w, rest}: Word.to_nat(8n, w) <> octet_values(rest)
 
+def unit_numbered() -> {D.canonical_root(D.raw_index(unit_graph())) == Done{unit_graph()} : graph_result}:
+  {==}
+
+def unit_checked() -> {D.passes(D.canonical_checks(unit_graph())) == True{} : Bool}:
+  %Equal.sym(graph_result,D.canonical_root(D.raw_index(unit_graph())),Done{unit_graph()},unit_numbered()) :
+      {D.passes(D.Both{D.codec_checks(unit_graph()),D.fixed_candidate(unit_graph(),_)}) == True{} : Bool}
+  {==}
+
+def unit_canonical() -> {D.canonicalize(unit_graph()) == Done{unit_graph()} : graph_result}:
+  %Equal.sym(graph_result,D.canonical_root(D.raw_index(unit_graph())),Done{unit_graph()},unit_numbered()) :
+      {D.checked_root(_) == Done{unit_graph()} : graph_result}
+  %Equal.sym(Bool,D.passes(D.canonical_checks(unit_graph())),True{},unit_checked()) :
+      {D.same_frame(unit_graph(),_) == Done{unit_graph()} : graph_result}
+  {==}
+
 def unit_wire_vector() -> {octet_values(D.print_bytes(unit_graph())) == [1n, 18n, 62n] : List<&2, Nat>}:
+  %Equal.sym(graph_result,D.canonicalize(unit_graph()),Done{unit_graph()},unit_canonical()) : {octet_values(D.octets(D.printed_bits(_))) == [1n,18n,62n] : List<&2,Nat>}
   {==}
 
 def unit_wire_length() -> {D.desc_bits(unit_graph()) == 23n : Nat}:
+  %Equal.sym(graph_result,D.canonicalize(unit_graph()),Done{unit_graph()},unit_canonical()) : {D.description(_) == 23n : Nat}
   {==}
 
 def malformed_unit_pad() -> {D.parse_bits(List.append(&2, Bool, D.meaningful(unit_graph()), [True{}])) == Fail{Unit{}} : graph_result}:
@@ -1972,14 +2038,15 @@ def self_reference() -> {D.canonicalize(D.Lift{D.ShareDef{D.Lift{D.ShareRef{0n}}
   {==}
 
 def unit_text_vector() -> {D.print_text(unit_graph()) == "⊤₀[101|11111]" : String}:
+  %Equal.sym(graph_result,D.canonicalize(unit_graph()),Done{unit_graph()},unit_canonical()) : {D.printed_text(_) == "⊤₀[101|11111]" : String}
   {==}
 
-def byte_copy(w: Word(8n)) -> {D.eval(2n, D.Env{[], []}, D.VByte{w}, D.Lift{D.Bind{D.Sig{0n, 0n, D.TByte{}, D.TByte{}}, [D.TByte{}],
-    D.Lift{D.ParamRef{D.Sig{0n, 0n, D.TByte{}, D.TByte{}}, 0n}}}}) == D.Ok{D.VByte{w}, 3n} : D.EvalResult}:
+def byte_copy(w: Word(8n)) -> {D.eval(256n, D.Env{[], []}, D.VByte{w}, D.Lift{D.Bind{D.Sig{0n, 0n, D.TByte{}, D.TByte{}}, [D.TByte{}],
+    D.Lift{D.ParamRef{D.Sig{0n, 0n, D.TByte{}, D.TByte{}}, 0n}}}}) == D.Ok{D.VByte{w}, 49n} : D.EvalResult}:
   {==}
 
-def offered_equality_reject() -> {D.eval(1n, D.Env{[D.Schema{7n, D.RepeatedField{}}], []}, D.VPair{D.VBool{False{}}, D.VBool{True{}}},
-    D.Top0{D.Sig{0n, 0n, D.Prod{D.TBool{}, D.TBool{}}, D.TBool{}}, D.Input{7n}}) == D.Cut{D.EqCut{7n}, 3n} : D.EvalResult}:
+def offered_equality_reject() -> {D.eval(256n, D.Env{[D.Schema{8n, D.RepeatedField{}}], []}, D.VPair{D.VBool{False{}}, D.VBool{True{}}},
+    D.Top0{D.Sig{0n, 0n, D.Prod{D.TBool{}, D.TBool{}}, D.TBool{}}, D.Input{8n}}) == D.Cut{D.EqCut{8n}, 53n} : D.EvalResult}:
   {==}
 
 type DigitInputs is Data:
@@ -2005,10 +2072,457 @@ def certified_digits(+xs: List<&2, DigitInputs>, +cin: Bool) -> (&out: D.Bits ->
     case Con{DigitInputs{x, y}, tail}:
       add_digit(x, y, cin, tail, certified_digits(tail, majority(x, y, cin)))
 
+# Construct the trace from the operands and return its checked numerical
+# result. A caller supplies neither an output word nor evaluation evidence.
+def sum_evidence(xs: List<&2, DigitInputs>, cin: Bool) -> Type:
+  &out: D.Bits -> (&overflow: Bool ->
+      {plus_carry(places(column(xs, True{}), False{}), places(column(xs, False{}), False{}), cin) == places(out, overflow) : Nat})
+
+def certify_trace(+xs: List<&2, DigitInputs>, +cin: Bool, witness: (&out: D.Bits -> (&overflow: Bool ->
+    carry_chain(column(xs, True{}), column(xs, False{}), out, cin, overflow)))) -> sum_evidence(xs,cin):
+  match witness:
+    case Tuple{+out, Tuple{+overflow, trace}}:
+      (out, (overflow, carry_chain_value(column(xs, True{}), column(xs, False{}), out, cin, overflow, trace)))
+
+def certified_sum(+xs: List<&2, DigitInputs>, +cin: Bool) -> sum_evidence(xs,cin):
+  certify_trace(xs, cin, certified_digits(xs, cin))
+
 def two_bits(low: Bool, high: Bool) -> D.Value:
   D.VPair{D.VBool{low}, D.VPair{D.VBool{high}, D.VUnit{}}}
 
-def two_position_rollover() -> {D.eval(192n, D.Env{[D.Schema{7n, D.BoolAlternatives{}}], []}, D.VPair{two_bits(True{}, True{}),
-    D.VPair{two_bits(True{}, False{}), D.VBool{False{}}}}, D.carry_fold(2n, D.Sig{0n, 0n, D.TUnit{}, D.TUnit{}},
-    7n)) == D.Ok{D.VPair{two_bits(False{}, False{}), D.VBool{True{}}}, 135n} : D.EvalResult}:
+def rollover_graph() -> D.DAG:
+  D.carry_fold(2n, D.Sig{0n,0n,D.TUnit{},D.TUnit{}}, 0n)
+
+def rollover_input() -> D.Value:
+  D.VPair{two_bits(True{},True{}), D.VPair{two_bits(True{},False{}),D.VBool{False{}}}}
+
+# Split the production scanner at DFS node boundaries. Each checkpoint
+# contains the actual unfinished syntax, fuel, free slots and paid work.
+# The kernel checks both its state and the complete continuation.
+def scanned_suffix(n: Nat, stack: List<&2,D.AdmissionItem>) -> List<&2,D.AdmissionItem>:
+  match n stack:
+    case 0n xs: xs
+    case 1n+k Con{D.Syntax{D.Tensor{_,l,r},+s},rest}: scanned_suffix(k,D.Syntax{l,s} <> (D.Syntax{r,s} <> rest))
+    case 1n+k Con{D.Syntax{D.Compose{_,l,r},+s},rest}: scanned_suffix(k,D.Syntax{l,s} <> (D.Syntax{r,s} <> rest))
+    case 1n+k Con{D.Syntax{D.Lift{D.Bind{_,_,g}},s},rest}: scanned_suffix(k,D.Syntax{g,s} <> rest)
+    case 1n+k Con{D.Syntax{D.Lift{D.Raise{_,_,g}},s},rest}: scanned_suffix(k,D.Syntax{g,s} <> rest)
+    case 1n+k Con{D.Syntax{D.Stage{_,_,_,g},s},rest}: scanned_suffix(k,D.Syntax{g,s} <> rest)
+    case 1n+k Con{D.Syntax{D.Lift{D.ShareDef{g}},1n+s},rest}: scanned_suffix(k,D.Syntax{g,s} <> rest)
+    case 1n+k Con{D.Syntax{_,_},rest}: scanned_suffix(k,rest)
+    case 1n+k xs: xs
+
+def rollover_cursor(+visited: Nat, +paid: Nat) -> D.ScanState:
+  stack = scanned_suffix(visited,D.Syntax{rollover_graph(),64n} <> D.environment_items(digit_env(),rollover_input(),[]))
+  D.Scanning{D.More{stack,0n},Nat.sub(4612n,paid),Nat.sub(65536n,visited),visited,paid}
+
+def scan_finished(n: Nat,r: D.Inspection) -> {D.scan_steps(n,D.Finished{r}) == D.Finished{r} : D.ScanState}:
+  match n:
+    case 0n: {==}
+    case 1n+k: {==}
+
+def scan_concat(a: Nat,+b: Nat,s: D.ScanState) -> {D.scan_steps(Nat.add(a,b),s) == D.scan_steps(b,D.scan_steps(a,s)) : D.ScanState}:
+  match a s:
+    case 0n s: {==}
+    case 1n+k D.Finished{+r}: Equal.sym(D.ScanState,D.scan_steps(b,D.Finished{r}),D.Finished{r},scan_finished(b,r))
+    case 1n+k D.Scanning{p,f,slots,n,paid}: scan_concat(k,b,D.scan_step(p,f,slots,n,paid))
+
+def scan_checkpoint(+steps: Nat,+remaining: Nat,+initial: D.ScanState,+checkpoint: D.ScanState,+final: D.Inspection,
+    reached: {D.scan_steps(steps,initial) == checkpoint : D.ScanState},
+    done: {D.scan_report(D.scan_steps(remaining,checkpoint)) == final : D.Inspection}) ->
+    {D.scan_report(D.scan_steps(Nat.add(steps,remaining),initial)) == final : D.Inspection}:
+  +mid = D.scan_steps(steps,initial)
+  +end = D.scan_steps(remaining,mid)
+  split = Equal.cong(D.ScanState,D.Inspection,D.scan_report,D.scan_steps(Nat.add(steps,remaining),initial),end,scan_concat(steps,remaining,initial))
+  Equal.trans(D.Inspection,D.scan_report(D.scan_steps(Nat.add(steps,remaining),initial)),D.scan_report(end),final,split,
+      Equal.trans(D.Inspection,D.scan_report(end),D.scan_report(D.scan_steps(remaining,checkpoint)),final,
+          Equal.cong(D.ScanState,D.Inspection,s => D.scan_report(D.scan_steps(remaining,s)),mid,checkpoint,reached),done))
+
+def rollover_from_120() -> {D.scan_report(D.scan_steps(1047537n,rollover_cursor(120n,1065n))) == D.Inspected{3458n,128n,1154n} : D.Inspection}:
   {==}
+
+def rollover_to_120() -> {D.scan_steps(233n,rollover_cursor(96n,829n)) == rollover_cursor(120n,1065n) : D.ScanState}:
+  {==}
+
+def rollover_from_96() -> {D.scan_report(D.scan_steps(1047770n,rollover_cursor(96n,829n))) == D.Inspected{3458n,128n,1154n} : D.Inspection}:
+  scan_checkpoint(233n,1047537n,rollover_cursor(96n,829n),rollover_cursor(120n,1065n),D.Inspected{3458n,128n,1154n},rollover_to_120(),rollover_from_120())
+
+def rollover_to_96() -> {D.scan_steps(213n,rollover_cursor(72n,604n)) == rollover_cursor(96n,829n) : D.ScanState}:
+  {==}
+
+def rollover_from_72() -> {D.scan_report(D.scan_steps(1047983n,rollover_cursor(72n,604n))) == D.Inspected{3458n,128n,1154n} : D.Inspection}:
+  scan_checkpoint(213n,1047770n,rollover_cursor(72n,604n),rollover_cursor(96n,829n),D.Inspected{3458n,128n,1154n},rollover_to_96(),rollover_from_96())
+
+def rollover_to_72() -> {D.scan_steps(201n,rollover_cursor(48n,400n)) == rollover_cursor(72n,604n) : D.ScanState}:
+  {==}
+
+def rollover_from_48() -> {D.scan_report(D.scan_steps(1048184n,rollover_cursor(48n,400n))) == D.Inspected{3458n,128n,1154n} : D.Inspection}:
+  scan_checkpoint(201n,1047983n,rollover_cursor(48n,400n),rollover_cursor(72n,604n),D.Inspected{3458n,128n,1154n},rollover_to_72(),rollover_from_72())
+
+def rollover_to_48() -> {D.scan_steps(185n,rollover_cursor(24n,209n)) == rollover_cursor(48n,400n) : D.ScanState}:
+  {==}
+
+def rollover_from_24() -> {D.scan_report(D.scan_steps(1048369n,rollover_cursor(24n,209n))) == D.Inspected{3458n,128n,1154n} : D.Inspection}:
+  scan_checkpoint(185n,1048184n,rollover_cursor(24n,209n),rollover_cursor(48n,400n),D.Inspected{3458n,128n,1154n},rollover_to_48(),rollover_from_48())
+
+def rollover_to_24() -> {D.scan_steps(207n,rollover_cursor(0n,0n)) == rollover_cursor(24n,209n) : D.ScanState}:
+  {==}
+
+def rollover_from_0() -> {D.scan_report(D.scan_steps(1048576n,rollover_cursor(0n,0n))) == D.Inspected{3458n,128n,1154n} : D.Inspection}:
+  scan_checkpoint(207n,1048369n,rollover_cursor(0n,0n),rollover_cursor(24n,209n),D.Inspected{3458n,128n,1154n},rollover_to_24(),rollover_from_24())
+
+def rollover_measured() -> {D.admission_scan(4612n,digit_env(),rollover_input(),rollover_graph()) == D.Inspected{3458n,128n,1154n} : D.Inspection}:
+  rollover_from_0()
+
+def rollover_reserved() -> {D.reserve_index(D.Inspected{3458n,128n,1154n}) == D.Funded{1280n,3332n} : D.Reservation}:
+  {==}
+
+def rollover_value() -> D.Value:
+  D.VPair{two_bits(False{},False{}),D.VBool{True{}}}
+
+def rollover_result() -> D.EvalResult:
+  D.Ok{rollover_value(),4138n}
+
+def typed_activation(ok: Bool, +id: Nat, +h: D.Header, +cells: List<&2,D.Cell>, +e: D.Env, +v: D.Value, +n: Nat, +paid: Nat) ->
+    {D.run_admission(D.typed_program(ok,D.Admitted{id,h,cells},e,v,n,paid)) == D.charged(paid,D.evaluate_input(ok,cells,id,e,v,n,D.LeftFirst{})) : D.Work}:
+  match ok:
+    case False{}: {==}
+    case True{}: {==}
+
+def paid_activation(p: Maybe<&2,D.AdmittedDAG>, e: D.Env, +v: D.Value, n: Nat, paid: Nat) ->
+    {D.run_admission(D.bind_program(p,e,v,n,paid)) == D.charged(paid,D.activate(p,n,e,v,D.LeftFirst{})) : D.Work}:
+  match p:
+    case None{}: {==}
+    case Some{D.Admitted{id,+h,cells}}: typed_activation(D.inhabits(v,D.header_dom(h)),id,h,cells,e,v,n,paid)
+
+def funded_output(+g: D.DAG, +e: D.Env, +v: D.Value, +n: Nat, +paid: Nat, +value: D.Value, +bill: Nat, +left: Nat,
+    execution: {D.activate(D.admitted_index(D.index_graph(g,[])(D.Arena{[],0n,[],0n,D.EmptyKeys{}})),n,e,v,D.LeftFirst{}) ==
+        D.Meter{D.Ok{value,bill},left} : D.Work}) ->
+    {evaluated_reservation(D.Funded{n,paid},g,e,v) == D.Ok{value,1n+Nat.add(bill,paid)} : D.EvalResult}:
+  +p = D.admitted_index(D.index_graph(g,[])(D.Arena{[],0n,[],0n,D.EmptyKeys{}}))
+  +ready = D.run_admission(D.bind_program(p,e,v,n,paid))
+  +work = D.activate(p,n,e,v,D.LeftFirst{})
+  +expected = {D.Meter{D.Ok{value,bill},left} : D.Work}
+  Equal.cong(D.Work,D.EvalResult,D.settle,ready,D.charged(paid,expected),
+      Equal.trans(D.Work,ready,D.charged(paid,work),D.charged(paid,expected),paid_activation(p,e,v,n,paid),
+          Equal.cong(D.Work,D.Work,w => D.charged(paid,w),work,expected,execution)))
+
+def rollover_core() ->
+    {D.activate(D.admitted_index(D.index_graph(rollover_graph(),[])(D.Arena{[],0n,[],0n,D.EmptyKeys{}})),1280n,digit_env(),rollover_input(),
+        D.LeftFirst{}) == D.Meter{D.Ok{rollover_value(),805n},475n} : D.Work}:
+  {==}
+
+def rollover_funded() -> {evaluated_reservation(D.Funded{1280n,3332n},rollover_graph(),digit_env(),rollover_input()) ==
+    D.Ok{rollover_value(),1n+Nat.add(805n,3332n)} : D.EvalResult}:
+  funded_output(rollover_graph(),digit_env(),rollover_input(),1280n,3332n,rollover_value(),805n,475n,
+      rollover_core())
+
+def rollover_execution() -> {evaluated_reservation(D.Funded{1280n,3332n},rollover_graph(),digit_env(),rollover_input()) == rollover_result() : D.EvalResult}:
+  Equal.trans(D.EvalResult,evaluated_reservation(D.Funded{1280n,3332n},rollover_graph(),digit_env(),rollover_input()),
+      D.Ok{rollover_value(),1n+Nat.add(805n,3332n)},rollover_result(),rollover_funded(),{==})
+
+def rollover_quote() -> {D.admission_quote(4612n,digit_env(),rollover_input(),rollover_graph()) == D.Funded{1280n,3332n} : D.Reservation}:
+  checked_quote(4612n,rollover_graph(),digit_env(),rollover_input(),D.Inspected{3458n,128n,1154n},D.Funded{1280n,3332n},
+      {==},rollover_measured(),rollover_reserved())
+
+def two_position_rollover() -> {D.eval(4612n,digit_env(),rollover_input(),rollover_graph()) == rollover_result() : D.EvalResult}:
+  eval_quoted(4612n,rollover_graph(),digit_env(),rollover_input(),D.Funded{1280n,3332n},rollover_result(),rollover_quote(),rollover_execution())
+
+def conjunction(-A: Type, -B: Type, x: Bool, y: Bool, l: held(x, A), r: held(y, B)) -> held(x && y, A & B):
+  match x y:
+    case True{} True{}: (l, r)
+    case True{} False{}: Unit{}
+    case False{} _: Unit{}
+
+def reflected(+check: D.CodecCheck) -> held(D.passes(check), evidence(check)):
+  match check:
+    case D.Trivial{}: Unit{}
+    case D.Impossible{}: Unit{}
+    case D.Test{True{}}: {==}
+    case D.Test{False{}}: Unit{}
+    case D.Both{+a, +b}: conjunction(evidence(a), evidence(b), D.passes(a), D.passes(b), reflected(a), reflected(b))
+
+def usable(-A: Type, b: Bool, fact: held(b, A), ok: {b == True{} : Bool}) -> A:
+  %ok : held(_, A)
+  fact
+
+def same_syntax(+a: D.DAG, +b: D.DAG, left: graph_bounds(1n+D.bit_len(root(a)), a), right: graph_bounds(1n+D.bit_len(root(b)), b),
+    same: {D.bits_eq(root(a), root(b)) == True{} : Bool}) -> {Done{a} == Done{b} : graph_result}:
+  +bits = usable({root(a) == root(b) : D.Bits}, D.bits_eq(root(a), root(b)), bits_sound(root(a), root(b)), same)
+  Equal.trans(graph_result, Done{a}, D.syntax_parse(root(a)), Done{b},
+      Equal.sym(graph_result, D.syntax_parse(root(a)), Done{a}, syntax_roundtrip(a, left)),
+      Equal.trans(graph_result, D.syntax_parse(root(a)), D.syntax_parse(root(b)), Done{b},
+          Equal.cong(D.Bits, graph_result, x => D.syntax_parse(x), root(a), root(b), bits), syntax_roundtrip(b, right)))
+
+def fixed_point(+a: D.DAG, r: graph_result, left: graph_bounds(1n+D.bit_len(root(a)), a),
+    proof: evidence(D.fixed_candidate(a, r))) -> {r == Done{a} : graph_result}:
+  match r:
+    case Fail{e}: Empty.absurd({Fail{e} == Done{a} : graph_result}, proof)
+    case Done{+b}:
+      (checks, eq) = proof
+      (width, right) = checks
+      Equal.sym(graph_result, Done{a}, Done{b}, same_syntax(a, b, left, right, eq))
+
+def canonical_laws(+c: D.DAG) -> Type:
+  graph_bounds(1n+D.bit_len(root(c)), c) & ({D.fits_width(D.operand(D.bit_len(root(c))), 24n) == True{} : Bool} &
+      {D.canonicalize(c) == Done{c} : graph_result})
+
+def assemble_laws(+c: D.DAG, +ok: {D.passes(D.canonical_checks(c)) == True{} : Bool},
+    first: evidence(D.canonical_checks(c)), other: evidence(D.canonical_checks(c))) -> canonical_laws(c):
+  (codec, consistent) = first
+  (width, bounds) = codec
+  (again, _) = other
+  (_, second) = again
+  fixed = fixed_point(c, D.canonical_root(D.raw_index(c)), second, consistent)
+  (bounds, (width,
+    %Equal.sym(graph_result, D.canonical_root(D.raw_index(c)), Done{c}, fixed) : {D.checked_root(_) == Done{c} : graph_result}
+    %Equal.sym(Bool, D.passes(D.canonical_checks(c)), True{}, ok) : {D.same_frame(c, _) == Done{c} : graph_result}
+    {==}))
+
+def derive_laws(+c: D.DAG, +ok: {D.passes(D.canonical_checks(c)) == True{} : Bool}) -> canonical_laws(c):
+  assemble_laws(c, ok,
+    usable(evidence(D.canonical_checks(c)), D.passes(D.canonical_checks(c)), reflected(D.canonical_checks(c)), ok),
+    usable(evidence(D.canonical_checks(c)), D.passes(D.canonical_checks(c)), reflected(D.canonical_checks(c)), ok))
+
+def accepted_laws(+c: D.DAG, b: Bool, implication: {b == True{} : Bool} -> canonical_laws(c)) -> accepted(x => canonical_laws(x), D.same_frame(c, b)):
+  match b:
+    case True{}: implication({==})
+    case False{}: Unit{}
+
+def checked_laws(r: graph_result) -> accepted(x => canonical_laws(x), D.checked_root(r)):
+  match r:
+    case Fail{_}: Unit{}
+    case Done{+c}: accepted_laws(c, D.passes(D.canonical_checks(c)), ok => derive_laws(c, ok))
+
+def checked_graph(+source: D.DAG, c: D.DAG, ok: {D.canonicalize(source) == Done{c} : graph_result}) -> canonical_laws(c):
+  %ok : accepted(x => canonical_laws(x), _)
+  checked_laws(D.canonical_root(D.raw_index(source)))
+
+def index_result() -> Data:
+  Result<&2, &2, Unit, D.Built(D.Address)>
+
+def has_root(r: graph_result) -> Type:
+  &c: D.DAG -> {r == Done{c} : graph_result}
+
+def root_required(r: index_result, root_result: graph_result) -> Type:
+  match r:
+    case Fail{e}: Unit
+    case Done{a}: has_root(root_result)
+
+def retained_root(-index: index_result, root_result: graph_result, -i: D.Built(D.Address),
+    ok: {D.retain_index(index, root_result) == Done{i} : index_result}) -> has_root(root_result):
+  match root_result:
+    case Done{c}: (c, {==})
+    case Fail{e}:
+      %ok : root_required(_, Fail{e})
+      Unit{}
+
+def printed_laws(+source: D.DAG, +c: D.DAG, +ok: {D.canonicalize(source) == Done{c} : graph_result},
+    binary: canonical_laws(c), spelling: canonical_laws(c)) ->
+    ({D.parse_bits(D.print_bits(source)) == Done{c} : graph_result} & {D.parse_text(D.print_text(source)) == Done{c} : graph_result}):
+  (db, (width, fixed)) = binary
+  (dt, (_, fixed_text)) = spelling
+  (Equal.trans(graph_result, D.parse_bits(D.print_bits(source)), D.parse_bits(D.encode_canonical(c)), Done{c},
+      Equal.cong(graph_result, graph_result, r => D.parse_bits(D.printed_bits(r)), D.canonicalize(source), Done{c}, ok),
+      parse_encoded_graph(c, db, width, fixed)),
+      Equal.trans(graph_result, D.parse_text(D.print_text(source)), D.parse_text(D.spell_canonical(c)), Done{c},
+      Equal.cong(graph_result, graph_result, r => D.parse_text(D.printed_text(r)), D.canonicalize(source), Done{c}, ok),
+      parse_spelled_graph(c, dt, fixed_text)))
+
+def root_roundtrip(+source: D.DAG, witness: has_root(D.canonicalize(source))) ->
+    (&c: D.DAG -> ({D.canonicalize(source) == Done{c} : graph_result} &
+    ({D.parse_bits(D.print_bits(source)) == Done{c} : graph_result} & {D.parse_text(D.print_text(source)) == Done{c} : graph_result}))):
+  match witness:
+    case Tuple{c0, eq}:
+      +c = c0
+      +ok = {eq : {D.canonicalize(source) == Done{c} : graph_result}}
+      (c, (ok, printed_laws(source, c, ok, checked_graph(source, c, ok), checked_graph(source, c, ok))))
+
+def intern_roundtrip(+source: D.DAG, -i: D.Built(D.Address), admitted: {D.intern(source) == Done{i} : index_result}) ->
+    (&c: D.DAG -> ({D.canonicalize(source) == Done{c} : graph_result} &
+    ({D.parse_bits(D.print_bits(source)) == Done{c} : graph_result} & {D.parse_text(D.print_text(source)) == Done{c} : graph_result}))):
+  root_roundtrip(source, retained_root(D.raw_index(source), D.canonicalize(source), i, admitted))
+
+def ceil_octets(n: Nat) -> Nat:
+  match n:
+    case 0n: 0n
+    case 1n: 1n
+    case 2n: 1n
+    case 3n: 1n
+    case 4n: 1n
+    case 5n: 1n
+    case 6n: 1n
+    case 7n: 1n
+    case 8n+k: 1n+ceil_octets(k)
+
+def quotient_acc(n: Nat, +q: Nat) -> {Pair.fst(Nat, Nat, Nat.divmod.go(7n+n, 7n, q, 0n)) == Nat.add(ceil_octets(n), q) : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n: {==}
+    case 2n: {==}
+    case 3n: {==}
+    case 4n: {==}
+    case 5n: {==}
+    case 6n: {==}
+    case 7n: {==}
+    case 8n+ +k:
+      Equal.trans(Nat, Pair.fst(Nat, Nat, Nat.divmod.go(7n+k, 7n, 1n+q, 0n)), Nat.add(ceil_octets(k), 1n+q),
+          1n+Nat.add(ceil_octets(k), q), quotient_acc(k, 1n+q), add_succ_right(ceil_octets(k), q))
+
+def octet_ceiling(+n: Nat) -> {Nat.div(7n+n, 8n) == ceil_octets(n) : Nat}:
+  Equal.trans(Nat, Nat.div(7n+n, 8n), Nat.add(ceil_octets(n), 0n), ceil_octets(n), quotient_acc(n, 0n), zero_rhs(ceil_octets(n)))
+
+def aligned_length(n: Nat) -> {Nat.add(n, D.pad_count(n)) == Nat.mul(ceil_octets(n), 8n) : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n: {==}
+    case 2n: {==}
+    case 3n: {==}
+    case 4n: {==}
+    case 5n: {==}
+    case 6n: {==}
+    case 7n: {==}
+    case 8n+ +k: Equal.cong(Nat, Nat, x => 8n+x, Nat.add(k, D.pad_count(k)), Nat.mul(ceil_octets(k), 8n), aligned_length(k))
+
+def zero_bit_count(n: Nat) -> {D.bit_len(List.replicate(Bool, n, False{})) == n : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n+ +k:
+      Equal.trans(Nat, D.length_from(List.replicate(Bool, k, False{}), 1n), 1n+D.bit_len(List.replicate(Bool, k, False{})),
+          1n+k, length_shift(1n, List.replicate(Bool, k, False{})),
+          Equal.cong(Nat, Nat, n => 1n+n, D.bit_len(List.replicate(Bool, k, False{})), k, zero_bit_count(k)))
+
+def padded_length(+b: D.Bits) -> {D.bit_len(D.pad(b)) == Nat.mul(Nat.div(7n+D.bit_len(b), 8n), 8n) : Nat}:
+  +n = D.bit_len(b)
+  +pad = D.padding_bits(b)
+  %Equal.sym(D.Bits, D.pad(b), append(b, pad), appended(b, pad)) : {D.bit_len(_) == Nat.mul(Nat.div(7n+n, 8n), 8n) : Nat}
+  %Equal.sym(Nat, D.bit_len(append(b, pad)), Nat.add(n, D.bit_len(pad)), append_length(b, pad)) : {_ == Nat.mul(Nat.div(7n+n, 8n), 8n) : Nat}
+  %Equal.sym(Nat, D.bit_len(pad), D.pad_count(n), zero_bit_count(D.pad_count(n))) : {Nat.add(n, _) == Nat.mul(Nat.div(7n+n, 8n), 8n) : Nat}
+  %Equal.sym(Nat, Nat.div(7n+n, 8n), ceil_octets(n), octet_ceiling(n)) : {Nat.add(n, D.pad_count(n)) == Nat.mul(_, 8n) : Nat}
+  aligned_length(n)
+
+def printed_bit_length(+g: D.DAG, +c: D.DAG, +ok: {D.canonicalize(g) == Done{c} : graph_result}) ->
+    {D.bit_len(D.print_bits(g)) == Nat.mul(Nat.div(7n+D.desc_bits(g), 8n), 8n) : Nat}:
+  %Equal.sym(Nat, D.desc_bits(g), D.bit_len(D.meaningful(c)), exact_description(g, c, ok)) :
+      {D.bit_len(D.print_bits(g)) == Nat.mul(Nat.div(7n+_, 8n), 8n) : Nat}
+  %Equal.sym(graph_result, D.canonicalize(g), Done{c}, ok) :
+      {D.bit_len(D.printed_bits(_)) == Nat.mul(Nat.div(7n+D.bit_len(D.meaningful(c)), 8n), 8n) : Nat}
+  padded_length(D.meaningful(c))
+
+# For every admitted root with a matching input and enough fuel to fetch its
+# cell, evaluation actually dispatches that cell. The right side is the
+# six-form reducer with two strictly smaller recursive budgets.
+def dispatch(+cells: List<&2, D.Cell>, +id: Nat, node: D.DAG, +budget: Nat, +e: D.Env, +v: D.Value, +order: D.Schedule) -> D.Work:
+  +cost = D.cell_tariff(cells, id)
+  +left = Nat.sub(budget, cost)
+  D.charged(1n, D.charged(cost, D.step_node(Some{node}, cells, left, [], v, e, order,
+      f => i => p => x => D.run(budget, f, cells, i, e, p, x, order),
+      f => i => p => x => D.run(budget, f, cells, i, e, p, x, order))))
+
+def admitted_progress(+cells: List<&2, D.Cell>, +id: Nat, +h: D.Header, +node: D.DAG, +budget: Nat, +e: D.Env, +v: D.Value,
+    +order: D.Schedule, well_typed: {D.inhabits(v, D.header_dom(h)) == True{} : Bool},
+    root: {D.lookup_cell(cells, id) == Some{node} : Maybe<&2, D.DAG>},
+    available: {Nat.is_le(D.cell_tariff(cells, id), budget) == True{} : Bool}) ->
+    {D.activate(Some{D.Admitted{id,h,cells}}, 1n+budget, e, v, order) == dispatch(cells,id,node,budget,e,v,order) : D.Work}:
+  +cost = D.cell_tariff(cells, id)
+  +target = dispatch(cells,id,node,budget,e,v,order)
+  %Equal.sym(Bool, D.inhabits(v,D.header_dom(h)), True{}, well_typed) :
+      {D.evaluate_input(_, cells, id, e, v, 1n+budget, order) == target : D.Work}
+  %Equal.sym(Bool, Nat.is_le(cost, budget), True{}, available) :
+      {D.charged(1n, D.branch(D.Work, _, u => D.charged(cost, D.step_node(D.lookup_cell(cells,id), cells, Nat.sub(budget,cost), [], v, e, order,
+          f => i => p => x => D.run(budget,f,cells,i,e,p,x,order), f => i => p => x => D.run(budget,f,cells,i,e,p,x,order))),
+          u => D.Meter{D.Cut{D.OutOfFuel{},budget},0n})) == target : D.Work}
+  %root : {D.charged(1n,D.charged(cost,D.step_node(D.lookup_cell(cells,id), cells,Nat.sub(budget,cost),[],v,e,order,
+      f => i => p => x => D.run(budget,f,cells,i,e,p,x,order), f => i => p => x => D.run(budget,f,cells,i,e,p,x,order)))) ==
+      D.charged(1n,D.charged(cost,D.step_node(_, cells,Nat.sub(budget,cost),[],v,e,order,
+      f => i => p => x => D.run(budget,f,cells,i,e,p,x,order), f => i => p => x => D.run(budget,f,cells,i,e,p,x,order)))) : D.Work}
+  {==}
+
+# The positive identity rule returns the exact input for arbitrary admitted
+# arenas, input types and values. It also fixes the returned fuel and bill.
+def wire_progress(+cells: List<&2, D.Cell>, +id: Nat, +h: D.Header, +budget: Nat, +e: D.Env, +v: D.Value, +order: D.Schedule,
+    typed: {D.inhabits(v,D.header_dom(h)) == True{} : Bool},
+    root: {D.lookup_cell(cells,id) == Some{D.Top0{h,D.Wire{}}} : Maybe<&2,D.DAG>},
+    available: {Nat.is_le(D.cell_tariff(cells,id),budget) == True{} : Bool}) ->
+    {D.activate(Some{D.Admitted{id,h,cells}},1n+budget,e,v,order) ==
+        D.Meter{D.Ok{v,1n+D.cell_tariff(cells,id)}, Nat.sub(budget,D.cell_tariff(cells,id))} : D.Work}:
+  +cost = D.cell_tariff(cells,id)
+  %Equal.trans(Nat,Nat.add(cost,1n),1n+Nat.add(cost,0n),1n+cost,add_succ_right(cost,0n),
+      Equal.cong(Nat,Nat,n => 1n+n,Nat.add(cost,0n),cost,zero_rhs(cost))) :
+      {D.activate(Some{D.Admitted{id,h,cells}},1n+budget,e,v,order) == D.Meter{D.Ok{v,_},Nat.sub(budget,cost)} : D.Work}
+  admitted_progress(cells,id,h,D.Top0{h,D.Wire{}},budget,e,v,order,typed,root,available)
+
+def root_length_law(+g: D.DAG, witness: has_root(D.canonicalize(g))) ->
+    {D.bit_len(D.print_bits(g)) == Nat.mul(Nat.div(7n+D.desc_bits(g),8n),8n) : Nat}:
+  match witness:
+    case Tuple{c,ok}: printed_bit_length(g,c,ok)
+
+def intern_bit_length(+g: D.DAG, -index: D.Built(D.Address), ok: {D.intern(g) == Done{index} : index_result}) ->
+    {D.bit_len(D.print_bits(g)) == Nat.mul(Nat.div(7n+D.desc_bits(g),8n),8n) : Nat}:
+  root_length_law(g,retained_root(D.raw_index(g),D.canonicalize(g),index,ok))
+
+def literal_progress(+cells: List<&2,D.Cell>, +id: Nat, +h: D.Header, +budget: Nat, +e: D.Env, +input: D.Value,
+    +literal: D.Value, +order: D.Schedule, typed: {D.inhabits(input,D.header_dom(h)) == True{} : Bool},
+    root: {D.lookup_cell(cells,id) == Some{D.Top0{h,D.Literal{literal}}} : Maybe<&2,D.DAG>},
+    available: {Nat.is_le(D.cell_tariff(cells,id),budget) == True{} : Bool}) ->
+    {D.activate(Some{D.Admitted{id,h,cells}},1n+budget,e,input,order) ==
+        D.Meter{D.Ok{literal,Nat.add(D.cell_tariff(cells,id),1n)},Nat.sub(budget,D.cell_tariff(cells,id))} : D.Work}:
+  admitted_progress(cells,id,h,D.Top0{h,D.Literal{literal}},budget,e,input,order,typed,root,available)
+
+# A successful admission already checked the input. This theorem exposes
+# the first real reducer invocation for each of the six admitted root forms.
+def prepared_progress(+cells: List<&2,D.Cell>, +id: Nat, +h: D.Header, +node: D.DAG, +budget: Nat, +paid: Nat,
+    +e: D.Env, +input: D.Value, root: {D.lookup_cell(cells,id) == Some{node} : Maybe<&2,D.DAG>},
+    available: {Nat.is_le(D.cell_tariff(cells,id),budget) == True{} : Bool}) ->
+    {D.run_admission(D.AcceptedProgram{D.Admitted{id,h,cells},e,input,1n+budget,paid}) ==
+        D.charged(paid,dispatch(cells,id,node,budget,e,input,D.LeftFirst{})) : D.Work}:
+  +cost = D.cell_tariff(cells,id)
+  +left = Nat.sub(budget,cost)
+  +target = dispatch(cells,id,node,budget,e,input,D.LeftFirst{})
+  %Equal.sym(Bool,Nat.is_le(cost,budget),True{},available) :
+      {D.charged(paid,D.charged(1n,D.branch(D.Work,_,u => D.charged(cost,D.step_node(D.lookup_cell(cells,id),cells,left,[],input,e,D.LeftFirst{},
+          f => i => p => x => D.run(budget,f,cells,i,e,p,x,D.LeftFirst{}),f => i => p => x => D.run(budget,f,cells,i,e,p,x,D.LeftFirst{}))),
+          u => D.Meter{D.Cut{D.OutOfFuel{},budget},0n}))) == D.charged(paid,target) : D.Work}
+  Equal.cong(Maybe<&2,D.DAG>,D.Work,
+      found => D.charged(paid,D.charged(1n,D.charged(cost,D.step_node(found,cells,left,[],input,e,D.LeftFirst{},
+          f => i => p => x => D.run(budget,f,cells,i,e,p,x,D.LeftFirst{}),f => i => p => x => D.run(budget,f,cells,i,e,p,x,D.LeftFirst{}))))),
+      D.lookup_cell(cells,id),Some{node},root)
+
+# Fresh requests reach the same reducer as the prepared program. The only
+# admission premise concerns the scanner and interner, before any node runs.
+def request_progress(+fuel: Nat, +e: D.Env, +input: D.Value, +g: D.DAG, +cells: List<&2,D.Cell>,
+    +id: Nat, +h: D.Header, +node: D.DAG, +budget: Nat, +paid: Nat,
+    admitted: {D.admit(fuel,e,input,g) == D.AcceptedProgram{D.Admitted{id,h,cells},e,input,1n+budget,paid} : D.AdmissionResult},
+    root: {D.lookup_cell(cells,id) == Some{node} : Maybe<&2,D.DAG>},
+    available: {Nat.is_le(D.cell_tariff(cells,id),budget) == True{} : Bool}) ->
+    {D.request(fuel,e,input,g) == D.charged(paid,dispatch(cells,id,node,budget,e,input,D.LeftFirst{})) : D.Work}:
+  %Equal.sym(D.AdmissionResult,D.admit(fuel,e,input,g),
+      D.AcceptedProgram{D.Admitted{id,h,cells},e,input,1n+budget,paid},admitted) :
+      {D.run_admission(_) == D.charged(paid,dispatch(cells,id,node,budget,e,input,D.LeftFirst{})) : D.Work}
+  prepared_progress(cells,id,h,node,budget,paid,e,input,root,available)
+
+def eval_wire_success(+fuel: Nat, +e: D.Env, +input: D.Value, +g: D.DAG, +cells: List<&2,D.Cell>,
+    +id: Nat, +h: D.Header, +budget: Nat, +paid: Nat,
+    admitted: {D.admit(fuel,e,input,g) == D.AcceptedProgram{D.Admitted{id,h,cells},e,input,1n+budget,paid} : D.AdmissionResult},
+    root: {D.lookup_cell(cells,id) == Some{D.Top0{h,D.Wire{}}} : Maybe<&2,D.DAG>},
+    available: {Nat.is_le(D.cell_tariff(cells,id),budget) == True{} : Bool}) ->
+    {D.eval(fuel,e,input,g) == D.Ok{input,1n+Nat.add(Nat.add(D.cell_tariff(cells,id),1n),paid)} : D.EvalResult}:
+  +node = {D.Top0{h,D.Wire{}} : D.DAG}
+  Equal.cong(D.Work,D.EvalResult,D.settle,D.request(fuel,e,input,g),
+      D.charged(paid,dispatch(cells,id,node,budget,e,input,D.LeftFirst{})),
+      request_progress(fuel,e,input,g,cells,id,h,node,budget,paid,admitted,root,available))
+
+def codec_length(r: graph_result) -> Type:
+  {D.bit_len(D.printed_bits(r)) == Nat.mul(Nat.div(7n+D.description(r),8n),8n) : Nat}
+
+def length_by_result(+g: D.DAG, r: graph_result, eq: {D.canonicalize(g) == r : graph_result}) -> codec_length(D.canonicalize(g)):
+  match r:
+    case Done{c}: printed_bit_length(g,c,eq)
+    case Fail{e}:
+      %Equal.sym(graph_result,D.canonicalize(g),Fail{e},eq) : codec_length(_)
+      {==}
+
+# Also covers freshly admitted programs independent of which admission
+# interface was used. Rejected programs have the codec's empty projection.
+def public_bit_length(+g: D.DAG) ->
+    {D.bit_len(D.print_bits(g)) == Nat.mul(Nat.div(7n+D.desc_bits(g),8n),8n) : Nat}:
+  length_by_result(g,D.canonicalize(g),{==})

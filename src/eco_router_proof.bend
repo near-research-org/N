@@ -375,10 +375,12 @@ def prune_conserves(s: E.EconomyState) -> {E.total_capital(E.prune(s)) == E.tota
 def retire_conserves(s: E.EconomyState) -> {E.total_capital(E.retire_all_to_treasury(s)) == E.total_capital(s) : Nat}:
   execute_conserves(s, E.Seal{})
 
-def step_conserves(event: E.Step, s: E.EconomyState) -> {E.total_capital(E.step(event, s)) == E.total_capital(s) : Nat}:
+def step_conserves(event: E.Step, +s: E.EconomyState) -> {E.total_capital(E.step(event, s)) == E.total_capital(s) : Nat}:
   match event:
     case E.Auction{q}:
       choose_conserves(s, q)
+    case E.QuotedAuction{q,ids,rows,bid}:
+      execute_conserves(s,E.book_order(s,q,E.quote(s,ids,rows,bid)))
     case E.Reveal{id, b}:
       settle_conserves(s, id, b)
     case E.Denial{id, fault}:
@@ -521,22 +523,22 @@ def search_min(jobs: +List<R.Job>, path: +List<R.Device>, +ct: Nat, +gt: Nat, +c
       {==}
     case Con{j, tail} Nil{}:
       no_bound(plan_bid(R.search(j <> tail, ct, gt, cpu, gpu)))
-    case Con{R.Job{cp, gp, ce, ge}, +tail} Con{R.CPU{}, +rest}:
+    case Con{R.Job{+cp, +gp, ce, ge}, +tail} Con{R.CPU{}, +rest}:
       +ct2 = R.finish_job(ct, cpu, cp)
       +gt2 = R.finish_job(gt, gpu, gp)
-      +ok = ce && R.enabled(cpu)
+      +ok = R.job_ok(ce,cpu,ct,cp)
       +cp_plan = R.search(tail, ct2, gt, cpu, gpu)
       +a = R.branch(ok, R.CPU{}, u => cp_plan)
-      +b = R.branch(ge && R.enabled(gpu), R.GPU{}, u => R.search(tail, ct, gt2, cpu, gpu))
+      +b = R.branch(R.job_ok(ge,gpu,gt,gp), R.GPU{}, u => R.search(tail, ct, gt2, cpu, gpu))
       +v = R.placement_bid(tail, rest, ct2, gt, cpu, gpu)
       h = branch_bound(ok, R.CPU{}, cp_plan, v, search_min(tail, rest, ct2, gt, cpu, gpu))
       within_trans(plan_bid(R.best(a, b)), plan_bid(a), R.admissible(ok, u => v), best_cpu(a, b), h)
-    case Con{R.Job{cp, gp, ce, ge}, +tail} Con{R.GPU{}, +rest}:
+    case Con{R.Job{+cp, +gp, ce, ge}, +tail} Con{R.GPU{}, +rest}:
       +ct2 = R.finish_job(ct, cpu, cp)
       +gt2 = R.finish_job(gt, gpu, gp)
-      +ok = ge && R.enabled(gpu)
+      +ok = R.job_ok(ge,gpu,gt,gp)
       +gp_plan = R.search(tail, ct, gt2, cpu, gpu)
-      +a = R.branch(ce && R.enabled(cpu), R.CPU{}, u => R.search(tail, ct2, gt, cpu, gpu))
+      +a = R.branch(R.job_ok(ce,cpu,ct,cp), R.CPU{}, u => R.search(tail, ct2, gt, cpu, gpu))
       +b = R.branch(ok, R.GPU{}, u => gp_plan)
       +v = R.placement_bid(tail, rest, ct, gt2, cpu, gpu)
       h = branch_bound(ok, R.GPU{}, gp_plan, v, search_min(tail, rest, ct, gt2, cpu, gpu))
@@ -556,14 +558,14 @@ def published_bid(p: R.Plan) -> {batch_bid(R.publish_plan(p)) == plan_bid(p) : +
     case R.Assigned{_, _}:
       {==}
 
-def batch_minimum(+fuel: Nat, +now: Nat, +jobs: +List<R.Job>, +cpu: R.Supplier, +gpu: R.Supplier, +path: +List<R.Device>, funded: {R.covers(fuel, jobs) == True{} : Bool}) -> {within(batch_bid(R.allocate_batch(fuel, now, jobs, cpu, gpu)), R.placement_bid(jobs, path, now, now, cpu, gpu)) == True{} : Bool}:
+def batch_minimum(+fuel: Nat, +now: Nat, +jobs: +List<R.Job>, +cpu: R.Supplier, +gpu: R.Supplier, +path: +List<R.Device>, funded: {R.batch_funded(fuel, jobs) == True{} : Bool}) -> {within(batch_bid(R.allocate_batch(fuel, now, jobs, cpu, gpu)), R.placement_bid(jobs, path, now, now, cpu, gpu)) == True{} : Bool}:
   +p = R.search(jobs, now, now, cpu, gpu)
-  %Equal.sym(Bool, R.covers(fuel, jobs), True{}, funded) : {within(batch_bid(R.allocate(_, jobs, now, cpu, gpu)), R.placement_bid(jobs, path, now, now, cpu, gpu)) == True{} : Bool}
+  %Equal.sym(Bool, R.batch_funded(fuel, jobs), True{}, funded) : {within(batch_bid(R.allocate(_, jobs, now, cpu, gpu)), R.placement_bid(jobs, path, now, now, cpu, gpu)) == True{} : Bool}
   %Equal.sym(+Maybe<Nat>, batch_bid(R.publish_plan(p)), plan_bid(p), published_bid(p)) : {within(_, R.placement_bid(jobs, path, now, now, cpu, gpu)) == True{} : Bool}
   search_min(jobs, path, now, now, cpu, gpu)
 
-def batch_fuel_cut(fuel: Nat, now: Nat, jobs: +List<R.Job>, cpu: R.Supplier, gpu: R.Supplier, short: {R.covers(fuel, jobs) == False{} : Bool}) -> {R.allocate_batch(fuel, now, jobs, cpu, gpu) == R.BatchFuelCut{} : R.Batch}:
-  %Equal.sym(Bool, R.covers(fuel, jobs), False{}, short) : {R.allocate(_, jobs, now, cpu, gpu) == R.BatchFuelCut{} : R.Batch}
+def batch_fuel_cut(fuel: Nat, now: Nat, jobs: +List<R.Job>, cpu: R.Supplier, gpu: R.Supplier, short: {R.batch_funded(fuel, jobs) == False{} : Bool}) -> {R.allocate_batch(fuel, now, jobs, cpu, gpu) == R.BatchFuelCut{} : R.Batch}:
+  %Equal.sym(Bool, R.batch_funded(fuel, jobs), False{}, short) : {R.allocate(_, jobs, now, cpu, gpu) == R.BatchFuelCut{} : R.Batch}
   {==}
 
 # The lower bound is attained by the supplier named on the decision.
@@ -628,24 +630,24 @@ def best_realizes(+a: R.Plan, +b: R.Plan, jobs: +List<R.Job>, ct: Nat, gt: Nat, 
     case R.Assigned{x, _} R.Assigned{y, _}:
       preferred_realizes(Nat.is_le(x, y), a, b, jobs, ct, gt, cpu, gpu, ah, bh)
 
-def cpu_realizes(ok: Bool, plan: R.Plan, +cp: Nat, +gp: Nat, +ce: Bool, +ge: Bool, +jobs: +List<R.Job>, +ct: Nat, +gt: Nat, +cpu: R.Supplier, +gpu: R.Supplier, valid: {ce && R.enabled(cpu) == ok : Bool}, h: realizes(plan, jobs, R.finish_job(ct, cpu, cp), gt, cpu, gpu)) -> realizes(R.branch(ok, R.CPU{}, u => plan), R.Job{cp, gp, ce, ge} <> jobs, ct, gt, cpu, gpu):
+def cpu_realizes(ok: Bool, plan: R.Plan, +cp: Nat, +gp: Nat, +ce: Bool, +ge: Bool, +jobs: +List<R.Job>, +ct: Nat, +gt: Nat, +cpu: R.Supplier, +gpu: R.Supplier, valid: {R.job_ok(ce,cpu,ct,cp) == ok : Bool}, h: realizes(plan, jobs, R.finish_job(ct, cpu, cp), gt, cpu, gpu)) -> realizes(R.branch(ok, R.CPU{}, u => plan), R.Job{cp, gp, ce, ge} <> jobs, ct, gt, cpu, gpu):
   match ok plan:
     case False{} _:
       Unit{}
     case True{} R.Unplaceable{}:
       Unit{}
     case True{} R.Assigned{t, path}:
-      %Equal.sym(Bool, ce && R.enabled(cpu), True{}, valid) : {R.admissible(_, u => R.placement_bid(jobs, path, R.finish_job(ct, cpu, cp), gt, cpu, gpu)) == Some{t} : +Maybe<Nat>}
+      %Equal.sym(Bool, R.job_ok(ce,cpu,ct,cp), True{}, valid) : {R.admissible(_, u => R.placement_bid(jobs, path, R.finish_job(ct, cpu, cp), gt, cpu, gpu)) == Some{t} : +Maybe<Nat>}
       h
 
-def gpu_realizes(ok: Bool, plan: R.Plan, +cp: Nat, +gp: Nat, +ce: Bool, +ge: Bool, +jobs: +List<R.Job>, +ct: Nat, +gt: Nat, +cpu: R.Supplier, +gpu: R.Supplier, valid: {ge && R.enabled(gpu) == ok : Bool}, h: realizes(plan, jobs, ct, R.finish_job(gt, gpu, gp), cpu, gpu)) -> realizes(R.branch(ok, R.GPU{}, u => plan), R.Job{cp, gp, ce, ge} <> jobs, ct, gt, cpu, gpu):
+def gpu_realizes(ok: Bool, plan: R.Plan, +cp: Nat, +gp: Nat, +ce: Bool, +ge: Bool, +jobs: +List<R.Job>, +ct: Nat, +gt: Nat, +cpu: R.Supplier, +gpu: R.Supplier, valid: {R.job_ok(ge,gpu,gt,gp) == ok : Bool}, h: realizes(plan, jobs, ct, R.finish_job(gt, gpu, gp), cpu, gpu)) -> realizes(R.branch(ok, R.GPU{}, u => plan), R.Job{cp, gp, ce, ge} <> jobs, ct, gt, cpu, gpu):
   match ok plan:
     case False{} _:
       Unit{}
     case True{} R.Unplaceable{}:
       Unit{}
     case True{} R.Assigned{t, path}:
-      %Equal.sym(Bool, ge && R.enabled(gpu), True{}, valid) : {R.admissible(_, u => R.placement_bid(jobs, path, ct, R.finish_job(gt, gpu, gp), cpu, gpu)) == Some{t} : +Maybe<Nat>}
+      %Equal.sym(Bool, R.job_ok(ge,gpu,gt,gp), True{}, valid) : {R.admissible(_, u => R.placement_bid(jobs, path, ct, R.finish_job(gt, gpu, gp), cpu, gpu)) == Some{t} : +Maybe<Nat>}
       h
 
 def search_realizes(jobs: +List<R.Job>, +ct: Nat, +gt: Nat, +cpu: R.Supplier, +gpu: R.Supplier) -> realizes(R.search(jobs, ct, gt, cpu, gpu), jobs, ct, gt, cpu, gpu):
@@ -655,8 +657,8 @@ def search_realizes(jobs: +List<R.Job>, +ct: Nat, +gt: Nat, +cpu: R.Supplier, +g
     case Con{R.Job{+cp, +gp, +ce, +ge}, +rest}:
       +ct2 = R.finish_job(ct, cpu, cp)
       +gt2 = R.finish_job(gt, gpu, gp)
-      +ca = ce && R.enabled(cpu)
-      +ga = ge && R.enabled(gpu)
+      +ca = R.job_ok(ce,cpu,ct,cp)
+      +ga = R.job_ok(ge,gpu,gt,gp)
       +a = R.search(rest, ct2, gt, cpu, gpu)
       +b = R.search(rest, ct, gt2, cpu, gpu)
       ah = cpu_realizes(ca, a, cp, gp, ce, ge, rest, ct, gt, cpu, gpu, {==}, search_realizes(rest, ct2, gt, cpu, gpu))
@@ -685,4 +687,327 @@ def issued_realizes(funded: Bool, +jobs: +List<R.Job>, +now: Nat, +cpu: R.Suppli
       publication_realizes(R.search(jobs, now, now, cpu, gpu), jobs, now, cpu, gpu, search_realizes(jobs, now, now, cpu, gpu))
 
 def batch_attains_minimum(fuel: Nat, now: Nat, +jobs: +List<R.Job>, cpu: R.Supplier, gpu: R.Supplier) -> batch_realizes(R.allocate_batch(fuel, now, jobs, cpu, gpu), jobs, now, cpu, gpu):
-  issued_realizes(R.covers(fuel, jobs), jobs, now, cpu, gpu)
+  issued_realizes(R.batch_funded(fuel, jobs), jobs, now, cpu, gpu)
+
+def overflow_cpu_leaves_gpu(+now: Nat,+cpu: R.Supplier,+gpu: R.Supplier,t: Nat,
+    bad: {R.checked_bid(now,cpu) == R.TickOverflowCut{} : R.BidResult},
+    good: {R.checked_bid(now,gpu) == R.FinishTick{t} : R.BidResult})
+    -> {R.route(now,cpu,gpu) == R.SelectGPU{t} : R.RouteDecision}:
+  %Equal.sym(R.BidResult,R.checked_bid(now,cpu),R.TickOverflowCut{},bad) :
+    {R.select_bids(R.bid_tick(_),R.bid(now,gpu)) == R.SelectGPU{t} : R.RouteDecision}
+  %Equal.sym(R.BidResult,R.checked_bid(now,gpu),R.FinishTick{t},good) :
+    {R.select_bids(None{},R.bid_tick(_)) == R.SelectGPU{t} : R.RouteDecision}
+  {==}
+
+def overflow_gpu_leaves_cpu(+now: Nat,+cpu: R.Supplier,+gpu: R.Supplier,t: Nat,
+    good: {R.checked_bid(now,cpu) == R.FinishTick{t} : R.BidResult},
+    bad: {R.checked_bid(now,gpu) == R.TickOverflowCut{} : R.BidResult})
+    -> {R.route(now,cpu,gpu) == R.StrictSpillCPU{t} : R.RouteDecision}:
+  %Equal.sym(R.BidResult,R.checked_bid(now,gpu),R.TickOverflowCut{},bad) :
+    {R.select_bids(R.bid(now,cpu),R.bid_tick(_)) == R.StrictSpillCPU{t} : R.RouteDecision}
+  %Equal.sym(R.BidResult,R.checked_bid(now,cpu),R.FinishTick{t},good) :
+    {R.select_bids(R.bid_tick(_),None{}) == R.StrictSpillCPU{t} : R.RouteDecision}
+  {==}
+
+# An independent immediate balance formula includes rent, escrow-limited loss,
+# treasury-limited gain and refund. It also specifies the other accounts,
+# receipt, counter and pending state of the actual settlement.
+def expect_payment(l: E.Located,initial: Nat,+t: Nat,+esc: Nat,id: U32,+rent: Nat,+loss: Nat,+gain: Nat,n: U32,receipt: E.Receipt) -> E.EconomyState:
+  E.Located{balance,others} = l
+  +stake = Nat.sub(esc,rent)
+  +available = Nat.add(Nat.min(stake,loss),Nat.add(Nat.min(esc,rent),t))
+  payout = Nat.min(available,gain)
+  remaining = Nat.sub(stake,loss)
+  E.EconomyState{initial,Nat.sub(available,gain),0n,E.put(id,Nat.add(balance,Nat.add(payout,remaining)),others),n,E.Idle{},receipt}
+
+def expected_claim(c: E.ClaimOutcome,+bits: U32,l: E.Located,i: Nat,t: Nat,e: Nat,id: U32,rent: Nat,n: U32) -> E.EconomyState:
+  match c:
+    case E.CorrectClaim{}: expect_payment(l,i,t,e,id,rent,Nat.sub(U32.to_nat(bits),8n),Nat.sub(8n,U32.to_nat(bits)),n,E.Hit{bits})
+    case E.WrongClaim{}: expect_payment(l,i,t,e,id,rent,1n+Nat.sub(U32.to_nat(bits),8n),0n,n,E.ChuMinus{bits})
+    case E.NoClaim{}: expect_payment(l,i,t,e,id,rent,Nat.sub(U32.to_nat(bits),8n),0n,n,E.CutSettled{})
+
+def payment_balances(l: E.Located,i: Nat,t: Nat,e: Nat,id: U32,rent: Nat,loss: Nat,gain: Nat,n: U32,r: E.Receipt)
+ -> {E.edit(l,i,t,e,id,E.Pay{rent,loss,gain},n,E.Idle{},r) ==
+     expect_payment(l,i,t,e,id,rent,loss,gain,n,r) : E.EconomyState}:
+  match l:
+    case E.Located{_,_}: {==}
+
+def priced_balances(c: E.ClaimOutcome,+bits: U32,i: Nat,t: Nat,e: Nat,+id: U32,rent: Nat,n: U32,+accounts: +List<E.Account>,p: E.Pending,r: E.Receipt)
+ -> {E.execute(E.EconomyState{i,t,e,accounts,n,p,r},E.claim_price(c,bits,id,rent,n)) ==
+     expected_claim(c,bits,E.locate(accounts,id),i,t,e,id,rent,n) : E.EconomyState}:
+  match c:
+    case E.CorrectClaim{}: payment_balances(E.locate(accounts,id),i,t,e,id,rent,Nat.sub(U32.to_nat(bits),8n),Nat.sub(8n,U32.to_nat(bits)),n,E.Hit{bits})
+    case E.WrongClaim{}: payment_balances(E.locate(accounts,id),i,t,e,id,rent,1n+Nat.sub(U32.to_nat(bits),8n),0n,n,E.ChuMinus{bits})
+    case E.NoClaim{}: payment_balances(E.locate(accounts,id),i,t,e,id,rent,Nat.sub(U32.to_nat(bits),8n),0n,n,E.CutSettled{})
+
+def immediate_settlement(+i: Nat,+t: Nat,+e: Nat,+accounts: +List<E.Account>,+n: U32,+ticket: U32,+id: U32,+f: E.Forecast,effect: Nat,+claim: +Maybe<U32>,stake: Nat,+rent: Nat,score: E.Score,+r: E.Receipt,+actual: U32,+presented: U32,
+      current: {U32.is_eq(presented,ticket) == True{} : Bool},byte_ok: {U32.is_lt(actual,256) == True{} : Bool})
+ -> {E.settle(E.EconomyState{i,t,e,accounts,n,E.Reserved{ticket,E.Offer{id,f,effect,claim,stake,rent,score}},r},presented,actual) ==
+     expected_claim(E.classify_claim(claim,f,actual),E.shannon_len(E.count_at(f,actual)),E.locate(accounts,id),i,t,e,id,rent,n) : E.EconomyState}:
+  +o = {E.Offer{id,f,effect,claim,stake,rent,score} : E.Offer}
+  +p = {E.Reserved{ticket,o} : E.Pending}
+  +s = {E.EconomyState{i,t,e,accounts,n,p,r} : E.EconomyState}
+  +c = E.classify_claim(claim,f,actual)
+  +bits = E.shannon_len(E.count_at(f,actual))
+  +after = expected_claim(c,bits,E.locate(accounts,id),i,t,e,id,rent,n)
+  %Equal.sym(Bool,U32.is_eq(presented,ticket),True{},current) :
+    {E.execute(s,E.close_ticket(_,o,n,E.Actual{actual})) == after : E.EconomyState}
+  %Equal.sym(Bool,U32.is_lt(actual,256),True{},byte_ok) :
+    {E.execute(s,E.price_byte(_,id,rent,n,f,claim,actual)) == after : E.EconomyState}
+  priced_balances(c,bits,i,t,e,id,rent,n,accounts,p,r)
+
+def replay_idle(i: Nat,t: Nat,e: Nat,a: +List<E.Account>,n: U32,r: E.Receipt,ticket: U32,byte: U32)
+ -> {E.settle(E.EconomyState{i,t,e,a,n,E.Idle{},r},ticket,byte) ==
+     E.EconomyState{i,t,e,a,n,E.Idle{},r} : E.EconomyState}:
+  {==}
+
+def replay_payment(l: E.Located,i: Nat,t: Nat,e: Nat,id: U32,rent: Nat,loss: Nat,gain: Nat,n: U32,r: E.Receipt,ticket: U32,byte: U32)
+ -> {E.settle(expect_payment(l,i,t,e,id,rent,loss,gain,n,r),ticket,byte) == expect_payment(l,i,t,e,id,rent,loss,gain,n,r) : E.EconomyState}:
+  match l:
+    case E.Located{_,_}: {==}
+
+def replay_claim(c: E.ClaimOutcome,+bits: U32,l: E.Located,i: Nat,t: Nat,e: Nat,id: U32,rent: Nat,n: U32,ticket: U32,byte: U32)
+ -> {E.settle(expected_claim(c,bits,l,i,t,e,id,rent,n),ticket,byte) == expected_claim(c,bits,l,i,t,e,id,rent,n) : E.EconomyState}:
+  match c:
+    case E.CorrectClaim{}: replay_payment(l,i,t,e,id,rent,Nat.sub(U32.to_nat(bits),8n),Nat.sub(8n,U32.to_nat(bits)),n,E.Hit{bits},ticket,byte)
+    case E.WrongClaim{}: replay_payment(l,i,t,e,id,rent,1n+Nat.sub(U32.to_nat(bits),8n),0n,n,E.ChuMinus{bits},ticket,byte)
+    case E.NoClaim{}: replay_payment(l,i,t,e,id,rent,Nat.sub(U32.to_nat(bits),8n),0n,n,E.CutSettled{},ticket,byte)
+
+def invalid_quote_skipped(fuel: Nat,+bad: E.Offer,tail: +List<E.Offer>,+book: +List<E.Offer>,+accounts: +List<E.Account>,+best: E.Ranking,
+    rejected: {E.verified_quote(bad,book) == None{} : +Maybe<E.Offer>}) ->
+    {E.checked_auction(1n+fuel,bad <> tail,book,accounts,best) == E.checked_auction(fuel,tail,book,accounts,best) : E.Ranking}:
+  %Equal.sym(+Maybe<E.Offer>,E.verified_quote(bad,book),None{},rejected) :
+    {E.checked_auction(fuel,tail,book,accounts,E.consider_quoted(_,accounts,best)) == E.checked_auction(fuel,tail,book,accounts,best) : E.Ranking}
+  {==}
+
+def leading_runner_after_invalid(i: Nat,t: Nat,e: Nat,+a: +List<E.Account>,n: U32,r: E.Receipt,+bad: E.Offer,+runner: E.Offer,+book: +List<E.Offer>,
+    rejected: {E.verified_quote(bad,book) == None{} : +Maybe<E.Offer>}) ->
+  {E.book_order(E.EconomyState{i,t,e,a,n,E.Idle{},r},[bad,runner],book) ==
+   E.winner(n,E.consider_quoted(E.verified_quote(runner,book),a,E.EmptyBook{})) : E.Instruction}:
+  Equal.cong(E.Ranking,E.Instruction,b => E.winner(n,b),
+    E.checked_auction(4n,[bad,runner],book,a,E.EmptyBook{}),E.checked_auction(3n,[runner],book,a,E.EmptyBook{}),
+    invalid_quote_skipped(3n,bad,[runner],book,a,E.EmptyBook{},rejected))
+
+def runner_selected() ->
+  {E.choose_checked(E.EconomyState{20n,0n,0n,[E.Account{1,10n},E.Account{2,10n}],0,E.Idle{},E.MarketReady{}},
+    [E.Offer{1,E.Uniform{},0n,Some{42},2n,0n,E.Nonnegative{100n}},E.Offer{2,E.Uniform{},0n,None{},2n,0n,E.Nonnegative{4n}}],
+    [1,2],[E.Evidence{1,E.Uniform{},0n,False{},1n,0n},E.Evidence{2,E.Uniform{},0n,False{},4n,0n}],E.WorkBid{2n,0n,0n}) ==
+   E.EconomyState{20n,0n,2n,[E.Account{2,8n},E.Account{1,10n}],1,
+     E.Reserved{0,E.Offer{2,E.Uniform{},0n,None{},2n,0n,E.Nonnegative{4n}}},E.Committed{0}} : E.EconomyState}:
+  {==}
+
+def replay_committed(+i: Nat,+t: Nat,+e: Nat,+a: +List<E.Account>,+n: U32,+ticket: U32,+id: U32,+f: E.Forecast,+effect: Nat,+claim: +Maybe<U32>,+stake: Nat,+rent: Nat,+score: E.Score,+receipt: E.Receipt,+byte: U32,+presented: U32,replay_byte: U32,
+  current: {U32.is_eq(presented,ticket) == True{} : Bool},in_range: {U32.is_lt(byte,256) == True{} : Bool}) ->
+  {E.settle(E.settle(E.EconomyState{i,t,e,a,n,E.Reserved{ticket,E.Offer{id,f,effect,claim,stake,rent,score}},receipt},presented,byte),presented,replay_byte) ==
+   E.settle(E.EconomyState{i,t,e,a,n,E.Reserved{ticket,E.Offer{id,f,effect,claim,stake,rent,score}},receipt},presented,byte) : E.EconomyState}:
+  +s = {E.EconomyState{i,t,e,a,n,E.Reserved{ticket,E.Offer{id,f,effect,claim,stake,rent,score}},receipt} : E.EconomyState}
+  +c = E.classify_claim(claim,f,byte)
+  +bits = E.shannon_len(E.count_at(f,byte))
+  +l = E.locate(a,id)
+  expected = expected_claim(c,bits,l,i,t,e,id,rent,n)
+  h = immediate_settlement(i,t,e,a,n,ticket,id,f,effect,claim,stake,rent,score,receipt,byte,presented,current,in_range)
+  %Equal.sym(E.EconomyState,E.settle(s,presented,byte),expected,h) :
+    {E.settle(_,presented,replay_byte) == _ : E.EconomyState}
+  replay_claim(c,bits,l,i,t,e,id,rent,n,presented,replay_byte)
+
+def slack(a: E.Allocation) -> Nat:
+  E.Allocation{_,_,_,s} = a
+  s
+
+def add_both(+x: Nat,+y: Nat,+z: Nat,+w: Nat,h: {x == y : Nat},k: {z == w : Nat}) -> {Nat.add(x,z) == Nat.add(y,w) : Nat}:
+  %Equal.sym(Nat,x,y,h) : {Nat.add(_,z) == Nat.add(y,w) : Nat}
+  Equal.cong(Nat,Nat,v => Nat.add(y,v),z,w,k)
+
+def combine_slack(+n: Nat,+s: Nat,+w: Nat) ->
+  {Nat.add(Nat.add(n,Nat.min(s,w)),Nat.add(n,Nat.sub(s,w))) == Nat.add(Nat.add(n,n),s) : Nat}:
+  +l = Nat.min(s,w)
+  +r = Nat.sub(s,w)
+  h = Equal.trans(Nat,Nat.add(l,r),Nat.add(r,l),s,comm(l,r),split_sum(s,w))
+  %Equal.sym(Nat,Nat.add(Nat.add(n,n),s),Nat.add(n,Nat.add(n,s)),assoc(n,n,s)) :
+    {Nat.add(Nat.add(n,l),Nat.add(n,r)) == _ : Nat}
+  %h : {Nat.add(Nat.add(n,l),Nat.add(n,r)) == Nat.add(n,Nat.add(n,_)) : Nat}
+  %swap_front(l,n,r) : {Nat.add(Nat.add(n,l),Nat.add(n,r)) == Nat.add(n,_) : Nat}
+  assoc(n,l,Nat.add(n,r))
+
+def count_mass(depth: Nat,a: E.Allocation) ->
+  {E.count_tree(depth,a) == Nat.add(E.leaf_count(depth),slack(a)) : Nat}:
+  match depth a:
+    case 0n E.Allocation{_,_,_,_}: {==}
+    case 1n++p E.Allocation{+t,+u,+base,+s}:
+      +l = E.left(t)
+      +ul = E.cap(E.mass(l),u)
+      +n = E.leaf_count(p)
+      +w = Nat.add(Nat.mul(n,U32.to_nat(base)),Nat.mul(256n,U32.to_nat(ul)))
+      +left = {E.Allocation{l,ul,base,Nat.min(s,w)} : E.Allocation}
+      +right = {E.Allocation{E.right(t),U32.sub(u,ul),base,Nat.sub(s,w)} : E.Allocation}
+      Equal.trans(Nat,Nat.add(E.count_tree(p,left),E.count_tree(p,right)),
+        Nat.add(Nat.add(n,Nat.min(s,w)),Nat.add(n,Nat.sub(s,w))),Nat.add(Nat.add(n,n),s),
+        add_both(E.count_tree(p,left),Nat.add(n,Nat.min(s,w)),E.count_tree(p,right),Nat.add(n,Nat.sub(s,w)),
+          count_mass(p,left),count_mass(p,right)),combine_slack(n,s,w))
+
+def sparse_total(+units: U32,+t: E.VoteTree) -> {E.sum_counts(E.Sparse{units,t}) == 65536 : U32}:
+  +a = E.root_allocation(units,t)
+  Equal.cong(Nat,U32,U32.from_nat,E.count_tree(8n,a),65536n,count_mass(8n,a))
+
+def lookup_positive(depth: Nat,a: E.Allocation,+b: U32) -> {Nat.is_gt(E.lookup_count(depth,a,b),0n) == True{} : Bool}:
+  match depth a:
+    case 0n E.Allocation{_,_,_,_}: {==}
+    case 1n++p allocation:
+      lookup_positive(p,E.select_child(U32.is_eq(U32.and(b,1),0),E.allocation_split(p,allocation)),U32.shr(b))
+
+def le_succ(n: Nat) -> {Nat.is_le(n,1n+n) == True{} : Bool}:
+  match n:
+    case 0n: {==}
+    case 1n+p: le_succ(p)
+
+def sub_le(a: Nat,b: Nat) -> {Nat.is_le(Nat.sub(a,b),a) == True{} : Bool}:
+  match a b:
+    case 0n _: {==}
+    case 1n+p 0n: le_self(1n+p)
+    case 1n++p 1n++q: le_trans(Nat.sub(p,q),p,1n+p,sub_le(p,q),le_succ(p))
+
+def min_le(a: Nat,b: Nat) -> {Nat.is_le(Nat.min(a,b),a) == True{} : Bool}:
+  match a b:
+    case 0n _: {==}
+    case 1n+p 0n: {==}
+    case 1n+p 1n+q: min_le(p,q)
+
+def child_bound(low: Bool,d: Nat,a: E.Allocation) ->
+  {Nat.is_le(slack(E.select_child(low,E.allocation_split(d,a))),slack(a)) == True{} : Bool}:
+  match low a:
+    case True{} E.Allocation{t,u,base,+s}:
+      w = Nat.add(Nat.mul(E.leaf_count(d),U32.to_nat(base)),Nat.mul(256n,U32.to_nat(E.cap(E.mass(E.left(t)),u))))
+      min_le(s,w)
+    case False{} E.Allocation{t,u,base,+s}:
+      w = Nat.add(Nat.mul(E.leaf_count(d),U32.to_nat(base)),Nat.mul(256n,U32.to_nat(E.cap(E.mass(E.left(t)),u))))
+      sub_le(s,w)
+
+def lookup_bound(d: Nat,+a: E.Allocation,+b: U32) ->
+  {Nat.is_le(E.lookup_count(d,a,b),1n+slack(a)) == True{} : Bool}:
+  match d a:
+    case 0n E.Allocation{_,_,_,s}: le_self(1n+s)
+    case 1n++p alloc:
+      +low = U32.is_eq(U32.and(b,1),0)
+      +child = E.select_child(low,E.allocation_split(p,alloc))
+      le_trans(E.lookup_count(p,child,U32.shr(b)),1n+slack(child),1n+slack(alloc),
+        lookup_bound(p,child,U32.shr(b)),child_bound(low,p,alloc))
+
+def word_max(n: Nat) -> Nat:
+  match n:
+    case 0n: 0n
+    case 1n+p: 1n+Nat.double(word_max(p))
+
+def inc_range(+n: Nat,+w: Word(n)) -> Type:
+  Either<&2,&2,{Word.to_nat(n,Word.inc(n,w)) == 1n+Word.to_nat(n,w) : Nat},
+    {Word.to_nat(n,w) == word_max(n) : Nat}>
+
+def inc_high(+n: Nat,+w: Word(n),proof: inc_range(n,w)) -> inc_range(1n+n,WCon{True{},w}):
+  match proof:
+    case Inl{h}:
+      Inl{Equal.cong(Nat,Nat,Nat.double,Word.to_nat(n,Word.inc(n,w)),1n+Word.to_nat(n,w),h)}
+    case Inr{h}:
+      Inr{Equal.cong(Nat,Nat,x => 1n+Nat.double(x),Word.to_nat(n,w),word_max(n),h)}
+
+def inc_range_proof(+n: Nat,w: Word(n)) -> inc_range(n,w):
+  match n:
+    case 0n: Inr{{==}}
+    case 1n++p:
+      match w:
+        case WCon{False{},_}: Inl{{==}}
+        case WCon{True{},+tail}: inc_high(p,tail,inc_range_proof(p,tail))
+
+def inc_u32_checked(+w: Word(32n),+n: Nat,h: {Word.to_nat(32n,w) == n : Nat},
+    bound: {Nat.is_le(n,65281n) == True{} : Bool},proof: inc_range(32n,w)) ->
+    {U32.to_nat(U32.inc(U32{w})) == 1n+n : Nat}:
+  match proof:
+    case Inl{next}:
+      Equal.trans(Nat,Word.to_nat(32n,Word.inc(32n,w)),1n+Word.to_nat(32n,w),1n+n,next,
+        Equal.cong(Nat,Nat,x => 1n+x,Word.to_nat(32n,w),n,h))
+    case Inr{full}:
+      eq = Equal.trans(Nat,n,Word.to_nat(32n,w),word_max(32n),Equal.sym(Nat,Word.to_nat(32n,w),n,h),full)
+      no = Equal.cong(Nat,Bool,x => Nat.is_le(x,65281n),n,word_max(32n),eq)
+      Empty.absurd({U32.to_nat(U32.inc(U32{w})) == 1n+n : Nat},
+        impossible(Equal.trans(Bool,False{},Nat.is_le(n,65281n),True{},Equal.sym(Bool,Nat.is_le(n,65281n),False{},no),bound)))
+
+def inc_checked(u: U32,n: Nat,h: {U32.to_nat(u) == n : Nat},bound: {Nat.is_le(n,65281n) == True{} : Bool}) ->
+  {U32.to_nat(U32.inc(u)) == 1n+n : Nat}:
+  match u:
+    case U32{+w}: inc_u32_checked(w,n,h,bound,inc_range_proof(32n,w))
+
+def cast_count(n: Nat,bound: {Nat.is_le(n,65281n) == True{} : Bool}) ->
+  {U32.to_nat(U32.from_nat(n)) == n : Nat}:
+  match n:
+    case 0n: {==}
+    case 1n++p:
+      +fits = le_trans(p,1n+p,65281n,le_succ(p),bound)
+      inc_checked(U32.from_nat(p),p,cast_count(p,fits),fits)
+
+def sparse_count_value(+n: U32,+t: E.VoteTree,+b: U32) ->
+  {U32.to_nat(E.count_at(E.Sparse{n,t},b)) == E.lookup_count(8n,E.root_allocation(n,t),b) : Nat}:
+  +a = E.root_allocation(n,t)
+  cast_count(E.lookup_count(8n,a,b),lookup_bound(8n,a,b))
+
+def sparse_positive(+n: U32,+t: E.VoteTree,+b: U32) ->
+  {Nat.is_gt(U32.to_nat(E.count_at(E.Sparse{n,t},b)),0n) == True{} : Bool}:
+  +a = E.root_allocation(n,t)
+  %Equal.sym(Nat,U32.to_nat(E.count_at(E.Sparse{n,t},b)),E.lookup_count(8n,a,b),sparse_count_value(n,t,b)) :
+    {Nat.is_gt(_,0n) == True{} : Bool}
+  lookup_positive(8n,a,b)
+
+def declared(s: E.EconomyState) -> Nat:
+  E.EconomyState{i,_,_,_,_,_,_} = s
+  i
+
+def capital_sum(s: E.EconomyState) -> Nat:
+  E.EconomyState{_,treasury,escrow,accounts,_,_,_} = s
+  Nat.add(treasury,Nat.add(escrow,E.sum_accounts(accounts)))
+
+def capital_components(s: E.EconomyState) -> {capital_sum(s) == E.total_capital(s) : Nat}:
+  match s:
+    case E.EconomyState{_,+t,+e,+a,_,_,_}:
+      +b = E.sum_accounts(a)
+      Equal.trans(Nat,Nat.add(t,Nat.add(e,b)),Nat.add(Nat.add(e,b),t),Nat.add(b,Nat.add(e,t)),comm(t,Nat.add(e,b)),
+        Equal.trans(Nat,Nat.add(Nat.add(e,b),t),Nat.add(Nat.add(b,e),t),Nat.add(b,Nat.add(e,t)),
+          Equal.cong(Nat,Nat,x => Nat.add(x,t),Nat.add(e,b),Nat.add(b,e),comm(e,b)),assoc(b,e,t)))
+
+def wallet_initial(w: E.Wallet,+i: Nat,id: U32,rest: +List<E.Account>,n: U32,p: E.Pending,r: E.Receipt) ->
+  {declared(E.write_wallet(w,i,id,rest,n,p,r)) == i : Nat}:
+  match w:
+    case E.Wallet{_,_,_}: {==}
+
+def edit_initial(l: E.Located,i: Nat,t: Nat,e: Nat,id: U32,f: E.Funds,n: U32,p: E.Pending,r: E.Receipt) ->
+  {declared(E.edit(l,i,t,e,id,f,n,p,r)) == i : Nat}:
+  match l:
+    case E.Located{b,rest}: wallet_initial(E.transfer(f,E.Wallet{t,e,b}),i,id,rest,n,p,r)
+
+def execute_initial(s: E.EconomyState,cmd: E.Instruction) -> {declared(E.execute(s,cmd)) == declared(s) : Nat}:
+  match s cmd:
+    case E.EconomyState{_,_,_,_,_,_,_} E.ReplayCut{}: {==}
+    case E.EconomyState{_,_,_,_,_,_,_} E.Report{_}: {==}
+    case E.EconomyState{_,_,_,_,_,_,_} E.Cull{}: {==}
+    case E.EconomyState{_,_,_,_,_,_,_} E.Seal{}: {==}
+    case E.EconomyState{i,t,e,a,_,_,_} E.BookTransfer{+id,f,n,p,r}: edit_initial(E.locate(a,id),i,t,e,id,f,n,p,r)
+
+def step_initial(event: E.Step,+s: E.EconomyState) -> {declared(E.step(event,s)) == declared(s) : Nat}:
+  match event:
+    case E.Auction{q}: execute_initial(s,E.choose_order(s,q))
+    case E.QuotedAuction{q,ids,rows,bid}: execute_initial(s,E.book_order(s,q,E.quote(s,ids,rows,bid)))
+    case E.Reveal{id,b}: execute_initial(s,E.settlement(s,id,E.Actual{b}))
+    case E.Denial{id,f}: execute_initial(s,E.settlement(s,id,E.Denied{f}))
+    case E.Endowment{id,k}: execute_initial(s,E.endow_order(s,id,k))
+    case E.Pruning{}: execute_initial(s,E.Cull{})
+    case E.Retirement{}: execute_initial(s,E.Seal{})
+
+def fold_initial(events: +List<E.Step>,+s: E.EconomyState) -> {declared(E.fold_steps(events,s)) == declared(s) : Nat}:
+  match events:
+    case Nil{}: {==}
+    case Con{+e,+tail}:
+      +next = E.step(e,s)
+      Equal.trans(Nat,declared(E.fold_steps(tail,next)),declared(next),declared(s),fold_initial(tail,next),step_initial(e,s))
+
+def full_capital_conservation(+events: +List<E.Step>,+initial: Nat) ->
+  {capital_sum(E.fold_steps(events,E.initial(initial))) == declared(E.fold_steps(events,E.initial(initial))) : Nat}:
+  +after = E.fold_steps(events,E.initial(initial))
+  Equal.trans(Nat,capital_sum(after),E.total_capital(after),declared(after),capital_components(after),
+    Equal.trans(Nat,E.total_capital(after),initial,declared(after),initial_capital_stream(events,initial),
+      Equal.sym(Nat,declared(after),initial,fold_initial(events,E.initial(initial)))))

@@ -605,9 +605,20 @@ def meaningful_length(g: DAG) -> Nat:
   +n = root_length(g)
   8n+Nat.add(bit_len(gamma_enc(operand(n))), n)
 
+def pad_count(n: Nat) -> Nat:
+  match n:
+    case 0n: 0n
+    case 1n: 7n
+    case 2n: 6n
+    case 3n: 5n
+    case 4n: 4n
+    case 5n: 3n
+    case 6n: 2n
+    case 7n: 1n
+    case 8n+k: pad_count(k)
+
 def padding_bits(b: Bits) -> Bits:
-  n = Nat.mod(Nat.sub(8n, Nat.mod(bit_len(b), 8n)), 8n)
-  List.replicate(Bool, n, False{})
+  List.replicate(Bool, pad_count(bit_len(b)), False{})
 
 def append_bits(b: Bits, tail: Bits) -> Bits:
   List.reverse.go(&2, Bool, List.reverse(&2, Bool, b), tail)
@@ -878,7 +889,7 @@ def reduced(r: Rational) -> Bool:
   match r:
     case Fraction{x, d}:
       +q = {HQ.Frac{False{}, signed_mag(x), positive_mag(d)} : HQ.Rat}
-      HQ.rat_eq(q, HQ.rat_admit(q))
+      HQ.wide_eq(q, HQ.rat_admit(q))
 
 def inhabits(v: Value, t: Ty) -> Bool:
   match v t:
@@ -945,17 +956,49 @@ def param_ok(+h: Header, found: Maybe<&2, Ty>) -> Bool:
     case None{}: False{}
     case Some{+a}: ty_eq(header_cod(h), a) || ty_eq(a, Fun{header_dom(h), header_cod(h)})
 
+def word_type(width: Nat) -> Ty:
+  match width:
+    case 0n: TUnit{}
+    case 1n+k: Prod{TBool{}, word_type(k)}
+
+def four_type(+scalar: Ty) -> Ty:
+  Prod{scalar, Prod{scalar, Prod{scalar, scalar}}}
+
+def rational_parts_type(+width: Nat) -> Ty:
+  +word = word_type(width)
+  Prod{TBool{}, Prod{word, word}}
+
+# RSI/1 release table. Six is a typed data inlet for a verification row.
+# Ten is exclusively a negative equality witness. The alternative and
+# equality signatures are polymorphic in the constructor field type.
+def positive_port(id: Nat, +a: Ty, +b: Ty) -> Bool:
+  match id:
+    case 0n: ty_eq(a, Prod{TBool{}, Prod{b, b}})
+    case 1n: ty_eq(a, TRat{}) && ty_eq(b, rational_parts_type(2n))
+    case 2n: ty_eq(a, rational_parts_type(5n)) && ty_eq(b, TRat{})
+    case 3n: ty_eq(a, THQ{}) && ty_eq(b, four_type(TRat{}))
+    case 4n: ty_eq(a, four_type(TRat{})) && ty_eq(b, THQ{})
+    case 5n: ty_eq(a, rational_parts_type(2n)) && ty_eq(b, TRat{})
+    case 6n: True{}
+    case 7n: ty_eq(a, TRat{}) && ty_eq(b, rational_parts_type(1n))
+    case 8n: ty_eq(a, Prod{b, b})
+    case 9n:
+      match a:
+        case Prod{Sum{x, y}, z}: ty_eq(z, Prod{b, b})
+        case _: False{}
+    case _: False{}
+
 def source_ok(+h: Header, src: Source) -> Bool:
   match src:
     case One{}: ty_eq(header_cod(h), TUnit{})
     case Literal{v}: inhabits(v, header_cod(h))
     case Wire{}: ty_eq(header_dom(h), header_cod(h))
-    case Input{id}: True{}
+    case Input{id}: positive_port(id, header_dom(h), header_cod(h))
 
 def negative_ok(+h: Header, cut: Negative) -> Bool:
   match cut:
     case Refusal{code}: True{}
-    case Refutation{port, t}: ty_eq(header_dom(h), t)
+    case Refutation{port, t}: Nat.is_eq(port, 10n) && ty_eq(header_dom(h), t)
 
 # Pool nodes keep only local operands and their ordered child indices.
 # Fully comparing each key works even with adversarial hash collisions.
@@ -1110,7 +1153,7 @@ def type_metadata(t: Ty) -> Bool:
     case Sum{a, b}: type_metadata(a) && type_metadata(b)
     case Fun{a, b}: type_metadata(a) && type_metadata(b)
     case Vec{n, a}: metadata_ok(n) && type_metadata(a)
-    case Port{i}: metadata_ok(i)
+    case Port{i}: Nat.is_le(i,10n)
     case _: True{}
 
 def signature_metadata(h: Header) -> Bool:
@@ -1421,61 +1464,81 @@ def canonical_root(r: Result<&2, &2, Unit, Built(Address)>) -> Result<&2, &2, Un
     case Done{Tuple{At{i, h}, Arena{cells, n, refs, next, keys}}}:
       numbered_root(context_index(n, cells, 0n, i)(Arena{[], 0n, [], 1n, EmptyKeys{}}))
 
-def intern(g: DAG) -> Result<&2, &2, Unit, Built(Address)>:
-  index_graph(g, [])(Arena{[], 0n, [], 0n, EmptyKeys{}})
+# Executable reader obligations. The proof interprets the same tree as
+# conjunctions of exact field-width, literal-shape and recursion witnesses.
+type CodecCheck is Data:
+  Trivial{}
+  Impossible{}
+  Test{value: Bool}
+  Both{left: CodecCheck, right: CodecCheck}
 
-def canonicalize(g: DAG) -> Result<&2, &2, Unit, DAG>:
-  canonical_root(intern(g))
+def passes(check: CodecCheck) -> Bool:
+  match check:
+    case Trivial{}: True{}
+    case Impossible{}: False{}
+    case Test{b}: b
+    case Both{a, b}: passes(a) && passes(b)
 
-def printed_bits(r: Result<&2, &2, Unit, DAG>) -> Bits:
-  match r:
-    case Done{g}: encode_canonical(g)
-    case Fail{e}: []
+def field_check(n: Nat) -> CodecCheck:
+  Test{fits_width(operand(n), 16n)}
 
-def printed_text(r: Result<&2, &2, Unit, DAG>) -> String:
-  match r:
-    case Done{g}: spell_canonical(g)
-    case Fail{e}: ""
+def ty_checks(depth: Nat, t: Ty) -> CodecCheck:
+  match depth t:
+    case 0n _: Impossible{}
+    case 1n+ +d Prod{x, y}: Both{ty_checks(d, x), ty_checks(d, y)}
+    case 1n+ +d Sum{x, y}: Both{ty_checks(d, x), ty_checks(d, y)}
+    case 1n+ +d Fun{x, y}: Both{ty_checks(d, x), ty_checks(d, y)}
+    case 1n+ +d Vec{n, x}: Both{field_check(n), ty_checks(d, x)}
+    case 1n+ +d Port{n}: field_check(n)
+    case 1n+ +d _: Trivial{}
 
-def description(r: Result<&2, &2, Unit, DAG>) -> Nat:
-  match r:
-    case Done{g}: meaningful_length(g)
-    case Fail{e}: 0n
+def header_checks(+depth: Nat, h: Header) -> CodecCheck:
+  match h:
+    case Sig{u, s, a, b}: Both{field_check(u), Both{field_check(s), Both{ty_checks(depth, a), ty_checks(depth, b)}}}
 
-# Empty output denotes a rejected graph. A valid frame always contains a
-# version, a positive root length and at least one prefix event.
-def print_bits(g: DAG) -> Bits:
-  printed_bits(canonicalize(g))
+def value_checks(+v: Value, +t: Ty, repeated: Bool) -> CodecCheck:
+  match v t repeated:
+    case VNil{} _ True{}: Trivial{}
+    case VCons{x, xs} +item True{}: Both{value_checks(x, item, False{}), value_checks(xs, item, True{})}
+    case VNil{} Vec{n, +item} False{}: Both{field_check(vec_len(v)), Both{Test{Nat.is_le(vec_len(v), n)}, value_checks(v, item, True{})}}
+    case VCons{x, xs} Vec{n, +item} False{}: Both{field_check(vec_len(v)), Both{Test{Nat.is_le(vec_len(v), n)}, value_checks(v, item, True{})}}
+    case VUnit{} TUnit{} False{}: Trivial{}
+    case VBool{x} TBool{} False{}: Trivial{}
+    case VByte{x} TByte{} False{}: Trivial{}
+    case VNat{x} TNat{} False{}: Trivial{}
+    case VInt{x} TInt{} False{}: Trivial{}
+    case VRat{x} TRat{} False{}: Trivial{}
+    case VHQ{w, x, y, z} THQ{} False{}: Trivial{}
+    case VPair{x, y} Prod{a, b} False{}: Both{value_checks(x, a, False{}), value_checks(y, b, False{})}
+    case VLeft{x} Sum{a, b} False{}: value_checks(x, a, False{})
+    case VRight{x} Sum{a, b} False{}: value_checks(x, b, False{})
+    case _ _ _: Impossible{}
 
-def print_text(g: DAG) -> String:
-  printed_text(canonicalize(g))
+def types_checks(+depth: Nat, ts: List<&2, Ty>) -> CodecCheck:
+  match ts:
+    case Nil{}: Trivial{}
+    case Con{t, xs}: Both{ty_checks(depth, t), types_checks(depth, xs)}
 
-def desc_bits(g: DAG) -> Nat:
-  description(canonicalize(g))
+def graph_checks(depth: Nat, +g: DAG) -> CodecCheck:
+  match depth g:
+    case 0n _: Impossible{}
+    case 1n+ +d Top0{h, One{}}: header_checks(1n+d, h)
+    case 1n+ +d Top0{+h, Literal{v}}: Both{header_checks(1n+d, h), value_checks(v, header_cod(h), False{})}
+    case 1n+ +d Top0{h, Input{i}}: Both{header_checks(1n+d, h), field_check(i)}
+    case 1n+ +d Top0{h, Wire{}}: header_checks(1n+d, h)
+    case 1n+ +d Bot{h, Refusal{i}}: Both{header_checks(1n+d, h), field_check(i)}
+    case 1n+ +d Bot{h, Refutation{i, t}}: Both{header_checks(1n+d, h), Both{field_check(i), ty_checks(1n+d, t)}}
+    case 1n+ +d Tensor{h, l, r}: Both{header_checks(1n+d, h), Both{graph_checks(d, l), graph_checks(d, r)}}
+    case 1n+ +d Compose{h, l, r}: Both{header_checks(1n+d, h), Both{graph_checks(d, l), graph_checks(d, r)}}
+    case 1n+ +d Lift{Raise{h, n, x}}: Both{header_checks(1n+d, h), Both{field_check(n), graph_checks(d, x)}}
+    case 1n+ +d Lift{Bind{h, +ts, x}}: Both{header_checks(1n+d, h), Both{field_check(List.length(&2, Ty, ts)), Both{types_checks(1n+d, ts), graph_checks(d, x)}}}
+    case 1n+ +d Lift{ParamRef{h, i}}: Both{header_checks(1n+d, h), field_check(i)}
+    case 1n+ +d Lift{ShareDef{x}}: graph_checks(d, x)
+    case 1n+ +d Lift{ShareRef{i}}: field_check(i)
+    case 1n+ +d Stage{h, n, e, x}: Both{header_checks(1n+d, h), Both{field_check(n), Both{field_check(e), graph_checks(d, x)}}}
 
-def checked_import(r: Result<&2, &2, Unit, DAG>, agrees: DAG -> Bool) -> Result<&2, &2, Unit, DAG>:
-  match r:
-    case Fail{e}: Fail{e}
-    case Done{+g}: same_frame(g, agrees(g))
-
-def parse_bits(+b: Bits) -> Result<&2, &2, Unit, DAG>:
-  checked_import(unframe(b), g => bits_eq(print_bits(g), b))
-
-def parse_text(+s: String) -> Result<&2, &2, Unit, DAG>:
-  checked_import(parse_spelling(lex(s, False{}), s), g => String.eq(print_text(g), s))
-
-def print(g: DAG) -> Bits:
-  print_bits(g)
-
-def parse(b: Bits) -> Result<&2, &2, Unit, DAG>:
-  parse_bits(b)
 # Evidence is an exhibited value or outer constructor. A port ID locates
 # a supplied witness. The test inspects only that witness and the input.
-def word_type(width: Nat) -> Ty:
-  match width:
-    case 0n: TUnit{}
-    case 1n+k: Prod{TBool{}, word_type(k)}
-
 type Pattern is Data:
   EqualTo{value: Value}
   RepeatedField{}
@@ -1504,7 +1567,36 @@ type Grant is Data:
 type Env is Data:
   Env{ports: List<&2, Binding>, grants: List<&2, Grant>}
 
+def release_pattern(id: Nat, p: Pattern) -> Bool:
+  match id p:
+    case 0n BoolAlternatives{}: True{}
+    case 1n RationalParts{2n}: True{}
+    case 2n BuildFraction{5n}: True{}
+    case 3n HQFields{}: True{}
+    case 4n HQValue{}: True{}
+    case 5n BuildFraction{2n}: True{}
+    case 7n RationalParts{1n}: True{}
+    case 8n RepeatedField{}: True{}
+    case 9n SumAlternatives{}: True{}
+    case 10n EqualTo{x}: True{}
+    case _ _: False{}
+
+# The commitment is the immutable structural preimage. It includes the
+# arena resolving every captured closure, the grant environment, the child
+# address, lexical frame and input. Sealing shares these immutable records.
+type StageCommitment is Data:
+  Snapshot{source: Nat, cells: List<&2, Cell>, child: Nat, env: Env, frame: List<&2, Value>, input: Value}
+
+type StageSealResult is Data:
+  Sealed{commitment: StageCommitment, target: Nat, successor_envelope: Nat}
+
+type SealTrace is Data:
+  SingleSeal{seal: StageSealResult}
+  InOrder{first: SealTrace, second: SealTrace}
+
 type Fault is Data:
+  StageOutput{seals: SealTrace, value: Value}
+  StageFailure{seals: SealTrace, cause: Fault}
   OutOfFuel{}
   BudgetOverflow{}
   InvalidGraph{}
@@ -1522,21 +1614,26 @@ type EvalResult is Data:
 
 type Work is Data:
   Meter{outcome: EvalResult, unused: Nat}
+  Transition{seals: SealTrace, outcome: EvalResult, unused: Nat}
 
 def add_charge(amount: Nat, r: EvalResult) -> EvalResult:
   match r:
-    case Ok{x, bill}: Ok{x, Nat.add(amount, bill)}
-    case Cut{c, bill}: Cut{c, Nat.add(amount, bill)}
+    case Ok{x, bill}: Ok{x, Nat.add(bill, amount)}
+    case Cut{c, bill}: Cut{c, Nat.add(bill, amount)}
 
 def charged(amount: Nat, w: Work) -> Work:
   match w:
     case Meter{r, n}: Meter{add_charge(amount, r), n}
+    case Transition{s, r, n}: Transition{s, add_charge(amount, r), n}
 
-# Frozen integral tariff: one per semantic form, one per port transaction,
-# one per request (including validation or exhaustion). Sharing is transparent.
+# The value-only compatibility API exposes transitions at its typed boundary.
+# request preserves the successor value and receipts for stage-aware callers.
 def settle(w: Work) -> EvalResult:
   match w:
-    case Meter{r, n}: add_charge(1n, r)
+    case Meter{Ok{x, bill}, n}: Ok{x, 1n+bill}
+    case Meter{Cut{c, bill}, n}: Cut{c, 1n+bill}
+    case Transition{s, Ok{v, bill}, n}: Cut{StageOutput{s, v}, 1n+bill}
+    case Transition{s, Cut{c, bill}, n}: Cut{StageFailure{s, c}, 1n+bill}
 
 def port_answer(valid: Bool, id: Nat, v: Value) -> EvalResult:
   match valid:
@@ -1546,15 +1643,8 @@ def port_answer(valid: Bool, id: Nat, v: Value) -> EvalResult:
 def value_same(a: Value, b: Value) -> Bool:
   bits_eq(value_put(a, False{}, []), value_put(b, False{}, []))
 
-def four_type(+scalar: Ty) -> Ty:
-  Prod{scalar, Prod{scalar, Prod{scalar, scalar}}}
-
 def coordinates(w: Rational, x: Rational, y: Rational, z: Rational) -> Value:
   VPair{VRat{w}, VPair{VRat{x}, VPair{VRat{y}, VRat{z}}}}
-
-def rational_parts_type(+width: Nat) -> Ty:
-  +word = word_type(width)
-  Prod{TBool{}, Prod{word, word}}
 
 def mag_digits(width: Nat, m: HQ.Mag) -> Value:
   match width m:
@@ -1637,41 +1727,19 @@ def match_offer(+p: Pattern, +v: Value, +domain: Ty, codomain: Ty, +id: Nat) -> 
       Bool.pick(EvalResult, value_same(x, v), pattern_fields(p, v, domain, codomain, id), Cut{EqCut{id}, 1n})
     case _: pattern_fields(p, v, domain, codomain, id)
 
-def lookup_port(ports: List<&2, Binding>, +id: Nat, +h: Header, +input: Value) -> EvalResult:
-  match ports:
-    case Nil{}: Cut{MissingPort{id}, 1n}
-    case Con{Supplied{i, kind, +v}, rest}:
-      branch(EvalResult, Nat.is_eq(i, id), u => port_answer(ty_eq(kind, header_cod(h)) && inhabits(v, header_cod(h)), id, v),
-          u => lookup_port(rest, id, h, input))
-    case Con{Schema{i, pattern}, rest}:
-      branch(EvalResult, Nat.is_eq(i, id), u => match_offer(pattern, input, header_dom(h), header_cod(h), id), u => lookup_port(rest, id, h,
-          input))
-    case Con{Exhibit{i, +a, +b, pattern}, rest}:
-      branch(EvalResult, Nat.is_eq(i, id), u => Bool.pick(EvalResult, ty_eq(a, header_dom(h)) && ty_eq(b, header_cod(h)),
-          match_offer(pattern, input, a, b, id), Cut{MissingPort{id}, 1n}), u => lookup_port(rest, id, h, input))
-
-def source_value(h: Header, src: Source, env: Env, input: Value) -> EvalResult:
-  match src env:
-    case One{} _: Ok{VUnit{}, 0n}
-    case Literal{x} _: Ok{x, 0n}
-    case Wire{} _: Ok{input, 0n}
-    case Input{id} Env{p, grants}: lookup_port(p, id, h, input)
-
 def evidence_result(port: Nat, p: EvalResult, input: Value) -> EvalResult:
   match p:
     case Cut{c, b}: Cut{c, b}
     case Ok{v, +b}: Bool.pick(EvalResult, value_same(v, input), Cut{Refuted{port}, b}, Cut{BadArgument{}, b})
 
-def denied(c: Negative, e: Env, +v: Value) -> EvalResult:
-  match c e:
-    case Refusal{n} _: Cut{Refused{n}, 0n}
-    case Refutation{+id, +t} Env{ports, grants}: evidence_result(id, lookup_port(ports, id, Sig{0n, 0n, t, t}, v), v)
+def grant_prefix(limit: Nat, gs: List<&2, Grant>, +s: Nat, +t: Nat, +e: Nat) -> Bool:
+  match limit gs:
+    case 1n+k Con{Successor{a, b, c}, tail}:
+      ((Nat.is_eq(s, a) && Nat.is_eq(t, b)) && Nat.is_eq(e, c)) || grant_prefix(k, tail, s, t, e)
+    case _ _: False{}
 
-def has_grant(gs: List<&2, Grant>, +s: Nat, +t: Nat, +e: Nat) -> Bool:
-  match gs:
-    case Nil{}: False{}
-    case Con{Successor{a, b, c}, tail}:
-      ((Nat.is_eq(s, a) && Nat.is_eq(t, b)) && Nat.is_eq(e, c)) || has_grant(tail, s, t, e)
+def has_grant(gs: List<&2, Grant>, +s: Nat, +t: Nat, e: Nat) -> Bool:
+  Nat.is_lt(s, t) && grant_prefix(16n, gs, s, t, e)
 
 def authorized(h: Header, t: Nat, e: Nat, env: Env) -> Bool:
   match h env:
@@ -1706,9 +1774,17 @@ def product_result(l: EvalResult, r: EvalResult) -> EvalResult:
     case Cut{c, a} Cut{d, b}: Cut{c, Nat.add(a, b)}
     case Ok{x, a} Cut{d, b}: Cut{d, Nat.add(a, b)}
 
+def prepend_seals(s: SealTrace, w: Work) -> Work:
+  match w:
+    case Meter{r, n}: Transition{s, r, n}
+    case Transition{t, r, n}: Transition{InOrder{s, t}, r, n}
+
 def join_work(l: Work, r: Work) -> Work:
   match l r:
     case Meter{x, a} Meter{y, b}: Meter{product_result(x, y), Nat.add(a, b)}
+    case Transition{s, x, a} Meter{y, b}: Transition{s, product_result(x, y), Nat.add(a, b)}
+    case Meter{x, a} Transition{s, y, b}: Transition{s, product_result(x, y), Nat.add(a, b)}
+    case Transition{s, x, a} Transition{t, y, b}: Transition{InOrder{s, t}, product_result(x, y), Nat.add(a, b)}
 
 type Schedule is Data:
   LeftFirst{}
@@ -1765,41 +1841,478 @@ def compose_after(r: Work, run: Runner, l: Nat, params: List<&2, Value>) -> Work
   match r:
     case Meter{Cut{c, bill}, n}: Meter{Cut{c, bill}, n}
     case Meter{Ok{x, bill}, n}: charged(bill, run(n, l, params, x))
+    case Transition{s, Cut{c, bill}, n}: Transition{s, Cut{c, bill}, n}
+    case Transition{s, Ok{x, bill}, n}: prepend_seals(s, charged(bill, run(n, l, params, x)))
 
 def instantiate(args: Maybe<&2, List<&2, Value>>, run: Runner, +n: Nat, i: Nat, v: Value) -> Work:
   match args:
     case None{}: Meter{Cut{BadArgument{}, 0n}, n}
     case Some{p}: run(n, i, p, v)
 
-def on_stage(valid: Bool, next: Runner, +fuel: Nat, i: Nat, params: List<&2, Value>, v: Value, t: Nat, e: Nat) -> Work:
-  match valid:
-    case False{}: Meter{Cut{NoSuccessor{t, e}, 1n}, fuel}
-    case True{}: charged(1n, next(fuel, i, params, v))
+# Reserve before forcing work, including failures. A failed reservation
+# consumes the remaining account and performs no part of the operation.
+def spend(+fuel: Nat, +cost: Nat, action: Nat -> Work) -> Work:
+  branch(Work, Nat.is_le(cost, fuel), u => charged(cost, action(Nat.sub(fuel, cost))),
+      u => Meter{Cut{OutOfFuel{}, fuel}, 0n})
+
+# The admission envelope allows 65,536 syntax occurrences, 64 nested
+# sharing introductions, 16 port bindings and 16 successor grants. A scan
+# takes at most 1,048,576 transitions. Siblings share fuel and syntax slots.
+# Each tick inspects one item or one bounded packet of constructor tags.
+# Operand magnitudes and reduction work incur the additional tariffs below.
+type AdmissionItem is Data:
+  Syntax{term: DAG, shares_left: Nat}
+  Signature{header: Header}
+  TypeField{ty: Ty}
+  Kinds{kinds: List<&2, Ty>}
+  DataValue{value: Value}
+  ArgumentKind{value: Value, kind: Ty}
+  ClosureKind{domain: Ty, codomain: Ty, required_dom: Ty, required_cod: Ty}
+  Magnitude{limbs_left: Nat, magnitude: UInt}
+  Integer{value: Signed}
+  Ratio{value: Rational}
+  Field{number: Nat}
+  ExhibitSignature{id: Nat, domain: Ty, codomain: Ty}
+  SuppliedValue{kind: Ty, value: Value}
+  Ports{slots_left: Nat, seen: U32, entries: List<&2, Binding>}
+  Grants{slots_left: Nat, entries: List<&2, Grant>}
+
+type Inspection is Data:
+  Inspected{fuel: Nat, nodes: Nat, spent: Nat}
+  Rejected{fault: Fault, fuel: Nat, spent: Nat}
+
+type Pending is Data:
+  More{items: List<&2, AdmissionItem>, extra: Nat}
+  Reject{}
+  BadItem{fault: Fault}
+
+def syntax_items(g: DAG, +shares: Nat, +tail: List<&2, AdmissionItem>) -> Pending:
+  match g:
+    case Top0{h, Literal{v}}: More{Signature{h} <> (DataValue{v} <> tail), 0n}
+    case Top0{h, Input{i}}: More{Signature{h} <> (Field{i} <> tail), 0n}
+    case Top0{h, _}: More{Signature{h} <> tail, 0n}
+    case Bot{h, Refusal{n}}: More{Signature{h} <> (Field{n} <> tail), 0n}
+    case Bot{h, Refutation{i, t}}: More{Signature{h} <> (Field{i} <> (TypeField{t} <> tail)), 0n}
+    case Tensor{h, l, r}: More{Signature{h} <> (Syntax{l, shares} <> (Syntax{r, shares} <> tail)), 0n}
+    case Compose{h, l, r}: More{Signature{h} <> (Syntax{l, shares} <> (Syntax{r, shares} <> tail)), 0n}
+    case Stage{h, s, e, g}: More{Signature{h} <> (Field{s} <> (Field{e} <> (Syntax{g, shares} <> tail))), 0n}
+    case Lift{Raise{h, u, g}}: More{Signature{h} <> (Field{u} <> (Syntax{g, shares} <> tail)), 0n}
+    case Lift{Bind{h, ts, g}}: More{Signature{h} <> (Kinds{ts} <> (Syntax{g, shares} <> tail)), 0n}
+    case Lift{ParamRef{h, i}}: More{Signature{h} <> (Field{i} <> tail), 0n}
+    case Lift{ShareRef{i}}: More{Field{i} <> tail, 0n}
+    case Lift{ShareDef{g}}:
+      match shares:
+        case 0n: Reject{}
+        case 1n+k: More{Syntax{g, k} <> tail, 0n}
+
+def pattern_items(p: Pattern, tail: List<&2, AdmissionItem>) -> Pending:
+  match p:
+    case EqualTo{x}: More{DataValue{x} <> tail, 0n}
+    case _: More{tail, 0n}
+
+def binding_id(b: Binding) -> Nat:
+  match b:
+    case Supplied{i, _, _}: i
+    case Schema{i, _}: i
+    case Exhibit{i, _, _, _}: i
+
+def binding_items(b: Binding, +tail: List<&2, AdmissionItem>) -> Pending:
+  match b:
+    case Supplied{6n, +k, +v}: More{TypeField{k} <> (DataValue{v} <> (SuppliedValue{k,v} <> tail)), 0n}
+    case Schema{+i, +p}:
+      branch(Pending, release_pattern(i, p), u => pattern_items(p, tail), u => BadItem{InvalidGraph{}})
+    case Exhibit{+i, +a, +b, +p}:
+      branch(Pending, release_pattern(i, p), u => pattern_items(p, TypeField{a} <> (TypeField{b} <> (ExhibitSignature{i,a,b} <> tail))), u => BadItem{InvalidGraph{}})
+    case _: BadItem{InvalidGraph{}}
+
+def insert_port(+mask: U32, +seen: U32, slots: Nat, b: Binding, rest: List<&2,Binding>, tail: List<&2,AdmissionItem>) -> Pending:
+  branch(Pending,U32.is_zero(U32.and(mask,seen)),u => binding_items(b,Ports{slots,U32.or(mask,seen),rest} <> tail),u => BadItem{InvalidGraph{}})
+
+def unique_port(+id: Nat, seen: U32, slots: Nat, b: Binding, rest: List<&2,Binding>, tail: List<&2,AdmissionItem>) -> Pending:
+  branch(Pending,Nat.is_le(id,10n),u => insert_port(U32.shln(1,id),seen,slots,b,rest,tail),u => BadItem{InvalidGraph{}})
+
+def limb_tariff(k: Nat) -> Nat:
+  +width = Nat.sub(256n, k)
+  Nat.mul(width, width)
+
+# A metadata quantum may check a small tree of field-free type tags.
+# At depth four this inspects at most fifteen constructors. Operand-bearing
+# Vec and Port always go through the metered numeric-field path.
+def small_type(depth: Nat, t: Ty) -> Bool:
+  match depth t:
+    case 0n _: False{}
+    case 1n+ +d Prod{a,b}: small_type(d,a) && small_type(d,b)
+    case 1n+ +d Sum{a,b}: small_type(d,a) && small_type(d,b)
+    case 1n+ +d Fun{a,b}: small_type(d,a) && small_type(d,b)
+    case _ Vec{_,_}: False{}
+    case _ Port{_}: False{}
+    case _ _: True{}
+
+def type_items(+t: Ty, +tail: List<&2,AdmissionItem>) -> Pending:
+  match t:
+    case Prod{+a,+b}: branch(Pending,small_type(4n,t),u => More{tail,0n},u => More{TypeField{a} <> (TypeField{b} <> tail),0n})
+    case Sum{+a,+b}: branch(Pending,small_type(4n,t),u => More{tail,0n},u => More{TypeField{a} <> (TypeField{b} <> tail),0n})
+    case Fun{+a,+b}: branch(Pending,small_type(4n,t),u => More{tail,0n},u => More{TypeField{a} <> (TypeField{b} <> tail),0n})
+    case Vec{n,a}: More{Field{n} <> (TypeField{a} <> tail),0n}
+    case Port{+i}: branch(Pending,Nat.is_le(i,10n),u => More{Field{i} <> tail,0n},u => BadItem{InvalidGraph{}})
+    case _: More{tail,0n}
+
+# Plain constructor values can likewise be validated in one bounded
+# quantum. Numeric reductions, closures and vectors retain their own checks.
+def small_argument(depth: Nat, v: Value, t: Ty) -> Bool:
+  match depth v t:
+    case 0n _ _: False{}
+    case _ VUnit{} TUnit{}: True{}
+    case _ VBool{_} TBool{}: True{}
+    case _ VByte{_} TByte{}: True{}
+    case 1n+ +d VPair{x,y} Prod{a,b}: small_argument(d,x,a) && small_argument(d,y,b)
+    case 1n+d VLeft{x} Sum{a,b}: small_argument(d,x,a)
+    case 1n+d VRight{x} Sum{a,b}: small_argument(d,x,b)
+    case _ _ _: False{}
+
+def item_children(item: AdmissionItem, +tail: List<&2, AdmissionItem>) -> Pending:
+  match item:
+    case Syntax{g, s}: syntax_items(g, s, tail)
+    case Signature{Sig{u, s, a, b}}: More{Field{u} <> (Field{s} <> (TypeField{a} <> (TypeField{b} <> tail))), 0n}
+    case TypeField{t}: type_items(t,tail)
+    case Kinds{Con{x, xs}}: More{TypeField{x} <> (Kinds{xs} <> tail), 0n}
+    case ArgumentKind{VUnit{},TUnit{}}: More{tail,0n}
+    case ArgumentKind{VBool{_},TBool{}}: More{tail,0n}
+    case ArgumentKind{VByte{_},TByte{}}: More{tail,0n}
+    case ArgumentKind{VPair{+x,+y},Prod{+a,+b}}:
+      branch(Pending,small_argument(3n,x,a) && small_argument(3n,y,b),u => More{tail,0n},
+          u => More{ArgumentKind{x,a} <> (ArgumentKind{y,b} <> tail),0n})
+    case ArgumentKind{VLeft{x},Sum{a,b}}: More{ArgumentKind{x,a} <> tail,0n}
+    case ArgumentKind{VRight{x},Sum{a,b}}: More{ArgumentKind{x,b} <> tail,0n}
+    case ArgumentKind{VNil{},Vec{n,t}}: More{tail,0n}
+    case ArgumentKind{VCons{x,xs},Vec{1n+n,+a}}: More{ArgumentKind{x,a} <> (ArgumentKind{xs,Vec{n,a}} <> tail),0n}
+    case ArgumentKind{VClosure{_,+a,+b,_,_},Fun{+c,+d}}:
+      More{TypeField{a} <> (TypeField{b} <> (TypeField{c} <> (TypeField{d} <> (ClosureKind{a,b,c,d} <> tail)))),0n}
+    case ClosureKind{a,b,c,d}: branch(Pending,ty_eq(a,c) && ty_eq(b,d),u => More{tail,0n},u => BadItem{BadArgument{}})
+    case ArgumentKind{+v,+t}: More{DataValue{v} <> (TypeField{t} <> (SuppliedValue{t,v} <> tail)),0n}
+    case DataValue{VClosure{i, a, b, ts, vs}}: BadItem{BadArgument{}}
+    case DataValue{VCons{x, xs}}: More{DataValue{x} <> (DataValue{xs} <> tail), 0n}
+    case DataValue{VPair{x, y}}: More{DataValue{x} <> (DataValue{y} <> tail), 0n}
+    case DataValue{VLeft{x}}: More{DataValue{x} <> tail, 0n}
+    case DataValue{VRight{x}}: More{DataValue{x} <> tail, 0n}
+    case DataValue{VNat{x}}: More{Magnitude{256n, x} <> tail, 0n}
+    case DataValue{VInt{x}}: More{Integer{x} <> tail, 0n}
+    case DataValue{VRat{x}}: More{Ratio{x} <> tail, 0n}
+    case DataValue{VHQ{w, x, y, z}}: More{Ratio{w} <> (Ratio{x} <> (Ratio{y} <> (Ratio{z} <> tail))), 0n}
+    case Ratio{Fraction{n, d}}: More{Integer{n} <> (Magnitude{255n, d} <> tail), 4n}
+    case Integer{Pos{x}}: More{Magnitude{255n, x} <> tail, 0n}
+    case Integer{Neg{x}}: More{Magnitude{255n, x} <> tail, 0n}
+    case Magnitude{1n+ +k, LowOne{x}}: More{Magnitude{k, x} <> tail, limb_tariff(k)}
+    case Magnitude{1n+ +k, LowZero{x}}: More{Magnitude{k, x} <> tail, limb_tariff(k)}
+    case Magnitude{_, End{}}: More{tail, 0n}
+    case Magnitude{_, _}: Reject{}
+    case Field{+n}: branch(Pending, metadata_ok(n), u => More{tail, n}, u => Reject{})
+    case SuppliedValue{k,v}: branch(Pending,inhabits(v,k),u => More{tail,0n},u => BadItem{BadArgument{}})
+    case ExhibitSignature{+i,+a,+b}:
+      branch(Pending,positive_port(i,a,b) || (Nat.is_eq(i,10n) && ty_eq(a,b)),u => More{tail,0n},u => BadItem{InvalidGraph{}})
+    case Ports{1n+k, seen, Con{+b, rest}}: unique_port(binding_id(b), seen, k, b, rest, tail)
+    case Ports{0n, _, Con{_, _}}: Reject{}
+    case Grants{1n+k, Con{Successor{+s, +t, e}, rest}}:
+      branch(Pending, Nat.is_lt(s, t), u => More{Field{s} <> (Field{t} <> (Field{e} <> (Grants{k, rest} <> tail))), 0n}, u => Reject{})
+    case Grants{0n, Con{_, _}}: Reject{}
+    case _: More{tail, 0n}
+
+type ScanState is Data:
+  Scanning{pending: Pending, fuel: Nat, slots: Nat, nodes: Nat, paid: Nat}
+  Finished{report: Inspection}
+
+def scan_step(p: Pending, fuel: Nat, slots: Nat, nodes: Nat, paid: Nat) -> ScanState:
+  match p:
+    case Reject{}: Finished{Rejected{BudgetOverflow{},fuel,paid}}
+    case BadItem{c}: Finished{Rejected{c,fuel,paid}}
+    case More{Nil{},0n}: Finished{Inspected{fuel,nodes,paid}}
+    case More{xs,1n+ +k}:
+      +cost = {1n+k : Nat}
+      +left = fuel
+      +bill = paid
+      branch(ScanState,Nat.is_le(cost,left),u => Scanning{More{xs,0n},Nat.sub(left,cost),slots,nodes,Nat.add(cost,bill)},
+          u => Finished{Rejected{OutOfFuel{},0n,Nat.add(left,bill)}})
+    case More{Con{Syntax{g,depth},rest},0n}:
+      match fuel slots:
+        case 0n _: Finished{Rejected{OutOfFuel{},0n,paid}}
+        case 1n+k 0n: Finished{Rejected{BudgetOverflow{},k,1n+paid}}
+        case 1n+k 1n+s: Scanning{syntax_items(g,depth,rest),k,s,1n+nodes,1n+paid}
+    case More{Con{item,rest},0n}:
+      match fuel:
+        case 0n: Finished{Rejected{OutOfFuel{},0n,paid}}
+        case 1n+k: Scanning{item_children(item,rest),k,slots,nodes,1n+paid}
+
+def scan_steps(limit: Nat, state: ScanState) -> ScanState:
+  match limit state:
+    case 0n s: s
+    case 1n+k Finished{r}: Finished{r}
+    case 1n+k Scanning{p,f,s,n,b}: scan_steps(k,scan_step(p,f,s,n,b))
+
+def scan_report(state: ScanState) -> Inspection:
+  match state:
+    case Finished{r}: r
+    case Scanning{More{Nil{},0n},fuel,_,n,paid}: Inspected{fuel,n,paid}
+    case Scanning{BadItem{c},fuel,_,_,paid}: Rejected{c,fuel,paid}
+    case Scanning{_,fuel,_,_,paid}: Rejected{BudgetOverflow{},fuel,paid}
+
+def inspect(limit: Nat, fuel: Nat, queue: List<&2,AdmissionItem>, nodes: Nat, paid: Nat) -> Inspection:
+  scan_report(scan_steps(limit,Scanning{More{queue,0n},fuel,65536n,nodes,paid}))
+
+def environment_items(e: Env, v: Value, tail: List<&2, AdmissionItem>) -> List<&2, AdmissionItem>:
+  match e:
+    case Env{p, gs}: Ports{16n,0, p} <> (Grants{16n, gs} <> (DataValue{v} <> tail))
+
+def index_inspected(r: Inspection, g: DAG) -> Result<&2, &2, Unit, Built(Address)>:
+  match r:
+    case Rejected{_, _, _}: Fail{Unit{}}
+    case Inspected{_, _, _}: index_graph(g, [])(Arena{[], 0n, [], 0n, EmptyKeys{}})
+
+# Offline compilation has no caller fuel account. Use the same scanner
+# and keep its cumulative charge within the release ceiling. Grant exactly
+# the next local debit, which avoids constructing a maximal activation fuel.
+def offline_credit(p: Pending) -> Nat:
+  match p:
+    case More{Nil{},0n}: 0n
+    case More{_,+n}: Nat.max(1n,n)
+    case _: 1n
+
+def offline_steps(limit: Nat, +state: ScanState) -> Inspection:
+  match limit state:
+    case _ Finished{r}: r
+    case 0n s: scan_report(s)
+    case 1n+k Scanning{+p,_,slots,n,+paid}:
+      +credit = offline_credit(p)
+      branch(Inspection,Nat.is_le(Nat.add(credit,paid),4294967295n),
+          u => offline_steps(k,scan_step(p,credit,slots,n,paid)),u => Rejected{BudgetOverflow{},0n,paid})
+
+def raw_index(+g: DAG) -> Result<&2, &2, Unit, Built(Address)>:
+  index_inspected(offline_steps(1048576n,Scanning{More{[Syntax{g,64n}],0n},0n,65536n,0n,0n}),g)
+
+def codec_checks(+g: DAG) -> CodecCheck:
+  +n = bit_len(pack(visit(g, [])))
+  Both{Test{fits_width(operand(n), 24n)}, graph_checks(1n+n, g)}
+
+# Compare the two numbered DFS traversals by their entire prefix streams.
+# Both traversals must have a defined inverse before equality of the streams
+# can witness equality of graph syntax (including all literal fields).
+def fixed_candidate(g: DAG, result: Result<&2, &2, Unit, DAG>) -> CodecCheck:
+  match result:
+    case Fail{_}: Impossible{}
+    case Done{+c}: Both{codec_checks(c), Test{bits_eq(pack(visit(g, [])), pack(visit(c, [])))}}
+
+def canonical_checks(+g: DAG) -> CodecCheck:
+  Both{codec_checks(g), fixed_candidate(g, canonical_root(raw_index(g)))}
+
+def checked_root(r: Result<&2, &2, Unit, DAG>) -> Result<&2, &2, Unit, DAG>:
+  match r:
+    case Fail{e}: Fail{e}
+    case Done{+g}: same_frame(g, passes(canonical_checks(g)))
+
+def retain_index(index: Result<&2, &2, Unit, Built(Address)>, root: Result<&2, &2, Unit, DAG>) -> Result<&2, &2, Unit, Built(Address)>:
+  match root:
+    case Fail{e}: Fail{e}
+    case Done{c}: index
+
+def intern(g: DAG) -> Result<&2, &2, Unit, Built(Address)>:
+  +index = raw_index(g)
+  retain_index(index, checked_root(canonical_root(index)))
+
+def canonicalize(g: DAG) -> Result<&2, &2, Unit, DAG>:
+  checked_root(canonical_root(raw_index(g)))
+
+def printed_bits(r: Result<&2, &2, Unit, DAG>) -> Bits:
+  match r:
+    case Done{g}: encode_canonical(g)
+    case Fail{e}: []
+
+def printed_text(r: Result<&2, &2, Unit, DAG>) -> String:
+  match r:
+    case Done{g}: spell_canonical(g)
+    case Fail{e}: ""
+
+def description(r: Result<&2, &2, Unit, DAG>) -> Nat:
+  match r:
+    case Done{g}: meaningful_length(g)
+    case Fail{e}: 0n
+
+# Empty output denotes a rejected graph. A valid frame always contains a
+# version, a positive root length and at least one prefix event. print_bits
+# returns individual bits including zero padding to an integral octet.
+def print_bits(g: DAG) -> Bits:
+  printed_bits(canonicalize(g))
+
+def print_text(g: DAG) -> String:
+  printed_text(canonicalize(g))
+
+# Meaningful bit count including the frame header, excluding octet padding.
+def desc_bits(g: DAG) -> Nat:
+  description(canonicalize(g))
+
+def checked_import(r: Result<&2, &2, Unit, DAG>, agrees: DAG -> Bool) -> Result<&2, &2, Unit, DAG>:
+  match r:
+    case Fail{e}: Fail{e}
+    case Done{+g}: same_frame(g, agrees(g))
+
+def parse_bits(+b: Bits) -> Result<&2, &2, Unit, DAG>:
+  checked_import(unframe(b), g => bits_eq(print_bits(g), b))
+
+def parse_text(+s: String) -> Result<&2, &2, Unit, DAG>:
+  checked_import(parse_spelling(lex(s, False{}), s), g => String.eq(print_text(g), s))
+
+def print(g: DAG) -> Bits:
+  print_bits(g)
+
+def parse(b: Bits) -> Result<&2, &2, Unit, DAG>:
+  parse_bits(b)
+# Constructor selection costs one transaction. Reduction reserves a cubic
+# bit-operation allowance for Euclidean division and canonicality testing.
+def pattern_tariff(p: Pattern) -> Nat:
+  match p:
+    case BuildFraction{+w}: Nat.mul(4n, Nat.mul(1n+w, Nat.mul(1n+w, 1n+w)))
+    case RationalParts{+w}: Nat.mul(4n, 1n+w)
+    case HQFields{}: 4n
+    case HQValue{}: 4n
+    case _: 0n
+
+def transact(fuel: Nat, extra: Nat, perform: Unit -> EvalResult) -> Work:
+  match fuel:
+    case 0n: Meter{Cut{OutOfFuel{}, 0n}, 0n}
+    case 1n+n: spend(n, extra, left => Meter{perform(Unit{}), left})
+
+def inspected_work(report: Inspection, action: Nat -> Work) -> Work:
+  match report:
+    case Rejected{fault, n, bill}: Meter{Cut{fault, bill}, n}
+    case Inspected{n, _, bill}: charged(bill, action(n))
+
+def check_work(fuel: Nat, items: List<&2, AdmissionItem>, action: Nat -> Work) -> Work:
+  inspected_work(inspect(1048576n, fuel, items, 0n, 0n), action)
+
+def pattern_operands(p: Pattern, input: Value) -> List<&2, AdmissionItem>:
+  match p:
+    case EqualTo{x}: [DataValue{x}, DataValue{input}]
+    case RepeatedField{}: [DataValue{input}]
+    case RationalParts{_}: [DataValue{input}]
+    case BuildFraction{_}: [DataValue{input}]
+    case HQFields{}: [DataValue{input}]
+    case HQValue{}: [DataValue{input}]
+    case _: []
+
+# The static release-table judgment has already unified both alternative
+# types with the result. Dispatch inspects only the constructor and fields.
+def select_bool(input: Value, id: Nat) -> EvalResult:
+  match input:
+    case VPair{VBool{bit}, VPair{no,yes}}: Ok{Bool.pick(Value,bit,yes,no),1n}
+    case _: Cut{EqCut{id},1n}
+
+def metered_pattern(+p: Pattern, +id: Nat, +h: Header, +input: Value, fuel: Nat) -> Work:
+  match p:
+    case BoolAlternatives{}: transact(fuel,0n,u => select_bool(input,id))
+    case _:
+      check_work(fuel,TypeField{header_dom(h)} <> (TypeField{header_cod(h)} <> pattern_operands(p,input)),
+          n => transact(n,pattern_tariff(p),skip => match_offer(p,input,header_dom(h),header_cod(h),id)))
+
+def exhibit_entry(ok: Bool, p: Pattern, id: Nat, h: Header, input: Value, n: Nat) -> Work:
+  match ok:
+    case True{}: metered_pattern(p,id,h,input,n)
+    case False{}: Meter{Cut{MissingPort{id},0n},n}
+
+def port_entry(b: Binding, +id: Nat, +h: Header, +input: Value, +fuel: Nat) -> Work:
+  match b:
+    case Supplied{6n, +t, +x}:
+      check_work(fuel, [TypeField{t}, DataValue{x}], n => transact(n, 0n, u => port_answer((Nat.is_eq(id, 6n) && ty_eq(t, header_cod(h))) && inhabits(x, t), id, x)))
+    case Schema{i, +p}:
+      branch(Work, release_pattern(id, p), u => metered_pattern(p, id, h, input, fuel), u => Meter{Cut{InvalidGraph{}, 0n}, fuel})
+    case Exhibit{i,+a,+b,+p}:
+      check_work(fuel,[TypeField{a},TypeField{b},TypeField{header_dom(h)},TypeField{header_cod(h)}],
+          n => exhibit_entry(release_pattern(id,p) && (ty_eq(a,header_dom(h)) && ty_eq(b,header_cod(h))),p,id,h,input,n))
+    case _: Meter{Cut{InvalidGraph{}, 0n}, fuel}
+
+def port_walk(entries: List<&2, Binding>, +id: Nat, +h: Header, +input: Value, fuel: Nat) -> Work:
+  match entries fuel:
+    case _ 0n: Meter{Cut{OutOfFuel{}, 0n}, 0n}
+    case Nil{} 1n+n: Meter{Cut{MissingPort{id}, 1n}, n}
+    case Con{+b, rest} 1n+ +n:
+      charged(1n, branch(Work, Nat.is_eq(binding_id(b), id), u => port_entry(b, id, h, input, n),
+          u => port_walk(rest, id, h, input, n)))
+
+def lookup_checked(ok: Bool, ports: List<&2,Binding>, id: Nat, h: Header, input: Value, n: Nat) -> Work:
+  match ok:
+    case True{}: port_walk(ports,id,h,input,n)
+    case False{}: Meter{Cut{InvalidGraph{},0n},n}
+
+# Compatibility helper for offline callers with no explicit budget.
+# It uses the same schema validation, bounded walk and transaction tariffs.
+def lookup_port(+ports: List<&2, Binding>, +id: Nat, +h: Header, +input: Value) -> EvalResult:
+  settle(check_work(1048576n, [Ports{16n,0,ports}, Signature{h}, DataValue{input}],
+      left => lookup_checked(positive_port(id,header_dom(h),header_cod(h)),
+          ports,id,h,input,left)))
+
+def source_value(h: Header, src: Source, env: Env, input: Value) -> EvalResult:
+  match src env:
+    case One{} _: Ok{VUnit{}, 0n}
+    case Literal{x} _: Ok{x, 0n}
+    case Wire{} _: Ok{input, 0n}
+    case Input{id} Env{p, grants}: lookup_port(p, id, h, input)
+
+def denied(c: Negative, e: Env, +v: Value) -> EvalResult:
+  match c e:
+    case Refusal{n} _: Cut{Refused{n}, 0n}
+    case Refutation{+id, +t} Env{+ports, grants}:
+      evidence_result(id,settle(check_work(1048576n,[Ports{16n,0,ports},TypeField{t},DataValue{v}],
+          n => lookup_checked(Nat.is_eq(id,10n),ports,id,Sig{0n,0n,t,t},v,n))),v)
+
+def checked_refutation(id: Nat, input: Value, w: Work) -> Work:
+  match w:
+    case Meter{r, n}: Meter{evidence_result(id, r, input), n}
+    case Transition{s, r, n}: Transition{s, evidence_result(id, r, input), n}
+
+def bind_arguments(ts: List<&2,Ty>, v: Value, frame: List<&2,Value>, checks: List<&2,AdmissionItem>, next: Runner, fuel: Nat,
+    id: Nat, input: Value) -> Work:
+  match ts v fuel:
+    case _ _ 0n: Meter{Cut{OutOfFuel{},0n},0n}
+    case Nil{} VUnit{} 1n+k:
+      charged(1n,check_work(k,checks,n => next(n,id,frame,input)))
+    case Con{t,Nil{}} +x 1n+k:
+      charged(1n,check_work(k,ArgumentKind{x,t} <> checks,n => next(n,id,x <> frame,input)))
+    case Con{t,rest} VPair{+x,y} 1n+k:
+      charged(1n,bind_arguments(rest,y,x <> frame,ArgumentKind{x,t} <> checks,next,k,id,input))
+    case _ _ 1n+k: Meter{Cut{BadArgument{},1n},k}
+
+def checked_arguments(ts: List<&2,Ty>, +v: Value, frame: List<&2,Value>, next: Runner, fuel: Nat, id: Nat) -> Work:
+  bind_arguments(ts,v,frame,[],next,fuel,id,v)
 
 def choose_closure(project: Bool, closure: Value, next: Runner, id: Nat, ts: List<&2, Ty>, captured: List<&2, Value>, +v: Value,
     +budget: Nat) -> Work:
   match project:
     case True{}: Meter{Ok{closure, 0n}, budget}
-    case False{}: instantiate(arguments(ts, v, captured), next, budget, id, v)
+    case False{}: checked_arguments(ts,v,captured,next,budget,id)
 
 def call_reference(found: Maybe<&2, Value>, +h: Header, +index: Nat, run: Runner, input: Value, +budget: Nat) -> Work:
   match found:
     case None{}: Meter{Cut{BadParameter{index}, 0n}, budget}
     case Some{VClosure{+body, +a, +b, +ts, +captured}}:
-      choose_closure(ty_eq(header_cod(h), Fun{a, b}), VClosure{body, a, b, ts, captured}, run, body, ts, captured, input, budget)
+      check_work(budget,[TypeField{header_cod(h)},TypeField{a},TypeField{b}],
+          n => choose_closure(ty_eq(header_cod(h), Fun{a,b}),VClosure{body,a,b,ts,captured},run,body,ts,captured,input,n))
     case Some{x}: Meter{Ok{x, 0n}, budget}
 
 def close_body(is_function: Bool, +ts: List<&2, Ty>, +body: Nat, child_cod: Ty, +p: List<&2, Value>, next: Runner, +input: Value,
     +budget: Nat) -> Work:
   match is_function:
     case True{}: Meter{Ok{VClosure{body, tuple_ty(ts), child_cod, ts, p}, 0n}, budget}
-    case False{}: instantiate(arguments(ts, input, p), next, budget, body, input)
+    case False{}: checked_arguments(ts,input,p,next,budget,body)
 
-def run_bind(child: Maybe<&2, Header>, +h: Header, +ts: List<&2, Ty>, id: Nat, params: List<&2, Value>, next: Runner, input: Value,
-    +budget: Nat) -> Work:
+def binding_mode(+h: Header, +ts: List<&2,Ty>, id: Nat, params: List<&2,Value>, next: Runner, input: Value, +fuel: Nat, +child: Header) -> Work:
+  match h:
+    case Sig{u,s,TUnit{},Fun{a,b}}:
+      check_work(fuel,[Signature{h},Kinds{ts},TypeField{header_cod(child)}],
+          n => close_body(abstracts(h,ts,header_cod(child)),ts,id,header_cod(child),params,next,input,n))
+    case _: checked_arguments(ts,input,params,next,fuel,id)
+
+def run_bind(child: Maybe<&2, Header>, h: Header, ts: List<&2, Ty>, id: Nat, params: List<&2, Value>, next: Runner, input: Value,
+    budget: Nat) -> Work:
   match child:
-    case None{}: Meter{Cut{InvalidGraph{}, 0n}, budget}
-    case Some{+k}: close_body(abstracts(h, ts, header_cod(k)), ts, id, header_cod(k), params, next, input, budget)
+    case None{}: Meter{Cut{InvalidGraph{},0n},budget}
+    case Some{k}: binding_mode(h,ts,id,params,next,input,budget,k)
 
 def select_signature(r: Maybe<&2, Cell>) -> Maybe<&2, Header>:
   match r:
@@ -1809,44 +2322,208 @@ def select_signature(r: Maybe<&2, Cell>) -> Maybe<&2, Header>:
 def cell_signature(cells: List<&2, Cell>, id: Nat) -> Maybe<&2, Header>:
   select_signature(cell_at(cells, id))
 
-def step_node(found: Maybe<&2, DAG>, cells: List<&2, Cell>, +budget: Nat, +params: List<&2, Value>, +v: Value, env: Env, order: Schedule,
+# The arena read quantum is one block of sixteen adjacent cell records.
+# Charge the number of blocks touched by the list-backed index.
+def read_blocks(offset: Nat) -> Nat:
+  match offset:
+    case 16n+k: 1n+read_blocks(k)
+    case _: 1n
+
+def cell_tariff(cells: List<&2, Cell>, id: Nat) -> Nat:
+  match cells:
+    case Nil{}: 1n
+    case Con{Entry{k, g, h, newest, f}, rest}: read_blocks(Nat.sub(newest, id))
+
+def receipt_target(seal: StageSealResult, target: Nat, envelope: Nat) -> Bool:
+  match seal:
+    case Sealed{Snapshot{s,_,_,_,_,_},+t,e}: Nat.is_lt(s,t) && (Nat.is_eq(t,target) && Nat.is_eq(e,envelope))
+
+def opens_stage(trace: SealTrace, t: Nat, e: Nat) -> Bool:
+  match trace:
+    case SingleSeal{s}: receipt_target(s,t,e)
+    case InOrder{SingleSeal{s},_}: receipt_target(s,t,e)
+    case _: False{}
+
+def outcome_bill(r: EvalResult) -> Nat:
+  match r:
+    case Ok{_,n}: n
+    case Cut{_,n}: n
+
+def require_seal(w: Work, +t: Nat, +e: Nat) -> Work:
+  match w:
+    case Meter{Ok{_,bill},n}: Meter{Cut{NoSuccessor{t,e},bill},n}
+    case Meter{Cut{c,bill},n}: Meter{Cut{c,bill},n}
+    case Transition{+s,+r,+n}: branch(Work,opens_stage(s,t,e),u => Transition{s,r,n},
+        u => Transition{s,Cut{NoSuccessor{t,e},outcome_bill(r)},n})
+
+# Compatibility boundary. A positive grant must be followed by an actual
+# checked receipt, including when the successor computation itself cuts.
+def on_stage(valid: Bool, next: Runner, fuel: Nat, i: Nat, params: List<&2,Value>, v: Value, t: Nat, e: Nat) -> Work:
+  match valid:
+    case False{}: Meter{Cut{NoSuccessor{t,e},0n},fuel}
+    case True{}: require_seal(next(fuel,i,params,v),t,e)
+
+def seal_checked(valid: Bool, s: Nat, +t: Nat, +envelope: Nat, cells: List<&2,Cell>, env: Env, id: Nat,
+    params: List<&2,Value>, input: Value, next: Runner, fuel: Nat) -> Work:
+  on_stage(valid, n => +i => +frame => +v => spend(n,1n,k =>
+      prepend_seals(SingleSeal{Sealed{Snapshot{s,cells,i,env,frame,v},t,envelope}},next(k,i,frame,v))),
+      fuel,id,params,input,t,envelope)
+
+def stage_child(found: Maybe<&2,Header>, +h: Header, +s: Nat, +t: Nat, +envelope: Nat,
+    +cells: List<&2,Cell>, +env: Env, +id: Nat, +params: List<&2,Value>, +input: Value, next: Runner, fuel: Nat) -> Work:
+  match found:
+    case None{}: Meter{Cut{InvalidGraph{},0n},fuel}
+    case Some{+child}:
+      check_work(fuel,[Signature{h},Signature{child}],n =>
+          seal_checked(stage_ok(h,t,child),s,t,envelope,cells,env,id,params,input,next,n))
+
+def stage_grants(gs: List<&2, Grant>, +h: Header, +s: Nat, +t: Nat, +envelope: Nat, +cells: List<&2,Cell>, +env: Env,
+    +id: Nat, +params: List<&2,Value>, +input: Value, next: Runner, fuel: Nat) -> Work:
+  match gs fuel:
+    case _ 0n: Meter{Cut{OutOfFuel{},0n},0n}
+    case Nil{} 1n+n: Meter{Cut{NoSuccessor{t,envelope},1n},n}
+    case Con{Successor{a,b,c},rest} 1n+ +n:
+      valid = (Nat.is_eq(a,s) && Nat.is_eq(b,t)) && (Nat.is_eq(c,envelope) && Nat.is_lt(s,t))
+      charged(1n,branch(Runner -> Work, valid,
+          u => run => spend(n,cell_tariff(cells,id),k => stage_child(cell_signature(cells,id),h,s,t,envelope,cells,env,id,params,input,run,k)),
+          u => run => stage_grants(rest,h,s,t,envelope,cells,env,id,params,input,run,n))(next))
+
+def step_node(found: Maybe<&2, DAG>, +cells: List<&2, Cell>, +budget: Nat, +params: List<&2, Value>, +v: Value, env: Env, order: Schedule,
     first: Runner, second: Runner) -> Work:
   match found:
+    case Some{Top0{h, Input{id}}}:
+      match env:
+        case Env{ports, gs}: port_walk(ports, id, h, v, budget)
     case Some{Top0{h, src}}: Meter{source_value(h, src, env, v), budget}
-    case Some{Bot{h, c}}: Meter{denied(c, env, v), budget}
+    case Some{Bot{h, Refutation{+id, +t}}}:
+      match env:
+        case Env{ports, gs}: checked_refutation(id, v, port_walk(ports, id, Sig{0n, 0n, t, t}, v, budget))
+    case Some{Bot{h, Refusal{c}}}: Meter{Cut{Refused{c}, 0n}, budget}
     case Some{Tensor{h, Lift{ShareRef{i}}, Lift{ShareRef{j}}}}: tensor_input(order, first, second, i, j, params, v, budget)
     case Some{Compose{h, Lift{ShareRef{i}}, Lift{ShareRef{j}}}}: compose_after(second(budget, j, params, v), first, i, params)
     case Some{Lift{Raise{h, n, Lift{ShareRef{i}}}}}: first(budget, i, params, v)
-    case Some{Lift{ParamRef{h, +i}}}: call_reference(List.get(&2, Value, params, i), h, i, first, v, budget)
-    case Some{Lift{Bind{h, ts, Lift{ShareRef{+i}}}}}: run_bind(cell_signature(cells, i), h, ts, i, params, first, v, budget)
-    case Some{Stage{h, +t, +e, Lift{ShareRef{i}}}}: on_stage(authorized(h, t, e, env), first, budget, i, params, v, t, e)
+    case Some{Lift{ParamRef{h, +i}}}: spend(budget, 1n+i, n => call_reference(List.get(&2, Value, params, i), h, i, first, v, n))
+    case Some{Lift{Bind{h, ts, Lift{ShareRef{+i}}}}}: spend(budget, cell_tariff(cells, i), n => run_bind(cell_signature(cells, i), h, ts, i, params, first, v, n))
+    case Some{Stage{Sig{u, +s, a, b}, +t, +e, Lift{ShareRef{+i}}}}:
+      match env:
+        case Env{ports, +gs}: stage_grants(gs,Sig{u,s,a,b},s,t,e,cells,Env{ports,gs},i,params,v,first,budget)
     case _: Meter{Cut{InvalidGraph{}, 0n}, budget}
 
-def run(+depth: Nat, fuel: Nat, +cells: List<&2, Cell>, id: Nat, +env: Env, params: List<&2, Value>, v: Value, +order: Schedule) -> Work:
+def run(+depth: Nat, fuel: Nat, +cells: List<&2, Cell>, +id: Nat, +env: Env, params: List<&2, Value>, v: Value, +order: Schedule) -> Work:
   match depth fuel:
     case _ 0n: Meter{Cut{OutOfFuel{}, 0n}, 0n}
     case 0n 1n+n: Meter{Cut{InvalidGraph{}, 0n}, 1n+n}
     case 1n+d 1n+n:
-      charged(1n, step_node(lookup_cell(cells, id), cells, n, params, v, env, order, f => i => p => x => run(d, f, cells, i, env, p, x,
-          order), f => i => p => x => run(d, f, cells, i, env, p, x, order)))
+      charged(1n, spend(n, cell_tariff(cells, id), left => step_node(lookup_cell(cells, id), cells, left, params, v, env, order, f => i => p => x => run(d, f, cells, i, env, p, x,
+          order), f => i => p => x => run(d, f, cells, i, env, p, x, order))))
 
 def evaluate_input(valid: Bool, cells: List<&2, Cell>, id: Nat, e: Env, v: Value, +fuel: Nat, order: Schedule) -> Work:
   match valid:
     case False{}: Meter{Cut{BadArgument{}, 0n}, fuel}
     case True{}: run(fuel, fuel, cells, id, e, [], v, order)
 
-def eval_index(r: Result<&2, &2, Unit, Built(Address)>, +fuel: Nat, e: Env, +v: Value, order: Schedule) -> Work:
-  match r:
-    case Fail{err}: Meter{Cut{InvalidGraph{}, 0n}, fuel}
-    case Done{Tuple{At{id, h}, Arena{cells, n, refs, next, keys}}}:
-      evaluate_input(inhabits(v, header_dom(h)), cells, id, e, v, fuel, order)
+# Only the root address, checked signature and bounded cell pool are live.
+type AdmittedDAG is Data:
+  Admitted{root: Nat, signature: Header, cells: List<&2, Cell>}
 
-def request(+fuel: Nat, e: Env, v: Value, g: DAG) -> Work:
+def admitted_index(r: Result<&2, &2, Unit, Built(Address)>) -> Maybe<&2, AdmittedDAG>:
+  match r:
+    case Fail{err}: None{}
+    case Done{Tuple{At{id, h}, Arena{cells, n, refs, next, keys}}}: Some{Admitted{id, h, cells}}
+
+def activate(program: Maybe<&2, AdmittedDAG>, +fuel: Nat, e: Env, +v: Value, order: Schedule) -> Work:
+  match program:
+    case None{}: Meter{Cut{InvalidGraph{}, 0n}, fuel}
+    case Some{Admitted{id, h, cells}}: evaluate_input(inhabits(v, header_dom(h)), cells, id, e, v, fuel, order)
+
+def cached_root(cells: List<&2,Cell>, id: Nat, size: Nat) -> Bool:
+  match cells size:
+    case Con{Entry{_,_,_,newest,_},_} 1n+ +n: Nat.is_lt(n,65536n) && (Nat.is_eq(newest,n) && Nat.is_le(id,n))
+    case _ _: False{}
+
+def cached_input(index: Result<&2,&2,Unit,Built(Address)>, +fuel: Nat, e: Env, +v: Value, order: Schedule) -> Work:
+  match index:
+    case Fail{_}: Meter{Cut{InvalidGraph{},0n},fuel}
+    case Done{Tuple{At{+id,+h},Arena{+cells,size,_,_,_}}}:
+      branch(Work,cached_root(cells,id,size),
+          u => check_work(fuel,[Signature{h}],n => activate(Some{Admitted{id,h,cells}},n,e,v,order)),
+          u => Meter{Cut{InvalidGraph{},0n},fuel})
+
+# Cached arena compatibility entry. Validate the activation's input and
+# environment for each request, including requests that eventually cut.
+def eval_index(index: Result<&2, &2, Unit, Built(Address)>, +fuel: Nat, +e: Env, +v: Value, order: Schedule) -> Work:
+  branch(Work, Nat.is_le(fuel,4294967295n),
+      u => check_work(fuel,environment_items(e,v,[]),n => cached_input(index,n,e,v,order)),
+      u => Meter{Cut{BudgetOverflow{},0n},0n})
+
+type Reservation is Data:
+  Funded{unused: Nat, paid: Nat}
+  Unfunded{fault: Fault, unused: Nat, paid: Nat}
+
+def fund_index(+left: Nat, +tariff: Nat, +checked: Nat) -> Reservation:
+  branch(Reservation, Nat.is_le(tariff,left), u => Funded{Nat.sub(left,tariff),Nat.add(checked,tariff)},
+      u => Unfunded{OutOfFuel{},0n,Nat.add(checked,left)})
+
+# One comparison quantum covers one field against a bounded AVL search
+# path. One pool-read quantum covers sixteen links. The census bounds the
+# number of full pool sweeps before interning, including rejected inserts.
+def interning_tariff(+nodes: Nat, checked: Nat) -> Nat:
+  Nat.add(Nat.mul(nodes,read_blocks(Nat.sub(nodes,1n))),checked)
+
+def reserve_index(scan: Inspection) -> Reservation:
+  match scan:
+    case Rejected{fault, left, paid}: Unfunded{fault,left,paid}
+    case Inspected{+left, +nodes, +checked}:
+      # List-backed reference and scope work takes at most a pool sweep per
+      # syntax node. Field work sizes key construction and comparison.
+      fund_index(left,interning_tariff(nodes,checked),checked)
+
+type AdmissionResult is Data:
+  AcceptedProgram{program: AdmittedDAG, env: Env, input: Value, fuel: Nat, energy_bill: Nat}
+  DeclinedProgram{fault: Fault, fuel: Nat, energy_bill: Nat}
+
+def typed_program(ok: Bool, p: AdmittedDAG, e: Env, v: Value, left: Nat, paid: Nat) -> AdmissionResult:
+  match ok:
+    case True{}: AcceptedProgram{p,e,v,left,paid}
+    case False{}: DeclinedProgram{BadArgument{},left,paid}
+
+def bind_program(p: Maybe<&2, AdmittedDAG>, e: Env, +v: Value, left: Nat, paid: Nat) -> AdmissionResult:
+  match p:
+    case None{}: DeclinedProgram{InvalidGraph{},left,paid}
+    case Some{Admitted{id,+h,cells}}: typed_program(inhabits(v,header_dom(h)),Admitted{id,h,cells},e,v,left,paid)
+
+def prepare(reservation: Reservation, g: DAG, e: Env, v: Value) -> AdmissionResult:
+  match reservation:
+    case Unfunded{c,n,b}: DeclinedProgram{c,n,b}
+    case Funded{n,b}: bind_program(admitted_index(index_graph(g,[])(Arena{[],0n,[],0n,EmptyKeys{}})), e,v,n,b)
+
+def run_admission(admission: AdmissionResult) -> Work:
+  match admission:
+    case DeclinedProgram{c,n,b}: Meter{Cut{c,b},n}
+    case AcceptedProgram{Admitted{id,h,cells},e,v,+n,b}: charged(b,run(n,n,cells,id,e,[],v,LeftFirst{}))
+
+def admission_scan(fuel: Nat, e: Env, v: Value, g: DAG) -> Inspection:
+  inspect(1048576n,fuel,Syntax{g,64n} <> environment_items(e,v,[]),0n,0n)
+
+def live_budget(fuel: Nat) -> Bool:
   match fuel:
-    case 0n: Meter{Cut{OutOfFuel{}, 0n}, 0n}
-    # Even two debits per reduction plus the request fit the native Nat.
-    case 1n+n:
-      branch(Work, Nat.is_lt(n, 4294967295n), u => eval_index(intern(g), 1n+n, e, v, LeftFirst{}), u => Meter{Cut{BudgetOverflow{}, 0n}, 0n})
+    case 0n: False{}
+    case 1n+n: Nat.is_lt(n,4294967295n)
+
+def budget_fault(fuel: Nat) -> Fault:
+  match fuel:
+    case 0n: OutOfFuel{}
+    case 1n+n: BudgetOverflow{}
+
+def admission_quote(+fuel: Nat, e: Env, v: Value, g: DAG) -> Reservation:
+  branch(Reservation,live_budget(fuel),u => reserve_index(admission_scan(fuel,e,v,g)),
+      u => Unfunded{budget_fault(fuel),0n,0n})
+
+def admit(fuel: Nat, +e: Env, +v: Value, +g: DAG) -> AdmissionResult:
+  prepare(admission_quote(fuel,e,v,g),g,e,v)
+
+def request(fuel: Nat, e: Env, v: Value, g: DAG) -> Work:
+  run_admission(admit(fuel,e,v,g))
 
 def eval(fuel: Nat, env: Env, port_val: Value, dag: DAG) -> EvalResult:
   settle(request(fuel, env, port_val, dag))
@@ -2048,9 +2725,16 @@ def full_adder_sig(h: Header) -> Header:
 def parameter(h: Header, dom: Ty, cod: Ty, index: Nat) -> DAG:
   Lift{ParamRef{retype(h, dom, cod), index}}
 
-def bind_result(+h: Header, +dom: Ty, +cod: Ty, +fields: List<&2, Ty>, produce: DAG, body: DAG) -> DAG:
-  binder = {Lift{Bind{retype(h, tuple_ty(fields), cod), fields, body}} : DAG}
-  linked_compose(retype(h, dom, cod), binder, produce)
+def result_binder(h: Header, cod: Ty, +fields: List<&2,Ty>, body: DAG) -> DAG:
+  Lift{Bind{retype(h,tuple_ty(fields),cod),fields,body}}
+
+def bind_result(+h: Header, dom: Ty, +cod: Ty, fields: List<&2,Ty>, produce: DAG, body: DAG) -> DAG:
+  linked_compose(retype(h,dom,cod),result_binder(h,cod,fields,body),produce)
+
+# The carry circuit is freshly generated from lexical references. All of
+# its wires are local, so composing its pieces requires no DFS-ID rebasing.
+def bind_local(+h: Header, dom: Ty, +cod: Ty, fields: List<&2,Ty>, produce: DAG, body: DAG) -> DAG:
+  Compose{retype(h,dom,cod),result_binder(h,cod,fields,body),produce}
 
 # Read three lexical operands on separate Unit wires, with the declared
 # product association. No original affine input is consumed by both arms.
@@ -2088,16 +2772,16 @@ def carry_fold(+width: Nat, +h: Header, +port: Nat) -> DAG:
       +smaller = {Prod{tail, TBool{}} : Ty}
       # Bind a then b. The inner frame is [tail-b,b0,tail-a,a0,carry,...].
       triple = register_triple(h, word, TBool{}, TBool{}, TBool{}, 3n, 1n, 4n, False{})
-      digit = linked_compose(retype(h, word, bits), carry_step(h, port), triple)
+      digit = {Compose{retype(h, word, bits), carry_step(h, port), triple} : DAG}
       # After the full adder, [next-carry,sum-bit] precedes those fields.
       tails = register_triple(h, bits, tail, tail, TBool{}, 4n, 2n, 0n, False{})
-      fold = linked_compose(retype(h, bits, smaller), carry_fold(k, h, port), tails)
+      fold = {Compose{retype(h, bits, smaller), carry_fold(k, h, port), tails} : DAG}
       # After the tail fold, [overflow,tail-sum,next-carry,sum-bit,...].
       collect = register_triple(h, smaller, TBool{}, tail, TBool{}, 3n, 1n, 0n, True{})
-      with_tail = bind_result(h, bits, out, [tail, TBool{}], fold, collect)
-      with_digit = bind_result(h, word, out, [TBool{}, TBool{}], digit, with_tail)
-      with_b = bind_result(h, word, out, [TBool{}, tail], parameter(h, word, word, 3n), with_digit)
-      with_a = bind_result(h, dom, out, [TBool{}, tail], parameter(h, dom, word, 2n), with_b)
+      with_tail = bind_local(h, bits, out, [tail, TBool{}], fold, collect)
+      with_digit = bind_local(h, word, out, [TBool{}, TBool{}], digit, with_tail)
+      with_b = bind_local(h, word, out, [TBool{}, tail], parameter(h, word, word, 3n), with_digit)
+      with_a = bind_local(h, dom, out, [TBool{}, tail], parameter(h, dom, word, 2n), with_b)
       Lift{Bind{retype(h, dom, out), [word, word, TBool{}], with_a}}
 
 def add_words(+width: Nat, +h: Header, port: Nat) -> DAG:
@@ -2598,9 +3282,7 @@ type Probe is Data:
   Probe{weight_minus_one: UInt, fuel: Nat, env: Env, input: Value}
 
 def tariff_bill(r: EvalResult) -> Nat:
-  match r:
-    case Ok{v, n}: n
-    case Cut{c, n}: n
+  outcome_bill(r)
 
 # E(P) uses the same charged result for successes and refusals. Weights
 # are positive by construction. The accumulator has the release limb limit.

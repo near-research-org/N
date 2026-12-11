@@ -24,20 +24,50 @@ type RouteDecision is Data:
 def supplier(available: Nat, observed: Nat, eligible: Bool) -> Supplier:
   Supplier{available, Nat.sub(observed, 1n), eligible}
 
-def last_service_ticks(s: Supplier) -> Nat:
-  match s:
-    case Supplier{_, p, _}:
-      1n+p
-
 def browser_market(shape: ShapeClass, cpu: Supplier) -> DeviceMarket:
   DeviceMarket{shape, cpu, Supplier{0n, 0n, False{}}}
 
-def bid(now: Nat, s: Supplier) -> +Maybe<Nat>:
+# The exclusive limit leaves two bits of headroom below the native Nat ceiling.
+def power_of_two(bits: Nat) -> Nat:
+  match bits:
+    case 0n: 1n
+    case 1n+p: Nat.double(power_of_two(p))
+
+def max_tick() -> Nat:
+  power_of_two(46n)
+
+type BidResult is Data:
+  FinishTick{tick: Nat}
+  TickOverflowCut{}
+  Ineligible{}
+
+def finish_tick(fits: Bool, base: Nat, duration_minus_one: Nat) -> BidResult:
+  match fits:
+    case True{}: FinishTick{Nat.add(base, 1n+duration_minus_one)}
+    case False{}: TickOverflowCut{}
+
+def checked_finish(+base: Nat, +duration_minus_one: Nat) -> BidResult:
+  finish_tick(Nat.is_lt(base,max_tick()) && Nat.is_lt(duration_minus_one,Nat.sub(Nat.sub(max_tick(),base),1n)),base,duration_minus_one)
+
+def checked_service_ticks(s: Supplier) -> BidResult:
+  Supplier{_,p,_} = s
+  checked_finish(0n,p)
+
+def checked_bid(now: Nat, s: Supplier) -> BidResult:
   match s:
-    case Supplier{a, p, True{}}:
-      Some{Nat.add(Nat.max(now, a), 1n+p)}
-    case Supplier{_, _, False{}}:
-      None{}
+    case Supplier{a, p, True{}}: checked_finish(Nat.max(now, a), p)
+    case Supplier{_, _, False{}}: Ineligible{}
+
+def bid_tick(b: BidResult) -> +Maybe<Nat>:
+  match b:
+    case FinishTick{t}: Some{t}
+    case _: None{}
+
+def last_service_ticks(s: Supplier) -> Nat:
+  Maybe.default(&2,Nat,bid_tick(checked_service_ticks(s)),0n)
+
+def bid(now: Nat, s: Supplier) -> +Maybe<Nat>:
+  bid_tick(checked_bid(now, s))
 
 def compare_bids(c: Nat, g: Nat, order: Cmp) -> RouteDecision:
   match order:
@@ -123,8 +153,40 @@ def finish_record(backwards: Bool, m: DeviceMarket, d: Device, start: Nat, end: 
         case DeviceMarket{s, c, g}:
           update_supplier(d, s, c, g, start, end)
 
-def record_completion(m: DeviceMarket, d: Device, +start: Nat, +end: Nat) -> Completion:
-  finish_record(Nat.is_lt(end, start), m, d, start, end)
+type Sample is Data:
+  Sample{last_completed_tick: Nat, last_job_id: Nat}
+
+type CompletionHistory is Data:
+  History{cpu: +Maybe<Sample>, gpu: +Maybe<Sample>}
+
+def fresh_sample(previous: +Maybe<Sample>, end: Nat, job: Nat) -> Bool:
+  match previous:
+    case None{}: True{}
+    case Some{Sample{tick, id}}: Nat.is_gt(end, tick) && Nat.is_gt(job, id)
+
+def sample_for(d: Device, h: CompletionHistory) -> +Maybe<Sample>:
+  match d h:
+    case CPU{} History{c,_}: c
+    case GPU{} History{_,g}: g
+
+def record_sample(result: Completion, d: Device, h: CompletionHistory, s: Sample)
+  -> Completion & CompletionHistory:
+  match result d h:
+    case Recorded{m} CPU{} History{_,g}: (Recorded{m},History{Some{s},g})
+    case Recorded{m} GPU{} History{c,_}: (Recorded{m},History{c,Some{s}})
+    case r _ old: (r,old)
+
+def record_job_completion(m: DeviceMarket, +h: CompletionHistory, +d: Device, +job: Nat, +start: Nat, +end: Nat)
+  -> Completion & CompletionHistory:
+  ok = Nat.is_lt(end,max_tick()) && Nat.is_le(start,end) && fresh_sample(sample_for(d,h),end,job)
+  record_sample(finish_record(Bool.not(ok),m,d,start,end),d,h,Sample{end,job})
+
+# The wire-compatible API has no job id or sample history. Use the last
+# availability as a conservative watermark. Live job queues carry History.
+def record_completion(+m: DeviceMarket, +d: Device, +start: Nat, +end: Nat) -> Completion:
+  DeviceMarket{_,Supplier{c,_,_},Supplier{g,_,_}} = m
+  h = {History{Some{Sample{c,c}},Some{Sample{g,g}}} : CompletionHistory}
+  Pair.fst(Completion,CompletionHistory,record_job_completion(m,h,d,end,start,end))
 
 # A job is a positive number of shape quanta on either eligible device.
 # All jobs are ready at now; list order is the queue order on each device.
@@ -168,10 +230,34 @@ def enabled(s: Supplier) -> Bool:
     case Supplier{_, _, ok}:
       ok
 
+# The search consults the typed bid before consuming the legacy tick projection.
+def job_finish_bounded(ok: Bool, base: Nat, p: Nat, duration: Nat) -> BidResult:
+  match ok:
+    case True{}: FinishTick{Nat.add(base,Nat.mul(1n+p,1n+duration))}
+    case False{}: TickOverflowCut{}
+
+def job_finish_if(in_range: Bool, +base: Nat, +p: Nat, +duration: Nat) -> BidResult:
+  match in_range:
+    case False{}: TickOverflowCut{}
+    case True{}:
+      room = Nat.sub(Nat.sub(max_tick(),base),1n)
+      job_finish_bounded(Nat.is_lt(p,Nat.div(room,1n+duration)),base,p,duration)
+
+def checked_job(now: Nat, s: Supplier, +p: Nat) -> BidResult:
+  Supplier{a,+duration,_} = s
+  +base = Nat.max(now,a)
+  job_finish_if(Nat.is_lt(base,max_tick()) && Nat.is_lt(duration,max_tick()) && Nat.is_lt(p,max_tick()),base,p,duration)
+
 def finish_job(now: Nat, s: Supplier, p: Nat) -> Nat:
-  match s:
-    case Supplier{a, duration, _}:
-      Nat.add(Nat.max(now, a), Nat.mul(1n+p, 1n+duration))
+  Maybe.default(&2,Nat,bid_tick(checked_job(now,s,p)),0n)
+
+def can_finish(r: BidResult) -> Bool:
+  match r:
+    case FinishTick{_}: True{}
+    case _: False{}
+
+def job_ok(offered: Bool, +s: Supplier, now: Nat, p: Nat) -> Bool:
+  offered && enabled(s) && can_finish(checked_job(now,s,p))
 
 def branch(ok: Bool, device: Device, continuation: Unit -> Plan) -> Plan:
   match ok:
@@ -187,9 +273,9 @@ def search(jobs: +List<Job>, +ct: Nat, +gt: Nat, +cpu: Supplier, +gpu: Supplier)
   match jobs:
     case Nil{}:
       Assigned{Nat.max(ct, gt), []}
-    case Con{Job{cp, gp, ce, ge}, +tail}:
-      c = branch(ce && enabled(cpu), CPU{}, u => search(tail, finish_job(ct, cpu, cp), gt, cpu, gpu))
-      g = branch(ge && enabled(gpu), GPU{}, u => search(tail, ct, finish_job(gt, gpu, gp), cpu, gpu))
+    case Con{Job{+cp, +gp, ce, ge}, +tail}:
+      c = branch(job_ok(ce,cpu,ct,cp), CPU{}, u => search(tail, finish_job(ct, cpu, cp), gt, cpu, gpu))
+      g = branch(job_ok(ge,gpu,gt,gp), GPU{}, u => search(tail, ct, finish_job(gt, gpu, gp), cpu, gpu))
       best(c, g)
 
 def covers(fuel: Nat, jobs: +List<Job>) -> Bool:
@@ -215,8 +301,14 @@ def allocate(funded: Bool, jobs: +List<Job>, +now: Nat, cpu: Supplier, gpu: Supp
     case True{}:
       publish_plan(search(jobs, now, now, cpu, gpu))
 
+def max_batch_jobs() -> Nat:
+  8n
+
+def batch_funded(fuel: Nat, jobs: +List<Job>) -> Bool:
+  covers(Nat.min(fuel,max_batch_jobs()),jobs)
+
 def allocate_batch(fuel: Nat, now: Nat, +jobs: +List<Job>, cpu: Supplier, gpu: Supplier) -> Batch:
-  allocate(covers(fuel, jobs), jobs, now, cpu, gpu)
+  allocate(batch_funded(fuel, jobs), jobs, now, cpu, gpu)
 
 # Reprice a concrete placement against the same frozen shape bids. A
 # mismatched length or ineligible assignment has no quoted completion.
@@ -231,9 +323,9 @@ def placement_bid(jobs: +List<Job>, path: +List<Device>, +ct: Nat, +gt: Nat, +cp
   match jobs path:
     case Nil{} Nil{}:
       Some{Nat.max(ct, gt)}
-    case Con{Job{cp, _, ce, _}, tail} Con{CPU{}, rest}:
-      admissible(ce && enabled(cpu), u => placement_bid(tail, rest, finish_job(ct, cpu, cp), gt, cpu, gpu))
-    case Con{Job{_, gp, _, ge}, tail} Con{GPU{}, rest}:
-      admissible(ge && enabled(gpu), u => placement_bid(tail, rest, ct, finish_job(gt, gpu, gp), cpu, gpu))
+    case Con{Job{+cp, _, ce, _}, tail} Con{CPU{}, rest}:
+      admissible(job_ok(ce,cpu,ct,cp), u => placement_bid(tail, rest, finish_job(ct, cpu, cp), gt, cpu, gpu))
+    case Con{Job{_, +gp, _, ge}, tail} Con{GPU{}, rest}:
+      admissible(job_ok(ge,gpu,gt,gp), u => placement_bid(tail, rest, ct, finish_job(gt, gpu, gp), cpu, gpu))
     case _ _:
       None{}

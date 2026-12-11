@@ -149,9 +149,6 @@ def admit_size(ok: Bool, s: Bool, n: Mag, d: Mag) -> Rat:
     case False{}: Invalid{Overflow{}}
     case True{}: Frac{s,n,d}
 
-def sized(s: Bool, +n: Mag, +d: Mag) -> Rat:
-  admit_size(mag_valid(256n,n) && mag_valid(256n,d),s,n,d)
-
 # Exact division has a live certificate at the normalization boundary. The
 # quotients proposed by long division must reconstruct both original limbs.
 # This checks one scalar primitive independently of any Hamilton identity.
@@ -167,6 +164,59 @@ def same_mag(a: Mag,b: Mag) -> Maybe<&2,{a == b : Mag}>:
     case Bit{False{},x} Bit{False{},y}: bit_agreement(False{},x,y,same_mag(x,y))
     case Bit{True{},x} Bit{True{},y}: bit_agreement(True{},x,y,same_mag(x,y))
     case _ _: None{}
+
+def width(m: Mag) -> Nat:
+  match m:
+    case End{}: 0n
+    case Bit{_,t}: 1n+width(t)
+
+# The reduced storage boundary independently certifies coprimality.
+# Every Euclidean step reconstructs its dividend before using the remainder.
+def euclid_continue(-a: Mag,-rebuilt: Mag,eq: Maybe<&2,{rebuilt == a : Mag}>,r: Mag,next: Mag -> Bool) -> Bool:
+  match eq:
+    case None{}: False{}
+    case Some{_}: next(r)
+
+def euclid_descent(pair: Mag & Mag,+a: Mag,b: Mag,next: Mag -> Bool) -> Bool:
+  (q,+r) = pair
+  +rebuilt = adc(mag_mul(q,b),r,False{})
+  euclid_continue(a,rebuilt,same_mag(rebuilt,a),r,next)
+
+def is_one_mag(m: Mag) -> Bool:
+  match m:
+    case Bit{True{},End{}}: True{}
+    case _: False{}
+
+def coprime(fuel: Nat,+a: Mag,b: Mag) -> Bool:
+  match fuel b:
+    case _ End{}: is_one_mag(a)
+    case _ Bit{True{},End{}}: True{}
+    case 0n _: False{}
+    case 1n+n Bit{l,t}:
+      +d = {Bit{l,t} : Mag}
+      euclid_descent(mag_divmod(a,d),a,d,r => coprime(n,d,r))
+
+def signed_den_ok(s: Bool,n: Mag,d: Mag) -> Bool:
+  match s n d:
+    case _ _ End{}: False{}
+    case True{} End{} _: False{}
+    case _ _ _: True{}
+
+def storage_form(+s: Bool,+n: Mag,+d: Mag) -> Bool:
+  signed_den_ok(s,n,d) && coprime(2n+Nat.double(width(d)),n,d)
+
+def normalized_size(ok: Bool,s: Bool,n: Mag,d: Mag) -> Rat:
+  match ok:
+    case True{}: Frac{s,n,d}
+    case False{}: Invalid{Noncanonical{}}
+
+def storage_size(fits: Bool,+s: Bool,+n: Mag,+d: Mag) -> Rat:
+  match fits:
+    case False{}: Invalid{Overflow{}}
+    case True{}: normalized_size(storage_form(s,n,d),s,n,d)
+
+def sized(s: Bool,+n: Mag,+d: Mag) -> Rat:
+  storage_size(mag_valid(256n,n) && mag_valid(256n,d),s,n,d)
 
 def exact_factors(-n: Mag,-d: Mag,-g: Mag,s: Bool,qn: Mag,qd: Mag,
                   numerator: Maybe<&2,{mag_mul(qn,g) == n : Mag}>,
@@ -189,11 +239,6 @@ def divide_common(g: Maybe<&2,Mag>,s: Bool,+n: Mag,+d: Mag) -> Rat:
 # lengths plus at most one. With 256-bit inputs, one four-term product is
 # bounded by 2051 bits per magnitude; the complete delta by 10529 bits
 # (beta is one of four admitted rates). GCD scratch is linear in that bound.
-def width(m: Mag) -> Nat:
-  match m:
-    case End{}: 0n
-    case Bit{_,t}: 1n+width(t)
-
 def reduce(s: Bool, +n: Mag, +d: Mag) -> Rat:
   match n d:
     case _ End{}: Invalid{InvalidDenominator{}}
@@ -216,18 +261,26 @@ def checked_rat(ok: Bool, s: Bool, n: Mag, d: Mag) -> Rat:
     case True{}: reduce(s,n,d)
 
 # Admission for untrusted wire coordinates, including leading-zero rejection.
-def canonical_result(raw: Rat, canonical: Rat) -> Rat:
+def canonical_result(+raw: Rat, canonical: Rat) -> Rat:
   match canonical:
     case Invalid{c}: Invalid{c}
-    case Frac{s,n,d}:
+    case Frac{+s,+n,+d}:
       +r = {Frac{s,n,d} : Rat}
       Bool.pick(Rat,wide_eq(raw,r),r,Invalid{Noncanonical{}})
+
+def wire_fraction(fits: Bool,+s: Bool,+n: Mag,d: Mag) -> Rat:
+  match fits d:
+    case False{} _: Invalid{Overflow{}}
+    case True{} End{}: Invalid{InvalidDenominator{}}
+    case True{} Bit{l,t}:
+      +den = {Bit{l,t} : Mag}
+      normalized_size(storage_form(s,n,den),s,n,den)
 
 def rat_admit(a: Rat) -> Rat:
   match a:
     case Invalid{c}: Invalid{c}
     case Frac{+s,+n,+d}:
-      canonical_result(Frac{s,n,d},checked_rat(mag_valid(256n,n) && mag_valid(256n,d),s,n,d))
+      wire_fraction(mag_valid(256n,n) && mag_valid(256n,d),s,n,d)
 
 def rat_from_parts(s: Bool,+n: Mag,+d: Mag) -> Rat:
   checked_rat(mag_valid(256n,n) && mag_valid(256n,d),s,n,d)
@@ -627,8 +680,36 @@ def homogeneous_frame(r: Homogeneous,q: Homogeneous) -> HQ:
     case _ NoCoordinates{c}: failed_hq(c)
     case Numerators{a,+d} Numerators{b,e}: lower_coordinates(integer_frame(a,b),mag_mul(mag_mul(d,d),e))
 
-def rotate_frame(r: HQ,q: HQ) -> HQ:
-  finish_hq(homogeneous_frame(lift_coordinates(hq_admit(r)),lift_coordinates(hq_admit(q))))
+def rotate_unit(length: Rat,+r: HQ,q: HQ) -> HQ:
+  match length:
+    case Invalid{c}: failed_hq(c)
+    case Frac{s,n,d}:
+      Bool.pick(HQ,wide_eq(Frac{s,n,d},rat_one()),
+        finish_hq(homogeneous_frame(lift_coordinates(r),lift_coordinates(q))),failed_hq(Nonunit{}))
+
+def rotate_frame(+r: HQ,q: HQ) -> HQ:
+  rotate_unit(norm_sq(r),hq_admit(r),hq_admit(q))
+
+def first_cut(a: Maybe<&2,Cut>,b: Maybe<&2,Cut>) -> Maybe<&2,Cut>:
+  match a:
+    case None{}: b
+    case Some{c}: Some{c}
+
+type FrameProducts is Data:
+  FrameProducts{original: HQ, transported: HQ}
+
+def admit_frame_products(c: Maybe<&2,Cut>, original: HQ, transported: HQ) -> Result<&2,&2,Cut,FrameProducts>:
+  match c:
+    case Some{error}: Fail{error}
+    case None{}: Done{FrameProducts{original,transported}}
+
+# Frame admission is joint: both charts and the transport of the result
+# must fit before either result is made available to a paired caller.
+def paired_mul(+r: HQ,+p: HQ,+q: HQ) -> Result<&2,&2,Cut,FrameProducts>:
+  +original = mul(p,q)
+  +other = mul(rotate_frame(r,p),rotate_frame(r,q))
+  +mapped = rotate_frame(r,original)
+  admit_frame_products(first_cut(failure(original),first_cut(failure(other),failure(mapped))),original,other)
 
 type Stereo<-T: Data> is Data:
   Stereo{numerator: Q4<T>,denominator: T}
@@ -688,9 +769,14 @@ def commit_cell(error: Maybe<&2,Cut>, old: HQ, candidate: HQ) -> CellUpdate:
     case None{}: Written{candidate}
     case Some{c}: Refused{old,c}
 
+def equal_mag_found(-p: Mag,-n: Mag,found: Maybe<&2,{p == n : Mag}>) -> Bool:
+  match found:
+    case None{}: False{}
+    case Some{_}: True{}
+
 def difference_zero(x: Difference<Mag>) -> Bool:
-  Diff{p,n} = x
-  Cmp.is_eq(mag_cmp(p,n))
+  Diff{+p,+n} = x
+  equal_mag_found(p,n,same_mag(p,n))
 
 def homogeneous_zero(x: Homogeneous) -> Bool:
   match x:
@@ -791,11 +877,40 @@ type Tiles is Data:
   Lane{state: F32HQ,offers: TileOffers}
   Fork{left: Tiles,right: Tiles}
   DepthCut{original: Tiles}
+  OfferLimitCut{original: Tiles}
+  NumericTileCut{original: Tiles}
 
-def tile(events: TileOffers, s: F32HQ) -> Tiles:
-  match events:
-    case Finished{}: Lane{s,Finished{}}
-    case Offer{k,v,b,a,rest}: tile(rest,f32_delta(s,k,v,b,a))
+# A lane stages at most eight offers. Bounding each operand by 2^24 also
+# leaves headroom for the ordered products and sums in one delta.
+def tile_offers_limit() -> Nat:
+  8n
+
+def tile_operand(x: F32) -> Bool:
+  F32.is_le(F32.abs(x),16777216.0)
+
+def tile_vector(q: F32HQ) -> Bool:
+  F32HQ{w,x,y,z} = q
+  (tile_operand(w) && tile_operand(x)) && (tile_operand(y) && tile_operand(z))
+
+def tile_continue(ok: Bool, original: Tiles, next: Unit -> Tiles) -> Tiles:
+  match ok:
+    case False{}: NumericTileCut{original}
+    case True{}: next(Unit{})
+
+def tile_candidate(+next: F32HQ, original: Tiles, continue: F32HQ -> Tiles) -> Tiles:
+  tile_continue(tile_vector(next),original,u => continue(next))
+
+def tile_loop(fuel: Nat, events: TileOffers, +s: F32HQ, +original: Tiles) -> Tiles:
+  match fuel events:
+    case _ Finished{}: Lane{s,Finished{}}
+    case 0n Offer{_,_,_,_,_}: OfferLimitCut{original}
+    case 1n+p Offer{+k,+v,+b,a,rest}:
+      tile_continue(tile_vector(k) && tile_vector(v) && f32_rate_ok(b),original,u =>
+        tile_candidate(f32_delta(s,k,v,b,a),original,q => tile_loop(p,rest,q,original)))
+
+def tile(+events: TileOffers,+s: F32HQ) -> Tiles:
+  +original = {Lane{s,events} : Tiles}
+  tile_continue(tile_vector(s),original,u => tile_loop(tile_offers_limit(),events,s,original))
 
 # Depth declares the balanced shape. A mismatched subtree is returned intact
 # with a typed diagnostic. Every evaluated leaf uses only the flat offer loop.
@@ -856,6 +971,20 @@ def put(~A: Data,path: Path,+pool: Pool<A>,value: A) -> Pool<A>:
     case Lo{p}: Branch{put(~A,p,lower(~A,pool),value),upper(~A,pool)}
     case Hi{p}: Branch{lower(~A,pool),put(~A,p,upper(~A,pool),value)}
 
+# Slot kind is fixed by its address, so deserialized capabilities cannot
+# change kind or claim a ninth protected lane.
+type SlotKind is Data:
+  Protected{}
+  AmbientSlot{}
+
+def slot_kind(index: U32) -> SlotKind:
+  Bool.pick(SlotKind,U32.is_lt(index,8),Protected{},AmbientSlot{})
+
+def is_protected(kind: SlotKind) -> Bool:
+  match kind:
+    case Protected{}: True{}
+    case AmbientSlot{}: False{}
+
 type Capability is Data:
   Cap{index: U32,owner: U32,generation: U32}
 
@@ -905,17 +1034,48 @@ def set_slot(p: Path,bank: HQBank,s: Slot) -> HQBank:
 def ambient_at(p: Path, roles: Pool<Ambient>) -> Ambient:
   Maybe.default(&2,Ambient,lookup(~Ambient,p,roles),idle_rates())
 
+type RateReport is Data:
+  Regular{update: CellUpdate}
+  PrecisionRebase{requested_rate: Rat, refused: CellUpdate, beta_one: CellUpdate}
+
 type AmbientReport is Data:
   Changes{fast: CellUpdate,half: CellUpdate,sixteenth: CellUpdate,slow: CellUpdate}
+  RateChanges{fast: CellUpdate,half: RateReport,sixteenth: RateReport,slow: RateReport}
 
-def advance_rates(rates: Ambient, +key: HQ, +value: HQ, +allowed: Bool) -> AmbientReport:
+def bounded_norm(length: Rat,old: HQ,out: CellUpdate) -> CellUpdate:
+  match length:
+    case Invalid{c}: Refused{old,c}
+    case _: out
+
+def bounded_update(+out: CellUpdate,old: HQ) -> CellUpdate:
+  match out:
+    case Written{q}: bounded_norm(norm_sq(q),old,out)
+    case _: out
+
+def offer_rebase(out: CellUpdate, authorized: Bool,+old: HQ,k: HQ,v: HQ,b: Rat) -> RateReport:
+  match out authorized:
+    case Refused{prior,Overflow{}} True{}:
+      PrecisionRebase{b,Refused{prior,Overflow{}},bounded_update(delta(old,k,v,rat_one(),True{}),old)}
+    case result _: Regular{result}
+
+def advance_rate(+old: HQ,+k: HQ,+v: HQ,+b: Rat,+authorized: Bool) -> RateReport:
+  checked = bounded_update(delta(old,k,v,b,authorized),old)
+  offer_rebase(checked,authorized,old,k,v,b)
+
+def effective(r: RateReport) -> CellUpdate:
+  match r:
+    case Regular{u}: u
+    case PrecisionRebase{_,_,u}: u
+
+def advance_rates(rates: Ambient,+key: HQ,+value: HQ,+allowed: Bool) -> AmbientReport:
   Rates{a,b,c,d} = rates
-  Changes{delta(a,key,value,rat_one(),allowed),delta(b,key,value,rate(2),allowed),
-          delta(c,key,value,rate(16),allowed),delta(d,key,value,rate(256),allowed)}
+  RateChanges{delta(a,key,value,rat_one(),allowed),advance_rate(b,key,value,rate(2),allowed),
+              advance_rate(c,key,value,rate(16),allowed),advance_rate(d,key,value,rate(256),allowed)}
 
 def rate_states(r: AmbientReport) -> Ambient:
-  Changes{a,b,c,d} = r
-  Rates{updated(a),updated(b),updated(c),updated(d)}
+  match r:
+    case Changes{a,b,c,d}: Rates{updated(a),updated(b),updated(c),updated(d)}
+    case RateChanges{a,b,c,d}: Rates{updated(a),updated(effective(b)),updated(effective(c)),updated(effective(d))}
 
 def did_write(u: CellUpdate) -> Bool:
   match u:
@@ -923,8 +1083,9 @@ def did_write(u: CellUpdate) -> Bool:
     case _: False{}
 
 def some_write(r: AmbientReport) -> Bool:
-  Changes{a,b,c,d} = r
-  (did_write(a) || did_write(b)) || (did_write(c) || did_write(d))
+  match r:
+    case Changes{a,b,c,d}: (did_write(a) || did_write(b)) || (did_write(c) || did_write(d))
+    case RateChanges{a,b,c,d}: (did_write(a) || did_write(effective(b))) || (did_write(effective(c)) || did_write(effective(d)))
 
 def ambient_commit(changed: Bool,p: Path,bank: HQBank,+r: AmbientReport)
   -> HQBank & Result<&2,&2,Cut,AmbientReport>:
@@ -943,6 +1104,15 @@ def ambient_port(ok: Bool, +p: Path, bank: HQBank, k: HQ, v: HQ, auth: Bool)
 def update_ambient(bank: HQBank, +role: U32, k: HQ, v: HQ, auth: Bool)
   -> HQBank & Result<&2,&2,Cut,AmbientReport>:
   ambient_port(U32.is_lt(role,64),path_bits(6n,role),bank,k,v,auth)
+
+type AmbientOffer is Data:
+  AmbientOffer{role: U32,key: HQ,value: HQ,authorized: Bool}
+
+def observe_ambient(events: List<&2,AmbientOffer>,bank: HQBank) -> HQBank:
+  match events:
+    case Nil{}: bank
+    case Con{AmbientOffer{role,k,v,auth},rest}:
+      observe_ambient(rest,Pair.fst(HQBank,Result<&2,&2,Cut,AmbientReport>,update_ambient(bank,role,k,v,auth)))
 
 # Input bytes are transient. Pack little-endian into four words and discard
 # the input on commit. Only length, unit key and bound HQ states survive.
@@ -1043,7 +1213,7 @@ def bind_port(ok: Bool, auth: Bool, +bank: HQBank, +index: U32, owner: U32, gen:
 def bind_slot(bank: HQBank,cap: Capability,k: HQ,bytes: List<&2,U32>,auth: Bool)
   -> HQBank & Result<&2,&2,Cut,Capability>:
   Cap{+index,owner,gen} = cap
-  bind_port(U32.is_lt(index,64),auth,bank,index,owner,gen,k,bytes)
+  bind_port(is_protected(slot_kind(index)),auth,bank,index,owner,gen,k,bytes)
 
 def match_owner(owner_ok: Bool, gen_ok: Bool, s: Slot) -> Result<&2,&2,Cut,Slot>:
   match owner_ok gen_ok:
@@ -1065,7 +1235,7 @@ def access_port(ok: Bool,auth: Bool,bank: HQBank,index: U32,owner: U32,gen: U32)
 
 def access(bank: HQBank,cap: Capability,auth: Bool) -> Result<&2,&2,Cut,Slot>:
   Cap{+i,o,g} = cap
-  access_port(U32.is_lt(i,64),auth,bank,i,o,g)
+  access_port(is_protected(slot_kind(i)),auth,bank,i,o,g)
 
 def release_result(found: Result<&2,&2,Cut,Slot>,bank: HQBank,cap: Capability)
   -> HQBank & Result<&2,&2,Cut,Capability>:
@@ -1090,7 +1260,7 @@ def protected_write(found: Result<&2,&2,Cut,Slot>,bank: HQBank,cap: Capability,k
 def rebind_protected(+bank: HQBank,cap: Capability,k: HQ,bytes: List<&2,U32>,auth: Bool)
   -> HQBank & Result<&2,&2,Cut,Capability>:
   Cap{+i,+o,+g} = cap
-  protected_write(access_port(U32.is_lt(i,8),auth,bank,i,o,g),bank,Cap{i,o,g},k,bytes)
+  protected_write(access_port(is_protected(slot_kind(i)),auth,bank,i,o,g),bank,Cap{i,o,g},k,bytes)
 
 def read_checked(err: Maybe<&2,Cut>, q: HQ) -> Result<&2,&2,Cut,HQ>:
   match err:
@@ -1139,7 +1309,7 @@ def readout_active(found: Result<&2,&2,Cut,HQ>,pred: Ambient,res: Ambient) -> Re
 def protected_readout(cap: Maybe<&2,Capability>,bank: HQBank,lane: U32) -> Result<&2,&2,Cut,HQ>:
   match cap:
     case None{}: Done{hq_zero()}
-    case Some{Cap{+i,o,g}}: read_resident(access_port(U32.is_lt(i,8),True{},bank,i,o,g),lane)
+    case Some{Cap{+i,o,g}}: read_resident(access_port(is_protected(slot_kind(i)),True{},bank,i,o,g),lane)
 
 def make_readout(ok: Bool,bank: HQBank,p: Path,k: HQ,v: HQ,cap: Maybe<&2,Capability>,lane: U32)
   -> Result<&2,&2,Cut,HQReadout>:
@@ -1170,11 +1340,6 @@ def readout_features(obs: HQReadout) -> Features:
   Readout{+p,+r,+q} = obs
   Features{energies(p),energies(r),correlations(p,r),active_dots(p,q),active_dots(r,q),norm_sq(q)}
 
-def first_cut(a: Maybe<&2,Cut>,b: Maybe<&2,Cut>) -> Maybe<&2,Cut>:
-  match a:
-    case None{}: b
-    case Some{c}: Some{c}
-
 def scalar_cut(a: Rat) -> Maybe<&2,Cut>:
   match a:
     case Invalid{c}: Some{c}
@@ -1190,11 +1355,28 @@ def checked_features(c: Maybe<&2,Cut>,f: Features) -> Result<&2,&2,Cut,Features>
     case None{}: Done{f}
     case Some{err}: Fail{err}
 
+# Precision failures are local to a weighted coordinate. Other faults retain
+# their admission semantics even on a tree path with a zero coefficient.
+def feature_fault(a: Rat) -> Maybe<&2,Cut>:
+  match a:
+    case Invalid{Overflow{}}: None{}
+    case Invalid{c}: Some{c}
+    case _: None{}
+
+def group_fault(q: HQ) -> Maybe<&2,Cut>:
+  HQ{a,b,c,d} = q
+  first_cut(first_cut(feature_fault(a),feature_fault(b)),first_cut(feature_fault(c),feature_fault(d)))
+
+def readout_fault(f: Features) -> Maybe<&2,Cut>:
+  Features{a,b,c,d,e,x} = f
+  first_cut(first_cut(group_fault(a),group_fault(b)),first_cut(first_cut(group_fault(c),group_fault(d)),
+    first_cut(group_fault(e),feature_fault(x))))
+
 def feature_result(obs: Result<&2,&2,Cut,HQReadout>) -> Result<&2,&2,Cut,Features>:
   match obs:
     case Done{o}:
-      +features = readout_features(o)
-      checked_features(feature_cut(features),features)
+      +f = readout_features(o)
+      checked_features(readout_fault(f),f)
     case Fail{c}: Fail{c}
 
 def route_features(bank: HQBank,+role: U32,k: HQ,v: HQ,cap: Maybe<&2,Capability>,lane: U32)
@@ -1271,13 +1453,22 @@ def checked_ports(ok: Bool,p: Ports) -> Result<&2,&2,Cut,Ports>:
     case True{}: Done{p}
     case False{}: Fail{BadTree{}}
 
+# An unavailable coordinate only cuts a test whose coefficient uses it.
+def project_feature(x: Rat, weight: Rat) -> Rat:
+  Bool.pick(Rat,rat_eq(weight,rat_zero()),rat_zero(),x)
+
+def feature_dot(f: HQ,+w: HQ) -> Rat:
+  HQ{a,b,c,d} = f
+  HQ{i,j,k,l} = w
+  dot4(HQ{project_feature(a,i),project_feature(b,j),project_feature(c,k),project_feature(d,l)},w)
+
 def route_walk(fuel: Nat,t: RouteTree,+f: Features,port: Result<&2,&2,Cut,Bool>) -> Result<&2,&2,Cut,Ports>:
   match fuel t port:
     case _ _ Fail{c}: Fail{c}
     case _ Leaf{+p} _: checked_ports(ports_valid(p),p)
     case 0n _ _: Fail{BadTree{}}
     case 1n+n Test{g,w,h,l,r} Done{_}:
-      +test = branch_test(dot4(feature_vector(g,f),w),rat_admit(h))
+      +test = branch_test(feature_dot(feature_vector(g,f),w),rat_admit(h))
       selected = Bool.pick(RouteTree,Result.default(&2,&2,Cut,Bool,test,False{}),l,r)
       route_walk(n,selected,f,test)
 
@@ -1352,3 +1543,14 @@ def resident_byte(s: Result<&2,&2,Cut,Slot>,+offset: U32) -> Result<&2,&2,Cut,U3
 
 def read_byte(bank: HQBank,cap: Capability,offset: U32) -> Result<&2,&2,Cut,U32>:
   resident_byte(access(bank,cap,True{}),offset)
+
+def frame_operand(original: Bool,pair: Result<&2,&2,Cut,FrameProducts>) -> HQ:
+  match pair:
+    case Fail{c}: failed_hq(c)
+    case Done{FrameProducts{p,q}}: Bool.pick(HQ,original,p,q)
+
+def mul_in_frame(frame: HQ,left: HQ,right: HQ) -> HQ:
+  frame_operand(True{},paired_mul(frame,left,right))
+
+def rotated_mul(frame: HQ,left: HQ,right: HQ) -> HQ:
+  frame_operand(False{},paired_mul(frame,left,right))

@@ -143,13 +143,57 @@ def units_at(depth: Nat, +t: VoteTree, +units: U32, +b: U32) -> U32:
       +u = cap(mass(left(t)), units)
       descend(U32.is_eq(U32.and(b, 1), 0), left(t), right(t), u, U32.sub(units, u), child => n => units_at(d, child, n, U32.shr(b)))
 
-def count_at(f: Forecast, b: U32) -> U32:
+# Slack is the count mass above the one compulsory count per leaf.
+# Both lookup and enumeration use the same bounded partition at every fork.
+type Allocation is Data:
+  Allocation{tree: VoteTree,units: U32,base_extra: U32,slack: Nat}
+
+def leaf_count(depth: Nat) -> Nat:
+  match depth:
+    case 0n: 1n
+    case 1n+p:
+      +n = leaf_count(p)
+      Nat.add(n,n)
+
+def root_allocation(n: U32,t: VoteTree) -> Allocation:
+  +u = cap(n,255)
+  Allocation{t,u,U32.sub(255,u),65280n}
+
+def allocation_split(depth: Nat,a: Allocation) -> Allocation & Allocation:
+  Allocation{+t,+units,+base,+slack} = a
+  +l = left(t)
+  +u = cap(mass(l),units)
+  +wanted = Nat.add(Nat.mul(leaf_count(depth),U32.to_nat(base)),Nat.mul(256n,U32.to_nat(u)))
+  (Allocation{l,u,base,Nat.min(slack,wanted)},Allocation{right(t),U32.sub(units,u),base,Nat.sub(slack,wanted)})
+
+def select_child(low: Bool,pair: Allocation & Allocation) -> Allocation:
+  (l,r) = pair
+  Bool.pick(Allocation,low,l,r)
+
+def count_leaf(a: Allocation) -> Nat:
+  Allocation{_,_,_,slack} = a
+  1n+slack
+
+def lookup_count(depth: Nat,a: Allocation,+byte: U32) -> Nat:
+  match depth:
+    case 0n: count_leaf(a)
+    case 1n++p:
+      child = select_child(U32.is_eq(U32.and(byte,1),0),allocation_split(p,a))
+      lookup_count(p,child,U32.shr(byte))
+
+def count_at(f: Forecast,b: U32) -> U32:
   match f:
-    case Uniform{}:
-      256
-    case Sparse{n, t}:
-      +units = cap(n, 255)
-      U32.add(U32.sub(256, units), U32.mul(256, units_at(8n, t, units, b)))
+    case Uniform{}: 256
+    case Sparse{n,t}: U32.from_nat(lookup_count(8n,root_allocation(n,t),b))
+
+def count_children(pair: Allocation & Allocation,fold_left: Allocation -> Nat,fold_right: Allocation -> Nat) -> Nat:
+  (l,r) = pair
+  Nat.add(fold_left(l),fold_right(r))
+
+def count_tree(depth: Nat,a: Allocation) -> Nat:
+  match depth:
+    case 0n: count_leaf(a)
+    case 1n++p: count_children(allocation_split(p,a),x => count_tree(p,x),x => count_tree(p,x))
 
 def sum_range(fuel: Nat, +f: Forecast, +b: U32, acc: U32) -> U32:
   match fuel:
@@ -159,7 +203,9 @@ def sum_range(fuel: Nat, +f: Forecast, +b: U32, acc: U32) -> U32:
       sum_range(p, f, U32.add(b, 1), U32.add(acc, count_at(f, b)))
 
 def sum_counts(f: Forecast) -> U32:
-  sum_range(256n, f, 0, 0)
+  match f:
+    case Uniform{}: sum_range(256n,Uniform{},0,0)
+    case Sparse{n,t}: U32.from_nat(count_tree(8n,root_allocation(n,t)))
 
 type Peak is Data:
   Peak{count: U32, mode: +Maybe<U32>}
@@ -458,12 +504,36 @@ def claim(enabled: Bool, f: Forecast) -> +Maybe<U32>:
     case False{}:
       None{}
 
+#  (2^24 - 1)(2^24 + 1) is the greatest native Nat. Check both
+# additions against remaining room before evaluating either of them.
+def max_credit() -> Nat:
+  Nat.mul(U32.to_nat(16777215),U32.to_nat(16777217))
+
+def checked_charges(small: Bool,cost: Nat,+work: Nat,listing: Nat) -> Bool:
+  match small:
+    case True{}: True{}
+    case False{}:
+      +room = Nat.sub(max_credit(),listing)
+      Nat.is_le(work,room) && Nat.is_le(cost,Nat.sub(room,work))
+
+def charges_fit(+cost: Nat,+work: Nat,+listing: Nat) -> Bool:
+  # Three 16-bit charges fit the native result without a wide comparison.
+  checked_charges(Nat.is_le(cost,65535n) && Nat.is_le(work,65535n) && Nat.is_le(listing,65535n),cost,work,listing)
+
+def bounded_offer(ok: Bool, id: U32, +f: Forecast, effect: Nat, enabled: Bool,
+                 +g: Nat, cost: Nat, stake: Nat, work: Nat, listing: Nat) -> Offer:
+  match ok:
+    case False{}: Offer{id,f,effect,None{},stake,0n,Nonnegative{0n}}
+    case True{}:
+      +rent = Nat.add(work,listing)
+      +bill = Nat.add(cost,rent)
+      Offer{id,f,effect,claim(enabled,f),stake,rent,signed_score(Nat.cmp(g,bill),g,bill)}
+
 def offer_from(row: Evidence, w: WorkBid) -> Offer:
   match row w:
-    case Evidence{id, +f, effect, enabled, +g, cost} WorkBid{stake, work, listing}:
-      +rent = Nat.add(work, listing)
-      +bill = Nat.add(cost, rent)
-      Offer{id, f, effect, claim(enabled, f), stake, rent, signed_score(Nat.cmp(g, bill), g, bill)}
+    case Evidence{id,f,effect,enabled,+g,+cost} WorkBid{stake,+work,+listing}:
+      bounded_offer(charges_fit(cost,work,listing),
+                    id,f,effect,enabled,g,cost,stake,work,listing)
 
 def row_choice(ok: Bool, row: Evidence, next: Unit -> +Maybe<Evidence>) -> +Maybe<Evidence>:
   match ok:
@@ -571,12 +641,24 @@ def rank(ok: Bool, best: Ranking, new: Offer, +score: Nat) -> Ranking:
     case True{} _:
       Leading{new, score, False{}}
 
+def valid_claim(c: +Maybe<U32>, f: Forecast) -> Bool:
+  match c:
+    case None{}:
+      True{}
+    case Some{b}:
+      same_claim(Some{b}, unique_mode(f))
+
+def consider_claim(valid: Bool, funded: Bool, best: Ranking, o: Offer, score: Nat) -> Ranking:
+  match valid:
+    case False{}: best
+    case True{}: rank(funded,best,o,score)
+
 def consider(+o: Offer, accounts: +List<Account>, best: Ranking) -> Ranking:
   match o:
-    case Offer{id, _, _, _, stake, rent, Nonnegative{1n+p}}:
-      rank(eligible(lookup_balance(64n, accounts, id), WorkBid{stake, rent, 0n}), best, o, 1n+p)
-    case _:
-      best
+    case Offer{id,f,_,c,stake,rent,Nonnegative{1n+p}}:
+      funded = eligible(lookup_balance(64n,accounts,id),WorkBid{stake,rent,0n})
+      consider_claim(valid_claim(c,f),funded,best,o,1n+p)
+    case _: best
 
 def auction(fuel: Nat, offers: +List<Offer>, +accounts: +List<Account>, best: Ranking) -> Ranking:
   match fuel offers:
@@ -586,13 +668,6 @@ def auction(fuel: Nat, offers: +List<Offer>, +accounts: +List<Account>, best: Ra
       best
     case 1n+p Con{o, rest}:
       auction(p, rest, accounts, consider(o, accounts, best))
-
-def valid_claim(c: +Maybe<U32>, f: Forecast) -> Bool:
-  match c:
-    case None{}:
-      True{}
-    case Some{b}:
-      same_claim(Some{b}, unique_mode(f))
 
 def reserve(ok: Bool, +o: Offer, id: U32, amount: Nat, +ticket: U32) -> Instruction:
   match ok:
@@ -613,15 +688,65 @@ def winner(ticket: U32, best: Ranking) -> Instruction:
     case _ _:
       Report{Abstain{}}
 
-def choose_order(econ: EconomyState, offers: +List<Offer>) -> Instruction:
+def same_score(a: Score,b: Score) -> Bool:
+  match a b:
+    case Nonnegative{x} Nonnegative{y}: Nat.is_eq(x,y)
+    case Negative{x} Negative{y}: Nat.is_eq(x,y)
+    case _ _: False{}
+
+def matches_quote(+offered: Offer,+priced: Offer) -> Bool:
+  Offer{i,_,_,_,stake,rent,score} = offered
+  Offer{j,_,_,_,expected,fee,price} = priced
+  U32.is_eq(i,j) && Nat.is_eq(stake,expected) && Nat.is_eq(rent,fee) &&
+    same_score(score,price) && equivalent(offered,priced)
+
+def pick_quote(matches: Bool,priced: Offer,next: Unit -> +Maybe<Offer>) -> +Maybe<Offer>:
+  match matches:
+    case True{}: Some{priced}
+    case False{}: next(Unit{})
+
+def verified_quote(+o: Offer,book: +List<Offer>) -> +Maybe<Offer>:
+  match book:
+    case Nil{}: None{}
+    case Con{+h,t}: pick_quote(matches_quote(o,h),h,u => verified_quote(o,t))
+
+def consider_quoted(o: +Maybe<Offer>,a: +List<Account>,best: Ranking) -> Ranking:
+  match o:
+    case None{}: best
+    case Some{priced}: consider(priced,a,best)
+
+def checked_auction(fuel: Nat, offers: +List<Offer>, +book: +List<Offer>, +accounts: +List<Account>, best: Ranking) -> Ranking:
+  match fuel offers:
+    case 0n _: best
+    case 1n+p Nil{}: best
+    case 1n+p Con{+o,tail}:
+      checked_auction(p,tail,book,accounts,consider_quoted(verified_quote(o,book),accounts,best))
+
+def book_order(econ: EconomyState,offers: +List<Offer>,book: +List<Offer>) -> Instruction:
   match econ:
-    case EconomyState{_, _, _, a, n, Idle{}, _}:
-      winner(n, auction(4n, offers, a, EmptyBook{}))
-    case EconomyState{_, _, _, _, _, Reserved{_, _}, _}:
-      Report{Busy{}}
+    case EconomyState{_,_,_,a,n,Idle{},_}: winner(n,checked_auction(4n,offers,book,a,EmptyBook{}))
+    case EconomyState{_,_,_,_,_,Reserved{_,_},_}: Report{Busy{}}
+
+def choose_checked(+econ: EconomyState, offers: +List<Offer>, ids: +List<U32>, rows: +List<Evidence>, bid: WorkBid) -> EconomyState:
+  execute(econ,book_order(econ,offers,quote(econ,ids,rows,bid)))
+
+# The two-argument wire adapter cannot authenticate a list detached from its
+# pricing inputs. Live callers use choose_checked or choose_shortlist.
+def choose_order(econ: EconomyState, offers: +List<Offer>) -> Instruction:
+  book_order(econ,offers,[])
 
 def choose(+econ: EconomyState, quotes: +List<Offer>) -> EconomyState:
   execute(econ, choose_order(econ, quotes))
+
+def shortlist_order(econ: EconomyState,ids: +List<U32>,rows: +List<Evidence>,w: WorkBid) -> Instruction:
+  match econ:
+    case EconomyState{_,_,_,+accounts,n,Idle{},_}:
+      offers = quote_ids(4n,ids,accounts,rows,w)
+      winner(n,auction(4n,offers,accounts,EmptyBook{}))
+    case EconomyState{_,_,_,_,_,Reserved{_,_},_}: Report{Busy{}}
+
+def choose_shortlist(+econ: EconomyState,ids: +List<U32>,rows: +List<Evidence>,w: WorkBid) -> EconomyState:
+  execute(econ,shortlist_order(econ,ids,rows,w))
 
 def committed_forecast(econ: EconomyState) -> Forecast:
   match econ:
@@ -637,14 +762,29 @@ def mismatch(c: +Maybe<U32>, b: U32) -> Bool:
     case Some{x}:
       U32.is_ne(x, b)
 
-def price(miss: Bool, +length: U32, id: U32, rent: Nat, n: U32) -> Instruction:
-  match miss:
-    case True{}:
-      loss = Nat.sub(U32.to_nat(length), 8n)
-      BookTransfer{id, Pay{rent, 1n+loss, 0n}, n, Idle{}, ChuMinus{length}}
-    case False{}:
+type ClaimOutcome is Data:
+  CorrectClaim{}
+  WrongClaim{}
+  NoClaim{}
+
+def classify_claim(c: +Maybe<U32>, f: Forecast, actual: U32) -> ClaimOutcome:
+  match c:
+    case None{}: NoClaim{}
+    case Some{+b}:
+      Bool.pick(ClaimOutcome,U32.is_eq(b,actual) && valid_claim(Some{b},f),CorrectClaim{},WrongClaim{})
+
+def claim_price(outcome: ClaimOutcome, +length: U32, id: U32, rent: Nat, n: U32) -> Instruction:
+  match outcome:
+    case CorrectClaim{}:
       +bits = U32.to_nat(length)
-      BookTransfer{id, Pay{rent, Nat.sub(bits, 8n), Nat.sub(8n, bits)}, n, Idle{}, Hit{length}}
+      BookTransfer{id,Pay{rent,Nat.sub(bits,8n),Nat.sub(8n,bits)},n,Idle{},Hit{length}}
+    case WrongClaim{}:
+      BookTransfer{id,Pay{rent,1n+Nat.sub(U32.to_nat(length),8n),0n},n,Idle{},ChuMinus{length}}
+    case NoClaim{}:
+      BookTransfer{id,Pay{rent,Nat.sub(U32.to_nat(length),8n),0n},n,Idle{},CutSettled{}}
+
+def price(miss: Bool, length: U32, id: U32, rent: Nat, n: U32) -> Instruction:
+  claim_price(Bool.pick(ClaimOutcome,miss,WrongClaim{},CorrectClaim{}),length,id,rent,n)
 
 type Revelation is Data:
   Actual{byte: U32}
@@ -657,10 +797,10 @@ def deny(fault: Bool, id: U32, rent: Nat, n: U32) -> Instruction:
     case True{}:
       BookTransfer{id, Pay{rent, 1n, 0n}, n, Idle{}, CutSettled{}}
 
-def price_byte(in_range: Bool, id: U32, rent: Nat, n: U32, f: Forecast, c: +Maybe<U32>, +b: U32) -> Instruction:
+def price_byte(in_range: Bool, id: U32, rent: Nat, n: U32, +f: Forecast, c: +Maybe<U32>, +b: U32) -> Instruction:
   match in_range:
     case True{}:
-      price(mismatch(c, b), shannon_len(count_at(f, b)), id, rent, n)
+      claim_price(classify_claim(c,f,b),shannon_len(count_at(f,b)),id,rent,n)
     case False{}:
       deny(False{}, id, rent, n)
 
@@ -688,6 +828,7 @@ def settle_cut(+econ: EconomyState, committed_quote: U32, fault: Bool) -> Econom
 
 type Step is Data:
   Auction{offers: +List<Offer>}
+  QuotedAuction{offers: +List<Offer>,ids: +List<U32>,rows: +List<Evidence>,bid: WorkBid}
   Reveal{ticket: U32, byte: U32}
   Denial{ticket: U32, fault: Bool}
   Endowment{id: U32, amount: Nat}
@@ -698,6 +839,8 @@ def step(e: Step, s: EconomyState) -> EconomyState:
   match e:
     case Auction{offers}:
       choose(s, offers)
+    case QuotedAuction{offers,ids,rows,bid}:
+      choose_checked(s,offers,ids,rows,bid)
     case Reveal{t, b}:
       settle(s, t, b)
     case Denial{t, fault}:
