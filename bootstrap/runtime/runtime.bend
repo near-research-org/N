@@ -70,7 +70,7 @@ def compress_node(e: P.Expr, +env: V.Env) -> CompRes:
     case P.Par{a, b}:
       comp_binary(compress_node(a, env), compress_node(b, env), V.env_index(env), x => y => P.Par{x, y}, ta => tb => V.mk_par(ta, tb))
     case P.Seq{a, b}:
-      comp_binary(compress_node(a, env), compress_node(b, env), V.env_index(env), x => y => P.Seq{x, y}, ta => tb => V.mk_seq(ta, tb))
+      comp_binary(compress_node(a, env), compress_node(b, env), V.env_index(env), x => y => P.Seq{x, y}, ta => tb => V.seq_norm(ta, tb))
 
 def compress_expr(e: P.Expr, env: V.Env) -> P.Expr:
   comp_expr(compress_node(e, env))
@@ -101,13 +101,72 @@ def compress_decl_body(body: P.Expr, +senv: V.Env) -> P.Expr & Bool:
     case P.Seq{a, b}:
       root_binary(compress_node(a, senv), compress_node(b, senv), x => y => P.Seq{x, y})
 
+def comp_unary_before(
+  ra: CompRes, idx: V.TermTrie, limit: U32,
+  mk_e: P.Expr -> P.Expr,
+  mk_t: V.Term -> V.Term
+) -> CompRes:
+  match ra:
+    case CompRes{ea, None{}, ca}:
+      CompRes{mk_e(ea), None{}, ca}
+    case CompRes{ea, Some{ta}, ca}:
+      +t = mk_t(ta)
+      pick_compressed(V.trie_find_before(32n, V.term_hash(t), t, idx, limit), mk_e(ea), t, ca)
+
+def comp_binary_before(
+  ra: CompRes, rb: CompRes, idx: V.TermTrie, limit: U32,
+  mk_e: P.Expr -> P.Expr -> P.Expr,
+  mk_t: V.Term -> V.Term -> V.Term
+) -> CompRes:
+  match ra rb:
+    case CompRes{ea, Some{ta}, ca} CompRes{eb, Some{tb}, cb}:
+      +t = mk_t(ta, tb)
+      pick_compressed(V.trie_find_before(32n, V.term_hash(t), t, idx, limit), mk_e(ea, eb), t, ca || cb)
+    case CompRes{ea, _, ca} CompRes{eb, _, cb}:
+      CompRes{mk_e(ea, eb), None{}, ca || cb}
+
+def compress_node_before(e: P.Expr, +env: V.Env, +limit: U32) -> CompRes:
+  match e:
+    case P.Top{}:
+      CompRes{P.Top{}, Some{V.NTop{}}, False{}}
+    case P.Atom{+s}:
+      CompRes{P.Atom{s}, V.lookup_term(env, s), False{}}
+    case P.Bot{a}:
+      comp_unary_before(compress_node_before(a, env, limit), V.env_index(env), limit, x => P.Bot{x}, t => V.bot_norm(t))
+    case P.Lift{a}:
+      comp_unary_before(compress_node_before(a, env, limit), V.env_index(env), limit, x => P.Lift{x}, t => V.mk_lift(t))
+    case P.Seal{a}:
+      comp_unary_before(compress_node_before(a, env, limit), V.env_index(env), limit, x => P.Seal{x}, t => V.mk_seal(t))
+    case P.Par{a, b}:
+      comp_binary_before(compress_node_before(a, env, limit), compress_node_before(b, env, limit), V.env_index(env), limit, x => y => P.Par{x, y}, ta => tb => V.mk_par(ta, tb))
+    case P.Seq{a, b}:
+      comp_binary_before(compress_node_before(a, env, limit), compress_node_before(b, env, limit), V.env_index(env), limit, x => y => P.Seq{x, y}, ta => tb => V.seq_norm(ta, tb))
+
+def compress_decl_body_before(body: P.Expr, +senv: V.Env, +limit: U32) -> P.Expr & Bool:
+  match body:
+    case P.Top{}:
+      (P.Top{}, False{})
+    case P.Atom{s}:
+      (P.Atom{s}, False{})
+    case P.Bot{a}:
+      root_unary(compress_node_before(a, senv, limit), x => P.Bot{x})
+    case P.Lift{a}:
+      root_unary(compress_node_before(a, senv, limit), x => P.Lift{x})
+    case P.Seal{a}:
+      root_unary(compress_node_before(a, senv, limit), x => P.Seal{x})
+    case P.Par{a, b}:
+      root_binary(compress_node_before(a, senv, limit), compress_node_before(b, senv, limit), x => y => P.Par{x, y})
+    case P.Seq{a, b}:
+      root_binary(compress_node_before(a, senv, limit), compress_node_before(b, senv, limit), x => y => P.Seq{x, y})
+
 def compress_decl.fin(ln: U32, nm: String, res: P.Expr & Bool) -> DeclComp:
   (body2, ch) = res
   DeclComp{P.Decl{ln, nm, body2}, ch}
 
-def compress_decl(d: P.Decl, env: V.Env) -> DeclComp:
+def compress_decl(d: P.Decl, +env: V.Env) -> DeclComp:
   P.Decl{ln, +nm, body} = d
-  compress_decl.fin(ln, nm, compress_decl_body(body, V.env_with_self(nm, env)))
+  limit = V.lookup_rank(env, nm)
+  compress_decl.fin(ln, nm, compress_decl_body_before(body, V.env_with_self(nm, env), limit))
 
 def compress_decls.fin(
   dc: DeclComp, acc: List<&2, P.Decl>, ch: Bool,
@@ -221,21 +280,7 @@ def step_seq_other(f: V.Term, x: V.Term) -> V.Term:
       V.mk_seq(f, x2)
 
 def step_seq(f: V.Term, x: V.Term) -> V.Term:
-  match f:
-    case V.NTop{}:
-      x
-    case V.NBot{_, a}:
-      step_seq_bot(a, x)
-    case V.NPar{_, f1, f2}:
-      step_seq_par_x(f1, f2, x)
-    case V.NSeq{_, f1, f2}:
-      step_seq_seq_x(f1, f2, x)
-    case V.NLift{_, f1}:
-      step_seq_lift_x(f1, x)
-    case V.NSeal{_, f1}:
-      step_seq_seal_x(f1, x)
-    case f2:
-      step_seq_other(f2, x)
+  V.seq_norm(f, x)
 
 def step_term(t: V.Term) -> V.Term:
   match t:
@@ -313,17 +358,17 @@ def norm_binds_index.skip(
       acc
     case False{}:
       +nf = eval_term(64n, t)
-      V.trie_insert(32n, V.term_hash(nf), V.Entry{nm, nf}, acc)
+      V.trie_insert(32n, V.term_hash(nf), V.Entry{nm, nf, 0}, acc)
 
 def norm_binds_index(bs: List<&2, V.Bind>, +skip: String, acc: V.TermTrie) -> V.TermTrie:
   match bs:
     case Nil{}:
       acc
-    case Con{V.Bind{+nm, t}, rest}:
+    case Con{V.Bind{+nm, t, _}, rest}:
       norm_binds_index(rest, skip, norm_binds_index.skip(String.eq(nm, skip), nm, t, acc))
 
 def eval_index(env: V.Env, skip: String) -> V.TermTrie:
-  V.Env{bs, _, _} = env
+  V.Env{bs, _, _, _} = env
   norm_binds_index(bs, skip, V.TEmpty{})
 
 def eval_skip_name(e: P.Expr) -> String:

@@ -38,7 +38,7 @@ def six_to_term(t: SixTree) -> V.Term:
     case SPar{a, b}:
       V.mk_par(six_to_term(a), six_to_term(b))
     case SSeq{a, b}:
-      V.mk_seq(six_to_term(a), six_to_term(b))
+      V.seq_norm(six_to_term(a), six_to_term(b))
 
 def unfold_parsed(res: Maybe<(P.Expr & List<&2, P.Tok>)>, env: V.Env) -> Result<&2, &2, String, V.Term>:
   match res:
@@ -85,8 +85,9 @@ law trie_find_insert:
   for +h: U32
   for +nm: String
   for +t: V.Term
+  for +rk: U32
   for +tr: V.TermTrie
-  {V.trie_find(d, h, t, V.trie_insert(d, h, V.Entry{nm, t}, tr)) == Some{nm} : Maybe<&2, String>}
+  {V.trie_find(d, h, t, V.trie_insert(d, h, V.Entry{nm, t, rk}, tr)) == Some{nm} : Maybe<&2, String>}
 
 law env_find_after_add:
   for +nm: String
@@ -142,3 +143,37 @@ law parse_then_unfold_closed_six:
   for +env: V.Env
   {unfold_parsed(P.parse_one(P.encode_toks(six_to_expr(t))), env)
    == Done{six_to_term(t)} : Result<&2, &2, String, V.Term>}
+
+law bot_lift_comm:
+  for +t: V.Term
+  {V.bot_norm(V.mk_lift(t)) == V.mk_lift(V.bot_norm(t)) : V.Term}
+
+law seq_id_l:
+  for +t: V.Term
+  {V.seq_norm(V.NTop{}, t) == t : V.Term}
+
+law seq_assoc:
+  for +f: V.Term
+  for +g: V.Term
+  for +x: V.Term
+  {V.seq_norm(V.mk_seq(f, g), x) == V.seq_norm(f, V.seq_norm(g, x)) : V.Term}
+
+law seq_proj_l:
+  for +a: V.Term
+  for +b: V.Term
+  {V.seq_norm(V.mk_par(V.NTop{}, V.mk_bot(V.NTop{})), V.mk_par(a, b)) == a : V.Term}
+
+law seq_proj_r:
+  for +a: V.Term
+  for +b: V.Term
+  {V.seq_norm(V.mk_par(V.mk_bot(V.NTop{}), V.NTop{}), V.mk_par(a, b)) == b : V.Term}
+
+law seq_lift_func:
+  for +f: V.Term
+  for +x: V.Term
+  {V.seq_norm(V.mk_lift(f), V.mk_lift(x)) == V.mk_lift(V.seq_norm(f, x)) : V.Term}
+
+law seq_seal_func:
+  for +f: V.Term
+  for +x: V.Term
+  {V.seq_norm(V.mk_seal(f), V.mk_seal(x)) == V.mk_seal(V.seq_norm(f, x)) : V.Term}

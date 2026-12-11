@@ -50,59 +50,59 @@ def Laws.term_eq_refl(t):
       %sa : {V.and_lazy(_, _ => V.term_eq(b, b)) == True{} : Bool}
       Laws.term_eq_refl(b)
 
-def bucket_find_head(+nm: String, +t: V.Term, rest: List<&2, V.Entry>) -> {V.bucket_find(Con{V.Entry{nm, t}, rest}, t) == Some{nm} : Maybe<&2, String>}:
+def bucket_find_head(+nm: String, +t: V.Term, rk: U32, rest: List<&2, V.Entry>) -> {V.bucket_find(Con{V.Entry{nm, t, rk}, rest}, t) == Some{nm} : Maybe<&2, String>}:
   st = Equal.sym(Bool, V.term_eq(t, t), True{}, Laws.term_eq_refl(t))
   %st : {V.bucket_find.pick(_, nm, _ => V.bucket_find(rest, t)) == Some{nm} : Maybe<&2, String>}
   {==}
 
 def trie_find_insert_eq(
-  bit0: Bool, p: Nat, +h: U32, +nm: String, +t: V.Term, z: V.TermTrie, o: V.TermTrie,
+  bit0: Bool, p: Nat, +h: U32, +nm: String, +t: V.Term, rk: U32, z: V.TermTrie, o: V.TermTrie,
   hb: {U32.is_eq((h % 2 : U32), 0) == bit0 : Bool},
-  ihz: {V.trie_find(p, (h / 2 : U32), t, V.trie_insert(p, (h / 2 : U32), V.Entry{nm, t}, z)) == Some{nm} : Maybe<&2, String>},
-  iho: {V.trie_find(p, (h / 2 : U32), t, V.trie_insert(p, (h / 2 : U32), V.Entry{nm, t}, o)) == Some{nm} : Maybe<&2, String>}
-) -> {V.trie_find(1n+p, h, t, V.trie_insert.branch(bit0, z, o, sub => V.trie_insert(p, (h / 2 : U32), V.Entry{nm, t}, sub))) == Some{nm} : Maybe<&2, String>}:
+  ihz: {V.trie_find(p, (h / 2 : U32), t, V.trie_insert(p, (h / 2 : U32), V.Entry{nm, t, rk}, z)) == Some{nm} : Maybe<&2, String>},
+  iho: {V.trie_find(p, (h / 2 : U32), t, V.trie_insert(p, (h / 2 : U32), V.Entry{nm, t, rk}, o)) == Some{nm} : Maybe<&2, String>}
+) -> {V.trie_find(1n+p, h, t, V.trie_insert.branch(bit0, z, o, sub => V.trie_insert(p, (h / 2 : U32), V.Entry{nm, t, rk}, sub))) == Some{nm} : Maybe<&2, String>}:
   match bit0 hb:
     case True{} e:
       se = Equal.sym(Bool, U32.is_eq((h % 2 : U32), 0), True{}, e)
-      %se : {V.trie_find.branch(_, V.trie_insert(p, (h / 2 : U32), V.Entry{nm, t}, z), o, sub => V.trie_find(p, (h / 2 : U32), t, sub)) == Some{nm} : Maybe<&2, String>}
+      %se : {V.trie_find.branch(_, V.trie_insert(p, (h / 2 : U32), V.Entry{nm, t, rk}, z), o, sub => V.trie_find(p, (h / 2 : U32), t, sub)) == Some{nm} : Maybe<&2, String>}
       ihz
     case False{} e:
       se = Equal.sym(Bool, U32.is_eq((h % 2 : U32), 0), False{}, e)
-      %se : {V.trie_find.branch(_, z, V.trie_insert(p, (h / 2 : U32), V.Entry{nm, t}, o), sub => V.trie_find(p, (h / 2 : U32), t, sub)) == Some{nm} : Maybe<&2, String>}
+      %se : {V.trie_find.branch(_, z, V.trie_insert(p, (h / 2 : U32), V.Entry{nm, t, rk}, o), sub => V.trie_find(p, (h / 2 : U32), t, sub)) == Some{nm} : Maybe<&2, String>}
       iho
 
-def Laws.trie_find_insert(d, h, nm, t, tr):
+def Laws.trie_find_insert(d, h, nm, t, rk, tr):
   match d:
     case 0n:
       match tr:
         case V.TEmpty{}:
-          bucket_find_head(nm, t, Nil{})
+          bucket_find_head(nm, t, rk, Nil{})
         case V.TLeaf{es}:
-          bucket_find_head(nm, t, es)
+          bucket_find_head(nm, t, rk, es)
         case V.TNode{_, _}:
-          bucket_find_head(nm, t, Nil{})
+          bucket_find_head(nm, t, rk, Nil{})
     case 1n+p:
       match tr:
         case V.TNode{z, o}:
           trie_find_insert_eq(
-            U32.is_eq((h % 2 : U32), 0), p, h, nm, t, z, o, {==},
-            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, z),
-            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, o))
+            U32.is_eq((h % 2 : U32), 0), p, h, nm, t, rk, z, o, {==},
+            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, rk, z),
+            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, rk, o))
         case V.TEmpty{}:
           trie_find_insert_eq(
-            U32.is_eq((h % 2 : U32), 0), p, h, nm, t, V.TEmpty{}, V.TEmpty{}, {==},
-            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, V.TEmpty{}),
-            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, V.TEmpty{}))
+            U32.is_eq((h % 2 : U32), 0), p, h, nm, t, rk, V.TEmpty{}, V.TEmpty{}, {==},
+            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, rk, V.TEmpty{}),
+            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, rk, V.TEmpty{}))
         case V.TLeaf{_}:
           trie_find_insert_eq(
-            U32.is_eq((h % 2 : U32), 0), p, h, nm, t, V.TEmpty{}, V.TEmpty{}, {==},
-            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, V.TEmpty{}),
-            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, V.TEmpty{}))
+            U32.is_eq((h % 2 : U32), 0), p, h, nm, t, rk, V.TEmpty{}, V.TEmpty{}, {==},
+            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, rk, V.TEmpty{}),
+            Laws.trie_find_insert(p, (h / 2 : U32), nm, t, rk, V.TEmpty{}))
 
 def Laws.env_find_after_add(nm, t, env):
   match env:
-    case V.Env{_, idx, _}:
-      Laws.trie_find_insert(32n, V.term_hash(t), nm, t, idx)
+    case V.Env{_, idx, _, rk}:
+      Laws.trie_find_insert(32n, V.term_hash(t), nm, t, rk, idx)
 
 def Laws.fold_decl_dup_body_rejected(nm, nm2, t, env):
   sf = Equal.sym(Maybe<&2, String>, V.env_find_term(V.env_add(nm, t, env), t), Some{nm}, Laws.env_find_after_add(nm, t, env))
@@ -122,9 +122,9 @@ def Laws.fold_unbound_atom_fails(s):
 def Laws.fold_seq_unbound_fails(x, b):
   sn = Equal.sym(
     Result<&2, &2, String, V.Term>,
-    V.step2(Fail{"unbound " ++ x}, V.unfold(b, V.empty_env()), ta => tb => V.mk_seq(ta, tb)),
+    V.step2(Fail{"unbound " ++ x}, V.unfold(b, V.empty_env()), ta => tb => V.seq_norm(ta, tb)),
     Fail{"unbound " ++ x},
-    step2_fail_l("unbound " ++ x, V.unfold(b, V.empty_env()), ta => tb => V.mk_seq(ta, tb)))
+    step2_fail_l("unbound " ++ x, V.unfold(b, V.empty_env()), ta => tb => V.seq_norm(ta, tb)))
   %sn : {V.fold.fin(_) == None{} : Maybe<&2, V.Gen>}
   {==}
 
@@ -162,8 +162,8 @@ def Laws.unfold_closed_six_sound(t, env):
     case Laws.SSeq{+a, +b}:
       iha = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(a), env), Done{Laws.six_to_term(a)}, Laws.unfold_closed_six_sound(a, env))
       ihb = Equal.sym(Result<&2, &2, String, V.Term>, V.unfold(Laws.six_to_expr(b), env), Done{Laws.six_to_term(b)}, Laws.unfold_closed_six_sound(b, env))
-      %iha : {V.step2(_, V.unfold(Laws.six_to_expr(b), env), ta => tb => V.mk_seq(ta, tb)) == Done{V.mk_seq(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
-      %ihb : {V.step2(Done{Laws.six_to_term(a)}, _, ta => tb => V.mk_seq(ta, tb)) == Done{V.mk_seq(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
+      %iha : {V.step2(_, V.unfold(Laws.six_to_expr(b), env), ta => tb => V.seq_norm(ta, tb)) == Done{V.seq_norm(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
+      %ihb : {V.step2(Done{Laws.six_to_term(a)}, _, ta => tb => V.seq_norm(ta, tb)) == Done{V.seq_norm(Laws.six_to_term(a), Laws.six_to_term(b))} : Result<&2, &2, String, V.Term>}
       {==}
 
 def Laws.fold_decls_empty(env):
@@ -180,3 +180,24 @@ def Laws.parse_then_unfold_closed_six(t, env):
   sp = Equal.sym(Maybe<(P.Expr & List<&2, P.Tok>)>, P.parse_one(P.encode_toks(e)), Some{(e, Nil{})}, PLaws.parse_encode_roundtrip(e))
   %sp : {Laws.unfold_parsed(_, env) == Done{Laws.six_to_term(t)} : Result<&2, &2, String, V.Term>}
   Laws.unfold_closed_six_sound(t, env)
+
+def Laws.bot_lift_comm(t):
+  {==}
+
+def Laws.seq_id_l(t):
+  {==}
+
+def Laws.seq_assoc(f, g, x):
+  {==}
+
+def Laws.seq_proj_l(a, b):
+  {==}
+
+def Laws.seq_proj_r(a, b):
+  {==}
+
+def Laws.seq_lift_func(f, x):
+  {==}
+
+def Laws.seq_seal_func(f, x):
+  {==}

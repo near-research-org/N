@@ -28,7 +28,7 @@ type Term is Data:
   NSeq{h: U32, a: Term, b: Term}
 
 type Entry is Data:
-  Entry{name: String, term: Term}
+  Entry{name: String, term: Term, rank: U32}
 
 type TermTrie is Data:
   TEmpty{}
@@ -36,7 +36,7 @@ type TermTrie is Data:
   TNode{zero: TermTrie, one: TermTrie}
 
 type Bind is Data:
-  Bind{name: String, term: Term}
+  Bind{name: String, term: Term, rank: U32}
 
 type NameTrie is Data:
   NEmpty{}
@@ -44,7 +44,7 @@ type NameTrie is Data:
   NNode{zero: NameTrie, one: NameTrie}
 
 type Env is Data:
-  Env{binds: List<&2, Bind>, index: TermTrie, names: NameTrie}
+  Env{binds: List<&2, Bind>, index: TermTrie, names: NameTrie, next_rank: U32}
 
 def dual_pol(p: Pol) -> Pol:
   match p:
@@ -122,8 +122,71 @@ def bot_norm(t: Term) -> Term:
   match t:
     case NBot{_, a}:
       a
+    case NLift{_, a}:
+      mk_lift(bot_norm(a))
     case other:
       mk_bot(other)
+
+def seq_norm(f: Term, x: Term) -> Term:
+  match f:
+    case NTop{}:
+      x
+    case NSeq{_, f1, f2}:
+      seq_norm(f1, seq_norm(f2, x))
+    case NPar{_, f1, f2}:
+      match f1 f2:
+        case NTop{} NBot{_, NTop{}}:
+          match x:
+            case NTop{}:
+              mk_par(NTop{}, mk_bot(NTop{}))
+            case NPar{_, a, _}:
+              a
+            case x2:
+              mk_seq(mk_par(NTop{}, mk_bot(NTop{})), x2)
+        case NBot{_, NTop{}} NTop{}:
+          match x:
+            case NTop{}:
+              mk_par(mk_bot(NTop{}), NTop{})
+            case NPar{_, _, b}:
+              b
+            case x2:
+              mk_seq(mk_par(mk_bot(NTop{}), NTop{}), x2)
+        case g1 g2:
+          match x:
+            case NTop{}:
+              mk_par(g1, g2)
+            case NPar{_, a, b}:
+              mk_par(seq_norm(g1, a), seq_norm(g2, b))
+            case x2:
+              mk_seq(mk_par(g1, g2), x2)
+    case NLift{_, f1}:
+      match x:
+        case NTop{}:
+          mk_lift(f1)
+        case NLift{_, x1}:
+          mk_lift(seq_norm(f1, x1))
+        case x2:
+          mk_seq(mk_lift(f1), x2)
+    case NSeal{_, f1}:
+      match x:
+        case NTop{}:
+          mk_seal(f1)
+        case NSeal{_, x1}:
+          mk_seal(seq_norm(f1, x1))
+        case x2:
+          mk_seq(mk_seal(f1), x2)
+    case NSelf{}:
+      match x:
+        case NTop{}:
+          NSelf{}
+        case x2:
+          mk_seq(NSelf{}, x2)
+    case NBot{_, a}:
+      match x:
+        case NTop{}:
+          mk_bot(a)
+        case x2:
+          mk_seq(mk_bot(a), x2)
 
 def eval_gen(t: Term) -> Gen:
   match t:
@@ -179,8 +242,15 @@ def bucket_find(entries: List<&2, Entry>, +t: Term) -> Maybe<&2, String>:
   match entries:
     case Nil{}:
       None{}
-    case Con{Entry{nm, t2}, rest}:
+    case Con{Entry{nm, t2, _}, rest}:
       bucket_find.pick(term_eq(t2, t), nm, _ => bucket_find(rest, t))
+
+def bucket_find_before(entries: List<&2, Entry>, +t: Term, +limit: U32) -> Maybe<&2, String>:
+  match entries:
+    case Nil{}:
+      None{}
+    case Con{Entry{nm, t2, r}, rest}:
+      bucket_find.pick(and_lazy((r < limit : U32), _ => term_eq(t2, t)), nm, _ => bucket_find_before(rest, t, limit))
 
 def trie_insert.branch(
   bit0: Bool, z: TermTrie, o: TermTrie,
@@ -232,6 +302,21 @@ def trie_find(d: Nat, +h: U32, +t: Term, tr: TermTrie) -> Maybe<&2, String>:
         case _:
           None{}
 
+def trie_find_before(d: Nat, +h: U32, +t: Term, tr: TermTrie, +limit: U32) -> Maybe<&2, String>:
+  match d:
+    case 0n:
+      match tr:
+        case TLeaf{es}:
+          bucket_find_before(es, t, limit)
+        case _:
+          None{}
+    case 1n+p:
+      match tr:
+        case TNode{z, o}:
+          trie_find.branch(U32.is_eq((h % 2 : U32), 0), z, o, sub => trie_find_before(p, (h / 2 : U32), t, sub, limit))
+        case _:
+          None{}
+
 def str_hash.go(s: String, acc: U32) -> U32:
   match s:
     case SNil{}:
@@ -253,8 +338,22 @@ def lookup_binds(bs: List<&2, Bind>, +k: String) -> Maybe<&2, Term>:
   match bs:
     case Nil{}:
       None{}
-    case Con{Bind{+nm, t}, rest}:
+    case Con{Bind{+nm, t, _}, rest}:
       lookup_binds.pick(String.eq(nm, k), t, _ => lookup_binds(rest, k))
+
+def lookup_rank.pick(eq: Bool, r: U32, k: Unit -> U32) -> U32:
+  match eq:
+    case True{}:
+      r
+    case False{}:
+      k(Unit{})
+
+def lookup_binds_rank(bs: List<&2, Bind>, +k: String) -> U32:
+  match bs:
+    case Nil{}:
+      4294967295
+    case Con{Bind{+nm, _, r}, rest}:
+      lookup_rank.pick(String.eq(nm, k), r, _ => lookup_binds_rank(rest, k))
 
 def ntrie_insert.branch(
   bit0: Bool, z: NameTrie, o: NameTrie,
@@ -306,32 +405,63 @@ def ntrie_find(d: Nat, tr: NameTrie, +h: U32, +k: String) -> Maybe<&2, Term>:
         case _:
           None{}
 
+def ntrie_find_rank.branch(
+  bit0: Bool, z: NameTrie, o: NameTrie,
+  find: NameTrie -> U32
+) -> U32:
+  match bit0:
+    case True{}:
+      find(z)
+    case False{}:
+      find(o)
+
+def ntrie_find_rank(d: Nat, tr: NameTrie, +h: U32, +k: String) -> U32:
+  match d:
+    case 0n:
+      match tr:
+        case NLeaf{bs}:
+          lookup_binds_rank(bs, k)
+        case _:
+          4294967295
+    case 1n+p:
+      match tr:
+        case NNode{z, o}:
+          ntrie_find_rank.branch(U32.is_eq((h % 2 : U32), 0), z, o, sub => ntrie_find_rank(p, sub, (h / 2 : U32), k))
+        case _:
+          4294967295
+
 def empty_env() -> Env:
-  Env{Nil{}, TEmpty{}, NEmpty{}}
+  Env{Nil{}, TEmpty{}, NEmpty{}, 1}
 
 def env_find_term(env: Env, +t: Term) -> Maybe<&2, String>:
-  Env{_, idx, _} = env
+  Env{_, idx, _, _} = env
   trie_find(32n, term_hash(t), t, idx)
 
 def env_add(+nm: String, +t: Term, env: Env) -> Env:
-  Env{bs, idx, ns} = env
+  Env{bs, idx, ns, +rk} = env
   Env{
-    Con{Bind{nm, t}, bs},
-    trie_insert(32n, term_hash(t), Entry{nm, t}, idx),
-    ntrie_insert(16n, str_hash(nm), Bind{nm, t}, ns)
+    Con{Bind{nm, t, rk}, bs},
+    trie_insert(32n, term_hash(t), Entry{nm, t, rk}, idx),
+    ntrie_insert(16n, str_hash(nm), Bind{nm, t, rk}, ns),
+    (rk + 1 : U32)
   }
 
 def env_with_self(+nm: String, env: Env) -> Env:
-  Env{bs, idx, ns} = env
+  Env{bs, idx, ns, +rk} = env
   Env{
-    Con{Bind{nm, NSelf{}}, bs},
+    Con{Bind{nm, NSelf{}, 0}, bs},
     idx,
-    ntrie_insert(16n, str_hash(nm), Bind{nm, NSelf{}}, ns)
+    ntrie_insert(16n, str_hash(nm), Bind{nm, NSelf{}, 0}, ns),
+    rk
   }
 
 def lookup_term(env: Env, +k: String) -> Maybe<&2, Term>:
-  Env{_, _, ns} = env
+  Env{_, _, ns, _} = env
   ntrie_find(16n, ns, str_hash(k), k)
+
+def lookup_rank(env: Env, +k: String) -> U32:
+  Env{_, _, ns, _} = env
+  ntrie_find_rank(16n, ns, str_hash(k), k)
 
 def step1(r: Result<&2, &2, String, Term>, f: Term -> Term) -> Result<&2, &2, String, Term>:
   match r:
@@ -360,7 +490,7 @@ def lookup_res(+s: String, m: Maybe<&2, Term>) -> Result<&2, &2, String, Term>:
       Done{t}
 
 def env_index(env: Env) -> TermTrie:
-  Env{_, idx, _} = env
+  Env{_, idx, _, _} = env
   idx
 
 def unfold(e: P.Expr, +env: Env) -> Result<&2, &2, String, Term>:
@@ -378,7 +508,7 @@ def unfold(e: P.Expr, +env: Env) -> Result<&2, &2, String, Term>:
     case P.Par{a, b}:
       step2(unfold(a, env), unfold(b, env), ta => tb => mk_par(ta, tb))
     case P.Seq{a, b}:
-      step2(unfold(a, env), unfold(b, env), ta => tb => mk_seq(ta, tb))
+      step2(unfold(a, env), unfold(b, env), ta => tb => seq_norm(ta, tb))
 
 def fold.fin(r: Result<&2, &2, String, Term>) -> Maybe<&2, Gen>:
   match r:

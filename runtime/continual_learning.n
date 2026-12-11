@@ -1,0 +1,117 @@
+# Continual Learning and Recursive Self-Improvement over Sealed Stages
+#
+# Static frozen models fail open ▸-staged environments by Cantor diagonalization,
+# while shared-parameter gradient updates overwrite lower-stage knowledge during
+# online adaptation. Grounded in FTN, CAP, macOS durable stage commits, and the
+# coupled 4D HQ associative memory of RSI, continual learning separates immutable
+# ▸-sealed stages from a bounded live frontier. Online observations, interactive
+# teaching turns, and multimodal streams across formal proofs, prose, dialogue,
+# 4D HQ vision/video trajectories, and 16 kHz HQ audio envelopes pass an O(N)
+# 64-byte Karp-Rabin OOD scrubbing gate before updating the live frontier only.
+#
+# Inside the live frontier, six competing specialist firms (F0 byte prior, F1
+# short exact↑, F2 copy↑ ∘-identity variable projection, F3 tail↑ continuation,
+# F4 coupled 4D HQ associative memory, and F5 deep↑ extended to 48B and 64B
+# guard horizons) allocate conserved capital by prequential MDL gains and mint
+# mechanistically readable ↑-lifted N-programs whenever description plus
+# execution cost strictly drops (D_new + E_new < D_old + E_old). Sealing a stage
+# commits a SHA-256 authenticated checkpoint durably to disk, guarantees exact
+# zero forgetting on every sealed stage across arbitrary later learning and OS
+# process restarts, and drives verified RSI self-compression through publish_six.
+
+verified_model/FTN
+compiler/CAP
+compiler/os/macos
+runtime/RSI
+
+ChipPayload ∘ ⊕ ⊗ 𝔹₈[] ℕ
+Chip ⊗ 𝕋₆ ⊗ 𝔹₈[] ⊗ ChipPayload ⊗ 𝔻₆ ℕ²
+Firm ⊗ 𝕋₆ ⊗ ∘ [] Chip DurableState
+Civilization ⊗ Firm ⊗ Firm ⊗ Firm ⊗ Firm ⊗ Firm Firm
+horizon_weight ∘ + ⊗ 1 ∘ / ⊗ ² 8
+copy_project ∘ ‼ ⊗ ∸ 𝔹₈[]
+firm_capital ∘ ‼ ⊗ 2 Firm
+firm_hits ∘ ‼ ⊗ 3 Firm
+firm_bits ∘ ↘ ⊗ 4 Firm
+firm_score ∘ * ⊗ firm_capital horizon_weight
+civ_capital ∘ + ⊗ firm_capital ∘ + ⊗ firm_capital ∘ + ⊗ firm_capital ∘ + ⊗ firm_capital ∘ + ⊗ firm_capital firm_capital
+route_firms ∘ choose_specialist ⊗ firm_score firm_score
+settle_firm ⊗ ∘ ‼ ⊗ 0 Firm ⊗ ∘ ‼ ⊗ 1 Firm ⊗ route_observation ⊗ ∘ + ⊗ firm_hits 1 ∘ + ⊗ firm_bits prequential_charge
+settle_firms ⊗ settle_firm ⊗ settle_firm ⊗ settle_firm ⊗ settle_firm ⊗ settle_firm settle_firm
+CapitalConserved ∘ = ⊗ ℕ ⊗ ∘ civ_capital settle_firms civ_capital
+capital_conserved ⊗ CapitalConserved ∘ ⇒ ⊗ conserved_trust_prefix allocation_certified
+copy_cost ∘ + ⊗ |[]| 1
+exact_table_cost ∘ * ⊗ |[]| copy_cost
+copy_overtakes_exact ⊗ ∘ ∘ < ⊗ 2 |[]| ∘ < ⊗ copy_cost exact_table_cost ∘ <<⇒ ⊗ <+ *<
+deep64_exceeds_32 ⊗ ∘ < ⊗ 32 64 ∘ <+ +0
+deep64_separates ⊗ ∘ ∘ = ⊗ 𝔹₈[] ⊗ ∘ ↾ₙ ⊗ 32 𝔹₈[] ∘ ↾ₙ ⊗ 32 𝔹₈[] ∘ ⊥ ∘ = ⊗ 𝔹₈[] ⊗ ∘ ↾ₙ ⊗ 64 𝔹₈[] ∘ ↾ₙ ⊗ 64 𝔹₈[] ⊥ ∘ = ⊗ 𝔹₈[] ⊗ 𝔹₈[] 𝔹₈[] ∘ ≅ ↾ₙ
+Modality ∘ 𝔽 5
+VidFrameHQ ⊗ ℍ⁴ ⊗ ℍ⁴ 𝔹₈[]
+ImgSceneHQ ⊗ 𝔹₈[] ⊗ ℤ² ∘ [] ℍ⁴
+AudFrameHQ ⊗ 𝔹₈[] ⊗ ℕ ∘ [] ℍ⁴
+encode_vid_hq ⊗ ℍ⁴ ⊗ ℍv 𝔹₈[]
+encode_img_hq ⊗ 𝔹₈[] ⊗ ℤ² ∘ ⇶ ⊗ ℍ# ∘ [] ℍ⁴
+encode_aud_hq ⊗ 𝔹₈[] ⊗ ℕ ∘ ⇶ ⊗ ℍ# ∘ [] ℍ⁴
+ModalityStream ⊗ Modality ⊗ 𝔹₈[] 𝔹₈[]
+window_hashes_64 ∘ ⇶ ⊗ ∘ ℍᵣ ∘ []↾ₙ ⊗ 64 ↓ ∘ ⋯ |[]|
+ood_overlap_64 ∘ ∃ ∘ ∃ ∘ =? ⊗ window_hashes_64 window_hashes_64
+scrub_64b ∘ ↾ ⊗ ∘ ¬ᵇ ood_overlap_64 𝔹₈[]
+OODZeroOverlap ∘ 𝔹✗ ∘ ood_overlap_64 scrub_64b
+scrub_zero_overlap ⊗ OODZeroOverlap ∘ ∘ ⦇⦈ [] ⊗ ≡ ∘ ∘ ⦇⦈ 𝔹 ⊗ ≡ ¬ᵇ≠
+SealedStage ⊗ ℕ ⊗ Modality ⊗ SealedBank ⊗ ∘ [] Chip ⊗ 𝔻₆ ⊗ ℚ⁺ 𝔹₈[]
+LiveStage ⊗ ℕ ⊗ RSIBindingBank ⊗ Civilization ⊗ 𝔻₆ ⊗ ∘ [] NamedSource ℕ
+CLLedger ⊗ ∘ [] SealedStage LiveStage
+base_bpb ⊗ 8 1
+cl_empty_firm ⊗ Firm ⊗ 0 ⊗ ∅ ⊗ 1 source_address
+cl_empty_civ ⊗ Civilization ⊗ cl_empty_firm ⊗ cl_empty_firm ⊗ cl_empty_firm ⊗ cl_empty_firm ⊗ cl_empty_firm cl_empty_firm
+cl_empty_live ⊗ LiveStage ⊗ 0 ⊗ rsi_probe_start ⊗ cl_empty_civ ⊗ repeated_lift ⊗ ∅ 0
+cl_empty ⊗ CLLedger ⊗ ∅ cl_empty_live
+cl_eval_bpb ⊗ ∘ + ⊗ firm_bits |𝔻₆| ∘ ≻ |[]|
+cl_mint_chip ∘ ∘ ⦇⦈ ⊕ ⊗ choose_mint ⊗ ∘ [] Chip ∘ :: ⊗ Chip ∘ [] Chip
+cl_observe_live ⊗ ℕ ⊗ ∘ rsi_observe_hq ⊗ RSIBindingBank HQObservation ⊗ settle_firms ⊗ ∘ π₁ ∘ choose_mint ⊗ 𝔻₆ NamedSource ⊗ ∘ [] NamedSource ∘ + ⊗ ℕ |[]|
+cl_observe_chunk ⊗ ∘ π₁ CLLedger ∘ cl_observe_live scrub_64b
+cl_teach_turn ⊗ ∘ cl_observe_chunk CLLedger ∘ SHA256 𝔹₈[]
+cl_stage_digest ∘ SHA256 ∘ ++ ⊗ ∘ be32 ℕ ∘ dec_str |𝔻₆|
+cl_seal_live ⊗ SealedStage ⊗ ℕ ⊗ Modality ⊗ ∘ seal_bank RSIBindingBank ⊗ ∘ [] Chip ⊗ 𝔻₆ ⊗ cl_eval_bpb cl_stage_digest
+cl_next_live ⊗ LiveStage ⊗ ∘ ≻ ℕ ⊗ rsi_probe_start ⊗ Civilization ⊗ 𝔻₆ ⊗ ∘ [] NamedSource 0
+cl_seal_stage ⊗ ∘ :: ⊗ cl_seal_live ∘ π₁ CLLedger ⊗ cl_next_live commit_disk
+cl_checkpoint_payload ∘ ++ ⊗ ∘ dec_str ∘ |[]| ∘ π₁ CLLedger ∘ ++ ⊗ space ∘ ++ ⊗ ∘ dec_str ℕ ∘ ++ ⊗ newline cl_stage_digest
+cl_checkpoint_bytes ∘ ++ ⊗ ∘ SHA256 cl_checkpoint_payload cl_checkpoint_payload
+cl_verify_checkpoint ∘ 𝔹₈= ⊗ ∘ ↾ₙ ⊗ 32 𝔹₈[] ∘ SHA256 ∘ ↓ ⊗ 32 𝔹₈[]
+cl_restore_checkpoint ∘ ∘ ⦇⦈ 𝔹 ⊗ cl_verify_checkpoint ⊗ ∘ ι₁ CLLedger ι₂
+cl_self_improve ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ choose_mint ⊗ share_lift NamedSource ⊗ ∘ ι₁ ⊗ CLLedger publish_six ι₂
+CLImplementation ⊗ ∘ CLLedger ∘ 𝔹₈[] CLLedger ⊗ ∘ CLLedger ∘ 𝔹₈[] ⊗ CLLedger 𝔹₈[] ⊗ ∘ CLLedger ∘ Modality ⊗ CLLedger CommitObservation ⊗ ∘ SealedStage ∘ 𝔹₈[] ℚ⁺ ⊗ ∘ 𝔹₈[] 𝔹₈[] ⊗ ∘ Civilization ℝᵈ ⊗ ∘ Civilization Civilization ⊗ ∘ CLLedger ∘ ⇕ ⊗ ⊗ CLLedger RewriteTicket ⊤ ⊗ ∘ CLLedger 𝔹₈[] ∘ 𝔹₈[] ∘ ⇕ ⊗ CLLedger ⊤
+cl_reference ⊗ CLImplementation ⊗ cl_observe_chunk ⊗ cl_teach_turn ⊗ cl_seal_stage ⊗ cl_eval_bpb ⊗ scrub_64b ⊗ route_firms ⊗ settle_firms ⊗ cl_self_improve ⊗ cl_checkpoint_bytes cl_restore_checkpoint
+CLZeroForgetting ⊗ CLImplementation ⊗ ∘ = ⊗ ∘ [] SealedStage ⊗ ∘ π₁ cl_observe_chunk ∘ π₁ CLLedger ⊗ ∘ = ⊗ ℚ⁺ ⊗ ∘ cl_eval_bpb ∘ ‼ ⊗ ℕ ∘ π₁ cl_observe_chunk ∘ cl_eval_bpb ∘ ‼ ⊗ ℕ ∘ π₁ CLLedger ℒ₀=
+cl_zero_forgetting ⊗ ∘ CLZeroForgetting cl_reference ⊗ ≡ ⊗ ∘ ≅ later_rewrite_preserves_snapshot stage_frontier_write_seals_lower
+CLForwardTransfer ⊗ CLImplementation ∘ ℚ⁺≤ ⊗ cl_eval_bpb base_bpb
+cl_forward_transfer ⊗ ∘ CLForwardTransfer cl_reference ∘ ≤⇒ ⊗ share_lift_correct <≤⇒
+CLZeroShotCopy ⊗ CLImplementation ⊗ ∘ < ⊗ copy_cost exact_table_cost ∘ = ⊗ 𝔹₈ ⊗ copy_project 𝔹₈
+cl_zero_shot_copy ⊗ ∘ CLZeroShotCopy cl_reference ⊗ copy_overtakes_exact read_filled_slot
+CLHorizon64 ⊗ CLImplementation ⊗ ∘ < ⊗ 32 64 deep64_separates
+cl_horizon_64 ⊗ ∘ CLHorizon64 cl_reference ⊗ deep64_exceeds_32 deep64_separates
+CLOODScrub ⊗ CLImplementation OODZeroOverlap
+cl_ood_scrub ⊗ ∘ CLOODScrub cl_reference scrub_zero_overlap
+CLCrossRestart ⊗ CLImplementation ⊗ ∘ 𝔹✓ ∘ cl_verify_checkpoint cl_checkpoint_bytes ∘ = ⊗ ∘ ⇕ ⊗ CLLedger ⊤ ⊗ ∘ cl_restore_checkpoint cl_checkpoint_bytes ∘ ι₁ CLLedger
+cl_cross_restart ⊗ ∘ CLCrossRestart cl_reference ⊗ ∘ ≅ 𝔹₈= ≡
+CLSelfImproveLaw ⊗ CLImplementation ⊗ 𝔻₆< ⊗ 𝔻₆≡ publish_six
+cl_self_improve_law ⊗ ∘ CLSelfImproveLaw cl_reference ⊗ impl_factor ⊗ impl_mint publish_six
+CLCheckedFor ⊗ CLImplementation ⊗ FTNCheckedFor ⊗ CAPCheckedFor ⊗ RSICheckedFor ⊗ CLZeroForgetting ⊗ CLForwardTransfer ⊗ CLZeroShotCopy ⊗ CLHorizon64 ⊗ CLOODScrub ⊗ CLCrossRestart ⊗ CLSelfImproveLaw CapitalConserved
+cl_checked ⊗ ∘ CLCheckedFor cl_reference ⊗ ftn_reference_checked ⊗ reference_laws ⊗ impl_extension ⊗ cl_zero_forgetting ⊗ cl_forward_transfer ⊗ cl_zero_shot_copy ⊗ cl_horizon_64 ⊗ cl_ood_scrub ⊗ cl_cross_restart ⊗ cl_self_improve_law capital_conserved
+cl_mutates_sealed ⊗ CLImplementation ⊗ cl_reference ⊗ ∅ LiveStage
+cl_mutates_sealed_refuted ⊗ ⊥ ∘ CLCheckedFor cl_mutates_sealed ∘ 0≠≻ ∘ ≅ ⊗ |[]| CLZeroForgetting
+cl_overwrites_bindings ⊗ CLImplementation ⊗ cl_reference ∘ verbatim_bit_table 0
+cl_overwrites_bindings_refuted ⊗ ⊥ ∘ CLCheckedFor cl_overwrites_bindings ∘ verbatim_table_exceeds_every_fixed_envelope CLZeroForgetting
+cl_leaks_ood ⊗ CLImplementation ⊗ cl_reference 𝟙
+cl_leaks_ood_refuted ⊗ ⊥ ∘ CLCheckedFor cl_leaks_ood ∘ ✓≠✗ CLOODScrub
+cl_static_frozen ⊗ CLImplementation ⊗ cl_reference StaticCovers
+cl_static_frozen_refuted ⊗ ⊥ ∘ CLCheckedFor cl_static_frozen ∘ static_model_incomplete_cantor CLSelfImproveLaw
+cl_adhoc_heuristic ⊗ CLImplementation ⊗ cl_reference ftn_bad_seventh_primitive
+cl_adhoc_heuristic_refuted ⊗ ⊥ ∘ CLCheckedFor cl_adhoc_heuristic ∘ ftn_seventh_primitive_impossible CLCheckedFor
+cl_inflating_chip ⊗ CLImplementation ⊗ cl_reference ∘ ι₂ NamedSource
+cl_inflating_chip_refuted ⊗ ⊥ ∘ CLCheckedFor cl_inflating_chip ∘ ≮ ∘ <≤⇒ CLSelfImproveLaw
+cl_unverified_rewrite ⊗ CLImplementation ⊗ cl_reference ι₁
+cl_unverified_rewrite_refuted ⊗ ⊥ ∘ CLCheckedFor cl_unverified_rewrite ∘ ι₁≠ι₂ CLSelfImproveLaw
+cl_capped_32b ⊗ CLImplementation ⊗ cl_reference 32
+cl_capped_32b_refuted ⊗ ⊥ ∘ CLCheckedFor cl_capped_32b ∘ ≮ ∘ <≤⇒ CLHorizon64
+CL_Verified_Continual_Learning ▸ ⊗ RSI_Verified_Runtime ⊗ Chip ⊗ Firm ⊗ Civilization ⊗ horizon_weight ⊗ copy_project ⊗ route_firms ⊗ settle_firms ⊗ CapitalConserved ⊗ capital_conserved ⊗ copy_overtakes_exact ⊗ deep64_exceeds_32 ⊗ deep64_separates ⊗ Modality ⊗ VidFrameHQ ⊗ ImgSceneHQ ⊗ AudFrameHQ ⊗ encode_vid_hq ⊗ encode_img_hq ⊗ encode_aud_hq ⊗ ModalityStream ⊗ window_hashes_64 ⊗ ood_overlap_64 ⊗ scrub_64b ⊗ OODZeroOverlap ⊗ scrub_zero_overlap ⊗ SealedStage ⊗ LiveStage ⊗ CLLedger ⊗ cl_empty ⊗ cl_eval_bpb ⊗ cl_mint_chip ⊗ cl_observe_chunk ⊗ cl_teach_turn ⊗ cl_seal_stage ⊗ cl_checkpoint_bytes ⊗ cl_verify_checkpoint ⊗ cl_restore_checkpoint ⊗ cl_self_improve ⊗ CLImplementation ⊗ cl_reference ⊗ CLZeroForgetting ⊗ cl_zero_forgetting ⊗ CLForwardTransfer ⊗ cl_forward_transfer ⊗ CLZeroShotCopy ⊗ cl_zero_shot_copy ⊗ CLHorizon64 ⊗ cl_horizon_64 ⊗ CLOODScrub ⊗ cl_ood_scrub ⊗ CLCrossRestart ⊗ cl_cross_restart ⊗ CLSelfImproveLaw ⊗ cl_self_improve_law ⊗ CLCheckedFor ⊗ cl_checked ⊗ cl_mutates_sealed_refuted ⊗ cl_overwrites_bindings_refuted ⊗ cl_leaks_ood_refuted ⊗ cl_static_frozen_refuted ⊗ cl_adhoc_heuristic_refuted ⊗ cl_inflating_chip_refuted ⊗ cl_unverified_rewrite_refuted cl_capped_32b_refuted

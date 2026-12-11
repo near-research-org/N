@@ -40,15 +40,15 @@ covered_pages ∘ macho_page_count image_code_size
 all_slots ∘ ∘ ⦇⦈ ℕ ⊗ ✓ ∘ ∧ ⊗ 𝔹 slot_matches
 admit_binary ∘ ∧ ⊗ signed_layout ∘ all_slots covered_pages
 pack_image ∘ ++ ⊗ macho_text_pages ∘ ++ ⊗ ∘ macho_directory_for |[]| ∘ macho_directory_slots ⊗ macho_text_pages ∘ macho_page_count |[]|
-release_image ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ι₁ 𝔹₈[] ∘ ι₂ ⊤
-signed_binary ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ code_extent_ok |[]| ⊗ ∘ release_image ⊗ pack_image ∘ admit_binary pack_image ∘ ι₂ ⊤
+release_image ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ι₁ 𝔹₈[] ι₂
+signed_binary ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ code_extent_ok |[]| ⊗ ∘ release_image ⊗ pack_image ∘ admit_binary pack_image ι₂
 release_image_sound ⊗ ∘ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ release_image ι₁ ⊗ ∘ = ⊗ 𝔹₈[] ⊗ 𝔹₈[] 𝔹₈[] ∘ 𝔹✓ 𝔹 ∘ ∘ ⦇⦈ 𝔹 ⊗ ⊗ ι₁⁻¹ ≡ ∘ ∘ ⦇⦈ ¬ ∘ ι₁≠ι₂ ↔
 signed_image_sound ⊗ ∘ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ signed_binary ι₁ ∘ 𝔹✓ admit_binary ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ⇒ ⊗ ∘ ↔ ∘ ≅ ⊗ admit_binary π₁ π₂ ∘ ∘ ⦇⦈ ¬ ∘ ι₁≠ι₂ ↔
 admitted_slot ⊗ ∘ ∘ = ⊗ ℕ ⊗ covered_pages queued_completion ∘ ∘ 𝔹✓ admit_binary ∘ 𝔹✓ slot_matches ∘ ∘ ⦇⦈ ℕ ⊗ ∧ᴿ ∧ᴸ
 scale_counter ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ 0ℤ ±+ ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ 0ℤ ±* ∘ ≤ℤ? ⊗ 0ℤ ±* ⊗ ∘ ±+ ⊗ ±* ±/ −1
 clock_snapshot_valid ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ ∘ <ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ ℤ ∘ ≺ ∘ ^ ⊗ 2 32 =ℤ?
 clock_guard ∘ ∧ ⊗ ∘ ≤ℤ? ⊗ ℤ scale_counter ∘ clock_snapshot_valid scale_counter
-clock_reply ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ι₁ ℤ ∘ ι₂ ⊤
+clock_reply ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ι₁ ℤ ι₂
 sample_time ∘ clock_reply ⊗ scale_counter clock_guard
 clock_reply_success ⊗ ∘ ∘ = ⊗ ∘ ⇕ ⊗ ℤ ⊤ ⊗ clock_reply ι₁ ⊗ ∘ 𝔹✓ 𝔹 ∘ = ⊗ ℤ ℤ² ∘ ∘ ⦇⦈ 𝔹 ⊗ ⊗ ≡ ι₁⁻¹ ∘ ∘ ⦇⦈ ¬ ∘ ι₁≠ι₂ ↔
 DarwinTrapReply ⊗ ℤ ⊗ ℤ FlaggedResult
@@ -71,7 +71,7 @@ renamed_generation ∘ ∧ ⊗ =? ∘ ∧ ⊗ =? ∘ ∧ ⊗ fullfsync_ok ∘ �
 directory_persisted ∘ ∧ ⊗ <? fullfsync_ok
 seal_ack ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∧ ⊗ renamed_generation directory_persisted ✗
 CommitObservation ⊗ 𝔹 ∘ ⇕ ⊗ ℕ² ⊤
-commit_observed ⊗ seal_ack ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ renamed_generation ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ directory_persisted ⊗ ∘ ι₁ ℕ² ∘ ι₁ ℕ² ∘ ι₂ ⊤ ∘ ι₂ ⊤
+commit_observed ⊗ seal_ack ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ renamed_generation ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ directory_persisted ⊗ ∘ ι₁ ℕ² ∘ ι₁ ℕ² ι₂ ι₂
 CloneReceipt ⊗ ℕ ⊗ ℕ DarwinTrapReply
 clone_ok ∘ ∧ ⊗ =? ∘ ∧ ⊗ =? ∘ trap_zero_return ∘ + ⊗ 256 ∘ + ⊗ 128 ∘ + ⊗ 64 ∘ + ⊗ 10 4
 CloneObservation ⊗ ℤ ⊗ ℤ ⊗ ℕ ⊗ ℕ² ℕ
@@ -80,7 +80,7 @@ cow_write ∘ ∘ ⦇⦈ 𝔹 ⊗ ⊗ ℕ π₂ ⊗ π₁ ℕ
 share_region ∘ ∧ ⊗ 16K∣ ∘ ∧ ⊗ ∘ <ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ ∘ <ℤ? ⊗ 0ℤ ℤ ∘ ∧ ⊗ 16K∣ ∘ <ℤ? ⊗ ℤ ±+
 mmap_shared_entry ∘ ++ ⊗ ∘ le32[] ∘ :: ⊗ ∘ a64_movz ⊗ 0 source_address ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ 3 2 ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ ∘ + ⊗ ∘ ^ ⊗ 2 ∘ + ⊗ 10 2 1 3 ∘ :: ⊗ ∘ a64_movn ⊗ 0 ⊗ 0 4 ∘ :: ⊗ ∘ a64_movz ⊗ 0 ⊗ 0 5 ∅ ∘ bsd_trap ∘ + ⊗ 128 ∘ + ⊗ 64 5
 SharedViews ⊗ ℕ ⊗ ℕ ⊗ ℤ ℚ
-map_shared ∘ ∘ ⦇⦈ 𝔹 ⊗ share_region ⊗ ∘ ι₁ ⊗ SharedViews 0 ∘ ι₂ ⊤
+map_shared ∘ ∘ ⦇⦈ 𝔹 ⊗ share_region ⊗ ∘ ι₁ ⊗ SharedViews 0 ι₂
 preferred_cluster ∘ ∘ ⦇⦈ 𝔹 ⊗ str_P str_E
 darwin_qos_class ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ≻ 32 9
 Handle ∘ ⊕ ⊗ ChannelReply ChannelReply
@@ -119,10 +119,10 @@ bracket_fault_edge ∘ ι₂ ∘ ι₁ BracketFaultTrace
 observe_discharge ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ∘ ι₁ ReleaseTrace bracket_fault_edge
 observe_network ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ι₂ ∘ ι₂ ι₂
 dispatch_observed ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ observe_discharge BracketOp ∘ observe_network denied_call
-ObserveCall ∘ SysRequest ∘ ∘ SysObservation ↑ ⊤ ↑ ⊤
+ObserveCall ∘ SysRequest ∘ ∘ SysObservation 𝒩⁺ 𝒩⁺
 observe_boundary ⊗ ObserveCall dispatch_observed
 observe_darwin ∘ observe_boundary ⊗ run_bracket denied_call
-seal_observer ∘ ObserveCall 𝟙
+seal_observer ▸ ObserveCall
 HostBuild ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ ℤ ℤ²
 darwin_kernel_str ∘ ++ ⊗ ∘ ascii_lo ∘ :: ⊗ ∘ * ⊗ 3 8 ∘ :: ⊗ ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ 16 5 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 3 ∘ ++ ⊗ ∘ ascii_dig ∘ :: ⊗ 1 ∘ :: ⊗ 2 ∘ :: ⊗ 3 ∘ :: ⊗ 7 ∘ :: ⊗ 7 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ ++ ⊗ ∘ ascii_dig ∘ :: ⊗ 1 ∘ :: ⊗ 6 ∘ :: ⊗ 1 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ ++ ⊗ ∘ ascii_dig ∘ :: ⊗ 1 ∘ :: ⊗ 4 ∅ ∘ :: ⊗ ∘ ∸ ⊗ 128 2 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 5 ∘ :: ⊗ ∘ ≺ ∘ * ⊗ 6 8 ∘ ++ ⊗ ∘ ascii_hi ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ 5 ∘ :: ⊗ ∘ + ⊗ 10 2 ∘ :: ⊗ 5 ∘ :: ⊗ 1 ∘ :: ⊗ ∘ + ⊗ 16 3 ∘ :: ⊗ 5 ∅ ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 ∘ ++ ⊗ ∘ ascii_hi ∘ :: ⊗ 1 ∘ :: ⊗ ∘ + ⊗ 16 2 ∘ :: ⊗ ∘ + ⊗ 10 3 ∅ ∘ ++ ⊗ ∘ ascii_dig ∘ :: ⊗ 6 ∘ :: ⊗ 4 ∅ ∘ :: ⊗ ∘ ≺ ∘ + ⊗ 64 32 m4_silicon
 darwin_t8132_build ⊗ HostBuild ⊗ ∘ ++ ⊗ ∘ ascii_dig ∘ :: ⊗ 2 ∘ :: ⊗ 6 ∅ ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 6 ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 2 ∅ ⊗ ∘ ++ ⊗ ∘ ascii_dig simt_times ∘ :: ⊗ ∘ + ⊗ 64 7 ∘ ascii_dig ∘ :: ⊗ 8 ∘ :: ⊗ 3 ∅ ⊗ ∘ ++ ⊗ ∘ ascii_dig simt_times ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ + ⊗ ∘ * ⊗ 6 8 6 ∘ :: ⊗ ∘ + ⊗ 32 ∘ + ⊗ 10 4 ∘ :: ⊗ ∘ * ⊗ 6 8 ∅ ⊗ darwin_kernel_str ⊗ 4 ⊗ 6 10
@@ -134,16 +134,16 @@ MapOp ∘ ℕ ∘ ℤ ∘ ℤ ∘ ⇕ ⊗ SharedViews ⊤
 DiskCommit ∘ ℕ ∘ ℕ ∘ ℕ ∘ Barrier ∘ ⇕ ⊗ ℕ ⊤
 committed_disk ⊗ ℕ ⊗ ℕ 0
 disk_prefix ∘ interrupted_seal ⊗ seal_step ∘ append_frontier committed_disk
-disk_recovery ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ∘ π₁ read_committed ∘ ι₂ ⊤
+disk_recovery ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ π₁ ι₂
 publish_ans ∘ disk_recovery ∘ disk_prefix 8
-commit_disk ∘ ∘ ⦇⦈ 𝔹 ⊗ =? ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ π₁ CommitOp ⊗ publish_ans ∘ ι₂ ⊤ ∘ ι₂ ⊤
+commit_disk ∘ ∘ ⦇⦈ 𝔹 ⊗ =? ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ π₁ CommitOp ⊗ publish_ans ι₂ ι₂
 QueuePlacement ⊗ ℍₐ ⊗ ℤ ℍₐ
 QueuePair ⊗ QueuePlacement QueuePlacement
 PlaceQueues ∘ Market ∘ Market QueuePair
 place_queues ⊗ ⊗ Route ⊗ darwin_qos_class p_cluster ⊗ Route ⊗ darwin_qos_class e_cluster
 DarwinAdapter ∘ SysRequest SysObservation
 adapter_host ⊗ ℋₜ ⊗ DarwinAdapter ⊗ SysRequest ⊗ SysSuccess ⊗ SysFault 𝟙
-AdapterHistory ∘ ℕ ∘ ⊤ NativeCode
+AdapterHistory ∘ ℕ NativeCode
 InstallAdapter ∘ ℕ ∘ AdapterHistory AdapterHistory
 install_native ⊗ InstallAdapter ∘ ▸⇄ ∘ emit_native adapter_host
 MacOS25G83Implementation ⊗ T8132Implementation ⊗ HostBuild ⊗ ∘ DarwinText 𝔹 ⊗ ∘ 𝔹₈[] 𝔹₈[] ⊗ ∘ 𝔹₈[] ∘ ⇕ ⊗ 𝔹₈[] ⊤ ⊗ ∘ 𝔹₈[] 𝔹 ⊗ 𝔹₈[] ⊗ ∘ ℤ ∘ ℤ⁴ ∘ ⇕ ⊗ ℤ ⊤ ⊗ CommitOp ⊗ ∘ ℕ ∘ ℕ ∘ CloneReceipt ∘ ⊕ ⊗ CloneObservation ℤ ⊗ ∘ ℕ² ∘ 𝔹 ∘ ℕ ℕ² ⊗ ∘ ℤ ∘ ℤ 𝔹 ⊗ MapOp ⊗ ∘ 𝔹 ℤ ⊗ ∘ 𝔹 𝔹₈[] ⊗ BracketOp ⊗ 𝔹₈[] ⊗ ∘ 𝔹 ℤ ⊗ ∘ 𝔹 NetResult ⊗ ObserveCall ⊗ DarwinAdapter ⊗ InstallAdapter ⊗ DiskCommit ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ 𝔹₈[] ⊗ 𝔹₈[] PlaceQueues
@@ -168,12 +168,12 @@ flushed_ans_recovers_frontier ⊗ ∘ T8132CheckedFor ∘ = ⊗ ∘ ⇕ ⊗ ℕ 
 durable_commit ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ seal_ack ∘ = ⊗ ∘ ⇕ ⊗ ℕ ⊤ ⊗ DiskCommit ι₁ ∘ ⇒ ⊗ host_bindings ∘ ⇒ ⊗ ∘ ≅ =?≡ ∘ ⇒ ⊗ ∘ ≅ APFSFor flushed_ans_recovers_frontier
 publish_stage_root ∘ ∘ ⦇⦈ ⊕ ⊗ ▸⇄ 𝟙
 durable_stage_seal ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ seal_ack ⊗ ∘ = ⊗ ℕ ⊗ publish_stage_root ℕ ∘ = ⊗ ℕ ⊗ publish_stage_root ℕ ∘ ▷ ⊗ ∘ ⇕ ⊗ ℕ ⊤ ⊗ ⊗ ▸⇄= ▸⇄< ∘ ↔ durable_commit
-stale_transaction_rejected ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✗ =? ∘ = ⊗ ∘ ⇕ ⊗ ℕ ⊤ ⊗ DiskCommit ∘ ι₂ ⊤ ∘ ⇒ ⊗ host_bindings ∘ ≅ ⊗ 𝔹 ∘ ⇕ ⊗ ℕ ⊤
+stale_transaction_rejected ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✗ =? ∘ = ⊗ ∘ ⇕ ⊗ ℕ ⊤ ⊗ DiskCommit ι₂ ∘ ⇒ ⊗ host_bindings ∘ ≅ ⊗ 𝔹 ∘ ⇕ ⊗ ℕ ⊤
 clone_isolates_writes ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ clone_ok ⊗ ∘ = ⊗ ∘ ⊕ ⊗ CloneObservation ℤ ⊗ clone_apfs ι₁ ⊗ ∘ = ⊗ ℕ² ⊗ cow_write ℕ² ∘ = ⊗ ℕ² ⊗ cow_write ℕ² ⊗ ∘ ⇒ ⊗ APFSFor ≅ ⊗ APFSFor APFSFor
 shared_mmap_views ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ share_region ∘ = ⊗ ∘ ⇕ ⊗ SharedViews ⊤ ⊗ MapOp ι₁ ∘ ⇒ ⊗ UnifiedMemoryFor ≅
 BackingLookup ∘ ℕ ∘ ℤ ∘ ℤ ∘ ⇕ ⊗ ℤ ⊤
 view_span ⊗ ℤ ⊗ ℤ ⊗ ℤ 1
-read_view ∘ ∘ ⦇⦈ ⊕ ⊗ BackingLookup ⊗ ∘ load_byte view_span ∘ ι₂ ⊤
+read_view ∘ ∘ ⦇⦈ ⊕ ⊗ BackingLookup ⊗ ∘ load_byte view_span ι₂
 mapped_arena_cpu_gpu_agree ⊗ ∘ MacOSCheckedFor ∘ ∘ 𝔹✓ share_region ⊗ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈ ⊤ ⊗ read_view ι₁ ∘ = ⊗ ∘ ⇕ ⊗ 𝔹₈ ⊤ ⊗ read_view ι₁ ∘ ▷ ⊗ SharedViews ⊗ ⊗ ι₁⁻¹ shared_mmap_views ∘ ⇒ ⊗ MarketFor ≅
 queue_policy_requests ⊗ ∘ MacOSCheckedFor ⊗ ∘ = ⊗ ℤ ⊗ ℤ ∘ ≻ 32 ⊗ ∘ = ⊗ ℤ ⊗ ℤ 9 ⊗ ∘ = ⊗ ℍₐ ⊗ ℍₐ p_cluster ∘ = ⊗ ℍₐ ⊗ ℍₐ e_cluster ∘ ▷ ⊗ QueuePair ⊗ ⊗ UnifiedMemoryFor ⊗ ≡ ≡ ∘ ↔ host_bindings
 queues_minimize_makespan ⊗ ∘ MacOSCheckedFor ⊗ ∘ ≤ ⊗ makespan makespan ∘ ≤ ⊗ makespan makespan ∘ ▷ ⊗ QueuePair ⊗ ⊗ ∘ ⊔≤ MarketFor ∘ ⊔≤ MarketFor ∘ ↔ host_bindings
@@ -189,12 +189,12 @@ unaligned_share_excluded ⊗ ∘ MacOS25G83Implementation ∘ ∘ 𝔹✗ 16K∣
 invalid_mapping_excluded ⊗ ∘ MacOS25G83Implementation ∘ ∘ 𝔹✗ share_region ∘ ∘ = ⊗ ∘ ⇕ ⊗ SharedViews ⊤ ⊗ MapOp ι₁ ∘ ¬ MacOSCheckedFor ∘ ι₁≠ι₂ ∘ ⇒ ⊗ ↔ ∘ ⇒ ⊗ UnifiedMemoryFor ≅
 leaked_descriptor_excluded ⊗ ∘ MacOS25G83Implementation ∘ ⊥ ∘ = ⊗ Inventory ReleaseTrace ∘ ¬ MacOSCheckedFor ∘ ≅ ⊗ Discharge BoundaryFor
 network_leak_excluded ⊗ ∘ MacOS25G83Implementation ∘ ∘ = ⊗ NetResult ⊗ denied_call ι₁ ∘ ¬ MacOSCheckedFor ∘ ι₁≠ι₂ ∘ ⇒ ⊗ ↔ BoundaryFor
-syscall_adapter_bisimulation ⊗ ∘ MacOSCheckedFor ∘ = ⊗ ↑ ⊤ ⊗ DarwinAdapter ObserveCall ∘ ⇒ ⊗ ∘ ≅ ∘ ⇒ ⊗ BoundaryFor BoundaryFor ∘ ↔ BoundaryFor
-sealed_native_observations ⊗ ∘ MacOSCheckedFor ∘ > ⊗ ∘ = ⊗ ↑ ⊤ ⊗ execute_native ObserveCall ⊗ ∘ = ⊗ ℕ ⊗ π₂ 1 ∘ = ⊗ NativeCode ⊗ InstallAdapter AdapterHistory ⊗ ∘ ⇒ ⊗ ≅ syscall_adapter_bisimulation ⊗ ∘ ≅ host_bindings host_bindings
+syscall_adapter_bisimulation ⊗ ∘ MacOSCheckedFor ∘ = ⊗ 𝒩⁺ ⊗ DarwinAdapter ObserveCall ∘ ⇒ ⊗ ∘ ≅ ∘ ⇒ ⊗ BoundaryFor BoundaryFor ∘ ↔ BoundaryFor
+sealed_native_observations ⊗ ∘ MacOSCheckedFor ∘ > ⊗ ∘ = ⊗ 𝒩⁺ ⊗ execute_native ObserveCall ⊗ ∘ = ⊗ ℕ ⊗ π₂ 1 ∘ = ⊗ NativeCode ⊗ InstallAdapter AdapterHistory ⊗ ∘ ⇒ ⊗ ≅ syscall_adapter_bisimulation ⊗ ∘ ≅ host_bindings host_bindings
 sealed_negative_boundary ⊗ ∘ MacOSCheckedFor ∘ > ∘ 𝒩→ ⊗ 𝒩? 𝒩? ⊗ execute_native ∘ ObserveCall ∘ π₁ sealed_native_observations
 offline_kernel_boundary ⊗ ∘ MacOSCheckedFor ⊗ ∘ = ⊗ 𝒩 ⊗ 𝒩 𝒩0 ∘ = ⊗ NetResult ⊗ denied_call ∘ ι₂ 1 ⊗ ∘ IsolationFor host_board_proof BoundaryFor
 descriptor_conservation ⊗ ∘ MacOSCheckedFor ∘ LinearFrame ∘ = ⊗ Discharge ⊗ BracketOp Discharge BoundaryFor
-broken_pipe_releases_both_ends ⊗ ∘ MacOSCheckedFor ∘ LinearFrame ⊗ ∘ = ⊗ ℤ ⊗ ∘ fault_errno ∘ ι₂ ⊤ 32 ∘ = ⊗ Discharge ⊗ BracketOp Discharge ⊗ ≡ descriptor_conservation
+broken_pipe_releases_both_ends ⊗ ∘ MacOSCheckedFor ∘ LinearFrame ⊗ ∘ = ⊗ ℤ ⊗ ∘ fault_errno ι₂ 32 ∘ = ⊗ Discharge ⊗ BracketOp Discharge ⊗ ≡ descriptor_conservation
 required_boundary_result ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ observe_discharge Discharge ∘ ι₂ ∘ ι₂ 1
 observed_boundary_result ⊗ ∘ MacOSCheckedFor ∘ = ⊗ SysObservation ⊗ dispatch_observed required_boundary_result ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ≅ ⊗ observe_discharge descriptor_conservation ∘ ≅ ⊗ observe_network ∘ π₂ offline_kernel_boundary
 installed_boundary_result ⊗ ∘ MacOSCheckedFor ∘ = ⊗ SysObservation ⊗ ∘ π₁ execute_native required_boundary_result ∘ ⇒ ⊗ ∘ ≅ host_bindings ∘ ⇒ ⊗ BoundaryFor ∘ ⇒ ⊗ BoundaryFor observed_boundary_result

@@ -75,9 +75,9 @@ ftn_absurd ∘ ι₁ 0
 ftn_false_equation ∘ ι₁ ∘ ι₂ ∘ ι₁ ⊗ ✓ ✗
 ftn_pi01_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₁ LaneMask
 ftn_diagonal_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₁ ∘ ℕ LaneMask
-ftn_finite_hotel_claim ∘ ι₁ ∘ ι₂ ∘ ι₂ ∘ ι₂ cut_word
+ftn_finite_hotel_claim ∘ ι₁ ∘ ι₂ compose_word
 ftn_infinite_hotel_claim ∘ ι₁ ∘ ι₂ clock_kind
-FTNStageJudgment ∘ ℕ ∘ FTNClaim ↑ ⊤
+FTNStageJudgment ∘ ℕ ∘ FTNClaim 𝒩⁺
 FTNRefutation ⊗ ⊥ ∘ FTNStageJudgment ⊗ ℕ ftn_absurd ⊥ ∘ FTNStageJudgment ⊗ ℕ ftn_false_equation
 FTNTruth ∘ ∘ ⦇⦈ ⊕ ⊗ FTNArithmeticTruth FTNRefutation
 FTNArithmeticProof ∘ ∘ ⦇⦈ ℕ ⊗ FTNArithmeticTruth ∘ ⊕ ⊗ FTNArithmeticTruth FTNArithmeticProof
@@ -85,13 +85,13 @@ ftn_arithmetic_read ⊗ ∘ FTNArithmeticProof FTNArithmeticTruth ℂ𝔻±
 ftn_arithmetic_term ⊗ ∘ FTNArithmeticTruth FTNArithmeticProof ∘ ∘ ⦇⦈ ℕ ⊗ 𝟙 ι₁
 FTNDerivation ∘ ∘ ⦇⦈ ⊕ ⊗ FTNArithmeticProof ⊗ < FTNRefutation
 ftn_stage_read ⊗ ∘ FTNDerivation FTNTruth ∘ ∘ ⦇⦈ ⊕ ⊗ ftn_arithmetic_read π₂
-FTNVerifierImplementation ⊗ ℍv ⊗ ℂ𝔻* ⊗ 𝒩₆ ⊗ FTNStageJudgment ⊗ ∘ ℕ FTNClaim ⊗ FTNStageJudgment ⊗ LaneMask ⊗ ∘ 𝒩 ↑ ⊤ ⊗ ∘ 𝒩 ↑ ⊤ ⊗ ℍ* ⊗ ℍ‖ ⊗ <? <?
+FTNVerifierImplementation ⊗ ℍv ⊗ ℂ𝔻* ⊗ 𝒩₆ ⊗ FTNStageJudgment ⊗ ∘ ℕ FTNClaim ⊗ FTNStageJudgment ⊗ LaneMask ⊗ ∘ 𝒩 𝒩⁺ ⊗ ∘ 𝒩 𝒩⁺ ⊗ ℍ* ⊗ ℍ‖ ⊗ <? <?
 FTNHurwitzPrimeFor ⊗ ℙ ∘ 𝔹✓ ∘ =ℚ? ⊗ ∘ ℍ‖ ℋ→ℍ ⊗ ℕ 1
 FTNPrimeFactorFor ⊗ ℋ FTNHurwitzPrimeFor
 ftn_factor_product ∘ ∘ ⦇⦈ [] ⊗ ℍ1 ∘ ℍ* ℋ→ℍ
 FTNFactorizationFor ⊗ ℋ ⊗ ∘ [] FTNPrimeFactorFor ⊗ ∘ 𝔹✓ ∘ =ℚ? ⊗ ∘ ℍ‖ ℋ→ℍ 1ℚ ∘ 𝔹✓ ∘ ℍ=? ⊗ ∘ ℍ* ⊗ ℋ→ℍ ftn_factor_product ℋ→ℍ
 FTNAdmissionFor ⊗ ∘ FTNStageJudgment FTNDerivation ∘ FTNDerivation FTNStageJudgment
-FTNPolarFor ⊗ ∘ = ⊗ ↑ ⊤ ⊗ ∘ 𝒩 ↑ ⊤ 𝒩⁺ ∘ = ⊗ ↑ ⊤ ⊗ ∘ 𝒩 ↑ ⊤ 𝒩⁻
+FTNPolarFor ⊗ ∘ = ⊗ 𝒩⁺ ⊗ ∘ 𝒩 𝒩⁺ 𝒩⁺ ∘ = ⊗ 𝒩⁺ ⊗ ∘ 𝒩 𝒩⁺ 𝒩⁻
 FTNBasisFor ∘ = ⊗ 𝔹 ⊗ LaneMask ∘ <? ⊗ ℕ ftn_basis_size
 FTNHamiltonFor ⊗ ∘ 𝔹✓ ∘ ℍ=? ⊗ ℍ* ℍ* ∘ 𝔹✓ ∘ =ℚ? ⊗ ℍ‖ ℍ‖
 FTNModalFor ⊗ ∘ = ⊗ 𝔹 ⊗ ∘ ℕ² 𝔹 <? ∘ = ⊗ 𝔹 ⊗ ∘ ℕ² 𝔹 <?
@@ -133,7 +133,7 @@ ftn_verified_pi01 ⊗ FTNCheckedFor ⊗ ∘ FTNStageJudgment ftn_pi01_claim ∘ 
 ftn_open_frontier ⊗ FTNCheckedFor ⊗ ⊥ ∘ FTNStageJudgment ftn_diagonal_claim ∘ π₂ FTNFrontierFor
 ftn_no_self_typing ⊗ FTNCheckedFor ⊗ ∘ 𝔹✗ <? ∘ ⇒ ⊗ FTNModalFor <?⊥
 ftn_no_circular_reflection ⊗ FTNCheckedFor ⊗ ∘ 𝔹✗ <? ∘ ⇒ ⊗ ∘ π₂ FTNModalFor <?⊥
-FTNPrimitiveEvidence ⊗ 𝒩₆≡ ⊗ ∘ 𝔹✓ <? ⊗ ∘ = ⊗ 𝒩 ⊗ 𝒩 ∘ π₁ 𝒩₆ ⊗ ∘ = ⊗ 𝒩 ⊗ 𝒩 ∘ ‼ ⊗ 1 𝒩₆ ⊗ ∘ = ⊗ 𝒩 ⊗ 𝒩 ∘ ‼ ⊗ 2 𝒩₆ ⊗ ∘ = ⊗ 𝒩→ ⊗ 𝒩→ ∘ ‼ ⊗ 3 𝒩₆ ⊗ ∘ = ⊗ 𝒩↑ ⊗ 𝒩↑ ∘ ‼ ⊗ 4 𝒩₆ ∘ = ⊗ 𝒩 ⊗ 𝒩 ∘ ↘ ⊗ 5 𝒩₆
+FTNPrimitiveEvidence ⊗ 𝒩₆≡ ⊗ ∘ 𝔹✓ <? ⊗ ∘ = ⊗ 𝒩 ⊗ 𝒩 𝒩 ⊗ ∘ = ⊗ 𝒩 ⊗ 𝒩 ∘ ‼ ⊗ 1 𝒩₆ ⊗ ∘ = ⊗ 𝒩 ⊗ 𝒩 ∘ ‼ ⊗ 2 𝒩₆ ⊗ ∘ = ⊗ 𝒩→ ⊗ 𝒩→ ∘ ‼ ⊗ 3 𝒩₆ ⊗ ∘ = ⊗ 𝒩↑ ⊗ 𝒩↑ ∘ ‼ ⊗ 4 𝒩₆ ∘ = ⊗ 𝒩 ⊗ 𝒩 ∘ ↘ ⊗ 5 𝒩₆
 ftn_with_semantics ⊗ 𝒩₆ ⊗ FTNStageJudgment ⊗ ℂ𝔻* ⊗ ℍv ftn_reference
 ftn_refute ⊗ ⊥ ∘ FTNCheckedFor ftn_with_semantics ftn_reference_checked
 ftn_wrong_top ∘ ftn_with_semantics ⊗ ⊗ 𝒩0 ∘ π₂ 𝒩₆₀ ⊗ FTNDerivation ⊗ ℂ𝔻* ℍv

@@ -33,8 +33,8 @@ def Laws.compress_empty_node(t):
     case VLaws.SSeq{+a, +b}:
       iha = Equal.sym(R.CompRes, R.compress_node(VLaws.six_to_expr(a), V.empty_env()), R.CompRes{VLaws.six_to_expr(a), Some{VLaws.six_to_term(a)}, False{}}, Laws.compress_empty_node(a))
       ihb = Equal.sym(R.CompRes, R.compress_node(VLaws.six_to_expr(b), V.empty_env()), R.CompRes{VLaws.six_to_expr(b), Some{VLaws.six_to_term(b)}, False{}}, Laws.compress_empty_node(b))
-      %iha : {R.comp_binary(_, R.compress_node(VLaws.six_to_expr(b), V.empty_env()), V.TEmpty{}, x => y => P.Seq{x, y}, ta => tb => V.mk_seq(ta, tb)) == R.CompRes{P.Seq{VLaws.six_to_expr(a), VLaws.six_to_expr(b)}, Some{V.mk_seq(VLaws.six_to_term(a), VLaws.six_to_term(b))}, False{}} : R.CompRes}
-      %ihb : {R.comp_binary(R.CompRes{VLaws.six_to_expr(a), Some{VLaws.six_to_term(a)}, False{}}, _, V.TEmpty{}, x => y => P.Seq{x, y}, ta => tb => V.mk_seq(ta, tb)) == R.CompRes{P.Seq{VLaws.six_to_expr(a), VLaws.six_to_expr(b)}, Some{V.mk_seq(VLaws.six_to_term(a), VLaws.six_to_term(b))}, False{}} : R.CompRes}
+      %iha : {R.comp_binary(_, R.compress_node(VLaws.six_to_expr(b), V.empty_env()), V.TEmpty{}, x => y => P.Seq{x, y}, ta => tb => V.seq_norm(ta, tb)) == R.CompRes{P.Seq{VLaws.six_to_expr(a), VLaws.six_to_expr(b)}, Some{V.seq_norm(VLaws.six_to_term(a), VLaws.six_to_term(b))}, False{}} : R.CompRes}
+      %ihb : {R.comp_binary(R.CompRes{VLaws.six_to_expr(a), Some{VLaws.six_to_term(a)}, False{}}, _, V.TEmpty{}, x => y => P.Seq{x, y}, ta => tb => V.seq_norm(ta, tb)) == R.CompRes{P.Seq{VLaws.six_to_expr(a), VLaws.six_to_expr(b)}, Some{V.seq_norm(VLaws.six_to_term(a), VLaws.six_to_term(b))}, False{}} : R.CompRes}
       {==}
 
 def Laws.compress_empty_identity(t):
@@ -108,19 +108,19 @@ def Laws.compress_preserves_term(t, env):
         R.compress_node(VLaws.six_to_expr(a), env),
         R.compress_node(VLaws.six_to_expr(b), env),
         VLaws.six_to_term(a), VLaws.six_to_term(b),
-        V.env_index(env), x => y => P.Seq{x, y}, ta => tb => V.mk_seq(ta, tb),
+        V.env_index(env), x => y => P.Seq{x, y}, ta => tb => V.seq_norm(ta, tb),
         Laws.compress_preserves_term(a, env),
         Laws.compress_preserves_term(b, env))
 
 def compress_bot_node(+nm: String, env: V.Env) -> {R.compress_node(P.Bot{P.Top{}}, V.env_add(nm, V.mk_bot(V.NTop{}), env)) == R.CompRes{P.Atom{nm}, Some{V.mk_bot(V.NTop{})}, True{}} : R.CompRes}:
   match env:
-    case V.Env{_, idx, _}:
+    case V.Env{_, idx, _, rk}:
       +t = V.mk_bot(V.NTop{})
       sf = Equal.sym(
         Maybe<&2, String>,
-        V.trie_find(32n, V.term_hash(t), t, V.trie_insert(32n, V.term_hash(t), V.Entry{nm, t}, idx)),
+        V.trie_find(32n, V.term_hash(t), t, V.trie_insert(32n, V.term_hash(t), V.Entry{nm, t, rk}, idx)),
         Some{nm},
-        VLaws.trie_find_insert(32n, V.term_hash(t), nm, t, idx))
+        VLaws.trie_find_insert(32n, V.term_hash(t), nm, t, rk, idx))
       %sf : {R.pick_compressed(_, P.Bot{P.Top{}}, t, False{}) == R.CompRes{P.Atom{nm}, Some{t}, True{}} : R.CompRes}
       {==}
 

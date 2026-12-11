@@ -91,19 +91,18 @@ address_id ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ℕ addre
 read_prefix ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ⊗ ℕ Instruction read_prefix
 Mask ∘ ℙᶜ ∘ ℍω 𝔹
 Glyph ⊗ ℕ Segment
-cell_flow ⊗ ∘ π₁ π₂ ⊗ π₁ ∘ π₂ π₂
-flow_cell ⊗ ∘ π₁ SceneCell ∘ 𝕁̇ ∘ π₂ SceneCell
+cell_flow ⊗ ¬ ⊗ π₁ 𝟙
+flow_cell ⊗ ℕ ∘ 𝕁̇ ℍ⁴²
 glyph_at ⊗ ∘ π₁ read_cell ⊗ ∘ π₂ read_cell ∘ cell_flow read_cell
 inside_dot ∘ ≤? ⊗ ∘ π₁ ∘ ℍ‖ ∘ ℍ− ⊗ ℙ↑ ∘ π₁ 𝕁̇ ∘ * ⊗ ² ≻
 screen_prefix ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ inside_dot ∘ ∧ ⊗ screen_prefix screen_prefix
 screen_mask ∘ screen_prefix ⊗ TermPrefix glyph_at
 LiftOperand ∘ ⊕ ⊗ ⊤ ChannelReply
-dot_word ∘ ι₁ ℕ
-cut_word ∘ ι₂ dot_word
-tensor_word ∘ ι₂ ∘ ι₂ 0
+cut_word ∘ ι₂ 0
+tensor_word ∘ ι₂ cut_word
 compose_word ∘ ι₂ tensor_word
 lift_word ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₁ LiftOperand
-seal_word ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₂ ⊤
+seal_word ∘ ι₂ ∘ ι₂ ∘ ι₂ ∘ ι₂ ι₂
 OneExpression ∘ = ⊗ ∘ ? ℕ ⊗ ∘ 𝕋ₛ ι₂ ∘ ι₂ ≻
 stack_append ⊗ ∘ = ⊗ ∘ ? ℕ ⊗ ∘ 𝕋ₛ ++ ∘ 𝕋ₛ 𝕋ₛ ∘ ∘ ⦇⦈ [] ⊗ ≡ ∘ ≅ 𝕋ₛ
 unary_tree ⊗ ∘ ∘ = ⊗ ∘ 𝔽 3 ⊗ 𝕆ₚ# 1 ∘ OneExpression ∘ OneExpression ∘ :: ⊗ 𝕆ₚ Source ∘ ⇒ ⊗ ∘ ≅ 𝕋ₛ ≅
@@ -115,15 +114,15 @@ literal ⊗ ∘ ℕ ℕ ∘ :: ⊗ 𝕆ₚ ∅
 surround ⊗ π₁ ∘ :: ⊗ 𝕆ₚ π₂
 children ⊗ π₁ ∘ :: ⊗ 𝕆ₚ ∘ ++ π₂²
 visit ∘ ∘ ⦇⦈ 𝔹 ⊗ 0?ᵇ ⊗ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ≤? ⊗ 2 ℕ ⊗ ∘ surround lift_word Walk ∘ literal lift_word
-Support ∘ ℕ ↑ ⊤
+Support ∘ ℕ 𝒩⁺
 Contains ∘ Support Support
 Outside ∘ ⊥ Support ∘ = ⊗ ℕ ⊗ π₁ ℕ
-ConePlan ⊗ Support ⊗ ∘ Support ↑ ⊤ ⊗ Walk ⊗ ∘ Support Contains ⊗ ∘ Contains ↑ ⊤ ⊗ Outside OneExpression
+ConePlan ⊗ Support ⊗ Support ⊗ Walk ⊗ ∘ Support Contains ⊗ Contains ⊗ Outside OneExpression
 terminal_plan ⊗ ConePlan ⊗ ¬ ⊗ ⊤ ⊗ literal ⊗ ∘ ⦇⦈ ¬ ⊗ ⊤ ⊗ ≡ ≅
 unary_plan ⊗ ConePlan ⊗ Support ⊗ surround unary_tree
 binary_plan ⊗ ConePlan ⊗ ⊕ ⊗ children ⊗ stack_append binary_tree
 visit_plan ⊗ ConePlan ⊗ ⊕ ⊗ visit ⊗ Outside unary_tree
-prefix_fields ∘ ∘ ⦇⦈ [] ⊗ Source ∘ :: ⊗ tensor_word ∘ :: ⊗ dot_word Source
+prefix_fields ∘ ∘ ⦇⦈ [] ⊗ Source ∘ :: ⊗ tensor_word ∘ :: ⊗ 0 Source
 with_fields ⊗ ConePlan ⊗ prefix_fields binary_tree
 plan_prefix ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ visit_plan with_fields plan_prefix
 focus_plan ∘ plan_prefix ⊗ TermPrefix version_body
@@ -143,8 +142,8 @@ lift_code ⊗ 𝕋₆ 4
 later_code ⊗ 𝕋₆ 5
 emit_word ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ push_code top_code ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ push_code cut_code ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ push_code tensor_code ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ push_code comp_code ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ push_code lift_code ∘ push_code later_code
 Bounded ⊗ 𝕋[] ∘ ≤ ⊗ |[]| ℕ
-window_complete ⊗ ∘ ∘ 𝔹✓ ∘ ≤? ⊗ |[]| ℕ ∘ = ⊗ 𝕋[] ⊗ ∘ π₁ 𝕋↾ 𝕋[] ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ∘ ⦇⦈ ¬ ✗≠✓ ∘ ≅ ::
-PatchRoundtrip ∘ = ⊗ ↑ ⊤ ⊗ ∘ ℨ⇄ ⊗ ℨ↗ ℨ← ℨ←
+window_complete ⊗ ∘ ∘ 𝔹✓ ∘ ≤? ⊗ |[]| ℕ ∘ = ⊗ 𝕋[] ⊗ ↾ₙ 𝕋[] ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ∘ ⦇⦈ ¬ ✗≠✓ ∘ ≅ ::
+PatchRoundtrip ∘ = ⊗ 𝒩⁺ ⊗ ∘ ℨ⇄ ⊗ ℨ↗ ℨ← ℨ←
 zipper_wire_roundtrip ⊗ PatchRoundtrip ∘ ∘ ⦇⦈ ℕ ⊗ ≡ ∘ ∘ ⦇⦈ 𝔹 ⊗ ≅ ≅
 current_cell ∘ read_cell ∘ Replica 𝔽
 Touch ⊗ ℙᶜ ⊗ ℍω ⊗ ℍω ∘ ⊕ ⊗ ⊤ ⊗ ℍω ℍω
@@ -156,7 +155,7 @@ pull_input ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ ∘ ∘ ⦇⦈ ⊕ ⊗ ContactMap Ge
 Affordances ⊗ ℕ ℋₗ
 immediate_children ∘ ∘ ⦇⦈ ⊕ ⊗ ∅ ∘ ∘ ⦇⦈ ⊕ ⊗ ∅ ∘ :: ⊗ address_id ∅
 advertise ⊗ ℕ ⊗ focus_value ∘ immediate_children read_prefix
-menu_source ∘ :: ⊗ seal_word ∘ :: ⊗ compose_word ∘ :: ⊗ dot_word ∘ :: ⊗ compose_word ∘ :: ⊗ dot_word ∘ ∘ ⦇⦈ [] ⊗ Source ∘ :: ⊗ compose_word ∘ :: ⊗ lift_word Source
+menu_source ∘ :: ⊗ seal_word ∘ :: ⊗ compose_word ∘ :: ⊗ 0 ∘ :: ⊗ compose_word ∘ :: ⊗ 0 ∘ ∘ ⦇⦈ [] ⊗ Source ∘ :: ⊗ compose_word ∘ :: ⊗ lift_word Source
 Screen ⊗ Mask Affordances
 projection ∘ ∘ ⦇⦈ ⊕ ⊗ Screen Bounded
 agent_tape ∘ ℙᵣ focus_fragment
@@ -174,7 +173,7 @@ Command ⊗ ℕ ∘ ⊕ ⊗ ℕ 𝔽
 LawVersion ∘ Cursor ∘ Feedback ∘ SceneCell SceneCell
 Live ⊗ LawVersion Session
 allowed ∘ ∧ ⊗ =? ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ∧ ⊗ screen_mask lists_child ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ≤? ⊗ ∘ |[]| agent_tape ℕ ⊗ lists_child ∘ ∧ ⊗ ∘ ≤? ⊗ ∘ |[]| fold_focus ℕ =?
-check_hole ∘ ∘ ⦇⦈ 𝔹 ⊗ 0 ∘ ι₂ 𝟙
+check_hole ∘ ∘ ⦇⦈ 𝔹 ⊗ 0 ι₂
 edit_image ∘ ∘ ⦇⦈ 𝔹 ⊗ =? ⊗ pack_cell Image
 proposed ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ edit_image ∘ LawVersion ⊗ pull_input current_cell Image
 successor ⊗ ⊗ TermPrefix ⊗ ∘ Commit proposed 𝔽 Cursor
@@ -186,12 +185,12 @@ ApplyPatch ∘ ⊗ ℕ Source ∘ ℨ ℨ
 encode_patch ⊗ EncodePatch ⊗ ℨ↗ Source
 apply_patch ⊗ ApplyPatch ℨ⇄
 replay_update ⊗ ℕ ∘ ApplyPatch ⊗ ∘ EncodePatch focus_fragment ∘ π₂ view_tree
-pull_rejection ⊗ 𝒰ℐ← ⊗ ∘ π₁ π₂ 𝒩⚡
+pull_rejection ⊗ 𝒰ℐ← ⊗ ¬ 𝒩⚡
 Upgrade ∘ ∘ ⦇⦈ 𝔹 ⊗ 𝒩⊤ 𝒩0
 LawLift ∘ 𝒩⁺ ∘ 𝒩↑ ∘ 𝒩? LawVersion
 Install ∘ ∘ StratCapGrant Upgrade ∘ LawLift ∘ Live Live
 install_version ⊗ Install π₂²
-evolve_image ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ pack_cell ∘ π₁ splice ∘ pack_cell flow_cell
+evolve_image ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ pack_cell 𝕁̇ ∘ pack_cell flow_cell
 Tick ∘ Live ∘ ℍ→ ∘ ℚ Live
 tick_with ⊗ LawVersion ⊗ ⊗ TermPrefix ∘ Commit evolve_image Cursor
 Printer ∘ Source 𝕋[]
@@ -222,7 +221,7 @@ indexed_version_storage ⊗ ∘ OrganizationFor ⊗ ∘ = ⊗ ℋₗ ⊗ ∘ π�
 shared_tag_reads ⊗ ∘ OrganizationFor ⊗ ∘ = ⊗ 𝔽 ⊗ ∘ π₂ ResolveTag 𝔽 ∘ = ⊗ ℋₗ ⊗ version_body ∘ π₂ Share ⊗ ∘ ⇒ ⊗ ∘ ≅ OrganizationFor ∘ ⇒ ⊗ IndexedLookup installed_tag ∘ ⇒ ⊗ ∘ ≅ version_body ∘ ↔ indexed_version_storage
 cross_tags ∘ :: ⊗ ⊗ 0 1 ∘ :: ⊗ ⊗ 1 0 ∅
 cross_index ∘ install_tags ⊗ 0 cross_tags
-distinct_axis_aliases ⊗ ⊗ ∘ = ⊗ 𝔽 ⊗ ∘ π₂ ResolveTag 0 ⊗ ∘ = ⊗ 𝔽 ⊗ ∘ π₂ ResolveTag 0 ⊗ ∘ = ⊗ 𝔽 ⊗ ∘ π₂ ResolveTag ∘ ι₂ 0 ⊗ ∘ = ⊗ 𝔽 ⊗ ∘ π₂ ResolveTag ∘ ι₂ 0 ∘ = ⊗ ℋₗ ⊗ version_body ∘ π₂ Share ⊗ ≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ≡
+distinct_axis_aliases ⊗ ⊗ ∘ = ⊗ 𝔽 ⊗ ∘ π₂ ResolveTag 0 ⊗ ∘ = ⊗ 𝔽 ⊗ ∘ π₂ ResolveTag 0 ⊗ ∘ = ⊗ 𝔽 ⊗ ∘ π₂ ResolveTag cut_word ⊗ ∘ = ⊗ 𝔽 ⊗ ∘ π₂ ResolveTag cut_word ∘ = ⊗ ℋₗ ⊗ version_body ∘ π₂ Share ⊗ ≡ ⊗ ≡ ⊗ ≡ ⊗ ≡ ≡
 corrupt_lookup ⊗ ResolveTag ∘ TagIndex π₁²
 corrupt_lookup_rejected ⊗ ⊥ ∘ IndexedLookup corrupt_lookup ∘ ι₁≠ι₂ ↔
 corrupt_lookup_certified ⊥ ⊗ ∘ IndexedLookup corrupt_lookup ≡
@@ -240,7 +239,7 @@ StratificationFor ⊗ HATEOASImplementation ⊗ ∘ = ⊗ Live ⊗ Tick tick_wit
 stratification_model ⊗ ∘ StratificationFor client_impl ⊗ ≡ ⊗ commit_image_seals ⊗ ≡ ⊗ ⊗ ⊤ ⊤ π₂
 sealed_integration_image ⊗ ∘ StratificationFor ∘ = ⊗ Image ⊗ Image evolve_image ∘ π₁ ∘ π₂ StratificationFor
 OfflineResult ∘ ⊕ ⊗ Live ∘ 𝒩⁻ BranchChu
-resume_join ⊗ ∘ π₁ Live Session
+resume_join ∘ MergeBranches Live
 offline_turn ∘ ∘ ⦇⦈ ⊕ ⊗ MergeBranches ⊗ ∘ ι₁ resume_join ι₂
 fixed_offline_merge ⊗ ∘ OrganizationFor ∘ Compatible ⊗ Live ⊗ ∘ = ⊗ OfflineResult ⊗ offline_turn ι₁ ⊗ ∘ = ⊗ LawVersion ⊗ LawVersion LawVersion Seal ⊗ Live ⊗ ∘ ≅ ⊗ JoinOutcome MergeDecision ⊗ ≡ ∘ ▷ ⊗ Replica ⊗ commit_image_seals ↔
 HATEOASCheckedFor ⊗ HATEOASImplementation ⊗ OrganizationFor ⊗ ObservationFor ⊗ ClosureFor StratificationFor
@@ -263,8 +262,8 @@ offered_agent_edit ⊗ ∘ HATEOASCheckedFor ∘ ∘ 𝔹✓ ∘ ≤? ⊗ ∘ |[
 collapsed_storage_impossible ⊗ ∘ HATEOASCheckedFor ⊥ ∘ = ⊗ ℕ ⊗ ∘ 𝒟ᶜ Folders ∘ + ⊗ ∘ ≻ ≻ ∘ ≻ ∘ |[]| ∘ π₂ ∘ π₂ Share ∘ ≮ ∘ ▷ ⊗ ℕ ⊗ storage_gap =
 constant_printer_impossible ⊗ ∘ HATEOASCheckedFor ⊥ ∘ = ⊗ 𝕋[] ⊗ ∘ Printer ∅ ∘ Printer ∘ :: ⊗ seal_word ∅ ∘ 0≠≻ ∘ ≅ ⊗ |[]| ∘ ⇒ ⊗ ∘ ↔ ObservationFor ∘ ⇒ ⊗ = ObservationFor
 malformed_source_denied ⊗ ∘ HATEOASCheckedFor ⊥ ∘ = ⊗ ∘ ? Source ⊗ ∘ Parser ∘ push_code ⊗ lift_code ∅ ι₂ ∘ ι₁≠ι₂ ∘ ⇒ ⊗ ∘ ↔ ObservationFor =
-source_roundtrip_observations ⊗ ∘ HATEOASCheckedFor ∘ = ⊗ ∘ ? ↑ ⊤ ⊗ ∘ Parser Printer ι₂ ∘ ⇒ ⊗ ∘ ≅ ℙ⇄ ∘ ≅ ⦇⦈
-tape_roundtrip_observations ⊗ ∘ HATEOASCheckedFor ∘ ∘ = ⊗ ∘ ? Source ⊗ Parser ι₂ ∘ = ⊗ ↑ ⊤ ⊗ Printer 𝕋[] ∘ ⇒ ⊗ ∘ ≅ ∘ ↔ ∘ ▷ ⊗ ∘ ? Source ⊗ ℙ⇄ = ⦇⦈
+source_roundtrip_observations ⊗ ∘ HATEOASCheckedFor ∘ = ⊗ ∘ ? 𝒩⁺ ⊗ ∘ Parser Printer ι₂ ∘ ⇒ ⊗ ∘ ≅ ℙ⇄ ∘ ≅ ⦇⦈
+tape_roundtrip_observations ⊗ ∘ HATEOASCheckedFor ∘ ∘ = ⊗ ∘ ? Source ⊗ Parser ι₂ ∘ = ⊗ 𝒩⁺ ⊗ Printer 𝕋[] ∘ ⇒ ⊗ ∘ ≅ ∘ ↔ ∘ ▷ ⊗ ∘ ? Source ⊗ ℙ⇄ = ⦇⦈
 source_chu_iso ⊗ ∘ HATEOASCheckedFor 𝕋⇄ ⊗ ∘ ⇒ ⊗ ∘ ↔ ℙ⇄ ≅ ∘ ⇒ ⊗ ∘ ▷ ⊗ ∘ ? Source ⊗ ℙ⇄ = ObservationFor
 single_dot ⊗ Bulk ⊗ ⊗ ftn_absurd ⊤ ⊗ source_address 0
 dot_cursor ⊗ Session ⊗ single_dot ⊗ 0 ⊤
@@ -272,9 +271,9 @@ origin_screen ∘ ι₁ ⊗ Touch ⊗ ⊗ 0 ℍ0 ⊗ ⊗ 0ℚ ⊗ 0ℚ 0ℚ ⊗ 
 author_word ⊗ LawVersion ⊗ ≻ π₂
 first_write ⊗ 0 ftn_absurd
 screen_authorship ⊗ ⊗ ∘ 𝔹? ∘ allowed ⊗ origin_screen ⊗ dot_cursor first_write ∘ = ⊗ ℕ ⊗ ∘ focus_value drive 1 ⊗ ⊤ ≡
-folded_agent_drill ⊗ ∘ 𝔹? ∘ allowed ⊗ ∘ ι₂ 3 ⊗ dot_cursor ⊗ 0 ∘ ι₂ 0 ⊤
+folded_agent_drill ⊗ ∘ 𝔹? ∘ allowed ⊗ ∘ ι₂ 3 ⊗ dot_cursor ⊗ 0 cut_word ⊤
 stale_screen_action ⊥ ⊗ ∘ 𝔹? ∘ allowed ⊗ origin_screen ⊗ dot_cursor ⊗ 1 ftn_absurd ⊤
-hidden_agent_action ⊥ ⊗ ∘ 𝔹? ∘ allowed ⊗ ∘ ι₂ 0 ⊗ dot_cursor first_write ⊤
+hidden_agent_action ⊥ ⊗ ∘ 𝔹? ∘ allowed ⊗ cut_word ⊗ dot_cursor first_write ⊤
 forged_pinned_grant ⊥ ⊗ ∘ StratCapGrant ∘ Upgrade ✗ ⊗ ⊤ ⊤
 substituted_candidate ⊥ ⊗ ∘ HATEOASCheckedFor client_impl client_checked
-Modified_Hypermedia_Theorem ▸ ⊗ Screen_Hamilton ⊗ AxisPair ⊗ Table ⊗ copy_entries ⊗ Segment ⊗ splice ⊗ SceneCell ⊗ pack_cell ⊗ read_cell ⊗ cell_repack ⊗ jet_readback ⊗ scene_schema ⊗ Bulk ⊗ version_body ⊗ address_id ⊗ read_prefix ⊗ Mask ⊗ Glyph ⊗ cell_flow ⊗ flow_cell ⊗ glyph_at ⊗ inside_dot ⊗ screen_prefix ⊗ screen_mask ⊗ LiftOperand ⊗ dot_word ⊗ cut_word ⊗ tensor_word ⊗ compose_word ⊗ lift_word ⊗ seal_word ⊗ OneExpression ⊗ stack_append ⊗ unary_tree ⊗ binary_tree ⊗ unvisited ⊗ touch ⊗ Walk ⊗ literal ⊗ surround ⊗ children ⊗ visit ⊗ Support ⊗ Contains ⊗ Outside ⊗ ConePlan ⊗ terminal_plan ⊗ unary_plan ⊗ binary_plan ⊗ visit_plan ⊗ prefix_fields ⊗ with_fields ⊗ plan_prefix ⊗ focus_plan ⊗ cone_program ⊗ single_use_inline ⊗ shared_first_definition ⊗ depth_first_locality ⊗ repeated_edge_is_reference ⊗ Source ⊗ push_code ⊗ push_arg ⊗ top_code ⊗ cut_code ⊗ tensor_code ⊗ comp_code ⊗ lift_code ⊗ later_code ⊗ emit_word ⊗ Bounded ⊗ window_complete ⊗ PatchRoundtrip ⊗ zipper_wire_roundtrip ⊗ current_cell ⊗ Touch ⊗ Observer ⊗ Feedback ⊗ ContactMap ⊗ GestureMap ⊗ pull_input ⊗ Affordances ⊗ immediate_children ⊗ advertise ⊗ menu_source ⊗ Screen ⊗ projection ⊗ agent_tape ⊗ fold_focus ⊗ window ⊗ WindowSpec ⊗ window_spec ⊗ resume_address ⊗ address_resumes_cone ⊗ show_slice ⊗ lists_child ⊗ Cursor ⊗ Session ⊗ Command ⊗ LawVersion ⊗ Live ⊗ allowed ⊗ check_hole ⊗ edit_image ⊗ proposed ⊗ successor ⊗ focus_value ⊗ focus_fragment ⊗ view_tree ⊗ EncodePatch ⊗ ApplyPatch ⊗ encode_patch ⊗ apply_patch ⊗ replay_update ⊗ pull_rejection ⊗ Upgrade ⊗ LawLift ⊗ Install ⊗ install_version ⊗ evolve_image ⊗ Tick ⊗ tick_with ⊗ Printer ⊗ Parser ⊗ finish_tree ⊗ parse_tree ⊗ tree_roundtrip ⊗ TagIndex ⊗ ResolveTag ⊗ Share ⊗ Folders ⊗ Observe ⊗ Offer ⊗ Turn ⊗ HATEOASImplementation ⊗ client_impl ⊗ IndexedLookup ⊗ OrganizationFor ⊗ organization_model ⊗ DeclaredTag ⊗ decide_tags ⊗ install_tags ⊗ installed_tag ⊗ preserves_other_tags ⊗ storage_gap ⊗ version_table ⊗ indexed_version_storage ⊗ shared_tag_reads ⊗ cross_tags ⊗ cross_index ⊗ distinct_axis_aliases ⊗ corrupt_lookup ⊗ corrupt_lookup_rejected ⊗ corrupt_lookup_certified ⊗ empty_lift_witness_lookup ⊗ ObservationFor ⊗ observation_model ⊗ checked_agent_slice ⊗ checked_cone_parse ⊗ missing_children_denied ⊗ observed_program ⊗ observed_fold ⊗ ClosureFor ⊗ closure_model ⊗ StratificationFor ⊗ stratification_model ⊗ sealed_integration_image ⊗ OfflineResult ⊗ resume_join ⊗ offline_turn ⊗ fixed_offline_merge ⊗ HATEOASCheckedFor ⊗ client_checked ⊗ drive ⊗ unfold_turns ⊗ next_observation ⊗ fixed_state_turn ⊗ BaseEvent ⊗ merge_live ⊗ run_base ⊗ base_preserves_law ⊗ UpgradeEvent ⊗ ClientEvent ⊗ run_event ⊗ mutation_requires_lift ⊗ pinned_event_preserves_law ⊗ unoffered_turn ⊗ offered_agent_edit ⊗ collapsed_storage_impossible ⊗ constant_printer_impossible ⊗ malformed_source_denied ⊗ source_roundtrip_observations ⊗ tape_roundtrip_observations ⊗ source_chu_iso ⊗ single_dot ⊗ dot_cursor ⊗ origin_screen ⊗ author_word ⊗ first_write ⊗ screen_authorship ⊗ folded_agent_drill ⊗ stale_screen_action ⊗ hidden_agent_action ⊗ forged_pinned_grant substituted_candidate
+Modified_Hypermedia_Theorem ▸ ⊗ Screen_Hamilton ⊗ AxisPair ⊗ Table ⊗ copy_entries ⊗ Segment ⊗ splice ⊗ SceneCell ⊗ pack_cell ⊗ read_cell ⊗ cell_repack ⊗ jet_readback ⊗ scene_schema ⊗ Bulk ⊗ version_body ⊗ address_id ⊗ read_prefix ⊗ Mask ⊗ Glyph ⊗ cell_flow ⊗ flow_cell ⊗ glyph_at ⊗ inside_dot ⊗ screen_prefix ⊗ screen_mask ⊗ LiftOperand ⊗ cut_word ⊗ tensor_word ⊗ compose_word ⊗ lift_word ⊗ seal_word ⊗ OneExpression ⊗ stack_append ⊗ unary_tree ⊗ binary_tree ⊗ unvisited ⊗ touch ⊗ Walk ⊗ literal ⊗ surround ⊗ children ⊗ visit ⊗ Support ⊗ Contains ⊗ Outside ⊗ ConePlan ⊗ terminal_plan ⊗ unary_plan ⊗ binary_plan ⊗ visit_plan ⊗ prefix_fields ⊗ with_fields ⊗ plan_prefix ⊗ focus_plan ⊗ cone_program ⊗ single_use_inline ⊗ shared_first_definition ⊗ depth_first_locality ⊗ repeated_edge_is_reference ⊗ Source ⊗ push_code ⊗ push_arg ⊗ top_code ⊗ cut_code ⊗ tensor_code ⊗ comp_code ⊗ lift_code ⊗ later_code ⊗ emit_word ⊗ Bounded ⊗ window_complete ⊗ PatchRoundtrip ⊗ zipper_wire_roundtrip ⊗ current_cell ⊗ Touch ⊗ Observer ⊗ Feedback ⊗ ContactMap ⊗ GestureMap ⊗ pull_input ⊗ Affordances ⊗ immediate_children ⊗ advertise ⊗ menu_source ⊗ Screen ⊗ projection ⊗ agent_tape ⊗ fold_focus ⊗ window ⊗ WindowSpec ⊗ window_spec ⊗ resume_address ⊗ address_resumes_cone ⊗ show_slice ⊗ lists_child ⊗ Cursor ⊗ Session ⊗ Command ⊗ LawVersion ⊗ Live ⊗ allowed ⊗ check_hole ⊗ edit_image ⊗ proposed ⊗ successor ⊗ focus_value ⊗ focus_fragment ⊗ view_tree ⊗ EncodePatch ⊗ ApplyPatch ⊗ encode_patch ⊗ apply_patch ⊗ replay_update ⊗ pull_rejection ⊗ Upgrade ⊗ LawLift ⊗ Install ⊗ install_version ⊗ evolve_image ⊗ Tick ⊗ tick_with ⊗ Printer ⊗ Parser ⊗ finish_tree ⊗ parse_tree ⊗ tree_roundtrip ⊗ TagIndex ⊗ ResolveTag ⊗ Share ⊗ Folders ⊗ Observe ⊗ Offer ⊗ Turn ⊗ HATEOASImplementation ⊗ client_impl ⊗ IndexedLookup ⊗ OrganizationFor ⊗ organization_model ⊗ DeclaredTag ⊗ decide_tags ⊗ install_tags ⊗ installed_tag ⊗ preserves_other_tags ⊗ storage_gap ⊗ version_table ⊗ indexed_version_storage ⊗ shared_tag_reads ⊗ cross_tags ⊗ cross_index ⊗ distinct_axis_aliases ⊗ corrupt_lookup ⊗ corrupt_lookup_rejected ⊗ corrupt_lookup_certified ⊗ empty_lift_witness_lookup ⊗ ObservationFor ⊗ observation_model ⊗ checked_agent_slice ⊗ checked_cone_parse ⊗ missing_children_denied ⊗ observed_program ⊗ observed_fold ⊗ ClosureFor ⊗ closure_model ⊗ StratificationFor ⊗ stratification_model ⊗ sealed_integration_image ⊗ OfflineResult ⊗ resume_join ⊗ offline_turn ⊗ fixed_offline_merge ⊗ HATEOASCheckedFor ⊗ client_checked ⊗ drive ⊗ unfold_turns ⊗ next_observation ⊗ fixed_state_turn ⊗ BaseEvent ⊗ merge_live ⊗ run_base ⊗ base_preserves_law ⊗ UpgradeEvent ⊗ ClientEvent ⊗ run_event ⊗ mutation_requires_lift ⊗ pinned_event_preserves_law ⊗ unoffered_turn ⊗ offered_agent_edit ⊗ collapsed_storage_impossible ⊗ constant_printer_impossible ⊗ malformed_source_denied ⊗ source_roundtrip_observations ⊗ tape_roundtrip_observations ⊗ source_chu_iso ⊗ single_dot ⊗ dot_cursor ⊗ origin_screen ⊗ author_word ⊗ first_write ⊗ screen_authorship ⊗ folded_agent_drill ⊗ stale_screen_action ⊗ hidden_agent_action ⊗ forged_pinned_grant substituted_candidate

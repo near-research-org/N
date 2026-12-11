@@ -64,15 +64,15 @@ delta_residual_exact ∘ = ⊗ ℋ ⊗ ∘ - ⊗ ℋ ∘ * ⊗ S_step unit_key �
 delta_residual_descent_id ∘ = ⊗ ℕ ⊗ ∘ - ⊗ ∘ ‖ ℋ ∘ ‖ ∘ * ⊗ ∘ - ⊗ 1 beta ℋ ∘ * ⊗ ∘ * ⊗ beta beta_rem ∘ ‖ ℋ
 delta_residual_descent_sos ∘ ≥ ⊗ ∘ * ⊗ ∘ * ⊗ beta beta_rem ∘ ‖ ℋ 0
 RSI_ChuDelta_Coupled_HQ ▸ ⊗ ‖*‖ ⊗ unit_key ⊗ key_conj ⊗ beta ⊗ beta_rem ⊗ predicted ⊗ erased ⊗ S_write ⊗ exact_delta_binding_recall ⊗ unit_query_unbind_rebind ⊗ delta_write_is_unbound_value ⊗ zero_surprise_retains_slot ⊗ S_step ⊗ delta_residual_exact ⊗ delta_residual_descent_id delta_residual_descent_sos
-StaticCovers ⊗ ∘ ↑ ⊤ 𝔹 ⊗ ↑ ⊤ ∘ = ⊗ 𝔹 ⊗ 𝔹 𝔹
+StaticCovers ⊗ ∘ 𝒩⁺ 𝔹 ⊗ 𝒩⁺ ∘ = ⊗ 𝔹 ⊗ 𝔹 𝔹
 static_model_incomplete_cantor ⊗ ⊥ StaticCovers ¬↠
-stage_frontier_write_updates_live ⊗ ∘ = ⊗ ↑ ⊤ ⊗ ▸⇄ ↑ ⊤ ▸⇄=
-stage_frontier_write_seals_lower ⊗ ∘ > ∘ = ⊗ ↑ ⊤ ⊗ ▸⇄ ↑ ⊤ ▸⇄<
+stage_frontier_write_updates_live ⊗ ∘ = ⊗ 𝒩⁺ ⊗ ▸⇄ 𝒩⁺ ▸⇄=
+stage_frontier_write_seals_lower ⊗ ∘ > ∘ = ⊗ 𝒩⁺ ⊗ ▸⇄ 𝒩⁺ ▸⇄<
 budget_raise ⊗ ∘ ≥ ∘ ≤ ⊗ ≻ ≻ ⊗ π₁ ∘ ⇒ ⊗ +≻ ≅
 budget_lower ⊗ ∘ ∘ ≤ ⊗ ≻ ≻ ≥ ⊗ π₁ ∘ ≻⁻¹ ∘ ⇒ ⊗ ∘ ↔ +≻ π₂
 budget_dec ⊗ ∘ ⁇ ≥ ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ι₁ ⊗ ℕ +0 ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ι₂ <0⊥ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ι₁ budget_raise ∘ ι₂ budget_lower
 successor_fits ⊗ ∘ > ∘ ≤ ⊗ ≻ ℕ ⊗ π₁ ∘ ⇒ ⊗ +≻ π₂
-read_filled_slot ⊗ ∘ = ⊗ ↑ ⊤ ⊗ ∘ ‼ ⊗ 𝔽 [] ↑ ⊤ ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ≅ ⊤= read_filled_slot
+read_filled_slot ⊗ ∘ = ⊗ 𝒩⁺ ⊗ ∘ ‼ ⊗ 𝔽 [] 𝒩⁺ ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ⦇⦈ ¬ ∘ ∘ ⦇⦈ ⊕ ⊗ ∘ ≅ ⊤= read_filled_slot
 stream_prefix_state ∘ ∘ ⦇⦈ ℕ ⊗ 𝕊ₘ 𝕊ₘ
 stream_prefix_within_envelope ⊗ ∘ 𝕊≤ ∘ ≤ ⊗ ∘ 𝕊ₘ stream_prefix_state ℕ ∘ ∘ ⦇⦈ ℕ ⊗ 𝕊≤ 𝕊≤
 reachable_overflow_refutes_envelope ⊗ ∘ ∘ < ⊗ ℕ ∘ 𝕊ₘ stream_prefix_state ⊥ 𝕊≤ ∘ ≮ ∘ <≤⇒ stream_prefix_within_envelope
@@ -93,11 +93,11 @@ capacity_compare ⊗ ∘ ⊕ ⊗ ≥ > ∘ ∘ ⦇⦈ ℕ ⊗ ∘ ι₁ ⊗ ℕ 
 request_grant ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ DurableState grant_next
 request_grant_correct ⊗ ∘ CapacityLaw request_grant ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ ∘ ι₁ ⊗ ≥ ≡ ∘ ι₂ ⊗ > next_grant_paid
 forecast ∘ ⦇𝔻₆⦈ ℚₛ
-ForecastChu ⊗ ∘ = ⊗ ↑ ⊤ ⊗ forecast ↑ ⊤ ⊗ ⊥ ∘ = ⊗ ↑ ⊤ ⊗ forecast ↑ ⊤ 𝟙
+ForecastChu ⊗ ∘ = ⊗ 𝒩⁺ ⊗ forecast 𝒩⁺ ⊗ ⊥ ∘ = ⊗ 𝒩⁺ ⊗ forecast 𝒩⁺ 𝟙
 Verdict ∘ ⊕ ⊗ ∘ π₁ ForecastChu ∘ π₁ ∘ π₂ ForecastChu
-QuoteCost ∘ ℚₛ ∘ ↑ ⊤ ℕ
+QuoteCost ∘ ℚₛ ∘ 𝒩⁺ ℕ
 prequential_charge ⊗ QuoteCost rewrite_bill
-TrustUpdate ∘ ℕ ∘ ℚₛ ∘ ↑ ⊤ ∘ Verdict ℕ
+TrustUpdate ∘ ℕ ∘ ℚₛ ∘ 𝒩⁺ ∘ Verdict ℕ
 paid_weight ∘ ∘ ⦇⦈ ⊕ ⊗ budget_dec ⊗ ∘ + ⊗ π₁ ℕ ℕ
 route_observation ⊗ TrustUpdate ∘ ∘ ⦇⦈ ⊕ ⊗ paid_weight 0
 choose_specialist ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ ⊗ ✗ π₁ ⊗ ✓ ∘ ≻ π₁
@@ -118,14 +118,14 @@ choose_mint ∘ ∘ ⦇⦈ ⊕ ⊗ capacity_compare ⊗ ∘ ι₁ 𝔻₆ ∘ ι
 mint_lift ⊗ Mint choose_mint
 RSIUnitKey ⊗ ℍ⁴ ∘ 𝔹✓ ∘ =ℚ? ⊗ ℍ‖ 1ℚ
 rsi_conjugate ⊗ ℍw ⊗ ∘ −ℚ ℍi ⊗ ∘ −ℚ ℍj ∘ −ℚ ℍk
-rsi_write_hq ⊗ ∘ π₁ RSIUnitKey ∘ ℍ* ⊗ ℍ⁴ ∘ rsi_conjugate π₁
-rsi_predict_hq ∘ ℍ* ⊗ π₂ ∘ π₁ RSIUnitKey
+rsi_write_hq ⊗ ℍ⁴ ∘ ℍ* ⊗ ℍ⁴ ∘ rsi_conjugate π₁
+rsi_predict_hq ∘ ℍ* ⊗ π₂ ℍ⁴
 rsi_rebind_hq ⊗ π₁ ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ℍ=? ⊗ rsi_predict_hq ℍ⁴ ⊗ π₂ ∘ π₂ rsi_write_hq
 rsi_lookup_hq ∘ ∘ ⦇⦈ [] ⊗ 0 ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ℍ=? π₁² ⊗ ∘ ι₂ rsi_predict_hq HQRead
 rsi_update_resident ∘ ∘ ⦇⦈ [] ⊗ 0 ∘ ∘ ⦇⦈ 𝔹 ⊗ ∘ ℍ=? π₁² ⊗ ∘ ι₂ ∘ :: ⊗ rsi_rebind_hq ∘ [] ℍ⁴² ∘ ∘ ⦇⦈ ⊕ ⊗ rsi_update_resident ⊗ 0 ∘ ι₂ ::
 SealedBank ⊗ DurableState ∘ [] ℍ⁴²
 RSIBindingBank ⊗ DurableState ⊗ ∘ [] ℍ⁴² ∘ [] SealedBank
-seal_bank ⊗ π₁ ∘ π₁ π₂
+seal_bank ⊗ π₁ ¬
 HQObservation ⊗ RSIUnitKey ℍ⁴
 HQRead ∘ ? ℍ⁴
 RSICandidate ⊗ ℕ ⊗ 𝔻₆ ⊗ RSIBindingBank ⊗ ∘ RSIBindingBank ∘ RSIUnitKey ∘ ℍ⁴ RSIBindingBank ⊗ ∘ RSIBindingBank ∘ RSIUnitKey HQRead ⊗ ∘ 𝔻₆ 𝔻₆ ⊗ Mint ⊗ QuoteCost ⊗ TrustUpdate ⊗ ∘ ℕ ∘ ℕ ℝᵈ Prune
@@ -202,7 +202,7 @@ read_revised_after_growth ⊗ ∘ 𝔹✓ ∘ recalls_value ⊗ three_keys ⊗ u
 zero_value_is_occupied ⊗ ∘ 𝔹✓ ∘ recalls_value ⊗ three_keys ⊗ unit_k ℍ0 ≡
 growth_seals_predecessor ⊗ ∘ = ⊗ ∘ [] SealedBank ⊗ ∘ π₂ ∘ π₂ three_keys ∘ :: ⊗ ∘ seal_bank rebound ∘ π₂ ∘ π₂ rebound ≡
 later_rewrite_preserves_snapshot ⊗ ∘ = ⊗ ∘ [] SealedBank ⊗ ∘ π₂ ∘ π₂ ∘ rsi_observe_hq ⊗ three_keys ⊗ unit_i ℍ0 ∘ π₂ ∘ π₂ three_keys ≡
-pair_with_j_state ⊗ ∘ π₁ two_keys ⊗ ∘ :: ⊗ ⊗ ∘ π₁ unit_j ℍ⁴ ∘ :: ⊗ ∘ rsi_write_hq ⊗ unit_i first_value ∅ ∘ π₂ ∘ π₂ two_keys
+pair_with_j_state ⊗ ∘ π₁ two_keys ⊗ ∘ :: ⊗ HQObservation ∘ :: ⊗ ∘ rsi_write_hq ⊗ unit_i first_value ∅ ∘ π₂ ∘ π₂ two_keys
 distinct_values_keep_first ⊗ ∘ exact_read ⊗ rsi_reference ⊗ candidate_run ⊗ unit_i first_value ∘ ▷ ⊗ RSIBindingBank ⊗ ≡ ∘ ↔ ∘ ∘ ⦇⦈ ℕ ⊗ ≡ ∘ ≅ rsi_observe_hq
 missing_read ⊗ RSICandidate ⊗ rsi_reference 0
 missing_read_rejected ⊗ ∘ ¬ ∘ RSICheckedFor missing_read ∘ lost_write_rejects_candidate ⊗ missing_read ⊗ unit_i ⊗ first_value ≡
