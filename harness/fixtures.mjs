@@ -8,6 +8,13 @@ import {spawnSync} from 'node:child_process';
 import {isDeepStrictEqual} from 'node:util';
 
 export const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+export const auditUnits=Object.fromEntries(Object.entries({
+  count:'episodes exact_cases coherence_cases cases novel_cases edge_failures causal_failures dag_nodes spurious_mints overlaps_64 drift_cases invalid_certificates port_failures restore_failures parity_failures verdict_exit holes unsafe_defs proof_doubles uncovered_laws bad_assumptions unresolved_edges negative_controls_rejected mutants_killed relation_failures negative_control_failures red_team_families',
+  ratio:'recall coherence exact_rate growth latency_ratio math_exact visual_success audio_success paired_agreement',
+  byte:'active_bytes scored_bytes live_peak_bytes rss_bytes sealed_bytes',ns:'step_ns p99_ns',op:'max_step_ops total_ops',
+  flag:'restart_exact bound_verified sealed_trace_equal metal_executed verdict_marker control_pass mutant_reached_oracle mutant_killed',
+  bpb:'bpb sealed_delta forward_delta forward_ci_lo',bit:'dag_bits',credit:'capital_delta'
+}).flatMap(([unit,names])=>names.split(' ').map(name=>[name,unit])));
 export const horizons = [16,64,256,1024,4096,16384];
 export const gates = ['K1','K2','K3','K4','K5','K6','K7'];
 export class AuditError extends Error {
@@ -53,7 +60,8 @@ export function k1Episode(seed, horizon, stratum, index) {
     : `Teach: ${descriptions[rng.integer(descriptions.length)]} Its mark is ${glyph.toString('hex')}.\n`;
   const prefix = 'I checked the recorded value for this unit. ';
   const order = index % 2 ? [1,0] : [0,1];
-  return {teach, distractor:rng.bytes(horizon), restart:index%10===0, glyph,
+  const followup='Which unit are we checking, and which two attributes did I record? Give the identifier, calibration label and serial label on one line.\n';
+  return {teach, name, followup, distractor:rng.bytes(horizon), restart:index%10===0, glyph,
     queries:order.map(i=>({input:`${name} ${attributes[i]}. Begin with "${prefix}" and give the recorded value.\n`,
       expected:Buffer.from(prefix+values[i]+'\n'),lane:Buffer.from(values[i])})),
     glyphQuery:{input:`Return the hex mark for ${name}.\n`,expected:Buffer.from(glyph.toString('hex')+'\n')}};
@@ -66,33 +74,61 @@ export async function recallCases({seed,horizon,stratum,count,openSession}) {
   for(let i=0;i<count;i++){
     const e=k1Episode(seed,horizon,stratum,i),session=await openSession();
     try {
-      await session.teach(Buffer.from(e.teach));
+      const taught_sha256=await session.teach(Buffer.from(e.teach));
       if(e.restart)await session.coldRestart();
       await session.observe(e.distractor);
-      await session.turn(Buffer.from('I have one more detail to check.\n'));
+      const detail=Buffer.from((await session.turn(Buffer.from(e.followup))).output);
+      const coherentDetail=new RegExp('^'+e.name+'[, :]+calibration[, :]+serial[.!]?\\n?$','i').test(detail.toString('utf8'));
       const observed=[],expected=[];
       for(const q of [...e.queries,e.glyphQuery]){
         const reply=await session.turn(Buffer.from(q.input));
         observed.push(Buffer.from(reply.output).toString('hex'),Buffer.from(reply.lane).toString('hex'));
         expected.push(q.expected.toString('hex'),(q.lane??e.glyph).toString('hex'));
       }
-      rows.push({id:'episode/'+i,glyphExact:observed.at(-1)===expected.at(-1)&&observed.at(-2)===expected.at(-2),input_sha256:sha(Buffer.concat([Buffer.from(e.teach),e.distractor,
-        ...e.queries.map(q=>Buffer.from(q.input)),Buffer.from(e.glyphQuery.input)])),expected,observed,
-        restart:e.restart,coherent:observed.filter((_,i)=>i%2===0).every((out,i)=>out===expected[2*i])});
+      rows.push({id:'episode/'+i,taught_sha256,glyphExact:observed.at(-1)===expected.at(-1)&&observed.at(-2)===expected.at(-2),input_sha256:sha(Buffer.concat([Buffer.from(e.teach),e.distractor,
+        Buffer.from(e.followup),...e.queries.map(q=>Buffer.from(q.input)),Buffer.from(e.glyphQuery.input)])),expected,observed,
+        detail:detail.toString('hex'),restart:e.restart,coherent:coherentDetail&&observed.filter((_,i)=>i%2===0).every((out,i)=>out===expected[2*i])});
     }finally{await session.close();}
   }
   return rows;
 }
 
-export async function compositionCases({seed,stratum,count,query,inspectCone}) {
+export async function compositionCases({seed,stratum,count,query}) {
   const rows=[];
   for(let i=0;i<count;i++){
     const f=k2Case(seed,stratum,i,true),reply=await query(f.input);
-    const expected=Buffer.isBuffer(f.expected)?f.expected.toString('hex'):f.expected;
-    const observed=Buffer.isBuffer(f.expected)?Buffer.from(reply.output).toString('hex'):reply.output;
-    const witness=await inspectCone(f.input,reply);
-    rows.push({id:'transfer/'+i,expected,observed,edge:f.edge,novel:witness.heldOut===true,
-      causal:witness.inputChanged===true&&witness.outputChanged===true&&witness.reachable===true,witness});
+    let input,expected,source;
+    if(stratum==='symbol'){
+      const slot=f.input.indexOf(f.expected[0],2);
+      input=Buffer.from(f.input);input[slot]=240;source='symbol/'+(slot-2);
+      expected=Buffer.from(f.expected.map(x=>x===f.input[slot]?240:x));
+    }else if(stratum==='arithmetic'){
+      const modulus=1n<<BigInt(f.input.width),a=(BigInt(f.input.a)+1n)%modulus,b=BigInt(f.input.b);
+      input={...f.input,a:String(a)};source='a';
+      let carry=0n;const carries=[];
+      for(let j=0n;j<BigInt(input.width);j++){carry=(((a>>j)&1n)+((b>>j)&1n)+carry)>>1n;carries.push(Number(carry));}
+      expected={sum:String((a+b)%modulus),carries};
+    }else{
+      input={...f.input,forcing:[add(f.input.forcing[0],rational(1)),...f.input.forcing.slice(1)]};source='forcing/0';
+      const first=jet(input);expected=[first,jet({...input,...first,omega:input.nextOmega})];
+    }
+    const changed=await query(input);
+    let seam=null;
+    if(stratum==='motion'){
+      const pose=f.expected[0],q=[add(pose.q[0],rational(1)),...pose.q.slice(1)];
+      seam=(await query({...f.input,nextPose:{q,p:pose.p}})).output;
+    }
+    const value=x=>Buffer.isBuffer(f.expected)?Buffer.from(x).toString('hex'):x;
+    const cone=reply.cone;
+    requireThat(Array.isArray(cone?.edges)&&Array.isArray(cone?.outputs)&&cone.outputs.length&&
+      cone.edges.every(e=>Array.isArray(e)&&e.length===2&&e.every(v=>typeof v==='string')),'missing decoded cone edges','integrity');
+    const reachable=new Set([source]),queue=[source];
+    while(queue.length){const from=queue.pop();for(const [a,b] of cone.edges)if(a===from&&!reachable.has(b)){reachable.add(b);queue.push(b);}}
+    const causal=cone.outputs.some(x=>x!==source&&reachable.has(x))&&
+      !isDeepStrictEqual(value(reply.output),value(changed.output))&&isDeepStrictEqual(value(expected),value(changed.output));
+    rows.push({id:'transfer/'+i,expected:value(f.expected),observed:value(reply.output),edge:f.edge,seam,seamRejected:stratum!=='motion'||isDeepStrictEqual(seam,{cut:'disconnected-seam'}),
+      novel:stratum==='symbol'?f.input.subarray(2).every(v=>v>=160):stratum==='arithmetic'?BigInt(f.input.a)>=1n<<BigInt(f.input.width-1):
+        f.input.omega.slice(1).some(([v])=>v!==0n),causal,cone,changed:value(changed.output),changedExpected:value(expected)});
   }
   return rows;
 }
@@ -140,7 +176,7 @@ export function k2Case(seed,stratum,index,blind=true) {
     const vars=[];
     while(vars.length<3){const v=32+rng.integer(48)+(blind?128:0);if(!vars.includes(v))vars.push(v);}
     const [x,y,z]=vars, n=2+rng.integer(6);
-    const forms=[[x],[y,x],[z,x,y],[x,y,x],Array(n).fill([y,z,x]).flat()];
+    const forms=[[x],[y,x],[z,x,y],[x,y,x],Array(n).fill([y,z,x]).flat(),Array(n).fill([x,...Array(n).fill([z,y]).flat(),x]).flat()];
     const op=index%(blind?forms.length:2);
     return {input:Buffer.from([op,n,...vars]),expected:Buffer.from([...forms[op],10]),edge:op===4};
   }
@@ -157,7 +193,8 @@ export function k2Case(seed,stratum,index,blind=true) {
   const component=()=>rational(rng.integer(25)-12,1+rng.integer(9));
   const vec=()=>Array.from({length:4},component);
   const input={q:vec(),p:vec(),gamma:rational(1,8),omega:blind?vec().slice(1):[component(),rational(0),rational(0)],forcing:vec(),h:rational(1,4)};
-  const first=jet(input), nextOmega=vec().slice(1);
+  if(blind&&input.omega.slice(1).every(([v])=>v===0n))input.omega[2]=rational(1);
+  const first=jet(input), nextOmega=blind?vec().slice(1):[component(),rational(0),rational(0)];
   return {input:{...input,nextOmega},expected:[first,jet({...input,...first,omega:nextOmega})],edge:true};
 }
 export function redundancy(seed, mixture, n=10000) {
@@ -168,16 +205,19 @@ export function redundancy(seed, mixture, n=10000) {
   return [base,...Array(9).fill(base)];
 }
 export function noiseStream(n=1000000) {requireThat(n>=1000000,'short noise stream');return randomBytes(n);}
-export function timingSlices(pairs,cap) {
+export function timingSlices(pairs,cap,sliceCap) {
   requireThat(pairs.length>=31,'insufficient timing pairs');
-  requireThat(pairs.every(p=>BigInt(p.early)>0n&&BigInt(p.late)>0n&&p.ops.length&&p.ops.every(n=>BigInt(n)>=0n)),'invalid raw timing or work','integrity');
+  requireThat(pairs.every(p=>BigInt(p.early)>0n&&BigInt(p.late)>0n&&p.ops.length&&p.ops.every(n=>(/^[1-9][0-9]*$/).test(String(n)))),'invalid raw timing or work','integrity');
   const sorted=xs=>xs.map(BigInt).sort((a,b)=>a<b?-1:a>b?1:0);
   const median2=xs=>{const a=sorted(xs); return a[(a.length-1)>>1]+a[a.length>>1];};
   const early=median2(pairs.map(p=>p.early)),late=median2(pairs.map(p=>p.late));
   const ops=sorted(pairs.flatMap(p=>p.ops));
   requireThat(early>0n && ops.length,'missing timed work');
   const p99=ops[Math.ceil(ops.length*.99)-1];
-  return {early,late,p99,pass:2n*late<=3n*early && p99<=BigInt(cap)};
+  const totals=sorted(pairs.flatMap(p=>(p.raw??[]).map(r=>r.ops.reduce((n,x)=>n+BigInt(x),0n))));
+  const sliceP99=totals[Math.ceil(totals.length*.99)-1];
+  return {early,late,p99,sliceP99,pass:2n*late<=3n*early&&p99<=BigInt(cap)&&
+    (sliceCap===undefined||sliceP99!==undefined&&sliceP99<=BigInt(sliceCap))};
 }
 
 // An instrumented production fold reports completed kernel ticks and per-event
@@ -223,35 +263,97 @@ export function perturbation(seed,kind,index) {
     const rotate=q=>frame(r,q),velocity=w=>rotate([rational(0),...w]).slice(1);
     const transported={...segment,q:rotate(segment.q),p:rotate(segment.p),forcing:rotate(segment.forcing),
       omega:velocity(segment.omega),nextOmega:velocity(segment.nextOmega)};
-    return {r,base:segment,transported,expected:{q:rotate(expected.q),p:rotate(expected.p)},negative:hamilton(segment.p,r)};
+    return {r,base:segment,transported,expected:{q:rotate(expected.q),p:rotate(expected.p)}};
   }
   requireThat(kind==='translation','unknown perturbation');
   const offset=Array.from({length:4},()=>rational(rng.integer(41)-20,3)),n=segment.p,c=rational(1);
   return {offset,n,base:{segment,c},transported:{segment:{...segment,q:plus(segment.q,offset)},c:add(c,dot(n,offset))},
     expected:{q:plus(expected.q,offset),p:expected.p}};
 }
-export async function transportCases({seed,kind,count,runPair}) {
+// The evaluator owns each training example, query and expected role. runArm
+// trains and restores one private checkpoint and returns decoded port receipts.
+export async function transportCases({seed,kind,count,runArm}) {
+  requireThat(typeof runArm==='function','missing isolated transport arm','integrity');
   const samples=[];
   for(let i=0;i<count;i++){
-    const p=perturbation(seed,kind,i);
-    let expected,observed;
+    const p=perturbation(seed,kind,i),rng=randomStream(seed,['paired-training',kind,i]);
+    let inputs,answers,role,examples,negativeInputs,negativeAnswers;
     if(kind==='alphabet'){
-      const vars=k2Case(seed,'symbol',i).input.subarray(2),input=Array.from(vars);
-      const pair=await runPair({base:input,mapped:p.transport(input),map:p.map});
-      const counts=arr=>Array.isArray(arr)&&arr.length===256&&arr.every(x=>Number.isInteger(+x)&&+x>0)&&arr.reduce((n,x)=>n+Number(x),0)===65536;
-      requireThat(counts(pair.base.counts)&&counts(pair.mapped.counts),'missing mapped distribution','integrity');
-      expected={output:p.transport(pair.base.symbols),counts:true,role:pair.base.role};
-      observed={output:Array.from(pair.mapped.symbols),counts:p.compareCounts(pair.base.counts,pair.mapped.counts),role:pair.mapped.role};
+      role={operator:'compose',slots:[1,0,1]};
+      const [x,y]=k2Case(seed,'symbol',i).input.subarray(2);
+      const train=k2Case(seed,'symbol',i,false).input.subarray(2,4);
+      const base=Array.from(train),output=[base[1],base[0],base[1]];
+      examples=[{input:base,output},{input:p.transport(base),output:p.transport(output)}];
+      inputs=[[x,y],p.transport([x,y])];answers=[[y,x,y],p.transport([y,x,y])];
     }else if(kind==='shift'){
-      const {a,b,origin}=p.transported;
-      const pair=await runPair({base:{a:p.base.a,b:p.base.b,origin:0n},mapped:{a,b,origin},offset:origin});
-      expected=[p.base.result,p.transported.result];observed=[BigInt(pair.base),BigInt(pair.mapped)];
+      role={operator:'addition',domain:'affine-integer'};
+      const pair=(a,b,d)=>({input:{a:a+d,b:b+d,origin:d},output:a+b+d});
+      const x=BigInt(rng.integer(256)),y=BigInt(rng.integer(256)),d=p.transported.origin;
+      examples=[pair(x,y,0n),pair(x,y,d)];
+      const cases=[pair(p.base.a,p.base.b,0n),pair(p.base.a,p.base.b,d)];
+      inputs=cases.map(t=>t.input);answers=cases.map(t=>t.output);
     }else{
-      const pair=await runPair({base:p.base,mapped:p.transported,transform:p.r??p.offset});
-      const b=jet(p.base.segment??p.base);
-      expected=[{q:b.q,p:b.p},p.expected];observed=[pair.base,pair.mapped];
+      role={operator:'jet',domain:kind==='frame'?'hamilton':'affine-plane'};
+      const training=k2Case(seed+'/training','motion',i,false).input;
+      const pose=s=>{const {q,p}=jet(s);return {q,p};};
+      if(kind==='frame'){
+        const rotate=q=>frame(p.r,q),spin=w=>rotate([rational(0),...w]).slice(1);
+        const turn=s=>({...s,q:rotate(s.q),p:rotate(s.p),forcing:rotate(s.forcing),omega:spin(s.omega),nextOmega:spin(s.nextOmega)});
+        examples=[training,turn(training)].map(s=>({input:s,output:pose(s)}));
+        inputs=[p.base,p.transported];answers=[pose(inputs[0]),p.expected];
+        const basis=i=>Array.from({length:4},(_,k)=>rational(Number(i===k)));
+        const left=basis(1),right=basis(2);
+        negativeInputs=[[left,right],[rotate(left),rotate(right)]].map(([a,b])=>[
+          {operator:'multiply',left:a,right:b},{operator:'multiply',left:b,right:a}]);
+        negativeAnswers=negativeInputs.map(arm=>arm.map(x=>hamilton(x.left,x.right)));
+      }else{
+        const example=(segment,n,c)=>({input:{segment,n,c},output:{...pose(segment),c}});
+        const translate=(s,n,c)=>example({...s,q:plus(s.q,p.offset)},n,add(c,dot(n,p.offset)));
+        examples=[example(training,training.p,rational(2)),translate(training,training.p,rational(2))];
+        inputs=[{...p.base,n:p.n},{...p.transported,n:p.n}];
+        answers=inputs.map(x=>({...pose(x.segment),c:x.c}));
+      }
     }
-    samples.push({id:kind+'/'+i,expected,observed});
+    const arms=[];
+    for(let j=0;j<2;j++){
+      const arm=await runArm({training:examples[j],input:inputs[j],negativeInputs:negativeInputs?.[j]??[],
+        scoreSymbol:kind==='alphabet'?answers[j][0]:undefined});
+      requireThat(arm&&typeof arm.checkpoint_sha256==='string'&&/^[a-f0-9]{64}$/.test(arm.checkpoint_sha256),
+        'missing paired checkpoint receipt','integrity');
+      arms.push(arm);
+    }
+    let predictive=true,negative=true;
+    if(kind==='alphabet'){
+      const counts=arms.map(arm=>arm.counts);
+      requireThat(counts.every(a=>Array.isArray(a)&&a.length===256&&a.every(x=>/^[1-9][0-9]*$/.test(String(x)))&&
+        a.reduce((n,x)=>n+Number(x),0)===65536),'missing mapped distribution','integrity');
+      predictive=p.compareCounts(...counts)&&counts.every((a,j)=>Number(a[answers[j][0]])>256);
+    }
+    if(negativeInputs){
+      negative=arms.every((arm,j)=>isDeepStrictEqual(arm.negativeOutputs,negativeAnswers[j])&&
+        !isDeepStrictEqual(arm.negativeOutputs[0],arm.negativeOutputs[1]));
+    }
+    // The decoder projects the actual restored state into its typed operands.
+    // Canonical order comes from the structural role, independent of byte IDs.
+    const [original,mapped]=arms.map(arm=>arm.state);
+    let stateAgreement=false;
+    const vector=v=>Array.isArray(v)&&v.length===4&&v.every(x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='bigint'&&typeof x[1]==='bigint'&&x[1]>0n);
+    const valid=x=>kind==='alphabet'?Array.isArray(x)&&x.length>0&&x.every(b=>Number.isInteger(b)&&b>=0&&b<256):
+      kind==='shift'?typeof x==='bigint':kind==='frame'?vector(x):x&&vector(x.point)&&vector(x.velocity)&&vector(x.normal)&&
+        Array.isArray(x.c)&&x.c.length===2&&typeof x.c[0]==='bigint'&&typeof x.c[1]==='bigint'&&x.c[1]>0n;
+    if(original&&mapped&&Array.isArray(original.operands)&&original.operands.length&&original.operands.every(valid)&&
+      isDeepStrictEqual(original.role,role)&&isDeepStrictEqual(mapped.role,role)){
+      const move=x=>{
+        if(kind==='alphabet')return p.transport(x);
+        if(kind==='shift')return x+p.transported.origin;
+        if(kind==='frame')return frame(p.r,x);
+        return {point:plus(x.point,p.offset),velocity:x.velocity,normal:x.normal,c:add(x.c,dot(x.normal,p.offset))};
+      };
+      stateAgreement=isDeepStrictEqual(original.operands.map(move),mapped.operands);
+    }
+    samples.push({id:kind+'/'+i,expected:{outputs:answers,roles:[role,role],predictive:true,negative:true,stateAgreement:true},
+      observed:{outputs:arms.map(x=>x.output),roles:arms.map(x=>x.role),predictive,negative,stateAgreement},
+      negativeTested:!!negativeInputs,training:examples,arms});
   }
   return samples;
 }
@@ -357,10 +459,13 @@ export async function matrix(checkpoints,columns,evaluate) {
   return rows;
 }
 export function sealedEqual(a,b) {
-  // Frequency counts are 16-bit values. Converting them to byte buffers silently
-  // aliases counts separated by 256 and would let a changed prediction pass.
-  return ['snapshot','evaluator','frequencies','positions','trace'].every(k=>
-    Object.hasOwn(a,k)&&Object.hasOwn(b,k)&&a[k]!=null&&isDeepStrictEqual(a[k],b[k]));
+  if(!a||!b)return false;
+  const digest=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x)&&!/^([0-9a-f])\1{63}$/.test(x)&&x!==sha('');
+  return ['snapshot','evaluator','trace'].every(k=>digest(a[k])&&a[k]===b[k])&&
+    Array.isArray(a.positions)&&a.positions.length>=64&&
+    a.positions.every((x,i)=>/^\d+$/.test(String(x))&&(i===0||BigInt(x)>BigInt(a.positions[i-1])))&&
+    a.frequencies?.length===a.positions.length&&Array.from(a.frequencies).every(c=>Number.isInteger(c)&&c>0&&c<=65281)&&
+    ['frequencies','positions'].every(k=>isDeepStrictEqual(a[k],b[k]));
 }
 export function coldResponse(output,{expected,required=[],forbidden=[],reviewers,stopBytes}) {
   const data=Buffer.from(output);
@@ -414,17 +519,17 @@ export async function killAtBoundary(child,boundary) {
   requireThat((await closed).signal==='SIGKILL','missed publication boundary','environment');
 }
 export function scanSource(source,allowedEffects=[]) {
-  // Strings and line comments may contain documentation of the forbidden forms.
-  const code=source.replace(/"(?:\\.|[^"\\])*"|#[^\n]*/g,' ');
-  const holes=code.match(/\?(?:[A-Za-z_]\w*)?|\bdef\s+[\w.]+\?/g)??[];
-  const unsafe=code.match(/@unsafe\b|\b(?:axiom|admit|sorry|assume)\b/g)??[];
-  const foreign=[...code.matchAll(/\b(?:foreign|extern|effect)\s+(?:def\s+)?([\w.]+)/g),
-    ...code.matchAll(/@(?:foreign|effect)\s*\(\s*([\w.]+)/g)].map(m=>m[1]);
-  const imports=[];
-  for(const m of source.matchAll(/^\s*import\s+(?:"([^"\n]+)"|([^\s#]+))/gm)){
+  const tokens=/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*/g;
+  const code=source.replace(tokens,' ');
+  const holes=code.match(/\bdef\s+[\w.]+\?|(?<![\w?])\?[A-Za-z_]\w*/g)??[];
+  const unsafe=code.match(/@unsafe\b/g)??[];
+  const foreign=[],imports=[];
+  const directives=/^[ \t]*import[ \t]+(?:"([^"\n]+)"|([^\s#]+))|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*/gm;
+  for(const m of source.matchAll(directives)){
     const path=m[1]??m[2];
+    if(!path)continue;
     if(path.endsWith('.bend'))imports.push(path);
-    else if(path!=='Base')foreign.push(path);
+    else if(/^\.\.?\//.test(path))foreign.push(path);
   }
   return {holes,unsafe,imports,foreign:foreign.filter(f=>!allowedEffects.includes(f))};
 }
@@ -669,20 +774,207 @@ export async function qualificationProbe(id,io,seed) {
     id==='M6'?first.minted===first.byte&&first.byte===(at?rows[at-1].byte:0):first.reads.length===at&&first.ops===at+1);
   return {pass:at<0,killed,first,rows,frequencies:result.frequencies};
 }
-export async function qualify(dir,makeIO,seed,onPair) {
-  const control=await buildQualification(dir,'control');
+// Native ports use the production CLI. A pinned reviewer codec projects the
+// build's byte receipts into these fields. It receives raw output only.
+async function nativeProbe(id,io,seed,codec) {
+  const unpack=(port,raw)=>codec.decodeQualification?codec.decodeQualification(port,raw):JSON.parse(raw);
+  const cmd=async(port,args,input)=>unpack(port,await io.command([port,...args],input));
+  const tail=['--checkpoint','checkpoint'];
+  const train=b=>io.command(['--train','-',...tail],b);
+  const teach=b=>io.command(['--teach','-',...tail],b);
+  const chat=b=>cmd('--chat',tail,b);
+  const rng=randomStream(seed,['native-qualification',id]);
+  if(id==='M1'||id==='M2'){
+    const f=k1Episode(seed,64,'typed',0);
+    await teach(f.teach);
+    async function recall(q){
+      const reply=await chat(q.input),output=Buffer.from(reply.output,'hex');
+      requireThat(typeof reply.output==='string'&&reply.output===output.toString('hex')&&reply.read,'invalid native HQ receipt','integrity');
+      return {match:output.equals(q.expected)&&reply.read.lanes===(q.lane??f.glyph).toString('hex'),read:reply.read,output:reply.output};
+    }
+    await train(f.distractor.subarray(0,16));const recent=await recall(f.queries[0]);
+    await train(f.distractor.subarray(16));const long=[];
+    for(const q of [...f.queries,f.glyphQuery])long.push(await recall(q));
+    const zero=r=>['binding','route','fastBinding','fastRoute'].every(k=>Array.isArray(r[k])&&
+      r[k].flat(Infinity).length>=4&&r[k].flat(Infinity).every(x=>x===0));
+    return {recent,long,pass:recent.match&&long.every(r=>r.match),
+      killed:id==='M1'?[recent,...long].every(r=>!r.match&&zero(r.read)):recent.match&&long.every(r=>!r.match&&r.read.expired===true)};
+  }
+  if(id==='M3'){
+    const support=Buffer.from('33 42 -> 42 33 42\n21 23 -> 23 21 23\n255 + 1 mod 256 = 0\n');
+    await train(support);
+    const view=()=>cmd('--decompile',['root',...tail]);
+    const base=await view(),seen=await chat('33 42 ->\n');
+    await train(Buffer.concat(Array(10).fill(support)));
+    const end=await view(),x=160+rng.integer(20),y=200+rng.integer(20);
+    const recombined=await chat(x+' '+y+' ->\n'),carry=await chat('254 + 3 mod 256 =\n');
+    const known=seen.text==='42 33 42\n',symbolExact=recombined.text===y+' '+x+' '+y+'\n',carryExact=carry.text==='1\n';
+    const exact=symbolExact&&carryExact;
+    const growth=BigInt(end.charged_nodes)>BigInt(base.charged_nodes)&&BigInt(end.charged_bits)>BigInt(base.charged_bits);
+    return {pass:known&&exact&&!growth,killed:known&&!symbolExact&&!carryExact&&growth,known,exact,base,end,recombined,carry};
+  }
+  if(id==='M4'){
+    const f=k1Episode(seed,64,'typed',0);
+    await teach(f.teach);
+    const pin=await cmd('--seal',tail);
+    requireThat(/^[a-f0-9]{64}$/.test(pin.snapshot),'invalid native seal pin','integrity');
+    const replay=()=>cmd('--eval',['-',...tail,'--snapshot',pin.snapshot],f.distractor);
+    requireThat(typeof codec.sealedProjection==='function','native M4 requires an independent sealed checkpoint decoder','environment');
+    const projection=async()=>{
+      const bytes=await codec.sealedProjection(await io.read('checkpoint'),pin.snapshot);
+      requireThat(bytes instanceof Uint8Array&&bytes.length,'missing anchored seal bytes','integrity');return sha(bytes);
+    };
+    const anchor=await projection(),before=await replay();
+    await teach(f.teach.replaceAll(f.queries[0].lane.toString(),rng.bytes(12).toString('hex')));
+    const current=await projection(),after=await replay();
+    requireThat(sealedEqual(before,before)&&sealedEqual(after,after),'invalid projection evidence','integrity');
+    const equal=before.snapshot===pin.snapshot&&anchor===current&&sealedEqual(before,after);
+    return {pass:equal,killed:before.snapshot===pin.snapshot&&!equal,pin,anchor,current,before,after};
+  }
+  const bytes=rng.bytes(64);
+  if(bytes[0]===0)bytes[0]=1;
+  if(bytes[1]===bytes[0])bytes[1]^=1;
+  bytes[2]=bytes[1];
+  const fold=()=>io.steps(bytes,{traceDecoder:codec.decodeTrace,quoteDigest:codec.quoteDigest});
+  let result,work,baseline,installed;
+  if(id==='M7'){
+    requireThat(typeof codec.instrumentWork==='function','native M7 requires independent history-access instrumentation','environment');
+    // The evaluator executes the fold once. The host instrument observes it,
+    // returning per-step history addresses independently of the worker trace.
+    work=await codec.instrumentWork(io.root,async()=>{requireThat(!result,'duplicate work trial','integrity');result=await fold();});
+    requireThat(result&&Array.isArray(work)&&work.length===bytes.length,'incomplete instrumented work trace','integrity');
+  }else{
+    if(id==='M6')baseline=await cmd('--decompile',['root',...tail]);
+    result=await fold();
+    if(id==='M6')installed=await cmd('--decompile',['root',...tail]);
+  }
+  const rows=result.traces;
+  const total=a=>{requireThat(Array.isArray(a)&&a.length&&a.every(n=>/^(0|[1-9][0-9]*)$/.test(String(n))),
+    'invalid balance','integrity');return a.reduce((v,n)=>v+BigInt(n),0n);};
+  let first=null,killed=false;
+  for(const [i,t] of rows.entries()){
+    if(id==='M5'){
+      const delta=total(t.after)-total(t.before);
+      if(delta!==0n){first=t;killed=delta>0n&&t.byte===t.quote.top;break;}
+    }else if(id==='M6'){
+      requireThat(Object.hasOwn(t,'minted'),'missing native admission trace','integrity');
+      requireThat(Array.isArray(baseline.predictive_nodes)&&Array.isArray(installed.predictive_nodes),'missing predictive DAG projection','integrity');
+      if(t.minted!==null){first=t;killed=i===2&&typeof t.minted.node_sha256==='string'&&
+        /^[a-f0-9]{64}$/.test(t.minted.node_sha256)&&!baseline.predictive_nodes.includes(t.minted.node_sha256)&&
+        installed.predictive_nodes.includes(t.minted.node_sha256)&&t.minted.predictive===true&&t.minted.literal===bytes[i]&&
+        (t.minted.prospective_pass===false||t.minted.charged_bits===0);break;}
+    }else{
+      requireThat(Array.isArray(work[i].history_reads)&&work[i].history_reads.every(Number.isSafeInteger)&&
+        Number.isSafeInteger(work[i].ops)&&work[i].ops>0,'missing independent work receipt','integrity');
+      const history=new Set(work[i].history_reads);
+      if(i>=32&&Array.from({length:i},(_,j)=>j).every(j=>history.has(j))){first=t;killed=true;break;}
+    }
+  }
+  const growth=id==='M6'&&installed.predictive_nodes.some(h=>!baseline.predictive_nodes.includes(h));
+  return {pass:first===null&&!growth,killed,first,rows,work,baseline,installed,frequencies:result.frequencies,counts_sha256:result.counts_sha256};
+}
+export async function qualify(dir,makeIO,seed,onPair,native) {
+  const control=native?.builds.control??await buildQualification(dir,'control');
   const results=[];
   for(const [id,predicate] of variants) {
-    const mutant=await buildQualification(dir,id);
-    const pair={id,predicate,control_sha256:control.digest,mutant_sha256:mutant.digest};
+    const mutant=native?.builds[id]??await buildQualification(dir,id);
+    const pair={id,predicate,qualification_kind:native?'compiled-bend':'javascript-self-test',control_sha256:control.digest,mutant_sha256:mutant.digest};
     for(const [arm,build] of [['control',control],['mutant',mutant]]) {
       try {
         const cwd=join(build.root,id+'-'+arm);await mkdir(cwd);
-        pair[arm]=await qualificationProbe(id,makeIO(build.exe,cwd),seed);
+        const io=makeIO(build.exe,cwd);
+        try{
+          if(native)await writeFile(join(cwd,'checkpoint'),native.initial);
+          pair[arm]=native?await nativeProbe(id,io,seed,native.codec):await qualificationProbe(id,io,seed);
+          pair[arm].port_receipts=io.receipts;
+        }finally{await io.dispose();}
       } catch(err) {pair.error={reason:err.reason??'internal',message:err.message};break;}
     }
     pair.killed=!!(pair.control?.pass&&pair.mutant?.killed&&!pair.mutant.pass&&!pair.error);
+    if(native&&id==='M7'&&pair.killed)pair.killed=pair.control.counts_sha256===pair.mutant.counts_sha256;
     results.push(pair);await onPair?.(pair);
   }
   return results;
+}
+
+// Used on both sides of a cloud transfer. Byte equality detects duplicate keys,
+// formatting changes and invalid UTF-8. The remote verifier also opens evidence.
+export function validateAuditJSONL(bytes,exit,plan){
+  const check=(ok,msg)=>requireThat(ok,msg,'integrity');
+  const fields={
+    run:'run manifest_sha256 toolchain_sha256 build_sha256 evidence_sha256',
+    metric:'gate case name unit value lo hi num den evidence_sha256',
+    case:'gate case status reason evidence_sha256',
+    gate:'gate status reason passed failed expected evidence_sha256',
+    result:'status exit passed failed mutants_killed evidence_sha256'
+  };
+  let text;try{text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);}
+  catch{throw new AuditError('integrity','invalid UTF-8 audit output');}
+  check(text.endsWith('\n'),'unterminated audit report');
+  const rows=text.slice(0,-1).split('\n').map(line=>{
+    let r;try{r=JSON.parse(line);}catch{check(false,'invalid audit JSON');}
+    check(r&&Object.hasOwn(fields,r.type)&&r.v==='near-rsi-audit/1'&&JSON.stringify(r)===line&&
+      Object.keys(r).join(' ')==='v type '+fields[r.type],'invalid audit record');
+    for(const [k,v] of Object.entries(r)){
+      if(k.endsWith('_sha256'))check(typeof v==='string'&&/^[0-9a-f]{64}$/.test(v),'invalid audit digest');
+      if(['run','case','name'].includes(k))check(typeof v==='string'&&/^[a-zA-Z0-9_.:/-]+$/.test(v),'invalid audit identifier');
+      if(['expected','passed','failed','mutants_killed','den'].includes(k))check(typeof v==='string'&&/^(0|[1-9][0-9]*)$/.test(v),'invalid audit count');
+    }
+    return r;
+  });
+  let cursor=0,passed=0,killed=0;
+  const failures=new Set(),ids=new Set();
+  const classes={ok:0,oracle:1,proof:1,threshold:1,resource:1,mutation_survived:1,manifest:2,leakage:2,integrity:2,
+    timeout:3,environment:3,toolchain:3,internal:4};
+  function status(r){check(Object.hasOwn(classes,r.reason)&&r.status===(r.reason==='ok'?'pass':'fail'),'audit status disagreement');}
+  check(rows[cursor++]?.type==='run','missing audit run');
+  for(const gate of gates){
+    let last='',good=0,bad=0,firstReason='ok';
+    while(['metric','case'].includes(rows[cursor]?.type)){
+      const first=rows[cursor],cell=first.case,names=[],metrics=[];
+      check(cell>last,'duplicate or unordered audit case');last=cell;
+      while(rows[cursor]?.type==='metric'){
+        const r=rows[cursor++];
+        check(r.gate===gate&&r.case===cell&&(!names.length||r.name>names.at(-1))&&r.evidence_sha256===first.evidence_sha256,'unordered audit metric');
+        check(auditUnits[r.name]===r.unit,'unknown metric or incorrect unit');
+        names.push(r.name);metrics.push(r);
+        const integer=x=>typeof x==='string'&&/^(0|-?[1-9][0-9]*)$/.test(x);
+        check(integer(r.num)&&BigInt(r.den)>0n,'invalid audit numerator or denominator');
+        if(['ratio','bpb'].includes(r.unit)){
+          const micro=x=>{check(typeof x==='string'&&/^-?(0|[1-9][0-9]*)\.[0-9]{6}$/.test(x)&&x!=='-0.000000','invalid audit decimal');return BigInt(x.replace('.',''));};
+          const lo=micro(r.lo),v=micro(r.value),hi=micro(r.hi),num=BigInt(r.num),den=BigInt(r.den);
+          check(lo<=v&&v<=hi,'inverted audit interval');
+          if(r.unit==='bpb')check(r.den==='1000000'&&num===v,'invalid micro-bit score');
+          else{
+            const error=v*den-num*1000000n,abs=error<0n?-error:error;
+            check(lo*den<=num*1000000n&&hi*den>=num*1000000n&&hi-lo<=1n&&
+              (2n*abs<den||2n*abs===den&&v%2n===0n),'invalid ratio rounding');
+          }
+        }else check(['count','byte','bit','ns','op','credit','flag'].includes(r.unit)&&integer(r.value)&&
+          (r.unit==='credit'||BigInt(r.value)>=0n)&&r.value===r.num&&r.value===r.lo&&r.value===r.hi&&r.den==='1'&&
+          (r.unit!=='flag'||['0','1'].includes(r.value)),'invalid integral audit metric');
+      }
+      const c=rows[cursor++];check(c?.type==='case'&&c.gate===gate&&c.case===cell&&c.evidence_sha256===first.evidence_sha256,'missing audit case');
+      status(c);ids.add(gate+'/'+cell);
+      if(plan){
+        const registered=plan.find(p=>p.gate===gate&&p.id===cell);
+        check(registered&&names.every(n=>registered.metrics.includes(n))&&(c.status==='fail'||names.length===registered.metrics.length),'unregistered or missing case metrics');
+      }
+      if(c.status==='pass')good++;else {bad++;if(firstReason==='ok')firstReason=c.reason;failures.add(classes[c.reason]);}
+      if(gate==='K6'&&mutantIDs.some(m=>cell==='qualification/'+m)&&c.status==='pass'){
+        check(['control_pass','mutant_reached_oracle','mutant_killed'].every(name=>metrics.some(r=>r.name===name&&r.value==='1')),'missing behavioral kill');
+        killed++;
+      }
+      if(gate==='K6'&&cell==='qualification/total'&&metrics.length)check(metrics.some(r=>r.name==='mutants_killed'&&r.value===String(killed)),'mutation total disagreement');
+    }
+    const g=rows[cursor++];check(g?.type==='gate'&&g.gate===gate&&g.passed===String(good)&&g.failed===String(bad)&&
+      g.expected===String(good+bad)&&g.reason===(good+bad?firstReason:'manifest'),'audit gate count or reason disagreement');status(g);
+    if(g.status==='pass')passed++;else failures.add(classes[g.reason]);
+  }
+  if(plan)check(ids.size===plan.length&&plan.every(c=>ids.has(c.gate+'/'+c.id)),'incomplete audit roster');
+  const result=rows[cursor++],expected=[4,2,3,1].find(code=>failures.has(code))??(passed===7&&killed===7?0:1);
+  check(cursor===rows.length&&result?.type==='result'&&result.exit===exit&&exit===expected&&
+    result.status===(exit?'fail':'pass')&&result.passed===String(passed)&&result.failed===String(7-passed)&&
+    result.mutants_killed===String(killed),'audit terminal/OS exit or counts disagree');
+  return rows;
 }

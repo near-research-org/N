@@ -69,15 +69,20 @@ cd /job
 node /runner.mjs
 REMOTE
 cat > "$tmp/runner.mjs" <<'REMOTE_JS'
+process.on('uncaughtException',err=>{
+  console.error(err);
+  process.exitCode=({manifest:2,integrity:2,leakage:2,oracle:1,threshold:1,mutation_survived:1,internal:4})[err.reason]??3;
+});
 import {createHash,randomUUID,verify,createPublicKey} from 'node:crypto';
-import {mkdir,readFile,writeFile,chmod,lstat} from 'node:fs/promises';
+import {mkdir,mkdtemp,rm,readFile,writeFile,chmod,lstat} from 'node:fs/promises';
 import {createWriteStream} from 'node:fs';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {dirname,join} from 'node:path';
 import {Readable,Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {gzipSync} from 'node:zlib';
-import {sha,overlapIndex,k1Episode,k2Case,randomStream,jet,requireThat} from '/job/harness/fixtures.mjs';
+import {isDeepStrictEqual} from 'node:util';
+import {sha,overlapIndex,k1Episode,k2Case,randomStream,jet,requireThat,validateAuditJSONL,mutantIDs} from '/job/harness/fixtures.mjs';
 
 const jobURL=process.env.NEAR_JOB_URL,shaPattern=/^[0-9a-f]{64}$/;
 async function download(url,path,hash,limit,exact=false) {
@@ -105,12 +110,6 @@ for(const asset of job.assets){
 await chmod('/private/bendtt',0o500);
 const receiptDir=join('/evidence',randomUUID());await mkdir(receiptDir);
 await writeFile(join(receiptDir,'job.sha256'),process.env.NEAR_JOB_SHA256);
-const registration='/private/qualification.json';
-await writeFile(registration,JSON.stringify({v:'near-rsi-fixtures/1',scope:'qualification',seed:'near-public-qualification/1'}),{flag:'wx'});
-const qualified=spawnSync(process.execPath,['/job/harness/near_audit.mjs','--mode','mutate','--manifest',registration,
-  '--candidate',process.execPath,'--out-evidence',receiptDir],{timeout:180000,maxBuffer:16<<20});
-await writeFile(join(receiptDir,'qualification.jsonl'),qualified.stdout??Buffer.alloc(0));
-requireThat(qualified.status===0&&JSON.parse(qualified.stdout.toString().trimEnd().split('\n').at(-1)).mutants_killed==='7','remote mutant qualification failed');
 const trainGroups=new Set(),blindGroups=new Set(),addresses=[];
 function tag(s,groups) {
   requireThat(typeof s.group==='string'&&s.group.length&&Number.isSafeInteger(s.bytes)&&s.bytes>0&&s.bytes<=64*1024**2,'invalid group or shard');
@@ -198,19 +197,62 @@ const env={PATH:'/usr/bin:/bin',HOME:'/work',LANG:'C',CUDA_HOME:'/usr/local/cuda
 const runtime=['+RTS','--threads','4','--gpu','2GB','-RTS'];
 const devices=Array.from({length:16},(_,i)=>'/dev/nvidia'+i).concat(['/dev/nvidiactl','/dev/nvidia-uvm','/dev/nvidia-uvm-tools']);
 const mounts=devices.flatMap(d=>['--dev-bind-try',d,d]);
-function candidate(args,input){
+function candidate(args,input,workdir='/work',frozen){
   return execFileSync('bwrap',['--die-with-parent','--new-session','--unshare-all',
     '--ro-bind','/usr','/usr','--ro-bind','/lib','/lib','--ro-bind-try','/lib64','/lib64',
     '--ro-bind-try','/etc/ld.so.cache','/etc/ld.so.cache','--proc','/proc','--dev','/dev',...mounts,'--tmpfs','/tmp',
-    '--dir','/opt','--ro-bind','/job/near','/opt/near','--bind','/work','/work','--chdir','/work',
+    '--dir','/opt','--ro-bind','/job/near','/opt/near','--bind',workdir,'/work',
+    ...(frozen?['--ro-bind',frozen,'/work/checkpoint']:[]),'--cap-drop','ALL','--chdir','/work',
     '/opt/near',...args,...runtime],{env,input,timeout:300000,maxBuffer:32<<20,stdio:['pipe','pipe','pipe']});
 }
-const envManifest=JSON.parse(await readFile('/private/release.json'));
+const releaseBytes=await readFile('/private/release.json'),envManifest=JSON.parse(releaseBytes);
+await writeFile(join(receiptDir,sha(releaseBytes)+'.manifest'),releaseBytes,{mode:0o400,flag:'wx'});
 const payload=Buffer.from(envManifest.payload,'base64'),key=createPublicKey(await readFile('/private/reviewer.pem'));
 requireThat(key.asymmetricKeyType==='ed25519'&&verify(null,payload,key,Buffer.from(envManifest.signature,'base64')),'invalid signed release plan');
 const privatePlan=JSON.parse(payload);
 requireThat(privatePlan.final_checkpoint?.path==='checkpoint-final','release must bind the cloud export');
 requireThat(sha(await readFile('/job/near'))===privatePlan.build_sha256,'compiled candidate differs from frozen build');
+// Qualify signed native substitutions before exposing training bytes.
+const qualification=privatePlan.qualification;
+requireThat(typeof qualification?.directory==='string'&&['control',...mutantIDs].every(id=>qualification.builds?.[id]),'missing signed compiled qualification roster');
+const registration='/private/qualification.json';
+await writeFile(registration,JSON.stringify({v:'near-rsi-fixtures/1',scope:'qualification',seed:qualification.seed??privatePlan.seed,qualification}),{flag:'wx'});
+const qualified=spawnSync(process.execPath,['/job/harness/near_audit.mjs','--mode','mutate','--manifest',registration,
+  '--bend-mutants',join('/private',qualification.directory),'--candidate','/job/near','--out-evidence',receiptDir],{timeout:300000,maxBuffer:16<<20});
+requireThat(!qualified.error&&Number.isInteger(qualified.status),'native qualification process unavailable','environment');
+await writeFile(join(receiptDir,'qualification.jsonl'),qualified.stdout);
+await writeFile(join(receiptDir,'qualification.stderr'),qualified.stderr);
+async function verifyEvidence(rows){
+  async function object(digest){
+    const bytes=await readFile(join(receiptDir,digest+'.json')).catch(()=>{requireThat(false,'missing archived audit evidence','integrity');});
+    requireThat(sha(bytes)===digest,'missing or corrupt audit evidence','integrity');
+    return JSON.parse(bytes);
+  }
+  const run=await object(rows[0].evidence_sha256),summaries=[];
+  let metrics=[],cases=[];
+  for(const row of rows.slice(1)){
+    if(row.type==='metric'){
+      const {v,type,gate,case:cell,evidence_sha256,...metric}=row;
+      metrics.push(metric);
+    }else if(row.type==='case'){
+      const saved=await object(row.evidence_sha256);
+      requireThat(saved.gate===row.gate&&saved.case===row.case&&saved.reason===row.reason&&
+        isDeepStrictEqual(saved.metrics,metrics),'case differs from archived evidence','integrity');
+      cases.push(row.evidence_sha256);metrics=[];
+    }else if(row.type==='gate'){
+      requireThat(isDeepStrictEqual(await object(row.evidence_sha256),cases),'gate differs from archived cases','integrity');
+      const {v,type,...summary}=row;summaries.push(summary);cases=[];
+    }else{
+      const result=await object(row.evidence_sha256);
+      requireThat(result.run===run.run&&isDeepStrictEqual(result.summaries,summaries),'result differs from archived gates','integrity');
+    }
+  }
+  return run;
+}
+const qualificationRun=await verifyEvidence(validateAuditJSONL(qualified.stdout,qualified.status));
+if(!qualified.status)requireThat(qualificationRun.qualification==='compiled-bend'&&
+  qualificationRun.release_build_sha256===privatePlan.build_sha256,'qualification build provenance mismatch','integrity');
+if(qualified.status)process.exit(qualified.status);
 const initial=privatePlan.initial;
 requireThat(initial&&/^[\w.-]+$/.test(initial.path)&&!['.','..'].includes(initial.path),'initial checkpoint path');
 const empty=await readFile('/private/'+initial.path);
@@ -223,8 +265,8 @@ async function checkpointBytes(){
 }
 async function snapshot(i){
   const bytes=await checkpointBytes();
-  await writeFile('/private/checkpoint-'+i,bytes,{flag:'wx'});
-  candidate(['--verify-checkpoint','checkpoint']);
+  await writeFile('/private/checkpoint-'+i,bytes,{flag:'wx',mode:0o400});
+  await cold(run=>run(['--verify-checkpoint','checkpoint']),bytes);
 }
 await snapshot(0);
 for(const [i,stage] of job.stages.entries()){
@@ -251,38 +293,60 @@ for(const [i,turn] of turns.entries()){
 }
 // Every invocation starts a cold OS process. Pin live successor before final export seal.
 await snapshot(6);
-if(job.cone_address)await writeFile(join(receiptDir,'causal-cone'),candidate(['--decompile',job.cone_address,'--checkpoint','checkpoint']));
-await writeFile(join(receiptDir,'scrub.json'),JSON.stringify({training:addresses,blind:columns.map(c=>sha(Buffer.concat(c))),overlaps_64:'0'}));
-for(const kind of ['chat','math']){
-  requireThat(typeof job.samples[kind]==='string','missing cold prompt');
-  await writeFile(join(receiptDir,kind+'.first'),candidate(['--chat','--checkpoint','checkpoint'],job.samples[kind]+'\n'));
+await writeFile(join(receiptDir,'export-seal'),candidate(['--seal','--checkpoint','checkpoint']));
+const sealed=await checkpointBytes(),exportPath='/private/checkpoint-final';
+requireThat(sha(sealed)===privatePlan.final_checkpoint.sha256,'export differs from signed checkpoint','integrity');
+await writeFile(exportPath,sealed,{flag:'wx',mode:0o400});
+await chmod('/work/checkpoint',0o400);
+const scrubReceipt={training:addresses,blind:columns.map(c=>sha(Buffer.concat(c))),overlaps_64:'0'};
+requireThat(isDeepStrictEqual(scrubReceipt,privatePlan.scrub),'cloud split differs from signed audit manifest','integrity');
+await writeFile(join(receiptDir,'scrub.json'),JSON.stringify(scrubReceipt));
+for(const cell of privatePlan.cases.filter(c=>c.kind==='matrix')){
+  const ck=await readFile('/private/checkpoint-'+cell.stage);
+  requireThat(cell.tape?.sha256===scrubReceipt.blind[cell.column]&&
+    (cell.checkpoint??initial).sha256===sha(ck),'matrix cell differs from cloud curriculum','integrity');
 }
-for(const [kind,ext] of [['render','ppm'],['audio','wav']]){
-  const request='request-'+randomUUID();
-  await writeFile('/work/'+request,job.samples[kind],{flag:'wx'});
-  candidate(['--'+kind,request,'--out','sample.'+ext]);
-  const file='/work/sample.'+ext,info=await lstat(file);
-  requireThat(info.isFile()&&info.size<=32*1024**2,'invalid sample artifact');
-  const bytes=await readFile(file);
-  requireThat(kind==='audio'?bytes.length>44&&bytes.subarray(0,4).toString()==='RIFF'&&bytes.readUInt32LE(24)===16000:/^P[36]\s/.test(bytes.subarray(0,3).toString()),'invalid media port output');
-  await writeFile('/result/sample.'+ext,bytes);
+async function cold(action,bytes=sealed){
+  const clone=await mkdtemp('/private/cold-'),workspace=join(clone,'work'),pin=join(clone,'frozen');
+  try{
+    await mkdir(workspace);await writeFile(pin,bytes,{mode:0o400,flag:'wx'});
+    return await action((args,input)=>candidate(args,input,workspace,pin),workspace);
+  }finally{await rm(clone,{recursive:true,force:true});}
+}
+await cold(run=>run(['--verify-checkpoint','checkpoint']));
+if(job.cone_address)await writeFile(join(receiptDir,'causal-cone'),await cold(run=>run(['--decompile',job.cone_address,'--checkpoint','checkpoint'])));
+for(const kind of ['chat','math','render','audio']){
+  const registered=job.samples[kind],samples=Array.isArray(registered)?registered:[registered];
+  requireThat(samples.length&&samples.every(v=>typeof v==='string'&&v.length),'missing cold prompt');
+  for(const [index,prompt] of samples.entries()){
+    const bytes=await cold(async(run,dir)=>{
+      if(kind==='chat'||kind==='math')return run(['--chat','--checkpoint','checkpoint'],prompt+'\n');
+      const ext=kind==='render'?'ppm':'wav',name='sample.'+ext;
+      await writeFile(join(dir,'request'),prompt,{flag:'wx'});
+      run(['--'+kind,'request','--out',name]);
+      const file=join(dir,name),info=await lstat(file);
+      requireThat(info.isFile()&&info.nlink===1&&info.size<=32*1024**2,'invalid sample artifact');
+      const bytes=await readFile(file);
+      requireThat(kind==='audio'?bytes.length>44&&bytes.subarray(0,4).toString()==='RIFF'&&bytes.readUInt32LE(24)===16000:/^P[36]\s/.test(bytes.subarray(0,3).toString()),'invalid media port output');
+      if(!index)await writeFile('/result/'+name,bytes,{flag:'wx'});
+      return bytes;
+    });
+    await writeFile(join(receiptDir,kind+'-'+index+'.first'),bytes,{flag:'wx'});
+  }
 }
 execFileSync('ffmpeg',['-v','error','-protocol_whitelist','file,pipe','-i','/result/sample.ppm','-frames:v','1','/result/sample.png'],{timeout:30000});
-await writeFile(join(receiptDir,'export-seal'),candidate(['--seal','--checkpoint','checkpoint']));
-candidate(['--verify-checkpoint','checkpoint']);
-const sealed=await checkpointBytes();
-// Pin the actual export in evaluator custody. The full audit independently
-// compares checkpoint-final against the signed release and retains a mismatch.
-await writeFile('/private/checkpoint-final',sealed,{flag:'wx'});
 const checkpoint=gzipSync(sealed);
 requireThat(checkpoint.length<=64*1024**2,'compact artifact limit');
-await writeFile('/result/checkpoint.gz',checkpoint);
+await writeFile('/result/checkpoint.gz',checkpoint,{mode:0o400,flag:'wx'});
 const audit=spawnSync(process.execPath,['/job/harness/near_audit.mjs','--manifest','/private/release.json','--candidate','/job/near','--mode','full','--out-evidence',receiptDir],
   {env:process.env,cwd:'/job',maxBuffer:64<<20,timeout:Number(process.env.MODAL_TIMEOUT)*1000});
-requireThat(!audit.error&&Number.isInteger(audit.status),'audit process unavailable');
+requireThat(!audit.error&&Number.isInteger(audit.status),'audit process unavailable','environment');
 await writeFile('/result/audit.jsonl',audit.stdout);await writeFile(join(receiptDir,'audit.stderr'),audit.stderr);
-const result=JSON.parse(audit.stdout.toString().trimEnd().split('\n').at(-1));
-requireThat(result.v==='near-rsi-audit/1'&&result.type==='result'&&result.exit===audit.status,'audit exit disagreement');
+const k6=[...mutantIDs,'total'].map(id=>({gate:'K6',id:'qualification/'+id,
+  metrics:id==='total'?['mutants_killed']:['control_pass','mutant_reached_oracle','mutant_killed']}));
+const rows=validateAuditJSONL(audit.stdout,audit.status,[...privatePlan.cases,...k6]);
+requireThat(rows[0].manifest_sha256===sha(await readFile('/private/release.json'))&&rows[0].build_sha256===privatePlan.build_sha256,'audit run identity mismatch','integrity');
+await verifyEvidence(rows);
 const artifacts={};
 for(const name of ['audit.jsonl','sample.png','sample.ppm','sample.wav','checkpoint.gz']){
   const b=await readFile('/result/'+name);artifacts[name]={bytes:b.length,sha256:sha(b)};
@@ -318,7 +382,7 @@ async function launch(){
     let status;
     while((status=await cmd.poll())==null && !interrupted)await new Promise(r=>setTimeout(r,1000));
     if(interrupted)throw Error('interrupted');
-    if(status!==0)throw Error('Remote job exited '+status+'. See '+log+' on the evidence volume.');
+    if(status!==0)throw Object.assign(Error('Remote job exited '+status+'. See '+log+' on the evidence volume.'),{exit:[1,2,3,4].includes(status)?status:3});
     const index=JSON.parse(await files.read_text('/result/index.json')),names=['audit.jsonl','checkpoint.gz','sample.png','sample.ppm','sample.wav'];
     if(JSON.stringify(Object.keys(index.artifacts).sort())!==JSON.stringify(names)||
       ![0,1,2,3,4].includes(index.exit))throw Error('invalid remote artifact index');
@@ -332,12 +396,11 @@ async function launch(){
       const encoded=await base64.b64encode(raw);
       const bytes=Buffer.from(await encoded.decode('ascii'),'base64'),digest=createHash('sha256').update(bytes).digest('hex');
       if(bytes.length!==info.bytes||digest!==info.sha256)throw Error('download integrity failure '+name);
-      await fs.writeFile(path.join(partial,name),bytes,{flag:'wx',mode:0o600});
+      await fs.writeFile(path.join(partial,name),bytes,{flag:'wx',mode:name==='checkpoint.gz'?0o400:0o600});
       process.stderr.write(name+' '+digest+'\n');
     }
-    const report=await fs.readFile(path.join(partial,'audit.jsonl'),'utf8');
-    const terminal=JSON.parse(report.trimEnd().split('\n').at(-1));
-    if(terminal.exit!==index.exit||terminal.type!=='result')throw Error('downloaded audit exit mismatch');
+    const {validateAuditJSONL}=await import('./release/harness/fixtures.mjs');
+    validateAuditJSONL(await fs.readFile(path.join(partial,'audit.jsonl')),index.exit);
     await fs.rename(partial,output);partial=null;
     process.stderr.write('Remote evidence '+index.evidence+'\n');return index.exit;
   } finally {
@@ -348,7 +411,7 @@ async function launch(){
     }
   }
 }
-launch().then(code=>{process.exitCode=code;},err=>{console.error(err.message);process.exitCode=3;});
+launch().then(code=>{process.exitCode=code;},err=>{console.error(err.message);process.exitCode=err.exit??(err.reason==='integrity'?2:3);});
 HOST_JS
 REQ_TIMEOUT=$(( (MODAL_TIMEOUT + 240) * 1000 )) \
 MODAL_PROFILE=pedroavj uv run --offline --no-project --with modal==1.7.0 node "$tmp/launch.cjs" "$output"
