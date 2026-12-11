@@ -1,0 +1,177 @@
+import Base
+import ./LAWS.bend as A
+import ./src/rsi.bend as I
+import ./src/ledger.bend as L
+import ./src/economy.bend as E
+import ./src/hq.bend as H
+import ./src/dag.bend as D
+import ./src/mdl.bend as M
+import ./src/sha256.bend as S
+import ./src/router.bend as R
+import ./src/hyperplane.bend as P
+import ./src/hq_proof.bend as HP
+import ./src/dag_proof.bend as DP
+import ./src/eco_router_proof.bend as EP
+import ./src/ledger_proof.bend as LP
+import ./src/mdl_proof.bend as MP
+import ./src/hyperplane_proof.bend as PP
+
+def hq_denied(s: H.HQ,k: H.HQ,v: H.HQ,b: H.Rat) -> A.hq_denied(s,k,v,b):
+  HP.unauthorized_delta(s,k,v,b)
+
+def dag_metered(f: Nat,e: D.Env,x: D.Value,g: D.DAG) -> A.dag_metered(f,e,x,g):
+  DP.eval_positive(f,e,x,g)
+
+def settlement_conserves(+e: E.EconomyState,id: U32,b: U32) -> A.settlement_conserves(e,id,b):
+  EP.settle_conserves(e,id,b)
+
+def cpu_tie(t: Nat) -> A.cpu_tie(t):
+  {==}
+
+def digest_width(xs: S.Bytes) -> A.digest_width(xs):
+  LP.digest_size(xs)
+
+def noise_margin(+s: U32,+id: U32,+l: M.Loss,h: {M.significant(s,id,l) == True{} : Bool}) -> A.noise_margin(s,id,l):
+  match l:
+    case M.Loss{n,x,y}: MP.noise_sound(s,id,M.Loss{n,x,y},h)
+
+def published_prefix(+s: I.RSIState,b: U32,book: I.LeafEvidence,o: I.Observation,l: L.Resident,q: I.ForecastCommit,r: E.Receipt) ->
+  {I.sealed_prefix(I.step_state(I.publish_step(s,b,book,o,l,q,r))) == I.sealed_prefix(s) : +List<L.SealedStage>}:
+  match s:
+    case I.RSIState{L.Ledger{_,_},_}: {==}
+    case I.UninhabitedState{_,empty}: match empty:
+
+def checked_prefix(ok: Bool,+s: I.RSIState,+b: U32) ->
+  {I.sealed_prefix(I.step_state(I.checked_step(ok,s,b))) == I.sealed_prefix(s) : +List<L.SealedStage>}:
+  match ok:
+    case False{}: {==}
+    case True{}:
+      +v = I.live(s)
+      +c = I.session(s)
+      +book = I.prices(v,c)
+      +e = I.auction(v,book)
+      +priced = I.settled_reader(I.executable_reader(I.learner(v),I.bank(v),c),e,b)
+      published_prefix(s,b,book,I.excite(s,b),L.resident(M.learning_step(priced,b,None{})),I.commit(v,c,I.quoted_leaf(book),e),I.last_receipt(L.learner_funds(priced)))
+
+def rsi_step_preserves_sealed(+s: I.RSIState,+b: U32) -> A.rsi_step_preserves_sealed(s,b):
+  checked_prefix(I.reader_ready(I.learner(I.live(s)),b),s,b)
+
+def continue_prefix(+r: I.StepResult,b: U32,+xs: S.Bytes,+f: Nat,
+    ih: @s:I.RSIState -> A.rsi_observe_preserves_sealed(f,s,xs)) ->
+  {I.sealed_prefix(I.stream_state(I.continue_stream(r,b,xs,s => I.observe_stream(f,s,xs)))) == I.sealed_prefix(I.step_state(r)) : +List<L.SealedStage>}:
+  match r:
+    case I.Advanced{s,_}: ih(s)
+    case I.StepCut{s,_}: {==}
+
+def rsi_observe_preserves_sealed(f: Nat,+s: I.RSIState,xs: S.Bytes) -> A.rsi_observe_preserves_sealed(f,s,xs):
+  match f xs:
+    case _ Nil{}: {==}
+    case 0n Con{_,_}: {==}
+    case 1n++k Con{+b,+t}:
+      +r = I.step(s,b)
+      Equal.trans(+List<L.SealedStage>,I.sealed_prefix(I.stream_state(I.observe_stream(1n+k,s,b <> t))),I.sealed_prefix(I.step_state(r)),
+        I.sealed_prefix(s),continue_prefix(r,b,t,k,x => rsi_observe_preserves_sealed(k,x,t)),rsi_step_preserves_sealed(s,b))
+
+def teaching_prefix(r: H.HQBank & Result<&2,&2,H.Cut,H.Capability>,s: I.RSIState,xs: S.Bytes) ->
+  {I.sealed_prefix(I.teach_state(I.teach_commit(r,s,xs))) == I.sealed_prefix(s) : +List<L.SealedStage>}:
+  match r s:
+    case Tuple{_,Fail{_}} _: {==}
+    case Tuple{_,Done{_}} I.RSIState{L.Ledger{_,_},_}: {==}
+    case Tuple{_,Done{_}} I.UninhabitedState{_,empty}: match empty:
+
+def permitted_teach(ok: Bool,+s: I.RSIState,+b: H.HQBank,+i: U32,+xs: S.Bytes) ->
+  {I.sealed_prefix(I.teach_state(D.branch(I.TeachResult,ok,
+      u => I.teach_commit(I.teaching_write(H.slot_at(H.path_bits(6n,i),b),b,i,xs),s,xs),
+      u => I.TeachCut{s,H.Denied{}}))) == I.sealed_prefix(s) : +List<L.SealedStage>}:
+  match ok:
+    case True{}: teaching_prefix(I.teaching_write(H.slot_at(H.path_bits(6n,i),b),b,i,xs),s,xs)
+    case False{}: {==}
+
+def rsi_teach_preserves_sealed(+s: I.RSIState,+xs: S.Bytes) -> A.rsi_teach_preserves_sealed(s,xs):
+  +b = I.bank(I.live(s))
+  +i = I.unused(8n,b,0)
+  permitted_teach(I.binding_allowed(I.mode_of(I.session(s))) && (U32.is_lt(i,8) && I.nonempty(xs)),s,b,i,xs)
+
+def rsi_seal_monotonic(s: I.RSIState) -> A.rsi_seal_monotonic(s):
+  match s:
+    case I.RSIState{L.Ledger{p,L.LiveStage{i,g,h,d,L.Model{f,v,r},e}},c}: {==}
+    case I.UninhabitedState{_,empty}: match empty:
+
+def successor_prefix(book: L.Ledger,l: M.Learner) -> {L.sealed_prefix(I.install_successor(book,l)) == L.sealed_prefix(book) : +List<L.SealedStage>}:
+  match book:
+    case L.Ledger{_,_}: {==}
+
+def rsi_seal_extension(+s: I.RSIState) -> A.rsi_seal_extension(s):
+  +b = I.persisted(s)
+  +v = I.live(s)
+  +next = L.seal(b,v)
+  +snap = L.live_stage(b)
+  Equal.trans(+List<L.SealedStage>,I.sealed_prefix(I.seal_state(I.seal_stage(s))),L.sealed_prefix(next),L.freeze(snap,L.retire(snap)) <> I.sealed_prefix(s),successor_prefix(next,I.learner(v)),LP.seal_extension(b,v))
+
+def wire_valid(ok: Bool,+xs: S.Bytes,f: E.Forecast,d: S.Bytes,p: H.Ports,e: E.EconomyState,h: {I.valid_counts(xs) == ok : Bool}) ->
+  {I.valid_counts(I.counts(I.wire_commit(ok,xs,f,d,p,e))) == True{} : Bool}:
+  match ok:
+    case True{}: h
+    case False{}: {==}
+
+def rsi_predict_valid(+s: I.RSIState) -> A.rsi_predict_valid(s):
+  +v = I.live(s)
+  +c = I.session(s)
+  +book = I.prices(v,c)
+  +e = I.auction(v,book)
+  +f = I.prediction(v,c,e)
+  +xs = I.frequencies(256n,f,0)
+  wire_valid(I.valid_counts(xs),xs,f,I.digest(v,c),I.quoted_leaf(book),e,{==})
+
+def rsi_unoffered_hole_noop(+s: I.RSIState,+e: P.Request) -> A.rsi_unoffered_hole_noop(s,e):
+  h => Equal.cong(P.Turn,I.TurnResult,t => I.publish_turn(t,s),P.turn(I.edit_view(s),e),P.Bottom{I.edit_view(s)},PP.unoffered_rejected(I.edit_view(s),e,h))
+
+def rsi_stale_hole_noop(+s: I.RSIState,+e: P.Request) -> A.rsi_stale_hole_noop(s,e):
+  h => Equal.cong(P.Turn,I.TurnResult,t => I.publish_turn(t,s),P.turn(I.edit_view(s),e),P.Bottom{I.edit_view(s)},PP.stale_rejected(I.edit_view(s),e,h))
+
+def published_stock(+s: I.RSIState,b: U32,book: I.LeafEvidence,o: I.Observation,+l: M.Learner,q: I.ForecastCommit,r: E.Receipt) ->
+  {I.total_capital(I.step_state(I.publish_step(s,b,book,o,L.resident(l),q,r))) == MP.stock(l) : Nat}:
+  match s l:
+    case I.RSIState{L.Ledger{_,L.LiveStage{_,_,_,_,L.Model{_,_,_},_}},_} M.Learner{_,_,_,_,_,_,_,_,_}: {==}
+    case I.UninhabitedState{_,empty} _: match empty:
+
+def settled_stock(l: M.Learner,+e: E.EconomyState,+b: U32) ->
+  {MP.stock(I.settled_reader(l,e,b)) == E.total_capital(e) : Nat}:
+  match l:
+    case M.Learner{m,_,_,_,_,_,_,_,_}:
+      +after = M.close_quote(e,b)
+      Equal.trans(Nat,E.total_capital(M.funds(M.trading_market(m,after))),E.total_capital(after),E.total_capital(e),MP.trading_stock(m,after),MP.quote_settled(e,b))
+
+def checked_stock(ok: Bool,+s: I.RSIState,+b: U32) ->
+  {I.total_capital(I.step_state(I.checked_step(ok,s,b))) == I.total_capital(s) : Nat}:
+  match ok:
+    case False{}: {==}
+    case True{}:
+      +v = I.live(s)
+      +c = I.session(s)
+      +l = I.executable_reader(I.learner(v),I.bank(v),c)
+      +book = I.prices(v,c)
+      +e = I.auction(v,book)
+      +priced = I.settled_reader(l,e,b)
+      +next = M.learning_step(priced,b,None{})
+      Equal.trans(Nat,I.total_capital(I.step_state(I.checked_step(True{},s,b))),MP.stock(next),I.total_capital(s),
+        published_stock(s,b,book,I.excite(s,b),next,I.commit(v,c,I.quoted_leaf(book),e),I.last_receipt(L.learner_funds(priced))),
+        Equal.trans(Nat,MP.stock(next),MP.stock(priced),I.total_capital(s),MP.learning_conserves(priced,b,None{}),
+          Equal.trans(Nat,MP.stock(priced),E.total_capital(e),I.total_capital(s),settled_stock(l,e,b),
+            EP.execute_conserves(I.funds(v),E.shortlist_order(I.funds(v),I.ids(I.quoted_leaf(book)),I.priced_rows(book),E.WorkBid{1n,1n,1n})))))
+
+def rsi_step_conserves_capital(+s: I.RSIState,+b: U32) -> A.rsi_step_conserves_capital(s,b):
+  checked_stock(I.reader_ready(I.learner(I.live(s)),b),s,b)
+
+def within_bid(a: +Maybe<Nat>,b: +Maybe<Nat>) -> {A.within_bid(a,b) == EP.within(a,b) : Bool}:
+  match a b:
+    case _ None{}: {==}
+    case None{} Some{_}: {==}
+    case Some{x} Some{y}: {==}
+
+def route_minimum(+now: Nat,+cpu: R.Supplier,+gpu: R.Supplier) -> A.route_minimum(now,cpu,gpu):
+  +choice = R.chosen_bid(R.route(now,cpu,gpu))
+  +c = R.bid(now,cpu)
+  +g = R.bid(now,gpu)
+  (Equal.trans(Bool,A.within_bid(choice,c),EP.within(choice,c),True{},within_bid(choice,c),EP.route_min_cpu(now,cpu,gpu)),
+   Equal.trans(Bool,A.within_bid(choice,g),EP.within(choice,g),True{},within_bid(choice,g),EP.route_min_gpu(now,cpu,gpu)))
