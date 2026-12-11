@@ -5,5 +5,10 @@ type Particle is Data:
   Fermion{shell: Particle}
   Coupled{shell: Particle}
 
-def construct(Kira: Particle) -> Particle:
-  Kira
+type Category is Data:
+  Construct{particle: Particle}
+  Refute{particle: Particle}
+  Pile{l: Category}
+  Tick{l: Category}
+  Parallel{mello: Category, near: Category}
+  Sequence{mello: Category, near: Category}
