@@ -162,3 +162,22 @@ def Laws.compress_replaces_in_seq(nm, env):
 
 def Laws.parse_reexport_roundtrip(e, env):
   PLaws.parse_full_encode(R.compress_expr(e, env))
+
+def Laws.eval_top_fixed(fuel):
+  match fuel:
+    case 0n:
+      {==}
+    case 1n+_:
+      {==}
+
+def Laws.step_bot_invol():
+  {==}
+
+def Laws.step_seq_id_l(a):
+  {==}
+
+def Laws.step_wire_left(a, b):
+  {==}
+
+def Laws.step_wire_right(a, b):
+  {==}

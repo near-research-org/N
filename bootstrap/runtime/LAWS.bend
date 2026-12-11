@@ -48,3 +48,24 @@ law parse_reexport_roundtrip:
   for +env: V.Env
   {P.parse_full.fin(P.parse_one(P.encode_toks(R.compress_expr(e, env))))
    == Done{R.compress_expr(e, env)} : Result<&2, &2, String, P.Expr>}
+
+law eval_top_fixed:
+  for +fuel: Nat
+  {R.eval_term(fuel, V.NTop{}) == V.NTop{} : V.Term}
+
+law step_bot_invol:
+  {R.step_term(V.mk_bot(V.mk_bot(V.NTop{}))) == V.NTop{} : V.Term}
+
+law step_seq_id_l:
+  for +a: V.Term
+  {R.step_seq(V.NTop{}, a) == a : V.Term}
+
+law step_wire_left:
+  for +a: V.Term
+  for +b: V.Term
+  {R.step_seq(V.mk_par(V.NTop{}, V.mk_bot(V.NTop{})), V.mk_par(a, b)) == a : V.Term}
+
+law step_wire_right:
+  for +a: V.Term
+  for +b: V.Term
+  {R.step_seq(V.mk_par(V.mk_bot(V.NTop{}), V.NTop{}), V.mk_par(a, b)) == b : V.Term}

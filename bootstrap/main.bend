@@ -29,6 +29,12 @@ type LayerOut is Data:
 type CompOut is Data:
   CompOut{mods: List<&2, LoadedFile>, rewritten: U32, errs: U32}
 
+type ImpStep is Data:
+  ImpStep{st: ParseState, pend: List<&2, String>}
+
+type EvalCtx is Data:
+  EvalCtx{env: V.Env, mods: List<&2, LoadedFile>, errs: U32}
+
 def drop2(cs: List<&2, Char>) -> List<&2, Char>:
   match cs:
     case Con{_, Con{_, rest}}:
@@ -484,8 +490,317 @@ def run_install() -> IO(Unit):
     r : Result<&1, &1, U32 & String, U32 & (String & String)> <- Process.run("sh", ["-c", "mkdir -p \"$HOME/.local/bin\" && \"$HOME/.bend/bin/bend\" bootstrap/main.bend -o \"$HOME/.local/bin/.n.tmp\" && mv \"$HOME/.local/bin/.n.tmp\" \"$HOME/.local/bin/n\""], "", 1048576, 60000)
     run_install.fin(r)
 
+def chars_end_dot_n(cs: List<&2, Char>) -> Bool:
+  match cs:
+    case Con{Chr{46}, Con{Chr{110}, Nil{}}}:
+      True{}
+    case Con{_, rest}:
+      chars_end_dot_n(rest)
+    case Nil{}:
+      False{}
+
+def is_n_file(p: String) -> Bool:
+  chars_end_dot_n(String.to_list(p))
+
+def imp_paths(imps: List<&2, String>, acc: List<&2, String>) -> List<&2, String>:
+  match imps:
+    case Nil{}:
+      acc
+    case Con{imp, rest}:
+      imp_paths(rest, Con{imp ++ ".n", acc})
+
+def prepend_list(xs: List<&2, String>, ys: List<&2, String>) -> List<&2, String>:
+  match xs:
+    case Nil{}:
+      ys
+    case Con{h, t}:
+      Con{h, prepend_list(t, ys)}
+
+def load_imp_one.res(
+  +rel: String, hdr: String, pm: Result<&2, &2, String, P.Module>,
+  st: ParseState, pend: List<&2, String>
+) -> IO(ImpStep):
+  match pm:
+    case Fail{msg}:
+      ParseState{mods, decls, +errs} = st
+      do IO<ImpStep>:
+        _ : Unit <- IO.print("PARSE FAIL: " ++ msg)
+        return ImpStep{ParseState{mods, decls, (errs + 1 : U32)}, pend}
+    case Done{P.Module{r, +imps, +ds}}:
+      ParseState{mods, decls, errs} = st
+      IO.pure(ImpStep, ImpStep{
+        ParseState{Con{LoadedFile{P.Module{r, imps, ds}, hdr}, mods}, tag_decls(rel, ds, decls), errs},
+        imp_paths(imps, pend)})
+
+def load_imp_one(
+  +rel: String, src: Result<&2, &2, String, String>,
+  st: ParseState, pend: List<&2, String>
+) -> IO(ImpStep):
+  match src:
+    case Fail{msg}:
+      ParseState{mods, decls, +errs} = st
+      do IO<ImpStep>:
+        _ : Unit <- IO.print("READ FAIL: " ++ msg)
+        return ImpStep{ParseState{mods, decls, (errs + 1 : U32)}, pend}
+    case Done{+text}:
+      load_imp_one.res(rel, take_header(text), P.parse_module(rel, text), st, pend)
+
+def load_imports.cont(
+  step: ImpStep, rel: String, seen: List<&2, String>,
+  cont: List<&2, String> -> List<&2, String> -> ParseState -> IO(ParseState)
+) -> IO(ParseState):
+  ImpStep{st2, pend2} = step
+  cont(pend2, Con{rel, seen}, st2)
+
+def load_imports.step(
+  seen_hit: Bool, +rel: String, rest: List<&2, String>,
+  +seen: List<&2, String>, st: ParseState,
+  cont: List<&2, String> -> List<&2, String> -> ParseState -> IO(ParseState)
+) -> IO(ParseState):
+  match seen_hit:
+    case True{}:
+      cont(rest, seen, st)
+    case False{}:
+      do IO<ParseState>:
+        src : Result<&2, &2, String, String> <- read_utf8(rel)
+        step : ImpStep <- load_imp_one(rel, src, st, rest)
+        load_imports.cont(step, rel, seen, cont)
+
+def load_imports(
+  fuel: Nat, pend: List<&2, String>, +seen: List<&2, String>, st: ParseState
+) -> IO(ParseState):
+  match fuel:
+    case 0n:
+      ParseState{mods, decls, errs} = st
+      IO.pure(ParseState, ParseState{List.reverse(&2, LoadedFile, mods), List.reverse(&2, TaggedDecl, decls), errs})
+    case 1n+p:
+      match pend:
+        case Nil{}:
+          ParseState{mods, decls, errs} = st
+          IO.pure(ParseState, ParseState{List.reverse(&2, LoadedFile, mods), List.reverse(&2, TaggedDecl, decls), errs})
+        case Con{+rel, rest}:
+          load_imports.step(str_in_list(rel, seen), rel, rest, seen, st, p2 => s2 => st2 => load_imports(p, p2, s2, st2))
+
+def load_layer_ro.fin(res: FixRes, errs1: U32) -> IO(LayerOut):
+  FixRes{env2, rem2} = res
+  layer_finish(env2, rem2, 0, errs1)
+
+def load_layer_ro.parsed(st: ParseState, base_env: V.Env) -> IO(LayerOut):
+  ParseState{_, +all_decls, errs1} = st
+  load_layer_ro.fin(fixpoint(1n+List.length(&2, TaggedDecl, all_decls), all_decls, base_env), errs1)
+
+def load_layer_ro(paths: List<&2, String>, cur: LayerOut) -> IO(LayerOut):
+  match paths:
+    case Nil{}:
+      IO.pure(LayerOut, cur)
+    case Con{h, t}:
+      LayerOut{base_env, _, errs} = cur
+      do IO<LayerOut>:
+        st : ParseState <- parse_files(Con{h, t}, ParseState{Nil{}, Nil{}, errs})
+        load_layer_ro.parsed(st, base_env)
+
+def load_eval_ctx.fin(res: FixRes, mods: List<&2, LoadedFile>, errs1: U32) -> IO(EvalCtx):
+  FixRes{env2, rem2} = res
+  do IO<EvalCtx>:
+    errs2 : U32 <- print_fails(rem2, errs1)
+    return EvalCtx{env2, mods, errs2}
+
+def load_eval_ctx.parsed(st: ParseState, base_env: V.Env) -> IO(EvalCtx):
+  ParseState{mods, +all_decls, errs1} = st
+  load_eval_ctx.fin(fixpoint(1n+List.length(&2, TaggedDecl, all_decls), all_decls, base_env), mods, errs1)
+
+def load_eval_ctx.amb_fin(out1: LayerOut) -> EvalCtx:
+  LayerOut{env, _, errs} = out1
+  EvalCtx{env, Nil{}, errs}
+
+def load_eval_ctx.ambient(+stdlib_paths: List<&2, String>) -> IO(EvalCtx):
+  do IO<EvalCtx>:
+    out1 : LayerOut <- load_layer_ro(stdlib_paths, LayerOut{V.empty_env(), 0, 0})
+    return load_eval_ctx.amb_fin(out1)
+
+def load_eval_ctx.imp(
+  out2: LayerOut, file: String, ambient_seen: List<&2, String>
+) -> IO(EvalCtx):
+  LayerOut{base_env, _, errs0} = out2
+  do IO<EvalCtx>:
+    st : ParseState <- load_imports(64n, Con{file, Nil{}}, ambient_seen, ParseState{Nil{}, Nil{}, errs0})
+    load_eval_ctx.parsed(st, base_env)
+
+def load_eval_ctx.file(+file: String, +stdlib_paths: List<&2, String>) -> IO(EvalCtx):
+  +wm_paths = Bool.pick(List<&2, String>, String.starts_with(file, "verified_model/world_model/"), world_model_ambient(), Nil{})
+  +ambient_seen = prepend_list(wm_paths, stdlib_paths)
+  do IO<EvalCtx>:
+    out1 : LayerOut <- load_layer_ro(stdlib_paths, LayerOut{V.empty_env(), 0, 0})
+    out2 : LayerOut <- load_layer_ro(wm_paths, out1)
+    load_eval_ctx.imp(out2, file, ambient_seen)
+
+def last_decl_name.go(ds: List<&2, P.Decl>, cur: Maybe<&2, String>) -> Maybe<&2, String>:
+  match ds:
+    case Nil{}:
+      cur
+    case Con{P.Decl{_, nm, _}, rest}:
+      last_decl_name.go(rest, Some{nm})
+
+def last_decl_name(ds: List<&2, P.Decl>) -> Maybe<&2, String>:
+  last_decl_name.go(ds, None{})
+
+def find_mod_entry.pick(
+  hit: Bool, ds: List<&2, P.Decl>, cont: Unit -> Maybe<&2, String>
+) -> Maybe<&2, String>:
+  match hit:
+    case True{}:
+      last_decl_name(ds)
+    case False{}:
+      cont(Unit{})
+
+def find_mod_entry(+rel: String, mods: List<&2, LoadedFile>) -> Maybe<&2, String>:
+  match mods:
+    case Nil{}:
+      None{}
+    case Con{LoadedFile{P.Module{r, _, ds}, _}, rest}:
+      find_mod_entry.pick(String.eq(r, rel), ds, _ => find_mod_entry(rel, rest))
+
+def read_entry_name.pm(pm: Result<&2, &2, String, P.Module>) -> Maybe<&2, String>:
+  match pm:
+    case Fail{_}:
+      None{}
+    case Done{P.Module{_, _, ds}}:
+      last_decl_name(ds)
+
+def read_entry_name.src(rel: String, src: Result<&2, &2, String, String>) -> Maybe<&2, String>:
+  match src:
+    case Fail{_}:
+      None{}
+    case Done{text}:
+      read_entry_name.pm(P.parse_module(rel, text))
+
+def resolve_entry_name.pick(found: Maybe<&2, String>, +rel: String) -> IO(Maybe<&2, String>):
+  match found:
+    case Some{nm}:
+      IO.pure(Maybe<&2, String>, Some{nm})
+    case None{}:
+      do IO<Maybe<&2, String>>:
+        src : Result<&2, &2, String, String> <- read_utf8(rel)
+        return read_entry_name.src(rel, src)
+
+def resolve_entry_name(+rel: String, mods: List<&2, LoadedFile>) -> IO(Maybe<&2, String>):
+  resolve_entry_name.pick(find_mod_entry(rel, mods), rel)
+
+def print_eval_res(prefix: String, r: Result<&2, &2, String, P.Expr>) -> IO(Unit):
+  match r:
+    case Fail{msg}:
+      IO.print("EVAL FAIL: " ++ msg)
+    case Done{expr}:
+      IO.print(prefix ++ P.print_expr(expr))
+
+def write_eval_res.fin(out_path: String, prefix: String, rendered: String, wr: Result<&2, &2, String, Unit>) -> IO(Unit):
+  match wr:
+    case Fail{msg}:
+      IO.print("WRITE FAIL: " ++ msg)
+    case Done{_}:
+      IO.print("WROTE: " ++ out_path ++ " (" ++ prefix ++ rendered ++ ")")
+
+def write_eval_res(+out_path: String, prefix: String, r: Result<&2, &2, String, P.Expr>) -> IO(Unit):
+  match r:
+    case Fail{msg}:
+      IO.print("EVAL FAIL: " ++ msg)
+    case Done{expr}:
+      +rendered = P.print_expr(expr)
+      do IO<Unit>:
+        wr : Result<&2, &2, String, Unit> <- write_utf8(out_path, rendered ++ "\n")
+        write_eval_res.fin(out_path, prefix, rendered, wr)
+
+def emit_eval_out(out_opt: Maybe<&2, String>, prefix: String, r: Result<&2, &2, String, P.Expr>) -> IO(Unit):
+  match out_opt:
+    case None{}:
+      print_eval_res(prefix, r)
+    case Some{out_path}:
+      write_eval_res(out_path, prefix, r)
+
+def eval_parsed(parsed: Result<&2, &2, String, P.Expr>, env: V.Env) -> IO(Unit):
+  match parsed:
+    case Fail{msg}:
+      IO.print("PARSE FAIL: " ++ msg)
+    case Done{expr}:
+      print_eval_res("", R.eval_expr(expr, env))
+
+def eval_with_ctx.ok(ok: Bool, errs: U32, env: V.Env, expr_str: String) -> IO(Unit):
+  match ok:
+    case True{}:
+      eval_parsed(P.parse_expr(expr_str), env)
+    case False{}:
+      IO.print("EVAL ABORTED: " ++ U32.show(errs) ++ " error(s)")
+
+def eval_with_ctx(ctx: EvalCtx, expr_str: String) -> IO(Unit):
+  EvalCtx{env, _, +errs} = ctx
+  eval_with_ctx.ok(U32.is_eq(errs, 0), errs, env, expr_str)
+
+def run_eval.pick(has_file: Bool, first: String, rest: List<&2, String>, all: List<&2, String>) -> IO(Unit):
+  match has_file:
+    case True{}:
+      do IO<Unit>:
+        stdlib_paths : List<&2, String> <- discover_stdlib()
+        ctx : EvalCtx <- load_eval_ctx.file(first, stdlib_paths)
+        eval_with_ctx(ctx, String.join(rest, " "))
+    case False{}:
+      do IO<Unit>:
+        stdlib_paths : List<&2, String> <- discover_stdlib()
+        ctx : EvalCtx <- load_eval_ctx.ambient(stdlib_paths)
+        eval_with_ctx(ctx, String.join(all, " "))
+
+def run_eval_args(rest: List<&2, String>) -> IO(Unit):
+  match rest:
+    case Nil{}:
+      IO.print("usage: n --eval [file.n] <expr>")
+    case Con{+first, Nil{}}:
+      run_eval.pick(False{}, first, Nil{}, Con{first, Nil{}})
+    case Con{+first, +more}:
+      run_eval.pick(is_n_file(first), first, more, Con{first, more})
+
+def run_file.exec(entry: Maybe<&2, String>, file: String, env: V.Env, out_opt: Maybe<&2, String>) -> IO(Unit):
+  match entry:
+    case None{}:
+      IO.print("RUN FAIL: no declarations in " ++ file)
+    case Some{+nm}:
+      emit_eval_out(out_opt, nm ++ " => ", R.eval_expr(P.Atom{nm}, env))
+
+def run_file.ok(ok: Bool, errs: U32, +file: String, env: V.Env, mods: List<&2, LoadedFile>, out_opt: Maybe<&2, String>) -> IO(Unit):
+  match ok:
+    case True{}:
+      do IO<Unit>:
+        entry : Maybe<&2, String> <- resolve_entry_name(file, mods)
+        run_file.exec(entry, file, env, out_opt)
+    case False{}:
+      IO.print("RUN ABORTED: " ++ U32.show(errs) ++ " error(s)")
+
+def run_file.ctx(ctx: EvalCtx, file: String, out_opt: Maybe<&2, String>) -> IO(Unit):
+  EvalCtx{env, mods, +errs} = ctx
+  run_file.ok(U32.is_eq(errs, 0), errs, file, env, mods, out_opt)
+
+def run_file(+file: String, out_opt: Maybe<&2, String>) -> IO(Unit):
+  do IO<Unit>:
+    stdlib_paths : List<&2, String> <- discover_stdlib()
+    ctx : EvalCtx <- load_eval_ctx.file(file, stdlib_paths)
+    run_file.ctx(ctx, file, out_opt)
+
+def run_file_args.flag(is_o: Bool, file: String, out_path: String) -> IO(Unit):
+  match is_o:
+    case True{}:
+      run_file(file, Some{out_path})
+    case False{}:
+      IO.print("usage: n --run <file.n> [-o <out>]")
+
+def run_file_args(rest: List<&2, String>) -> IO(Unit):
+  match rest:
+    case Con{file, Nil{}}:
+      run_file(file, None{})
+    case Con{file, Con{flag, Con{out_path, Nil{}}}}:
+      run_file_args.flag(String.eq(flag, "-o"), file, out_path)
+    case _:
+      IO.print("usage: n --run <file.n> [-o <out>]")
+
 def usage_str() -> String:
-  "usage: n <file.n ...> | --verify [file.n ...] | --stream <cc|gwtc|sparc|pantheon|planck> <path> | --install | --help"
+  "usage: n <file.n ...> | --verify [file.n ...] | --eval [file.n] <expr> | --run <file.n> [-o <out>] | --stream <cc|gwtc|sparc|pantheon|planck> <path> | --install | --help"
 
 def dispatch_flag.inst(is_inst: Bool, all: List<&2, String>) -> IO(Unit):
   match is_inst:
@@ -494,12 +809,26 @@ def dispatch_flag.inst(is_inst: Bool, all: List<&2, String>) -> IO(Unit):
     case False{}:
       run_verify_list(all)
 
+def dispatch_flag.run(is_run: Bool, +h: String, rest: List<&2, String>, all: List<&2, String>) -> IO(Unit):
+  match is_run:
+    case True{}:
+      run_file_args(rest)
+    case False{}:
+      dispatch_flag.inst(String.eq(h, "--install"), all)
+
+def dispatch_flag.eval(is_ev: Bool, +h: String, rest: List<&2, String>, all: List<&2, String>) -> IO(Unit):
+  match is_ev:
+    case True{}:
+      run_eval_args(rest)
+    case False{}:
+      dispatch_flag.run(String.eq(h, "--run"), h, rest, all)
+
 def dispatch_flag.ver(is_ver: Bool, +h: String, rest: List<&2, String>, all: List<&2, String>) -> IO(Unit):
   match is_ver:
     case True{}:
       run_verify_args(rest)
     case False{}:
-      dispatch_flag.inst(String.eq(h, "--install"), all)
+      dispatch_flag.eval(String.eq(h, "--eval"), h, rest, all)
 
 def dispatch_flag.help(is_help: Bool, +h: String, rest: List<&2, String>, all: List<&2, String>) -> IO(Unit):
   match is_help:
