@@ -35,3 +35,18 @@ def evolution(Kira: Category) -> Category:
       Parallel{evolution(Mello), evolution(Near)}
     case Sequence{Mello, Near}:
       Sequence{evolution(Mello), evolution(Near)}
+
+def superposition(Kira: Category, +L: Category) -> Category:
+  match Kira:
+    case Construct{}:
+      L
+    case Refute{}:
+      polarity(L)
+    case Pile{Near}:
+      Pile{superposition(Near, L)}
+    case Tick{Near}:
+      Tick{superposition(Near, L)}
+    case Parallel{Mello, Near}:
+      Parallel{superposition(Mello, L), superposition(Near, L)}
+    case Sequence{Mello, Near}:
+      superposition(Mello, superposition(Near, L))
