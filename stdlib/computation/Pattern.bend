@@ -277,3 +277,160 @@ def Laws.resume(read, write, i, sign, rest, saved, space, enough):
     {Prediction.predict(~read, restore(~read, ~write, _, N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, N.Construct{}}, saved, space)) ==
      Substitution.recall(~read, Map.lookup(saved, i), sign) : N.Category}
   {==}
+
+law Laws.reject:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for hi: N.Category
+  for lo: N.Category
+  for rest: N.Category
+  for slots: N.Category
+  for observed: N.Category
+  for space: N.Category
+  for mismatch: {Chu.feedback(N.Parallel{hi, lo}, observed) == N.Refute{} : N.Category}
+  {advance(~read, ~write, N.Parallel{N.Sequence{N.Parallel{hi, lo}, rest}, slots}, observed, space) == N.Refute{} : N.Category}
+
+def Laws.reject(read, write, hi, lo, rest, slots, observed, space, mismatch):
+  %mismatch :
+    {advance(~read, ~write, N.Parallel{N.Sequence{N.Parallel{hi, lo}, rest}, slots}, observed, space) ==
+     Boolean.choose(_, enter(~read, rest, slots), N.Refute{}) : N.Category}
+  {==}
+
+law Laws.record:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for slots: N.Category
+  for i: N.Category
+  for sign: N.Category
+  for observed: N.Category
+  for rest: N.Category
+  for space: N.Category
+  for enough: {Capacity.room(N.Construct{}, Map.remove(slots, i), space) == N.Construct{} : N.Category}
+  {advance(~read, ~write, N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, slots}, observed, space) ==
+   enter(~read, rest, Substitution.bind(~write, slots, i, sign, observed)) : N.Category}
+
+def Laws.record(read, write, slots, i, sign, observed, rest, space, enough):
+  %enough :
+    {advance(~read, ~write, N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, slots}, observed, space) ==
+     bind(~read, ~write, _, slots, i, sign, observed, rest) : N.Category}
+  {==}
+
+law Laws.full:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for slots: N.Category
+  for i: N.Category
+  for sign: N.Category
+  for observed: N.Category
+  for rest: N.Category
+  for space: N.Category
+  for denied: {Capacity.room(N.Construct{}, Map.remove(slots, i), space) == N.Refute{} : N.Category}
+  {advance(~read, ~write, N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, slots}, observed, space) == N.Refute{} : N.Category}
+
+def Laws.full(read, write, slots, i, sign, observed, rest, space, denied):
+  %denied :
+    {advance(~read, ~write, N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, slots}, observed, space) ==
+     bind(~read, ~write, _, slots, i, sign, observed, rest) : N.Category}
+  {==}
+
+law Laws.delimiter:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for +slots: N.Category
+  for +i: N.Category
+  for sign: N.Category
+  for +stop: N.Category
+  for rest: N.Category
+  for space: N.Category
+  for enough: {Capacity.fits(Map.put(slots, i, Option.value(Map.lookup(slots, i), N.Construct{})), N.Construct{}, space) == N.Construct{} : N.Category}
+  {advance(~read, ~write, N.Parallel{N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, N.Sequence{stop, rest}}, slots}, stop, space) ==
+   enter(~read, rest, Map.put(slots, i, Option.value(Map.lookup(slots, i), N.Construct{}))) : N.Category}
+
+def Laws.delimiter(read, write, slots, i, sign, stop, rest, space, enough):
+  +held = Option.value(Map.lookup(slots, i), N.Construct{})
+  +others = Map.remove(slots, i)
+  +remaining: N.Category = N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, N.Sequence{stop, rest}}
+  %Equality.Laws.symmetry(Chu.feedback(stop, stop), N.Construct{}, Chu.Laws.feedback(stop)) :
+    {capture(~read, ~write, Boolean.choose(_, Capacity.fits(Map.put(slots, i, held), N.Construct{}, space),
+       Capacity.room(held, others, space)), _, i, sign, stop, held, others, remaining, rest) ==
+     enter(~read, rest, Map.put(slots, i, held)) : N.Category}
+  %enough :
+    {capture(~read, ~write, Capacity.fits(Map.put(slots, i, held), N.Construct{}, space), N.Construct{}, i, sign, stop, held, others, remaining, rest) ==
+     capture(~read, ~write, _, N.Construct{}, i, sign, stop, held, others, remaining, rest) : N.Category}
+  {==}
+
+law Laws.extend:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for +slots: N.Category
+  for +i: N.Category
+  for sign: N.Category
+  for +stop: N.Category
+  for rest: N.Category
+  for observed: N.Category
+  for space: N.Category
+  for different: {N.Refute{} == Chu.feedback(stop, observed) : N.Category}
+  for enough: {N.Construct{} == Capacity.room(Option.value(Map.lookup(slots, i), N.Construct{}), Map.remove(slots, i), space) : N.Category}
+  {advance(~read, ~write, N.Parallel{N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, N.Sequence{stop, rest}}, slots}, observed, space) ==
+   N.Parallel{N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, N.Sequence{stop, rest}},
+              Map.put(slots, i, N.Sequence{write(N.Refute{}, sign, observed), Option.value(Map.lookup(slots, i), N.Construct{})})} : N.Category}
+
+def Laws.extend(read, write, slots, i, sign, stop, rest, observed, space, different, enough):
+  +held = Option.value(Map.lookup(slots, i), N.Construct{})
+  +others = Map.remove(slots, i)
+  +remaining: N.Category = N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, N.Sequence{stop, rest}}
+  %different :
+    {capture(~read, ~write, Boolean.choose(_, Capacity.fits(Map.put(slots, i, held), N.Construct{}, space),
+       Capacity.room(held, others, space)), _, i, sign, observed, held, others, remaining, rest) ==
+     N.Parallel{remaining, Map.put(slots, i, N.Sequence{write(N.Refute{}, sign, observed), held})} : N.Category}
+  %enough :
+    {capture(~read, ~write, _, N.Refute{}, i, sign, observed, held, others, remaining, rest) ==
+     N.Parallel{remaining, Map.put(slots, i, N.Sequence{write(N.Refute{}, sign, observed), held})} : N.Category}
+  {==}
+
+law Laws.overflow:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for cursor: N.Category
+  for saved: N.Category
+  for space: N.Category
+  for denied: {Capacity.fits(Pair.second(cursor), saved, space) == N.Refute{} : N.Category}
+  {resume(~read, ~write, cursor, saved, space) == N.Refute{} : N.Category}
+
+def Laws.overflow(read, write, cursor, saved, space, denied):
+  %denied :
+    {resume(~read, ~write, cursor, saved, space) == restore(~read, ~write, _, cursor, saved, space) : N.Category}
+  {==}
+
+law Laws.refuse_close:
+  for i: N.Category
+  for sign: N.Category
+  for slots: N.Category
+  for space: N.Category
+  for denied: {Capacity.fits(Map.put(slots, i, Option.value(Map.lookup(slots, i), N.Construct{})), N.Construct{}, space) == N.Refute{} : N.Category}
+  {finish(N.Parallel{N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, N.Construct{}}, slots}, space) == N.Refute{} : N.Category}
+
+def Laws.refuse_close(i, sign, slots, space, denied):
+  %denied :
+    {finish(N.Parallel{N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, N.Construct{}}, slots}, space) ==
+     Boolean.choose(_, N.Parallel{N.Construct{}, Map.put(slots, i, Option.value(Map.lookup(slots, i), N.Construct{}))}, N.Refute{}) : N.Category}
+  {==}
+
+law Laws.preserve:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for i: N.Category
+  for sign: N.Category
+  for rest: N.Category
+  for slots: N.Category
+  for saved: N.Category
+  for space: N.Category
+  for enough: {N.Construct{} == Capacity.fits(slots, saved, space) : N.Category}
+  {resume(~read, ~write, N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, slots}, saved, space) ==
+   N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, Monoid.combine(slots, saved)} : N.Category}
+
+def Laws.preserve(read, write, i, sign, rest, slots, saved, space, enough):
+  %enough :
+    {restore(~read, ~write, _, N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, slots}, saved, space) ==
+     N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, Monoid.combine(slots, saved)} : N.Category}
+  {==}

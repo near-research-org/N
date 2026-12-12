@@ -1,3 +1,4 @@
+import ../algebra/Arithmetic.bend as A
 import ../N.bend as N
 import ../logic/Boolean.bend as Boolean
 import ../logic/Equality.bend as Equality
@@ -161,4 +162,133 @@ law Laws.from_quaternion:
               N.Parallel{Binary.from_bipolar(Binary.bipolar(c)), Binary.from_bipolar(Binary.bipolar(d))}} : N.Category}
 
 def Laws.from_quaternion(a, b, c, d):
+  {==}
+
+law Laws.byte_roundtrip:
+  for x: N.Category
+  for +valid: {is_byte(x) == N.Construct{} : N.Category}
+  {from_quaternion(to_quaternion(x)) == x : N.Category}
+
+def Laws.byte_roundtrip(x, valid):
+  match x:
+    case N.Parallel{N.Parallel{+a, +b}, N.Parallel{+c, +d}}:
+      %Binary.Laws.decode_encoded(a, Boolean.Laws.left(is_pair(a), is_pair(b),
+        Boolean.Laws.left(is_nibble(N.Parallel{a, b}), is_nibble(N.Parallel{c, d}), valid))) :
+        {from_quaternion(to_quaternion(x)) == N.Parallel{N.Parallel{_, b}, N.Parallel{c, d}} : N.Category}
+      %Binary.Laws.decode_encoded(b, Boolean.Laws.right(is_pair(a), is_pair(b),
+        Boolean.Laws.left(is_nibble(N.Parallel{a, b}), is_nibble(N.Parallel{c, d}), valid))) :
+        {from_quaternion(to_quaternion(x)) == N.Parallel{N.Parallel{Binary.from_bipolar(Binary.bipolar(a)), _}, N.Parallel{c, d}} : N.Category}
+      %Binary.Laws.decode_encoded(c, Boolean.Laws.left(is_pair(c), is_pair(d),
+        Boolean.Laws.right(is_nibble(N.Parallel{a, b}), is_nibble(N.Parallel{c, d}), valid))) :
+        {from_quaternion(to_quaternion(x)) == N.Parallel{N.Parallel{Binary.from_bipolar(Binary.bipolar(a)), Binary.from_bipolar(Binary.bipolar(b))}, N.Parallel{_, d}} : N.Category}
+      %Binary.Laws.decode_encoded(d, Boolean.Laws.right(is_pair(c), is_pair(d),
+        Boolean.Laws.right(is_nibble(N.Parallel{a, b}), is_nibble(N.Parallel{c, d}), valid))) :
+        {from_quaternion(to_quaternion(x)) == N.Parallel{N.Parallel{Binary.from_bipolar(Binary.bipolar(a)), Binary.from_bipolar(Binary.bipolar(b))}, N.Parallel{Binary.from_bipolar(Binary.bipolar(c)), _}} : N.Category}
+      {==}
+    case N.Construct{}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, valid)
+    case N.Refute{}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, valid)
+    case N.Pile{_}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, valid)
+    case N.Tick{_}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, valid)
+    case N.Parallel{N.Construct{}, _}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, valid)
+    case N.Parallel{N.Refute{}, _}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, valid)
+    case N.Parallel{N.Pile{_}, _}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, valid)
+    case N.Parallel{N.Tick{_}, _}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, valid)
+    case N.Parallel{N.Sequence{_, _}, _}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, valid)
+    case N.Parallel{N.Parallel{a, b}, N.Construct{}}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, Boolean.Laws.right(is_nibble(N.Parallel{a, b}), N.Refute{}, valid))
+    case N.Parallel{N.Parallel{a, b}, N.Refute{}}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, Boolean.Laws.right(is_nibble(N.Parallel{a, b}), N.Refute{}, valid))
+    case N.Parallel{N.Parallel{a, b}, N.Pile{_}}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, Boolean.Laws.right(is_nibble(N.Parallel{a, b}), N.Refute{}, valid))
+    case N.Parallel{N.Parallel{a, b}, N.Tick{_}}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, Boolean.Laws.right(is_nibble(N.Parallel{a, b}), N.Refute{}, valid))
+    case N.Parallel{N.Parallel{a, b}, N.Sequence{_, _}}: Equality.Laws.contradiction(from_quaternion(to_quaternion(x)), x, Boolean.Laws.right(is_nibble(N.Parallel{a, b}), N.Refute{}, valid))
+
+law Laws.quaternion_roundtrip:
+  for x: N.Category
+  for +valid: {is_byte(from_quaternion(x)) == N.Construct{} : N.Category}
+  {to_quaternion(from_quaternion(x)) == x : N.Category}
+
+def Laws.quaternion_roundtrip(x, valid):
+  match x:
+    case N.Parallel{N.Parallel{+a, +b}, N.Parallel{+c, +d}}:
+      %Binary.Laws.encode_decoded(a, Boolean.Laws.left(is_pair(Binary.from_bipolar(a)), is_pair(Binary.from_bipolar(b)),
+        Boolean.Laws.left(is_nibble(N.Parallel{Binary.from_bipolar(a), Binary.from_bipolar(b)}), is_nibble(N.Parallel{Binary.from_bipolar(c), Binary.from_bipolar(d)}), valid))) :
+        {to_quaternion(from_quaternion(x)) == N.Parallel{N.Parallel{_, b}, N.Parallel{c, d}} : N.Category}
+      %Binary.Laws.encode_decoded(b, Boolean.Laws.right(is_pair(Binary.from_bipolar(a)), is_pair(Binary.from_bipolar(b)),
+        Boolean.Laws.left(is_nibble(N.Parallel{Binary.from_bipolar(a), Binary.from_bipolar(b)}), is_nibble(N.Parallel{Binary.from_bipolar(c), Binary.from_bipolar(d)}), valid))) :
+        {to_quaternion(from_quaternion(x)) == N.Parallel{N.Parallel{Binary.bipolar(Binary.from_bipolar(a)), _}, N.Parallel{c, d}} : N.Category}
+      %Binary.Laws.encode_decoded(c, Boolean.Laws.left(is_pair(Binary.from_bipolar(c)), is_pair(Binary.from_bipolar(d)),
+        Boolean.Laws.right(is_nibble(N.Parallel{Binary.from_bipolar(a), Binary.from_bipolar(b)}), is_nibble(N.Parallel{Binary.from_bipolar(c), Binary.from_bipolar(d)}), valid))) :
+        {to_quaternion(from_quaternion(x)) == N.Parallel{N.Parallel{Binary.bipolar(Binary.from_bipolar(a)), Binary.bipolar(Binary.from_bipolar(b))}, N.Parallel{_, d}} : N.Category}
+      %Binary.Laws.encode_decoded(d, Boolean.Laws.right(is_pair(Binary.from_bipolar(c)), is_pair(Binary.from_bipolar(d)),
+        Boolean.Laws.right(is_nibble(N.Parallel{Binary.from_bipolar(a), Binary.from_bipolar(b)}), is_nibble(N.Parallel{Binary.from_bipolar(c), Binary.from_bipolar(d)}), valid))) :
+        {to_quaternion(from_quaternion(x)) == N.Parallel{N.Parallel{Binary.bipolar(Binary.from_bipolar(a)), Binary.bipolar(Binary.from_bipolar(b))}, N.Parallel{Binary.bipolar(Binary.from_bipolar(c)), _}} : N.Category}
+      {==}
+    case N.Construct{}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Refute{}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Pile{_}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Tick{_}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Parallel{N.Construct{}, _}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Parallel{N.Refute{}, _}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Parallel{N.Pile{_}, _}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Parallel{N.Tick{_}, _}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Parallel{N.Sequence{_, _}, _}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Parallel{N.Parallel{_, _}, N.Construct{}}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Parallel{N.Parallel{_, _}, N.Refute{}}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Parallel{N.Parallel{_, _}, N.Pile{_}}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Parallel{N.Parallel{_, _}, N.Tick{_}}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+    case N.Parallel{N.Parallel{_, _}, N.Sequence{_, _}}: Equality.Laws.contradiction(to_quaternion(from_quaternion(x)), x, valid)
+
+
+law Laws.equal_reflect:
+  for +x: N.Category
+  for +y: N.Category
+  for same: {equal(x, y) == N.Construct{} : N.Category}
+  {x == y : N.Category}
+
+def Laws.equal_reflect(x, y, same):
+  Equality.Laws.reflect(x, y, Boolean.Laws.left(Equality.equal(x, y), Boolean.both(is_byte(x), is_byte(y)), same))
+
+law Laws.equal_self:
+  for x: N.Category
+  for +valid: {is_byte(x) == N.Construct{} : N.Category}
+  {equal(x, x) == N.Construct{} : N.Category}
+
+def Laws.equal_self(x, valid):
+  %Equality.Laws.equal(x) : {equal(x, x) == Boolean.both(_, Boolean.both(N.Construct{}, N.Construct{})) : N.Category}
+  %valid : {equal(x, x) == Boolean.both(Equality.equal(x, x), Boolean.both(_, N.Construct{})) : N.Category}
+  %valid : {equal(x, x) == Boolean.both(Equality.equal(x, x), Boolean.both(is_byte(x), _)) : N.Category}
+  {==}
+
+law Laws.equal_valid:
+  for +x: N.Category
+  for +y: N.Category
+  for same: {equal(x, y) == N.Construct{} : N.Category}
+  {is_byte(x) == N.Construct{} : N.Category}
+
+def Laws.equal_valid(x, y, same):
+  Boolean.Laws.left(is_byte(x), is_byte(y),
+    Boolean.Laws.right(Equality.equal(x, y), Boolean.both(is_byte(x), is_byte(y)), same))
+
+law Laws.invert_quaternion:
+  for a: N.Category
+  for b: N.Category
+  for c: N.Category
+  for d: N.Category
+  {to_quaternion(invert(N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}})) ==
+   Q.quaternion(A.negate(Binary.bipolar(a)), A.negate(Binary.bipolar(b)),
+                A.negate(Binary.bipolar(c)), A.negate(Binary.bipolar(d))) : N.Category}
+
+def Laws.invert_quaternion(a, b, c, d):
+  %Binary.Laws.bipolar(a) :
+    {to_quaternion(invert(N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}})) ==
+     Q.quaternion(_, A.negate(Binary.bipolar(b)), A.negate(Binary.bipolar(c)), A.negate(Binary.bipolar(d))) : N.Category}
+  %Binary.Laws.bipolar(b) :
+    {to_quaternion(invert(N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}})) ==
+     Q.quaternion(Binary.bipolar(N.polarity(a)), _, A.negate(Binary.bipolar(c)), A.negate(Binary.bipolar(d))) : N.Category}
+  %Binary.Laws.bipolar(c) :
+    {to_quaternion(invert(N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}})) ==
+     Q.quaternion(Binary.bipolar(N.polarity(a)), Binary.bipolar(N.polarity(b)), _, A.negate(Binary.bipolar(d))) : N.Category}
+  %Binary.Laws.bipolar(d) :
+    {to_quaternion(invert(N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}})) ==
+     Q.quaternion(Binary.bipolar(N.polarity(a)), Binary.bipolar(N.polarity(b)), Binary.bipolar(N.polarity(c)), _) : N.Category}
   {==}

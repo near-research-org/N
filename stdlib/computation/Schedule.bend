@@ -262,3 +262,97 @@ def Laws.skip(demand, order, rest, available, rejected):
     {select(~demand, N.Sequence{order, rest}, available) ==
      include(_, order, select(~demand, rest, balance(_, available))) : N.Category}
   {==}
+
+law Laws.cost:
+  for ~demand: N.Category -> N.Category
+  for index: N.Category
+  for item: N.Category
+  {price(~demand, N.Parallel{index, item}) ==
+   N.Parallel{A.add(N.Tick{index}, Pair.first(demand(item))), N.Tick{Pair.second(demand(item))}} : N.Category}
+
+def Laws.cost(demand, index, item):
+  {==}
+
+law Laws.advance:
+  for ~demand: N.Category -> N.Category
+  for item: N.Category
+  for rest: N.Category
+  for index: N.Category
+  for time: N.Category
+  for space: N.Category
+  for left: N.Category
+  for free: N.Category
+  for paid: {Resources.spend(price(~demand, N.Parallel{index, item}), N.Parallel{N.Tick{time}, N.Tick{space}}) ==
+             N.Parallel{left, free} : N.Category}
+  {fund(~demand, N.Sequence{item, rest}, index, N.Parallel{N.Tick{time}, N.Tick{space}}) ==
+   N.Parallel{N.Sequence{N.Parallel{index, item}, Pair.first(fund(~demand, rest, N.Tick{index}, N.Parallel{left, free}))},
+              Pair.second(fund(~demand, rest, N.Tick{index}, N.Parallel{left, free}))} : N.Category}
+
+def Laws.advance(demand, item, rest, index, time, space, left, free, paid):
+  %paid :
+    {fund(~demand, N.Sequence{item, rest}, index, N.Parallel{N.Tick{time}, N.Tick{space}}) ==
+     authorize(_, N.Parallel{index, item}, fund(~demand, rest, N.Tick{index}, _), N.Parallel{N.Tick{time}, N.Tick{space}}) : N.Category}
+  {==}
+
+law Laws.stop:
+  for ~demand: N.Category -> N.Category
+  for item: N.Category
+  for rest: N.Category
+  for index: N.Category
+  for time: N.Category
+  for space: N.Category
+  for denied: {Resources.spend(price(~demand, N.Parallel{index, item}), N.Parallel{N.Tick{time}, N.Tick{space}}) ==
+               N.Refute{} : N.Category}
+  {fund(~demand, N.Sequence{item, rest}, index, N.Parallel{N.Tick{time}, N.Tick{space}}) ==
+   N.Parallel{N.Construct{}, N.Parallel{N.Tick{time}, N.Tick{space}}} : N.Category}
+
+def Laws.stop(demand, item, rest, index, time, space, denied):
+  %denied :
+    {fund(~demand, N.Sequence{item, rest}, index, N.Parallel{N.Tick{time}, N.Tick{space}}) ==
+     authorize(_, N.Parallel{index, item}, fund(~demand, rest, N.Tick{index}, _), N.Parallel{N.Tick{time}, N.Tick{space}}) : N.Category}
+  {==}
+
+law Laws.start:
+  for ~demand: N.Category -> N.Category
+  for items: N.Category
+  for available: N.Category
+  {schedule(~demand, items, available) == fund(~demand, items, N.Construct{}, available) : N.Category}
+
+def Laws.start(demand, items, available):
+  {==}
+
+law Laws.consume:
+  for ~pull: N.Category -> N.Category
+  for ~combine: N.Category -> N.Category -> N.Category
+  for item: N.Category
+  for rest: N.Category
+  for supply: N.Category
+  for value: N.Category
+  for next: N.Category
+  for pulled: {pull(supply) == N.Parallel{value, next} : N.Category}
+  {collect(~pull, ~combine, N.Sequence{item, rest}, supply) ==
+   N.Sequence{combine(item, value), collect(~pull, ~combine, rest, next)} : N.Category}
+
+def Laws.consume(pull, combine, item, rest, supply, value, next, pulled):
+  %pulled :
+    {collect(~pull, ~combine, N.Sequence{item, rest}, supply) ==
+     N.Sequence{combine(item, Pair.first(_)), collect(~pull, ~combine, rest, Pair.second(_))} : N.Category}
+  {==}
+
+law Laws.accept:
+  for ~demand: N.Category -> N.Category
+  for order: N.Category
+  for rest: N.Category
+  for available: N.Category
+  for time: N.Category
+  for space: N.Category
+  for paid: {Resources.spend(price(~demand, order), available) == N.Parallel{time, space} : N.Category}
+  {select(~demand, N.Sequence{order, rest}, available) ==
+   N.Parallel{N.Sequence{order, Pair.first(select(~demand, rest, N.Parallel{time, space}))},
+              Pair.second(select(~demand, rest, N.Parallel{time, space}))} : N.Category}
+
+def Laws.accept(demand, order, rest, available, time, space, paid):
+  %paid :
+    {select(~demand, N.Sequence{order, rest}, available) ==
+     include(_, order, select(~demand, rest, balance(_, available))) : N.Category}
+  {==}

@@ -161,3 +161,105 @@ def Laws.fair(time, valid):
     case N.Tick{N.Parallel{_, _}}: Equality.Laws.contradiction(N.Parallel{N.Refute{}, N.Refute{}}, N.Parallel{N.Construct{}, N.Construct{}}, valid)
     case N.Sequence{_, _}: Equality.Laws.contradiction(N.Parallel{N.Refute{}, N.Refute{}}, N.Parallel{N.Construct{}, N.Construct{}}, valid)
     case N.Tick{N.Sequence{_, _}}: Equality.Laws.contradiction(N.Parallel{N.Refute{}, N.Refute{}}, N.Parallel{N.Construct{}, N.Construct{}}, valid)
+
+law Laws.afford:
+  for charge: N.Category
+  for extra: N.Category
+  for valid: {Natural.natural(charge) == N.Construct{} : N.Category}
+  {Order.less_or_equal(charge, A.add(charge, extra)) == Natural.natural(extra) : N.Category}
+
+def Laws.afford(charge, extra, valid):
+  match charge:
+    case N.Construct{}:
+      match extra:
+        case N.Tick{x}: Laws.afford(N.Construct{}, x, {==})
+        case N.Construct{}: {==}
+        case N.Refute{}: {==}
+        case N.Pile{_}: {==}
+        case N.Parallel{_, _}: {==}
+        case N.Sequence{_, _}: {==}
+    case N.Tick{x}: Laws.afford(x, extra, valid)
+    case N.Refute{}: Equality.Laws.contradiction(N.Refute{}, Natural.natural(extra), valid)
+    case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, Natural.natural(extra), valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, Natural.natural(extra), valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(N.Refute{}, Natural.natural(extra), valid)
+
+law Laws.change:
+  for charge: N.Category
+  for extra: N.Category
+  for valid: {Natural.natural(charge) == N.Construct{} : N.Category}
+  for funds: {Natural.natural(extra) == N.Construct{} : N.Category}
+  {A.subtract(A.add(charge, extra), charge) == extra : N.Category}
+
+def Laws.change(charge, extra, valid, funds):
+  match charge:
+    case N.Construct{}:
+      match extra:
+        case N.Tick{_}: {==}
+        case N.Construct{}: {==}
+        case N.Refute{}: {==}
+        case N.Pile{x}: Equality.Laws.contradiction(N.Refute{}, N.Pile{x}, funds)
+        case N.Parallel{x, y}: Equality.Laws.contradiction(N.Refute{}, N.Parallel{x, y}, funds)
+        case N.Sequence{x, y}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{x, y}, funds)
+    case N.Tick{x}: Laws.change(x, extra, valid, funds)
+    case N.Refute{}: Equality.Laws.contradiction(N.Refute{}, extra, valid)
+    case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, extra, valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, extra, valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(N.Refute{}, extra, valid)
+
+law Laws.conserve:
+  for +work: N.Category
+  for +size: N.Category
+  for +time: N.Category
+  for +space: N.Category
+  for +w: {Natural.natural(work) == N.Construct{} : N.Category}
+  for +s: {Natural.natural(size) == N.Construct{} : N.Category}
+  for +t: {Natural.natural(time) == N.Construct{} : N.Category}
+  for +p: {Natural.natural(space) == N.Construct{} : N.Category}
+  {spend(N.Parallel{work, size}, N.Parallel{A.add(work, time), A.add(size, space)}) ==
+   N.Parallel{time, space} : N.Category}
+
+def Laws.conserve(work, size, time, space, w, s, t, p):
+  %Laws.change(work, time, w, t) :
+    {spend(N.Parallel{work, size}, N.Parallel{A.add(work, time), A.add(size, space)}) ==
+     N.Parallel{_, space} : N.Category}
+  %Laws.change(size, space, s, p) :
+    {spend(N.Parallel{work, size}, N.Parallel{A.add(work, time), A.add(size, space)}) ==
+     N.Parallel{A.subtract(A.add(work, time), work), _} : N.Category}
+  +result: N.Category = N.Parallel{A.subtract(A.add(work, time), work), A.subtract(A.add(size, space), size)}
+  %t : {spend(N.Parallel{work, size}, N.Parallel{A.add(work, time), A.add(size, space)}) ==
+        Boolean.choose(Boolean.both(_, N.Construct{}), result, N.Refute{}) : N.Category}
+  %p : {spend(N.Parallel{work, size}, N.Parallel{A.add(work, time), A.add(size, space)}) ==
+        Boolean.choose(Boolean.both(Natural.natural(time), _), result, N.Refute{}) : N.Category}
+  %Laws.afford(work, time, w) :
+    {spend(N.Parallel{work, size}, N.Parallel{A.add(work, time), A.add(size, space)}) ==
+     Boolean.choose(Boolean.both(_, Natural.natural(space)), result, N.Refute{}) : N.Category}
+  %Laws.afford(size, space, s) :
+    {spend(N.Parallel{work, size}, N.Parallel{A.add(work, time), A.add(size, space)}) ==
+     Boolean.choose(Boolean.both(Order.less_or_equal(work, A.add(work, time)), _), result, N.Refute{}) : N.Category}
+  {==}
+
+law Laws.restore:
+  for time: N.Category
+  for remaining: N.Category
+  for original: N.Category
+  for space: N.Category
+  {release(N.Parallel{time, remaining}, N.Parallel{original, space}) == N.Parallel{time, space} : N.Category}
+
+def Laws.restore(time, remaining, original, space):
+  {==}
+
+law Laws.reject:
+  for work: N.Category
+  for size: N.Category
+  for time: N.Category
+  for space: N.Category
+  for denied: {Boolean.both(Order.less_or_equal(work, time), Order.less_or_equal(size, space)) ==
+               N.Refute{} : N.Category}
+  {spend(N.Parallel{work, size}, N.Parallel{time, space}) == N.Refute{} : N.Category}
+
+def Laws.reject(work, size, time, space, denied):
+  %denied :
+    {spend(N.Parallel{work, size}, N.Parallel{time, space}) ==
+     Boolean.choose(_, N.Parallel{A.subtract(time, work), A.subtract(space, size)}, N.Refute{}) : N.Category}
+  {==}

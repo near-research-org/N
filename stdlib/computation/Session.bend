@@ -9,7 +9,7 @@ def begin(plan: N.Category) -> N.Category:
 
 law Laws.begin:
   for plan: N.Category
-  {Pair.second(begin(plan)) == plan : N.Category}
+  {begin(plan) == N.Parallel{N.Refute{}, plan} : N.Category}
 
 def Laws.begin(plan):
   {==}
@@ -105,8 +105,8 @@ law Laws.advance:
   for cursor: N.Category
   for queue: N.Category
   for observation: N.Category
-  {Pair.second(advance(~read, ~write, N.Parallel{N.Parallel{index, cursor}, queue}, observation)) ==
-   queue : N.Category}
+  {advance(~read, ~write, N.Parallel{N.Parallel{index, cursor}, queue}, observation) ==
+   N.Parallel{N.Parallel{index, Pattern.advance(~read, ~write, cursor, observation, Pair.second(Pair.second(queue)))}, queue} : N.Category}
 
 def Laws.advance(read, write, index, cursor, queue, observation):
   {==}
@@ -151,4 +151,50 @@ law Laws.pending:
    Pattern.resume(~read, ~write, N.Parallel{N.Sequence{item, rest}, slots}, load(storage, index), space) : N.Category}
 
 def Laws.pending(read, write, load, save, index, item, rest, slots, storage, space):
+  {==}
+
+law Laws.open:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for job: N.Category
+  for rest: N.Category
+  for available: N.Category
+  for prefix: N.Category
+  {start(~read, ~write, N.Parallel{N.Sequence{job, rest}, available}, prefix) ==
+   Pair.first(resume(~read, ~write, begin(N.Parallel{N.Sequence{job, rest}, available}), Items.reverse(prefix))) : N.Category}
+
+def Laws.open(read, write, job, rest, available, prefix):
+  {==}
+
+law Laws.unfinished:
+  for ~save: N.Category -> N.Category -> N.Category -> N.Category
+  for index: N.Category
+  for cursor: N.Category
+  for queue: N.Category
+  for storage: N.Category
+  for item: N.Category
+  for rest: N.Category
+  for slots: N.Category
+  for pending: {Pattern.finish(cursor, Pair.second(Pair.second(queue))) == N.Parallel{N.Sequence{item, rest}, slots} : N.Category}
+  {finish(~save, N.Parallel{N.Parallel{index, cursor}, queue}, storage) == storage : N.Category}
+
+def Laws.unfinished(save, index, cursor, queue, storage, item, rest, slots, pending):
+  %pending :
+    {finish(~save, N.Parallel{N.Parallel{index, cursor}, queue}, storage) ==
+     retain(~save, N.Parallel{index, _}, storage) : N.Category}
+  {==}
+
+law Laws.failed:
+  for ~save: N.Category -> N.Category -> N.Category -> N.Category
+  for index: N.Category
+  for cursor: N.Category
+  for queue: N.Category
+  for storage: N.Category
+  for failure: {Pattern.finish(cursor, Pair.second(Pair.second(queue))) == N.Refute{} : N.Category}
+  {finish(~save, N.Parallel{N.Parallel{index, cursor}, queue}, storage) == storage : N.Category}
+
+def Laws.failed(save, index, cursor, queue, storage, failure):
+  %failure :
+    {finish(~save, N.Parallel{N.Parallel{index, cursor}, queue}, storage) ==
+     retain(~save, N.Parallel{index, _}, storage) : N.Category}
   {==}
