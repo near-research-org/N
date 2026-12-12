@@ -1,4 +1,4 @@
-import ./N.bend as N
+import ../N.bend as N
 
 def less_or_equal(m: N.Category, n: N.Category) -> N.Category:
   match m n:

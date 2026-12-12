@@ -1,0 +1,53 @@
+import ../N.bend as N
+import ./Boolean.bend as Boolean
+
+def equal(a: N.Category, b: N.Category) -> N.Category:
+  match a b:
+    case N.Construct{} N.Construct{}: N.Construct{}
+    case N.Refute{} N.Refute{}: N.Construct{}
+    case N.Tick{x} N.Tick{y}: equal(x, y)
+    case N.Pile{x} N.Pile{y}: equal(x, y)
+    case N.Parallel{a0, a1} N.Parallel{b0, b1}:
+      Boolean.both(equal(a0, b0), equal(a1, b1))
+    case N.Sequence{a0, a1} N.Sequence{b0, b1}:
+      Boolean.both(equal(a0, b0), equal(a1, b1))
+    case _ _: N.Refute{}
+
+law Laws.equal:
+  for x: N.Category
+  {equal(x, x) == N.Construct{} : N.Category}
+
+def Laws.equal(x):
+  match x:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{y}: Laws.equal(y)
+    case N.Tick{y}: Laws.equal(y)
+    case N.Parallel{a, b}:
+      %Laws.equal(a) : {equal(x, x) == Boolean.both(_, N.Construct{}) : N.Category}
+      %Laws.equal(b) : {equal(x, x) == Boolean.both(equal(a, a), _) : N.Category}
+      {==}
+    case N.Sequence{a, b}:
+      %Laws.equal(a) : {equal(x, x) == Boolean.both(_, N.Construct{}) : N.Category}
+      %Laws.equal(b) : {equal(x, x) == Boolean.both(equal(a, a), _) : N.Category}
+      {==}
+
+law Laws.symmetry:
+  for -a: N.Category
+  for -b: N.Category
+  for proof: {a == b : N.Category}
+  {b == a : N.Category}
+
+def Laws.symmetry(a, b, proof):
+  %proof : {_ == a : N.Category}
+  {==}
+
+law Laws.contradiction:
+  for -a: N.Category
+  for -b: N.Category
+  for impossible: {N.Refute{} == N.Construct{} : N.Category}
+  {a == b : N.Category}
+
+def Laws.contradiction(a, b, impossible):
+  %impossible : {a == Boolean.choose(_, b, a) : N.Category}
+  {==}
