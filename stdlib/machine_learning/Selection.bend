@@ -15,3 +15,17 @@ def Laws.improves(equivalent, cost):
   %Order.Laws.less_than(cost) :
     {improves(equivalent, cost, cost) == Boolean.both(Pair.first(_), equivalent) : N.Category}
   {==}
+
+def commit(proposal: N.Category, decision: N.Category) -> N.Category:
+  match decision:
+    case N.Pile{_}: proposal
+    case _: N.Refute{}
+
+law Laws.commit:
+  for proposal: N.Category
+  for evidence: N.Category
+  {N.Parallel{commit(proposal, N.Refute{}), commit(proposal, N.Pile{evidence})} ==
+   N.Parallel{N.Refute{}, proposal} : N.Category}
+
+def Laws.commit(proposal, evidence):
+  {==}

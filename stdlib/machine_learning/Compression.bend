@@ -1,4 +1,7 @@
 import ../N.bend as N
+import ../collections/Option.bend as Option
+import ../computation/Resources.bend as Resources
+import ../economics/Auction.bend as Auction
 import ../information/Segmentation.bend as Segmentation
 import ../logic/Equality.bend as Equality
 import ../collections/List.bend as Items
@@ -198,3 +201,81 @@ law Laws.induce:
 
 def Laws.induce(observed, time, width):
   {==}
+
+def demand(+source: N.Category, width: N.Category) -> N.Category:
+  +work = Factorization.work(source)
+  N.Parallel{Arithmetic.add(work, work), PrefixCode.length(source, width)}
+
+law Laws.demand:
+  for +source: N.Category
+  for width: N.Category
+  {Arithmetic.add(cost(source, width), Factorization.work(source)) ==
+   Arithmetic.add(Pair.second(demand(source, width)), Pair.first(demand(source, width))) : N.Category}
+
+def Laws.demand(source, width):
+  Arithmetic.Laws.add(PrefixCode.length(source, width), Factorization.work(source), Factorization.work(source))
+
+def admit(available: N.Category, proposal: N.Category, +forest: N.Category, +width: N.Category) -> N.Category:
+  match available proposal:
+    case N.Parallel{N.Tick{_}, N.Tick{_}} N.Parallel{+source, _}:
+      +next = insert(source, forest, width)
+      required: N.Category = N.Parallel{Factorization.work(source), Factorization.size(next, width)}
+      seen = Items.index(Factorization.expand(forest), source, N.Construct{})
+      fresh = N.polarity(Option.present(seen))
+      Boolean.choose(Boolean.both(fresh, Resources.fits(required, available)),
+                     N.Parallel{next, N.Pile{demand(source, width)}}, N.Parallel{forest, N.Refute{}})
+    case _ _: N.Parallel{forest, N.Refute{}}
+
+law Laws.admit:
+  for proposal: N.Category
+  for forest: N.Category
+  for space: N.Category
+  for width: N.Category
+  {admit(N.Parallel{N.Construct{}, space}, proposal, forest, width) ==
+   N.Parallel{forest, N.Refute{}} : N.Category}
+
+def Laws.admit(proposal, forest, space, width):
+  {==}
+
+def compare(+proposal: N.Category, +previous: N.Category, incumbent: N.Category, +width: N.Category) -> N.Category:
+  match proposal:
+    case N.Parallel{_, _}:
+      offer = Auction.bid(joint(proposal, width), PrefixCode.verbatim(previous, width), N.Parallel{proposal, previous})
+      Auction.best(offer, incumbent)
+    case _: incumbent
+
+law Laws.compare:
+  for previous: N.Category
+  for incumbent: N.Category
+  for width: N.Category
+  {compare(N.Refute{}, previous, incumbent, width) == incumbent : N.Category}
+
+def Laws.compare(previous, incumbent, width):
+  {==}
+
+def search(samples: N.Category, +observed: N.Category, available: N.Category,
+           incumbent: N.Category, +width: N.Category) -> N.Category:
+  match samples available:
+    case N.Sequence{+previous, rest} N.Parallel{N.Tick{time}, +space}:
+      work = Arithmetic.add(Items.length(previous), Items.length(observed))
+      +remaining = Resources.spend(N.Parallel{work, N.Construct{}}, N.Parallel{N.Tick{time}, space})
+      proposal = induce(previous, observed, Pair.first(remaining), width)
+      search(rest, observed, remaining, compare(proposal, previous, incumbent, width), width)
+    case _ _: Pair.second(incumbent)
+
+law Laws.search:
+  for samples: N.Category
+  for observed: N.Category
+  for space: N.Category
+  for incumbent: N.Category
+  for width: N.Category
+  {search(samples, observed, N.Parallel{N.Construct{}, space}, incumbent, width) == Pair.second(incumbent) : N.Category}
+
+def Laws.search(samples, observed, space, incumbent, width):
+  match samples:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
