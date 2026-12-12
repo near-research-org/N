@@ -1,0 +1,111 @@
+import ../N.bend as N
+import ../collections/List.bend as Items
+import ../collections/Pair.bend as Pair
+import ./Dispatch.bend as Dispatch
+import ./Pattern.bend as Pattern
+
+def begin(plan: N.Category) -> N.Category:
+  N.Parallel{N.Refute{}, plan}
+
+law Laws.begin:
+  for plan: N.Category
+  {Pair.second(begin(plan)) == plan : N.Category}
+
+def Laws.begin(plan):
+  {==}
+
+def resume(~read: N.Category -> N.Category -> N.Category,
+           ~write: N.Category -> N.Category -> N.Category -> N.Category,
+           session: N.Category, past: N.Category) -> N.Category:
+  match session:
+    case N.Parallel{active, N.Parallel{jobs, available}}: Dispatch.seek(~read, ~write, jobs, active, past, available)
+    case _: N.Refute{}
+
+law Laws.resume:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for available: N.Category
+  for past: N.Category
+  {resume(~read, ~write, N.Parallel{N.Refute{}, N.Parallel{N.Construct{}, available}}, past) ==
+   N.Parallel{N.Refute{}, N.Parallel{N.Construct{}, available}} : N.Category}
+
+def Laws.resume(read, write, available, past):
+  {==}
+
+def start(~read: N.Category -> N.Category -> N.Category,
+          ~write: N.Category -> N.Category -> N.Category -> N.Category,
+          plan: N.Category, prefix: N.Category) -> N.Category:
+  match plan:
+    case N.Parallel{N.Sequence{job, rest}, available}:
+      Pair.first(Dispatch.seek(~read, ~write, N.Sequence{job, rest}, N.Refute{}, Items.reverse(prefix), available))
+    case _: N.Refute{}
+
+law Laws.start:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for prefix: N.Category
+  for available: N.Category
+  {start(~read, ~write, N.Parallel{N.Construct{}, available}, prefix) == N.Refute{} : N.Category}
+
+def Laws.start(read, write, prefix, available):
+  {==}
+
+def context(~read: N.Category -> N.Category -> N.Category,
+            ~write: N.Category -> N.Category -> N.Category -> N.Category,
+            ~load: N.Category -> N.Category -> N.Category,
+            active: N.Category, storage: N.Category) -> N.Category:
+  match active:
+    case N.Parallel{index, cursor}:
+      Pattern.resume(~read, ~write, cursor, load(storage, index))
+    case _: N.Refute{}
+
+law Laws.context:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for ~load: N.Category -> N.Category -> N.Category
+  for storage: N.Category
+  {context(~read, ~write, ~load, N.Refute{}, storage) == N.Refute{} : N.Category}
+
+def Laws.context(read, write, load, storage):
+  {==}
+
+def retain(~save: N.Category -> N.Category -> N.Category -> N.Category,
+           active: N.Category, storage: N.Category) -> N.Category:
+  match active:
+    case N.Parallel{index, N.Parallel{N.Construct{}, slots}}: save(storage, index, slots)
+    case _: storage
+
+law Laws.retain:
+  for ~save: N.Category -> N.Category -> N.Category -> N.Category
+  for storage: N.Category
+  for index: N.Category
+  for item: N.Category
+  for rest: N.Category
+  for slots: N.Category
+  {N.Parallel{retain(~save, N.Parallel{index, N.Parallel{N.Sequence{item, rest}, slots}}, storage),
+              retain(~save, N.Parallel{index, N.Parallel{N.Construct{}, slots}}, storage)} ==
+   N.Parallel{storage, save(storage, index, slots)} : N.Category}
+
+def Laws.retain(save, storage, index, item, rest, slots):
+  {==}
+
+def advance(~read: N.Category -> N.Category -> N.Category,
+            ~write: N.Category -> N.Category -> N.Category -> N.Category,
+            turn: N.Category, observation: N.Category) -> N.Category:
+  match turn:
+    case N.Parallel{N.Parallel{index, cursor}, queue}:
+      N.Parallel{N.Parallel{index, Pattern.advance(~read, ~write, cursor, observation)}, queue}
+    case _: turn
+
+law Laws.advance:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for index: N.Category
+  for cursor: N.Category
+  for queue: N.Category
+  for observation: N.Category
+  {Pair.second(advance(~read, ~write, N.Parallel{N.Parallel{index, cursor}, queue}, observation)) ==
+   queue : N.Category}
+
+def Laws.advance(read, write, index, cursor, queue, observation):
+  {==}
