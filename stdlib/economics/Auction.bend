@@ -1,3 +1,4 @@
+import ../collections/Array.bend as Arr
 import ../numbers/Natural.bend as Natural
 import ../logic/Equality.bend as Equality
 import ../algebra/Arithmetic.bend as A
@@ -192,7 +193,9 @@ def offers(~value: N.Category -> N.Category -> N.Category, accounts: N.Category,
     case N.Sequence{+entry, rest} N.Tick{remaining}:
       order: N.Category = N.Parallel{index, entry}
       cost = value(Account.expense(entry), Account.demand(entry))
-      N.Sequence{bid(cost, Account.stake(entry), order), offers(~value, rest, N.Tick{index}, remaining)}
+      +later = offers(~value, rest, N.Tick{index}, remaining)
+      Boolean.choose(Account.funded(Account.stake(entry)),
+                     N.Sequence{bid(cost, Account.stake(entry), order), later}, later)
     case _ _: N.Construct{}
 
 law Laws.offers:
@@ -201,11 +204,61 @@ law Laws.offers:
   for rest: N.Category
   for index: N.Category
   for time: N.Category
+  for eligible: {Account.funded(Account.stake(entry)) == N.Construct{} : N.Category}
   {offers(~value, N.Sequence{entry, rest}, index, N.Tick{time}) ==
    N.Sequence{bid(value(Account.expense(entry), Account.demand(entry)), Account.stake(entry), N.Parallel{index, entry}),
               offers(~value, rest, N.Tick{index}, time)} : N.Category}
 
-def Laws.offers(value, entry, rest, index, time):
+def Laws.offers(value, entry, rest, index, time, eligible):
+  %eligible :
+    {offers(~value, N.Sequence{entry, rest}, index, N.Tick{time}) ==
+     Boolean.choose(_, N.Sequence{bid(value(Account.expense(entry), Account.demand(entry)), Account.stake(entry),
+                                       N.Parallel{index, entry}), offers(~value, rest, N.Tick{index}, time)},
+                    offers(~value, rest, N.Tick{index}, time)) : N.Category}
+  {==}
+
+law Laws.unfunded:
+  for ~value: N.Category -> N.Category -> N.Category
+  for entry: N.Category
+  for rest: N.Category
+  for index: N.Category
+  for time: N.Category
+  for eligible: {Account.funded(Account.stake(entry)) == N.Refute{} : N.Category}
+  {offers(~value, N.Sequence{entry, rest}, index, N.Tick{time}) ==
+   offers(~value, rest, N.Tick{index}, time) : N.Category}
+
+def Laws.unfunded(value, entry, rest, index, time, eligible):
+  %eligible :
+    {offers(~value, N.Sequence{entry, rest}, index, N.Tick{time}) ==
+     Boolean.choose(_, N.Sequence{bid(value(Account.expense(entry), Account.demand(entry)), Account.stake(entry),
+                                       N.Parallel{index, entry}), offers(~value, rest, N.Tick{index}, time)},
+                    offers(~value, rest, N.Tick{index}, time)) : N.Category}
+  {==}
+
+law Laws.exhausted:
+  for ~value: N.Category -> N.Category -> N.Category
+  for accounts: N.Category
+  for index: N.Category
+  {offers(~value, accounts, index, N.Construct{}) ==
+   N.Construct{} : N.Category}
+
+def Laws.exhausted(value, accounts, index):
+  match accounts:
+    case N.Construct{}: {==}
+    case N.Sequence{_, _}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+
+law Laws.empty:
+  for ~value: N.Category -> N.Category -> N.Category
+  for index: N.Category
+  for time: N.Category
+  {offers(~value, N.Construct{}, index, time) ==
+   N.Construct{} : N.Category}
+
+def Laws.empty(value, index, time):
   {==}
 
 def asset(~pull: N.Category -> N.Category, index: N.Category, supply: N.Category) -> N.Category:
@@ -285,3 +338,178 @@ def Laws.priority(a, b, c, d, x, y, better):
                                N.Sequence{bid(a, b, x), N.Sequence{bid(c, d, y), N.Construct{}}})) ==
      N.Sequence{y, N.Sequence{x, N.Construct{}}} : N.Category}
   {==}
+
+law Laws.first_asset:
+  for ~pull: N.Category -> N.Category
+  for supply: N.Category
+  {asset(~pull, N.Construct{}, supply) ==
+   Pair.first(pull(supply)) : N.Category}
+
+def Laws.first_asset(pull, supply):
+  {==}
+
+law Laws.no_jobs:
+  for ~pull: N.Category -> N.Category
+  for supply: N.Category
+  {jobs(~pull, supply, N.Construct{}) ==
+   N.Construct{} : N.Category}
+
+def Laws.no_jobs(pull, supply):
+  {==}
+
+law Laws.unopposed:
+  for cost: N.Category
+  for credit: N.Category
+  for bidder: N.Category
+  {best(bid(cost, credit, bidder), N.Refute{}) ==
+   bid(cost, credit, bidder) : N.Category}
+
+def Laws.unopposed(cost, credit, bidder):
+  {==}
+
+law Laws.no_winner:
+  {winner(N.Construct{}) ==
+   N.Refute{} : N.Category}
+
+def Laws.no_winner():
+  {==}
+
+law Laws.order:
+  for cost: N.Category
+  for credit: N.Category
+  for bidder: N.Category
+  for rest: N.Category
+  {bidders(N.Sequence{bid(cost, credit, bidder), rest}) ==
+   N.Sequence{bidder, bidders(rest)} : N.Category}
+
+def Laws.order(cost, credit, bidder, rest):
+  {==}
+
+law Laws.idle:
+  for ~pull: N.Category -> N.Category
+  for ~value: N.Category -> N.Category -> N.Category
+  for supply: N.Category
+  for cost: N.Category
+  for demand: N.Category
+  for state: N.Category
+  for time: N.Category
+  for space: N.Category
+  {allocate(~pull, ~value, supply, N.Sequence{Account.account(cost, N.Construct{}, demand, state), N.Construct{}},
+            N.Parallel{N.Tick{time}, space}) ==
+   N.Parallel{N.Construct{}, N.Parallel{N.Tick{time}, space}} : N.Category}
+
+def Laws.idle(pull, value, supply, cost, demand, state, time, space):
+  {==}
+
+law Laws.active:
+  for ~pull: N.Category -> N.Category
+  for ~value: N.Category -> N.Category -> N.Category
+  for +supply: N.Category
+  for +entry: N.Category
+  for +time: N.Category
+  for +space: N.Category
+  for +work: N.Category
+  for +size: N.Category
+  for eligible: {Account.funded(Account.stake(entry)) == N.Construct{} : N.Category}
+  for fits: {Resources.spend(Schedule.price(~Account.demand, N.Parallel{N.Construct{}, entry}),
+                            N.Parallel{N.Tick{time}, space}) == N.Parallel{work, size} : N.Category}
+  {allocate(~pull, ~value, supply, N.Sequence{entry, N.Construct{}}, N.Parallel{N.Tick{time}, space}) ==
+   N.Parallel{N.Sequence{N.Parallel{N.Construct{}, Pair.first(pull(supply))}, N.Construct{}}, N.Parallel{work, size}} : N.Category}
+
+def Laws.active(pull, value, supply, entry, time, space, work, size, eligible, fits):
+  +available: N.Category = N.Parallel{N.Tick{time}, space}
+  +order: N.Category = N.Parallel{N.Construct{}, entry}
+  +result: N.Category = N.Parallel{N.Sequence{N.Parallel{N.Construct{}, Pair.first(pull(supply))}, N.Construct{}}, N.Parallel{work, size}}
+  %Equality.Laws.symmetry(offers(~value, N.Sequence{entry, N.Construct{}}, N.Construct{}, N.Tick{time}),
+      N.Sequence{bid(value(Account.expense(entry), Account.demand(entry)), Account.stake(entry), order), N.Construct{}},
+      Laws.offers(~value, entry, N.Construct{}, N.Construct{}, time, eligible)) :
+    {N.Parallel{jobs(~pull, supply, Pair.first(Schedule.select(~Account.demand, bidders(rank(_)), available))),
+                Pair.second(Schedule.select(~Account.demand, bidders(rank(_)), available))} == result : N.Category}
+  %Equality.Laws.symmetry(Resources.spend(Schedule.price(~Account.demand, order), available), N.Parallel{work, size}, fits) :
+    {N.Parallel{jobs(~pull, supply, Pair.first(Schedule.include(_, order, N.Parallel{N.Construct{}, Schedule.balance(_, available)}))),
+                Pair.second(Schedule.include(_, order, N.Parallel{N.Construct{}, Schedule.balance(_, available)}))} ==
+     result : N.Category}
+  {==}
+
+law Laws.better:
+  for a: N.Category
+  for b: N.Category
+  for c: N.Category
+  for d: N.Category
+  for x: N.Category
+  for y: N.Category
+  for rest: N.Category
+  for comparison: {Order.integer_less_than(N.Parallel{c, d}, N.Parallel{a, b}) == N.Construct{} : N.Category}
+  {N.Parallel{best(bid(c, d, y), bid(a, b, x)),
+              place(N.Sequence{bid(c, d, y), rest}, bid(a, b, x))} ==
+   N.Parallel{bid(c, d, y), N.Sequence{bid(c, d, y), place(rest, bid(a, b, x))}} : N.Category}
+
+def Laws.better(a, b, c, d, x, y, rest, comparison):
+  %comparison :
+    {N.Parallel{best(bid(c, d, y), bid(a, b, x)),
+              place(N.Sequence{bid(c, d, y), rest}, bid(a, b, x))} ==
+     N.Parallel{Boolean.choose(_, bid(c, d, y), bid(a, b, x)),
+                Boolean.choose(_, N.Sequence{bid(c, d, y), place(rest, bid(a, b, x))},
+                               N.Sequence{bid(a, b, x), N.Sequence{bid(c, d, y), rest}})} : N.Category}
+  {==}
+
+law Laws.later:
+  for a: N.Category
+  for b: N.Category
+  for c: N.Category
+  for d: N.Category
+  for x: N.Category
+  for y: N.Category
+  for rest: N.Category
+  for comparison: {Order.integer_less_than(N.Parallel{c, d}, N.Parallel{a, b}) == N.Refute{} : N.Category}
+  {N.Parallel{best(bid(c, d, y), bid(a, b, x)),
+              place(N.Sequence{bid(c, d, y), rest}, bid(a, b, x))} ==
+   N.Parallel{bid(a, b, x), N.Sequence{bid(a, b, x), N.Sequence{bid(c, d, y), rest}}} : N.Category}
+
+def Laws.later(a, b, c, d, x, y, rest, comparison):
+  %comparison :
+    {N.Parallel{best(bid(c, d, y), bid(a, b, x)),
+              place(N.Sequence{bid(c, d, y), rest}, bid(a, b, x))} ==
+     N.Parallel{Boolean.choose(_, bid(c, d, y), bid(a, b, x)),
+                Boolean.choose(_, N.Sequence{bid(c, d, y), place(rest, bid(a, b, x))},
+                               N.Sequence{bid(a, b, x), N.Sequence{bid(c, d, y), rest}})} : N.Category}
+  {==}
+
+law Laws.front:
+  for test: N.Category
+  for x: N.Category
+  for y: N.Category
+  for xs: N.Category
+  for ys: N.Category
+  {Arr.get(Boolean.choose(test, N.Sequence{x, xs}, N.Sequence{y, ys}), N.Construct{}) ==
+   Boolean.choose(test, x, y) : N.Category}
+
+def Laws.front(test, x, y, xs, ys):
+  match test:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Sequence{_, _}: {==}
+    case N.Parallel{_, _}: {==}
+
+law Laws.leaders:
+  for +a: N.Category
+  for +b: N.Category
+  for +x: N.Category
+  for rest: N.Category
+  for +score: N.Category
+  for +y: N.Category
+  for +tail: N.Category
+  for leading: {winner(rest) == N.Parallel{score, y} : N.Category}
+  for ordered: {rank(rest) == N.Sequence{N.Parallel{score, y}, tail} : N.Category}
+  {Arr.get(rank(N.Sequence{bid(a, b, x), rest}), N.Construct{}) ==
+   winner(N.Sequence{bid(a, b, x), rest}) : N.Category}
+
+def Laws.leaders(a, b, x, rest, score, y, tail, leading, ordered):
+  %Equality.Laws.symmetry(winner(rest), N.Parallel{score, y}, leading) :
+    {Arr.get(rank(N.Sequence{bid(a, b, x), rest}), N.Construct{}) == best(_, bid(a, b, x)) : N.Category}
+  %Equality.Laws.symmetry(rank(rest), N.Sequence{N.Parallel{score, y}, tail}, ordered) :
+    {Arr.get(place(_, bid(a, b, x)), N.Construct{}) == best(N.Parallel{score, y}, bid(a, b, x)) : N.Category}
+  Laws.front(Order.integer_less_than(score, N.Parallel{a, b}), N.Parallel{score, y}, bid(a, b, x),
+             place(tail, bid(a, b, x)), N.Sequence{N.Parallel{score, y}, tail})

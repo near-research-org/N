@@ -307,3 +307,69 @@ def Laws.open_total(entries, capital, deposit, demand, state, valid):
     total(open(N.Pile{demand}, N.Parallel{entries, capital}, deposit, state)),
     A.Laws.add(Pair.first(Capital.transfer(deposit, capital, N.Construct{})),
                Pair.second(Capital.transfer(deposit, capital, N.Construct{})), stakes(entries)))
+
+law Laws.opened:
+  for entries: N.Category
+  for capital: N.Category
+  for deposit: N.Category
+  for demand: N.Category
+  for value: N.Category
+  for remaining: N.Category
+  for credit: N.Category
+  for paid: {Capital.transfer(deposit, capital, N.Construct{}) == N.Parallel{remaining, credit} : N.Category}
+  {open(N.Pile{demand}, N.Parallel{entries, capital}, deposit, value) ==
+   N.Parallel{N.Sequence{Account.account(N.Construct{}, credit, demand, value), entries}, remaining} : N.Category}
+
+def Laws.opened(entries, capital, deposit, demand, value, remaining, credit, paid):
+  %paid :
+    {open(N.Pile{demand}, N.Parallel{entries, capital}, deposit, value) ==
+     N.Parallel{N.Sequence{Account.account(N.Construct{}, Pair.second(_), demand, value), entries}, Pair.first(_)} : N.Category}
+  {==}
+
+law Laws.declined:
+  for book: N.Category
+  for deposit: N.Category
+  for value: N.Category
+  {open(N.Refute{}, book, deposit, value) ==
+   book : N.Category}
+
+def Laws.declined(book, deposit, value):
+  {==}
+
+law Laws.read:
+  for entries: N.Category
+  for capital: N.Category
+  for index: N.Category
+  {state(N.Parallel{entries, capital}, index) ==
+   Account.state(Arr.get(entries, index)) : N.Category}
+
+def Laws.read(entries, capital, index):
+  {==}
+
+law Laws.write_read:
+  for +entries: N.Category
+  for capital: N.Category
+  for +index: N.Category
+  for value: N.Category
+  for found: {Arr.has(entries, index) == N.Construct{} : N.Category}
+  {state(update(N.Parallel{entries, capital}, index, value), index) ==
+   value : N.Category}
+
+def Laws.write_read(entries, capital, index, value, found):
+  %Laws.update_found(entries, capital, index, value, found) :
+    {state(update(N.Parallel{entries, capital}, index, value), index) == Account.state(_) : N.Category}
+  {==}
+
+law Laws.carry:
+  for entries: N.Category
+  for capital: N.Category
+  for index: N.Category
+  for entry: N.Category
+  for income: N.Category
+  for cost: N.Category
+  {settle(N.Parallel{N.Sequence{entry, entries}, capital}, N.Tick{index}, income, cost) ==
+   N.Parallel{N.Sequence{entry, Pair.first(settle(N.Parallel{entries, capital}, index, income, cost))},
+              Pair.second(settle(N.Parallel{entries, capital}, index, income, cost))} : N.Category}
+
+def Laws.carry(entries, capital, index, entry, income, cost):
+  {==}

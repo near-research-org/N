@@ -116,3 +116,33 @@ law Laws.conservation:
 
 def Laws.conservation(income, cost, reserve, entry, earned, spent, valid):
   Capital.Laws.conservation(income, cost, reserve, stake(entry), earned, spent, valid)
+
+def funded(credit: N.Category) -> N.Category:
+  match credit:
+    case N.Tick{balance}: Natural.natural(balance)
+    case _: N.Refute{}
+
+law Laws.funded:
+  for credit: N.Category
+  {N.Parallel{funded(N.Construct{}), funded(N.Tick{credit})} ==
+   N.Parallel{N.Refute{}, Natural.natural(credit)} : N.Category}
+
+def Laws.funded(credit):
+  {==}
+
+law Laws.settled:
+  for income: N.Category
+  for cost: N.Category
+  for reserve: N.Category
+  for entry: N.Category
+  for capital: N.Category
+  for credit: N.Category
+  for paid: {Capital.settle(income, cost, reserve, stake(entry)) == N.Parallel{capital, credit} : N.Category}
+  {settle(income, cost, reserve, entry) ==
+   N.Parallel{capital, account(cost, credit, demand(entry), state(entry))} : N.Category}
+
+def Laws.settled(income, cost, reserve, entry, capital, credit, paid):
+  %paid :
+    {settle(income, cost, reserve, entry) ==
+     N.Parallel{Pair.first(_), account(cost, Pair.second(_), demand(entry), state(entry))} : N.Category}
+  {==}
