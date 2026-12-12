@@ -3,6 +3,12 @@ import ../collections/List.bend as Items
 import ../collections/Map.bend as Map
 import ../collections/Option.bend as Option
 import ../collections/Pair.bend as Pair
+import ../computation/Enumeration.bend as Enumeration
+import ../computation/Pattern.bend as Pattern
+import ../computation/Resources.bend as Resources
+import ../encoding/Byte.bend as Byte
+import ../information/PrefixCode.bend as PrefixCode
+import ./Prediction.bend as Prediction
 import ../logic/Boolean.bend as Boolean
 import ../numbers/Order.bend as Order
 
@@ -88,4 +94,115 @@ law Laws.mode:
   {mode(vote(N.Pile{x}, length, N.Construct{}), N.Refute{}, N.Construct{}) == N.Pile{x} : N.Category}
 
 def Laws.mode(x, length):
+  {==}
+
+def symbol(program: N.Category, carrier: N.Category) -> N.Category:
+  match program carrier:
+    case N.Construct{} _: N.superposition(N.Construct{}, carrier)
+    case N.Refute{} _: N.superposition(N.Refute{}, carrier)
+    case N.Parallel{p, q} N.Parallel{x, y}: N.Parallel{symbol(p, x), symbol(q, y)}
+    case _ _: program
+
+law Laws.symbol:
+  for carrier: N.Category
+  {N.Parallel{symbol(Enumeration.category(N.Construct{}), carrier),
+              symbol(Enumeration.category(N.Tick{N.Construct{}}), carrier)} ==
+   N.Parallel{carrier, N.polarity(carrier)} : N.Category}
+
+def Laws.symbol(carrier):
+  {==}
+
+def source(program: N.Category) -> N.Category:
+  match program:
+    case N.Sequence{head, tail}: N.Sequence{symbol(head, Byte.alphabet()), source(tail)}
+    case _: N.Sequence{symbol(program, Byte.alphabet()), N.Construct{}}
+
+law Laws.source:
+  for x: N.Category
+  for y: N.Category
+  {source(N.Sequence{N.Construct{}, N.Sequence{N.Refute{}, N.Parallel{x, y}}}) ==
+   N.Sequence{Byte.alphabet(), N.Sequence{N.polarity(Byte.alphabet()), source(N.Parallel{x, y})}} : N.Category}
+
+def Laws.source(x, y):
+  {==}
+
+def forecast(~read: N.Category -> N.Category -> N.Category,
+             ~write: N.Category -> N.Category -> N.Category -> N.Category,
+             program: N.Category, prefix: N.Category) -> N.Category:
+  cursor = Pattern.prime(~read, ~write, prefix, N.Parallel{source(program), N.Construct{}})
+  +result = Prediction.predict(~read, cursor)
+  Boolean.choose(Byte.is_byte(Option.value(result, N.Refute{})), result, N.Refute{})
+
+law Laws.forecast:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for tail: N.Category
+  {N.Parallel{forecast(~read, ~write, N.Sequence{N.Construct{}, N.Sequence{N.Refute{}, tail}}, N.Sequence{Byte.alphabet(), N.Construct{}}),
+              forecast(~read, ~write, N.Sequence{N.Construct{}, N.Sequence{N.Refute{}, tail}}, N.Sequence{N.polarity(Byte.alphabet()), N.Construct{}})} ==
+   N.Parallel{N.Pile{N.polarity(Byte.alphabet())}, N.Refute{}} : N.Category}
+
+def Laws.forecast(read, write, tail):
+  {==}
+
+def tally(~read: N.Category -> N.Category -> N.Category,
+          ~write: N.Category -> N.Category -> N.Category -> N.Category,
+          orders: N.Category, +prefix: N.Category, totals: N.Category) -> N.Category:
+  match orders:
+    case N.Sequence{N.Parallel{_, N.Parallel{_, +program}}, rest}:
+      prediction = forecast(~read, ~write, program, prefix)
+      next = vote(prediction, PrefixCode.category(program, N.Construct{}), totals)
+      tally(~read, ~write, rest, prefix, next)
+    case _: totals
+
+law Laws.tally:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for index: N.Category
+  for program: N.Category
+  for prefix: N.Category
+  for x: N.Category
+  for predicted: {N.Pile{x} == forecast(~read, ~write, program, prefix) : N.Category}
+  {Map.lookup(tally(~read, ~write, N.Sequence{N.Parallel{index, N.Parallel{Items.length(prefix), program}}, N.Construct{}}, prefix, N.Construct{}), x) ==
+   N.Pile{N.Sequence{PrefixCode.category(program, N.Construct{}), N.Construct{}}} : N.Category}
+
+def Laws.tally(read, write, index, program, prefix, x, predicted):
+  %predicted :
+    {Map.lookup(vote(_, PrefixCode.category(program, N.Construct{}), N.Construct{}), x) ==
+     N.Pile{N.Sequence{PrefixCode.category(program, N.Construct{}), N.Construct{}}} : N.Category}
+  Laws.vote(x, PrefixCode.category(program, N.Construct{}))
+
+def demand(request: N.Category) -> N.Category:
+  match request:
+    case N.Parallel{length, +program}:
+      N.Parallel{PrefixCode.category(program, length), PrefixCode.category(program, Byte.width())}
+    case _: N.Refute{}
+
+law Laws.demand:
+  for program: N.Category
+  for length: N.Category
+  {demand(N.Parallel{N.Tick{length}, program}) ==
+   N.Parallel{N.Tick{Pair.first(demand(N.Parallel{length, program}))}, Pair.second(demand(N.Parallel{length, program}))} : N.Category}
+
+def Laws.demand(program, length):
+  %PrefixCode.Laws.category(program, length) :
+    {demand(N.Parallel{N.Tick{length}, program}) == N.Parallel{_, Pair.second(demand(N.Parallel{length, program}))} : N.Category}
+  {==}
+
+def search(~read: N.Category -> N.Category -> N.Category,
+           ~write: N.Category -> N.Category -> N.Category -> N.Category,
+           +prefix: N.Category, +available: N.Category) -> N.Category:
+  length = Items.length(prefix)
+  +plan = Enumeration.fund(~demand, Pair.first(available), N.Construct{}, length, available)
+  totals = tally(~read, ~write, Pair.first(plan), prefix, N.Construct{})
+  N.Parallel{mode(totals, N.Refute{}, N.Construct{}), Resources.release(Pair.second(plan), available)}
+
+law Laws.search:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for prefix: N.Category
+  for space: N.Category
+  {search(~read, ~write, prefix, N.Parallel{N.Construct{}, space}) ==
+   N.Parallel{N.Refute{}, N.Parallel{N.Construct{}, space}} : N.Category}
+
+def Laws.search(read, write, prefix, space):
   {==}

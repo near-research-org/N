@@ -80,3 +80,42 @@ law Laws.arguments:
 
 def Laws.arguments(width, x, y):
   {==}
+
+def category(program: N.Category, suffix: N.Category) -> N.Category:
+  match program:
+    case N.Construct{}: N.Tick{N.Tick{suffix}}
+    case N.Refute{}: N.Tick{N.Tick{suffix}}
+    case N.Pile{x}: N.Tick{N.Tick{N.Tick{category(x, suffix)}}}
+    case N.Tick{x}: N.Tick{N.Tick{N.Tick{category(x, suffix)}}}
+    case N.Parallel{x, y}: N.Tick{N.Tick{N.Tick{category(x, category(y, suffix))}}}
+    case N.Sequence{x, y}: N.Tick{N.Tick{N.Tick{category(x, category(y, suffix))}}}
+
+law Laws.category:
+  for program: N.Category
+  for +suffix: N.Category
+  {category(program, N.Tick{suffix}) == N.Tick{category(program, suffix)} : N.Category}
+
+def Laws.category(program, suffix):
+  match program:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{x}:
+      %Laws.category(x, suffix) :
+        {category(program, N.Tick{suffix}) == N.Tick{N.Tick{N.Tick{_}}} : N.Category}
+      {==}
+    case N.Tick{x}:
+      %Laws.category(x, suffix) :
+        {category(program, N.Tick{suffix}) == N.Tick{N.Tick{N.Tick{_}}} : N.Category}
+      {==}
+    case N.Parallel{x, +y}:
+      %Laws.category(x, category(y, suffix)) :
+        {category(program, N.Tick{suffix}) == N.Tick{N.Tick{N.Tick{_}}} : N.Category}
+      %Laws.category(y, suffix) :
+        {category(program, N.Tick{suffix}) == N.Tick{N.Tick{N.Tick{category(x, _)}}} : N.Category}
+      {==}
+    case N.Sequence{x, +y}:
+      %Laws.category(x, category(y, suffix)) :
+        {category(program, N.Tick{suffix}) == N.Tick{N.Tick{N.Tick{_}}} : N.Category}
+      %Laws.category(y, suffix) :
+        {category(program, N.Tick{suffix}) == N.Tick{N.Tick{N.Tick{category(x, _)}}} : N.Category}
+      {==}

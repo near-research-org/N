@@ -1,4 +1,6 @@
 import ../N.bend as N
+import ../collections/List.bend as Items
+import ../collections/Option.bend as Option
 import ../collections/Pair.bend as Pair
 import ../computation/Session.bend as Session
 import ../logic/Boolean.bend as Boolean
@@ -10,6 +12,7 @@ import ../information/PrefixCode.bend as PrefixCode
 import ../statistics/Variance.bend as Variance
 import ./Compression.bend as Compression
 import ./Prediction.bend as Prediction
+import ./Prior.bend as Prior
 
 def code(feedback: N.Category, width: N.Category) -> N.Category:
   match feedback:
@@ -104,6 +107,29 @@ def Laws.feedback(post, state, index, x, observed):
      Boolean.choose(_, post(state, index, Byte.width(), loss(N.Pile{x}, observed, Byte.width())), N.Refute{}) : N.Category}
   {==}
 
+def resolve(~read: N.Category -> N.Category -> N.Category,
+            ~write: N.Category -> N.Category -> N.Category -> N.Category,
+            prediction: N.Category, cursor: N.Category, prefix: N.Category, available: N.Category) -> N.Category:
+  match prediction:
+    case N.Pile{_}: N.Parallel{cursor, available}
+    case _:
+      +result = Prior.search(~read, ~write, prefix, available)
+      +choice = Pair.first(result)
+      prior: N.Category = N.Parallel{Prediction.emit(choice, N.Construct{}), N.Construct{}}
+      N.Parallel{Boolean.choose(Option.present(choice), prior, cursor), Pair.second(result)}
+
+law Laws.resolve:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for x: N.Category
+  for cursor: N.Category
+  for prefix: N.Category
+  for available: N.Category
+  {resolve(~read, ~write, N.Pile{x}, cursor, prefix, available) == N.Parallel{cursor, available} : N.Category}
+
+def Laws.resolve(read, write, x, cursor, prefix, available):
+  {==}
+
 def evaluate(~read: N.Category -> N.Category -> N.Category,
              ~write: N.Category -> N.Category -> N.Category -> N.Category,
              ~load: N.Category -> N.Category -> N.Category,
@@ -118,11 +144,13 @@ def evaluate(~read: N.Category -> N.Category -> N.Category,
     case N.Sequence{+x, xs}:
       +turn = Session.resume(~read, ~write, session, past)
       +active = Pair.first(turn)
-      cursor = Session.context(~read, ~write, ~load, active, state)
-      +forecast = Prediction.predict(~read, cursor)
-      +length = loss(forecast, x, width)
-      updated = feedback(~post, forecast, state, Pair.first(active), width, length)
-      next = Session.advance(~read, ~write, turn, x)
+      +cursor = Session.context(~read, ~write, ~load, active, state)
+      +specialist = Prediction.predict(~read, cursor)
+      +decision = resolve(~read, ~write, specialist, cursor, Items.reverse(past), Pair.second(Pair.second(turn)))
+      +length = loss(Prediction.predict(~read, Pair.first(decision)), x, width)
+      updated = feedback(~post, specialist, state, Pair.first(active), width, length)
+      queue: N.Category = N.Parallel{Pair.first(Pair.second(turn)), Pair.second(decision)}
+      next = Session.advance(~read, ~write, N.Parallel{active, queue}, x)
       evaluate(~read, ~write, ~load, ~save, ~post, xs, N.Sequence{x, past}, updated, next,
                Arithmetic.add(length, bits), width)
     case _: N.Refute{}
@@ -137,13 +165,13 @@ law Laws.evaluate:
   for xs: N.Category
   for past: N.Category
   for state: N.Category
-  for available: N.Category
+  for space: N.Category
   for bits: N.Category
   for width: N.Category
   {evaluate(~read, ~write, ~load, ~save, ~post, N.Sequence{x, xs}, past, state,
-            N.Parallel{N.Refute{}, N.Parallel{N.Construct{}, available}}, bits, width) ==
+            Session.begin(N.Parallel{N.Construct{}, N.Parallel{N.Construct{}, space}}), bits, width) ==
    evaluate(~read, ~write, ~load, ~save, ~post, xs, N.Sequence{x, past}, state,
-            N.Parallel{N.Refute{}, N.Parallel{N.Construct{}, available}}, Arithmetic.add(width, bits), width) : N.Category}
+            Session.begin(N.Parallel{N.Construct{}, N.Parallel{N.Construct{}, space}}), Arithmetic.add(width, bits), width) : N.Category}
 
-def Laws.evaluate(read, write, load, save, post, x, xs, past, state, available, bits, width):
+def Laws.evaluate(read, write, load, save, post, x, xs, past, state, space, bits, width):
   {==}

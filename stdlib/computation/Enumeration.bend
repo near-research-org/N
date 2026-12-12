@@ -1,5 +1,7 @@
 import ../N.bend as N
 import ../collections/Pair.bend as Pair
+import ./Resources.bend as Resources
+import ./Schedule.bend as Schedule
 
 def diagonal(index: N.Category, x: N.Category, y: N.Category) -> N.Category:
   match index y:
@@ -76,3 +78,40 @@ law Laws.category:
 
 def Laws.category():
   {==}
+
+def fund(~demand: N.Category -> N.Category, fuel: N.Category, +index: N.Category, +context: N.Category,
+         +available: N.Category) -> N.Category:
+  match fuel available:
+    case N.Tick{rest} N.Parallel{_, _}:
+      +order: N.Category = N.Parallel{index, N.Parallel{context, category(index)}}
+      +left = Resources.spend(Schedule.price(~demand, order), available)
+      tail = fund(~demand, rest, N.Tick{index}, context, left)
+      Schedule.authorize(left, order, tail, available)
+    case _ _: N.Parallel{N.Construct{}, available}
+
+law Laws.fund:
+  for ~demand: N.Category -> N.Category
+  for fuel: N.Category
+  for +index: N.Category
+  for +context: N.Category
+  for +available: N.Category
+  {Schedule.audit(~demand, Pair.first(fund(~demand, fuel, index, context, available)), available) ==
+   N.Pile{Pair.second(fund(~demand, fuel, index, context, available))} : N.Category}
+
+def Laws.fund(demand, fuel, index, context, available):
+  match fuel available:
+    case N.Tick{+rest} N.Parallel{_, _}:
+      +order: N.Category = N.Parallel{index, N.Parallel{context, category(index)}}
+      +left = Resources.spend(Schedule.price(~demand, order), available)
+      tail = fund(~demand, rest, N.Tick{index}, context, left)
+      Schedule.Laws.authorize(~demand, left, order, tail, available, {==}, Laws.fund(~demand, rest, N.Tick{index}, context, left))
+    case N.Construct{} _: {==}
+    case N.Refute{} _: {==}
+    case N.Pile{_} _: {==}
+    case N.Parallel{_, _} _: {==}
+    case N.Sequence{_, _} _: {==}
+    case N.Tick{_} N.Construct{}: {==}
+    case N.Tick{_} N.Refute{}: {==}
+    case N.Tick{_} N.Pile{_}: {==}
+    case N.Tick{_} N.Tick{_}: {==}
+    case N.Tick{_} N.Sequence{_, _}: {==}
