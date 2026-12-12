@@ -1,5 +1,6 @@
 import ../N.bend as N
 import ../algebra/Arithmetic.bend as A
+import ../logic/Boolean.bend as Boolean
 import ../logic/Equality.bend as Equality
 import ../collections/Array.bend as Arr
 import ../collections/Pair.bend as Pair
@@ -93,12 +94,37 @@ law Laws.update:
 def Laws.update(accounts, reserve, entry, value):
   {==}
 
+law Laws.update_missing:
+  for +accounts: N.Category
+  for reserve: N.Category
+  for +index: N.Category
+  for value: N.Category
+  for missing: {Arr.has(accounts, index) == N.Refute{} : N.Category}
+  {update(N.Parallel{accounts, reserve}, index, value) == N.Parallel{accounts, reserve} : N.Category}
+
+def Laws.update_missing(accounts, reserve, index, value, missing):
+  %Arr.Laws.set_missing(accounts, index, Account.update(Arr.get(accounts, index), value), missing) :
+    {update(N.Parallel{accounts, reserve}, index, value) == N.Parallel{_, reserve} : N.Category}
+  {==}
+
+law Laws.update_found:
+  for +accounts: N.Category
+  for reserve: N.Category
+  for +index: N.Category
+  for value: N.Category
+  for found: {Arr.has(accounts, index) == N.Construct{} : N.Category}
+  {Arr.get(Pair.first(update(N.Parallel{accounts, reserve}, index, value)), index) ==
+   Account.update(Arr.get(accounts, index), value) : N.Category}
+
+def Laws.update_found(accounts, reserve, index, value, found):
+  Arr.Laws.set_found(accounts, index, Account.update(Arr.get(accounts, index), value), found)
+
 def settle(book: N.Category, index: N.Category, income: N.Category, cost: N.Category) -> N.Category:
   match book:
-    case N.Parallel{+accounts, reserve}:
+    case N.Parallel{+accounts, +reserve}:
       +i = index
       +payment = Account.settle(income, cost, reserve, Arr.get(accounts, i))
-      N.Parallel{Arr.set(accounts, i, Pair.second(payment)), Pair.first(payment)}
+      N.Parallel{Arr.set(accounts, i, Pair.second(payment)), Boolean.choose(Arr.has(accounts, i), Pair.first(payment), reserve)}
     case _: N.Refute{}
 
 law Laws.settle:
@@ -112,6 +138,48 @@ law Laws.settle:
               Pair.first(Account.settle(income, cost, reserve, entry))} : N.Category}
 
 def Laws.settle(accounts, entry, reserve, income, cost):
+  {==}
+
+law Laws.settle_missing:
+  for +accounts: N.Category
+  for reserve: N.Category
+  for +index: N.Category
+  for income: N.Category
+  for cost: N.Category
+  for +missing: {Arr.has(accounts, index) == N.Refute{} : N.Category}
+  {settle(N.Parallel{accounts, reserve}, index, income, cost) == N.Parallel{accounts, reserve} : N.Category}
+
+def Laws.settle_missing(accounts, reserve, index, income, cost, missing):
+  %Arr.Laws.set_missing(accounts, index,
+    Pair.second(Account.settle(income, cost, reserve, Arr.get(accounts, index))), missing) :
+    {settle(N.Parallel{accounts, reserve}, index, income, cost) == N.Parallel{_, reserve} : N.Category}
+  %missing :
+    {settle(N.Parallel{accounts, reserve}, index, income, cost) ==
+     N.Parallel{Arr.set(accounts, index, Pair.second(Account.settle(income, cost, reserve, Arr.get(accounts, index)))),
+                Boolean.choose(_, Pair.first(Account.settle(income, cost, reserve, Arr.get(accounts, index))), reserve)} : N.Category}
+  {==}
+
+law Laws.settle_found:
+  for +accounts: N.Category
+  for reserve: N.Category
+  for +index: N.Category
+  for income: N.Category
+  for cost: N.Category
+  for +found: {Arr.has(accounts, index) == N.Construct{} : N.Category}
+  {N.Parallel{Pair.second(settle(N.Parallel{accounts, reserve}, index, income, cost)),
+              Arr.get(Pair.first(settle(N.Parallel{accounts, reserve}, index, income, cost)), index)} ==
+   Account.settle(income, cost, reserve, Arr.get(accounts, index)) : N.Category}
+
+def Laws.settle_found(accounts, reserve, index, income, cost, found):
+  %found :
+    {N.Parallel{Pair.second(settle(N.Parallel{accounts, reserve}, index, income, cost)),
+                Arr.get(Pair.first(settle(N.Parallel{accounts, reserve}, index, income, cost)), index)} ==
+     N.Parallel{Boolean.choose(_, Pair.first(Account.settle(income, cost, reserve, Arr.get(accounts, index))), reserve),
+                Pair.second(Account.settle(income, cost, reserve, Arr.get(accounts, index)))} : N.Category}
+  %Arr.Laws.set_found(accounts, index, Pair.second(Account.settle(income, cost, reserve, Arr.get(accounts, index))), found) :
+    {N.Parallel{Pair.second(settle(N.Parallel{accounts, reserve}, index, income, cost)),
+                Arr.get(Pair.first(settle(N.Parallel{accounts, reserve}, index, income, cost)), index)} ==
+     N.Parallel{Pair.second(settle(N.Parallel{accounts, reserve}, index, income, cost)), _} : N.Category}
   {==}
 
 def stakes(entries: N.Category) -> N.Category:
