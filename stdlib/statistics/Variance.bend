@@ -200,3 +200,16 @@ def Laws.bounded(sample, lower, upper, series, valid):
     case N.Pile{_}: valid
     case N.Parallel{_, _}: valid
     case N.Tick{_}: valid
+
+law Laws.interval:
+  for ~sample: N.Category -> N.Category
+  for lower: N.Category
+  for upper: N.Category
+  for x: N.Category
+  for xs: N.Category
+  {N.Parallel{bounded(~sample, lower, upper, N.Construct{}),
+              bounded(~sample, lower, upper, N.Sequence{x, xs})} ==
+   N.Parallel{N.Construct{}, Boolean.both(within(lower, upper, sample(x)), bounded(~sample, lower, upper, xs))} : N.Category}
+
+def Laws.interval(sample, lower, upper, x, xs):
+  {==}

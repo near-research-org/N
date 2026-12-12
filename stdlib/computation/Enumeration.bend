@@ -234,3 +234,19 @@ def Laws.advance(demand, rest, index, context, time, space, left, free, paid):
      Schedule.authorize(_, N.Parallel{index, N.Parallel{context, category(index)}},
                         fund(~demand, rest, N.Tick{index}, context, _), N.Parallel{time, space}) : N.Category}
   {==}
+
+law Laws.leaves:
+  for depth: N.Category
+  for node: N.Category
+  {N.Parallel{unfold(N.Construct{}, node),
+              N.Parallel{unfold(depth, N.Construct{}), unfold(depth, N.Refute{})}} ==
+   N.Parallel{node, N.Parallel{N.Construct{}, N.Refute{}}} : N.Category}
+
+def Laws.leaves(depth, node):
+  match depth:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}

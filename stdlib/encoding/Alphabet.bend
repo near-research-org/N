@@ -157,3 +157,16 @@ law Laws.extend_width:
 
 def Laws.extend_width(a):
   {==}
+
+law Laws.product_shape:
+  for a: N.Category
+  for b: N.Category
+  for x: N.Category
+  for y: N.Category
+  {N.Parallel{symbol(N.Parallel{a, b}, N.Sequence{x, y}),
+     N.Parallel{N.Parallel{symbol(N.Parallel{a, b}, N.Tick{x}), symbol(N.Parallel{a, b}, N.Pile{x})},
+                N.Parallel{symbol(N.Parallel{a, b}, N.Construct{}), symbol(N.Parallel{a, b}, N.Refute{})}}} ==
+   N.Parallel{N.Refute{}, N.Parallel{N.Parallel{N.Refute{}, N.Refute{}}, N.Parallel{N.Refute{}, N.Refute{}}}} : N.Category}
+
+def Laws.product_shape(a, b, x, y):
+  {==}
