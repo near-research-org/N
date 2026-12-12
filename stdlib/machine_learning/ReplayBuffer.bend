@@ -11,9 +11,9 @@ import ../logic/Equality.bend as Equality
 def pack(samples: N.Category, +remaining: N.Category, +matched: N.Category,
          +kept: N.Category, +width: N.Category) -> N.Category:
   match samples remaining:
-    case N.Sequence{+x, xs} N.Parallel{N.Tick{_}, N.Tick{_}}:
+    case N.Sequence{+x, xs} N.Parallel{_, N.Tick{_}}:
       bytes = PrefixCode.length(x, width)
-      +next = Resources.spend(N.Parallel{Items.length(x), bytes}, remaining)
+      +next = Resources.spend(N.Parallel{N.Construct{}, bytes}, remaining)
       keep = N.polarity(Equality.equal(x, matched))
       +fits = Boolean.both(keep, Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, next))
       pack(xs, Boolean.choose(fits, next, remaining), matched, Boolean.choose(fits, N.Sequence{x, kept}, kept), width)
@@ -114,11 +114,15 @@ def Laws.evidence(samples, row, sources, observed, list, valid, distinct):
     case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{row, literals(sources, observed)}, list)
     case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{row, literals(sources, observed)}, list)
 
-def pending(winner: N.Category, observed: N.Category, samples: N.Category,
-            available: N.Category, width: N.Category) -> N.Category:
+def pending(winner: N.Category, +observed: N.Category, samples: N.Category,
+            +available: N.Category, +width: N.Category) -> N.Category:
   match winner observed:
     case N.Parallel{_, matched} _: pack(samples, available, matched, N.Construct{}, width)
-    case _ N.Sequence{_, _}: pack(N.Sequence{observed, samples}, available, N.Refute{}, N.Construct{}, width)
+    case _ N.Sequence{_, _}:
+      +next = Resources.spend(N.Parallel{Items.length(observed), PrefixCode.length(observed, width)}, available)
+      +fits = Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, next)
+      pack(samples, Boolean.choose(fits, next, available), N.Refute{},
+           Boolean.choose(fits, N.Sequence{observed, N.Construct{}}, N.Construct{}), width)
     case _ _: pack(samples, available, N.Refute{}, N.Construct{}, width)
 
 law Laws.pending:
@@ -148,27 +152,27 @@ law Laws.retain:
   for width: N.Category
   for next: N.Category
   for distinct: {N.Refute{} == Equality.equal(x, matched) : N.Category}
-  for spent: {next == Resources.spend(N.Parallel{Items.length(x), PrefixCode.length(x, width)},
-                                     N.Parallel{N.Tick{time}, N.Tick{space}}) : N.Category}
+  for spent: {next == Resources.spend(N.Parallel{N.Construct{}, PrefixCode.length(x, width)},
+                                     N.Parallel{time, N.Tick{space}}) : N.Category}
   for fits: {N.Construct{} == Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, next) : N.Category}
-  {pack(N.Sequence{x, xs}, N.Parallel{N.Tick{time}, N.Tick{space}}, matched, kept, width) ==
+  {pack(N.Sequence{x, xs}, N.Parallel{time, N.Tick{space}}, matched, kept, width) ==
    pack(xs, next, matched, N.Sequence{x, kept}, width) : N.Category}
 
 def Laws.retain(x, xs, time, space, matched, kept, width, next, distinct, spent, fits):
   %spent :
     {pack(xs, Boolean.choose(Boolean.both(N.polarity(Equality.equal(x, matched)),
-       Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, _)), _, N.Parallel{N.Tick{time}, N.Tick{space}}),
+       Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, _)), _, N.Parallel{time, N.Tick{space}}),
        matched, Boolean.choose(Boolean.both(N.polarity(Equality.equal(x, matched)),
        Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, _)), N.Sequence{x, kept}, kept), width) ==
      pack(xs, next, matched, N.Sequence{x, kept}, width) : N.Category}
   %distinct :
     {pack(xs, Boolean.choose(Boolean.both(N.polarity(_),
-       Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, next)), next, N.Parallel{N.Tick{time}, N.Tick{space}}),
+       Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, next)), next, N.Parallel{time, N.Tick{space}}),
        matched, Boolean.choose(Boolean.both(N.polarity(_),
        Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, next)), N.Sequence{x, kept}, kept), width) ==
      pack(xs, next, matched, N.Sequence{x, kept}, width) : N.Category}
   %fits :
-    {pack(xs, Boolean.choose(Boolean.both(N.Construct{}, _), next, N.Parallel{N.Tick{time}, N.Tick{space}}),
+    {pack(xs, Boolean.choose(Boolean.both(N.Construct{}, _), next, N.Parallel{time, N.Tick{space}}),
        matched, Boolean.choose(Boolean.both(N.Construct{}, _), N.Sequence{x, kept}, kept), width) ==
      pack(xs, next, matched, N.Sequence{x, kept}, width) : N.Category}
   {==}
@@ -179,10 +183,35 @@ law Laws.enqueue:
   for samples: N.Category
   for available: N.Category
   for width: N.Category
+  for next: N.Category
+  for spent: {next == Resources.spend(N.Parallel{N.Tick{Items.length(xs)}, PrefixCode.length(N.Sequence{x, xs}, width)},
+                                     available) : N.Category}
+  for fits: {N.Construct{} == Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, next) : N.Category}
   {pending(N.Refute{}, N.Sequence{x, xs}, samples, available, width) ==
-   pack(N.Sequence{N.Sequence{x, xs}, samples}, available, N.Refute{}, N.Construct{}, width) : N.Category}
+   pack(samples, next, N.Refute{}, N.Sequence{N.Sequence{x, xs}, N.Construct{}}, width) : N.Category}
 
-def Laws.enqueue(x, xs, samples, available, width):
+def Laws.enqueue(x, xs, samples, available, width, next, spent, fits):
+  %spent :
+    {pack(samples, Boolean.choose(Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, _), _, available), N.Refute{},
+          Boolean.choose(Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, _),
+                         N.Sequence{N.Sequence{x, xs}, N.Construct{}}, N.Construct{}), width) ==
+     pack(samples, next, N.Refute{}, N.Sequence{N.Sequence{x, xs}, N.Construct{}}, width) : N.Category}
+  %fits :
+    {pack(samples, Boolean.choose(_, next, available), N.Refute{},
+          Boolean.choose(_, N.Sequence{N.Sequence{x, xs}, N.Construct{}}, N.Construct{}), width) ==
+     pack(samples, next, N.Refute{}, N.Sequence{N.Sequence{x, xs}, N.Construct{}}, width) : N.Category}
+  {==}
+
+law Laws.exhausted:
+  for x: N.Category
+  for xs: N.Category
+  for samples: N.Category
+  for space: N.Category
+  for width: N.Category
+  {pending(N.Refute{}, N.Sequence{x, xs}, samples, N.Parallel{N.Construct{}, space}, width) ==
+   pending(N.Refute{}, N.Refute{}, samples, N.Parallel{N.Construct{}, space}, width) : N.Category}
+
+def Laws.exhausted(x, xs, samples, space, width):
   {==}
 
 law Laws.fresh:
@@ -215,15 +244,49 @@ law Laws.consume:
   for space: N.Category
   for kept: N.Category
   for width: N.Category
-  {pack(N.Sequence{x, xs}, N.Parallel{N.Tick{time}, N.Tick{space}}, x, kept, width) ==
-   pack(xs, N.Parallel{N.Tick{time}, N.Tick{space}}, x, kept, width) : N.Category}
+  {pack(N.Sequence{x, xs}, N.Parallel{time, N.Tick{space}}, x, kept, width) ==
+   pack(xs, N.Parallel{time, N.Tick{space}}, x, kept, width) : N.Category}
 
 def Laws.consume(x, xs, time, space, kept, width):
-  +available: N.Category = N.Parallel{N.Tick{time}, N.Tick{space}}
-  +next = Resources.spend(N.Parallel{Items.length(x), PrefixCode.length(x, width)}, available)
+  +available: N.Category = N.Parallel{time, N.Tick{space}}
+  +next = Resources.spend(N.Parallel{N.Construct{}, PrefixCode.length(x, width)}, available)
   +fits = Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, next)
   %Equality.Laws.equal(x) :
     {pack(N.Sequence{x, xs}, available, x, kept, width) ==
      pack(xs, Boolean.choose(Boolean.both(N.polarity(_), fits), next, available), x,
               Boolean.choose(Boolean.both(N.polarity(_), fits), N.Sequence{x, kept}, kept), width) : N.Category}
   {==}
+
+law Laws.preserve:
+  for +x: N.Category
+  for +xs: N.Category
+  for space: N.Category
+  for width: N.Category
+  for next: N.Category
+  for spent: {next == Resources.spend(N.Parallel{N.Construct{}, PrefixCode.length(N.Sequence{x, xs}, width)},
+                                     N.Parallel{N.Construct{}, N.Tick{space}}) : N.Category}
+  for fits: {N.Construct{} == Resources.fits(N.Parallel{N.Construct{}, N.Construct{}}, next) : N.Category}
+  {pending(N.Refute{}, N.Refute{}, N.Sequence{N.Sequence{x, xs}, N.Construct{}},
+           N.Parallel{N.Construct{}, N.Tick{space}}, width) ==
+   N.Sequence{N.Sequence{x, xs}, N.Construct{}} : N.Category}
+
+def Laws.preserve(x, xs, space, width, next, spent, fits):
+  Laws.retain(N.Sequence{x, xs}, N.Construct{}, N.Construct{}, space, N.Refute{}, N.Construct{}, width,
+              next, {==}, spent, fits)
+
+law Laws.full:
+  for samples: N.Category
+  for time: N.Category
+  for matched: N.Category
+  for kept: N.Category
+  for width: N.Category
+  {pack(samples, N.Parallel{time, N.Construct{}}, matched, kept, width) == Items.reverse(kept) : N.Category}
+
+def Laws.full(samples, time, matched, kept, width):
+  match samples:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Sequence{_, _}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}

@@ -373,3 +373,20 @@ law Laws.carry:
 
 def Laws.carry(entries, capital, index, entry, income, cost):
   {==}
+
+law Laws.open_empty_reserve:
+  for entries: N.Category
+  for deposit: N.Category
+  for demand: N.Category
+  for value: N.Category
+  {open(N.Pile{demand}, N.Parallel{entries, N.Construct{}}, deposit, value) ==
+   N.Parallel{N.Sequence{Account.account(N.Construct{}, N.Construct{}, demand, value), entries}, N.Construct{}} : N.Category}
+
+def Laws.open_empty_reserve(entries, deposit, demand, value):
+  match deposit:
+    case N.Construct{}: {==}
+    case N.Tick{_}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}

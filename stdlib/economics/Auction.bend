@@ -1,3 +1,5 @@
+import ../algebra/Monoid.bend as Monoid
+import ../collections/List.bend as Items
 import ../collections/Array.bend as Arr
 import ../numbers/Natural.bend as Natural
 import ../logic/Equality.bend as Equality
@@ -513,3 +515,128 @@ def Laws.leaders(a, b, x, rest, score, y, tail, leading, ordered):
     {Arr.get(place(_, bid(a, b, x)), N.Construct{}) == best(N.Parallel{score, y}, bid(a, b, x)) : N.Category}
   Laws.front(Order.integer_less_than(score, N.Parallel{a, b}), N.Parallel{score, y}, bid(a, b, x),
              place(tail, bid(a, b, x)), N.Sequence{N.Parallel{score, y}, tail})
+
+def inactive(entries: N.Category) -> N.Category:
+  match entries:
+    case N.Construct{}: N.Construct{}
+    case N.Sequence{entry, rest}:
+      Boolean.both(Equality.equal(Account.funded(Account.stake(entry)), N.Refute{}), inactive(rest))
+    case _: N.Refute{}
+
+law Laws.inactive:
+  for entries: N.Category
+  for valid: {inactive(entries) == N.Construct{} : N.Category}
+  {Natural.natural(Items.length(entries)) == N.Construct{} : N.Category}
+
+def Laws.inactive(entries, valid):
+  match entries:
+    case N.Sequence{+entry, +rest}:
+      Laws.inactive(rest, Boolean.Laws.right(Equality.equal(Account.funded(Account.stake(entry)), N.Refute{}), inactive(rest), valid))
+    case N.Construct{}: {==}
+    case N.Tick{_}: valid
+    case N.Refute{}: valid
+    case N.Pile{_}: valid
+    case N.Parallel{_, _}: valid
+
+law Laws.skip_inactive:
+  for ~value: N.Category -> N.Category -> N.Category
+  for +prefix: N.Category
+  for +rest: N.Category
+  for +index: N.Category
+  for +time: N.Category
+  for clock: {Natural.natural(time) == N.Construct{} : N.Category}
+  for +valid: {inactive(prefix) == N.Construct{} : N.Category}
+  {offers(~value, Monoid.combine(prefix, rest), index, time) ==
+   offers(~value, rest, A.add(Items.length(prefix), index), A.subtract(time, Items.length(prefix))) : N.Category}
+
+def Laws.skip_inactive(value, prefix, rest, index, time, clock, valid):
+  match prefix:
+    case N.Construct{}:
+      %A.Laws.subtract_zero(time, clock) :
+        {offers(~value, rest, index, _) == offers(~value, rest, index, A.subtract(time, N.Construct{})) : N.Category}
+      {==}
+    case N.Sequence{+entry, +tail}:
+      match time:
+        case N.Tick{+t}:
+          +funded = Account.funded(Account.stake(entry))
+          +later = Boolean.Laws.right(Equality.equal(funded, N.Refute{}), inactive(tail), valid)
+          %Equality.Laws.symmetry(N.Tick{A.add(Items.length(tail), index)}, A.add(Items.length(tail), N.Tick{index}),
+                                  A.Laws.shift(Items.length(tail), index, Laws.inactive(tail, later))) :
+            {offers(~value, Monoid.combine(prefix, rest), index, time) ==
+             offers(~value, rest, _, A.subtract(t, Items.length(tail))) : N.Category}
+          Equality.Laws.transitive(
+            offers(~value, Monoid.combine(prefix, rest), index, time),
+            offers(~value, Monoid.combine(tail, rest), N.Tick{index}, t),
+            offers(~value, rest, A.add(Items.length(tail), N.Tick{index}), A.subtract(t, Items.length(tail))),
+            Laws.unfunded(~value, entry, Monoid.combine(tail, rest), index, t,
+              Equality.Laws.reflect(funded, N.Refute{}, Boolean.Laws.left(Equality.equal(funded, N.Refute{}), inactive(tail), valid))),
+            Laws.skip_inactive(~value, tail, rest, N.Tick{index}, t, clock, later))
+        case N.Construct{}: Equality.Laws.symmetry(offers(~value, rest, A.add(Items.length(prefix), index), N.Construct{}), N.Construct{}, Laws.exhausted(~value, rest, A.add(Items.length(prefix), index)))
+        case N.Refute{}: Equality.Laws.contradiction(offers(~value, Monoid.combine(prefix, rest), index, time),
+          offers(~value, rest, A.add(Items.length(prefix), index), A.subtract(time, Items.length(prefix))), clock)
+        case N.Parallel{_, _}: Equality.Laws.contradiction(offers(~value, Monoid.combine(prefix, rest), index, time),
+          offers(~value, rest, A.add(Items.length(prefix), index), A.subtract(time, Items.length(prefix))), clock)
+        case N.Pile{_}: Equality.Laws.contradiction(offers(~value, Monoid.combine(prefix, rest), index, time),
+          offers(~value, rest, A.add(Items.length(prefix), index), A.subtract(time, Items.length(prefix))), clock)
+        case N.Sequence{_, _}: Equality.Laws.contradiction(offers(~value, Monoid.combine(prefix, rest), index, time),
+          offers(~value, rest, A.add(Items.length(prefix), index), A.subtract(time, Items.length(prefix))), clock)
+    case N.Tick{_}: Equality.Laws.contradiction(N.Construct{}, offers(~value, rest, N.Refute{}, A.subtract(time, N.Refute{})), valid)
+    case N.Refute{}: Equality.Laws.contradiction(N.Construct{}, offers(~value, rest, N.Refute{}, A.subtract(time, N.Refute{})), valid)
+    case N.Pile{_}: Equality.Laws.contradiction(N.Construct{}, offers(~value, rest, N.Refute{}, A.subtract(time, N.Refute{})), valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(N.Construct{}, offers(~value, rest, N.Refute{}, A.subtract(time, N.Refute{})), valid)
+
+law Laws.inactive_prefix:
+  for ~pull: N.Category -> N.Category
+  for ~value: N.Category -> N.Category -> N.Category
+  for +supply: N.Category
+  for +prefix: N.Category
+  for +rest: N.Category
+  for +time: N.Category
+  for +space: N.Category
+  for +plan: N.Category
+  for clock: {Natural.natural(time) == N.Construct{} : N.Category}
+  for +valid: {inactive(prefix) == N.Construct{} : N.Category}
+  for selected: {Schedule.select(~Account.demand,
+    bidders(rank(offers(~value, rest, Items.length(prefix), A.subtract(time, Items.length(prefix))))),
+    N.Parallel{time, space}) == plan : N.Category}
+  {allocate(~pull, ~value, supply, Monoid.combine(prefix, rest), N.Parallel{time, space}) ==
+   N.Parallel{jobs(~pull, supply, Pair.first(plan)), Pair.second(plan)} : N.Category}
+
+def Laws.inactive_prefix(pull, value, supply, prefix, rest, time, space, plan, clock, valid, selected):
+  +available: N.Category = N.Parallel{time, space}
+  +scan = A.subtract(time, Items.length(prefix))
+  +start = Items.length(prefix)
+  %selected :
+    {allocate(~pull, ~value, supply, Monoid.combine(prefix, rest), available) ==
+     N.Parallel{jobs(~pull, supply, Pair.first(_)), Pair.second(_)} : N.Category}
+  %A.Laws.right_zero(start, Laws.inactive(prefix, valid)) :
+    {allocate(~pull, ~value, supply, Monoid.combine(prefix, rest), available) ==
+     N.Parallel{jobs(~pull, supply, Pair.first(Schedule.select(~Account.demand, bidders(rank(offers(~value, rest, _, scan))), available))),
+                Pair.second(Schedule.select(~Account.demand, bidders(rank(offers(~value, rest, _, scan))), available))} : N.Category}
+  %Laws.skip_inactive(~value, prefix, rest, N.Construct{}, time, clock, valid) :
+    {allocate(~pull, ~value, supply, Monoid.combine(prefix, rest), available) ==
+     N.Parallel{jobs(~pull, supply, Pair.first(Schedule.select(~Account.demand, bidders(rank(_)), available))),
+                Pair.second(Schedule.select(~Account.demand, bidders(rank(_)), available))} : N.Category}
+  {==}
+
+law Laws.no_funded_accounts:
+  for ~pull: N.Category -> N.Category
+  for ~value: N.Category -> N.Category -> N.Category
+  for +supply: N.Category
+  for +entries: N.Category
+  for +time: N.Category
+  for +space: N.Category
+  for clock: {Natural.natural(time) == N.Construct{} : N.Category}
+  for +valid: {inactive(entries) == N.Construct{} : N.Category}
+  {allocate(~pull, ~value, supply, entries, N.Parallel{time, space}) ==
+   N.Parallel{N.Construct{}, N.Parallel{time, space}} : N.Category}
+
+def Laws.no_funded_accounts(pull, value, supply, entries, time, space, clock, valid):
+  list = Equality.Laws.transitive(Monoid.monoid(entries), Natural.natural(Items.length(entries)), N.Construct{},
+    Equality.Laws.symmetry(Natural.natural(Items.length(entries)), Monoid.monoid(entries), Items.Laws.length(entries)),
+    Laws.inactive(entries, valid))
+  %Monoid.Laws.right_identity(entries, list) :
+    {allocate(~pull, ~value, supply, _, N.Parallel{time, space}) ==
+     N.Parallel{N.Construct{}, N.Parallel{time, space}} : N.Category}
+  Laws.inactive_prefix(~pull, ~value, supply, entries, N.Construct{}, time, space,
+    N.Parallel{N.Construct{}, N.Parallel{time, space}}, clock, valid, {==})
