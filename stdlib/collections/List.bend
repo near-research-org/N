@@ -1,5 +1,6 @@
 import ../N.bend as N
-import ../algebra/Monoid.bend as Monoid
+import ../logic/Boolean.bend as Boolean
+import ../logic/Equality.bend as Equality
 
 def reverse_into(items: N.Category, rest: N.Category) -> N.Category:
   match items:
@@ -58,4 +59,22 @@ law Laws.drop:
   {drop(N.Sequence{x, xs}, N.Tick{n}) == drop(xs, n) : N.Category}
 
 def Laws.drop(x, xs, n):
+  {==}
+
+def index(items: N.Category, +item: N.Category, +offset: N.Category) -> N.Category:
+  match items:
+    case N.Sequence{head, rest}:
+      Boolean.choose(Equality.equal(head, item), N.Pile{offset}, index(rest, item, N.Tick{offset}))
+    case _: N.Refute{}
+
+law Laws.index:
+  for item: N.Category
+  for rest: N.Category
+  for offset: N.Category
+  {index(N.Sequence{item, rest}, item, offset) == N.Pile{offset} : N.Category}
+
+def Laws.index(item, rest, offset):
+  %Equality.Laws.equal(item) :
+    {index(N.Sequence{item, rest}, item, offset) ==
+     Boolean.choose(_, N.Pile{offset}, index(rest, item, N.Tick{offset})) : N.Category}
   {==}

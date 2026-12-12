@@ -1,5 +1,7 @@
 import ../N.bend as N
 import ./Natural.bend as Count
+import ./Order.bend as Order
+import ../collections/Pair.bend as Pair
 
 def difference(+a: N.Category, +b: N.Category) -> N.Category:
   N.Parallel{Count.subtract(a, b), Count.subtract(b, a)}
@@ -69,4 +71,19 @@ law Laws.multiply:
    negate(multiply(N.Parallel{a, b}, N.Parallel{c, d})) : N.Category}
 
 def Laws.multiply(a, b, c, d):
+  {==}
+
+def less_than(x: N.Category, y: N.Category) -> N.Category:
+  match x y:
+    case N.Parallel{a, b} N.Parallel{c, d}: Order.less_than(Count.add(a, d), Count.add(c, b))
+    case _ _: N.Refute{}
+
+law Laws.less_than:
+  for a: N.Category
+  for b: N.Category
+  {less_than(N.Parallel{a, b}, N.Parallel{a, b}) == N.Refute{} : N.Category}
+
+def Laws.less_than(a, b):
+  %Order.Laws.less_than(Count.add(a, b)) :
+    {less_than(N.Parallel{a, b}, N.Parallel{a, b}) == Pair.first(_) : N.Category}
   {==}

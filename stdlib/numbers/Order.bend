@@ -1,4 +1,5 @@
 import ../N.bend as N
+import ../logic/Boolean.bend as Boolean
 
 def less_or_equal(m: N.Category, n: N.Category) -> N.Category:
   match m n:
@@ -109,5 +110,23 @@ def Laws.not_equal(n):
     case N.Tick{m}: Laws.not_equal(m)
     case N.Refute{}: {==}
     case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
+
+def within(x: N.Category, y: N.Category, upper_x: N.Category, upper_y: N.Category) -> N.Category:
+  Boolean.both(less_or_equal(x, upper_x), less_or_equal(y, upper_y))
+
+law Laws.within:
+  for t: N.Category
+  for m: N.Category
+  for upper_y: N.Category
+  {within(N.Tick{t}, m, t, upper_y) == N.Refute{} : N.Category}
+
+def Laws.within(t, m, upper_y):
+  match t:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{x}: Laws.within(x, m, upper_y)
     case N.Parallel{_, _}: {==}
     case N.Sequence{_, _}: {==}

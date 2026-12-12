@@ -1,4 +1,5 @@
 import Base
+import ../collections/Pair.bend as Pair
 import ../N.bend as N
 
 def zero() -> N.Category:
@@ -94,4 +95,41 @@ law Laws.multiply:
    N.Parallel{zero(), add(n, multiply(m, n))} : N.Category}
 
 def Laws.multiply(m, n):
+  {==}
+
+def transfer(source: N.Category, recipient: N.Category) -> N.Category:
+  match source:
+    case N.Construct{}: N.Parallel{N.Construct{}, recipient}
+    case N.Tick{rest}: N.Parallel{rest, N.Tick{recipient}}
+    case _: N.Refute{}
+
+law Laws.transfer:
+  for source: N.Category
+  for recipient: N.Category
+  {add(Pair.second(transfer(N.Tick{source}, recipient)),
+             Pair.first(transfer(N.Tick{source}, recipient))) ==
+   N.Tick{add(recipient, source)} : N.Category}
+
+def Laws.transfer(source, recipient):
+  {==}
+
+def distance(+x: N.Category, +y: N.Category) -> N.Category:
+  add(subtract(x, y), subtract(y, x))
+
+law Laws.distance:
+  for x: N.Category
+  for y: N.Category
+  {distance(N.Tick{x}, N.Tick{y}) == distance(x, y) : N.Category}
+
+def Laws.distance(x, y):
+  {==}
+
+def square(+n: N.Category) -> N.Category:
+  multiply(n, n)
+
+law Laws.square:
+  for n: N.Category
+  {square(N.Tick{n}) == add(N.Tick{n}, multiply(n, N.Tick{n})) : N.Category}
+
+def Laws.square(n):
   {==}

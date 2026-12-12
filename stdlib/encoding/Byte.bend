@@ -174,3 +174,12 @@ def Laws.equal(a, b):
     case N.Sequence{_, _} N.Tick{_}: {==}
     case N.Sequence{_, _} N.Parallel{_, _}: {==}
     case N.Sequence{_, _} N.Sequence{_, _}: {==}
+
+def width() -> N.Category:
+  N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Construct{}}}}}}}}}
+
+law Laws.width:
+  {width() == N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Construct{}}}}}}}}} : N.Category}
+
+def Laws.width():
+  {==}
