@@ -1,4 +1,6 @@
+import ../logic/Boolean.bend as Boolean
 import ../N.bend as N
+import ./Natural.bend as Natural
 import ../collections/Pair.bend as Pair
 import ../algebra/Arithmetic.bend as Arithmetic
 
@@ -127,4 +129,209 @@ law Laws.integer_less_than:
 def Laws.integer_less_than(a, b):
   %Laws.less_than(Arithmetic.add(a, b)) :
     {integer_less_than(N.Parallel{a, b}, N.Parallel{a, b}) == Pair.first(_) : N.Category}
+  {==}
+
+law Laws.lower_bound:
+  for n: N.Category
+  {less_or_equal(N.Construct{}, n) == Natural.natural(n) : N.Category}
+
+def Laws.lower_bound(n):
+  match n:
+    case N.Construct{}: {==}
+    case N.Tick{m}: Laws.lower_bound(m)
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
+
+law Laws.integer_balance:
+  for a: N.Category
+  for b: N.Category
+  for c: N.Category
+  for d: N.Category
+  {integer_less_than(N.Parallel{a, b}, N.Parallel{c, d}) ==
+   less_than(Arithmetic.add(a, d), Arithmetic.add(c, b)) : N.Category}
+
+def Laws.integer_balance(a, b, c, d):
+  {==}
+law Laws.positive:
+  for n: N.Category
+  {Boolean.choose(less_or_equal(N.Construct{}, n), N.Construct{}, N.Refute{}) ==
+   Boolean.both(N.Construct{}, Natural.natural(n)) : N.Category}
+
+def Laws.positive(n):
+  match n:
+    case N.Construct{}: {==}
+    case N.Tick{a}: Laws.positive(a)
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
+
+law Laws.negative:
+  for n: N.Category
+  {less_or_equal(N.Construct{}, n) ==
+   Boolean.both(Natural.natural(n), N.Construct{}) : N.Category}
+
+def Laws.negative(n):
+  match n:
+    case N.Construct{}: {==}
+    case N.Tick{a}: Laws.negative(a)
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
+
+law Laws.invalid:
+  for n: N.Category
+  {N.Refute{} ==
+   Boolean.both(Natural.natural(n), N.Refute{}) : N.Category}
+
+def Laws.invalid(n):
+  match n:
+    case N.Construct{}: {==}
+    case N.Tick{a}: Laws.invalid(a)
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
+
+law Laws.trichotomy:
+  for m: N.Category
+  for n: N.Category
+  {Boolean.choose(less_than(m, n),
+     Boolean.choose(equal(m, n), N.Refute{}, Boolean.choose(greater_than(m, n), N.Refute{}, N.Construct{})),
+     Boolean.choose(equal(m, n), Boolean.choose(greater_than(m, n), N.Refute{}, N.Construct{}), greater_than(m, n))) ==
+   Boolean.both(Natural.natural(m), Natural.natural(n)) : N.Category}
+
+def Laws.trichotomy(m, n):
+  match m n:
+    case N.Construct{} N.Construct{}: {==}
+    case N.Construct{} N.Tick{b}: Laws.positive(b)
+    case N.Construct{} N.Refute{}: {==}
+    case N.Construct{} N.Pile{_}: {==}
+    case N.Construct{} N.Parallel{_, _}: {==}
+    case N.Construct{} N.Sequence{_, _}: {==}
+    case N.Tick{a} N.Construct{}: Laws.negative(a)
+    case N.Tick{a} N.Tick{b}: Laws.trichotomy(a, b)
+    case N.Tick{a} N.Refute{}: Laws.invalid(a)
+    case N.Tick{a} N.Pile{_}: Laws.invalid(a)
+    case N.Tick{a} N.Parallel{_, _}: Laws.invalid(a)
+    case N.Tick{a} N.Sequence{_, _}: Laws.invalid(a)
+    case N.Refute{} N.Construct{}: {==}
+    case N.Refute{} N.Tick{b}: {==}
+    case N.Refute{} N.Refute{}: {==}
+    case N.Refute{} N.Pile{_}: {==}
+    case N.Refute{} N.Parallel{_, _}: {==}
+    case N.Refute{} N.Sequence{_, _}: {==}
+    case N.Pile{_} N.Construct{}: {==}
+    case N.Pile{_} N.Tick{b}: {==}
+    case N.Pile{_} N.Refute{}: {==}
+    case N.Pile{_} N.Pile{_}: {==}
+    case N.Pile{_} N.Parallel{_, _}: {==}
+    case N.Pile{_} N.Sequence{_, _}: {==}
+    case N.Parallel{_, _} N.Construct{}: {==}
+    case N.Parallel{_, _} N.Tick{b}: {==}
+    case N.Parallel{_, _} N.Refute{}: {==}
+    case N.Parallel{_, _} N.Pile{_}: {==}
+    case N.Parallel{_, _} N.Parallel{_, _}: {==}
+    case N.Parallel{_, _} N.Sequence{_, _}: {==}
+    case N.Sequence{_, _} N.Construct{}: {==}
+    case N.Sequence{_, _} N.Tick{b}: {==}
+    case N.Sequence{_, _} N.Refute{}: {==}
+    case N.Sequence{_, _} N.Pile{_}: {==}
+    case N.Sequence{_, _} N.Parallel{_, _}: {==}
+    case N.Sequence{_, _} N.Sequence{_, _}: {==}
+
+law Laws.before:
+  for n: N.Category
+  {N.Parallel{equal(N.Construct{}, N.Tick{n}), not_equal(N.Construct{}, N.Tick{n})} ==
+   N.Parallel{Boolean.both(less_or_equal(N.Construct{}, N.Tick{n}), greater_or_equal(N.Construct{}, N.Tick{n})),
+              Boolean.either(less_than(N.Construct{}, N.Tick{n}), greater_than(N.Construct{}, N.Tick{n}))} : N.Category}
+
+def Laws.before(n):
+  match n:
+    case N.Construct{}: {==}
+    case N.Tick{a}: Laws.before(a)
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
+
+law Laws.after:
+  for n: N.Category
+  {N.Parallel{equal(N.Tick{n}, N.Construct{}), not_equal(N.Tick{n}, N.Construct{})} ==
+   N.Parallel{Boolean.both(less_or_equal(N.Tick{n}, N.Construct{}), greater_or_equal(N.Tick{n}, N.Construct{})),
+              Boolean.either(less_than(N.Tick{n}, N.Construct{}), greater_than(N.Tick{n}, N.Construct{}))} : N.Category}
+
+def Laws.after(n):
+  match n:
+    case N.Construct{}: {==}
+    case N.Tick{a}: Laws.after(a)
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
+
+law Laws.consistency:
+  for m: N.Category
+  for n: N.Category
+  {N.Parallel{equal(m, n), not_equal(m, n)} ==
+   N.Parallel{Boolean.both(less_or_equal(m, n), greater_or_equal(m, n)),
+              Boolean.either(less_than(m, n), greater_than(m, n))} : N.Category}
+
+def Laws.consistency(m, n):
+  match m n:
+    case N.Construct{} N.Construct{}: {==}
+    case N.Construct{} N.Tick{b}: Laws.before(b)
+    case N.Construct{} N.Refute{}: {==}
+    case N.Construct{} N.Pile{_}: {==}
+    case N.Construct{} N.Parallel{_, _}: {==}
+    case N.Construct{} N.Sequence{_, _}: {==}
+    case N.Tick{a} N.Construct{}: Laws.after(a)
+    case N.Tick{a} N.Tick{b}: Laws.consistency(a, b)
+    case N.Tick{_} N.Refute{}: {==}
+    case N.Tick{_} N.Pile{_}: {==}
+    case N.Tick{_} N.Parallel{_, _}: {==}
+    case N.Tick{_} N.Sequence{_, _}: {==}
+    case N.Refute{} N.Construct{}: {==}
+    case N.Refute{} N.Tick{b}: {==}
+    case N.Refute{} N.Refute{}: {==}
+    case N.Refute{} N.Pile{_}: {==}
+    case N.Refute{} N.Parallel{_, _}: {==}
+    case N.Refute{} N.Sequence{_, _}: {==}
+    case N.Pile{_} N.Construct{}: {==}
+    case N.Pile{_} N.Tick{b}: {==}
+    case N.Pile{_} N.Refute{}: {==}
+    case N.Pile{_} N.Pile{_}: {==}
+    case N.Pile{_} N.Parallel{_, _}: {==}
+    case N.Pile{_} N.Sequence{_, _}: {==}
+    case N.Parallel{_, _} N.Construct{}: {==}
+    case N.Parallel{_, _} N.Tick{b}: {==}
+    case N.Parallel{_, _} N.Refute{}: {==}
+    case N.Parallel{_, _} N.Pile{_}: {==}
+    case N.Parallel{_, _} N.Parallel{_, _}: {==}
+    case N.Parallel{_, _} N.Sequence{_, _}: {==}
+    case N.Sequence{_, _} N.Construct{}: {==}
+    case N.Sequence{_, _} N.Tick{b}: {==}
+    case N.Sequence{_, _} N.Refute{}: {==}
+    case N.Sequence{_, _} N.Pile{_}: {==}
+    case N.Sequence{_, _} N.Parallel{_, _}: {==}
+    case N.Sequence{_, _} N.Sequence{_, _}: {==}
+
+law Laws.integer_embedding:
+  for +a: N.Category
+  for +b: N.Category
+  for valid: {Natural.natural(a) == N.Construct{} : N.Category}
+  for other: {Natural.natural(b) == N.Construct{} : N.Category}
+  {integer_less_than(N.Parallel{a, N.Construct{}}, N.Parallel{b, N.Construct{}}) ==
+   less_than(a, b) : N.Category}
+
+def Laws.integer_embedding(a, b, valid, other):
+  %Arithmetic.Laws.right_zero(a, valid) :
+    {integer_less_than(N.Parallel{a, N.Construct{}}, N.Parallel{b, N.Construct{}}) ==
+     less_than(_, b) : N.Category}
+  %Arithmetic.Laws.right_zero(b, other) :
+    {integer_less_than(N.Parallel{a, N.Construct{}}, N.Parallel{b, N.Construct{}}) ==
+     less_than(Arithmetic.add(a, N.Construct{}), _) : N.Category}
   {==}

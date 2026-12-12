@@ -113,3 +113,100 @@ def Laws.put_other(entries, key, value, query, distinct):
   %Equality.Laws.symmetry(Equality.equal(query, key), N.Refute{}, distinct) :
     {Boolean.choose(_, N.Pile{value}, lookup(remove(entries, key), query)) == lookup(entries, query) : N.Category}
   Laws.remove_other(entries, key, query, distinct)
+
+law Laws.empty:
+  for key: N.Category
+  {N.Parallel{lookup(N.Construct{}, key), remove(N.Construct{}, key)} ==
+   N.Parallel{N.Refute{}, N.Construct{}} : N.Category}
+
+def Laws.empty(key):
+  {==}
+
+law Laws.put_entries:
+  for entries: N.Category
+  for key: N.Category
+  for value: N.Category
+  {put(entries, key, value) ==
+   N.Sequence{N.Parallel{key, value}, remove(entries, key)} : N.Category}
+
+def Laws.put_entries(entries, key, value):
+  {==}
+
+law Laws.lookup_next:
+  for key: N.Category
+  for value: N.Category
+  for rest: N.Category
+  for query: N.Category
+  for distinct: {Equality.equal(query, key) == N.Refute{} : N.Category}
+  {lookup(N.Sequence{N.Parallel{key, value}, rest}, query) ==
+   lookup(rest, query) : N.Category}
+
+def Laws.lookup_next(key, value, rest, query, distinct):
+  %distinct :
+    {lookup(N.Sequence{N.Parallel{key, value}, rest}, query) ==
+     Boolean.choose(_, N.Pile{value}, lookup(rest, query)) : N.Category}
+  {==}
+
+law Laws.remove_next:
+  for key: N.Category
+  for value: N.Category
+  for rest: N.Category
+  for query: N.Category
+  for distinct: {Equality.equal(query, key) == N.Refute{} : N.Category}
+  {remove(N.Sequence{N.Parallel{key, value}, rest}, query) ==
+   N.Sequence{N.Parallel{key, value}, remove(rest, query)} : N.Category}
+
+def Laws.remove_next(key, value, rest, query, distinct):
+  %distinct :
+    {remove(N.Sequence{N.Parallel{key, value}, rest}, query) ==
+     Boolean.choose(_, remove(rest, query), N.Sequence{N.Parallel{key, value}, remove(rest, query)}) : N.Category}
+  {==}
+
+law Laws.filter_key:
+  for flag: N.Category
+  for key: N.Category
+  for stored: N.Category
+  for value: N.Category
+  for rest: N.Category
+  for test: {flag == Equality.equal(key, stored) : N.Category}
+  for absent: {lookup(rest, key) == N.Refute{} : N.Category}
+  {lookup(Boolean.choose(flag, rest, N.Sequence{N.Parallel{stored, value}, rest}), key) == N.Refute{} : N.Category}
+
+def Laws.filter_key(flag, key, stored, value, rest, test, absent):
+  match flag:
+    case N.Construct{}: absent
+    case N.Refute{}:
+      %test : {Boolean.choose(_, N.Pile{value}, lookup(rest, key)) == N.Refute{} : N.Category}
+      absent
+    case N.Tick{_}:
+      %test : {Boolean.choose(_, N.Pile{value}, lookup(rest, key)) == N.Refute{} : N.Category}
+      absent
+    case N.Pile{_}:
+      %test : {Boolean.choose(_, N.Pile{value}, lookup(rest, key)) == N.Refute{} : N.Category}
+      absent
+    case N.Sequence{_, _}:
+      %test : {Boolean.choose(_, N.Pile{value}, lookup(rest, key)) == N.Refute{} : N.Category}
+      absent
+    case N.Parallel{_, _}:
+      %test : {Boolean.choose(_, N.Pile{value}, lookup(rest, key)) == N.Refute{} : N.Category}
+      absent
+
+law Laws.remove_absent:
+  for entries: N.Category
+  for +key: N.Category
+  {lookup(remove(entries, key), key) == N.Refute{} : N.Category}
+
+def Laws.remove_absent(entries, key):
+  match entries:
+    case N.Sequence{N.Parallel{+stored, value}, +rest}:
+      Laws.filter_key(Equality.equal(key, stored), key, stored, value, remove(rest, key), {==}, Laws.remove_absent(rest, key))
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Tick{_}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{N.Construct{}, _}: {==}
+    case N.Sequence{N.Refute{}, _}: {==}
+    case N.Sequence{N.Tick{_}, _}: {==}
+    case N.Sequence{N.Pile{_}, _}: {==}
+    case N.Sequence{N.Sequence{_, _}, _}: {==}

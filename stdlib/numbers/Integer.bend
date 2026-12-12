@@ -14,3 +14,17 @@ law Laws.difference:
 
 def Laws.difference(a, b):
   {==}
+
+law Laws.axes:
+  for n: N.Category
+  {N.Parallel{difference(n, N.Construct{}), difference(N.Construct{}, n)} ==
+   N.Parallel{N.Parallel{n, N.Construct{}}, N.Parallel{N.Construct{}, n}} : N.Category}
+
+def Laws.axes(n):
+  match n:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Tick{_}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}

@@ -88,3 +88,36 @@ def Laws.right_identity(x, valid):
     case N.Tick{_}: Equality.Laws.contradiction(N.Refute{}, x, valid)
     case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, x, valid)
     case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, x, valid)
+
+law Laws.combine_sequence:
+  for item: N.Category
+  for rest: N.Category
+  for right: N.Category
+  {combine(N.Sequence{item, rest}, right) ==
+   N.Sequence{item, combine(rest, right)} : N.Category}
+
+def Laws.combine_sequence(item, rest, right):
+  {==}
+
+law Laws.invalid:
+  for x: N.Category
+  for y: N.Category
+  {N.Parallel{monoid(N.Refute{}),
+              N.Parallel{monoid(N.Tick{x}),
+              N.Parallel{monoid(N.Pile{x}), monoid(N.Parallel{x, y})}}} ==
+   N.Parallel{N.Refute{}, N.Parallel{N.Refute{}, N.Parallel{N.Refute{}, N.Refute{}}}} : N.Category}
+
+def Laws.invalid(x, y):
+  {==}
+
+law Laws.combine_invalid:
+  for x: N.Category
+  for y: N.Category
+  for right: N.Category
+  {N.Parallel{combine(N.Refute{}, right),
+              N.Parallel{combine(N.Tick{x}, right),
+              N.Parallel{combine(N.Pile{x}, right), combine(N.Parallel{x, y}, right)}}} ==
+   N.Parallel{N.Refute{}, N.Parallel{N.Refute{}, N.Parallel{N.Refute{}, N.Refute{}}}} : N.Category}
+
+def Laws.combine_invalid(x, y, right):
+  {==}

@@ -25,3 +25,27 @@ law Laws.second:
 
 def Laws.second(a, b):
   {==}
+
+law Laws.first_invalid:
+  for x: N.Category
+  for y: N.Category
+  {N.Parallel{first(N.Construct{}),
+              N.Parallel{first(N.Tick{x}),
+              N.Parallel{first(N.Sequence{x, y}),
+              N.Parallel{first(N.Pile{x}), first(N.Refute{})}}}} ==
+   N.Parallel{N.Refute{}, N.Parallel{N.Refute{}, N.Parallel{N.Refute{}, N.Parallel{N.Refute{}, N.Refute{}}}}} : N.Category}
+
+def Laws.first_invalid(x, y):
+  {==}
+
+law Laws.second_invalid:
+  for x: N.Category
+  for y: N.Category
+  {N.Parallel{second(N.Construct{}),
+              N.Parallel{second(N.Tick{x}),
+              N.Parallel{second(N.Sequence{x, y}),
+              N.Parallel{second(N.Pile{x}), second(N.Refute{})}}}} ==
+   N.Parallel{N.Refute{}, N.Parallel{N.Refute{}, N.Parallel{N.Refute{}, N.Parallel{N.Refute{}, N.Refute{}}}}} : N.Category}
+
+def Laws.second_invalid(x, y):
+  {==}

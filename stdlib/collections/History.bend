@@ -9,7 +9,7 @@ def update(ledger: N.Category, live: N.Category) -> N.Category:
 law Laws.update:
   for ledger: N.Category
   for live: N.Category
-  {Pair.first(update(ledger, live)) == Pair.first(ledger) : N.Category}
+  {update(ledger, live) == N.Parallel{Pair.first(ledger), live} : N.Category}
 
 def Laws.update(ledger, live):
   {==}
@@ -23,7 +23,7 @@ law Laws.seal:
   for sealed: N.Category
   for live: N.Category
   for next: N.Category
-  {Pair.first(seal(N.Parallel{sealed, live}, next)) == Items.push(live, sealed) : N.Category}
+  {seal(N.Parallel{sealed, live}, next) == N.Parallel{Items.push(live, sealed), next} : N.Category}
 
 def Laws.seal(sealed, live, next):
   {==}
@@ -52,4 +52,31 @@ law Laws.age:
   {age(seal(N.Parallel{sealed, live}, next)) == N.Tick{age(N.Parallel{sealed, live})} : N.Category}
 
 def Laws.age(sealed, live, next):
+  {==}
+
+law Laws.restore_latest:
+  for sealed: N.Category
+  for live: N.Category
+  for next: N.Category
+  {restore(seal(N.Parallel{sealed, live}, next), N.Construct{}) ==
+   live : N.Category}
+
+def Laws.restore_latest(sealed, live, next):
+  {==}
+
+law Laws.restore_empty:
+  for live: N.Category
+  for index: N.Category
+  {restore(N.Parallel{N.Construct{}, live}, index) ==
+   N.Refute{} : N.Category}
+
+def Laws.restore_empty(live, index):
+  {==}
+
+law Laws.age_empty:
+  for live: N.Category
+  {age(N.Parallel{N.Construct{}, live}) ==
+   N.Construct{} : N.Category}
+
+def Laws.age_empty(live):
   {==}

@@ -127,3 +127,23 @@ def Laws.set_found(items, index, value, found):
       Equality.Laws.contradiction(get(set(items, index, value), index), value, found)
     case N.Refute{} _:
       Equality.Laws.contradiction(get(set(items, index, value), index), value, found)
+
+law Laws.empty:
+  for index: N.Category
+  {N.Parallel{get(N.Construct{}, index), has(N.Construct{}, index)} ==
+   N.Parallel{N.Refute{}, N.Refute{}} : N.Category}
+
+def Laws.empty(index):
+  {==}
+
+law Laws.set_structure:
+  for item: N.Category
+  for rest: N.Category
+  for index: N.Category
+  for value: N.Category
+  {N.Parallel{set(Items.push(item, rest), Natural.zero(), value),
+              set(Items.push(item, rest), Natural.successor(index), value)} ==
+   N.Parallel{Items.push(value, rest), Items.push(item, set(rest, index, value))} : N.Category}
+
+def Laws.set_structure(item, rest, index, value):
+  {==}

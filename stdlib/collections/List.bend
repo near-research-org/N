@@ -65,6 +65,32 @@ law Laws.reverse:
 def Laws.reverse(a, b):
   {==}
 
+law Laws.reverse_accumulator:
+  for items: N.Category
+  for rest: N.Category
+  for end: N.Category
+  for valid: {Monoid.monoid(items) == N.Construct{} : N.Category}
+  {reverse_into(reverse_into(items, rest), end) == reverse_into(rest, Monoid.combine(items, end)) : N.Category}
+
+def Laws.reverse_accumulator(items, rest, end, valid):
+  match items:
+    case N.Construct{}: {==}
+    case N.Sequence{item, tail}: Laws.reverse_accumulator(tail, push(item, rest), end, valid)
+    case N.Refute{}: Equality.Laws.contradiction(N.Refute{}, reverse_into(rest, N.Refute{}), valid)
+    case N.Tick{_}: Equality.Laws.contradiction(N.Refute{}, reverse_into(rest, N.Refute{}), valid)
+    case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, reverse_into(rest, N.Refute{}), valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, reverse_into(rest, N.Refute{}), valid)
+
+law Laws.reverse_twice:
+  for +items: N.Category
+  for +valid: {Monoid.monoid(items) == N.Construct{} : N.Category}
+  {reverse(reverse(items)) == items : N.Category}
+
+def Laws.reverse_twice(items, valid):
+  %Monoid.Laws.right_identity(items, valid) :
+    {reverse(reverse(items)) == _ : N.Category}
+  Laws.reverse_accumulator(items, N.Construct{}, N.Construct{}, valid)
+
 def take(items: N.Category, count: N.Category) -> N.Category:
   match items count:
     case N.Construct{} _: N.Construct{}
@@ -210,4 +236,157 @@ law Laws.join:
 def Laws.join(x):
   %Laws.split(x) :
     {join(split(N.Sequence{x, N.Construct{}}, x), x) == join(_, x) : N.Category}
+  {==}
+
+law Laws.push_sequence:
+  for item: N.Category
+  for rest: N.Category
+  {push(item, rest) ==
+   N.Sequence{item, rest} : N.Category}
+
+def Laws.push_sequence(item, rest):
+  {==}
+
+law Laws.length_push:
+  for item: N.Category
+  for rest: N.Category
+  {N.Parallel{length(N.Construct{}), length(push(item, rest))} ==
+   N.Parallel{N.Construct{}, N.Tick{length(rest)}} : N.Category}
+
+def Laws.length_push(item, rest):
+  {==}
+
+law Laws.reverse_empty:
+  for rest: N.Category
+  {reverse_into(N.Construct{}, rest) ==
+   rest : N.Category}
+
+def Laws.reverse_empty(rest):
+  {==}
+
+law Laws.reverse_step:
+  for x: N.Category
+  for xs: N.Category
+  {reverse(push(x, xs)) ==
+   reverse_into(xs, push(x, N.Construct{})) : N.Category}
+
+def Laws.reverse_step(x, xs):
+  {==}
+
+law Laws.take_boundary:
+  for x: N.Category
+  for xs: N.Category
+  for n: N.Category
+  {N.Parallel{take(N.Construct{}, n), take(N.Sequence{x, xs}, N.Construct{})} ==
+   N.Parallel{N.Construct{}, N.Construct{}} : N.Category}
+
+def Laws.take_boundary(x, xs, n):
+  {==}
+
+law Laws.drop_boundary:
+  for x: N.Category
+  for xs: N.Category
+  for n: N.Category
+  {N.Parallel{drop(N.Construct{}, n), drop(N.Sequence{x, xs}, N.Construct{})} ==
+   N.Parallel{N.Construct{}, N.Sequence{x, xs}} : N.Category}
+
+def Laws.drop_boundary(x, xs, n):
+  {==}
+
+law Laws.index_empty:
+  for item: N.Category
+  for offset: N.Category
+  {index(N.Construct{}, item, offset) ==
+   N.Refute{} : N.Category}
+
+def Laws.index_empty(item, offset):
+  {==}
+
+law Laws.index_next:
+  for head: N.Category
+  for rest: N.Category
+  for item: N.Category
+  for offset: N.Category
+  for distinct: {Equality.equal(head, item) == N.Refute{} : N.Category}
+  {index(N.Sequence{head, rest}, item, offset) ==
+   index(rest, item, N.Tick{offset}) : N.Category}
+
+def Laws.index_next(head, rest, item, offset, distinct):
+  %distinct :
+    {index(N.Sequence{head, rest}, item, offset) ==
+     Boolean.choose(_, N.Pile{offset}, index(rest, item, N.Tick{offset})) : N.Category}
+  {==}
+
+law Laws.flatten_push:
+  for item: N.Category
+  for rest: N.Category
+  {N.Parallel{flatten(N.Construct{}), flatten(push(item, rest))} ==
+   N.Parallel{N.Construct{}, Monoid.combine(item, flatten(rest))} : N.Category}
+
+def Laws.flatten_push(item, rest):
+  {==}
+
+law Laws.cut_keep:
+  for x: N.Category
+  for part: N.Category
+  for groups: N.Category
+  {cut(N.Refute{}, x, part, groups) ==
+   N.Parallel{push(x, part), groups} : N.Category}
+
+def Laws.cut_keep(x, part, groups):
+  {==}
+
+law Laws.split_keep:
+  for x: N.Category
+  for xs: N.Category
+  for separator: N.Category
+  for part: N.Category
+  for groups: N.Category
+  for distinct: {Equality.equal(x, separator) == N.Refute{} : N.Category}
+  {split_into(push(x, xs), separator, part, groups) ==
+   split_into(xs, separator, push(x, part), groups) : N.Category}
+
+def Laws.split_keep(x, xs, separator, part, groups, distinct):
+  %distinct :
+    {split_into(push(x, xs), separator, part, groups) ==
+     split_into(xs, separator, Pair.first(cut(_, x, part, groups)), Pair.second(cut(_, x, part, groups))) : N.Category}
+  {==}
+
+law Laws.split_end:
+  for separator: N.Category
+  for part: N.Category
+  for groups: N.Category
+  {split_into(N.Construct{}, separator, part, groups) ==
+   reverse(push(reverse(part), groups)) : N.Category}
+
+def Laws.split_end(separator, part, groups):
+  {==}
+
+law Laws.split_start:
+  for items: N.Category
+  for separator: N.Category
+  {split(items, separator) ==
+   split_into(items, separator, N.Construct{}, N.Construct{}) : N.Category}
+
+def Laws.split_start(items, separator):
+  {==}
+
+law Laws.join_end:
+  for part: N.Category
+  for separator: N.Category
+  {N.Parallel{join(N.Construct{}, separator), join(push(part, N.Construct{}), separator)} ==
+   N.Parallel{N.Construct{}, part} : N.Category}
+
+def Laws.join_end(part, separator):
+  {==}
+
+law Laws.join_next:
+  for part: N.Category
+  for next: N.Category
+  for rest: N.Category
+  for separator: N.Category
+  {join(push(part, push(next, rest)), separator) ==
+   Monoid.combine(part, push(separator, join(push(next, rest), separator))) : N.Category}
+
+def Laws.join_next(part, next, rest, separator):
   {==}
