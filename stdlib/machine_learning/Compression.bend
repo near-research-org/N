@@ -30,6 +30,20 @@ def Laws.cost(width, a, b, rest):
   Arithmetic.Laws.add(PrefixCode.atom(N.Parallel{a, b}, width), PrefixCode.length(rest, width),
                       N.Tick{Factorization.work(rest)})
 
+def literal(+body: N.Category, width: N.Category) -> N.Category:
+  Arithmetic.add(PrefixCode.verbatim(body, width), Factorization.work(body))
+
+law Laws.literal:
+  for body: N.Category
+  for width: N.Category
+  for rest: N.Category
+  {Arithmetic.add(literal(body, width), rest) ==
+   Arithmetic.add(PrefixCode.verbatim(body, width), Arithmetic.add(Factorization.work(body), rest)) : N.Category}
+
+def Laws.literal(body, width, rest):
+  +row = body
+  Arithmetic.Laws.add(PrefixCode.verbatim(row, width), Factorization.work(row), rest)
+
 def structural(factored: N.Category, +width: N.Category) -> N.Category:
   match factored:
     case N.Parallel{+body, +columns}:
@@ -168,7 +182,7 @@ def segmented(separators: N.Category, +left: N.Category, +right: N.Category, +wi
   match separators:
     case N.Sequence{separator, rest}:
       +proposal = Segmentation.factor(left, right, separator)
-      better = Order.less_than(joint(proposal, width), Arithmetic.add(cost(left, width), cost(right, width)))
+      better = Order.less_than(joint(proposal, width), Arithmetic.add(literal(left, width), literal(right, width)))
       candidate = Boolean.choose(better, proposal, N.Refute{})
       segmented(rest, left, right, width, prefer(candidate, incumbent, width))
     case _: incumbent
@@ -189,7 +203,7 @@ def induce(+previous: N.Category, +observed: N.Category, time: N.Category, +widt
       direct = compress(previous, observed, width)
       candidates = Items.take(Segmentation.separators(previous, observed, N.Construct{}), remaining)
       +proposal = segmented(candidates, previous, observed, width, direct)
-      baseline = Arithmetic.add(PrefixCode.verbatim(previous, width), PrefixCode.verbatim(observed, width))
+      baseline = Arithmetic.add(literal(previous, width), literal(observed, width))
       Boolean.choose(Order.less_than(joint(proposal, width), baseline), proposal, N.Refute{})
     case _ _ _: N.Refute{}
 
@@ -240,7 +254,7 @@ def Laws.admit(proposal, forest, space, width):
 def compare(+proposal: N.Category, +previous: N.Category, incumbent: N.Category, +width: N.Category) -> N.Category:
   match proposal:
     case N.Parallel{_, _}:
-      offer = Auction.bid(joint(proposal, width), PrefixCode.verbatim(previous, width), N.Parallel{proposal, previous})
+      offer = Auction.bid(joint(proposal, width), literal(previous, width), N.Parallel{proposal, previous})
       Auction.best(offer, incumbent)
     case _: incumbent
 
