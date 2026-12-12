@@ -49,3 +49,18 @@ law Laws.second_invalid:
 
 def Laws.second_invalid(x, y):
   {==}
+
+def uncurry(f: N.Category -> N.Category -> N.Category, pair: N.Category) -> N.Category:
+  match pair:
+    case N.Parallel{a, b}: f(a, b)
+    case _: N.Refute{}
+
+law Laws.uncurry:
+  for f: N.Category -> N.Category -> N.Category
+  for a: N.Category
+  for b: N.Category
+  {N.Parallel{uncurry(f, N.Parallel{a, b}), uncurry(f, N.Refute{})} ==
+   N.Parallel{f(a, b), N.Refute{}} : N.Category}
+
+def Laws.uncurry(f, a, b):
+  {==}

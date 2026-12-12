@@ -124,8 +124,7 @@ def Laws.fold(sources, arguments, width):
 
 def recursive(sources: N.Category, width: N.Category) -> N.Category:
   match sources:
-    case N.Sequence{+source, +rest}:
-      Factorization.verify(fold(rest, source, N.Construct{}, width), N.Sequence{source, rest})
+    case N.Sequence{source, rest}: fold(rest, source, N.Construct{}, width)
     case _: N.Refute{}
 
 law Laws.recursive:
@@ -136,7 +135,7 @@ law Laws.recursive:
    N.Parallel{N.Sequence{x, xs}, N.Construct{}} : N.Category}
 
 def Laws.recursive(width, x, xs):
-  Factorization.Laws.verify(N.Sequence{x, xs}, N.Construct{})
+  {==}
 
 def extend(proposal: N.Category, previous: N.Category, rest: N.Category, fallback: N.Category) -> N.Category:
   match proposal:
@@ -462,12 +461,25 @@ def Laws.segmentation(separators, left, right, width, incumbent, valid):
     case N.Tick{_}: valid
     case N.Parallel{_, _}: valid
 
-def sound(+proposal: N.Category, +left: N.Category, +right: N.Category, +width: N.Category) -> N.Category:
+def cheaper(+proposal: N.Category, +left: N.Category, +right: N.Category, +width: N.Category) -> N.Category:
   match proposal:
     case N.Refute{}: N.Construct{}
-    case _:
-      Boolean.both(recovers(proposal, left, right),
-                   Order.less_than(joint(proposal, width), Arithmetic.add(literal(left, width), literal(right, width))))
+    case _: Order.less_than(joint(proposal, width), Arithmetic.add(literal(left, width), literal(right, width)))
+
+def sound(+proposal: N.Category, +left: N.Category, +right: N.Category, +width: N.Category) -> N.Category:
+  Boolean.choose(recovers(proposal, left, right), cheaper(proposal, left, right, width), N.Refute{})
+
+law Laws.cheaper:
+  for +proposal: N.Category
+  for +left: N.Category
+  for +right: N.Category
+  for +width: N.Category
+  for valid: {recovers(proposal, left, right) == N.Construct{} : N.Category}
+  {sound(proposal, left, right, width) == cheaper(proposal, left, right, width) : N.Category}
+
+def Laws.cheaper(proposal, left, right, width, valid):
+  %valid : {sound(proposal, left, right, width) == Boolean.choose(_, cheaper(proposal, left, right, width), N.Refute{}) : N.Category}
+  {==}
 
 def fragments(separators: N.Category, +left: N.Category, +right: N.Category) -> N.Category:
   match separators:
@@ -488,19 +500,121 @@ def alternatives(+previous: N.Category, +observed: N.Category, time: N.Category,
       N.Sequence{compress(previous, observed, width), splits(previous, observed, remaining)}
     case _ _ _: N.Construct{}
 
-def bids(proposals: N.Category, +previous: N.Category, +observed: N.Category, +incumbent: N.Category,
+def rank(~eligible: @+p: N.Category -> @+l: N.Category -> @+r: N.Category -> @+w: N.Category -> N.Category,
+         proposals: N.Category, +previous: N.Category, +observed: N.Category, +incumbent: N.Category,
          +remaining: N.Category, +forest: N.Category, +width: N.Category) -> N.Category:
   match proposals:
     case N.Sequence{+proposal, rest}:
-      next = Boolean.choose(sound(proposal, previous, observed, width),
+      next = Boolean.choose(eligible(proposal, previous, observed, width),
                             contend(proposal, previous, incumbent, remaining, forest, width), incumbent)
-      bids(rest, previous, observed, next, remaining, forest, width)
+      rank(~eligible, rest, previous, observed, next, remaining, forest, width)
     case _: incumbent
+
+def bids(proposals: N.Category, previous: N.Category, observed: N.Category, incumbent: N.Category,
+         remaining: N.Category, forest: N.Category, width: N.Category) -> N.Category:
+  rank(~sound, proposals, previous, observed, incumbent, remaining, forest, width)
 
 def round(+previous: N.Category, +observed: N.Category, incumbent: N.Category,
           +remaining: N.Category, forest: N.Category, +width: N.Category) -> N.Category:
-  bids(alternatives(previous, observed, Pair.first(remaining), width), previous, observed,
+  rank(~cheaper, alternatives(previous, observed, Pair.first(remaining), width), previous, observed,
        incumbent, remaining, forest, width)
+
+law Laws.rank_fragments:
+  for +separators: N.Category
+  for +left: N.Category
+  for +right: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  {rank(~cheaper, fragments(separators, left, right), left, right, incumbent, remaining, forest, width) ==
+   bids(fragments(separators, left, right), left, right, incumbent, remaining, forest, width) : N.Category}
+
+def Laws.rank_fragments(separators, left, right, incumbent, remaining, forest, width):
+  match separators:
+    case N.Sequence{+separator, +rest}:
+      parts = AntiUnification.factor(Items.split(left, separator), Items.split(right, separator))
+      +proposal = Segmentation.factor(left, right, separator)
+      +offer = contend(proposal, left, incumbent, remaining, forest, width)
+      +next = Boolean.choose(sound(proposal, left, right, width), offer, incumbent)
+      +tail = fragments(rest, left, right)
+      %Laws.cheaper(proposal, left, right, width, Laws.verified(parts, separator, left, right)) :
+        {rank(~cheaper, tail, left, right, Boolean.choose(_, offer, incumbent), remaining, forest, width) ==
+         bids(tail, left, right, next, remaining, forest, width) : N.Category}
+      Laws.rank_fragments(rest, left, right, next, remaining, forest, width)
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+
+law Laws.rank_splits:
+  for +left: N.Category
+  for +right: N.Category
+  for +time: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  {rank(~cheaper, splits(left, right, time), left, right, incumbent, remaining, forest, width) ==
+   bids(splits(left, right, time), left, right, incumbent, remaining, forest, width) : N.Category}
+
+def Laws.rank_splits(left, right, time, incumbent, remaining, forest, width):
+  match time:
+    case N.Tick{_}:
+      parts = Segmentation.boundaries(Segmentation.strip(left, right, N.Construct{}))
+      +proposal = Segmentation.edges(left, right)
+      +offer = contend(proposal, left, incumbent, remaining, forest, width)
+      +next = Boolean.choose(sound(proposal, left, right, width), offer, incumbent)
+      +separators = Items.take(Segmentation.separators(left, right, N.Construct{}), time)
+      +tail = fragments(separators, left, right)
+      %Laws.cheaper(proposal, left, right, width, Laws.verified(parts, N.Construct{}, left, right)) :
+        {rank(~cheaper, tail, left, right, Boolean.choose(_, offer, incumbent), remaining, forest, width) ==
+         bids(tail, left, right, next, remaining, forest, width) : N.Category}
+      Laws.rank_fragments(separators, left, right, next, remaining, forest, width)
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Sequence{_, _}: {==}
+    case N.Parallel{_, _}: {==}
+
+law Laws.rank:
+  for +left: N.Category
+  for +right: N.Category
+  for +time: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  {rank(~cheaper, alternatives(left, right, time, width), left, right, incumbent, remaining, forest, width) ==
+   bids(alternatives(left, right, time, width), left, right, incumbent, remaining, forest, width) : N.Category}
+
+def Laws.rank(left, right, time, incumbent, remaining, forest, width):
+  match left right time:
+    case N.Sequence{_, _} N.Sequence{_, _} N.Tick{+rest}:
+      +proposal = compress(left, right, width)
+      +offer = contend(proposal, left, incumbent, remaining, forest, width)
+      +next = Boolean.choose(sound(proposal, left, right, width), offer, incumbent)
+      +tail = splits(left, right, rest)
+      %Laws.cheaper(proposal, left, right, width, Laws.recovery(left, right, width)) :
+        {rank(~cheaper, tail, left, right, Boolean.choose(_, offer, incumbent), remaining, forest, width) ==
+         bids(tail, left, right, next, remaining, forest, width) : N.Category}
+      Laws.rank_splits(left, right, rest, next, remaining, forest, width)
+    case N.Construct{} _ _: {==}
+    case N.Refute{} _ _: {==}
+    case N.Pile{_} _ _: {==}
+    case N.Tick{_} _ _: {==}
+    case N.Parallel{_, _} _ _: {==}
+    case N.Sequence{_, _} N.Construct{} _: {==}
+    case N.Sequence{_, _} N.Refute{} _: {==}
+    case N.Sequence{_, _} N.Pile{_} _: {==}
+    case N.Sequence{_, _} N.Tick{_} _: {==}
+    case N.Sequence{_, _} N.Parallel{_, _} _: {==}
+    case N.Sequence{_, _} N.Sequence{_, _} N.Construct{}: {==}
+    case N.Sequence{_, _} N.Sequence{_, _} N.Refute{}: {==}
+    case N.Sequence{_, _} N.Sequence{_, _} N.Pile{_}: {==}
+    case N.Sequence{_, _} N.Sequence{_, _} N.Parallel{_, _}: {==}
+    case N.Sequence{_, _} N.Sequence{_, _} N.Sequence{_, _}: {==}
 
 def search(samples: N.Category, +observed: N.Category, +available: N.Category,
            +incumbent: N.Category, +forest: N.Category, +width: N.Category) -> N.Category:
@@ -548,9 +662,8 @@ def Laws.sound(proposal, left, right, width, valid, strict):
   match proposal:
     case N.Refute{}: {==}
     case N.Parallel{_, _}:
-      %valid : {sound(proposal, left, right, width) == Boolean.both(_, N.Construct{}) : N.Category}
-      %strict : {sound(proposal, left, right, width) == Boolean.both(recovers(proposal, left, right), _) : N.Category}
-      {==}
+      %strict : {sound(proposal, left, right, width) == _ : N.Category}
+      Laws.cheaper(proposal, left, right, width, valid)
     case N.Construct{}: valid
     case N.Pile{_}: valid
     case N.Tick{_}: valid
@@ -948,8 +1061,13 @@ def Laws.selection(samples, observed, available, incumbent, forest, width, valid
       +covered = Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, remaining)
       +best = Boolean.choose(covered, offer, incumbent)
       proceed = Resources.fits(N.Parallel{commitment(Pair.second(best)), N.Construct{}}, remaining)
-      better = Laws.bids(alternatives(previous, observed, Pair.first(remaining), width), previous, observed,
-                         incumbent, remaining, forest, width, valid)
+      +proposals = alternatives(previous, observed, Pair.first(remaining), width)
+      better = Equality.Laws.transitive(justified(Pair.second(offer), observed, width),
+        justified(Pair.second(bids(proposals, previous, observed, incumbent, remaining, forest, width)), observed, width),
+        N.Construct{},
+        %Laws.rank(previous, observed, Pair.first(remaining), incumbent, remaining, forest, width) :
+          {justified(Pair.second(offer), observed, width) == justified(Pair.second(_), observed, width) : N.Category}; {==},
+        Laws.bids(proposals, previous, observed, incumbent, remaining, forest, width, valid))
       held = Boolean.Laws.choice(x => justified(Pair.second(x), observed, width), covered, offer, incumbent,
                                    ok => better, valid)
       Boolean.Laws.choice(x => justified(Pair.first(x), observed, width), proceed,
@@ -1224,10 +1342,19 @@ law Laws.replay:
   {recursive(N.Sequence{source, rest}, width) == N.Parallel{root, arguments} : N.Category}
 
 def Laws.replay(source, rest, width, root, arguments, graph):
-  %Equality.Laws.symmetry(fold(rest, source, N.Construct{}, width), N.Parallel{root, arguments}, graph) : {Factorization.verify(_, N.Sequence{source, rest}) == N.Parallel{root, arguments} : N.Category}
-  %Laws.fold_replay(rest, source, N.Construct{}, width, root, arguments, graph) :
-    {Factorization.verify(N.Parallel{root, arguments}, _) == N.Parallel{root, arguments} : N.Category}
-  Factorization.Laws.verify(root, arguments)
+  graph
+
+law Laws.reconstruction:
+  for +source: N.Category
+  for +rest: N.Category
+  for +width: N.Category
+  for +root: N.Category
+  for +arguments: N.Category
+  for graph: {recursive(N.Sequence{source, rest}, width) == N.Parallel{root, arguments} : N.Category}
+  {Factorization.replay(arguments, root, N.Construct{}) == N.Sequence{source, rest} : N.Category}
+
+def Laws.reconstruction(source, rest, width, root, arguments, graph):
+  Laws.fold_replay(rest, source, N.Construct{}, width, root, arguments, graph)
 
 law Laws.merge:
   for +source: N.Category
@@ -1402,9 +1529,7 @@ law Laws.failed_fold:
   {recursive(N.Sequence{source, rest}, width) == N.Refute{} : N.Category}
 
 def Laws.failed_fold(source, rest, width, failed):
-  %Equality.Laws.symmetry(fold(rest, source, N.Construct{}, width), N.Refute{}, failed) :
-    {Factorization.verify(_, N.Sequence{source, rest}) == N.Refute{} : N.Category}
-  {==}
+  failed
 
 law Laws.eligible:
   for +proposal: N.Category
@@ -1560,7 +1685,7 @@ law Laws.round:
 def Laws.round(previous, observed, incumbent, remaining, forest, width, proposals, generated):
   %generated : {round(previous, observed, incumbent, remaining, forest, width) ==
     bids(_, previous, observed, incumbent, remaining, forest, width) : N.Category}
-  {==}
+  Laws.rank(previous, observed, Pair.first(remaining), incumbent, remaining, forest, width)
 
 law Laws.close:
   for previous: N.Category

@@ -9,12 +9,26 @@ import ../encoding/Alphabet.bend as Alphabet
 import ../collections/Pair.bend as Pair
 import ../numbers/Integer.bend as Z
 
-def observe(+state: N.Category, +key: N.Category, +value: N.Category) -> N.Category:
+def correct(+state: N.Category, +key: N.Category, +value: N.Category) -> N.Category:
   +predicted = Q.multiply(state, key)
   error = Q.subtract(value, predicted)
   corrected = Q.add(state, Q.multiply(error, Q.conjugate(key)))
-  Boolean.choose(Equality.equal(predicted, value), state,
-    Boolean.choose(Q.unit(key), corrected, state))
+  Boolean.choose(Equality.equal(predicted, value), state, corrected)
+
+law Laws.correct:
+  for +state: N.Category
+  for +key: N.Category
+  {correct(state, key, Q.multiply(state, key)) == state : N.Category}
+
+def Laws.correct(state, key):
+  %Equality.Laws.equal(Q.multiply(state, key)) :
+    {correct(state, key, Q.multiply(state, key)) ==
+     Boolean.choose(_, state, Q.add(state, Q.multiply(Q.subtract(Q.multiply(state, key), Q.multiply(state, key)),
+                                                    Q.conjugate(key)))) : N.Category}
+  {==}
+
+def observe(+state: N.Category, +key: N.Category, value: N.Category) -> N.Category:
+  Boolean.choose(Q.unit(key), correct(state, key, value), state)
 
 law Laws.observe:
   for +state: N.Category
@@ -22,11 +36,10 @@ law Laws.observe:
   {observe(state, key, Q.multiply(state, key)) == state : N.Category}
 
 def Laws.observe(state, key):
-  %Equality.Laws.equal(Q.multiply(state, key)) :
-    {observe(state, key, Q.multiply(state, key)) ==
-     Boolean.choose(_, state, Boolean.choose(Q.unit(key),
-       Q.add(state, Q.multiply(Q.subtract(Q.multiply(state, key), Q.multiply(state, key)),
-                               Q.conjugate(key))), state)) : N.Category}
+  %Boolean.Laws.idempotent(Q.unit(key), state) :
+    {observe(state, key, Q.multiply(state, key)) == _ : N.Category}
+  %Laws.correct(state, key) :
+    {observe(state, key, Q.multiply(state, key)) == Boolean.choose(Q.unit(key), _, state) : N.Category}
   {==}
 
 law Laws.nonunit:
@@ -37,13 +50,7 @@ law Laws.nonunit:
   {observe(state, key, value) == state : N.Category}
 
 def Laws.nonunit(state, key, value, invalid):
-  +predicted = Q.multiply(state, key)
-  %Boolean.Laws.idempotent(Equality.equal(predicted, value), state) :
-    {observe(state, key, value) == _ : N.Category}
-  %invalid :
-    {observe(state, key, value) ==
-     Boolean.choose(Equality.equal(predicted, value), state,
-       Boolean.choose(_, Q.add(state, Q.multiply(Q.subtract(value, predicted), Q.conjugate(key))), state)) : N.Category}
+  %invalid : {observe(state, key, value) == Boolean.choose(_, correct(state, key, value), state) : N.Category}
   {==}
 
 def key(sign: N.Category) -> N.Category:
@@ -78,6 +85,17 @@ def Laws.key_unit(sign):
     case N.Parallel{_, _}: {==}
     case N.Sequence{_, _}: {==}
 
+law Laws.observe_key:
+  for +state: N.Category
+  for +sign: N.Category
+  for +value: N.Category
+  {observe(state, key(sign), value) == correct(state, key(sign), value) : N.Category}
+
+def Laws.observe_key(state, sign, value):
+  %Laws.key_unit(sign) :
+    {observe(state, key(sign), value) == Boolean.choose(_, correct(state, key(sign), value), state) : N.Category}
+  {==}
+
 def read(state: N.Category, sign: N.Category) -> N.Category:
   Byte.from_quaternion(Q.multiply(state, key(sign)))
 
@@ -95,8 +113,8 @@ def write(previous: N.Category, sign: N.Category, byte: N.Category) -> N.Categor
   match previous:
     case N.Refute{}:
       +zero = Z.difference(N.Construct{}, N.Construct{})
-      observe(Q.quaternion(zero, zero, zero, zero), key(sign), Byte.to_quaternion(byte))
-    case _: observe(previous, key(sign), Byte.to_quaternion(byte))
+      correct(Q.quaternion(zero, zero, zero, zero), key(sign), Byte.to_quaternion(byte))
+    case _: correct(previous, key(sign), Byte.to_quaternion(byte))
 
 law Laws.annihilate:
   for +a: N.Category
