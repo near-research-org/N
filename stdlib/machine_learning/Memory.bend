@@ -1,7 +1,7 @@
-import ../stdlib/N.bend as N
-import ../stdlib/algebra/Quaternion.bend as Q
-import ../stdlib/logic/Boolean.bend as Boolean
-import ../stdlib/logic/Equality.bend as Equality
+import ../N.bend as N
+import ../algebra/Quaternion.bend as Q
+import ../logic/Boolean.bend as Boolean
+import ../logic/Equality.bend as Equality
 
 def observe(+state: N.Category, +key: N.Category, +value: N.Category) -> N.Category:
   +predicted = Q.multiply(state, key)

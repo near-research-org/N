@@ -1,4 +1,4 @@
-import ../stdlib/N.bend as N
+import ../N.bend as N
 
 def weight(length: N.Category) -> N.Category:
   N.Parallel{N.Tick{N.Construct{}}, length}

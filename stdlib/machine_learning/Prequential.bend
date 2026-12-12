@@ -1,6 +1,6 @@
-import ../stdlib/N.bend as N
-import ../stdlib/logic/Chu.bend as Chu
-import ../stdlib/algebra/Arithmetic.bend as Arithmetic
+import ../N.bend as N
+import ../logic/Chu.bend as Chu
+import ../algebra/Arithmetic.bend as Arithmetic
 
 def code(feedback: N.Category, width: N.Category) -> N.Category:
   match feedback:
