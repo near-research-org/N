@@ -1,6 +1,6 @@
 import ../N.bend as N
 import ../numbers/Fin.bend as Fin
-import ../numbers/Arithmetic.bend as Arithmetic
+import ../algebra/Arithmetic.bend as Arithmetic
 import ../logic/Boolean.bend as Boolean
 
 def symbol(alphabet: N.Category, item: N.Category) -> N.Category:

@@ -1,5 +1,5 @@
 import ../N.bend as N
-import ../numbers/Arithmetic.bend as A
+import ./Arithmetic.bend as A
 
 def quaternion(w: N.Category, x: N.Category, y: N.Category, z: N.Category) -> N.Category:
   N.Parallel{N.Parallel{w, x}, N.Parallel{y, z}}

@@ -1,6 +1,6 @@
 import ../N.bend as N
 import ../collections/Pair.bend as Pair
-import ./Arithmetic.bend as Arithmetic
+import ../algebra/Arithmetic.bend as Arithmetic
 
 def less_or_equal(m: N.Category, n: N.Category) -> N.Category:
   match m n:

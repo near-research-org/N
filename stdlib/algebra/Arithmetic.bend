@@ -1,6 +1,6 @@
 import ../N.bend as N
 import ../logic/Equality.bend as Equality
-import ./Integer.bend as Z
+import ../numbers/Integer.bend as Z
 
 def add(m: N.Category, n: N.Category) -> N.Category:
   match m:
