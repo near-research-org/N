@@ -422,3 +422,106 @@ law Laws.strict_transitive:
 
 def Laws.strict_transitive(x, y, z, first, second):
   Laws.transitive(N.Tick{x}, N.Tick{y}, z, Laws.weaken(N.Tick{x}, y, first), second)
+
+law Laws.lower_natural:
+  for x: N.Category
+  for y: N.Category
+  for bound: {less_or_equal(x, y) == N.Construct{} : N.Category}
+  {Natural.natural(x) == N.Construct{} : N.Category}
+
+def Laws.lower_natural(x, y, bound):
+  match x:
+    case N.Construct{}: {==}
+    case N.Tick{p}:
+      match y:
+        case N.Tick{q}: Laws.lower_natural(p, q, bound)
+        case N.Construct{}: Equality.Laws.contradiction(Natural.natural(p), N.Construct{}, bound)
+        case N.Refute{}: Equality.Laws.contradiction(Natural.natural(p), N.Construct{}, bound)
+        case N.Pile{_}: Equality.Laws.contradiction(Natural.natural(p), N.Construct{}, bound)
+        case N.Parallel{_, _}: Equality.Laws.contradiction(Natural.natural(p), N.Construct{}, bound)
+        case N.Sequence{_, _}: Equality.Laws.contradiction(Natural.natural(p), N.Construct{}, bound)
+    case N.Refute{}: bound
+    case N.Pile{_}: bound
+    case N.Parallel{_, _}: bound
+    case N.Sequence{_, _}: bound
+
+law Laws.upper_natural:
+  for +x: N.Category
+  for +y: N.Category
+  for bound: {less_or_equal(x, y) == N.Construct{} : N.Category}
+  {Natural.natural(y) == N.Construct{} : N.Category}
+
+def Laws.upper_natural(x, y, bound):
+  %Laws.lower_bound(y) : {_ == N.Construct{} : N.Category}
+  Laws.zero_bound(x, y, bound)
+
+law Laws.translate:
+  for amount: N.Category
+  for +x: N.Category
+  for +y: N.Category
+  for valid: {Natural.natural(amount) == N.Construct{} : N.Category}
+  {less_than(Arithmetic.add(amount, x), Arithmetic.add(amount, y)) == less_than(x, y) : N.Category}
+
+def Laws.translate(amount, x, y, valid):
+  match amount:
+    case N.Construct{}: {==}
+    case N.Tick{p}: Laws.translate(p, x, y, valid)
+    case N.Refute{}: Equality.Laws.contradiction(N.Refute{}, less_than(x, y), valid)
+    case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, less_than(x, y), valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, less_than(x, y), valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(N.Refute{}, less_than(x, y), valid)
+
+law Laws.exchange:
+  for +x: N.Category
+  for +y: N.Category
+  for +z: N.Category
+  for +a: {Natural.natural(x) == N.Construct{} : N.Category}
+  for +b: {Natural.natural(y) == N.Construct{} : N.Category}
+  for +c: {Natural.natural(z) == N.Construct{} : N.Category}
+  {Arithmetic.add(x, Arithmetic.add(y, z)) == Arithmetic.add(z, Arithmetic.add(y, x)) : N.Category}
+
+def Laws.exchange(x, y, z, a, b, c):
+  %Arithmetic.Laws.commute(x, y, a, b) :
+    {Arithmetic.add(x, Arithmetic.add(y, z)) == Arithmetic.add(z, _) : N.Category}
+  %Arithmetic.Laws.exchange(x, z, y, a, c) :
+    {Arithmetic.add(x, Arithmetic.add(y, z)) == _ : N.Category}
+  %Arithmetic.Laws.commute(y, z, b, c) :
+    {Arithmetic.add(x, Arithmetic.add(y, z)) == Arithmetic.add(x, _) : N.Category}
+  {==}
+
+law Laws.integer_transitive:
+  for +a: N.Category
+  for +b: N.Category
+  for +c: N.Category
+  for +d: N.Category
+  for +e: N.Category
+  for +f: N.Category
+  for +first: {integer_less_than(N.Parallel{a,b}, N.Parallel{c,d}) == N.Construct{} : N.Category}
+  for +second: {integer_less_than(N.Parallel{c,d}, N.Parallel{e,f}) == N.Construct{} : N.Category}
+  {integer_less_than(N.Parallel{a,b}, N.Parallel{e,f}) == N.Construct{} : N.Category}
+
+def Laws.integer_transitive(a, b, c, d, e, f, first, second):
+  +ad = Arithmetic.add(a, d)
+  +cb = Arithmetic.add(c, b)
+  +cf = Arithmetic.add(c, f)
+  +ed = Arithmetic.add(e, d)
+  +left = Laws.lower_natural(N.Tick{ad}, cb, first)
+  +middle = Laws.upper_natural(N.Tick{ad}, cb, first)
+  +right = Laws.upper_natural(N.Tick{cf}, ed, second)
+  na = Arithmetic.Laws.left_summand(a, d, left)
+  +nb = Arithmetic.Laws.right_summand(c, b, middle)
+  nc = Arithmetic.Laws.left_summand(c, b, middle)
+  +nd = Arithmetic.Laws.right_summand(a, d, left)
+  ne = Arithmetic.Laws.left_summand(e, d, right)
+  +nf = Arithmetic.Laws.right_summand(c, f, Laws.lower_natural(N.Tick{cf}, ed, second))
+  %Laws.translate(d, Arithmetic.add(a, f), Arithmetic.add(e, b), nd) : {_ == N.Construct{} : N.Category}
+  %Laws.exchange(f, a, d, nf, na, nd) :
+    {less_than(_, Arithmetic.add(d, Arithmetic.add(e, b))) == N.Construct{} : N.Category}
+  %Laws.exchange(b, e, d, nb, ne, nd) :
+    {less_than(Arithmetic.add(f, ad), _) == N.Construct{} : N.Category}
+  Laws.strict_transitive(Arithmetic.add(f, ad), Arithmetic.add(f, cb), Arithmetic.add(b, ed),
+    %Equality.Laws.symmetry(less_than(Arithmetic.add(f, ad), Arithmetic.add(f, cb)), less_than(ad, cb),
+                            Laws.translate(f, ad, cb, nf)) : {_ == N.Construct{} : N.Category}; first,
+    %Laws.exchange(b, c, f, nb, nc, nf) : {less_than(_, Arithmetic.add(b, ed)) == N.Construct{} : N.Category};
+    %Equality.Laws.symmetry(less_than(Arithmetic.add(b, cf), Arithmetic.add(b, ed)), less_than(cf, ed),
+                            Laws.translate(b, cf, ed, nb)) : {_ == N.Construct{} : N.Category}; second)

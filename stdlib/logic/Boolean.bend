@@ -243,3 +243,23 @@ def Laws.rejection(flag, reject):
     case N.Tick{_}: {==}
     case N.Parallel{_, _}: {==}
     case N.Sequence{_, _}: {==}
+
+law Laws.eliminate:
+  for -property: N.Category -> N.Category
+  for -result: N.Category
+  for flag: N.Category
+  for -yes: N.Category
+  for -no: N.Category
+  for accepted: {flag == N.Construct{} : N.Category} -> {property(yes) == N.Construct{} : N.Category} -> {result == N.Construct{} : N.Category}
+  for rejected: {property(no) == N.Construct{} : N.Category} -> {result == N.Construct{} : N.Category}
+  for holds: {property(choose(flag, yes, no)) == N.Construct{} : N.Category}
+  {result == N.Construct{} : N.Category}
+
+def Laws.eliminate(property, result, flag, yes, no, accepted, rejected, holds):
+  match flag:
+    case N.Construct{}: accepted({==}, holds)
+    case N.Refute{}: rejected(holds)
+    case N.Pile{_}: rejected(holds)
+    case N.Tick{_}: rejected(holds)
+    case N.Parallel{_, _}: rejected(holds)
+    case N.Sequence{_, _}: rejected(holds)

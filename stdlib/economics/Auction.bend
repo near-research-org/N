@@ -639,3 +639,62 @@ def Laws.no_funded_accounts(pull, value, supply, entries, time, space, clock, va
      N.Parallel{N.Construct{}, N.Parallel{time, space}} : N.Category}
   Laws.inactive_prefix(~pull, ~value, supply, entries, N.Construct{}, time, space,
     N.Parallel{N.Construct{}, N.Parallel{time, space}}, clock, valid, {==})
+
+def outbids(price: N.Category, incumbent: N.Category) -> N.Category:
+  match incumbent:
+    case N.Refute{}: N.Construct{}
+    case N.Parallel{quote, _}: Order.integer_less_than(price, quote)
+    case _: N.Refute{}
+
+law Laws.outbids:
+  for +a: N.Category
+  for +b: N.Category
+  for +c: N.Category
+  for +d: N.Category
+  for +bidder: N.Category
+  for +incumbent: N.Category
+  for better: {outbids(N.Parallel{a,b}, best(bid(c,d,bidder), incumbent)) == N.Construct{} : N.Category}
+  {outbids(N.Parallel{a,b}, incumbent) == N.Construct{} : N.Category}
+
+def Laws.outbids(a, b, c, d, bidder, incumbent, better):
+  match incumbent:
+    case N.Refute{}: {==}
+    case N.Parallel{N.Parallel{+e, +f}, other}:
+      +price: N.Category = N.Parallel{a,b}
+      Boolean.Laws.eliminate(x => outbids(price, x), outbids(price, incumbent),
+        Order.integer_less_than(N.Parallel{c,d}, N.Parallel{e,f}), bid(c,d,bidder), incumbent,
+        won => lower => Order.Laws.integer_transitive(a,b,c,d,e,f,lower,won), old => old, better)
+    case N.Parallel{N.Construct{}, _}: better
+    case N.Parallel{N.Refute{}, _}: better
+    case N.Parallel{N.Pile{_}, _}: better
+    case N.Parallel{N.Tick{_}, _}: better
+    case N.Parallel{N.Sequence{_, _}, _}: better
+    case N.Construct{}: better
+    case N.Tick{_}: better
+    case N.Pile{_}: better
+    case N.Sequence{_, _}: better
+
+law Laws.unbeaten:
+  for +a: N.Category
+  for +b: N.Category
+  for +bidder: N.Category
+  for +incumbent: N.Category
+  for +better: {outbids(N.Parallel{a,b}, best(bid(a,b,bidder), incumbent)) == N.Construct{} : N.Category}
+  {N.Refute{} == N.Construct{} : N.Category}
+
+def Laws.unbeaten(a, b, bidder, incumbent, better):
+  match incumbent:
+    case N.Refute{}:
+      %Order.Laws.integer_less_than(a,b) : {_ == N.Construct{} : N.Category}
+      better
+    case N.Parallel{+cost, other}:
+      +price: N.Category = N.Parallel{a,b}
+      +offer = bid(a,b,bidder)
+      +won = Laws.outbids(a,b,a,b,bidder,incumbent,better)
+      %Order.Laws.integer_less_than(a,b) : {_ == N.Construct{} : N.Category}
+      %won : {outbids(price, Boolean.choose(_, offer, incumbent)) == N.Construct{} : N.Category}
+      better
+    case N.Construct{}: better
+    case N.Tick{_}: better
+    case N.Pile{_}: better
+    case N.Sequence{_, _}: better

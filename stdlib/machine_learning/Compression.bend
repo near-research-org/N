@@ -6,6 +6,7 @@ import ../information/Segmentation.bend as Segmentation
 import ../logic/Equality.bend as Equality
 import ../collections/List.bend as Items
 import ../collections/Pair.bend as Pair
+import ../algebra/Monoid.bend as Monoid
 import ../algebra/Arithmetic.bend as Arithmetic
 import ../numbers/Order.bend as Order
 import ../logic/AntiUnification.bend as AntiUnification
@@ -1742,3 +1743,348 @@ law Laws.fit:
 
 def Laws.fit(samples, observed, available, forest, width):
   Laws.accepted(samples, observed, available, forest, width)
+
+law Laws.compare_price:
+  for +cost: N.Category
+  for +credit: N.Category
+  for +proposal: N.Category
+  for +previous: N.Category
+  for +incumbent: N.Category
+  for +width: N.Category
+  for lower: {Auction.outbids(N.Parallel{cost, credit}, compare(proposal, previous, incumbent, width)) == N.Construct{} : N.Category}
+  {Auction.outbids(N.Parallel{cost, credit}, incumbent) == N.Construct{} : N.Category}
+
+def Laws.compare_price(cost, credit, proposal, previous, incumbent, width, lower):
+  match proposal:
+    case N.Parallel{_, _}:
+      Auction.Laws.outbids(cost, credit, joint(proposal, width), literal(previous, width), N.Parallel{proposal, previous}, incumbent, lower)
+    case N.Construct{}: lower
+    case N.Refute{}: lower
+    case N.Pile{_}: lower
+    case N.Tick{_}: lower
+    case N.Sequence{_, _}: lower
+
+law Laws.bid_price:
+  for +proposals: N.Category
+  for +previous: N.Category
+  for +observed: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for +cost: N.Category
+  for +credit: N.Category
+  for lower: {Auction.outbids(N.Parallel{cost, credit},
+    bids(proposals, previous, observed, incumbent, remaining, forest, width)) == N.Construct{} : N.Category}
+  {Auction.outbids(N.Parallel{cost, credit}, incumbent) == N.Construct{} : N.Category}
+
+def Laws.bid_price(proposals, previous, observed, incumbent, remaining, forest, width, cost, credit, lower):
+  match proposals:
+    case N.Sequence{+proposal, +rest}:
+      +price: N.Category = N.Parallel{cost, credit}
+      +offer = contend(proposal, previous, incumbent, remaining, forest, width)
+      +eligible = sound(proposal, previous, observed, width)
+      next = Boolean.choose(eligible, offer, incumbent)
+      held = Laws.bid_price(rest, previous, observed, next, remaining, forest, width, cost, credit, lower)
+      Boolean.Laws.eliminate(x => Auction.outbids(price, x), Auction.outbids(price, incumbent),
+        eligible, offer, incumbent,
+        ok => proof => Boolean.Laws.eliminate(x => Auction.outbids(price, x), Auction.outbids(price, incumbent),
+          Option.present(Pair.second(admit(remaining, proposal, forest, width))),
+          compare(proposal, previous, incumbent, width), incumbent,
+          yes => win => Laws.compare_price(cost, credit, proposal, previous, incumbent, width, win), no => no, proof),
+        old => old, held)
+    case N.Construct{}: lower
+    case N.Refute{}: lower
+    case N.Pile{_}: lower
+    case N.Tick{_}: lower
+    case N.Parallel{_, _}: lower
+
+law Laws.minimum:
+  for +before: N.Category
+  for +body: N.Category
+  for +columns: N.Category
+  for +after: N.Category
+  for +previous: N.Category
+  for +observed: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for +receipt: N.Category
+  for list: {Monoid.monoid(before) == N.Construct{} : N.Category}
+  for valid: {recovers(N.Parallel{body, columns}, previous, observed) == N.Construct{} : N.Category}
+  for strict: {Order.less_than(joint(N.Parallel{body, columns}, width),
+    Arithmetic.add(literal(previous, width), literal(observed, width))) == N.Construct{} : N.Category}
+  for approved: {Pair.second(admit(remaining, N.Parallel{body, columns}, forest, width)) == N.Pile{receipt} : N.Category}
+  for lower: {Auction.outbids(N.Parallel{joint(N.Parallel{body, columns}, width), literal(previous, width)},
+    bids(Monoid.combine(before, N.Sequence{N.Parallel{body, columns}, after}),
+         previous, observed, incumbent, remaining, forest, width)) == N.Construct{} : N.Category}
+  {N.Refute{} == N.Construct{} : N.Category}
+
+def Laws.minimum(before, body, columns, after, previous, observed, incumbent, remaining, forest, width,
+                 receipt, list, valid, strict, approved, lower):
+  match before:
+    case N.Construct{}:
+      +proposal: N.Category = N.Parallel{body, columns}
+      +cost = joint(proposal, width)
+      +credit = literal(previous, width)
+      +next = compare(proposal, previous, incumbent, width)
+      same = Laws.eligible(proposal, after, previous, observed, incumbent, remaining, forest, width,
+                           receipt, valid, strict, approved)
+      Auction.Laws.unbeaten(cost, credit, N.Parallel{proposal, previous}, incumbent,
+        Laws.bid_price(after, previous, observed, next, remaining, forest, width, cost, credit,
+          %same : {Auction.outbids(N.Parallel{cost, credit}, _) == N.Construct{} : N.Category}; lower))
+    case N.Sequence{+first, rest}:
+      offer = contend(first, previous, incumbent, remaining, forest, width)
+      next = Boolean.choose(sound(first, previous, observed, width), offer, incumbent)
+      Laws.minimum(rest, body, columns, after, previous, observed, next, remaining, forest, width, receipt,
+                   list, valid, strict, approved, lower)
+    case N.Refute{}: list
+    case N.Pile{_}: list
+    case N.Tick{_}: list
+    case N.Parallel{_, _}: list
+
+law Laws.optimal:
+  for +previous: N.Category
+  for +observed: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for +before: N.Category
+  for +body: N.Category
+  for +columns: N.Category
+  for +after: N.Category
+  for +receipt: N.Category
+  for list: {Monoid.monoid(before) == N.Construct{} : N.Category}
+  for generated: {alternatives(previous, observed, Pair.first(remaining), width) ==
+    Monoid.combine(before, N.Sequence{N.Parallel{body, columns}, after}) : N.Category}
+  for valid: {recovers(N.Parallel{body, columns}, previous, observed) == N.Construct{} : N.Category}
+  for strict: {Order.less_than(joint(N.Parallel{body, columns}, width),
+    Arithmetic.add(literal(previous, width), literal(observed, width))) == N.Construct{} : N.Category}
+  for approved: {Pair.second(admit(remaining, N.Parallel{body, columns}, forest, width)) == N.Pile{receipt} : N.Category}
+  {Boolean.choose(Auction.outbids(N.Parallel{joint(N.Parallel{body, columns}, width), literal(previous, width)},
+    round(previous, observed, incumbent, remaining, forest, width)), N.Construct{}, N.Refute{}) == N.Refute{} : N.Category}
+
+def Laws.optimal(previous, observed, incumbent, remaining, forest, width, before, body, columns, after,
+                 receipt, list, generated, valid, strict, approved):
+  +proposal: N.Category = N.Parallel{body, columns}
+  +price: N.Category = N.Parallel{joint(proposal, width), literal(previous, width)}
+  +proposals = Monoid.combine(before, N.Sequence{proposal, after})
+  +winner = bids(proposals, previous, observed, incumbent, remaining, forest, width)
+  +ranked = round(previous, observed, incumbent, remaining, forest, width)
+  %Equality.Laws.symmetry(ranked, winner, Laws.round(previous, observed, incumbent, remaining, forest, width,
+                                                     proposals, generated)) :
+    {Boolean.choose(Auction.outbids(price, _), N.Construct{}, N.Refute{}) == N.Refute{} : N.Category}
+  Boolean.Laws.rejection(Auction.outbids(price, winner),
+    lower => Laws.minimum(before, body, columns, after, previous, observed, incumbent, remaining, forest, width,
+                          receipt, list, valid, strict, approved, lower))
+
+def price(winner: N.Category, +width: N.Category) -> N.Category:
+  match winner:
+    case N.Parallel{+proposal, +previous}:
+      Auction.bid(joint(proposal, width), literal(previous, width), N.Parallel{proposal, previous})
+    case _: N.Refute{}
+
+law Laws.price:
+  for +proposal: N.Category
+  for +previous: N.Category
+  for +width: N.Category
+  {Pair.second(price(N.Parallel{proposal, previous}, width)) == N.Parallel{proposal, previous} : N.Category}
+
+def Laws.price(proposal, previous, width):
+  {==}
+
+def priced(+offer: N.Category, width: N.Category) -> N.Category:
+  Equality.equal(price(Pair.second(offer), width), offer)
+
+law Laws.priced:
+  for +proposal: N.Category
+  for +previous: N.Category
+  for +incumbent: N.Category
+  for +width: N.Category
+  for old: {priced(incumbent, width) == N.Construct{} : N.Category}
+  {priced(compare(proposal, previous, incumbent, width), width) == N.Construct{} : N.Category}
+
+def Laws.priced(proposal, previous, incumbent, width, old):
+  match proposal incumbent:
+    case N.Parallel{_, _} N.Parallel{+cost, _}:
+      +offer = price(N.Parallel{proposal, previous}, width)
+      Boolean.Laws.choice(x => priced(x, width), Order.integer_less_than(Pair.first(offer), cost),
+                          offer, incumbent, ok => Equality.Laws.equal(offer), old)
+    case N.Parallel{_, _} N.Refute{}: Equality.Laws.equal(price(N.Parallel{proposal, previous}, width))
+    case N.Parallel{_, _} N.Construct{}: old
+    case N.Parallel{_, _} N.Pile{_}: old
+    case N.Parallel{_, _} N.Tick{_}: old
+    case N.Parallel{_, _} N.Sequence{_, _}: old
+    case N.Construct{} _: old
+    case N.Refute{} _: old
+    case N.Pile{_} _: old
+    case N.Tick{_} _: old
+    case N.Sequence{_, _} _: old
+
+law Laws.quoted:
+  for +proposals: N.Category
+  for +previous: N.Category
+  for +observed: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for +old: {priced(incumbent, width) == N.Construct{} : N.Category}
+  {priced(bids(proposals, previous, observed, incumbent, remaining, forest, width), width) == N.Construct{} : N.Category}
+
+def Laws.quoted(proposals, previous, observed, incumbent, remaining, forest, width, old):
+  match proposals:
+    case N.Sequence{+proposal, +rest}:
+      +decision = Option.present(Pair.second(admit(remaining, proposal, forest, width)))
+      +offer = contend(proposal, previous, incumbent, remaining, forest, width)
+      +eligible = sound(proposal, previous, observed, width)
+      next = Boolean.choose(eligible, offer, incumbent)
+      valid = Boolean.Laws.choice(x => priced(x, width), eligible, offer, incumbent,
+        ok => Boolean.Laws.choice(x => priced(x, width), decision, compare(proposal, previous, incumbent, width),
+          incumbent, approved => Laws.priced(proposal, previous, incumbent, width, old), old), old)
+      Laws.quoted(rest, previous, observed, next, remaining, forest, width, valid)
+    case N.Construct{}: old
+    case N.Refute{}: old
+    case N.Pile{_}: old
+    case N.Tick{_}: old
+    case N.Parallel{_, _}: old
+
+law Laws.round_price:
+  for +previous: N.Category
+  for +observed: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for old: {priced(incumbent, width) == N.Construct{} : N.Category}
+  {priced(round(previous, observed, incumbent, remaining, forest, width), width) == N.Construct{} : N.Category}
+
+def Laws.round_price(previous, observed, incumbent, remaining, forest, width, old):
+  +proposals = alternatives(previous, observed, Pair.first(remaining), width)
+  +winner = bids(proposals, previous, observed, incumbent, remaining, forest, width)
+  +ranked = round(previous, observed, incumbent, remaining, forest, width)
+  %Equality.Laws.symmetry(ranked, winner, Laws.rank(previous, observed, Pair.first(remaining), incumbent, remaining, forest, width)) :
+    {priced(_, width) == N.Construct{} : N.Category}
+  Laws.quoted(proposals, previous, observed, incumbent, remaining, forest, width, old)
+
+law Laws.original_price:
+  for +incumbent: N.Category
+  for +width: N.Category
+  for +probe: N.Category
+  for old: {priced(incumbent, width) == N.Construct{} : N.Category}
+  for lower: {Auction.outbids(probe, price(Pair.second(incumbent), width)) == N.Construct{} : N.Category}
+  {Auction.outbids(probe, incumbent) == N.Construct{} : N.Category}
+
+def Laws.original_price(incumbent, width, probe, old, lower):
+  %Equality.Laws.reflect(price(Pair.second(incumbent), width), incumbent, old) :
+    {Auction.outbids(probe, _) == N.Construct{} : N.Category}
+  lower
+
+law Laws.search_price:
+  for +samples: N.Category
+  for +observed: N.Category
+  for +available: N.Category
+  for +incumbent: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for +cost: N.Category
+  for +credit: N.Category
+  for +old: {priced(incumbent, width) == N.Construct{} : N.Category}
+  for lower: {Auction.outbids(N.Parallel{cost, credit},
+    price(Pair.first(search(samples, observed, available, incumbent, forest, width)), width)) == N.Construct{} : N.Category}
+  {Auction.outbids(N.Parallel{cost, credit}, incumbent) == N.Construct{} : N.Category}
+
+def Laws.search_price(samples, observed, available, incumbent, forest, width, cost, credit, old, lower):
+  match samples available:
+    case N.Sequence{+previous, +rest} N.Parallel{N.Tick{_}, N.Tick{_}}:
+      +probe: N.Category = N.Parallel{cost, credit}
+      +original = Auction.outbids(probe, incumbent)
+      +work = Arithmetic.add(Items.length(previous), Items.length(observed))
+      +remaining = Resources.spend(N.Parallel{work, N.Construct{}}, available)
+      +offer = round(previous, observed, incumbent, remaining, forest, width)
+      +covered = Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, remaining)
+      +best = Boolean.choose(covered, offer, incumbent)
+      +proceed = Resources.fits(N.Parallel{commitment(Pair.second(best)), N.Construct{}}, remaining)
+      +proposals = alternatives(previous, observed, Pair.first(remaining), width)
+      held = Boolean.Laws.choice(x => priced(x, width), covered, offer, incumbent,
+        yes => Laws.round_price(previous, observed, incumbent, remaining, forest, width, old), old)
+      Boolean.Laws.eliminate(x => Auction.outbids(probe, price(Pair.first(x), width)), original, proceed,
+        search(rest, observed, remaining, best, forest, width), N.Parallel{Pair.second(incumbent), available},
+        yes => cheaper => Boolean.Laws.eliminate(x => Auction.outbids(probe, x), original, covered, offer, incumbent,
+          won => under => Laws.bid_price(proposals, previous, observed, incumbent, remaining, forest, width, cost, credit,
+            %Laws.rank(previous, observed, Pair.first(remaining), incumbent, remaining, forest, width) :
+              {Auction.outbids(probe, _) == N.Construct{} : N.Category}; under),
+          no => no, Laws.search_price(rest, observed, remaining, best, forest, width, cost, credit, held, cheaper)),
+        stopped => Laws.original_price(incumbent, width, probe, old, stopped), lower)
+    case N.Construct{} _: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Refute{} _: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Pile{_} _: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Tick{_} _: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Parallel{_, _} _: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Construct{}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Refute{}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Pile{_}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Tick{_}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Sequence{_, _}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Parallel{N.Construct{}, _}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Parallel{N.Refute{}, _}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Parallel{N.Pile{_}, _}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Parallel{N.Parallel{_, _}, _}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Parallel{N.Sequence{_, _}, _}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Construct{}}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Refute{}}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Pile{_}}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Parallel{_, _}}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Sequence{_, _}}: Laws.original_price(incumbent, width, N.Parallel{cost, credit}, old, lower)
+
+law Laws.search_optimal:
+  for +previous: N.Category
+  for +rest: N.Category
+  for +observed: N.Category
+  for +time: N.Category
+  for +space: N.Category
+  for +incumbent: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for +remaining: N.Category
+  for +before: N.Category
+  for +body: N.Category
+  for +columns: N.Category
+  for +after: N.Category
+  for +receipt: N.Category
+  for old: {priced(incumbent, width) == N.Construct{} : N.Category}
+  for +paid: {Resources.spend(N.Parallel{Arithmetic.add(Items.length(previous), Items.length(observed)), N.Construct{}},
+    N.Parallel{N.Tick{time}, N.Tick{space}}) == remaining : N.Category}
+  for covered: {Resources.fits(N.Parallel{commitment(Pair.second(round(previous, observed, incumbent, remaining, forest, width))),
+    N.Construct{}}, remaining) == N.Construct{} : N.Category}
+  for list: {Monoid.monoid(before) == N.Construct{} : N.Category}
+  for generated: {alternatives(previous, observed, Pair.first(remaining), width) ==
+    Monoid.combine(before, N.Sequence{N.Parallel{body, columns}, after}) : N.Category}
+  for valid: {recovers(N.Parallel{body, columns}, previous, observed) == N.Construct{} : N.Category}
+  for strict: {Order.less_than(joint(N.Parallel{body, columns}, width),
+    Arithmetic.add(literal(previous, width), literal(observed, width))) == N.Construct{} : N.Category}
+  for approved: {Pair.second(admit(remaining, N.Parallel{body, columns}, forest, width)) == N.Pile{receipt} : N.Category}
+  for lower: {Auction.outbids(N.Parallel{joint(N.Parallel{body, columns}, width), literal(previous, width)},
+    price(Pair.first(search(N.Sequence{previous, rest}, observed, N.Parallel{N.Tick{time}, N.Tick{space}},
+                            incumbent, forest, width)), width)) == N.Construct{} : N.Category}
+  {N.Refute{} == N.Construct{} : N.Category}
+
+def Laws.search_optimal(previous, rest, observed, time, space, incumbent, forest, width, remaining, before,
+                        body, columns, after, receipt, old, paid, covered, list, generated, valid, strict, approved, lower):
+  +proposal: N.Category = N.Parallel{body, columns}
+  +cost = joint(proposal, width)
+  +credit = literal(previous, width)
+  +probe: N.Category = N.Parallel{cost, credit}
+  +offer = round(previous, observed, incumbent, remaining, forest, width)
+  step = Laws.funded_step(previous, rest, observed, time, space, incumbent, forest, width, remaining,
+                          offer, paid, {==}, covered)
+  better = Laws.search_price(rest, observed, remaining, offer, forest, width, cost, credit,
+    Laws.round_price(previous, observed, incumbent, remaining, forest, width, old),
+    %step : {Auction.outbids(probe, price(Pair.first(_), width)) == N.Construct{} : N.Category}; lower)
+  %Laws.optimal(previous, observed, incumbent, remaining, forest, width, before, body, columns, after, receipt,
+                list, generated, valid, strict, approved) : {_ == N.Construct{} : N.Category}
+  %Equality.Laws.symmetry(Auction.outbids(probe, offer), N.Construct{}, better) :
+    {Boolean.choose(_, N.Construct{}, N.Refute{}) == N.Construct{} : N.Category}
+  {==}
