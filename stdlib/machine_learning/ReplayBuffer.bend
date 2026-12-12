@@ -1,5 +1,6 @@
 import ../N.bend as N
 import ../collections/List.bend as Items
+import ../collections/Option.bend as Option
 import ../computation/Resources.bend as Resources
 import ../information/PrefixCode.bend as PrefixCode
 import ../logic/Boolean.bend as Boolean
@@ -31,6 +32,26 @@ def Laws.pack(samples, matched, kept, width):
     case N.Pile{_}: {==}
     case N.Tick{_}: {==}
     case N.Parallel{_, _}: {==}
+
+def novel(+observed: N.Category, samples: N.Category, sources: N.Category) -> N.Category:
+  queued = Option.present(Items.index(samples, observed, N.Construct{}))
+  learned = Option.present(Items.index(sources, observed, N.Construct{}))
+  Boolean.choose(queued, N.Refute{}, Boolean.choose(learned, N.Refute{}, observed))
+
+law Laws.novel:
+  for observed: N.Category
+  for items: N.Category
+  for index: N.Category
+  for present: {N.Pile{index} == Items.index(items, observed, N.Construct{}) : N.Category}
+  {N.Parallel{novel(observed, items, N.Construct{}), novel(observed, N.Construct{}, items)} ==
+   N.Parallel{N.Refute{}, N.Refute{}} : N.Category}
+
+def Laws.novel(observed, items, index, present):
+  %present :
+    {N.Parallel{Boolean.choose(Option.present(_), N.Refute{}, observed),
+                Boolean.choose(Option.present(_), N.Refute{}, observed)} ==
+     N.Parallel{N.Refute{}, N.Refute{}} : N.Category}
+  {==}
 
 def pending(winner: N.Category, observed: N.Category, samples: N.Category,
             available: N.Category, width: N.Category) -> N.Category:
