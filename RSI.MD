@@ -1,7 +1,35 @@
-## Resource-Bounded Solomonoff Induction (`runtime/RSI.n`)
+# Resource-Induced Sum of Inductions
 
-Since Solomonoff proved that optimal prediction equals universal compression, general intelligence has remained split across a sixty-year divide: universal induction is uncomputable because it assumes unbounded compute over a static stream, while frozen-weight models burn quadratic compute on unpriced dense attention and overwrite prior knowledge under online updates. By Cantor diagonalization, no static model frozen at a single stage can cover an open ▸-staged world; general intelligence mathematically requires continual learning and recursive self-improvement. Inside the unique zero-axiom universe of Modified Hilbert's Second Problem, within any fixed finite resource envelope, optimal resource-bounded general intelligence is forced into a self-compressing civilization of specialized N-programs (RSI) that achieves optimal time-and-memory compression across any ▸-staged interaction with zero forgetting of sealed stages.
+Since Solomonoff proved that optimal prediction equals universal compression, general intelligence has remained split across a sixty-year divide. Universal induction is uncomputable because it assumes unbounded computation over a static stream. Frozen-weight models spend quadratic compute on unpriced dense attention and overwrite prior knowledge under online updates. By Cantor diagonalization, no static model frozen at a single stage can cover an open world ordered by Tick. General intelligence therefore requires continual learning and recursive self-improvement.
 
-Three continual-learning laws over (⊤_0, ⊥, ⊗, ∘, ↑, ▸) govern recursive self-improvement. First, strict ▸-stage sealing forbids any online update from mutating consolidated lower-stage parameters, proving that shared-parameter weight mutation destroys continual learning. Second, finite-envelope MDL compression refutes verbatim memorization and bulk redundant data scale: raw lookup tables grow linearly with stream length and fail unseen combinations, while redundant observations saturate in O(1) once factored into a ↑ program, proving that marginal learning value comes from distribution variety across polarized Chu IO streams. Continual learning mints parameterized ↑-lifted N-programs whenever combined description and execution cost strictly drops (D_new + E_new < D_old + E_old), so weights remain mechanistically interpretable N-programs that recursively self-compress their own source DAG and mint readable abstractions when primed with natural language. Third, universal-prior optimality refutes hardcoded domain heuristics: any ad-hoc rule added outside the six-primitive basis inflates description length across a Cantor-diagonalized open stream.
+In the Theory of N, Modified Hilbert’s Second Problem determines a unique zero-axiom universe. Within that universe, any fixed finite resource envelope forces optimal general intelligence into a self-compressing civilization of specialized categories. The resource-induced sum of inductions (RSI) realizes resource-bounded Solomonoff induction by achieving optimal time and memory compression across any interaction ordered by Tick, with zero forgetting of sealed stages.
 
-Under the same finite resource envelope, civilization economics prices scarce compute sparsely across competing specialists and calibrates trust dynamically without static benchmarks. Dense quadratic attention spends compute uniformly across every past observation independent of marginal predictive gain; optimal allocation routes capital by conserved prequential compression gains (D(P) + L_code(x|P) + E(P)), compounding dynamic trust on specialists whose predictions compress unseen stages and slashing capital immediately on Chu - refutations under certified variance bounds. To sustain this routing across unbounded ▸-staged interactions over any polarized Chu modality with zero context-window cap and O(1) state size, active bindings live in a contractive 4D HQ associative state (v_hat = S * k, surprise-gated - erase and + write, o = S * q) that recalls bindings across arbitrary intervening observations and leaves endogenous resource expansion as the explicit next stage across ▸.
+Three laws govern continual learning over the six constructors of Category (Construct, Refute, Parallel, Sequence, Pile, and Tick).
+
+1. **Sealing.** Each Tick strictly advances the interaction. Once a stage is sealed, no online update may mutate its consolidated parameters. Mutating parameters shared with a sealed stage destroys continual learning.
+
+2. **Compression.** Under a finite resource envelope, a verbatim lookup table grows linearly with the stream and fails on unseen combinations. Once Pile lifts repeated structure into a shared parameterized category, redundant observations occupy $O(1)$ space. Marginal learning value comes from distributional variety across polarized Chu inputs and outputs. RSI introduces an abstraction whenever its combined description cost $D$ and execution cost $E$ strictly decrease.
+
+   $$
+   D_{\mathrm{new}} + E_{\mathrm{new}} < D_{\mathrm{old}} + E_{\mathrm{old}}
+   $$
+
+   The learned weights are themselves mechanistically interpretable categories. They recursively compress their own source graph, a directed acyclic graph, and produce readable abstractions when primed with natural language.
+
+3. **Universal prior.** Every domain-specific rule introduced outside the six primitive constructions increases description length over a Cantor-diagonalized open stream. Universal-prior optimality therefore excludes hardcoded domain heuristics.
+
+Under the same finite envelope, competing specialists earn compute through prediction. Dense quadratic attention spends compute uniformly across past observations regardless of marginal predictive gain. RSI allocates scarce compute sparsely. Each specialist $P$ predicts the observation $x$ before seeing it and incurs the prequential cost
+
+$$
+D(P) + L_{\mathrm{code}}(x \mid P) + E(P).
+$$
+
+Capital is conserved. Specialists whose predictions compress unseen stages gain capital and compound trust without static benchmarks. Negative Chu feedback immediately reduces the refuted specialist’s capital under certified variance bounds.
+
+Across unbounded interactions in any polarized Chu modality, active bindings occupy a contractive four-dimensional quaternionic (HQ) associative state $S$. Given a key $k$, the state predicts the bound value $\hat v$. Surprise gates the negative erase and positive write. A query $q$ retrieves the output $o$.
+
+$$
+\hat v = S * k, \qquad o = S * q
+$$
+
+The state recalls bindings across arbitrarily many intervening observations with no fixed context window and $O(1)$ active space. Endogenous resource expansion remains the explicit next step under Tick.
