@@ -1,5 +1,8 @@
 import ../N.bend as N
 import ./Arithmetic.bend as A
+import ../logic/Equality.bend as Equality
+import ../numbers/Integer.bend as Z
+import ../numbers/Natural.bend as Count
 
 def quaternion(w: N.Category, x: N.Category, y: N.Category, z: N.Category) -> N.Category:
   N.Parallel{N.Parallel{w, x}, N.Parallel{y, z}}
@@ -113,4 +116,18 @@ law Laws.multiply:
              N.Parallel{N.Tick{N.Construct{}}, N.Construct{}}) : N.Category}
 
 def Laws.multiply():
+  {==}
+
+def unit(+q: N.Category) -> N.Category:
+  +zero = Z.difference(Count.zero(), Count.zero())
+  one = Z.difference(Count.successor(Count.zero()), Count.zero())
+  Equality.equal(multiply(q, conjugate(q)), quaternion(one, zero, zero, zero))
+
+law Laws.unit:
+  {unit(quaternion(N.Parallel{N.Construct{}, N.Construct{}},
+                     N.Parallel{N.Tick{N.Construct{}}, N.Construct{}},
+                     N.Parallel{N.Construct{}, N.Construct{}},
+                     N.Parallel{N.Construct{}, N.Construct{}})) == N.Construct{} : N.Category}
+
+def Laws.unit():
   {==}
