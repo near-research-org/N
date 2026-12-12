@@ -91,3 +91,53 @@ def Laws.idempotent(test, x):
     case N.Tick{_}: {==}
     case N.Parallel{_, _}: {==}
     case N.Sequence{_, _}: {==}
+
+law Laws.choice:
+  for -property: N.Category -> N.Category
+  for flag: N.Category
+  for -yes: N.Category
+  for -no: N.Category
+  for accepted: {flag == N.Construct{} : N.Category} -> {property(yes) == N.Construct{} : N.Category}
+  for rejected: {property(no) == N.Construct{} : N.Category}
+  {property(choose(flag, yes, no)) == N.Construct{} : N.Category}
+
+def Laws.choice(property, flag, yes, no, accepted, rejected):
+  match flag:
+    case N.Construct{}: accepted({==})
+    case N.Refute{}: rejected
+    case N.Pile{_}: rejected
+    case N.Tick{_}: rejected
+    case N.Parallel{_, _}: rejected
+    case N.Sequence{_, _}: rejected
+
+law Laws.left:
+  for a: N.Category
+  for b: N.Category
+  for valid: {both(a, b) == N.Construct{} : N.Category}
+  {a == N.Construct{} : N.Category}
+
+def Laws.left(a, b, valid):
+  match a:
+    case N.Construct{}: {==}
+    case N.Refute{}: valid
+    case N.Pile{_}:
+      %valid : {a == choose(_, N.Construct{}, a) : N.Category}
+      {==}
+    case N.Tick{_}:
+      %valid : {a == choose(_, N.Construct{}, a) : N.Category}
+      {==}
+    case N.Parallel{_, _}:
+      %valid : {a == choose(_, N.Construct{}, a) : N.Category}
+      {==}
+    case N.Sequence{_, _}:
+      %valid : {a == choose(_, N.Construct{}, a) : N.Category}
+      {==}
+
+law Laws.right:
+  for +a: N.Category
+  for +b: N.Category
+  for valid: {both(a, b) == N.Construct{} : N.Category}
+  {b == N.Construct{} : N.Category}
+
+def Laws.right(a, b, valid):
+  Laws.left(b, a, %Laws.both(a, b) : {_ == N.Construct{} : N.Category}; valid)

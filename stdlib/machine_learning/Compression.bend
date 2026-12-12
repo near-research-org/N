@@ -314,3 +314,585 @@ def Laws.search(samples, observed, space, incumbent, width):
     case N.Tick{_}: {==}
     case N.Parallel{_, _}: {==}
     case N.Sequence{_, _}: {==}
+
+def recovers(+proposal: N.Category, +left: N.Category, +right: N.Category) -> N.Category:
+  match proposal:
+    case N.Refute{}: N.Construct{}
+    case N.Parallel{+body, +columns}:
+      Boolean.choose(AntiUnification.preserves(proposal, left, right), N.Construct{},
+                     Boolean.both(Equality.equal(Segmentation.expand(body, columns, N.Construct{}), left),
+                                  Equality.equal(Segmentation.expand(body, columns, N.Refute{}), right)))
+    case _: N.Refute{}
+
+law Laws.direct:
+  for +proposal: N.Category
+  for +left: N.Category
+  for +right: N.Category
+  for valid: {AntiUnification.preserves(proposal, left, right) == N.Construct{} : N.Category}
+  {recovers(proposal, left, right) == N.Construct{} : N.Category}
+
+def Laws.direct(proposal, left, right, valid):
+  match proposal:
+    case N.Parallel{body, columns}:
+      %valid : {recovers(proposal, left, right) ==
+        Boolean.choose(_, N.Construct{}, Boolean.both(Equality.equal(Segmentation.expand(body, columns, N.Construct{}), left),
+                                      Equality.equal(Segmentation.expand(body, columns, N.Refute{}), right))) : N.Category}
+      {==}
+    case N.Refute{}: {==}
+    case N.Construct{}: valid
+    case N.Pile{_}: valid
+    case N.Tick{_}: valid
+    case N.Sequence{_, _}: valid
+
+law Laws.recovery:
+  for +left: N.Category
+  for +right: N.Category
+  for +width: N.Category
+  {recovers(compress(left, right, width), left, right) == N.Construct{} : N.Category}
+
+def Laws.recovery(left, right, width):
+  +proposal = AntiUnification.factor(left, right)
+  Boolean.Laws.choice(x => recovers(x, left, right), accept(proposal, left, right, width), proposal, N.Refute{},
+    ok => Laws.direct(proposal, left, right,
+      Boolean.Laws.right(Order.less_than(structural(proposal, width), Arithmetic.add(cost(left, width), cost(right, width))),
+                           AntiUnification.preserves(proposal, left, right), ok)), {==})
+
+law Laws.fragment_recovery:
+  for +body: N.Category
+  for +columns: N.Category
+  for +left: N.Category
+  for +right: N.Category
+  for valid: {Boolean.both(Equality.equal(Segmentation.expand(body, columns, N.Construct{}), left), Equality.equal(Segmentation.expand(body, columns, N.Refute{}), right)) == N.Construct{} : N.Category}
+  {recovers(N.Parallel{body, columns}, left, right) == N.Construct{} : N.Category}
+
+def Laws.fragment_recovery(body, columns, left, right, valid):
+  %Equality.Laws.symmetry(Boolean.both(Equality.equal(Segmentation.expand(body, columns, N.Construct{}), left),
+                                       Equality.equal(Segmentation.expand(body, columns, N.Refute{}), right)), N.Construct{}, valid) :
+    {Boolean.choose(AntiUnification.preserves(N.Parallel{body, columns}, left, right), N.Construct{}, _) == N.Construct{} : N.Category}
+  Boolean.Laws.idempotent(AntiUnification.preserves(N.Parallel{body, columns}, left, right), N.Construct{})
+
+law Laws.verified:
+  for +proposal: N.Category
+  for +separator: N.Category
+  for +left: N.Category
+  for +right: N.Category
+  {recovers(Segmentation.verify(proposal, separator, left, right), left, right) == N.Construct{} : N.Category}
+
+def Laws.verified(proposal, separator, left, right):
+  match proposal:
+    case N.Parallel{parts, +columns}:
+      +body = Items.join(Segmentation.fragments(parts), separator)
+      valid = Boolean.both(Equality.equal(Segmentation.expand(body, columns, N.Construct{}), left),
+                           Equality.equal(Segmentation.expand(body, columns, N.Refute{}), right))
+      Boolean.Laws.choice(x => recovers(x, left, right), valid, N.Parallel{body, columns}, N.Refute{},
+        ok => Laws.fragment_recovery(body, columns, left, right, ok), {==})
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Sequence{_, _}: {==}
+
+law Laws.preference:
+  for +candidate: N.Category
+  for +incumbent: N.Category
+  for +width: N.Category
+  for +left: N.Category
+  for +right: N.Category
+  for first: {recovers(candidate, left, right) == N.Construct{} : N.Category}
+  for second: {recovers(incumbent, left, right) == N.Construct{} : N.Category}
+  {recovers(prefer(candidate, incumbent, width), left, right) == N.Construct{} : N.Category}
+
+def Laws.preference(candidate, incumbent, width, left, right, first, second):
+  match candidate incumbent:
+    case N.Parallel{_, _} N.Parallel{_, _}:
+      Boolean.Laws.choice(x => recovers(x, left, right), Order.less_than(joint(candidate, width), joint(incumbent, width)),
+                            candidate, incumbent, ok => first, second)
+    case N.Parallel{_, _} N.Refute{}: first
+    case N.Parallel{_, _} N.Construct{}: second
+    case N.Parallel{_, _} N.Pile{_}: second
+    case N.Parallel{_, _} N.Tick{_}: second
+    case N.Parallel{_, _} N.Sequence{_, _}: second
+    case N.Construct{} _: second
+    case N.Refute{} _: second
+    case N.Pile{_} _: second
+    case N.Tick{_} _: second
+    case N.Sequence{_, _} _: second
+
+law Laws.segmentation:
+  for +separators: N.Category
+  for +left: N.Category
+  for +right: N.Category
+  for +width: N.Category
+  for +incumbent: N.Category
+  for valid: {recovers(incumbent, left, right) == N.Construct{} : N.Category}
+  {recovers(segmented(separators, left, right, width, incumbent), left, right) == N.Construct{} : N.Category}
+
+def Laws.segmentation(separators, left, right, width, incumbent, valid):
+  match separators:
+    case N.Sequence{+separator, +rest}:
+      +proposal = Segmentation.factor(left, right, separator)
+      +better = Order.less_than(joint(proposal, width), Arithmetic.add(literal(left, width), literal(right, width)))
+      +candidate = Boolean.choose(better, proposal, N.Refute{})
+      parts = AntiUnification.factor(Items.split(left, separator), Items.split(right, separator))
+      recovered = Boolean.Laws.choice(x => recovers(x, left, right), better, proposal, N.Refute{},
+                                        ok => Laws.verified(parts, separator, left, right), {==})
+      Laws.segmentation(rest, left, right, width, prefer(candidate, incumbent, width),
+                        Laws.preference(candidate, incumbent, width, left, right, recovered, valid))
+    case N.Construct{}: valid
+    case N.Refute{}: valid
+    case N.Pile{_}: valid
+    case N.Tick{_}: valid
+    case N.Parallel{_, _}: valid
+
+def sound(+proposal: N.Category, +left: N.Category, +right: N.Category, +width: N.Category) -> N.Category:
+  match proposal:
+    case N.Refute{}: N.Construct{}
+    case _:
+      Boolean.both(recovers(proposal, left, right),
+                   Order.less_than(joint(proposal, width), Arithmetic.add(literal(left, width), literal(right, width))))
+
+law Laws.sound:
+  for +proposal: N.Category
+  for +left: N.Category
+  for +right: N.Category
+  for +width: N.Category
+  for valid: {recovers(proposal, left, right) == N.Construct{} : N.Category}
+  for strict: {Order.less_than(joint(proposal, width), Arithmetic.add(literal(left, width), literal(right, width))) == N.Construct{} : N.Category}
+  {sound(proposal, left, right, width) == N.Construct{} : N.Category}
+
+def Laws.sound(proposal, left, right, width, valid, strict):
+  match proposal:
+    case N.Refute{}: {==}
+    case N.Parallel{_, _}:
+      %valid : {sound(proposal, left, right, width) == Boolean.both(_, N.Construct{}) : N.Category}
+      %strict : {sound(proposal, left, right, width) == Boolean.both(recovers(proposal, left, right), _) : N.Category}
+      {==}
+    case N.Construct{}: valid
+    case N.Pile{_}: valid
+    case N.Tick{_}: valid
+    case N.Sequence{_, _}: valid
+
+law Laws.induction:
+  for +previous: N.Category
+  for +observed: N.Category
+  for +time: N.Category
+  for +width: N.Category
+  {sound(induce(previous, observed, time, width), previous, observed, width) == N.Construct{} : N.Category}
+
+def Laws.induction(previous, observed, time, width):
+  match previous observed time:
+    case N.Sequence{_, _} N.Sequence{_, _} N.Tick{remaining}:
+      +direct = compress(previous, observed, width)
+      +candidates = Items.take(Segmentation.separators(previous, observed, N.Construct{}), remaining)
+      +proposal = segmented(candidates, previous, observed, width, direct)
+      valid = Laws.segmentation(candidates, previous, observed, width, direct, Laws.recovery(previous, observed, width))
+      Boolean.Laws.choice(x => sound(x, previous, observed, width),
+        Order.less_than(joint(proposal, width), Arithmetic.add(literal(previous, width), literal(observed, width))),
+        proposal, N.Refute{}, strict => Laws.sound(proposal, previous, observed, width, valid, strict), {==})
+    case N.Construct{} _ _: {==}
+    case N.Refute{} _ _: {==}
+    case N.Pile{_} _ _: {==}
+    case N.Tick{_} _ _: {==}
+    case N.Parallel{_, _} _ _: {==}
+    case N.Sequence{_, _} N.Construct{} _: {==}
+    case N.Sequence{_, _} N.Refute{} _: {==}
+    case N.Sequence{_, _} N.Pile{_} _: {==}
+    case N.Sequence{_, _} N.Tick{_} _: {==}
+    case N.Sequence{_, _} N.Parallel{_, _} _: {==}
+    case N.Sequence{_, _} N.Sequence{_, _} N.Construct{}: {==}
+    case N.Sequence{_, _} N.Sequence{_, _} N.Refute{}: {==}
+    case N.Sequence{_, _} N.Sequence{_, _} N.Pile{_}: {==}
+    case N.Sequence{_, _} N.Sequence{_, _} N.Parallel{_, _}: {==}
+    case N.Sequence{_, _} N.Sequence{_, _} N.Sequence{_, _}: {==}
+
+def stored(next: N.Category, source: N.Category, forest: N.Category) -> N.Category:
+  Equality.equal(Factorization.expand(next), N.Sequence{source, Factorization.expand(forest)})
+
+law Laws.stored:
+  for +source: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for +space: N.Category
+  for fit: {Order.less_or_equal(Factorization.size(insert(source, forest, width), width), N.Tick{space}) == N.Construct{} : N.Category}
+  {stored(insert(source, forest, width), source, forest) == N.Construct{} : N.Category}
+
+def Laws.stored(source, forest, width, space, fit):
+  match forest:
+    case N.Construct{}: Equality.Laws.equal(N.Sequence{source, N.Construct{}})
+    case N.Sequence{N.Parallel{root, arguments}, rest}:
+      +raw: N.Category = N.Sequence{N.Parallel{source, N.Construct{}}, forest}
+      +next = extend(compress(root, source, width), arguments, rest, raw)
+      Boolean.Laws.choice(x => stored(x, source, forest), stored(next, source, forest), next, raw,
+                            ok => ok, Equality.Laws.equal(N.Sequence{source, Factorization.expand(forest)}))
+    case N.Refute{}: fit
+    case N.Pile{_}: fit
+    case N.Tick{_}: fit
+    case N.Parallel{_, _}: fit
+    case N.Sequence{N.Construct{}, _}: fit
+    case N.Sequence{N.Refute{}, _}: fit
+    case N.Sequence{N.Pile{_}, _}: fit
+    case N.Sequence{N.Tick{_}, _}: fit
+    case N.Sequence{N.Sequence{_, _}, _}: fit
+
+def authorized(result: N.Category, +available: N.Category, proposal: N.Category, +forest: N.Category, +width: N.Category) -> N.Category:
+  match result:
+    case N.Parallel{next, N.Refute{}}: Equality.equal(next, forest)
+    case N.Parallel{+next, N.Pile{receipt}}:
+      +source = Pair.first(proposal)
+      required: N.Category = N.Parallel{Factorization.work(source), Factorization.size(next, width)}
+      fresh = N.polarity(Option.present(Items.index(Factorization.expand(forest), source, N.Construct{})))
+      Boolean.both(Boolean.both(fresh, Resources.fits(required, available)),
+                   Boolean.both(stored(next, source, forest), Equality.equal(receipt, demand(source, width))))
+    case _: N.Refute{}
+
+law Laws.authorization:
+  for +source: N.Category
+  for +columns: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for +time: N.Category
+  for +space: N.Category
+  for +ok: {Boolean.both(N.polarity(Option.present(Items.index(Factorization.expand(forest), source, N.Construct{}))), Resources.fits(N.Parallel{Factorization.work(source), Factorization.size(insert(source, forest, width), width)}, N.Parallel{N.Tick{time}, N.Tick{space}})) == N.Construct{} : N.Category}
+  {authorized(N.Parallel{insert(source, forest, width), N.Pile{demand(source, width)}},
+              N.Parallel{N.Tick{time}, N.Tick{space}}, N.Parallel{source, columns}, forest, width) == N.Construct{} : N.Category}
+
+def Laws.authorization(source, columns, forest, width, time, space, ok):
+  +next = insert(source, forest, width)
+  +fresh = N.polarity(Option.present(Items.index(Factorization.expand(forest), source, N.Construct{})))
+  +within = Order.less_or_equal(Factorization.size(next, width), N.Tick{space})
+  +work = Order.less_or_equal(Factorization.work(source), N.Tick{time})
+  +accepted = Boolean.both(fresh, Boolean.both(work, within))
+  fit = Boolean.Laws.right(work, within, Boolean.Laws.right(fresh, Boolean.both(work, within), ok))
+  +audit = authorized(N.Parallel{next, N.Pile{demand(source, width)}}, N.Parallel{N.Tick{time}, N.Tick{space}},
+                      N.Parallel{source, columns}, forest, width)
+  %ok : {audit == Boolean.both(_, Boolean.both(N.Construct{}, N.Construct{})) : N.Category}
+  %Laws.stored(source, forest, width, space, fit) :
+    {audit == Boolean.both(accepted, Boolean.both(_, N.Construct{})) : N.Category}
+  %Equality.Laws.equal(demand(source, width)) :
+    {audit == Boolean.both(accepted, Boolean.both(stored(next, source, forest), _)) : N.Category}
+  {==}
+
+law Laws.admission:
+  for +available: N.Category
+  for +proposal: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  {authorized(admit(available, proposal, forest, width), available, proposal, forest, width) == N.Construct{} : N.Category}
+
+def Laws.admission(available, proposal, forest, width):
+  match available proposal:
+    case N.Parallel{N.Tick{time}, N.Tick{space}} N.Parallel{source, columns}:
+      +next = insert(source, forest, width)
+      fresh = N.polarity(Option.present(Items.index(Factorization.expand(forest), source, N.Construct{})))
+      required: N.Category = N.Parallel{Factorization.work(source), Factorization.size(next, width)}
+      Boolean.Laws.choice(x => authorized(x, available, proposal, forest, width),
+        Boolean.both(fresh, Resources.fits(required, available)), N.Parallel{next, N.Pile{demand(source, width)}},
+        N.Parallel{forest, N.Refute{}}, ok => Laws.authorization(source, columns, forest, width, time, space, ok),
+        Equality.Laws.equal(forest))
+    case N.Construct{} _: Equality.Laws.equal(forest)
+    case N.Refute{} _: Equality.Laws.equal(forest)
+    case N.Pile{_} _: Equality.Laws.equal(forest)
+    case N.Tick{_} _: Equality.Laws.equal(forest)
+    case N.Sequence{_, _} _: Equality.Laws.equal(forest)
+    case N.Parallel{N.Construct{}, _} _: Equality.Laws.equal(forest)
+    case N.Parallel{N.Refute{}, _} _: Equality.Laws.equal(forest)
+    case N.Parallel{N.Pile{_}, _} _: Equality.Laws.equal(forest)
+    case N.Parallel{N.Parallel{_, _}, _} _: Equality.Laws.equal(forest)
+    case N.Parallel{N.Sequence{_, _}, _} _: Equality.Laws.equal(forest)
+    case N.Parallel{N.Tick{_}, N.Construct{}} _: Equality.Laws.equal(forest)
+    case N.Parallel{N.Tick{_}, N.Refute{}} _: Equality.Laws.equal(forest)
+    case N.Parallel{N.Tick{_}, N.Pile{_}} _: Equality.Laws.equal(forest)
+    case N.Parallel{N.Tick{_}, N.Parallel{_, _}} _: Equality.Laws.equal(forest)
+    case N.Parallel{N.Tick{_}, N.Sequence{_, _}} _: Equality.Laws.equal(forest)
+    case N.Parallel{N.Tick{_}, N.Tick{_}} N.Construct{}: Equality.Laws.equal(forest)
+    case N.Parallel{N.Tick{_}, N.Tick{_}} N.Refute{}: Equality.Laws.equal(forest)
+    case N.Parallel{N.Tick{_}, N.Tick{_}} N.Pile{_}: Equality.Laws.equal(forest)
+    case N.Parallel{N.Tick{_}, N.Tick{_}} N.Tick{_}: Equality.Laws.equal(forest)
+    case N.Parallel{N.Tick{_}, N.Tick{_}} N.Sequence{_, _}: Equality.Laws.equal(forest)
+
+def funded(winner: N.Category, available: N.Category) -> N.Category:
+  match winner:
+    case N.Refute{}: N.Construct{}
+    case _: Resources.fits(N.Parallel{commitment(winner), N.Construct{}}, available)
+
+def balance(samples: N.Category, +observed: N.Category, +available: N.Category, +remaining: N.Category) -> N.Category:
+  match samples:
+    case N.Sequence{previous, rest}:
+      +charge: N.Category = N.Parallel{Arithmetic.add(Items.length(previous), Items.length(observed)), N.Construct{}}
+      Boolean.choose(Equality.equal(remaining, available), N.Construct{},
+                     Boolean.both(Resources.fits(charge, available),
+                                  balance(rest, observed, Resources.spend(charge, available), remaining)))
+    case _: Equality.equal(remaining, available)
+
+def audit(+result: N.Category, samples: N.Category, observed: N.Category, available: N.Category) -> N.Category:
+  Boolean.both(funded(Pair.first(result), Pair.second(result)),
+               balance(samples, observed, available, Pair.second(result)))
+
+law Laws.funded:
+  for +winner: N.Category
+  for +available: N.Category
+  for fit: {Resources.fits(N.Parallel{commitment(winner), N.Construct{}}, available) == N.Construct{} : N.Category}
+  {funded(winner, available) == N.Construct{} : N.Category}
+
+def Laws.funded(winner, available, fit):
+  match winner:
+    case N.Refute{}: {==}
+    case N.Construct{}: fit
+    case N.Pile{_}: fit
+    case N.Tick{_}: fit
+    case N.Parallel{_, _}: fit
+    case N.Sequence{_, _}: fit
+
+law Laws.balance:
+  for +samples: N.Category
+  for +observed: N.Category
+  for +available: N.Category
+  {balance(samples, observed, available, available) == N.Construct{} : N.Category}
+
+def Laws.balance(samples, observed, available):
+  match samples:
+    case N.Sequence{previous, rest}:
+      +charge: N.Category = N.Parallel{Arithmetic.add(Items.length(previous), Items.length(observed)), N.Construct{}}
+      %Equality.Laws.equal(available) :
+        {balance(samples, observed, available, available) ==
+         Boolean.choose(_, N.Construct{}, Boolean.both(Resources.fits(charge, available),
+          balance(rest, observed, Resources.spend(charge, available), available))) : N.Category}
+      {==}
+    case N.Construct{}: Equality.Laws.equal(available)
+    case N.Refute{}: Equality.Laws.equal(available)
+    case N.Pile{_}: Equality.Laws.equal(available)
+    case N.Tick{_}: Equality.Laws.equal(available)
+    case N.Parallel{_, _}: Equality.Laws.equal(available)
+
+law Laws.stop:
+  for +samples: N.Category
+  for +observed: N.Category
+  for +available: N.Category
+  for +incumbent: N.Category
+  for valid: {funded(Pair.second(incumbent), available) == N.Construct{} : N.Category}
+  {audit(N.Parallel{Pair.second(incumbent), available}, samples, observed, available) == N.Construct{} : N.Category}
+
+def Laws.stop(samples, observed, available, incumbent, valid):
+  %valid : {audit(N.Parallel{Pair.second(incumbent), available}, samples, observed, available) ==
+            Boolean.both(_, N.Construct{}) : N.Category}
+  %Laws.balance(samples, observed, available) :
+    {audit(N.Parallel{Pair.second(incumbent), available}, samples, observed, available) ==
+     Boolean.both(funded(Pair.second(incumbent), available), _) : N.Category}
+  {==}
+
+law Laws.paid:
+  for +flag: N.Category
+  for +next: N.Category
+  for +winner: N.Category
+  for proceed: {Resources.fits(N.Parallel{commitment(winner), N.Construct{}}, Boolean.choose(flag, next, N.Refute{})) == N.Construct{} : N.Category}
+  {flag == N.Construct{} : N.Category}
+
+def Laws.paid(flag, next, winner, proceed):
+  match flag:
+    case N.Construct{}: {==}
+    case N.Refute{}: Equality.Laws.contradiction(flag, N.Construct{}, proceed)
+    case N.Pile{_}: Equality.Laws.contradiction(flag, N.Construct{}, proceed)
+    case N.Tick{_}: Equality.Laws.contradiction(flag, N.Construct{}, proceed)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(flag, N.Construct{}, proceed)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(flag, N.Construct{}, proceed)
+
+law Laws.advance:
+  for +previous: N.Category
+  for +rest: N.Category
+  for +observed: N.Category
+  for +time: N.Category
+  for +space: N.Category
+  for +winner: N.Category
+  for +result: N.Category
+  for proceed: {Resources.fits(N.Parallel{commitment(winner), N.Construct{}}, Resources.spend(N.Parallel{Arithmetic.add(Items.length(previous), Items.length(observed)), N.Construct{}}, N.Parallel{N.Tick{time}, N.Tick{space}})) == N.Construct{} : N.Category}
+  for +valid: {audit(result, rest, observed, Resources.spend(N.Parallel{Arithmetic.add(Items.length(previous), Items.length(observed)), N.Construct{}}, N.Parallel{N.Tick{time}, N.Tick{space}})) == N.Construct{} : N.Category}
+  {audit(result, N.Sequence{previous, rest}, observed, N.Parallel{N.Tick{time}, N.Tick{space}}) == N.Construct{} : N.Category}
+
+def Laws.advance(previous, rest, observed, time, space, winner, result, proceed, valid):
+  +available: N.Category = N.Parallel{N.Tick{time}, N.Tick{space}}
+  +work = Arithmetic.add(Items.length(previous), Items.length(observed))
+  +charge: N.Category = N.Parallel{work, N.Construct{}}
+  +left = Resources.spend(charge, available)
+  +covered = funded(Pair.first(result), Pair.second(result))
+  +tail = balance(rest, observed, left, Pair.second(result))
+  +test = Equality.equal(Pair.second(result), available)
+  +check = audit(result, N.Sequence{previous, rest}, observed, available)
+  paid = Laws.paid(Resources.fits(charge, available), N.Parallel{Arithmetic.subtract(N.Tick{time}, work), N.Tick{space}},
+                   winner, proceed)
+  %Boolean.Laws.left(covered, tail, valid) : {check == Boolean.both(_, N.Construct{}) : N.Category}
+  %Boolean.Laws.idempotent(test, N.Construct{}) : {check == Boolean.both(covered, _) : N.Category}
+  %paid : {check == Boolean.both(covered, Boolean.choose(test, N.Construct{}, Boolean.both(_, N.Construct{}))) : N.Category}
+  %Boolean.Laws.right(covered, tail, valid) :
+    {check == Boolean.both(covered, Boolean.choose(test, N.Construct{}, Boolean.both(Resources.fits(charge, available), _))) : N.Category}
+  {==}
+
+law Laws.search_audit:
+  for +samples: N.Category
+  for +observed: N.Category
+  for +available: N.Category
+  for +incumbent: N.Category
+  for +width: N.Category
+  for valid: {funded(Pair.second(incumbent), available) == N.Construct{} : N.Category}
+  {audit(search(samples, observed, available, incumbent, width), samples, observed, available) == N.Construct{} : N.Category}
+
+def Laws.search_audit(samples, observed, available, incumbent, width, valid):
+  match samples available:
+    case N.Sequence{+previous, +rest} N.Parallel{N.Tick{+time}, N.Tick{+space}}:
+      work = Arithmetic.add(Items.length(previous), Items.length(observed))
+      +remaining = Resources.spend(N.Parallel{work, N.Construct{}}, available)
+      proposal = induce(previous, observed, Pair.first(remaining), width)
+      +offer = compare(proposal, previous, incumbent, width)
+      +covered = Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, remaining)
+      +best = Boolean.choose(covered, offer, incumbent)
+      proceed = Resources.fits(N.Parallel{commitment(Pair.second(incumbent)), N.Construct{}}, remaining)
+      +result = search(rest, observed, remaining, best, width)
+      Boolean.Laws.choice(x => audit(x, samples, observed, available), proceed, result,
+        N.Parallel{Pair.second(incumbent), available},
+        +ok => Laws.advance(previous, rest, observed, time, space, Pair.second(incumbent), result, ok,
+          Laws.search_audit(rest, observed, remaining, best, width,
+            Boolean.Laws.choice(x => funded(Pair.second(x), remaining), covered, offer, incumbent,
+              fit => Laws.funded(Pair.second(offer), remaining, fit), Laws.funded(Pair.second(incumbent), remaining, ok)))),
+        Laws.stop(samples, observed, available, incumbent, valid))
+    case N.Construct{} _: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Refute{} _: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Pile{_} _: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Tick{_} _: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Parallel{_, _} _: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Construct{}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Refute{}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Pile{_}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Tick{_}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Sequence{_, _}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Parallel{N.Construct{}, _}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Parallel{N.Refute{}, _}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Parallel{N.Pile{_}, _}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Parallel{N.Parallel{_, _}, _}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Parallel{N.Sequence{_, _}, _}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Construct{}}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Refute{}}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Pile{_}}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Parallel{_, _}}: Laws.stop(samples, observed, available, incumbent, valid)
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Sequence{_, _}}: Laws.stop(samples, observed, available, incumbent, valid)
+
+law Laws.budget:
+  for +samples: N.Category
+  for +observed: N.Category
+  for +available: N.Category
+  for +width: N.Category
+  {audit(search(samples, observed, available, N.Refute{}, width), samples, observed, available) == N.Construct{} : N.Category}
+
+def Laws.budget(samples, observed, available, width):
+  Laws.search_audit(samples, observed, available, N.Refute{}, width, {==})
+
+def justified(+winner: N.Category, observed: N.Category, width: N.Category) -> N.Category:
+  sound(Pair.first(winner), Pair.second(winner), observed, width)
+
+law Laws.comparison:
+  for +proposal: N.Category
+  for +previous: N.Category
+  for +incumbent: N.Category
+  for +observed: N.Category
+  for +width: N.Category
+  for new: {sound(proposal, previous, observed, width) == N.Construct{} : N.Category}
+  for old: {justified(Pair.second(incumbent), observed, width) == N.Construct{} : N.Category}
+  {justified(Pair.second(compare(proposal, previous, incumbent, width)), observed, width) == N.Construct{} : N.Category}
+
+def Laws.comparison(proposal, previous, incumbent, observed, width, new, old):
+  match proposal incumbent:
+    case N.Parallel{_, _} N.Parallel{price, _}:
+      +costs: N.Category = N.Parallel{joint(proposal, width), literal(previous, width)}
+      Boolean.Laws.choice(x => justified(Pair.second(x), observed, width),
+                            Order.integer_less_than(costs, price), N.Parallel{costs, N.Parallel{proposal, previous}},
+                            incumbent, ok => new, old)
+    case N.Parallel{_, _} N.Refute{}: new
+    case N.Parallel{_, _} N.Construct{}: old
+    case N.Parallel{_, _} N.Pile{_}: old
+    case N.Parallel{_, _} N.Tick{_}: old
+    case N.Parallel{_, _} N.Sequence{_, _}: old
+    case N.Construct{} _: old
+    case N.Refute{} _: old
+    case N.Pile{_} _: old
+    case N.Tick{_} _: old
+    case N.Sequence{_, _} _: old
+
+law Laws.selection:
+  for +samples: N.Category
+  for +observed: N.Category
+  for +available: N.Category
+  for +incumbent: N.Category
+  for +width: N.Category
+  for +valid: {justified(Pair.second(incumbent), observed, width) == N.Construct{} : N.Category}
+  {justified(Pair.first(search(samples, observed, available, incumbent, width)), observed, width) == N.Construct{} : N.Category}
+
+def Laws.selection(samples, observed, available, incumbent, width, valid):
+  match samples available:
+    case N.Sequence{+previous, +rest} N.Parallel{N.Tick{_}, N.Tick{_}}:
+      work = Arithmetic.add(Items.length(previous), Items.length(observed))
+      +remaining = Resources.spend(N.Parallel{work, N.Construct{}}, available)
+      +proposal = induce(previous, observed, Pair.first(remaining), width)
+      +offer = compare(proposal, previous, incumbent, width)
+      +covered = Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, remaining)
+      +best = Boolean.choose(covered, offer, incumbent)
+      proceed = Resources.fits(N.Parallel{commitment(Pair.second(incumbent)), N.Construct{}}, remaining)
+      better = Laws.comparison(proposal, previous, incumbent, observed, width,
+                               Laws.induction(previous, observed, Pair.first(remaining), width), valid)
+      held = Boolean.Laws.choice(x => justified(Pair.second(x), observed, width), covered, offer, incumbent,
+                                   ok => better, valid)
+      Boolean.Laws.choice(x => justified(Pair.first(x), observed, width), proceed,
+                            search(rest, observed, remaining, best, width), N.Parallel{Pair.second(incumbent), available},
+                            ok => Laws.selection(rest, observed, remaining, best, width, held), valid)
+    case N.Construct{} _: valid
+    case N.Refute{} _: valid
+    case N.Pile{_} _: valid
+    case N.Tick{_} _: valid
+    case N.Parallel{_, _} _: valid
+    case N.Sequence{_, _} N.Construct{}: valid
+    case N.Sequence{_, _} N.Refute{}: valid
+    case N.Sequence{_, _} N.Pile{_}: valid
+    case N.Sequence{_, _} N.Tick{_}: valid
+    case N.Sequence{_, _} N.Sequence{_, _}: valid
+    case N.Sequence{_, _} N.Parallel{N.Construct{}, _}: valid
+    case N.Sequence{_, _} N.Parallel{N.Refute{}, _}: valid
+    case N.Sequence{_, _} N.Parallel{N.Pile{_}, _}: valid
+    case N.Sequence{_, _} N.Parallel{N.Parallel{_, _}, _}: valid
+    case N.Sequence{_, _} N.Parallel{N.Sequence{_, _}, _}: valid
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Construct{}}: valid
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Refute{}}: valid
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Pile{_}}: valid
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Parallel{_, _}}: valid
+    case N.Sequence{_, _} N.Parallel{N.Tick{_}, N.Sequence{_, _}}: valid
+
+law Laws.commit:
+  for +winner: N.Category
+  for +decision: N.Category
+  for +observed: N.Category
+  for +width: N.Category
+  for valid: {justified(winner, observed, width) == N.Construct{} : N.Category}
+  {justified(Selection.commit(winner, decision), observed, width) == N.Construct{} : N.Category}
+
+def Laws.commit(winner, decision, observed, width, valid):
+  match winner decision:
+    case _ N.Pile{_}: valid
+    case _ N.Construct{}: {==}
+    case _ N.Refute{}: {==}
+    case _ N.Tick{_}: {==}
+    case _ N.Parallel{_, _}: {==}
+    case _ N.Sequence{_, _}: {==}
+
+law Laws.accepted:
+  for +samples: N.Category
+  for +observed: N.Category
+  for +available: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  {justified(Selection.commit(Pair.first(search(samples, observed, available, N.Refute{}, width)),
+      Pair.second(admit(Pair.second(search(samples, observed, available, N.Refute{}, width)),
+                        Pair.first(Pair.first(search(samples, observed, available, N.Refute{}, width))), forest, width))),
+    observed, width) == N.Construct{} : N.Category}
+
+def Laws.accepted(samples, observed, available, forest, width):
+  +result = search(samples, observed, available, N.Refute{}, width)
+  +winner = Pair.first(result)
+  admission = admit(Pair.second(result), Pair.first(winner), forest, width)
+  Laws.commit(winner, Pair.second(admission), observed, width,
+              Laws.selection(samples, observed, available, N.Refute{}, width, {==}))

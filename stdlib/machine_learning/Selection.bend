@@ -29,3 +29,18 @@ law Laws.commit:
 
 def Laws.commit(proposal, evidence):
   {==}
+
+law Laws.strict:
+  for +equivalent: N.Category
+  for old: N.Category
+  for proposal: N.Category
+  for +accepted: {improves(equivalent, old, proposal) == N.Construct{} : N.Category}
+  {N.Parallel{equivalent, Order.less_than(proposal, old)} == N.Parallel{N.Construct{}, N.Construct{}} : N.Category}
+
+def Laws.strict(equivalent, old, proposal, accepted):
+  +better = Order.less_than(proposal, old)
+  %Boolean.Laws.right(better, equivalent, accepted) :
+    {N.Parallel{equivalent, better} == N.Parallel{_, N.Construct{}} : N.Category}
+  %Boolean.Laws.left(better, equivalent, accepted) :
+    {N.Parallel{equivalent, better} == N.Parallel{equivalent, _} : N.Category}
+  {==}
