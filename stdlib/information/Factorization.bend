@@ -26,6 +26,36 @@ law Laws.work:
 def Laws.work(i, s, rest):
   {==}
 
+def copies(body: N.Category, +columns: N.Category) -> N.Category:
+  match body:
+    case N.Construct{}: N.Construct{}
+    case N.Sequence{N.Tick{N.Pile{+ref}}, rest}:
+      left = AntiUnification.instance(N.Pile{ref}, columns, N.Construct{})
+      right = AntiUnification.instance(N.Pile{ref}, columns, N.Refute{})
+      Arithmetic.add(Items.length(left), Arithmetic.add(Items.length(right), copies(rest, columns)))
+    case N.Sequence{_, rest}: copies(rest, columns)
+    case _: N.Refute{}
+
+law Laws.copies:
+  for x: N.Category
+  for y: N.Category
+  for columns: N.Category
+  {copies(N.Sequence{N.Tick{N.Pile{N.Parallel{N.Construct{}, N.Construct{}}}}, N.Construct{}},
+          N.Sequence{N.Parallel{x, y}, columns}) ==
+   Arithmetic.add(Items.length(x), Arithmetic.add(Items.length(y), N.Construct{})) : N.Category}
+
+def Laws.copies(x, y, columns):
+  %AntiUnification.Laws.orient(x) :
+    {copies(N.Sequence{N.Tick{N.Pile{N.Parallel{N.Construct{}, N.Construct{}}}}, N.Construct{}},
+            N.Sequence{N.Parallel{x, y}, columns}) ==
+     Arithmetic.add(Items.length(_), Arithmetic.add(Items.length(y), N.Construct{})) : N.Category}
+  %AntiUnification.Laws.orient(y) :
+    {copies(N.Sequence{N.Tick{N.Pile{N.Parallel{N.Construct{}, N.Construct{}}}}, N.Construct{}},
+            N.Sequence{N.Parallel{x, y}, columns}) ==
+     Arithmetic.add(Items.length(AntiUnification.orient(x, N.Construct{})),
+                    Arithmetic.add(Items.length(_), N.Construct{})) : N.Category}
+  {==}
+
 def replay(arguments: N.Category, +root: N.Category, tail: N.Category) -> N.Category:
   match arguments:
     case N.Construct{}: N.Sequence{root, tail}

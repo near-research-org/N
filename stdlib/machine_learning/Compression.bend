@@ -26,22 +26,38 @@ def Laws.cost(width, a, b, rest):
   Arithmetic.Laws.add(PrefixCode.atom(N.Parallel{a, b}, width), PrefixCode.length(rest, width),
                       N.Tick{Factorization.work(rest)})
 
-def joint(factored: N.Category, +width: N.Category) -> N.Category:
+def structural(factored: N.Category, +width: N.Category) -> N.Category:
   match factored:
-    case N.Parallel{+body, columns}:
+    case N.Parallel{+body, +columns}:
       +work = Factorization.work(body)
-      Arithmetic.add(Arithmetic.add(PrefixCode.length(body, width), PrefixCode.arguments(columns, width)), Arithmetic.add(work, work))
+      description = Arithmetic.add(PrefixCode.length(body, width), PrefixCode.arguments(columns, width))
+      execution = Arithmetic.add(work, work)
+      Arithmetic.add(description, execution)
+    case _: N.Refute{}
+
+law Laws.structural:
+  for width: N.Category
+  {structural(N.Parallel{N.Construct{}, N.Construct{}}, width) == Arithmetic.add(cost(N.Construct{}, width), cost(N.Construct{}, width)) : N.Category}
+
+def Laws.structural(width):
+  {==}
+
+def joint(+factored: N.Category, width: N.Category) -> N.Category:
+  match factored:
+    case N.Parallel{body, columns}:
+      Arithmetic.add(Factorization.copies(body, columns), structural(factored, width))
     case _: N.Refute{}
 
 law Laws.joint:
+  for columns: N.Category
   for width: N.Category
-  {joint(N.Parallel{N.Construct{}, N.Construct{}}, width) == Arithmetic.add(cost(N.Construct{}, width), cost(N.Construct{}, width)) : N.Category}
+  {joint(N.Parallel{N.Construct{}, columns}, width) == structural(N.Parallel{N.Construct{}, columns}, width) : N.Category}
 
-def Laws.joint(width):
+def Laws.joint(columns, width):
   {==}
 
 def accept(+proposal: N.Category, +left: N.Category, +right: N.Category, +width: N.Category) -> N.Category:
-  Selection.improves(AntiUnification.preserves(proposal, left, right), Arithmetic.add(cost(left, width), cost(right, width)), joint(proposal, width))
+  Selection.improves(AntiUnification.preserves(proposal, left, right), Arithmetic.add(cost(left, width), cost(right, width)), structural(proposal, width))
 
 law Laws.accept:
   for +width: N.Category
