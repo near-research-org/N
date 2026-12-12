@@ -77,3 +77,17 @@ law Laws.choose:
 
 def Laws.choose(a, b):
   {==}
+
+law Laws.idempotent:
+  for test: N.Category
+  for x: N.Category
+  {choose(test, x, x) == x : N.Category}
+
+def Laws.idempotent(test, x):
+  match test:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
