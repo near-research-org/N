@@ -75,13 +75,16 @@ def Laws.share(x, columns):
 def common(x: N.Category, y: N.Category) -> N.Category:
   match x:
     case N.Pile{N.Parallel{_, _}}: N.Refute{}
+    case N.Tick{N.Pile{N.Parallel{_, _}}}: N.Refute{}
     case _: Equality.equal(x, y)
 
 law Laws.common:
   for i: N.Category
   for sign: N.Category
   for y: N.Category
-  {common(N.Pile{N.Parallel{i, sign}}, y) == N.Refute{} : N.Category}
+  {N.Parallel{common(N.Pile{N.Parallel{i, sign}}, y),
+              common(N.Tick{N.Pile{N.Parallel{i, sign}}}, y)} ==
+   N.Parallel{N.Refute{}, N.Refute{}} : N.Category}
 
 def Laws.common(i, sign, y):
   {==}
