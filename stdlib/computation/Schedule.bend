@@ -185,3 +185,80 @@ def Laws.collect(pull, combine, items, supply):
     case N.Tick{_}: {==}
     case N.Pile{_}: {==}
     case N.Parallel{_, _}: {==}
+
+def balance(left: N.Category, available: N.Category) -> N.Category:
+  match left:
+    case N.Parallel{time, space}: N.Parallel{time, space}
+    case _: available
+
+law Laws.balance:
+  for available: N.Category
+  {balance(N.Refute{}, available) == available : N.Category}
+
+def Laws.balance(available):
+  {==}
+
+def include(left: N.Category, order: N.Category, +tail: N.Category) -> N.Category:
+  match left:
+    case N.Parallel{_, _}: N.Parallel{N.Sequence{order, Pair.first(tail)}, Pair.second(tail)}
+    case _: tail
+
+law Laws.include:
+  for ~demand: N.Category -> N.Category
+  for left: N.Category
+  for order: N.Category
+  for +tail: N.Category
+  for available: N.Category
+  for debit: {Resources.spend(price(~demand, order), available) == left : N.Category}
+  for valid: {audit(~demand, Pair.first(tail), balance(left, available)) == N.Pile{Pair.second(tail)} : N.Category}
+  {audit(~demand, Pair.first(include(left, order, tail)), available) ==
+   N.Pile{Pair.second(include(left, order, tail))} : N.Category}
+
+def Laws.include(demand, left, order, tail, available, debit, valid):
+  match left:
+    case N.Parallel{_, _}: Laws.authorize(~demand, left, order, tail, available, debit, valid)
+    case N.Construct{}: valid
+    case N.Refute{}: valid
+    case N.Tick{_}: valid
+    case N.Pile{_}: valid
+    case N.Sequence{_, _}: valid
+
+def select(~demand: N.Category -> N.Category, orders: N.Category, +available: N.Category) -> N.Category:
+  match orders:
+    case N.Sequence{+order, rest}:
+      +left = Resources.spend(price(~demand, order), available)
+      include(left, order, select(~demand, rest, balance(left, available)))
+    case _: N.Parallel{N.Construct{}, available}
+
+law Laws.select:
+  for ~demand: N.Category -> N.Category
+  for orders: N.Category
+  for +available: N.Category
+  {audit(~demand, Pair.first(select(~demand, orders, available)), available) ==
+   N.Pile{Pair.second(select(~demand, orders, available))} : N.Category}
+
+def Laws.select(demand, orders, available):
+  match orders:
+    case N.Sequence{+order, +rest}:
+      +left = Resources.spend(price(~demand, order), available)
+      +next = balance(left, available)
+      Laws.include(~demand, left, order, select(~demand, rest, next), available, {==}, Laws.select(~demand, rest, next))
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Tick{_}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+
+law Laws.skip:
+  for ~demand: N.Category -> N.Category
+  for order: N.Category
+  for rest: N.Category
+  for available: N.Category
+  for rejected: {Resources.spend(price(~demand, order), available) == N.Refute{} : N.Category}
+  {select(~demand, N.Sequence{order, rest}, available) == select(~demand, rest, available) : N.Category}
+
+def Laws.skip(demand, order, rest, available, rejected):
+  %rejected :
+    {select(~demand, N.Sequence{order, rest}, available) ==
+     include(_, order, select(~demand, rest, balance(_, available))) : N.Category}
+  {==}
