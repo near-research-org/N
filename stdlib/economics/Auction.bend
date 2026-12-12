@@ -1,5 +1,4 @@
 import ../numbers/Natural.bend as Natural
-import ./Capital.bend as Capital
 import ../logic/Equality.bend as Equality
 import ../algebra/Arithmetic.bend as A
 import ../computation/Resources.bend as Resources
@@ -153,7 +152,7 @@ def Laws.half(work, extra, valid):
   match work:
     case N.Construct{}: {==}
     case N.Tick{+n}:
-      %Capital.Laws.total(n, n, valid) :
+      %A.Laws.shift(n, n, valid) :
         {Pair.first(Resources.split(N.Tick{_}, A.add(work, extra))) == work : N.Category}
       %Equality.Laws.symmetry(Pair.first(Resources.split(A.add(n, n), A.add(n, extra))), n, Laws.half(n, extra, valid)) :
         {N.Tick{_} == work : N.Category}

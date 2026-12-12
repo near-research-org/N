@@ -1,5 +1,6 @@
 import ../N.bend as N
 import ../collections/Pair.bend as Pair
+import ../numbers/Natural.bend as Natural
 import ./Capital.bend as Capital
 
 def account(expense: N.Category, stake: N.Category, demand: N.Category, state: N.Category) -> N.Category:
@@ -100,3 +101,18 @@ law Laws.settle:
 
 def Laws.settle(income, cost, reserve, entry):
   {==}
+
+law Laws.conservation:
+  for income: N.Category
+  for cost: N.Category
+  for reserve: N.Category
+  for entry: N.Category
+  for earned: {Natural.natural(income) == N.Construct{} : N.Category}
+  for spent: {Natural.natural(cost) == N.Construct{} : N.Category}
+  for +valid: {Natural.natural(reserve) == N.Construct{} : N.Category}
+  {Capital.total(N.Parallel{Pair.first(settle(income, cost, reserve, entry)),
+                            stake(Pair.second(settle(income, cost, reserve, entry)))}) ==
+   Capital.total(N.Parallel{reserve, stake(entry)}) : N.Category}
+
+def Laws.conservation(income, cost, reserve, entry, earned, spent, valid):
+  Capital.Laws.conservation(income, cost, reserve, stake(entry), earned, spent, valid)

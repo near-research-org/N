@@ -1,4 +1,6 @@
 import ../N.bend as N
+import ../algebra/Arithmetic.bend as A
+import ../logic/Equality.bend as Equality
 import ../collections/Array.bend as Arr
 import ../collections/Pair.bend as Pair
 import ../numbers/Natural.bend as Natural
@@ -111,3 +113,129 @@ law Laws.settle:
 
 def Laws.settle(accounts, entry, reserve, income, cost):
   {==}
+
+def stakes(entries: N.Category) -> N.Category:
+  match entries:
+    case N.Construct{}: N.Construct{}
+    case N.Sequence{entry, rest}: A.add(Account.stake(entry), stakes(rest))
+    case _: N.Refute{}
+
+def total(+book: N.Category) -> N.Category:
+  A.add(reserve(book), stakes(accounts(book)))
+
+law Laws.conservation:
+  for +entries: N.Category
+  for +entry: N.Category
+  for +capital: N.Category
+  for +income: N.Category
+  for +cost: N.Category
+  for earned: {Natural.natural(income) == N.Construct{} : N.Category}
+  for spent: {Natural.natural(cost) == N.Construct{} : N.Category}
+  for +valid: {Natural.natural(capital) == N.Construct{} : N.Category}
+  {total(settle(N.Parallel{N.Sequence{entry, entries}, capital}, N.Construct{}, income, cost)) ==
+   total(N.Parallel{N.Sequence{entry, entries}, capital}) : N.Category}
+
+def Laws.conservation(entries, entry, capital, income, cost, earned, spent, valid):
+  %A.Laws.add(capital, Account.stake(entry), stakes(entries)) :
+    {total(settle(N.Parallel{N.Sequence{entry, entries}, capital}, N.Construct{}, income, cost)) == _ : N.Category}
+  %Account.Laws.conservation(income, cost, capital, entry, earned, spent, valid) :
+    {total(settle(N.Parallel{N.Sequence{entry, entries}, capital}, N.Construct{}, income, cost)) == A.add(_, stakes(entries)) : N.Category}
+  Equality.Laws.symmetry(A.add(A.add(Pair.first(Account.settle(income, cost, capital, entry)),
+                Account.stake(Pair.second(Account.settle(income, cost, capital, entry)))), stakes(entries)),
+    total(settle(N.Parallel{N.Sequence{entry, entries}, capital}, N.Construct{}, income, cost)),
+    A.Laws.add(Pair.first(Account.settle(income, cost, capital, entry)),
+               Account.stake(Pair.second(Account.settle(income, cost, capital, entry))), stakes(entries)))
+
+law Laws.lift:
+  for +before: N.Category
+  for +after: N.Category
+  for +x: N.Category
+  for +valid: {Natural.natural(total(before)) == N.Construct{} : N.Category}
+  for +head: {Natural.natural(x) == N.Construct{} : N.Category}
+  for +same: {total(after) == total(before) : N.Category}
+  {A.add(reserve(after), A.add(x, stakes(accounts(after)))) ==
+   A.add(reserve(before), A.add(x, stakes(accounts(before)))) : N.Category}
+
+def Laws.lift(before, after, x, valid, head, same):
+  %A.Laws.exchange(x, reserve(before), stakes(accounts(before)), head,
+                  A.Laws.left_summand(reserve(before), stakes(accounts(before)), valid)) :
+    {A.add(reserve(after), A.add(x, stakes(accounts(after)))) == _ : N.Category}
+  %same :
+    {A.add(reserve(after), A.add(x, stakes(accounts(after)))) == A.add(x, _) : N.Category}
+  A.Laws.exchange(reserve(after), x, stakes(accounts(after)),
+    A.Laws.left_summand(reserve(after), stakes(accounts(after)),
+      (%Equality.Laws.symmetry(total(after), total(before), same) : {Natural.natural(_) == N.Construct{} : N.Category}
+       valid)), head)
+
+law Laws.settle_total:
+  for +entries: N.Category
+  for +index: N.Category
+  for +capital: N.Category
+  for +income: N.Category
+  for +cost: N.Category
+  for earned: {Natural.natural(income) == N.Construct{} : N.Category}
+  for spent: {Natural.natural(cost) == N.Construct{} : N.Category}
+  for +valid: {Natural.natural(capital) == N.Construct{} : N.Category}
+  for +funds: {Natural.natural(stakes(entries)) == N.Construct{} : N.Category}
+  for found: {Natural.natural(Account.stake(Arr.get(entries, index))) == N.Construct{} : N.Category}
+  {total(settle(N.Parallel{entries, capital}, index, income, cost)) ==
+   total(N.Parallel{entries, capital}) : N.Category}
+
+def Laws.settle_total(entries, index, capital, income, cost, earned, spent, valid, funds, found):
+  match entries index:
+    case N.Sequence{entry, rest} N.Construct{}:
+      Laws.conservation(rest, entry, capital, income, cost, earned, spent, valid)
+    case N.Sequence{+entry, +rest} N.Tick{+i}:
+      Laws.lift(N.Parallel{rest, capital}, settle(N.Parallel{rest, capital}, i, income, cost),
+        Account.stake(entry),
+        A.Laws.sum(capital, stakes(rest), valid, A.Laws.right_summand(Account.stake(entry), stakes(rest), funds)),
+        A.Laws.left_summand(Account.stake(entry), stakes(rest), funds),
+        Laws.settle_total(rest, i, capital, income, cost, earned, spent, valid,
+          A.Laws.right_summand(Account.stake(entry), stakes(rest), funds), found))
+    case N.Sequence{_, _} N.Refute{}:
+      Equality.Laws.contradiction(total(settle(N.Parallel{entries, capital}, index, income, cost)),
+                                  total(N.Parallel{entries, capital}), found)
+    case N.Sequence{_, _} N.Pile{_}:
+      Equality.Laws.contradiction(total(settle(N.Parallel{entries, capital}, index, income, cost)),
+                                  total(N.Parallel{entries, capital}), found)
+    case N.Sequence{_, _} N.Parallel{_, _}:
+      Equality.Laws.contradiction(total(settle(N.Parallel{entries, capital}, index, income, cost)),
+                                  total(N.Parallel{entries, capital}), found)
+    case N.Sequence{_, _} N.Sequence{_, _}:
+      Equality.Laws.contradiction(total(settle(N.Parallel{entries, capital}, index, income, cost)),
+                                  total(N.Parallel{entries, capital}), found)
+    case N.Refute{} _:
+      Equality.Laws.contradiction(total(settle(N.Parallel{entries, capital}, index, income, cost)),
+                                  total(N.Parallel{entries, capital}), found)
+    case N.Pile{_} _:
+      Equality.Laws.contradiction(total(settle(N.Parallel{entries, capital}, index, income, cost)),
+                                  total(N.Parallel{entries, capital}), found)
+    case N.Parallel{_, _} _:
+      Equality.Laws.contradiction(total(settle(N.Parallel{entries, capital}, index, income, cost)),
+                                  total(N.Parallel{entries, capital}), found)
+    case N.Construct{} _:
+      Equality.Laws.contradiction(total(settle(N.Parallel{entries, capital}, index, income, cost)),
+                                  total(N.Parallel{entries, capital}), found)
+    case N.Tick{_} _:
+      Equality.Laws.contradiction(total(settle(N.Parallel{entries, capital}, index, income, cost)),
+                                  total(N.Parallel{entries, capital}), found)
+
+law Laws.open_total:
+  for +entries: N.Category
+  for +capital: N.Category
+  for +deposit: N.Category
+  for demand: N.Category
+  for state: N.Category
+  for +valid: {Natural.natural(capital) == N.Construct{} : N.Category}
+  {total(open(N.Pile{demand}, N.Parallel{entries, capital}, deposit, state)) ==
+   total(N.Parallel{entries, capital}) : N.Category}
+
+def Laws.open_total(entries, capital, deposit, demand, state, valid):
+  %A.Laws.add(capital, N.Construct{}, stakes(entries)) :
+    {total(open(N.Pile{demand}, N.Parallel{entries, capital}, deposit, state)) == _ : N.Category}
+  %Capital.Laws.transfer(deposit, capital, N.Construct{}, valid) :
+    {total(open(N.Pile{demand}, N.Parallel{entries, capital}, deposit, state)) == A.add(_, stakes(entries)) : N.Category}
+  Equality.Laws.symmetry(A.add(Capital.total(Capital.transfer(deposit, capital, N.Construct{})), stakes(entries)),
+    total(open(N.Pile{demand}, N.Parallel{entries, capital}, deposit, state)),
+    A.Laws.add(Pair.first(Capital.transfer(deposit, capital, N.Construct{})),
+               Pair.second(Capital.transfer(deposit, capital, N.Construct{})), stakes(entries)))

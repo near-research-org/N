@@ -14,16 +14,7 @@ law Laws.total:
   {total(N.Parallel{N.Tick{a}, b}) == total(N.Parallel{a, N.Tick{b}}) : N.Category}
 
 def Laws.total(a, b, valid):
-  match a:
-    case N.Construct{}: {==}
-    case N.Tick{x}:
-      %Laws.total(x, b, valid) :
-        {total(N.Parallel{N.Tick{a}, b}) == N.Tick{_} : N.Category}
-      {==}
-    case N.Refute{}: Equality.Laws.contradiction(N.Tick{N.Refute{}}, N.Refute{}, valid)
-    case N.Pile{_}: Equality.Laws.contradiction(N.Tick{N.Refute{}}, N.Refute{}, valid)
-    case N.Parallel{_, _}: Equality.Laws.contradiction(N.Tick{N.Refute{}}, N.Refute{}, valid)
-    case N.Sequence{_, _}: Equality.Laws.contradiction(N.Tick{N.Refute{}}, N.Refute{}, valid)
+  A.Laws.shift(a, b, valid)
 
 def transfer(amount: N.Category, payer: N.Category, payee: N.Category) -> N.Category:
   match amount payer:
@@ -74,3 +65,57 @@ law Laws.settle:
 
 def Laws.settle(income, expense, reserve, stake):
   {==}
+
+law Laws.reverse_transfer:
+  for amount: N.Category
+  for payer: N.Category
+  for +payee: N.Category
+  for +valid: {Natural.natural(payee) == N.Construct{} : N.Category}
+  {A.add(Pair.second(transfer(amount, payer, payee)), Pair.first(transfer(amount, payer, payee))) ==
+   A.add(payee, payer) : N.Category}
+
+def Laws.reverse_transfer(amount, payer, payee, valid):
+  match amount payer:
+    case N.Tick{n} N.Tick{+rest}:
+      %Laws.total(payee, rest, valid) :
+        {A.add(Pair.second(transfer(amount, payer, payee)), Pair.first(transfer(amount, payer, payee))) == _ : N.Category}
+      Laws.reverse_transfer(n, rest, N.Tick{payee}, valid)
+    case N.Tick{_} N.Construct{}: {==}
+    case N.Tick{_} N.Refute{}: {==}
+    case N.Tick{_} N.Pile{_}: {==}
+    case N.Tick{_} N.Parallel{_, _}: {==}
+    case N.Tick{_} N.Sequence{_, _}: {==}
+    case N.Construct{} _: {==}
+    case N.Refute{} _: {==}
+    case N.Pile{_} _: {==}
+    case N.Parallel{_, _} _: {==}
+    case N.Sequence{_, _} _: {==}
+
+law Laws.conservation:
+  for income: N.Category
+  for expense: N.Category
+  for +reserve: N.Category
+  for +stake: N.Category
+  for earned: {Natural.natural(income) == N.Construct{} : N.Category}
+  for spent: {Natural.natural(expense) == N.Construct{} : N.Category}
+  for +valid: {Natural.natural(reserve) == N.Construct{} : N.Category}
+  {total(settle(income, expense, reserve, stake)) == total(N.Parallel{reserve, stake}) : N.Category}
+
+def Laws.conservation(income, expense, reserve, stake, earned, spent, valid):
+  match income expense:
+    case N.Tick{x} N.Tick{y}: Laws.conservation(x, y, reserve, stake, earned, spent, valid)
+    case N.Construct{} N.Construct{}: Laws.reverse_transfer(expense, stake, reserve, valid)
+    case N.Construct{} N.Tick{_}: Laws.reverse_transfer(expense, stake, reserve, valid)
+    case N.Construct{} N.Refute{}: Laws.reverse_transfer(expense, stake, reserve, valid)
+    case N.Construct{} N.Pile{_}: Laws.reverse_transfer(expense, stake, reserve, valid)
+    case N.Construct{} N.Parallel{_, _}: Laws.reverse_transfer(expense, stake, reserve, valid)
+    case N.Construct{} N.Sequence{_, _}: Laws.reverse_transfer(expense, stake, reserve, valid)
+    case N.Tick{_} N.Construct{}: Laws.transfer(income, reserve, stake, valid)
+    case N.Tick{_} N.Refute{}: Equality.Laws.contradiction(total(settle(income, expense, reserve, stake)), total(N.Parallel{reserve, stake}), spent)
+    case N.Refute{} _: Equality.Laws.contradiction(total(settle(income, expense, reserve, stake)), total(N.Parallel{reserve, stake}), earned)
+    case N.Tick{_} N.Pile{_}: Equality.Laws.contradiction(total(settle(income, expense, reserve, stake)), total(N.Parallel{reserve, stake}), spent)
+    case N.Pile{_} _: Equality.Laws.contradiction(total(settle(income, expense, reserve, stake)), total(N.Parallel{reserve, stake}), earned)
+    case N.Tick{_} N.Parallel{_, _}: Equality.Laws.contradiction(total(settle(income, expense, reserve, stake)), total(N.Parallel{reserve, stake}), spent)
+    case N.Parallel{_, _} _: Equality.Laws.contradiction(total(settle(income, expense, reserve, stake)), total(N.Parallel{reserve, stake}), earned)
+    case N.Tick{_} N.Sequence{_, _}: Equality.Laws.contradiction(total(settle(income, expense, reserve, stake)), total(N.Parallel{reserve, stake}), spent)
+    case N.Sequence{_, _} _: Equality.Laws.contradiction(total(settle(income, expense, reserve, stake)), total(N.Parallel{reserve, stake}), earned)

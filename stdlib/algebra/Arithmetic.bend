@@ -1,4 +1,5 @@
 import ../N.bend as N
+import ../numbers/Natural.bend as Natural
 import ../logic/Equality.bend as Equality
 import ../numbers/Integer.bend as Z
 
@@ -174,3 +175,89 @@ def Laws.integer_multiply(a, b, c, d):
     negate(integer_multiply(N.Parallel{a, b}, N.Parallel{c, d})),
     integer_multiply(N.Parallel{a, b}, N.Parallel{d, c}),
     Laws.negate(add(multiply(a, c), multiply(b, d)), add(multiply(a, d), multiply(b, c))))
+
+law Laws.shift:
+  for a: N.Category
+  for b: N.Category
+  for valid: {Natural.natural(a) == N.Construct{} : N.Category}
+  {add(N.Tick{a}, b) == add(a, N.Tick{b}) : N.Category}
+
+def Laws.shift(a, b, valid):
+  match a:
+    case N.Construct{}: {==}
+    case N.Tick{x}:
+      %Laws.shift(x, b, valid) :
+        {add(N.Tick{a}, b) == N.Tick{_} : N.Category}
+      {==}
+    case N.Refute{}: Equality.Laws.contradiction(N.Tick{N.Refute{}}, N.Refute{}, valid)
+    case N.Pile{_}: Equality.Laws.contradiction(N.Tick{N.Refute{}}, N.Refute{}, valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(N.Tick{N.Refute{}}, N.Refute{}, valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(N.Tick{N.Refute{}}, N.Refute{}, valid)
+
+law Laws.left_summand:
+  for x: N.Category
+  for y: N.Category
+  for valid: {Natural.natural(add(x, y)) == N.Construct{} : N.Category}
+  {Natural.natural(x) == N.Construct{} : N.Category}
+
+def Laws.left_summand(x, y, valid):
+  match x:
+    case N.Construct{}: {==}
+    case N.Tick{n}: Laws.left_summand(n, y, valid)
+    case N.Refute{}: Equality.Laws.contradiction(Natural.natural(x), N.Construct{}, valid)
+    case N.Pile{_}: Equality.Laws.contradiction(Natural.natural(x), N.Construct{}, valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(Natural.natural(x), N.Construct{}, valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(Natural.natural(x), N.Construct{}, valid)
+
+law Laws.right_summand:
+  for x: N.Category
+  for y: N.Category
+  for valid: {Natural.natural(add(x, y)) == N.Construct{} : N.Category}
+  {Natural.natural(y) == N.Construct{} : N.Category}
+
+def Laws.right_summand(x, y, valid):
+  match x:
+    case N.Construct{}: valid
+    case N.Tick{n}: Laws.right_summand(n, y, valid)
+    case N.Refute{}: Equality.Laws.contradiction(Natural.natural(y), N.Construct{}, valid)
+    case N.Pile{_}: Equality.Laws.contradiction(Natural.natural(y), N.Construct{}, valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(Natural.natural(y), N.Construct{}, valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(Natural.natural(y), N.Construct{}, valid)
+
+law Laws.sum:
+  for x: N.Category
+  for y: N.Category
+  for valid: {Natural.natural(x) == N.Construct{} : N.Category}
+  for other: {Natural.natural(y) == N.Construct{} : N.Category}
+  {Natural.natural(add(x, y)) == N.Construct{} : N.Category}
+
+def Laws.sum(x, y, valid, other):
+  match x:
+    case N.Construct{}: other
+    case N.Tick{n}: Laws.sum(n, y, valid, other)
+    case N.Refute{}: valid
+    case N.Pile{_}: valid
+    case N.Parallel{_, _}: valid
+    case N.Sequence{_, _}: valid
+
+law Laws.exchange:
+  for x: N.Category
+  for +y: N.Category
+  for +z: N.Category
+  for valid: {Natural.natural(x) == N.Construct{} : N.Category}
+  for +other: {Natural.natural(y) == N.Construct{} : N.Category}
+  {add(x, add(y, z)) == add(y, add(x, z)) : N.Category}
+
+def Laws.exchange(x, y, z, valid, other):
+  match x:
+    case N.Construct{}: {==}
+    case N.Tick{+n}:
+      %Laws.shift(y, add(n, z), other) :
+        {add(x, add(y, z)) == _ : N.Category}
+      %Laws.exchange(n, y, z, valid, other) :
+        {add(x, add(y, z)) == N.Tick{_} : N.Category}
+      {==}
+    case N.Refute{}: Equality.Laws.contradiction(add(x, add(y, z)), add(y, add(x, z)), valid)
+    case N.Pile{_}: Equality.Laws.contradiction(add(x, add(y, z)), add(y, add(x, z)), valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(add(x, add(y, z)), add(y, add(x, z)), valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(add(x, add(y, z)), add(y, add(x, z)), valid)
