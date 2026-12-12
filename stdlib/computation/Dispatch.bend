@@ -8,7 +8,7 @@ def dispatch(~read: N.Category -> N.Category -> N.Category,
              remaining: N.Category, past: N.Category, source: N.Category) -> N.Category:
   match remaining:
     case N.Parallel{_, space}:
-      Pattern.prime(~read, ~write, Items.reverse(past), N.Parallel{source, N.Construct{}}, space)
+      Pattern.prefix(~read, ~write, Items.reverse(past), N.Parallel{source, N.Construct{}}, space)
     case _: N.Refute{}
 
 law Laws.dispatch:

@@ -110,3 +110,27 @@ law Laws.advance:
 
 def Laws.advance(read, write, index, cursor, queue, observation):
   {==}
+
+def finish(~save: N.Category -> N.Category -> N.Category -> N.Category,
+           session: N.Category, storage: N.Category) -> N.Category:
+  match session:
+    case N.Parallel{N.Parallel{index, cursor}, queue}:
+      closed = Pattern.finish(cursor, Pair.second(Pair.second(queue)))
+      retain(~save, N.Parallel{index, closed}, storage)
+    case _: storage
+
+law Laws.finish:
+  for ~save: N.Category -> N.Category -> N.Category -> N.Category
+  for index: N.Category
+  for cursor: N.Category
+  for queue: N.Category
+  for storage: N.Category
+  for slots: N.Category
+  for complete: {Pattern.finish(cursor, Pair.second(Pair.second(queue))) == N.Parallel{N.Construct{}, slots} : N.Category}
+  {finish(~save, N.Parallel{N.Parallel{index, cursor}, queue}, storage) == save(storage, index, slots) : N.Category}
+
+def Laws.finish(save, index, cursor, queue, storage, slots, complete):
+  %complete :
+    {finish(~save, N.Parallel{N.Parallel{index, cursor}, queue}, storage) ==
+     retain(~save, N.Parallel{index, _}, storage) : N.Category}
+  {==}

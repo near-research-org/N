@@ -232,7 +232,7 @@ def accumulate(~read: N.Category -> N.Category -> N.Category,
                +session: N.Category, bits: N.Category, +width: N.Category, run: N.Category) -> N.Category:
   match observations:
     case N.Construct{}:
-      next = Session.retain(~save, Pair.first(session), state)
+      next = Session.finish(~save, session, state)
       N.Parallel{next, N.Parallel{bits, Pair.second(Pair.second(session))}}
     case N.Sequence{+x, xs}:
       +retained = Session.retain(~save, Pair.first(session), state)
@@ -271,7 +271,7 @@ law Laws.accumulate:
      accumulate(~read, ~write, ~load, ~save, ~post, N.Sequence{x, xs}, past, state,
        N.Parallel{N.Parallel{index, N.Parallel{N.Construct{}, slots}}, N.Parallel{N.Construct{}, available}},
        bits, width, run)} ==
-   N.Parallel{N.Parallel{Session.retain(~save, Pair.first(session), state),
+   N.Parallel{N.Parallel{Session.finish(~save, session, state),
                          N.Parallel{bits, Pair.second(Pair.second(session))}},
      accumulate(~read, ~write, ~load, ~save, ~post, N.Sequence{x, xs}, past, save(state, index, slots),
        Session.begin(N.Parallel{N.Construct{}, available}), bits, width, N.Refute{})} : N.Category}
