@@ -124,11 +124,26 @@ law Laws.factor:
 def Laws.factor(x, xs):
   {==}
 
+def project(column: N.Category, sign: N.Category, side: N.Category) -> N.Category:
+  match column:
+    case N.Parallel{x, y}: orient(Boolean.choose(side, x, y), sign)
+    case _: N.Refute{}
+
+law Laws.project:
+  for x: N.Category
+  for y: N.Category
+  for sign: N.Category
+  for side: N.Category
+  {project(N.Parallel{x, y}, sign, side) ==
+   orient(Boolean.choose(side, x, y), sign) : N.Category}
+
+def Laws.project(x, y, sign, side):
+  {==}
+
 def instance(atom: N.Category, columns: N.Category, side: N.Category) -> N.Category:
   match atom:
     case N.Pile{N.Parallel{i, sign}}:
-      +column = Arr.get(columns, i)
-      orient(Boolean.choose(side, Pair.first(column), Pair.second(column)), sign)
+      project(Arr.get(columns, i), sign, side)
     case _: atom
 
 law Laws.instance:
@@ -186,4 +201,302 @@ def Laws.preserves(body, columns):
     {preserves(N.Parallel{body, columns},
                expand(body, columns, N.Construct{}), expand(body, columns, N.Refute{})) ==
      Boolean.both(Equality.equal(expand(body, columns, N.Construct{}), expand(body, columns, N.Construct{})), _) : N.Category}
+  {==}
+
+law Laws.missing:
+  for i: N.Category
+  for sign: N.Category
+  for side: N.Category
+  for columns: N.Category
+  for absent: {Arr.get(columns, i) == N.Refute{} : N.Category}
+  {instance(N.Pile{N.Parallel{i, sign}}, columns, side) == N.Refute{} : N.Category}
+
+def Laws.missing(i, sign, side, columns, absent):
+  %absent : {instance(N.Pile{N.Parallel{i, sign}}, columns, side) == project(_, sign, side) : N.Category}
+  {==}
+
+law Laws.instance_sides:
+  for sign: N.Category
+  for x: N.Category
+  for y: N.Category
+  for rest: N.Category
+  {N.Parallel{instance(N.Pile{N.Parallel{N.Construct{}, sign}}, N.Sequence{N.Parallel{x, y}, rest}, N.Construct{}), instance(N.Pile{N.Parallel{N.Construct{}, sign}}, N.Sequence{N.Parallel{x, y}, rest}, N.Refute{})} ==
+   N.Parallel{orient(x, sign), orient(y, sign)} : N.Category}
+
+def Laws.instance_sides(sign, x, y, rest):
+  {==}
+
+law Laws.expand_step:
+  for atom: N.Category
+  for body: N.Category
+  for columns: N.Category
+  for side: N.Category
+  {expand(N.Sequence{atom, body}, columns, side) ==
+   N.Sequence{instance(atom, columns, side), expand(body, columns, side)} : N.Category}
+
+def Laws.expand_step(atom, body, columns, side):
+  {==}
+
+law Laws.lift_direct:
+  for i: N.Category
+  for dual: N.Category
+  for column: N.Category
+  for columns: N.Category
+  {lift(N.Pile{i}, dual, column, columns) ==
+   N.Parallel{N.Pile{N.Parallel{i, N.Construct{}}}, columns} : N.Category}
+
+def Laws.lift_direct(i, dual, column, columns):
+  {==}
+
+law Laws.lift_dual:
+  for i: N.Category
+  for column: N.Category
+  for columns: N.Category
+  {lift(N.Refute{}, N.Pile{i}, column, columns) ==
+   N.Parallel{N.Pile{N.Parallel{i, N.Refute{}}}, columns} : N.Category}
+
+def Laws.lift_dual(i, column, columns):
+  {==}
+
+law Laws.lift_fresh:
+  for column: N.Category
+  for columns: N.Category
+  {lift(N.Refute{}, N.Refute{}, column, columns) ==
+   N.Parallel{N.Pile{N.Parallel{Items.length(columns), N.Construct{}}}, Monoid.combine(columns, N.Sequence{column, N.Construct{}})} : N.Category}
+
+def Laws.lift_fresh(column, columns):
+  {==}
+
+law Laws.share_distinct:
+  for x: N.Category
+  for y: N.Category
+  for columns: N.Category
+  {share(N.Refute{}, x, y, columns) ==
+   lift(Items.index(columns, N.Parallel{x, y}, N.Construct{}),
+        Items.index(columns, N.Parallel{orient(x, N.Refute{}), orient(y, N.Refute{})}, N.Construct{}), N.Parallel{x, y}, columns) : N.Category}
+
+def Laws.share_distinct(x, y, columns):
+  {==}
+
+law Laws.common_literal:
+  for a: N.Category
+  for b: N.Category
+  for y: N.Category
+  {common(N.Parallel{a, b}, y) ==
+   Equality.equal(N.Parallel{a, b}, y) : N.Category}
+
+def Laws.common_literal(a, b, y):
+  {==}
+
+law Laws.align_step:
+  for x: N.Category
+  for y: N.Category
+  for xs: N.Category
+  for ys: N.Category
+  for columns: N.Category
+  for body: N.Category
+  {align(N.Sequence{x, xs}, N.Sequence{y, ys}, columns, body) ==
+   align(xs, ys, Pair.second(share(common(x, y), x, y, columns)),
+         N.Sequence{Pair.first(share(common(x, y), x, y, columns)), body}) : N.Category}
+
+def Laws.align_step(x, y, xs, ys, columns, body):
+  {==}
+
+law Laws.align_end:
+  for columns: N.Category
+  for body: N.Category
+  {align(N.Construct{}, N.Construct{}, columns, body) ==
+   N.Parallel{Items.reverse(body), columns} : N.Category}
+
+def Laws.align_end(columns, body):
+  {==}
+
+law Laws.align_mismatch:
+  for x: N.Category
+  for xs: N.Category
+  for columns: N.Category
+  for body: N.Category
+  {N.Parallel{align(N.Construct{}, N.Sequence{x, xs}, columns, body), align(N.Sequence{x, xs}, N.Construct{}, columns, body)} ==
+   N.Parallel{N.Refute{}, N.Refute{}} : N.Category}
+
+def Laws.align_mismatch(x, xs, columns, body):
+  {==}
+
+law Laws.factor_alignment:
+  for left: N.Category
+  for right: N.Category
+  {factor(left, right) ==
+   align(left, right, N.Construct{}, N.Construct{}) : N.Category}
+
+def Laws.factor_alignment(left, right):
+  {==}
+
+law Laws.reject:
+  for left: N.Category
+  for right: N.Category
+  {preserves(N.Refute{}, left, right) ==
+   N.Refute{} : N.Category}
+
+def Laws.reject(left, right):
+  {==}
+
+law Laws.instance_at:
+  for i: N.Category
+  for sign: N.Category
+  for side: N.Category
+  for columns: N.Category
+  for x: N.Category
+  for y: N.Category
+  for found: {Arr.get(columns, i) == N.Parallel{x, y} : N.Category}
+  {instance(N.Pile{N.Parallel{i, sign}}, columns, side) ==
+   orient(Boolean.choose(side, x, y), sign) : N.Category}
+
+def Laws.instance_at(i, sign, side, columns, x, y, found):
+  %found :
+    {instance(N.Pile{N.Parallel{i, sign}}, columns, side) == project(_, sign, side) : N.Category}
+  {==}
+
+law Laws.reconstruction:
+  for +body: N.Category
+  for +columns: N.Category
+  for +left: N.Category
+  for +right: N.Category
+  for +valid: {preserves(N.Parallel{body, columns}, left, right) == N.Construct{} : N.Category}
+  {N.Parallel{expand(body, columns, N.Construct{}), expand(body, columns, N.Refute{})} ==
+   N.Parallel{left, right} : N.Category}
+
+def Laws.reconstruction(body, columns, left, right, valid):
+  Equality.Laws.reflect(N.Parallel{expand(body, columns, N.Construct{}), expand(body, columns, N.Refute{})}, N.Parallel{left, right}, valid)
+
+law Laws.impossible_pair:
+  for +x: N.Category
+  for +y: N.Category
+  for ok: {N.Refute{} == N.Parallel{x, y} : N.Category}
+  {N.Refute{} ==
+   N.Construct{} : N.Category}
+
+def Laws.impossible_pair(x, y, ok):
+  %Equality.Laws.symmetry(N.Refute{}, N.Parallel{x, y}, ok) :
+    {Equality.equal(_, N.Parallel{x, y}) == N.Construct{} : N.Category}
+  Equality.Laws.equal(N.Parallel{x, y})
+law Laws.accepted:
+  for flag: N.Category
+  for a: N.Category
+  for b: N.Category
+  for +x: N.Category
+  for +y: N.Category
+  for ok: {Boolean.choose(flag, N.Parallel{a, b}, N.Refute{}) == N.Parallel{x, y} : N.Category}
+  {flag ==
+   N.Construct{} : N.Category}
+
+def Laws.accepted(flag, a, b, x, y, ok):
+  match flag:
+    case N.Construct{}: {==}
+    case N.Refute{}: Equality.Laws.contradiction(flag, N.Construct{}, Laws.impossible_pair(x, y, ok))
+    case N.Pile{_}: Equality.Laws.contradiction(flag, N.Construct{}, Laws.impossible_pair(x, y, ok))
+    case N.Tick{_}: Equality.Laws.contradiction(flag, N.Construct{}, Laws.impossible_pair(x, y, ok))
+    case N.Parallel{_, _}: Equality.Laws.contradiction(flag, N.Construct{}, Laws.impossible_pair(x, y, ok))
+    case N.Sequence{_, _}: Equality.Laws.contradiction(flag, N.Construct{}, Laws.impossible_pair(x, y, ok))
+
+law Laws.reverse_orientation:
+  for value: N.Category
+  {orient(orient(value, N.Refute{}), N.Refute{}) ==
+   value : N.Category}
+
+def Laws.reverse_orientation(value):
+  match value:
+    case N.Pile{N.Parallel{i, s}}:
+      %N.Laws.polarity(s) : {orient(orient(value, N.Refute{}), N.Refute{}) == N.Pile{N.Parallel{i, _}} : N.Category}
+      {==}
+    case N.Pile{N.Construct{}}: {==}
+    case N.Pile{N.Refute{}}: {==}
+    case N.Pile{N.Pile{_}}: N.Laws.polarity(value)
+    case N.Pile{N.Tick{_}}: N.Laws.polarity(value)
+    case N.Pile{N.Sequence{_, _}}: N.Laws.polarity(value)
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Tick{_}: N.Laws.polarity(value)
+    case N.Parallel{_, _}: N.Laws.polarity(value)
+    case N.Sequence{_, _}: N.Laws.polarity(value)
+
+law Laws.chosen:
+  for +flag: N.Category
+  for +a: N.Category
+  for +b: N.Category
+  for +x: N.Category
+  for +y: N.Category
+  for +ok: {Boolean.choose(flag, N.Parallel{a, b}, N.Refute{}) == N.Parallel{x, y} : N.Category}
+  {N.Parallel{x, y} ==
+   N.Parallel{a, b} : N.Category}
+
+def Laws.chosen(flag, a, b, x, y, ok):
+  %Laws.accepted(flag, a, b, x, y, ok) :
+    {N.Parallel{x, y} == Boolean.choose(_, N.Parallel{a, b}, N.Refute{}) : N.Category}
+  Equality.Laws.symmetry(Boolean.choose(flag, N.Parallel{a, b}, N.Refute{}), N.Parallel{x, y}, ok)
+
+law Laws.orient_reference:
+  for i: N.Category
+  for sign: N.Category
+  for direction: N.Category
+  {orient(N.Pile{N.Parallel{i, sign}}, direction) ==
+   N.Pile{N.Parallel{i, N.superposition(direction, sign)}} : N.Category}
+
+def Laws.orient_reference(i, sign, direction):
+  {==}
+
+law Laws.orient_literal:
+  for x: N.Category
+  for y: N.Category
+  for direction: N.Category
+  {orient(N.Parallel{x, y}, direction) ==
+   N.superposition(direction, N.Parallel{x, y}) : N.Category}
+
+def Laws.orient_literal(x, y, direction):
+  {==}
+
+law Laws.fresh_lookup:
+  for columns: N.Category
+  for column: N.Category
+  for valid: {Monoid.monoid(columns) == N.Construct{} : N.Category}
+  {Arr.get(Monoid.combine(columns, N.Sequence{column, N.Construct{}}), Items.length(columns)) ==
+   column : N.Category}
+
+def Laws.fresh_lookup(columns, column, valid):
+  match columns:
+    case N.Construct{}: {==}
+    case N.Sequence{_, rest}: Laws.fresh_lookup(rest, column, valid)
+    case N.Refute{}: Equality.Laws.contradiction(N.Refute{}, column, valid)
+    case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, column, valid)
+    case N.Tick{_}: Equality.Laws.contradiction(N.Refute{}, column, valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, column, valid)
+
+law Laws.fresh_instance:
+  for +columns: N.Category
+  for +x: N.Category
+  for +y: N.Category
+  for +side: N.Category
+  for valid: {Monoid.monoid(columns) == N.Construct{} : N.Category}
+  {instance(Pair.first(lift(N.Refute{}, N.Refute{}, N.Parallel{x, y}, columns)),
+            Pair.second(lift(N.Refute{}, N.Refute{}, N.Parallel{x, y}, columns)), side) ==
+   Boolean.choose(side, x, y) : N.Category}
+
+def Laws.fresh_instance(columns, x, y, side, valid):
+  %Equality.Laws.symmetry(Arr.get(Monoid.combine(columns, N.Sequence{N.Parallel{x, y}, N.Construct{}}), Items.length(columns)),
+      N.Parallel{x, y}, Laws.fresh_lookup(columns, N.Parallel{x, y}, valid)) :
+    {project(_, N.Construct{}, side) == Boolean.choose(side, x, y) : N.Category}
+  Laws.orient(Boolean.choose(side, x, y))
+
+law Laws.factor_fresh:
+  for x: N.Category
+  for y: N.Category
+  for xs: N.Category
+  for ys: N.Category
+  for distinct: {common(x, y) == N.Refute{} : N.Category}
+  {factor(N.Sequence{x, xs}, N.Sequence{y, ys}) ==
+   align(xs, ys, N.Sequence{N.Parallel{x, y}, N.Construct{}}, N.Sequence{N.Pile{N.Parallel{N.Construct{}, N.Construct{}}}, N.Construct{}}) : N.Category}
+
+def Laws.factor_fresh(x, y, xs, ys, distinct):
+  %distinct :
+    {factor(N.Sequence{x, xs}, N.Sequence{y, ys}) ==
+     align(xs, ys, Pair.second(share(_, x, y, N.Construct{})), N.Sequence{Pair.first(share(_, x, y, N.Construct{})), N.Construct{}}) : N.Category}
   {==}

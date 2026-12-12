@@ -201,3 +201,158 @@ def Laws.pull(root, arguments, rest, valid):
     case N.Tick{_}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{N.Refute{}, N.Refute{}}, valid)
     case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{N.Refute{}, N.Refute{}}, valid)
     case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{N.Refute{}, N.Refute{}}, valid)
+
+law Laws.work_literal:
+  for a: N.Category
+  for b: N.Category
+  for rest: N.Category
+  {work(N.Sequence{N.Parallel{a, b}, rest}) ==
+   N.Tick{work(rest)} : N.Category}
+
+def Laws.work_literal(a, b, rest):
+  {==}
+
+law Laws.work_reference:
+  for i: N.Category
+  for sign: N.Category
+  for rest: N.Category
+  {work(N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}) ==
+   N.Tick{N.Tick{Arithmetic.add(i, work(rest))}} : N.Category}
+
+def Laws.work_reference(i, sign, rest):
+  {==}
+
+law Laws.work_segment:
+  for i: N.Category
+  for sign: N.Category
+  for rest: N.Category
+  {work(N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}) ==
+   N.Tick{work(N.Sequence{N.Pile{N.Parallel{i, sign}}, rest})} : N.Category}
+
+def Laws.work_segment(i, sign, rest):
+  {==}
+
+law Laws.copies_step:
+  for ref: N.Category
+  for rest: N.Category
+  for columns: N.Category
+  {copies(N.Sequence{N.Tick{N.Pile{ref}}, rest}, columns) ==
+   Arithmetic.add(Items.length(AntiUnification.instance(N.Pile{ref}, columns, N.Construct{})),
+     Arithmetic.add(Items.length(AntiUnification.instance(N.Pile{ref}, columns, N.Refute{})), copies(rest, columns))) : N.Category}
+
+def Laws.copies_step(ref, rest, columns):
+  {==}
+
+law Laws.copies_skip:
+  for a: N.Category
+  for b: N.Category
+  for rest: N.Category
+  for columns: N.Category
+  {N.Parallel{copies(N.Sequence{N.Parallel{a, b}, rest}, columns), copies(N.Sequence{N.Pile{N.Parallel{a, b}}, rest}, columns)} ==
+   N.Parallel{copies(rest, columns), copies(rest, columns)} : N.Category}
+
+def Laws.copies_skip(a, b, rest, columns):
+  {==}
+
+law Laws.replay_step:
+  for root: N.Category
+  for columns: N.Category
+  for rest: N.Category
+  for tail: N.Category
+  {replay(N.Sequence{columns, rest}, root, tail) ==
+   replay(rest, AntiUnification.expand(root, columns, N.Construct{}),
+          N.Sequence{AntiUnification.expand(root, columns, N.Refute{}), tail}) : N.Category}
+
+def Laws.replay_step(root, columns, rest, tail):
+  {==}
+
+law Laws.reconstruction:
+  for +root: N.Category
+  for +arguments: N.Category
+  for +sources: N.Category
+  for body: N.Category
+  for args: N.Category
+  for ok: {verify(N.Parallel{root, arguments}, sources) == N.Parallel{body, args} : N.Category}
+  {replay(arguments, root, N.Construct{}) ==
+   sources : N.Category}
+
+def Laws.reconstruction(root, arguments, sources, body, args, ok):
+  +rows = replay(arguments, root, N.Construct{})
+  Equality.Laws.reflect(rows, sources,
+    AntiUnification.Laws.accepted(Equality.equal(rows, sources), root, arguments, body, args, ok))
+
+law Laws.verify_failure:
+  for root: N.Category
+  for arguments: N.Category
+  for sources: N.Category
+  for bad: {Equality.equal(replay(arguments, root, N.Construct{}), sources) == N.Refute{} : N.Category}
+  {verify(N.Parallel{root, arguments}, sources) ==
+   N.Refute{} : N.Category}
+
+def Laws.verify_failure(root, arguments, sources, bad):
+  %bad :
+    {verify(N.Parallel{root, arguments}, sources) == Boolean.choose(_, N.Parallel{root, arguments}, N.Refute{}) : N.Category}
+  {==}
+
+law Laws.size_graph:
+  for root: N.Category
+  for arguments: N.Category
+  for rest: N.Category
+  for width: N.Category
+  {size(N.Sequence{N.Parallel{root, arguments}, rest}, width) ==
+   N.Tick{Arithmetic.add(PrefixCode.length(root, width),
+     Arithmetic.add(parameters(arguments, width), size(rest, width)))} : N.Category}
+
+def Laws.size_graph(root, arguments, rest, width):
+  {==}
+
+law Laws.terminators:
+  for width: N.Category
+  for columns: N.Category
+  {N.Parallel{work(N.Construct{}), N.Parallel{copies(N.Construct{}, columns), N.Parallel{parameters(N.Construct{}, width), size(N.Construct{}, width)}}} ==
+   N.Parallel{N.Construct{}, N.Parallel{N.Construct{}, N.Parallel{N.Tick{N.Construct{}}, N.Tick{N.Construct{}}}}} : N.Category}
+
+def Laws.terminators(width, columns):
+  {==}
+
+law Laws.expand_graph:
+  for root: N.Category
+  for arguments: N.Category
+  for rest: N.Category
+  {expand(N.Sequence{N.Parallel{root, arguments}, rest}) ==
+   Items.reverse_into(replay(arguments, root, N.Construct{}), expand(rest)) : N.Category}
+
+def Laws.expand_graph(root, arguments, rest):
+  {==}
+
+law Laws.pull_step:
+  for root: N.Category
+  for columns: N.Category
+  for more: N.Category
+  for rest: N.Category
+  {pull(N.Sequence{N.Parallel{root, N.Sequence{columns, more}}, rest}) ==
+   N.Parallel{AntiUnification.expand(root, columns, N.Refute{}),
+              N.Sequence{N.Parallel{AntiUnification.expand(root, columns, N.Construct{}), more}, rest}} : N.Category}
+
+def Laws.pull_step(root, columns, more, rest):
+  {==}
+
+law Laws.verified_forest:
+  for +root: N.Category
+  for +arguments: N.Category
+  for +sources: N.Category
+  for +body: N.Category
+  for +args: N.Category
+  for rest: N.Category
+  for +ok: {verify(N.Parallel{root, arguments}, sources) == N.Parallel{body, args} : N.Category}
+  {expand(N.Sequence{N.Parallel{body, args}, rest}) ==
+   Items.reverse_into(sources, expand(rest)) : N.Category}
+
+def Laws.verified_forest(root, arguments, sources, body, args, rest, ok):
+  +flag = Equality.equal(replay(arguments, root, N.Construct{}), sources)
+  %Equality.Laws.symmetry(N.Parallel{body, args}, N.Parallel{root, arguments},
+    AntiUnification.Laws.chosen(flag, root, arguments, body, args, ok)) :
+    {expand(N.Sequence{_, rest}) == Items.reverse_into(sources, expand(rest)) : N.Category}
+  %Laws.reconstruction(root, arguments, sources, body, args, ok) :
+    {expand(N.Sequence{N.Parallel{root, arguments}, rest}) == Items.reverse_into(_, expand(rest)) : N.Category}
+  {==}

@@ -68,17 +68,19 @@ def arguments(columns: N.Category, +width: N.Category) -> N.Category:
   match columns:
     case N.Construct{}: N.Tick{N.Construct{}}
     case N.Sequence{N.Parallel{x, y}, rest}:
-      Arithmetic.add(argument(x, width), Arithmetic.add(argument(y, width), arguments(rest, width)))
+      N.Tick{Arithmetic.add(argument(x, width), Arithmetic.add(argument(y, width), arguments(rest, width)))}
     case _: N.Refute{}
+
 
 law Laws.arguments:
   for width: N.Category
   for x: N.Category
   for y: N.Category
-  {arguments(N.Sequence{N.Parallel{x, y}, N.Construct{}}, width) ==
-   Arithmetic.add(argument(x, width), Arithmetic.add(argument(y, width), N.Tick{N.Construct{}})) : N.Category}
+  for rest: N.Category
+  {arguments(N.Sequence{N.Parallel{x, y}, rest}, width) ==
+   N.Tick{Arithmetic.add(argument(x, width), Arithmetic.add(argument(y, width), arguments(rest, width)))} : N.Category}
 
-def Laws.arguments(width, x, y):
+def Laws.arguments(width, x, y, rest):
   {==}
 
 def category(program: N.Category, suffix: N.Category) -> N.Category:
@@ -119,3 +121,88 @@ def Laws.category(program, suffix):
       %Laws.category(y, suffix) :
         {category(program, N.Tick{suffix}) == N.Tick{N.Tick{N.Tick{category(x, _)}}} : N.Category}
       {==}
+
+law Laws.literal:
+  for x: N.Category
+  for y: N.Category
+  for width: N.Category
+  {atom(N.Parallel{x, y}, width) ==
+   N.Tick{N.Tick{width}} : N.Category}
+
+def Laws.literal(x, y, width):
+  {==}
+
+law Laws.references:
+  for i: N.Category
+  for s: N.Category
+  for width: N.Category
+  {N.Parallel{atom(N.Pile{N.Parallel{i, s}}, width), atom(N.Tick{N.Pile{N.Parallel{i, s}}}, width)} ==
+   N.Parallel{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{i}}}}}, N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{i}}}}}} : N.Category}
+
+def Laws.references(i, s, width):
+  {==}
+
+law Laws.terminators:
+  for width: N.Category
+  {N.Parallel{length(N.Construct{}, width), N.Parallel{arguments(N.Construct{}, width), verbatim(N.Construct{}, width)}} ==
+   N.Parallel{N.Tick{N.Construct{}}, N.Parallel{N.Tick{N.Construct{}}, N.Tick{N.Construct{}}}} : N.Category}
+
+def Laws.terminators(width):
+  {==}
+
+law Laws.verbatim_step:
+  for x: N.Category
+  for xs: N.Category
+  for width: N.Category
+  {verbatim(N.Sequence{x, xs}, width) ==
+   N.Tick{N.Tick{Arithmetic.add(width, Arithmetic.multiply(Items.length(xs), N.Tick{width}))}} : N.Category}
+
+def Laws.verbatim_step(x, xs, width):
+  {==}
+
+law Laws.argument_tags:
+  for x: N.Category
+  for y: N.Category
+  for i: N.Category
+  for sign: N.Category
+  for width: N.Category
+  {N.Parallel{argument(N.Parallel{x, y}, width), N.Parallel{argument(N.Pile{N.Parallel{i, sign}}, width), argument(N.Tick{N.Pile{N.Parallel{i, sign}}}, width)}} ==
+   N.Parallel{N.Tick{atom(N.Parallel{x, y}, width)}, N.Parallel{N.Tick{atom(N.Pile{N.Parallel{i, sign}}, width)}, N.Tick{atom(N.Tick{N.Pile{N.Parallel{i, sign}}}, width)}}} : N.Category}
+
+def Laws.argument_tags(x, y, i, sign, width):
+  {==}
+
+law Laws.empty_argument:
+  for width: N.Category
+  {argument(N.Construct{}, width) ==
+   N.Tick{verbatim(N.Construct{}, width)} : N.Category}
+
+def Laws.empty_argument(width):
+  {==}
+
+law Laws.leaves:
+  for suffix: N.Category
+  {N.Parallel{category(N.Construct{}, suffix), category(N.Refute{}, suffix)} ==
+   N.Parallel{N.Tick{N.Tick{suffix}}, N.Tick{N.Tick{suffix}}} : N.Category}
+
+def Laws.leaves(suffix):
+  {==}
+
+law Laws.unary:
+  for x: N.Category
+  for suffix: N.Category
+  {N.Parallel{category(N.Pile{x}, suffix), category(N.Tick{x}, suffix)} ==
+   N.Parallel{N.Tick{N.Tick{N.Tick{category(x, suffix)}}}, N.Tick{N.Tick{N.Tick{category(x, suffix)}}}} : N.Category}
+
+def Laws.unary(x, suffix):
+  {==}
+
+law Laws.binary:
+  for x: N.Category
+  for y: N.Category
+  for suffix: N.Category
+  {N.Parallel{category(N.Parallel{x, y}, suffix), category(N.Sequence{x, y}, suffix)} ==
+   N.Parallel{N.Tick{N.Tick{N.Tick{category(x, category(y, suffix))}}}, N.Tick{N.Tick{N.Tick{category(x, category(y, suffix))}}}} : N.Category}
+
+def Laws.binary(x, y, suffix):
+  {==}
