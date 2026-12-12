@@ -99,7 +99,8 @@ def Laws.compress(width):
 
 def fold(sources: N.Category, root: N.Category, arguments: N.Category, +width: N.Category) -> N.Category:
   match sources root:
-    case _ N.Refute{}: N.Refute{}
+    case N.Construct{} N.Refute{}: N.Refute{}
+    case N.Sequence{_, _} N.Refute{}: N.Refute{}
     case N.Construct{} _: N.Parallel{root, arguments}
     case N.Sequence{source, rest} _:
       +shared = compress(root, source, width)
@@ -107,13 +108,19 @@ def fold(sources: N.Category, root: N.Category, arguments: N.Category, +width: N
     case _ _: N.Refute{}
 
 law Laws.fold:
-  for width: N.Category
-  for source: N.Category
+  for sources: N.Category
   for arguments: N.Category
-  {fold(N.Sequence{source, N.Construct{}}, N.Refute{}, arguments, width) == N.Refute{} : N.Category}
+  for width: N.Category
+  {fold(sources, N.Refute{}, arguments, width) == N.Refute{} : N.Category}
 
-def Laws.fold(width, source, arguments):
-  {==}
+def Laws.fold(sources, arguments, width):
+  match sources:
+    case N.Construct{}: {==}
+    case N.Sequence{_, _}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Refute{}: {==}
+    case N.Tick{_}: {==}
+    case N.Pile{_}: {==}
 
 def recursive(sources: N.Category, width: N.Category) -> N.Category:
   match sources:
@@ -1058,19 +1065,167 @@ def Laws.accumulate(head, tail, source, rest, arguments, width, root, columns, s
     fold(rest, Pair.first(compress(N.Sequence{head, tail}, source, width)), N.Sequence{Pair.second(_), arguments}, width) : N.Category}
   {==}
 
+law Laws.failed_branch:
+  for +sources: N.Category
+  for +arguments: N.Category
+  for +width: N.Category
+  for +body: N.Category
+  for +columns: N.Category
+  for graph: {fold(sources, N.Refute{}, arguments, width) == N.Parallel{body, columns} : N.Category}
+  {N.Refute{} == N.Construct{} : N.Category}
+
+def Laws.failed_branch(sources, arguments, width, body, columns, graph):
+  AntiUnification.Laws.impossible_pair(body, columns,
+    %Laws.fold(sources, arguments, width) : {_ == N.Parallel{body, columns} : N.Category}; graph)
+
+law Laws.continues:
+  for +sources: N.Category
+  for +flag: N.Category
+  for +proposal: N.Category
+  for +arguments: N.Category
+  for +width: N.Category
+  for +body: N.Category
+  for +columns: N.Category
+  for graph: {fold(sources, Pair.first(Boolean.choose(flag, proposal, N.Refute{})), arguments, width) ==
+              N.Parallel{body, columns} : N.Category}
+  {flag == N.Construct{} : N.Category}
+
+def Laws.continues(sources, flag, proposal, arguments, width, body, columns, graph):
+  match flag:
+    case N.Construct{}: {==}
+    case N.Refute{}: Equality.Laws.contradiction(flag, N.Construct{}, Laws.failed_branch(sources, arguments, width, body, columns, graph))
+    case N.Tick{_}: Equality.Laws.contradiction(flag, N.Construct{}, Laws.failed_branch(sources, arguments, width, body, columns, graph))
+    case N.Pile{_}: Equality.Laws.contradiction(flag, N.Construct{}, Laws.failed_branch(sources, arguments, width, body, columns, graph))
+    case N.Sequence{_, _}: Equality.Laws.contradiction(flag, N.Construct{}, Laws.failed_branch(sources, arguments, width, body, columns, graph))
+    case N.Parallel{_, _}: Equality.Laws.contradiction(flag, N.Construct{}, Laws.failed_branch(sources, arguments, width, body, columns, graph))
+
+law Laws.merge_replay:
+  for +proposal: N.Category
+  for +left: N.Category
+  for +right: N.Category
+  for +history: N.Category
+  for +tail: N.Category
+  for valid: {AntiUnification.preserves(proposal, left, right) == N.Construct{} : N.Category}
+  {Factorization.replay(N.Sequence{Pair.second(proposal), history}, Pair.first(proposal), tail) ==
+   Factorization.replay(history, left, N.Sequence{right, tail}) : N.Category}
+
+def Laws.merge_replay(proposal, left, right, history, tail, valid):
+  match proposal:
+    case N.Parallel{+body, +columns}:
+      +after = Factorization.replay(N.Sequence{columns, history}, body, tail)
+      +exact = AntiUnification.Laws.reconstruction(body, columns, left, right, valid)
+      %exact : {after == Factorization.replay(history, Pair.first(_), N.Sequence{right, tail}) : N.Category}
+      %exact : {after == Factorization.replay(history, AntiUnification.expand(body, columns, N.Construct{}),
+                                               N.Sequence{Pair.second(_), tail}) : N.Category}
+      {==}
+    case N.Refute{}: Equality.Laws.contradiction(Factorization.replay(N.Sequence{N.Refute{}, history}, N.Refute{}, tail),
+      Factorization.replay(history, left, N.Sequence{right, tail}), valid)
+    case N.Construct{}: Equality.Laws.contradiction(Factorization.replay(N.Sequence{N.Refute{}, history}, N.Refute{}, tail),
+      Factorization.replay(history, left, N.Sequence{right, tail}), valid)
+    case N.Tick{_}: Equality.Laws.contradiction(Factorization.replay(N.Sequence{N.Refute{}, history}, N.Refute{}, tail),
+      Factorization.replay(history, left, N.Sequence{right, tail}), valid)
+    case N.Pile{_}: Equality.Laws.contradiction(Factorization.replay(N.Sequence{N.Refute{}, history}, N.Refute{}, tail),
+      Factorization.replay(history, left, N.Sequence{right, tail}), valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(Factorization.replay(N.Sequence{N.Refute{}, history}, N.Refute{}, tail),
+      Factorization.replay(history, left, N.Sequence{right, tail}), valid)
+
+law Laws.fold_step:
+  for +source: N.Category
+  for +rest: N.Category
+  for +root: N.Category
+  for +history: N.Category
+  for +width: N.Category
+  for +body: N.Category
+  for +columns: N.Category
+  for graph: {fold(N.Sequence{source, rest}, root, history, width) == N.Parallel{body, columns} : N.Category}
+  {fold(rest, Pair.first(compress(root, source, width)),
+        N.Sequence{Pair.second(compress(root, source, width)), history}, width) == N.Parallel{body, columns} : N.Category}
+
+def Laws.fold_step(source, rest, root, history, width, body, columns, graph):
+  match root:
+    case N.Refute{}:
+      +shared = compress(root, source, width)
+      Equality.Laws.contradiction(fold(rest, Pair.first(shared), N.Sequence{Pair.second(shared), history}, width),
+        N.Parallel{body, columns}, AntiUnification.Laws.impossible_pair(body, columns, graph))
+    case N.Construct{}: graph
+    case N.Tick{_}: graph
+    case N.Pile{_}: graph
+    case N.Parallel{_, _}: graph
+    case N.Sequence{_, _}: graph
+
+law Laws.fold_end:
+  for +root: N.Category
+  for +history: N.Category
+  for width: N.Category
+  for +body: N.Category
+  for +columns: N.Category
+  for graph: {fold(N.Construct{}, root, history, width) == N.Parallel{body, columns} : N.Category}
+  {N.Parallel{root, history} == N.Parallel{body, columns} : N.Category}
+
+def Laws.fold_end(root, history, width, body, columns, graph):
+  match root:
+    case N.Refute{}:
+      Equality.Laws.contradiction(N.Parallel{root, history}, N.Parallel{body, columns},
+        AntiUnification.Laws.impossible_pair(body, columns, graph))
+    case N.Construct{}: graph
+    case N.Tick{_}: graph
+    case N.Pile{_}: graph
+    case N.Parallel{_, _}: graph
+    case N.Sequence{_, _}: graph
+
+law Laws.fold_replay:
+  for +sources: N.Category
+  for +root: N.Category
+  for +history: N.Category
+  for +width: N.Category
+  for +body: N.Category
+  for +columns: N.Category
+  for graph: {fold(sources, root, history, width) == N.Parallel{body, columns} : N.Category}
+  {Factorization.replay(columns, body, N.Construct{}) == Factorization.replay(history, root, sources) : N.Category}
+
+def Laws.fold_replay(sources, root, history, width, body, columns, graph):
+  match sources:
+    case N.Construct{}:
+      +end = Laws.fold_end(root, history, width, body, columns, graph)
+      +initial = Factorization.replay(history, root, sources)
+      %end : {Factorization.replay(Pair.second(_), body, N.Construct{}) == initial : N.Category}
+      %end : {Factorization.replay(history, Pair.first(_), N.Construct{}) == initial : N.Category}
+      {==}
+    case N.Sequence{+source, +rest}:
+      +proposal = AntiUnification.factor(root, source)
+      +flag = accept(proposal, root, source, width)
+      +shared = compress(root, source, width)
+      +next: N.Category = N.Sequence{Pair.second(shared), history}
+      +step = Laws.fold_step(source, rest, root, history, width, body, columns, graph)
+      +accepted = Laws.continues(rest, flag, proposal, next, width, body, columns, step)
+      valid = Boolean.Laws.right(Order.less_than(structural(proposal, width), Arithmetic.add(cost(root, width), cost(source, width))),
+                                 AntiUnification.preserves(proposal, root, source), accepted)
+      %Laws.merge_replay(shared, root, source, history, rest,
+        %Equality.Laws.symmetry(flag, N.Construct{}, accepted) :
+          {AntiUnification.preserves(Boolean.choose(_, proposal, N.Refute{}), root, source) == N.Construct{} : N.Category}; valid) :
+        {Factorization.replay(columns, body, N.Construct{}) == _ : N.Category}
+      Laws.fold_replay(rest, Pair.first(shared), next, width, body, columns, step)
+    case N.Refute{}: Equality.Laws.contradiction(Factorization.replay(columns, body, N.Construct{}),
+      Factorization.replay(history, root, sources), AntiUnification.Laws.impossible_pair(body, columns, graph))
+    case N.Tick{_}: Equality.Laws.contradiction(Factorization.replay(columns, body, N.Construct{}),
+      Factorization.replay(history, root, sources), AntiUnification.Laws.impossible_pair(body, columns, graph))
+    case N.Pile{_}: Equality.Laws.contradiction(Factorization.replay(columns, body, N.Construct{}),
+      Factorization.replay(history, root, sources), AntiUnification.Laws.impossible_pair(body, columns, graph))
+    case N.Parallel{_, _}: Equality.Laws.contradiction(Factorization.replay(columns, body, N.Construct{}),
+      Factorization.replay(history, root, sources), AntiUnification.Laws.impossible_pair(body, columns, graph))
+
 law Laws.replay:
   for +source: N.Category
   for +rest: N.Category
   for +width: N.Category
   for +root: N.Category
   for +arguments: N.Category
-  for graph: {fold(rest, source, N.Construct{}, width) == N.Parallel{root, arguments} : N.Category}
-  for exact: {Factorization.replay(arguments, root, N.Construct{}) == N.Sequence{source, rest} : N.Category}
+  for +graph: {fold(rest, source, N.Construct{}, width) == N.Parallel{root, arguments} : N.Category}
   {recursive(N.Sequence{source, rest}, width) == N.Parallel{root, arguments} : N.Category}
 
-def Laws.replay(source, rest, width, root, arguments, graph, exact):
+def Laws.replay(source, rest, width, root, arguments, graph):
   %Equality.Laws.symmetry(fold(rest, source, N.Construct{}, width), N.Parallel{root, arguments}, graph) : {Factorization.verify(_, N.Sequence{source, rest}) == N.Parallel{root, arguments} : N.Category}
-  %exact :
+  %Laws.fold_replay(rest, source, N.Construct{}, width, root, arguments, graph) :
     {Factorization.verify(N.Parallel{root, arguments}, _) == N.Parallel{root, arguments} : N.Category}
   Factorization.Laws.verify(root, arguments)
 
@@ -1239,21 +1394,16 @@ def Laws.induced(x, xs, y, ys, time, width, proposal, chosen, cheaper):
   %chosen : {result == Boolean.choose(Order.less_than(joint(best, width), baseline), _, N.Refute{}) : N.Category}
   {==}
 
-law Laws.mismatch:
+law Laws.failed_fold:
   for +source: N.Category
   for +rest: N.Category
   for +width: N.Category
-  for +root: N.Category
-  for +arguments: N.Category
-  for graph: {fold(rest, source, N.Construct{}, width) == N.Parallel{root, arguments} : N.Category}
-  for different: {Equality.equal(Factorization.replay(arguments, root, N.Construct{}), N.Sequence{source, rest}) == N.Refute{} : N.Category}
+  for failed: {fold(rest, source, N.Construct{}, width) == N.Refute{} : N.Category}
   {recursive(N.Sequence{source, rest}, width) == N.Refute{} : N.Category}
 
-def Laws.mismatch(source, rest, width, root, arguments, graph, different):
-  %Equality.Laws.symmetry(fold(rest, source, N.Construct{}, width), N.Parallel{root, arguments}, graph) :
+def Laws.failed_fold(source, rest, width, failed):
+  %Equality.Laws.symmetry(fold(rest, source, N.Construct{}, width), N.Refute{}, failed) :
     {Factorization.verify(_, N.Sequence{source, rest}) == N.Refute{} : N.Category}
-  %different : {Factorization.verify(N.Parallel{root, arguments}, N.Sequence{source, rest}) ==
-    Boolean.choose(_, N.Parallel{root, arguments}, N.Refute{}) : N.Category}
   {==}
 
 law Laws.eligible:
