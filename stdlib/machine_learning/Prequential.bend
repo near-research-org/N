@@ -234,14 +234,15 @@ def accumulate(~read: N.Category -> N.Category -> N.Category,
       next = Session.retain(~save, Pair.first(session), state)
       N.Parallel{next, N.Parallel{bits, Pair.second(Pair.second(session))}}
     case N.Sequence{+x, xs}:
+      +retained = Session.retain(~save, Pair.first(session), state)
       +turn = Session.resume(~read, ~write, session, past)
       +active = Pair.first(turn)
-      +cursor = Session.context(~read, ~write, ~load, active, state, Pair.second(Pair.second(Pair.second(turn))))
+      +cursor = Session.context(~read, ~write, ~load, active, retained, Pair.second(Pair.second(Pair.second(turn))))
       +specialist = Prediction.predict(~read, cursor)
       +decision = resolve(~read, ~write, specialist, cursor, Items.reverse(past), Pair.second(Pair.second(turn)))
       +length = loss(Prediction.predict(~read, Pair.first(decision)), x, width)
       current = opening(Pair.first(session), Pair.first(Pair.second(session)), active, run)
-      +bill = charge(~post, specialist, state, Pair.first(active), current, width, length)
+      +bill = charge(~post, specialist, retained, Pair.first(active), current, width, length)
       queue: N.Category = N.Parallel{Pair.first(Pair.second(turn)), Pair.second(decision)}
       next = Session.advance(~read, ~write, N.Parallel{active, queue}, x)
       accumulate(~read, ~write, ~load, ~save, ~post, xs, N.Sequence{x, past}, Pair.first(bill), next,
@@ -260,11 +261,21 @@ law Laws.accumulate:
   for bits: N.Category
   for width: N.Category
   for run: N.Category
-  {accumulate(~read, ~write, ~load, ~save, ~post, N.Construct{}, past, state, session, bits, width, run) ==
-   N.Parallel{Session.retain(~save, Pair.first(session), state),
-              N.Parallel{bits, Pair.second(Pair.second(session))}} : N.Category}
+  for index: N.Category
+  for slots: N.Category
+  for available: N.Category
+  for x: N.Category
+  for xs: N.Category
+  {N.Parallel{accumulate(~read, ~write, ~load, ~save, ~post, N.Construct{}, past, state, session, bits, width, run),
+     accumulate(~read, ~write, ~load, ~save, ~post, N.Sequence{x, xs}, past, state,
+       N.Parallel{N.Parallel{index, N.Parallel{N.Construct{}, slots}}, N.Parallel{N.Construct{}, available}},
+       bits, width, run)} ==
+   N.Parallel{N.Parallel{Session.retain(~save, Pair.first(session), state),
+                         N.Parallel{bits, Pair.second(Pair.second(session))}},
+     accumulate(~read, ~write, ~load, ~save, ~post, N.Sequence{x, xs}, past, save(state, index, slots),
+       Session.begin(N.Parallel{N.Construct{}, available}), bits, width, N.Refute{})} : N.Category}
 
-def Laws.accumulate(read, write, load, save, post, past, state, session, bits, width, run):
+def Laws.accumulate(read, write, load, save, post, past, state, session, bits, width, run, index, slots, available, x, xs):
   {==}
 
 def evaluate(~read: N.Category -> N.Category -> N.Category,
