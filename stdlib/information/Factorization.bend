@@ -1,5 +1,7 @@
 import ../N.bend as N
+import ../algebra/Monoid.bend as Monoid
 import ../collections/List.bend as Items
+import ../collections/Pair.bend as Pair
 import ./PrefixCode.bend as PrefixCode
 import ../algebra/Arithmetic.bend as Arithmetic
 import ../logic/AntiUnification.bend as AntiUnification
@@ -143,3 +145,59 @@ law Laws.size:
 
 def Laws.size(source, rest, width):
   {==}
+
+law Laws.replay_tail:
+  for arguments: N.Category
+  for +root: N.Category
+  for tail: N.Category
+  for +suffix: N.Category
+  for +valid: {Monoid.monoid(arguments) == N.Construct{} : N.Category}
+  {Items.reverse_into(replay(arguments, root, tail), suffix) ==
+   Items.reverse_into(tail, Items.reverse_into(replay(arguments, root, N.Construct{}), suffix)) : N.Category}
+
+def Laws.replay_tail(arguments, root, tail, suffix, valid):
+  match arguments:
+    case N.Construct{}: {==}
+    case N.Sequence{+columns, +rest}:
+      +left = AntiUnification.expand(root, columns, N.Construct{})
+      +right = AntiUnification.expand(root, columns, N.Refute{})
+      %Equality.Laws.symmetry(
+        Items.reverse_into(replay(rest, left, N.Sequence{right, N.Construct{}}), suffix),
+        N.Sequence{right, Items.reverse_into(replay(rest, left, N.Construct{}), suffix)},
+        Laws.replay_tail(rest, left, N.Sequence{right, N.Construct{}}, suffix, valid)) :
+        {Items.reverse_into(replay(arguments, root, tail), suffix) == Items.reverse_into(tail, _) : N.Category}
+      Laws.replay_tail(rest, left, N.Sequence{right, tail}, suffix, valid)
+    case N.Refute{}: Equality.Laws.contradiction(Items.reverse_into(N.Refute{}, suffix), Items.reverse_into(tail, N.Refute{}), valid)
+    case N.Tick{_}: Equality.Laws.contradiction(Items.reverse_into(N.Refute{}, suffix), Items.reverse_into(tail, N.Refute{}), valid)
+    case N.Pile{_}: Equality.Laws.contradiction(Items.reverse_into(N.Refute{}, suffix), Items.reverse_into(tail, N.Refute{}), valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(Items.reverse_into(N.Refute{}, suffix), Items.reverse_into(tail, N.Refute{}), valid)
+
+def pull(forest: N.Category) -> N.Category:
+  match forest:
+    case N.Sequence{N.Parallel{root, N.Construct{}}, rest}:
+      N.Parallel{root, rest}
+    case N.Sequence{N.Parallel{+root, N.Sequence{+columns, more}}, rest}:
+      source = AntiUnification.expand(root, columns, N.Refute{})
+      shared = AntiUnification.expand(root, columns, N.Construct{})
+      N.Parallel{source, N.Sequence{N.Parallel{shared, more}, rest}}
+    case _: N.Refute{}
+
+law Laws.pull:
+  for +root: N.Category
+  for arguments: N.Category
+  for rest: N.Category
+  for +valid: {Monoid.monoid(arguments) == N.Construct{} : N.Category}
+  {expand(N.Sequence{N.Parallel{root, arguments}, rest}) ==
+   N.Sequence{Pair.first(pull(N.Sequence{N.Parallel{root, arguments}, rest})),
+              expand(Pair.second(pull(N.Sequence{N.Parallel{root, arguments}, rest})))} : N.Category}
+
+def Laws.pull(root, arguments, rest, valid):
+  match arguments:
+    case N.Construct{}: {==}
+    case N.Sequence{+columns, more}:
+      Laws.replay_tail(more, AntiUnification.expand(root, columns, N.Construct{}),
+        N.Sequence{AntiUnification.expand(root, columns, N.Refute{}), N.Construct{}}, expand(rest), valid)
+    case N.Refute{}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{N.Refute{}, N.Refute{}}, valid)
+    case N.Tick{_}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{N.Refute{}, N.Refute{}}, valid)
+    case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{N.Refute{}, N.Refute{}}, valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{N.Refute{}, N.Refute{}}, valid)
