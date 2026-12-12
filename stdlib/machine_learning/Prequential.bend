@@ -1,6 +1,8 @@
 import ../N.bend as N
 import ../logic/Chu.bend as Chu
 import ../algebra/Arithmetic.bend as Arithmetic
+import ../encoding/Byte.bend as Byte
+import ../statistics/Variance.bend as Variance
 
 def code(feedback: N.Category, width: N.Category) -> N.Category:
   match feedback:
@@ -14,6 +16,22 @@ law Laws.code:
 
 def Laws.code(width):
   {==}
+
+def certified(length: N.Category, +width: N.Category) -> N.Category:
+  Variance.within(code(N.Construct{}, width), code(N.Refute{}, width), length)
+
+law Laws.certified:
+  for feedback: N.Category
+  {certified(code(feedback, Byte.width()), Byte.width()) == N.Construct{} : N.Category}
+
+def Laws.certified(feedback):
+  match feedback:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
 
 def loss(prediction: N.Category, observed: N.Category, width: N.Category) -> N.Category:
   match prediction:

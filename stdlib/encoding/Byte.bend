@@ -2,6 +2,8 @@ import ../N.bend as N
 import ../logic/Boolean.bend as Boolean
 import ../logic/Equality.bend as Equality
 import ./Alphabet.bend as Alphabet
+import ./Binary.bend as Binary
+import ../algebra/Quaternion.bend as Q
 
 def byte(b0: N.Category, b1: N.Category, b2: N.Category, b3: N.Category, b4: N.Category, b5: N.Category, b6: N.Category, b7: N.Category) -> N.Category:
   N.Parallel{
@@ -124,4 +126,39 @@ law Laws.width:
   {width() == N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Construct{}}}}}}}}} : N.Category}
 
 def Laws.width():
+  {==}
+
+def to_quaternion(byte: N.Category) -> N.Category:
+  match byte:
+    case N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}}:
+      Q.quaternion(Binary.bipolar(a), Binary.bipolar(b), Binary.bipolar(c), Binary.bipolar(d))
+    case _: N.Refute{}
+
+law Laws.to_quaternion:
+  for a: N.Category
+  for b: N.Category
+  for c: N.Category
+  for d: N.Category
+  {to_quaternion(N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}}) ==
+   Q.quaternion(Binary.bipolar(a), Binary.bipolar(b), Binary.bipolar(c), Binary.bipolar(d)) : N.Category}
+
+def Laws.to_quaternion(a, b, c, d):
+  {==}
+
+def from_quaternion(q: N.Category) -> N.Category:
+  match q:
+    case N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}}:
+      N.Parallel{N.Parallel{Binary.from_bipolar(a), Binary.from_bipolar(b)}, N.Parallel{Binary.from_bipolar(c), Binary.from_bipolar(d)}}
+    case _: N.Refute{}
+
+law Laws.from_quaternion:
+  for a: N.Category
+  for b: N.Category
+  for c: N.Category
+  for d: N.Category
+  {from_quaternion(to_quaternion(N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}})) ==
+   N.Parallel{N.Parallel{Binary.from_bipolar(Binary.bipolar(a)), Binary.from_bipolar(Binary.bipolar(b))},
+              N.Parallel{Binary.from_bipolar(Binary.bipolar(c)), Binary.from_bipolar(Binary.bipolar(d))}} : N.Category}
+
+def Laws.from_quaternion(a, b, c, d):
   {==}

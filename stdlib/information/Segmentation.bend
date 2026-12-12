@@ -1,9 +1,32 @@
 import ../N.bend as N
 import ../algebra/Monoid.bend as Monoid
 import ../collections/List.bend as Items
+import ../collections/Option.bend as Option
 import ../logic/AntiUnification.bend as AU
 import ../logic/Boolean.bend as Boolean
 import ../logic/Equality.bend as Equality
+
+def separators(sample: N.Category, +other: N.Category, +seen: N.Category) -> N.Category:
+  match sample:
+    case N.Sequence{+x, xs}:
+      shared = Option.present(Items.index(other, x, N.Construct{}))
+      fresh = N.polarity(Option.present(Items.index(seen, x, N.Construct{})))
+      next = Boolean.choose(Boolean.both(shared, fresh), N.Sequence{x, seen}, seen)
+      separators(xs, other, next)
+    case _: seen
+
+law Laws.separators:
+  for x: N.Category
+  for xs: N.Category
+  {separators(N.Sequence{x, N.Construct{}}, N.Sequence{x, xs}, N.Construct{}) ==
+   N.Sequence{x, N.Construct{}} : N.Category}
+
+def Laws.separators(x, xs):
+  %Items.Laws.index(x, xs, N.Construct{}) :
+    {separators(N.Sequence{x, N.Construct{}}, N.Sequence{x, xs}, N.Construct{}) ==
+     Boolean.choose(Boolean.both(Option.present(_), N.Construct{}),
+                    N.Sequence{x, N.Construct{}}, N.Construct{}) : N.Category}
+  {==}
 
 def fragment(part: N.Category) -> N.Category:
   match part:

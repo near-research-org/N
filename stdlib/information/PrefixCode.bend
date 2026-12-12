@@ -1,6 +1,7 @@
 import ../N.bend as N
 import ../collections/List.bend as Items
 import ../algebra/Arithmetic.bend as Arithmetic
+import ../encoding/Byte.bend as Byte
 
 def atom(value: N.Category, width: N.Category) -> N.Category:
   match value:
@@ -35,10 +36,22 @@ law Laws.length:
 def Laws.length(width, x, xs):
   {==}
 
+def verbatim(value: N.Category, width: N.Category) -> N.Category:
+  N.Tick{Arithmetic.multiply(Items.length(value), N.Tick{width})}
+
+law Laws.verbatim:
+  for x: N.Category
+  for xs: N.Category
+  {verbatim(N.Sequence{x, xs}, Byte.width()) ==
+   N.Tick{Arithmetic.add(Byte.width(), verbatim(xs, Byte.width()))} : N.Category}
+
+def Laws.verbatim(x, xs):
+  {==}
+
 def argument(value: N.Category, width: N.Category) -> N.Category:
   match value:
     case N.Construct{}: N.Tick{N.Tick{N.Construct{}}}
-    case N.Sequence{_, _}: N.Tick{N.Tick{Arithmetic.multiply(Items.length(value), N.Tick{width})}}
+    case N.Sequence{_, _}: N.Tick{verbatim(value, width)}
     case _: N.Tick{atom(value, width)}
 
 law Laws.argument:

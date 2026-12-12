@@ -1,6 +1,7 @@
 import ../N.bend as N
 import ../information/Segmentation.bend as Segmentation
 import ../logic/Equality.bend as Equality
+import ../collections/List.bend as Items
 import ../collections/Pair.bend as Pair
 import ../algebra/Arithmetic.bend as Arithmetic
 import ../numbers/Order.bend as Order
@@ -177,4 +178,23 @@ law Laws.segmented:
    incumbent : N.Category}
 
 def Laws.segmented(separator, width, incumbent):
+  {==}
+
+def induce(+previous: N.Category, +observed: N.Category, time: N.Category, +width: N.Category) -> N.Category:
+  match previous observed time:
+    case N.Sequence{_, _} N.Sequence{_, _} N.Tick{remaining}:
+      direct = compress(previous, observed, width)
+      candidates = Items.take(Segmentation.separators(previous, observed, N.Construct{}), remaining)
+      +proposal = segmented(candidates, previous, observed, width, direct)
+      baseline = Arithmetic.add(PrefixCode.verbatim(previous, width), PrefixCode.verbatim(observed, width))
+      Boolean.choose(Order.less_than(joint(proposal, width), baseline), proposal, N.Refute{})
+    case _ _ _: N.Refute{}
+
+law Laws.induce:
+  for observed: N.Category
+  for time: N.Category
+  for width: N.Category
+  {induce(N.Refute{}, observed, time, width) == N.Refute{} : N.Category}
+
+def Laws.induce(observed, time, width):
   {==}
