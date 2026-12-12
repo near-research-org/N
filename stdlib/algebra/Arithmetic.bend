@@ -261,3 +261,19 @@ def Laws.exchange(x, y, z, valid, other):
     case N.Pile{_}: Equality.Laws.contradiction(add(x, add(y, z)), add(y, add(x, z)), valid)
     case N.Parallel{_, _}: Equality.Laws.contradiction(add(x, add(y, z)), add(y, add(x, z)), valid)
     case N.Sequence{_, _}: Equality.Laws.contradiction(add(x, add(y, z)), add(y, add(x, z)), valid)
+
+law Laws.right_zero:
+  for n: N.Category
+  for valid: {Natural.natural(n) == N.Construct{} : N.Category}
+  {add(n, N.Construct{}) == n : N.Category}
+
+def Laws.right_zero(n, valid):
+  match n:
+    case N.Construct{}: {==}
+    case N.Tick{m}:
+      %Laws.right_zero(m, valid) : {add(n, N.Construct{}) == N.Tick{_} : N.Category}
+      {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, n, valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, n, valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(N.Refute{}, n, valid)
