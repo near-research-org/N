@@ -101,3 +101,62 @@ law Laws.contradiction:
 def Laws.contradiction(a, b, impossible):
   %impossible : {a == Boolean.choose(_, b, a) : N.Category}
   {==}
+
+law Laws.reflect:
+  for +a: N.Category
+  for +b: N.Category
+  for +same: {equal(a, b) == N.Construct{} : N.Category}
+  {a == b : N.Category}
+
+def Laws.reflect(a, b, same):
+  match a b:
+    case N.Construct{} N.Construct{}: {==}
+    case N.Construct{} N.Refute{}: Laws.contradiction(a, b, same)
+    case N.Construct{} N.Tick{+y}: Laws.contradiction(a, b, same)
+    case N.Construct{} N.Pile{+y}: Laws.contradiction(a, b, same)
+    case N.Construct{} N.Parallel{+y0, +y1}: Laws.contradiction(a, b, same)
+    case N.Construct{} N.Sequence{+y0, +y1}: Laws.contradiction(a, b, same)
+    case N.Refute{} N.Construct{}: Laws.contradiction(a, b, same)
+    case N.Refute{} N.Refute{}: {==}
+    case N.Refute{} N.Tick{+y}: Laws.contradiction(a, b, same)
+    case N.Refute{} N.Pile{+y}: Laws.contradiction(a, b, same)
+    case N.Refute{} N.Parallel{+y0, +y1}: Laws.contradiction(a, b, same)
+    case N.Refute{} N.Sequence{+y0, +y1}: Laws.contradiction(a, b, same)
+    case N.Tick{+x} N.Construct{}: Laws.contradiction(a, b, same)
+    case N.Tick{+x} N.Refute{}: Laws.contradiction(a, b, same)
+    case N.Tick{+x} N.Tick{+y}:
+      %Laws.reflect(x, y, same) : {a == N.Tick{_} : N.Category}
+      {==}
+    case N.Tick{+x} N.Pile{+y}: Laws.contradiction(a, b, same)
+    case N.Tick{+x} N.Parallel{+y0, +y1}: Laws.contradiction(a, b, same)
+    case N.Tick{+x} N.Sequence{+y0, +y1}: Laws.contradiction(a, b, same)
+    case N.Pile{+x} N.Construct{}: Laws.contradiction(a, b, same)
+    case N.Pile{+x} N.Refute{}: Laws.contradiction(a, b, same)
+    case N.Pile{+x} N.Tick{+y}: Laws.contradiction(a, b, same)
+    case N.Pile{+x} N.Pile{+y}:
+      %Laws.reflect(x, y, same) : {a == N.Pile{_} : N.Category}
+      {==}
+    case N.Pile{+x} N.Parallel{+y0, +y1}: Laws.contradiction(a, b, same)
+    case N.Pile{+x} N.Sequence{+y0, +y1}: Laws.contradiction(a, b, same)
+    case N.Parallel{+x0, +x1} N.Construct{}: Laws.contradiction(a, b, same)
+    case N.Parallel{+x0, +x1} N.Refute{}: Laws.contradiction(a, b, same)
+    case N.Parallel{+x0, +x1} N.Tick{+y}: Laws.contradiction(a, b, same)
+    case N.Parallel{+x0, +x1} N.Pile{+y}: Laws.contradiction(a, b, same)
+    case N.Parallel{+x0, +x1} N.Parallel{+y0, +y1}:
+      %Laws.reflect(x0, y0, Boolean.Laws.left(equal(x0, y0), equal(x1, y1), same)) :
+        {a == N.Parallel{_, y1} : N.Category}
+      %Laws.reflect(x1, y1, Boolean.Laws.right(equal(x0, y0), equal(x1, y1), same)) :
+        {a == N.Parallel{x0, _} : N.Category}
+      {==}
+    case N.Parallel{+x0, +x1} N.Sequence{+y0, +y1}: Laws.contradiction(a, b, same)
+    case N.Sequence{+x0, +x1} N.Construct{}: Laws.contradiction(a, b, same)
+    case N.Sequence{+x0, +x1} N.Refute{}: Laws.contradiction(a, b, same)
+    case N.Sequence{+x0, +x1} N.Tick{+y}: Laws.contradiction(a, b, same)
+    case N.Sequence{+x0, +x1} N.Pile{+y}: Laws.contradiction(a, b, same)
+    case N.Sequence{+x0, +x1} N.Parallel{+y0, +y1}: Laws.contradiction(a, b, same)
+    case N.Sequence{+x0, +x1} N.Sequence{+y0, +y1}:
+      %Laws.reflect(x0, y0, Boolean.Laws.left(equal(x0, y0), equal(x1, y1), same)) :
+        {a == N.Sequence{_, y1} : N.Category}
+      %Laws.reflect(x1, y1, Boolean.Laws.right(equal(x0, y0), equal(x1, y1), same)) :
+        {a == N.Sequence{x0, _} : N.Category}
+      {==}
