@@ -4,10 +4,8 @@ import ../algebra/Arithmetic.bend as A
 import ../numbers/Natural.bend as Natural
 import ../logic/Equality.bend as Equality
 
-def total(balances: N.Category) -> N.Category:
-  match balances:
-    case N.Parallel{a, b}: A.add(a, b)
-    case _: N.Refute{}
+def total(+balances: N.Category) -> N.Category:
+  A.add(Pair.first(balances), Pair.second(balances))
 
 law Laws.total:
   for a: N.Category

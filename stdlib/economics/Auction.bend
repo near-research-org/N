@@ -1,7 +1,9 @@
 import ../N.bend as N
+import ../computation/Schedule.bend as Schedule
 import ../numbers/Order.bend as Order
 import ../logic/Boolean.bend as Boolean
 import ../collections/Pair.bend as Pair
+import ./Account.bend as Account
 
 def bid(cost: N.Category, credit: N.Category, bidder: N.Category) -> N.Category:
   N.Parallel{N.Parallel{cost, credit}, bidder}
@@ -13,6 +15,30 @@ law Laws.bid:
   {Pair.second(bid(cost, credit, bidder)) == bidder : N.Category}
 
 def Laws.bid(cost, credit, bidder):
+  {==}
+
+def quote(~value: N.Category -> N.Category -> N.Category -> N.Category,
+          unit: N.Category, order: N.Category, asset: N.Category) -> N.Category:
+  match order:
+    case N.Parallel{index, +entry}:
+      +item = asset
+      cost = value(item, Account.expense(entry), unit)
+      bid(cost, Account.stake(entry), N.Parallel{index, item})
+    case _: N.Refute{}
+
+law Laws.quote:
+  for ~value: N.Category -> N.Category -> N.Category -> N.Category
+  for unit: N.Category
+  for index: N.Category
+  for cost: N.Category
+  for credit: N.Category
+  for demand: N.Category
+  for state: N.Category
+  for asset: N.Category
+  {quote(~value, unit, N.Parallel{index, Account.account(cost, credit, demand, state)}, asset) ==
+   bid(value(asset, cost, unit), credit, N.Parallel{index, asset}) : N.Category}
+
+def Laws.quote(value, unit, index, cost, credit, demand, state, asset):
   {==}
 
 def best(+challenger: N.Category, +incumbent: N.Category) -> N.Category:
@@ -91,3 +117,49 @@ law Laws.rank:
 
 def Laws.rank(a, b, x, y):
   Laws.place(a, b, x, y, N.Construct{})
+
+def bidders(ordered: N.Category) -> N.Category:
+  match ordered:
+    case N.Construct{}: N.Construct{}
+    case N.Sequence{offer, rest}: N.Sequence{Pair.second(offer), bidders(rest)}
+    case _: N.Refute{}
+
+law Laws.bidders:
+  for a: N.Category
+  for b: N.Category
+  for x: N.Category
+  for y: N.Category
+  {bidders(rank(N.Sequence{bid(a, b, x), N.Sequence{bid(a, b, y), N.Construct{}}})) ==
+   N.Sequence{x, N.Sequence{y, N.Construct{}}} : N.Category}
+
+def Laws.bidders(a, b, x, y):
+  %Laws.rank(a, b, x, y) :
+    {bidders(rank(N.Sequence{bid(a, b, x), N.Sequence{bid(a, b, y), N.Construct{}}})) ==
+     bidders(_) : N.Category}
+  {==}
+
+def allocate(~pull: N.Category -> N.Category, ~offer: N.Category -> N.Category -> N.Category,
+             supply: N.Category, accounts: N.Category, available: N.Category) -> N.Category:
+  +plan = Schedule.schedule(~Account.demand, accounts, available)
+  offers = Schedule.collect(~pull, ~offer, Pair.first(plan), supply)
+  N.Parallel{bidders(rank(offers)), Pair.second(plan)}
+
+law Laws.allocate:
+  for ~pull: N.Category -> N.Category
+  for ~offer: N.Category -> N.Category -> N.Category
+  for supply: N.Category
+  for +accounts: N.Category
+  for +available: N.Category
+  {N.Parallel{Schedule.audit(~Account.demand, Pair.first(Schedule.schedule(~Account.demand, accounts, available)), available),
+              Pair.first(allocate(~pull, ~offer, supply, accounts, available))} ==
+   N.Parallel{N.Pile{Pair.second(allocate(~pull, ~offer, supply, accounts, available))},
+              bidders(rank(Schedule.collect(~pull, ~offer,
+                Pair.first(Schedule.schedule(~Account.demand, accounts, available)), supply)))} : N.Category}
+
+def Laws.allocate(pull, offer, supply, accounts, available):
+  orders = Pair.first(Schedule.schedule(~Account.demand, accounts, available))
+  %Schedule.Laws.fund(~Account.demand, accounts, N.Construct{}, available) :
+    {N.Parallel{Schedule.audit(~Account.demand, orders, available),
+                Pair.first(allocate(~pull, ~offer, supply, accounts, available))} ==
+     N.Parallel{_, Pair.first(allocate(~pull, ~offer, supply, accounts, available))} : N.Category}
+  {==}
