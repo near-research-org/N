@@ -7,6 +7,7 @@ import ../computation/Session.bend as Session
 import ../logic/Boolean.bend as Boolean
 import ../logic/Chu.bend as Chu
 import ../algebra/Arithmetic.bend as Arithmetic
+import ../algebra/Monoid.bend as Monoid
 import ../encoding/Byte.bend as Byte
 import ../information/Factorization.bend as Factorization
 import ../information/PrefixCode.bend as PrefixCode
@@ -307,3 +308,61 @@ law Laws.evaluate:
 
 def Laws.evaluate(read, write, load, save, post, x, xs, past, state, space, bits, width):
   {==}
+
+law Laws.idle:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for ~load: N.Category -> N.Category -> N.Category
+  for ~save: N.Category -> N.Category -> N.Category -> N.Category
+  for ~post: N.Category -> N.Category -> N.Category -> N.Category -> N.Category
+  for observations: N.Category
+  for +past: N.Category
+  for state: N.Category
+  for available: N.Category
+  for bits: N.Category
+  for +width: N.Category
+  {Pair.first(evaluate(~read, ~write, ~load, ~save, ~post, observations, past, state,
+                       Session.begin(N.Parallel{N.Construct{}, available}), bits, width)) ==
+   Boolean.choose(Monoid.monoid(observations), state, N.Refute{}) : N.Category}
+
+def Laws.idle(read, write, load, save, post, observations, past, state, available, bits, width):
+  match observations:
+    case N.Construct{}: {==}
+    case N.Sequence{+x, xs}:
+      +decision = resolve(~read, ~write, N.Refute{}, N.Refute{}, Items.reverse(past), available)
+      length = loss(Prediction.predict(~read, Pair.first(decision)), x, width)
+      Laws.idle(~read, ~write, ~load, ~save, ~post, xs, N.Sequence{x, past}, state, Pair.second(decision),
+                Arithmetic.add(length, bits), width)
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+
+law Laws.retain:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for ~load: N.Category -> N.Category -> N.Category
+  for ~save: N.Category -> N.Category -> N.Category -> N.Category
+  for ~post: N.Category -> N.Category -> N.Category -> N.Category -> N.Category
+  for observations: N.Category
+  for past: N.Category
+  for state: N.Category
+  for index: N.Category
+  for slots: N.Category
+  for available: N.Category
+  for bits: N.Category
+  for width: N.Category
+  {Pair.first(evaluate(~read, ~write, ~load, ~save, ~post, observations, past, state,
+      N.Parallel{N.Parallel{index, N.Parallel{N.Construct{}, slots}}, N.Parallel{N.Construct{}, available}},
+      bits, width)) ==
+   Boolean.choose(Monoid.monoid(observations), save(state, index, slots), N.Refute{}) : N.Category}
+
+def Laws.retain(read, write, load, save, post, observations, past, state, index, slots, available, bits, width):
+  match observations:
+    case N.Sequence{x, xs}:
+      Laws.idle(~read, ~write, ~load, ~save, ~post, N.Sequence{x, xs}, past, save(state, index, slots), available, bits, width)
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
