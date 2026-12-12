@@ -236,7 +236,7 @@ def accumulate(~read: N.Category -> N.Category -> N.Category,
     case N.Sequence{+x, xs}:
       +turn = Session.resume(~read, ~write, session, past)
       +active = Pair.first(turn)
-      +cursor = Session.context(~read, ~write, ~load, active, state)
+      +cursor = Session.context(~read, ~write, ~load, active, state, Pair.second(Pair.second(Pair.second(turn))))
       +specialist = Prediction.predict(~read, cursor)
       +decision = resolve(~read, ~write, specialist, cursor, Items.reverse(past), Pair.second(Pair.second(turn)))
       +length = loss(Prediction.predict(~read, Pair.first(decision)), x, width)

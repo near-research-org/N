@@ -1,4 +1,5 @@
 import ../N.bend as N
+import ./Capacity.bend as Capacity
 import ../algebra/Monoid.bend as Monoid
 import ../collections/Map.bend as Map
 import ../collections/Option.bend as Option
@@ -59,41 +60,67 @@ def Laws.enter(read, i, sign, rest, slots):
 
 def capture(~read: N.Category -> N.Category -> N.Category,
             ~write: N.Category -> N.Category -> N.Category -> N.Category,
-            stop: N.Category, +i: N.Category, sign: N.Category, observed: N.Category,
-            +slots: N.Category, remaining: N.Category, tail: N.Category) -> N.Category:
-  match stop:
-    case N.Construct{}:
-      held = Option.value(Map.lookup(slots, i), N.Construct{})
-      enter(~read, tail, Map.put(slots, i, held))
-    case _:
-      held = Option.value(Map.lookup(slots, i), N.Construct{})
+            allowed: N.Category, stop: N.Category, i: N.Category, sign: N.Category, observed: N.Category,
+            held: N.Category, others: N.Category, remaining: N.Category, tail: N.Category) -> N.Category:
+  match allowed stop:
+    case N.Construct{} N.Construct{}:
+      enter(~read, tail, N.Sequence{N.Parallel{i, held}, others})
+    case N.Construct{} N.Refute{}:
       state = write(N.Refute{}, sign, observed)
-      N.Parallel{remaining, Map.put(slots, i, N.Sequence{state, held})}
+      N.Parallel{remaining, N.Sequence{N.Parallel{i, N.Sequence{state, held}}, others}}
+    case _ _: N.Refute{}
 
 law Laws.capture:
   for ~read: N.Category -> N.Category -> N.Category
   for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for stop: N.Category
   for i: N.Category
   for sign: N.Category
   for x: N.Category
+  for held: N.Category
+  for others: N.Category
   for remaining: N.Category
   for tail: N.Category
-  {capture(~read, ~write, N.Construct{}, i, sign, x, N.Construct{}, remaining, tail) ==
-   enter(~read, tail, Map.put(N.Construct{}, i, N.Construct{})) : N.Category}
+  {capture(~read, ~write, N.Refute{}, stop, i, sign, x, held, others, remaining, tail) == N.Refute{} : N.Category}
 
-def Laws.capture(read, write, i, sign, x, remaining, tail):
+def Laws.capture(read, write, stop, i, sign, x, held, others, remaining, tail):
+  {==}
+
+def bind(~read: N.Category -> N.Category -> N.Category,
+         ~write: N.Category -> N.Category -> N.Category -> N.Category,
+         allowed: N.Category, slots: N.Category, i: N.Category, sign: N.Category, observed: N.Category,
+         rest: N.Category) -> N.Category:
+  match allowed:
+    case N.Construct{}: enter(~read, rest, Substitution.bind(~write, slots, i, sign, observed))
+    case _: N.Refute{}
+
+law Laws.bind:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for slots: N.Category
+  for i: N.Category
+  for sign: N.Category
+  for x: N.Category
+  for rest: N.Category
+  {bind(~read, ~write, N.Refute{}, slots, i, sign, x, rest) == N.Refute{} : N.Category}
+
+def Laws.bind(read, write, slots, i, sign, x, rest):
   {==}
 
 def advance(~read: N.Category -> N.Category -> N.Category,
             ~write: N.Category -> N.Category -> N.Category -> N.Category,
-            +cursor: N.Category, +observed: N.Category) -> N.Category:
+            +cursor: N.Category, +observed: N.Category, +space: N.Category) -> N.Category:
   match cursor:
     case N.Parallel{N.Sequence{N.Parallel{hi, lo}, rest}, slots}:
       Boolean.choose(Chu.feedback(N.Parallel{hi, lo}, observed), enter(~read, rest, slots), N.Refute{})
-    case N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, slots}:
-      enter(~read, rest, Substitution.bind(~write, slots, i, sign, observed))
-    case N.Parallel{N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, N.Sequence{stop, rest}}, slots}:
-      capture(~read, ~write, Chu.feedback(stop, observed), i, sign, observed, slots, Pair.first(cursor), rest)
+    case N.Parallel{N.Sequence{N.Pile{N.Parallel{+i, sign}}, rest}, +slots}:
+      bind(~read, ~write, Capacity.room(N.Construct{}, Map.remove(slots, i), space), slots, i, sign, observed, rest)
+    case N.Parallel{N.Sequence{N.Tick{N.Pile{N.Parallel{+i, sign}}}, N.Sequence{stop, rest}}, +slots}:
+      +held = Option.value(Map.lookup(slots, i), N.Construct{})
+      +others = Map.remove(slots, i)
+      +done = Chu.feedback(stop, observed)
+      allowed = Boolean.choose(done, Capacity.fits(N.Sequence{N.Parallel{i, held}, others}, N.Construct{}, space), Capacity.room(held, others, space))
+      capture(~read, ~write, allowed, done, i, sign, observed, held, others, Pair.first(cursor), rest)
     case _: N.Refute{}
 
 law Laws.advance:
@@ -103,32 +130,34 @@ law Laws.advance:
   for lo: N.Category
   for rest: N.Category
   for slots: N.Category
-  {advance(~read, ~write, N.Parallel{N.Sequence{N.Parallel{hi, lo}, rest}, slots}, N.Parallel{hi, lo}) ==
+  for space: N.Category
+  {advance(~read, ~write, N.Parallel{N.Sequence{N.Parallel{hi, lo}, rest}, slots}, N.Parallel{hi, lo}, space) ==
    enter(~read, rest, slots) : N.Category}
 
-def Laws.advance(read, write, hi, lo, rest, slots):
+def Laws.advance(read, write, hi, lo, rest, slots, space):
   %Chu.Laws.feedback(N.Parallel{hi, lo}) :
-    {advance(~read, ~write, N.Parallel{N.Sequence{N.Parallel{hi, lo}, rest}, slots}, N.Parallel{hi, lo}) ==
+    {advance(~read, ~write, N.Parallel{N.Sequence{N.Parallel{hi, lo}, rest}, slots}, N.Parallel{hi, lo}, space) ==
      Boolean.choose(_, enter(~read, rest, slots), N.Refute{}) : N.Category}
   {==}
 
 def prime(~read: N.Category -> N.Category -> N.Category,
           ~write: N.Category -> N.Category -> N.Category -> N.Category,
-          input: N.Category, cursor: N.Category) -> N.Category:
+          input: N.Category, cursor: N.Category, +space: N.Category) -> N.Category:
   match input cursor:
     case _ N.Refute{}: N.Refute{}
     case N.Construct{} _: cursor
     case N.Sequence{x, xs} _:
-      prime(~read, ~write, xs, advance(~read, ~write, cursor, x))
+      prime(~read, ~write, xs, advance(~read, ~write, cursor, x, space), space)
     case _ _: N.Refute{}
 
 law Laws.prime:
   for ~read: N.Category -> N.Category -> N.Category
   for ~write: N.Category -> N.Category -> N.Category -> N.Category
   for input: N.Category
-  {prime(~read, ~write, input, N.Refute{}) == N.Refute{} : N.Category}
+  for space: N.Category
+  {prime(~read, ~write, input, N.Refute{}, space) == N.Refute{} : N.Category}
 
-def Laws.prime(read, write, input):
+def Laws.prime(read, write, input, space):
   match input:
     case N.Construct{}: {==}
     case N.Sequence{_, _}: {==}
@@ -137,18 +166,34 @@ def Laws.prime(read, write, input):
     case N.Tick{_}: {==}
     case N.Parallel{_, _}: {==}
 
-def resume(~read: N.Category -> N.Category -> N.Category,
+def restore(~read: N.Category -> N.Category -> N.Category,
            ~write: N.Category -> N.Category -> N.Category -> N.Category,
-           cursor: N.Category, +saved: N.Category) -> N.Category:
-  match cursor:
-    case N.Parallel{N.Sequence{N.Tick{N.Pile{N.Parallel{+i, +sign}}}, rest}, +slots}:
+           allowed: N.Category, cursor: N.Category, +saved: N.Category, space: N.Category) -> N.Category:
+  match allowed cursor:
+    case N.Construct{} N.Parallel{N.Sequence{N.Tick{N.Pile{N.Parallel{+i, +sign}}}, rest}, +slots}:
       typed = Option.value(Map.lookup(slots, i), N.Construct{})
       expected = Substitution.substitute(~read, Map.lookup(saved, i), sign, rest, N.Refute{})
       prior = Monoid.combine(Map.remove(slots, i), saved)
       prefix = Substitution.reveal(~read, typed, sign, N.Construct{})
-      prime(~read, ~write, prefix, N.Parallel{expected, prior})
-    case N.Parallel{remaining, slots}: N.Parallel{remaining, Monoid.combine(slots, saved)}
-    case _: N.Refute{}
+      prime(~read, ~write, prefix, N.Parallel{expected, prior}, space)
+    case N.Construct{} N.Parallel{remaining, slots}: N.Parallel{remaining, Monoid.combine(slots, saved)}
+    case _ _: N.Refute{}
+
+law Laws.restore:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for cursor: N.Category
+  for saved: N.Category
+  for space: N.Category
+  {restore(~read, ~write, N.Refute{}, cursor, saved, space) == N.Refute{} : N.Category}
+
+def Laws.restore(read, write, cursor, saved, space):
+  {==}
+
+def resume(~read: N.Category -> N.Category -> N.Category,
+           ~write: N.Category -> N.Category -> N.Category -> N.Category,
+           +cursor: N.Category, +saved: N.Category, +space: N.Category) -> N.Category:
+  restore(~read, ~write, Capacity.fits(Pair.second(cursor), saved, space), cursor, saved, space)
 
 law Laws.resume:
   for ~read: N.Category -> N.Category -> N.Category
@@ -157,9 +202,14 @@ law Laws.resume:
   for sign: N.Category
   for rest: N.Category
   for saved: N.Category
+  for space: N.Category
+  for enough: {N.Construct{} == Capacity.fits(N.Construct{}, saved, space) : N.Category}
   {Prediction.predict(~read,
-     resume(~read, ~write, N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, N.Construct{}}, saved)) ==
+     resume(~read, ~write, N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, N.Construct{}}, saved, space)) ==
    Substitution.recall(~read, Map.lookup(saved, i), sign) : N.Category}
 
-def Laws.resume(read, write, i, sign, rest, saved):
+def Laws.resume(read, write, i, sign, rest, saved, space, enough):
+  %enough :
+    {Prediction.predict(~read, restore(~read, ~write, _, N.Parallel{N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, N.Construct{}}, saved, space)) ==
+     Substitution.recall(~read, Map.lookup(saved, i), sign) : N.Category}
   {==}

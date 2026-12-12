@@ -1,4 +1,5 @@
 import ../N.bend as N
+import ../algebra/Arithmetic.bend as Arithmetic
 import ../collections/List.bend as Items
 import ../collections/Map.bend as Map
 import ../collections/Option.bend as Option
@@ -8,9 +9,9 @@ import ../computation/Pattern.bend as Pattern
 import ../computation/Resources.bend as Resources
 import ../encoding/Byte.bend as Byte
 import ../information/PrefixCode.bend as PrefixCode
-import ./Prediction.bend as Prediction
 import ../logic/Boolean.bend as Boolean
 import ../numbers/Order.bend as Order
+import ./Prediction.bend as Prediction
 
 def weight(length: N.Category) -> N.Category:
   N.Parallel{N.Tick{N.Construct{}}, length}
@@ -128,8 +129,9 @@ def Laws.source(x, y):
 
 def forecast(~read: N.Category -> N.Category -> N.Category,
              ~write: N.Category -> N.Category -> N.Category -> N.Category,
-             program: N.Category, prefix: N.Category) -> N.Category:
-  cursor = Pattern.prime(~read, ~write, prefix, N.Parallel{source(program), N.Construct{}})
+             program: N.Category, +prefix: N.Category) -> N.Category:
+  space = Arithmetic.multiply(Items.length(prefix), Byte.width())
+  cursor = Pattern.prime(~read, ~write, prefix, N.Parallel{source(program), N.Construct{}}, space)
   +result = Prediction.predict(~read, cursor)
   Boolean.choose(Byte.is_byte(Option.value(result, N.Refute{})), result, N.Refute{})
 
@@ -173,19 +175,22 @@ def Laws.tally(read, write, index, program, prefix, x, predicted):
 
 def demand(request: N.Category) -> N.Category:
   match request:
-    case N.Parallel{length, +program}:
-      N.Parallel{PrefixCode.category(program, length), PrefixCode.category(program, Byte.width())}
+    case N.Parallel{+length, +program}:
+      payload = Arithmetic.multiply(length, Byte.width())
+      N.Parallel{PrefixCode.category(program, length), Arithmetic.add(payload, PrefixCode.category(program, Byte.width()))}
     case _: N.Refute{}
 
 law Laws.demand:
   for program: N.Category
   for length: N.Category
   {demand(N.Parallel{N.Tick{length}, program}) ==
-   N.Parallel{N.Tick{Pair.first(demand(N.Parallel{length, program}))}, Pair.second(demand(N.Parallel{length, program}))} : N.Category}
+   N.Parallel{N.Tick{Pair.first(demand(N.Parallel{length, program}))},
+              Arithmetic.add(Byte.width(), Pair.second(demand(N.Parallel{length, program})))} : N.Category}
 
 def Laws.demand(program, length):
   %PrefixCode.Laws.category(program, length) :
-    {demand(N.Parallel{N.Tick{length}, program}) == N.Parallel{_, Pair.second(demand(N.Parallel{length, program}))} : N.Category}
+    {demand(N.Parallel{N.Tick{length}, program}) == N.Parallel{_,
+              Arithmetic.add(Byte.width(), Pair.second(demand(N.Parallel{length, program})))} : N.Category}
   {==}
 
 def search(~read: N.Category -> N.Category -> N.Category,

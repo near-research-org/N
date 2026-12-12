@@ -53,10 +53,10 @@ def Laws.start(read, write, prefix, available):
 def context(~read: N.Category -> N.Category -> N.Category,
             ~write: N.Category -> N.Category -> N.Category -> N.Category,
             ~load: N.Category -> N.Category -> N.Category,
-            active: N.Category, storage: N.Category) -> N.Category:
+            active: N.Category, storage: N.Category, space: N.Category) -> N.Category:
   match active:
     case N.Parallel{index, cursor}:
-      Pattern.resume(~read, ~write, cursor, load(storage, index))
+      Pattern.resume(~read, ~write, cursor, load(storage, index), space)
     case _: N.Refute{}
 
 law Laws.context:
@@ -64,9 +64,10 @@ law Laws.context:
   for ~write: N.Category -> N.Category -> N.Category -> N.Category
   for ~load: N.Category -> N.Category -> N.Category
   for storage: N.Category
-  {context(~read, ~write, ~load, N.Refute{}, storage) == N.Refute{} : N.Category}
+  for space: N.Category
+  {context(~read, ~write, ~load, N.Refute{}, storage, space) == N.Refute{} : N.Category}
 
-def Laws.context(read, write, load, storage):
+def Laws.context(read, write, load, storage, space):
   {==}
 
 def retain(~save: N.Category -> N.Category -> N.Category -> N.Category,
@@ -93,8 +94,8 @@ def advance(~read: N.Category -> N.Category -> N.Category,
             ~write: N.Category -> N.Category -> N.Category -> N.Category,
             turn: N.Category, observation: N.Category) -> N.Category:
   match turn:
-    case N.Parallel{N.Parallel{index, cursor}, queue}:
-      N.Parallel{N.Parallel{index, Pattern.advance(~read, ~write, cursor, observation)}, queue}
+    case N.Parallel{N.Parallel{index, cursor}, +queue}:
+      N.Parallel{N.Parallel{index, Pattern.advance(~read, ~write, cursor, observation, Pair.second(Pair.second(queue)))}, queue}
     case _: turn
 
 law Laws.advance:
