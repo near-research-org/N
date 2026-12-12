@@ -267,15 +267,35 @@ law Laws.compare:
 def Laws.compare(previous, incumbent, width):
   {==}
 
-def search(samples: N.Category, +observed: N.Category, available: N.Category,
-           incumbent: N.Category, +width: N.Category) -> N.Category:
+def commitment(winner: N.Category) -> N.Category:
+  match winner:
+    case N.Parallel{N.Parallel{source, _}, _}: Factorization.work(source)
+    case _: N.Construct{}
+
+law Laws.commitment:
+  for source: N.Category
+  for columns: N.Category
+  for sample: N.Category
+  {N.Parallel{commitment(N.Refute{}), commitment(N.Parallel{N.Parallel{source, columns}, sample})} ==
+   N.Parallel{N.Construct{}, Factorization.work(source)} : N.Category}
+
+def Laws.commitment(source, columns, sample):
+  {==}
+
+def search(samples: N.Category, +observed: N.Category, +available: N.Category,
+           +incumbent: N.Category, +width: N.Category) -> N.Category:
   match samples available:
-    case N.Sequence{+previous, rest} N.Parallel{N.Tick{time}, +space}:
+    case N.Sequence{+previous, rest} N.Parallel{N.Tick{_}, N.Tick{_}}:
       work = Arithmetic.add(Items.length(previous), Items.length(observed))
-      +remaining = Resources.spend(N.Parallel{work, N.Construct{}}, N.Parallel{N.Tick{time}, space})
+      +remaining = Resources.spend(N.Parallel{work, N.Construct{}}, available)
       proposal = induce(previous, observed, Pair.first(remaining), width)
-      search(rest, observed, remaining, compare(proposal, previous, incumbent, width), width)
-    case _ _: Pair.second(incumbent)
+      +offer = compare(proposal, previous, incumbent, width)
+      funded = Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, remaining)
+      best = Boolean.choose(funded, offer, incumbent)
+      proceed = Resources.fits(N.Parallel{commitment(Pair.second(incumbent)), N.Construct{}}, remaining)
+      Boolean.choose(proceed, search(rest, observed, remaining, best, width),
+                     N.Parallel{Pair.second(incumbent), available})
+    case _ _: N.Parallel{Pair.second(incumbent), available}
 
 law Laws.search:
   for samples: N.Category
@@ -283,7 +303,8 @@ law Laws.search:
   for space: N.Category
   for incumbent: N.Category
   for width: N.Category
-  {search(samples, observed, N.Parallel{N.Construct{}, space}, incumbent, width) == Pair.second(incumbent) : N.Category}
+  {search(samples, observed, N.Parallel{N.Construct{}, space}, incumbent, width) ==
+   N.Parallel{Pair.second(incumbent), N.Parallel{N.Construct{}, space}} : N.Category}
 
 def Laws.search(samples, observed, space, incumbent, width):
   match samples:
