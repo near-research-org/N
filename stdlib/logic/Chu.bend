@@ -22,3 +22,28 @@ law Laws.feedback:
 
 def Laws.feedback(observation):
   Equality.Laws.equal(observation)
+
+law Laws.endpoints:
+  for input: N.Category
+  for output: N.Category
+  {interaction(input, output) == N.Sequence{input, output} : N.Category}
+
+def Laws.endpoints(input, output):
+  {==}
+
+law Laws.agreement:
+  for prediction: N.Category
+  for observed: N.Category
+  {feedback(prediction, observed) == Equality.equal(prediction, observed) : N.Category}
+
+def Laws.agreement(prediction, observed):
+  {==}
+
+law Laws.disagreement:
+  for +prediction: N.Category
+  for +observed: N.Category
+  for different: {prediction == observed : N.Category} -> {N.Refute{} == N.Construct{} : N.Category}
+  {feedback(prediction, observed) == N.Refute{} : N.Category}
+
+def Laws.disagreement(prediction, observed, different):
+  Equality.Laws.distinct(prediction, observed, different)

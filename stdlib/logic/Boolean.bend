@@ -141,3 +141,105 @@ law Laws.right:
 
 def Laws.right(a, b, valid):
   Laws.left(b, a, %Laws.both(a, b) : {_ == N.Construct{} : N.Category}; valid)
+
+law Laws.conjunction:
+  for a: N.Category
+  for b: N.Category
+  {both(a, b) == choose(a, choose(b, N.Construct{}, N.Refute{}), N.Refute{}) : N.Category}
+
+def Laws.conjunction(a, b):
+  match a:
+    case N.Construct{}:
+      match b:
+        case N.Construct{}: {==}
+        case N.Refute{}: {==}
+        case N.Pile{_}: {==}
+        case N.Tick{_}: {==}
+        case N.Parallel{_, _}: {==}
+        case N.Sequence{_, _}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
+
+law Laws.disjunction:
+  for a: N.Category
+  for b: N.Category
+  {either(a, b) == choose(a, N.Construct{}, choose(b, N.Construct{}, N.Refute{})) : N.Category}
+
+def Laws.disjunction(a, b):
+  match a b:
+    case N.Construct{} N.Construct{}: {==}
+    case N.Construct{} N.Refute{}: {==}
+    case N.Construct{} N.Pile{_}: {==}
+    case N.Construct{} N.Tick{_}: {==}
+    case N.Construct{} N.Parallel{_, _}: {==}
+    case N.Construct{} N.Sequence{_, _}: {==}
+    case N.Refute{} N.Construct{}: {==}
+    case N.Refute{} N.Refute{}: {==}
+    case N.Refute{} N.Pile{_}: {==}
+    case N.Refute{} N.Tick{_}: {==}
+    case N.Refute{} N.Parallel{_, _}: {==}
+    case N.Refute{} N.Sequence{_, _}: {==}
+    case N.Pile{_} N.Construct{}: {==}
+    case N.Pile{_} N.Refute{}: {==}
+    case N.Pile{_} N.Pile{_}: {==}
+    case N.Pile{_} N.Tick{_}: {==}
+    case N.Pile{_} N.Parallel{_, _}: {==}
+    case N.Pile{_} N.Sequence{_, _}: {==}
+    case N.Tick{_} N.Construct{}: {==}
+    case N.Tick{_} N.Refute{}: {==}
+    case N.Tick{_} N.Pile{_}: {==}
+    case N.Tick{_} N.Tick{_}: {==}
+    case N.Tick{_} N.Parallel{_, _}: {==}
+    case N.Tick{_} N.Sequence{_, _}: {==}
+    case N.Parallel{_, _} N.Construct{}: {==}
+    case N.Parallel{_, _} N.Refute{}: {==}
+    case N.Parallel{_, _} N.Pile{_}: {==}
+    case N.Parallel{_, _} N.Tick{_}: {==}
+    case N.Parallel{_, _} N.Parallel{_, _}: {==}
+    case N.Parallel{_, _} N.Sequence{_, _}: {==}
+    case N.Sequence{_, _} N.Construct{}: {==}
+    case N.Sequence{_, _} N.Refute{}: {==}
+    case N.Sequence{_, _} N.Pile{_}: {==}
+    case N.Sequence{_, _} N.Tick{_}: {==}
+    case N.Sequence{_, _} N.Parallel{_, _}: {==}
+    case N.Sequence{_, _} N.Sequence{_, _}: {==}
+
+law Laws.both_boolean:
+  for a: N.Category
+  for b: N.Category
+  {both(a, b) == choose(both(a, b), N.Construct{}, N.Refute{}) : N.Category}
+
+def Laws.both_boolean(a, b):
+  match a:
+    case N.Construct{}:
+      match b:
+        case N.Construct{}: {==}
+        case N.Refute{}: {==}
+        case N.Pile{_}: {==}
+        case N.Tick{_}: {==}
+        case N.Parallel{_, _}: {==}
+        case N.Sequence{_, _}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
+
+law Laws.rejection:
+  for flag: N.Category
+  for reject: {flag == N.Construct{} : N.Category} -> {N.Refute{} == N.Construct{} : N.Category}
+  {choose(flag, N.Construct{}, N.Refute{}) == N.Refute{} : N.Category}
+
+def Laws.rejection(flag, reject):
+  match flag:
+    case N.Construct{}:
+      %reject({==}) : {_ == N.Refute{} : N.Category}
+      {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}

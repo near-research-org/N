@@ -160,3 +160,60 @@ def Laws.reflect(a, b, same):
       %Laws.reflect(x1, y1, Boolean.Laws.right(equal(x0, y0), equal(x1, y1), same)) :
         {a == N.Sequence{x0, _} : N.Category}
       {==}
+
+law Laws.equal_boolean:
+  for a: N.Category
+  for b: N.Category
+  {equal(a, b) == Boolean.choose(equal(a, b), N.Construct{}, N.Refute{}) : N.Category}
+
+def Laws.equal_boolean(a, b):
+  match a b:
+    case N.Construct{} N.Construct{}: {==}
+    case N.Construct{} N.Refute{}: {==}
+    case N.Construct{} N.Pile{_}: {==}
+    case N.Construct{} N.Tick{_}: {==}
+    case N.Construct{} N.Parallel{_, _}: {==}
+    case N.Construct{} N.Sequence{_, _}: {==}
+    case N.Refute{} N.Construct{}: {==}
+    case N.Refute{} N.Refute{}: {==}
+    case N.Refute{} N.Pile{_}: {==}
+    case N.Refute{} N.Tick{_}: {==}
+    case N.Refute{} N.Parallel{_, _}: {==}
+    case N.Refute{} N.Sequence{_, _}: {==}
+    case N.Pile{_} N.Construct{}: {==}
+    case N.Pile{_} N.Refute{}: {==}
+    case N.Pile{x} N.Pile{y}: Laws.equal_boolean(x, y)
+    case N.Pile{_} N.Tick{_}: {==}
+    case N.Pile{_} N.Parallel{_, _}: {==}
+    case N.Pile{_} N.Sequence{_, _}: {==}
+    case N.Tick{_} N.Construct{}: {==}
+    case N.Tick{_} N.Refute{}: {==}
+    case N.Tick{_} N.Pile{_}: {==}
+    case N.Tick{x} N.Tick{y}: Laws.equal_boolean(x, y)
+    case N.Tick{_} N.Parallel{_, _}: {==}
+    case N.Tick{_} N.Sequence{_, _}: {==}
+    case N.Parallel{_, _} N.Construct{}: {==}
+    case N.Parallel{_, _} N.Refute{}: {==}
+    case N.Parallel{_, _} N.Pile{_}: {==}
+    case N.Parallel{_, _} N.Tick{_}: {==}
+    case N.Parallel{a0, a1} N.Parallel{b0, b1}:
+      Boolean.Laws.both_boolean(equal(a0, b0), equal(a1, b1))
+    case N.Parallel{_, _} N.Sequence{_, _}: {==}
+    case N.Sequence{_, _} N.Construct{}: {==}
+    case N.Sequence{_, _} N.Refute{}: {==}
+    case N.Sequence{_, _} N.Pile{_}: {==}
+    case N.Sequence{_, _} N.Tick{_}: {==}
+    case N.Sequence{_, _} N.Parallel{_, _}: {==}
+    case N.Sequence{a0, a1} N.Sequence{b0, b1}:
+      Boolean.Laws.both_boolean(equal(a0, b0), equal(a1, b1))
+
+law Laws.distinct:
+  for +a: N.Category
+  for +b: N.Category
+  for different: {a == b : N.Category} -> {N.Refute{} == N.Construct{} : N.Category}
+  {equal(a, b) == N.Refute{} : N.Category}
+
+def Laws.distinct(a, b, different):
+  %Boolean.Laws.rejection(equal(a, b), same => different(Laws.reflect(a, b, same))) :
+    {equal(a, b) == _ : N.Category}
+  Laws.equal_boolean(a, b)

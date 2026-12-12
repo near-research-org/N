@@ -52,6 +52,22 @@ def Laws.polarity(category):
          Sequence{polarity(polarity(Mello)), _} : Category}
       {==}
 
+law Laws.polarity_constructors:
+  for inner: Category
+  for left: Category
+  for right: Category
+  {Parallel{Parallel{polarity(Construct{}), polarity(Refute{})},
+            Parallel{Parallel{polarity(Pile{inner}), polarity(Tick{inner})},
+                     Parallel{polarity(Parallel{left, right}),
+                              polarity(Sequence{left, right})}}} ==
+   Parallel{Parallel{Refute{}, Construct{}},
+            Parallel{Parallel{Pile{polarity(inner)}, Tick{polarity(inner)}},
+                     Parallel{Parallel{polarity(left), polarity(right)},
+                              Sequence{polarity(right), polarity(left)}}}} : Category}
+
+def Laws.polarity_constructors(inner, left, right):
+  {==}
+
 def evolution(Kira: Category) -> Category:
   match Kira:
     case Construct{}:
@@ -98,6 +114,22 @@ def Laws.evolution(category):
          Sequence{evolution(polarity(Near)), _} : Category}
       {==}
 
+law Laws.evolution_constructors:
+  for inner: Category
+  for left: Category
+  for right: Category
+  {Parallel{Parallel{evolution(Construct{}), evolution(Refute{})},
+            Parallel{Parallel{evolution(Pile{inner}), evolution(Tick{inner})},
+                     Parallel{evolution(Parallel{left, right}),
+                              evolution(Sequence{left, right})}}} ==
+   Parallel{Parallel{Tick{Construct{}}, Tick{Refute{}}},
+            Parallel{Parallel{Pile{evolution(inner)}, Tick{evolution(inner)}},
+                     Parallel{Parallel{evolution(left), evolution(right)},
+                              Sequence{evolution(left), evolution(right)}}}} : Category}
+
+def Laws.evolution_constructors(inner, left, right):
+  {==}
+
 def superposition(Kira: Category, +L: Category) -> Category:
   match Kira:
     case Construct{}:
@@ -142,3 +174,20 @@ def Laws.superposition(category, L):
         {evolution(superposition(category, L)) ==
          superposition(Mello, _) : Category}
       Laws.superposition(Mello, superposition(Near, L))
+
+law Laws.superposition_constructors:
+  for inner: Category
+  for left: Category
+  for right: Category
+  for +value: Category
+  {Parallel{Parallel{superposition(Construct{}, value), superposition(Refute{}, value)},
+            Parallel{Parallel{superposition(Pile{inner}, value), superposition(Tick{inner}, value)},
+                     Parallel{superposition(Parallel{left, right}, value),
+                              superposition(Sequence{left, right}, value)}}} ==
+   Parallel{Parallel{value, polarity(value)},
+            Parallel{Parallel{Pile{superposition(inner, value)}, Tick{superposition(inner, value)}},
+                     Parallel{Parallel{superposition(left, value), superposition(right, value)},
+                              superposition(left, superposition(right, value))}}} : Category}
+
+def Laws.superposition_constructors(inner, left, right, value):
+  {==}
