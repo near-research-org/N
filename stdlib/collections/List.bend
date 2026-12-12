@@ -1,4 +1,5 @@
 import ../N.bend as N
+import ./Pair.bend as Pair
 import ../logic/Boolean.bend as Boolean
 import ../numbers/Natural.bend as Natural
 import ../algebra/Monoid.bend as Monoid
@@ -144,3 +145,69 @@ def Laws.flatten(a, b):
     case N.Pile{_}: {==}
     case N.Tick{_}: {==}
     case N.Parallel{_, _}: {==}
+
+def cut(equal: N.Category, x: N.Category, part: N.Category, groups: N.Category) -> N.Category:
+  match equal:
+    case N.Construct{}: N.Parallel{N.Construct{}, N.Sequence{reverse(part), groups}}
+    case _: N.Parallel{N.Sequence{x, part}, groups}
+
+law Laws.cut:
+  for x: N.Category
+  for part: N.Category
+  for groups: N.Category
+  {cut(Equality.equal(x, x), x, part, groups) == N.Parallel{N.Construct{}, N.Sequence{reverse(part), groups}} : N.Category}
+
+def Laws.cut(x, part, groups):
+  %Equality.Laws.equal(x) :
+    {cut(Equality.equal(x, x), x, part, groups) == cut(_, x, part, groups) : N.Category}
+  {==}
+
+def split_into(items: N.Category, +separator: N.Category, part: N.Category, groups: N.Category) -> N.Category:
+  match items:
+    case N.Construct{}: reverse(N.Sequence{reverse(part), groups})
+    case N.Sequence{+x, xs}:
+      +pair = cut(Equality.equal(x, separator), x, part, groups)
+      split_into(xs, separator, Pair.first(pair), Pair.second(pair))
+    case _: N.Refute{}
+
+law Laws.split_into:
+  for head: N.Category
+  for tail: N.Category
+  for part: N.Category
+  for groups: N.Category
+  {split_into(N.Sequence{head, tail}, head, part, groups) ==
+   split_into(tail, head, N.Construct{}, N.Sequence{reverse(part), groups}) : N.Category}
+
+def Laws.split_into(head, tail, part, groups):
+  %Laws.cut(head, part, groups) :
+    {split_into(N.Sequence{head, tail}, head, part, groups) ==
+     split_into(tail, head, Pair.first(_), Pair.second(_)) : N.Category}
+  {==}
+
+def split(items: N.Category, separator: N.Category) -> N.Category:
+  split_into(items, separator, N.Construct{}, N.Construct{})
+
+law Laws.split:
+  for x: N.Category
+  {split(N.Sequence{x, N.Construct{}}, x) ==
+   N.Sequence{N.Construct{}, N.Sequence{N.Construct{}, N.Construct{}}} : N.Category}
+
+def Laws.split(x):
+  Laws.split_into(x, N.Construct{}, N.Construct{}, N.Construct{})
+
+def join(parts: N.Category, +separator: N.Category) -> N.Category:
+  match parts:
+    case N.Construct{}: N.Construct{}
+    case N.Sequence{part, N.Construct{}}: part
+    case N.Sequence{part, N.Sequence{next, rest}}:
+      Monoid.combine(part, N.Sequence{separator, join(N.Sequence{next, rest}, separator)})
+    case _: N.Refute{}
+
+law Laws.join:
+  for x: N.Category
+  {join(split(N.Sequence{x, N.Construct{}}, x), x) == N.Sequence{x, N.Construct{}} : N.Category}
+
+def Laws.join(x):
+  %Laws.split(x) :
+    {join(split(N.Sequence{x, N.Construct{}}, x), x) == join(_, x) : N.Category}
+  {==}

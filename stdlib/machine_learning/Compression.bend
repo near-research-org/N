@@ -1,0 +1,164 @@
+import ../N.bend as N
+import ../information/Segmentation.bend as Segmentation
+import ../logic/Equality.bend as Equality
+import ../collections/Pair.bend as Pair
+import ../algebra/Arithmetic.bend as Arithmetic
+import ../numbers/Order.bend as Order
+import ../logic/AntiUnification.bend as AntiUnification
+import ../logic/Boolean.bend as Boolean
+import ./Selection.bend as Selection
+import ../information/PrefixCode.bend as PrefixCode
+import ../information/Factorization.bend as Factorization
+
+def cost(+body: N.Category, +width: N.Category) -> N.Category:
+  Arithmetic.add(PrefixCode.length(body, width), Factorization.work(body))
+
+law Laws.cost:
+  for +width: N.Category
+  for a: N.Category
+  for b: N.Category
+  for +rest: N.Category
+  {cost(N.Sequence{N.Parallel{a, b}, rest}, width) ==
+   Arithmetic.add(PrefixCode.atom(N.Parallel{a, b}, width),
+                  Arithmetic.add(PrefixCode.length(rest, width), N.Tick{Factorization.work(rest)})) : N.Category}
+
+def Laws.cost(width, a, b, rest):
+  Arithmetic.Laws.add(PrefixCode.atom(N.Parallel{a, b}, width), PrefixCode.length(rest, width),
+                      N.Tick{Factorization.work(rest)})
+
+def joint(factored: N.Category, +width: N.Category) -> N.Category:
+  match factored:
+    case N.Parallel{+body, columns}:
+      +work = Factorization.work(body)
+      Arithmetic.add(Arithmetic.add(PrefixCode.length(body, width), PrefixCode.arguments(columns, width)), Arithmetic.add(work, work))
+    case _: N.Refute{}
+
+law Laws.joint:
+  for width: N.Category
+  {joint(N.Parallel{N.Construct{}, N.Construct{}}, width) == Arithmetic.add(cost(N.Construct{}, width), cost(N.Construct{}, width)) : N.Category}
+
+def Laws.joint(width):
+  {==}
+
+def accept(+proposal: N.Category, +left: N.Category, +right: N.Category, +width: N.Category) -> N.Category:
+  Selection.improves(AntiUnification.preserves(proposal, left, right), Arithmetic.add(cost(left, width), cost(right, width)), joint(proposal, width))
+
+law Laws.accept:
+  for +width: N.Category
+  for left: N.Category
+  for right: N.Category
+  {accept(N.Refute{}, left, right, width) == N.Refute{} : N.Category}
+
+def Laws.accept(width, left, right):
+  Boolean.Laws.both(Order.less_than(N.Refute{}, Arithmetic.add(cost(left, width), cost(right, width))), N.Refute{})
+
+def compress(+left: N.Category, +right: N.Category, +width: N.Category) -> N.Category:
+  +proposal = AntiUnification.factor(left, right)
+  Boolean.choose(accept(proposal, left, right, width), proposal, N.Refute{})
+
+law Laws.compress:
+  for width: N.Category
+  {compress(N.Construct{}, N.Construct{}, width) == N.Refute{} : N.Category}
+
+def Laws.compress(width):
+  {==}
+
+def fold(sources: N.Category, root: N.Category, arguments: N.Category, +width: N.Category) -> N.Category:
+  match sources root:
+    case _ N.Refute{}: N.Refute{}
+    case N.Construct{} _: N.Parallel{root, arguments}
+    case N.Sequence{source, rest} _:
+      +shared = compress(root, source, width)
+      fold(rest, Pair.first(shared), N.Sequence{Pair.second(shared), arguments}, width)
+    case _ _: N.Refute{}
+
+law Laws.fold:
+  for width: N.Category
+  for source: N.Category
+  for arguments: N.Category
+  {fold(N.Sequence{source, N.Construct{}}, N.Refute{}, arguments, width) == N.Refute{} : N.Category}
+
+def Laws.fold(width, source, arguments):
+  {==}
+
+def recursive(sources: N.Category, width: N.Category) -> N.Category:
+  match sources:
+    case N.Sequence{+source, +rest}:
+      Factorization.verify(fold(rest, source, N.Construct{}, width), N.Sequence{source, rest})
+    case _: N.Refute{}
+
+law Laws.recursive:
+  for width: N.Category
+  for x: N.Category
+  for xs: N.Category
+  {recursive(N.Sequence{N.Sequence{x, xs}, N.Construct{}}, width) ==
+   N.Parallel{N.Sequence{x, xs}, N.Construct{}} : N.Category}
+
+def Laws.recursive(width, x, xs):
+  Factorization.Laws.verify(N.Sequence{x, xs}, N.Construct{})
+
+def extend(proposal: N.Category, previous: N.Category, rest: N.Category, fallback: N.Category) -> N.Category:
+  match proposal:
+    case N.Parallel{root, columns}: N.Sequence{N.Parallel{root, N.Sequence{columns, previous}}, rest}
+    case _: fallback
+
+law Laws.extend:
+  for previous: N.Category
+  for rest: N.Category
+  for fallback: N.Category
+  {extend(N.Refute{}, previous, rest, fallback) == fallback : N.Category}
+
+def Laws.extend(previous, rest, fallback):
+  {==}
+
+def insert(+source: N.Category, +forest: N.Category, +width: N.Category) -> N.Category:
+  match forest:
+    case N.Construct{}: N.Sequence{N.Parallel{source, N.Construct{}}, N.Construct{}}
+    case N.Sequence{N.Parallel{root, arguments}, rest}:
+      +raw: N.Category = N.Sequence{N.Parallel{source, N.Construct{}}, forest}
+      +next = extend(compress(root, source, width), arguments, rest, raw)
+      Boolean.choose(Equality.equal(Factorization.expand(next), N.Sequence{source, Factorization.expand(forest)}),
+                     next, raw)
+    case _: N.Refute{}
+
+law Laws.insert:
+  for source: N.Category
+  for width: N.Category
+  {Factorization.expand(insert(source, N.Construct{}, width)) == N.Sequence{source, N.Construct{}} : N.Category}
+
+def Laws.insert(source, width):
+  {==}
+
+def prefer(+candidate: N.Category, +incumbent: N.Category, +width: N.Category) -> N.Category:
+  match candidate incumbent:
+    case N.Parallel{_, _} N.Refute{}: candidate
+    case N.Parallel{_, _} N.Parallel{_, _}:
+      Boolean.choose(Order.less_than(joint(candidate, width), joint(incumbent, width)), candidate, incumbent)
+    case _ _: incumbent
+
+law Laws.prefer:
+  for incumbent: N.Category
+  for width: N.Category
+  {prefer(N.Refute{}, incumbent, width) == incumbent : N.Category}
+
+def Laws.prefer(incumbent, width):
+  {==}
+
+def segmented(separators: N.Category, +left: N.Category, +right: N.Category, +width: N.Category, incumbent: N.Category) -> N.Category:
+  match separators:
+    case N.Sequence{separator, rest}:
+      +proposal = Segmentation.factor(left, right, separator)
+      better = Order.less_than(joint(proposal, width), Arithmetic.add(cost(left, width), cost(right, width)))
+      candidate = Boolean.choose(better, proposal, N.Refute{})
+      segmented(rest, left, right, width, prefer(candidate, incumbent, width))
+    case _: incumbent
+
+law Laws.segmented:
+  for separator: N.Category
+  for width: N.Category
+  for incumbent: N.Category
+  {segmented(N.Sequence{separator, N.Construct{}}, N.Construct{}, N.Construct{}, width, incumbent) ==
+   incumbent : N.Category}
+
+def Laws.segmented(separator, width, incumbent):
+  {==}
