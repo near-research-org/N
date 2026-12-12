@@ -1,4 +1,3 @@
-import Base
 import ../N.bend as N
 
 def zero() -> N.Category:
@@ -32,12 +31,12 @@ def natural(category: N.Category) -> N.Category:
 law Laws.natural:
   for m: N.Category
   for n: N.Category
-  {natural(zero()) == N.Construct{} : N.Category} &
-  {natural(successor(n)) == natural(n) : N.Category} &
-  {natural(N.Refute{}) == N.Refute{} : N.Category} &
-  {natural(N.Pile{n}) == N.Refute{} : N.Category} &
-  {natural(N.Parallel{m, n}) == N.Refute{} : N.Category} &
-  {natural(N.Sequence{m, n}) == N.Refute{} : N.Category}
+  {N.Parallel{N.Parallel{natural(zero()), natural(successor(n))},
+              N.Parallel{N.Parallel{natural(N.Refute{}), natural(N.Pile{n})},
+                         N.Parallel{natural(N.Parallel{m, n}), natural(N.Sequence{m, n})}}} ==
+   N.Parallel{N.Parallel{N.Construct{}, natural(n)},
+              N.Parallel{N.Parallel{N.Refute{}, N.Refute{}},
+                         N.Parallel{N.Refute{}, N.Refute{}}}} : N.Category}
 
 def Laws.natural(m, n):
-  ({==}, {==}, {==}, {==}, {==}, {==})
+  {==}
