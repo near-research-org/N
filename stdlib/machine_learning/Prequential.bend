@@ -280,7 +280,7 @@ def accumulate(~read: N.Category -> N.Category -> N.Category,
       next = Session.finish(~save, session, state)
       N.Parallel{next, N.Parallel{bits, Pair.second(Pair.second(session))}}
     case N.Sequence{+x, xs}:
-      +retained = Session.finish(~save, session, state)
+      +retained = Session.retain(~save, Pair.first(session), state)
       +turn = Session.resume(~read, ~write, session, past)
       +active = Pair.first(turn)
       +cursor = Session.context(~read, ~write, ~load, active, retained, Pair.second(Pair.second(Pair.second(turn))))

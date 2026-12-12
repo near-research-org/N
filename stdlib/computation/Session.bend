@@ -134,3 +134,21 @@ def Laws.finish(save, index, cursor, queue, storage, slots, complete):
     {finish(~save, N.Parallel{N.Parallel{index, cursor}, queue}, storage) ==
      retain(~save, N.Parallel{index, _}, storage) : N.Category}
   {==}
+
+law Laws.pending:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for ~load: N.Category -> N.Category -> N.Category
+  for ~save: N.Category -> N.Category -> N.Category -> N.Category
+  for index: N.Category
+  for item: N.Category
+  for rest: N.Category
+  for slots: N.Category
+  for storage: N.Category
+  for space: N.Category
+  {context(~read, ~write, ~load, N.Parallel{index, N.Parallel{N.Sequence{item, rest}, slots}},
+           retain(~save, N.Parallel{index, N.Parallel{N.Sequence{item, rest}, slots}}, storage), space) ==
+   Pattern.resume(~read, ~write, N.Parallel{N.Sequence{item, rest}, slots}, load(storage, index), space) : N.Category}
+
+def Laws.pending(read, write, load, save, index, item, rest, slots, storage, space):
+  {==}
