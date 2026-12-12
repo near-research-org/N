@@ -5,10 +5,11 @@ import ../collections/Option.bend as Option
 import ../collections/Pair.bend as Pair
 import ../logic/Boolean.bend as Boolean
 import ../logic/Chu.bend as Chu
+import ../logic/Equality.bend as Equality
 import ../logic/Substitution.bend as Substitution
 import ../machine_learning/Prediction.bend as Prediction
 
-def enter(~read: N.Category -> N.Category -> N.Category,
+def expand(~read: N.Category -> N.Category -> N.Category,
           +remaining: N.Category, +slots: N.Category) -> N.Category:
   match remaining:
     case N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}:
@@ -16,21 +17,44 @@ def enter(~read: N.Category -> N.Category -> N.Category,
       N.Parallel{next, slots}
     case _: N.Parallel{remaining, slots}
 
-law Laws.enter:
+law Laws.expand:
   for ~read: N.Category -> N.Category -> N.Category
   for i: N.Category
   for sign: N.Category
   for rest: N.Category
   for slots: N.Category
   for values: N.Category
-  {enter(~read, N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}, Map.put(slots, i, values)) ==
+  {expand(~read, N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}, Map.put(slots, i, values)) ==
    N.Parallel{Substitution.reveal(~read, values, sign, rest), Map.put(slots, i, values)} : N.Category}
 
-def Laws.enter(read, i, sign, rest, slots, values):
+def Laws.expand(read, i, sign, rest, slots, values):
   %Map.Laws.put(slots, i, values) :
-    {enter(~read, N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}, Map.put(slots, i, values)) ==
+    {expand(~read, N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}, Map.put(slots, i, values)) ==
      N.Parallel{Substitution.substitute(~read, _, sign, rest, N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}),
                 Map.put(slots, i, values)} : N.Category}
+  {==}
+
+def enter(~read: N.Category -> N.Category -> N.Category,
+          +remaining: N.Category, +slots: N.Category) -> N.Category:
+  match remaining:
+    case N.Sequence{N.Tick{N.Pile{N.Parallel{i, _}}}, rest}:
+      Boolean.choose(Equality.equal(Map.lookup(slots, i), N.Pile{N.Construct{}}), enter(~read, rest, slots), expand(~read, remaining, slots))
+    case _: N.Parallel{remaining, slots}
+
+law Laws.enter:
+  for ~read: N.Category -> N.Category -> N.Category
+  for +i: N.Category
+  for sign: N.Category
+  for rest: N.Category
+  for +slots: N.Category
+  {enter(~read, N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}, Map.put(slots, i, N.Construct{})) ==
+   enter(~read, rest, Map.put(slots, i, N.Construct{})) : N.Category}
+
+def Laws.enter(read, i, sign, rest, slots):
+  %Map.Laws.put(slots, i, N.Construct{}) :
+    {enter(~read, N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}, Map.put(slots, i, N.Construct{})) ==
+     Boolean.choose(Equality.equal(_, N.Pile{N.Construct{}}), enter(~read, rest, Map.put(slots, i, N.Construct{})),
+      expand(~read, N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}, Map.put(slots, i, N.Construct{}))) : N.Category}
   {==}
 
 def capture(~read: N.Category -> N.Category -> N.Category,
