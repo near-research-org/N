@@ -390,3 +390,112 @@ law Laws.join_next:
 
 def Laws.join_next(part, next, rest, separator):
   {==}
+
+law Laws.reverse_combine:
+  for items: N.Category
+  for rest: N.Category
+  for end: N.Category
+  {Monoid.combine(reverse_into(items, rest), end) == reverse_into(items, Monoid.combine(rest, end)) : N.Category}
+
+def Laws.reverse_combine(items, rest, end):
+  match items:
+    case N.Construct{}: {==}
+    case N.Sequence{x, xs}: Laws.reverse_combine(xs, push(x, rest), end)
+    case N.Refute{}: {==}
+    case N.Tick{_}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+
+law Laws.join_congruent:
+  for -g: N.Category
+  for -separator: N.Category
+  for -a: N.Category
+  for -b: N.Category
+  for same: {a == b : N.Category}
+  {Monoid.combine(g, push(separator, a)) == Monoid.combine(g, push(separator, b)) : N.Category}
+
+def Laws.join_congruent(g, separator, a, b, same):
+  %same : {Monoid.combine(g, push(separator, a)) == Monoid.combine(g, push(separator, _)) : N.Category}
+  {==}
+
+law Laws.join_prefix:
+  for groups: N.Category
+  for +separator: N.Category
+  for +a: N.Category
+  for +as_tail: N.Category
+  for +b: N.Category
+  for +bs_tail: N.Category
+  for same: {join(push(a, as_tail), separator) == join(push(b, bs_tail), separator) : N.Category}
+  {join(reverse_into(groups, push(a, as_tail)), separator) ==
+   join(reverse_into(groups, push(b, bs_tail)), separator) : N.Category}
+
+def Laws.join_prefix(groups, separator, a, as_tail, b, bs_tail, same):
+  match groups:
+    case N.Construct{}: same
+    case N.Sequence{+g, gs}:
+      Laws.join_prefix(gs, separator, g, push(a, as_tail), g, push(b, bs_tail),
+        Laws.join_congruent(g, separator, join(push(a, as_tail), separator), join(push(b, bs_tail), separator), same))
+    case N.Refute{}: {==}
+    case N.Tick{_}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+
+def reassemble(items: N.Category, separator: N.Category, part: N.Category, groups: N.Category) -> N.Category:
+  join(reverse_into(groups, push(reverse_into(part, items), N.Construct{})), separator)
+
+law Laws.reassemble_cut:
+  for flag: N.Category
+  for +x: N.Category
+  for +xs: N.Category
+  for +separator: N.Category
+  for +part: N.Category
+  for +groups: N.Category
+  for test: {Equality.equal(x, separator) == flag : N.Category}
+  {reassemble(xs, separator, Pair.first(cut(flag, x, part, groups)), Pair.second(cut(flag, x, part, groups))) ==
+   reassemble(push(x, xs), separator, part, groups) : N.Category}
+
+def Laws.reassemble_cut(flag, x, xs, separator, part, groups, test):
+  match flag:
+    case N.Construct{}:
+      %Equality.Laws.symmetry(x, separator, Equality.Laws.reflect(x, separator, test)) :
+        {reassemble(xs, separator, N.Construct{}, push(reverse(part), groups)) ==
+         reassemble(push(_, xs), separator, part, groups) : N.Category}
+      Laws.join_prefix(groups, separator, reverse(part), push(xs, N.Construct{}),
+        reverse_into(part, push(separator, xs)), N.Construct{},
+        Laws.reverse_combine(part, N.Construct{}, push(separator, xs)))
+    case N.Sequence{_, _}: {==}
+    case N.Refute{}: {==}
+    case N.Tick{_}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+
+law Laws.join_split_into:
+  for items: N.Category
+  for +separator: N.Category
+  for +part: N.Category
+  for +groups: N.Category
+  for valid: {Monoid.monoid(items) == N.Construct{} : N.Category}
+  {join(split_into(items, separator, part, groups), separator) ==
+   reassemble(items, separator, part, groups) : N.Category}
+
+def Laws.join_split_into(items, separator, part, groups, valid):
+  match items:
+    case N.Construct{}: {==}
+    case N.Sequence{+x, +xs}:
+      %Laws.reassemble_cut(Equality.equal(x, separator), x, xs, separator, part, groups, {==}) :
+        {join(split_into(items, separator, part, groups), separator) == _ : N.Category}
+      +pair = cut(Equality.equal(x, separator), x, part, groups)
+      Laws.join_split_into(xs, separator, Pair.first(pair), Pair.second(pair), valid)
+    case N.Refute{}: Equality.Laws.contradiction(N.Refute{}, reassemble(items, separator, part, groups), valid)
+    case N.Tick{_}: Equality.Laws.contradiction(N.Refute{}, reassemble(items, separator, part, groups), valid)
+    case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, reassemble(items, separator, part, groups), valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, reassemble(items, separator, part, groups), valid)
+
+law Laws.join_split:
+  for items: N.Category
+  for separator: N.Category
+  for valid: {Monoid.monoid(items) == N.Construct{} : N.Category}
+  {join(split(items, separator), separator) == items : N.Category}
+
+def Laws.join_split(items, separator, valid):
+  Laws.join_split_into(items, separator, N.Construct{}, N.Construct{}, valid)

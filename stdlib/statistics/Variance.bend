@@ -127,20 +127,7 @@ law Laws.weaken:
   {Order.less_or_equal(x, N.Tick{y}) == N.Construct{} : N.Category}
 
 def Laws.weaken(x, y, valid):
-  match x:
-    case N.Construct{}: valid
-    case N.Tick{a}:
-      match y:
-        case N.Tick{b}: Laws.weaken(a, b, valid)
-        case N.Construct{}: Equality.Laws.contradiction(Order.less_or_equal(a, N.Construct{}), N.Construct{}, valid)
-        case N.Refute{}: Equality.Laws.contradiction(Order.less_or_equal(a, N.Refute{}), N.Construct{}, valid)
-        case N.Pile{i}: Equality.Laws.contradiction(Order.less_or_equal(a, N.Pile{i}), N.Construct{}, valid)
-        case N.Parallel{i, j}: Equality.Laws.contradiction(Order.less_or_equal(a, N.Parallel{i, j}), N.Construct{}, valid)
-        case N.Sequence{i, j}: Equality.Laws.contradiction(Order.less_or_equal(a, N.Sequence{i, j}), N.Construct{}, valid)
-    case N.Refute{}: valid
-    case N.Pile{_}: valid
-    case N.Parallel{_, _}: valid
-    case N.Sequence{_, _}: valid
+  Order.Laws.weaken(x, y, valid)
 
 law Laws.add_bounds:
   for x: N.Category

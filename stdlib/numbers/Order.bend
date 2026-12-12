@@ -1,3 +1,4 @@
+import ../logic/Equality.bend as Equality
 import ../logic/Boolean.bend as Boolean
 import ../N.bend as N
 import ./Natural.bend as Natural
@@ -335,3 +336,89 @@ def Laws.integer_embedding(a, b, valid, other):
     {integer_less_than(N.Parallel{a, N.Construct{}}, N.Parallel{b, N.Construct{}}) ==
      less_than(Arithmetic.add(a, N.Construct{}), _) : N.Category}
   {==}
+
+law Laws.zero_bound:
+  for y: N.Category
+  for z: N.Category
+  for bound: {less_or_equal(y, z) == N.Construct{} : N.Category}
+  {less_or_equal(N.Construct{}, z) == N.Construct{} : N.Category}
+
+def Laws.zero_bound(y, z, bound):
+  match y:
+    case N.Construct{}: bound
+    case N.Tick{b}:
+      match z:
+        case N.Tick{c}: Laws.zero_bound(b, c, bound)
+        case N.Construct{}: {==}
+        case N.Refute{}: bound
+        case N.Pile{_}: bound
+        case N.Parallel{_, _}: bound
+        case N.Sequence{_, _}: bound
+    case N.Refute{}: Equality.Laws.contradiction(less_or_equal(N.Construct{}, z), N.Construct{}, bound)
+    case N.Pile{_}: Equality.Laws.contradiction(less_or_equal(N.Construct{}, z), N.Construct{}, bound)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(less_or_equal(N.Construct{}, z), N.Construct{}, bound)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(less_or_equal(N.Construct{}, z), N.Construct{}, bound)
+
+law Laws.transitive:
+  for x: N.Category
+  for y: N.Category
+  for z: N.Category
+  for first: {less_or_equal(x, y) == N.Construct{} : N.Category}
+  for second: {less_or_equal(y, z) == N.Construct{} : N.Category}
+  {less_or_equal(x, z) == N.Construct{} : N.Category}
+
+def Laws.transitive(x, y, z, first, second):
+  match x:
+    case N.Construct{}: Laws.zero_bound(y, z, second)
+    case N.Tick{a}:
+      match y:
+        case N.Tick{b}:
+          match z:
+            case N.Tick{c}: Laws.transitive(a, b, c, first, second)
+            case N.Construct{}: second
+            case N.Refute{}: second
+            case N.Pile{_}: second
+            case N.Parallel{_, _}: second
+            case N.Sequence{_, _}: second
+        case N.Construct{}: Equality.Laws.contradiction(less_than(a, z), N.Construct{}, first)
+        case N.Refute{}: Equality.Laws.contradiction(less_than(a, z), N.Construct{}, first)
+        case N.Pile{_}: Equality.Laws.contradiction(less_than(a, z), N.Construct{}, first)
+        case N.Parallel{_, _}: Equality.Laws.contradiction(less_than(a, z), N.Construct{}, first)
+        case N.Sequence{_, _}: Equality.Laws.contradiction(less_than(a, z), N.Construct{}, first)
+    case N.Refute{}: first
+    case N.Pile{_}: first
+    case N.Parallel{_, _}: first
+    case N.Sequence{_, _}: first
+
+law Laws.weaken:
+  for x: N.Category
+  for y: N.Category
+  for valid: {less_or_equal(x, y) == N.Construct{} : N.Category}
+  {less_or_equal(x, N.Tick{y}) == N.Construct{} : N.Category}
+
+def Laws.weaken(x, y, valid):
+  match x:
+    case N.Construct{}: valid
+    case N.Tick{a}:
+      match y:
+        case N.Tick{b}: Laws.weaken(a, b, valid)
+        case N.Construct{}: Equality.Laws.contradiction(less_or_equal(a, N.Construct{}), N.Construct{}, valid)
+        case N.Refute{}: Equality.Laws.contradiction(less_or_equal(a, N.Refute{}), N.Construct{}, valid)
+        case N.Pile{i}: Equality.Laws.contradiction(less_or_equal(a, N.Pile{i}), N.Construct{}, valid)
+        case N.Parallel{i, j}: Equality.Laws.contradiction(less_or_equal(a, N.Parallel{i, j}), N.Construct{}, valid)
+        case N.Sequence{i, j}: Equality.Laws.contradiction(less_or_equal(a, N.Sequence{i, j}), N.Construct{}, valid)
+    case N.Refute{}: valid
+    case N.Pile{_}: valid
+    case N.Parallel{_, _}: valid
+    case N.Sequence{_, _}: valid
+
+law Laws.strict_transitive:
+  for +x: N.Category
+  for +y: N.Category
+  for z: N.Category
+  for first: {less_than(x, y) == N.Construct{} : N.Category}
+  for second: {less_than(y, z) == N.Construct{} : N.Category}
+  {less_than(x, z) == N.Construct{} : N.Category}
+
+def Laws.strict_transitive(x, y, z, first, second):
+  Laws.transitive(N.Tick{x}, N.Tick{y}, z, Laws.weaken(N.Tick{x}, y, first), second)
