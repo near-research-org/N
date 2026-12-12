@@ -11,6 +11,7 @@ import ../numbers/Order.bend as Order
 import ../logic/AntiUnification.bend as AntiUnification
 import ../logic/Boolean.bend as Boolean
 import ./Selection.bend as Selection
+import ./Memory.bend as Memory
 import ../information/PrefixCode.bend as PrefixCode
 import ../information/Factorization.bend as Factorization
 
@@ -237,12 +238,12 @@ def Laws.demand(source, width):
 
 def admit(available: N.Category, proposal: N.Category, +forest: N.Category, +width: N.Category) -> N.Category:
   match available proposal:
-    case N.Parallel{N.Tick{_}, N.Tick{_}} N.Parallel{+source, _}:
+    case N.Parallel{N.Tick{_}, N.Tick{_}} N.Parallel{+source, columns}:
       +next = insert(source, forest, width)
       required: N.Category = N.Parallel{Factorization.work(source), Factorization.size(next, width)}
       seen = Items.index(Factorization.expand(forest), source, N.Construct{})
       fresh = N.polarity(Option.present(seen))
-      Boolean.choose(Boolean.both(fresh, Resources.fits(required, available)),
+      Boolean.choose(Boolean.both(fresh, Memory.holds(columns, required, available)),
                      N.Parallel{next, N.Pile{demand(source, width)}}, N.Parallel{forest, N.Refute{}})
     case _ _: N.Parallel{forest, N.Refute{}}
 
@@ -329,7 +330,7 @@ def Laws.duplicate(source, columns, previous, incumbent, time, space, forest, wi
   required: N.Category = N.Parallel{Factorization.work(source), Factorization.size(next, width)}
   Laws.contend(N.Parallel{source, columns}, previous, incumbent, available, forest, width,
     %seen : {Pair.second(admit(available, N.Parallel{source, columns}, forest, width)) ==
-      Pair.second(Boolean.choose(Boolean.both(N.polarity(Option.present(_)), Resources.fits(required, available)),
+      Pair.second(Boolean.choose(Boolean.both(N.polarity(Option.present(_)), Memory.holds(columns, required, available)),
         N.Parallel{next, N.Pile{demand(source, width)}}, N.Parallel{forest, N.Refute{}})) : N.Category}; {==})
 
 def recovers(+proposal: N.Category, +left: N.Category, +right: N.Category) -> N.Category:
@@ -731,14 +732,15 @@ def Laws.stored(source, forest, width, space, fit):
     case N.Sequence{N.Tick{_}, _}: fit
     case N.Sequence{N.Sequence{_, _}, _}: fit
 
-def authorized(result: N.Category, +available: N.Category, proposal: N.Category, +forest: N.Category, +width: N.Category) -> N.Category:
+def authorized(result: N.Category, +available: N.Category, +proposal: N.Category, +forest: N.Category, +width: N.Category) -> N.Category:
   match result:
     case N.Parallel{next, N.Refute{}}: Equality.equal(next, forest)
     case N.Parallel{+next, N.Pile{receipt}}:
       +source = Pair.first(proposal)
+      columns = Pair.second(proposal)
       required: N.Category = N.Parallel{Factorization.work(source), Factorization.size(next, width)}
       fresh = N.polarity(Option.present(Items.index(Factorization.expand(forest), source, N.Construct{})))
-      Boolean.both(Boolean.both(fresh, Resources.fits(required, available)),
+      Boolean.both(Boolean.both(fresh, Memory.holds(columns, required, available)),
                    Boolean.both(stored(next, source, forest), Equality.equal(receipt, demand(source, width))))
     case _: N.Refute{}
 
@@ -749,7 +751,7 @@ law Laws.authorization:
   for +width: N.Category
   for +time: N.Category
   for +space: N.Category
-  for +ok: {Boolean.both(N.polarity(Option.present(Items.index(Factorization.expand(forest), source, N.Construct{}))), Resources.fits(N.Parallel{Factorization.work(source), Factorization.size(insert(source, forest, width), width)}, N.Parallel{N.Tick{time}, N.Tick{space}})) == N.Construct{} : N.Category}
+  for +ok: {Boolean.both(N.polarity(Option.present(Items.index(Factorization.expand(forest), source, N.Construct{}))), Memory.holds(columns, N.Parallel{Factorization.work(source), Factorization.size(insert(source, forest, width), width)}, N.Parallel{N.Tick{time}, N.Tick{space}})) == N.Construct{} : N.Category}
   {authorized(N.Parallel{insert(source, forest, width), N.Pile{demand(source, width)}},
               N.Parallel{N.Tick{time}, N.Tick{space}}, N.Parallel{source, columns}, forest, width) == N.Construct{} : N.Category}
 
@@ -758,8 +760,11 @@ def Laws.authorization(source, columns, forest, width, time, space, ok):
   +fresh = N.polarity(Option.present(Items.index(Factorization.expand(forest), source, N.Construct{})))
   +within = Order.less_or_equal(Factorization.size(next, width), N.Tick{space})
   +work = Order.less_or_equal(Factorization.work(source), N.Tick{time})
-  +accepted = Boolean.both(fresh, Boolean.both(work, within))
-  fit = Boolean.Laws.right(work, within, Boolean.Laws.right(fresh, Boolean.both(work, within), ok))
+  +required: N.Category = N.Parallel{Factorization.work(source), Factorization.size(next, width)}
+  +available: N.Category = N.Parallel{N.Tick{time}, N.Tick{space}}
+  +holds = Memory.holds(columns, required, available)
+  +accepted = Boolean.both(fresh, holds)
+  fit = Boolean.Laws.right(work, within, Memory.Laws.holds(columns, required, available, Boolean.Laws.right(fresh, holds, ok)))
   +audit = authorized(N.Parallel{next, N.Pile{demand(source, width)}}, N.Parallel{N.Tick{time}, N.Tick{space}},
                       N.Parallel{source, columns}, forest, width)
   %ok : {audit == Boolean.both(_, Boolean.both(N.Construct{}, N.Construct{})) : N.Category}
@@ -783,7 +788,7 @@ def Laws.admission(available, proposal, forest, width):
       fresh = N.polarity(Option.present(Items.index(Factorization.expand(forest), source, N.Construct{})))
       required: N.Category = N.Parallel{Factorization.work(source), Factorization.size(next, width)}
       Boolean.Laws.choice(x => authorized(x, available, proposal, forest, width),
-        Boolean.both(fresh, Resources.fits(required, available)), N.Parallel{next, N.Pile{demand(source, width)}},
+        Boolean.both(fresh, Memory.holds(columns, required, available)), N.Parallel{next, N.Pile{demand(source, width)}},
         N.Parallel{forest, N.Refute{}}, ok => Laws.authorization(source, columns, forest, width, time, space, ok),
         Equality.Laws.equal(forest))
     case N.Construct{} _: Equality.Laws.equal(forest)
@@ -1390,7 +1395,7 @@ law Laws.fresh:
   for +time: N.Category
   for +space: N.Category
   for unseen: {Items.index(Factorization.expand(forest), source, N.Construct{}) == N.Refute{} : N.Category}
-  for fits: {Resources.fits(N.Parallel{Factorization.work(source), Factorization.size(insert(source, forest, width), width)},
+  for fits: {Memory.holds(columns, N.Parallel{Factorization.work(source), Factorization.size(insert(source, forest, width), width)},
                             N.Parallel{N.Tick{time}, N.Tick{space}}) == N.Construct{} : N.Category}
   {admit(N.Parallel{N.Tick{time}, N.Tick{space}}, N.Parallel{source, columns}, forest, width) ==
    N.Parallel{insert(source, forest, width), N.Pile{N.Parallel{
@@ -1404,7 +1409,7 @@ def Laws.fresh(source, columns, forest, width, time, space, unseen, fits):
   +failure: N.Category = N.Parallel{forest, N.Refute{}}
   required: N.Category = N.Parallel{Factorization.work(source), Factorization.size(next, width)}
   %fits : {result == Boolean.choose(Boolean.both(N.Construct{}, _), success, failure) : N.Category}
-  %unseen : {result == Boolean.choose(Boolean.both(N.polarity(Option.present(_)), Resources.fits(required, available)),
+  %unseen : {result == Boolean.choose(Boolean.both(N.polarity(Option.present(_)), Memory.holds(columns, required, available)),
                                      success, failure) : N.Category}
   {==}
 
@@ -1717,3 +1722,23 @@ def Laws.unprofitable(proposal, rest, previous, observed, incumbent, remaining, 
     bids(rest, previous, observed, Boolean.choose(_, contend(proposal, previous, incumbent, remaining, forest, width),
       incumbent), remaining, forest, width) : N.Category}
   {==}
+
+def fit(samples: N.Category, observed: N.Category, available: N.Category,
+        +forest: N.Category, +width: N.Category) -> N.Category:
+  +result = search(samples, observed, available, N.Refute{}, forest, width)
+  +winner = Pair.first(result)
+  +remaining = Pair.second(result)
+  +admission = admit(remaining, Pair.first(winner), forest, width)
+  N.Parallel{admission, N.Parallel{Selection.commit(winner, Pair.second(admission)), remaining}}
+
+law Laws.fit:
+  for samples: N.Category
+  for observed: N.Category
+  for available: N.Category
+  for forest: N.Category
+  for width: N.Category
+  {justified(Pair.first(Pair.second(fit(samples, observed, available, forest, width))), observed, width) ==
+   N.Construct{} : N.Category}
+
+def Laws.fit(samples, observed, available, forest, width):
+  Laws.accepted(samples, observed, available, forest, width)

@@ -318,7 +318,21 @@ law Laws.abstain:
 def Laws.abstain(post, state, index, paid, cost, increment):
   {==}
 
-def assess(~settle: N.Category -> N.Category -> N.Category -> N.Category,
+def marginal(source: N.Category, bits: N.Category, width: N.Category) -> N.Category:
+  Arithmetic.add(bits, Factorization.work(source))
+
+law Laws.marginal:
+  for source: N.Category
+  for bits: N.Category
+  for width: N.Category
+  {Arithmetic.add(PrefixCode.length(source, width), marginal(source, bits, width)) ==
+   measure(source, bits, width) : N.Category}
+
+def Laws.marginal(source, bits, width):
+  {==}
+
+def assess(~price: N.Category -> N.Category -> N.Category -> N.Category,
+           ~settle: N.Category -> N.Category -> N.Category -> N.Category,
            ~post: N.Category -> N.Category -> N.Category -> N.Category -> N.Category,
            prediction: N.Category, +state: N.Category, +index: N.Category,
            run: N.Category, +width: N.Category, +bits: N.Category, +work: N.Category,
@@ -327,7 +341,7 @@ def assess(~settle: N.Category -> N.Category -> N.Category -> N.Category,
     case N.Pile{_}:
       match run:
         case N.Pile{source}:
-          +cost = measure(source, Arithmetic.add(work, bits), width)
+          +cost = price(source, Arithmetic.add(work, bits), width)
           payment(~settle, ~post, state, index, width, cost, width, bits, cost, bound)
         case N.Parallel{base, N.Parallel{income, +expense}}:
           paid = credit(state, base, index, income, expense)
@@ -336,14 +350,15 @@ def assess(~settle: N.Category -> N.Category -> N.Category -> N.Category,
                   width, bits, increment, bound)
         case N.Sequence{source, N.Parallel{base, N.Parallel{income, +expense}}}:
           paid = credit(state, base, index, income, expense)
-          +increment = measure(source, Arithmetic.add(work, bits), width)
+          +increment = price(source, Arithmetic.add(work, bits), width)
           payment(~settle, ~post, state, index, Arithmetic.add(width, paid), Arithmetic.add(increment, expense),
                   width, bits, increment, bound)
         case _: N.Refute{}
     case _:
       match run work:
-        case N.Pile{source} N.Tick{_}:
-          abstain(~post, state, index, N.Pile{source}, N.Construct{}, work, Arithmetic.add(work, bits))
+        case N.Pile{source} _:
+          +cost = price(source, work, width)
+          abstain(~post, state, index, N.Refute{}, N.Construct{}, cost, Arithmetic.add(cost, bits))
         case N.Sequence{source, N.Parallel{base, N.Parallel{income, +expense}}} N.Tick{_}:
           paid = credit(state, base, index, income, expense)
           abstain(~post, state, index, N.Pile{source}, paid, Arithmetic.add(work, expense), Arithmetic.add(work, bits))
@@ -356,7 +371,7 @@ def assess(~settle: N.Category -> N.Category -> N.Category -> N.Category,
 def invoice(~post: N.Category -> N.Category -> N.Category -> N.Category -> N.Category,
            prediction: N.Category, +state: N.Category, +index: N.Category,
            run: N.Category, +width: N.Category, +bits: N.Category, +work: N.Category) -> N.Category:
-  assess(~authorize, ~post, prediction, state, index, run, width, bits, work, t => {==})
+  assess(~measure, ~authorize, ~post, prediction, state, index, run, width, bits, work, t => {==})
 
 law Laws.invoice:
   for ~post: N.Category -> N.Category -> N.Category -> N.Category -> N.Category
@@ -376,19 +391,28 @@ law Laws.invoice:
 def Laws.invoice(post, state, index, base, income, expense, width, bits, work):
   {==}
 
-law Laws.pending:
+law Laws.opening_cost:
+  for ~price: N.Category -> N.Category -> N.Category -> N.Category
   for ~post: N.Category -> N.Category -> N.Category -> N.Category -> N.Category
   for state: N.Category
   for index: N.Category
   for source: N.Category
   for width: N.Category
   for bits: N.Category
-  {invoice(~post, N.Refute{}, state, index, N.Pile{source}, width, bits, N.Tick{N.Construct{}}) ==
-   N.Parallel{post(state, index, N.Construct{}, N.Tick{N.Construct{}}),
-     N.Parallel{N.Sequence{source, N.Parallel{state, N.Parallel{N.Construct{}, N.Tick{N.Construct{}}}}}, N.Tick{bits}}} : N.Category}
+  for work: N.Category
+  {assess(~price, ~authorize, ~post, N.Refute{}, state, index, N.Pile{source}, width, bits, work, t => {==}) ==
+   N.Parallel{post(state, index, N.Construct{}, price(source, work, width)),
+     N.Parallel{N.Parallel{state, N.Parallel{N.Construct{}, price(source, work, width)}},
+                Arithmetic.add(price(source, work, width), bits)}} : N.Category}
 
-def Laws.pending(post, state, index, source, width, bits):
-  {==}
+def Laws.opening_cost(price, post, state, index, source, width, bits, work):
+  match work:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Tick{_}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
 
 law Laws.defer:
   for ~post: N.Category -> N.Category -> N.Category -> N.Category -> N.Category
@@ -523,26 +547,112 @@ def Laws.continue_run(post, base, state, index, income, expense, x, y):
   +bits = loss(N.Pile{x}, y, Byte.width())
   Laws.feedback(~post, state, index, Arithmetic.add(Byte.width(), credit(state, base, index, income, expense)), Arithmetic.add(bits, expense), x, y, bits)
 
-def advance(~settle: N.Category -> N.Category -> N.Category -> N.Category,
+def schedule(~read: N.Category -> N.Category -> N.Category,
+             ~write: N.Category -> N.Category -> N.Category -> N.Category,
+             last: N.Category, prediction: N.Category, cursor: N.Category,
+             prefix: N.Category, available: N.Category) -> N.Category:
+  match last:
+    case N.Refute{}:
+      match prediction available:
+        case N.Refute{} N.Parallel{N.Tick{+t}, space}:
+          +shares = Resources.split(N.Tick{t}, N.Tick{t})
+          +result = resolve(~read, ~write, N.Refute{}, cursor, prefix, N.Parallel{Pair.second(shares), space})
+          +left = Pair.second(result)
+          N.Parallel{Pair.first(result), N.Parallel{Arithmetic.add(Pair.first(shares), Pair.first(left)), Pair.second(left)}}
+        case _ _: resolve(~read, ~write, prediction, cursor, prefix, available)
+    case _: resolve(~read, ~write, prediction, cursor, prefix, available)
+
+law Laws.schedule:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for cursor: N.Category
+  for prefix: N.Category
+  for +time: N.Category
+  for space: N.Category
+  for answer: N.Category
+  for unused: N.Category
+  for result: {N.Parallel{answer, N.Parallel{unused, space}} ==
+    resolve(~read, ~write, N.Refute{}, cursor, prefix,
+            N.Parallel{Pair.second(Resources.split(N.Tick{time}, N.Tick{time})), space}) : N.Category}
+  {schedule(~read, ~write, N.Refute{}, N.Refute{}, cursor, prefix, N.Parallel{N.Tick{time}, space}) ==
+   N.Parallel{answer, N.Parallel{Arithmetic.add(Pair.first(Resources.split(N.Tick{time}, N.Tick{time})), unused), space}} : N.Category}
+
+def Laws.schedule(read, write, cursor, prefix, time, space, answer, unused, result):
+  +held = Pair.first(Resources.split(N.Tick{time}, N.Tick{time}))
+  %result :
+    {N.Parallel{Pair.first(_), N.Parallel{Arithmetic.add(held, Pair.first(Pair.second(_))), Pair.second(Pair.second(_))}} ==
+     N.Parallel{answer, N.Parallel{Arithmetic.add(held, unused), space}} : N.Category}
+  {==}
+
+def decision(~read: N.Category -> N.Category -> N.Category,
+             ~write: N.Category -> N.Category -> N.Category -> N.Category,
+             ~load: N.Category -> N.Category -> N.Category,
+             +turn: N.Category, state: N.Category, prefix: N.Category, last: N.Category) -> N.Category:
+  +available = Pair.second(Pair.second(turn))
+  +cursor = Session.context(~read, ~write, ~load, Pair.first(turn), state, Pair.second(available))
+  +specialist = Prediction.predict(~read, cursor)
+  N.Parallel{specialist, schedule(~read, ~write, last, specialist, cursor, prefix, available)}
+
+law Laws.decision:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for ~load: N.Category -> N.Category -> N.Category
+  for +turn: N.Category
+  for +state: N.Category
+  for +prefix: N.Category
+  for +value: N.Category
+  for ready: {N.Pile{value} == Prediction.predict(~read, Session.context(~read, ~write, ~load,
+    Pair.first(turn), state, Pair.second(Pair.second(Pair.second(turn))))) : N.Category}
+  {Pair.second(Pair.second(decision(~read, ~write, ~load, turn, state, prefix, N.Construct{}))) ==
+   Pair.second(Pair.second(turn)) : N.Category}
+
+def Laws.decision(read, write, load, turn, state, prefix, value, ready):
+  +available = Pair.second(Pair.second(turn))
+  cursor = Session.context(~read, ~write, ~load, Pair.first(turn), state, Pair.second(available))
+  %ready : {Pair.second(resolve(~read, ~write, _, cursor, prefix, available)) == available : N.Category}
+  {==}
+
+def continuation(~read: N.Category -> N.Category -> N.Category,
+                 ~write: N.Category -> N.Category -> N.Category -> N.Category,
+                 ~load: N.Category -> N.Category -> N.Category,
+                 plan: N.Category, state: N.Category, +prefix: N.Category) -> N.Category:
+  turn = Session.resume(~read, ~write, Session.begin(plan), Items.reverse(prefix))
+  Pair.first(Pair.second(decision(~read, ~write, ~load, turn, state, prefix, N.Construct{})))
+
+law Laws.continuation:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for ~load: N.Category -> N.Category -> N.Category
+  for state: N.Category
+  for prefix: N.Category
+  for available: N.Category
+  {continuation(~read, ~write, ~load, N.Parallel{N.Construct{}, available}, state, prefix) ==
+   Pair.first(resolve(~read, ~write, N.Refute{}, N.Refute{}, prefix, available)) : N.Category}
+
+def Laws.continuation(read, write, load, state, prefix, available):
+  {==}
+
+def advance(~price: N.Category -> N.Category -> N.Category -> N.Category,
+            ~settle: N.Category -> N.Category -> N.Category -> N.Category,
             ~read: N.Category -> N.Category -> N.Category,
             ~write: N.Category -> N.Category -> N.Category -> N.Category,
             ~load: N.Category -> N.Category -> N.Category,
             ~save: N.Category -> N.Category -> N.Category -> N.Category,
             ~post: N.Category -> N.Category -> N.Category -> N.Category -> N.Category,
             +x: N.Category, +past: N.Category, +state: N.Category,
-            +session: N.Category, +width: N.Category, run: N.Category, +turn: N.Category,
+            +session: N.Category, +width: N.Category, run: N.Category, +turn: N.Category, last: N.Category,
             -bound: @p: N.Category -> @x: N.Category -> @t: N.Category ->
               {authorize(loss(p, x, width), width, t) == settle(loss(p, x, width), width, t) : N.Category}) -> N.Category:
   +retained = Session.retain(~load, ~save, Pair.first(session), state, Pair.second(Pair.second(Pair.second(session))))
   +active = Pair.first(turn)
-  +cursor = Session.context(~read, ~write, ~load, active, retained, Pair.second(Pair.second(Pair.second(turn))))
-  +specialist = Prediction.predict(~read, cursor)
-  +work = Session.work(active)
-  +resolved = resolve(~read, ~write, specialist, cursor, Items.reverse(past), Pair.second(Pair.second(turn)))
+  +choice = decision(~read, ~write, ~load, turn, retained, Items.reverse(past), last)
+  specialist = Pair.first(choice)
+  work = Session.work(active)
+  +resolved = Pair.second(choice)
   +forecast = Prediction.predict(~read, Pair.first(resolved))
   +length = loss(forecast, x, width)
   current = opening(Pair.first(session), Pair.first(Pair.second(session)), active, run)
-  +bill = assess(~settle, ~post, specialist, retained, Pair.first(active), current, width, length, work,
+  +bill = assess(~price, ~settle, ~post, specialist, retained, Pair.first(active), current, width, length, work,
                  bound(forecast, x))
   queue: N.Category = N.Parallel{Pair.first(Pair.second(turn)), Pair.second(resolved)}
   next = Session.advance(~read, ~write, ~load, retained, N.Parallel{active, queue}, x)
@@ -555,7 +665,7 @@ def transition(~read: N.Category -> N.Category -> N.Category,
                ~post: N.Category -> N.Category -> N.Category -> N.Category -> N.Category,
                +x: N.Category, +past: N.Category, +state: N.Category,
                +session: N.Category, +width: N.Category, run: N.Category, +turn: N.Category) -> N.Category:
-  advance(~authorize, ~read, ~write, ~load, ~save, ~post, x, past, state, session, width, run, turn, p => y => t => {==})
+  advance(~measure, ~authorize, ~read, ~write, ~load, ~save, ~post, x, past, state, session, width, run, turn, N.Construct{}, p => y => t => {==})
 
 law Laws.transition:
   for ~read: N.Category -> N.Category -> N.Category
@@ -661,7 +771,42 @@ def Laws.abstention(read, write, load, save, post, x, past, state, session, widt
        Session.advance(~read, ~write, ~load, retained, N.Parallel{active, N.Parallel{jobs, Pair.second(_)}}, x)} == expected : N.Category}
   {==}
 
-def series(~settle: N.Category -> N.Category -> N.Category -> N.Category,
+def remember(x: N.Category, past: N.Category, available: N.Category) -> N.Category:
+  +next: N.Category = N.Sequence{x, past}
+  demand: N.Category = N.Parallel{Items.length(next), Capacity.symbols(next, N.Construct{})}
+  Boolean.choose(Resources.fits(demand, available), next, N.Refute{})
+
+law Laws.remember:
+  for x: N.Category
+  for past: N.Category
+  for available: N.Category
+  for decision: N.Category
+  for fits: {decision == Resources.fits(N.Parallel{Items.length(N.Sequence{x, past}),
+                    Capacity.symbols(N.Sequence{x, past}, N.Construct{})}, available) : N.Category}
+  {remember(x, past, available) == Boolean.choose(decision, N.Sequence{x, past}, N.Refute{}) : N.Category}
+
+def Laws.remember(x, past, available, decision, fits):
+  %fits : {Boolean.choose(_, N.Sequence{x, past}, N.Refute{}) ==
+           Boolean.choose(decision, N.Sequence{x, past}, N.Refute{}) : N.Category}
+  {==}
+
+law Laws.overflow:
+  for x: N.Category
+  for time: N.Category
+  for space: N.Category
+  {remember(x, N.Refute{}, N.Parallel{time, space}) == N.Refute{} : N.Category}
+
+def Laws.overflow(x, time, space):
+  match time:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
+
+def series(~price: N.Category -> N.Category -> N.Category -> N.Category,
+           ~settle: N.Category -> N.Category -> N.Category -> N.Category,
            ~read: N.Category -> N.Category -> N.Category,
            ~write: N.Category -> N.Category -> N.Category -> N.Category,
            ~load: N.Category -> N.Category -> N.Category,
@@ -675,13 +820,15 @@ def series(~settle: N.Category -> N.Category -> N.Category -> N.Category,
     case N.Construct{}:
       next = Session.finish(~load, ~save, session, state)
       N.Parallel{next, N.Parallel{bits, Pair.second(Pair.second(session))}}
-    case N.Sequence{+x, xs}:
+    case N.Sequence{+x, +xs}:
       turn = Session.resume(~read, ~write, session, past)
-      +event = advance(~settle, ~read, ~write, ~load, ~save, ~post, x, past, state, session, width, run, turn, bound)
+      +event = advance(~price, ~settle, ~read, ~write, ~load, ~save, ~post, x, past, state, session, width, run, turn,
+                       Equality.equal(xs, N.Construct{}), bound)
       +bill = Pair.first(event)
       next = Pair.second(event)
-      series(~settle, ~read, ~write, ~load, ~save, ~post, xs, N.Sequence{x, past}, Pair.first(bill), next,
-           Arithmetic.add(Pair.second(Pair.second(bill)), bits), width, Pair.first(Pair.second(bill)), bound)
+      series(~price, ~settle, ~read, ~write, ~load, ~save, ~post, xs, remember(x, past, Pair.second(Pair.second(session))),
+             Pair.first(bill), next,
+             Arithmetic.add(Pair.second(Pair.second(bill)), bits), width, Pair.first(Pair.second(bill)), bound)
     case _: N.Refute{}
 
 def accumulate(~read: N.Category -> N.Category -> N.Category,
@@ -691,7 +838,7 @@ def accumulate(~read: N.Category -> N.Category -> N.Category,
                ~post: N.Category -> N.Category -> N.Category -> N.Category -> N.Category,
                observations: N.Category, +past: N.Category, +state: N.Category,
                +session: N.Category, bits: N.Category, +width: N.Category, run: N.Category) -> N.Category:
-  series(~authorize, ~read, ~write, ~load, ~save, ~post, observations, past, state, session, bits, width, run,
+  series(~measure, ~authorize, ~read, ~write, ~load, ~save, ~post, observations, past, state, session, bits, width, run,
          p => x => t => {==})
 
 law Laws.accumulate:
@@ -766,7 +913,7 @@ def evaluate_bytes(~read: N.Category -> N.Category -> N.Category,
                    ~post: N.Category -> N.Category -> N.Category -> N.Category -> N.Category,
                    observations: N.Category, +past: N.Category, +state: N.Category,
                    +session: N.Category, bits: N.Category) -> N.Category:
-  series(~(bits => width => transfer => transfer), ~read, ~write, ~load, ~save, ~post,
+  series(~marginal, ~(bits => width => transfer => transfer), ~read, ~write, ~load, ~save, ~post,
          observations, past, state, session, bits, Byte.width(), N.Refute{}, Laws.authorize)
 
 law Laws.evaluate:
@@ -784,11 +931,17 @@ law Laws.evaluate:
   for width: N.Category
   {evaluate(~read, ~write, ~load, ~save, ~post, N.Sequence{x, xs}, past, state,
             Session.begin(N.Parallel{N.Construct{}, N.Parallel{N.Construct{}, space}}), bits, width) ==
-   evaluate(~read, ~write, ~load, ~save, ~post, xs, N.Sequence{x, past}, state,
+   evaluate(~read, ~write, ~load, ~save, ~post, xs, remember(x, past, N.Parallel{N.Construct{}, space}), state,
             Session.begin(N.Parallel{N.Construct{}, N.Parallel{N.Construct{}, space}}), Arithmetic.add(width, bits), width) : N.Category}
 
 def Laws.evaluate(read, write, load, save, post, x, xs, past, state, space, bits, width):
-  {==}
+  match xs:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Tick{_}: {==}
+    case N.Pile{_}: {==}
+    case N.Sequence{_, _}: {==}
+    case N.Parallel{_, _}: {==}
 
 law Laws.idle:
   for ~read: N.Category -> N.Category -> N.Category
@@ -799,7 +952,7 @@ law Laws.idle:
   for observations: N.Category
   for +past: N.Category
   for state: N.Category
-  for available: N.Category
+  for +available: N.Category
   for bits: N.Category
   for +width: N.Category
   {Pair.first(evaluate(~read, ~write, ~load, ~save, ~post, observations, past, state,
@@ -809,10 +962,10 @@ law Laws.idle:
 def Laws.idle(read, write, load, save, post, observations, past, state, available, bits, width):
   match observations:
     case N.Construct{}: {==}
-    case N.Sequence{+x, xs}:
-      +decision = resolve(~read, ~write, N.Refute{}, N.Refute{}, Items.reverse(past), available)
+    case N.Sequence{+x, +xs}:
+      +decision = schedule(~read, ~write, Equality.equal(xs, N.Construct{}), N.Refute{}, N.Refute{}, Items.reverse(past), available)
       length = loss(Prediction.predict(~read, Pair.first(decision)), x, width)
-      Laws.idle(~read, ~write, ~load, ~save, ~post, xs, N.Sequence{x, past}, state, Pair.second(decision),
+      Laws.idle(~read, ~write, ~load, ~save, ~post, xs, remember(x, past, available), state, Pair.second(decision),
                 Arithmetic.add(length, bits), width)
     case N.Refute{}: {==}
     case N.Pile{_}: {==}
@@ -975,17 +1128,18 @@ law Laws.fold:
   for charge_bits: N.Category
   for next_session: N.Category
   for event: {N.Parallel{N.Parallel{next_state, N.Parallel{next_run, charge_bits}}, next_session} ==
-    transition(~read, ~write, ~load, ~save, ~post, x, past, state, session, width, run, Session.resume(~read, ~write, session, past)) : N.Category}
+    advance(~measure, ~authorize, ~read, ~write, ~load, ~save, ~post, x, past, state, session, width, run,
+            Session.resume(~read, ~write, session, past), Equality.equal(xs, N.Construct{}), p => y => t => {==}) : N.Category}
   {accumulate(~read, ~write, ~load, ~save, ~post, N.Sequence{x, xs}, past, state, session, bits, width, run) ==
-   accumulate(~read, ~write, ~load, ~save, ~post, xs, N.Sequence{x, past}, next_state, next_session,
+   accumulate(~read, ~write, ~load, ~save, ~post, xs, remember(x, past, Pair.second(Pair.second(session))), next_state, next_session,
               Arithmetic.add(charge_bits, bits), width, next_run) : N.Category}
 
 def Laws.fold(read, write, load, save, post, x, xs, past, state, session, bits, width, run,
               next_state, next_run, charge_bits, next_session, event):
   %event :
-    {accumulate(~read, ~write, ~load, ~save, ~post, xs, N.Sequence{x, past}, Pair.first(Pair.first(_)), Pair.second(_),
+    {accumulate(~read, ~write, ~load, ~save, ~post, xs, remember(x, past, Pair.second(Pair.second(session))), Pair.first(Pair.first(_)), Pair.second(_),
                 Arithmetic.add(Pair.second(Pair.second(Pair.first(_))), bits), width, Pair.first(Pair.second(Pair.first(_)))) ==
-     accumulate(~read, ~write, ~load, ~save, ~post, xs, N.Sequence{x, past}, next_state, next_session,
+     accumulate(~read, ~write, ~load, ~save, ~post, xs, remember(x, past, Pair.second(Pair.second(session))), next_state, next_session,
                 Arithmetic.add(charge_bits, bits), width, next_run) : N.Category}
   {==}
 
@@ -1066,15 +1220,18 @@ law Laws.no_forecast:
   for run: N.Category
   for width: N.Category
   for bits: N.Category
+  for idle: {N.Refute{} == Option.present(run) : N.Category}
   {invoice(~post, N.Refute{}, state, index, run, width, bits, N.Construct{}) ==
    N.Parallel{state, N.Parallel{run, bits}} : N.Category}
 
-def Laws.no_forecast(post, state, index, run, width, bits):
+def Laws.no_forecast(post, state, index, run, width, bits, idle):
   match run:
     case N.Construct{}: {==}
     case N.Refute{}: {==}
     case N.Tick{_}: {==}
-    case N.Pile{_}: {==}
+    case N.Pile{_}:
+      Equality.Laws.contradiction(invoice(~post, N.Refute{}, state, index, run, width, bits, N.Construct{}),
+                                  N.Parallel{state, N.Parallel{run, bits}}, idle)
     case N.Parallel{_, N.Construct{}}: {==}
     case N.Parallel{_, N.Refute{}}: {==}
     case N.Parallel{_, N.Tick{_}}: {==}
@@ -1244,9 +1401,9 @@ law Laws.paid_prior:
     fallback(~read, ~write, cursor, Items.reverse(past), available) : N.Category}
   {transition(~read, ~write, ~load, ~save, ~post, x, past, state, Session.begin(plan), width, N.Refute{},
     N.Parallel{N.Parallel{index, N.Parallel{N.Sequence{N.Tick{atom}, tail}, slots}}, N.Parallel{jobs, available}}) ==
-   N.Parallel{N.Parallel{post(state, index, N.Construct{}, N.Tick{N.Construct{}}),
-     N.Parallel{N.Sequence{source, N.Parallel{state, N.Parallel{N.Construct{}, N.Tick{N.Construct{}}}}},
-       N.Tick{loss(N.Pile{N.Parallel{hi, lo}}, x, width)}}},
+   N.Parallel{N.Parallel{post(state, index, N.Construct{}, measure(source, N.Tick{N.Construct{}}, width)),
+     N.Parallel{N.Parallel{state, N.Parallel{N.Construct{}, measure(source, N.Tick{N.Construct{}}, width)}},
+       Arithmetic.add(measure(source, N.Tick{N.Construct{}}, width), loss(N.Pile{N.Parallel{hi, lo}}, x, width))}},
      Session.advance(~read, ~write, ~load, state,
        N.Parallel{N.Parallel{index, N.Parallel{N.Sequence{N.Tick{atom}, tail}, slots}}, N.Parallel{jobs, remaining}}, x)} : N.Category}
 

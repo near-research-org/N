@@ -1,4 +1,10 @@
 import ../N.bend as N
+import ../computation/Capacity.bend as Capacity
+import ../computation/Resources.bend as Resources
+import ../algebra/Monoid.bend as Monoid
+import ../collections/Map.bend as Map
+import ../encoding/String.bend as String
+import ../logic/Substitution.bend as Substitution
 import ../algebra/Quaternion.bend as Q
 import ../logic/Boolean.bend as Boolean
 import ../logic/Equality.bend as Equality
@@ -903,3 +909,136 @@ def Laws.read_overwrite(u, w, r, vu, vw, vr, old, byte, previous, valid):
   %Laws.overwrite(u, w, vu, vw, old, byte, previous, valid) :
     {read(write(write(N.Refute{}, u, old), w, byte), r) == read(_, r) : N.Category}
   {==}
+
+def store(value: N.Category, states: N.Category) -> N.Category:
+  match value:
+    case N.Parallel{_, _}: write(N.Refute{}, N.Construct{}, value)
+    case N.Sequence{byte, rest}:
+      store(rest, N.Sequence{write(N.Refute{}, N.Construct{}, byte), states})
+    case _: states
+
+law Laws.store:
+  for +hi: N.Category
+  for +lo: N.Category
+  for valid: {Byte.is_byte(N.Parallel{hi, lo}) == N.Construct{} : N.Category}
+  {read(store(N.Parallel{hi, lo}, N.Construct{}), N.Construct{}) == N.Parallel{hi, lo} : N.Category}
+
+def Laws.store(hi, lo, valid):
+  Laws.write(N.Construct{}, N.Construct{}, {==}, {==}, N.Parallel{hi, lo}, valid)
+
+law Laws.store_span:
+  for +bytes: N.Category
+  for +states: N.Category
+  for +tail: N.Category
+  for +valid: {String.string(bytes) == N.Construct{} : N.Category}
+  {Substitution.reveal(~read, store(bytes, states), N.Construct{}, tail) ==
+   Substitution.reveal(~read, states, N.Construct{}, Monoid.combine(bytes, tail)) : N.Category}
+
+def Laws.store_span(bytes, states, tail, valid):
+  match bytes:
+    case N.Construct{}: {==}
+    case N.Sequence{+x, +xs}:
+      head = Boolean.Laws.left(Byte.is_byte(x), String.string(xs), valid)
+      rest = Boolean.Laws.right(Byte.is_byte(x), String.string(xs), valid)
+      +next: N.Category = N.Sequence{write(N.Refute{}, N.Construct{}, x), states}
+      %Laws.write(N.Construct{}, N.Construct{}, {==}, {==}, x, head) :
+        {Substitution.reveal(~read, store(xs, next), N.Construct{}, tail) ==
+         Substitution.reveal(~read, states, N.Construct{}, N.Sequence{_, Monoid.combine(xs, tail)}) : N.Category}
+      Laws.store_span(xs, next, tail, rest)
+    case N.Refute{}: Equality.Laws.contradiction(Substitution.reveal(~read, store(bytes, states), N.Construct{}, tail),
+      Substitution.reveal(~read, states, N.Construct{}, Monoid.combine(bytes, tail)), valid)
+    case N.Pile{_}: Equality.Laws.contradiction(Substitution.reveal(~read, store(bytes, states), N.Construct{}, tail),
+      Substitution.reveal(~read, states, N.Construct{}, Monoid.combine(bytes, tail)), valid)
+    case N.Tick{_}: Equality.Laws.contradiction(Substitution.reveal(~read, store(bytes, states), N.Construct{}, tail),
+      Substitution.reveal(~read, states, N.Construct{}, Monoid.combine(bytes, tail)), valid)
+    case N.Parallel{_, _}: Equality.Laws.contradiction(Substitution.reveal(~read, store(bytes, states), N.Construct{}, tail),
+      Substitution.reveal(~read, states, N.Construct{}, Monoid.combine(bytes, tail)), valid)
+
+def bindings(columns: N.Category, +index: N.Category) -> N.Category:
+  match columns:
+    case N.Sequence{N.Parallel{_, value}, rest}:
+      N.Sequence{N.Parallel{index, store(value, N.Construct{})}, bindings(rest, N.Tick{index})}
+    case _: N.Construct{}
+
+law Laws.bindings:
+  for previous: N.Category
+  for value: N.Category
+  for rest: N.Category
+  for +index: N.Category
+  {Map.lookup(bindings(N.Sequence{N.Parallel{previous, value}, rest}, index), index) ==
+   N.Pile{store(value, N.Construct{})} : N.Category}
+
+def Laws.bindings(previous, value, rest, index):
+  Map.Laws.lookup(index, store(value, N.Construct{}), bindings(rest, N.Tick{index}))
+
+def allocate(+columns: N.Category, +available: N.Category) -> N.Category:
+  +slots = bindings(columns, N.Construct{})
+  +demand: N.Category = N.Parallel{N.Construct{}, Capacity.slots(slots, N.Construct{})}
+  Boolean.choose(Resources.fits(demand, available), N.Parallel{slots, Resources.spend(demand, available)},
+                 N.Parallel{N.Construct{}, available})
+
+law Laws.allocate:
+  for +columns: N.Category
+  for +available: N.Category
+  for +space: N.Category
+  for measured: {space == Capacity.slots(bindings(columns, N.Construct{}), N.Construct{}) : N.Category}
+  for fits: {N.Construct{} == Resources.fits(N.Parallel{N.Construct{}, space}, available) : N.Category}
+  {allocate(columns, available) ==
+   N.Parallel{bindings(columns, N.Construct{}), Resources.spend(N.Parallel{N.Construct{}, space}, available)} : N.Category}
+
+def Laws.allocate(columns, available, space, measured, fits):
+  +slots = bindings(columns, N.Construct{})
+  +receipt: N.Category = N.Parallel{slots, Resources.spend(N.Parallel{N.Construct{}, space}, available)}
+  %measured :
+    {Boolean.choose(Resources.fits(N.Parallel{N.Construct{}, _}, available),
+       N.Parallel{slots, Resources.spend(N.Parallel{N.Construct{}, _}, available)},
+       N.Parallel{N.Construct{}, available}) == receipt : N.Category}
+  %fits : {Boolean.choose(_, receipt, N.Parallel{N.Construct{}, available}) == receipt : N.Category}
+  {==}
+
+law Laws.full:
+  for columns: N.Category
+  for available: N.Category
+  for denied: {N.Refute{} == Resources.fits(N.Parallel{N.Construct{},
+     Capacity.slots(bindings(columns, N.Construct{}), N.Construct{})}, available) : N.Category}
+  {allocate(columns, available) == N.Parallel{N.Construct{}, available} : N.Category}
+
+def Laws.full(columns, available, denied):
+  +slots = bindings(columns, N.Construct{})
+  %denied :
+    {Boolean.choose(_, N.Parallel{slots, Resources.spend(N.Parallel{N.Construct{}, Capacity.slots(slots, N.Construct{})}, available)},
+       N.Parallel{N.Construct{}, available}) == N.Parallel{N.Construct{}, available} : N.Category}
+  {==}
+
+def holds(columns: N.Category, +required: N.Category, +available: N.Category) -> N.Category:
+  size = Capacity.slots(bindings(columns, N.Construct{}), N.Construct{})
+  Boolean.both(Resources.fits(required, available),
+               Resources.fits(N.Parallel{N.Construct{}, size}, Resources.spend(required, available)))
+
+law Laws.holds:
+  for columns: N.Category
+  for +required: N.Category
+  for +available: N.Category
+  for ok: {holds(columns, required, available) == N.Construct{} : N.Category}
+  {Resources.fits(required, available) == N.Construct{} : N.Category}
+
+def Laws.holds(columns, required, available, ok):
+  size = Capacity.slots(bindings(columns, N.Construct{}), N.Construct{})
+  Boolean.Laws.left(Resources.fits(required, available),
+    Resources.fits(N.Parallel{N.Construct{}, size}, Resources.spend(required, available)), ok)
+
+law Laws.reserved:
+  for +columns: N.Category
+  for +required: N.Category
+  for +available: N.Category
+  for ok: {holds(columns, required, available) == N.Construct{} : N.Category}
+  {allocate(columns, Resources.spend(required, available)) ==
+   N.Parallel{bindings(columns, N.Construct{}), Resources.spend(N.Parallel{N.Construct{},
+     Capacity.slots(bindings(columns, N.Construct{}), N.Construct{})}, Resources.spend(required, available))} : N.Category}
+
+def Laws.reserved(columns, required, available, ok):
+  +remaining = Resources.spend(required, available)
+  +size = Capacity.slots(bindings(columns, N.Construct{}), N.Construct{})
+  +fits = Resources.fits(N.Parallel{N.Construct{}, size}, remaining)
+  Laws.allocate(columns, remaining, size, {==}, Equality.Laws.symmetry(fits, N.Construct{},
+    Boolean.Laws.right(Resources.fits(required, available), fits, ok)))

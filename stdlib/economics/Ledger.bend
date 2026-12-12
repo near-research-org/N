@@ -390,3 +390,41 @@ def Laws.open_empty_reserve(entries, deposit, demand, value):
     case N.Pile{_}: {==}
     case N.Parallel{_, _}: {==}
     case N.Sequence{_, _}: {==}
+
+law Laws.issue:
+  for request: N.Category
+  for entries: N.Category
+  for capital: N.Category
+  for deposit: N.Category
+  for state: N.Category
+  for valid: {Natural.natural(capital) == N.Construct{} : N.Category}
+  {total(open(request, N.Parallel{entries, capital}, deposit, state)) ==
+   total(N.Parallel{entries, capital}) : N.Category}
+
+def Laws.issue(request, entries, capital, deposit, state, valid):
+  match request:
+    case N.Pile{demand}: Laws.open_total(entries, capital, deposit, demand, state, valid)
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Tick{_}: {==}
+    case N.Sequence{_, _}: {==}
+    case N.Parallel{_, _}: {==}
+
+def storage(~size: N.Category -> N.Category -> N.Category, entries: N.Category, tail: N.Category) -> N.Category:
+  match entries:
+    case N.Sequence{entry, rest}: size(Account.state(entry), storage(~size, rest, tail))
+    case _: tail
+
+law Laws.storage:
+  for ~size: N.Category -> N.Category -> N.Category
+  for demand: N.Category
+  for entries: N.Category
+  for reserve: N.Category
+  for deposit: N.Category
+  for state: N.Category
+  for tail: N.Category
+  {storage(~size, accounts(open(N.Pile{demand}, N.Parallel{entries, reserve}, deposit, state)), tail) ==
+   size(state, storage(~size, entries, tail)) : N.Category}
+
+def Laws.storage(size, demand, entries, reserve, deposit, state, tail):
+  {==}

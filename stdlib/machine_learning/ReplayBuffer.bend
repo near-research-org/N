@@ -1,4 +1,7 @@
 import ../N.bend as N
+import ../algebra/Arithmetic.bend as Arithmetic
+import ../numbers/Order.bend as Order
+import ../numbers/Natural.bend as Natural
 import ../algebra/Monoid.bend as Monoid
 import ../collections/List.bend as Items
 import ../collections/Option.bend as Option
@@ -113,6 +116,64 @@ def Laws.evidence(samples, row, sources, observed, list, valid, distinct):
     case N.Tick{_}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{row, literals(sources, observed)}, list)
     case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{row, literals(sources, observed)}, list)
     case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, N.Sequence{row, literals(sources, observed)}, list)
+
+def comparisons(rows: N.Category, +length: N.Category, +time: N.Category) -> N.Category:
+  match rows:
+    case N.Sequence{+row, rest}:
+      +work = Arithmetic.add(Items.length(row), length)
+      +paid = Order.less_or_equal(work, time)
+      +tail = comparisons(rest, length, Boolean.choose(paid, Arithmetic.subtract(time, work), time))
+      Boolean.choose(paid, N.Sequence{row, tail}, tail)
+    case _: N.Construct{}
+
+law Laws.comparisons:
+  for +row: N.Category
+  for +rest: N.Category
+  for +length: N.Category
+  for +time: N.Category
+  for denied: {N.Refute{} == Order.less_or_equal(Arithmetic.add(Items.length(row), length), time) : N.Category}
+  {comparisons(N.Sequence{row, rest}, length, time) == comparisons(rest, length, time) : N.Category}
+
+def Laws.comparisons(row, rest, length, time, denied):
+  +left = Arithmetic.subtract(time, Arithmetic.add(Items.length(row), length))
+  %denied :
+    {Boolean.choose(_, N.Sequence{row, comparisons(rest, length, Boolean.choose(_, left, time))},
+                     comparisons(rest, length, Boolean.choose(_, left, time))) == comparisons(rest, length, time) : N.Category}
+  {==}
+
+law Laws.affordable:
+  for +row: N.Category
+  for +rest: N.Category
+  for +length: N.Category
+  for +time: N.Category
+  for paid: {N.Construct{} == Order.less_or_equal(Arithmetic.add(Items.length(row), length), time) : N.Category}
+  {comparisons(N.Sequence{row, rest}, length, time) ==
+   N.Sequence{row, comparisons(rest, length, Arithmetic.subtract(time, Arithmetic.add(Items.length(row), length)))} : N.Category}
+
+def Laws.affordable(row, rest, length, time, paid):
+  +left = Arithmetic.subtract(time, Arithmetic.add(Items.length(row), length))
+  %paid :
+    {Boolean.choose(_, N.Sequence{row, comparisons(rest, length, Boolean.choose(_, left, time))},
+                     comparisons(rest, length, Boolean.choose(_, left, time))) ==
+     N.Sequence{row, comparisons(rest, length, left)} : N.Category}
+  {==}
+
+def provision(fresh: N.Category, time: N.Category) -> N.Category:
+  match fresh:
+    case N.Sequence{_, xs}: Arithmetic.subtract(time, N.Tick{Items.length(xs)})
+    case _: time
+
+law Laws.provision:
+  for x: N.Category
+  for +xs: N.Category
+  for time: N.Category
+  for valid: {Monoid.monoid(xs) == N.Construct{} : N.Category}
+  for clock: {Natural.natural(time) == N.Construct{} : N.Category}
+  {provision(N.Sequence{x, xs}, Arithmetic.add(N.Tick{Items.length(xs)}, time)) == time : N.Category}
+
+def Laws.provision(x, xs, time, valid, clock):
+  Arithmetic.Laws.cancel(Items.length(xs), time,
+    Equality.Laws.transitive(Natural.natural(Items.length(xs)), Monoid.monoid(xs), N.Construct{}, Items.Laws.length(xs), valid), clock)
 
 def pending(winner: N.Category, +observed: N.Category, samples: N.Category,
             +available: N.Category, +width: N.Category) -> N.Category:

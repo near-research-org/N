@@ -168,9 +168,8 @@ def Laws.half(work, extra, valid):
 def expected(expense: N.Category, resources: N.Category) -> N.Category:
   match expense:
     case N.Construct{}:
-      +demand = resources
-      +time = Pair.first(demand)
-      A.add(Pair.second(demand), Pair.first(Resources.split(time, time)))
+      +time = Pair.first(resources)
+      Pair.first(Resources.split(time, time))
     case _: expense
 
 law Laws.expected:
@@ -180,13 +179,13 @@ law Laws.expected:
   for valid: {Natural.natural(work) == N.Construct{} : N.Category}
   {N.Parallel{expected(N.Construct{}, N.Parallel{A.add(work, work), size}),
               expected(N.Tick{previous}, N.Parallel{A.add(work, work), size})} ==
-   N.Parallel{A.add(size, work), N.Tick{previous}} : N.Category}
+   N.Parallel{work, N.Tick{previous}} : N.Category}
 
 def Laws.expected(work, size, previous, valid):
   %Laws.half(work, work, valid) :
     {N.Parallel{expected(N.Construct{}, N.Parallel{A.add(work, work), size}),
                 expected(N.Tick{previous}, N.Parallel{A.add(work, work), size})} ==
-     N.Parallel{A.add(size, _), N.Tick{previous}} : N.Category}
+     N.Parallel{_, N.Tick{previous}} : N.Category}
   {==}
 
 def offers(~value: N.Category -> N.Category -> N.Category, accounts: N.Category, +index: N.Category,
