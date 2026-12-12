@@ -292,3 +292,105 @@ def Laws.invert_quaternion(a, b, c, d):
     {to_quaternion(invert(N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}})) ==
      Q.quaternion(Binary.bipolar(N.polarity(a)), Binary.bipolar(N.polarity(b)), Binary.bipolar(N.polarity(c)), _) : N.Category}
   {==}
+
+law Laws.pair_cases:
+  for -f: N.Category -> N.Category
+  for -g: N.Category -> N.Category
+  for p: N.Category
+  for valid: {is_pair(p) == N.Construct{} : N.Category}
+  for rr: {f(N.Parallel{N.Refute{}, N.Refute{}}) == g(N.Parallel{N.Refute{}, N.Refute{}}) : N.Category}
+  for cr: {f(N.Parallel{N.Construct{}, N.Refute{}}) == g(N.Parallel{N.Construct{}, N.Refute{}}) : N.Category}
+  for rc: {f(N.Parallel{N.Refute{}, N.Construct{}}) == g(N.Parallel{N.Refute{}, N.Construct{}}) : N.Category}
+  for cc: {f(N.Parallel{N.Construct{}, N.Construct{}}) ==
+    g(N.Parallel{N.Construct{}, N.Construct{}}) : N.Category}
+  {f(p) == g(p) : N.Category}
+
+def Laws.pair_cases(f, g, p, valid, rr, cr, rc, cc):
+  match p:
+    case N.Parallel{a, b}:
+      match a b:
+        case N.Construct{} N.Construct{}: cc
+        case N.Construct{} N.Refute{}: cr
+        case N.Refute{} N.Construct{}: rc
+        case N.Refute{} N.Refute{}: rr
+        case N.Construct{} N.Pile{_}: Equality.Laws.contradiction(f(p), g(p), valid)
+        case N.Construct{} N.Tick{_}: Equality.Laws.contradiction(f(p), g(p), valid)
+        case N.Construct{} N.Parallel{_, _}: Equality.Laws.contradiction(f(p), g(p), valid)
+        case N.Construct{} N.Sequence{_, _}: Equality.Laws.contradiction(f(p), g(p), valid)
+        case N.Refute{} N.Pile{_}: Equality.Laws.contradiction(f(p), g(p), valid)
+        case N.Refute{} N.Tick{_}: Equality.Laws.contradiction(f(p), g(p), valid)
+        case N.Refute{} N.Parallel{_, _}: Equality.Laws.contradiction(f(p), g(p), valid)
+        case N.Refute{} N.Sequence{_, _}: Equality.Laws.contradiction(f(p), g(p), valid)
+        case N.Pile{_} _: Equality.Laws.contradiction(f(p), g(p), valid)
+        case N.Tick{_} _: Equality.Laws.contradiction(f(p), g(p), valid)
+        case N.Parallel{_, _} _: Equality.Laws.contradiction(f(p), g(p), valid)
+        case N.Sequence{_, _} _: Equality.Laws.contradiction(f(p), g(p), valid)
+    case N.Construct{}: Equality.Laws.contradiction(f(p), g(p), valid)
+    case N.Refute{}: Equality.Laws.contradiction(f(p), g(p), valid)
+    case N.Pile{_}: Equality.Laws.contradiction(f(p), g(p), valid)
+    case N.Tick{_}: Equality.Laws.contradiction(f(p), g(p), valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(f(p), g(p), valid)
+
+law Laws.byte_cases:
+  for -f: N.Category -> N.Category
+  for -g: N.Category -> N.Category
+  for +byte: N.Category
+  for +valid: {is_byte(byte) == N.Construct{} : N.Category}
+  for branch: (@a: N.Category ->
+    @b: N.Category ->
+    @c: N.Category ->
+    @d: N.Category ->
+    @va: {is_pair(a) == N.Construct{} : N.Category} ->
+    @vb: {is_pair(b) == N.Construct{} : N.Category} ->
+    @vc: {is_pair(c) == N.Construct{} : N.Category} ->
+    @vd: {is_pair(d) == N.Construct{} : N.Category} ->
+    {f(Q.quaternion(a, b, c, d)) == g(Q.quaternion(a, b, c, d)) : N.Category})
+  {f(byte) == g(byte) : N.Category}
+
+def Laws.byte_cases(f, g, byte, valid, branch):
+  match byte:
+    case N.Parallel{left, right}:
+      match left:
+        case N.Parallel{a, b}:
+          match right:
+            case N.Parallel{c, d}:
+              +left_ok = Boolean.Laws.left(is_nibble(left), is_nibble(right), valid)
+              +right_ok = Boolean.Laws.right(is_nibble(left), is_nibble(right), valid)
+              branch(a, b, c, d,
+                Boolean.Laws.left(is_pair(a), is_pair(b), left_ok),
+                Boolean.Laws.right(is_pair(a), is_pair(b), left_ok),
+                Boolean.Laws.left(is_pair(c), is_pair(d), right_ok),
+                Boolean.Laws.right(is_pair(c), is_pair(d), right_ok))
+            case N.Construct{}: Equality.Laws.contradiction(f(byte), g(byte),
+              Boolean.Laws.right(is_nibble(left), is_nibble(right), valid))
+            case N.Refute{}: Equality.Laws.contradiction(f(byte), g(byte),
+              Boolean.Laws.right(is_nibble(left), is_nibble(right), valid))
+            case N.Pile{_}: Equality.Laws.contradiction(f(byte), g(byte),
+              Boolean.Laws.right(is_nibble(left), is_nibble(right), valid))
+            case N.Tick{_}: Equality.Laws.contradiction(f(byte), g(byte),
+              Boolean.Laws.right(is_nibble(left), is_nibble(right), valid))
+            case N.Sequence{_, _}: Equality.Laws.contradiction(f(byte), g(byte),
+              Boolean.Laws.right(is_nibble(left), is_nibble(right), valid))
+        case N.Construct{}: Equality.Laws.contradiction(f(byte), g(byte),
+          Boolean.Laws.left(is_nibble(left), is_nibble(right), valid))
+        case N.Refute{}: Equality.Laws.contradiction(f(byte), g(byte),
+          Boolean.Laws.left(is_nibble(left), is_nibble(right), valid))
+        case N.Pile{_}: Equality.Laws.contradiction(f(byte), g(byte),
+          Boolean.Laws.left(is_nibble(left), is_nibble(right), valid))
+        case N.Tick{_}: Equality.Laws.contradiction(f(byte), g(byte),
+          Boolean.Laws.left(is_nibble(left), is_nibble(right), valid))
+        case N.Sequence{_, _}: Equality.Laws.contradiction(f(byte), g(byte),
+          Boolean.Laws.left(is_nibble(left), is_nibble(right), valid))
+    case N.Construct{}: Equality.Laws.contradiction(f(byte), g(byte), valid)
+    case N.Refute{}: Equality.Laws.contradiction(f(byte), g(byte), valid)
+    case N.Pile{_}: Equality.Laws.contradiction(f(byte), g(byte), valid)
+    case N.Tick{_}: Equality.Laws.contradiction(f(byte), g(byte), valid)
+    case N.Sequence{_, _}: Equality.Laws.contradiction(f(byte), g(byte), valid)
+
+law Laws.invert_pair:
+  for p: N.Category
+  for valid: {is_pair(p) == N.Construct{} : N.Category}
+  {is_pair(N.polarity(p)) == N.Construct{} : N.Category}
+
+def Laws.invert_pair(p, valid):
+  Equality.Laws.transitive(is_pair(N.polarity(p)), is_pair(p), N.Construct{}, Laws.is_pair(p), valid)

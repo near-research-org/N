@@ -217,3 +217,38 @@ def Laws.distinct(a, b, different):
   %Boolean.Laws.rejection(equal(a, b), same => different(Laws.reflect(a, b, same))) :
     {equal(a, b) == _ : N.Category}
   Laws.equal_boolean(a, b)
+
+law Laws.transitive:
+  for -a: N.Category
+  for -b: N.Category
+  for -c: N.Category
+  for first: {a == b : N.Category}
+  for second: {b == c : N.Category}
+  {a == c : N.Category}
+
+def Laws.transitive(a, b, c, first, second):
+  %second : {a == _ : N.Category}
+  first
+
+law Laws.map4:
+  for -f: N.Category -> N.Category -> N.Category -> N.Category -> N.Category
+  for -a: N.Category
+  for -b: N.Category
+  for -c: N.Category
+  for -d: N.Category
+  for -w: N.Category
+  for -x: N.Category
+  for -y: N.Category
+  for -z: N.Category
+  for first: {a == w : N.Category}
+  for second: {b == x : N.Category}
+  for third: {c == y : N.Category}
+  for fourth: {d == z : N.Category}
+  {f(a, b, c, d) == f(w, x, y, z) : N.Category}
+
+def Laws.map4(f, a, b, c, d, w, x, y, z, first, second, third, fourth):
+  %first : {f(a, b, c, d) == f(_, x, y, z) : N.Category}
+  %second : {f(a, b, c, d) == f(a, _, y, z) : N.Category}
+  %third : {f(a, b, c, d) == f(a, b, _, z) : N.Category}
+  %fourth : {f(a, b, c, d) == f(a, b, c, _) : N.Category}
+  {==}
