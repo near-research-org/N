@@ -119,3 +119,23 @@ def Laws.conservation(income, expense, reserve, stake, earned, spent, valid):
     case N.Parallel{_, _} _: Equality.Laws.contradiction(total(settle(income, expense, reserve, stake)), total(N.Parallel{reserve, stake}), earned)
     case N.Tick{_} N.Sequence{_, _}: Equality.Laws.contradiction(total(settle(income, expense, reserve, stake)), total(N.Parallel{reserve, stake}), spent)
     case N.Sequence{_, _} _: Equality.Laws.contradiction(total(settle(income, expense, reserve, stake)), total(N.Parallel{reserve, stake}), earned)
+
+law Laws.penalty:
+  for income: N.Category
+  for reserve: N.Category
+  for stake: N.Category
+  for valid: {Natural.natural(income) == N.Construct{} : N.Category}
+  {settle(income, N.Tick{income}, reserve, N.Tick{stake}) == N.Parallel{N.Tick{reserve}, stake} : N.Category}
+
+def Laws.penalty(income, reserve, stake, valid):
+  match income:
+    case N.Construct{}: {==}
+    case N.Tick{rest}: Laws.penalty(rest, reserve, stake, valid)
+    case N.Refute{}:
+      Equality.Laws.contradiction(settle(income, N.Tick{income}, reserve, N.Tick{stake}), N.Parallel{N.Tick{reserve}, stake}, valid)
+    case N.Pile{_}:
+      Equality.Laws.contradiction(settle(income, N.Tick{income}, reserve, N.Tick{stake}), N.Parallel{N.Tick{reserve}, stake}, valid)
+    case N.Parallel{_, _}:
+      Equality.Laws.contradiction(settle(income, N.Tick{income}, reserve, N.Tick{stake}), N.Parallel{N.Tick{reserve}, stake}, valid)
+    case N.Sequence{_, _}:
+      Equality.Laws.contradiction(settle(income, N.Tick{income}, reserve, N.Tick{stake}), N.Parallel{N.Tick{reserve}, stake}, valid)
