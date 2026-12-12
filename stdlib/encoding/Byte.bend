@@ -1,22 +1,7 @@
 import ../N.bend as N
 import ../logic/Boolean.bend as Boolean
+import ../logic/Equality.bend as Equality
 import ./Alphabet.bend as Alphabet
-
-def bit(category: N.Category) -> N.Category:
-  Alphabet.symbol(N.Construct{}, category)
-
-law Laws.bit:
-  for b: N.Category
-  {bit(N.polarity(b)) == bit(b) : N.Category}
-
-def Laws.bit(b):
-  match b:
-    case N.Construct{}: {==}
-    case N.Refute{}: {==}
-    case N.Pile{_}: {==}
-    case N.Tick{_}: {==}
-    case N.Parallel{_, _}: {==}
-    case N.Sequence{_, _}: {==}
 
 def byte(b0: N.Category, b1: N.Category, b2: N.Category, b3: N.Category, b4: N.Category, b5: N.Category, b6: N.Category, b7: N.Category) -> N.Category:
   N.Parallel{
@@ -54,8 +39,8 @@ def Laws.is_pair(p):
     case N.Pile{_}: {==}
     case N.Tick{_}: {==}
     case N.Parallel{a, b}:
-      %Laws.bit(a) : {is_pair(N.polarity(p)) == Boolean.both(_, bit(b)) : N.Category}
-      %Laws.bit(b) : {is_pair(N.polarity(p)) == Boolean.both(bit(N.polarity(a)), _) : N.Category}
+      %Alphabet.Laws.bit(a) : {is_pair(N.polarity(p)) == Boolean.both(_, Alphabet.bit(b)) : N.Category}
+      %Alphabet.Laws.bit(b) : {is_pair(N.polarity(p)) == Boolean.both(Alphabet.bit(N.polarity(a)), _) : N.Category}
       {==}
     case N.Sequence{_, _}: {==}
 
@@ -117,66 +102,23 @@ law Laws.invert:
 def Laws.invert(b):
   N.Laws.polarity(b)
 
-def equal(a: N.Category, b: N.Category) -> N.Category:
-  match a b:
-    case N.Construct{} N.Construct{}:
-      N.Construct{}
-    case N.Refute{} N.Refute{}:
-      N.Construct{}
-    case N.Parallel{a0, a1} N.Parallel{b0, b1}:
-      Boolean.both(equal(a0, b0), equal(a1, b1))
-    case _ _:
-      N.Refute{}
+def equal(+a: N.Category, +b: N.Category) -> N.Category:
+  Boolean.both(Equality.equal(a, b), Boolean.both(is_byte(a), is_byte(b)))
 
 law Laws.equal:
-  for a: N.Category
-  for b: N.Category
+  for +a: N.Category
+  for +b: N.Category
   {equal(a, b) == equal(b, a) : N.Category}
 
 def Laws.equal(a, b):
-  match a b:
-    case N.Construct{} N.Construct{}: {==}
-    case N.Construct{} N.Refute{}: {==}
-    case N.Construct{} N.Pile{_}: {==}
-    case N.Construct{} N.Tick{_}: {==}
-    case N.Construct{} N.Parallel{_, _}: {==}
-    case N.Construct{} N.Sequence{_, _}: {==}
-    case N.Refute{} N.Construct{}: {==}
-    case N.Refute{} N.Refute{}: {==}
-    case N.Refute{} N.Pile{_}: {==}
-    case N.Refute{} N.Tick{_}: {==}
-    case N.Refute{} N.Parallel{_, _}: {==}
-    case N.Refute{} N.Sequence{_, _}: {==}
-    case N.Pile{_} N.Construct{}: {==}
-    case N.Pile{_} N.Refute{}: {==}
-    case N.Pile{_} N.Pile{_}: {==}
-    case N.Pile{_} N.Tick{_}: {==}
-    case N.Pile{_} N.Parallel{_, _}: {==}
-    case N.Pile{_} N.Sequence{_, _}: {==}
-    case N.Tick{_} N.Construct{}: {==}
-    case N.Tick{_} N.Refute{}: {==}
-    case N.Tick{_} N.Pile{_}: {==}
-    case N.Tick{_} N.Tick{_}: {==}
-    case N.Tick{_} N.Parallel{_, _}: {==}
-    case N.Tick{_} N.Sequence{_, _}: {==}
-    case N.Parallel{_, _} N.Construct{}: {==}
-    case N.Parallel{_, _} N.Refute{}: {==}
-    case N.Parallel{_, _} N.Pile{_}: {==}
-    case N.Parallel{_, _} N.Tick{_}: {==}
-    case N.Parallel{a0, a1} N.Parallel{b0, b1}:
-      %Laws.equal(a0, b0) : {equal(a, b) == Boolean.both(_, equal(b1, a1)) : N.Category}
-      %Laws.equal(a1, b1) : {equal(a, b) == Boolean.both(equal(a0, b0), _) : N.Category}
-      {==}
-    case N.Parallel{_, _} N.Sequence{_, _}: {==}
-    case N.Sequence{_, _} N.Construct{}: {==}
-    case N.Sequence{_, _} N.Refute{}: {==}
-    case N.Sequence{_, _} N.Pile{_}: {==}
-    case N.Sequence{_, _} N.Tick{_}: {==}
-    case N.Sequence{_, _} N.Parallel{_, _}: {==}
-    case N.Sequence{_, _} N.Sequence{_, _}: {==}
+  %Equality.Laws.equal_symmetric(a, b) :
+    {equal(a, b) == Boolean.both(_, Boolean.both(is_byte(b), is_byte(a))) : N.Category}
+  %Boolean.Laws.both(is_byte(a), is_byte(b)) :
+    {equal(a, b) == Boolean.both(Equality.equal(a, b), _) : N.Category}
+  {==}
 
 def width() -> N.Category:
-  N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Construct{}}}}}}}}}
+  Alphabet.binary_width(alphabet())
 
 law Laws.width:
   {width() == N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Tick{N.Construct{}}}}}}}}} : N.Category}

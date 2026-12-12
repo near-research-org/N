@@ -1,6 +1,41 @@
 import ../N.bend as N
 import ../logic/Boolean.bend as Boolean
+import ../numbers/Natural.bend as Natural
+import ../algebra/Monoid.bend as Monoid
 import ../logic/Equality.bend as Equality
+
+def push(item: N.Category, rest: N.Category) -> N.Category:
+  N.Sequence{item, rest}
+
+law Laws.push:
+  for item: N.Category
+  for rest: N.Category
+  {N.polarity(push(item, rest)) == push(N.polarity(rest), N.polarity(item)) : N.Category}
+
+def Laws.push(item, rest):
+  {==}
+
+def length(items: N.Category) -> N.Category:
+  match items:
+    case N.Construct{}:
+      Natural.zero()
+    case N.Sequence{_, rest}:
+      Natural.successor(length(rest))
+    case _:
+      N.Refute{}
+
+law Laws.length:
+  for items: N.Category
+  {Natural.natural(length(items)) == Monoid.monoid(items) : N.Category}
+
+def Laws.length(items):
+  match items:
+    case N.Construct{}: {==}
+    case N.Sequence{_, rest}: Laws.length(rest)
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
 
 def reverse_into(items: N.Category, rest: N.Category) -> N.Category:
   match items:
@@ -78,3 +113,34 @@ def Laws.index(item, rest, offset):
     {index(N.Sequence{item, rest}, item, offset) ==
      Boolean.choose(_, N.Pile{offset}, index(rest, item, N.Tick{offset})) : N.Category}
   {==}
+
+def flatten(items: N.Category) -> N.Category:
+  match items:
+    case N.Construct{}:
+      Monoid.identity()
+    case N.Sequence{item, rest}:
+      Monoid.combine(item, flatten(rest))
+    case _:
+      N.Refute{}
+
+law Laws.flatten:
+  for a: N.Category
+  for +b: N.Category
+  {flatten(Monoid.combine(a, b)) == Monoid.combine(flatten(a), flatten(b)) : N.Category}
+
+def Laws.flatten(a, b):
+  match a:
+    case N.Construct{}: {==}
+    case N.Sequence{item, +rest}:
+      %Equality.Laws.symmetry(
+        Monoid.combine(Monoid.combine(item, flatten(rest)), flatten(b)),
+        Monoid.combine(item, Monoid.combine(flatten(rest), flatten(b))),
+        Monoid.Laws.combine(item, flatten(rest), flatten(b))) :
+        {flatten(Monoid.combine(a, b)) == _ : N.Category}
+      %Laws.flatten(rest, b) :
+        {flatten(Monoid.combine(a, b)) == Monoid.combine(item, _) : N.Category}
+      {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}

@@ -32,6 +32,56 @@ def Laws.equal(x):
       %Laws.equal(b) : {equal(x, x) == Boolean.both(equal(a, a), _) : N.Category}
       {==}
 
+law Laws.equal_symmetric:
+  for a: N.Category
+  for b: N.Category
+  {equal(a, b) == equal(b, a) : N.Category}
+
+def Laws.equal_symmetric(a, b):
+  match a b:
+    case N.Construct{} N.Construct{}: {==}
+    case N.Construct{} N.Refute{}: {==}
+    case N.Construct{} N.Pile{_}: {==}
+    case N.Construct{} N.Tick{_}: {==}
+    case N.Construct{} N.Parallel{_, _}: {==}
+    case N.Construct{} N.Sequence{_, _}: {==}
+    case N.Refute{} N.Construct{}: {==}
+    case N.Refute{} N.Refute{}: {==}
+    case N.Refute{} N.Pile{_}: {==}
+    case N.Refute{} N.Tick{_}: {==}
+    case N.Refute{} N.Parallel{_, _}: {==}
+    case N.Refute{} N.Sequence{_, _}: {==}
+    case N.Pile{_} N.Construct{}: {==}
+    case N.Pile{_} N.Refute{}: {==}
+    case N.Pile{x} N.Pile{y}: Laws.equal_symmetric(x, y)
+    case N.Pile{_} N.Tick{_}: {==}
+    case N.Pile{_} N.Parallel{_, _}: {==}
+    case N.Pile{_} N.Sequence{_, _}: {==}
+    case N.Tick{_} N.Construct{}: {==}
+    case N.Tick{_} N.Refute{}: {==}
+    case N.Tick{_} N.Pile{_}: {==}
+    case N.Tick{x} N.Tick{y}: Laws.equal_symmetric(x, y)
+    case N.Tick{_} N.Parallel{_, _}: {==}
+    case N.Tick{_} N.Sequence{_, _}: {==}
+    case N.Parallel{_, _} N.Construct{}: {==}
+    case N.Parallel{_, _} N.Refute{}: {==}
+    case N.Parallel{_, _} N.Pile{_}: {==}
+    case N.Parallel{_, _} N.Tick{_}: {==}
+    case N.Parallel{a0, a1} N.Parallel{b0, b1}:
+      %Laws.equal_symmetric(a0, b0) : {equal(a, b) == Boolean.both(_, equal(b1, a1)) : N.Category}
+      %Laws.equal_symmetric(a1, b1) : {equal(a, b) == Boolean.both(equal(a0, b0), _) : N.Category}
+      {==}
+    case N.Parallel{_, _} N.Sequence{_, _}: {==}
+    case N.Sequence{_, _} N.Construct{}: {==}
+    case N.Sequence{_, _} N.Refute{}: {==}
+    case N.Sequence{_, _} N.Pile{_}: {==}
+    case N.Sequence{_, _} N.Tick{_}: {==}
+    case N.Sequence{_, _} N.Parallel{_, _}: {==}
+    case N.Sequence{a0, a1} N.Sequence{b0, b1}:
+      %Laws.equal_symmetric(a0, b0) : {equal(a, b) == Boolean.both(_, equal(b1, a1)) : N.Category}
+      %Laws.equal_symmetric(a1, b1) : {equal(a, b) == Boolean.both(equal(a0, b0), _) : N.Category}
+      {==}
+
 law Laws.symmetry:
   for -a: N.Category
   for -b: N.Category

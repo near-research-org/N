@@ -1,5 +1,6 @@
 import ../N.bend as N
 import ../numbers/Fin.bend as Fin
+import ../numbers/Arithmetic.bend as Arithmetic
 import ../logic/Boolean.bend as Boolean
 
 def symbol(alphabet: N.Category, item: N.Category) -> N.Category:
@@ -34,4 +35,33 @@ law Laws.square:
   {symbol(square(a), N.Parallel{x, y}) == Boolean.both(symbol(a, x), symbol(a, y)) : N.Category}
 
 def Laws.square(a, x, y):
+  {==}
+
+def bit(category: N.Category) -> N.Category:
+  symbol(N.Construct{}, category)
+
+law Laws.bit:
+  for b: N.Category
+  {bit(N.polarity(b)) == bit(b) : N.Category}
+
+def Laws.bit(b):
+  match b:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
+
+def binary_width(alphabet: N.Category) -> N.Category:
+  match alphabet:
+    case N.Construct{}: N.Tick{N.Construct{}}
+    case N.Parallel{a, b}: Arithmetic.add(binary_width(a), binary_width(b))
+    case _: N.Refute{}
+
+law Laws.binary_width:
+  for a: N.Category
+  {binary_width(square(a)) == Arithmetic.add(binary_width(a), binary_width(a)) : N.Category}
+
+def Laws.binary_width(a):
   {==}

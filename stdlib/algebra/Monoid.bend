@@ -88,34 +88,3 @@ def Laws.right_identity(x, valid):
     case N.Tick{_}: Equality.Laws.contradiction(N.Refute{}, x, valid)
     case N.Pile{_}: Equality.Laws.contradiction(N.Refute{}, x, valid)
     case N.Parallel{_, _}: Equality.Laws.contradiction(N.Refute{}, x, valid)
-
-def flatten(items: N.Category) -> N.Category:
-  match items:
-    case N.Construct{}:
-      identity()
-    case N.Sequence{item, rest}:
-      combine(item, flatten(rest))
-    case _:
-      N.Refute{}
-
-law Laws.flatten:
-  for a: N.Category
-  for +b: N.Category
-  {flatten(combine(a, b)) == combine(flatten(a), flatten(b)) : N.Category}
-
-def Laws.flatten(a, b):
-  match a:
-    case N.Construct{}: {==}
-    case N.Sequence{item, +rest}:
-      %Equality.Laws.symmetry(
-        combine(combine(item, flatten(rest)), flatten(b)),
-        combine(item, combine(flatten(rest), flatten(b))),
-        Laws.combine(item, flatten(rest), flatten(b))) :
-        {flatten(combine(a, b)) == _ : N.Category}
-      %Laws.flatten(rest, b) :
-        {flatten(combine(a, b)) == combine(item, _) : N.Category}
-      {==}
-    case N.Refute{}: {==}
-    case N.Pile{_}: {==}
-    case N.Tick{_}: {==}
-    case N.Parallel{_, _}: {==}

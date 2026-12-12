@@ -1,11 +1,8 @@
 import ../N.bend as N
+import ./Order.bend as Order
 
 def fin(k: N.Category, i: N.Category) -> N.Category:
-  match k i:
-    case N.Tick{n} N.Tick{j}: fin(n, j)
-    case N.Tick{N.Construct{}} N.Construct{}: N.Construct{}
-    case N.Tick{n} N.Construct{}: fin(n, N.Construct{})
-    case _ _: N.Refute{}
+  Order.less_than(i, k)
 
 law Laws.fin:
   for k: N.Category

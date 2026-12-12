@@ -1,5 +1,5 @@
 import ../N.bend as N
-import ../numbers/Integer.bend as Z
+import ../numbers/Arithmetic.bend as A
 
 def quaternion(w: N.Category, x: N.Category, y: N.Category, z: N.Category) -> N.Category:
   N.Parallel{N.Parallel{w, x}, N.Parallel{y, z}}
@@ -17,7 +17,7 @@ def Laws.quaternion(w, x, y, z):
 def conjugate(q: N.Category) -> N.Category:
   match q:
     case N.Parallel{N.Parallel{w, x}, N.Parallel{y, z}}:
-      quaternion(w, Z.negate(x), Z.negate(y), Z.negate(z))
+      quaternion(w, A.negate(x), A.negate(y), A.negate(z))
     case _: N.Refute{}
 
 law Laws.conjugate:
@@ -28,8 +28,8 @@ law Laws.conjugate:
   for d: N.Category
   for e: N.Category
   for f: N.Category
-  {conjugate(conjugate(quaternion(w, N.Parallel{a,b}, N.Parallel{c,d}, N.Parallel{e,f}))) ==
-   quaternion(w, N.Parallel{a,b}, N.Parallel{c,d}, N.Parallel{e,f}) : N.Category}
+  {conjugate(conjugate(quaternion(w, N.Parallel{a, b}, N.Parallel{c, d}, N.Parallel{e, f}))) ==
+   quaternion(w, N.Parallel{a, b}, N.Parallel{c, d}, N.Parallel{e, f}) : N.Category}
 
 def Laws.conjugate(w, a, b, c, d, e, f):
   {==}
@@ -37,7 +37,8 @@ def Laws.conjugate(w, a, b, c, d, e, f):
 def add(x: N.Category, y: N.Category) -> N.Category:
   match x y:
     case N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}} N.Parallel{N.Parallel{e, f}, N.Parallel{g, h}}:
-      quaternion(Z.add(a, e), Z.add(b, f), Z.add(c, g), Z.add(d, h))
+      quaternion(A.integer_add(a, e), A.integer_add(b, f),
+                 A.integer_add(c, g), A.integer_add(d, h))
     case _ _: N.Refute{}
 
 law Laws.add:
@@ -50,7 +51,8 @@ law Laws.add:
   for c: N.Category
   for d: N.Category
   {add(quaternion(w, x, y, z), quaternion(a, b, c, d)) ==
-   quaternion(Z.add(w,a), Z.add(x,b), Z.add(y,c), Z.add(z,d)) : N.Category}
+   quaternion(A.integer_add(w, a), A.integer_add(x, b),
+              A.integer_add(y, c), A.integer_add(z, d)) : N.Category}
 
 def Laws.add(w, x, y, z, a, b, c, d):
   {==}
@@ -58,7 +60,8 @@ def Laws.add(w, x, y, z, a, b, c, d):
 def subtract(x: N.Category, y: N.Category) -> N.Category:
   match x y:
     case N.Parallel{N.Parallel{a, b}, N.Parallel{c, d}} N.Parallel{N.Parallel{e, f}, N.Parallel{g, h}}:
-      quaternion(Z.subtract(a, e), Z.subtract(b, f), Z.subtract(c, g), Z.subtract(d, h))
+      quaternion(A.integer_subtract(a, e), A.integer_subtract(b, f),
+                 A.integer_subtract(c, g), A.integer_subtract(d, h))
     case _ _: N.Refute{}
 
 law Laws.subtract:
@@ -71,7 +74,8 @@ law Laws.subtract:
   for c: N.Category
   for d: N.Category
   {subtract(quaternion(w, x, y, z), quaternion(a, b, c, d)) ==
-   quaternion(Z.subtract(w,a), Z.subtract(x,b), Z.subtract(y,c), Z.subtract(z,d)) : N.Category}
+   quaternion(A.integer_subtract(w, a), A.integer_subtract(x, b),
+              A.integer_subtract(y, c), A.integer_subtract(z, d)) : N.Category}
 
 def Laws.subtract(w, x, y, z, a, b, c, d):
   {==}
@@ -80,10 +84,18 @@ def multiply(x: N.Category, y: N.Category) -> N.Category:
   match x y:
     case N.Parallel{N.Parallel{+a, +b}, N.Parallel{+c, +d}} N.Parallel{N.Parallel{+e, +f}, N.Parallel{+g, +h}}:
       quaternion(
-        Z.subtract(Z.subtract(Z.multiply(a, e), Z.multiply(b, f)), Z.add(Z.multiply(c, g), Z.multiply(d, h))),
-        Z.add(Z.add(Z.multiply(a, f), Z.multiply(b, e)), Z.subtract(Z.multiply(c, h), Z.multiply(d, g))),
-        Z.add(Z.add(Z.multiply(a, g), Z.multiply(c, e)), Z.subtract(Z.multiply(d, f), Z.multiply(b, h))),
-        Z.add(Z.add(Z.multiply(a, h), Z.multiply(d, e)), Z.subtract(Z.multiply(b, g), Z.multiply(c, f))))
+        A.integer_subtract(
+          A.integer_subtract(A.integer_multiply(a, e), A.integer_multiply(b, f)),
+          A.integer_add(A.integer_multiply(c, g), A.integer_multiply(d, h))),
+        A.integer_add(
+          A.integer_add(A.integer_multiply(a, f), A.integer_multiply(b, e)),
+          A.integer_subtract(A.integer_multiply(c, h), A.integer_multiply(d, g))),
+        A.integer_add(
+          A.integer_add(A.integer_multiply(a, g), A.integer_multiply(c, e)),
+          A.integer_subtract(A.integer_multiply(d, f), A.integer_multiply(b, h))),
+        A.integer_add(
+          A.integer_add(A.integer_multiply(a, h), A.integer_multiply(d, e)),
+          A.integer_subtract(A.integer_multiply(b, g), A.integer_multiply(c, f))))
     case _ _: N.Refute{}
 
 law Laws.multiply:

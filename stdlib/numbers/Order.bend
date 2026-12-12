@@ -1,5 +1,6 @@
 import ../N.bend as N
-import ../logic/Boolean.bend as Boolean
+import ../collections/Pair.bend as Pair
+import ./Arithmetic.bend as Arithmetic
 
 def less_or_equal(m: N.Category, n: N.Category) -> N.Category:
   match m n:
@@ -113,20 +114,17 @@ def Laws.not_equal(n):
     case N.Parallel{_, _}: {==}
     case N.Sequence{_, _}: {==}
 
-def within(x: N.Category, y: N.Category, upper_x: N.Category, upper_y: N.Category) -> N.Category:
-  Boolean.both(less_or_equal(x, upper_x), less_or_equal(y, upper_y))
+def integer_less_than(x: N.Category, y: N.Category) -> N.Category:
+  match x y:
+    case N.Parallel{a, b} N.Parallel{c, d}: less_than(Arithmetic.add(a, d), Arithmetic.add(c, b))
+    case _ _: N.Refute{}
 
-law Laws.within:
-  for t: N.Category
-  for m: N.Category
-  for upper_y: N.Category
-  {within(N.Tick{t}, m, t, upper_y) == N.Refute{} : N.Category}
+law Laws.integer_less_than:
+  for a: N.Category
+  for b: N.Category
+  {integer_less_than(N.Parallel{a, b}, N.Parallel{a, b}) == N.Refute{} : N.Category}
 
-def Laws.within(t, m, upper_y):
-  match t:
-    case N.Construct{}: {==}
-    case N.Refute{}: {==}
-    case N.Pile{_}: {==}
-    case N.Tick{x}: Laws.within(x, m, upper_y)
-    case N.Parallel{_, _}: {==}
-    case N.Sequence{_, _}: {==}
+def Laws.integer_less_than(a, b):
+  %Laws.less_than(Arithmetic.add(a, b)) :
+    {integer_less_than(N.Parallel{a, b}, N.Parallel{a, b}) == Pair.first(_) : N.Category}
+  {==}
