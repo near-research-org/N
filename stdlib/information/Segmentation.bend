@@ -262,3 +262,163 @@ law Laws.factor_reconstruction:
 def Laws.factor_reconstruction(left, right, separator, body, args, ok):
   Laws.verified(AU.factor(Items.split(left, separator), Items.split(right, separator)),
     separator, left, right, body, args, ok)
+
+def strip(+left: N.Category, +right: N.Category, +shared: N.Category) -> N.Category:
+  match left right:
+    case N.Sequence{+x, xs} N.Sequence{y, ys}:
+      end: N.Category = N.Parallel{shared, N.Parallel{Items.reverse(left), Items.reverse(right)}}
+      Boolean.choose(Equality.equal(x, y), strip(xs, ys, N.Sequence{x, shared}), end)
+    case _ _: N.Parallel{shared, N.Parallel{Items.reverse(left), Items.reverse(right)}}
+
+def clear(suffix: N.Category, middle: N.Category) -> N.Category:
+  match suffix:
+    case N.Sequence{stop, _}: N.polarity(Option.present(Items.index(middle, stop, N.Construct{})))
+    case N.Construct{}: N.Construct{}
+    case _: N.Refute{}
+
+def frame(prefix: N.Category, +suffix: N.Category, +x: N.Category, +y: N.Category) -> N.Category:
+  available = Boolean.both(clear(suffix, x), clear(suffix, y))
+  slot: N.Category = N.Tick{N.Pile{N.Parallel{N.Construct{}, N.Construct{}}}}
+  body = Items.reverse_into(prefix, N.Sequence{slot, suffix})
+  columns: N.Category = N.Sequence{N.Parallel{x, y}, N.Construct{}}
+  Boolean.choose(available, N.Parallel{N.Sequence{body, N.Construct{}}, columns}, N.Refute{})
+
+def boundaries(+front: N.Category) -> N.Category:
+  +remains = Pair.second(front)
+  +back = strip(Pair.first(remains), Pair.second(remains), N.Construct{})
+  +middle = Pair.second(back)
+  frame(Pair.first(front), Pair.first(back), Pair.first(middle), Pair.second(middle))
+
+def edges(+left: N.Category, +right: N.Category) -> N.Category:
+  verify(boundaries(strip(left, right, N.Construct{})), N.Construct{}, left, right)
+
+law Laws.edges:
+  for +left: N.Category
+  for +right: N.Category
+  for body: N.Category
+  for args: N.Category
+  for ok: {edges(left, right) == N.Parallel{body, args} : N.Category}
+  {N.Parallel{expand(body, args, N.Construct{}), expand(body, args, N.Refute{})} ==
+   N.Parallel{left, right} : N.Category}
+
+def Laws.edges(left, right, body, args, ok):
+  Laws.verified(boundaries(strip(left, right, N.Construct{})), N.Construct{}, left, right, body, args, ok)
+
+law Laws.strip:
+  for +x: N.Category
+  for +xs: N.Category
+  for +ys: N.Category
+  for +shared: N.Category
+  {strip(N.Sequence{x, xs}, N.Sequence{x, ys}, shared) == strip(xs, ys, N.Sequence{x, shared}) : N.Category}
+
+def Laws.strip(x, xs, ys, shared):
+  %Equality.Laws.equal(x) :
+    {strip(N.Sequence{x, xs}, N.Sequence{x, ys}, shared) ==
+     Boolean.choose(_, strip(xs, ys, N.Sequence{x, shared}),
+       N.Parallel{shared, N.Parallel{Items.reverse(N.Sequence{x, xs}), Items.reverse(N.Sequence{x, ys})}}) : N.Category}
+  {==}
+
+law Laws.strip_distinct:
+  for +x: N.Category
+  for +y: N.Category
+  for +xs: N.Category
+  for +ys: N.Category
+  for +shared: N.Category
+  for different: {Equality.equal(x, y) == N.Refute{} : N.Category}
+  {strip(N.Sequence{x, xs}, N.Sequence{y, ys}, shared) ==
+   N.Parallel{shared, N.Parallel{Items.reverse(N.Sequence{x, xs}), Items.reverse(N.Sequence{y, ys})}} : N.Category}
+
+def Laws.strip_distinct(x, y, xs, ys, shared, different):
+  %different :
+    {strip(N.Sequence{x, xs}, N.Sequence{y, ys}, shared) ==
+     Boolean.choose(_, strip(xs, ys, N.Sequence{x, shared}),
+       N.Parallel{shared, N.Parallel{Items.reverse(N.Sequence{x, xs}), Items.reverse(N.Sequence{y, ys})}}) : N.Category}
+  {==}
+
+law Laws.clear:
+  for +stop: N.Category
+  for rest: N.Category
+  for xs: N.Category
+  {clear(N.Sequence{stop, rest}, N.Sequence{stop, xs}) == N.Refute{} : N.Category}
+
+def Laws.clear(stop, rest, xs):
+  %Items.Laws.index(stop, xs, N.Construct{}) :
+    {clear(N.Sequence{stop, rest}, N.Sequence{stop, xs}) == N.polarity(Option.present(_)) : N.Category}
+  {==}
+
+law Laws.frame:
+  for prefix: N.Category
+  for +stop: N.Category
+  for rest: N.Category
+  for xs: N.Category
+  for y: N.Category
+  {frame(prefix, N.Sequence{stop, rest}, N.Sequence{stop, xs}, y) == N.Refute{} : N.Category}
+
+def Laws.frame(prefix, stop, rest, xs, y):
+  %Laws.clear(stop, rest, xs) :
+    {frame(prefix, N.Sequence{stop, rest}, N.Sequence{stop, xs}, y) ==
+     Boolean.choose(Boolean.both(_, clear(N.Sequence{stop, rest}, y)),
+       N.Parallel{N.Sequence{Items.reverse_into(prefix,
+         N.Sequence{N.Tick{N.Pile{N.Parallel{N.Construct{}, N.Construct{}}}}, N.Sequence{stop, rest}}), N.Construct{}},
+         N.Sequence{N.Parallel{N.Sequence{stop, xs}, y}, N.Construct{}}}, N.Refute{}) : N.Category}
+  {==}
+
+law Laws.boundaries:
+  for +prefix: N.Category
+  for +stop: N.Category
+  for +x: N.Category
+  for different: {Equality.equal(x, stop) == N.Refute{} : N.Category}
+  {boundaries(N.Parallel{prefix, N.Parallel{N.Sequence{stop, N.Construct{}}, N.Sequence{stop, N.Sequence{x, N.Construct{}}}}}) ==
+   N.Parallel{N.Sequence{Items.reverse_into(prefix, N.Sequence{N.Tick{N.Pile{N.Parallel{N.Construct{}, N.Construct{}}}},
+     N.Sequence{stop, N.Construct{}}}), N.Construct{}}, N.Sequence{N.Parallel{N.Construct{}, N.Sequence{x, N.Construct{}}}, N.Construct{}}} : N.Category}
+
+def Laws.boundaries(prefix, stop, x, different):
+  +suffix: N.Category = N.Sequence{stop, N.Construct{}}
+  +middle: N.Category = N.Sequence{x, N.Construct{}}
+  +front: N.Category = N.Parallel{prefix, N.Parallel{suffix, N.Sequence{stop, middle}}}
+  +body = Items.reverse_into(prefix, N.Sequence{N.Tick{N.Pile{N.Parallel{N.Construct{}, N.Construct{}}}}, suffix})
+  +proposal: N.Category = N.Parallel{N.Sequence{body, N.Construct{}}, N.Sequence{N.Parallel{N.Construct{}, middle}, N.Construct{}}}
+  %Equality.Laws.symmetry(strip(suffix, N.Sequence{stop, middle}, N.Construct{}), N.Parallel{suffix, N.Parallel{N.Construct{}, middle}},
+    Laws.strip(stop, N.Construct{}, middle, N.Construct{})) :
+    {frame(prefix, Pair.first(_), Pair.first(Pair.second(_)), Pair.second(Pair.second(_))) == proposal : N.Category}
+  %Equality.Laws.symmetry(Equality.equal(x, stop), N.Refute{}, different) :
+    {Boolean.choose(Boolean.both(N.Construct{}, N.polarity(Option.present(Boolean.choose(_, N.Pile{N.Construct{}}, N.Refute{})))),
+       proposal, N.Refute{}) == proposal : N.Category}
+  {==}
+
+law Laws.edges_insertion:
+  for +a: N.Category
+  for +b: N.Category
+  for +c: N.Category
+  for +d: N.Category
+  for +x: N.Category
+  for +different: {Equality.equal(x, N.Parallel{c, d}) == N.Refute{} : N.Category}
+  {edges(N.Sequence{N.Parallel{a, b}, N.Sequence{N.Parallel{c, d}, N.Construct{}}},
+         N.Sequence{N.Parallel{a, b}, N.Sequence{x, N.Sequence{N.Parallel{c, d}, N.Construct{}}}}) ==
+   N.Parallel{N.Sequence{N.Parallel{a, b}, N.Sequence{N.Tick{N.Pile{N.Parallel{N.Construct{}, N.Construct{}}}},
+     N.Sequence{N.Parallel{c, d}, N.Construct{}}}}, N.Sequence{N.Parallel{N.Construct{}, N.Sequence{x, N.Construct{}}}, N.Construct{}}} : N.Category}
+
+def Laws.edges_insertion(a, b, c, d, x, different):
+  +head: N.Category = N.Parallel{a, b}
+  +stop: N.Category = N.Parallel{c, d}
+  +prefix: N.Category = N.Sequence{head, N.Construct{}}
+  +suffix: N.Category = N.Sequence{stop, N.Construct{}}
+  +tail: N.Category = N.Sequence{x, suffix}
+  +left: N.Category = N.Sequence{head, suffix}
+  +right: N.Category = N.Sequence{head, tail}
+  +middle: N.Category = N.Sequence{x, N.Construct{}}
+  +front: N.Category = N.Parallel{prefix, N.Parallel{suffix, N.Sequence{stop, middle}}}
+  +body: N.Category = N.Sequence{head, N.Sequence{N.Tick{N.Pile{N.Parallel{N.Construct{}, N.Construct{}}}}, suffix}}
+  +columns: N.Category = N.Sequence{N.Parallel{N.Construct{}, middle}, N.Construct{}}
+  +parts: N.Category = N.Sequence{body, N.Construct{}}
+  +proposal: N.Category = N.Parallel{body, columns}
+  %Equality.Laws.symmetry(strip(left, right, N.Construct{}), strip(suffix, tail, prefix),
+    Laws.strip(head, suffix, tail, N.Construct{})) :
+    {verify(boundaries(_), N.Construct{}, left, right) == proposal : N.Category}
+  %Equality.Laws.symmetry(strip(suffix, tail, prefix), front,
+    Laws.strip_distinct(stop, x, N.Construct{}, suffix, prefix,
+      Equality.Laws.transitive(Equality.equal(stop, x), Equality.equal(x, stop), N.Refute{}, Equality.Laws.equal_symmetric(stop, x), different))) :
+    {verify(boundaries(_), N.Construct{}, left, right) == proposal : N.Category}
+  %Equality.Laws.symmetry(boundaries(front), N.Parallel{parts, columns}, Laws.boundaries(prefix, stop, x, different)) :
+    {verify(_, N.Construct{}, left, right) == proposal : N.Category}
+  Laws.verify_success(parts, columns, N.Construct{})

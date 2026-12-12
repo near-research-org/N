@@ -326,40 +326,6 @@ def Laws.duplicate(source, columns, previous, incumbent, time, space, forest, wi
       Pair.second(Boolean.choose(Boolean.both(N.polarity(Option.present(_)), Resources.fits(required, available)),
         N.Parallel{next, N.Pile{demand(source, width)}}, N.Parallel{forest, N.Refute{}})) : N.Category}; {==})
 
-def search(samples: N.Category, +observed: N.Category, +available: N.Category,
-           +incumbent: N.Category, +forest: N.Category, +width: N.Category) -> N.Category:
-  match samples available:
-    case N.Sequence{+previous, rest} N.Parallel{N.Tick{_}, N.Tick{_}}:
-      work = Arithmetic.add(Items.length(previous), Items.length(observed))
-      +remaining = Resources.spend(N.Parallel{work, N.Construct{}}, available)
-      proposal = induce(previous, observed, Pair.first(remaining), width)
-      +offer = contend(proposal, previous, incumbent, remaining, forest, width)
-      funded = Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, remaining)
-      best = Boolean.choose(funded, offer, incumbent)
-      proceed = Resources.fits(N.Parallel{commitment(Pair.second(incumbent)), N.Construct{}}, remaining)
-      Boolean.choose(proceed, search(rest, observed, remaining, best, forest, width),
-                     N.Parallel{Pair.second(incumbent), available})
-    case _ _: N.Parallel{Pair.second(incumbent), available}
-
-law Laws.search:
-  for samples: N.Category
-  for observed: N.Category
-  for space: N.Category
-  for incumbent: N.Category
-  for forest: N.Category
-  for width: N.Category
-  {search(samples, observed, N.Parallel{N.Construct{}, space}, incumbent, forest, width) ==
-   N.Parallel{Pair.second(incumbent), N.Parallel{N.Construct{}, space}} : N.Category}
-
-def Laws.search(samples, observed, space, incumbent, forest, width):
-  match samples:
-    case N.Construct{}: {==}
-    case N.Refute{}: {==}
-    case N.Pile{_}: {==}
-    case N.Tick{_}: {==}
-    case N.Parallel{_, _}: {==}
-    case N.Sequence{_, _}: {==}
-
 def recovers(+proposal: N.Category, +left: N.Category, +right: N.Category) -> N.Category:
   match proposal:
     case N.Refute{}: N.Construct{}
@@ -495,6 +461,72 @@ def sound(+proposal: N.Category, +left: N.Category, +right: N.Category, +width: 
     case _:
       Boolean.both(recovers(proposal, left, right),
                    Order.less_than(joint(proposal, width), Arithmetic.add(literal(left, width), literal(right, width))))
+
+def fragments(separators: N.Category, +left: N.Category, +right: N.Category) -> N.Category:
+  match separators:
+    case N.Sequence{separator, rest}:
+      N.Sequence{Segmentation.factor(left, right, separator), fragments(rest, left, right)}
+    case _: N.Construct{}
+
+def splits(+previous: N.Category, +observed: N.Category, +time: N.Category) -> N.Category:
+  match time:
+    case N.Tick{_}:
+      separators = Items.take(Segmentation.separators(previous, observed, N.Construct{}), time)
+      N.Sequence{Segmentation.edges(previous, observed), fragments(separators, previous, observed)}
+    case _: N.Construct{}
+
+def alternatives(+previous: N.Category, +observed: N.Category, time: N.Category, width: N.Category) -> N.Category:
+  match previous observed time:
+    case N.Sequence{_, _} N.Sequence{_, _} N.Tick{remaining}:
+      N.Sequence{compress(previous, observed, width), splits(previous, observed, remaining)}
+    case _ _ _: N.Construct{}
+
+def bids(proposals: N.Category, +previous: N.Category, +observed: N.Category, +incumbent: N.Category,
+         +remaining: N.Category, +forest: N.Category, +width: N.Category) -> N.Category:
+  match proposals:
+    case N.Sequence{+proposal, rest}:
+      next = Boolean.choose(sound(proposal, previous, observed, width),
+                            contend(proposal, previous, incumbent, remaining, forest, width), incumbent)
+      bids(rest, previous, observed, next, remaining, forest, width)
+    case _: incumbent
+
+def round(+previous: N.Category, +observed: N.Category, incumbent: N.Category,
+          +remaining: N.Category, forest: N.Category, +width: N.Category) -> N.Category:
+  bids(alternatives(previous, observed, Pair.first(remaining), width), previous, observed,
+       incumbent, remaining, forest, width)
+
+def search(samples: N.Category, +observed: N.Category, +available: N.Category,
+           +incumbent: N.Category, +forest: N.Category, +width: N.Category) -> N.Category:
+  match samples available:
+    case N.Sequence{+previous, rest} N.Parallel{N.Tick{_}, N.Tick{_}}:
+      work = Arithmetic.add(Items.length(previous), Items.length(observed))
+      +remaining = Resources.spend(N.Parallel{work, N.Construct{}}, available)
+      +offer = round(previous, observed, incumbent, remaining, forest, width)
+      funded = Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, remaining)
+      +best = Boolean.choose(funded, offer, incumbent)
+      proceed = Resources.fits(N.Parallel{commitment(Pair.second(best)), N.Construct{}}, remaining)
+      Boolean.choose(proceed, search(rest, observed, remaining, best, forest, width),
+                     N.Parallel{Pair.second(incumbent), available})
+    case _ _: N.Parallel{Pair.second(incumbent), available}
+
+law Laws.search:
+  for samples: N.Category
+  for observed: N.Category
+  for space: N.Category
+  for incumbent: N.Category
+  for forest: N.Category
+  for width: N.Category
+  {search(samples, observed, N.Parallel{N.Construct{}, space}, incumbent, forest, width) ==
+   N.Parallel{Pair.second(incumbent), N.Parallel{N.Construct{}, space}} : N.Category}
+
+def Laws.search(samples, observed, space, incumbent, forest, width):
+  match samples:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Pile{_}: {==}
+    case N.Tick{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}
 
 law Laws.sound:
   for +proposal: N.Category
@@ -786,18 +818,16 @@ def Laws.search_audit(samples, observed, available, incumbent, forest, width, va
     case N.Sequence{+previous, +rest} N.Parallel{N.Tick{+time}, N.Tick{+space}}:
       work = Arithmetic.add(Items.length(previous), Items.length(observed))
       +remaining = Resources.spend(N.Parallel{work, N.Construct{}}, available)
-      proposal = induce(previous, observed, Pair.first(remaining), width)
-      +offer = contend(proposal, previous, incumbent, remaining, forest, width)
+      +offer = round(previous, observed, incumbent, remaining, forest, width)
       +covered = Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, remaining)
       +best = Boolean.choose(covered, offer, incumbent)
-      proceed = Resources.fits(N.Parallel{commitment(Pair.second(incumbent)), N.Construct{}}, remaining)
+      proceed = Resources.fits(N.Parallel{commitment(Pair.second(best)), N.Construct{}}, remaining)
       +result = search(rest, observed, remaining, best, forest, width)
       Boolean.Laws.choice(x => audit(x, samples, observed, available), proceed, result,
         N.Parallel{Pair.second(incumbent), available},
-        +ok => Laws.advance(previous, rest, observed, time, space, Pair.second(incumbent), result, ok,
+        +ok => Laws.advance(previous, rest, observed, time, space, Pair.second(best), result, ok,
           Laws.search_audit(rest, observed, remaining, best, forest, width,
-            Boolean.Laws.choice(x => funded(Pair.second(x), remaining), covered, offer, incumbent,
-              fit => Laws.funded(Pair.second(offer), remaining, fit), Laws.funded(Pair.second(incumbent), remaining, ok)))),
+            Laws.funded(Pair.second(best), remaining, ok))),
         Laws.stop(samples, observed, available, incumbent, valid))
     case N.Construct{} _: Laws.stop(samples, observed, available, incumbent, valid)
     case N.Refute{} _: Laws.stop(samples, observed, available, incumbent, valid)
@@ -862,6 +892,36 @@ def Laws.comparison(proposal, previous, incumbent, observed, width, new, old):
     case N.Tick{_} _: old
     case N.Sequence{_, _} _: old
 
+law Laws.bids:
+  for +proposals: N.Category
+  for +previous: N.Category
+  for +observed: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for +valid: {justified(Pair.second(incumbent), observed, width) == N.Construct{} : N.Category}
+  {justified(Pair.second(bids(proposals, previous, observed, incumbent, remaining, forest, width)), observed, width) ==
+   N.Construct{} : N.Category}
+
+def Laws.bids(proposals, previous, observed, incumbent, remaining, forest, width, valid):
+  match proposals:
+    case N.Sequence{+proposal, +rest}:
+      +decision = Option.present(Pair.second(admit(remaining, proposal, forest, width)))
+      +offer = contend(proposal, previous, incumbent, remaining, forest, width)
+      +strict = sound(proposal, previous, observed, width)
+      next = Boolean.choose(strict, offer, incumbent)
+      held = Boolean.Laws.choice(x => justified(Pair.second(x), observed, width), strict, offer, incumbent,
+        ok => Boolean.Laws.choice(x => justified(Pair.second(x), observed, width), decision,
+          compare(proposal, previous, incumbent, width), incumbent,
+          approved => Laws.comparison(proposal, previous, incumbent, observed, width, ok, valid), valid), valid)
+      Laws.bids(rest, previous, observed, next, remaining, forest, width, held)
+    case N.Construct{}: valid
+    case N.Refute{}: valid
+    case N.Pile{_}: valid
+    case N.Tick{_}: valid
+    case N.Parallel{_, _}: valid
+
 law Laws.selection:
   for +samples: N.Category
   for +observed: N.Category
@@ -877,16 +937,12 @@ def Laws.selection(samples, observed, available, incumbent, forest, width, valid
     case N.Sequence{+previous, +rest} N.Parallel{N.Tick{_}, N.Tick{_}}:
       work = Arithmetic.add(Items.length(previous), Items.length(observed))
       +remaining = Resources.spend(N.Parallel{work, N.Construct{}}, available)
-      +proposal = induce(previous, observed, Pair.first(remaining), width)
-      +offer = contend(proposal, previous, incumbent, remaining, forest, width)
+      +offer = round(previous, observed, incumbent, remaining, forest, width)
       +covered = Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, remaining)
       +best = Boolean.choose(covered, offer, incumbent)
-      proceed = Resources.fits(N.Parallel{commitment(Pair.second(incumbent)), N.Construct{}}, remaining)
-      better = Boolean.Laws.choice(x => justified(Pair.second(x), observed, width),
-        Option.present(Pair.second(admit(remaining, proposal, forest, width))),
-        compare(proposal, previous, incumbent, width), incumbent,
-        ok => Laws.comparison(proposal, previous, incumbent, observed, width,
-                              Laws.induction(previous, observed, Pair.first(remaining), width), valid), valid)
+      proceed = Resources.fits(N.Parallel{commitment(Pair.second(best)), N.Construct{}}, remaining)
+      better = Laws.bids(alternatives(previous, observed, Pair.first(remaining), width), previous, observed,
+                         incumbent, remaining, forest, width, valid)
       held = Boolean.Laws.choice(x => justified(Pair.second(x), observed, width), covered, offer, incumbent,
                                    ok => better, valid)
       Boolean.Laws.choice(x => justified(Pair.first(x), observed, width), proceed,
@@ -1108,17 +1164,19 @@ def Laws.progress(previous, observed, time, space, incumbent, forest, width, rem
   +available: N.Category = N.Parallel{N.Tick{time}, N.Tick{space}}
   +charge: N.Category = N.Parallel{Arithmetic.add(Items.length(previous), Items.length(observed)), N.Construct{}}
   +left = Resources.spend(charge, available)
-  proposal = induce(previous, observed, Pair.first(left), width)
-  +offer = contend(proposal, previous, incumbent, left, forest, width)
-  covered = Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, left)
-  best = Boolean.choose(covered, offer, incumbent)
+  +offer = round(previous, observed, incumbent, left, forest, width)
+  +covered = Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, left)
+  +best = Boolean.choose(covered, offer, incumbent)
   +next = search(N.Construct{}, observed, left, best, forest, width)
   +stop: N.Category = N.Parallel{Pair.second(incumbent), available}
   +result = search(N.Sequence{previous, N.Construct{}}, observed, available, incumbent, forest, width)
+  held: {Resources.fits(N.Parallel{commitment(Pair.second(incumbent)), N.Construct{}}, left) == N.Construct{} : N.Category} =
+    %Equality.Laws.symmetry(left, remaining, paid) : {Resources.fits(N.Parallel{commitment(Pair.second(incumbent)), N.Construct{}}, _) == N.Construct{} : N.Category}
+    proceed
+  fit = Boolean.Laws.choice(x => Resources.fits(N.Parallel{commitment(Pair.second(x)), N.Construct{}}, left),
+                            covered, offer, incumbent, ok => ok, held)
   %paid : {Pair.second(result) == _ : N.Category}
-  %proceed : {Pair.second(result) == Pair.second(Boolean.choose(_, next, stop)) : N.Category}
-  %paid : {Pair.second(result) == Pair.second(Boolean.choose(
-    Resources.fits(N.Parallel{commitment(Pair.second(incumbent)), N.Construct{}}, _), next, stop)) : N.Category}
+  %fit : {Pair.second(result) == Pair.second(Boolean.choose(_, next, stop)) : N.Category}
   {==}
 
 law Laws.improvement:
@@ -1196,4 +1254,191 @@ def Laws.mismatch(source, rest, width, root, arguments, graph, different):
     {Factorization.verify(_, N.Sequence{source, rest}) == N.Refute{} : N.Category}
   %different : {Factorization.verify(N.Parallel{root, arguments}, N.Sequence{source, rest}) ==
     Boolean.choose(_, N.Parallel{root, arguments}, N.Refute{}) : N.Category}
+  {==}
+
+law Laws.eligible:
+  for +proposal: N.Category
+  for +rest: N.Category
+  for +previous: N.Category
+  for +observed: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for receipt: N.Category
+  for valid: {recovers(proposal, previous, observed) == N.Construct{} : N.Category}
+  for cheaper: {Order.less_than(joint(proposal, width), Arithmetic.add(literal(previous, width), literal(observed, width))) == N.Construct{} : N.Category}
+  for approved: {Pair.second(admit(remaining, proposal, forest, width)) == N.Pile{receipt} : N.Category}
+  {bids(N.Sequence{proposal, rest}, previous, observed, incumbent, remaining, forest, width) ==
+   bids(rest, previous, observed, compare(proposal, previous, incumbent, width), remaining, forest, width) : N.Category}
+
+def Laws.eligible(proposal, rest, previous, observed, incumbent, remaining, forest, width, receipt, valid, cheaper, approved):
+  +result = bids(N.Sequence{proposal, rest}, previous, observed, incumbent, remaining, forest, width)
+  +better = compare(proposal, previous, incumbent, width)
+  %approved : {result == bids(rest, previous, observed, Boolean.choose(Option.present(_), better, incumbent),
+                              remaining, forest, width) : N.Category}
+  %Laws.sound(proposal, previous, observed, width, valid, cheaper) :
+    {result == bids(rest, previous, observed,
+      Boolean.choose(_, contend(proposal, previous, incumbent, remaining, forest, width), incumbent),
+      remaining, forest, width) : N.Category}
+  {==}
+
+law Laws.declined:
+  for +proposal: N.Category
+  for +rest: N.Category
+  for +previous: N.Category
+  for +observed: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for refused: {Pair.second(admit(remaining, proposal, forest, width)) == N.Refute{} : N.Category}
+  {bids(N.Sequence{proposal, rest}, previous, observed, incumbent, remaining, forest, width) ==
+   bids(rest, previous, observed, incumbent, remaining, forest, width) : N.Category}
+
+def Laws.declined(proposal, rest, previous, observed, incumbent, remaining, forest, width, refused):
+  +result = bids(N.Sequence{proposal, rest}, previous, observed, incumbent, remaining, forest, width)
+  +strict = sound(proposal, previous, observed, width)
+  %Boolean.Laws.idempotent(strict, incumbent) :
+    {result == bids(rest, previous, observed, _, remaining, forest, width) : N.Category}
+  %Laws.contend(proposal, previous, incumbent, remaining, forest, width, refused) :
+    {result == bids(rest, previous, observed, Boolean.choose(strict, _, incumbent), remaining, forest, width) : N.Category}
+  {==}
+
+law Laws.competing:
+  for +body: N.Category
+  for +columns: N.Category
+  for +previous: N.Category
+  for +price: N.Category
+  for +winner: N.Category
+  for +width: N.Category
+  for lower: {Order.integer_less_than(N.Parallel{joint(N.Parallel{body, columns}, width), literal(previous, width)}, price) == N.Construct{} : N.Category}
+  {compare(N.Parallel{body, columns}, previous, N.Parallel{price, winner}, width) ==
+   Auction.bid(joint(N.Parallel{body, columns}, width), literal(previous, width), N.Parallel{N.Parallel{body, columns}, previous}) : N.Category}
+
+def Laws.competing(body, columns, previous, price, winner, width, lower):
+  +proposal: N.Category = N.Parallel{body, columns}
+  +incumbent: N.Category = N.Parallel{price, winner}
+  offer = Auction.bid(joint(proposal, width), literal(previous, width), N.Parallel{proposal, previous})
+  %lower : {compare(proposal, previous, incumbent, width) == Boolean.choose(_, offer, incumbent) : N.Category}
+  {==}
+
+law Laws.funded_step:
+  for +previous: N.Category
+  for +rest: N.Category
+  for +observed: N.Category
+  for +time: N.Category
+  for +space: N.Category
+  for +incumbent: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for +remaining: N.Category
+  for +offer: N.Category
+  for +paid: {Resources.spend(N.Parallel{Arithmetic.add(Items.length(previous), Items.length(observed)), N.Construct{}},
+                            N.Parallel{N.Tick{time}, N.Tick{space}}) == remaining : N.Category}
+  for +ranked: {round(previous, observed, incumbent, remaining, forest, width) == offer : N.Category}
+  for covered: {Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, remaining) == N.Construct{} : N.Category}
+  {search(N.Sequence{previous, rest}, observed, N.Parallel{N.Tick{time}, N.Tick{space}}, incumbent, forest, width) ==
+   search(rest, observed, remaining, offer, forest, width) : N.Category}
+
+def Laws.funded_step(previous, rest, observed, time, space, incumbent, forest, width, remaining, offer, paid, ranked, covered):
+  +available: N.Category = N.Parallel{N.Tick{time}, N.Tick{space}}
+  +charge: N.Category = N.Parallel{Arithmetic.add(Items.length(previous), Items.length(observed)), N.Construct{}}
+  +left = Resources.spend(charge, available)
+  +result = search(N.Sequence{previous, rest}, observed, available, incumbent, forest, width)
+  +stop: N.Category = N.Parallel{Pair.second(incumbent), available}
+  +bid = round(previous, observed, incumbent, left, forest, width)
+  +fit = Resources.fits(N.Parallel{commitment(Pair.second(bid)), N.Construct{}}, left)
+  +best = Boolean.choose(fit, bid, incumbent)
+  +next = search(rest, observed, left, best, forest, width)
+  +chosen: {bid == offer : N.Category} =
+    %Equality.Laws.symmetry(left, remaining, paid) :
+      {round(previous, observed, incumbent, _, forest, width) == offer : N.Category}
+    ranked
+  +affordable: {fit == N.Construct{} : N.Category} =
+    %Equality.Laws.symmetry(bid, offer, chosen) :
+      {Resources.fits(N.Parallel{commitment(Pair.second(_)), N.Construct{}}, left) == N.Construct{} : N.Category}
+    %Equality.Laws.symmetry(left, remaining, paid) :
+      {Resources.fits(N.Parallel{commitment(Pair.second(offer)), N.Construct{}}, _) == N.Construct{} : N.Category}
+    covered
+  %paid : {result == search(rest, observed, _, offer, forest, width) : N.Category}
+  %chosen : {result == search(rest, observed, left, _, forest, width) : N.Category}
+  %affordable : {result == search(rest, observed, left, Boolean.choose(_, bid, incumbent), forest, width) : N.Category}
+  %affordable : {result == Boolean.choose(_, next, stop) : N.Category}
+  %affordable : {result == Boolean.choose(Resources.fits(N.Parallel{commitment(Pair.second(Boolean.choose(_, bid, incumbent))), N.Construct{}}, left), next, stop) : N.Category}
+  {==}
+
+law Laws.fragments:
+  for separator: N.Category
+  for rest: N.Category
+  for +left: N.Category
+  for +right: N.Category
+  {fragments(N.Sequence{separator, rest}, left, right) ==
+   N.Sequence{Segmentation.factor(left, right, separator), fragments(rest, left, right)} : N.Category}
+
+def Laws.fragments(separator, rest, left, right):
+  {==}
+
+law Laws.alternatives:
+  for +x: N.Category
+  for +xs: N.Category
+  for +y: N.Category
+  for +ys: N.Category
+  for +time: N.Category
+  for +width: N.Category
+  {alternatives(N.Sequence{x, xs}, N.Sequence{y, ys}, N.Tick{N.Tick{time}}, width) ==
+   N.Sequence{compress(N.Sequence{x, xs}, N.Sequence{y, ys}, width),
+     N.Sequence{Segmentation.edges(N.Sequence{x, xs}, N.Sequence{y, ys}),
+       fragments(Items.take(Segmentation.separators(N.Sequence{x, xs}, N.Sequence{y, ys}, N.Construct{}), N.Tick{time}),
+                 N.Sequence{x, xs}, N.Sequence{y, ys})}} : N.Category}
+
+def Laws.alternatives(x, xs, y, ys, time, width):
+  {==}
+
+law Laws.round:
+  for +previous: N.Category
+  for +observed: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for proposals: N.Category
+  for generated: {alternatives(previous, observed, Pair.first(remaining), width) == proposals : N.Category}
+  {round(previous, observed, incumbent, remaining, forest, width) ==
+   bids(proposals, previous, observed, incumbent, remaining, forest, width) : N.Category}
+
+def Laws.round(previous, observed, incumbent, remaining, forest, width, proposals, generated):
+  %generated : {round(previous, observed, incumbent, remaining, forest, width) ==
+    bids(_, previous, observed, incumbent, remaining, forest, width) : N.Category}
+  {==}
+
+law Laws.close:
+  for previous: N.Category
+  for observed: N.Category
+  for incumbent: N.Category
+  for remaining: N.Category
+  for forest: N.Category
+  for width: N.Category
+  {bids(N.Construct{}, previous, observed, incumbent, remaining, forest, width) == incumbent : N.Category}
+
+def Laws.close(previous, observed, incumbent, remaining, forest, width):
+  {==}
+
+law Laws.unprofitable:
+  for +proposal: N.Category
+  for +rest: N.Category
+  for +previous: N.Category
+  for +observed: N.Category
+  for +incumbent: N.Category
+  for +remaining: N.Category
+  for +forest: N.Category
+  for +width: N.Category
+  for invalid: {sound(proposal, previous, observed, width) == N.Refute{} : N.Category}
+  {bids(N.Sequence{proposal, rest}, previous, observed, incumbent, remaining, forest, width) ==
+   bids(rest, previous, observed, incumbent, remaining, forest, width) : N.Category}
+
+def Laws.unprofitable(proposal, rest, previous, observed, incumbent, remaining, forest, width, invalid):
+  %invalid : {bids(N.Sequence{proposal, rest}, previous, observed, incumbent, remaining, forest, width) ==
+    bids(rest, previous, observed, Boolean.choose(_, contend(proposal, previous, incumbent, remaining, forest, width),
+      incumbent), remaining, forest, width) : N.Category}
   {==}
