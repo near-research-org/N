@@ -1,4 +1,5 @@
 import ../N.bend as N
+import ../collections/Pair.bend as Pair
 import ../numbers/Order.bend as Order
 import ../algebra/Arithmetic.bend as A
 import ../logic/Boolean.bend as Boolean
@@ -48,3 +49,37 @@ law Laws.release:
 
 def Laws.release(time, space, allocated):
   {==}
+
+def split(time: N.Category, balance: N.Category) -> N.Category:
+  match time balance:
+    case N.Tick{N.Tick{t}} N.Tick{b}:
+      +shares = split(t, b)
+      N.Parallel{N.Tick{Pair.first(shares)}, Pair.second(shares)}
+    case _ _: N.Parallel{N.Construct{}, balance}
+
+law Laws.split:
+  for time: N.Category
+  for balance: N.Category
+  {A.add(Pair.first(split(time, balance)), Pair.second(split(time, balance))) == balance : N.Category}
+
+def Laws.split(time, balance):
+  match time balance:
+    case N.Tick{N.Tick{t}} N.Tick{b}:
+      %Laws.split(t, b) :
+        {A.add(Pair.first(split(time, balance)), Pair.second(split(time, balance))) == N.Tick{_} : N.Category}
+      {==}
+    case N.Construct{} _: {==}
+    case N.Refute{} _: {==}
+    case N.Pile{_} _: {==}
+    case N.Parallel{_, _} _: {==}
+    case N.Sequence{_, _} _: {==}
+    case N.Tick{N.Construct{}} _: {==}
+    case N.Tick{N.Refute{}} _: {==}
+    case N.Tick{N.Pile{_}} _: {==}
+    case N.Tick{N.Parallel{_, _}} _: {==}
+    case N.Tick{N.Sequence{_, _}} _: {==}
+    case N.Tick{N.Tick{_}} N.Construct{}: {==}
+    case N.Tick{N.Tick{_}} N.Refute{}: {==}
+    case N.Tick{N.Tick{_}} N.Pile{_}: {==}
+    case N.Tick{N.Tick{_}} N.Parallel{_, _}: {==}
+    case N.Tick{N.Tick{_}} N.Sequence{_, _}: {==}
