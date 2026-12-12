@@ -279,3 +279,115 @@ def Laws.single(read, write, prefix, index, program, hi, lo, rest, slots, matche
     {N.Pile{N.Parallel{hi, lo}} ==
      mode(vote(_, PrefixCode.category(program, N.Construct{}), N.Construct{}), N.Refute{}, N.Construct{}) : N.Category}
   {==}
+
+law Laws.unit:
+  for e: N.Category
+  for rest: N.Category
+  {insert(N.Sequence{e, rest}, N.Construct{}) == N.Sequence{e, insert(rest, N.Construct{})} : N.Category}
+
+def Laws.unit(e, rest):
+  {==}
+
+law Laws.common:
+  for e: N.Category
+  for xs: N.Category
+  for ys: N.Category
+  for valid: {N.Construct{} == Order.equal(e, e) : N.Category}
+  {greater(N.Sequence{e, xs}, N.Sequence{e, ys}) == greater(xs, ys) : N.Category}
+
+def Laws.common(e, xs, ys, valid):
+  %valid : {Boolean.choose(_, greater(xs, ys), Order.less_than(e, e)) == greater(xs, ys) : N.Category}
+  {==}
+
+law Laws.accumulate:
+  for +x: N.Category
+  for length: N.Category
+  for +totals: N.Category
+  {Map.lookup(vote(N.Pile{x}, length, totals), x) ==
+   N.Pile{insert(Option.value(Map.lookup(totals, x), N.Construct{}), length)} : N.Category}
+
+def Laws.accumulate(x, length, totals):
+  Map.Laws.put(totals, x, insert(Option.value(Map.lookup(totals, x), N.Construct{}), length))
+
+law Laws.abstain:
+  for length: N.Category
+  for totals: N.Category
+  {vote(N.Refute{}, length, totals) == totals : N.Category}
+
+def Laws.abstain(length, totals):
+  {==}
+
+law Laws.retain:
+  for x: N.Category
+  for powers: N.Category
+  for rest: N.Category
+  for best: N.Category
+  for mass: N.Category
+  for weaker: {N.Refute{} == greater(Items.reverse(powers), mass) : N.Category}
+  {mode(N.Sequence{N.Parallel{x, powers}, rest}, best, mass) == mode(rest, best, mass) : N.Category}
+
+def Laws.retain(x, powers, rest, best, mass, weaker):
+  %weaker :
+    {mode(rest, Boolean.choose(_, N.Pile{x}, best), Boolean.choose(_, Items.reverse(powers), mass)) ==
+     mode(rest, best, mass) : N.Category}
+  {==}
+
+law Laws.parallel:
+  for p: N.Category
+  for q: N.Category
+  for x: N.Category
+  for y: N.Category
+  {symbol(N.Parallel{p, q}, N.Parallel{x, y}) == N.Parallel{symbol(p, x), symbol(q, y)} : N.Category}
+
+def Laws.parallel(p, q, x, y):
+  {==}
+
+law Laws.terminal:
+  for i: N.Category
+  for sign: N.Category
+  {source(N.Pile{N.Parallel{i, sign}}) == N.Sequence{N.Pile{N.Parallel{i, sign}}, N.Construct{}} : N.Category}
+
+def Laws.terminal(i, sign):
+  {==}
+
+law Laws.continue:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for index: N.Category
+  for program: N.Category
+  for rest: N.Category
+  for prefix: N.Category
+  for totals: N.Category
+  for missed: {N.Refute{} == forecast(~read, ~write, program, prefix) : N.Category}
+  {tally(~read, ~write, N.Sequence{N.Parallel{index, N.Parallel{Items.length(prefix), program}}, rest}, prefix, totals) ==
+   tally(~read, ~write, rest, prefix, totals) : N.Category}
+
+def Laws.continue(read, write, index, program, rest, prefix, totals, missed):
+  %missed :
+    {tally(~read, ~write, rest, prefix, vote(_, PrefixCode.category(program, N.Construct{}), totals)) ==
+     tally(~read, ~write, rest, prefix, totals) : N.Category}
+  {==}
+
+law Laws.overhead:
+  for program: N.Category
+  {demand(N.Parallel{N.Construct{}, program}) ==
+   N.Parallel{PrefixCode.category(program, N.Construct{}), PrefixCode.category(program, Byte.width())} : N.Category}
+
+def Laws.overhead(program):
+  {==}
+
+law Laws.release:
+  for ~read: N.Category -> N.Category -> N.Category
+  for ~write: N.Category -> N.Category -> N.Category -> N.Category
+  for prefix: N.Category
+  for time: N.Category
+  for space: N.Category
+  for remaining: N.Category
+  for free: N.Category
+  for funded: {N.Parallel{remaining, free} == Pair.second(Enumeration.fund(~demand, time, N.Construct{},
+                                        Items.length(prefix), N.Parallel{time, space})) : N.Category}
+  {Pair.second(search(~read, ~write, prefix, N.Parallel{time, space})) == N.Parallel{remaining, space} : N.Category}
+
+def Laws.release(read, write, prefix, time, space, remaining, free, funded):
+  %funded : {Resources.release(_, N.Parallel{time, space}) == N.Parallel{remaining, space} : N.Category}
+  {==}

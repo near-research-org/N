@@ -1,4 +1,5 @@
 import ../N.bend as N
+import ../collections/Option.bend as Option
 import ../numbers/Order.bend as Order
 import ../logic/Boolean.bend as Boolean
 import ../collections/Pair.bend as Pair
@@ -44,3 +45,27 @@ def Laws.strict(equivalent, old, proposal, accepted):
   %Boolean.Laws.left(better, equivalent, accepted) :
     {N.Parallel{equivalent, better} == N.Parallel{equivalent, _} : N.Category}
   {==}
+
+law Laws.accept:
+  for old: N.Category
+  for proposal: N.Category
+  for cheaper: {N.Construct{} == Order.less_than(proposal, old) : N.Category}
+  {improves(N.Construct{}, old, proposal) == N.Construct{} : N.Category}
+
+def Laws.accept(old, proposal, cheaper):
+  %cheaper : {Boolean.both(_, N.Construct{}) == N.Construct{} : N.Category}
+  {==}
+
+law Laws.decision:
+  for proposal: N.Category
+  for decision: N.Category
+  {commit(proposal, decision) == Boolean.choose(Option.present(decision), proposal, N.Refute{}) : N.Category}
+
+def Laws.decision(proposal, decision):
+  match decision:
+    case N.Construct{}: {==}
+    case N.Refute{}: {==}
+    case N.Tick{_}: {==}
+    case N.Pile{_}: {==}
+    case N.Parallel{_, _}: {==}
+    case N.Sequence{_, _}: {==}

@@ -63,3 +63,12 @@ law Laws.update:
 
 def Laws.update(live, next):
   {==}
+
+law Laws.replace:
+  for +live: N.Category
+  for local: N.Category
+  for global: N.Category
+  {state(update(live, N.Parallel{local, global})) == N.Parallel{local, global} : N.Category}
+
+def Laws.replace(live, local, global):
+  Laws.state(parameters(live), local, global, samples(live))

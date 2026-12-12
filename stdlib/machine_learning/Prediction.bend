@@ -60,3 +60,45 @@ law Laws.complete:
 
 def Laws.complete(read, a, b, rest, slots):
   {==}
+
+law Laws.stop:
+  for ~read: N.Category -> N.Category -> N.Category
+  for slots: N.Category
+  for tail: N.Category
+  {N.Parallel{predict(~read, N.Parallel{N.Construct{}, slots}), emit(N.Refute{}, tail)} ==
+   N.Parallel{N.Refute{}, complete(~read, N.Construct{}, slots)} : N.Category}
+
+def Laws.stop(read, slots, tail):
+  {==}
+
+law Laws.recall:
+  for ~read: N.Category -> N.Category -> N.Category
+  for i: N.Category
+  for sign: N.Category
+  for rest: N.Category
+  for slots: N.Category
+  for state: N.Category
+  {complete(~read, N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, Map.put(slots, i, state)) ==
+   N.Sequence{read(state, sign), complete(~read, rest, Map.put(slots, i, state))} : N.Category}
+
+def Laws.recall(read, i, sign, rest, slots, state):
+  %Map.Laws.put(slots, i, state) :
+    {complete(~read, N.Sequence{N.Pile{N.Parallel{i, sign}}, rest}, Map.put(slots, i, state)) ==
+     emit(Substitution.recall(~read, _, sign), complete(~read, rest, Map.put(slots, i, state))) : N.Category}
+  {==}
+
+law Laws.expand:
+  for ~read: N.Category -> N.Category -> N.Category
+  for i: N.Category
+  for sign: N.Category
+  for rest: N.Category
+  for slots: N.Category
+  for states: N.Category
+  {complete(~read, N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}, Map.put(slots, i, states)) ==
+   Substitution.reveal(~read, states, sign, complete(~read, rest, Map.put(slots, i, states))) : N.Category}
+
+def Laws.expand(read, i, sign, rest, slots, states):
+  %Map.Laws.put(slots, i, states) :
+    {complete(~read, N.Sequence{N.Tick{N.Pile{N.Parallel{i, sign}}}, rest}, Map.put(slots, i, states)) ==
+     Substitution.substitute(~read, _, sign, complete(~read, rest, Map.put(slots, i, states)), N.Construct{}) : N.Category}
+  {==}
