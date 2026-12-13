@@ -1,6 +1,6 @@
 # Theory of N
 #
-#   emit --unfold ToN < ToN.n
+#   emit --unfold ToN.n
 #   lean ToN.lean
 #
 # Which distinctions must survive unfolding for the same interaction
@@ -15,7 +15,7 @@
 #
 # Each line mints a name for a prefix expression. A leaf takes no
 # arguments, ↑ and τ take one, and ∥, ∘ and ⊙ take two. A mint can
-# use earlier names. With 𝒩 it can also leave inputs open.
+# use names across the project. With 𝒩 it can also leave inputs open.
 #
 # Structure     ⊥ negative leaf    ↑ lift    ∥ parallel    ∘ sequence
 # Dynamics      τ evolution        ⊙ interaction (superposition)
@@ -26,20 +26,6 @@
 # to X gives the polarity of X. The expression ⊙ step X adds a tick
 # at the root of X, while τ X adds one at every leaf.
 
-# In twice, kira supplies the rule and near fills both inputs.
-# Applying a category to itself specializes this to interaction.
-
-𝒩 twice kira near   kira near near
-𝒩 self near         twice ⊙ near
-
-flip            ⊥
-𝒩 negate near       ⊙ flip near
-keep            self flip
-lift            ↑ keep
-step            τ keep
-copy            twice ∥ keep
-keepTwice       twice ∘ keep
-
 # Polarity, evolution and superposition distribute through parallel
 # branches (N.exactlyFunctors). Each can leave a pair as the result.
 # Seeing the pair alone cannot tell us which operation ran.
@@ -48,7 +34,6 @@ keepTwice       twice ∘ keep
 #   τ ∥ X Y        = ∥ τ X τ Y
 #   ⊙ ∥ X Y Z      = ∥ ⊙ X Z ⊙ Y Z
 
-leaves          ∥ keep flip
 unary           ∥ lift step
 binary          ∥ copy keepTwice
 forms           ∥ leaves ∥ unary binary
@@ -58,10 +43,10 @@ forms           ∥ leaves ∥ unary binary
 # essential to duality. Evolution commutes with polarity and with
 # every action on its input. It can change the action itself.
 
-roundTrip       twice ∘ flip
-dualLift        negate lift
+roundTrip       Δ ∘ flip
+dualLift        ¬ lift
 liftDual        ⊙ lift flip
-dualStep        negate step
+dualStep        ¬ step
 stepDual        τ flip
 evolvedCopy     τ copy
 copyNext        ⊙ copy step
@@ -84,23 +69,15 @@ evolveLift      τ lift
 # keepTwice before flipping the result. We get keep and flip. Mapping all
 # superpositions to one associative product would identify those leaves.
 
-groupLeft       ⊙ negate keepTwice keep
-groupRight      negate ⊙ keepTwice keep
+groupLeft       ⊙ ¬ keepTwice keep
+groupRight      ¬ ⊙ keepTwice keep
 
 # Strict stages   (StageLT, ftn_stage_order_exclusion)
 #
-# A natural is a chain of ticks ending in keep. As an action it prefixes
-# those ticks to its input, so ⊙ m n adds m to n on these chains.
+# Natural.n supplies numerals and binary addition. At a stage s,
+# edge gives s alongside its immediate successor. Evolving that pair
+# and moving its input forward give the same next edge.
 
-0               keep
-1               step
-2               self 1
-
-# Acting on s, successorPair gives s alongside its immediate successor.
-# Evolving that pair and moving its input forward give the same next edge.
-
-successorPair   ∥ 0 1
-𝒩 edge near         ⊙ successorPair near
 firstEdge       edge 0
 evolvedEdge     τ firstEdge
 nextEdge        edge 1
@@ -113,15 +90,15 @@ a               1
 b               2
 forward         ∘ 1 a
 t               ⊙ forward s
-viaT            ∥ s ⊙ b t
+viaT            ∥ s + b t
 
 # Collecting ticks gives b + t = 1 + (b + a) + s. Strip one tick from
 # both sides for each tick of s. The resulting pair has keep on the
 # left and a tick at the right root, even when both gaps are zero.
 # Acting with this pair on s restores the two original endpoints.
 
-gap             ⊙ b a
-afterCancel     ∥ 0 ⊙ step gap
+gap             + b a
+afterCancel     ∥ 0 ≻ gap
 stageOrder      ⊙ afterCancel s
 
 # Open frontier   (bnot_sym_no_fix, asymmetry_cantor_escape)
@@ -129,20 +106,18 @@ stageOrder      ⊙ afterCancel s
 # On these two leaves ⊙ p q is keep exactly when p and q agree.
 # Test each possible Boolean against its own opposite.
 
-𝒩 against kira near ⊙ near kira near
-
 yes             keep
 no              flip
 bits            ∥ yes no
-fixedYes        against negate yes
-fixedNo         against negate no
+fixedYes        against ¬ yes
+fixedNo         against ¬ no
 fixedPoints     ∥ fixedYes fixedNo
 
 # The Boolean restriction matters. Reversing a sequence and flipping
 # its two leaves can recover the very same sequence.
 
 selfDual        ∘ yes no
-dualSequence    negate selfDual
+dualSequence    ¬ selfDual
 
 # For any Boolean table f with the same row and column indices,
 # let d(x) flip f(x,x). If row r were d, its entry at column r would have
@@ -153,7 +128,7 @@ dualSequence    negate selfDual
 
 table           self bits
 diagonal        ∥ self yes self no
-escape          negate diagonal
+escape          ¬ diagonal
 frontier        ∥ table escape
 
 # Evolution and the open frontier   (lawvere_fixed_point_pointwise)
@@ -185,11 +160,11 @@ entries         ∥ pp qq
 # Polarity reproduces rowP. Evolution escapes both rows.
 # Moving τ from the output to the input gives the same escaping row.
 
-byPolarity      negate entries
+byPolarity      ¬ entries
 byEvolution     τ entries
 byInput         ∥ against τ p against τ q
 
-# Both tests use against. Substitute negate for the Boolean test
+# Both tests use against. Substitute ¬ for the Boolean test
 # and τ for evolution. No fixed category D can satisfy ⊙ D x =
 # against τ x for all x. At x = D this would give ⊙ D D = τ ⊙ D D.
 
@@ -226,7 +201,7 @@ after           ⊙ τ identities 0
 # choosing tensor for the first forces choice for the second (parallelForced).
 
 bothTruth       ⊙ copy yes
-bothFalse       negate bothTruth
+bothFalse       ¬ bothTruth
 leftBranch      ⊙ lift no
 rightBranch     ⊙ step no
 alternatives    ∥ leftBranch rightBranch
@@ -257,14 +232,20 @@ roomPair        edge s
 # until 1. Bézout gives Euclid's lemma. Removing a matching prime on each
 # side and cancelling proves uniqueness up to permutation.
 
-3               τ 2
-twiceThree      twice ∘ 3
+twiceThree      Δ ∘ 3
 thriceTwo       ∘ 2 ∘ 2 2
 six             ⊙ twiceThree 0
 sixAgain        ⊙ thriceTwo 0
 timesSix        ∥ twiceThree thriceTwo
 duration        ⊙ timesSix s
 arithmetic      ∥ ∥ six sixAgain duration
+
+# Compare composition of scales with repeated translation.
+# 6× and 7× are rules. 6 and 7 are closed numerals.
+
+𝒩 6× near       ∘₁ 2× 3× near
+𝒩 7× near       + near 6× near
+scaleProbe      ∘₁ 7× 6× 1
 
 # Reflection   (FTNStageFor)
 #
@@ -290,8 +271,8 @@ arithmetic      ∥ ∥ six sixAgain duration
 # next edge adds only the certificate of s. The same interval controls
 # both the duration of evolution and the growth of the admitted claims.
 
-gapStep         ⊙ step a
-laterStage      ⊙ gapStep s
+gapStep         ≻ a
+laterStage      + gapStep s
 certificate     ∥ s laterStage
 nextCertificate edge s
 thenCertificate τ nextCertificate
@@ -321,7 +302,7 @@ reflections     ∥ certificate ∥ nextCertificate ∥ thenCertificate movedInp
 # In each row ⊙ varies d on the outside and c on the inside.
 # Row and column already specify the output axis by bitwise XOR.
 
-evenPair        twice ∥ yes
+evenPair        Δ ∥ yes
 unitSigns       self evenPair
 iSigns          ⊙ evenPair bits
 jSigns          self bits
@@ -343,14 +324,14 @@ iLow            no
 iHigh           yes
 jLow            yes
 jHigh           no
-kLow            ⊙ iLow jLow
-kHigh           ⊙ iHigh jHigh
+kLow            ⊕ iLow jLow
+kHigh           ⊕ iHigh jHigh
 kAxis           ∥ kLow kHigh
 
 # Fix the right axis in B. Multiplying by i reads low XOR high,
 # by j reads high and by k reads low.
 ijSign          iHigh
-jiSign          ⊙ jLow jHigh
+jiSign          ⊕ jLow jHigh
 ij              ∥ ijSign kAxis
 ji              ∥ jiSign kAxis
 orderMatters    ∥ ij ji
@@ -384,11 +365,11 @@ onePlusJ        ∥ realAxis ∥ yes ∥ jLow jHigh
 factorsIJ       ∥ evenPair ∥ yes ijSign
 factorsJI       ∥ evenPair ∥ yes jiSign
 unitSquare      τ self yes
-factorNorm      self unitSquare
-firstThree      ⊙ factorNorm unitSquare
-normIJ          ⊙ firstThree τ self ijSign
-normJI          ⊙ firstThree τ self jiSign
-normProduct     ⊙ factorNorm ⊙ factorNorm 0
+factorNorm      + unitSquare unitSquare
+firstThree      + factorNorm unitSquare
+normIJ          + firstThree τ self ijSign
+normJI          + firstThree τ self jiSign
+normProduct     + factorNorm + factorNorm 0
 factorNorms     ∥ normProduct ∥ normIJ normJI
 hurwitz         ∥ ∥ onePlusI onePlusJ ∥ ∥ factorsIJ factorsJI factorNorms
 
@@ -420,7 +401,7 @@ kjSign          kHigh
 kkSign          kLow
 jjSign          jHigh
 sedLeft         ∥ jkSign kjSign
-sedRight        ∥ kkSign negate jjSign
+sedRight        ∥ kkSign ¬ jjSign
 sedCancellation ∥ sedLeft sedRight
 towerDefects    ∥ octDefect ∥ nextDefect sedCancellation
 geometry        ∥ ∥ hamiltonSigns orderMatters ∥ hurwitz towerDefects
@@ -463,12 +444,18 @@ algebra             ∥ geometry ladder
 # In the archived indexing, stage 8 checks the model, 9 can certify 8,
 # and 10 can certify 9. In N these are consecutive uses of one edge.
 
-checkedAt       ⊙ six 2
+checkedAt       + 6 2
 provedAt        τ checkedAt
 reflectedAt     τ provedAt
 firstSeal       edge checkedAt
 secondSeal      τ firstSeal
 seals           ∥ firstSeal secondSeal
+
+# Compare the computed certificates with the literal stage numbers.
+# The preceding edge ends exactly where the first certificate starts.
+
+beforeCheck     edge 7
+literalSeals    ∥ ∥ 8 9 ∥ 9 10
 
 structure       ∥ forms ∥ symmetries ∥ before after
 logical         ∥ polarity ∥ frontier evolution
@@ -484,14 +471,14 @@ FTN             ∥ structure ∥ logical ∥ staged ∥ arithmetic algebra
 
 ordered         ∘ lift step
 advanced        τ ordered
-reversed        negate advanced
+reversed        ¬ advanced
 
 # On this known sequence we can flip each child in place. On an unknown
 # tree no single N expression can do this at every leaf while keeping
 # every sequence in order (N.signChangeOutside). Polarity reverses it.
 
 inPlace         ∘ dualLift dualStep
-opposite        negate ordered
+opposite        ¬ ordered
 orientation     ∥ inPlace opposite
 branches        ∥ ∥ advanced reversed orientation
 
@@ -504,7 +491,6 @@ branches        ∥ ∥ advanced reversed orientation
 firstTurn       ∥ tickLift evolveLift
 secondTurn      τ firstTurn
 Motion          ∥ firstTurn secondTurn
-ToN             ∥ FTN ∥ branches Motion
 
 # Shells and histories    (N.Content.History)
 #
@@ -529,3 +515,65 @@ twoShells       ⊙ ψ V
 atRoot          ⊙ ○ ψ
 atLeaves        ⊙ ψ ○
 nextVacuum      τ ψ
+
+# Inference and time   (N.OpenRules)
+#
+# Move self across an interaction with keep. On numerals the
+# first rule doubles the input. The second leaves it unchanged.
+
+𝒩 paceTwice near    self ⊙ keep near
+𝒩 paceOnce near     ⊙ self keep near
+
+# Evolving the result acts at its leaves. Evolving the operator
+# first puts a tick at the root. They agree on all numerals.
+
+oneStep             τ keep
+𝒩 clockInside near  τ ⊙ keep near
+𝒩 clockOutside near ⊙ oneStep near
+innerTick           clockInside lift
+outerTick           clockOutside lift
+clockProbe          ∥ innerTick outerTick
+
+# Group four actions as A (B C D) or A (B C) then D. Use keep for
+# all four so only the boundary of local evolution matters.
+
+bc                  » keep keep
+bcd                 » bc keep
+longCut             » keep bcd
+shortCut            »₃ keep bc keep
+nowBoth             ∥ ⊙ longCut 0 ⊙ shortCut 0
+globalBoth          ∥ ⊙ τ longCut 0 ⊙ τ shortCut 0
+longLocal           » keep τ bcd
+shortLocal          »₃ keep τ bc keep
+localBoth           ∥ ⊙ longLocal 0 ⊙ shortLocal 0
+
+# On a sequence-free input both rules extend the input. Evolve
+# either the result or the operator. At keep these give evolveLift
+# and tickLift. A unary rule can also supply a transformation of lift.
+
+𝒩 forkDeep near     τ ⊙ near lift
+𝒩 forkShallow near  ⊙ τ near lift
+𝒩 forkHigher kira   τ τ kira lift
+forkInside          forkDeep keep
+forkOutside         forkShallow keep
+forkProbe           ∥ forkInside forkOutside
+
+# Two different predecessors give the same result. In the second
+# expression the right branch reverses selfDual, which fixes it.
+
+pastCopy            ⊙ copy selfDual
+pastLeaves          ⊙ leaves selfDual
+
+# One declaration per name. The two middle parameters can trade
+# which one is a unary rule and which one is a complete tree.
+# The order in the body determines whether the readings agree.
+
+𝒩 straight kira l m near   kira l m near
+𝒩 crossed kira l m near    kira m l near
+
+𝒩 together near            straight ∥ ↑ near ↑ near
+𝒩 apart near               crossed ∥ ↑ near ↑ near
+
+# Default entry for this file.
+
+ToN             ∥ FTN ∥ branches Motion

@@ -1,0 +1,139 @@
+# Split the five-bit register number into a bank bit and a four-bit index.
+# Under polarity the padding flips once. In ∘ keep X the two flips cancel on X.
+
+𝒩 bank l            ∥ 00₂ ∥ 0₂ ∘ keep l
+𝒩 register l near   ∥ l ∘ keep near
+
+lowerBank   bank 0₂
+upperBank   bank 1₂
+𝒩 lower near       register lowerBank near
+𝒩 upper near       register upperBank near
+
+X0      lower 0₁₆
+X1      lower 1₁₆
+X2      lower 2₁₆
+X3      lower 3₁₆
+X4      lower 4₁₆
+X5      lower 5₁₆
+X6      lower 6₁₆
+X7      lower 7₁₆
+X8      lower 8₁₆
+X9      lower 9₁₆
+X10     lower A₁₆
+X11     lower B₁₆
+X12     lower C₁₆
+X13     lower D₁₆
+X14     lower E₁₆
+X15     lower F₁₆
+
+X16     upper 0₁₆
+X17     upper 1₁₆
+X18     upper 2₁₆
+X19     upper 3₁₆
+X20     upper 4₁₆
+X21     upper 5₁₆
+X22     upper 6₁₆
+X23     upper 7₁₆
+X24     upper 8₁₆
+X25     upper 9₁₆
+X26     upper A₁₆
+X27     upper B₁₆
+X28     upper C₁₆
+X29     upper D₁₆
+X30     upper E₁₆
+XZR     upper F₁₆
+
+# A MOV is a source half followed by a destination half.
+# Run the register on keep for 000rrrrr. Run its dual for 111rrrrr.
+# Only the three padding bits change. Both halves keep the register number.
+
+𝒩 from near         ∘ AA₁₆ ⊙ near keep
+𝒩 to near           ∘ 03₁₆ ⊙ ¬ near keep
+𝒩 move dst src      ∘ from src to dst
+
+# Supply a word as four bytes, or supply its opcode half and two bytes.
+# In both cases the boundary between the two halves stays explicit.
+
+𝒩 opcode high m kira   ∘ high ∘ m kira
+𝒩 word l near m kira   opcode ∘ l near m kira
+
+# Load and store share the register and address fields.
+
+load64    ∘ F9₁₆ 40₁₆
+store64   ∘ F9₁₆ 00₁₆
+X0_at_X1  ∘ 00₁₆ 20₁₆
+
+# Read ∘ right to left for little-endian output.
+
+MOV        move X0 X1                # mov x0, x1
+LDR        ∘ load64 X0_at_X1         # ldr x0, [x1]
+STR        ∘ store64 X0_at_X1        # str x0, [x1]
+
+# Repeated high halves of short PC-relative branches. The low half
+# supplies the remaining displacement bits and any condition code.
+
+bAhead      ∘ 14₁₆ 00₁₆
+bBack       ∘ 17₁₆ FF₁₆
+blAhead     ∘ 94₁₆ 00₁₆
+blBack      ∘ 97₁₆ FF₁₆
+condAhead   ∘ 54₁₆ 00₁₆
+condBack    ∘ 54₁₆ FF₁₆
+
+# Indirect branches hold the target register in bits 9..5.
+# BL and BLR write the return address to X30. BR leaves it alone.
+
+callReg ∘ D6₁₆ 3F₁₆
+viaX16  ∘ 02₁₆ 00₁₆
+viaX30  ∘ 03₁₆ C0₁₆
+
+BL         opcode blAhead 00₁₆ 02₁₆  # bl #8  (PC + 8 bytes)
+BR         ∘ ∘ D6₁₆ 1F₁₆ viaX16      # br x16
+BLR        ∘ callReg viaX16          # blr x16
+RET        ∘ ∘ D6₁₆ 5F₁₆ viaX30      # ret
+
+# Small immediates fit in the low half with the register fields.
+
+movImmX   ∘ D2₁₆ 80₁₆
+movImmW   ∘ 52₁₆ 80₁₆
+addImmX   ∘ 91₁₆ 00₁₆
+cmpImmX   ∘ F1₁₆ 00₁₆
+cmpImmW   ∘ 71₁₆ 00₁₆
+
+# Save the caller's frame pointer and return address across a nested call.
+
+spX29      ⊙ ¬ X29 keep
+framePair  ∘ 7B₁₆ spX29              # x29, x30, [sp]
+STP        ∘ ∘ A9₁₆ BF₁₆ framePair   # stp x29, x30, [sp, #-16]!
+FRAME      opcode addImmX 03₁₆ spX29 # mov x29, sp
+LDP        ∘ ∘ A8₁₆ C1₁₆ framePair   # ldp x29, x30, [sp], #16
+
+# The caller supplies the function address in X16 and arguments in registers.
+
+enter               » STP FRAME
+leave               » LDP RET
+callX16             »₃ enter BLR leave
+
+# Supervisor call. The immediate occupies bits 20..5.
+
+SVC                 word D4₁₆ 00₁₆ 00₁₆ 01₁₆   # svc #0
+
+
+# macOS
+
+# X19 points to the branch table. Its first entries are read, write and mmap.
+# Each call takes the usual argument registers and returns its result in X0.
+
+read                opcode callReg 02₁₆ 60₁₆   # blr x19
+# Each branch occupies four bytes. The encoded byte selects its slot.
+𝒩 callSystem offsetByte   » opcode addImmX offsetByte 70₁₆ BLR
+write               callSystem 12₁₆      # X19 + 4
+mmap                callSystem 22₁₆      # X19 + 8
+
+# Request a private, writable region of X1 bytes. X0 returns its address.
+
+anyAddress          opcode movImmX 00₁₆ 00₁₆   # mov x0, #0
+readWrite           opcode movImmX 00₁₆ 62₁₆   # PROT_READ | PROT_WRITE
+anonymous           word D2₁₆ 82₁₆ 00₁₆ 43₁₆   # MAP_ANON | MAP_PRIVATE
+noFile              word 92₁₆ 80₁₆ 00₁₆ 04₁₆   # mov x4, #-1
+noOffset            opcode movImmX 00₁₆ 05₁₆   # mov x5, #0
+privateMemory       »₆ anyAddress readWrite anonymous noFile noOffset mmap

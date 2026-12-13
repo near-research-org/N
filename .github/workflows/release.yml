@@ -15,12 +15,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Verify the n-v0.4.0 seed
+      - name: Verify the n-v0.4.1 seed
         working-directory: ${{ runner.temp }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download n-v0.4.0 -R "$GITHUB_REPOSITORY" -p emit-macos-arm64
+          gh release download n-v0.4.1 -R "$GITHUB_REPOSITORY" -p emit-macos-arm64
           echo 'aaac37b9bbaa5c264cb4d6facf317f2e2a9ff9d3074743a8c00ef77dbc33cc95  emit-macos-arm64' | shasum -a 256 -c -
           codesign --verify emit-macos-arm64
           chmod 755 emit-macos-arm64

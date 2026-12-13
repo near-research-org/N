@@ -3,7 +3,7 @@ import Lean.Elab.Command
 /-!
 # Theory of N
 
-Check with `lean ToN.lean` (Lean 4.34.1). Keep ToN.n beside this file.
+Check with `lean ToN.lean` (Lean 4.34.1). Keep ToN.n and stdlib/ beside this file.
 No packages or generated proof files are required.
 
 What information must survive unfolding? `N.orderedBranches` and
@@ -45,6 +45,7 @@ inductive Category where
   | tick (x : Category)
   | parallel (x y : Category)
   | sequence (x y : Category)
+  deriving DecidableEq
 
 open Category
 
@@ -2173,7 +2174,7 @@ theorem incompatible (p : Recovers m) {g} (h : Unary m g) :
 end N.Macros
 
 /-!
-Each source line uses ⊥ ↑ ∥ ∘ τ ⊙ and earlier mints. Unfolding still
+Each source line uses ⊥ ↑ ∥ ∘ τ ⊙ and project mints. Unfolding still
 produces all six structural forms. The kernel checks the equations below
 against the definitions read directly from the N source.
 -/
@@ -2257,18 +2258,67 @@ private def defineReading (id : Ident) (params : List String) (r : Reading) : Co
   elabCommand (← `(def $id : $ty := $body))
   return ⟨id, inputs⟩
 
+-- Check each library and theory mint as a proof root. Discover by name
+-- across the project and group all readings before checking any use.
+private structure MintLine where
+  name : String
+  marked : Bool
+  words : List String
+
+private def project (entry : System.FilePath) : CommandElabM (Array MintLine) := do
+  let mut dirs := [entry.parent.getD "."]
+  let mut files := #[]
+  repeat
+    let dir :: rest := dirs | break
+    dirs := rest
+    for d in ← dir.readDir do
+      if d.fileName.startsWith "." then continue
+      match (← d.path.symlinkMetadata).type with
+      | .dir => dirs := d.path :: dirs
+      | .file => if d.fileName.endsWith ".n" then files := files.push d.path
+      | _ => pure ()
+  if !files.contains entry then throwError "missing N source {entry}"
+  let mut index : Std.HashMap String (Array MintLine) := {}
+  let mut roots := []
+  for path in files.qsort (fun a b => a.toString < b.toString) do
+    for line in (← IO.FS.readFile path).splitOn "\n" do
+      let code := (line.takeWhile (· != '#')).toString
+      if code.contains (Char.ofNat 0) then throwError "invalid NUL in {path}"
+      let space := fun (c : Char) => c.isWhitespace || c.toNat == 11 || c.toNat == 12
+      let tokens := ((code.split space).toList.map (·.toString)).filter (· != "")
+      if tokens.isEmpty then continue
+      let marked := tokens.head? == some "𝒩"
+      let name :: words := (if marked then tokens.drop 1 else tokens)
+        | throwError "missing mint name in {path}"
+      index := index.insert name ((index.getD name #[]).push ⟨name, marked, words⟩)
+      if path == entry || path.parent == some ((entry.parent.getD ".") / "stdlib") then roots := (name, false) :: roots
+  -- All declared words are dependencies, even in a putative header.
+  -- Fresh formals have no index entry. Track pending families separately
+  -- from finished ones so a cycle between files alone is harmless.
+  let mut stack := roots.reverse
+  let mut seen : Std.HashMap String Bool := {}
+  let mut ordered := #[]
+  repeat
+    let (name, finish) :: rest := stack | break
+    stack := rest
+    let family := index.getD name #[]
+    if finish then
+      ordered := ordered ++ family
+      seen := seen.insert name true
+    else if let some done := seen[name]? then
+      if !done then throwError "cyclic mint {name}"
+    else
+      seen := seen.insert name false
+      stack := (name, true) :: stack
+      for d in family do
+        for word in d.words do
+          if index.contains word then stack := (word, false) :: stack
+  return ordered
+
 elab "read_n " filename:str : command => do
   let dir := (System.FilePath.mk (← getFileName)).parent.getD "."
-  let source ← IO.FS.readFile (dir / filename.getString)
   let mut lib : Library := {}
-  for line in source.splitOn "\n" do
-    let code := (line.takeWhile (· != '#')).toString
-    if code.contains (Char.ofNat 0) then throwError "invalid NUL in source"
-    let space := fun (c : Char) => c.isWhitespace || c.toNat == 11 || c.toNat == 12
-    let tokens := ((code.split space).toList.map (·.toString)).filter (· != "")
-    if tokens.isEmpty then continue
-    let marked := tokens.head? == some "𝒩"
-    let name :: words := (if marked then tokens.drop 1 else tokens) | throwError "missing mint name"
+  for ⟨name, marked, words⟩ in ← project (dir / filename.getString) do
     let prior := candidates lib name
     if name == "𝒩" || retired name || (symbols name).isSome ||
         prior.any (fun d => !marked || d.inputs.isEmpty) then throwError "invalid mint {name}"
@@ -16233,6 +16283,1570 @@ theorem againstOneProbe (x : Category) :
 
 end N.OpenRules
 
+/-! ### Time and the boundary of a mint
+
+The alternatives now have separate names. Only their action on trees
+enters these comparisons. No alternative definition of addition is needed.
+-/
+namespace N.OpenRules
+open Category Source FTN
+
+-- Two readings agree at zero. Numeral shape alone cannot pick one.
+theorem paceReadings (n : Nat) :
+    rule_0_paceTwice (numeral n) = numeral (n+n) ∧ rule_0_paceOnce (numeral n) = numeral n :=
+  ⟨addition n n,rfl⟩
+
+-- Even away from numerals, evolution separates these readings whenever
+-- their current outputs coincide.
+theorem nextPace (x : Category) (eq : rule_0_paceTwice x = rule_0_paceOnce x) :
+    ticks (rule_0_paceOnce (τ x)) < ticks (rule_0_paceTwice (τ x)) := by
+  have h := ((grows x).operator (τ x)).strict
+  change act x x = x at eq
+  rw [← actCommutes, eq] at h
+  exact h
+
+-- Moving evolution from the output to the operator produces the two atoms.
+theorem clockReadings (f : Category → Category) :
+    ToN.Clock.Atom f ↔
+      (∀ x, f x = rule_0_clockOutside x) ∨ (∀ x, f x = rule_0_clockInside x) :=
+  ToN.Clock.atoms
+
+theorem sameClock (x : Category) :
+    rule_0_clockOutside x = rule_0_clockInside x ↔ ToN.Motion.TicksOnly x :=
+  ToN.Motion.coincide x
+
+theorem clockNumerals (n : Nat) :
+    rule_0_clockInside (numeral n) = numeral (n+1) ∧ rule_0_clockOutside (numeral n) = numeral (n+1) :=
+  ⟨successor n,rfl⟩
+
+theorem probe :
+    m_clockProbe = parallel (rule_0_clockInside m_lift) (rule_0_clockOutside m_lift) ∧
+    m_innerTick ≠ m_outerTick :=
+  ⟨rfl,fun e => Category.noConfusion e⟩
+
+-- Compare putting D in the middle block with adding it after the block.
+-- Binary composition makes the two choices explicit.
+private def leftDepth : Category → Nat
+  | sequence l _ => (leftDepth l).succ
+  | construct | refute | pile _ | tick _ | parallel _ _ => 0
+
+private theorem overSequence (k a b) :
+    advance k (sequence a b) = sequence (advance k a) (advance k b) := by
+  induction k with
+  | zero => rfl
+  | succ _ h => exact congrArg τ h
+
+theorem globalScope (a mid d : Category) (k : Nat) :
+    let l := advance k (sequence (sequence d mid) a)
+    let r := advance k (sequence d (sequence mid a))
+    l ≠ r ∧ sameAction l r := by
+  dsimp only
+  rw [overSequence,overSequence,overSequence,overSequence]
+  refine ⟨fun e => ?_,fun _ => rfl⟩
+  exact Nat.succ_ne_self _ (congrArg leftDepth e)
+
+-- Moving the boundary changes which operators evolve. For every input,
+-- the longer block contributes strictly more ticks after one local step.
+theorem localScope (a mid d x : Category) :
+    ticks (act (sequence d (sequence (τ mid) a)) x) <
+      ticks (act (sequence (τ (sequence d mid)) a) x) :=
+  ((grows d).operator (act (τ mid) (act a x))).strict
+
+theorem runProbe :
+    m_nowBoth = parallel (numeral 0) (numeral 0) ∧
+    m_globalBoth = parallel (numeral 4) (numeral 4) ∧
+    m_localBoth = parallel (numeral 3) (numeral 2) :=
+  ⟨rfl,rfl,rfl⟩
+
+end N.OpenRules
+
+/-! ### Reading elapsed time from the endpoints
+
+Travel is generated by calibrated translations at the root and leaves.
+For a particular input, impose the Compass only at that input. It fixes
+the resulting tree even when more than one clock can yield that tree. -/
+namespace ToN.Clock
+open N N.Category N.Futures
+
+private theorem advanceTick (n x) : advance n (tick x) = tick (advance n x) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => exact congrArg τ ih
+
+private theorem runTick (l r x) : run l r (tick x) = tick (run l r x) := by
+  induction l with
+  | zero => exact advanceTick r x
+  | succ l ih => exact congrArg tick ih
+
+private theorem signedRun (l r x) (e : tick x = τ x) :
+    run l r x = advance (r+l) x := by
+  induction l with
+  | zero => rfl
+  | succ l ih =>
+    have step (n) : tick (advance n x) = τ (advance n x) := by
+      induction n with
+      | zero => exact e
+      | succ n h => exact congrArg τ h
+    exact (congrArg tick ih).trans (step _)
+
+theorem directedRun (l r x) : before x (run l r x) ↔ run l r x = advance (r+l) x := by
+  refine ⟨fun h => ?_,fun e => (extension ..).mpr ⟨_,e.trans (graftAdvance x _).symm⟩⟩
+  cases l with
+  | zero => rfl
+  | succ l =>
+    obtain ⟨a,e⟩ := (extension ..).mp h
+    clear h
+    induction x with
+    | construct | refute => exact signedRun _ _ _ rfl
+    | pile _ _ | parallel _ _ _ _ | sequence _ _ _ _ => exact Category.noConfusion e
+    | tick x ih =>
+      rw [runTick] at e
+      exact (runTick ..).trans ((congrArg tick (ih (tick.inj e))).trans (advanceTick ..).symm)
+
+theorem directedTravel {f} (h : Travel f) (x : Category) :
+    before x (f x) ↔ f x = advance (height (f construct)) x := by
+  obtain ⟨l,r,u⟩ := generated.mp h
+  rw [u x,u construct,depth]
+  change before x (run l r x) ↔ run l r x = advance (0+r+l) x
+  rw [Nat.zero_add]
+  exact directedRun l r x
+
+-- Cancel the starting height constructively.
+private theorem elapsedDifference (a b : Nat) : a+b-a = b := by
+  induction a with
+  | zero => exact Nat.zero_add b
+  | succ a ih => rw [Nat.succ_add,Nat.succ_sub_succ_eq_sub]; exact ih
+
+def Reach (x y : Category) := ∃ f, Travel f ∧ f x = y
+
+theorem durationRecovered (x y : Category) :
+    Reach x y ∧ before x y ↔ y = advance (height y - height x) x := by
+  constructor
+  · rintro ⟨⟨f,h,rfl⟩,u⟩
+    have e := (directedTravel h x).mp u
+    have diff := (congrArg height e).trans (elapsed _ _)
+    rw [diff,elapsedDifference]
+    exact e
+  · intro e
+    exact ⟨⟨advance (height y - height x),generated.mpr ⟨0,_,fun _ => rfl⟩,e.symm⟩,
+      (extension ..).mpr ⟨_,e.trans (graftAdvance x _).symm⟩⟩
+
+theorem atomicResult {f} (h : Atom f) (x : Category) :
+    before x (f x) ↔ f x = τ x := by
+  have e : height (f construct) = 1 := by
+    rcases atoms.mp h with a|a <;> rw [a] <;> rfl
+  have p := directedTravel h.1 x
+  rw [e] at p
+  exact p
+end ToN.Clock
+
+/-! ### Two observations on one clock
+
+Keep each reading fixed. After substituting any supplied rules, the
+remaining expression acts on categories. Start any collection of inputs
+on their own τ orbits and keep any others still. At each position in
+the full output tree, the number of ticks is a constant plus a fixed
+number per time step. This holds even when the body executes sequences.
+Agreement at times zero and one therefore decides agreement along this
+trajectory. It need not determine the expression on other inputs. -/
+namespace N.OpenRules
+open Category
+
+-- One tick around the result of an action is different from evolution
+-- at each leaf. Count a run of ticks at a single location.
+def wrap : Nat → Category → Category
+  | 0, x => x
+  | n+1, x => tick (wrap n x)
+
+theorem wrapTick (k x) : wrap k (tick x) = tick (wrap k x) := by
+  induction k with
+  | zero => rfl
+  | succ _ h => exact congrArg tick h
+
+-- Frame n a b c relates a tree at times 0, 1 and n. At each location
+-- a tick can be present from the start, or contributed once per step.
+inductive Frame (n : Nat) : Category → Category → Category → Prop
+  | yes : Frame n construct construct construct
+  | no : Frame n refute refute refute
+  | up {a b c} : Frame n a b c → Frame n (pile a) (pile b) (pile c)
+  | fixed {a b c} : Frame n a b c → Frame n (tick a) (tick b) (tick c)
+  | growing {a b c} : Frame n a b c → Frame n a (tick b) (wrap n c)
+  | pair {a b c x y z} : Frame n a b c → Frame n x y z →
+      Frame n (parallel a x) (parallel b y) (parallel c z)
+  | chain {a b c x y z} : Frame n a b c → Frame n x y z →
+      Frame n (sequence a x) (sequence b y) (sequence c z)
+
+namespace Frame
+variable {n : Nat} {a b c d x y z : Category}
+
+-- The two kinds of ticks can coincide in the same run. Remove a
+-- constant tick first even if the derivation introduced it earlier.
+private theorem strip (f : Frame n a b c) :
+    ∀ u, a = tick u → ∃ v w, b = tick v ∧ c = tick w ∧ Frame n u v w := by
+  induction f with
+  | fixed h =>
+    intro u e
+    cases e
+    exact ⟨_,_,rfl,rfl,h⟩
+  | growing _ ih =>
+    intro u e
+    obtain ⟨v,w,rfl,rfl,h⟩ := ih u e
+    exact ⟨_,_,rfl,wrapTick _ _,.growing h⟩
+  | _ => intro u e; cases e
+
+theorem unique (f : Frame n a b c) (g : Frame n a b d) : c = d := by
+  induction b generalizing a c d with
+  | construct | refute => cases f; cases g; rfl
+  | pile _ ih => cases f; cases g; exact congrArg pile (ih ‹_› ‹_›)
+  | parallel _ _ l r =>
+    cases f; cases g
+    exact paired parallel (l ‹_› ‹_›) (r ‹_› ‹_›)
+  | sequence _ _ l r =>
+    cases f; cases g
+    exact paired sequence (l ‹_› ‹_›) (r ‹_› ‹_›)
+  | tick b ih =>
+    cases a with
+    | tick x =>
+      obtain ⟨_,_,e,rfl,p⟩ := strip f x rfl
+      obtain ⟨_,_,k,rfl,q⟩ := strip g x rfl
+      cases e; cases k
+      exact congrArg tick (ih p q)
+    | _ => cases f; cases g; exact congrArg (wrap n) (ih ‹_› ‹_›)
+
+theorem frozen (u) : Frame n u u u := by
+  induction u with
+  | construct => exact .yes
+  | refute => exact .no
+  | pile _ h => exact .up h
+  | tick _ h => exact .fixed h
+  | parallel _ _ l r => exact .pair l r
+  | sequence _ _ l r => exact .chain l r
+
+private theorem mapWrap (f : Category → Category)
+    (h : ∀ x, f (tick x) = tick (f x)) (k x) : f (wrap k x) = wrap k (f x) := by
+  induction k with
+  | zero => rfl
+  | succ k ih => exact (h _).trans (congrArg tick ih)
+
+theorem polarity (f : Frame n a b c) : Frame n (dual a) (dual b) (dual c) := by
+  induction f with
+  | yes => exact .no
+  | no => exact .yes
+  | up _ h => exact .up h
+  | fixed _ h => exact .fixed h
+  | growing _ h => rw [mapWrap dual (fun _ => rfl)]; exact .growing h
+  | pair _ _ l r => exact .pair l r
+  | chain _ _ l r => exact .chain r l
+
+theorem evolve (f : Frame n a b c) : Frame n (τ a) (τ b) (τ c) := by
+  induction f with
+  | yes => exact .fixed .yes
+  | no => exact .fixed .no
+  | up _ h => exact .up h
+  | fixed _ h => exact .fixed h
+  | growing _ h => rw [mapWrap τ (fun _ => rfl)]; exact .growing h
+  | pair _ _ l r => exact .pair l r
+  | chain _ _ l r => exact .chain l r
+
+theorem interact (f : Frame n a b c) (g : Frame n x y z) :
+    Frame n (act a x) (act b y) (act c z) := by
+  induction f generalizing x y z with
+  | yes => exact g
+  | no => exact g.polarity
+  | up _ h => exact .up (h g)
+  | fixed _ h => exact .fixed (h g)
+  | @growing a b c _ h =>
+    have e := mapWrap (fun t => act t z) (fun _ => rfl) n c
+    change act (wrap n c) z = _ at e
+    rw [e]
+    exact .growing (h g)
+  | pair _ _ l r => exact .pair (l g) (r g)
+  | chain _ _ l r => exact l (r g)
+
+theorem through {ι : Type} {u : Alphabet} {body : (ι → Category) → Category}
+    (h : Express u body) {p q r : ι → Category} (args : ∀ i, Frame n (p i) (q i) (r i)) :
+    Frame n (body p) (body q) (body r) := by
+  induction h with
+  | var i => exact args i
+  | yes _ => exact .yes
+  | no _ => exact .no
+  | up _ _ h => exact .up h
+  | next _ _ h => exact .fixed h
+  | both _ _ _ l r => exact .pair l r
+  | chain _ _ _ l r => exact .chain l r
+  | flip _ _ h => exact h.polarity
+  | evolve _ _ h => exact h.evolve
+  | apply _ _ _ l r => exact l.interact r
+
+private theorem substitute (p) (f : Frame n a b c) :
+    Frame n (graft p a) (graft p b) (graft p c) := by
+  induction p with
+  | construct => exact f
+  | refute => exact f.polarity
+  | pile _ h => exact .up h
+  | tick _ h => exact .fixed h
+  | parallel _ _ l r => exact .pair l r
+  | sequence _ _ l r => exact .chain l r
+
+theorem clock (k x) : Frame k x (τ x) (advance k x) := by
+  have seed : advance k construct = wrap k construct := by
+    induction k with
+    | zero => rfl
+    | succ k h => rw [advance,h,mapWrap τ (fun _ => rfl)]; exact wrapTick _ _
+  have s : Frame k construct (tick construct) (advance k construct) := by
+    rw [seed]
+    exact .growing .yes
+  have e := substitute x s
+  rw [graftUnit,graftStep,graftAdvance] at e
+  exact e
+
+end Frame
+
+-- A single time axis may feed many arguments, including frozen inputs.
+-- The result is determined pointwise along this trajectory only.
+def Affine (f : Nat → Category) := ∀ k, Frame k (f 0) (f 1) (f k)
+
+theorem closure {ι : Type} {u : Alphabet} {body : (ι → Category) → Category}
+    (h : Express u body) (inputs : ι → Nat → Category) (laws : ∀ i, Affine (inputs i)) :
+    Affine (fun k => body (fun i => inputs i k)) :=
+  fun k => Frame.through h (fun i => laws i k)
+
+theorem twoFrames {f g} (hf : Affine f) (hg : Affine g) :
+    (∀ k, f k = g k) ↔ f 0 = g 0 ∧ f 1 = g 1 := by
+  refine ⟨fun h => ⟨h 0, h 1⟩, ?_⟩
+  rintro ⟨p,q⟩ k
+  have r := hf k
+  rw [p,q] at r
+  exact r.unique (hg k)
+
+theorem onOrbit {f g} (hf : Definable f) (hg : Definable g) (x) :
+    (∀ k, f (advance k x) = g (advance k x)) ↔ f x = g x ∧ f (τ x) = g (τ x) :=
+  twoFrames (f := fun k => f (advance k x)) (g := fun k => g (advance k x))
+    (closure hf (fun _ k => advance k x) (fun _ k => Frame.clock k x))
+    (closure hg (fun _ k => advance k x) (fun _ k => Frame.clock k x))
+
+
+-- One step of agreement with the output clock suffices at this input.
+theorem clockMatch {f} (h : Definable f) (x) :
+    (∀ k, f (advance k x) = advance k (f x)) ↔ f (τ x) = τ (f x) := by
+  have a : Affine (fun k => f (advance k x)) :=
+    closure h (fun _ k => advance k x) (fun _ k => Frame.clock k x)
+  have b : Affine (fun k => advance k (f x)) := fun k => Frame.clock k _
+  exact (twoFrames a b).trans ⟨fun p => p.2,fun p => ⟨rfl,p⟩⟩
+
+-- A fixed argument can be used instead of inspecting the operator.
+-- Two calls with keep settle the entire future action on *all* inputs.
+theorem futureAction (r s : Category) :
+    (∀ k, sameAction (advance k r) (advance k s)) ↔
+    act r construct = act s construct ∧ act (τ r) construct = act (τ s) construct := by
+  have law (t) : Affine (fun k => act (advance k t) construct) :=
+    fun k => (Frame.clock k t).interact (.frozen _)
+  refine Iff.trans ?_ (twoFrames (law r) (law s))
+  exact ⟨fun h k => h k construct,fun h k x =>
+    (superposition _ _).trans ((congrArg (fun z => graft z x) (h k)).trans
+      (superposition _ _).symm)⟩
+
+theorem oneFails : sameAction keep keepTwice ∧ ¬sameAction (τ keep) (τ keepTwice) :=
+  ⟨agree,fun h => distinguish construct (h construct)⟩
+end N.OpenRules
+
+/-! ### When output shape can settle an instruction boundary
+
+The sequence-only part of the emitter, ignoring overflow. Here small
+combines rejected shapes and sub-byte fragments. Neither can participate
+in a valid sequence. A block can hold one or more whole instructions. -/
+namespace N.OpenRules.Emission
+
+inductive Size where
+  | small | byte | half | block
+
+open Size
+
+def join (a b : Size) : Size :=
+  a.casesOn small
+    (b.casesOn small half small small)
+    (b.casesOn small small block small)
+    (b.casesOn small small small block)
+
+def whole (a : Size) : Bool := a.casesOn false false false true
+
+-- Read "run word A B C D E" using a four- or three-argument word.
+def four (a b c d e) := whole (join e (join (join a b) (join c d)))
+def three (a b c d e) := whole (join e (join d (join a (join b c))))
+
+theorem byteCase : four byte byte byte byte block = true ∧
+    three byte byte byte byte block = false := ⟨rfl,rfl⟩
+
+-- Test the five shapes, allowing arbitrary instruction counts in a block.
+theorem overlap (a b c d e) :
+    (four a b c d e && three a b c d e) =
+      (whole a && whole b && whole c && whole d && whole e) := by
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> rfl
+
+end N.OpenRules.Emission
+
+/-! ### Which ambiguities can the Compass settle?
+
+A unary reading constrained on every tree has a single duration. Compare
+this with a reading constrained only on the current argument, even if we
+know its height increase and the total number of ticks in the result.
+-/
+namespace N.OpenRules
+open Category Futures Source
+
+theorem uniformTime {f} (h : Definable f) (c : Causal f) (x) :
+    f x = advance (height (f construct)) x := by
+  obtain ⟨n,e⟩ := (powers h).mp c
+  have t : height (f construct) = n :=
+    (congrArg height (e construct)).trans ((elapsed n construct).trans (Nat.zero_add n))
+  rw [t]
+  exact e x
+
+-- Pairwise over all surviving readings. Agreement at one input is
+-- sufficient for agreement on every input under these hypotheses.
+theorem sameDuration {f g} (hf : Definable f) (cf : Causal f)
+    (hg : Definable g) (cg : Causal g) (x) :
+    f x = g x ↔ height (f construct) = height (g construct) := by
+  rw [uniformTime hf cf x,uniformTime hg cg x]
+  exact FTN.durationFaithful ..
+
+theorem anyDuration (n) : Definable (advance n) ∧ Causal (advance n) ∧
+    height (advance n construct) = n :=
+  ⟨(forwardAdvance n).1, (powers (forwardAdvance n).1).mpr ⟨n,fun _ => rfl⟩,
+    (elapsed n construct).trans (Nat.zero_add n)⟩
+
+namespace Fork
+
+-- Evolve the result or the operator at the same fixed argument.
+-- Both choices have explicit definitions in ToN.n.
+theorem readings (x) :
+    rule_0_forkDeep x = τ (act x m_lift) ∧ rule_0_forkShallow x = act (τ x) m_lift ∧
+    m_forkProbe = parallel (rule_0_forkDeep construct) (rule_0_forkShallow construct) ∧
+    m_forkProbe = parallel m_evolveLift m_tickLift := ⟨rfl,rfl,rfl,rfl⟩
+
+private theorem evolvePlain {a} (h : Plain a) : Plain (τ a) := by
+  induction a with
+  | construct | refute => trivial
+  | pile _ p | tick _ p => exact p h
+  | parallel _ _ p q => exact ⟨p h.1,q h.2⟩
+  | sequence => exact h
+
+private theorem inside (x) (h : Plain x) : rule_0_forkDeep x = graft x m_evolveLift :=
+  (actCommutes x m_lift).trans (graftPlain h _).symm
+
+private theorem outside (x) (h : Plain x) : rule_0_forkShallow x = graft x m_tickLift := by
+  change act (τ x) m_lift = _
+  rw [← graftPlain (evolvePlain h),← graftStep,graftAssoc]
+  rfl
+
+private theorem recover {x y} (h : before x y) (p : Plain y) : Plain x := by
+  obtain ⟨c,e⟩ := (extension ..).mp h
+  exact Laws.plainSource (x := c) (e ▸ p)
+
+theorem admissible (x) :
+    (before x (rule_0_forkDeep x) ↔ Plain x) ∧ (before x (rule_0_forkShallow x) ↔ Plain x) :=
+  ⟨⟨fun h => recover h (evolvePlain (plainAction x (x := m_lift) trivial)),
+     fun h => (extension ..).mpr ⟨_,inside x h⟩⟩,
+   ⟨fun h => recover h (plainAction (τ x) (x := m_lift) trivial),
+     fun h => (extension ..).mpr ⟨_,outside x h⟩⟩⟩
+
+theorem equalTimes (x) (h : Plain x) :
+    height (rule_0_forkDeep x) = (height x).succ ∧ height (rule_0_forkShallow x) = (height x).succ ∧
+    ticks (rule_0_forkDeep x) = ticks (rule_0_forkShallow x) := by
+  rw [inside x h,outside x h,Recoding.depth,Recoding.depth,ToN.Clock.cost,ToN.Clock.cost]
+  exact ⟨rfl,rfl,rfl⟩
+
+theorem incompatible (x) (h : Plain x) :
+    ¬ ∃ z, before (rule_0_forkDeep x) z ∧ before (rule_0_forkShallow x) z := by
+  rintro ⟨z,p,q⟩
+  obtain ⟨a,e⟩ := (extension ..).mp p
+  obtain ⟨b,f⟩ := (extension ..).mp q
+  rw [inside x h,graftAssoc] at e
+  rw [outside x h,graftAssoc] at f
+  exact Category.noConfusion (Vocabulary.graftCancel x (e.symm.trans f))
+
+-- A specified intermediate state can select a reading.
+theorem throughStep (x) (h : Plain x) :
+    ¬ before (τ x) (rule_0_forkDeep x) ∧ before (τ x) (rule_0_forkShallow x) := by
+  rw [inside x h,outside x h,← graftStep]
+  constructor
+  · intro p
+    obtain ⟨c,e⟩ := (extension ..).mp p
+    rw [graftAssoc] at e
+    exact Category.noConfusion (Vocabulary.graftCancel x e)
+  · exact (extension ..).mpr ⟨m_lift,(graftAssoc x (tick construct) m_lift).symm⟩
+
+-- Any finite number of shared steps can still be followed by the fork.
+theorem afterPrefix (x) (h : Plain x) (k : Nat) :
+    let a := advance k x
+    before a (rule_0_forkDeep a) ∧ before a (rule_0_forkShallow a) ∧
+    ¬ ∃ z, before (rule_0_forkDeep a) z ∧ before (rule_0_forkShallow a) z := by
+  have p : Plain (advance k x) := by
+    induction k with
+    | zero => exact h
+    | succ _ ih => exact evolvePlain ih
+  exact ⟨(admissible _).1.mpr p, (admissible _).2.mpr p, incompatible _ p⟩
+
+end Fork
+end N.OpenRules
+
+#print axioms N.OpenRules.uniformTime
+#print axioms N.OpenRules.sameDuration
+#print axioms N.OpenRules.anyDuration
+#print axioms N.OpenRules.Fork.readings
+#print axioms N.OpenRules.Fork.admissible
+#print axioms N.OpenRules.Fork.equalTimes
+#print axioms N.OpenRules.Fork.incompatible
+#print axioms N.OpenRules.Fork.throughStep
+#print axioms N.OpenRules.Fork.afterPrefix
+
+/-! ### What a client can observe across a boundary
+
+Treat the imported category as one input. A client can reuse it, apply it,
+evolve it or reverse it, but cannot reach inside and edit one child.
+The final observation is the client's action on any external argument.
+-/
+namespace N.OpenRules
+open Category Futures Vocabulary
+
+-- One change of grouping, closed under the structural constructors.
+private inductive Bracket : Category → Category → Prop where
+  | same (a) : Bracket a a
+  | move (a b c) : Bracket (sequence (sequence a b) c) (sequence a (sequence b c))
+  | back {a b} : Bracket a b → Bracket b a
+  | up {a b} : Bracket a b → Bracket (pile a) (pile b)
+  | next {a b} : Bracket a b → Bracket (tick a) (tick b)
+  | pair {a b c d} : Bracket a b → Bracket c d → Bracket (parallel a c) (parallel b d)
+  | seq {a b c d} : Bracket a b → Bracket c d → Bracket (sequence a c) (sequence b d)
+
+private theorem Bracket.flip {a b} (h : Bracket a b) : Bracket (dual a) (dual b) := by
+  induction h with
+  | same => exact .same _
+  | move => exact .back (.move ..)
+  | back _ p => exact .back p
+  | up _ p => exact .up p
+  | next _ p => exact .next p
+  | pair _ _ p q => exact .pair p q
+  | seq _ _ p q => exact .seq q p
+
+private theorem Bracket.step {a b} (h : Bracket a b) : Bracket (τ a) (τ b) := by
+  induction h with
+  | same => exact .same _
+  | move => exact .move ..
+  | back _ p => exact .back p
+  | up _ p => exact .up p
+  | next _ p => exact .next p
+  | pair _ _ p q => exact .pair p q
+  | seq _ _ p q => exact .seq p q
+
+private theorem Bracket.argument (a) {x y} (h : Bracket x y) : Bracket (act a x) (act a y) := by
+  induction a generalizing x y with
+  | construct => exact h
+  | refute => exact h.flip
+  | pile _ p => exact .up (p h)
+  | tick _ p => exact .next (p h)
+  | parallel _ _ p q => exact .pair (p h) (q h)
+  | sequence _ _ p q => exact p (q h)
+
+private theorem Bracket.execute {a b} (h : Bracket a b) : sameAction a b := by
+  induction h with
+  | same | move => exact fun _ => rfl
+  | back _ p => exact fun x => (p x).symm
+  | up _ p => exact fun x => congrArg pile (p x)
+  | next _ p => exact fun x => congrArg tick (p x)
+  | pair _ _ p q => exact fun x => paired parallel (p x) (q x)
+  | seq _ _ p q => exact fun x => (p _).trans (congrArg (act _) (q x))
+
+theorem intact {f} (h : Definable f) (a b c) :
+    sameAction (f (sequence (sequence a b) c)) (f (sequence a (sequence b c))) := by
+  apply Bracket.execute
+  exact h.preserves Bracket (fun _ => .same _) (fun _ => .same _)
+    (fun _ => .up) (fun _ => .next) (fun _ => .pair) (fun _ => .seq)
+    (fun _ => Bracket.flip) (fun _ => Bracket.step)
+    (fun _ p q => (p.execute _).symm ▸ Bracket.argument _ q)
+    (x := fun _ => sequence (sequence a b) c) (y := fun _ => sequence a (sequence b c))
+    (fun _ => .move ..)
+
+private theorem graftMonotone (a) {x y} (h : edges x ≤ edges y) :
+    edges (graft a x) ≤ edges (graft a y) := by
+  induction a with
+  | construct => exact h
+  | refute =>
+    change edges (dual x) ≤ edges (dual y)
+    rw [edgesDual,edgesDual]
+    exact h
+  | pile _ p | tick _ p => exact Nat.succ_le_succ p
+  | parallel _ _ p q | sequence _ _ p q => exact Nat.add_le_add_right (Nat.add_le_add p q) 2
+
+-- Whichever continuation is larger, one child would have to fit its
+-- own extension and a second tree into the smaller space.
+theorem disjointGroupings (a b c) :
+    ¬ ∃ z, before (sequence (sequence a b) c) z ∧ before (sequence a (sequence b c)) z := by
+  rintro ⟨z,l,r⟩
+  obtain ⟨x,e⟩ := (extension ..).mp l
+  obtain ⟨y,d⟩ := (extension ..).mp r
+  obtain ⟨p,q⟩ := sequence.inj (e.symm.trans d)
+  rcases Nat.le_total (edges x) (edges y) with h|h
+  · have lt : edges (graft c x) < edges (sequence (graft b y) (graft c y)) :=
+      Nat.lt_succ_of_lt (Nat.succ_le_succ (Nat.le_trans (graftMonotone c h) (Nat.le_add_left ..)))
+    exact Nat.ne_of_lt lt (congrArg edges q)
+  · have lt : edges (graft a y) < edges (sequence (graft a x) (graft b x)) :=
+      Nat.lt_succ_of_lt (Nat.succ_le_succ (Nat.le_trans (graftMonotone a h) (Nat.le_add_right ..)))
+    exact Nat.ne_of_lt lt (congrArg edges p.symm)
+
+end N.OpenRules
+#print axioms N.OpenRules.intact
+#print axioms N.OpenRules.disjointGroupings
+
+/-! ### A root selects a scope
+
+A key names a resolved declaration, including its defining environment.
+Its ordered dependencies include the alternatives visible at each use.
+The folder, line number and spelling need not identify the key. The
+replay theorem starts after binding, so it cannot justify concatenating
+unresolved text.
+-/
+namespace N.Scope
+
+variable {Key Result : Type} {deps : Key → List Key} {roots : Key → Prop}
+
+inductive Needed (deps : Key → List Key) (roots : Key → Prop) : Key → Prop where
+  | root {a} : roots a → Needed deps roots a
+  | uses {a b} : Needed deps roots a → b ∈ deps a → Needed deps roots b
+
+def Contains (deps : Key → List Key) (roots S : Key → Prop) :=
+  (∀ k, roots k → S k) ∧ (∀ k, S k → ∀ j ∈ deps k, S j)
+
+-- Least by inclusion among slices keeping the dependency lists intact.
+theorem least (deps : Key → List Key) (roots : Key → Prop) :
+    Contains deps roots (Needed deps roots) ∧
+    ∀ S, Contains deps roots S → ∀ k, Needed deps roots k → S k := by
+  refine ⟨⟨fun _ r => .root r, fun _ n _ d => .uses n d⟩,?_⟩
+  intro S h k n
+  induction n with
+  | root r => exact h.1 _ r
+  | uses _ d ih => exact h.2 _ ih _ d
+
+-- Once bindings are fixed, requesting two views together can never
+-- introduce a third dependency absent from both individual views.
+theorem merge (deps : Key → List Key) (a b : Key → Prop) (k : Key) :
+    Needed deps (fun i => a i ∨ b i) k ↔ Needed deps a k ∨ Needed deps b k := by
+  constructor
+  · intro h
+    induction h with
+    | root h => exact h.imp Needed.root Needed.root
+    | uses _ d h => exact h.imp (fun p => .uses p d) (fun p => .uses p d)
+  · have inc (r : Key → Prop) (h : ∀ i, r i → a i ∨ b i) :=
+      (least deps r).2 (Needed deps (fun i => a i ∨ b i))
+        ⟨fun i p => .root (h i p), fun _ n _ d => .uses n d⟩
+    exact fun h => h.elim (inc a (fun _ => Or.inl) k) (inc b (fun _ => Or.inr) k)
+
+-- A recipe may produce a tree, a family of readings, or a diagnostic.
+-- Two layouts need only agree on the reachable recipes. They may give
+-- their keys different positions and differ arbitrarily elsewhere.
+theorem replay (level : Key → Nat)
+    (earlier : ∀ k, Needed deps roots k → ∀ j ∈ deps k, level j < level k)
+    (recipe : Key → List Result → Result) (x y : Key → Result)
+    (left : ∀ k, Needed deps roots k → x k = recipe k ((deps k).map x))
+    (right : ∀ k, Needed deps roots k → y k = recipe k ((deps k).map y)) :
+    ∀ k, Needed deps roots k → x k = y k := by
+  suffices bound : ∀ n k, level k < n → Needed deps roots k → x k = y k from
+    fun k h => bound _ k (Nat.lt_succ_self _) h
+  intro n
+  induction n with
+  | zero => exact fun _ h => (Nat.not_lt_zero _ h).elim
+  | succ n ih =>
+    intro k lt h
+    rw [left k h, right k h]
+    apply congrArg (recipe k)
+    have agree : ∀ j ∈ deps k, x j = y j :=
+      fun j d => ih j (Nat.lt_of_lt_of_le (earlier k h j d) (Nat.le_of_lt_succ lt)) (.uses h d)
+    generalize deps k = js at agree ⊢
+    induction js with
+    | nil => rfl
+    | cons j js tail =>
+      change x j :: js.map x = y j :: js.map y
+      exact congr (congrArg List.cons (agree j (.head _))) (tail (fun i p => agree i (.tail j p)))
+
+end N.Scope
+#print axioms N.Scope.least
+#print axioms N.Scope.merge
+#print axioms N.Scope.replay
+
+/-! ### When is unfolding backwards along the Compass?
+
+Assume each dependency is strictly earlier than its user. The number of
+edges in a finite unfolded tree then gives exactly the ranking needed
+for replay. A dependency rank also yields one possible clock assignment.
+This is about existence, with no uniqueness or physical interpretation.
+-/
+namespace N.Scope
+open Category Futures Vocabulary
+
+def Earlier (x y : Category) := before x y ∧ ¬ before y x
+
+private theorem more (x y) (pos : 0 < edges y) : edges x < edges (graft x y) := by
+  induction x with
+  | construct => exact pos
+  | refute => exact Nat.lt_of_lt_of_le pos (Nat.le_of_eq (OpenRules.edgesDual y).symm)
+  | pile _ p | tick _ p => exact Nat.succ_lt_succ p
+  | parallel _ _ p q | sequence _ _ p q => exact Nat.add_lt_add_right (Nat.add_lt_add p q) 2
+
+theorem Earlier.rank {x y} (t : Earlier x y) : edges x < edges y := by
+  obtain ⟨a,rfl⟩ := (extension ..).mp t.1
+  cases a with
+  | construct => exact (t.2 ((Laws.sameFutures ..).mpr (.inl (graftUnit _))).2).elim
+  | refute => exact (t.2 ((Laws.sameFutures ..).mpr (.inr rfl)).2).elim
+  | _ => exact more _ _ (Nat.zero_lt_succ _)
+
+-- In a finite web, is there *some* way to assign Compass states so that
+-- every dependency goes strictly backwards? The same criterion works
+-- on infinite webs if each selected key has a finite rank.
+theorem ranking {Key : Type} (uses : Key → Key → Prop) :
+    (∃ state : Key → Category, ∀ i j, uses i j → Earlier (state j) (state i)) ↔
+    (∃ level : Key → Nat, ∀ i j, uses i j → level j < level i) := by
+  constructor
+  · rintro ⟨s,h⟩
+    exact ⟨fun i => edges (s i),fun i j e => (h i j e).rank⟩
+  · rintro ⟨n,h⟩
+    refine ⟨fun i => advance (n i) construct,fun i j e => ?_⟩
+    let lt := h i j e
+    refine ⟨monotone _ (Nat.le_of_lt lt),fun rev => ?_⟩
+    obtain ⟨p,cut⟩ := threshold construct (n j)
+    exact Nat.not_le_of_lt lt ((cut _).mp (rev p ((cut _).mpr (Nat.le_refl _))))
+
+theorem replayByTime {Key Result : Type} {deps : Key → List Key} {roots : Key → Prop}
+    (state : Key → Category)
+    (earlier : ∀ k, Needed deps roots k → ∀ j ∈ deps k, Earlier (state j) (state k))
+    (recipe : Key → List Result → Result) (x y : Key → Result)
+    (left : ∀ k, Needed deps roots k → x k = recipe k ((deps k).map x))
+    (right : ∀ k, Needed deps roots k → y k = recipe k ((deps k).map y)) :
+    ∀ k, Needed deps roots k → x k = y k :=
+  replay (fun i => edges (state i)) (fun k p j d => (earlier k p j d).rank) recipe x y left right
+
+end N.Scope
+#print axioms N.Scope.Earlier.rank
+#print axioms N.Scope.ranking
+#print axioms N.Scope.replayByTime
+
+/-! ### Undoing evolution
+
+Every finite tree has a unique number of whole τ steps that can be
+removed. This describes one trajectory. It does not recover the mints
+used to construct the tree.
+-/
+namespace N.Rewind
+open Category
+
+theorem stepCancel {x y} (h : τ x = τ y) : x = y := by
+  obtain ⟨f,e⟩ := Content.Compass.recoverTime
+  exact (e x).symm.trans ((congrArg f h).trans (e y))
+
+def First (x) := ∀ y, x ≠ τ y
+
+-- A failed inverse leaves a verifiable witness of irreducibility.
+private theorem stepOrStop (x : Category) : First x ∨ ∃ a, x = τ a := by
+  induction x with
+  | construct | refute => left; intro y; cases y <;> intro e <;> cases e
+  | pile x h =>
+    rcases h with p|⟨y,rfl⟩
+    · left; intro y e; cases y <;> cases e; exact p _ rfl
+    · exact .inr ⟨pile y,rfl⟩
+  | tick x h =>
+    rcases h with p|⟨y,rfl⟩
+    · cases x with
+      | construct => exact .inr ⟨construct,rfl⟩
+      | refute => exact .inr ⟨refute,rfl⟩
+      | _ => left; intro y e; cases y <;> first | exact p _ (tick.inj e) | cases e
+    · exact .inr ⟨tick y,rfl⟩
+  | parallel x y h k | sequence x y h k =>
+    rcases h with p|⟨u,rfl⟩
+    · left; intro z e; cases z <;> first | exact p _ (parallel.inj e).1 | exact p _ (sequence.inj e).1 | cases e
+    rcases k with q|⟨v,rfl⟩
+    · left; intro z e; cases z <;> first | exact q _ (parallel.inj e).2 | exact q _ (sequence.inj e).2 | cases e
+    first | exact .inr ⟨parallel u v,rfl⟩ | exact .inr ⟨sequence u v,rfl⟩
+
+theorem existsOrigin (x) : ∃ y n, First y ∧ x = advance n y := by
+  suffices h : ∀ k, ∀ z, height z < k → ∃ y n, First y ∧ z = advance n y from h _ x (Nat.lt_succ_self _)
+  intro k
+  induction k with
+  | zero => exact fun _ t => (Nat.not_lt_zero _ t).elim
+  | succ k ih =>
+    intro z lt
+    rcases stepOrStop z with p|⟨w,rfl⟩
+    · exact ⟨z,0,p,rfl⟩
+    rw [progress] at lt
+    obtain ⟨y,n,f,e⟩ := ih w (Nat.lt_of_succ_lt_succ lt)
+    exact ⟨y,n+1,f,congrArg τ e⟩
+
+theorem uniqueOrigin {x y s t} (hx : First x) (hy : First y)
+    (e : advance s x = advance t y) : x = y ∧ s = t := by
+  induction s generalizing t with
+  | zero =>
+    cases t with
+    | zero => exact ⟨e,rfl⟩
+    | succ j => exact (hx (advance j y) e).elim
+  | succ i h =>
+    cases t with
+    | zero => exact (hy (advance i x) e.symm).elim
+    | succ j => exact (h (t := j) (stepCancel e)).imp_right (congrArg Nat.succ)
+
+end N.Rewind
+#print axioms N.Rewind.stepCancel
+#print axioms N.Rewind.existsOrigin
+#print axioms N.Rewind.uniqueOrigin
+
+namespace N.Rewind
+open Category Futures
+
+-- A proposed inverse need only work *somewhere* in each input's future.
+-- The choice of continuation can vary arbitrarily with the input.
+theorem decoder {f} (h : Definable f) :
+    (∀ x, ∃ y, before x y ∧ f y = x) ↔ Identity f := by
+  constructor
+  · intro p
+    let s := sequence (pile construct) construct
+    obtain ⟨a,ha,ea⟩ := p s
+    obtain ⟨b,_,eb⟩ := p construct
+    obtain ⟨c,rfl⟩ := (extension ..).mp ha
+    have hs : seqHead (f (graft s c)) := ea.symm ▸ (show seqHead s from trivial)
+    have hn : ¬seqHead (f b) := eb.symm ▸ (show ¬seqHead construct from id)
+    obtain ⟨_,n,e|e⟩ := Express.tracks h (x := fun _ => graft s c) (y := fun _ => b)
+      (fun _ t => t.1) hs hn
+    · cases n with
+      | zero => exact fun x => e (fun _ => x)
+      | succ n =>
+        have z : τ (advance n b) = construct := (e (fun _ => b)).symm.trans eb
+        exact (noSignsAfter _ (z.symm ▸ (show Signs construct from trivial))).elim
+    · have z : advance n (graft s c) = dual s :=
+        (involution _).symm.trans (congrArg dual ((e (fun _ => graft s c)).symm.trans ea))
+      rw [← graftAdvance, graftAssoc] at z
+      exact Category.noConfusion (sequence.inj z).1
+  · exact fun p x => ⟨x,fun _ => id,p x⟩
+
+theorem undoIff (g) (h : Causal g) :
+    (∃ f, Definable f ∧ ∀ x, f (g x) = x) ↔ Identity g := by
+  constructor
+  · rintro ⟨f,k,e⟩
+    have a := (decoder k).mp (fun x => ⟨_,h x,e x⟩)
+    exact fun x => (a _).symm.trans (e x)
+  · exact fun e => ⟨id,.var (),e⟩
+
+theorem inverseStep :
+    (∃ undo : Category → Category, ∀ x, undo (τ x) = x) ∧
+    ¬ ∃ f, Definable f ∧ ∀ x, f (τ x) = x :=
+  ⟨Content.Compass.recoverTime, fun h =>
+    noFixedPoint construct ((undoIff τ (fun x => (strict x).1)).mp h construct)⟩
+
+end N.Rewind
+#print axioms N.Rewind.decoder
+#print axioms N.Rewind.undoIff
+#print axioms N.Rewind.inverseStep
+
+/-! ### When different pasts converge
+
+Without a stored sequence the predecessors are comparable. A self-dual
+continuation can erase which signs the earlier branches had.
+-/
+namespace N.Rewind
+open Category Futures Vocabulary OpenRules
+
+-- If two continuation cuts give the same final tree, the shorter
+-- continuation is a right factor of the longer one.
+private theorem longerThanSuffix (b y) (k : 0 < edges b) : edges y < edges (graft b y) := by
+  cases b with
+  | construct | refute => exact (Nat.lt_irrefl 0 k).elim
+  | pile a | tick a => exact Nat.lt_succ_of_le (atLeast _ _)
+  | parallel a b | sequence a b =>
+    exact Nat.lt_succ_of_le (Nat.le.step (Nat.le_trans (atLeast _ _) (Nat.le_add_right ..)))
+
+theorem factor {a b x y} (e : graft a x = graft b y) (le : edges x ≤ edges y) :
+    ∃ c, y = graft c x := by
+  induction b generalizing a with
+  | construct => exact ⟨_,e.symm⟩
+  | refute =>
+    exact ⟨dual a,(involution y).symm.trans
+      ((congrArg dual e.symm).trans (graftDual _ _).symm)⟩
+  | pile b ih | tick b ih | parallel b _ ih _ | sequence b _ ih _ =>
+    have ne : edges (graft a x) ≠ edges x :=
+      Nat.ne_of_gt (Nat.lt_of_le_of_lt le (e.symm ▸ longerThanSuffix _ _ (Nat.zero_lt_succ _)))
+    cases a with
+    | construct => exact (ne rfl).elim
+    | refute => exact (ne (edgesDual _)).elim
+    | _ => first | exact ih (pile.inj e) | exact ih (tick.inj e) |
+                   exact ih (parallel.inj e).1 | exact ih (sequence.inj e).1 | cases e
+
+theorem orderedPast {a b x y} (e : graft a x = graft b y) (le : edges x ≤ edges y)
+    (h : dual x ≠ x) : before b a := by
+  obtain ⟨c,rfl⟩ := factor e le
+  rw [←graftAssoc] at e
+  exact (extension ..).mpr ⟨_,(undo x h a).symm.trans
+    ((congrArg (readBack x) e).trans (undo x h _))⟩
+
+private theorem tailPlain {a x} (h : Plain (graft a x)) : Plain x := by
+  induction a with
+  | construct => exact h
+  | refute => exact (involution x) ▸ plainDual (x := dual x) h
+  | pile _ ih | tick _ ih => exact ih h
+  | parallel _ _ ih _ => exact ih h.1
+  | sequence => exact h.elim
+
+-- All the Compass predecessors of a sequence-free tree form a chain.
+theorem comparable {a b z} (h : Plain z) (p : before a z) (q : before b z) :
+    before a b ∨ before b a := by
+  obtain ⟨x,rfl⟩ := (extension ..).mp p
+  obtain ⟨y,e⟩ := (extension ..).mp q
+  rcases Nat.le_total (edges x) (edges y) with l|l
+  · exact .inr (orderedPast e l (signed (tailPlain h)))
+  · exact .inl (orderedPast e.symm l (signed (tailPlain (e ▸ h))))
+
+open Source
+
+-- copy and leaves differ at the sign on the second branch.
+theorem twoPasts (x) : before m_leaves (graft m_copy x) ↔ dual x = x := by
+  refine (extension ..).trans ?_
+  constructor
+  · rintro ⟨y,h⟩
+    obtain ⟨a,b⟩ := parallel.inj h
+    change x = y at a
+    exact (congrArg dual a).trans b.symm
+  · exact fun e => ⟨x,paired parallel rfl e.symm⟩
+
+theorem sameResult : m_pastCopy = m_pastLeaves ∧ m_pastCopy = graft m_copy m_selfDual :=
+  ⟨rfl,rfl⟩
+
+theorem diamond :
+    ¬ before m_copy m_leaves ∧ ¬ before m_leaves m_copy ∧
+    ∃ z, before m_copy z ∧ before m_leaves z := by
+  refine ⟨fun p => ?_,fun p => ?_,graft m_copy m_selfDual,
+    (extension ..).mpr ⟨_,rfl⟩,(twoPasts m_selfDual).mpr rfl⟩
+  · obtain ⟨x,e⟩ := (extension ..).mp p
+    obtain ⟨l,r⟩ := parallel.inj e
+    exact Category.noConfusion (l.trans r.symm)
+  · exact Category.noConfusion ((twoPasts construct).mp p)
+
+open ToN.Clock
+
+private theorem thin {a b x} (e : graft a x = graft b x) (h : width a ≤ 1) :
+    a = b ∨ a = graft b refute := by
+  have leaf {u v} (eq : graft u x = graft v x) (p : 0 < edges v) (l : edges (graft u x) = edges x) :
+      False := Nat.ne_of_lt (longerThanSuffix v x p) (l.symm.trans (congrArg edges eq))
+  induction a generalizing b with
+  | construct | refute =>
+    cases b with
+    | construct | refute => first | exact Or.inl rfl | exact Or.inr rfl
+    | _ => first | exact (leaf e (Nat.zero_lt_succ _) rfl).elim | exact (leaf e (Nat.zero_lt_succ _) (edgesDual x)).elim
+  | pile a ih | tick a ih =>
+    cases b with
+    | construct => exact (leaf e.symm (Nat.zero_lt_succ _) rfl).elim
+    | refute => exact (leaf e.symm (Nat.zero_lt_succ _) (edgesDual x)).elim
+    | _ => first
+      | exact (ih (pile.inj e) h).imp (congrArg pile) (congrArg pile)
+      | exact (ih (tick.inj e) h).imp (congrArg tick) (congrArg tick)
+      | cases e
+  | parallel a k _ _ | sequence a k _ _ =>
+    have s : 2 ≤ width a + width k := Nat.add_le_add (wide a) (wide k)
+    exact (Nat.not_succ_le_self 1 (Nat.le_trans s h)).elim
+
+/-- Two predecessors of the same result, neither earlier than the other. -/
+def Merge (z : Category) := ∃ a b, before a z ∧ before b z ∧ ¬before a b ∧ ¬before b a
+
+private def Overlap (z : Category) :=
+  ∃ a x, z = graft a x ∧ 1 < width a ∧ dual x = x
+
+private theorem mergeNeed {a b x y} (e : graft a x = graft b y) (le : edges x ≤ edges y)
+    (nb : ¬before b a) : Overlap (graft a x) := by
+  have sx : dual x = x := by
+    by_cases h : dual x = x
+    · exact h
+    · exact (nb (orderedPast e le h)).elim
+  refine ⟨a,x,rfl,Nat.lt_of_not_ge (fun low => ?_),sx⟩
+  obtain ⟨c,rfl⟩ := factor e le
+  rw [←graftAssoc] at e
+  rcases thin e low with p|p
+  · exact nb ((extension ..).mpr ⟨_,p⟩)
+  · exact nb ((extension ..).mpr ⟨_,p.trans (graftAssoc ..)⟩)
+
+private theorem forkMerge (l r x : Category) (h : dual x = x)
+    (op : Category → Category → Category)
+    (inj : ∀ {a b c d}, op a b = op c d → a = c ∧ b = d)
+    (subst : ∀ a b y, graft (op a b) y = op (graft a y) (graft b y)) :
+    Merge (graft (op l r) x) := by
+  refine ⟨op l r, op l (graft r refute), (extension ..).mpr ⟨_,rfl⟩,
+    (extension ..).mpr ⟨x,?_⟩,?_,?_⟩
+  · rw [subst,subst,graftAssoc]
+    exact paired op rfl (congrArg (graft r) h.symm)
+  · intro p
+    obtain ⟨v,f⟩ := (extension ..).mp p
+    rw [subst] at f
+    obtain ⟨a,b⟩ := inj f
+    have e := graftCancel l ((graftUnit l).trans a)
+    exact Category.noConfusion (e.trans (graftCancel r b).symm)
+  · intro p
+    obtain ⟨v,f⟩ := (extension ..).mp p
+    rw [subst] at f
+    obtain ⟨a,b⟩ := inj f
+    have e := graftCancel l ((graftUnit l).trans a)
+    rw [← e,graftUnit] at b
+    exact Category.noConfusion (graftCancel r ((graftUnit r).trans b))
+
+private theorem under {x} (op : Category → Category)
+    (inj : ∀ {a b}, op a = op b → a = b)
+    (subst : ∀ a y, graft (op a) y = op (graft a y)) (h : Merge x) :
+    Merge (op x) := by
+  have reflect (a b) : before (op a) (op b) ↔ before a b := by
+    constructor
+    · intro p
+      obtain ⟨v,f⟩ := (extension ..).mp p
+      exact (extension ..).mpr ⟨_,inj (f.trans (subst ..))⟩
+    · intro p
+      obtain ⟨v,f⟩ := (extension ..).mp p
+      exact (extension ..).mpr ⟨_,(congrArg op f).trans (subst ..).symm⟩
+  obtain ⟨a,b,s,t,u,v⟩ := h
+  exact ⟨op a,op b,(reflect ..).mpr s,(reflect ..).mpr t,fun p => u ((reflect ..).mp p),
+    fun p => v ((reflect ..).mp p)⟩
+
+/-- A branching prefix can forget relative signs exactly at a self-dual suffix. -/
+theorem mergeExactly (z) :
+    Merge z ↔ ∃ a x, z = graft a x ∧ 1 < width a ∧ dual x = x := by
+  constructor
+  · rintro ⟨a,b,p,q,m,n⟩
+    obtain ⟨x,rfl⟩ := (extension ..).mp p
+    obtain ⟨y,e⟩ := (extension ..).mp q
+    rcases Nat.le_total (edges x) (edges y) with l|l
+    · exact mergeNeed e l n
+    · rw [e]
+      exact mergeNeed e.symm l m
+  · rintro ⟨a,x,rfl,h,s⟩
+    induction a with
+    | construct | refute => exact (Nat.lt_irrefl 1 h).elim
+    | pile a ih => exact under pile pile.inj (fun _ _ => rfl) (ih h)
+    | tick a ih => exact under tick tick.inj (fun _ _ => rfl) (ih h)
+    | parallel a b _ _ => exact forkMerge a b x s parallel parallel.inj (fun _ _ _ => rfl)
+    | sequence a b _ _ => exact forkMerge a b x s sequence sequence.inj (fun _ _ _ => rfl)
+
+end N.Rewind
+#print axioms N.Rewind.mergeExactly
+#print axioms N.Rewind.factor
+#print axioms N.Rewind.orderedPast
+#print axioms N.Rewind.comparable
+#print axioms N.Rewind.twoPasts
+#print axioms N.Rewind.diamond
+#print axioms N.Rewind.sameResult
+
+/-! ### Does one definition determine one result?
+
+The straight and crossed mints have the same four parameters. Each occurs
+once. At a binary first argument the two middle slots can trade roles.
+The two readings of each derived unary rule below come from a single
+line with a single category parameter.
+-/
+namespace N.Singular
+open Category Source Futures
+
+-- Once the first slot is binary, the remaining ranks must be 1,0,0
+-- or 0,1,0. This holds for either order of the middle two parameters.
+theorem middle (l m x : Nat) :
+    OpenRules.parses [2,l,m,x] ↔ (l = 1 ∧ m = 0 ∧ x = 0) ∨ (l = 0 ∧ m = 1 ∧ x = 0) := by
+  constructor
+  · intro h
+    have k : x = 0 := Nat.eq_zero_of_le_zero h.1
+    cases k
+    match m with
+    | 0 =>
+      match l with
+      | 0 => exact Nat.noConfusion (Nat.succ.inj h.2.2.2.2)
+      | 1 => exact .inl ⟨rfl,rfl,rfl⟩
+      | 2 => exact (Nat.not_succ_le_self 1 h.2.2.2.1).elim
+      | n+3 => exact (Nat.not_succ_le_self 2 (Nat.le_trans (Nat.le_add_left 3 n) h.2.2.1)).elim
+    | 1 =>
+      match l with
+      | 0 => exact .inr ⟨rfl,rfl,rfl⟩
+      | 1 => exact (Nat.not_succ_le_self 1 h.2.2.2.1).elim
+      | n+2 => exact (Nat.not_succ_le_self 1 (Nat.le_trans (Nat.le_add_left 2 n) h.2.2.1)).elim
+    | n+2 => exact (Nat.not_succ_le_self 1 (Nat.le_trans (Nat.le_add_left 2 n) h.2.1)).elim
+  · rintro (⟨rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl⟩) <;> exact ⟨by decide,by decide,by decide,by decide,rfl⟩
+
+-- Read the same tokens B f x g y, with cuts after f or after f x.
+theorem straight (B : Category → Category → Category) (f g : Category → Category) (x y) :
+    rule_3_straight B f x (g y) = rule_2_straight B (f x) g y := rfl
+
+theorem crossed (B : Category → Category → Category) (f g : Category → Category) (x y) :
+    rule_2_crossed B f x (g y) = B x (f (g y)) ∧
+    rule_3_crossed B (f x) g y = B (g (f x)) y := ⟨rfl,rfl⟩
+
+-- The same signature and even the same argument can leave two readings.
+theorem outputs (x) :
+    rule_0_together x = rule_1_together x ∧
+    rule_0_together x = parallel (pile x) (pile x) ∧
+    rule_0_apart x = parallel (pile (pile x)) x ∧
+    rule_1_apart x = parallel x (pile (pile x)) := ⟨rfl,rfl,rfl,rfl⟩
+
+-- A common future would require each extended branch to contain two
+-- more lifts than the other. Counting edges rules this out.
+theorem noCommonFuture (x) :
+    ¬ ∃ z, before (rule_0_apart x) z ∧ before (rule_1_apart x) z := by
+  rintro ⟨z,p,q⟩
+  obtain ⟨a,rfl⟩ := (extension ..).mp p
+  obtain ⟨b,e⟩ := (extension ..).mp q
+  rw [(outputs x).2.2.1,(outputs x).2.2.2] at e
+  obtain ⟨left,right⟩ := parallel.inj e
+  change pile (pile (graft x a)) = graft x b at left
+  change graft x a = pile (pile (graft x b)) at right
+  rw [←left] at right
+  have h : Vocabulary.edges (graft x a) = Vocabulary.edges (graft x a) + 4 :=
+    congrArg Vocabulary.edges right
+  exact Nat.ne_of_lt (Nat.lt_add_of_pos_right (by decide : 0 < 4)) h
+
+-- The seven explicit rules are specializations of a single higher-order mint.
+theorem specialize (x : Category) (f : Category → Category) :
+    rule_0_paceTwice x = rule_1_straight rule_0_self act m_0 x ∧
+    rule_0_paceOnce x = rule_3_straight act rule_0_self m_0 x ∧
+    rule_0_clockInside x = rule_1_straight τ act m_0 x ∧
+    rule_0_clockOutside x = rule_3_straight act τ m_0 x ∧
+    rule_0_forkHigher f = rule_0_straight τ τ f m_lift ∧
+    rule_0_forkDeep x = rule_1_straight τ act x m_lift ∧
+    rule_0_forkShallow x = rule_3_straight act τ x m_lift :=
+  ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+
+end N.Singular
+#print axioms N.Singular.middle
+#print axioms N.Singular.straight
+#print axioms N.Singular.crossed
+#print axioms N.Singular.outputs
+#print axioms N.Singular.noCommonFuture
+#print axioms N.Singular.specialize
+
+/-! ### Determinacy of closed prefix input
+
+A row identifies a particular reading of a declaration, including its
+body. In the source reader, rank zero is `value` and rank n+1 is
+`rule n`. A table supplies every inferred reading after binding.
+Two rows clash when consuming one stream would require a single
+token to be bare rules of two different arities. A category against
+a bare rule of arity k leaves k new categories on the first side.
+We allow arbitrary tables, even rows of different lengths.
+-/
+namespace N.Determinacy
+
+inductive Need where
+  | value
+  | rule (extra : Nat)
+
+open Need
+
+def V (n : Nat) := List.replicate n value
+
+private theorem assoc {α} (l m r : List α) : (l ++ m) ++ r = l ++ (m ++ r) := by
+  induction l with
+  | nil => rfl
+  | cons a _ ih => exact congrArg (List.cons a) ih
+
+private theorem vadd (n m : Nat) : V n ++ V m = V (n+m) := by
+  induction n with
+  | zero => exact congrArg V (Nat.zero_add m).symm
+  | succ k ih =>
+    rw [Nat.succ_add]
+    exact congrArg (List.cons value) ih
+
+private theorem swapV (n m : Nat) : V n ++ V m = V m ++ V n :=
+  (vadd ..).trans ((congrArg V (Nat.add_comm n m)).trans (vadd ..).symm)
+
+inductive Clash : List Need → List Need → Prop where
+  | arity {i j : Nat} {xs ys} (h : i ≠ j) : Clash (rule i :: xs) (rule j :: ys)
+  | skip {i xs ys} (tail : Clash xs ys) : Clash (i :: xs) (i :: ys)
+  | vr {n : Nat} {xs ys} (h : Clash (V n.succ ++ xs) ys) : Clash (value :: xs) (rule n :: ys)
+  | rv {n : Nat} {xs ys} (h : Clash xs (V n.succ ++ ys)) : Clash (rule n :: xs) (value :: ys)
+
+theorem Clash.append {xs ys} (h : Clash xs ys) (l r) : Clash (xs ++ l) (ys ++ r) := by
+  induction h with
+  | arity e => exact .arity e
+  | skip _ ih => exact .skip ih
+  | vr _ ih => exact .vr (by rw [assoc] at ih; exact ih)
+  | rv _ ih => exact .rv (by rw [assoc] at ih; exact ih)
+
+theorem Clash.irrefl {xs ys} (h : Clash xs ys) : xs ≠ ys := by
+  induction h with
+  | arity e => exact fun p => e (Need.rule.inj (List.cons.inj p).1)
+  | skip _ ih => exact fun p => ih (List.cons.inj p).2
+  | vr | rv => exact fun p => Need.noConfusion (List.cons.inj p).1
+
+private def plain : List Need → Prop
+  | [] => True
+  | value :: xs => plain xs
+  | rule _ :: _ => False
+
+private theorem plainV (n : Nat) : plain (V n) := by
+  induction n with
+  | zero => trivial
+  | succ _ h => exact h
+
+private theorem plainAdd (n : Nat) {xs} (h : plain xs) : plain (V n ++ xs) := by
+  induction n with
+  | zero => exact h
+  | succ _ h => exact h
+
+private theorem Clash.mixed {xs ys} (h : Clash xs ys) : ¬plain xs ∧ ¬plain ys := by
+  induction h with
+  | arity => exact ⟨id,id⟩
+  | @skip i _ _ _ ih =>
+    cases i with
+    | value => exact ih
+    | rule => exact ⟨id,id⟩
+  | vr _ ih => exact ⟨fun b => ih.1 (plainAdd _ b),id⟩
+  | rv _ ih => exact ⟨id,fun b => ih.2 (plainAdd _ b)⟩
+
+variable {Token Row : Type}
+
+structure Table (Token Row : Type) where
+  has : Token → Row → Prop
+  inputs : Row → List Need
+
+variable {t : Table Token Row}
+
+def Offers (t : Table Token Row) (n : Nat) := ∃ a d, t.has a d ∧ t.inputs d = V n
+
+def Ready (t : Table Token Row) : List Need → Prop
+  | [] => True
+  | value :: xs => Ready t xs
+  | rule n :: xs => Offers t n.succ ∧ Ready t xs
+
+structure Separated (t : Table Token Row) : Prop where
+  split : ∀ {a d e}, t.has a d → t.has a e →
+    Ready t (t.inputs d) → Ready t (t.inputs e) → d = e ∨ Clash (t.inputs d) (t.inputs e)
+
+-- Successful paths of the closed-input reader. A bare argument is one
+-- token, regardless of the arity it will have when the body uses it.
+inductive Reads (t : Table Token Row) : List Need → List Token → List Row → Prop where
+  | done : Reads t [] [] []
+  | call {a d rest words path} (entry : t.has a d)
+      (more : Reads t (t.inputs d ++ rest) words path) :
+      Reads t (value :: rest) (a :: words) (d :: path)
+  | bare {a d n rest words path} (entry : t.has a d)
+      (shape : t.inputs d = List.replicate (Nat.succ n) value)
+      (more : Reads t rest words path) :
+      Reads t (rule n :: rest) (a :: words) (d :: path)
+
+private theorem cut {xs ys} (h : Ready t (xs ++ ys)) : Ready t xs ∧ Ready t ys := by
+  induction xs with
+  | nil => exact ⟨trivial,h⟩
+  | cons i _ ih =>
+    cases i with
+    | value => exact ih h
+    | rule => exact ⟨⟨h.1,(ih h.2).1⟩,(ih h.2).2⟩
+
+private theorem Reads.ready {xs w p} (h : Reads t xs w p) : Ready t xs := by
+  induction h with
+  | done => trivial
+  | call _ _ ih => exact (cut ih).2
+  | bare u r _ ih => exact ⟨⟨_,_,u,r⟩,ih⟩
+
+private theorem offered {d : Row} {n : Nat} (r : t.inputs d = V n) : Ready t (t.inputs d) := by
+  rw [r]
+  clear r
+  induction n with
+  | zero => trivial
+  | succ _ h => exact h
+
+private theorem countArgs (n : Nat) : (List.replicate n value).length = n := by
+  induction n with
+  | zero => rfl
+  | succ k ih => exact congrArg Nat.succ ih
+
+theorem Clash.push {xs ys} (h : Clash xs ys) (l) : Clash (l ++ xs) (l ++ ys) := by
+  induction l with
+  | nil => exact h
+  | cons _ _ ih => exact .skip ih
+
+-- Pending clashes survive any common call. At the first unequal rank
+-- the same token would have to supply two different arities.
+theorem Separated.excludes (s : Separated t) {xs ys words left right}
+    (h : Reads t xs words left) (k : Reads t ys words right) (c : Clash xs ys) : False := by
+  induction h generalizing ys right with
+  | done => cases c
+  | call a p ih =>
+    cases k with
+    | bare b rb rest =>
+      cases c with
+      | vr e =>
+        rcases s.split a b (cut p.ready).1 (offered rb) with rfl|ne
+        · rw [← show _ = V _ from rb] at e
+          exact ih rest e
+        · exact (ne.mixed.2 (by rw [rb]; exact plainV _)).elim
+    | call b rest =>
+      cases c with
+      | skip tail =>
+        rcases s.split a b (cut p.ready).1 (cut rest.ready).1 with rfl|e
+        · exact ih rest (tail.push _)
+        · exact ih rest (e.append _ _)
+  | bare a ra _ ih =>
+    cases k with
+    | call b rest =>
+      cases c with
+      | rv e =>
+        rcases s.split a b (offered ra) (cut rest.ready).1 with rfl|ne
+        · rw [← show _ = V _ from ra] at e
+          exact ih rest e
+        · exact (ne.mixed.1 (by rw [ra]; exact plainV _)).elim
+    | bare b rb rest =>
+      cases c with
+      | skip tail => exact ih rest tail
+      | arity ne =>
+        rcases s.split a b (offered ra) (offered rb) with rfl|e
+        · have h := congrArg List.length (ra.symm.trans rb)
+          rw [countArgs,countArgs] at h
+          exact ne (Nat.succ.inj h)
+        · exact e.mixed.1 (by rw [ra]; exact plainV _)
+
+theorem Separated.unique (s : Separated t) {needs words left right}
+    (h : Reads t needs words left) (k : Reads t needs words right) : left = right := by
+  induction h generalizing right with
+  | done =>
+    cases k
+    rfl
+  | call a p ih =>
+    cases k with
+    | call b q =>
+      rcases s.split a b (cut p.ready).1 (cut q.ready).1 with rfl|e
+      · exact congrArg (List.cons _) (ih q)
+      · exact (s.excludes p q (e.append _ _)).elim
+  | bare a ra _ ih =>
+    cases k with
+    | bare b rb q =>
+      rcases s.split a b (offered ra) (offered rb) with rfl|e
+      · exact congrArg (List.cons _) (ih q)
+      · exact (e.irrefl (ra.trans rb.symm)).elim
+
+-- Build two readings on the same tokens. Steps records the ability to
+-- put a prefix in front of any compatible continuation. Meet pads each
+-- side with the same number of category requests. After the common
+-- prefix, each side has only category requests, possibly unequal counts.
+private def Steps (t : Table Token Row) (xs ys : List Need) (w : List Token) :=
+  ∀ ⦃tail words path⦄, Reads t (ys ++ tail) words path →
+    ∃ result, Reads t (xs ++ tail) (w ++ words) result
+
+private theorem Steps.frame {xs ys w} (p : Steps t xs ys w) (n m : Nat)
+    (h : ys = V m) : Steps t (xs ++ V n) (V (m+n)) w := by
+  subst ys
+  intro tail words path e
+  rw [←vadd,assoc] at e
+  rw [assoc]
+  exact p e
+
+private def Meet (t : Table Token Row) (xs ys : List Need) :=
+  ∃ (w : List Token) (n i j : Nat), Steps t (xs ++ V n) (V i) w ∧ Steps t (ys ++ V n) (V j) w
+
+private theorem Meet.flip {xs ys} (p : Meet t xs ys) : Meet t ys xs := by
+  obtain ⟨w,n,i,j,f,g⟩ := p
+  exact ⟨w,n,j,i,g,f⟩
+
+private theorem Steps.use {a d xs ys w k} (h : t.has a d) (r : t.inputs d = V k)
+    (p : Steps t (V k ++ xs) ys w) : Steps t (value :: xs) ys (a :: w) := by
+  intro tail words path e
+  obtain ⟨_,v⟩ := p e
+  rw [assoc,←r] at v
+  exact ⟨_,.call h v⟩
+
+private theorem Steps.arg {a d xs ys w} {n : Nat} (h : t.has a d) (r : t.inputs d = V n.succ)
+    (p : Steps t xs ys w) : Steps t (rule n :: xs) ys (a :: w) := by
+  intro tail words path e
+  obtain ⟨_,v⟩ := p e
+  exact ⟨_,.bare h r v⟩
+
+private theorem emptyMeet (zero : Offers t 0) {xs} (h : Ready t xs) : Meet t xs [] := by
+  induction xs with
+  | nil => exact ⟨[],0,0,0,fun _ _ _ e => ⟨_,e⟩,fun _ _ _ e => ⟨_,e⟩⟩
+  | cons x xs ih =>
+    cases x with
+    | value =>
+      obtain ⟨a,d,u,v⟩ := zero
+      obtain ⟨w,n,i,j,p,q⟩ := ih h
+      exact ⟨a::w,n+1,i+1,j,Steps.use u v (by
+        have f := p.frame 1 i rfl
+        rw [assoc,vadd] at f
+        exact f),Steps.use u v q⟩
+    | rule k =>
+      obtain ⟨a,d,u,v⟩ := h.1
+      obtain ⟨w,n,i,j,p,q⟩ := ih h.2
+      have f := p.frame 1 i rfl
+      rw [assoc,vadd] at f
+      refine ⟨a::w,n+1,i+1,j+k.succ,Steps.arg u v f,Steps.use u v ?_⟩
+      change Steps t (V k.succ ++ V n) _ _
+      rw [swapV]
+      exact q.frame k.succ j rfl
+
+private def cost : List Need → Nat
+  | [] => 0
+  | value :: xs => (cost xs).succ
+  | rule n :: xs => (cost xs + n.succ).succ
+
+private theorem charge (n) (xs : List Need) :
+    cost (V n ++ xs) = cost xs + n := by
+  induction n with
+  | zero => rfl
+  | succ _ ih => exact congrArg Nat.succ ih
+
+private theorem readyV (n) {xs} (x : Ready t xs) : Ready t (V n ++ xs) := by
+  induction n with
+  | zero => exact x
+  | succ _ ih => exact ih
+
+-- This comparison terminates even when a category facing a bare rule
+-- gains requests. A rule of arity k costs one more than k categories.
+private theorem align (zero : Offers t 0) {xs ys}
+    (a : Ready t xs) (b : Ready t ys) : Clash xs ys ∨ Meet t xs ys := by
+  generalize hn : cost xs + cost ys = k
+  induction k using Nat.strongRecOn generalizing xs ys with
+  | ind k ih =>
+    subst k
+    cases xs with
+    | nil => exact .inr (emptyMeet zero b).flip
+    | cons x xs =>
+    cases ys with
+    | nil => exact .inr (emptyMeet zero a)
+    | cons y ys =>
+    cases x <;> cases y
+    · obtain ⟨c,d,u,v⟩ := zero
+      rcases ih _ (Nat.add_lt_add (Nat.lt_succ_self (cost xs)) (Nat.lt_succ_self (cost ys)))
+        (xs := xs) (ys := ys) a b rfl with h|⟨w,n,i,j,p,q⟩
+      · exact .inl (.skip h)
+      · exact .inr ⟨c::w,n,i,j,Steps.use u v p,Steps.use u v q⟩
+    · rename_i m
+      obtain ⟨c,d,u,v⟩ := b.1
+      rcases ih _ (Nat.add_lt_add (Nat.lt_succ_self (cost xs)) (Nat.lt_succ_self (cost ys+m.succ)))
+        (readyV m.succ (xs:=xs) a) b.2 (by rw [charge,Nat.add_right_comm,Nat.add_assoc]) with h|⟨w,n,i,j,p,q⟩
+      · exact .inl (.vr h)
+      · rw [assoc] at p
+        exact .inr ⟨c::w,n,i,j,Steps.use u v p,Steps.arg u v q⟩
+    · rename_i m
+      obtain ⟨c,d,u,v⟩ := a.1
+      rcases ih _ (Nat.add_lt_add (Nat.lt_succ_self (cost xs+m.succ)) (Nat.lt_succ_self (cost ys)))
+        a.2 (readyV m.succ (xs:=ys) b) (by rw [charge,Nat.add_right_comm,Nat.add_assoc]) with h|⟨w,n,i,j,p,q⟩
+      · exact .inl (.rv h)
+      · rw [assoc] at q
+        exact .inr ⟨c::w,n,i,j,Steps.arg u v p,Steps.use u v q⟩
+    · rename_i k m
+      by_cases ne : k = m
+      · subst m
+        obtain ⟨c,d,u,v⟩ := a.1
+        rcases ih _ (Nat.add_lt_add (Nat.lt_succ_of_le (Nat.le_add_right (cost xs) k.succ))
+          (Nat.lt_succ_of_le (Nat.le_add_right (cost ys) k.succ))) a.2 b.2 rfl with h|⟨w,n,i,j,p,q⟩
+        · exact .inl (.skip h)
+        · exact .inr ⟨c::w,n,i,j,Steps.arg u v p,Steps.arg u v q⟩
+      · exact .inl (.arity ne)
+
+def Unique (t : Table Token Row) :=
+  ∀ {words p q}, Reads t [value] words p → Reads t [value] words q → p = q
+
+private theorem oneRoot (two : Offers t 2) (u : Unique t) {n : Nat} {words p q}
+    (a : Reads t (V n.succ) words p) (b : Reads t (V n.succ) words q) : p = q := by
+  induction n generalizing words p q with
+  | zero => exact u a b
+  | succ n ih =>
+    obtain ⟨f,d,h,s⟩ := two
+    have l : Reads t (V n.succ) (f::words) (d::p) :=
+      .call (rest:=V n) h (by rw [s]; exact a)
+    have r : Reads t (V n.succ) (f::words) (d::q) :=
+      .call (rest:=V n) h (by rw [s]; exact b)
+    exact (List.cons.inj (ih l r)).2
+
+private theorem fill (zero : Offers t 0) (n : Nat) : ∃ w p, Reads t (V n) w p := by
+  induction n with
+  | zero => exact ⟨[],[],.done⟩
+  | succ n ih =>
+    obtain ⟨a,d,u,v⟩ := zero
+    obtain ⟨w,p,q⟩ := ih
+    exact ⟨a::w,d::p,.call (rest := V n) u (by rw [v]; exact q)⟩
+
+-- Run a shared prefix twice, swapping the roles the second time.
+-- Thus one reading needs i+j categories and the other needs j+i.
+private theorem swapRead {a d e w i j n r path} (u : t.has a d) (v : t.has a e)
+    (p : Steps t (t.inputs d ++ V n) (V i) w) (q : Steps t (t.inputs e ++ V n) (V j) w)
+    (h : Reads t (V j ++ V i) r path) :
+    ∃ l, Reads t (V ((n + n.succ).succ)) (a::w ++ (a::w ++ r)) (d::l) := by
+  obtain ⟨z,hz⟩ := q h
+  rw [assoc] at hz
+  have h₂ : Reads t (V i ++ V n.succ) (a::w ++ r) (e::z) := by
+    rw [swapV]
+    exact .call (rest:=V n ++ V i) v hz
+  obtain ⟨l,hl⟩ := p h₂
+  rw [assoc,vadd] at hl
+  exact ⟨l,.call (rest:=V (n+n.succ)) u hl⟩
+
+-- A constant fills any remaining slots. A binary primitive lets us
+-- ask for arbitrarily many categories in a single closed expression.
+-- N supplies these two witnesses through ⊥ and ∥. Uniqueness here
+-- concerns the path before evaluation. The reader can reject two
+-- different paths even when they unfold to the same tree.
+theorem uniqueIff (zero : Offers t 0) (two : Offers t 2) :
+    Unique t ↔ Separated t := by
+  constructor
+  · intro u
+    refine ⟨?_⟩
+    intro a d e l r ld re
+    rcases align zero ld re with c|⟨w,n,i,j,p,q⟩
+    · exact .inr c
+    · obtain ⟨tokens,path,h⟩ := fill zero (j+i)
+      rw [←vadd] at h
+      obtain ⟨_,left⟩ := swapRead l r p q h
+      rw [swapV] at h
+      obtain ⟨_,right⟩ := swapRead r l q p h
+      exact .inl (List.cons.inj (oneRoot two u left right)).1
+  · exact fun s _ _ _ => s.unique
+
+-- A direct application to the two signatures of OpenRules.exchangeRanks.
+-- Either the first operand is a bare binary rule or it is a bare unary rule.
+theorem exchange : Clash [rule 1, value, value] [rule 0, value, rule 0] :=
+  .arity (by decide)
+
+-- In the two binary-first signatures of straight and crossed, the
+-- category-vs-unary disagreement disappears when the unary rule is
+-- applied. Either remaining category can start with another unary rule.
+theorem overlap :
+    ¬ Clash [rule 1, rule 0, value, value] [rule 1, value, rule 0, value] := by
+  intro c
+  cases c with
+  | arity h => exact h rfl
+  | skip r =>
+    cases r with
+    | rv s => exact s.mixed.1 (plainV 2)
+
+-- A later argument can resolve a difference at an earlier position.
+-- For [0,1,2] and [1,0,2] one token would have to supply both a
+-- unary and a binary rule. This case is safe even with a leading value.
+theorem delayed : Clash [value,rule 0,rule 1] [rule 0,value,rule 1] :=
+  .vr (.skip (.arity (by decide)))
+
+end N.Determinacy
+#print axioms N.Determinacy.Separated.unique
+#print axioms N.Determinacy.uniqueIff
+#print axioms N.Determinacy.exchange
+#print axioms N.Determinacy.overlap
+#print axioms N.Determinacy.delayed
+
+#print axioms N.OpenRules.paceReadings
+#print axioms N.OpenRules.nextPace
+#print axioms N.OpenRules.clockReadings
+#print axioms N.OpenRules.sameClock
+#print axioms N.OpenRules.clockNumerals
+#print axioms N.OpenRules.probe
+#print axioms N.OpenRules.globalScope
+#print axioms N.OpenRules.localScope
+#print axioms N.OpenRules.runProbe
+#print axioms ToN.Clock.directedRun
+#print axioms ToN.Clock.directedTravel
+#print axioms ToN.Clock.durationRecovered
+#print axioms ToN.Clock.atomicResult
+#print axioms N.OpenRules.Frame.unique
+#print axioms N.OpenRules.closure
+#print axioms N.OpenRules.twoFrames
+#print axioms N.OpenRules.onOrbit
+#print axioms N.OpenRules.clockMatch
+#print axioms N.OpenRules.futureAction
+#print axioms N.OpenRules.oneFails
+#print axioms N.OpenRules.Emission.overlap
+#print axioms N.OpenRules.Emission.byteCase
+
 #print axioms N.OpenRules.edgeAction
 #print axioms N.OpenRules.againstAgreement
 #print axioms N.OpenRules.againstSeparation
@@ -16584,3 +18198,583 @@ end N.OpenRules
 #print axioms FTN.Tower.defectFormula
 #print axioms FTN.Geometry.cocycle
 #print axioms FTN.Geometry.determinant
+
+
+/-! ### Library operations in the FTN witnesses -/
+namespace FTN
+open N N.Category N.Source
+
+-- The binary digit and the truth value use opposite labels for each leaf.
+-- With the bit labels, the very same operation is addition modulo two.
+theorem bitReading (x y : Bool) :
+    «rule_0_⊕» (Geometry.leaf (!x)) (Geometry.leaf (!y)) = Geometry.leaf (!(x ^^ y)) := by
+  cases x <;> cases y <;> rfl
+
+-- Check repeated translations and the archived stage certificates
+-- against the independently minted arithmetic literals.
+theorem sealReading :
+    m_six = m_6 ∧ m_sixAgain = m_6 ∧
+    m_beforeCheck = parallel (numeral 7) m_checkedAt ∧
+    m_seals = m_literalSeals ∧
+    m_literalSeals = parallel (parallel (numeral 8) (numeral 9))
+                               (parallel (numeral 9) (numeral 10)) :=
+  ⟨rfl, rfl, rfl, rfl, construction.certificates⟩
+
+end FTN
+#print axioms FTN.bitReading
+#print axioms FTN.sealReading
+
+/-! ### Arithmetic read from the standard library
+
+Fix one finite expression on two categories. Giving its answers at
+(0,0), (1,0) and (0,1) suffices to certify addition on all naturals.
+The two axes can vary independently. No arithmetic rule for arbitrary
+unfolded trees follows from these tests.
+-/
+namespace N.Naturals
+open Category Source OpenRules FTN
+
+theorem literals :
+    m_0 = numeral 0 ∧ m_1 = numeral 1 ∧ m_2 = numeral 2 ∧ m_3 = numeral 3 ∧
+    m_4 = numeral 4 ∧ m_5 = numeral 5 ∧ m_6 = numeral 6 ∧ m_7 = numeral 7 ∧
+    m_8 = numeral 8 ∧ m_9 = numeral 9 ∧ m_10 = numeral 10 :=
+  ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+
+-- Corners are the outputs at (0,0), (m,0), (0,n), (m,n).
+-- Each varying tick comes from one axis and survives in the joint result.
+private inductive Corners : Category → Category → Category → Category → Prop
+  | yes : Corners construct construct construct construct
+  | no : Corners refute refute refute refute
+  | up {a b c d} : Corners a b c d → Corners (pile a) (pile b) (pile c) (pile d)
+  | fixed {a b c d} : Corners a b c d → Corners (tick a) (tick b) (tick c) (tick d)
+  | left {a b c d} : Corners a b c d → Corners a (tick b) c (tick d)
+  | right {a b c d} : Corners a b c d → Corners a b (tick c) (tick d)
+  | pair {a b c d p q r s} : Corners a b c d → Corners p q r s →
+      Corners (parallel a p) (parallel b q) (parallel c r) (parallel d s)
+  | chain {a b c d p q r s} : Corners a b c d → Corners p q r s →
+      Corners (sequence a p) (sequence b q) (sequence c r) (sequence d s)
+
+namespace Corners
+variable {a b c d p q r s : Category}
+
+private theorem polarity (h : Corners a b c d) : Corners (dual a) (dual b) (dual c) (dual d) := by
+  induction h with
+  | yes => exact .no
+  | no => exact .yes
+  | up _ f => exact .up f
+  | fixed _ f => exact .fixed f
+  | left _ f => exact .left f
+  | right _ f => exact .right f
+  | pair _ _ f g => exact .pair f g
+  | chain _ _ f g => exact .chain g f
+
+private theorem evolve (h : Corners a b c d) : Corners (τ a) (τ b) (τ c) (τ d) := by
+  induction h with
+  | yes => exact .fixed .yes
+  | no => exact .fixed .no
+  | up _ f => exact .up f
+  | fixed _ f => exact .fixed f
+  | left _ f => exact .left f
+  | right _ f => exact .right f
+  | pair _ _ f g => exact .pair f g
+  | chain _ _ f g => exact .chain f g
+
+private theorem interact (h : Corners a b c d) (z : Corners p q r s) :
+    Corners (act a p) (act b q) (act c r) (act d s) := by
+  induction h generalizing p q r s with
+  | yes => exact z
+  | no => exact z.polarity
+  | up _ f => exact .up (f z)
+  | fixed _ f => exact .fixed (f z)
+  | left _ f => exact .left (f z)
+  | right _ f => exact .right (f z)
+  | pair _ _ f g => exact .pair (f z) (g z)
+  | chain _ _ f g => exact f (g z)
+
+private theorem through {ι : Type} {u : Alphabet} {f : (ι → Category) → Category}
+    (h : Express u f) {x y z w : ι → Category} (args : ∀ i, Corners (x i) (y i) (z i) (w i)) :
+    Corners (f x) (f y) (f z) (f w) := by
+  induction h with
+  | var i => exact args i
+  | yes _ => exact .yes
+  | no _ => exact .no
+  | up _ _ f => exact .up f
+  | next _ _ f => exact .fixed f
+  | both _ _ _ f g => exact .pair f g
+  | chain _ _ _ f g => exact .chain f g
+  | flip _ _ f => exact f.polarity
+  | evolve _ _ f => exact f.evolve
+  | apply _ _ _ f g => exact f.interact g
+
+private theorem combine (h : Corners a b c d) (e : a = construct) :
+    d = act b c ∧ ∀ x, act b (tick x) = tick (act b x) := by
+  induction h with
+  | yes => exact ⟨rfl, fun _ => rfl⟩
+  | left _ f => exact ⟨congrArg tick (f e).1, fun x => congrArg tick ((f e).2 x)⟩
+  | right _ f => exact ⟨(congrArg tick (f e).1).trans ((f e).2 _).symm, (f e).2⟩
+  | _ => cases e
+
+end Corners
+
+def TwoInputs (f : Category → Category → Category) :=
+  Express Vocabulary.six.alphabet (fun x : Bool → Category => f (x false) (x true))
+
+variable {f : Category → Category → Category}
+
+private theorem grid (h : TwoInputs f) (m n : Nat) :
+    Corners (f m_0 m_0) (f (numeral m) m_0) (f m_0 (numeral n)) (f (numeral m) (numeral n)) := by
+  let args (l r : Category) : Bool → Category := fun i => if i then r else l
+  exact Corners.through h (x := args m_0 m_0) (y := args (numeral m) m_0)
+    (z := args m_0 (numeral n)) (w := args (numeral m) (numeral n)) (by
+      intro i
+      cases i with
+      | false =>
+        change Corners construct (numeral m) construct (numeral m)
+        induction m with
+        | zero => exact .yes
+        | succ _ h => exact .left h
+      | true =>
+        change Corners construct construct (numeral n) (numeral n)
+        induction n with
+        | zero => exact .yes
+        | succ _ h => exact .right h)
+
+theorem split (h : TwoInputs f) (zero : f m_0 m_0 = m_0) (m n : Nat) :
+    f (numeral m) (numeral n) = act (f (numeral m) m_0) (f m_0 (numeral n)) := by
+  exact ((grid h m n).combine zero).1
+
+private theorem line : Affine numeral := by
+  intro n
+  have h := Frame.clock n construct
+  rw [show advance n construct = numeral n from (duration n 0).trans (congrArg numeral (Nat.zero_add n))] at h
+  exact h
+
+private theorem axes (h : TwoInputs f) :
+    Affine (fun k => f (numeral k) m_0) ∧ Affine (fun k => f m_0 (numeral k)) := by
+  have left : Affine (fun k => f (numeral k) m_0) :=
+    closure h (fun i k => if i then m_0 else numeral k)
+      (by intro i; cases i; exact line; exact fun _ => .frozen _)
+  have right : Affine (fun k => f m_0 (numeral k)) :=
+    closure h (fun i k => if i then numeral k else m_0)
+      (by intro i; cases i; exact fun _ => .frozen _; exact line)
+  exact ⟨left,right⟩
+
+theorem threeTests (h : TwoInputs f) :
+    (∀ m n, f (numeral m) (numeral n) = numeral (m+n)) ↔
+      f m_0 m_0 = m_0 ∧ f m_1 m_0 = m_1 ∧ f m_0 m_1 = m_1 := by
+  refine ⟨fun p => ⟨p 0 0,p 1 0,p 0 1⟩, ?_⟩
+  rintro ⟨z,l,r⟩ m n
+  obtain ⟨left,right⟩ := axes h
+  rw [split h z, (twoFrames left line).mpr ⟨z,l⟩ m, (twoFrames right line).mpr ⟨z,r⟩ n]
+  exact (addition m n).trans (congrArg numeral (Nat.add_comm _ _))
+
+theorem plus (m n : Nat) :
+    «rule_0_+» (numeral m) (numeral n) = numeral (m+n) :=
+  (threeTests (f := «rule_0_+») (.apply rfl (.var false) (.var true))).mpr ⟨rfl,rfl,rfl⟩ m n
+
+theorem successorLaw (n : Nat) :
+    «rule_0_≻» (numeral n) = numeral (n+1) ∧ «rule_0_≻» (numeral n) = τ (numeral n) :=
+  ⟨rfl,(successor n).symm⟩
+
+theorem boundary :
+    «rule_0_+» m_1 m_lift ≠ «rule_0_+» m_lift m_1 ∧ «rule_0_≻» m_lift ≠ τ m_lift :=
+  ⟨fun e => Category.noConfusion e,fun e => Category.noConfusion e⟩
+
+theorem noProduct (h : TwoInputs f) :
+    ¬ ∀ m n, f (numeral m) (numeral n) = numeral (m*n) := by
+  intro p
+  have bad := split h (p 0 0) 1 1
+  change f (numeral 1) (numeral 1) = act (f (numeral 1) (numeral 0)) (f (numeral 0) (numeral 1)) at bad
+  rw [p,p,p] at bad
+  exact Category.noConfusion bad
+
+
+/-! ### Which operations on two tick numerals are expressible?
+
+An expression that always returns tick numerals determines a natural
+function. Its output tick count has two independent coefficients and a
+constant. Conversely every such combination comes from a finite expression.
+-/
+private theorem balance {a b c d} (h : Corners a b c d) :
+    ticks d + ticks a = ticks b + ticks c := by
+  induction h with
+  | yes | no => rfl
+  | up _ h => exact h
+  | fixed _ h => rw [ticks,ticks,ticks,ticks,Nat.succ_add,Nat.succ_add,Nat.add_succ,Nat.add_succ,h]
+  | left _ h => rw [ticks,ticks,Nat.succ_add,Nat.succ_add,h]
+  | right _ h => rw [ticks,ticks,Nat.succ_add,Nat.add_succ,h]
+  | pair _ _ p q | chain _ _ p q =>
+    rw [ticks,ticks,ticks,ticks]
+    rw [Nat.add_add_add_comm,p,q,Nat.add_add_add_comm]
+
+private theorem rate {k a b c} (h : Frame k a b c) :
+    ∃ r, ticks b = ticks a + r ∧ ticks c = ticks a + k*r := by
+  have wraps (x) : ticks (wrap k x) = ticks x + k := by
+    clear h
+    induction k with
+    | zero => rfl
+    | succ _ h => exact congrArg Nat.succ h
+  induction h with
+  | yes | no => exact ⟨0,rfl,rfl⟩
+  | up _ h => exact h
+  | fixed _ h =>
+    obtain ⟨r,p,q⟩ := h
+    exact ⟨r,(congrArg Nat.succ p).trans (Nat.succ_add _ _).symm,
+      (congrArg Nat.succ q).trans (Nat.succ_add _ _).symm⟩
+  | growing _ h =>
+    obtain ⟨r,p,q⟩ := h
+    refine ⟨r+1,congrArg Nat.succ p,?_⟩
+    rw [wraps,q,Nat.mul_succ,Nat.add_assoc]
+  | pair _ _ h j | chain _ _ h j =>
+    obtain ⟨r,p,q⟩ := h
+    obtain ⟨s,u,v⟩ := j
+    refine ⟨r+s,?_,?_⟩
+    · rw [ticks,ticks,p,u,Nat.add_add_add_comm]
+    · rw [ticks,ticks,q,v,Nat.mul_add,Nat.add_add_add_comm]
+
+private theorem slope {f : Nat → Category} (h : Affine f) :
+    ∃ r, ∀ k, ticks (f k) = ticks (f 0) + k*r := by
+  obtain ⟨r,p,_⟩ := rate (h 1)
+  refine ⟨r,fun k => ?_⟩
+  obtain ⟨s,u,v⟩ := rate (h k)
+  exact (FTN.Arithmetic.addCancel (u.symm.trans p)) ▸ v
+
+private theorem count (k : Nat) : ticks (numeral k) = k := by
+  induction k with
+  | zero => rfl
+  | succ _ h => exact congrArg Nat.succ h
+
+private def multiple : Nat → Category → Category
+  | 0, _ => construct
+  | n+1, x => act (multiple n x) x
+
+private theorem represent (n : Nat) (i : Bool) :
+    Express Vocabulary.six.alphabet (fun x : Bool → Category => multiple n (x i)) := by
+  induction n with
+  | zero => exact .apply rfl (.no rfl) (.no rfl)
+  | succ _ h => exact .apply rfl h (.var i)
+
+private theorem repeatValue (n k : Nat) : multiple n (numeral k) = numeral (k*n) := by
+  induction n with
+  | zero => rfl
+  | succ n h =>
+    rw [multiple,h,addition,Nat.mul_succ,Nat.add_comm]
+
+theorem classification (g : Nat → Nat → Nat) :
+    (∃ f, TwoInputs f ∧ ∀ m n, f (numeral m) (numeral n) = numeral (g m n)) ↔
+    ∃ c l r, ∀ m n, g m n = c + m*l + n*r := by
+  constructor
+  · rintro ⟨f,h,v⟩
+    obtain ⟨left,right⟩ := axes h
+    obtain ⟨l,a⟩ := slope left
+    obtain ⟨r,b⟩ := slope right
+    refine ⟨g 0 0,l,r,fun m n => ?_⟩
+    have q := balance (grid h m n)
+    rw [a,b,show m_0 = numeral 0 from rfl] at q
+    rw [v,v,count,count] at q
+    rw [Nat.add_comm,← Nat.add_assoc,Nat.add_right_comm (g 0 0 + m*l),Nat.add_comm _ (g 0 0)] at q
+    exact Arithmetic.addCancel q
+  · rintro ⟨c,l,r,H⟩
+    have constant : Express Vocabulary.six.alphabet (fun _ : Bool → Category => numeral c) := by
+      clear H
+      induction c with
+      | zero => exact .apply rfl (.no rfl) (.no rfl)
+      | succ _ h => exact .apply rfl (.evolve rfl (.apply rfl (.no rfl) (.no rfl))) h
+    refine ⟨fun x y => act (multiple r y) (act (multiple l x) (numeral c)),
+      .apply rfl (represent r true) (.apply rfl (represent l false) constant), ?_⟩
+    intro m n
+    dsimp only
+    rw [repeatValue,repeatValue,addition,addition,H]
+
+end N.Naturals
+
+#print axioms N.Naturals.literals
+#print axioms N.Naturals.split
+#print axioms N.Naturals.threeTests
+#print axioms N.Naturals.plus
+#print axioms N.Naturals.successorLaw
+#print axioms N.Naturals.boundary
+#print axioms N.Naturals.noProduct
+#print axioms N.Naturals.classification
+
+/-! ### Scaling a numeral by an open rule
+
+A scale is characterized by its action on numerals. A product takes two
+rules and a numeral. The same body accepts other unary rules, for which
+the arithmetic interpretation needs separate evidence. -/
+namespace N.Scale
+open Category FTN Source
+
+def Scales (k : Nat) (f : Category → Category) : Prop :=
+  ∀ n, f (numeral n) = numeral (k * n)
+
+theorem product {a b f g} (p : Scales a f) (q : Scales b g) :
+    Scales (a*b) («rule_0_∘₁» f g) := by
+  intro n
+  change f (g (numeral n)) = _
+  exact (congrArg f (q n)).trans ((p _).trans (congrArg numeral (Arithmetic.mulAssoc a b n).symm))
+
+theorem increment {k f} (h : Scales k f) :
+    Scales (k+1) (fun x => act x (f x)) := by
+  intro n
+  exact (congrArg (act (numeral n)) (h n)).trans
+    ((addition _ _).trans (congrArg numeral (Nat.succ_mul k n).symm))
+
+-- Two observations certify an arbitrary candidate scale over all naturals.
+theorem test {f} (h : Definable f) (k : Nat) :
+    Scales k f ↔ f (numeral 0) = numeral 0 ∧ f (numeral 1) = numeral k := by
+  have line (n) : advance n construct = numeral n :=
+    (duration n 0).trans (congrArg numeral (Nat.zero_add _))
+  have witness (a : Nat) : ∃ g, Definable g ∧ Scales a g := by
+    induction a with
+    | zero =>
+      exact ⟨fun _ => construct,.yes rfl,fun n => congrArg numeral (Nat.zero_mul n).symm⟩
+    | succ a ih =>
+      obtain ⟨g,hg,s⟩ := ih
+      exact ⟨fun x => act x (g x),.apply rfl (.var ()) hg,increment s⟩
+  refine ⟨fun e => ⟨e 0,(e 1).trans (congrArg numeral (Nat.mul_one _))⟩, ?_⟩
+  rintro ⟨z,u⟩ n
+  obtain ⟨g,hg,s⟩ := witness k
+  have eq := (OpenRules.onOrbit h hg construct).mpr
+    ⟨z.trans (s 0).symm,u.trans ((s 1).trans (congrArg numeral (Nat.mul_one _))).symm⟩ n
+  exact (congrArg f (line n).symm).trans (eq.trans ((congrArg g (line n)).trans (s n)))
+
+theorem examples :
+    Scales 1 «rule_0_1×» ∧ Scales 2 «rule_0_2×» ∧ Scales 3 «rule_0_3×» ∧
+    Scales 6 «rule_0_6×» ∧ Scales 7 «rule_0_7×» ∧ m_scaleProbe = numeral 42 := by
+  have one : Scales 1 «rule_0_1×» := fun n => congrArg numeral (Nat.one_mul n).symm
+  have two := increment one
+  have three := increment two
+  have six := product two three
+  have seven := increment six
+  exact ⟨one,two,three,six,seven,product seven six 1⟩
+
+-- Follow an actual occurrence of the argument through an expanded
+-- expression. Interactions can replicate ticks, but cannot erase one.
+theorem actBound (a x) : ticks a + ticks x ≤ ticks (act a x) := by
+  induction a generalizing x with
+  | construct => exact Nat.le_of_eq (Nat.zero_add _)
+  | refute => exact Nat.le_of_eq ((Nat.zero_add _).trans (ToN.Clock.dualCost _).symm)
+  | pile _ h => exact h x
+  | tick a h =>
+    change (ticks a).succ + ticks x ≤ (ticks (act a x)).succ
+    exact Nat.le_trans (Nat.le_of_eq (Nat.succ_add _ _)) (Nat.succ_le_succ (h x))
+  | parallel a b p q =>
+    change ticks a + ticks b + ticks x ≤ ticks (act a x) + ticks (act b x)
+    exact Nat.le_trans (Nat.le_of_eq (Nat.add_assoc _ _ _))
+      (Nat.add_le_add (Nat.le_trans (Nat.le_add_right _ _) (p x)) (q x))
+  | sequence a b p q =>
+    change ticks a + ticks b + ticks x ≤ ticks (act a (act b x))
+    exact Nat.le_trans (Nat.le_of_eq (Nat.add_assoc _ _ _))
+      (Nat.le_trans (Nat.add_le_add_left (q x) _) (p _))
+
+-- A path starts at the argument. At each binary node the other branch
+-- can depend on the same input in any way.
+inductive Path : (Category → Category) → Prop where
+  | arg : Path (fun x => x)
+  | up {f} : Path f → Path (fun x => pile (f x))
+  | evolve {f} : Path f → Path (fun x => τ (f x))
+  | pairL {f g : Category → Category} : Path f → Path (fun x => parallel (f x) (g x))
+  | pairR {f g : Category → Category} : Path g → Path (fun x => parallel (f x) (g x))
+  | seqL {f g : Category → Category} : Path f → Path (fun x => sequence (f x) (g x))
+  | seqR {f g : Category → Category} : Path g → Path (fun x => sequence (f x) (g x))
+  | applyL {f g : Category → Category} : Path f → Path (fun x => act (f x) (g x))
+  | applyR {f g : Category → Category} : Path g → Path (fun x => act (f x) (g x))
+
+theorem Path.bound {f} (h : Path f) (x) : ticks x ≤ ticks (f x) := by
+  induction h with
+  | arg => exact Nat.le_refl _
+  | up _ h => exact h
+  | evolve _ h => exact Nat.le_trans h (Nat.le_of_lt (grows _).strict)
+  | pairL _ h | seqL _ h => exact Nat.le_trans h (Nat.le_add_right _ _)
+  | pairR _ h | seqR _ h => exact Nat.le_trans h (Nat.le_add_left _ _)
+  | applyL _ h => exact Nat.le_trans (Nat.le_trans h (Nat.le_add_right _ _)) (actBound _ _)
+  | applyR _ h => exact Nat.le_trans (Nat.le_trans h (Nat.le_add_left _ _)) (actBound _ _)
+
+theorem noZero {f} (h : Path f) : ¬ Scales 0 f := by
+  intro s
+  have w := h.bound (numeral 1)
+  exact Nat.not_succ_le_zero 0 (Nat.le_trans w (Nat.le_of_eq (congrArg ticks (s 1))))
+
+-- Every positive factor has an N expression in which the numeral is used.
+-- The ambient relation Definable by itself also admits constant functions.
+theorem available (k : Nat) :
+    (∃ f, Definable f ∧ Path f ∧ Scales k f) ↔ 0 < k := by
+  constructor
+  · rintro ⟨f,_,h,s⟩
+    cases k with
+    | zero => exact (noZero h s).elim
+    | succ k => exact Nat.zero_lt_succ _
+  · intro pos
+    cases k with
+    | zero => exact (Nat.lt_irrefl _ pos).elim
+    | succ k =>
+      clear pos
+      induction k with
+      | zero =>
+        exact ⟨fun x => x,.var (),.arg,fun n => congrArg numeral (Nat.one_mul n).symm⟩
+      | succ k ih =>
+        obtain ⟨f,d,_,s⟩ := ih
+        exact ⟨fun x => act x (f x),.apply rfl (.var ()) d,.applyL .arg,increment s⟩
+end N.Scale
+
+#print axioms N.Scale.test
+#print axioms N.Scale.product
+#print axioms N.Scale.examples
+#print axioms N.Scale.noZero
+#print axioms N.Scale.available
+
+/-! ### One natural probe when both inputs occur
+
+Use a surviving path for each operand. The other argument is fixed
+along the path. Without this condition even a constant two passes.
+-/
+namespace N.Naturals
+open Category Source OpenRules FTN Scale
+
+def Active (f : Category → Category → Category) :=
+  ∀ x, Path (fun y => f y x) ∧ Path (f x)
+
+variable {f : Category → Category → Category}
+
+private theorem positiveRate {g : Category → Category} (path : Path g)
+    (law : Affine (fun n => g (numeral n))) :
+    ∃ l, 0 < l ∧ ∀ n, ticks (g (numeral n)) = ticks (g m_0) + n*l := by
+  obtain ⟨l,h⟩ := slope law
+  refine ⟨l,?_,h⟩
+  cases l with
+  | succ k => exact Nat.zero_lt_succ _
+  | zero =>
+    let k := ticks (g m_0)
+    have p := path.bound (numeral (k+1))
+    rw [count,h,Nat.mul_zero,Nat.add_zero] at p
+    exact (Nat.lt_irrefl k p).elim
+
+theorem activeCount (h : TwoInputs f) (used : Active f) :
+    ∃ l r, 0 < l ∧ 0 < r ∧ ∀ m n, ticks (f (numeral m) (numeral n)) =
+      ticks (f m_0 m_0) + m*l + n*r := by
+  obtain ⟨left,right⟩ := axes h
+  obtain ⟨l,hl,a⟩ := positiveRate (used m_0).1 left
+  obtain ⟨r,hr,b⟩ := positiveRate (used m_0).2 right
+  refine ⟨l,r,hl,hr,fun m n => ?_⟩
+  have q := balance (grid h m n)
+  rw [a,b] at q
+  rw [Nat.add_comm,← Nat.add_assoc,Nat.add_right_comm (_ + m*l),Nat.add_comm _ (ticks (f m_0 m_0))] at q
+  exact Arithmetic.addCancel q
+
+-- A known joint numeral forces the other three corners to be numerals.
+private theorem reflectShape {a b c d} (h : Corners a b c d) :
+    ∀ k, d = numeral k →
+    a = numeral (ticks a) ∧ b = numeral (ticks b) ∧ c = numeral (ticks c) := by
+  induction h with
+  | yes => exact fun _ _ => ⟨rfl,rfl,rfl⟩
+  | fixed _ ih =>
+    intro k e
+    cases k with
+    | zero => cases e
+    | succ k =>
+      obtain ⟨u,v,w⟩ := ih k (tick.inj e)
+      exact ⟨congrArg tick u,congrArg tick v,congrArg tick w⟩
+  | left _ ih =>
+    intro k e
+    cases k with
+    | zero => cases e
+    | succ k =>
+      obtain ⟨u,v,w⟩ := ih k (tick.inj e)
+      exact ⟨u,congrArg tick v,w⟩
+  | right _ ih =>
+    intro k e
+    cases k with
+    | zero => cases e
+    | succ k =>
+      obtain ⟨u,v,w⟩ := ih k (tick.inj e)
+      exact ⟨u,v,congrArg tick w⟩
+  | _ => intro k e; cases k <;> cases e
+
+private theorem minimum {c l r : Nat} (hl : 0 < l) (hr : 0 < r)
+    (eq : 2 = c + l + r) : c = 0 ∧ l = 1 ∧ r = 1 := by
+  cases l with
+  | zero => exact (Nat.lt_irrefl _ hl).elim
+  | succ l =>
+    cases r with
+    | zero => exact (Nat.lt_irrefl _ hr).elim
+    | succ r =>
+      rw [Nat.add_succ,Nat.add_succ,Nat.succ_add] at eq
+      have e := (Nat.succ.inj (Nat.succ.inj eq)).symm
+      obtain ⟨p,t⟩ := Nat.add_eq_zero_iff.mp e
+      obtain ⟨u,v⟩ := Nat.add_eq_zero_iff.mp p
+      exact ⟨u,congrArg Nat.succ v,congrArg Nat.succ t⟩
+
+theorem oneProbe (h : TwoInputs f) (used : Active f) :
+    (∀ m n, f (numeral m) (numeral n) = numeral (m+n)) ↔ f m_1 m_1 = m_2 := by
+  refine ⟨fun p => p 1 1,fun eq => (threeTests h).mpr ?_⟩
+  obtain ⟨l,r,hl,hr,w⟩ := activeCount h used
+  have q := w 1 1
+  change f (numeral 1) (numeral 1) = numeral 2 at eq
+  rw [eq,count,Nat.one_mul,Nat.one_mul] at q
+  obtain ⟨z,u,v⟩ := minimum hl hr q
+  obtain ⟨a,b,c⟩ := reflectShape (grid h 1 1) 2 eq
+  rw [z] at a
+  rw [show m_0 = numeral 0 from rfl, w,z,u,Nat.one_mul,Nat.zero_mul] at b
+  rw [show m_0 = numeral 0 from rfl, w,z,v,Nat.one_mul,Nat.zero_mul] at c
+  exact ⟨a,b,c⟩
+
+theorem activeClassification (g : Nat → Nat → Nat) :
+    (∃ f, TwoInputs f ∧ Active f ∧ ∀ m n, f (numeral m) (numeral n) = numeral (g m n)) ↔
+    ∃ c l r, 0 < l ∧ 0 < r ∧ ∀ m n, g m n = c + m*l + n*r := by
+  constructor
+  · rintro ⟨f,h,p,v⟩
+    obtain ⟨l,r,hl,hr,w⟩ := activeCount h p
+    refine ⟨ticks (f m_0 m_0),l,r,hl,hr,fun m n => ?_⟩
+    have q := w m n
+    rw [v,count] at q
+    exact q
+  · rintro ⟨c,l,r,hl,hr,H⟩
+    have constant : Express Vocabulary.six.alphabet (fun _ : Bool → Category => numeral c) := by
+      clear H
+      induction c with
+      | zero => exact .apply rfl (.no rfl) (.no rfl)
+      | succ _ h => exact .apply rfl (.evolve rfl (.apply rfl (.no rfl) (.no rfl))) h
+    have path (k : Nat) (hk : 0 < k) : Path (multiple k) := by
+      cases k with
+      | zero => exact (Nat.lt_irrefl _ hk).elim
+      | succ k => exact .applyR (f := multiple k) .arg
+    refine ⟨fun x y => act (multiple r y) (act (multiple l x) (numeral c)),
+      .apply rfl (represent r true) (.apply rfl (represent l false) constant),?_,?_⟩
+    · intro x
+      exact ⟨.applyR (.applyL (path l hl)), .applyL (path r hr)⟩
+    · intro m n
+      dsimp only
+      rw [repeatValue,repeatValue,addition,addition,H]
+
+end N.Naturals
+#print axioms N.Naturals.activeCount
+#print axioms N.Naturals.oneProbe
+#print axioms N.Naturals.activeClassification
+
+namespace N.Naturals
+open Category Source FTN Scale
+
+theorem oneProbeForPlus :
+    (∀ m n, «rule_0_+» (numeral m) (numeral n) = numeral (m+n)) ↔
+    «rule_0_+» (numeral 1) (numeral 1) = numeral 2 :=
+  oneProbe (.apply rfl (.var false) (.var true)) (fun _ => ⟨.applyL .arg,.applyR .arg⟩)
+
+-- Both constant two and doubling the first input pass the probe if
+-- the occurrence requirement is lifted. With both paths, zero probes
+-- still cannot distinguish addition from adding an extra copy.
+theorem tight :
+    (∃ f, TwoInputs f ∧ f m_1 m_1 = m_2 ∧ f m_1 m_0 ≠ m_1) ∧
+    (∃ f, TwoInputs f ∧ Active f ∧ f m_1 m_1 ≠ m_2) := by
+  have duplicate : Express Vocabulary.six.alphabet
+      (fun x : Bool → Category => act (x false) (x false)) :=
+    .apply rfl (.var false) (.var false)
+  exact ⟨⟨fun x _ => act x x,duplicate,rfl,fun h => Category.noConfusion (tick.inj h)⟩,
+    ⟨fun x y => act (act x x) y,.apply rfl duplicate (.var true),
+      fun _ => ⟨.applyL (.applyL .arg),.applyR .arg⟩,
+      fun h => Category.noConfusion (tick.inj (tick.inj h))⟩⟩
+
+end N.Naturals
+
+#print axioms N.Naturals.oneProbeForPlus
+#print axioms N.Naturals.tight
