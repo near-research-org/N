@@ -119,6 +119,21 @@ check:
 	  }; \
 	  for n in 0 1 2 3 4 5 6 7 8 9 10; do check_ticks stdlib/Natural.n "$$n" "$$n"; done; \
 	  check_ticks ToN.n scaleProbe 42
+	# Both readings of observe, with explicit expected trees from N.Observation.
+	@set -eu; cd "$(project)"; compiler="$(output)/2/emit"; \
+	  check_tree() { \
+	    "$$compiler" --unfold ToN.n "$$1" > "$(output)/actual"; \
+	    printf '%s\n' "$$2" | cmp - "$(output)/actual"; \
+	  }; \
+	  z='$(keep)'; a="$(root_tick) $$z"; b="$(root_tick) $$a"; \
+	  check_tree naturalOrder "∥ $$z ∥ $$a $$a"; \
+	  check_tree naturalReverse "∥ $$z ∥ $$a $$a"; \
+	  check_tree liftOrder "∥ ↑ $$z ∥ ↑ $$a ↑ $$a"; \
+	  check_tree liftReverse "∥ ↑ $$z ∥ ↑ $$a $(root_tick) ↑ $$z"; \
+	  check_tree paceOne "∥ $$a ∥ $$b $$b"; \
+	  check_tree paceTwo "∥ $$z ∥ $$a $$b"; \
+	  check_tree beforeRun "∥ ∘ $$z $$z ∥ ∘ $$a $$a ∘ $$b $$z"; \
+	  check_tree afterRun "∥ $$z ∥ $$b $$b"
 	(cat ../stdlib/Core.n ../stdlib/Natural.n; echo 'bad + 1') | \
 	  "$(OUT)/2/emit" --unfold bad > "$(OUT)/invalid.bin"; test $$? -eq 1
 	test ! -s "$(OUT)/invalid.bin"

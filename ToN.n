@@ -574,6 +574,33 @@ pastLeaves          ⊙ leaves selfDual
 𝒩 together near            straight ∥ ↑ near ↑ near
 𝒩 apart near               crossed ∥ ↑ near ↑ near
 
+# One probe, two readings. With a binary rule, observe its value
+# here and then evolve each input separately. Reversing ⊙ agrees on
+# all numeral pairs. At lift and keep the third observation differs.
+
+𝒩 observe kira l m   ∥ kira l m ∥ kira τ l m kira l τ m
+𝒩 reverseAct l m     ⊙ m l
+
+naturalOrder         observe ⊙ 0 0
+naturalReverse       observe reverseAct 0 0
+liftOrder            observe ⊙ lift keep
+liftReverse          observe reverseAct lift keep
+
+# With two unary rules, τ moves across the inner rule l.
+# Let 1× expose the result unchanged. The last two branches ask
+# whether evolving the output agrees with evolving the input.
+
+paceOne              observe 1× ≻ 0      # 1, 2, 2
+paceTwo              observe 1× 2× 0     # 0, 1, 2
+
+# The same test before and after executing a sequence. The two
+# placements of two ticks become indistinguishable after execution.
+
+𝒩 storedScale near   ∘ 2× near keep
+𝒩 run near           ⊙ near keep
+beforeRun            observe 1× storedScale 0    # ∘ 0 0, ∘ 1 1, ∘ 2 0
+afterRun             observe run storedScale 0   # 0, 2, 2
+
 # Default entry for this file.
 
 ToN             ∥ FTN ∥ branches Motion

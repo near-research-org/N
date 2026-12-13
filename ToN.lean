@@ -18778,3 +18778,392 @@ end N.Naturals
 
 #print axioms N.Naturals.oneProbeForPlus
 #print axioms N.Naturals.tight
+
+/-! ### Three observations on two independent clocks
+
+The complete output tree is determined on a pair of forward orbits.
+The origin may itself contain ticks, so we first peel common ticks,
+then those contributed by either axis alone.
+-/
+namespace N.Naturals
+open Category Source OpenRules FTN
+
+namespace Corners
+variable {a b c d e : Category}
+
+private theorem swap (h : Corners a b c d) : Corners a c b d := by
+  induction h with
+  | yes => exact .yes
+  | no => exact .no
+  | up _ f => exact .up f
+  | fixed _ f => exact .fixed f
+  | left _ f => exact .right f
+  | right _ f => exact .left f
+  | pair _ _ f g => exact .pair f g
+  | chain _ _ f g => exact .chain f g
+
+private theorem stripBase (h : Corners a b c d) :
+    ∀ u, a = tick u → ∃ v w z, b = tick v ∧ c = tick w ∧ d = tick z ∧ Corners u v w z := by
+  induction h with
+  | fixed h =>
+    intro u p
+    cases p
+    exact ⟨_,_,_,rfl,rfl,rfl,h⟩
+  | left _ ih =>
+    intro u p
+    obtain ⟨_,_,_,rfl,rfl,rfl,q⟩ := ih u p
+    exact ⟨_,_,_,rfl,rfl,rfl,.left q⟩
+  | right _ ih =>
+    intro u p
+    obtain ⟨_,_,_,rfl,rfl,rfl,q⟩ := ih u p
+    exact ⟨_,_,_,rfl,rfl,rfl,.right q⟩
+  | _ => intro u p; cases p
+
+private theorem stripAxis (h : Corners a b c d) (bare : ∀ u, a ≠ tick u) :
+    ∀ v, b = tick v → ∃ z, d = tick z ∧ Corners a v c z := by
+  induction h with
+  | fixed _ => exact False.elim (bare _ rfl)
+  | left h => intro v p; cases p; exact ⟨_,rfl,h⟩
+  | right _ ih =>
+    intro v p
+    obtain ⟨_,rfl,q⟩ := ih bare v p
+    exact ⟨_,rfl,.right q⟩
+  | _ => intro v p; cases p
+
+private theorem unique (h : Corners a b c d) (k : Corners a b c e) : d = e := by
+  induction d generalizing a b c e with
+  | construct | refute => cases h; cases k; rfl
+  | pile _ ih => cases h; cases k; exact congrArg pile (ih ‹_› ‹_›)
+  | parallel _ _ l r => cases h; cases k; exact N.paired parallel (l ‹_› ‹_›) (r ‹_› ‹_›)
+  | sequence _ _ l r => cases h; cases k; exact N.paired sequence (l ‹_› ‹_›) (r ‹_› ‹_›)
+  | tick d ih =>
+    have form : (∃ u, a = tick u) ∨ (∀ u, a ≠ tick u) := by
+      cases a with
+      | tick x => exact .inl ⟨x,rfl⟩
+      | _ => exact .inr (fun _ h => Category.noConfusion h)
+    rcases form with p | bare
+    · obtain ⟨u,rfl⟩ := p
+      obtain ⟨_,_,_,rfl,rfl,t,h'⟩ := h.stripBase u rfl
+      obtain ⟨_,_,_,i,j,rfl,k'⟩ := k.stripBase u rfl
+      cases t; cases i; cases j
+      exact congrArg tick (ih h' k')
+    cases h with
+    | fixed _ => exact False.elim (bare _ rfl)
+    | left h =>
+      obtain ⟨_,rfl,q⟩ := k.stripAxis bare _ rfl
+      exact congrArg tick (ih h q)
+    | right h =>
+      obtain ⟨_,rfl,q⟩ := k.swap.stripAxis bare _ rfl
+      exact congrArg tick (ih h q.swap)
+
+private theorem firstAxis {n} (h : Frame n a b c) : Corners a c a c := by
+  induction h with
+  | yes => exact .yes
+  | no => exact .no
+  | up _ f => exact .up f
+  | fixed _ f => exact .fixed f
+  | @growing a _ c _ f =>
+    suffices ∀ k, Corners a (wrap k c) a (wrap k c) from this n
+    intro k
+    induction k with
+    | zero => exact f
+    | succ _ ih => exact .left ih
+  | pair _ _ f g => exact .pair f g
+  | chain _ _ f g => exact .chain f g
+
+end Corners
+
+end N.Naturals
+
+/-! ### Independent clocks, arbitrary arity
+
+Every finite expression only reads finitely many coordinates. Compare
+two expressions at the origin and after advancing each input once in
+isolation. Those tests decide equality on the whole forward grid.
+-/
+namespace N.OpenRules
+open N.Naturals
+
+variable {ι : Type} {u v : Alphabet} {f g : (ι → Category) → Category}
+
+private theorem reads (h : Express u f) :
+    ∃ s : List ι, ∀ x y : ι → Category, (∀ i ∈ s, x i = y i) → f x = f y := by
+  induction h with
+  | var i => exact ⟨[i],fun _ _ p => p i (.head _)⟩
+  | yes _ | no _ => exact ⟨[],fun _ _ _ => rfl⟩
+  | up _ _ ih | next _ _ ih | flip _ _ ih | evolve _ _ ih =>
+    obtain ⟨s,r⟩ := ih
+    refine ⟨s, fun x y p => ?_⟩
+    dsimp only
+    rw [r x y p]
+  | both _ _ _ l r | chain _ _ _ l r | apply _ _ _ l r =>
+    obtain ⟨s,a⟩ := l
+    obtain ⟨t,b⟩ := r
+    refine ⟨s ++ t, fun x y p => ?_⟩
+    dsimp only
+    rw [a x y (fun i h => p i (List.mem_append_left t h)),
+        b x y (fun i h => p i (List.mem_append_right s h))]
+
+variable [DecidableEq ι]
+
+-- Decide list membership directly to keep the proof axiom-free.
+private def occurs (i : ι) : (s : List ι) → Decidable (i ∈ s)
+  | [] => isFalse (fun h => nomatch h)
+  | j :: s => by
+    by_cases e : i = j
+    · cases e; exact isTrue (.head _)
+    cases occurs i s with
+    | isTrue h => exact isTrue (.tail _ h)
+    | isFalse h =>
+      apply isFalse
+      intro p
+      cases p with
+      | head => exact e rfl
+      | tail _ q => exact h q
+
+def oneAxis (i : ι) (k : Nat) (j : ι) : Nat := if j = i then k else 0
+
+theorem independentClocks (hf : Express u f) (hg : Express v g) (x : ι → Category) :
+    (∀ k : ι → Nat, f (fun i => advance (k i) (x i)) = g (fun i => advance (k i) (x i))) ↔
+      f x = g x ∧ ∀ i, f (fun j => advance (oneAxis i 1 j) (x j)) =
+                         g (fun j => advance (oneAxis i 1 j) (x j)) := by
+  refine ⟨fun h => ⟨h (fun _ => 0),fun i => h (oneAxis i 1)⟩, ?_⟩
+  rintro ⟨z,p⟩
+  let run (k : ι → Nat) := fun j => advance (k j) (x j)
+  have axis (i : ι) (n : Nat) : f (run (oneAxis i n)) = g (run (oneAxis i n)) := by
+    have steps : ∀ j, Frame n (x j) (run (oneAxis i 1) j) (run (oneAxis i n) j) := by
+      intro j
+      unfold run oneAxis
+      by_cases e : j = i
+      · rw [ite_eq_left e, ite_eq_left e]; exact Frame.clock n _
+      · rw [ite_eq_right e, ite_eq_right e]; exact .frozen _
+    have a := Frame.through hf steps
+    have pi : f (run (oneAxis i 1)) = g (run (oneAxis i 1)) := p i
+    rw [z,pi] at a
+    exact a.unique (Frame.through hg steps)
+  obtain ⟨s,a⟩ := reads hf
+  obtain ⟨t,b⟩ := reads hg
+  have finite (l : List ι) (k : ι → Nat) (outside : ∀ j, j ∉ l → k j = 0) :
+      f (run k) = g (run k) := by
+    induction l generalizing k with
+    | nil =>
+      have same (j) : run k j = x j := by
+        unfold run
+        rw [outside j (fun h => nomatch h)]
+        rfl
+      exact (a _ _ (fun i _ => same i)).trans ((z).trans (b _ _ (fun i _ => same i)).symm)
+    | cons i l ih =>
+      let rest (j) := if j = i then 0 else k j
+      have prior := ih rest (by
+        intro j absent
+        unfold rest
+        split
+        · rfl
+        · apply outside
+          intro mem
+          cases mem with
+          | head => contradiction
+          | tail _ h => exact absent h)
+      have square : ∀ j, Corners (x j) (run (oneAxis i (k i)) j) (run rest j) (run k j) := by
+        intro j
+        unfold run rest oneAxis
+        by_cases e : j = i
+        · subst j
+          rw [ite_eq_left rfl,ite_eq_left rfl]
+          exact Corners.firstAxis (Frame.clock (k i) (x i))
+        · rw [ite_eq_right e,ite_eq_right e]
+          exact (Corners.firstAxis (Frame.clock (k j) (x j))).swap
+      have h := Corners.through hf square
+      rw [z,axis i (k i),prior] at h
+      exact h.unique (Corners.through hg square)
+  intro k
+  letI : ∀ i, Decidable (i ∈ s ++ t) := fun i => occurs i (s ++ t)
+  let limited (i) := if i ∈ s ++ t then k i else 0
+  have same (i) (h : i ∈ s ++ t) : run k i = run limited i := by
+    unfold run limited
+    rw [ite_eq_left h]
+  have link := finite (s ++ t) limited (fun i h => ite_eq_right h)
+  exact (a _ _ (fun i h => same i (List.mem_append_left t h))).trans
+    (link.trans (b _ _ (fun i h => same i (List.mem_append_right s h))).symm)
+
+end N.OpenRules
+
+#print axioms N.OpenRules.independentClocks
+
+namespace N.Naturals
+open Category Source OpenRules FTN
+variable {f g : Category → Category → Category}
+
+theorem twoOrbits (hf : TwoInputs f) (hg : TwoInputs g) (x y : Category) :
+    (∀ m n, f (advance m x) (advance n y) = g (advance m x) (advance n y)) ↔
+      f x y = g x y ∧ f (τ x) y = g (τ x) y ∧ f x (τ y) = g x (τ y) := by
+  refine ⟨fun h => ⟨h 0 0,h 1 0,h 0 1⟩, ?_⟩
+  rintro ⟨z,l,r⟩ m n
+  let origin : Bool → Category := fun i => if i then y else x
+  exact (independentClocks hf hg origin).mpr
+    ⟨z,fun i => by cases i; exact l; exact r⟩ (fun i => if i then n else m)
+
+theorem threeObservations (hf : TwoInputs f) (hg : TwoInputs g) :
+    (∀ m n, f (numeral m) (numeral n) = g (numeral m) (numeral n)) ↔
+      f m_0 m_0 = g m_0 m_0 ∧ f m_1 m_0 = g m_1 m_0 ∧ f m_0 m_1 = g m_0 m_1 := by
+  refine ⟨fun h => ⟨h 0 0,h 1 0,h 0 1⟩, ?_⟩
+  intro h m n
+  have p := (twoOrbits hf hg (numeral 0) (numeral 0)).mpr h m n
+  rw [duration,duration,Nat.zero_add,Nat.zero_add] at p
+  exact p
+
+end N.Naturals
+
+#print axioms N.Naturals.twoOrbits
+#print axioms N.Naturals.threeObservations
+
+namespace N.Naturals
+open FTN
+
+-- Separate the positive and negative terms of the line through two
+-- probes. Adding m+n to both sides makes both inputs active.
+private def plane (k l r m n : Nat) := k + m*l.succ + n*r.succ
+
+private theorem rearrange (k l r m n : Nat) :
+    plane k l r m n = k + m*l + n*r + (m+n) := by
+  rw [plane,Nat.mul_succ,Nat.mul_succ,← Nat.add_assoc,← Nat.add_assoc,
+    Nat.add_right_comm (k+m*l),Nat.add_assoc]
+
+private theorem throughBoth (a b c d : Nat) :
+    ∃ k l r s t u, (l ≠ t ∨ r ≠ u) ∧
+      plane k l r a b = plane s t u a b ∧ plane k l r c d = plane s t u c d := by
+  by_cases e : a = c
+  · subst c
+    refine ⟨a,0,0,0,1,0,.inl (by decide),?_,?_⟩ <;>
+      rw [rearrange,rearrange,Nat.mul_zero,Nat.zero_add,Nat.mul_one,Nat.add_zero]
+  refine ⟨c*b,d,a,a*d,b,c,.inr e,?_,?_⟩
+  · rw [rearrange,rearrange,Nat.mul_comm b a,Nat.mul_comm b c,
+      Nat.add_comm (c*b) (a*d),Nat.add_right_comm (a*d)]
+  · rw [rearrange,rearrange,Nat.mul_comm d a,Nat.mul_comm d c,
+      Nat.add_comm (c*b+c*d) (a*d),Nat.add_assoc (a*d) (c*b) (c*d)]
+
+theorem twoInsufficient (a b c d : Nat) :
+    ∃ f g, TwoInputs f ∧ Active f ∧ TwoInputs g ∧ Active g ∧
+      (∀ m n, ∃ p q, f (numeral m) (numeral n) = numeral p ∧
+                       g (numeral m) (numeral n) = numeral q) ∧
+      f (numeral a) (numeral b) = g (numeral a) (numeral b) ∧
+      f (numeral c) (numeral d) = g (numeral c) (numeral d) ∧
+      ∃ m n, f (numeral m) (numeral n) ≠ g (numeral m) (numeral n) := by
+  obtain ⟨k,l,r,s,t,u,h,p,q⟩ := throughBoth a b c d
+  have build (i j h : Nat) := (activeClassification (plane i j h)).mpr
+    ⟨i,j.succ,h.succ,Nat.zero_lt_succ _,Nat.zero_lt_succ _,fun _ _ => rfl⟩
+  obtain ⟨f,hf,af,F⟩ := build k l r
+  obtain ⟨g,hg,ag,G⟩ := build s t u
+  refine ⟨f,g,hf,af,hg,ag,fun m n => ⟨_,_,F m n,G m n⟩,
+    by rw [F,G,p],by rw [F,G,q],?_⟩
+  have detect (m n : Nat) (e : f (numeral m) (numeral n) = g (numeral m) (numeral n)) :
+      plane k l r m n = plane s t u m n := by
+    rw [F,G] at e
+    exact (readNumeral _).symm.trans ((congrArg height e).trans (readNumeral _))
+  by_cases eq : k = s
+  · subst s
+    rcases h with h | h
+    · refine ⟨1,0,fun E => h ?_⟩
+      have same := detect _ _ E
+      rw [plane,plane,Nat.one_mul,Nat.one_mul,Nat.zero_mul,Nat.zero_mul] at same
+      exact Nat.succ.inj (Arithmetic.addCancel same)
+    · refine ⟨0,1,fun E => h ?_⟩
+      have same := detect _ _ E
+      rw [plane,plane,Nat.one_mul,Nat.one_mul,Nat.zero_mul,Nat.zero_mul] at same
+      exact Nat.succ.inj (Arithmetic.addCancel same)
+  refine ⟨0,0,fun E => eq ?_⟩
+  have same := detect _ _ E
+  rw [plane,plane,Nat.zero_mul,Nat.zero_mul,Nat.zero_mul,Nat.zero_mul] at same
+  exact same
+
+end N.Naturals
+#print axioms N.Naturals.twoInsufficient
+
+/-! ### Two readings of the very same observation in ToN.n
+
+One reading changes the two inputs independently. The other moves the
+clock from one side of an inner rule to the other, then applies the
+same outer observer. A successful comparison after execution can hide
+a difference in the stored sequence.
+-/
+namespace N.Observation
+open Category Source OpenRules Naturals FTN
+
+theorem binary {f g} (hf : TwoInputs f) (hg : TwoInputs g) (x y : Category) :
+    rule_1_observe f x y = rule_1_observe g x y ↔
+      ∀ m n, f (advance m x) (advance n y) = g (advance m x) (advance n y) := by
+  refine Iff.trans ?_ (twoOrbits hf hg x y).symm
+  unfold rule_1_observe
+  exact ⟨fun h => ⟨(parallel.inj h).1, parallel.inj (parallel.inj h).2⟩,
+    fun ⟨a,b,c⟩ => N.paired parallel a (N.paired parallel b c)⟩
+
+def agrees (t : Category) := ∃ a b, t = parallel a (parallel b b)
+
+private theorem pair {a b c} : agrees (parallel a (parallel b c)) ↔ b = c := by
+  constructor
+  · rintro ⟨_,_,h⟩
+    obtain ⟨l,r⟩ := parallel.inj (parallel.inj h).2
+    exact l.trans r.symm
+  · intro h
+    exact ⟨a,c,N.paired parallel rfl (N.paired parallel h rfl)⟩
+
+theorem unary {k f} (hk : Definable k) (hf : Definable f) (x : Category) :
+    agrees (rule_0_observe k f x) ↔
+      ∀ n, k (advance n (f x)) = k (f (advance n x)) := by
+  have map {s : Nat → Category} (h : Affine s) : Affine (fun i => k (s i)) :=
+    closure hk (fun _ => s) (fun _ => h)
+  have a : Affine (fun i => advance i (f x)) := fun i => Frame.clock i _
+  have b : Affine (fun i => f (advance i x)) :=
+    closure hf (fun _ i => advance i x) (fun _ i => Frame.clock i x)
+  unfold rule_0_observe
+  exact pair.trans (Iff.trans ⟨fun p => ⟨rfl,p⟩, fun p => p.2⟩ (twoFrames (map a) (map b)).symm)
+
+theorem order :
+    m_naturalOrder = m_naturalReverse ∧
+    (∀ m n, act (numeral m) (numeral n) = rule_0_reverseAct (numeral m) (numeral n)) ∧
+    m_liftOrder = parallel m_lift (parallel m_evolveLift m_evolveLift) ∧
+    m_liftReverse = parallel m_lift (parallel m_evolveLift m_tickLift) ∧
+    m_liftOrder ≠ m_liftReverse := by
+  refine ⟨rfl,?_,rfl,rfl,fun h => Category.noConfusion (parallel.inj (parallel.inj h).2).2⟩
+  exact (threeObservations (f := act) (g := rule_0_reverseAct)
+    (.apply rfl (.var false) (.var true)) (.apply rfl (.var true) (.var false))).mpr
+      ⟨rfl,rfl,rfl⟩
+
+theorem paces :
+    m_paceOne = parallel m_1 (parallel m_2 m_2) ∧
+    m_paceTwo = parallel m_0 (parallel m_1 m_2) ∧
+    agrees m_paceOne ∧ ¬ agrees m_paceTwo :=
+  ⟨rfl,rfl,⟨_,_,rfl⟩,fun h => Category.noConfusion (tick.inj (pair.mp h))⟩
+
+theorem execution :
+    m_beforeRun = parallel (sequence m_0 m_0)
+      (parallel (sequence m_1 m_1) (sequence m_2 m_0)) ∧
+    m_afterRun = parallel m_0 (parallel m_2 m_2) ∧
+    ¬ agrees m_beforeRun ∧ agrees m_afterRun :=
+  ⟨rfl,rfl,fun h => Category.noConfusion (sequence.inj (pair.mp h)).2,⟨_,_,rfl⟩⟩
+
+-- Once the two placements differ, no choice of argument or future
+-- common waiting time can recover that distinction by execution.
+theorem hidden (n : Nat) :
+    let a := advance (n+1) (rule_0_storedScale m_0)
+    let b := rule_0_storedScale (advance (n+1) m_0)
+    a ≠ b ∧ ∀ k, sameAction (advance k a) (advance k b) := by
+  have run : Definable rule_0_run := .apply rfl (.var ()) (.yes rfl)
+  have later : Definable (fun x => rule_0_run (τ x)) :=
+    .apply rfl (.evolve rfl (.var ())) (.yes rfl)
+  have store : Definable rule_0_storedScale :=
+    .chain rfl (.apply rfl (.var ()) (.var ())) (.yes rfl)
+  refine ⟨?_,(futureAction _ _).mpr ⟨(unary run store m_0).mp execution.2.2.2 (n+1),
+    (unary later store m_0).mp ⟨_,_,rfl⟩ (n+1)⟩⟩
+  intro eq
+  unfold rule_0_storedScale at eq
+  rw [overSequence] at eq
+  exact noReturn m_keep 0 n (sequence.inj eq).2
+
+end N.Observation
+#print axioms N.Observation.binary
+#print axioms N.Observation.unary
+#print axioms N.Observation.order
+#print axioms N.Observation.paces
+#print axioms N.Observation.execution
+#print axioms N.Observation.hidden

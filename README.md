@@ -150,6 +150,9 @@ as one entry.
 | [Elapsed time](ToN.lean#L16422) | Exact for calibrated translations | Within `Travel`, a move from X to Y obeys the Compass exactly when Y is X advanced by `height Y − height X`. For an [atomic move](ToN.lean#L16434), this determines the result even when two readings agree. |
 | [Time and ambiguity](ToN.lean#L16707) | Exact for globally causal unary readings | Two such readings agree at any one input exactly when they have the same duration. [Checking a single transition](ToN.lean#L16746) can leave incompatible outputs with equal height and tick count. |
 | [Two observations](ToN.lean#L16622) | Exact on one orbit | Compare fixed N expressions at X and τ X. Equal unfolded outputs at both imply equality at every later point on that orbit. [Two calls on keep](ToN.lean#L16639) suffice to compare the actions of globally evolving operators on all inputs. |
+| [Independent clocks](ToN.lean#L18926) | Exact for fixed expressions | Given `d` input trees, compare the full output at the starting point and after advancing each input once on its own. Those `d+1` comparisons determine agreement for all independent forward advances from that starting point. |
+| [Comparing two rules](ToN.lean#L19006) | Sharp for two numeral inputs | On all pairs of numerals, the three comparisons at (0,0), (1,0) and (0,1) suffice. [Any two fixed pairs](ToN.lean#L19045) can miss a difference even when both rules use both inputs and always return numerals. |
+| [Observing execution](ToN.lean#L19147) | Counterexample | Two different stored sequences [give the same result](#one-probe-with-two-readings) on every argument, even after any number of common forward steps. |
 | Generic and dependent types | Open | Which generic rules follow from constraints on parameter roles? When can the permitted inputs or output type depend on the value of another input? Determine which dependencies require explicit evidence. |
 | [A single addition test](ToN.lean#L18708) | Exact with both inputs active | For a fixed expression with a surviving path from each input, the full tree at (1,1) is the numeral two iff the expression adds every pair of naturals. [Ignoring an operand](ToN.lean#L18766) invalidates the test. |
 | [Arithmetic on tick numerals](ToN.lean#L18463) | Exact | Fixed expressions on two categories realize exactly the functions `c + l·m + r·n` with natural coefficients. [Both paths active](ToN.lean#L18722) forces positive slopes. [Multiplying two unrestricted numeral inputs](ToN.lean#L18383) is impossible in this fragment. |
@@ -663,6 +666,42 @@ emit --explain demo.n
 The command exits with status 1 and leaves stdout empty. Give
 `↑ ⊥` a name and use it where you want a single category. For example,
 `pair ↑ ⊥` followed by `use swap ∥ pair ↑ ⊥` selects the first signature.
+
+### One probe with two readings
+
+The [same line](ToN.n#L581) lets you test a binary rule or move a tick
+across a unary rule. Each call below fixes the roles of its arguments.
+
+```n
+𝒩 observe kira l m   ∥ kira l m ∥ kira τ l m kira l τ m
+```
+
+Run `emit --explain ToN.n observe` to see both signatures.
+
+| Call | First branch | Second branch | Third branch |
+| --- | --- | --- | --- |
+| `observe ⊙ 0 0` | `0` | `1` | `1` |
+| `observe 1× ≻ 0` | `1` | `2` | `2` |
+| `observe 1× 2× 0` | `0` | `1` | `2` |
+| `observe 1× storedScale 0` | `∘ 0 0` | `∘ 1 1` | `∘ 2 0` |
+| `observe run storedScale 0` | `0` | `2` | `2` |
+
+In the [binary reading](ToN.lean#L19092) we vary one input at a time.
+Reversing `⊙` passes all three tests at `0 0`, so the two orders agree
+on every numeral pair. Change the starting point to `lift keep` and the
+third test places the tick on opposite sides of the lift. Compare
+`emit --unfold ToN.n liftOrder` and `emit --unfold ToN.n liftReverse`.
+
+In the [unary reading](ToN.lean#L19110) the last two branches compare
+evolving the output of `l` with evolving its input. For fixed N rules,
+if the outer observer `kira` sees agreement at one step, it sees agreement
+for every step from that start. The last two rows show why the choice
+of observer matters. `1×` preserves both children of the sequence.
+`run` executes it on `keep`, losing where the two ticks were stored.
+The [stronger result](ToN.lean#L19147) holds for any positive numeral
+`m`. The sequences `∘ m m` and `∘ 2× m 0` store their ticks differently,
+yet they act identically on every argument after any equal number of
+additional steps.
 
 ## The Unfolder
 
