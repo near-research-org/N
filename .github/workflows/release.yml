@@ -15,17 +15,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Install Bend 2.0.41
+      - name: Verify the n-v0.1.0 seed
         working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL --retry 3 -o bend.tar.gz https://github.com/bendlang/bend/releases/download/v2.0.41/bend-2.0.41-darwin-arm64.tar.gz
-          echo 'b3a18025cd441230238c7e973703732686761b7d6dc7a365397174865606d8b9  bend.tar.gz' | shasum -a 256 -c -
-          tar -xzf bend.tar.gz
-          echo "$RUNNER_TEMP/bend/bin" >> "$GITHUB_PATH"
-      - name: Build from source and check self-hosting
+          gh release download n-v0.1.0 -R "$GITHUB_REPOSITORY" -p emit-macos-arm64
+          echo '2342d36a9af01e0c616812358f9228aeed2edebf80a0b8ae162e54594a23fc67  emit-macos-arm64' | shasum -a 256 -c -
+          codesign --verify emit-macos-arm64
+          chmod 755 emit-macos-arm64
+      - name: Rebuild N with N and compare generations
         run: |
-          test "$(bend version)" = 'bend 2.0.41'
-          make -C bootstrap check OUT="$RUNNER_TEMP/n-release"
+          make -C bootstrap check SEED="$RUNNER_TEMP/emit-macos-arm64" OUT="$RUNNER_TEMP/n-release"
       - name: Prepare binary and checksum
         if: github.ref_type == 'tag'
         working-directory: ${{ runner.temp }}/n-release

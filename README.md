@@ -21,29 +21,35 @@ emitter release or specify an older tag to switch back.
 
 ## Rebuild
 
-With Xcode Command Line Tools installed, choose either seed.
+With the Xcode Command Line Tools and an N release installed, run either
+command from the repository root.
 
 ```sh
-# Use the installed release.
-make -C bootstrap check SEED="$HOME/.local/bin/emit"
-
-# Start from the Bend 2.0.41 source emitter.
 make -C bootstrap check
+
+# Use an older installed release without switching the active version.
+make -C bootstrap check SEED="$HOME/.local/share/near-n/n-v0.1.0/emit-macos-arm64"
 ```
 
-Both paths combine [ARM64.n](bootstrap/ARM64.n), [macOS.n](bootstrap/macOS.n)
-and [Emit.n](bootstrap/Emit.n). The seed emits the first machine code body.
-Apple's tools link it with three libSystem calls. Each new emitter builds the
-next from the same N source. The check compares all three instruction streams
-and the last two linked executables byte for byte. Output goes to
-`~/Library/Caches/near-n/bootstrap/` unless you set `OUT`.
+The installed emitter reads [ARM64.n](bootstrap/ARM64.n) and emits the
+machine code for `Emit`. Clang assembles a short entry point and three
+branches to `read`, `write` and `mmap` in libSystem. Apple's linker builds
+the Mach-O executable and adds an ad hoc signature.
 
-The native emitter implements the same bootstrap fragment as
-[Emit.bend](bootstrap/Emit.bend). Each line binds a name to one prefix
-expression. Use `⊤`, `⊥`, `∥`, `∘`, `†`, `⊙` and previously bound names.
-Comments start with `#`. Only whole instructions and their compositions can
+Each new emitter builds the next from the same file. The check compares all
+three instruction streams and the last two executables byte for byte. Output
+goes to `~/Library/Caches/near-n/bootstrap/` unless you set `OUT`. CI uses
+the pinned SHA-256 of the `n-v0.1.0` release to verify its starting emitter.
+
+## Source format
+
+Each line binds a name to one prefix expression. Use `⊤`, `⊥`, `∥`, `∘`, `†`,
+`⊙` and previously bound names. Comments start with `#`.
+Only whole instructions and their compositions can
 be emitted. Exit codes are 1 for syntax, 2 for unknown names, 3 for invalid
 instruction shapes, 64 for usage and 74 for I/O or allocation failure.
+
+## Releases
 
 Pushes to `main` run the bootstrap check. A new `n-vX.Y.Z` tag runs it again
 and publishes the checked executable and `SHA256SUMS` to GitHub Releases.

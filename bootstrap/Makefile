@@ -1,5 +1,6 @@
 OUT ?= $(HOME)/Library/Caches/near-n/bootstrap
 PREFIX ?= $(HOME)/.local
+SEED ?= $(PREFIX)/bin/emit
 REPO ?= near-research-org/N
 export VERSION
 
@@ -12,21 +13,16 @@ printf '.text\nLio:\n b _read\n b _write\n b _mmap\n.globl _main\n_main:\n adr x
   xcrun clang -arch arm64 -mmacosx-version-min=13.0 -x assembler -o "$(OUT)/$(1)/emit" -
 endef
 
-# SEED can be an earlier release. Only the first generation needs a seed.
+# Only the first generation needs an installed N emitter.
 check:
+	@test -x "$(SEED)" || { echo 'Install an N release with make install or set SEED to its executable path.' >&2; exit 1; }
 	mkdir -p "$(OUT)/0" "$(OUT)/1" "$(OUT)/2"
-	cat ARM64.n macOS.n Emit.n > "$(OUT)/source.n"
-ifeq ($(SEED),)
-	bend Emit.bend -o "$(OUT)/bend-emit"
-	"$(OUT)/bend-emit" "$(OUT)/source.n" Emit "$(OUT)/0/body.bin"
-else
-	"$(SEED)" Emit < "$(OUT)/source.n" > "$(OUT)/0/body.bin"
-endif
+	"$(SEED)" Emit < ARM64.n > "$(OUT)/0/body.bin"
 	$(call link,0)
-	"$(OUT)/0/emit" Emit < "$(OUT)/source.n" > "$(OUT)/1/body.bin"
+	"$(OUT)/0/emit" Emit < ARM64.n > "$(OUT)/1/body.bin"
 	cmp "$(OUT)/0/body.bin" "$(OUT)/1/body.bin"
 	$(call link,1)
-	"$(OUT)/1/emit" Emit < "$(OUT)/source.n" > "$(OUT)/2/body.bin"
+	"$(OUT)/1/emit" Emit < ARM64.n > "$(OUT)/2/body.bin"
 	cmp "$(OUT)/1/body.bin" "$(OUT)/2/body.bin"
 	$(call link,2)
 	cmp "$(OUT)/1/emit" "$(OUT)/2/emit"
