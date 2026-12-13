@@ -6,6 +6,10 @@ export VERSION
 
 .PHONY: check install
 
+# Prefix expansions printed by --unfold.
+keep := ⊙ ⊥ ⊥
+root_tick := ⊙ τ $(keep)
+
 # The linker passes a table of three branch instructions in X2. Everything
 # from the first stack frame through the return instruction comes from N.
 define link
@@ -30,25 +34,36 @@ check:
 	"$(OUT)/2/emit" --unfold Emit < ARM64.n > "$(OUT)/form"
 	(printf 'body '; cat "$(OUT)/form") | "$(OUT)/2/emit" body > "$(OUT)/roundtrip.bin"
 	cmp "$(OUT)/2/body.bin" "$(OUT)/roundtrip.bin"
+	# A root tick wraps the lift. Evolution ticks the leaf inside it.
+	printf 'keep $(keep)\nstep τ keep\nlift ↑ keep\nboth ∥ ⊙ step lift τ lift\n' | "$(OUT)/2/emit" --unfold both > "$(OUT)/ticks"
+	printf '∥ $(root_tick) ↑ $(keep) ↑ $(root_tick) $(keep)\n' | cmp - "$(OUT)/ticks"
+	(printf 'again '; cat "$(OUT)/ticks") | "$(OUT)/2/emit" --unfold again | cmp - "$(OUT)/ticks"
 	# Polarity reverses a sequence, evolution preserves it, and ⊙ composes it.
-	printf 's ∘ ↑ ⊤ → ⊤\nx † s\ny τ s\nz ⊙ s ⊥\nall ∥ x ∥ y z\n' | "$(OUT)/2/emit" --unfold all > "$(OUT)/forms"
-	printf '∥ ∘ → ⊥ ↑ ⊥ ∥ ∘ ↑ → ⊤ → → ⊤ ↑ → ⊥\n' | cmp - "$(OUT)/forms"
-	printf 's ⊙ ∥ ⊤ ⊥ ∘ ⊤ ⊤\n' | "$(OUT)/2/emit" --unfold s > "$(OUT)/parallel"
-	printf '∥ ∘ ⊤ ⊤ ∘ ⊥ ⊥\n' | cmp - "$(OUT)/parallel"
+	printf 'k $(keep)\ns ∘ ↑ k τ k\nx ⊙ ⊥ s\ny τ s\nz ⊙ s ⊥\nall ∥ x ∥ y z\n' | "$(OUT)/2/emit" --unfold all > "$(OUT)/forms"
+	printf '∥ ∘ $(root_tick) ⊥ ↑ ⊥ ∥ ∘ ↑ $(root_tick) $(keep) $(root_tick) $(root_tick) $(keep) ↑ $(root_tick) ⊥\n' | cmp - "$(OUT)/forms"
+	printf 'k $(keep)\ns ⊙ ∥ k ⊥ ∘ k k\n' | "$(OUT)/2/emit" --unfold s > "$(OUT)/parallel"
+	printf '∥ ∘ $(keep) $(keep) ∘ ⊥ ⊥\n' | cmp - "$(OUT)/parallel"
+	# Reserve whole tokens only. No retired spelling can be rebound or used.
+	@for line in '⊥ ⊥' '↑ ⊥' '∥ ⊥' '∘ ⊥' 'τ ⊥' '⊙ ⊥' '⊤ ⊥' '→ ⊥' '† ⊥' 'x ⊤' 'x → ⊥' 'x † ⊥'; do \
+	  printf 's ⊥\n%s\n' "$$line" | "$(OUT)/2/emit" --unfold s > "$(OUT)/invalid.bin"; \
+	  test $$? -eq 1 && test ! -s "$(OUT)/invalid.bin" || { echo "Expected syntax error for $$line" >&2; exit 1; }; \
+	done
+	printf 'τ1 ⊥\n⊥1 τ1\ns ⊥1\n' | "$(OUT)/2/emit" --unfold s | grep -qx '⊥'
 	# Check all declarations before either kind of output.
-	printf 's ⊤\nbad τ\n' | "$(OUT)/2/emit" --unfold s > "$(OUT)/invalid.bin"; test $$? -eq 1
+	printf 's ⊥\nbad τ\n' | "$(OUT)/2/emit" --unfold s > "$(OUT)/invalid.bin"; test $$? -eq 1
 	test ! -s "$(OUT)/invalid.bin"
 	printf 's ↑ missing\n' | "$(OUT)/2/emit" --unfold s > "$(OUT)/invalid.bin"; test $$? -eq 2
 	test ! -s "$(OUT)/invalid.bin"
-	printf 's τ ⊤\n' | "$(OUT)/2/emit" s > "$(OUT)/invalid.bin"; test $$? -eq 3
+	printf 's τ ⊥\n' | "$(OUT)/2/emit" s > "$(OUT)/invalid.bin"; test $$? -eq 3
 	test ! -s "$(OUT)/invalid.bin"
 	printf '\300\003\137\326' > "$(OUT)/ret.bin"
 	"$(OUT)/2/emit" RET < ARM64.n > "$(OUT)/instruction.bin"
 	cmp "$(OUT)/ret.bin" "$(OUT)/instruction.bin"
-	(cat ARM64.n; printf 'word ∘ † RET MOV\n') | "$(OUT)/2/emit" word > "$(OUT)/pair.bin"
+	(cat ARM64.n; printf 'word ∘ ⊙ flip RET MOV\n') | "$(OUT)/2/emit" word > "$(OUT)/pair.bin"
 	printf '\340\003\001\252\051\240\374\077' | cmp - "$(OUT)/pair.bin"
-	! printf 'bad ∘ ⊤\n' | "$(OUT)/2/emit" bad > "$(OUT)/invalid.bin"
+	printf 'bad ∘ ⊥\n' | "$(OUT)/2/emit" bad > "$(OUT)/invalid.bin"; test $$? -eq 1
 	test ! -s "$(OUT)/invalid.bin"
+	@if test -f ../ToN.n; then "$(OUT)/2/emit" --unfold ToN < ../ToN.n > "$(OUT)/theory"; fi
 	codesign --verify "$(OUT)/2/emit"
 	install -m 755 "$(OUT)/2/emit" "$(OUT)/emit"
 

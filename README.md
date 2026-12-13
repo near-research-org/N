@@ -4,13 +4,290 @@ The bootstrap emitter reads N declarations from stdin. It can show the
 unfolded form of a symbol or write its little-endian ARM64 instructions.
 It runs on Apple Silicon with macOS 13 or later.
 
+**N v0.3.0** uses six prefix symbols. Structure uses
+`⊥ ↑ ∥ ∘` and dynamics uses `τ ⊙`. Each line mints a name for an
+expression. For example, [ToN.n](ToN.n) starts with these declarations.
+
+```n
+flip    ⊥
+keep    ⊙ flip flip
+lift    ↑ keep
+step    τ keep
+copy    ∥ keep keep
+```
+
+After [installing the release](#install-a-release), try unfolding a mint.
+
+```sh
+emit --unfold keep < ToN.n   # ⊙ ⊥ ⊥
+```
+
+The mathematical discussion uses `⊤` for the positive leaf and `→` for a
+root tick. The [Unfolder](#the-unfolder) prints both in six-symbol syntax.
+
+## Theory of N · Working checklist
+
+**Which properties determine N, and which follow once N is determined?**
+The [finite case](ToN.lean#L6057) now has a complete answer within a
+specified family of seven requirements. Three govern what an observer
+can assert. Four govern how finite systems can change size. Together they
+recover lossless decoding, even though none mentions a decoder.
+
+An *observer* says what it can guarantee at each state. *Transport* is a
+rule for moving from one state to another. We allow every predicate on
+states as an observation. Two observers agree if they give the same
+guarantees at every state.
+
+**When is the checklist exhaustive?** Fix what counts as agreement and
+exhibit one candidate that passes. Proving that all passing candidates
+agree is [equivalent](ToN.lean#L3552) to proving that every property of
+the example that respects that agreement carries over to every passing
+candidate. For observers, the [exact test](ToN.lean#L4302) is whether all
+allowed rules give the same reachable pairs of states.
+
+**When is it minimal?** An *irredundant* selection fails if we remove
+anything. A *shortest* selection uses the fewest entries among all
+successful selections. A *least* selection is contained in every
+successful selection. All three comparisons depend on what we count
+as one entry.
+
+| Property | Status | What it follows from or what remains to show |
+| --- | --- | --- |
+| [Soundness](ToN.lean#L3869) | Requirement | Every guarantee holds where it is given. |
+| [Persistence](ToN.lean#L3870) | Requirement | Every guarantee survives each allowed move. |
+| [Saturation](ToN.lean#L4238) | Requirement | Include every guarantee that any sound, persistent observer can give. |
+| [Maximality](ToN.lean#L4241) | Equivalent | The three requirements together say that no sound, persistent observer can add a guarantee without giving one up. |
+| [Existence and uniqueness](ToN.lean#L3899) | Derived | Fix transport. The three requirements guarantee a property exactly when it holds here and in every reachable state. This constructs one observer and determines all its answers. |
+| [Observer minimality](ToN.lean#L4349) | Exact | Soundness and saturation are needed whenever a state exists. Persistence is needed exactly when some move changes state, even if reversible. |
+| [Exhaustiveness](ToN.lean#L4302) | Equivalent | Given at least one allowed rule, all passing observers agree exactly when the rules agree on reachability. |
+| [Uniqueness with unrestricted transport](ToN.lean#L4320) | Refuted | With two distinct states, allowing no moves and allowing every move give different guarantees. Both observers meet all three requirements. |
+| [Expansion](ToN.lean#L5892) | Finite requirement | From size `n` it is possible to reach size `n+1`. The route may take several moves. |
+| [Scaling](ToN.lean#L5893) | Finite requirement | Adjoining the same independent system of positive size to both sides preserves reachability. |
+| [Cancellation](ToN.lean#L5894) | Finite requirement | If the enlarged comparison holds, it also holds after removing the common factor. |
+| [Nontriviality](ToN.lean#L5895) | Finite requirement | At least one comparison between positive sizes must fail. |
+| [Finite lossless representation](ToN.lean#L5926) | Equivalent | Together the four size rules are equivalent to allowing exactly those changes from A to B for which a partial decoder on B can recover every value of A. [Each rule is necessary](ToN.lean#L5973). |
+| [Combined finite checklist](ToN.lean#L6084) | Minimal | [A solution exists](ToN.lean#L6050). Of 128 selections from the three observer and four size rules, only all seven force the correct guarantees for every finite size. [Their reachability is unique](ToN.lean#L5959). |
+| [Infinite carriers](ToN.lean#L3983) | Open | A decoder [preserves all representable data](ToN.lean#L4001). What forces this comparison once states can be infinite? |
+| [Strict growth](ToN.lean#L4111) | Derived | Under lossless representation, preserving every guarantee and gaining one is equivalent to B carrying A while A cannot carry B. |
+| [Infinite extensibility](ToN.lean#L4124) | Derived | Add all predicates on A alongside A itself. [Diagonalization](ToN.lean#L4018) proves strict growth within the same universe. |
+| [Universe lift](ToN.lean#L4148) | Derived | Pairing evidence with a type lets each inhabited side carry every type of the old universe. [No old type can do this](ToN.lean#L4048). An empty side stays empty. |
+| [Erasure](ToN.lean#L5475) | Equivalent | A reading can be identified exactly when it agrees on all inputs merged into one output. [Constructing a total decoder](ToN.lean#L5495) also has to handle unused outputs. [Dropping a tag](ToN.lean#L5339) preserves the witness and loses the tag. |
+| [Distinguishing states](ToN.lean#L5515) | Equivalent | Tests suffice for every projection exactly when they separate every pair. [Single-state tests](ToN.lean#L5542) may leave at most one state untested. |
+| [Binary capacity](ToN.lean#L5648) | Exact | With unrestricted yes/no tests, `k` bits suffice for `n` states exactly when `n ≤ 2^k`. For six states the minimum falls from five single-state tests to three bits. |
+| [Block size and bit rate](ToN.lean#L5746) | Derived | For blocks of length `q > 0`, `p` bits suffice exactly when `n^q ≤ 2^p`. These comparisons determine the worst-case rate log₂ n. [One block length and budget](ToN.lean#L5863) can test a given finite target against all source sizes. |
+| [Reconstruction error](ToN.lean#L5402) | Derived | Under squared error, two merged readings `p, q` cost at least `(p − q)² / 2` in total. Their midpoint achieves the bound when it exists. |
+| [Recovery of proportions](ToN.lean#L5447) | Derived | Merge two cells with positive masses `(p₁, p₂)` and `(q₁, q₂)` in two distributions. One split restores both exactly when `p₁q₂ = p₂q₁`. |
+| [Relative entropy](https://github.com/near-research-org/N/blob/738f3c9693434e0ff155b7c9744de0b8a83bc86a/ToN/Kernel/Time.lean#L418-L523) | Conditional | Given the [logarithm laws](https://github.com/near-research-org/N/blob/738f3c9693434e0ff155b7c9744de0b8a83bc86a/ToN/Kernel/Time.lean#L238-L256), the archived proof derives the exact loss and a strict drop when the same cross products differ. |
+| [Entropy of a merge](ToN.lean#L15016) | Exact for positive counts | For two pairs of counts `(m,n)` and `(a,b)`, merging the cells loses relative entropy exactly when `m b ≠ n a`. Comparing integer powers gives the strictness test without a logarithm. [Recovery](ToN.lean#L15039) is equivalent to a common split under the finite checklist. |
+| [Gibbs inequality](ToN.lean#L15155) | Exact for finite positive counts | For histograms of equal total size, the likelihood under the observed proportions is maximal. Equality forces agreement in every cell. This recovers the [archived equality argument](https://github.com/near-research-org/N/blob/738f3c9693434e0ff155b7c9744de0b8a83bc86a/ToN/Kernel/Time.lean#L397-L417). Deriving the choice of an entropy measure from the Compass alone remains open. |
+| [Order of stages](ToN.lean#L4182) | Derived | Along a sequence that keeps every guarantee and gains one per step, permanent departure from stage `s` holds at `t` exactly when `s < t`. |
+| [Elementary moves](ToN.lean#L4446) | Equivalent | With decidable equality an edge is forced exactly when its endpoints are distinct, reachable and have no third state between them. A [least set of moves](ToN.lean#L4463) exists precisely when these edges generate all reachability. |
+| [One tick in N](ToN.lean#L4590) | Conditional | Allow all definable unary operations that preserve parallel and sequence. The moves `x → τ x` suffice to give the same guarantees, and every equivalent set of moves must include them. Under [broader growth rules](ToN.lean#L4604), advancing the root and advancing the leaves can both be irreducible. |
+| [Settled questions](ToN.lean#L11640) | Equivalent | Let every leaf accept a common continuation, with its dual at negative leaves. A yes/no question is settled when all completions agree. Keeping every settled question settled is equivalent to narrowing the set of completions. |
+| [Compass of Time](ToN.lean#L11678) | Exact in N | Among unary N expressions on arbitrary trees, the ones satisfying that law are exactly the powers of `τ`. The [only indivisible step](ToN.lean#L11694) is `τ`. This derives the [branch laws](ToN.lean#L11685) from an observation law. |
+| [Strict advancement](ToN.lean#L13481) | Equivalent | On any orbit of `τ`, an FTN edge from `s` to `t` exists exactly when some bit open at `s` has settled by `t`. [Reflection](ToN.lean#L13491) still uses the original stage checks. |
+| [Same futures](ToN.lean#L13547) | Exact | Two trees allow exactly the same completions iff they agree up to a simultaneous flip of the leaf signs. A [blank reference branch](ToN.lean#L13775) recovers the actual continuation, including its sign. |
+| [Transport and advance](ToN.lean#L13561) | Exact | A map preserving the order of futures and advancing every input can only preserve the tree or flip all its signs. Every [fixed left action](ToN.lean#L13516) preserves and reflects the order. Only the [identity action](ToN.lean#L13577) also advances every input in the weak sense. |
+| [Clock ambiguity](ToN.lean#L14060) | Two choices | A uniform right substitution producing one positive wire and an immediate successor at birth can insert a tick or a lift. [Exchanging them](ToN.lean#L14003) preserves the Compass. Only the tick is uniformly expressible on unknown N inputs. |
+| [Recovering interaction](ToN.lean#L13838) | Conditional | A [shared continuation](ToN.lean#L13806) on sequence-free operators, an ordered law for composition and substitution of equal actions under lift, tick and parallel suffice. [Reversing sequences](ToN.lean#L14194) preserves the Compass and changes execution. |
+| [One step in finite capacity](ToN.lean#L5945) | Derived | The least presentation of the four size rules has only `n → n+1`. The same [successor rule](ToN.lean#L4509) holds on the indices of any strict chain. |
+| [Stable arithmetic](ToN.lean#L4250) | Derived | A state-independent truth is guaranteed everywhere. The fixed interpretation of arithmetic has this form. |
+| [Staged judgments](ToN.lean#L3489) | Equivalent | For the earlier claim language, the [six requirements](ToN.lean#L3345) hold exactly when every judgment agrees with the reference. [Maximality with no self-certification](ToN.lean#L3519) gives the same answers. |
+| [Staged minimality](ToN.lean#L3812) | Exact | Of [512 subsets of nine properties](ToN.lean#L3836), 36 suffice. The two irredundant selections are the old six and the [unique shortest four](ToN.lean#L3826). The four use soundness, persistence, no self-certification and [saturation over admissible rivals](ToN.lean#L3698). |
+| [Consistency](ToN.lean#L3353) | Derived | In that language soundness excludes absurdity and `true = false` at every stage. |
+| [Eventual completeness](ToN.lean#L3519) | Derived | In the same fragment, maximality under soundness, persistence and no self-certification gives eventual admission of each true claim. |
+| [Self-certification](ToN.lean#L3446) | Conditional | Given persistence, no self-certification, growth at every step and stable arithmetic, a stage can certify exactly the earlier stages. [Matching this timing](ToN.lean#L4216) leaves the meaning of safety to be derived beyond the fragment. |
+| [Non-explosion](ToN.lean#L3380) | Open | The fragment excludes at least one claim at every stage. How should derivations behave under contradictory premises? |
+| [Structural forms and functors](ToN.lean#L692) | Conditional | Among the nine symbols, unique decomposition singles out the six forms. [Distribution over parallel branches](ToN.lean#L765) singles out the three operations. |
+| [Alphabet minimality](ToN.lean#L1513) | Exact | Of 512 subsets of the nine symbols, 23 express all closed trees and 10 express every operation on unknown inputs. The latter have [two irredundant bases](ToN.lean#L1525). Only `⊥ ↑ ∥ ∘ τ ⊙` works in six symbols. |
+| [Minimum under new mints](ToN.lean#L2044) | Exact | Even if each symbol names any composite N expression, generating every closed tree requires at least six distinct symbols. Three separate sources must introduce pile, parallel and tick. [Three more](ToN.lean#L2020) are needed to generate both signs and nested sequences without those features. [Both original bases attain six](ToN.lean#L2115). |
+| [The four shared forms](ToN.lean#L1710) | Exact | The two bases share `⊥ ↑ ∥ ∘`. The omitted forms `⊤ →` are precisely the possible outer forms of [trees that can be substituted at every leaf of an unknown input by a single N expression](ToN.lean#L1687). The only [shortest path](ToN.lean#L1735) keeping six of the nine symbols and all closed trees replaces `⊤` with `⊙` first, then `→` with `τ`. |
+| [Four profiles](ToN.lean#L10220) | Conditional | A [yes/no test](ToN.lean#L10083) ignores evolution, takes OR under superposition and reads each fork from the two branch answers, with either positive answer visible. All such tests agree on two trees exactly when the trees agree on the presence of pile and parallel. [All four combinations occur](ToN.lean#L10154). |
+| [Clock measurements](ToN.lean#L13419) | Exact | Run the tree on `⊤`. Compare ticking once at the root with ticking at every leaf. Does the order matter on any individual path? Are there more ticks overall at the leaves? These answers [detect pile and parallel](ToN.lean#L13378) and recover every presence test. |
+| [Sequence test](ToN.lean#L13716) | Exact | Move a tick across execution on `⊤`. The count increases exactly when a sequence occurs somewhere. [All eight combinations](ToN.lean#L13723) of lift, parallel and sequence occur. The first two readings describe shell content. The third detects stored composition. |
+| [The two leaves](ToN.lean#L13736) | Exact | The reversible actions that pass the sequence test without extra ticks come from exactly `⊤` and `⊥`. Only [the latter](ToN.lean#L13751) changes its argument for at least one input. |
+| [Recovering the four profiles](ToN.lean#L14564) | Conditional | The [local observation laws](ToN.lean#L14463) recover the same four profiles without assuming an interaction operation in the tests. [A recoding](ToN.lean#L14441) preserves the Compass, both tick positions and every encoded history while changing the profile classification on other trees. |
+| [Interaction on histories](ToN.lean#L14794) | Exact | On positive histories, preserving the starting history and both clock observations on each incoming shell forces concatenation. A [counterexample](ToN.lean#L14786) preserves the vacuum clock and all whole-history profiles while changing a new shell. |
+| [Particle history](ToN.lean#L10261) | Construction | The [archived particle](https://github.com/near-research-org/N/blob/699e1401a7683791311d7cc591a3f38ab39a5ebc/stdlib/ToN.bend#L1-L14) nests four kinds of shell above Birth. One encoding retains each shell and the terminal sign. [Evolution](ToN.lean#L10280) appends an empty shell. [Superposition](ToN.lean#L10296) concatenates histories. [The four profiles](ToN.lean#L10320) forget order and sign. The old names label whole shells. A shell can contain several structural forms. |
+| [Sign and polarity](ToN.lean#L10404) | Exact | Of the involutions that preserve both branch operations and commute with every left action, only flipping every leaf sign moves anything. [Polarity](ToN.lean#L10880) also reverses sequences, so it cannot play the central sign on all trees. |
+| [Naming the shells](ToN.lean#L10926) | Conditional | A [reading](ToN.lean#L10747) detects a vector and a spinor, separates all four profiles and respects the sign. [Both assignments](ToN.lean#L10833) work until we require recovery of [signed motion](ToN.lean#L10923) on chains. Then pile detects the spinor and parallel detects the vector. [Such a reading exists](ToN.lean#L10955). |
+| [Coupled shell](ToN.lean#L10855) | Derived | The product of the vector and spinor is nonzero exactly when both features occur. It is perpendicular to the spinor, so it contributes zero to the instantaneous change of squared length. |
+| [Shell vocabulary](ToN.lean#L11089) | Minimal | With empty input available, a snapshot needs two features. Given `τ` and `⊙`, [three constants suffice](ToN.lean#L11243) for all signed histories and [three are necessary](ToN.lean#L11220). With only `⊙`, [four suffice](ToN.lean#L11292) and [four are necessary](ToN.lean#L11321). |
+| [Finished steps](ToN.lean#L11214) | Exact | If every constant must already be a finished history, `τ` and `⊙` require the negative empty history and a one-step history of each nonempty profile. Combining two finished steps cannot recover a single coupled step. |
+| [One shell rule](ToN.lean#L11731) | Least | On histories with fixed sign, the settled-question order is exactly [prefix extension](ToN.lean#L11489). Every set of moves giving this order must allow each of the [four one-shell extensions](ToN.lean#L11564) from every prefix. [Without fresh input](ToN.lean#L13242), a uniformly causal N step can append only vacuum. |
+| [Remaining choices](ToN.lean#L13214) | Exact | At a fixed horizon and sign, an allowed extension is elementary iff the optimal remaining budget falls by two bits. [Unknown sign](ToN.lean#L11910) costs one additional bit overall. [Depth alone](ToN.lean#L11568) cannot certify an extension. |
+| [Profile erasure](ToN.lean#L12117) | Exact | A known left action [retains its full input](ToN.lean#L11977). Looking only at the two features can hide zero, one or two bits. [Two tests](ToN.lean#L12030) determine recoverability. [No single totally ordered scale](ToN.lean#L12038) can. |
+| [A single construction rule](ToN.lean#L1804) | Scope | One rule applies a chosen operation to already constructed arguments. The [six-symbol minimum](ToN.lean#L2044) counts choices of operation. [Any finite set of fixed inputs](ToN.lean#L10364) still misses some N trees if we allow all nine operations except forming a new sequence. |
+| [Recovering arguments](ToN.lean#L2165) | Incompatible | Even with arbitrary N mints, if every operation lets us recover all its arguments, no expression can implement `X ↦ ⊙ X ⊤`. That operation identifies `⊤` with `∘ ⊤ ⊤` but distinguishes `⊤` from `⊥`. |
+| [One test tree](ToN.lean#L1548) | Shortest | Producing `→ ↑ ∥ ⊤ ∘ ⊤ ⊥` suffices to establish closed expressiveness. [Withhold the primitive →](ToN.lean#L1551) and the same test establishes uniform expressiveness. Seven nodes are minimal for [closed](ToN.lean#L1627) and [uniform](ToN.lean#L1657) tests. |
+| [Parallel as a uniform Chu tensor](ToN.lean#L2376) | Refuted | This interpretation fails if it also preserves truth and polarity. |
+| [Quaternionic dimension](ToN.lean#L7706) | Conditional | In the Cayley–Dickson tower with `4 ≠ 0`, only two of 64 subsets of the six signed tests isolate quaternions. Noncommutativity and associativity suffice. For octonions the minimal pair is nonassociativity and norm composition. What forces the tower? |
+| [Norm composition](ToN.lean#L7578) | Exact | Under the scalar laws, squared norm is multiplicative precisely at levels 0–3 or when `4 = 0`. [Arithmetic modulo four](ToN.lean#L7624) realizes the latter case at every level. |
+| [Hurwitz integers](ToN.lean#L8761) | Exact | For rational quaternions, test whether squared lengths at `q, q+1, q+i, q+j, q+k` are integers. Any four suffice, no three do. Six of 32 selections work. |
+| [Hurwitz units](ToN.lean#L10546) | Exact | The 24 units form [12 antipodal pairs](ToN.lean#L10526), four integral and eight half-integral. [Even and odd functions](ToN.lean#L10612) each have one free integer per pair. Both use all 12 pairs. |
+| [Cycling the axes](ToN.lean#L8501) | Derived | The [earlier characterization](ToN.lean#L8331) assumed a unit cycling the axes. The largest family passing the squared-length tests contains such a unit automatically. |
+| [Geometry and time](ToN.lean#L8200) | Conditional | Quaternion coordinates split uniquely into a scalar and three vector components. [Order of interaction](ToN.lean#L9853) gives a transverse displacement for faithful readings of signed chains. Their physical interpretation remains open. |
+| [Two ends of a tick](ToN.lean#L11043) | Derived | The difference `Lq − qR` transforms consistently for all 24 Hurwitz units when a change of frame acts on the corresponding end. [Locking the axes together](ToN.lean#L11059) fails for a one-sided change by `i`. |
+| [Archived Compass](ToN.lean#L10643) | Partial | The [geometric split](https://github.com/near-research-org/N/blob/b869902dd743bae57791d39a88183ceb8dfa7001/ToN/Kernel/Time.lean#L117-L119) follows from multiplication. The [archived inference rule](https://github.com/near-research-org/N/blob/2a693e0c80fbcd11593fd602998ec4fb11578f52/kernel/hurwitz_omega.bend#L2954-L2967) generalizes over instances. The [monotone potential](https://github.com/near-research-org/N/blob/2a693e0c80fbcd11593fd602998ec4fb11578f52/kernel/equidynamics.bend#L31-L45) was supplied separately. A [tick](ToN.lean#L10719) multiplies squared length by five in the current faithful example. |
+| [Two clock positions](ToN.lean#L12449) | Conditional | Take composites of one-sided substitutions that preserve empty positive content at birth and have a positive tick count doubling on the second application. The only irreducible motions are root and leaf ticks. [Only the leaf tick](ToN.lean#L13180) preserves every settled question. |
+| [Interaction law](ToN.lean#L12725) | Conditional | Integer bilinearity and covariance under all 24 Hurwitz units force `F(v,q) = (vq)c`. [A nonzero coefficient](ToN.lean#L13441) gives a response exactly when both clock tests fire. [Zero radial work](ToN.lean#L12756) is equivalent to compatibility with independent right multiplication. |
+| [Energy direction](ToN.lean#L12858) | Underdetermined | Adding a drift compatible with both actions gives `−γq + c·vq` for scalar coefficients under right independence. [Every integer pair](ToN.lean#L12869) is possible. Symmetry leaves the sign of damping free. |
+| [Losing the order](ToN.lean#L12981) | Exact | If the two tick results are averaged, their common squared length splits into squared length of the mean and squared half-difference. This loss is [positive exactly on paths with pile](ToN.lean#L13037). The discarded term is the [unique optimal drive](ToN.lean#L13117) for alignment gain minus squared effort. |
+| [Reversal of signed chains](ToN.lean#L9922) | Derived | [Substitute the same single tick on opposite sides](ToN.lean#L1680) to get `→` and `τ`. Reversing the unary nodes while keeping the sign exchanges them and [reverses the order of superposition](ToN.lean#L9915). |
+| [Mirror plane](ToN.lean#L10006) | Derived | For any faithful integer quaternion reading with letters A and B, reversal reflects across the plane normal to AB − BA in the vector part. [Palindromes lie exactly on the plane](ToN.lean#L10038). In the [current coordinates](ToN.lean#L9898) only the k component changes sign. |
+| [Mirror on all trees](ToN.lean#L1743) | Refuted | Exchanging the ends cannot preserve parallel branching. Even without that condition, no bijection reverses [superposition](ToN.lean#L1755) or [structural substitution](ToN.lean#L1776) on all trees. |
+| [Verifier agreement](ToN.lean#L9211) | Conditional | All [checked verifiers](ToN.lean#L9160) agree on the specified observations. The checks already require six codes, strict stage comparison and the quaternion operations. |
+| [Closure under interaction](ToN.lean#L3990) | Partial | Decoders compose. Which other interactions must preserve the guarantees? |
+| [Constructivity](ToN.lean#L3361) | Partial | The fragment converts evidence of truth into derivations. Effective proof search remains open. |
+| [Axiom dependencies](ToN.lean#L15266) | Checked | Lean reports no axiom dependencies for the audited results. Their explicit hypotheses still matter. |
+| Universality | Open | Which other theories must N represent, and what must the representation preserve? |
+| Self-description | Open | Can N express its own judgments and checking rules faithfully? |
+| Computational universality | Open | Exhibit a faithful simulation of a universal computation model. |
+| [Theory of N](ToN.lean#L15181) | Open | [The current theorem](ToN.lean#L15235) assembles results about the chosen model. Can one set of requirements force the observational, mathematical and geometric results together? |
+
+**How to read the six symbols.** A complete expression unfolds into
+one [category](ToN.lean#L42). Any category can act on an input. The
+first four rows describe structure. The last two describe dynamics.
+
+| Symbol | Working name | What it does |
+|---|---|---|
+| `⊥` | Negative leaf | Acting on a tree exchanges its signs and reverses its sequences. |
+| `↑ A` | Lift | Wraps A in one layer. Acting with the result keeps that layer around the output. |
+| `∥ A B` | Parallel | Keeps two branches. Both receive the same input when the pair acts. |
+| `∘ A B` | Sequence | Stores two branches. When run, B acts first and A acts on its result. |
+| `τ A` | Evolution | Adds one tick to every leaf of A while retaining stored sequences. |
+| `⊙ A X` | Interaction | Runs A on X. This is the operation called superposition. |
+
+**Inference.** The [Compass of Time](ToN.lean#L11640) says that an
+advance must keep settled questions settled.
+
+**When are structure and dynamics the same?** For any tree A, compare
+`τ A` with `⊙ A ○`, where `○` is one empty step. [They agree exactly
+when A contains no sequence](ToN.lean#L13675). Both readings use the same
+continuation. Interaction executes the stored sequences first.
+
+**Identity is a behavior.** In the [archived category laws](https://github.com/near-research-org/N/blob/738f3c9693434e0ff155b7c9744de0b8a83bc86a/ToN/Kernel/Category.lean#L50-L63)
+identity leaves its input unchanged. Both `⊤` and `∘ ⊤ ⊤` do this. Evolve
+each and run on `⊤`. The first gives one tick, the second gives two.
+[Only the bare positive leaf](ToN.lean#L13689) agrees with the identity
+both now and after advancing both operators once.
+
+**Where the two sixes meet.** Starting with `⊥ ↑ ∥ ∘ τ ⊙`, recover
+`⊤` as `⊙ ⊥ ⊥`. Then `τ ⊤` gives one tick, and applying that tree to
+`X` gives `→ X`. On `↑ ⊤`, the [two orders](ToN.lean#L9110) give
+`(1, 2, 2, −4)` and `(1, 2, 2, 4)`. The reflection exchanges these
+two results. It leaves the sign at the end of the chain intact.
+
+**What picks the names?** The [archived action](https://github.com/near-research-org/N/blob/d4e78893189ce382d2a8e71368f5d689bd219638/world_model/lib/discrete_quantum_numbers.n#L159-L165)
+sends a vector `v` to `u v ū` and a spinor `q` to `u q`. Replacing `u`
+by `−u` [leaves the first unchanged and negates the second](ToN.lean#L10677).
+For `↑ ⊤` and `↑ ⊥` the [differences between the two tick orders](ToN.lean#L11002)
+are `−8k` and `+8k`. Any reading that recovers that difference has to
+distinguish the two inputs. Only its spinor component can do so.
+
+**What carries the history?** The same two flags, `unit` and `half`,
+appeared under [Hurwitz](https://github.com/near-research-org/N/blob/b962964e8d02fe1550724e931cd0c04f08187d88/stdlib/ToN.bend#L3-L5),
+[Spacetime](https://github.com/near-research-org/N/blob/8b2adfcdaedb5aba71903b37a015fff21a89d349/stdlib/ToN.bend#L3-L5)
+and [Particle](https://github.com/near-research-org/N/blob/487ee2769c06789f0f28f1f1e4106430ad16541a/stdlib/ToN.bend#L1-L3).
+After [four named shells](https://github.com/near-research-org/N/blob/b9f3245a32ed27672ee8a8bb2ad2106fe18bd547/stdlib/ToN.bend#L1-L6)
+replaced the flags, a [signed leaf carried a whole history](https://github.com/near-research-org/N/blob/699e1401a7683791311d7cc591a3f38ab39a5ebc/stdlib/ToN.bend#L1-L14).
+Today the [physical reading](ToN.lean#L13434) requires recovery of signed
+motion. Identifying a particular particle would require explaining its
+observable behavior over time.
+
+**Where does the fourth quaternion direction appear?** On a signed
+chain, take `lift` as i and `step` as j. Then `evolveLift` gives ij = k,
+while `tickLift` gives ji = −k. The [archived photon calculation](https://github.com/near-research-org/N/blob/d4e78893189ce382d2a8e71368f5d689bd219638/world_model/lib/photon.n#L87-L95)
+extracts k as (ij − ji)/2. In the [faithful chain reading](ToN.lean#L9110)
+the same two orders differ by 8k.
+
+Two bits can label either the four [shell profiles](ToN.lean#L10089)
+or the four [quaternion axes up to sign](ToN.n#L298). Their products
+differ. [Presence combines by OR](ToN.lean#L10124), so combining a
+profile with itself preserves it. Axis labels combine by XOR, so every
+axis squared returns to the scalar axis. No relabeling preserves both
+products. The four structural symbols are a third grouping with
+different roles and numbers of arguments.
+
+Read a **shell** as the contents of one step. The four names tell you
+which features are present. The unfolded tree also records their order,
+the signs and the branching inside the step.
+
+| Mint | Read as | Tick placement matters along a path | More ticks at the leaves |
+|---|---|---|---|
+| `○` | Vacuum | No | No |
+| `ψ` | Spinor | Yes | No |
+| `V` | Vector | No | Yes |
+| `coupled` | Spinor and vector in the same step | Yes | Yes |
+
+**One step or two?** In the [N examples](ToN.n#L499), `○` is one empty
+step. Birth has no steps. `lift` and `copy` contribute features before
+a step closes. Read the prefix expressions from the inside out.
+
+```n
+○              step
+ψ              ⊙ lift ○
+V              ⊙ copy ○
+coupled        ⊙ lift V
+otherOrder     ⊙ copy ψ
+twoShells      ⊙ ψ V
+```
+
+All three final lines give both features. The first two use one boundary
+and arrange the features differently. The third uses two boundaries.
+[Lean distinguishes all three trees](ToN.lean#L13272). The choice to
+put the pile outside the fork in `coupled` is a convention. The history
+fragment permits [only identical branches](ToN.lean#L11393) and contains
+no sequences, so the six-symbol minimum for all of N still applies.
+
+**Why a direction emerges.** A root tick puts a new step before existing
+work. A leaf tick extends the work already there. On `ψ` the distinction
+is visible with [three small programs](ToN.lean#L13281).
+
+```sh
+emit --unfold atRoot     < ToN.n   # ⊙ τ ⊙ ⊥ ⊥ ↑ ⊙ τ ⊙ ⊥ ⊥ ⊙ ⊥ ⊥
+emit --unfold atLeaves   < ToN.n   # ↑ ⊙ τ ⊙ ⊥ ⊥ ⊙ τ ⊙ ⊥ ⊥ ⊙ ⊥ ⊥
+emit --unfold nextVacuum < ToN.n   # ↑ ⊙ τ ⊙ ⊥ ⊥ ⊙ τ ⊙ ⊥ ⊥ ⊙ ⊥ ⊥
+```
+
+Ask whether the completed tree is exactly `→ ↑ → ⊤`. For `ψ` the
+answer is settled. Every completion starts with `↑`, so the answer is
+no. A root tick reopens the question because the final leaf can now
+be `⊤` or `⊥`. A leaf tick keeps it settled. On a
+history, [right action by the vacuum](ToN.lean#L11261) already computes
+this leaf tick. On general N trees, `⊙` executes sequences while `τ`
+preserves them.
+
+For a concrete information budget, leave three positions in a history
+with a known sign. There are 64 possible completions. Committing one
+shell leaves 16, reducing the optimal budget from six bits to four.
+This counts alternatives at a fixed horizon. The stored history itself
+[can still be recovered](ToN.lean#L11966). In the quaternion reading,
+averaging the two orders for `↑ ⊤` instead gives [25 = 9 + 16](ToN.lean#L13044)
+in squared length. These are different measurements. Neither calculation
+assumes a distribution over inputs or a physical unit of energy.
+
+**Why the three meanings of minimality matter.** On three states, a
+directed triangle and a path with arrows both ways each let every state
+reach every other state. Neither graph can lose an edge. The triangle
+uses three edges and the path uses four.
+
+In a separate enumeration of all 1,048,576 loop-free directed graphs on
+five labeled states, grouping by reachability gave 6,942 classes. Of
+these, 4,436 had one irredundant graph and 236 had irredundant graphs
+of different sizes. The count tests each edge by deleting it and checking
+whether its endpoints remain connected in the same direction.
+
+Run `lean -DwarningAsError=true ToN.lean` with Lean 4.34.1 to check the
+local theorems. The graph counts above are a separate calculation.
+
 ## Install a release
 
 Use the GitHub CLI signed in to an account with access to this repository.
 Run from the repository root.
 
 ```sh
-make -C bootstrap install VERSION=n-v0.2.0
+make -C bootstrap install VERSION=n-v0.3.0
 emit RET < bootstrap/ARM64.n | xxd -p
 ```
 
@@ -44,24 +321,22 @@ the pinned SHA-256 of the `n-v0.1.0` release to verify its starting emitter.
 ## The Unfolder
 
 Each line mints a name for one prefix expression. Names refer to earlier
-mints. Comments start with `#`. The Unfolder resolves the names and applies
-the three functors until only the six structural forms remain.
-
-The `--unfold` option is available starting with `n-v0.2.0`.
+mints. Comments start with `#`. The Unfolder resolves names, evaluates the
+dynamics and prints a self-contained expression in the same syntax.
 
 ```sh
-printf 's ∘ ↑ ⊤ → ⊤\nresult ⊙ s ⊥\n' | emit --unfold result
-# ↑ → ⊥
+printf 'keep ⊙ ⊥ ⊥\ns ∘ ↑ keep τ keep\nresult ⊙ s ⊥\n' | emit --unfold result
+# ↑ ⊙ τ ⊙ ⊥ ⊥ ⊥
 ```
 
-Here `s` applies the right action first, giving `→ ⊥`. The left action
-then wraps that result in `↑`.
+Here `s` first applies `τ keep` to the negative leaf, adding a tick.
+The left action then wraps that result in `↑`.
 
-| Functor | Rule |
+| Expression | Rule |
 | --- | --- |
-| `† X` polarity | Exchange `⊤` and `⊥` at the leaves. Reverse the two children of each `∘`. |
-| `τ X` evolution | Put one `→` around each leaf. Preserve the existing structure. |
-| `⊙ X Y` superposition | `⊤` returns `Y` and `⊥` returns `† Y`. Recurse under `↑` and `→`, apply both sides of `∥` to `Y`, and apply `∘` right to left. |
+| `⊙ ⊥ X` polarity | Exchange the signs of the leaves. Reverse the two children of each `∘`. |
+| `τ X` evolution | Add one tick to every leaf. Preserve the existing structure. |
+| `⊙ X Y` superposition | The positive leaf returns `Y` and the negative leaf returns its dual. Recurse under lifts and ticks, apply both sides of `∥` to `Y`, and apply `∘` right to left. |
 
 Both output paths check every declaration before writing. `--unfold NAME`
 prints one expression you can mint again. `emit NAME` also requires a whole
@@ -70,6 +345,34 @@ still use the wrong symbol for the intended operation.
 
 Exit codes are 1 for syntax, 2 for unknown names, 3 for invalid instruction
 shapes, 64 for usage and 74 for I/O or allocation failure.
+
+### Source and unfolded form
+
+Both the emitter and the Lean reader accept `⊥ ↑ ∥ ∘ τ ⊙` as primitives.
+The three older spellings below are reserved and cause a syntax error.
+To migrate older source, replace each occurrence as follows.
+
+| Retired spelling | Expansion using the six symbols |
+| --- | --- |
+| `⊤` | `⊙ ⊥ ⊥` |
+| `† X` | `⊙ ⊥ X` |
+| `→ X` | `⊙ τ ⊙ ⊥ ⊥ X` |
+
+Internally, unfolding leaves six structural forms, `⊤ ⊥ ↑ → ∥ ∘`.
+In [ToN.n](ToN.n), `⊙ step lift` ticks the root of the lift, while
+`τ lift` reaches the leaf inside it.
+
+```sh
+emit --unfold tickLift < ToN.n     # ⊙ τ ⊙ ⊥ ⊥ ↑ ⊙ ⊥ ⊥
+emit --unfold evolveLift < ToN.n   # ↑ ⊙ τ ⊙ ⊥ ⊥ ⊙ ⊥ ⊥
+lean ToN.lean
+```
+
+[ToN.lean](ToN.lean) reads the mints directly. `N.uniformBasis` proves
+minimality among subsets of the nine symbols for expressions on arbitrary
+inputs. `N.structuralBasis` proves unique decomposition, and
+`N.exactlyFunctors` identifies the three operations that distribute
+over parallel branches in their first argument.
 
 ## Releases
 

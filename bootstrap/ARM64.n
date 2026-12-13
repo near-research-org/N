@@ -4,21 +4,21 @@
 
 # Bits
 
-0₂      ⊤
-1₂      † 0₂
+0₂      ⊙ ⊥ ⊥
+1₂      ⊥
 
 # The same bits acting on an input X.
 
 keep      0₂      # ⊙ keep X gives X
-flip      1₂      # ⊙ flip X gives † X
+flip      1₂      # ⊙ flip X flips the polarity of X
 
 00₂     ∥ keep keep
 01₂     ∥ keep flip
-10₂     † 01₂
-11₂     † 00₂
+10₂     ⊙ flip 01₂
+11₂     ⊙ flip 00₂
 
 copy      00₂     # ⊙ copy X gives ∥ X X
-dualPair  01₂     # ⊙ dualPair X gives ∥ X † X
+dualPair  01₂     # ⊙ dualPair X gives ∥ X ⊙ flip X
 
 # Nibbles. Polarity pairs each digit with its complement.
 
@@ -30,14 +30,14 @@ dualPair  01₂     # ⊙ dualPair X gives ∥ X † X
 5₁₆     ⊙ copy 01₂
 6₁₆     ⊙ dualPair 01₂
 7₁₆     ∥ 01₂ 11₂
-8₁₆     † 7₁₆
-9₁₆     † 6₁₆
-A₁₆     † 5₁₆
-B₁₆     † 4₁₆
-C₁₆     † 3₁₆
-D₁₆     † 2₁₆
-E₁₆     † 1₁₆
-F₁₆     † 0₁₆
+8₁₆     ⊙ flip 7₁₆
+9₁₆     ⊙ flip 6₁₆
+A₁₆     ⊙ flip 5₁₆
+B₁₆     ⊙ flip 4₁₆
+C₁₆     ⊙ flip 3₁₆
+D₁₆     ⊙ flip 2₁₆
+E₁₆     ⊙ flip 1₁₆
+F₁₆     ⊙ flip 0₁₆
 
 # Bytes. Read ∥ left to right, most significant bit first.
 
@@ -80,14 +80,17 @@ F₁₆     † 0₁₆
 24₁₆    ∥ 2₁₆ 4₁₆
 25₁₆    ∥ 2₁₆ 5₁₆
 26₁₆    ∥ 2₁₆ 6₁₆
+28₁₆    ∥ 2₁₆ 8₁₆
 29₁₆    ∥ 2₁₆ 9₁₆
 2A₁₆    ∥ 2₁₆ A₁₆
 2B₁₆    ∥ 2₁₆ B₁₆
+2C₁₆    ∥ 2₁₆ C₁₆
 2D₁₆    ⊙ dualPair 2₁₆
 2E₁₆    ∥ 2₁₆ E₁₆
 2F₁₆    ∥ 2₁₆ F₁₆
 30₁₆    ∥ 3₁₆ 0₁₆
 31₁₆    ∥ 3₁₆ 1₁₆
+32₁₆    ∥ 3₁₆ 2₁₆
 33₁₆    ⊙ copy 3₁₆
 34₁₆    ∥ 3₁₆ 4₁₆
 35₁₆    ∥ 3₁₆ 5₁₆
@@ -108,20 +111,24 @@ F₁₆     † 0₁₆
 4A₁₆    ∥ 4₁₆ A₁₆
 4C₁₆    ∥ 4₁₆ C₁₆
 4D₁₆    ∥ 4₁₆ D₁₆
+4F₁₆    ∥ 4₁₆ F₁₆
 50₁₆    ∥ 5₁₆ 0₁₆
 51₁₆    ∥ 5₁₆ 1₁₆
 52₁₆    ∥ 5₁₆ 2₁₆
 53₁₆    ∥ 5₁₆ 3₁₆
 54₁₆    ∥ 5₁₆ 4₁₆
 56₁₆    ∥ 5₁₆ 6₁₆
+57₁₆    ∥ 5₁₆ 7₁₆
 58₁₆    ∥ 5₁₆ 8₁₆
 5B₁₆    ∥ 5₁₆ B₁₆
 5C₁₆    ∥ 5₁₆ C₁₆
+5D₁₆    ∥ 5₁₆ D₁₆
 5F₁₆    ∥ 5₁₆ F₁₆
 60₁₆    ∥ 6₁₆ 0₁₆
 61₁₆    ∥ 6₁₆ 1₁₆
 62₁₆    ∥ 6₁₆ 2₁₆
 63₁₆    ∥ 6₁₆ 3₁₆
+65₁₆    ∥ 6₁₆ 5₁₆
 68₁₆    ∥ 6₁₆ 8₁₆
 69₁₆    ⊙ dualPair 6₁₆
 6A₁₆    ∥ 6₁₆ A₁₆
@@ -139,99 +146,102 @@ F₁₆     † 0₁₆
 7C₁₆    ∥ 7₁₆ C₁₆
 7D₁₆    ∥ 7₁₆ D₁₆
 7F₁₆    ∥ 7₁₆ F₁₆
-80₁₆    † 7F₁₆
+80₁₆    ⊙ flip 7F₁₆
 81₁₆    ∥ 8₁₆ 1₁₆
-82₁₆    † 7D₁₆
-83₁₆    † 7C₁₆
-84₁₆    † 7B₁₆
-85₁₆    † 7A₁₆
+82₁₆    ⊙ flip 7D₁₆
+83₁₆    ⊙ flip 7C₁₆
+84₁₆    ⊙ flip 7B₁₆
+85₁₆    ⊙ flip 7A₁₆
 87₁₆    ⊙ dualPair 8₁₆
 88₁₆    ⊙ copy 8₁₆
 89₁₆    ∥ 8₁₆ 9₁₆
 8A₁₆    ∥ 8₁₆ A₁₆
-8B₁₆    † 74₁₆
-8C₁₆    † 73₁₆
-8D₁₆    † 72₁₆
-8E₁₆    † 71₁₆
-8F₁₆    † 70₁₆
+8B₁₆    ⊙ flip 74₁₆
+8C₁₆    ⊙ flip 73₁₆
+8D₁₆    ⊙ flip 72₁₆
+8E₁₆    ⊙ flip 71₁₆
+8F₁₆    ⊙ flip 70₁₆
 90₁₆    ∥ 9₁₆ 0₁₆
 91₁₆    ∥ 9₁₆ 1₁₆
-92₁₆    † 6D₁₆
+92₁₆    ⊙ flip 6D₁₆
 93₁₆    ∥ 9₁₆ 3₁₆
-94₁₆    † 6B₁₆
-97₁₆    † 68₁₆
+94₁₆    ⊙ flip 6B₁₆
+95₁₆    ∥ 9₁₆ 5₁₆
+97₁₆    ⊙ flip 68₁₆
+99₁₆    ∥ 9₁₆ 9₁₆
 9A₁₆    ∥ 9₁₆ A₁₆
-9F₁₆    † 60₁₆
-A0₁₆    † 5F₁₆
+9F₁₆    ⊙ flip 60₁₆
+A0₁₆    ⊙ flip 5F₁₆
 A1₁₆    ∥ A₁₆ 1₁₆
-A4₁₆    † 5B₁₆
+A4₁₆    ⊙ flip 5B₁₆
 A5₁₆    ⊙ dualPair A₁₆
 A8₁₆    ∥ A₁₆ 8₁₆
-A9₁₆    † 56₁₆
+A9₁₆    ⊙ flip 56₁₆
 AA₁₆    ⊙ copy A₁₆
-AB₁₆    † 54₁₆
-AD₁₆    † 52₁₆
+AB₁₆    ⊙ flip 54₁₆
+AD₁₆    ⊙ flip 52₁₆
 B1₁₆    ∥ B₁₆ 1₁₆
 B4₁₆    ⊙ dualPair B₁₆
-B5₁₆    † 4A₁₆
-B6₁₆    † 49₁₆
-B7₁₆    † 48₁₆
+B5₁₆    ⊙ flip 4A₁₆
+B6₁₆    ⊙ flip 49₁₆
+B7₁₆    ⊙ flip 48₁₆
 B8₁₆    ∥ B₁₆ 8₁₆
 BA₁₆    ∥ B₁₆ A₁₆
-BE₁₆    † 41₁₆
-BF₁₆    † 40₁₆
-C0₁₆    † 3F₁₆
+BE₁₆    ⊙ flip 41₁₆
+BF₁₆    ⊙ flip 40₁₆
+C0₁₆    ⊙ flip 3F₁₆
 C1₁₆    ∥ C₁₆ 1₁₆
-C2₁₆    † 3D₁₆
+C2₁₆    ⊙ flip 3D₁₆
 C3₁₆    ⊙ dualPair C₁₆
-C6₁₆    † 39₁₆
-C9₁₆    † 36₁₆
-CA₁₆    † 35₁₆
-CB₁₆    † 34₁₆
+C6₁₆    ⊙ flip 39₁₆
+C9₁₆    ⊙ flip 36₁₆
+CA₁₆    ⊙ flip 35₁₆
+CB₁₆    ⊙ flip 34₁₆
+CC₁₆    ∥ C₁₆ C₁₆
 CD₁₆    ∥ C₁₆ D₁₆
-CE₁₆    † 31₁₆
-D1₁₆    † 2E₁₆
+CE₁₆    ⊙ flip 31₁₆
+D1₁₆    ⊙ flip 2E₁₆
 D2₁₆    ⊙ dualPair D₁₆
 D3₁₆    ∥ D₁₆ 3₁₆
-D4₁₆    † 2B₁₆
-D6₁₆    † 29₁₆
+D4₁₆    ⊙ flip 2B₁₆
+D6₁₆    ⊙ flip 29₁₆
 D7₁₆    ∥ D₁₆ 7₁₆
 D8₁₆    ∥ D₁₆ 8₁₆
-DA₁₆    † 25₁₆
-DC₁₆    † 23₁₆
+DA₁₆    ⊙ flip 25₁₆
+DC₁₆    ⊙ flip 23₁₆
 DD₁₆    ⊙ copy D₁₆
-E0₁₆    † 1F₁₆
+E0₁₆    ⊙ flip 1F₁₆
 E1₁₆    ⊙ dualPair E₁₆
-E2₁₆    † 1D₁₆
-E3₁₆    † 1C₁₆
-E4₁₆    † 1B₁₆
-E7₁₆    † 18₁₆
-E9₁₆    † 16₁₆
-EA₁₆    † 15₁₆
-EB₁₆    † 14₁₆
-EC₁₆    † 13₁₆
-ED₁₆    † 12₁₆
+E2₁₆    ⊙ flip 1D₁₆
+E3₁₆    ⊙ flip 1C₁₆
+E4₁₆    ⊙ flip 1B₁₆
+E7₁₆    ⊙ flip 18₁₆
+E9₁₆    ⊙ flip 16₁₆
+EA₁₆    ⊙ flip 15₁₆
+EB₁₆    ⊙ flip 14₁₆
+EC₁₆    ⊙ flip 13₁₆
+ED₁₆    ⊙ flip 12₁₆
 EE₁₆    ⊙ copy E₁₆
-EF₁₆    † 10₁₆
+EF₁₆    ⊙ flip 10₁₆
 F0₁₆    ⊙ dualPair F₁₆
-F1₁₆    † 0E₁₆
-F2₁₆    † 0D₁₆
-F3₁₆    † 0C₁₆
-F4₁₆    † 0B₁₆
-F5₁₆    † 0A₁₆
-F6₁₆    † 09₁₆
-F7₁₆    † 08₁₆
-F8₁₆    † 07₁₆
-F9₁₆    † 06₁₆
-FA₁₆    † 05₁₆
-FB₁₆    † 04₁₆
-FC₁₆    † 03₁₆
-FD₁₆    † 02₁₆
-FE₁₆    † 01₁₆
+F1₁₆    ⊙ flip 0E₁₆
+F2₁₆    ⊙ flip 0D₁₆
+F3₁₆    ⊙ flip 0C₁₆
+F4₁₆    ⊙ flip 0B₁₆
+F5₁₆    ⊙ flip 0A₁₆
+F6₁₆    ⊙ flip 09₁₆
+F7₁₆    ⊙ flip 08₁₆
+F8₁₆    ⊙ flip 07₁₆
+F9₁₆    ⊙ flip 06₁₆
+FA₁₆    ⊙ flip 05₁₆
+FB₁₆    ⊙ flip 04₁₆
+FC₁₆    ⊙ flip 03₁₆
+FD₁₆    ⊙ flip 02₁₆
+FE₁₆    ⊙ flip 01₁₆
 FF₁₆    ⊙ copy F₁₆
 
 # Split the five-bit register number into a bank bit and a four-bit index.
-# Under † the padding flips once. In ∘ keep X the two flips cancel on X.
+# Under polarity the padding flips once. In ∘ keep X the two flips cancel on X.
 
 lowerBank   ∥ 00₂ ∥ 0₂ ∘ keep 0₂
 upperBank   ∥ 00₂ ∥ 0₂ ∘ keep 1₂
@@ -272,8 +282,8 @@ XZR     ∥ upperBank ∘ keep F₁₆
 
 # MOV carries the source in its high half and the destination in its low half.
 
-fromX1    ∘ AA₁₆ ⊙ X1 ⊤      # AA 000rrrrr
-toX0      ∘ 03₁₆ ⊙ † X0 ⊤    # 03 111rrrrr
+fromX1    ∘ AA₁₆ ⊙ X1 keep         # AA 000rrrrr
+toX0      ∘ 03₁₆ ⊙ ⊙ flip X0 keep  # 03 111rrrrr
 
 # Load and store share the register and address fields.
 
@@ -300,9 +310,9 @@ RET     ∘ ∘ D6₁₆ 5F₁₆ viaX30         # ret
 
 # Save the caller's frame pointer and return address across a nested call.
 
-framePair  ∘ 7B₁₆ ⊙ † X29 ⊤          # x29, x30, [sp]
+framePair  ∘ 7B₁₆ ⊙ ⊙ flip X29 keep  # x29, x30, [sp]
 STP        ∘ ∘ A9₁₆ BF₁₆ framePair   # stp x29, x30, [sp, #-16]!
-FRAME      ∘ ∘ 91₁₆ 00₁₆ ∘ 03₁₆ ⊙ † X29 ⊤  # mov x29, sp
+FRAME      ∘ ∘ 91₁₆ 00₁₆ ∘ 03₁₆ ⊙ ⊙ flip X29 keep  # mov x29, sp
 LDP        ∘ ∘ A8₁₆ C1₁₆ framePair   # ldp x29, x30, [sp], #16
 
 # Across instructions, ∘ runs its right side first.
@@ -357,7 +367,7 @@ saveStack           ∘ ∘ A9₁₆ 03₁₆ ∘ 6B₁₆ F9₁₆      # stp x
 saveArena           ∘ ∘ A9₁₆ 04₁₆ ∘ 73₁₆ FB₁₆      # stp x27, x28, [sp, #64]
 keepIO              ∘ ∘ AA₁₆ 02₁₆ ∘ 03₁₆ F3₁₆      # mov x19, x2
 checkArgc           ∘ ∘ 71₁₆ 00₁₆ ∘ 08₁₆ 1F₁₆      # cmp w0, #2
-requireName         ∘ ∘ 54₁₆ 00₁₆ ∘ 33₁₆ 83₁₆      # b.lo usage (+412)
+requireName         ∘ ∘ 54₁₆ 00₁₆ ∘ 34₁₆ 23₁₆      # b.lo usage (+417)
 target              ∘ ∘ F9₁₆ 40₁₆ ∘ 04₁₆ 29₁₆      # ldr x9, [x1, #8]
 optionText          ∘ ∘ AA₁₆ 09₁₆ ∘ 03₁₆ EA₁₆      # mov x10, x9
 optionStart         ∘ ∘ D2₁₆ 85₁₆ ∘ A5₁₆ AB₁₆      # mov x11, #0x2d2d
@@ -376,7 +386,7 @@ asBinary            ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 01₁₆      # b.ne 
 nextOption          ∘ ∘ D3₁₆ 48₁₆ ∘ FD₁₆ 6B₁₆      # lsr x11, x11, #8
 moreOption          ∘ ∘ 35₁₆ FF₁₆ ∘ FF₁₆ 8C₁₆      # cbnz w12, option (-4)
 withName            ∘ ∘ 71₁₆ 00₁₆ ∘ 0C₁₆ 1F₁₆      # cmp w0, #3
-expectName          ∘ ∘ 54₁₆ 00₁₆ ∘ 31₁₆ E1₁₆      # b.ne usage (+399)
+expectName          ∘ ∘ 54₁₆ 00₁₆ ∘ 32₁₆ 81₁₆      # b.ne usage (+404)
 formTarget          ∘ ∘ F9₁₆ 40₁₆ ∘ 08₁₆ 29₁₆      # ldr x9, [x1, #16]
 asForm              ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 2A₁₆      # mov x10, #1
 gotTarget           ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 04₁₆      # b remember (+4)
@@ -385,7 +395,7 @@ selectForm          ∘ gotTarget ∘ asForm ∘ formTarget ∘ expectName withN
 option              ∘ selectForm matchOption
 
 # binary  [26]
-noOptions           ∘ ∘ 54₁₆ 00₁₆ ∘ 31₁₆ 41₁₆      # b.ne usage (+394)
+noOptions           ∘ ∘ 54₁₆ 00₁₆ ∘ 31₁₆ E1₁₆      # b.ne usage (+399)
 asBytes             ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 0A₁₆      # mov x10, #0
 binary              ∘ asBytes ∘ noOptions checkArgc
 
@@ -402,7 +412,7 @@ startup             ∘ remember ∘ binary ∘ option start
 pageSize            ∘ ∘ D2₁₆ 88₁₆ ∘ 00₁₆ 14₁₆      # mov x20, #16384
 zeroLength          ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 16₁₆      # mov x22, #0
 inputSize           ∘ ∘ AA₁₆ 14₁₆ ∘ 03₁₆ E1₁₆      # mov x1, x20
-mapSource           ∘ ∘ 94₁₆ 00₁₆ ∘ 01₁₆ 72₁₆      # bl map (+370)
+mapSource           ∘ ∘ 94₁₆ 00₁₆ ∘ 01₁₆ 77₁₆      # bl map (+375)
 sourceBase          ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ F5₁₆      # mov x21, x0
 source              ∘ sourceBase ∘ mapSource ∘ inputSize ∘ zeroLength pageSize
 
@@ -412,7 +422,7 @@ keepTail            ∘ ∘ D1₁₆ 00₁₆ ∘ 20₁₆ 42₁₆      # sub x
 needRoom            ∘ ∘ B4₁₆ 00₁₆ ∘ 01₁₆ 02₁₆      # cbz x2, grow (+8)
 stdin               ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 00₁₆      # mov x0, #0
 readAt              ∘ ∘ 8B₁₆ 16₁₆ ∘ 02₁₆ A1₁₆      # add x1, x21, x22
-readFailed          ∘ ∘ B7₁₆ F8₁₆ ∘ 2F₁₆ C0₁₆      # tbnz x0, #63, ioError (+382)
+readFailed          ∘ ∘ B7₁₆ F8₁₆ ∘ 30₁₆ 60₁₆      # tbnz x0, #63, ioError (+387)
 endOfInput          ∘ ∘ B4₁₆ 00₁₆ ∘ 01₁₆ E0₁₆      # cbz x0, scan (+15)
 countRead           ∘ ∘ 8B₁₆ 00₁₆ ∘ 02₁₆ D6₁₆      # add x22, x22, x0
 moreInput           ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ F7₁₆      # b readMore (-9)
@@ -422,8 +432,8 @@ readMore            ∘ afterRead receive
 
 # grow  [45]
 doubleSize          ∘ ∘ AB₁₆ 14₁₆ ∘ 02₁₆ 94₁₆      # adds x20, x20, x20
-sizeWrapped         ∘ ∘ 54₁₆ 00₁₆ ∘ 2F₁₆ 22₁₆      # b.cs ioError (+377)
-growSource          ∘ ∘ 94₁₆ 00₁₆ ∘ 01₁₆ 63₁₆      # bl map (+355)
+sizeWrapped         ∘ ∘ 54₁₆ 00₁₆ ∘ 2F₁₆ C2₁₆      # b.cs ioError (+382)
+growSource          ∘ ∘ 94₁₆ 00₁₆ ∘ 01₁₆ 68₁₆      # bl map (+360)
 beginCopy           ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 09₁₆      # mov x9, #0
 grow                ∘ beginCopy ∘ growSource ∘ inputSize ∘ sizeWrapped doubleSize
 
@@ -444,7 +454,7 @@ readSource          ∘ copyBytes ∘ grow ∘ readMore source
 # scan  [57]
 addSentinel         ∘ ∘ 91₁₆ 00₁₆ ∘ 0A₁₆ C9₁₆      # add x9, x22, #2
 tokenCapacity       ∘ ∘ D3₁₆ 7D₁₆ ∘ F1₁₆ 21₁₆      # lsl x1, x9, #3
-mapTokens           ∘ ∘ 94₁₆ 00₁₆ ∘ 01₁₆ 58₁₆      # bl map (+344)
+mapTokens           ∘ ∘ 94₁₆ 00₁₆ ∘ 01₁₆ 5D₁₆      # bl map (+349)
 tokenBase           ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ F9₁₆      # mov x25, x0
 emptyLine           ∘ ∘ AA₁₆ 19₁₆ ∘ 03₁₆ F8₁₆      # mov x24, x25
 noToken             ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 1A₁₆      # mov x26, #0
@@ -462,9 +472,9 @@ scan                ∘ terminateSource ∘ emptyState tokenSpace
 
 # scanByte  [70]
 pastEnd             ∘ ∘ EB₁₆ 16₁₆ ∘ 02₁₆ BF₁₆      # cmp x21, x22
-allRead             ∘ ∘ 54₁₆ 00₁₆ ∘ 1C₁₆ A8₁₆      # b.hi select (+229)
+allRead             ∘ ∘ 54₁₆ 00₁₆ ∘ 1C₁₆ 08₁₆      # b.hi select (+224)
 character           ∘ ∘ 38₁₆ 40₁₆ ∘ 16₁₆ A9₁₆      # ldrb w9, [x21], #1
-rejectNul           ∘ ∘ 34₁₆ 00₁₆ ∘ 2A₁₆ C9₁₆      # cbz w9, invalid (+342)
+rejectNul           ∘ ∘ 34₁₆ 00₁₆ ∘ 2B₁₆ 69₁₆      # cbz w9, invalid (+347)
 isComment           ∘ ∘ 71₁₆ 00₁₆ ∘ 8D₁₆ 3F₁₆      # cmp w9, #35
 commentHere         ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 20₁₆      # b.eq comment (+9)
 isSpace             ∘ ∘ 71₁₆ 00₁₆ ∘ 81₁₆ 3F₁₆      # cmp w9, #32
@@ -508,10 +518,10 @@ lexer               ∘ boundary ∘ delimiter ∘ skipComment ∘ comment ∘ s
 # Evaluate prefix notation from right to left. Processed tokens supply
 # exactly the space needed by the value stack. Its bottom marker is -1.
 
+# Only names can bind. Reject retired glyphs in either position.
+
 # token  [99]
 popToken            ∘ ∘ F8₁₆ 5F₁₆ ∘ 8F₁₆ 00₁₆      # ldr x0, [x24, #-8]!
-atName              ∘ ∘ EB₁₆ 19₁₆ ∘ 03₁₆ 1F₁₆      # cmp x24, x25
-mintHere            ∘ ∘ 54₁₆ 00₁₆ ∘ 08₁₆ C0₁₆      # b.eq bind (+70)
 firstByte           ∘ ∘ 39₁₆ 40₁₆ ∘ 00₁₆ 09₁₆      # ldrb w9, [x0]
 tauLead             ∘ ∘ 71₁₆ 03₁₆ ∘ 3D₁₆ 3F₁₆      # cmp w9, #207
 maybeTau            ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ E0₁₆      # b.eq shortToken (+31)
@@ -522,140 +532,125 @@ longName            ∘ ∘ 35₁₆ 00₁₆ ∘ 03₁₆ C9₁₆      # cbnz 
 suffix              ∘ ∘ 78₁₆ 40₁₆ ∘ 10₁₆ 09₁₆      # ldurh w9, [x0, #1]
 constructUTF8       ∘ ∘ 52₁₆ 94₁₆ ∘ 91₁₆ 4A₁₆      # mov w10, #0xa48a
 compareSuffix       ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 3F₁₆      # cmp w9, w10
-constructHere       ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ 80₁₆      # b.eq construct (+28)
+rejectPositive      ∘ ∘ 54₁₆ 00₁₆ ∘ 26₁₆ C0₁₆      # b.eq invalid (+310)
 refuteUTF8          ∘ ∘ 52₁₆ 94₁₆ ∘ B1₁₆ 4A₁₆      # mov w10, #0xa58a
 refuteHere          ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ 60₁₆      # b.eq refute (+27)
 pileUTF8            ∘ ∘ 52₁₆ 92₁₆ ∘ 30₁₆ CA₁₆      # mov w10, #0x9186
-pileHere            ∘ ∘ 54₁₆ 00₁₆ ∘ 04₁₆ 40₁₆      # b.eq pile (+34)
+pileHere            ∘ ∘ 54₁₆ 00₁₆ ∘ 04₁₆ 20₁₆      # b.eq pile (+33)
 tickUTF8            ∘ ∘ 52₁₆ 92₁₆ ∘ 50₁₆ CA₁₆      # mov w10, #0x9286
-tickHere            ∘ ∘ 54₁₆ 00₁₆ ∘ 04₁₆ 20₁₆      # b.eq tick (+33)
+rejectTick          ∘ ∘ 54₁₆ 00₁₆ ∘ 25₁₆ A0₁₆      # b.eq invalid (+301)
 parallelUTF8        ∘ ∘ 52₁₆ 94₁₆ ∘ B1₁₆ 0A₁₆      # mov w10, #0xa588
-parallelHere        ∘ ∘ 54₁₆ 00₁₆ ∘ 04₁₆ 40₁₆      # b.eq parallel (+34)
+parallelHere        ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ E0₁₆      # b.eq parallel (+31)
 sequenceUTF8        ∘ ∘ 52₁₆ 93₁₆ ∘ 11₁₆ 0A₁₆      # mov w10, #0x9888
-sequenceHere        ∘ ∘ 54₁₆ 00₁₆ ∘ 04₁₆ 20₁₆      # b.eq sequence (+33)
+sequenceHere        ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ C0₁₆      # b.eq sequence (+30)
 polarityUTF8        ∘ ∘ 52₁₆ 94₁₆ ∘ 10₁₆ 0A₁₆      # mov w10, #0xa080
-dualHere            ∘ ∘ 54₁₆ 00₁₆ ∘ 02₁₆ 60₁₆      # b.eq dual (+19)
+rejectPolarity      ∘ ∘ 54₁₆ 00₁₆ ∘ 24₁₆ 80₁₆      # b.eq invalid (+292)
 actionUTF8          ∘ ∘ 52₁₆ 93₁₆ ∘ 31₁₆ 4A₁₆      # mov w10, #0x998a
-actionHere          ∘ ∘ 54₁₆ 00₁₆ ∘ 09₁₆ 20₁₆      # b.eq action (+73)
+actionHere          ∘ ∘ 54₁₆ 00₁₆ ∘ 08₁₆ C0₁₆      # b.eq action (+70)
 namedOperand        ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 04₁₆      # b symbol (+4)
-nextTerm            ∘ mintHere ∘ atName popToken
 utf8                ∘ suffix ∘ longName ∘ fourthByte ∘ plainName ∘ operatorLead ∘ maybeTau ∘ tauLead firstByte
-atoms               ∘ refuteHere ∘ compareSuffix ∘ refuteUTF8 ∘ constructHere ∘ compareSuffix constructUTF8
-wrappers            ∘ tickHere ∘ compareSuffix ∘ tickUTF8 ∘ pileHere ∘ compareSuffix pileUTF8
+atoms               ∘ refuteHere ∘ compareSuffix ∘ refuteUTF8 ∘ rejectPositive ∘ compareSuffix constructUTF8
+wrappers            ∘ rejectTick ∘ compareSuffix ∘ tickUTF8 ∘ pileHere ∘ compareSuffix pileUTF8
 forms               ∘ sequenceHere ∘ compareSuffix ∘ sequenceUTF8 ∘ parallelHere ∘ compareSuffix parallelUTF8
-interaction         ∘ namedOperand ∘ actionHere ∘ compareSuffix ∘ actionUTF8 ∘ dualHere ∘ compareSuffix polarityUTF8
-token               ∘ interaction ∘ forms ∘ wrappers ∘ atoms ∘ utf8 nextTerm
+interaction         ∘ namedOperand ∘ actionHere ∘ compareSuffix ∘ actionUTF8 ∘ rejectPolarity ∘ compareSuffix polarityUTF8
+token               ∘ interaction ∘ forms ∘ wrappers ∘ atoms ∘ utf8 popToken
 
-# shortToken  [135]
+# shortToken  [133]
 tauEnd              ∘ ∘ 71₁₆ 02₁₆ ∘ 11₁₆ 3F₁₆      # cmp w9, #0x84
-tauHere             ∘ ∘ 54₁₆ 00₁₆ ∘ 08₁₆ E0₁₆      # b.eq evolve (+71)
+tauHere             ∘ ∘ 54₁₆ 00₁₆ ∘ 08₁₆ 80₁₆      # b.eq evolve (+68)
 shortToken          ∘ tauHere ∘ tauEnd suffix
 
-# symbol  [138]
-getName             ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 2D₁₆      # bl lookup (+45)
-useName             ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 04₁₆      # b push (+4)
-symbol              ∘ useName getName
+# symbol  [136]
+mintHere            ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ A0₁₆      # b.eq bind (+29)
+getName             ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 28₁₆      # bl lookup (+40)
+useName             ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 02₁₆      # b push (+2)
+symbol              ∘ useName ∘ getName ∘ mintHere countTokens
 
-# construct  [140]
-zero                ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 00₁₆      # mov x0, #0
-pushZero            ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 02₁₆      # b push (+2)
-construct           ∘ pushZero zero
-
-# refute  [142]
+# refute  [140]
 one                 ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 20₁₆      # mov x0, #1
 refute              one
 
-# push  [143]
+# push  [141]
+reservedName        ∘ ∘ 54₁₆ 00₁₆ ∘ 22₁₆ C0₁₆      # b.eq invalid (+278)
 pushValue           ∘ ∘ F8₁₆ 1F₁₆ ∘ 8F₁₆ 40₁₆      # str x0, [x26, #-8]!
 nextToken           ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ D3₁₆      # b token (-45)
-push                ∘ nextToken pushValue
+push                ∘ nextToken ∘ pushValue ∘ reservedName countTokens
 
 # single  [145]
 popOne              ∘ ∘ F8₁₆ 40₁₆ ∘ 87₁₆ 40₁₆      # ldr x0, [x26], #8
 checkOne            ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ 1F₁₆      # cmn x0, #1
-requireOne          ∘ ∘ 54₁₆ 00₁₆ ∘ 21₁₆ 80₁₆      # b.eq invalid (+268)
+requireOne          ∘ ∘ 54₁₆ 00₁₆ ∘ 22₁₆ 20₁₆      # b.eq invalid (+273)
 single              ∘ RET ∘ requireOne ∘ checkOne popOne
 
-# dual  [149]
-unaryInput          ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ FC₁₆      # bl single (-4)
-flipTag             ∘ ∘ D2₁₆ 40₁₆ ∘ 00₁₆ 00₁₆      # eor x0, x0, #1
-pushDual            ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ F8₁₆      # b push (-8)
-dual                ∘ pushDual ∘ flipTag unaryInput
-
-# pile  [152]
+# pile  [149]
 tagPile             ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 82₁₆      # mov x2, #4
-pileInput           ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 02₁₆      # b wrap (+2)
-pile                ∘ pileInput tagPile
+pile                tagPile
 
-# tick  [154]
-tagTick             ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ C2₁₆      # mov x2, #6
-tick                tagTick
-
-# wrap  [155]
-wrapperInput        ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ F6₁₆      # bl single (-10)
+# wrap  [150]
+wrapperInput        ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ FB₁₆      # bl single (-5)
 unusedChild         ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 01₁₆      # mov x1, #0
 buildUnary          ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 05₁₆      # b build (+5)
 wrap                ∘ buildUnary ∘ unusedChild wrapperInput
 
-# parallel  [158]
+# parallel  [153]
 tagPair             ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 02₁₆      # mov x2, #0
 pairHere            ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 02₁₆      # b pair (+2)
 parallel            ∘ pairHere tagPair
 
-# sequence  [160]
+# sequence  [155]
 tagSequence         ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 42₁₆      # mov x2, #2
 sequence            tagSequence
 
-# pair  [161]
+# pair  [156]
 pairInputs          ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 03₁₆      # bl two (+3)
 pair                pairInputs
 
-# build  [162]
+# build  [157]
 newPair             ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 61₁₆      # bl make (+97)
-pushPair            ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ EC₁₆      # b push (-20)
+pushPair            ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ EF₁₆      # b push (-17)
 build               ∘ pushPair newPair
 
-# two  [164]
-requireFirst        ∘ ∘ 54₁₆ 00₁₆ ∘ 1F₁₆ 20₁₆      # b.eq invalid (+249)
+# two  [159]
+requireFirst        ∘ ∘ 54₁₆ 00₁₆ ∘ 20₁₆ 60₁₆      # b.eq invalid (+259)
 popOther            ∘ ∘ F8₁₆ 40₁₆ ∘ 87₁₆ 41₁₆      # ldr x1, [x26], #8
 checkOther          ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ 3F₁₆      # cmn x1, #1
-requireSecond       ∘ ∘ 54₁₆ 00₁₆ ∘ 1E₁₆ C0₁₆      # b.eq invalid (+246)
+requireSecond       ∘ ∘ 54₁₆ 00₁₆ ∘ 20₁₆ 00₁₆      # b.eq invalid (+256)
 two                 ∘ RET ∘ requireSecond ∘ checkOther ∘ popOther ∘ requireFirst ∘ checkOne popOne
 
-terms               ∘ push ∘ refute ∘ construct ∘ symbol ∘ shortToken token
-unary               ∘ wrap ∘ tick ∘ pile ∘ dual single
+terms               ∘ push ∘ refute ∘ symbol ∘ shortToken token
+unary               ∘ wrap ∘ pile single
 pairs               ∘ two ∘ build ∘ pair ∘ sequence parallel
 evaluate            ∘ pairs ∘ unary terms
 
 # Bind only after evaluating the whole expression. Reusing a name in its
 # own definition reads the previous binding. X23 points at the newest one.
 
-# bind  [171]
+# bind  [166]
 binding             ∘ ∘ A9₁₆ 40₁₆ ∘ 0B₁₆ 41₁₆      # ldp x1, x2, [x26]
-expectBody          ∘ ∘ 54₁₆ 00₁₆ ∘ 1E₁₆ 40₁₆      # b.eq invalid (+242)
+expectBody          ∘ ∘ 54₁₆ 00₁₆ ∘ 1F₁₆ 80₁₆      # b.eq invalid (+252)
 checkBottom         ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ 5F₁₆      # cmn x2, #1
-onlyOne             ∘ ∘ 54₁₆ 00₁₆ ∘ 1E₁₆ 01₁₆      # b.ne invalid (+240)
-bindingSpace        ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ D8₁₆      # bl reserve (+216)
+onlyOne             ∘ ∘ 54₁₆ 00₁₆ ∘ 1F₁₆ 41₁₆      # b.ne invalid (+250)
+bindingSpace        ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ E2₁₆      # bl reserve (+226)
 linkName            ∘ ∘ A9₁₆ 00₁₆ ∘ 03₁₆ 77₁₆      # stp x23, x0, [x27]
 linkValue           ∘ ∘ F9₁₆ 00₁₆ ∘ 0B₁₆ 61₁₆      # str x1, [x27, #16]
 namesHead           ∘ ∘ AA₁₆ 1B₁₆ ∘ 03₁₆ F7₁₆      # mov x23, x27
 consume             ∘ ∘ 91₁₆ 00₁₆ ∘ 83₁₆ 7B₁₆      # add x27, x27, #32
-anotherLine         ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ 90₁₆      # b scanByte (-112)
+anotherLine         ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ 95₁₆      # b scanByte (-107)
 complete            ∘ onlyOne ∘ checkBottom ∘ expectBody ∘ checkOther binding
 publish             ∘ anotherLine ∘ noToken ∘ consume ∘ namesHead ∘ linkValue ∘ linkName bindingSpace
 bind                ∘ publish complete
 
-# lookup  [183]
+# lookup  [178]
 firstName           ∘ ∘ AA₁₆ 17₁₆ ∘ 03₁₆ E9₁₆      # mov x9, x23
 lookup              firstName
 
-# candidate  [184]
-missing             ∘ ∘ B4₁₆ 00₁₆ ∘ 1D₁₆ 29₁₆      # cbz x9, unknown (+233)
+# candidate  [179]
+missing             ∘ ∘ B4₁₆ 00₁₆ ∘ 1E₁₆ 69₁₆      # cbz x9, unknown (+243)
 entry               ∘ ∘ A9₁₆ 40₁₆ ∘ 2D₁₆ 2A₁₆      # ldp x10, x11, [x9]
 query               ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ EC₁₆      # mov x12, x0
 candidate           ∘ query ∘ entry missing
 
-# compareName  [187]
+# compareName  [182]
 nameByte            ∘ ∘ 38₁₆ 40₁₆ ∘ 15₁₆ 6D₁₆      # ldrb w13, [x11], #1
 queryByte           ∘ ∘ 38₁₆ 40₁₆ ∘ 15₁₆ 8E₁₆      # ldrb w14, [x12], #1
 equalByte           ∘ ∘ 6B₁₆ 0E₁₆ ∘ 01₁₆ BF₁₆      # cmp w13, w14
@@ -664,7 +659,7 @@ moreName            ∘ ∘ 35₁₆ FF₁₆ ∘ FF₁₆ 8D₁₆      # cbnz 
 getValue            ∘ ∘ F9₁₆ 40₁₆ ∘ 09₁₆ 20₁₆      # ldr x0, [x9, #16]
 compareName         ∘ RET ∘ getValue ∘ moreName ∘ mismatch ∘ equalByte ∘ queryByte nameByte
 
-# older  [194]
+# older  [189]
 followName          ∘ ∘ AA₁₆ 0A₁₆ ∘ 03₁₆ E9₁₆      # mov x9, x10
 nextName            ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ F5₁₆      # b candidate (-11)
 older               ∘ nextName followName
@@ -672,10 +667,10 @@ older               ∘ nextName followName
 dictionary          ∘ older ∘ compareName ∘ candidate ∘ lookup bind
 
 # Atoms are 0 and 1. A node is an aligned address with three tag bits.
-# ∥ = 0, ∘ = 2, ↑ = 4, → = 6. Bit 0 carries † until a node opens.
-# Distribute † to the children. Reverse them only for † ∘.
+# ∥ = 0, ∘ = 2, ↑ = 4, root tick = 6. Bit 0 carries polarity.
+# Distribute polarity to the children. Reverse them only for a dual sequence.
 
-# split  [196]
+# split  [191]
 stripTags           ∘ ∘ 92₁₆ 7D₁₆ ∘ F0₁₆ 09₁₆      # and x9, x0, #-8
 children            ∘ ∘ A9₁₆ 40₁₆ ∘ 2D₁₆ 2A₁₆      # ldp x10, x11, [x9]
 tags                ∘ ∘ 92₁₆ 40₁₆ ∘ 08₁₆ 09₁₆      # and x9, x0, #7
@@ -689,27 +684,27 @@ unpack              ∘ rightChild ∘ leftChild ∘ isDualSeq ∘ tags ∘ chil
 distribute          ∘ RET ∘ dualRight ∘ dualLeft parity
 split               ∘ distribute unpack
 
-# The Unfolder. Split handles † as it opens each node. The other two
-# functors share a traversal with a linked stack in X20.
-# ⊙ replaces ⊤ with the argument and ⊥ with its dual. At ∘, evaluate
+# The Unfolder. Split handles polarity as it opens each node.
+# Both dynamics share a traversal with a linked stack in X20.
+# ⊙ replaces keep with the argument and ⊥ with its dual. At ∘, evaluate
 # the right action first and pass its result to the left action.
 # τ keeps ∘ intact and ticks each leaf once. Its only operand is in X0,
 # so -1 in X1 marks the absence of a second operand.
 
-# action  [206]
+# action  [201]
 operands            ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ D6₁₆      # bl two (-42)
 startAction         ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 03₁₆      # b apply (+3)
 action              ∘ startAction operands
 
-# evolve  [208]
-evolutionInput      ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ C1₁₆      # bl single (-63)
+# evolve  [203]
+evolutionInput      ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ C6₁₆      # bl single (-58)
 noArgument          ∘ ∘ 92₁₆ 80₁₆ ∘ 00₁₆ 01₁₆      # mov x1, #-1
 evolve              ∘ noArgument evolutionInput
 
-# apply  [210]
+# apply  [205]
 isAtom              ∘ ∘ F1₁₆ 00₁₆ ∘ 08₁₆ 1F₁₆      # cmp x0, #2
 bitAction           ∘ ∘ 54₁₆ 00₁₆ ∘ 02₁₆ 63₁₆      # b.lo atom (+19)
-pendingSpace        ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ B4₁₆      # bl reserve (+180)
+pendingSpace        ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ BE₁₆      # bl reserve (+190)
 argument            ∘ ∘ AA₁₆ 01₁₆ ∘ 03₁₆ E2₁₆      # mov x2, x1
 kind                ∘ ∘ 92₁₆ 7F₁₆ ∘ 04₁₆ 03₁₆      # and x3, x0, #6
 splitAction         ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ ED₁₆      # bl split (-19)
@@ -729,7 +724,7 @@ apply               ∘ deferOuter ∘ order inspect
 # A pending frame stores its parent, the deferred child, X1 and the tag.
 # For a binary form, bit 0 marks when the left result replaces that child.
 # Tag 8 means to apply the deferred action instead of rebuilding a node.
-# defer  [224]
+# defer  [219]
 continuation        ∘ ∘ A9₁₆ 00₁₆ ∘ 07₁₆ 74₁₆      # stp x20, x1, [x27]
 argumentAndKind     ∘ ∘ A9₁₆ 01₁₆ ∘ 0F₁₆ 62₁₆      # stp x2, x3, [x27, #16]
 pending             ∘ ∘ AA₁₆ 1B₁₆ ∘ 03₁₆ F4₁₆      # mov x20, x27
@@ -737,13 +732,13 @@ takeArgument        ∘ ∘ AA₁₆ 02₁₆ ∘ 03₁₆ E1₁₆      # mov x
 descend             ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ ED₁₆      # b apply (-19)
 defer               ∘ descend ∘ takeArgument ∘ consume ∘ pending ∘ argumentAndKind continuation
 
-# atom  [230]
+# atom  [225]
 advance             ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ 20₁₆      # b.eq tickLeaf (+25)
 keepOrFlip          ∘ ∘ CA₁₆ 01₁₆ ∘ 00₁₆ 00₁₆      # eor x0, x0, x1
 atom                ∘ keepOrFlip ∘ advance checkOther
 
-# resume  [233]
-reduced             ∘ ∘ B4₁₆ FF₁₆ ∘ F4₁₆ D4₁₆      # cbz x20, push (-90)
+# resume  [228]
+reduced             ∘ ∘ B4₁₆ FF₁₆ ∘ F5₁₆ 34₁₆      # cbz x20, push (-87)
 pendingFields       ∘ ∘ A9₁₆ 41₁₆ ∘ 0E₁₆ 82₁₆      # ldp x2, x3, [x20, #16]
 outerAction         ∘ ∘ 37₁₆ 18₁₆ ∘ 01₁₆ 03₁₆      # tbnz x3, #3, compose (+8)
 unaryAction         ∘ ∘ 37₁₆ 10₁₆ ∘ 02₁₆ 23₁₆      # tbnz x3, #2, rewrap (+17)
@@ -755,16 +750,16 @@ continueAt          ∘ needRight ∘ unaryAction ∘ outerAction ∘ pendingFie
 completePair        ∘ restoreForm ∘ popPending result
 resume              ∘ completePair continueAt
 
-# rebuild  [241]
+# rebuild  [236]
 combine             ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 12₁₆      # bl make (+18)
 continueAction      ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ F7₁₆      # b resume (-9)
 rebuild             ∘ continueAction combine
 
-# compose  [243]
+# compose  [238]
 applyOuter          ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ DD₁₆      # b apply (-35)
 compose             ∘ applyOuter ∘ popPending result
 
-# rightAction  [246]
+# rightAction  [241]
 nextBranch          ∘ ∘ F9₁₆ 40₁₆ ∘ 06₁₆ 89₁₆      # ldr x9, [x20, #8]
 rememberLeft        ∘ ∘ F9₁₆ 00₁₆ ∘ 06₁₆ 80₁₆      # str x0, [x20, #8]
 afterRight          ∘ ∘ 91₁₆ 00₁₆ ∘ 04₁₆ 6A₁₆      # add x10, x3, #1
@@ -773,16 +768,16 @@ takeRight           ∘ ∘ AA₁₆ 09₁₆ ∘ 03₁₆ E0₁₆      # mov x
 applyRight          ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ D6₁₆      # b apply (-42)
 rightAction         ∘ applyRight ∘ takeArgument ∘ takeRight ∘ markLeft ∘ afterRight ∘ rememberLeft nextBranch
 
-# rewrap  [253]
+# rewrap  [248]
 popUnary            ∘ ∘ F9₁₆ 40₁₆ ∘ 02₁₆ 94₁₆      # ldr x20, [x20]
 restoreWrapper      ∘ ∘ AA₁₆ 03₁₆ ∘ 03₁₆ E2₁₆      # mov x2, x3
 wrapResult          ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 02₁₆      # b wrapLeaf (+2)
 rewrap              ∘ wrapResult ∘ restoreWrapper popUnary
 
-# tickLeaf  [256]
-tickLeaf            tagTick
+# tickLeaf  [251]
+tickLeaf            ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ C2₁₆      # mov x2, #6
 
-# wrapLeaf  [257]
+# wrapLeaf  [252]
 buildWrapper        ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ EF₁₆      # b rebuild (-17)
 wrapLeaf            ∘ buildWrapper unusedChild
 
@@ -796,9 +791,9 @@ interactions        ∘ returnForm descendForm
 # Count the forms in the unfolded expression next to its bit width.
 # A unary node's unused right slot contributes just the wrapper itself.
 
-# make  [259]
+# make  [254]
 saveReturn          ∘ ∘ F8₁₆ 1F₁₆ ∘ 0F₁₆ FE₁₆      # str x30, [sp, #-16]!
-nodeSpace           ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 84₁₆      # bl reserve (+132)
+nodeSpace           ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 8E₁₆      # bl reserve (+142)
 restoreReturn       ∘ ∘ F8₁₆ 41₁₆ ∘ 07₁₆ FE₁₆      # ldr x30, [sp], #16
 storeChildren       ∘ ∘ A9₁₆ 00₁₆ ∘ 07₁₆ 60₁₆      # stp x0, x1, [x27]
 leftLeaf            ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 25₁₆      # mov x5, #1
@@ -809,7 +804,7 @@ storePair           ∘ storeChildren ∘ restoreReturn ∘ nodeSpace saveReturn
 leftWidth           ∘ leftSize ∘ stripTags ∘ leftBit ∘ isAtom ∘ bitWidth leftLeaf
 make                ∘ leftWidth storePair
 
-# rightWidth  [269]
+# rightWidth  [264]
 rightLeaf           ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 26₁₆      # mov x6, #1
 otherBitWidth       ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 24₁₆      # mov x4, #1
 otherAtom           ∘ ∘ F1₁₆ 00₁₆ ∘ 08₁₆ 3F₁₆      # cmp x1, #2
@@ -818,21 +813,21 @@ otherPointer        ∘ ∘ 92₁₆ 7D₁₆ ∘ F0₁₆ 29₁₆      # and x
 rightSize           ∘ ∘ A9₁₆ 41₁₆ ∘ 19₁₆ 24₁₆      # ldp x4, x6, [x9, #16]
 rightWidth          ∘ rightSize ∘ otherPointer ∘ rightBit ∘ otherAtom ∘ otherBitWidth rightLeaf
 
-# shape  [275]
+# shape  [270]
 skipUnary           ∘ ∘ 37₁₆ 10₁₆ ∘ 01₁₆ E2₁₆      # tbnz x2, #2, noShape (+15)
 isByte              ∘ ∘ F1₁₆ 00₁₆ ∘ 20₁₆ 7F₁₆      # cmp x3, #8
 forSequence         ∘ ∘ B5₁₆ 00₁₆ ∘ 00₁₆ C2₁₆      # cbnz x2, sequenceWidth (+6)
 tooWide             ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 82₁₆      # b.hs noShape (+12)
 shape               ∘ tooWide ∘ forSequence ∘ isByte skipUnary
 
-# sameWidth  [279]
+# sameWidth  [274]
 equalWidths         ∘ ∘ EB₁₆ 04₁₆ ∘ 00₁₆ 7F₁₆      # cmp x3, x4
 doubleWidth         ∘ ∘ D3₁₆ 7F₁₆ ∘ F8₁₆ 63₁₆      # lsl x3, x3, #1
 requireEqual        ∘ ∘ 9A₁₆ 9F₁₆ ∘ 00₁₆ 63₁₆      # csel x3, x3, xzr, eq
 widthReady          ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 09₁₆      # b storeWidth (+9)
 sameWidth           ∘ widthReady ∘ requireEqual ∘ doubleWidth equalWidths
 
-# sequenceWidth  [283]
+# sequenceWidth  [278]
 tooSmall            ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ E3₁₆      # b.lo noShape (+7)
 wholeWord           ∘ ∘ F1₁₆ 00₁₆ ∘ 80₁₆ 7F₁₆      # cmp x3, #32
 needSame            ∘ ∘ 54₁₆ FF₁₆ ∘ FF₁₆ 43₁₆      # b.lo sameWidth (-6)
@@ -842,18 +837,18 @@ sumWidths           ∘ ∘ AB₁₆ 04₁₆ ∘ 00₁₆ 63₁₆      # adds 
 fits                ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 43₁₆      # b.cc storeWidth (+2)
 sequenceWidth       ∘ fits ∘ sumWidths ∘ incomplete ∘ otherWord ∘ needSame ∘ wholeWord tooSmall
 
-# noShape  [290]
+# noShape  [285]
 internal            ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 03₁₆      # mov x3, #0
 noShape             internal
 
-# storeWidth  [291]
+# storeWidth  [286]
 countChildren       ∘ ∘ AB₁₆ 06₁₆ ∘ 00₁₆ A5₁₆      # adds x5, x5, x6
 saturate            ∘ ∘ DA₁₆ 9F₁₆ ∘ 30₁₆ A5₁₆      # csinv x5, x5, xzr, cc
 countedUnary        ∘ ∘ 37₁₆ 10₁₆ ∘ 00₁₆ 62₁₆      # tbnz x2, #2, cacheNode (+3)
 countParent         ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ A5₁₆      # adds x5, x5, #1
 storeWidth          ∘ saturate ∘ countParent ∘ countedUnary ∘ saturate countChildren
 
-# cacheNode  [296]
+# cacheNode  [291]
 cache               ∘ ∘ A9₁₆ 01₁₆ ∘ 17₁₆ 63₁₆      # stp x3, x5, [x27, #16]
 tagNode             ∘ ∘ AA₁₆ 02₁₆ ∘ 03₁₆ 60₁₆      # orr x0, x27, x2
 cacheNode           ∘ RET ∘ consume ∘ tagNode cache
@@ -864,17 +859,17 @@ newNode             ∘ cacheNode ∘ storeWidth ∘ noShape ∘ sequenceWidth �
 # A valid program has a multiple of 32 bits. Traverse with an explicit
 # stack, visiting ∥ left first and ∘ right first. A leading 1 counts bits.
 
-# select  [300]
+# select  [295]
 selectedName        ∘ ∘ F9₁₆ 40₁₆ ∘ 2B₁₆ E0₁₆      # ldr x0, [sp, #80]
 selectedValue       ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ 8A₁₆      # bl lookup (-118)
 outputMode          ∘ ∘ F9₁₆ 40₁₆ ∘ 2F₁₆ F7₁₆      # ldr x23, [sp, #88]
 showForm            ∘ ∘ B5₁₆ 00₁₆ ∘ 05₁₆ B7₁₆      # cbnz x23, unfold (+45)
-rejectBit           ∘ ∘ 54₁₆ 00₁₆ ∘ 0E₁₆ 43₁₆      # b.lo badShape (+114)
+rejectBit           ∘ ∘ 54₁₆ 00₁₆ ∘ 0F₁₆ 83₁₆      # b.lo badShape (+124)
 widthLeft           ∘ ∘ F9₁₆ 40₁₆ ∘ 09₁₆ 23₁₆      # ldr x3, [x9, #16]
-rejectFragment      ∘ ∘ 54₁₆ 00₁₆ ∘ 0D₁₆ C3₁₆      # b.lo badShape (+110)
+rejectFragment      ∘ ∘ 54₁₆ 00₁₆ ∘ 0F₁₆ 03₁₆      # b.lo badShape (+120)
 saveRoot            ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ F4₁₆      # mov x20, x0
 byteLength          ∘ ∘ D3₁₆ 43₁₆ ∘ FC₁₆ 61₁₆      # lsr x1, x3, #3
-outputSpace         ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 5B₁₆      # bl map (+91)
+outputSpace         ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 65₁₆      # bl map (+101)
 outputBase          ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ F5₁₆      # mov x21, x0
 outputEnd           ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ F6₁₆      # mov x22, x0
 workBase            ∘ ∘ AA₁₆ 19₁₆ ∘ 03₁₆ F8₁₆      # mov x24, x25
@@ -886,7 +881,7 @@ buffer              ∘ outputBase ∘ outputSpace ∘ byteLength ∘ saveRoot r
 traversal           ∘ root ∘ firstMarker ∘ workBase outputEnd
 select              ∘ traversal ∘ buffer ∘ validate resolve
 
-# visit  [318]
+# visit  [313]
 writeBit            ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 23₁₆      # b.lo bit (+9)
 splitOutput         ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ 83₁₆      # bl split (-125)
 isPair              ∘ ∘ F1₁₆ 00₁₆ ∘ 00₁₆ 7F₁₆      # cmp x3, #0
@@ -899,93 +894,110 @@ node                ∘ splitOutput ∘ kind ∘ writeBit isAtom
 schedule            ∘ visitFirst ∘ takeAction ∘ visitLater ∘ deferred ∘ firstAction isPair
 visit               ∘ schedule node
 
-# bit  [328]
+# bit  [323]
 shiftIn             ∘ ∘ 2A₁₆ 17₁₆ ∘ 04₁₆ 17₁₆      # orr w23, w0, w23, lsl #1
 partial             ∘ ∘ 36₁₆ 40₁₆ ∘ 00₁₆ 77₁₆      # tbz w23, #8, nextBit (+3)
 emitByte            ∘ ∘ 38₁₆ 00₁₆ ∘ 16₁₆ D7₁₆      # strb w23, [x22], #1
 bit                 ∘ firstMarker ∘ emitByte ∘ partial shiftIn
 
-# nextBit  [332]
+# nextBit  [327]
 allBits             ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 60₁₆      # b.eq send (+3)
 visitOther          ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ EF₁₆      # b visit (-17)
 nextBit             ∘ visitOther ∘ popToken ∘ allBits countTokens
 
-# send  [336]
+# send  [331]
 stdout              ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 20₁₆      # mov x0, #1
 output              ∘ ∘ AA₁₆ 15₁₆ ∘ 03₁₆ E1₁₆      # mov x1, x21
 remaining           ∘ ∘ CB₁₆ 15₁₆ ∘ 02₁₆ C2₁₆      # sub x2, x22, x21
 didWrite            ∘ ∘ F1₁₆ 00₁₆ ∘ 00₁₆ 1F₁₆      # cmp x0, #0
-writeFailed         ∘ ∘ 54₁₆ 00₁₆ ∘ 0A₁₆ 2D₁₆      # b.le ioError (+81)
+writeFailed         ∘ ∘ 54₁₆ 00₁₆ ∘ 0B₁₆ 6D₁₆      # b.le ioError (+91)
 countWritten        ∘ ∘ 8B₁₆ 00₁₆ ∘ 02₁₆ B5₁₆      # add x21, x21, x0
 shortWrite          ∘ ∘ 54₁₆ FF₁₆ ∘ FE₁₆ E3₁₆      # b.lo send (-9)
 success             ∘ ∘ 52₁₆ 80₁₆ ∘ 00₁₆ 00₁₆      # mov w0, #0
-done                ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 4D₁₆      # b return (+77)
+done                ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 57₁₆      # b return (+87)
 writeBytes          ∘ writeFailed ∘ didWrite ∘ write ∘ remaining ∘ output stdout
 afterWrite          ∘ done ∘ success ∘ shortWrite ∘ pastEnd countWritten
 send                ∘ afterWrite writeBytes
 
 outputProgram       ∘ send ∘ nextBit ∘ bit ∘ visit select
 
-# Print a structural prefix expression. Each glyph occupies three UTF-8
-# bytes and a space. The second half of the mapping holds deferred branches.
+# Print each unfolded node in the six-symbol source language.
+# The longest prefix is a root tick (19 bytes). Reserve 24 bytes per
+# node for text and eight for the stack of deferred branches.
 # Walk both ∥ and ∘ left first, unlike the little-endian instruction walk.
 
-# unfold  [348]
+# unfold  [343]
 leafCount           ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 37₁₆      # mov x23, #1
 oneForm             ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 63₁₆      # b.lo formBuffer (+3)
 formCount           ∘ ∘ F9₁₆ 40₁₆ ∘ 0D₁₆ 37₁₆      # ldr x23, [x9, #24]
 unfold              ∘ formCount ∘ stripTags ∘ oneForm ∘ isAtom ∘ leafCount saveRoot
 
-# formBuffer  [354]
-highCount           ∘ ∘ D3₁₆ 7C₁₆ ∘ FE₁₆ E9₁₆      # lsr x9, x23, #60
-oversized           ∘ ∘ B5₁₆ 00₁₆ ∘ 08₁₆ 89₁₆      # cbnz x9, ioError (+68)
-formSpace           ∘ ∘ D3₁₆ 7C₁₆ ∘ EE₁₆ E1₁₆      # lsl x1, x23, #4
-mapForms            ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 2E₁₆      # bl map (+46)
-formStack           ∘ ∘ 8B₁₆ 17₁₆ ∘ 0C₁₆ 19₁₆      # add x25, x0, x23, lsl #3
+# formBuffer  [349]
+highCount           ∘ ∘ D3₁₆ 7B₁₆ ∘ FE₁₆ E9₁₆      # lsr x9, x23, #59
+oversized           ∘ ∘ B5₁₆ 00₁₆ ∘ 09₁₆ C9₁₆      # cbnz x9, ioError (+78)
+formSpace           ∘ ∘ D3₁₆ 7B₁₆ ∘ EA₁₆ E1₁₆      # lsl x1, x23, #5
+mapForms            ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 38₁₆      # bl map (+56)
+textSpace           ∘ ∘ 8B₁₆ 17₁₆ ∘ 10₁₆ 19₁₆      # add x25, x0, x23, lsl #4
+formStack           ∘ ∘ 8B₁₆ 17₁₆ ∘ 0F₁₆ 39₁₆      # add x25, x25, x23, lsl #3
 formBytes           ∘ mapForms ∘ formSpace ∘ oversized highCount
-startForm           ∘ root ∘ workBase ∘ formStack ∘ outputEnd outputBase
-formBuffer          ∘ startForm formBytes
+startForm           ∘ root ∘ workBase ∘ formStack ∘ textSpace ∘ outputEnd outputBase
 
-# show  [363]
-showAtom            ∘ ∘ 54₁₆ 00₁₆ ∘ 02₁₆ 03₁₆      # b.lo leaf (+16)
-openForm            ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ 56₁₆      # bl split (-170)
+# Keep the three recurring UTF-8 tokens, including their spaces, in
+# W12 (⊙), W13 (⊥) and W14 (τ). Split uses only X9 through X11 as scratch.
+actionLead          ∘ ∘ 52₁₆ 91₁₆ ∘ 5C₁₆ 4C₁₆      # mov w12, #0x8ae2
+actionGlyph         ∘ ∘ 72₁₆ A4₁₆ ∘ 13₁₆ 2C₁₆      # movk w12, #0x2099, lsl #16
+leafLead            ∘ ∘ 52₁₆ 91₁₆ ∘ 5C₁₆ 4D₁₆      # mov w13, #0x8ae2
+leafGlyph           ∘ ∘ 72₁₆ A4₁₆ ∘ 14₁₆ AD₁₆      # movk w13, #0x20a5, lsl #16
+tauBytes            ∘ ∘ 52₁₆ 90₁₆ ∘ 99₁₆ EE₁₆      # mov w14, #0x84cf
+tauSpace            ∘ ∘ 72₁₆ A0₁₆ ∘ 04₁₆ 0E₁₆      # movk w14, #0x20, lsl #16
+loadGlyphs          ∘ tauSpace ∘ tauBytes ∘ leafGlyph ∘ leafLead ∘ actionGlyph actionLead
+formBuffer          ∘ loadGlyphs ∘ startForm formBytes
+
+# show  [365]
+showAtom            ∘ ∘ 54₁₆ 00₁₆ ∘ 02₁₆ 83₁₆      # b.lo leaf (+20)
+openForm            ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ 4F₁₆      # bl split (-177)
 oneChild            ∘ ∘ 37₁₆ 10₁₆ ∘ 00₁₆ E3₁₆      # tbnz x3, #2, wrapper (+7)
 pairPrefix          ∘ ∘ 52₁₆ 91₁₆ ∘ 1C₁₆ 49₁₆      # mov w9, #0x88e2
 pairGlyph           ∘ ∘ 72₁₆ A4₁₆ ∘ 14₁₆ A9₁₆      # movk w9, #0x20a5, lsl #16
-showPair            ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ E3₁₆      # cbz x3, printForm (+7)
+showPair            ∘ ∘ B4₁₆ 00₁₆ ∘ 01₁₆ 63₁₆      # cbz x3, printForm (+11)
 sequenceGlyph       ∘ ∘ 72₁₆ A4₁₆ ∘ 13₁₆ 09₁₆      # movk w9, #0x2098, lsl #16
-showSequence        ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 05₁₆      # b printForm (+5)
+showSequence        ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 09₁₆      # b printForm (+9)
 openNode            ∘ visitLater ∘ oneChild ∘ openForm ∘ kind ∘ showAtom isAtom
 binaryGlyph         ∘ showSequence ∘ sequenceGlyph ∘ showPair ∘ pairGlyph pairPrefix
 show                ∘ binaryGlyph openNode
 
-# wrapper  [374]
+# wrapper  [376]
 unaryPrefix         ∘ ∘ 52₁₆ 90₁₆ ∘ DC₁₆ 49₁₆      # mov w9, #0x86e2
 pileGlyph           ∘ ∘ 72₁₆ A4₁₆ ∘ 12₁₆ 29₁₆      # movk w9, #0x2091, lsl #16
-showPile            ∘ ∘ 36₁₆ 08₁₆ ∘ 00₁₆ 43₁₆      # tbz x3, #1, printForm (+2)
-tickGlyph           ∘ ∘ 72₁₆ A4₁₆ ∘ 12₁₆ 49₁₆      # movk w9, #0x2092, lsl #16
-wrapper             ∘ tickGlyph ∘ showPile ∘ pileGlyph unaryPrefix
+showPile            ∘ ∘ 36₁₆ 08₁₆ ∘ 00₁₆ C3₁₆      # tbz x3, #1, printForm (+6)
+# A root tick on X reads ⊙ τ ⊙ ⊥ ⊥ X. The store after τ overwrites its
+# fourth byte. Every other glyph occupies four bytes with its space.
+putAction           ∘ ∘ B8₁₆ 00₁₆ ∘ 46₁₆ CC₁₆      # str w12, [x22], #4
+putTau              ∘ ∘ B8₁₆ 00₁₆ ∘ 36₁₆ CE₁₆      # str w14, [x22], #3
+putLeaf             ∘ ∘ B8₁₆ 00₁₆ ∘ 46₁₆ CD₁₆      # str w13, [x22], #4
+lastLeaf            ∘ ∘ 2A₁₆ 0D₁₆ ∘ 03₁₆ E9₁₆      # mov w9, w13
+positivePrefix      ∘ putLeaf putAction
+rootTick            ∘ lastLeaf ∘ positivePrefix ∘ putTau putAction
+wrapper             ∘ rootTick ∘ showPile ∘ pileGlyph unaryPrefix
 
-# printForm  [378]
+# printForm  [384]
 putGlyph            ∘ ∘ B8₁₆ 00₁₆ ∘ 46₁₆ C9₁₆      # str w9, [x22], #4
-showChild           ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ F0₁₆      # b show (-16)
+showChild           ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ EC₁₆      # b show (-20)
 printForm           ∘ showChild putGlyph
 
-# leaf  [380]
-atomPrefix          ∘ ∘ 52₁₆ 91₁₆ ∘ 5C₁₆ 49₁₆      # mov w9, #0x8ae2
-trueGlyph           ∘ ∘ 72₁₆ A4₁₆ ∘ 14₁₆ 89₁₆      # movk w9, #0x20a4, lsl #16
-showTrue            ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ 40₁₆      # cbz x0, printAtom (+2)
-falseGlyph          ∘ ∘ 72₁₆ A4₁₆ ∘ 14₁₆ A9₁₆      # movk w9, #0x20a5, lsl #16
-leaf                ∘ falseGlyph ∘ showTrue ∘ trueGlyph atomPrefix
+# leaf  [386]
+# The positive leaf reads ⊙ ⊥ ⊥. Both leaves finish with the same ⊥.
+negativeLeaf        ∘ ∘ B5₁₆ 00₁₆ ∘ 00₁₆ 60₁₆      # cbnz x0, printAtom (+3)
+leaf                ∘ positivePrefix negativeLeaf
 
-# printAtom  [384]
+# printAtom  [389]
 lastGlyph           ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 60₁₆      # b.eq newline (+3)
-showOther           ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ E7₁₆      # b show (-25)
-printAtom           ∘ showOther ∘ popToken ∘ lastGlyph ∘ countTokens putGlyph
+showOther           ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ E4₁₆      # b show (-28)
+printAtom           ∘ showOther ∘ popToken ∘ lastGlyph ∘ countTokens putLeaf
 
-# newline  [389]
+# newline  [394]
 finalSpace          ∘ ∘ 38₁₆ 1F₁₆ ∘ F2₁₆ C9₁₆      # strb w9, [x22, #-1]
-sendForm            ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ C9₁₆      # b send (-55)
+sendForm            ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ BF₁₆      # b send (-65)
 newline             ∘ sendForm ∘ finalSpace lineFeed
 
 outputForm          ∘ newline ∘ printAtom ∘ leaf ∘ printForm ∘ wrapper ∘ show ∘ formBuffer unfold
@@ -993,7 +1005,7 @@ outputForm          ∘ newline ∘ printAtom ∘ leaf ∘ printForm ∘ wrapper
 # Reserve one record, growing by anonymous pages as necessary.
 # Refill preserves X0..X2. On failure unwind to the caller's frame.
 
-# reserve  [392]
+# reserve  [397]
 capacity            ∘ ∘ EB₁₆ 1C₁₆ ∘ 03₁₆ 7F₁₆      # cmp x27, x28
 room                ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 21₁₆      # b.ne reserved (+9)
 saveOperands        ∘ ∘ A9₁₆ BE₁₆ ∘ 07₁₆ E0₁₆      # stp x0, x1, [sp, #-32]!
@@ -1008,10 +1020,10 @@ acquire             ∘ freshPage ∘ pageBytes ∘ saveKind ∘ saveOperands �
 usePage             ∘ restoreOperands ∘ restoreKind ∘ arenaEnd arenaStart
 reserve             ∘ usePage acquire
 
-# reserved  [402]
+# reserved  [407]
 reserved            RET
 
-# map  [403]
+# map  [408]
 allocationFailed    ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 40₁₆      # b.eq ioError (+10)
 map                 ∘ RET ∘ allocationFailed ∘ checkOne ∘ restoreReturn ∘ privateMemory saveReturn
 
@@ -1020,31 +1032,31 @@ memory              ∘ map ∘ reserved reserve
 # Exit status distinguishes a bad expression, a missing name and a
 # malformed instruction. The selected output is never partially evaluated.
 
-# invalid  [415]
+# invalid  [420]
 syntaxError         ∘ ∘ 52₁₆ 80₁₆ ∘ 00₁₆ 20₁₆      # mov w0, #1
 invalidReturn       ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 08₁₆      # b return (+8)
 invalid             ∘ invalidReturn syntaxError
 
-# unknown  [417]
+# unknown  [422]
 nameError           ∘ ∘ 52₁₆ 80₁₆ ∘ 00₁₆ 40₁₆      # mov w0, #2
 unknownReturn       ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 06₁₆      # b return (+6)
 unknown             ∘ unknownReturn nameError
 
-# badShape  [419]
+# badShape  [424]
 shapeError          ∘ ∘ 52₁₆ 80₁₆ ∘ 00₁₆ 60₁₆      # mov w0, #3
 shapeReturn         ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 04₁₆      # b return (+4)
 badShape            ∘ shapeReturn shapeError
 
-# usage  [421]
+# usage  [426]
 argumentError       ∘ ∘ 52₁₆ 80₁₆ ∘ 08₁₆ 00₁₆      # mov w0, #64
 usageReturn         ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 02₁₆      # b return (+2)
 usage               ∘ usageReturn argumentError
 
-# ioError  [423]
+# ioError  [428]
 systemError         ∘ ∘ 52₁₆ 80₁₆ ∘ 09₁₆ 40₁₆      # mov w0, #74
 ioError             systemError
 
-# return  [424]
+# return  [429]
 unwind              ∘ ∘ D1₁₆ 01₁₆ ∘ 83₁₆ BF₁₆      # sub sp, x29, #96
 restoreArena        ∘ ∘ A9₁₆ 44₁₆ ∘ 73₁₆ FB₁₆      # ldp x27, x28, [sp, #64]
 restoreStack        ∘ ∘ A9₁₆ 43₁₆ ∘ 6B₁₆ F9₁₆      # ldp x25, x26, [sp, #48]
