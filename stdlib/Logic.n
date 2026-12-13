@@ -1,9 +1,0 @@
-# Test a rule at an input by acting with that input on its image.
-# For truth values keep (yes) and flip (no), the result is agreement.
-
-𝒩 against kira near   ⊙ near kira near
-
-# With keep as bit zero and flip as bit one the same interaction is XOR.
-# This reading concerns individual leaves.
-
-𝒩 ⊕ l m               ⊙ l m
