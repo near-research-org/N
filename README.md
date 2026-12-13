@@ -4,7 +4,7 @@ The bootstrap emitter reads N declarations from stdin. It can show the
 unfolded form of a symbol or write its little-endian ARM64 instructions.
 It runs on Apple Silicon with macOS 13 or later.
 
-**N v0.4.0** introduces `𝒩` for [open mints](#minting-categories).
+**N v0.4.1** uses `𝒩` for [open mints](#minting-categories).
 The six prefix operations describe structure (`⊥ ↑ ∥ ∘`) and dynamics
 (`τ ⊙`). Closed mints still use a bare name followed by its expression,
 as in [ToN.n](ToN.n).
@@ -103,12 +103,13 @@ as one entry.
 | [Alphabet minimality](ToN.lean#L1513) | Exact | Of 512 subsets of the nine symbols, 23 express all closed trees and 10 express every operation on unknown inputs. The latter have [two irredundant bases](ToN.lean#L1525). Only `⊥ ↑ ∥ ∘ τ ⊙` works in six symbols. |
 | [Minimum under new mints](ToN.lean#L2044) | Exact | Even if each symbol names any composite N expression, generating every closed tree requires at least six distinct symbols. Three separate sources must introduce pile, parallel and tick. [Three more](ToN.lean#L2020) are needed to generate both signs and nested sequences without those features. [Both original bases attain six](ToN.lean#L2115). |
 | [Minting categories](#minting-categories) | Supported | A closed declaration has zero open inputs. Use `𝒩` to leave categories or rules open. [Substitution](ToN.lean#L15356) preserves the chosen alphabet. Declaring a name takes no time step. |
+| [Open mints and fixed actions](ToN.lean#L16202) | Separation proved | `edge` is a fixed left action. For any unary rule `kira`, two sequences distinguish `against kira` from every fixed left action. [One input cannot do this uniformly](ToN.lean#L16231). |
 | Generic and dependent types | Open | Which generic rules follow from constraints on parameter roles? When can the permitted inputs or output type depend on the value of another input? Determine which dependencies require explicit evidence. |
 | [Parameter roles](ToN.lean#L15391) | Exact for two bodies | The body of `twice` forces one binary rule and one category. [`exchange`](ToN.lean#L15405) admits exactly two assignments of arities. Infer roles from use and retain alternatives until the call supplies more information. |
 | [Shared bindings](ToN.lean#L15876) | Derived | Within a use of a structural pattern, repeated occurrences of one parameter share a choice. Resolving copies independently adds outcomes whenever two distinct input trees are available and both positions are used. |
 | [Output constraints](ToN.lean#L15855) | Exact for structural patterns | Given the pattern, a matching full output determines every input it uses. For `⊙`, [fixing the left side](ToN.lean#L12057) determines the right side from a matching output. [Recovering an unknown action](ToN.lean#L15763) has a different condition. |
 | [Rule recovery](ToN.lean#L16138) | Exact within a fragment | Two chosen examples identify any structural assembly of [ten pieces](ToN.lean#L16022) and their duals. [One cannot suffice](ToN.lean#L16163). A [nested interaction](ToN.lean#L16187) agrees on both examples and disagrees elsewhere. |
-| Input and output laws | Open | Which guarantees about a result follow from the supplied categories and rules? Can an expected result constrain missing arguments or a missing rule? Identify where explicit premises are necessary, as in [addition on numeral chains](ToN.lean#L7990). |
+| Input and output laws | Open | When does an expected output shape uniquely determine a reading? Start with the [nested instruction example](#instruction-boundary). Identify where explicit premises are necessary, as in [addition on numeral chains](ToN.lean#L7990). |
 | Rules as outputs | Open | Could `twice add` itself yield the unary rule currently written as `𝒩 double near    twice add near`? Specify how to distinguish a deliberately open result from a missing argument. |
 | Inference diagnostics | Planned | Show inferred signatures, surviving readings, and the constraint that rules each failed reading out. Trace the unfolding and explain which inputs the expected output forces. Report unresolved choices. |
 | Comparing constructions | Planned | Show a distinguishing input when available. Report redundant constructions only with a stated equality and proof scope. [Equal immediate actions](ToN.lean#L13769) can diverge after evolution. |
@@ -212,11 +213,60 @@ In `branches`, `m` is a category. In `nested`, `m` is a unary rule.
 Closed names are unique. Earlier native emitters permitted rebinding
 a closed name. Give each step its own name when migrating such files.
 Only open mints can share a name, and each closed mint must have exactly
-one complete reading. The reader
-rejects ambiguity even if two readings unfold identically. It does
-not select a rule by declaration order or expected output. For example,
+one complete reading. The reader rejects ambiguity even if two readings
+unfold identically. Neither declaration order nor expected output breaks
+a tie. For example,
 the two branches of `pair near` must agree. A future diagnostic could
 explain why an expected `∥ keep flip` has no solution.
+
+**What does an open mint buy us?** Compare two definitions from
+[ToN.n](ToN.n#L103).
+
+```n
+𝒩 edge near           ⊙ successorPair near
+𝒩 against kira near   ⊙ near kira near
+```
+
+For `edge`, the same category acts on every input. For `against`, the
+input acts on what `kira` returns for that very input. Take the two
+sequences [`ordered` and `opposite`](ToN.n#L485). Any fixed left action
+on these two sequences gives results with the same outer form. Running
+the sequences themselves always gives a lift for the first and a tick
+for the second, whatever `kira` returns. [Lean checks this distinction
+on the source declarations](ToN.lean#L16215).
+
+**In the emitter**, [`move`](bootstrap/ARM64.n#L319) takes destination
+and source in ARM64 order. [`run`](bootstrap/ARM64.n#L382) takes two
+through eight instructions or blocks in execution order. It builds
+the same nested sequences that previously had to be written backwards.
+
+```n
+MOV        move X0 X1
+callX16    run enter BLR leave
+```
+
+Replace an old register half such as `fromX1` or `toX0` with `from X1`
+or `to X0`. The two [`word` definitions](bootstrap/ARM64.n#L326) accept
+either four bytes or a high half and two bytes.
+
+<a id="instruction-boundary"></a>
+**Where does an instruction end?** Consider this line after the emitter
+declarations.
+
+```n
+program    run word 94₁₆ 00₁₆ 00₁₆ 02₁₆ RET
+```
+
+If `word` consumes four bytes, `run` gets two instructions. If `word`
+consumes three arguments, `run` gets three arguments, including a stray
+`02₁₆`. Only the first reading can emit whole instructions. The reader
+checks uniqueness before emission, so it rejects this line. Naming the
+branch makes the boundary explicit and gives the bytes `02000094c0035fd6`.
+
+```n
+branch     word 94₁₆ 00₁₆ 00₁₆ 02₁₆
+program    run branch RET
+```
 
 **When are structure and dynamics the same?** For any tree A, compare
 `τ A` with `⊙ A ○`, where `○` is one empty step. [They agree exactly
@@ -259,7 +309,7 @@ extracts k as (ij − ji)/2. In the [faithful chain reading](ToN.lean#L9190)
 the same two orders differ by 8k.
 
 Two bits can label either the four [shell profiles](ToN.lean#L10169)
-or the four [quaternion axes up to sign](ToN.n#L298). Their products
+or the four [quaternion axes up to sign](ToN.n#L308). Their products
 differ. [Presence combines by OR](ToN.lean#L10204), so combining a
 profile with itself preserves it. Axis labels combine by XOR, so every
 axis squared returns to the scalar axis. No relabeling preserves both
@@ -277,7 +327,7 @@ the signs and the branching inside the step.
 | `V` | Vector | No | Yes |
 | `coupled` | Spinor and vector in the same step | Yes | Yes |
 
-**One step or two?** In the [N examples](ToN.n#L499), `○` is one empty
+**One step or two?** In the [N examples](ToN.n#L509), `○` is one empty
 step. Birth has no steps. `lift` and `copy` contribute features before
 a step closes. Read the prefix expressions from the inside out.
 
@@ -344,7 +394,7 @@ Use the GitHub CLI signed in to an account with access to this repository.
 Run from the repository root.
 
 ```sh
-make -C bootstrap install VERSION=n-v0.4.0
+make -C bootstrap install VERSION=n-v0.4.1
 emit RET < bootstrap/ARM64.n | xxd -p
 ```
 
@@ -355,14 +405,14 @@ emitter release or specify an older tag to switch back.
 
 ## Rebuild
 
-With the Xcode Command Line Tools and an N release installed, run either
+With the Xcode Command Line Tools and N v0.4.0 or later installed, run either
 command from the repository root.
 
 ```sh
 make -C bootstrap check
 
 # Use an older installed release without switching the active version.
-make -C bootstrap check SEED="$HOME/.local/share/near-n/n-v0.1.0/emit-macos-arm64"
+make -C bootstrap check SEED="$HOME/.local/share/near-n/n-v0.4.0/emit-macos-arm64"
 ```
 
 The installed emitter reads [ARM64.n](bootstrap/ARM64.n) and emits the
@@ -373,7 +423,7 @@ the Mach-O executable and adds an ad hoc signature.
 Each new emitter builds the next from the same file. The check compares all
 three instruction streams and the last two executables byte for byte. Output
 goes to `~/Library/Caches/near-n/bootstrap/` unless you set `OUT`. CI uses
-the pinned SHA-256 of the `n-v0.1.0` release to verify its starting emitter.
+the pinned SHA-256 of the `n-v0.4.0` release to verify its starting emitter.
 
 ## The Unfolder
 

@@ -14,24 +14,31 @@
 # Six fundamental categories
 #
 # Each line mints a name for a prefix expression. A leaf takes no
-# arguments, ↑ and τ take one, and ∥, ∘ and ⊙ take two. Each name
-# in an expression refers to a category minted on an earlier line.
+# arguments, ↑ and τ take one, and ∥, ∘ and ⊙ take two. A mint can
+# use earlier names. With 𝒩 it can also leave inputs open.
 #
 # Structure     ⊥ negative leaf    ↑ lift    ∥ parallel    ∘ sequence
 # Dynamics      τ evolution        ⊙ interaction (superposition)
 # Inference     The Compass of Time constrains which changes count
-#               as advances.
+#               as advances. Binding a name takes no step.
 #
 # Applying ⊥ to itself gives the positive leaf, keep. Applying it
 # to X gives the polarity of X. The expression ⊙ step X adds a tick
 # at the root of X, while τ X adds one at every leaf.
 
+# In twice, kira supplies the rule and near fills both inputs.
+# Applying a category to itself specializes this to interaction.
+
+𝒩 twice kira near   kira near near
+𝒩 self near         twice ⊙ near
+
 flip            ⊥
-keep            ⊙ flip flip
+𝒩 negate near       ⊙ flip near
+keep            self flip
 lift            ↑ keep
 step            τ keep
-copy            ∥ keep keep
-keepTwice       ∘ keep keep
+copy            twice ∥ keep
+keepTwice       twice ∘ keep
 
 # Polarity, evolution and superposition distribute through parallel
 # branches (N.exactlyFunctors). Each can leave a pair as the result.
@@ -51,10 +58,10 @@ forms           ∥ leaves ∥ unary binary
 # essential to duality. Evolution commutes with polarity and with
 # every action on its input. It can change the action itself.
 
-roundTrip       ∘ flip flip
-dualLift        ⊙ flip lift
+roundTrip       twice ∘ flip
+dualLift        negate lift
 liftDual        ⊙ lift flip
-dualStep        ⊙ flip step
+dualStep        negate step
 stepDual        τ flip
 evolvedCopy     τ copy
 copyNext        ⊙ copy step
@@ -77,8 +84,8 @@ evolveLift      τ lift
 # keepTwice before flipping the result. We get keep and flip. Mapping all
 # superpositions to one associative product would identify those leaves.
 
-groupLeft       ⊙ ⊙ flip keepTwice keep
-groupRight      ⊙ flip ⊙ keepTwice keep
+groupLeft       ⊙ negate keepTwice keep
+groupRight      negate ⊙ keepTwice keep
 
 # Strict stages   (StageLT, ftn_stage_order_exclusion)
 #
@@ -87,15 +94,16 @@ groupRight      ⊙ flip ⊙ keepTwice keep
 
 0               keep
 1               step
-2               ⊙ 1 1
+2               self 1
 
 # Acting on s, successorPair gives s alongside its immediate successor.
 # Evolving that pair and moving its input forward give the same next edge.
 
 successorPair   ∥ 0 1
-firstEdge       ⊙ successorPair 0
+𝒩 edge near         ⊙ successorPair near
+firstEdge       edge 0
 evolvedEdge     τ firstEdge
-nextEdge        ⊙ successorPair 1
+nextEdge        edge 1
 
 # A witness a for s < t gives t = 1 + a + s. If t ≤ s, some natural b
 # would give s = b + t. Pair the starting stage with that proposed return.
@@ -121,18 +129,20 @@ stageOrder      ⊙ afterCancel s
 # On these two leaves ⊙ p q is keep exactly when p and q agree.
 # Test each possible Boolean against its own opposite.
 
+𝒩 against kira near ⊙ near kira near
+
 yes             keep
 no              flip
 bits            ∥ yes no
-fixedYes        ⊙ yes ⊙ flip yes
-fixedNo         ⊙ no ⊙ flip no
+fixedYes        against negate yes
+fixedNo         against negate no
 fixedPoints     ∥ fixedYes fixedNo
 
 # The Boolean restriction matters. Reversing a sequence and flipping
 # its two leaves can recover the very same sequence.
 
 selfDual        ∘ yes no
-dualSequence    ⊙ flip selfDual
+dualSequence    negate selfDual
 
 # For any Boolean table f with the same row and column indices,
 # let d(x) flip f(x,x). If row r were d, its entry at column r would have
@@ -141,9 +151,9 @@ dualSequence    ⊙ flip selfDual
 # Here f is Boolean agreement. Its rows keep and flip the column bit.
 # Compute the two diagonal entries using that same action.
 
-table           ⊙ bits bits
-diagonal        ∥ ⊙ yes yes ⊙ no no
-escape          ⊙ flip diagonal
+table           self bits
+diagonal        ∥ self yes self no
+escape          negate diagonal
 frontier        ∥ table escape
 
 # Evolution and the open frontier   (lawvere_fixed_point_pointwise)
@@ -163,10 +173,10 @@ frontier        ∥ table escape
 p               τ selfDual
 q               2
 
-pp              ⊙ p p
+pp              self p
 pq              ⊙ p q
 qp              ⊙ q p
-qq              ⊙ q q
+qq              self q
 
 rowP            ∥ pp pq
 rowQ            ∥ qp qq
@@ -175,13 +185,13 @@ entries         ∥ pp qq
 # Polarity reproduces rowP. Evolution escapes both rows.
 # Moving τ from the output to the input gives the same escaping row.
 
-byPolarity      ⊙ flip entries
+byPolarity      negate entries
 byEvolution     τ entries
-byInput         ∥ ⊙ p τ p ⊙ q τ q
+byInput         ∥ against τ p against τ q
 
-# The same calculation at any proposed index r rules out one fixed
-# mint D satisfying ⊙ D x = ⊙ x τ x for every finite x. At x = D
-# this would make ⊙ D D equal to its own evolution.
+# Both tests use against. Substitute negate for the Boolean test
+# and τ for evolution. No fixed category D can satisfy ⊙ D x =
+# against τ x for all x. At x = D this would give ⊙ D D = τ ⊙ D D.
 
 rows            ∥ rowP rowQ
 evolution       ∥ rows byEvolution
@@ -216,7 +226,7 @@ after           ⊙ τ identities 0
 # choosing tensor for the first forces choice for the second (parallelForced).
 
 bothTruth       ⊙ copy yes
-bothFalse       ⊙ flip bothTruth
+bothFalse       negate bothTruth
 leftBranch      ⊙ lift no
 rightBranch     ⊙ step no
 alternatives    ∥ leftBranch rightBranch
@@ -235,7 +245,7 @@ newGuest        0
 oldGuest        step
 hotel           ∥ newGuest oldGuest
 roomShift       ⊙ oldGuest s
-roomPair        ⊙ successorPair s
+roomPair        edge s
 
 # Arithmetic and reflection   (PrimeArithmetic, PolynomialReflection)
 #
@@ -248,7 +258,7 @@ roomPair        ⊙ successorPair s
 # side and cancelling proves uniqueness up to permutation.
 
 3               τ 2
-twiceThree      ∘ 3 3
+twiceThree      twice ∘ 3
 thriceTwo       ∘ 2 ∘ 2 2
 six             ⊙ twiceThree 0
 sixAgain        ⊙ thriceTwo 0
@@ -283,9 +293,9 @@ arithmetic      ∥ ∥ six sixAgain duration
 gapStep         ⊙ step a
 laterStage      ⊙ gapStep s
 certificate     ∥ s laterStage
-nextCertificate ⊙ successorPair s
+nextCertificate edge s
 thenCertificate τ nextCertificate
-movedInput      ⊙ successorPair τ s
+movedInput      edge τ s
 reflections     ∥ certificate ∥ nextCertificate ∥ thenCertificate movedInput
 
 # Hamilton multiplication   (FTN_RecursiveCompass_Chain)
@@ -311,10 +321,10 @@ reflections     ∥ certificate ∥ nextCertificate ∥ thenCertificate movedInp
 # In each row ⊙ varies d on the outside and c on the inside.
 # Row and column already specify the output axis by bitwise XOR.
 
-evenPair        ∥ yes yes
-unitSigns       ⊙ evenPair evenPair
+evenPair        twice ∥ yes
+unitSigns       self evenPair
 iSigns          ⊙ evenPair bits
-jSigns          ⊙ bits bits
+jSigns          self bits
 kSigns          ⊙ bits evenPair
 hamiltonSigns   ∥ ∥ unitSigns iSigns ∥ jSigns kSigns
 
@@ -373,11 +383,11 @@ onePlusI        ∥ realAxis ∥ yes ∥ iLow iHigh
 onePlusJ        ∥ realAxis ∥ yes ∥ jLow jHigh
 factorsIJ       ∥ evenPair ∥ yes ijSign
 factorsJI       ∥ evenPair ∥ yes jiSign
-unitSquare      τ ⊙ yes yes
-factorNorm      ⊙ unitSquare unitSquare
+unitSquare      τ self yes
+factorNorm      self unitSquare
 firstThree      ⊙ factorNorm unitSquare
-normIJ          ⊙ firstThree τ ⊙ ijSign ijSign
-normJI          ⊙ firstThree τ ⊙ jiSign jiSign
+normIJ          ⊙ firstThree τ self ijSign
+normJI          ⊙ firstThree τ self jiSign
 normProduct     ⊙ factorNorm ⊙ factorNorm 0
 factorNorms     ∥ normProduct ∥ normIJ normJI
 hurwitz         ∥ ∥ onePlusI onePlusJ ∥ ∥ factorsIJ factorsJI factorNorms
@@ -410,7 +420,7 @@ kjSign          kHigh
 kkSign          kLow
 jjSign          jHigh
 sedLeft         ∥ jkSign kjSign
-sedRight        ∥ kkSign ⊙ flip jjSign
+sedRight        ∥ kkSign negate jjSign
 sedCancellation ∥ sedLeft sedRight
 towerDefects    ∥ octDefect ∥ nextDefect sedCancellation
 geometry        ∥ ∥ hamiltonSigns orderMatters ∥ hurwitz towerDefects
@@ -456,7 +466,7 @@ algebra             ∥ geometry ladder
 checkedAt       ⊙ six 2
 provedAt        τ checkedAt
 reflectedAt     τ provedAt
-firstSeal       ⊙ successorPair checkedAt
+firstSeal       edge checkedAt
 secondSeal      τ firstSeal
 seals           ∥ firstSeal secondSeal
 
@@ -474,14 +484,14 @@ FTN             ∥ structure ∥ logical ∥ staged ∥ arithmetic algebra
 
 ordered         ∘ lift step
 advanced        τ ordered
-reversed        ⊙ flip advanced
+reversed        negate advanced
 
 # On this known sequence we can flip each child in place. On an unknown
 # tree no single N expression can do this at every leaf while keeping
 # every sequence in order (N.signChangeOutside). Polarity reverses it.
 
 inPlace         ∘ dualLift dualStep
-opposite        ⊙ flip ordered
+opposite        negate ordered
 orientation     ∥ inPlace opposite
 branches        ∥ ∥ advanced reversed orientation
 

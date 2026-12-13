@@ -4,9 +4,11 @@
 
 # A bit acts on its input. A pair runs both actions on the same input.
 
+𝒩 twice kira near   kira near near
+
 flip      ⊥
-keep      ⊙ flip flip
-copy      ∥ keep keep
+keep      twice ⊙ flip
+copy      twice ∥ keep
 dualPair  ∥ keep flip
 
 # Read those same trees as binary digits.
@@ -268,92 +270,61 @@ FF₁₆    ⊙ copy F₁₆
 # Split the five-bit register number into a bank bit and a four-bit index.
 # Under polarity the padding flips once. In ∘ keep X the two flips cancel on X.
 
-lowerBank   ∥ 00₂ ∥ 0₂ ∘ keep 0₂
-upperBank   ∥ 00₂ ∥ 0₂ ∘ keep 1₂
+𝒩 bank l            ∥ 00₂ ∥ 0₂ ∘ keep l
+𝒩 register l near   ∥ l ∘ keep near
 
-X0      ∥ lowerBank ∘ keep 0₁₆
-X1      ∥ lowerBank ∘ keep 1₁₆
-X2      ∥ lowerBank ∘ keep 2₁₆
-X3      ∥ lowerBank ∘ keep 3₁₆
-X4      ∥ lowerBank ∘ keep 4₁₆
-X5      ∥ lowerBank ∘ keep 5₁₆
-X6      ∥ lowerBank ∘ keep 6₁₆
-X7      ∥ lowerBank ∘ keep 7₁₆
-X8      ∥ lowerBank ∘ keep 8₁₆
-X9      ∥ lowerBank ∘ keep 9₁₆
-X10     ∥ lowerBank ∘ keep A₁₆
-X11     ∥ lowerBank ∘ keep B₁₆
-X12     ∥ lowerBank ∘ keep C₁₆
-X13     ∥ lowerBank ∘ keep D₁₆
-X14     ∥ lowerBank ∘ keep E₁₆
-X15     ∥ lowerBank ∘ keep F₁₆
+lowerBank   bank 0₂
+upperBank   bank 1₂
+𝒩 lower near       register lowerBank near
+𝒩 upper near       register upperBank near
 
-X16     ∥ upperBank ∘ keep 0₁₆
-X17     ∥ upperBank ∘ keep 1₁₆
-X18     ∥ upperBank ∘ keep 2₁₆
-X19     ∥ upperBank ∘ keep 3₁₆
-X20     ∥ upperBank ∘ keep 4₁₆
-X21     ∥ upperBank ∘ keep 5₁₆
-X22     ∥ upperBank ∘ keep 6₁₆
-X23     ∥ upperBank ∘ keep 7₁₆
-X24     ∥ upperBank ∘ keep 8₁₆
-X25     ∥ upperBank ∘ keep 9₁₆
-X26     ∥ upperBank ∘ keep A₁₆
-X27     ∥ upperBank ∘ keep B₁₆
-X28     ∥ upperBank ∘ keep C₁₆
-X29     ∥ upperBank ∘ keep D₁₆
-X30     ∥ upperBank ∘ keep E₁₆
-XZR     ∥ upperBank ∘ keep F₁₆
+X0      lower 0₁₆
+X1      lower 1₁₆
+X2      lower 2₁₆
+X3      lower 3₁₆
+X4      lower 4₁₆
+X5      lower 5₁₆
+X6      lower 6₁₆
+X7      lower 7₁₆
+X8      lower 8₁₆
+X9      lower 9₁₆
+X10     lower A₁₆
+X11     lower B₁₆
+X12     lower C₁₆
+X13     lower D₁₆
+X14     lower E₁₆
+X15     lower F₁₆
+
+X16     upper 0₁₆
+X17     upper 1₁₆
+X18     upper 2₁₆
+X19     upper 3₁₆
+X20     upper 4₁₆
+X21     upper 5₁₆
+X22     upper 6₁₆
+X23     upper 7₁₆
+X24     upper 8₁₆
+X25     upper 9₁₆
+X26     upper A₁₆
+X27     upper B₁₆
+X28     upper C₁₆
+X29     upper D₁₆
+X30     upper E₁₆
+XZR     upper F₁₆
 
 # A MOV is a source half followed by a destination half.
 # Run the register on keep for 000rrrrr. Run its dual for 111rrrrr.
 # Only the three padding bits change. Both halves keep the register number.
 
-fromX0    ∘ AA₁₆ ⊙ X0 keep
-fromX1    ∘ AA₁₆ ⊙ X1 keep
-fromX2    ∘ AA₁₆ ⊙ X2 keep
-fromX3    ∘ AA₁₆ ⊙ X3 keep
-fromX4    ∘ AA₁₆ ⊙ X4 keep
-fromX5    ∘ AA₁₆ ⊙ X5 keep
-fromX6    ∘ AA₁₆ ⊙ X6 keep
-fromX7    ∘ AA₁₆ ⊙ X7 keep
-fromX8    ∘ AA₁₆ ⊙ X8 keep
-fromX9    ∘ AA₁₆ ⊙ X9 keep
-fromX10   ∘ AA₁₆ ⊙ X10 keep
-fromX12   ∘ AA₁₆ ⊙ X12 keep
-fromX15   ∘ AA₁₆ ⊙ X15 keep
-fromX17   ∘ AA₁₆ ⊙ X17 keep
-fromX20   ∘ AA₁₆ ⊙ X20 keep
-fromX21   ∘ AA₁₆ ⊙ X21 keep
-fromX23   ∘ AA₁₆ ⊙ X23 keep
-fromX24   ∘ AA₁₆ ⊙ X24 keep
-fromX25   ∘ AA₁₆ ⊙ X25 keep
-fromX27   ∘ AA₁₆ ⊙ X27 keep
-fromX30   ∘ AA₁₆ ⊙ X30 keep
+𝒩 from near         ∘ AA₁₆ ⊙ near keep
+𝒩 to near           ∘ 03₁₆ ⊙ ⊙ flip near keep
+𝒩 move dst src      ∘ from src to dst
 
-toX0      ∘ 03₁₆ ⊙ ⊙ flip X0 keep
-toX1      ∘ 03₁₆ ⊙ ⊙ flip X1 keep
-toX2      ∘ 03₁₆ ⊙ ⊙ flip X2 keep
-toX3      ∘ 03₁₆ ⊙ ⊙ flip X3 keep
-toX4      ∘ 03₁₆ ⊙ ⊙ flip X4 keep
-toX8      ∘ 03₁₆ ⊙ ⊙ flip X8 keep
-toX9      ∘ 03₁₆ ⊙ ⊙ flip X9 keep
-toX10     ∘ 03₁₆ ⊙ ⊙ flip X10 keep
-toX11     ∘ 03₁₆ ⊙ ⊙ flip X11 keep
-toX12     ∘ 03₁₆ ⊙ ⊙ flip X12 keep
-toX15     ∘ 03₁₆ ⊙ ⊙ flip X15 keep
-toX16     ∘ 03₁₆ ⊙ ⊙ flip X16 keep
-toX17     ∘ 03₁₆ ⊙ ⊙ flip X17 keep
-toX19     ∘ 03₁₆ ⊙ ⊙ flip X19 keep
-toX20     ∘ 03₁₆ ⊙ ⊙ flip X20 keep
-toX21     ∘ 03₁₆ ⊙ ⊙ flip X21 keep
-toX22     ∘ 03₁₆ ⊙ ⊙ flip X22 keep
-toX23     ∘ 03₁₆ ⊙ ⊙ flip X23 keep
-toX24     ∘ 03₁₆ ⊙ ⊙ flip X24 keep
-toX25     ∘ 03₁₆ ⊙ ⊙ flip X25 keep
-toX26     ∘ 03₁₆ ⊙ ⊙ flip X26 keep
-toX27     ∘ 03₁₆ ⊙ ⊙ flip X27 keep
-toX30     ∘ 03₁₆ ⊙ ⊙ flip X30 keep
+# Supply a word as four bytes, or supply its opcode half and two bytes.
+# Both readings retain the boundary between the high and low halves.
+
+𝒩 word l near m kira   ∘ ∘ l near ∘ m kira
+𝒩 word high m kira     ∘ high ∘ m kira
 
 # Load and store share the register and address fields.
 
@@ -363,9 +334,9 @@ X0_at_X1  ∘ 00₁₆ 20₁₆
 
 # Read ∘ right to left for little-endian output.
 
-MOV     ∘ fromX1 toX0                              # mov x0, x1
-LDR     ∘ load64 X0_at_X1                          # ldr x0, [x1]
-STR     ∘ store64 X0_at_X1                         # str x0, [x1]
+MOV        move X0 X1                # mov x0, x1
+LDR        ∘ load64 X0_at_X1         # ldr x0, [x1]
+STR        ∘ store64 X0_at_X1        # str x0, [x1]
 
 # Repeated high halves of short PC-relative branches. The low half
 # supplies the remaining displacement bits and any condition code.
@@ -384,10 +355,10 @@ callReg ∘ D6₁₆ 3F₁₆
 viaX16  ∘ 02₁₆ 00₁₆
 viaX30  ∘ 03₁₆ C0₁₆
 
-BL      ∘ blAhead ∘ 00₁₆ 02₁₆                      # bl #8  (PC + 8 bytes)
-BR      ∘ ∘ D6₁₆ 1F₁₆ viaX16                       # br x16
-BLR     ∘ callReg viaX16                           # blr x16
-RET     ∘ ∘ D6₁₆ 5F₁₆ viaX30                       # ret
+BL         word blAhead 00₁₆ 02₁₆    # bl #8  (PC + 8 bytes)
+BR         ∘ ∘ D6₁₆ 1F₁₆ viaX16      # br x16
+BLR        ∘ callReg viaX16          # blr x16
+RET        ∘ ∘ D6₁₆ 5F₁₆ viaX30      # ret
 
 # Small immediates fit in the low half with the register fields.
 
@@ -400,21 +371,31 @@ cmpImmW   ∘ 71₁₆ 00₁₆
 # Save the caller's frame pointer and return address across a nested call.
 
 spX29      ⊙ ⊙ flip X29 keep
-framePair  ∘ 7B₁₆ spX29           # x29, x30, [sp]
-STP        ∘ ∘ A9₁₆ BF₁₆ framePair                 # stp x29, x30, [sp, #-16]!
-FRAME      ∘ addImmX ∘ 03₁₆ spX29                  # mov x29, sp
-LDP        ∘ ∘ A8₁₆ C1₁₆ framePair                 # ldp x29, x30, [sp], #16
+framePair  ∘ 7B₁₆ spX29              # x29, x30, [sp]
+STP        ∘ ∘ A9₁₆ BF₁₆ framePair   # stp x29, x30, [sp, #-16]!
+FRAME      word addImmX 03₁₆ spX29   # mov x29, sp
+LDP        ∘ ∘ A8₁₆ C1₁₆ framePair   # ldp x29, x30, [sp], #16
 
-# Across instructions, ∘ runs its right side first.
+# List instructions in execution order. To append an instruction, put it
+# on the left of ∘ and the whole preceding block on the right.
+
+𝒩 run l near                 ∘ near l
+𝒩 run l near m               ∘ m ∘ near l
+𝒩 run l near m kira          ∘ kira ∘ m ∘ near l
+𝒩 run l near m kira a        ∘ a ∘ kira ∘ m ∘ near l
+𝒩 run l near m kira a b      ∘ b ∘ a ∘ kira ∘ m ∘ near l
+𝒩 run l near m kira a b c    ∘ c ∘ b ∘ a ∘ kira ∘ m ∘ near l
+𝒩 run l near m kira a b c d  ∘ d ∘ c ∘ b ∘ a ∘ kira ∘ m ∘ near l
+
 # The caller supplies the function address in X16 and arguments in registers.
 
-enter      ∘ FRAME STP
-leave      ∘ RET LDP
-callX16    ∘ leave ∘ BLR enter
+enter               run STP FRAME
+leave               run LDP RET
+callX16             run enter BLR leave
 
 # Supervisor call. The immediate occupies bits 20..5.
 
-SVC     ∘ ∘ D4₁₆ 00₁₆ ∘ 00₁₆ 01₁₆                  # svc #0
+SVC                 word D4₁₆ 00₁₆ 00₁₆ 01₁₆   # svc #0
 
 
 # macOS
@@ -422,26 +403,26 @@ SVC     ∘ ∘ D4₁₆ 00₁₆ ∘ 00₁₆ 01₁₆                  # svc #
 # X19 points to consecutive branches to libSystem's read, write and mmap.
 # Each call takes the usual argument registers and returns its result in X0.
 
-read                ∘ callReg ∘ 02₁₆ 60₁₆          # blr x19
-writeAddress        ∘ addImmX ∘ 12₁₆ 70₁₆          # add x16, x19, #4
-mmapAddress         ∘ addImmX ∘ 22₁₆ 70₁₆          # add x16, x19, #8
-write               ∘ BLR writeAddress
-mmap                ∘ BLR mmapAddress
+read                word callReg 02₁₆ 60₁₆     # blr x19
+writeAddress        word addImmX 12₁₆ 70₁₆     # add x16, x19, #4
+mmapAddress         word addImmX 22₁₆ 70₁₆     # add x16, x19, #8
+write               run writeAddress BLR
+mmap                run mmapAddress BLR
 
 # Request a private, writable region of X1 bytes. X0 returns its address.
 
-anyAddress          ∘ movImmX ∘ 00₁₆ 00₁₆          # mov x0, #0
-readWrite           ∘ movImmX ∘ 00₁₆ 62₁₆          # PROT_READ | PROT_WRITE
-anonymous           ∘ ∘ D2₁₆ 82₁₆ ∘ 00₁₆ 43₁₆      # MAP_ANON | MAP_PRIVATE
-noFile              ∘ ∘ 92₁₆ 80₁₆ ∘ 00₁₆ 04₁₆      # mov x4, #-1
-noOffset            ∘ movImmX ∘ 00₁₆ 05₁₆          # mov x5, #0
-privateMemory       ∘ mmap ∘ noOffset ∘ noFile ∘ anonymous ∘ readWrite anyAddress
+anyAddress          word movImmX 00₁₆ 00₁₆     # mov x0, #0
+readWrite           word movImmX 00₁₆ 62₁₆     # PROT_READ | PROT_WRITE
+anonymous           word D2₁₆ 82₁₆ 00₁₆ 43₁₆   # MAP_ANON | MAP_PRIVATE
+noFile              word 92₁₆ 80₁₆ 00₁₆ 04₁₆   # mov x4, #-1
+noOffset            word movImmX 00₁₆ 05₁₆     # mov x5, #0
+privateMemory       run anyAddress readWrite anonymous noFile noOffset mmap
 
 
 # Native emitter
 
-# Read each block in execution order from top to bottom. Its final mint
-# composes the instructions right to left. Offsets count 32-bit words.
+# Read each block in execution order from top to bottom. The final mint
+# lists its instructions in that order. Offsets count 32-bit words.
 # A branch names its target in the comment. Recompute displacements when
 # inserting or removing instructions between a branch and its target.
 
@@ -450,160 +431,160 @@ privateMemory       ∘ mmap ∘ noOffset ∘ noFile ∘ anonymous ∘ readWrite
 # argument with "--unfold" one byte at a time, including the terminator.
 
 # start  [0]
-saveIO              ∘ ∘ A9₁₆ BA₁₆ ∘ 53₁₆ F3₁₆      # stp x19, x20, [sp, #-96]!
-saveInput           ∘ ∘ A9₁₆ 01₁₆ ∘ 5B₁₆ F5₁₆      # stp x21, x22, [sp, #16]
-saveNames           ∘ ∘ A9₁₆ 02₁₆ ∘ 63₁₆ F7₁₆      # stp x23, x24, [sp, #32]
-saveStack           ∘ ∘ A9₁₆ 03₁₆ ∘ 6B₁₆ F9₁₆      # stp x25, x26, [sp, #48]
-saveArena           ∘ ∘ A9₁₆ 04₁₆ ∘ 73₁₆ FB₁₆      # stp x27, x28, [sp, #64]
-keepIO              ∘ fromX2 toX19                 # mov x19, x2
-checkArgc           ∘ cmpImmW ∘ 08₁₆ 1F₁₆          # cmp w0, #2
-requireName         ∘ condAhead ∘ 55₁₆ 03₁₆        # b.lo usage (+680)
-target              ∘ load64 ∘ 04₁₆ 29₁₆           # ldr x9, [x1, #8]
-optionText          ∘ fromX9 toX10                 # mov x10, x9
-optionStart         ∘ ∘ D2₁₆ 85₁₆ ∘ A5₁₆ AB₁₆      # mov x11, #0x2d2d
-optionUn            ∘ ∘ F2₁₆ AD₁₆ ∘ CE₁₆ AB₁₆      # movk x11, #0x6e75, lsl #16
-optionFo            ∘ ∘ F2₁₆ CD₁₆ ∘ EC₁₆ CB₁₆      # movk x11, #0x6f66, lsl #32
-optionLd            ∘ ∘ F2₁₆ EC₁₆ ∘ 8D₁₆ 8B₁₆      # movk x11, #0x646c, lsl #48
-preserve            ∘ saveArena ∘ saveStack ∘ saveNames ∘ saveInput ∘ saveIO enter
-arguments           ∘ optionText ∘ target ∘ requireName ∘ checkArgc keepIO
-unfoldOption        ∘ optionLd ∘ optionFo ∘ optionUn optionStart
-start               ∘ unfoldOption ∘ arguments preserve
+saveIO              word A9₁₆ BA₁₆ 53₁₆ F3₁₆   # stp x19, x20, [sp, #-96]!
+saveInput           word A9₁₆ 01₁₆ 5B₁₆ F5₁₆   # stp x21, x22, [sp, #16]
+saveNames           word A9₁₆ 02₁₆ 63₁₆ F7₁₆   # stp x23, x24, [sp, #32]
+saveStack           word A9₁₆ 03₁₆ 6B₁₆ F9₁₆   # stp x25, x26, [sp, #48]
+saveArena           word A9₁₆ 04₁₆ 73₁₆ FB₁₆   # stp x27, x28, [sp, #64]
+keepIO              move X19 X2                # mov x19, x2
+checkArgc           word cmpImmW 08₁₆ 1F₁₆     # cmp w0, #2
+requireName         word condAhead 55₁₆ 03₁₆   # b.lo usage (+680)
+target              word load64 04₁₆ 29₁₆      # ldr x9, [x1, #8]
+optionText          move X10 X9                # mov x10, x9
+optionStart         word D2₁₆ 85₁₆ A5₁₆ AB₁₆   # mov x11, #0x2d2d
+optionUn            word F2₁₆ AD₁₆ CE₁₆ AB₁₆   # movk x11, #0x6e75, lsl #16
+optionFo            word F2₁₆ CD₁₆ EC₁₆ CB₁₆   # movk x11, #0x6f66, lsl #32
+optionLd            word F2₁₆ EC₁₆ 8D₁₆ 8B₁₆   # movk x11, #0x646c, lsl #48
+preserve            run enter saveIO saveInput saveNames saveStack saveArena
+arguments           run keepIO checkArgc requireName target optionText
+unfoldOption        run optionStart optionUn optionFo optionLd
+start               run preserve arguments unfoldOption
 
 # option  [16]
-optionByte          ∘ ∘ 38₁₆ 40₁₆ ∘ 15₁₆ 4C₁₆      # ldrb w12, [x10], #1
-sameOption          ∘ ∘ 6B₁₆ 2B₁₆ ∘ 01₁₆ 9F₁₆      # cmp w12, w11, uxtb
-asBinary            ∘ condAhead ∘ 01₁₆ 01₁₆        # b.ne binary (+8)
-nextOption          ∘ ∘ D3₁₆ 48₁₆ ∘ FD₁₆ 6B₁₆      # lsr x11, x11, #8
-moreOption          ∘ ∘ 35₁₆ FF₁₆ ∘ FF₁₆ 8C₁₆      # cbnz w12, option (-4)
-withName            ∘ cmpImmW ∘ 0C₁₆ 1F₁₆          # cmp w0, #3
-expectName          ∘ condAhead ∘ 53₁₆ 61₁₆        # b.ne usage (+667)
-formTarget          ∘ load64 ∘ 08₁₆ 29₁₆           # ldr x9, [x1, #16]
-asForm              ∘ movImmX ∘ 00₁₆ 2A₁₆          # mov x10, #1
-gotTarget           ∘ bAhead ∘ 00₁₆ 04₁₆           # b remember (+4)
-matchOption         ∘ moreOption ∘ nextOption ∘ asBinary ∘ sameOption optionByte
-selectForm          ∘ gotTarget ∘ asForm ∘ formTarget ∘ expectName withName
-option              ∘ selectForm matchOption
+optionByte          word 38₁₆ 40₁₆ 15₁₆ 4C₁₆   # ldrb w12, [x10], #1
+sameOption          word 6B₁₆ 2B₁₆ 01₁₆ 9F₁₆   # cmp w12, w11, uxtb
+asBinary            word condAhead 01₁₆ 01₁₆   # b.ne binary (+8)
+nextOption          word D3₁₆ 48₁₆ FD₁₆ 6B₁₆   # lsr x11, x11, #8
+moreOption          word 35₁₆ FF₁₆ FF₁₆ 8C₁₆   # cbnz w12, option (-4)
+withName            word cmpImmW 0C₁₆ 1F₁₆     # cmp w0, #3
+expectName          word condAhead 53₁₆ 61₁₆   # b.ne usage (+667)
+formTarget          word load64 08₁₆ 29₁₆      # ldr x9, [x1, #16]
+asForm              word movImmX 00₁₆ 2A₁₆     # mov x10, #1
+gotTarget           word bAhead 00₁₆ 04₁₆      # b remember (+4)
+matchOption         run optionByte sameOption asBinary nextOption moreOption
+selectForm          run withName expectName formTarget asForm gotTarget
+option              run matchOption selectForm
 
 # binary  [26]
-noOptions           ∘ condAhead ∘ 52₁₆ C1₁₆        # b.ne usage (+662)
-asBytes             ∘ movImmX ∘ 00₁₆ 0A₁₆          # mov x10, #0
-binary              ∘ asBytes ∘ noOptions checkArgc
+noOptions           word condAhead 52₁₆ C1₁₆   # b.ne usage (+662)
+asBytes             word movImmX 00₁₆ 0A₁₆     # mov x10, #0
+binary              run checkArgc noOptions asBytes
 
 # remember  [29]
-rememberTarget      ∘ ∘ A9₁₆ 05₁₆ ∘ 2B₁₆ E9₁₆      # stp x9, x10, [sp, #80]
+rememberTarget      word A9₁₆ 05₁₆ 2B₁₆ E9₁₆   # stp x9, x10, [sp, #80]
 remember            rememberTarget
 
-startup             ∘ remember ∘ binary ∘ option start
+startup             run start option binary remember
 
 # X20 holds capacity, X21 the base and X22 the number of bytes read.
 # Reserve eight trailing bytes for a final LF and lookahead.
 
 # source  [30]
-pageSize            ∘ ∘ D2₁₆ 88₁₆ ∘ 00₁₆ 14₁₆      # mov x20, #16384
-zeroLength          ∘ movImmX ∘ 00₁₆ 16₁₆          # mov x22, #0
-inputSize           ∘ fromX20 toX1                 # mov x1, x20
-mapSource           ∘ blAhead ∘ 02₁₆ 7E₁₆          # bl map (+638)
-sourceBase          ∘ fromX0 toX21                 # mov x21, x0
-source              ∘ sourceBase ∘ mapSource ∘ inputSize ∘ zeroLength pageSize
+pageSize            word D2₁₆ 88₁₆ 00₁₆ 14₁₆   # mov x20, #16384
+zeroLength          word movImmX 00₁₆ 16₁₆     # mov x22, #0
+inputSize           move X1 X20                # mov x1, x20
+mapSource           word blAhead 02₁₆ 7E₁₆     # bl map (+638)
+sourceBase          move X21 X0                # mov x21, x0
+source              run pageSize zeroLength inputSize mapSource sourceBase
 
 # readMore  [35]
-freeBytes           ∘ ∘ CB₁₆ 16₁₆ ∘ 02₁₆ 82₁₆      # sub x2, x20, x22
-keepTail            ∘ ∘ D1₁₆ 00₁₆ ∘ 20₁₆ 42₁₆      # sub x2, x2, #8
-needRoom            ∘ ∘ B4₁₆ 00₁₆ ∘ 01₁₆ 02₁₆      # cbz x2, grow (+8)
-stdin               ∘ movImmX ∘ 00₁₆ 00₁₆          # mov x0, #0
-readAt              ∘ ∘ 8B₁₆ 16₁₆ ∘ 02₁₆ A1₁₆      # add x1, x21, x22
-readFailed          ∘ ∘ B7₁₆ F8₁₆ ∘ 51₁₆ 40₁₆      # tbnz x0, #63, ioError (+650)
-endOfInput          ∘ ∘ B4₁₆ 00₁₆ ∘ 01₁₆ E0₁₆      # cbz x0, scan (+15)
-countRead           ∘ ∘ 8B₁₆ 00₁₆ ∘ 02₁₆ D6₁₆      # add x22, x22, x0
-moreInput           ∘ bBack ∘ FF₁₆ F7₁₆            # b readMore (-9)
-receive             ∘ read ∘ readAt ∘ stdin ∘ needRoom ∘ keepTail freeBytes
-afterRead           ∘ moreInput ∘ countRead ∘ endOfInput readFailed
-readMore            ∘ afterRead receive
+freeBytes           word CB₁₆ 16₁₆ 02₁₆ 82₁₆   # sub x2, x20, x22
+keepTail            word D1₁₆ 00₁₆ 20₁₆ 42₁₆   # sub x2, x2, #8
+needRoom            word B4₁₆ 00₁₆ 01₁₆ 02₁₆   # cbz x2, grow (+8)
+stdin               word movImmX 00₁₆ 00₁₆     # mov x0, #0
+readAt              word 8B₁₆ 16₁₆ 02₁₆ A1₁₆   # add x1, x21, x22
+readFailed          word B7₁₆ F8₁₆ 51₁₆ 40₁₆   # tbnz x0, #63, ioError (+650)
+endOfInput          word B4₁₆ 00₁₆ 01₁₆ E0₁₆   # cbz x0, scan (+15)
+countRead           word 8B₁₆ 00₁₆ 02₁₆ D6₁₆   # add x22, x22, x0
+moreInput           word bBack FF₁₆ F7₁₆       # b readMore (-9)
+receive             run freeBytes keepTail needRoom stdin readAt read
+afterRead           run readFailed endOfInput countRead moreInput
+readMore            run receive afterRead
 
 # grow  [45]
-doubleSize          ∘ ∘ AB₁₆ 14₁₆ ∘ 02₁₆ 94₁₆      # adds x20, x20, x20
-sizeWrapped         ∘ condAhead ∘ 50₁₆ A2₁₆        # b.cs ioError (+645)
-growSource          ∘ blAhead ∘ 02₁₆ 6F₁₆          # bl map (+623)
-beginCopy           ∘ movImmX ∘ 00₁₆ 09₁₆          # mov x9, #0
-grow                ∘ beginCopy ∘ growSource ∘ inputSize ∘ sizeWrapped doubleSize
+doubleSize          word AB₁₆ 14₁₆ 02₁₆ 94₁₆   # adds x20, x20, x20
+sizeWrapped         word condAhead 50₁₆ A2₁₆   # b.cs ioError (+645)
+growSource          word blAhead 02₁₆ 6F₁₆     # bl map (+623)
+beginCopy           word movImmX 00₁₆ 09₁₆     # mov x9, #0
+grow                run doubleSize sizeWrapped inputSize growSource beginCopy
 
 # copyBytes  [50]
-getChunk            ∘ ∘ F8₁₆ 69₁₆ ∘ 6A₁₆ AA₁₆      # ldr x10, [x21, x9]
-putChunk            ∘ ∘ F8₁₆ 29₁₆ ∘ 68₁₆ 0A₁₆      # str x10, [x0, x9]
-stepChunk           ∘ addImmX ∘ 21₁₆ 29₁₆          # add x9, x9, #8
-copied              ∘ ∘ EB₁₆ 16₁₆ ∘ 01₁₆ 3F₁₆      # cmp x9, x22
-copyNext            ∘ condBack ∘ FF₁₆ 83₁₆         # b.lo copyBytes (-4)
-resumeInput         ∘ bBack ∘ FF₁₆ EB₁₆            # b readMore (-21)
-copyBytes           ∘ resumeInput ∘ sourceBase ∘ copyNext ∘ copied ∘ stepChunk ∘ putChunk getChunk
+getChunk            word F8₁₆ 69₁₆ 6A₁₆ AA₁₆   # ldr x10, [x21, x9]
+putChunk            word F8₁₆ 29₁₆ 68₁₆ 0A₁₆   # str x10, [x0, x9]
+stepChunk           word addImmX 21₁₆ 29₁₆     # add x9, x9, #8
+copied              word EB₁₆ 16₁₆ 01₁₆ 3F₁₆   # cmp x9, x22
+copyNext            word condBack FF₁₆ 83₁₆    # b.lo copyBytes (-4)
+resumeInput         word bBack FF₁₆ EB₁₆       # b readMore (-21)
+copyBytes           run getChunk putChunk stepChunk copied copyNext sourceBase resumeInput
 
-readSource          ∘ copyBytes ∘ grow ∘ readMore source
+readSource          run source readMore grow copyBytes
 
 # Split lines in place. X25 is the base of a line's token stack.
 # X24 advances on each token. X26 records where the current token began.
 
 # scan  [57]
-addSentinel         ∘ addImmX ∘ 0A₁₆ C9₁₆          # add x9, x22, #2
-tokenCapacity       ∘ ∘ D3₁₆ 7D₁₆ ∘ F1₁₆ 21₁₆      # lsl x1, x9, #3
-mapTokens           ∘ blAhead ∘ 02₁₆ 64₁₆          # bl map (+612)
-tokenBase           ∘ fromX0 toX25                 # mov x25, x0
-emptyLine           ∘ fromX25 toX24                # mov x24, x25
-noToken             ∘ movImmX ∘ 00₁₆ 1A₁₆          # mov x26, #0
-emptyNames          ∘ movImmX ∘ 00₁₆ 17₁₆          # mov x23, #0
-emptyArena          ∘ movImmX ∘ 00₁₆ 1B₁₆          # mov x27, #0
-noSpace             ∘ movImmX ∘ 00₁₆ 1C₁₆          # mov x28, #0
-noPending           ∘ movImmX ∘ 00₁₆ 14₁₆          # mov x20, #0
-sourceEnd           ∘ ∘ 8B₁₆ 16₁₆ ∘ 02₁₆ B6₁₆      # add x22, x21, x22
-lineFeed            ∘ movImmW ∘ 01₁₆ 49₁₆          # mov w9, #10
-endLine             ∘ ∘ 39₁₆ 00₁₆ ∘ 02₁₆ C9₁₆      # strb w9, [x22]
-tokenSpace          ∘ emptyLine ∘ tokenBase ∘ mapTokens ∘ tokenCapacity addSentinel
-emptyState          ∘ noPending ∘ noSpace ∘ emptyArena ∘ emptyNames noToken
-terminateSource     ∘ endLine ∘ lineFeed sourceEnd
-scan                ∘ terminateSource ∘ emptyState tokenSpace
+addSentinel         word addImmX 0A₁₆ C9₁₆     # add x9, x22, #2
+tokenCapacity       word D3₁₆ 7D₁₆ F1₁₆ 21₁₆   # lsl x1, x9, #3
+mapTokens           word blAhead 02₁₆ 64₁₆     # bl map (+612)
+tokenBase           move X25 X0                # mov x25, x0
+emptyLine           move X24 X25               # mov x24, x25
+noToken             word movImmX 00₁₆ 1A₁₆     # mov x26, #0
+emptyNames          word movImmX 00₁₆ 17₁₆     # mov x23, #0
+emptyArena          word movImmX 00₁₆ 1B₁₆     # mov x27, #0
+noSpace             word movImmX 00₁₆ 1C₁₆     # mov x28, #0
+noPending           word movImmX 00₁₆ 14₁₆     # mov x20, #0
+sourceEnd           word 8B₁₆ 16₁₆ 02₁₆ B6₁₆   # add x22, x21, x22
+lineFeed            word movImmW 01₁₆ 49₁₆     # mov w9, #10
+endLine             word 39₁₆ 00₁₆ 02₁₆ C9₁₆   # strb w9, [x22]
+tokenSpace          run addSentinel tokenCapacity mapTokens tokenBase emptyLine
+emptyState          run noToken emptyNames emptyArena noSpace noPending
+terminateSource     run sourceEnd lineFeed endLine
+scan                run tokenSpace emptyState terminateSource
 
 # scanByte  [70]
-pastEnd             ∘ ∘ EB₁₆ 16₁₆ ∘ 02₁₆ BF₁₆      # cmp x21, x22
-allRead             ∘ condAhead ∘ 3C₁₆ E8₁₆        # b.hi select (+487)
-character           ∘ ∘ 38₁₆ 40₁₆ ∘ 16₁₆ A9₁₆      # ldrb w9, [x21], #1
-rejectNul           ∘ ∘ 34₁₆ 00₁₆ ∘ 4C₁₆ 49₁₆      # cbz w9, invalid (+610)
-isComment           ∘ cmpImmW ∘ 8D₁₆ 3F₁₆          # cmp w9, #35
-commentHere         ∘ condAhead ∘ 01₁₆ 20₁₆        # b.eq comment (+9)
-isSpace             ∘ cmpImmW ∘ 81₁₆ 3F₁₆          # cmp w9, #32
-spaceHere           ∘ condAhead ∘ 01₁₆ 60₁₆        # b.eq delimiter (+11)
-fromTab             ∘ ∘ 51₁₆ 00₁₆ ∘ 25₁₆ 2A₁₆      # sub w10, w9, #9
-throughCR           ∘ cmpImmW ∘ 11₁₆ 5F₁₆          # cmp w10, #4
-controlSpace        ∘ condAhead ∘ 01₁₆ 09₁₆        # b.ls delimiter (+8)
-insideToken         ∘ ∘ B5₁₆ FF₁₆ ∘ FE₁₆ BA₁₆      # cbnz x26, scanByte (-11)
-tokenStart          ∘ ∘ D1₁₆ 00₁₆ ∘ 06₁₆ BA₁₆      # sub x26, x21, #1
-nextCharacter       ∘ bBack ∘ FF₁₆ F3₁₆            # b scanByte (-13)
-inputByte           ∘ commentHere ∘ isComment ∘ rejectNul ∘ character ∘ allRead pastEnd
-whitespace          ∘ controlSpace ∘ throughCR ∘ fromTab ∘ spaceHere isSpace
-beginToken          ∘ nextCharacter ∘ tokenStart insideToken
-scanByte            ∘ beginToken ∘ whitespace inputByte
+pastEnd             word EB₁₆ 16₁₆ 02₁₆ BF₁₆   # cmp x21, x22
+allRead             word condAhead 3C₁₆ E8₁₆   # b.hi select (+487)
+character           word 38₁₆ 40₁₆ 16₁₆ A9₁₆   # ldrb w9, [x21], #1
+rejectNul           word 34₁₆ 00₁₆ 4C₁₆ 49₁₆   # cbz w9, invalid (+610)
+isComment           word cmpImmW 8D₁₆ 3F₁₆     # cmp w9, #35
+commentHere         word condAhead 01₁₆ 20₁₆   # b.eq comment (+9)
+isSpace             word cmpImmW 81₁₆ 3F₁₆     # cmp w9, #32
+spaceHere           word condAhead 01₁₆ 60₁₆   # b.eq delimiter (+11)
+fromTab             word 51₁₆ 00₁₆ 25₁₆ 2A₁₆   # sub w10, w9, #9
+throughCR           word cmpImmW 11₁₆ 5F₁₆     # cmp w10, #4
+controlSpace        word condAhead 01₁₆ 09₁₆   # b.ls delimiter (+8)
+insideToken         word B5₁₆ FF₁₆ FE₁₆ BA₁₆   # cbnz x26, scanByte (-11)
+tokenStart          word D1₁₆ 00₁₆ 06₁₆ BA₁₆   # sub x26, x21, #1
+nextCharacter       word bBack FF₁₆ F3₁₆       # b scanByte (-13)
+inputByte           run pastEnd allRead character rejectNul isComment commentHere
+whitespace          run isSpace spaceHere fromTab throughCR controlSpace
+beginToken          run insideToken tokenStart nextCharacter
+scanByte            run inputByte whitespace beginToken
 
 # comment  [84]
-closeToken          ∘ ∘ 38₁₆ 1F₁₆ ∘ F2₁₆ BF₁₆      # strb wzr, [x21, #-1]
+closeToken          word 38₁₆ 1F₁₆ F2₁₆ BF₁₆   # strb wzr, [x21, #-1]
 comment             closeToken
 
 # skipComment  [85]
-isLF                ∘ cmpImmW ∘ 29₁₆ 3F₁₆          # cmp w9, #10
-skipUntilLF         ∘ condBack ∘ FF₁₆ C1₁₆         # b.ne skipComment (-2)
-skipComment         ∘ skipUntilLF ∘ isLF character
+isLF                word cmpImmW 29₁₆ 3F₁₆     # cmp w9, #10
+skipUntilLF         word condBack FF₁₆ C1₁₆    # b.ne skipComment (-2)
+skipComment         run character isLF skipUntilLF
 
 # delimiter  [88]
-betweenTokens       ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ 7A₁₆      # cbz x26, boundary (+3)
-saveToken           ∘ ∘ F8₁₆ 00₁₆ ∘ 87₁₆ 1A₁₆      # str x26, [x24], #8
-delimiter           ∘ noToken ∘ saveToken ∘ betweenTokens closeToken
+betweenTokens       word B4₁₆ 00₁₆ 00₁₆ 7A₁₆   # cbz x26, boundary (+3)
+saveToken           word F8₁₆ 00₁₆ 87₁₆ 1A₁₆   # str x26, [x24], #8
+delimiter           run closeToken betweenTokens saveToken noToken
 
 # boundary  [92]
-sameLine            ∘ condBack ∘ FD₁₆ 21₁₆         # b.ne scanByte (-23)
-countTokens         ∘ ∘ EB₁₆ 19₁₆ ∘ 03₁₆ 1F₁₆      # cmp x24, x25
-blank               ∘ condBack ∘ FC₁₆ E0₁₆         # b.eq scanByte (-25)
-boundary            ∘ blank ∘ countTokens ∘ sameLine isLF
-lexer               ∘ boundary ∘ delimiter ∘ skipComment ∘ comment ∘ scanByte scan
+sameLine            word condBack FD₁₆ 21₁₆    # b.ne scanByte (-23)
+countTokens         word EB₁₆ 19₁₆ 03₁₆ 1F₁₆   # cmp x24, x25
+blank               word condBack FC₁₆ E0₁₆    # b.eq scanByte (-25)
+boundary            run isLF sameLine countTokens blank
+lexer               run scan scanByte comment skipComment delimiter boundary
 
-popToken            ∘ ∘ F8₁₆ 5F₁₆ ∘ 8F₁₆ 00₁₆      # ldr x0, [x24, #-8]!
-checkOne            ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ 1F₁₆      # cmn x0, #1
-checkOther          ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ 3F₁₆      # cmn x1, #1
+popToken            word F8₁₆ 5F₁₆ 8F₁₆ 00₁₆   # ldr x0, [x24, #-8]!
+checkOne            word B1₁₆ 00₁₆ 04₁₆ 1F₁₆   # cmn x0, #1
+checkOther          word B1₁₆ 00₁₆ 04₁₆ 3F₁₆   # cmn x1, #1
 
 # Native open mints. Scan a line left to right, keeping a list of viable
 # readings. A rank of zero requests a tree. Rank k > 0 requests a rule
@@ -612,623 +593,631 @@ checkOther          ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ 3F₁₆      # cmn x
 # X21 and X22 remain the input cursor and end. X25 and X24 bound the tokens.
 # Save the name, enclosing dictionary, prior overloads and marker on SP.
 # lineStart  [96]
-lineFrame           ∘ ∘ D1₁₆ 00₁₆ ∘ 83₁₆ FF₁₆      # sub sp, sp, #32
-resetFormals        ∘ movImmX ∘ 00₁₆ 14₁₆          # mov x20, #0
-startCursor         ∘ fromX25 toX26                # mov x26, x25
-lineLead            ∘ ∘ F8₁₆ 40₁₆ ∘ 87₁₆ 40₁₆      # ldr x0, [x26], #8
-readLead            ∘ blAhead ∘ 01₁₆ 07₁₆          # bl classify (+263)
-isMint              ∘ cmpImmX ∘ 1C₁₆ 3F₁₆          # cmp x1, #7
-unmarked            ∘ condAhead ∘ 00₁₆ C1₁₆        # b.ne checkName (+6)
-missingOpenName     ∘ ∘ EB₁₆ 18₁₆ ∘ 03₁₆ 5F₁₆      # cmp x26, x24
-emptyOpen           ∘ condAhead ∘ 48₁₆ 62₁₆        # b.hs invalid (+579)
-takeOpenName        ∘ ∘ F8₁₆ 40₁₆ ∘ 87₁₆ 40₁₆      # ldr x0, [x26], #8
-classifyOpen        ∘ blAhead ∘ 01₁₆ 01₁₆          # bl classify (+257)
-hasMarker           ∘ movImmX ∘ 00₁₆ 34₁₆          # mov x20, #1
-lineStartPart1      ∘ missingOpenName ∘ unmarked ∘ isMint ∘ readLead ∘ lineLead ∘ startCursor ∘ resetFormals lineFrame
-lineStart           ∘ hasMarker ∘ classifyOpen ∘ takeOpenName ∘ emptyOpen lineStartPart1
+lineFrame           word D1₁₆ 00₁₆ 83₁₆ FF₁₆   # sub sp, sp, #32
+resetFormals        word movImmX 00₁₆ 14₁₆     # mov x20, #0
+startCursor         move X26 X25               # mov x26, x25
+lineLead            word F8₁₆ 40₁₆ 87₁₆ 40₁₆   # ldr x0, [x26], #8
+readLead            word blAhead 01₁₆ 07₁₆     # bl classify (+263)
+isMint              word cmpImmX 1C₁₆ 3F₁₆     # cmp x1, #7
+unmarked            word condAhead 00₁₆ C1₁₆   # b.ne checkName (+6)
+missingOpenName     word EB₁₆ 18₁₆ 03₁₆ 5F₁₆   # cmp x26, x24
+emptyOpen           word condAhead 48₁₆ 62₁₆   # b.hs invalid (+579)
+takeOpenName        word F8₁₆ 40₁₆ 87₁₆ 40₁₆   # ldr x0, [x26], #8
+classifyOpen        word blAhead 01₁₆ 01₁₆     # bl classify (+257)
+hasMarker           word movImmX 00₁₆ 34₁₆     # mov x20, #1
+lineStartPart1      run lineFrame resetFormals startCursor lineLead readLead isMint unmarked missingOpenName
+lineStart           run lineStartPart1 emptyOpen takeOpenName classifyOpen hasMarker
 
 # checkName  [108]
-nameRequired        ∘ ∘ EB₁₆ 18₁₆ ∘ 03₁₆ 5F₁₆      # cmp x26, x24
-missingBody         ∘ condAhead ∘ 47₁₆ C2₁₆        # b.hs invalid (+574)
-nameContext         ∘ ∘ A9₁₆ 00₁₆ ∘ 5F₁₆ E0₁₆      # stp x0, x23, [sp]
-noOverloads         ∘ movImmX ∘ 00₁₆ 02₁₆          # mov x2, #0
-freshName           ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ C1₁₆      # cbz x1, lineScope (+6)
-notPrimitive        ∘ cmpImmX ∘ 20₁₆ 3F₁₆          # cmp x1, #8
-reservedName        ∘ condAhead ∘ 47₁₆ 23₁₆        # b.lo invalid (+569)
-rejectClosedRepeat  ∘ ∘ B4₁₆ 00₁₆ ∘ 47₁₆ 14₁₆  # cbz x20, invalid (+568)
-previousRules       ∘ load64 ∘ 0C₁₆ 22₁₆           # ldr x2, [x1, #24]
-cannotExtendValue   ∘ ∘ B4₁₆ 00₁₆ ∘ 46₁₆ C2₁₆  # cbz x2, invalid (+566)
-checkName           ∘ cannotExtendValue ∘ previousRules ∘ rejectClosedRepeat ∘ reservedName ∘ notPrimitive ∘ freshName ∘ noOverloads ∘ nameContext ∘ missingBody nameRequired
+nameRequired        word EB₁₆ 18₁₆ 03₁₆ 5F₁₆   # cmp x26, x24
+missingBody         word condAhead 47₁₆ C2₁₆   # b.hs invalid (+574)
+nameContext         word A9₁₆ 00₁₆ 5F₁₆ E0₁₆   # stp x0, x23, [sp]
+noOverloads         word movImmX 00₁₆ 02₁₆     # mov x2, #0
+freshName           word B4₁₆ 00₁₆ 00₁₆ C1₁₆   # cbz x1, lineScope (+6)
+notPrimitive        word cmpImmX 20₁₆ 3F₁₆     # cmp x1, #8
+reservedName        word condAhead 47₁₆ 23₁₆   # b.lo invalid (+569)
+rejectClosedRepeat  word B4₁₆ 00₁₆ 47₁₆ 14₁₆   # cbz x20, invalid (+568)
+previousRules       word load64 0C₁₆ 22₁₆      # ldr x2, [x1, #24]
+cannotExtendValue   word B4₁₆ 00₁₆ 46₁₆ C2₁₆   # cbz x2, invalid (+566)
+nameHeader          run nameRequired missingBody nameContext noOverloads freshName
+checkName           run nameHeader notPrimitive reservedName rejectClosedRepeat previousRules cannotExtendValue
 
 # lineScope  [118]
-recordScope         ∘ ∘ A9₁₆ 01₁₆ ∘ 53₁₆ E2₁₆      # stp x2, x20, [sp, #16]
-closedScope         ∘ ∘ B4₁₆ 00₁₆ ∘ 02₁₆ 74₁₆      # cbz x20, startReadings (+19)
-localCount          ∘ movImmX ∘ 00₁₆ 14₁₆          # mov x20, #0
-lineScope           ∘ localCount ∘ closedScope recordScope
+recordScope         word A9₁₆ 01₁₆ 53₁₆ E2₁₆   # stp x2, x20, [sp, #16]
+closedScope         word B4₁₆ 00₁₆ 02₁₆ 74₁₆   # cbz x20, startReadings (+19)
+localCount          word movImmX 00₁₆ 14₁₆     # mov x20, #0
+lineScope           run recordScope closedScope localCount
 
 # The first known word or repeated formal starts the body. Local entries
 # temporarily extend X23 and carry the negative one-based parameter index.
 # parameters  [121]
-headerEnd           ∘ ∘ EB₁₆ 18₁₆ ∘ 03₁₆ 5F₁₆      # cmp x26, x24
-needExpression      ∘ condAhead ∘ 46₁₆ 22₁₆        # b.hs invalid (+561)
-formalWord          ∘ load64 ∘ 03₁₆ 40₁₆           # ldr x0, [x26]
-classifyFormal      ∘ blAhead ∘ 00₁₆ EF₁₆          # bl classify (+239)
-bodyStarts          ∘ ∘ B5₁₆ 00₁₆ ∘ 01₁₆ 81₁₆      # cbnz x1, headerDone (+12)
-definingName        ∘ load64 ∘ 03₁₆ E2₁₆           # ldr x2, [sp]
-checkFormal         ∘ blAhead ∘ 01₁₆ 27₁₆          # bl equalText (+295)
-noLocalSelf         ∘ condAhead ∘ 45₁₆ 60₁₆        # b.eq invalid (+555)
-formalRecord        ∘ blAhead ∘ 01₁₆ 32₁₆          # bl record (+306)
-localEntry          ∘ ∘ A9₁₆ 00₁₆ ∘ 02₁₆ 37₁₆      # stp x23, x0, [x17]
-countFormal         ∘ addImmX ∘ 06₁₆ 94₁₆          # add x20, x20, #1
-localIndex          ∘ ∘ CB₁₆ 14₁₆ ∘ 03₁₆ E2₁₆      # neg x2, x20
-localPayload        ∘ ∘ A9₁₆ 01₁₆ ∘ 7E₁₆ 22₁₆      # stp x2, xzr, [x17, #16]
-extendScope         ∘ fromX17 toX23                # mov x23, x17
-passFormal          ∘ addImmX ∘ 23₁₆ 5A₁₆          # add x26, x26, #8
-moreFormals         ∘ bBack ∘ FF₁₆ F1₁₆            # b parameters (-15)
-parametersPart1     ∘ noLocalSelf ∘ checkFormal ∘ definingName ∘ bodyStarts ∘ classifyFormal ∘ formalWord ∘ needExpression headerEnd
-parameters          ∘ moreFormals ∘ passFormal ∘ extendScope ∘ localPayload ∘ localIndex ∘ countFormal ∘ localEntry ∘ formalRecord parametersPart1
+headerEnd           word EB₁₆ 18₁₆ 03₁₆ 5F₁₆   # cmp x26, x24
+needExpression      word condAhead 46₁₆ 22₁₆   # b.hs invalid (+561)
+formalWord          word load64 03₁₆ 40₁₆      # ldr x0, [x26]
+classifyFormal      word blAhead 00₁₆ EF₁₆     # bl classify (+239)
+bodyStarts          word B5₁₆ 00₁₆ 01₁₆ 81₁₆   # cbnz x1, headerDone (+12)
+definingName        word load64 03₁₆ E2₁₆      # ldr x2, [sp]
+checkFormal         word blAhead 01₁₆ 27₁₆     # bl equalText (+295)
+noLocalSelf         word condAhead 45₁₆ 60₁₆   # b.eq invalid (+555)
+formalRecord        word blAhead 01₁₆ 32₁₆     # bl record (+306)
+localEntry          word A9₁₆ 00₁₆ 02₁₆ 37₁₆   # stp x23, x0, [x17]
+countFormal         word addImmX 06₁₆ 94₁₆     # add x20, x20, #1
+localIndex          word CB₁₆ 14₁₆ 03₁₆ E2₁₆   # neg x2, x20
+localPayload        word A9₁₆ 01₁₆ 7E₁₆ 22₁₆   # stp x2, xzr, [x17, #16]
+extendScope         move X23 X17               # mov x23, x17
+passFormal          word addImmX 23₁₆ 5A₁₆     # add x26, x26, #8
+moreFormals         word bBack FF₁₆ F1₁₆       # b parameters (-15)
+parametersPart1     run headerEnd needExpression formalWord classifyFormal bodyStarts definingName checkFormal noLocalSelf
+bindFormal          run parametersPart1 formalRecord localEntry countFormal localIndex localPayload
+parameters          run bindFormal extendScope passFormal moreFormals
 
 # headerDone  [137]
-mustBind            ∘ ∘ B4₁₆ 00₁₆ ∘ 44₁₆ 54₁₆      # cbz x20, invalid (+546)
+mustBind            word B4₁₆ 00₁₆ 44₁₆ 54₁₆   # cbz x20, invalid (+546)
 headerDone          mustBind
 
 # Each reading stores next, pending ranks, local assignments, program.
 # Pending records store next, rank and depth. Depth limits the arity
 # choices to those which can still fit in the rest of this line.
 # startReadings  [138]
-emptyRecord         ∘ blAhead ∘ 01₁₆ 29₁₆          # bl record (+297)
-oneNeed             ∘ ∘ A9₁₆ 00₁₆ ∘ 7E₁₆ 3F₁₆      # stp xzr, xzr, [x17]
-firstDepth          ∘ movImmX ∘ 00₁₆ 29₁₆          # mov x9, #1
-saveDepth           ∘ store64 ∘ 0A₁₆ 29₁₆          # str x9, [x17, #16]
-rootNeed            ∘ fromX17 toX4                 # mov x4, x17
-rootReading         ∘ blAhead ∘ 01₁₆ 24₁₆          # bl record (+292)
-initNeed            ∘ ∘ A9₁₆ 00₁₆ ∘ 12₁₆ 3F₁₆      # stp xzr, x4, [x17]
-initProgram         ∘ ∘ A9₁₆ 01₁₆ ∘ 7E₁₆ 3F₁₆      # stp xzr, xzr, [x17, #16]
-initial             ∘ fromX17 toX3                 # mov x3, x17
-startReadings       ∘ initial ∘ initProgram ∘ initNeed ∘ rootReading ∘ rootNeed ∘ saveDepth ∘ firstDepth ∘ oneNeed emptyRecord
+emptyRecord         word blAhead 01₁₆ 29₁₆     # bl record (+297)
+oneNeed             word A9₁₆ 00₁₆ 7E₁₆ 3F₁₆   # stp xzr, xzr, [x17]
+firstDepth          word movImmX 00₁₆ 29₁₆     # mov x9, #1
+saveDepth           word store64 0A₁₆ 29₁₆     # str x9, [x17, #16]
+rootNeed            move X4 X17                # mov x4, x17
+rootReading         word blAhead 01₁₆ 24₁₆     # bl record (+292)
+initNeed            word A9₁₆ 00₁₆ 12₁₆ 3F₁₆   # stp xzr, x4, [x17]
+initProgram         word A9₁₆ 01₁₆ 7E₁₆ 3F₁₆   # stp xzr, xzr, [x17, #16]
+initial             move X3 X17                # mov x3, x17
+rootSlot            run emptyRecord oneNeed firstDepth saveDepth rootNeed
+startReadings       run rootSlot rootReading initNeed initProgram initial
 
 # nextWord  [147]
-noReadings          ∘ ∘ B4₁₆ 00₁₆ ∘ 43₁₆ 03₁₆      # cbz x3, invalid (+536)
-bodyEnd             ∘ ∘ EB₁₆ 18₁₆ ∘ 03₁₆ 5F₁₆      # cmp x26, x24
-finishLine          ∘ condAhead ∘ 0E₁₆ C2₁₆        # b.hs completeLine (+118)
-nextSpelling        ∘ ∘ F8₁₆ 40₁₆ ∘ 87₁₆ 40₁₆      # ldr x0, [x26], #8
-readSpelling        ∘ blAhead ∘ 00₁₆ D4₁₆          # bl classify (+212)
-unknownWord         ∘ ∘ B4₁₆ 00₁₆ ∘ 42₁₆ A1₁₆      # cbz x1, unknown (+533)
-noMarkerHere        ∘ cmpImmX ∘ 1C₁₆ 3F₁₆          # cmp x1, #7
-nestedMint          ∘ condAhead ∘ 42₁₆ 20₁₆        # b.eq invalid (+529)
-currentName         ∘ load64 ∘ 03₁₆ E2₁₆           # ldr x2, [sp]
-checkSelf           ∘ blAhead ∘ 01₁₆ 0A₁₆          # bl equalText (+266)
-noRecursion         ∘ condAhead ∘ 41₁₆ C0₁₆        # b.eq invalid (+526)
-resolved            ∘ fromX1 toX0                  # mov x0, x1
-startChoices        ∘ fromX3 toX2                  # mov x2, x3
-clearResults        ∘ movImmX ∘ 00₁₆ 03₁₆          # mov x3, #0
-nextWordPart1       ∘ nestedMint ∘ noMarkerHere ∘ unknownWord ∘ readSpelling ∘ nextSpelling ∘ finishLine ∘ bodyEnd noReadings
-nextWord            ∘ clearResults ∘ startChoices ∘ resolved ∘ noRecursion ∘ checkSelf ∘ currentName nextWordPart1
+noReadings          word B4₁₆ 00₁₆ 43₁₆ 03₁₆   # cbz x3, invalid (+536)
+bodyEnd             word EB₁₆ 18₁₆ 03₁₆ 5F₁₆   # cmp x26, x24
+finishLine          word condAhead 0E₁₆ C2₁₆   # b.hs completeLine (+118)
+nextSpelling        word F8₁₆ 40₁₆ 87₁₆ 40₁₆   # ldr x0, [x26], #8
+readSpelling        word blAhead 00₁₆ D4₁₆     # bl classify (+212)
+unknownWord         word B4₁₆ 00₁₆ 42₁₆ A1₁₆   # cbz x1, unknown (+533)
+noMarkerHere        word cmpImmX 1C₁₆ 3F₁₆     # cmp x1, #7
+nestedMint          word condAhead 42₁₆ 20₁₆   # b.eq invalid (+529)
+currentName         word load64 03₁₆ E2₁₆      # ldr x2, [sp]
+checkSelf           word blAhead 01₁₆ 0A₁₆     # bl equalText (+266)
+noRecursion         word condAhead 41₁₆ C0₁₆   # b.eq invalid (+526)
+resolved            move X0 X1                 # mov x0, x1
+startChoices        move X2 X3                 # mov x2, x3
+clearResults        word movImmX 00₁₆ 03₁₆     # mov x3, #0
+nextWordPart1       run noReadings bodyEnd finishLine nextSpelling readSpelling unknownWord noMarkerHere nestedMint
+nextWord            run nextWordPart1 currentName checkSelf noRecursion resolved startChoices clearResults
 
 # X0 token, X1 spare words, X2 unvisited readings, X3 next readings.
 # X4 rest, X5 requested rank, X6 bindings, X7 reverse instructions.
 # readChoice  [161]
-wordDone            ∘ ∘ B4₁₆ FF₁₆ ∘ FE₁₆ 42₁₆      # cbz x2, nextWord (-14)
-oldReading          ∘ ∘ A9₁₆ 41₁₆ ∘ 1C₁₆ 46₁₆      # ldp x6, x7, [x2, #16]
-popReading          ∘ ∘ A9₁₆ 40₁₆ ∘ 24₁₆ 42₁₆      # ldp x2, x9, [x2]
-alreadyFull         ∘ ∘ B4₁₆ FF₁₆ ∘ FF₁₆ A9₁₆      # cbz x9, readChoice (-3)
-request             ∘ ∘ A9₁₆ 40₁₆ ∘ 15₁₆ 24₁₆      # ldp x4, x5, [x9]
-totalNeeds          ∘ load64 ∘ 09₁₆ 2A₁₆           # ldr x10, [x9, #16]
-remainingBytes      ∘ ∘ CB₁₆ 1A₁₆ ∘ 03₁₆ 01₁₆      # sub x1, x24, x26
-remainingWords      ∘ ∘ D3₁₆ 43₁₆ ∘ FC₁₆ 21₁₆      # lsr x1, x1, #3
-includingThis       ∘ addImmX ∘ 04₁₆ 21₁₆          # add x1, x1, #1
-available           ∘ ∘ EB₁₆ 0A₁₆ ∘ 00₁₆ 21₁₆      # subs x1, x1, x10
-tooFewWords         ∘ condBack ∘ FE₁₆ C3₁₆         # b.lo readChoice (-10)
-newBindings         ∘ fromX6 toX10                 # mov x10, x6
-pendingRest         ∘ fromX4 toX11                 # mov x11, x4
-candidateOp         ∘ fromX0 toX8                  # mov x8, x0
-isBuiltIn           ∘ cmpImmX ∘ 20₁₆ 1F₁₆          # cmp x0, #8
-builtIn             ∘ condAhead ∘ 03₁₆ 83₁₆        # b.lo primitiveRank (+28)
-namePayload         ∘ ∘ A9₁₆ 41₁₆ ∘ 30₁₆ 08₁₆      # ldp x8, x12, [x0, #16]
-userRule            ∘ ∘ B5₁₆ 00₁₆ ∘ 05₁₆ 6C₁₆      # cbnz x12, alternative (+43)
-localReference      ∘ ∘ B7₁₆ F8₁₆ ∘ 00₁₆ A8₁₆      # tbnz x8, #63, formalRank (+5)
-needRule            ∘ ∘ B5₁₆ FF₁₆ ∘ FD₁₆ A5₁₆      # cbnz x5, readChoice (-19)
-readChoicePart1     ∘ remainingWords ∘ remainingBytes ∘ totalNeeds ∘ request ∘ alreadyFull ∘ popReading ∘ oldReading wordDone
-readChoicePart2     ∘ builtIn ∘ isBuiltIn ∘ candidateOp ∘ pendingRest ∘ newBindings ∘ tooFewWords ∘ available includingThis
-readChoice          ∘ needRule ∘ localReference ∘ userRule ∘ namePayload ∘ readChoicePart2 readChoicePart1
+wordDone            word B4₁₆ FF₁₆ FE₁₆ 42₁₆   # cbz x2, nextWord (-14)
+oldReading          word A9₁₆ 41₁₆ 1C₁₆ 46₁₆   # ldp x6, x7, [x2, #16]
+popReading          word A9₁₆ 40₁₆ 24₁₆ 42₁₆   # ldp x2, x9, [x2]
+alreadyFull         word B4₁₆ FF₁₆ FF₁₆ A9₁₆   # cbz x9, readChoice (-3)
+request             word A9₁₆ 40₁₆ 15₁₆ 24₁₆   # ldp x4, x5, [x9]
+totalNeeds          word load64 09₁₆ 2A₁₆      # ldr x10, [x9, #16]
+remainingBytes      word CB₁₆ 1A₁₆ 03₁₆ 01₁₆   # sub x1, x24, x26
+remainingWords      word D3₁₆ 43₁₆ FC₁₆ 21₁₆   # lsr x1, x1, #3
+includingThis       word addImmX 04₁₆ 21₁₆     # add x1, x1, #1
+available           word EB₁₆ 0A₁₆ 00₁₆ 21₁₆   # subs x1, x1, x10
+tooFewWords         word condBack FE₁₆ C3₁₆    # b.lo readChoice (-10)
+newBindings         move X10 X6                # mov x10, x6
+pendingRest         move X11 X4                # mov x11, x4
+candidateOp         move X8 X0                 # mov x8, x0
+isBuiltIn           word cmpImmX 20₁₆ 1F₁₆     # cmp x0, #8
+builtIn             word condAhead 03₁₆ 83₁₆   # b.lo primitiveRank (+28)
+namePayload         word A9₁₆ 41₁₆ 30₁₆ 08₁₆   # ldp x8, x12, [x0, #16]
+userRule            word B5₁₆ 00₁₆ 05₁₆ 6C₁₆   # cbnz x12, alternative (+43)
+localReference      word B7₁₆ F8₁₆ 00₁₆ A8₁₆   # tbnz x8, #63, formalRank (+5)
+needRule            word B5₁₆ FF₁₆ FD₁₆ A5₁₆   # cbnz x5, readChoice (-19)
+readChoicePart1     run wordDone oldReading popReading alreadyFull request totalNeeds remainingBytes remainingWords
+readChoicePart2     run includingThis available tooFewWords newBindings pendingRest candidateOp isBuiltIn builtIn
+readChoice          run readChoicePart1 readChoicePart2 namePayload userRule localReference needRule
 
 # closedName  [181]
 # A closed name is an odd dictionary pointer. Even pointers denote rules.
-closedOperand       ∘ addImmX ∘ 04₁₆ 08₁₆          # add x8, x0, #1
-pushClosed          ∘ blAhead ∘ 00₁₆ 4B₁₆          # bl retain (+75)
-afterClosed         ∘ bBack ∘ FF₁₆ EA₁₆            # b readChoice (-22)
-closedName          ∘ afterClosed ∘ pushClosed closedOperand
+closedOperand       word addImmX 04₁₆ 08₁₆     # add x8, x0, #1
+pushClosed          word blAhead 00₁₆ 4B₁₆     # bl retain (+75)
+afterClosed         word bBack FF₁₆ EA₁₆       # b readChoice (-22)
+closedName          run closedOperand pushClosed afterClosed
 
 # Use a previously assigned rank. Otherwise enumerate ranks for a new
 # formal, sharing the pending tail across consecutive hypotheses.
 # formalRank  [184]
-searchBindings      ∘ fromX6 toX12                 # mov x12, x6
+searchBindings      move X12 X6                # mov x12, x6
 formalRank          searchBindings
 
 # rankEntry  [185]
-freshFormal         ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ CC₁₆      # cbz x12, assignRanks (+6)
-loadRank            ∘ ∘ A9₁₆ 40₁₆ ∘ A5₁₆ 8D₁₆      # ldp x13, x9, [x12, #8]
-olderRank           ∘ load64 ∘ 01₁₆ 8C₁₆           # ldr x12, [x12]
-sameFormal          ∘ ∘ EB₁₆ 0D₁₆ ∘ 01₁₆ 1F₁₆      # cmp x8, x13
-seekRank            ∘ condBack ∘ FF₁₆ 81₁₆         # b.ne rankEntry (-4)
-fixedFormal         ∘ bAhead ∘ 00₁₆ 12₁₆           # b knownRank (+18)
-rankEntry           ∘ fixedFormal ∘ seekRank ∘ sameFormal ∘ olderRank ∘ loadRank freshFormal
+freshFormal         word B4₁₆ 00₁₆ 00₁₆ CC₁₆   # cbz x12, assignRanks (+6)
+loadRank            word A9₁₆ 40₁₆ A5₁₆ 8D₁₆   # ldp x13, x9, [x12, #8]
+olderRank           word load64 01₁₆ 8C₁₆      # ldr x12, [x12]
+sameFormal          word EB₁₆ 0D₁₆ 01₁₆ 1F₁₆   # cmp x8, x13
+seekRank            word condBack FF₁₆ 81₁₆    # b.ne rankEntry (-4)
+fixedFormal         word bAhead 00₁₆ 12₁₆      # b knownRank (+18)
+rankEntry           run freshFormal loadRank olderRank sameFormal seekRank fixedFormal
 
 # assignRanks  [191]
-firstRank           ∘ fromX5 toX9                  # mov x9, x5
+firstRank           move X9 X5                 # mov x9, x5
 assignRanks         firstRank
 
 # tryRank  [192]
-bindRank            ∘ blAhead ∘ 00₁₆ F3₁₆          # bl record (+243)
-rankKey             ∘ ∘ A9₁₆ 00₁₆ ∘ 22₁₆ 26₁₆      # stp x6, x8, [x17]
-rankValue           ∘ store64 ∘ 0A₁₆ 29₁₆          # str x9, [x17, #16]
-usingRank           ∘ fromX17 toX10                # mov x10, x17
-keepRank            ∘ blAhead ∘ 00₁₆ 3D₁₆          # bl retain (+61)
-passedRule          ∘ ∘ B5₁₆ FF₁₆ ∘ FB₁₆ 85₁₆      # cbnz x5, readChoice (-36)
-lastRank            ∘ ∘ EB₁₆ 01₁₆ ∘ 01₁₆ 3F₁₆      # cmp x9, x1
-allRanks            ∘ condBack ∘ FB₁₆ 42₁₆         # b.hs readChoice (-38)
-treeSlot            ∘ movImmX ∘ 00₁₆ 0E₁₆          # mov x14, #0
-extraSlot           ∘ blAhead ∘ 00₁₆ 2E₁₆          # bl requireSlot (+46)
-largerRank          ∘ addImmX ∘ 05₁₆ 29₁₆          # add x9, x9, #1
-nextRank            ∘ bBack ∘ FF₁₆ F5₁₆            # b tryRank (-11)
-tryRankPart1        ∘ allRanks ∘ lastRank ∘ passedRule ∘ keepRank ∘ usingRank ∘ rankValue ∘ rankKey bindRank
-tryRank             ∘ nextRank ∘ largerRank ∘ extraSlot ∘ treeSlot tryRankPart1
+bindRank            word blAhead 00₁₆ F3₁₆     # bl record (+243)
+rankKey             word A9₁₆ 00₁₆ 22₁₆ 26₁₆   # stp x6, x8, [x17]
+rankValue           word store64 0A₁₆ 29₁₆     # str x9, [x17, #16]
+usingRank           move X10 X17               # mov x10, x17
+keepRank            word blAhead 00₁₆ 3D₁₆     # bl retain (+61)
+passedRule          word B5₁₆ FF₁₆ FB₁₆ 85₁₆   # cbnz x5, readChoice (-36)
+lastRank            word EB₁₆ 01₁₆ 01₁₆ 3F₁₆   # cmp x9, x1
+allRanks            word condBack FB₁₆ 42₁₆    # b.hs readChoice (-38)
+treeSlot            word movImmX 00₁₆ 0E₁₆     # mov x14, #0
+extraSlot           word blAhead 00₁₆ 2E₁₆     # bl requireSlot (+46)
+largerRank          word addImmX 05₁₆ 29₁₆     # add x9, x9, #1
+nextRank            word bBack FF₁₆ F5₁₆       # b tryRank (-11)
+tryRankPart1        run bindRank rankKey rankValue usingRank keepRank passedRule lastRank allRanks
+tryRank             run tryRankPart1 treeSlot extraSlot largerRank nextRank
 
 # Primitive codes 1 through 6 are ⊥ ↑ τ ∥ ∘ ⊙, of ranks 0 1 1 2 2 2.
 # primitiveRank  [204]
-halfCode            ∘ ∘ D3₁₆ 41₁₆ ∘ FD₁₆ 09₁₆      # lsr x9, x8, #1
-rankTwo             ∘ cmpImmX ∘ 19₁₆ 1F₁₆          # cmp x8, #6
-actionRank          ∘ ∘ 9A₁₆ 9F₁₆ ∘ 17₁₆ ED₁₆      # cset x13, eq
-capAction           ∘ ∘ CB₁₆ 0D₁₆ ∘ 01₁₆ 29₁₆      # sub x9, x9, x13
-primitiveRank       ∘ capAction ∘ actionRank ∘ rankTwo halfCode
+halfCode            word D3₁₆ 41₁₆ FD₁₆ 09₁₆   # lsr x9, x8, #1
+rankTwo             word cmpImmX 19₁₆ 1F₁₆     # cmp x8, #6
+actionRank          word 9A₁₆ 9F₁₆ 17₁₆ ED₁₆   # cset x13, eq
+capAction           word CB₁₆ 0D₁₆ 01₁₆ 29₁₆   # sub x9, x9, x13
+primitiveRank       run halfCode rankTwo actionRank capAction
 
 # knownRank  [208]
-asCall              ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ 85₁₆      # cbz x5, treeArguments (+4)
-rankFits            ∘ ∘ EB₁₆ 05₁₆ ∘ 01₁₆ 3F₁₆      # cmp x9, x5
-wrongRank           ∘ condBack ∘ F9₁₆ E1₁₆         # b.ne readChoice (-49)
-passOperator        ∘ bAhead ∘ 00₁₆ 08₁₆           # b keepKnown (+8)
-knownRank           ∘ passOperator ∘ wrongRank ∘ rankFits asCall
+asCall              word B4₁₆ 00₁₆ 00₁₆ 85₁₆   # cbz x5, treeArguments (+4)
+rankFits            word EB₁₆ 05₁₆ 01₁₆ 3F₁₆   # cmp x9, x5
+wrongRank           word condBack F9₁₆ E1₁₆    # b.ne readChoice (-49)
+passOperator        word bAhead 00₁₆ 08₁₆      # b keepKnown (+8)
+knownRank           run asCall rankFits wrongRank passOperator
 
 # treeArguments  [212]
-fitsLine            ∘ ∘ EB₁₆ 01₁₆ ∘ 01₁₆ 3F₁₆      # cmp x9, x1
-tooManyInputs       ∘ condBack ∘ F9₁₆ 88₁₆         # b.hi readChoice (-52)
-treeNeed            ∘ movImmX ∘ 00₁₆ 0E₁₆          # mov x14, #0
-treeArguments       ∘ treeNeed ∘ tooManyInputs fitsLine
+fitsLine            word EB₁₆ 01₁₆ 01₁₆ 3F₁₆   # cmp x9, x1
+tooManyInputs       word condBack F9₁₆ 88₁₆    # b.hi readChoice (-52)
+treeNeed            word movImmX 00₁₆ 0E₁₆     # mov x14, #0
+treeArguments       run fitsLine tooManyInputs treeNeed
 
 # addTree  [215]
-noMoreTrees         ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ 89₁₆      # cbz x9, keepKnown (+4)
-addTreeSlot         ∘ blAhead ∘ 00₁₆ 1F₁₆          # bl requireSlot (+31)
-consumeInput        ∘ ∘ D1₁₆ 00₁₆ ∘ 05₁₆ 29₁₆      # sub x9, x9, #1
-nextTree            ∘ bBack ∘ FF₁₆ FD₁₆            # b addTree (-3)
-addTree             ∘ nextTree ∘ consumeInput ∘ addTreeSlot noMoreTrees
+noMoreTrees         word B4₁₆ 00₁₆ 00₁₆ 89₁₆   # cbz x9, keepKnown (+4)
+addTreeSlot         word blAhead 00₁₆ 1F₁₆     # bl requireSlot (+31)
+consumeInput        word D1₁₆ 00₁₆ 05₁₆ 29₁₆   # sub x9, x9, #1
+nextTree            word bBack FF₁₆ FD₁₆       # b addTree (-3)
+addTree             run noMoreTrees addTreeSlot consumeInput nextTree
 
 # keepKnown  [219]
-addKnown            ∘ blAhead ∘ 00₁₆ 26₁₆          # bl retain (+38)
-afterKnown          ∘ bBack ∘ FF₁₆ C5₁₆            # b readChoice (-59)
-keepKnown           ∘ afterKnown addKnown
+addKnown            word blAhead 00₁₆ 26₁₆     # bl retain (+38)
+afterKnown          word bBack FF₁₆ C5₁₆       # b readChoice (-59)
+keepKnown           run addKnown afterKnown
 
 # An earlier open definition can have several signatures. When passed
 # as an argument it must take only trees. A call requests its formal
 # ranks in declaration order, pushing the last request first.
 # alternative  [221]
-moreSignatures      ∘ ∘ B4₁₆ FF₁₆ ∘ F8₁₆ 8C₁₆      # cbz x12, readChoice (-60)
-useAlternative      ∘ fromX12 toX8                 # mov x8, x12
-nextSignature       ∘ load64 ∘ 01₁₆ 0C₁₆           # ldr x12, [x8]
-formalArity         ∘ load64 ∘ 0D₁₆ 09₁₆           # ldr x9, [x8, #24]
-restoreRest         ∘ fromX4 toX11                 # mov x11, x4
-isArgument          ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ 85₁₆      # cbz x5, callRule (+4)
-sameArity           ∘ ∘ EB₁₆ 05₁₆ ∘ 01₁₆ 3F₁₆      # cmp x9, x5
-otherArity          ∘ condBack ∘ FF₁₆ 21₁₆         # b.ne alternative (-7)
-acceptsTrees        ∘ bAhead ∘ 00₁₆ 03₁₆           # b nextRequirement (+3)
-alternative         ∘ acceptsTrees ∘ otherArity ∘ sameArity ∘ isArgument ∘ restoreRest ∘ formalArity ∘ nextSignature ∘ useAlternative moreSignatures
+moreSignatures      word B4₁₆ FF₁₆ F8₁₆ 8C₁₆   # cbz x12, readChoice (-60)
+useAlternative      move X8 X12                # mov x8, x12
+nextSignature       word load64 01₁₆ 0C₁₆      # ldr x12, [x8]
+formalArity         word load64 0D₁₆ 09₁₆      # ldr x9, [x8, #24]
+restoreRest         move X11 X4                # mov x11, x4
+isArgument          word B4₁₆ 00₁₆ 00₁₆ 85₁₆   # cbz x5, callRule (+4)
+sameArity           word EB₁₆ 05₁₆ 01₁₆ 3F₁₆   # cmp x9, x5
+otherArity          word condBack FF₁₆ 21₁₆    # b.ne alternative (-7)
+acceptsTrees        word bAhead 00₁₆ 03₁₆      # b nextRequirement (+3)
+getSignature        run moreSignatures useAlternative nextSignature formalArity restoreRest
+alternative         run getSignature isArgument sameArity otherArity acceptsTrees
 
 # callRule  [230]
-canApply            ∘ ∘ EB₁₆ 01₁₆ ∘ 01₁₆ 3F₁₆      # cmp x9, x1
-cannotApply         ∘ condBack ∘ FE₁₆ C8₁₆         # b.hi alternative (-10)
-callRule            ∘ cannotApply canApply
+canApply            word EB₁₆ 01₁₆ 01₁₆ 3F₁₆   # cmp x9, x1
+cannotApply         word condBack FE₁₆ C8₁₆    # b.hi alternative (-10)
+callRule            run canApply cannotApply
 
 # nextRequirement  [232]
-signatureReady      ∘ ∘ B4₁₆ 00₁₆ ∘ 01₁₆ A9₁₆      # cbz x9, keepRule (+13)
-assignmentHead      ∘ load64 ∘ 05₁₆ 0D₁₆           # ldr x13, [x8, #8]
-requiredIndex       ∘ ∘ CB₁₆ 09₁₆ ∘ 03₁₆ EF₁₆      # neg x15, x9
-nextRequirement     ∘ requiredIndex ∘ assignmentHead signatureReady
+signatureReady      word B4₁₆ 00₁₆ 01₁₆ A9₁₆   # cbz x9, keepRule (+13)
+assignmentHead      word load64 05₁₆ 0D₁₆      # ldr x13, [x8, #8]
+requiredIndex       word CB₁₆ 09₁₆ 03₁₆ EF₁₆   # neg x15, x9
+nextRequirement     run signatureReady assignmentHead requiredIndex
 
 # seekRequirement  [235]
-inspectAssignment   ∘ ∘ A9₁₆ 40₁₆ ∘ B9₁₆ B0₁₆  # ldp x16, x14, [x13, #8]
-nextAssignment      ∘ load64 ∘ 01₁₆ AD₁₆           # ldr x13, [x13]
-rightIndex          ∘ ∘ EB₁₆ 0F₁₆ ∘ 02₁₆ 1F₁₆      # cmp x16, x15
-keepSearching       ∘ condBack ∘ FF₁₆ A1₁₆         # b.ne seekRequirement (-3)
-calling             ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ 65₁₆      # cbz x5, needSlot (+3)
-nestedRule          ∘ ∘ B5₁₆ FF₁₆ ∘ FD₁₆ AE₁₆      # cbnz x14, alternative (-19)
-treeOnly            ∘ bAhead ∘ 00₁₆ 02₁₆           # b slotReady (+2)
-seekRequirement     ∘ treeOnly ∘ nestedRule ∘ calling ∘ keepSearching ∘ rightIndex ∘ nextAssignment inspectAssignment
+inspectAssignment   word A9₁₆ 40₁₆ B9₁₆ B0₁₆   # ldp x16, x14, [x13, #8]
+nextAssignment      word load64 01₁₆ AD₁₆      # ldr x13, [x13]
+rightIndex          word EB₁₆ 0F₁₆ 02₁₆ 1F₁₆   # cmp x16, x15
+keepSearching       word condBack FF₁₆ A1₁₆    # b.ne seekRequirement (-3)
+calling             word B4₁₆ 00₁₆ 00₁₆ 65₁₆   # cbz x5, needSlot (+3)
+nestedRule          word B5₁₆ FF₁₆ FD₁₆ AE₁₆   # cbnz x14, alternative (-19)
+treeOnly            word bAhead 00₁₆ 02₁₆      # b slotReady (+2)
+seekRequirement     run inspectAssignment nextAssignment rightIndex keepSearching calling nestedRule treeOnly
 
 # needSlot  [242]
-moreNeeds           ∘ blAhead ∘ 00₁₆ 05₁₆          # bl requireSlot (+5)
+moreNeeds           word blAhead 00₁₆ 05₁₆     # bl requireSlot (+5)
 needSlot            moreNeeds
 
 # slotReady  [243]
-previousIndex       ∘ ∘ D1₁₆ 00₁₆ ∘ 05₁₆ 29₁₆      # sub x9, x9, #1
-nextRequirementJump ∘ bBack ∘ FF₁₆ F4₁₆        # b nextRequirement (-12)
-slotReady           ∘ nextRequirementJump previousIndex
+previousIndex       word D1₁₆ 00₁₆ 05₁₆ 29₁₆   # sub x9, x9, #1
+nextRequirementJump word bBack FF₁₆ F4₁₆       # b nextRequirement (-12)
+slotReady           run previousIndex nextRequirementJump
 
 # keepRule  [245]
-retainAlternative   ∘ blAhead ∘ 00₁₆ 0C₁₆      # bl retain (+12)
-otherSignatures     ∘ bBack ∘ FF₁₆ E7₁₆            # b alternative (-25)
-keepRule            ∘ otherSignatures retainAlternative
+retainAlternative   word blAhead 00₁₆ 0C₁₆     # bl retain (+12)
+otherSignatures     word bBack FF₁₆ E7₁₆       # b alternative (-25)
+keepRule            run retainAlternative otherSignatures
 
 # Extend the persistent lists. The operand of retain is the chosen
 # operator X8. X5 distinguishes a call from a bare rule argument.
 # requireSlot  [247]
-slotLink            ∘ fromX30 toX16                # mov x16, x30
-slotRecord          ∘ blAhead ∘ 00₁₆ BB₁₆          # bl record (+187)
-slotNext            ∘ ∘ A9₁₆ 00₁₆ ∘ 3A₁₆ 2B₁₆      # stp x11, x14, [x17]
-nextDepth           ∘ movImmX ∘ 00₁₆ 0F₁₆          # mov x15, #0
-emptyTail           ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ 4B₁₆      # cbz x11, depthReady (+2)
-tailDepth           ∘ load64 ∘ 09₁₆ 6F₁₆           # ldr x15, [x11, #16]
-requireSlot         ∘ tailDepth ∘ emptyTail ∘ nextDepth ∘ slotNext ∘ slotRecord slotLink
+slotLink            move X16 X30               # mov x16, x30
+slotRecord          word blAhead 00₁₆ BB₁₆     # bl record (+187)
+slotNext            word A9₁₆ 00₁₆ 3A₁₆ 2B₁₆   # stp x11, x14, [x17]
+nextDepth           word movImmX 00₁₆ 0F₁₆     # mov x15, #0
+emptyTail           word B4₁₆ 00₁₆ 00₁₆ 4B₁₆   # cbz x11, depthReady (+2)
+tailDepth           word load64 09₁₆ 6F₁₆      # ldr x15, [x11, #16]
+requireSlot         run slotLink slotRecord slotNext nextDepth emptyTail tailDepth
 
 # depthReady  [253]
-incDepth            ∘ addImmX ∘ 05₁₆ EF₁₆          # add x15, x15, #1
-slotDepth           ∘ store64 ∘ 0A₁₆ 2F₁₆          # str x15, [x17, #16]
-useSlot             ∘ fromX17 toX11                # mov x11, x17
-slotReturn          ∘ ∘ D6₁₆ 5F₁₆ ∘ 02₁₆ 00₁₆      # ret x16
-depthReady          ∘ slotReturn ∘ useSlot ∘ slotDepth incDepth
+incDepth            word addImmX 05₁₆ EF₁₆     # add x15, x15, #1
+slotDepth           word store64 0A₁₆ 2F₁₆     # str x15, [x17, #16]
+useSlot             move X11 X17               # mov x11, x17
+slotReturn          word D6₁₆ 5F₁₆ 02₁₆ 00₁₆   # ret x16
+depthReady          run incDepth slotDepth useSlot slotReturn
 
 # retain  [257]
-retainLink          ∘ fromX30 toX16                # mov x16, x30
-programRecord       ∘ blAhead ∘ 00₁₆ B1₁₆          # bl record (+177)
-reverseOp           ∘ ∘ A9₁₆ 00₁₆ ∘ 22₁₆ 27₁₆      # stp x7, x8, [x17]
-operatorMode        ∘ store64 ∘ 0A₁₆ 25₁₆          # str x5, [x17, #16]
-newOps              ∘ fromX17 toX15                # mov x15, x17
-readingRecord       ∘ blAhead ∘ 00₁₆ AD₁₆          # bl record (+173)
-nextAndNeeds        ∘ ∘ A9₁₆ 00₁₆ ∘ 2E₁₆ 23₁₆      # stp x3, x11, [x17]
-newReading          ∘ ∘ A9₁₆ 01₁₆ ∘ 3E₁₆ 2A₁₆      # stp x10, x15, [x17, #16]
-saveReading         ∘ fromX17 toX3                 # mov x3, x17
-retainReturn        ∘ ∘ D6₁₆ 5F₁₆ ∘ 02₁₆ 00₁₆      # ret x16
-retain              ∘ retainReturn ∘ saveReading ∘ newReading ∘ nextAndNeeds ∘ readingRecord ∘ newOps ∘ operatorMode ∘ reverseOp ∘ programRecord retainLink
+retainLink          move X16 X30               # mov x16, x30
+programRecord       word blAhead 00₁₆ B1₁₆     # bl record (+177)
+reverseOp           word A9₁₆ 00₁₆ 22₁₆ 27₁₆   # stp x7, x8, [x17]
+operatorMode        word store64 0A₁₆ 25₁₆     # str x5, [x17, #16]
+newOps              move X15 X17               # mov x15, x17
+readingRecord       word blAhead 00₁₆ AD₁₆     # bl record (+173)
+nextAndNeeds        word A9₁₆ 00₁₆ 2E₁₆ 23₁₆   # stp x3, x11, [x17]
+newReading          word A9₁₆ 01₁₆ 3E₁₆ 2A₁₆   # stp x10, x15, [x17, #16]
+saveReading         move X3 X17                # mov x3, x17
+retainReturn        word D6₁₆ 5F₁₆ 02₁₆ 00₁₆   # ret x16
+saveProgram         run retainLink programRecord reverseOp operatorMode newOps
+retain              run saveProgram readingRecord nextAndNeeds newReading saveReading retainReturn
 
 # Discard readings with missing operands or unused parameters. A new
 # open declaration adds its complete alternatives to the earlier ones.
 # completeLine  [267]
-noneYet             ∘ movImmX ∘ 00₁₆ 08₁₆          # mov x8, #0
-priorSet            ∘ load64 ∘ 0B₁₆ E9₁₆           # ldr x9, [sp, #16]
-completeLine        ∘ priorSet noneYet
+noneYet             word movImmX 00₁₆ 08₁₆     # mov x8, #0
+priorSet            word load64 0B₁₆ E9₁₆      # ldr x9, [sp, #16]
+completeLine        run noneYet priorSet
 
 # consider  [269]
-noMore              ∘ ∘ B4₁₆ 00₁₆ ∘ 02₁₆ 63₁₆      # cbz x3, decided (+19)
-readingParts        ∘ ∘ A9₁₆ 41₁₆ ∘ 1C₁₆ 66₁₆      # ldp x6, x7, [x3, #16]
-takeReading         ∘ ∘ A9₁₆ 40₁₆ ∘ 10₁₆ 63₁₆      # ldp x3, x4, [x3]
-unsatisfied         ∘ ∘ B5₁₆ FF₁₆ ∘ FF₁₆ A4₁₆      # cbnz x4, consider (-3)
-localRanks          ∘ fromX6 toX10                 # mov x10, x6
-remainingSlots      ∘ fromX20 toX11                # mov x11, x20
-consider            ∘ remainingSlots ∘ localRanks ∘ unsatisfied ∘ takeReading ∘ readingParts noMore
+noMore              word B4₁₆ 00₁₆ 02₁₆ 63₁₆   # cbz x3, decided (+19)
+readingParts        word A9₁₆ 41₁₆ 1C₁₆ 66₁₆   # ldp x6, x7, [x3, #16]
+takeReading         word A9₁₆ 40₁₆ 10₁₆ 63₁₆   # ldp x3, x4, [x3]
+unsatisfied         word B5₁₆ FF₁₆ FF₁₆ A4₁₆   # cbnz x4, consider (-3)
+localRanks          move X10 X6                # mov x10, x6
+remainingSlots      move X11 X20               # mov x11, x20
+consider            run noMore readingParts takeReading unsatisfied localRanks remainingSlots
 
 # countAssigned  [275]
-endRanks            ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ 8A₁₆      # cbz x10, counted (+4)
-followRank          ∘ load64 ∘ 01₁₆ 4A₁₆           # ldr x10, [x10]
-oneFewer            ∘ ∘ D1₁₆ 00₁₆ ∘ 05₁₆ 6B₁₆      # sub x11, x11, #1
-countNext           ∘ bBack ∘ FF₁₆ FD₁₆            # b countAssigned (-3)
-countAssigned       ∘ countNext ∘ oneFewer ∘ followRank endRanks
+endRanks            word B4₁₆ 00₁₆ 00₁₆ 8A₁₆   # cbz x10, counted (+4)
+followRank          word load64 01₁₆ 4A₁₆      # ldr x10, [x10]
+oneFewer            word D1₁₆ 00₁₆ 05₁₆ 6B₁₆   # sub x11, x11, #1
+countNext           word bBack FF₁₆ FD₁₆       # b countAssigned (-3)
+countAssigned       run endRanks followRank oneFewer countNext
 
 # counted  [279]
-unusedFormal        ∘ ∘ B5₁₆ FF₁₆ ∘ FE₁₆ CB₁₆      # cbnz x11, consider (-10)
-isOpen              ∘ ∘ B5₁₆ 00₁₆ ∘ 00₁₆ 54₁₆      # cbnz x20, collect (+2)
-ambiguous           ∘ ∘ B5₁₆ 00₁₆ ∘ 32₁₆ 48₁₆      # cbnz x8, invalid (+402)
-counted             ∘ ambiguous ∘ isOpen unusedFormal
+unusedFormal        word B5₁₆ FF₁₆ FE₁₆ CB₁₆   # cbnz x11, consider (-10)
+isOpen              word B5₁₆ 00₁₆ 00₁₆ 54₁₆   # cbnz x20, collect (+2)
+ambiguous           word B5₁₆ 00₁₆ 32₁₆ 48₁₆   # cbnz x8, invalid (+402)
+counted             run unusedFormal isOpen ambiguous
 
 # collect  [282]
-completeRecord      ∘ blAhead ∘ 00₁₆ 99₁₆          # bl record (+153)
-linkReading         ∘ ∘ A9₁₆ 00₁₆ ∘ 1A₁₆ 29₁₆      # stp x9, x6, [x17]
-readingBody         ∘ ∘ A9₁₆ 01₁₆ ∘ 52₁₆ 27₁₆      # stp x7, x20, [x17, #16]
-alternativesHead    ∘ fromX17 toX9             # mov x9, x17
-chosenProgram       ∘ fromX7 toX8                  # mov x8, x7
-checkOthers         ∘ bBack ∘ FF₁₆ EE₁₆            # b consider (-18)
-collect             ∘ checkOthers ∘ chosenProgram ∘ alternativesHead ∘ readingBody ∘ linkReading completeRecord
+completeRecord      word blAhead 00₁₆ 99₁₆     # bl record (+153)
+linkReading         word A9₁₆ 00₁₆ 1A₁₆ 29₁₆   # stp x9, x6, [x17]
+readingBody         word A9₁₆ 01₁₆ 52₁₆ 27₁₆   # stp x7, x20, [x17, #16]
+alternativesHead    move X9 X17                # mov x9, x17
+chosenProgram       move X8 X7                 # mov x8, x7
+checkOthers         word bBack FF₁₆ EE₁₆       # b consider (-18)
+collect             run completeRecord linkReading readingBody alternativesHead chosenProgram checkOthers
 
 # decided  [288]
-noComplete          ∘ ∘ B4₁₆ 00₁₆ ∘ 31₁₆ 68₁₆      # cbz x8, invalid (+395)
-runClosed           ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ 74₁₆      # cbz x20, evaluate (+3)
-openValue           ∘ movImmX ∘ 00₁₆ 00₁₆          # mov x0, #0
-publishRule         ∘ bAhead ∘ 00₁₆ 3F₁₆           # b publish (+63)
-decided             ∘ publishRule ∘ openValue ∘ runClosed noComplete
+noComplete          word B4₁₆ 00₁₆ 31₁₆ 68₁₆   # cbz x8, invalid (+395)
+runClosed           word B4₁₆ 00₁₆ 00₁₆ 74₁₆   # cbz x20, evaluate (+3)
+openValue           word movImmX 00₁₆ 00₁₆     # mov x0, #0
+publishRule         word bAhead 00₁₆ 3F₁₆      # b publish (+63)
+decided             run noComplete runClosed openValue publishRule
 
 # Execute a unique reading. X24 traverses the reverse program, X26
 # points to the value stack. X23 links lexical argument frames. Each
 # formal reads the exact same value or rule on every occurrence.
 # evaluate  [292]
-runProgram          ∘ fromX8 toX24                 # mov x24, x8
-emptyValues         ∘ movImmX ∘ 00₁₆ 1A₁₆          # mov x26, #0
-noFrames            ∘ movImmX ∘ 00₁₆ 17₁₆          # mov x23, #0
-evaluate            ∘ noFrames ∘ emptyValues runProgram
+runProgram          move X24 X8                # mov x24, x8
+emptyValues         word movImmX 00₁₆ 1A₁₆     # mov x26, #0
+noFrames            word movImmX 00₁₆ 17₁₆     # mov x23, #0
+evaluate            run runProgram emptyValues noFrames
 
 # instruction  [295]
-endOfRule           ∘ ∘ B4₁₆ 00₁₆ ∘ 06₁₆ D8₁₆      # cbz x24, finished (+54)
-readMode            ∘ load64 ∘ 0B₁₆ 05₁₆           # ldr x5, [x24, #16]
-readOp              ∘ ∘ A9₁₆ 40₁₆ ∘ 23₁₆ 18₁₆      # ldp x24, x8, [x24]
-globalOp            ∘ ∘ B6₁₆ F8₁₆ ∘ 01₁₆ 28₁₆      # tbz x8, #63, dispatch (+9)
-frameArgs           ∘ load64 ∘ 0A₁₆ E9₁₆           # ldr x9, [x23, #16]
-instruction         ∘ frameArgs ∘ globalOp ∘ readOp ∘ readMode endOfRule
+endOfRule           word B4₁₆ 00₁₆ 06₁₆ D8₁₆   # cbz x24, finished (+54)
+readMode            word load64 0B₁₆ 05₁₆      # ldr x5, [x24, #16]
+readOp              word A9₁₆ 40₁₆ 23₁₆ 18₁₆   # ldp x24, x8, [x24]
+globalOp            word B6₁₆ F8₁₆ 01₁₆ 28₁₆   # tbz x8, #63, dispatch (+9)
+frameArgs           word load64 0A₁₆ E9₁₆      # ldr x9, [x23, #16]
+instruction         run endOfRule readMode readOp globalOp frameArgs
 
 # parameterAt  [300]
-advanceIndex        ∘ ∘ B1₁₆ 00₁₆ ∘ 05₁₆ 08₁₆      # adds x8, x8, #1
-atParameter         ∘ condAhead ∘ 00₁₆ 60₁₆        # b.eq substitute (+3)
-nextArg             ∘ load64 ∘ 01₁₆ 29₁₆           # ldr x9, [x9]
-indexLoop           ∘ bBack ∘ FF₁₆ FD₁₆            # b parameterAt (-3)
-parameterAt         ∘ indexLoop ∘ nextArg ∘ atParameter advanceIndex
+advanceIndex        word B1₁₆ 00₁₆ 05₁₆ 08₁₆   # adds x8, x8, #1
+atParameter         word condAhead 00₁₆ 60₁₆   # b.eq substitute (+3)
+nextArg             word load64 01₁₆ 29₁₆      # ldr x9, [x9]
+indexLoop           word bBack FF₁₆ FD₁₆       # b parameterAt (-3)
+parameterAt         run advanceIndex atParameter nextArg indexLoop
 
 # substitute  [304]
-actualValue         ∘ load64 ∘ 05₁₆ 28₁₆           # ldr x8, [x9, #8]
-formalIsRule        ∘ load64 ∘ 09₁₆ 2A₁₆           # ldr x10, [x9, #16]
-actualTree          ∘ ∘ B4₁₆ 00₁₆ ∘ 02₁₆ 0A₁₆      # cbz x10, supplied (+16)
-substitute          ∘ actualTree ∘ formalIsRule actualValue
+actualValue         word load64 05₁₆ 28₁₆      # ldr x8, [x9, #8]
+formalIsRule        word load64 09₁₆ 2A₁₆      # ldr x10, [x9, #16]
+actualTree          word B4₁₆ 00₁₆ 02₁₆ 0A₁₆   # cbz x10, supplied (+16)
+substitute          run actualValue formalIsRule actualTree
 
 # dispatch  [307]
-bareRule            ∘ ∘ B5₁₆ 00₁₆ ∘ 01₁₆ E5₁₆      # cbnz x5, supplied (+15)
-checkCode           ∘ cmpImmX ∘ 21₁₆ 1F₁₆          # cmp x8, #8
-primitiveCode       ∘ condAhead ∘ 01₁₆ E3₁₆        # b.lo executePrimitive (+15)
-namedTree           ∘ ∘ 37₁₆ 00₁₆ ∘ 01₁₆ 48₁₆      # tbnz x8, #0, constant (+10)
-dispatch            ∘ namedTree ∘ primitiveCode ∘ checkCode bareRule
+bareRule            word B5₁₆ 00₁₆ 01₁₆ E5₁₆   # cbnz x5, supplied (+15)
+checkCode           word cmpImmX 21₁₆ 1F₁₆     # cmp x8, #8
+primitiveCode       word condAhead 01₁₆ E3₁₆   # b.lo executePrimitive (+15)
+namedTree           word 37₁₆ 00₁₆ 01₁₆ 48₁₆   # tbnz x8, #0, constant (+10)
+dispatch            run bareRule checkCode primitiveCode namedTree
 
 # An open call pushes a return point and retains the argument cells
 # as an immutable environment. The result replaces all its arguments.
 # callBody  [311]
-frameSpace          ∘ blAhead ∘ 00₁₆ 7C₁₆          # bl record (+124)
-returnPoint         ∘ ∘ A9₁₆ 00₁₆ ∘ 62₁₆ 37₁₆      # stp x23, x24, [x17]
-saveArguments       ∘ store64 ∘ 0A₁₆ 3A₁₆          # str x26, [x17, #16]
-callee              ∘ fromX17 toX23                # mov x23, x17
-loadCallee          ∘ ∘ A9₁₆ 41₁₆ ∘ 25₁₆ 18₁₆      # ldp x24, x9, [x8, #16]
-callBody            ∘ loadCallee ∘ callee ∘ saveArguments ∘ returnPoint frameSpace
+frameSpace          word blAhead 00₁₆ 7C₁₆     # bl record (+124)
+returnPoint         word A9₁₆ 00₁₆ 62₁₆ 37₁₆   # stp x23, x24, [x17]
+saveArguments       word store64 0A₁₆ 3A₁₆     # str x26, [x17, #16]
+callee              move X23 X17               # mov x23, x17
+loadCallee          word A9₁₆ 41₁₆ 25₁₆ 18₁₆   # ldp x24, x9, [x8, #16]
+callBody            run frameSpace returnPoint saveArguments callee loadCallee
 
 # dropArguments  [316]
-popArgument         ∘ load64 ∘ 03₁₆ 5A₁₆           # ldr x26, [x26]
-lastArgument        ∘ cmpImmX ∘ 05₁₆ 29₁₆          # subs x9, x9, #1
-anotherArgument     ∘ condBack ∘ FF₁₆ C1₁₆         # b.ne dropArguments (-2)
-beginCall           ∘ bBack ∘ FF₁₆ E8₁₆            # b instruction (-24)
-dropArguments       ∘ beginCall ∘ anotherArgument ∘ lastArgument popArgument
+popArgument         word load64 03₁₆ 5A₁₆      # ldr x26, [x26]
+lastArgument        word cmpImmX 05₁₆ 29₁₆     # subs x9, x9, #1
+anotherArgument     word condBack FF₁₆ C1₁₆    # b.ne dropArguments (-2)
+beginCall           word bBack FF₁₆ E8₁₆       # b instruction (-24)
+dropArguments       run popArgument lastArgument anotherArgument beginCall
 
 # constant  [320]
-lookupConstant      ∘ ∘ F8₁₆ 40₁₆ ∘ F1₁₆ 00₁₆      # ldur x0, [x8, #15]
-pushConstant        ∘ bAhead ∘ 00₁₆ 16₁₆           # b push (+22)
-constant            ∘ pushConstant lookupConstant
+lookupConstant      word F8₁₆ 40₁₆ F1₁₆ 00₁₆   # ldur x0, [x8, #15]
+pushConstant        word bAhead 00₁₆ 16₁₆      # b push (+22)
+constant            run lookupConstant pushConstant
 
 # supplied  [322]
-parameterValue      ∘ fromX8 toX0                  # mov x0, x8
-pushArgument        ∘ bAhead ∘ 00₁₆ 15₁₆           # b pushMode (+21)
-supplied            ∘ pushArgument parameterValue
+parameterValue      move X0 X8                 # mov x0, x8
+pushArgument        word bAhead 00₁₆ 15₁₆      # b pushMode (+21)
+supplied            run parameterValue pushArgument
 
 # Dispatch to the existing six operations. A call of ⊙ or τ enters
 # the same Unfolder as an explicit use of that primitive.
 # executePrimitive  [324]
-leafCode            ∘ cmpImmX ∘ 05₁₆ 1F₁₆          # cmp x8, #1
-executeLeaf         ∘ condAhead ∘ 01₁₆ A0₁₆        # b.eq negative (+13)
-firstOperand        ∘ ∘ A9₁₆ 40₁₆ ∘ 03₁₆ 5A₁₆      # ldp x26, x0, [x26]
-liftCode            ∘ cmpImmX ∘ 09₁₆ 1F₁₆          # cmp x8, #2
-executeLift         ∘ condAhead ∘ 01₁₆ 80₁₆        # b.eq pile (+12)
-evolveCode          ∘ cmpImmX ∘ 0D₁₆ 1F₁₆          # cmp x8, #3
-executeEvolution    ∘ condAhead ∘ 11₁₆ 20₁₆    # b.eq evolve (+137)
-secondOperand       ∘ ∘ A9₁₆ 40₁₆ ∘ 07₁₆ 5A₁₆      # ldp x26, x1, [x26]
-applyCode           ∘ cmpImmX ∘ 19₁₆ 1F₁₆          # cmp x8, #6
-executeAction       ∘ condAhead ∘ 10₁₆ E0₁₆        # b.eq apply (+135)
-sequenceCode        ∘ cmpImmX ∘ 15₁₆ 1F₁₆          # cmp x8, #5
-pairTag             ∘ ∘ 9A₁₆ 9F₁₆ ∘ 17₁₆ E2₁₆      # cset x2, eq
-doubleTag           ∘ ∘ D3₁₆ 7F₁₆ ∘ F8₁₆ 42₁₆      # lsl x2, x2, #1
-executePair         ∘ bAhead ∘ 00₁₆ 05₁₆           # b build (+5)
-executePrimitivePart1 ∘ secondOperand ∘ executeEvolution ∘ evolveCode ∘ executeLift ∘ liftCode ∘ firstOperand ∘ executeLeaf leafCode
-executePrimitive    ∘ executePair ∘ doubleTag ∘ pairTag ∘ sequenceCode ∘ executeAction ∘ applyCode executePrimitivePart1
+leafCode            word cmpImmX 05₁₆ 1F₁₆     # cmp x8, #1
+executeLeaf         word condAhead 01₁₆ A0₁₆   # b.eq negative (+13)
+firstOperand        word A9₁₆ 40₁₆ 03₁₆ 5A₁₆   # ldp x26, x0, [x26]
+liftCode            word cmpImmX 09₁₆ 1F₁₆     # cmp x8, #2
+executeLift         word condAhead 01₁₆ 80₁₆   # b.eq pile (+12)
+evolveCode          word cmpImmX 0D₁₆ 1F₁₆     # cmp x8, #3
+executeEvolution    word condAhead 11₁₆ 20₁₆   # b.eq evolve (+137)
+secondOperand       word A9₁₆ 40₁₆ 07₁₆ 5A₁₆   # ldp x26, x1, [x26]
+applyCode           word cmpImmX 19₁₆ 1F₁₆     # cmp x8, #6
+executeAction       word condAhead 10₁₆ E0₁₆   # b.eq apply (+135)
+sequenceCode        word cmpImmX 15₁₆ 1F₁₆     # cmp x8, #5
+pairTag             word 9A₁₆ 9F₁₆ 17₁₆ E2₁₆   # cset x2, eq
+doubleTag           word D3₁₆ 7F₁₆ F8₁₆ 42₁₆   # lsl x2, x2, #1
+executePair         word bAhead 00₁₆ 05₁₆      # b build (+5)
+executePrimitivePart1 run leafCode executeLeaf firstOperand liftCode executeLift evolveCode executeEvolution secondOperand
+executePrimitive    run executePrimitivePart1 applyCode executeAction sequenceCode pairTag doubleTag executePair
 
 # negative  [338]
-one                 ∘ movImmX ∘ 00₁₆ 20₁₆          # mov x0, #1
-pushOne             ∘ bAhead ∘ 00₁₆ 04₁₆           # b push (+4)
-negative            ∘ pushOne one
+one                 word movImmX 00₁₆ 20₁₆     # mov x0, #1
+pushOne             word bAhead 00₁₆ 04₁₆      # b push (+4)
+negative            run one pushOne
 
 # pile  [340]
-tagPile             ∘ movImmX ∘ 00₁₆ 82₁₆          # mov x2, #4
-unusedChild         ∘ movImmX ∘ 00₁₆ 01₁₆          # mov x1, #0
-pile                ∘ unusedChild tagPile
+tagPile             word movImmX 00₁₆ 82₁₆     # mov x2, #4
+unusedChild         word movImmX 00₁₆ 01₁₆     # mov x1, #0
+pile                run tagPile unusedChild
 
 # build  [342]
-newPair             ∘ blAhead ∘ 00₁₆ AF₁₆          # bl make (+175)
+newPair             word blAhead 00₁₆ AF₁₆     # bl make (+175)
 build               newPair
 
 # push  [343]
-treeResult          ∘ movImmX ∘ 00₁₆ 05₁₆          # mov x5, #0
+treeResult          word movImmX 00₁₆ 05₁₆     # mov x5, #0
 push                treeResult
 
 # pushMode  [344]
-resultCell          ∘ blAhead ∘ 00₁₆ 5B₁₆          # bl record (+91)
-previousValue       ∘ ∘ A9₁₆ 00₁₆ ∘ 02₁₆ 3A₁₆      # stp x26, x0, [x17]
-valueRank           ∘ store64 ∘ 0A₁₆ 25₁₆          # str x5, [x17, #16]
-newTop              ∘ fromX17 toX26                # mov x26, x17
-readInstruction     ∘ bBack ∘ FF₁₆ CB₁₆            # b instruction (-53)
-pushMode            ∘ readInstruction ∘ newTop ∘ valueRank ∘ previousValue resultCell
+resultCell          word blAhead 00₁₆ 5B₁₆     # bl record (+91)
+previousValue       word A9₁₆ 00₁₆ 02₁₆ 3A₁₆   # stp x26, x0, [x17]
+valueRank           word store64 0A₁₆ 25₁₆     # str x5, [x17, #16]
+newTop              move X26 X17               # mov x26, x17
+readInstruction     word bBack FF₁₆ CB₁₆       # b instruction (-53)
+pushMode            run resultCell previousValue valueRank newTop readInstruction
 
 # finished  [349]
-finalFrame          ∘ ∘ B4₁₆ 00₁₆ ∘ 00₁₆ 77₁₆      # cbz x23, finishValue (+3)
-caller              ∘ ∘ A9₁₆ 40₁₆ ∘ 62₁₆ F7₁₆      # ldp x23, x24, [x23]
-resumeBody          ∘ bBack ∘ FF₁₆ C8₁₆            # b instruction (-56)
-finished            ∘ resumeBody ∘ caller finalFrame
+finalFrame          word B4₁₆ 00₁₆ 00₁₆ 77₁₆   # cbz x23, finishValue (+3)
+caller              word A9₁₆ 40₁₆ 62₁₆ F7₁₆   # ldp x23, x24, [x23]
+resumeBody          word bBack FF₁₆ C8₁₆       # b instruction (-56)
+finished            run finalFrame caller resumeBody
 
 # finishValue  [352]
-closedResult        ∘ load64 ∘ 07₁₆ 40₁₆           # ldr x0, [x26, #8]
-closedOnly          ∘ movImmX ∘ 00₁₆ 09₁₆          # mov x9, #0
-finishValue         ∘ closedOnly closedResult
+closedResult        word load64 07₁₆ 40₁₆      # ldr x0, [x26, #8]
+closedOnly          word movImmX 00₁₆ 09₁₆     # mov x9, #0
+finishValue         run closedResult closedOnly
 
 # publish  [354]
-allocateName        ∘ blAhead ∘ 00₁₆ 51₁₆          # bl record (+81)
-restoreScope        ∘ ∘ A8₁₆ C2₁₆ ∘ 5F₁₆ E1₁₆      # ldp x1, x23, [sp], #32
-linkName            ∘ ∘ A9₁₆ 00₁₆ ∘ 06₁₆ 37₁₆      # stp x23, x1, [x17]
-linkValue           ∘ ∘ A9₁₆ 01₁₆ ∘ 26₁₆ 20₁₆      # stp x0, x9, [x17, #16]
-namesHead           ∘ fromX17 toX23                # mov x23, x17
-emptyTokens         ∘ fromX25 toX24                # mov x24, x25
-clearLocals         ∘ movImmX ∘ 00₁₆ 14₁₆          # mov x20, #0
-clearStart          ∘ movImmX ∘ 00₁₆ 1A₁₆          # mov x26, #0
-anotherLine         ∘ bBack ∘ FE₁₆ DC₁₆            # b scanByte (-292)
-publish             ∘ anotherLine ∘ clearStart ∘ clearLocals ∘ emptyTokens ∘ namesHead ∘ linkValue ∘ linkName ∘ restoreScope allocateName
+allocateName        word blAhead 00₁₆ 51₁₆     # bl record (+81)
+restoreScope        word A8₁₆ C2₁₆ 5F₁₆ E1₁₆   # ldp x1, x23, [sp], #32
+linkName            word A9₁₆ 00₁₆ 06₁₆ 37₁₆   # stp x23, x1, [x17]
+linkValue           word A9₁₆ 01₁₆ 26₁₆ 20₁₆   # stp x0, x9, [x17, #16]
+namesHead           move X23 X17               # mov x23, x17
+emptyTokens         move X24 X25               # mov x24, x25
+clearLocals         word movImmX 00₁₆ 14₁₆     # mov x20, #0
+clearStart          word movImmX 00₁₆ 1A₁₆     # mov x26, #0
+anotherLine         word bBack FE₁₆ DC₁₆       # b scanByte (-292)
+insertName          run allocateName restoreScope linkName linkValue namesHead
+publish             run insertName emptyTokens clearLocals clearStart anotherLine
 
 # Whole-token recognition. Input has eight spare bytes after the LF.
 # Built-in IDs correspond to ⊥ ↑ τ ∥ ∘ ⊙ 𝒩. A dictionary pointer
 # names a previously minted value or a set of open alternatives.
 # classify  [363]
-lookahead           ∘ ∘ B9₁₆ 40₁₆ ∘ 00₁₆ 09₁₆      # ldr w9, [x0]
-refuteID            ∘ movImmX ∘ 00₁₆ 21₁₆          # mov x1, #1
-refutePrefix        ∘ ∘ 52₁₆ 91₁₆ ∘ 5C₁₆ 4A₁₆      # mov w10, #0x8ae2
-refuteRest          ∘ ∘ 72₁₆ A0₁₆ ∘ 14₁₆ AA₁₆      # movk w10, #0xa5, lsl #16
-refuteCompare       ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 3F₁₆      # cmp w9, w10
-refuteMatch         ∘ condAhead ∘ 07₁₆ 80₁₆        # b.eq classified (+60)
-liftID              ∘ movImmX ∘ 00₁₆ 41₁₆          # mov x1, #2
-liftPrefix          ∘ ∘ 52₁₆ 90₁₆ ∘ DC₁₆ 4A₁₆      # mov w10, #0x86e2
-liftRest            ∘ ∘ 72₁₆ A0₁₆ ∘ 12₁₆ 2A₁₆      # movk w10, #0x91, lsl #16
-liftCompare         ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 3F₁₆      # cmp w9, w10
-liftMatch           ∘ condAhead ∘ 06₁₆ E0₁₆        # b.eq classified (+55)
-tauID               ∘ movImmX ∘ 00₁₆ 61₁₆          # mov x1, #3
-tauPrefix           ∘ ∘ 52₁₆ 90₁₆ ∘ 99₁₆ EA₁₆      # mov w10, #0x84cf
-shortGlyph          ∘ ∘ 12₁₆ 00₁₆ ∘ 5D₁₆ 2B₁₆      # and w11, w9, #0xffffff
-tauCompare          ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 7F₁₆      # cmp w11, w10
-tauMatch            ∘ condAhead ∘ 06₁₆ 40₁₆        # b.eq classified (+50)
-parallelID          ∘ movImmX ∘ 00₁₆ 81₁₆          # mov x1, #4
-parallelPrefix      ∘ ∘ 52₁₆ 91₁₆ ∘ 1C₁₆ 4A₁₆      # mov w10, #0x88e2
-parallelRest        ∘ ∘ 72₁₆ A0₁₆ ∘ 14₁₆ AA₁₆      # movk w10, #0xa5, lsl #16
-parallelCompare     ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 3F₁₆      # cmp w9, w10
-parallelMatch       ∘ condAhead ∘ 05₁₆ A0₁₆        # b.eq classified (+45)
-sequenceID          ∘ movImmX ∘ 00₁₆ A1₁₆          # mov x1, #5
-sequencePrefix      ∘ ∘ 52₁₆ 91₁₆ ∘ 1C₁₆ 4A₁₆      # mov w10, #0x88e2
-sequenceRest        ∘ ∘ 72₁₆ A0₁₆ ∘ 13₁₆ 0A₁₆      # movk w10, #0x98, lsl #16
-sequenceCompare     ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 3F₁₆      # cmp w9, w10
-sequenceMatch       ∘ condAhead ∘ 05₁₆ 00₁₆        # b.eq classified (+40)
-actionID            ∘ movImmX ∘ 00₁₆ C1₁₆          # mov x1, #6
-actionPrefix        ∘ ∘ 52₁₆ 91₁₆ ∘ 5C₁₆ 4A₁₆      # mov w10, #0x8ae2
-actionRest          ∘ ∘ 72₁₆ A0₁₆ ∘ 13₁₆ 2A₁₆      # movk w10, #0x99, lsl #16
-actionCompare       ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 3F₁₆      # cmp w9, w10
-actionMatch         ∘ condAhead ∘ 04₁₆ 60₁₆        # b.eq classified (+35)
-mintID              ∘ movImmX ∘ 00₁₆ E1₁₆          # mov x1, #7
-mintPrefix          ∘ ∘ 52₁₆ 93₁₆ ∘ BE₁₆ 0A₁₆      # mov w10, #0x9df0
-mintRest            ∘ ∘ 72₁₆ B5₁₆ ∘ 32₁₆ 4A₁₆      # movk w10, #0xa992, lsl #16
-mintCompare         ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 3F₁₆      # cmp w9, w10
-elseName            ∘ condAhead ∘ 00₁₆ 61₁₆        # b.ne retired (+3)
-mintEnd             ∘ ∘ 39₁₆ 40₁₆ ∘ 10₁₆ 0A₁₆      # ldrb w10, [x0, #4]
-shortMint           ∘ ∘ 34₁₆ 00₁₆ ∘ 03₁₆ 8A₁₆      # cbz w10, classified (+28)
-classifyPart1       ∘ liftPrefix ∘ liftID ∘ refuteMatch ∘ refuteCompare ∘ refuteRest ∘ refutePrefix ∘ refuteID lookahead
-classifyPart2       ∘ tauMatch ∘ tauCompare ∘ shortGlyph ∘ tauPrefix ∘ tauID ∘ liftMatch ∘ liftCompare liftRest
-classifyPart3       ∘ sequenceRest ∘ sequencePrefix ∘ sequenceID ∘ parallelMatch ∘ parallelCompare ∘ parallelRest ∘ parallelPrefix parallelID
-classifyPart4       ∘ mintID ∘ actionMatch ∘ actionCompare ∘ actionRest ∘ actionPrefix ∘ actionID ∘ sequenceMatch sequenceCompare
-classify            ∘ shortMint ∘ mintEnd ∘ elseName ∘ mintCompare ∘ mintRest ∘ mintPrefix ∘ classifyPart4 ∘ classifyPart3 ∘ classifyPart2 classifyPart1
+lookahead           word B9₁₆ 40₁₆ 00₁₆ 09₁₆   # ldr w9, [x0]
+refuteID            word movImmX 00₁₆ 21₁₆     # mov x1, #1
+refutePrefix        word 52₁₆ 91₁₆ 5C₁₆ 4A₁₆   # mov w10, #0x8ae2
+refuteRest          word 72₁₆ A0₁₆ 14₁₆ AA₁₆   # movk w10, #0xa5, lsl #16
+refuteCompare       word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
+refuteMatch         word condAhead 07₁₆ 80₁₆   # b.eq classified (+60)
+liftID              word movImmX 00₁₆ 41₁₆     # mov x1, #2
+liftPrefix          word 52₁₆ 90₁₆ DC₁₆ 4A₁₆   # mov w10, #0x86e2
+liftRest            word 72₁₆ A0₁₆ 12₁₆ 2A₁₆   # movk w10, #0x91, lsl #16
+liftCompare         word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
+liftMatch           word condAhead 06₁₆ E0₁₆   # b.eq classified (+55)
+tauID               word movImmX 00₁₆ 61₁₆     # mov x1, #3
+tauPrefix           word 52₁₆ 90₁₆ 99₁₆ EA₁₆   # mov w10, #0x84cf
+shortGlyph          word 12₁₆ 00₁₆ 5D₁₆ 2B₁₆   # and w11, w9, #0xffffff
+tauCompare          word 6B₁₆ 0A₁₆ 01₁₆ 7F₁₆   # cmp w11, w10
+tauMatch            word condAhead 06₁₆ 40₁₆   # b.eq classified (+50)
+parallelID          word movImmX 00₁₆ 81₁₆     # mov x1, #4
+parallelPrefix      word 52₁₆ 91₁₆ 1C₁₆ 4A₁₆   # mov w10, #0x88e2
+parallelRest        word 72₁₆ A0₁₆ 14₁₆ AA₁₆   # movk w10, #0xa5, lsl #16
+parallelCompare     word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
+parallelMatch       word condAhead 05₁₆ A0₁₆   # b.eq classified (+45)
+sequenceID          word movImmX 00₁₆ A1₁₆     # mov x1, #5
+sequencePrefix      word 52₁₆ 91₁₆ 1C₁₆ 4A₁₆   # mov w10, #0x88e2
+sequenceRest        word 72₁₆ A0₁₆ 13₁₆ 0A₁₆   # movk w10, #0x98, lsl #16
+sequenceCompare     word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
+sequenceMatch       word condAhead 05₁₆ 00₁₆   # b.eq classified (+40)
+actionID            word movImmX 00₁₆ C1₁₆     # mov x1, #6
+actionPrefix        word 52₁₆ 91₁₆ 5C₁₆ 4A₁₆   # mov w10, #0x8ae2
+actionRest          word 72₁₆ A0₁₆ 13₁₆ 2A₁₆   # movk w10, #0x99, lsl #16
+actionCompare       word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
+actionMatch         word condAhead 04₁₆ 60₁₆   # b.eq classified (+35)
+mintID              word movImmX 00₁₆ E1₁₆     # mov x1, #7
+mintPrefix          word 52₁₆ 93₁₆ BE₁₆ 0A₁₆   # mov w10, #0x9df0
+mintRest            word 72₁₆ B5₁₆ 32₁₆ 4A₁₆   # movk w10, #0xa992, lsl #16
+mintCompare         word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
+elseName            word condAhead 00₁₆ 61₁₆   # b.ne retired (+3)
+mintEnd             word 39₁₆ 40₁₆ 10₁₆ 0A₁₆   # ldrb w10, [x0, #4]
+shortMint           word 34₁₆ 00₁₆ 03₁₆ 8A₁₆   # cbz w10, classified (+28)
+classifyPart1       run lookahead refuteID refutePrefix refuteRest refuteCompare refuteMatch liftID liftPrefix
+classifyPart2       run liftRest liftCompare liftMatch tauID tauPrefix shortGlyph tauCompare tauMatch
+classifyPart3       run parallelID parallelPrefix parallelRest parallelCompare parallelMatch sequenceID sequencePrefix sequenceRest
+classifyPart4       run sequenceCompare sequenceMatch actionID actionPrefix actionRest actionCompare actionMatch mintID
+sixSymbols          run classifyPart1 classifyPart2 classifyPart3 classifyPart4
+classify            run sixSymbols mintPrefix mintRest mintCompare elseName mintEnd shortMint
 
 # retired  [401]
-retiredPositive     ∘ ∘ 52₁₆ 91₁₆ ∘ 5C₁₆ 4A₁₆      # mov w10, #0x8ae2
-positiveRest        ∘ ∘ 72₁₆ A0₁₆ ∘ 14₁₆ 8A₁₆      # movk w10, #0xa4, lsl #16
-positiveCompare     ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 3F₁₆      # cmp w9, w10
-positiveMatch       ∘ condAhead ∘ 22₁₆ E0₁₆        # b.eq invalid (+279)
-tickPrefix          ∘ ∘ 52₁₆ 90₁₆ ∘ DC₁₆ 4A₁₆      # mov w10, #0x86e2
-tickRest            ∘ ∘ 72₁₆ A0₁₆ ∘ 12₁₆ 4A₁₆      # movk w10, #0x92, lsl #16
-tickCompare         ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 3F₁₆      # cmp w9, w10
-tickMatch           ∘ condAhead ∘ 22₁₆ 60₁₆        # b.eq invalid (+275)
-polarityPrefix      ∘ ∘ 52₁₆ 90₁₆ ∘ 1C₁₆ 4A₁₆      # mov w10, #0x80e2
-polarityRest        ∘ ∘ 72₁₆ A0₁₆ ∘ 14₁₆ 0A₁₆      # movk w10, #0xa0, lsl #16
-polarityCompare     ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 3F₁₆      # cmp w9, w10
-polarityMatch       ∘ condAhead ∘ 21₁₆ E0₁₆        # b.eq invalid (+271)
-retiredPart1        ∘ tickMatch ∘ tickCompare ∘ tickRest ∘ tickPrefix ∘ positiveMatch ∘ positiveCompare ∘ positiveRest retiredPositive
-retired             ∘ polarityMatch ∘ polarityCompare ∘ polarityRest ∘ polarityPrefix retiredPart1
+retiredPositive     word 52₁₆ 91₁₆ 5C₁₆ 4A₁₆   # mov w10, #0x8ae2
+positiveRest        word 72₁₆ A0₁₆ 14₁₆ 8A₁₆   # movk w10, #0xa4, lsl #16
+positiveCompare     word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
+positiveMatch       word condAhead 22₁₆ E0₁₆   # b.eq invalid (+279)
+tickPrefix          word 52₁₆ 90₁₆ DC₁₆ 4A₁₆   # mov w10, #0x86e2
+tickRest            word 72₁₆ A0₁₆ 12₁₆ 4A₁₆   # movk w10, #0x92, lsl #16
+tickCompare         word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
+tickMatch           word condAhead 22₁₆ 60₁₆   # b.eq invalid (+275)
+polarityPrefix      word 52₁₆ 90₁₆ 1C₁₆ 4A₁₆   # mov w10, #0x80e2
+polarityRest        word 72₁₆ A0₁₆ 14₁₆ 0A₁₆   # movk w10, #0xa0, lsl #16
+polarityCompare     word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
+polarityMatch       word condAhead 21₁₆ E0₁₆   # b.eq invalid (+271)
+retiredPart1        run retiredPositive positiveRest positiveCompare positiveMatch tickPrefix tickRest tickCompare tickMatch
+retired             run retiredPart1 polarityPrefix polarityRest polarityCompare polarityMatch
 
 # Search by complete byte strings. A miss is legal only in a header.
 # findEntry  [413]
-firstName           ∘ fromX23 toX1                 # mov x1, x23
+firstName           move X1 X23                # mov x1, x23
 findEntry           firstName
 
 # candidate  [414]
-missingEntry        ∘ ∘ B4₁₆ 00₁₆ ∘ 01₁₆ C1₁₆      # cbz x1, classified (+14)
-compareKey          ∘ load64 ∘ 04₁₆ 22₁₆           # ldr x2, [x1, #8]
-nameLink            ∘ fromX30 toX15                # mov x15, x30
-compareEntry        ∘ blAhead ∘ 00₁₆ 05₁₆          # bl equalText (+5)
-restoreLink         ∘ fromX15 toX30                # mov x30, x15
-matched             ∘ condAhead ∘ 01₁₆ 20₁₆        # b.eq classified (+9)
-followName          ∘ load64 ∘ 00₁₆ 21₁₆           # ldr x1, [x1]
-nextName            ∘ bBack ∘ FF₁₆ F9₁₆            # b candidate (-7)
-candidate           ∘ nextName ∘ followName ∘ matched ∘ restoreLink ∘ compareEntry ∘ nameLink ∘ compareKey missingEntry
+missingEntry        word B4₁₆ 00₁₆ 01₁₆ C1₁₆   # cbz x1, classified (+14)
+compareKey          word load64 04₁₆ 22₁₆      # ldr x2, [x1, #8]
+nameLink            move X15 X30               # mov x15, x30
+compareEntry        word blAhead 00₁₆ 05₁₆     # bl equalText (+5)
+restoreLink         move X30 X15               # mov x30, x15
+matched             word condAhead 01₁₆ 20₁₆   # b.eq classified (+9)
+followName          word load64 00₁₆ 21₁₆      # ldr x1, [x1]
+nextName            word bBack FF₁₆ F9₁₆       # b candidate (-7)
+candidate           run missingEntry compareKey nameLink compareEntry restoreLink matched followName nextName
 
 # equalText  [422]
-query               ∘ fromX0 toX12                 # mov x12, x0
+query               move X12 X0                # mov x12, x0
 equalText           query
 
 # compareName  [423]
-nameByte            ∘ ∘ 38₁₆ 40₁₆ ∘ 14₁₆ 4D₁₆      # ldrb w13, [x2], #1
-queryByte           ∘ ∘ 38₁₆ 40₁₆ ∘ 15₁₆ 8E₁₆      # ldrb w14, [x12], #1
-equalByte           ∘ ∘ 6B₁₆ 0E₁₆ ∘ 01₁₆ BF₁₆      # cmp w13, w14
-mismatch            ∘ condAhead ∘ 00₁₆ 41₁₆        # b.ne classified (+2)
-moreName            ∘ ∘ 35₁₆ FF₁₆ ∘ FF₁₆ 8D₁₆      # cbnz w13, compareName (-4)
-compareName         ∘ moreName ∘ mismatch ∘ equalByte ∘ queryByte nameByte
+nameByte            word 38₁₆ 40₁₆ 14₁₆ 4D₁₆   # ldrb w13, [x2], #1
+queryByte           word 38₁₆ 40₁₆ 15₁₆ 8E₁₆   # ldrb w14, [x12], #1
+equalByte           word 6B₁₆ 0E₁₆ 01₁₆ BF₁₆   # cmp w13, w14
+mismatch            word condAhead 00₁₆ 41₁₆   # b.ne classified (+2)
+moreName            word 35₁₆ FF₁₆ FF₁₆ 8D₁₆   # cbnz w13, compareName (-4)
+compareName         run nameByte queryByte equalByte mismatch moreName
 
 # classified  [428]
-textReturn          RET                            # ret
+textReturn          RET                        # ret
 classified          textReturn
 
 # lookup  [429]
-keepLookup          ∘ fromX30 toX16                # mov x16, x30
-selectedEntry       ∘ blBack ∘ FF₁₆ EF₁₆           # bl findEntry (-17)
-missing             ∘ ∘ B4₁₆ 00₁₆ ∘ 1F₁₆ C1₁₆      # cbz x1, unknown (+254)
-readEntry           ∘ ∘ A9₁₆ 41₁₆ ∘ 24₁₆ 20₁₆      # ldp x0, x9, [x1, #16]
-unbound             ∘ ∘ B5₁₆ 00₁₆ ∘ 1F₁₆ 49₁₆      # cbnz x9, invalid (+250)
-lookupReturn        ∘ ∘ D6₁₆ 5F₁₆ ∘ 02₁₆ 00₁₆      # ret x16
-lookup              ∘ lookupReturn ∘ unbound ∘ readEntry ∘ missing ∘ selectedEntry keepLookup
+keepLookup          move X16 X30               # mov x16, x30
+selectedEntry       word blBack FF₁₆ EF₁₆      # bl findEntry (-17)
+missing             word B4₁₆ 00₁₆ 1F₁₆ C1₁₆   # cbz x1, unknown (+254)
+readEntry           word A9₁₆ 41₁₆ 24₁₆ 20₁₆   # ldp x0, x9, [x1, #16]
+unbound             word B5₁₆ 00₁₆ 1F₁₆ 49₁₆   # cbnz x9, invalid (+250)
+lookupReturn        word D6₁₆ 5F₁₆ 02₁₆ 00₁₆   # ret x16
+lookup              run keepLookup selectedEntry missing readEntry unbound lookupReturn
 
 # Allocate one immutable record. The common path touches only X17
 # and the arena cursor. Preserve working registers across a page refill.
 # record  [435]
-roomLeft            ∘ ∘ EB₁₆ 1C₁₆ ∘ 03₁₆ 7F₁₆      # cmp x27, x28
-useCurrent          ∘ condAhead ∘ 02₁₆ 41₁₆        # b.ne recordReady (+18)
-spillFirst          ∘ ∘ A9₁₆ B8₁₆ ∘ 13₁₆ E3₁₆      # stp x3, x4, [sp, #-128]!
-spillSecond         ∘ ∘ A9₁₆ 01₁₆ ∘ 1B₁₆ E5₁₆      # stp x5, x6, [sp, #16]
-spillThird          ∘ ∘ A9₁₆ 02₁₆ ∘ 23₁₆ E7₁₆      # stp x7, x8, [sp, #32]
-spillFourth         ∘ ∘ A9₁₆ 03₁₆ ∘ 2B₁₆ E9₁₆      # stp x9, x10, [sp, #48]
-spillFifth          ∘ ∘ A9₁₆ 04₁₆ ∘ 33₁₆ EB₁₆      # stp x11, x12, [sp, #64]
-spillSixth          ∘ ∘ A9₁₆ 05₁₆ ∘ 3B₁₆ ED₁₆      # stp x13, x14, [sp, #80]
-spillLast           ∘ ∘ A9₁₆ 06₁₆ ∘ 43₁₆ EF₁₆      # stp x15, x16, [sp, #96]
-spillLink           ∘ store64 ∘ 3B₁₆ FE₁₆          # str x30, [sp, #112]
-growRecords         ∘ blAhead ∘ 00₁₆ D7₁₆          # bl reserve (+215)
-reloadLink          ∘ load64 ∘ 3B₁₆ FE₁₆           # ldr x30, [sp, #112]
-reloadLast          ∘ ∘ A9₁₆ 46₁₆ ∘ 43₁₆ EF₁₆      # ldp x15, x16, [sp, #96]
-reloadSixth         ∘ ∘ A9₁₆ 45₁₆ ∘ 3B₁₆ ED₁₆      # ldp x13, x14, [sp, #80]
-reloadFifth         ∘ ∘ A9₁₆ 44₁₆ ∘ 33₁₆ EB₁₆      # ldp x11, x12, [sp, #64]
-reloadFourth        ∘ ∘ A9₁₆ 43₁₆ ∘ 2B₁₆ E9₁₆      # ldp x9, x10, [sp, #48]
-reloadThird         ∘ ∘ A9₁₆ 42₁₆ ∘ 23₁₆ E7₁₆      # ldp x7, x8, [sp, #32]
-reloadSecond        ∘ ∘ A9₁₆ 41₁₆ ∘ 1B₁₆ E5₁₆      # ldp x5, x6, [sp, #16]
-reloadFirst         ∘ ∘ A8₁₆ C8₁₆ ∘ 13₁₆ E3₁₆      # ldp x3, x4, [sp], #128
-recordPart1         ∘ spillSixth ∘ spillFifth ∘ spillFourth ∘ spillThird ∘ spillSecond ∘ spillFirst ∘ useCurrent roomLeft
-recordPart2         ∘ reloadFourth ∘ reloadFifth ∘ reloadSixth ∘ reloadLast ∘ reloadLink ∘ growRecords ∘ spillLink spillLast
-record              ∘ reloadFirst ∘ reloadSecond ∘ reloadThird ∘ recordPart2 recordPart1
+roomLeft            word EB₁₆ 1C₁₆ 03₁₆ 7F₁₆   # cmp x27, x28
+useCurrent          word condAhead 02₁₆ 41₁₆   # b.ne recordReady (+18)
+spillFirst          word A9₁₆ B8₁₆ 13₁₆ E3₁₆   # stp x3, x4, [sp, #-128]!
+spillSecond         word A9₁₆ 01₁₆ 1B₁₆ E5₁₆   # stp x5, x6, [sp, #16]
+spillThird          word A9₁₆ 02₁₆ 23₁₆ E7₁₆   # stp x7, x8, [sp, #32]
+spillFourth         word A9₁₆ 03₁₆ 2B₁₆ E9₁₆   # stp x9, x10, [sp, #48]
+spillFifth          word A9₁₆ 04₁₆ 33₁₆ EB₁₆   # stp x11, x12, [sp, #64]
+spillSixth          word A9₁₆ 05₁₆ 3B₁₆ ED₁₆   # stp x13, x14, [sp, #80]
+spillLast           word A9₁₆ 06₁₆ 43₁₆ EF₁₆   # stp x15, x16, [sp, #96]
+spillLink           word store64 3B₁₆ FE₁₆     # str x30, [sp, #112]
+growRecords         word blAhead 00₁₆ D7₁₆     # bl reserve (+215)
+reloadLink          word load64 3B₁₆ FE₁₆      # ldr x30, [sp, #112]
+reloadLast          word A9₁₆ 46₁₆ 43₁₆ EF₁₆   # ldp x15, x16, [sp, #96]
+reloadSixth         word A9₁₆ 45₁₆ 3B₁₆ ED₁₆   # ldp x13, x14, [sp, #80]
+reloadFifth         word A9₁₆ 44₁₆ 33₁₆ EB₁₆   # ldp x11, x12, [sp, #64]
+reloadFourth        word A9₁₆ 43₁₆ 2B₁₆ E9₁₆   # ldp x9, x10, [sp, #48]
+reloadThird         word A9₁₆ 42₁₆ 23₁₆ E7₁₆   # ldp x7, x8, [sp, #32]
+reloadSecond        word A9₁₆ 41₁₆ 1B₁₆ E5₁₆   # ldp x5, x6, [sp, #16]
+reloadFirst         word A8₁₆ C8₁₆ 13₁₆ E3₁₆   # ldp x3, x4, [sp], #128
+recordPart1         run roomLeft useCurrent spillFirst spillSecond spillThird spillFourth spillFifth spillSixth
+recordPart2         run spillLast spillLink growRecords reloadLink reloadLast reloadSixth reloadFifth reloadFourth
+record              run recordPart1 recordPart2 reloadThird reloadSecond reloadFirst
 
 # recordReady  [454]
-recordAddress       ∘ fromX27 toX17                # mov x17, x27
-consume             ∘ addImmX ∘ 83₁₆ 7B₁₆          # add x27, x27, #32
-recordReturn        RET                            # ret
-recordReady         ∘ recordReturn ∘ consume recordAddress
+recordAddress       move X17 X27               # mov x17, x27
+consume             word addImmX 83₁₆ 7B₁₆     # add x27, x27, #32
+recordReturn        RET                        # ret
+recordReady         run recordAddress consume recordReturn
 
-lineStartBlocks     ∘ readChoice ∘ nextWord ∘ startReadings ∘ headerDone ∘ parameters ∘ lineScope ∘ checkName lineStart
-closedNameBlocks    ∘ treeArguments ∘ knownRank ∘ primitiveRank ∘ tryRank ∘ assignRanks ∘ rankEntry ∘ formalRank closedName
-addTreeBlocks       ∘ slotReady ∘ needSlot ∘ seekRequirement ∘ nextRequirement ∘ callRule ∘ alternative ∘ keepKnown addTree
-keepRuleBlocks      ∘ counted ∘ countAssigned ∘ consider ∘ completeLine ∘ retain ∘ depthReady ∘ requireSlot keepRule
-collectBlocks       ∘ callBody ∘ dispatch ∘ substitute ∘ parameterAt ∘ instruction ∘ evaluate ∘ decided collect
-dropArgumentsBlocks ∘ push ∘ build ∘ pile ∘ negative ∘ executePrimitive ∘ supplied ∘ constant dropArguments
-pushModeBlocks      ∘ candidate ∘ findEntry ∘ retired ∘ classify ∘ publish ∘ finishValue ∘ finished pushMode
-readMints           ∘ recordReady ∘ record ∘ lookup ∘ classified ∘ compareName ∘ equalText ∘ pushModeBlocks ∘ dropArgumentsBlocks ∘ collectBlocks ∘ keepRuleBlocks ∘ addTreeBlocks ∘ closedNameBlocks lineStartBlocks
+lineStartBlocks     run lineStart checkName lineScope parameters headerDone startReadings nextWord readChoice
+closedNameBlocks    run closedName formalRank rankEntry assignRanks tryRank primitiveRank knownRank treeArguments
+addTreeBlocks       run addTree keepKnown alternative callRule nextRequirement seekRequirement needSlot slotReady
+keepRuleBlocks      run keepRule requireSlot depthReady retain completeLine consider countAssigned counted
+collectBlocks       run collect decided evaluate instruction parameterAt substitute dispatch callBody
+dropArgumentsBlocks run dropArguments constant supplied executePrimitive negative pile build push
+pushModeBlocks      run pushMode finished finishValue publish classify retired findEntry candidate
+mintBlocks          run lineStartBlocks closedNameBlocks addTreeBlocks keepRuleBlocks collectBlocks dropArgumentsBlocks pushModeBlocks
+readMints           run mintBlocks equalText compareName classified lookup record recordReady
 
 # Atoms are 0 and 1. A node is an aligned address with three tag bits.
 # ∥ = 0, ∘ = 2, ↑ = 4, root tick = 6. Bit 0 carries polarity.
 # Distribute polarity to the children. Reverse them only for a dual sequence.
 
 # split  [457]
-stripTags           ∘ ∘ 92₁₆ 7D₁₆ ∘ F0₁₆ 09₁₆      # and x9, x0, #-8
-children            ∘ ∘ A9₁₆ 40₁₆ ∘ 2D₁₆ 2A₁₆      # ldp x10, x11, [x9]
-tags                ∘ ∘ 92₁₆ 40₁₆ ∘ 08₁₆ 09₁₆      # and x9, x0, #7
-isDualSeq           ∘ cmpImmX ∘ 0D₁₆ 3F₁₆          # cmp x9, #3
-leftChild           ∘ ∘ 9A₁₆ 8A₁₆ ∘ 01₁₆ 60₁₆      # csel x0, x11, x10, eq
-rightChild          ∘ ∘ 9A₁₆ 8B₁₆ ∘ 01₁₆ 41₁₆      # csel x1, x10, x11, eq
-parity              ∘ ∘ 92₁₆ 40₁₆ ∘ 01₁₆ 29₁₆      # and x9, x9, #1
-dualLeft            ∘ ∘ CA₁₆ 09₁₆ ∘ 00₁₆ 00₁₆      # eor x0, x0, x9
-dualRight           ∘ ∘ CA₁₆ 09₁₆ ∘ 00₁₆ 21₁₆      # eor x1, x1, x9
-unpack              ∘ rightChild ∘ leftChild ∘ isDualSeq ∘ tags ∘ children stripTags
-distribute          ∘ RET ∘ dualRight ∘ dualLeft parity
-split               ∘ distribute unpack
+stripTags           word 92₁₆ 7D₁₆ F0₁₆ 09₁₆   # and x9, x0, #-8
+children            word A9₁₆ 40₁₆ 2D₁₆ 2A₁₆   # ldp x10, x11, [x9]
+tags                word 92₁₆ 40₁₆ 08₁₆ 09₁₆   # and x9, x0, #7
+isDualSeq           word cmpImmX 0D₁₆ 3F₁₆     # cmp x9, #3
+leftChild           word 9A₁₆ 8A₁₆ 01₁₆ 60₁₆   # csel x0, x11, x10, eq
+rightChild          word 9A₁₆ 8B₁₆ 01₁₆ 41₁₆   # csel x1, x10, x11, eq
+parity              word 92₁₆ 40₁₆ 01₁₆ 29₁₆   # and x9, x9, #1
+dualLeft            word CA₁₆ 09₁₆ 00₁₆ 00₁₆   # eor x0, x0, x9
+dualRight           word CA₁₆ 09₁₆ 00₁₆ 21₁₆   # eor x1, x1, x9
+unpack              run stripTags children tags isDualSeq leftChild rightChild
+distribute          run parity dualLeft dualRight RET
+split               run unpack distribute
 
 # The Unfolder. Split handles polarity as it opens each node.
 # Both dynamics share a traversal with a linked stack in X20.
@@ -1238,92 +1227,92 @@ split               ∘ distribute unpack
 # so -1 in X1 marks the absence of a second operand.
 
 # evolve  [467]
-noArgument          ∘ ∘ 92₁₆ 80₁₆ ∘ 00₁₆ 01₁₆      # mov x1, #-1
+noArgument          word 92₁₆ 80₁₆ 00₁₆ 01₁₆   # mov x1, #-1
 evolve              noArgument
 
 # apply  [468]
-isAtom              ∘ cmpImmX ∘ 08₁₆ 1F₁₆          # cmp x0, #2
-bitAction           ∘ condAhead ∘ 02₁₆ 63₁₆        # b.lo atom (+19)
-pendingSpace        ∘ blAhead ∘ 00₁₆ BE₁₆          # bl reserve (+190)
-argument            ∘ fromX1 toX2                  # mov x2, x1
-kind                ∘ ∘ 92₁₆ 7F₁₆ ∘ 04₁₆ 03₁₆      # and x3, x0, #6
-splitAction         ∘ blBack ∘ FF₁₆ F0₁₆           # bl split (-16)
-isSequence          ∘ cmpImmX ∘ 08₁₆ 7F₁₆          # cmp x3, #2
-structural          ∘ condAhead ∘ 00₁₆ E1₁₆        # b.ne defer (+7)
-withoutArgument     ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ 5F₁₆      # cmn x2, #1
-keepSequence        ∘ condAhead ∘ 00₁₆ A0₁₆        # b.eq defer (+5)
-outer               ∘ fromX0 toX4                  # mov x4, x0
-inner               ∘ fromX1 toX0                  # mov x0, x1
-holdOuter           ∘ fromX4 toX1                  # mov x1, x4
-composeLater        ∘ movImmX ∘ 01₁₆ 03₁₆          # mov x3, #8
-inspect             ∘ splitAction ∘ kind ∘ argument ∘ pendingSpace ∘ bitAction isAtom
-order               ∘ keepSequence ∘ withoutArgument ∘ structural isSequence
-deferOuter          ∘ composeLater ∘ holdOuter ∘ inner outer
-apply               ∘ deferOuter ∘ order inspect
+isAtom              word cmpImmX 08₁₆ 1F₁₆     # cmp x0, #2
+bitAction           word condAhead 02₁₆ 63₁₆   # b.lo atom (+19)
+pendingSpace        word blAhead 00₁₆ BE₁₆     # bl reserve (+190)
+argument            move X2 X1                 # mov x2, x1
+kind                word 92₁₆ 7F₁₆ 04₁₆ 03₁₆   # and x3, x0, #6
+splitAction         word blBack FF₁₆ F0₁₆      # bl split (-16)
+isSequence          word cmpImmX 08₁₆ 7F₁₆     # cmp x3, #2
+structural          word condAhead 00₁₆ E1₁₆   # b.ne defer (+7)
+withoutArgument     word B1₁₆ 00₁₆ 04₁₆ 5F₁₆   # cmn x2, #1
+keepSequence        word condAhead 00₁₆ A0₁₆   # b.eq defer (+5)
+outer               move X4 X0                 # mov x4, x0
+inner               move X0 X1                 # mov x0, x1
+holdOuter           move X1 X4                 # mov x1, x4
+composeLater        word movImmX 01₁₆ 03₁₆     # mov x3, #8
+inspect             run isAtom bitAction pendingSpace argument kind splitAction
+order               run isSequence structural withoutArgument keepSequence
+deferOuter          run outer inner holdOuter composeLater
+apply               run inspect order deferOuter
 
 # A pending frame stores its parent, the deferred child, X1 and the tag.
 # For a binary form, bit 0 marks when the left result replaces that child.
 # Tag 8 means to apply the deferred action instead of rebuilding a node.
 # defer  [482]
-continuation        ∘ ∘ A9₁₆ 00₁₆ ∘ 07₁₆ 74₁₆      # stp x20, x1, [x27]
-argumentAndKind     ∘ ∘ A9₁₆ 01₁₆ ∘ 0F₁₆ 62₁₆      # stp x2, x3, [x27, #16]
-pending             ∘ fromX27 toX20                # mov x20, x27
-takeArgument        ∘ fromX2 toX1                  # mov x1, x2
-descend             ∘ bBack ∘ FF₁₆ ED₁₆            # b apply (-19)
-defer               ∘ descend ∘ takeArgument ∘ consume ∘ pending ∘ argumentAndKind continuation
+continuation        word A9₁₆ 00₁₆ 07₁₆ 74₁₆   # stp x20, x1, [x27]
+argumentAndKind     word A9₁₆ 01₁₆ 0F₁₆ 62₁₆   # stp x2, x3, [x27, #16]
+pending             move X20 X27               # mov x20, x27
+takeArgument        move X1 X2                 # mov x1, x2
+descend             word bBack FF₁₆ ED₁₆       # b apply (-19)
+defer               run continuation argumentAndKind pending consume takeArgument descend
 
 # atom  [488]
-advance             ∘ condAhead ∘ 03₁₆ 20₁₆        # b.eq tickLeaf (+25)
-keepOrFlip          ∘ ∘ CA₁₆ 01₁₆ ∘ 00₁₆ 00₁₆      # eor x0, x0, x1
-atom                ∘ keepOrFlip ∘ advance checkOther
+advance             word condAhead 03₁₆ 20₁₆   # b.eq tickLeaf (+25)
+keepOrFlip          word CA₁₆ 01₁₆ 00₁₆ 00₁₆   # eor x0, x0, x1
+atom                run checkOther advance keepOrFlip
 
 # resume  [491]
-reduced             ∘ ∘ B4₁₆ FF₁₆ ∘ ED₁₆ 94₁₆      # cbz x20, push (-148)
-pendingFields       ∘ ∘ A9₁₆ 41₁₆ ∘ 0E₁₆ 82₁₆      # ldp x2, x3, [x20, #16]
-outerAction         ∘ ∘ 37₁₆ 18₁₆ ∘ 01₁₆ 03₁₆      # tbnz x3, #3, compose (+8)
-unaryAction         ∘ ∘ 37₁₆ 10₁₆ ∘ 02₁₆ 23₁₆      # tbnz x3, #2, rewrap (+17)
-needRight           ∘ ∘ 36₁₆ 00₁₆ ∘ 01₁₆ 23₁₆      # tbz x3, #0, rightAction (+9)
-result              ∘ fromX0 toX1                  # mov x1, x0
-popPending          ∘ ∘ A9₁₆ 40₁₆ ∘ 02₁₆ 94₁₆      # ldp x20, x0, [x20]
-restoreForm         ∘ ∘ 92₁₆ 7F₁₆ ∘ 04₁₆ 62₁₆      # and x2, x3, #6
-continueAt          ∘ needRight ∘ unaryAction ∘ outerAction ∘ pendingFields reduced
-completePair        ∘ restoreForm ∘ popPending result
-resume              ∘ completePair continueAt
+reduced             word B4₁₆ FF₁₆ ED₁₆ 94₁₆   # cbz x20, push (-148)
+pendingFields       word A9₁₆ 41₁₆ 0E₁₆ 82₁₆   # ldp x2, x3, [x20, #16]
+outerAction         word 37₁₆ 18₁₆ 01₁₆ 03₁₆   # tbnz x3, #3, compose (+8)
+unaryAction         word 37₁₆ 10₁₆ 02₁₆ 23₁₆   # tbnz x3, #2, rewrap (+17)
+needRight           word 36₁₆ 00₁₆ 01₁₆ 23₁₆   # tbz x3, #0, rightAction (+9)
+result              move X1 X0                 # mov x1, x0
+popPending          word A9₁₆ 40₁₆ 02₁₆ 94₁₆   # ldp x20, x0, [x20]
+restoreForm         word 92₁₆ 7F₁₆ 04₁₆ 62₁₆   # and x2, x3, #6
+continueAt          run reduced pendingFields outerAction unaryAction needRight
+completePair        run result popPending restoreForm
+resume              run continueAt completePair
 
 # rebuild  [499]
-combine             ∘ blAhead ∘ 00₁₆ 12₁₆          # bl make (+18)
-continueAction      ∘ bBack ∘ FF₁₆ F7₁₆            # b resume (-9)
-rebuild             ∘ continueAction combine
+combine             word blAhead 00₁₆ 12₁₆     # bl make (+18)
+continueAction      word bBack FF₁₆ F7₁₆       # b resume (-9)
+rebuild             run combine continueAction
 
 # compose  [501]
-applyOuter          ∘ bBack ∘ FF₁₆ DD₁₆            # b apply (-35)
-compose             ∘ applyOuter ∘ popPending result
+applyOuter          word bBack FF₁₆ DD₁₆       # b apply (-35)
+compose             run result popPending applyOuter
 
 # rightAction  [504]
-nextBranch          ∘ load64 ∘ 06₁₆ 89₁₆           # ldr x9, [x20, #8]
-rememberLeft        ∘ store64 ∘ 06₁₆ 80₁₆          # str x0, [x20, #8]
-afterRight          ∘ addImmX ∘ 04₁₆ 6A₁₆          # add x10, x3, #1
-markLeft            ∘ store64 ∘ 0E₁₆ 8A₁₆          # str x10, [x20, #24]
-takeRight           ∘ fromX9 toX0                  # mov x0, x9
-applyRight          ∘ bBack ∘ FF₁₆ D6₁₆            # b apply (-42)
-rightAction         ∘ applyRight ∘ takeArgument ∘ takeRight ∘ markLeft ∘ afterRight ∘ rememberLeft nextBranch
+nextBranch          word load64 06₁₆ 89₁₆      # ldr x9, [x20, #8]
+rememberLeft        word store64 06₁₆ 80₁₆     # str x0, [x20, #8]
+afterRight          word addImmX 04₁₆ 6A₁₆     # add x10, x3, #1
+markLeft            word store64 0E₁₆ 8A₁₆     # str x10, [x20, #24]
+takeRight           move X0 X9                 # mov x0, x9
+applyRight          word bBack FF₁₆ D6₁₆       # b apply (-42)
+rightAction         run nextBranch rememberLeft afterRight markLeft takeRight takeArgument applyRight
 
 # rewrap  [511]
-popUnary            ∘ load64 ∘ 02₁₆ 94₁₆           # ldr x20, [x20]
-restoreWrapper      ∘ fromX3 toX2                  # mov x2, x3
-wrapResult          ∘ bAhead ∘ 00₁₆ 02₁₆           # b wrapLeaf (+2)
-rewrap              ∘ wrapResult ∘ restoreWrapper popUnary
+popUnary            word load64 02₁₆ 94₁₆      # ldr x20, [x20]
+restoreWrapper      move X2 X3                 # mov x2, x3
+wrapResult          word bAhead 00₁₆ 02₁₆      # b wrapLeaf (+2)
+rewrap              run popUnary restoreWrapper wrapResult
 
 # tickLeaf  [514]
-tickLeaf            ∘ movImmX ∘ 00₁₆ C2₁₆          # mov x2, #6
+tickLeaf            word movImmX 00₁₆ C2₁₆     # mov x2, #6
 
 # wrapLeaf  [515]
-buildWrapper        ∘ bBack ∘ FF₁₆ EF₁₆            # b rebuild (-17)
-wrapLeaf            ∘ buildWrapper unusedChild
+buildWrapper        word bBack FF₁₆ EF₁₆       # b rebuild (-17)
+wrapLeaf            run unusedChild buildWrapper
 
-descendForm         ∘ atom ∘ defer ∘ apply evolve
-returnForm          ∘ wrapLeaf ∘ tickLeaf ∘ rewrap ∘ rightAction ∘ compose ∘ rebuild resume
-interactions        ∘ returnForm descendForm
+descendForm         run evolve apply defer atom
+returnForm          run resume rebuild compose rightAction rewrap tickLeaf wrapLeaf
+interactions        run descendForm returnForm
 
 # Cache the output shape of each node at construction. Shape 0 remains a
 # usable form but cannot be emitted. ∥ doubles equal widths up to a byte.
@@ -1332,134 +1321,134 @@ interactions        ∘ returnForm descendForm
 # A unary node's unused right slot contributes just the wrapper itself.
 
 # make  [517]
-saveReturn          ∘ ∘ F8₁₆ 1F₁₆ ∘ 0F₁₆ FE₁₆      # str x30, [sp, #-16]!
-nodeSpace           ∘ blAhead ∘ 00₁₆ 8E₁₆          # bl reserve (+142)
-restoreReturn       ∘ ∘ F8₁₆ 41₁₆ ∘ 07₁₆ FE₁₆      # ldr x30, [sp], #16
-storeChildren       ∘ ∘ A9₁₆ 00₁₆ ∘ 07₁₆ 60₁₆      # stp x0, x1, [x27]
-leftLeaf            ∘ movImmX ∘ 00₁₆ 25₁₆          # mov x5, #1
-bitWidth            ∘ movImmX ∘ 00₁₆ 23₁₆          # mov x3, #1
-leftBit             ∘ condAhead ∘ 00₁₆ 63₁₆        # b.lo rightWidth (+3)
-leftSize            ∘ ∘ A9₁₆ 41₁₆ ∘ 15₁₆ 23₁₆      # ldp x3, x5, [x9, #16]
-storePair           ∘ storeChildren ∘ restoreReturn ∘ nodeSpace saveReturn
-leftWidth           ∘ leftSize ∘ stripTags ∘ leftBit ∘ isAtom ∘ bitWidth leftLeaf
-make                ∘ leftWidth storePair
+saveReturn          word F8₁₆ 1F₁₆ 0F₁₆ FE₁₆   # str x30, [sp, #-16]!
+nodeSpace           word blAhead 00₁₆ 8E₁₆     # bl reserve (+142)
+restoreReturn       word F8₁₆ 41₁₆ 07₁₆ FE₁₆   # ldr x30, [sp], #16
+storeChildren       word A9₁₆ 00₁₆ 07₁₆ 60₁₆   # stp x0, x1, [x27]
+leftLeaf            word movImmX 00₁₆ 25₁₆     # mov x5, #1
+bitWidth            word movImmX 00₁₆ 23₁₆     # mov x3, #1
+leftBit             word condAhead 00₁₆ 63₁₆   # b.lo rightWidth (+3)
+leftSize            word A9₁₆ 41₁₆ 15₁₆ 23₁₆   # ldp x3, x5, [x9, #16]
+storePair           run saveReturn nodeSpace restoreReturn storeChildren
+leftWidth           run leftLeaf bitWidth isAtom leftBit stripTags leftSize
+make                run storePair leftWidth
 
 # rightWidth  [527]
-rightLeaf           ∘ movImmX ∘ 00₁₆ 26₁₆          # mov x6, #1
-otherBitWidth       ∘ movImmX ∘ 00₁₆ 24₁₆          # mov x4, #1
-otherAtom           ∘ cmpImmX ∘ 08₁₆ 3F₁₆          # cmp x1, #2
-rightBit            ∘ condAhead ∘ 00₁₆ 63₁₆        # b.lo shape (+3)
-otherPointer        ∘ ∘ 92₁₆ 7D₁₆ ∘ F0₁₆ 29₁₆      # and x9, x1, #-8
-rightSize           ∘ ∘ A9₁₆ 41₁₆ ∘ 19₁₆ 24₁₆      # ldp x4, x6, [x9, #16]
-rightWidth          ∘ rightSize ∘ otherPointer ∘ rightBit ∘ otherAtom ∘ otherBitWidth rightLeaf
+rightLeaf           word movImmX 00₁₆ 26₁₆     # mov x6, #1
+otherBitWidth       word movImmX 00₁₆ 24₁₆     # mov x4, #1
+otherAtom           word cmpImmX 08₁₆ 3F₁₆     # cmp x1, #2
+rightBit            word condAhead 00₁₆ 63₁₆   # b.lo shape (+3)
+otherPointer        word 92₁₆ 7D₁₆ F0₁₆ 29₁₆   # and x9, x1, #-8
+rightSize           word A9₁₆ 41₁₆ 19₁₆ 24₁₆   # ldp x4, x6, [x9, #16]
+rightWidth          run rightLeaf otherBitWidth otherAtom rightBit otherPointer rightSize
 
 # shape  [533]
-skipUnary           ∘ ∘ 37₁₆ 10₁₆ ∘ 01₁₆ E2₁₆      # tbnz x2, #2, noShape (+15)
-isByte              ∘ cmpImmX ∘ 20₁₆ 7F₁₆          # cmp x3, #8
-forSequence         ∘ ∘ B5₁₆ 00₁₆ ∘ 00₁₆ C2₁₆      # cbnz x2, sequenceWidth (+6)
-tooWide             ∘ condAhead ∘ 01₁₆ 82₁₆        # b.hs noShape (+12)
-shape               ∘ tooWide ∘ forSequence ∘ isByte skipUnary
+skipUnary           word 37₁₆ 10₁₆ 01₁₆ E2₁₆   # tbnz x2, #2, noShape (+15)
+isByte              word cmpImmX 20₁₆ 7F₁₆     # cmp x3, #8
+forSequence         word B5₁₆ 00₁₆ 00₁₆ C2₁₆   # cbnz x2, sequenceWidth (+6)
+tooWide             word condAhead 01₁₆ 82₁₆   # b.hs noShape (+12)
+shape               run skipUnary isByte forSequence tooWide
 
 # sameWidth  [537]
-equalWidths         ∘ ∘ EB₁₆ 04₁₆ ∘ 00₁₆ 7F₁₆      # cmp x3, x4
-doubleWidth         ∘ ∘ D3₁₆ 7F₁₆ ∘ F8₁₆ 63₁₆      # lsl x3, x3, #1
-requireEqual        ∘ ∘ 9A₁₆ 9F₁₆ ∘ 00₁₆ 63₁₆      # csel x3, x3, xzr, eq
-widthReady          ∘ bAhead ∘ 00₁₆ 09₁₆           # b storeWidth (+9)
-sameWidth           ∘ widthReady ∘ requireEqual ∘ doubleWidth equalWidths
+equalWidths         word EB₁₆ 04₁₆ 00₁₆ 7F₁₆   # cmp x3, x4
+doubleWidth         word D3₁₆ 7F₁₆ F8₁₆ 63₁₆   # lsl x3, x3, #1
+requireEqual        word 9A₁₆ 9F₁₆ 00₁₆ 63₁₆   # csel x3, x3, xzr, eq
+widthReady          word bAhead 00₁₆ 09₁₆      # b storeWidth (+9)
+sameWidth           run equalWidths doubleWidth requireEqual widthReady
 
 # sequenceWidth  [541]
-tooSmall            ∘ condAhead ∘ 00₁₆ E3₁₆        # b.lo noShape (+7)
-wholeWord           ∘ cmpImmX ∘ 80₁₆ 7F₁₆          # cmp x3, #32
-needSame            ∘ condBack ∘ FF₁₆ 43₁₆         # b.lo sameWidth (-6)
-otherWord           ∘ cmpImmX ∘ 80₁₆ 9F₁₆          # cmp x4, #32
-incomplete          ∘ condAhead ∘ 00₁₆ 63₁₆        # b.lo noShape (+3)
-sumWidths           ∘ ∘ AB₁₆ 04₁₆ ∘ 00₁₆ 63₁₆      # adds x3, x3, x4
-fits                ∘ condAhead ∘ 00₁₆ 43₁₆        # b.cc storeWidth (+2)
-sequenceWidth       ∘ fits ∘ sumWidths ∘ incomplete ∘ otherWord ∘ needSame ∘ wholeWord tooSmall
+tooSmall            word condAhead 00₁₆ E3₁₆   # b.lo noShape (+7)
+wholeWord           word cmpImmX 80₁₆ 7F₁₆     # cmp x3, #32
+needSame            word condBack FF₁₆ 43₁₆    # b.lo sameWidth (-6)
+otherWord           word cmpImmX 80₁₆ 9F₁₆     # cmp x4, #32
+incomplete          word condAhead 00₁₆ 63₁₆   # b.lo noShape (+3)
+sumWidths           word AB₁₆ 04₁₆ 00₁₆ 63₁₆   # adds x3, x3, x4
+fits                word condAhead 00₁₆ 43₁₆   # b.cc storeWidth (+2)
+sequenceWidth       run tooSmall wholeWord needSame otherWord incomplete sumWidths fits
 
 # noShape  [548]
-internal            ∘ movImmX ∘ 00₁₆ 03₁₆          # mov x3, #0
+internal            word movImmX 00₁₆ 03₁₆     # mov x3, #0
 noShape             internal
 
 # storeWidth  [549]
-countChildren       ∘ ∘ AB₁₆ 06₁₆ ∘ 00₁₆ A5₁₆      # adds x5, x5, x6
-saturate            ∘ ∘ DA₁₆ 9F₁₆ ∘ 30₁₆ A5₁₆      # csinv x5, x5, xzr, cc
-countedUnary        ∘ ∘ 37₁₆ 10₁₆ ∘ 00₁₆ 62₁₆      # tbnz x2, #2, cacheNode (+3)
-countParent         ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ A5₁₆      # adds x5, x5, #1
-storeWidth          ∘ saturate ∘ countParent ∘ countedUnary ∘ saturate countChildren
+countChildren       word AB₁₆ 06₁₆ 00₁₆ A5₁₆   # adds x5, x5, x6
+saturate            word DA₁₆ 9F₁₆ 30₁₆ A5₁₆   # csinv x5, x5, xzr, cc
+countedUnary        word 37₁₆ 10₁₆ 00₁₆ 62₁₆   # tbnz x2, #2, cacheNode (+3)
+countParent         word B1₁₆ 00₁₆ 04₁₆ A5₁₆   # adds x5, x5, #1
+storeWidth          run countChildren saturate countedUnary countParent saturate
 
 # cacheNode  [554]
-cache               ∘ ∘ A9₁₆ 01₁₆ ∘ 17₁₆ 63₁₆      # stp x3, x5, [x27, #16]
-tagNode             ∘ ∘ AA₁₆ 02₁₆ ∘ 03₁₆ 60₁₆      # orr x0, x27, x2
-cacheNode           ∘ RET ∘ consume ∘ tagNode cache
+cache               word A9₁₆ 01₁₆ 17₁₆ 63₁₆   # stp x3, x5, [x27, #16]
+tagNode             word AA₁₆ 02₁₆ 03₁₆ 60₁₆   # orr x0, x27, x2
+cacheNode           run cache tagNode consume RET
 
-newNode             ∘ cacheNode ∘ storeWidth ∘ noShape ∘ sequenceWidth ∘ sameWidth ∘ shape ∘ rightWidth make
+newNode             run make rightWidth shape sameWidth sequenceWidth noShape storeWidth cacheNode
 
 # Select the requested symbol only after parsing the final declaration.
 # A valid program has a multiple of 32 bits. Traverse with an explicit
 # stack, visiting ∥ left first and ∘ right first. A leading 1 counts bits.
 
 # select  [558]
-selectedName        ∘ load64 ∘ 2B₁₆ E0₁₆           # ldr x0, [sp, #80]
-selectedValue       ∘ blBack ∘ FF₁₆ 7E₁₆           # bl lookup (-130)
-outputMode          ∘ load64 ∘ 2F₁₆ F7₁₆           # ldr x23, [sp, #88]
-showForm            ∘ ∘ B5₁₆ 00₁₆ ∘ 05₁₆ B7₁₆      # cbnz x23, unfold (+45)
-rejectBit           ∘ condAhead ∘ 0F₁₆ 83₁₆        # b.lo badShape (+124)
-widthLeft           ∘ load64 ∘ 09₁₆ 23₁₆           # ldr x3, [x9, #16]
-rejectFragment      ∘ condAhead ∘ 0F₁₆ 03₁₆        # b.lo badShape (+120)
-saveRoot            ∘ fromX0 toX20                 # mov x20, x0
-byteLength          ∘ ∘ D3₁₆ 43₁₆ ∘ FC₁₆ 61₁₆      # lsr x1, x3, #3
-outputSpace         ∘ blAhead ∘ 00₁₆ 65₁₆          # bl map (+101)
-outputBase          ∘ fromX0 toX21                 # mov x21, x0
-outputEnd           ∘ fromX0 toX22                 # mov x22, x0
-workBase            ∘ fromX25 toX24                # mov x24, x25
-firstMarker         ∘ movImmW ∘ 00₁₆ 37₁₆          # mov w23, #1
-root                ∘ fromX20 toX0                 # mov x0, x20
-resolve             ∘ showForm ∘ outputMode ∘ selectedValue selectedName
-validate            ∘ wholeWord ∘ widthLeft ∘ stripTags ∘ rejectBit isAtom
-buffer              ∘ outputBase ∘ outputSpace ∘ byteLength ∘ saveRoot rejectFragment
-traversal           ∘ root ∘ firstMarker ∘ workBase outputEnd
-select              ∘ traversal ∘ buffer ∘ validate resolve
+selectedName        word load64 2B₁₆ E0₁₆      # ldr x0, [sp, #80]
+selectedValue       word blBack FF₁₆ 7E₁₆      # bl lookup (-130)
+outputMode          word load64 2F₁₆ F7₁₆      # ldr x23, [sp, #88]
+showForm            word B5₁₆ 00₁₆ 05₁₆ B7₁₆   # cbnz x23, unfold (+45)
+rejectBit           word condAhead 0F₁₆ 83₁₆   # b.lo badShape (+124)
+widthLeft           word load64 09₁₆ 23₁₆      # ldr x3, [x9, #16]
+rejectFragment      word condAhead 0F₁₆ 03₁₆   # b.lo badShape (+120)
+saveRoot            move X20 X0                # mov x20, x0
+byteLength          word D3₁₆ 43₁₆ FC₁₆ 61₁₆   # lsr x1, x3, #3
+outputSpace         word blAhead 00₁₆ 65₁₆     # bl map (+101)
+outputBase          move X21 X0                # mov x21, x0
+outputEnd           move X22 X0                # mov x22, x0
+workBase            move X24 X25               # mov x24, x25
+firstMarker         word movImmW 00₁₆ 37₁₆     # mov w23, #1
+root                move X0 X20                # mov x0, x20
+resolve             run selectedName selectedValue outputMode showForm
+validate            run isAtom rejectBit stripTags widthLeft wholeWord
+buffer              run rejectFragment saveRoot byteLength outputSpace outputBase
+traversal           run outputEnd workBase firstMarker root
+select              run resolve validate buffer traversal
 
 # visit  [576]
-writeBit            ∘ condAhead ∘ 01₁₆ 23₁₆        # b.lo bit (+9)
-splitOutput         ∘ blBack ∘ FF₁₆ 86₁₆           # bl split (-122)
-isPair              ∘ cmpImmX ∘ 00₁₆ 7F₁₆          # cmp x3, #0
-firstAction         ∘ ∘ 9A₁₆ 81₁₆ ∘ 00₁₆ 04₁₆      # csel x4, x0, x1, eq
-deferred            ∘ ∘ 9A₁₆ 80₁₆ ∘ 00₁₆ 21₁₆      # csel x1, x1, x0, eq
-visitLater          ∘ ∘ F8₁₆ 00₁₆ ∘ 87₁₆ 01₁₆      # str x1, [x24], #8
-takeAction          ∘ fromX4 toX0                  # mov x0, x4
-visitFirst          ∘ bBack ∘ FF₁₆ F7₁₆            # b visit (-9)
-node                ∘ splitOutput ∘ kind ∘ writeBit isAtom
-schedule            ∘ visitFirst ∘ takeAction ∘ visitLater ∘ deferred ∘ firstAction isPair
-visit               ∘ schedule node
+writeBit            word condAhead 01₁₆ 23₁₆   # b.lo bit (+9)
+splitOutput         word blBack FF₁₆ 86₁₆      # bl split (-122)
+isPair              word cmpImmX 00₁₆ 7F₁₆     # cmp x3, #0
+firstAction         word 9A₁₆ 81₁₆ 00₁₆ 04₁₆   # csel x4, x0, x1, eq
+deferred            word 9A₁₆ 80₁₆ 00₁₆ 21₁₆   # csel x1, x1, x0, eq
+visitLater          word F8₁₆ 00₁₆ 87₁₆ 01₁₆   # str x1, [x24], #8
+takeAction          move X0 X4                 # mov x0, x4
+visitFirst          word bBack FF₁₆ F7₁₆       # b visit (-9)
+node                run isAtom writeBit kind splitOutput
+schedule            run isPair firstAction deferred visitLater takeAction visitFirst
+visit               run node schedule
 
 # bit  [586]
-shiftIn             ∘ ∘ 2A₁₆ 17₁₆ ∘ 04₁₆ 17₁₆      # orr w23, w0, w23, lsl #1
-partial             ∘ ∘ 36₁₆ 40₁₆ ∘ 00₁₆ 77₁₆      # tbz w23, #8, nextBit (+3)
-emitByte            ∘ ∘ 38₁₆ 00₁₆ ∘ 16₁₆ D7₁₆      # strb w23, [x22], #1
-bit                 ∘ firstMarker ∘ emitByte ∘ partial shiftIn
+shiftIn             word 2A₁₆ 17₁₆ 04₁₆ 17₁₆   # orr w23, w0, w23, lsl #1
+partial             word 36₁₆ 40₁₆ 00₁₆ 77₁₆   # tbz w23, #8, nextBit (+3)
+emitByte            word 38₁₆ 00₁₆ 16₁₆ D7₁₆   # strb w23, [x22], #1
+bit                 run shiftIn partial emitByte firstMarker
 
 # nextBit  [590]
-allBits             ∘ condAhead ∘ 00₁₆ 60₁₆        # b.eq send (+3)
-visitOther          ∘ bBack ∘ FF₁₆ EF₁₆            # b visit (-17)
-nextBit             ∘ visitOther ∘ popToken ∘ allBits countTokens
+allBits             word condAhead 00₁₆ 60₁₆   # b.eq send (+3)
+visitOther          word bBack FF₁₆ EF₁₆       # b visit (-17)
+nextBit             run countTokens allBits popToken visitOther
 
 # send  [594]
-stdout              ∘ movImmX ∘ 00₁₆ 20₁₆          # mov x0, #1
-output              ∘ fromX21 toX1                 # mov x1, x21
-remaining           ∘ ∘ CB₁₆ 15₁₆ ∘ 02₁₆ C2₁₆      # sub x2, x22, x21
-didWrite            ∘ cmpImmX ∘ 00₁₆ 1F₁₆          # cmp x0, #0
-writeFailed         ∘ condAhead ∘ 0B₁₆ 6D₁₆        # b.le ioError (+91)
-countWritten        ∘ ∘ 8B₁₆ 00₁₆ ∘ 02₁₆ B5₁₆      # add x21, x21, x0
-shortWrite          ∘ condBack ∘ FE₁₆ E3₁₆         # b.lo send (-9)
-success             ∘ movImmW ∘ 00₁₆ 00₁₆          # mov w0, #0
-done                ∘ bAhead ∘ 00₁₆ 57₁₆           # b return (+87)
-writeBytes          ∘ writeFailed ∘ didWrite ∘ write ∘ remaining ∘ output stdout
-afterWrite          ∘ done ∘ success ∘ shortWrite ∘ pastEnd countWritten
-send                ∘ afterWrite writeBytes
+stdout              word movImmX 00₁₆ 20₁₆     # mov x0, #1
+output              move X1 X21                # mov x1, x21
+remaining           word CB₁₆ 15₁₆ 02₁₆ C2₁₆   # sub x2, x22, x21
+didWrite            word cmpImmX 00₁₆ 1F₁₆     # cmp x0, #0
+writeFailed         word condAhead 0B₁₆ 6D₁₆   # b.le ioError (+91)
+countWritten        word 8B₁₆ 00₁₆ 02₁₆ B5₁₆   # add x21, x21, x0
+shortWrite          word condBack FE₁₆ E3₁₆    # b.lo send (-9)
+success             word movImmW 00₁₆ 00₁₆     # mov w0, #0
+done                word bAhead 00₁₆ 57₁₆      # b return (+87)
+writeBytes          run stdout output remaining write didWrite writeFailed
+afterWrite          run countWritten pastEnd shortWrite success done
+send                run writeBytes afterWrite
 
-outputProgram       ∘ send ∘ nextBit ∘ bit ∘ visit select
+outputProgram       run select visit bit nextBit send
 
 # Print each unfolded node in the six-symbol source language.
 # The longest prefix is a root tick (19 bytes). Reserve 24 bytes per
@@ -1467,150 +1456,150 @@ outputProgram       ∘ send ∘ nextBit ∘ bit ∘ visit select
 # Walk both ∥ and ∘ left first, unlike the little-endian instruction walk.
 
 # unfold  [606]
-leafCount           ∘ movImmX ∘ 00₁₆ 37₁₆          # mov x23, #1
-oneForm             ∘ condAhead ∘ 00₁₆ 63₁₆        # b.lo formBuffer (+3)
-formCount           ∘ load64 ∘ 0D₁₆ 37₁₆           # ldr x23, [x9, #24]
-unfold              ∘ formCount ∘ stripTags ∘ oneForm ∘ isAtom ∘ leafCount saveRoot
+leafCount           word movImmX 00₁₆ 37₁₆     # mov x23, #1
+oneForm             word condAhead 00₁₆ 63₁₆   # b.lo formBuffer (+3)
+formCount           word load64 0D₁₆ 37₁₆      # ldr x23, [x9, #24]
+unfold              run saveRoot leafCount isAtom oneForm stripTags formCount
 
 # formBuffer  [612]
-highCount           ∘ ∘ D3₁₆ 7B₁₆ ∘ FE₁₆ E9₁₆      # lsr x9, x23, #59
-oversized           ∘ ∘ B5₁₆ 00₁₆ ∘ 09₁₆ C9₁₆      # cbnz x9, ioError (+78)
-formSpace           ∘ ∘ D3₁₆ 7B₁₆ ∘ EA₁₆ E1₁₆      # lsl x1, x23, #5
-mapForms            ∘ blAhead ∘ 00₁₆ 38₁₆          # bl map (+56)
-textSpace           ∘ ∘ 8B₁₆ 17₁₆ ∘ 10₁₆ 19₁₆      # add x25, x0, x23, lsl #4
-formStack           ∘ ∘ 8B₁₆ 17₁₆ ∘ 0F₁₆ 39₁₆      # add x25, x25, x23, lsl #3
-formBytes           ∘ mapForms ∘ formSpace ∘ oversized highCount
-startForm           ∘ root ∘ workBase ∘ formStack ∘ textSpace ∘ outputEnd outputBase
+highCount           word D3₁₆ 7B₁₆ FE₁₆ E9₁₆   # lsr x9, x23, #59
+oversized           word B5₁₆ 00₁₆ 09₁₆ C9₁₆   # cbnz x9, ioError (+78)
+formSpace           word D3₁₆ 7B₁₆ EA₁₆ E1₁₆   # lsl x1, x23, #5
+mapForms            word blAhead 00₁₆ 38₁₆     # bl map (+56)
+textSpace           word 8B₁₆ 17₁₆ 10₁₆ 19₁₆   # add x25, x0, x23, lsl #4
+formStack           word 8B₁₆ 17₁₆ 0F₁₆ 39₁₆   # add x25, x25, x23, lsl #3
+formBytes           run highCount oversized formSpace mapForms
+startForm           run outputBase outputEnd textSpace formStack workBase root
 
 # Keep the three recurring UTF-8 tokens, including their spaces, in
 # W12 (⊙), W13 (⊥) and W14 (τ). Split uses only X9 through X11 as scratch.
-actionLead          ∘ ∘ 52₁₆ 91₁₆ ∘ 5C₁₆ 4C₁₆      # mov w12, #0x8ae2
-actionGlyph         ∘ ∘ 72₁₆ A4₁₆ ∘ 13₁₆ 2C₁₆      # movk w12, #0x2099, lsl #16
-leafLead            ∘ ∘ 52₁₆ 91₁₆ ∘ 5C₁₆ 4D₁₆      # mov w13, #0x8ae2
-leafGlyph           ∘ ∘ 72₁₆ A4₁₆ ∘ 14₁₆ AD₁₆      # movk w13, #0x20a5, lsl #16
-tauBytes            ∘ ∘ 52₁₆ 90₁₆ ∘ 99₁₆ EE₁₆      # mov w14, #0x84cf
-tauSpace            ∘ ∘ 72₁₆ A0₁₆ ∘ 04₁₆ 0E₁₆      # movk w14, #0x20, lsl #16
-loadGlyphs          ∘ tauSpace ∘ tauBytes ∘ leafGlyph ∘ leafLead ∘ actionGlyph actionLead
-formBuffer          ∘ loadGlyphs ∘ startForm formBytes
+actionLead          word 52₁₆ 91₁₆ 5C₁₆ 4C₁₆   # mov w12, #0x8ae2
+actionGlyph         word 72₁₆ A4₁₆ 13₁₆ 2C₁₆   # movk w12, #0x2099, lsl #16
+leafLead            word 52₁₆ 91₁₆ 5C₁₆ 4D₁₆   # mov w13, #0x8ae2
+leafGlyph           word 72₁₆ A4₁₆ 14₁₆ AD₁₆   # movk w13, #0x20a5, lsl #16
+tauBytes            word 52₁₆ 90₁₆ 99₁₆ EE₁₆   # mov w14, #0x84cf
+tauSpace            word 72₁₆ A0₁₆ 04₁₆ 0E₁₆   # movk w14, #0x20, lsl #16
+loadGlyphs          run actionLead actionGlyph leafLead leafGlyph tauBytes tauSpace
+formBuffer          run formBytes startForm loadGlyphs
 
 # show  [628]
-showAtom            ∘ condAhead ∘ 02₁₆ 83₁₆        # b.lo leaf (+20)
-openForm            ∘ blBack ∘ FF₁₆ 52₁₆           # bl split (-174)
-oneChild            ∘ ∘ 37₁₆ 10₁₆ ∘ 00₁₆ E3₁₆      # tbnz x3, #2, wrapper (+7)
-pairPrefix          ∘ ∘ 52₁₆ 91₁₆ ∘ 1C₁₆ 49₁₆      # mov w9, #0x88e2
-pairGlyph           ∘ ∘ 72₁₆ A4₁₆ ∘ 14₁₆ A9₁₆      # movk w9, #0x20a5, lsl #16
-showPair            ∘ ∘ B4₁₆ 00₁₆ ∘ 01₁₆ 63₁₆      # cbz x3, printForm (+11)
-sequenceGlyph       ∘ ∘ 72₁₆ A4₁₆ ∘ 13₁₆ 09₁₆      # movk w9, #0x2098, lsl #16
-showSequence        ∘ bAhead ∘ 00₁₆ 09₁₆           # b printForm (+9)
-openNode            ∘ visitLater ∘ oneChild ∘ openForm ∘ kind ∘ showAtom isAtom
-binaryGlyph         ∘ showSequence ∘ sequenceGlyph ∘ showPair ∘ pairGlyph pairPrefix
-show                ∘ binaryGlyph openNode
+showAtom            word condAhead 02₁₆ 83₁₆   # b.lo leaf (+20)
+openForm            word blBack FF₁₆ 52₁₆      # bl split (-174)
+oneChild            word 37₁₆ 10₁₆ 00₁₆ E3₁₆   # tbnz x3, #2, wrapper (+7)
+pairPrefix          word 52₁₆ 91₁₆ 1C₁₆ 49₁₆   # mov w9, #0x88e2
+pairGlyph           word 72₁₆ A4₁₆ 14₁₆ A9₁₆   # movk w9, #0x20a5, lsl #16
+showPair            word B4₁₆ 00₁₆ 01₁₆ 63₁₆   # cbz x3, printForm (+11)
+sequenceGlyph       word 72₁₆ A4₁₆ 13₁₆ 09₁₆   # movk w9, #0x2098, lsl #16
+showSequence        word bAhead 00₁₆ 09₁₆      # b printForm (+9)
+openNode            run isAtom showAtom kind openForm oneChild visitLater
+binaryGlyph         run pairPrefix pairGlyph showPair sequenceGlyph showSequence
+show                run openNode binaryGlyph
 
 # wrapper  [639]
-unaryPrefix         ∘ ∘ 52₁₆ 90₁₆ ∘ DC₁₆ 49₁₆      # mov w9, #0x86e2
-pileGlyph           ∘ ∘ 72₁₆ A4₁₆ ∘ 12₁₆ 29₁₆      # movk w9, #0x2091, lsl #16
-showPile            ∘ ∘ 36₁₆ 08₁₆ ∘ 00₁₆ C3₁₆      # tbz x3, #1, printForm (+6)
+unaryPrefix         word 52₁₆ 90₁₆ DC₁₆ 49₁₆   # mov w9, #0x86e2
+pileGlyph           word 72₁₆ A4₁₆ 12₁₆ 29₁₆   # movk w9, #0x2091, lsl #16
+showPile            word 36₁₆ 08₁₆ 00₁₆ C3₁₆   # tbz x3, #1, printForm (+6)
 # A root tick on X reads ⊙ τ ⊙ ⊥ ⊥ X. The store after τ overwrites its
 # fourth byte. Every other glyph occupies four bytes with its space.
-putAction           ∘ ∘ B8₁₆ 00₁₆ ∘ 46₁₆ CC₁₆      # str w12, [x22], #4
-putTau              ∘ ∘ B8₁₆ 00₁₆ ∘ 36₁₆ CE₁₆      # str w14, [x22], #3
-putLeaf             ∘ ∘ B8₁₆ 00₁₆ ∘ 46₁₆ CD₁₆      # str w13, [x22], #4
-lastLeaf            ∘ ∘ 2A₁₆ 0D₁₆ ∘ 03₁₆ E9₁₆      # mov w9, w13
-positivePrefix      ∘ putLeaf putAction
-rootTick            ∘ lastLeaf ∘ positivePrefix ∘ putTau putAction
-wrapper             ∘ rootTick ∘ showPile ∘ pileGlyph unaryPrefix
+putAction           word B8₁₆ 00₁₆ 46₁₆ CC₁₆   # str w12, [x22], #4
+putTau              word B8₁₆ 00₁₆ 36₁₆ CE₁₆   # str w14, [x22], #3
+putLeaf             word B8₁₆ 00₁₆ 46₁₆ CD₁₆   # str w13, [x22], #4
+lastLeaf            word 2A₁₆ 0D₁₆ 03₁₆ E9₁₆   # mov w9, w13
+positivePrefix      run putAction putLeaf
+rootTick            run putAction putTau positivePrefix lastLeaf
+wrapper             run unaryPrefix pileGlyph showPile rootTick
 
 # printForm  [647]
-putGlyph            ∘ ∘ B8₁₆ 00₁₆ ∘ 46₁₆ C9₁₆      # str w9, [x22], #4
-showChild           ∘ bBack ∘ FF₁₆ EC₁₆            # b show (-20)
-printForm           ∘ showChild putGlyph
+putGlyph            word B8₁₆ 00₁₆ 46₁₆ C9₁₆   # str w9, [x22], #4
+showChild           word bBack FF₁₆ EC₁₆       # b show (-20)
+printForm           run putGlyph showChild
 
 # leaf  [649]
 # The positive leaf reads ⊙ ⊥ ⊥. Both leaves finish with the same ⊥.
-negativeLeaf        ∘ ∘ B5₁₆ 00₁₆ ∘ 00₁₆ 60₁₆      # cbnz x0, printAtom (+3)
-leaf                ∘ positivePrefix negativeLeaf
+negativeLeaf        word B5₁₆ 00₁₆ 00₁₆ 60₁₆   # cbnz x0, printAtom (+3)
+leaf                run negativeLeaf positivePrefix
 
 # printAtom  [652]
-lastGlyph           ∘ condAhead ∘ 00₁₆ 60₁₆        # b.eq newline (+3)
-showOther           ∘ bBack ∘ FF₁₆ E4₁₆            # b show (-28)
-printAtom           ∘ showOther ∘ popToken ∘ lastGlyph ∘ countTokens putLeaf
+lastGlyph           word condAhead 00₁₆ 60₁₆   # b.eq newline (+3)
+showOther           word bBack FF₁₆ E4₁₆       # b show (-28)
+printAtom           run putLeaf countTokens lastGlyph popToken showOther
 
 # newline  [657]
-finalSpace          ∘ ∘ 38₁₆ 1F₁₆ ∘ F2₁₆ C9₁₆      # strb w9, [x22, #-1]
-sendForm            ∘ bBack ∘ FF₁₆ BF₁₆            # b send (-65)
-newline             ∘ sendForm ∘ finalSpace lineFeed
+finalSpace          word 38₁₆ 1F₁₆ F2₁₆ C9₁₆   # strb w9, [x22, #-1]
+sendForm            word bBack FF₁₆ BF₁₆       # b send (-65)
+newline             run lineFeed finalSpace sendForm
 
-outputForm          ∘ newline ∘ printAtom ∘ leaf ∘ printForm ∘ wrapper ∘ show ∘ formBuffer unfold
+outputForm          run unfold formBuffer show wrapper printForm leaf printAtom newline
 
 # Reserve one record, growing by anonymous pages as necessary.
 # Refill preserves X0..X2. On failure unwind to the caller's frame.
 
 # reserve  [660]
-capacity            ∘ ∘ EB₁₆ 1C₁₆ ∘ 03₁₆ 7F₁₆      # cmp x27, x28
-room                ∘ condAhead ∘ 01₁₆ 21₁₆        # b.ne reserved (+9)
-saveOperands        ∘ ∘ A9₁₆ BE₁₆ ∘ 07₁₆ E0₁₆      # stp x0, x1, [sp, #-32]!
-saveKind            ∘ ∘ A9₁₆ 01₁₆ ∘ 7B₁₆ E2₁₆      # stp x2, x30, [sp, #16]
-pageBytes           ∘ ∘ D2₁₆ 88₁₆ ∘ 00₁₆ 01₁₆      # mov x1, #16384
-freshPage           ∘ blAhead ∘ 00₁₆ 06₁₆          # bl map (+6)
-arenaStart          ∘ fromX0 toX27                 # mov x27, x0
-arenaEnd            ∘ ∘ 91₁₆ 40₁₆ ∘ 13₁₆ 7C₁₆      # add x28, x27, #16384
-restoreKind         ∘ ∘ A9₁₆ 41₁₆ ∘ 7B₁₆ E2₁₆      # ldp x2, x30, [sp, #16]
-restoreOperands     ∘ ∘ A8₁₆ C2₁₆ ∘ 07₁₆ E0₁₆      # ldp x0, x1, [sp], #32
-acquire             ∘ freshPage ∘ pageBytes ∘ saveKind ∘ saveOperands ∘ room capacity
-usePage             ∘ restoreOperands ∘ restoreKind ∘ arenaEnd arenaStart
-reserve             ∘ usePage acquire
+capacity            word EB₁₆ 1C₁₆ 03₁₆ 7F₁₆   # cmp x27, x28
+room                word condAhead 01₁₆ 21₁₆   # b.ne reserved (+9)
+saveOperands        word A9₁₆ BE₁₆ 07₁₆ E0₁₆   # stp x0, x1, [sp, #-32]!
+saveKind            word A9₁₆ 01₁₆ 7B₁₆ E2₁₆   # stp x2, x30, [sp, #16]
+pageBytes           word D2₁₆ 88₁₆ 00₁₆ 01₁₆   # mov x1, #16384
+freshPage           word blAhead 00₁₆ 06₁₆     # bl map (+6)
+arenaStart          move X27 X0                # mov x27, x0
+arenaEnd            word 91₁₆ 40₁₆ 13₁₆ 7C₁₆   # add x28, x27, #16384
+restoreKind         word A9₁₆ 41₁₆ 7B₁₆ E2₁₆   # ldp x2, x30, [sp, #16]
+restoreOperands     word A8₁₆ C2₁₆ 07₁₆ E0₁₆   # ldp x0, x1, [sp], #32
+acquire             run capacity room saveOperands saveKind pageBytes freshPage
+usePage             run arenaStart arenaEnd restoreKind restoreOperands
+reserve             run acquire usePage
 
 # reserved  [670]
 reserved            RET
 
 # map  [671]
-allocationFailed    ∘ condAhead ∘ 01₁₆ 40₁₆        # b.eq ioError (+10)
-map                 ∘ RET ∘ allocationFailed ∘ checkOne ∘ restoreReturn ∘ privateMemory saveReturn
+allocationFailed    word condAhead 01₁₆ 40₁₆   # b.eq ioError (+10)
+map                 run saveReturn privateMemory restoreReturn checkOne allocationFailed RET
 
-memory              ∘ map ∘ reserved reserve
+memory              run reserve reserved map
 
 # Exit status distinguishes a bad expression, a missing name and a
 # malformed instruction. The selected output is never partially evaluated.
 
 # invalid  [683]
-syntaxError         ∘ movImmW ∘ 00₁₆ 20₁₆          # mov w0, #1
-invalidReturn       ∘ bAhead ∘ 00₁₆ 08₁₆           # b return (+8)
-invalid             ∘ invalidReturn syntaxError
+syntaxError         word movImmW 00₁₆ 20₁₆     # mov w0, #1
+invalidReturn       word bAhead 00₁₆ 08₁₆      # b return (+8)
+invalid             run syntaxError invalidReturn
 
 # unknown  [685]
-nameError           ∘ movImmW ∘ 00₁₆ 40₁₆          # mov w0, #2
-unknownReturn       ∘ bAhead ∘ 00₁₆ 06₁₆           # b return (+6)
-unknown             ∘ unknownReturn nameError
+nameError           word movImmW 00₁₆ 40₁₆     # mov w0, #2
+unknownReturn       word bAhead 00₁₆ 06₁₆      # b return (+6)
+unknown             run nameError unknownReturn
 
 # badShape  [687]
-shapeError          ∘ movImmW ∘ 00₁₆ 60₁₆          # mov w0, #3
-shapeReturn         ∘ bAhead ∘ 00₁₆ 04₁₆           # b return (+4)
-badShape            ∘ shapeReturn shapeError
+shapeError          word movImmW 00₁₆ 60₁₆     # mov w0, #3
+shapeReturn         word bAhead 00₁₆ 04₁₆      # b return (+4)
+badShape            run shapeError shapeReturn
 
 # usage  [689]
-argumentError       ∘ movImmW ∘ 08₁₆ 00₁₆          # mov w0, #64
-usageReturn         ∘ bAhead ∘ 00₁₆ 02₁₆           # b return (+2)
-usage               ∘ usageReturn argumentError
+argumentError       word movImmW 08₁₆ 00₁₆     # mov w0, #64
+usageReturn         word bAhead 00₁₆ 02₁₆      # b return (+2)
+usage               run argumentError usageReturn
 
 # ioError  [691]
-systemError         ∘ movImmW ∘ 09₁₆ 40₁₆          # mov w0, #74
+systemError         word movImmW 09₁₆ 40₁₆     # mov w0, #74
 ioError             systemError
 
 # return  [692]
-unwind              ∘ ∘ D1₁₆ 01₁₆ ∘ 83₁₆ BF₁₆      # sub sp, x29, #96
-restoreArena        ∘ ∘ A9₁₆ 44₁₆ ∘ 73₁₆ FB₁₆      # ldp x27, x28, [sp, #64]
-restoreStack        ∘ ∘ A9₁₆ 43₁₆ ∘ 6B₁₆ F9₁₆      # ldp x25, x26, [sp, #48]
-restoreNames        ∘ ∘ A9₁₆ 42₁₆ ∘ 63₁₆ F7₁₆      # ldp x23, x24, [sp, #32]
-restoreInput        ∘ ∘ A9₁₆ 41₁₆ ∘ 5B₁₆ F5₁₆      # ldp x21, x22, [sp, #16]
-restoreIO           ∘ ∘ A8₁₆ C6₁₆ ∘ 53₁₆ F3₁₆      # ldp x19, x20, [sp], #96
-return              ∘ leave ∘ restoreIO ∘ restoreInput ∘ restoreNames ∘ restoreStack ∘ restoreArena unwind
+unwind              word D1₁₆ 01₁₆ 83₁₆ BF₁₆   # sub sp, x29, #96
+restoreArena        word A9₁₆ 44₁₆ 73₁₆ FB₁₆   # ldp x27, x28, [sp, #64]
+restoreStack        word A9₁₆ 43₁₆ 6B₁₆ F9₁₆   # ldp x25, x26, [sp, #48]
+restoreNames        word A9₁₆ 42₁₆ 63₁₆ F7₁₆   # ldp x23, x24, [sp, #32]
+restoreInput        word A9₁₆ 41₁₆ 5B₁₆ F5₁₆   # ldp x21, x22, [sp, #16]
+restoreIO           word A8₁₆ C6₁₆ 53₁₆ F3₁₆   # ldp x19, x20, [sp], #96
+return              run unwind restoreArena restoreStack restoreNames restoreInput restoreIO leave
 
-exit                ∘ return ∘ ioError ∘ usage ∘ badShape ∘ unknown invalid
+exit                run invalid unknown badShape usage ioError return
 
 # The emitted image starts at start. Layout follows the block offsets above.
 
-parse               ∘ readMints ∘ lexer ∘ readSource startup
-interact            ∘ newNode ∘ interactions split
-Unfolder            ∘ interact parse
-finish              ∘ exit ∘ memory ∘ outputForm outputProgram
-Emit                ∘ finish Unfolder
+parse               run startup readSource lexer readMints
+interact            run split interactions newNode
+Unfolder            run parse interact
+finish              run outputProgram outputForm memory exit
+Emit                run Unfolder finish

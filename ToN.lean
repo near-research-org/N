@@ -16190,8 +16190,53 @@ theorem nestedBoundary :
   ⟨rfl,rfl,rfl⟩
 
 end Binary
+
+/-! ### Which open mints are already actions?
+
+Use the declarations read from ToN.n. A fixed left action can implement
+edge. In against, the input itself takes the left position. Two existing
+sequences distinguish this family from every fixed left action, regardless
+of the rule supplied to against. -/
+open Source
+
+theorem edgeAction (x : Category) :
+    rule_0_edge x = act m_successorPair x ∧ τ (rule_0_edge x) = rule_0_edge (τ x) :=
+  ⟨rfl, actCommutes m_successorPair x⟩
+
+-- If we know the input, the output determines what the supplied rule
+-- returned there. This says nothing about its behavior on other inputs.
+theorem againstAgreement (f g : Category → Category) (x : Category) :
+    rule_0_against f x = rule_0_against g x ↔ f x = g x :=
+  ⟨fun h => Content.Compass.cancelAction x h, congrArg (act x)⟩
+
+-- As inputs both probes have a sequence at the root. Grafting them
+-- into a fixed tree gives the same outer form in both cases. Executing
+-- the probes as actions gives a lift in one case and a tick in the other.
+theorem againstSeparation (f : Category → Category) (r : Category) :
+    ¬ (act r m_ordered = rule_0_against f m_ordered ∧
+       act r m_opposite = rule_0_against f m_opposite) := by
+  rintro ⟨h, k⟩
+  rw [superposition] at h k
+  generalize act r construct = a at h k
+  cases a
+  · exact Category.noConfusion h
+  · exact Category.noConfusion h
+  · exact Category.noConfusion k
+  · exact Category.noConfusion h
+  · exact Category.noConfusion h
+  · exact Category.noConfusion h
+
+-- No single probe works uniformly. With the identity rule the probe
+-- itself supplies a matching fixed action on that input.
+theorem againstOneProbe (x : Category) :
+    ∃ r, act r x = rule_0_against id x := ⟨x, rfl⟩
+
 end N.OpenRules
 
+#print axioms N.OpenRules.edgeAction
+#print axioms N.OpenRules.againstAgreement
+#print axioms N.OpenRules.againstSeparation
+#print axioms N.OpenRules.againstOneProbe
 #print axioms N.Express.instantiate
 #print axioms N.OpenRules.twiceRanks
 #print axioms N.OpenRules.exchangeRanks

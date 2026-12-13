@@ -87,10 +87,18 @@ check:
 	printf '\300\003\137\326' > "$(OUT)/ret.bin"
 	"$(OUT)/2/emit" RET < ARM64.n > "$(OUT)/instruction.bin"
 	cmp "$(OUT)/ret.bin" "$(OUT)/instruction.bin"
-	(cat ARM64.n; printf 'word ∘ ⊙ flip RET MOV\n') | "$(OUT)/2/emit" word > "$(OUT)/pair.bin"
+	(cat ARM64.n; printf 'instructionPair ∘ ⊙ flip RET MOV\n') | "$(OUT)/2/emit" instructionPair > "$(OUT)/pair.bin"
 	printf '\340\003\001\252\051\240\374\077' | cmp - "$(OUT)/pair.bin"
-	(cat ARM64.n; printf '\n𝒩 testWords l m ∘ m l\nwords testWords MOV ⊙ flip RET\n') | \
+	(cat ARM64.n; printf '\nwords run move X0 X1 ⊙ flip RET\n') | \
 	  "$(OUT)/2/emit" words | cmp - "$(OUT)/pair.bin"
+	# A separate mint fixes the byte boundary. Inlining four bytes leaves
+	# both run/2 with word/4 and run/3 with word/3 until shape checking.
+	(cat ARM64.n; printf '\nbranch word 94₁₆ 00₁₆ 00₁₆ 02₁₆\nprogram run branch RET\n') | \
+	  "$(OUT)/2/emit" program > "$(OUT)/branch.bin"
+	printf '\002\000\000\224\300\003\137\326' | cmp - "$(OUT)/branch.bin"
+	(cat ARM64.n; printf '\nprogram run word 94₁₆ 00₁₆ 00₁₆ 02₁₆ RET\n') | \
+	  "$(OUT)/2/emit" program > "$(OUT)/invalid.bin"; test $$? -eq 1
+	test ! -s "$(OUT)/invalid.bin"
 	printf 'bad ∘ ⊥\n' | "$(OUT)/2/emit" bad > "$(OUT)/invalid.bin"; test $$? -eq 1
 	test ! -s "$(OUT)/invalid.bin"
 	@if test -f ../ToN.n; then "$(OUT)/2/emit" --unfold ToN < ../ToN.n > "$(OUT)/theory"; fi
