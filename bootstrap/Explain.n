@@ -1,0 +1,283 @@
+# Bit 0 means textual output, bit 1 selects project lookup and bit 2
+# requests signatures. The two text switches each occupy one argv slot.
+# checkExplain  [1196]
+holdArgc              move X3 X0               # mov x3, x0
+firstOption           move X0 X9               # mov x0, x9
+explainBytes          word 10₁₆ 00₁₆ 12₁₆ 42₁₆ # adr x2, explainText
+matchExplain          opcode blBack FC₁₆ F7₁₆  # bl equalText
+recoverArgc           move X0 X3               # mov x0, x3
+plainOutput           opcode condBack 6D₁₆ 21₁₆ # b.ne binaryMode
+hasQuery              opcode cmpImmW 0C₁₆ 1F₁₆ # cmp w0, #3
+needQuery             opcode condBack BF₁₆ C3₁₆ # b.lo usage
+queryName             opcode load64 08₁₆ 29₁₆  # ldr x9, [x1, #16]
+explainMode           opcode movImmX 00₁₆ AA₁₆ # mov x10, #5
+chooseInput           opcode bBack FE₁₆ 06₁₆   # b routeEntry
+checkExplainPart1     »₈ holdArgc firstOption explainBytes matchExplain recoverArgc plainOutput hasQuery needQuery
+checkExplain          »₄ checkExplainPart1 queryName explainMode chooseInput
+
+# countArgs  [1207]
+optionCount           word 92₁₆ 40₁₆ 01₁₆ 4B₁₆ # and x11, x10, #1
+argBase               opcode addImmX 09₁₆ 6B₁₆ # add x11, x11, #2
+countArgs             »₃ optionCount argBase RET
+
+# readTarget  [1210]
+targetIndex           word 92₁₆ 40₁₆ 05₁₆ 4B₁₆ # and x11, x10, #3
+entryChoice           word F8₁₆ 6B₁₆ 78₁₆ 2B₁₆ # ldr x11, [x1, x11, lsl #3]
+readTarget            »₃ targetIndex entryChoice RET
+
+# Open definitions can be named explicitly with --explain.
+# An unnamed query still selects the last closed mint in its file.
+# selectRule  [1213]
+ruleOptions           opcode load64 2F₁₆ E9₁₆  # ldr x9, [sp, #88]
+skipRule              word 36₁₆ 17₁₆ C5₁₆ C9₁₆ # tbz x9, #2, indexMint
+ruleOperand           opcode load64 2B₁₆ E9₁₆  # ldr x9, [sp, #80]
+explicitRule          word B5₁₆ FF₁₆ C4₁₆ 89₁₆ # cbnz x9, indexClosed
+ordinaryIndex         opcode bBack FE₁₆ 2B₁₆   # b indexMint
+selectRule            »₅ ruleOptions skipRule ruleOperand explicitRule ordinaryIndex
+
+# A rank record keeps its formal entry. A program record keeps its
+# spelling in the spare word. X26 has already passed the token.
+# saveSpelling  [1218]
+wordStart             word F8₁₆ 5F₁₆ 83₁₆ 4F₁₆ # ldur x15, [x26, #-8]
+spellingMode          word A9₁₆ 01₁₆ 3E₁₆ 25₁₆ # stp x5, x15, [x17, #16]
+saveSpelling          »₃ wordStart spellingMode RET
+
+# Share decimal conversion and string writes with the error reporter.
+# X28 selects the descriptor once resolution has finished.
+# errorStream  [1221]
+errorFd               opcode movImmX 00₁₆ 5C₁₆ # mov x28, #2
+skipOrigin            word B4₁₆ FF₁₆ EC₁₆ D5₁₆ # cbz x21, showReason
+errorStream           »₃ errorFd skipOrigin RET
+
+# reportFailure  [1224]
+preserveError         word 37₁₆ 0F₁₆ F0₁₆ BC₁₆ # tbnz x28, #1, leaveString
+failExplain           opcode bBack FD₁₆ EA₁₆   # b ioError
+reportFailure         » preserveError failExplain
+
+# completeNumber  [1226]
+printNumber           opcode blBack FF₁₆ 72₁₆  # bl noteString
+releaseDigits         opcode addImmX 83₁₆ FF₁₆ # add sp, sp, #32
+isRowNumber           opcode cmpImmX 0B₁₆ 9F₁₆ # cmp x28, #2
+lineNumber            opcode condBack EB₁₆ A0₁₆ # b.eq afterNumber
+rankReturn            word D6₁₆ 5F₁₆ 03₁₆ 20₁₆ # ret x25
+completeNumber        »₅ printNumber releaseDigits isRowNumber lineNumber rankReturn
+
+# printRank  [1231]
+suffixLink            move X25 X30             # mov x25, x30
+rankSlash             word 10₁₆ 00₁₆ 0E₁₆ 81₁₆ # adr x1, slashText
+writeSlash            opcode blBack FF₁₆ 6B₁₆  # bl noteString
+decimalRank           opcode bBack FF₁₆ 4D₁₆   # b decimalRow
+printRank             »₄ suffixLink rankSlash writeSlash decimalRank
+
+# A closed name gets its normal unfolded tree. For an open name
+# visit every surviving reading, even if two signatures coincide.
+# explainChoice  [1235]
+queryMode             opcode load64 2F₁₆ E9₁₆  # ldr x9, [sp, #88]
+plainLookup           word 36₁₆ 17₁₆ 9B₁₆ 29₁₆ # tbz x9, #2, lookup
+findQuery             opcode blBack FC₁₆ C8₁₆  # bl findEntry
+absentQuery           word B4₁₆ FF₁₆ BA₁₆ E1₁₆ # cbz x1, unknown
+signatureFd           opcode movImmX 00₁₆ 3C₁₆ # mov x28, #1
+queryHeader           opcode load64 04₁₆ 34₁₆  # ldr x20, [x1, #8]
+queryParts            word A9₁₆ 41₁₆ 54₁₆ 37₁₆ # ldp x23, x21, [x1, #16]
+ruleFound             word B5₁₆ 00₁₆ 00₁₆ F5₁₆ # cbnz x21, sizeReadings
+writeHeader           move X1 X20              # mov x1, x20
+printHeader           opcode blBack FF₁₆ 60₁₆  # bl noteString
+valueEquals           word 10₁₆ 00₁₆ 0D₁₆ 21₁₆ # adr x1, equalsText
+printEquals           opcode blBack FF₁₆ 5E₁₆  # bl noteString
+valueTree             move X0 X23              # mov x0, x23
+showValue             opcode bBack FD₁₆ 7E₁₆   # b unfold
+explainChoicePart1    »₈ queryMode plainLookup findQuery absentQuery signatureFd queryHeader queryParts ruleFound
+explainChoice         »₇ explainChoicePart1 writeHeader printHeader valueEquals printEquals valueTree showValue
+
+# The program is stored backwards and can share a tail with other
+# readings. Use one pointer vector sized to the longest program.
+# sizeReadings  [1249]
+firstChoice           move X9 X21              # mov x9, x21
+longestBody           opcode movImmX 00₁₆ 01₁₆ # mov x1, #0
+sizeReadings          » firstChoice longestBody
+
+# sizeReading  [1251]
+lastPiece             opcode load64 09₁₆ 2A₁₆  # ldr x10, [x9, #16]
+resetLength           opcode movImmX 00₁₆ 0B₁₆ # mov x11, #0
+sizeReading           » lastPiece resetLength
+
+# sizeBody  [1253]
+nextPiece             opcode load64 01₁₆ 4A₁₆  # ldr x10, [x10]
+pointerSize           opcode addImmX 21₁₆ 6B₁₆ # add x11, x11, #8
+morePieces            word B5₁₆ FF₁₆ FF₁₆ CA₁₆ # cbnz x10, sizeBody
+longerBody            word EB₁₆ 01₁₆ 01₁₆ 7F₁₆ # cmp x11, x1
+longestSize           word 9A₁₆ 81₁₆ 81₁₆ 61₁₆ # csel x1, x11, x1, hi
+nextBody              opcode load64 01₁₆ 29₁₆  # ldr x9, [x9]
+anotherBody           word B5₁₆ FF₁₆ FF₁₆ 09₁₆ # cbnz x9, sizeReading
+mapBody               opcode blBack FD₁₆ B3₁₆  # bl map
+scratchBody           move X26 X0              # mov x26, x0
+sizeBodyPart1         »₈ nextPiece pointerSize morePieces longerBody longestSize nextBody anotherBody mapBody
+sizeBody              » sizeBodyPart1 scratchBody
+
+# Ranks are linked by first occurrence in the body. Print the
+# parameters in declaration order using their negative indices.
+# showReading  [1262]
+ruleName              move X1 X20              # mov x1, x20
+writeRule             opcode blBack FF₁₆ 4D₁₆  # bl noteString
+firstFormal           opcode movImmX 00₁₆ 37₁₆ # mov x23, #1
+showReading           »₃ ruleName writeRule firstFormal
+
+# showFormal  [1265]
+formalSpace           word 10₁₆ 00₁₆ 0A₁₆ 41₁₆ # adr x1, spaceText
+writeSpace            opcode blBack FF₁₆ 4A₁₆  # bl noteString
+assignments           opcode load64 06₁₆ B8₁₆  # ldr x24, [x21, #8]
+showFormal            »₃ formalSpace writeSpace assignments
+
+# findFormal  [1268]
+formalNumber          opcode load64 07₁₆ 09₁₆  # ldr x9, [x24, #8]
+samePosition          word AB₁₆ 17₁₆ 01₁₆ 3F₁₆ # cmn x9, x23
+foundFormal           opcode condAhead 00₁₆ 60₁₆ # b.eq showRank
+nextFormal            opcode load64 03₁₆ 18₁₆  # ldr x24, [x24]
+matchFormal           opcode bBack FF₁₆ FC₁₆   # b findFormal
+findFormal            »₅ formalNumber samePosition foundFormal nextFormal matchFormal
+
+# showRank  [1273]
+rankAndEntry          word A9₁₆ 41₁₆ 27₁₆ 16₁₆ # ldp x22, x9, [x24, #16]
+formalName            opcode load64 05₁₆ 21₁₆  # ldr x1, [x9, #8]
+writeFormal           opcode blBack FF₁₆ 41₁₆  # bl noteString
+writeRank             opcode blBack FF₁₆ D3₁₆  # bl printRank
+formalSize            opcode load64 0E₁₆ A9₁₆  # ldr x9, [x21, #24]
+moreFormalsHere       word EB₁₆ 09₁₆ 02₁₆ FF₁₆ # cmp x23, x9
+followingFormal       opcode addImmX 06₁₆ F7₁₆ # add x23, x23, #1
+listFormals           opcode condBack FE₁₆ 23₁₆ # b.lo showFormal
+beforeBody            word 10₁₆ 00₁₆ 08₁₆ 81₁₆ # adr x1, bodyText
+writeEquals           opcode blBack FF₁₆ 3A₁₆  # bl noteString
+bodyLast              opcode load64 0A₁₆ A9₁₆  # ldr x9, [x21, #16]
+bodyBase              move X23 X26             # mov x23, x26
+showRankPart1         »₈ rankAndEntry formalName writeFormal writeRank formalSize moreFormalsHere followingFormal listFormals
+showRank              »₅ showRankPart1 beforeBody writeEquals bodyLast bodyBase
+
+# reverseBody  [1285]
+placeInstruction      word F8₁₆ 00₁₆ 86₁₆ E9₁₆ # str x9, [x23], #8
+precedingPiece        opcode load64 01₁₆ 29₁₆  # ldr x9, [x9]
+earlierPiece          word B5₁₆ FF₁₆ FF₁₆ C9₁₆ # cbnz x9, reverseBody
+reverseBody           »₃ placeInstruction precedingPiece earlierPiece
+
+# A slash on a body token marks a rule passed without applying it.
+# This shows which of two adjacent tokens supplies a unary rule.
+# showPiece  [1288]
+bodySpace             word 10₁₆ 00₁₆ 07₁₆ 61₁₆ # adr x1, spaceText
+writeBodySpace        opcode blBack FF₁₆ 33₁₆  # bl noteString
+loadPiece             word F8₁₆ 5F₁₆ 8E₁₆ E9₁₆ # ldr x9, [x23, #-8]!
+pieceArguments        word A9₁₆ 41₁₆ 05₁₆ 36₁₆ # ldp x22, x1, [x9, #16]
+writePiece            opcode blBack FF₁₆ 30₁₆  # bl noteString
+isApplied             word B4₁₆ 00₁₆ 00₁₆ 56₁₆ # cbz x22, pieceDone
+writeBareRank         opcode blBack FF₁₆ C1₁₆  # bl printRank
+showPiece             »₇ bodySpace writeBodySpace loadPiece pieceArguments writePiece isApplied writeBareRank
+
+# pieceDone  [1295]
+wholeBody             word EB₁₆ 1A₁₆ 02₁₆ FF₁₆ # cmp x23, x26
+moreBody              opcode condBack FF₁₆ 08₁₆ # b.hi showPiece
+endReading            word 10₁₆ FF₁₆ E8₁₆ 81₁₆ # adr x1, newlineText
+finishReading         opcode blBack FF₁₆ 2A₁₆  # bl noteString
+otherReading          opcode load64 02₁₆ B5₁₆  # ldr x21, [x21]
+showAnother           word B5₁₆ FF₁₆ FB₁₆ 55₁₆ # cbnz x21, showReading
+readingsDone          word 36₁₆ 0F₁₆ A8₁₆ FC₁₆ # tbz x28, #1, success
+conflictStatus        opcode movImmW 00₁₆ 20₁₆ # mov w0, #1
+returnConflict        opcode bBack FD₁₆ 9D₁₆   # b return
+pieceDonePart1        »₈ wholeBody moreBody endReading finishReading otherReading showAnother readingsDone conflictStatus
+pieceDone             » pieceDonePart1 returnConflict
+
+# Keep the first two complete programs when a closed line is
+# ambiguous. The enclosing dictionary is no longer needed on failure.
+# saveConflict  [1304]
+conflictPrograms      word A9₁₆ 00₁₆ A3₁₆ E7₁₆ # stp x7, x8, [sp, #8]
+reportConflict        opcode bBack FE₁₆ DA₁₆   # b namedMint
+saveConflict          » conflictPrograms reportConflict
+
+# Print the location before inspecting the cause. At this point the
+# 32-byte line frame is live only for a source error of this kind.
+# considerDetails  [1306]
+conflictText          word 10₁₆ FF₁₆ E9₁₆ A9₁₆ # adr x9, ambiguousText
+wasConflict           word EB₁₆ 09₁₆ 02₁₆ FF₁₆ # cmp x23, x9
+endOtherError         opcode condBack B3₁₆ 01₁₆ # b.ne return
+askedForDetail        opcode load64 3F₁₆ E9₁₆  # ldr x9, [sp, #120]
+stopAtError           word 36₁₆ 17₁₆ B2₁₆ C9₁₆ # tbz x9, #2, return
+loadPrograms          word A9₁₆ 40₁₆ AF₁₆ EA₁₆ # ldp x10, x11, [sp, #8]
+considerDetails       »₆ conflictText wasConflict endOtherError askedForDetail stopAtError loadPrograms
+
+# Both closed programs read exactly the same tokens. Look for a
+# token that selected different open definitions or different
+# readings of one definition. Values are odd and built-ins below 8.
+# comparePieces  [1312]
+noDifference          word B4₁₆ FF₁₆ B2₁₆ 8A₁₆ # cbz x10, return
+candidateName         opcode load64 0D₁₆ 54₁₆  # ldr x20, [x10, #24]
+choiceLeft            word A9₁₆ 40₁₆ 31₁₆ 4A₁₆ # ldp x10, x12, [x10]
+choiceRight           word A9₁₆ 40₁₆ 35₁₆ 6B₁₆ # ldp x11, x13, [x11]
+choicesAgree          word EB₁₆ 0D₁₆ 01₁₆ 9F₁₆ # cmp x12, x13
+passCommon            opcode condBack FF₁₆ 60₁₆ # b.eq comparePieces
+checkLeft             opcode cmpImmX 21₁₆ 9F₁₆ # cmp x12, #8
+skipBuiltin           opcode condBack FF₁₆ 23₁₆ # b.lo comparePieces
+checkRight            opcode cmpImmX 21₁₆ BF₁₆ # cmp x13, #8
+skipOtherBuiltin      opcode condBack FE₁₆ E3₁₆ # b.lo comparePieces
+eitherValue           word AA₁₆ 0D₁₆ 01₁₆ 89₁₆ # orr x9, x12, x13
+skipValues            word 37₁₆ 07₁₆ FE₁₆ A9₁₆ # tbnz x9, #0, comparePieces
+comparePiecesPart1    »₈ noDifference candidateName choiceLeft choiceRight choicesAgree passCommon checkLeft skipBuiltin
+comparePieces         »₅ comparePiecesPart1 checkRight skipOtherBuiltin eitherValue skipValues
+
+# Copy the two reading records so the signature walk stops after the
+# witnesses. Descriptor 2 with bit 2 set requests a detailed error.
+# witnesses  [1324]
+pairSpace             word D1₁₆ 01₁₆ 03₁₆ FF₁₆ # sub sp, sp, #64
+firstWitness          opcode addImmX 03₁₆ F5₁₆ # mov x21, sp
+secondWitness         opcode addImmX 83₁₆ E9₁₆ # add x9, sp, #32
+leftBindings          opcode load64 05₁₆ 8A₁₆  # ldr x10, [x12, #8]
+leftProgram           word A9₁₆ 41₁₆ 39₁₆ 8B₁₆ # ldp x11, x14, [x12, #16]
+witnessLink           word A9₁₆ 00₁₆ 2B₁₆ E9₁₆ # stp x9, x10, [sp]
+witnessLeft           word A9₁₆ 01₁₆ 3B₁₆ EB₁₆ # stp x11, x14, [sp, #16]
+rightBindings         opcode load64 05₁₆ AA₁₆  # ldr x10, [x13, #8]
+rightProgram          word A9₁₆ 41₁₆ 39₁₆ AB₁₆ # ldp x11, x14, [x13, #16]
+lastWitness           word A9₁₆ 02₁₆ 2B₁₆ FF₁₆ # stp xzr, x10, [sp, #32]
+witnessRight          word A9₁₆ 03₁₆ 3B₁₆ EB₁₆ # stp x11, x14, [sp, #48]
+detailFd              opcode movImmX 00₁₆ DC₁₆ # mov x28, #6
+reportSignatures      opcode bBack FF₁₆ A9₁₆   # b sizeReadings
+witnessesPart1        »₈ pairSpace firstWitness secondWitness leftBindings leftProgram witnessLink witnessLeft rightBindings
+witnesses             »₆ witnessesPart1 rightProgram lastWitness witnessRight detailFd reportSignatures
+
+# Explicit targets in explanation mode can include open definitions.
+# entryMessage  [1337]
+requestedKind         opcode load64 2F₁₆ E9₁₆  # ldr x9, [sp, #88]
+closedOnlyQuery       word 36₁₆ 10₁₆ 00₁₆ 89₁₆ # tbz x9, #2, closedEntry
+noExplicitName        word B4₁₆ 00₁₆ 00₁₆ 78₁₆ # cbz x24, closedEntry
+nameNotFound          word 10₁₆ FF₁₆ E7₁₆ 37₁₆ # adr x23, missingText
+entryMessage          »₅ requestedKind closedOnlyQuery noExplicitName nameNotFound RET
+
+# closedEntry  [1342]
+closedNotFound        word 10₁₆ FF₁₆ E7₁₆ 77₁₆ # adr x23, entryText
+closedEntry           » closedNotFound RET
+
+# explainText  [1344]
+explainText0          word 78₁₆ 65₁₆ 2D₁₆ 2D₁₆ # '--ex'
+explainText1          word 69₁₆ 61₁₆ 6C₁₆ 70₁₆ # 'plai'
+explainText2          word 00₁₆ 00₁₆ 00₁₆ 6E₁₆ # 'n\x00\x00\x00'
+explainText           »₃ explainText0 explainText1 explainText2
+
+# spaceText  [1347]
+spaceText0            word 00₁₆ 00₁₆ 00₁₆ 20₁₆ # ' \x00\x00\x00'
+spaceText             spaceText0
+
+# slashText  [1348]
+slashText0            word 00₁₆ 00₁₆ 00₁₆ 2F₁₆ # '/\x00\x00\x00'
+slashText             slashText0
+
+# bodyText  [1349]
+bodyText0             word 00₁₆ 00₁₆ 3D₁₆ 20₁₆ # ' =\x00\x00'
+bodyText              bodyText0
+
+# equalsText  [1350]
+equalsText0           word 00₁₆ 20₁₆ 3D₁₆ 20₁₆ # ' = \x00'
+equalsText            equalsText0
+
+checkExplainBlocks    »₄ checkExplain countArgs readTarget selectRule
+saveSpellingBlocks    »₅ saveSpelling errorStream reportFailure completeNumber printRank
+explainChoiceBlocks   »₄ explainChoice sizeReadings sizeReading sizeBody
+showReadingBlocks     »₄ showReading showFormal findFormal showRank
+reverseBodyBlocks     »₃ reverseBody showPiece pieceDone
+saveConflictBlocks    »₆ saveConflict considerDetails comparePieces witnesses entryMessage closedEntry
+explainTextBlocks     »₅ explainText spaceText slashText bodyText equalsText
+explain               »₇ checkExplainBlocks saveSpellingBlocks explainChoiceBlocks showReadingBlocks reverseBodyBlocks saveConflictBlocks explainTextBlocks

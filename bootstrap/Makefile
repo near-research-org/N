@@ -8,7 +8,7 @@ export VERSION
 
 # The older seed reads one stream. Subsequent generations discover the web.
 shared := ../stdlib/Core.n ../stdlib/Sequence.n
-seed_sources := $(shared) ../stdlib/Bits.n Instructions.n Project.n Files.n ARM64.n
+seed_sources := $(shared) ../stdlib/Bits.n Instructions.n Project.n Files.n Diagnostics.n Explain.n ARM64.n
 project := $(abspath ..)
 output := $(abspath $(OUT))
 
@@ -148,6 +148,45 @@ check:
 	  printf '%s\n' 'pair ∥ zero zero' 'four ∥ pair pair' 'byte ∥ four four' 'half ∘ byte byte' 'ins ∘ half half' > deep.n; \
 	  awk 'BEGIN {printf "deep "; for(i=1;i<2100;i++) printf "∘ ins "; print "ins"}' >> deep.n; \
 	  "$$compiler" tiny.n > got; dd if=/dev/zero bs=4 count=2100 2>/dev/null | cmp - got
+	# Errors retain exit status, leave stdout empty and locate the actual source.
+	@set -eu; compiler="$(output)/2/emit"; \
+	  web=$$(mktemp -d "$(output)/.reports.XXXXXXXX"); cd "$$web"; \
+	  trap 'rm -rf "$$web"' EXIT; \
+	  expect_error() { code=$$1; message=$$2; shift 2; rc=0; \
+	    "$$compiler" "$$@" >out 2>err || rc=$$?; \
+	    test "$$rc" = "$$code"; test ! -s out; printf '%s\n' "$$message" | cmp - err; }; \
+	  printf '# comment\n\n𝒩 bad x ∥ x\n' | expect_error 1 '<stdin>:3: no complete reading: bad' --unfold bad; \
+	  printf 'a τ ⊥\n' | expect_error 3 'expected whole ARM64 instructions: a' a; \
+	  printf 'entry use\n' >main.n; mkdir 'sub dir'; \
+	  printf '# comment\r\n\r\nuse missing' >'sub dir/β.n'; \
+	  expect_error 2 './sub dir/β.n:3: unknown name: missing in use' --unfold main.n; \
+	  printf '\nuse other\nother use\n' >'sub dir/β.n'; \
+	  expect_error 1 './sub dir/β.n:2: cyclic dependency: use' --unfold main.n; \
+	  printf '𝒩 swap kira l m near kira m l near\nuse swap ∥ ↑ ⊥ ↑ ⊥\n' >'sub dir/β.n'; \
+	  expect_error 1 './sub dir/β.n:2: ambiguous mint: use' --unfold main.n; \
+	  printf '%s\n' './sub dir/β.n:2: ambiguous mint: use' \
+	    'swap kira/2 l/0 m/1 near/0 = kira m l near' \
+	    'swap kira/2 l/1 m/0 near/0 = kira m l near' > want; \
+	  expect_error 1 "$$(cat want)" --explain main.n; \
+	  expect_error 2 './main.n: unknown name: swap' --explain main.n swap; \
+	  printf '𝒩 f x y y x\n' > family.n; \
+	  "$$compiler" --explain family.n f > actual; echo 'f x/0 y/1 = y x' | cmp - actual; \
+	  printf '𝒩 y v ↑ v\n' > y.n; \
+	  "$$compiler" --explain family.n f > actual; echo 'f x/0 = y y x' | cmp - actual
+	# --explain preserves alternative readings, parameter order and arbitrary ranks.
+	@set -eu; cd "$(project)"; compiler="$(output)/2/emit"; \
+	  "$$compiler" --explain stdlib/Core.n Δ | grep -Fx 'Δ kira/2 near/0 = kira near near'; \
+	  "$$compiler" --explain stdlib/Core.n ∘₁ | grep -Fx '∘₁ l/1 m/1 near/0 = l · m/1 near'; \
+	  "$$compiler" --explain stdlib/Natural.n + | grep -Fx '+ l/0 m/0 = ⊙ l m'; \
+	  "$$compiler" --explain ToN.n apart > "$(output)/readings"; \
+	  printf '%s\n' 'apart near/0 = crossed ∥/2 ↑ near ↑/1 near' \
+	    'apart near/0 = crossed ∥/2 ↑/1 near ↑ near' | cmp - "$(output)/readings"; \
+	  "$$compiler" --explain ToN.n > "$(output)/explained"; \
+	  (printf 'ToN = '; cat "$(output)/theory") | cmp - "$(output)/explained"; \
+	  printf '𝒩 sample kira l kira l l l l l l l l l l l l\n' | "$$compiler" --explain sample | \
+	    grep -Fx 'sample kira/12 l/0 = kira l l l l l l l l l l l l'; \
+	  printf '𝒩 f x x\n𝒩 f l m ∥ l m\n' | "$$compiler" --explain f > "$(output)/overloads"; \
+	  printf 'f l/0 m/0 = ∥ l m\nf x/0 = x\n' | cmp - "$(output)/overloads"
 	codesign --verify "$(OUT)/2/emit"
 	install -m 755 "$(OUT)/2/emit" "$(OUT)/emit"
 

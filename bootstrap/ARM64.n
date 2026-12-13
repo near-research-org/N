@@ -7,7 +7,7 @@
 
 # Main keeps the address of the linker's branch table in X19.
 # Keep the target name and output choice on the stack. Compare the first
-# argument with "--unfold" one byte at a time, including the terminator.
+# argument with "--unfold", then "--explain", including the terminator.
 
 # start  [0]
 saveIO              word A9₁₆ BA₁₆ 53₁₆ F3₁₆   # stp x19, x20, [sp, #-96]!
@@ -32,7 +32,7 @@ start               »₃ preserve arguments unfoldOption
 # option  [16]
 optionByte          word 38₁₆ 40₁₆ 15₁₆ 4C₁₆   # ldrb w12, [x10], #1
 sameOption          word 6B₁₆ 2B₁₆ 01₁₆ 9F₁₆   # cmp w12, w11, uxtb
-asBinary            opcode condAhead 01₁₆ 01₁₆ # b.ne binaryMode (+8)
+otherOption              opcode condAhead 93₁₆ 41₁₆# b.ne checkExplain
 nextOption          word D3₁₆ 48₁₆ FD₁₆ 6B₁₆   # lsr x11, x11, #8
 moreOption          word 35₁₆ FF₁₆ FF₁₆ 8C₁₆   # cbnz w12, option (-4)
 withName            opcode cmpImmW 0C₁₆ 1F₁₆   # cmp w0, #3
@@ -40,7 +40,7 @@ expectName          opcode condAhead 53₁₆ 63₁₆ # b.lo usage
 formTarget          opcode load64 08₁₆ 29₁₆    # ldr x9, [x1, #16]
 asForm              opcode movImmX 00₁₆ 2A₁₆   # mov x10, #1
 gotTarget           opcode bAhead 00₁₆ 04₁₆    # b remember (+4)
-matchOption         »₅ optionByte sameOption asBinary nextOption moreOption
+matchOption         »₅ optionByte sameOption otherOption nextOption moreOption
 selectForm          »₅ withName expectName formTarget asForm gotTarget
 option              » matchOption selectForm
 
@@ -103,9 +103,9 @@ readSource          »₄ source readMore grow copyBytes
 
 # scan  [57]
 addSentinel         opcode addImmX 0A₁₆ C9₁₆   # add x9, x22, #2
-tokenCapacity       word D3₁₆ 7D₁₆ F1₁₆ 21₁₆   # lsl x1, x9, #3
+tokenCapacity         word D3₁₆ 7C₁₆ ED₁₆ 21₁₆ # lsl x1, x9, #4
 mapTokens           opcode blAhead 02₁₆ 64₁₆   # bl map (+612)
-tokenBase           move X25 X0                # mov x25, x0
+tokenBase             opcode blAhead 03₁₆ 8B₁₆ # bl firstRange
 emptyLine           move X24 X25               # mov x24, x25
 noToken             opcode movImmX 00₁₆ 1A₁₆   # mov x26, #0
 emptyNames          opcode movImmX 00₁₆ 17₁₆   # mov x23, #0
@@ -124,7 +124,7 @@ scan                »₃ tokenSpace emptyState terminateSource
 pastEnd             word EB₁₆ 16₁₆ 02₁₆ BF₁₆   # cmp x21, x22
 allRead             opcode condAhead 55₁₆ 88₁₆ # b.hi indexNext
 character           word 38₁₆ 40₁₆ 16₁₆ A9₁₆   # ldrb w9, [x21], #1
-rejectNul           word 34₁₆ 00₁₆ 4C₁₆ 49₁₆   # cbz w9, invalid (+610)
+rejectNul             word 34₁₆ 00₁₆ 71₁₆ E9₁₆ # cbz w9, badByte
 isComment           opcode cmpImmW 8D₁₆ 3F₁₆   # cmp w9, #35
 commentHere         opcode condAhead 01₁₆ 20₁₆ # b.eq comment (+9)
 isSpace             opcode cmpImmW 81₁₆ 3F₁₆   # cmp w9, #32
@@ -158,7 +158,8 @@ delimiter           »₄ closeToken betweenTokens saveToken noToken
 sameLine            opcode condBack FD₁₆ 21₁₆  # b.ne scanByte (-23)
 countTokens         word EB₁₆ 19₁₆ 03₁₆ 1F₁₆   # cmp x24, x25
 blank               opcode condBack FC₁₆ E0₁₆  # b.eq scanByte (-25)
-boundary            »₄ isLF sameLine countTokens blank
+rowEnd                opcode blAhead 03₁₆ 71₁₆ # bl finishRow
+boundary            »₄ isLF sameLine rowEnd blank
 lexer               »₆ scan scanByte comment skipComment delimiter boundary
 
 popToken            word F8₁₆ 5F₁₆ 8F₁₆ 00₁₆   # ldr x0, [x24, #-8]!
@@ -195,9 +196,9 @@ noOverloads         opcode movImmX 00₁₆ 02₁₆   # mov x2, #0
 freshName           word B4₁₆ 00₁₆ 00₁₆ C1₁₆   # cbz x1, lineScope (+6)
 notPrimitive        opcode cmpImmX 20₁₆ 3F₁₆   # cmp x1, #8
 reservedName        opcode condAhead 47₁₆ 23₁₆ # b.lo invalid (+569)
-rejectClosedRepeat  word B4₁₆ 00₁₆ 47₁₆ 14₁₆   # cbz x20, invalid (+568)
+rejectClosedRepeat    word B4₁₆ 00₁₆ 6F₁₆ 74₁₆ # cbz x20, repeatedMint
 previousRules       opcode load64 0C₁₆ 22₁₆    # ldr x2, [x1, #24]
-cannotExtendValue   word B4₁₆ 00₁₆ 46₁₆ C2₁₆   # cbz x2, invalid (+566)
+cannotExtendValue     word B4₁₆ 00₁₆ 6F₁₆ 22₁₆ # cbz x2, repeatedMint
 nameHeader          »₅ nameRequired missingBody nameContext noOverloads freshName
 checkName           »₆ nameHeader notPrimitive reservedName rejectClosedRepeat previousRules cannotExtendValue
 
@@ -251,12 +252,12 @@ rootSlot            »₅ emptyRecord oneNeed firstDepth saveDepth rootNeed
 startReadings       »₅ rootSlot rootReading initNeed initProgram initial
 
 # nextWord  [147]
-noReadings          word B4₁₆ 00₁₆ 43₁₆ 03₁₆   # cbz x3, invalid (+536)
+noReadings            word B4₁₆ 00₁₆ 6B₁₆ E3₁₆ # cbz x3, incompleteMint
 bodyEnd             word EB₁₆ 18₁₆ 03₁₆ 5F₁₆   # cmp x26, x24
 finishLine          opcode condAhead 0E₁₆ C2₁₆ # b.hs completeLine (+118)
 nextSpelling        word F8₁₆ 40₁₆ 87₁₆ 40₁₆   # ldr x0, [x26], #8
 readSpelling        opcode blAhead 00₁₆ D4₁₆   # bl classify (+212)
-unknownWord         word B4₁₆ 00₁₆ 42₁₆ A1₁₆   # cbz x1, unknown (+533)
+unknownWord           word B4₁₆ 00₁₆ 6C₁₆ 41₁₆ # cbz x1, missingWord
 noMarkerHere        opcode cmpImmX 1C₁₆ 3F₁₆   # cmp x1, #7
 nestedMint          opcode condAhead 42₁₆ 20₁₆ # b.eq invalid (+529)
 currentName         opcode load64 03₁₆ E2₁₆    # ldr x2, [sp]
@@ -321,10 +322,11 @@ rankEntry           »₆ freshFormal loadRank olderRank sameFormal seekRank fix
 firstRank           move X9 X5                 # mov x9, x5
 assignRanks         firstRank
 
+# Keep the parameter binding alongside its rank for --explain.
 # tryRank  [192]
 bindRank            opcode blAhead 00₁₆ F3₁₆   # bl record (+243)
 rankKey             word A9₁₆ 00₁₆ 22₁₆ 26₁₆   # stp x6, x8, [x17]
-rankValue           opcode store64 0A₁₆ 29₁₆   # str x9, [x17, #16]
+rankValue             word A9₁₆ 01₁₆ 02₁₆ 29₁₆ # stp x9, x0, [x17, #16]
 usingRank           move X10 X17               # mov x10, x17
 keepRank            opcode blAhead 00₁₆ 3D₁₆   # bl retain (+61)
 passedRule          word B5₁₆ FF₁₆ FB₁₆ 85₁₆   # cbnz x5, readChoice (-36)
@@ -439,11 +441,12 @@ useSlot             move X11 X17               # mov x11, x17
 slotReturn          word D6₁₆ 5F₁₆ 02₁₆ 00₁₆   # ret x16
 depthReady          »₄ incDepth slotDepth useSlot slotReturn
 
+# Store the source token and its role for each surviving reading.
 # retain  [257]
 retainLink          move X16 X30               # mov x16, x30
 programRecord       opcode blAhead 00₁₆ B1₁₆   # bl record (+177)
 reverseOp           word A9₁₆ 00₁₆ 22₁₆ 27₁₆   # stp x7, x8, [x17]
-operatorMode        opcode store64 0A₁₆ 25₁₆   # str x5, [x17, #16]
+operatorMode          opcode blAhead 03₁₆ BE₁₆ # bl saveSpelling
 newOps              move X15 X17               # mov x15, x17
 readingRecord       opcode blAhead 00₁₆ AD₁₆   # bl record (+173)
 nextAndNeeds        word A9₁₆ 00₁₆ 2E₁₆ 23₁₆   # stp x3, x11, [x17]
@@ -479,7 +482,7 @@ countAssigned       »₄ endRanks followRank oneFewer countNext
 # counted  [279]
 unusedFormal        word B5₁₆ FF₁₆ FE₁₆ CB₁₆   # cbnz x11, consider (-10)
 isOpen              word B5₁₆ 00₁₆ 00₁₆ 54₁₆   # cbnz x20, collect (+2)
-ambiguous           word B5₁₆ 00₁₆ 32₁₆ 48₁₆   # cbnz x8, invalid (+402)
+ambiguous             word B5₁₆ 00₁₆ 5A₁₆ E8₁₆ # cbnz x8, ambiguousMint
 counted             »₃ unusedFormal isOpen ambiguous
 
 # collect  [282]
@@ -492,7 +495,7 @@ checkOthers         opcode bBack FF₁₆ EE₁₆     # b consider (-18)
 collect             »₆ completeRecord linkReading readingBody alternativesHead chosenProgram checkOthers
 
 # decided  [288]
-noComplete          word B4₁₆ 00₁₆ 31₁₆ 68₁₆   # cbz x8, invalid (+395)
+noComplete            word B4₁₆ 00₁₆ 5A₁₆ 48₁₆ # cbz x8, incompleteMint
 runClosed           word B4₁₆ 00₁₆ 00₁₆ 74₁₆   # cbz x20, evaluate (+3)
 openValue           opcode movImmX 00₁₆ 00₁₆   # mov x0, #0
 publishRule         opcode bAhead 00₁₆ 3F₁₆    # b publish (+63)
@@ -685,15 +688,15 @@ classify            »₇ sixSymbols mintPrefix mintRest mintCompare elseName mi
 retiredPositive     word 52₁₆ 91₁₆ 5C₁₆ 4A₁₆   # mov w10, #0x8ae2
 positiveRest        word 72₁₆ A0₁₆ 14₁₆ 8A₁₆   # movk w10, #0xa4, lsl #16
 positiveCompare     word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
-positiveMatch       opcode condAhead 22₁₆ E0₁₆ # b.eq invalid (+279)
+positiveMatch         opcode condAhead 4A₁₆ E0₁₆ # b.eq retiredMint
 tickPrefix          word 52₁₆ 90₁₆ DC₁₆ 4A₁₆   # mov w10, #0x86e2
 tickRest            word 72₁₆ A0₁₆ 12₁₆ 4A₁₆   # movk w10, #0x92, lsl #16
 tickCompare         word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
-tickMatch           opcode condAhead 22₁₆ 60₁₆ # b.eq invalid (+275)
+tickMatch             opcode condAhead 4A₁₆ 60₁₆ # b.eq retiredMint
 polarityPrefix      word 52₁₆ 90₁₆ 1C₁₆ 4A₁₆   # mov w10, #0x80e2
 polarityRest        word 72₁₆ A0₁₆ 14₁₆ 0A₁₆   # movk w10, #0xa0, lsl #16
 polarityCompare     word 6B₁₆ 0A₁₆ 01₁₆ 3F₁₆   # cmp w9, w10
-polarityMatch       opcode condAhead 21₁₆ E0₁₆ # b.eq invalid (+271)
+polarityMatch         opcode condAhead 49₁₆ E0₁₆ # b.eq retiredMint
 retiredPart1        »₈ retiredPositive positiveRest positiveCompare positiveMatch tickPrefix tickRest tickCompare tickMatch
 retired             »₅ retiredPart1 polarityPrefix polarityRest polarityCompare polarityMatch
 
@@ -734,7 +737,7 @@ keepLookup          move X16 X30               # mov x16, x30
 selectedEntry       opcode blBack FF₁₆ EF₁₆    # bl findEntry (-17)
 missing             word B4₁₆ 00₁₆ 1F₁₆ C1₁₆   # cbz x1, unknown (+254)
 readEntry           word A9₁₆ 41₁₆ 24₁₆ 20₁₆   # ldp x0, x9, [x1, #16]
-unbound             word B5₁₆ 00₁₆ 1F₁₆ 49₁₆   # cbnz x9, invalid (+250)
+unbound               word B5₁₆ 00₁₆ 4A₁₆ E9₁₆ # cbnz x9, openName
 lookupReturn        word D6₁₆ 5F₁₆ 02₁₆ 00₁₆   # ret x16
 lookup              »₆ keepLookup selectedEntry missing readEntry unbound lookupReturn
 
@@ -969,7 +972,7 @@ newNode             »₈ make rightWidth shape sameWidth sequenceWidth noShape 
 
 # select  [558]
 selectedName        opcode load64 2B₁₆ E0₁₆    # ldr x0, [sp, #80]
-selectedValue       opcode blBack FF₁₆ 7E₁₆    # bl lookup (-130)
+selectedValue         opcode blAhead 02₁₆ A4₁₆ # bl explainChoice
 outputMode          opcode load64 2F₁₆ F7₁₆    # ldr x23, [sp, #88]
 showForm            word B5₁₆ 00₁₆ 05₁₆ B7₁₆   # cbnz x23, unfold (+45)
 rejectBit           opcode condAhead 0F₁₆ 83₁₆ # b.lo badShape (+124)
@@ -1142,26 +1145,26 @@ memory              »₃ reserve reserved map
 
 # invalid  [683]
 syntaxError         opcode movImmW 00₁₆ 20₁₆   # mov w0, #1
-invalidReturn       opcode bAhead 00₁₆ 08₁₆    # b return (+8)
+invalidReturn         opcode bAhead 01₁₆ 32₁₆  # b badMint
 invalid             » syntaxError invalidReturn
 
 # unknown  [685]
 nameError           opcode movImmW 00₁₆ 40₁₆   # mov w0, #2
-unknownReturn       opcode bAhead 00₁₆ 06₁₆    # b return (+6)
+unknownReturn         opcode bAhead 01₁₆ 58₁₆  # b absentName
 unknown             » nameError unknownReturn
 
 # badShape  [687]
 shapeError          opcode movImmW 00₁₆ 60₁₆   # mov w0, #3
-shapeReturn         opcode bAhead 00₁₆ 04₁₆    # b return (+4)
+shapeReturn           opcode bAhead 01₁₆ 5B₁₆  # b badInstruction
 badShape            » shapeError shapeReturn
 
 # usage  [689]
 argumentError       opcode movImmW 08₁₆ 00₁₆   # mov w0, #64
-usageReturn         opcode bAhead 00₁₆ 02₁₆    # b return (+2)
+usageReturn           opcode bAhead 01₁₆ 5E₁₆  # b badArguments
 usage               » argumentError usageReturn
 
 # ioError  [691]
-systemError         opcode movImmW 09₁₆ 40₁₆   # mov w0, #74
+systemError           opcode bAhead 01₁₆ 60₁₆  # b failedIO
 ioError             systemError
 
 # return  [692]
@@ -1194,4 +1197,4 @@ parse               »₄ startup readSource lexer readMints
 interact            »₃ split interactions newNode
 Unfolder            » parse interact
 finish              »₄ outputProgram outputForm memory exit
-Emit                »₅ Unfolder finish project files allocateTraversal
+Emit                »₇ Unfolder finish project files allocateTraversal diagnostics explain

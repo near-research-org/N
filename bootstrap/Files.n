@@ -1,6 +1,6 @@
 # Walk cwd physically. x19 holds the linker's branch table.
 # x21 is the list head, x22 the selected node, identified by device and inode.
-# [next, text, length, reserved] is followed by the bytes and eight zeroes.
+# [next, text, length, path] is followed by source bytes, eight spare bytes and the path.
 
 # scanFiles  [813]
 fileFrame             word A9₁₆ B2₁₆ 7B₁₆ FD₁₆ # stp x29, x30, [sp, #-224]!
@@ -77,12 +77,12 @@ statPointer           opcode load64 32₁₆ E9₁₆  # fts_statp
 diskLength            opcode load64 31₁₆ 38₁₆  # st_size
 negativeLength        word B7₁₆ F8₁₆ 06₁₆ 38₁₆ # tbnz x24, #63, scanAbort
 singleBlock           opcode movImmX 00₁₆ 20₁₆ # mov x0, #1
-fileCapacity          opcode addImmX A3₁₆ 01₁₆ # add x1, x24, #40
+fileCapacity          opcode blAhead 00₁₆ 45₁₆ # bl pathBytes
 allocateFile          callSystem A2₁₆           # calloc
 fileAllocation        word B4₁₆ 00₁₆ 05₁₆ 80₁₆ # cbz x0, scanAbort
 fileData              opcode addImmX 80₁₆ 1B₁₆ # add x27, x0, #32
 linkFile              word A9₁₆ 00₁₆ 6C₁₆ 15₁₆ # stp x21, x27, [x0]
-saveLength            opcode store64 08₁₆ 18₁₆ # str x24, [x0, #16]
+saveLength            opcode blAhead 00₁₆ 43₁₆ # bl storeOrigin
 prependFile           move X21 X0              # mov x21, x0
 fileDevice            word B9₁₆ 40₁₆ 01₁₆ 2A₁₆ # ldr w10, [x9]
 entryDevice           word B9₁₆ 40₁₆ 53₁₆ EB₁₆ # ldr w11, [sp, #80]

@@ -24,6 +24,7 @@ an [installed release](#install-a-release) as the seed.
 ```sh
 make -C bootstrap check
 N="$HOME/Library/Caches/near-n/bootstrap/emit"
+"$N" --explain stdlib/Natural.n +       # + l/0 m/0 = ⊙ l m
 "$N" --unfold stdlib/Core.n keep      # ⊙ ⊥ ⊥
 "$N" --unfold ToN.n                   # the default proof tree
 "$N" bootstrap/Instructions.n RET | xxd -p   # c0035fd6
@@ -160,7 +161,7 @@ as one entry.
 | [Instruction boundaries](#instruction-boundary) | Exact for two readings | In the [sequence width model](ToN.lean#L16681), both old parses of `run word A B C D E` emit exactly when all five arguments are whole instruction blocks. |
 | Input and output laws | Open | When can input roles, output shape and a temporal law determine a unique result while leaving the reading ambiguous? Identify where explicit premises are necessary, as in [addition on numeral chains](ToN.lean#L8040). |
 | Rules as outputs | Open | Could `Δ +` itself yield the unary rule currently written as `𝒩 2× near    Δ + near`? Specify how to distinguish a deliberately open result from a missing argument. |
-| Inference diagnostics | Planned | Show inferred signatures, surviving readings, and the constraint that rules each failed reading out. Trace the unfolding and explain which inputs the expected output forces. Report unresolved choices. |
+| [Inference diagnostics](#explaining-a-mint) | Implemented in part | Inspect each surviving signature and the rules passed in its body. Locate errors and show two witnesses for a closed ambiguity. Explaining rejected constraints and solving backwards from a desired output remain open. |
 | Comparing constructions | Planned | Show a distinguishing input when available. Report redundant constructions only with a stated equality and proof scope. [Equal immediate actions](ToN.lean#L13819) can diverge after evolution. |
 | Exploration in N | Goal | Write examples and inspect inferences directly in `.n`. Reproduce the [`Δ` and `exchange` experiments](#minting-categories) there, then check the general laws independently in Lean. |
 | [The four shared forms](ToN.lean#L1711) | Exact | The two bases share `⊥ ↑ ∥ ∘`. The omitted forms `⊤ →` are precisely the possible outer forms of [trees that can be substituted at every leaf of an unknown input by a single N expression](ToN.lean#L1688). The only [shortest path](ToN.lean#L1736) keeping six of the nine symbols and all closed trees replaces `⊤` with `⊙` first, then `→` with `τ`. |
@@ -323,8 +324,9 @@ Add a second file containing just `𝒩 y v   ↑ v`. Before the addition,
 `f` takes two parameters and the left branch is `τ ⊥`. Afterwards
 the first `y` starts the body, `f` takes one parameter, and the left
 branch is `↑ ↑ ⊥`. Both readings pass. File order makes no difference.
-Keep parameter names fresh across the project. A useful diagnostic
-would show the parameter boundary and the name that established it.
+Keep parameter names fresh across the project. With the first file named
+`example.n`, run `"$N" --explain example.n f` before and after the change.
+The first line reads `f x/0 y/1 = y x`. The second reads `f x/0 = y y x`.
 
 **What information does unfolding keep?** Compare `evolveLift` and
 [`forkInside`](ToN.n#L557). Their full trees are identical. Only the
@@ -585,7 +587,7 @@ Use the GitHub CLI signed in to an account with access to this repository.
 Run from the repository root.
 
 ```sh
-make -C bootstrap install VERSION=n-v0.5.0
+make -C bootstrap install VERSION=n-v0.6.0
 ```
 
 The installer checks the release checksum and code
@@ -617,7 +619,50 @@ for byte, then unfolds and re-emits the compiler. It also tests multi-file
 resolution, ambiguity, cycles, and emission through a small entry file.
 Output goes to `~/Library/Caches/near-n/bootstrap/` unless you set `OUT`.
 The active release stays in place. CI verifies the seed against the pinned
-SHA-256 of the `n-v0.4.1` release.
+SHA-256 of the `n-v0.5.0` release.
+
+## Explaining a mint
+
+Inspect an open rule without choosing any inputs. A parameter marked
+`/0` takes a category. A positive rank takes a rule with that many
+category inputs. In the body a suffix marks where a rule is passed as
+an argument. The suffixes and equals sign are diagnostic text.
+
+```sh
+emit --explain stdlib/Core.n Δ
+# Δ kira/2 near/0 = kira near near
+
+emit --explain ToN.n apart
+# apart near/0 = crossed ∥/2 ↑ near ↑/1 near
+# apart near/0 = crossed ∥/2 ↑/1 near ↑ near
+```
+
+The parameter lists agree. In one reading the second `↑` is the
+unary argument. In the other the first `↑` is. Each line comes from
+one complete reading retained by the [compiler](bootstrap/Explain.n).
+There is no priority between readings. Two different paths can print
+the same line if the difference is inside a referenced definition.
+
+On a closed name, `--explain` prints its name and unfolded tree.
+For a failed closed ambiguity it reports the source location and
+shows two candidate readings of a referenced rule on stderr. For example,
+in a fresh directory create `demo.n` with these lines.
+
+```n
+𝒩 swap kira l m near   kira m l near
+use                    swap ∥ ↑ ⊥ ↑ ⊥
+```
+
+```sh
+emit --explain demo.n
+# ./demo.n:2: ambiguous mint: use
+# swap kira/2 l/0 m/1 near/0 = kira m l near
+# swap kira/2 l/1 m/0 near/0 = kira m l near
+```
+
+The command exits with status 1 and leaves stdout empty. Give
+`↑ ⊥` a name and use it where you want a single category. For example,
+`pair ↑ ⊥` followed by `use swap ∥ pair ↑ ⊥` selects the first signature.
 
 ## The Unfolder
 

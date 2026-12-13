@@ -1,7 +1,7 @@
 # argv is still live. The third optional word selects a mint in the entry file.
 # The original stdin path keeps its name and output mode at sp+80.
 # routeEntry  [700]
-acceptedCount         opcode addImmX 09₁₆ 4B₁₆ # add x11, x10, #2
+acceptedCount         opcode blAhead 01₁₆ FB₁₆ # bl countArgs
 extraCount            word 4B₁₆ 0B₁₆ 00₁₆ 0B₁₆ # sub w11, w0, w11
 entryArgs             opcode cmpImmW 05₁₆ 7F₁₆ # cmp w11, #1
 rejectArgs            opcode condBack FE₁₆ 48₁₆ # b.hi usage
@@ -32,7 +32,7 @@ streamEntry           »₃ rejectExtra streamOptions beginStream
 # projectEntry  [717]
 projectFrame          word D1₁₆ 01₁₆ 83₁₆ FF₁₆ # sub sp, sp, #96
 projectMode           opcode addImmX 09₁₆ 4A₁₆ # add x10, x10, #2
-optionalRoot          word F8₁₆ 6A₁₆ 78₁₆ 2B₁₆ # ldr x11, [x1, x10, lsl #3]
+optionalRoot          opcode blAhead 01₁₆ EB₁₆ # bl readTarget
 projectOptions        word A9₁₆ 05₁₆ 2B₁₆ EB₁₆ # stp x11, x10, [sp, #80]
 emptyIndex            word A9₁₆ 01₁₆ 7F₁₆ FF₁₆ # stp xzr, xzr, [sp, #16]
 noRoot                opcode store64 13₁₆ FF₁₆ # str xzr, [sp, #32]
@@ -60,7 +60,7 @@ nameSlot              opcode addImmX 23₁₆ 29₁₆ # add x9, x25, #8
 hasName               word EB₁₆ 18₁₆ 01₁₆ 3F₁₆ # cmp x9, x24
 rejectMarker          opcode condBack F9₁₆ 42₁₆ # b.hs invalid
 mintedName            opcode load64 01₁₆ 20₁₆  # ldr x0, [x9]
-skipValue             opcode bAhead 00₁₆ 09₁₆  # b indexMint
+skipValue             opcode bAhead 01₁₆ DA₁₆  # b selectRule
 detectHeader          »₆ inputMode streamLine firstWord checkMarker markedLine valueLine
 indexOrRead           »₆ detectHeader nameSlot hasName rejectMarker mintedName skipValue
 
@@ -83,7 +83,7 @@ linesHead             opcode load64 0B₁₆ E9₁₆  # ldr x9, [sp, #16]
 lineKey               word A9₁₆ 00₁₆ 02₁₆ 29₁₆ # stp x9, x0, [x17]
 tokenRange            word A9₁₆ 01₁₆ 62₁₆ 39₁₆ # stp x25, x24, [x17, #16]
 saveLine              opcode store64 0B₁₆ F1₁₆ # str x17, [sp, #16]
-nextLineBase          move X25 X24             # mov x25, x24
+nextLineBase          opcode blAhead 00₁₆ E3₁₆ # bl nextRange
 keepScanning          opcode bBack FD₁₆ 54₁₆   # b scanByte
 indexMint             »₇ lineRecord linesHead lineKey tokenRange saveLine nextLineBase keepScanning
 
@@ -95,7 +95,7 @@ nextFile              opcode load64 00₁₆ 00₁₆  # ldr x0, [x0]
 saveFile              opcode store64 03₁₆ E0₁₆ # str x0, [sp]
 moreFiles             word B5₁₆ FF₁₆ FB₁₆ E0₁₆ # cbnz x0, indexFile
 activeRoot            opcode load64 13₁₆ E0₁₆  # ldr x0, [sp, #32]
-missingRoot           word B4₁₆ FF₁₆ F6₁₆ 60₁₆ # cbz x0, unknown
+missingRoot           word B4₁₆ 00₁₆ 20₁₆ C0₁₆ # cbz x0, noEntryMint
 chooseRoot            opcode store64 2B₁₆ E0₁₆ # str x0, [sp, #80]
 advanceFileIndex      »₆ selectionMode selectStream indexedFile nextFile saveFile moreFiles
 indexNext             »₄ advanceFileIndex activeRoot missingRoot chooseRoot
@@ -109,7 +109,7 @@ needFamily            opcode load64 0B₁₆ E1₁₆  # ldr x1, [sp, #16]
 sameName              opcode blBack FE₁₆ A1₁₆  # bl candidate
 noMembers             word B4₁₆ 00₁₆ 02₁₆ 81₁₆ # cbz x1, resumeParent
 tokenEnd              opcode load64 0C₁₆ 22₁₆  # ldr x2, [x1, #24]
-cyclicUse             word 37₁₆ 07₁₆ F5₁₆ 62₁₆ # tbnz x2, #0, invalid
+cyclicUse             word 37₁₆ 00₁₆ 1E₁₆ A2₁₆ # tbnz x2, #0, cycleMint
 alreadyRead           word 37₁₆ 08₁₆ 01₁₆ E2₁₆ # tbnz x2, #1, nextMember
 markVisiting          opcode addImmX 04₁₆ 42₁₆ # add x2, x2, #1
 saveVisiting          opcode store64 0C₁₆ 22₁₆ # str x2, [x1, #24]
