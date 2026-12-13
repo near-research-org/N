@@ -43,6 +43,34 @@ check:
 	printf '∥ ∘ $(root_tick) ⊥ ↑ ⊥ ∥ ∘ ↑ $(root_tick) $(keep) $(root_tick) $(root_tick) $(keep) ↑ $(root_tick) ⊥\n' | cmp - "$(OUT)/forms"
 	printf 'k $(keep)\ns ⊙ ∥ k ⊥ ∘ k k\n' | "$(OUT)/2/emit" --unfold s > "$(OUT)/parallel"
 	printf '∥ ∘ $(keep) $(keep) ∘ ⊥ ⊥\n' | cmp - "$(OUT)/parallel"
+	# The same body accepts a binary rule or two unary rules. Compare with
+	# hand expansions, including the reversed operands of a user rule.
+	printf '%s\n' 'k $(keep)' '𝒩 twice kira near kira near near' \
+	  '𝒩 exchange kira l m ∥ kira l m kira m l' \
+	  '𝒩 join near ↑ near' '𝒩 join l m ∘ m l' \
+	  'a exchange join k ⊥' 'b exchange ↑ k τ' \
+	  'c twice join join ⊥' 'actual ∥ a ∥ b c' > "$(OUT)/open.n"
+	"$(OUT)/2/emit" --unfold actual < "$(OUT)/open.n" > "$(OUT)/open"
+	printf 'k $(keep)\nexpected ∥ ∥ ∘ ⊥ k ∘ k ⊥ ∥ ∥ ↑ k τ ↑ τ k ∘ ↑ ⊥ ↑ ⊥\n' | \
+	  "$(OUT)/2/emit" --unfold expected | cmp - "$(OUT)/open"
+	# A fifth parameter can supply a four-argument rule through another mint.
+	printf '%s\n' '𝒩 run kira l near m last kira l near m last' \
+	  '𝒩 pairs l near m kira ∥ ∥ l near ∥ m kira' \
+	  '𝒩 repeatFour kira near run kira near near near near' \
+	  'result repeatFour pairs ⊥' | "$(OUT)/2/emit" --unfold result > "$(OUT)/four"
+	printf '∥ ∥ ⊥ ⊥ ∥ ⊥ ⊥\n' | cmp - "$(OUT)/four"
+	"$(OUT)/2/emit" --unfold join < "$(OUT)/open.n" > "$(OUT)/invalid.bin"; test $$? -eq 1
+	test ! -s "$(OUT)/invalid.bin"
+	# Every declaration must check, even after the requested name.
+	@for bad in '𝒩' '𝒩 f ⊥' '𝒩 f near' '𝒩 f near m ↑ near' '𝒩 f k ↑ k' \
+	  '𝒩 f near f near' '𝒩 f near ∥ near later\nlater ⊥' '𝒩 f near ∥ near' \
+	  'x twice ↑ k' 'x twice ∘' 'x twice ∘ k k' 'x twice twice k' \
+	  '𝒩 join near τ near\nx join k' '𝒩 join l m ∥ l m\nx twice join k' \
+	  '𝒩 join l m ∘ m l\nx twice join k' 'k ⊥' '𝒩 k near near'; do \
+	  (cat "$(OUT)/open.n"; printf '%b\n' "$$bad") | "$(OUT)/2/emit" --unfold k > "$(OUT)/invalid.bin"; \
+	  rc=$$?; { test $$rc -eq 1 || test $$rc -eq 2; } && test ! -s "$(OUT)/invalid.bin" || \
+	    { echo "Expected invalid mint for $$bad" >&2; exit 1; }; \
+	done
 	# Reserve whole tokens only. No retired spelling can be rebound or used.
 	@for line in '⊥ ⊥' '↑ ⊥' '∥ ⊥' '∘ ⊥' 'τ ⊥' '⊙ ⊥' '⊤ ⊥' '→ ⊥' '† ⊥' 'x ⊤' 'x → ⊥' 'x † ⊥'; do \
 	  printf 's ⊥\n%s\n' "$$line" | "$(OUT)/2/emit" --unfold s > "$(OUT)/invalid.bin"; \
@@ -61,6 +89,8 @@ check:
 	cmp "$(OUT)/ret.bin" "$(OUT)/instruction.bin"
 	(cat ARM64.n; printf 'word ∘ ⊙ flip RET MOV\n') | "$(OUT)/2/emit" word > "$(OUT)/pair.bin"
 	printf '\340\003\001\252\051\240\374\077' | cmp - "$(OUT)/pair.bin"
+	(cat ARM64.n; printf '\n𝒩 testWords l m ∘ m l\nwords testWords MOV ⊙ flip RET\n') | \
+	  "$(OUT)/2/emit" words | cmp - "$(OUT)/pair.bin"
 	printf 'bad ∘ ⊥\n' | "$(OUT)/2/emit" bad > "$(OUT)/invalid.bin"; test $$? -eq 1
 	test ! -s "$(OUT)/invalid.bin"
 	@if test -f ../ToN.n; then "$(OUT)/2/emit" --unfold ToN < ../ToN.n > "$(OUT)/theory"; fi

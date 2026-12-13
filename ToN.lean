@@ -2194,28 +2194,108 @@ private def symbols (word : String) : Option (Name × Nat) :=
   | "⊙" => some (``N.act, 2)
   | _ => none
 
+-- A zero rank requests a category. A positive rank requests a rule
+-- accepting that many categories. A repeated formal keeps its rank.
+private structure Entry where
+  symbol : Ident
+  inputs : List Nat
+
+private abbrev Library := Std.HashMap String (List Entry)
+
+private def candidates (lib : Library) (word : String) : List Entry :=
+  match symbols word with
+  | some (op, arity) => [⟨mkIdent op, List.replicate arity 0⟩]
+  | none => lib.getD word []
+
+private structure Reading where
+  needs : List Nat := [0]
+  ranks : List (String × Nat) := []
+  rev : List (Ident × Nat) := []
+
+private def localId (s : String) := mkIdent (Name.mkSimple ("param_" ++ s))
+
+-- Keep all parses until a surrounding use supplies the missing ranks.
+-- A rule in argument position consumes no operands of its own.
+private def consume (r : Reading) (word : String) (choices : List Entry)
+    (left : Nat) : List Reading := Id.run do
+  let want :: rest := r.needs | return []
+  if rest.length > left then return []
+  let room := left - rest.length
+  if !choices.isEmpty then
+    return choices.filterMap fun d =>
+      if want == 0 && d.inputs.length ≤ room then
+        some {r with needs := d.inputs ++ rest, rev := (d.symbol,d.inputs.length) :: r.rev}
+      else if want != 0 && d.inputs == List.replicate want 0 then
+        some {r with needs := rest, rev := (d.symbol,0) :: r.rev}
+      else none
+  let seen := r.ranks.lookup word
+  let options := seen.elim (if want == 0 then List.range (room+1) else [want]) (fun k => [k])
+  return options.filterMap fun rank =>
+    if (want == 0 && rank > room) || (want != 0 && rank != want) then none
+    else
+      let arity := if want == 0 then rank else 0
+      let ranks := if seen.isSome then r.ranks else (word,rank) :: r.ranks
+      some ⟨List.replicate arity 0 ++ rest, ranks, (localId word,arity) :: r.rev⟩
+
+-- The kernel checks an ordinary typed Lean definition per reading.
+private def defineReading (id : Ident) (params : List String) (r : Reading) : CommandElabM Entry := do
+  let mut stack : List (TSyntax `term) := []
+  for (op, arity) in r.rev do
+    let args := (stack.take arity).toArray
+    stack := (← `($op $args*)) :: stack.drop arity
+  let [value] := stack | throwError "incomplete body for {id}"
+  let mut body := value
+  let mut ty ← `(N.Category)
+  let mut inputs := []
+  for param in params.reverse do
+    let some k := r.ranks.lookup param | throwError "unused parameter {param}"
+    let mut arg ← `(N.Category)
+    for _ in [:k] do arg ← `(N.Category → $arg)
+    body ← `(fun ($(localId param) : $arg) => $body)
+    ty ← `($arg → $ty)
+    inputs := k :: inputs
+  elabCommand (← `(def $id : $ty := $body))
+  return ⟨id, inputs⟩
+
 elab "read_n " filename:str : command => do
   let dir := (System.FilePath.mk (← getFileName)).parent.getD "."
   let source ← IO.FS.readFile (dir / filename.getString)
-  let mut known : List String := []
+  let mut lib : Library := {}
   for line in source.splitOn "\n" do
     let code := (line.takeWhile (· != '#')).toString
-    let name :: words := ((code.split Char.isWhitespace).toList.map (·.toString)).filter (· != "") | continue
-    if known.contains name || retired name || (symbols name).isSome then throwError "invalid mint {name}"
-    let mut stack : List (TSyntax `term) := []
-    for word in words.reverse do
-      match symbols word with
-      | none =>
-        if retired word then throwError "{name} uses retired symbol {word}"
-        unless known.contains word do throwError "{name} uses unknown mint {word}"
-        stack := (← `($(mintName word))) :: stack
-      | some (op, arity) =>
-        if stack.length < arity then throwError "{name} lacks an operand for {word}"
-        let args := (stack.take arity).toArray
-        stack := (← `($(mkIdent op) $args*)) :: stack.drop arity
-    let [body] := stack | throwError "expected one expression for {name}"
-    elabCommand (← `(def $(mintName name) : N.Category := $body))
-    known := name :: known
+    if code.contains (Char.ofNat 0) then throwError "invalid NUL in source"
+    let space := fun (c : Char) => c.isWhitespace || c.toNat == 11 || c.toNat == 12
+    let tokens := ((code.split space).toList.map (·.toString)).filter (· != "")
+    if tokens.isEmpty then continue
+    let marked := tokens.head? == some "𝒩"
+    let name :: words := (if marked then tokens.drop 1 else tokens) | throwError "missing mint name"
+    let prior := candidates lib name
+    if name == "𝒩" || retired name || (symbols name).isSome ||
+        prior.any (fun d => !marked || d.inputs.isEmpty) then throwError "invalid mint {name}"
+    let mut params := []
+    if marked then
+      for w in words do
+        if w == name || retired w || w == "𝒩" then throwError "invalid parameter {w} in {name}"
+        if params.contains w || !(candidates lib w).isEmpty then break
+        params := w :: params
+      if params.isEmpty then throwError "missing parameters for {name}"
+    let body := words.drop params.length
+    let mut readings : List Reading := [{}]
+    let mut left := body.length
+    for word in body do
+      let choices := candidates lib word
+      if word == name || (choices.isEmpty && !params.contains word) then
+        throwError "{name} uses unknown mint {word}"
+      left := left - 1
+      readings := readings.flatMap fun r => consume r word choices left
+    let complete := readings.filter fun r => r.needs.isEmpty && r.ranks.length == params.length
+    if complete.isEmpty then throwError "no complete reading of {name}"
+    if !marked && complete.length != 1 then throwError "ambiguous mint {name}"
+    let mut entries := prior
+    for r in complete do
+      let id := if marked then mkIdent (Name.mkSimple s!"rule_{entries.length}_{name}") else mintName name
+      entries := (← defineReading id params.reverse r) :: entries
+    lib := lib.insert name entries
 
 end N.Source
 
@@ -15263,6 +15343,894 @@ theorem theory : Theory.{u} m_ToN where
 
 end ToN
 
+/-! ## Which parts of an open mint can be inferred?
+
+In the prefix declaration `𝒩 twice kira near   kira near near`, near fills both
+inputs and kira supplies their relation. Work in the existing model of open
+expressions. Instantiating a definition preserves its alphabet, even with
+repeated inputs. Here we investigate mathematical meaning and identification
+from unfolded trees. The two rank proofs concern the prefix grammar.
+-/
+namespace N
+
+theorem Express.instantiate {ι κ : Type} {u : Alphabet}
+    {f : (ι → Category) → Category} (body : Express u f)
+    {g : ι → (κ → Category) → Category} (args : ∀ i, Express u (g i)) :
+    Express u (fun x => f (fun i => g i x)) := by
+  induction body with
+  | var i => exact args i
+  | yes p => exact .yes p
+  | no p => exact .no p
+  | up p _ h => exact .up p h
+  | next p _ h => exact .next p h
+  | both p _ _ h k => exact .both p h k
+  | chain p _ _ h k => exact .chain p h k
+  | flip p _ h => exact .flip p h
+  | evolve p _ h => exact .evolve p h
+  | apply p _ _ h k => exact .apply p h k
+
+end N
+
+namespace N.OpenRules
+open Category
+
+/-! ### When a name can supply either an input or a rule
+
+Read the arities of a prefix body backwards. Each occurrence consumes its
+arity in completed trees and puts one tree back. This tests the shape of
+one body for a fixed assignment of arities. Every occurrence of a given
+parameter uses the same arity. -/
+
+private def stack : List Nat → Nat → Prop
+  | [], n => n = 1
+  | k :: ks, n => k ≤ n ∧ stack ks (n - k + 1)
+
+def parses (arities : List Nat) := stack arities.reverse 0
+
+-- The last x must be a tree. This forces f to be binary.
+theorem twiceRanks (f x : Nat) : parses [f,x,x] ↔ f = 2 ∧ x = 0 := by
+  constructor
+  · intro h
+    have hx : x = 0 := Nat.eq_zero_of_le_zero h.1
+    cases hx
+    match f with
+    | 0 | 1 => exact Nat.noConfusion (Nat.succ.inj h.2.2.2)
+    | 2 => exact ⟨rfl,rfl⟩
+    | n+3 => exact (Nat.not_succ_le_self 2 (Nat.le_trans (Nat.le_add_left 3 n) h.2.2.1)).elim
+  · rintro ⟨rfl,rfl⟩
+    exact ⟨Nat.le_refl _,Nat.zero_le _,Nat.le_refl _,rfl⟩
+
+-- The body ∥ f a b f b a has exactly two legal signatures. The first
+-- gives ∥ (f a b) (f b a). The second gives ∥ (f a) (b (f (b a))).
+theorem exchangeRanks (f a b : Nat) :
+    parses [2,f,a,b,f,b,a] ↔ a = 0 ∧ ((f = 2 ∧ b = 0) ∨ (f = 1 ∧ b = 1)) := by
+  constructor
+  · intro h
+    have ha : a = 0 := Nat.eq_zero_of_le_zero h.1
+    cases ha
+    refine ⟨rfl,?_⟩
+    match b with
+    | 0 =>
+      match f with
+      | 0 | 1 => exact Nat.noConfusion (Nat.succ.inj h.2.2.2.2.2.2.2)
+      | 2 => exact .inl ⟨rfl,rfl⟩
+      | n+3 => exact (Nat.not_succ_le_self 2 (Nat.le_trans (Nat.le_add_left 3 n) h.2.2.1)).elim
+    | 1 =>
+      match f with
+      | 0 => exact Nat.noConfusion (Nat.succ.inj h.2.2.2.2.2.2.2)
+      | 1 => exact .inr ⟨rfl,rfl⟩
+      | n+2 => exact (Nat.not_succ_le_self 1 (Nat.le_trans (Nat.le_add_left 2 n) h.2.2.1)).elim
+    | n+2 => exact (Nat.not_succ_le_self 1 (Nat.le_trans (Nat.le_add_left 2 n) h.2.1)).elim
+  · rintro ⟨rfl,⟨rfl,rfl⟩|⟨rfl,rfl⟩⟩ <;>
+      exact ⟨by decide,by decide,by decide,by decide,by decide,by decide,by decide,rfl⟩
+
+-- The two uses of the input must agree, even when the rule itself is supplied.
+def twice {A B : Type} (f : A → A → B) (x : A) : B := f x x
+
+-- Even a user-supplied binary rule can be specialized to its diagonal.
+theorem repeated {u : Alphabet} {f : Category → Category → Category}
+    (h : Express u (fun r : Bool → Category => f (r false) (r true))) :
+    Express u (unary (twice f)) :=
+  h.instantiate (g := fun _ (r : Unit → Category) => r ()) (fun _ => .var ())
+
+-- Allow a change of both the inputs and the outputs that respects
+-- the combining rule. Uniform use should respect the same change.
+abbrev Scheme := {A B : Type} → (A → A → B) → A → B
+
+def Uniform (t : Scheme) : Prop :=
+  ∀ {A B C D : Type} (f : A → A → B) (g : C → C → D)
+    (i : A → C) (o : B → D), (∀ a b, o (f a b) = g (i a) (i b)) →
+    ∀ a, o (t f a) = t g (i a)
+
+theorem twiceUniform : Uniform (@twice) := fun _ _ _ _ h x => h x x
+
+-- A structure-preserving map from a one-element example forces the answer.
+theorem forced (t : Scheme) (h : Uniform t) {A B : Type}
+    (f : A → A → B) (x : A) : t f x = f x x :=
+  (h (fun (_ _ : Unit) => ()) f (fun _ => x) (fun _ => f x x) (fun _ _ => rfl) ()).symm
+
+-- Supplying the same input twice hides the order of the two roles.
+theorem orderHidden :
+    (∀ x, twice sequence x = twice (fun a b => sequence b a) x) ∧
+    sequence construct refute ≠ sequence refute construct :=
+  ⟨fun _ => rfl, fun e => Category.noConfusion (sequence.inj e).1⟩
+
+def thenRun (a b : Category) := act (sequence a b) construct
+
+-- An exact boundary, on arbitrary finite N categories.
+theorem agreeExactly (x : Category) :
+    twice act x = twice thenRun x ↔ Plain x := by
+  change act x x = act x (act x construct) ↔ Plain x
+  exact ⟨fun e => (Futures.Laws.boundary x).1.mpr (Content.Compass.cancelAction x e).symm,
+    fun h => congrArg (act x) ((Futures.Laws.boundary x).1.mp h).symm⟩
+
+theorem counterexample :
+    twice act Source.m_selfDual = Source.m_selfDual ∧
+    twice thenRun Source.m_selfDual = construct ∧
+    act (twice act Source.m_selfDual) construct = refute ∧
+    act (twice thenRun Source.m_selfDual) construct = construct :=
+  ⟨rfl,rfl,rfl,rfl⟩
+
+theorem chainPlain {x : Category} (h : FTN.Chains.Chain x) : Plain x := by
+  induction h with
+  | yes | no => trivial
+  | up _ ih | next _ ih => exact ih
+
+-- On all signed words, including both signs and any number of lifts and ticks.
+theorem wordAgreement {x} (h : FTN.Chains.Chain x) :
+    twice act x = twice thenRun x :=
+  (agreeExactly x).mpr (chainPlain h)
+
+theorem doubling (n) :
+    twice act (FTN.numeral n) = FTN.numeral (n+n) :=
+  FTN.addition n n
+
+open FTN.Chains FTN.Hamilton in
+theorem squaring (A B : Q Int) {x} (h : Chain x) :
+    value A B (twice act x) (h.apply h) = mul (value A B x h) (value A B x h) :=
+  valueAct A B h h
+
+theorem dualInput (x y : Category) : act x (dual y) = dual (act x y) := by
+  induction x generalizing y with
+  | construct | refute => rfl
+  | pile _ p => exact congrArg pile (p y)
+  | tick _ p => exact congrArg tick (p y)
+  | parallel _ _ p q => exact paired parallel (p y) (q y)
+  | sequence a b p q => exact (congrArg (act a) (q y)).trans (p (act b y))
+
+-- The two signs already compute through the same rule in this fragment.
+theorem signedSquare (x : Category) (h : Plain x) :
+    twice act (dual x) = twice act x := by
+  change act (dual x) (dual x) = act x x
+  rw [plainFlip h, dualInput, involution]
+
+-- An arbitrary case split would add expressive power even to the full vocabulary.
+theorem noSignDispatch {f : Category → Category} (p : Definable f)
+    (pos : f construct = construct) (neg : f refute = tick construct) : False := by
+  have trace := Macros.originate p (fun _ => refute)
+  have t : Macros.has .tick (f refute) := neg.symm ▸ (show Macros.has .tick (tick construct) from .inl rfl)
+  rcases trace.2 .tick t with h | ⟨_,h,_⟩
+  · change Macros.has .tick (f construct) at h
+    rw [pos] at h
+    exact h
+  · exact h
+
+end N.OpenRules
+
+/-! ### Inferring a structural pattern from two observations
+
+The shapes themselves can be inferred. Each input may be copied, dropped,
+permuted, or used in either polarity. All finite constants are allowed. -/
+namespace N.OpenRules
+open Category
+
+private theorem together {A B C : Type} (f : A → B → C) {a b c d} (p : a = b) (q : c = d) :
+    f a c = f b d := by cases p; cases q; rfl
+
+inductive Pattern where
+  | fixedYes | fixedNo
+  | pos (i : Nat) | neg (i : Nat)
+  | lift (p : Pattern) | next (p : Pattern)
+  | both (p q : Pattern) | seq (p q : Pattern)
+
+def fill : Pattern → (Nat → Category) → Category
+  | .fixedYes, _ => construct
+  | .fixedNo, _ => refute
+  | .pos i, r => r i
+  | .neg i, r => dual (r i)
+  | .lift p, r => pile (fill p r)
+  | .next p, r => tick (fill p r)
+  | .both p q, r => parallel (fill p r) (fill q r)
+  | .seq p q, r => sequence (fill p r) (fill q r)
+
+-- A tick at a fixed position wraps the root of the substituted subtree.
+theorem structural (p : Pattern) : Express Vocabulary.six.alphabet (fill p) := by
+  have neg : Express Vocabulary.six.alphabet (fun _ : Nat → Category => refute) := .no rfl
+  have pos : Express Vocabulary.six.alphabet (fun _ : Nat → Category => construct) :=
+    .apply rfl neg neg
+  induction p with
+  | fixedYes => exact pos
+  | fixedNo => exact neg
+  | pos i => exact .var i
+  | neg i => exact .apply rfl neg (.var i)
+  | lift _ h => exact .up rfl h
+  | next _ h => exact .apply rfl (.evolve rfl pos) h
+  | both _ _ h k => exact .both rfl h k
+  | seq _ _ h k => exact .chain rfl h k
+
+def blank (_ : Nat) := construct
+def mark (i : Nat) := tick (FTN.numeral i)
+
+-- The first answer supplies the exact tree shape. The second labels its
+-- leaves. Return an arbitrary candidate on malformed input, then check it.
+def guess : Category → Category → Pattern
+  | construct, t => match t with
+    | tick y => .pos (height y)
+    | construct | refute | pile _ | parallel _ _ | sequence _ _ => .fixedYes
+  | refute, t => match t with
+    | tick y => .neg (height y)
+    | construct | refute | pile _ | parallel _ _ | sequence _ _ => .fixedNo
+  | pile a, t => match t with
+    | pile b => .lift (guess a b)
+    | construct | refute | tick _ | parallel _ _ | sequence _ _ => .fixedYes
+  | tick a, t => match t with
+    | tick b => .next (guess a b)
+    | construct | refute | pile _ | parallel _ _ | sequence _ _ => .fixedYes
+  | parallel a b, t => match t with
+    | parallel c d => .both (guess a c) (guess b d)
+    | construct | refute | pile _ | tick _ | sequence _ _ => .fixedYes
+  | sequence a b, t => match t with
+    | sequence c d => .seq (guess a c) (guess b d)
+    | construct | refute | pile _ | tick _ | parallel _ _ => .fixedYes
+
+theorem readNegative (i) : height (dual (FTN.numeral i)) = i := by
+  induction i with
+  | zero => rfl
+  | succ _ h => exact congrArg Nat.succ h
+
+theorem recover (p : Pattern) : guess (fill p blank) (fill p mark) = p := by
+  induction p with
+  | fixedYes | fixedNo => rfl
+  | pos i => exact congrArg Pattern.pos (FTN.readNumeral i)
+  | neg i => exact congrArg Pattern.neg (readNegative i)
+  | lift _ h => exact congrArg Pattern.lift h
+  | next _ h => exact congrArg Pattern.next h
+  | both _ _ h k => exact together Pattern.both h k
+  | seq _ _ h k => exact together Pattern.seq h k
+
+-- Sound acceptance criterion for a possibly inconsistent pair of observations.
+-- If the replay fails, no other pattern could repair it.
+def Matches (p : Pattern) (a b : Category) := fill p blank = a ∧ fill p mark = b
+
+theorem unique {p a b} (h : Matches p a b) : p = guess a b :=
+  (recover p).symm.trans (together guess h.1 h.2)
+
+theorem infer (a b) : Matches (guess a b) a b ↔ ∃ p, Matches p a b := by
+  constructor
+  · exact fun h => ⟨_,h⟩
+  · rintro ⟨p,h⟩
+    exact unique h ▸ h
+
+-- Return the unique pattern or report failure. The caller supplies the
+-- full results of the blank and marked runs, in that order.
+def identify (a b : Category) : Option Pattern :=
+  let p := guess a b
+  if Futures.matchesTree (fill p blank) a = true ∧ Futures.matchesTree (fill p mark) b = true
+  then some p else none
+
+theorem identified (p a b) : identify a b = some p ↔ Matches p a b := by
+  let q := guess a b
+  have test (x y) : Futures.matchesTree x y = true ↔ x = y :=
+    ⟨Futures.hit,fun e => e ▸ Futures.self x⟩
+  unfold identify
+  dsimp only
+  split
+  · rename_i h
+    have m : Matches q a b := ⟨(test _ _).mp h.1,(test _ _).mp h.2⟩
+    constructor
+    · intro e
+      exact Option.some.inj e ▸ m
+    · intro r
+      exact congrArg some (unique r).symm
+  · rename_i h
+    constructor
+    · intro e
+      cases e
+    · intro r
+      have m : Matches (guess a b) a b := unique r ▸ r
+      exact (h ⟨(test _ _).mpr m.1,(test _ _).mpr m.2⟩).elim
+
+-- The two outputs recover the body of reverseCopy a b = ∘ b ∥ a ⊙ flip b.
+-- They retain both occurrences of b, including the one in the other polarity.
+theorem reverseCopy :
+    identify (sequence construct (parallel construct refute))
+      (sequence (mark 1) (parallel (mark 0) (dual (mark 1)))) =
+      some (.seq (.pos 1) (.both (.pos 0) (.neg 1))) ∧
+    identify construct (parallel construct construct) = none :=
+  ⟨rfl,rfl⟩
+
+def literal : Category → Pattern
+  | construct => .fixedYes
+  | refute => .fixedNo
+  | pile a => .lift (literal a)
+  | tick a => .next (literal a)
+  | parallel a b => .both (literal a) (literal b)
+  | sequence a b => .seq (literal a) (literal b)
+
+theorem literalFill (t : Category) (x) : fill (literal t) x = t := by
+  induction t with
+  | construct | refute => rfl
+  | pile _ h => exact congrArg pile h
+  | tick _ h => exact congrArg tick h
+  | parallel _ _ h k => exact together parallel h k
+  | sequence _ _ h k => exact together sequence h k
+
+-- No single experiment can do this, even with one parameter used once.
+-- At the tested value a, pairing x with a hides which side x was on.
+theorem oneInsufficient (r : Nat → Category) :
+    ∃ p q, fill p r = fill q r ∧ ∃ s, fill p s ≠ fill q s := by
+  let a := r 0
+  refine ⟨.both (.pos 0) (literal a), .both (literal a) (.pos 0), ?_, fun _ => τ a, ?_⟩
+  · change parallel a (fill (literal a) r) = parallel (fill (literal a) r) a
+    rw [literalFill]
+  · intro e
+    have h : τ a = a := (parallel.inj e).1.trans (literalFill a _)
+    exact Nat.succ_ne_self (height a) ((progress a).symm.trans (congrArg height h))
+
+-- Two structural probes cannot be silently promoted to a test for all dynamics.
+-- The two rules even coincide on arbitrarily many sequence-free probes.
+theorem limit :
+    (∀ x, Plain x → twice act x = twice thenRun x) ∧
+    (∃ y, twice act y ≠ twice thenRun y) :=
+  ⟨fun x => (agreeExactly x).mpr,
+   Source.m_selfDual, fun h => (agreeExactly _).mp h⟩
+
+end N.OpenRules
+
+/-! ### Recovering a fixed action from one observed input and output
+
+Here we know the missing rule occurs as the left input of ⊙. Identify it
+up to agreement on every argument. Distinct stored sequences can implement
+the same action.
+-/
+namespace N.OpenRules
+open Category Vocabulary
+
+theorem edgesDual (x) : edges (dual x) = edges x := by
+  induction x with
+  | construct | refute => rfl
+  | pile _ h | tick _ h => exact congrArg Nat.succ h
+  | parallel a b h k =>
+    change edges (dual a) + edges (dual b) + 2 = edges a + edges b + 2
+    rw [h,k]
+  | sequence a b h k =>
+    change edges (dual b) + edges (dual a) + 2 = edges a + edges b + 2
+    rw [h,k,Nat.add_comm (edges b)]
+
+theorem atLeast (x a) : edges x ≤ edges (graft a x) := by
+  induction a with
+  | construct => exact Nat.le_refl _
+  | refute => exact Nat.le_of_eq (edgesDual x).symm
+  | pile _ h | tick _ h => exact Nat.le.step h
+  | parallel _ _ h _ | sequence _ _ h _ =>
+    exact Nat.le.step (Nat.le.step (Nat.le_trans h (Nat.le_add_right _ _)))
+
+-- The argument and its dual have equally many edges. A strict parent
+-- has more. Cut at exactly that size and read the sign by comparison.
+def cut (x z rest : Category) : Category :=
+  if edges z = edges x then if Futures.matchesTree z x = true then construct else refute else rest
+
+def readBack (x : Category) : Category → Category
+  | construct => cut x construct construct
+  | refute => cut x refute refute
+  | pile a => cut x (pile a) (pile (readBack x a))
+  | tick a => cut x (tick a) (tick (readBack x a))
+  | parallel a b => cut x (parallel a b) (parallel (readBack x a) (readBack x b))
+  | sequence a b => cut x (sequence a b) (sequence (readBack x a) (readBack x b))
+
+theorem endCut (x z) (e : edges z = edges x) :
+    readBack x z = if Futures.matchesTree z x = true then construct else refute := by
+  cases z <;> rw [readBack,cut,ite_eq_left e]
+
+theorem longer (x a) : edges (graft a x) + 1 ≠ edges x :=
+  (Nat.ne_of_lt (Nat.lt_succ_of_le (atLeast x a))).symm
+
+theorem wider (x a b) : edges (graft a x) + edges (graft b x) + 2 ≠ edges x :=
+  (Nat.ne_of_lt (Nat.lt_succ_of_le (Nat.le.step
+    (Nat.le_trans (atLeast x a) (Nat.le_add_right _ _))))).symm
+
+theorem undo (x) (hx : dual x ≠ x) (a) : readBack x (graft a x) = a := by
+  induction a with
+  | construct => exact (endCut x x rfl).trans (ite_eq_left (Futures.self x))
+  | refute => exact (endCut x (dual x) (edgesDual x)).trans (ite_eq_right (fun e => hx (Futures.hit e)))
+  | pile a h =>
+    change readBack x (pile (graft a x)) = pile a
+    rw [readBack,cut,ite_eq_right (show edges (pile (graft a x)) ≠ edges x from longer x a),h]
+  | tick a h =>
+    change readBack x (tick (graft a x)) = tick a
+    rw [readBack,cut,ite_eq_right (show edges (tick (graft a x)) ≠ edges x from longer x a),h]
+  | parallel a b h k =>
+    change readBack x (parallel (graft a x) (graft b x)) = parallel a b
+    rw [readBack,cut,ite_eq_right (show edges (parallel (graft a x) (graft b x)) ≠ edges x from wider x a b),h,k]
+  | sequence a b h k =>
+    change readBack x (sequence (graft a x) (graft b x)) = sequence a b
+    rw [readBack,cut,ite_eq_right (show edges (sequence (graft a x) (graft b x)) ≠ edges x from wider x a b),h,k]
+
+theorem readAction (x) (hx : dual x ≠ x) (r) :
+    readBack x (act r x) = act r construct :=
+  (congrArg (readBack x) (superposition r x)).trans (undo x hx _)
+
+theorem oneExample (x) :
+    (∀ a b, act a x = act b x → sameAction a b) ↔ dual x ≠ x := by
+  constructor
+  · intro h eq
+    have e : refute = construct := h refute construct eq construct
+    exact Category.noConfusion e
+  · intro hx a b e
+    exact (oneObservation a b).mpr ((readAction x hx a).symm.trans
+      ((congrArg (readBack x) e).trans (readAction x hx b)))
+
+-- If a fixed native action can explain the example, this is its normal form.
+-- Replaying on that argument tests existence. Uniqueness is up to sameAction.
+theorem fits (x z) (hx : dual x ≠ x) :
+    (∃ r, act r x = z) ↔ act (readBack x z) x = z := by
+  constructor
+  · rintro ⟨r,rfl⟩
+    rw [readAction x hx r]
+    exact plainCompose r (x := construct) trivial x
+  · intro e
+    exact ⟨_,e⟩
+
+end N.OpenRules
+
+/-! ### Which input distinguishes four readings of twice? -/
+namespace N.OpenRules
+open Category Vocabulary
+
+theorem signed {x} (h : Plain x) : dual x ≠ x := by
+  induction x with
+  | construct | refute => exact fun e => Category.noConfusion e
+  | tick _ p => exact fun e => p h (tick.inj e)
+  | pile _ p => exact fun e => p h (pile.inj e)
+  | parallel _ _ p _ => exact fun e => p h.1 (parallel.inj e).1
+  | sequence => exact h.elim
+
+-- Only copy itself hides all three choices at once.
+theorem triple (x) : (twice parallel x = twice act x ∧ twice act x = twice thenRun x) ↔
+    x = Source.m_copy := by
+  constructor
+  · rintro ⟨e,d⟩
+    have p := (agreeExactly x).mp d
+    have same : sameAction x Source.m_copy :=
+      (oneExample x).mpr (signed p) x Source.m_copy e.symm
+    exact ((Futures.Laws.boundary x).1.mp p).symm.trans (same construct)
+  · rintro rfl
+    exact ⟨rfl,rfl⟩
+
+-- Ask for distinct unfolded outputs before any further interaction.
+def Separates (x : Category) :=
+  twice parallel x ≠ twice sequence x ∧
+  twice parallel x ≠ twice act x ∧
+  twice parallel x ≠ twice thenRun x ∧
+  twice sequence x ≠ twice act x ∧
+  twice sequence x ≠ twice thenRun x ∧
+  twice act x ≠ twice thenRun x
+
+theorem selfDualSeparates : Separates Source.m_selfDual := by
+  unfold Separates
+  exact ⟨fun e => Category.noConfusion e, fun e => Category.noConfusion e,
+    fun e => Category.noConfusion e, fun e => Category.noConfusion (sequence.inj e).1,
+    fun e => Category.noConfusion e, fun e => Category.noConfusion e⟩
+
+theorem sizeOfSequence {x} (p : ¬Plain x) : 2 ≤ edges x := by
+  induction x with
+  | construct | refute => exact (p trivial).elim
+  | pile _ h | tick _ h => exact Nat.le.step (h p)
+  | parallel a b _ _ | sequence a b _ _ => exact Nat.le_add_left 2 _
+
+-- A shortest test among all finite inputs for this family of four.
+theorem shortest : Separates Source.m_selfDual ∧
+    ∀ x, Separates x → edges Source.m_selfDual ≤ edges x :=
+  ⟨selfDualSeparates,fun x h =>
+    sizeOfSequence (fun p => h.2.2.2.2.2 ((agreeExactly x).mpr p))⟩
+
+end N.OpenRules
+
+/-! ### Inferring roles from a family of examples
+
+Within one use of an open mint, every occurrence of a parameter shares
+one choice. To identify a structural rule, we can vary the arguments and
+observe whole unfolded results. Repeating the same argument in two roles
+can hide their difference forever. -/
+namespace N.OpenRules
+open Category
+
+-- A context preserves exactly those arguments which occur in it.
+def uses : Pattern → Nat → Prop
+  | .fixedYes | .fixedNo => fun _ => False
+  | .pos j | .neg j => fun i => j = i
+  | .lift p | .next p => uses p
+  | .both p q | .seq p q => fun i => uses p i ∨ uses q i
+
+theorem visible (p : Pattern) (r s : Nat → Category) :
+    fill p r = fill p s ↔ ∀ i, uses p i → r i = s i := by
+  induction p with
+  | fixedYes | fixedNo => exact ⟨fun _ _ h => h.elim, fun _ => rfl⟩
+  | pos j => exact ⟨fun e _ h => (show j = _ from h) ▸ e, fun h => h j rfl⟩
+  | neg j =>
+    have cancel {a b} (h : dual a = dual b) : a = b :=
+      (involution a).symm.trans ((congrArg dual h).trans (involution b))
+    exact ⟨fun e _ h => (show j = _ from h) ▸ cancel e, fun h => congrArg dual (h j rfl)⟩
+  | lift _ h => exact ⟨fun e => h.mp (pile.inj e), fun k => congrArg pile (h.mpr k)⟩
+  | next _ h => exact ⟨fun e => h.mp (tick.inj e), fun k => congrArg tick (h.mpr k)⟩
+  | both _ _ h k =>
+    exact ⟨fun e i u => u.elim (h.mp (parallel.inj e).1 i) (k.mp (parallel.inj e).2 i),
+      fun f => paired parallel (h.mpr (fun i u => f i (.inl u))) (k.mpr (fun i u => f i (.inr u)))⟩
+  | seq _ _ h k =>
+    exact ⟨fun e i u => u.elim (h.mp (sequence.inj e).1 i) (k.mp (sequence.inj e).2 i),
+      fun f => paired sequence (h.mpr (fun i u => f i (.inl u))) (k.mpr (fun i u => f i (.inr u)))⟩
+
+-- Compare one choice repeated with two independent choices. In every
+-- pattern using both slots they give the same possibilities exactly
+-- when at most one input tree is allowed.
+theorem shared (p : Pattern) (l : uses p 0) (r : uses p 1) (allow : Category → Prop) :
+    (∀ a b, allow a → allow b → ∃ c, allow c ∧
+      fill p (fun i => if i = 0 then a else b) = fill p (fun _ => c)) ↔
+    (∀ a b, allow a → allow b → a = b) := by
+  constructor
+  · intro h a b ha hb
+    obtain ⟨c,_,e⟩ := h a b ha hb
+    have k := (visible _ _ _).mp e
+    exact (show a = c from k 0 l).trans (show b = c from k 1 r).symm
+  · intro h a b ha hb
+    cases h a b ha hb
+    exact ⟨a,ha,(visible _ _ _).mpr (fun i _ => by split <;> rfl)⟩
+
+def Within (n : Nat) (p : Pattern) := ∀ i, uses p i → i < n
+
+variable {E : Type}
+
+-- The rows give inputs, and the experiment records the full output of
+-- the unknown rule at each row. The result concerns rule identity.
+def Identifies (n : Nat) (rows : E → Nat → Category) :=
+  ∀ p q, Within n p → Within n q → (∀ e, fill p (rows e) = fill q (rows e)) → p = q
+
+-- The test can be reduced to checking the two kinds of variable leaf.
+-- Composite structures have disjoint heads and injective constructors.
+def Independent (n : Nat) (rows : E → Nat → Category) :=
+  ∀ i, i < n → ∀ q, Within n q →
+    ((∀ e, rows e i = fill q (rows e)) → Pattern.pos i = q) ∧
+    ((∀ e, dual (rows e i) = fill q (rows e)) → Pattern.neg i = q)
+
+theorem roles {n} {rows : E → Nat → Category} (e₀ : E) :
+    Identifies n rows ↔ Independent n rows := by
+  constructor
+  · intro h i hi q hq
+    exact ⟨h (.pos i) q (fun j e => (show i = j from e) ▸ hi) hq,
+           h (.neg i) q (fun j e => (show i = j from e) ▸ hi) hq⟩
+  intro h p q hp hq eq
+  induction p generalizing q with
+  | pos i => exact (h i (hp i rfl) q hq).1 eq
+  | neg i => exact (h i (hp i rfl) q hq).2 eq
+  | fixedYes | fixedNo | lift _ ih | next _ ih | both _ _ ih jh | seq _ _ ih jh =>
+    cases q <;> first
+      | rfl
+      | exact ((h _ (hq _ rfl) _ hp).1 (fun e => (eq e).symm)).symm
+      | exact ((h _ (hq _ rfl) _ hp).2 (fun e => (eq e).symm)).symm
+      | exact Category.noConfusion (eq e₀)
+      | exact congrArg Pattern.lift (ih _ hp hq (fun e => pile.inj (eq e)))
+      | exact congrArg Pattern.next (ih _ hp hq (fun e => tick.inj (eq e)))
+      | apply together Pattern.both
+        · exact ih _ (fun i u => hp i (.inl u)) (fun i u => hq i (.inl u))
+            (fun e => (parallel.inj (eq e)).1)
+        · exact jh _ (fun i u => hp i (.inr u)) (fun i u => hq i (.inr u))
+            (fun e => (parallel.inj (eq e)).2)
+      | apply together Pattern.seq
+        · exact ih _ (fun i u => hp i (.inl u)) (fun i u => hq i (.inl u))
+            (fun e => (sequence.inj (eq e)).1)
+        · exact jh _ (fun i u => hp i (.inr u)) (fun i u => hq i (.inr u))
+            (fun e => (sequence.inj (eq e)).2)
+
+-- Give each argument a column of two possible values, keep or step.
+-- A role must vary, and two roles must never have identical columns.
+def DistinctCodes (n : Nat) (codes : E → Nat → Bool) :=
+  (∀ i, i < n → ∀ b, (∀ e, codes e i = b) → False) ∧
+  (∀ i j, i < n → j < n → (∀ e, codes e i = codes e j) → i = j)
+
+def tag : Bool → Category
+  | false => construct
+  | true => tick construct
+
+private def branch : Category → Bool
+  | construct | refute => false
+  | pile _ | tick _ | parallel _ _ | sequence _ _ => true
+
+private theorem readTag (b) : branch (tag b) = b := by cases b <;> rfl
+private theorem readOpposite (b) : branch (dual (tag b)) = b := by cases b <;> rfl
+private theorem apart (b c) : tag b ≠ dual (tag c) := by
+  cases b <;> cases c <;> intro h <;> first
+    | exact Category.noConfusion h
+    | exact Category.noConfusion (tick.inj h)
+
+-- Exact experiment design for any finite number of roles, any pattern size.
+theorem twoTags {n} {codes : E → Nat → Bool} (e₀ : E) :
+    Identifies n (fun e i => tag (codes e i)) ↔ DistinctCodes n codes := by
+  refine (roles e₀).trans ?_
+  constructor
+  · intro h
+    constructor
+    · intro i hi b hc
+      cases b
+      · exact Pattern.noConfusion ((h i hi .fixedYes (fun _ h => h.elim)).1
+          (fun e => congrArg tag (hc e)))
+      · exact Pattern.noConfusion ((h i hi (.next .fixedYes) (fun _ h => h.elim)).1
+          (fun e => congrArg tag (hc e)))
+    · intro i j hi hj eq
+      exact Pattern.pos.inj ((h i hi (.pos j) (fun k u => (show j = k from u) ▸ hj)).1
+        (fun e => congrArg tag (eq e)))
+  · rintro ⟨vary,sep⟩ i hi q hq
+    have locate {j} (hj : j < n) (e : ∀ t, codes t i = codes t j) : i = j :=
+      sep i j hi hj e
+    constructor
+    · intro eq
+      have r := fun t => (readTag _).symm.trans (congrArg branch (eq t))
+      cases q with
+      | pos j => exact congrArg Pattern.pos (locate (hq j rfl) (fun t => (r t).trans (readTag _)))
+      | neg j => exact (apart _ _ (eq e₀)).elim
+      | fixedYes | fixedNo => exact (vary i hi false r).elim
+      | lift _ | next _ | both _ _ | seq _ _ => exact (vary i hi true r).elim
+    · intro eq
+      have r := fun t => (readOpposite _).symm.trans (congrArg branch (eq t))
+      cases q with
+      | neg j => exact congrArg Pattern.neg (locate (hq j rfl) (fun t => (r t).trans (readOpposite _)))
+      | pos j => exact (apart _ _ (eq e₀).symm).elim
+      | fixedYes | fixedNo => exact (vary i hi false r).elim
+      | lift _ | next _ | both _ _ | seq _ _ => exact (vary i hi true r).elim
+
+-- Two runs that exchange keep and step suffice for every binary pattern.
+def swapRoles (e : Bool) (i : Nat) : Bool := if i = 0 then e else !e
+
+theorem exchangeRoles : Identifies 2 (fun e i => tag (swapRoles e i)) := by
+  apply (twoTags false).mpr
+  constructor
+  · intro i _ b eq
+    have same := (eq false).trans (eq true).symm
+    cases i <;> contradiction
+  · intro i j hi hj eq
+    have h := eq false
+    match i,j with
+    | 0,0 => rfl
+    | 0,_+1 | _+1,0 => contradiction
+    | i+1,j+1 =>
+      have bound {k} (h : k+1 < 2) : k = 0 := Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ (Nat.lt_of_succ_lt_succ h))
+      exact congrArg Nat.succ ((bound hi).trans (bound hj).symm)
+
+/-! ### Two experiments with an unknown binary rule
+
+A binary rule can place either argument, an interaction, or an executed
+sequence at any number of positions in a structural pattern. The indices
+below label these ten expressions, all available in N. To infer the rule,
+compare two output trees from the root down. A shared constructor belongs
+to the pattern. A mismatch identifies a slot. The two probes make all
+ten pairs and their duals distinct, each with different root constructors.
+This identifies the pattern within this fragment, including repeated
+uses of a slot. It does not recover names or a unique source spelling.
+-/
+namespace Binary
+open Category Source
+
+def pieces (a b : Category) : Nat → Category
+  | 0 => a
+  | 1 => b
+  | 2 => act a a
+  | 3 => act a b
+  | 4 => act b a
+  | 5 => act b b
+  | 6 => thenRun a a
+  | 7 => thenRun a b
+  | 8 => thenRun b a
+  | 9 => thenRun b b
+  | _+10 => construct
+
+-- Parameterizing the rule and recovering it adds no required symbol
+-- to the six used by the resulting construction.
+theorem usesSix (p : Pattern) :
+    Express Vocabulary.six.alphabet
+      (fun x : Bool → Category => fill p (pieces (x false) (x true))) := by
+  apply (structural p).instantiate (g := fun i (x : Bool → Category) => pieces (x false) (x true) i)
+  have a : Express Vocabulary.six.alphabet (fun x : Bool → Category => x false) := .var false
+  have b : Express Vocabulary.six.alphabet (fun x : Bool → Category => x true) := .var true
+  have k : Express Vocabulary.six.alphabet (fun _ : Bool → Category => construct) :=
+    .apply rfl (.no rfl) (.no rfl)
+  intro i
+  match i with
+  | 0 => exact a
+  | 1 => exact b
+  | 2 => exact .apply rfl a a
+  | 3 => exact .apply rfl a b
+  | 4 => exact .apply rfl b a
+  | 5 => exact .apply rfl b b
+  | 6 => exact .apply rfl (.chain rfl a a) k
+  | 7 => exact .apply rfl (.chain rfl a b) k
+  | 8 => exact .apply rfl (.chain rfl b a) k
+  | 9 => exact .apply rfl (.chain rfl b b) k
+  | _+10 => exact k
+
+-- Both rows are already expressible in the language. Wrapping lift in
+-- a sequence preserves its immediate action, while exposing its structure.
+def first := pieces m_keep m_selfDual
+def second := pieces (sequence m_lift m_keep) m_copy
+
+-- At a disagreement between constructors, read the input or interaction
+-- occupying this position, including its polarity. Malformed observations
+-- are rejected by replay below.
+def findSlot (x y : Category) : Nat → Pattern
+  | 0 => .fixedYes
+  | i+1 =>
+    if Futures.matchesTree x (first i) && Futures.matchesTree y (second i) then .pos i
+    else if Futures.matchesTree x (dual (first i)) && Futures.matchesTree y (dual (second i))
+      then .neg i
+    else findSlot x y i
+
+def decode (x y : Category) : Pattern :=
+  match x with
+  | construct => match y with
+    | construct => .fixedYes
+    | refute | pile _ | tick _ | parallel _ _ | sequence _ _ => findSlot x y 10
+  | refute => match y with
+    | refute => .fixedNo
+    | construct | pile _ | tick _ | parallel _ _ | sequence _ _ => findSlot x y 10
+  | pile a => match y with
+    | pile b => .lift (decode a b)
+    | construct | refute | tick _ | parallel _ _ | sequence _ _ => findSlot x y 10
+  | tick a => match y with
+    | tick b => .next (decode a b)
+    | construct | refute | pile _ | parallel _ _ | sequence _ _ => findSlot x y 10
+  | parallel a b => match y with
+    | parallel c d => .both (decode a c) (decode b d)
+    | construct | refute | pile _ | tick _ | sequence _ _ => findSlot x y 10
+  | sequence a b => match y with
+    | sequence c d => .seq (decode a c) (decode b d)
+    | construct | refute | pile _ | tick _ | parallel _ _ => findSlot x y 10
+
+theorem signatures (i) (hi : i < 10) :
+    decode (first i) (second i) = .pos i ∧
+    decode (dual (first i)) (dual (second i)) = .neg i := by
+  match i with
+  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 => exact ⟨rfl,rfl⟩
+  | j+10 => exact (Nat.not_lt_of_ge (Nat.le_add_left 10 j) hi).elim
+
+theorem recover (p : Pattern) (h : Within 10 p) :
+    decode (fill p first) (fill p second) = p := by
+  induction p with
+  | fixedYes | fixedNo => rfl
+  | pos i => exact (signatures i (h i rfl)).1
+  | neg i => exact (signatures i (h i rfl)).2
+  | lift _ ih => exact congrArg Pattern.lift (ih h)
+  | next _ ih => exact congrArg Pattern.next (ih h)
+  | both _ _ l r => exact together Pattern.both (l (fun i u => h i (.inl u))) (r (fun i u => h i (.inr u)))
+  | seq _ _ l r => exact together Pattern.seq (l (fun i u => h i (.inl u))) (r (fun i u => h i (.inr u)))
+
+private theorem slotsBound (x y : Category) (n) : Within n (findSlot x y n) := by
+  induction n with
+  | zero => exact fun _ h => h.elim
+  | succ n ih =>
+    rw [findSlot]
+    split
+    · exact fun i h => (show n = i from h) ▸ Nat.lt_succ_self n
+    split
+    · exact fun i h => (show n = i from h) ▸ Nat.lt_succ_self n
+    exact fun i h => Nat.lt_succ_of_lt (ih i h)
+
+theorem bounded (a b : Category) : Within 10 (decode a b) := by
+  induction a generalizing b with
+  | construct | refute => cases b <;> first | exact slotsBound _ _ _ | exact fun _ h => h.elim
+  | pile _ ih | tick _ ih => cases b <;> first | exact slotsBound _ _ _ | exact ih _
+  | parallel _ _ l r | sequence _ _ l r =>
+    cases b <;> first | exact slotsBound _ _ _ | exact fun i u => u.elim (l _ i) (r _ i)
+
+-- Accept only after checking both observations by substitution.
+def inferRule (a b : Category) : Option Pattern :=
+  let p := decode a b
+  if Futures.matchesTree (fill p first) a = true ∧ Futures.matchesTree (fill p second) b = true
+  then some p else none
+
+theorem exactInference (p a b) : inferRule a b = some p ↔
+    Within 10 p ∧ fill p first = a ∧ fill p second = b := by
+  have test (x y) : Futures.matchesTree x y = true ↔ x = y :=
+    ⟨Futures.hit,fun e => e ▸ Futures.self x⟩
+  unfold inferRule
+  dsimp only
+  constructor
+  · split
+    · rintro h
+      cases Option.some.inj h
+      rename_i e
+      exact ⟨bounded a b,(test _ _).mp e.1,(test _ _).mp e.2⟩
+    · intro h; cases h
+  · rintro ⟨valid,rfl,rfl⟩
+    rw [recover p valid]
+    exact ite_eq_left ⟨Futures.self _,Futures.self _⟩
+
+-- One example cannot suffice, even without any interaction. Put a
+-- literal equal to the observed first argument on either side.
+private theorem fixed (a) : Within 10 (literal a) := by
+  induction a with
+  | construct | refute => exact fun _ h => h.elim
+  | pile _ h | tick _ h => exact h
+  | parallel _ _ h k | sequence _ _ h k => exact fun i u => u.elim (h i) (k i)
+
+theorem oneFails (a b) :
+    ∃ p q, Within 10 p ∧ Within 10 q ∧ fill p (pieces a b) = fill q (pieces a b) ∧
+      fill p (pieces (τ a) b) ≠ fill q (pieces (τ a) b) := by
+  have h : Within 10 (.pos 0) := fun i e => (show 0 = i from e) ▸ (by decide : 0 < 10)
+  refine ⟨.both (.pos 0) (literal a),.both (literal a) (.pos 0),
+    fun i u => u.elim (h i) (fixed a i),fun i u => u.elim (fixed a i) (h i),?_,?_⟩
+  · exact paired parallel (literalFill a _).symm (literalFill a _)
+  · exact fun e => noFixedPoint a ((parallel.inj e).1.trans (literalFill a _))
+
+-- An inferred body can combine, reverse and reuse results of interactions.
+-- Given f a b = ∘ (⊙ b a) (∥ a (⊙ flip (⊙ b a))), recover all three roles.
+theorem exampleBody :
+    inferRule (sequence refute (parallel construct construct))
+      (sequence (parallel (second 0) (second 0))
+        (parallel (second 0) (dual (parallel (second 0) (second 0))))) =
+      some (.seq (.pos 4) (.both (.pos 0) (.neg 4))) ∧
+    inferRule construct refute = none :=
+  ⟨rfl,rfl⟩
+
+-- Nesting a variable interaction inside another exceeds this fragment.
+-- Executing after interaction agrees with thenRun on the two probes,
+-- yet disagrees on the associativity example from ToN.n.
+def after (a b : Category) := act (act a b) construct
+
+theorem nestedBoundary :
+    inferRule (after (first 0) (first 1)) (after (second 0) (second 1)) = some (.pos 7) ∧
+    after m_flip m_keepTwice = m_keep ∧ thenRun m_flip m_keepTwice = m_flip :=
+  ⟨rfl,rfl,rfl⟩
+
+end Binary
+end N.OpenRules
+
+#print axioms N.Express.instantiate
+#print axioms N.OpenRules.twiceRanks
+#print axioms N.OpenRules.exchangeRanks
+#print axioms N.OpenRules.repeated
+#print axioms N.OpenRules.twiceUniform
+#print axioms N.OpenRules.forced
+#print axioms N.OpenRules.orderHidden
+#print axioms N.OpenRules.agreeExactly
+#print axioms N.OpenRules.counterexample
+#print axioms N.OpenRules.wordAgreement
+#print axioms N.OpenRules.doubling
+#print axioms N.OpenRules.squaring
+#print axioms N.OpenRules.signedSquare
+#print axioms N.OpenRules.noSignDispatch
+#print axioms N.OpenRules.structural
+#print axioms N.OpenRules.recover
+#print axioms N.OpenRules.infer
+#print axioms N.OpenRules.identified
+#print axioms N.OpenRules.reverseCopy
+#print axioms N.OpenRules.oneInsufficient
+#print axioms N.OpenRules.limit
+#print axioms N.OpenRules.undo
+#print axioms N.OpenRules.oneExample
+#print axioms N.OpenRules.fits
+#print axioms N.OpenRules.triple
+#print axioms N.OpenRules.shortest
+#print axioms N.OpenRules.visible
+#print axioms N.OpenRules.shared
+#print axioms N.OpenRules.roles
+#print axioms N.OpenRules.twoTags
+#print axioms N.OpenRules.exchangeRoles
+#print axioms N.OpenRules.Binary.signatures
+#print axioms N.OpenRules.Binary.recover
+#print axioms N.OpenRules.Binary.bounded
+#print axioms N.OpenRules.Binary.exactInference
+#print axioms N.OpenRules.Binary.oneFails
+#print axioms N.OpenRules.Binary.exampleBody
+#print axioms N.OpenRules.Binary.nestedBoundary
+#print axioms N.OpenRules.Binary.usesSix
 #print axioms ToN.theory
 #print axioms N.Futures.Laws.tickAsInput
 #print axioms N.Futures.Laws.overlap
