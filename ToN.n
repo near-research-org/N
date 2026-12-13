@@ -134,7 +134,7 @@ fixedPoints     ∥ fixedYes fixedNo
 selfDual        ∘ yes no
 dualSequence    ⊙ flip selfDual
 
-# For any Boolean table f with the same row and column indices, take
+# For any Boolean table f with the same row and column indices,
 # let d(x) flip f(x,x). If row r were d, its entry at column r would have
 # to equal its own opposite. The two cases above exclude that.
 #
@@ -193,12 +193,12 @@ evolution       ∥ rows byEvolution
 # pointwise, so ⊙ ⊙ R X Y = ⊙ R ⊙ X Y by induction on R. Taking
 # X = keep shows agreement there gives agreement on every input.
 #
-# Both forms return X for every input X. Evolve the forms first and
-# the first prefixes one tick to X, the second two. Replacing one
-# with the other inside τ would change the result.
+# Both identities return their input. Evolving the identities first
+# gives ∥ 1 2. Evolving their result with τ before gives ∥ 1 1.
 
-before          ∥ ⊙ keep 0 ⊙ keepTwice 0
-after           ∥ ⊙ τ keep 0 ⊙ τ keepTwice 0
+identities      ∥ keep keepTwice
+before          ⊙ identities 0
+after           ⊙ τ identities 0
 
 # Polarized evidence   (FTN.Chu)
 #
@@ -480,7 +480,7 @@ reversed        ⊙ flip advanced
 # tree no single N expression can do this at every leaf while keeping
 # every sequence in order (N.signChangeOutside). Polarity reverses it.
 
-inPlace         ∘ ⊙ flip lift ⊙ flip step
+inPlace         ∘ dualLift dualStep
 opposite        ⊙ flip ordered
 orientation     ∥ inPlace opposite
 branches        ∥ ∥ advanced reversed orientation
@@ -489,10 +489,10 @@ branches        ∥ ∥ advanced reversed orientation
 #
 # Keep the two outcomes separate. Subtract their quaternion values in
 # the interpretation. On a chain with value q the result is Bq − qB.
-# Repeating the comparison on τ lift gives a second direction.
+# Since τ ⊙ step X = ⊙ step τ X, evolving the pair repeats the test on τ lift.
 
 firstTurn       ∥ tickLift evolveLift
-secondTurn      ∥ ⊙ step evolveLift τ evolveLift
+secondTurn      τ firstTurn
 Motion          ∥ firstTurn secondTurn
 ToN             ∥ FTN ∥ branches Motion
 

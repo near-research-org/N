@@ -4,7 +4,7 @@ The bootstrap emitter reads N declarations from stdin. It can show the
 unfolded form of a symbol or write its little-endian ARM64 instructions.
 It runs on Apple Silicon with macOS 13 or later.
 
-**N v0.3.0** uses six prefix symbols. Structure uses
+**N v0.3.1** uses six prefix symbols. Structure uses
 `⊥ ↑ ∥ ∘` and dynamics uses `τ ⊙`. Each line mints a name for an
 expression. For example, [ToN.n](ToN.n) starts with these declarations.
 
@@ -287,7 +287,7 @@ Use the GitHub CLI signed in to an account with access to this repository.
 Run from the repository root.
 
 ```sh
-make -C bootstrap install VERSION=n-v0.3.0
+make -C bootstrap install VERSION=n-v0.3.1
 emit RET < bootstrap/ARM64.n | xxd -p
 ```
 

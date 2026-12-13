@@ -2,23 +2,21 @@
 # emit Emit < ARM64.n > body.bin
 # Inspect any mint with emit --unfold NAME < ARM64.n
 
-# Bits
+# A bit acts on its input. A pair runs both actions on the same input.
 
-0₂      ⊙ ⊥ ⊥
-1₂      ⊥
+flip      ⊥
+keep      ⊙ flip flip
+copy      ∥ keep keep
+dualPair  ∥ keep flip
 
-# The same bits acting on an input X.
+# Read those same trees as binary digits.
 
-keep      0₂      # ⊙ keep X gives X
-flip      1₂      # ⊙ flip X flips the polarity of X
-
-00₂     ∥ keep keep
-01₂     ∥ keep flip
+0₂      keep
+1₂      flip
+00₂     copy
+01₂     dualPair
 10₂     ⊙ flip 01₂
 11₂     ⊙ flip 00₂
-
-copy      00₂     # ⊙ copy X gives ∥ X X
-dualPair  01₂     # ⊙ dualPair X gives ∥ X ⊙ flip X
 
 # Nibbles. Polarity pairs each digit with its complement.
 
@@ -39,7 +37,8 @@ D₁₆     ⊙ flip 2₁₆
 E₁₆     ⊙ flip 1₁₆
 F₁₆     ⊙ flip 0₁₆
 
-# Bytes. Read ∥ left to right, most significant bit first.
+# Bytes. Read the two nibbles in order. Use copy when they match
+# and dualPair when the second complements the first.
 
 00₁₆    ⊙ copy 0₁₆
 01₁₆    ∥ 0₁₆ 1₁₆
@@ -146,98 +145,98 @@ F₁₆     ⊙ flip 0₁₆
 7C₁₆    ∥ 7₁₆ C₁₆
 7D₁₆    ∥ 7₁₆ D₁₆
 7F₁₆    ∥ 7₁₆ F₁₆
-80₁₆    ⊙ flip 7F₁₆
+80₁₆    ∥ 8₁₆ 0₁₆
 81₁₆    ∥ 8₁₆ 1₁₆
-82₁₆    ⊙ flip 7D₁₆
-83₁₆    ⊙ flip 7C₁₆
-84₁₆    ⊙ flip 7B₁₆
-85₁₆    ⊙ flip 7A₁₆
+82₁₆    ∥ 8₁₆ 2₁₆
+83₁₆    ∥ 8₁₆ 3₁₆
+84₁₆    ∥ 8₁₆ 4₁₆
+85₁₆    ∥ 8₁₆ 5₁₆
 87₁₆    ⊙ dualPair 8₁₆
 88₁₆    ⊙ copy 8₁₆
 89₁₆    ∥ 8₁₆ 9₁₆
 8A₁₆    ∥ 8₁₆ A₁₆
-8B₁₆    ⊙ flip 74₁₆
-8C₁₆    ⊙ flip 73₁₆
-8D₁₆    ⊙ flip 72₁₆
-8E₁₆    ⊙ flip 71₁₆
-8F₁₆    ⊙ flip 70₁₆
+8B₁₆    ∥ 8₁₆ B₁₆
+8C₁₆    ∥ 8₁₆ C₁₆
+8D₁₆    ∥ 8₁₆ D₁₆
+8E₁₆    ∥ 8₁₆ E₁₆
+8F₁₆    ∥ 8₁₆ F₁₆
 90₁₆    ∥ 9₁₆ 0₁₆
 91₁₆    ∥ 9₁₆ 1₁₆
-92₁₆    ⊙ flip 6D₁₆
+92₁₆    ∥ 9₁₆ 2₁₆
 93₁₆    ∥ 9₁₆ 3₁₆
-94₁₆    ⊙ flip 6B₁₆
+94₁₆    ∥ 9₁₆ 4₁₆
 95₁₆    ∥ 9₁₆ 5₁₆
-97₁₆    ⊙ flip 68₁₆
-99₁₆    ∥ 9₁₆ 9₁₆
+97₁₆    ∥ 9₁₆ 7₁₆
+99₁₆    ⊙ copy 9₁₆
 9A₁₆    ∥ 9₁₆ A₁₆
-9F₁₆    ⊙ flip 60₁₆
-A0₁₆    ⊙ flip 5F₁₆
+9F₁₆    ∥ 9₁₆ F₁₆
+A0₁₆    ∥ A₁₆ 0₁₆
 A1₁₆    ∥ A₁₆ 1₁₆
-A4₁₆    ⊙ flip 5B₁₆
+A4₁₆    ∥ A₁₆ 4₁₆
 A5₁₆    ⊙ dualPair A₁₆
 A8₁₆    ∥ A₁₆ 8₁₆
-A9₁₆    ⊙ flip 56₁₆
+A9₁₆    ∥ A₁₆ 9₁₆
 AA₁₆    ⊙ copy A₁₆
-AB₁₆    ⊙ flip 54₁₆
-AD₁₆    ⊙ flip 52₁₆
+AB₁₆    ∥ A₁₆ B₁₆
+AD₁₆    ∥ A₁₆ D₁₆
 B1₁₆    ∥ B₁₆ 1₁₆
 B4₁₆    ⊙ dualPair B₁₆
-B5₁₆    ⊙ flip 4A₁₆
-B6₁₆    ⊙ flip 49₁₆
-B7₁₆    ⊙ flip 48₁₆
+B5₁₆    ∥ B₁₆ 5₁₆
+B6₁₆    ∥ B₁₆ 6₁₆
+B7₁₆    ∥ B₁₆ 7₁₆
 B8₁₆    ∥ B₁₆ 8₁₆
 BA₁₆    ∥ B₁₆ A₁₆
-BE₁₆    ⊙ flip 41₁₆
-BF₁₆    ⊙ flip 40₁₆
-C0₁₆    ⊙ flip 3F₁₆
+BE₁₆    ∥ B₁₆ E₁₆
+BF₁₆    ∥ B₁₆ F₁₆
+C0₁₆    ∥ C₁₆ 0₁₆
 C1₁₆    ∥ C₁₆ 1₁₆
-C2₁₆    ⊙ flip 3D₁₆
+C2₁₆    ∥ C₁₆ 2₁₆
 C3₁₆    ⊙ dualPair C₁₆
-C6₁₆    ⊙ flip 39₁₆
-C9₁₆    ⊙ flip 36₁₆
-CA₁₆    ⊙ flip 35₁₆
-CB₁₆    ⊙ flip 34₁₆
-CC₁₆    ∥ C₁₆ C₁₆
+C6₁₆    ∥ C₁₆ 6₁₆
+C9₁₆    ∥ C₁₆ 9₁₆
+CA₁₆    ∥ C₁₆ A₁₆
+CB₁₆    ∥ C₁₆ B₁₆
+CC₁₆    ⊙ copy C₁₆
 CD₁₆    ∥ C₁₆ D₁₆
-CE₁₆    ⊙ flip 31₁₆
-D1₁₆    ⊙ flip 2E₁₆
+CE₁₆    ∥ C₁₆ E₁₆
+D1₁₆    ∥ D₁₆ 1₁₆
 D2₁₆    ⊙ dualPair D₁₆
 D3₁₆    ∥ D₁₆ 3₁₆
-D4₁₆    ⊙ flip 2B₁₆
-D6₁₆    ⊙ flip 29₁₆
+D4₁₆    ∥ D₁₆ 4₁₆
+D6₁₆    ∥ D₁₆ 6₁₆
 D7₁₆    ∥ D₁₆ 7₁₆
 D8₁₆    ∥ D₁₆ 8₁₆
-DA₁₆    ⊙ flip 25₁₆
-DC₁₆    ⊙ flip 23₁₆
+DA₁₆    ∥ D₁₆ A₁₆
+DC₁₆    ∥ D₁₆ C₁₆
 DD₁₆    ⊙ copy D₁₆
-E0₁₆    ⊙ flip 1F₁₆
+E0₁₆    ∥ E₁₆ 0₁₆
 E1₁₆    ⊙ dualPair E₁₆
-E2₁₆    ⊙ flip 1D₁₆
-E3₁₆    ⊙ flip 1C₁₆
-E4₁₆    ⊙ flip 1B₁₆
-E7₁₆    ⊙ flip 18₁₆
-E9₁₆    ⊙ flip 16₁₆
-EA₁₆    ⊙ flip 15₁₆
-EB₁₆    ⊙ flip 14₁₆
-EC₁₆    ⊙ flip 13₁₆
-ED₁₆    ⊙ flip 12₁₆
+E2₁₆    ∥ E₁₆ 2₁₆
+E3₁₆    ∥ E₁₆ 3₁₆
+E4₁₆    ∥ E₁₆ 4₁₆
+E7₁₆    ∥ E₁₆ 7₁₆
+E9₁₆    ∥ E₁₆ 9₁₆
+EA₁₆    ∥ E₁₆ A₁₆
+EB₁₆    ∥ E₁₆ B₁₆
+EC₁₆    ∥ E₁₆ C₁₆
+ED₁₆    ∥ E₁₆ D₁₆
 EE₁₆    ⊙ copy E₁₆
-EF₁₆    ⊙ flip 10₁₆
+EF₁₆    ∥ E₁₆ F₁₆
 F0₁₆    ⊙ dualPair F₁₆
-F1₁₆    ⊙ flip 0E₁₆
-F2₁₆    ⊙ flip 0D₁₆
-F3₁₆    ⊙ flip 0C₁₆
-F4₁₆    ⊙ flip 0B₁₆
-F5₁₆    ⊙ flip 0A₁₆
-F6₁₆    ⊙ flip 09₁₆
-F7₁₆    ⊙ flip 08₁₆
-F8₁₆    ⊙ flip 07₁₆
-F9₁₆    ⊙ flip 06₁₆
-FA₁₆    ⊙ flip 05₁₆
-FB₁₆    ⊙ flip 04₁₆
-FC₁₆    ⊙ flip 03₁₆
-FD₁₆    ⊙ flip 02₁₆
-FE₁₆    ⊙ flip 01₁₆
+F1₁₆    ∥ F₁₆ 1₁₆
+F2₁₆    ∥ F₁₆ 2₁₆
+F3₁₆    ∥ F₁₆ 3₁₆
+F4₁₆    ∥ F₁₆ 4₁₆
+F5₁₆    ∥ F₁₆ 5₁₆
+F6₁₆    ∥ F₁₆ 6₁₆
+F7₁₆    ∥ F₁₆ 7₁₆
+F8₁₆    ∥ F₁₆ 8₁₆
+F9₁₆    ∥ F₁₆ 9₁₆
+FA₁₆    ∥ F₁₆ A₁₆
+FB₁₆    ∥ F₁₆ B₁₆
+FC₁₆    ∥ F₁₆ C₁₆
+FD₁₆    ∥ F₁₆ D₁₆
+FE₁₆    ∥ F₁₆ E₁₆
 FF₁₆    ⊙ copy F₁₆
 
 # Split the five-bit register number into a bank bit and a four-bit index.
@@ -280,10 +279,40 @@ X29     ∥ upperBank ∘ keep D₁₆
 X30     ∥ upperBank ∘ keep E₁₆
 XZR     ∥ upperBank ∘ keep F₁₆
 
-# MOV carries the source in its high half and the destination in its low half.
+# A MOV is a source half followed by a destination half.
+# Run the register on keep for 000rrrrr. Run its dual for 111rrrrr.
+# Only the three padding bits change. Both halves keep the register number.
 
-fromX1    ∘ AA₁₆ ⊙ X1 keep         # AA 000rrrrr
-toX0      ∘ 03₁₆ ⊙ ⊙ flip X0 keep  # 03 111rrrrr
+fromX0    ∘ AA₁₆ ⊙ X0 keep
+fromX1    ∘ AA₁₆ ⊙ X1 keep
+fromX2    ∘ AA₁₆ ⊙ X2 keep
+fromX3    ∘ AA₁₆ ⊙ X3 keep
+fromX4    ∘ AA₁₆ ⊙ X4 keep
+fromX9    ∘ AA₁₆ ⊙ X9 keep
+fromX10   ∘ AA₁₆ ⊙ X10 keep
+fromX20   ∘ AA₁₆ ⊙ X20 keep
+fromX21   ∘ AA₁₆ ⊙ X21 keep
+fromX23   ∘ AA₁₆ ⊙ X23 keep
+fromX24   ∘ AA₁₆ ⊙ X24 keep
+fromX25   ∘ AA₁₆ ⊙ X25 keep
+fromX27   ∘ AA₁₆ ⊙ X27 keep
+
+toX0      ∘ 03₁₆ ⊙ ⊙ flip X0 keep
+toX1      ∘ 03₁₆ ⊙ ⊙ flip X1 keep
+toX2      ∘ 03₁₆ ⊙ ⊙ flip X2 keep
+toX4      ∘ 03₁₆ ⊙ ⊙ flip X4 keep
+toX9      ∘ 03₁₆ ⊙ ⊙ flip X9 keep
+toX10     ∘ 03₁₆ ⊙ ⊙ flip X10 keep
+toX12     ∘ 03₁₆ ⊙ ⊙ flip X12 keep
+toX19     ∘ 03₁₆ ⊙ ⊙ flip X19 keep
+toX20     ∘ 03₁₆ ⊙ ⊙ flip X20 keep
+toX21     ∘ 03₁₆ ⊙ ⊙ flip X21 keep
+toX22     ∘ 03₁₆ ⊙ ⊙ flip X22 keep
+toX23     ∘ 03₁₆ ⊙ ⊙ flip X23 keep
+toX24     ∘ 03₁₆ ⊙ ⊙ flip X24 keep
+toX25     ∘ 03₁₆ ⊙ ⊙ flip X25 keep
+toX26     ∘ 03₁₆ ⊙ ⊙ flip X26 keep
+toX27     ∘ 03₁₆ ⊙ ⊙ flip X27 keep
 
 # Load and store share the register and address fields.
 
@@ -297,23 +326,43 @@ MOV     ∘ fromX1 toX0                 # mov x0, x1
 LDR     ∘ load64 X0_at_X1             # ldr x0, [x1]
 STR     ∘ store64 X0_at_X1            # str x0, [x1]
 
+# Repeated high halves of short PC-relative branches. The low half
+# supplies the remaining displacement bits and any condition code.
+
+bAhead      ∘ 14₁₆ 00₁₆
+bBack       ∘ 17₁₆ FF₁₆
+blAhead     ∘ 94₁₆ 00₁₆
+blBack      ∘ 97₁₆ FF₁₆
+condAhead   ∘ 54₁₆ 00₁₆
+condBack    ∘ 54₁₆ FF₁₆
+
 # Indirect branches hold the target register in bits 9..5.
 # BL and BLR write the return address to X30. BR leaves it alone.
 
+callReg ∘ D6₁₆ 3F₁₆
 viaX16  ∘ 02₁₆ 00₁₆
 viaX30  ∘ 03₁₆ C0₁₆
 
-BL      ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 02₁₆    # bl #8  (PC + 8 bytes)
+BL      ∘ blAhead ∘ 00₁₆ 02₁₆        # bl #8  (PC + 8 bytes)
 BR      ∘ ∘ D6₁₆ 1F₁₆ viaX16         # br x16
-BLR     ∘ ∘ D6₁₆ 3F₁₆ viaX16         # blr x16
+BLR     ∘ callReg viaX16             # blr x16
 RET     ∘ ∘ D6₁₆ 5F₁₆ viaX30         # ret
+
+# Small immediates fit in the low half with the register fields.
+
+movImmX   ∘ D2₁₆ 80₁₆
+movImmW   ∘ 52₁₆ 80₁₆
+addImmX   ∘ 91₁₆ 00₁₆
+cmpImmX   ∘ F1₁₆ 00₁₆
+cmpImmW   ∘ 71₁₆ 00₁₆
 
 # Save the caller's frame pointer and return address across a nested call.
 
-framePair  ∘ 7B₁₆ ⊙ ⊙ flip X29 keep  # x29, x30, [sp]
-STP        ∘ ∘ A9₁₆ BF₁₆ framePair   # stp x29, x30, [sp, #-16]!
-FRAME      ∘ ∘ 91₁₆ 00₁₆ ∘ 03₁₆ ⊙ ⊙ flip X29 keep  # mov x29, sp
-LDP        ∘ ∘ A8₁₆ C1₁₆ framePair   # ldp x29, x30, [sp], #16
+spX29      ⊙ ⊙ flip X29 keep
+framePair  ∘ 7B₁₆ spX29           # x29, x30, [sp]
+STP        ∘ ∘ A9₁₆ BF₁₆ framePair # stp x29, x30, [sp, #-16]!
+FRAME      ∘ addImmX ∘ 03₁₆ spX29  # mov x29, sp
+LDP        ∘ ∘ A8₁₆ C1₁₆ framePair # ldp x29, x30, [sp], #16
 
 # Across instructions, ∘ runs its right side first.
 # The caller supplies the function address in X16 and arguments in registers.
@@ -332,19 +381,19 @@ SVC     ∘ ∘ D4₁₆ 00₁₆ ∘ 00₁₆ 01₁₆    # svc #0
 # X19 points to consecutive branches to libSystem's read, write and mmap.
 # Each call takes the usual argument registers and returns its result in X0.
 
-read                ∘ ∘ D6₁₆ 3F₁₆ ∘ 02₁₆ 60₁₆      # blr x19
-writeAddress        ∘ ∘ 91₁₆ 00₁₆ ∘ 12₁₆ 70₁₆      # add x16, x19, #4
-mmapAddress         ∘ ∘ 91₁₆ 00₁₆ ∘ 22₁₆ 70₁₆      # add x16, x19, #8
+read                ∘ callReg ∘ 02₁₆ 60₁₆          # blr x19
+writeAddress        ∘ addImmX ∘ 12₁₆ 70₁₆          # add x16, x19, #4
+mmapAddress         ∘ addImmX ∘ 22₁₆ 70₁₆          # add x16, x19, #8
 write               ∘ BLR writeAddress
 mmap                ∘ BLR mmapAddress
 
 # Request a private, writable region of X1 bytes. X0 returns its address.
 
-anyAddress          ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 00₁₆      # mov x0, #0
-readWrite           ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 62₁₆      # PROT_READ | PROT_WRITE
+anyAddress          ∘ movImmX ∘ 00₁₆ 00₁₆          # mov x0, #0
+readWrite           ∘ movImmX ∘ 00₁₆ 62₁₆          # PROT_READ | PROT_WRITE
 anonymous           ∘ ∘ D2₁₆ 82₁₆ ∘ 00₁₆ 43₁₆      # MAP_ANON | MAP_PRIVATE
 noFile              ∘ ∘ 92₁₆ 80₁₆ ∘ 00₁₆ 04₁₆      # mov x4, #-1
-noOffset            ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 05₁₆      # mov x5, #0
+noOffset            ∘ movImmX ∘ 00₁₆ 05₁₆          # mov x5, #0
 privateMemory       ∘ mmap ∘ noOffset ∘ noFile ∘ anonymous ∘ readWrite anyAddress
 
 
@@ -365,11 +414,11 @@ saveInput           ∘ ∘ A9₁₆ 01₁₆ ∘ 5B₁₆ F5₁₆      # stp x
 saveNames           ∘ ∘ A9₁₆ 02₁₆ ∘ 63₁₆ F7₁₆      # stp x23, x24, [sp, #32]
 saveStack           ∘ ∘ A9₁₆ 03₁₆ ∘ 6B₁₆ F9₁₆      # stp x25, x26, [sp, #48]
 saveArena           ∘ ∘ A9₁₆ 04₁₆ ∘ 73₁₆ FB₁₆      # stp x27, x28, [sp, #64]
-keepIO              ∘ ∘ AA₁₆ 02₁₆ ∘ 03₁₆ F3₁₆      # mov x19, x2
-checkArgc           ∘ ∘ 71₁₆ 00₁₆ ∘ 08₁₆ 1F₁₆      # cmp w0, #2
-requireName         ∘ ∘ 54₁₆ 00₁₆ ∘ 34₁₆ 23₁₆      # b.lo usage (+417)
-target              ∘ ∘ F9₁₆ 40₁₆ ∘ 04₁₆ 29₁₆      # ldr x9, [x1, #8]
-optionText          ∘ ∘ AA₁₆ 09₁₆ ∘ 03₁₆ EA₁₆      # mov x10, x9
+keepIO              ∘ fromX2 toX19                 # mov x19, x2
+checkArgc           ∘ cmpImmW ∘ 08₁₆ 1F₁₆          # cmp w0, #2
+requireName         ∘ condAhead ∘ 34₁₆ 23₁₆        # b.lo usage (+417)
+target              ∘ load64 ∘ 04₁₆ 29₁₆           # ldr x9, [x1, #8]
+optionText          ∘ fromX9 toX10                 # mov x10, x9
 optionStart         ∘ ∘ D2₁₆ 85₁₆ ∘ A5₁₆ AB₁₆      # mov x11, #0x2d2d
 optionUn            ∘ ∘ F2₁₆ AD₁₆ ∘ CE₁₆ AB₁₆      # movk x11, #0x6e75, lsl #16
 optionFo            ∘ ∘ F2₁₆ CD₁₆ ∘ EC₁₆ CB₁₆      # movk x11, #0x6f66, lsl #32
@@ -382,21 +431,21 @@ start               ∘ unfoldOption ∘ arguments preserve
 # option  [16]
 optionByte          ∘ ∘ 38₁₆ 40₁₆ ∘ 15₁₆ 4C₁₆      # ldrb w12, [x10], #1
 sameOption          ∘ ∘ 6B₁₆ 2B₁₆ ∘ 01₁₆ 9F₁₆      # cmp w12, w11, uxtb
-asBinary            ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 01₁₆      # b.ne binary (+8)
+asBinary            ∘ condAhead ∘ 01₁₆ 01₁₆        # b.ne binary (+8)
 nextOption          ∘ ∘ D3₁₆ 48₁₆ ∘ FD₁₆ 6B₁₆      # lsr x11, x11, #8
 moreOption          ∘ ∘ 35₁₆ FF₁₆ ∘ FF₁₆ 8C₁₆      # cbnz w12, option (-4)
-withName            ∘ ∘ 71₁₆ 00₁₆ ∘ 0C₁₆ 1F₁₆      # cmp w0, #3
-expectName          ∘ ∘ 54₁₆ 00₁₆ ∘ 32₁₆ 81₁₆      # b.ne usage (+404)
-formTarget          ∘ ∘ F9₁₆ 40₁₆ ∘ 08₁₆ 29₁₆      # ldr x9, [x1, #16]
-asForm              ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 2A₁₆      # mov x10, #1
-gotTarget           ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 04₁₆      # b remember (+4)
+withName            ∘ cmpImmW ∘ 0C₁₆ 1F₁₆          # cmp w0, #3
+expectName          ∘ condAhead ∘ 32₁₆ 81₁₆        # b.ne usage (+404)
+formTarget          ∘ load64 ∘ 08₁₆ 29₁₆           # ldr x9, [x1, #16]
+asForm              ∘ movImmX ∘ 00₁₆ 2A₁₆          # mov x10, #1
+gotTarget           ∘ bAhead ∘ 00₁₆ 04₁₆           # b remember (+4)
 matchOption         ∘ moreOption ∘ nextOption ∘ asBinary ∘ sameOption optionByte
 selectForm          ∘ gotTarget ∘ asForm ∘ formTarget ∘ expectName withName
 option              ∘ selectForm matchOption
 
 # binary  [26]
-noOptions           ∘ ∘ 54₁₆ 00₁₆ ∘ 31₁₆ E1₁₆      # b.ne usage (+399)
-asBytes             ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 0A₁₆      # mov x10, #0
+noOptions           ∘ condAhead ∘ 31₁₆ E1₁₆        # b.ne usage (+399)
+asBytes             ∘ movImmX ∘ 00₁₆ 0A₁₆          # mov x10, #0
 binary              ∘ asBytes ∘ noOptions checkArgc
 
 # remember  [29]
@@ -410,40 +459,40 @@ startup             ∘ remember ∘ binary ∘ option start
 
 # source  [30]
 pageSize            ∘ ∘ D2₁₆ 88₁₆ ∘ 00₁₆ 14₁₆      # mov x20, #16384
-zeroLength          ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 16₁₆      # mov x22, #0
-inputSize           ∘ ∘ AA₁₆ 14₁₆ ∘ 03₁₆ E1₁₆      # mov x1, x20
-mapSource           ∘ ∘ 94₁₆ 00₁₆ ∘ 01₁₆ 77₁₆      # bl map (+375)
-sourceBase          ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ F5₁₆      # mov x21, x0
+zeroLength          ∘ movImmX ∘ 00₁₆ 16₁₆          # mov x22, #0
+inputSize           ∘ fromX20 toX1                 # mov x1, x20
+mapSource           ∘ blAhead ∘ 01₁₆ 77₁₆          # bl map (+375)
+sourceBase          ∘ fromX0 toX21                 # mov x21, x0
 source              ∘ sourceBase ∘ mapSource ∘ inputSize ∘ zeroLength pageSize
 
 # readMore  [35]
 freeBytes           ∘ ∘ CB₁₆ 16₁₆ ∘ 02₁₆ 82₁₆      # sub x2, x20, x22
 keepTail            ∘ ∘ D1₁₆ 00₁₆ ∘ 20₁₆ 42₁₆      # sub x2, x2, #8
 needRoom            ∘ ∘ B4₁₆ 00₁₆ ∘ 01₁₆ 02₁₆      # cbz x2, grow (+8)
-stdin               ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 00₁₆      # mov x0, #0
+stdin               ∘ movImmX ∘ 00₁₆ 00₁₆          # mov x0, #0
 readAt              ∘ ∘ 8B₁₆ 16₁₆ ∘ 02₁₆ A1₁₆      # add x1, x21, x22
 readFailed          ∘ ∘ B7₁₆ F8₁₆ ∘ 30₁₆ 60₁₆      # tbnz x0, #63, ioError (+387)
 endOfInput          ∘ ∘ B4₁₆ 00₁₆ ∘ 01₁₆ E0₁₆      # cbz x0, scan (+15)
 countRead           ∘ ∘ 8B₁₆ 00₁₆ ∘ 02₁₆ D6₁₆      # add x22, x22, x0
-moreInput           ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ F7₁₆      # b readMore (-9)
+moreInput           ∘ bBack ∘ FF₁₆ F7₁₆            # b readMore (-9)
 receive             ∘ read ∘ readAt ∘ stdin ∘ needRoom ∘ keepTail freeBytes
 afterRead           ∘ moreInput ∘ countRead ∘ endOfInput readFailed
 readMore            ∘ afterRead receive
 
 # grow  [45]
 doubleSize          ∘ ∘ AB₁₆ 14₁₆ ∘ 02₁₆ 94₁₆      # adds x20, x20, x20
-sizeWrapped         ∘ ∘ 54₁₆ 00₁₆ ∘ 2F₁₆ C2₁₆      # b.cs ioError (+382)
-growSource          ∘ ∘ 94₁₆ 00₁₆ ∘ 01₁₆ 68₁₆      # bl map (+360)
-beginCopy           ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 09₁₆      # mov x9, #0
+sizeWrapped         ∘ condAhead ∘ 2F₁₆ C2₁₆        # b.cs ioError (+382)
+growSource          ∘ blAhead ∘ 01₁₆ 68₁₆          # bl map (+360)
+beginCopy           ∘ movImmX ∘ 00₁₆ 09₁₆          # mov x9, #0
 grow                ∘ beginCopy ∘ growSource ∘ inputSize ∘ sizeWrapped doubleSize
 
 # copyBytes  [50]
 getChunk            ∘ ∘ F8₁₆ 69₁₆ ∘ 6A₁₆ AA₁₆      # ldr x10, [x21, x9]
 putChunk            ∘ ∘ F8₁₆ 29₁₆ ∘ 68₁₆ 0A₁₆      # str x10, [x0, x9]
-stepChunk           ∘ ∘ 91₁₆ 00₁₆ ∘ 21₁₆ 29₁₆      # add x9, x9, #8
+stepChunk           ∘ addImmX ∘ 21₁₆ 29₁₆          # add x9, x9, #8
 copied              ∘ ∘ EB₁₆ 16₁₆ ∘ 01₁₆ 3F₁₆      # cmp x9, x22
-copyNext            ∘ ∘ 54₁₆ FF₁₆ ∘ FF₁₆ 83₁₆      # b.lo copyBytes (-4)
-resumeInput         ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ EB₁₆      # b readMore (-21)
+copyNext            ∘ condBack ∘ FF₁₆ 83₁₆         # b.lo copyBytes (-4)
+resumeInput         ∘ bBack ∘ FF₁₆ EB₁₆            # b readMore (-21)
 copyBytes           ∘ resumeInput ∘ sourceBase ∘ copyNext ∘ copied ∘ stepChunk ∘ putChunk getChunk
 
 readSource          ∘ copyBytes ∘ grow ∘ readMore source
@@ -452,18 +501,18 @@ readSource          ∘ copyBytes ∘ grow ∘ readMore source
 # X24 advances on each token. X26 records where the current token began.
 
 # scan  [57]
-addSentinel         ∘ ∘ 91₁₆ 00₁₆ ∘ 0A₁₆ C9₁₆      # add x9, x22, #2
+addSentinel         ∘ addImmX ∘ 0A₁₆ C9₁₆          # add x9, x22, #2
 tokenCapacity       ∘ ∘ D3₁₆ 7D₁₆ ∘ F1₁₆ 21₁₆      # lsl x1, x9, #3
-mapTokens           ∘ ∘ 94₁₆ 00₁₆ ∘ 01₁₆ 5D₁₆      # bl map (+349)
-tokenBase           ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ F9₁₆      # mov x25, x0
-emptyLine           ∘ ∘ AA₁₆ 19₁₆ ∘ 03₁₆ F8₁₆      # mov x24, x25
-noToken             ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 1A₁₆      # mov x26, #0
-emptyNames          ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 17₁₆      # mov x23, #0
-emptyArena          ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 1B₁₆      # mov x27, #0
-noSpace             ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 1C₁₆      # mov x28, #0
-noPending           ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 14₁₆      # mov x20, #0
+mapTokens           ∘ blAhead ∘ 01₁₆ 5D₁₆          # bl map (+349)
+tokenBase           ∘ fromX0 toX25                 # mov x25, x0
+emptyLine           ∘ fromX25 toX24                # mov x24, x25
+noToken             ∘ movImmX ∘ 00₁₆ 1A₁₆          # mov x26, #0
+emptyNames          ∘ movImmX ∘ 00₁₆ 17₁₆          # mov x23, #0
+emptyArena          ∘ movImmX ∘ 00₁₆ 1B₁₆          # mov x27, #0
+noSpace             ∘ movImmX ∘ 00₁₆ 1C₁₆          # mov x28, #0
+noPending           ∘ movImmX ∘ 00₁₆ 14₁₆          # mov x20, #0
 sourceEnd           ∘ ∘ 8B₁₆ 16₁₆ ∘ 02₁₆ B6₁₆      # add x22, x21, x22
-lineFeed            ∘ ∘ 52₁₆ 80₁₆ ∘ 01₁₆ 49₁₆      # mov w9, #10
+lineFeed            ∘ movImmW ∘ 01₁₆ 49₁₆          # mov w9, #10
 endLine             ∘ ∘ 39₁₆ 00₁₆ ∘ 02₁₆ C9₁₆      # strb w9, [x22]
 tokenSpace          ∘ emptyLine ∘ tokenBase ∘ mapTokens ∘ tokenCapacity addSentinel
 emptyState          ∘ noPending ∘ noSpace ∘ emptyArena ∘ emptyNames noToken
@@ -472,19 +521,19 @@ scan                ∘ terminateSource ∘ emptyState tokenSpace
 
 # scanByte  [70]
 pastEnd             ∘ ∘ EB₁₆ 16₁₆ ∘ 02₁₆ BF₁₆      # cmp x21, x22
-allRead             ∘ ∘ 54₁₆ 00₁₆ ∘ 1C₁₆ 08₁₆      # b.hi select (+224)
+allRead             ∘ condAhead ∘ 1C₁₆ 08₁₆        # b.hi select (+224)
 character           ∘ ∘ 38₁₆ 40₁₆ ∘ 16₁₆ A9₁₆      # ldrb w9, [x21], #1
 rejectNul           ∘ ∘ 34₁₆ 00₁₆ ∘ 2B₁₆ 69₁₆      # cbz w9, invalid (+347)
-isComment           ∘ ∘ 71₁₆ 00₁₆ ∘ 8D₁₆ 3F₁₆      # cmp w9, #35
-commentHere         ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 20₁₆      # b.eq comment (+9)
-isSpace             ∘ ∘ 71₁₆ 00₁₆ ∘ 81₁₆ 3F₁₆      # cmp w9, #32
-spaceHere           ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 60₁₆      # b.eq delimiter (+11)
+isComment           ∘ cmpImmW ∘ 8D₁₆ 3F₁₆          # cmp w9, #35
+commentHere         ∘ condAhead ∘ 01₁₆ 20₁₆        # b.eq comment (+9)
+isSpace             ∘ cmpImmW ∘ 81₁₆ 3F₁₆          # cmp w9, #32
+spaceHere           ∘ condAhead ∘ 01₁₆ 60₁₆        # b.eq delimiter (+11)
 fromTab             ∘ ∘ 51₁₆ 00₁₆ ∘ 25₁₆ 2A₁₆      # sub w10, w9, #9
-throughCR           ∘ ∘ 71₁₆ 00₁₆ ∘ 11₁₆ 5F₁₆      # cmp w10, #4
-controlSpace        ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 09₁₆      # b.ls delimiter (+8)
+throughCR           ∘ cmpImmW ∘ 11₁₆ 5F₁₆          # cmp w10, #4
+controlSpace        ∘ condAhead ∘ 01₁₆ 09₁₆        # b.ls delimiter (+8)
 insideToken         ∘ ∘ B5₁₆ FF₁₆ ∘ FE₁₆ BA₁₆      # cbnz x26, scanByte (-11)
 tokenStart          ∘ ∘ D1₁₆ 00₁₆ ∘ 06₁₆ BA₁₆      # sub x26, x21, #1
-nextCharacter       ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ F3₁₆      # b scanByte (-13)
+nextCharacter       ∘ bBack ∘ FF₁₆ F3₁₆            # b scanByte (-13)
 inputByte           ∘ commentHere ∘ isComment ∘ rejectNul ∘ character ∘ allRead pastEnd
 whitespace          ∘ controlSpace ∘ throughCR ∘ fromTab ∘ spaceHere isSpace
 beginToken          ∘ nextCharacter ∘ tokenStart insideToken
@@ -495,8 +544,8 @@ closeToken          ∘ ∘ 38₁₆ 1F₁₆ ∘ F2₁₆ BF₁₆      # strb 
 comment             closeToken
 
 # skipComment  [85]
-isLF                ∘ ∘ 71₁₆ 00₁₆ ∘ 29₁₆ 3F₁₆      # cmp w9, #10
-skipUntilLF         ∘ ∘ 54₁₆ FF₁₆ ∘ FF₁₆ C1₁₆      # b.ne skipComment (-2)
+isLF                ∘ cmpImmW ∘ 29₁₆ 3F₁₆          # cmp w9, #10
+skipUntilLF         ∘ condBack ∘ FF₁₆ C1₁₆         # b.ne skipComment (-2)
 skipComment         ∘ skipUntilLF ∘ isLF character
 
 # delimiter  [88]
@@ -505,12 +554,12 @@ saveToken           ∘ ∘ F8₁₆ 00₁₆ ∘ 87₁₆ 1A₁₆      # str x
 delimiter           ∘ noToken ∘ saveToken ∘ betweenTokens closeToken
 
 # boundary  [92]
-sameLine            ∘ ∘ 54₁₆ FF₁₆ ∘ FD₁₆ 21₁₆      # b.ne scanByte (-23)
+sameLine            ∘ condBack ∘ FD₁₆ 21₁₆         # b.ne scanByte (-23)
 countTokens         ∘ ∘ EB₁₆ 19₁₆ ∘ 03₁₆ 1F₁₆      # cmp x24, x25
-blank               ∘ ∘ 54₁₆ FF₁₆ ∘ FC₁₆ E0₁₆      # b.eq scanByte (-25)
+blank               ∘ condBack ∘ FC₁₆ E0₁₆         # b.eq scanByte (-25)
 noValue             ∘ ∘ 92₁₆ 80₁₆ ∘ 00₁₆ 09₁₆      # mov x9, #-1
-bottom              ∘ ∘ F9₁₆ 00₁₆ ∘ 03₁₆ 09₁₆      # str x9, [x24]
-valueStack          ∘ ∘ AA₁₆ 18₁₆ ∘ 03₁₆ FA₁₆      # mov x26, x24
+bottom              ∘ store64 ∘ 03₁₆ 09₁₆          # str x9, [x24]
+valueStack          ∘ fromX24 toX26                # mov x26, x24
 boundary            ∘ valueStack ∘ bottom ∘ noValue ∘ blank ∘ countTokens ∘ sameLine isLF
 
 lexer               ∘ boundary ∘ delimiter ∘ skipComment ∘ comment ∘ scanByte scan
@@ -524,30 +573,30 @@ lexer               ∘ boundary ∘ delimiter ∘ skipComment ∘ comment ∘ s
 popToken            ∘ ∘ F8₁₆ 5F₁₆ ∘ 8F₁₆ 00₁₆      # ldr x0, [x24, #-8]!
 firstByte           ∘ ∘ 39₁₆ 40₁₆ ∘ 00₁₆ 09₁₆      # ldrb w9, [x0]
 tauLead             ∘ ∘ 71₁₆ 03₁₆ ∘ 3D₁₆ 3F₁₆      # cmp w9, #207
-maybeTau            ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ E0₁₆      # b.eq shortToken (+31)
+maybeTau            ∘ condAhead ∘ 03₁₆ E0₁₆        # b.eq shortToken (+31)
 operatorLead        ∘ ∘ 71₁₆ 03₁₆ ∘ 89₁₆ 3F₁₆      # cmp w9, #226
-plainName           ∘ ∘ 54₁₆ 00₁₆ ∘ 04₁₆ 01₁₆      # b.ne symbol (+32)
+plainName           ∘ condAhead ∘ 04₁₆ 01₁₆        # b.ne symbol (+32)
 fourthByte          ∘ ∘ 39₁₆ 40₁₆ ∘ 0C₁₆ 09₁₆      # ldrb w9, [x0, #3]
 longName            ∘ ∘ 35₁₆ 00₁₆ ∘ 03₁₆ C9₁₆      # cbnz w9, symbol (+30)
 suffix              ∘ ∘ 78₁₆ 40₁₆ ∘ 10₁₆ 09₁₆      # ldurh w9, [x0, #1]
 constructUTF8       ∘ ∘ 52₁₆ 94₁₆ ∘ 91₁₆ 4A₁₆      # mov w10, #0xa48a
 compareSuffix       ∘ ∘ 6B₁₆ 0A₁₆ ∘ 01₁₆ 3F₁₆      # cmp w9, w10
-rejectPositive      ∘ ∘ 54₁₆ 00₁₆ ∘ 26₁₆ C0₁₆      # b.eq invalid (+310)
+rejectPositive      ∘ condAhead ∘ 26₁₆ C0₁₆        # b.eq invalid (+310)
 refuteUTF8          ∘ ∘ 52₁₆ 94₁₆ ∘ B1₁₆ 4A₁₆      # mov w10, #0xa58a
-refuteHere          ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ 60₁₆      # b.eq refute (+27)
+refuteHere          ∘ condAhead ∘ 03₁₆ 60₁₆        # b.eq refute (+27)
 pileUTF8            ∘ ∘ 52₁₆ 92₁₆ ∘ 30₁₆ CA₁₆      # mov w10, #0x9186
-pileHere            ∘ ∘ 54₁₆ 00₁₆ ∘ 04₁₆ 20₁₆      # b.eq pile (+33)
+pileHere            ∘ condAhead ∘ 04₁₆ 20₁₆        # b.eq pile (+33)
 tickUTF8            ∘ ∘ 52₁₆ 92₁₆ ∘ 50₁₆ CA₁₆      # mov w10, #0x9286
-rejectTick          ∘ ∘ 54₁₆ 00₁₆ ∘ 25₁₆ A0₁₆      # b.eq invalid (+301)
+rejectTick          ∘ condAhead ∘ 25₁₆ A0₁₆        # b.eq invalid (+301)
 parallelUTF8        ∘ ∘ 52₁₆ 94₁₆ ∘ B1₁₆ 0A₁₆      # mov w10, #0xa588
-parallelHere        ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ E0₁₆      # b.eq parallel (+31)
+parallelHere        ∘ condAhead ∘ 03₁₆ E0₁₆        # b.eq parallel (+31)
 sequenceUTF8        ∘ ∘ 52₁₆ 93₁₆ ∘ 11₁₆ 0A₁₆      # mov w10, #0x9888
-sequenceHere        ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ C0₁₆      # b.eq sequence (+30)
+sequenceHere        ∘ condAhead ∘ 03₁₆ C0₁₆        # b.eq sequence (+30)
 polarityUTF8        ∘ ∘ 52₁₆ 94₁₆ ∘ 10₁₆ 0A₁₆      # mov w10, #0xa080
-rejectPolarity      ∘ ∘ 54₁₆ 00₁₆ ∘ 24₁₆ 80₁₆      # b.eq invalid (+292)
+rejectPolarity      ∘ condAhead ∘ 24₁₆ 80₁₆        # b.eq invalid (+292)
 actionUTF8          ∘ ∘ 52₁₆ 93₁₆ ∘ 31₁₆ 4A₁₆      # mov w10, #0x998a
-actionHere          ∘ ∘ 54₁₆ 00₁₆ ∘ 08₁₆ C0₁₆      # b.eq action (+70)
-namedOperand        ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 04₁₆      # b symbol (+4)
+actionHere          ∘ condAhead ∘ 08₁₆ C0₁₆        # b.eq action (+70)
+namedOperand        ∘ bAhead ∘ 00₁₆ 04₁₆           # b symbol (+4)
 utf8                ∘ suffix ∘ longName ∘ fourthByte ∘ plainName ∘ operatorLead ∘ maybeTau ∘ tauLead firstByte
 atoms               ∘ refuteHere ∘ compareSuffix ∘ refuteUTF8 ∘ rejectPositive ∘ compareSuffix constructUTF8
 wrappers            ∘ rejectTick ∘ compareSuffix ∘ tickUTF8 ∘ pileHere ∘ compareSuffix pileUTF8
@@ -557,64 +606,64 @@ token               ∘ interaction ∘ forms ∘ wrappers ∘ atoms ∘ utf8 po
 
 # shortToken  [133]
 tauEnd              ∘ ∘ 71₁₆ 02₁₆ ∘ 11₁₆ 3F₁₆      # cmp w9, #0x84
-tauHere             ∘ ∘ 54₁₆ 00₁₆ ∘ 08₁₆ 80₁₆      # b.eq evolve (+68)
+tauHere             ∘ condAhead ∘ 08₁₆ 80₁₆        # b.eq evolve (+68)
 shortToken          ∘ tauHere ∘ tauEnd suffix
 
 # symbol  [136]
-mintHere            ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ A0₁₆      # b.eq bind (+29)
-getName             ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 28₁₆      # bl lookup (+40)
-useName             ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 02₁₆      # b push (+2)
+mintHere            ∘ condAhead ∘ 03₁₆ A0₁₆        # b.eq bind (+29)
+getName             ∘ blAhead ∘ 00₁₆ 28₁₆          # bl lookup (+40)
+useName             ∘ bAhead ∘ 00₁₆ 02₁₆           # b push (+2)
 symbol              ∘ useName ∘ getName ∘ mintHere countTokens
 
 # refute  [140]
-one                 ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 20₁₆      # mov x0, #1
+one                 ∘ movImmX ∘ 00₁₆ 20₁₆          # mov x0, #1
 refute              one
 
 # push  [141]
-reservedName        ∘ ∘ 54₁₆ 00₁₆ ∘ 22₁₆ C0₁₆      # b.eq invalid (+278)
+reservedName        ∘ condAhead ∘ 22₁₆ C0₁₆        # b.eq invalid (+278)
 pushValue           ∘ ∘ F8₁₆ 1F₁₆ ∘ 8F₁₆ 40₁₆      # str x0, [x26, #-8]!
-nextToken           ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ D3₁₆      # b token (-45)
+nextToken           ∘ bBack ∘ FF₁₆ D3₁₆            # b token (-45)
 push                ∘ nextToken ∘ pushValue ∘ reservedName countTokens
 
 # single  [145]
 popOne              ∘ ∘ F8₁₆ 40₁₆ ∘ 87₁₆ 40₁₆      # ldr x0, [x26], #8
 checkOne            ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ 1F₁₆      # cmn x0, #1
-requireOne          ∘ ∘ 54₁₆ 00₁₆ ∘ 22₁₆ 20₁₆      # b.eq invalid (+273)
+requireOne          ∘ condAhead ∘ 22₁₆ 20₁₆        # b.eq invalid (+273)
 single              ∘ RET ∘ requireOne ∘ checkOne popOne
 
 # pile  [149]
-tagPile             ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 82₁₆      # mov x2, #4
+tagPile             ∘ movImmX ∘ 00₁₆ 82₁₆          # mov x2, #4
 pile                tagPile
 
 # wrap  [150]
-wrapperInput        ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ FB₁₆      # bl single (-5)
-unusedChild         ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 01₁₆      # mov x1, #0
-buildUnary          ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 05₁₆      # b build (+5)
+wrapperInput        ∘ blBack ∘ FF₁₆ FB₁₆           # bl single (-5)
+unusedChild         ∘ movImmX ∘ 00₁₆ 01₁₆          # mov x1, #0
+buildUnary          ∘ bAhead ∘ 00₁₆ 05₁₆           # b build (+5)
 wrap                ∘ buildUnary ∘ unusedChild wrapperInput
 
 # parallel  [153]
-tagPair             ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 02₁₆      # mov x2, #0
-pairHere            ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 02₁₆      # b pair (+2)
+tagPair             ∘ movImmX ∘ 00₁₆ 02₁₆          # mov x2, #0
+pairHere            ∘ bAhead ∘ 00₁₆ 02₁₆           # b pair (+2)
 parallel            ∘ pairHere tagPair
 
 # sequence  [155]
-tagSequence         ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 42₁₆      # mov x2, #2
+tagSequence         ∘ movImmX ∘ 00₁₆ 42₁₆          # mov x2, #2
 sequence            tagSequence
 
 # pair  [156]
-pairInputs          ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 03₁₆      # bl two (+3)
+pairInputs          ∘ blAhead ∘ 00₁₆ 03₁₆          # bl two (+3)
 pair                pairInputs
 
 # build  [157]
-newPair             ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 61₁₆      # bl make (+97)
-pushPair            ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ EF₁₆      # b push (-17)
+newPair             ∘ blAhead ∘ 00₁₆ 61₁₆          # bl make (+97)
+pushPair            ∘ bBack ∘ FF₁₆ EF₁₆            # b push (-17)
 build               ∘ pushPair newPair
 
 # two  [159]
-requireFirst        ∘ ∘ 54₁₆ 00₁₆ ∘ 20₁₆ 60₁₆      # b.eq invalid (+259)
+requireFirst        ∘ condAhead ∘ 20₁₆ 60₁₆        # b.eq invalid (+259)
 popOther            ∘ ∘ F8₁₆ 40₁₆ ∘ 87₁₆ 41₁₆      # ldr x1, [x26], #8
 checkOther          ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ 3F₁₆      # cmn x1, #1
-requireSecond       ∘ ∘ 54₁₆ 00₁₆ ∘ 20₁₆ 00₁₆      # b.eq invalid (+256)
+requireSecond       ∘ condAhead ∘ 20₁₆ 00₁₆        # b.eq invalid (+256)
 two                 ∘ RET ∘ requireSecond ∘ checkOther ∘ popOther ∘ requireFirst ∘ checkOne popOne
 
 terms               ∘ push ∘ refute ∘ symbol ∘ shortToken token
@@ -627,41 +676,41 @@ evaluate            ∘ pairs ∘ unary terms
 
 # bind  [166]
 binding             ∘ ∘ A9₁₆ 40₁₆ ∘ 0B₁₆ 41₁₆      # ldp x1, x2, [x26]
-expectBody          ∘ ∘ 54₁₆ 00₁₆ ∘ 1F₁₆ 80₁₆      # b.eq invalid (+252)
+expectBody          ∘ condAhead ∘ 1F₁₆ 80₁₆        # b.eq invalid (+252)
 checkBottom         ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ 5F₁₆      # cmn x2, #1
-onlyOne             ∘ ∘ 54₁₆ 00₁₆ ∘ 1F₁₆ 41₁₆      # b.ne invalid (+250)
-bindingSpace        ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ E2₁₆      # bl reserve (+226)
+onlyOne             ∘ condAhead ∘ 1F₁₆ 41₁₆        # b.ne invalid (+250)
+bindingSpace        ∘ blAhead ∘ 00₁₆ E2₁₆          # bl reserve (+226)
 linkName            ∘ ∘ A9₁₆ 00₁₆ ∘ 03₁₆ 77₁₆      # stp x23, x0, [x27]
-linkValue           ∘ ∘ F9₁₆ 00₁₆ ∘ 0B₁₆ 61₁₆      # str x1, [x27, #16]
-namesHead           ∘ ∘ AA₁₆ 1B₁₆ ∘ 03₁₆ F7₁₆      # mov x23, x27
-consume             ∘ ∘ 91₁₆ 00₁₆ ∘ 83₁₆ 7B₁₆      # add x27, x27, #32
-anotherLine         ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ 95₁₆      # b scanByte (-107)
+linkValue           ∘ store64 ∘ 0B₁₆ 61₁₆          # str x1, [x27, #16]
+namesHead           ∘ fromX27 toX23                # mov x23, x27
+consume             ∘ addImmX ∘ 83₁₆ 7B₁₆          # add x27, x27, #32
+anotherLine         ∘ bBack ∘ FF₁₆ 95₁₆            # b scanByte (-107)
 complete            ∘ onlyOne ∘ checkBottom ∘ expectBody ∘ checkOther binding
 publish             ∘ anotherLine ∘ noToken ∘ consume ∘ namesHead ∘ linkValue ∘ linkName bindingSpace
 bind                ∘ publish complete
 
 # lookup  [178]
-firstName           ∘ ∘ AA₁₆ 17₁₆ ∘ 03₁₆ E9₁₆      # mov x9, x23
+firstName           ∘ fromX23 toX9                 # mov x9, x23
 lookup              firstName
 
 # candidate  [179]
 missing             ∘ ∘ B4₁₆ 00₁₆ ∘ 1E₁₆ 69₁₆      # cbz x9, unknown (+243)
 entry               ∘ ∘ A9₁₆ 40₁₆ ∘ 2D₁₆ 2A₁₆      # ldp x10, x11, [x9]
-query               ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ EC₁₆      # mov x12, x0
+query               ∘ fromX0 toX12                 # mov x12, x0
 candidate           ∘ query ∘ entry missing
 
 # compareName  [182]
 nameByte            ∘ ∘ 38₁₆ 40₁₆ ∘ 15₁₆ 6D₁₆      # ldrb w13, [x11], #1
 queryByte           ∘ ∘ 38₁₆ 40₁₆ ∘ 15₁₆ 8E₁₆      # ldrb w14, [x12], #1
 equalByte           ∘ ∘ 6B₁₆ 0E₁₆ ∘ 01₁₆ BF₁₆      # cmp w13, w14
-mismatch            ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 81₁₆      # b.ne older (+4)
+mismatch            ∘ condAhead ∘ 00₁₆ 81₁₆        # b.ne older (+4)
 moreName            ∘ ∘ 35₁₆ FF₁₆ ∘ FF₁₆ 8D₁₆      # cbnz w13, compareName (-4)
-getValue            ∘ ∘ F9₁₆ 40₁₆ ∘ 09₁₆ 20₁₆      # ldr x0, [x9, #16]
+getValue            ∘ load64 ∘ 09₁₆ 20₁₆           # ldr x0, [x9, #16]
 compareName         ∘ RET ∘ getValue ∘ moreName ∘ mismatch ∘ equalByte ∘ queryByte nameByte
 
 # older  [189]
-followName          ∘ ∘ AA₁₆ 0A₁₆ ∘ 03₁₆ E9₁₆      # mov x9, x10
-nextName            ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ F5₁₆      # b candidate (-11)
+followName          ∘ fromX10 toX9                 # mov x9, x10
+nextName            ∘ bBack ∘ FF₁₆ F5₁₆            # b candidate (-11)
 older               ∘ nextName followName
 
 dictionary          ∘ older ∘ compareName ∘ candidate ∘ lookup bind
@@ -674,7 +723,7 @@ dictionary          ∘ older ∘ compareName ∘ candidate ∘ lookup bind
 stripTags           ∘ ∘ 92₁₆ 7D₁₆ ∘ F0₁₆ 09₁₆      # and x9, x0, #-8
 children            ∘ ∘ A9₁₆ 40₁₆ ∘ 2D₁₆ 2A₁₆      # ldp x10, x11, [x9]
 tags                ∘ ∘ 92₁₆ 40₁₆ ∘ 08₁₆ 09₁₆      # and x9, x0, #7
-isDualSeq           ∘ ∘ F1₁₆ 00₁₆ ∘ 0D₁₆ 3F₁₆      # cmp x9, #3
+isDualSeq           ∘ cmpImmX ∘ 0D₁₆ 3F₁₆          # cmp x9, #3
 leftChild           ∘ ∘ 9A₁₆ 8A₁₆ ∘ 01₁₆ 60₁₆      # csel x0, x11, x10, eq
 rightChild          ∘ ∘ 9A₁₆ 8B₁₆ ∘ 01₁₆ 41₁₆      # csel x1, x10, x11, eq
 parity              ∘ ∘ 92₁₆ 40₁₆ ∘ 01₁₆ 29₁₆      # and x9, x9, #1
@@ -692,30 +741,30 @@ split               ∘ distribute unpack
 # so -1 in X1 marks the absence of a second operand.
 
 # action  [201]
-operands            ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ D6₁₆      # bl two (-42)
-startAction         ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 03₁₆      # b apply (+3)
+operands            ∘ blBack ∘ FF₁₆ D6₁₆           # bl two (-42)
+startAction         ∘ bAhead ∘ 00₁₆ 03₁₆           # b apply (+3)
 action              ∘ startAction operands
 
 # evolve  [203]
-evolutionInput      ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ C6₁₆      # bl single (-58)
+evolutionInput      ∘ blBack ∘ FF₁₆ C6₁₆           # bl single (-58)
 noArgument          ∘ ∘ 92₁₆ 80₁₆ ∘ 00₁₆ 01₁₆      # mov x1, #-1
 evolve              ∘ noArgument evolutionInput
 
 # apply  [205]
-isAtom              ∘ ∘ F1₁₆ 00₁₆ ∘ 08₁₆ 1F₁₆      # cmp x0, #2
-bitAction           ∘ ∘ 54₁₆ 00₁₆ ∘ 02₁₆ 63₁₆      # b.lo atom (+19)
-pendingSpace        ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ BE₁₆      # bl reserve (+190)
-argument            ∘ ∘ AA₁₆ 01₁₆ ∘ 03₁₆ E2₁₆      # mov x2, x1
+isAtom              ∘ cmpImmX ∘ 08₁₆ 1F₁₆          # cmp x0, #2
+bitAction           ∘ condAhead ∘ 02₁₆ 63₁₆        # b.lo atom (+19)
+pendingSpace        ∘ blAhead ∘ 00₁₆ BE₁₆          # bl reserve (+190)
+argument            ∘ fromX1 toX2                  # mov x2, x1
 kind                ∘ ∘ 92₁₆ 7F₁₆ ∘ 04₁₆ 03₁₆      # and x3, x0, #6
-splitAction         ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ ED₁₆      # bl split (-19)
-isSequence          ∘ ∘ F1₁₆ 00₁₆ ∘ 08₁₆ 7F₁₆      # cmp x3, #2
-structural          ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ E1₁₆      # b.ne defer (+7)
+splitAction         ∘ blBack ∘ FF₁₆ ED₁₆           # bl split (-19)
+isSequence          ∘ cmpImmX ∘ 08₁₆ 7F₁₆          # cmp x3, #2
+structural          ∘ condAhead ∘ 00₁₆ E1₁₆        # b.ne defer (+7)
 withoutArgument     ∘ ∘ B1₁₆ 00₁₆ ∘ 04₁₆ 5F₁₆      # cmn x2, #1
-keepSequence        ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ A0₁₆      # b.eq defer (+5)
-outer               ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ E4₁₆      # mov x4, x0
-inner               ∘ ∘ AA₁₆ 01₁₆ ∘ 03₁₆ E0₁₆      # mov x0, x1
-holdOuter           ∘ ∘ AA₁₆ 04₁₆ ∘ 03₁₆ E1₁₆      # mov x1, x4
-composeLater        ∘ ∘ D2₁₆ 80₁₆ ∘ 01₁₆ 03₁₆      # mov x3, #8
+keepSequence        ∘ condAhead ∘ 00₁₆ A0₁₆        # b.eq defer (+5)
+outer               ∘ fromX0 toX4                  # mov x4, x0
+inner               ∘ fromX1 toX0                  # mov x0, x1
+holdOuter           ∘ fromX4 toX1                  # mov x1, x4
+composeLater        ∘ movImmX ∘ 01₁₆ 03₁₆          # mov x3, #8
 inspect             ∘ splitAction ∘ kind ∘ argument ∘ pendingSpace ∘ bitAction isAtom
 order               ∘ keepSequence ∘ withoutArgument ∘ structural isSequence
 deferOuter          ∘ composeLater ∘ holdOuter ∘ inner outer
@@ -727,13 +776,13 @@ apply               ∘ deferOuter ∘ order inspect
 # defer  [219]
 continuation        ∘ ∘ A9₁₆ 00₁₆ ∘ 07₁₆ 74₁₆      # stp x20, x1, [x27]
 argumentAndKind     ∘ ∘ A9₁₆ 01₁₆ ∘ 0F₁₆ 62₁₆      # stp x2, x3, [x27, #16]
-pending             ∘ ∘ AA₁₆ 1B₁₆ ∘ 03₁₆ F4₁₆      # mov x20, x27
-takeArgument        ∘ ∘ AA₁₆ 02₁₆ ∘ 03₁₆ E1₁₆      # mov x1, x2
-descend             ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ ED₁₆      # b apply (-19)
+pending             ∘ fromX27 toX20                # mov x20, x27
+takeArgument        ∘ fromX2 toX1                  # mov x1, x2
+descend             ∘ bBack ∘ FF₁₆ ED₁₆            # b apply (-19)
 defer               ∘ descend ∘ takeArgument ∘ consume ∘ pending ∘ argumentAndKind continuation
 
 # atom  [225]
-advance             ∘ ∘ 54₁₆ 00₁₆ ∘ 03₁₆ 20₁₆      # b.eq tickLeaf (+25)
+advance             ∘ condAhead ∘ 03₁₆ 20₁₆        # b.eq tickLeaf (+25)
 keepOrFlip          ∘ ∘ CA₁₆ 01₁₆ ∘ 00₁₆ 00₁₆      # eor x0, x0, x1
 atom                ∘ keepOrFlip ∘ advance checkOther
 
@@ -743,7 +792,7 @@ pendingFields       ∘ ∘ A9₁₆ 41₁₆ ∘ 0E₁₆ 82₁₆      # ldp x
 outerAction         ∘ ∘ 37₁₆ 18₁₆ ∘ 01₁₆ 03₁₆      # tbnz x3, #3, compose (+8)
 unaryAction         ∘ ∘ 37₁₆ 10₁₆ ∘ 02₁₆ 23₁₆      # tbnz x3, #2, rewrap (+17)
 needRight           ∘ ∘ 36₁₆ 00₁₆ ∘ 01₁₆ 23₁₆      # tbz x3, #0, rightAction (+9)
-result              ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ E1₁₆      # mov x1, x0
+result              ∘ fromX0 toX1                  # mov x1, x0
 popPending          ∘ ∘ A9₁₆ 40₁₆ ∘ 02₁₆ 94₁₆      # ldp x20, x0, [x20]
 restoreForm         ∘ ∘ 92₁₆ 7F₁₆ ∘ 04₁₆ 62₁₆      # and x2, x3, #6
 continueAt          ∘ needRight ∘ unaryAction ∘ outerAction ∘ pendingFields reduced
@@ -751,34 +800,34 @@ completePair        ∘ restoreForm ∘ popPending result
 resume              ∘ completePair continueAt
 
 # rebuild  [236]
-combine             ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 12₁₆      # bl make (+18)
-continueAction      ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ F7₁₆      # b resume (-9)
+combine             ∘ blAhead ∘ 00₁₆ 12₁₆          # bl make (+18)
+continueAction      ∘ bBack ∘ FF₁₆ F7₁₆            # b resume (-9)
 rebuild             ∘ continueAction combine
 
 # compose  [238]
-applyOuter          ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ DD₁₆      # b apply (-35)
+applyOuter          ∘ bBack ∘ FF₁₆ DD₁₆            # b apply (-35)
 compose             ∘ applyOuter ∘ popPending result
 
 # rightAction  [241]
-nextBranch          ∘ ∘ F9₁₆ 40₁₆ ∘ 06₁₆ 89₁₆      # ldr x9, [x20, #8]
-rememberLeft        ∘ ∘ F9₁₆ 00₁₆ ∘ 06₁₆ 80₁₆      # str x0, [x20, #8]
-afterRight          ∘ ∘ 91₁₆ 00₁₆ ∘ 04₁₆ 6A₁₆      # add x10, x3, #1
-markLeft            ∘ ∘ F9₁₆ 00₁₆ ∘ 0E₁₆ 8A₁₆      # str x10, [x20, #24]
-takeRight           ∘ ∘ AA₁₆ 09₁₆ ∘ 03₁₆ E0₁₆      # mov x0, x9
-applyRight          ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ D6₁₆      # b apply (-42)
+nextBranch          ∘ load64 ∘ 06₁₆ 89₁₆           # ldr x9, [x20, #8]
+rememberLeft        ∘ store64 ∘ 06₁₆ 80₁₆          # str x0, [x20, #8]
+afterRight          ∘ addImmX ∘ 04₁₆ 6A₁₆          # add x10, x3, #1
+markLeft            ∘ store64 ∘ 0E₁₆ 8A₁₆          # str x10, [x20, #24]
+takeRight           ∘ fromX9 toX0                  # mov x0, x9
+applyRight          ∘ bBack ∘ FF₁₆ D6₁₆            # b apply (-42)
 rightAction         ∘ applyRight ∘ takeArgument ∘ takeRight ∘ markLeft ∘ afterRight ∘ rememberLeft nextBranch
 
 # rewrap  [248]
-popUnary            ∘ ∘ F9₁₆ 40₁₆ ∘ 02₁₆ 94₁₆      # ldr x20, [x20]
-restoreWrapper      ∘ ∘ AA₁₆ 03₁₆ ∘ 03₁₆ E2₁₆      # mov x2, x3
-wrapResult          ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 02₁₆      # b wrapLeaf (+2)
+popUnary            ∘ load64 ∘ 02₁₆ 94₁₆           # ldr x20, [x20]
+restoreWrapper      ∘ fromX3 toX2                  # mov x2, x3
+wrapResult          ∘ bAhead ∘ 00₁₆ 02₁₆           # b wrapLeaf (+2)
 rewrap              ∘ wrapResult ∘ restoreWrapper popUnary
 
 # tickLeaf  [251]
-tickLeaf            ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ C2₁₆      # mov x2, #6
+tickLeaf            ∘ movImmX ∘ 00₁₆ C2₁₆          # mov x2, #6
 
 # wrapLeaf  [252]
-buildWrapper        ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ EF₁₆      # b rebuild (-17)
+buildWrapper        ∘ bBack ∘ FF₁₆ EF₁₆            # b rebuild (-17)
 wrapLeaf            ∘ buildWrapper unusedChild
 
 descendForm         ∘ atom ∘ defer ∘ apply ∘ evolve action
@@ -793,52 +842,52 @@ interactions        ∘ returnForm descendForm
 
 # make  [254]
 saveReturn          ∘ ∘ F8₁₆ 1F₁₆ ∘ 0F₁₆ FE₁₆      # str x30, [sp, #-16]!
-nodeSpace           ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 8E₁₆      # bl reserve (+142)
+nodeSpace           ∘ blAhead ∘ 00₁₆ 8E₁₆          # bl reserve (+142)
 restoreReturn       ∘ ∘ F8₁₆ 41₁₆ ∘ 07₁₆ FE₁₆      # ldr x30, [sp], #16
 storeChildren       ∘ ∘ A9₁₆ 00₁₆ ∘ 07₁₆ 60₁₆      # stp x0, x1, [x27]
-leftLeaf            ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 25₁₆      # mov x5, #1
-bitWidth            ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 23₁₆      # mov x3, #1
-leftBit             ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 63₁₆      # b.lo rightWidth (+3)
+leftLeaf            ∘ movImmX ∘ 00₁₆ 25₁₆          # mov x5, #1
+bitWidth            ∘ movImmX ∘ 00₁₆ 23₁₆          # mov x3, #1
+leftBit             ∘ condAhead ∘ 00₁₆ 63₁₆        # b.lo rightWidth (+3)
 leftSize            ∘ ∘ A9₁₆ 41₁₆ ∘ 15₁₆ 23₁₆      # ldp x3, x5, [x9, #16]
 storePair           ∘ storeChildren ∘ restoreReturn ∘ nodeSpace saveReturn
 leftWidth           ∘ leftSize ∘ stripTags ∘ leftBit ∘ isAtom ∘ bitWidth leftLeaf
 make                ∘ leftWidth storePair
 
 # rightWidth  [264]
-rightLeaf           ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 26₁₆      # mov x6, #1
-otherBitWidth       ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 24₁₆      # mov x4, #1
-otherAtom           ∘ ∘ F1₁₆ 00₁₆ ∘ 08₁₆ 3F₁₆      # cmp x1, #2
-rightBit            ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 63₁₆      # b.lo shape (+3)
+rightLeaf           ∘ movImmX ∘ 00₁₆ 26₁₆          # mov x6, #1
+otherBitWidth       ∘ movImmX ∘ 00₁₆ 24₁₆          # mov x4, #1
+otherAtom           ∘ cmpImmX ∘ 08₁₆ 3F₁₆          # cmp x1, #2
+rightBit            ∘ condAhead ∘ 00₁₆ 63₁₆        # b.lo shape (+3)
 otherPointer        ∘ ∘ 92₁₆ 7D₁₆ ∘ F0₁₆ 29₁₆      # and x9, x1, #-8
 rightSize           ∘ ∘ A9₁₆ 41₁₆ ∘ 19₁₆ 24₁₆      # ldp x4, x6, [x9, #16]
 rightWidth          ∘ rightSize ∘ otherPointer ∘ rightBit ∘ otherAtom ∘ otherBitWidth rightLeaf
 
 # shape  [270]
 skipUnary           ∘ ∘ 37₁₆ 10₁₆ ∘ 01₁₆ E2₁₆      # tbnz x2, #2, noShape (+15)
-isByte              ∘ ∘ F1₁₆ 00₁₆ ∘ 20₁₆ 7F₁₆      # cmp x3, #8
+isByte              ∘ cmpImmX ∘ 20₁₆ 7F₁₆          # cmp x3, #8
 forSequence         ∘ ∘ B5₁₆ 00₁₆ ∘ 00₁₆ C2₁₆      # cbnz x2, sequenceWidth (+6)
-tooWide             ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 82₁₆      # b.hs noShape (+12)
+tooWide             ∘ condAhead ∘ 01₁₆ 82₁₆        # b.hs noShape (+12)
 shape               ∘ tooWide ∘ forSequence ∘ isByte skipUnary
 
 # sameWidth  [274]
 equalWidths         ∘ ∘ EB₁₆ 04₁₆ ∘ 00₁₆ 7F₁₆      # cmp x3, x4
 doubleWidth         ∘ ∘ D3₁₆ 7F₁₆ ∘ F8₁₆ 63₁₆      # lsl x3, x3, #1
 requireEqual        ∘ ∘ 9A₁₆ 9F₁₆ ∘ 00₁₆ 63₁₆      # csel x3, x3, xzr, eq
-widthReady          ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 09₁₆      # b storeWidth (+9)
+widthReady          ∘ bAhead ∘ 00₁₆ 09₁₆           # b storeWidth (+9)
 sameWidth           ∘ widthReady ∘ requireEqual ∘ doubleWidth equalWidths
 
 # sequenceWidth  [278]
-tooSmall            ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ E3₁₆      # b.lo noShape (+7)
-wholeWord           ∘ ∘ F1₁₆ 00₁₆ ∘ 80₁₆ 7F₁₆      # cmp x3, #32
-needSame            ∘ ∘ 54₁₆ FF₁₆ ∘ FF₁₆ 43₁₆      # b.lo sameWidth (-6)
-otherWord           ∘ ∘ F1₁₆ 00₁₆ ∘ 80₁₆ 9F₁₆      # cmp x4, #32
-incomplete          ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 63₁₆      # b.lo noShape (+3)
+tooSmall            ∘ condAhead ∘ 00₁₆ E3₁₆        # b.lo noShape (+7)
+wholeWord           ∘ cmpImmX ∘ 80₁₆ 7F₁₆          # cmp x3, #32
+needSame            ∘ condBack ∘ FF₁₆ 43₁₆         # b.lo sameWidth (-6)
+otherWord           ∘ cmpImmX ∘ 80₁₆ 9F₁₆          # cmp x4, #32
+incomplete          ∘ condAhead ∘ 00₁₆ 63₁₆        # b.lo noShape (+3)
 sumWidths           ∘ ∘ AB₁₆ 04₁₆ ∘ 00₁₆ 63₁₆      # adds x3, x3, x4
-fits                ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 43₁₆      # b.cc storeWidth (+2)
+fits                ∘ condAhead ∘ 00₁₆ 43₁₆        # b.cc storeWidth (+2)
 sequenceWidth       ∘ fits ∘ sumWidths ∘ incomplete ∘ otherWord ∘ needSame ∘ wholeWord tooSmall
 
 # noShape  [285]
-internal            ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 03₁₆      # mov x3, #0
+internal            ∘ movImmX ∘ 00₁₆ 03₁₆          # mov x3, #0
 noShape             internal
 
 # storeWidth  [286]
@@ -860,21 +909,21 @@ newNode             ∘ cacheNode ∘ storeWidth ∘ noShape ∘ sequenceWidth �
 # stack, visiting ∥ left first and ∘ right first. A leading 1 counts bits.
 
 # select  [295]
-selectedName        ∘ ∘ F9₁₆ 40₁₆ ∘ 2B₁₆ E0₁₆      # ldr x0, [sp, #80]
-selectedValue       ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ 8A₁₆      # bl lookup (-118)
-outputMode          ∘ ∘ F9₁₆ 40₁₆ ∘ 2F₁₆ F7₁₆      # ldr x23, [sp, #88]
+selectedName        ∘ load64 ∘ 2B₁₆ E0₁₆           # ldr x0, [sp, #80]
+selectedValue       ∘ blBack ∘ FF₁₆ 8A₁₆           # bl lookup (-118)
+outputMode          ∘ load64 ∘ 2F₁₆ F7₁₆           # ldr x23, [sp, #88]
 showForm            ∘ ∘ B5₁₆ 00₁₆ ∘ 05₁₆ B7₁₆      # cbnz x23, unfold (+45)
-rejectBit           ∘ ∘ 54₁₆ 00₁₆ ∘ 0F₁₆ 83₁₆      # b.lo badShape (+124)
-widthLeft           ∘ ∘ F9₁₆ 40₁₆ ∘ 09₁₆ 23₁₆      # ldr x3, [x9, #16]
-rejectFragment      ∘ ∘ 54₁₆ 00₁₆ ∘ 0F₁₆ 03₁₆      # b.lo badShape (+120)
-saveRoot            ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ F4₁₆      # mov x20, x0
+rejectBit           ∘ condAhead ∘ 0F₁₆ 83₁₆        # b.lo badShape (+124)
+widthLeft           ∘ load64 ∘ 09₁₆ 23₁₆           # ldr x3, [x9, #16]
+rejectFragment      ∘ condAhead ∘ 0F₁₆ 03₁₆        # b.lo badShape (+120)
+saveRoot            ∘ fromX0 toX20                 # mov x20, x0
 byteLength          ∘ ∘ D3₁₆ 43₁₆ ∘ FC₁₆ 61₁₆      # lsr x1, x3, #3
-outputSpace         ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 65₁₆      # bl map (+101)
-outputBase          ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ F5₁₆      # mov x21, x0
-outputEnd           ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ F6₁₆      # mov x22, x0
-workBase            ∘ ∘ AA₁₆ 19₁₆ ∘ 03₁₆ F8₁₆      # mov x24, x25
-firstMarker         ∘ ∘ 52₁₆ 80₁₆ ∘ 00₁₆ 37₁₆      # mov w23, #1
-root                ∘ ∘ AA₁₆ 14₁₆ ∘ 03₁₆ E0₁₆      # mov x0, x20
+outputSpace         ∘ blAhead ∘ 00₁₆ 65₁₆          # bl map (+101)
+outputBase          ∘ fromX0 toX21                 # mov x21, x0
+outputEnd           ∘ fromX0 toX22                 # mov x22, x0
+workBase            ∘ fromX25 toX24                # mov x24, x25
+firstMarker         ∘ movImmW ∘ 00₁₆ 37₁₆          # mov w23, #1
+root                ∘ fromX20 toX0                 # mov x0, x20
 resolve             ∘ showForm ∘ outputMode ∘ selectedValue selectedName
 validate            ∘ wholeWord ∘ widthLeft ∘ stripTags ∘ rejectBit isAtom
 buffer              ∘ outputBase ∘ outputSpace ∘ byteLength ∘ saveRoot rejectFragment
@@ -882,14 +931,14 @@ traversal           ∘ root ∘ firstMarker ∘ workBase outputEnd
 select              ∘ traversal ∘ buffer ∘ validate resolve
 
 # visit  [313]
-writeBit            ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 23₁₆      # b.lo bit (+9)
-splitOutput         ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ 83₁₆      # bl split (-125)
-isPair              ∘ ∘ F1₁₆ 00₁₆ ∘ 00₁₆ 7F₁₆      # cmp x3, #0
+writeBit            ∘ condAhead ∘ 01₁₆ 23₁₆        # b.lo bit (+9)
+splitOutput         ∘ blBack ∘ FF₁₆ 83₁₆           # bl split (-125)
+isPair              ∘ cmpImmX ∘ 00₁₆ 7F₁₆          # cmp x3, #0
 firstAction         ∘ ∘ 9A₁₆ 81₁₆ ∘ 00₁₆ 04₁₆      # csel x4, x0, x1, eq
 deferred            ∘ ∘ 9A₁₆ 80₁₆ ∘ 00₁₆ 21₁₆      # csel x1, x1, x0, eq
 visitLater          ∘ ∘ F8₁₆ 00₁₆ ∘ 87₁₆ 01₁₆      # str x1, [x24], #8
-takeAction          ∘ ∘ AA₁₆ 04₁₆ ∘ 03₁₆ E0₁₆      # mov x0, x4
-visitFirst          ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ F7₁₆      # b visit (-9)
+takeAction          ∘ fromX4 toX0                  # mov x0, x4
+visitFirst          ∘ bBack ∘ FF₁₆ F7₁₆            # b visit (-9)
 node                ∘ splitOutput ∘ kind ∘ writeBit isAtom
 schedule            ∘ visitFirst ∘ takeAction ∘ visitLater ∘ deferred ∘ firstAction isPair
 visit               ∘ schedule node
@@ -901,20 +950,20 @@ emitByte            ∘ ∘ 38₁₆ 00₁₆ ∘ 16₁₆ D7₁₆      # strb 
 bit                 ∘ firstMarker ∘ emitByte ∘ partial shiftIn
 
 # nextBit  [327]
-allBits             ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 60₁₆      # b.eq send (+3)
-visitOther          ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ EF₁₆      # b visit (-17)
+allBits             ∘ condAhead ∘ 00₁₆ 60₁₆        # b.eq send (+3)
+visitOther          ∘ bBack ∘ FF₁₆ EF₁₆            # b visit (-17)
 nextBit             ∘ visitOther ∘ popToken ∘ allBits countTokens
 
 # send  [331]
-stdout              ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 20₁₆      # mov x0, #1
-output              ∘ ∘ AA₁₆ 15₁₆ ∘ 03₁₆ E1₁₆      # mov x1, x21
+stdout              ∘ movImmX ∘ 00₁₆ 20₁₆          # mov x0, #1
+output              ∘ fromX21 toX1                 # mov x1, x21
 remaining           ∘ ∘ CB₁₆ 15₁₆ ∘ 02₁₆ C2₁₆      # sub x2, x22, x21
-didWrite            ∘ ∘ F1₁₆ 00₁₆ ∘ 00₁₆ 1F₁₆      # cmp x0, #0
-writeFailed         ∘ ∘ 54₁₆ 00₁₆ ∘ 0B₁₆ 6D₁₆      # b.le ioError (+91)
+didWrite            ∘ cmpImmX ∘ 00₁₆ 1F₁₆          # cmp x0, #0
+writeFailed         ∘ condAhead ∘ 0B₁₆ 6D₁₆        # b.le ioError (+91)
 countWritten        ∘ ∘ 8B₁₆ 00₁₆ ∘ 02₁₆ B5₁₆      # add x21, x21, x0
-shortWrite          ∘ ∘ 54₁₆ FF₁₆ ∘ FE₁₆ E3₁₆      # b.lo send (-9)
-success             ∘ ∘ 52₁₆ 80₁₆ ∘ 00₁₆ 00₁₆      # mov w0, #0
-done                ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 57₁₆      # b return (+87)
+shortWrite          ∘ condBack ∘ FE₁₆ E3₁₆         # b.lo send (-9)
+success             ∘ movImmW ∘ 00₁₆ 00₁₆          # mov w0, #0
+done                ∘ bAhead ∘ 00₁₆ 57₁₆           # b return (+87)
 writeBytes          ∘ writeFailed ∘ didWrite ∘ write ∘ remaining ∘ output stdout
 afterWrite          ∘ done ∘ success ∘ shortWrite ∘ pastEnd countWritten
 send                ∘ afterWrite writeBytes
@@ -927,16 +976,16 @@ outputProgram       ∘ send ∘ nextBit ∘ bit ∘ visit select
 # Walk both ∥ and ∘ left first, unlike the little-endian instruction walk.
 
 # unfold  [343]
-leafCount           ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 37₁₆      # mov x23, #1
-oneForm             ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 63₁₆      # b.lo formBuffer (+3)
-formCount           ∘ ∘ F9₁₆ 40₁₆ ∘ 0D₁₆ 37₁₆      # ldr x23, [x9, #24]
+leafCount           ∘ movImmX ∘ 00₁₆ 37₁₆          # mov x23, #1
+oneForm             ∘ condAhead ∘ 00₁₆ 63₁₆        # b.lo formBuffer (+3)
+formCount           ∘ load64 ∘ 0D₁₆ 37₁₆           # ldr x23, [x9, #24]
 unfold              ∘ formCount ∘ stripTags ∘ oneForm ∘ isAtom ∘ leafCount saveRoot
 
 # formBuffer  [349]
 highCount           ∘ ∘ D3₁₆ 7B₁₆ ∘ FE₁₆ E9₁₆      # lsr x9, x23, #59
 oversized           ∘ ∘ B5₁₆ 00₁₆ ∘ 09₁₆ C9₁₆      # cbnz x9, ioError (+78)
 formSpace           ∘ ∘ D3₁₆ 7B₁₆ ∘ EA₁₆ E1₁₆      # lsl x1, x23, #5
-mapForms            ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 38₁₆      # bl map (+56)
+mapForms            ∘ blAhead ∘ 00₁₆ 38₁₆          # bl map (+56)
 textSpace           ∘ ∘ 8B₁₆ 17₁₆ ∘ 10₁₆ 19₁₆      # add x25, x0, x23, lsl #4
 formStack           ∘ ∘ 8B₁₆ 17₁₆ ∘ 0F₁₆ 39₁₆      # add x25, x25, x23, lsl #3
 formBytes           ∘ mapForms ∘ formSpace ∘ oversized highCount
@@ -954,14 +1003,14 @@ loadGlyphs          ∘ tauSpace ∘ tauBytes ∘ leafGlyph ∘ leafLead ∘ act
 formBuffer          ∘ loadGlyphs ∘ startForm formBytes
 
 # show  [365]
-showAtom            ∘ ∘ 54₁₆ 00₁₆ ∘ 02₁₆ 83₁₆      # b.lo leaf (+20)
-openForm            ∘ ∘ 97₁₆ FF₁₆ ∘ FF₁₆ 4F₁₆      # bl split (-177)
+showAtom            ∘ condAhead ∘ 02₁₆ 83₁₆        # b.lo leaf (+20)
+openForm            ∘ blBack ∘ FF₁₆ 4F₁₆           # bl split (-177)
 oneChild            ∘ ∘ 37₁₆ 10₁₆ ∘ 00₁₆ E3₁₆      # tbnz x3, #2, wrapper (+7)
 pairPrefix          ∘ ∘ 52₁₆ 91₁₆ ∘ 1C₁₆ 49₁₆      # mov w9, #0x88e2
 pairGlyph           ∘ ∘ 72₁₆ A4₁₆ ∘ 14₁₆ A9₁₆      # movk w9, #0x20a5, lsl #16
 showPair            ∘ ∘ B4₁₆ 00₁₆ ∘ 01₁₆ 63₁₆      # cbz x3, printForm (+11)
 sequenceGlyph       ∘ ∘ 72₁₆ A4₁₆ ∘ 13₁₆ 09₁₆      # movk w9, #0x2098, lsl #16
-showSequence        ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 09₁₆      # b printForm (+9)
+showSequence        ∘ bAhead ∘ 00₁₆ 09₁₆           # b printForm (+9)
 openNode            ∘ visitLater ∘ oneChild ∘ openForm ∘ kind ∘ showAtom isAtom
 binaryGlyph         ∘ showSequence ∘ sequenceGlyph ∘ showPair ∘ pairGlyph pairPrefix
 show                ∘ binaryGlyph openNode
@@ -982,7 +1031,7 @@ wrapper             ∘ rootTick ∘ showPile ∘ pileGlyph unaryPrefix
 
 # printForm  [384]
 putGlyph            ∘ ∘ B8₁₆ 00₁₆ ∘ 46₁₆ C9₁₆      # str w9, [x22], #4
-showChild           ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ EC₁₆      # b show (-20)
+showChild           ∘ bBack ∘ FF₁₆ EC₁₆            # b show (-20)
 printForm           ∘ showChild putGlyph
 
 # leaf  [386]
@@ -991,13 +1040,13 @@ negativeLeaf        ∘ ∘ B5₁₆ 00₁₆ ∘ 00₁₆ 60₁₆      # cbnz 
 leaf                ∘ positivePrefix negativeLeaf
 
 # printAtom  [389]
-lastGlyph           ∘ ∘ 54₁₆ 00₁₆ ∘ 00₁₆ 60₁₆      # b.eq newline (+3)
-showOther           ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ E4₁₆      # b show (-28)
+lastGlyph           ∘ condAhead ∘ 00₁₆ 60₁₆        # b.eq newline (+3)
+showOther           ∘ bBack ∘ FF₁₆ E4₁₆            # b show (-28)
 printAtom           ∘ showOther ∘ popToken ∘ lastGlyph ∘ countTokens putLeaf
 
 # newline  [394]
 finalSpace          ∘ ∘ 38₁₆ 1F₁₆ ∘ F2₁₆ C9₁₆      # strb w9, [x22, #-1]
-sendForm            ∘ ∘ 17₁₆ FF₁₆ ∘ FF₁₆ BF₁₆      # b send (-65)
+sendForm            ∘ bBack ∘ FF₁₆ BF₁₆            # b send (-65)
 newline             ∘ sendForm ∘ finalSpace lineFeed
 
 outputForm          ∘ newline ∘ printAtom ∘ leaf ∘ printForm ∘ wrapper ∘ show ∘ formBuffer unfold
@@ -1007,12 +1056,12 @@ outputForm          ∘ newline ∘ printAtom ∘ leaf ∘ printForm ∘ wrapper
 
 # reserve  [397]
 capacity            ∘ ∘ EB₁₆ 1C₁₆ ∘ 03₁₆ 7F₁₆      # cmp x27, x28
-room                ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 21₁₆      # b.ne reserved (+9)
+room                ∘ condAhead ∘ 01₁₆ 21₁₆        # b.ne reserved (+9)
 saveOperands        ∘ ∘ A9₁₆ BE₁₆ ∘ 07₁₆ E0₁₆      # stp x0, x1, [sp, #-32]!
 saveKind            ∘ ∘ A9₁₆ 01₁₆ ∘ 7B₁₆ E2₁₆      # stp x2, x30, [sp, #16]
 pageBytes           ∘ ∘ D2₁₆ 88₁₆ ∘ 00₁₆ 01₁₆      # mov x1, #16384
-freshPage           ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 06₁₆      # bl map (+6)
-arenaStart          ∘ ∘ AA₁₆ 00₁₆ ∘ 03₁₆ FB₁₆      # mov x27, x0
+freshPage           ∘ blAhead ∘ 00₁₆ 06₁₆          # bl map (+6)
+arenaStart          ∘ fromX0 toX27                 # mov x27, x0
 arenaEnd            ∘ ∘ 91₁₆ 40₁₆ ∘ 13₁₆ 7C₁₆      # add x28, x27, #16384
 restoreKind         ∘ ∘ A9₁₆ 41₁₆ ∘ 7B₁₆ E2₁₆      # ldp x2, x30, [sp, #16]
 restoreOperands     ∘ ∘ A8₁₆ C2₁₆ ∘ 07₁₆ E0₁₆      # ldp x0, x1, [sp], #32
@@ -1024,7 +1073,7 @@ reserve             ∘ usePage acquire
 reserved            RET
 
 # map  [408]
-allocationFailed    ∘ ∘ 54₁₆ 00₁₆ ∘ 01₁₆ 40₁₆      # b.eq ioError (+10)
+allocationFailed    ∘ condAhead ∘ 01₁₆ 40₁₆        # b.eq ioError (+10)
 map                 ∘ RET ∘ allocationFailed ∘ checkOne ∘ restoreReturn ∘ privateMemory saveReturn
 
 memory              ∘ map ∘ reserved reserve
@@ -1033,27 +1082,27 @@ memory              ∘ map ∘ reserved reserve
 # malformed instruction. The selected output is never partially evaluated.
 
 # invalid  [420]
-syntaxError         ∘ ∘ 52₁₆ 80₁₆ ∘ 00₁₆ 20₁₆      # mov w0, #1
-invalidReturn       ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 08₁₆      # b return (+8)
+syntaxError         ∘ movImmW ∘ 00₁₆ 20₁₆          # mov w0, #1
+invalidReturn       ∘ bAhead ∘ 00₁₆ 08₁₆           # b return (+8)
 invalid             ∘ invalidReturn syntaxError
 
 # unknown  [422]
-nameError           ∘ ∘ 52₁₆ 80₁₆ ∘ 00₁₆ 40₁₆      # mov w0, #2
-unknownReturn       ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 06₁₆      # b return (+6)
+nameError           ∘ movImmW ∘ 00₁₆ 40₁₆          # mov w0, #2
+unknownReturn       ∘ bAhead ∘ 00₁₆ 06₁₆           # b return (+6)
 unknown             ∘ unknownReturn nameError
 
 # badShape  [424]
-shapeError          ∘ ∘ 52₁₆ 80₁₆ ∘ 00₁₆ 60₁₆      # mov w0, #3
-shapeReturn         ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 04₁₆      # b return (+4)
+shapeError          ∘ movImmW ∘ 00₁₆ 60₁₆          # mov w0, #3
+shapeReturn         ∘ bAhead ∘ 00₁₆ 04₁₆           # b return (+4)
 badShape            ∘ shapeReturn shapeError
 
 # usage  [426]
-argumentError       ∘ ∘ 52₁₆ 80₁₆ ∘ 08₁₆ 00₁₆      # mov w0, #64
-usageReturn         ∘ ∘ 14₁₆ 00₁₆ ∘ 00₁₆ 02₁₆      # b return (+2)
+argumentError       ∘ movImmW ∘ 08₁₆ 00₁₆          # mov w0, #64
+usageReturn         ∘ bAhead ∘ 00₁₆ 02₁₆           # b return (+2)
 usage               ∘ usageReturn argumentError
 
 # ioError  [428]
-systemError         ∘ ∘ 52₁₆ 80₁₆ ∘ 09₁₆ 40₁₆      # mov w0, #74
+systemError         ∘ movImmW ∘ 09₁₆ 40₁₆          # mov w0, #74
 ioError             systemError
 
 # return  [429]
