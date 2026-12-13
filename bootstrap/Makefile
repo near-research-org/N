@@ -26,6 +26,22 @@ check:
 	cmp "$(OUT)/1/body.bin" "$(OUT)/2/body.bin"
 	$(call link,2)
 	cmp "$(OUT)/1/emit" "$(OUT)/2/emit"
+	# A fully unfolded Emit must reproduce the same machine code.
+	"$(OUT)/2/emit" --unfold Emit < ARM64.n > "$(OUT)/form"
+	(printf 'body '; cat "$(OUT)/form") | "$(OUT)/2/emit" body > "$(OUT)/roundtrip.bin"
+	cmp "$(OUT)/2/body.bin" "$(OUT)/roundtrip.bin"
+	# Polarity reverses a sequence, evolution preserves it, and ⊙ composes it.
+	printf 's ∘ ↑ ⊤ → ⊤\nx † s\ny τ s\nz ⊙ s ⊥\nall ∥ x ∥ y z\n' | "$(OUT)/2/emit" --unfold all > "$(OUT)/forms"
+	printf '∥ ∘ → ⊥ ↑ ⊥ ∥ ∘ ↑ → ⊤ → → ⊤ ↑ → ⊥\n' | cmp - "$(OUT)/forms"
+	printf 's ⊙ ∥ ⊤ ⊥ ∘ ⊤ ⊤\n' | "$(OUT)/2/emit" --unfold s > "$(OUT)/parallel"
+	printf '∥ ∘ ⊤ ⊤ ∘ ⊥ ⊥\n' | cmp - "$(OUT)/parallel"
+	# Check all declarations before either kind of output.
+	printf 's ⊤\nbad τ\n' | "$(OUT)/2/emit" --unfold s > "$(OUT)/invalid.bin"; test $$? -eq 1
+	test ! -s "$(OUT)/invalid.bin"
+	printf 's ↑ missing\n' | "$(OUT)/2/emit" --unfold s > "$(OUT)/invalid.bin"; test $$? -eq 2
+	test ! -s "$(OUT)/invalid.bin"
+	printf 's τ ⊤\n' | "$(OUT)/2/emit" s > "$(OUT)/invalid.bin"; test $$? -eq 3
+	test ! -s "$(OUT)/invalid.bin"
 	printf '\300\003\137\326' > "$(OUT)/ret.bin"
 	"$(OUT)/2/emit" RET < ARM64.n > "$(OUT)/instruction.bin"
 	cmp "$(OUT)/ret.bin" "$(OUT)/instruction.bin"
