@@ -1,4 +1,4 @@
-name: Bootstrap N emitter
+name: Build N with N
 
 on:
   push:
@@ -15,18 +15,54 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Verify the n-v0.5.0 seed
+      - name: Verify the n-v0.6.0 seed
         working-directory: ${{ runner.temp }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download n-v0.5.0 -R "$GITHUB_REPOSITORY" -p emit-macos-arm64
-          echo 'a6ca6d3611f2e468f93063cb3509d579a3baf87006e78dd87beada85e4bef1e0  emit-macos-arm64' | shasum -a 256 -c -
+          gh release download n-v0.6.0 -R "$GITHUB_REPOSITORY" -p emit-macos-arm64
+          echo 'e0d83ab4807481cb27f39dcf8d7e7bcb3b0856ce68ad3816892686baeffc846f  emit-macos-arm64' | shasum -a 256 -c -
           codesign --verify emit-macos-arm64
           chmod 755 emit-macos-arm64
-      - name: Rebuild N with N and compare generations
+      - name: Emit the macOS image and compare three generations
+        shell: bash
         run: |
-          make -C bootstrap check SEED="$RUNNER_TEMP/emit-macos-arm64" OUT="$RUNNER_TEMP/n-release"
+          out="$RUNNER_TEMP/n-release"
+          mkdir "$out"
+          seed="$RUNNER_TEMP/emit-macos-arm64"
+          for generation in first second emit; do
+            next="$out/$generation"
+            "$seed" compiler/MacOS.n > "$next.raw"
+            test "$(stat -f %z "$next.raw")" = 33016
+            install -m 755 "$next.raw" "$next"
+            codesign -s - -i org.near-research.N "$next"
+            codesign --verify --strict "$next"
+            seed="$next"
+          done
+          cmp "$out/first.raw" "$out/second.raw"
+          cmp "$out/second.raw" "$out/emit.raw"
+          cmp "$out/first" "$out/second"
+          cmp "$out/second" "$out/emit"
+      - name: Check round trip, instruction encodings, theory and diagnostics
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/n-release"
+          n="$out/emit"
+          "$n" --unfold compiler/MacOS.n > "$out/tree"
+          (printf 'image '; cat "$out/tree") | "$n" image | cmp - "$out/emit.raw"
+          "$n" compiler/Check.n > "$out/bytes"
+          echo "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880  $out/bytes" | shasum -a 256 -c -
+          test "$("$n" compiler/Check.n checkInstructions | xxd -p -c 32)" = e00301aaf1031eaa200040f9200000f9020000940200009429a0fc3fc0035fd6
+          "$n" --unfold foundation/ToN.n > "$out/theory"
+          "$RUNNER_TEMP/emit-macos-arm64" --unfold foundation/ToN.n | cmp - "$out/theory"
+          "$n" --explain stdlib/Natural.n + | grep -Fx '+ l/0 m/0 = ⊙ l m'
+          "$n" --explain foundation/ToN.n observe > "$out/readings"
+          test "$(wc -l < "$out/readings")" -eq 2
+          status=0
+          printf 'x missing\n' | "$n" --unfold x > "$out/result" 2> "$out/error" || status=$?
+          test "$status" = 2
+          test ! -s "$out/result"
+          grep -Fx '<stdin>:1: unknown name: missing in x' "$out/error"
       - name: Prepare binary and checksum
         if: github.ref_type == 'tag'
         working-directory: ${{ runner.temp }}/n-release

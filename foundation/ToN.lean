@@ -3,7 +3,7 @@ import Lean.Elab.Command
 /-!
 # Theory of N
 
-Check with `lean ToN.lean` (Lean 4.34.1). Keep ToN.n and stdlib/ beside this file.
+From the project root, run `lean -DwarningAsError=true foundation/ToN.lean` (Lean 4.34.1).
 No packages or generated proof files are required.
 
 What information must survive unfolding? `N.orderedBranches` and
@@ -2265,8 +2265,8 @@ private structure MintLine where
   marked : Bool
   words : List String
 
-private def project (entry : System.FilePath) : CommandElabM (Array MintLine) := do
-  let mut dirs := [entry.parent.getD "."]
+private def project (root entry : System.FilePath) : CommandElabM (Array MintLine) := do
+  let mut dirs := [root]
   let mut files := #[]
   repeat
     let dir :: rest := dirs | break
@@ -2291,7 +2291,7 @@ private def project (entry : System.FilePath) : CommandElabM (Array MintLine) :=
       let name :: words := (if marked then tokens.drop 1 else tokens)
         | throwError "missing mint name in {path}"
       index := index.insert name ((index.getD name #[]).push ⟨name, marked, words⟩)
-      if path == entry || path.parent == some ((entry.parent.getD ".") / "stdlib") then roots := (name, false) :: roots
+      if path == entry || path.parent == some (root / "stdlib") then roots := (name, false) :: roots
   -- All declared words are dependencies, even in a putative header.
   -- Fresh formals have no index entry. Track pending families separately
   -- from finished ones so a cycle between files alone is harmless.
@@ -2316,9 +2316,9 @@ private def project (entry : System.FilePath) : CommandElabM (Array MintLine) :=
   return ordered
 
 elab "read_n " filename:str : command => do
-  let dir := (System.FilePath.mk (← getFileName)).parent.getD "."
+  let dir := (← IO.FS.realPath (← getFileName)).parent.getD "."
   let mut lib : Library := {}
-  for ⟨name, marked, words⟩ in ← project (dir / filename.getString) do
+  for ⟨name, marked, words⟩ in ← project (dir.parent.getD ".") (dir / filename.getString) do
     let prior := candidates lib name
     if name == "𝒩" || retired name || (symbols name).isSome ||
         prior.any (fun d => !marked || d.inputs.isEmpty) then throwError "invalid mint {name}"

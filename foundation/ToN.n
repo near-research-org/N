@@ -1,7 +1,7 @@
 # Theory of N
 #
-#   emit --unfold ToN.n
-#   lean ToN.lean
+#   emit --unfold foundation/ToN.n
+#   lean -DwarningAsError=true foundation/ToN.lean
 #
 # Which distinctions must survive unfolding for the same interaction
 # to describe a program, a proof and a physical process?

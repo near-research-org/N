@@ -5,7 +5,7 @@
 # A branch names its target in the comment. Recompute displacements when
 # inserting or removing instructions between a branch and its target.
 
-# Main keeps the address of the linker's branch table in X19.
+# Main keeps the address of the branch table in MacOS.n in X19.
 # Keep the target name and output choice on the stack. Compare the first
 # argument with "--unfold", then "--explain", including the terminator.
 

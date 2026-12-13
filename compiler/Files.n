@@ -1,4 +1,4 @@
-# Walk cwd physically. x19 holds the linker's branch table.
+# Walk cwd physically. x19 holds the branch table in MacOS.n.
 # x21 is the list head, x22 the selected node, identified by device and inode.
 # [next, text, length, path] is followed by source bytes, eight spare bytes and the path.
 
