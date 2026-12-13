@@ -1,8 +1,7 @@
 # Working on N
 
 N is a self-hosted language and a mathematical research project.
-The [README](README.md) covers installation and first use. Start with
-the current sources when interpreting an older result.
+Start with the current sources when interpreting an older result.
 
 | Where | What to check |
 | --- | --- |
@@ -53,14 +52,35 @@ step. The [Compass of Time](foundation/ToN.lean#L11770) requires an advance to k
 settled questions settled. See [minting categories](#minting-categories)
 and [selecting a root](#selecting-a-root) for binding and lookup.
 
+## Install
+
+On Apple Silicon with macOS 13 or later, use the GitHub CLI with access
+to this repository. Set `tag` to the [release](https://github.com/near-research-org/N/releases)
+you want to install.
+
+```sh
+tag=n-v0.7.0
+dir="$HOME/.local/share/near-n/$tag"
+mkdir -p "$dir" "$HOME/.local/bin"
+gh release download "$tag" -R near-research-org/N -D "$dir" --skip-existing \
+  -p emit-macos-arm64 -p SHA256SUMS
+(cd "$dir" && shasum -a 256 -c SHA256SUMS && codesign --verify --strict emit-macos-arm64) &&
+  chmod 755 "$dir/emit-macos-arm64" &&
+  ln -sfn "$dir/emit-macos-arm64" "$HOME/.local/bin/emit"
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Each version stays in its own directory. Rerun with another tag to
+switch the active `emit` symlink.
+
 ## Rebuild
 
-Start from an [installed release](README.md#install) with the project
+Start from an [installed release](#install) with the project
 reader, such as `n-v0.6.0`. Run from the repository root on Apple Silicon.
 Choose a specific installed emitter by setting `seed` to its path.
 
 ```sh
-seed="$HOME/.local/share/near-n/n-v0.6.0/emit-macos-arm64"
+seed="$HOME/.local/bin/emit"
 out="$(mktemp -d)"
 "$seed" compiler/MacOS.n > "$out/emit"
 chmod 755 "$out/emit"
@@ -108,7 +128,7 @@ Pushes to `main` run the checks. For a compiler release, pin the preceding
 published seed and its SHA-256 in the workflow. After the main check passes,
 tag the tested commit with a fresh `n-vX.Y.Z` version and push the tag.
 The workflow rebuilds N and publishes `emit-macos-arm64` and `SHA256SUMS`
-to GitHub Releases. [Install the exact tag](README.md#install) and compare
+to GitHub Releases. [Install the exact tag](#install) and compare
 the downloaded executable with the locally verified build. Documentation
 changes alone need only the main check.
 
