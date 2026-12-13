@@ -1,0 +1,17 @@
+# X19 points to consecutive branches to libSystem's read, write and mmap.
+# Each call takes the usual argument registers and returns its result in X0.
+
+read                ∘ ∘ D6₁₆ 3F₁₆ ∘ 02₁₆ 60₁₆      # blr x19
+writeAddress        ∘ ∘ 91₁₆ 00₁₆ ∘ 12₁₆ 70₁₆      # add x16, x19, #4
+mmapAddress         ∘ ∘ 91₁₆ 00₁₆ ∘ 22₁₆ 70₁₆      # add x16, x19, #8
+write               ∘ BLR writeAddress
+mmap                ∘ BLR mmapAddress
+
+# Request a private, writable region of X1 bytes. X0 returns its address.
+
+anyAddress          ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 00₁₆      # mov x0, #0
+readWrite           ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 62₁₆      # PROT_READ | PROT_WRITE
+anonymous           ∘ ∘ D2₁₆ 82₁₆ ∘ 00₁₆ 43₁₆      # MAP_ANON | MAP_PRIVATE
+noFile              ∘ ∘ 92₁₆ 80₁₆ ∘ 00₁₆ 04₁₆      # mov x4, #-1
+noOffset            ∘ ∘ D2₁₆ 80₁₆ ∘ 00₁₆ 05₁₆      # mov x5, #0
+privateMemory       ∘ mmap ∘ noOffset ∘ noFile ∘ anonymous ∘ readWrite anyAddress

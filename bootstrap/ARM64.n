@@ -1,0 +1,286 @@
+# Bits
+
+0₂      ⊤
+1₂      † 0₂
+
+# The same bits acting on an input X.
+
+keep      0₂      # ⊙ keep X gives X
+flip      1₂      # ⊙ flip X gives † X
+
+00₂     ∥ keep keep
+01₂     ∥ keep flip
+10₂     † 01₂
+11₂     † 00₂
+
+copy      00₂     # ⊙ copy X gives ∥ X X
+dualPair  01₂     # ⊙ dualPair X gives ∥ X † X
+
+# Nibbles. Polarity pairs each digit with its complement.
+
+0₁₆     ⊙ copy 00₂
+1₁₆     ∥ 00₂ 01₂
+2₁₆     ∥ 00₂ 10₂
+3₁₆     ⊙ dualPair 00₂
+4₁₆     ∥ 01₂ 00₂
+5₁₆     ⊙ copy 01₂
+6₁₆     ⊙ dualPair 01₂
+7₁₆     ∥ 01₂ 11₂
+8₁₆     † 7₁₆
+9₁₆     † 6₁₆
+A₁₆     † 5₁₆
+B₁₆     † 4₁₆
+C₁₆     † 3₁₆
+D₁₆     † 2₁₆
+E₁₆     † 1₁₆
+F₁₆     † 0₁₆
+
+# Bytes. Read ∥ left to right, most significant bit first.
+
+00₁₆    ⊙ copy 0₁₆
+01₁₆    ∥ 0₁₆ 1₁₆
+02₁₆    ∥ 0₁₆ 2₁₆
+03₁₆    ∥ 0₁₆ 3₁₆
+04₁₆    ∥ 0₁₆ 4₁₆
+05₁₆    ∥ 0₁₆ 5₁₆
+06₁₆    ∥ 0₁₆ 6₁₆
+07₁₆    ∥ 0₁₆ 7₁₆
+08₁₆    ∥ 0₁₆ 8₁₆
+09₁₆    ∥ 0₁₆ 9₁₆
+0A₁₆    ∥ 0₁₆ A₁₆
+0B₁₆    ∥ 0₁₆ B₁₆
+0C₁₆    ∥ 0₁₆ C₁₆
+0D₁₆    ∥ 0₁₆ D₁₆
+0E₁₆    ∥ 0₁₆ E₁₆
+0F₁₆    ⊙ dualPair 0₁₆
+10₁₆    ∥ 1₁₆ 0₁₆
+11₁₆    ⊙ copy 1₁₆
+12₁₆    ∥ 1₁₆ 2₁₆
+13₁₆    ∥ 1₁₆ 3₁₆
+14₁₆    ∥ 1₁₆ 4₁₆
+15₁₆    ∥ 1₁₆ 5₁₆
+16₁₆    ∥ 1₁₆ 6₁₆
+17₁₆    ∥ 1₁₆ 7₁₆
+18₁₆    ∥ 1₁₆ 8₁₆
+19₁₆    ∥ 1₁₆ 9₁₆
+1A₁₆    ∥ 1₁₆ A₁₆
+1B₁₆    ∥ 1₁₆ B₁₆
+1C₁₆    ∥ 1₁₆ C₁₆
+1F₁₆    ∥ 1₁₆ F₁₆
+20₁₆    ∥ 2₁₆ 0₁₆
+21₁₆    ∥ 2₁₆ 1₁₆
+22₁₆    ⊙ copy 2₁₆
+23₁₆    ∥ 2₁₆ 3₁₆
+24₁₆    ∥ 2₁₆ 4₁₆
+25₁₆    ∥ 2₁₆ 5₁₆
+29₁₆    ∥ 2₁₆ 9₁₆
+2A₁₆    ∥ 2₁₆ A₁₆
+2B₁₆    ∥ 2₁₆ B₁₆
+2D₁₆    ⊙ dualPair 2₁₆
+2F₁₆    ∥ 2₁₆ F₁₆
+31₁₆    ∥ 3₁₆ 1₁₆
+34₁₆    ∥ 3₁₆ 4₁₆
+35₁₆    ∥ 3₁₆ 5₁₆
+36₁₆    ∥ 3₁₆ 6₁₆
+37₁₆    ∥ 3₁₆ 7₁₆
+38₁₆    ∥ 3₁₆ 8₁₆
+39₁₆    ∥ 3₁₆ 9₁₆
+3F₁₆    ∥ 3₁₆ F₁₆
+40₁₆    ∥ 4₁₆ 0₁₆
+41₁₆    ∥ 4₁₆ 1₁₆
+42₁₆    ∥ 4₁₆ 2₁₆
+43₁₆    ∥ 4₁₆ 3₁₆
+44₁₆    ⊙ copy 4₁₆
+49₁₆    ∥ 4₁₆ 9₁₆
+4A₁₆    ∥ 4₁₆ A₁₆
+4E₁₆    ∥ 4₁₆ E₁₆
+51₁₆    ∥ 5₁₆ 1₁₆
+52₁₆    ∥ 5₁₆ 2₁₆
+53₁₆    ∥ 5₁₆ 3₁₆
+54₁₆    ∥ 5₁₆ 4₁₆
+5B₁₆    ∥ 5₁₆ B₁₆
+5F₁₆    ∥ 5₁₆ F₁₆
+60₁₆    ∥ 6₁₆ 0₁₆
+61₁₆    ∥ 6₁₆ 1₁₆
+62₁₆    ∥ 6₁₆ 2₁₆
+63₁₆    ∥ 6₁₆ 3₁₆
+68₁₆    ∥ 6₁₆ 8₁₆
+69₁₆    ⊙ dualPair 6₁₆
+6A₁₆    ∥ 6₁₆ A₁₆
+6B₁₆    ∥ 6₁₆ B₁₆
+6D₁₆    ∥ 6₁₆ D₁₆
+6E₁₆    ∥ 6₁₆ E₁₆
+70₁₆    ∥ 7₁₆ 0₁₆
+71₁₆    ∥ 7₁₆ 1₁₆
+73₁₆    ∥ 7₁₆ 3₁₆
+74₁₆    ∥ 7₁₆ 4₁₆
+77₁₆    ⊙ copy 7₁₆
+78₁₆    ⊙ dualPair 7₁₆
+7A₁₆    ∥ 7₁₆ A₁₆
+7B₁₆    ∥ 7₁₆ B₁₆
+7C₁₆    ∥ 7₁₆ C₁₆
+7D₁₆    ∥ 7₁₆ D₁₆
+7E₁₆    ∥ 7₁₆ E₁₆
+7F₁₆    ∥ 7₁₆ F₁₆
+80₁₆    † 7F₁₆
+81₁₆    † 7E₁₆
+82₁₆    † 7D₁₆
+83₁₆    † 7C₁₆
+87₁₆    ⊙ dualPair 8₁₆
+88₁₆    ⊙ copy 8₁₆
+89₁₆    ∥ 8₁₆ 9₁₆
+8A₁₆    ∥ 8₁₆ A₁₆
+8B₁₆    † 74₁₆
+8D₁₆    ∥ 8₁₆ D₁₆
+8E₁₆    † 71₁₆
+8F₁₆    † 70₁₆
+91₁₆    † 6E₁₆
+92₁₆    † 6D₁₆
+93₁₆    ∥ 9₁₆ 3₁₆
+94₁₆    † 6B₁₆
+97₁₆    † 68₁₆
+9A₁₆    ∥ 9₁₆ A₁₆
+9F₁₆    † 60₁₆
+A0₁₆    † 5F₁₆
+A1₁₆    ∥ A₁₆ 1₁₆
+A4₁₆    † 5B₁₆
+A5₁₆    ⊙ dualPair A₁₆
+A8₁₆    ∥ A₁₆ 8₁₆
+A9₁₆    ∥ A₁₆ 9₁₆
+AA₁₆    ⊙ copy A₁₆
+AB₁₆    † 54₁₆
+AD₁₆    † 52₁₆
+B1₁₆    † 4E₁₆
+B4₁₆    ⊙ dualPair B₁₆
+B5₁₆    † 4A₁₆
+B6₁₆    † 49₁₆
+B7₁₆    ∥ B₁₆ 7₁₆
+BA₁₆    ∥ B₁₆ A₁₆
+BE₁₆    † 41₁₆
+BF₁₆    † 40₁₆
+C0₁₆    † 3F₁₆
+C1₁₆    ∥ C₁₆ 1₁₆
+C2₁₆    ∥ C₁₆ 2₁₆
+C3₁₆    ⊙ dualPair C₁₆
+C6₁₆    † 39₁₆
+C8₁₆    † 37₁₆
+C9₁₆    † 36₁₆
+CA₁₆    † 35₁₆
+CB₁₆    † 34₁₆
+D1₁₆    ∥ D₁₆ 1₁₆
+D2₁₆    ⊙ dualPair D₁₆
+D3₁₆    ∥ D₁₆ 3₁₆
+D4₁₆    † 2B₁₆
+D6₁₆    † 29₁₆
+D7₁₆    ∥ D₁₆ 7₁₆
+DF₁₆    † 20₁₆
+E0₁₆    † 1F₁₆
+E1₁₆    ⊙ dualPair E₁₆
+E2₁₆    ∥ E₁₆ 2₁₆
+E3₁₆    † 1C₁₆
+E9₁₆    † 16₁₆
+EB₁₆    † 14₁₆
+EC₁₆    † 13₁₆
+EF₁₆    † 10₁₆
+F0₁₆    ⊙ dualPair F₁₆
+F1₁₆    † 0E₁₆
+F2₁₆    † 0D₁₆
+F3₁₆    † 0C₁₆
+F4₁₆    † 0B₁₆
+F5₁₆    † 0A₁₆
+F6₁₆    † 09₁₆
+F7₁₆    † 08₁₆
+F8₁₆    † 07₁₆
+F9₁₆    † 06₁₆
+FA₁₆    † 05₁₆
+FB₁₆    † 04₁₆
+FC₁₆    † 03₁₆
+FD₁₆    † 02₁₆
+FE₁₆    † 01₁₆
+FF₁₆    ⊙ copy F₁₆
+
+# Split the five-bit register number into a bank bit and a four-bit index.
+# Under † the padding flips once. In ∘ keep X the two flips cancel on X.
+
+lowerBank   ∥ 00₂ ∥ 0₂ ∘ keep 0₂
+upperBank   ∥ 00₂ ∥ 0₂ ∘ keep 1₂
+
+X0      ∥ lowerBank ∘ keep 0₁₆
+X1      ∥ lowerBank ∘ keep 1₁₆
+X2      ∥ lowerBank ∘ keep 2₁₆
+X3      ∥ lowerBank ∘ keep 3₁₆
+X4      ∥ lowerBank ∘ keep 4₁₆
+X5      ∥ lowerBank ∘ keep 5₁₆
+X6      ∥ lowerBank ∘ keep 6₁₆
+X7      ∥ lowerBank ∘ keep 7₁₆
+X8      ∥ lowerBank ∘ keep 8₁₆
+X9      ∥ lowerBank ∘ keep 9₁₆
+X10     ∥ lowerBank ∘ keep A₁₆
+X11     ∥ lowerBank ∘ keep B₁₆
+X12     ∥ lowerBank ∘ keep C₁₆
+X13     ∥ lowerBank ∘ keep D₁₆
+X14     ∥ lowerBank ∘ keep E₁₆
+X15     ∥ lowerBank ∘ keep F₁₆
+
+X16     ∥ upperBank ∘ keep 0₁₆
+X17     ∥ upperBank ∘ keep 1₁₆
+X18     ∥ upperBank ∘ keep 2₁₆
+X19     ∥ upperBank ∘ keep 3₁₆
+X20     ∥ upperBank ∘ keep 4₁₆
+X21     ∥ upperBank ∘ keep 5₁₆
+X22     ∥ upperBank ∘ keep 6₁₆
+X23     ∥ upperBank ∘ keep 7₁₆
+X24     ∥ upperBank ∘ keep 8₁₆
+X25     ∥ upperBank ∘ keep 9₁₆
+X26     ∥ upperBank ∘ keep A₁₆
+X27     ∥ upperBank ∘ keep B₁₆
+X28     ∥ upperBank ∘ keep C₁₆
+X29     ∥ upperBank ∘ keep D₁₆
+X30     ∥ upperBank ∘ keep E₁₆
+XZR     ∥ upperBank ∘ keep F₁₆
+
+# MOV carries the source in its high half and the destination in its low half.
+
+fromX1    ∘ AA₁₆ ⊙ X1 ⊤      # AA 000rrrrr
+toX0      ∘ 03₁₆ ⊙ † X0 ⊤    # 03 111rrrrr
+
+# Load and store share the register and address fields.
+
+load64    ∘ F9₁₆ 40₁₆
+store64   ∘ F9₁₆ 00₁₆
+X0_at_X1  ∘ 00₁₆ 20₁₆
+
+# Read ∘ right to left for little-endian output.
+
+MOV     ∘ fromX1 toX0                 # mov x0, x1
+LDR     ∘ load64 X0_at_X1             # ldr x0, [x1]
+STR     ∘ store64 X0_at_X1            # str x0, [x1]
+
+# Indirect branches hold the target register in bits 9..5.
+# BL and BLR write the return address to X30. BR leaves it alone.
+
+viaX16  ∘ 02₁₆ 00₁₆
+viaX30  ∘ 03₁₆ C0₁₆
+
+BL      ∘ ∘ 94₁₆ 00₁₆ ∘ 00₁₆ 02₁₆    # bl #8  (PC + 8 bytes)
+BR      ∘ ∘ D6₁₆ 1F₁₆ viaX16         # br x16
+BLR     ∘ ∘ D6₁₆ 3F₁₆ viaX16         # blr x16
+RET     ∘ ∘ D6₁₆ 5F₁₆ viaX30         # ret
+
+# Save the caller's frame pointer and return address across a nested call.
+
+framePair  ∘ 7B₁₆ ⊙ † X29 ⊤          # x29, x30, [sp]
+STP        ∘ ∘ A9₁₆ BF₁₆ framePair   # stp x29, x30, [sp, #-16]!
+FRAME      ∘ ∘ 91₁₆ 00₁₆ ∘ 03₁₆ ⊙ † X29 ⊤  # mov x29, sp
+LDP        ∘ ∘ A8₁₆ C1₁₆ framePair   # ldp x29, x30, [sp], #16
+
+# Across instructions, ∘ runs its right side first.
+# The caller supplies the function address in X16 and arguments in registers.
+
+enter      ∘ FRAME STP
+leave      ∘ RET LDP
+callX16    ∘ leave ∘ BLR enter
+
+# Supervisor call. The immediate occupies bits 20..5.
+
+SVC     ∘ ∘ D4₁₆ 00₁₆ ∘ 00₁₆ 01₁₆    # svc #0
