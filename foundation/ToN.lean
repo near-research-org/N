@@ -25,8 +25,8 @@ these fields. It never quantifies over subalphabets. The three questions
 about the present vocabulary are treated separately by N.uniformBasis,
 N.structuralBasis and N.exactlyFunctors.
 
-Read `FTN.Fundamental` for the statement and `FTN.ftn` for the proof.
-`N` gives the structural laws. `N.Source` defines the witnesses. `FTN.Chu`,
+Start with `N.Timed.foundation` for five symbols and time. The earlier
+`FTN.ftn` proves `FTN.Fundamental`. `N.Source` defines witnesses. `FTN.Chu`,
 `FTN.Arithmetic` and `FTN.Stages` deal with evidence. `FTN.Hamilton` and
 `FTN.Tower` develop the geometry. `FTN.Checked` lists the obligations
 of a candidate and `FTN.Verified` lists the consequences.
@@ -31214,3 +31214,15204 @@ theorem planckConstruction (hc : Positive c) (hℏ : Positive ℏ) (hG : Positiv
 
 end ToN.Time
 #print axioms ToN.Time.planckConstruction
+
+/-! ## Spatial manifestation of an evolving seed
+
+A glider here is a signed frame at a lattice site that returns translated.
+The site is measured from local zero by Flight. The two ordered axes
+are readings of the evolving tree. No period enters this definition.
+We compare the axes carried by the construction, not the field sampled
+along a ray of constant phase (Photon.Field.incompatible).
+-/
+namespace ToN.Time.Glider
+open N N.Source N.Category FTN.Chains FTN.Hamilton FTN.Hamilton.Scalar
+open SpinProbe SpinProbe.Photon ToN.Motion
+
+variable {a b : Q Int} {path : Nat → Q Int}
+
+abbrev seed : Chain m_lift := .up .yes
+
+structure Manifestation where
+  site : Q Int
+  first : Q Int
+  second : Q Int
+
+def Manifestation.shift (m : Manifestation) (v : Q Int) : Manifestation :=
+  { m with site := add m.site v }
+
+def Reads (a b : Q Int) (tree : Category) (site : Q Int) (m : Manifestation) : Prop :=
+  m.site = site ∧ ∃ l r, tree = parallel l r ∧
+    Axis a b l m.first ∧ Axis a b r m.second
+
+def image (a b : Q Int) (path : Nat → Q Int) (t : Nat) : Manifestation :=
+  let A := axes a b seed t
+  ⟨path t, A, cross b A⟩
+
+/-- One evolving seed fixes the entire tree. At its measured position,
+the ordered arms fix exactly one spatial manifestation. -/
+theorem readSeed (returns : Slit.Returns b) (visible : Slit.SeesTurn a b)
+    (path : Nat → Q Int) (t : Nat) :
+    advance t (studio m_lift) = studio (advance t m_lift) ∧
+    ∀ m, Reads a b (advance t (studio m_lift)) (path t) m ↔ m = image a b path t := by
+  have pure := (lightReading returns visible).2.1
+  obtain ⟨l,r,tree,left,right,_⟩ := readStudio a b pure seed t
+  refine ⟨evolveStudio _ _,fun m => ⟨?_,?_⟩⟩
+  · obtain ⟨s,u,v⟩ := m
+    rintro ⟨hs,l',r',tree',left',right'⟩
+    obtain ⟨rfl,rfl⟩ := parallel.inj (tree.symm.trans tree')
+    have hu : u = axes a b seed t := axisUnique left' left
+    have hv : v = cross b (axes a b seed t) := axisUnique right' right
+    change s = path t at hs
+    rw [hs,hu,hv]
+    rfl
+  · rintro rfl
+    exact ⟨rfl,l,r,tree,left,right⟩
+
+theorem bright (returns : Slit.Returns b) (visible : Slit.SeesTurn a b) (t : Nat) :
+    axes a b seed t ≠ scalar 0 := by
+  obtain ⟨_,_,unit,lit,_⟩ := lightReading returns visible
+  intro eq
+  have zero := (definite _).mpr eq
+  rw [amplitude a b unit] at zero
+  change norm (cross b (mul a (scalar 1))) = 0 at zero
+  have one : scale 1 a = a := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+  rw [right_scalar,one] at zero
+  exact lit ((definite _).mp zero)
+
+private theorem opposite (v : Q Int) : neg (neg v) = v :=
+  Q.eq (neg_neg _) (neg_neg _) (neg_neg _) (neg_neg _)
+
+theorem halfTurn (returns : Slit.Returns b) (visible : Slit.SeesTurn a b) (t : Nat) :
+    axes a b seed (t+2) = neg (axes a b seed t) := by
+  obtain ⟨_,pure,unit,_⟩ := lightReading returns visible
+  have co : conj b = neg b := by
+    apply Q.eq
+    · change b.w = -b.w
+      rw [pure,neg_zero]
+    all_goals rfl
+  have sq := product_conj b
+  rw [co,carrySign,unit] at sq
+  have minus : mul b b = scalar (-1) := (opposite _).symm.trans (congrArg neg sq)
+  have g := after seed t
+  change cross b (value a b _ g.evolve.evolve) = _
+  rw [valueEvolve a b g.evolve,valueEvolve a b g,throughLeaf,throughLeaf,
+    associative,minus,right_scalar,sign]
+  rfl
+
+theorem fullTurn (returns : Slit.Returns b) (visible : Slit.SeesTurn a b) (t : Nat) :
+    axes a b seed (t+4) = axes a b seed t := by
+  rw [halfTurn returns visible (t+2),halfTurn returns visible t,opposite]
+
+private theorem fixedNegative {v : Q Int} (h : neg v = v) : v = scalar 0 := by
+  have kill {x : Int} (e : -x = x) : x = 0 := by
+    apply Field.cancelFactor (two_pos (R := Int)).2
+    rw [two,add_mul,one_mul,mul_zero]
+    exact (congrArg (x + ·) e.symm).trans (add_neg x)
+  exact Q.eq (kill (congrArg Q.w h)) (kill (congrArg Q.x h))
+    (kill (congrArg Q.y h)) (kill (congrArg Q.z h))
+
+/-- Exact return times at any starting phase. A sign reversal at two
+steps is visible in the ordered axes even though the velocity is unchanged. -/
+theorem returnIff (returns : Slit.Returns b) (visible : Slit.SeesTurn a b) (t n : Nat) :
+    axes a b seed (t+n) = axes a b seed t ↔ 4 ∣ n := by
+  have blocks (q : Nat) : axes a b seed (t+4*q) = axes a b seed t := by
+    induction q with
+    | zero => rfl
+    | succ q ih => rw [Nat.mul_succ,← Nat.add_assoc,fullTurn returns visible,ih]
+  constructor
+  · intro eq
+    obtain ⟨q,r,e,small⟩ := FTN.Arithmetic.synthesis.division n 4 (by decide)
+    rw [e,← Nat.add_assoc] at eq
+    have again := eq.trans (blocks q).symm
+    have next (s : Nat) := Field.changes a b (lightReading returns visible).2.1 seed s
+      (bright returns visible s)
+    cases r with
+    | zero => exact ⟨q,e⟩
+    | succ r =>
+      cases r with
+      | zero => exact (next _ again).elim
+      | succ r =>
+        cases r with
+        | zero =>
+          have h := (halfTurn returns visible (t+4*q)).symm.trans again
+          exact (bright returns visible _ (fixedNegative h)).elim
+        | succ r =>
+          cases r with
+          | zero =>
+            exact (next (t+4*q+3) ((fullTurn returns visible _).trans again.symm)).elim
+          | succ r =>
+            have z := Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ
+              (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ small)))
+            exact (Nat.not_lt_zero _ z).elim
+  · rintro ⟨q,rfl⟩
+    exact blocks q
+
+/-- Flight gives the displacement over every time window. -/
+theorem travel (returns : Slit.Returns b) (visible : Slit.SeesTurn a b)
+    (run : Flight a b path) (t n : Nat) :
+    path (t+n) = add (path t) (scale (Int.ofNat n) b) := by
+  have line := (flightIff returns visible path).mp run
+  rw [line,line]
+  change scale (Int.ofNat t + Int.ofNat n) b = _
+  apply Q.eq <;> exact add_mul _ _ _
+
+private theorem offsetUnique {p u v : Q Int} (e : add p u = add p v) : u = v :=
+  Q.eq (cancel (congrArg Q.w e)) (cancel (congrArg Q.x e))
+    (cancel (congrArg Q.y e)) (cancel (congrArg Q.z e))
+
+/-- Translation alone identifies two signed manifestations exactly
+at multiples of four, with a uniquely determined translation vector. -/
+theorem translatedIff (returns : Slit.Returns b) (visible : Slit.SeesTurn a b)
+    (run : Flight a b path) (t n : Nat) (v : Q Int) :
+    image a b path (t+n) = (image a b path t).shift v ↔
+      4 ∣ n ∧ v = scale (Int.ofNat n) b := by
+  constructor
+  · intro eq
+    have site := congrArg Manifestation.site eq
+    change path (t+n) = add (path t) v at site
+    exact ⟨(returnIff returns visible t n).mp (congrArg Manifestation.first eq),
+      offsetUnique (site.symm.trans (travel returns visible run t n))⟩
+  · rintro ⟨four,rfl⟩
+    unfold image
+    rw [travel returns visible run,(returnIff returns visible t n).mpr four]
+    rfl
+
+/-- Four steps translate the signed frame by four units. The measured
+site changes, as do both the generating tree and the full construction.
+Every positive return up to translation takes at least four steps. -/
+theorem glider (returns : Slit.Returns b) (visible : Slit.SeesTurn a b)
+    (run : Flight a b path) (t : Nat) :
+    let start := image a b path t
+    let next := image a b path (t+4)
+    next = start.shift (path 4) ∧ norm (path 4) = 16 ∧ next.site ≠ start.site ∧
+    advance (t+4) m_lift ≠ advance t m_lift ∧
+    advance (t+4) (studio m_lift) ≠ advance t (studio m_lift) ∧
+    ∀ n v, 0 < n → image a b path (t+n) = start.shift v → 4 ≤ n := by
+  have far : norm (path 4) = 16 := (flightUnit returns visible run).2.2 4
+  have four := (translatedIff returns visible run t 4 (path 4)).mpr
+    ⟨⟨1,rfl⟩,(flightIff returns visible _).mp run 4⟩
+  refine ⟨four,far,?_,noReturn (advance t m_lift) 3 0,
+    noReturn (advance t (studio m_lift)) 3 0,fun n v hn eq =>
+      FTN.Arithmetic.divisorBound hn ((translatedIff returns visible run t n v).mp eq).1⟩
+  intro same
+  have e : add (path t) (path 4) = path t := (congrArg Manifestation.site four.symm).trans same
+  have z : add (path t) (scalar 0) = path t := Q.eq (add_zero _) (add_zero _) (add_zero _) (add_zero _)
+  have collapsed := (definite _).mpr (offsetUnique (e.trans z.symm))
+  exact (by decide : (16 : Int) ≠ 0) (far.symm.trans collapsed)
+
+/-- The visible first axis changes in a single step, while the normalized
+velocity inferred from the flux is the same at every step. -/
+theorem step (returns : Slit.Returns b) (visible : Slit.SeesTurn a b)
+    (run : Flight a b path) (t : Nat) :
+    let now := image a b path t
+    let later := image a b path (t+1)
+    later.site = add now.site b ∧ later.first = neg now.second ∧
+    later.first ≠ now.first ∧
+    ∀ v, Field.Carries 1 now.first now.second v ↔ v = b := by
+  have pure := (lightReading returns visible).2.1
+  have lit := bright returns visible t
+  have move := travel returns visible run t 1
+  have same : scale 1 b = b := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+  refine ⟨move.trans (congrArg (add (path t)) same),quarter a b pure seed t,
+    Field.changes a b pure seed t lit,fun v => ?_⟩
+  have eq := Field.velocity 1 b _ v pure (lightReading returns visible).2.2.1 lit
+  rw [same] at eq
+  exact eq
+
+end ToN.Time.Glider
+#print axioms ToN.Time.Glider.readSeed
+#print axioms ToN.Time.Glider.bright
+#print axioms ToN.Time.Glider.halfTurn
+#print axioms ToN.Time.Glider.fullTurn
+#print axioms ToN.Time.Glider.returnIff
+#print axioms ToN.Time.Glider.travel
+#print axioms ToN.Time.Glider.translatedIff
+#print axioms ToN.Time.Glider.glider
+#print axioms ToN.Time.Glider.step
+
+/-! ### The six possible spatial steps of one seed
+
+Keep the tree fixed at studio m_lift. Vary only the integer readings
+of lift and tick admitted by return, visibility and unit amplitude.
+These count signed directions of travel, independent of the choice of
+symbols used to build the tree.
+-/
+namespace ToN.Time.Glider
+open N N.Source FTN.Chains FTN.Hamilton FTN.Hamilton.Exact SpinProbe SpinProbe.Photon
+
+def directions : List Hurwitz :=
+  [.integral i, .integral (neg i), .integral j, .integral (neg j),
+   .integral k, .integral (neg k)]
+
+private theorem splitAxis {q u : Hurwitz} {tail : List Hurwitz} :
+    q ∈ u :: tail ↔ q = u ∨ q ∈ tail := by
+  constructor
+  · intro h
+    cases h with
+    | head => exact .inl rfl
+    | tail _ k => exact .inr k
+  · rintro (rfl|h)
+    · exact .head _
+    · exact .tail _ h
+
+theorem axesList (q : Hurwitz) : q ∈ directions ↔ signedAxis q := by
+  unfold directions
+  unfold signedAxis
+  have last {u : Hurwitz} : q ∈ [u] ↔ q = u :=
+    ⟨fun h => (splitAxis.mp h).elim id (fun e => nomatch e),fun e => splitAxis.mpr (.inl e)⟩
+  repeat' first | exact last | refine splitAxis.trans (or_congr Iff.rfl ?_)
+
+theorem distinct : directions.Nodup := by
+  unfold directions
+  have skip {x y : Hurwitz} {xs : List Hurwitz} (ne : x ≠ y) (rest : x ∉ xs) : x ∉ y :: xs :=
+    fun h => (splitAxis.mp h).elim ne rest
+  have cons {x : Hurwitz} {xs : List Hurwitz} (fresh : x ∉ xs) (unique : xs.Nodup) :
+      (x :: xs).Nodup :=
+    List.Pairwise.cons (fun _ h e => fresh (e.symm ▸ h)) unique
+  repeat' first
+    | exact List.nodup_nil
+    | exact List.not_mem_nil
+    | apply cons
+    | refine skip (fun h => nomatch h) ?_
+
+/-- The observed displacement at the first step of a recurring, visible
+reading of the evolving Studio seed. -/
+def Realized (q : Hurwitz) : Prop :=
+  ∃ a b path, Slit.Returns b ∧ Slit.SeesTurn a b ∧ norm (axes a b seed 0) = 1 ∧ Flight a b path ∧
+    q = .integral (path 1)
+
+theorem realizes {a b : Q Int} (u : norm b = 1) (visible : mul b a ≠ mul a b)
+    (size : norm (axes a b seed 0) = 1) :
+    Realized (.integral b) := by
+  have ret := (Slit.returnsIff b).mpr u
+  have seen := (Slit.orderIff a b).mpr visible
+  have moves := (flightIff ret seen (fun t => scale (Int.ofNat t) b)).mpr (fun _ => rfl)
+  exact ⟨a,b,_,ret,seen,size,moves,congrArg Hurwitz.integral (flightUnit ret seen moves).1.symm⟩
+
+theorem realizesIff (q : Hurwitz) : Realized q ↔ signedAxis q := by
+  constructor
+  · rintro ⟨a,b,path,ret,seen,_,moves,rfl⟩
+    exact (flightUnit ret seen moves).2.1
+  · rintro (rfl|rfl|rfl|rfl|rfl|rfl)
+    · exact realizes (a := j) rfl (fun h => nomatch congrArg Q.z h) rfl
+    · exact realizes (a := j) rfl (fun h => nomatch congrArg Q.z h) rfl
+    · exact realizes (a := i) rfl (fun h => nomatch congrArg Q.z h) rfl
+    · exact realizes (a := i) rfl (fun h => nomatch congrArg Q.z h) rfl
+    · exact realizes (a := i) rfl (fun h => nomatch congrArg Q.y h) rfl
+    · exact realizes (a := i) rfl (fun h => nomatch congrArg Q.y h) rfl
+
+theorem sixDirections : directions.length = 6 ∧ directions.Nodup ∧
+    ∀ q, Realized q ↔ q ∈ directions :=
+  ⟨rfl, distinct, fun q => (realizesIff q).trans (axesList q).symm⟩
+
+end ToN.Time.Glider
+#print axioms ToN.Time.Glider.axesList
+#print axioms ToN.Time.Glider.distinct
+#print axioms ToN.Time.Glider.realizes
+#print axioms ToN.Time.Glider.realizesIff
+#print axioms ToN.Time.Glider.sixDirections
+
+/-! ### Unit transverse frames at one spatial step
+
+The ordered pair (b,A) records the signed direction and the first signed
+transverse unit. The second is already determined by cross b A. Count
+pairs without identifying A with its negative or quotienting by time.
+-/
+namespace ToN.Time.Glider
+open FTN.Hamilton FTN.Hamilton.Exact ToN.Motion
+local instance phaseDecEq : DecidableEq (Q Int) := fun p q =>
+  if h : p.w = q.w ∧ p.x = q.x ∧ p.y = q.y ∧ p.z = q.z then
+    isTrue (Q.eq h.1 h.2.1 h.2.2.1 h.2.2.2)
+  else isFalse (fun e => h (e ▸ ⟨rfl,rfl,rfl,rfl⟩))
+
+private def cardinalAxes : List (Q Int) := [i, neg i, j, neg j, k, neg k]
+def frameList : List (Q Int × Q Int) :=
+  cardinalAxes.flatMap fun b =>
+    (cardinalAxes.filter fun A => decide (dot b A = 0)).map fun A => (b,A)
+
+-- Direct induction keeps finite membership proofs independent of extensionality.
+private def listed {α : Type} [DecidableEq α] (q : α) (l : List α) :
+    Decidable (q ∈ l) :=
+  match l with
+  | [] => isFalse fun h => nomatch h
+  | a::tail =>
+    if h : q = a then isTrue (h ▸ List.Mem.head _)
+    else match listed q tail with
+      | isTrue p => isTrue (.tail a p)
+      | isFalse n => isFalse fun p => by
+        cases p with
+        | head => exact h rfl
+        | tail _ k => exact n k
+
+local instance phaseMem {α : Type} [DecidableEq α] (x : α) (l : List α) : Decidable (x ∈ l) :=
+  listed x l
+
+private theorem both (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+  cases p <;> cases q <;> decide
+
+private theorem each {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    cases hit with
+    | head => exact both _ _ all |>.1
+    | tail _ k => exact ih (both _ _ all).2 k
+
+private theorem cardinal {q : Q Int} (pure : q.w = 0) (unit : norm q = 1) :
+    q ∈ cardinalAxes := by
+  have sq : HasNorm (value (.integral q)) 1 := by
+    change (1:Int) * norm q = 1*1
+    rw [unit]
+  have hit := (HurwitzLight.unitIffAxis (q := .integral q) pure).mp sq
+  rcases hit with h|h|h|h|h|h <;> cases h <;> decide
+
+theorem frameTable :
+    frameList.length = 24 ∧ frameList.Nodup ∧ ∀ b A : Q Int,
+      (b.w = 0 ∧ norm b = 1 ∧ A.w = 0 ∧ norm A = 1 ∧ dot b A = 0) ↔
+      (b,A) ∈ frameList := by
+  refine ⟨rfl,by decide,fun b A => ⟨?_,?_⟩⟩
+  · have found : cardinalAxes.all (fun d => cardinalAxes.all (fun v =>
+        decide (dot d v = 0 → (d,v) ∈ frameList))) = true := rfl
+    rintro ⟨p,u,r,w,h⟩
+    have row := each found (cardinal p u)
+    have pair := each row (cardinal r w)
+    exact (of_decide_eq_true pair) h
+  · have sound : frameList.all (fun s => decide
+        (s.1.w = 0 ∧ norm s.1 = 1 ∧ s.2.w = 0 ∧ norm s.2 = 1 ∧ dot s.1 s.2 = 0)) = true := rfl
+    intro h
+    have ok := each sound h
+    exact of_decide_eq_true ok
+
+/-- With A transverse to b, the lift A × b realizes the desired first axis. -/
+theorem makeLift {b A : Q Int} (entry : (b,A) ∈ frameList) :
+    norm (cross A b) = 1 ∧ mul b (cross A b) ≠ mul (cross A b) b ∧
+      cross b (cross A b) = A := by
+  have all : frameList.all (fun p =>
+      let a := cross p.2 p.1
+      decide (norm a = 1 ∧ mul p.1 a ≠ mul a p.1 ∧ cross p.1 a = p.2)) = true := rfl
+  have ok := each all entry
+  exact of_decide_eq_true ok
+
+/-- Starting at any allowed A, one signed quarter turn sends A to −(b × A). -/
+def phaseList (b A : Q Int) : List (Q Int) := [A, neg (cross b A), neg A, cross b A]
+
+theorem transverseChoices {b A : Q Int} (pure : b.w = 0) (unit : norm b = 1)
+    (polar : A.w = 0) (size : norm A = 1) (orth : dot b A = 0) :
+    (phaseList b A).Nodup ∧ ∀ U : Q Int,
+      (U.w = 0 ∧ norm U = 1 ∧ dot b U = 0) ↔ U ∈ phaseList b A := by
+  have entry := (frameTable.2.2 b A).mp ⟨pure,unit,polar,size,orth⟩
+  have distinct : frameList.all (fun p => decide (phaseList p.1 p.2).Nodup) = true := rfl
+  have found : frameList.all (fun p => cardinalAxes.all (fun U =>
+      decide (dot p.1 U = 0 → U ∈ phaseList p.1 p.2))) = true := rfl
+  have sound : frameList.all (fun p => (phaseList p.1 p.2).all (fun U =>
+      decide (U.w = 0 ∧ norm U = 1 ∧ dot p.1 U = 0))) = true := rfl
+  have four := each distinct entry
+  refine ⟨of_decide_eq_true four,fun U => ⟨?_,?_⟩⟩
+  · rintro ⟨r,w,h⟩
+    have row := each found entry
+    have answer := each row (cardinal r w)
+    exact (of_decide_eq_true answer) h
+  · intro h
+    have row := each sound entry
+    have answer := each row h
+    exact of_decide_eq_true answer
+
+end ToN.Time.Glider
+#print axioms ToN.Time.Glider.frameTable
+#print axioms ToN.Time.Glider.makeLift
+#print axioms ToN.Time.Glider.transverseChoices
+
+/-! ### Six directions, four phases per direction
+
+This count uses the integral, unit-amplitude sector. The position is
+relative to the observer and is omitted from the count. The ordered
+pair (b,A) can be read from two consecutive sites and the first axis.
+-/
+namespace ToN.Time.Glider
+open N N.Source FTN.Chains FTN.Hamilton FTN.Hamilton.Scalar
+open SpinProbe SpinProbe.Photon ToN.Motion
+variable {a b : Q Int} {path : Nat → Q Int}
+
+/-- Every listed frame is produced by an actual reading of the same
+tree at local zero. Conversely a unit frame at *any* time is listed. -/
+theorem framesRealized (b A : Q Int) :
+    (b,A) ∈ frameList ↔
+    ∃ a path t, Slit.Returns b ∧ Slit.SeesTurn a b ∧ Flight a b path ∧
+      norm A = 1 ∧ Reads a b (advance t (studio m_lift)) (path t)
+        ⟨path t,A,cross b A⟩ := by
+  constructor
+  · intro entry
+    obtain ⟨_,unit,_,size,_⟩ := (frameTable.2.2 _ _).mpr entry
+    obtain ⟨_,seen,eq⟩ := makeLift entry
+    have ret := (Slit.returnsIff _).mpr unit
+    have obs := (Slit.orderIff _ _).mpr seen
+    let path := fun n => scale (Int.ofNat n) b
+    have run := (flightIff ret obs path).mpr (fun _ => rfl)
+    refine ⟨cross A b,path,0,ret,obs,run,size,((readSeed ret obs path 0).2 _).mpr ?_⟩
+    have initial : axes (cross A b) b seed 0 = A := by
+      change cross b (mul (cross A b) (scalar 1)) = A
+      have one : scale 1 (cross A b) = cross A b :=
+        Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+      rw [right_scalar,one,eq]
+    unfold image
+    rw [initial]
+  · rintro ⟨a,path,t,ret,obs,_,size,h⟩
+    have axis : A = axes a b seed t := congrArg Manifestation.first
+      (((readSeed ret obs path t).2 _).mp h)
+    obtain ⟨_,pure,unit,_⟩ := lightReading ret obs
+    rw [axis] at size ⊢
+    exact (frameTable.2.2 _ _).mp ⟨pure,unit,rfl,size,normalLeft _ _⟩
+
+/-- The table for fixed b is exhausted by the next four successive
+observations of a single orbit. The axes remain signed. -/
+theorem fourPhases (returns : Slit.Returns b) (visible : Slit.SeesTurn a b)
+    (unit : norm (axes a b seed 0) = 1) (t : Nat) :
+    let phases := [axes a b seed t,axes a b seed (t+1),
+      axes a b seed (t+2),axes a b seed (t+3)]
+    phases.Nodup ∧ ∀ U, U ∈ phases ↔ (b,U) ∈ frameList := by
+  obtain ⟨_,pure,u,_⟩ := lightReading returns visible
+  have size := (amplitude a b u seed t).trans unit
+  have table := transverseChoices pure u (show (axes a b seed t).w = 0 from rfl)
+    size (normalLeft _ _)
+  have three := halfTurn returns visible (t+1)
+  rw [quarter a b pure seed t,opposite] at three
+  dsimp only
+  rw [three,halfTurn returns visible t,quarter a b pure seed t]
+  refine ⟨table.1, fun U => ?_⟩
+  exact (table.2 U).symm.trans
+    (Iff.trans ⟨fun h => ⟨pure,u,h⟩,fun h => h.2.2⟩ (frameTable.2.2 b U))
+
+/-- At unit intensity the ordered axes themselves recover the travel
+direction. A change of phase cannot turn one direction into another. -/
+theorem directionFromAxes (returns : Slit.Returns b) (visible : Slit.SeesTurn a b)
+    (unit : norm (axes a b seed 0) = 1) (path : Nat → Q Int) (t : Nat) :
+    let m := image a b path t
+    cross m.first m.second = b := by
+  obtain ⟨_,pure,u,_⟩ := lightReading returns visible
+  have h := recovery b (value a b _ (after seed t)) pure
+  change cross (axes a b seed t) (cross b (axes a b seed t)) =
+    scale (norm (axes a b seed t)) b at h
+  rw [amplitude a b u,unit] at h
+  exact h.trans (Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _))
+
+/-- Forget the site and the choice of initial phase. Two unit readings
+have the same ordered transverse axes at some phase offset exactly
+when they travel in the same direction. -/
+theorem sameCycle {c d : Q Int}
+    (ret : Slit.Returns b) (seen : Slit.SeesTurn a b) (u : norm (axes a b seed 0) = 1)
+    (ret' : Slit.Returns d) (seen' : Slit.SeesTurn c d) (u' : norm (axes c d seed 0) = 1)
+    (t s : Nat) :
+    (∃ n, n < 4 ∧ axes a b seed (t+n) = axes c d seed s ∧
+      cross b (axes a b seed (t+n)) = cross d (axes c d seed s)) ↔ b = d := by
+  constructor
+  · rintro ⟨n,_,sameA,sameB⟩
+    have flux := directionFromAxes ret seen u (fun _ => scalar 0) (t+n)
+    change cross (axes a b seed (t+n)) (cross b (axes a b seed (t+n))) = b at flux
+    rw [sameB,sameA] at flux
+    exact flux.symm.trans (directionFromAxes ret' seen' u' (fun _ => scalar 0) s)
+  · rintro rfl
+    obtain ⟨_,pure,unit,_⟩ := lightReading ret seen
+    have target := (frameTable.2.2 b (axes c b seed s)).mp
+      ⟨pure,unit,rfl,(amplitude c b unit seed s).trans u',normalLeft _ _⟩
+    have found := ((fourPhases ret seen u t).2 _).mpr target
+    have hit (n : Nat) (lt : n < 4) (h : axes a b seed (t+n) = axes c b seed s) :
+        ∃ n, n < 4 ∧ axes a b seed (t+n) = axes c b seed s ∧
+          cross b (axes a b seed (t+n)) = cross b (axes c b seed s) :=
+      ⟨n,lt,h,congrArg (cross b) h⟩
+    have take {x y : Q Int} {ys : List (Q Int)} (h : x ∈ y :: ys) :
+        y = x ∨ x ∈ ys := by
+      cases h with
+      | head => exact .inl rfl
+      | tail _ e => exact .inr e
+    rcases take found with h|more
+    · exact hit 0 (by decide) h
+    rcases take more with h|more
+    · exact hit 1 (by decide) h
+    rcases take more with h|more
+    · exact hit 2 (by decide) h
+    rcases take more with h|more
+    · exact hit 3 (by decide) h
+    · cases more
+
+/-- Once initialized, the normalized spatial manifestation evolves
+autonomously. The translation uses the observed axes alone. -/
+def move (m : Manifestation) : Manifestation :=
+  ⟨add m.site (cross m.first m.second),neg m.second,m.first⟩
+
+theorem moveImage (returns : Slit.Returns b) (visible : Slit.SeesTurn a b)
+    (unit : norm (axes a b seed 0) = 1) (run : Flight a b path) (t : Nat) :
+    image a b path (t+1) = move (image a b path t) := by
+  have go := step returns visible run t
+  have whereTo := directionFromAxes returns visible unit path t
+  have second : cross b (axes a b seed (t+1)) = axes a b seed t := by
+    have q := quarter a b (lightReading returns visible).2.1 seed (t+1)
+    have same := q.symm.trans (halfTurn returns visible t)
+    exact (opposite _).symm.trans ((congrArg neg same).trans (opposite _))
+  unfold move
+  rw [whereTo,← go.1,← go.2.1]
+  exact congrArg (fun v => Manifestation.mk (path (t+1)) (axes a b seed (t+1)) v) second
+
+def fromSeed (initial : Manifestation) : Nat → Manifestation
+  | 0 => initial
+  | n+1 => move (fromSeed initial n)
+
+/-- Reading the entire evolved tree at each step gives the same result
+as reading it once and iterating the spatial update. -/
+theorem generated (returns : Slit.Returns b) (visible : Slit.SeesTurn a b)
+    (unit : norm (axes a b seed 0) = 1) (run : Flight a b path) (t : Nat)
+    (m : Manifestation) :
+    Reads a b (advance t (studio m_lift)) (path t) m ↔
+      m = fromSeed (image a b path 0) t := by
+  have e : image a b path t = fromSeed (image a b path 0) t := by
+    induction t with
+    | zero => rfl
+    | succ t ih => rw [moveImage returns visible unit run t,ih,fromSeed]
+  exact ((readSeed returns visible path t).2 m).trans
+    ⟨fun h => h.trans e,fun h => h.trans e.symm⟩
+
+/-- At local zero the viewer uses A = −k and B = −i. The second and
+fourth steps separate the return of direction from that of the frame. -/
+theorem viewer :
+    let start : Manifestation := ⟨scalar 0,neg k,neg i⟩
+    (∀ t m, Reads i j (advance t (studio m_lift)) (scale (Int.ofNat t) j) m ↔
+      m = fromSeed start t) ∧
+    fromSeed start 1 = ⟨j,i,neg k⟩ ∧
+    fromSeed start 2 = ⟨scale 2 j,k,i⟩ ∧
+    fromSeed start 4 = start.shift (scale 4 j) ∧
+    fromSeed start 2 ≠ start.shift (scale 2 j) :=
+  ⟨generated Slit.possible.1 Slit.possible.2.1 rfl flightExample.1,
+   rfl,rfl,rfl,fun h => nomatch congrArg (fun m => m.first.z) h⟩
+
+end ToN.Time.Glider
+#print axioms ToN.Time.Glider.framesRealized
+#print axioms ToN.Time.Glider.fourPhases
+#print axioms ToN.Time.Glider.directionFromAxes
+#print axioms ToN.Time.Glider.sameCycle
+#print axioms ToN.Time.Glider.moveImage
+#print axioms ToN.Time.Glider.generated
+#print axioms ToN.Time.Glider.viewer
+
+/-! ### What a fixed reading allows
+
+At the viewer's fixed i,j reading, any arm difference evolves by right
+multiplication by j. Purity at the next step therefore excludes a present
+j component. This does not assume a Studio seed or a particular layout.
+-/
+namespace ToN.Time.Glider
+open N FTN.Chains FTN.Hamilton FTN.Hamilton.Scalar SpinProbe SpinProbe.Photon ToN.Motion
+
+theorem evolveAxis {a b A : Q Int} {l : Category} (h : Axis a b l A) :
+    Axis a b (τ l) (mul A b) := by
+  obtain ⟨x,y,p,q,rfl,e⟩ := h
+  refine ⟨τ x,τ y,p.evolve,q.evolve,rfl,?_⟩
+  have left (u v : Q Int) : mul (neg u) v = neg (mul u v) := by
+    rw [← sign,homogeneous,sign]
+  rw [valueEvolve a b p,valueEvolve a b q,← left,← linear,e,homogeneous]
+
+theorem transverseAtJ {a A A' : Q Int} {l : Category}
+    (now : Axis a j l A) (later : Axis a j (τ l) A') (pure : A'.w = 0) :
+    A.y = 0 := by
+  have eq := (congrArg Q.w (axisUnique (evolveAxis now) later)).trans pure
+  simp only [mul,j,mul_zero,mul_one,neg_zero,zero_add,add_zero] at eq
+  exact (neg_neg A.y).symm.trans ((congrArg Neg.neg eq).trans neg_zero)
+
+/-- Both arms need only be pure at the next step. The direction is
+fixed up to sign even if the lift reading is left free. -/
+theorem fixedJ {a A B A' B' : Q Int} {l r : Category}
+    (left : Axis a j l A) (right : Axis a j r B)
+    (nextLeft : Axis a j (τ l) A') (nextRight : Axis a j (τ r) B')
+    (pureLeft : A'.w = 0) (pureRight : B'.w = 0)
+    (unit : norm (cross A B) = 1) :
+    cross A B = j ∨ cross A B = neg j := by
+  have p := transverseAtJ left nextLeft pureLeft
+  have q := transverseAtJ right nextRight pureRight
+  have x : (cross A B).x = 0 := by
+    dsimp only [cross]
+    rw [p,q,zero_mul,mul_zero,neg_zero,zero_add]
+  have z : (cross A B).z = 0 := by
+    dsimp only [cross]
+    rw [p,q,zero_mul,mul_zero,neg_zero,zero_add]
+  have size : Exact.HasNorm (Exact.value (.integral (cross A B))) 1 := by
+    change (1 : Int) * norm (cross A B) = 1*1
+    rw [unit]
+  have hit := (HurwitzLight.unitIffAxis (q := .integral (cross A B)) rfl).mp size
+  rcases hit with h|h|h|h|h|h <;> have e := Exact.Hurwitz.integral.inj h
+  · rw [e] at x; cases x
+  · rw [e] at x; cases x
+  · exact .inl e
+  · exact .inr e
+  · rw [e] at z; cases z
+  · rw [e] at z; cases z
+
+/-- Both signs are attained by the two existing viewer examples.
+The two examples share their first axis at all times. -/
+theorem bothSigns (t : Nat) :
+    let A := axes i j seed t
+    let B := cross j A
+    (∃ l r, advance t (studio N.Source.m_lift) = Category.parallel l r ∧
+      Axis i j l A ∧ Axis i j r B ∧ cross A B = j) ∧
+    (∃ l r, advance t N.Source.m_Motion = Category.parallel l r ∧
+      Axis i j l A ∧ Axis i j r (neg B) ∧ cross A (neg B) = neg j) ∧
+    j ≠ neg (j : Q Int) :=
+  ⟨direction t,motionDirection t,fun h => nomatch congrArg Q.y h⟩
+
+end ToN.Time.Glider
+#print axioms ToN.Time.Glider.evolveAxis
+#print axioms ToN.Time.Glider.transverseAtJ
+#print axioms ToN.Time.Glider.fixedJ
+#print axioms ToN.Time.Glider.bothSigns
+
+/-! ## Which source operations are recoverable from a photon?
+
+Count occurrences in expanded expressions over the six-symbol source
+alphabet. This forgets sharing of names but retains both argument positions.
+The counters record applications of τ and ⊙, not stored ticks or duration.
+-/
+namespace ToN.Time.Glider
+open N N.Category N.Source SpinProbe.Photon
+
+inductive Uses : Category → Nat → Nat → Prop where
+  | no : Uses refute 0 0
+  | lift {x t i} : Uses x t i → Uses (pile x) t i
+  | pair {x y t i u j} : Uses x t i → Uses y u j → Uses (parallel x y) (t+u) (i+j)
+  | seq {x y t i u j} : Uses x t i → Uses y u j → Uses (sequence x y) (t+u) (i+j)
+  | evolve {x t i} : Uses x t i → Uses (τ x) (t+1) i
+  | apply {x y t i u j} : Uses x t i → Uses y u j → Uses (act x y) (t+u) (i+j+1)
+
+/-- Erasing the two counters leaves an expression in N's original alphabet. -/
+theorem Uses.source {x t i} (h : Uses x t i) :
+    Express Vocabulary.six.alphabet (fun _ : Empty → Category => x) := by
+  induction h with
+  | no => exact .no rfl
+  | lift _ l => exact .up rfl l
+  | pair _ _ l r => exact .both rfl l r
+  | seq _ _ l r => exact .chain rfl l r
+  | evolve _ l => exact .evolve rfl l
+  | apply _ _ l r => exact .apply rfl l r
+
+/-- The exact source requirement in the original six-letter language.
+Every photon on this orbit needs both operations to be expressible. A
+stored sequence is unnecessary. The statement concerns source expressions
+only and does not assign spatial positions to the operations. -/
+theorem sourceIff (n : Nat) (u : Alphabet) (h : Vocabulary.Included u Vocabulary.six.alphabet) :
+    Express u (fun _ : Empty → Category => advance n (studio m_lift)) ↔
+    u (.form .refute) = true ∧ u (.form .pile) = true ∧ u (.form .parallel) = true ∧
+      u .evolution = true ∧ u .superposition = true := by
+  constructor
+  · intro w
+    have noPos (p : u (.form .construct) = true) : False := Bool.noConfusion (h _ p)
+    have origin {x} (q : Supported (fun k => u (.form k) = true) (advance n x)) :
+        Supported (fun k => u (.form k) = true) x := by
+      have back {y} : Supported (fun k => u (.form k) = true) (τ y) →
+          Supported (fun k => u (.form k) = true) y := by
+        induction y with
+        | construct | refute => exact id
+        | pile _ p => exact fun a => ⟨a.1,p a.2⟩
+        | tick _ p => exact p
+        | parallel _ _ p q | sequence _ _ p q => exact fun a => ⟨a.1,p a.2.1,q a.2.2⟩
+      clear w
+      induction n with
+      | zero => exact q
+      | succ n ih => exact ih (back q)
+    have q := origin (x := studio m_lift) (support w.ground)
+    refine ⟨q.2.1.2.1.2.elim (fun e => (noPos e).elim) id,q.2.1.2.1.1,q.1,?_,?_⟩
+    · by_cases e : u .evolution = true
+      · exact e
+      have empty : Vocabulary.Unticked (advance n (studio m_lift)) :=
+        w.preserves (fun x _ => Vocabulary.Unticked x)
+          (fun _ => trivial) (fun _ => trivial) (fun _ p => p)
+          (fun k => Bool.noConfusion (h _ k)) (fun _ p q => ⟨p,q⟩) (fun _ p q => ⟨p,q⟩)
+          (fun _ p => p.flip) (fun k => (e k).elim) (fun _ p q => p.apply q)
+          (x := Empty.elim) (y := Empty.elim) (fun i => nomatch i)
+      rw [evolveStudio] at empty
+      exact False.elim empty.1.1
+    · by_cases e : u .superposition = true
+      · exact e
+      have neg : OnlyTop (dual (advance n (studio m_lift))) :=
+        w.preserves (fun x _ => OnlyTop (dual x))
+          (fun k => (noPos k).elim) (fun _ => trivial) (fun _ p => p) (fun _ p => p)
+          (fun _ p q => ⟨p,q⟩) (fun _ p q => ⟨q,p⟩)
+          (fun k => Bool.noConfusion (h _ k)) (fun _ p => by rw [← dualCommutes]; exact p.evolve)
+          (fun k => (e k).elim)
+          (x := Empty.elim) (y := Empty.elim) (fun i => nomatch i)
+      have back (x : Category) : OnlyTop (τ x) → OnlyTop x := by
+        induction x with
+        | construct | refute => exact id
+        | tick _ p | pile _ p => exact p
+        | parallel _ _ p q | sequence _ _ p q => exact fun a => ⟨p a.1,q a.2⟩
+      exfalso
+      rw [← advanceDual] at neg
+      clear w q origin
+      induction n with
+      | zero => exact neg.1.1
+      | succ n ih => exact ih (back _ neg)
+  · rintro ⟨minus,lift,pair,step,use⟩
+    have pos : Express u (fun _ : Empty → Category => m_I) := .apply use (.no minus) (.no minus)
+    have clock : Express u (fun _ : Empty → Category => m_step) := .evolve step pos
+    have turned {x} (a : Express u (fun _ : Empty → Category => x)) :
+        Express u (fun _ : Empty → Category => turn x) :=
+      .both pair (.apply use clock a) (.evolve step a)
+    induction n with
+    | zero =>
+      have l : Express u (fun _ : Empty → Category => m_lift) := .up lift pos
+      exact .both pair (turned l) (turned (.apply use clock l))
+    | succ n ih => exact .evolve step ih
+
+/-- Exactly four stored forms occur at every tick. Every leaf is ⊤.
+The remaining flags in order record ↑, stored tick, ∥ and ∘. -/
+theorem storedForms (n : Nat) :
+    let x := advance n (studio m_lift)
+    OnlyTop x ∧ Vocabulary.trace x = ⟨true,true,true,false⟩ := by
+  have update (z : Category) :
+      Vocabulary.trace (τ z) = { Vocabulary.trace z with next := true } := by
+    induction z with
+    | construct | refute => rfl
+    | pile _ h | tick _ h => rw [τ,Vocabulary.trace,h]; rfl
+    | parallel _ _ l r | sequence _ _ l r => rw [τ,Vocabulary.trace,l,r]; rfl
+  induction n with
+  | zero => exact ⟨⟨⟨trivial,trivial⟩,⟨trivial,trivial⟩⟩,rfl⟩
+  | succ n ih =>
+    refine ⟨ih.1.evolve,?_⟩
+    rw [advance,update,ih.2]
+
+/-- The whole orbit comes from feeding the initial photon the elapsed
+history of the positive leaf. Its four arms have no stored sequence. -/
+theorem photonFromTime (n : Nat) :
+    advance n (studio m_lift) = act (studio m_lift) (advance n construct) := by
+  have p : Plain (studio m_lift) := ⟨⟨trivial,trivial⟩,⟨trivial,trivial⟩⟩
+  exact (graftAdvance _ _).symm.trans (graftPlain p _)
+
+theorem photonStep (n : Nat) :
+    let x := advance n (studio m_lift)
+    τ x = act x m_step := by
+  have p : Plain (advance n (studio m_lift)) := by
+    rw [photonFromTime n]
+    apply plainAction
+    induction n with
+    | zero => exact trivial
+    | succ n h =>
+      rw [advance, ← graftStep, graftPlain h]
+      exact plainAction _ (x := tick construct) trivial
+  exact ((Futures.Laws.tickAsInput _).mpr p).symm
+
+private theorem written (n : Nat) :
+    ∃ l r t i u j, advance n (studio m_lift) = parallel l r ∧ Uses l t i ∧ Uses r u j := by
+  have pos : Uses m_I 0 1 := .apply .no .no
+  have step : Uses m_step 1 1 := .evolve pos
+  have turnUses {x t i} (h : Uses x t i) : Uses (turn x) (1+t+(t+1)) (1+i+1+i) :=
+    .pair (.apply step h) (.evolve h)
+  induction n with
+  | zero =>
+    have lift : Uses m_lift 0 1 := .lift pos
+    exact ⟨_,_,_,_,_,_,rfl,turnUses lift,turnUses (.apply step lift)⟩
+  | succ n ih =>
+    obtain ⟨l,r,t,i,u,j,e,a,b⟩ := ih
+    rw [advance,e]
+    exact ⟨_,_,_,_,_,_,rfl,.evolve a,.evolve b⟩
+
+/-- One step can be taken on the whole, on the two branches, or by
+feeding one empty step. The last operations are τ, ∥ and ⊙. The three
+results are equal as trees, before taking any physical reading. -/
+theorem recipeCounts (n : Nat) :
+    let x := advance (n+1) (studio m_lift)
+    ∃ t i, Uses x t i ∧ Uses x (t+1) i ∧ Uses x t (i+2) := by
+  obtain ⟨l,r,t,i,u,j,e,a,b⟩ := written n
+  have both : Uses (advance n (studio m_lift)) (t+u) (i+j) := e.symm ▸ Uses.pair a b
+  refine ⟨t+u+1,i+j,.evolve both,?_,?_⟩
+  · change Uses (τ (advance n (studio m_lift))) _ _
+    rw [e]
+    have sep := Uses.pair (.evolve a) (.evolve b)
+    rw [Nat.add_succ,Nat.succ_add] at sep
+    exact sep
+  · change Uses (τ (advance n (studio m_lift))) _ _
+    rw [photonStep n]
+    exact .apply both (.evolve (.apply .no .no))
+
+/-- No function of the evaluated tree can recover either count, even
+if the decoder only needs to work for this single step of one photon. -/
+theorem noIntrinsicCounts {α : Type} (observe : Category → α) (n : Nat) :
+    let x := advance (n+1) (studio m_lift)
+    (¬ ∃ f : α → Nat, ∀ t i, Uses x t i → f (observe x) = t) ∧
+    (¬ ∃ f : α → Nat, ∀ t i, Uses x t i → f (observe x) = i) := by
+  obtain ⟨t,i,a,b,c⟩ := recipeCounts n
+  constructor
+  · rintro ⟨_,h⟩
+    exact Nat.succ_ne_self _ ((h _ _ b).symm.trans (h _ _ a))
+  · rintro ⟨_,h⟩
+    exact Nat.ne_of_lt (Nat.lt_succ_of_le (Nat.le_succ i)) ((h _ _ a).symm.trans (h _ _ c))
+
+end ToN.Time.Glider
+#print axioms ToN.Time.Glider.Uses.source
+#print axioms ToN.Time.Glider.sourceIff
+#print axioms ToN.Time.Glider.storedForms
+#print axioms ToN.Time.Glider.photonFromTime
+#print axioms ToN.Time.Glider.photonStep
+#print axioms ToN.Time.Glider.recipeCounts
+#print axioms ToN.Time.Glider.noIntrinsicCounts
+
+/-! ### Restarting the free photon from a spatial observation
+
+A manifestation consists of one site and two ordered signed vectors.
+The equations below use the existing normalized Studio sector and its
+Flight law. The density convention stores twice the energy density.
+-/
+namespace ToN.Time.Glider
+open N N.Source FTN.Hamilton FTN.Hamilton.Scalar SpinProbe SpinProbe.Photon ToN.Motion
+variable {a b : Q Int} {path : Nat → Q Int} {t : Nat} {m : Manifestation}
+
+/-- Start at *any* observed tick. The same state read from the full tree
+is obtained by iterating move, including the absolute site and both signed
+axes. The density and flux use the field theorem on that same tree. -/
+theorem restart (ret : Slit.Returns b) (seen : Slit.SeesTurn a b)
+    (unit : norm (axes a b seed 0) = 1) (run : Flight a b path)
+    (start : Reads a b (advance t (studio m_lift)) (path t) m) (n : Nat) (c : Int) :
+    let next := fromSeed m n
+    (∀ y, Reads a b (advance (t+n) (studio m_lift)) (path (t+n)) y ↔ y = next) ∧
+    next.site = add m.site (scale (Int.ofNat n) (cross m.first m.second)) ∧
+    (next.first = m.first ↔ 4 ∣ n) ∧
+    Field.density2 next.first next.second = two ∧
+    Field.flux c next.first next.second = scale c (cross m.first m.second) := by
+  have initial := ((readSeed ret seen path t).2 m).mp start
+  subst m
+  have eq : fromSeed (image a b path t) n = image a b path (t+n) := by
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [fromSeed,ih,Nat.add_succ,moveImage ret seen unit run (t+n)]
+  dsimp only
+  rw [eq,directionFromAxes ret seen unit path t]
+  obtain ⟨_,pure,u,_⟩ := lightReading ret seen
+  obtain ⟨_,_,density,flux⟩ := Field.studioEnergy a b pure u seed (t+n) c
+  rw [unit,mul_one] at density flux
+  exact ⟨(readSeed ret seen path (t+n)).2,travel ret seen run t n,
+    returnIff ret seen t n,density,flux⟩
+
+/-- Exact encoding of the moving frame using site, travel direction and
+one signed transverse axis. No recipe labels enter the reconstruction. -/
+def atSite (p b A : Q Int) : Manifestation := ⟨p,A,cross b A⟩
+
+theorem restore (ret : Slit.Returns b) (seen : Slit.SeesTurn a b)
+    (unit : norm (axes a b seed 0) = 1)
+    (h : Reads a b (advance t (studio m_lift)) (path t) m) :
+    let d := cross m.first m.second
+    (d,m.first) ∈ frameList ∧ atSite m.site d m.first = m := by
+  have start := ((readSeed ret seen path t).2 m).mp h
+  subst m
+  dsimp only
+  rw [directionFromAxes ret seen unit path t]
+  obtain ⟨_,pure,u,_⟩ := lightReading ret seen
+  exact ⟨(frameTable.2.2 _ _).mp ⟨pure,u,rfl,(amplitude a b u seed t).trans unit,
+    normalLeft _ _⟩,rfl⟩
+
+/-- Every listed (direction, phase) actually occurs *at the same origin*
+for the very same tree. Here the permissible readings vary. -/
+theorem launch {b A : Q Int} (entry : (b,A) ∈ frameList) :
+    let m := atSite (scalar 0) b A
+    ∃ a path, Slit.Returns b ∧ Slit.SeesTurn a b ∧ norm (axes a b seed 0) = 1 ∧
+      Flight a b path ∧ Reads a b (studio m_lift) (path 0) m ∧ cross m.first m.second = b := by
+  obtain ⟨_,unit,_,size,_⟩ := (frameTable.2.2 _ _).mpr entry
+  obtain ⟨_,seen,eq⟩ := makeLift entry
+  have ret := (Slit.returnsIff _).mpr unit
+  have obs := (Slit.orderIff _ _).mpr seen
+  let path := fun n => scale (Int.ofNat n) b
+  have run := (flightIff ret obs path).mpr (fun _ => rfl)
+  have initial : axes (cross A b) b seed 0 = A := by
+    change cross b (mul (cross A b) (scalar 1)) = A
+    have one : scale 1 (cross A b) = cross A b :=
+      Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+    rw [right_scalar,one,eq]
+  have u := (congrArg norm initial).trans size
+  have e : image (cross A b) b path 0 = atSite (scalar 0) b A := by
+    unfold image
+    rw [initial,run.1]
+    rfl
+  refine ⟨cross A b,path,ret,obs,u,run,((readSeed ret obs path 0).2 _).mpr e.symm,?_⟩
+  rw [← e]
+  exact directionFromAxes ret obs u path 0
+
+/-- Even the entire sequence of positions, densities and fluxes from local
+zero is the same for all four phases of a given direction. -/
+theorem transportOnly {b A : Q Int} (entry : (b,A) ∈ frameList) (n : Nat) (c : Int) :
+    let s := fromSeed (atSite (scalar 0) b A) n
+    s.site = scale (Int.ofNat n) b ∧ Field.density2 s.first s.second = two ∧
+      Field.flux c s.first s.second = scale c b := by
+  obtain ⟨a,path,ret,obs,u,run,start,dir⟩ := launch entry
+  obtain ⟨full,_,_,density,flux⟩ := restart (t := 0) ret obs u run start n c
+  have atStep := (full _).mpr rfl
+  rw [dir] at flux
+  refine ⟨atStep.1.trans ?_,density,flux⟩
+  rw [Nat.zero_add]
+  exact (flightIff ret obs _).mp run _
+
+/-- Two specific readings have equal transport histories, but opposite
+first axes at the same site. In particular there is no phase decoder
+whose only inputs are the position, density and flux records. -/
+theorem oppositePhases :
+    let left := atSite (scalar 0) (j : Q Int) (neg k)
+    let right := atSite (scalar 0) (j : Q Int) k
+    left.first ≠ right.first ∧
+    ∀ n c, let x := fromSeed left n
+           let y := fromSeed right n
+           x.site = y.site ∧ Field.density2 x.first x.second = Field.density2 y.first y.second ∧
+             Field.flux c x.first x.second = Field.flux c y.first y.second := by
+  have e : (j,neg k) ∈ frameList := (frameTable.2.2 _ _).mp ⟨rfl,rfl,rfl,rfl,rfl⟩
+  have f : (j,k) ∈ frameList := (frameTable.2.2 _ _).mp ⟨rfl,rfl,rfl,rfl,rfl⟩
+  refine ⟨(fun h => nomatch congrArg Q.z h),fun n c => ?_⟩
+  obtain ⟨x,d,p⟩ := transportOnly e n c
+  obtain ⟨y,g,q⟩ := transportOnly f n c
+  exact ⟨x.trans y.symm,d.trans g.symm,p.trans q.symm⟩
+
+end ToN.Time.Glider
+#print axioms ToN.Time.Glider.restart
+#print axioms ToN.Time.Glider.restore
+#print axioms ToN.Time.Glider.launch
+#print axioms ToN.Time.Glider.transportOnly
+#print axioms ToN.Time.Glider.oppositePhases
+
+/-! ### How much phase information must a reading retain? -/
+namespace ToN.Time.Glider
+open FTN.Hamilton
+
+-- Remove the particular occurrence witnessing membership. No equality
+-- decision on the labels is required.
+private theorem dropWitness {α : Type} {a : α} {xs : List α} (h : a ∈ xs) :
+    ∃ ys : List α, ys.length + 1 = xs.length ∧ ∀ b ∈ xs, a ≠ b → b ∈ ys := by
+  induction h with
+  | @head l =>
+    refine ⟨l,rfl,?_⟩
+    intro b hb ne
+    cases hb with
+    | head => exact (ne rfl).elim
+    | tail _ h => exact h
+  | tail x _ ih =>
+    obtain ⟨ys,e,p⟩ := ih
+    refine ⟨x::ys,congrArg Nat.succ e,?_⟩
+    intro b hb ne
+    cases hb with
+    | head => exact .head _
+    | tail _ h => exact .tail _ (p _ h ne)
+
+private theorem decodeBound {α β : Type} (read : α → β) {xs : List α} {ys : List β}
+    (distinct : ys.Nodup) (cover : ∀ y ∈ ys, ∃ x ∈ xs, read x = y) : ys.length ≤ xs.length := by
+  induction distinct generalizing xs with
+  | nil => exact Nat.zero_le _
+  | @cons a l fresh _ ih =>
+    obtain ⟨x,h,e⟩ := cover a (.head _)
+    obtain ⟨rest,len,keep⟩ := dropWitness h
+    rw [←len]
+    apply Nat.succ_le_succ
+    apply ih
+    intro b hb
+    obtain ⟨y,hy,eq⟩ := cover b (.tail _ hb)
+    exact ⟨y,keep y hy (fun same => fresh b hb (e.symm.trans ((congrArg read same).trans eq))),eq⟩
+
+/-- Across all admitted unit readings a single label, with no other
+input, must distinguish 24 possibilities to recover direction and signed
+phase. This counts complete frames. The number of constituents is a separate question. -/
+theorem frameCapacity {α : Type} (labels : List α) (read : α → Q Int × Q Int)
+    (cover : ∀ p ∈ frameList, ∃ x ∈ labels, read x = p) :
+    24 ≤ labels.length :=
+  decodeBound read frameTable.2.1 cover
+
+theorem frameCapacitySharp :
+    frameList.length = 24 ∧
+    ∀ p ∈ frameList, ∃ x ∈ frameList, id x = p :=
+  ⟨frameTable.1,fun p h => ⟨p,h,rfl⟩⟩
+
+/-- Supply the direction separately. Four phase values are now necessary and
+sufficient, even when the decoder may depend on direction. All four have
+identical transport by transportOnly. -/
+theorem phaseCapacity {b A : Q Int} (entry : (b,A) ∈ frameList) :
+    let phases := phaseList b A
+    (phases.length = 4 ∧ phases.Nodup ∧ ∀ U, (b,U) ∈ frameList ↔ U ∈ phases) ∧
+    ∀ {α : Type} (labels : List α) (read : α → Q Int),
+      (∀ U, (b,U) ∈ frameList → ∃ x ∈ labels, read x = U) → 4 ≤ labels.length := by
+  obtain ⟨p,u,v,w,h⟩ := (frameTable.2.2 _ _).mpr entry
+  obtain ⟨fresh,cover⟩ := transverseChoices p u v w h
+  have exactList (U : Q Int) : (b,U) ∈ frameList ↔ U ∈ phaseList b A :=
+    (frameTable.2.2 b U).symm.trans
+      ⟨fun e => (cover U).mp e.2.2,fun e => ⟨p,u,(cover U).mpr e⟩⟩
+  exact ⟨⟨rfl,fresh,exactList⟩,fun labels read ok =>
+    decodeBound read fresh (fun U hit => ok U ((exactList U).mpr hit))⟩
+
+end ToN.Time.Glider
+#print axioms ToN.Time.Glider.frameCapacity
+#print axioms ToN.Time.Glider.frameCapacitySharp
+#print axioms ToN.Time.Glider.phaseCapacity
+
+/-! ### The four arm readings of the viewer's photon
+
+Here i is the lift reading and j is the tick reading. These are the
+actual signed values of the four chains, prior to taking half-differences.
+Each pair is ordered. The vectors carry no separate lattice locations.
+-/
+namespace ToN.Time.Glider
+open N N.Category N.Source FTN.Chains FTN.Hamilton SpinProbe SpinProbe.Photon
+
+def ArmPair (l : Category) (A : Q Int) : Prop :=
+  Axis i j l A ∧ ∃ x y, ∃ p : Chain x, ∃ q : Chain y, l = parallel x y ∧
+    value i j x p = A ∧ value i j y q = neg A
+
+private theorem ArmPair.next {l A} (h : ArmPair l A) : ArmPair (τ l) (mul A j) := by
+  obtain ⟨axis,x,y,p,q,rfl,a,b⟩ := h
+  refine ⟨evolveAxis axis,τ x,τ y,p.evolve,q.evolve,rfl,?_,?_⟩
+  · rw [valueEvolve i j p,a]
+  · rw [valueEvolve i j q,b,← sign,homogeneous,sign]
+
+def initial : Manifestation := ⟨scalar 0,neg k,neg i⟩
+
+theorem fourArms (t : Nat) :
+    let m := fromSeed initial t
+    ∃ l r, advance t (studio m_lift) = parallel l r ∧
+      ArmPair l m.first ∧ ArmPair r m.second := by
+  have raw : ∃ l r A B, advance t (studio m_lift) = parallel l r ∧
+      ArmPair l A ∧ ArmPair r B := by
+    induction t with
+    | zero =>
+      have left : ArmPair (turn m_lift) (neg k) :=
+        ⟨⟨_,_,seed.next,seed.evolve,rfl,rfl⟩,_,_,seed.next,seed.evolve,rfl,rfl,rfl⟩
+      have right : ArmPair (turn (act m_step m_lift)) (neg i) :=
+        ⟨⟨_,_,seed.next.next,seed.next.evolve,rfl,rfl⟩,
+          _,_,seed.next.next,seed.next.evolve,rfl,rfl,rfl⟩
+      exact ⟨_,_,_,_,rfl,left,right⟩
+    | succ t ih =>
+      obtain ⟨l,r,A,B,e,u,v⟩ := ih
+      rw [advance,e]
+      exact ⟨_,_,_,_,rfl,u.next,v.next⟩
+  obtain ⟨l,r,A,B,e,u,v⟩ := raw
+  have h : Manifestation.mk (scale (Int.ofNat t) j) A B = fromSeed initial t :=
+    (viewer.1 t _).mp ⟨rfl,l,r,e,u.1,v.1⟩
+  dsimp only
+  rw [← h]
+  exact ⟨l,r,e,u,v⟩
+
+def arms (m : Manifestation) := [m.first,neg m.first,m.second,neg m.second]
+
+/-- A step permutes the signed readings in slots 4, 3, 1, 2. Erase
+order and the whole change of phase becomes invisible. -/
+theorem armOrder (m : Manifestation) :
+    arms (move m) = [neg m.second,m.second,m.first,neg m.first] ∧
+    (arms m).Perm (arms (move m)) := by
+  have cancel : neg (neg m.second) = m.second :=
+    Q.eq (Int.neg_neg _) (Int.neg_neg _) (Int.neg_neg _) (Int.neg_neg _)
+  have eq : arms (move m) = [neg m.second,m.second,m.first,neg m.first] := by
+    change [neg m.second,neg (neg m.second),m.first,neg m.first] = _
+    rw [cancel]
+  refine ⟨eq,?_⟩
+  rw [eq]
+  exact List.Perm.trans
+    (List.perm_middle (a := neg m.second) (l₁ := [m.first,neg m.first,m.second]) (l₂ := []))
+    (.cons _ (List.perm_middle (a := m.second) (l₁ := [m.first,neg m.first]) (l₂ := [])))
+
+end ToN.Time.Glider
+#print axioms ToN.Time.Glider.fourArms
+#print axioms ToN.Time.Glider.armOrder
+
+/-! ## What can a spatial reading distinguish?
+
+Compare a readable tree x with a preparation x ∘ ⊤. Execution means
+applying the tree to ⊤. The delay is applied to the preparation before
+execution. The comparison holds the site fixed and makes no flight claim
+for the delayed preparation.
+-/
+namespace ToN.Time.Glider
+open N N.Category N.Source N.Content N.Futures.Laws FTN.Hamilton SpinProbe SpinProbe.Photon
+variable {a b p : Q Int} {x : Category} {m : Manifestation}
+
+/-- A direct reading requires a parallel pair of pairs of chains.
+No stored sequence occurs anywhere in the tree being read. -/
+theorem Reads.plain (h : Reads a b x p m) : Plain x := by
+  obtain ⟨_,l,r,rfl,⟨u,v,i,j,rfl,_⟩,⟨w,z,k,t,rfl,_⟩⟩ := h
+  exact ⟨⟨OpenRules.chainPlain i,OpenRules.chainPlain j⟩,
+    ⟨OpenRules.chainPlain k,OpenRules.chainPlain t⟩⟩
+
+/-- Every direct reading can also be prepared by a stored sequence.
+The same presence bits and even the complete action on every input
+cannot distinguish these two preparations before evolution. -/
+theorem Reads.preparation (h : Reads a b x p m) :
+    ¬Plain (sequence x construct) ∧ content (sequence x construct) = content x ∧
+    sameAction (sequence x construct) x ∧
+    run x = x ∧ run (sequence x construct) = x := by
+  have eq := (boundary x).1.mp h.plain
+  exact ⟨id,Prod.ext (Bool.or_false _) (Bool.or_false _),fun _ => rfl,eq,eq⟩
+
+/-- Exactly two outer forms can produce any given readable frame when
+executed on ⊤. The direct tree itself always has outer form ∥. -/
+theorem Reads.preparationHeads (h : Reads a b x p m) (kind : Form) :
+    FTN.head x = .parallel ∧
+    ((∃ y, FTN.head y = kind ∧ Reads a b (run y) p m) ↔
+      kind = .parallel ∨ kind = .sequence) := by
+  have first : FTN.head x = .parallel := by
+    obtain ⟨_,l,r,rfl,_⟩ := h
+    rfl
+  refine ⟨first,?_,?_⟩
+  · rintro ⟨y,rfl,_,l,r,e,_⟩
+    cases y with
+    | parallel => exact .inl rfl
+    | sequence => exact .inr rfl
+    | _ => cases e
+  · obtain ⟨_,_,_,u,v⟩ := h.preparation
+    rintro (rfl|rfl)
+    · exact ⟨x,first,by rw [u]; exact h⟩
+    · exact ⟨sequence x construct,rfl,by rw [v]; exact h⟩
+
+/-- Delaying both preparations by n ticks before execution gives the
+original tree advanced by n and n+n respectively. -/
+theorem delayPreparation (h : Plain x) (n : Nat) :
+    run (advance n x) = advance n x ∧
+    run (advance n (sequence x construct)) = advance (n+n) x := by
+  have clean {y : Category} (q : Plain y) : Plain (advance n y) := by
+    induction n with
+    | zero => exact q
+    | succ n ih =>
+      rw [advance,← graftStep,graftPlain ih]
+      exact plainAction _ (x := tick construct) trivial
+  have seq : advance n (sequence x construct) = sequence (advance n x) (advance n construct) := by
+    clear clean
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [advance,ih]; rfl
+  have plus (k : Nat) : advance k (advance n x) = advance (n+k) x := by
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [advance,ih]; rfl
+  refine ⟨(boundary _).1.mp (clean h),?_⟩
+  rw [seq]
+  change act (advance n x) (run (advance n construct)) = _
+  rw [(boundary _).1.mp (clean (y := construct) trivial),← graftPlain (clean h),graftAdvance,plus]
+
+/-- For the photon, both outputs admit the same ordered frame at a
+given site exactly when the delay is a multiple of four. -/
+theorem sameFrameAfterDelay (ret : Slit.Returns b) (seen : Slit.SeesTurn a b)
+    (p : Q Int) (n : Nat) :
+    let P := studio m_lift
+    (∃ m, Reads a b (run (advance n P)) p m ∧
+      Reads a b (run (advance n (sequence P construct))) p m) ↔ 4 ∣ n := by
+  have clean : Plain (studio m_lift) := ⟨⟨trivial,trivial⟩,⟨trivial,trivial⟩⟩
+  obtain ⟨u,v⟩ := delayPreparation clean n
+  dsimp only
+  rw [u,v]
+  have read := fun t => (readSeed ret seen (fun _ => p) t).2
+  constructor
+  · rintro ⟨m,l,r⟩
+    exact (returnIff ret seen n n).mp (congrArg Manifestation.first
+      (((read _ m).mp r).symm.trans ((read _ m).mp l)))
+  · intro four
+    refine ⟨_,(read n _).mpr rfl,(read (n+n) _).mpr ?_⟩
+    unfold image
+    rw [(returnIff ret seen n n).mpr four]
+
+/-- Direct computation at the viewer's i,j reading. Both outputs
+are read at the same site. Only the preparation has been delayed. -/
+theorem oneTickPreparation (p : Q Int) :
+    let P := studio m_lift
+    Reads i j (run (τ P)) p ⟨p,i,neg k⟩ ∧
+    Reads i j (run (τ (sequence P construct))) p ⟨p,k,i⟩ := by
+  obtain ⟨l,r,e,u,v,_⟩ := readStudio i j rfl seed 1
+  obtain ⟨s,t,f,w,z,_⟩ := readStudio i j rfl seed 2
+  exact ⟨⟨rfl,l,r,e,u,v⟩,⟨rfl,s,t,f,w,z⟩⟩
+
+end ToN.Time.Glider
+#print axioms ToN.Time.Glider.Reads.plain
+#print axioms ToN.Time.Glider.Reads.preparation
+#print axioms ToN.Time.Glider.Reads.preparationHeads
+#print axioms ToN.Time.Glider.delayPreparation
+#print axioms ToN.Time.Glider.sameFrameAfterDelay
+#print axioms ToN.Time.Glider.oneTickPreparation
+
+/-! ## Five symbols and time
+
+The source operations are ⊥, ↑, ∥, ∘ and ⊙. Time indexes observations.
+The old trees remain the comparison type, including the stored marks that
+distinguish preparation histories. No unary evolution instruction is
+available in the new source. All equalities below compare entire trees.
+-/
+namespace N.Timed
+open Category Vocabulary Futures
+
+/-- The mask always contains ↑, ∥ and ∘. Its two enabled options
+are the negative leaf and interaction. -/
+def five : Mask := { six with evolve := false }
+
+/-- A positive single wire takes an immediate step in the order of futures.
+It retains the two structural features. On larger trees the same change
+preserves both branch operations and commutes with every fixed action. -/
+def UnitTime (f : Category → Category) : Prop :=
+  Preserves (unary f) ∧ (∀ r x, f (act r x) = act r (f x)) ∧
+  ToN.Clock.width (f construct) = 1 ∧ Spin.sign (f construct) = true ∧
+  Exchange.Immediate construct (f construct) ∧
+  Content.content (f construct) = Content.content construct
+
+/-- The positive reference wire records the stage. Both branches of a
+stored sequence receive the same continuation without executing it. -/
+def atTime (t : Nat) (x : Category) := graft x (FTN.numeral t)
+
+theorem atZero (x) : atTime 0 x = x := graftUnit x
+
+theorem sync (t x y) :
+    Reference.Sync x (FTN.numeral t) y ↔ y = atTime t x :=
+  Reference.read _ _ _
+
+/-- The order has two possible one-wire successors. The other introduces
+a lift into the empty wire, changing its content. -/
+theorem unitIff (f) : UnitTime f ↔ ∀ x, f x = atTime 1 x := by
+  constructor
+  · rintro ⟨branches,interaction,w,s,cover,empty⟩
+    have single : Exchange.Single f :=
+      ⟨ToN.Clock.rightAction.mpr ⟨branches,interaction⟩,w,s,cover⟩
+    have ne : f construct ≠ pile construct := by
+      intro e
+      rw [e] at empty
+      exact Bool.noConfusion (congrArg Prod.fst empty)
+    exact fun x => ((Exchange.oneBit single).mpr ne x).trans (graftStep x).symm
+  · intro eq
+    have single := (Exchange.exactlyTwo f).mpr
+      (.inl (fun x => (eq x).trans (graftStep x)))
+    obtain ⟨branches,interaction⟩ := ToN.Clock.rightAction.mp single.1
+    exact ⟨branches,interaction,single.2.1,single.2.2.1,single.2.2.2,by rw [eq]; rfl⟩
+
+theorem compatible (t x) : atTime t x = advance t x := by
+  have e : advance t construct = FTN.numeral t :=
+    (FTN.duration _ 0).trans (congrArg FTN.numeral (Nat.zero_add t))
+  unfold atTime
+  rw [← e,graftAdvance]
+
+theorem plus (t n x) : atTime n (atTime t x) = atTime (t+n) x := by
+  rw [compatible,compatible,compatible]
+  induction n with
+  | zero => rfl
+  | succ _ ih => exact congrArg τ ih
+
+theorem throughAction (t r x) : atTime t (act r x) = act r (atTime t x) := by
+  unfold atTime
+  rw [superposition r x,graftAssoc,← superposition]
+
+/-- The time coordinate is measured relative to any prepared input. -/
+theorem measured (x t) : ToN.Time.ticks x (atTime t x) = t := by
+  rw [compatible,ToN.Time.ticks,elapsed]
+  generalize height x = n
+  induction n with
+  | zero => exact Nat.zero_add _
+  | succ n ih => rw [Nat.succ_add,Nat.succ_sub_succ_eq_sub]; exact ih
+
+/-! ### A single time coordinate
+
+Use the earliest recoverable state as the origin. A subsystem can still
+start at local zero at any point on this trajectory.
+-/
+structure State where
+  origin : Category
+  first : ∀ y, origin ≠ atTime 1 y
+  age : Nat
+
+def State.read (s : State) := atTime s.age s.origin
+def State.after (s : State) (n : Nat) : State := { s with age := s.age + n }
+
+theorem State.travel (s : State) (n : Nat) :
+    (s.after n).origin = s.origin ∧ (s.after n).age = s.age + n ∧
+    (s.after n).read = atTime n s.read :=
+  ⟨rfl,rfl,(plus s.age n s.origin).symm⟩
+
+private theorem firstIff (x : Category) :
+    (∀ y, x ≠ atTime 1 y) ↔ Rewind.First x :=
+  ⟨fun h y e => h y (e.trans (graftStep y).symm),
+   fun h y e => h y (e.trans (graftStep y))⟩
+
+theorem State.unique {s r : State} (eq : s.read = r.read) : s = r := by
+  unfold State.read at eq
+  rw [compatible,compatible] at eq
+  obtain ⟨a,b⟩ := Rewind.uniqueOrigin ((firstIff _).mp s.first) ((firstIff _).mp r.first) eq
+  cases s
+  cases r
+  cases a
+  cases b
+  rfl
+
+theorem coordinates (x : Category) : ∃ s : State, s.read = x ∧ ∀ r : State, r.read = x → r = s := by
+  obtain ⟨y,n,h,e⟩ := Rewind.existsOrigin x
+  have read : atTime n y = x := (compatible _ _).trans e.symm
+  exact ⟨⟨y,(firstIff _).mpr h,n⟩,read,fun _ h => State.unique (h.trans read.symm)⟩
+
+/-! ### Moving time to the inputs
+
+The circuit is fixed for its entire history. A wire either reads a
+prepared sample or follows the one global stage t with an initial age.
+The empty wire is ⊤ = ⊥ ⊙ ⊥. Its age is an ordinary FTN numeral.
+-/
+inductive Sample where
+  | fixed (age : Nat)
+  | live (initial : Nat)
+
+def Sample.age (t : Nat) : Sample → Nat
+  | .fixed n => n
+  | .live k => t + k
+
+def Sample.later : Sample → Sample
+  | .fixed n => .fixed (n+1)
+  | .live k => .live (k+1)
+
+theorem Sample.succ (t p) : Sample.age t (Sample.later p) = Sample.age t p + 1 := by
+  cases p <;> rfl
+
+variable {ι : Type}
+abbrev Wire (ι : Type) := Option ι × Sample
+
+def inputs (x : ι → Category) (t : Nat) : Wire ι → Category
+  | (none,p) => atTime (p.age t) (act refute refute)
+  | (some i,p) => atTime (p.age t) (x i)
+
+-- In the evolution case only the sample index increases. When an
+-- interaction has already occurred, advance the result by aging its
+-- input, keeping the operator at its preparation age (throughAction).
+private theorem translate {f : (ι → Category) → Category}
+    (h : Express (fun _ => true) f) (p : Sample) :
+    ∃ g, Express five.alphabet g ∧
+      ∀ (x : ι → Category) t, g (inputs x t) = atTime (p.age t) (f x) := by
+  have neg : Express five.alphabet (fun _ : Wire ι → Category => refute) := .no rfl
+  induction h generalizing p with
+  | var i => exact ⟨_,.var (some i,p),fun _ _ => rfl⟩
+  | yes _ => exact ⟨_,.var (none,p),fun _ _ => rfl⟩
+  | no _ => exact ⟨_,.apply rfl neg (.var (none,p)),fun _ _ => rfl⟩
+  | up _ _ ih =>
+    obtain ⟨g,hg,e⟩ := ih p
+    exact ⟨_,.up rfl hg,fun x t => congrArg pile (e x t)⟩
+  | next _ _ ih =>
+    obtain ⟨g,hg,e⟩ := ih p
+    exact ⟨_,.apply rfl (.var (none,Sample.fixed 1)) hg,fun x t => congrArg tick (e x t)⟩
+  | both _ _ _ l r =>
+    obtain ⟨g,hg,e⟩ := l p
+    obtain ⟨k,hk,d⟩ := r p
+    exact ⟨_,.both rfl hg hk,fun x t => paired parallel (e x t) (d x t)⟩
+  | chain _ _ _ l r =>
+    obtain ⟨g,hg,e⟩ := l p
+    obtain ⟨k,hk,d⟩ := r p
+    exact ⟨_,.chain rfl hg hk,fun x t => paired sequence (e x t) (d x t)⟩
+  | flip _ _ ih =>
+    obtain ⟨g,hg,e⟩ := ih p
+    refine ⟨_,.apply rfl neg hg,fun x t => ?_⟩
+    rw [e]
+    exact (throughAction _ refute _).symm
+  | evolve _ _ ih =>
+    obtain ⟨g,hg,e⟩ := ih p.later
+    refine ⟨_,hg,fun x t => ?_⟩
+    rw [e,Sample.succ,← Nat.add_comm 1,← plus]
+    exact congrArg (atTime _) (graftStep _)
+  | apply _ _ _ l r =>
+    obtain ⟨g,hg,e⟩ := l (.fixed 0)
+    obtain ⟨k,hk,d⟩ := r p
+    refine ⟨_,.apply rfl hg hk,fun x t => ?_⟩
+    rw [e,d,Sample.age,atZero,throughAction]
+
+/-- One body for all assignments and all stages. Even a nested evolution
+compiles to a change of the time index, with no instruction in the body. -/
+theorem compile {f : (ι → Category) → Category} (h : Express (fun _ => true) f) :
+    ∃ g, Express five.alphabet g ∧
+      ∀ (x : ι → Category) t, g (inputs x t) = advance t (f x) := by
+  obtain ⟨g,hg,e⟩ := translate h (.live 0)
+  exact ⟨g,hg,fun x t => (e x t).trans (compatible t _)⟩
+
+/-! ### Equivalence and necessity -/
+private theorem includeBody {u v : Alphabet} (le : Included u v)
+    {f : (ι → Category) → Category} (h : Express u f) : Express v f := by
+  induction h with
+  | var i => exact .var i
+  | yes p => exact .yes (le _ p)
+  | no p => exact .no (le _ p)
+  | up p _ a => exact .up (le _ p) a
+  | next p _ a => exact .next (le _ p) a
+  | both p _ _ a b => exact .both (le _ p) a b
+  | chain p _ _ a b => exact .chain (le _ p) a b
+  | flip p _ a => exact .flip (le _ p) a
+  | evolve p _ a => exact .evolve (le _ p) a
+  | apply p _ _ a b => exact .apply (le _ p) a b
+
+private theorem oldTime {u : Alphabet} (e : u .evolution = true)
+    {f : (ι → Category) → Category} (h : Express u f) (n : Nat) :
+    Express u (fun x => advance n (f x)) := by
+  induction n with
+  | zero => exact h
+  | succ n ih => exact .evolve e ih
+
+/-- In the reverse direction, every observation stage can be expressed in
+the old basis uniformly on unknown inputs. -/
+theorem replay {g : (Wire ι → Category) → Category}
+    (h : Express five.alphabet g) (t : Nat) :
+    ∃ f, Express six.alphabet f ∧ ∀ x, f x = g (inputs x t) := by
+  have le : Included five.alphabet six.alphabet := by
+    intro s
+    cases s with
+    | form k => cases k <;> exact id
+    | evolution => exact fun _ => rfl
+    | _ => exact id
+  let wire : Wire ι → (ι → Category) → Category :=
+    fun w x => advance (w.2.age t) (match w.1 with | none => construct | some i => x i)
+  have ports (w : Wire ι) : Express six.alphabet (wire w) := by
+    have neg : Express six.alphabet (fun _ : ι → Category => refute) := .no rfl
+    rcases w with ⟨_|i,p⟩
+    · exact oldTime rfl (.apply rfl neg neg) (p.age t)
+    · exact oldTime rfl (.var i) (p.age t)
+  refine ⟨_,(includeBody le h).instantiate ports,fun x => ?_⟩
+  apply h.preserves Eq (fun _ => rfl) (fun _ => rfl)
+    (fun _ => congrArg pile) (fun _ => congrArg tick) (fun _ => paired parallel)
+    (fun _ => paired sequence) (fun _ => congrArg dual) (fun _ => congrArg τ)
+    (fun _ => paired act)
+  rintro ⟨_|i,p⟩
+  · exact (compatible _ construct).symm
+  · exact (compatible _ (x i)).symm
+
+def Universal (u : Alphabet) :=
+  ∀ {ι : Type} {f : (ι → Category) → Category}, Express (fun _ => true) f →
+    ∃ g, Express u g ∧ ∀ (x : ι → Category) t, g (inputs x t) = advance t (f x)
+
+/-- Even granting all the blank wire's samples for free, the old seven-node
+probe forces all five operations. No substitution of time for one of
+the five can generate this tree in a subalphabet. -/
+theorem necessary {u : Alphabet} (le : Included u five.alphabet)
+    {g : (Wire Empty → Category) → Category} (h : Express u g)
+    (e : g (inputs Empty.elim 0) = probe) : Included five.alphabet u := by
+  let v : Alphabet := fun s => match s with
+    | .form .construct | .evolution => true
+    | .form .pile => u (.form .pile)
+    | .form .refute => u (.form .refute)
+    | .form .sequence => u (.form .sequence)
+    | .form .tick => u (.form .tick)
+    | .form .parallel => u (.form .parallel)
+    | .polarity => u .polarity
+    | .superposition => u .superposition
+  have sub : Included u v := by
+    intro s
+    cases s with
+    | form k => cases k <;> first | exact id | exact fun _ => rfl
+    | _ => first | exact id | exact fun _ => rfl
+  have ports (w : Wire Empty) : Express v (fun _ : Empty → Category => inputs Empty.elim 0 w) := by
+    rcases w with ⟨_|i,p⟩
+    · change Express v (fun _ : Empty → Category => atTime (p.age 0) construct)
+      rw [compatible]
+      exact oldTime rfl (.yes rfl) _
+    · cases i
+  have writes : Writes v := by
+    change Express v (fun _ : Empty → Category => probe)
+    rw [← e]
+    exact (includeBody sub h).instantiate (g := fun i _ => inputs Empty.elim 0 i) ports
+  obtain ⟨⟨up,both,seq⟩,_,leaf,_,clock⟩ := (probeIff v).mp writes
+  have neg := leaf.resolve_right (fun p => Bool.noConfusion (le .polarity p))
+  have ap := (clock.resolve_left (fun p => Bool.noConfusion (le (.form .tick) p))).2
+  intro s
+  cases s with
+  | form k =>
+    cases k with
+    | refute => exact fun _ => neg
+    | pile => exact fun _ => up
+    | parallel => exact fun _ => both
+    | sequence => exact fun _ => seq
+    | _ => exact fun p => Bool.noConfusion p
+  | superposition => exact fun _ => ap
+  | _ => exact fun p => Bool.noConfusion p
+
+theorem basisIff {u : Alphabet} (le : Included u five.alphabet) :
+    Universal u ↔ Included five.alphabet u := by
+  constructor
+  · intro all
+    have witness : Writes (fun _ => true) :=
+      .next rfl (.up rfl (.both rfl (.yes rfl) (.chain rfl (.yes rfl) (.no rfl))))
+    obtain ⟨g,h,e⟩ := all witness
+    exact necessary le h (e Empty.elim 0)
+  · intro full ι f h
+    obtain ⟨g,hg,e⟩ := compile h
+    exact ⟨g,includeBody full hg,e⟩
+
+/-- A live wire advances from what it held at subsystem stage zero.
+Its offset describes preparation, with no access to a future observation. -/
+theorem live (x : ι → Category) (i : Option ι) (k t : Nat) :
+    inputs x t (i,.live k) = atTime t (inputs x 0 (i,.live k)) := by
+  have law (a : Category) : atTime (t+k) a = atTime t (atTime (0+k) a) := by
+    rw [plus,Nat.zero_add,Nat.add_comm]
+  cases i with
+  | none => exact law construct
+  | some j => exact law (x j)
+
+/-- A body may intentionally delay its operator before execution. It
+describes the free history of a single output precisely when it agrees
+with aging its prepared result. This also proves the reverse translation
+for every such body, with one old expression working at every t. -/
+theorem freeIff {g : (Wire ι → Category) → Category} (h : Express five.alphabet g) :
+    (∀ x t, g (inputs x t) = atTime t (g (inputs x 0))) ↔
+    ∃ f, Express six.alphabet f ∧ ∀ x t, g (inputs x t) = advance t (f x) := by
+  constructor
+  · intro free
+    obtain ⟨f,hf,e⟩ := replay h 0
+    exact ⟨f,hf,fun x t => by rw [free x t,compatible,e]⟩
+  · rintro ⟨f,_,e⟩ x t
+    rw [e x t,e x 0,compatible]
+    rfl
+
+/-- Allow arbitrarily many fixed auxiliary inputs, including any clock
+readings independent of the unknown x. Each remaining port sees x itself.
+This cannot reproduce one stage on all stored trees. -/
+def frozen (aux : ι → Option Category) (x : Category) :=
+  fun i => (aux i).getD x
+
+theorem needsLiveInput (aux : ι → Option Category) {g} (h : Express five.alphabet g) :
+    ¬∀ x, g (frozen aux x) = atTime 1 x := by
+  intro works
+  let three := sequence construct (sequence construct construct)
+  have eq : BothActions (g (frozen aux three)) (g (frozen aux construct)) := by
+    apply h.preserves BothActions
+      (fun _ => ⟨fun _ => rfl,fun _ => rfl⟩) (fun _ => ⟨fun _ => rfl,fun _ => rfl⟩)
+      (fun _ p => ⟨fun x => congrArg pile (p.1 x),fun x => congrArg pile (p.2 x)⟩)
+      (fun e => Bool.noConfusion e)
+      (fun _ p q => ⟨fun x => paired parallel (p.1 x) (q.1 x),
+        fun x => paired parallel (p.2 x) (q.2 x)⟩)
+      (fun _ p q => ⟨sameChain p.1 q.1,sameChain q.2 p.2⟩)
+      (fun e => Bool.noConfusion e) (fun e => Bool.noConfusion e)
+      (fun {a b c d} _ p q => by rw [p.1 c]; exact q.input b)
+    intro i
+    unfold frozen
+    cases aux i with
+    | none => exact ⟨fun _ => rfl,fun x => involution (dual x)⟩
+    | some v => exact ⟨fun _ => rfl,fun _ => rfl⟩
+  rw [works,works] at eq
+  have impossible : (3 : Nat) = 1 := congrArg ticks (eq.1 construct)
+  exact Nat.noConfusion (Nat.succ.inj impossible)
+
+/-! ### Closed preparations and the photon -/
+open Source SpinProbe.Photon
+
+/-- For closed trees one shared sample of the reference wire suffices.
+This includes the entire original FTN and ToN constructions. -/
+theorem prepare (x : Category) :
+    ∃ g : (Unit → Category) → Category, Express five.alphabet g ∧
+      g (fun _ => atTime 1 construct) = x := by
+  have neg : Express five.alphabet (fun _ : Unit → Category => refute) := .no rfl
+  induction x with
+  | construct => exact ⟨_,.apply rfl neg neg,rfl⟩
+  | refute => exact ⟨_,neg,rfl⟩
+  | tick _ ih =>
+    obtain ⟨f,h,rfl⟩ := ih
+    exact ⟨_,.apply rfl (.var ()) h,rfl⟩
+  | pile _ ih =>
+    obtain ⟨f,h,rfl⟩ := ih
+    exact ⟨_,.up rfl h,rfl⟩
+  | parallel _ _ l r =>
+    obtain ⟨f,h,rfl⟩ := l
+    obtain ⟨g,k,rfl⟩ := r
+    exact ⟨_,.both rfl h k,rfl⟩
+  | sequence _ _ l r =>
+    obtain ⟨f,h,rfl⟩ := l
+    obtain ⟨g,k,rfl⟩ := r
+    exact ⟨_,.chain rfl h k,rfl⟩
+
+/-- The two orders of interaction with the shared first sample form
+each ordered pair. The second wire supplies elapsed subsystem time. -/
+def photon (w : Wire Empty → Category) : Category :=
+  let first := w (none,.fixed 1)
+  let pair := fun x => parallel (act first x) (act x first)
+  let seed := pile (act refute refute)
+  act (parallel (pair seed) (pair (act first seed))) (w (none,.live 0))
+
+theorem photonBody : Express five.alphabet photon := by
+  have neg : Express five.alphabet (fun _ : Wire Empty → Category => refute) := .no rfl
+  have s : Express five.alphabet (fun w : Wire Empty → Category => w (none,.fixed 1)) :=
+    .var _
+  have seed := Express.up (u := five.alphabet) rfl (.apply rfl neg neg)
+  have pair {a : (Wire Empty → Category) → Category} (h : Express five.alphabet a) :
+      Express five.alphabet (fun w =>
+        parallel (act (w (none,.fixed 1)) (a w)) (act (a w) (w (none,.fixed 1)))) :=
+    .both rfl (.apply rfl s h) (.apply rfl h s)
+  exact .apply rfl (.both rfl (pair seed) (pair (.apply rfl s seed))) (.var _)
+
+theorem photonExact (t : Nat) :
+    photon (inputs Empty.elim t) = advance t (studio m_lift) := by
+  have blank : atTime t construct = advance t construct := compatible _ _
+  change act (studio m_lift) (atTime t construct) = _
+  rw [blank,ToN.Time.Glider.photonFromTime]
+
+/-- A preparation age and an elapsed duration play different roles. No
+entirely unmarked tree, followed only by waiting, reaches this orbit. -/
+theorem needsPreparation {x : Category} (bare : Unticked x) (t n : Nat) :
+    atTime t x ≠ photon (inputs Empty.elim n) := by
+  have leaf : Rewind.First construct := by intro y e; cases y <;> cases e
+  have lift : Rewind.First m_lift := by
+    intro y e; cases y <;> first | cases e | exact leaf _ (pile.inj e)
+  have outer : Rewind.First (tick m_lift) := by
+    intro y e; cases y <;> first | cases e | exact lift _ (tick.inj e)
+  have left {u v} (f : Rewind.First u) : Rewind.First (parallel u v) := by
+    intro z e; cases z <;> first | exact f _ (parallel.inj e).1 | cases e
+  have first : Rewind.First (studio m_lift) := left (left outer)
+  have touched (z : Category) : ¬Unticked (τ z) := by
+    induction z with
+    | construct | refute | tick _ _ => exact id
+    | pile _ ih => exact ih
+    | parallel _ _ ih _ | sequence _ _ ih _ => exact fun q => ih q.1
+  have origin : Rewind.First x := fun y e => touched y (e ▸ bare)
+  rw [compatible,photonExact]
+  intro eq
+  rw [(Rewind.uniqueOrigin origin first eq).1] at bare
+  exact bare.1.1
+
+/-! ### Recovering the time and foundation theorems -/
+
+/-- Any unit satisfying the structural test gives precisely this history. -/
+theorem history {f} (unit : UnitTime f) (x t) :
+    SpinProbe.history f t x = atTime t x := by
+  induction t with
+  | zero => exact (atZero x).symm
+  | succ t ih =>
+    rw [SpinProbe.history,ih,(unitIff _).mp unit,plus]
+
+theorem stage (x s t) :
+    FTN.Edge s t ↔ Settles (atTime s x) (atTime t x) := by
+  rw [compatible,compatible]
+  exact guard x s t
+
+open FTN.Hamilton ToN.Time in
+theorem calibration {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R]
+    [Scalar R] [OrderedScalar R] {c ℏ G u : R} (scale : PlanckTime c ℏ G u) (x) :
+    PlanckTime c ℏ G (duration u x (atTime 1 x)) ∧
+    ∀ t, duration u x (atTime t x) = copies u t := by
+  have count (t) : duration u x (atTime t x) = copies u t := by
+    rw [duration,measured]
+  refine ⟨?_,count⟩
+  rw [count,copies,copies,Scalar.zero_add]
+  exact scale
+
+universe timedLevel
+
+/-- Both original foundation witnesses can be prepared in the timed
+basis. The old certificates apply to the reconstructed trees by equality. -/
+theorem foundation :
+    size five = 5 ∧ Irredundant Universal five.alphabet ∧ UnitTime (atTime 1) ∧
+    ∃ a b : (Unit → Category) → Category,
+      Express five.alphabet a ∧ Express five.alphabet b ∧
+      (let clock := fun _ : Unit => atTime 1 construct
+       a clock = m_FTN ∧ b clock = m_ToN ∧
+       FTN.Fundamental.{timedLevel} (a clock) ∧ ToN.Theory.{timedLevel} (b clock)) := by
+  obtain ⟨a,ha,ea⟩ := prepare m_FTN
+  obtain ⟨b,hb,eb⟩ := prepare m_ToN
+  refine ⟨rfl,⟨fun h => compile h,fun _ all le => (basisIff le).mp all⟩,
+    (unitIff _).mpr (fun _ => rfl),a,b,ha,hb,ea,eb,?_,?_⟩
+  · rw [ea]; exact FTN.ftn
+  · rw [eb]; exact ToN.theory
+
+end N.Timed
+
+#print axioms N.Timed.atZero
+#print axioms N.Timed.sync
+#print axioms N.Timed.unitIff
+#print axioms N.Timed.compatible
+#print axioms N.Timed.plus
+#print axioms N.Timed.throughAction
+#print axioms N.Timed.measured
+#print axioms N.Timed.State.travel
+#print axioms N.Timed.State.unique
+#print axioms N.Timed.coordinates
+#print axioms N.Timed.Sample.succ
+#print axioms N.Timed.compile
+#print axioms N.Timed.replay
+#print axioms N.Timed.necessary
+#print axioms N.Timed.basisIff
+#print axioms N.Timed.live
+#print axioms N.Timed.freeIff
+#print axioms N.Timed.needsLiveInput
+#print axioms N.Timed.prepare
+#print axioms N.Timed.photonBody
+#print axioms N.Timed.photonExact
+#print axioms N.Timed.needsPreparation
+#print axioms N.Timed.history
+#print axioms N.Timed.stage
+#print axioms N.Timed.calibration
+#print axioms N.Timed.foundation
+
+/-! ## Hurwitz unit births and the photon frame
+
+Fix the existing reference path blank. The question is which unit paths
+can be adjoined without changing its combined intensity. We distinguish
+paths by their Hurwitz reading, so several expressions may denote the
+same partner. Lattice coordinates are doubled throughout. A unit edge
+has squared length four in this representation.
+
+The comparison with the photon uses relative unit states. An edge in
+this calculation does not assign either endpoint a physical position
+or determine which permitted reaction occurs.
+-/
+namespace ToN.Time.Glider.BirthCube
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.Exact FTN.Hamilton.Exact.Units
+open ToN.Motion N.Pairing N.Pairing.Lattice N.Pairing.Ensemble
+attribute [local instance] phaseDecEq phaseMem
+
+def corner (p : Bool × Bool × Bool) : V := (value (point (.inr p) false)).num
+
+def corners : List V := [false,true].flatMap fun a =>
+  [false,true].flatMap fun b => [false,true].map fun c => corner (a,b,c)
+
+def edges : List (V × V) := corners.flatMap fun x =>
+  (corners.filter fun y => decide (norm (add y (neg x)) = 4)).map fun y => (x,y)
+
+theorem table : corners.length = 8 ∧ corners.Nodup ∧ edges.length = 24 ∧ edges.Nodup :=
+  ⟨rfl,by decide,rfl,by decide⟩
+
+private def coordsOf (p : Pair) (s : Bool) : V :=
+  match p with
+  | .inl _ => scale two (value (point p s)).num
+  | .inr _ => (value (point p s)).num
+
+/-- The scalar part of a neutral unit relative to blank is −1/2.
+These are exactly the nonidentity units whose cube is one. -/
+def Cubic (r : H) : Prop :=
+  same (times (times r r) r) (value (.integral (scalar 1))) ∧
+    ¬same r (value (.integral (scalar 1)))
+
+private theorem labels (p : Pair) (s : Bool) :
+    let v := coordsOf p s
+    let r := value (point p s)
+    (quarterNorm (add (scalar two) v) = 1 ↔ v ∈ corners) ∧
+    (v ∈ corners ↔ Cubic r) ∧
+    (quarterNorm (add (scalar two) v) = 2 ↔ squareMinusOne (point p s)) := by
+  rcases p with ⟨a,b⟩|⟨a,b,c⟩
+  · cases a <;> cases b <;> cases s <;> dsimp only <;>
+      unfold Cubic squareMinusOne same <;> decide
+  · cases a <;> cases b <;> cases c <;> cases s <;> dsimp only <;>
+      unfold Cubic squareMinusOne same <;> decide
+
+variable {a b : V}
+
+private theorem unitCode (p : Whole a) (q : Whole b) (x : Path)
+    (u : meter a b x = 1) :
+    ∃ i s, interpret a b x.val = coordsOf i s ∧
+      same (grid (interpret a b x.val)) (value (point i s)) := by
+  obtain ⟨r,e⟩ := closedReading p q x.val
+  have z : HasNorm (grid (interpret a b x.val)) 1 := by
+    have t := (intensity p q x).2
+    rw [u] at t
+    change (1:Int) * norm (interpret a b x.val) = four * 1
+    rw [one_mul,t]
+  obtain ⟨i,s,rfl⟩ := exhaustive r (scalarTrans (scalarEquivalence.symm (normCongr e)) z)
+  refine ⟨i,s,?_,e⟩
+  cases i with
+  | inl v =>
+    obtain ⟨l,r⟩ := v
+    have one (z : V) : z = scale 1 z :=
+      Q.eq (one_mul _).symm (one_mul _).symm (one_mul _).symm (one_mul _).symm
+    cases l <;> cases r <;> exact (one _).trans e
+  | inr v => exact scaleInject e
+
+/-- For a unit baseline x and relative unit r, the partner is x r.
+The same criterion applies at every unit x by left covariance. -/
+theorem relative (p : Whole a) (q : Whole b) (x r : Path)
+    (hx : meter a b x = 1) (hr : meter a b r = 1) :
+    let I := meter a b
+    let pair := I (fork x (run x r))
+    (pair = 1 ↔ interpret a b r.val ∈ corners) ∧
+    ∃ z : Hurwitz, same (grid (interpret a b r.val)) (value z) ∧
+      HasNorm (value z) 1 ∧ (pair = 1 ↔ Cubic (value z)) ∧
+      (pair = 2 ↔ signedAxis z) := by
+  obtain ⟨i,s,e,v⟩ := unitCode p q r hr
+  have k := (valid p q).pair x blank r
+  rw [right,hx,one_mul] at k
+  have eq : meter a b (fork blank r) = quarterNorm (add (scalar two) (coordsOf i s)) :=
+    congrArg (fun t => quarterNorm (add (scalar two) t)) e
+  obtain ⟨h,g,d⟩ := labels i s
+  dsimp only
+  rw [k,eq]
+  refine ⟨?_,point i s,v,Units.unit i s,h.trans g,d.trans (sixAxes _)⟩
+  rw [e]
+  exact h
+
+/-! ### Which ordered pairs close under an interaction?
+
+For endpoints x,y consider the common addition xy, evaluated once
+in that order. The two new readings are x + xy and y + xy. Closure
+of the two readings in the birth shell is a property we can test
+before assigning any frame or spatial direction.
+-/
+
+def shiftBy (p : V × V) (u : V) := (add p.1 u,add p.2 u)
+def forward (p : V × V) := shiftBy p (halve (mul p.1 p.2))
+def backward (p : V × V) := shiftBy p (halve (mul p.2 p.1))
+
+theorem edgeIff {x y} (u : x ∈ corners) (v : y ∈ corners) :
+    ((x,y) ∈ edges ↔ (forward (x,y)).1 ∈ corners ∧ (forward (x,y)).2 ∈ corners) ∧
+    ((x,y) ∈ edges ↔ (mul x y).w = 0) ∧
+    ((x,y) ∈ edges ↔ norm (add y (neg x)) = 4) := by
+  have rows : corners.all (fun a => corners.all (fun b => decide (
+    ((a,b) ∈ edges ↔ (forward (a,b)).1 ∈ corners ∧ (forward (a,b)).2 ∈ corners) ∧
+    ((a,b) ∈ edges ↔ (mul a b).w = 0) ∧
+    ((a,b) ∈ edges ↔ norm (add b (neg a)) = 4)))) = true := rfl
+  have row := each rows u
+  have ok := each row v
+  exact of_decide_eq_true ok
+
+/-- In ordinary coordinates d = y − x and A = −xy.
+Only the corner coordinates are doubled. -/
+def encode (p : V × V) : V × V :=
+  (halve (add p.2 (neg p.1)), neg (halve (halve (mul p.1 p.2))))
+
+def decode (p : V × V) : V × V :=
+  let m := add (add p.2 (neg (cross p.1 p.2))) (scalar (-1))
+  (add m (neg p.1),add m p.1)
+
+theorem toFrame {e} (h : e ∈ edges) :
+    encode e ∈ frameList ∧ decode (encode e) = e ∧
+    e.1 ∈ corners ∧ e.2 ∈ corners ∧ e.2 = add e.1 (scale 2 (encode e).1) := by
+  have rows : edges.all (fun z => decide (encode z ∈ frameList ∧ decode (encode z) = z ∧
+    z.1 ∈ corners ∧ z.2 ∈ corners ∧ z.2 = add z.1 (scale 2 (encode z).1))) = true := rfl
+  have ok := each rows h
+  exact of_decide_eq_true ok
+
+theorem fromFrame {p} (h : p ∈ frameList) :
+    decode p ∈ edges ∧ encode (decode p) = p := by
+  have rows : frameList.all (fun z => decide (decode z ∈ edges ∧ encode (decode z) = z)) = true := rfl
+  have ok := each rows h
+  exact of_decide_eq_true ok
+
+/-- The two orders give A and B with opposite sign conventions.
+Multiplying those axes recovers d, the original edge displacement. -/
+theorem products {e} (h : e ∈ edges) :
+    let d := (encode e).1
+    let A := (encode e).2
+    let B := cross d A
+    neg (mul e.1 e.2) = scale 4 A ∧ mul e.2 e.1 = scale 4 B ∧
+    mul A B = d ∧ cross A B = d := by
+  have rows : edges.all (fun z =>
+    let d := (encode z).1
+    let A := (encode z).2
+    let B := cross d A
+    decide (neg (mul z.1 z.2) = scale 4 A ∧ mul z.2 z.1 = scale 4 B ∧
+      mul A B = d ∧ cross A B = d)) = true := rfl
+  have ok := each rows h
+  exact of_decide_eq_true ok
+
+/-- The interaction order selects opposite rotations on the same four
+edges. The directed edge fixes the transport direction throughout. -/
+theorem quarter {e} (h : e ∈ edges) :
+    let d := (encode e).1
+    let A := (encode e).2
+    forward e ∈ edges ∧ encode (forward e) = (d,neg (cross d A)) ∧
+    cross d (encode (forward e)).2 = A ∧
+    backward e ∈ edges ∧ backward (forward e) = e ∧ forward (backward e) = e ∧
+    backward e ≠ forward e ∧ forward (forward e) ≠ e ∧
+    forward (forward (forward (forward e))) = e := by
+  have rows : edges.all (fun z =>
+    let d := (encode z).1
+    let A := (encode z).2
+    decide (forward z ∈ edges ∧ encode (forward z) = (d,neg (cross d A)) ∧
+      cross d (encode (forward z)).2 = A ∧
+      backward z ∈ edges ∧ backward (forward z) = z ∧ forward (backward z) = z ∧
+      backward z ≠ forward z ∧ forward (forward z) ≠ z ∧
+      forward (forward (forward (forward z))) = z)) = true := rfl
+  have ok := each rows h
+  exact of_decide_eq_true ok
+
+/-! ### Recovering the two orders without specifying a product
+
+A common move on the cube takes the first endpoint to z and translates
+the second by the very same unit difference. These are changes of
+reading. The spatial site is handled by move, below.
+-/
+
+def translateTo (e : V × V) (z : V) := (z,add e.2 (add z (neg e.1)))
+
+abbrev Common (e : V × V) (z : V) :=
+  norm (add z (neg e.1)) = 4 ∧ (translateTo e z).2 ∈ corners
+
+def choices (e : V × V) := corners.filter fun z => decide (Common e z)
+
+/-- At a pair differing in k signs there are 3 − k possible common
+unit moves. Exactly two are available precisely on the directed edges. -/
+theorem alternatives {x y} (u : x ∈ corners) (v : y ∈ corners) :
+    let c := choices (x,y)
+    c.Nodup ∧ 4 * Int.ofNat c.length + norm (add y (neg x)) = 12 ∧
+      (c.length = 2 ↔ (x,y) ∈ edges) := by
+  have rows : corners.all (fun l => corners.all (fun r =>
+    let c := choices (l,r)
+    decide (c.Nodup ∧ 4 * Int.ofNat c.length + norm (add r (neg l)) = 12 ∧
+      (c.length = 2 ↔ (l,r) ∈ edges)))) = true := rfl
+  have row := each rows u
+  have ok := each row v
+  exact of_decide_eq_true ok
+
+theorem orders {e} (h : e ∈ edges) {z} (u : z ∈ corners) :
+    Common e z ↔ translateTo e z = forward e ∨ translateTo e z = backward e := by
+  have rows : edges.all (fun w => corners.all (fun t => decide (
+    Common w t ↔ translateTo w t = forward w ∨ translateTo w t = backward w))) = true := rfl
+  have row := each rows h
+  have ok := each row u
+  exact of_decide_eq_true ok
+
+/-- After the first ordered move, excluding immediate reversal
+determines the following move without another choice of order. -/
+theorem continueForward {e} (h : e ∈ edges) {z} (u : z ∈ corners)
+    (m : Common (forward e) z) (keep : translateTo (forward e) z ≠ e) :
+    translateTo (forward e) z = forward (forward e) := by
+  obtain ⟨step,_,_,_,undo,_⟩ := quarter h
+  exact ((orders step u).mp m).resolve_right (fun back => keep (back.trans undo))
+
+/-! ### Realization by the existing N paths
+
+A birth below adds a unit to a one-spin world. The two endpoint
+conditions concern separate one-spin worlds. No rule asserts a
+simultaneous birth of both candidates in the same world.
+-/
+private theorem birthTest {I : Count} (h : Single I) (x y : Path) (u : I y = 1) :
+    Step I [leaf x] [leaf y,leaf x] ↔ I (fork x y) = I x := by
+  have e : excess I (total [leaf x]) y = excess I x y := by
+    rw [h.swap,project h,align,align,add_zero,h.swap]; rfl
+  refine Iff.trans ?_ (birth (I := I) x y).symm
+  constructor
+  · intro s
+    cases s with
+    | birth _ _ r => rw [← e]; exact r
+    | spin r => cases r with | cons _ _ _ g => cases g
+    | death _ r _ => cases r with | there _ g => cases g
+    | annihilate _ _ r q _ =>
+      cases r with
+      | here => cases q
+      | there _ g => cases g
+  · intro s
+    rw [← e] at s
+    exact .birth _ ⟨u,h.unit⟩ s
+
+theorem birthIff (p : Whole a) (q : Whole b) (x r : Path)
+    (hx : meter a b x = 1) (hr : meter a b r = 1) :
+    Step (meter a b) [leaf x] [leaf (run x r),leaf x] ↔ interpret a b r.val ∈ corners := by
+  have h := (valid p q).toSingle
+  have u : meter a b (run x r) = 1 := by rw [h.serial,hx,hr,one_mul]
+  refine (birthTest h _ _ u).trans ?_
+  rw [hx]
+  exact (relative p q x r hx hr).1
+
+private def witness : Bool × Bool × Bool → Path
+  | (false,false,true) => run next (run up (run up blank))
+  | (false,true,false) => run up (run next (run up blank))
+  | (false,false,false) => run next (run next (run up blank))
+  | (true,false,false) => run up (run up (run next blank))
+  | (true,false,true) => run next (run up (run next blank))
+  | (true,true,true) => run next (run next (run up (run up blank)))
+  | (false,true,true) => run next (run next (run next (run up blank)))
+  | (true,true,false) => run next (run next (run up (run next blank)))
+
+private theorem onList {z} (h : z ∈ corners) : ∃ p, z = corner p := by
+  have list (l : List (Bool × Bool × Bool)) (m : z ∈ l.map corner) : ∃ p, z = corner p := by
+    induction l with
+    | nil => cases m
+    | cons a l ih =>
+      cases m with
+      | head => exact ⟨a,rfl⟩
+      | tail _ m => exact ih m
+  exact list ([false,true].flatMap fun a =>
+    [false,true].flatMap fun b => [false,true].map fun c => (a,b,c)) h
+
+private theorem roots : Whole root ∧ Whole clock :=
+  ⟨(parityClass _).mpr (.inr ⟨scalar (-1),rfl⟩),(parityClass _).mpr (.inl ⟨j,rfl⟩)⟩
+
+theorem realized (z : V) :
+    z ∈ corners ↔ ∃ r : Path, interpret root clock r.val = z ∧ exampleCount r = 1 ∧
+      Step exampleCount [leaf blank] [leaf r,leaf blank] := by
+  constructor
+  · intro h
+    obtain ⟨⟨a,b,c⟩,eq⟩ := onList h
+    have facts : interpret root clock (N.Pairing.flip (witness (a,b,c))).val = corner (a,b,c) ∧
+        exampleCount (N.Pairing.flip (witness (a,b,c))) = 1 := by
+      cases a <;> cases b <;> cases c <;> exact ⟨rfl,rfl⟩
+    have matchZ := facts.1.trans eq.symm
+    exact ⟨_,matchZ,facts.2,(birthIff roots.1 roots.2 blank _ rfl facts.2).mpr (matchZ.symm ▸ h)⟩
+  · rintro ⟨r,rfl,u,f⟩
+    exact (birthIff roots.1 roots.2 blank r rfl u).mp f
+
+/-- Actual N execution and parallel composition implement the proposed
+update. There is a single shared ordered interaction. -/
+def react (x y : Path) := (fork x (run x y),fork y (run x y))
+
+def readPair (a b : V) (p : Path × Path) :=
+  (interpret a b p.1.val,interpret a b p.2.val)
+
+private theorem readRun (p : Whole a) (q : Whole b) (x y : Path) :
+    interpret a b (run x y).val =
+      halve (mul (interpret a b x.val) (interpret a b y.val)) :=
+  scaleInject ((execute p q x.val y.property).trans
+    (multiply (closedReading p q _) (closedReading p q _)).2.symm)
+
+theorem realizeStep (p : Whole a) (q : Whole b) (x y : Path) :
+    readPair a b (react x y) = forward (readPair a b (x,y)) := by
+  exact congrArg (shiftBy (readPair a b (x,y))) (readRun p q x y)
+
+/-! ### Two successive interactions select the frames
+
+Start with arbitrary unit paths. Ask only that each endpoint retain
+unit intensity after one and then two applications of react. No
+direction, phase, adjacency or initial corner is supplied.
+-/
+
+def United (I : Count) (w : Path × Path) := I w.1 = 1 ∧ I w.2 = 1
+
+theorem once (p : Whole a) (q : Whole b) {x y : Path}
+    (hx : meter a b x = 1) (hy : meter a b y = 1) :
+    United (meter a b) (react x y) ↔
+    interpret a b x.val ∈ corners ∧ interpret a b y.val ∈ corners := by
+  have s := (valid p q).toSingle
+  have l := (relative p q x y hx hy).1
+  have r : meter a b (fork y (run x y)) = meter a b (fork blank x) * meter a b y :=
+    s.serial (fork blank x) y
+  rw [hy,mul_one] at r
+  have v : meter a b (fork y (run x y)) = 1 ↔ interpret a b x.val ∈ corners := by
+    rw [r]
+    exact (relative p q blank x s.unit hx).1
+  exact ⟨fun h => ⟨v.mp h.2,l.mp h.1⟩,fun h => ⟨l.mpr h.2,v.mpr h.1⟩⟩
+
+theorem twice (p : Whole a) (q : Whole b) {x y : Path}
+    (hx : meter a b x = 1) (hy : meter a b y = 1) :
+    let s := react x y
+    (United (meter a b) s ∧ United (meter a b) (react s.1 s.2)) ↔
+      readPair a b (x,y) ∈ edges := by
+  have first := once p q hx hy
+  have second (h : United (meter a b) (react x y)) :
+      United (meter a b) (react (react x y).1 (react x y).2) ↔ readPair a b (x,y) ∈ edges := by
+    obtain ⟨l,r⟩ := first.mp h
+    refine (once p q h.1 h.2).trans ?_
+    change ((readPair a b (react x y)).1 ∈ corners ∧
+      (readPair a b (react x y)).2 ∈ corners) ↔ _
+    rw [realizeStep p q]
+    exact (edgeIff l r).1.symm
+  constructor
+  · exact fun h => (second h.1).mp h.2
+  · intro edge
+    obtain ⟨_,_,l,r,_⟩ := toFrame edge
+    have h := first.mpr ⟨l,r⟩
+    exact ⟨h,(second h).mpr edge⟩
+
+/-- Coordinate form for arbitrary Hurwitz units, including the
+half-integral cases. As elsewhere, norm four means a doubled unit. -/
+theorem select (p : Whole a) (q : Whole b) (ha : norm a = 4) (hb : norm b = 4) :
+    let both := fun e : V × V => norm e.1 = 4 ∧ norm e.2 = 4
+    (both (forward (a,b)) ∧ both (forward (forward (a,b)))) ↔ (a,b) ∈ edges := by
+  have base (z : V) (hz : Whole z) : halve (mul z (scalar two)) = z :=
+    scaleInject ((multiply hz (closedReading p q blank.val)).2.trans (right_scalar _ _))
+  have x : interpret a b up.val = a := base a p
+  have y : interpret a b next.val = b := base b q
+  have eq (t : Path) : meter a b t = 1 ↔ norm (interpret a b t.val) = 4 := by
+    rw [← (intensity p q t).2]
+    exact ⟨fun h => h.symm ▸ (show four * (1:Int) = 4 from rfl),
+      fun h => cancelFactor four_pos.2 (h.trans (show (4:Int) = four * 1 from rfl))⟩
+  have pair : readPair a b (up,next) = (a,b) := Prod.ext x y
+  have first := realizeStep p q up next
+  rw [pair] at first
+  let w := react up next
+  have second := realizeStep p q w.1 w.2
+  change readPair a b (react w.1 w.2) = forward (readPair a b w) at second
+  rw [first] at second
+  have law := twice p q ((eq up).mpr (x.symm ▸ ha)) ((eq next).mpr (y.symm ▸ hb))
+  have test (z : Path × Path) : United (meter a b) z ↔
+      norm (readPair a b z).1 = 4 ∧ norm (readPair a b z).2 = 4 :=
+    ⟨fun h => ⟨(eq _).mp h.1,(eq _).mp h.2⟩,fun h => ⟨(eq _).mpr h.1,(eq _).mpr h.2⟩⟩
+  have s := test w
+  have t := test (react w.1 w.2)
+  rw [first] at s
+  rw [second] at t
+  rw [pair] at law
+  exact ⟨fun h => law.mp ⟨s.mpr h.1,t.mpr h.2⟩,fun h =>
+    ⟨s.mp (law.mpr h).1,t.mp (law.mpr h).2⟩⟩
+
+/-- An allowed unit turn can implement the same update on the joint
+two-spin world. For a corner x its inverse is x². A left action taking
+x to v is therefore v x². Equality is at the level of the readings. -/
+private def acted (x v : Path) := run (run v (run x x)) x
+
+def turnPair (x y : Path) :=
+  let v := react x y
+  (acted x v.1,acted y v.2)
+
+private theorem cornerValue {v} (hv : v ∈ corners) :
+    quarterNorm v = 1 ∧ halve (mul (halve (mul v v)) v) = scalar two := by
+  have rows : corners.all (fun z => decide
+    (quarterNorm z = 1 ∧ halve (mul (halve (mul z z)) z) = scalar two)) = true := rfl
+  have ok := each rows hv
+  exact of_decide_eq_true ok
+
+private theorem actCorner (p : Whole a) (q : Whole b) (x v : Path)
+    (h : interpret a b x.val ∈ corners) :
+    interpret a b (acted x v).val = interpret a b v.val := by
+  have cube : interpret a b (run (run x x) x).val = scalar two := by
+    rw [readRun p q,readRun p q]
+    exact (cornerValue h).2
+  unfold acted
+  rw [N.Pairing.assoc,readRun p q,cube]
+  exact (readRun p q v blank).symm.trans (congrArg (fun z : Path => interpret a b z.val) (right v))
+
+def world (u : Path × Path) := [leaf u.1,leaf u.2]
+
+theorem permitted (p : Whole a) (q : Whole b) {x y : Path}
+    (h : readPair a b (x,y) ∈ edges) :
+    let I := meter a b
+    let w := world (x,y)
+    readPair a b (turnPair x y) = forward (readPair a b (x,y)) ∧
+    Step I w (world (turnPair x y)) ∧ Step I w w ∧
+    Step I [leaf x] [leaf (run x y),leaf x] ∧
+    Step I [leaf y] [leaf (run x y),leaf y] ∧
+    ¬ Step I [leaf x,leaf blank] [leaf y,leaf x,leaf blank] := by
+  let I := meter a b
+  have s := (valid p q).toSingle
+  obtain ⟨_,_,l,r,_⟩ := toFrame h
+  have u : I x = 1 := (cornerValue l).1
+  have v : I y = 1 := (cornerValue r).1
+  have product : I (run x y) = 1 := (s.serial x y).trans (by change I x * I y = 1; rw [u,v,one_mul])
+  have f := realizeStep p q x y
+  obtain ⟨_,_,u',v',_⟩ := toFrame (show readPair a b (react x y) ∈ edges from
+    f.symm ▸ (quarter h).1)
+  have m : I (fork x (run x y)) = 1 := (cornerValue u').1
+  have n : I (fork y (run x y)) = 1 := (cornerValue v').1
+  have multiplier (z t : Path) (a : I z = 1) (b : I t = 1) :
+      I (run t (run z z)) = 1 := by
+    unfold I at *
+    rw [s.serial,s.serial,a,b,one_mul,one_mul]
+  refine ⟨(Prod.ext (actCorner p q x _ l) (actCorner p q y _ r)).trans f,
+    .spin (.cons _ (leaf x) (multiplier _ _ u m) (.cons _ (leaf y) (multiplier _ _ v n) .nil)),
+    .spin (.cons blank (leaf x) s.unit (.cons blank (leaf y) s.unit .nil)),
+    (birthTest s x _ product).mpr (m.trans u.symm),
+    (birthTest s y _ product).mpr (n.trans v.symm),?_⟩
+  have rows : edges.all (fun z => decide
+      (quarterNorm (add z.2 (add z.1 (scalar two))) = 2 ∧
+       quarterNorm (add z.1 (scalar two)) = 1)) = true := rfl
+  have ok := each rows h
+  have vals := of_decide_eq_true ok
+  have old : I (total [leaf x,leaf blank]) = 1 :=
+    (pairValue s _ _).trans vals.2
+  have new : I (fork y (total [leaf x,leaf blank])) = 2 := by
+    change quarterNorm (add (interpret a b y.val)
+      (add (interpret a b x.val) (add (scalar two) (scalar 0)))) = 2
+    exact vals.1
+  intro g
+  cases g with
+  | birth _ _ eq =>
+    have now := (s.exchange y (total [leaf x,leaf blank])).trans ((birth _ _).mpr eq)
+    exact (show (2:Int) ≠ 1 by decide) (new.symm.trans (now.trans old))
+  | spin g => cases g with | cons _ _ _ g => cases g with | cons _ _ _ g => cases g
+  | death _ g _ =>
+    cases g with | there _ h => cases h with | there _ t => cases t
+  | annihilate _ _ r q _ =>
+    cases r with
+    | here => cases q with | there _ a => cases a
+    | there _ t =>
+      cases t with
+      | here => cases q with | there _ a => cases a
+      | there _ a => cases a
+
+/-! ### Intensity counts the common moves
+
+For two admissible partners of the reference, the combined intensity
+minus one counts their possible common unit moves. This is a statement
+about the ensemble meter. Field density is calculated independently.
+-/
+theorem intensityChoices {x y : Path}
+    (l : interpret a b x.val ∈ corners) (r : interpret a b y.val ∈ corners) :
+    let I := meter a b
+    let e := readPair a b (x,y)
+    I (fork x y) = 1 + Int.ofNat (choices e).length ∧
+      (I (fork x y) = 3 ↔ e ∈ edges) ∧ I (fork x y) ≠ 0 := by
+  have rows : corners.all (fun u => corners.all (fun v =>
+    let s := quarterNorm (add u v)
+    decide (s = 1 + Int.ofNat (choices (u,v)).length ∧
+      (s = 3 ↔ (u,v) ∈ edges) ∧ s ≠ 0))) = true := rfl
+  have row := each rows l
+  have ok := each row r
+  exact of_decide_eq_true ok
+
+theorem accounts (p : Whole a) (q : Whole b) {x y : Path}
+    (h : readPair a b (x,y) ∈ edges) :
+    let I := meter a b
+    let w := world (x,y)
+    selfEnergy I w = 2 ∧ offDiag I w = 1 ∧ I (total w) = 3 ∧
+      ∀ v, Step I w v → 2 ≤ v.length := by
+  have s := (valid p q).toSingle
+  obtain ⟨_,_,l,r,_⟩ := toFrame h
+  have ux : meter a b x = 1 := (cornerValue l).1
+  have uy : meter a b y = 1 := (cornerValue r).1
+  have pair := (intensityChoices (x := x) (y := y) l r).2.1.mpr h
+  have joint := (pairValue s x y).trans pair
+  have solo (t : Path) (u : meter a b t = 1) : meter a b (total [leaf t]) = 1 := by
+    rw [Ensemble.table s]
+    change meter a b t + 0 + (0 + 0) = 1
+    rw [u]
+    rfl
+  have energy : selfEnergy (meter a b) (world (x,y)) = 2 :=
+    count ⟨⟨ux,s.unit⟩,⟨uy,s.unit⟩,trivial⟩
+  have align : offDiag (meter a b) (world (x,y)) = 1 :=
+    cancel (show selfEnergy (meter a b) (world (x,y)) + offDiag (meter a b) (world (x,y)) =
+        selfEnergy (meter a b) (world (x,y)) + 1 from
+      (Ensemble.table s _).symm.trans (joint.trans (by rw [energy]; rfl)))
+  have ne : (3 : Int) ≠ 1 := by decide
+  refine ⟨energy,align,joint,fun v g => ?_⟩
+  cases g with
+  | birth => exact Nat.le_succ _
+  | spin f => cases f with | cons _ _ _ f => cases f with | cons _ _ _ f => cases f; exact Nat.le_refl _
+  | death _ f eq =>
+    have e := joint.symm.trans ((deathShell s f).mpr eq)
+    cases f with
+    | here => exact False.elim (ne (e.trans (solo y uy)))
+    | there _ f =>
+      cases f with
+      | here => exact False.elim (ne (e.trans (solo x ux)))
+      | there _ f => cases f
+  | annihilate _ _ f g eq =>
+    have e := joint.symm.trans (annihilate s f g eq).2
+    have impossible : (3 : Int) ≠ 0 := by decide
+    cases f with
+    | here => cases g with
+      | here => exact False.elim (impossible (e.trans (s.null blank)))
+      | there _ g => cases g
+    | there _ f =>
+      cases f with
+      | here => cases g with
+        | here => exact False.elim (impossible (e.trans (s.null blank)))
+        | there _ g => cases g
+      | there _ f => cases f
+
+/-! ### From an ordered interaction to a moving frame
+
+For each order, read the product as in products. Displacement is
+the existing unit flux, so position is updated separately from the
+pair of internal states.
+-/
+open SpinProbe.Photon
+
+def frameAt (e : V × V) (p : V) := atSite p (encode e).1 (encode e).2
+
+theorem intertwine {e} (h : e ∈ edges) (p : V) :
+    frameAt (forward e) (add p (encode e).1) = move (frameAt e p) := by
+  obtain ⟨_,turn,crossed,_⟩ := quarter h
+  have d := congrArg Prod.fst turn
+  change (encode (forward e)).1 = (encode e).1 at d
+  unfold frameAt atSite move
+  dsimp only
+  rw [d,crossed,(products h).2.2.2]
+  exact congrArg (fun v => Manifestation.mk (add p (encode e).1) v (encode e).2)
+    (congrArg Prod.snd turn)
+
+def evolvePair (u : Path × Path) : Nat → Path × Path
+  | 0 => u
+  | t+1 =>
+    let w := evolvePair u t
+    turnPair w.1 w.2
+
+/-- All ticks of the N construction, including transport and energy.
+The initial edge is supplied. No state-selection law is presumed. -/
+theorem orbit (p : Whole a) (q : Whole b) {u : Path × Path}
+    (h : readPair a b u ∈ edges) (t : Nat) (c : Int) :
+    let start := readPair a b u
+    let d := (encode start).1
+    let e := readPair a b (evolvePair u t)
+    let m := frameAt e (scale (Int.ofNat t) d)
+    e ∈ edges ∧ (encode e).1 = d ∧ m = fromSeed (frameAt start (scalar 0)) t ∧
+      Field.density2 m.first m.second = two ∧ Field.flux c m.first m.second = scale c d := by
+  let d := (encode (readPair a b u)).1
+  let start := frameAt (readPair a b u) (scalar 0)
+  have energy (n : Nat) := transportOnly (toFrame h).1 n c
+  have loop (n : Nat) :
+      let e := readPair a b (evolvePair u n)
+      e ∈ edges ∧ (encode e).1 = d ∧
+        frameAt e (fromSeed start n).site = fromSeed start n := by
+    induction n with
+    | zero => exact ⟨h,rfl,rfl⟩
+    | succ n ih =>
+      obtain ⟨edge,dir,equal⟩ := ih
+      obtain ⟨valid,turn,_⟩ := quarter edge
+      dsimp only [evolvePair]
+      rw [(permitted p q (x := (evolvePair u n).1) (y := (evolvePair u n).2) edge).1]
+      refine ⟨valid,(congrArg Prod.fst turn).trans dir,?_⟩
+      have f := intertwine edge (fromSeed start n).site
+      rw [equal] at f
+      rw [fromSeed]
+      exact (congrArg (frameAt _) (congrArg Manifestation.site f.symm)).trans f
+  obtain ⟨edge,dir,equal⟩ := loop t
+  obtain ⟨pos,density,flux⟩ := energy t
+  change (fromSeed start t).site = _ at pos
+  rw [pos] at equal
+  exact ⟨edge,dir,equal,equal.symm ▸ density,equal.symm ▸ flux⟩
+
+theorem pathStep (p : Whole a) (q : Whole b) {u : Path × Path}
+    (h : readPair a b u ∈ edges) (t : Nat) :
+    Step (meter a b) (world (evolvePair u t)) (world (evolvePair u (t+1))) :=
+  (permitted p q (x := (evolvePair u t).1) (y := (evolvePair u t).2) (orbit p q h t 1).1).2.1
+
+/-- Every frame can be started in the same Hurwitz reading. -/
+theorem startEdge {f} (h : f ∈ frameList) :
+    ∃ u : Path × Path, readPair root clock u ∈ edges ∧ encode (readPair root clock u) = f := by
+  obtain ⟨d,e⟩ := fromFrame h
+  obtain ⟨_,_,x,y,_⟩ := toFrame d
+  obtain ⟨l,p,_⟩ := (realized _).mp x
+  obtain ⟨r,q,_⟩ := (realized _).mp y
+  have samePair : readPair root clock (l,r) = decode f := Prod.ext p q
+  exact ⟨(l,r),samePair.symm ▸ d,(congrArg encode samePair).trans e⟩
+
+open N N.Category N.Source SpinProbe
+
+/-- The Studio reading and the ordered interaction agree at every site
+of the given photon trajectory, starting at the same frame. -/
+theorem viewerOrbit : ∃ u : Path × Path, ∀ t,
+    Step exampleCount (world (evolvePair u t)) (world (evolvePair u (t+1))) ∧
+    ∀ m, Reads i j (advance t (studio m_lift)) (scale (Int.ofNat t) j) m ↔
+      m = frameAt (readPair root clock (evolvePair u t)) (scale (Int.ofNat t) j) := by
+  have entry : (j,neg k) ∈ frameList := (frameTable.2.2 _ _).mp ⟨rfl,rfl,rfl,rfl,rfl⟩
+  obtain ⟨u,edge,base⟩ := startEdge entry
+  have dir : (encode (readPair root clock u)).1 = j := congrArg Prod.fst base
+  have start : frameAt (readPair root clock u) (scalar 0) = initial := by
+    unfold frameAt
+    rw [base]
+    rfl
+  refine ⟨u,fun t => ⟨pathStep roots.1 roots.2 edge t,fun m => ?_⟩⟩
+  have agrees := (orbit roots.1 roots.2 edge t 1).2.2.1
+  rw [dir,start] at agrees
+  exact (viewer.1 t m).trans ⟨fun s => s.trans agrees.symm, fun s => s.trans agrees⟩
+
+/-! ### Where norm two enters
+
+The common update is also conjugation by 1 − d, with the norm
+divided out. The smallest positive Hurwitz norm that implements this
+particular change by conjugation is two.
+-/
+
+def rotor (e : V × V) := add (scalar 1) (neg (encode e).1)
+
+theorem primeTurn {e} (h : e ∈ edges) :
+    let g := rotor e
+    PrimeNorm (.integral g) ∧ norm g = 2 ∧
+    Axes.turn g e.1 = scale 2 (forward e).1 ∧ Axes.turn g e.2 = scale 2 (forward e).2 ∧
+    norm (add (forward e).1 (neg e.1)) = 4 := by
+  have rows : edges.all (fun z =>
+    let g := rotor z
+    decide (norm g = 2 ∧
+      Axes.turn g z.1 = scale 2 (forward z).1 ∧ Axes.turn g z.2 = scale 2 (forward z).2 ∧
+      norm (add (forward z).1 (neg z.1)) = 4)) = true := rfl
+  have z := each rows h
+  have ok := of_decide_eq_true z
+  refine ⟨⟨2,primeTwo,?_⟩,ok⟩
+  change (1:Int) * norm (rotor e) = 1 * 2
+  rw [ok.1]
+
+private abbrev avoids (r v : V) :=
+  let delta := add (Axes.turn r v) (neg (scale (norm r) v))
+  norm delta ≠ (two * norm r) * (two * norm r)
+
+private theorem separates {u : Hurwitz} (unit : HasNorm (value u) 1)
+    {v} (hit : v ∈ corners) : avoids (value u).num v := by
+  obtain ⟨p,s,rfl⟩ := exhaustive u unit
+  have check (q : Pair) (t : Bool) :
+      corners.all (fun z => decide (avoids (value (point q t)).num z)) = true := by
+    rcases q with ⟨a,b⟩|⟨a,b,c⟩
+    · cases a <;> cases b <;> cases t <;> rfl
+    · cases a <;> cases b <;> cases c <;> cases t <;> rfl
+  have ok := each (check p s) hit
+  exact of_decide_eq_true ok
+
+theorem unitExcluded {e} (h : e ∈ edges) {u : Hurwitz} (unit : HasNorm (value u) 1) :
+    let r := (value u).num
+    Axes.turn r e.1 ≠ scale (norm r) (forward e).1 := by
+  intro r eq
+  apply separates unit (toFrame h).2.2.1
+  have sub (n : Int) (x y : V) :
+      add (scale n x) (neg (scale n y)) = scale n (add x (neg y)) := by
+    apply Q.eq <;> dsimp only [add,neg,scale] <;> rw [mul_add,mul_neg]
+  change norm (add (Axes.turn r e.1) (neg (scale (norm r) e.1))) =
+    (two * norm r) * (two * norm r)
+  rw [eq,sub,scaleNorm,(primeTurn h).2.2.2.2]
+  change norm r * norm r * (two * two) = _
+  rw [mul_comm (norm r * norm r),mul_assoc,mul_left_comm two (norm r),← mul_assoc,← mul_assoc]
+
+end ToN.Time.Glider.BirthCube
+#print axioms ToN.Time.Glider.BirthCube.table
+#print axioms ToN.Time.Glider.BirthCube.relative
+#print axioms ToN.Time.Glider.BirthCube.edgeIff
+#print axioms ToN.Time.Glider.BirthCube.toFrame
+#print axioms ToN.Time.Glider.BirthCube.fromFrame
+#print axioms ToN.Time.Glider.BirthCube.products
+#print axioms ToN.Time.Glider.BirthCube.quarter
+#print axioms ToN.Time.Glider.BirthCube.alternatives
+#print axioms ToN.Time.Glider.BirthCube.orders
+#print axioms ToN.Time.Glider.BirthCube.continueForward
+#print axioms ToN.Time.Glider.BirthCube.birthIff
+#print axioms ToN.Time.Glider.BirthCube.realized
+#print axioms ToN.Time.Glider.BirthCube.realizeStep
+#print axioms ToN.Time.Glider.BirthCube.once
+#print axioms ToN.Time.Glider.BirthCube.twice
+#print axioms ToN.Time.Glider.BirthCube.select
+#print axioms ToN.Time.Glider.BirthCube.permitted
+#print axioms ToN.Time.Glider.BirthCube.intensityChoices
+#print axioms ToN.Time.Glider.BirthCube.accounts
+#print axioms ToN.Time.Glider.BirthCube.intertwine
+#print axioms ToN.Time.Glider.BirthCube.orbit
+#print axioms ToN.Time.Glider.BirthCube.pathStep
+#print axioms ToN.Time.Glider.BirthCube.startEdge
+#print axioms ToN.Time.Glider.BirthCube.viewerOrbit
+#print axioms ToN.Time.Glider.BirthCube.primeTurn
+#print axioms ToN.Time.Glider.BirthCube.unitExcluded
+
+/-! ## Free photon by ordered composition and time alone
+
+The historical construction at 05dc4dd (ToN/Kernel/Primes.lean 1994–2038)
+is v ↦ p v p* / N(p). In ToE/photon/photon.bend 344–374 it acts
+with p = 1 + t k. That parameter controls the angle. Here we recover
+the forward turn for the existing free photon by taking p = 1 − d
+from the ordered axes A,B and d = AB. The sign comes from the right
+action of the FTN time sample. The prime norm by itself would also
+admit the reverse turn.
+
+The two output branches below are read separately, as in a photon
+frame. Each uses the same fixed expression for all 24 frames and all
+stages. Its only inputs are the reference samples at fixed ages zero
+and one and the live time. We use Pulse.wave to read stored sequences
+by ordered multiplication. No call to act occurs in the expressions
+or in the provision of the samples.
+
+This proves equality of spatial and field readings for the given free
+motion. It does not assert equality of stored trees, determine a
+general force law, or give a compiler for all N programs. Compare
+N.Timed.basisIff and the counterexample in SpinProbe.Pulse.stored.
+-/
+namespace ToN.Time.Glider.BirthCube.PrimeWave
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.Exact FTN.Hamilton.Exact.Units
+open ToN.Motion N.Pairing.Lattice
+attribute [local instance] phaseDecEq phaseMem
+
+/-! ### Recovering the relative birth quantity
+
+Read x and y as the totals before and after the addition of d = y − x.
+Both totals and d have unit length, with doubled coordinates in the
+lattice. In the notation of fb603f7, n/bend/LockingLab.bend 372–394,
+the full imprint is d x* and the half-angle form is y x*. Recompute
+them here from each frame. The archived simulation stored a birth value
+and explored several choices. Its entire dynamics is not a premise.
+-/
+def prod (x y : V) := halve (mul x y)
+def sub (x y : V) := add x (neg y)
+def changeOf (e : V × V) := sub e.2 e.1
+
+/-- For unit input x, newborn d and output y, the historical imprint
+is d x* and its positive square root is y x*. -/
+def imprint (e : V × V) := prod (changeOf e) (conj e.1)
+def halfTurn (e : V × V) := prod e.2 (conj e.1)
+
+def first (e : V × V) := prod (conj e.1) e.2
+def second (e : V × V) := neg (prod (conj e.2) e.1)
+
+theorem birth {e} (h : e ∈ edges) :
+    let x := e.1
+    let r := imprint e
+    let u := halfTurn e
+    norm (changeOf e) = 4 ∧ r ∈ corners ∧ u = add (scalar two) r ∧
+    norm u = 4 ∧ prod u u = r ∧ prod r x = changeOf e ∧ prod u x = e.2 ∧
+    first e = prod (prod (conj x) u) x ∧ second e = prod (prod (conj x) r) x ∧
+    prod (first e) (first e) = second e ∧ first e = add (scalar two) (second e) ∧
+    prod x (first e) = e.2 ∧ prod x (second e) = changeOf e := by
+  have rows : edges.all (fun z =>
+    let x := z.1
+    let r := imprint z
+    let u := halfTurn z
+    decide (norm (changeOf z) = 4 ∧ r ∈ corners ∧ u = add (scalar two) r ∧
+      norm u = 4 ∧ prod u u = r ∧ prod r x = changeOf z ∧ prod u x = z.2 ∧
+      first z = prod (prod (conj x) u) x ∧ second z = prod (prod (conj x) r) x ∧
+      prod (first z) (first z) = second z ∧ first z = add (scalar two) (second z) ∧
+      prod x (first z) = z.2 ∧ prod x (second z) = changeOf z)) = true := rfl
+  have ok := each rows h
+  exact of_decide_eq_true ok
+
+/-- The imprint cycles the three ordinary frame axes. Recover the
+ordered pair from the increment and its imprint, with no position data. -/
+def restore (d r : V) : V × V :=
+  let x := prod (conj r) d
+  (x, add x d)
+
+theorem axes {e} (h : e ∈ edges) :
+    let r := imprint e
+    let d := (encode e).1
+    let A := (encode e).2
+    let B := cross d A
+    restore (changeOf e) r = e ∧
+    Axes.turn r d = scale 4 A ∧ Axes.turn r A = scale 4 B ∧ Axes.turn r B = scale 4 d ∧
+    imprint (forward e) = add r (scale two B) ∧
+    imprint (forward e) ≠ r ∧ (forward e).2 = neg (first e) ∧
+    (backward e).1 = second e := by
+  have rows : edges.all (fun z =>
+    let r := imprint z
+    let d := (encode z).1
+    let A := (encode z).2
+    let B := cross d A
+    decide (restore (changeOf z) r = z ∧
+      Axes.turn r d = scale 4 A ∧ Axes.turn r A = scale 4 B ∧ Axes.turn r B = scale 4 d ∧
+      imprint (forward z) = add r (scale two B) ∧
+      imprint (forward z) ≠ r ∧ (forward z).2 = neg (first z) ∧
+      (backward z).1 = second z)) = true := rfl
+  have ok := each rows h
+  exact of_decide_eq_true ok
+
+/-! ### Two structural branches with a shared time input -/
+
+open N N.Category N.Vocabulary N.Timed SpinProbe SpinProbe.Photon
+def core : Mask := {five with apply := false}
+abbrev WireSet := Wire Empty → Category
+
+-- Only the duration and the preparation ages are read.
+def fstArm (w : WireSet) :=
+  sequence (sequence (w (none, .fixed 1)) (pile (w (none,.fixed 0)))) (w (none,.live 0))
+def sndArm (w : WireSet) :=
+  sequence (sequence (w (none, .fixed 1))
+    (sequence (w (none, .fixed 1)) (pile (w (none,.fixed 0))))) (w (none,.live 0))
+
+theorem structural : core.alphabet .superposition = false ∧
+    core.alphabet .evolution = false ∧ Express core.alphabet fstArm ∧ Express core.alphabet sndArm :=
+  ⟨rfl,rfl,.chain rfl (.chain rfl (.var _) (.up rfl (.var _))) (.var _),
+    .chain rfl (.chain rfl (.var _) (.chain rfl (.var _) (.up rfl (.var _)))) (.var _)⟩
+
+def times (t : Nat) (w : Wire Empty) := FTN.numeral (Sample.age t w.2)
+
+theorem samples (t : Nat) (w : Wire Empty) : inputs Empty.elim t w = times t w := by
+  rcases w with ⟨_|i,_⟩
+  · rfl
+  · cases i
+
+def direct (a b : V) (t : Nat) (p : V) : Manifestation :=
+  let w := times t
+  ⟨p,Pulse.wave a b (fstArm w),Pulse.wave a b (sndArm w)⟩
+
+/-- PrimeWave parameter for a forward quarter-turn. -/
+def R (d : V) := add (scalar 1) (neg d)
+
+theorem frameLaw {d A : V} (h : (d,A) ∈ frameList) :
+    let B := cross d A
+    let a := cross A d
+    PrimeNorm (.integral (R d)) ∧ norm (R d) = 2 ∧
+    mul A B = d ∧ mul A d = neg B ∧ mul B d = A ∧
+    Axes.turn (R d) A = scale 2 (neg B) ∧ Axes.turn (R d) B = scale 2 A ∧
+    Axes.turn (R (neg d)) A = scale 2 B ∧ neg B ≠ B ∧
+    (d,neg B) ∈ frameList ∧ cross d (neg B) = A ∧ cross A B = d ∧
+    (direct a d 0 (scalar 0)).first = A ∧ (direct a d 0 (scalar 0)).second = B := by
+  have rows : frameList.all (fun z =>
+    let d := z.1
+    let A := z.2
+    let B := cross d A
+    let a := cross A d
+    decide (norm (R d) = 2 ∧
+      mul A B = d ∧ mul A d = neg B ∧ mul B d = A ∧
+      Axes.turn (R d) A = scale 2 (neg B) ∧ Axes.turn (R d) B = scale 2 A ∧
+      Axes.turn (R (neg d)) A = scale 2 B ∧ neg B ≠ B ∧
+      (d,neg B) ∈ frameList ∧ cross d (neg B) = A ∧ cross A B = d ∧
+      (direct a d 0 (scalar 0)).first = A ∧ (direct a d 0 (scalar 0)).second = B)) = true := rfl
+  have ok := each rows h
+  have z := of_decide_eq_true ok
+  refine ⟨⟨2,primeTwo,?_⟩,z⟩
+  change (1:Int) * norm (R d) = 1 * 2
+  rw [z.1]
+
+theorem rightTime (a b : V) (t : Nat) :
+    Pulse.wave a b (FTN.numeral (t+1)) = mul (Pulse.wave a b (FTN.numeral t)) b := by
+  induction t with
+  | zero =>
+    change mul b (scalar 1) = mul (scalar 1) b
+    rw [right_scalar,scalar_left]
+  | succ t ih =>
+    change mul b (Pulse.wave a b (FTN.numeral (t+1))) =
+      mul (mul b (Pulse.wave a b (FTN.numeral t))) b
+    rw [ih,associative]
+
+theorem stepArm (a b : V) (t : Nat) (z : Category) :
+    Pulse.wave a b (sequence z (FTN.numeral (t+1))) =
+      mul (Pulse.wave a b (sequence z (FTN.numeral t))) b := by
+  change mul (Pulse.wave a b z) (Pulse.wave a b (FTN.numeral (t+1))) =
+    mul (mul (Pulse.wave a b z) (Pulse.wave a b (FTN.numeral t))) b
+  rw [rightTime,associative]
+
+theorem bodyOrbit {d A : V} (h : (d,A) ∈ frameList) (t : Nat) :
+    direct (cross A d) d t (scale (Int.ofNat t) d) =
+      fromSeed (atSite (scalar 0) d A) t := by
+  let a := cross A d
+  let f := fromSeed (atSite (scalar 0) d A)
+  have loop (n : Nat) :
+      (d,(f n).first) ∈ frameList ∧ (f n).second = cross d (f n).first ∧
+      direct a d n (f n).site = f n := by
+    induction n with
+    | zero =>
+      obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,e,g⟩ := frameLaw h
+      have init := congr (congrArg (Manifestation.mk (scalar 0)) e) g
+      exact ⟨h,rfl,init⟩
+    | succ n ih =>
+      obtain ⟨hh,bb,s⟩ := ih
+      obtain ⟨_,_,_,ad,bd,_,_,_,_,hh',bb',_⟩ := frameLaw hh
+      rw [← bb] at ad bd hh' bb'
+      have l := congrArg Manifestation.first s
+      have r := congrArg Manifestation.second s
+      have pa : (direct a d (n+1) (f (n+1)).site).first = mul (direct a d n (f n).site).first d :=
+        stepArm a d n (sequence (FTN.numeral 1) (pile construct))
+      have pb : (direct a d (n+1) (f (n+1)).site).second = mul (direct a d n (f n).site).second d :=
+        stepArm a d n (sequence (FTN.numeral 1) (sequence (FTN.numeral 1) (pile construct)))
+      rw [l,ad] at pa
+      rw [r,bd] at pb
+      have go := congr (congrArg (Manifestation.mk (f (n+1)).site) pa) pb
+      exact ⟨hh',bb'.symm,go⟩
+  have r := (loop t).2.2
+  have site := (transportOnly h t 1).1
+  change (f t).site = _ at site
+  rw [site] at r
+  exact r
+
+theorem viewerWithoutApply (t : Nat) (m : Manifestation) :
+    Reads i j (advance t (studio N.Source.m_lift)) (scale (Int.ofNat t) j) m ↔
+    m = direct i j t (scale (Int.ofNat t) j) := by
+  have entry : (j,neg k) ∈ frameList := (frameTable.2.2 _ _).mp ⟨rfl,rfl,rfl,rfl,rfl⟩
+  have same : direct i j t (scale (Int.ofNat t) j) = fromSeed initial t := bodyOrbit entry t
+  rw [same]
+  exact viewer.1 t m
+
+def full (w : WireSet) :=
+  let pair (z : Category) := parallel z (sequence refute z)
+  parallel (pair (fstArm w)) (pair (sndArm w))
+
+theorem noInteraction : Express core.alphabet full :=
+  let a := structural.2.2.1
+  let b := structural.2.2.2
+  .both rfl (.both rfl a (.chain rfl (.no rfl) a)) (.both rfl b (.chain rfl (.no rfl) b))
+
+def track (a b : V) (t : Nat) :=
+  let w := times t
+  let A := Pulse.wave a b (fstArm w)
+  let B := Pulse.wave a b (sndArm w)
+  Manifestation.mk (scale (Int.ofNat t) (cross A B)) A B
+
+theorem allTicks {d A : V} (h : (d,A) ∈ frameList) (t : Nat) (c : Int) :
+    let v := track (cross A d) d t
+    v = fromSeed (atSite (scalar 0) d A) t ∧ v.site = scale (Int.ofNat t) d ∧
+    Field.density2 v.first v.second = two ∧ Field.flux c v.first v.second = scale c d := by
+  let m := fromSeed (atSite (scalar 0) d A) t
+  let u := direct (cross A d) d t (scale (Int.ofNat t) d)
+  have old : u = m := bodyOrbit h t
+  have checkDir : scale 1 (cross m.first m.second) = scale 1 d := (transportOnly h t 1).2.2
+  have dir : cross u.first u.second = d := by
+    have iden (x : V) : scale 1 x = x := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+    rw [iden,iden] at checkDir
+    rw [old]
+    exact checkDir
+  have actual : track (cross A d) d t = u :=
+    congrArg (fun z => direct (cross A d) d t (scale (Int.ofNat t) z)) dir
+  have eq := actual.trans old
+  exact ⟨eq,eq.symm ▸ (transportOnly h t c)⟩
+
+theorem fullViewer (t : Nat) (m : Manifestation) :
+    Reads i j (advance t (studio N.Source.m_lift)) (scale (Int.ofNat t) j) m ↔
+    m = track i j t := by
+  have entry : (j,neg k) ∈ frameList := (frameTable.2.2 _ _).mp ⟨rfl,rfl,rfl,rfl,rfl⟩
+  have same : track i j t = fromSeed initial t := (allTicks entry t 1).1
+  rw [same]
+  exact viewer.1 t m
+
+/-- The following comparison only calls slots on parallel pairs. -/
+def slots (x : Category) : Category × Category := by
+  cases x with
+  | parallel a b => exact (a,b)
+  | _ => exact (refute,refute)
+
+def fourReadings (a b : V) (x : Category) : List V :=
+  let l := slots (slots x).1
+  let r := slots (slots x).2
+  [Pulse.wave a b l.1, Pulse.wave a b l.2, Pulse.wave a b r.1, Pulse.wave a b r.2]
+
+theorem signed (a b : V) (t : Nat) :
+    fourReadings a b (full (times t)) = arms (track a b t) := by
+  have opp (z : Category) : Pulse.wave a b (sequence refute z) = neg (Pulse.wave a b z) := by
+    change mul (scalar (-1)) (Pulse.wave a b z) = _
+    rw [scalar_left]
+    have n (v : Int) : -(1:Int) * v = -v := (neg_mul _ _).trans (congrArg Neg.neg (one_mul _))
+    exact Q.eq (n _) (n _) (n _) (n _)
+  change [_, Pulse.wave a b (sequence refute (fstArm (times t))),
+    _, Pulse.wave a b (sequence refute (sndArm (times t)))] = _
+  rw [opp,opp]
+  rfl
+
+theorem compareArms (t : Nat) :
+    fourReadings i j (full (times t)) =
+    fourReadings i j (advance t (studio N.Source.m_lift)) := by
+  have entry : (j,neg k) ∈ frameList := (frameTable.2.2 _ _).mp ⟨rfl,rfl,rfl,rfl,rfl⟩
+  have same : track i j t = fromSeed initial t := (allTicks entry t 1).1
+  obtain ⟨l,r,g,⟨_,x,y,hx,hy,lx,f,g'⟩,⟨_,z,w,hz,hw,rx,f',g''⟩⟩ := fourArms t
+  rw [signed,same,g,lx,rx]
+  change _ = [Pulse.wave i j x,Pulse.wave i j y,Pulse.wave i j z,Pulse.wave i j w]
+  rw [Pulse.chains _ _ hx,Pulse.chains _ _ hy,
+    Pulse.chains _ _ hz,Pulse.chains _ _ hw,f,g',f',g'']
+  rfl
+
+/-- The legacy birth quantity and the phase rotation play different roles.
+Conjugating by the norm-two prime transports the relative quantity to
+its next value. No separate evolution rule for that quantity is needed. -/
+theorem carry {e} (h : e ∈ edges) :
+    let d := (encode e).1
+    let A := (encode e).2
+    let B := cross d A
+    R (mul A B) = rotor e ∧ PrimeNorm (.integral (R (mul A B))) ∧
+    Axes.turn (R d) (imprint e) = scale 2 (imprint (forward e)) ∧
+    Axes.turn (R d) (halfTurn e) = scale 2 (halfTurn (forward e)) := by
+  have rows : edges.all (fun z =>
+    let d := (encode z).1
+    decide (Axes.turn (R d) (imprint z) = scale 2 (imprint (forward z)) ∧
+      Axes.turn (R d) (halfTurn z) = scale 2 (halfTurn (forward z)))) = true := rfl
+  have ok := each rows h
+  have link : R (mul (encode e).2 (cross (encode e).1 (encode e).2)) = rotor e :=
+    congrArg R (products h).2.2.1
+  exact ⟨link,link.symm ▸ (primeTurn h).1,of_decide_eq_true ok⟩
+
+end ToN.Time.Glider.BirthCube.PrimeWave
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.birth
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.axes
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.structural
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.samples
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.frameLaw
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.bodyOrbit
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.viewerWithoutApply
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.noInteraction
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.allTicks
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.fullViewer
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.signed
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.compareArms
+#print axioms ToN.Time.Glider.BirthCube.PrimeWave.carry
+
+/-! ## A single pure Hurwitz integer for the free photon frame
+
+In 05dc4dd:ToE/photon/photon.bend 83–92, γ₅ = 2i + j was already
+a pure quaternion of squared norm five. The new question here is
+whether this whole shell can represent the ordered unit frames.
+
+We encode direction d and transverse phase A as 2d + A. Coefficient
+two distinguishes the roles in a single vector. The proofs concern
+the internal state at a supplied site. They neither attach independent
+sites to the arms nor change the measured density.
+-/
+namespace ToN.Time.Glider.OnePhoton
+open FTN.Hamilton FTN.Hamilton.Exact ToN.Motion N.Pairing.Lattice
+open BirthCube.PrimeWave
+
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 2000000
+
+abbrev Frame := V × V
+
+def pack (f : Frame) : V := add (scale 2 f.1) f.2
+
+/-- Truncation towards zero extracts the signed coordinate of magnitude 2. -/
+def heading (q : V) : V := ⟨0, q.x.tdiv 2, q.y.tdiv 2, q.z.tdiv 2⟩
+def phase (q : V) : V := add q (neg (scale 2 (heading q)))
+def unpack (q : V) : Frame := (heading q, phase q)
+def nextFrame (f : Frame) : Frame := (f.1, neg (cross f.1 f.2))
+
+/-- The same norm-two prime as in PrimeWave. The exact equality below
+establishes divisibility by two before dividing. -/
+def turnOnce (q : V) : V := halve (Axes.turn (R (heading q)) q)
+
+private theorem onList {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ t => exact ih (split _ _ all).2 t
+
+theorem encodeFrame {f : Frame} (h : f ∈ frameList) :
+    (pack f).w = 0 ∧ norm (pack f) = 5 ∧ unpack (pack f) = f ∧
+    nextFrame f ∈ frameList ∧
+    Axes.turn (R f.1) (pack f) = scale 2 (pack (nextFrame f)) ∧
+    turnOnce (pack f) = pack (nextFrame f) := by
+  have rows : frameList.all (fun z => decide (
+    (pack z).w = 0 ∧ norm (pack z) = 5 ∧ unpack (pack z) = z ∧
+    nextFrame z ∈ frameList ∧
+    Axes.turn (R z.1) (pack z) = scale 2 (pack (nextFrame z)) ∧
+    turnOnce (pack z) = pack (nextFrame z))) = true := rfl
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+theorem isPrime {f : Frame} (h : f ∈ frameList) :
+    PrimeNorm (.integral (pack f)) := by
+  have five : FTN.Arithmetic.Prime 5 :=
+    (FTN.Arithmetic.primeDivisor 5 (by decide)).property.1
+  refine ⟨5, five, ?_⟩
+  change (1 : Int) * norm (pack f) = 1 * 5
+  rw [(encodeFrame h).2.1]
+
+theorem packInjective {f g : Frame} (hf : f ∈ frameList) (hg : g ∈ frameList)
+    (h : pack f = pack g) : f = g :=
+  (encodeFrame hf).2.2.1.symm.trans ((congrArg unpack h).trans (encodeFrame hg).2.2.1)
+
+/-! ### Exhaustion and the first sufficient pure shell -/
+
+private def digits : List Int := [-2,-1,0,1,2]
+
+private theorem small {z : Int} (h : z.natAbs * z.natAbs ≤ 5) : z ∈ digits := by
+  have bad {m : Nat} (l : 3 ≤ m) (b : m*m ≤ 5) : False :=
+    (by decide : ¬ 3*3 ≤ (5 : Nat)) (Nat.le_trans (Nat.mul_le_mul l l) b)
+  match z with
+  | .ofNat 0 | .ofNat 1 | .ofNat 2 | .negSucc 0 | .negSucc 1 => decide
+  | .ofNat (n+3) => exact False.elim (bad (Nat.le_add_left 3 n) h)
+  | .negSucc (n+2) => exact False.elim (bad (Nat.le_add_left 3 n) h)
+
+private def expand {α β : Type} (l : List α) (f : α → List β) : List β :=
+  match l with
+  | [] => []
+  | x::xs => f x ++ expand xs f
+
+private theorem member {α β : Type} {l : List α} {f : α → List β} {x : α} {y : β}
+    (u : x ∈ l) (v : y ∈ f x) : y ∈ expand l f := by
+  induction l with
+  | nil => cases u
+  | cons a as ih =>
+    cases u with
+    | head => exact List.mem_append_left _ v
+    | tail _ g => exact List.mem_append_right _ (ih g)
+
+private def box : List V :=
+  expand digits fun x => expand digits fun y => expand digits fun z => [⟨0,x,y,z⟩]
+
+/-- Enumeration in the box of radius two. Complete for n ≤ 5 by exhaustive. -/
+def shell (n : Nat) := box.filter fun q => decide (norm q = Int.ofNat n)
+
+private theorem keep {α : Type} {l : List α} {p : α → Bool} {x : α}
+    (u : x ∈ l) (v : p x = true) : x ∈ l.filter p := by
+  induction l with
+  | nil => cases u
+  | cons a as ih =>
+    cases u with
+    | head => rw [List.filter_cons_of_pos v]; exact .head _
+    | tail _ h =>
+      cases t : p a with
+      | true => rw [List.filter_cons_of_pos t]; exact .tail _ (ih h)
+      | false =>
+        have no : ¬ p a = true := fun g => Bool.noConfusion (t.symm.trans g)
+        rw [List.filter_cons_of_neg no]; exact ih h
+
+theorem exhaustive {n : Nat} (bound : n ≤ 5) {q : V}
+    (pure : q.w = 0) (size : norm q = Int.ofNat n) : q ∈ shell n := by
+  rcases q with ⟨w,x,y,z⟩
+  change w = 0 at pure
+  subst w
+  refine keep ?_ (decide_eq_true size)
+  have total : x.natAbs*x.natAbs + (y.natAbs*y.natAbs + z.natAbs*z.natAbs) = n := by
+    apply Int.ofNat.inj
+    change (0 : Int)*0 + x*x + (y*y+z*z) = _ at size
+    rw [FTN.Hamilton.zero_mul,Scalar.zero_add,← Int.natAbs_mul_self (a := x),
+      ← Int.natAbs_mul_self (a := y),← Int.natAbs_mul_self (a := z)] at size
+    exact size
+  have lim := Nat.le_trans (Nat.le_of_eq total) bound
+  have rest := Nat.le_trans (Nat.le_add_left _ _) lim
+  exact member (small (z := x) (Nat.le_trans (Nat.le_add_right _ _) lim))
+    (member (small (z := y) (Nat.le_trans (Nat.le_add_right _ _) rest))
+      (member (small (z := z) (Nat.le_trans (Nat.le_add_left _ _) rest)) (.head _)))
+
+
+
+theorem decodeShell {q : V} (pure : q.w = 0) (size : norm q = 5) :
+    unpack q ∈ frameList ∧ pack (unpack q) = q := by
+  have rows : (shell 5).all (fun v => decide
+    (unpack v ∈ frameList ∧ pack (unpack v) = v)) = true := rfl
+  have ok := onList rows (exhaustive (n := 5) (by decide) pure size)
+  exact of_decide_eq_true ok
+
+theorem pureHurwitz {q : Hurwitz} (p : (value q).num.w = 0) (size : HasNorm (value q) 5) :
+    ∃ f ∈ frameList, q = .integral (pack f) := by
+  obtain ⟨v,h,rfl⟩ := HurwitzLight.integral p
+  change (1 : Int) * norm v = 1 * 5 at size
+  rw [Scalar.one_mul,Scalar.one_mul] at size
+  obtain ⟨a,b⟩ := decodeShell h size
+  exact ⟨unpack v,a,congrArg Hurwitz.integral b.symm⟩
+
+theorem counts : ([0,1,2,3,4,5].map fun n => (shell n).length) =
+    [1,6,12,8,6,24] := rfl
+
+/-- This is a bound for any decoder using a single fixed pure shell.
+It does not require injectivity of the decoder or any equivariance. -/
+theorem least {n : Nat} (read : Hurwitz → Frame)
+    (cover : ∀ f ∈ frameList, ∃ q : Hurwitz, (value q).num.w = 0 ∧
+      HasNorm (value q) n ∧ read q = f) : 5 ≤ n := by
+  rcases Nat.lt_or_ge n 5 with low | high
+  · have cap : 24 ≤ (shell n).length := by
+      apply frameCapacity (shell n) (fun v => read (.integral v))
+      intro f h
+      obtain ⟨q,pure,size,e⟩ := cover f h
+      obtain ⟨v,hv,rfl⟩ := HurwitzLight.integral pure
+      change (1 : Int) * norm v = 1 * Int.ofNat n at size
+      rw [Scalar.one_mul,Scalar.one_mul] at size
+      exact ⟨v,exhaustive (Nat.le_of_lt low) hv size,e⟩
+    have few : (shell n).length < 24 := by
+      match n with
+      | 0 | 1 | 2 | 3 | 4 => decide
+      | m+5 => exact False.elim (Nat.not_le_of_lt low (Nat.le_add_left 5 m))
+    exact False.elim (Nat.not_le_of_lt few cap)
+  · exact high
+
+
+/-! ### Reading one quaternion through time -/
+
+def evolve (q : V) : Nat → V
+  | 0 => q
+  | n+1 => turnOnce (evolve q n)
+
+def readAt (p q : V) : Manifestation := atSite p (heading q) (phase q)
+
+private theorem advanceFrame {f : Frame} (h : f ∈ frameList) (p : V) :
+    move (atSite p f.1 f.2) = atSite (add p f.1) (nextFrame f).1 (nextFrame f).2 := by
+  obtain ⟨_,_,_,_,_,_,_,_,_,_,a,b,_⟩ := frameLaw h
+  change Manifestation.mk (add p (cross f.2 (cross f.1 f.2))) _ _ =
+    Manifestation.mk _ _ (cross f.1 (neg (cross f.1 f.2)))
+  rw [a,b]
+  rfl
+
+private theorem iterate {d A : V} (h : (d,A) ∈ frameList) (t : Nat) :
+    ∃ f ∈ frameList, f.1 = d ∧ evolve (pack (d,A)) t = pack f ∧
+      ∃ p, fromSeed (atSite (scalar 0) d A) t = atSite p f.1 f.2 := by
+  induction t with
+  | zero => exact ⟨(d,A),h,rfl,rfl,scalar 0,rfl⟩
+  | succ t ih =>
+    obtain ⟨f,u,v,w,p,e⟩ := ih
+    obtain ⟨_,_,_,next,_,turn⟩ := encodeFrame u
+    refine ⟨nextFrame f,next,v,?_,add p f.1,?_⟩
+    · rw [evolve,w,turn]
+    · rw [fromSeed,e,advanceFrame u]
+
+/-- At every tick the decoded state at the translated site is the original
+photon. The heading is recovered from the prime, even after many turns. -/
+theorem orbit {d A : V} (h : (d,A) ∈ frameList) (t : Nat) :
+    let q := evolve (pack (d,A)) t
+    PrimeNorm (.integral q) ∧ norm q = 5 ∧ heading q = d ∧
+    track (cross A d) d t = readAt (scale (Int.ofNat t) d) q := by
+  obtain ⟨f,u,v,w,p,e⟩ := iterate h t
+  obtain ⟨run,site,_⟩ := allTicks h t 1
+  have atP : p = scale (Int.ofNat t) d :=
+    (congrArg Manifestation.site (run.trans e)).symm.trans site
+  have a := (encodeFrame u).2.2.1
+  have hd : heading (pack f) = f.1 := congrArg Prod.fst a
+  have ph : phase (pack f) = f.2 := congrArg Prod.snd a
+  dsimp only
+  rw [w]
+  refine ⟨isPrime u,(encodeFrame u).2.1,hd.trans v,?_⟩
+  rw [run,e,atP,readAt,hd,ph]
+
+/-- The instantaneous readings in tree order are four successive values
+of the very same phase, with offsets 0, 2, 3, 1. -/
+theorem readings {d A : V} (h : (d,A) ∈ frameList) (t : Nat) :
+    let a := cross A d
+    let q := evolve (pack (d,A))
+    fourReadings a d (full (BirthCube.PrimeWave.times t)) =
+      [phase (q t),phase (q (t+2)),phase (q (t+3)),phase (q (t+1))] := by
+  let m := fromSeed (atSite (scalar 0) d A)
+  have each (s : Nat) : phase (evolve (pack (d,A)) s) = (m s).first :=
+    congrArg Manifestation.first ((orbit h s).2.2.2.symm.trans (allTicks h s 1).1)
+  dsimp only
+  rw [signed,(allTicks h t 1).1,each,each,each,each]
+  have cancel : neg (neg (m t).second) = (m t).second :=
+    Q.eq (Int.neg_neg _) (Int.neg_neg _) (Int.neg_neg _) (Int.neg_neg _)
+  change arms (m t) = [(m t).first,neg (m t).first,neg (neg (m t).second),neg (m t).second]
+  rw [cancel]
+  rfl
+
+open N N.Source SpinProbe.Photon
+
+theorem studioReadings (t : Nat) :
+    let q := evolve (pack (j,neg k))
+    fourReadings i j (advance t (studio m_lift)) =
+      [phase (q t),phase (q (t+2)),phase (q (t+3)),phase (q (t+1))] := by
+  have entry : (j,neg k) ∈ frameList := (frameTable.2.2 _ _).mp ⟨rfl,rfl,rfl,rfl,rfl⟩
+  exact (compareArms t).symm.trans (readings entry t)
+
+theorem exampleOrbit :
+    let q := evolve (pack (j,neg k))
+    [q 0,q 1,q 2,q 3,q 4] =
+      [⟨0,0,2,-1⟩,⟨0,1,2,0⟩,⟨0,0,2,1⟩,⟨0,-1,2,0⟩,⟨0,0,2,-1⟩] := rfl
+
+
+/-- The original ordered pair of Hurwitz corners can be recovered, too.
+The shell description intertwines its actual forward update. -/
+theorem edgeState {e} (h : e ∈ BirthCube.edges) :
+    let q := pack (BirthCube.encode e)
+    BirthCube.decode (unpack q) = e ∧
+    turnOnce q = pack (BirthCube.encode (BirthCube.forward e)) := by
+  have rows : BirthCube.edges.all (fun z =>
+    let q := pack (BirthCube.encode z)
+    decide (BirthCube.decode (unpack q) = z ∧
+      turnOnce q = pack (BirthCube.encode (BirthCube.forward z)))) = true := rfl
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+/-! ### What is lost when the four readings are unlabelled? -/
+
+def tips (f : Frame) := arms (atSite (scalar 0) f.1 f.2)
+
+def candidates (f : Frame) : List Frame :=
+  ((tips f).map (fun a => (f.1,a))) ++ ((tips f).map (fun a => (neg f.1,a)))
+
+private def included (f g : Frame) := (tips f).all (fun v => decide (v ∈ tips g))
+
+private theorem allInside {α : Type} {l : List α} {p : α → Bool}
+    (h : ∀ x ∈ l, p x = true) : l.all p = true := by
+  induction l with
+  | nil => rfl
+  | cons a as ih =>
+    change (p a && as.all p) = true
+    rw [h a (.head _),ih (fun x hx => h x (.tail _ hx))]
+    rfl
+
+/-- Exactly eight ordered frames yield each unlabelled set of four readings.
+The four choices for the first direction combine with the two signs of the
+normal. There is no information about the phase in the unlabelled set. -/
+theorem eight {f : Frame} (h : f ∈ frameList) :
+    (tips f).Nodup ∧ (candidates f).length = 8 ∧ (candidates f).Nodup ∧
+    ∀ g : Frame, g ∈ candidates f ↔
+      g ∈ frameList ∧ ∀ v, v ∈ tips f ↔ v ∈ tips g := by
+  have fresh : frameList.all (fun a => decide
+    ((tips a).Nodup ∧ (candidates a).length = 8 ∧ (candidates a).Nodup)) = true := rfl
+  have forward : frameList.all (fun a => (candidates a).all (fun b => decide
+    (b ∈ frameList ∧ included a b = true ∧ included b a = true))) = true := rfl
+  have back : frameList.all (fun a => frameList.all (fun b => decide
+    (included a b = true → b ∈ candidates a))) = true := rfl
+  have ok := onList fresh h
+  have facts := of_decide_eq_true ok
+  refine ⟨facts.1,facts.2.1,facts.2.2,fun g => ⟨?_,?_⟩⟩
+  · intro u
+    have r := onList forward h
+    have row := onList r u
+    obtain ⟨v,w,x⟩ := of_decide_eq_true row
+    unfold included at w x
+    refine ⟨v,fun y => ⟨?_,?_⟩⟩
+    · intro a
+      have yes := onList w a
+      exact of_decide_eq_true yes
+    · intro b
+      have yes := onList x b
+      exact of_decide_eq_true yes
+  · rintro ⟨u,v⟩
+    have r := onList back h
+    have row := onList r u
+    apply of_decide_eq_true row
+    unfold included
+    exact allInside fun x hx => decide_eq_true ((v x).mp hx)
+
+end ToN.Time.Glider.OnePhoton
+#print axioms ToN.Time.Glider.OnePhoton.encodeFrame
+#print axioms ToN.Time.Glider.OnePhoton.isPrime
+#print axioms ToN.Time.Glider.OnePhoton.packInjective
+#print axioms ToN.Time.Glider.OnePhoton.exhaustive
+#print axioms ToN.Time.Glider.OnePhoton.decodeShell
+#print axioms ToN.Time.Glider.OnePhoton.pureHurwitz
+#print axioms ToN.Time.Glider.OnePhoton.counts
+#print axioms ToN.Time.Glider.OnePhoton.least
+#print axioms ToN.Time.Glider.OnePhoton.orbit
+#print axioms ToN.Time.Glider.OnePhoton.readings
+#print axioms ToN.Time.Glider.OnePhoton.studioReadings
+#print axioms ToN.Time.Glider.OnePhoton.exampleOrbit
+#print axioms ToN.Time.Glider.OnePhoton.edgeState
+#print axioms ToN.Time.Glider.OnePhoton.eight
+
+/-! ## A Hurwitz rotation for the same 24 ordered frames -/
+
+namespace ToN.Time.Glider.SingleRotor
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.Exact FTN.Hamilton.Exact.Units
+open ToN.Motion N.Pairing N.Pairing.Lattice
+attribute [local instance] phaseDecEq phaseMem
+
+private theorem both (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+  cases p <;> cases q <;> decide
+
+private theorem each {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    cases hit with
+    | head => exact both _ _ all |>.1
+    | tail _ k => exact ih (both _ _ all).2 k
+
+/-- Choose the sign making the first nonzero component positive. -/
+def units : List Hurwitz :=
+  [.integral (scalar 1), .integral i, .integral j, .integral k] ++
+  [false,true].flatMap fun a => [false,true].flatMap fun b =>
+    [false,true].map fun c => point (.inr (a,b,c)) true
+
+def primes : List Hurwitz :=
+  [add (scalar 1) i, add (scalar 1) (neg i), add (scalar 1) j, add (scalar 1) (neg j),
+   add (scalar 1) k, add (scalar 1) (neg k), add i j, add i (neg j),
+   add i k, add i (neg k), add j k, add j (neg k)].map Hurwitz.integral
+
+private instance (h : Hurwitz) (n : Nat) : Decidable (HasNorm (value h) n) := by
+  unfold HasNorm sameScalar
+  infer_instance
+
+theorem shells : units.length = 12 ∧ primes.length = 12 ∧
+    (∀ q ∈ units, HasNorm (value q) 1) ∧ (∀ q ∈ primes, PrimeNorm q) := by
+  have u : units.all (fun q => decide (HasNorm (value q) 1)) = true := rfl
+  have p : primes.all (fun q => decide (HasNorm (value q) 2)) = true := rfl
+  refine ⟨rfl,rfl,?_,?_⟩
+  · intro q h
+    have ok := each u h
+    exact of_decide_eq_true ok
+  · intro q h
+    have ok := each p h
+    exact ⟨2,primeTwo,of_decide_eq_true ok⟩
+
+/-- Denominators cancel in q x q⁻¹. Only the numerator is needed. -/
+def reps : List V := (units ++ primes).map fun q => (value q).num
+
+/-- Integral coordinates on the selected rotations. Exact divisibility on
+these inputs is proved below by multiplying the output by the norm. -/
+def rotate (q x : V) : V :=
+  let y := Axes.turn q x
+  let n := norm q
+  ⟨y.w / n, y.x / n, y.y / n, y.z / n⟩
+
+def frame (q : V) := (rotate q i, rotate q j)
+
+def recover (f : V × V) : V :=
+  (reps.find? fun q => decide (frame q = f)).getD (scalar 1)
+
+theorem fromFrame {f} (h : f ∈ frameList) :
+    recover f ∈ reps ∧ frame (recover f) = f := by
+  have rows : frameList.all (fun z => decide (recover z ∈ reps ∧ frame (recover z) = z)) = true := rfl
+  have ok := each rows h
+  exact of_decide_eq_true ok
+
+theorem fromRotor {q} (h : q ∈ reps) :
+    frame q ∈ frameList ∧ recover (frame q) = q ∧ frame (neg q) = frame q := by
+  have rows : reps.all (fun z => decide (frame z ∈ frameList ∧ recover (frame z) = z ∧
+    frame (neg z) = frame z)) = true := rfl
+  have ok := each rows h
+  exact of_decide_eq_true ok
+
+theorem exactRotation {q} (h : q ∈ reps) :
+    let (d,A) := frame q
+    Axes.turn q i = scale (norm q) d ∧ Axes.turn q j = scale (norm q) A ∧
+    Axes.turn q k = scale (norm q) (cross d A) ∧ 0 < norm q := by
+  have rows : reps.all (fun z =>
+    let (d,A) := frame z
+    decide (Axes.turn z i = scale (norm z) d ∧ Axes.turn z j = scale (norm z) A ∧
+    Axes.turn z k = scale (norm z) (cross d A) ∧ 0 < norm z)) = true := rfl
+  have ok := each rows h
+  exact of_decide_eq_true ok
+
+/-- Including both signs, each frame has exactly the antipodal pair of lifts. -/
+theorem signed {q : V} (h : q ∈ reps ∨ neg q ∈ reps) :
+    frame q ∈ frameList ∧ (q = recover (frame q) ∨ q = neg (recover (frame q))) := by
+  cases h with
+  | inl h =>
+    obtain ⟨a,b,_⟩ := fromRotor h
+    exact ⟨a,.inl b.symm⟩
+  | inr h =>
+    have e : neg (neg q) = q := by
+      apply Q.eq <;> exact Int.neg_neg _
+    obtain ⟨a,b,c⟩ := fromRotor h
+    rw [e] at c
+    rw [c,b,e]
+    exact ⟨a,.inr rfl⟩
+
+/-- The right factor 1−i effects the same turn as the left factor 1−d.
+The product need not be the chosen representative. Read its action directly. -/
+theorem quarter {q} (h : q ∈ reps) :
+    let (d,A) := frame q
+    let u := mul q (add (scalar 1) (neg i))
+    u = mul (add (scalar 1) (neg d)) q ∧ 0 < norm u ∧ frame u = (d,neg (cross d A)) ∧
+    Axes.turn u i = scale (norm u) d ∧
+    Axes.turn u j = scale (norm u) (neg (cross d A)) ∧
+    Axes.turn u k = scale (norm u) A := by
+  have rows : reps.all (fun z =>
+    let (d,A) := frame z
+    let u := mul z (add (scalar 1) (neg i))
+    decide (u = mul (add (scalar 1) (neg d)) z ∧ 0 < norm u ∧ frame u = (d,neg (cross d A)) ∧
+      Axes.turn u i = scale (norm u) d ∧
+      Axes.turn u j = scale (norm u) (neg (cross d A)) ∧
+      Axes.turn u k = scale (norm u) A)) = true := rfl
+  have ok := each rows h
+  exact of_decide_eq_true ok
+
+#print axioms signed
+#print axioms quarter
+#print axioms shells
+#print axioms fromFrame
+#print axioms fromRotor
+#print axioms exactRotation
+end ToN.Time.Glider.SingleRotor
+
+/-! ### The axes as an actual rotation
+
+There are two distinct uses of a single quaternion. The pure prime is
+decoded by its coordinates. The representative below acts on fixed
+reference axes by conjugation. Its sign and overall scale drop out of
+that action. The next theorem identifies their ordered observations.
+-/
+namespace ToN.Time.Glider.SingleRotor
+open FTN.Hamilton FTN.Hamilton.Exact ToN.Motion N.Pairing.Lattice
+open BirthCube.PrimeWave N N.Source SpinProbe.Photon
+attribute [local instance] phaseDecEq phaseMem
+
+def reference : List V := [j,neg j,k,neg k]
+
+theorem rotated {q : V} (h : q ∈ reps) :
+    reference.map (rotate q) = OnePhoton.tips (frame q) ∧
+    reference.map (Axes.turn q) = (OnePhoton.tips (frame q)).map (scale (norm q)) := by
+  have rows : reps.all (fun z => decide (
+    reference.map (rotate z) = OnePhoton.tips (frame z) ∧
+    reference.map (Axes.turn z) = (OnePhoton.tips (frame z)).map (scale (norm z)))) = true := rfl
+  have ok := each rows h
+  exact of_decide_eq_true ok
+
+/-- At every tick all four slots in the original evolved photon are the
+action of one rotation on the two signed reference axes. -/
+theorem viewerAxes (t : Nat) :
+    let q := OnePhoton.evolve (OnePhoton.pack (j,neg k)) t
+    let u := recover (OnePhoton.unpack q)
+    u ∈ reps ∧ frame u = OnePhoton.unpack q ∧
+      fourReadings i j (advance t (SpinProbe.Photon.studio N.Source.m_lift)) =
+        reference.map (rotate u) := by
+  have h : (j,neg k) ∈ frameList := (frameTable.2.2 _ _).mp ⟨rfl,rfl,rfl,rfl,rfl⟩
+  let q := OnePhoton.evolve (OnePhoton.pack (j,neg k)) t
+  have state : track i j t = OnePhoton.readAt (scale (Int.ofNat t) j) q :=
+    (OnePhoton.orbit h t).2.2.2
+  have pure : q.w = 0 := by
+    obtain ⟨f,hf,_,e,_⟩ := OnePhoton.iterate h t
+    exact (congrArg Q.w e).trans (OnePhoton.encodeFrame hf).1
+  have valid := (OnePhoton.decodeShell pure (OnePhoton.orbit h t).2.1).1
+  obtain ⟨u,v⟩ := fromFrame valid
+  refine ⟨u,v,?_⟩
+  rw [← compareArms t,BirthCube.PrimeWave.signed,state,(rotated u).1,v]
+  rfl
+
+#print axioms rotated
+#print axioms viewerAxes
+end ToN.Time.Glider.SingleRotor
+
+
+/-! ## When a single neutral unit birth determines the entire lattice
+
+Use the original IntegralFamily hypotheses on rational quaternions. These
+give integral squared lengths and stability under integral translations,
+but assume neither half-integral points nor a particular rotation.
+As in BirthCube, grid x denotes x/2. The lemma coordinates below shows that
+this notation covers every member of the family. A neutral birth requires a
+unit increment with no change of squared length. The initial point may have
+any squared length.
+-/
+namespace ToN.Time.Glider.BirthLattice
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.Exact N.Pairing.Lattice
+
+def Full (P : H → Prop) := ∀ q, P q ↔ ∃ r : Hurwitz, same q (value r)
+
+def Neutral (P : H → Prop) := ∃ x y : V, P (grid x) ∧ P (grid y) ∧
+  norm y = 4 ∧ norm (add x y) = norm x
+
+variable {P : H → Prop}
+
+theorem coordinates (h : IntegralFamily P) {q} (hq : P q) :
+    ∃ x, P (grid x) ∧ same q (grid x) := by
+  obtain ⟨r,e⟩ := h.contained hq
+  have give {x : V} (f : same (value r) (grid x)) :=
+    And.intro (h.respects (equivalence.trans e f) hq) (equivalence.trans e f)
+  cases r with
+  | integral a =>
+    refine ⟨scale two a,give ?_⟩
+    change scale two a = scale 1 (scale two a)
+    apply Q.eq <;> exact (one_mul _).symm
+  | half a => exact ⟨coords a,give rfl⟩
+
+/-- One odd point supplies the half-integer translate of the entire grid. -/
+theorem fromHalf (h : IntegralFamily P) {a} (p : P (value (.half a))) : Full P := by
+  have toCenter (u : Int) : odd u + two * (-u) = 1 := by
+    change two*u+1+two*(-u) = 1
+    rw [mul_neg,add_comm (two*u),add_assoc,add_neg,add_zero]
+  have e : shift (value (.half a)) (neg a) = omega :=
+    ratioEq (Q.eq (toCenter _) (toCenter _) (toCenter _) (toCenter _)) rfl
+  exact h.rigidity.mp ⟨omega,e ▸ h.shiftBy p (neg a),omegaCycles⟩
+
+theorem dichotomy (h : IntegralFamily P) {x : V} (p : P (grid x)) :
+    (∃ a, x = scale two a) ∨ Full P := by
+  rcases (parityClass x).mp (h.contained p) with z|⟨a,rfl⟩
+  · exact .inl z
+  · exact .inr (fromHalf (a := a) h p)
+
+private theorem parityObstruction (x y : V) (unit : norm y = 1)
+    (stay : norm (add x y) = norm x) : False := by
+  have one : scale 1 y = y := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+  have s := variation x y 1
+  rw [one,stay,one_mul,one_mul,one_mul,unit] at s
+  have eq : two * -(dot y x) = 1 := by
+    rw [mul_neg]
+    exact (neg_unique (cancel (s.symm.trans (add_zero _).symm))).symm
+  have z := undoOfOne _ eq
+  rw [z,mul_zero] at eq
+  exact one_ne_zero eq.symm
+
+theorem forces (h : IntegralFamily P) (b : Neutral P) : Full P := by
+  obtain ⟨x,y,hx,hy,u,e⟩ := b
+  rcases dichotomy h hx with ⟨a,rfl⟩ | yes
+  · rcases dichotomy h hy with ⟨b,rfl⟩ | yes
+    · have distribute : add (scale two a) (scale two b) = scale two (add a b) :=
+        Q.eq (mul_add _ _ _).symm (mul_add _ _ _).symm (mul_add _ _ _).symm
+          (mul_add _ _ _).symm
+      rw [distribute,scaleNorm,scaleNorm] at e
+      rw [scaleNorm] at u
+      have unit : norm b = 1 := cancelFactor (c:= (4:Int)) (by decide) (u.trans (mul_one (4 : Int)).symm)
+      exact False.elim (parityObstruction a b unit (cancelFactor (c:= (4:Int)) (by decide) e))
+    · exact yes
+  · exact yes
+
+theorem birthIff (h : IntegralFamily P) : Neutral P ↔ Full P := by
+  refine ⟨forces h,fun full => ?_⟩
+  exact ⟨scalar two,N.Pairing.Lattice.root,(full _).mpr ⟨.integral (scalar 1),rfl⟩,
+    (full _).mpr ((parityClass N.Pairing.Lattice.root).mpr (.inr ⟨scalar (-1),rfl⟩)),rfl,rfl⟩
+
+theorem cycleIff (h : IntegralFamily P) :
+    Neutral P ↔ ∃ u, P u ∧ Cycles u :=
+  (birthIff h).trans h.rigidity.symm
+
+
+/-! ### Actual N births and the photon's pre-existing relative state -/
+
+open N.Pairing.Ensemble
+attribute [local instance] phaseDecEq phaseMem
+
+private theorem onList {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ t => exact ih (split _ _ all).2 t
+
+theorem partnerIff (h : IntegralFamily P) {r : V} (hr : r ∈ BirthCube.corners) :
+    P (grid r) ↔ Full P := by
+  have rows : BirthCube.corners.all (fun z => decide
+    (norm z = 4 ∧ norm (add (scalar two) z) = 4)) = true := rfl
+  have ok := onList rows hr
+  obtain ⟨u,s⟩ := of_decide_eq_true ok
+  constructor
+  · intro p
+    have base : P (grid (scalar two)) :=
+      h.respects (q := value (.integral (scalar 1))) rfl (h.whole _)
+    exact forces h ⟨scalar two,r,base,p,u,s⟩
+  · intro full
+    obtain ⟨x,e,_,_⟩ := (BirthCube.realized r).mp hr
+    have a : Whole N.Pairing.Lattice.root := (parityClass _).mpr (.inr ⟨scalar (-1),rfl⟩)
+    have b : Whole clock := (parityClass _).mpr (.inl ⟨j,rfl⟩)
+    exact (full _).mpr (e ▸ closedReading a b x.val)
+
+/-- The equivalence already holds for any one of the unit births at
+the reference path in the original N example. -/
+theorem pathIff (h : IntegralFamily P) (r : N.Pairing.Path) (u : exampleCount r = 1)
+    (birth : Step exampleCount [leaf N.Pairing.blank] [leaf r,leaf N.Pairing.blank]) :
+    P (grid (interpret N.Pairing.Lattice.root clock r.val)) ↔ Full P :=
+  partnerIff h ((BirthCube.realized _).mpr ⟨r,rfl,u,birth⟩)
+
+/-- One relative imprint of any one of the 24 photon frames suffices.
+The condition concerns the original birth imprint, not the coordinates
+chosen for an encoding of the observed frame. -/
+theorem photonIff (h : IntegralFamily P) {f} (hf : f ∈ frameList) :
+    P (grid (BirthCube.PrimeWave.imprint (BirthCube.decode f))) ↔ Full P :=
+  partnerIff h (BirthCube.PrimeWave.birth (BirthCube.fromFrame hf).1).2.1
+
+
+theorem studio :
+    let f := ((j : V),neg k)
+    let r := BirthCube.PrimeWave.imprint (BirthCube.decode f)
+    r = ⟨-1,1,-1,1⟩ ∧ norm r = 4 ∧ norm (add (scalar two) r) = 4 ∧
+      ∃ x : N.Pairing.Path, interpret N.Pairing.Lattice.root clock x.val = r ∧
+        exampleCount x = 1 ∧ Step exampleCount [leaf N.Pairing.blank] [leaf x,leaf N.Pairing.blank] := by
+  have h : (j,neg k) ∈ frameList := (frameTable.2.2 _ _).mp ⟨rfl,rfl,rfl,rfl,rfl⟩
+  exact ⟨rfl,rfl,rfl,(BirthCube.realized _).mp
+    (BirthCube.PrimeWave.birth (BirthCube.fromFrame h).1).2.1⟩
+
+/-! ### Separating the frame code from the birth imprint -/
+
+def Ordinary (q : H) := ∃ a, same q (value (.integral a))
+
+theorem ordinaryFamily : IntegralFamily Ordinary where
+  respects e := fun ⟨a,h⟩ => ⟨a,equivalence.trans (equivalence.symm e) h⟩
+  whole a := ⟨a,rfl⟩
+  lengths := by
+    rintro q ⟨a,e⟩
+    exact hurwitzFamily.lengths (q := q) ⟨.integral a,e⟩
+  shiftBy := by
+    rintro q ⟨a,e⟩ b
+    refine ⟨add a b,?_⟩
+    have one (x : V) : scale 1 x = x := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+    change scale 1 q.num = scale (Int.ofNat q.den) a at e
+    change scale 1 (add q.num (scale (Int.ofNat q.den) b)) =
+      scale (Int.ofNat q.den) (add a b)
+    rw [one] at e
+    rw [one,e]
+    apply Q.eq <;> exact (mul_add _ _ _).symm
+
+theorem ordinaryIncomplete : ¬Full Ordinary := by
+  intro full
+  obtain ⟨a,h⟩ := (full omega).mpr ⟨.half (scalar 0),rfl⟩
+  have odd : two * a.w = 1 := (congrArg Q.w h).symm
+  have z := undoOfOne _ odd
+  rw [z,mul_zero] at odd
+  exact one_ne_zero odd.symm
+
+theorem separates {f} (hf : f ∈ frameList) :
+    Ordinary (value (.integral (OnePhoton.pack f))) ∧
+    ¬ Ordinary (grid (BirthCube.PrimeWave.imprint (BirthCube.decode f))) :=
+  ⟨ordinaryFamily.whole _,fun p => ordinaryIncomplete ((photonIff ordinaryFamily hf).mp p)⟩
+
+#print axioms coordinates
+#print axioms birthIff
+#print axioms cycleIff
+#print axioms partnerIff
+#print axioms pathIff
+#print axioms photonIff
+#print axioms studio
+#print axioms ordinaryFamily
+#print axioms ordinaryIncomplete
+#print axioms separates
+end ToN.Time.Glider.BirthLattice
+
+/-! ## Return from Hurwitz arithmetic and time to the operations of N
+
+For each choice of the two Hurwitz readings, compare trees by their
+observed amplitude in all N expressions, including delayed executions.
+Everything below uses doubled integer coordinates, as in Lattice.interpret.
+No identifiers for syntax nodes occur in a state.
+-/
+namespace ToN.HurwitzReturn
+open FTN.Hamilton FTN.Hamilton.Scalar N N.Category N.Pairing.Lattice
+
+abbrev D := { v : V // Whole v }
+
+local instance : Add D := ⟨fun a b => ⟨add a.val b.val,N.Pairing.Lattice.plus a.property b.property⟩⟩
+local instance : Mul D := ⟨fun a b => ⟨halve (mul a.val b.val),(multiply a.property b.property).1⟩⟩
+local instance : Zero D := ⟨⟨scalar 0,⟨.integral (scalar 0),rfl⟩⟩⟩
+local instance : One D := ⟨⟨scalar two,⟨.integral (scalar 1),rfl⟩⟩⟩
+
+private theorem prod (x y : D) : scale two (x*y).val = mul x.val y.val :=
+  (multiply x.property y.property).2
+
+private theorem twiceAdd (x y : V) : scale two (add x y) = add (scale two x) (scale two y) :=
+  Q.eq (mul_add _ _ _) (mul_add _ _ _) (mul_add _ _ _) (mul_add _ _ _)
+
+private theorem assoc (x y z : D) : x*y*z = x*(y*z) := by
+  apply Subtype.ext
+  apply scaleInject
+  rw [prod,prod]
+  apply scaleInject
+  rw [← homogeneous,prod,← scale_mul,prod,associative]
+
+private theorem left (x y z : D) : (x+y)*z = x*z+y*z := by
+  apply Subtype.ext
+  apply scaleInject
+  change scale two ((x+y)*z).val = scale two (add (x*z).val (y*z).val)
+  rw [prod,twiceAdd,prod,prod]
+  exact linear _ _ _
+
+private theorem right (x y z : D) : x*(y+z) = x*y+x*z := by
+  apply Subtype.ext
+  apply scaleInject
+  change scale two (x*(y+z)).val = scale two (add (x*y).val (x*z).val)
+  rw [prod,twiceAdd,prod,prod]
+  exact right_linear _ _ _
+
+private theorem unit (x : D) : 1*x = x := by
+  apply Subtype.ext
+  apply scaleInject
+  rw [prod]
+  exact scalar_left _ _
+
+private theorem unitR (x : D) : x*1 = x := by
+  apply Subtype.ext
+  apply scaleInject
+  rw [prod]
+  exact right_scalar _ _
+
+private theorem empty (x : D) : 0*x = 0 := by
+  apply Subtype.ext
+  apply scaleInject
+  rw [prod]
+  change mul (scalar 0) x.val = scale two (scalar 0)
+  rw [scalar_left]
+  apply Q.eq <;> exact (zero_mul _).trans (mul_zero _).symm
+
+private theorem emptyR (x : D) : x*0 = 0 := by
+  apply Subtype.ext
+  apply scaleInject
+  rw [prod]
+  change mul x.val (scalar 0) = scale two (scalar 0)
+  rw [right_scalar]
+  apply Q.eq <;> exact (zero_mul _).trans (mul_zero _).symm
+
+private theorem clearL (x : D) : 0+x = x := by
+  apply Subtype.ext
+  exact Q.eq (zero_add _) (zero_add _) (zero_add _) (zero_add _)
+private theorem clearR (x : D) : x+0 = x := by
+  apply Subtype.ext
+  exact Q.eq (add_zero _) (add_zero _) (add_zero _) (add_zero _)
+private theorem swap (x y : D) : x+y = y+x := by
+  apply Subtype.ext
+  exact Q.eq (add_comm _ _) (add_comm _ _) (add_comm _ _) (add_comm _ _)
+private theorem split (x y z w : D) : (x+y)+(z+w) = (x+z)+(y+w) := by
+  apply Subtype.ext
+  apply Q.eq <;> exact interchange _ _ _ _
+
+
+/-! ### The two responses of an action
+
+A pair (p,n) acts on two independently supplied quaternions u,v as
+p·u + n·v. Reversal exchanges u and v when applying a negative leaf.
+Composition of such actions gives the rule for a stored sequence.
+-/
+abbrev C := D × D
+def weigh (c : C) (u v : D) := c.1*u+c.2*v
+def merge (c d : C) : C := (c.1+d.1,c.2+d.2)
+def raise (a : D) (c : C) : C := (a*c.1,a*c.2)
+def chain (c d : C) : C := (weigh c d.1 d.2,weigh c d.2 d.1)
+def blend (c d e : C) : C := (weigh c d.1 e.1,weigh c d.2 e.2)
+
+private theorem wPos (u v : D) : weigh (1,0) u v = u := by
+  change 1*u+0*v = u
+  rw [unit,empty,clearR]
+
+private theorem wNeg (u v : D) : weigh (0,1) u v = v := by
+  change 0*u+1*v = v
+  rw [unit,empty,clearL]
+
+private theorem wMerge (c d : C) (u v : D) :
+    weigh (merge c d) u v = weigh c u v + weigh d u v := by
+  unfold weigh merge
+  dsimp only
+  rw [left,left,split]
+
+private theorem wRaise (a : D) (c : C) (u v : D) :
+    weigh (raise a c) u v = a * weigh c u v := by
+  unfold weigh raise
+  dsimp only
+  rw [assoc,assoc,right]
+
+private theorem wChain (c d : C) (u v : D) :
+    weigh (chain c d) u v = weigh c (weigh d u v) (weigh d v u) := by
+  unfold chain weigh
+  dsimp only
+  rw [left,left,assoc,assoc,assoc,assoc,split,right,right,swap (c.2*(d.1*v))]
+
+variable (a b : D)
+
+def coeff : Category → C
+  | construct => (1,0)
+  | refute => (0,1)
+  | pile x => raise a (coeff x)
+  | tick x => raise b (coeff x)
+  | parallel x y => merge (coeff x) (coeff y)
+  | sequence x y => chain (coeff x) (coeff y)
+
+/-- For arbitrary stored constructions in BOTH roles. The opposite order
+of a stored sequence is consulted precisely when the right input flips. -/
+theorem executePair (x y : Category) :
+    coeff a b (act x y) = blend (coeff a b x) (coeff a b y) (coeff a b (dual y)) ∧
+    coeff a b (dual (act x y)) = blend (coeff a b x) (coeff a b (dual y)) (coeff a b y) := by
+  induction x generalizing y with
+  | construct =>
+    rw [act,coeff]
+    unfold blend
+    rw [wPos,wPos,wPos,wPos]
+    exact ⟨rfl,rfl⟩
+  | refute =>
+    rw [act,involution,coeff]
+    unfold blend
+    rw [wNeg,wNeg,wNeg,wNeg]
+    exact ⟨rfl,rfl⟩
+  | pile x h | tick x h =>
+    rw [act,dual,coeff,coeff,coeff,(h y).1,(h y).2]
+    unfold blend
+    rw [wRaise,wRaise,wRaise,wRaise]
+    exact ⟨rfl,rfl⟩
+  | parallel x z h g =>
+    rw [act,dual,coeff,coeff,coeff,(h y).1,(h y).2,(g y).1,(g y).2]
+    unfold blend
+    rw [wMerge,wMerge,wMerge,wMerge]
+    exact ⟨rfl,rfl⟩
+  | sequence x z h g =>
+    rw [act,coeff,(h _).1,(h _).2,(g y).1,(g y).2]
+    unfold blend
+    rw [wChain,wChain,wChain,wChain]
+    exact ⟨rfl,rfl⟩
+
+
+def amp (x : Category) : D := ⟨interpret a.val b.val x,closedReading a.property b.property x⟩
+
+/-- Pointwise reconstruction of the reading by the two coefficients.
+The right argument need not be sequence-free. -/
+theorem action (x y : Category) :
+    amp a b (act x y) = weigh (coeff a b x) (amp a b y) (amp a b (dual y)) ∧
+    amp a b (dual (act x y)) = weigh (coeff a b x) (amp a b (dual y)) (amp a b y) := by
+  induction x generalizing y with
+  | construct => exact ⟨(wPos _ _).symm,(wPos _ _).symm⟩
+  | refute => rw [act,involution,coeff,wNeg,wNeg]; exact ⟨rfl,rfl⟩
+  | pile x h | tick x h =>
+    rw [act,dual,coeff,wRaise,wRaise,← (h y).1,← (h y).2]
+    exact ⟨rfl,rfl⟩
+  | parallel x z h g =>
+    rw [act,dual,coeff,wMerge,wMerge,← (h y).1,← (g y).1,← (h y).2,← (g y).2]
+    exact ⟨rfl,rfl⟩
+  | sequence x z h g =>
+    rw [act,coeff,wChain,wChain,← (g y).1,← (g y).2]
+    exact h _
+
+def test := sequence construct construct
+def minus : D := ⟨scalar (-two),⟨.integral (scalar (-1)),by apply Q.eq <;> rfl⟩⟩
+def signed (c : C) := weigh c 1 minus
+def total (c : C) := weigh c 1 1
+
+theorem readings (x : Category) :
+    amp a b x = signed (coeff a b x) ∧
+    amp a b (act x test) = total (coeff a b x) := by
+  have blank : amp a b (act x construct) = amp a b x := by
+    apply Subtype.ext
+    apply scaleInject
+    exact (execute a.property b.property x (y := construct) trivial).trans (right_scalar _ _)
+  exact ⟨blank.symm.trans (action a b x construct).1,(action a b x test).1⟩
+
+private theorem signValue (x : D) : (x*minus).val = neg x.val := by
+  apply scaleInject
+  rw [prod]
+  change mul x.val (scalar (-two)) = _
+  rw [right_scalar]
+  apply Q.eq <;> exact (neg_mul _ _).trans (mul_neg _ _).symm
+
+theorem measured (c : C) :
+    (signed c).val = add c.1.val (neg c.2.val) ∧ (total c).val = add c.1.val c.2.val := by
+  unfold signed total weigh
+  rw [unitR,unitR]
+  exact ⟨congrArg (add _) (signValue c.2),rfl⟩
+
+def recover (s t : V) : V × V := (halve (add t s),halve (add t (neg s)))
+
+theorem inverse (c : C) :
+    recover (signed c).val (total c).val = (c.1.val,c.2.val) := by
+  have pos (u v : Int) : (u+v)+(u + -v) = two*u := by
+    rw [interchange,add_neg,add_zero,two,add_mul,one_mul]
+  have negs (u v : Int) : (u+v)+ -(u + -v) = two*v := by
+    rw [neg_add,neg_neg,interchange,add_neg,zero_add,two,add_mul,one_mul]
+  have m (x y : V) : add (add x y) (add x (neg y)) = scale two x :=
+    Q.eq (pos _ _) (pos _ _) (pos _ _) (pos _ _)
+  have n (x y : V) : add (add x y) (neg (add x (neg y))) = scale two y :=
+    Q.eq (negs _ _) (negs _ _) (negs _ _) (negs _ _)
+  have undo (x : D) : halve (scale two x.val) = x.val := by
+    rw [← right_scalar]
+    exact congrArg Subtype.val (unitR x)
+  rw [recover,(measured c).1,(measured c).2,m,n,undo,undo]
+
+
+/-! ### Arithmetic on the four Hurwitz values at each time -/
+abbrev State := C × C
+abbrev Signal := Nat → State
+def initial : State := ((1,0),(0,1))
+def flip (v : State) : State := (v.2,v.1)
+def leftBy (u : D) (v : State) : State := (raise u v.1,raise u v.2)
+def combine (x y : State) : State := (merge x.1 y.1,merge x.2 y.2)
+def store (x y : State) : State := (chain x.1 y.1,chain y.2 x.2)
+def applyNow (x y : State) : State := (blend x.1 y.1 y.2,blend x.1 y.2 y.1)
+def clockAt (b : D) : Nat → State
+  | 0 => initial
+  | n+1 => leftBy b (clockAt b n)
+
+def snapshot (x : Category) : State := (coeff a b x,coeff a b (dual x))
+def history (x : Category) : Signal := fun t => snapshot a b (Timed.atTime t x)
+
+private theorem flipAt (t : Nat) (x : Category) :
+    history a b (dual x) t = flip (history a b x t) := by
+  unfold history snapshot Timed.atTime
+  rw [graftDual,involution]
+  rfl
+
+private theorem start (t : Nat) : history a b construct t = clockAt b t := by
+  change snapshot a b (FTN.numeral t) = _
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [clockAt,← ih]
+    rfl
+
+private theorem delay (t : Nat) (x : Category) :
+    history a b (τ x) t = history a b x (t+1) := by
+  have h : Timed.atTime 1 x = τ x := graftStep x
+  unfold history
+  rw [← h,Timed.plus,Nat.add_comm 1 t]
+
+private theorem live (t : Nat) (x y : Category) :
+    history a b (act x y) t = applyNow (history a b x 0) (history a b y t) := by
+  unfold history snapshot
+  rw [Timed.throughAction,Timed.atZero]
+  exact Prod.ext (executePair a b _ _).1 (executePair a b _ _).2
+
+/-- These equations use only the two supplied Hurwitz elements, addition,
+multiplication, ordering of the arguments, and time. Execution fixes its
+operator at the time of application. A stored sequence ages both inputs. -/
+theorem operations (x y : Category) (t : Nat) :
+    history a b refute t = flip (clockAt b t) ∧
+    history a b (pile x) t = leftBy a (history a b x t) ∧
+    history a b (parallel x y) t = combine (history a b x t) (history a b y t) ∧
+    history a b (sequence x y) t = store (history a b x t) (history a b y t) ∧
+    history a b (τ x) t = history a b x (t+1) ∧
+    history a b (act x y) t = applyNow (history a b x 0) (history a b y t) := by
+  refine ⟨?_,rfl,rfl,rfl,delay a b t x,live a b t x y⟩
+  exact (flipAt a b t construct).trans (congrArg flip (start a b t))
+
+def Same (x y : Category) := ∀ t, history a b x t = history a b y t
+
+/-- Every definable use of the inputs preserves equality of the records. -/
+theorem substitute {ι : Type} {u : Alphabet} {f : (ι → Category) → Category}
+    (e : Express u f) {x y : ι → Category} (h : ∀ i, Same a b (x i) (y i)) :
+    Same a b (f x) (f y) := by
+  induction e with
+  | var i => exact h i
+  | yes _ | no _ => exact fun _ => rfl
+  | up _ _ ih => exact fun t => congrArg (leftBy a) (ih t)
+  | next _ _ ih => exact fun t => congrArg (leftBy b) (ih t)
+  | both _ _ _ p q => intro t; have z := congr (congrArg combine (p t)) (q t); exact z
+  | chain _ _ _ p q => intro t; have z := congr (congrArg store (p t)) (q t); exact z
+  | flip _ _ ih => intro t; rw [flipAt,flipAt,ih t]
+  | evolve _ _ ih => intro t; rw [delay,delay,ih (t+1)]
+  | apply _ _ _ p q => intro t; rw [live,live,p 0,q t]
+
+
+/-! ### Recovery and completeness for arbitrary expressions -/
+
+def probe (x : Category) : V × V :=
+  ((amp a b x).val,(amp a b (act x test)).val)
+
+theorem recoverPair (x : Category) :
+    recover (probe a b x).1 (probe a b x).2 =
+      ((coeff a b x).1.val,(coeff a b x).2.val) := by
+  unfold probe
+  rw [(readings a b x).1,(readings a b x).2]
+  exact inverse _
+
+private theorem agree {x y : Category} (p : probe a b x = probe a b y) :
+    coeff a b x = coeff a b y := by
+  have z := recoverPair a b x
+  rw [p,recoverPair] at z
+  exact Prod.ext (Subtype.ext (congrArg Prod.fst z.symm)) (Subtype.ext (congrArg Prod.snd z.symm))
+
+def Four (x y : Category) :=
+  ∀ t, let u := Timed.atTime t x
+       let v := Timed.atTime t y
+       probe a b u = probe a b v ∧ probe a b (dual u) = probe a b (dual v)
+
+/-- A context is any N expression of the original six operations with
+one unknown input. The variable may be used repeatedly, or ignored. -/
+def Contextual (x y : Category) :=
+  ∀ f : (Unit → Category) → Category, Express Vocabulary.six.alphabet f →
+    interpret a.val b.val (f (fun _ => x)) = interpret a.val b.val (f (fun _ => y))
+
+theorem sufficient {x y : Category} (s : Same a b x y) : Contextual a b x y := by
+  intro f e
+  have g := substitute a b e (x := fun _ => x) (y := fun _ => y) (fun _ => s) 0
+  unfold history at g
+  rw [Timed.atZero,Timed.atZero] at g
+  have r := congrArg Prod.fst g
+  have result := (readings a b (f (fun _ => x))).1.trans
+    ((congrArg signed r).trans (readings a b (f (fun _ => y))).1.symm)
+  exact congrArg Subtype.val result
+
+theorem necessary {x y : Category} (h : Contextual a b x y) : Four a b x y := by
+  let use := @Express Vocabulary.six.alphabet Unit
+  have no : use (fun _ => refute) := .no rfl
+  have yes : use (fun _ => construct) := .apply rfl no no
+  have twice : use (fun _ => test) := .chain rfl yes yes
+  have pair (f) (e : use f) :
+      probe a b (f (fun _ => x)) = probe a b (f (fun _ => y)) :=
+    Prod.ext (h f e) (h _ (.apply rfl e twice))
+  have delayed (n : Nat) : use (fun r => advance n (r ())) := by
+    induction n with
+    | zero => exact .var ()
+    | succ n ih => exact .evolve rfl ih
+  intro t
+  dsimp only
+  rw [Timed.compatible,Timed.compatible]
+  exact ⟨pair _ (delayed t),pair _ (.apply rfl no (delayed t))⟩
+
+/-- Exact equivalence, with both directions proved on all trees.
+This is observational equality. It need not imply syntactic equality. -/
+theorem exact (x y : Category) :
+    (Four a b x y ↔ Same a b x y) ∧ (Same a b x y ↔ Contextual a b x y) := by
+  have get : Four a b x y → Same a b x y :=
+    fun m t => Prod.ext (agree a b (m t).1) (agree a b (m t).2)
+  exact ⟨⟨get,fun s => necessary a b (sufficient a b s)⟩,
+    ⟨sufficient a b,fun c => get (necessary a b c)⟩⟩
+
+
+/-! ### What the return does and does not preserve -/
+
+private theorem commute (p q : C) : merge p q = merge q p :=
+  Prod.ext (swap _ _) (swap _ _)
+
+theorem differentTrees :
+    let x := parallel construct refute
+    let y := parallel refute construct
+    x ≠ y ∧ Contextual a b x y := by
+  refine ⟨(fun e => nomatch e),sufficient a b ?_⟩
+  intro t
+  rw [(operations a b construct refute t).2.2.1,(operations a b refute construct t).2.2.1]
+  exact Prod.ext (commute _ _) (commute _ _)
+
+/-- Equal amplitudes at the ports imply equal amplitudes in a fixed
+structural body, since all of its operations respect this equality. -/
+private theorem structural {ι : Type} {f : (ι → Category) → Category}
+    (e : Express Time.Glider.BirthCube.PrimeWave.core.alphabet f) {x y : ι → Category}
+    (h : ∀ i, amp a b (x i) = amp a b (y i)) : amp a b (f x) = amp a b (f y) := by
+  induction e with
+  | var i => exact h i
+  | yes _ | no _ => rfl
+  | up _ _ ih => exact congrArg (fun p : D => a*p) ih
+  | both _ _ _ p q =>
+    have sum (x y z w : D) (r : x = y) (s : z = w) : x+z = y+w := by rw [r,s]
+    exact sum _ _ _ _ p q
+  | chain _ _ _ p q =>
+    have m (x y z w : D) (r : x = y) (s : z = w) : x*z = y*w := by rw [r,s]
+    exact m _ _ _ _ p q
+  | next z _ _ | flip z _ _ | evolve z _ _ | apply z _ _ _ _ => cases z
+
+def zeroPair := parallel construct refute
+def doubled := parallel zeroPair zeroPair
+
+private theorem silent (n : Nat) :
+    amp a b (Timed.atTime n zeroPair) = amp a b (Timed.atTime n doubled) := by
+  have clean : Plain (FTN.numeral n) := by
+    induction n with
+    | zero => trivial
+    | succ n h => exact h
+  have z : (amp a b (Timed.atTime n zeroPair)).val = scalar 0 := by
+    change add (interpret a.val b.val (FTN.numeral n))
+      (interpret a.val b.val (dual (FTN.numeral n))) = scalar 0
+    rw [opposite a.property b.property clean]
+    apply Q.eq <;> exact add_neg _
+  apply Subtype.ext
+  change _ = add (amp a b (Timed.atTime n zeroPair)).val (amp a b (Timed.atTime n zeroPair)).val
+  rw [z]
+  rfl
+
+/-- A uniform expression with the four structural operations, fixed
+references and arbitrary input ages cannot express every interaction,
+even if only the immediate quaternion value of the output is required.
+The right test input can be held fixed. -/
+theorem noInteractionFormula
+    (f : (Timed.Wire Unit → Category) → Category)
+    (e : Express Time.Glider.BirthCube.PrimeWave.core.alphabet f) (t : Nat) :
+    ¬ ∀ x : Category, interpret a.val b.val (f (Timed.inputs (fun _ => x) t)) =
+      interpret a.val b.val (act x test) := by
+  intro formula
+  have h : ∀ i, amp a b (Timed.inputs (fun _ : Unit => zeroPair) t i) =
+      amp a b (Timed.inputs (fun _ : Unit => doubled) t i) := by
+    rintro ⟨_|u,p⟩
+    · rfl
+    · exact silent a b _
+  have z := congrArg Subtype.val (structural a b e h)
+  change interpret _ _ _ = interpret _ _ _ at z
+  rw [formula,formula] at z
+  exact (by decide : (4:Int) ≠ 8) (congrArg Q.w z)
+
+
+/-! ### A finite observation window for a quarter-turn clock -/
+
+def QuarterClock (u : D) := u*(u*(u*(u*1))) = 1
+
+theorem clockExample : QuarterClock (⟨clock,(parityClass _).mpr (.inl ⟨j,rfl⟩)⟩ : D) := rfl
+
+private theorem baseCycle (h : QuarterClock b) :
+    clockAt b 4 = initial := by
+  change ((b*(b*(b*(b*1))),b*(b*(b*(b*0)))),(b*(b*(b*(b*0))),b*(b*(b*(b*1))))) = _
+  unfold QuarterClock at h
+  rw [h,emptyR,emptyR,emptyR,emptyR]
+  rfl
+
+private theorem stable (h : QuarterClock b) (x : Category) :
+    history a b x 4 = history a b x 0 := by
+  induction x with
+  | construct => rw [start,start,baseCycle b h]; rfl
+  | refute => exact congrArg flip ((start a b 4).trans (baseCycle b h))
+  | pile _ p => exact congrArg (leftBy a) p
+  | tick _ p => exact congrArg (leftBy b) p
+  | parallel _ _ p q =>
+    have z := congr (congrArg combine p) q
+    exact z
+  | sequence _ _ p q =>
+    have z := congr (congrArg store p) q
+    exact z
+
+theorem cycle (h : QuarterClock b) (x : Category) (t : Nat) :
+    history a b x (t+4) = history a b x t := by
+  have z := stable a b h (Timed.atTime t x)
+  unfold history at z
+  rw [Timed.plus,Timed.atZero] at z
+  exact z
+
+def Window (x y : Category) :=
+  ∀ t : Nat, t < 4 →
+    let u := Timed.atTime t x
+    let v := Timed.atTime t y
+    probe a b u = probe a b v ∧ probe a b (dual u) = probe a b (dual v)
+
+theorem finiteExact (h : QuarterClock b) (x y : Category) :
+    Window a b x y ↔ Contextual a b x y := by
+  refine ⟨fun w => sufficient a b ?_,fun z t _ => necessary a b z t⟩
+  have first (t) (small : t < 4) : history a b x t = history a b y t :=
+    Prod.ext (agree a b (w t small).1) (agree a b (w t small).2)
+  let rec all (t : Nat) : history a b x t = history a b y t := by
+    match t with
+    | 0 | 1 | 2 | 3 => exact first _ (by decide)
+    | n+4 => exact (cycle a b h x n).trans ((all n).trans (cycle a b h y n).symm)
+  exact all
+
+
+def inputsFor (x y : Category) (i : Bool) := if i then y else x
+
+/-- The same obstruction with both arguments supplied independently.
+All fixed and live samples of the right argument remain available. -/
+theorem binaryLimit (f : (Timed.Wire Bool → Category) → Category)
+    (e : Express Time.Glider.BirthCube.PrimeWave.core.alphabet f) (t : Nat) :
+    ¬ ∀ x y : Category, interpret a.val b.val (f (Timed.inputs (inputsFor x y) t)) =
+      interpret a.val b.val (act x y) := by
+  intro formula
+  have h : ∀ i, amp a b (Timed.inputs (inputsFor zeroPair test) t i) =
+      amp a b (Timed.inputs (inputsFor doubled test) t i) := by
+    rintro ⟨_|(_|_),p⟩
+    · rfl
+    · exact silent a b _
+    · rfl
+  have z := congrArg Subtype.val (structural a b e h)
+  change interpret _ _ _ = interpret _ _ _ at z
+  rw [formula,formula] at z
+  exact (by decide : (4:Int) ≠ 8) (congrArg Q.w z)
+
+#print axioms binaryLimit
+#print axioms clockExample
+#print axioms executePair
+#print axioms action
+#print axioms readings
+#print axioms inverse
+#print axioms recoverPair
+#print axioms operations
+#print axioms substitute
+#print axioms exact
+#print axioms differentTrees
+#print axioms noInteractionFormula
+#print axioms cycle
+#print axioms finiteExact
+end ToN.HurwitzReturn
+
+
+/-! ## Each of the four named probes sees a distinction the other three miss
+
+The clock and lift are those of the existing neutral birth example.
+The preparation ages before the probe is supplied. All results below use
+the original N operations directly. The witnesses show irredundance among
+these four probes, without imposing a bound on differently chosen probes.
+-/
+namespace ToN.FourProbes
+open N N.Category N.Timed N.Pairing.Lattice FTN.Hamilton FTN.Hamilton.Scalar
+
+inductive Channel where
+  | direct | opposite | total | oppositeTotal
+
+private abbrev meter := interpret N.Pairing.Lattice.root clock
+
+def read (c : Channel) (x : Category) (t : Nat) : V :=
+  let u := atTime t x
+  let T := sequence construct construct
+  match c with
+  | .direct => meter u
+  | .opposite => meter (dual u)
+  | .total => meter (act u T)
+  | .oppositeTotal => meter (act (dual u) T)
+
+private theorem turn (x : Category) : meter (tick x) = mul j (meter x) := by
+  have a : Whole N.Pairing.Lattice.root := (parityClass _).mpr (.inr ⟨scalar (-1),rfl⟩)
+  have b : Whole clock := (parityClass _).mpr (.inl ⟨j,rfl⟩)
+  exact scaleInject ((multiply b (closedReading a b x)).2.trans (homogeneous two j _))
+
+private theorem fourth (x : Category) : meter (tick (tick (tick (tick x)))) = meter x := by
+  rw [turn,turn,turn,turn,← associative,← associative,← associative]
+  change mul (scalar 1) (meter x) = meter x
+  rw [scalar_left]
+  apply Q.eq <;> exact one_mul _
+
+private def Twin (x y : Category) : Prop := meter x = meter y ∧ meter (dual x) = meter (dual y)
+
+private theorem Twin.pileOf {x y} (h : Twin x y) : Twin (pile x) (pile y) :=
+  ⟨congrArg (fun z => halve (mul N.Pairing.Lattice.root z)) h.1,
+   congrArg (fun z => halve (mul N.Pairing.Lattice.root z)) h.2⟩
+
+private theorem Twin.tickOf {x y} (h : Twin x y) : Twin (tick x) (tick y) :=
+  ⟨congrArg (fun z => halve (mul clock z)) h.1,
+   congrArg (fun z => halve (mul clock z)) h.2⟩
+
+private theorem Twin.pairOf {x y z w} (h : Twin x y) (k : Twin z w) :
+    Twin (parallel x z) (parallel y w) :=
+  by
+    have sum {a b c d : V} (l : a = b) (r : c = d) : add a c = add b d :=
+      congr (congrArg add l) r
+    exact ⟨sum h.1 k.1,sum h.2 k.2⟩
+
+private theorem Twin.seqOf {x y z w} (h : Twin x y) (k : Twin z w) :
+    Twin (sequence x z) (sequence y w) :=
+  ⟨congrArg halve (congr (congrArg mul h.1) k.1),congrArg halve (congr (congrArg mul k.2) h.2)⟩
+
+private theorem Twin.dualOf {x y} (h : Twin x y) : Twin (dual x) (dual y) :=
+  ⟨h.2,by rw [involution,involution,h.1]⟩
+
+private theorem Twin.wait {x y} (h : Twin x y) : Twin (tick (tick (tick (tick x)))) y :=
+  ⟨(fourth x).trans h.1,(fourth (dual x)).trans h.2⟩
+
+private theorem stable (x : Category) : Twin (atTime 4 x) x := by
+  induction x with
+  | construct => exact Twin.wait (x := construct) ⟨rfl,rfl⟩
+  | refute => exact Twin.wait (x := refute) ⟨rfl,rfl⟩
+  | pile _ h => exact h.pileOf
+  | tick _ h => exact h.tickOf
+  | parallel _ _ h k => exact h.pairOf k
+  | sequence _ _ h k => exact h.seqOf k
+
+private theorem pending (x : Category) {y z} (h : Twin y z) :
+    Twin (act (atTime 4 x) y) (act x z) := by
+  induction x generalizing y z with
+  | construct => exact h.wait
+  | refute => exact h.dualOf.wait
+  | pile _ p => exact (p h).pileOf
+  | tick _ p => exact (p h).tickOf
+  | parallel _ _ p q => exact (p h).pairOf (q h)
+  | sequence _ _ p q => exact p (q h)
+
+/-- Four-tick periodicity of these observations holds even when the
+preparation contains arbitrarily nested stored sequences. -/
+theorem periodic (c : Channel) (x : Category) (t : Nat) :
+    read c x (t+4) = read c x t := by
+  let z := atTime t x
+  let T := sequence construct construct
+  have eq : Twin T T := ⟨rfl,rfl⟩
+  unfold read
+  rw [← N.Timed.plus]
+  cases c with
+  | direct => exact (stable z).1
+  | opposite => exact (stable z).2
+  | total => exact (pending z eq).1
+  | oppositeTotal =>
+    have d : atTime 4 (dual z) = dual (atTime 4 z) := graftDual z _
+    have f := (pending (dual z) eq).1
+    rw [d] at f
+    exact f
+
+
+private theorem allTimes {c x y}
+    (a : read c x 0 = read c y 0) (b : read c x 1 = read c y 1)
+    (d : read c x 2 = read c y 2) (e : read c x 3 = read c y 3) :
+    ∀ t, read c x t = read c y t
+  | 0 => a
+  | 1 => b
+  | 2 => d
+  | 3 => e
+  | t+4 => (periodic c x t).trans ((allTimes a b d e t).trans (periodic c y t).symm)
+
+-- Moving the lift across a stored sequence preserves the forward product.
+-- Reversing the sequence makes the two orders differ by j·root − root·j.
+private def u (s : Category) := sequence (pile s) (tick construct)
+private def v (s : Category) := pile (sequence s (tick construct))
+private def leftD := parallel (u construct) (v refute)
+private def rightD := parallel (u refute) (v construct)
+private def leftU := parallel (u construct) (u refute)
+private def rightU := parallel (v construct) (v refute)
+
+def witnesses : Channel → Category × Category
+  | .direct => (dual leftD,dual rightD)
+  | .opposite => (leftD,rightD)
+  | .total => (dual leftU,dual rightU)
+  | .oppositeTotal => (leftU,rightU)
+
+attribute [local instance] ToN.Time.Glider.phaseDecEq
+set_option maxHeartbeats 1800000 in
+/-- Every omitted probe separates two actual preparations at time zero,
+even given all future observations through the three other probes. -/
+theorem irredundant (c : Channel) :
+    ∃ x y, read c x 0 ≠ read c y 0 ∧ ∀ d, d ≠ c → ∀ t, read d x t = read d y t := by
+  refine ⟨(witnesses c).1,(witnesses c).2,?_,?_⟩
+  · intro e
+    have ne : (2 : Int) ≠ -2 := by decide
+    cases c <;> exact ne (congrArg Q.x e)
+  · intro d h
+    cases c <;> cases d
+    all_goals first | exact False.elim (h rfl) | apply allTimes <;> decide +kernel
+
+/-! ### Each of the sixteen probe and delay combinations is necessary
+within this particular table.
+
+Use the sum of four powers of the blank. After t ticks its direct
+and unsigned readings are the sum of the first four powers of j^t.
+This vanishes for t = 1, 2 and 3. Apply the construction on the
+appropriate side of reversal to isolate a single sample.
+-/
+private def gate : Category :=
+  let one := construct
+  let two := sequence one one
+  parallel (parallel one two) (parallel (sequence one two) (sequence two two))
+
+private def isolate (c : Channel) (x : Category) : Category :=
+  match c with
+  | .direct | .total => sequence x gate
+  | .opposite | .oppositeTotal => dual (sequence (dual x) gate)
+
+private def SameAt (c : Channel) (x y : Category) (t : Nat) :=
+  read c x t = read c y t
+
+set_option maxHeartbeats 5000000 in
+private theorem oneSample (c : Channel) :
+    ∃ x y, ¬ SameAt c x y 0 ∧ SameAt c x y 1 ∧ SameAt c x y 2 ∧ SameAt c x y 3 ∧
+    ∀ d, d ≠ c → ∀ t, SameAt d x y t := by
+  refine ⟨isolate c (witnesses c).1,isolate c (witnesses c).2,?_,?_,?_,?_,?_⟩
+  · intro e
+    have ne : (8 : Int) ≠ -8 := by decide
+    cases c <;> exact ne (congrArg Q.x e)
+  · unfold SameAt; cases c <;> decide +kernel
+  · unfold SameAt; cases c <;> decide +kernel
+  · unfold SameAt; cases c <;> decide +kernel
+  · intro d h
+    cases c <;> cases d
+    all_goals first | exact False.elim (h rfl) | apply allTimes <;> decide +kernel
+
+
+theorem sixteen (c : Channel) (n : Nat) (small : n < 4) :
+    ∃ x y, read c x n ≠ read c y n ∧
+      (∀ d, d ≠ c → ∀ t, read d x t = read d y t) ∧
+      ∀ t, t < 4 → t ≠ n → read c x t = read c y t := by
+  obtain ⟨x,y,ne,a,b,k,other⟩ := oneSample c
+  have shift (d) (p : Category) (s t) : read d (atTime s p) t = read d p (s+t) := by
+    unfold read
+    rw [N.Timed.plus]
+  have rest (s : Nat) (d) (u : d ≠ c) (t) :
+      read d (atTime s x) t = read d (atTime s y) t := by
+    rw [shift,shift]
+    exact other d u _
+  have neq : read c x 4 ≠ read c y 4 := by
+    rw [periodic c x 0,periodic c y 0]
+    exact ne
+  have a' : read c x 5 = read c y 5 := by
+    rw [periodic c x 1,periodic c y 1]
+    exact a
+  have b' : read c x 6 = read c y 6 := by
+    rw [periodic c x 2,periodic c y 2]
+    exact b
+  have choice : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 := by
+    match n with
+    | 0 | 1 | 2 | 3 => decide
+    | m+4 => exact False.elim (Nat.not_le_of_lt small (Nat.le_add_left 4 m))
+  rcases choice with rfl|rfl|rfl|rfl
+  all_goals
+    first
+    | refine ⟨atTime 0 x,atTime 0 y,by rw [shift,shift]; exact ne,rest 0,?_⟩
+    | refine ⟨atTime 3 x,atTime 3 y,by rw [shift,shift]; exact neq,rest 3,?_⟩
+    | refine ⟨atTime 2 x,atTime 2 y,by rw [shift,shift]; exact neq,rest 2,?_⟩
+    | refine ⟨atTime 1 x,atTime 1 y,by rw [shift,shift]; exact neq,rest 1,?_⟩
+  all_goals
+    intro t lt dif
+    rw [shift,shift]
+    match t with
+    | 0 | 1 | 2 | 3 => first | exact False.elim (dif rfl) | exact a | exact b | exact k | exact a' | exact b'
+    | u+4 => exact False.elim (Nat.not_le_of_lt lt (Nat.le_add_left 4 u))
+
+#print axioms periodic
+#print axioms irredundant
+#print axioms sixteen
+end ToN.FourProbes
+/-! ### Comparison with all N expressions for the original unit birth reading -/
+namespace ToN.HurwitzReturn
+open N N.Category N.Pairing.Lattice FTN.Hamilton ToN.FourProbes
+
+def liftValue : D := ⟨N.Pairing.Lattice.root,(parityClass _).mpr (.inr ⟨scalar (-1),rfl⟩)⟩
+def timeValue : D := ⟨clock,(parityClass _).mpr (.inl ⟨j,rfl⟩)⟩
+
+theorem tableExact (x y : Category) :
+    (∀ c t, t < 4 → FourProbes.read c x t = FourProbes.read c y t) ↔
+    Contextual liftValue timeValue x y := by
+  refine Iff.trans ?_ (finiteExact liftValue timeValue clockExample x y)
+  constructor
+  · exact fun f t h => ⟨Prod.ext (f .direct t h) (f .total t h),
+      Prod.ext (f .opposite t h) (f .oppositeTotal t h)⟩
+  · intro f c t h
+    obtain ⟨p,q⟩ := f t h
+    cases c with
+    | direct => exact congrArg Prod.fst p
+    | total => exact congrArg Prod.snd p
+    | opposite => exact congrArg Prod.fst q
+    | oppositeTotal => exact congrArg Prod.snd q
+
+/-- Deleting any one slot admits indistinguishable records whose
+outputs can still differ in a six-operation N context. This is a
+claim about subsets of this table, not arbitrary measurement designs. -/
+theorem deletion (c : Channel) (n : Nat) (h : n < 4) :
+    ∃ x y, ¬ Contextual liftValue timeValue x y ∧
+      ∀ d t, t < 4 → (d = c → t ≠ n) → FourProbes.read d x t = FourProbes.read d y t := by
+  obtain ⟨x,y,diff,others,times⟩ := sixteen c n h
+  refine ⟨x,y,fun g => diff ((tableExact x y).mpr g c n h),?_⟩
+  intro d t lt miss
+  have testEq (i j : Channel) : i = j ∨ i ≠ j := by
+    cases i <;> cases j <;> first | exact .inl rfl | exact .inr (fun e => nomatch e)
+  rcases testEq d c with rfl|ne
+  · exact times t lt (miss rfl)
+  · exact others d ne t
+
+#print axioms tableExact
+#print axioms deletion
+end ToN.HurwitzReturn
+
+
+/-! ## Recognizing an unknown operation from a single delayed reading
+
+Supply two known plain arguments. A nullary operation ignores both,
+a unary operation uses the first, and a binary operation uses both.
+Wait one tick on the resulting preparation before taking its reading.
+A decoder for one application only has to compare responses of the
+given candidates. It need not be told the arity or the generator.
+-/
+namespace ToN.ReturnProbe
+open N N.Category N.Source N.Vocabulary FTN.Hamilton N.Pairing.Lattice
+open SpinProbe.Pulse
+attribute [local instance] ToN.Time.Glider.phaseDecEq
+
+def applyTo (s : Symbol) (x y : Category) : Category :=
+  match s with
+  | .form .construct => construct
+  | .form .refute => refute
+  | .form .pile => pile x
+  | .form .tick => tick x
+  | .form .parallel => parallel x y
+  | .form .sequence => sequence x y
+  | .polarity => dual x
+  | .evolution => τ x
+  | .superposition => act x y
+
+def source : List Symbol :=
+  [.form .refute, .form .pile, .form .parallel, .form .sequence, .evolution, .superposition]
+
+def extended : List Symbol :=
+  source ++ [.form .construct, .form .tick, .polarity]
+
+def response (read : Category → V) (y : Category) (s : Symbol) : V :=
+  read (τ (applyTo s m_evolveLift y))
+
+def identify (candidates : List Symbol) (read : Category → V) (y : Category)
+    (v : V) : Option Symbol :=
+  candidates.find? fun s => decide (response read y s = v)
+
+/-- A single left and right argument for the six is a pair of signed chains.
+For the larger menu duplicate the positive blank on the right instead. -/
+theorem plainInputs : Plain m_evolveLift ∧ Plain m_lift ∧ Plain m_copy :=
+  ⟨trivial,trivial,⟨trivial,trivial⟩⟩
+
+theorem studioTable :
+    source.map (response (wave i j) m_lift) =
+      [neg j,scalar 1,add (neg i) k,j,neg k,scalar (-1)] := rfl
+
+/-- Doubled coordinates in the original birth reading. -/
+theorem birthTable :
+    source.map (response (interpret root clock) m_lift) =
+      [⟨0,0,-2,0⟩,⟨1,1,1,1⟩,⟨0,-2,-2,0⟩,⟨-1,-1,1,1⟩,⟨1,1,1,-1⟩,⟨-1,1,1,-1⟩] := rfl
+
+def Recognizes (candidates : List Symbol) (y : Category) (s : Symbol) :=
+  identify candidates (wave i j) y (response (wave i j) y s) = some s ∧
+  identify candidates (interpret root clock) y (response (interpret root clock) y s) = some s
+
+theorem recoverSix (s : Symbol) (h : six.alphabet s = true) : Recognizes source m_lift s := by
+  cases s with
+  | form k => cases k <;> first | exact ⟨rfl,rfl⟩ | cases h
+  | polarity => cases h
+  | evolution | superposition => exact ⟨rfl,rfl⟩
+
+theorem recoverNine (s : Symbol) : Recognizes extended m_copy s := by
+  cases s with
+  | form k => cases k <;> exact ⟨rfl,rfl⟩
+  | polarity | evolution | superposition => exact ⟨rfl,rfl⟩
+
+/-- No number of immediate tests with plain right arguments can
+distinguish stored sequence from action by either family of readings.
+The left argument may even contain stored sequences. -/
+theorem immediate (x y : Category) (plain : Plain y) :
+    (∀ a b, wave a b (applyTo (.form .sequence) x y) =
+      wave a b (applyTo .superposition x y)) ∧
+    (∀ a b, Whole a → Whole b →
+      interpret a b (applyTo (.form .sequence) x y) =
+      interpret a b (applyTo .superposition x y)) := by
+  refine ⟨fun a b => (product a b x plain).symm,?_⟩
+  intro a b ha hb
+  exact scaleInject ((multiply (closedReading ha hb x) (closedReading ha hb y)).2.trans
+    (execute ha hb x plain).symm)
+
+#print axioms plainInputs
+#print axioms studioTable
+#print axioms birthTable
+#print axioms recoverSix
+#print axioms recoverNine
+#print axioms immediate
+end ToN.ReturnProbe
+
+
+/-! ## Whole-tree responses and spatial arms of the Studio photon
+The seed here is the original plain Studio tree. We do not
+substitute its separately constructed, signed four-arm display.
+Lattice.interpret doubles coordinates. Pulse.wave and the unit phase
+use ordinary quaternion coordinates.
+-/
+namespace ToN.Time.Glider.StudioPhase
+open N N.Category N.Source FTN.Hamilton N.Pairing.Lattice
+open SpinProbe SpinProbe.Photon BirthCube.PrimeWave
+open ToN.HurwitzReturn
+
+def photon := studio m_lift
+def viewerLift : D := ⟨scale two i,(parityClass _).mpr (.inl ⟨i,rfl⟩)⟩
+
+/-- In the same order as FourProbes.Channel. -/
+def responses (a : D) (x : Category) (t : Nat) : List V :=
+  let y := Timed.atTime t x
+  let u := probe a timeValue y
+  let v := probe a timeValue (dual y)
+  [u.1,v.1,u.2,v.2]
+
+theorem repeatResponses (a : D) (x : Category) (t : Nat) :
+    responses a x (t+4) = responses a x t := by
+  have eq := HurwitzReturn.cycle a timeValue clockExample x t
+  have obs (u : Category) :
+      probe a timeValue u =
+        ((HurwitzReturn.signed (coeff a timeValue u)).val,(total (coeff a timeValue u)).val) := by
+    unfold probe
+    rw [(readings a timeValue u).1,(readings a timeValue u).2]
+  unfold responses
+  dsimp only
+  rw [obs,obs,obs,obs]
+  have p : coeff a timeValue (Timed.atTime (t+4) x) = coeff a timeValue (Timed.atTime t x) :=
+    congrArg Prod.fst eq
+  have q : coeff a timeValue (dual (Timed.atTime (t+4) x)) =
+      coeff a timeValue (dual (Timed.atTime t x)) := congrArg Prod.snd eq
+  rw [p,q]
+
+def unitPhase (t : Nat) := neg (Slit.phase j (t+1))
+
+theorem phaseRepeats (t : Nat) : unitPhase (t+4) = unitPhase t :=
+  congrArg neg (Slit.period (t+1))
+
+theorem whole (t : Nat) :
+    let s := scale 4 (unitPhase t)
+    responses viewerLift photon t = [scalar 0,scalar 0,scalar 0,scalar 0] ∧
+    responses liftValue photon t = [s,neg s,s,s] := by
+  match t with
+  | 0 | 1 | 2 | 3 => exact ⟨rfl,rfl⟩
+  | n+4 =>
+    rw [phaseRepeats,repeatResponses,repeatResponses]
+    exact whole n
+
+
+/-- A direct reading at the original neutral birth lift gives twice
+a Hurwitz unit. The first division removes the coordinate convention,
+the second removes the measured amplitude two. -/
+def fromBirth (t : Nat) : V := halve (halve (FourProbes.read .direct photon t))
+
+/-- The birth unit rotates the clock axis j into the viewer lift i. -/
+def fromRotation : V := halve (halve (Axes.turn N.Pairing.Lattice.root j))
+
+theorem rotation :
+    norm N.Pairing.Lattice.root = 4 ∧ Axes.turn N.Pairing.Lattice.root j = scale 4 i ∧
+    fromRotation = i := ⟨rfl,rfl,rfl⟩
+
+theorem phaseLaw (t : Nat) :
+    let u := fromBirth t
+    u = unitPhase t ∧ FourProbes.read .direct photon t = scale 4 u ∧
+    norm u = 1 ∧ fromBirth (t+1) = mul u j := by
+  match t with
+  | 0 | 1 | 2 | 3 => exact ⟨rfl,rfl,rfl,rfl⟩
+  | n+4 =>
+    have phase (k : Nat) : fromBirth (k+4) = fromBirth k := by
+      unfold fromBirth
+      rw [FourProbes.periodic]
+    rw [phase,phaseRepeats,FourProbes.periodic,show n+4+1 = n+1+4 from rfl,phase (n+1)]
+    exact phaseLaw n
+
+def resolve (u : V) : List V :=
+  let first := mul fromRotation u
+  let second := mul j first
+  [first,neg first,second,neg second]
+
+private theorem num (t : Nat) : Pulse.wave i j (FTN.numeral t) = Slit.phase j t := by
+  induction t with
+  | zero => rfl
+  | succ _ ih => exact congrArg (mul j) ih
+
+
+private theorem identity (t : Nat) :
+    let a := mul (neg k) (Slit.phase j t)
+    let b := mul (neg i) (Slit.phase j t)
+    [a,neg a,b,neg b] = resolve (unitPhase t) := by
+  match t with
+  | 0 | 1 | 2 | 3 => rfl
+  | n+4 =>
+    rw [Slit.period,phaseRepeats]
+    exact identity n
+
+/-- The four spatial readings are reconstructed at every tick from
+the one direct whole-tree birth reading and the two birth parameters. -/
+theorem decoded (t : Nat) :
+    fourReadings i j (advance t photon) = resolve (fromBirth t) := by
+  rw [(phaseLaw t).1]
+  change fourReadings i j (advance t (studio m_lift)) = _
+  rw [← compareArms,BirthCube.PrimeWave.signed]
+  change
+    [mul (neg k) (Pulse.wave i j (FTN.numeral t)),neg (mul (neg k) (Pulse.wave i j (FTN.numeral t))),
+     mul (neg i) (Pulse.wave i j (FTN.numeral t)),neg (mul (neg i) (Pulse.wave i j (FTN.numeral t)))] = _
+  rw [num]
+  exact identity t
+
+
+/-- The first arm determines the same unit phase. Thus the decoder
+neither loses information nor needs an external tick counter. -/
+def invert (xs : List V) : V :=
+  match xs with
+  | [] => scalar 0
+  | A::_ => mul (neg fromRotation) A
+
+theorem inverse (u : V) : invert (resolve u) = u := by
+  change mul (neg fromRotation) (mul fromRotation u) = u
+  rw [← associative]
+  change mul (scalar 1) u = u
+  rw [scalar_left]
+  apply Q.eq <;> exact Scalar.one_mul _
+
+theorem sameInformation (s t : Nat) :
+    fourReadings i j (advance s photon) = fourReadings i j (advance t photon) ↔
+    FourProbes.read .direct photon s = FourProbes.read .direct photon t := by
+  rw [decoded,decoded]
+  constructor
+  · intro e
+    have h := congrArg invert e
+    rw [inverse,inverse] at h
+    rw [(phaseLaw s).2.1,(phaseLaw t).2.1,h]
+  · intro e
+    unfold fromBirth
+    rw [e]
+
+private theorem silent (t : Nat) :
+    probe viewerLift timeValue (Timed.atTime t photon) = (scalar 0,scalar 0) ∧
+    probe viewerLift timeValue (dual (Timed.atTime t photon)) = (scalar 0,scalar 0) := by
+  have h := (whole t).1
+  unfold responses at h
+  have z {a b c d : V} (p : [a,b,c,d] = [scalar 0,scalar 0,scalar 0,scalar 0]) :
+      (a,c) = (scalar 0,scalar 0) ∧ (b,d) = (scalar 0,scalar 0) := by
+    obtain ⟨ha,hb⟩ := List.cons.inj p
+    obtain ⟨b0,hc⟩ := List.cons.inj hb
+    obtain ⟨c0,hd⟩ := List.cons.inj hc
+    obtain ⟨d0,_⟩ := List.cons.inj hd
+    exact ⟨Prod.ext ha c0,Prod.ext b0 d0⟩
+  exact z h
+
+/-- At the viewer lift every six-operation whole-tree context misses
+all differences between phases. Branch access still detects a turn. -/
+theorem distinction :
+    (∀ s t, Contextual viewerLift timeValue (advance s photon) (advance t photon)) ∧
+    fourReadings i j photon ≠ fourReadings i j (τ photon) := by
+  refine ⟨?_,?_⟩
+  · intro s t
+    apply (finiteExact viewerLift timeValue clockExample _ _).mp
+    intro n _
+    dsimp only
+    rw [← Timed.compatible,← Timed.compatible,Timed.plus,Timed.plus]
+    exact ⟨(silent _).1.trans (silent _).1.symm,(silent _).2.trans (silent _).2.symm⟩
+  · intro h
+    have e := (sameInformation 0 1).mp h
+    exact (by decide : (0 : Int) ≠ 4) (congrArg Q.w e)
+
+#print axioms repeatResponses
+#print axioms whole
+#print axioms rotation
+#print axioms phaseLaw
+#print axioms decoded
+#print axioms inverse
+#print axioms sameInformation
+#print axioms distinction
+end ToN.Time.Glider.StudioPhase
+
+/-! ## The three squares of pure primes of squared norm two
+
+Read a frame (d,A) with B = d × A by summing its two oriented axes.
+Two consecutive sums p = A + B and q = A − B determine the entire frame.
+These quaternions describe internal readings. No new sites are assigned.
+-/
+namespace ToN.Time.Glider.PrimeSquare
+open FTN.Hamilton FTN.Hamilton.Exact ToN.Motion N.Pairing.Lattice
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 2000000
+
+abbrev Frame := V × V
+
+def sum (f : Frame) : V := add f.2 (cross f.1 f.2)
+def difference (f : Frame) : V := add f.2 (neg (cross f.1 f.2))
+def encode (f : Frame) := (sum f,difference f)
+def decode (p q : V) := (halve (mul (conj p) q),halve (add p q))
+
+def points := OnePhoton.shell 2
+def neighbors (p : V) := points.filter fun q => decide (dot p q = 0)
+def pairs := points.flatMap fun p => (neighbors p).map fun q => (p,q)
+
+private theorem onList {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ t => exact ih (split _ _ all).2 t
+
+theorem catalog : points.length = 12 ∧ points.Nodup ∧ pairs.length = 24 ∧ pairs.Nodup ∧
+    ∀ p ∈ points, (neighbors p).length = 2 ∧ (neighbors p).Nodup := by
+  have rows : points.all (fun z => decide
+    ((neighbors z).length = 2 ∧ (neighbors z).Nodup)) = true := rfl
+  refine ⟨rfl,by decide,rfl,by decide,fun p h => ?_⟩
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+theorem pointIff (p : V) : p ∈ points ↔ p.w = 0 ∧ norm p = 2 := by
+  have rows : points.all (fun z => decide (z.w = 0 ∧ norm z = 2)) = true := rfl
+  refine ⟨fun h => ?_,fun z => OnePhoton.exhaustive (n := 2) (by decide) z.1 z.2⟩
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+theorem prime {p : V} (h : p ∈ points) : PrimeNorm (.integral p) := by
+  refine ⟨2,primeTwo,?_⟩
+  change (1 : Int)*norm p = 1*2
+  rw [((pointIff p).mp h).2]
+
+/-- Purity itself excludes every half-integral Hurwitz element. -/
+theorem covers (r : Hurwitz) :
+    ((value r).num.w = 0 ∧ HasNorm (value r) 2) ↔ ∃ p ∈ points, r = .integral p := by
+  constructor
+  · rintro ⟨pure,n⟩
+    obtain ⟨p,h,rfl⟩ := HurwitzLight.integral pure
+    change (1 : Int) * norm p = 1 * 2 at n
+    rw [Scalar.one_mul,Scalar.one_mul] at n
+    exact ⟨p,(pointIff p).mpr ⟨h,n⟩,rfl⟩
+  · rintro ⟨p,h,rfl⟩
+    obtain ⟨w,n⟩ := (pointIff p).mp h
+    refine ⟨w,?_⟩
+    change (1 : Int) * norm p = 1 * 2
+    rw [n]
+
+theorem pairIff (p q : V) :
+    (p,q) ∈ pairs ↔ p ∈ points ∧ q ∈ points ∧ dot p q = 0 := by
+  have sound : pairs.all (fun z => decide
+    (z.1 ∈ points ∧ z.2 ∈ points ∧ dot z.1 z.2 = 0)) = true := rfl
+  have full : points.all (fun u => points.all (fun v =>
+    decide (dot u v = 0 → (u,v) ∈ pairs))) = true := rfl
+  constructor
+  · intro h
+    have ok := onList sound h
+    exact of_decide_eq_true ok
+  · rintro ⟨u,v,w⟩
+    have row := onList full u
+    have ok := onList row v
+    exact of_decide_eq_true ok w
+
+theorem step {f : Frame} (h : f ∈ frameList) :
+    sum (OnePhoton.nextFrame f) = difference f ∧ difference f = mul (sum f) f.1 := by
+  have rows : frameList.all (fun z => decide
+    (sum (OnePhoton.nextFrame z) = difference z ∧ difference z = mul (sum z) z.1)) = true := rfl
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+theorem fromFrame {f : Frame} (h : f ∈ frameList) :
+    encode f ∈ pairs ∧ decode (sum f) (difference f) = f := by
+  have rows : frameList.all (fun z => decide
+    (encode z ∈ pairs ∧ decode (sum z) (difference z) = z)) = true := rfl
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+theorem fromPair {p q : V} (h : (p,q) ∈ pairs) :
+    decode p q ∈ frameList ∧ encode (decode p q) = (p,q) := by
+  have rows : pairs.all (fun z => decide
+    (decode z.1 z.2 ∈ frameList ∧ encode (decode z.1 z.2) = z)) = true := rfl
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+/-- Midpoints of successive edges of p, q, −p, −q, in the order of the
+four structural slots (first and opposite, then second and opposite). -/
+def midpoints (p q : V) : List V :=
+  [halve (add p q),halve (add (neg p) (neg q)),
+    halve (add (neg q) p),halve (add q (neg p))]
+
+/-- Multiplying by two before division exhibits exactness on this shell. -/
+theorem recover {f : Frame} (h : f ∈ frameList) :
+    let p := sum f
+    let q := difference f
+    let B := cross f.1 f.2
+    add p q = scale 2 f.2 ∧ add p (neg q) = scale 2 B ∧
+    mul (conj p) q = scale 2 f.1 ∧
+    halve (add p q) = f.2 ∧ halve (add p (neg q)) = B ∧
+    halve (mul (conj p) q) = f.1 ∧
+    midpoints p q = [f.2,neg f.2,B,neg B] := by
+  have rows : frameList.all (fun z =>
+    let p := sum z
+    let q := difference z
+    let B := cross z.1 z.2
+    decide (add p q = scale 2 z.2 ∧ add p (neg q) = scale 2 B ∧
+      mul (conj p) q = scale 2 z.1 ∧
+      halve (add p q) = z.2 ∧ halve (add p (neg q)) = B ∧
+      halve (mul (conj p) q) = z.1 ∧
+      midpoints p q = [z.2,neg z.2,B,neg B])) = true := rfl
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+theorem square {f : Frame} (h : f ∈ frameList) :
+    let p := sum f
+    let q := difference f
+    let n := OnePhoton.nextFrame
+    [p,q,neg p,neg q].Nodup ∧
+    encode (n f) = (q,neg p) ∧ encode (n (n f)) = (neg p,neg q) ∧
+    encode (n (n (n f))) = (neg q,p) ∧ n (n (n (n f))) = f := by
+  have rows : frameList.all (fun z =>
+    let p := sum z
+    let q := difference z
+    let n := OnePhoton.nextFrame
+    decide ([p,q,neg p,neg q].Nodup ∧
+      encode (n z) = (q,neg p) ∧ encode (n (n z)) = (neg p,neg q) ∧
+      encode (n (n (n z))) = (neg q,p) ∧ n (n (n (n z))) = z)) = true := rfl
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+/-- A first sample fixes the transverse plane. The second possible next
+sample reverses the heading and exchanges the two signed axes. -/
+theorem bothDirections {f : Frame} (h : f ∈ frameList) :
+    let p := sum f
+    let q := difference f
+    let g := (neg f.1,cross f.1 f.2)
+    g ∈ frameList ∧ encode g = (p,neg q) ∧ g ≠ f ∧
+    ∀ r, (p,r) ∈ pairs ↔ r = q ∨ r = neg q := by
+  have facts : frameList.all (fun z =>
+    let g := (neg z.1,cross z.1 z.2)
+    decide (g ∈ frameList ∧ encode g = (sum z,neg (difference z)) ∧ g ≠ z)) = true := rfl
+  have options : frameList.all (fun z => pairs.all (fun x => decide
+    (x.1 = sum z → x.2 = difference z ∨ x.2 = neg (difference z)))) = true := rfl
+  have row := onList options h
+  have ok := onList facts h
+  obtain ⟨i,j,k⟩ := of_decide_eq_true ok
+  refine ⟨i,j,k,fun r => ⟨?_,?_⟩⟩
+  · intro u
+    have chk := onList row u
+    exact of_decide_eq_true chk rfl
+  · rintro (rfl|rfl)
+    · exact (fromFrame h).1
+    · exact j ▸ (fromFrame i).1
+
+#print axioms catalog
+#print axioms pointIff
+#print axioms prime
+#print axioms covers
+#print axioms pairIff
+#print axioms step
+#print axioms fromFrame
+#print axioms fromPair
+#print axioms recover
+#print axioms square
+#print axioms bothDirections
+end ToN.Time.Glider.PrimeSquare
+
+
+/-! ## The prime square on every trajectory
+
+Each point of the square is a sum of the first and third signed slots.
+The translation remains a separate coordinate. All points below are
+internal quaternion values. No offsets in physical space are assumed.
+-/
+namespace ToN.Time.Glider.PrimeSquare
+open FTN.Hamilton FTN.Hamilton.Exact N N.Category N.Pairing.Lattice
+open ToN.Motion BirthCube.PrimeWave SpinProbe
+open ToN.HurwitzReturn
+
+def vertex (a b : V) (t : Nat) : V :=
+  add (track a b t).first (track a b t).second
+
+private theorem valid {d A : V} (h : (d,A) ∈ frameList) (t : Nat) :
+    let m := fromSeed (atSite (scalar 0) d A) t
+    (d,m.first) ∈ frameList ∧ m.second = cross d m.first := by
+  induction t with
+  | zero => exact ⟨h,rfl⟩
+  | succ t ih =>
+    obtain ⟨p,q⟩ := ih
+    obtain ⟨_,_,_,_,_,_,_,_,_,u,v,_⟩ := frameLaw p
+    dsimp only at u v ⊢
+    rw [fromSeed]
+    unfold move
+    dsimp only
+    rw [q,v]
+    exact ⟨u,rfl⟩
+
+theorem flight {d A : V} (h : (d,A) ∈ frameList) (t : Nat) :
+    let a := cross A d
+    let p := vertex a d t
+    let q := vertex a d (t+1)
+    (p,q) ∈ pairs ∧ PrimeNorm (.integral p) ∧
+      q = mul p d ∧ halve (mul (conj p) q) = d ∧
+      fourReadings a d (full (BirthCube.PrimeWave.times t)) = midpoints p q ∧
+      (track a d t).site = scale (Int.ofNat t) d := by
+  let m := fromSeed (atSite (scalar 0) d A) t
+  obtain ⟨a,b⟩ := valid h t
+  obtain ⟨eq,site,_⟩ := allTicks h t 1
+  have next : track (cross A d) d (t+1) = move m := (allTicks h (t+1) 1).1
+  have p : vertex (cross A d) d t = sum (d,m.first) := by
+    unfold vertex
+    rw [eq]
+    exact congrArg (add m.first) b
+  have q : vertex (cross A d) d (t+1) = difference (d,m.first) := by
+    unfold vertex
+    rw [next]
+    change add (neg m.second) m.first = add m.first (neg (cross d m.first))
+    rw [show m.second = _ from b]
+    apply Q.eq <;> exact Scalar.add_comm _ _
+  dsimp only
+  rw [p,q,BirthCube.PrimeWave.signed]
+  obtain ⟨_,_,_,_,_,dir,armsEq⟩ := recover a
+  have both := (fromFrame a).1
+  have pp := ((pairIff _ _).mp both).1
+  refine ⟨both,prime pp,(step a).2,dir,?_,site⟩
+  rw [eq,armsEq]
+  exact congrArg (fun x => [m.first,neg m.first,x,neg x]) b
+
+/-! ### From the neutral birth reading to the four corners -/
+def canonical (t : Nat) := mul (add i (neg k)) (StudioPhase.fromBirth t)
+
+theorem unitToPrime (t : Nat) : canonical t = vertex i j t := by
+  have go := StudioPhase.decoded t
+  unfold StudioPhase.photon at go
+  rw [← compareArms,BirthCube.PrimeWave.signed] at go
+  obtain ⟨first,rest⟩ := List.cons.inj go
+  obtain ⟨_,rest⟩ := List.cons.inj rest
+  obtain ⟨third,_⟩ := List.cons.inj rest
+  have pair : vertex i j t =
+      add (mul i (StudioPhase.fromBirth t)) (mul j (mul i (StudioPhase.fromBirth t))) :=
+    congr (congrArg add first) third
+  rw [pair,canonical,linear,← associative]
+  rfl
+
+theorem explicitCycle :
+    [canonical 0,canonical 1,canonical 2,canonical 3,canonical 4] =
+      [add (neg i) (neg k),add i (neg k),add i k,add (neg i) k,add (neg i) (neg k)] := rfl
+
+
+/-! ### Probing the exact signed expression used by the viewer
+
+In each tick the expression is rebuilt from its fixed and live samples.
+We probe the resulting expression immediately. This differs from aging
+all leaves of the original expression. The lattice uses doubled integer
+coordinates, and each equal pair of contributions supplies another two.
+-/
+open StudioPhase
+def displayed (t : Nat) := full (BirthCube.PrimeWave.times t)
+def channels (t : Nat) := responses viewerLift (displayed t) 0
+def reverseVertex (t : Nat) := mul (Slit.phase j t) (add (neg i) (neg k))
+
+private theorem displayRepeat (t : Nat) : channels (t+4) = channels t := by
+  let w := BirthCube.PrimeWave.times
+  have wires (z : Timed.Wire Empty) :
+      HurwitzReturn.Same viewerLift timeValue (w (t+4) z) (w t z) := by
+    rcases z with ⟨n,age⟩
+    cases age with
+    | fixed => exact fun _ => rfl
+    | live l =>
+      intro s
+      have h := HurwitzReturn.cycle viewerLift timeValue clockExample construct (t+l+s)
+      change snapshot _ _ (Timed.atTime s (Timed.atTime (t+4+l) construct)) =
+        snapshot _ _ (Timed.atTime s (Timed.atTime (t+l) construct))
+      rw [Timed.plus,Timed.plus,Nat.add_right_comm t 4 l,Nat.add_right_comm (t+l) 4 s]
+      exact h
+  have agree : HurwitzReturn.Same viewerLift timeValue (displayed (t+4)) (displayed t) :=
+    substitute viewerLift timeValue noInteraction wires
+  obtain ⟨f,g⟩ := ((HurwitzReturn.exact viewerLift timeValue _ _).1.mpr agree) 0
+  unfold channels responses
+  dsimp only
+  rw [f,g]
+
+private theorem canonicalRepeat (t : Nat) : canonical (t+4) = canonical t := by
+  unfold canonical fromBirth
+  rw [FourProbes.periodic]
+private theorem reverseRepeat (t : Nat) : reverseVertex (t+4) = reverseVertex t := by
+  rw [reverseVertex,Slit.period]
+  rfl
+
+theorem threeSignals (t : Nat) :
+    channels t = [scalar 0,scale 4 (reverseVertex t),scale 4 (canonical t),
+      scale 4 (reverseVertex (t+1))] := by
+  match t with
+  | 0 | 1 | 2 | 3 => rfl
+  | n+4 =>
+    rw [displayRepeat,reverseRepeat,canonicalRepeat,reverseRepeat (n+1)]
+    exact threeSignals n
+
+
+/-- Recover the current and next prime from *one* four-probe record.
+The opposite-total and opposite channels give the ordered pair on the
+reverse orbit, in the order that recovers the forward heading. The
+total channel supplies the actual current prime. No external phase index
+or knowledge of the heading is input to the decoder. -/
+private def front : List V → V
+  | x::_ => x
+  | [] => scalar 0
+
+private def rest : List V → List V
+  | _::xs => xs
+  | [] => []
+
+def twoPrimes (l : List V) : V × V :=
+  let unscale := fun v => halve (halve v)
+  let r := unscale (front (rest l))
+  let p := unscale (front (rest (rest l)))
+  let s := unscale (front (rest (rest (rest l))))
+  let d := (decode s r).1
+  (p, mul p d)
+
+theorem parse (t : Nat) :
+    twoPrimes (channels t) = (canonical t,canonical (t+1)) := by
+  match t with
+  | 0 | 1 | 2 | 3 => rfl
+  | n+4 =>
+    rw [displayRepeat,canonicalRepeat,canonicalRepeat (n+1)]
+    exact parse n
+
+theorem cornerToCorner (t : Nat) :
+    PrimeNorm (.integral (canonical t)) ∧ canonical (t+1) = mul (canonical t) j ∧
+    canonical (t+2) = neg (canonical t) ∧
+    fourReadings i j (advance t photon) = midpoints (canonical t) (canonical (t+1)) := by
+  have f : (j,neg k) ∈ frameList := (frameTable.2.2 _ _).mp ⟨rfl,rfl,rfl,rfl,rfl⟩
+  obtain ⟨_,prime,right,_,slots,_⟩ := flight f t
+  have opp : canonical (t+2) = neg (canonical t) := by
+    have step (n : Nat) : canonical (n+1) = mul (canonical n) j := by
+      rw [unitToPrime,unitToPrime]
+      exact (flight f n).2.2.1
+    rw [step (t+1),step t,associative]
+    change mul _ (scalar (-1)) = _
+    rw [right_scalar]
+    apply Q.eq <;> exact (neg_mul _ _).trans (congrArg Neg.neg (Scalar.one_mul _))
+  refine ⟨?_,?_,opp,?_⟩
+  · rw [unitToPrime]; exact prime
+  · rw [unitToPrime,unitToPrime]; exact right
+  · rw [unitToPrime,unitToPrime]
+    exact (compareArms t).symm.trans slots
+
+/-- Midpoints from the signed expression recover the slots of the
+original Studio preparation at the same tick. -/
+theorem bridge (t : Nat) :
+    let pair := twoPrimes (channels t)
+    fourReadings i j (advance t photon) = midpoints pair.1 pair.2 := by
+  rw [parse]
+  exact (cornerToCorner t).2.2.2
+
+#print axioms flight
+#print axioms unitToPrime
+#print axioms explicitCycle
+#print axioms threeSignals
+#print axioms parse
+#print axioms cornerToCorner
+#print axioms bridge
+end ToN.Time.Glider.PrimeSquare
+
+/-! ### Arithmetic criteria for the original ensemble moves
+
+The tests below concern the existing Ensemble.Step relation. A spin
+has a state and a reaction. The pair-annihilation criterion uses the
+states alone. A birth must retain the previous spin, and the new
+spin's reaction must itself have unit intensity.
+-/
+namespace ToN.HurwitzReactions
+open FTN.Hamilton FTN.Hamilton.Scalar N.Pairing N.Pairing.Ensemble N.Pairing.Lattice
+
+private theorem emptyIff {I : Count} (h : Single I) (s t : Spin) :
+    Step I [s,t] [] ↔ I (fork s.state t.state) = 0 := by
+  refine ⟨?_,fun z => .annihilate s t (.here _) (.here _) z⟩
+  intro m
+  cases m with
+  | spin p => cases p
+  | death _ r _ => cases r
+  | annihilate _ _ r q z =>
+    cases r with
+    | here => cases q; exact z
+    | there _ g =>
+      cases g with
+      | here => cases q; exact (h.exchange _ _).trans z
+      | there _ l => cases l
+
+private theorem growIff {I : Count} (h : Single I) (s t v : Spin) :
+    Step I [s] [t,v] ↔ v = s ∧ unit I t ∧ I (fork s.state t.state) = I s.state := by
+  have e : excess I (total [s]) t.state = excess I s.state t.state := by
+    rw [h.swap,project h,align,align,add_zero,h.swap]
+  constructor
+  · intro m
+    cases m with
+    | spin p => cases p with | cons _ _ _ g => cases g
+    | birth _ u p => exact ⟨rfl,u,(birth _ _).mpr (by rw [← e]; exact p)⟩
+    | death _ r _ => cases r with | there _ g => cases g
+    | annihilate _ _ r q _ =>
+      cases r with
+      | here => cases q
+      | there _ g => cases g
+  · rintro ⟨rfl,u,z⟩
+    exact .birth _ u ((congrArg (· + I t.state) e).trans ((birth _ _).mp z))
+
+variable {a b : V} (p : Whole a) (q : Whole b)
+include p q
+
+def valueOf (a b : V) (s : Spin) := interpret a b s.state.val
+
+/-- Coordinates are doubled throughout, so cancellation is still exact. -/
+theorem annihilation (s t : Spin) :
+    Step (meter a b) [s,t] [] ↔ valueOf a b s = neg (valueOf a b t) := by
+  refine (emptyIff (valid p q).toSingle s t).trans ?_
+  have sum : four * meter a b (fork s.state t.state) =
+      norm (add (valueOf a b s) (valueOf a b t)) :=
+    (intensity p q (fork s.state t.state)).2
+  have opp (v : V) : neg (neg v) = v := Q.eq (neg_neg _) (neg_neg _) (neg_neg _) (neg_neg _)
+  refine Iff.trans ?_ (ToN.Motion.zeroDifference _ _)
+  rw [opp]
+  refine Iff.trans ?_ (definite _)
+  rw [← sum]
+  exact ⟨fun e => by rw [e,mul_zero],fun e =>
+    Exact.cancelFactor (four_pos (R := Int)).2 (e.trans (mul_zero _).symm)⟩
+
+/-- This is a one-step transition, in either integral or half-integral
+coordinates. Restoring the factor of two renders unit norm as four. -/
+theorem birth (s t v : Spin) :
+    Step (meter a b) [s] [t,v] ↔ v = s ∧ unit (meter a b) t ∧
+      norm (add (valueOf a b s) (valueOf a b t)) = norm (valueOf a b s) := by
+  refine (growIff (valid p q).toSingle s t v).trans ?_
+  have sum : four * meter a b (fork s.state t.state) =
+      norm (add (valueOf a b s) (valueOf a b t)) :=
+    (intensity p q (fork s.state t.state)).2
+  have base : four * meter a b s.state = norm (valueOf a b s) :=
+    (intensity p q s.state).2
+  rw [← sum,← base]
+  exact ⟨fun ⟨e,u,g⟩ => ⟨e,u,congrArg (four*·) g⟩,fun ⟨e,u,g⟩ =>
+    ⟨e,u,Exact.cancelFactor (four_pos (R := Int)).2 g⟩⟩
+
+/-- A decomposition of a norm-two amplitude into two unit terms
+cannot be obtained by the single neutral birth of a unit spin.
+The doubled coordinates in the hypothesis have squared norm eight. -/
+theorem normTwoExcludesBirth (s t v : Spin) (u : meter a b s.state = 1)
+    (twoTerms : norm (add (valueOf a b t) (valueOf a b v)) = 8) :
+    ¬ Step (meter a b) [s] [t,v] := by
+  intro m
+  obtain ⟨rfl,_,e⟩ := (birth p q s t v).mp m
+  have ex : add (valueOf a b t) (valueOf a b v) = add (valueOf a b v) (valueOf a b t) :=
+    Q.eq (add_comm _ _) (add_comm _ _) (add_comm _ _) (add_comm _ _)
+  have base : norm (valueOf a b v) = four * meter a b v.state :=
+    (intensity p q v.state).2.symm
+  rw [ex,e,base,u] at twoTerms
+  exact (by decide : (4 : Int) ≠ 8) twoTerms
+
+omit p q in
+/-- A nontrivial birth does occur with the original half-unit reading.
+Both the birth and its reverse preserve the total squared norm. -/
+theorem exampleBirth :
+    Step exampleCount [leaf blank] [leaf up,leaf blank] ∧
+    Step exampleCount [leaf up,leaf blank] [leaf blank] ∧
+    exampleCount (total [leaf blank]) = 1 ∧
+    exampleCount (total [leaf up,leaf blank]) = 1 :=
+  ⟨.birth _ ⟨rfl,rfl⟩ rfl,.death _ (.here _) rfl,rfl,rfl⟩
+
+#print axioms normTwoExcludesBirth
+#print axioms exampleBirth
+#print axioms annihilation
+#print axioms birth
+end ToN.HurwitzReactions
+/-! ### Decompositions of a pure prime of squared norm two
+
+The total p uses ordinary coordinates. Each summand below is doubled
+to include all the half-integral units. The enumeration counts sums,
+independently of which Ensemble.Step transitions are possible.
+-/
+namespace ToN.HurwitzReactions
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.Exact N.Pairing.Lattice ToN.Time.Glider
+
+attribute [local instance] phaseDecEq phaseMem
+set_option maxHeartbeats 1800000
+set_option maxRecDepth 8192
+
+private theorem each {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have both (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (both _ _ all).1
+    | tail _ t => exact ih (both _ _ all).2 t
+
+private def doubled : Hurwitz → V
+  | .integral a => scale two a
+  | .half a => coords a
+
+private def unitList : List V :=
+  let u := SingleRotor.units.map doubled
+  u ++ u.map neg
+
+private theorem allUnits {x : V} (h : norm x = 4) : x ∈ unitList := by
+  obtain ⟨z,hz⟩ := (halfGrid x).mp ⟨1,h⟩
+  have t : HasNorm (grid x) 1 := by
+    change (1:Int) * norm x = 4 * 1
+    rw [h]
+    rfl
+  have r : x = doubled z := by
+    cases z with
+    | integral a =>
+      have one (v : V) : v = scale 1 v :=
+        Q.eq (one_mul _).symm (one_mul _).symm (one_mul _).symm (one_mul _).symm
+      exact (one _).trans hz
+    | half a => exact scaleInject hz
+  obtain ⟨i,s,rfl⟩ := Units.exhaustive z (scalarTrans (scalarEquivalence.symm (normCongr hz)) t)
+  rw [r]
+  rcases i with ⟨a,b⟩|⟨a,b,c⟩
+  · cases a <;> cases b <;> cases s <;> decide
+  · cases a <;> cases b <;> cases c <;> cases s <;> decide
+
+private def rest (p x : V) := add (scale two p) (neg x)
+
+private def earlier (x y : V) :=
+  decide (x.w > 0 ∨ (x.w = 0 ∧ (x.x ≠ 0 ∨ (x.y ≠ 0 ∧ y.z ≠ 0))))
+
+/-- For pure pairs take the earlier axis in the order i,j,k. For a
+half-integral pair take the member with positive scalar part first. -/
+def triples (p : V) :=
+  ((unitList.filter fun x => decide (norm (rest p x) = 4) && earlier x (rest p x)).map
+    fun x => (x,rest p x))
+
+def decompositions (p : V) := triples p ++ (triples p).map Prod.swap
+
+theorem three {p : V} (pure : p.w = 0) (sq : norm p = 2) :
+    (triples p).length = 3 ∧
+    ((triples p).filter fun z => decide (z.1.w = 0 ∧ z.2.w = 0)).length = 1 ∧
+    ((triples p).filter fun z => decide (z.1.w = 1 ∧ z.2.w = -1)).length = 2 ∧
+    (decompositions p).length = 6 ∧ (decompositions p).Nodup := by
+  have rows : (OnePhoton.shell 2).all (fun q => decide (
+    (triples q).length = 3 ∧
+    ((triples q).filter fun z => decide (z.1.w = 0 ∧ z.2.w = 0)).length = 1 ∧
+    ((triples q).filter fun z => decide (z.1.w = 1 ∧ z.2.w = -1)).length = 2 ∧
+    (decompositions q).length = 6 ∧ (decompositions q).Nodup)) = true := rfl
+  have ok := each rows (OnePhoton.exhaustive (n := 2) (by decide) pure sq)
+  exact of_decide_eq_true ok
+
+/-- No unit summands outside the six listed orders can have this sum. -/
+theorem complete {p : V} (pure : p.w = 0) (sq : norm p = 2) (x y : V) :
+    (x,y) ∈ decompositions p ↔ norm x = 4 ∧ norm y = 4 ∧ add x y = scale two p := by
+  have hit := OnePhoton.exhaustive (n := 2) (by decide) pure sq
+  have sound : (OnePhoton.shell 2).all (fun q => (decompositions q).all (fun z =>
+    decide (norm z.1 = 4 ∧ norm z.2 = 4 ∧ add z.1 z.2 = scale two q))) = true := rfl
+  have covers : (OnePhoton.shell 2).all (fun q => unitList.all (fun a =>
+    decide (norm (rest q a) = 4 → (a,rest q a) ∈ decompositions q))) = true := rfl
+  constructor
+  · intro u
+    have row := each sound hit
+    have ok := each row u
+    exact of_decide_eq_true ok
+  · rintro ⟨a,b,c⟩
+    have e : rest p x = y := by
+      unfold rest
+      rw [← c]
+      have cancelFirst (u v : Int) : u + v + -u = v := by
+        rw [add_comm u v,add_assoc,add_neg,add_zero]
+      apply Q.eq <;> exact cancelFirst _ _
+    have row := each covers hit
+    have ok := each row (allUnits a)
+    have good := of_decide_eq_true ok
+    rw [e] at good
+    exact good b
+
+/-! ### The two half-integral decompositions recover the birth edge
+
+For the forward turn write B = d × A. The next prime is A − B.
+In ordinary coordinates, if the edge runs from x to y, then
+x + (1 + y) = y + (1 + x) = A − B. The negative-scalar terms of the
+two half-integral decompositions are exactly these two endpoints.
+-/
+open ToN.Motion
+
+def nextSum (f : V × V) := add f.2 (neg (cross f.1 f.2))
+
+def edgeTerms (f : V × V) : List (V × V) :=
+  let (x,y) := BirthCube.decode f
+  [(scale two f.2,scale two (neg (cross f.1 f.2))),
+   (x,add (scalar two) y),(y,add (scalar two) x)]
+
+def edgeOrders (f : V × V) := edgeTerms f ++ (edgeTerms f).map Prod.swap
+
+theorem edgeDecompositions {f : V × V} (h : f ∈ frameList) :
+    let p := nextSum f
+    p.w = 0 ∧ norm p = 2 ∧ (BirthCube.decode f).1.w = -1 ∧
+    (BirthCube.decode f).2.w = -1 ∧ (edgeOrders f).Nodup ∧
+    ∀ x y, (x,y) ∈ edgeOrders f ↔ norm x = 4 ∧ norm y = 4 ∧ add x y = scale two p := by
+  have details : frameList.all (fun z => decide (
+    (nextSum z).w = 0 ∧ norm (nextSum z) = 2 ∧ (BirthCube.decode z).1.w = -1 ∧
+    (BirthCube.decode z).2.w = -1 ∧ (edgeOrders z).Nodup)) = true := rfl
+  have toTable : frameList.all (fun z => (edgeOrders z).all (fun u =>
+    decide (u ∈ decompositions (nextSum z)))) = true := rfl
+  have fromTable : frameList.all (fun z => (decompositions (nextSum z)).all (fun u =>
+    decide (u ∈ edgeOrders z))) = true := rfl
+  have ok := each details h
+  obtain ⟨o,n,xw,yw,d⟩ := of_decide_eq_true ok
+  refine ⟨o,n,xw,yw,d,fun x y => Iff.trans ?_ (complete o n x y)⟩
+  constructor
+  · intro u
+    have row := each toTable h
+    have yes := each row u
+    exact of_decide_eq_true yes
+  · intro u
+    have row := each fromTable h
+    have yes := each row u
+    exact of_decide_eq_true yes
+
+#print axioms edgeDecompositions
+#print axioms complete
+#print axioms three
+end ToN.HurwitzReactions
+
+
+
+namespace ToN.Time.Glider.HurwitzShells
+open FTN.Hamilton FTN.Hamilton.Exact ToN.Motion N.Pairing.Lattice
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 3000000
+
+/- A row v denotes grid v = v/2. The argument of shell is four times
+the squared length. Slices run in increasing order of real part. -/
+private def digits : List Int := [-2,-1,0,1,2]
+
+private theorem small {z : Int} (h : z.natAbs * z.natAbs ≤ 8) : z ∈ digits := by
+  have bad {m : Nat} (l : 3 ≤ m) (b : m*m ≤ 8) : False :=
+    (by decide : ¬ 3*3 ≤ (8 : Nat)) (Nat.le_trans (Nat.mul_le_mul l l) b)
+  match z with
+  | .ofNat 0 | .ofNat 1 | .ofNat 2 | .negSucc 0 | .negSucc 1 => decide
+  | .ofNat (n+3) => exact False.elim (bad (Nat.le_add_left 3 n) h)
+  | .negSucc (n+2) => exact False.elim (bad (Nat.le_add_left 3 n) h)
+
+private def expand {α β : Type} (l : List α) (f : α → List β) : List β :=
+  match l with
+  | [] => []
+  | x::xs => f x ++ expand xs f
+
+private theorem member {α β : Type} {l : List α} {f : α → List β} {x : α} {y : β}
+    (u : x ∈ l) (v : y ∈ f x) : y ∈ expand l f := by
+  induction l with
+  | nil => cases u
+  | cons a as ih =>
+    cases u with
+    | head => exact List.mem_append_left _ v
+    | tail _ g => exact List.mem_append_right _ (ih g)
+
+private def box : List V :=
+  expand digits fun w => expand digits fun x => expand digits fun y => expand digits fun z => [⟨w,x,y,z⟩]
+
+/-- Enumeration in the box of radius two. Complete for n ≤ 8 by exhaustive. -/
+def shell (n : Nat) := box.filter fun q => decide (norm q = Int.ofNat n)
+
+private theorem keep {α : Type} {l : List α} {p : α → Bool} {x : α}
+    (u : x ∈ l) (v : p x = true) : x ∈ l.filter p := by
+  induction l with
+  | nil => cases u
+  | cons a as ih =>
+    cases u with
+    | head => rw [List.filter_cons_of_pos v]; exact .head _
+    | tail _ h =>
+      cases t : p a with
+      | true => rw [List.filter_cons_of_pos t]; exact .tail _ (ih h)
+      | false =>
+        have no : ¬ p a = true := fun g => Bool.noConfusion (t.symm.trans g)
+        rw [List.filter_cons_of_neg no]; exact ih h
+
+private theorem onList {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ t => exact ih (split _ _ all).2 t
+
+
+theorem exhaustive {n : Nat} (bound : n ≤ 8) {q : V}
+    (size : norm q = Int.ofNat n) : q ∈ shell n := by
+  rcases q with ⟨w,x,y,z⟩
+  refine keep ?_ (decide_eq_true size)
+  have total : w.natAbs*w.natAbs + x.natAbs*x.natAbs + (y.natAbs*y.natAbs + z.natAbs*z.natAbs) = n := by
+    apply Int.ofNat.inj
+    change w*w + x*x + (y*y+z*z) = _ at size
+    rw [← Int.natAbs_mul_self (a := w),← Int.natAbs_mul_self (a := x),
+      ← Int.natAbs_mul_self (a := y),← Int.natAbs_mul_self (a := z)] at size
+    exact size
+  have lim := Nat.le_trans (Nat.le_of_eq total) bound
+  have first := Nat.le_trans (Nat.le_add_right _ _) lim
+  have rest := Nat.le_trans (Nat.le_add_left _ _) lim
+  exact member (small (z := w) (Nat.le_trans (Nat.le_add_right _ _) first))
+    (member (small (z := x) (Nat.le_trans (Nat.le_add_left _ _) first))
+    (member (small (z := y) (Nat.le_trans (Nat.le_add_right _ _) rest))
+      (member (small (z := z) (Nat.le_trans (Nat.le_add_left _ _) rest)) (.head _))))
+
+def units := shell 4
+def primes := shell 8
+def slices (l : List V) := digits.map fun w => (l.filter fun q => decide (q.w = w)).length
+
+theorem counts : (shell 0).length = 1 ∧ units.length = 24 ∧ primes.length = 24 ∧
+    units.Nodup ∧ primes.Nodup ∧ slices (shell 0) = [0,0,1,0,0] ∧
+    slices units = [1,8,6,8,1] ∧ slices primes = [6,0,12,0,6] ∧
+    slices (shell 0 ++ units ++ primes) = [7,8,19,8,7] :=
+  ⟨rfl,rfl,rfl,by decide,by decide,rfl,rfl,rfl,rfl⟩
+
+def rotor : V := add i (neg k)
+def forward (v : V) := mul rotor v
+def backward (v : V) := halve (mul (conj rotor) v)
+
+theorem equivariant (v : V) : forward (mul v j) = mul (forward v) j :=
+  (associative _ _ _).symm
+
+theorem scaling (v : V) : norm (forward v) = two * norm v := multiplicative rotor v
+
+theorem similarity (x y : V) : dot (forward x) (forward y) = two * dot x y := by
+  unfold forward
+  rw [adjoint,← associative, show mul (conj rotor) rotor = scalar two from rfl,
+    scalar_left,symmetric,dot_scale,symmetric y x]
+
+theorem photon (t : Nat) : forward (scale two (StudioPhase.fromBirth t)) =
+    scale two (PrimeSquare.vertex i j t) := by
+  rw [← PrimeSquare.unitToPrime t]
+  exact scale_mul _ _ _
+
+
+theorem unitIff (u : V) : u ∈ units ↔ norm u = 4 := by
+  have rows : units.all (fun x => decide (norm x = 4)) = true := rfl
+  exact ⟨fun h => by have z := onList rows h; exact of_decide_eq_true z,exhaustive (n := 4) (by decide)⟩
+
+theorem primeIff (p : V) : p ∈ primes ↔ norm p = 8 := by
+  have rows : primes.all (fun x => decide (norm x = 8)) = true := rfl
+  exact ⟨fun h => by have z := onList rows h; exact of_decide_eq_true z,exhaustive (n := 8) (by decide)⟩
+
+theorem gridNorm (v : V) (n : Nat) :
+    norm v = 4 * Int.ofNat n ↔ Whole v ∧ HasNorm (grid v) n := by
+  change _ ↔ Whole v ∧ (1:Int) * norm v = 4 * Int.ofNat n
+  rw [Scalar.one_mul]
+  exact ⟨fun h => ⟨(halfGrid v).mp ⟨n,h⟩,h⟩,fun h => h.2⟩
+
+theorem primeCertified {p : V} (h : p ∈ primes) :
+    ∃ q : Hurwitz, same (grid p) (value q) ∧ PrimeNorm q := by
+  obtain ⟨⟨q,e⟩,n⟩ := (gridNorm p 2).mp ((primeIff p).mp h)
+  exact ⟨q,e,2,primeTwo,scalarTrans (scalarEquivalence.symm (normCongr e)) n⟩
+
+def doubled : Hurwitz → V
+  | .integral a => scale two a
+  | .half a => coords a
+
+theorem represent (r : Hurwitz) : same (grid (doubled r)) (value r) := by
+  cases r with
+  | integral a => exact Q.eq (Scalar.one_mul _) (Scalar.one_mul _) (Scalar.one_mul _) (Scalar.one_mul _)
+  | half a => rfl
+
+theorem complete (r : Hurwitz) :
+    (HasNorm (value r) 1 ↔ doubled r ∈ units) ∧
+    (HasNorm (value r) 2 ↔ doubled r ∈ primes) := by
+  have e := normCongr (represent r)
+  have iff (n : Nat) : HasNorm (value r) n ↔ norm (doubled r) = 4 * Int.ofNat n :=
+    ⟨fun h => (gridNorm _ _).mpr ⟨⟨r,represent r⟩,scalarTrans e h⟩,
+      fun h => scalarTrans (scalarEquivalence.symm e) ((gridNorm _ _).mp h).2⟩
+  exact ⟨(iff 1).trans (unitIff _).symm,(iff 2).trans (primeIff _).symm⟩
+
+theorem bijection :
+    (∀ u ∈ units, forward u ∈ primes ∧ backward (forward u) = u) ∧
+    (∀ p ∈ primes, backward p ∈ units ∧ forward (backward p) = p ∧
+      scale two (backward p) = mul (conj rotor) p) := by
+  have a : units.all (fun u => decide (forward u ∈ primes ∧ backward (forward u) = u)) = true := rfl
+  have b : primes.all (fun p => decide (backward p ∈ units ∧ forward (backward p) = p ∧
+      scale two (backward p) = mul (conj rotor) p)) = true := rfl
+  exact ⟨fun _ h => by have z := onList a h; exact of_decide_eq_true z,fun _ h => by have z := onList b h; exact of_decide_eq_true z⟩
+
+theorem trajectory (t : Nat) : scale two (StudioPhase.fromBirth t) ∈ units ∧
+    scale two (PrimeSquare.vertex i j t) ∈ primes := by
+  have h : scale two (StudioPhase.fromBirth t) ∈ units := by
+    apply (unitIff _).mpr
+    rw [scaleNorm,(StudioPhase.phaseLaw t).2.2.1]
+    rfl
+  rw [← photon]
+  exact ⟨h,(bijection.1 _ h).1⟩
+#print axioms exhaustive
+#print axioms counts
+#print axioms equivariant
+#print axioms scaling
+#print axioms similarity
+#print axioms photon
+#print axioms unitIff
+#print axioms primeIff
+#print axioms gridNorm
+#print axioms primeCertified
+#print axioms represent
+#print axioms complete
+#print axioms bijection
+#print axioms trajectory
+end ToN.Time.Glider.HurwitzShells
+
+
+namespace ToN.Time.Glider.HurwitzOrbits
+open FTN.Hamilton FTN.Hamilton.Exact ToN.Motion N.Pairing.Lattice HurwitzShells
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 6000000
+
+private theorem onList {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ t => exact ih (split _ _ all).2 t
+
+
+/- Doubled coordinates throughout. The label is a quaternion product. -/
+def step (p : V) := mul p j
+def orbit (p : V) := [p, step p, step (step p), step (step (step p))]
+def label (p : V) := mul (step p) (conj p)
+def labels : List V := [i,neg i,j,neg j,k,neg k].map (scale 8)
+def seed : V := scale two rotor
+def inSlice (p : V) := (orbit p).all fun q => decide (q.w = 0)
+
+theorem period {p : V} (h : p ∈ primes) :
+    step p ∈ primes ∧ (orbit p).length = 4 ∧ (orbit p).Nodup ∧
+    step (step (step (step p))) = p ∧ label (step p) = label p ∧ label p ∈ labels := by
+  have rows : primes.all (fun x => decide
+    (step x ∈ primes ∧ (orbit x).length = 4 ∧ (orbit x).Nodup ∧
+    step (step (step (step x))) = x ∧ label (step x) = label x ∧ label x ∈ labels)) = true := rfl
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+theorem six : labels.length = 6 ∧ labels.Nodup ∧
+    ∀ d ∈ labels, (primes.filter fun p => decide (label p = d)).length = 4 := by
+  have rows : labels.all (fun d => decide
+    ((primes.filter fun p => decide (label p = d)).length = 4)) = true := rfl
+  refine ⟨rfl,by decide,fun d h => ?_⟩
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+theorem classification {p q : V} (hp : p ∈ primes) (hq : q ∈ primes) :
+    label q = label p ↔ q ∈ orbit p := by
+  have rows : primes.all (fun x => primes.all (fun y => decide
+    (label y = label x ↔ y ∈ orbit x))) = true := rfl
+  have row := onList rows hp
+  have ok := onList row hq
+  exact of_decide_eq_true ok
+
+theorem onlyPhoton {p : V} (h : p ∈ primes) :
+    (inSlice p = true ↔ p ∈ orbit seed) := by
+  have rows : primes.all (fun x => decide
+    (inSlice x = true ↔ x ∈ orbit seed)) = true := rfl
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+theorem square : seed ∈ primes ∧ inSlice seed = true ∧
+    orbit seed = [1,2,3,4].map (fun t => scale two (PrimeSquare.vertex i j t)) :=
+  ⟨by decide,rfl,rfl⟩
+#print axioms period
+#print axioms six
+#print axioms classification
+#print axioms onlyPhoton
+#print axioms square
+end ToN.Time.Glider.HurwitzOrbits
+
+/-! # Hurwitz arithmetic and the elementary spectrum
+
+Read HurwitzGenerate.early and HurwitzWords.actionLaw for the two
+directions on finite constructions. For the structural population start
+with HurwitzFamily.threePerSign, HurwitzFrame.exactImage and
+HurwitzSpectrum.prepare. HurwitzWeak.collapse and HurwitzRank.noEmbedding
+specify the limits of ordinary multiplication and addition.
+-/
+
+/-! ### The existing root and time unit generate the whole Hurwitz order
+
+All coordinates here use the doubled convention of N.Pairing.Lattice.
+The four additive generators 1, r, j, rj use only the initial wire, its
+time-one reading and a single lift of each. In ordinary coordinates
+i = r − rj − j and k = 1 + r + rj. No stored sequence is required.
+-/
+namespace ToN.HurwitzGenerate
+open N N.Category N.Pairing N.Pairing.Lattice
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.Exact
+set_option maxRecDepth 4096
+
+theorem rootWhole : Whole root := (parityClass _).mpr (.inr ⟨scalar (-1),rfl⟩)
+theorem clockWhole : Whole clock := (parityClass _).mpr (.inl ⟨j,rfl⟩)
+
+structure Wire where
+  tree : Category
+  plain : Plain tree
+  early : height tree ≤ 1
+
+def read (x : Wire) := interpret root clock x.tree
+
+private theorem low {a b} (u : a ≤ 1) (v : b ≤ 1) : taller a b ≤ 1 := by
+  have split {n : Nat} (h : n ≤ 1) : n = 0 ∨ n = 1 := by
+    cases n with
+    | zero => exact .inl rfl
+    | succ n => exact .inr (congrArg Nat.succ (Nat.eq_zero_of_le_zero (Nat.le_of_succ_le_succ h)))
+  rcases split u with rfl | rfl <;> rcases split v with rfl | rfl <;> decide
+
+private theorem sameHeight {x} (h : Plain x) : height (dual x) = height x := by
+  induction x with
+  | construct | refute => rfl
+  | pile _ ih => exact ih h
+  | tick _ ih => exact congrArg Nat.succ (ih h)
+  | parallel a b ih jh =>
+    change taller (height (dual a)) (height (dual b)) = taller (height a) (height b)
+    rw [ih h.1,jh h.2]
+  | sequence _ _ _ _ => exact False.elim h
+
+def together (x y : Wire) : Wire :=
+  ⟨parallel x.tree y.tree,⟨x.plain,y.plain⟩,low x.early y.early⟩
+
+def minus (x : Wire) : Wire :=
+  ⟨dual x.tree,plainDual x.plain,(sameHeight x.plain).symm ▸ x.early⟩
+
+def initial : Wire := ⟨construct,trivial,by exact Nat.zero_le _⟩
+def later : Wire := ⟨Timed.atTime 1 construct,trivial,by exact Nat.le_refl 1⟩
+def lift (x : Wire) : Wire := ⟨pile x.tree,x.plain,x.early⟩
+
+def axisI := together (lift initial) (minus (together (lift later) later))
+def axisK := together initial (together (lift initial) (lift later))
+def shift := together initial (lift initial)
+
+theorem axes :
+    read initial = scale two (scalar 1) ∧ read later = scale two j ∧
+    read axisI = scale two i ∧ read axisK = scale two k ∧ read shift = oneIJK :=
+  ⟨rfl,rfl,rfl,rfl,rfl⟩
+
+def copies (x : Wire) : Nat → Wire
+  | 0 => together initial (minus initial)
+  | n+1 => together (copies x n) x
+
+def multiple (x : Wire) : Int → Wire
+  | .ofNat n => copies x n
+  | .negSucc n => minus (copies x (n+1))
+
+theorem copiesRead (x n) : read (copies x n) = scale (Int.ofNat n) (read x) := by
+  induction n with
+  | zero => exact Q.eq (zero_mul _).symm (zero_mul _).symm (zero_mul _).symm (zero_mul _).symm
+  | succ n ih =>
+    change add (read (copies x n)) (read x) = scale (Int.ofNat n + 1) (read x)
+    rw [ih]
+    have f (a : Int) : Int.ofNat n * a + a = (Int.ofNat n + 1)*a := by rw [add_mul,one_mul]
+    exact Q.eq (f _) (f _) (f _) (f _)
+
+theorem multipleRead (x z) : read (multiple x z) = scale z (read x) := by
+  cases z with
+  | ofNat n => exact copiesRead x n
+  | negSucc n =>
+    have h : read (minus (copies x (n+1))) = neg (read (copies x (n+1))) :=
+      N.Pairing.Lattice.opposite rootWhole clockWhole (copies x (n+1)).plain
+    change read (minus (copies x (n+1))) = scale (-Int.ofNat (n+1)) (read x)
+    rw [h,copiesRead]
+    exact Q.eq (neg_mul _ _).symm (neg_mul _ _).symm (neg_mul _ _).symm (neg_mul _ _).symm
+
+def integral (a : V) : Wire :=
+  together (together (multiple initial a.w) (multiple axisI a.x))
+    (together (multiple later a.y) (multiple axisK a.z))
+
+theorem integralRead (a : V) : read (integral a) = scale two a := by
+  change add (add (read (multiple initial a.w)) (read (multiple axisI a.x)))
+      (add (read (multiple later a.y)) (read (multiple axisK a.z))) = _
+  rw [multipleRead,multipleRead,multipleRead,multipleRead]
+  change add (add (scale a.w ⟨two,0,0,0⟩) (scale a.x ⟨0,two,0,0⟩))
+      (add (scale a.y ⟨0,0,two,0⟩) (scale a.z ⟨0,0,0,two⟩)) = _
+  apply Q.eq <;> (conv => lhs; simp only [add,scale,mul_zero,zero_add,add_zero]) <;> exact mul_comm _ _
+
+def compile : Hurwitz → Wire
+  | .integral a => integral a
+  | .half a => together (integral a) shift
+
+def row : Hurwitz → V
+  | .integral a => scale two a
+  | .half a => coords a
+
+theorem compileRead (x) : read (compile x) = row x := by
+  cases x with
+  | integral a => exact integralRead a
+  | half a =>
+    change add (read (integral a)) (read shift) = coords a
+    rw [integralRead]
+    rfl
+
+theorem early (q : V) : Whole q ↔ ∃ x : Wire, read x = q := by
+  constructor
+  · intro h
+    rcases (parityClass q).mp h with ⟨a,rfl⟩ | ⟨a,rfl⟩
+    · exact ⟨_,compileRead (.integral a)⟩
+    · exact ⟨_,compileRead (.half a)⟩
+  · rintro ⟨x,rfl⟩
+    exact closedReading rootWhole clockWhole x.tree
+
+theorem exact (q : V) : Whole q ↔ ∃ x, interpret root clock x = q := by
+  constructor
+  · intro h
+    obtain ⟨x,m⟩ := (early q).mp h
+    exact ⟨x.tree,m⟩
+  · rintro ⟨x,rfl⟩
+    exact closedReading rootWhole clockWhole x
+
+open Particle.Charge in
+theorem colourLoss (a b : V) :
+    ∃ s t, tree s ≠ tree t ∧ name s = name t ∧ thirds s = thirds t ∧
+      colour s ≠ colour t ∧ interpret a b (tree s) = interpret a b (tree t) :=
+  ⟨⟨false,true,false,false⟩,⟨false,false,true,false⟩,by decide,rfl,rfl,by decide,rfl⟩
+
+end ToN.HurwitzGenerate
+#print axioms ToN.HurwitzGenerate.axes
+#print axioms ToN.HurwitzGenerate.compileRead
+#print axioms ToN.HurwitzGenerate.early
+#print axioms ToN.HurwitzGenerate.exact
+#print axioms ToN.HurwitzGenerate.colourLoss
+
+/-! ### A faithful arithmetic presentation of all finite N trees
+
+Use the two existing norm-five Hurwitz primes from FTN.Chains. One
+prefix convention is AA, AB for unary nodes, BAA, BAB for leaves, BBA,
+BBB for binary nodes. Both children are multiplied in traversal order.
+This code is chosen. Its injectivity and the operations below are proved.
+In particular interpreting superposition as raw multiplication would
+contradict FTN.Chains.collapse. -/
+namespace ToN.HurwitzWords
+open N N.Category FTN.Hamilton FTN.Chains
+attribute [local instance] ToN.Time.Glider.phaseDecEq
+set_option maxRecDepth 4096
+
+abbrev H := Q Int
+
+structure Ops (R : Type) where
+  yes : R
+  no : R
+  up : R → R
+  next : R → R
+  fork : R → R → R
+  serial : R → R → R
+
+def fold {R} (f : Ops R) : Category → R
+  | construct => f.yes
+  | refute => f.no
+  | pile x => f.up (fold f x)
+  | tick x => f.next (fold f x)
+  | parallel x y => f.fork (fold f x) (fold f y)
+  | sequence x y => f.serial (fold f x) (fold f y)
+
+def arithmetic : Ops H where
+  yes := mul B (mul A A)
+  no := mul B (mul A B)
+  up := mul (mul A A)
+  next := mul (mul A B)
+  fork x y := mul (mul B (mul B A)) (mul x y)
+  serial x y := mul (mul B (mul B B)) (mul x y)
+
+abbrev encode := fold arithmetic
+
+private theorem leafA : arithmetic.yes = mul B (mul A A) := rfl
+private theorem leafB : arithmetic.no = mul B (mul A B) := rfl
+private theorem unaryA (q) : arithmetic.up q = mul (mul A A) q := rfl
+private theorem unaryB (q) : arithmetic.next q = mul (mul A B) q := rfl
+private theorem binaryA (q r) : arithmetic.fork q r = mul (mul B (mul B A)) (mul q r) := rfl
+private theorem binaryB (q r) : arithmetic.serial q r = mul (mul B (mul B B)) (mul q r) := rfl
+
+private def valid (q : H) := ∃ x, ∃ h : Chain x, q = value A B x h
+
+private theorem headA {q} (hq : valid q) : valid (mul A q) := by
+  obtain ⟨_,h,rfl⟩ := hq
+  exact ⟨_,h.up,rfl⟩
+
+private theorem headB {q} (hq : valid q) : valid (mul B q) := by
+  obtain ⟨_,h,rfl⟩ := hq
+  exact ⟨_,h.next,rfl⟩
+
+private theorem validProduct (x) {q} (hq : valid q) : valid (mul (encode x) q) := by
+  unfold encode
+  induction x generalizing q <;> simp only [fold,leafA,leafB,unaryA,unaryB,binaryA,binaryB,associative]
+  case construct => exact headB (headA (headA hq))
+  case refute => exact headB (headA (headB hq))
+  case pile ih => exact headA (headA (ih hq))
+  case tick ih => exact headA (headB (ih hq))
+  case parallel ih jh => exact headB (headB (headA (ih (jh hq))))
+  case sequence ih jh => exact headB (headB (headB (ih (jh hq))))
+
+private def fifthNat : Nat → Nat
+  | 0 | 1 | 2 | 3 | 4 => 0
+  | n+5 => fifthNat n + 1
+
+private def fifth : Int → Int
+  | .ofNat n => Int.ofNat (fifthNat n)
+  | .negSucc n => -Int.ofNat (fifthNat (n+1))
+
+private theorem div5 (m : Int) : fifth (5*m) = m := by
+  have n (a : Nat) : fifthNat (5*a) = a := by
+    induction a with
+    | zero => rfl
+    | succ a ih => rw [Nat.mul_succ,fifthNat,ih]
+  have neg (a : Nat) : fifth (-Int.ofNat a) = -Int.ofNat (fifthNat a) := by cases a <;> rfl
+  apply Integer.signs (P := fun r => fifth (5*r) = r) _ _ m
+  · intro a
+    exact congrArg Int.ofNat (n a)
+  · intro a
+    rw [mul_neg]
+    change fifth (-Int.ofNat (5*a)) = _
+    rw [neg,n]
+
+private def quotient (d : Int → Int) (p q : H) : H :=
+  let t := mul (conj p) q
+  ⟨d t.w, d t.x, d t.y, d t.z⟩
+
+private theorem exactQuotient {p} (hp : norm p = 5) (q : H) :
+    quotient fifth p (mul p q) = q := by
+  unfold quotient; rw [strip hp]; exact Q.eq (div5 _) (div5 _) (div5 _) (div5 _)
+
+/-- First try native division on both primes, accepting only a product
+    certificate. The elementary fallback avoids any oracle assumption. -/
+private def peel (q : H) : Bool × H :=
+  if mul A (quotient (· / 5) A q) = q then (false, quotient (· / 5) A q)
+  else if mul B (quotient (· / 5) B q) = q then (true, quotient (· / 5) B q)
+  else if mul A (quotient fifth A q) = q then (false, quotient fifth A q)
+  else (true, quotient fifth B q)
+
+private theorem peelA {q} (hq : valid q) : peel (mul A q) = (false,q) := by
+  unfold peel
+  split
+  · rename_i h
+    exact congrArg (fun u => (false,u)) (cancelLetter (p := A) rfl h)
+  split
+  · rename_i e
+    obtain ⟨_,f,rfl⟩ := hq
+    exact False.elim (notBoth (starts f.up).1 e.symm)
+  rw [exactQuotient (p := A) rfl, ite_eq_left rfl]
+
+private theorem peelB {q} (hq : valid q) : peel (mul B q) = (true,q) := by
+  have h (r) : mul A r ≠ mul B q := by
+    intro e
+    obtain ⟨_,f,rfl⟩ := hq
+    apply notBoth _ e
+    rw [e]
+    exact (starts f.next).1
+  unfold peel
+  rw [ite_eq_right (h _)]
+  split
+  · rename_i e
+    exact congrArg (fun u => (true,u)) (cancelLetter (p := B) rfl e)
+  rw [ite_eq_right (h _),exactQuotient (p := B) rfl]
+
+@[macro_inline] private def choose {R : Type} (b : Bool) (y n : R) := if b then y else n
+private theorem yesChoice {R} (y n : R) : choose true y n = y := rfl
+private theorem noChoice {R} (y n : R) : choose false y n = n := rfl
+
+private def run {R} (f : Ops R) : Nat → H → R × H
+  | 0, q => (f.yes,q)
+  | n+1, q =>
+    let (a,q₁) := peel q
+    let (b,q₂) := peel q₁
+    choose a
+      (let (c,q₃) := peel q₂
+       choose b
+        (let (x,q₄) := run f n q₃
+         let (y,q₅) := run f n q₄
+         (choose c f.serial f.fork x y, q₅))
+        (choose c f.no f.yes, q₃))
+      (let (x,q₃) := run f n q₂
+       (choose b f.next f.up x,q₃))
+
+private def depth : Category → Nat
+  | construct | refute => 2
+  | pile x | tick x => depth x + 1
+  | parallel x y | sequence x y => depth x + depth y + 1
+
+private theorem addBound {a b} (ha : 2 ≤ a) (hb : 2 ≤ b) : a+b ≤ a*b := by
+  cases a with
+  | zero => exact False.elim (Nat.not_succ_le_zero 1 ha)
+  | succ n =>
+    rw [Nat.succ_mul]
+    have hn := Nat.le_of_succ_le_succ ha
+    have h := Nat.mul_le_mul_left n hb
+    rw [Nat.mul_two] at h
+    exact Nat.add_le_add (Nat.le_trans (Nat.add_le_add_left hn n) h) (Nat.le_refl b)
+
+private theorem bound (x) : 2 ≤ depth x ∧ depth x ≤ SpinProbe.Counter.size (encode x) := by
+  unfold encode
+  induction x <;> simp only [depth,fold,arithmetic,SpinProbe.Counter.capacity.serial]
+  case construct | refute => decide
+  case pile ih | tick ih =>
+    exact ⟨Nat.le.step ih.1, Nat.le_trans (Nat.add_le_add ih.2 (show 1 ≤ 25 by decide))
+      (Nat.le_trans (addBound (Nat.le_trans ih.1 ih.2) (by decide))
+        (Nat.le_of_eq (Nat.mul_comm _ 25)))⟩
+  case parallel x y ih jh | sequence x y ih jh =>
+    have h := addBound ih.1 jh.1
+    have k := Nat.le_trans h (Nat.mul_le_mul ih.2 jh.2)
+    have u := Nat.le_trans ih.1 (Nat.le_add_right _ (depth y))
+    exact ⟨Nat.le.step u, Nat.le_trans (Nat.add_le_add k (show 1 ≤ 125 by decide))
+      (Nat.le_trans (addBound (Nat.le_trans u k) (by decide))
+        (Nat.le_of_eq (Nat.mul_comm _ 125)))⟩
+
+private theorem parse {R} (f : Ops R) (x) {q n} (hq : valid q) (h : depth x ≤ n) :
+    run f n (mul (encode x) q) = (fold f x,q) := by
+  unfold encode
+  induction x generalizing q n <;> cases n
+  all_goals try exact False.elim (Nat.not_succ_le_zero 0
+      (Nat.le_trans (Nat.le_trans (by decide : 1 ≤ 2) (bound _).1) h))
+  all_goals simp only [fold,leafA,leafB,unaryA,unaryB,binaryA,binaryB,associative]
+  case construct.succ =>
+    conv => lhs; simp only [run,yesChoice,noChoice,peelB (headA (headA hq)),peelA (headA hq),peelA hq]
+  case refute.succ =>
+    conv => lhs; simp only [run,yesChoice,noChoice,peelB (headA (headB hq)),peelA (headB hq),peelB hq]
+  case pile.succ x ih n =>
+    conv => lhs; simp only [run,yesChoice,noChoice,peelA (headA (validProduct x hq)),peelA (validProduct x hq),ih hq (Nat.le_of_succ_le_succ h)]
+  case tick.succ x ih n =>
+    conv => lhs; simp only [run,yesChoice,noChoice,peelA (headB (validProduct x hq)),peelB (validProduct x hq),ih hq (Nat.le_of_succ_le_succ h)]
+  case parallel.succ x y ih jh n =>
+    have u := validProduct y hq
+    have v := headA (validProduct x u)
+    have w : depth x + depth y ≤ n := Nat.le_of_succ_le_succ h
+    conv => lhs; simp only [run,yesChoice,noChoice,peelB (headB v),peelB v,peelA (validProduct x u),ih u (Nat.le_trans (Nat.le_add_right _ _) w),
+      jh hq (Nat.le_trans (Nat.le_add_left _ _) w)]
+  case sequence.succ x y ih jh n =>
+    have u := validProduct y hq
+    have v := validProduct x u
+    have w : depth x + depth y ≤ n := Nat.le_of_succ_le_succ h
+    conv => lhs; simp only [run,yesChoice,noChoice,peelB (headB (headB v)),peelB (headB v),peelB v,
+      ih u (Nat.le_trans (Nat.le_add_right _ _) w),jh hq (Nat.le_trans (Nat.le_add_left _ _) w)]
+
+/-- Compute a fold directly by left division in the integral subring. -/
+def read {R} (f : Ops R) (q : H) := (run f (SpinProbe.Counter.size q) q).1
+
+theorem evaluate {R} (f : Ops R) (x) : read f (encode x) = fold f x := by
+  have one : valid (scalar 1) := ⟨_,.yes,rfl⟩
+  have u := parse f x one (bound x).2
+  have r : mul (encode x) (scalar 1) = encode x := by
+    rw [right_scalar]
+    exact Q.eq (Scalar.one_mul _) (Scalar.one_mul _) (Scalar.one_mul _) (Scalar.one_mul _)
+  rw [r] at u
+  exact congrArg Prod.fst u
+
+private def syntaxOps : Ops Category := ⟨construct,refute,pile,tick,parallel,sequence⟩
+
+def decode (q : H) : Option Category :=
+  let x := read syntaxOps q
+  if encode x = q then some x else none
+
+theorem roundTrip (x) : decode (encode x) = some x := by
+  have iden : fold syntaxOps x = x := by
+    unfold syntaxOps; induction x <;> (conv => lhs; simp only [fold, *]) <;> rfl
+  unfold decode
+  dsimp only
+  rw [evaluate,iden,ite_eq_left rfl]
+
+theorem faithful {x y} (h : encode x = encode y) : x = y := by
+  have e := congrArg decode h
+  rw [roundTrip,roundTrip] at e
+  exact Option.some.inj e
+
+theorem exactImage (q x) : decode q = some x ↔ encode x = q := by
+  constructor
+  · unfold decode
+    dsimp only
+    split
+    · intro h
+      cases h
+      assumption
+    · intro h
+      cases h
+  · rintro rfl
+    exact roundTrip _
+
+/- None of the next three operations calls decode or constructs a tree.
+For a serial expression the right action runs before the left action. -/
+def polarity : H → H := read
+  ⟨arithmetic.no, arithmetic.yes, arithmetic.up, arithmetic.next, arithmetic.fork,
+    fun a b => arithmetic.serial b a⟩
+
+def evolve : H → H := read
+  ⟨arithmetic.next arithmetic.yes, arithmetic.next arithmetic.no, arithmetic.up,
+    arithmetic.next, arithmetic.fork, arithmetic.serial⟩
+
+def applyTo : H → H → H := read
+  ⟨id, polarity, fun a r => arithmetic.up (a r), fun a r => arithmetic.next (a r),
+    fun a b r => arithmetic.fork (a r) (b r), fun a b r => a (b r)⟩
+
+theorem polarityLaw (x) : polarity (encode x) = encode (dual x) := by
+  unfold polarity
+  rw [evaluate]
+  unfold encode
+  induction x <;> (conv => lhs; simp only [fold, *]) <;> rfl
+
+theorem evolutionLaw (x) : evolve (encode x) = encode (τ x) := by
+  unfold evolve
+  rw [evaluate]
+  unfold encode
+  induction x <;> (conv => lhs; simp only [fold, *]) <;> rfl
+
+theorem actionLaw (x y) : applyTo (encode x) (encode y) = encode (act x y) := by
+  unfold applyTo
+  rw [evaluate]
+  unfold encode
+  induction x generalizing y
+  case construct => rfl
+  case refute => exact polarityLaw y
+  case pile ih | tick ih => (conv => lhs; simp only [fold,ih]); rfl
+  case parallel ih jh | sequence ih jh => (conv => lhs; simp only [fold,jh,ih]); rfl
+
+theorem notRawProduct :
+    ¬ ∀ x y, encode (act x y) = mul (encode x) (encode y) := by
+  intro h
+  have e := faithful (collapse mul associative encode h).1
+  cases e
+
+end ToN.HurwitzWords
+#print axioms ToN.HurwitzWords.evaluate
+#print axioms ToN.HurwitzWords.roundTrip
+#print axioms ToN.HurwitzWords.faithful
+#print axioms ToN.HurwitzWords.exactImage
+#print axioms ToN.HurwitzWords.polarityLaw
+#print axioms ToN.HurwitzWords.evolutionLaw
+#print axioms ToN.HurwitzWords.actionLaw
+#print axioms ToN.HurwitzWords.notRawProduct
+
+/-! ### The sixteen charge and colour states are precisely the half-integral units
+
+Use the order h,r,g,b already fixed in Particle.Charge.tree. A filled slot
+has positive sign. The row encode s is twice the quaternion element s.
+No generation or spacetime coordinate is included in these four signs.
+-/
+namespace ToN.HurwitzMatter
+open Particle.Charge FTN.Hamilton FTN.Hamilton.Exact N.Pairing.Lattice
+open ToN.Time.Glider
+attribute [local instance] phaseDecEq
+set_option maxHeartbeats 2000000
+
+local instance {P : State → Prop} [DecidablePred P] : Decidable (∀ s, P s) :=
+  decidable_of_iff (∀ h r g b, P ⟨h,r,g,b⟩)
+    ⟨fun f ⟨h,r,g,b⟩ => f h r g b, fun f h r g b => f ⟨h,r,g,b⟩⟩
+
+def sign (b : Bool) : Int := if b then 1 else -1
+def encode (s : State) : Q Int := ⟨sign s.h,sign s.r,sign s.g,sign s.b⟩
+def decode (q : Q Int) : State := ⟨q.w == 1,q.x == 1,q.y == 1,q.z == 1⟩
+def element (s : State) : Hurwitz :=
+  .half ⟨Units.shiftBit s.h,Units.shiftBit s.r,Units.shiftBit s.g,Units.shiftBit s.b⟩
+
+def halfUnit (q : Q Int) : Prop :=
+  ∃ a : Q Int, q = coords a ∧ HasNorm (value (.half a)) 1
+
+theorem size : ∀ s, norm (encode s) = 4 := by decide
+theorem roundTrip : ∀ s, decode (encode s) = s := by decide
+
+theorem onGrid (s : State) :
+    HurwitzShells.doubled (element s) = encode s ∧ halfUnit (encode s) ∧
+    value (element s) = grid (encode s) ∧ HasNorm (value (element s)) 1 := by
+  refine ⟨?_,⟨⟨Units.shiftBit s.h,Units.shiftBit s.r,Units.shiftBit s.g,Units.shiftBit s.b⟩,?_,?_⟩,?_,?_⟩
+  all_goals
+    rcases s with ⟨h,r,g,b⟩
+    cases h <;> cases r <;> cases g <;> cases b <;> rfl
+
+theorem reverseTrip (q : Q Int) (h : halfUnit q) : encode (decode q) = q := by
+  obtain ⟨v,rfl,sizeOne⟩ := h
+  obtain ⟨p,t,e⟩ := Units.exhaustive _ sizeOne
+  rcases p with ⟨a,b⟩|⟨a,b,c⟩
+  · cases a <;> cases b <;> cases e
+  · cases e
+    cases a <;> cases b <;> cases c <;> cases t <;> rfl
+
+theorem exactImage (q : Q Int) :
+    halfUnit q ↔ ∃ s, encode s = q ∧ ∀ t, encode t = q → t = s := by
+  refine ⟨fun h => ⟨decode q,reverseTrip q h,?_⟩,?_⟩
+  · rintro t rfl
+    exact (roundTrip t).symm
+  · rintro ⟨s,rfl,_⟩
+    exact (onGrid s).2.1
+
+theorem readTree (n : Nat) (s : State) :
+    encode (observe (N.advance n (tree s))) = encode s ∧
+    tree (decode (encode s)) = tree s ∧ name (decode (encode s)) = name s ∧
+    colour (decode (encode s)) = colour s := by
+  rw [recover, roundTrip]
+  exact ⟨rfl,rfl,rfl,rfl⟩
+
+theorem charge : ∀ s, 2 * thirds s =
+    (encode s).x + (encode s).y + (encode s).z - 3 * (encode s).w := by decide
+
+def chargeAxis : Q Int := ⟨-3,1,1,1⟩
+theorem chargeProjection : ∀ s, dot chargeAxis (encode s) = 2 * thirds s := by decide
+theorem antiparticle : ∀ s, encode (anti s) = neg (encode s) := by decide
+theorem weak : ∀ s, encode (partner s) = neg (conj (encode s)) := by decide
+theorem weakStep : ∀ s, add (encode (partner s)) (neg (encode s)) =
+    scalar (-2 * sign s.h) := by decide
+
+theorem raiseIff : ∀ s t, raises s t ↔
+    (encode s).w = -1 ∧
+    (encode t = add (encode s) (scale 2 i) ∨
+     encode t = add (encode s) (scale 2 j) ∨
+     encode t = add (encode s) (scale 2 k)) := by
+  unfold raises
+  decide
+
+/- Fix only the oriented basis, unit edge lengths and antipodal symmetry.
+   The starting vertex and the sixteen images are then forced. -/
+def oriented (f : State → Q Int) : Prop :=
+  (∀ s, f (anti s) = neg (f s)) ∧
+  (∀ r g b, f ⟨true,r,g,b⟩ = add (f ⟨false,r,g,b⟩) (scalar 2)) ∧
+  (∀ h g b, f ⟨h,true,g,b⟩ = add (f ⟨h,false,g,b⟩) (scale 2 i)) ∧
+  (∀ h r b, f ⟨h,r,true,b⟩ = add (f ⟨h,r,false,b⟩) (scale 2 j)) ∧
+  (∀ h r g, f ⟨h,r,g,true⟩ = add (f ⟨h,r,g,false⟩) (scale 2 k))
+
+theorem realizes : oriented encode :=
+  ⟨antiparticle,by decide,by decide,by decide,by decide⟩
+
+open FTN.Hamilton.Scalar in
+private theorem midpoint {x : Int} (e : -x = x + 2) : x = -1 := by
+  have z := congrArg (x + ·) e
+  rw [add_neg, ← add_assoc] at z
+  apply cancelFactor (c := 1+1) (by decide)
+  rw [add_mul,one_mul]
+  apply cancel (a := 2)
+  rw [add_comm 2 (x+x), ← z]
+  rfl
+
+theorem forced (f : State → Q Int) (h : oriented f) : ∀ s, f s = encode s := by
+  obtain ⟨a,w,x,y,z⟩ := h
+  have ends := (a empty).symm
+  change neg (f empty) = f ⟨true,true,true,true⟩ at ends
+  rw [z,y,x,w] at ends
+  have start : f ⟨false,false,false,false⟩ = encode ⟨false,false,false,false⟩ := by
+    have hw := congrArg Q.w ends
+    have hx := congrArg Q.x ends
+    have hy := congrArg Q.y ends
+    have hz := congrArg Q.z ends
+    change -(f empty).w = (f empty).w + 2 + 0 + 0 + 0 at hw
+    change -(f empty).x = (f empty).x + 0 + 2 + 0 + 0 at hx
+    change -(f empty).y = (f empty).y + 0 + 0 + 2 + 0 at hy
+    change -(f empty).z = (f empty).z + 0 + 0 + 0 + 2 at hz
+    rw [add_zero,add_zero,add_zero] at hw hx hy hz
+    exact Q.eq (midpoint hw) (midpoint hx) (midpoint hy) (midpoint hz)
+  rintro ⟨u,r,g,b⟩
+  cases u <;> cases r <;> cases g <;> cases b <;>
+    (repeat' first | rw [w] | rw [x] | rw [y] | rw [z] | rw [start] | rfl)
+
+/-- Independent characterization inside the 24-unit shell.
+    The weak reflection has a displacement of one exactly on these 16 units.
+    Its squared displacement on the eight integral units is zero or four. -/
+theorem characterized (q : Q Int) :
+    halfUnit q ↔ norm q = 4 ∧ norm (add (neg (conj q)) (neg q)) = 4 := by
+  constructor
+  · intro h
+    obtain ⟨s,rfl,_⟩ := (exactImage q).mp h
+    have distance : ∀ t, norm (add (neg (conj (encode t))) (neg (encode t))) = 4 := by decide
+    exact ⟨size s,distance s⟩
+  · rintro ⟨u,d⟩
+    obtain ⟨⟨x,e⟩,unit⟩ := (HurwitzShells.gridNorm q 1).mp u
+    have actual := scalarTrans (scalarEquivalence.symm (normCongr e)) unit
+    obtain ⟨p,t,rfl⟩ := Units.exhaustive x actual
+    have eq : q = HurwitzShells.doubled (Units.point p t) :=
+      scaleInject (equivalence.trans e (equivalence.symm (HurwitzShells.represent _)))
+    subst q
+    rcases p with ⟨a,b⟩|⟨a,b,c⟩
+    · cases a <;> cases b <;> cases t <;> exact False.elim ((by decide : ¬ _) d)
+    · exact ⟨⟨Units.shiftBit t,Units.shiftBit (a == t),Units.shiftBit (b == t),
+          Units.shiftBit (c == t)⟩,rfl,actual⟩
+
+#print axioms characterized
+#print axioms realizes
+#print axioms forced
+#print axioms size
+#print axioms roundTrip
+#print axioms onGrid
+#print axioms reverseTrip
+#print axioms exactImage
+#print axioms readTree
+#print axioms charge
+#print axioms chargeProjection
+#print axioms antiparticle
+#print axioms weak
+#print axioms weakStep
+#print axioms raiseIff
+end ToN.HurwitzMatter
+
+/-! ### Charged modes on one Hurwitz argument
+
+The two real displacements of the sector bit distinguish W⁺ and W⁻.
+Their operator product is not the product of those displacements.
+An integral biquaternion acts by ordinary quaternion multiplication on
+both sides. Right multiplication by i realizes the central imaginary
+unit. This choice of axis is a coordinate convention. -/
+namespace ToN.HurwitzWeak
+open FTN.Hamilton FTN.Hamilton.Scalar Electroweak
+
+abbrev V := Q Int
+def shift (h : Bool) : V := if h then scalar (-1) else scalar 1
+def decode (δ : V) : Bi := (mul δ j, i)
+def displacement (p : Bi) := mul p.1 (neg j)
+
+theorem recover (h : Bool) :
+    displacement (decode (shift h)) = shift h ∧
+    norm (shift h) = 1 ∧
+    decode (shift h) = (if h then wp else wm) ∧
+    dagger (decode (shift h)) = decode (shift (!h)) := by
+  cases h <;> exact ⟨rfl,rfl,rfl,rfl⟩
+
+open Particle.Charge in
+theorem chargeShift (s : Particle.Charge.State) :
+    thirds (partner s) = thirds s + -(3 * (shift s.h).w) ∧
+    colour (partner s) = colour s := by
+  obtain ⟨h,r,g,b⟩ := s
+  cases h <;> cases r <;> cases g <;> cases b <;> exact ⟨rfl,rfl⟩
+
+/-- Even over all rational quaternions, no map preserving zero and
+multiplication can distinguish W⁺ from W⁻. Equality is cross multiplication. -/
+theorem collapse (f : Bi → Exact.H)
+    (zero : (f (scalar 0,scalar 0)).num = scalar 0)
+    (product : ∀ p q, Exact.same (Exact.times (f p) (f q)) (f (times p q))) :
+    (f wp).num = scalar 0 ∧ (f wm).num = scalar 0 ∧ Exact.same (f wp) (f wm) := by
+  have kill (p : Bi) (sq : times p p = (scalar 0, scalar 0)) :
+      (f p).num = scalar 0 := by
+    have e := product p p
+    rw [sq] at e
+    unfold Exact.same at e
+    rw [zero] at e
+    have nz : Int.ofNat (f (scalar 0,scalar 0)).den ≠ 0 := by
+      intro hz
+      exact Nat.ne_of_gt (f (scalar 0,scalar 0)).positive (Int.ofNat.inj hz)
+    have v : (Exact.times (f p) (f p)).num = scalar 0 := by
+      apply Q.eq
+      all_goals
+        apply Exact.cancelFactor nz
+        first
+        | exact (congrArg Q.w e).trans ((mul_zero _).trans (mul_zero _).symm)
+        | exact (congrArg Q.x e).trans ((mul_zero _).trans (mul_zero _).symm)
+        | exact (congrArg Q.y e).trans ((mul_zero _).trans (mul_zero _).symm)
+        | exact (congrArg Q.z e).trans ((mul_zero _).trans (mul_zero _).symm)
+    exact (Exact.rationalDomain _ _ v).elim id id
+  have u := kill wp rfl
+  have v := kill wm rfl
+  refine ⟨u,v,?_⟩
+  unfold Exact.same
+  rw [u,v]
+  have z (n : Int) : scale n (scalar 0) = scalar 0 :=
+    Q.eq (mul_zero _) (mul_zero _) (mul_zero _) (mul_zero _)
+  rw [z,z]
+
+def action (p : Bi) (x : V) : V :=
+  add (mul p.1 x) (mul (mul p.2 x) i)
+
+private theorem rotate (a b c d : V) :
+    add (add a b) (add c d) = add (add a d) (add b c) := by
+  have move (w x y z : Int) : (w+x)+(y+z) = (w+z)+(x+y) := by
+    rw [add_comm y z,interchange]
+  exact Q.eq (move _ _ _ _) (move _ _ _ _) (move _ _ _ _) (move _ _ _ _)
+
+private theorem twice (x : V) : mul (mul x i) i = neg x := by
+  rw [associative, show mul (i : V) i = scalar (-1) from rfl, right_scalar, FTN.Chains.sign]
+
+theorem composition (p q : Bi) (x : V) :
+    action (times p q) x = action p (action q x) := by
+  simp only [times,action,linear,right_linear,← associative,
+    twice,← FTN.Chains.sign,homogeneous]
+  exact (rotate _ _ _ _).symm
+
+theorem additive (p q : Bi) (x : V) :
+    action (plus p q) x = add (action p x) (action q x) := by
+  simp only [plus,action,linear]
+  exact Q.eq (interchange _ _ _ _) (interchange _ _ _ _)
+    (interchange _ _ _ _) (interchange _ _ _ _)
+
+theorem closed (p : Bi) {x : V} (hx : N.Pairing.Lattice.Whole x) :
+    N.Pairing.Lattice.Whole (action p x) := by
+  have integral (a : V) : N.Pairing.Lattice.Whole (scale two a) :=
+    (N.Pairing.Lattice.parityClass _).mpr (.inl ⟨a,rfl⟩)
+  have left (a : V) : N.Pairing.Lattice.Whole (mul a x) := by
+    obtain ⟨h,e⟩ := N.Pairing.Lattice.multiply (integral a) hx
+    rw [homogeneous] at e h
+    exact N.Pairing.Lattice.scaleInject e ▸ h
+  apply N.Pairing.Lattice.plus (left _)
+  obtain ⟨h,e⟩ := N.Pairing.Lattice.multiply (left p.2) (integral i)
+  rw [scale_mul] at e h
+  exact N.Pairing.Lattice.scaleInject e ▸ h
+
+private theorem identity (x : V) : mul x (scalar 1) = x :=
+  (right_scalar x 1).trans (Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _))
+
+theorem probes (p : Bi) :
+    action p (scalar 1) = add p.1 (mul p.2 i) ∧
+    mul (action p j) (neg j) = add p.1 (neg (mul p.2 i)) := by
+  constructor
+  · rw [action, identity, identity]
+  · rw [action, linear, associative, associative, associative,
+      show mul (j : V) (neg j) = scalar 1 from rfl, identity,
+      show mul (j : V) (mul i (neg j)) = neg i from rfl, FTN.Chains.carrySign]
+
+private theorem twiceReal (p : Bi) :
+    add (action p (scalar 1)) (mul (action p j) (neg j)) = scale two p.1 := by
+  rw [(probes p).1, (probes p).2]
+  have s (a b : Int) : (a+b)+(a+ -b) = two*a := by
+    rw [interchange,add_neg,add_zero,two,add_mul,one_mul]
+  exact Q.eq (s _ _) (s _ _) (s _ _) (s _ _)
+
+theorem faithful {p q : Bi}
+    (h : action p (scalar 1) = action q (scalar 1)) (k : action p j = action q j) :
+    p = q := by
+  have e := twiceReal p
+  rw [h,k,twiceReal] at e
+  have a := (N.Pairing.Lattice.scaleInject e).symm
+  rw [(probes p).1, (probes q).1,a] at h
+  have b : mul p.2 i = mul q.2 i := Q.eq (cancel (congrArg Q.w h))
+    (cancel (congrArg Q.x h)) (cancel (congrArg Q.y h)) (cancel (congrArg Q.z h))
+  have c := congrArg (fun u => mul u (neg i)) b
+  rw [associative,associative,show mul (i : V) (neg i) = scalar 1 from rfl,
+    identity,identity] at c
+  exact Prod.ext a c
+
+theorem latticeFaithful {p q : Bi}
+    (eq : ∀ x, N.Pairing.Lattice.Whole x → action p x = action q x) : p = q := by
+  have scaleAction (r : Bi) (x : V) : action r (scale two x) = scale two (action r x) := by
+    rw [action,scale_mul,scale_mul,homogeneous,action]
+    exact Q.eq (mul_add _ _ _).symm (mul_add _ _ _).symm
+      (mul_add _ _ _).symm (mul_add _ _ _).symm
+  have h (x : V) : action p x = action q x := by
+    have e := eq _ ((N.Pairing.Lattice.parityClass _).mpr (.inl ⟨x,rfl⟩))
+    rw [scaleAction,scaleAction] at e
+    exact N.Pairing.Lattice.scaleInject e
+  exact faithful (h _) (h _)
+
+/-- The two real-sector signs of a weak doublet admit norm-two
+representatives. They carry no colour or generation information. -/
+def doublet (h : Bool) := add (shift h) j
+
+theorem weakDoublet (h : Bool) :
+    Exact.PrimeNorm (.integral (doublet h)) ∧
+    action t3 (doublet h) = mul (shift h) (doublet h) ∧
+    action (decode (shift h)) (doublet h) = scale two (doublet (!h)) ∧
+    action (decode (shift h)) (doublet (!h)) = scalar 0 := by
+  cases h <;> exact ⟨⟨2,Exact.primeTwo,rfl⟩,rfl,rfl,rfl⟩
+
+theorem axes :
+    action wp (scalar 1) = neg oneJ ∧ action wp i = ⟨0,-1,0,1⟩ ∧
+    action wp j = oneJ ∧ action wp k = ⟨0,-1,0,1⟩ ∧
+    action wm (scalar 1) = ⟨-1,0,1,0⟩ ∧ action wm i = ⟨0,-1,0,-1⟩ ∧
+    action wm j = ⟨-1,0,1,0⟩ ∧ action wm k = ⟨0,1,0,1⟩ :=
+  ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+end ToN.HurwitzWeak
+#print axioms ToN.HurwitzWeak.recover
+#print axioms ToN.HurwitzWeak.chargeShift
+#print axioms ToN.HurwitzWeak.collapse
+#print axioms ToN.HurwitzWeak.composition
+#print axioms ToN.HurwitzWeak.additive
+#print axioms ToN.HurwitzWeak.closed
+#print axioms ToN.HurwitzWeak.latticeFaithful
+#print axioms ToN.HurwitzWeak.weakDoublet
+#print axioms ToN.HurwitzWeak.axes
+
+namespace ToN.HurwitzWeak
+open FTN.Hamilton Particle.Charge
+
+/-- Directed action on charge weights in doubled coordinates. Zero
+indicates that there is no member of the doublet in that direction. -/
+def transfer (h : Bool) (x : V) :=
+  if x.w = -(shift h).w then add x (scale two (shift h)) else scalar 0
+
+theorem transferSquare (h : Bool) (x : V) :
+    transfer h (transfer h x) = scalar 0 := by
+  unfold transfer
+  split
+  · rename_i ok
+    apply ite_eq_right
+    change x.w + two * (shift h).w ≠ -(shift h).w
+    rw [ok]
+    cases h <;> decide
+  · cases h <;> rfl
+
+/-- Any antipodal encoding with the sector sign in its first
+coordinate and the prescribed partner difference suffices. -/
+theorem transferWeights (f : State → V)
+    (real : ∀ s, (f s).w = -(shift s.h).w)
+    (edge : ∀ s, add (f (partner s)) (neg (f s)) = scale two (shift s.h)) (s : State) :
+    transfer s.h (f s) = f (partner s) ∧
+    transfer (!s.h) (f s) = scalar 0 ∧
+    add (f (partner s)) (neg (f s)) = scale two (displacement (decode (shift s.h))) := by
+  have a (u v : Int) : u + (v + -u) = v := by
+    rw [Scalar.add_comm v, ← Scalar.add_assoc, Scalar.add_neg, Scalar.zero_add]
+  refine ⟨?_,?_,?_⟩
+  · rw [transfer, ite_eq_left (real s), ← edge]
+    exact Q.eq (a _ _) (a _ _) (a _ _) (a _ _)
+  · rw [transfer, ite_eq_right]
+    rw [real]
+    cases s.h <;> decide
+  · rw [(recover _).1,edge]
+
+/-- An additive action cannot implement one-way raising on antipodal
+weights. Killing each upper also kills every lower, its negative. -/
+theorem antipodalObstruction (f : State → V) (antiLaw : ∀ s, f (anti s) = neg (f s))
+    (T : V → V) (linear : ∀ x y, T (add x y) = add (T x) (T y))
+    (upper : ∀ s, s.h = false → T (f s) = scalar 0)
+    (s : State) : T (f s) = scalar 0 := by
+  have z (v : V) : add v (neg v) = scalar 0 :=
+    Q.eq (Scalar.add_neg _) (Scalar.add_neg _) (Scalar.add_neg _) (Scalar.add_neg _)
+  have zero (v : V) : add v (scalar 0) = v :=
+    Q.eq (add_zero _) (add_zero _) (add_zero _) (add_zero _)
+  have tz : T (scalar 0) = scalar 0 := by
+    have e := linear (scalar 0) (scalar 0)
+    rw [zero] at e
+    have c := e.symm.trans (zero (T (scalar 0))).symm
+    exact Q.eq (cancel (congrArg Q.w c)) (cancel (congrArg Q.x c))
+      (cancel (congrArg Q.y c)) (cancel (congrArg Q.z c))
+  cases hs : s.h with
+  | false => exact upper s hs
+  | true =>
+    have e := linear (f s) (f (anti s))
+    rw [upper (anti s) (by change (!s.h) = false; rw [hs]; rfl),zero,antiLaw,z,tz] at e
+    exact e.symm
+
+end ToN.HurwitzWeak
+#print axioms ToN.HurwitzWeak.transferSquare
+#print axioms ToN.HurwitzWeak.transferWeights
+#print axioms ToN.HurwitzWeak.antipodalObstruction
+
+/-! ## Norm three at the two half-unit scalar slices
+
+All rows are doubled.  The bound on the imaginary entries follows from
+the norm; no finite search region is assumed for a Hurwitz integer. -/
+namespace ToN.HurwitzThree
+open FTN.Hamilton FTN.Hamilton.Exact N.Pairing.Lattice
+
+def selected (q : Q Int) := Whole q ∧ norm q = 12 ∧ q.w.natAbs = 1
+
+def pattern (q : Q Int) := q.w.natAbs = 1 ∧
+  ((q.x.natAbs = 3 ∧ q.y.natAbs = 1 ∧ q.z.natAbs = 1) ∨
+   (q.x.natAbs = 1 ∧ q.y.natAbs = 3 ∧ q.z.natAbs = 1) ∨
+   (q.x.natAbs = 1 ∧ q.y.natAbs = 1 ∧ q.z.natAbs = 3))
+
+private theorem small {m : Nat} (h : m*m ≤ 12) :
+    m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3 := by
+  match m with
+  | 0 | 1 | 2 | 3 => decide
+  | n + 4 =>
+    have b := Nat.le_add_left 4 n
+    exact False.elim ((by decide : ¬ 4*4 ≤ (12 : Nat)) (Nat.le_trans (Nat.mul_le_mul b b) h))
+
+private theorem squares (x y z : Nat) (h : 1 + x*x + (y*y + z*z) = 12) :
+    (x = 3 ∧ y = 1 ∧ z = 1) ∨ (x = 1 ∧ y = 3 ∧ z = 1) ∨
+    (x = 1 ∧ y = 1 ∧ z = 3) := by
+  have lim := Nat.le_of_eq h
+  have left := Nat.le_trans (Nat.le_add_right _ _) lim
+  have right := Nat.le_trans (Nat.le_add_left _ _) lim
+  have xs := small (Nat.le_trans (Nat.le_add_left _ _) left)
+  have ys := small (Nat.le_trans (Nat.le_add_right _ _) right)
+  have zs := small (Nat.le_trans (Nat.le_add_left _ _) right)
+  rcases xs with rfl|rfl|rfl|rfl <;>
+    rcases ys with rfl|rfl|rfl|rfl <;>
+    rcases zs with rfl|rfl|rfl|rfl <;>
+    first | decide | exact False.elim ((by decide : ¬ _) h)
+
+private theorem normEq (q : Q Int) (h : q.w.natAbs = 1) :
+    norm q = Int.ofNat (1 + q.x.natAbs*q.x.natAbs +
+      (q.y.natAbs*q.y.natAbs + q.z.natAbs*q.z.natAbs)) := by
+  change q.w*q.w + q.x*q.x + (q.y*q.y + q.z*q.z) = _
+  rw [← Int.natAbs_mul_self (a := q.w),← Int.natAbs_mul_self (a := q.x),
+      ← Int.natAbs_mul_self (a := q.y),← Int.natAbs_mul_self (a := q.z),h]
+  rfl
+
+theorem classify (q : Q Int) : selected q ↔ pattern q := by
+  constructor
+  · rintro ⟨_,size,w⟩
+    rw [normEq q w] at size
+    exact ⟨w,squares _ _ _ (Int.ofNat.inj size)⟩
+  · rintro ⟨w,digits⟩
+    have size : norm q = 12 := by
+      rw [normEq q w]
+      rcases digits with ⟨x,y,z⟩|⟨x,y,z⟩|⟨x,y,z⟩ <;> rw [x,y,z] <;> rfl
+    exact ⟨(halfGrid q).mp ⟨3,size⟩,size,w⟩
+
+theorem primeCertified {q : Q Int} (h : selected q) :
+    ∃ x : Hurwitz, same (grid q) (value x) ∧ HasNorm (value x) 3 ∧ PrimeNorm x := by
+  obtain ⟨⟨x,e⟩,size,_⟩ := h
+  have prime : FTN.Arithmetic.Prime 3 := (FTN.Arithmetic.primeDivisor 3 (by decide)).property.1
+  have n : HasNorm (grid q) 3 := by
+    change (1:Int) * norm q = 4 * Int.ofNat 3
+    rw [Scalar.one_mul]
+    exact size
+  have actual := scalarTrans (scalarEquivalence.symm (normCongr e)) n
+  exact ⟨x,e,actual,3,prime,actual⟩
+
+#print axioms classify
+#print axioms primeCertified
+
+/- Flipping only the scalar sign is the map q ↦ −conj q. In doubled
+coordinates its unit separation has squared norm four. -/
+theorem partnerGap (q : Q Int) : norm (add q (neg (neg (conj q)))) = 4 ↔ q.w.natAbs = 1 := by
+  have gap : add q (neg (neg (conj q))) = scale two (scalar q.w) := by
+    have e (x : Int) : x + - - -x = two * 0 := by
+      rw [neg_neg,Scalar.add_neg,mul_zero]
+    apply Q.eq _ (e q.x) (e q.y) (e q.z)
+    change q.w + - -q.w = ((1:Int)+1)*q.w
+    rw [neg_neg,add_mul,Scalar.one_mul]
+  have sq : norm (scalar q.w) = q.w*q.w := by
+    change q.w*q.w + 0*0 + (0*0 + 0*0) = _
+    rw [zero_mul,add_zero,add_zero,add_zero]
+  rw [gap,scaleNorm,sq,← Int.natAbs_mul_self (a := q.w)]
+  constructor
+  · intro size
+    have h : 4 * (q.w.natAbs*q.w.natAbs) = 4 * 1 := Int.ofNat.inj size
+    exact natUnit (Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4) h)
+  · intro w
+    rw [w]
+    rfl
+
+/-- Retain the unit weak gap and allow the three imaginary magnitudes
+to distinguish at least one direction. -/
+def admissible (q : Q Int) := Whole q ∧ norm (add q (neg (neg (conj q)))) = 4 ∧
+  ¬ (q.x.natAbs = q.y.natAbs ∧ q.y.natAbs = q.z.natAbs)
+
+private theorem lower (x y z : Nat) (lim : 1 + x*x + (y*y + z*z) ≤ 12)
+    (div : 1 + x*x + (y*y + z*z) = 0 ∨ 1 + x*x + (y*y + z*z) = 4 ∨ 1 + x*x + (y*y + z*z) = 8 ∨ 1 + x*x + (y*y + z*z) = 12) (ne : ¬ (x = y ∧ y = z)) :
+    1 + x*x + (y*y + z*z) = 12 := by
+  have left := Nat.le_trans (Nat.le_add_right _ _) lim
+  have right := Nat.le_trans (Nat.le_add_left _ _) lim
+  have xs := small (Nat.le_trans (Nat.le_add_left _ _) left)
+  have ys := small (Nat.le_trans (Nat.le_add_right _ _) right)
+  have zs := small (Nat.le_trans (Nat.le_add_left _ _) right)
+  rcases xs with rfl|rfl|rfl|rfl <;>
+    rcases ys with rfl|rfl|rfl|rfl <;>
+    rcases zs with rfl|rfl|rfl|rfl <;>
+    first | rfl | exact False.elim (ne (by decide)) |
+      exact False.elim ((by decide : ¬ _) lim) | exact False.elim ((by decide : ¬ _) div)
+
+private theorem order {m n : Nat} : Int.ofNat m ≤ Int.ofNat n ↔ m ≤ n := by
+  have zero {x y : Nat} (h : x ≤ y) : x - y = 0 := by
+    induction h with
+    | refl => exact Nat.sub_self _
+    | step _ ih => exact congrArg Nat.pred ih
+  cases m with
+  | zero => exact ⟨fun _ => Nat.zero_le _,fun _ => .mk n⟩
+  | succ k =>
+    change (Int.subNatNat n k.succ).NonNeg ↔ _
+    unfold Int.subNatNat
+    constructor
+    · intro h
+      cases e : k.succ - n with
+      | zero => exact Nat.le_of_sub_eq_zero e
+      | succ m => rw [e] at h; cases h
+    · intro h
+      rw [zero h]
+      exact .mk _
+
+theorem bound {q : Q Int} (h : admissible q) : 12 ≤ norm q := by
+  have eq := normEq q ((partnerGap q).mp h.2.1)
+  obtain ⟨n,e⟩ := (halfGrid q).mpr h.1
+  have value := Int.ofNat.inj (eq.symm.trans e)
+  rw [e]
+  apply order.mpr
+  match n with
+  | 0 | 1 | 2 =>
+    have lo := Nat.le_trans (Nat.le_of_eq value) (by decide : _ ≤ 12)
+    apply Nat.le_trans _ (Nat.le_of_eq value)
+    apply Nat.le_of_eq
+    exact (lower _ _ _ lo (by first
+      | exact .inl value
+      | exact .inr (.inl value)
+      | exact .inr (.inr (.inl value))) h.2.2).symm
+  | n+3 => exact Nat.mul_le_mul_left 4 (Nat.le_add_left 3 n)
+
+theorem allowed {q : Q Int} (h : selected q) : admissible q := by
+  refine ⟨h.1,(partnerGap q).mpr h.2.2,?_⟩
+  rcases ((classify q).mp h).2 with ⟨x,y,z⟩|⟨x,y,z⟩|⟨x,y,z⟩ <;> rw [x,y,z] <;> decide
+
+/-- Among all Hurwitz rows retaining the weak partner gap and separating
+imaginary magnitudes, exactly this shell slice minimizes the norm. -/
+theorem minimum (q : Q Int) :
+    selected q ↔ admissible q ∧ ∀ p, admissible p → norm q ≤ norm p := by
+  constructor
+  · intro h
+    refine ⟨allowed h,fun _ hp => ?_⟩
+    rw [h.2.1]
+    exact bound hp
+  · rintro ⟨hq,least⟩
+    have exampleRow : selected ⟨1,3,1,1⟩ :=
+      (classify _).mpr ⟨rfl,.inl ⟨rfl,rfl,rfl⟩⟩
+    have hi : norm q ≤ 12 := least _ (allowed exampleRow)
+    have lo := bound hq
+    obtain ⟨n,e⟩ := (halfGrid q).mpr hq.1
+    rw [e] at lo hi
+    exact ⟨hq.1,e.trans (congrArg Int.ofNat (Nat.le_antisymm (order.mp hi) (order.mp lo))),(partnerGap q).mp hq.2.1⟩
+
+#print axioms partnerGap
+#print axioms bound
+#print axioms minimum
+end ToN.HurwitzThree
+
+/-! ## Sign-preserving orbits on the unit weak-partner slice
+
+Here a cycle permutes magnitudes only. Its inputs are doubled rows.
+The signs of the four charge slots, including the real part, stay fixed.
+This permutation is an operation on the spectrum, not time evolution. -/
+namespace ToN.HurwitzTriality
+open FTN.Hamilton FTN.Hamilton.Exact N.Pairing.Lattice ToN.HurwitzThree
+
+def slice (q : Q Int) := Whole q ∧ norm (add q (neg (neg (conj q)))) = 4
+
+def positive : Int → Bool
+  | .ofNat 0 => false
+  | .ofNat (_+1) => true
+  | .negSucc _ => false
+
+def sameSigns (q p : Q Int) :=
+  positive q.w = positive p.w ∧ positive q.x = positive p.x ∧
+  positive q.y = positive p.y ∧ positive q.z = positive p.z
+
+def signed (s : Bool) (n : Nat) : Int := if s then Int.ofNat n else -Int.ofNat n
+
+def cycle (q : Q Int) : Q Int :=
+  ⟨q.w,signed (positive q.x) q.z.natAbs,signed (positive q.y) q.x.natAbs,
+    signed (positive q.z) q.y.natAbs⟩
+
+def periodThree (q : Q Int) := cycle (cycle (cycle q)) = q ∧ cycle q ≠ q ∧
+  cycle (cycle q) ≠ q ∧ cycle (cycle q) ≠ cycle q
+
+def candidate (q : Q Int) := slice q ∧ periodThree q
+
+private theorem restore (a : Int) : signed (positive a) a.natAbs = a := by
+  match a with
+  | .ofNat 0 | .ofNat (n+1) | .negSucc n => rfl
+
+private theorem magnitude (s : Bool) (n : Nat) : (signed s n).natAbs = n := by
+  cases s <;> cases n <;> rfl
+
+private theorem reading (s : Bool) (n : Nat) (h : n ≠ 0) : positive (signed s n) = s := by
+  cases n with
+  | zero => exact False.elim (h rfl)
+  | succ n => cases s <;> rfl
+
+private theorem nonzero {q : Q Int} (h : slice q) :
+    q.x.natAbs ≠ 0 ∧ q.y.natAbs ≠ 0 ∧ q.z.natAbs ≠ 0 := by
+  have w := (partnerGap q).mp h.2
+  rcases (parityClass q).mp h.1 with ⟨a,rfl⟩|⟨a,rfl⟩
+  · change (two*a.w).natAbs = 1 at w
+    obtain ⟨n,e⟩ := squareBit a.w false
+    change (two * a.w + (0:Int)) * (two * a.w + 0) = Int.ofNat (4*n) at e
+    rw [add_zero,← Int.natAbs_mul_self,w] at e
+    exact False.elim (gap 1 (by decide) (by decide) 0 n (Int.ofNat.inj e))
+  · have digit (a : Int) : (odd a).natAbs ≠ 0 := by
+      obtain ⟨n,e⟩ := oddSquare a
+      rw [← Int.natAbs_mul_self] at e
+      intro z
+      rw [z] at e
+      exact Nat.ne_of_gt (Nat.succ_pos _) (Int.ofNat.inj e.symm)
+    exact ⟨digit a.x,digit a.y,digit a.z⟩
+
+theorem preserve {q : Q Int} (h : slice q) :
+    slice (cycle q) ∧ sameSigns (cycle q) q ∧ norm (cycle q) = norm q := by
+  have sq (s : Bool) (a : Int) :
+      signed s a.natAbs * signed s a.natAbs = a*a := by
+    rw [← Int.natAbs_mul_self, magnitude, Int.natAbs_mul_self]
+  have size : norm (cycle q) = norm q := by
+    dsimp only [norm,dot,cycle]
+    rw [sq,sq,sq, Scalar.add_assoc, Scalar.add_assoc (q.w*q.w), Scalar.add_comm (q.z*q.z),
+      Scalar.add_assoc]
+  obtain ⟨x,y,z⟩ := nonzero h
+  obtain ⟨n,e⟩ := (halfGrid q).mpr h.1
+  exact ⟨⟨(halfGrid _).mp ⟨n,size.trans e⟩,(partnerGap _).mpr ((partnerGap q).mp h.2)⟩,
+    ⟨rfl,reading _ _ z,reading _ _ x,reading _ _ y⟩,size⟩
+
+theorem cube {q : Q Int} (h : slice q) : cycle (cycle (cycle q)) = q := by
+  obtain ⟨_,a,_⟩ := preserve h
+  obtain ⟨_,b,_⟩ := preserve (preserve h).1
+  have c (x y z : Int) (s : positive x = positive y) (t : positive y = positive z)
+      (n : Nat) (u : n = z.natAbs) : signed (positive x) n = z := by
+    rw [s,t,u,restore]
+  refine Q.eq rfl ?_ ?_ ?_
+  · apply c _ _ _ b.2.1 a.2.1
+    dsimp only [cycle]
+    rw [magnitude,magnitude]
+  · apply c _ _ _ b.2.2.1 a.2.2.1
+    dsimp only [cycle]
+    rw [magnitude,magnitude]
+  · apply c _ _ _ b.2.2.2 a.2.2.2
+    dsimp only [cycle]
+    rw [magnitude,magnitude]
+
+theorem fixed (q : Q Int) : cycle q = q ↔
+    q.x.natAbs = q.y.natAbs ∧ q.y.natAbs = q.z.natAbs := by
+  constructor
+  · intro h
+    exact ⟨(magnitude _ _).symm.trans (congrArg (fun a => a.y.natAbs) h),
+      (magnitude _ _).symm.trans (congrArg (fun a => a.z.natAbs) h)⟩
+  · rintro ⟨a,b⟩
+    refine Q.eq rfl ?_ ?_ ?_
+    · exact (congrArg (signed (positive q.x)) (a.trans b).symm).trans (restore q.x)
+    · exact (congrArg (signed (positive q.y)) a).trans (restore q.y)
+    · exact (congrArg (signed (positive q.z)) b).trans (restore q.z)
+
+theorem orbit (q : Q Int) : candidate q ↔ admissible q := by
+  constructor
+  · rintro ⟨h,_,ne,_⟩
+    exact ⟨h.1,h.2,fun e => ne ((fixed q).mpr e)⟩
+  · rintro ⟨a,b,unbalanced⟩
+    have closed := cube (q := q) ⟨a,b⟩
+    have first : cycle q ≠ q := fun e => unbalanced ((fixed q).mp e)
+    have second : cycle (cycle q) ≠ q := fun e =>
+      first ((congrArg cycle e).symm.trans closed)
+    exact ⟨⟨a,b⟩,closed,first,second,fun e => second ((congrArg cycle e).symm.trans closed)⟩
+
+theorem minimum (q : Q Int) :
+    selected q ↔ candidate q ∧ ∀ p, candidate p → norm q ≤ norm p := by
+  refine (HurwitzThree.minimum q).trans ⟨?_,?_⟩
+  · exact fun h => ⟨(orbit _).mpr h.1,fun p hp => h.2 p ((orbit _).mp hp)⟩
+  · exact fun h => ⟨(orbit _).mp h.1,fun p hp => h.2 p ((orbit _).mpr hp)⟩
+
+#print axioms nonzero
+#print axioms preserve
+#print axioms cube
+#print axioms fixed
+#print axioms orbit
+#print axioms minimum
+
+private theorem order {m n : Nat} : Int.ofNat m ≤ Int.ofNat n ↔ m ≤ n := by
+  have zero {x y : Nat} (h : x ≤ y) : x - y = 0 := by
+    induction h with
+    | refl => exact Nat.sub_self _
+    | step _ ih => exact congrArg Nat.pred ih
+  cases m with
+  | zero => exact ⟨fun _ => Nat.zero_le _,fun _ => .mk n⟩
+  | succ k =>
+    change (Int.subNatNat n k.succ).NonNeg ↔ _
+    unfold Int.subNatNat
+    constructor
+    · intro h
+      cases e : k.succ - n with
+      | zero => exact Nat.le_of_sub_eq_zero e
+      | succ m => rw [e] at h; cases h
+    · intro h
+      rw [zero h]
+      exact .mk _
+
+private theorem unitDigits {q : Q Int} (h : slice q) (small : ¬ 12 ≤ norm q) :
+    q.w.natAbs = 1 ∧ q.x.natAbs = 1 ∧ q.y.natAbs = 1 ∧ q.z.natAbs = 1 := by
+  have w := (partnerGap q).mp h.2
+  have equal : q.x.natAbs = q.y.natAbs ∧ q.y.natAbs = q.z.natAbs := by
+    by_cases same : q.x.natAbs = q.y.natAbs ∧ q.y.natAbs = q.z.natAbs
+    · exact same
+    · exact False.elim (small (bound (q := q) ⟨h.1,h.2,same⟩))
+  have one : q.z.natAbs = 1 := by
+    change ¬ 12 ≤ q.w*q.w + q.x*q.x + (q.y*q.y + q.z*q.z) at small
+    rw [← Int.natAbs_mul_self (a := q.w),← Int.natAbs_mul_self (a := q.x),
+      ← Int.natAbs_mul_self (a := q.y),← Int.natAbs_mul_self (a := q.z),w,
+      equal.1,equal.2] at small
+    cases e : q.z.natAbs with
+    | zero => exact False.elim ((nonzero h).2.2 e)
+    | succ m =>
+      cases m with
+      | zero => rfl
+      | succ n =>
+        rw [e] at small
+        have sq := Nat.mul_le_mul (Nat.le_add_left 2 n) (Nat.le_add_left 2 n)
+        exact False.elim (small (order.mpr (Nat.le_trans (by decide : 12 ≤ 13)
+          (Nat.add_le_add (Nat.add_le_add_left sq 1) (Nat.add_le_add sq sq)))))
+  rw [w,equal.1,equal.2,one]
+  exact ⟨rfl,rfl,rfl,rfl⟩
+
+/-- No orbit or equality of norms is assumed here. -/
+theorem uniqueBelow {q p : Q Int} (hq : slice q) (hp : slice p) (e : sameSigns q p)
+    (lo : ¬ 12 ≤ norm q) (lt : ¬ 12 ≤ norm p) : q = p := by
+  obtain ⟨w,x,y,z⟩ := unitDigits hq lo
+  obtain ⟨u,i,j,k⟩ := unitDigits hp lt
+  have eq {a b : Int} (t : positive a = positive b) (f : a.natAbs = 1)
+      (g : b.natAbs = 1) : a = b := by
+    apply (restore a).symm.trans
+    rw [t,f.trans g.symm,restore]
+  exact Q.eq (eq e.1 w u) (eq e.2.1 x i) (eq e.2.2.1 y j) (eq e.2.2.2 z k)
+
+def shared (q : Q Int) := slice q ∧
+  ∃ p, slice p ∧ sameSigns p q ∧ p ≠ q ∧ norm p = norm q
+
+theorem sharedBound {q : Q Int} (h : shared q) : 12 ≤ norm q := by
+  obtain ⟨hq,p,hp,signs,ne,eq⟩ := h
+  by_cases t : 12 ≤ norm q
+  · exact t
+  · have lower : ¬ 12 ≤ norm p := by rw [eq]; exact t
+    exact False.elim (ne (uniqueBelow hp hq signs lower t))
+
+theorem sharedOfCandidate {q : Q Int} (h : candidate q) : shared q := by
+  obtain ⟨s,e,n⟩ := preserve h.1
+  exact ⟨h.1,cycle q,s,e,h.2.2.1,n⟩
+
+/-- The same minimizers arise when one asks only for a second distinct
+row of the same signs and norm. No permutation or family count is assumed. -/
+theorem minimumShared (q : Q Int) :
+    selected q ↔ shared q ∧ ∀ p, shared p → norm q ≤ norm p := by
+  constructor
+  · intro h
+    refine ⟨sharedOfCandidate ((minimum q).mp h).1,fun p hp => ?_⟩
+    rw [h.2.1]
+    exact sharedBound hp
+  · rintro ⟨hq,least⟩
+    have exampleRow : selected ⟨1,3,1,1⟩ :=
+      (classify _).mpr ⟨rfl,.inl ⟨rfl,rfl,rfl⟩⟩
+    have hi : norm q ≤ 12 := least _ (sharedOfCandidate ((minimum _).mp exampleRow).1)
+    have lo := sharedBound hq
+    obtain ⟨n,e⟩ := (halfGrid q).mpr hq.1.1
+    rw [e] at lo hi
+    exact ⟨hq.1.1,e.trans (congrArg Int.ofNat (Nat.le_antisymm (order.mp hi) (order.mp lo))),
+      (partnerGap q).mp hq.1.2⟩
+
+#print axioms uniqueBelow
+#print axioms sharedBound
+#print axioms minimumShared
+end ToN.HurwitzTriality
+
+/-! ### The generation cycle and the colour diagonal on the same three axes
+
+The half-unit of 9cd7cc0:nc/toe/rungs/04_muon.n acts by conjugation.
+The obstruction in d4e7889:world_model/lib/discrete_quantum_numbers.n,
+139–158, concerns these specific linear actions on a shared vector.
+The commutator has no nonzero pure vector in its kernel.
+-/
+namespace ToN.HurwitzRotation
+open FTN.Hamilton FTN.Hamilton.Scalar
+
+def u : Q Int := ⟨1,1,1,1⟩
+def rotate (q : Q Int) : Q Int := ⟨q.w,q.z,q.x,q.y⟩
+
+theorem cube : mul (mul u u) u = scalar (-8) := rfl
+
+theorem conjugation (q : Q Int) :
+    mul (mul u q) (conj u) = scale 4 (rotate q) := by
+  have h : mul u q = mul (rotate q) u := by
+    apply Q.eq
+    all_goals
+      conv => lhs; simp only [mul,u,one_mul,add_assoc,add_left_comm,add_comm]
+      conv => rhs; simp only [mul,rotate,u,mul_one,add_assoc,add_left_comm,add_comm]
+  rw [h,associative,product_conj,right_scalar]
+  rfl
+
+theorem cycle (q : Q Int) : rotate (rotate (rotate q)) = q := rfl
+
+def diagonal (q : Q Int) : Q Int := ⟨0,q.x,-q.y,0⟩
+def comm (q : Q Int) := add (rotate (diagonal q)) (neg (diagonal (rotate q)))
+
+theorem commutator (q : Q Int) : comm q = ⟨0,-q.z,2*q.x,-q.y⟩ := by
+  apply Q.eq
+  · rfl
+  · exact zero_add _
+  · change q.x + - -q.x = (1 + 1) * q.x
+    rw [neg_neg,add_mul,one_mul]
+  · exact add_zero _
+
+theorem square (q : Q Int) :
+    norm (comm q) = 4*(q.x*q.x) + q.y*q.y + q.z*q.z := by
+  rw [commutator]
+  have h (x : Int) : (2*x)*(2*x) = 4*(x*x) := by
+    rw [mul_assoc 2 x,mul_left_comm x,← mul_assoc]
+    rfl
+  conv => lhs; simp only [norm,dot,neg_mul,mul_neg,neg_neg,h,mul_zero,zero_add,
+      add_assoc,add_left_comm,add_comm]
+  conv => rhs; simp only [add_assoc,add_left_comm,add_comm]
+
+theorem commuteIff (q : Q Int) :
+    rotate (diagonal q) = diagonal (rotate q) ↔ q = scalar q.w := by
+  constructor
+  · intro h
+    have z : 0 = q.z := congrArg Q.x h
+    have x : q.x = -q.x := congrArg Q.y h
+    have y : -q.y = 0 := congrArg Q.z h
+    have xx : (1+1)*q.x = 0 := by
+      rw [add_mul,one_mul]
+      exact (congrArg (q.x + ·) x).trans (add_neg _)
+    exact Q.eq rfl ((OrderedScalar.domain xx).resolve_left two_pos.2)
+      ((neg_neg _).symm.trans ((congrArg Neg.neg y).trans neg_zero)) z.symm
+  · intro e
+    conv => lhs; rw [e]
+    conv => rhs; rw [e]
+    rfl
+
+theorem noSharedAxes (q : Q Int) (pure : q.w = 0) (nz : q ≠ scalar 0) :
+    rotate (diagonal q) ≠ diagonal (rotate q) :=
+  fun e => nz (((commuteIff q).mp e).trans (congrArg scalar pure))
+
+-- The two actions commute on independent factors.
+theorem separate (c g : Q Int) :
+    (Prod.map diagonal id) ((Prod.map id rotate) (c,g)) =
+    (Prod.map id rotate) ((Prod.map diagonal id) (c,g)) := rfl
+
+end ToN.HurwitzRotation
+
+#print axioms ToN.HurwitzRotation.cube
+#print axioms ToN.HurwitzRotation.conjugation
+#print axioms ToN.HurwitzRotation.cycle
+#print axioms ToN.HurwitzRotation.commutator
+#print axioms ToN.HurwitzRotation.square
+#print axioms ToN.HurwitzRotation.commuteIff
+#print axioms ToN.HurwitzRotation.noSharedAxes
+#print axioms ToN.HurwitzRotation.separate
+
+/-! ## The three slots and the matter spectrum
+
+Use doubled coordinates throughout. A generation is a choice of the
+unique longest imaginary component. The step from the half unit points
+outwards along that component. No label for colour is added. -/
+namespace ToN.HurwitzFamily
+open FTN.Hamilton FTN.Hamilton.Exact Particle.Charge Quarks
+open ToN.HurwitzMatter ToN.HurwitzThree
+attribute [local instance] ToN.Time.Glider.phaseDecEq
+set_option maxHeartbeats 1500000
+
+local instance {P : State → Prop} [DecidablePred P] : Decidable (∀ s, P s) :=
+  decidable_of_iff (∀ h r g other, P ⟨h,r,g,other⟩)
+    ⟨fun f ⟨h,r,g,other⟩ => f h r g other, fun f h r g other => f ⟨h,r,g,other⟩⟩
+
+def digit : Slot → State → Bool
+  | .a,s => s.r
+  | .b,s => s.g
+  | .c,s => s.b
+
+def row (gen : Slot) (s : State) : Q Int :=
+  add (encode s) (scale (2 * sign (digit gen s)) (axis gen))
+
+def slot (q : Q Int) : Slot :=
+  if q.x.natAbs = 3 then .a else if q.y.natAbs = 3 then .b else .c
+def signs (q : Q Int) : State :=
+  ⟨decide (0 < q.w),decide (0 < q.x),decide (0 < q.y),decide (0 < q.z)⟩
+
+theorem readBack (gen : Slot) : ∀ s, slot (row gen s) = gen ∧ signs (row gen s) = s := by
+  cases gen <;> decide
+
+theorem onShell (gen : Slot) (s : State) : selected (row gen s) := by
+  apply (classify _).mpr
+  have u : ∀ t, pattern (row gen t) := by unfold pattern; cases gen <;> decide
+  exact u s
+
+private theorem oneSign (z : Int) (h : z.natAbs = 1) : z = sign (decide (0 < z)) := by
+  match z with
+  | .ofNat n => change n = 1 at h; subst n; rfl
+  | .negSucc n => change n+1 = 1 at h; cases Nat.succ.inj h; rfl
+
+private theorem threeSign (z : Int) (h : z.natAbs = 3) :
+    z = sign (decide (0 < z)) + 2 * sign (decide (0 < z)) := by
+  match z with
+  | .ofNat n => change n = 3 at h; subst n; rfl
+  | .negSucc n => change n+1 = 3 at h; cases Nat.succ.inj h; rfl
+
+private def raised (u : Bool) := sign u + 2 * sign u
+
+private theorem coordsOf (gen : Slot) : ∀ s, row gen s = match gen with
+    | .a => ⟨sign s.h,raised s.r,sign s.g,sign s.b⟩
+    | .b => ⟨sign s.h,sign s.r,raised s.g,sign s.b⟩
+    | .c => ⟨sign s.h,sign s.r,sign s.g,raised s.b⟩ := by
+  cases gen <;> decide
+
+theorem buildBack (q : Q Int) (h : selected q) : row (slot q) (signs q) = q := by
+  obtain ⟨w,t⟩ := (classify _).mp h
+  rcases t with ⟨x,y,z⟩|⟨x,y,z⟩|⟨x,y,z⟩
+  · have e : slot q = .a := by unfold slot; rw [x]; rfl
+    rw [e,coordsOf]
+    exact Q.eq (oneSign _ w).symm (threeSign _ x).symm (oneSign _ y).symm (oneSign _ z).symm
+  · have e : slot q = .b := by unfold slot; rw [x,y]; rfl
+    rw [e,coordsOf]
+    exact Q.eq (oneSign _ w).symm (oneSign _ x).symm (threeSign _ y).symm (oneSign _ z).symm
+  · have e : slot q = .c := by unfold slot; rw [x,y]; rfl
+    rw [e,coordsOf]
+    exact Q.eq (oneSign _ w).symm (oneSign _ x).symm (oneSign _ y).symm (threeSign _ z).symm
+
+theorem faithful {gen other : Slot} {s t : State} (h : row gen s = row other t) : gen = other ∧ s = t := by
+  obtain ⟨u,v⟩ := readBack gen s
+  rw [h,(readBack other t).1] at u
+  rw [h,(readBack other t).2] at v
+  exact ⟨u.symm,v.symm⟩
+
+theorem spectrum (q : Q Int) :
+    selected q ↔ ∃ gen s, row gen s = q ∧
+      ∀ other t, row other t = q → other = gen ∧ t = s := by
+  constructor
+  · intro h
+    exact ⟨_,_,buildBack q h,fun _ _ e => faithful (e.trans (buildBack q h).symm)⟩
+  · rintro ⟨gen,s,rfl,_⟩; exact onShell gen s
+
+def source (q : Q Int) := N.Category.parallel (basis (slot q)) (tree (signs q))
+
+theorem original (q : Q Int) (h : selected q) :
+    source q ∈ generations ∧
+    (∃ x : Hurwitz, same (grid q) (value x) ∧ HasNorm (value x) 3 ∧ PrimeNorm x) :=
+  ⟨population.2.2 _ _,primeCertified h⟩
+
+theorem readSource (gen : Slot) (s : State) :
+    source (row gen s) = N.Category.parallel (basis gen) (tree s) ∧
+    word (label (signs (row gen s))) = s ∧
+    dot chargeAxis (encode (signs (row gen s))) = 2 * thirds s := by
+  unfold source
+  rw [(readBack gen s).1,(readBack gen s).2]
+  exact ⟨rfl,(correspondence s).1,chargeProjection s⟩
+
+theorem pair (gen : Slot) : ∀ s, row gen (anti s) = neg (row gen s) ∧
+    row gen (partner s) = neg (conj (row gen s)) ∧
+    add (row gen (partner s)) (neg (row gen s)) = scale 2 (HurwitzWeak.shift s.h) ∧
+    (label (anti s)).1 = !(label s).1 := by
+  cases gen <;> decide
+
+#print axioms readBack
+#print axioms onShell
+#print axioms buildBack
+#print axioms faithful
+#print axioms spectrum
+#print axioms original
+#print axioms readSource
+#print axioms pair
+end ToN.HurwitzFamily
+
+namespace ToN.HurwitzFamily
+open FTN.Hamilton Particle.Charge Quarks HurwitzThree
+open N.Category
+
+private def plain : N.Category → Bool
+  | construct => true
+  | refute | pile _ | tick _ | parallel _ _ | sequence _ _ => false
+
+def which : N.Category → Slot
+  | pile x => if plain x then .a else .c
+  | tick _ => .b
+  | construct | refute | parallel _ _ | sequence _ _ => .c
+
+def readN : N.Category → Q Int
+  | parallel p t => row (which p) (observe t)
+  | construct | refute | pile _ | tick _ | sequence _ _ => scalar 0
+
+theorem readOriginal (gen : Slot) (s : State) :
+    readN (parallel (basis gen) (tree s)) = row gen s := by
+  have e : observe (tree s) = s := Particle.Charge.recover 0 s
+  cases gen <;> exact congrArg (row _) e
+
+private theorem splitMem {α : Type} {x : α} {l r : List α} (h : x ∈ l ++ r) :
+    x ∈ l ∨ x ∈ r := by
+  induction l with
+  | nil => exact .inr h
+  | cons a l ih =>
+    cases h with
+    | head => exact .inl (.head _)
+    | tail _ h => exact Or.imp (List.Mem.tail _) id (ih h)
+
+private theorem getSource {x : N.Category} {ts : List State} (gen : Slot)
+    (h : x ∈ ts.map (fun s => parallel (basis gen) (tree s))) :
+    ∃ s, x = parallel (basis gen) (tree s) := by
+  induction ts with
+  | nil => cases h
+  | cons s ts ih =>
+    cases h with
+    | head => exact ⟨s,rfl⟩
+    | tail _ g => exact ih g
+
+private theorem member {x : N.Category} (h : x ∈ generations) :
+    ∃ gen s, x = parallel (basis gen) (tree s) := by
+  let f := fun g => states.map (fun s => parallel (basis g) (tree s))
+  change x ∈ f .a ++ (f .b ++ (f .c ++ [])) at h
+  rcases splitMem h with h|h
+  · exact ⟨.a,getSource (ts := states) .a h⟩
+  rcases splitMem h with h|h
+  · exact ⟨.b,getSource (ts := states) .b h⟩
+  rcases splitMem h with h|h
+  · exact ⟨.c,getSource (ts := states) .c h⟩
+  · cases h
+
+/-- A two-sided equivalence with the existing 48 expressions. -/
+theorem fromN (x : N.Category) (h : x ∈ generations) :
+    selected (readN x) ∧ source (readN x) = x := by
+  obtain ⟨gen,s,rfl⟩ := member h
+  rw [readOriginal]
+  exact ⟨onShell _ _,(readSource _ _).1⟩
+
+theorem toN (q : Q Int) (hq : selected q) :
+    source q ∈ generations ∧ readN (source q) = q := by
+  refine ⟨(original q hq).1,?_⟩
+  unfold source
+  rw [readOriginal,buildBack q hq]
+
+theorem weakAction (gen : Slot) (s : State) :
+    HurwitzWeak.transfer s.h (row gen s) = row gen (partner s) ∧
+    HurwitzWeak.transfer (!s.h) (row gen s) = scalar 0 ∧
+    add (row gen (partner s)) (neg (row gen s)) =
+      scale two (HurwitzWeak.displacement (HurwitzWeak.decode (HurwitzWeak.shift s.h))) := by
+  apply HurwitzWeak.transferWeights
+  · intro t; rw [coordsOf]; cases gen <;> cases t with | mk u x y z => cases u <;> rfl
+  · exact fun t => (pair gen t).2.2.1
+
+#print axioms readOriginal
+#print axioms fromN
+#print axioms toN
+#print axioms weakAction
+end ToN.HurwitzFamily
+
+/-! ### Obstruction for the full colour sector
+
+Use the eight integral coordinates of the proved traceless Hermitian sector.
+Even its first five independent axes cannot be added faithfully in one
+quaternion. Doubling a Hurwitz quaternion gives four integral coordinates,
+so allowing half-integral values cannot evade the obstruction. The argument
+does not restrict labelling a finite list of basis modes.
+-/
+namespace ToN.HurwitzRank
+open Electroweak.Colour FTN.Hamilton FTN.Hamilton.Scalar
+
+def zero : Octet := ⟨0,0,(0,0),(0,0),(0,0)⟩
+def plus (u v : Octet) : Octet :=
+  ⟨u.d + v.d, u.e + v.e, cAdd u.rg v.rg, cAdd u.rb v.rb, cAdd u.gb v.gb⟩
+
+/-- The addition used here is the entrywise addition in the original matrix. -/
+theorem matrixPlus (u v : Octet) (i j : Index) :
+    matrix (plus u v) i j = cAdd (matrix u i j) (matrix v i j) := by
+  cases i <;> cases j
+  all_goals first | rfl | exact Prod.ext rfl (neg_add _ _) |
+    exact Prod.ext (congrArg Neg.neg (interchange _ _ _ _) |>.trans (neg_add _ _)) rfl
+
+private def sm (k : Int) (u : Octet) : Octet :=
+  ⟨k*u.d,k*u.e,(k*u.rg.1,k*u.rg.2),(k*u.rb.1,k*u.rb.2),(k*u.gb.1,k*u.gb.2)⟩
+
+private theorem ext {u v : Octet} (d : u.d = v.d) (e : u.e = v.e)
+    (r : u.rg.1 = v.rg.1) (s : u.rg.2 = v.rg.2)
+    (t : u.rb.1 = v.rb.1) (l : u.rb.2 = v.rb.2)
+    (p : u.gb.1 = v.gb.1) (q : u.gb.2 = v.gb.2) : u = v := by
+  cases u; cases v
+  exact congr (congr (congr (congr (congrArg Octet.mk d) e)
+    (Prod.ext r s)) (Prod.ext t l)) (Prod.ext p q)
+
+private theorem smZero (x) : sm 0 x = zero := by apply ext <;> exact zero_mul _
+private theorem smOne (x) : sm 1 x = x := by apply ext <;> exact one_mul _
+private theorem smAdd (a b x) : sm (a+b) x = plus (sm a x) (sm b x) := by
+  apply ext <;> exact add_mul _ _ _
+private theorem cancelSm {k : Int} (hk : k ≠ 0) {x} (h : sm k x = zero) :
+    x = zero := by
+  have c (p : Octet → Int) (hp : k * p x = p (sm k x)) (hz : p zero = 0) : p x = 0 :=
+    (OrderedScalar.domain (hp.trans ((congrArg p h).trans hz))).resolve_left hk
+  exact ext (c (·.d) rfl rfl) (c (·.e) rfl rfl) (c (·.rg.1) rfl rfl)
+    (c (·.rg.2) rfl rfl) (c (·.rb.1) rfl rfl) (c (·.rb.2) rfl rfl)
+    (c (·.gb.1) rfl rfl) (c (·.gb.2) rfl rfl)
+
+private structure Row where
+  f : Octet → Int
+  sum : ∀ a b, f (plus a b) = f a + f b
+
+private theorem Row.atZero (r : Row) : r.f zero = 0 :=
+  cancel (a := r.f zero) ((r.sum zero zero).symm.trans (add_zero _).symm)
+
+private theorem Row.scaled (r : Row) (x : Octet) (k : Int) :
+    r.f (sm k x) = k * r.f x := by
+  have pos (a : Nat) : r.f (sm (Int.ofNat a) x) = Int.ofNat a * r.f x := by
+    induction a with
+    | zero => exact ((congrArg r.f (smZero x)).trans r.atZero).trans (zero_mul _).symm
+    | succ a ih =>
+      change r.f (sm (Int.ofNat a + 1) x) = (Int.ofNat a + 1) * r.f x
+      rw [smAdd, smOne, r.sum, ih, add_mul, one_mul]
+  apply Integer.signs pos _ k
+  intro a
+  apply cancel (a := Int.ofNat a * r.f x)
+  rw [← pos, ← r.sum, ← smAdd, add_neg, smZero, r.atZero, pos, ← add_mul, add_neg, zero_mul]
+
+private def eliminate (x : Octet) (p r : Row) : Row where
+  f y := p.f x * r.f y + -(r.f x * p.f y)
+  sum a b := by rw [r.sum,p.sum,mul_add,mul_add,neg_add,interchange]
+
+private def back (x : Octet) (p : Row) (y : Octet) : Octet :=
+  plus (sm (p.f x) y) (sm (-(p.f y)) x)
+
+private theorem evaluate (r : Row) (x : Octet) (p : Row) (y : Octet) :
+    r.f (back x p y) = (eliminate x p r).f y := by
+  change r.f (plus _ _) = p.f x * r.f y + -(r.f x * p.f y)
+  rw [r.sum,r.scaled,r.scaled,neg_mul,mul_comm (p.f y)]
+
+private def vanishes (y : Octet) : List Row → Prop
+  | [] => True
+  | r :: rs => r.f y = 0 ∧ vanishes y rs
+
+private theorem select (x : Octet) (rs : List Row) :
+    vanishes x rs ∨ ∃ (p : Row) (ts : List Row), p.f x ≠ 0 ∧ ts.length + 1 = rs.length ∧
+      ∀ y, p.f y = 0 → vanishes y ts → vanishes y rs := by
+  induction rs with
+  | nil => exact .inl trivial
+  | cons r rs ih =>
+    by_cases h : r.f x = 0
+    · cases ih with
+      | inl t => exact .inl ⟨h,t⟩
+      | inr t =>
+        obtain ⟨p,ts,hp,len,lift⟩ := t
+        exact .inr ⟨p,r :: ts,hp,congrArg Nat.succ len,fun y a b => ⟨b.1,lift y a b.2⟩⟩
+    · exact .inr ⟨r,rs,h,rfl,fun _ a b => ⟨a,b⟩⟩
+
+private theorem restore (x : Octet) (p : Row) (y : Octet) (ts : List Row)
+    (h : vanishes y (ts.map (eliminate x p))) : vanishes (back x p y) ts := by
+  induction ts with
+  | nil => trivial
+  | cons r rs ih => exact ⟨(evaluate r x p y).trans h.1,ih h.2⟩
+
+/-- A sequence of independent axes, each detected by a functional that
+vanishes on all subsequent axes. -/
+private def axes : Nat → (Octet → Prop) → Prop
+  | 0, _ => True
+  | n+1, P => ∃ x, P x ∧ ∃ p : Row, p.f x ≠ 0 ∧ axes n (fun y => P y ∧ p.f y = 0)
+
+private def closed (P : Octet → Prop) :=
+  ∀ x y, P x → P y → ∀ k l, P (plus (sm k x) (sm l y))
+
+private theorem mapLen (f : Row → Row) (rs : List Row) : (rs.map f).length = rs.length := by
+  induction rs with
+  | nil => rfl
+  | cons _ _ ih => exact congrArg Nat.succ ih
+
+private theorem reduce (n : Nat) (P : Octet → Prop) (cl : closed P) (ha : axes (n+1) P)
+    (rs : List Row) (len : rs.length = n) : ∃ y, P y ∧ y ≠ zero ∧ vanishes y rs := by
+  induction n generalizing P rs with
+  | zero =>
+    obtain ⟨x,hx,d,hd,_⟩ := ha
+    cases rs with
+    | nil => exact ⟨x,hx,fun e => hd ((congrArg d.f e).trans d.atZero),trivial⟩
+    | cons _ _ => cases len
+  | succ n ih =>
+    obtain ⟨x,hx,d,hd,tail⟩ := ha
+    cases select x rs with
+    | inl h => exact ⟨x,hx,fun e => hd ((congrArg d.f e).trans d.atZero),h⟩
+    | inr h =>
+      obtain ⟨p,ts,hp,len',lift⟩ := h
+      have cl' : closed (fun y => P y ∧ d.f y = 0) := by
+        intro a b u v k l
+        refine ⟨cl a b u.1 v.1 k l,?_⟩
+        rw [d.sum,d.scaled,d.scaled,u.2,v.2,mul_zero,mul_zero,zero_add]
+      obtain ⟨y,hy,ne,ys⟩ := ih _ cl' tail (ts.map (eliminate x p))
+        ((mapLen _ ts).trans (Nat.succ.inj (len'.trans len)))
+      refine ⟨back x p y,cl y x hy.1 hx _ _,?_,lift _ ?_ (restore x p y ts ys)⟩
+      · intro e
+        have v : p.f x * d.f y + -(d.f x * p.f y) = 0 :=
+          (evaluate d x p y).symm.trans ((congrArg d.f e).trans d.atZero)
+        rw [hy.2,mul_zero,zero_add] at v
+        have z := (OrderedScalar.domain ((neg_neg _).symm.trans
+          ((congrArg Neg.neg v).trans neg_zero))).resolve_left hd
+        unfold back at e
+        rw [z,neg_zero,smZero] at e
+        have a : plus (sm (p.f x) y) zero = sm (p.f x) y := by apply ext <;> exact add_zero _
+        exact ne (cancelSm hp (a.symm.trans e))
+      · exact (evaluate p x p y).trans (add_neg _)
+
+private theorem five : axes 5 (fun _ => True) :=
+  ⟨⟨1,0,(0,0),(0,0),(0,0)⟩,trivial,⟨(·.d),fun _ _ => rfl⟩,one_ne_zero,
+   ⟨0,1,(0,0),(0,0),(0,0)⟩,⟨trivial,rfl⟩,⟨(·.e),fun _ _ => rfl⟩,one_ne_zero,
+   ⟨0,0,(1,0),(0,0),(0,0)⟩,⟨⟨trivial,rfl⟩,rfl⟩,⟨(·.rg.1),fun _ _ => rfl⟩,one_ne_zero,
+   ⟨0,0,(0,1),(0,0),(0,0)⟩,⟨⟨⟨trivial,rfl⟩,rfl⟩,rfl⟩,⟨(·.rg.2),fun _ _ => rfl⟩,one_ne_zero,
+   ⟨0,0,(0,0),(1,0),(0,0)⟩,⟨⟨⟨⟨trivial,rfl⟩,rfl⟩,rfl⟩,rfl⟩,
+   ⟨(·.rb.1),fun _ _ => rfl⟩,one_ne_zero,trivial⟩
+
+theorem kernel (f : Octet → Q Int) (h : ∀ a b, f (plus a b) = add (f a) (f b)) :
+    ∃ x, x ≠ zero ∧ f x = scalar 0 := by
+  let w : Row := ⟨fun a => (f a).w,fun a b => congrArg Q.w (h a b)⟩
+  let x : Row := ⟨fun a => (f a).x,fun a b => congrArg Q.x (h a b)⟩
+  let y : Row := ⟨fun a => (f a).y,fun a b => congrArg Q.y (h a b)⟩
+  let z : Row := ⟨fun a => (f a).z,fun a b => congrArg Q.z (h a b)⟩
+  obtain ⟨u,_,e,a,b,c,d,_⟩ := reduce 4 _ (fun _ _ _ _ _ _ => trivial) five [w,x,y,z] rfl
+  exact ⟨u,e,Q.eq a b c d⟩
+
+theorem noEmbedding (f : Octet → Q Int) (h : ∀ a b, f (plus a b) = add (f a) (f b)) :
+    ¬ (∀ a b, f a = f b → a = b) := by
+  obtain ⟨u,e,hu⟩ := kernel f h
+  intro inj
+  apply e
+  apply inj
+  have hz := h zero zero
+  have c (t : Int) (p : t = t+t) : t = 0 := cancel (a := t) (p.symm.trans (add_zero _).symm)
+  exact hu.trans (Q.eq (c _ (congrArg Q.w hz)) (c _ (congrArg Q.x hz))
+    (c _ (congrArg Q.y hz)) (c _ (congrArg Q.z hz))).symm
+
+end ToN.HurwitzRank
+#print axioms ToN.HurwitzRank.matrixPlus
+#print axioms ToN.HurwitzRank.kernel
+#print axioms ToN.HurwitzRank.noEmbedding
+
+namespace ToN.HurwitzColour
+open FTN.Hamilton FTN.Hamilton.Scalar Electroweak.Colour Electroweak.Colour.Index
+
+/-! ### Colour matrices on the imaginary axes
+
+The real and imaginary parts of each off-diagonal entry are independent.
+We use the two scalar slots for the two independent diagonal entries.
+The pair here stores a matrix. Its action below is computed from the
+original matrix, with each of the three colour axes a separate column.
+-/
+
+def pack (v : Octet) : Q Int × Q Int :=
+  (⟨v.d,v.rg.1,v.rb.1,v.gb.1⟩, ⟨v.e,v.rg.2,v.rb.2,v.gb.2⟩)
+
+def unpack (p : Q Int × Q Int) : Octet :=
+  ⟨p.1.w,p.2.w,(p.1.x,p.2.x),(p.1.y,p.2.y),(p.1.z,p.2.z)⟩
+
+theorem unpack_pack (v : Octet) : unpack (pack v) = v := rfl
+theorem pack_unpack (p : Q Int × Q Int) : pack (unpack p) = p := rfl
+
+theorem exactSector (m : Matrix) (h : sector m) (a c : Index) :
+    matrix (unpack (pack (Electroweak.Colour.read m))) a c = m a c := complete m h a c
+
+def row (m : Matrix) (p : Index) (q : Q Int) : C :=
+  ((m p r).1*q.x + (m p g).1*q.y + (m p b).1*q.z,
+   (m p r).2*q.x + (m p g).2*q.y + (m p b).2*q.z)
+
+def act (v : Octet) (q : Q Int) : Q Int × Q Int :=
+  let m := matrix v
+  (⟨0,(row m r q).1,(row m g q).1,(row m b q).1⟩,
+   ⟨0,(row m r q).2,(row m g q).2,(row m b q).2⟩)
+
+def axis : Index → Q Int
+  | r => i | g => j | b => k
+
+def slot : Index → Q Int → Int
+  | r => Q.x | g => Q.y | b => Q.z
+
+def response (f : Q Int → Q Int × Q Int) : Matrix :=
+  fun p q => (slot p (f (axis q)).1,slot p (f (axis q)).2)
+
+theorem columns (v : Octet) (p q : Index) : response (act v) p q = matrix v p q := by
+  cases p <;> cases q <;>
+    apply Prod.ext <;> conv => lhs; simp only [response,act,axis,slot,row,i,j,k,mul_zero,mul_one,zero_add,add_zero]
+
+theorem recover (v : Octet) : Electroweak.Colour.read (response (act v)) = v := by
+  unfold Electroweak.Colour.read
+  rw [columns,columns,columns,columns,columns]
+  rfl
+
+theorem faithful {v w : Octet} (same : ∀ q, act v q = act w q) : v = w := by
+  have h (p q) : response (act v) p q = response (act w) p q := by
+    unfold response
+    rw [same]
+  calc
+    v = Electroweak.Colour.read (response (act v)) := (recover _).symm
+    _ = Electroweak.Colour.read (response (act w)) := by unfold Electroweak.Colour.read; rw [h,h,h,h,h]
+    _ = w := recover _
+
+theorem traceFree (v : Octet) :
+    (act v i).1.x + (act v j).1.y + (act v k).1.z = 0 := by
+  change (response (act v) r r).1 + (response (act v) g g).1 +
+    (response (act v) b b).1 = 0
+  rw [columns,columns,columns]
+  exact (allowed v).2
+
+/-- The imaginary part of a Hermitian colour action is already the
+cross product from ToN.Motion. The ordering follows the upper triangle. -/
+def axial (v : Octet) : Q Int := ⟨0,-v.gb.2,v.rb.2,-v.rg.2⟩
+
+theorem axialAction (v : Octet) (q : Q Int) :
+    (act v q).2 = Motion.cross (axial v) q := by
+  apply Q.eq <;> dsimp only [act,row,matrix,bar,Motion.cross,axial]
+  · rw [zero_mul,zero_add,neg_mul,neg_neg,add_comm]
+  · rw [zero_mul,add_zero,neg_mul,neg_mul,neg_neg]
+  · rw [zero_mul,add_zero,neg_mul,neg_mul,add_comm]
+
+theorem commutator (v : Octet) (q : Q Int) :
+    Motion.delta (axial v) q = scale two (act v q).2 := by
+  rw [axialAction,Motion.commuteDiff]
+
+/-! The minority colour in Particle.Charge already determines an axis.
+Read this axis before acting. In particular a uniform word carries
+no colour, even though its three signed coordinates are nonzero. -/
+
+open Particle.Charge
+
+def minority (q : Q Int) : Q Int :=
+  ⟨0,if q.x != q.y && q.x != q.z then 1 else 0,
+     if q.y != q.x && q.y != q.z then 1 else 0,
+     if q.z != q.x && q.z != q.y then 1 else 0⟩
+
+def colourAxis : Bool × Bool → Q Int
+  | (true,false) => i
+  | (true,true) => j
+  | (false,true) => k
+  | (false,false) => scalar 0
+
+/-- The only condition on the input state is the doubled sign convention. -/
+def signed (u : State → Q Int) := ∀ s : State,
+  u s = ⟨if s.h then 1 else -1,if s.r then 1 else -1,
+         if s.g then 1 else -1,if s.b then 1 else -1⟩
+
+theorem readColour {u} (hu : signed u) (s : State) :
+    minority (u s) = colourAxis (colour s) := by
+  rw [hu]
+  rcases s with ⟨h,x,y,z⟩
+  cases x <;> cases y <;> cases z <;> rfl
+
+def onColour (v : Octet) (q : Q Int) := act v (minority q)
+
+theorem singlet {u} (hu : signed u) (s : State) (h : colour s = (false,false)) (v : Octet) :
+    onColour v (u s) = (scalar 0,scalar 0) := by
+  unfold onColour
+  rw [readColour hu,h]
+  apply Prod.ext <;> apply Q.eq <;>
+    first | rfl | (conv => lhs; simp only [colourAxis,act,row,scalar,mul_zero,add_zero])
+  all_goals rfl
+
+def upState : Index → State
+  | r => ⟨false,false,true,true⟩
+  | g => ⟨false,true,false,true⟩
+  | b => ⟨false,true,true,false⟩
+
+theorem upAxes {u} (hu : signed u) (p : Index) :
+    name (upState p) = Species.up ∧ thirds (upState p) = 2 ∧
+    minority (u (upState p)) = axis p := by
+  rw [readColour hu]
+  cases p <;> exact ⟨rfl,rfl,rfl⟩
+
+theorem upDifference {u} (hu : signed u) (p q : Index) :
+    add (u (upState q)) (neg (u (upState p))) = scale 2 (add (axis p) (neg (axis q))) := by
+  rw [hu,hu]
+  cases p <;> cases q <;> rfl
+
+theorem onQuarks {u} (hu : signed u) (v : Octet) (p q : Index) :
+    (slot p (onColour v (u (upState q))).1,slot p (onColour v (u (upState q))).2) =
+      matrix v p q := by
+  unfold onColour
+  rw [(upAxes hu q).2.2]
+  exact columns v p q
+
+/-! The eight unnormalized matrices in 9cd7cc0:nc/toe/rungs/09_gluon.n.
+The last matrix is L8_raw, with diagonal (1,1,-2). -/
+inductive Mode where
+  | l1 | l2 | l3 | l4 | l5 | l6 | l7 | l8
+  deriving DecidableEq
+
+open Mode
+
+def basis : Mode → Octet
+  | l1 => ⟨0,0,(1,0),(0,0),(0,0)⟩
+  | l2 => ⟨0,0,(0,-1),(0,0),(0,0)⟩
+  | l3 => ⟨1,-1,(0,0),(0,0),(0,0)⟩
+  | l4 => ⟨0,0,(0,0),(1,0),(0,0)⟩
+  | l5 => ⟨0,0,(0,0),(0,-1),(0,0)⟩
+  | l6 => ⟨0,0,(0,0),(0,0),(1,0)⟩
+  | l7 => ⟨0,0,(0,0),(0,0),(0,-1)⟩
+  | l8 => ⟨1,1,(0,0),(0,0),(0,0)⟩
+
+def tracePair (u v : Octet) : C :=
+  let m := matrix u
+  let n := matrix v
+  cAdd (cAdd (entry m n r r) (entry m n g g)) (entry m n b b)
+
+set_option maxHeartbeats 6000000 in
+theorem orthogonal (a b : Mode) :
+    tracePair (basis a) (basis b) =
+      (if a = b then (if a = l8 then 6 else 2) else 0,0) := by
+  cases a <;> cases b <;> rfl
+
+/-- Expansion in the historical eight matrices, with integral coefficients. -/
+def mix (f : Mode → Int) : Octet :=
+  ⟨f l3 + f l8, -f l3 + f l8, (f l1,-f l2), (f l4,-f l5), (f l6,-f l7)⟩
+
+theorem singleMode (a : Mode) :
+    mix (fun m => if m = a then 1 else 0) = basis a := by cases a <;> rfl
+
+theorem diagonalSum (f : Mode → Int) : (mix f).d + (mix f).e = f l8 + f l8 := by
+  unfold mix
+  dsimp only
+  rw [interchange,add_neg,zero_add]
+
+private theorem opposite {x y : Int} (h : -x = -y) : x = y :=
+  (neg_neg x).symm.trans ((congrArg Neg.neg h).trans (neg_neg y))
+
+theorem independent {f g : Mode → Int} (h : mix f = mix g) (a : Mode) : f a = g a := by
+  have h8 : f l8 = g l8 := by
+    apply Exact.cancelFactor (c := two) (two_pos (R := Int)).2
+    rw [two,add_mul,add_mul,one_mul,one_mul,← diagonalSum,h,diagonalSum]
+  have h3 : f l3 = g l3 := by
+    have e : f l3 + f l8 = g l3 + g l8 := congrArg Octet.d h
+    rw [h8,add_comm,add_comm (g l3)] at e
+    exact cancel e
+  cases a
+  · exact congrArg (fun v => v.rg.1) h
+  · exact opposite (congrArg (fun v => v.rg.2) h)
+  · exact h3
+  · exact congrArg (fun v => v.rb.1) h
+  · exact opposite (congrArg (fun v => v.rb.2) h)
+  · exact congrArg (fun v => v.gb.1) h
+  · exact opposite (congrArg (fun v => v.gb.2) h)
+  · exact h8
+
+/-- The two historical diagonal matrices span exactly the integral diagonals
+with even d+e. The original Octet permits both parities. -/
+theorem integralSpan (v : Octet) :
+    (∃ f, mix f = v) ↔ ∃ t : Int, v.d + v.e = t + t := by
+  constructor
+  · rintro ⟨f,rfl⟩
+    exact ⟨f l8,diagonalSum f⟩
+  · rintro ⟨t,h⟩
+    let f : Mode → Int
+      | l1 => v.rg.1 | l2 => -v.rg.2 | l3 => v.d + -t
+      | l4 => v.rb.1 | l5 => -v.rb.2 | l6 => v.gb.1
+      | l7 => -v.gb.2 | l8 => t
+    refine ⟨f,?_⟩
+    have hd : (mix f).d = v.d := by
+      change v.d + -t + t = v.d
+      rw [add_assoc,neg_add_self,add_zero]
+    have he : (mix f).e = v.e := by
+      have e := (diagonalSum f).trans h.symm
+      rw [hd] at e
+      exact cancel e
+    have u : mix f = ⟨(mix f).d,(mix f).e,(v.rg.1,- -v.rg.2),(v.rb.1,- -v.rb.2),
+        (v.gb.1,- -v.gb.2)⟩ := rfl
+    rw [hd,he,neg_neg,neg_neg,neg_neg] at u
+    exact u
+
+/-- Sum the three columns, reading the nonzero real or imaginary part.
+Each named matrix is wholly real or wholly imaginary. The vector of
+ones is a matrix probe, with no claim that it is a particle. -/
+def probe : Q Int := ⟨0,1,1,1⟩
+
+theorem probeFromColours {u} (hu : signed u) :
+    add (add (minority (u (upState r))) (minority (u (upState g))))
+        (minority (u (upState b))) = probe := by
+  rw [(upAxes hu r).2.2,(upAxes hu g).2.2,(upAxes hu b).2.2]
+  rfl
+
+def signal (v : Octet) : Q Int := add (act v probe).1 (act v probe).2
+def code (a : Mode) := signal (basis a)
+
+theorem singleChannel (a : Mode) :
+    act (basis a) probe = (code a,scalar 0) ∨ act (basis a) probe = (scalar 0,code a) := by
+  cases a <;> first | exact Or.inl rfl | exact Or.inr rfl
+
+def recognize (q : Q Int) : Option Mode :=
+  match q.w,q.x,q.y,q.z with
+  | 0,1,1,0   => some l1
+  | 0,-1,1,0  => some l2
+  | 0,1,-1,0  => some l3
+  | 0,1,0,1   => some l4
+  | 0,-1,0,1  => some l5
+  | 0,0,1,1   => some l6
+  | 0,0,-1,1  => some l7
+  | 0,1,1,-2  => some l8
+  | _,_,_,_   => none
+
+theorem identify (a : Mode) : recognize (code a) = some a := by cases a <;> rfl
+
+theorem distinct {a b : Mode} (h : code a = code b) : a = b :=
+  Option.some.inj ((identify a).symm.trans ((congrArg recognize h).trans (identify b)))
+
+theorem signalNorm (a : Mode) : norm (code a) = if a = l8 then 6 else 2 := by
+  cases a <;> rfl
+
+theorem noGeneralProbe :
+    ∃ u v : Octet, u ≠ v ∧ act u probe = act v probe := by
+  refine ⟨⟨0,0,(0,1),(0,-1),(0,1)⟩,⟨0,0,(0,0),(0,0),(0,0)⟩,?_,rfl⟩
+  intro h
+  exact (by decide : (1 : Int) ≠ 0) (congrArg (fun v : Octet => v.rg.2) h)
+
+end ToN.HurwitzColour
+#print axioms ToN.HurwitzColour.axialAction
+#print axioms ToN.HurwitzColour.columns
+#print axioms ToN.HurwitzColour.faithful
+#print axioms ToN.HurwitzColour.commutator
+#print axioms ToN.HurwitzColour.singlet
+#print axioms ToN.HurwitzColour.onQuarks
+#print axioms ToN.HurwitzColour.probeFromColours
+#print axioms ToN.HurwitzColour.orthogonal
+#print axioms ToN.HurwitzColour.independent
+#print axioms ToN.HurwitzColour.integralSpan
+#print axioms ToN.HurwitzColour.identify
+#print axioms ToN.HurwitzColour.noGeneralProbe
+
+/-! ### Retain the transverse prime and recover the full frame
+
+The existing pure vertex determines an unsigned normal, since exactly
+one of its imaginary coordinates vanishes. Use the fixed positive
+directions i,j,k to store the sign of the heading in the real coordinate.
+These are ordinary integral coordinates, with no factor of two.
+-/
+namespace ToN.HurwitzFrame
+open FTN.Hamilton FTN.Hamilton.Exact ToN.Motion N.Pairing.Lattice ToN.Time.Glider
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 2000000
+
+def orient (d : V) : Int := dot (add i (add j k)) d
+def lift (s : Int) (p : V) : V := ⟨s,p.x,p.y,p.z⟩
+def project (q : V) : V := ⟨0,q.x,q.y,q.z⟩
+def pack (f : V × V) : V := lift (orient f.1) (PrimeSquare.sum f)
+def heading (q : V) : V :=
+  ⟨0,q.w*(1-q.x*q.x),q.w*(1-q.y*q.y),q.w*(1-q.z*q.z)⟩
+def nextVertex (q : V) : V := mul (project q) (heading q)
+def unpack (q : V) : V × V :=
+  (heading q,halve (add (project q) (nextVertex q)))
+
+private theorem onList {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ t => exact ih (split _ _ all).2 t
+
+theorem readings {f} (h : f ∈ frameList) :
+    norm (pack f) = 3 ∧ (pack f).w.natAbs = 1 ∧
+    project (pack f) = PrimeSquare.sum f ∧ heading (pack f) = f.1 ∧
+    nextVertex (pack f) = PrimeSquare.difference f ∧ unpack (pack f) = f := by
+  have rows : frameList.all (fun z => decide (
+    norm (pack z) = 3 ∧ (pack z).w.natAbs = 1 ∧
+    project (pack z) = PrimeSquare.sum z ∧ heading (pack z) = z.1 ∧
+    nextVertex (pack z) = PrimeSquare.difference z ∧ unpack (pack z) = z)) = true := rfl
+  have ok := onList rows h
+  exact of_decide_eq_true ok
+
+theorem size {f} (h : f ∈ frameList) : norm (pack f) = 3 := (readings h).1
+theorem scalarPart {f} (h : f ∈ frameList) : (pack f).w.natAbs = 1 := (readings h).2.1
+theorem roundTrip {f} (h : f ∈ frameList) : unpack (pack f) = f := (readings h).2.2.2.2.2
+
+theorem prime {f} (h : f ∈ frameList) : PrimeNorm (.integral (pack f)) := by
+  have three : FTN.Arithmetic.Prime 3 :=
+    (FTN.Arithmetic.primeDivisor 3 (by decide)).property.1
+  refine ⟨3,three,?_⟩
+  change (1 : Int) * norm (pack f) = 1 * 3
+  rw [size h]
+
+theorem injective {f g} (a : f ∈ frameList) (b : g ∈ frameList)
+    (e : pack f = pack g) : f = g :=
+  (roundTrip a).symm.trans ((congrArg unpack e).trans (roundTrip b))
+
+private theorem signs {w : Int} (h : w.natAbs = 1) : w = 1 ∨ w = -1 := by
+  cases w with
+  | ofNat n => exact .inl (congrArg Int.ofNat h)
+  | negSucc n => exact .inr (congrArg Int.negSucc (Nat.succ.inj h))
+
+theorem reverseTrip (q : V) (n : norm q = 3) (s : q.w.natAbs = 1) :
+    unpack q ∈ frameList ∧ pack (unpack q) = q := by
+  have sq : q.w * q.w = 1 := by rcases signs s with a|a <;> rw [a] <;> rfl
+  change q.w*q.w + q.x*q.x + (q.y*q.y + q.z*q.z) = 3 at n
+  rw [sq,Scalar.add_assoc] at n
+  have small : norm (project q) = 2 := by
+    change (0:Int) + q.x*q.x + (q.y*q.y+q.z*q.z) = 2
+    rw [Scalar.zero_add]
+    exact cancel (a := 1) n
+  have hp := (PrimeSquare.pointIff _).mpr ⟨rfl,small⟩
+  have rows : PrimeSquare.points.all (fun p => decide (
+      (unpack (lift 1 p) ∈ frameList ∧ pack (unpack (lift 1 p)) = lift 1 p) ∧
+      (unpack (lift (-1) p) ∈ frameList ∧ pack (unpack (lift (-1) p)) = lift (-1) p))) =
+      true := rfl
+  have ok1 := onList rows hp
+  have ok := of_decide_eq_true ok1
+  change unpack (lift q.w (project q)) ∈ frameList ∧
+    pack (unpack (lift q.w (project q))) = lift q.w (project q)
+  rcases signs s with a|a
+  · rw [a]; exact ok.1
+  · rw [a]; exact ok.2
+
+theorem exactImage (q : V) : norm q = 3 ∧ q.w.natAbs = 1 ↔
+    ∃ f ∈ frameList, pack f = q ∧ ∀ g ∈ frameList, pack g = q → g = f := by
+  constructor
+  · rintro ⟨n,s⟩
+    obtain ⟨h,e⟩ := reverseTrip q n s
+    exact ⟨_,h,e,fun _ hg u => injective hg h (u.trans e.symm)⟩
+  · rintro ⟨f,h,rfl,_⟩
+    exact ⟨size h,scalarPart h⟩
+
+/-- A single packed value supplies exactly the two successive old vertices. -/
+theorem fromPair {p q} (h : (p,q) ∈ PrimeSquare.pairs) :
+    let f := PrimeSquare.decode p q
+    f ∈ frameList ∧ pack f = lift (orient f.1) p ∧
+    project (pack f) = p ∧ nextVertex (pack f) = q ∧ unpack (pack f) = f := by
+  obtain ⟨hf,e⟩ := PrimeSquare.fromPair h
+  have a : PrimeSquare.sum (PrimeSquare.decode p q) = p := congrArg Prod.fst e
+  have b : PrimeSquare.difference (PrimeSquare.decode p q) = q := congrArg Prod.snd e
+  obtain ⟨_,_,u,_,v,w⟩ := readings hf
+  exact ⟨hf,congrArg (lift _) a,u.trans a,v.trans b,w⟩
+
+theorem flight {d A : V} (h : (d,A) ∈ frameList) (t : Nat) :
+    let p := PrimeSquare.vertex (cross A d) d t
+    let q := PrimeSquare.vertex (cross A d) d (t+1)
+    let r := lift (orient d) p
+    PrimeNorm (.integral r) ∧ norm r = 3 ∧ project r = p ∧ nextVertex r = q ∧
+    unpack r = (d,halve (add p q)) ∧ unpack r ∈ frameList := by
+  obtain ⟨pair,_,_,dir,_⟩ := PrimeSquare.flight h t
+  obtain ⟨hf,e,a,b,c⟩ := fromPair pair
+  change (PrimeSquare.decode _ _).1 = d at dir
+  rw [dir] at e
+  dsimp only
+  rw [← e,c]
+  exact ⟨prime hf,size hf,a,b,Prod.ext dir rfl,hf⟩
+
+#print axioms readings
+#print axioms size
+#print axioms scalarPart
+#print axioms roundTrip
+#print axioms prime
+#print axioms injective
+#print axioms reverseTrip
+#print axioms exactImage
+#print axioms fromPair
+#print axioms flight
+end ToN.HurwitzFrame
+
+/-! ## Recovering the old generations from one prime
+
+In 9cd7cc0:nc/toe/rungs/04_muon.n the half-unit sends i to j to k to i.
+On a lepton its conjugation already does the required job. On a quark
+the same operation also permutes colour. Factoring it into a permutation
+of signs and a permutation of magnitudes separates the two actions.
+These are discrete operations, with no claim of linearity. -/
+namespace ToN.HurwitzFamily
+open FTN.Hamilton Particle.Charge Quarks HurwitzThree HurwitzTriality HurwitzRotation
+attribute [local instance] ToN.Time.Glider.phaseDecEq
+
+local instance {P : State → Prop} [DecidablePred P] : Decidable (∀ s, P s) :=
+  decidable_of_iff (∀ h x y z, P ⟨h,x,y,z⟩)
+    ⟨fun f ⟨h,x,y,z⟩ => f h x y z, fun f h x y z => f ⟨h,x,y,z⟩⟩
+
+def next : Slot → Slot | .a => .b | .b => .c | .c => .a
+def flavour : Slot → Leptons.Flavor | .a => .electron | .b => .muon | .c => .tau
+def permute (s : State) : State := ⟨s.h,s.b,s.r,s.g⟩
+def colours (q : Q Int) := row (slot q) (permute (signs q))
+
+theorem advanceSlot (gen : Slot) :
+    ∀ s, HurwitzTriality.cycle (row gen s) = row (next gen) s := by
+  cases gen <;> decide
+
+theorem splitRotation (q : Q Int) (h : selected q) :
+    colours (HurwitzTriality.cycle q) = rotate q ∧
+    HurwitzTriality.cycle (colours q) = rotate q ∧
+    mul (mul u q) (conj u) = scale 4 (colours (HurwitzTriality.cycle q)) := by
+  obtain ⟨gen,s,rfl,_⟩ := (spectrum _).mp h
+  have rot : ∀ t, rotate (row gen t) = row (next gen) (permute t) := by cases gen <;> decide
+  have col (m : Slot) : colours (row m s) = row m (permute s) := by
+    unfold colours
+    rw [(readBack m s).1,(readBack m s).2]
+  rw [HurwitzRotation.conjugation,col,advanceSlot,advanceSlot,col,rot]
+  exact ⟨rfl,rfl,rfl⟩
+
+theorem generationOnly (q : Q Int) (h : selected q) :
+    let p := HurwitzTriality.cycle q
+    selected p ∧ signs p = signs q ∧ slot p = next (slot q) ∧
+    (rotate q = p ↔ colour (signs q) = (false,false)) := by
+  obtain ⟨gen,s,rfl,_⟩ := (spectrum _).mp h
+  dsimp only
+  rw [advanceSlot,(readBack gen s).1,(readBack gen s).2]
+  have same : ∀ t, rotate (row gen t) = row (next gen) t ↔ colour t = (false,false) := by
+    cases gen <;> decide
+  exact ⟨onShell _ _,(readBack _ _).2,(readBack _ _).1,same s⟩
+
+/-- Every entry of the old colour octet can still be read on the quarks
+of any generation. The generation cycle alone preserves these inputs. -/
+def unitPart (q : Q Int) := HurwitzMatter.encode (signs q)
+
+theorem chargeAndColour (gen : Slot) (s : State) :
+    dot HurwitzMatter.chargeAxis (unitPart (row gen s)) = 2 * thirds s ∧
+    HurwitzColour.minority (unitPart (row gen s)) = HurwitzColour.colourAxis (colour s) ∧
+    unitPart (HurwitzTriality.cycle (row gen s)) = unitPart (row gen s) := by
+  unfold unitPart
+  rw [advanceSlot,(readBack gen s).2,(readBack (next gen) s).2]
+  exact ⟨HurwitzMatter.chargeProjection s,HurwitzColour.readColour (fun _ => rfl) s,rfl⟩
+
+open Electroweak.Colour in
+theorem coloursRecover (gen : Slot) (v : Octet) (p q : Index) :
+    let r := HurwitzColour.onColour v (unitPart (row gen (upAt q)))
+    (HurwitzColour.slot p r.1,HurwitzColour.slot p r.2) = matrix v p q := by
+  have e : upAt q = HurwitzColour.upState q := by cases q <;> rfl
+  dsimp only [unitPart]
+  rw [(readBack gen (upAt q)).2,e]
+  exact HurwitzColour.onQuarks (u := HurwitzMatter.encode) (fun _ => rfl) v p q
+
+theorem colourless (gen : Slot) (s : State) (h : colour s = (false,false))
+    (v : Electroweak.Colour.Octet) :
+    HurwitzColour.onColour v (unitPart (row gen s)) = (scalar 0,scalar 0) := by
+  unfold unitPart
+  rw [(readBack gen s).2]
+  exact HurwitzColour.singlet (fun _ => rfl) s h v
+
+/-- Two independent paths from the old expressions. One retains all syntax.
+The other is restricted to the structural population and yields small primes. -/
+theorem syntaxAndMatter (x : N.Category) (h : x ∈ generations) :
+    HurwitzWords.decode (HurwitzWords.encode x) = some (source (readN x)) ∧
+    HurwitzWords.encode (source (readN x)) = HurwitzWords.encode x ∧
+    candidate (readN x) ∧ ∀ p, candidate p → norm (readN x) ≤ norm p := by
+  obtain ⟨shape,inv⟩ := fromN x h
+  rw [inv,HurwitzWords.roundTrip]
+  exact ⟨rfl,rfl,(HurwitzTriality.minimum _).mp shape⟩
+
+#print axioms advanceSlot
+#print axioms splitRotation
+#print axioms generationOnly
+#print axioms chargeAndColour
+#print axioms coloursRecover
+#print axioms colourless
+#print axioms syntaxAndMatter
+end ToN.HurwitzFamily
+
+open Electroweak.Colour FTN.Hamilton ToN.HurwitzColour in
+theorem ToN.HurwitzRank.packAdd (v w : Octet) :
+    pack (ToN.HurwitzRank.plus v w) =
+      (add (pack v).1 (pack w).1,add (pack v).2 (pack w).2) := rfl
+#print axioms ToN.HurwitzRank.packAdd
+
+namespace ToN.HurwitzFamily
+open FTN.Hamilton Particle.Charge Quarks HurwitzThree HurwitzTriality
+
+/-- No family count, axis or rotation is prescribed in 'shared'. The second
+state need only be distinct, with the same signs, norm and unit partner gap. -/
+def leastShared (q : Q Int) := shared q ∧ ∀ p, shared p → norm q ≤ norm p
+
+theorem threePerSign (s : State) (q : Q Int) :
+    leastShared q ∧ signs q = s ↔
+      q = row .a s ∨ q = row .b s ∨ q = row .c s := by
+  have included (gen : Slot) :
+      leastShared (row gen s) ∧ signs (row gen s) = s :=
+    ⟨(minimumShared _).mp (onShell gen s),(readBack gen s).2⟩
+  constructor
+  · rintro ⟨least,rfl⟩
+    have e := (buildBack q ((minimumShared q).mpr least)).symm
+    generalize slot q = m at e
+    cases m with
+    | a => exact .inl e
+    | b => exact .inr (.inl e)
+    | c => exact .inr (.inr e)
+  · rintro (rfl|rfl|rfl)
+    · exact included .a
+    · exact included .b
+    · exact included .c
+
+theorem distinctThree (s : State) :
+    row .a s ≠ row .b s ∧ row .a s ≠ row .c s ∧ row .b s ≠ row .c s := by
+  refine ⟨?_,?_,?_⟩ <;> intro e <;> cases (faithful e).1
+
+/-- Illustrate the correspondence with the old lepton cycle. -/
+def electron := partner empty
+theorem chargedLeptons :
+    name electron = .electron ∧
+    row .a electron = ⟨1,-3,-1,-1⟩ ∧ row .b electron = ⟨1,-1,-3,-1⟩ ∧
+    row .c electron = ⟨1,-1,-1,-3⟩ ∧
+    HurwitzRotation.rotate (row .a electron) = row .b electron ∧
+    HurwitzRotation.rotate (row .b electron) = row .c electron ∧
+    HurwitzRotation.rotate (row .c electron) = row .a electron ∧
+    [Slot.a,.b,.c].map flavour = [.electron,.muon,.tau] :=
+  ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+
+#print axioms threePerSign
+#print axioms distinctThree
+#print axioms chargedLeptons
+end ToN.HurwitzFamily
+
+/-! ## One structural reading and its inverse
+
+This is a finite spectrum of modes. Couplings and field amplitudes are not
+arguments of the structural reading. For Z we read the axial difference of
+the two currents. For H we read the unit radial direction. The charged
+operators act on the identity, with right i as in HurwitzWeak. The colour
+operators use the sum of the three quark axes. These probes are choices.
+The recovery theorem uses one doubled quaternion, with no particle label.
+-/
+namespace ToN.HurwitzSpectrum
+open FTN.Hamilton FTN.Hamilton.Exact N.Pairing.Lattice ToN.Time.Glider
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 3000000
+
+def hDirection : V := scalar 1
+def zDirection : V := HurwitzWeak.action Electroweak.t3 hDirection
+def wDirection (h : Bool) : V :=
+  HurwitzWeak.action (HurwitzWeak.decode (HurwitzWeak.shift h)) hDirection
+
+theorem chargedAxes :
+    wDirection true = add (scalar (-1)) (neg j) ∧
+    wDirection false = add (scalar (-1)) j ∧ zDirection = j ∧
+    HurwitzWeak.action (Electroweak.comm Electroweak.wp Electroweak.wm) hDirection =
+      scale 4 zDirection := ⟨rfl,rfl,rfl,rfl⟩
+
+theorem higgs (u : V) (h : norm u = 1) :
+    Electroweak.bidoublet u u hDirection = hDirection := Electroweak.radial u 1 h
+
+/-- The old Z axial splitting, coordinate by coordinate. The electric
+term (including its mixing factor) cancels for every input. -/
+theorem axial (electric : V) (mix : Int) :
+    add (add zDirection (neg (scale mix electric))) (neg (neg (scale mix electric))) =
+    zDirection := by
+  apply Q.eq <;> exact Electroweak.axial _ _ _
+
+/-- Neutral mode coordinates in the old (T3, identity) basis.
+This optional reading keeps both coefficients and remains invertible.
+It differs from the signed spatial frame of a photon. -/
+def neutral (a b : Int) : Electroweak.Bi := (scalar b,scale a k)
+def response (a b : Int) := HurwitzWeak.action (neutral a b) hDirection
+
+theorem neutralPair (a b : Int) : response a b = ⟨b,0,a,0⟩ := by
+  conv => lhs; simp only [response,HurwitzWeak.action,neutral,hDirection,scalar,mul,k,i,add,scale,
+    mul_zero,mul_one,Scalar.zero_add,add_zero,neg_zero]
+
+theorem recovered (a b : Int) : ((response a b).y,(response a b).w) = (a,b) := by
+  rw [neutralPair]
+
+theorem neutralModes (g h : Int) :
+    Electroweak.neutral g h (response h g).y (response h g).w = (0,0) ∧
+    Electroweak.neutral g h (response g (-h)).y (response g (-h)).w =
+      (g*(g*g+h*h), -h*(g*g+h*h)) ∧ dot (response g (-h)) (response h g) = 0 := by
+  rw [neutralPair,neutralPair]
+  obtain ⟨light,massive,orth⟩ := Electroweak.modes g h
+  refine ⟨light,massive,?_⟩
+  change -h*g + 0*0 + (g*h + 0*0) = 0
+  rw [mul_zero,add_zero,add_zero,Scalar.add_comm]
+  exact orth
+
+inductive Form where
+  | matter (gen : Quarks.Slot) (s : Particle.Charge.State)
+  | light (frame : V × V)
+  | charged (positive : Bool)
+  | neutralZ
+  | higgsH
+  | gluon (m : HurwitzColour.Mode)
+  deriving DecidableEq
+
+open Form
+def valid : Form → Bool
+  | light f => decide (f ∈ frameList)
+  | matter _ _ | charged _ | neutralZ | higgsH | gluon _ => true
+
+def write : Form → V
+  | matter gen s => HurwitzFamily.row gen s
+  | light f => scale two (HurwitzFrame.pack f)
+  | charged h => scale two (wDirection h)
+  | neutralZ => scale two zDirection
+  | higgsH => scale two hDirection
+  | gluon m => scale two (HurwitzColour.code m)
+
+theorem hurwitz (x : Form) : Whole (write x) := by
+  cases x with
+  | matter gen s => exact (HurwitzFamily.onShell gen s).1
+  | _ => exact (parityClass _).mpr (.inl ⟨_,rfl⟩)
+
+private def guess (q : V) : Form :=
+  if q.w.natAbs = 1 then matter (HurwitzFamily.slot q) (HurwitzFamily.signs q)
+  else if norm q = 12 then light (HurwitzFrame.unpack (halve q))
+  else if q.w = -2 then charged (decide (q.y < 0))
+  else if q.w = 2 then higgsH
+  else if norm q = 4 then neutralZ
+  else gluon ((HurwitzColour.recognize (halve q)).getD .l1)
+
+private theorem onList {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ k => exact ih (split _ _ all).2 k
+
+private theorem guessLight {f : V × V} (h : f ∈ frameList) :
+    guess (write (light f)) = light f := by
+  have rows : frameList.all (fun y => decide (
+    (write (light y)).w.natAbs ≠ 1 ∧ norm (write (light y)) = 12 ∧
+      halve (write (light y)) = HurwitzFrame.pack y)) = true := rfl
+  have ok := onList rows h
+  obtain ⟨w,n,e⟩ := of_decide_eq_true ok
+  unfold guess
+  rw [ite_eq_right w,ite_eq_left n,e,HurwitzFrame.roundTrip h]
+
+theorem guessCorrect (x : Form) (h : valid x = true) : guess (write x) = x := by
+  cases x with
+  | matter gen s =>
+    unfold guess
+    rw [write,ite_eq_left (HurwitzFamily.onShell gen s).2.2,
+      (HurwitzFamily.readBack gen s).1,(HurwitzFamily.readBack gen s).2]
+  | light f => exact guessLight (of_decide_eq_true h)
+  | charged b => cases b <;> rfl
+  | neutralZ | higgsH => rfl
+  | gluon m => cases m <;> rfl
+
+def read (q : V) : Option Form :=
+  let x := guess q
+  if valid x then if write x = q then some x else none else none
+
+theorem roundTrip (x : Form) (h : valid x = true) : read (write x) = some x := by
+  unfold read
+  rw [guessCorrect x h]
+  dsimp only
+  rw [ite_eq_left h,ite_eq_left rfl]
+
+theorem exactImage (q : V) (x : Form) : read q = some x ↔ valid x = true ∧ write x = q := by
+  constructor
+  · unfold read
+    dsimp only
+    split
+    · rename_i h; split
+      · rename_i u; intro e; cases Option.some.inj e; exact ⟨h,u⟩
+      · intro e; cases e
+    · intro e; cases e
+  · rintro ⟨h,rfl⟩; exact roundTrip x h
+
+theorem noCollision {x y : Form} (hx : valid x = true) (hy : valid y = true)
+    (e : write x = write y) : x = y :=
+  Option.some.inj ((roundTrip x hx).symm.trans ((congrArg read e).trans (roundTrip y hy)))
+
+theorem notEveryNumber :
+    Whole (scalar 0) ∧ read (scalar 0) = none ∧
+    Whole (scale two FTN.Chains.A) ∧ PrimeNorm (.integral FTN.Chains.A) ∧
+    read (scale two FTN.Chains.A) = none :=
+  ⟨(parityClass _).mpr (.inl ⟨scalar 0,rfl⟩),rfl,
+    (parityClass _).mpr (.inl ⟨_,rfl⟩),FTN.Chains.primeLetters.1,rfl⟩
+
+#print axioms chargedAxes
+#print axioms higgs
+#print axioms axial
+#print axioms neutralPair
+#print axioms recovered
+#print axioms neutralModes
+#print axioms hurwitz
+#print axioms guessCorrect
+#print axioms roundTrip
+#print axioms exactImage
+#print axioms noCollision
+#print axioms notEveryNumber
+end ToN.HurwitzSpectrum
+
+/-! ## Coverage and scope
+
+There are 48 matter rows, 24 frames of a single photon species, two
+charged modes, one axial Z mode, the Higgs radial direction and eight
+colour modes. Counting these entries counts different kinds of data.
+In particular it does not count 84 species. -/
+namespace ToN.HurwitzSpectrum
+open FTN.Hamilton N.Pairing.Lattice ToN.Time.Glider Form
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 16384
+set_option maxHeartbeats 6000000
+
+def catalogue : List Form :=
+  [Quarks.Slot.a,.b,.c].flatMap (fun gen => Particle.Charge.states.map (matter gen)) ++
+  frameList.map light ++ [charged true,charged false,neutralZ,higgsH] ++
+  [HurwitzColour.Mode.l1,.l2,.l3,.l4,.l5,.l6,.l7,.l8].map gluon
+
+theorem total :
+    catalogue.length = 84 ∧ catalogue.all valid = true ∧
+    (catalogue.map write).Nodup := ⟨rfl,rfl,by decide⟩
+
+private theorem inside {α β : Type} {a : α} {xs : List α} (f : α → β) (h : a ∈ xs) :
+    f a ∈ xs.map f := by
+  induction xs with
+  | nil => cases h
+  | cons b bs ih =>
+    cases h with
+    | head => exact .head _
+    | tail _ t => exact .tail _ (ih t)
+
+theorem covers (x : Form) (h : valid x = true) : x ∈ catalogue := by
+  cases x with
+  | matter gen s =>
+    apply List.mem_append_left
+    apply List.mem_append_left
+    apply List.mem_append_left
+    let f := fun g => Particle.Charge.states.map (matter g)
+    change matter gen s ∈ f .a ++ (f .b ++ (f .c ++ []))
+    have e := inside (matter gen) (Particle.Charge.census.1 s)
+    cases gen with
+    | a => exact List.mem_append_left _ e
+    | b => exact List.mem_append_right _ (List.mem_append_left _ e)
+    | c => exact List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _ e))
+  | light f =>
+    apply List.mem_append_left
+    apply List.mem_append_left
+    exact List.mem_append_right _ (inside light (of_decide_eq_true h))
+  | charged p =>
+    apply List.mem_append_left
+    apply List.mem_append_right
+    cases p <;> decide
+  | neutralZ | higgsH =>
+    apply List.mem_append_left
+    apply List.mem_append_right
+    decide
+  | gluon m =>
+    apply List.mem_append_right
+    cases m <;> decide
+
+/-- For each structural mode, a plain tree of height at most one
+prepares exactly the quaternion from which the mode can be recovered.
+The norm-five word retains the original tree as well. -/
+theorem prepare (x : Form) (h : valid x = true) :
+    ∃ w : HurwitzGenerate.Wire,
+      interpret root clock w.tree = write x ∧
+      read (interpret root clock w.tree) = some x ∧
+      HurwitzWords.decode (HurwitzWords.encode w.tree) = some w.tree := by
+  obtain ⟨w,e⟩ := (HurwitzGenerate.early _).mp (hurwitz x)
+  exact ⟨w,e,(congrArg read e).trans (roundTrip x h),HurwitzWords.roundTrip w.tree⟩
+
+/-- This is why the bare corner cannot double as a particle identifier.
+The old photon vertex i+j is also the first gluon probe response.
+Retaining the heading removes this exact collision. -/
+theorem cornerOverlap :
+    let f : V × V := (k,i)
+    f ∈ frameList ∧ PrimeSquare.sum f = HurwitzColour.code .l1 ∧
+    HurwitzFrame.project (HurwitzFrame.pack f) = HurwitzColour.code .l1 ∧
+    write (light f) ≠ write (gluon .l1) := by decide
+
+#print axioms total
+#print axioms covers
+#print axioms prepare
+#print axioms cornerOverlap
+end ToN.HurwitzSpectrum
+
+/-! ## How many starting quaternions does the arithmetic need?
+
+Use doubled Hurwitz rows as above. Work with integer constants, addition,
+negation, multiplication and conjugation. This question counts starting
+values for the ring. The earlier basis theorems count operations available
+to expressions in a fixed language. They have different quantifiers. -/
+namespace ToN.HurwitzBasis
+open FTN.Hamilton FTN.Hamilton.Scalar N.Pairing.Lattice
+open HurwitzGenerate
+
+structure Closed (C : V → Prop) : Prop where
+  integers : ∀ n : Int, C (scalar (two*n))
+  sum : ∀ {p q}, C p → C q → C (add p q)
+  minus : ∀ {p}, C p → C (neg p)
+  times : ∀ {p q}, Whole p → Whole q → C p → C q → C (halve (mul p q))
+  star : ∀ {p}, C p → C (conj p)
+
+def Spans (generators : V → Prop) :=
+  ∀ C, Closed C → (∀ p, generators p → C p) → ∀ q, Whole q → C q
+
+private def commutes (v x : V) := mul x v = mul v x
+
+private theorem scalarComm (v : V) (n : Int) : commutes v (scalar n) :=
+  (scalar_left _ _).trans (right_scalar _ _).symm
+
+private theorem addComm {v p q} (a : commutes v p) (b : commutes v q) :
+    commutes v (add p q) := by
+  unfold commutes at *
+  rw [linear,right_linear,a,b]
+
+private theorem negComm {v p} (h : commutes v p) : commutes v (neg p) := by
+  unfold commutes at *
+  rw [← FTN.Chains.sign,homogeneous,scale_mul,h]
+
+private theorem centralizer (v : V) : Closed (commutes v) := by
+  refine ⟨fun _ => scalarComm _ _,addComm,negComm,?_,?_⟩
+  · intro p q u w a b
+    unfold commutes at *
+    apply scaleInject
+    rw [← homogeneous,← scale_mul,(multiply u w).2,associative,b,← associative p v q,
+      a,associative]
+  · intro p h
+    have star : conj p = add (scalar (two*p.w)) (neg p) := by
+      apply Q.eq
+      · change p.w = (1+1)*p.w + -p.w
+        rw [add_mul,one_mul,add_assoc,add_neg,add_zero]
+      · exact (zero_add _).symm
+      · exact (zero_add _).symm
+      · exact (zero_add _).symm
+    rw [star]
+    exact addComm (scalarComm v _) (negComm h)
+
+/-- Even allowing all integer constants and conjugation, one starting
+element cannot generate both i and j. -/
+theorem noSingle (p : V) : ¬ Spans (fun q => q = p) := by
+  intro h
+  have contains (v : V) : Whole (scale two v) := (parityClass _).mpr (.inl ⟨v,rfl⟩)
+  have first : commutes p (scale two i) :=
+    h _ (centralizer p) (by rintro _ rfl; exact Eq.refl _) _ (contains i)
+  have second : commutes (scale two i) (scale two j) :=
+    h _ (centralizer (scale two i)) (by rintro _ rfl; exact Eq.symm first) _ (contains j)
+  exact (by decide : (-4:Int) ≠ 4) (congrArg Q.z second)
+
+theorem rootAndTime : Spans (fun q => q = root ∨ q = clock) := by
+  intro C alg contains q ok
+  obtain ⟨x,rfl⟩ := (HurwitzGenerate.exact q).mp ok
+  clear ok
+  have whole := closedReading rootWhole clockWhole
+  induction x with
+  | construct => exact alg.integers 1
+  | refute => exact alg.integers (-1)
+  | pile x h => exact alg.times rootWhole (whole x) (contains _ (.inl rfl)) h
+  | tick x h => exact alg.times clockWhole (whole x) (contains _ (.inr rfl)) h
+  | parallel x y h g => exact alg.sum h g
+  | sequence x y h g => exact alg.times (whole x) (whole y) h g
+
+open Particle.Charge in
+/-- The two required values already occur as the charge unit of the
+positron and its difference from the green up state. -/
+theorem fromTwoWeights :
+    HurwitzMatter.encode full = root ∧
+    add (HurwitzMatter.encode full) (neg (HurwitzMatter.encode (upAt .g))) = clock ∧
+    Spans (fun q => q = HurwitzMatter.encode full ∨ q = HurwitzMatter.encode (upAt .g)) := by
+  refine ⟨rfl,rfl,?_⟩
+  intro C alg contains
+  apply rootAndTime C alg
+  rintro _ (rfl|rfl)
+  · exact contains _ (.inl rfl)
+  · exact alg.sum (contains _ (.inl rfl)) (alg.minus (contains _ (.inr rfl)))
+
+open Particle.Charge HurwitzFamily in
+/-- Remove even the unit projection. Three rows of the norm-three matter
+spectrum suffice, by recovering the old time and lift values by subtraction. -/
+theorem fromMatter :
+    Spans (fun q => ∃ gen s, q = row gen s) := by
+  intro C alg contains
+  have r (g s) := contains _ ⟨g,s,rfl⟩
+  have t : C clock :=
+    alg.sum (r .a full) (alg.minus (r .a (upAt .g)))
+  have u : C root := alg.sum (r .b full) (alg.minus t)
+  apply rootAndTime C alg
+  rintro _ (rfl|rfl)
+  · exact u
+  · exact t
+
+/-- The entire ring, including the two word primes, is accessible even
+when the only supplied non-scalar data are the matter primes. -/
+theorem letters (C : V → Prop) (alg : Closed C)
+    (source : ∀ q, HurwitzThree.selected q → C q) :
+    C (scale two FTN.Chains.A) ∧ C (scale two FTN.Chains.B) := by
+  have all : ∀ q, Whole q → C q := by
+    apply fromMatter C alg
+    rintro _ ⟨gen,s,rfl⟩
+    exact source _ (HurwitzFamily.onShell gen s)
+  exact ⟨all _ ((parityClass _).mpr (.inl ⟨_,rfl⟩)),all _ ((parityClass _).mpr (.inl ⟨_,rfl⟩))⟩
+
+#print axioms noSingle
+#print axioms rootAndTime
+#print axioms fromTwoWeights
+#print axioms fromMatter
+#print axioms letters
+end ToN.HurwitzBasis
+
+namespace ToN.HurwitzBasis
+open FTN.Hamilton N.Pairing.Lattice HurwitzSpectrum
+
+/-- For each original expression, the matter generators suffice to
+construct its lossless word. For each named mode its state comes from a
+plain height-zero or height-one preparation. No equality between the
+word and the state of the same expression is assumed. -/
+theorem bothWays (C : V → Prop) (alg : Closed C)
+    (source : ∀ q, HurwitzThree.selected q → C q) :
+    (∀ x, C (scale two (HurwitzWords.encode x)) ∧
+      HurwitzWords.decode (HurwitzWords.encode x) = some x) ∧
+    (∀ x, HurwitzSpectrum.valid x = true → C (write x) ∧
+      ∃ w : HurwitzGenerate.Wire, HurwitzGenerate.read w = write x ∧
+        read (HurwitzGenerate.read w) = some x) := by
+  have all : ∀ q, Whole q → C q := by
+    apply fromMatter C alg
+    rintro _ ⟨gen,s,rfl⟩
+    exact source _ (HurwitzFamily.onShell gen s)
+  constructor
+  · exact fun x => ⟨all _ ((parityClass _).mpr (.inl ⟨_,rfl⟩)),HurwitzWords.roundTrip x⟩
+  · intro x h
+    obtain ⟨w,e,u,_⟩ := prepare x h
+    exact ⟨all _ (hurwitz x),w,e,u⟩
+
+#print axioms bothWays
+end ToN.HurwitzBasis
+
+/-! ## What the rotation history determines
+
+Work with the existing free Studio reading. The sign of its quarter-turn
+is important. All velocities below are in the normalized coordinates.
+-/
+namespace ToN.PhotonHistories
+open N N.Source FTN.Hamilton FTN.Hamilton.Scalar SpinProbe SpinProbe.Photon
+open ToN.Motion ToN.Time ToN.Time.Glider
+
+abbrev V := Q Int
+variable {a b c d : V} {p q : Nat → V}
+
+def sample (a b : V) := axes a b seed
+def density (a b : V) := norm (sample a b 0)
+def area (a b : V) (t : Nat) := cross (sample a b (t+1)) (sample a b t)
+
+private theorem cancelScale {r : Int} (hr : r ≠ 0) {x y : V}
+    (e : scale r x = scale r y) : x = y :=
+  Q.eq (Field.cancelFactor hr (congrArg Q.w e)) (Field.cancelFactor hr (congrArg Q.x e))
+    (Field.cancelFactor hr (congrArg Q.y e)) (Field.cancelFactor hr (congrArg Q.z e))
+
+private theorem turnSign (x y : V) : cross (neg y) x = cross x y := by
+  rw [swap (neg y) x]
+  apply Q.eq <;> dsimp only [cross,neg]
+  · exact neg_zero
+  all_goals rw [mul_neg,mul_neg,neg_add,neg_neg,neg_neg]
+
+variable (ret : Slit.Returns b) (seen : Slit.SeesTurn a b)
+include ret seen
+
+/-- Reading both rotating arms does not impose any condition on
+where they were sampled. This statement uses no transport rule. -/
+theorem anyPath (path : Nat → V) (t : Nat) :
+    Reads a b (advance t (studio m_lift)) (path t)
+      ⟨path t,sample a b t,cross b (sample a b t)⟩ ∧
+    sample a b (t+1) ≠ sample a b t :=
+  ⟨((readSeed ret seen path t).2 _).mpr rfl,
+    Field.changes a b (lightReading ret seen).2.1 seed t (bright ret seen t)⟩
+
+theorem stationary :
+    (∀ t, Reads a b (advance t (studio m_lift)) (scalar 0)
+      ⟨scalar 0,sample a b t,cross b (sample a b t)⟩ ∧
+      sample a b (t+1) ≠ sample a b t) ∧
+    ¬ Flight a b (fun _ => scalar 0) := by
+  refine ⟨anyPath ret seen (fun _ => scalar 0),fun h => ?_⟩
+  have e : scalar (0 : Int) = b := (flightUnit ret seen h).1
+  have u := (lightReading ret seen).2.2.1
+  rw [← e] at u
+  exact (by decide : (0 : Int) ≠ 1) u
+
+/-- At any nonzero amplitude the ordered area is the energy flux
+in c=1 units. Its size records the paired field density. -/
+theorem areaLaw (t : Nat) :
+    density a b ≠ 0 ∧ norm (sample a b t) = density a b ∧
+    area a b t = scale (density a b) b ∧
+    Field.density2 (sample a b t) (cross b (sample a b t)) = two * density a b ∧
+    Field.flux 1 (sample a b t) (cross b (sample a b t)) = area a b t := by
+  obtain ⟨_,pure,u,_⟩ := lightReading ret seen
+  obtain ⟨_,_,e,f⟩ := Field.studioEnergy a b pure u seed t 1
+  have k : area a b t = cross (sample a b t) (cross b (sample a b t)) := by
+    unfold area sample
+    rw [quarter a b pure,turnSign]
+  have s (x : V) : scale 1 x = x := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+  have flow : Field.flux 1 (sample a b t) (cross b (sample a b t)) = area a b t :=
+    (s _).trans k.symm
+  rw [one_mul] at f
+  exact ⟨fun z => bright ret seen 0 ((definite _).mp z),amplitude a b u seed t,
+    flow.symm.trans f,e,flow⟩
+
+/-- The normalized displacement can be reconstructed directly from
+two successive signed samples. No unit amplitude is required. -/
+theorem localVelocity (t : Nat) (v : V) :
+    (Field.Carries 1 (sample a b t) (cross b (sample a b t)) v ↔
+      scale (norm (sample a b t)) v = area a b t) ∧
+    (scale (norm (sample a b t)) v = area a b t ↔ v = b) := by
+  obtain ⟨nz,amp,h,_⟩ := areaLaw ret seen t
+  have eq : scale (norm (sample a b t)) v = area a b t ↔ v = b := by
+    rw [amp,h]
+    exact ⟨cancelScale nz,fun e => congrArg _ e⟩
+  have same : scale 1 b = b := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+  have vel := Field.velocity 1 b _ v (lightReading ret seen).2.1
+    (lightReading ret seen).2.2.1 (bright ret seen t)
+  rw [same] at vel
+  exact ⟨vel.trans eq.symm,eq⟩
+
+theorem flightByTurns (path : Nat → V) :
+    Flight a b path ↔ path 0 = scalar 0 ∧ ∀ t,
+      scale (density a b) (path (t+1)) =
+        add (scale (density a b) (path t)) (area a b t) := by
+  have dist (x y : V) : scale (density a b) (add x y) =
+      add (scale (density a b) x) (scale (density a b) y) :=
+    Q.eq (mul_add _ _ _) (mul_add _ _ _) (mul_add _ _ _) (mul_add _ _ _)
+  constructor
+  · intro run
+    refine ⟨run.1,fun t => ?_⟩
+    have stepAt : path (t+1) = add (path t) b := (step ret seen run t).1
+    rw [stepAt,dist,(areaLaw ret seen t).2.2.1]
+  · rintro ⟨start,motion⟩
+    refine ⟨start,fun t => ⟨b,((localVelocity ret seen t b).1.mpr
+      ((localVelocity ret seen t b).2.mpr rfl)),?_⟩⟩
+    apply cancelScale (areaLaw ret seen t).1
+    rw [motion,dist,(areaLaw ret seen t).2.2.1]
+
+theorem twoSamples (run : Flight a b p)
+    (ret' : Slit.Returns d) (seen' : Slit.SeesTurn c d) (run' : Flight c d q)
+    (t s : Nat) (first : sample a b t = sample c d s)
+    (next : sample a b (t+1) = sample c d (s+1)) :
+    ∀ n, p n = q n := by
+  have v := (localVelocity ret seen t b).2.mpr rfl
+  unfold area at v
+  rw [first,next] at v
+  have eq := (localVelocity ret' seen' s b).2.mp v
+  intro n
+  rw [(flightIff ret seen p).mp run n,(flightIff ret' seen' q).mp run' n,eq]
+
+/-- At unit amplitude equal flight determines the ordered frame cycle
+exactly up to phase. The original oppositePhases gives a strict example. -/
+theorem flightCycle (run : Flight a b p) (u : density a b = 1)
+    (ret' : Slit.Returns d) (seen' : Slit.SeesTurn c d) (run' : Flight c d q)
+    (u' : density c d = 1) (t s : Nat) :
+    (∀ n, p n = q n) ↔ ∃ k, k < 4 ∧
+      sample a b (t+k) = sample c d s ∧ sample a b (t+k+1) = sample c d (s+1) := by
+  constructor
+  · intro h
+    have same := (flightUnit ret seen run).1.symm.trans ((h 1).trans (flightUnit ret' seen' run').1)
+    obtain ⟨k,small,f,g⟩ := (sameCycle ret seen u ret' seen' u' t s).mpr same
+    refine ⟨k,small,f,?_⟩
+    unfold sample
+    rw [quarter a b (lightReading ret seen).2.1,quarter c d (lightReading ret' seen').2.1,g]
+  · rintro ⟨k,_,f,g⟩
+    exact twoSamples ret seen run ret' seen' run' _ _ f g
+
+omit ret seen in
+/-- Studio and the older Motion expression share every first sample.
+The second branch changes sign, preserving density and reversing flux. -/
+theorem orderMatters (t : Nat) :
+    let A := sample i j t
+    let B := cross j A
+    Reads i j (advance t (studio m_lift)) (scalar 0) ⟨scalar 0,A,B⟩ ∧
+    Reads i j (advance t m_Motion) (scalar 0) ⟨scalar 0,A,neg B⟩ ∧
+    Field.density2 A B = Field.density2 A (neg B) ∧
+    area i j t = j ∧ Field.flux 1 A B = j ∧ Field.flux 1 A (neg B) = neg j ∧
+    (j : V) ≠ neg j := by
+  obtain ⟨⟨l,r,e,x,y,u⟩,⟨l',r',e',x',y',v⟩,ne⟩ := bothSigns t
+  have sz (z : V) : norm (neg z) = norm z := by
+    conv => lhs; simp only [norm,dot,neg,neg_mul,mul_neg,neg_neg]
+    rfl
+  have k := (areaLaw Slit.possible.1 Slit.possible.2.1 t).2.2.1
+  refine ⟨⟨rfl,l,r,e,x,y⟩,⟨rfl,l',r',e',x',y'⟩,?_,k,?_,?_,ne⟩
+  · dsimp only [Field.density2]; rw [sz]
+  · change scale (1:Int) (cross _ _) = _
+    unfold sample; rw [u]; rfl
+  · change scale (1:Int) (cross _ _) = _
+    unfold sample; rw [v]; rfl
+
+#print axioms anyPath
+#print axioms stationary
+#print axioms areaLaw
+#print axioms localVelocity
+#print axioms flightByTurns
+#print axioms twoSamples
+#print axioms flightCycle
+#print axioms orderMatters
+end ToN.PhotonHistories
+
+/-! ## Compass, the travelling spin and the field scale
+
+738f3c9:ToN/Kernel/Time.lean 117–119 and 867–868 split the product
+of two pure quaternions into a scalar and half the commutator.
+db95d64:FTN.md 5–19 uses spin as the unit heading. In the following
+theorems the ordered pair is the existing Studio pair. The photon site
+obeys the existing Flight law. A density is distinct from an integrated
+energy, and the angular frequency of a field mode is a separate argument.
+-/
+namespace ToN.PhotonRoll
+open FTN.Hamilton FTN.Hamilton.Scalar ToN.Motion SpinProbe SpinProbe.Photon
+open ToN.Time ToN.Time.Glider ToN.PhotonHistories
+
+private theorem unitScale (x : V) : scale 1 x = x :=
+  Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+
+private theorem compose (p q : Int) (x : V) : scale p (scale q x) = scale (p*q) x :=
+  Q.eq (mul_assoc _ _ _).symm (mul_assoc _ _ _).symm (mul_assoc _ _ _).symm
+    (mul_assoc _ _ _).symm
+
+/-- The old light-speed ceiling, in the current scalar library.
+A unit forward step leaves no room for another orthogonal displacement. -/
+theorem noLoop (d v : V) (unit : norm d = 1) (orth : dot v d = 0) :
+    norm (add d v) = 1 ↔ v = scalar 0 := by
+  have e := variation d v 1
+  rw [unitScale,orth,unit,mul_zero,mul_zero,one_mul,one_mul,zero_add] at e
+  rw [e]
+  exact ⟨fun h => (definite v).mp (cancel (h.trans (add_zero _).symm)),
+    fun h => by rw [(definite v).mpr h,add_zero]⟩
+
+variable {a b : V} (ret : Slit.Returns b) (seen : Slit.SeesTurn a b)
+include ret seen
+
+/-- In this order the scalar part vanishes. The whole product equals
+the half-commutator, which is also the normalized field flux. -/
+theorem compass (t : Nat) :
+    let A := sample a b t
+    let F := sample a b (t+1)
+    dot F A = 0 ∧ mul F A = area a b t ∧
+    delta F A = scale two (mul F A) ∧ mul F A = scale (density a b) b ∧
+    norm (mul F A) = density a b * density a b := by
+  obtain ⟨_,pure,unit,_⟩ := lightReading ret seen
+  have orth : dot (sample a b (t+1)) (sample a b t) = 0 := by
+    unfold sample
+    rw [quarter a b pure,← FTN.Chains.sign,dot_scale,
+      swap,← FTN.Chains.sign,dot_scale,symmetric,normalLeft,mul_zero,mul_zero]
+  obtain ⟨p,r⟩ := Compass.geometric (sample a b (t+1)) (sample a b t) rfl rfl
+  rw [orth,neg_zero] at p
+  have eq : mul (sample a b (t+1)) (sample a b t) = area a b t :=
+    p.trans (Q.eq (zero_add _) (zero_add _) (zero_add _) (zero_add _))
+  have w := eq.trans (areaLaw ret seen t).2.2.1
+  refine ⟨orth,eq,r.trans (congrArg (scale two) eq.symm),w,?_⟩
+  rw [w,Exact.scaleNorm,unit,mul_one]
+
+/-- The direction read from two turns is displacement only with transport.
+The area magnitude cancels in the velocity, even at non-unit brightness. -/
+theorem travel (path : Nat → V) (run : Flight a b path) (t : Nat) :
+    path (t+1) = add (path t) b ∧
+    (∀ v, scale (density a b) v = mul (sample a b (t+1)) (sample a b t) ↔ v = b) ∧
+    ∀ v, dot v b = 0 → norm (add b v) = 1 → v = scalar 0 := by
+  refine ⟨(step ret seen run t).1,?_,fun v h => (noLoop b v (lightReading ret seen).2.2.1 h).mp⟩
+  intro v
+  rw [(compass ret seen t).2.1,← (areaLaw ret seen t).2.1]
+  exact (localVelocity ret seen t v).2
+
+omit ret seen in
+private theorem transferScale (s : Int) (x y : V) :
+    cross x (scale s y) = scale s (cross x y) := by
+  apply Q.eq <;> dsimp only [cross,scale]
+  · exact (mul_zero _).symm
+  all_goals rw [mul_add s, mul_neg s, mul_left_comm _ s, mul_left_comm _ s]
+
+omit ret seen in
+private theorem scaleLeft (s : Int) (x y : V) :
+    cross (scale s x) y = scale s (cross x y) := by
+  apply Q.eq <;> dsimp only [cross,scale]
+  · exact (mul_zero _).symm
+  all_goals rw [mul_assoc,mul_assoc,mul_add s,mul_neg s]
+
+omit ret seen in
+private theorem nonzeroScale {s : Int} (h : s ≠ 0) {x y : V} (p : scale s x = scale s y) :
+    x = y :=
+  Q.eq (Field.cancelFactor h (congrArg Q.w p)) (Field.cancelFactor h (congrArg Q.x p))
+    (Field.cancelFactor h (congrArg Q.y p)) (Field.cancelFactor h (congrArg Q.z p))
+
+theorem rescale (s : Int) (nz : s ≠ 0) :
+    Slit.SeesTurn (scale s a) b ∧
+    (∀ t, sample (scale s a) b t = scale s (sample a b t)) ∧
+    density (scale s a) b = s*s*density a b ∧
+    (∀ path, Flight (scale s a) b path ↔ Flight a b path) ∧
+    ∀ t n, sample (scale s a) b (t+n) = sample (scale s a) b t ↔ 4 ∣ n := by
+  have visible : Slit.SeesTurn (scale s a) b := by
+    apply (Slit.orderIff _ _).mpr
+    intro e
+    rw [scale_mul,homogeneous] at e
+    exact (Slit.orderIff _ _).mp seen (nonzeroScale nz e)
+  have pure := (lightReading ret seen).2.1
+  have scales (t : Nat) : sample (scale s a) b t = scale s (sample a b t) := by
+    induction t with
+    | zero =>
+      change cross b (mul (scale s a) (scalar 1)) = scale s (cross b (mul a (scalar 1)))
+      rw [homogeneous,transferScale]
+    | succ t ih =>
+      unfold sample at *
+      rw [quarter _ _ pure,quarter a b pure,ih,transferScale,← FTN.Chains.sign,
+          ← FTN.Chains.sign,compose,compose,mul_comm s]
+  refine ⟨visible,scales,?_,fun p => (flightIff ret visible p).trans (flightIff ret seen p).symm,
+    returnIff ret visible⟩
+  unfold density
+  rw [scales,Exact.scaleNorm]
+
+omit ret seen in
+/-- The same path and the very same quarter-turn schedule support a
+fourfold change in field density in the larger, unnormalized family. -/
+theorem densityExample :
+    density i j = 1 ∧ density (scale 2 i) j = 4 ∧
+    (∀ path, Flight (scale 2 i) j path ↔ Flight i j path) ∧
+    ∀ t, sample (scale 2 i) j t = scale 2 (sample i j t) := by
+  obtain ⟨_,p,_,v,_⟩ := rescale Slit.possible.1 Slit.possible.2.1 2 (by decide)
+  exact ⟨rfl,rfl,v,p⟩
+
+#print axioms noLoop
+#print axioms compass
+#print axioms travel
+#print axioms rescale
+#print axioms densityExample
+end ToN.PhotonRoll
+
+/-! ## Keeping field density, momentum and mode frequency distinct
+
+The historical Ray.mom in 6b50517:ToN/kernel/Kernel/Dynamics.lean 41–49
+uses c=1. Its companion photonFourMom in ToN/physics/Mass.lean 99–102
+uses E=cκ and p=κd. We keep κ as a separate argument. A comparison of
+its numerical value with the field weight is made only in common units.
+-/
+namespace ToN.PhotonRoll
+open FTN.Hamilton FTN.Hamilton.Scalar ToN.Motion SpinProbe SpinProbe.Photon
+open ToN.Time ToN.Time.Glider ToN.PhotonHistories
+
+section
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+
+/-- The old equations separate the unit heading and the magnitude.
+Projection on the heading recovers the magnitude. -/
+theorem ray (c κ : R) (d : Q R) (u : norm d = 1) :
+    let v := scale c d
+    let p := scale κ d
+    let E := c*κ
+    norm v = c*c ∧ dot p d = κ ∧ norm p = κ*κ ∧
+    E*E = c*c * norm p ∧ scale c p = scale E d := by
+  have n (s : R) : norm (scale s d) = s*s := by
+    unfold norm at *
+    rw [dot_scale,symmetric,dot_scale,u,mul_one]
+  have m : dot (scale κ d) d = κ := by rw [dot_scale,show dot d d = 1 from u,mul_one]
+  refine ⟨n c,m,n κ,?_,?_⟩
+  · rw [n κ,mul_assoc c κ,mul_left_comm κ c κ,mul_assoc c c]
+  · exact Q.eq (mul_assoc _ _ _).symm (mul_assoc _ _ _).symm
+      (mul_assoc _ _ _).symm (mul_assoc _ _ _).symm
+
+/-- Scaling the wavevector and its frequency together preserves the two
+transverse amplitudes in the original mode equations. -/
+theorem modeScale {c ω : R} {d A B : Q R} (m : Field.Mode c ω d A B) (s : R) :
+    Field.Mode c (s*ω) (scale s d) A B := by
+  have l (x y : Q R) : cross (scale s x) y = scale s (cross x y) := by
+    apply Q.eq <;> dsimp only [cross,scale]
+    · exact (mul_zero _).symm
+    all_goals rw [mul_assoc,mul_assoc,mul_add s,mul_neg s]
+  have r (p q : R) (x : Q R) : scale (p*q) x = scale p (scale q x) :=
+    Q.eq (mul_assoc _ _ _) (mul_assoc _ _ _) (mul_assoc _ _ _) (mul_assoc _ _ _)
+  refine ⟨(congrArg (s*·) m.direction).trans (mul_zero _),m.first,m.second,?_,?_⟩
+  · rw [r,m.one,l,← r,mul_comm s,r]
+  · rw [r,m.two,l,← r,mul_comm s,r]
+
+end
+
+variable {a b : V} (ret : Slit.Returns b) (seen : Slit.SeesTurn a b)
+include ret seen
+
+/-- With c=1, equality of the numerical momentum and the ordered product
+is equivalent to assigning the ray the same weight as the field density.
+The equality of weights is not a consequence of unit speed. -/
+theorem weightIff (t : Nat) (κ : Int) :
+    scale κ b = mul (sample a b (t+1)) (sample a b t) ↔ κ = density a b := by
+  rw [(compass ret seen t).2.2.2.1]
+  have recover (s : Int) := (ray 1 s b (lightReading ret seen).2.2.1).2.1
+  constructor
+  · intro h
+    exact (recover κ).symm.trans ((congrArg (fun q => dot q b) h).trans (recover _))
+  · intro h
+    rw [h]
+
+/-- Any observed frame provides the same initial transverse pair for
+a family of paired fields with independently scaled mode parameters.
+There is no identification of their later phases with the moving clock. -/
+theorem modeFamily (t : Nat) (c s : Int) (hc : c ≠ 0) (hs : s ≠ 0) (rs : List Int) :
+    let A := sample a b t
+    let B := cross b A
+    let f := Field.profile (Field.phase (scale s b) (s*c)) (1::rs)
+    Field.Mode c (s*c) (scale s b) A B ∧
+    Field.read Field.origin (Field.pulse A f) = A ∧
+    Field.read Field.origin (Field.pulse B f) = B ∧
+    (∀ p, Field.Paired c p (Field.pulse A f) (Field.pulse B f)) ∧
+    (∀ v, Field.Carries c A B v ↔ v = scale c b) := by
+  obtain ⟨_,pure,u,_⟩ := lightReading ret seen
+  have m := modeScale (Field.studioEnergy a b pure u seed t c).2.1 s
+  have hz : s*c ≠ 0 := fun e => hc ((OrderedScalar.domain e).resolve_left hs)
+  exact ⟨m,Field.initial _ _ _ rfl _,Field.initial _ _ _ rfl _,
+    Field.launch m hz (1::rs),fun v => Field.velocity c b _ v pure u (bright ret seen t)⟩
+
+/-- Every nonzero re-scaling has exactly the same return schedule,
+even though the paired density changes with the square of the scale. -/
+theorem periodAndDensity (s : Int) (hs : s ≠ 0) :
+    density (scale s a) b = s*s*density a b ∧
+    ∀ t n, (sample (scale s a) b (t+n) = sample (scale s a) b t ↔
+      sample a b (t+n) = sample a b t) := by
+  obtain ⟨_,_,e,_,r⟩ := rescale ret seen s hs
+  exact ⟨e,fun t n => (r t n).trans (returnIff ret seen t n).symm⟩
+
+/-- At a fixed initial reading, knowledge of both signed amplitudes and
+the travel direction does not pick the frequency parameter of Mode.
+Even the same pair across the entire discrete sequence is compatible
+with either parameter at each sample considered as initial data. -/
+theorem twoFrequencies (t : Nat) :
+    let A := sample a b t
+    let B := cross b A
+    Field.Mode 1 1 b A B ∧ Field.Mode 1 2 (scale 2 b) A B ∧
+    (∀ v, Field.Carries 1 A B v ↔ v = b) ∧ (b ≠ scale 2 b) := by
+  obtain ⟨_,pure,u,_⟩ := lightReading ret seen
+  have m := (Field.studioEnergy a b pure u seed t 1).2.1
+  have velocity := (modeFamily ret seen t 1 2 one_ne_zero (by decide) []).2.2.2.2
+  rw [unitScale] at velocity
+  refine ⟨m,modeScale m 2,velocity,?_⟩
+  intro h
+  have e := congrArg norm h
+  rw [Exact.scaleNorm,u] at e
+  exact (by decide : (1:Int) ≠ 4) e
+
+#print axioms ray
+#print axioms modeScale
+#print axioms weightIff
+#print axioms modeFamily
+#print axioms periodAndDensity
+#print axioms twoFrequencies
+end ToN.PhotonRoll
+
+/-! ## Opposite senses at equal forward transport
+
+These are two distinct N expressions and two different readings of
+the time mark. Both paths are checked against Field.Carries. Flight
+itself is specialized to the Studio pairing and is left unchanged.
+-/
+namespace ToN.PhotonSenses
+open N N.Source FTN.Hamilton FTN.Hamilton.Scalar SpinProbe SpinProbe.Photon
+open ToN.Motion ToN.Time ToN.Time.Glider ToN.PhotonHistories
+
+def ray (t : Nat) := scale (Int.ofNat t) (j : V)
+def forward (t : Nat) := atSite (ray t) j (sample i j t)
+def reverse (t : Nat) := atSite (ray t) j (sample (neg i) (neg j) t)
+
+theorem sameStart : forward 0 = reverse 0 ∧ (forward 0).first = neg k ∧
+    (forward 0).second = neg i ∧ (forward 1).first ≠ (reverse 1).first :=
+  ⟨rfl,rfl,rfl,fun e => nomatch congrArg Q.x e⟩
+
+private theorem minus (x : V) : neg (neg x) = x :=
+  Q.eq (neg_neg _) (neg_neg _) (neg_neg _) (neg_neg _)
+
+private theorem flip (x y : V) : cross (neg x) y = neg (cross x y) := by
+  apply Q.eq <;> dsimp only [cross,neg]
+  · exact neg_zero.symm
+  all_goals rw [neg_mul,neg_mul,neg_add]
+
+theorem oppositeTurns (t : Nat) :
+    (forward (t+1)).first = neg (forward t).second ∧
+    (reverse (t+1)).first = (reverse t).second := by
+  refine ⟨quarter i j rfl seed t,?_⟩
+  change axes (neg i) (neg j) seed (t+1) = cross j (axes (neg i) (neg j) seed t)
+  rw [quarter (neg i) (neg j) rfl,flip,minus]
+
+theorem realizations (t : Nat) :
+    Reads i j (advance t (studio m_lift)) (ray t) (forward t) ∧
+    Reads (neg i) (neg j) (advance t m_Motion) (ray t) (reverse t) := by
+  have e : advance t m_Motion = Category.parallel (turn (advance t m_lift))
+      (turn (advance (t+1) m_lift)) := by
+    induction t with
+    | zero => rfl
+    | succ t ih => rw [advance,ih]; rfl
+  refine ⟨(anyPath Slit.possible.1 Slit.possible.2.1 ray t).1,
+    rfl,_,_,e,readAxis _ _ (after seed t),?_⟩
+  rw [← (oppositeTurns t).2]
+  exact readAxis _ _ (after seed (t+1))
+
+def unitFlow (m : Manifestation) : Prop :=
+  Field.density2 m.first m.second = two ∧ Field.flux 1 m.first m.second = j ∧
+    ∀ v, Field.Carries 1 m.first m.second v ↔ v = j
+
+private theorem flow (x : V) (size : norm (cross j x) = 1) (p : V) :
+    unitFlow (atSite p j (cross j x)) := by
+  obtain ⟨_,e,f⟩ := Field.turns 1 j x rfl rfl
+  have bright : cross j x ≠ scalar 0 :=
+    fun h => (by decide : (1 : Int) ≠ 0) (size.symm.trans ((definite _).mpr h))
+  refine ⟨?_,?_,fun v => Field.velocity 1 j x v rfl rfl bright⟩
+  · change norm (cross j x) + norm (cross j (cross j x)) = two
+    rw [e,size]; rfl
+  · rw [size] at f
+    exact f
+
+theorem sharedTransport (t : Nat) :
+    (forward t).site = ray t ∧ (reverse t).site = ray t ∧
+    ray (t+1) = add (ray t) j ∧ unitFlow (forward t) ∧ unitFlow (reverse t) := by
+  have next : ray (t+1) = add (ray t) j :=
+    (step Slit.possible.1 Slit.possible.2.1 flightExample.1 t).1
+  refine ⟨rfl,rfl,next,flow _ (amplitude i j rfl seed t) _,?_⟩
+  let x := FTN.Chains.value (neg i) (neg j) _ (after seed t)
+  have current : norm (cross (neg j) x) = 1 :=
+    amplitude (neg i) (neg j) rfl seed t
+  have y : cross (neg j) x = cross j (neg x) := by
+    rw [flip]
+    apply Q.eq <;> dsimp only [cross,neg]
+    · exact neg_zero
+    all_goals rw [mul_neg,mul_neg,neg_add]
+  change unitFlow (atSite (ray t) j (cross (neg j) x))
+  rw [y] at current ⊢
+  exact flow _ current _
+
+private theorem nextFirst {a b p q : V} {tree : Category} {m n : Manifestation}
+    (now : Reads a b tree p m) (later : Reads a b (τ tree) q n) :
+    n.first = mul m.first b := by
+  obtain ⟨_,l,r,rfl,left,_⟩ := now
+  obtain ⟨_,u,v,e,next,_⟩ := later
+  obtain ⟨rfl,rfl⟩ := Category.parallel.inj e
+  exact axisUnique next (evolveAxis left)
+
+/-- With fixed b even two different trees and different lift readings
+cannot produce different next first axes from the same first axis. -/
+theorem fixedClock {a a' b p q p' q' : V} {x y : Category}
+    {m n m' n' : Manifestation}
+    (now : Reads a b x p m) (later : Reads a b (τ x) q n)
+    (other : Reads a' b y p' m') (after : Reads a' b (τ y) q' n')
+    (same : m.first = m'.first) : n.first = n'.first := by
+  rw [nextFirst now later,nextFirst other after,same]
+
+#print axioms sameStart
+#print axioms oppositeTurns
+#print axioms realizations
+#print axioms sharedTransport
+#print axioms fixedClock
+end ToN.PhotonSenses
+
+namespace ToN.PhotonSenses
+open N N.Source FTN.Hamilton FTN.Hamilton.Scalar SpinProbe SpinProbe.Photon
+open ToN.Motion ToN.Time ToN.Time.Glider ToN.PhotonHistories
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 4096
+set_option maxHeartbeats 2000000
+
+private theorem included {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ k => exact ih (split _ _ all).2 k
+
+private abbrev alternatives (d A b : V) :=
+  let B := cross d A
+  (mul A b).w = 0 → (mul B b).w = 0 →
+    (b = d ∧ mul A b = neg B ∧ mul B b = A) ∨
+    (b = neg d ∧ mul A b = B ∧ mul B b = neg A)
+
+local instance (d A b : V) : Decidable (alternatives d A b) := by
+  unfold alternatives
+  dsimp only
+  infer_instance
+
+/-- Exhaustion for all 24 signed unit frames and every pure unit clock. -/
+theorem twoSenses {d A b : V} (frame : (d,A) ∈ frameList)
+    (pure : b.w = 0) (unit : norm b = 1)
+    (left : (mul A b).w = 0) (right : (mul (cross d A) b).w = 0) :
+    (b = d ∧ mul A b = neg (cross d A) ∧ mul (cross d A) b = A) ∨
+    (b = neg d ∧ mul A b = cross d A ∧ mul (cross d A) b = neg A) := by
+  have allowed : Exact.HasNorm (Exact.value (.integral b)) 1 := by
+    change (1:Int) * norm b = 1*1
+    rw [unit]
+  have six := (HurwitzLight.unitIffAxis (q := .integral b) pure).mp allowed
+  have all : frameList.all (fun p => decide (
+      alternatives p.1 p.2 i ∧ alternatives p.1 p.2 (neg i) ∧
+      alternatives p.1 p.2 j ∧ alternatives p.1 p.2 (neg j) ∧
+      alternatives p.1 p.2 k ∧ alternatives p.1 p.2 (neg k))) = true := by
+    unfold alternatives; rfl
+  have ok := included all frame
+  obtain ⟨a1,a2,a3,a4,a5,a6⟩ := of_decide_eq_true ok
+  rcases six with h|h|h|h|h|h <;> obtain rfl := Exact.Hurwitz.integral.inj h
+  · exact a1 left right
+  · exact a2 left right
+  · exact a3 left right
+  · exact a4 left right
+  · exact a5 left right
+  · exact a6 left right
+
+/-- The restriction follows on actual readings without requiring Studio
+or Motion to have been chosen. Both next axes must be spatial. -/
+theorem readSenses {a b d A p q : V} {x : Category} {n : Manifestation}
+    (frame : (d,A) ∈ frameList) (pure : b.w = 0) (unit : norm b = 1)
+    (now : Reads a b x p (atSite p d A)) (later : Reads a b (τ x) q n)
+    (left : n.first.w = 0) (right : n.second.w = 0) :
+    (b = d ∧ n.first = neg (cross d A) ∧ n.second = A) ∨
+    (b = neg d ∧ n.first = cross d A ∧ n.second = neg A) := by
+  have f : n.first = mul A b := nextFirst now later
+  have g : n.second = mul (cross d A) b := by
+    obtain ⟨_,l,r,rfl,_,h⟩ := now
+    obtain ⟨_,u,v,e,_,s⟩ := later
+    obtain ⟨rfl,rfl⟩ := Category.parallel.inj e
+    exact axisUnique s (evolveAxis h)
+  rw [f] at left
+  rw [g] at right
+  rw [f,g]
+  exact twoSenses frame pure unit left right
+
+#print axioms twoSenses
+#print axioms readSenses
+end ToN.PhotonSenses
+
+namespace ToN.PhotonSenses
+open N N.Source FTN.Hamilton FTN.Hamilton.Scalar SpinProbe SpinProbe.Photon
+open ToN.Motion ToN.Time ToN.Time.Glider ToN.PhotonHistories
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 4096
+set_option maxHeartbeats 2000000
+
+private theorem nextPair {a b p : V} {x : Category} {m : Manifestation}
+    (now : Reads a b x p m) (q : V) :
+    Reads a b (τ x) q ⟨q,mul m.first b,mul m.second b⟩ := by
+  obtain ⟨_,l,r,rfl,f,g⟩ := now
+  exact ⟨rfl,_,_,rfl,evolveAxis f,evolveAxis g⟩
+
+/-- Both alternatives are attained from each admissible starting frame. -/
+theorem bothAtEveryFrame {d A : V} (frame : (d,A) ∈ frameList) :
+    let a := cross A d
+    let B := cross d A
+    let start := atSite (scalar 0) d A
+    Reads a d (studio m_lift) (scalar 0) start ∧
+    Reads (neg a) (neg d) m_Motion (scalar 0) start ∧
+    Reads a d (τ (studio m_lift)) d ⟨d,neg B,A⟩ ∧
+    Reads (neg a) (neg d) (τ m_Motion) d ⟨d,B,neg A⟩ ∧
+    neg B ≠ B := by
+  have all : frameList.all (fun p =>
+    let x := p.1
+    let y := p.2
+    let z := cross y x
+    let w := cross x y
+    decide (sample z x 0 = y ∧ sample (neg z) (neg x) 0 = y ∧
+      sample (neg z) (neg x) 1 = w ∧ mul y x = neg w ∧ mul w x = y ∧
+      mul y (neg x) = w ∧ mul w (neg x) = neg y ∧ neg w ≠ w)) = true := rfl
+  have ok := included all frame
+  let a := cross A d
+  let B := cross d A
+  have data : sample a d 0 = A ∧ sample (neg a) (neg d) 0 = A ∧
+      sample (neg a) (neg d) 1 = B ∧ mul A d = neg B ∧ mul B d = A ∧
+      mul A (neg d) = B ∧ mul B (neg d) = neg A ∧ neg B ≠ B := of_decide_eq_true ok
+  obtain ⟨f,g,h,i1,i2,i3,i4,ne⟩ := data
+  have first : Reads a d (studio m_lift) (scalar 0) (atSite (scalar 0) d A) := by
+    obtain ⟨l,r,e,x,y,_⟩ := readStudio a d ((frameTable.2.2 _ _).mpr frame).1 seed 0
+    rw [← f]
+    exact ⟨rfl,l,r,e,x,y⟩
+  have second : Reads (neg a) (neg d) m_Motion (scalar 0) (atSite (scalar 0) d A) := by
+    refine ⟨rfl,_,_,source.2.symm,?_,?_⟩
+    · change Axis _ _ _ A
+      rw [← g]
+      exact readAxis _ _ seed
+    · change Axis _ _ _ B
+      rw [← h]
+      exact readAxis _ _ (after seed 1)
+  have e := nextPair first d
+  have r := nextPair second d
+  change Reads _ _ _ _ ⟨d,mul A d,mul B d⟩ at e
+  change Reads _ _ _ _ ⟨d,mul A (neg d),mul B (neg d)⟩ at r
+  rw [i1,i2] at e
+  rw [i3,i4] at r
+  exact ⟨first,second,e,r,ne⟩
+
+#print axioms bothAtEveryFrame
+end ToN.PhotonSenses
+
+/-! ## Reading the sense of rotation from the same products
+
+For an allowed unit frame A,B with B=d×A, multiplication in space
+gives A B=d. Multiplication in tick order A' A gives the pure clock b.
+The product A' B is scalar and reads the relative sign. This sign
+describes the two arithmetic continuations. No identification with
+a helicity measurement or an optical frequency is required.
+-/
+namespace ToN.PhotonCompass
+open N FTN.Hamilton ToN.Motion SpinProbe.Photon ToN.Time.Glider
+open ToN.PhotonHistories ToN.PhotonSenses
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 2000000
+
+private theorem member {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (h : l.all f = true) (e : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases e
+  | cons a l ih =>
+    change (f a && l.all f) = true at h
+    have split (r s : Bool) : (r && s) = true → r = true ∧ s = true := by
+      cases r <;> cases s <;> decide
+    cases e with
+    | head => exact (split _ _ h).1
+    | tail _ t => exact ih (split _ _ h).2 t
+
+theorem products {d A : V} (frame : (d,A) ∈ frameList) :
+    let B := cross d A
+    mul A B = d ∧ mul (neg B) A = d ∧ mul B A = neg d ∧
+    mul (neg B) B = scalar 1 ∧ mul B B = scalar (-1) ∧
+    cross (neg B) A = d ∧ cross B (neg A) = d := by
+  have checked : frameList.all (fun f =>
+    let x := f.1
+    let y := f.2
+    let z := cross x y
+    decide (mul y z = x ∧ mul (neg z) y = x ∧ mul z y = neg x ∧
+      mul (neg z) z = scalar 1 ∧ mul z z = scalar (-1) ∧
+      cross (neg z) y = x ∧ cross z (neg y) = x)) = true := rfl
+  have e := member checked frame
+  exact of_decide_eq_true e
+
+/-- The same forward arrow survives both possible turns. The order
+of present and future transverse readings measures their relative sign. -/
+theorem threeReadings {a b d A p q : V} {x : Category} {n : Manifestation}
+    (frame : (d,A) ∈ frameList) (pure : b.w = 0) (unit : norm b = 1)
+    (now : Reads a b x p (atSite p d A)) (later : Reads a b (τ x) q n)
+    (left : n.first.w = 0) (right : n.second.w = 0) :
+    let B := cross d A
+    mul A B = d ∧ mul n.first A = b ∧ cross n.first n.second = d ∧
+    ((b = d ∧ mul n.first B = scalar 1 ∧ n.first = neg B ∧ n.second = A) ∨
+     (b = neg d ∧ mul n.first B = scalar (-1) ∧ n.first = B ∧ n.second = neg A)) := by
+  obtain ⟨x₁,x₂,x₃,x₄,x₅,x₆,x₇⟩ := products frame
+  rcases readSenses frame pure unit now later left right with ⟨u,v,w⟩|⟨u,v,w⟩
+  · dsimp only; rw [v,w,u]; exact ⟨x₁,x₂,x₆,.inl ⟨rfl,x₄,rfl,rfl⟩⟩
+  · dsimp only; rw [v,w,u]; exact ⟨x₁,x₃,x₇,.inr ⟨rfl,x₅,rfl,rfl⟩⟩
+
+/-- The present packed prime identifies a frame, but cannot specify its
+next first axis across both readings without a choice of turn sense. -/
+theorem missingSign {d A : V} (frame : (d,A) ∈ frameList) :
+    ¬ ∃ f : V → V, ∀ a b x n,
+      Reads a b x (scalar 0) (atSite (scalar 0) d A) →
+      Reads a b (τ x) d n → f (HurwitzFrame.pack (d,A)) = n.first := by
+  rintro ⟨f,h⟩
+  obtain ⟨s,t,s',t',ne⟩ := bothAtEveryFrame frame
+  exact ne ((h _ _ _ _ s s').symm.trans (h _ _ _ _ t t'))
+
+#print axioms products
+#print axioms threeReadings
+#print axioms missingSign
+end ToN.PhotonCompass
+
+/-! ## Where the frequency parameter can be recovered
+
+The linear phase of a mode is read before taking any periodic function
+of it. The paired field can lose this information. In particular a
+constant profile cannot serve as a phase measurement.
+-/
+namespace ToN.PhotonCompass
+open FTN.Hamilton FTN.Hamilton.Scalar SpinProbe.Photon.Field
+open ToN.PhotonHistories
+
+/-- In c = 1 units the field family with wavevector s d and frequency
+s has zero phase change on the ray, and change −s at a fixed site. -/
+theorem phaseAtSite (p : Point Int) (d : V) (pure : d.w = 0)
+    (unit : norm d = 1) (s : Int) :
+    let f := phase (scale s d) s
+    eval (translate p 1 d) f = eval p f ∧
+    eval (translate p 1 (scalar 0)) f = eval p f + -s := by
+  have realZero : (scale s d).w = 0 := by
+    change s*d.w = 0
+    rw [pure,mul_zero]
+  have zero : dot d (scalar 0) = 0 := by
+    unfold dot scalar; dsimp only
+    rw [mul_zero,mul_zero,mul_zero,mul_zero,zero_add,zero_add]
+  dsimp only
+  constructor
+  · rw [phaseChange p _ _ realZero,dot_scale,show dot d d = 1 from unit,
+      mul_one,add_neg,add_zero]
+  · rw [phaseChange p _ _ realZero,dot_scale,zero,mul_zero,zero_add,mul_one]
+
+/-- Equality of one fixed-site phase increment determines the mode
+parameter uniquely, even though all the increments on the ray agree. -/
+theorem frequencyAtSite (p : Point Int) (d : V) (pure : d.w = 0)
+    (unit : norm d = 1) (s w : Int) :
+    let f := phase (scale s d) s
+    eval (translate p 1 (scalar 0)) f = eval p f + -w ↔ w = s := by
+  dsimp only
+  rw [(phaseAtSite p d pure unit s).2]
+  constructor
+  · intro e
+    have h : -s = -w := cancel e
+    exact (neg_neg w).symm.trans ((congrArg Neg.neg h.symm).trans (neg_neg s))
+  · rintro rfl
+    rfl
+
+#print axioms phaseAtSite
+#print axioms frequencyAtSite
+end ToN.PhotonCompass
+
+/-! ## Free flight for either time reading
+
+Take a frame and one admissible next reading. No direction changes,
+signs, site coordinates or later frames are supplied as time series.
+Each displacement must carry the paired field. The state evolves by
+the same right product as the two structural branches of N.
+-/
+namespace ToN.FreeRay
+open N N.Source FTN.Hamilton FTN.Hamilton.Scalar SpinProbe SpinProbe.Photon
+open ToN.Motion ToN.Time ToN.Time.Glider ToN.PhotonHistories
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 4000000
+
+def axis (b A : V) : Nat → V
+  | 0 => A
+  | n+1 => mul (axis b A n) b
+
+def sign (d A T : V) := dot d (cross A T)
+
+def position (p d : V) (n : Nat) := add p (scale (Int.ofNat n) d)
+
+def hand (d b : V) (h : Int) : Prop :=
+  (b = d ∧ h = -1) ∨ (b = neg d ∧ h = 1)
+
+private theorem pick {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ k => exact ih (split _ _ all).2 k
+
+private def closed (d A b : V) (h : Int) :=
+  let T := mul A b
+  (d,T) ∈ frameList ∧ mul (cross d A) b = cross d T ∧
+  sign d A T = h ∧ T = scale h (cross d A) ∧
+  mul T b = neg A ∧ axis b A 4 = A ∧
+  T ≠ A ∧ neg A ≠ A ∧ axis b A 3 ≠ A
+
+local instance (d A b : V) (h : Int) : Decidable (closed d A b h) := by
+  unfold closed
+  dsimp only
+  infer_instance
+
+variable {p q a b d A : V} {h : Int} {x : Category}
+
+private theorem basic (f : (d,A) ∈ frameList) :
+    cross d (cross A d) = A ∧ A ≠ scalar 0 ∧
+    closed d A d (-1) ∧ closed d A (neg d) 1 ∧ cross A (cross d A) = d := by
+  have all : frameList.all (fun e =>
+    let u := e.1
+    let v := e.2
+    decide (cross u (cross v u) = v ∧ v ≠ scalar 0 ∧
+      closed u v u (-1) ∧ closed u v (neg u) 1 ∧ cross v (cross u v) = u)) = true := rfl
+  have ok := pick all f
+  exact of_decide_eq_true ok
+
+private theorem closure (f : (d,A) ∈ frameList) (s : hand d b h) : closed d A b h := by
+  rcases s with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
+  · exact (basic f).2.2.1
+  · exact (basic f).2.2.2.1
+
+theorem velocityIff (f : (d,A) ∈ frameList) (v : V) :
+    Field.Carries 1 A (cross d A) v ↔ v = d := by
+  obtain ⟨l,u,_⟩ := (frameTable.2.2 _ _).mpr f
+  have e := (basic f).1
+  have ne : cross d (cross A d) ≠ scalar 0 := e.symm ▸ (basic f).2.1
+  have eq := Field.velocity 1 d (cross A d) v l u ne
+  have one : scale 1 d = d := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+  rw [e,one] at eq
+  exact eq
+
+/-- The sign is recovered only from the ordered axes and the direction.
+It is conserved through all N steps for either free preparation. -/
+theorem everyTick (f : (d,A) ∈ frameList) (s : hand d b h) (t : Nat) :
+    let U := axis b A t
+    let T := axis b A (t+1)
+    (d,U) ∈ frameList ∧ sign d U T = h ∧ T = scale h (cross d U) ∧
+    cross U (cross d U) = d ∧
+    (∀ v, Field.Carries 1 U (cross d U) v ↔ v = d) := by
+  have ok : (d,axis b A t) ∈ frameList := by
+    induction t with
+    | zero => exact f
+    | succ n ih => exact (closure ih s).1
+  have data := closure ok s
+  exact ⟨ok,data.2.2.1,data.2.2.2.1,(basic ok).2.2.2.2,velocityIff ok⟩
+
+theorem positionZero (p d : V) : position p d 0 = p := by
+  apply Q.eq <;> dsimp only [position,add,scale] <;> change _ + (0:Int)*_ = _
+  all_goals rw [zero_mul,add_zero]
+
+theorem positionStep (p d : V) (t : Nat) :
+    position p d (t+1) = add (position p d t) d := by
+  have plus : Int.ofNat (t+1) = Int.ofNat t + 1 := rfl
+  unfold position
+  rw [plus]
+  apply Q.eq <;> dsimp only [add,scale] <;> rw [add_mul,one_mul,add_assoc]
+
+theorem realization (f : (d,A) ∈ frameList) (s : hand d b h)
+    (initial : Reads a b x p (atSite p d A)) (t : Nat) :
+    Reads a b (advance t x) (position p d t) (atSite (position p d t) d (axis b A t)) := by
+  induction t with
+  | zero => rw [positionZero]; exact initial
+  | succ n ih =>
+    obtain ⟨_,l,r,e,left,right⟩ := ih
+    have e' := (closure (everyTick f s n).1 s).2.1
+    rw [advance,e]
+    refine ⟨rfl,_,_,rfl,evolveAxis left,?_⟩
+    change Axis _ _ _ (cross d (mul (axis b A n) b))
+    rw [← e']
+    exact evolveAxis right
+
+end ToN.FreeRay
+
+namespace ToN.FreeRay
+open N N.Source FTN.Hamilton FTN.Hamilton.Scalar SpinProbe SpinProbe.Photon
+open ToN.Motion ToN.Time ToN.Time.Glider ToN.PhotonHistories
+variable {p q a b d A : V} {h : Int} {x : Category}
+
+/-- Within the given N expression, there is only one spatial frame
+at a given tick and site. -/
+theorem uniqueAxes {m m' : Manifestation}
+    (u : Reads a b x p m) (v : Reads a b x q m') :
+    m.first = m'.first ∧ m.second = m'.second := by
+  obtain ⟨_,l,r,rfl,f,g⟩ := u
+  obtain ⟨_,l',r',e,k,z⟩ := v
+  obtain ⟨rfl,rfl⟩ := Category.parallel.inj e
+  exact ⟨axisUnique f k,axisUnique g z⟩
+
+/-- An arbitrary history read from the source, with each increment
+subject only to the existing field transport equation. -/
+def transports (a b : V) (x : Category) (p : V) (path : Nat → V) :=
+  path 0 = p ∧ ∀ t, ∃ m v, Reads a b (advance t x) (path t) m ∧
+    Field.Carries 1 m.first m.second v ∧ path (t+1) = add (path t) v
+
+theorem pathIff (f : (d,A) ∈ frameList) (s : hand d b h)
+    (initial : Reads a b x p (atSite p d A)) (path : Nat → V) :
+    transports a b x p path ↔ ∀ n, path n = position p d n := by
+  constructor
+  · rintro ⟨start,steps⟩ n
+    induction n with
+    | zero => exact start.trans (positionZero p d).symm
+    | succ n ih =>
+      obtain ⟨m,v,read,field,e⟩ := steps n
+      obtain ⟨l,r⟩ := uniqueAxes read (realization f s initial n)
+      rw [l,r] at field
+      have dir := ((everyTick f s n).2.2.2.2 v).mp field
+      rw [e,ih,dir,positionStep]
+  · intro eq
+    refine ⟨(eq 0).trans (positionZero p d),fun n => ?_⟩
+    rw [eq,eq]
+    exact ⟨_,d,realization f s initial n,((everyTick f s n).2.2.2.2 d).mpr rfl,
+      positionStep p d n⟩
+
+theorem bothPaths (f : (d,A) ∈ frameList) (path : Nat → V) :
+    let a := cross A d
+    let p : V := scalar 0
+    (transports a d (studio m_lift) p path ↔ ∀ t, path t = position p d t) ∧
+    (transports (neg a) (neg d) m_Motion p path ↔ ∀ t, path t = position p d t) := by
+  obtain ⟨u,v,_⟩ := ToN.PhotonSenses.bothAtEveryFrame f
+  exact ⟨pathIff f (h := -1) (.inl ⟨rfl,rfl⟩) u path,
+    pathIff f (h := 1) (.inr ⟨rfl,rfl⟩) v path⟩
+
+/-- No assumption of conserved handedness. A pure, unit time reading
+and purity at one next step already imply the entire result. -/
+theorem fromOneStep {m : Manifestation}
+    (f : (d,A) ∈ frameList) (pure : b.w = 0) (unit : norm b = 1)
+    (start : Reads a b x p (atSite p d A)) (later : Reads a b (τ x) q m)
+    (left : m.first.w = 0) (right : m.second.w = 0) :
+    let h := sign d A m.first
+    (h = -1 ∨ h = 1) ∧ hand d b h ∧
+    (∀ path, transports a b x p path ↔ ∀ n, path n = position p d n) ∧
+    ∀ t, Reads a b (advance t x) (position p d t) (atSite (position p d t) d (axis b A t)) ∧
+      sign d (axis b A t) (axis b A (t+1)) = h := by
+  have cases : ∃ s, hand d b s := by
+    rcases ToN.PhotonSenses.readSenses f pure unit start later left right with ⟨e,_⟩|⟨e,_⟩
+    · exact ⟨-1,.inl ⟨e,rfl⟩⟩
+    · exact ⟨1,.inr ⟨e,rfl⟩⟩
+  obtain ⟨s,hs⟩ := cases
+  have e : m.first = axis b A 1 := (uniqueAxes later (realization f hs start 1)).1
+  have init : sign d A m.first = s := e.symm ▸ (everyTick f hs 0).2.1
+  dsimp only
+  rw [init]
+  refine ⟨?_,hs,pathIff f hs start,fun t => ⟨realization f hs start t,(everyTick f hs t).2.1⟩⟩
+  rcases hs with w|w
+  · exact .inl w.2
+  · exact .inr w.2
+
+theorem periodFour (f : (d,A) ∈ frameList) (s : hand d b h) (t : Nat) :
+    axis b A (t+4) = axis b A t ∧ axis b A (t+1) ≠ axis b A t ∧
+    axis b A (t+2) ≠ axis b A t ∧ axis b A (t+3) ≠ axis b A t := by
+  obtain ⟨_,_,_,_,e,q,u,v,w⟩ := closure (everyTick f s t).1 s
+  exact ⟨q,u,fun eq => v (e.symm.trans eq),w⟩
+
+#print axioms velocityIff
+#print axioms everyTick
+#print axioms positionZero
+#print axioms positionStep
+#print axioms realization
+#print axioms uniqueAxes
+#print axioms pathIff
+#print axioms bothPaths
+#print axioms fromOneStep
+#print axioms periodFour
+
+/-- Both freely evolving hands negate the reading in two ticks. -/
+theorem phaseShift (f : (d,A) ∈ frameList) (s : hand d b h) (t : Nat) :
+    axis b A (t+2) = neg (axis b A t) :=
+  (closure (everyTick f s t).1 s).2.2.2.2.1
+
+#print axioms phaseShift
+end ToN.FreeRay
+
+/-! ## The sign from Hurwitz multiplication order
+
+The two choices in BirthCube.orders refer to order in the internal
+update. Both use increasing t and the same spatial displacement.
+The two observable primes and the direction suffice to recover the
+sign. Consecutive prime labels by themselves omit the heading.
+-/
+namespace ToN.EdgeFlight
+open FTN.Hamilton FTN.Hamilton.Scalar ToN.Motion ToN.Time.Glider
+open ToN.Time.Glider.BirthCube ToN.PhotonHistories
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 5000000
+
+abbrev Edge := V × V
+
+def localStep (e e' : Edge) :=
+  ∃ z ∈ corners, Common e z ∧ translateTo e z = e'
+
+/-- A free history here excludes immediate cancellation of an internal
+turn. The initial edge and first turn determine every later order. -/
+theorem orderLaw (u : Nat → Edge) (start : u 0 ∈ edges)
+    (steps : ∀ t, localStep (u t) (u (t+1)))
+    (keep : ∀ t, u (t+2) ≠ u t) :
+    (∀ t, u (t+1) = forward (u t)) ∨ (∀ t, u (t+1) = backward (u t)) := by
+  have either (t : Nat) (e : u t ∈ edges) :
+      u (t+1) = forward (u t) ∨ u (t+1) = backward (u t) := by
+    obtain ⟨z,m,c,q⟩ := steps t
+    rw [← q]
+    exact (orders e m).mp c
+  have valid (t : Nat) : u t ∈ edges := by
+    induction t with
+    | zero => exact start
+    | succ t ih =>
+      rcases either t ih with e|e
+      · rw [e]; exact (quarter ih).1
+      · rw [e]; exact (quarter ih).2.2.2.1
+  rcases either 0 start with f|g
+  · left; intro t
+    induction t with
+    | zero => exact f
+    | succ t ih =>
+      apply (either (t+1) (valid _)).resolve_right
+      intro r
+      exact keep t (r.trans ((congrArg backward ih).trans (quarter (valid t)).2.2.2.2.1))
+  · right; intro t
+    induction t with
+    | zero => exact g
+    | succ t ih =>
+      apply (either (t+1) (valid _)).resolve_left
+      intro r
+      exact keep t (r.trans ((congrArg forward ih).trans (quarter (valid t)).2.2.2.2.2.1))
+
+def data (d A b : V) (h : Int) (op : Edge → Edge) :=
+  let T := mul A b
+  let e := decode (d,A)
+  let p := PrimeSquare.sum (d,A)
+  let q := PrimeSquare.sum (d,T)
+  op e = decode (d,T) ∧ encode (op e) = (d,T) ∧
+  Common e (op e).1 ∧ translateTo e (op e).1 = op e ∧
+  dot p q = 0 ∧ norm p = 2 ∧ norm q = 2 ∧
+  q = mul p b ∧ cross p q = scale (2*h) d ∧
+  dot d (cross p q) = 2*h ∧ FreeRay.sign d A T = h
+
+local instance (d A b : V) (h : Int) (op : Edge → Edge) : Decidable (data d A b h op) := by
+  unfold data Common; dsimp only
+  infer_instance
+
+private theorem pick {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ k => exact ih (split _ _ all).2 k
+
+variable {b d A : V} {h : Int}
+
+theorem productLaw (frame : (d,A) ∈ frameList) :
+    data d A d (-1) forward ∧ data d A (neg d) 1 backward := by
+  have all : frameList.all (fun e => decide (
+    data e.1 e.2 e.1 (-1) forward ∧ data e.1 e.2 (neg e.1) 1 backward)) = true := rfl
+  have ok := pick all frame
+  exact of_decide_eq_true ok
+
+def edge (d A b : V) (t : Nat) : Edge := decode (d,FreeRay.axis b A t)
+def prime (d A b : V) (t : Nat) : V := PrimeSquare.sum (d,FreeRay.axis b A t)
+
+/-- Every fixed time reading gives a common unit move. The cross product
+of the displayed primes recovers the very same sign as the axes. -/
+theorem readout (frame : (d,A) ∈ frameList) (s : FreeRay.hand d b h) (t : Nat) :
+    let e := edge d A b t
+    let next := edge d A b (t+1)
+    let p := prime d A b t
+    let q := prime d A b (t+1)
+    e ∈ edges ∧ (encode e).1 = d ∧ localStep e next ∧
+    ((next = forward e ∧ h = -1) ∨ (next = backward e ∧ h = 1)) ∧
+    q = mul p b ∧ cross p q = scale (2*h) d ∧ dot d (cross p q) = 2*h := by
+  have f := (FreeRay.everyTick frame s t).1
+  obtain ⟨u,v⟩ := fromFrame f
+  refine ⟨u,congrArg Prod.fst v,?_⟩
+  rcases s with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
+  · obtain ⟨e,_,c,w,_,_,_,m,q,r,_⟩ := (productLaw f).1
+    exact ⟨⟨_,(toFrame (quarter u).1).2.2.1,c,w.trans e⟩,.inl ⟨e.symm,rfl⟩,m,q,r⟩
+  · obtain ⟨e,_,c,w,_,_,_,m,q,r,_⟩ := (productLaw f).2
+    exact ⟨⟨_,(toFrame (quarter u).2.2.2.1).2.2.1,c,w.trans e⟩,.inr ⟨e.symm,rfl⟩,m,q,r⟩
+
+#print axioms orderLaw
+#print axioms productLaw
+#print axioms readout
+end ToN.EdgeFlight
+
+/-! ## The handedness of a directed photon step under symmetry
+
+The readings A and F are successive samples of the first arm. Both
+transform as polar vectors, as does the displacement d. The other arm
+is d × A, hence axial. Reversing time exchanges the sample order and
+reverses d. These are statements about the transformed data and their
+realizability, with no assumption about a material mirror or detector.
+-/
+namespace ToN.PhotonParity
+open N FTN.Hamilton FTN.Hamilton.Scalar ToN.Motion SpinProbe.Photon
+open ToN.Time.Glider ToN.PhotonHistories ToN.PhotonSenses
+attribute [local instance] phaseDecEq phaseMem
+
+def handed (d A F : V) : Int := dot (cross A F) d
+
+/-- At an arbitrary origin reset to zero, two successive frames with
+displacement d must come from one tree and one reading of the time mark. -/
+def Step (d A F : V) : Prop :=
+  (d,A) ∈ frameList ∧ F.w = 0 ∧ ∃ (a b : V) (x : Category),
+    b.w = 0 ∧ norm b = 1 ∧ Reads a b x (scalar 0) (atSite (scalar 0) d A) ∧
+    Reads a b (τ x) d (atSite d d F)
+
+private theorem negV (v : V) : neg (neg v) = v :=
+  Q.eq (neg_neg _) (neg_neg _) (neg_neg _) (neg_neg _)
+
+private theorem negD (v w : V) : dot (neg v) w = -dot v w := by
+  dsimp only [dot,neg]
+  rw [neg_mul,neg_mul,neg_mul,neg_mul,neg_add,neg_add,neg_add]
+
+private theorem negN (v : V) : norm (neg v) = norm v := by
+  unfold norm
+  rw [negD,symmetric,negD,neg_neg]
+
+private theorem negC (v w : V) : cross v (neg w) = neg (cross v w) := by
+  apply Q.eq <;> dsimp only [cross,neg]
+  · exact neg_zero.symm
+  all_goals rw [mul_neg,mul_neg,neg_add]
+
+private theorem twice {d A : V} (e : (d,A) ∈ frameList) :
+    cross d (neg (cross d A)) = A ∧ cross d (cross d A) = neg A := by
+  have r := (makeLift e).2.2
+  rw [swap A d] at r
+  exact ⟨r, by rw [negC] at r; exact (negV _).symm.trans (congrArg neg r)⟩
+
+/-- The two geometric quarter-turns are both attained with a full second arm. -/
+theorem alternatives {d A F : V} :
+    Step d A F ↔ (d,A) ∈ frameList ∧ (F = neg (cross d A) ∨ F = cross d A) := by
+  constructor
+  · rintro ⟨e,p,a,b,x,u,v,s,t⟩
+    refine ⟨e,?_⟩
+    rcases readSenses e u v s t p rfl with ⟨_,m,_⟩ | ⟨_,m,_⟩
+    · exact .inl m
+    · exact .inr m
+  · rintro ⟨e,y⟩
+    obtain ⟨p,u,_⟩ := (frameTable.2.2 d A).mpr e
+    obtain ⟨s,t,s',t',_⟩ := bothAtEveryFrame e
+    rcases y with rfl|rfl
+    · refine ⟨e,neg_zero,_,_,_,p,u,s,?_⟩
+      unfold atSite
+      rw [(twice e).1]
+      exact s'
+    · have h : (neg d).w = 0 := (congrArg Neg.neg p).trans neg_zero
+      refine ⟨e,rfl,_,_,_,h,(negN d).trans u,t,?_⟩
+      unfold atSite
+      rw [(twice e).2]
+      exact t'
+
+/-- No orientation or sign is privileged by mutual orthogonality. -/
+theorem geometric {d A F : V} :
+    Step d A F ↔ (d,A) ∈ frameList ∧ (d,F) ∈ frameList ∧ dot A F = 0 := by
+  refine alternatives.trans ?_
+  constructor
+  · rintro ⟨e,h⟩
+    obtain ⟨p,u,v,w,t⟩ := (frameTable.2.2 d A).mpr e
+    have n := (makeLift e).1
+    rw [swap A d,negN] at n
+    have o : dot A (cross d A) = 0 := by
+      rw [swap d A,symmetric,negD,symmetric,normalLeft,neg_zero]
+    rcases h with rfl|rfl
+    · refine ⟨e,(frameTable.2.2 _ _).mp ⟨p,u,neg_zero,(negN _).trans n,?_⟩,?_⟩
+      · rw [symmetric,negD,symmetric,normalLeft,neg_zero]
+      · rw [symmetric,negD,symmetric,o,neg_zero]
+    · exact ⟨e,(frameTable.2.2 _ _).mp ⟨p,u,rfl,n,normalLeft _ _⟩,o⟩
+  · rintro ⟨e,g,o⟩
+    obtain ⟨p,u,v,w,t⟩ := (frameTable.2.2 d A).mpr e
+    obtain ⟨_,_,f,n,r⟩ := (frameTable.2.2 d F).mpr g
+    have h := ((transverseChoices p u v w t).2 F).mp ⟨f,n,r⟩
+    refine ⟨e,?_⟩
+    unfold phaseList at h
+    cases h with
+    | head => exact absurd (w.symm.trans o) (by decide)
+    | tail _ h => cases h with
+      | head => exact .inl rfl
+      | tail _ h => cases h with
+        | head =>
+          rw [symmetric,negD,show dot A A = 1 from w] at o
+          exact absurd o (by decide)
+        | tail _ h => cases h with
+          | head => exact .inr rfl
+          | tail _ h => cases h
+
+/-- The chronological product convention gives +1 for F = d × A. -/
+theorem sign {d A F : V} (step : Step d A F) :
+    (F = cross d A ∧ handed d A F = 1) ∨
+    (F = neg (cross d A) ∧ handed d A F = -1) := by
+  obtain ⟨e,h⟩ := alternatives.mp step
+  have u : dot d d = 1 := ((frameTable.2.2 d A).mpr e).2.1
+  have z := (ToN.PhotonCompass.products e).2.2.2.2.2.1
+  have a : cross A (neg (cross d A)) = neg d := (swap _ _).trans (congrArg neg z)
+  have b : cross A (cross d A) = d := by
+    rw [negC] at a
+    exact (negV _).symm.trans ((congrArg neg a).trans (negV _))
+  rcases h with rfl | rfl
+  · exact .inr ⟨rfl,by unfold handed; rw [a,negD,u]⟩
+  · exact .inl ⟨rfl,by unfold handed; rw [b,u]⟩
+
+/-- An orientation-reversing coordinate change on vectors. -/
+structure Mirror (f : V → V) : Prop where
+  pure : ∀ x, x.w = 0 → (f x).w = 0
+  metric : ∀ x y, dot (f x) (f y) = dot x y
+  axial : ∀ x y, cross (f x) (f y) = neg (f (cross x y))
+
+private theorem Mirror.frame {f : V → V} (m : Mirror f) {d A : V}
+    (e : (d,A) ∈ frameList) : (f d,f A) ∈ frameList := by
+  obtain ⟨p,u,v,w,t⟩ := (frameTable.2.2 d A).mpr e
+  exact (frameTable.2.2 _ _).mp ⟨m.pure d p,(m.metric d d).trans u,
+    m.pure A v,(m.metric A A).trans w,(m.metric d A).trans t⟩
+
+theorem reflect {d A F : V} (step : Step d A F) {f : V → V} (m : Mirror f) :
+    Step (f d) (f A) (f F) ∧ handed (f d) (f A) (f F) = -handed d A F := by
+  obtain ⟨e,g,o⟩ := geometric.mp step
+  refine ⟨geometric.mpr ⟨m.frame e,m.frame g,(m.metric A F).trans o⟩,?_⟩
+  unfold handed
+  rw [m.axial,negD,m.metric]
+
+def flipX (x : V) : V := ⟨x.w,-x.x,x.y,x.z⟩
+def swapXY (x : V) : V := ⟨x.w,x.y,x.x,x.z⟩
+def swapYZ (x : V) : V := ⟨x.w,x.x,x.z,x.y⟩
+
+theorem flipMirror : Mirror flipX := by
+  refine ⟨fun _ h => h,?_,?_⟩
+  · intro x y
+    dsimp only [dot,flipX]
+    rw [neg_mul,mul_neg,neg_neg]
+  · intro x y
+    apply Q.eq <;> dsimp only [cross,flipX,neg]
+    · exact neg_zero.symm
+    · exact (neg_neg _).symm
+    · rw [neg_add,mul_neg,neg_mul]
+    · rw [neg_add,mul_neg,neg_mul]
+
+theorem xyMirror : Mirror swapXY := by
+  refine ⟨fun _ h => h,?_,?_⟩
+  · intro x y
+    dsimp only [dot,swapXY]
+    rw [interchange]
+  · intro x y
+    apply Q.eq <;> dsimp only [cross,swapXY,neg]
+    · exact neg_zero.symm
+    all_goals rw [neg_add,neg_neg,add_comm]
+
+theorem yzMirror : Mirror swapYZ := by
+  refine ⟨fun _ h => h,?_,?_⟩
+  · intro x y
+    dsimp only [dot,swapYZ]
+    rw [add_comm (x.z*y.z)]
+  · intro x y
+    apply Q.eq <;> dsimp only [cross,swapYZ,neg]
+    · exact neg_zero.symm
+    all_goals rw [neg_add,neg_neg,add_comm]
+
+/-- Adjacent transpositions and a sign flip generate signed permutations.
+This induction covers arbitrary products, with one sign per reflection. -/
+inductive Action : (V → V) → Int → Prop
+  | identity : Action (fun x => x) 1
+  | compose {f g : V → V} {s : Int} : Action f s → Mirror g →
+      Action (fun x => g (f x)) (-s)
+
+theorem covariance {d A F : V} (step : Step d A F) {f : V → V} {s : Int}
+    (act : Action f s) :
+    Step (f d) (f A) (f F) ∧ handed (f d) (f A) (f F) = s * handed d A F := by
+  induction act with
+  | identity => exact ⟨step,(one_mul _).symm⟩
+  | compose _ m ih =>
+    obtain ⟨a,b⟩ := reflect ih.1 m
+    exact ⟨a,b.trans ((congrArg Neg.neg ih.2).trans (neg_mul _ _).symm)⟩
+
+theorem inversion : Mirror neg := by
+  refine ⟨fun _ h => (congrArg Neg.neg h).trans neg_zero,?_,?_⟩
+  · intro x y
+    rw [negD,symmetric,negD,neg_neg,symmetric]
+  · intro x y
+    rw [negC,swap (neg x) y,negC,negV,swap y x]
+
+/-- Space inversion keeps the axial arm and the ordered axial turn,
+while reversing the polar displacement, so handedness changes sign. -/
+theorem parity {d A F : V} (step : Step d A F) :
+    Step (neg d) (neg A) (neg F) ∧ cross (neg d) (neg A) = cross d A ∧
+    cross (neg A) (neg F) = cross A F ∧
+    handed (neg d) (neg A) (neg F) = -handed d A F :=
+  ⟨(reflect step inversion).1,(inversion.axial _ _).trans (negV _),
+    (inversion.axial _ _).trans (negV _),(reflect step inversion).2⟩
+
+private theorem reverseFrame {d A : V} (e : (d,A) ∈ frameList) :
+    (neg d,A) ∈ frameList := by
+  obtain ⟨p,u,v,w,t⟩ := (frameTable.2.2 d A).mpr e
+  exact (frameTable.2.2 _ _).mp ⟨(congrArg Neg.neg p).trans neg_zero,
+    (negN _).trans u,v,w,(negD _ _).trans ((congrArg Neg.neg t).trans neg_zero)⟩
+
+/-- Reversing the segment swaps the two samples. The second arm reverses
+at each endpoint. The signed axial turn and the displacement both reverse. -/
+theorem timeReversal {d A F : V} (step : Step d A F) :
+    Step (neg d) F A ∧ cross (neg d) F = neg (cross d F) ∧
+    cross (neg d) A = neg (cross d A) ∧ cross F A = neg (cross A F) ∧
+    handed (neg d) F A = handed d A F := by
+  obtain ⟨e,g,o⟩ := geometric.mp step
+  have rev (u : V) : cross (neg d) u = neg (cross d u) := by
+    rw [swap (neg d) u,negC,negV,swap u d]
+  refine ⟨geometric.mpr ⟨reverseFrame g,reverseFrame e,(symmetric _ _).trans o⟩,
+    rev _,rev _,swap _ _,?_⟩
+  unfold handed
+  rw [swap F A,inversion.metric]
+
+#print axioms alternatives
+#print axioms geometric
+#print axioms sign
+#print axioms reflect
+#print axioms flipMirror
+#print axioms xyMirror
+#print axioms yzMirror
+#print axioms covariance
+#print axioms inversion
+#print axioms parity
+#print axioms timeReversal
+end ToN.PhotonParity
+
+/-! ## Circular modes of the free photon
+
+Represent the complex vector Z = A + i T by its real and imaginary
+parts. With exp(−iφ), the real field at phases zero and π/2 reads A,T.
+The identification tested here takes T from the next first axis.
+This is a quadrature encoding of the two samples. It does not set the
+physical frequency, specify a detector, or modify the time step.
+
+In the vector representation the dimensionless spin projection along d
+is H = i d×. Thus the test for handedness is independent of the name
+of the tree, the sign of its time reading and the orientation of A.
+-/
+namespace ToN.Helical
+open N FTN.Hamilton FTN.Hamilton.Scalar ToN.Motion SpinProbe.Photon ToN.Time.Glider
+open ToN.PhotonHistories
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 6000000
+
+abbrev Pair := V × V
+
+def spin (d : V) (Z : Pair) : Pair :=
+  (neg (cross d Z.2), cross d Z.1)
+
+def times (s : Int) (Z : Pair) : Pair := (scale s Z.1, scale s Z.2)
+
+/-- Twice the circular projector P_s = (1 + s H)/2 on transverse states. -/
+def channel2 (d : V) (s : Int) (Z : Pair) : Pair :=
+  let W := times s (spin d Z)
+  (add Z.1 W.1, add Z.2 W.2)
+
+def total (Z : Pair) := norm Z.1 + norm Z.2
+
+/-- Circular Stokes component for the chosen complex phase convention. -/
+def circular (d : V) (Z : Pair) : Int := 2 * dot d (cross Z.1 Z.2)
+
+/-- The first two Stokes components vanish in any real transverse
+orthonormal basis when the real and imaginary parts are orthonormal. -/
+def roundPair (d : V) (Z : Pair) : Prop :=
+  norm Z.1 = 1 ∧ norm Z.2 = 1 ∧ dot Z.1 Z.2 = 0 ∧
+  dot d Z.1 = 0 ∧ dot d Z.2 = 0
+
+local instance (d : V) (Z : Pair) : Decidable (roundPair d Z) := by
+  unfold roundPair
+  infer_instance
+
+/-- Tests on a complex vector, independent of any N expression. -/
+def tests (d : V) (Z : Pair) (h : Int) : Prop :=
+  roundPair d Z ∧ spin d Z = times h Z ∧
+  total Z = 2 ∧ circular d Z = h * total Z ∧
+  channel2 d h Z = times 2 Z ∧ channel2 d (-h) Z = (scalar 0, scalar 0)
+
+local instance (d : V) (Z : Pair) (h : Int) : Decidable (tests d Z h) := by
+  unfold tests
+  infer_instance
+
+private theorem selected {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ k => exact ih (split _ _ all).2 k
+
+theorem channels {d A : V} (frame : (d,A) ∈ frameList) :
+    tests d (A,neg (cross d A)) (-1) ∧ tests d (A,cross d A) 1 := by
+  have all : frameList.all (fun f => decide (
+    tests f.1 (f.2,neg (cross f.1 f.2)) (-1) ∧
+    tests f.1 (f.2,cross f.1 f.2) 1)) = true := by rfl
+  have e := selected all frame
+  exact of_decide_eq_true e
+
+/-- Exhaustion of the eigenvalue, including exclusion of zero helicity. -/
+theorem eigenIff {d : V} {Z : Pair} {h : Int} (t : tests d Z h) (r : Int) :
+    spin d Z = times r Z ↔ r = h := by
+  constructor
+  · intro e
+    have a := congrArg (fun W : Pair => dot W.1 Z.1) (e.symm.trans t.2.1)
+    change dot (scale r Z.1) Z.1 = dot (scale h Z.1) Z.1 at a
+    rw [dot_scale,dot_scale,show dot Z.1 Z.1 = 1 from t.1.1,mul_one,mul_one] at a
+    exact a
+  · rintro rfl
+    exact t.2.1
+
+/-- The value of h is forced by N's actual next reading. In this
+convention T = −B gives h = −1, and T = B gives h = +1. -/
+theorem helicalReading {a b d A p q : V} {x : Category} {n : Manifestation}
+    (frame : (d,A) ∈ frameList) (pure : b.w = 0) (unit : norm b = 1)
+    (now : Reads a b x p (atSite p d A)) (later : Reads a b (τ x) q n)
+    (left : n.first.w = 0) (right : n.second.w = 0) :
+    let Z := (A,n.first)
+    (b = d ∧ tests d Z (-1) ∧ (∀ r, spin d Z = times r Z ↔ r = -1)) ∨
+    (b = neg d ∧ tests d Z 1 ∧ (∀ r, spin d Z = times r Z ↔ r = 1)) := by
+  obtain ⟨_,_,_,turn⟩ := PhotonCompass.threeReadings frame pure unit now later left right
+  obtain ⟨m,p⟩ := channels frame
+  dsimp only
+  rcases turn with ⟨b₀,_,t,_⟩|⟨b₀,_,t,_⟩
+  · rw [t]
+    exact .inl ⟨b₀,m,eigenIff m⟩
+  · rw [t]
+    exact .inr ⟨b₀,p,eigenIff p⟩
+
+#print axioms channels
+#print axioms eigenIff
+#print axioms helicalReading
+end ToN.Helical
+
+namespace ToN.Helical
+open N FTN.Hamilton FTN.Hamilton.Scalar ToN.Motion SpinProbe.Photon ToN.Time.Glider
+open ToN.PhotonHistories
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 6000000
+
+/-- Squared amplitude on a real axis L, multiplied by the squared
+length of L. This avoids division even for diagonal analyzer axes. -/
+def linear2 (L : V) (Z : Pair) :=
+  dot Z.1 L * dot Z.1 L + dot Z.2 L * dot Z.2 L
+
+private def column (d : V) (Z : Pair) (f : V → Int) :=
+  add (scale (f d) d) (add (scale (f Z.1) Z.1) (scale (f Z.2) Z.2))
+
+private def columns (d : V) (Z : Pair) :=
+  column d Z Q.w = scalar 0 ∧ column d Z Q.x = i ∧
+  column d Z Q.y = j ∧ column d Z Q.z = k
+
+local instance (d : V) (Z : Pair) : Decidable (columns d Z) := by
+  unfold columns
+  infer_instance
+
+private theorem completeness {d A : V} (frame : (d,A) ∈ frameList) :
+    columns d (A,neg (cross d A)) ∧ columns d (A,cross d A) := by
+  have all : frameList.all (fun f => decide (
+    columns f.1 (f.2,neg (cross f.1 f.2)) ∧
+    columns f.1 (f.2,cross f.1 f.2))) = true := by rfl
+  have e := selected all frame
+  exact of_decide_eq_true e
+
+private theorem projected {d L : V} {Z : Pair} (basis : columns d Z)
+    (pure : L.w = 0) (ortho : dot d L = 0) : linear2 L Z = norm L := by
+  have row (f : V → Int) : dot (column d Z f) L =
+      dot Z.1 L * f Z.1 + dot Z.2 L * f Z.2 := by
+    rw [column,dot_add,dot_scale,dot_add,dot_scale,dot_scale,ortho,mul_zero,
+      zero_add,mul_comm (f Z.1),mul_comm (f Z.2)]
+  have restore : add (scale (dot Z.1 L) Z.1) (scale (dot Z.2 L) Z.2) = L := by
+    obtain ⟨w,x,y,z⟩ := basis
+    apply Q.eq
+    · have t := (row Q.w).symm
+      rw [w] at t
+      refine t.trans ?_
+      dsimp only [dot,scalar]; rw [zero_mul,zero_mul,zero_mul,zero_mul,zero_add,zero_add,pure]
+    · refine (row Q.x).symm.trans ?_
+      rw [x]; dsimp only [dot,i]
+      rw [zero_mul,one_mul,zero_mul,zero_mul,zero_add,zero_add,add_zero]
+    · refine (row Q.y).symm.trans ?_
+      rw [y]; dsimp only [dot,j]
+      rw [zero_mul,zero_mul,one_mul,zero_mul,zero_add,zero_add,add_zero]
+    · refine (row Q.z).symm.trans ?_
+      rw [z]; dsimp only [dot,k]
+      rw [zero_mul,zero_mul,zero_mul,one_mul,zero_add,zero_add,zero_add]
+  have e := congrArg (fun v => dot v L) restore
+  rw [dot_add,dot_scale,dot_scale] at e
+  exact e
+
+/-- Every nonzero transverse integral analyzer direction transmits
+half the normalized squared amplitude, independently of the handedness.
+The identity at L=0 is formal and does not represent a detector. -/
+theorem linearHalf {d A : V} (frame : (d,A) ∈ frameList)
+    (L : V) (pure : L.w = 0) (ortho : dot d L = 0) :
+    let m := (A,neg (cross d A))
+    let p := (A,cross d A)
+    linear2 L m = linear2 L p ∧
+    2 * linear2 L m = total m * norm L ∧ 2 * linear2 L p = total p * norm L := by
+  obtain ⟨u,v⟩ := completeness frame
+  obtain ⟨m,p⟩ := channels frame
+  dsimp only
+  rw [projected u pure ortho,projected v pure ortho,m.2.2.1,p.2.2.1]
+  exact ⟨rfl,rfl,rfl⟩
+
+#print axioms linearHalf
+end ToN.Helical
+
+namespace ToN.Helical
+open N FTN.Hamilton FTN.Hamilton.Scalar ToN.Motion SpinProbe.Photon ToN.Time.Glider
+open ToN.PhotonHistories
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+/-- Ideal quarter-wave plate multiplying the component parallel to
+the unit axis B by −i, leaving its orthogonal complement unchanged. -/
+def plate (B : V) (Z : Pair) : Pair :=
+  let X := scale (dot B Z.1) B
+  let Y := scale (dot B Z.2) B
+  (add (add Z.1 (neg X)) Y, add (add Z.2 (neg Y)) (neg X))
+
+/-- All four choices of phase origin. -/
+def phases (Z : Pair) : List Pair :=
+  [Z, (Z.2,neg Z.1), (neg Z.1,neg Z.2), (neg Z.2,Z.1)]
+
+private def passes (B good bad : V) (Z : Pair) : Prop :=
+  total (plate B Z) = total Z ∧ total Z = 2 ∧
+  linear2 good (plate B Z) = norm good * total Z ∧ linear2 bad (plate B Z) = 0
+
+local instance (B good bad : V) (Z : Pair) : Decidable (passes B good bad Z) := by
+  unfold passes
+  infer_instance
+
+private def passesAll (B good bad : V) (Z : Pair) :=
+  (phases Z).all (fun W => decide (passes B good bad W))
+
+private theorem each {B good bad : V} {Z : Pair}
+    (all : passesAll B good bad Z = true) (W : Pair) (hit : W ∈ phases Z) :
+    total (plate B W) = total W ∧ total W = 2 ∧
+    linear2 good (plate B W) = norm good * total W ∧ linear2 bad (plate B W) = 0 := by
+  unfold passesAll at all
+  have e := selected all hit
+  exact of_decide_eq_true e
+
+/-- A fixed plate and two diagonal analyzer axes distinguish the
+two handedness values at every one of the four phase origins. The
+analyzer is held fixed as the input phase is varied. -/
+theorem plateDiscrimination {d A : V} (frame : (d,A) ∈ frameList) :
+    let B := cross d A
+    let plus := add A B
+    let minus := add A (neg B)
+    norm plus = 2 ∧ norm minus = 2 ∧ dot plus minus = 0 ∧
+    (∀ W ∈ phases (A,neg B), total (plate B W) = total W ∧ total W = 2 ∧
+      linear2 minus (plate B W) = norm minus * total W ∧ linear2 plus (plate B W) = 0) ∧
+    (∀ W ∈ phases (A,B), total (plate B W) = total W ∧ total W = 2 ∧
+      linear2 plus (plate B W) = norm plus * total W ∧ linear2 minus (plate B W) = 0) := by
+  have all : frameList.all (fun f =>
+    let x := f.2
+    let y := cross f.1 x
+    let p := add x y
+    let m := add x (neg y)
+    decide (norm p = 2 ∧ norm m = 2 ∧ dot p m = 0 ∧
+      passesAll y m p (x,neg y) = true ∧ passesAll y p m (x,y) = true)) = true := by rfl
+  have e := selected all frame
+  obtain ⟨p,m,o,n,h⟩ := of_decide_eq_true e
+  exact ⟨p,m,o,each n,each h⟩
+
+#print axioms plateDiscrimination
+end ToN.Helical
+
+namespace ToN.Helical
+open N N.Source FTN.Hamilton FTN.Hamilton.Scalar ToN.Motion SpinProbe SpinProbe.Photon
+open ToN.Time ToN.Time.Glider ToN.PhotonHistories
+
+private theorem unneg (u : V) : neg (neg u) = u :=
+  Q.eq (neg_neg _) (neg_neg _) (neg_neg _) (neg_neg _)
+
+private theorem shifted {Z W : Pair} (hit : W ∈ phases Z) : (W.2,neg W.1) ∈ phases Z := by
+  cases hit with
+  | head => exact .tail _ (.head _)
+  | tail _ t =>
+    cases t with
+    | head => exact .tail _ (.tail _ (.head _))
+    | tail _ u =>
+      cases u with
+      | head =>
+        change (neg Z.2,neg (neg Z.1)) ∈ _
+        rw [unneg]
+        exact .tail _ (.tail _ (.tail _ (.head _)))
+      | tail _ v =>
+        cases v with
+        | head =>
+          change (Z.1,neg (neg Z.2)) ∈ _
+          rw [unneg]
+          exact .head _
+        | tail _ w => cases w
+
+/-- The quadrature convention reproduces the complete first-axis
+sequence for any readings of a single evolving N tree. The site is
+unrestricted here. No assumption of sinusoidal interpolation is used. -/
+theorem sourceQuadrature {a b : V} {x : Category} {r : Nat → Manifestation}
+    {p : Nat → V} (pure : b.w = 0) (unit : norm b = 1)
+    (read : ∀ t, Reads a b (advance t x) (p t) (r t)) (n : Nat) :
+    (r (n+2)).first = neg (r n).first ∧
+    ((r n).first,(r (n+1)).first) ∈ phases ((r 0).first,(r 1).first) := by
+  have square : mul b b = scalar (-1) := by
+    have eq : conj b = neg b :=
+      Q.eq (by change b.w = -b.w; rw [pure,neg_zero]) rfl rfl rfl
+    have e := product_conj b
+    rw [eq,FTN.Chains.carrySign,unit] at e
+    have f := congrArg neg e
+    rw [unneg] at f
+    exact f.trans (Q.eq rfl neg_zero neg_zero neg_zero)
+  have once (t : Nat) : (r (t+1)).first = mul (r t).first b := by
+    obtain ⟨_,_,_,e,left,_⟩ := read t
+    obtain ⟨_,_,_,f,next,_⟩ := read (t+1)
+    rw [advance,e] at f
+    obtain ⟨rfl,rfl⟩ := Category.parallel.inj f
+    exact axisUnique next (evolveAxis left)
+  have twice (t : Nat) : (r (t+2)).first = neg (r t).first := by
+    rw [once (t+1),once t,associative,square,right_scalar,FTN.Chains.sign]
+  refine ⟨twice n,?_⟩
+  induction n with
+  | zero => exact .head _
+  | succ t ih =>
+    change ((r (t+1)).first,(r (t+2)).first) ∈ _
+    rw [twice]
+    exact shifted ih
+
+#print axioms sourceQuadrature
+end ToN.Helical
+
+namespace ToN.Helical
+open N FTN.Hamilton FTN.Hamilton.Scalar ToN.Motion SpinProbe.Photon ToN.Time.Glider
+open ToN.PhotonHistories
+attribute [local instance] phaseDecEq phaseMem
+
+/-- Fixed optical axes selected at preparation distinguish the two
+eigenvalues from any subsequent pair of N samples in the encoded mode. -/
+theorem readPlate {a b d A : V} {x : Category} {r : Nat → Manifestation}
+    {p : Nat → V} (frame : (d,A) ∈ frameList) (pure : b.w = 0) (unit : norm b = 1)
+    (read : ∀ t, Reads a b (advance t x) (p t) (r t))
+    (initial : r 0 = atSite (p 0) d A)
+    (left : (r 1).first.w = 0) (right : (r 1).second.w = 0) (n : Nat) :
+    let B := cross d A
+    let input := (A,(r 1).first)
+    let out := plate B ((r n).first,(r (n+1)).first)
+    (b = d ∧ tests d input (-1) ∧ linear2 (add A (neg B)) out = 4 ∧
+      linear2 (add A B) out = 0) ∨
+    (b = neg d ∧ tests d input 1 ∧ linear2 (add A B) out = 4 ∧
+      linear2 (add A (neg B)) out = 0) := by
+  have now := read 0
+  rw [initial] at now
+  have h := (sourceQuadrature pure unit read n).2
+  rw [initial] at h
+  have next : Reads a b (τ x) (p 1) (r 1) := read 1
+  have branch := (PhotonCompass.threeReadings frame pure unit now next left right).2.2.2
+  obtain ⟨pos,negLen,_,m,p⟩ := plateDiscrimination frame
+  dsimp only
+  rcases branch with ⟨e,_,t,_⟩|⟨e,_,t,_⟩
+  · rw [t] at h ⊢
+    obtain ⟨_,s,y,z⟩ := m _ h
+    rw [s,negLen] at y
+    exact .inl ⟨e,(channels frame).1,y,z⟩
+  · rw [t] at h ⊢
+    obtain ⟨_,s,y,z⟩ := p _ h
+    rw [s,pos] at y
+    exact .inr ⟨e,(channels frame).2,y,z⟩
+
+#print axioms readPlate
+end ToN.Helical
+
+/-! ## Sampling phase on the lattice
+
+Use the existing linear phase at c = 1, with integer rates in signed
+quarter-turns per tick. A positive quarter maps (A,B) to (B,−A).
+The periodic readout below is an explicit additional construction.
+It does not require a change to the source tree or to time.
+-/
+namespace ToN.PhaseBridge
+open N FTN.Hamilton FTN.Hamilton.Scalar ToN.Motion SpinProbe.Photon ToN.Time.Glider
+open ToN.PhotonHistories ToN.PhotonSenses
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 2000000
+
+abbrev Pair := V × V
+
+def plus (f : Pair) : Pair := (f.2, neg f.1)
+def minus (f : Pair) : Pair := (neg f.2, f.1)
+def pair (d A : V) : Pair := (A, cross d A)
+
+private theorem twice (a : V) : neg (neg a) = a :=
+  Q.eq (neg_neg _) (neg_neg _) (neg_neg _) (neg_neg _)
+
+private theorem undo (f : Pair) : plus (minus f) = f ∧ minus (plus f) = f := by
+  unfold minus plus
+  dsimp only
+  rw [twice, twice]
+  exact ⟨rfl,rfl⟩
+
+private def times (g : Pair → Pair) (f : Pair) : Nat → Pair
+  | 0 => f
+  | n+1 => g (times g f n)
+
+def turn (f : Pair) : Int → Pair
+  | .ofNat n => times plus f n
+  | .negSucc n => times minus f (n+1)
+
+private theorem succNeg (n : Nat) : Int.negSucc n + 1 = -Int.ofNat n := by
+  change -(Int.ofNat n + 1) + 1 = _
+  rw [neg_add,add_assoc,neg_add_self,add_zero]
+
+theorem up (f : Pair) (n : Int) : turn f (n+1) = plus (turn f n) := by
+  cases n with
+  | ofNat n => rfl
+  | negSucc n =>
+    rw [succNeg]
+    change _ = plus (minus (times minus f n))
+    rw [(undo _).1]
+    cases n <;> rfl
+
+theorem down (f : Pair) (n : Int) : turn f (n + -1) = minus (turn f n) := by
+  have e := up f (n + -1)
+  rw [add_assoc,neg_add_self,add_zero] at e
+  exact ((congrArg minus e).trans (undo _).2).symm
+
+private theorem intInd {P : Int → Prop} (z : P 0)
+    (u : ∀ n, P n → P (n + 1)) (v : ∀ n, P n → P (n + -1)) : ∀ n, P n := by
+  have pos (n : Nat) : P (Int.ofNat n) := by
+    induction n with
+    | zero => exact z
+    | succ k ih => exact u _ ih
+  have negs (n : Nat) : P (-Int.ofNat n) := by
+    induction n with
+    | zero => exact z
+    | succ k ih =>
+      change P (-(Int.ofNat k + 1))
+      rw [neg_add]
+      exact v _ ih
+  intro n
+  cases n with
+  | ofNat n => exact pos n
+  | negSucc n => exact negs (n+1)
+
+theorem compose (f : Pair) (n m : Int) : turn f (n+m) = turn (turn f n) m := by
+  induction m using intInd with
+  | z => rw [add_zero]; rfl
+  | u m h => rw [← add_assoc, up, h, up]
+  | v m h => rw [← add_assoc, down, h, down]
+
+private theorem fullTurn (f : Pair) : turn f 4 = f ∧ turn f (-4) = f := by
+  change (neg (neg f.1), neg (neg f.2)) = f ∧ (neg (neg f.1), neg (neg f.2)) = f
+  rw [twice,twice]
+  exact ⟨rfl,rfl⟩
+
+theorem fullTurns (f : Pair) (n : Int) : turn f (4*n) = f := by
+  induction n using intInd with
+  | z => rw [mul_zero]; rfl
+  | u n h => rw [mul_add,mul_one,compose,h]; exact (fullTurn f).1
+  | v n h => rw [mul_add,mul_neg,mul_one,compose,h]; exact (fullTurn f).2
+
+private theorem residues (n : Int) :
+    ∃ k : Int, n = 4*k ∨ n = 4*k+1 ∨ n = 4*k+2 ∨ n = 4*k+3 := by
+  induction n using intInd with
+  | z => exact ⟨0,.inl rfl⟩
+  | u n h =>
+    obtain ⟨k,h|h|h|h⟩ := h
+    · exact ⟨k,.inr (.inl (congrArg (·+1) h))⟩
+    · exact ⟨k,.inr (.inr (.inl (h ▸ add_assoc (4*k) 1 1)))⟩
+    · exact ⟨k,.inr (.inr (.inr (h ▸ add_assoc (4*k) 2 1)))⟩
+    · refine ⟨k+1,.inl ?_⟩
+      rw [h,add_assoc,mul_add,mul_one]; rfl
+  | v n h =>
+    obtain ⟨k,h|h|h|h⟩ := h
+    · refine ⟨k + -1,.inr (.inr (.inr ?_))⟩
+      rw [h,mul_add,add_assoc]; rfl
+    · refine ⟨k,.inl ?_⟩
+      rw [h,add_assoc,add_neg,add_zero]
+    · exact ⟨k,.inr (.inl (h ▸ add_assoc (4*k) 2 (-1)))⟩
+    · exact ⟨k,.inr (.inr (.inl (h ▸ add_assoc (4*k) 3 (-1))))⟩
+
+def Frame (d : V) (f : Pair) := (d,f.1) ∈ frameList ∧ f.2 = cross d f.1
+
+private theorem selectRow {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ k => exact ih (split _ _ all).2 k
+
+private theorem table {d : V} {f : Pair} (h : Frame d f) :
+    Frame d (plus f) ∧ Frame d (minus f) ∧
+    turn f 1 ≠ f ∧ turn f 2 ≠ f ∧ turn f 3 ≠ f := by
+  have checked : frameList.all (fun z =>
+    let q := pair z.1 z.2
+    decide ((z.1,(plus q).1) ∈ frameList ∧ (plus q).2 = cross z.1 (plus q).1 ∧
+      (z.1,(minus q).1) ∈ frameList ∧ (minus q).2 = cross z.1 (minus q).1 ∧
+      turn q 1 ≠ q ∧ turn q 2 ≠ q ∧ turn q 3 ≠ q)) = true := rfl
+  obtain ⟨a,b⟩ := f
+  obtain ⟨ha,hb⟩ := h
+  change b = cross d a at hb
+  subst b
+  have row := selectRow checked ha
+  obtain ⟨a₁,a₂,b₁,b₂,ne⟩ := of_decide_eq_true row
+  exact ⟨⟨a₁,a₂⟩,⟨b₁,b₂⟩,ne⟩
+
+theorem frameTurn {d : V} {f : Pair} (h : Frame d f) (n : Int) : Frame d (turn f n) := by
+  induction n using intInd with
+  | z => exact h
+  | u n ih => rw [up]; exact (table ih).1
+  | v n ih => rw [down]; exact (table ih).2.1
+
+theorem period {d : V} {f : Pair} (h : Frame d f) (s : Int) :
+    turn f s = f ↔ ∃ k : Int, s = 4*k := by
+  constructor
+  · intro e
+    obtain ⟨k,r|r|r|r⟩ := residues s
+    · exact ⟨k,r⟩
+    · rw [r,compose,fullTurns] at e
+      exact False.elim ((table h).2.2.1 e)
+    · rw [r,compose,fullTurns] at e
+      exact False.elim ((table h).2.2.2.1 e)
+    · rw [r,compose,fullTurns] at e
+      exact False.elim ((table h).2.2.2.2 e)
+  · rintro ⟨k,rfl⟩
+    exact fullTurns _ _
+
+/-- Two phase indices give the same pair exactly when separated by whole turns. -/
+theorem aliasIff {d : V} {f : Pair} (h : Frame d f) (s r : Int) :
+    turn f s = turn f r ↔ ∃ k : Int, s = r + 4*k := by
+  constructor
+  · intro e
+    have eq : turn f (s + -r) = f := by
+      rw [compose,e,← compose,add_neg]; rfl
+    obtain ⟨k,u⟩ := (period h _).mp eq
+    refine ⟨k,?_⟩
+    rw [← u,add_left_comm,add_neg,add_zero]
+  · rintro ⟨k,rfl⟩
+    rw [compose,fullTurns]
+
+open SpinProbe.Photon.Field
+/-- The periodic readout of the negative linear phase. The sign makes
+a positive rate advance the first axis towards the second at a fixed site. -/
+def wave (d : V) (f : Pair) (s : Int) (p : Point Int) : Pair :=
+  turn f (-eval p (phase (scale s d) s))
+
+/-- At every event the two sampled axes are transverse, satisfy the
+existing algebraic mode relations, and carry exactly the forward velocity. -/
+theorem waveMode {d : V} {f : Pair} (h : Frame d f) (s : Int) (p : Point Int) :
+    let u := wave d f s p
+    Frame d u ∧ Mode 1 s (scale s d) u.1 u.2 ∧
+    ∀ v, Carries 1 u.1 u.2 v ↔ v = d := by
+  let u := wave d f s p
+  have good : Frame d u := frameTurn h _
+  have ⟨pure,unit,_,size,_⟩ := (frameTable.2.2 _ _).mpr good.1
+  have lift := (makeLift good.1).2.2
+  have m := (turns 1 d (cross u.1 d) pure unit).1
+  rw [lift,← good.2] at m
+  refine ⟨good,?_,?_⟩
+  · have eq := PhotonRoll.modeScale m s
+    rw [mul_one] at eq
+    exact eq
+  · have bright : cross d (cross u.1 d) ≠ scalar 0 := by
+      intro e
+      rw [lift] at e
+      rw [(definite _).mpr e] at size
+      exact (by decide : (0:Int) ≠ 1) size
+    intro v
+    have r := velocity 1 d (cross u.1 d) v pure unit bright
+    have sc : scale 1 d = d := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+    rw [lift,← good.2,sc] at r
+    exact r
+
+private theorem linearPhase (d : V) (s : Int) (p : Point Int) :
+    eval p (phase (scale s d) s) = s * eval p (phase d 1) := by
+  change s*d.x*p .x + s*d.y*p .y + (s*d.z*p .z + -s*p .t) =
+    s * (d.x*p .x + d.y*p .y + (d.z*p .z + (-1)*p .t))
+  rw [mul_add,mul_add,mul_add,mul_assoc,mul_assoc,mul_assoc,
+    ← mul_assoc s (-1),mul_neg,mul_one]
+
+/-- All times at the spatial origin, in integer quarter-turn units. -/
+theorem fixedSite (d : V) (f : Pair) (s t : Int) :
+    wave d f s (translate origin t (scalar 0)) = turn f (s*t) := by
+  unfold wave
+  change turn _ (-((s*d.x*0 + s*d.y*0) + (s*d.z*0 + -s*(0+t)))) = _
+  rw [mul_zero,mul_zero,mul_zero,zero_add,zero_add,zero_add,zero_add,neg_mul,neg_neg]
+
+/-- An observer moving one spatial unit per tick along d tracks the same
+phase, although a fixed observer sees a signed turn of s quarters. -/
+theorem sampling {d : V} {f : Pair} (h : Frame d f) (s : Int) (p : Point Int) (t : Int) :
+    wave d f s (translate p t (scale t d)) = wave d f s p ∧
+    wave d f s (translate p t (scalar 0)) = turn (wave d f s p) (s*t) := by
+  obtain ⟨pure,unit,_⟩ := (frameTable.2.2 _ _).mpr h.1
+  have q : (scale s d).w = 0 := by
+    change s*d.w = 0
+    rw [pure,mul_zero]
+  have z : dot d (scalar 0) = 0 := by
+    unfold dot scalar
+    dsimp only
+    rw [mul_zero,mul_zero,mul_zero,mul_zero,zero_add,zero_add]
+  unfold wave
+  constructor
+  · rw [phaseChange p _ _ q,dot_scale,symmetric,dot_scale,show dot d d = 1 from unit,
+      mul_one,add_neg,add_zero]
+  · rw [phaseChange p _ _ q,dot_scale,z,mul_zero,zero_add,neg_add,neg_neg,compose]
+
+/-- Even observations on the entire integer lattice identify a signed
+phase rate only modulo four. This statement concerns the periodic pair,
+not direct access to an unwrapped phase. -/
+theorem latticeAlias {d : V} {f : Pair} (h : Frame d f) (s r : Int) :
+    (∀ p, wave d f s p = wave d f r p) ↔ ∃ k : Int, s = r + 4*k := by
+  constructor
+  · intro same
+    have e := same (translate origin 1 (scalar 0))
+    rw [fixedSite,fixedSite,mul_one,mul_one] at e
+    exact (aliasIff h s r).mp e
+  · rintro ⟨k,rfl⟩ p
+    unfold wave
+    rw [linearPhase,linearPhase]
+    refine (aliasIff h _ _).mpr ⟨k * -eval p (phase d 1),?_⟩
+    rw [add_mul,neg_add,mul_assoc 4,mul_neg,mul_neg]
+
+private theorem spinStep {d b : V} {f : Pair} (h : Frame d f) {r : Int}
+    (sign : (r = 1 ∧ b = neg d) ∨ (r = -1 ∧ b = d)) :
+    turn f r = (mul f.1 b, mul f.2 b) := by
+  have checked : frameList.all (fun z =>
+    let a := pair z.1 z.2
+    decide (turn a 1 = (mul a.1 (neg z.1),mul a.2 (neg z.1)) ∧
+            turn a (-1) = (mul a.1 z.1,mul a.2 z.1))) = true := rfl
+  obtain ⟨x,y⟩ := f
+  obtain ⟨hx,hy⟩ := h
+  change y = cross d x at hy
+  subst y
+  have row := selectRow checked hx
+  obtain ⟨l,w⟩ := of_decide_eq_true row
+  rcases sign with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
+  · exact l
+  · exact w
+
+def readPair (a b : V) (x : Category) (p : V) (f : Pair) :=
+  Reads a b x p ⟨p,f.1,f.2⟩
+
+private theorem uniquePair {a b : V} {x : Category} {p q : V} {f g : Pair}
+    (u : readPair a b x p f) (v : readPair a b x q g) : f = g := by
+  obtain ⟨_,l,r,rfl,h,k⟩ := u
+  obtain ⟨_,l',r',e,h',k'⟩ := v
+  obtain ⟨rfl,rfl⟩ := Category.parallel.inj e
+  exact Prod.ext (SpinProbe.Photon.axisUnique h h') (SpinProbe.Photon.axisUnique k k')
+
+private theorem advancePair {a b : V} {x : Category} {p : V} {f : Pair}
+    (u : readPair a b x p f) (q : V) :
+    readPair a b (τ x) q (mul f.1 b, mul f.2 b) := by
+  obtain ⟨_,l,r,rfl,h,k⟩ := u
+  exact ⟨rfl,_,_,rfl,evolveAxis h,evolveAxis k⟩
+
+/-- Compare the two readings of the moving N tree to the two axes
+sampled at a stationary site. The sites themselves are kept distinct. -/
+def Matches (a b : V) (x : Category) (d : V) (f : Pair) (s : Int) :=
+  ∀ n : Nat, readPair a b (advance n x) (scale (Int.ofNat n) d)
+    (wave d f s (translate origin (Int.ofNat n) (scalar 0)))
+
+/-- Necessary and sufficient signed sampling rates for either time reading.
+Necessity already follows at the first update. -/
+theorem matchesIff {a b d : V} {x : Category} {f : Pair} (h : Frame d f)
+    (init : readPair a b x (scalar 0) f) {r : Int}
+    (sign : (r = 1 ∧ b = neg d) ∨ (r = -1 ∧ b = d)) (s : Int) :
+    Matches a b x d f s ↔ ∃ k : Int, s = r + 4*k := by
+  have trace (n : Nat) : readPair a b (advance n x) (scale (Int.ofNat n) d)
+      (turn f (r*Int.ofNat n)) := by
+    induction n with
+    | zero =>
+      change readPair a b x (scale 0 d) (turn f (r*0))
+      have z : scale 0 d = scalar 0 := Q.eq (zero_mul _) (zero_mul _) (zero_mul _) (zero_mul _)
+      rw [z,mul_zero]
+      exact init
+    | succ n ih =>
+      change readPair a b (τ (advance n x)) _ (turn f (r*(Int.ofNat n+1)))
+      rw [mul_add,mul_one,compose,spinStep (frameTurn h _) sign]
+      exact advancePair ih _
+  constructor
+  · intro all
+    have eq := uniquePair (all 1) (trace 1)
+    change wave _ _ _ (translate origin 1 (scalar 0)) = turn f (r*1) at eq
+    rw [fixedSite,mul_one,mul_one] at eq
+    exact (aliasIff h _ _).mp eq
+  · intro u n
+    rw [(latticeAlias h s r).mpr u,fixedSite]
+    exact trace n
+
+open N.Source
+/-- The two original source expressions give both congruence classes
+from every allowed initial frame, with no choice of a new time unit. -/
+theorem bothSigns {d A : V} (h : (d,A) ∈ frameList) (s : Int) :
+    let a := cross A d
+    let f := pair d A
+    (Matches a d (studio m_lift) d f s ↔ ∃ k : Int, s = -1 + 4*k) ∧
+    (Matches (neg a) (neg d) m_Motion d f s ↔ ∃ k : Int, s = 1 + 4*k) := by
+  have valid : Frame d (pair d A) := ⟨h,rfl⟩
+  obtain ⟨u,v,_⟩ := bothAtEveryFrame h
+  exact ⟨matchesIff valid u (.inr ⟨rfl,rfl⟩) s,matchesIff valid v (.inl ⟨rfl,rfl⟩) s⟩
+
+/-- If the current reading agrees, a second sample following the
+travelling phase cannot be the next reading of the same N source. -/
+theorem cannotRide {a b d u v : V} {x : Category} {f : Pair} (h : Frame d f)
+    {s : Int} {p : Point Int} (now : readPair a b x u (wave d f s p))
+    (sense : b = neg d ∨ b = d) :
+    ¬ readPair a b (τ x) v (wave d f s (translate p 1 d)) := by
+  intro later
+  have same := (sampling h s p 1).1
+  have sc : scale 1 d = d := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+  rw [sc] at same
+  rw [same] at later
+  have eq := uniquePair (advancePair now v) later
+  have frame := (waveMode h s p).1
+  rcases sense with h₁|h₂
+  · have e := spinStep (b := b) (r := 1) frame (.inl ⟨rfl,h₁⟩)
+    exact (table frame).2.2.1 (e.trans eq)
+  · have e := spinStep (b := b) (r := -1) frame (.inr ⟨rfl,h₂⟩)
+    have swap : turn (wave d f s p) 3 = turn (wave d f s p) (-1) :=
+      (aliasIff frame _ _).mpr ⟨1,rfl⟩
+    exact (table frame).2.2.2.2 (swap.trans (e.trans eq))
+
+/-- Opposite signed phase rates can have identical periodic samples.
+An extra full turn per tick leaves every lattice event unchanged. -/
+theorem oppositeRates {d : V} {f : Pair} (h : Frame d f) (p : Point Int) :
+    wave d f 3 p = wave d f (-1) p ∧ wave d f (-3) p = wave d f 1 p :=
+  ⟨(latticeAlias h 3 (-1)).mpr ⟨1,rfl⟩ p,(latticeAlias h (-3) 1).mpr ⟨-1,rfl⟩ p⟩
+
+#print axioms up
+#print axioms down
+#print axioms compose
+#print axioms fullTurns
+#print axioms frameTurn
+#print axioms period
+#print axioms aliasIff
+#print axioms waveMode
+#print axioms fixedSite
+#print axioms sampling
+#print axioms latticeAlias
+#print axioms matchesIff
+#print axioms bothSigns
+#print axioms cannotRide
+#print axioms oppositeRates
+end ToN.PhaseBridge
+
+/-! ## Equivalence with the spin projection in the unit sector
+
+The reverse direction starts from the eigenvector equation, with no
+restriction to two eigenvalues. The real part is one admissible
+transverse axis and the imaginary part has unit norm. This identifies
+a representation, not a physical calibration of optical frequency.
+-/
+namespace ToN.PhotonHelicity
+open N FTN.Hamilton FTN.Hamilton.Scalar SpinProbe.Photon ToN.Motion ToN.Time.Glider
+open ToN.PhotonHistories ToN.Helical
+attribute [local instance] phaseDecEq phaseMem
+variable {d A T b : V} {h : Int}
+
+private theorem unitScale (x : V) : scale 1 x = x :=
+  Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+private theorem invol (x : V) : neg (neg x) = x :=
+  Q.eq (neg_neg _) (neg_neg _) (neg_neg _) (neg_neg _)
+
+private theorem signs (q : h*h = 1) : h = -1 ∨ h = 1 := by
+  have z : (h+1)*(h + -1) = 0 := by
+    rw [add_mul,mul_add,one_mul,q,mul_neg,mul_one,add_assoc,← add_assoc (-h),
+      neg_add_self,zero_add,add_neg]
+  rcases OrderedScalar.domain z with l|r
+  · exact .inl (cancel ((add_comm _ _).trans (l.trans (add_neg 1).symm)))
+  · exact .inr (cancel ((add_comm _ _).trans (r.trans (neg_add_self 1).symm)))
+
+theorem inverse (f : (d,A) ∈ frameList) (u : norm T = 1)
+    (eig : spin d (A,T) = times h (A,T)) :
+    (T = neg (cross d A) ∧ h = -1) ∨ (T = cross d A ∧ h = 1) := by
+  have e : cross d A = scale h T := congrArg Prod.snd eig
+  have z : norm (cross d A) = 1 := (channels f).2.1.2.1
+  rw [e,Exact.scaleNorm,u,mul_one] at z
+  rcases signs z with rfl|rfl
+  · rw [FTN.Chains.sign] at e
+    exact .inl ⟨(invol T).symm.trans (congrArg neg e.symm),rfl⟩
+  · rw [unitScale] at e
+    exact .inr ⟨e.symm,rfl⟩
+
+/-- A normalized circular eigenmode with real part A is realizable
+as an actual N step. Equality is for the chosen quadrature convention. -/
+theorem iffStep (f : (d,A) ∈ frameList) :
+    (norm T = 1 ∧ spin d (A,T) = times h (A,T)) ↔
+      PhotonParity.Step d A T ∧ PhotonParity.handed d A T = h := by
+  constructor
+  · rintro ⟨u,e⟩
+    rcases inverse f u e with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
+    · have step : PhotonParity.Step d A (neg (cross d A)) :=
+        PhotonParity.alternatives.mpr ⟨f,.inl rfl⟩
+      refine ⟨step,?_⟩
+      rcases PhotonParity.sign step with ⟨v,h⟩|⟨_,h⟩
+      · have ne := (PhotonSenses.bothAtEveryFrame f).2.2.2.2
+        exact False.elim (ne v)
+      · exact h
+    · have step : PhotonParity.Step d A (cross d A) :=
+        PhotonParity.alternatives.mpr ⟨f,.inr rfl⟩
+      refine ⟨step,?_⟩
+      rcases PhotonParity.sign step with ⟨_,h⟩|⟨v,_⟩
+      · exact h
+      · exact False.elim ((PhotonSenses.bothAtEveryFrame f).2.2.2.2 v.symm)
+  · rintro ⟨step,rfl⟩
+    rcases PhotonParity.sign step with ⟨e,h⟩|⟨e,h⟩
+    · rw [h,e]
+      exact ⟨(channels f).2.1.2.1,(channels f).2.2.1⟩
+    · rw [h,e]
+      exact ⟨(channels f).1.1.2.1,(channels f).1.2.1⟩
+
+/-- At any tick, the displacement of the site, the signed area of two
+Hurwitz primes and the spin projection of the quadratures agree on the
+same axis. No extra spin vector or prescribed wavelength is used. -/
+theorem atTick (f : (d,A) ∈ frameList) (s : FreeRay.hand d b h) (p : V) (t : Nat) :
+    let U := FreeRay.axis b A t
+    let T := FreeRay.axis b A (t+1)
+    let P := EdgeFlight.prime d A b t
+    let Q := EdgeFlight.prime d A b (t+1)
+    FreeRay.position p d (t+1) = add (FreeRay.position p d t) d ∧
+    (∀ v, Field.Carries 1 U (cross d U) v ↔ v = d) ∧
+    Exact.PrimeNorm (.integral P) ∧ Exact.PrimeNorm (.integral Q) ∧
+    cross P Q = scale (2*h) d ∧ dot d (cross P Q) = 2*h ∧
+    PhotonParity.Step d U T ∧ PhotonParity.handed d U T = h ∧
+    tests d (U,T) h ∧ (∀ r, spin d (U,T) = times r (U,T) ↔ r = h) ∧
+    ∀ L : V, L.w = 0 → dot d L = 0 → 2 * linear2 L (U,T) = total (U,T) * norm L := by
+  have pr (n : Nat) : Exact.PrimeNorm (.integral (EdgeFlight.prime d A b n)) :=
+    PrimeSquare.prime ((PrimeSquare.pairIff _ _).mp
+      (PrimeSquare.fromFrame (FreeRay.everyTick f s n).1).1).1
+  obtain ⟨ok,_,turn,_,flow⟩ := FreeRay.everyTick f s t
+  obtain ⟨_,_,_,_,_,prod,eq⟩ := EdgeFlight.readout f s t
+  have z : tests d (FreeRay.axis b A t,FreeRay.axis b A (t+1)) h := by
+    rw [turn]
+    rcases s with ⟨_,rfl⟩|⟨_,rfl⟩
+    · rw [FTN.Chains.sign]; exact (channels ok).1
+    · rw [unitScale]; exact (channels ok).2
+  have sides := (iffStep ok).mp ⟨z.1.2.1,z.2.1⟩
+  refine ⟨FreeRay.positionStep p d t,flow,pr _,pr _,prod,eq,sides.1,sides.2,z,eigenIff z,?_⟩
+  intro L l r
+  have half := linearHalf ok L l r
+  rw [turn]
+  rcases s with ⟨_,rfl⟩|⟨_,rfl⟩
+  · rw [FTN.Chains.sign]; exact half.2.1
+  · rw [unitScale]; exact half.2.2
+
+#print axioms inverse
+#print axioms iffStep
+#print axioms atTick
+end ToN.PhotonHelicity
+
+/-! ## What the detector actually distinguishes
+
+Use the earlier factorization and orthogonal-addition laws for a
+detector. A raw prime always gives the same response. The two
+quadratures after a circular analyzer separate the two outcomes.
+Projection onto a real line is expressed without dividing by the
+squared length of the analyzer. The two complex channels are doubled,
+so their raw squared responses have a common factor of four.
+-/
+namespace ToN.PhotonHelicity
+open FTN.Hamilton FTN.Hamilton.Scalar SpinProbe ToN.Time.Glider
+open ToN.PhotonHistories ToN.Helical
+
+def meter (D : V → Int) (Z : Pair) := D Z.1 + D Z.2
+def projected (L : V) (Z : Pair) : Pair := (scalar (dot Z.1 L),scalar (dot Z.2 L))
+
+theorem detector (D : V → Int) (law : Detector.Factors D)
+    {d A b : V} {h : Int} (f : (d,A) ∈ frameList) (s : FreeRay.hand d b h) (t : Nat) :
+    let Z := (FreeRay.axis b A t,FreeRay.axis b A (t+1))
+    D (EdgeFlight.prime d A b t) = 2 ∧
+    meter D (channel2 d h Z) = 8 ∧ meter D (channel2 d (-h) Z) = 0 ∧
+    ∀ L : V, L.w = 0 → dot d L = 0 →
+      2 * meter D (projected L Z) = meter D Z * norm L := by
+  have normLaw := (Detector.exactLaw D).mp law
+  have law2 (Z : Pair) : meter D Z = total Z := by
+    unfold meter total; rw [normLaw,normLaw]
+  have base (u : Int) : norm (scalar u) = u*u := by
+    unfold norm dot scalar
+    dsimp only
+    rw [zero_mul,add_zero,add_zero,add_zero]
+  obtain ⟨_,_,_,_,_,_,_,_,ok,_,half⟩ := atTick f s (scalar 0) t
+  have u := (FreeRay.everyTick f s t).1
+  have raw : norm (EdgeFlight.prime d A b t) = 2 := by
+    have q := EdgeFlight.productLaw u
+    exact q.1.2.2.2.2.2.1
+  dsimp only
+  rw [normLaw,raw,ok.2.2.2.2.1,ok.2.2.2.2.2,law2,law2]
+  refine ⟨rfl,?_,rfl,fun L l r => ?_⟩
+  · unfold total times
+    dsimp only
+    rw [Exact.scaleNorm,Exact.scaleNorm,ok.1.1,ok.1.2.1]
+    rfl
+  · rw [law2,law2]
+    unfold projected total
+    dsimp only
+    rw [base,base]
+    exact half L l r
+
+#print axioms detector
+end ToN.PhotonHelicity
+
+/-! ## Connection to the archived linear-polarizer observations
+
+The circular inputs separately give half transmission. A linear input
+is a phase-coherent combination of the two modes. Adding amplitudes is
+an extra preparation operation. The two hands as labels alone would
+supply no phase relation. Everything below uses cleared denominators.
+-/
+namespace ToN.PhotonAnalyzer
+open FTN.Hamilton FTN.Hamilton.Scalar ToN.Time.Glider ToN.PhotonHistories
+open ToN.Helical ToN.Motion
+
+def both (Z W : Pair) := (add Z.1 W.1,add Z.2 W.2)
+
+private theorem cancelV (A : V) : add A (neg A) = scalar 0 :=
+  Q.eq (add_neg _) (add_neg _) (add_neg _) (add_neg _)
+
+/-- Coherent addition of the two circular eigenvectors in phase
+selects the real axis A. The imaginary quadratures cancel. -/
+theorem linearInput {d A : V} (f : (d,A) ∈ frameList) (L : V) :
+    let B := cross d A
+    let P := (A,B)
+    let M := (A,neg B)
+    let Z := both P M
+    tests d P 1 ∧ tests d M (-1) ∧ Z = (add A A,scalar 0) ∧
+    total Z = 4 ∧ linear2 L Z = 4 * (dot A L * dot A L) := by
+  obtain ⟨m,p⟩ := channels f
+  have sz : norm (add A A) = 4 := by
+    change dot (add A A) (add A A) = _
+    rw [dot_add,symmetric A,dot_add,show dot A A = 1 from p.1.1]
+    rfl
+  have zero : dot (scalar 0) L = 0 := by
+    unfold dot scalar
+    dsimp only
+    rw [zero_mul,zero_mul,zero_mul,zero_mul,zero_add,zero_add]
+  have dbl (x : Int) : (x+x)*(x+x) = 4*(x*x) := by
+    rw [add_mul,mul_add,show (4:Int) = (1+1)+(1+1) from rfl,add_mul,add_mul,one_mul]
+  dsimp only [both]
+  rw [cancelV]
+  refine ⟨p,m,rfl,?_,?_⟩
+  · unfold total; dsimp only; rw [sz]; rfl
+  · unfold linear2; dsimp only; rw [zero,zero_mul,add_zero,dot_add,dbl]
+
+/- The two analyzer coordinates are the projections onto A and B.
+The squared response on each hand agrees with that of both quadratures
+of a circular input. The old Poincaré numerator is the sum of Stokes
+intensity and its first linear component. -/
+section
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+
+def intensity (x y : R) := x*x + y*y
+def linearStokes (x y : R) := x*x + -(y*y)
+
+theorem fractions (x y : R) :
+    let n := intensity x y
+    intensity x (-y) = n ∧
+    n + linearStokes x y = x*x + x*x ∧
+    intensity (x+x) (y + -y) = (x*x+x*x) + (x*x+x*x) ∧
+    (x*x = y*y → n = x*x+x*x) ∧
+    (x*x = y*y+y*y+y*y → (x*x+x*x)+(x*x+x*x) = n+n+n) ∧
+    (x = 0 → x*x = 0) := by
+  dsimp only [intensity,linearStokes]
+  refine ⟨?_,?_,?_,fun e => by rw [e],?_,fun e => by rw [e,zero_mul]⟩
+  · rw [neg_mul,mul_neg,neg_neg]
+  · rw [interchange,add_neg,add_zero]
+  · rw [add_neg,zero_mul,add_zero,add_mul,mul_add]
+  · intro e
+    rw [e]
+    repeat rw [add_assoc]
+
+/-- The archived angle benchmarks as exact rational response ratios.
+Use squared transverse projections in the ratio 3:1, 1:1 and 0:1.
+No integral lattice vector at 30 degrees is presumed. -/
+theorem benchmarks :
+    let ratio (a b p q : Int) := a+b ≠ 0 ∧ q*a = p*(a+b)
+    ratio 3 1 3 4 ∧ ratio 1 1 1 2 ∧ ratio 0 1 0 1 := by decide
+
+end
+#print axioms linearInput
+#print axioms fractions
+#print axioms benchmarks
+end ToN.PhotonAnalyzer
+
+namespace ToN.PhotonAnalyzer
+open FTN.Hamilton FTN.Hamilton.Scalar ToN.Time.Glider ToN.PhotonHistories
+open ToN.Helical ToN.Motion ToN.FreeRay
+variable {d A b : V} {h : Int}
+
+def combined (d A : V) (t : Nat) :=
+  both (axis (neg d) A t,axis (neg d) A (t+1)) (axis d A t,axis d A (t+1))
+
+/-- At every tick, adding the two equally phased circular modes gives
+one fixed linear-polarization response. It differs from an incoherent
+mixture, which would remain balanced through every linear analyzer. -/
+theorem coherent (f : (d,A) ∈ frameList) (L : V) (t : Nat) :
+    total (combined d A t) = 4 ∧
+    linear2 L (combined d A t) = 4 * (dot A L * dot A L) := by
+  have ph : hand d (neg d) 1 := .inr ⟨rfl,rfl⟩
+  have mh : hand d d (-1) := .inl ⟨rfl,rfl⟩
+  induction t with
+  | zero =>
+    have p := (everyTick f ph 0).2.2.1
+    have m := (everyTick f mh 0).2.2.1
+    have a : scale 1 (cross d A) = cross d A :=
+      Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+    change axis (neg d) A 1 = scale 1 (cross d A) at p
+    change axis d A 1 = scale (-1) (cross d A) at m
+    unfold combined
+    rw [p,m,a,FTN.Chains.sign]
+    exact (linearInput f L).2.2.2
+  | succ t ih =>
+    have u (x y : V) : add (neg x) (neg y) = neg (add x y) :=
+      Q.eq (neg_add _ _).symm (neg_add _ _).symm (neg_add _ _).symm (neg_add _ _).symm
+    have q : combined d A (t+1) = ((combined d A t).2,neg (combined d A t).1) := by
+      unfold combined both; dsimp only
+      rw [phaseShift f ph t,phaseShift f mh t,u]
+    have dotN (x y : V) : dot (neg x) y = - dot x y := by
+      rw [← FTN.Chains.sign,dot_scale,neg_mul,one_mul]
+    have n (x : V) : norm (neg x) = norm x := PhotonParity.inversion.metric x x
+    rw [q]
+    unfold total linear2 at *
+    dsimp only
+    rw [n,add_comm (norm _),dotN,neg_mul,mul_neg,neg_neg,add_comm (dot _ _ * _)]
+    exact ih
+
+#print axioms coherent
+end ToN.PhotonAnalyzer
+
+/-! ## Modified Hilbert II on the same history as the experiments
+
+The problem in 7a61bca:verified_model/FTN.n L1–25 is to certify every
+stage at a strictly later one. Use its staged claim language and the
+mathematical witness in FTN.ftn. Quantify over *all* maximal sound,
+persistent judgments excluding same-stage self-certification. The
+strict inequality is a conclusion for these judgments. The argument
+does not assume a later-stage rule in their definition.
+
+The discharge time, a change in settled questions on an arbitrary N
+history and an actual one-step action on Hurwitz numbers all use
+the same index. The scope is this claim language. Lean checks the
+argument from outside, with no claim of internal consistency of Lean.
+-/
+namespace ToN.Certification
+open N N.Category N.Source N.Futures FTN.Stages FTN.Stages.Checklist
+open ToN.HurwitzWords
+
+variable {D : Judgment} {f : Category → Category}
+
+def At (D : Judgment) (s t : Nat) := D t (.consistent s)
+
+theorem whenCertified (m : Maximal D) (s t) : At D s t ↔ s < t :=
+  (characterize (maximalIff.mp m) t _).trans (certificateAt t s)
+
+theorem newClaim (m : Maximal D) (s : Nat) (c : Claim) :
+    (D (s+1) c ∧ ¬D s c) ↔ c = .consistent s := by
+  have same := characterize (maximalIff.mp m)
+  have change := FTN.oneNewClaim reference_checked s c
+  exact (and_congr (same (s+1) c) (not_congr (same s c))).trans change
+
+/-- The history can start at any already-prepared subsystem. -/
+theorem synchronized (m : Maximal D) (clock : Timed.UnitTime f) (x : Category) (s t) :
+    (At D s t ↔ Settles (SpinProbe.history f s x) (SpinProbe.history f t x)) ∧
+    (At D s t ↔ ∃ c, D t c ∧ ¬ D s c) ∧
+    (At D s t ↔ ∃ k, applyTo (evolve (encode (FTN.numeral k)))
+      (encode (FTN.numeral s)) = encode (FTN.numeral t)) := by
+  have step := whenCertified m s t
+  have h := maximalIff.mp m
+  have edge := step.trans (FTN.positiveGap s t).symm
+  rw [Timed.history clock,Timed.history clock]
+  refine ⟨edge.trans (Timed.stage _ _ _),step.trans (recoverOrder h.persistent h.grows s t),
+    edge.trans ⟨?_,?_⟩⟩
+  · rintro ⟨k,p⟩
+    refine ⟨k,?_⟩
+    rw [evolutionLaw,FTN.successor,actionLaw]
+    exact congrArg encode p
+  · rintro ⟨k,p⟩
+    rw [evolutionLaw,FTN.successor,actionLaw] at p
+    exact ⟨k,faithful p⟩
+
+/-- Every evidence-bearing implementation runs every common test at
+the same time, regardless of its implementation of the local rules. -/
+theorem joint (m : Maximal D) (clock : Timed.UnitTime f)
+    {run} (exec : Reference.Execution run) (s t : Nat) :
+    (At D s t ↔ Settles (SpinProbe.history f s m_identities)
+      (SpinProbe.history f t m_identities)) ∧
+    (SpinProbe.Slit.Reads FTN.Hamilton.i FTN.Hamilton.j
+      (run (SpinProbe.history f t m_identities) construct) 0 ↔ ∃ n, t = 4*n+2) ∧
+    SpinProbe.Slit.Reads FTN.Hamilton.i FTN.Hamilton.j
+      (SpinProbe.history f t (run m_identities construct)) 4 := by
+  have same (n x) : SpinProbe.history f n x = SpinProbe.history τ n x := by
+    rw [Timed.history clock,Timed.compatible]
+    induction n with
+    | zero => rfl
+    | succ n ih => exact congrArg τ ih
+  refine ⟨(synchronized m clock m_identities s t).1,?_⟩
+  rw [same,same]
+  exact (SpinProbe.theory SpinProbe.realized.1 exec s t).2
+
+/-- A source with its own evidence at t gives a consistency certificate
+at t+1. Safety excludes both absurdity and the specific false equation.
+Progress is strict and exactly one new judgment is admitted. -/
+structure OnHistory (D : Judgment) (f : Category → Category) : Prop where
+  truth : ∀ s c, D s c → Truth D c
+  safe : ∀ s, Safe D s
+  strict : ∀ s t, At D s t ↔ s < t
+  successor : ∀ s, At D s (s+1) ∧ ¬ At D s s
+  novel : ∀ s c, (D (s+1) c ∧ ¬D s c) ↔ c = .consistent s
+  decidableTests : ∀ t check, D t (.arithmetic (.pi01 check)) ↔ ∀ n, check n = true
+  synchronization : ∀ x s t,
+    (At D s t ↔ Settles (SpinProbe.history f s x) (SpinProbe.history f t x)) ∧
+    (At D s t ↔ ∃ c, D t c ∧ ¬ D s c) ∧
+    (At D s t ↔ ∃ k, applyTo (evolve (encode (FTN.numeral k)))
+      (encode (FTN.numeral s)) = encode (FTN.numeral t))
+  fringe : ∀ run, Reference.Execution run → ∀ s t,
+    (At D s t ↔ Settles (SpinProbe.history f s m_identities)
+      (SpinProbe.history f t m_identities)) ∧
+    (SpinProbe.Slit.Reads FTN.Hamilton.i FTN.Hamilton.j
+      (run (SpinProbe.history f t m_identities) construct) 0 ↔ ∃ n, t = 4*n+2) ∧
+    SpinProbe.Slit.Reads FTN.Hamilton.i FTN.Hamilton.j
+      (SpinProbe.history f t (run m_identities construct)) 4
+
+theorem onHistory (m : Maximal D) (clock : Timed.UnitTime f) : OnHistory D f := by
+  have h := maximalIff.mp m
+  exact ⟨h.sound,h.sound.safe,whenCertified m,
+    fun s => ⟨(whenCertified m _ _).mpr (Nat.lt_succ_self s),h.noSelf s⟩,
+    newClaim m,fun t check =>
+      (characterize h t _).trans (arithmeticAt t (.pi01 check)),
+    synchronized m clock,fun _ e => joint m clock e⟩
+
+/-- Interpreting a finite observation report as a universal Boolean
+test needs a proof of the tail as well. The lookup explicitly returns
+true outside the finite report. This is confined to this finite list. -/
+def row : List Bool → Nat → Bool
+  | [], _ => true
+  | b :: _, 0 => b
+  | _ :: bs, n+1 => row bs n
+
+theorem every (xs : List Bool) :
+    (∀ n, row xs n = true) ↔ xs.all id = true := by
+  induction xs with
+  | nil => exact ⟨fun _ => rfl,fun _ _ => rfl⟩
+  | cons b bs ih =>
+    constructor
+    · intro p
+      have h : b = true := p 0
+      have k := ih.mp (fun n => p (n+1))
+      change (b && bs.all id) = true
+      rw [h,k]; rfl
+    · intro p
+      cases b with
+      | false => cases p
+      | true =>
+        intro n
+        cases n with
+        | zero => rfl
+        | succ n => exact ih.mpr p n
+
+def CheckedAt (D : Judgment) (xs : List Bool) (s t : Nat) :=
+  D s (.arithmetic (.pi01 (row xs))) ∧ At D s t
+
+theorem reportIff (m : Maximal D) (xs : List Bool) (s t : Nat) :
+    CheckedAt D xs s t ↔ xs.all id = true ∧ s < t :=
+  and_congr (((characterize (maximalIff.mp m) s _).trans
+    (arithmeticAt s (.pi01 (row xs)))).trans (every xs)) (whenCertified m s t)
+
+#print axioms whenCertified
+#print axioms newClaim
+#print axioms synchronized
+#print axioms joint
+#print axioms onHistory
+#print axioms reportIff
+end ToN.Certification
+
+/-! ## Executing the staged judgments on N trees
+
+621c495:PAPER.md §5.1 and d4e7889:verified_model/FTN.n require an earlier
+source for reflection. Each finite observation of a claim compiles to
+one N program. Its goal at stage t is a pair of equal t numerals.
+Checking asks for a common input producing both outputs. An inverse
+along one branch proposes the only possible input. Execution checks
+all other branches and rejects malformed matches.
+
+Two constructors of Stages.Atom take arbitrary functions. A record
+of such an argument is a family of N trees, one for each requested
+entry. The quantifier over entries remains explicit. The finite
+calculation below never calls Derives, Holds or a safety oracle.
+-/
+namespace FTN.Stages.Record
+open N N.Category
+
+private def child : Category → Category
+  | pile z | tick z | parallel z _ => z
+  | construct | refute | sequence _ _ => construct
+
+def undo : Category → Category → Category
+  | construct, z => z
+  | refute, z => dual z
+  | pile a, z | tick a, z | parallel a _, z => undo a (child z)
+  | sequence a b, z => undo b (undo a z)
+
+theorem recover (p x) : undo p (act p x) = x := by
+  induction p generalizing x with
+  | construct => rfl
+  | refute => exact involution x
+  | pile _ ih | tick _ ih | parallel _ _ ih _ => exact ih x
+  | sequence a b l r => exact (congrArg (undo b) (l (act b x))).trans (r x)
+
+def check (p z : Category) := decide (act p (undo p z) = z)
+
+theorem replay (p z) : check p z = true ↔ ∃ x, act p x = z := by
+  constructor
+  · exact fun h => ⟨undo p z,of_decide_eq_true h⟩
+  · rintro ⟨x,rfl⟩
+    exact decide_eq_true (congrArg (act p) (recover p x))
+
+inductive Cell where
+  | absurd
+  | equation (a b : Bool)
+  | test (a : Bool)
+  | table (a : Bool)
+  | finite (n : Nat)
+  | infinite
+  | certify (s : Nat)
+
+def cell (i j : Nat) : Claim → Cell
+  | .arithmetic .absurd => .absurd
+  | .arithmetic (.equation a b) => .equation a b
+  | .arithmetic (.pi01 f) => .test (f i)
+  | .arithmetic (.diagonal f) => .table (f i j)
+  | .arithmetic (.finiteHotel n) => .finite n
+  | .arithmetic .infiniteHotel => .infinite
+  | .consistent s => .certify s
+
+def bit : Bool → Category
+  | true => construct
+  | false => refute
+
+def emit : Cell → Category
+  | .absurd => parallel construct (sequence refute construct)
+  | .equation a b => parallel (bit a) (bit b)
+  | .test a => parallel (sequence construct (bit a)) construct
+  | .table a => parallel (sequence refute (bit a)) (bit a)
+  | .finite n => parallel (tick (numeral n)) (numeral n)
+  | .infinite => parallel (sequence construct construct) (sequence construct construct)
+  | .certify s => parallel (tick (numeral s)) (sequence construct (tick (numeral s)))
+
+private def truthBit : Category → Bool
+  | construct => true
+  | refute | tick _ | pile _ | parallel _ _ | sequence _ _ => false
+
+private def serial : Category → Bool
+  | sequence _ _ => true
+  | refute | construct | tick _ | pile _ | parallel _ _ => false
+
+-- A left inverse on the image. Replay, rather than this decoder, checks a goal.
+def parse : Category → Cell
+  | parallel (tick a) b => if serial b then .certify (height a) else .finite (height a)
+  | parallel (sequence sign a) b =>
+    if serial b then .infinite else
+    if truthBit sign then .test (truthBit a) else .table (truthBit a)
+  | parallel construct b => if serial b then .absurd else .equation true (truthBit b)
+  | parallel refute b => .equation false (truthBit b)
+  | parallel (pile _) _ | parallel (parallel _ _) _ | construct | refute
+  | pile _ | tick _ | sequence _ _ => .absurd
+
+theorem roundTrip (x : Cell) : parse (emit x) = x := by
+  cases x with
+  | absurd | infinite => rfl
+  | equation a b => cases a <;> cases b <;> rfl
+  | test a | table a => cases a <;> rfl
+  | certify s => exact congrArg Cell.certify (readNumeral s)
+  | finite n =>
+    cases n with
+    | zero => rfl
+    | succ k => exact congrArg Cell.finite (readNumeral (k+1))
+
+def goal (t) := parallel (numeral t) (numeral t)
+def accepts (t) (c : Cell) := check (emit c) (goal t)
+def proves (t : Nat) (c : Claim) := ∀ i j, accepts t (cell i j c) = true
+
+private theorem matchPair (a b : Category) (t : Nat) :
+    check (parallel a b) (goal t) = true ↔
+      ∃ x, act a x = numeral t ∧ act b x = numeral t := by
+  refine (replay _ _).trans ⟨?_,?_⟩
+  · rintro ⟨x,e⟩
+    exact ⟨x,parallel.inj e⟩
+  · rintro ⟨x,l,r⟩
+    exact ⟨x,paired parallel l r⟩
+
+private theorem numeralNotDual (t) : dual (numeral t) ≠ numeral t := by
+  induction t with
+  | zero => exact fun e => nomatch e
+  | succ _ ih => exact fun e => ih (tick.inj e)
+
+private theorem clash (t : Nat) (x) (a : x = numeral t) (b : dual x = numeral t) : False :=
+  numeralNotDual t ((congrArg dual a.symm).trans b)
+
+theorem equation (t : Nat) (a b : Bool) :
+    accepts t (.equation a b) = true ↔ a = b := by
+  refine (matchPair (bit a) (bit b) t).trans ⟨?_,?_⟩
+  · rintro ⟨x,h,g⟩
+    cases a <;> cases b
+    · rfl
+    · exact (clash t x g h).elim
+    · exact (clash t x h g).elim
+    · rfl
+  · rintro rfl
+    cases a with
+    | false => exact ⟨dual (numeral t),involution _,involution _⟩
+    | true => exact ⟨numeral t,rfl,rfl⟩
+
+private theorem depth (s x) : height (act (numeral s) x) = height x + s := by
+  induction s with
+  | zero => rfl
+  | succ _ ih => exact congrArg Nat.succ ih
+
+theorem later (t s : Nat) : accepts t (.certify s) = true ↔ s < t := by
+  refine (matchPair (tick (numeral s)) (sequence construct (tick (numeral s))) t).trans ⟨?_,?_⟩
+  · rintro ⟨x,h,_⟩
+    have e := (depth (s+1) x).symm.trans ((congrArg height h).trans (readNumeral t))
+    exact e ▸ (Nat.le_add_left (s+1) (height x) : s < height x + (s+1))
+  · intro h
+    obtain ⟨n,u⟩ := Nat.le.dest h
+    have e := (addition (s+1) n).trans (congrArg numeral ((Nat.add_comm n (s+1)).trans u))
+    exact ⟨numeral n,e,e⟩
+
+theorem atomicTest (t : Nat) (a : Atom) : proves t (.arithmetic a) ↔ Holds a := by
+  cases a with
+  | absurd =>
+    refine ⟨fun h => ?_,fun h => False.elim h⟩
+    obtain ⟨x,u,v⟩ := (matchPair construct (sequence refute construct) t).mp (h 0 0)
+    exact clash t x u v
+  | equation a b => exact ⟨fun h => (equation t a b).mp (h 0 0),
+      fun h _ _ => (equation t a b).mpr h⟩
+  | pi01 f =>
+    constructor
+    · intro h n
+      obtain ⟨x,u,v⟩ := (matchPair (sequence construct (bit (f n))) construct t).mp (h n 0)
+      exact (equation t (f n) true).mp ((matchPair (bit (f n)) construct t).mpr ⟨x,u,v⟩)
+    · intro h i j
+      apply (matchPair (sequence construct (bit (f i))) construct t).mpr
+      rw [show f i = true from h i]
+      exact ⟨numeral t,rfl,rfl⟩
+  | diagonal f =>
+    refine ⟨fun h => ?_,fun h => (escape f h).elim⟩
+    obtain ⟨x,u,v⟩ := (matchPair (sequence refute (bit (f 0 0))) (bit (f 0 0)) t).mp (h 0 0)
+    exact (clash t (act (bit (f 0 0)) x) v u).elim
+  | finiteHotel n =>
+    refine ⟨fun h => ?_,fun h => Nonempty.elim h (fun e => (finite_no_hotel n e).elim)⟩
+    obtain ⟨x,u,v⟩ := (matchPair (tick (numeral n)) (numeral n) t).mp (h 0 0)
+    exact (Nat.succ_ne_self _ (congrArg height (u.trans v.symm) :
+      (height (act (numeral n) x)).succ = height (act (numeral n) x))).elim
+  | infiniteHotel =>
+    exact ⟨fun _ => ⟨hotel⟩,fun _ _ _ =>
+      (matchPair (sequence construct construct) (sequence construct construct) t).mpr
+        ⟨numeral t,rfl,rfl⟩⟩
+
+theorem correct (t c) : proves t c ↔ Derives t c := by
+  cases c with
+  | arithmetic a => exact (atomicTest t a).trans (Checklist.arithmeticAt t a).symm
+  | consistent s =>
+    exact Iff.trans (b := s < t) ⟨fun h => (later t s).mp (h 0 0),
+      fun h _ _ => (later t s).mpr h⟩ (Checklist.certificateAt t s).symm
+
+/-- The local proof rules include the two source judgments expressing
+safety. The stage test below only executes a compiled tree. -/
+def machine : Candidate := ⟨proves,proves,.consistent,fun s t => accepts t (.certify s)⟩
+
+theorem checked : Checked machine where
+  rule := by
+    intro t c
+    refine (correct t c).trans ((reference_checked.rule t c).trans ?_)
+    cases c with
+    | arithmetic a =>
+      cases t with
+      | zero => exact Iff.rfl
+      | succ k => exact or_congr Iff.rfl (correct k (.arithmetic a)).symm
+    | consistent s =>
+      have clock := (reference_checked.clock s t).trans (later t s).symm
+      exact and_congr clock (and_congr
+        (not_congr (correct s (.arithmetic .absurd)).symm)
+        (not_congr (correct s (.arithmetic (.equation true false))).symm))
+  publicProof := fun _ _ => Iff.rfl
+  source := fun _ => rfl
+  clock := fun s t => later t s
+
+/-- Every proposed finite bound misses a false universal claim whose
+samples coincide with a derivable claim throughout the bound. -/
+theorem noCutoff (t n : Nat) :
+    ∃ a b, proves t a ∧ ¬ proves t b ∧
+      ∀ i j, i ≤ n → emit (cell i j a) = emit (cell i j b) := by
+  let f := fun i => decide (i ≤ n)
+  refine ⟨.arithmetic (.pi01 (fun _ => true)),.arithmetic (.pi01 f),
+    (atomicTest t _).mpr (fun _ => rfl),?_,?_⟩
+  · intro p
+    have eq : f (n+1) = true := (atomicTest t (.pi01 f)).mp p (n+1)
+    exact Nat.not_succ_le_self n (of_decide_eq_true eq)
+  · intro i _ le
+    exact congrArg (fun b => emit (.test b)) (decide_eq_true le).symm
+
+/-! ### Why arbitrary predicate arguments need indexed records
+
+Enumerate the finite trees through the existing faithful two-prime
+code. If a single tree could store each possible Boolean argument,
+the reader would contradict the same diagonal lemma used by FTN.
+This argument concerns arbitrary mathematical functions.
+-/
+private def diagonalPair : Nat → Nat × Nat
+  | 0 => (0,0)
+  | n+1 => match diagonalPair n with
+    | (0,b) => (b+1,0)
+    | (a+1,b) => (a,b+1)
+
+private theorem walk (n a b : Nat) (h : diagonalPair n = (a+b,0)) :
+    diagonalPair (n+b) = (a,b) := by
+  induction b generalizing a with
+  | zero => exact h
+  | succ b ih =>
+    have e : diagonalPair n = (a+1+b,0) :=
+      h.trans (congrArg (fun t => (t,0)) (Nat.succ_add a b).symm)
+    rw [Nat.add_succ, diagonalPair, ih (a+1) e]
+
+private theorem start (k : Nat) : ∃ n, diagonalPair n = (k,0) := by
+  induction k with
+  | zero => exact ⟨0,rfl⟩
+  | succ k ih =>
+    obtain ⟨n,h⟩ := ih
+    have e := walk n 0 k (h.trans (congrArg (fun t => (t,0)) (Nat.zero_add k).symm))
+    refine ⟨n+k+1,?_⟩
+    rw [diagonalPair,e]
+
+private def Listed (A : Type) := ∃ f : Nat → A, ∀ a, ∃ n, f n = a
+
+private theorem both {A B : Type} (a : Listed A) (b : Listed B) : Listed (A × B) := by
+  obtain ⟨x,hx⟩ := a
+  obtain ⟨y,hy⟩ := b
+  refine ⟨fun i => (x (diagonalPair i).1,y (diagonalPair i).2),?_⟩
+  rintro ⟨u,v⟩
+  obtain ⟨m,rfl⟩ := hx u
+  obtain ⟨n,rfl⟩ := hy v
+  obtain ⟨r,h⟩ := start (m+n)
+  exact ⟨r+n,congrArg (fun p : Nat × Nat => (x p.1,y p.2)) (walk r m n h)⟩
+
+private theorem image {A B : Type} (h : Listed A) (f : A → B)
+    (onto : ∀ b, ∃ a, f a = b) : Listed B := by
+  obtain ⟨e,h⟩ := h
+  refine ⟨fun n => f (e n),?_⟩
+  intro b
+  obtain ⟨a,rfl⟩ := onto b
+  obtain ⟨n,rfl⟩ := h a
+  exact ⟨n,rfl⟩
+
+private theorem trees : Listed Category := by
+  have n : Listed Nat := ⟨id,fun k => ⟨k,rfl⟩⟩
+  have i : Listed Int := by
+    apply image (both n n) (fun p => match p.1 with
+      | 0 => Int.ofNat p.2
+      | _+1 => Int.negSucc p.2)
+    intro z
+    cases z with
+    | ofNat k => exact ⟨(0,k),rfl⟩
+    | negSucc k => exact ⟨(1,k),rfl⟩
+  have q : Listed ToN.HurwitzWords.H := by
+    apply image (both (both i i) (both i i)) (fun p => ⟨p.1.1,p.1.2,p.2.1,p.2.2⟩)
+    exact fun z => ⟨((z.w,z.x),(z.y,z.z)),rfl⟩
+  apply image q (fun h => (ToN.HurwitzWords.decode h).getD construct)
+  intro x
+  exact ⟨ToN.HurwitzWords.encode x,
+    congrArg (fun o : Option Category => o.getD construct) (ToN.HurwitzWords.roundTrip x)⟩
+
+theorem noSingleTree (reader : Category → Nat → Bool) :
+    ¬ ∀ f : Nat → Bool, ∃ p, ∀ i, reader p i = f i := by
+  intro h
+  obtain ⟨enum,all⟩ := trees
+  apply escape (fun n => reader (enum n))
+  intro f
+  obtain ⟨p,k⟩ := h f
+  obtain ⟨n,rfl⟩ := all p
+  exact ⟨n,k⟩
+
+/-- Deleting the leading tick at both occurrences admits the source
+at its own stage. The actual program fails there, then succeeds at
+the very next stage. The input for the two altered branches is the
+same empty positive tree. -/
+theorem boundary (s : Nat) :
+    check (parallel (numeral s) (sequence construct (numeral s))) (goal s) = true ∧
+    ¬ accepts s (.certify s) = true ∧ accepts (s+1) (.certify s) = true := by
+  have e : act (numeral s) construct = numeral s :=
+    (addition s 0).trans (congrArg numeral (Nat.zero_add s))
+  exact ⟨(matchPair _ _ _).mpr ⟨construct,e,e⟩,
+    fun h => Nat.lt_irrefl s ((later s s).mp h),(later _ _).mpr (Nat.lt_succ_self s)⟩
+
+structure Result : Prop where
+  executes : ∀ p z, check p z = true ↔ ∃ x, act p x = z
+  faithful : ∀ x, parse (emit x) = x
+  rules : Checked machine
+  exactJudgment : ∀ t c, proves t c ↔ Derives t c
+  stage : ∀ s t, accepts t (.certify s) = true ↔ s < t
+  strictTest : ∀ s, check (parallel (numeral s) (sequence construct (numeral s))) (goal s) = true ∧
+    ¬ accepts s (.certify s) = true ∧ accepts (s+1) (.certify s) = true
+  safeAtSource : ∀ s, Safe proves s
+  noBound : ∀ t n, ∃ a b, proves t a ∧ ¬ proves t b ∧
+    ∀ i j, i ≤ n → emit (cell i j a) = emit (cell i j b)
+  diagonal : ∀ reader : Category → Nat → Bool,
+    ¬ ∀ f : Nat → Bool, ∃ p, ∀ i, reader p i = f i
+
+theorem verify : Result :=
+  ⟨replay,roundTrip,checked,correct,fun s t => later t s,boundary,safe checked,noCutoff,noSingleTree⟩
+
+#print axioms recover
+#print axioms replay
+#print axioms roundTrip
+#print axioms later
+#print axioms atomicTest
+#print axioms correct
+#print axioms checked
+#print axioms noCutoff
+#print axioms noSingleTree
+#print axioms boundary
+#print axioms verify
+end FTN.Stages.Record
+
+/-! ## Programs and structural observation
+
+The program clause in 7a61bca:verified_model/FTN.n, lines 8–12.
+An arbitrary finite deterministic binary Turing table and its configuration
+are stored separately as N trees. The evaluator uses structural decomposition
+(N.unpack), N interaction and repeated execution. It never decodes a state
+number or reconstructs a host list to choose a transition. This interface
+includes inspection and iteration. The finite open expressions discussed in
+3a13a34:foundation/ToN.n lines 519–528 have a separate limitation below.
+-/
+namespace N.Programs
+open Category FTN
+
+-- The independent source machine has an unbounded tape in both directions.
+-- Each list starts at the nearest cell. The unseen cells are all false.
+structure Move where
+  write : Bool
+  right : Bool
+  dest : Nat
+
+structure Tape where
+  state : Nat
+  head : Bool
+  left : List Bool
+  right : List Bool
+
+abbrev Row := Option Move × Option Move
+abbrev Machine := List Row
+
+def lookup : Machine → Nat → Bool → Option Move
+  | [], _, _ => none
+  | r::_, 0, false => r.1
+  | r::_, 0, true => r.2
+  | _::rs, n+1, b => lookup rs n b
+
+def move (t : Tape) (m : Move) : Tape :=
+  if m.right then
+    ⟨m.dest, t.right.headD false, m.write :: t.left, t.right.tail⟩
+  else
+    ⟨m.dest, t.left.headD false, t.left.tail, m.write :: t.right⟩
+
+def step (p : Machine) (t : Tape) : Option Tape :=
+  (lookup p t.state t.head).map (move t)
+
+-- Both bit-dependent operations use the reversal of a stored sequence.
+def bit : Bool → Category
+  | false => construct
+  | true => refute
+
+def branches (a b : Category) := sequence a (act refute b)
+def select (s table : Category) : Category :=
+  match unpack (act s table) with
+  | .chain a _ => a
+  | .yes => construct
+  | .no => construct
+  | .up _ => construct
+  | .next _ => construct
+  | .both _ _ => construct
+  | .flip _ => construct
+  | .evolve _ => construct
+  | .apply _ _ => construct
+
+theorem switch (s : Bool) (a b : Category) :
+    select (bit s) (branches a b) = if s then b else a := by
+  cases s
+  · rfl
+  · exact involution b
+
+-- A tape cell is a stored left action that writes its symbol at the front.
+def pen : Bool → Category
+  | false => tick construct
+  | true => pile construct
+
+def stack : List Bool → Category
+  | [] => construct
+  | b::l => act (pen b) (stack l)
+
+def store (q b l r : Category) := parallel q (parallel b (parallel l r))
+
+def encode (t : Tape) := store (numeral t.state) (bit t.head) (stack t.left) (stack t.right)
+
+def instruction : Option Move → Category
+  | none => construct
+  | some m => parallel (numeral m.dest) (parallel (bit m.right) (pen m.write))
+
+def compile : Machine → Category
+  | [] => construct
+  | r::rs => parallel (branches (instruction r.1) (instruction r.2)) (compile rs)
+
+-- Search descends the table and address together. A missing row stops.
+def fetch : Category → Category → Category → Category
+  | parallel row rest, q, b =>
+    match unpack q with
+    | .yes => select b row
+    | .next k => fetch rest k b
+    | .no => construct
+    | .up _ => construct
+    | .both _ _ => construct
+    | .chain _ _ => construct
+    | .flip _ => construct
+    | .evolve _ => construct
+    | .apply _ _ => construct
+  | construct, _, _ => construct
+  | refute, _, _ => construct
+  | pile _, _, _ => construct
+  | tick _, _, _ => construct
+  | sequence _ _, _, _ => construct
+
+def pop (x : Category) : Category × Category :=
+  match unpack x with
+  | .next l => (construct,l)
+  | .up l => (refute,l)
+  | .yes => (construct,construct)
+  | .no => (construct,construct)
+  | .both _ _ => (construct,construct)
+  | .chain _ _ => (construct,construct)
+  | .flip _ => (construct,construct)
+  | .evolve _ => (construct,construct)
+  | .apply _ _ => (construct,construct)
+
+def shift (q d w l r : Category) :=
+  let (b,tail) := pop (select d (branches l r))
+  let push := act w (select d (branches r l))
+  store q b (select d (branches tail push)) (select d (branches push tail))
+
+def withPair (x : Category) (f : Category → Category → Option Category) :=
+  match unpack x with
+  | .both a b => f a b
+  | .yes => none
+  | .no => none
+  | .up _ => none
+  | .next _ => none
+  | .chain _ _ => none
+  | .flip _ => none
+  | .evolve _ => none
+  | .apply _ _ => none
+
+def applyCode (l r z : Category) :=
+  withPair z fun q' m =>
+  withPair m fun d w => some (shift q' d w l r)
+
+def execute (p x : Category) : Option Category :=
+  withPair x fun q z =>
+  withPair z fun b cells =>
+  withPair cells fun l r => applyCode l r (fetch p q b)
+
+theorem fetchLaw (p : Machine) (q : Nat) (b : Bool) :
+    fetch (compile p) (numeral q) (bit b) = instruction (lookup p q b) := by
+  induction p generalizing q with
+  | nil => rfl
+  | cons r p ih =>
+    cases q with
+    | zero =>
+      change select (bit b) (branches (instruction r.1) (instruction r.2)) = _
+      rw [switch]
+      cases b <;> rfl
+    | succ n => exact ih n
+
+theorem popLaw (l : List Bool) :
+    pop (stack l) = (bit (l.headD false),stack l.tail) := by
+  cases l with
+  | nil => rfl
+  | cons b l => cases b <;> rfl
+
+theorem shiftLaw (t : Tape) (m : Move) :
+    shift (numeral m.dest) (bit m.right) (pen m.write) (stack t.left) (stack t.right)
+      = encode (move t m) := by
+  unfold shift
+  cases m with
+  | mk w d q =>
+    cases d
+    · rw [switch,switch]
+      change (match pop (stack t.left) with
+        | (b,tail) => store (numeral q) b tail (act (pen w) (stack t.right))) = _
+      rw [popLaw]
+      rfl
+    · rw [switch,switch]
+      change (match pop (stack t.right) with
+        | (b,tail) => store (numeral q) b (select (bit true) (branches tail (act (pen w) (stack t.left))))
+          (select (bit true) (branches (act (pen w) (stack t.left)) tail))) = _
+      rw [popLaw]
+      dsimp only
+      rw [switch,switch]
+      rfl
+
+theorem transition (p : Machine) (t : Tape) :
+    execute (compile p) (encode t) = (step p t).map encode := by
+  change applyCode (stack t.left) (stack t.right) (fetch (compile p) (numeral t.state) (bit t.head)) = _
+  rw [fetchLaw,step]
+  cases lookup p t.state t.head with
+  | none => rfl
+  | some m => exact congrArg some (shiftLaw t m)
+
+private theorem stackInj {a b : List Bool} (e : stack a = stack b) : a = b := by
+  induction a generalizing b with
+  | nil =>
+    cases b with
+    | nil => rfl
+    | cons y ys => cases y <;> cases e
+  | cons x xs ih =>
+    cases b with
+    | nil => cases x <;> cases e
+    | cons y ys =>
+      cases x <;> cases y
+      · exact congrArg (List.cons false) (ih (tick.inj e))
+      · cases e
+      · cases e
+      · exact congrArg (List.cons true) (ih (pile.inj e))
+
+private theorem bitInj {x y} (e : bit x = bit y) : x = y := by
+  cases x <;> cases y <;> first | rfl | cases e
+
+theorem recover {x y : Tape} (e : encode x = encode y) : x = y := by
+  cases x with
+  | mk n s l r =>
+    cases y with
+    | mk k t a b =>
+      obtain ⟨nst,h⟩ := parallel.inj e
+      obtain ⟨st,h⟩ := parallel.inj h
+      obtain ⟨la,rb⟩ := parallel.inj h
+      cases (readNumeral n).symm.trans ((congrArg height nst).trans (readNumeral k))
+      cases bitInj st
+      cases stackInj la
+      cases stackInj rb
+      rfl
+
+-- none denotes that the machine has already stopped before the requested
+-- transition count. The last live configuration can itself have no next move.
+def run {α : Type} (f : α → Option α) : Nat → α → Option α
+  | 0, x => some x
+  | n+1, x => (f x).bind (run f n)
+
+theorem simulation (p : Machine) (t : Tape) (n : Nat) :
+    run (execute (compile p)) n (encode t) = (run (step p) n t).map encode := by
+  induction n generalizing t with
+  | zero => rfl
+  | succ n ih =>
+    rw [run,transition,run]
+    cases step p t with
+    | none => rfl
+    | some u => exact ih u
+
+theorem reflects (p : Machine) (t u : Tape) (n : Nat) :
+    run (execute (compile p)) n (encode t) = some (encode u) ↔ run (step p) n t = some u := by
+  rw [simulation]
+  constructor
+  · cases run (step p) n t with
+    | none => intro h; cases h
+    | some v => exact fun h => congrArg some (recover (Option.some.inj h))
+  · intro h; rw [h]; rfl
+
+def Halts {α} (f : α → Option α) (x : α) := ∃ n, run f n x = none
+
+theorem halting (p : Machine) (t : Tape) :
+    Halts (execute (compile p)) (encode t) ↔ Halts (step p) t := by
+  constructor
+  · rintro ⟨n,h⟩
+    rw [simulation] at h
+    refine ⟨n,?_⟩
+    cases he : run (step p) n t with
+    | none => rfl
+    | some v => rw [he] at h; cases h
+  · rintro ⟨n,h⟩
+    exact ⟨n,(simulation p t n).trans (congrArg (Option.map encode) h)⟩
+
+-- A control on the interface. Popping the first symbol of the all-false
+-- tape is predecessor on numerals. No finite open expression does this.
+theorem observationRequired : ¬ Definable (fun x => (pop x).2) := by
+  intro h
+  have k : Definable (fun _ => construct) := .yes rfl
+  have e := (OpenRules.onOrbit h k construct).mpr ⟨rfl,rfl⟩ 2
+  exact Category.noConfusion (show tick construct = construct from e)
+
+-- The first move writes one, the second retrieves it while returning left.
+-- Only the branch on one stops. Exchanging the two instructions would run on.
+def test : Machine :=
+  [(some ⟨true,true,1⟩,none),(some ⟨false,false,0⟩,none)]
+def blank : Tape := ⟨0,false,[],[]⟩
+
+theorem control :
+    run (execute (compile test)) 2 (encode blank) =
+      some (store construct refute construct (tick construct)) ∧
+    run (execute (compile test)) 3 (encode blank) = none ∧
+    execute (compile test) (store construct construct construct (tick construct)) =
+      some (store (tick construct) construct (pile construct) construct) :=
+  ⟨rfl,rfl,rfl⟩
+
+structure Result : Prop where
+  faithful : ∀ {x y}, encode x = encode y → x = y
+  stepLaw : ∀ p t, execute (compile p) (encode t) = (step p t).map encode
+  allTimes : ∀ p t n, run (execute (compile p)) n (encode t) = (run (step p) n t).map encode
+  exactTrace : ∀ p t u n,
+    run (execute (compile p)) n (encode t) = some (encode u) ↔ run (step p) n t = some u
+  termination : ∀ p t, Halts (execute (compile p)) (encode t) ↔ Halts (step p) t
+  boundary : ¬ Definable (fun x => (pop x).2)
+
+theorem verify : Result :=
+  ⟨recover,transition,simulation,reflects,halting,observationRequired⟩
+
+#print axioms switch
+#print axioms transition
+#print axioms recover
+#print axioms simulation
+#print axioms reflects
+#print axioms halting
+#print axioms observationRequired
+#print axioms control
+#print axioms verify
+end N.Programs
+
+/-! ## Which facts depend on the choice of a Hurwitz word?
+
+The carrier here is the *generated image*. The following universal
+property uses no prefix parsing or choice of representatives in the
+statement of the map laws. Existence uses the actual left-division
+algorithm above. Uniqueness is pointwise on every generated word.
+
+The six operations are fixed by the N signature. This is independent
+of the spelling used for the words, within faithful presentations of
+that signature. Claiming that the bare ring selects a unique spelling
+would say something different.
+-/
+namespace ToN.Presentation
+open N N.Category N.Source ToN.HurwitzWords
+variable {R : Type}
+
+/-- Computation may use any six operations in the destination. Only
+inputs generated in the source must obey the preservation laws. -/
+structure Morphism (o : Ops R) (g : H → R) : Prop where
+  yes : g arithmetic.yes = o.yes
+  no : g arithmetic.no = o.no
+  up : ∀ x, g (arithmetic.up (encode x)) = o.up (g (encode x))
+  next : ∀ x, g (arithmetic.next (encode x)) = o.next (g (encode x))
+  fork : ∀ x y, g (arithmetic.fork (encode x) (encode y)) =
+    o.fork (g (encode x)) (g (encode y))
+  serial : ∀ x y, g (arithmetic.serial (encode x) (encode y)) =
+    o.serial (g (encode x)) (g (encode y))
+
+theorem unique (o : Ops R) (g : H → R) :
+    Morphism o g ↔ ∀ x, g (encode x) = fold o x := by
+  constructor
+  · intro h x
+    induction x with
+    | construct => exact h.yes
+    | refute => exact h.no
+    | pile x a => exact (h.up x).trans (congrArg o.up a)
+    | tick x a => exact (h.next x).trans (congrArg o.next a)
+    | parallel x y a b => exact (h.fork x y).trans (congr (congrArg o.fork a) b)
+    | sequence x y a b => exact (h.serial x y).trans (congr (congrArg o.serial a) b)
+  · intro w
+    exact ⟨w construct,w refute,fun x => (w (pile x)).trans (congrArg o.up (w x).symm),
+      fun x => (w (tick x)).trans (congrArg o.next (w x).symm),
+      fun x y => (w (parallel x y)).trans (congr (congrArg o.fork (w x).symm) (w y).symm),
+      fun x y => (w (sequence x y)).trans (congr (congrArg o.serial (w x).symm) (w y).symm)⟩
+
+theorem initial (o : Ops R) :
+    Morphism o (read o) ∧ ∀ g, Morphism o g → ∀ x, g (encode x) = read o (encode x) :=
+  ⟨(unique _ _).mpr (evaluate o),
+    fun g h x => ((unique o g).mp h x).trans (evaluate o x).symm⟩
+
+/-- Any destination that decodes all trees has an inverse on its
+generated values. Inverse transport uses the supplied decoder, and
+the result cannot depend on its behaviour outside those values. -/
+def back (d : R → Option Category) (v : R) := encode ((d v).getD construct)
+
+theorem inverse (o : Ops R) (d : R → Option Category)
+    (lossless : ∀ x, d (fold o x) = some x) :
+    (∀ x, back d (read o (encode x)) = encode x) ∧
+    (∀ x, read o (back d (fold o x)) = fold o x) ∧
+    (∀ x y, read o (encode x) = read o (encode y) ↔ x = y) := by
+  have undo (x) : back d (fold o x) = encode x := by rw [back,lossless]; rfl
+  refine ⟨fun x => (congrArg (back d) (evaluate o x)).trans (undo x),
+    fun x => (congrArg (read o) (undo x)).trans (evaluate o x),fun x y => ⟨?_,?_⟩⟩
+  · intro e
+    have eq := congrArg d e
+    rw [evaluate,evaluate,lossless,lossless] at eq
+    exact Option.some.inj eq
+  · rintro rfl; rfl
+
+/-- Changing the structural encoding commutes with all three
+operations, including execution of stored compositions. -/
+theorem behavior (o : Ops R) (g : H → R) (p : Morphism o g) (x y) :
+    g (polarity (encode x)) = fold o (dual x) ∧
+    g (evolve (encode x)) = fold o (τ x) ∧
+    g (applyTo (encode x) (encode y)) = fold o (act x y) := by
+  rw [polarityLaw,evolutionLaw,actionLaw]
+  have h := (unique _ _).mp p
+  exact ⟨h _,h _,h _⟩
+
+/-- An N preparation and its arithmetic representation have the same
+origin, even if the preparation was itself already evolved. -/
+theorem prepared (q : H) (x) (p : decode q = some x) :
+    ∃ s : Timed.State, encode s.read = q ∧ (∀ r : Timed.State, encode r.read = q → r = s) ∧
+      ∀ t, decode (encode (s.after t).read) = some (advance t x) := by
+  obtain ⟨s,h,only⟩ := Timed.coordinates x
+  have e := (exactImage _ _).mp p
+  refine ⟨s,(congrArg encode h).trans e,fun r k => only r (faithful (k.trans e.symm)),?_⟩
+  intro t
+  rw [roundTrip,(Timed.State.travel s t).2.2,h,Timed.compatible]
+
+open N.Pairing.Lattice HurwitzSpectrum in
+theorem spectrum :
+    catalogue.length = 84 ∧ (catalogue.map write).Nodup ∧
+    (∀ x, HurwitzSpectrum.valid x = true ↔ x ∈ catalogue) ∧
+    ∀ x, HurwitzSpectrum.valid x = true → ∃ w : HurwitzGenerate.Wire,
+      interpret root clock w.tree = write x ∧
+      HurwitzSpectrum.read (interpret root clock w.tree) = some x ∧
+      decode (encode w.tree) = some w.tree := by
+  refine ⟨total.1,total.2.2,fun x => ⟨covers x,?_⟩,prepare⟩
+  have every (ys : List HurwitzSpectrum.Form) (ok : ys.all HurwitzSpectrum.valid = true) (h : x ∈ ys) :
+      HurwitzSpectrum.valid x = true := by
+    induction ys with
+    | nil => cases h
+    | cons a ys ih =>
+      change (HurwitzSpectrum.valid a && ys.all HurwitzSpectrum.valid) = true at ok
+      have split (u v : Bool) (e : (u && v) = true) : u = true ∧ v = true := by
+        revert e; cases u <;> cases v <;> decide
+      cases h with
+      | head => exact (split _ _ ok).1
+      | tail _ k => exact ih (split _ _ ok).2 k
+  exact every _ total.2.1
+
+#print axioms unique
+#print axioms initial
+#print axioms inverse
+#print axioms behavior
+#print axioms prepared
+#print axioms spectrum
+end ToN.Presentation
+
+/-! ## Isolated-photon tests on the same evolving axes
+
+Sources are 9cd7cc0:nc/toe/rungs/01_photon.n §§4–5 and
+nc/toe/data/leptons_bosons_data.n L20–41. The printed measurements,
+instrument tolerances and the two-input splitter rule are external
+to the free-ray theorem. All fractions below are compared by exact
+cross multiplication. Scale factors live in the data column.
+
+This also distinguishes the Sorkin numerator from its experimental
+normalization, a fixed photon number from a noisy source, and equality
+of unit velocities from a timing model of the GRB source.
+-/
+namespace ToN.Evidence.Optics
+open FTN.Hamilton FTN.Hamilton.Scalar SpinProbe ToN.Time.Glider
+open ToN.Motion ToN.FreeRay ToN.Helical ToN.PhotonHistories
+
+/-- Inclusion-exclusion in a form valid over the scalar ring. -/
+def ThirdOrderZero (E : V → Int) :=
+  ∀ a b c, E (add (add a b) c) + (E a + E b + E c) =
+    E (add a b) + (E (add a c) + E (add b c))
+
+theorem sorkin {D : V → Int} (law : Detector.Factors D) : ThirdOrderZero D := by
+  intro a b c
+  have ext := (Detector.exactLaw D).mp law
+  have split (u v : V) :
+      D (add u v) = D u + (two * dot u v + D v) := by
+    have e := variation u v 1
+    have one : scale 1 v = v := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+    rw [one,one_mul,one_mul,one_mul,symmetric v u] at e
+    rw [ext,ext,ext]
+    exact e
+  rw [split (add a b),dot_add,mul_add,split a c,split b c]
+  conv => lhs; simp only [add_assoc,add_left_comm,add_comm]
+  conv => rhs; simp only [add_assoc,add_left_comm,add_comm]
+
+def quartic (q : V) := norm q * norm q
+
+/-- Three equal in-phase inputs really do give the archived 4/9
+control when normalized by the all-open count. -/
+theorem rejectsQuartic : ¬ ThirdOrderZero quartic := by
+  intro h
+  exact (by decide : (81 + (1+1+1) : Int) ≠ 16 + (16+16)) (h i i i)
+
+def pairs (n : Nat) := n * (n-1)
+
+theorem antibunch (n : Nat) (pos : 0 < n) : pairs n = 0 ↔ n = 1 := by
+  cases n with
+  | zero => exact False.elim (Nat.lt_irrefl _ pos)
+  | succ k =>
+    refine ⟨fun z => ?_,fun e => by rw [e]; rfl⟩
+    cases k with
+    | zero => rfl
+    | succ n => exact False.elim (Nat.ne_of_gt (Nat.mul_pos pos (Nat.succ_pos n)) z)
+
+/-- Four times the coincidence probability for the historical balanced
+splitter, with a signed exchange term. In visibility units 2 V = 2 − 4 P. -/
+def p4 (s : Int) (a b : V) :=
+  norm a * norm b + s*s * norm b * norm a - 2*s*(dot a b * dot a b)
+def twiceVisibility (s : Int) (a b : V) := 2 - p4 s a b
+
+theorem splitter {s : Int} (sign : s*s = 1) {a b : V} (u : norm a = 1) (v : norm b = 1) :
+    twiceVisibility s a b = 2*s*(dot a b * dot a b) := by
+  unfold twiceVisibility p4
+  rw [u,v,sign,one_mul,one_mul]
+  rw [Int.sub_eq_add_neg, Int.sub_eq_add_neg, neg_add, neg_neg, ← add_assoc]
+  change (2 : Int) + (-2) + _ = _
+  rw [add_neg,zero_add]
+
+def defect (q : V) := 4 * (q.w*q.w)
+
+def Fits (num den lo hi scale : Int) : Prop :=
+  0 < den ∧ 0 < scale ∧ lo * den ≤ scale * num ∧ scale * num ≤ hi * den
+
+instance (a b c d e : Int) : Decidable (Fits a b c d e) := by unfold Fits; infer_instance
+
+/-- For a coherent input place the linear analyzer in the frame
+coordinates (x,y). For any signed quarter-turn the two opposite
+imaginary parts cancel. Clear the common denominator 4‖L‖².
+The angles are specified by squared coordinate ratios, which need
+not be realizable by integral axis coordinates at every angle. -/
+def Malus {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R] (x y : R) :=
+  let t := PhotonAnalyzer.intensity x y
+  let p := PhotonAnalyzer.intensity (x+x) (y + -y)
+  p = (x*x+x*x) + (x*x+x*x) ∧
+  (x*x = y*y → p = t+t) ∧ (x*x = y*y+y*y+y*y → p = t+t+t) ∧
+  (x = 0 → p = 0)
+
+theorem malus {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+    (x y : R) : Malus x y := by
+  obtain ⟨_,_,p,half,three,zero⟩ := PhotonAnalyzer.fractions x y
+  refine ⟨p,fun h => ?_,fun h => p.trans (three h),fun h => ?_⟩
+  · exact p.trans (congr (congrArg (· + ·) (half h).symm) (half h).symm)
+  · rw [p,zero h,zero_add,zero_add]
+
+/-- PRJ 10.1364/PRJ.512204 Table 3, in units of 10⁻⁴. Report the
+observed deviations from a pure circular input. The fields describe
+the sign, the two normalized linear responses, the circular residual
+and the largest linear residual, without fitting a device model. -/
+def stokes (h u v w : Int) :=
+  (decide (0 < h*w), (10000+u)/2, (10000+v)/2,
+    (w-h*10000).natAbs, Nat.max u.natAbs v.natAbs / 2)
+
+def Polarimetry : Prop :=
+  stokes (-1) 480 (-810) (-9060) = (true,5240,4595,940,405) ∧
+  stokes 1 (-450) 14 9100 = (true,4775,5007,900,225)
+
+def Controls :=
+  ¬ Fits (quartic (add (add i i) i) + 3 * quartic i - 3 * quartic (add i i))
+    (quartic (add (add i i) i)) (-56) 184 10000 ∧
+  ¬ Fits (2 * (1*1+1*1)) ((1+1)*(1+1)) 12 24 100 ∧
+  ¬ Fits (2 * (1*1+1*1)) ((1+1)*(1+1)) 0 1 10000 ∧
+  ¬ Fits (twiceVisibility 1 i j) 2 9911 10001 10000 ∧
+  ¬ Fits (twiceVisibility (-1) i i) 2 9911 10001 10000 ∧
+  ¬ Fits (90-30) 90 745 755 1000 ∧
+  ¬ Fits (defect ⟨1,2,0,0⟩) (3 * norm (⟨1,2,0,0⟩ : V)) 0 4 (10^18)
+
+/-- Replicate the archive's selection of seven target windows. The eighth
+measurement, raw Grangier g²(0), rejects both the ideal zero and the
+classical equal-intensity control at the quoted single uncertainty. -/
+def Data (D : V → Int) :=
+  (∀ a b c : V, ∀ den : Int, 0 < den →
+    Fits (D (add (add a b) c) + (D a + D b + D c) -
+      (D (add a b) + (D (add a c) + D (add b c)))) den (-56) 184 10000) ∧
+  (∀ a : V, norm a = 1 → Fits (twiceVisibility 1 a a) 2 9911 10001 10000) ∧
+  Fits (Int.ofNat (pairs 1)) (1*1) 0 1 10000 ∧
+  Fits 1 (1+1) 495 505 1000 ∧ Fits 3 (3+1) 745 755 1000 ∧ Fits 0 (0+1) 0 1 1000 ∧
+  (∀ p q : V, p.w = 0 → q.w = 0 → norm p = 1 → norm q = 1 →
+    Fits (defect p - defect q) (3*norm p) (-4) 4 (10^18)) ∧
+  ¬ Fits (Int.ofNat (pairs 1)) (1*1) 12 24 100
+
+theorem data {D} (law : Detector.Factors D) : Data D := by
+  refine ⟨?_,?_,by decide,by decide,by decide,by decide,?_,by decide⟩
+  · intro a b c den pos
+    rw [sorkin law a b c,Int.sub_eq_add_neg,add_neg]
+    refine ⟨pos,by decide,?_,?_⟩
+    · rw [Int.mul_zero,neg_mul]
+      change Int.NonNeg (0 - -(56 * den))
+      rw [Int.sub_eq_add_neg,neg_neg,zero_add]
+      cases den with
+      | ofNat n => exact Int.NonNeg.mk (56*n)
+      | negSucc n => cases pos
+    · rw [Int.mul_zero]
+      cases den with
+      | ofNat n => exact Int.natCast_nonneg (184*n)
+      | negSucc n => cases pos
+  · intro a u
+    rw [splitter (s:=1) rfl u u,show dot a a = 1 from u]
+    decide
+  · intro p q a b m _
+    unfold defect
+    rw [a,b,m]
+    decide
+
+def Rays (D : V → Int) :=
+  ∀ d A b : V, ∀ h : Int, (d,A) ∈ frameList → hand d b h → ∀ p t,
+    let U := axis b A t
+    let T := axis b A (t+1)
+    let P := EdgeFlight.prime d A b t
+    let Q := EdgeFlight.prime d A b (t+1)
+    position p d (t+1) = add (position p d t) d ∧ norm d = 1 ∧
+    dot d (cross P Q) = 2*h ∧
+    (∀ r, spin d (U,T) = times r (U,T) ↔ r = h) ∧
+    PhotonHelicity.meter D (channel2 d h (U,T)) = 8 ∧
+    PhotonHelicity.meter D (channel2 d (-h) (U,T)) = 0 ∧
+    (∀ L : V, L.w = 0 → dot d L = 0 →
+      2 * PhotonHelicity.meter D (PhotonHelicity.projected L (U,T)) =
+        PhotonHelicity.meter D (U,T) * norm L) ∧
+    (∀ L : V, total (PhotonAnalyzer.combined d A t) = 4 ∧
+      linear2 L (PhotonAnalyzer.combined d A t) = 4 * (dot A L * dot A L))
+
+theorem rays {D} (law : Detector.Factors D) : Rays D := by
+  intro d A b h f s p t
+  obtain ⟨step,_,_,_,_,area,_,_,_,eigen,_⟩ := PhotonHelicity.atTick f s p t
+  obtain ⟨_,own,other,lin⟩ := PhotonHelicity.detector D law f s t
+  exact ⟨step,((frameTable.2.2 _ _).mpr f).2.1,area,eigen,own,other,lin,
+    fun L => PhotonAnalyzer.coherent f L t⟩
+
+structure Result : Prop where
+  realized : Detector.Factors norm
+  readout : ∀ D, Detector.Factors D → ThirdOrderZero D ∧ Data D ∧ Rays D
+  analyzer : ∀ {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R] (x y : R), Malus x y
+  components : Polarimetry
+  number : ∀ n, 0 < n → (pairs n = 0 ↔ n = 1)
+  alternative : ¬ ThirdOrderZero quartic
+  controls : Controls
+
+theorem verify : Result := by
+  refine ⟨Detector.instanceNorm,fun _ h => ⟨sorkin h,data h,rays h⟩,
+    malus,⟨rfl,rfl⟩,antibunch,rejectsQuartic,?_⟩
+  unfold Controls
+  decide
+
+#print axioms sorkin
+#print axioms rejectsQuartic
+#print axioms antibunch
+#print axioms malus
+#print axioms splitter
+#print axioms data
+#print axioms rays
+#print axioms verify
+end ToN.Evidence.Optics
+
+/-! ### CSD(3) spectral projectors and flavour observations
+
+Use the alignment, r = 1/10 and either cubic phase of Leptons.texture.
+The projectors and probabilities below are computed from its Gram matrix.
+The alignment and weight are model inputs. The observation bands never
+enter the matrix. See d4e7889:world_model/lib/cluster4_leptons_neutrinos.n
+and obs_flavor_and_mixing.n, and 9cd7cc0:nc/toe/data/leptons_bosons_data.n.
+-/
+namespace ToN.Evidence.Flavour
+open FTN.Hamilton Leptons Leptons.Flavor
+
+def H (s : Bool) := gram (texture 10 s)
+def tr := trace (H true)
+def disc := tr*tr - 4*minors (H true)
+def z : Flavor → Int | electron => -2 | muon => 1 | tau => -1
+def identity : Matrix
+  | electron, electron => scalar 1
+  | electron, muon => scalar 0
+  | electron, tau => scalar 0
+  | muon, electron => scalar 0
+  | muon, muon => scalar 1
+  | muon, tau => scalar 0
+  | tau, electron => scalar 0
+  | tau, muon => scalar 0
+  | tau, tau => scalar 1
+
+-- P/6 projects off the null vector. Write d = √disc. The two nonzero
+-- eigenvalues are (tr ± d)/2 and the projectors are (d P ± K)/(12 d).
+def P : Matrix := fun a b => add (scale 6 (identity a b)) (scalar (-(z a*z b)))
+def K (s : Bool) : Matrix := fun a b => add (scale 12 (H s a b)) (scale (-tr) (P a b))
+
+def product (m n : Matrix) : Matrix := fun a b =>
+  let term t := mul (m a t) (n t b)
+  add (add (term electron) (term muon)) (term tau)
+
+-- Equalities of the constant and radical coefficients certify orthogonal
+-- idempotents and both eigenvalue equations after clearing denominators.
+def Spectral (s : Bool) (a b : Flavor) : Prop :=
+  product P P a b = scale 6 (P a b) ∧
+  product P (K s) a b = scale 6 (K s a b) ∧
+  product (K s) P a b = scale 6 (K s a b) ∧
+  product (K s) (K s) a b = scale (6*disc) (P a b) ∧
+  scale 2 (product (H s) P a b) = add (scale tr (P a b)) (K s a b) ∧
+  scale 2 (product (H s) (K s) a b) = add (scale tr (K s a b)) (scale disc (P a b)) ∧
+  conj (K s a b) = K s b a ∧ conj (P a b) = P b a
+
+set_option maxHeartbeats 2000000 in
+theorem spectral (s : Bool) (a b : Flavor) : Spectral s a b := by
+  cases s <;> cases a <;> cases b <;> exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+
+theorem invariants (s : Bool) :
+    trace (H s) = tr ∧ tr = 1444 ∧ minors (H s) = 240*240 ∧
+    disc = 1854736 ∧ 0 < disc ∧ disc < tr*tr ∧
+    trace P = 12 ∧ trace (K s) = 0 ∧
+    (oriented (H s)).x = (if s then 1536000 else -1536000) := by
+  cases s <;> exact ⟨rfl,rfl,rfl,rfl,by decide,by decide,rfl,rfl,rfl⟩
+
+-- A pair (a,b) denotes a + b√disc. The positive root fixes the sign.
+abbrev Quad := Int × Int
+def positive (x : Quad) : Bool :=
+  let a := x.1
+  let b := x.2
+  if b < 0 then decide (0 < a ∧ b*b*disc < a*a)
+  else if a < 0 then decide (a*a < b*b*disc)
+  else decide (0 < a ∨ 0 < b)
+
+def subQ (x y : Quad) : Quad := (x.1-y.1,x.2-y.2)
+def timesQ (n : Int) (x : Quad) : Quad := (n*x.1,n*x.2)
+def mulQ (x y : Quad) : Quad := (x.1*y.1 + disc*x.2*y.2, x.1*y.2 + x.2*y.1)
+
+-- Strict lower and upper comparisons for a ratio with positive denominator.
+def inside (x y : Quad) (lo hi den : Int) : Bool :=
+  decide (0 < den) && positive y &&
+  positive (subQ (timesQ den x) (timesQ lo y)) &&
+  positive (subQ (timesQ hi y) (timesQ den x))
+
+def top (s : Bool) (a : Flavor) : Quad := ((K s a a).w, (P a a).w)
+def bottom (s : Bool) (a : Flavor) : Quad := (-(K s a a).w, (P a a).w)
+def denom : Quad := (0,12)
+
+def pmns (s : Bool) : Bool :=
+  let x := top s electron
+  let c := subQ denom x
+  let y := bottom s electron
+  let a := top s muon
+  let b := top s tau
+  let small : Quad := (tr,-1)
+  let large : Quad := (tr,1)
+  -- Daya Bay reactor fraction, raw disappearance 4x(1−x), NuFIT 6
+  -- with and without SK and NuFIT 5.3. Each comparison uses the same x.
+  inside x denom 214 226 10000 &&
+  inside x denom 213 227 10000 &&
+  inside (timesQ 4 (mulQ x c)) (mulQ denom denom) 827 875 10000 &&
+  inside x denom (2215-56) (2215+56) 100000 &&
+  inside x denom (2195-54) (2195+54) 100000 &&
+  inside x denom (2224-56) (2224+56) 100000 &&
+  inside y c (308-12) (308+12) 1000 &&
+  inside y c (307-12) (307+12) 1000 &&
+  inside small large (2981-79) (2981+79) 100000 &&
+  inside small large (2956-80) (2956+80) 100000 &&
+  inside small large (2958-87) (2958+87) 100000 &&
+  -- Both atmospheric octants lie in the older broad band. The original
+  -- alignment exceeds +2 errors with SK and falls below −3 without SK.
+  -- Interchanging the mu and tau rows puts it within 2 errors with SK.
+  inside a c 430 575 1000 && inside b c 430 575 1000 &&
+  inside a c (470+2*17) (561-3*15) 1000 &&
+  inside b c (470+17) (470+2*17) 1000 &&
+  inside x denom 22259 22260 1000000 &&
+  inside y c 31815 31816 100000 &&
+  inside a c 51201 51202 100000 &&
+  inside b c 48798 48799 100000 &&
+  inside small large 29264 29265 1000000
+
+theorem bothPhases (s : Bool) : pmns s = true := by cases s <;> rfl
+
+#print axioms spectral
+#print axioms invariants
+#print axioms bothPhases
+
+/-! Strict limits for masses from be38ddf:verified_model/world_model/observations.n
+72–77, retaining the tighter DR2 alternatives of cluster4_leptons_neutrinos.n.
+Choose the latter archive's sum as the absolute calibration, in micro-eV.
+For m₁=0 the squared sum in Gram units is tr + 2√minors. The electron
+diagonal gives mβ² in the same units. This cancels the unknown common scale.
+-/
+def sumMicro : Int := 59005
+def betaScale := tr + 2*240
+def betaNumerator (s : Bool) := (H s electron electron).w * sumMicro * sumMicro
+
+def limits (s : Bool) : Prop :=
+  0 < sumMicro ∧ sumMicro < 120000 ∧ sumMicro < 72000 ∧ sumMicro < 64000 ∧
+  53000 < sumMicro ∧ 72000 < (150000 : Int) ∧
+  0 < betaScale ∧ 8923*8923*betaScale < betaNumerator s ∧
+  betaNumerator s < 8924*8924*betaScale ∧
+  betaNumerator s < 450000*450000*betaScale ∧ 450000 < (500000 : Int)
+
+theorem absoluteCalibration (s : Bool) : limits s := by
+  cases s <;> unfold limits <;> decide
+
+-- Archived central values are external inputs. Compare in the units of
+-- each row, preserving the sign of the residual on both sides.
+def within (value center err : Int) := decide (center-err ≤ value ∧ value ≤ center+err)
+
+-- d4e7889:world_model/lib/cluster4_leptons_neutrinos.n 16–30 and
+-- block2_compton_koide_and_2t_ckm.n 10–19. These are pole, Lagrangian
+-- and self-scale outputs of the archived calculations. The common-scale
+-- alternatives at M_Z and in the UV fail even at 225 quoted errors.
+def charged : Bool :=
+  within 2067682866 2067682827 46 &&
+  within 1776969 1776930 90 && within 1776967 1776930 90 &&
+  within 17769917 17769300 900 &&
+  !within 1756467 1776930 (225*90) && !within 1756408 1776930 (225*90) &&
+  within 177697 177686 12 && !within 175647 177686 12
+
+-- d4e7889:world_model/lib/cluster2_uv_quark_ratios.n 14–38.
+-- Each UV relation predicts unity for the normalized ratio. The first
+-- five rows implement the relations in Quarks.Fit. Compare to evolved
+-- estimates. The three extra relations exceed five quoted errors.
+def uv : Bool :=
+  within 100000 100817 840 && within 100000 100748 779 &&
+  within 100000 99468 1709 && within 100000 97926 3422 &&
+  within 100000 99823 2500 &&
+  !within 100000 110879 (5*2163) && !within 100000 111076 (5*2200) &&
+  !within 100000 110485 (5*1725)
+
+-- d4e7889:world_model/lib/block2_compton_koide_and_2t_ckm.n 105–124.
+-- Archive output vs archive comparison value, with one error unless
+-- specified. Include alternative textures, and keep the low-scale
+-- |Vcb| = 1/|2T| proposal separate from the numerical texture output.
+def ckm : Bool :=
+  within 4155 4183 79 && within 8900 8920 200 && within 8904 8920 200 &&
+  within 20934 20740 220 && within 20912 20740 220 &&
+  within 7194 7130 110 && within 7205 7130 110 &&
+  within 3078 3120 90 && within 3142 3120 90 &&
+  within 22216 22500 (2*180) && within 22381 22500 180 &&
+  within 8924 9157 (2*135) && within 8924 8520 440 &&
+  within 6776 6570 (2*120) && within 6776 6540 300 &&
+  !within 6109 8920 (3*200) && !within 7955 8920 (3*200) &&
+  !within 5148 7130 (3*110) && !within 6592 7130 (3*110)
+
+-- Remaining controls from d4e7889:world_model/lib/obs_flavor_and_mixing.n:
+-- GST, TM1 evaluated at the measured reactor angle, bare TBM, Cabibbo
+-- tilt and six-zero Fritzsch. The two CP outputs below are the archived
+-- angles in hundredths of a degree, using NuFIT 6 with SK and its upper
+-- error. The small shift of the twin still misses at two errors.
+def controls : Bool :=
+  within (270*10000) (505*5350) (15*5350) &&
+  within ((10000-3*220)*1000) (307*3*(10000-220)) (26*3*(10000-220)) &&
+  within 500 515 85 && !within 0 220 6 &&
+  !within (270*10000) (220*10700) (6*10700) &&
+  !within (2*759) (405+432) (432-405) &&
+  !within 27300 21200 (2*2600) && !within 26700 21200 (2*2600)
+
+open ToN.Time.Glider.HurwitzShells in
+def unitTest : Prop :=
+  let n := units.length
+  n = 24 ∧ units.Nodup ∧
+  4100*n ≤ 100000 ∧ 100000 ≤ 4230*n ∧
+  100000 ≤ 4183*n ∧ 100*(4183*n - 100000) < 21*79*n ∧
+  4230*(n/2) < 100000 ∧
+  1000000 < (46940-2670)*n
+
+theorem fromUnits : unitTest := by
+  have c := ToN.Time.Glider.HurwitzShells.counts
+  refine ⟨c.2.1,c.2.2.2.1,?_⟩
+  rw [c.2.1]
+  decide
+
+theorem archive : charged = true ∧ uv = true ∧ ckm = true ∧ controls = true :=
+  ⟨rfl,rfl,rfl,rfl⟩
+
+-- The three active generations are the three available slots of the
+-- neutral state. For the helicity comparison the Rung 2 preparation
+-- is s = −p. The archived SNO comparison uses the TBM solar weight 1/3.
+-- 9cd7cc0:nc/toe/rungs/02_neutrino.n, lines 207–233.
+def lightRows := [Quarks.Slot.a,.b,.c].map fun g => HurwitzFamily.row g Particle.Charge.empty
+def lightTests : Bool :=
+  let n := Int.ofNat lightRows.length
+  let p := Quarks.axis .a
+  within (10000*n) 29963 74 && !within (10000*(n+1)) 29963 74 &&
+  within (10*dot (neg p) p) (-10) 3 && !within (10*dot (conj (neg p)) p) (-10) 3 &&
+  within 1000 (346*3) (48*3) && !within 1000 346 48
+
+-- Tree g/2 = 1 and the massless-daughter tau branching ratio = 1
+-- pass the loose tests and fail the high precision ones. Equal signed
+-- charge magnitudes follow at every generation directly from the rows.
+-- 9cd7cc0:nc/toe/data/leptons_bosons_data.n, lines 72–160.
+def treeTests : Bool :=
+  within 10000 10012 20 && !within 100000000 100115965 1 &&
+  !within 100000000 100116592 1 && within 10000 10010 26 &&
+  within 0 63 1000 && !within 0 63 1 &&
+  within 10000 9759 500 && !within 10000 9759 28
+
+open Particle.Charge HurwitzFamily in
+def leptonRows : Prop :=
+  lightRows.length = 3 ∧ lightRows.Nodup ∧ lightTests = true ∧ treeTests = true ∧
+  ∀ g, thirds (signs (row g empty)) = 0 ∧
+    thirds (signs (row g full)) = 3 ∧ thirds (signs (row g (anti full))) = -3
+
+attribute [local instance] ToN.Time.Glider.phaseDecEq
+theorem active : leptonRows := by
+  refine ⟨rfl,by decide,rfl,rfl,?_⟩
+  intro g
+  cases g <;> exact ⟨rfl,rfl,rfl⟩
+
+-- Preserve the original rounded comparison rows separately. The signed
+-- pulls here are archived inputs. Above, the matrix uses exact values.
+-- be38ddf:verified_model/world_model/observations.n, 72–77, 171–193.
+def archivedPulls : Bool :=
+  decide (59 < (72 : Nat) ∧ 72 < (150 : Nat) ∧ 89 < (4500 : Nat) ∧ 4500 < (5000 : Nat)) &&
+  within 8894 8924 178 && !within 4447 8924 178 &&
+  within 7 0 30 && !within 180 0 30 && !within 48 0 30 && !within 61 0 30 &&
+  !within 247 0 200 && within 106 0 200 && !within 235 0 200 && !within 212 0 200
+
+structure Result : Prop where
+  leptons : leptonRows
+  pulls : archivedPulls = true
+  spectralResolution : ∀ s a b, Spectral s a b
+  modes : ∀ s, trace (H s) = tr ∧ tr = 1444 ∧ minors (H s) = 240*240 ∧
+    disc = 1854736 ∧ 0 < disc ∧ disc < tr*tr ∧
+    trace P = 12 ∧ trace (K s) = 0 ∧
+    (oriented (H s)).x = (if s then 1536000 else -1536000)
+  mixing : ∀ s, pmns s = true
+  normalizedMasses : ∀ s, limits s
+  cardinality : unitTest
+  comparisons : charged = true ∧ uv = true ∧ ckm = true ∧ controls = true
+  rationalRoots : ∀ a b c, Koide a b c ↔ a = 0 ∧ b = 0 ∧ c = 0
+
+theorem verify : Result :=
+  ⟨active,rfl,spectral,invariants,bothPhases,absoluteCalibration,fromUnits,archive,koideDescent⟩
+
+#print axioms active
+#print axioms absoluteCalibration
+#print axioms fromUnits
+#print axioms archive
+#print axioms verify
+end ToN.Evidence.Flavour
+
+/-! ### Charge, colour and gauge comparisons from the archived ToE
+
+References throughout this section are relative to 9cd7cc0:nc/toe/.
+The data are those in data/{leptons_bosons,quarks_forces,gauge_couplings}_data.n.
+The rule in 9cd7cc0:ToE/data/measurement.bend lines 55–84 accepts a
+central value within two quoted errors, flags tension up to three, and
+rejects beyond three. These are comparisons to the records in that revision.
+No uncertainty rule is used to establish a mathematical identity.
+-/
+namespace ToN.Evidence.Gauge
+open FTN.Hamilton Electroweak.Colour Electroweak.Colour.Index Particle.Charge
+
+-- Unreduced exact fractions. A zero divisor propagates a zero denominator
+-- and invalidates comparisons, including claims of disagreement.
+structure Frac where
+  n : Int
+  d : Int
+
+def int (a : Int) : Frac := ⟨a,1⟩
+local instance (n : Nat) : OfNat Frac n := ⟨int n⟩
+local instance : Neg Frac := ⟨fun a => ⟨-a.n,a.d⟩⟩
+local instance : Add Frac := ⟨fun a b => ⟨a.n*b.d+a.d*b.n,a.d*b.d⟩⟩
+local instance : Sub Frac := ⟨fun a b => a + -b⟩
+local instance : Mul Frac := ⟨fun a b => ⟨a.n*b.n,a.d*b.d⟩⟩
+local instance : Div Frac := ⟨fun a b =>
+  if b.d = 0 then ⟨0,0⟩ else if b.n < 0 then ⟨-a.n*b.d,-b.n*a.d⟩ else ⟨a.n*b.d,a.d*b.n⟩⟩
+local instance : Pow Frac Nat := ⟨fun a k => ⟨a.n^k,a.d^k⟩⟩
+
+inductive Verdict where | pass | tension | miss | invalid
+  deriving DecidableEq
+open Verdict
+
+def audit (x : Frac) (center error units : Int) : Verdict :=
+  let residual := (x.n*units - center*x.d).natAbs
+  if x.d ≤ 0 ∨ units ≤ 0 ∨ error ≤ 0 then invalid
+  else if residual ≤ 2 * error * x.d then pass
+  else if residual ≤ 3 * error * x.d then tension
+  else miss
+
+def equal (x y : Frac) : Bool :=
+  decide (0 < x.d ∧ 0 < y.d ∧ x.n*y.d = x.d*y.n)
+
+def bound (x : Frac) (limit units : Int) : Bool :=
+  decide (0 < units ∧ 0 < x.d ∧ 0 ≤ x.n ∧ x.n*units ≤ limit*x.d)
+
+-- The same scaled charge at every age, obtained from the actual Hurwitz
+-- projection on the recovered word. The denominator is six.
+def sixths (t : Nat) (s : State) : Int :=
+  dot HurwitzMatter.chargeAxis (HurwitzMatter.encode (observe (N.advance t (tree s))))
+
+theorem invariant (t : Nat) (s : State) : sixths t s = 2 * thirds s := by
+  unfold sixths
+  rw [recover,HurwitzMatter.chargeProjection]
+
+def charges (t : Nat) (x y z : Index) : Prop :=
+  let a := sixths t (upAt x)
+  let b := sixths t (downAt y)
+  let c := sixths t (upAt z)
+  let d := sixths t (downAt z)
+  let e := sixths t (anti full)
+  audit (int (a+b+d) / 6) (-4) 11 (10^22) = pass ∧
+  bound (int (a+b+c+e) / 6) 1 (10^21) = true ∧
+  audit (int (a+c+a) / 6) 2_000 1 1000 = pass ∧
+  audit (int (b+b+d) / 6) (-1000) 1 1000 = pass ∧
+  audit (int (a+b+c) / 6) 1000 1 1000 = pass ∧
+  audit (int (a+b+d) / 6) 0 1 1000 = pass ∧
+  audit (int a / 6) 640 82 1000 = pass ∧
+  audit (int (3*(a*a-b*b)) / 36) 1007 15 1000 = pass ∧
+  audit (int (a*a-b*b) / 36) 1007 15 1000 = miss ∧
+  audit (int (4*(a*a-b*b)) / 36) 1007 15 1000 = miss
+
+-- Neutron, hydrogen, Δ++, Δ−/Ω−, Λc, Λb, top and the PrimEx
+-- anomaly factor. Replacing three colours with one or four fails.
+theorem chargeTests (t : Nat) (x y z : Index) : charges t x y z := by
+  have up (p : Index) : sixths t (upAt p) = 4 := by rw [invariant]; cases p <;> rfl
+  have dn (p : Index) : sixths t (downAt p) = -2 := by rw [invariant]; cases p <;> rfl
+  unfold charges
+  rw [up,dn,up,dn,invariant]
+  decide
+
+-- Rungs 06 and 07. Two uses of doubled generators require division by four.
+open Electroweak in
+def kappa : Frac :=
+  let ad := plus (plus (adjointTerm xAxis wp) (adjointTerm yAxis wp)) (adjointTerm zAxis wp)
+  int ad.2.x / (4 * int wp.2.x) - 1
+
+open Electroweak in
+def chiral : Int :=
+  let one : Bi := (scalar 1,scalar 0)
+  (times (plus one t3) (plus one (byInt (-1) t3))).1.w
+
+open Electroweak in
+def weak : Prop :=
+  let x := xAxis
+  let y := yAxis
+  let z := zAxis
+  let ly := dot (Motion.cross x y) z + dot (Motion.cross y x) z
+  let split := int (norm wp.1 + norm wp.2 - (norm wm.1 + norm wm.2))
+  let rho := int (norm x * (norm x + norm y)) / int ((norm x + norm y) * norm x)
+  let ax := fun (s : Electroweak.State) => int (left s) / 6
+  let ae := ax (true,(false,false),false)
+  audit kappa 982 42 1000 = pass ∧
+  audit split (-29) 28 1000 = pass ∧
+  audit (int chiral / 4) (-8) 7 1000 = pass ∧
+  audit (int (norm z) / int (norm y)) 992 13 1000 = pass ∧
+  audit (int (norm y) / int (norm x)) 10009 28 10000 = pass ∧
+  audit (int (norm z) / int (norm x)) 10019 32 10000 = pass ∧
+  audit rho 100031 19 100000 = pass ∧
+  bound (int ly) 146 (10^7) = true ∧
+  bound (int (dot x y)) 262 (10^9) = true ∧
+  audit ae (-50123) 250 100000 = pass ∧
+  audit ae (-50123) 26 100000 = miss ∧
+  audit (ax (true,(true,false),true)) 50 3 100 = pass ∧
+  audit (ax (true,(true,false),false)) (-54) 12 100 = pass ∧
+  audit 0 982 42 1000 = miss ∧ audit (1/3) (-8) 7 1000 = miss
+
+theorem weakTests : weak := by unfold weak; decide
+
+-- 09_gluon.n. Work in the previously proved Hermitian traceless sector.
+-- The eighth integer matrix is √3 times λ₈. We absorb that normalization
+-- in the quadratic weight. Each generator T is λ/2.
+def first : Octet := ⟨0,0,(1,0),(0,0),(0,0)⟩
+def basis : List (Octet × Int) :=
+  [(first,3),(⟨0,0,(0,-1),(0,0),(0,0)⟩,3),(⟨1,-1,(0,0),(0,0),(0,0)⟩,3),
+   (⟨0,0,(0,0),(1,0),(0,0)⟩,3),(⟨0,0,(0,0),(0,-1),(0,0)⟩,3),
+   (⟨0,0,(0,0),(0,0),(1,0)⟩,3),(⟨0,0,(0,0),(0,0),(0,-1)⟩,3),
+   (⟨1,1,(0,0),(0,0),(0,0)⟩,1)]
+
+def sum3 (f : Index → Int) := f r + f g + f b
+def fund (p : Index) : Int :=
+  (basis.map fun (v,w) => w * (entry (matrix v) (matrix v) p p).1).sum
+
+def bracket (v : Octet) (p q : Index) : Int :=
+  let u := entry (matrix first) (matrix v) p q
+  let t := entry (matrix v) (matrix first) p q
+  (u.1-t.1)^2 + (u.2-t.2)^2
+
+def adj : Int :=
+  (basis.map fun (v,w) => w * sum3 fun p => sum3 fun q => bracket v p q).sum
+
+def ca := int adj / 24
+def cf := int (fund r) / 12
+
+def colourFactors : Prop :=
+  (∀ p, fund p = 16) ∧ adj = 72 ∧
+  audit ca 289 22 100 = pass ∧ audit cf 130 10 100 = pass ∧
+  audit (ca / cf) 222 16 100 = pass ∧ audit 2 289 22 100 = miss ∧
+  audit (3/4) 130 10 100 = miss
+
+theorem colourTests : colourFactors := by
+  refine ⟨fun p => ?_,?_⟩
+  · cases p <;> rfl
+  · decide
+
+#print axioms invariant
+#print axioms chargeTests
+#print axioms weakTests
+#print axioms colourTests
+
+/-! ### Running couplings, cross sections and weak branching
+
+03_loops_and_gauge.n lines 37–205 and 263–331. These comparisons
+evaluate the archived rational approximations exactly. The loop laws,
+scale ratios, α(0), αs(MZ) and 1/α(MZ) are inputs to this calculation.
+The group factors are read from the colour matrices above. Weak trace
+normalization here is the sixteen-state convention. The equal generator
+normalization in Electroweak.twoMetrics is a distinct bare prescription.
+-/
+def atan3 (r : Frac) := r - r^3/3 + r^5/5
+def piMid : Frac :=
+  let a : Frac := 1/5
+  let b : Frac := 1/239
+  let lo := 16*(atan3 a - a^7/7) - 4*atan3 b
+  let hi := 16*atan3 a - 4*(b-b^3/3)
+  (lo+hi)/2
+
+def lnNear (r : Frac) : Frac :=
+  let t := (r-1)/(r+1)
+  2*(t + t^3/3 + t^5/5 + t^7/7)
+
+def lnTwo : Frac :=
+  let t : Frac := 1/3
+  lnNear 2 + t^9/(9*(1-t^2))
+
+def lnReduced (k : Nat) (x : Frac) : Frac :=
+  int k * lnTwo + lnNear (x / int ((2:Int)^k))
+
+def quadraticInt (a b c : Frac) := a + b/2 + c/3
+def loop (stat spin dims : Frac) :=
+  stat/2*(4*spin*quadraticInt 1 0 0 - dims*quadraticInt 1 (-4) 4)
+def dirac := loop (-1) (4*(1/2)^2) 4
+def vector := loop 1 (1^2+(-1)^2) (4-2)
+def scalarLoop := loop 1 0 2
+def qcd (nf : Frac) := vector*ca + dirac/2*nf
+def qed (q2 : Frac) := -dirac/2*q2
+
+def traceWeight (f : Electroweak.State → Int) : Frac := int (Electroweak.squares f)/36
+def traceL := traceWeight Electroweak.left
+def traceY := traceWeight Electroweak.hyper
+def traceQ := traceWeight Electroweak.charge
+def b1 := (traceL/traceY)*(-3*dirac/2*traceY - scalarLoop/2)
+def b2 := -2*vector - 3*dirac/2*traceL - scalarLoop/2
+def b3 := -qcd 6
+
+def algebra : Prop :=
+  equal dirac (-4/3) = true ∧ equal vector (11/3) = true ∧
+  equal scalarLoop (-1/3) = true ∧ equal (qcd 0) 11 = true ∧
+  equal (qcd 16) (1/3) = true ∧ equal (qcd 17) (-1/3) = true ∧
+  equal (traceL/traceQ) (3/8) = true ∧ equal (traceL/traceY) (3/5) = true ∧
+  equal b1 (41/10) = true ∧ equal b2 (-19/6) = true ∧ equal b3 (-7) = true ∧
+  audit ((b2-b3)/(b1-b2)) 7172 22 10000 = miss ∧
+  audit (traceL/traceQ) 23122 4 100000 = miss ∧ audit (4/9) 23122 4 100000 = miss
+
+theorem algebraTests : algebra := by unfold algebra; decide
+
+def alpha : Frac := 1000000/137035999
+def strongZ : Frac := 118/1000
+def inverseZ : Frac := 127951/1000
+def inverseZero : Frac := 137035999206/1000000000
+def shift (nf : Frac) (k : Nat) (ratio : Frac) :=
+  qcd nf/(2*piMid)*lnReduced k ratio
+def mbShift := shift 5 4 (91188/4180)
+def tauShift := mbShift + shift 4 1 (4180/1777)
+def tev := 1/(1/strongZ + shift 5 1 (172520/91188) + shift 6 2 (100000/17252))
+def opal (n : Frac) := alpha/(2*piMid)*qed n*lnReduced 1 (607/181)
+def thirdCharge (s : State) : Frac := int (thirds s)/3
+def channels (u d : Frac) :=
+  ca*(u*(thirdCharge (upAt r))^2 + d*(thirdCharge (downAt r))^2)
+def lep := inverseZ - qed (3+channels 2 3)/piMid*lnReduced 1 (193000/91188)
+def hierarchy : Frac :=
+  let next (k : Nat) := 2^k-1
+  let a := next 2
+  let b := next a
+  int (a+b+next b)
+
+def running : Prop :=
+  audit (1/(2*piMid)*alpha) 119 5 100000 = pass ∧
+  audit (1/(2*piMid)*alpha) 115965218059 13 (10^14) = miss ∧
+  audit (opal 4) 440 78 100000 = pass ∧ audit (opal 2) 440 78 100000 = miss ∧
+  audit tauShift 527 35 100 = pass ∧ audit 0 527 35 100 = miss ∧
+  audit tev 90 9 1000 = pass ∧ audit strongZ 90 9 1000 = miss ∧
+  audit lep 1274 21 10 = pass ∧ audit inverseZero 1274 21 10 = miss ∧
+  bound ((inverseZero-hierarchy)/inverseZero) 3 10000 = true ∧
+  audit hierarchy 137035999206 11 (10^9) = miss
+
+theorem runningTests : running := by unfold running; decide
+
+def correction := (2 + 2*quadraticInt (-1/2) (1/2) 0)/2 * cf
+def kFactor (delta : Frac) := 1 + correction / ((1/strongZ-delta)*piMid)
+def branch (nc k : Frac) := 2*nc*k/(3+2*nc*k)
+def hadrons : Prop :=
+  let w := kFactor (shift 5 0 (91188/80369))
+  equal correction 1 = true ∧
+  audit (channels 1 2*kFactor (mbShift + shift 4 0 (4180/2600))) 2218 91 1000 = pass ∧
+  audit (channels 2 2*kFactor (shift 5 3 (91188/6964))) 3597 69 1000 = pass ∧
+  audit (channels 2 3*kFactor (shift 5 1 (91188/34000))) 3880 30 1000 = pass ∧
+  audit (branch ca w) 6741 27 10000 = pass ∧ audit (branch 1 w) 6741 27 10000 = miss ∧
+  audit (channels 2 2) 3597 69 1000 = miss ∧ audit (channels 2 3) 3880 30 1000 = miss ∧
+  audit (ca*kFactor tauShift) 3640 13 1000 = miss
+
+theorem hadronTests : hadrons := by unfold hadrons; decide
+
+#print axioms algebraTests
+#print axioms runningTests
+#print axioms hadronTests
+
+/-! ### Electron anomaly and lepton vacuum polarization
+
+04_electron_2loop_and_gauge_frontier.n lines 37–143 and 240–413.
+Use the same truncated series and coefficient formulae as the archive.
+The conclusions concern those finite sums. In particular no comparison
+treats the observed α(0) used below as a prediction.
+-/
+def sumTo (k : Nat) (term : Nat → Frac) : Frac :=
+  (List.range k).foldl (fun acc j => acc + term (j+1)) 0
+
+def oddSeries (x : Frac) (k : Nat) (alternating : Bool) :=
+  sumTo k fun j =>
+    let n := 2*j-1
+    let t := x^n / int n
+    if alternating && j % 2 == 0 then -t else t
+
+def machin (a b : Nat) := 16*oddSeries (1/5) a true - 4*oddSeries (1/239) b true
+def log2 (k : Nat) := 2*oddSeries (1/3) k false
+def central : Nat → Nat
+  | 0 => 1
+  | n+1 => central n * (2*(2*n+1)) / (n+1)
+def apery (k : Nat) := 5/2 * sumTo k fun j =>
+  let x := 1 / int (j^3 * central j)
+  if j % 2 == 0 then -x else x
+
+def coeff2 : Frac :=
+  let p := machin 10 4
+  let t : Frac := 1/3
+  let l := log2 14 + t^29/(29*(1-t^2))
+  let z := (apery 17 + apery 18)/2
+  197/144 + p^2/12 + 3/4*z - p^2*l/2
+
+def coeff3 : Frac :=
+  let p := machin 6 2
+  let l := log2 10
+  let z := apery 10
+  let a := sumTo 16 (fun j => 1/int (j^4 * 2^j)) + 1/int (17^4 * 2^17)
+  let z5 := sumTo 9 (fun j => 1/int (j^5)) + 1/40000 + 1/200000 +
+    5/12000000 - 7/2400000000 + 1/40000000000
+  28259/5184 + 17101/810*p^2 - 298/9*p^2*l + 139/18*z +
+    100/3*(a + l^4/24 - p^2*l^2/24) - 239/2160*p^4 + 83/72*p^2*z - 215/24*z5
+
+def ap := 1/(inverseZero*machin 10 4)
+def anomaly1 := quadraticInt 0 1 0 * ap
+def anomaly2 := anomaly1 + coeff2*ap^2
+def anomaly3 := anomaly2 + coeff3*ap^3
+
+def anomaly : Prop :=
+  audit anomaly1 119 5 (10^5) = pass ∧ audit anomaly2 119 5 (10^5) = pass ∧
+  audit anomaly3 119 5 (10^5) = pass ∧ audit anomaly1 1159622 27 (10^9) = miss ∧
+  audit anomaly2 1159622 27 (10^9) = pass ∧ audit anomaly3 1159622 27 (10^9) = pass ∧
+  audit anomaly2 11596577 35 (10^10) = miss ∧ audit anomaly3 11596577 35 (10^10) = pass ∧
+  audit anomaly2 11596521884 43 (10^13) = miss ∧ audit anomaly3 11596521884 43 (10^13) = miss ∧
+  audit (1+anomaly1) 100115965218059 13 (10^14) = miss ∧
+  audit (1+anomaly2) 100115965218059 13 (10^14) = miss ∧
+  audit (1+anomaly3) 100115965218059 13 (10^14) = miss ∧
+  audit (anomaly1-coeff2*ap^2) 1159622 27 (10^9) = miss ∧
+  audit (anomaly2-coeff3*ap^3) 11596577 35 (10^10) = miss
+
+theorem anomalyTests : anomaly := by unfold anomaly; decide
+
+def piShort := machin 3 1
+def muRatio : Frac := 2067683/10000
+def muLead := lnReduced 8 muRatio / 3 - 25/36
+def muDiff (a : Frac) := a*(1/(inverseZero*piShort))^2
+
+def vacuumShift : Prop :=
+  let e : Frac := 178450
+  let m : Frac := 86304/100
+  let t : Frac := 5132/100
+  let l := lnReduced 17 e + lnReduced 10 m + lnReduced 6 t
+  let one := (2*l - 5 - 6*(1/e^2 + 1/m^2 + 1/t^2))/(3*piShort)
+  let two := (l/2 + 3*(apery 10 - 5/24))/(inverseZero*piShort^2)
+  audit (muDiff muLead) 62685 (10^6) (10^10) = pass ∧
+  audit (muDiff muLead) 62685 1000 (10^10) = miss ∧
+  audit (muDiff (muLead+piShort^2/(4*muRatio))) 62685 1000 (10^10) = miss ∧
+  audit one 43163 5 10000 = miss ∧ audit (one+two) 43163 5 10000 = pass ∧
+  audit (one-two) 43163 5 10000 = miss
+
+theorem vacuumTests : vacuumShift := by unfold vacuumShift; decide
+
+#print axioms anomalyTests
+#print axioms vacuumTests
+
+/-! ### Cross-channel predictions and their precision limits
+
+9cd7cc0:ToE/{up_quark,down_quark,charm_quark,bottom_quark,electroweak}/benchmark.bend.
+The LEP effective angle at the Z pole is an experimental input here,
+distinct from the MS-bar angle and both bare generator metrics.
+The weak charges below test extrapolating that angle without running.
+-/
+def lepAngle : Frac := 23153/100000
+def gR (q : Frac) := -q*lepAngle
+def gL (t q : Frac) := t + gR q
+def gV (t q : Frac) := gL t q + gR q
+def width (t q : Frac) := (gL t q)^2 + (gR q)^2
+def asym (t q : Frac) := ((gL t q)^2 - (gR q)^2)/width t q
+
+def crossChannels : Prop :=
+  let u := thirdCharge (upAt r)
+  let d := thirdCharge (downAt r)
+  let e := thirdCharge (anti full)
+  let vu := gV (1/2) u
+  let vd := gV (-1/2) d
+  let p := 2*(2*vu + vd)
+  let n := 2*(vu + 2*vd)
+  let a := width (1/2) u
+  let z := width (-1/2) d
+  let inv := width (1/2) (thirdCharge empty) / width (-1/2) e
+  audit vu 19 3 100 = pass ∧ audit vd (-19) 35 100 = pass ∧
+  equal n (-1) = true ∧ audit p 719 45 10000 = pass ∧
+  audit (-vd) 3389 25 10000 = tension ∧ audit (55*p + 78*n) (-7282) 42 100 = tension ∧
+  audit lepAngle 2397 13 10000 = miss ∧
+  audit (ca*u^2) 1379 114 1000 = pass ∧ audit (ca*d^2) 283 75 1000 = pass ∧
+  audit (a/(2*a+3*z)) 1721 30 10000 = pass ∧ audit (asym (1/2) u) 670 27 1000 = pass ∧
+  audit (z/(2*a+3*z)) 21629 66 100000 = miss ∧ audit (asym (-1/2) d) 923 20 1000 = pass ∧
+  audit (3*inv) 5943 16 1000 = pass ∧ audit (2*inv) 5943 16 1000 = miss ∧
+  audit (4*inv) 5943 16 1000 = miss ∧
+  audit (branch ca 1) 6741 27 10000 = tension ∧
+  bound (d^2/u^2) (43-3*5) 100 = true ∧ bound ((43+3*5)/100 / (u^2/d^2)) 1 1 = true
+
+theorem channelTests : crossChannels := by unfold crossChannels; decide
+
+-- Rung 08 and 03_loops_and_gauge.n lines 209–262 and 583–619.
+-- The archived central κγ comparison divides a quantity by itself.
+-- Use the ratio of the two distinct series endpoints and retain separate
+-- W and top amplitudes, so changing either contribution is detectable.
+def tri : Nat → Frac
+  | 0 => 2 * quadraticInt 1 (-1) 0
+  | j+1 => tri j * int (4*(j+1)^2) / int ((2*j+3)*(2*j+4))
+
+def triangle (n : Nat) (x tail : Frac) :=
+  sumTo n (fun j => tri j * x^(j-1)) + x^n*tail*tri (n+1)/(1-x)
+
+def wLoop (tail : Frac) :=
+  let x : Frac := (626/5)^2 / (4*(80369/1000)^2)
+  Neg.neg (8 + 3*(2*x-1)*triangle 8 x tail)
+def topLoop (tail : Frac) :=
+  let x : Frac := (626/5)^2 / (4*(4313/25)^2)
+  channels 1 0 * 2*(1+(x-1)*triangle 5 x tail)
+
+open Electroweak in
+def higgs : Prop :=
+  let couple (g : Frac) := (g/2)/(2*(g/4))
+  let x := xAxis
+  let y := yAxis
+  let z := zAxis
+  let v := scalar (1 : Int)
+  let treeGamma := (comm t3 (v,scalar 0)).1.w
+  let rad := (add v (neg (conj v))).x
+  let w := wLoop (1/2)
+  let top := topLoop (1/2)
+  let ratio := (wLoop 0 + topLoop 0)/(wLoop 1 + topLoop 1)
+  audit (couple (int (norm x))) 100 6 100 = pass ∧
+  audit (couple (int (norm x + norm y))) 100 6 100 = pass ∧
+  audit (int (norm z)) 100 7 100 = pass ∧ audit (int (norm y)^2) 119 43 100 = pass ∧
+  bound (int rad) 17 10000 = true ∧ bound (int (dot x y)) 35 100000 = true ∧
+  audit (int treeGamma) 112 9 100 = miss ∧
+  audit ratio 101 6 100 = pass ∧ audit ratio 112 9 100 = pass ∧
+  audit (w/(w+top)) 101 6 100 = miss ∧ audit (top/(w+top)) 101 6 100 = miss ∧
+  audit ((w-top)/(w+top)) 101 6 100 = miss
+
+theorem higgsTests : higgs := by unfold higgs; decide
+
+#print axioms channelTests
+#print axioms higgsTests
+
+-- 04_electron_2loop_and_gauge_frontier.n lines 167–184 and 431–620.
+-- Predicted failure of the minimal model at the 1–2 crossing and
+-- the alternative left/right matching condition at the archived scale.
+-- This is the finite Picard step, with measured inputs at MZ.
+def quickLog (x : Frac) :=
+  let t := (x-1)/(x+1)
+  2*(t + t^3/3)
+
+def picard (t : Frac) : Frac × Frac × Frac :=
+  let x : Frac := 59020/1000
+  let y : Frac := 29585/1000
+  let z : Frac := 8475/1000
+  let u := x-b1*t/(2*piShort)
+  let v := y-b2*t/(2*piShort)
+  let w := z-b3*t/(2*piShort)
+  let a := quickLog (u/x)/(4*piShort*b1)
+  let b := quickLog (v/y)/(4*piShort*b2)
+  let c := (2*lnTwo + quickLog (w/(4*z)))/(4*piShort*b3)
+  let h := (39/500)*t/(8*piShort^2)
+  (u + 199/50*a + 27/10*b + 44/5*c + 17/10*h,
+   v + 9/10*a + 35/6*b + 12*c + 3/2*h,
+   w + 11/10*a + 9/2*b - 26*c + 2*h)
+
+def threshold (x : Frac) (k : Nat) : Frac :=
+  let term (j : Nat) :=
+    let t := x^j / int (j * (2*j+3) * central (j+1))
+    if j%2 == 0 then -t else t
+  sumTo k term / machin 3 2 + sumTo (k-1) term / machin 4 3
+
+def boundaries : Prop :=
+  let (x,y,z) := picard (2551/100)
+  let (a,second,c) := picard (269/10)
+  let f := traceL/traceY
+  let mismatch := a - (f*second+(1-f)*c)
+  let distance := (second-c)*2*piShort / (2*vector)
+  let gut := second - (-2*vector-3*dirac)*distance/(2*piShort)
+  bound ((x-y)^2) 1 10000 = true ∧ bound (48/10/(x-z)) 1 1 = true ∧
+  audit (1/(8475/1000 - (z-x))) 1180 9 10000 = miss ∧
+  bound (mismatch^2) 1 2500 = true ∧
+  bound (269/10 + distance - 30) 1 1 = true ∧ bound (gut-44) 2 1 = true ∧
+  audit (hierarchy+threshold 1 6) 137035999206 11 (10^9) = miss ∧
+  audit (hierarchy+threshold 4 8) 137035999206 11 (10^9) = miss
+
+theorem boundaryTests : boundaries := by unfold boundaries; decide
+
+-- 03_loops_and_gauge.n lines 131–138, 380–395 and 605–614.
+def ratios : Prop :=
+  let x : Frac := (10566/177690)^2
+  let f := 1-8*x+8*x^3-x^4+12*x^2*lnReduced 8 (1/x)
+  let hydrogen (n : Nat) : Frac := 1/int (n^2)
+  let ratio := (hydrogen 1 - hydrogen 2)/(hydrogen 2 - hydrogen 3)
+  audit f 9762 28 10000 = pass ∧ audit 1 9762 28 10000 = miss ∧
+  audit ratio 53985 20 10000 = pass ∧ audit 3 53985 20 10000 = miss
+
+theorem ratioTests : ratios := by unfold ratios; decide
+#print axioms boundaryTests
+#print axioms ratioTests
+
+def Result : Prop :=
+  (∀ t x y z, charges t x y z) ∧ weak ∧ colourFactors ∧ algebra ∧
+  running ∧ hadrons ∧ anomaly ∧ vacuumShift ∧ crossChannels ∧ higgs ∧ boundaries ∧ ratios
+
+theorem verify : Result :=
+  ⟨chargeTests,weakTests,colourTests,algebraTests,runningTests,hadronTests,
+    anomalyTests,vacuumTests,channelTests,higgsTests,boundaryTests,ratioTests⟩
+
+#print axioms verify
+end ToN.Evidence.Gauge
+
+/-! ## Archived gravity, relativity and wire comparisons
+
+894fc31:ToN/physics/{Space,Gravity,Waves}.py gives the models, measured
+intervals and controls. fb603f7:n/benchmarks/physics/ToE/src/suite
+provides the second orbital data set. These are predictions conditional
+on the archived laws and inputs. The intervals do not define the laws.
+All ratios here compare integers after clearing positive denominators.
+-/
+namespace ToN.Evidence.Gravity
+
+/-- Space.py 68–99 and 310–342. Use null coordinates u = ct+x,
+v = ct−x. A boost with speed fraction a/b multiplies them by
+(b−a)/r and (b+a)/r. The transverse coordinates do not change. -/
+def boosted (a b : Int) (p : Int × Int) := ((b + -a)*p.1,(b+a)*p.2)
+
+def BoostLaw : Prop :=
+  ∀ a b r : Int, 0 < r → b*b + -(a*a) = r*r → ∀ p : Int × Int,
+    let q := boosted a b p
+    q.1*q.2 = r*r*(p.1*p.2) ∧
+    boosted (-a) b q = (r*r*p.1,r*r*p.2) ∧
+    ∀ c d : Int, boosted c d q = boosted (d*a+c*b) (d*b+c*a) p
+
+open FTN.Hamilton FTN.Hamilton.Scalar in
+theorem boost : BoostLaw := by
+  intro a b r _ h p
+  have f : (b + -a)*(b+a) = r*r := by
+    rw [add_mul,mul_add,mul_add,neg_mul,neg_mul,mul_comm a b,
+      ← add_assoc,add_assoc (b*b),add_neg,add_zero,h]
+  dsimp only [boosted]
+  refine ⟨?_,Prod.ext ?_ ?_,?_⟩
+  · rw [mul_assoc,mul_left_comm p.1,← mul_assoc,f]
+  · change (b + - -a)*((b + -a)*p.1) = _
+    rw [neg_neg,← mul_assoc,mul_comm (b+a),f]
+  · change (b + -a)*((b+a)*p.2) = _
+    rw [← mul_assoc,f]
+  · intro c d
+    have m : (d + -c)*(b + -a) = d*b+c*a + -(d*a+c*b) := by
+      rw [add_mul,mul_add,mul_add,mul_neg,neg_mul,neg_mul,mul_neg,neg_neg,
+        add_comm (-(c*b)),interchange,neg_add]
+    have k : (d+c)*(b+a) = d*b+c*a+(d*a+c*b) := by
+      rw [add_mul,mul_add,mul_add,add_comm (c*b),interchange]
+    rw [← mul_assoc,← mul_assoc,m,k]
+
+/-- fb603f7 suite/RESULTS.md 97. Ideal wire moment ratio 3:1.
+The same current and geometry distinguish coefficients 1, 2 and 3. -/
+def WireLaw : Prop :=
+  ∀ C J u v : Int,
+    let M := 3*J
+    let reference := M*(u*v)
+    PairForce.wire 0 0 1 C M J u v = reference ∧
+    PairForce.wire 3 (-6) 0 C M J u v = 2*reference ∧
+    PairForce.wire 3 (-6) 1 C M J u v = 3*reference ∧
+    PairForce.wire 0 0 1 C M J u (-v) = -reference
+
+theorem wires : WireLaw := by
+  intro C J u v
+  have t := PairForce.ampere C (3*J) J u v rfl
+  exact ⟨t.1,t.2.1,t.2.2,(PairForce.reverseCurrent _ _ _ _ _ _ _ _).trans
+    (congrArg Neg.neg t.1)⟩
+
+-- Gravity.py 205–234. Decimal π is a fixed conversion input here.
+private def piN : Nat := 3141592653589793
+private def piD : Nat := 10^15
+private def cSI : Nat := 299792458
+private def solar : Nat := 132712440000000000000
+
+/-- The positive k-th root of n/d is strictly between lo/s and hi/s. -/
+def window (k s lo hi : Nat) (fraction : Nat × Nat) : Prop :=
+  0 < fraction.2 ∧ 0 < s ∧ 0 < k ∧
+  lo^k * fraction.2 < fraction.1 * s^k ∧ fraction.1 * s^k < hi^k * fraction.2
+
+-- Gravity.py 141–148, 218–234, 410–462. The multiplier for the
+-- limb angle is (1+γ)/2. The multiplier for precession is
+-- (2+2γ−β)/3. The β, γ values come from the quadratic time and
+-- linear spatial coefficients of the archived exponential expansion.
+def limb (γ : Nat) : Nat × Nat :=
+  ((1+γ)*2*solar*648000*piD, cSI^2*695700000*piN)
+
+-- Square the magnitude to eliminate the Kepler period radical.
+-- a = aN/q, e = eN/q. The factors of π from the period and advance
+-- cancel, leaving only the conversion from radians to arcseconds.
+def mercury (β γ : Nat) : Nat × Nat :=
+  let aN := 38709893*149597870700
+  let eN := 20563069
+  let q := 10^8
+  (((2+2*γ-β)*36525*86400*648000*piD)^2 * solar^3 * q^9,
+    aN^5 * (q^2-eN^2)^2 * cSI^4 * piN^2)
+
+def SolarTests : Prop :=
+  -- VLBI γ = .9998 ± .0003, Cassini γ−1 = (.000021 ± .000023).
+  (9998-3 < (1:Nat)*10000 ∧ 1*10000 < 9998+3 ∧ 0*10000 < 9998-3000*3) ∧
+  ((21:Int)-23 ≤ 0 ∧ (0:Int) ≤ 21+23) ∧
+  window 1 100000 175118 175120 (limb 1) ∧
+  window 1 10000 8755 8757 (limb 0) ∧
+  -- Mercury 42.9799 ± .0009 arcsec/cy. Newtonian zero and clock-only fail.
+  window 2 10000 (429799-9) (429799+9) (mercury 1 1) ∧
+  0 < 429799-40000*9 ∧ (mercury 1 0).1*10000^2 < (429799-9)^2*(mercury 1 0).2 ∧
+  -- S2, fb603f7 suite/RESULTS.md 27. Normalized precession 1.10 ± .19.
+  110-19 < 100 ∧ 100 < 110+19
+
+theorem solarTests : SolarTests := by
+  unfold SolarTests window
+  decide
+
+-- Gravity.py 283–318 and 467–489. Relative-motion contribution 3/4
+-- plus partner-motion contribution 1/4. Compare magnitudes, with the
+-- drift sign negative in both the GP-B predictions and measurements.
+def spinRatio (extra a b : Nat) :=
+  (3*a+(3+extra)*b,3*a+4*b)
+
+def SpinTests : Prop :=
+  -- LARES 0.991 ± 0.020. Relative-only misses by over 12 error widths.
+  window 1 1000 (991-20) (991+20) (spinRatio 1 0 1) ∧
+  (spinRatio 0 0 1).1*1000 < (991-12*20)*(spinRatio 0 0 1).2 ∧
+  -- GP-B frame dragging and geodetic drift in tenths of mas/yr.
+  window 1 1 (372-72) (372+72) ((3+1)*392,4) ∧
+  3*392 < (372-72)*4 ∧ 66018-183 < 66061 ∧ 66061 < 66018+183 ∧
+  -- Both predictions fit the Double Pulsar precession interval.
+  window 1 1000 (940-130) (940+130) (spinRatio 1 1338185 1248868) ∧
+  window 1 1000 (940-130) (940+130) (spinRatio 0 1338185 1248868)
+
+theorem spinTests : SpinTests := by
+  unfold SpinTests window
+  decide
+end ToN.Evidence.Gravity
+#print axioms ToN.Evidence.Gravity.boost
+#print axioms ToN.Evidence.Gravity.wires
+#print axioms ToN.Evidence.Gravity.solarTests
+#print axioms ToN.Evidence.Gravity.spinTests
+
+namespace ToN.Evidence.Gravity
+
+/-- Waves.py 323–345 and fb603f7 suite/radiation.py 23–32.
+The sixth power of the magnitude of the predicted period derivative.
+The archived law has one cube root and one square root. Here period is
+p/t seconds, eccentricity e/q, and component masses a/d, b/d in solar
+masses. The input gm is solar GM in SI. -/
+def orbitalSixth (gm p t e q a b d : Nat) : Nat × Nat :=
+  let angle := 2*piN*gm*t
+  let period := piD*cSI^3*p
+  let shape := 96*q^4+292*e^2*q^2+37*e^4
+  ((192*piN)^6 * angle^10 * (a*b)^6 * shape^6 * q^18,
+    (5*piD)^6 * period^10 * d^10 * (a+b)^2 * 96^6 * (q^2-e^2)^21)
+
+def BinaryTests : Prop :=
+  -- Hulse–Taylor. In units of 10⁻¹⁶, the measured magnitude is
+  -- 23985 ± 38. The prediction misses one error width by a small
+  -- amount, lies inside 1.5 widths and excludes conservative zero.
+  let ht := orbitalSixth solar 27906979631 (10^6) 6171340 (10^7) 14398 13886 10000
+  window 6 (10^16) (23985+38) (23985+57) ht ∧ 0 < 23985-600*38 ∧
+  -- The earlier suite uses G times solar mass instead of nominal GM.
+  -- Double Pulsar magnitude 1.247920 ± 0.000078 in units of 10⁻¹².
+  let gm := 66743 * 198847 * 10^10
+  let dp := orbitalSixth gm (10225156248*86400) (10^11) 877775 (10^7)
+    1338185 1248868 (10^6)
+  window 6 (10^18) (1247920-78) (1247920+78) dp ∧
+  -- Simply substituting nominal GM at the same inputs misses the band.
+  let nominal := orbitalSixth solar (10225156248*86400) (10^11) 877775 (10^7)
+    1338185 1248868 (10^6)
+  nominal.1*(10^18)^6 < (1247920-78)^6*nominal.2
+
+theorem binaries : BinaryTests := by
+  unfold BinaryTests window
+  decide
+
+-- Gravity.py 492–519. Evaluate the optical minimum 2e at r = 2GM/c².
+-- The recurrence represents the finite partial sum through 1/n!.
+def partialE : Nat → Nat × Nat
+  | 0 => (1,1)
+  | n+1 => let r := partialE n
+           ((n+1)*r.1+1,(n+1)*r.2)
+
+private theorem permute (a b c : Nat) : a*(b*c) = b*(a*c) := by
+  rw [← FTN.Arithmetic.mulAssoc, Nat.mul_comm a b, FTN.Arithmetic.mulAssoc]
+
+/-- The rational enclosure is valid at every subsequent truncation.
+The upper bound keeps a whole unit of slack in the numerator. -/
+theorem enclosure (m : Nat) :
+    let p := partialE (9+m)
+    0 < p.2 ∧ 27182*p.2 ≤ 10000*p.1 ∧ 10000*p.1+10000 ≤ 27183*p.2 := by
+  induction m with
+  | zero => decide
+  | succ m ih =>
+    let r := partialE (9+m)
+    let k := 9+m+1
+    have two : 2 ≤ k := Nat.le_trans (by decide : 2 ≤ 9) (Nat.le_add_right _ (m+1))
+    have pos : 0 < k := Nat.lt_of_lt_of_le (by decide : 0 < 2) two
+    change 0 < k*r.2 ∧ 27182*(k*r.2) ≤ 10000*(k*r.1+1) ∧
+      10000*(k*r.1+1)+10000 ≤ 27183*(k*r.2)
+    rw [Nat.mul_add,Nat.mul_one,permute 27182,permute 10000,
+      permute 27183,Nat.add_assoc]
+    refine ⟨Nat.mul_pos pos ih.1,Nat.le_trans (Nat.mul_le_mul_left k ih.2.1)
+      (Nat.le_add_right _ _),?_⟩
+    have hi := Nat.mul_le_mul_left k ih.2.2
+    rw [Nat.mul_add] at hi
+    exact Nat.le_trans (Nat.add_le_add_left (Nat.mul_le_mul_right 10000 two) _) hi
+
+-- 2e in [5.4364,5.4366] fits 5.196 ± 0.520 for M87*.
+-- 2e/(3√3)−1 in (0.046,0.047) is outside one width of −.08 ± .09
+-- for Sgr A* and inside 1.5 widths. Square the positive ratio 1+δ.
+def Shadows : Prop :=
+  (∀ m, let p := partialE (9+m)
+        0 < p.2 ∧ 54364*p.2 ≤ 10000*(2*p.1) ∧ 10000*(2*p.1) ≤ 54366*p.2) ∧
+  (5196-520)*10 < 54364 ∧ 54366 < (5196+520)*10 ∧
+  27*10460^2 < 54364^2 ∧ 54366^2 < 27*10470^2 ∧
+  9200+900 < 10460 ∧ 10470 < 9200+1350
+
+theorem shadows : Shadows := by
+  refine ⟨fun m => ?_,by decide⟩
+  obtain ⟨pos,lo,hi⟩ := enclosure m
+  let r := partialE (9+m)
+  have bound : 10000*r.1 ≤ 27183*r.2 := Nat.le_trans (Nat.le_add_right _ 10000) hi
+  refine ⟨pos,?_,?_⟩
+  · rw [permute 10000,show 54364 = 2*27182 from rfl,FTN.Arithmetic.mulAssoc]
+    exact Nat.mul_le_mul_left 2 lo
+  · rw [permute 10000,show 54366 = 2*27183 from rfl,FTN.Arithmetic.mulAssoc]
+    exact Nat.mul_le_mul_left 2 bound
+
+-- Space.py 120–255. The rigid-arm and undilated-clock excess is 1/r−1,
+-- where r²=(c²−v²)/c². Compare its square after moving 1 to the right.
+-- The two-way Doppler product for an undilated emitter has excess 1/r²−1.
+def Excess (s tol : Nat) : Prop :=
+  (cSI^2-29780^2)*(s+tol)^2 < cSI^2*s^2
+
+def Interference : Prop :=
+  0 < (cSI-29780)*(cSI+29780) ∧
+  cSI^2-29780^2 = (cSI-29780)*(cSI+29780) ∧
+  Excess (10^10) 5 ∧ Excess (10^17) 1 ∧ Excess (10^15) 1 ∧
+  1000^2-338^2 = (1000-338)*(1000+338) ∧
+  338^2*10^8 > 2*(1000^2-338^2)
+
+theorem interference : Interference := by
+  unfold Interference Excess
+  decide
+
+/-- Gravity.lean 353–410. The Taylor law C′ = −2C fixes the
+quadratic coefficient 2β via 2(2β) = (−2)². R′ = 2R fixes the
+linear coefficient 2γ. Here both rates start at one. -/
+def Coefficients : Prop :=
+  ∀ β γ : Nat, (2*(2*β) = 2^2 ∧ 2*γ = 2) ↔
+    β = 1 ∧ γ = 1 ∧ limb γ = limb 1 ∧ mercury β γ = mercury 1 1
+
+theorem coefficients : Coefficients := by
+  intro β γ
+  constructor
+  · rintro ⟨b,g⟩
+    have p : 0 < 2 := by decide
+    have B : β = 1 := FTN.Arithmetic.mulCancel p (FTN.Arithmetic.mulCancel p b)
+    have G : γ = 1 := FTN.Arithmetic.mulCancel p g
+    rw [B,G]
+    exact ⟨rfl,rfl,rfl,rfl⟩
+  · rintro ⟨rfl,rfl,_,_⟩
+    exact ⟨rfl,rfl⟩
+
+-- Gravity.lean 1001–1061. Coupling along a unit separation and
+-- transverse to that separation, using the actual foundation kernel.
+open FTN.Hamilton GravityProbe in
+def Coupling : Prop :=
+  (∀ n : Q Int, norm n = 1 → ∀ a b : Int,
+    kernel 1 1 n (scale a n) (scale b n) = 2*(a*b)) ∧
+  (∀ n u v : Q Int, dot n u = 0 → dot n v = 0 →
+    kernel 1 1 n u v = dot u v) ∧
+  ¬ (∃ f : Q Int → Q Int → Int, ∀ n u v, kernel 1 1 n u v = f n (add u (neg v)))
+
+open FTN.Hamilton FTN.Hamilton.Scalar GravityProbe in
+theorem coupling : Coupling := by
+  refine ⟨?_,?_,fun h => (by decide : (1:Int) ≠ 0) ((differenceOnly 1 1).mp h).1⟩
+  · intro n unit a b
+    change dot n n = 1 at unit
+    rw [kernel,one_mul,one_mul,dot_scale,symmetric n (scale b n),dot_scale,unit,
+      mul_one,symmetric n (scale a n),dot_scale,unit,mul_one]
+    exact (show (1+1 : Int)*(a*b) = a*b+a*b by rw [add_mul,one_mul]).symm
+  · intro n u v p q
+    rw [kernel,p,q,zero_mul,one_mul,one_mul,add_zero]
+
+def Result : Prop := BoostLaw ∧ Interference ∧ WireLaw ∧ Coefficients ∧
+  SolarTests ∧ Coupling ∧ SpinTests ∧ BinaryTests ∧ Shadows
+
+theorem verify : Result :=
+  ⟨boost,interference,wires,coefficients,solarTests,coupling,spinTests,binaries,shadows⟩
+
+end ToN.Evidence.Gravity
+#print axioms ToN.Evidence.Gravity.binaries
+#print axioms ToN.Evidence.Gravity.enclosure
+#print axioms ToN.Evidence.Gravity.shadows
+#print axioms ToN.Evidence.Gravity.interference
+#print axioms ToN.Evidence.Gravity.coefficients
+#print axioms ToN.Evidence.Gravity.coupling
+#print axioms ToN.Evidence.Gravity.verify
+
+/-! ## Cosmic observations on one common set of inputs
+
+The comparison rules and observational endpoints are transcribed from
+be38ddf:verified_model/world_model/{cosmology.n,observations.n}. The model
+uses n = N* − 2. The bounds below range over **all** natural n. Every
+comparison uses the published fixed-point scale and clears denominators.
+The intervals are the archived challenge criteria and carry their original
+confidence levels. Failure of joint interval membership is a statement
+about that criterion, without a statistical independence assumption. -/
+namespace ToN.Evidence.Cosmos
+open FTN.Arithmetic
+
+/-- Closed interval [lo/scale,hi/scale] for p/q. -/
+def band (scale lo hi p q : Nat) : Prop :=
+  0 < q ∧ lo*q ≤ scale*p ∧ scale*p ≤ hi*q
+
+/-- The two bounds for the predicted scalar index n/(n+2), observations.n
+33–38, 132–135. The count n is the same for every data set. -/
+def tilt (scale lo hi n : Nat) := band scale lo hi n (n+2)
+
+private theorem cancel {a b c : Nat} (h : c+a ≤ c+b) : a ≤ b :=
+  Nat.le_of_not_gt fun p => Nat.not_le_of_lt (Nat.add_lt_add_left p c) h
+
+private theorem window (s l h a b i j n : Nat)
+    (left : s = l + a) (right : s = h + b)
+    (l₀ : a*i < l*2) (l₁ : l*2 ≤ a*(i+1))
+    (h₀ : b*j ≤ h*2) (h₁ : h*2 < b*(j+1)) :
+    tilt s l h n ↔ i+1 ≤ n ∧ n ≤ j := by
+  unfold tilt band
+  rw [Nat.mul_add l, Nat.mul_add h]
+  have low : s*n = l*n + a*n := by rw [left,addMul]
+  have high : s*n = h*n + b*n := by rw [right,addMul]
+  constructor
+  · rintro ⟨_,p,q⟩
+    rw [low] at p
+    rw [high] at q
+    exact ⟨Nat.lt_of_not_ge fun e => Nat.not_le_of_lt l₀
+        (Nat.le_trans (cancel p) (Nat.mul_le_mul_left a e)),
+      Nat.le_of_not_gt fun e => Nat.not_le_of_lt h₁
+        (Nat.le_trans (Nat.mul_le_mul_left b e) (cancel q))⟩
+  · rintro ⟨p,q⟩
+    refine ⟨Nat.zero_lt_succ _,?_,?_⟩
+    · rw [low]
+      exact Nat.add_le_add_left (Nat.le_trans l₁ (Nat.mul_le_mul_left a p)) _
+    · rw [high]
+      exact Nat.add_le_add_left (Nat.le_trans (Nat.mul_le_mul_left b q) h₀) _
+
+def planck := tilt 10000 9607 9691
+def spa := tilt 1000 965 971
+def act := tilt 10000 9709 9777
+def bk (n : Nat) := 1000*_root_.Cosmos.labels.length < 36*((n+2)*(n+2))
+
+theorem ranges (n : Nat) :
+    (planck n ↔ 49 ≤ n ∧ n ≤ 62) ∧ (spa n ↔ 56 ≤ n ∧ n ≤ 66) ∧
+    (act n ↔ 67 ≤ n ∧ n ≤ 87) ∧ (bk n ↔ 17 ≤ n) := by
+  refine ⟨window _ _ _ 393 309 48 62 n rfl rfl ?_ ?_ ?_ ?_,
+    window _ _ _ 35 29 55 66 n rfl rfl ?_ ?_ ?_ ?_,
+    window _ _ _ 291 223 66 87 n rfl rfl ?_ ?_ ?_ ?_,?_⟩
+  all_goals try decide
+  have mono {x y : Nat} (le : x ≤ y) :
+      36*((x+2)*(x+2)) ≤ 36*((y+2)*(y+2)) :=
+    Nat.mul_le_mul_left 36 (Nat.mul_le_mul (Nat.add_le_add_right le 2) (Nat.add_le_add_right le 2))
+  exact ⟨fun p => Nat.lt_of_not_ge fun q =>
+    Nat.not_le_of_lt p (Nat.le_trans (mono (show n ≤ 16 from q)) (by decide)),
+    fun p => Nat.lt_of_lt_of_le (by decide) (mono p)⟩
+
+/-- The tensor numerator counts the antipodal pairs. Every common
+Planck/SPA point passes BK18 and every one misses the ACT interval. -/
+def Inflation : Prop :=
+  ∀ n, _root_.Cosmos.Fit n n 2 _root_.Cosmos.labels.length ((n+2)*(n+2)) ∧
+    ((planck n ∧ spa n ∧ bk n) ↔ 56 ≤ n ∧ n ≤ 62) ∧
+    (act n ↔ 67 ≤ n ∧ n ≤ 87) ∧ (planck n → ¬ act n) ∧ (spa n → ¬ act n)
+
+theorem inflation : Inflation := by
+  intro n
+  obtain ⟨p,q,r,s⟩ := ranges n
+  refine ⟨⟨Nat.mul_comm _ _,Nat.mul_comm _ _,Nat.mul_pos (Nat.zero_lt_succ _) (Nat.zero_lt_succ _)⟩,
+    ⟨fun h => ⟨(q.mp h.2.1).1,(p.mp h.1).2⟩,?_⟩,r,?_,?_⟩
+  · rintro ⟨l,u⟩
+    exact ⟨p.mpr ⟨Nat.le_trans (by decide) l,u⟩,q.mpr ⟨l,Nat.le_trans u (by decide)⟩,
+      s.mpr (Nat.le_trans (by decide) l)⟩
+  · exact fun h g => (by decide : ¬ 67 ≤ 62) (Nat.le_trans (r.mp g).1 (p.mp h).2)
+  · exact fun h g => (by decide : ¬ 67 ≤ 66) (Nat.le_trans (r.mp g).1 (q.mp h).2)
+
+#print axioms ranges
+#print axioms inflation
+
+/-! ### The same density ratio in the two archived reductions
+
+be38ddf:verified_model/world_model/cosmology.n 3 divides the one-generation
+state count by the number of imaginary axes. This is an identification
+in the model. The numerator and denominator below use the existing lists
+and the ordering of the axes in Particle.Charge.generations. -/
+
+def matter := (Particle.Charge.states.map Particle.Charge.label).length
+def spatial := [Quarks.Slot.a,.b,.c].length
+def cmb := band 100 528 544
+def desi := band 10000 51243 53247
+
+/-- observations.n 60–62 and 148–149. The two bands overlap. The
+shared interval lies strictly between 21/4 and 16/3. Every fraction
+in it has denominator at least seven, even before reduction. -/
+theorem denominator (p q : Nat) (h : cmb p q) (k : desi p q) : 7 ≤ q := by
+  have lower : 21*q < 4*p := by
+    apply Nat.lt_of_not_ge
+    intro bad
+    have w := Nat.mul_le_mul_left 25 bad
+    rw [← mulAssoc,← mulAssoc] at w
+    exact Nat.not_le_of_lt (Nat.mul_lt_mul_of_pos_right
+      (by decide : 525 < 528) h.1) (Nat.le_trans h.2.1 w)
+  have upper : 3*p < 16*q := by
+    apply Nat.lt_of_not_ge
+    intro bad
+    have v := Nat.mul_le_mul_left 10000 bad
+    have w := Nat.mul_le_mul_left 3 k.2.2
+    rw [← mulAssoc,← mulAssoc] at v w
+    exact Nat.not_le_of_lt (Nat.mul_lt_mul_of_pos_right
+      (by decide : 159741 < 160000) h.1) (Nat.le_trans v w)
+  have l := Nat.mul_le_mul_left 3 (show 21*q+1 ≤ 4*p from lower)
+  have u := Nat.mul_le_mul_left 4 (show 3*p+1 ≤ 16*q from upper)
+  rw [Nat.mul_add,← mulAssoc,← mulAssoc] at l u
+  have e := Nat.add_le_add l u
+  have eq : 64*q = 63*q + q := by rw [Nat.succ_mul 63]
+  change (63*q + 3) + (12*p + 4) ≤ 12*p + 64*q at e
+  rw [Nat.add_add_add_comm,eq,Nat.add_comm (12*p) (63*q + q),
+    Nat.add_right_comm (63*q) q] at e
+  exact cancel e
+
+def Density : Prop :=
+  matter = 16 ∧ spatial = 3 ∧ spatial*matter = Particle.Charge.generations.length ∧
+  cmb matter spatial ∧ ¬ desi matter spatial ∧
+  (∀ p q, cmb p q → desi p q → 7 ≤ q) ∧ cmb 37 7 ∧ desi 37 7
+
+theorem density : Density :=
+  ⟨rfl,rfl,rfl,by unfold cmb band; decide,by unfold desi band; decide,
+   denominator,by unfold cmb band; decide,by unfold desi band; decide⟩
+
+/-- cosmology.n 5 and observations.n 68–71. Use integer hundredths of
+1 + w₀, with −wₐ on the same scale. The entire preimage is recovered. -/
+theorem thaw (w : Nat) : (45 ≤ spatial*w ∧ spatial*w ≤ 135) ↔ 15 ≤ w ∧ w ≤ 45 := by
+  exact ⟨fun h => ⟨Nat.le_of_mul_le_mul_left (show 3*15 ≤ 3*w from h.1) (by decide),
+    Nat.le_of_mul_le_mul_left (show 3*w ≤ 3*45 from h.2) (by decide)⟩,
+    fun h => ⟨Nat.mul_le_mul_left 3 h.1,Nat.mul_le_mul_left 3 h.2⟩⟩
+
+/-- cosmology.n 10, observations.n 136–143. Evaluate the amplitude
+(3/4) α⁴ before rounding with the archived Thomson input. The two
+alternative reciprocal inputs are from d4e7889:world_model/lib/
+cluster5_cosmology_horizon.n 36–42. -/
+def amplitude (p q : Nat) := band (10^13) 20695 21283 (spatial * p^4) ((spatial+1)*q^4)
+
+theorem primordial :
+    amplitude 72973525643 (10^13) ∧ ¬ amplitude 1000 127951 ∧ ¬ amplitude 1000 112562 := by
+  unfold amplitude band
+  decide
+
+#print axioms denominator
+#print axioms density
+#print axioms thaw
+#print axioms primordial
+
+/-! ### Two archived horizon inputs through the same calculation
+
+d4e7889:world_model/lib/cluster5_cosmology_horizon.n 14–24 and
+block3_cosmo_ym_reduction.n 12–28 give H₀ = m₃²/(144 Mₚ) and
+Λℓₚ² = 3 ΩΛ (H₀/Mₚ)² in natural units. Mₚ denotes the full Planck mass
+here. Use meV for masses. fb603f7:n/benchmarks/physics/ToE/src/suite/
+age128.py 11–13,29 supplies the physical unit conversions and masses.
+ΩΛ = 0.6847 and the two alternative m₃ inputs are external. -/
+def mp : Nat := 122089 * 10^26
+def mpcKm : Nat := 30856775814913673 * 10^3
+def nuFit : Nat × Nat := (50130^2,1000^2)
+
+-- m₃² = (mₑ α³/4)²/(1−r), where r is in millionths.
+def csd (r : Nat) : Nat × Nat :=
+  ((51099895069 * 72973525643^3)^2 * 1000000, (100 * 4 * (10^13)^3)^2 * (1000000-r))
+
+-- Convert H₀ from meV to inverse seconds by dividing by ℏ in meV·s.
+def expansion (m : Nat × Nat) (lo hi : Nat) :=
+  band 100 lo hi (m.1 * mpcKm * 1602176634 * 10^12) (m.2 * 144 * mp * 1054571817)
+
+def lambda (m : Nat × Nat) :=
+  band (10^125) 2790 2900 (3 * 6847 * m.1^2) (10000 * (m.2 * 144 * mp^2)^2)
+
+def Horizon : Prop :=
+  -- The same unrounded inputs and operations supply both comparisons.
+  expansion nuFit 6701 6702 ∧ expansion (csd 29265) 6769 6770 ∧
+  expansion nuFit 6690 6790 ∧ expansion (csd 29265) 6690 6790 ∧
+  ¬ expansion nuFit 7200 7408 ∧ ¬ expansion (csd 29265) 7200 7408 ∧
+  lambda nuFit ∧ lambda (csd 29265) ∧ ¬ lambda (csd 0)
+
+theorem horizon : Horizon := by
+  unfold Horizon expansion lambda band
+  decide
+
+-- observations.n 44–51. Compare any rational rate p/q in hundredths of
+-- km/s/Mpc against all four intervals. Common CCHP+Planck input 6740.
+def Rates : Prop :=
+  (∀ p q, band 1 6690 6790 p q ∨ band 1 6702 7060 p q ∨ band 1 6563 6997 p q →
+      ¬ band 1 7200 7408 p q) ∧
+  band 1 6690 6790 6740 1 ∧ band 1 6702 7060 6740 1 ∧ band 1 6563 6997 6740 1
+
+theorem rates : Rates := by
+  refine ⟨?_,by unfold band; decide⟩
+  intro p q h k
+  have below {l u : Nat} (x : band 1 l u p q) (low : u < 7200) : False :=
+    Nat.not_le_of_lt (Nat.mul_lt_mul_of_pos_right low k.1) (Nat.le_trans k.2.1 x.2.2)
+  rcases h with a|a|a <;> exact below a (by decide)
+
+-- d4e7889:world_model/lib/obs_horizon_and_astro_anomalies.n 23–25
+-- evaluates cH₀/6. H₀ is in hundredths of km/s/Mpc here. Every member
+-- of the Planck band misses even the wider SPARC interval.
+def rar (h lo hi : Nat) :=
+  band (10^13) lo hi (299792458*h) (100*mpcKm*6)
+
+theorem sparc :
+    rar 7300 1180 1220 ∧ ¬ rar 6740 1180 1220 ∧
+    ∀ h, h ≤ 6790 → ¬ rar h 1140 1260 := by
+  refine ⟨by unfold rar band; decide,by unfold rar band; decide,?_⟩
+  intro h hi f
+  have m := Nat.mul_le_mul_left (10^13) (Nat.mul_le_mul_left 299792458 hi)
+  exact Nat.not_le_of_lt (by decide) (Nat.le_trans f.2.1 m)
+
+-- Three separate DESI DR2 combinations in d4e7889:world_model/lib/
+-- block3_cosmo_ym_reduction.n 56–63. Units are thousandths of −wₐ.
+-- Each archived 1+w₀ is a separate input. The error bar on −wₐ alone
+-- does not supply a joint likelihood.
+theorem slopes :
+    band 1 (620-220) (620+220) (spatial*162) 1 ∧
+    band 1 (860-230) (860+230) (spatial*248) 1 ∧
+    band 1 (1090-310) (1090+310) (spatial*333) 1 := by
+  unfold band
+  decide
+
+#print axioms horizon
+#print axioms rates
+#print axioms sparc
+#print axioms slopes
+
+section
+open FTN.Hamilton FTN.Hamilton.Scalar SpinProbe.Photon.Field
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+
+/-- The archived cubic 1+w(a) = εa³ in x = 1−a. Use the existing
+formal polynomial derivative, with the other coordinates unused. -/
+def offset (e : R) : Poly R :=
+  let a : Poly R := .fixed 1 + -.coordinate .x
+  .fixed e * (a*a*a)
+
+theorem thawDerivative (e : R) :
+    eval (fun _ => 0) (offset e) = e ∧
+    eval (fun _ => 0) (partialAt .x (offset e)) =
+      -((eval (fun _ => 0) (offset e) + eval (fun _ => 0) (offset e)) +
+        eval (fun _ => 0) (offset e)) := by
+  have value : eval (fun _ => 0) (offset e) = e := by
+    change e * ((1 + -0)*(1 + -0)*(1 + -0)) = e
+    rw [neg_zero,add_zero,mul_one,mul_one,mul_one]
+  refine ⟨value,?_⟩
+  rw [value]
+  let a : R := 1 + -0
+  let d : R := 0 + -1
+  change 0 * (a*a*a) + e * ((d*a + a*d)*a + (a*a)*d) = -((e+e)+e)
+  have v : a = 1 := by unfold a; rw [neg_zero,add_zero]
+  have u : d = -1 := zero_add _
+  rw [zero_mul,zero_add,v,u,mul_one,one_mul,mul_one,mul_one,one_mul,mul_add,mul_add,
+    mul_neg,mul_one,neg_add,neg_add]
+end
+#print axioms thawDerivative
+
+/-! ### Minimum discrepancy for two observations sharing a prediction
+
+2d10bd5:physics/ToE/src/suite/data/pantheon_plus.dat lines 250–251
+and 1459–1460. Within each pair both zHD and zHEL agree. Use MU_SH0ES
+and the diagonal uncertainty in millionths. For a positive denominator v,
+u/v is the maximum standardized absolute discrepancy. The archived
+one-sigma criterion remains u = v. -/
+def common (lo gap a b u v : Nat) :=
+  ∃ x, lo*v ≤ x + a*u ∧ x ≤ lo*v + a*u ∧
+       (lo+gap)*v ≤ x + b*u ∧ x ≤ (lo+gap)*v + b*u
+
+theorem threshold (lo gap a b u v : Nat) :
+    common lo gap a b u v ↔ gap*v ≤ (a+b)*u := by
+  unfold common
+  rw [addMul lo gap v,addMul a b u]
+  constructor
+  · rintro ⟨x,_,p,q,_⟩
+    have h := Nat.le_trans q (Nat.add_le_add_right p (b*u))
+    rw [Nat.add_assoc] at h
+    exact cancel h
+  · intro h
+    rcases Nat.le_total (gap*v) (a*u) with p|p
+    · exact ⟨lo*v+gap*v,Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _),
+        Nat.add_le_add_left p _,Nat.le_add_right _ _,Nat.le_add_right _ _⟩
+    · refine ⟨lo*v+a*u,Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _),
+        Nat.le_refl _,?_,Nat.le_trans (Nat.add_le_add_left p _) (Nat.le_add_right _ _)⟩
+      rw [Nat.add_assoc]
+      exact Nat.add_le_add_left h _
+
+def Clashes : Prop :=
+  (∀ u v, common 34200500 778700 280568 218480 u v ↔ 778700*v ≤ 499048*u) ∧
+  (∀ u v, common 41589200 403100 225346 154715 u v ↔ 403100*v ≤ 380061*u) ∧
+  ¬ common 34200500 778700 280568 218480 1 1 ∧
+  ¬ common 41589200 403100 225346 154715 1 1
+
+theorem clashes : Clashes :=
+  ⟨threshold _ _ _ _,threshold _ _ _ _,
+    fun p => (by decide : ¬ 778700 ≤ 499048) ((threshold _ _ _ _ _ _).mp p),
+    fun p => (by decide : ¬ 403100 ≤ 380061) ((threshold _ _ _ _ _ _).mp p)⟩
+
+open SpinProbe.Photon.Field in
+def Result : Prop :=
+  Inflation ∧ Density ∧ Horizon ∧ Rates ∧ Clashes ∧
+  (∀ w, (45 ≤ spatial*w ∧ spatial*w ≤ 135) ↔ 15 ≤ w ∧ w ≤ 45) ∧
+  (∀ e : Int, eval (fun _ => 0) (offset e) = e ∧
+    eval (fun _ => 0) (partialAt .x (offset e)) = -((e+e)+e)) ∧
+  (band 1 (620-220) (620+220) (spatial*162) 1 ∧
+   band 1 (860-230) (860+230) (spatial*248) 1 ∧
+   band 1 (1090-310) (1090+310) (spatial*333) 1) ∧
+  (amplitude 72973525643 (10^13) ∧ ¬ amplitude 1000 127951 ∧ ¬ amplitude 1000 112562) ∧
+  (rar 7300 1180 1220 ∧ ¬ rar 6740 1180 1220 ∧
+    ∀ h, h ≤ 6790 → ¬ rar h 1140 1260) ∧
+  (∀ a b s, CatWISE.fits (CatWISE.masked 73 a b s) ↔
+    70 ≤ a*s.1 + b*s.2 ∧ a*s.1 + b*s.2 ≤ 97)
+
+theorem verify : Result := by
+  refine ⟨inflation,density,horizon,rates,clashes,thaw,?_,slopes,primordial,sparc,CatWISE.compatible⟩
+  intro e
+  obtain ⟨p,q⟩ := thawDerivative e
+  rw [p] at q
+  exact ⟨p,q⟩
+
+#print axioms threshold
+#print axioms clashes
+#print axioms verify
+end ToN.Evidence.Cosmos
+
+/-! ## The interval ledger from the archived Theory of Everything
+
+Source: be38ddf:verified_model/world_model/observations.n, lines 32–214,
+blob 9c50ce744b3b1ecb1ae45e537121b19244d59a59. The table transcribes
+every fixed two-sided test in source order. The three other marked
+challenges and the unmarked cross-comparisons are proved separately.
+Units are the archive's integer units. Ratio bounds are cross-multiplied
+before comparison. A strict upper limit U becomes the inclusive U − 1.
+
+The ℬₘ rows compare an external calculation or control with a supplied
+band. The other comparisons also include alternative hypotheses. A mark
+records membership only. Counting marks does not measure predictive
+accuracy. For provenance, the four finite-lattice mass comparisons are
+tagged separately and removed from the main suite. None of these rows
+asserts the existence of a continuum Yang–Mills gap. -/
+namespace ToN.Evidence.Intervals
+
+inductive Origin where
+  | comparison | benchmark | lattice
+
+inductive Verdict where
+  | below | inBand | above
+
+structure Row where
+  line : Nat
+  label : String
+  origin : Origin
+  lo : Nat
+  value : Nat
+  hi : Nat
+  expected : Verdict
+
+def Row.correct (r : Row) : Prop :=
+  r.lo < r.hi ∧ match r.expected with
+    | .below => r.value < r.lo
+    | .inBand => r.lo ≤ r.value ∧ r.value ≤ r.hi
+    | .above => r.hi < r.value
+
+def Row.check (r : Row) : Bool :=
+  decide (r.lo < r.hi) && match r.expected with
+    | .below => decide (r.value < r.lo)
+    | .inBand => decide (r.lo ≤ r.value ∧ r.value ≤ r.hi)
+    | .above => decide (r.hi < r.value)
+
+private theorem splitAnd {a b : Bool} (h : (a && b) = true) : a = true ∧ b = true := by
+  cases a with
+  | false => cases h
+  | true => exact ⟨rfl,h⟩
+
+theorem Row.read {r : Row} (p : r.check = true) : r.correct := by
+  obtain ⟨a,b⟩ := splitAnd p
+  refine ⟨of_decide_eq_true a, ?_⟩
+  cases e : r.expected <;> rw [e] at b <;> exact of_decide_eq_true b
+
+-- L137–141. Keep the exact input α₀ = 72973525643 / 10^13.
+private def alphaNum : Nat := 3*72973525643^4
+private def alphaDen : Nat := 4*(10^13)^4
+
+-- Each row records line, label, origin, lower bound, value, upper bound and verdict.
+def archive : List Row :=
+  [
+    ⟨36, "P18:nₛ(57)✓", .comparison, (9607*57), (10000*55), (9691*57), .inBand⟩,
+    ⟨37, "P18:nₛ(60)✓", .comparison, (9607*60), (10000*58), (9691*60), .inBand⟩,
+    ⟨38, "P18:nₛ(10)✗", .comparison, (9607*10), (10000*8), (9691*10), .below⟩,
+    ⟨40, "BK18:rₜ(57)✓", .comparison, 0, (1000*12), (36*57^2-1), .inBand⟩,
+    ⟨43, "BK18:r_q✗", .benchmark, 0, (1000*8), (36*57-1), .above⟩,
+    ⟨53, "P18:Nₑff(3)✓", .comparison, 2660, (1000*3+44), 3320, .inBand⟩,
+    ⟨54, "P18:Nₑff(4)✗", .benchmark, 2660, 4000, 3320, .above⟩,
+    ⟨56, "P18:Ωₖ✓", .benchmark, 0, 1, 50, .inBand⟩,
+    ⟨57, "P18:Ωₖ(1)✗", .benchmark, 0, 10000, 50, .above⟩,
+    ⟨59, "BBN:Yₚ✓", .benchmark, 2419, 2470, 2487, .inBand⟩,
+    ⟨61, "P18:16/3✓", .comparison, (528*3), (100*16), (544*3), .inBand⟩,
+    ⟨62, "P18:Ωᵇ0✗", .benchmark, (528*3), 0, (544*3), .below⟩,
+    ⟨64, "CSD₃:ηᴮ✓", .benchmark, 604, 612, 620, .inBand⟩,
+    ⟨65, "ηᴮ:N1✗", .benchmark, 604, 240, 620, .below⟩,
+    ⟨66, "ηᴮ:dec✗", .benchmark, 604, 583, 620, .below⟩,
+    ⟨67, "ηᴮ:r4✗", .benchmark, 604, 562, 620, .below⟩,
+    ⟨69, "DESI:wₐ✓", .comparison, 45, (3*25), 135, .inBand⟩,
+    ⟨70, "DESI:Λ✗", .comparison, 45, (3*0), 135, .below⟩,
+    ⟨73, "DESI:Σmν✓", .benchmark, 0, 59, 71, .inBand⟩,
+    ⟨74, "DESI:Σmν(deg)✗", .benchmark, 0, 150, 71, .above⟩,
+    ⟨76, "KATRIN:mᵦ✓", .benchmark, 0, 89, 4499, .inBand⟩,
+    ⟨77, "KATRIN:eV✗", .benchmark, 0, 5000, 4499, .above⟩,
+    ⟨79, "KiDS:S₈✓", .benchmark, 797, 815, 833, .inBand⟩,
+    ⟨81, "Bullet:DM✓", .benchmark, 60, 80, 100, .inBand⟩,
+    ⟨82, "Bullet:MOND✗", .benchmark, 60, 0, 100, .below⟩,
+    ⟨84, "SPARC:SH0ES✓", .benchmark, 1180, 1182, 1220, .inBand⟩,
+    ⟨85, "SPARC:P18✗", .benchmark, 1180, 1091, 1220, .below⟩,
+    ⟨87, "CatWISE:ΔT✓", .comparison, 140, (73+82), 170, .inBand⟩,
+    ⟨89, "P18:Q₂✗", .benchmark, 0, 59, 10, .above⟩,
+    ⟨90, "GW170817:c✓", .comparison, 0, (1-1), 1, .inBand⟩,
+    ⟨91, "GW170817:sub✗", .benchmark, 0, 100, 1, .above⟩,
+    ⟨93, "GW250114:A✓", .benchmark, 367000, 400000, 433000, .inBand⟩,
+    ⟨94, "GW250114:dec✗", .benchmark, 367000, 200000, 433000, .below⟩,
+    ⟨97, "MICROSCOPE:η✓", .comparison, 0, (1-1), 14, .inBand⟩,
+    ⟨99, "PDG:sin²θʷ✓", .benchmark, 2310, 2312, 2315, .inBand⟩,
+    ⟨101, "PDG:4/9✗", .comparison, (2310*9), (10000*4), (2315*9), .above⟩,
+    ⟨104, "PSI:θ̄✓", .comparison, 0, 0, 9, .inBand⟩,
+    ⟨105, "PSI:θ̄1✗", .benchmark, 0, 100000000000, 9, .above⟩,
+    ⟨107, "PDG:mτ✓", .benchmark, 177674, 177697, 177698, .inBand⟩,
+    ⟨109, "PDG:mτ(Mz)✗", .benchmark, 177674, 175647, 177698, .below⟩,
+    ⟨111, "PDG:|Vᶜᵇ|✓", .comparison, (4100*24), 100000, (4230*24), .inBand⟩,
+    ⟨114, "PDG:1/12✗", .comparison, (4100*12), 100000, (4230*12), .above⟩,
+    ⟨116, "NuFIT:θ₂₃✓", .comparison, (430*2), 1000, (575*2), .inBand⟩,
+    ⟨118, "WP25:g-2✓", .benchmark, 0, 385, 1274, .inBand⟩,
+    ⟨119, "LZ:0✓", .benchmark, 0, 0, 1, .inBand⟩,
+    ⟨122, "Lat:m_G✓", .lattice, 340, 374, 390, .inBand⟩,
+    ⟨123, "Lat:m_G0✗", .lattice, 340, 0, 390, .below⟩,
+    ⟨125, "PDG:αₛ(Mz)✓", .benchmark, 1171, 1180, 1189, .inBand⟩,
+    ⟨126, "PDG:αₛ↑✗", .benchmark, 1171, 3120, 1189, .above⟩,
+    ⟨129, "BBN:1/7(1σ)✗", .benchmark, 242, 250, 248, .above⟩,
+    ⟨131, "BBN:1/7(2σ)✓", .benchmark, 239, 250, 251, .inBand⟩,
+    ⟨133, "SPA:nₛ(60)✓", .comparison, (965*60), (1000*58), (971*60), .inBand⟩,
+    ⟨135, "ACT:nₛ(60)✗", .comparison, (9709*60), (10000*58), (9777*60), .below⟩,
+    ⟨141, "P18:Aₛ(α₀)✓", .comparison, (20695*alphaDen), (10^13*alphaNum), (21283*alphaDen), .inBand⟩,
+    ⟨142, "P18:Aₛ(Mz)✗", .benchmark, 20695, 27983, 21283, .above⟩,
+    ⟨143, "P18:Aₛ(UV)✗", .benchmark, 20695, 46719, 21283, .above⟩,
+    ⟨145, "P18:Λ_ν✓", .benchmark, 2790, 2816, 2900, .inBand⟩,
+    ⟨146, "P18:Λ_CSD✓", .benchmark, 2790, 2874, 2900, .inBand⟩,
+    ⟨147, "P18:Λ_0✗", .benchmark, 2790, 2708, 2900, .below⟩,
+    ⟨149, "DESI:16/3✗", .comparison, (51243*3), (10000*16), (53247*3), .above⟩,
+    ⟨151, "ηth:eq✗", .benchmark, 608, 660, 616, .above⟩,
+    ⟨152, "ηth:0✗", .benchmark, 608, 566, 616, .below⟩,
+    ⟨153, "ηth:r6✓", .benchmark, 608, 608, 616, .inBand⟩,
+    ⟨155, "GST:θ_C✓", .benchmark, 2621500, 2700000, 2782000, .inBand⟩,
+    ⟨157, "TM1:θ₁₂✓", .benchmark, 8244540, 9340000, 9770220, .inBand⟩,
+    ⟨159, "DYB:CSD₃✓", .benchmark, 2140, 2226, 2260, .inBand⟩,
+    ⟨160, "DYB:TBM✗", .benchmark, 2140, 0, 2260, .below⟩,
+    ⟨162, "DYB:Cab✗", .benchmark, 2289800, 2700000, 2418200, .above⟩,
+    ⟨164, "NuFIT:Δm²✓", .benchmark, 354480, 361000, 364680, .inBand⟩,
+    ⟨166, "PDG:mₜ✓", .benchmark, 17228, 17260, 17286, .inBand⟩,
+    ⟨167, "PDG:mₜ(SM)✗", .benchmark, 17228, 17120, 17286, .below⟩,
+    ⟨169, "PDG:mₕ(3L)✓", .benchmark, 12509, 12510, 12531, .inBand⟩,
+    ⟨170, "PDG:mₕ(1L)✗", .benchmark, 12509, 12980, 12531, .above⟩,
+    ⟨172, "CKM:6z✗", .benchmark, 405, 759, 432, .above⟩,
+    ⟨174, "CKM:2uc✓", .benchmark, 8746, 8894, 9102, .inBand⟩,
+    ⟨175, "CKM:Fuc✗", .benchmark, 8746, 4447, 9102, .below⟩,
+    ⟨177, "CKM:d3z✓", .benchmark, 0, 7, 30, .inBand⟩,
+    ⟨178, "CKM:4z✗", .benchmark, 0, 180, 30, .above⟩,
+    ⟨179, "CKM:u3z✗", .benchmark, 0, 48, 30, .above⟩,
+    ⟨180, "CKM:VcbUV✗", .benchmark, 0, 61, 30, .above⟩,
+    ⟨182, "UV:b/τ✓", .benchmark, 0, 97, 300, .inBand⟩,
+    ⟨183, "UV:t/g✓", .benchmark, 0, 96, 300, .inBand⟩,
+    ⟨184, "UV:s/d✓", .benchmark, 0, 31, 300, .inBand⟩,
+    ⟨185, "UV:u/e✓", .benchmark, 0, 49, 300, .inBand⟩,
+    ⟨186, "UV:c/d✓", .benchmark, 0, 7, 300, .inBand⟩,
+    ⟨187, "UV:c/τ,d/e✗", .benchmark, 0, 503, 300, .above⟩,
+    ⟨188, "UV:s/e✗", .benchmark, 0, 608, 300, .above⟩,
+    ⟨190, "ν:atm0✗", .benchmark, 0, 247, 200, .above⟩,
+    ⟨191, "ν:atmR✓", .benchmark, 0, 106, 200, .inBand⟩,
+    ⟨192, "ν:CP0✗", .benchmark, 0, 235, 200, .above⟩,
+    ⟨193, "ν:CPR✗", .benchmark, 0, 212, 200, .above⟩,
+    ⟨195, "CatWISE:kin✗", .benchmark, 195, 100, 245, .below⟩,
+    ⟨196, "CatWISE:raw✓", .benchmark, 195, 215, 245, .inBand⟩,
+    ⟨198, "SPARC:P18(3σ)✗", .benchmark, 1140, 1091, 1260, .below⟩,
+    ⟨199, "H₀:clump✗", .benchmark, 7200, 7050, 7408, .below⟩,
+    ⟨205, "SU3:G✓", .lattice, 1627, 1653, 1679, .inBand⟩,
+    ⟨206, "SU3:G0✗", .lattice, 1627, 0, 1679, .below⟩,
+    ⟨208, "PDG:αₛ(τ)✓", .benchmark, 3000, 3120, 3250, .inBand⟩,
+    ⟨210, "PDG:αₛ(TeV)✗", .benchmark, 870, 1180, 900, .above⟩,
+    ⟨213, "LZ:loop✓", .benchmark, 0, 0, 116640, .inBand⟩,
+    ⟨214, "LZ:dir✗", .benchmark, 0, 127449, 116640, .above⟩ ]
+
+def main : List Row := archive.filter fun r =>
+  match r.origin with
+  | .lattice => false
+  | .benchmark => true
+  | .comparison => true
+
+def InOrder (start : Nat) : List Row → Bool
+  | [] => true
+  | r :: rs => decide (start < r.line) && InOrder r.line rs
+
+def admitted (r : Row) : Bool :=
+  decide (r.lo ≤ r.value ∧ r.value ≤ r.hi)
+
+def Checked (rs : List Row) (n hits : Nat) : Prop :=
+  rs.length = n ∧ (rs.filter admitted).length = hits ∧ InOrder 0 rs = true ∧
+    ∀ r, r ∈ rs → r.correct
+
+private theorem allCorrect (rs : List Row) (h : rs.all Row.check = true) :
+    ∀ r, r ∈ rs → r.correct := by
+  induction rs with
+  | nil => intro r p; cases p
+  | cons a t ih =>
+    obtain ⟨p,q⟩ := splitAnd (show (a.check && t.all Row.check) = true from h)
+    intro r m
+    cases m with
+    | head => exact Row.read p
+    | tail _ e => exact ih q r e
+
+set_option maxRecDepth 4096 in
+theorem fixed : Checked main 97 49 :=
+  ⟨rfl,rfl,rfl,allCorrect _ rfl⟩
+
+set_option maxRecDepth 4096 in
+theorem archiveReplay : Checked archive 101 51 :=
+  ⟨rfl,rfl,rfl,allCorrect _ rfl⟩
+
+-- L71 DESI:HDE✗, L102 SuperK:SU5✗ and L120 LZ:tree✗.
+-- The thawing window quotes −wₐ. No positive wₐ can have that sign.
+def Challenges : Prop :=
+  (∀ k x : Nat, 45 ≤ x → x ≤ 135 → (k+1)+x ≠ 0) ∧
+  ¬ (240 < (1 : Nat)) ∧ (∀ excess : Nat, ¬ (0 ≤ excess+2 ∧ excess+2 ≤ 1))
+
+theorem challenges : Challenges :=
+  ⟨fun k x _ _ => Nat.ne_of_gt (Nat.lt_of_lt_of_le (Nat.succ_pos k) (Nat.le_add_right _ x)),
+   by decide,fun n h => Nat.not_succ_le_self 0 (Nat.le_of_succ_le_succ
+     (Nat.le_trans (Nat.succ_le_succ (Nat.succ_pos n)) h.2))⟩
+
+-- L48–51. Joint membership and three disjoint pairs for the Hubble bands.
+def Within (x lower upper : Nat) : Prop := lower ≤ x ∧ x ≤ upper
+
+def Hubble : Prop :=
+  (∀ x, Within x 6690 6790 ∨ Within x 6702 7060 ∨ Within x 6563 6997 →
+    ¬ Within x 7200 7408) ∧
+  Within 6740 6690 6790 ∧ Within 6740 6702 7060 ∧ Within 6740 6563 6997
+
+theorem hubble : Hubble := by
+  refine ⟨?_,⟨by decide,by decide⟩,⟨by decide,by decide⟩,⟨by decide,by decide⟩⟩
+  intro x h other
+  rcases h with a|b|c
+  · exact (by decide : ¬7200 ≤ 6790) (Nat.le_trans other.1 a.2)
+  · exact (by decide : ¬7200 ≤ 7060) (Nat.le_trans other.1 b.2)
+  · exact (by decide : ¬7200 ≤ 6997) (Nat.le_trans other.1 c.2)
+
+-- L95,127,200–203,211. Retain the strict direction in the source.
+def OrderTests : Prop :=
+  (240000 < (400000 : Nat)) ∧ (0 < (4*2+3)*3 - 2*(6 : Nat) ∧ 1180 < (3120 : Nat)) ∧
+  (730 - 705 < 730 - (674 : Nat)) ∧ (991454 < (992800 : Nat)) ∧ ¬ (1 ≤ (0 : Nat)) ∧
+  (∀ r l : Nat, r < l → ¬ l ≤ r) ∧ (6*139570 < (938272 : Nat))
+
+theorem orderTests : OrderTests :=
+  ⟨by decide,by decide,by decide,by decide,by decide,fun _ _ h => Nat.not_le_of_gt h,by decide⟩
+
+-- L25–26,34. Membership alone never determines a unique constant.
+theorem bothEndpoints {a b : Nat} (ab : a < b) :
+    Within a a b ∧ Within b a b ∧ a ≠ b :=
+  ⟨⟨Nat.le_refl _,Nat.le_of_lt ab⟩,⟨Nat.le_of_lt ab,Nat.le_refl _⟩,Nat.ne_of_lt ab⟩
+
+-- The main theorem excludes the four finite glueball rows.
+def Result : Prop :=
+  Checked main 97 49 ∧ Challenges ∧ Hubble ∧ OrderTests ∧
+  (∀ a b, a < b → Within a a b ∧ Within b a b ∧ a ≠ b)
+
+theorem verify : Result := ⟨fixed,challenges,hubble,orderTests,fun _ _ h => bothEndpoints h⟩
+
+#print axioms archiveReplay
+#print axioms fixed
+#print axioms verify
+end ToN.Evidence.Intervals
+
+/-! ### Exact replay of the archived laboratory comparisons
+
+9cd7cc0:nc/toe. Tables below transcribe the three data files and the
+reduced rational values of the closed audit expressions, including
+empirical inputs and approximants where present. The comparison is
+proved here. A comparison of an archived value does not derive that
+value from N. Rows retain both versions of repeated tests. Each block
+uses the original audit names and source line numbers.
+
+The archive's 05_driver.n lines 451–497 give the two- and three-sigma
+inclusive thresholds and the nonnegative upper-limit convention.
+Only nc-prefixed cases are negative controls. A failed model variant
+remains a miss even when the archive anticipated it.
+
+Scope is the four numbered files and rungs 02–15. The two versions
+of the isolated photon are handled separately. The gapless Yang–Mills
+control in 02_quarks_and_forces.n line 1052 is outside this result.
+-/
+namespace ToN.Evidence.Lab
+
+inductive Target where
+  | measured (center : Int) (error divisor : Nat)
+  | limit (upper divisor : Nat)
+
+inductive Outcome where
+  | pass | tension | miss
+
+structure Audit where
+  target : Target
+  numerator : Int
+  denominator : Nat
+  expected : Outcome
+  negativeControl : Bool := false
+
+/-- Compare p/q with c/d ± e/d by clearing both positive denominators. -/
+def accepted (a : Audit) : Bool :=
+  let p := a.numerator
+  let q := a.denominator
+  let valid := decide (0 < q)
+  match a.target with
+  | .measured c e d =>
+      let distance := (p * Int.ofNat d - c * Int.ofNat q).natAbs
+      let sigma := e * q
+      valid && decide (0 < d) && decide (0 < e) &&
+        match a.expected with
+        | .pass => decide (distance ≤ 2*sigma)
+        | .tension => decide (2*sigma < distance) && decide (distance ≤ 3*sigma)
+        | .miss => decide (3*sigma < distance)
+  | .limit m d =>
+      let inside := decide (0 ≤ p) && decide (p.natAbs * d ≤ m * q)
+      valid && decide (0 < d) &&
+        match a.expected with
+        | .pass => inside
+        | .tension => false
+        | .miss => !inside
+
+private def test (t : Target) (p : Int) (q : Nat) (outcome : Outcome) : Audit :=
+  ⟨t,p,q,outcome,false⟩
+
+private def control (t : Target) (p : Int) (q : Nat) : Audit :=
+  ⟨t,p,q,.miss,true⟩
+
+/-- One unit of error is 1/10. Both included endpoints and the
+nonnegative lower end of the upper-bound test are consequential. -/
+theorem edges :
+    accepted (test (.measured 0 1 10) (-1) 5 .pass) = true ∧
+    accepted (test (.measured 0 1 10) 3 10 .tension) = true ∧
+    accepted (test (.measured 0 1 10) 31 100 .miss) = true ∧
+    accepted (test (.limit 1 10) (-1) 10 .pass) = false ∧
+    accepted (test (.limit 1 10) 1 10 .pass) = true ∧
+    accepted (test (.limit 1 10) 0 0 .pass) = false := by decide
+
+-- nc/toe/data/*.n, in order of first use
+private def obs_lep_n_nu : Target := .measured 29963 74 10000
+private def obs_goldhaber_helicity : Target := .measured (-10) 3 10
+private def obs_sno_cc_nc_ratio : Target := .measured 173 24 500
+private def obs_nufit_sin2_t12 : Target := .measured 307 13 1000
+private def obs_nufit_sin2_t23 : Target := .measured 546 21 1000
+private def obs_dayabay_sin2_t13 : Target := .measured 220 7 10000
+private def obs_dayabay_sin2_2t13 : Target := .measured 851 24 10000
+private def obs_vandyck1987_g_cpt : Target := .measured 5 21 10000000000000
+private def obs_pdg_mass_cpt_bound : Target := .limit 1 125000000
+private def obs_pdg_charge_cpt_bound : Target := .limit 1 25000000
+private def obs_borexino2015_decay_bound : Target := .limit 1 1000000000000000000
+private def obs_annih_2gamma_ratio : Target := .measured 10000 1 10000
+private def obs_electron_antibunching : Target := .measured (-5) 1 5
+private def obs_bertozzi1964_half_mev_v2 : Target := .measured 15 1 20
+private def obs_guiragossian1975_slac_v_bound : Target := .limit 1 5000000
+private def obs_fan2023_g_over_2_tree_scale : Target := .measured 2503 5 2500
+private def obs_fan2023_g_over_2_precision : Target := .measured 100115965 1 100000000
+private def obs_bailey1977_time_dilation : Target := .measured 29322 27 1000
+private def obs_pdg2024_muon_tau_cpt : Target := .measured 1 4 50000
+private def obs_bnl_muon_g_cpt : Target := .measured (-11) 12 10000000000
+private def obs_meyer2000_charge_univ : Target := .measured (-11) 21 10000000000
+private def obs_meg2024_mu_egamma_bound : Target := .limit 3 20000000000000
+private def obs_michel_endpoint_ratio : Target := .measured 1000 1 2000
+private def obs_fnal_g_mu_tree_scale : Target := .measured 2503 5 2500
+private def obs_amu_minus_ae_coarse : Target := .measured 12537 200000 2000000000
+private def obs_fnal_g_mu_precision : Target := .measured 100116592 1 100000000
+private def obs_amu_minus_ae_precision : Target := .measured 12537 200 2000000000
+private def obs_pdg2024_tau_mass_cpt : Target := .limit 7 25000
+private def obs_cms2024_g_tau_over_2 : Target := .measured 5005 13 5000
+private def obs_pdg2024_tau_egamma_bound : Target := .limit 33 1000000000
+private def obs_pdg2024_tau_mugamma_bound : Target := .limit 11 250000000
+private def obs_lep_three_gen_ceiling : Target := .measured 29963 74 10000
+private def obs_tau_michel_e_endpoint : Target := .measured 1000 1 2000
+private def obs_tau_lfu_ratio_coarse : Target := .measured 9759 500 10000
+private def obs_tau_lfu_ratio_precision : Target := .measured 9759 28 10000
+private def obs_lep2_kappa_gamma : Target := .measured 491 21 500
+private def obs_atlas_w_mass_cpt : Target := .measured (-29) 28 1000
+private def obs_lhc_w_helicity_fr : Target := .measured (-8) 7 1000
+private def obs_atlas2021_w_tau_mu_univ : Target := .measured 992 13 1000
+private def obs_lhc_w_helicity_f0 : Target := .measured 693 14 1000
+private def obs_lep_z_mu_e_univ : Target := .measured 10009 28 10000
+private def obs_lep_z_tau_e_univ : Target := .measured 10019 32 10000
+private def obs_pdg2024_rho0 : Target := .measured 100031 19 100000
+private def obs_lep_sld_al : Target := .measured 1499 18 10000
+private def obs_pdg_z_2gamma_bound : Target := .limit 73 5000000
+private def obs_atlas2023_z_emu_bound : Target := .limit 131 500000000
+private def obs_lep_sin2w_tree_scale : Target := .measured 23153 1000 100000
+private def obs_lep_ga_tree_scale : Target := .measured (-50123) 250 100000
+private def obs_lep_sin2w_precision : Target := .measured 23153 16 100000
+private def obs_lep_ga_precision : Target := .measured (-50123) 26 100000
+private def obs_lhc_kappa_w : Target := .measured 50 3 50
+private def obs_lhc_kappa_z : Target := .measured 50 3 50
+private def obs_lhc_kappa_tau : Target := .measured 100 7 100
+private def obs_cms_mu_hmumu : Target := .measured 119 43 100
+private def obs_cms_cp_odd_fa3_bound : Target := .limit 17 10000
+private def obs_lhc_h_emu_bound : Target := .limit 7 20000
+private def obs_cms_kappa_gamma : Target := .measured 112 9 100
+private def obs_lep_ca : Target := .measured 289 22 100
+private def obs_lep_cf : Target := .measured 13 1 10
+private def obs_lep_ca_over_cf : Target := .measured 111 8 50
+private def obs_pdg_alphas_drop : Target := .measured 194 15 1000
+private def obs_baumann1988_neutron_charge : Target := .measured (-4) 11 10000000000000000000000
+private def obs_bressi2011_hydrogen_neutrality : Target := .limit 1 1000000000000000000000
+private def obs_primex2020_pi0_nc_ratio : Target := .measured 1007 15 1000
+private def obs_callan_gross_spin_half : Target := .measured 20 1 20
+private def obs_hera_au : Target := .measured 50 3 100
+private def obs_hera_vu : Target := .measured 19 3 100
+private def obs_delta_pp_charge : Target := .measured 2000 1 1000
+private def obs_delta_minus_charge : Target := .measured (-1000) 1 1000
+private def obs_hera_ad : Target := .measured (-27) 6 50
+private def obs_hera_vd : Target := .measured (-19) 35 100
+private def obs_qweak2018_proton_qw : Target := .measured 719 45 10000
+private def obs_marathon2022_3sig_lo : Target := .limit 7 25
+private def obs_marathon2022_nachtmann_hi : Target := .limit 4 1
+private def obs_pves2018_c1d : Target := .measured 3389 25 10000
+private def obs_apv_cs133_qw : Target := .measured (-3641) 21 50
+private def obs_pdg2024_vud : Target := .measured 97367 32 100000
+private def obs_marathon2022_f2n_f2p_highx : Target := .measured 43 5 100
+private def obs_omega_minus_charge : Target := .measured (-1000) 1 1000
+private def obs_bes2009_r_260gev : Target := .measured 2218 91 1000
+private def obs_pdg2024_cabibbo_sum : Target := .measured 9985 7 10000
+private def obs_lambda_c_charge : Target := .measured 1000 1 1000
+private def obs_charm_delta_r : Target := .measured 1379 114 1000
+private def obs_lep_rc : Target := .measured 1721 30 10000
+private def obs_lep_ac : Target := .measured 670 27 1000
+private def obs_kl_mumu_gim_bound : Target := .limit 1 100000000
+private def obs_cleo2007_r_696gev : Target := .measured 3597 69 1000
+private def obs_pdg2024_epsilon_k : Target := .measured 2228 11 1000000
+private def obs_lambda_b_charge : Target := .measured 0 1 1000
+private def obs_bottom_delta_r : Target := .measured 283 75 1000
+private def obs_lep_ab : Target := .measured 923 20 1000
+private def obs_lhc_kappa_b : Target := .measured 51 7 50
+private def obs_petra_r_34gev : Target := .measured 388 3 100
+private def obs_lep_rb : Target := .measured 21629 66 100000
+private def obs_atlas2013_top_charge : Target := .measured 320 41 500
+private def obs_lhc2020_w_fr : Target := .measured (-8) 7 1000
+private def obs_lhc_kappa_t : Target := .measured 99 12 100
+private def obs_lep_rb_retest : Target := .measured 21629 66 100000
+private def obs_compton1923_ratio : Target := .measured 200 3 100
+private def obs_kusch1948_ae : Target := .measured 119 5 100000
+private def obs_fan2023_ae : Target := .measured 115965218059 13 100000000000000
+private def obs_opal2006_delta_alpha : Target := .measured 220 39 50000
+private def obs_lamb1947_shift_mhz : Target := .measured 1000 100 1
+private def obs_lep_z_inv_over_ll : Target := .measured 5943 16 1000
+private def obs_pdg2024_w_br_had : Target := .measured 6741 27 10000
+private def obs_e158_s2w_lowq2 : Target := .measured 2397 13 10000
+private def obs_lhc_kappa_gamma : Target := .measured 101 6 100
+private def obs_pdg2024_tau_br_ratio : Target := .measured 4881 14 5000
+private def obs_bes_r_260 : Target := .measured 2218 91 1000
+private def obs_cleo_r_696 : Target := .measured 3597 69 1000
+private def obs_petra_r_34 : Target := .measured 388 3 100
+private def obs_pdg_r_tau : Target := .measured 3640 13 1000
+private def obs_pdg_proton_mev : Target := .measured 938272 1 1000
+private def obs_pdg_inv_alphas_shift : Target := .measured 527 35 100
+private def obs_lhc_as_1tev : Target := .measured 90 9 1000
+private def obs_nist_balmer_lyman_ratio : Target := .measured 10797 4 2000
+private def obs_inv_alpha_193_lep2 : Target := .measured 1274 21 10
+private def ub_ch_bare_proximity : Target := .limit 3 10000
+private def obs_inv_alpha_0_morel2020 : Target := .measured 137035999206 11 1000000000
+private def obs_b_ratio_pdg : Target := .measured 3586 11 5000
+private def obs_delta_inv_alpha_lep_mz : Target := .measured 43163 5 10000
+private def obs_inv_alpha_mz_pdg : Target := .measured 127951 9 1000
+private def obs_s2w_mz_pdg : Target := .measured 11561 2 50000
+private def obs_wilkinson1963_ae : Target := .measured 1159622 27 1000000000
+private def obs_wesley1971_ae : Target := .measured 11596577 35 10000000000
+private def obs_vandyck1987_ae : Target := .measured 11596521884 43 10000000000000
+private def obs_fan2023_g_over_2 : Target := .measured 100115965218059 13 100000000000000
+private def obs_alpha_s_mz_pdg : Target := .measured 1180 9 10000
+
+-- 01_leptons_and_bosons.n
+private def part01 : List Audit := [
+  test obs_lep_n_nu 3 1 .pass, -- 240 pass_lep_n_nu
+  test obs_goldhaber_helicity (-1) 1 .pass, -- 241 pass_goldhaber_hel
+  test obs_sno_cc_nc_ratio 1 3 .pass, -- 242 pass_sno_cc_nc
+  test obs_nufit_sin2_t12 1 3 .tension, -- 243 tension_unbroken_a4_s12
+  test obs_nufit_sin2_t23 1 2 .tension, -- 244 tension_unbroken_a4_s23
+  test obs_dayabay_sin2_t13 0 1 .miss, -- 245 honest_fail_unbroken_s13
+  test obs_nufit_sin2_t12 467 1467 .pass, -- 248 pass_tm1_s12
+  control obs_sno_cc_nc_ratio 1 1, -- 251 nc1_massless_sno
+  control obs_dayabay_sin2_2t13 0 1, -- 252 nc2_massless_dayabay
+  control obs_goldhaber_helicity 1 1, -- 253 nc3_right_handed_nu
+  control obs_lep_n_nu 4 1, -- 254 nc4_four_flavors
+  control obs_nufit_sin2_t23 293 1000, -- 255 nc5a_tm1_real_cp_lo
+  control obs_nufit_sin2_t23 707 1000, -- 256 nc5b_tm1_real_cp_hi
+  test obs_vandyck1987_g_cpt 0 1 .pass, -- 467 pass_cpt_g_vandyck
+  test obs_pdg_mass_cpt_bound 0 1 .pass, -- 468 pass_cpt_mass
+  test obs_pdg_charge_cpt_bound 0 1 .pass, -- 469 pass_cpt_charge
+  test obs_borexino2015_decay_bound 0 1 .pass, -- 470 pass_borexino_stable
+  test obs_annih_2gamma_ratio 1 1 .pass, -- 471 pass_annih_2gamma
+  test obs_electron_antibunching (-1) 1 .pass, -- 472 pass_pauli_antibunch
+  test obs_bertozzi1964_half_mev_v2 3 4 .pass, -- 473 pass_bertozzi_rel_v2
+  test obs_guiragossian1975_slac_v_bound 261121 225000000000000 .pass, -- 474 pass_slac_rel_bound
+  test obs_fan2023_g_over_2_tree_scale 1 1 .pass, -- 475 pass_tree_g_coarse
+  test obs_fan2023_g_over_2_precision 1 1 .miss, -- 478 honest_fail_bare_g_fan23
+  control obs_fan2023_g_over_2_tree_scale 1 2, -- 481 nc1_classical_g
+  control obs_electron_antibunching 1 1, -- 482 nc2_boson_electron
+  control obs_pdg_mass_cpt_bound 1 100, -- 483 nc3_cpt_mass_viol
+  control obs_annih_2gamma_ratio 2 1, -- 484 nc4_1gamma_ratio
+  control obs_bertozzi1964_half_mev_v2 2 1, -- 485 nc5_newton_v2
+  test obs_bailey1977_time_dilation 2933 100 .pass, -- 544 pass_bailey_dilation
+  test obs_pdg2024_muon_tau_cpt 0 1 .pass, -- 545 pass_muon_tau_cpt
+  test obs_bnl_muon_g_cpt 0 1 .pass, -- 546 pass_muon_g_cpt
+  test obs_meyer2000_charge_univ 0 1 .pass, -- 547 pass_meyer_charge_univ
+  test obs_meg2024_mu_egamma_bound 0 1 .pass, -- 548 pass_meg_mu_egamma
+  test obs_michel_endpoint_ratio 21425 42849 .pass, -- 549 pass_michel_endpoint
+  test obs_fnal_g_mu_tree_scale 1 1 .pass, -- 550 pass_tree_g_mu_coarse
+  test obs_amu_minus_ae_coarse 0 1 .pass, -- 551 pass_amu_minus_ae_coarse
+  test obs_fnal_g_mu_precision 1 1 .miss, -- 554 honest_fail_g_mu_prec
+  test obs_amu_minus_ae_precision 0 1 .miss, -- 555 honest_fail_amu_ae_prec
+  control obs_bailey1977_time_dilation 1 1, -- 558 nc1_galilean_time
+  control obs_meg2024_mu_egamma_bound 1 100, -- 559 nc2_flavor_mixing_photon
+  control obs_fnal_g_mu_tree_scale 1 2, -- 560 nc3_classical_g_mu
+  control obs_michel_endpoint_ratio 1 1, -- 561 nc4_wrong_michel
+  test obs_pdg2024_tau_mass_cpt 0 1 .pass, -- 614 pass_tau_mass_cpt
+  test obs_cms2024_g_tau_over_2 1 1 .pass, -- 615 pass_cms_g_tau
+  test obs_pdg2024_tau_egamma_bound 0 1 .pass, -- 616 pass_tau_egamma
+  test obs_pdg2024_tau_mugamma_bound 0 1 .pass, -- 617 pass_tau_mugamma
+  test obs_lep_three_gen_ceiling 3 1 .pass, -- 618 pass_three_gen_ceiling
+  test obs_tau_michel_e_endpoint 6044765 12089529 .pass, -- 619 pass_tau_michel_e
+  test obs_tau_lfu_ratio_coarse 1 1 .pass, -- 620 pass_tau_lfu_coarse
+  test obs_tau_lfu_ratio_precision 1 1 .miss, -- 623 honest_fail_massless_lfu
+  control obs_cms2024_g_tau_over_2 1 2, -- 626 nc1_classical_g_tau
+  control obs_pdg2024_tau_egamma_bound 1 100, -- 627 nc2_flavor_mix_tau
+  control obs_lep_three_gen_ceiling 4 1, -- 628 nc3_fourth_gen
+  control obs_tau_lfu_ratio_coarse 2 1, -- 629 nc4_2x_lfu_bias
+  test obs_lep2_kappa_gamma 1 1 .pass, -- 698 pass_lep2_kappa_gamma
+  test obs_atlas_w_mass_cpt 0 1 .pass, -- 699 pass_atlas_w_cpt_mass
+  test obs_lhc_w_helicity_fr 0 1 .pass, -- 700 pass_lhc_w_fr_chiral
+  test obs_atlas2021_w_tau_mu_univ 1 1 .pass, -- 701 pass_atlas_w_lfu
+  control obs_lep2_kappa_gamma 0 1, -- 704 nc1_proca_kappa
+  control obs_lhc_w_helicity_fr 1 3, -- 705 nc2_parity_fr
+  control obs_lhc_w_helicity_f0 0 1, -- 706 nc3_massless_f0
+  control obs_atlas2021_w_tau_mu_univ 2 1, -- 707 nc4_2x_lfu
+  test obs_lep_z_mu_e_univ 1 1 .pass, -- 773 pass_lep_z_mu_e
+  test obs_lep_z_tau_e_univ 1 1 .pass, -- 774 pass_lep_z_tau_e
+  test obs_pdg2024_rho0 1 1 .pass, -- 775 pass_pdg_rho0
+  test obs_lep_sld_al 92350000 628411409 .pass, -- 776 pass_lep_sld_al
+  test obs_pdg_z_2gamma_bound 0 1 .pass, -- 777 pass_landau_yang
+  test obs_atlas2023_z_emu_bound 0 1 .pass, -- 778 pass_atlas_z_emu
+  test obs_lep_sin2w_tree_scale 1856075183 8315251344 .pass, -- 779 pass_sin2w_tree_coarse
+  test obs_lep_ga_tree_scale (-1) 2 .pass, -- 780 pass_ga_tree_coarse
+  test obs_lep_sin2w_precision 1856075183 8315251344 .miss, -- 783 honest_fail_sin2w_prec
+  test obs_lep_ga_precision (-1) 2 .miss, -- 784 honest_fail_ga_prec
+  control obs_lep_sld_al 0 1, -- 787 nc1_parity_conserving_z
+  control obs_lep_sin2w_tree_scale 0 1, -- 788 nc2_degenerate_mw_mz
+  control obs_pdg_z_2gamma_bound 1 100, -- 789 nc3_landau_yang_viol
+  control obs_atlas2023_z_emu_bound 1 100, -- 790 nc4_fcnc_z_emu
+  test obs_lhc_kappa_w 1 1 .pass, -- 862 pass_kappa_w
+  test obs_lhc_kappa_z 1 1 .pass, -- 863 pass_kappa_z
+  test obs_lhc_kappa_tau 1 1 .pass, -- 864 pass_kappa_tau
+  test obs_cms_mu_hmumu 1 1 .pass, -- 865 pass_mu_hmumu
+  test obs_cms_cp_odd_fa3_bound 0 1 .pass, -- 866 pass_cp_even_0pp
+  test obs_lhc_h_emu_bound 0 1 .pass, -- 867 pass_h_emu_lfv
+  test obs_cms_kappa_gamma 0 1 .miss, -- 870 honest_fail_tree_kgamma
+  control obs_lhc_kappa_w 0 1, -- 873 nc1_decoupled_w
+  control obs_cms_cp_odd_fa3_bound 1 1, -- 874 nc2_pseudoscalar_0m
+  control obs_lhc_kappa_tau 1 17, -- 875 nc3_mass_blind_tau
+  control obs_lhc_h_emu_bound 1 100] -- 876 nc4_lfv_hemu
+
+-- 02_quarks_and_forces.n
+private def part02 : List Audit := [
+  test obs_lep_ca 3 1 .pass, -- 378 r09_lep_ca
+  test obs_lep_cf 4 3 .pass, -- 379 r09_lep_cf
+  test obs_lep_ca_over_cf 9 4 .pass, -- 380 r09_lep_ca_over_cf
+  test obs_pdg_alphas_drop 0 1 .miss, -- 382 r09_honest_static_alphas
+  control obs_lep_ca 0 1, -- 384 r09_nc1_abelian_ca
+  control obs_lep_ca 2 1, -- 385 r09_nc2_su2_ca
+  control obs_lep_cf 3 4, -- 386 r09_nc3_su2_cf
+  test obs_baumann1988_neutron_charge 0 1 .pass, -- 463 r10_neutron_neutral
+  test obs_bressi2011_hydrogen_neutrality 0 1 .pass, -- 464 r10_hydrogen_neutral
+  test obs_primex2020_pi0_nc_ratio 1 1 .pass, -- 465 r10_primex_nc3
+  test obs_callan_gross_spin_half 1 1 .pass, -- 466 r10_callan_gross
+  test obs_hera_au 1 2 .pass, -- 467 r10_hera_au
+  test obs_hera_vu 14347 75000 .pass, -- 468 r10_hera_vu
+  test obs_delta_pp_charge 2 1 .pass, -- 469 r10_delta_pp
+  control obs_primex2020_pi0_nc_ratio 1 9, -- 471 r10_nc1_nc1_pi0
+  control obs_primex2020_pi0_nc_ratio 16 9, -- 472 r10_nc2_nc4_pi0
+  control obs_baumann1988_neutron_charge 1 1, -- 473 r10_nc3_int_charge_n
+  control obs_callan_gross_spin_half 0 1, -- 474 r10_nc4_spin0_parton
+  control obs_hera_au (-1) 2, -- 475 r10_nc5_wrong_isospin
+  test obs_delta_minus_charge (-1) 1 .pass, -- 550 r11_delta_minus
+  test obs_hera_ad (-1) 2 .pass, -- 551 r11_hera_ad
+  test obs_hera_vd (-51847) 150000 .pass, -- 552 r11_hera_vd
+  test obs_qweak2018_proton_qw 1847 25000 .pass, -- 553 r11_qweak_p
+  test obs_marathon2022_3sig_lo 1 4 .pass, -- 554 r11_marathon_nachtmann_lo
+  test obs_marathon2022_nachtmann_hi 29 50 .pass, -- 555 r11_marathon_nachtmann_hi
+  test obs_pves2018_c1d 51847 150000 .tension, -- 557 r11_tension_c1d_lowq2
+  test obs_apv_cs133_qw (-369683) 5000 .tension, -- 558 r11_tension_cs133_apv
+  test obs_pdg2024_vud 1 1 .miss, -- 560 r11_honest_fail_vud
+  control obs_marathon2022_f2n_f2p_highx 1 1, -- 562 r11_nc1_equal_q_dis
+  control obs_hera_ad 1 2, -- 563 r11_nc2_wrong_isospin_ad
+  control obs_qweak2018_proton_qw 0 1, -- 564 r11_nc3_parity_conserving
+  control obs_delta_minus_charge 0 1, -- 565 r11_nc4_int_charge_delta
+  control obs_apv_cs133_qw 20317 5000, -- 566 r11_nc5_zero_neutron_qw
+  test obs_omega_minus_charge (-1) 1 .pass, -- 616 r12_omega_minus
+  test obs_bes2009_r_260gev 2 1 .tension, -- 617 r12_tension_r_uds_tree
+  test obs_pdg2024_cabibbo_sum 1 1 .tension, -- 618 r12_tension_cabibbo_sum
+  control obs_bes2009_r_260gev 2 3, -- 620 r12_nc1_r_nc1
+  control obs_bes2009_r_260gev 5 3, -- 621 r12_nc2_r_no_s
+  control obs_pdg2024_cabibbo_sum 9480332689 10000000000, -- 622 r12_nc3_zero_vus
+  control obs_omega_minus_charge 2 1, -- 623 r12_nc4_wrong_qs
+  test obs_lambda_c_charge 1 1 .pass, -- 693 r13_lambda_c
+  test obs_charm_delta_r 4 3 .pass, -- 694 r13_delta_rc
+  test obs_lep_rc 6448345636 37836025499 .pass, -- 695 r13_lep_rc
+  test obs_lep_ac 1076025000 1612086409 .pass, -- 696 r13_lep_ac
+  test obs_kl_mumu_gim_bound 0 1 .pass, -- 697 r13_gim_fcnc
+  test obs_cleo2007_r_696gev 10 3 .miss, -- 699 r13_honest_fail_r4_tree
+  test obs_pdg2024_epsilon_k 0 1 .miss, -- 700 r13_honest_fail_cp_2gen
+  control obs_charm_delta_r 1 3, -- 702 r13_nc1_wrong_qc
+  control obs_charm_delta_r 4 9, -- 703 r13_nc2_nc1_rc
+  control obs_lep_ac 0 1, -- 704 r13_nc3_singlet_ac
+  control obs_lep_rc 1 5, -- 705 r13_nc4_flat_rc
+  test obs_lambda_b_charge 0 1 .pass, -- 752 r14_lambda_b
+  test obs_bottom_delta_r 1 3 .pass, -- 753 r14_delta_rb
+  test obs_lep_ab 7777050000 8313111409 .pass, -- 754 r14_lep_ab
+  test obs_lhc_kappa_b 1 1 .pass, -- 755 r14_kappa_b
+  test obs_petra_r_34gev 11 3 .miss, -- 757 r14_honest_fail_r5_tree
+  test obs_lep_rb 8313111409 37836025499 .miss, -- 758 r14_honest_fail_rb_tree
+  control obs_bottom_delta_r 4 3, -- 760 r14_nc1_wrong_qb
+  control obs_petra_r_34gev 11 9, -- 761 r14_nc2_nc1_r5
+  control obs_lep_ab 0 1, -- 762 r14_nc3_singlet_ab
+  control obs_lhc_kappa_b 0 1, -- 763 r14_nc4_zero_kb
+  test obs_atlas2013_top_charge 2 3 .pass, -- 851 r15_top_charge
+  test obs_lhc2020_w_fr 0 1 .pass, -- 852 r15_w_fr
+  test obs_lhc_kappa_t 1 1 .pass, -- 853 r15_kappa_t
+  test obs_lep_rb_retest 8313111409 37836025499 .miss, -- 855 r15_honest_fail_rb
+  control obs_atlas2013_top_charge (-4) 3, -- 857 r15_nc1_exotic_qt
+  control obs_lhc2020_w_fr 1 3, -- 858 r15_nc2_parity_fr
+  control obs_lhc_kappa_t 0 1, -- 859 r15_nc3_zero_kt
+  test obs_compton1923_ratio 2 1 .pass, -- 925 r16_compton_ratio
+  test obs_kusch1948_ae 0 1 .miss, -- 927 r16_honest_fail_ae_kusch
+  test obs_fan2023_ae 0 1 .miss, -- 928 r16_honest_fail_ae_fan
+  test obs_opal2006_delta_alpha 0 1 .miss, -- 929 r16_honest_fail_opal
+  test obs_lamb1947_shift_mhz 0 1 .miss, -- 930 r16_honest_fail_lamb
+  control obs_compton1923_ratio 0 1, -- 932 r16_nc1_thomson_zero
+  control obs_compton1923_ratio 1 1, -- 933 r16_nc2_isotropic_one
+  test obs_lep_z_inv_over_ll 3750000000 628411409 .pass, -- 980 r17_z_inv_ll
+  test obs_pdg2024_w_br_had 2 3 .tension, -- 981 r17_tension_w_br_had_tree
+  test obs_e158_s2w_lowq2 23153 100000 .miss, -- 983 r17_honest_fail_e158
+  test obs_lhc_kappa_gamma 0 1 .miss, -- 984 r17_honest_fail_hgg_zero
+  test obs_pdg2024_tau_br_ratio 1 1 .miss, -- 985 r17_honest_fail_tau_br
+  control obs_pdg2024_w_br_had 2 5, -- 987 r17_nc1_w_nc1
+  control obs_lep_z_inv_over_ll 5000000000 628411409, -- 988 r17_nc2_z_4nu
+  control obs_lep_z_inv_over_ll 2500000000 628411409, -- 989 r17_nc3_z_2nu
+  test obs_bes_r_260 2 1 .tension, -- 1045 r18_tension_bes_tree
+  test obs_cleo_r_696 10 3 .miss, -- 1046 r18_honest_fail_cleo
+  test obs_petra_r_34 11 3 .miss, -- 1047 r18_honest_fail_petra
+  test obs_pdg_r_tau 3 1 .miss, -- 1048 r18_honest_fail_rtau
+  test obs_pdg_proton_mev 899 100 .miss, -- 1049 r18_honest_fail_proton
+  control obs_pdg_r_tau 1 1, -- 1051 r18_nc1_rtau_nc1
+  control obs_petra_r_34 11 9] -- 1053 r18_nc3_petra_nc1
+
+-- 03_loops_and_gauge.n
+private def part03 : List Audit := [
+  test obs_kusch1948_ae 106614821413925781250000 91798169811276522724270951 .pass, -- 380 pass_kusch_schwinger_1loop
+  test obs_opal2006_delta_alpha 7450934645092883487133412512287065433593750000 1988219029785638022813544880930147667297692540853 .pass, -- 381 pass_opal_qed_screening
+  test obs_pdg_inv_alphas_shift 204211227819374851534305229892374453238119253516925266758108496414286819109375 41711547658368139126477205962916527283080643646020750166927761647546259035872 .pass, -- 382 pass_pdg_qcd_inv_shift
+  test obs_lhc_as_1tev 189080123790959567504278309727130845100333204862892576815986769938697418914077984 2119633397980173002447346209171049014547427126978608405661851832110600034906616125 .pass, -- 383 pass_lhc_1tev_as
+  test obs_pdg2024_tau_br_ratio 1695167916195537228450725932023800564586201809903817550713156345572700762051328123374237419659129892164 1742995124931356985589361418182929322234436645937977241101734912752340926510258179495044190745531640625 .pass, -- 384 pass_tau_fermi_fx
+  test obs_fan2023_ae 106614821413925781250000 91798169811276522724270951 .miss, -- 387 frontier_fan2023_1loop
+  control obs_kusch1948_ae 0 1, -- 390 nc1_tree_ae
+  control obs_opal2006_delta_alpha 0 1, -- 391 nc2_static_alpha_opal
+  control obs_opal2006_delta_alpha 3725467322546441743566706256143532716796875000 1988219029785638022813544880930147667297692540853, -- 392 nc3_leptons_only_opal
+  control obs_pdg_inv_alphas_shift 0 1, -- 393 nc4_const_inv_as
+  control obs_lhc_as_1tev 59 500, -- 394 nc5_const_as_1tev
+  control obs_pdg2024_tau_br_ratio 1 1, -- 395 nc6_massless_tau
+  test obs_bes_r_260 46552772659469893419099360190884108762427223471577971643166335976831174 21593212440447290168308003621145826351834014389497836835692327821958087 .pass, -- 481 pass_bes_260
+  test obs_cleo_r_696 1623383491944587238074257557696165714890049413845254230 459599008061391417783104519516278890817951640559826269 .pass, -- 482 pass_cleo_696
+  test obs_petra_r_34 19217506950216934956864329079694089227083725809573 5021310134890728280146641858052263097789544494429 .pass, -- 483 pass_petra_34
+  test obs_pdg2024_w_br_had 9349699245729976589872899979398661447833104313579302273 13852297233279772459164421772355951836681013486155280597 .pass, -- 484 pass_w_br_had
+  test obs_pdg_r_tau 230175903390726487774060289794436652725959158872276147994398587193609565761589 70458491102727626581716755342465367203930286924094274757883836282641657523863 .miss, -- 487 frontier_r_tau_1loop
+  control obs_cleo_r_696 10 3, -- 493 nc1_tree_r4_cleo
+  control obs_petra_r_34 11 3, -- 494 nc2_tree_r5_petra
+  control obs_pdg2024_w_br_had 9349699245729976589872899979398661447833104313579302273 22857493208379364197747465358270532614376831831307237245, -- 495 nc3_nc1_w_had
+  control obs_pdg_r_tau 76725301130242162591353429931478884241986386290758715998132862397869855253863 70458491102727626581716755342465367203930286924094274757883836282641657523863, -- 496 nc4_nc1_r_tau
+  control obs_petra_r_34 17605434038981739097544377879355840156706267149573 5021310134890728280146641858052263097789544494429, -- 497 nc5_wrong_sign_petra
+  control obs_pdg2024_w_br_had 8660692704469206887293187192430500107558532376724611023 13163290692019002756584708985387790496406441549300589347, -- 498 nc6_wrong_sign_w
+  test obs_nist_balmer_lyman_ratio 27 5 .pass, -- 605 pass_nist_balmer_lyman
+  test obs_lhc_kappa_gamma 1 1 .pass, -- 606 pass_lhc_kappa_gamma
+  test obs_lhc_kappa_gamma 39793759587793042300789378706300254446390520773485508786520552482203731743642576031752837598402895509467286515834290787140930350259 39798985490583319481198671143111969233622458933695498107629006583126443311606023261298948453180811385201740276884285847220930350259 .pass, -- 607 pass_lhc_kappa_gamma_lo
+  test obs_cms_kappa_gamma 1 1 .pass, -- 608 pass_cms_kappa_gamma
+  control obs_nist_balmer_lyman_ratio 1 1, -- 611 nc1_h_harmonic
+  control obs_nist_balmer_lyman_ratio 3 5, -- 612 nc2_h_box
+  control obs_nist_balmer_lyman_ratio 3 1, -- 613 nc3_h_inv_n
+  control obs_nist_balmer_lyman_ratio 189 19, -- 614 nc4_h_inv_n3
+  control obs_lhc_kappa_gamma 0 1, -- 615 nc5_hgg_tree
+  control obs_lhc_kappa_gamma 33736985421566679800306562798908886818511007908282334885992350114526983976372530304541516800067537109944125992105123419712081120296 119389117617564542672982074774118335520019469560771510341224338597995262582872898939577679077375560342003540189077864951542791050777, -- 616 nc6_hgg_top_only
+  control obs_lhc_kappa_gamma 153126103039131222473288637573027222338530477469053845227216688712522246559245429244119195877443097451947666181182988371254872171073 119389117617564542672982074774118335520019469560771510341224338597995262582872898939577679077375560342003540189077864951542791050777, -- 617 nc7_hgg_w_only
+  control obs_lhc_kappa_gamma 186863088460697902273595200371936109157041485377336180113209038827049230535617959548660712677510634561891792173288111790966953291369 119389117617564542672982074774118335520019469560771510341224338597995262582872898939577679077375560342003540189077864951542791050777, -- 618 nc8_hgg_wrong_sign
+  control obs_lhc_kappa_gamma 31994411342353508695159137017136548111671185122731095941132221634321281388967211432061033515985194431692939935113356306399320583579 39796372539188180890994024924706111840006489853590503447074779532665087527624299646525893025791853447334513396359288317180930350259, -- 619 nc9_hgg_heavy_let
+  test obs_inv_alpha_193_lep2 58909759495216725109286613007274340272125276825026265687013 464257353139694530668011963657073949754046706044318663000 .pass, -- 1196 pass_lep2_193_running
+  test ub_ch_bare_proximity 17999603 68517999603 .pass, -- 1197 pass_ch_bare_proximity
+  test obs_inv_alpha_0_morel2020 137 1 .miss, -- 1200 frontier_ch_bare_morel2020
+  test obs_b_ratio_pdg 115 218 .miss, -- 1201 frontier_sm_unif_b_ratio
+  test obs_delta_inv_alpha_lep_mz 9471897914971566334475465359343182629973713146292013353154438809354241493012161915370877190343232278076376681987289499967347769371828125 2199881391402602567714899542993563811677887192663070152089557087205436613085620871028450097515252903627107344046063005152944902278065432 .miss, -- 1202 frontier_qed_lepton_1loop
+  control obs_inv_alpha_mz_pdg 34259 250, -- 1206 nc1_static_alpha_mz
+  control obs_inv_alpha_193_lep2 34259 250, -- 1207 nc2_static_alpha_193
+  control obs_s2w_mz_pdg 3 8, -- 1208 nc3_uv_s2w_at_mz
+  control obs_s2w_mz_pdg 1 2, -- 1209 nc4_ky1_s2w_at_mz
+  control obs_b_ratio_pdg 1 2] -- 1210 nc5_pure_gauge_b_ratio
+
+-- 04_electron_2loop_and_gauge_frontier.n
+private def part04 : List Audit := [
+  test obs_kusch1948_ae 4292121574230139874970018863677978515625000 3695613577635769558018986271569698913410341371 .pass, -- 310 ae_1lp_vs_kusch1948
+  test obs_kusch1948_ae 452045432002465201572951827345884040588192078168620297457156499578741968522775709735551020289249863215938262939453125 389816180090814206380762296864825162604836461722133475242284625780900732660982957242702800438251062007953870730783016704 .pass, -- 311 ae_2lp_vs_kusch1948
+  test obs_kusch1948_ae 512719165339380297789427480978660462740097630862183441815733036305389607333657210013086829317407164583003831759039324674952183221701287312267500108955771518285450728628471190338134765625 442131831971057515598639696713685689901234256592541059938413534409420671412228296223314911050836092540030378259875954580106676624824680685332389999104559349511458601830582034126856304984064 .pass, -- 312 ae_3lp_vs_kusch1948
+  test obs_wilkinson1963_ae 4292121574230139874970018863677978515625000 3695613577635769558018986271569698913410341371 .miss, -- 315 ae_1lp_vs_wilkinson1963
+  test obs_wilkinson1963_ae 452045432002465201572951827345884040588192078168620297457156499578741968522775709735551020289249863215938262939453125 389816180090814206380762296864825162604836461722133475242284625780900732660982957242702800438251062007953870730783016704 .pass, -- 316 ae_2lp_vs_wilkinson1963
+  test obs_wilkinson1963_ae 512719165339380297789427480978660462740097630862183441815733036305389607333657210013086829317407164583003831759039324674952183221701287312267500108955771518285450728628471190338134765625 442131831971057515598639696713685689901234256592541059938413534409420671412228296223314911050836092540030378259875954580106676624824680685332389999104559349511458601830582034126856304984064 .pass, -- 317 ae_3lp_vs_wilkinson1963
+  test obs_wesley1971_ae 452045432002465201572951827345884040588192078168620297457156499578741968522775709735551020289249863215938262939453125 389816180090814206380762296864825162604836461722133475242284625780900732660982957242702800438251062007953870730783016704 .miss, -- 320 ae_2lp_vs_wesley1971
+  test obs_wesley1971_ae 512719165339380297789427480978660462740097630862183441815733036305389607333657210013086829317407164583003831759039324674952183221701287312267500108955771518285450728628471190338134765625 442131831971057515598639696713685689901234256592541059938413534409420671412228296223314911050836092540030378259875954580106676624824680685332389999104559349511458601830582034126856304984064 .pass, -- 321 ae_3lp_vs_wesley1971
+  test obs_vandyck1987_ae 452045432002465201572951827345884040588192078168620297457156499578741968522775709735551020289249863215938262939453125 389816180090814206380762296864825162604836461722133475242284625780900732660982957242702800438251062007953870730783016704 .miss, -- 324 ae_2lp_vs_vandyck1987
+  test obs_vandyck1987_ae 512719165339380297789427480978660462740097630862183441815733036305389607333657210013086829317407164583003831759039324674952183221701287312267500108955771518285450728628471190338134765625 442131831971057515598639696713685689901234256592541059938413534409420671412228296223314911050836092540030378259875954580106676624824680685332389999104559349511458601830582034126856304984064 .miss, -- 325 ae_3lp_vs_vandyck1987
+  test obs_fan2023_g_over_2 3699905699209999697893956290433376891925966371 3695613577635769558018986271569698913410341371 .miss, -- 329 g2_1lp_vs_fan2023
+  test obs_fan2023_g_over_2 390268225522816671582335248692171046645424653800302095539741782280479474629505732952438351458540311871169808993722469829 389816180090814206380762296864825162604836461722133475242284625780900732660982957242702800438251062007953870730783016704 .miss, -- 330 g2_2lp_vs_fan2023
+  test obs_fan2023_g_over_2 442644551136396895896429124194664350363974354223403243380229267445726061019561953433327997880153499704613382091634993904781628808046381972644657499213515121029744052559210505317194439749689 442131831971057515598639696713685689901234256592541059938413534409420671412228296223314911050836092540030378259875954580106676624824680685332389999104559349511458601830582034126856304984064 .miss, -- 331 g2_3lp_vs_fan2023
+  control obs_wilkinson1963_ae 453427178379131099576066291823333119769789396035857092254335736875082796632421587752597990146693740299686737060546875 389816180090814206380762296864825162604836461722133475242284625780900732660982957242702800438251062007953870730783016704, -- 343 nc_wrong_sign_C2_wilkinson1963
+  control obs_wesley1971_ae 512706074520270784640924318617549669114017687632209397414357474099882375283329776958284824572179948575637939957162267263556430454212537560579003428755796551828075170535280997161865234375 442131831971057515598639696713685689901234256592541059938413534409420671412228296223314911050836092540030378259875954580106676624824680685332389999104559349511458601830582034126856304984064, -- 344 nc_wrong_sign_C3_wesley1971
+  test obs_amu_minus_ae_coarse 225187436966343682536841953249686442434936901700189622688293457031250000000000 38547595447315304603655357449695969964205138969272548190062338941037355275930368583 .pass, -- 376 pass_amu_minus_ae_coarse
+  test obs_amu_minus_ae_precision 225187436966343682536841953249686442434936901700189622688293457031250000000000 38547595447315304603655357449695969964205138969272548190062338941037355275930368583 .miss, -- 378 frontier_amu_minus_ae_lead_prec
+  test obs_amu_minus_ae_precision 470748014397431024969165306875992090314794077388500129269722109489746093750000000000 79704207797291250968799920457659712263497574359402370259272667168620941869001532302803189 .miss, -- 379 frontier_amu_minus_ae_mass_prec
+  control obs_amu_minus_ae_precision 0 1, -- 380 nc_amu_minus_ae_tree_zero
+  test obs_delta_inv_alpha_lep_mz 14626555571919200203658330787802920514041737738624135243154311550358944213359486383502362728602415196009436975 3397198003110287678019832550508074617980463720336826645322237704012805731079983215481581685717254242908875392 .miss, -- 411 qed_lep_1loop_fails
+  test obs_delta_inv_alpha_lep_mz 618908034130554616531385792648181866224368124942973127612635577582040953663637596881238447173942305011906396718586885855798406976525 143395013798312332994704974730284040348797782949711981745187227866757352500469412661181875977827373879501776985402105724664709627528 .pass, -- 412 qed_lep_2loop_CLOSES_GAP
+  control obs_delta_inv_alpha_lep_mz 4926877118240472618539939876360840582504454945085268438098683417954164036556704283916900000203550323040028997772236754612958300734075 1147160110386498663957639797842272322790382263597695853961497822934058820003755301289455007822618991036014215883216845797317677020224, -- 413 nc_qed_lep_wrong_sign_2lp
+  test obs_alpha_s_mz_pdg 61690904322072195803476264901421262778677039709052885306803086506193183911259231948016394586119217536911431141809868800 824329484775674310426143187455054279146462583382015427275307967140452421555904816734301388969758809502155522904976227201 .miss, -- 545 frontier_sm_2lp_unif_alpha_s_FAIL
+  test obs_inv_alpha_0_morel2020 137 1 .miss, -- 618 frontier_ch_137_bare_OPEN
+  test obs_inv_alpha_0_morel2020 511517947783362758674465336451739829 3733183478499729997456678247059392 .miss, -- 619 frontier_ch_137_me_OPEN
+  test obs_inv_alpha_0_morel2020 1243362559112925860711357764794632882 9071549436470119363032749976506011 .miss] -- 620 frontier_ch_137_2me_OPEN
+
+-- rungs/02_neutrino.n
+private def rung02 : List Audit := [
+  test obs_lep_n_nu 3 1 .pass, -- 212 pass_lep_n_nu
+  test obs_goldhaber_helicity (-1) 1 .pass, -- 213 pass_goldhaber_hel
+  test obs_sno_cc_nc_ratio 1 3 .pass, -- 214 pass_sno_cc_nc
+  test obs_nufit_sin2_t12 1 3 .tension, -- 215 tension_unbroken_a4_s12
+  test obs_nufit_sin2_t23 1 2 .tension, -- 216 tension_unbroken_a4_s23
+  test obs_dayabay_sin2_t13 0 1 .miss, -- 217 honest_fail_unbroken_s13
+  test obs_dayabay_sin2_t13 2888 134689 .pass, -- 221 tm1_real_t19_s13_match
+  test obs_nufit_sin2_t12 126025 395403 .pass, -- 222 tm1_real_t19_s12_pass
+  control obs_nufit_sin2_t23 185761 263602, -- 223 nc_real_tm1_s23_plus
+  control obs_nufit_sin2_t23 77841 263602, -- 224 nc_real_tm1_s23_minus
+  control obs_sno_cc_nc_ratio 1 1, -- 227 nc1_massless_sno
+  control obs_dayabay_sin2_2t13 0 1, -- 228 nc2_massless_dayabay
+  control obs_goldhaber_helicity 1 1, -- 229 nc3_right_handed_nu
+  control obs_lep_n_nu 4 1] -- 230 nc4_four_flavors
+
+-- rungs/03_electron.n
+private def rung03 : List Audit := [
+  test obs_vandyck1987_g_cpt 0 1 .pass, -- 318 pass_cpt_g_vandyck
+  test obs_pdg_mass_cpt_bound 0 1 .pass, -- 319 pass_cpt_mass
+  test obs_pdg_charge_cpt_bound 0 1 .pass, -- 320 pass_cpt_charge
+  test obs_annih_2gamma_ratio 1 1 .pass, -- 321 pass_annih_2gamma
+  test obs_electron_antibunching (-1) 1 .pass, -- 322 pass_pauli_antibunch
+  test obs_bertozzi1964_half_mev_v2 3 4 .pass, -- 323 pass_bertozzi_rel_v2
+  test obs_fan2023_g_over_2_tree_scale 1 1 .pass, -- 324 pass_tree_g_coarse
+  test obs_fan2023_g_over_2_precision 1 1 .miss, -- 328 honest_fail_bare_g_fan23
+  control obs_fan2023_g_over_2_tree_scale 1 2, -- 331 nc1_classical_g
+  control obs_electron_antibunching 1 1, -- 332 nc2_boson_electron
+  control obs_pdg_mass_cpt_bound 201 20000, -- 333 nc3_cpt_mass_viol
+  control obs_annih_2gamma_ratio 2 1, -- 334 nc4_1gamma_ratio
+  control obs_bertozzi1964_half_mev_v2 2 1] -- 335 nc5_newton_v2
+
+-- rungs/04_muon.n
+private def rung04 : List Audit := [
+  test obs_pdg2024_muon_tau_cpt 0 1 .pass, -- 171 pass_muon_tau_cpt
+  test obs_bnl_muon_g_cpt 0 1 .pass, -- 172 pass_muon_g_cpt
+  test obs_meyer2000_charge_univ 0 1 .pass, -- 173 pass_meyer_charge_univ
+  test obs_meg2024_mu_egamma_bound 0 1 .pass, -- 174 pass_meg_mu_egamma
+  test obs_michel_endpoint_ratio 1 2 .pass, -- 175 pass_michel_endpoint
+  test obs_fnal_g_mu_tree_scale 1 1 .pass, -- 176 pass_tree_g_mu_coarse
+  test obs_amu_minus_ae_coarse 0 1 .pass, -- 177 pass_amu_minus_ae_coarse
+  test obs_fnal_g_mu_precision 1 1 .miss, -- 180 honest_fail_g_mu_prec
+  test obs_amu_minus_ae_precision 0 1 .miss, -- 181 honest_fail_amu_ae_prec
+  control obs_bailey1977_time_dilation 1 1, -- 185 nc1_galilean_time
+  control obs_meg2024_mu_egamma_bound 1 100, -- 187 nc2_flavor_mixing_photon
+  control obs_fnal_g_mu_tree_scale 1 2, -- 189 nc3_classical_g_mu
+  control obs_michel_endpoint_ratio 1 1] -- 191 nc4_two_body_michel
+
+-- rungs/05_tau.n
+private def rung05 : List Audit := [
+  test obs_pdg2024_tau_mass_cpt 0 1 .pass, -- 173 pass_tau_mass_cpt
+  test obs_cms2024_g_tau_over_2 1 1 .pass, -- 174 pass_cms_g_tau
+  test obs_pdg2024_tau_egamma_bound 0 1 .pass, -- 175 pass_tau_egamma
+  test obs_pdg2024_tau_mugamma_bound 0 1 .pass, -- 176 pass_tau_mugamma
+  test obs_lep_three_gen_ceiling 3 1 .pass, -- 177 pass_three_gen_ceiling
+  test obs_tau_michel_e_endpoint 1 2 .pass, -- 178 pass_tau_michel_e
+  test obs_tau_lfu_ratio_coarse 1 1 .pass, -- 179 pass_tau_lfu_coarse
+  test obs_tau_lfu_ratio_precision 1 1 .miss, -- 183 honest_fail_massless_lfu
+  control obs_cms2024_g_tau_over_2 1 2, -- 186 nc1_classical_g_tau
+  control obs_pdg2024_tau_egamma_bound 1 100, -- 187 nc2_flavor_mix_tau
+  control obs_lep_three_gen_ceiling 4 1, -- 188 nc3_fourth_gen
+  control obs_tau_lfu_ratio_coarse 2 1] -- 189 nc4_2x_lfu_bias
+
+-- rungs/06_w_boson.n
+private def rung06 : List Audit := [
+  test obs_lep2_kappa_gamma 1 1 .pass, -- 215 pass_lep2_kappa_gamma
+  test obs_atlas_w_mass_cpt 0 1 .pass, -- 216 pass_atlas_w_cpt_mass
+  test obs_lhc_w_helicity_fr 0 1 .pass, -- 217 pass_lhc_w_fr_chiral
+  test obs_atlas2021_w_tau_mu_univ 1 1 .pass, -- 218 pass_atlas_w_lfu
+  control obs_lep2_kappa_gamma 0 1, -- 221 nc1_proca_kappa
+  control obs_lhc_w_helicity_fr 1 3, -- 222 nc2_parity_fr
+  control obs_lhc_w_helicity_f0 0 1, -- 223 nc3_massless_f0
+  control obs_atlas2021_w_tau_mu_univ 2 1] -- 224 nc4_2x_lfu
+
+-- rungs/07_z_boson.n
+private def rung07 : List Audit := [
+  test obs_lep_z_mu_e_univ 1 1 .pass, -- 145 pass_lep_z_mu_e
+  test obs_lep_z_tau_e_univ 1 1 .pass, -- 146 pass_lep_z_tau_e
+  test obs_pdg2024_rho0 1 1 .pass, -- 147 pass_pdg_rho0
+  test obs_pdg_z_2gamma_bound 0 1 .pass, -- 148 pass_landau_yang
+  test obs_atlas2023_z_emu_bound 0 1 .pass, -- 149 pass_atlas_z_emu
+  test obs_lep_ga_tree_scale (-1) 2 .pass, -- 150 pass_ga_tree_coarse
+  test obs_lep_ga_precision (-1) 2 .miss, -- 154 honest_fail_ga_prec
+  control obs_pdg_z_2gamma_bound 1 100, -- 157 nc1_landau_yang_viol
+  control obs_atlas2023_z_emu_bound 1 100, -- 158 nc2_fcnc_z_emu
+  control obs_lep_ga_tree_scale 1 2] -- 159 nc3_wrong_ga_sign
+
+-- rungs/08_higgs.n
+private def rung08 : List Audit := [
+  test obs_lhc_kappa_w 1 1 .pass, -- 135 pass_kappa_w
+  test obs_lhc_kappa_z 1 1 .pass, -- 136 pass_kappa_z
+  test obs_lhc_kappa_tau 1 1 .pass, -- 137 pass_kappa_tau
+  test obs_cms_mu_hmumu 1 1 .pass, -- 138 pass_mu_hmumu
+  test obs_cms_cp_odd_fa3_bound 0 1 .pass, -- 139 pass_cp_even_0pp
+  test obs_lhc_h_emu_bound 0 1 .pass, -- 140 pass_h_emu_lfv
+  test obs_cms_kappa_gamma 0 1 .miss, -- 144 honest_fail_tree_kgamma
+  control obs_lhc_kappa_w 0 1, -- 147 nc1_decoupled_w
+  control obs_cms_cp_odd_fa3_bound 1 1, -- 148 nc2_pseudoscalar_0m
+  control obs_lhc_kappa_tau 1 17, -- 149 nc3_mass_blind_tau
+  control obs_lhc_h_emu_bound 1 100] -- 150 nc4_lfv_hemu
+
+-- rungs/09_gluon.n
+private def rung09 : List Audit := [
+  test obs_lep_ca 3 1 .pass, -- 351 pass_lep_ca
+  test obs_lep_cf 4 3 .pass, -- 352 pass_lep_cf
+  test obs_lep_ca_over_cf 9 4 .pass, -- 353 pass_lep_ca_over_cf
+  test obs_pdg_alphas_drop 0 1 .miss, -- 358 honest_fail_static_as
+  test obs_pdg_inv_alphas_shift 0 1 .miss, -- 359 honest_fail_static_invas
+  control obs_lep_ca 0 1, -- 362 nc1_abelian_ca
+  control obs_lep_ca 2 1, -- 363 nc2_su2_ca
+  control obs_lep_cf 3 4] -- 364 nc3_su2_cf
+
+-- rungs/10_up.n
+private def rung10 : List Audit := [
+  test obs_baumann1988_neutron_charge 0 1 .pass, -- 120 pass_neutron_neutral
+  test obs_bressi2011_hydrogen_neutrality 0 1 .pass, -- 121 pass_hydrogen_neutral
+  test obs_primex2020_pi0_nc_ratio 1 1 .pass, -- 122 pass_primex_nc3
+  test obs_callan_gross_spin_half 1 1 .pass, -- 123 pass_callan_gross
+  test obs_hera_au 1 2 .pass, -- 124 pass_hera_au
+  test obs_delta_pp_charge 2 1 .pass, -- 125 pass_delta_pp
+  control obs_primex2020_pi0_nc_ratio 1 9, -- 128 nc1_nc1_pi0
+  control obs_primex2020_pi0_nc_ratio 16 9, -- 129 nc2_nc4_pi0
+  control obs_baumann1988_neutron_charge 1 1, -- 130 nc3_int_charge_n
+  control obs_callan_gross_spin_half 0 1, -- 131 nc4_spin0_parton
+  control obs_hera_au (-1) 2] -- 132 nc5_wrong_isospin
+
+-- rungs/11_down.n
+private def rung11 : List Audit := [
+  test obs_delta_minus_charge (-1) 1 .pass, -- 105 pass_delta_minus
+  test obs_hera_ad (-1) 2 .pass, -- 106 pass_hera_ad
+  test obs_marathon2022_3sig_lo 1 4 .pass, -- 107 pass_marathon_lo
+  test obs_pdg2024_vud 1 1 .miss, -- 111 honest_fail_vud_1gen
+  control obs_marathon2022_f2n_f2p_highx 1 1, -- 114 nc1_equal_q_dis
+  control obs_hera_ad 1 2, -- 115 nc2_wrong_isospin_ad
+  control obs_qweak2018_proton_qw 0 1, -- 116 nc3_parity_conserving_p
+  control obs_delta_minus_charge 0 1] -- 117 nc4_int_charge_delta
+
+-- rungs/12_strange.n
+private def rung12 : List Audit := [
+  test obs_omega_minus_charge (-1) 1 .pass, -- 75 pass_omega_minus
+  test obs_bes2009_r_260gev 2 1 .tension, -- 77 tension_r_uds_tree
+  test obs_pdg2024_cabibbo_sum 1 1 .tension, -- 79 tension_cabibbo_sum
+  control obs_bes2009_r_260gev 2 3, -- 82 nc1_r_nc1
+  control obs_bes2009_r_260gev 5 3, -- 83 nc2_r_no_s
+  control obs_omega_minus_charge 2 1] -- 84 nc3_wrong_qs
+
+-- rungs/13_charm.n
+private def rung13 : List Audit := [
+  test obs_lambda_c_charge 1 1 .pass, -- 92 pass_lambda_c
+  test obs_charm_delta_r 4 3 .pass, -- 93 pass_delta_rc
+  test obs_kl_mumu_gim_bound 0 1 .pass, -- 94 pass_gim_fcnc
+  test obs_cleo2007_r_696gev 10 3 .miss, -- 99 honest_fail_r4_tree
+  test obs_pdg2024_epsilon_k 0 1 .miss, -- 100 honest_fail_cp_2gen
+  control obs_charm_delta_r 1 3, -- 103 nc1_wrong_qc
+  control obs_charm_delta_r 4 9, -- 104 nc2_nc1_rc
+  control obs_lep_ac 0 1] -- 105 nc3_singlet_ac
+
+-- rungs/14_bottom.n
+private def rung14 : List Audit := [
+  test obs_lambda_b_charge 0 1 .pass, -- 70 pass_lambda_b
+  test obs_bottom_delta_r 1 3 .pass, -- 71 pass_delta_rb
+  test obs_lhc_kappa_b 1 1 .pass, -- 72 pass_kappa_b
+  test obs_petra_r_34gev 11 3 .miss, -- 76 honest_fail_r5_tree
+  control obs_bottom_delta_r 4 3, -- 79 nc1_wrong_qb
+  control obs_petra_r_34gev 11 9, -- 80 nc2_nc1_r5
+  control obs_lhc_kappa_b 0 1] -- 81 nc3_zero_kb
+
+-- rungs/15_top.n
+private def rung15 : List Audit := [
+  test obs_atlas2013_top_charge 2 3 .pass, -- 138 pass_top_charge
+  test obs_lhc2020_w_fr 0 1 .pass, -- 139 pass_w_fr
+  test obs_lhc_kappa_t 1 1 .pass, -- 140 pass_kappa_t
+  control obs_atlas2013_top_charge (-4) 3, -- 143 nc1_exotic_qt
+  control obs_lhc2020_w_fr 1 3, -- 144 nc2_parity_fr
+  control obs_lhc_kappa_t 0 1] -- 145 nc3_zero_kt
+
+def series : List (List Audit) :=
+  [part01, part02, part03, part04, rung02, rung03,
+   rung04, rung05, rung06, rung07, rung08, rung09,
+   rung10, rung11, rung12, rung13, rung14, rung15]
+
+structure Totals where
+  passes : Nat
+  tensions : Nat
+  misses : Nat
+  controls : Nat
+
+def add (a : Audit) (s : Totals) : Totals :=
+  match a.expected, a.negativeControl with
+  | .pass,_ => { s with passes := s.passes + 1 }
+  | .tension,_ => { s with tensions := s.tensions + 1 }
+  | .miss,false => { s with misses := s.misses + 1 }
+  | .miss,true => { s with controls := s.controls + 1 }
+
+def totals := series.foldr (fun block s => block.foldr add s) (Totals.mk 0 0 0 0)
+
+def Result : Prop :=
+  series.all (fun block => block.all accepted) = true ∧
+  series.flatten.length = 384 ∧ totals = ⟨164,12,58,150⟩
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
+theorem verify : Result := ⟨rfl,rfl,rfl⟩
+
+#print axioms edges
+#print axioms verify
+end ToN.Evidence.Lab
+
+/-! ### Archived ToE scalar comparisons
+
+Snapshot fb603f7, n/benchmarks/physics/ToE/src/predictions.json against
+suite/checker_report/report.json, catalogue.entries in one-based order.
+Only the 120 rows marked derived are here. The other 72 supplied values
+are inputs and 181 entries lack a prediction. Every derived row reports
+zero prediction uncertainty. None uses a periodic residual. These are
+historical numerical comparisons, independent of the later be38ddf bands.
+They neither derive the supplied predictions nor give a joint likelihood.
+-/
+namespace ToN.Evidence.Archive
+
+set_option maxRecDepth 8192
+set_option maxHeartbeats 3000000
+
+inductive Test where
+  | measured (observed predicted : Int) (minus plus : Nat)
+  | upper (limit predicted : Int)
+  | interval (lo hi predicted : Int)
+
+structure Row where
+  ordinal : Nat
+  key : String
+  /-- All entries in this test share the multiplier 10^places. -/
+  places : Nat
+  test : Test
+
+def rows : List Row := [
+  ⟨5, "bnv.proton_eplus_pi0_rate_limit", 51, .upper 41666666666666667 0⟩,
+  ⟨6, "atomic.hydrogen_1s2s_2013", 1, .measured 24660614131870180 24660685191095805 110 110⟩,
+  ⟨9, "weak.z.leptonic_width_lep2006", 14, .measured 8398500000000000 8341008437679623 8600000000000 8600000000000⟩,
+  ⟨10, "weak.z.hadronic_width_lep2006", 13, .measured 17444000000000000 17373401885962896 20000000000000 20000000000000⟩,
+  ⟨11, "weak.z.invisible_width_lep2006", 13, .measured 4990000000000000 4976522474621561 15000000000000 15000000000000⟩,
+  ⟨16, "particle.proton.charge_radius", 5, .measured 84075 86900 64 64⟩,
+  ⟨18, "particle.alpha.charge_radius", 16, .measured 16785000000000000 15861782822104424 21000000000000 21000000000000⟩,
+  ⟨19, "particle.proton.magnetic_moment", 11, .measured 279284734463 300000000000 82 82⟩,
+  ⟨20, "particle.neutron.magnetic_moment", 8, .measured (-191304276) (-200000000) 45 45⟩,
+  ⟨21, "particle.deuteron.magnetic_moment", 10, .measured 8574382335 10000000000 22 22⟩,
+  ⟨22, "particle.triton.magnetic_moment", 10, .measured 29789624650 30000000000 59 59⟩,
+  ⟨23, "particle.helion.magnetic_moment", 10, .measured (-21276253498) (-20000000000) 17 17⟩,
+  ⟨29, "gravity.microscope.eta_ti_pt", 31, .measured (-15000000000000000) 0 27459060435491964 27459060435491964⟩,
+  ⟨30, "gravity.gpb.geodetic", 1, .measured (-66018) (-66020) 183 183⟩,
+  ⟨31, "gravity.gpb.frame_dragging", 1, .measured (-372) (-392) 72 72⟩,
+  ⟨32, "gravity.hulse_taylor.orbital_decay_ratio", 4, .measured 9983 10000 16 16⟩,
+  ⟨33, "gravity.double_pulsar.orbital_decay_ratio", 6, .measured 999963 1000000 63 63⟩,
+  ⟨34, "gravity.double_pulsar.shapiro_shape_ratio", 5, .measured 100009 100000 18 18⟩,
+  ⟨35, "gravity.double_pulsar.time_dilation_ratio", 5, .measured 100012 100000 25 25⟩,
+  ⟨36, "gravity.double_pulsar.spin_precession", 2, .measured 477 513 65 66⟩,
+  ⟨37, "gravity.s2.schwarzschild_precession", 2, .measured 85 100 16 16⟩,
+  ⟨38, "gravity.cassini.gamma_minus_one", 6, .measured 21 0 23 23⟩,
+  ⟨39, "gravity.gw170817.absolute_speed_difference", 15, .upper 3 0⟩,
+  ⟨40, "gravity.llr.dotG_over_G_2021", 16, .measured (-50) 0 96 96⟩,
+  ⟨41, "gravity.eht.sgra_shadow_deviation_vlti_2022", 16, .interval (-1700000000000000) 100000000000000 462671635960652⟩,
+  ⟨42, "gravity.gwtc3.graviton_mass_bound_2025", 25, .upper 242 0⟩,
+  ⟨43, "gravity.gwtc3.inspiral_minus1pn_deviation_2025", 4, .interval (-3) 7 0⟩,
+  ⟨44, "gravity.gwtc3.inspiral_0pn_deviation_2025", 2, .interval 0 6 0⟩,
+  ⟨50, "relativity.muon_plus_storage_lifetime.bailey1977", 14, .measured 6441900000000000 6443745709704629 5800000000000 5800000000000⟩,
+  ⟨51, "relativity.muon_minus_storage_lifetime.bailey1977", 14, .measured 6436800000000000 6443745709704629 2900000000000 2900000000000⟩,
+  ⟨52, "quantum.chsh.aspect1982", 3, .measured 2697 2700 15 15⟩,
+  ⟨54, "thermodynamics.stefan_boltzmann.quinn_martin1985", 17, .measured 5669590000 5670374419 760000 760000⟩,
+  ⟨55, "atomic.ionization.he.neutral", 15, .measured 24587389011000000 23069999999999993 25000000 25000000⟩,
+  ⟨95, "mechanics.yukawa_alpha_1mm.hoyle2004", 3, .interval (-10) 12 0⟩,
+  ⟨96, "relativity.ives_stilwell.botermann2014", 10, .measured 15 0 23 23⟩,
+  ⟨126, "nuclear.binding_per_nucleon.c12", 12, .measured 7680144600000000 7578791072423844 200000000 200000000⟩,
+  ⟨127, "nuclear.binding_per_nucleon.c13", 12, .measured 7469849500000000 7502818030296463 200000000 200000000⟩,
+  ⟨130, "nuclear.binding_per_nucleon.o18", 12, .measured 7767098100000000 8042450083869765 200000000 200000000⟩,
+  ⟨131, "nuclear.binding_per_nucleon.ne20", 12, .measured 8032241200000000 8176842949393226 200000000 200000000⟩,
+  ⟨132, "nuclear.binding_per_nucleon.na23", 12, .measured 8111493600000000 8290996896959723 200000000 200000000⟩,
+  ⟨133, "nuclear.binding_per_nucleon.mg24", 12, .measured 8260710300000000 8332829201117975 600000000 600000000⟩,
+  ⟨135, "nuclear.binding_per_nucleon.si28", 11, .measured 844774450000000 843752807879652 20000000 20000000⟩,
+  ⟨136, "nuclear.binding_per_nucleon.p31", 12, .measured 8481167700000000 8521302015401017 200000000 200000000⟩,
+  ⟨137, "nuclear.binding_per_nucleon.s32", 12, .measured 8493130100000000 8506689337613894 200000000 200000000⟩,
+  ⟨138, "nuclear.binding_per_nucleon.ar40", 12, .measured 8595259400000000 8728891714752475 200000000 200000000⟩,
+  ⟨140, "nuclear.binding_per_nucleon.ca48", 11, .measured 866669160000000 866503729086688 40000000 40000000⟩,
+  ⟨142, "nuclear.binding_per_nucleon.ni58", 12, .measured 8732062100000000 8682817766774344 6000000000 6000000000⟩,
+  ⟨143, "nuclear.binding_per_nucleon.ni62", 11, .measured 879455550000000 879338396264898 690000000 690000000⟩,
+  ⟨145, "nuclear.binding_per_nucleon.mo100", 11, .measured 860466260000000 861840511216249 300000000 300000000⟩,
+  ⟨147, "nuclear.binding_per_nucleon.xe132", 12, .measured 8427622900000000 8396558427683734 300000000 300000000⟩,
+  ⟨149, "nuclear.binding_per_nucleon.th232", 12, .measured 7615033800000000 7661219037802697 6100000000 6100000000⟩,
+  ⟨150, "nuclear.binding_per_nucleon.u235", 12, .measured 7590915100000000 7631808927469277 4800000000 4800000000⟩,
+  ⟨152, "particle.photon.mass", 18, .upper 1 0⟩,
+  ⟨158, "particle.tau.mass", 17, .measured 177693246513409000000 177696902729315700000 8758019173411406 8491495391323055⟩,
+  ⟨170, "pdg.m001m", 16, .measured 7826557237521810000 7919287842336462000 1289970460347512 1290126885507598⟩,
+  ⟨174, "pdg.m005m", 16, .measured 12754120499190050000 13520450235886572000 8324372012263260 8322616081229977⟩,
+  ⟨182, "pdg.m018m2", 16, .measured 8955564491633554000 8989047584822760000 2050633570239769 2035793881115591⟩,
+  ⟨186, "pdg.m022m4", 15, .measured 1432353372250366000 1439435741228628000 1257694080824242 1257694080824242⟩,
+  ⟨189, "pdg.s031m", 17, .measured 186966474357089800000 190643779503711810000 4680602241160903 4680602241160903⟩,
+  ⟨190, "pdg.s032m", 17, .measured 186484244215087100000 190643779503711810000 4445870561980128 4445870561980128⟩,
+  ⟨191, "pdg.m061m", 17, .measured 200685666254890300000 200645240008528300000 5376901475059818 5376901475059818⟩,
+  ⟨193, "pdg.s034m", 17, .measured 196835487222520000000 199750578481669980000 6786120952959648 6786120952959648⟩,
+  ⟨195, "pdg.m172m", 16, .measured 23177749865957160000 22575892513776903000 5100329635020203 5100329635020203⟩,
+  ⟨196, "pdg.m173m", 16, .measured 24595014924624640000 22744668363925600000 6344302702361829 6344302702361829⟩,
+  ⟨197, "pdg.m121m", 17, .measured 253511521545340700000 227608712485132100000 6035097747089856 6035097747089856⟩,
+  ⟨198, "pdg.m148m", 16, .measured 25691144166622930000 22811871821366170000 8264983149616977 8278063017675835⟩,
+  ⟨199, "pdg.s041m", 17, .measured 527940599714690700000 529395539531328700000 7108797774343734 7108797774343734⟩,
+  ⟨200, "pdg.s042m", 17, .measured 527971660452220000000 529395539531328700000 8435943092202255 8435943092202255⟩,
+  ⟨202, "pdg.s086m", 17, .measured 536693193122569200000 537538548291172700000 9935167389588262 9935167389588262⟩,
+  ⟨203, "pdg.s087m", 15, .measured 5415442097438940000 5444285496180361000 1435389239191782 1435389239191782⟩,
+  ⟨204, "pdg.s091m", 16, .measured 62744700000000000000 62140503336307820000 3190611226708764 3190611226708764⟩,
+  ⟨207, "pdg.m056m", 16, .measured 34154973071774930000 34238123667226837000 1924052788042415 1931182921033357⟩,
+  ⟨208, "pdg.m055m", 17, .measured 351066960108935000000 346114489785312070000 5073975077067189 5073975077067189⟩,
+  ⟨209, "pdg.m144m", 16, .measured 35253676006737100000 34640651443854750000 1447346384132293 1447346384132293⟩,
+  ⟨211, "pdg.m059m", 16, .measured 36377628397403890000 34515403365077673000 6200487678843437 6175976364914122⟩,
+  ⟨212, "pdg.m071m", 17, .measured 368609736225882300000 347012938690857300000 1055310115798376 1055310115798376⟩,
+  ⟨213, "pdg.m053m", 16, .measured 37736771046364110000 35294049928396170000 6957511640714942 6957511640714942⟩,
+  ⟨214, "pdg.m171m", 15, .measured 9398698130035840000 9116909380306723000 2002370370464770 2081610145729452⟩,
+  ⟨216, "pdg.m076m", 16, .measured 98594400000000000000 99721884844237480000 5220153254455275 5220153254455275⟩,
+  ⟨217, "pdg.m077m", 16, .measured 98927800000000000000 100642799892746880000 4045985664828782 4045985664828782⟩,
+  ⟨220, "pdg.m079m", 16, .measured 102325000000000000000 102070875187920170000 6403124237432849 6403124237432849⟩,
+  ⟨221, "pdg.m080m", 16, .measured 102554600000000000000 102348122499612780000 5462600113499065 5462600113499065⟩,
+  ⟨222, "pdg.m081m", 16, .measured 102686500000000000000 102458985066587340000 5462600113499065 5462600113499065⟩,
+  ⟨223, "pdg.m048m", 11, .measured 1035510000000000 1023832235237402 50000000000 50000000000⟩,
+  ⟨224, "pdg.m047m", 15, .measured 10579380866425990000 10296954282929832000 1189606008253845 1189606008253845⟩,
+  ⟨225, "particle.proton.mass", 8, .measured 93827208943 92100000000 29 29⟩,
+  ⟨226, "particle.neutron.mass", 13, .measured 9395654219400000 9382700001218034 4800000 4800000⟩,
+  ⟨228, "pdg.s019m", 17, .measured 118937004127302000000 121996281251027090000 6962288561220784 6962288561220784⟩,
+  ⟨229, "pdg.s021m", 17, .measured 119264193236982500000 121996281251027090000 2359569142575478 2359569142575478⟩,
+  ⟨230, "pdg.s020m", 17, .measured 119744938152171700000 121996281251027090000 2915850307660851 2915850307660851⟩,
+  ⟨231, "pdg.b043m_plus", 16, .measured 13828331392880670000 13836999998940028000 3441909931560954 3390543551760102⟩,
+  ⟨233, "pdg.b043m_minus", 16, .measured 13871830579522720000 13836999998940028000 5465370328051361 5465370328051361⟩,
+  ⟨234, "pdg.s023m", 16, .measured 13148607764500840000 13579690103930468000 2034319494685178 2034319494685178⟩,
+  ⟨235, "pdg.s022m", 17, .measured 132171083818342000000 135796901039304680000 6653527362254341 6653527362254341⟩,
+  ⟨236, "pdg.b049m0", 16, .measured 15318009426359040000 15217061977767790000 3157527239118196 3157527239118196⟩,
+  ⟨237, "pdg.b049m_minus", 16, .measured 15349722190668740000 15217061977767790000 6320216631608712 6320216631608712⟩,
+  ⟨240, "pdg.b104m_plus_plus", 16, .measured 24539715907242070000 24740602672098516000 1410097855401038 1410097855401038⟩,
+  ⟨241, "pdg.b104m_plus", 16, .measured 24526549384505380000 24740602672098516000 1575062502365916 2179325720612677⟩,
+  ⟨242, "pdg.b104m0", 16, .measured 24537510956275750000 24740602672098516000 1410093783245726 1410093783245726⟩,
+  ⟨243, "pdg.b115m_plus_plus", 16, .measured 25184099219141880000 25128212728293693000 2244142087303931 2244142087303931⟩,
+  ⟨244, "pdg.b115m_plus", 16, .measured 25173679168655480000 25128212728293693000 5241938468648757 6850510209330334⟩,
+  ⟨245, "pdg.b115m0", 16, .measured 25184778427235910000 25128212728293693000 2079572406629097 2079572406629097⟩,
+  ⟨246, "pdg.s045m", 16, .measured 24677879457894220000 25420821092176093000 1515211169302543 1478379716341230⟩,
+  ⟨247, "pdg.s048m", 16, .measured 24705047934085830000 25420821092176093000 2593629370448783 2460900310756039⟩,
+  ⟨248, "pdg.s047m", 16, .measured 26952745070955670000 28021016800905030000 4039334424204143 4039334424204143⟩,
+  ⟨249, "pdg.s068m", 15, .measured 3621550000000000000 3769672146294718000 378021163428716 378021163428716⟩,
+  ⟨251, "pdg.s069m_minus", 16, .measured 57969869806698430000 58752221092179150000 4367426536357157 4367426536357157⟩,
+  ⟨252, "pdg.s070m0", 16, .measured 57916550245169070000 58752221092179150000 4134296194975356 4134296194975356⟩,
+  ⟨253, "pdg.s063m", 15, .measured 6045771252433485000 6144292153415575000 765410570860975 765410570860975⟩,
+  ⟨254, "weak.w.width", 17, .measured 213732817402935700 209491928804981060 5365622500314941 5365622500314941⟩,
+  ⟨255, "weak.z.width", 16, .measured 24955000000000000 24852226891888343 23000000000000 23000000000000⟩,
+  ⟨257, "particle.top.width", 16, .measured 14241017581968980 13322596350302967 1525604117117907 1905134297354235⟩,
+  ⟨313, "particle.tau.lifetime", 31, .measured 2902908481725749000 3072420964049873400 5252136673846729 5252136673846729⟩,
+  ⟨327, "particle.neutron.lifetime", 16, .measured 8783474495506730000 8806000000000000000 4128178886402047 4357406107292319⟩,
+  ⟨352, "cosmology.N_eff_planck_bao", 2, .measured 299 300 17 17⟩,
+  ⟨358, "ckm.first_row_unitarity_pdg2025", 4, .measured 9983 10000 7 7⟩,
+  ⟨359, "gravity.vlba.gamma_minus_one_2009", 4, .measured (-2) 0 3 3⟩,
+  ⟨360, "gravity.mercury.beta_minus_one_2018", 6, .measured (-143) 0 147 147⟩,
+  ⟨361, "cosmology.cmb_temperature_evolution_beta_2014", 3, .measured 9 0 17 17⟩,
+  ⟨365, "qcd.regge.rho_a2_rho3_curvature", 14, .measured (-2223449390000) 0 779044886509 778565358618⟩]
+
+/-- A positive residual uses the upper error bar. A negative one uses
+the lower bar. A zero error bar cannot support a calibrated comparison. -/
+def inside (k : Nat) (o p : Int) (minus plus : Nat) : Bool :=
+  let s := if p < o then minus else plus
+  0 < s && (p-o).natAbs ≤ k*s
+
+structure Counts where
+  measured : Nat := 0
+  withinOne : Nat := 0
+  withinTwo : Nat := 0
+  withinFive : Nat := 0
+  beyondFive : Nat := 0
+  upperLimits : Nat := 0
+  limitsMet : Nat := 0
+  intervals : Nat := 0
+  intervalsMet : Nat := 0
+
+def addTest (t : Counts) : Test → Counts
+  | .measured o p m u =>
+    let atSigma (k : Nat) := inside k o p m u
+    { t with measured := t.measured + 1
+             withinOne := t.withinOne + (atSigma 1).toNat
+             withinTwo := t.withinTwo + (atSigma 2).toNat
+             withinFive := t.withinFive + (atSigma 5).toNat
+             beyondFive := t.beyondFive + (!atSigma 5).toNat }
+  | .upper lim p =>
+    { t with upperLimits := t.upperLimits + 1
+             limitsMet := t.limitsMet + (decide (p ≤ lim)).toNat }
+  | .interval lo hi p =>
+    { t with intervals := t.intervals + 1
+             intervalsMet := t.intervalsMet + (decide (lo ≤ p ∧ p ≤ hi)).toNat }
+
+/-- Increasing source positions rule out double counting. -/
+def ordered (prev : Nat) : List Row → Bool
+  | [] => true
+  | r :: rs =>
+    let valid := match r.test with
+      | .measured _ _ m u => decide (0 < m ∧ 0 < u)
+      | .upper _ _ => true
+      | .interval lo hi _ => decide (lo ≤ hi)
+    prev < r.ordinal && r.ordinal ≤ 373 && valid && ordered r.ordinal rs
+
+def totals := rows.foldl (fun c r => addTest c r.test) ({} : Counts)
+
+def Result : Prop :=
+  rows.length = 120 ∧ ordered 0 rows = true ∧
+    totals = ⟨112, 21, 23, 29, 83, 4, 4, 4, 3⟩
+
+theorem verify : Result := by
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- Both sides include their endpoint. Swapping the two uncertainties
+changes whether the same departure of two units lies within one sigma. -/
+theorem asymmetric :
+    inside 1 10 12 1 2 = true ∧ inside 1 10 8 1 2 = false ∧
+    inside 1 10 8 2 1 = true ∧ inside 1 10 12 2 1 = false ∧
+    inside 2 10 8 1 2 = true ∧ inside 5 10 10 0 0 = false := by
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+#print axioms verify
+#print axioms asymmetric
+end ToN.Evidence.Archive
+
+/-! ## Closed stress tests and corrected variants
+
+All six d4e7889:world_model/lib/obs_*.n files, with source line numbers.
+Each Boolean answers whether a closed arithmetic claim has the documented
+truth value. A rejected `probe_saddle` is recorded with its negation. The
+table includes repeated comparisons, rounded approximations, identities,
+model alternatives and controls. The length counts checks, not independent
+measurements. Products clear the original positive rational denominators.
+The finite-lattice diagnostic lines are recorded separately.
+-/
+namespace ToN.Evidence.Stress
+
+-- obs_2025_2026_external_and_catwise.n
+def external : List Bool := [
+    decide ((((((1 * 1) + (3 * 3)) + (1 * 1)) : Int) = 11)), -- 91 ext_csd_n_one_norm_eleven
+    decide ((((((0 * 0) + (1 * 1)) + ((-1) * (-1))) : Int) = 2)), -- 92 ext_csd_n_two_norm_two
+    decide (((2940 : Int) = (10 * 294))), -- 95 ext_csd_ktau_num_tenfold
+    decide ((((1 - ((11 * 294) - 3233)) : Int) ≥ 0)), -- 96 ext_csd_k_one_num_consistent
+    decide ((((1 - ((2 * 2940) - 5879)) : Int) ≥ 0)), -- 97 ext_csd_k_two_num_consistent
+    decide ((((400 - (61200 - 60805)) : Int) ≥ 5)), -- 98 ext_etab_ratio_six_pass_sos
+    decide ((((400 - (61204 - 61200)) : Int) ≥ 396)), -- 99 ext_etab_ratio_eight_pass_sos
+    decide ((((480 - (61200 - 60750)) : Int) ≥ 30)), -- 100 ext_etab_ratio_ten_pass_sos
+    decide (¬ (((60750 - (61200 - 400)) : Int) ≥ 0)), -- 101 ext_etab_ratio_ten_strict_one_sigma_falsified
+    decide (((((61200 - 56600) - (11 * 400)) : Int) ≥ 200)), -- 102 ext_etab_base_gt_eleven_s_sos
+    decide (((((61200 - 56240) - (12 * 400)) : Int) ≥ 160)), -- 103 ext_etab_ratio_four_gt_twelve_s
+    decide (¬ (((56240 - (61200 - (3 * 400))) : Int) ≥ 0)), -- 104 ext_etab_ratio_four_three_sigma_falsified
+    decide (¬ (((56240 - (61200 - (12 * 400))) : Int) ≥ 0)), -- 105 ext_etab_ratio_four_twelve_sigma_falsified
+    decide (((((61200 - 58300) - (7 * 400)) : Int) ≥ 100)), -- 106 ext_etab_decay_only_gt_seven_s
+    decide (¬ (((58300 - (61200 - (3 * 400))) : Int) ≥ 0)), -- 107 ext_etab_decay_only_three_sigma_falsified
+    decide (¬ (((58300 - (61200 - (7 * 400))) : Int) ≥ 0)), -- 108 ext_etab_decay_only_seven_sigma_falsified
+    decide ((((637 - (715 - 330)) : Int) ≥ 252)), -- 109 ext_muon_g_minus_two_wp_pass
+    decide (¬ ((((715 - 330) - (4 * 637)) : Int) ≥ 0)), -- 110 ext_muon_old_four_sigma_bsm_falsified
+    decide ((((((627 * 627) * 173) - (((336 * 336) * 200) + ((322 * 322) * 200))) : Int) ≥ 24000000)), -- 116 ext_gw_ringdown_area_inc_sos
+    decide (¬ ((((((336 * 336) * 200) + ((322 * 322) * 200)) - ((627 * 627) * 173)) : Int) ≥ 0)), -- 117 ext_gw_ringdown_area_dec_falsified
+    decide ((((15 - (9680 - 9667)) : Int) ≥ 2)), -- 118 ext_spa_ns_sixty_half_s_sos
+    decide ((((30 - (9680 - 9661)) : Int) ≥ 11)), -- 119 ext_spa_ns_fiftynine_one_s_sos
+    decide ((((45 - (9680 - 9636)) : Int) ≥ 1)), -- 120 ext_spa_ns_fiftyfive_pass_sos
+    decide ((((1100 - 590) : Int) ≥ 510)), -- 121 ext_thawing_sum_mnu_margin_sos
+    decide ((((231 - 230) : Int) ≥ 1)), -- 126 ext_hde_wa_num_pos_sos
+    decide (¬ (((-231) : Int) ≥ 0)), -- 127 ext_hde_reaches_desi_wa_neg_falsified
+    decide (((((24350 * 24350) - ((44 * 3641) * 3641)) : Int) ≥ 1)), -- 137 ext_crit_higgs_xi_gt_fortyfour
+    decide ((((((45 * 3641) * 3641) - (24350 * 24350)) : Int) ≥ 1)), -- 138 ext_crit_higgs_xi_lt_fortyfive
+    decide ((((24350 - 3641) : Int) ≥ 20000)), -- 139 ext_hier_mpl_gt_muc_sos
+    decide ((((36410 - 5444) : Int) ≥ 30000)), -- 140 ext_hier_muc_gt_lcut_sos
+    decide ((((5444000 - (3700 * 1440)) : Int) ≥ 116000)), -- 141 ext_hier_lcut_gt_hinf_sos
+    decide ((((14400 - (58 * 245)) : Int) ≥ 190)), -- 142 ext_hier_hinf_gt_mtwo_sos
+    decide (((2450 : Int) = (10 * 245))), -- 143 ext_hier_mtwo_ten_mone_exact
+    decide ((((255 - (6950 - 6701)) : Int) ≥ 6)), -- 144 ext_cchp_nufit_pass_sos
+    decide ((((204 - (6950 - 6770)) : Int) ≥ 24)), -- 145 ext_cchp_csd_pass_sos
+    decide (¬ (((6701 - (7304 - (5 * 117))) : Int) ≥ 0)), -- 146 ext_shoes_cepheid_five_sigma_falsified
+    decide ((((5004 - 3000) : Int) ≥ 2004)), -- 147 ext_lz_mdm_fog_window_lo_sos
+    decide ((((9000 - 5004) : Int) ≥ 3996)), -- 148 ext_lz_mdm_fog_window_hi_sos
+    decide (¬ (((1 - 10000) : Int) ≥ 0)), -- 149 ext_lz_light_mediator_wimp_falsified
+    decide ((((215 - 200) : Int) ≥ 15)), -- 150 ext_catwise_secrest_ratio_gt_two
+    decide ((((51 - 50) : Int) ≥ 1)), -- 151 ext_catwise_secrest_raw_five_s
+    decide (¬ (((50 - 51) : Int) ≥ 0)), -- 152 ext_catwise_kinematic_raw_falsified
+    decide ((((50 - 36) : Int) ≥ 14)), -- 153 ext_catwise_flask_mask_lt_five_s
+    decide (¬ (((36 - 50) : Int) ≥ 0)), -- 154 ext_catwise_flask_discovery_falsified
+    decide ((((59 - 10) : Int) ≥ 49)), -- 155 ext_catwise_quad_isocurv_kill
+    decide (¬ (((10 - 59) : Int) ≥ 0))] -- 156 ext_catwise_quad_isocurv_fits_falsified
+
+-- obs_cmb_big_bang.n
+def cmb : List Bool := [
+    decide (((((55 * 10000) - (9607 * 57)) : Int) = 2401)), -- 66 obs_cmb_ns_n57_lo_exact
+    decide (((((55 * 10000) - (9607 * 57)) : Int) ≥ 2401)), -- 67 obs_cmb_ns_n57_lo_pass
+    decide (((((9691 * 57) - (55 * 10000)) : Int) = 2387)), -- 68 obs_cmb_ns_n57_hi_exact
+    decide (((((9691 * 57) - (55 * 10000)) : Int) ≥ 2387)), -- 69 obs_cmb_ns_n57_hi_pass
+    decide (((((9607 * 5) - (4 * 10000)) : Int) = 8035)), -- 70 obs_cmb_ns_n10_deficit_exact
+    decide (¬ ((((4 * 10000) - (9607 * 5)) : Int) ≥ 0)), -- 71 obs_cmb_ns_n10_falsified
+    decide (((((36 * 3249) - (12 * 1000)) : Int) = 104964)), -- 72 obs_cmb_r_n57_margin_exact
+    decide (((((36 * 3249) - (12 * 1000)) : Int) ≥ 104964)), -- 73 obs_cmb_r_n57_pass
+    decide (((((8 * 1000) - (36 * 57)) : Int) = 5948)), -- 74 obs_cmb_r_quad_excess_exact
+    decide (¬ ((((36 * 57) - (8 * 1000)) : Int) ≥ 0)), -- 75 obs_cmb_r_quadratic_falsified
+    decide (((((3044 * 100) - (282 * 1000)) : Int) = 22400)), -- 76 obs_cmb_neff_3gen_lo_exact
+    decide (((((3044 * 100) - (282 * 1000)) : Int) ≥ 22400)), -- 77 obs_cmb_neff_3gen_lo_pass
+    decide (((((316 * 1000) - (3044 * 100)) : Int) = 11600)), -- 78 obs_cmb_neff_3gen_hi_exact
+    decide (((((316 * 1000) - (3044 * 100)) : Int) ≥ 11600)), -- 79 obs_cmb_neff_3gen_hi_pass
+    decide (((((4044 * 100) - (316 * 1000)) : Int) = 88400)), -- 80 obs_cmb_neff_4gen_excess_exact
+    decide (¬ ((((316 * 1000) - (4044 * 100)) : Int) ≥ 0)), -- 81 obs_cmb_neff_4gen_falsified
+    decide ((((1000 - 4) : Int) = 996)), -- 82 obs_cmb_unstretched_s3_deficit_exact
+    decide (¬ (((4 - 1000) : Int) ≥ 0)), -- 83 obs_cmb_unstretched_s3_falsified
+    decide ((((700 - 587) : Int) = 113)), -- 84 obs_cmb_desi_numsm_margin_exact
+    decide ((((700 - 587) : Int) ≥ 113)), -- 85 obs_cmb_desi_numsm_pass
+    decide ((((1000 - 700) : Int) = 300)), -- 86 obs_cmb_desi_100mev_excess_exact
+    decide (¬ (((700 - 1000) : Int) ≥ 0)), -- 87 obs_cmb_desi_100mev_falsified
+    decide ((((250 - 239) : Int) = 11)), -- 88 obs_bbn_yp_2sigma_lo_exact
+    decide ((((250 - 239) : Int) ≥ 11)), -- 89 obs_bbn_yp_2sigma_lo_pass
+    decide ((((251 - 250) : Int) = 1)), -- 90 obs_bbn_yp_2sigma_hi_exact
+    decide ((((251 - 250) : Int) ≥ 1)), -- 91 obs_bbn_yp_2sigma_hi_pass
+    decide ((((250 - 248) : Int) = 2)), -- 92 obs_bbn_yp_1sigma_excess_exact
+    decide (¬ (((248 - 250) : Int) ≥ 0)), -- 93 obs_bbn_yp_250_outside_1sigma
+    decide ((((720 - 679) : Int) = 41)), -- 96 obs_cmb_hubble_gap_exact
+    decide ((((((720 * 10) - (679 * 10)) * 10) : Int) ≥ (41 * 100))), -- 97 obs_cmb_hubble_bands_disjoint
+    decide ((((1471 * 674) : Int) = 991454)), -- 100 obs_cmb_rs_h0_product_exact
+    decide (((((136 * 7300) - (1471 * 674)) : Int) = 1346)), -- 101 obs_cmb_rs_shrink_below_136_exact
+    decide (((((136 * 7300) - (1471 * 674)) : Int) ≥ 1346)), -- 102 obs_cmb_rs_shrink_below_136_sos
+    decide (((((1471 * 720) - (1471 * 674)) : Int) = 67666)), -- 103 obs_cmb_fixed_rs_h0_72_excess_exact
+    decide (¬ ((((1471 * 674) - (1471 * 720)) : Int) ≥ 0))] -- 104 obs_cmb_fixed_rs_blocks_shoes_h0
+
+-- obs_flavor_and_mixing.n
+def flavor : List Bool := [
+    decide (((((270 * 10000) - (490 * 5350)) : Int) = 78500)), -- 68 obs_flav_gst_lo_exact
+    decide (((((270 * 10000) - (490 * 5350)) : Int) ≥ 78500)), -- 69 obs_flav_gst_lo_pass
+    decide (((((520 * 5350) - (270 * 10000)) : Int) = 82000)), -- 70 obs_flav_gst_hi_exact
+    decide (((((520 * 5350) - (270 * 10000)) : Int) ≥ 82000)), -- 71 obs_flav_gst_hi_pass
+    decide ((((177697 - 177674) : Int) = 23)), -- 72 obs_flav_koide_lo_exact
+    decide ((((177697 - 177674) : Int) ≥ 23)), -- 73 obs_flav_koide_lo_pass
+    decide ((((177698 - 177697) : Int) = 1)), -- 74 obs_flav_koide_hi_exact
+    decide ((((177698 - 177697) : Int) ≥ 1)), -- 75 obs_flav_koide_hi_pass
+    decide ((((10000 - (3 * 220)) : Int) = 9340)), -- 76 obs_flav_tm1_num_exact
+    decide ((((3 * (10000 - 220)) : Int) = 29340)), -- 77 obs_flav_tm1_den_exact
+    decide (((((9340 * 1000) - (281 * 29340)) : Int) = 1095460)), -- 78 obs_flav_tm1_lo_exact
+    decide (((((9340 * 1000) - (281 * 29340)) : Int) ≥ 1095460)), -- 79 obs_flav_tm1_lo_pass
+    decide (((((333 * 29340) - (9340 * 1000)) : Int) = 430220)), -- 80 obs_flav_tm1_hi_exact
+    decide (((((333 * 29340) - (9340 * 1000)) : Int) ≥ 430220)), -- 81 obs_flav_tm1_hi_pass
+    decide (((((1 * 100) - (43 * 2)) : Int) = 14)), -- 82 obs_flav_mutau_lo_exact
+    decide (((((1 * 100) - (43 * 2)) : Int) ≥ 14)), -- 83 obs_flav_mutau_lo_pass
+    decide (((((60 * 2) - (1 * 100)) : Int) = 20)), -- 84 obs_flav_mutau_hi_exact
+    decide (((((60 * 2) - (1 * 100)) : Int) ≥ 20)), -- 85 obs_flav_mutau_hi_pass
+    decide ((((((((((1 * 10000) - (214 * 6))^2) * 115921) * 14400) - (3481 * 36000000000000)) * 750000000000) : Int) = (2163803587 * 518400000000000000))), -- 88 obs_flav_csd3_dayabay_lo_exact
+    decide ((((((((((1 * 10000) - (214 * 6))^2) * 115921) * 14400) - (3481 * 36000000000000)) * 750000000000) : Int) ≥ (2163803587 * 518400000000000000))), -- 89 obs_flav_csd3_dayabay_lo_pass
+    decide ((((((3481 * 36000000000000) - (((((1 * 10000) - (226 * 6))^2) * 115921) * 14400)) * 750000000000) : Int) = (854779253 * 518400000000000000))), -- 90 obs_flav_csd3_dayabay_hi_exact
+    decide ((((((3481 * 36000000000000) - (((((1 * 10000) - (226 * 6))^2) * 115921) * 14400)) * 750000000000) : Int) ≥ (854779253 * 518400000000000000))), -- 91 obs_flav_csd3_dayabay_hi_pass
+    decide (¬ (((-((((((1 * 10000) - (214 * 6))^2) * 115921) * 14400) - (3481 * 36000000000000))) : Int) ≥ (0 * 518400000000000000))), -- 92 obs_flav_csd3_dayabay_blocks_below_lo
+    decide (¬ (((-((3481 * 36000000000000) - (((((1 * 10000) - (226 * 6))^2) * 115921) * 14400))) : Int) ≥ (0 * 518400000000000000))), -- 93 obs_flav_csd3_dayabay_blocks_above_hi
+    decide (((((361 * 1000) - (5908 * 60)) : Int) = 6520)), -- 94 obs_flav_csd3_nufit_lo_exact
+    decide (((((361 * 1000) - (5908 * 60)) : Int) ≥ 6520)), -- 95 obs_flav_csd3_nufit_lo_pass
+    decide (((((6078 * 60) - (361 * 1000)) : Int) = 3680)), -- 96 obs_flav_csd3_nufit_hi_exact
+    decide (((((6078 * 60) - (361 * 1000)) : Int) ≥ 3680)), -- 97 obs_flav_csd3_nufit_hi_pass
+    decide ((((17260 - 17228) : Int) = 32)), -- 98 obs_flav_mt_1loop_lo_exact
+    decide ((((17260 - 17228) : Int) ≥ 32)), -- 99 obs_flav_mt_1loop_lo_pass
+    decide ((((17286 - 17260) : Int) = 26)), -- 100 obs_flav_mt_1loop_hi_exact
+    decide ((((17286 - 17260) : Int) ≥ 26)), -- 101 obs_flav_mt_1loop_hi_pass
+    decide ((((12510 - 12509) : Int) = 1)), -- 102 obs_flav_mh_3loop_lo_exact
+    decide ((((12510 - 12509) : Int) ≥ 1)), -- 103 obs_flav_mh_3loop_lo_pass
+    decide ((((12531 - 12510) : Int) = 21)), -- 104 obs_flav_mh_3loop_hi_exact
+    decide ((((12531 - 12510) : Int) ≥ 21)), -- 105 obs_flav_mh_3loop_hi_pass
+    decide (((((492 * 100000) - (722 * 62000)) : Int) = 4436000)), -- 106 obs_flav_vub_vcb_lo_exact
+    decide (((((492 * 100000) - (722 * 62000)) : Int) ≥ 4436000)), -- 107 obs_flav_vub_vcb_lo_pass
+    decide (((((835 * 62000) - (492 * 100000)) : Int) = 2570000)), -- 108 obs_flav_vub_vcb_hi_exact
+    decide (((((835 * 62000) - (492 * 100000)) : Int) ≥ 2570000)), -- 109 obs_flav_vub_vcb_hi_pass
+    decide ((((10000 - 10000) : Int) = 0)), -- 110 obs_flav_3yb2_255e17_exact
+    decide ((((10000 - 10000) : Int) ≥ 0)), -- 111 obs_flav_3yb2_255e17_pass
+    decide ((((10000 - 10000) : Int) = 0)), -- 112 obs_flav_yue_mu_exact
+    decide ((((9518 - 9360) : Int) = 158)), -- 113 obs_flav_yue_mpl_lo_exact
+    decide ((((9518 - 9360) : Int) ≥ 158)), -- 114 obs_flav_yue_mpl_lo_pass
+    decide ((((10640 - 9518) : Int) = 1122)), -- 115 obs_flav_yue_mpl_hi_exact
+    decide ((((10640 - 9518) : Int) ≥ 1122)), -- 116 obs_flav_yue_mpl_hi_pass
+    decide ((((214 - 0) : Int) = 214)), -- 117 obs_flav_tbm_s13_deficit_exact
+    decide (¬ (((0 - 214) : Int) ≥ 0)), -- 118 obs_flav_tbm_s13_zero_falsified
+    decide (((((270 * 10000) - (226 * 10700)) : Int) = 281800)), -- 119 obs_flav_lo_cabibbo_excess_exact
+    decide (¬ ((((226 * 10700) - (270 * 10000)) : Int) ≥ 0)), -- 120 obs_flav_lo_cabibbo_s13_falsified
+    decide ((((759 - 432) : Int) = 327)), -- 121 obs_flav_fritzsch6_excess_exact
+    decide (¬ (((432 - 759) : Int) ≥ 0)), -- 122 obs_flav_fritzsch6_vcb_falsified
+    decide ((((17228 - 17120) : Int) = 108)), -- 123 obs_flav_mt_3loop_1s_deficit_exact
+    decide (¬ (((17120 - 17228) : Int) ≥ 0)), -- 124 obs_flav_mt_3loop_outside_1sigma
+    decide ((((17170 - 17120) : Int) = 50)), -- 125 obs_flav_mt_3loop_3s_deficit_exact
+    decide (¬ (((17120 - 17170) : Int) ≥ 0)), -- 126 obs_flav_mt_3loop_outside_3sigma
+    decide ((((12980 - 12531) : Int) = 449)), -- 127 obs_flav_mh_1loop_excess_exact
+    decide (¬ (((12531 - 12980) : Int) ≥ 0)), -- 128 obs_flav_mh_1loop_outside_1sigma
+    decide (((((722 * 62000) - (123 * 100000)) : Int) = 32464000)), -- 129 obs_flav_fritzsch_vub_deficit_exact
+    decide (¬ ((((123 * 100000) - (722 * 62000)) : Int) ≥ 0)), -- 130 obs_flav_fritzsch_vub_ratio_falsified
+    decide ((((10000 - 9559) : Int) = 441)), -- 131 obs_flav_3yb2_mpl_offset_exact
+    decide (¬ (((9559 - 9800) : Int) ≥ 0)), -- 132 obs_flav_3yb2_exact_at_mpl_falsified
+    decide ((((1171 - 1050) : Int) = 121)), -- 133 obs_flav_vcb_sqrt_yct_excess_exact
+    decide (¬ (((1050 - 1171) : Int) ≥ 0)), -- 134 obs_flav_vcb_sqrt_yct_falsified
+    decide ((((950 - 875) : Int) = 75)), -- 135 obs_flav_vcb_2ysb_deficit_exact
+    decide (¬ (((875 - 950) : Int) ≥ 0))] -- 136 obs_flav_vcb_2ysb_falsified
+
+-- obs_gr_and_sm_constraints.n
+def survival : List Bool := [
+    decide ((((1 - 1) : Int) = 0)), -- 51 obs_gr_gw170817_zero_diff
+    decide ((((1 - (0 * 1000000000000000)) : Int) ≥ 1)), -- 52 obs_gr_gw170817_pass
+    decide ((((1 + 1) : Int) = 2)), -- 56 obs_gr_tt_polarizations_two
+    decide (¬ (((2 - 3) : Int) ≥ 0)), -- 57 obs_gr_scalar_pol_exceeds_two
+    decide ((((1 - 0) : Int) ≥ 1)), -- 58 obs_gr_microscope_pass
+    decide ((((24000 - 1) : Int) = 23999)), -- 62 obs_sm_su5_proton_decay_deficit
+    decide (¬ (((1 - 24000) : Int) ≥ 0)), -- 63 obs_sm_su5_proton_decay_falsified
+    decide ((((3 * 16) : Int) = 48)), -- 66 obs_sm_desert_48_fermions
+    decide ((((41 - 0) : Int) ≥ 41)), -- 67 obs_sm_electron_edm_pass
+    decide ((((18 - 0) : Int) ≥ 18)), -- 68 obs_sm_neutron_edm_pass
+    decide ((((100000000000 - 18) : Int) = 99999999982)), -- 69 obs_sm_o1_theta_nedm_excess
+    decide (¬ (((18 - 100000000000) : Int) ≥ 0)), -- 70 obs_sm_o1_theta_nedm_falsified
+    decide ((((30000 - 29963) : Int) = 37)), -- 78 pb_lep_nnu_diff_exact
+    decide ((((74 - (2 * 37)) : Int) ≥ 0)), -- 79 pb_lep_nnu_half_sigma_pass
+    decide ((((101052 - 100933) : Int) = 119)), -- 80 pb_ew_rho_diff_exact
+    decide ((((200 - 119) : Int) ≥ 81)), -- 81 pb_ew_rho_sub0p2pct_pass
+    decide ((((3044 - 2990) : Int) = 54)), -- 82 pb_bbn_5gev_neff_diff_exact
+    decide (((((35 * 170) - (100 * 54)) : Int) ≥ 550)), -- 83 pb_bbn_5gev_neff_0p35s_pass
+    decide ((((3044 + 570) : Int) = 3614)), -- 84 pb_bbn_1mev_neff_sum_exact
+    decide (¬ (((3500 - 3614) : Int) ≥ 0)), -- 85 pb_bbn_1mev_fermion_falsified
+    decide ((((71 - 0) : Int) ≥ 71)), -- 86 pb_llr_fixed_hierarchy_pass
+    decide ((((72530 - (1020 * 71)) : Int) = 110)), -- 87 pb_llr_dirac_1020x_exact
+    decide (¬ (((71 - 72530) : Int) ≥ 0)), -- 88 pb_llr_dirac_drift_falsified
+    decide (((((3 * 3) * 3) : Int) = 27)), -- 89 pb_eht_sch_b2_eq_27
+    decide ((((5 - 4) : Int) ≥ 1)), -- 90 pb_eht_vlti_0p8sigma_pass
+    decide ((((((2 * 2718)^2) - (27 * (1000^2))) : Int) = 2550096)), -- 91 pb_eht_2e_wider_than_sch_exact
+    decide ((((((2 * 2718)^2) - (27 * (1000^2))) : Int) ≥ 2550096)), -- 92 pb_eht_2e_wider_than_sch_pass
+    decide ((((1000000 - 999963) : Int) = 37)), -- 93 pb_pulsar_diff_exact
+    decide (((((6 * 63) - (10 * 37)) : Int) ≥ 8)), -- 94 pb_pulsar_sub0p6sigma_pass
+    decide ((((15 - 0) : Int) ≥ 15)), -- 95 pb_wep_microscope_15_pass
+    decide (((((89000 * 10) - (37000 * 24)) : Int) ≥ 2000)), -- 96 pb_superk_m23_37000x_pass
+    decide (¬ (((1 - 2400) : Int) ≥ 0)), -- 97 pb_superk_su5_mx1e15_falsified
+    decide ((((22431 - 22361) : Int) = 70)), -- 98 pb_ckm_kaon_vus_diff_exact
+    decide (((((85 * 85) - (100 * 70)) : Int) ≥ 225)), -- 99 pb_ckm_kaon_vus_0p85s_pass
+    decide ((((97367 + (3 * 32)) : Int) = 97463)), -- 100 pb_ckm_beta_3sigma_hi_exact
+    decide (¬ (((97463 - 97467) : Int) ≥ 0)), -- 101 pb_ckm_cabibbo_anomaly_3p1sigma
+    decide ((((1161409732 - 1159652181) : Int) = 1757551)), -- 102 pb_ae_1loop_diff_exact
+    decide ((((1159652181 - 1159637427) : Int) = 14754)), -- 103 pb_ae_2loop_diff_exact
+    decide (((((13 * 1159652181) - (1000000 * 14754)) : Int) ≥ 321478353)), -- 104 pb_ae_2loop_sub13ppm_pass
+    decide ((((1159652231 - 1159652181) : Int) = 50)), -- 105 pb_ae_3loop_diff_exact
+    decide (((((50 * 1159652181) - (1000000000 * 50)) : Int) ≥ 7982609050)), -- 106 pb_ae_3loop_sub50ppb_pass
+    decide (((0 : Int) = 0)), -- 107 pb_nedm_theta_z2_zero
+    decide ((((1 - (0 * 10000000000)) : Int) ≥ 1)), -- 108 pb_nedm_theta_pass
+    decide ((((500400 - (47 * 10566)) : Int) ≥ 3798)), -- 109 pb_muon_g2_mdm_heavy_pass
+    decide ((((116592059 - 116592019) : Int) = 40)), -- 110 pb_muon_g2_bmw_diff_exact
+    decide (((((38 * 38) + (22 * 22)) : Int) = 1928)), -- 111 pb_muon_g2_bmw_errsq_exact
+    decide ((((((38 * 38) + (22 * 22)) - (40 * 40)) : Int) ≥ 328)), -- 112 pb_muon_g2_bmw_sub1sigma_pass
+    decide ((((44 - 40) : Int) ≥ 4)), -- 113 pb_muon_g2_bmw_lt44_pass
+    decide ((((116592059 - 116591810) : Int) = 249)), -- 114 pb_muon_g2_wp2020_diff_exact
+    decide (((((43 * 43) + (22 * 22)) : Int) = 2333)), -- 115 pb_muon_g2_wp2020_errsq_exact
+    decide (¬ ((((5 * 49) - 249) : Int) ≥ 0)), -- 116 pb_muon_g2_wp2020_5sigma_falsified
+    decide (¬ ((((25 * ((43 * 43) + (22 * 22))) - (249 * 249)) : Int) ≥ 0)), -- 117 pb_muon_g2_wp2020_5sigma_sq_falsified
+    decide ((((1180 - 1169) : Int) = 11)), -- 118 pb_qcd_alphas_diff_exact
+    decide ((((12 - 11) : Int) ≥ 1)), -- 119 pb_qcd_alphas_lt12_pass
+    decide (((((13 * 9) - (10 * 11)) : Int) ≥ 7)), -- 120 pb_qcd_alphas_sub1p3s_pass
+    decide ((((97467 - 97390) : Int) = 77)), -- 128 cab_pion_beta_diff_exact
+    decide ((((290 - 77) : Int) ≥ 213)), -- 129 cab_pion_beta_sub1s_pass
+    decide ((((97467 - 97451) : Int) = 16)), -- 130 cab_kaon_avg_diff_exact
+    decide ((((20 - 16) : Int) ≥ 4)), -- 131 cab_kaon_avg_sub1s_pass
+    decide ((((97479 - 97467) : Int) = 12)), -- 132 cab_kl3_unit_diff_exact
+    decide ((((13 - 12) : Int) ≥ 1)), -- 133 cab_kl3_unit_sub1s_pass
+    decide ((((97467 - 97413) : Int) = 54)), -- 134 cab_neutron_free_diff_exact
+    decide (((((13 * 43) - (10 * 54)) : Int) ≥ 19)), -- 135 cab_neutron_free_sub1p3s_pass
+    decide (((((((97367^2) + (22431^2)) + (382^2)) - (100000^2)) : Int) = (-16371626))), -- 136 cab_pdg_unit_deficit_exact
+    decide (((((((97367^2) + (22308^2)) + (382^2)) - (100000^2)) : Int) = (-21874523))), -- 137 cab_kl3_unit_deficit_exact
+    decide (¬ ((((((97367^2) + (22431^2)) + (382^2)) - (100000^2)) : Int) ≥ 0)), -- 138 cab_pdg_unitarity_deficit_falsified
+    decide (¬ ((((((97367^2) + (22308^2)) + (382^2)) - (100000^2)) : Int) ≥ 0)), -- 139 cab_kl3_unitarity_deficit_falsified
+    decide ((((22793 - 22308) : Int) = 485)), -- 140 cab_req_vus_kl3_gap_exact
+    decide (((((10 * 485) - (88 * 55)) : Int) ≥ 10)), -- 141 cab_req_vus_kl3_gt8p8s_pass
+    decide (¬ ((((3 * 55) - 485) : Int) ≥ 0)), -- 142 cab_unitarity_kl3_8p8s_blowup_falsified
+    decide ((((22793 - 22536) : Int) = 257)), -- 143 cab_req_vus_kmu2_gap_exact
+    decide (((((10 * 257) - (59 * 43)) : Int) ≥ 33)), -- 144 cab_req_vus_kmu2_gt5p9s_pass
+    decide (¬ ((((3 * 43) - 257) : Int) ≥ 0)), -- 145 cab_unitarity_kmu2_5p9s_blowup_falsified
+    decide ((((22799 - 22308) : Int) = 491)), -- 146 cab_gst_up_kl3_gap_exact
+    decide (((((10 * 491) - (89 * 55)) : Int) ≥ 15)), -- 147 cab_gst_up_kl3_gt8p9s_pass
+    decide (¬ ((((3 * 55) - 491) : Int) ≥ 0)), -- 148 cab_gst_up_kl3_8p9s_blowup_falsified
+    decide ((((1029 - (100 * 10)) : Int) ≥ 29)), -- 149 cab_sm_rg_100x_short_pass
+    decide (¬ ((((100 * 10) - 1029) : Int) ≥ 0)), -- 150 cab_sm_rg_running_too_small_falsified
+    decide (((((100 * 530) - (51 * 1029)) : Int) ≥ 521))] -- 151 cab_sgpr_box_gt51pct_pass
+
+-- obs_horizon_and_astro_anomalies.n
+def astro : List Bool := [
+    decide ((((1182 - 1180) : Int) = 2)), -- 74 obs_ha_sparc_shoes_lo_exact
+    decide ((((1182 - 1180) : Int) ≥ 2)), -- 75 obs_ha_sparc_shoes_lo_pass
+    decide ((((1220 - 1182) : Int) = 38)), -- 76 obs_ha_sparc_shoes_hi_exact
+    decide ((((1220 - 1182) : Int) ≥ 38)), -- 77 obs_ha_sparc_shoes_hi_pass
+    decide ((((1180 - 1091) : Int) = 89)), -- 78 obs_ha_sparc_planck_1s_deficit
+    decide (¬ (((1091 - 1180) : Int) ≥ 0)), -- 79 obs_ha_sparc_planck_outside_1sigma
+    decide ((((1140 - 1091) : Int) = 49)), -- 80 obs_ha_sparc_planck_3s_deficit
+    decide (¬ (((1091 - 1140) : Int) ≥ 0)), -- 81 obs_ha_sparc_planck_outside_3sigma
+    decide ((((1 - 0) : Int) = 1)), -- 85 obs_ha_void_b_deficit_exact
+    decide (¬ (((0 - 1) : Int) ≥ 0)), -- 86 obs_ha_zero_b_void_falsified
+    decide ((((730 - 674) : Int) = 56)), -- 89 obs_ha_pmf_lcdm_deficit_exact
+    decide ((((730 - 705) : Int) = 25)), -- 90 obs_ha_pmf_new_deficit_exact
+    decide ((((56 - 25) : Int) = 31)), -- 91 obs_ha_pmf_tension_cut_exact
+    decide ((((56 - 25) : Int) ≥ 31)), -- 92 obs_ha_pmf_tension_cut_pass
+    decide ((((720 - 705) : Int) = 15)), -- 93 obs_ha_pmf_remaining_gap_exact
+    decide (¬ (((705 - 720) : Int) ≥ 0)), -- 94 obs_pmf_still_below_shoes_1sigma
+    decide ((((195 - 100) : Int) = 95)), -- 95 obs_ha_catwise_lcdm_deficit_exact
+    decide (¬ (((100 - 195) : Int) ≥ 0)), -- 96 obs_ha_catwise_lcdm_falsified
+    decide ((((0 - 0) : Int) = 0)), -- 101 obs_ha_bh_page_endpoint_unitary_pass
+    decide ((((18 - 0) : Int) = 18)), -- 104 obs_ha_desi_static_deficit_exact
+    decide (¬ (((0 - 18) : Int) ≥ 0)), -- 105 obs_ha_desi_static_falsified
+    decide ((((25 - 18) : Int) ≥ 7)), -- 106 obs_ha_desi_thawing_sign_pass
+    decide ((((((1686^2) * ((350^2) - (307^2))) - ((6 * (307^2)) * (350^2))) : Int) = 11033164596)), -- 135 jwst_z14_ps_drop_gt_6_exact
+    decide ((((((1686^2) * ((350^2) - (307^2))) - ((6 * (307^2)) * (350^2))) : Int) ≥ 11033164596)), -- 136 jwst_z14_ps_drop_gt_6_pass
+    decide ((((((12000 * 100) - ((90 * 133) * 100)) * 100) : Int) = (30 * 10000))), -- 143 jwst_deep_a0_90x_exact
+    decide ((((((12000 * 100) - ((90 * 133) * 100)) * 100) : Int) ≥ (30 * 10000))), -- 144 jwst_deep_a0_90x_pass
+    decide ((((((1 * 20000) + (((-75) * 200) - ((85 * ((1 * 2) - 1)) * 100))) * 200) : Int) = ((-35) * 20000))), -- 151 obs_ha_desi_cpl_half_exact
+    decide (¬ ((((1 * 20000) + (((-75) * 200) - ((85 * ((1 * 2) - 1)) * 100))) : Int) ≥ (0 * 20000))), -- 152 obs_ha_desi_cpl_phantom_violates_gsl
+    decide (((((((307^2) * 1000000) - ((100 * (1^2)) * 1000000)) * 1000000) : Int) = (94149 * 1000000000000))), -- 155 obs_ha_linear_pmf_deficit_exact
+    decide (¬ (((((100 * (1^2)) * 1000000) - ((307^2) * 1000000)) : Int) ≥ (0 * 1000000000000))), -- 156 obs_ha_linear_pmf_fails_jwst
+    decide ((((128 - 23) : Int) = 105)), -- 167 sweep_desi_rms_cut_exact
+    decide (((((105 * 100) - (82 * 128)) : Int) = 4)), -- 168 sweep_desi_rms_cut_82pct_exact
+    decide ((((100 - 23) : Int) = 77)), -- 169 sweep_desi_rms_inside_bao_exact
+    decide ((((100 - 23) : Int) ≥ 77)), -- 170 sweep_desi_rms_inside_bao_pass
+    decide (¬ (((100 - 128) : Int) ≥ 0)), -- 171 sweep_desi_lcdm_outside_bao_1pct
+    decide (((((536^3) - (150 * (100^3))) : Int) = 3990656)), -- 172 sweep_dm5gev_cubic_suppress_exact
+    decide (((((536^3) - (150 * (100^3))) : Int) ≥ 3990656)), -- 173 sweep_dm5gev_cubic_suppress_pass
+    decide ((((1000000 - (6000 * 155)) : Int) = 70000)), -- 174 sweep_dm5gev_bullet_6000x_exact
+    decide ((((1000000 - (6000 * 155)) : Int) ≥ 70000)), -- 175 sweep_dm5gev_bullet_6000x_pass
+    decide ((((969 - 110) : Int) = 859)), -- 176 sweep_higgs_portal_br_excess_exact
+    decide (((((969 * 10) - (88 * 110)) : Int) = 10)), -- 177 sweep_higgs_portal_8p8x_exact
+    decide (¬ (((110 - 969) : Int) ≥ 0)), -- 178 sweep_higgs_portal_5gev_br_falsified
+    decide (¬ (((1 - 2001) : Int) ≥ 0)), -- 179 sweep_higgs_portal_5gev_lz_falsified
+    decide ((((99 - 40) : Int) = 59)), -- 180 sweep_zero_dm_cmb3_deficit_exact
+    decide (¬ (((40 - 99) : Int) ≥ 0)), -- 181 sweep_zero_dm_cmb3_peak_falsified
+    decide ((((990 - 974) : Int) = 16)), -- 182 sweep_jwst_ch_blue_tilt_excess_exact
+    decide (¬ (((974 - 990) : Int) ≥ 0)), -- 183 sweep_jwst_ch_blue_tilt_falsified
+    decide ((((100 - 91) : Int) = 9)), -- 184 sweep_jwst_ch_erased_bump_deficit_exact
+    decide (¬ (((91 - 100) : Int) ≥ 0)), -- 185 sweep_jwst_ch_no_bump_at_planck_ns
+    decide (((((130 * 100) - (114^2)) : Int) = 4)), -- 186 sweep_jwst_lya_14pct_safe_exact
+    decide (((((130 * 100) - (114^2)) : Int) ≥ 4)), -- 187 sweep_jwst_lya_14pct_safe_pass
+    decide ((((1550 - 721) : Int) = 829)), -- 188 sweep_catwise_missing_dipole_exact
+    decide (¬ (((721 - 1380) : Int) ≥ 0)), -- 189 sweep_catwise_ellis_baldwin_falsified
+    decide ((((71 - 12) : Int) = 59)), -- 190 sweep_catwise_iso_q2_excess_exact
+    decide (((((71 * 10) - (59 * 12)) : Int) = 2)), -- 191 sweep_catwise_iso_q2_5p9x_exact
+    decide (¬ (((12 - 71) : Int) ≥ 0)), -- 192 sweep_catwise_superhorizon_iso_falsified
+    decide ((((7050 - 6996) : Int) = 54)), -- 193 sweep_h0_pmf_cchp_diff_exact
+    decide ((((126 - (2 * 54)) : Int) = 18)), -- 194 sweep_h0_pmf_cchp_subhalf_exact
+    decide ((((126 - (2 * 54)) : Int) ≥ 18)), -- 195 sweep_h0_pmf_cchp_subhalf_pass
+    decide ((((485 - 203) : Int) = 282)), -- 196 sweep_h0_pmf_shoes_sigma_drop_exact
+    decide ((((485 - 203) : Int) ≥ 282)), -- 197 sweep_h0_pmf_shoes_sigma_drop_pass
+    decide ((((612 - 384) : Int) = 228)), -- 204 zp_etab_lo_bracket_exact
+    decide ((((612 - 384) : Int) ≥ 228)), -- 205 zp_etab_lo_bracket_pass
+    decide ((((860 - 612) : Int) = 248)), -- 206 zp_etab_hi_bracket_exact
+    decide ((((860 - 612) : Int) ≥ 248)), -- 207 zp_etab_hi_bracket_pass
+    decide (((((41 * 612) - (100 * 248)) : Int) ≥ 292)), -- 208 zp_etab_within_41pct_pass
+    decide ((((1000 - 779) : Int) ≥ 221)), -- 209 zp_desi_thaw_gsl_safe_pass
+    decide ((((779 - 750) : Int) = 29)), -- 210 zp_desi_thaw_w0_diff_exact
+    decide ((((35 - 29) : Int) ≥ 6)), -- 211 zp_desi_thaw_w0_0p5s_pass
+    decide ((((231 - (-850)) : Int) = 1081)), -- 212 zp_holo_c1_wa_gap_exact
+    decide (((((1081 * 10) - (43 * 250)) : Int) = 60)), -- 213 zp_holo_c1_wa_4p3s_exact
+    decide (¬ (((231 * (-850)) : Int) ≥ 0)), -- 214 zp_holo_c1_wa_opposite_sign_falsified
+    decide (¬ (((1000 - 1081) : Int) ≥ 0)), -- 215 zp_holo_c1_wa_4p3sigma_falsified
+    decide ((((1235 - 1200) : Int) = 35)), -- 216 zp_a0_nfw_diff_exact
+    decide ((((36 - 35) : Int) ≥ 1)), -- 217 zp_a0_nfw_3pct_pass
+    decide ((((1200 - 1042) : Int) = 158)), -- 218 zp_a0_unruh_diff_exact
+    decide ((((168 - 158) : Int) ≥ 10)), -- 219 zp_a0_unruh_0p7s_pass
+    decide ((((5004 - 940) : Int) = 4064)), -- 220 zp_neutron_mdm_excess_exact
+    decide ((((5004 - (5 * 940)) : Int) ≥ 304)), -- 221 zp_neutron_mdm_gt5x_pass
+    decide (¬ (((940 - 5004) : Int) ≥ 0)), -- 222 neutron_dark_decay_5gev_kinematically_forbidden
+    decide ((((3 + 16) : Int) = 19)), -- 223 zp_jwst_fb_denom_exact
+    decide (((((3 * 19) - ((3 + 16) * 3)) : Int) = 0)), -- 224 zp_jwst_fb_ratio_exact
+    decide (((((3 * 158) - (10 * 40)) : Int) ≥ 74)), -- 225 zp_jwst_jades_z14_eps_pass
+    decide (((((3 * 300) - (10 * (4 * 19))) : Int) ≥ 140)), -- 226 zp_jwst_jades_z14_exact_fb_pass
+    decide ((((395 - (10 * 30)) : Int) ≥ 95)), -- 227 zp_jwst_ghz2_eps_pass
+    decide (((((12 * 947) - (100 * 100)) : Int) ≥ 1364)), -- 228 zp_jwst_gnz11_eps_pass
+    decide ((((30 - 24) : Int) = 6)), -- 229 zp_jwst_z14_ceiling_excess_exact
+    decide (¬ (((24 - 30) : Int) ≥ 0)), -- 230 jwst_z14_exceeding_baryon_ceiling_falsified
+    decide ((((417 + 164) : Int) = 581)), -- 231 zp_nnrr_m11_exact
+    decide (((((-120) + 224) : Int) = 104)), -- 232 zp_nnrr_m12_exact
+    decide (((((-30) + 164) : Int) = 134)), -- 233 zp_nnrr_m21_exact
+    decide ((((390 + 224) : Int) = 614)), -- 234 zp_nnrr_m22_exact
+    decide (((((581 * 614) - (104 * 134)) : Int) = 342798)), -- 235 zp_nnrr_det_exact
+    decide (((((581 * 614) - (104 * 134)) : Int) ≥ 342798)), -- 236 zp_nnrr_det_pos_sos
+    decide ((((612 - 566) : Int) = 46)), -- 237 zp_nnrr_lo_exact
+    decide ((((660 - 612) : Int) = 48)), -- 238 zp_nnrr_hi_exact
+    decide (((((79 * 612) - (1000 * 48)) : Int) ≥ 348)), -- 239 zp_nnrr_within_7p9pct_pass
+    decide (((((2 * 612) - (1000 * (613 - 612))) : Int) ≥ 224)), -- 240 zp_nnrr_mid_0p2pct_pass
+    decide ((((248 - (5 * 48)) : Int) ≥ 8)), -- 241 zp_nnrr_5x_tighter_pass
+    decide (¬ (((4 - 46) : Int) ≥ 0)), -- 242 zp_nnrr_lo_planck_11s_residual_falsified
+    decide (¬ (((4 - 48) : Int) ≥ 0)), -- 243 zp_nnrr_hi_planck_12s_residual_falsified
+    decide ((((100 - 21) : Int) ≥ 79)), -- 244 zp_higgs_inf_br_tiny_pass
+    decide ((((400 - 187) : Int) = 213)), -- 245 zp_thermal_block_lo_exact
+    decide ((((400 + 187) : Int) = 587)), -- 246 zp_thermal_block_hi_exact
+    decide ((((164 - (4 * 38)) : Int) ≥ 12)), -- 247 zp_qs_th_spread_4x_cut_pass
+    decide ((((612 - 566) : Int) = 46)), -- 248 zp_qs_th_bdp_deficit_exact
+    decide (¬ (((4 - 46) : Int) ≥ 0)), -- 249 zp_qs_th_bdp_11s_residual_falsified
+    decide ((((4 - (612 - 610)) : Int) ≥ 2))] -- 250 zp_sqrt_gamma_clue_sub1s_pass
+
+-- obs_qcd_and_ym.n
+def qcd : List Bool := [
+    decide ((((938272 - (6 * 139570)) : Int) = 100852)), -- 56 obs_qcd_proton_gt_6pion_exact
+    decide ((((938272 - (6 * 139570)) : Int) ≥ 100852)), -- 57 obs_qcd_proton_gt_6pion_sos
+    decide (¬ (((0 - 938271) : Int) ≥ 0)), -- 58 obs_qcd_massless_proton_falsified
+    decide ((((1189 - 1171) : Int) = 18)), -- 59 obs_qcd_alphas_mz_width_exact
+    decide ((((1180 - 1171) : Int) ≥ 9)), -- 60 obs_qcd_alphas_mz_center_lo
+    decide ((((1189 - 1180) : Int) ≥ 9)), -- 61 obs_qcd_alphas_mz_center_hi
+    decide ((((3000 - 1189) : Int) = 1811)), -- 62 obs_qcd_af_tau_gt_mz_exact
+    decide ((((3000 - 1189) : Int) ≥ 1811)), -- 63 obs_qcd_af_tau_gt_mz_sos
+    decide ((((1171 - 900) : Int) = 271)), -- 64 obs_qcd_af_mz_gt_1tev_exact
+    decide ((((1171 - 900) : Int) ≥ 271)), -- 65 obs_qcd_af_mz_gt_1tev_sos
+    decide (¬ (((1189 - 3000) : Int) ≥ 0)), -- 66 obs_qcd_qed_like_running_falsified
+    decide ((((938254 - 870000) : Int) = 68254)), -- 81 ym4l_6pi5_chiral_gap_exact
+    decide (((((100 * 68254) - (7 * 870000)) : Int) ≥ 735400)), -- 82 ym4l_6pi5_chiral_gt7pct_pass
+    decide ((((938254 - 937272) : Int) = 982)), -- 83 ym4l_6pi5_noqed_gap_exact
+    decide (((((1000 * 982) - 937272) : Int) ≥ 44728)), -- 84 ym4l_6pi5_noqed_gt1000ppm_pass
+    decide ((((938919 - 938254) : Int) = 665)), -- 85 ym4l_6pi5_mn_gap_exact
+    decide (((((10000 * 665) - (7 * 938919)) : Int) ≥ 77567)), -- 86 ym4l_6pi5_mn_gt700ppm_pass
+    decide ((((938272 - 938254) : Int) = 18)), -- 87 ym4l_6pi5_phys_mp_gap_exact
+    decide (((((20 * 938272) - (1000000 * 18)) : Int) ≥ 765440)), -- 88 ym4l_6pi5_phys_mp_lt20ppm_pass
+    decide (¬ ((((7 * 870000) - (100 * 68254)) : Int) ≥ 0)), -- 89 ym4l_6pi5_is_chiral_mp_falsified
+    decide (¬ (((937272 - (1000 * 982)) : Int) ≥ 0)), -- 90 ym4l_6pi5_is_noqed_mp_falsified
+    decide ((((938272 - 935991) : Int) = 2281)), -- 91 ym4l_mp127_below_phys_exact
+    decide ((((937272 - 935991) : Int) = 1281)), -- 92 ym4l_mp127_below_noqed_exact
+    decide ((((1281 - (9 * 140)) : Int) ≥ 21)), -- 93 ym4l_mp127_exceeds_borsanyi_9s_pass
+    decide (¬ ((((9 * 140) - 1281) : Int) ≥ 0)), -- 94 ym4l_mp127_borsanyi_qed_rescue_falsified
+    decide ((((961796 - 938272) : Int) = 23524)), -- 95 ym4l_v256_above_phys_exact
+    decide ((((961796 - 870000) : Int) = 91796)), -- 96 ym4l_v256_above_chiral_exact
+    decide (((((10 * 91796) - (39 * 23524)) : Int) ≥ 524)), -- 97 ym4l_v256_chiral_3p9x_worse_pass
+    decide (¬ ((((39 * 23524) - (10 * 91796)) : Int) ≥ 0)), -- 98 ym4l_v256_chiral_rescue_falsified
+    decide ((((345600 - (300000 * 1)) : Int) ≥ 45600)), -- 99 ym4l_b2_alpha_hvp_300kx_short_pass
+    decide (¬ ((((300000 * 1) - 345600) : Int) ≥ 0)), -- 100 ym4l_b2_alpha_hadronic_rescue_falsified
+    decide ((((12520 - (180 * 69)) : Int) ≥ 100)), -- 101 ym4l_b2_barut_onshell_180x_short_pass
+    decide (¬ ((((180 * 69) - 12520) : Int) ≥ 0)), -- 102 ym4l_b2_barut_onshell_hvp_falsified
+    decide ((((1770 - (25 * 69)) : Int) ≥ 45)), -- 103 ym4l_b2_barut_mixed_25x_short_pass
+    decide (¬ ((((25 * 69) - 1770) : Int) ≥ 0))] -- 104 ym4l_b2_barut_mixed_hvp_falsified
+
+-- obs_qcd_and_ym.n finite-lattice controls
+def lattice : List Bool := [
+    decide ((((1679 - 1627) : Int) = 52)), -- 46 obs_qcd_su3_glueball_width_exact
+    decide ((((1653 - 1627) : Int) ≥ 26)), -- 47 obs_qcd_su3_glueball_center_lo
+    decide ((((1679 - 1653) : Int) ≥ 26)), -- 48 obs_qcd_su3_glueball_center_hi
+    decide ((((386 - 362) : Int) = 24)), -- 49 obs_qcd_su2_ratio_width_exact
+    decide ((((374 - 362) : Int) ≥ 12)), -- 50 obs_qcd_su2_ratio_center_lo
+    decide ((((386 - 374) : Int) ≥ 12)), -- 51 obs_qcd_su2_ratio_center_hi
+    decide ((((1627 - 0) : Int) = 1627)), -- 52 obs_qcd_u1_glueball_deficit_exact
+    decide (¬ (((0 - 1627) : Int) ≥ 0)), -- 53 obs_qcd_massless_u1_glueball_falsified
+    decide ((((362 - 0) : Int) = 362)), -- 54 obs_qcd_u1_ratio_deficit_exact
+    decide (¬ (((0 - 362) : Int) ≥ 0)), -- 55 obs_qcd_massless_u1_ratio_falsified
+    decide ((((7091 - 7071) : Int) = 20)), -- 74 ym4l_su2_tc_diff_exact
+    decide ((((36 - 20) : Int) ≥ 16)), -- 75 ym4l_su2_tc_sub1s_clue
+    decide ((((1504 - 1500) : Int) = 4)), -- 76 ym4l_su3_0mp_diff_exact
+    decide ((((18 - 4) : Int) ≥ 14)), -- 77 ym4l_su3_0mp_sub1s_clue
+    decide (((3405 : Int) = 3405)), -- 78 ym4l_su3_m0pp_sig_val
+    decide ((((2000 - 1946) : Int) = 54)), -- 79 ym4l_su3_sig_lam0_diff_exact
+    decide ((((100 - 54) : Int) ≥ 46))] -- 80 ym4l_su3_sig_lam0_sub2s_clue
+
+def main := [external,cmb,flavor,survival,astro,qcd]
+
+def Result : Prop :=
+  main.flatten.length = 370 ∧ main.all (fun block => block.all id) = true
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
+theorem verify : Result := ⟨rfl,rfl⟩
+
+theorem finite : lattice.length = 17 ∧ lattice.all id = true := ⟨rfl,rfl⟩
+
+#print axioms verify
+#print axioms finite
+end ToN.Evidence.Stress
+
+/-! ## The variable-dependent tests of the archived observation suite
+
+d4e7889:world_model/lib/obs_*.n. Each scalar variable ranges freely, so
+these results apply to every choice of re, qx, qy and qz. The claims
+about signs and the negative controls are conditional on the archive's
+parametrizations. Clear the positive numerical denominators first.
+-/
+namespace ToN.Evidence.Symbolic
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.OrderedScalar FTN.Erasure
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R] [OrderedScalar R]
+
+def liftSq (x : R) := 1 + x*x
+def Above (x b : R) := nonneg (x + -b)
+
+omit [OrderedScalar R] in
+private theorem drop (x y : R) : (x+y) + -x = y := by
+  rw [add_comm x y,add_assoc,add_neg,add_zero]
+
+private theorem reject {x : R} (p : Positive x) : ¬ nonneg (-x) :=
+  fun h => p.2 (pointed p.1 h (add_neg x))
+
+private theorem plusSq (x : R) : Above (liftSq x) 1 ∧ Positive (liftSq x) :=
+  ⟨without_first (sq_nonneg x),sum one_pos.1 (sq_nonneg x),
+    fun h => one_ne_zero (pointed one_pos.1 (sq_nonneg x) h)⟩
+
+private theorem addBound {x y a b : R} (p : Above x a) (q : Above y b) : Above (x+y) (a+b) := by
+  unfold Above
+  rw [neg_add,interchange]
+  exact sum p q
+
+private theorem mulBound {x y a b : R} (p : Above x a) (q : Above y b)
+    (hy : nonneg y) (ha : nonneg a) : Above (x*y) (a*b) := by
+  have h := sum (product p hy) (product ha q)
+  change nonneg ((x + -a)*y + a*(y + -b)) at h
+  rw [add_mul,mul_add,neg_mul,mul_neg,add_assoc,← add_assoc (-(a*y)),neg_add_self,zero_add] at h
+  exact h
+
+private theorem scaleOne {x y b : R} (p : Above x 1) (q : Above y b) (hy : nonneg y) :
+    Above (x*y) b := by
+  have h := mulBound p q hy one_pos.1
+  rw [one_mul] at h
+  exact h
+
+-- Repeated slack and control families. obs_gr_and_sm_constraints.n 53–71,
+-- obs_horizon_and_astro_anomalies.n 82–107 and the coordinate squares
+-- in obs_qcd_and_ym.n, obs_flavor_and_mixing.n and the other suites.
+-- For the lifetime comparison take b = 24000 and d = 1000.
+def Controls (x b d : R) : Prop :=
+  nonneg (x*x) ∧ Above (x*x + 1) 1 ∧ ¬ nonneg (-(x*x + 1)) ∧
+  Above (((b+d) + x*x) + -b) d
+
+theorem controls (x b d : R) : Controls x b d := by
+  unfold Controls
+  rw [add_comm (x*x) 1,add_assoc b d,drop]
+  exact ⟨sq_nonneg x,(plusSq x).1,reject (plusSq x).2,without_first (sq_nonneg x)⟩
+
+-- obs_cmb_big_bang.n 95–112. With denominators cleared the Hubble
+-- cutoffs are b and b+g (679 and 720). loss is four times the Jensen gap.
+def Clumping (x y z : R) : Prop :=
+  loss x y = (x + -y)*(x + -y) ∧ nonneg (loss x y) ∧
+  Above (loss x (x + liftSq z)) 1 ∧ ¬ nonneg (-(loss x (x + liftSq z)))
+
+theorem clumping (x y z : R) : Clumping x y z := by
+  have e : loss x (x + liftSq z) = liftSq z * liftSq z := by
+    rw [balance,neg_add,← add_assoc,add_neg,zero_add,neg_mul,mul_neg,neg_neg]
+  have p := plusSq z
+  unfold Clumping
+  rw [e]
+  exact ⟨balance x y,by rw [balance]; exact sq_nonneg _,scaleOne p.1 p.1 p.2.1,
+    reject (positive_product p.2 p.2)⟩
+
+theorem hubble (h b g : R) (hg : Positive g) :
+    (h + -b) + ((b+g) + -h) = g ∧ ¬ nonneg ((b + -h) + (h + -(b+g))) := by
+  rw [add_comm (b+g),interchange,add_neg,zero_add,← add_assoc (-b),neg_add_self,zero_add,
+    add_assoc b (-h),← add_assoc (-h),neg_add_self,zero_add,neg_add,
+    ← add_assoc,add_neg,zero_add]
+  exact ⟨rfl,reject hg⟩
+
+#print axioms controls
+#print axioms clumping
+#print axioms hubble
+
+-- obs_horizon_and_astro_anomalies.n 123–142. The three controls
+-- share the two algebraic differences below.
+def boost (p x y : R) := p*(x+y) + -(p*x)
+def press (p x y : R) := p*((x+y)*(x+y)) + -(p*(x*x))
+
+omit [OrderedScalar R] in
+theorem linear (p x y : R) : boost p x y = p*y := by
+  unfold boost
+  rw [mul_add,drop]
+
+omit [OrderedScalar R] in
+theorem quadratic (p x y : R) : press p x y = (p*y)*(two*x+y) := by
+  have sq : (x+y)*(x+y) = x*x + y*(two*x+y) := by
+    rw [add_mul x y,mul_add x,mul_add y x,mul_comm x y,add_assoc,
+      two,add_mul,one_mul,mul_add y (x+x),mul_add y x,add_assoc]
+  rw [press,sq,mul_add,drop,mul_assoc]
+
+def JWST (p x y : R) : Prop :=
+  Above (boost (liftSq p) (liftSq x) (liftSq y)) 1 ∧
+  Above (press (liftSq p) (liftSq x) (liftSq y)) three ∧
+  nonneg (boost (x*x) (x*x) (y*y))
+
+theorem jwst (p x y : R) : JWST p x y := by
+  obtain ⟨hp,np⟩ := plusSq p
+  obtain ⟨hx,nx⟩ := plusSq x
+  obtain ⟨hy,ny⟩ := plusSq y
+  have lo := scaleOne hp hy ny.1
+  unfold JWST
+  rw [linear,quadratic,linear]
+  refine ⟨lo,?_,product (sq_nonneg x) (sq_nonneg y)⟩
+  apply scaleOne lo
+  · rw [two,add_mul,one_mul]
+    exact addBound (addBound hx hx) hy
+  · exact sum (product two_pos.1 nx.1) ny.1
+
+-- obs_2025_2026_external_and_catwise.n 87–94 and 111–136.
+-- k is the free k_one_tau. Use 2·10 for 20 and 10+1 for 11.
+def ten : R := eight + two
+def tauTwo (k : R) := ten*k
+def External (k a b d : R) : Prop :=
+  tauTwo k = ten*k ∧
+  (ten+1)*(two*tauTwo k) = (two*ten)*((ten+1)*k) ∧
+  nonneg (((a+b) + d*d) + -(a+b)) ∧
+  nonneg (((1+two*(a*a))*(a*a))*(b*b)) ∧
+  ((a*a + -(d*(b*b)))*(b*b) = (a*a)*(b*b) + -(d*((b*b)*(b*b))))
+
+theorem external (k a b d : R) : External k a b d := by
+  refine ⟨rfl,?_,without_first (sq_nonneg d),?_,?_⟩
+  · rw [tauTwo,← mul_assoc two ten,mul_left_comm]
+  · exact product (product (sum one_pos.1 (product two_pos.1 (sq_nonneg a)))
+      (sq_nonneg a)) (sq_nonneg b)
+  · rw [add_mul,neg_mul,mul_assoc d]
+
+-- The linear and cubic histories are separate archive tests. Clear
+-- 100·(1+w) in obs_horizon_and_astro_anomalies.n 164–166.
+def wa (x : R) := -1 + -(-1 + x*x)
+def Thaw (x y : R) : Prop :=
+  wa x = -(x*x) ∧ nonneg ((-1 + x*x) + 1) ∧ nonneg (-(wa x)) ∧
+  (1 + (-1 + (x*x)*(y*y)) = (x*x)*(y*y)) ∧
+  nonneg (1 + (-1 + (x*x)*(y*y))) ∧
+  let hundred : R := ten*ten
+  let cubic := ((eight+eight)+1)*(((y*y)*(y*y))*(y*y))
+  (hundred + (-hundred + cubic) = cubic) ∧ nonneg (hundred + (-hundred + cubic))
+
+theorem thaw (x y : R) : Thaw x y := by
+  have lift (a b : R) : a + (-a + b) = b := by rw [← add_assoc,add_neg,zero_add]
+  have e : wa x = -(x*x) := by rw [wa,neg_add,neg_neg,← add_assoc,neg_add_self,zero_add]
+  unfold Thaw
+  dsimp only
+  rw [e,neg_neg,add_comm (-1 + x*x),lift,lift,lift]
+  have z := sq_nonneg y
+  exact ⟨rfl,sq_nonneg x,sq_nonneg x,rfl,product (sq_nonneg x) z,
+    rfl,product (sum (sum eight_pos.1 eight_pos.1) one_pos.1) (product (product z z) z)⟩
+
+#print axioms linear
+#print axioms quadratic
+#print axioms jwst
+#print axioms external
+#print axioms thaw
+
+-- The Hubble cutoff difference is 41 after scaling by ten. The
+-- stronger statement works at any first endpoint b.
+def gap : R := four*ten + 1
+
+theorem gapPositive : Positive (gap : R) :=
+  positive_sum (positive_product four_pos (positive_sum eight_pos two_pos)) one_pos
+
+/-- The 45 variable-dependent tests in the six obs_*.n files use
+the same laws on independent coordinates. Each universal field may
+be specialized with different coordinates as often as required. -/
+structure Result : Prop where
+  all : ∀ {S : Type} [Zero S] [One S] [Add S] [Mul S] [Neg S] [Scalar S] [OrderedScalar S],
+    ∀ x y z t : S, Controls x y z ∧ Clumping x y z ∧
+    ((x + -y) + ((y+gap) + -x) = gap ∧ ¬ nonneg ((y + -x) + (x + -(y+gap)))) ∧
+    boost x y z = x*z ∧ press x y z = (x*z)*(two*y+z) ∧ JWST x y z ∧
+    External x y z t ∧ Thaw x y
+  scale : (gap : Int) = 41 ∧ (679 : Int) + gap = 720 ∧ (24000 : Int) + 1000 = 25000 ∧
+    (ten : Int)*ten = 100 ∧ ((eight : Int)+eight)+1 = 17
+
+theorem verify : Result where
+  all x y z t := ⟨controls x y z,clumping x y z,hubble x y gap gapPositive,linear x y z,
+    quadratic x y z,jwst x y z,external x y z t,thaw x y⟩
+  scale := ⟨rfl,rfl,rfl,rfl,rfl⟩
+
+#print axioms gapPositive
+#print axioms verify
+end ToN.Evidence.Symbolic
+
+/-! ## Joint certification of mathematics and observational comparisons
+
+A comparison is a Boolean calculation with a specified input. An
+expected rejection and an unexpectedly failed model are different
+observations. Here we stage the reported verdicts and also test the
+stronger claim that all measurements fit. These claims have different
+truth values. No empirical quantity is made a rule of inference.
+-/
+namespace ToN.Evidence
+open N N.Source N.Category FTN.Stages FTN.Stages.Checklist ToN.Certification
+
+def ledger : List Bool :=
+  [Intervals.main.all Intervals.Row.check,
+   Lab.series.all (fun block => block.all Lab.accepted),
+   Archive.ordered 0 Archive.rows,
+   decide (Archive.totals.withinOne = 21 ∧ Archive.totals.beyondFive = 83),
+   Flavour.charged, Flavour.ckm, Flavour.uv, Flavour.controls,
+   Flavour.pmns false, Flavour.pmns true,
+   decide (Optics.twiceVisibility 1 FTN.Hamilton.i FTN.Hamilton.i = 2)]
+
+/-- Test every archival prediction at five uncertainties where a
+standard uncertainty is given. Otherwise use the stated limit. -/
+def fits : Archive.Test → Bool
+  | .measured o p m u => Archive.inside 5 o p m u
+  | .upper m p => decide (p ≤ m)
+  | .interval lo hi p => decide (lo ≤ p ∧ p ≤ hi)
+
+def allFit := Archive.rows.map (fun r => fits r.test)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
+theorem verdicts :
+    ledger.all id = true ∧ allFit.length = 120 ∧
+    (allFit.filter id).length = 36 ∧ allFit.all id = false := ⟨rfl,rfl,rfl,rfl⟩
+
+/-- Both records use the same verifier, hypotheses and rows. -/
+theorem record {D : Judgment} (m : Maximal D) (s t : Nat) :
+    (CheckedAt D ledger s t ↔ s < t) ∧
+    ¬ D s (.arithmetic (.pi01 (row allFit))) := by
+  refine ⟨(reportIff m _ _ _).trans ⟨And.right,fun p => ⟨verdicts.1,p⟩⟩,fun p => ?_⟩
+  have all := ((reportIff m _ s (s+1)).mp
+    ⟨p,(whenCertified m _ _).mpr (Nat.lt_succ_self s)⟩).1
+  exact Bool.false_ne_true (verdicts.2.2.2.symm.trans all)
+
+/-- A separate obstruction for one common inflation count. Even
+discarding the older prediction table cannot change this calculation. -/
+theorem noJointTilt :
+    ¬ ∃ n, Cosmos.planck n ∧ Cosmos.spa n ∧ Cosmos.bk n ∧ Cosmos.act n := by
+  rintro ⟨n,p,_,_,a⟩
+  exact (Cosmos.inflation n).2.2.2.1 p a
+
+#print axioms verdicts
+#print axioms record
+#print axioms noJointTilt
+
+/-! The clock comparisons of 2d10bd5 and 894fc31. The readings below
+retain their original scales, propagated errors and resolution. -/
+open Time.Observations in
+def ClockComparisons : Prop :=
+  let c : Nat := 299792458
+  let num := 398600441800000 * (2 * 26560000 - 3 * 6371000) * 86400 * 10^6
+  let den := c^2 * 2 * 6371000 * 26560000
+  (∀ a b d : Nat, 0 < a → b + a ≤ d → ∃ n, b ≤ a*n ∧ a*n ≤ d) ∧
+  (64361^2 * (1000000^2 - 999418^2) ≤ 219703^2 * 10000^2 ∧
+    219703^2 * 10000^2 ≤ 64477^2 * (1000000^2 - 999418^2) ∧
+    219703 < 64361 * 100) ∧
+  (2435 * (100000 * 10 * c^2) ≤ 980665 * 225 * 10^18 ∧
+    980665 * 225 * 10^18 ≤ 2485 * (100000 * 10 * c^2)) ∧
+  (199 * 386 * den < 200 * 10 * num ∧ 200 * 10 * num < 201 * 386 * den) ∧
+  (998 * 64378 * 10^5 < 1000 * 21969811 * 293 ∧
+    1000 * 21969811 * 293 < 1002 * 64378 * 10^5) ∧
+  (86 * 10^17 < 100 * 7300000000 * 31557600 ∧
+    174 * 10^15 < 100 * 130000000 * 31557600 ∧
+    ∀ vγ vGW : Nat, vGW = vγ →
+      (vγ - vGW)*10^16 ≤ 30 * vγ ∧ (vGW - vγ)*10^16 ≤ 7 * vγ)
+
+open Time.Observations in
+theorem clocks : ClockComparisons :=
+  ⟨resolution,muonRing,towerRedshift,gpsDaily,movingMuon,arrivalBounds⟩
+
+open FTN.Hamilton FTN.Hamilton.OrderedScalar Time in
+def Calibration : Prop :=
+  ∀ {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R] [OrderedScalar R]
+    {c ℏ G : R}, Positive c → Positive ℏ → Positive G →
+    (∀ a b : R, Positive a → Positive b → ∃ q, Positive q ∧ b*q = a) →
+    (∀ a : R, Positive a → ∃ x, Positive x ∧ x*x = a) →
+    (∀ a b : R, nonneg (a + -b) ∨ nonneg (b + -a)) →
+    ∃ r u, r = c*u ∧ PlanckLength c ℏ G r ∧ PlanckTime c ℏ G u ∧
+      Minimum (fun D => ∃ q, LatticeDistance r q D) r ∧
+      (∀ q D, LatticeDistance r q D → (D = r ↔ Exact.signedAxis q)) ∧
+      ∀ x, duration u x x = 0 ∧ duration u x (τ x) = u ∧
+        Smallest τ x u u ∧ PlanckTime c ℏ G (duration u x (τ x)) ∧
+        ∀ n, duration u x (Timed.atTime n x) = copies u n
+
+theorem calibration : Calibration := by
+  intro R _ _ _ _ _ _ _ c ℏ G hc hℏ hG div root cmp
+  obtain ⟨_,r,u,_,_,_,_,eq,length,time,least,axis,_,_,count⟩ :=
+    Time.planckConstruction hc hℏ hG div root cmp
+  refine ⟨r,u,eq,length,time,least,axis,fun x => ?_⟩
+  obtain ⟨z,one,first,step,n⟩ := count x
+  exact ⟨z,one,first,step,fun t => (congrArg (Time.duration u x)
+    (Timed.compatible t x)).trans (n t)⟩
+
+open HurwitzWords HurwitzSpectrum N.Pairing.Lattice in
+structure Arithmetic : Prop where
+  minimum : (∀ p, ¬ HurwitzBasis.Spans (fun q => q = p)) ∧
+    HurwitzBasis.Spans (fun q => q = HurwitzMatter.encode Particle.Charge.full ∨
+      q = HurwitzMatter.encode (Particle.Charge.upAt .g))
+  generate : ∀ q, Whole q ↔ ∃ x, interpret root clock x = q
+  initial : ∀ {R : Type} (o : Ops R), Presentation.Morphism o (HurwitzWords.read o) ∧
+    ∀ g, Presentation.Morphism o g → ∀ x, g (encode x) = HurwitzWords.read o (encode x)
+  behavior : ∀ {R : Type} (o : Ops R) g, Presentation.Morphism o g → ∀ x y,
+    g (polarity (encode x)) = fold o (dual x) ∧
+    g (evolve (encode x)) = fold o (τ x) ∧
+    g (applyTo (encode x) (encode y)) = fold o (act x y)
+  restored : ∀ q x, decode q = some x →
+    ∃ s : Timed.State, encode s.read = q ∧ (∀ r : Timed.State, encode r.read = q → r = s) ∧
+      ∀ t, decode (encode (s.after t).read) = some (advance t x)
+  matter : ∀ q, HurwitzThree.selected q ↔ ∃ gen s, HurwitzFamily.row gen s = q ∧
+      ∀ other t, HurwitzFamily.row other t = q → other = gen ∧ t = s
+  modes : catalogue.length = 84 ∧ (catalogue.map write).Nodup ∧
+    (∀ x, HurwitzSpectrum.valid x = true ↔ x ∈ catalogue) ∧
+    ∀ x, HurwitzSpectrum.valid x = true → ∃ w : HurwitzGenerate.Wire,
+      interpret root clock w.tree = write x ∧
+      HurwitzSpectrum.read (interpret root clock w.tree) = some x ∧
+      decode (encode w.tree) = some w.tree
+
+theorem arithmetic : Arithmetic :=
+  ⟨⟨HurwitzBasis.noSingle,HurwitzBasis.fromTwoWeights.2.2⟩,HurwitzGenerate.exact,
+    Presentation.initial, Presentation.behavior, Presentation.prepared,
+    HurwitzFamily.spectrum,Presentation.spectrum⟩
+
+open N.Pairing in
+structure Comparisons : Prop where
+  calibration : Calibration
+  timing : ClockComparisons
+  bell : ∃ a x y, Bell.Test Lattice.exampleCount a x y
+  arbitraryBell : ∀ I, Counts I → ∀ u v, DistinctOrder (excess I) u v →
+    ∃ a x y, Bell.Test I a x y
+  photon : Optics.Result
+  mixing : Flavour.Result
+  gauge : Gauge.Result
+  gravity : Gravity.Result
+  cosmology : Cosmos.Result
+  intervals : Intervals.Result
+  laboratory : Lab.Result
+  catalogue : Archive.Result
+  stress : Stress.Result
+  variableTests : Symbolic.Result
+  record : ∀ D, Maximal D → ∀ s t,
+    (CheckedAt D ledger s t ↔ s < t) ∧ ¬ D s (.arithmetic (.pi01 (row allFit)))
+  conflict : ¬ ∃ n, Cosmos.planck n ∧ Cosmos.spa n ∧ Cosmos.bk n ∧ Cosmos.act n
+
+open N.Pairing in
+theorem comparisons : Comparisons :=
+  ⟨calibration,clocks,Bell.direct Lattice.neutral.1 Lattice.neutral.2.1,
+    fun _ k _ _ d => Bell.direct k d,Optics.verify,Flavour.verify,Gauge.verify,
+    Gravity.verify,Cosmos.verify,Intervals.verify,Lab.verify,Archive.verify,Stress.verify,Symbolic.verify,
+    fun _ m => record m,noJointTilt⟩
+
+#print axioms clocks
+#print axioms calibration
+#print axioms arithmetic
+#print axioms comparisons
+end ToN.Evidence
+
+/-! ## One foundation, two exact uses of the stage guard
+
+The same verifier executes the mathematical reflection program,
+certifies the finite comparison ledger at the next stage and refuses
+the all-fit claim. The second result would be lost by reclassifying
+a correctly reported failure as an empirical match.
+
+References
+* 7a61bca:verified_model/FTN.n, lines 1–25, modified Hilbert II
+* d645652:stdlib/ToN.md, mathematical and observational clauses
+* Evidence.Archive, Evidence.Intervals and Evidence.Lab for the
+  separate versions of the historical data
+
+The joint theorem concerns the stated judgments and observations.
+It does not quantify over every theory of mathematics or over future
+experiments. No step infers an observation from the ability to encode it.
+-/
+namespace ToN
+open N N.Source N.Category FTN.Stages FTN.Stages.Checklist Certification
+
+universe k
+
+def stagedVerifier : FTN.Verifier.{k} := { FTN.reference with stages := Record.machine }
+
+theorem stagedChecked : FTN.Checked stagedVerifier.{k} := by
+  have v := FTN.reference_checked.{k}
+  exact ⟨v.rules, Record.checked, v.evidence, v.codes, v.levels, v.pos, v.neg,
+    v.hamilton, v.norm, v.flow, v.basis⟩
+
+theorem maximalRecord : Maximal Record.proves :=
+  maximalIff.mpr (checked Record.checked).1
+
+open Evidence in
+theorem recorded (s : Nat) :
+    Record.proves s (.arithmetic (.pi01 (row ledger))) ∧
+    Record.accepts (s+1) (.certify s) = true ∧
+    ¬ Record.accepts s (.certify s) = true ∧
+    ¬ Record.proves s (.arithmetic (.pi01 (row allFit))) := by
+  obtain ⟨check,bad⟩ := record maximalRecord s (s+1)
+  exact ⟨(check.mpr (Nat.lt_succ_self s)).1,(Record.boundary s).2.2,
+    (Record.boundary s).2.1,bad⟩
+
+/-- Changing the timing convention of the subsystem origin cannot
+change the accepted sign of a Boolean comparison. Compare arbitrarily
+distant stages, including the opposite order. -/
+theorem sameTests {D E : Judgment} (m : Maximal D) (n : Maximal E)
+    (xs : List Bool) (s t) :
+    D s (.arithmetic (.pi01 (row xs))) ↔ E t (.arithmetic (.pi01 (row xs))) := by
+  have eq {B : Judgment} (h : Maximal B) (u) :
+      B u (.arithmetic (.pi01 (row xs))) ↔ ∀ j, row xs j = true :=
+    (characterize (maximalIff.mp h) u _).trans (arithmeticAt u (.pi01 (row xs)))
+  exact (eq m s).trans (eq n t).symm
+
+open Programs in
+/-- All finite traces of the compiled machine can also be observed
+through the lossless arithmetic representation. No conversion of an
+unbounded computation into a single finite expression is used. -/
+theorem programTrace (p : Machine) (t u : Tape) (n : Nat) :
+    (run (execute (compile p)) n (encode t)).map HurwitzWords.encode =
+      some (HurwitzWords.encode (encode u)) ↔ run (step p) n t = some u := by
+  refine Iff.trans ?_ (Programs.reflects p t u n)
+  cases run (execute (compile p)) n (encode t) with
+  | none => constructor <;> intro h <;> cases h
+  | some z => exact ⟨fun h => congrArg some (HurwitzWords.faithful (Option.some.inj h)),
+      fun h => congrArg (Option.map HurwitzWords.encode) h⟩
+
+structure Foundation : Prop where
+  ftn : FTN.Fundamental.{k} m_FTN
+  theory : Theory.{k} m_ToN
+  timed : Vocabulary.size Timed.five = 5 ∧
+    Vocabulary.Irredundant Timed.Universal Timed.five.alphabet ∧
+    Timed.UnitTime (Timed.atTime 1) ∧
+    ∃ a b : (Unit → Category) → Category,
+      Express Timed.five.alphabet a ∧ Express Timed.five.alphabet b ∧
+      (let clock := fun _ : Unit => Timed.atTime 1 construct
+       a clock = m_FTN ∧ b clock = m_ToN ∧
+       FTN.Fundamental.{k} (a clock) ∧ Theory.{k} (b clock))
+  realized : FTN.Checked stagedVerifier.{k} ∧ FTN.Verified stagedVerifier.{k}
+  reflection : Record.Result
+  maximal : Maximal Record.proves
+  unit : OnHistory Record.proves (Timed.atTime 1)
+  complete : ∀ D, Maximal D ↔ Same D Record.proves
+  general : ∀ D, Maximal D → ∀ f, Timed.UnitTime f → OnHistory D f
+  programs : Programs.Result
+  trace : ∀ p t u n,
+    (Programs.run (Programs.execute (Programs.compile p)) n (Programs.encode t)).map
+      HurwitzWords.encode = some (HurwitzWords.encode (Programs.encode u)) ↔
+        Programs.run (Programs.step p) n t = some u
+  representation : Evidence.Arithmetic
+  observations : Evidence.Comparisons
+  staged : ∀ s,
+    Record.proves s (.arithmetic (.pi01 (row Evidence.ledger))) ∧
+    Record.accepts (s+1) (.certify s) = true ∧
+    ¬ Record.accepts s (.certify s) = true ∧
+    ¬ Record.proves s (.arithmetic (.pi01 (row Evidence.allFit)))
+
+/-- Modified Hilbert II for FTN.Stages, with the same calculus
+realized by N trees and the same verifier applied to the data. -/
+theorem foundation : Foundation.{k} where
+  ftn := FTN.ftn
+  theory := ToN.theory
+  timed := Timed.foundation
+  realized := ⟨stagedChecked,FTN.verified stagedChecked⟩
+  reflection := Record.verify
+  maximal := maximalRecord
+  unit := onHistory maximalRecord (Timed.foundation.{k}).2.2.1
+  complete D := by
+    refine (maximalIff.trans exactCharacterization).trans ⟨?_,?_⟩
+    · exact fun p s c => (p s c).trans (Record.correct s c).symm
+    · exact fun p s c => (p s c).trans (Record.correct s c)
+  general _ m _ h := onHistory m h
+  programs := Programs.verify
+  trace := programTrace
+  representation := Evidence.arithmetic
+  observations := Evidence.comparisons
+  staged := recorded
+
+#print axioms stagedChecked
+#print axioms maximalRecord
+#print axioms recorded
+#print axioms sameTests
+#print axioms programTrace
+#print axioms foundation
+end ToN
+
+
+/-! Instantaneous overlap of two opposite, normalized frames.
+Only the two field components are added. No scattering law is imposed. -/
+namespace ToN.HeadOn
+open FTN.Hamilton ToN.Motion ToN.Time.Glider SpinProbe.Photon.Field N.Pairing.Lattice
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 16000
+set_option maxHeartbeats 5000000
+
+private theorem each {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ t => exact ih (split _ _ all).2 t
+
+def framesAlong (d : Q Int) := frameList.filter fun f => decide (f.1 = d)
+
+theorem fourEach {d A : Q Int} (a : (d,A) ∈ frameList) :
+    (framesAlong d).length = 4 ∧ (framesAlong d).Nodup ∧
+    (framesAlong (neg d)).length = 4 ∧ (framesAlong (neg d)).Nodup := by
+  have all : frameList.all (fun f => decide (
+    (framesAlong f.1).length = 4 ∧ (framesAlong f.1).Nodup ∧
+    (framesAlong (neg f.1)).length = 4 ∧ (framesAlong (neg f.1)).Nodup)) = true := rfl
+  have checkRow := each all a
+  exact of_decide_eq_true checkRow
+
+def combined (d A C : Q Int) := (add A C,add (cross d A) (cross (neg d) C))
+def recover (d X Y : Q Int) :=
+  (halve (add X (neg (cross d Y))), halve (add X (cross d Y)))
+
+theorem overlap {d A C : Q Int} (a : (d,A) ∈ frameList) (c : (neg d,C) ∈ frameList) :
+    let S := combined d A C
+    density2 S.1 S.2 = 4 ∧ flux 1 S.1 S.2 = scalar 0 ∧ recover d S.1 S.2 = (A,C) := by
+  have all : frameList.all (fun f => frameList.all (fun g => decide (
+    g.1 = neg f.1 → let S := combined f.1 f.2 g.2
+    density2 S.1 S.2 = 4 ∧ flux 1 S.1 S.2 = scalar 0 ∧
+    recover f.1 S.1 S.2 = (f.2,g.2)))) = true := rfl
+  have one := each all a
+  have checkPair := each one c
+  exact (of_decide_eq_true checkPair) rfl
+
+open FTN.Stages FTN.Erasure
+
+/-- With the two directions fixed, enumerate the ordered pairs by index.
+Density and flux in overlap are constant on this entire set. Four binary
+answers suffice to identify an index and three cannot. This is a storage
+bound and makes no assumption about a probability distribution. -/
+def labelable (bits count : Nat) :=
+  ∃ probe : Rooms bits → Rooms count → Bool, Separates probe
+
+theorem fourBits {d A : Q Int} (a : (d,A) ∈ frameList) :
+    let n := (framesAlong d).length * (framesAlong (neg d)).length
+    n = 16 ∧ labelable 4 n ∧ ¬ labelable 3 n := by
+  have h := fourEach a
+  dsimp only
+  rw [h.1,h.2.2.1]
+  exact ⟨rfl, (binaryMinimum 16 4).mpr (by decide),
+    fun p => (by decide : ¬ 16 ≤ 2^3) ((binaryMinimum 16 3).mp p)⟩
+
+/-- Cancellation of packed codes can coexist with positive field density. -/
+theorem cancellation :
+    (k,i) ∈ frameList ∧ (neg k,neg j) ∈ frameList ∧
+    add (ToN.HurwitzFrame.pack (k,i)) (ToN.HurwitzFrame.pack (neg k,neg j)) =
+      scalar (0 : Int) ∧
+    let S := combined k i (neg j)
+    density2 S.1 S.2 = 4 := by decide
+
+#print axioms fourEach
+#print axioms overlap
+#print axioms fourBits
+#print axioms cancellation
+end ToN.HeadOn
+
+
+/-! ### One elastic two-photon channel
+
+The right-angle outcome is selected. No rate or probability is assigned.
+We first transport the discrete transverse frames in the pair rest frame.
+The final identity below treats the outgoing laboratory momenta separately.
+-/
+namespace ToN.Scattering
+open FTN.Hamilton ToN.Motion ToN.Time.Glider N.Pairing.Lattice
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 16000
+set_option maxHeartbeats 5000000
+
+private theorem each {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    change (f a && as.all f) = true at all
+    have split (p q : Bool) : (p && q) = true → p = true ∧ q = true := by
+      cases p <;> cases q <;> decide
+    cases hit with
+    | head => exact (split _ _ all).1
+    | tail _ t => exact ih (split _ _ all).2 t
+
+def rotor : Q Int := add (scalar 1) (neg k)
+def right (v : Q Int) : Q Int := ⟨v.w,v.y,-v.x,v.z⟩
+def left (v : Q Int) : Q Int := ⟨v.w,-v.y,v.x,v.z⟩
+def carry (f : Q Int × Q Int) := (right f.1,right f.2)
+def undo (f : Q Int × Q Int) := (left f.1,left f.2)
+
+theorem directions : norm rotor = 2 ∧ right j = i ∧ right (neg j) = neg i := by decide
+
+/-- Conjugation by 1−k transports both readings of each frame. The inverse
+also stays in the list, so keeping those readings loses no frame information. -/
+theorem transport {f} (h : f ∈ frameList) :
+    carry f ∈ frameList ∧ undo f ∈ frameList ∧
+    undo (carry f) = f ∧ carry (undo f) = f ∧
+    Axes.turn rotor (PrimeSquare.sum f) = scale 2 (PrimeSquare.sum (carry f)) ∧
+    Axes.turn rotor (PrimeSquare.difference f) = scale 2 (PrimeSquare.difference (carry f)) := by
+  have all : frameList.all (fun p => decide (
+    carry p ∈ frameList ∧ undo p ∈ frameList ∧
+    undo (carry p) = p ∧ carry (undo p) = p ∧
+    Axes.turn rotor (PrimeSquare.sum p) = scale 2 (PrimeSquare.sum (carry p)) ∧
+    Axes.turn rotor (PrimeSquare.difference p) = scale 2 (PrimeSquare.difference (carry p)))) = true := rfl
+  have row := each all h
+  exact of_decide_eq_true row
+
+theorem noMerging {f g} (hf : f ∈ frameList) (hg : g ∈ frameList)
+    (same : carry f = carry g) : f = g :=
+  (transport hf).2.2.1.symm.trans ((congrArg undo same).trans (transport hg).2.2.1)
+
+open FTN.Hamilton.Scalar
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+
+/-- Twice each outgoing four-momentum is (a+b, ±(r+r), a−b, 0).
+Given r²=ab both are null and the sum equals twice the incoming total.
+This polynomial statement needs neither division nor a choice of square root. -/
+theorem momenta (a b r : R) (root : r*r = a*b) :
+    let e := a+b
+    let x := r+r
+    let y := a + -b
+    e*e = x*x + y*y ∧ e*e = (-x)*(-x) + y*y ∧
+    (e+e,x + -x,y+y,(0:R)) = ((a+a)+(b+b),0,(a+a) + -(b+b),0) := by
+  have diff : (a + -b)*(a + -b) = (a*a + b*b) + -(a*b + a*b) := by
+    rw [add_mul,mul_add,mul_add,mul_neg,neg_mul,neg_mul,mul_neg,neg_neg,mul_comm b a,
+        add_comm (-(a*b)) (b*b),interchange,neg_add]
+  have plus : (a+b)*(a+b) = (a*a + b*b) + (a*b + a*b) := by
+    rw [add_mul,mul_add,mul_add,mul_comm b a,add_comm (a*b) (b*b),interchange]
+  have light : (a+b)*(a+b) = (r+r)*(r+r) + (a + -b)*(a + -b) := by
+    rw [plus,diff,add_mul,mul_add,root,interchange (a*b + a*b) (a*b + a*b),
+      add_neg,add_zero,add_comm (a*b + a*b)]
+  dsimp only
+  refine ⟨light, ?_, ?_⟩
+  · rw [neg_mul,mul_neg,neg_neg,light]
+  · rw [interchange a b a b,add_neg,interchange a (-b) a (-b),neg_add]
+
+#print axioms directions
+#print axioms transport
+#print axioms noMerging
+#print axioms momenta
+end ToN.Scattering

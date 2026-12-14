@@ -1,0 +1,1030 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\PassOptionsToPackage{obeyspaces}{url}
+\usepackage{hyperref}
+
+\definecolor{linkblue}{RGB}{18,72,138}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linkblue,
+  citecolor=linkblue,
+  urlcolor=linkblue,
+  pdftitle={FTN: The Fundamental Theorem of N},
+  pdfauthor={PedroAVJ}
+}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\_\do\.\do\/}
+\setlength{\emergencystretch}{3em}
+\allowdisplaybreaks
+
+\setlist[enumerate]{label=(\roman*), leftmargin=2.2em, itemsep=0.2em}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\OO}{\mathbb{O}}
+\newcommand{\SSed}{\mathbb{S}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Zero}{\mathbf{0}}
+\newcommand{\One}{\mathbf{1}}
+\newcommand{\Two}{\mathbf{2}}
+\newcommand{\U}[1]{U_{#1}}
+\newcommand{\nrm}[1]{\|#1\|^2}
+\newcommand{\Chu}{\mathrm{Chu}(\Zero)}
+\newcommand{\Prov}{\mathrm{Prov}_\omega}
+\newcommand{\Hold}{\mathrm{True}_\N}
+\newcommand{\re}{\operatorname{Re}}
+\newcommand{\Cantor}{2^{\N}}
+\newcommand{\lean}[1]{{\small\texttt{\nolinkurl{#1}}}}
+\newcommand{\Iso}{\cong}
+\newcommand{\dvd}{\mid}
+
+\newcommand{\D}{\mathcal D}
+\newcommand{\bal}[1]{\left\lvert #1\right\rvert^2}
+\newcommand{\pos}{\mathcal P}
+\newcommand{\run}{\mathbin{@}}
+\newcommand{\parop}{\mathbin{\|}}
+\newcommand{\ser}{\mathbin{;}}
+\newcommand{\cert}{\mathsf{Cert}}
+\newcommand{\T}{\mathcal T}
+\newcommand{\Code}{\mathsf{Code}}
+\newcommand{\slen}{\mathsf{N}}
+\newcommand{\sem}[1]{\llbracket #1\rrbracket}
+\title{\textbf{FTN}\\[0.4em]\large The Fundamental Theorem of N}
+\author{PedroAVJ\\[0.3em]\small Near Research}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Start with a system of Hurwitz quaternions. What can be prepared, what can be read, and what remains of the preparation when all its readings are known? We give the operations and prove two characterizations. Finite N trees present precisely the generated histories. Four quaternionic readings at each time determine equality in every context. They need not determine the tree.
+
+The elements $q\bar q$ of the Hurwitz order form a natural numbers object. We construct ordered prime factorizations in the order itself, with any prescribed order of the rational prime norms. A second use of the primes gives a faithful arithmetic representation of finite N trees. On these products a single transition simulates every finite deterministic binary tape table and reflects halting.
+
+The original four pillars join prime arithmetic, polynomial reflection, polarized Chu duality and the cumulative universe hierarchy. We extend their finite sequence of certificates to a theorem at every stage. At stage $s+1$ we can certify the exclusions at $s$ and evaluate every earlier proof in a typed calculus. More generally the explicit certificate exists at $t$ exactly when $s<t$. The proof separates the guard from the truth it guards and the internal judgment from the type theory checking it.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Consider $1+i$ and $1+j$. Both have prime norm two. In one order their product is $1+i+j+k$, and in the other it is $1+i+j-k$. Knowing the two norms tells us neither the order in which to multiply nor which quaternions were multiplied. It does tell us the norm of the answer.
+
+There are three different questions here. Can we recover a quantity? Can we recover a system up to all possible uses of it? Can we recover the expression that prepared the system? Keeping the questions separate makes the foundation simpler. We start with the Hurwitz order, give the operations on a history and recover the finite expressions for the histories they generate. We then ask what is needed to run a computation without losing its instructions.
+
+The modified second problem asks for each stage to certify an earlier one, with every stage eventually certified and none certifying itself. We use the two explicit tests of the original problem, exclusion of absurdity and exclusion of the false Boolean equation. We also prove that no formula in the proof calculus admits both a proof and a refutation at the same stage. Section~\ref{sec:certification} specifies the scope of each of these assertions.
+
+The original Four-Pillar Fundamental Theorem of N (Theorem~\ref{thm:pillars}) gives a constructive foundation of mathematics for discrete arithmetic and for infinite and transfinite constructions. The cardinal constructions range from the countable type $\N$ to Cantor space $\N\to\Two$, which admits no pointwise enumeration by natural numbers. The universe hierarchy has a separate index $u$. In the fixed type $\N$, induction computes prime factorizations, proves uniqueness of their multiplicities and justifies polynomial reflection. The phase dichotomy makes the passage from finite arithmetic to an infinite type explicit. No natural number equals its successor, and $c+a=c+b$ implies $a=b$. On the type $\N$ itself, reserving $0$ for a new point and moving each $n$ to its successor gives the Hilbert hotel isomorphism $\One+\N\cong\N$.
+
+Hurwitz's theorem restricts the dimension of a positive-definite real composition algebra with unit to $1$, $2$, $4$ or $8$ \cite{hurwitz}. In dimension $2$ commutativity makes the real part of a triple product independent of order. In dimension $4$, $\re((ij)k)=-1$ and $\re((ji)k)=1$, although the product is associative and its squared norm is multiplicative. The octonions lose associativity, and the sedenions have zero divisors. Theorem~\ref{thm:pinch} gives rational polynomial witnesses on both sides of dimension $4$.
+
+We work in Martin-L\"of type theory \cite{martinlof}. Lawvere's fixed point argument \cite{lawvere} rules out a pointwise surjection $A\to(A\to\Two)$ because Boolean negation has no fixed point. For polarized Chu spaces over $\Zero$, duality interchanges two carriers whose elements cannot coexist. Dualizing twice returns both carriers by reflexivity. For every $P:\U0$, a refutation of $P+\neg P$ would first give $\neg P$ and then contradict that very disjunct (Theorem~\ref{thm:chu}). The categorical constructions distinguish equality of arrows in a hom type from pointwise equality of maps between types. A splitting oracle on binary prefixes admits a decoder that recovers each input bit. Diagonalizing against that decoder rules out a pointwise enumeration of the branches (Theorem~\ref{thm:cb}).
+
+N is the language in which we construct these witnesses. The Fundamental Theorem of N first appears at stage $4$ as a term in a type in $\U5$. Its components certify the quaternionic pinch and Lyapunov identity, prove double-negated excluded middle, and exhibit $(\U3,\U2,\U1,\U0)$ in the product $\U4\times\U3\times\U2\times\U1$. A universe level bounds the types in a statement. A stage records when a declaration becomes available for reflection, which requires a strict inequality $s<t$.
+
+At stage $5$ the standard polynomial $s_4$ vanishes identically on $\HH$, whereas $s_3(i,j,k)=-6$. At stage $6$ a certificate indexed by the stage-$4$ proof is paired with quaternion certificates and an object whose positive carrier is $\U0$. Stage $7$ uses its certificate to prove the next form of the theorem, with a morphism from the bottom polarized object to the top and a refutation of every morphism in the opposite direction. Section~\ref{sec:ceiling} gives this construction. Section~\ref{subsec:v2synth} gives the parallel stage-$7$ witness used at stage $8$.
+
+Five generators of the untimed polarized Chu algebra are top at level zero, duality, tensor, composition of morphisms and lift to the next universe. They suffice to define bottom as the dual of top and sum as the dual of the tensor of the duals. The generator certificate at level zero uses the point of top, the counter-witness of bottom and the two distinct injections into the positive carrier of $\top\oplus\top$ (Theorem~\ref{thm:v2synth}(ii)).
+
+These same rules construct, for every $u$, an object of $\mathcal N_{u+1}$ whose positive carrier is $\U{u}$. Universe inversion puts that carrier strictly above level $u$ as a type (Proposition~\ref{prop:noflat}). Thus the foundation extends through the cumulative hierarchy without a final level. The passage from a particular proof at stage $8$ to the rule at every stage is made in Section~\ref{sec:certification}.
+
+\subsection{The ambient type theory}
+
+\begin{definition}
+\label{def:T}
+Let $\mathcal{T}$ be the dependent type theory with $\Pi$-types, $\Sigma$-types, binary sums $A + B$, the empty type $\Zero$, the unit type $\One$ with element $\star$, the Booleans $\Two = \{\mathsf{t}, \mathsf{f}\}$, the natural numbers $\N$, identity types $a =_A b$, and a cumulative hierarchy of universes $\U0 : \U1 : \U2 : \cdots$ with $\U{k} \subseteq \U{k+1}$. Each type former has only its structural introduction and elimination rules. There is no function extensionality, propositional extensionality, univalence, quotient rule, choice principle or excluded middle.
+\end{definition}
+
+Propositions are types. We write $\neg P := P \to \Zero$, $P \times Q$ for conjunction, $P + Q$ for disjunction, and $P \leftrightarrow Q := (P \to Q) \times (Q \to P)$. A map $f : A \to B$ is surjective when $\Pi(b : B).\,\Sigma(a : A).\,f(a) = b$. Large elimination on $\Two$ gives the type family that sends $\mathsf{t}$ to $\One$ and $\mathsf{f}$ to $\Zero$, so $\mathsf{t} \neq \mathsf{f}$, and Boolean negation $b \mapsto \bar b$ has no fixed point.
+
+\paragraph{Two uses of arithmetic.}
+We use natural numbers as indices in the ambient theory. Within the order we can instead ask which elements are obtained as $q\bar q$ and which recursion law these elements satisfy. Theorem~\ref{thm:natural} identifies the resulting object of numbers and all its operations. This is an internal characterization relative to the ambient theory. No development of the metalanguage from its own objects is assumed.
+
+The reference formalization uses Lean's $\mathrm{Type}$ hierarchy and its proof-irrelevant $\mathrm{Prop}$. In the original proof terms the types of witnesses, sums and identity are kept explicit. In newer statements we sometimes assert existence in $\mathrm{Prop}$ and separately give a term returning data. We specify which judgment is meant when that distinction matters.
+
+\section{The quaternionic pinch, metric rigidity, and polynomial dynamics}
+\label{sec:quat}
+
+In this section, $\HH$ is the Hamilton quaternion algebra with basis $1, i, j, k$, $i^2 = j^2 = k^2 = ijk = -1$, and coefficients in $\Q$. Polynomial identities extend to $\R$ coefficientwise, and the same sums of squares remain nonnegative there. For $q = w + xi + yj + zk$ put $\bar q := w - xi - yj - zk$, $\re q := w$, $\|q\|^2 := w^2 + x^2 + y^2 + z^2$ (the reduced, or squared Euclidean, norm) and $\langle p, q\rangle := \re(p\bar q)$. A quaternion is \emph{pure} if $\re q = 0$. The Hurwitz order of integral quaternions in $\HH$ contains $P_3 := 1 + i + j$, $P_5 := 2 + i$ and $P_7 := 2 + i + j + k$, of squared norms $3$, $5$ and $7$. The formal certificates in this section concern polynomial identities and inequalities over $\Q$. Reflective normalization verifies the identities. For inequalities on semialgebraic sets, the certificate expresses the difference, modulo the defining equations, as a sum of squares with nonnegative rational weights and terms that are nonnegative under the stated hypotheses.
+
+\subsection{Monotone potential and directed cost}
+
+\begin{proposition}
+\label{prop:arrow}
+Let $\phi_A \ge \phi_B \ge \phi_C$ and $\varepsilon \ge 0$ be rational, and put $e(X, Y) := \phi_X - \phi_Y$. Then $e(A, B) \ge 0$, $e(A, C) = e(A, B) + e(B, C)$ and $e(A, A) = 0$, and $-(1 + \varepsilon) \ge 0$ fails.
+\end{proposition}
+
+\begin{proof}
+Subtract consecutive potentials and telescope. The last inequality fails at every point since $1+\varepsilon\ge1$.
+\end{proof}
+
+The cost $e$ is nonnegative along every chain $A \to B \to C$ and additive under composition. If a step $A \to B$ carries strictly positive cost $1 + \varepsilon$ ($\varepsilon \ge 0$), additivity $e(A, B) + e(B, A) = e(A, A) = 0$ forces $e(B, A) = -(1 + \varepsilon)$, which is strictly negative. An inverse step therefore lies outside the nonnegative-cost relation.
+
+\subsection{The two-sided pinch at dimension four}
+
+The complex slice is $\{w+xi:w,x\in\Q\}$ over $\Q$ and identifies with $\C$ after extension to $\R$. Octonions are pairs $(a_L, a_R) \in \HH^2$ with the Cayley-Dickson product
+\[
+  (a_L, a_R)(b_L, b_R) = \bigl(a_L b_L - \bar b_R a_R,\; b_R a_L + a_R \bar b_L\bigr),
+\]
+and sedenions are pairs of octonions with the same doubling formula, written as quadruples in $\HH^4$. The squared norm on each is the sum of the squared quaternion norms of the components. For $q = w + xi + yj + zk$ put
+\[
+  \lambda(q) := \tfrac{1}{3}\bigl(4w^2 - \|q\|^2\bigr).
+\]
+
+\begin{theorem}[Two-sided pinch]
+\label{thm:pinch}
+\begin{enumerate}
+  \item (Dimension $4$) For all $a, b, c \in \HH$, $\|ab\|^2 = \|a\|^2\|b\|^2$ and $(ab)c = a(bc)$.
+  \item (Dimension $2$) For all $z_1, z_2, z_3 \in \C$, $\re((z_1 z_2) z_3) = \re((z_2 z_1) z_3)$.
+  \item (Chirality in dimension $4$) For all $a, b \in \HH$, $\re(ab) = \re(ba)$ and $\lambda(ab) = \lambda(ba)$. The identities $\re((ab)c) = \re((ba)c)$ and $\re\bigl(\sum_{\sigma \in S_3} \operatorname{sgn}(\sigma)\, (a_{\sigma 1} a_{\sigma 2}) a_{\sigma 3}\bigr) = 0$ fail. For the Hurwitz-order elements $P_3, P_5, P_7$,
+  \[
+    \|(P_3 P_5) P_7\|^2 = \|(P_5 P_3) P_7\|^2 = 105,
+    \qquad
+    \lambda((P_5 P_3) P_7) - \lambda((P_3 P_5) P_7) = 16.
+  \]
+  \item (Dimension $8$) Let $A = (i, 0)$, $B = (j, 0)$ and $C = (0, r)$ with $r \in \HH$. The associator $(AB)C - A(BC) = (o_L, o_R)$ satisfies $\|o_L\|^2 + \|o_R\|^2 = 4\|r\|^2$, and $o_R$ is not identically zero.
+  \item (Dimension $16$) For $X = (k, 0, j, 0)$ and $Y = (0, j, 0, -k)$ in $\HH^4$, $\|XY\|^2 - \|X\|^2\|Y\|^2 = -4$. Since $\|X\|^2 = \|Y\|^2 = 2$, this gives $XY = 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Norm multiplicativity is Euler's four-square identity, and associativity is checked on coefficients.
+(ii) $\C$ is commutative.
+(iii) Write $a = a_0 + \vec a$ and so on. Then $\re(ab) = a_0 b_0 - \vec a \cdot \vec b$ is symmetric, and $\|ab\|^2 = \|ba\|^2$ by (i), so $\lambda(ab) = \lambda(ba)$. Since $ab - ba = 2\,\vec a \times \vec b$, we get $\re((ab)c) - \re((ba)c) = -2\,(\vec a \times \vec b) \cdot \vec c$, which is $-2$ at $(a,b,c) = (i,j,k)$; at the same point the alternating sum has real part $-6$. Next, $P_3P_5 = 1 + 3i + 2j - k$ and $P_5 P_3 = 1 + 3i + 2j + k$, and multiplying by $P_7$ gives real parts $-2$ and $-4$. Both triple products have squared norm $3 \cdot 5 \cdot 7 = 105$ by (i), so the difference of $\lambda$ values is $\tfrac{4}{3}(16 - 4) = 16$.
+(iv) $AB = (k, 0)$, $(AB)C = (0, rk)$, $BC = (0, rj)$ and $A(BC) = (0, rji) = (0, -rk)$. So $(o_L, o_R) = (0, 2rk)$ and $\|o_R\|^2 = 4\|r\|^2$; at $r = 1$, $o_R = 2k \ne 0$.
+(v) Expanding the doubling formula gives the certified defect $-4$; direct evaluation gives $\|X\|^2 = \|Y\|^2 = 2$, hence $\|XY\|^2 = 0$, and a quaternion vector of squared norm $0$ is zero.
+\end{proof}
+
+Among the Cayley-Dickson algebras of dimension $2$, $4$, $8$ and $16$, only $\HH$ is associative, has multiplicative squared norm and has a three-step real-part trace $\re((ab)c)$ that depends on the order of its factors.
+
+\subsection{Metric rigidity}
+
+\begin{theorem}
+\label{thm:rigid}
+Let $g_0, g_1, g_2, g_3 \ge 0$ and $N_g(q) := g_0 w^2 + g_1 x^2 + g_2 y^2 + g_3 z^2$. Suppose $g_0$ is invertible (excluding the trivial zero form) and $N_g$ is multiplicative on the five basis products $1 \cdot 1$, $i \cdot i$, $j \cdot j$, $k \cdot k$ and $i \cdot j = k$, that is,
+\[
+  g_0^2 = g_0, \quad g_1^2 = g_2^2 = g_3^2 = g_0, \quad g_1 g_2 = g_3 .
+\]
+Then $g_0 = g_1 = g_2 = g_3 = 1$. Thus the squared Euclidean norm is the unique nondegenerate nonnegative diagonal form in the Hamilton basis satisfying the five equations.
+\end{theorem}
+
+\begin{proof}
+Multiplying $g_0^2=g_0$ by the inverse of $g_0$ gives $g_0=1$. For $m=1,2,3$ the certificates give $(g_m-1)(g_m+1)=0$ and $g_m+1\ge1$. Cancelling the positive factor yields $g_m=1$.
+\end{proof}
+
+The rational constant in Theorem~\ref{thm:spine}(ii) is the unique solution $\mu=\tfrac43$ of $\tfrac94\mu=3$.
+
+\subsection{The polynomial Lyapunov identity and its boundaries}
+
+Let $q \in \HH$, let $\omega$ be pure and $\gamma \ge 0$, and consider the vector field $F(q) := -\gamma q + \omega q$, the potential $V(q) := \|q\|^2$, and its algebraic directional derivative $\dot V := 2\langle q, F(q)\rangle$ (which equals $\tfrac{d}{dt}V(q(t))$ along any differentiable real solution of $\dot q = F(q)$ by the chain rule).
+
+\begin{theorem}
+\label{thm:lyapunov}
+\begin{enumerate}
+  \item (Unit-quaternion $\mathrm{SU}(2)$ tangency) $\langle q, \omega q\rangle = 0$, so left multiplication by a pure quaternion is tangent to every sphere $\|q\|^2 = \mathrm{const}$.
+  \item (Polynomial Lyapunov identity) $\dot V = -2\gamma\|q\|^2$.
+  \item At the chosen rational rate $\gamma = \tfrac43$, $-\dot V = \tfrac{8}{3}\|q\|^2 \ge 0$, so $V$ contracts. For the separate anti-damped field $F_+(q) := \tfrac43 q + \omega q$, $\dot V_+ = \tfrac{8}{3}\|q\|^2 \ge 0$, and $-\dot V_+ \ge 0$ fails at $q = 1$.
+  \item (Radial Hopf normal form) For $r \in \R$ and $\mu \ge 0$, $4r^2(r^2 - \mu)^2 \ge 0$. This is the dissipation of $W := (r^2 - \mu)^2$ along $\dot r = r(\mu - r^2)$, where $\dot W = -4r^2(r^2 - \mu)^2$; it vanishes at $r = 0$ and on $r^2 = \mu$ (which gives the limit cycle in a planar Hopf system with nonzero angular velocity for $\mu > 0$).
+  \item (Linear hyperbolic saddle) For $\dot x = -x$, $\dot y = y$ and $V = x^2 + y^2$, $\dot V = 2(y^2 - x^2)$. Neither $\dot V \le 0$ nor $\dot V \ge 0$ holds on $\R^2$. On the stable branch $y = 0$, $-\dot V = 2x^2 \ge 0$, and on the unstable branch $x = 0$, $\dot V = 2y^2 \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) $\langle q, \omega q\rangle = \re(q\,\bar q\,\bar \omega) = \|q\|^2 \re\bar\omega = 0$.
+(ii) $\dot V = 2\langle q, -\gamma q\rangle + 2\langle q, \omega q\rangle = -2\gamma\|q\|^2$ by (i).
+(iii) Substitute $\gamma = \tfrac43$ in (ii), and compute $2\langle q, \tfrac43 q + \omega q\rangle = \tfrac83\|q\|^2$ directly using (i); $-\tfrac83\|q\|^2 \ge 0$ fails at $q = 1$.
+(iv) $\dot W = 2(r^2 - \mu)\cdot 2r\dot r = -4r^2(r^2 - \mu)^2$, a negated square.
+(v) $\dot V = 2x\dot x + 2y\dot y$. At $(1, 0)$ the value is $-2$ and at $(0, 1)$ it is $2$.
+\end{proof}
+
+Away from $q=0$ the derivative is strictly negative for $\gamma>0$, zero for $\gamma=0$, and strictly positive for the anti-damped field. At the origin it vanishes in all three cases.
+
+\subsection{Compass shells and auxiliary discrete estimates}
+
+Let $A_4$ act on pure quaternions as the rotation group of the tetrahedron, that is, by cyclic permutations of $(x, y, z)$ combined with an even number of sign changes. For $q = w + \vec u$ write $q_g := w + g\vec u$ and define the \emph{compass operator}
+\[
+  C_q(v) := \frac{1}{12}\sum_{g \in A_4} q_g\, v\, \bar q_g \qquad (v \text{ pure}).
+\]
+
+\begin{lemma}
+\label{lem:compass}
+$C_q(v) = \lambda(q)\,v$ for every pure $v$.
+\end{lemma}
+
+\begin{proof}
+For $q = w + \vec u$, $q v \bar q = (w^2 - |\vec u|^2)v + 2(\vec u \cdot v)\vec u + 2w\,\vec u \times v$. The even sign changes cancel each coordinate in the average of $g\vec u$ and each off-diagonal entry in the average of $(g\vec u)(g\vec u)^{\mathsf T}$. Cyclic permutations make the diagonal entries equal. Their sum is $|\vec u|^2$, so the second average equals $\tfrac13|\vec u|^2I$. So $C_q(v) = (w^2 - \tfrac13|\vec u|^2)v = \lambda(q)v$.
+\end{proof}
+
+\begin{theorem}[Compass shells and discrete Dirichlet-energy bounds]
+\label{thm:spine}
+Let $p, q \in \HH$, $v$ pure, and let $f = (f_1, f_2, f_3, f_4)$ be a real-valued function on the vertices of $K_4$ with $\sum f_i = 0$ and $\sum f_i^2 = 1$. Write the Dirichlet energy on $K_4$ as $\mathcal{E}_{K_4}(f) := \sum_{a < b}(f_a - f_b)^2$.
+\begin{enumerate}
+  \item $C_p C_q = C_q C_p$. If $q^{(0)}, \ldots, q^{(3)}$ are the four cyclic permutations of the coordinates $(w, x, y, z)$ of $q$, then $\sum_m \lambda(q^{(m)}) = 0$ and $\sum_m C_{q^{(m)}}(v) = 0$.
+  \item If $\|q\|^2 = 1$, then $-\tfrac13 \le \lambda(q) \le 1$. For the non-unit pure quaternion $q = i + j + k$ (which has $\|q\|^2 = 3$ and $\lambda(q) = -1$), the normalized gap $1 - \lambda(q)/\|q\|^2 = 1 - \lambda(q)/3$ equals $\tfrac43$, and $\tfrac94\cdot\tfrac43=3$. Over $\R$ the unit quaternion $q/\sqrt3$ gives the same gap, $1-\lambda(q/\sqrt3)=\tfrac43$.
+  \item $\mathcal{E}_{K_4}(f) = 4$. Hence $\beta\,\mathcal{E}_{K_4}(f) \ge 9$ for every $\beta \ge \tfrac94$, while $2\,\mathcal{E}_{K_4}(f) - 9 \ge 0$ fails.
+  \item For $c \ge 0$, $c(a^2 + b^2) \pm 2cab \ge 0$.
+  \item On the cube $Q_3$, every real-valued function $f$ with zero mean satisfies $\mathcal{E}_{Q_3}(f) \ge 2\|f\|^2$, where $\|f\|^2 := \sum_{u \in Q_3} f(u)^2$ and $\mathcal{E}_{Q_3}(f)$ sums $(f(u) - f(u'))^2$ over the $12$ edges.
+  \item If $\kappa, d \ge 0$, $\mu = \kappa + d$ and $\beta\kappa = 3 + d'$ with $\beta, d' \ge 0$, then $\mu^2 - \kappa\mu = \mu(\mu - \kappa)$, $\mu \ge \kappa$ and $\beta\mu \ge 3$. The $2$-skeleton of the tetrahedral prism $\Delta^3\times[0,1]$ has $8$ vertices and $16$ edges. Its two end tetrahedra contribute eight triangular faces, and the six edges of $\Delta^3$ sweep out six squares. Thus its Euler characteristic is $8-16+14=6$.
+  \item For $v_A, v_B, \beta, w \ge 0$,
+  \[
+    (v_A + v_B)^3 - \bigl(v_A^3 + v_B^3 + \beta(v_A + v_B)^2 w\bigr) = 3v_Av_B(v_A + v_B) - \beta(v_A + v_B)^2 w,
+  \]
+  which at $v_A = v_B = V$ equals $2V^2(3V - 2\beta w)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) By Lemma~\ref{lem:compass} each $C_q$ is a scalar. The sum of $4w^2$ over the four cyclic permutations is $4\|q\|^2$, which cancels $4\|q\|^2$.
+(ii) $\lambda(q) = \tfrac13(4w^2 - 1)$ with $0 \le w^2 \le 1$; for $q = i + j + k$, $\|q\|^2 = 3$ and $\lambda(q) = -1$, so $1 - \lambda(q)/\|q\|^2 = 1 + \tfrac13 = \tfrac43$.
+(iii) $\sum_{a<b}(f_a - f_b)^2 = 4\sum f_a^2 - (\sum f_a)^2 = 4$.
+(iv) The left side is $c(a \pm b)^2$.
+(v) Expand $f = \sum_{\emptyset \ne S \subseteq \{1,2,3\}} c_S \chi_S$ in the seven nonconstant Walsh characters, a basis of the zero-mean subspace on $Q_3$. The certificate gives the sum of squares directly in the Walsh coordinates $c_S$. Then $\|f\|^2 = 8\sum c_S^2$ and $\mathcal{E}_{Q_3}(f) = 16\sum |S|\,c_S^2$, so $\mathcal{E}_{Q_3}(f) - 2\|f\|^2 = 16\sum(|S| - 1)c_S^2 \ge 0$.
+(vi) $\beta\mu - 3 = \beta d + d' \ge 0$; the rest is arithmetic.
+(vii) $(v_A + v_B)^3 - v_A^3 - v_B^3 = 3v_Av_B(v_A + v_B)$.
+\end{proof}
+
+The energy bound on $Q_3$ is attained by any Walsh character with $|S|=1$. Thus the gaps are exactly $2$ on $Q_3$ and $4$ on $K_4$. The scalar comparison in (vi) uses $\mu-\kappa=d\ge0$ and $\beta\kappa-3=d'\ge0$. These scalar hypotheses give the comparison with Lichnerowicz's curvature bound \cite{lichnerowicz}.
+
+For $v_A, v_B, w > 0$ the bridge term of Theorem~\ref{thm:spine}(vii) is $B_\beta := 3v_Av_B(v_A + v_B) - \beta(v_A + v_B)^2 w$. It is nonpositive exactly when $\beta \ge \beta_\ast$, where
+\[
+  \beta_\ast(v_A, v_B, w) := \frac{3v_Av_B}{(v_A + v_B)\,w}.
+\]
+We say that the pair \emph{fuses} at $\beta$ if $\beta \ge \beta_\ast$ and \emph{splits} otherwise.
+
+\begin{theorem}[Algebraic fusion thresholds]
+\label{thm:async}
+\begin{enumerate}
+  \item Let $d \ge g \ge 0$ and $x, y \in \R$, and put $\mathcal{V} := d(x^2 + y^2) + 2gxy$ and $\mathcal{X} := (dx + gy)(dy + gx)$. Then $(d + g)\mathcal{V} - 2\mathcal{X} = d(d - g)(x - y)^2 \ge 0$, and the left side vanishes identically when $g = d$.
+  \item (Designated $T_7/T_5$ input pair) For the rational inputs $x = \tfrac37$, $y = \tfrac1{15}$, $v_A = 3x^2 + xy$, $v_B = 3y^2 + xy$ and $w = xy$, we have $\beta_\ast = \tfrac{2343}{571} < 5$, so the pair fuses at $\beta = 5$.
+  \item (Symmetric input pair) At $v_A = v_B = 4$ and $w = 1$, $\beta_\ast = \tfrac{3 \cdot 4 \cdot 4}{(4 + 4) \cdot 1} = 6$. At $\beta = 5$, $B_5 = 8^3 - (4^3 + 4^3 + 5 \cdot 8^2) = 64 > 0$, so the pair splits.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Expanding, the left side is $d(d - g)x^2 + d(d - g)y^2 - 2d(d - g)xy = d(d - g)(x - y)^2$, and $d(d - g) \ge 0$. (ii) The equation $571 \cdot 3v_Av_B = 2343\,(v_A + v_B)w$ is an identity of rational numbers, and $5 \cdot 571 = 2855 > 2343$. (iii) $\beta_\ast = 3 \cdot 16 / 8 = 6$, and $B_5 = 3 \cdot 16 \cdot 8 - 5 \cdot 64 = 64$.
+\end{proof}
+
+\begin{theorem}[An RVW-inspired scalar recurrence at $q = 163$]
+\label{thm:rvw}
+Let $s_G, d_G, d_H \ge 0$, $B := s_G + d_G$ and $s_H := B^2 - d_H$.
+\begin{enumerate}
+  \item Put $s(q) := 10/q$, where $10 = 2(2(1 + 1) + 1)$. Then $s(q) \le \tfrac1{16}$ for $q \ge 160$.
+  \item At $q = 163$ (the least prime $\ge 160$), $\tfrac{10}{163} \le \tfrac1{16}$ and $\bigl(\tfrac{10}{163}\bigr)^2 \le \tfrac14$; the quadratic map $s \mapsto 4s^2$ fixes $\tfrac14$.
+  \item $4B^2 - 2(s_G^2 + s_H) \ge 0$.
+  \item For $\mu := 1 - \tfrac12 = \tfrac12$, the threshold inequality $\beta\mu \ge 3$ holds for every $\beta \ge 6$ and fails at $\beta = 5$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i), (ii) and (iv) are rational arithmetic. For (iii), $4B^2 - 2s_G^2 - 2s_H = 2B^2 - 2s_G^2 + 2d_H = 2d_G^2 + 4s_Gd_G + 2d_H \ge 0$.
+\end{proof}
+
+The recurrence in Theorem~\ref{thm:rvw} is a scalar estimate inspired by the zig-zag graph product of Reingold, Vadhan and Wigderson \cite{rvw}.
+
+\section{Polarized Chu duality, categorical rigidity, and forcing}
+\label{sec:chu}
+
+\subsection{Lawvere, Cantor and Russell}
+
+\begin{theorem}
+\label{thm:lawvere}
+Let $A, B : \U0$.
+\begin{enumerate}
+  \item (Lawvere) Let $f : A \to (A \to B)$ be pointwise surjective, that is, for every $h : A \to B$ there is $a : A$ with $f(a)(x) = h(x)$ for all $x : A$. Then every $g : B \to B$ has a fixed point $b : B$ with $g(b) = b$.
+  \item (Cantor) No map $A \to (A \to \Two)$ is pointwise surjective. In particular there is no surjection $\N \to (\N \to \Two)$.
+  \item (Russell) For no relation $\in\, : A \to A \to \U0$ does naive comprehension
+  \[
+    \Pi(P : A \to \U0).\,\Sigma(r : A).\,\Pi(x : A).\,\bigl(x \in r \leftrightarrow P(x)\bigr)
+  \]
+  hold.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Put $h(x) := g(f(x)(x))$ and choose $a$ with $f(a)(x) = h(x)$ for all $x$. At $x = a$ this reads $f(a)(a) = g(f(a)(a))$, so $b := f(a)(a)$ is a fixed point of $g$.
+(ii) Boolean negation has no fixed point, so (i) with $B = \Two$ excludes a pointwise surjection. A surjection $\N \to (\N \to \Two)$ is pointwise surjective by congruence of application.
+(iii) Take $P(x) := \neg(x \in x)$. Comprehension yields $r$ with $r \in r \leftrightarrow \neg(r \in r)$. If $f:Q\to\neg Q$ and $g:\neg Q\to Q$, put $n(q):=f(q)(q)$. Then $n(g(n)):\Zero$.
+\end{proof}
+
+\subsection{Polarized Chu spaces over the empty type}
+
+\begin{definition}
+\label{def:chu}
+A \emph{polarized Chu space over $\Zero$} is a triple $X = (X^+, X^-, \langle\cdot,\cdot\rangle_X)$ with $X^+, X^- : \U0$ and $\langle\cdot,\cdot\rangle_X : X^+ \to X^- \to \Zero$. These triples form the type $\Chu := \Sigma(P : \U0).\,\Sigma(N : \U0).\,(P \to N \to \Zero)$, which lies in $\U1$. Elements of $X^+$ are \emph{witnesses} and elements of $X^-$ are \emph{counter-witnesses}. The \emph{dual} is $X^\perp := (X^-, X^+, \lambda r\,p.\,\langle p, r\rangle_X)$. A \emph{morphism} $X \to Y$ is a pair $f : X^+ \to Y^+$, $b : Y^- \to X^-$ together with $\langle f(p), r\rangle_Y = \langle p, b(r)\rangle_X$ for all $p, r$. This is the Chu construction of Barr and Chu \cite{barr} with dualizing object $\Zero$.
+\end{definition}
+
+Every small type $A:\U0$ gives the Chu space $\widehat A:=(A,\neg A,\lambda a\,n.\,n(a))$. Its counter-witnesses are refutations of $A$.
+
+\begin{theorem}
+\label{thm:chu}
+\begin{enumerate}
+  \item For every $X : \Chu$, $(X^{\perp\perp})^+ = X^+$ and $(X^{\perp\perp})^- = X^-$ hold definitionally (and the pairing agrees up to $\eta$-equivalence for functions).
+  \item For $A,B:\U0$, every $f : A \to B$ lifts to a morphism $\widehat{A} \to \widehat{B}$ with backward map the contrapositive $n \mapsto n \circ f$.
+  \item For every $P : \U0$, $\neg(\neg P \times \neg\neg P)$: a refutation and a double negation cannot coexist.
+  \item For every $P : \U0$, $\neg\neg(P + \neg P)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Dualizing twice swaps the carriers twice, so the carrier identities hold by reflexivity.
+(ii) For $a : A$ and $n : \neg B$ both $\langle f(a), n\rangle$ and $\langle a, n \circ f\rangle$ reduce to $n(f(a))$, so the adjointness identity holds by reflexivity.
+(iii) Given $(n, m) : \neg P \times \neg\neg P$, the term $m(n)$ lies in $\Zero$.
+(iv) Let $k : \neg(P + \neg P)$. Then $\lambda p.\,k(\mathrm{inl}\,p) : \neg P$, and $k(\mathrm{inr}(\lambda p.\,k(\mathrm{inl}\,p))) : \Zero$.
+\end{proof}
+
+\subsection{Categorical rigidity}
+
+\begin{definition}
+\label{def:cat}
+A \emph{small category} $\mathcal{C}$ has a type of objects in $\U0$, hom types $\mathcal{C}(A,B) : \U0$, identities and composition, with the unit and associativity laws stated as identities in the hom types. An object $T$ is \emph{terminal} if there are maps $!_X : X \to T$ with $f = {!_X}$ for every $f : X \to T$. A type $E : \U0$ is \emph{initial} if there is a map $E \to \Zero$ (which by $\mathrm{elim}_\Zero$ is equivalent to admitting a pointwise unique map to every type $X : \U0$). A type $N : \U0$ with $z : N$ and $s : N \to N$ is a \emph{natural numbers object} if for every $X : \U0$, $x_0 : X$ and $\sigma : X \to X$ there is $u : N \to X$ with $u(z) = x_0$ and $u(s(n)) = \sigma(u(n))$, and every $v$ satisfying the same two equations agrees with $u$ pointwise.
+\end{definition}
+
+\begin{theorem}
+\label{thm:rigidity}
+\begin{enumerate}
+  \item Any two terminal objects of a small category have canonical inverse arrows, and the components of any other isomorphism between them equal the canonical arrows.
+  \item Any two initial types $E_1, E_2$ are pointwise isomorphic, and every map $E_1 \to E_2$ agrees pointwise with the canonical one.
+  \item $(\N, 0, \mathrm{succ})$ is a natural numbers object, and $[0, \mathrm{succ}] : \One + \N \to \N$ is a pointwise isomorphism (Lambek).
+  \item Every natural numbers object $(N, z, s)$ has pointwise inverse maps to and from $\N$ preserving zero and successor, and any other maps satisfying those preservation equations agree with them pointwise.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Write $!^j_X:X\to T_j$ for the arrow supplied by terminality of $T_j$. Take $f=!^2_{T_1}$ and $g=!^1_{T_2}$. Both $g\circ f$ and $\mathrm{id}_{T_1}$ equal $!^1_{T_1}$. Similarly $f\circ g=\mathrm{id}_{T_2}$. Terminality at each target identifies the two components of any other inverse pair with $f$ and $g$.
+(ii) With $k_i : E_i \to \Zero$, define $f(x) := \mathrm{elim}_\Zero(k_1(x))$ and $g(y) := \mathrm{elim}_\Zero(k_2(y))$. Each required identity concerns an element $x$ of $E_1$ or $E_2$, and $k_i(x) : \Zero$ proves it.
+(iii) The recursor of $\N$ gives $u$; uniqueness follows by induction on $n$, using congruence of $\sigma$ in the successor step. The inverse of $[0, \mathrm{succ}]$ sends $0$ to $\mathrm{inl}(\star)$ and $n + 1$ to $\mathrm{inr}(n)$; both composites are pointwise the identity, by induction on $\N$ and by case analysis on $\One + \N$.
+(iv) Let $\phi : \N \to N$ be the recursor of $\N$ at $(z, s)$ and $\psi : N \to \N$ the universal map of $N$ at $(0, \mathrm{succ})$. Induction on $\N$ gives $\psi \circ \phi = \mathrm{id}$ pointwise. The maps $\phi \circ \psi$ and $\mathrm{id}_N$ both satisfy the recursion equations for $(z, s)$ in $N$, so the uniqueness clause of $N$ gives $\phi \circ \psi = \mathrm{id}$ pointwise. The declaration \lean{FTN_Synthesis.nno_unique_up_to_unique_iso} gives the inverse pair. The recursion equations give preservation of zero and successor, and their uniqueness clauses identify any other preserving maps pointwise.
+\end{proof}
+
+\subsection{Pullbacks, type-family comprehension, and the Yoneda lemma}
+
+Put $\Omega := \U0$, regarded as an element of $\U1$, with $\mathrm{true} : \One \to \Omega$ the constant map with value $\One$. For $P : B \to \Omega$ write $\{B \mid P\} := \Sigma(b : B).\,P(b)$, and for $\chi : B \to \Two$ write $\{B \mid \chi\} := \Sigma(b : B).\,\chi(b) = \mathsf{t}$. The pullback of $f : A \to D$ and $g : B \to D$ is $A \times_D B := \Sigma(a : A).\,\Sigma(b : B).\,f(a) = g(b)$.
+
+\begin{theorem}
+\label{thm:topos}
+\begin{enumerate}
+  \item For small types $A,B,D,X$, every commuting cone $(u,v,h)$ from $X$ over $f:A\to D$ and $g:B\to D$ admits a mediator into $A\times_D B$. Its first two projections are $u$ and $v$ pointwise. Any two mediators over the same $u,v$ therefore agree after either projection.
+  \item For $B:\U0$ and $\chi : B \to \Two$, the first projection $\{B \mid \chi\} \to B$ is the equality pullback of $\mathsf{t} : \One \to \Two$ along $\chi$ (with mediating maps agreeing pointwise on the $B$-projection).
+  \item (Propext-free type-family comprehension) For $B,X:\U0$ and $P : B \to \Omega$, every $(b, p) : \{B \mid P\}$ satisfies $P(b) \leftrightarrow \mathrm{true}(\star)$; every cone $(u, v)$ with $\Pi(x : X).\,\mathrm{true}(v(x)) \to P(u(x))$ lifts through the first projection $\{B \mid P\} \to B$ with mediators agreeing pointwise on the $B$-projection; and pointwise equivalent predicates $P \leftrightarrow Q$ induce logically equivalent total spaces $\{B \mid P\} \leftrightarrow \{B \mid Q\}$.
+  \item (Yoneda) For a small category $\mathcal{C}$, an object $A$ and a covariant functor $F : \mathcal{C} \to \U0$, natural transformations $\mathcal{C}(A, -) \Rightarrow F$ correspond bijectively, up to pointwise equality of components, to elements of $F(A)$. The contravariant Yoneda embedding $A \mapsto \mathcal{C}(A, -)$ from $\mathcal{C}^{\mathrm{op}}$ to covariant $\U0$-valued functors on $\mathcal{C}$ preserves identities and composition (reversing arrows, sending $f : B \to A$ to $\mathcal{C}(A, -) \Rightarrow \mathcal{C}(B, -)$) and is full and faithful up to pointwise equality of natural transformations.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) A cone $(u, v, h)$ from $X$ factors as $x \mapsto (u(x), v(x), h(x))$, and the $A$- and $B$-components of any other mediator agree pointwise with $u$ and $v$ by hypothesis.
+(ii) An element $(b, p)$ of $\{B \mid \chi\}$ lies over $b$ with $\chi(b) = \mathsf{t}$, and any cone $(u, v, h)$ with $\chi(u(x)) = \mathsf{t}$ lifts to $x \mapsto (u(x), h(x))$, unique pointwise on the $B$-projection.
+(iii) For $(b, p) : \{B \mid P\}$, the maps $\lambda \_.\,\star$ and $\lambda \_.\,p$ witness $P(b) \leftrightarrow \One$. A cone $(u, v)$ with $p_x:\mathrm{true}(v(x)) \to P(u(x))$ for each $x:X$ lifts to $x \mapsto (u(x), p_x(\star))$, and any other lift over $u$ has the same first projection. Pointwise equivalence $P \leftrightarrow Q$ acts fiberwise on second components. Both maps preserve the base point $b$.
+(iv) Send $\alpha$ to $\alpha_A(\mathrm{id}_A)$ and $x : F(A)$ to $\alpha^x_X(h) := F(h)(x)$. Then $\alpha^x_A(\mathrm{id}_A) = F(\mathrm{id}_A)(x) = x$ by functoriality, and $\alpha^{\alpha_A(\mathrm{id})}_X(h) = F(h)(\alpha_A(\mathrm{id})) = \alpha_X(h \circ \mathrm{id}) = \alpha_X(h)$ by naturality. With $F = \mathcal{C}(B, -)$, sending $f : \mathcal{C}(B, A)$ to $\alpha^f : \mathcal{C}(A, -) \Rightarrow \mathcal{C}(B, -)$ (precomposition with $f$) is the bijection on hom sets, which gives fullness and faithfulness. The unit and associativity laws give preservation of identities and contravariant composition.
+\end{proof}
+
+\subsection{Double negation and forcing on a splitting poset}
+
+The double-negation operator $\neg\neg$ is inflationary ($P \to \neg\neg P$), monotone, idempotent ($\neg\neg\neg\neg P \to \neg\neg P$, a consequence of $\neg\neg\neg P \to \neg P$), and preserves conjunction. Its classical laws under double negation include excluded middle $\neg\neg(P + \neg P)$, Peirce's law $\neg\neg(((P \to Q) \to P) \to P)$ and the De Morgan law $\neg(P \times Q) \to \neg\neg(\neg P + \neg Q)$.
+
+\begin{definition}
+\label{def:split}
+The \emph{splitting poset} $\mathbb{P}$ has three conditions $r$, $\ell$, $\rho$, with order $q \le p$ (read: $q$ extends $p$) defined by a $\One/\Zero$ lookup table taking value $\One$ when $q = p$ or $p = r$ and $\Zero$ otherwise. For the atom $G$ put $p \Vdash G$ if and only if $p = \ell$ (again via $\One/\Zero$), and put $p \Vdash \neg\varphi$ if no $q \le p$ forces $\varphi$.
+\end{definition}
+
+\begin{theorem}
+\label{thm:forcing}
+\begin{enumerate}
+  \item The order on $\mathbb{P}$ is reflexive and transitive, each order witness type has at most one inhabitant (via $\One$ and $\Zero$), and $\ell$ and $\rho$ have no common extension.
+  \item Both $p \Vdash G$ and $p \Vdash \neg G$ are downward monotone, and no condition forces both.
+  \item $\ell \Vdash G$ and $\rho \Vdash \neg G$, while $r$ forces neither $G$ nor $\neg G$.
+  \item Every $q \le r$ has an extension forcing $G$ or forcing $\neg G$. Hence $r$ forces $G \vee \neg G$ in the double-negation sense: for every $q \le r$, $\neg\neg\bigl(\Sigma(q' \le q).\,((q' \Vdash G) + (q' \Vdash \neg G))\bigr)$.
+  \item As a category, $\mathbb{P}$ is small with terminal object $r$, and $\mathbb{P}^{\mathrm{op}}$ embeds fully and faithfully into covariant $\U0$-valued functors on $\mathbb{P}$ by Theorem~\ref{thm:topos}(iv).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) is a finite case analysis, using uniqueness of $\star : \One$ and $\mathrm{elim}_\Zero$ for proof uniqueness. (ii) The only condition forcing $G$ is $\ell$, and the only $q \le \ell$ is $\ell$; negated forcing is monotone by transitivity, and $p \Vdash G$ together with $p \Vdash \neg G$ applied to $q = p$ gives $\Zero$. (iii) $\ell \Vdash G$ by definition. The sole extension of $\rho$ is $\rho$ itself, where $G$ fails. The root $r$ does not force $G$ since $r \neq \ell$, and it does not force $\neg G$ because its extension $\ell$ forces $G$. (iv) For $q = r$ or $q = \ell$ choose $\ell$; for $q = \rho$ choose $\rho$. The double-negation form follows from $P \to \neg\neg P$. (v) Every condition extends $r$, and order proofs are unique, so $r$ is terminal.
+\end{proof}
+
+Ordinary Kripke disjunction requires a disjunct at the current condition. At $r$ neither disjunct holds. Double-negation forcing asks for dense extensions, which (iv) supplies.
+
+\section{\texorpdfstring{$\omega$}{omega}-maximality, infinite Cohen forcing, and the continuum}
+\label{sec:omega}
+
+\subsection{Peano arithmetic and the internal \texorpdfstring{$\omega$}{omega}-rule}
+
+Addition and predecessor on $\N$ are defined by recursion. By induction one proves $0 \ne n + 1$, injectivity of the successor, $n + 0 = n$, $m + (n + 1) = (m + n) + 1$, commutativity and associativity of addition, and decidability of equality, $\Pi(a, b : \N).\,(a = b) + \neg(a = b)$.
+
+\begin{definition}
+\label{def:omega}
+A \emph{formula} is an element of $\mathrm{Form} := \U0$. \emph{Internal truth} (written $\Hold$) is ambient type inhabitation, $\Hold(\varphi) := \varphi$, and \emph{$\omega$-provability} is $\Prov(\varphi) := \Pi(k : \N).\,\varphi$. A \emph{theory} is a predicate $T : \mathrm{Form} \to \U0$. It is \emph{sound} if $T(\varphi) \to \Hold(\varphi)$ and \emph{semantically complete} (called $\omega$-complete in the formalization) if $\Hold(\varphi) \to T(\varphi)$, for all $\varphi$.
+\end{definition}
+
+\begin{theorem}
+\label{thm:omega}
+\begin{enumerate}
+  \item $\Prov$ satisfies the $\omega$-rule: if $\Prov(\varphi(n))$ for every $n : \N$, then $\Prov(\Pi(n : \N).\,\varphi(n))$. It is sound and $\omega$-complete, closed under cut ($\Prov(\varphi)$ and $\Prov(\varphi \to \psi)$ give $\Prov(\psi)$), and consistent: $\neg\Prov(\Zero)$.
+  \item Every sound theory is contained in $\Prov$, and no sound theory properly extends $\Prov$. Any two sound $\omega$-complete theories are pointwise equivalent, and $\Prov(\varphi) \leftrightarrow \Hold(\varphi)$.
+  \item For all $a, b : \N$, either $\Prov(a = b)$ or $\Prov(\neg(a = b))$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Evaluation at $0 : \N$ gives $\Prov(\varphi) \to \varphi$, and constant functions give $\varphi \to \Prov(\varphi)$, so $\Prov(\varphi) \leftrightarrow \Hold(\varphi)$. Soundness, $\omega$-completeness and consistency follow at once. For the $\omega$-rule, given $h : \Pi n.\,\Pi k.\,\varphi(n)$, the term $\lambda k\,n.\,h(n)(k)$ proves the conclusion, and cut is pointwise application. A sound theory $T$ satisfies $T(\varphi) \to \Hold(\varphi) \to \Prov(\varphi)$; if a sound $T'$ contains $\Prov$, then $T'(\varphi) \to \Hold(\varphi) \to \Prov(\varphi)$, so the extension is not proper. Two sound $\omega$-complete theories are both equivalent to $\Hold$. Part (iii) is decidable equality on $\N$ composed with $\varphi \to \Prov(\varphi)$.
+\end{proof}
+
+\begin{remark}
+\label{rem:godel}
+Here a formula is a small type. Evaluation at $0$ and the constant function identify $\Prov(\varphi)$ and $\varphi$ up to logical equivalence. Maximality in Theorem~\ref{thm:omega}(ii) is therefore relative to inhabitation in the ambient theory. The variable $\varphi$ ranges over small types, and $\Prov$ takes no argument coding a derivation.
+\end{remark}
+
+\subsection{Infinite binary-prefix forcing, constant predicates, and support escape}
+
+\begin{definition}
+\label{def:cohen}
+Let $\mathrm{lt} : \N \to \N \to \Two$ be defined by recursion: $\mathrm{lt}(a, 0) := \mathsf{f}$, $\mathrm{lt}(0, b + 1) := \mathsf{t}$ and $\mathrm{lt}(a + 1, b + 1) := \mathrm{lt}(a, b)$. Put $a < b := (\mathrm{lt}(a, b) = \mathsf{t})$ and $a \le b := a < b + 1$. By induction, $\neg(n < n)$, $n < n + 1$, $a < b \to a < b + 1$, $a < b \le c \to a < c$, $\le$ is transitive, and $a < b \to \Sigma(d : \N).\,d + (a + 1) = b$.
+
+The \emph{infinite binary-prefix preorder} $2^{<\omega}$ has as conditions the pairs $p = (|p|, s) \in \N \times (\N \to \Two)$, and we write $p(k) := s(k)$; the condition $p$ represents the finite binary prefix $(p(0), \ldots, p(|p| - 1))$ with a specified tail on $k\ge |p|$. The extension relation ignores that tail. The root is $r_0 := (0, \mathrm{const}_\mathsf{f})$. Extension $q \le p$ means $|p| \le |q|$ and $q(k) = p(k)$ for all $k < |p|$. For $b \in \Two$, the one-bit extension $p^{\frown} b$ has length $|p| + 1$, agrees with $p$ at every $k < |p|$, and takes the value $b$ at every $k \ge |p|$.
+
+For predicates $\Phi, \Psi : 2^{<\omega} \to \U0$ define
+\[
+  (\neg\Phi)(p) := \Pi(q \le p).\,\neg\Phi(q), \qquad (\Phi \vee \Psi)(p) := \Phi(p) + \Psi(p),
+\]
+\[
+  p \Vdash \Phi := \Pi(q \le p).\,\neg\neg\,\Sigma(r \le q).\,\Phi(r), \qquad \models_\omega \Phi := \Pi(p : 2^{<\omega}).\,p \Vdash \Phi.
+\]
+For $P : \U0$, let $\underline{P}$ denote the constant predicate with value $P$.
+\end{definition}
+
+\begin{theorem}
+\label{thm:cohen}
+Over the infinite binary-prefix preorder $2^{<\omega}$ the following hold.
+\begin{enumerate}
+  \item (Order and atomless splitting) Extension $\le$ is reflexive and transitive. For every $p$ and $b$, $p^{\frown} b \le p$ and $(p^{\frown} b)(|p|) = b$, and $p^{\frown}\mathsf{t}$ and $p^{\frown}\mathsf{f}$ have no common extension.
+  \item (Forcing laws and consistency) If $q \le p$ and $p \Vdash \Phi$, then $q \Vdash \Phi$. For every $p$ and $\Phi$, $p \Vdash (\Phi \vee \neg\Phi)$. Moreover $\neg(\models_\omega \underline{\Zero})$.
+  \item (Forcing laws for constant predicates) For $P : \U0$ and $p : 2^{<\omega}$, $P \to (\models_\omega \underline{P})$ and $(p \Vdash \underline{P}) \to \neg\neg P$. If $P + \neg P$, then $(p \Vdash \underline{P}) \leftrightarrow (q \Vdash \underline{P})$ for all $p, q \in 2^{<\omega}$.
+  \item (Dense escape from any supplied sequence) For $g : \Cantor$ put $D_g(p) := \Sigma(n : \N).\,(n < |p|) \times (p(n) \ne g(n))$. For every $g : \Cantor$ and $p \in 2^{<\omega}$ there is $q \le p$ with $D_g(q)$. Consequently $p \Vdash D_g$ for all $p \in 2^{<\omega}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Reflexivity uses $|p| < |p| + 1$ and the identity on bits. If $r \le q \le p$, then $|p| \le |r|$ by transitivity of $\le$, and for $k < |p|$ we have $k < |q|$ by $k < |p| \le |q|$, so $r(k) = q(k) = p(k)$. The length condition for $p^{\frown} b \le p$ follows from $|p| < |p| + 2$. For the bit condition, $\mathrm{lt}(k, |p|) = \mathsf{t}$ for $k < |p|$ selects the old bit. Since $\mathrm{lt}(|p|, |p|) = \mathsf{f}$, the bit of $p^{\frown} b$ at $|p|$ is $b$. If $r \le p^{\frown}\mathsf{t}$ and $r \le p^{\frown}\mathsf{f}$, then $|p| < |p| + 1$ gives $\mathsf{t} = r(|p|) = \mathsf{f}$, which is impossible.
+
+(ii) If $q \le p$ and $r \le q$, then $r \le p$ by (i), so the hypothesis at $r$ applies. For excluded middle, let $q \le p$ and let $k$ refute $\Sigma(r \le q).\,(\Phi \vee \neg\Phi)(r)$. Apply $k$ to $q$, with $q \le q$ and the right disjunct $\Pi(r \le q).\,\neg\Phi(r)$; this disjunct holds because $r \le q$ and $\Phi(r)$ would give $k$ the witness $r$ with the left disjunct. Consistency follows from (iii): $\models_\omega \underline{\Zero}$ gives $r_0 \Vdash \underline{\Zero}$, hence $\neg\neg\Zero$, which applied to the identity of $\Zero$ yields an element of $\Zero$.
+
+(iii) Given $h : P$, $p$, $q \le p$ and a refutation $k$, apply $k$ to $q$ with $q \le q$ and $h$. Conversely, instantiate $p \Vdash \underline{P}$ at $q=p$. Any refutation of $P$ refutes $\Sigma(r\le p).\,P$ by projection, contrary to the resulting double negation. If $P + \neg P$, then $p \Vdash \underline{P}$ gives $P$: in the right case, $\neg P$ contradicts $\neg\neg P$. Upward forcing then gives $q \Vdash \underline{P}$, and the converse is symmetric.
+
+(iv) Put $q := p^{\frown}\,\overline{g(|p|)}$. Then $q \le p$ by (i), $|p| < |q|$, and $q(|p|) = \overline{g(|p|)} \ne g(|p|)$ since negation on $\Two$ has no fixed point. For the forcing statement, given $q \le p$, the condition supplied by the first part at $q$ is an $r \le q$ with $D_g(r)$, which refutes any refutation.
+\end{proof}
+
+\begin{remark}
+\label{rem:shoenfield}
+Shoenfield's theorem concerns $\Sigma^1_2$ formulas of second-order arithmetic with real parameters \cite{shoenfield}. In Theorem~\ref{thm:cohen}(iii) the predicate is constant on the prefix preorder. In fact $p\Vdash\underline P$ is equivalent to $\neg\neg P$ at every prefix. For the converse to (iii), fix $q\le p$. The map $a\mapsto(q,\mathrm{refl}_{\le},a)$ sends $P$ into $\Sigma(r\le q).\,P$, so its double negation sends $\neg\neg P$ to the required forcing witness. Thus prefix invariance holds for every constant predicate. Decidability further identifies this forcing condition with $P$.
+\end{remark}
+
+Let $I : \U0$ have decidable equality. The \emph{synchronized-prefix multi-index preorder} $\mathcal{M}_I := \N \times (I \to \N \to \Two)$ has conditions $p = (|p|, s)$, written $p(i, k) := s(i)(k)$, and $q \le p$ means $|p| \le |q|$ and $q(i, k) = p(i, k)$ for all $i : I$ and $k < |p|$. Every condition of length $|p|$ fixes the first $|p|$ bits simultaneously across all $i : I$, so its visible part is a finite string of elements of $\Two^I$. The raw condition also carries an unused tail. In finite-support forcing $\mathrm{Fn}(I\times\omega,2)$ only finitely many coordinates are specified. For $i_0 : I$ and $b_h, b_o \in \Two$, let $p^{\frown}_{i_0}(b_h, b_o)$ have length $|p| + 1$, agree with $p$ at every $k < |p|$, and at $k \ge |p|$ take the value $b_h$ at index $i_0$ and $b_o$ at every index $i \ne i_0$; the case split uses decidable equality on $I$. As in Theorem~\ref{thm:cohen}(i), $p^{\frown}_{i_0}(b_h, b_o) \le p$ and its bit at $(i_0, |p|)$ is $b_h$. A map $F : \mathcal{M}_I \to \N \to \Two$ is \emph{supported on} $J : I \to \U0$ if, whenever $|p_1| = |p_2|$ and $p_1(j, k) = p_2(j, k)$ for all $j$ with $J(j)$ and all $k : \N$, we have $F(p_1, n) = F(p_2, n)$ for all $n : \N$.
+
+\begin{theorem}[Multi-index separation and support escape]
+\label{thm:multi}
+Let $I : \U0$ have decidable equality.
+\begin{enumerate}
+  \item (Coordinate separation) For $i, j : I$ with $j \ne i$ and any condition $p$, there are $q \le p$ and $n < |q|$ with $q(i, n) \ne q(j, n)$.
+  \item (Fresh-coordinate support escape) Let $J : I \to \U0$, let $F$ be supported on $J$, and let $i_\ast : I$ satisfy $\neg J(i_\ast)$. For every condition $p$ there are $q \le p$ and $n < |q|$ with $q(i_\ast, n) \ne F(q, n)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Put $q := p^{\frown}_{i}(\mathsf{t}, \mathsf{f})$ and $n := |p| < |q|$. Then $q(i, n) = \mathsf{t}$, and since $j \ne i$ the decision of $j = i$ falls in the negative case, so $q(j, n) = \mathsf{f}$.
+
+(ii) Put $q_0 := p^{\frown}_{i_\ast}(\mathsf{f}, \mathsf{f})$, $b := \overline{F(q_0, |p|)}$ and $q := p^{\frown}_{i_\ast}(b, \mathsf{f})$. Then $q \le p$ and $|q| = |q_0|$. Let $j$ satisfy $J(j)$. If $j = i_\ast$ then $J(i_\ast)$, contrary to hypothesis, so $j \ne i_\ast$; hence $q(j, k) = q_0(j, k)$ for all $k$, both being $p(j, k)$ for $k < |p|$ and $\mathsf{f}$ otherwise. Support on $J$ gives $F(q, |p|) = F(q_0, |p|)$, while $q(i_\ast, |p|) = b \ne F(q_0, |p|)$. Take $n := |p| < |q|$.
+\end{proof}
+
+\subsection{Perfect-set dichotomy and splitting-oracle uncountability}
+
+Set $\Cantor := \N \to \Two$. A predicate $S : \Cantor \to \U0$ is \emph{countably covered} (called \emph{enumerable} in the formalization; $e$ may also emit points outside $S$) if
+\[
+  \Sigma(e : \N \to \Cantor).\,\Pi(p : \Cantor).\,S(p) \to \Sigma(n : \N).\,e(n) = p,
+\]
+and admits a \emph{split copy of $\Cantor$} (called a \emph{perfect kernel} in the formalization, with no continuity hypothesis on $\iota, \delta$) if
+\[
+  \Sigma(\iota, \delta : \Cantor \to \Cantor).\,\bigl(\Pi p.\,S(\iota(p))\bigr) \times \bigl(\Pi p.\,\delta(\iota(p)) = p\bigr).
+\]
+
+\begin{theorem}
+\label{thm:ch}
+\begin{enumerate}
+  \item (Cantor diagonalization and exclusivity) For every $f : \N \to \Cantor$, the sequence $d(n) := \overline{f(n)(n)}$ differs from every $f(n)$, so there is no surjection $\N \to \Cantor$. No $S : \Cantor \to \U0$ is both enumerable and has a perfect kernel.
+  \item (Perfect-set dichotomy for all predicates implies excluded middle) If every $S : \Cantor \to \U0$ is enumerable or has a perfect kernel, then $\Pi(P : \U0).\,P + \neg P$.
+  \item (No uniform disjunct over all extensions) For $n : \N$ and $q \in 2^{<\omega}$ let $G_n(q)(x) := (n < |q|) \times (q(n) = \mathsf{t})$. Call $G_n$ \emph{Kripke-enumerable} at $p$ if $G_n(q)$ is enumerable for every $q \le p$, and \emph{Kripke-perfect} at $p$ if $G_n(q)$ has a perfect kernel for every $q \le p$. For every $p \in 2^{<\omega}$, $G_{|p|}(p^{\frown}\mathsf{t})$ has a perfect kernel, $G_{|p|}(p^{\frown}\mathsf{f})$ is enumerable, and the next-bit predicate $G_{|p|}$ is neither Kripke-enumerable nor Kripke-perfect at $p$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) If $f(n) = d$, evaluation at $n$ gives $f(n)(n) = \overline{f(n)(n)}$, and negation on $\Two$ has no fixed point. Given a surjection, apply it to $d$. Given an enumeration $e$ of $S$ and a perfect kernel $(\iota, \delta)$, let $w$ be the diagonal of $n \mapsto \delta(e(n))$. Since $S(\iota(w))$, there is $m$ with $e(m) = \iota(w)$, so $\delta(e(m)) = \delta(\iota(w)) = w$, which contradicts the choice of $w$.
+
+(ii) Apply the hypothesis to the constant predicate $S(x) := P$. If $S$ is enumerable by $e$, then every element of $P$ makes $e$ a surjection $\N \to \Cantor$, so $\neg P$ by (i). If $(\iota, \delta)$ is a perfect kernel, then $S(\iota(\mathrm{const}_\mathsf{f}))$ is an element of $P$.
+
+(iii) By Theorem~\ref{thm:cohen}(i), $p^{\frown}\mathsf{t} \le p$ and $p^{\frown}\mathsf{f} \le p$. Every $x$ satisfies $G_{|p|}(p^{\frown}\mathsf{t})(x)$, since $|p| < |p| + 1$ and $(p^{\frown}\mathsf{t})(|p|) = \mathsf{t}$, so $\iota = \delta = \mathrm{id}$ is a perfect kernel. No $x$ satisfies $G_{|p|}(p^{\frown}\mathsf{f})(x)$, since that would give $\mathsf{t} = \mathsf{f}$, so the constant enumeration with value $\mathrm{const}_\mathsf{f}$ is vacuously an enumeration. If $G_{|p|}$ were Kripke-enumerable at $p$, then $G_{|p|}(p^{\frown}\mathsf{t})$ would be enumerable and have a perfect kernel, contrary to (i). If it were Kripke-perfect at $p$, then taking $q = p$ and applying $\iota$ to $\mathrm{const}_\mathsf{f}$ would give $|p| < |p|$, which is false.
+\end{proof}
+
+\begin{remark}
+For any fixed $q$ the condition $n<|q|$ and $q(n)=\mathsf t$ is decidable. Thus $G_n(q)$ is full or empty, and at every extension the disjunction holds. In particular the disjunction also holds in the dense sense of forcing above. The failure in (iii) concerns the order of the quantifiers. No \emph{single} side of the dichotomy works throughout the cone of extensions.
+\end{remark}
+
+\begin{definition}
+\label{def:cb}
+A \emph{decidable prefix predicate} is a map $T : 2^{<\omega} \to \Two$, and $p \in T$ means $T(p) = \mathsf{t}$ ($T$ may depend on the stored tail and need not be prefix closed). A \emph{splitting oracle} for $T$ is a pair of maps $L, R : 2^{<\omega} \to 2^{<\omega}$ such that $r_0 \in T$ and, for every $p \in T$, $L(p) \in T$ with $L(p) \le p^{\frown}\mathsf{f}$ and $R(p) \in T$ with $R(p) \le p^{\frown}\mathsf{t}$. At each step the next bit selects one of these two specified extensions. The set of \emph{infinite branches} $[T] : \Cantor \to \U0$ asks for arbitrarily long $p \in T$ matching $y$ below $|p|$:
+\[
+  y \in [T] \;:=\; \Pi(m : \N).\,\Sigma(p \in 2^{<\omega}).\,(p \in T) \times (m < |p|) \times \Pi(j < |p|).\,y(j) = p(j).
+\]
+A predicate $S : \Cantor \to \U0$ is \emph{pointwise enumerable} if there is $e : \N \to \Cantor$ such that every $y$ with $S(y)$ satisfies $\Sigma(n : \N).\,\Pi(k : \N).\,e(n)(k) = y(k)$.
+\end{definition}
+
+\begin{theorem}[Splitting-oracle uncountability]
+\label{thm:cb}
+Let $T : 2^{<\omega} \to \Two$ admit a splitting oracle $(L, R)$.
+\begin{enumerate}
+  \item There are explicit maps $\Phi, \Psi : \Cantor \to \Cantor$ such that $\Phi(x) \in [T]$ and $\Psi(\Phi(x))(k) = x(k)$ for every $x \in \Cantor$ and $k \in \N$.
+  \item $[T]$ is not pointwise enumerable.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Define the oracle walk by $w(x, 0) := r_0$ and $w(x, n + 1) := R(w(x, n))$ if $x(n) = \mathsf{t}$, $w(x, n + 1) := L(w(x, n))$ if $x(n) = \mathsf{f}$. By induction on $n$: $w(x, n) \in T$; $w(x, n + 1) \le w(x, n)^{\frown} x(n)$, hence $w(x, n + 1) \le w(x, n)$ and $|w(x, n)| + 1 \le |w(x, n + 1)|$; and so $n \le |w(x, n)|$. Induction on $d$ gives $w(x, d + n) \le w(x, n)$.
+
+Put $\Phi(x)(m) := w(x, m + 1)(m)$. We claim $\Phi(x)(m) = w(x, n)(m)$ whenever $m < |w(x, n)|$. Decide $m < n$. If $m < n$, write $n = d + (m + 1)$, so $w(x, n) \le w(x, m + 1)$, and $m < m + 1 \le |w(x, m + 1)|$ gives agreement at $m$. Otherwise $\mathrm{lt}(m, n) = \mathsf{f}$, so $n < m + 1$; write $m + 1 = d + (n + 1)$. Then $w(x, m + 1) \le w(x, n + 1) \le w(x, n)$, and agreement at $m < |w(x, n)|$ follows. For $m : \N$, the condition $w(x, m + 1) \in T$ has $m < |w(x, m + 1)|$ and agrees with $\Phi(x)$ below its length, so $\Phi(x) \in [T]$.
+
+Applying the claim at $n = j + 1$ and position $|w(x, j)| < |w(x, j + 1)|$, together with $w(x, j + 1) \le w(x, j)^{\frown} x(j)$, gives $\Phi(x)(|w(x, j)|) = x(j)$. Define the decoder state by $u(y, 0) := r_0$ and $u(y, k + 1) := R(u(y, k))$ if $y(|u(y, k)|) = \mathsf{t}$, $u(y, k + 1) := L(u(y, k))$ otherwise, and put $\Psi(y)(k) := y(|u(y, k)|)$. By induction on $k$, using the previous identity at each step, $u(\Phi(x), k) = w(x, k)$. Hence $\Psi(\Phi(x))(k) = \Phi(x)(|w(x, k)|) = x(k)$.
+
+(ii) Let $e$ be a pointwise enumeration of $[T]$. Put $z(k) := \overline{\Psi(e(k))(k)}$ and $y := \Phi(z)$. By (i), $y \in [T]$, so there is $n$ with $e(n)(k) = y(k)$ for all $k$. The decoder reads only values of its argument, so induction on $k$ gives $u(e(n), k) = u(y, k)$, and therefore $\Psi(e(n))(n) = \Psi(y)(n) = z(n) = \overline{\Psi(e(n))(n)}$, which is impossible.
+\end{proof}
+
+\section{Stratified universe tower and the Fundamental Theorem of N}
+\label{sec:tower}
+
+\subsection{Stages and reflection}
+
+\begin{definition}
+\label{def:stage}
+A \emph{stratified development} has stages indexed by $0,\ldots,m$ for some $m:\N$. A stage may use its own previously checked declarations. An explicit \emph{cross-stage reflection} from $s$ into $t$ introduces a binding to a previously verified declaration and requires $s<t$. The universe rules are $\U{k}:\U{k+1}$ and $\U{k}\subseteq\U{k+1}$. Version~1 uses $m=7$ and version~2 uses $m=8$.
+\end{definition}
+
+For a checked polynomial declaration with exported proposition $P$, the Lean type \nolinkurl{N1.PropLift} at level $0$ stores a proof of $P$. The quantifiers and hypotheses of $P$ come from the source declaration. These small types can occur in dependent sums alongside certificates of earlier theorems.
+
+The exported polynomial statements retain the hypotheses of their source block, including hypotheses irrelevant to an individual calculation. For example, the shell commutation certificate applies the operators to a vector and includes the unit condition on $q$, the constraints on $f$, the bound on $\beta$ and auxiliary nonnegativity hypotheses. These hypotheses have simultaneous instances, for example $q=1$, $f=(1,1,-1,-1)/2$, $\beta=9/4$ and zero for the free nonnegative parameters. The unrestricted commutation statement follows from the scalar formula of Lemma~\ref{lem:compass}. Throughout, the mathematical proofs give the indicated extensions beyond the literal exported hypotheses, including real specializations of the rational polynomial identities.
+
+\begin{proposition}[Metatheoretic universe and reflection discipline]
+\label{prop:noflat}
+\begin{enumerate}
+  \item For every $k$, the judgment $\U{k} : \U{k}$ is not derivable in $\mathcal{T}$.
+  \item No stage issues a cross-stage reflection of a theorem of its own stage.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) By universe inversion (together with the fact that distinct universe levels are not definitionally equal under conversion), the universe rule first assigns $\U{j}$ to $\U{j+1}$, and cumulativity may raise this level. Thus every derivable judgment $\U{j}:\U{k}$ has $j<k$. (ii) Explicit reflection from $s$ to $t$ requires $s < t$, and $<$ is irreflexive.
+\end{proof}
+
+Universe inversion is a statement about derivations. Girard's paradox concerns self-typing \cite{girard}. L\"ob's theorem concerns a provability predicate and its derivability conditions \cite{lob}. Here the restriction on reflection is the numerical test $s<t$. The universe rule applies at each level $k$. The closed stage-$4$ result uses universes through $\U5$, and the polymorphic constructions of Section~\ref{sec:ceiling} use $\U{u}$, $\U{u+1}$ and $\U{u+2}$.
+
+\begin{theorem}[The tower]
+\label{thm:tower}
+\begin{enumerate}
+  \item (Stage $0$) Stage $0$ proves Theorem~\ref{thm:lawvere}, the internal statements of Section~\ref{sec:omega}, and the polynomial claims underlying Section~\ref{sec:quat}. It also checks $\U0:\U1$, $\U1:\U2$ and $\U0:\U2$.
+  \item (Stage $1$) Stage $1$ proves Theorems~\ref{thm:rigidity}(i), (iii), \ref{thm:topos} and~\ref{thm:forcing}, and reflects the surjectivity forms of Lawvere's and Cantor's theorems from stage $0$. Here $\U2:\U3$ and $(\U0,\U1,\U2):\U1\times\U2\times\U3$ in $\U4$. Let $S_0:\U0$ be the product of the directed-cost, compass, energy, fusion and recurrence certificates selected in \lean{FTN_Universe_Tower}. The record $R_1:=\Sigma(B:\U1).\,S_0\times(\Pi(A:\U0).\,A\to A)$ in $\U2$ has inhabitant $(\U0,s_0,\lambda A\,a.\,a)$, where $s_0$ is the tuple of their proofs.
+  \item (Stages $2$ and $3$) Stage $2$ reflects $R_1$ and the stage-$1$ binding for the scalar recurrence, and pairs the inhabitant of $R_1$ with its certificate in a record of type $R_2:\U3$. Stage $3$ uses the inhabitant of $R_2$ and its certificate to construct a record of type $R_3:\U4$.
+  \item (Stage $4$) Stage $4$ reflects declarations from stages $0$, $1$ and $3$. It proves Theorem~\ref{thm:chu}, Theorem~\ref{thm:rigidity}(ii), (iv), and Proposition~\ref{prop:shield}.
+  \item (Stages $5$, $6$ and $7$) Stage $5$ reflects compass-shell commutation from stage $0$ and proves Theorem~\ref{thm:hqceiling}. Stage $6$ reflects Theorem~\ref{thm:main} from stage $4$ and the quaternion certificates specified in Section~\ref{subsec:ceiling} from stage $5$. It proves Theorems~\ref{thm:nalg} and~\ref{thm:core}. Stage $7$ reflects Theorem~\ref{thm:core} and proves Theorem~\ref{thm:ceiling}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+At stage $1$ the chosen value of $B$ is $\U0$. At stage $2$ we take $\U1$ together with the stage-$1$ record and its certificate. At stage $3$ we take $\U2$ together with the stage-$2$ record and its certificate. The indicated universe memberships follow from $\U{k}:\U{k+1}$. Each reflection has a strictly smaller source stage.
+\end{proof}
+
+\begin{proposition}[Two internal base-stage refutations]
+\label{prop:shield}
+At stage $4$, for the base-stage types $\One, \Zero, \Two : \U0$, we have $\neg(\One \to \Zero)$ and $\neg(\One \to \mathsf{t} = \mathsf{f})$.
+\end{proposition}
+
+\begin{proof}
+If $f:\One\to\Zero$, then $f(\star):\Zero$. If $g:\One\to(\mathsf t=\mathsf f)$, use $g(\star)$ to transport $\star$ in the Boolean family whose values at $\mathsf t$ and $\mathsf f$ are $\One$ and $\Zero$.
+\end{proof}
+
+\subsection{The Fundamental Theorem of N}
+
+Let $\mathsf{Pinch} : \U0$ be the conjunction of five polynomial certificates from Section~\ref{sec:quat}: norm multiplicativity in $\HH$ (Theorem~\ref{thm:pinch}(i)), the compass shift $16$ of the Hurwitz triple product (Theorem~\ref{thm:pinch}(iii)), the sedenion defect $-4$ (Theorem~\ref{thm:pinch}(v)), the octonion associator identity (Theorem~\ref{thm:pinch}(iv)) and the polynomial Lyapunov identity (Theorem~\ref{thm:lyapunov}(ii)). Let $\mathsf{Doll} := \U4 \times \U3 \times \U2 \times \U1$, a type in $\U5$.
+
+\begin{theorem}[The Fundamental Theorem of N]
+\label{thm:main}
+In $\U5$ the type
+\[
+  \mathsf{Pinch} \;\times\; \bigl(\Pi(P : \U0).\,\neg\neg(P + \neg P)\bigr) \;\times\; \mathsf{Doll}
+\]
+has an explicit inhabitant in $\mathcal{T}$, constructed without axioms.
+\end{theorem}
+
+\begin{proof}
+The first component consists of the proofs from Theorems~\ref{thm:pinch} and~\ref{thm:lyapunov}, lifted to $\U0$ and reflected across $0 < 4$. The second is Theorem~\ref{thm:chu}(iv). The third is $(\U3, \U2, \U1, \U0)$, which inhabits $\mathsf{Doll}$ because $\U{k} : \U{k+1}$.
+\end{proof}
+
+Stage $6$ uses the certificate of Theorem~\ref{thm:main} across $4<6$. Its type records the particular stage-$4$ term, as described in Section~\ref{subsec:ceiling}.
+
+\section{The Fundamental Theorem of N at stages 5, 6 and 7}
+\label{sec:ceiling}
+
+The degree-$4$ standard polynomial vanishes on $\HH$. At stage $5$ this identity belongs to the same quaternion calculus as the commutator and the Lyapunov derivative. At stage $6$ its certificate enters a product with the stage-$4$ certificate and a polarized universe object. Stage $7$ constructs a morphism $\bot\to\top$ and refutes $\mathrm{Hom}_0(\top,\bot)$.
+
+\subsection{Quaternion identities at stage 5}
+\label{subsec:hqceiling}
+
+\begin{definition}
+\label{def:hqceiling}
+For $q = w + xi + yj + zk = w + \vec q \in \HH$ put
+\[
+  \tau(q) := w^2, \qquad \sigma(q) := x^2 + y^2 + z^2, \qquad \mathrm{ds}^2(q) := \tau(q) - \sigma(q), \qquad \Delta(q) := 4\|q\|^2 - (2\re q)^2 .
+\]
+The \emph{compass discriminant} $\Delta(q)$ is the negated discriminant of the reduced characteristic polynomial $t^2 - 2(\re q)\,t + \|q\|^2$ of $q$, and $\mathrm{ds}^2$ is the quadratic form of signature $(1, 3)$ on the coordinates of $q$. Put $\mathrm{spin}(a, b) := a b \bar a$, and let
+\[
+  s_3(a, b, c) := abc - acb + bca - bac + cab - cba,
+\]
+\[
+  s_4(a, b, c, d) := a\,s_3(b, c, d) - b\,s_3(a, c, d) + c\,s_3(a, b, d) - d\,s_3(a, b, c),
+\]
+the standard polynomials $s_n = \sum_{\pi \in S_n} \operatorname{sgn}(\pi)\, x_{\pi 1} \cdots x_{\pi n}$ of degrees $3$ and $4$ (the second written as its expansion along the first factor). Finally put $\omega_\HH := \tfrac12(1 + i + j + k)$, a unit of the Hurwitz order.
+\end{definition}
+
+\begin{theorem}[Stage-$5$ quaternion identities]
+\label{thm:hqceiling}
+For all $a, b, c, d, p, q \in \HH$ and all pure $u, w \in \HH$:
+\begin{enumerate}
+  \item (Hurwitz unit) $\|\omega_\HH\|^2 = 1$ and $\omega_\HH^2 = \omega_\HH - 1$.
+  \item ($1 + 3$ split and discriminant bridges) $\|q\|^2 = \tau(q) + \sigma(q)$, $\mathrm{ds}^2(q) = \|q\|^2 - \tfrac12\Delta(q)$, $\Delta(q) = 4\sigma(q)$, $\Delta(q) = 3\bigl(\|q\|^2 - \lambda(q)\bigr)$ with $\lambda$ the compass eigenvalue of Section~\ref{sec:quat}, and $\Delta(q) \ge 0$.
+  \item (Commutator curvature) $\|uw - wu\|^2 = \Delta(uw)$.
+  \item (Degree-$4$ bound) $s_4(a, b, c, d) = 0$, while $\|ij - ji\|^2 = 4$ and $\re s_3(i, j, k) = -6$. In particular neither $ab = ba$ nor $\re s_3(a, b, c) = 0$ holds identically.
+  \item (Self-distributivity of spin conjugation) $\mathrm{spin}(\mathrm{spin}(a, b), \mathrm{spin}(a, c)) = \|a\|^4\,\mathrm{spin}(a, \mathrm{spin}(b, c))$.
+  \item (Hopf phase fiber) Let $z_p := \re p + x_p\, i \in \C$, where $x_p$ is the $i$-coordinate of $p$. Then $\mathrm{spin}(q z_p, i) = \|z_p\|^2\,\mathrm{spin}(q, i)$.
+  \item (Lyapunov sink) For $F(q) := -\tfrac43 q + (uq - qu)$ and $\dot V := 2\langle q, F(q)\rangle$, the exact dissipation identity $\dot V = -\tfrac83\|q\|^2$ holds, and $-\dot V \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) $\|\omega_\HH\|^2 = 4 \cdot \tfrac14 = 1$. Since $(i + j + k)^2 = -3$, $\omega_\HH^2 = \tfrac14\bigl(1 + 2(i + j + k) - 3\bigr) = -\tfrac12 + \tfrac12(i + j + k) = \omega_\HH - 1$.
+(ii) The first identity is the definition of $\|q\|^2$. Then $\Delta(q) = 4(w^2 + \sigma(q)) - 4w^2 = 4\sigma(q)$, a sum of squares with weight $4$, and $\|q\|^2 - \tfrac12\Delta(q) = w^2 + \sigma(q) - 2\sigma(q) = \mathrm{ds}^2(q)$. With $\lambda(q) = \tfrac13(4w^2 - \|q\|^2)$, $3(\|q\|^2 - \lambda(q)) = 4\|q\|^2 - 4w^2 = \Delta(q)$.
+(iii) For pure $u, w$, $uw = -u \cdot w + u \times w$ and $wu = -u \cdot w - u \times w$, so $uw - wu = 2\,u \times w$ and $\|uw - wu\|^2 = 4\|u \times w\|^2$. By (ii), $\Delta(uw) = 4\sigma(uw) = 4\|u \times w\|^2$.
+(iv) The identity $s_4 = 0$ is a polynomial identity in the sixteen coordinates of $a, b, c, d$, certified by reflective normalization. The classical proof extends scalars to $\C$. The algebra $\HH\otimes_\Q\C$ is $M_2(\C)$, where $s_4$ vanishes by the Amitsur-Levitzki theorem \cite{amitsur}. Restriction gives the identity on $\HH$. At $(a, b, c) = (i, j, k)$ every one of the six terms of $s_3$ equals $-1$, so $\re s_3(i, j, k) = -6$, and $ij - ji = 2k$ has squared norm $4$.
+(v) Since $a\bar a = \|a\|^2$ is real and central and $\overline{ab\bar a} = a\bar b\bar a$,
+\[
+  (ab\bar a)(ac\bar a)(a\bar b\bar a) = \|a\|^4\, a\,(bc\bar b)\,\bar a .
+\]
+(vi) $z_p$ lies in $\C$ and so commutes with $i$, hence $(q z_p)\, i\, \overline{q z_p} = q\, i\, z_p \bar z_p\, \bar q = \|z_p\|^2\, q i \bar q$.
+(vii) By Theorem~\ref{thm:lyapunov}(i), $\langle q, uq\rangle = 0$, and $\langle q, qu\rangle = \re(q\bar u\bar q) = \|q\|^2 \re\bar u = 0$. Hence $\dot V = 2\langle q, -\tfrac43 q\rangle = -\tfrac83\|q\|^2$, which the formal development certifies as an exact polynomial identity, and $-\dot V = \tfrac83\|q\|^2$ is certified as a sum of squares with nonnegative rational weights.
+\end{proof}
+
+\begin{remark}
+\label{rem:hqceiling}
+The exact values in (iv) distinguish $s_2$ and $s_3$ from $s_4$. Over the infinite field $\Q$, a polynomial identity remains an identity after scalar extension to $\C$, by comparing coefficients in quaternion coordinates. Since $\HH\otimes_\Q\C\cong M_2(\C)$, the classical minimal-degree theorem for matrices gives the lower bound $4$ for any nonzero polynomial identity \cite{amitsur}. The checked statements are the vanishing of $s_4$ and the displayed values for $s_2$ and $s_3$.
+
+For unit quaternions, (v) reduces to the left self-distributive law studied by Laver \cite{laver}. Over $\R$, the Hopf map $q\mapsto qi\bar q$ on $S^3$ is constant on $qS^1$ by (vi) \cite{hopf}. The perturbation $q\mapsto uq-qu$ in (vii) is tangent to every sphere, so the derivative of the squared norm is the same as for the damped field of Theorem~\ref{thm:lyapunov}(iii). The element $\omega_\HH$ in (i) is one of the $24$ Hurwitz units. Its equation $t^2-t+1=0$ makes it a primitive sixth root of unity.
+\end{remark}
+
+\subsection{The all-universe polarized algebra}
+\label{subsec:nalg}
+
+\begin{definition}
+\label{def:nalg}
+For a universe level $u$ let
+\[
+  \mathcal{N}_u := \Sigma(P : \U{u}).\,\Sigma(N : \U{u}).\,(P \to N \to \Zero),
+\]
+a type in $\U{u+1}$; thus $\mathcal{N}_0 = \Chu$. For $X : \mathcal{N}_u$ write $X^+$, $X^-$ and $\langle\cdot,\cdot\rangle_X$ as in Definition~\ref{def:chu}, and let $\mathrm{Hom}_u(X, Y) : \U{u}$ be the type of morphisms $(f, b)$ of Definition~\ref{def:chu}. The \emph{polarized algebra} at level $u$ is the full type $\mathcal{N}_u$ equipped with the core operations
+\begin{align*}
+  \top &:= (\One, \Zero, \lambda \_\,e.\,e), \qquad \bot := (\Zero, \One, \lambda e\,\_.\,e) \quad \text{in } \mathcal{N}_0, \\
+  X \otimes Y &:= \bigl(X^+ \times Y^+,\; X^- + Y^-,\; \langle (p, p'), \mathrm{inl}\,r\rangle := \langle p, r\rangle_X,\; \langle (p, p'), \mathrm{inr}\,r'\rangle := \langle p', r'\rangle_Y\bigr), \\
+  {\uparrow} X &:= \bigl(\U{u} \times X^+,\; \U{u} \times X^-,\; \lambda (A, p)\,(B, r).\,\langle p, r\rangle_X\bigr) \quad \text{in } \mathcal{N}_{u+1},
+\end{align*}
+the \emph{duality} $X^\perp := (X^-, X^+, \lambda r\,p.\,\langle p, r\rangle_X)$, the derived sum $X \oplus Y := (X^\perp \otimes Y^\perp)^\perp$, the identities $\mathrm{id}_X := (\lambda p.\,p, \lambda r.\,r)$ and the composition of morphisms (Theorem~\ref{thm:nalg}(ii)). Tensor, duality and lift act on every $X:\mathcal N_u$. The lift tags each element of either carrier with a type $A:\U{u}$. The \emph{constructive spectrum} consists of the objects
+\begin{gather*}
+  \mathsf{N}_2 := \top \oplus \top, \quad \mathsf{N}_\omega := (\N, \Zero, \lambda \_\,e.\,e), \quad \mathsf{N}_{\mathfrak c} := (\Cantor, \Zero, \lambda \_\,e.\,e) \quad \text{in } \mathcal{N}_0, \\
+  \mathsf{N}_{\U{u}} := \bigl(\U{u}, \neg\U{u}, \lambda A\,n.\,n(A)\bigr) \quad \text{in } \mathcal{N}_{u+1},
+\end{gather*}
+where $\mathsf{N}_2$ has positive carrier $\One + \One$ and negative carrier $\Zero \times \Zero$.
+\end{definition}
+
+\begin{theorem}[All-universe polarized algebra]
+\label{thm:nalg}
+For every universe level $u$ and all $W, X, Y, Z : \mathcal{N}_u$:
+\begin{enumerate}
+  \item (Carrier involution and sum carriers) $(X^{\perp\perp})^+ = X^+$ and $(X^{\perp\perp})^- = X^-$ hold definitionally, and so do $(X \oplus Y)^+ = X^+ + Y^+$ and $(X \oplus Y)^- = X^- \times Y^-$.
+  \item (Category laws) There are identities $\mathrm{id}_X : \mathrm{Hom}_u(X, X)$ and a composition $\mathrm{Hom}_u(X, Y) \to \mathrm{Hom}_u(Y, Z) \to \mathrm{Hom}_u(X, Z)$ sending $(f, b)$ and $(g, c)$ to $(g \circ f, b \circ c)$. For all $k : \mathrm{Hom}_u(W, X)$, $m : \mathrm{Hom}_u(X, Y)$ and $n : \mathrm{Hom}_u(Y, Z)$, the forward and backward maps of $m \circ \mathrm{id}_X$ and $\mathrm{id}_Y \circ m$ agree pointwise with those of $m$, and those of $(n \circ m) \circ k$ agree pointwise with those of $n \circ (m \circ k)$, by reflexivity.
+  \item (Functoriality on morphisms) Every $m = (f, b) : \mathrm{Hom}_u(X, Y)$ yields $m^\perp := (b, f) : \mathrm{Hom}_u(Y^\perp, X^\perp)$ and ${\uparrow} m : \mathrm{Hom}_{u+1}({\uparrow} X, {\uparrow} Y)$ with forward map $(A, p) \mapsto (A, f(p))$ and backward map $(A, r) \mapsto (A, b(r))$.
+  \item (Commutation of lift and duality) ${\uparrow}(X^\perp) = ({\uparrow} X)^\perp$ in $\mathcal{N}_{u+1}$, by reflexivity.
+  \item (Dual transport) Every morphism $(f, b) : \mathrm{Hom}_u(X, Y)$ transports witnesses forward, $X^+ \to Y^+$, and refutations backward, $Y^- \to X^-$.
+\end{enumerate}
+At the base level $u = 0$:
+\begin{enumerate}[resume]
+  \item (Duality of the generators and universal maps) $\top^\perp = \bot$ in $\mathcal{N}_0$, by reflexivity. For every $X : \mathcal{N}_0$ there are morphisms $X \to \top$ and $\bot \to X$.
+  \item (Markov-free $\Pi^0_1$ boundary) For every $f : \N \to \Two$, $\neg\bigl(\Sigma(n : \N).\,f(n) = \mathsf{f}\bigr) \to \Pi(n : \N).\,f(n) = \mathsf{t}$.
+  \item (Generator irreducibility) The points of $\top^+$ and $\bot^-$ give $\neg(\neg\top^+ \times \neg\top^-)$ and $\neg\neg\bot^-$, respectively. The positive carrier of $\mathsf{N}_2=\top\oplus\top$ contains the distinct points $\mathrm{inl}\,\star$ and $\mathrm{inr}\,\star$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Dualizing twice swaps the carriers twice; this is Theorem~\ref{thm:chu}(i) at every level $u$. The positive carrier of $(X^\perp \otimes Y^\perp)^\perp$ is the negative carrier $X^+ + Y^+$ of $X^\perp \otimes Y^\perp$, and its negative carrier is $X^- \times Y^-$; both identities hold by reflexivity.
+(ii) The adjointness equation of $\mathrm{id}_X$ holds by reflexivity. The adjointness equation of the composite is an identity in $\Zero$ between two elements of $\Zero$, and $\langle p, b(c(r))\rangle_X : \Zero$ proves it by $\mathrm{elim}_\Zero$. For a unit law, both forward maps reduce to that of the given morphism, and both backward maps do likewise. For associativity, both forward composites apply the maps of $k,m,n$ in that order. The backward composites apply their maps in reverse order. Reflexivity proves all the pointwise identities.
+(iii) In both cases the adjointness equation is an identity in $\Zero$, proved by $\mathrm{elim}_\Zero$ from $\langle p, b(r)\rangle_X : \Zero$.
+(iv) Both sides have carriers $\U{u} \times X^-$ and $\U{u} \times X^+$, and both pairings send $(A, r)$ and $(B, p)$ to $\langle p, r\rangle_X$; the two terms are convertible.
+(v) The two transports are the projections $f$ and $b$.
+(vi) $\top^\perp = (\Zero, \One, \lambda r\,p.\,\langle p, r\rangle_\top)$, and $\langle p, r\rangle_\top$ reduces to $r$, so $\top^\perp$ and $\bot$ are convertible. The morphism $X \to \top$ has forward map $\lambda \_.\,\star$ and backward map $\mathrm{elim}_\Zero$; the morphism $\bot \to X$ has forward map $\mathrm{elim}_\Zero$ and backward map $\lambda \_.\,\star$; in both cases the adjointness equation is quantified over an element of $\Zero$ and holds by $\mathrm{elim}_\Zero$.
+(vii) Let $h$ refute $\Sigma(n : \N).\,f(n) = \mathsf{f}$ and let $n : \N$. Boolean case analysis gives $f(n) = \mathsf{t}$ or $f(n) = \mathsf{f}$. The first case gives the required equality. In the second case, $e:f(n)=\mathsf f$ would give $h(n,e):\Zero$.
+(viii) $\star : \One = \top^+$ refutes $\neg\top^+$, and $\star : \One = \bot^-$ refutes $\neg\bot^-$. A subsingleton proof for $(\top \oplus \top)^+ = \One + \One$ would give $\mathrm{inl}\,\star = \mathrm{inr}\,\star$; transport of $\star$ along this identity in the family sending $\mathrm{inl}$ to $\One$ and $\mathrm{inr}$ to $\Zero$ yields an element of $\Zero$.
+\end{proof}
+
+\begin{remark}
+\label{rem:spectrum}
+The morphisms in (vi) give the existence clauses of terminality and initiality. In (vii), fixing $n$ reduces the argument to the two possible values of $f(n)$. Markov's principle would instead extract an index $n$ from $\neg\neg\,\Sigma(n:\N).\,f(n)=\mathsf f$. The positive carriers of $\mathsf N_2$, $\mathsf N_\omega$ and $\mathsf N_{\mathfrak c}$ are $\One+\One$, $\N$ and $\Cantor$. Theorem~\ref{thm:ch}(i) separates the latter two by Cantor's diagonal. The universe object has positive carrier $\U{u}$ and belongs to $\mathcal N_{u+1}$.
+\end{remark}
+
+\subsection{The Fundamental Theorem of N at stage 7}
+\label{subsec:ceiling}
+
+For a declaration $D$ checked at stage $s$, let $\mathsf{Cert}(D):\U0$ denote its certificate type. For a polynomial proposition $P$, the Lean type \nolinkurl{N1.PropLift} at level $0$ stores a proof of $P$. For a term $D:A$, the type \nolinkurl{N1.PropWitness.{_, 0} D} has one constructor and carries $D$ as an index. Lean infers $A$ from $D$. This is how \lean{FTN_Synthesis.ftn_theorem} occurs in the type of the stage-$6$ core and \lean{FTN_NTheory_Ceiling.ftn_ceiling_stage6_core} in the type of the stage-$7$ theorem. The original N1 compiler admitted the certificate type and its inhabitant (\nolinkurl{cad_prop} and \nolinkurl{cad_wit}) at every stage $t\ge s$. An explicit \nolinkurl{reflect} binding requires $s<t$. The certificates used below have such bindings in the source development. In Lean the bare constructor \lean{N1.atStage} can tag any given term with any stage. An indexed witness records which term was checked and does not store a second derivation. Section~\ref{sec:certification} transports the term itself and checks the strict gap in the new binding.
+
+Let $\mathsf{HQ}:\U0$ be the product of the certificate types in Theorem~\ref{thm:hqceiling}(iii) through (vii) for commutator curvature, $s_4=0$, scaled self-distributivity, Hopf phase invariance and $-\dot V\ge0$, respectively.
+
+\begin{theorem}[The stage-$6$ core]
+\label{thm:core}
+At stage $6$ the type
+\[
+  \mathsf{Cert}(\text{Thm.~\ref{thm:main}}) \;\times\; \mathsf{HQ} \;\times\; \Sigma(Y : \mathcal{N}_1).\,\bigl(Y^+ =_{\U1} \U0\bigr)
+\]
+has an explicit inhabitant in $\mathcal{T}$, constructed without axioms.
+\end{theorem}
+
+\begin{proof}
+The first component is the canonical certificate indexed by the witness of Theorem~\ref{thm:main}. The next component consists of the five quaternion certificates reflected across $5<6$. For the last take $(\mathsf N_{\U0},\mathrm{refl})$, since $\mathsf N_{\U0}^+$ reduces to $\U0$. This choice fixes the carrier by definitional equality.
+\end{proof}
+
+\begin{theorem}[The Fundamental Theorem of N, stage $7$]
+\label{thm:ceiling}
+At stage $7$ the type
+\[
+  \mathsf{Cert}(\text{Thm.~\ref{thm:core}}) \;\times\; \neg\,\mathrm{Hom}_0(\top, \bot) \;\times\; \mathrm{Hom}_0(\bot, \top)
+\]
+has an explicit inhabitant in $\mathcal{T}$, constructed without axioms.
+\end{theorem}
+
+\begin{proof}
+Use the canonical certificate indexed by Theorem~\ref{thm:core} across $6<7$. A morphism $\top\to\bot$ has a forward map $f:\One\to\Zero$, so $f(\star):\Zero$. For $\bot\to\top$, both component maps have domain $\Zero$. Empty elimination gives these maps and the adjointness equation, which is quantified over $p:\Zero$.
+\end{proof}
+
+\begin{remark}
+\label{rem:ceiling}
+The path $4<6<7$ records the successive certificate dependencies. The two morphism statements at stage $7$ concern $\mathcal N_0$. Section~\ref{subsec:v2synth} constructs the stage-$7$ certificate that occurs in the four-pillar theorem.
+\end{remark}
+
+\section{The Four-Pillar Fundamental Theorem of N}
+\label{sec:pillars}
+
+The stage-$8$ decomposition factor contains a certificate of the stage-$7$ synthesis. Its arithmetic factors live in $\U0$. Quantification over small types in the phase dichotomy raises its level to $\U1$, and quantification over polarized objects at level $u$ places the vertical frontier in $\U{u+1}$.
+
+\subsection{The version-2 synthesis at stages 5, 6 and 7}
+\label{subsec:v2synth}
+
+At stage $5$ the version-2 scaffold reflects compass-shell commutation across $0<5$. The five new certificates used below prove nonnegativity of the compass discriminant, $s_4=0$, scaled spin self-distributivity, phase invariance and the sink inequality for $F_-(q)=-\tfrac43q+\omega q$ with $\omega$ pure. The remaining identities of Theorem~\ref{thm:hqceiling} are available in the first development. For example, the equality of the opposite radial derivatives also follows at once from $\langle q,\omega q\rangle=0$.
+
+Let $\mathsf{HQ}_2:\U0$ be the product of the stage-$0$ certificate for the bound in Theorem~\ref{thm:spine}(iii) and the stage-$5$ certificates for $\Delta\ge0$, $s_4=0$, scaled spin self-distributivity, Hopf phase invariance and $-\dot V(q,F_-)\ge0$.
+
+\begin{theorem}[The version-2 synthesis]
+\label{thm:v2synth}
+\begin{enumerate}
+  \item At stage $6$ the type $\mathsf{Cert}(\text{Thm.~\ref{thm:main}}) \times \mathsf{HQ}_2 \times \mathcal{N}_1$ has an explicit inhabitant, whose third component is the universe object $\mathsf{N}_{\U0}$ of Definition~\ref{def:nalg}.
+  \item At stage $6$, for each $u$, morphisms of $\mathcal N_u$ compose, and the two carriers of $\uparrow(X^\perp)$ agree by reflexivity with the corresponding carriers of $(\uparrow X)^\perp$. Given $m:X\to Y$ and $\neg\neg X^+$, we have $\neg Y^-$. If also $\neg\neg Y^+\to Y^+$, we have $Y^+$. For $c:\N\to\Two$ and $Q:\U{u}$, write $E_c:=\Sigma(n:\N).\,c(n)=\mathsf f$. Given $E_c\to Q$ and $\neg Q$, we have $\Pi(n:\N).\,c(n)=\mathsf t$.
+
+  The generator certificate lies in $\U1$. Put $L_{s,t}=\Sigma(g:\N).\, (g+s)+1=t$ and set
+  \[
+    (\triangleright_{s,t}X)^+=L_{s,t}\times X^+,\qquad
+    (\triangleright_{s,t}X)^-=(\neg L_{s,t})+X^- .
+  \]
+  Its six factors refute joint emptiness of the carriers of $\top$, pure positivity of $\bot$, and the assertion that both carriers of $\top\oplus\top$ are subsingletons. They also exhibit the swap moving the left point and its square fixing that point, refute the assertion that both carriers of $\uparrow\top$ are subsingletons, and give, for every $s$, the conjunction
+  \[
+     \neg\mathrm{EmptyObj}(\triangleright_{s,s+1}\top)
+       \ \times\
+     \neg\mathrm{Hom}_0(\triangleright_{s,s+1}\top,\triangleright_{s,s}\top).
+  \]
+  Here $\mathrm{EmptyObj}$ means that both carriers are empty. Pure positivity in the second factor means emptiness of the negative carrier.
+  \item At stage $7$ the type
+  \[
+    \mathsf{Cert}(\text{(i)}) \;\times\; \neg\,\mathrm{Hom}_0(\top, \bot) \;\times\; \mathrm{Hom}_0(\bot, \top)
+  \]
+  has an explicit inhabitant in $\mathcal{T}$, constructed without axioms.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Take the certificate indexed by Theorem~\ref{thm:main}, the tuple of certificates defining $\mathsf{HQ}_2$, and $\mathsf N_{\U0}$. The first certificate comes from stage $4$. The bound on $K_4$ comes directly from stage $0$, and the other quaternion certificates come from stage $5$.
+
+(ii) Compose the forward maps in order and the backward maps in reverse order. The two identities of carriers reduce to reflexivity. Write $f$ for the forward map of $m$ and $h$ for the given double negation. A counter-witness $r:Y^-$ gives the contradiction $h(\lambda p.\,\langle f(p),r\rangle_Y)$. For $k:\neg Y^+$, the term $h(k\circ f)$ gives $\Zero$, hence $\neg\neg Y^+$ and, by stability, $Y^+$. Composing $E_c\to Q$ with $\neg Q$ refutes $E_c$. A false value of $c(n)$ would inhabit $E_c$, so Boolean case analysis gives the result for each $n$. The points $\star:\top^+$ and $\star:\bot^-$ prove the first two generator separations. For the third, the two injections of $\star$ into $(\top\oplus\top)^+$ are distinct. The swap sends the left point to the right point, and a second swap returns it. In the positive carrier of $\uparrow\top$ the tags $\One$ and $\Zero$ give distinct points with the same second coordinate $\star$. Equality would transport $\star$ into $\Zero$. Finally $g=0$ gives a point over $s<s+1$. Applying the forward map of the alleged morphism to this point would yield $s<s$.
+
+(iii) Use the certificate of (i) across $6<7$. A morphism $\top\to\bot$ sends $\star$ into $\Zero$. Empty elimination gives the two maps and the pairing law for $\bot\to\top$.
+\end{proof}
+
+Theorems~\ref{thm:core} and~\ref{thm:v2synth}(i) choose the same object $\mathsf N_{\U0}$. The first packages it with the equation on its positive carrier. In the second the factor has type $\mathcal N_1$.
+
+\subsection{Arithmetic, divisibility and primes in \texorpdfstring{$\N$}{N}}
+\label{subsec:arith}
+
+\begin{definition}
+\label{def:arith}
+Addition and multiplication on $\N$ are defined by recursion on the first argument: $0 + b := b$, $(a + 1) + b := (a + b) + 1$, $0 \cdot b := 0$ and $(a + 1) \cdot b := b + a \cdot b$. Put
+\[
+  a \le b := \Sigma(k : \N).\,k + a = b, \qquad a < b := \Sigma(g : \N).\,(g + a) + 1 = b, \qquad d \dvd n := \Sigma(q : \N).\,q \cdot d = n,
+\]
+\[
+  \mathrm{Prime}(p) := (2 \le p) \times \Pi(d : \N).\,d \dvd p \to (d = 1) + (d = p).
+\]
+Let $\mathrm{Vec}(0) := \One$ and $\mathrm{Vec}(l + 1) := \N \times \mathrm{Vec}(l)$. For $v : \mathrm{Vec}(l)$ define the product $\pi(\star) := 1$, $\pi((h, v)) := \pi(v) \cdot h$, the predicate $\mathrm{AllPrime}$ asserting $\mathrm{Prime}$ of every entry, and, for $t : \N$, the multiplicity $\#_t(v)$, which adds $1$ for each entry equal to $t$ (using decidable equality on $\N$). A \emph{prime factorization} of $n$ is a triple $(l, v, h)$ with $v : \mathrm{Vec}(l)$ and $h : \mathrm{AllPrime}(v) \times (\pi(v) = n)$. Two vectors $v : \mathrm{Vec}(l)$ and $w : \mathrm{Vec}(m)$ have the \emph{same multiset} if $\Pi(t : \N).\,\#_t(v) = \#_t(w)$.
+\end{definition}
+
+A proof of $d\mid n$ supplies the quotient. A proof of $\mathrm{Prime}(p)$ supplies $k+2=p$ and, given a divisor with its quotient, identifies that divisor as $1$ or $p$. For course-of-values induction, ordinary induction on $k$ builds a function giving the required value at each $i<k$. The same recursor proves bounded minimum: for decidable $P:\N\to\U0$, either some least $i\le n$ satisfies $P(i)$, or every $i\le n$ satisfies $\neg P(i)$.
+
+\subsection{The constructive Fundamental Theorem of Arithmetic}
+\label{subsec:fta}
+
+\begin{theorem}[Constructive Fundamental Theorem of Arithmetic]
+\label{thm:fta}
+For the arithmetic of Definition~\ref{def:arith} the following hold.
+\begin{enumerate}
+  \item (Cancellation) For all $a, b, c : \N$, $c + a = c + b \to a = b$ and $(c + 1) \cdot a = (c + 1) \cdot b \to a = b$.
+  \item (Division with remainder) For all $a, d : \N$ there are $q, r, g : \N$ with $a = q \cdot (d + 1) + r$ and $r + g = d$.
+  \item (Decidable divisibility) For all $d, n : \N$, $(d \dvd n) + \neg(d \dvd n)$.
+  \item (Prime divisors) For every $k : \N$ there is $p$ with $\mathrm{Prime}(p)$ and $p \dvd k + 2$.
+  \item (Greatest common divisor with B\'ezout witness) For all $a, b : \N$ there is $g$ with $g \dvd a$ and $g \dvd b$, such that every common divisor of $a$ and $b$ divides $g$, together with $u, v : \N$ satisfying $u \cdot a = v \cdot b + g$ or $v \cdot b = u \cdot a + g$.
+  \item (Euclid's lemma) If $\mathrm{Prime}(p)$ and $p \dvd a \cdot b$, then $(p \dvd a) + (p \dvd b)$.
+  \item (Existence) Every $k + 1$ has a prime factorization.
+  \item (Uniqueness) If $v : \mathrm{Vec}(l)$ and $w : \mathrm{Vec}(m)$ satisfy $\mathrm{AllPrime}(v)$, $\mathrm{AllPrime}(w)$ and $\pi(v) = \pi(w)$, then $v$ and $w$ have the same multiset.
+\end{enumerate}
+Moreover every prime satisfies $p \ne 0$ and $p \ne 1$.
+\end{theorem}
+
+\begin{proof}
+(i) Additive cancellation is induction on $c$, applying the predecessor to an equality of successors. Multiplicative cancellation is induction on $a$ and then on $b$: the mixed cases contradict $0 \ne n + 1$, and the step cancels one copy of $c + 1$ by additive cancellation.
+
+(ii) Induction on $a$, keeping the invariant $a = q(d + 1) + r$, $r + g = d$. At $a = 0$ take $(0, 0, d)$. Given $(q, r, g)$ for $a$: if $g = g' + 1$, then $(q, r + 1, g')$ works for $a + 1$; if $g = 0$, then $r = d$, so $a + 1 = (q + 1)(d + 1) + 0$ and $(q + 1, 0, d)$ works.
+
+(iii) For $d = 0$, $0 \dvd n$ holds exactly when $n = 0$, which is decidable. For $d = k + 1$, every quotient $q$ with $q(k + 1) = n$ satisfies $q \le n$, so the bounded least-number principle, applied to the decidable predicate $q \mapsto (q(k + 1) = n)$ with bound $n$, either finds a quotient or refutes all of them.
+
+(iv) Apply the bounded least-number principle to the decidable predicate $i \mapsto (i + 2 \dvd k + 2)$ with bound $k$; it holds at $i = k$, so a least $i$ exists. Put $p := i + 2$. A divisor $d$ of $p$ is not $0$, since $q \cdot 0 = 0 \ne p$. Since $p>0$, the quotient in $p=qd$ satisfies $q\ge1$, hence $d\le p$. If $d=1$ or $d=p$ the desired disjunction holds. In the remaining case $d=j+2<p$, so $j < i$, and $j + 2 \dvd p \dvd k + 2$ contradicts the minimality of $i$. Hence $\mathrm{Prime}(p)$.
+
+(v) Use course-of-values induction on $b$, uniformly in $a$. At $b=0$ take $g=a$, $u=1$, $v=0$. Otherwise write $a=qb+r$ with $r<b$, and apply the induction hypothesis to $(b,r)$. Its common divisor $g$ divides both $b$ and $r$, hence $qb+r=a$. If $ub=vr+g$, then $(vq+u)b=va+g$. If $vr=ub+g$, then $va=(vq+u)b+g$. In either case $(v,vq+u)$ gives the required coefficients for $(a,b)$. Every common divisor $e$ of $a,b$ divides both terms in this new identity. If $e=0$, both terms vanish and $g=0$. For $e>0$, write the larger and smaller terms as $ke$ and $je$. Then $j\le k$, and cancelling $je$ gives $g=(k-j)e$.
+
+(vi) Let $g$ be the greatest common divisor of $p$ and $a$ from (v). Since $g \dvd p$, primality gives $g = 1$ or $g = p$. If $g = p$, then $p \dvd a$. If $g = 1$, multiply the B\'ezout witness $u p = v a + 1$ (or $v a = u p + 1$) by $b$; $p$ divides $u p b$ and $v (a b)$, hence their difference $b$.
+
+(vii) Course-of-values induction on $n = k + 1$. For $n = 1$ the empty vector has product $1$. For $n = j + 2$, (iv) gives a prime $p$ and a quotient $q$ with $q p = n$; $q \ne 0$, and $q < n$ because $p \ge 2$. A factorization $v$ of $q$ extends to the factorization $(p, v)$ of $n$, since $\pi((p, v)) = \pi(v) \cdot p = q p = n$.
+
+(viii) Induction on $l$. If $l = 0$, then $\pi(w) = 1$; a nonempty $w$ would give a prime dividing $1$, which is impossible, so $w$ is empty and all multiplicities vanish. If $v = (p, v')$, then $p \dvd \pi(v) = \pi(w)$. By Euclid's lemma (vi), iterated along $w$ by induction on $m$, either $p$ divides the product of the tail or $p$ divides the head $h$; in the second case primality of $h$ and $p \ne 1$ give $p = h$. This removes one occurrence of $p$ from $w$, producing $w'$ with $\pi(w) = \pi(w') \cdot p$, $\mathrm{AllPrime}(w')$ and $\#_t(w) = [t = p] + \#_t(w')$ for every $t$. Cancelling the positive factor $p$ by (i) gives $\pi(v') = \pi(w')$, the induction hypothesis gives $\#_t(v') = \#_t(w')$, and $\#_t(v) = [t = p] + \#_t(v')$ closes the step.
+
+Finally, $\mathrm{Prime}(p)$ provides $k$ with $k + 2 = p$, and $k + 2$ is neither $0$ nor $1$.
+\end{proof}
+
+\begin{remark}
+\label{rem:fta}
+The least-divisor construction computes a vector of prime factors. Uniqueness compares the multiplicities in two vectors of possibly different lengths, one natural number $t$ at a time. For the Hurwitz product in Section~\ref{sec:quat}, the squared norm factors as $105=3\cdot5\cdot7$. Interchanging $P_3$ and $P_5$ preserves this integer and changes the compass value by $16$.
+\end{remark}
+
+\subsection{Polynomial reflection}
+\label{subsec:reflect}
+
+\begin{definition}
+\label{def:reflect}
+Let $\mathrm{Atom} := \Two + \N$, read as the constants $1$ ($\mathsf{t}$) and $0$ ($\mathsf{f}$) and the variables $x_i$ ($i : \N$). Expressions of depth at most $n$ are $\mathrm{Expr}(0) := \mathrm{Atom}$ and $\mathrm{Expr}(n + 1) := \mathrm{Atom} + \bigl(\mathrm{Expr}(n)^2 + \mathrm{Expr}(n)^2\bigr)$, the two binary summands being sums and products. For a valuation $\rho : \N \to \N$, $\mathrm{eval}_\rho$ interprets atoms by $1$, $0$ and $\rho(i)$ and the two node kinds by $+$ and $\cdot$. Here $A^2$ in the binary node type abbreviates $A\times A$. For lists, write $A^0:=\One$ and $A^{n+1}:=A\times A^n$. Put $\mathrm{List}(A) := \Sigma(n : \N).\,A^n$, $\mathrm{Mono} := \mathrm{List}(\N)$ and $\mathrm{Poly} := \mathrm{List}(\mathrm{Mono})$. A monomial is a list of variable indices, repeated according to exponent, and evaluates to the product of the $\rho(i)$; a polynomial is a list of monomials, repeated according to coefficient, and evaluates to the sum of its monomials. Monomials are multiplied by merging their index lists, polynomials are added by merging their monomial lists, and polynomials are multiplied by distributing monomials over the second factor; all merges insert with respect to fixed Boolean comparisons. The normalizer $\mathrm{norm} : \mathrm{Expr}(n) \to \mathrm{Poly}$ sends $1$, $0$ and $x_i$ to $[[\,]]$, $[\,]$ and $[[i]]$ and interprets the two node kinds by polynomial addition and multiplication. Finally, the Cayley representations of $a : \N$ are $\mathrm{CayleyAdd}(a) := (x \mapsto a + x)$ and $\mathrm{CayleyMul}(a) := (x \mapsto a \cdot x)$.
+\end{definition}
+
+\begin{theorem}[Commutative-semiring reflection]
+\label{thm:reflect}
+Let expressions and valuations be as in Definition~\ref{def:reflect}.
+\begin{enumerate}
+  \item (Cayley representations) For all $a, b, x : \N$, $(a + b) + x = a + (b + x)$ and $(a \cdot b) \cdot x = a \cdot (b \cdot x)$. If $a + x = b + x$ for every $x$, or $a \cdot x = b \cdot x$ for every $x$, then $a = b$.
+  \item (Soundness) For every $\rho : \N \to \N$, $n : \N$ and $e : \mathrm{Expr}(n)$, the normal form $\mathrm{norm}(e)$ evaluates under $\rho$ to $\mathrm{eval}_\rho(e)$.
+  \item (Reflection) For $e : \mathrm{Expr}(i)$ and $f : \mathrm{Expr}(j)$, if $\mathrm{norm}(e) = \mathrm{norm}(f)$ in $\mathrm{Poly}$, then $\mathrm{eval}_\rho(e) = \mathrm{eval}_\rho(f)$ for every $\rho : \N \to \N$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) The composition laws are associativity of $+$ and $\cdot$. Evaluating the pointwise hypothesis at $x = 0$, respectively $x = 1$, and using $a + 0 = a$ and $a \cdot 1 = a$, gives $a = b$.
+
+(ii) Insertion of an element $x$ into a list $s$ evaluates to $x \circ \mathrm{ev}(s)$ for any binary operation $\circ$ satisfying the exchange law $x \circ (y \circ z) = y \circ (x \circ z)$. Induct on $s$. Inserting at the head gives the formula by definition. Inserting in the tail uses the induction hypothesis and the exchange law. Merging two lists then evaluates to the operation applied to their values, using in addition the left unit and associativity. Addition on $\N$ with unit $0$ and multiplication with unit $1$ satisfy all three laws, by associativity and commutativity. Hence monomial multiplication, polynomial addition, monomial-by-polynomial multiplication and polynomial multiplication are sound, the last by distributivity. Induction on the depth $n$ and case analysis on the node kind give (ii).
+
+(iii) Both sides equal the evaluations of equal normal forms, by (ii) and congruence.
+\end{proof}
+
+The proof of insertion soundness works for either outcome of the comparison. The reflection test thus requires only equality of the two lists of monomials. Equality of the output lists is decidable even for expressions containing variables. Each variable contributes its natural-number index, so list recursion and decidable equality on $\N$ suffice.
+
+\subsection{The phase dichotomy}
+\label{subsec:phase}
+
+For a universe level $u$ and $A, B : \U{u}$, write $A \Iso B$ for the type of pointwise inverse pairs
+\[
+  \Sigma(f : A \to B).\,\Sigma(g : B \to A).\,\bigl(\Pi(a : A).\,g(f(a)) = a\bigr) \times \bigl(\Pi(b : B).\,f(g(b)) = b\bigr),
+\]
+in $\U{u}$.
+
+\begin{theorem}[Phase dichotomy]
+\label{thm:phase}
+\begin{enumerate}
+  \item (Finite non-absorption) For every $n : \N$, $\mathrm{succ}(n)\ne n$; and for all $a, b, c : \N$, $c + a = c + b \to a = b$.
+  \item (Hilbert's hotel) $[0, \mathrm{succ}] : \One + \N \to \N$ and its inverse form an element of $\One + \N \Iso \N$.
+  \item (Failure of cardinal cancellation) $\neg\,\Pi(X : \U0).\,\neg(\One + X \Iso X)$, a statement in $\U1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Induction on $n$: $1 \ne 0$ by large elimination on $\N$, and $n + 2 = n + 1$ gives $n + 1 = n$ by injectivity of the successor. The second statement is Theorem~\ref{thm:fta}(i). (ii) The inverse sends $0$ to $\mathrm{inl}(\star)$ and $n + 1$ to $\mathrm{inr}(n)$; both round trips are the identity, by case analysis on $\One + \N$ and induction on $\N$, as in the Lambek isomorphism of Theorem~\ref{thm:rigidity}(iii). (iii) Apply the hypothesis at $X := \N$ to (ii).
+\end{proof}
+
+\subsection{The vertical frontier}
+\label{subsec:frontier}
+
+For a level $u$, write $\top_u := (\One, \Zero, \lambda \_\,e.\,e)$ and $\bot_u := (\Zero, \One, \lambda e\,\_.\,e)$ in $\mathcal{N}_u$ (by cumulativity $\One, \Zero : \U{u}$), so that $\top_0 = \top$ and $\bot_0 = \bot$ in Definition~\ref{def:nalg}, and let ${\uparrow} : \mathcal{N}_u \to \mathcal{N}_{u+1}$ be the universe lift of Definition~\ref{def:nalg}. Negations are taken at the level indicated by a subscript, $\neg_u P := P \to \Zero$ for $P : \U{u}$.
+
+\begin{theorem}[Vertical frontier]
+\label{thm:frontier}
+For every universe level $u$:
+\begin{enumerate}
+  \item (Separation and closure) $\bot_u \ne \top_u$ in $\mathcal{N}_u$, and $\neg\,\mathrm{Hom}_u(\top_u, \bot_u) \times \mathrm{Hom}_u(\bot_u, \top_u)$.
+  \item (Witness lift) For every $X : \mathcal{N}_u$ there are maps $X^+ \to ({\uparrow}X)^+$ and $X^- \to ({\uparrow}X)^-$.
+  \item (Refutation descent) For every $X : \mathcal{N}_u$, $\neg_{u+1}({\uparrow}X)^- \to \neg_u X^-$.
+  \item ($\Pi^0_1$ collapse) For every $c : \N \to \Two$, $\neg_u\neg_u\,\Pi(n : \N).\,c(n) = \mathsf{t}$ implies $\Pi(n : \N).\,c(n) = \mathsf{t}$.
+  \item (Cantor escape) For every $A : \U{u}$ and $f : A \to (A \to \Two)$, $\neg_u\,\Pi(g : A \to \Two).\,\Sigma(a : A).\,\Pi(x : A).\,f(a)(x) = g(x)$.
+\end{enumerate}
+Moreover, the strict stage order is irreflexive: $\neg(s < s)$ for every $s : \N$.
+\end{theorem}
+
+\begin{proof}
+(i) Transport the map $\mathrm{id} : \bot_u^+ \to \Zero$ along $\bot_u = \top_u$ in the family $X \mapsto (X^+ \to \Zero)$, and apply the result to $\star : \top_u^+$. The closure is the argument of Theorem~\ref{thm:ceiling} at level $u$: a forward map $\One \to \Zero$ applied to $\star$ lands in $\Zero$, and every component of $\bot_u \to \top_u$ is given by $\mathrm{elim}_\Zero$. (ii) Tag each witness and counter-witness with the element $X^+$ of $\U{u}$. (iii) Given $k : \neg_{u+1}({\uparrow}X)^-$ and $r : X^-$, apply $k$ to $(X^+, r)$. (iv) It suffices to prove $\neg_u\neg_u(b = \mathsf{t}) \to b = \mathsf{t}$ for each $b : \Two$, and to apply it at $b := c(n)$, where the double negation of $c(n) = \mathsf{t}$ follows from that of the universal statement by instantiation. For $b = \mathsf{t}$ use $\mathrm{refl}$. For $b = \mathsf{f}$, the double negation applied to the refutation of $\mathsf{f} = \mathsf{t}$ by large elimination on $\Two$ gives an element of $\Zero$. (v) This is Theorem~\ref{thm:lawvere}(ii) at level $u$: the diagonal $x \mapsto \overline{f(x)(x)}$ would be hit by some $a$, and at $x = a$ Boolean negation would have a fixed point. To prove irreflexivity, induct on $s$. A witness of $0<0$ would give $g:\N$ with $g+1=0$. From a witness of $s+1<s+1$, the recursion equations for addition and successor injectivity give a witness of $s<s$.
+\end{proof}
+
+Refutation descent in (iii) is precomposition with the lift on negative carriers. In (iv) decidable Boolean equality makes each test stable. The order in the last assertion is the natural-number relation of Definition~\ref{def:arith}. The original compiler's reflection rule was an external use of the same strict inequality on stage indices.
+
+\subsection{The four pillars}
+\label{subsec:pillars}
+
+Let $\mathsf{Irr} : \U0$, $\mathsf{Dec}_u : \U{u+1}$, $\mathsf{Phase} : \U1$ and $\mathsf{Front}_u : \U{u+1}$ be the following conjunctions. Products associate to the right.
+\begin{itemize}[leftmargin=2.2em]
+  \item $\mathsf{Irr} := \mathsf{Cert}(\mathrm{Gen}) \times \bigl(\Pi(s:\N).\,\neg(s<s)\bigr) \times \Pi(p : \N).\,\mathrm{Prime}(p) \to (p \ne 0) \times (p \ne 1)$, where $\mathrm{Gen}$ is the stage-$6$ generator separation of Theorem~\ref{thm:v2synth}(ii).
+  \item $\mathsf{Dec}_u := \mathsf{Arith} \times \mathsf{Refl} \times \mathsf{Cert}(\text{Thm.~\ref{thm:v2synth}(iii)}) \times (\bot_u \ne \top_u) \times \bigl(\neg\,\mathrm{Hom}_u(\top_u, \bot_u) \times \mathrm{Hom}_u(\bot_u, \top_u)\bigr)$, where $\mathsf{Arith}$ lists the conclusions of Theorem~\ref{thm:fta}(i)--(viii), with a factor for each cancellation law. In $\mathsf{Refl}$ the additive and multiplicative composition laws precede their two pointwise converses, then come soundness and reflection as in Theorem~\ref{thm:reflect}.
+  \item $\mathsf{Phase}$ pairs successor non-absorption with additive cancellation, the hotel isomorphism and the refutation in Theorem~\ref{thm:phase}(iii), in that order.
+  \item $\mathsf{Front}_u$ has as factors, in order, witness lift, $\Pi^0_1$ collapse, refutation descent and Cantor escape from Theorem~\ref{thm:frontier}, followed by irreflexivity of $<$.
+\end{itemize}
+
+\begin{theorem}[The Four-Pillar Fundamental Theorem of N]
+\label{thm:pillars}
+At stage $8$, for every universe level $u$, the type
+\[
+  \mathsf{Irr} \;\times\; \mathsf{Dec}_u \;\times\; \mathsf{Phase} \;\times\; \mathsf{Front}_u,
+\]
+which lies in $\U{u+1}$, has an explicit inhabitant in $\mathcal{T}$, constructed without axioms.
+\end{theorem}
+
+\begin{proof}
+Pair the stage-$6$ generator certificate with strict-stage irreflexivity and prime non-degeneracy to obtain $\mathsf{Irr}$. For $\mathsf{Dec}_u$ take the arithmetic and reflection tuples, the stage-$7$ certificate, and the separation and closure terms of Theorem~\ref{thm:frontier}(i). Theorem~\ref{thm:phase} supplies $\mathsf{Phase}$. Pair the lift maps with the collapse, descent, diagonal and irreflexivity proofs in the indicated order to obtain $\mathsf{Front}_u$. The four terms have a common universe bound $\U{u+1}$ by cumulativity.
+\end{proof}
+
+\begin{remark}
+\label{rem:pillars}
+The dependency on stage $4$ passes through the stage-$6$ core and the stage-$7$ synthesis. Stage $8$ also reflects commutation of the lift with duality on carriers and the counterexample criterion of Theorem~\ref{thm:v2synth}(ii). The declaration \lean{FTN_V2_Four_Pillars.scaffold_witnesses} collects these certificates with the generator and synthesis certificates. The four-pillar product uses the latter two directly.
+\end{remark}
+
+\begin{thebibliography}{99}
+\bibitem{amitsur} S. A. Amitsur and J. Levitzki, Minimal identities for algebras, \emph{Proc. Amer. Math. Soc.} 1 (1950), 449--463.
+\bibitem{barr} M. Barr, \emph{$*$-Autonomous Categories}, with an appendix by P.-H. Chu, Lecture Notes in Math. 752, Springer, 1979.
+\bibitem{cohen} P. J. Cohen, The independence of the continuum hypothesis, \emph{Proc. Nat. Acad. Sci. U.S.A.} 50 (1963), 1143--1148.
+\bibitem{girard} J.-Y. Girard, \emph{Interpr\'etation fonctionnelle et \'elimination des coupures de l'arithm\'etique d'ordre sup\'erieur}, Th\`ese d'\'Etat, Universit\'e Paris VII, 1972.
+\bibitem{godel} K. G\"odel, \emph{The Consistency of the Continuum Hypothesis}, Annals of Mathematics Studies 3, Princeton University Press, 1940.
+\bibitem{hopf} H. Hopf, \"Uber die Abbildungen der dreidimensionalen Sph\"are auf die Kugelfl\"ache, \emph{Math. Ann.} 104 (1931), 637--665.
+\bibitem{hurwitz} A. Hurwitz, \"Uber die Composition der quadratischen Formen von beliebig vielen Variablen, \emph{Nachr. Ges. Wiss. G\"ottingen} (1898), 309--316.
+\bibitem{laver} R. Laver, The left distributive law and the freeness of an algebra of elementary embeddings, \emph{Adv. Math.} 91 (1992), 209--231.
+\bibitem{lawvere} F. W. Lawvere, Diagonal arguments and cartesian closed categories, in \emph{Category Theory, Homology Theory and their Applications II}, Lecture Notes in Math. 92, Springer, 1969, 134--145.
+\bibitem{lichnerowicz} A. Lichnerowicz, \emph{G\'eom\'etrie des groupes de transformations}, Dunod, Paris, 1958.
+\bibitem{lob} M. H. L\"ob, Solution of a problem of Leon Henkin, \emph{J. Symbolic Logic} 20 (1955), 115--118.
+\bibitem{martinlof} P. Martin-L\"of, \emph{Intuitionistic Type Theory}, Bibliopolis, Naples, 1984.
+\bibitem{rvw} O. Reingold, S. Vadhan and A. Wigderson, Entropy waves, the zig-zag graph product, and new constant-degree expanders, \emph{Ann. of Math.} 155 (2002), 157--187.
+\bibitem{shoenfield} J. R. Shoenfield, The problem of predicativity, in \emph{Essays on the Foundations of Mathematics}, Magnes Press, Jerusalem, 1961, 132--139.
+\end{thebibliography}
+
+\medskip
+\begin{center}\itshape Follow your curiosity, quell your pain.\end{center}
+\end{document}

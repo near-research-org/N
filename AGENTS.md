@@ -6,6 +6,9 @@ interpreting an older result. The [Fundamental Theorem of N](foundation/ToN.lean
 proves the mathematical part. The [combined theorem](foundation/ToN.lean#L15789)
 adds branch and motion results. The [observation theorem](foundation/ToN.lean#L20888)
 states the assumptions on clocks and execution.
+[ToN.foundation](foundation/ToN.lean#L46230) combines these results with
+the stage verifier, compiled programs, Hurwitz representation and
+[observational comparisons](#observational-comparisons).
 
 ## Verify changes
 
@@ -29,11 +32,13 @@ The N examples below illustrate the notation of the earlier language.
 Lean defines the constructions directly. Historical links may use older
 names for the same operations.
 
-## The seven symbols
+## Five symbols and time
 
-The first four operations describe structure and the next two describe
-dynamics. `𝒩` marks inference in a declaration. An expression unfolds
-into a [category](foundation/ToN.lean#L42), which can act on another category.
+Start with [N.Timed.foundation](foundation/ToN.lean#L32883). Four operations
+describe structure and one runs a stored construction on an input. Time
+is a coordinate. Each [state](foundation/ToN.lean#L32503) has a unique
+origin and age. A subsystem can begin at local time zero with a prepared
+state of any age.
 
 | Symbol | Working name | What it does |
 |---|---|---|
@@ -41,16 +46,92 @@ into a [category](foundation/ToN.lean#L42), which can act on another category.
 | `↑ A` | Lift | Wraps A in one layer. Acting with the result keeps that layer around the output. |
 | `∥ A B` | Parallel | Keeps two branches. Both receive the same input when the pair acts. |
 | `∘ A B` | Sequence | Stores two branches. When run, B acts first and A acts on its result. |
-| `τ A` | Evolution | Adds one tick to every leaf of A while retaining stored sequences. |
 | `⊙ A X` | Interaction | Runs A on X. This is the operation called superposition. |
-| `𝒩 name …` | Open mint | Names a reusable relationship. The body determines which roles its parameters can play. |
 
-A closed mint starts with its name. Binding either kind takes no time
+The same five-symbol body works throughout a history. Each input is
+either a fixed sample or follows the common time from a prepared age.
+In the older examples below, `τ A` denotes A one step later. The
+[translation](foundation/ToN.lean#L32608) moves that step to the time
+indices of the inputs. Stored time marks in the unfolded tree preserve
+the order of preparation. The [photon](foundation/ToN.lean#L32807)
+uses a fixed first sample for preparation and a live sample for travel.
+
+For the [free photon's spatial reading](foundation/ToN.lean#L33648),
+four structural operations suffice. The two branches use samples at
+ages zero and one and the live time. Ordered multiplication reads each
+stored sequence. This preserves the observed motion and fields.
+Equality of the stored trees is a separate requirement.
+
+The [viewer](tools/photon.mjs) starts with the structural seed, applies
+[the ordered Hurwitz update](foundation/ToN.lean#L33029) to the pair
+and advances the single site by half the difference of the doubled
+coordinates. [The orbit proof](foundation/ToN.lean#L33497) relates these
+updates to [move](foundation/ToN.lean#L31740). The original ToE describes
+a particle as a point and motion as intrinsic to its heading
+(`fb603f7:n/benchmarks/physics/ToE/src/MODEL.md`, lines 134–137 and
+359–361). The paired readings share a site
+(`004268b:ToN/physics/Waves.lean`, lines 716–722).
+
+The website opens on one free photon. The two hands use XY and YX on
+the same starting edge. The [ordered product](tools/photon.mjs)
+determines the next prime. Its signed area with the current prime,
+projected onto the displacement and divided by two, gives h. The
+[canvas](renderer/src/photon.mjs) keeps the centre of a clear sphere on
+the straight ray. The first two ordered primes set the phase origin and
+handedness. The internal arrow shows the selected mode's fixed-site
+phase on the moving marker. Its tip leaves a fading helix, empty at
+tick zero. The radius is a display size in pixels. The single site is
+the centre. Red through violet represents increasing relative energy.
+This is a false-colour scale centred at one turn per tick.
+
+Press H to compare the two hands at the same time. At paused tick zero
+click the arrow inside the glass to open the [energy strip](renderer/src/app.jsx) or press E to type a
+positive number in Planck units. The default is 1. Home returns to zero.
+The strip covers a convenient range for playback. The numeric field can
+go beyond either end. The
+[Planck construction](foundation/ToN.lean#L31189) gives E_P = m_P c² = ℏ/t_P.
+The archived [free ray](https://github.com/near-research-org/N/blob/004268b7c5b51f7174ab6e7424befe04effe3215/ToN/physics/Mass.lean#L171-L185)
+has E = ck for every positive rational k in normalized units, with no upper
+energy bound. For the same k the positive-frequency
+[wave](https://github.com/near-research-org/N/blob/004268b7c5b51f7174ab6e7424befe04effe3215/ToN/physics/Waves.lean#L950-L969)
+has ω = ck. With E = ℏω, an entry ε sets ε radians per tick and a
+pitch of 2π/ε Planck lengths. [Agreement at every sample](foundation/ToN.lean#L41338)
+with the original quarter-turn sequence is a special case. Changing
+energy leaves the structural trace intact. [The travelling wave phase](foundation/ToN.lean#L41349)
+is constant along the ray.
+The site moves at the same constant speed in all cases. Pausing and
+dragging preserve the display fraction. Left and right select whole
+ticks. Only whole ticks are N samples.
+
+Click the title to switch between the free photon and `#scattering`.
+The [head-on example](renderer/src/scattering.mjs) selects a 90° elastic
+outcome in the pair rest frame. Each incoming arrow has its own editor
+at time zero (E and Shift+E). A unit on the timeline represents 10¹⁸
+Planck times. A grid interval at the default zoom represents 10¹⁸
+Planck lengths. Energy entries are multiples of 10⁻¹⁸ E_P, so one unit
+of energy gives one radian of phase advance per timeline interval.
+The midpoint marks the encounter. With unequal energies the lab
+directions tilt toward the stronger beam. The outgoing phase reference
+and preserved handedness are illustrative. The construction supplies
+neither a scattering probability nor a measured entropy.
+
+`𝒩` marks inference in a declaration. A closed mint starts with its
+name. Binding either kind takes no time
 step. The [Compass of Time](foundation/ToN.lean#L12194) requires an advance to keep
 settled questions settled. See [minting categories](#minting-categories)
 and [selecting a root](#selecting-a-root) for binding and lookup.
 
 ## Working checklist
+
+**Neutrinos in vacuum.** The physics scratchpad [ToE.lean](foundation/ToE.lean)
+imports FTN. With the directory containing `FTN.olean` on `LEAN_PATH`, run
+`node tools/neutrino-lean.mjs` to compare the six Hurwitz labels, mixing
+matrices and mass inputs with the viewer. Run `node --test tools/neutrino.test.mjs`
+for the electron survival formula, conjugate transitions, energy scaling
+and the projected amplitudes. The viewer uses the archived CSD(3) branch
+and relativistic vacuum propagation. The three needles display amplitude
+magnitudes at a shared origin. Their squared weights give the detection
+probabilities.
 
 **Which properties determine N, and which follow once N is determined?**
 The [finite case](foundation/ToN.lean#L6611) now has a complete answer within a
@@ -124,7 +205,24 @@ as one entry.
 | [Self-certification](foundation/ToN.lean#L4000) | Conditional | Given persistence, no self-certification, growth at every step and stable arithmetic, a stage can certify exactly the earlier stages. [Matching this timing](foundation/ToN.lean#L4770) leaves the meaning of safety to be derived beyond the fragment. |
 | [Non-explosion](foundation/ToN.lean#L3934) | Open | The fragment excludes at least one claim at every stage. How should derivations behave under contradictory premises? |
 | [Structural forms and functors](foundation/ToN.lean#L693) | Conditional | Among the nine symbols, unique decomposition singles out the six forms. [Distribution over parallel branches](foundation/ToN.lean#L766) singles out the three operations. |
-| [Alphabet minimality](foundation/ToN.lean#L1514) | Exact | Of 512 subsets of the nine symbols, 23 express all closed trees and 10 express every operation on unknown inputs. The latter have [two irredundant bases](foundation/ToN.lean#L1526). Only `⊥ ↑ ∥ ∘ τ ⊙` works in six symbols. |
+| [Five symbols and time](foundation/ToN.lean#L32883) | Irredundant with timed inputs | [One expression](foundation/ToN.lean#L32608) recovers every stage for all assignments. The [reverse direction](foundation/ToN.lean#L32738) characterizes free histories. The [seven-node probe](foundation/ToN.lean#L32670) requires every member of this particular five-symbol basis even with all reference samples supplied. |
+| [Time as a coordinate](foundation/ToN.lean#L32531) | Exact on finite trees | The [unit conditions](foundation/ToN.lean#L32440) select the immediate continuation that keeps the blank wire's content. [Aging](foundation/ToN.lean#L32511) changes only the coordinate. A [frozen unknown input](foundation/ToN.lean#L32755) and arbitrary auxiliary readings independent of it cannot implement this change in general. |
+| [Timed photon](foundation/ToN.lean#L32824) | Exact on the Studio orbit | The five-symbol body reproduces the complete stored tree at every stage. [Waiting alone](foundation/ToN.lean#L32832) after an entirely unmarked preparation never reaches this orbit. The [duration](foundation/ToN.lean#L32869) retains the existing Planck calibration. |
+| [Photon viewer dynamics](tools/photon.test.mjs) | Both hands | The [Lean comparison](tools/check-lean.mjs) covers 24 starting frames × 2 orders × 4 updates, the two source histories at ticks 0–12, and all 21 structural readings of the Studio seed. The [projection tests](tools/photon-view.test.mjs) cover fixed and following cameras, both arcs, exact endpoints and intermediate playback. |
+| [Two-photon overlap](foundation/ToN.lean#L46293) | Opposite normalized frames | The combined fields recover both transverse readings given the heading. Density and flux alone agree across the [16 possible ordered pairs](foundation/ToN.lean#L46313). |
+| [Elastic example](foundation/ToN.lean#L46371) | Conditional on a right-angle outcome | Conjugation by 1 − k with division by two permutes all 24 frames. [The momentum identity](foundation/ToN.lean#L46394) holds for r² = ab. [Tests](tools/scattering.test.mjs) compare the default event with the [ATLAS kinematic selections](https://arxiv.org/pdf/1904.03536#page=3). The example leaves the distribution of outcomes unspecified. |
+| [Free photon without interaction](foundation/ToN.lean#L33867) | Four operations suffice for the reading | For [all 24 unit frames at every tick](foundation/ToN.lean#L33878), the signed axes and site agree with the seed orbit, with density squared two and flux along the direction of travel. The [Studio reading](foundation/ToN.lean#L33896) agrees in both directions. With d = AB, the [prime turn](foundation/ToN.lean#L33778) from 1 − d sends A to −B while 1 + d sends it to B. This leaves minimality and general interaction open. |
+| [Hurwitz unit births](foundation/ToN.lean#L33208) | Eight distinct readings | The existing Hurwitz meter realizes all eight partners of the unit reference individually. [Adjacent partners](foundation/ToN.lean#L33343) cannot both be added to that reference by successive births. [Joint intensity](foundation/ToN.lean#L33405) counts the common unit moves within these eight readings, plus one. On an edge [neither endpoint can disappear in one step](foundation/ToN.lean#L33419). |
+| [Ordered interaction and the photon](foundation/ToN.lean#L33285) | Exact for the proposed common addition | Among arbitrary Hurwitz unit pairs, retaining both units through two updates by the shared product xy selects exactly the 24 oriented edges. The [two possible shared moves](foundation/ToN.lean#L33134) use xy and yx and give inverse turns. The xy order [reproduces the Studio reading at every tick](foundation/ToN.lean#L33550) under the existing transport law. [Conjugation by 1 − d](foundation/ToN.lean#L33575) realizes that turn with norm two and [units cannot](foundation/ToN.lean#L33606). A stationary turn is also permitted. What selects the common move and its order? |
+| [Hurwitz arithmetic](foundation/ToN.lean#L39223) | Two starting values suffice and one cannot | With integer scalars, addition, negation, conjugation and multiplication, the old lift and time readings generate the order. [Three matter rows](foundation/ToN.lean#L39262) recover both. A [prefix encoding](foundation/ToN.lean#L36791) preserves arbitrary finite trees and their operations. The [unweighted reading](foundation/ToN.lean#L36779) conflates two colours. |
+| [Matter spectrum](foundation/ToN.lean#L38870) | Three rows per sign under the minimum condition | Retain the unit weak-partner gap. The [least squared norm allowing two distinct states with the same signs and norm](foundation/ToN.lean#L37860) gives exactly three. [The inverse](foundation/ToN.lean#L38134) recovers the 48 original expressions. The selection principle and choice of oriented axes are explicit. |
+| [Elementary modes](foundation/ToN.lean#L39146) | One reversible structural reading per catalogue entry | The [photon frame](foundation/ToN.lean#L38717) keeps its transverse vertex and a sign for the heading. The named electroweak and colour modes use [specified probes](foundation/ToN.lean#L38910). [W multiplication](foundation/ToN.lean#L37284) and [general colour addition](foundation/ToN.lean#L38326) cannot be represented faithfully by ordinary operations on one number. |
+| [Free photon flight](foundation/ToN.lean#L40261) | All 24 unit frames and both senses | The first admissible continuation of a fixed reading gives an invariant sign. Under the existing transport equation, both preparations [force the same path](foundation/ToN.lean#L40250). The [two product orders](foundation/ToN.lean#L40403) recover the sign from consecutive displayed states. The [separate common-move proof](foundation/ToN.lean#L40330) assumes no immediate cancellation. |
+| [Spin projection](foundation/ToN.lean#L41431) | Equivalence for normalized transverse integer quadratures | With Z = A + i A′ and H = i d×, eigenmodes correspond in both directions to N steps. [Every tick](foundation/ToN.lean#L41460) gives the same sign from the two primes and the eigenvalue. [Spatial inversion](foundation/ToN.lean#L40621) reverses it and time reversal preserves it. |
+| [Polarization measurements](foundation/ToN.lean#L41512) | Ideal analyzer readouts under detector factorization | A raw prime gives the same response for both hands. A [quarter-wave plate](foundation/ToN.lean#L40979) with two diagonal analyzers distinguishes them. [Coherent addition](foundation/ToN.lean#L41640) yields the linear response at every tick. The coupling to laboratory instruments is a physical interpretation. |
+| [Phase sampling](foundation/ToN.lean#L41338) | Signed integer rates in quarter-turns per tick | At a fixed site both axes agree exactly for rates congruent to the sign modulo four. [Along the ray](foundation/ToN.lean#L41349) the wave phase stays fixed. [Full-turn differences](foundation/ToN.lean#L41370) are invisible even on the whole integer grid. This does not select a unique optical frequency. |
+| [Photon motion and energy](foundation/ToN.lean#L39540) | Free transport and mode phase | [Rescaling the field](foundation/ToN.lean#L39695) preserves the turn period and changes density quadratically. [Two mode frequencies](foundation/ToN.lean#L39706) fit the same initial pair and velocity. The [unwrapped phase increment](foundation/ToN.lean#L40055) recovers the frequency at a fixed site and vanishes on the ray in this family. Identifying the frame rotation rate with optical frequency or field density with total photon energy requires further work. |
+| [Original alphabet minimality](foundation/ToN.lean#L1514) | Exact with unindexed inputs | Of 512 subsets of the nine symbols, 23 express all closed trees and 10 express every operation on unknown inputs. The latter have [two irredundant bases](foundation/ToN.lean#L1526). Only `⊥ ↑ ∥ ∘ τ ⊙` works in six symbols. |
 | [Minimum under new mints](foundation/ToN.lean#L2045) | Exact | Even if each symbol names any composite N expression, generating every closed tree requires at least six distinct symbols. Three separate sources must introduce pile, parallel and tick. [Three more](foundation/ToN.lean#L2021) are needed to generate both signs and nested sequences without those features. [Both original bases attain six](foundation/ToN.lean#L2116). |
 | [Minting categories](#minting-categories) | Supported | A closed declaration has zero open inputs. Use `𝒩` to leave categories or rules open. [Substitution](foundation/ToN.lean#L15830) preserves the chosen alphabet. Declaring a name takes no time step. |
 | [Open mints and fixed actions](foundation/ToN.lean#L16676) | Separation proved | [`S ∥ g`](foundation/ToN.lean#L19602) is a fixed left action exactly when `g` is. For any unary rule `g`, two sequences distinguish `S ⊙ g` from every fixed left action. [One input cannot do this uniformly](foundation/ToN.lean#L16705). |
@@ -138,6 +236,12 @@ as one entry.
 | [Elapsed time](foundation/ToN.lean#L16846) | Exact for calibrated translations | Within `Travel`, a move from X to Y obeys the Compass exactly when Y is X advanced by `height Y − height X`. For an [atomic move](foundation/ToN.lean#L16858), this determines the result even when two readings agree. |
 | [The unit of time](foundation/ToN.lean#L30679) | Proved under the ToE time premises | The [least strict stage gap](foundation/ToN.lean#L30370) is one. [Loop equations](foundation/ToN.lean#L30491) give the unique positive solution of c⁵t² = ℏG. [Archived timing comparisons](foundation/ToN.lean#L30549) precede the proof. When [whole counts](foundation/ToN.lean#L30643) enumerate possible durations in order and the physical minimum is Planck time, [one τ has that duration](foundation/ToN.lean#L30708) from every starting tree. |
 | [Light, distance and time](foundation/ToN.lean#L31189) | Constructed | At the ToE Planck mass the [loop radius](foundation/ToN.lean#L31117) is c times the inverse angular rate. Using that radius as the spatial Hurwitz unit, the [first light displacement](foundation/ToN.lean#L31165) attains the [spatial minimum](foundation/ToN.lean#L30925) in one Planck time from local zero. This uses the normalized flux path. The six signed axes attain the minimum, [i+j has squared norm two](foundation/ToN.lean#L30898), and the [doubled path](foundation/ToN.lean#L31081) fails the flux law. |
+| [Spatial manifestation of a seed](foundation/ToN.lean#L31252) | Exact for the signed Studio frame | For a recurring, visible integer reading with a Flight trajectory, the [ordered axes return under translation](foundation/ToN.lean#L31364) exactly at multiples of four. [The first return](foundation/ToN.lean#L31382) translates four units while both trees grow. At unit amplitude, [the initial manifestation determines every later one](foundation/ToN.lean#L31762). The [viewer example](foundation/ToN.lean#L31776) separates the half-turn at two steps from the return at four. |
+| [Direction and phase](foundation/ToN.lean#L31503) | Six cycles across readings | The [24 unit frames](foundation/ToN.lean#L31570) are [realized](foundation/ToN.lean#L31639) from the same Studio tree. [Four successive phases](foundation/ToN.lean#L31669) exhaust each direction. [Phase equivalence](foundation/ToN.lean#L31702) is equality of direction. With tick fixed to j, [purity at the next step and unit flux](foundation/ToN.lean#L31822) allow only ±j, and [both signs occur](foundation/ToN.lean#L31850). These counts concern spatial observations. They leave particle multiplicity open. |
+| [Photon source and stored forms](foundation/ToN.lean#L31898) | Exact for the Studio orbit | Among the original six, a closed expression for any tick requires and can use just `⊥ ↑ ∥ τ ⊙`. The [stored forms](foundation/ToN.lean#L31964) are `⊤ ↑ → ∥`. For every step after initialization, [three expressions](foundation/ToN.lean#L32017) give the same tree with independently differing counts of τ and ⊙. No [observation of that tree](foundation/ToN.lean#L32034) can recover either count for all expanded expressions. |
+| [Free photon at any tick](foundation/ToN.lean#L32067) | Sufficient spatial state | Under the unit Studio and Flight hypotheses, a site and two signed axes determine all subsequent sites, phases, densities and fluxes. The [equivalent description](foundation/ToN.lean#L32094) uses the site, direction and one signed transverse axis. [Opposite phases](foundation/ToN.lean#L32150) can agree on the full path, density and flux history. |
+| [What the frame count measures](foundation/ToN.lean#L32212) | Exact for lossless labels | A complete frame at one site requires 24 distinguishable values across admitted readings or [four with direction supplied](foundation/ToN.lean#L32225). In the fixed i,j reading the [four ordered chain values](foundation/ToN.lean#L32264) change by a [permutation](foundation/ToN.lean#L32293) each step. These results give no separate positions to the arms and impose no count of fundamental constituents. |
+| [Spatial reading and preparation](foundation/ToN.lean#L32324) | Exact for execution on ⊤ | Each directly readable tree is free of ∘. Exactly [two outer forms](foundation/ToN.lean#L32341), ∥ and ∘, can give any such frame after execution. Under Returns and SeesTurn, P and P ∘ ⊤ [agree at a fixed site](foundation/ToN.lean#L32386) exactly for delays divisible by four before execution. [One tick](foundation/ToN.lean#L32407) gives (i, −k) and (k, i) in the i,j reading. The site is supplied in both cases. No spatial extent is inferred. |
 | [Time and ambiguity](foundation/ToN.lean#L17131) | Exact for globally causal unary readings | Two such readings agree at any one input exactly when they have the same duration. [Checking a single transition](foundation/ToN.lean#L17170) can leave incompatible outputs with equal height and tick count. |
 | [Two observations](foundation/ToN.lean#L17046) | Exact on one orbit | Compare fixed N expressions at X and τ X. Equal unfolded outputs at both imply equality at every later point on that orbit. [Two calls on I](foundation/ToN.lean#L17063) suffice to compare the actions of globally evolving operators on all inputs. |
 | [Any two times](foundation/ToN.lean#L19915) | Exact on one clock | For fixed expressions on affine input histories, agreement at any two distinct ticks implies agreement at every tick. [Actions](foundation/ToN.lean#L19932) can coincide [exactly once](foundation/ToN.lean#L19820). Equality of actions supplies no rule for physical contact. |
@@ -184,6 +288,7 @@ as one entry.
 | [Hurwitz units](foundation/ToN.lean#L11100) | Exact | The 24 units form [12 antipodal pairs](foundation/ToN.lean#L11080), four integral and eight half-integral. [Even and odd functions](foundation/ToN.lean#L11166) each have one free integer per pair. Both use all 12 pairs. |
 | [Cycling the axes](foundation/ToN.lean#L9055) | Derived | The [earlier characterization](foundation/ToN.lean#L8885) assumed a unit cycling the axes. The largest family passing the squared-length tests contains such a unit automatically. |
 | [Geometry and time](foundation/ToN.lean#L8754) | Conditional | Quaternion coordinates split uniquely into a scalar and three vector components. [Order of interaction](foundation/ToN.lean#L10407) gives a transverse displacement for faithful readings of signed chains. Their physical interpretation remains open. |
+| [Photon travel](foundation/ToN.lean#L27618) | Checked for paired turns | In the i,j reading, [the two constructions](foundation/ToN.lean#L20327) carry equal density in opposite directions. Studio counts [Planck times and lengths](foundation/ToN.lean#L31189) from local zero. The [grid tests](tools/grid.test.mjs) compare projected positions with integer lattice coordinates in both camera modes. The [transport tests](tools/transport.test.mjs) distinguish identical projected axes with different seeds. `node tools/check-lean.mjs` compares both traces with Lean for ticks 0–12. |
 | [Two ends of a tick](foundation/ToN.lean#L11597) | Derived | The difference `Lq − qR` transforms consistently for all 24 Hurwitz units when a change of frame acts on the corresponding end. [Locking the axes together](foundation/ToN.lean#L11613) fails for a one-sided change by `i`. |
 | [Archived Compass](foundation/ToN.lean#L11197) | Partial | The [geometric split](https://github.com/near-research-org/N/blob/b869902dd743bae57791d39a88183ceb8dfa7001/ToN/Kernel/Time.lean#L117-L119) follows from multiplication. The [archived inference rule](https://github.com/near-research-org/N/blob/2a693e0c80fbcd11593fd602998ec4fb11578f52/kernel/hurwitz_omega.bend#L2954-L2967) generalizes over instances. The [monotone potential](https://github.com/near-research-org/N/blob/2a693e0c80fbcd11593fd602998ec4fb11578f52/kernel/equidynamics.bend#L31-L45) was supplied separately. A [tick](foundation/ToN.lean#L11273) multiplies squared length by five in the current faithful example. |
 | [Two clock positions](foundation/ToN.lean#L13003) | Conditional | Take composites of one-sided substitutions that preserve empty positive content at birth and have a positive tick count doubling on the second application. The only irreducible motions are root and leaf ticks. [Only the leaf tick](foundation/ToN.lean#L13734) preserves every settled question. |
@@ -195,12 +300,52 @@ as one entry.
 | [Mirror on all trees](foundation/ToN.lean#L1744) | Refuted | Exchanging the ends cannot preserve parallel branching. Even without that condition, no bijection reverses [superposition](foundation/ToN.lean#L1756) or [structural substitution](foundation/ToN.lean#L1777) on all trees. |
 | [Verifier agreement](foundation/ToN.lean#L9765) | Conditional | All [checked verifiers](foundation/ToN.lean#L9714) agree on the specified observations. The checks already require six codes, strict stage comparison and the quaternion operations. |
 | [Closure under interaction](foundation/ToN.lean#L4544) | Partial | Decoders compose. Which other interactions must preserve the guarantees? |
-| [Constructivity](foundation/ToN.lean#L3915) | Partial | The fragment converts evidence of truth into derivations. Effective proof search remains open. |
-| [Axiom dependencies](foundation/ToN.lean#L18619) | Checked | Lean reports no axiom dependencies for the audited results. Their explicit hypotheses still matter. |
-| Universality | Open | Which other theories must N represent, and what must the representation preserve? |
-| Self-description | Open | Can N express its own judgments and checking rules faithfully? |
-| Computational universality | Open | Exhibit a faithful simulation of a universal computation model. |
-| [Theory of N](foundation/ToN.lean#L15735) | Open | [The current theorem](foundation/ToN.lean#L15789) assembles results about the chosen model. Can one set of requirements force the observational, mathematical and geometric results together? |
+| [Constructivity](foundation/ToN.lean#L42152) | Indexed | A program in N describes each observation of each claim. Inversion and replay use Lean. [No finite cutoff](foundation/ToN.lean#L42034) decides all Boolean predicates. |
+| [Axiom dependencies](foundation/ToN.lean#L46230) | Checked | Lean reports no axiom dependencies for the audited results. Their explicit hypotheses still matter. |
+| [Universality of the representation](foundation/ToN.lean#L42523) | Derived | For the given six constructors, every target algebra has a unique structure-preserving map from the generated image. The choice of encoding remains explicit. [All 84 valid modes](foundation/ToN.lean#L42569) have distinct readings and preparations. Modes include different frames of a single photon. |
+| [Self-description](foundation/ToN.lean#L42152) | Exact for FTN.Stages | The indexed programs agree with derivability for all claims at all stages. A [single finite tree](foundation/ToN.lean#L42116) cannot preserve arbitrary predicate arguments. |
+| [Computational universality](foundation/ToN.lean#L42464) | Simulation | Compiling a finite deterministic binary Turing table preserves and reflects every finite trace and halting on a two-sided tape. The evaluator uses structural observation and iteration. Popping the tape cannot be a bare finite expression. [Hurwitz traces](foundation/ToN.lean#L46189) agree at every step. |
+| [Modified Hilbert II](foundation/ToN.lean#L41767) | Exact for FTN.Stages | Maximal judgments in the specified class agree exactly with the record verifier. The certificate of stage s becomes available precisely at later stages. This concerns the defined calculus, without a claim of same-stage self-certification or consistency of Lean. |
+| [Theory of N](foundation/ToN.lean#L46230) | Combined | One verifier realizes the stated mathematical theory and [certifies the comparison ledger](foundation/ToN.lean#L46165). It rejects the claim that all archived predictions fit. |
+
+## Observational comparisons
+
+[Evidence.comparisons](foundation/ToN.lean#L46120) combines the archived
+versions below. A correct calculation can report disagreement. The
+inputs include quoted measurements, uncertainties, rounded model outputs
+and parameter choices. Repeated targets and controls count separately.
+The combined result excludes the energy derivation and mass gap.
+
+- [November archive](foundation/ToN.lean#L45326), `fb603f7`. Among 373 entries,
+  72 are inputs, 181 lack predictions and 120 are labelled derived. Of 112
+  with errors, 21 lie within one quoted error, 23 within two, 29 within
+  five and 83 beyond five. All four upper limits and three of four other
+  intervals pass. Sgr A* falls outside its interval. [36 of 120](foundation/ToN.lean#L45997)
+  pass at five errors or the quoted bounds. This count concerns that version.
+- [Interval tests](foundation/ToN.lean#L44450), `be38ddf`. Of 97 fixed
+  comparisons, 49 fall inside and 48 outside, including controls. Three
+  exclusions are separate. Four finite-lattice diagnostics are outside the main result.
+- [Stress tests](foundation/ToN.lean#L45768), `d4e7889`. The six observation
+  files give 370 closed tests including 79 rejected alternatives, plus
+  [45 variable-dependent tests](foundation/ToN.lean#L45957) under the
+  archived parametrizations. Seventeen finite-lattice diagnostics are separate.
+  For the scaled baryon target 61200 ± 400, the earlier 56600 fails.
+  The revised two-source calculation gives 60805 and 61204 at input ratios
+  6 and 8. At 10 it gives 60750, outside one error and inside 1.2.
+- [Laboratory comparisons](foundation/ToN.lean#L45123), `9cd7cc0`. The
+  384 rows cover 128 targets with repeated variants. There are 164 passes,
+  12 tensions, 58 misses and 150 negative controls. [Photon tests](foundation/ToN.lean#L42784)
+  separately give detector laws under the specified factorization and
+  compare recorded values. The Grangier interval 0.18 ± 0.06 excludes the
+  ideal zero at one error. The later bound admits zero.
+- [Flavour](foundation/ToN.lean#L43068), [gauge](foundation/ToN.lean#L43573),
+  [gravity](foundation/ToN.lean#L43858), [cosmology](foundation/ToN.lean#L44193)
+  and [clock comparisons](foundation/ToN.lean#L46021) retain distinct inputs
+  and assumptions. For example, the inflation count compatible with
+  Planck, SPA and BK lies between 56 and 62. ACT combined requires 67
+  through 87. [No single count](foundation/ToN.lean#L46012) passes all four
+  under those cuts. The reductions differ and these cuts do not represent
+  a joint likelihood.
 
 ## Numerals and operations
 
@@ -516,7 +661,8 @@ and arrange the features differently. The third uses two boundaries.
 [Lean distinguishes all three trees](foundation/ToN.lean#L13826). The choice to
 put the pile outside the fork in `coupled` is a convention. The history
 fragment permits [only identical branches](foundation/ToN.lean#L11947) and contains
-no sequences, so the six-symbol minimum for all of N still applies.
+no sequences. The earlier six-symbol result concerns all of N with
+unindexed inputs.
 
 **Why a direction emerges.** A root tick puts a new step before existing
 work. A leaf tick extends the work already there. On `ψ` the distinction
@@ -593,13 +739,15 @@ additional steps.
 
 ### Source and unfolded form
 
-The following expansions use the six operations.
+In the timed basis, let S be the first sample of the positive reference
+wire. The notation `X[t]` reads a state at elapsed time t.
 
-| Retired spelling | Expansion using the six symbols |
+| Earlier spelling | Reading with five symbols and time |
 | --- | --- |
 | `⊤` | `⊙ ⊥ ⊥` |
 | `† X` | `⊙ ⊥ X` |
-| `→ X` | `⊙ τ ⊙ ⊥ ⊥ X` |
+| `→ X` | `⊙ S X` |
+| `τ X` | `X[1]` |
 
 Internally, unfolding leaves six structural forms, `⊤ ⊥ ↑ → ∥ ∘`.
 In [foundation/ToN.n](https://github.com/near-research-org/N/blob/3a13a348f0208ac9c10f8953023fdf5537edd32d/foundation/ToN.n), `⊙ step lift` ticks the root of the lift, while
