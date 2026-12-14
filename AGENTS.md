@@ -77,18 +77,22 @@ the same starting edge. The [ordered product](tools/photon.mjs)
 determines the next prime. Its signed area with the current prime,
 projected onto the displacement and divided by two, gives h. The
 [canvas](renderer/src/photon.mjs) keeps the centre of a clear sphere on
-the straight ray. The first two ordered primes set the phase origin and
-handedness. The internal arrow shows the selected mode's fixed-site
+the straight ray. By default the first two ordered primes set the phase origin and
+handedness. The arrow shows the selected mode's fixed-site
 phase on the moving marker. Its tip leaves a fading helix, empty at
-tick zero. The radius is a display size in pixels. The single site is
+tick zero. The glass radius equals the arrow length before projection.
+Both scale with energy. Foreshortening can put the tip inside the
+projected rim. This scaling does not define a physical interaction range. The single site is
 the centre. Red through violet represents increasing relative energy.
 This is a false-colour scale centred at one turn per tick.
 
-Press H to compare the two hands at the same time. At paused tick zero
-click the arrow inside the glass to open the [energy strip](renderer/src/app.jsx) or press E to type a
-positive number in Planck units. The default is 1. Home returns to zero.
-The strip covers a convenient range for playback. The numeric field can
-go beyond either end. The
+Before playback, press H to choose the hand. The free photon readout
+uses natural log energy followed by four angles. Edit starting angles in degrees, e.g. `45` or `67.5°`. Click the energy level, click the arrow, or press E to open the
+[energy strip](renderer/src/app.jsx). Enter a log level or a positive
+energy in Planck units. The strip covers E₀/16 through 16 E₀ and the fields
+go beyond either end. The default energy is 1 Planck energy. Play
+starts the run. Pause allows Resume or Reset. Reset or Home restores
+the prepared start. The
 [Planck construction](foundation/ToN.lean#L31189) gives E_P = m_P c² = ℏ/t_P.
 The archived [free ray](https://github.com/near-research-org/N/blob/004268b7c5b51f7174ab6e7424befe04effe3215/ToN/physics/Mass.lean#L171-L185)
 has E = ck for every positive rational k in normalized units, with no upper
@@ -99,9 +103,8 @@ pitch of 2π/ε Planck lengths. [Agreement at every sample](foundation/ToN.lean#
 with the original quarter-turn sequence is a special case. Changing
 energy leaves the structural trace intact. [The travelling wave phase](foundation/ToN.lean#L41349)
 is constant along the ray.
-The site moves at the same constant speed in all cases. Pausing and
-dragging preserve the display fraction. Left and right select whole
-ticks. Only whole ticks are N samples.
+The site moves one Planck length per unit of local time. Pause preserves
+the display fraction. Only whole ticks are N samples.
 
 Click the title to switch between the free photon and `#scattering`.
 The [head-on example](renderer/src/scattering.mjs) selects a 90° elastic
@@ -122,6 +125,84 @@ settled questions settled. See [minting categories](#minting-categories)
 and [selecting a root](#selecting-a-root) for binding and lookup.
 
 ## Working checklist
+
+**Python playground.** Run `python3 python/demo.py` from the repository
+root. It prints full-precision photon samples and writes an interactive
+`python/photon.html` that works offline. The [local module](python/n.py)
+uses the same Node code as the viewer. Generating HTML needs the renderer
+dependencies (`npm ci --prefix renderer`). The demo takes Planck units
+and includes the final time once. Run `python3 -m unittest discover -s python`
+to check sampling and the embedded preparation.
+
+**Angle addition.** Run `python3 python/add_angles.py` for the rotating
+pointer example. It prints the viewer angles from `sample.angles` in
+degrees and reads the signed bearing from the arrow modulo one turn.
+The script writes `python/add_angles.html`. The Python tests cover
+45° plus 60° and a wrap from 315° through zero.
+
+**Quaternion experiment.** [The product probe](python/product_probe.py)
+runs the undoubled XY and YX updates on equal-length real endpoint pairs
+with pure products. It imposes length preservation on the starting
+pair. With k = |X|² = |Y|² and d = |Y−X| this gives (k−1)² + d² = 1.
+Only k = 1 in this family is the current photon. Other seeds test the
+update outside the photon validator. Their field density is k², with no
+identification with the optical energy dial. Run
+`python3 python/product_probe.py` to compare the three internal periods.
+
+**Local photon time.** Elapsed Planck time is playback and sampling metadata
+(`sample.t`). It starts at zero by default and stays outside the particle
+readout. The SDK rate `sample.frame.t` is the cosine of the viewer's t
+angle. 0° runs forward, 90° holds exactly and 180° runs backward through zero. All initial settings stay locked through
+Pause until Reset. No global simulation time is assigned. For example,
+`photon(t=-0.5).sample(start=0.5, until=2)` travels from local time 0.5
+to −0.5. This tests one isolated ray.
+
+**Free photon readout.** The [viewer conversion](renderer/src/photon-angles.mjs)
+uses a single equation row above the inputs L, t, x, y, z. It shows
+Q = E₀ exp(L) (cos t, cos x, cos y, cos z).
+Here L = ln(E/E₀), E₀ sets 90° per local time unit. Python's `sample.Q`
+contains the signed phase rate E cos t before applying handedness and
+the three optical arrow components. Its spatial length is E. This is
+a readout convention for the free photon. The structural frame is unchanged.
+At L = 0 the optical and structural rotations agree.
+Adding one to L multiplies the optical rate and
+arrow length by e. Adding ln 2 doubles both. The x, y, z readings are the optical arrow's angles to
+the positive axes before projection. Their squared cosines sum to one.
+Enter 90° in a spatial column to move the travel axis there. This swaps
+that component with the previous zero. Editing either transverse angle
+keeps the other component's sign. The order on Q switches between XY
+and YX before Play. Run `node --test tools/photon-angles.test.mjs`.
+
+**Travel direction.** One zero in the prepared spatial vector identifies
+the axis. For example, `photon(x=0, y=-1, z=-1)` travels along +x.
+The [packed heading](foundation/ToN.lean#L38646) gives the signed axis
+on each of the 24 frames. The [viewer](renderer/src/photon-basis.mjs)
+uses the positive axis with signed local time, so the sign applies once.
+It decodes the arms from the sum and difference and carries the original
+photon orbit into the resulting frame. Smooth initial phases between
+the corners stay in that plane. A crossing during playback does not
+change the axis. Run `node --test tools/photon-basis.test.mjs` and
+`python3 -m unittest discover -s python` for both product orders, the
+original step, movement on all six signed axes and the SDK export.
+
+**SDK frame.** `Photon.from_degrees(t=0, x=135, y=90, z=135, E=1)` prepares the original photon. Python's `sample.frame` retains t, x, y, z in raw units.
+With the default preparation at whole ticks,
+this is the [norm-three packed frame](foundation/ToN.lean#L38645) used by
+[the particle table](foundation/ToN.lean#L38984). The default vector
+(-1, 0, -1) has squared length two. The two nonzero starting components rotate in the transverse plane. It can leave the Hurwitz lattice. Python returns the oriented
+reference edge as `q1` and `q2`.
+`sample.arrow` is the optical tip relative to its center, in playground
+units. It starts along the chosen vector with length E. It stays perpendicular to travel.
+Playback extends the four-tick orbit by translation. Python's `until`
+bounds only the numerical sample. The descriptor and `sample.energy`
+retain the initial energy separately, since the
+[frame admits multiple rates](foundation/table/PhotonChannels.lean#L93).
+[The continuous extension](renderer/src/photon.mjs) assumes a uniform
+quarter-turn per tick about the flight direction, with sign set by the
+hand. Only whole ticks are stored N samples. The optical energy controls
+the arrow separately. Open `#photon/0.5` to inspect the first half tick.
+[Viewer tests](tools/photon-view.test.mjs) check both hands, edge lengths,
+separation, displacement and agreement at each stored tick.
 
 **Neutrinos in vacuum.** The physics scratchpad [ToE.lean](foundation/ToE.lean)
 imports FTN. With the directory containing `FTN.olean` on `LEAN_PATH`, run

@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readView } from './studies.mjs'
-import { initialEnergy, photonEnergy, parseEnergy, spectrum, photonView, drawPhoton } from '../renderer/src/photon.mjs'
+import { advanceTime, continuousPhoton, flightFrame, initialEnergy, photonEnergy, parseEnergy, spectrum, photonView, drawPhoton } from '../renderer/src/photon.mjs'
+import { readScalar } from '../renderer/src/turns.mjs'
+import { hurwitzFrame } from '../renderer/src/hurwitz.mjs'
+import { photonScene } from './photon.mjs'
 import { initialCamera, lattice } from '../renderer/src/flight.mjs'
 
 const camera = {x:0, y:0, dx:0, dy:0, zoom:1}
@@ -19,6 +22,78 @@ function close(p,q) {
 }
 
 const offset = p => ({x:p.x-p.center.x,y:p.y-p.center.y})
+function unitTip(shot,mode) {
+  const {x,y} = offset(shot.trail[0])
+  return {x:x/mode.planckEnergy,y:y/mode.planckEnergy}
+}
+
+test('local reversal retraces the site, frame and optical phase across zero', () => {
+  const start = -1.375
+  for (const samples of [frames,scene.oppositeFrames]) {
+    const observe = (time,rate) => {
+      const frame = flightFrame(samples,time)
+      const dt = time-frame.time
+      const shot = photonView(scene,frame,camera,w,h,dt,photonEnergy(2.75))
+      const [t,...xyz] = hurwitzFrame(frame,dt,rate)
+      assert.equal(t,rate)
+      assert.ok(Math.abs(xyz.reduce((n,x) => n+x*x,0)-2)<1e-12)
+      assert.deepEqual(continuousPhoton(frame,dt).site,[0,time,0])
+      return {xyz,arrow:shot.trail[0],site:shot.view.current}
+    }
+    for (const rate of [1,.5,.25]) {
+      const turn = advanceTime(start,rate,13)
+      for (let i=0;i<=104;i++) {
+        const forward = advanceTime(start,rate,i/8)
+        const backward = advanceTime(turn,-rate,13-i/8)
+        assert.equal(forward,backward)
+        assert.deepEqual(observe(forward,rate),observe(backward,-rate))
+      }
+    }
+    assert.equal(advanceTime(start,0,10),start)
+  }
+})
+
+test('continued playback agrees with a longer run and allows arbitrary seeks', () => {
+  const long = photonScene({root:'photon',steps:40})
+  for (const key of ['frames','oppositeFrames']) {
+    for (const t of [9.5,32.75,8,0,39.1,12.5,9.5]) {
+      const f = flightFrame(scene[key],t)
+      const expected = long[key][Math.floor(t)]
+      assert.equal(f.time,expected.time)
+      assert.deepEqual(continuousPhoton(f,t-f.time),continuousPhoton(expected,t-expected.time))
+    }
+    const far = flightFrame(scene[key],1e6+.5)
+    assert.deepEqual(continuousPhoton(far,.5).site,[0,1e6+.5,0])
+    assert.deepEqual(far.edge,scene[key][0].edge)
+  }
+})
+
+test('continuous photon follows both hands through fractional times and rejoins every stored edge', () => {
+  const near = (a,b) => assert.ok(Math.abs(a-b) < 1e-12, a+' differs from '+b)
+  for (const samples of [frames,scene.oppositeFrames]) {
+    const original = structuredClone(samples)
+    const half = continuousPhoton(samples[0],.5)
+    const [i,k] = samples === frames ? [Math.SQRT2,0] : [0,-Math.SQRT2]
+    for (const q of half.edge) {
+      near(q[1],i)
+      near(q[3],k)
+    }
+    for (const frame of samples) {
+      const start = continuousPhoton(frame,0)
+      assert.deepEqual(start,{edge:frame.edge,site:frame.ray.displacement})
+      const next = samples[frame.time+1]
+      if (!next) continue
+      for (const fraction of [.75,.125,.5,1]) {
+        const {edge,site} = continuousPhoton(frame,fraction)
+        assert.deepEqual(site,[0,frame.time+fraction,0])
+        for (const q of edge) near(Math.hypot(...q),2)
+        edge[0].forEach((x,j) => near(edge[1][j]-x,[0,0,2,0][j]))
+        if (fraction === 1) edge.flat().forEach((x,j) => near(x,next.edge.flat()[j]))
+      }
+    }
+    assert.deepEqual(samples,original)
+  }
+})
 
 test('the spatial viewer uses the structural expression for the free photon only', () => {
   assert.equal(scene.kind,'primeWave')
@@ -39,7 +114,7 @@ test('a quarter-turn per tick matches the prime at the current ray site', () => 
       assert.deepEqual(prime,expected[f.time%4])
       close(view.current,view.project([0,f.time,0]))
       close(trail[0].center,view.current)
-      const scale = .72*radius/Math.SQRT2
+      const scale = radius/Math.SQRT2
       close(offset(trail[0]),{
         x:scale*(prime[1]*i.x+prime[3]*k.x),
         y:scale*(prime[1]*i.y+prime[3]*k.y),
@@ -212,11 +287,11 @@ test('arbitrary energies rotate continuously from the seed while the sampled ray
           const angle = -3*Math.PI/4 - f.handedness*energy*p.time
           const a = Math.cos(angle), b = Math.sin(angle)
           close(offset(p),{
-            x:.72*radius*(i.x*a+k.x*b),
-            y:.72*radius*(i.y*a+k.y*b),
+            x:radius*(i.x*a+k.x*b),
+            y:radius*(i.y*a+k.y*b),
           })
           const {x,y} = offset(p)
-          const length = Math.hypot(x/(.72*radius),y/(.72*radius),p.depth)
+          const length = Math.hypot(x/radius,y/radius,p.depth)
           assert.ok(Math.abs(length-1)<1e-8)
         }
       }
@@ -267,7 +342,7 @@ test('phase matches the prime at whole ticks for the quarter-turn aliases', () =
         close(shot.phase,{x:x/Math.hypot(x,y),y:y/Math.hypot(x,y)})
         close(shot.phase,reference.phase)
         close(shot.view.current,reference.view.current)
-        close(shot.trail[0],reference.trail[0])
+        close(unitTip(shot,mode),unitTip(reference,quarterTurn))
         if (f.time%4 === 0) close(shot.phase,seed)
         if (f.time%4 === 2) close(shot.phase,{x:-seed.x,y:-seed.y})
       }
@@ -354,8 +429,56 @@ test('faster rotations change phase between ticks without changing forward trave
       for (const u of [0,.125,.25,.5,.75,1]) {
         const a = shot(u,base), b = shot(u,mode)
         close(a.view.current,b.view.current)
-        assert.equal(a.radius,b.radius)
-        if (u===0 || u===1) close(a.trail[0],b.trail[0])
+        assert.ok(Math.abs(a.radius*ratio-b.radius)<1e-9)
+        if (u===0 || u===1) close(unitTip(a,base),unitTip(b,mode))
+      }
+    }
+  }
+})
+
+test('free glass and arrow scale together with energy, leaving the site fixed', () => {
+  const base = photonView(scene,frames[0],camera,w,h)
+  for (const E of [.5,1,2]) {
+    const shot = photonView(scene,frames[0],camera,w,h,0,photonEnergy(E),[1,2,0])
+    assert.equal(shot.radius,base.radius*E)
+    close(shot.view.current,base.view.current)
+    const [i,j] = shot.view.axes
+    const scale = shot.radius/Math.sqrt(5)
+    close(offset(shot.trail[0]),{x:scale*(i.x+2*j.x),y:scale*(i.y+2*j.y)})
+  }
+})
+
+test('tilted preparations keep y and turn the other two components with either hand', () => {
+  for (const samples of [frames,scene.oppositeFrames]) {
+    for (const t of [-1,-.5,0,1,4,5.25]) {
+      const frame = flightFrame(samples,t)
+      const progress = t-frame.time
+      const shot = photonView(scene,frame,camera,w,h,progress,quarterTurn,[1,2,0])
+      const [,x,y,z] = hurwitzFrame(frame,progress,1,[1,2,0])
+      assert.equal(y,2)
+      close({x,y:z},{x:Math.cos(t*Math.PI/2), y:-frame.handedness*Math.sin(t*Math.PI/2)})
+      const [i,j,k] = shot.view.axes
+      const scale = shot.radius/Math.sqrt(5)
+      close(offset(shot.trail[0]),{x:scale*(i.x*x+j.x*y+k.x*z),y:scale*(i.y*x+j.y*y+k.y*z)})
+    }
+  }
+})
+
+test('preparation fields accept signed fractions of pi and tau', () => {
+  for (const raw of ['τ/4','tau / 4','π/2','0.5 * pi']) assert.equal(readScalar(raw),Math.PI/2)
+  assert.equal(readScalar('−2π'),-2*Math.PI)
+  assert.equal(readScalar('1e-3'),.001)
+  for (const raw of ['','*pi','tau/0','pi+2','Infinity','pi()','2/']) assert.ok(Number.isNaN(readScalar(raw)))
+})
+
+test('the unprojected optical tip lies on the crystal through camera and energy changes', () => {
+  for (const cam of [camera,{...camera,x:1.2,y:-.3,zoom:1.5,target:'photon'}]) {
+    for (const E of [.25,1,Math.PI/2,3]) {
+      const shot = photonView(scene,frames[1],cam,w,h,.375,photonEnergy(E),[2,-3,1])
+      for (const point of shot.trail) {
+        const {x,y} = offset(point)
+        const length = Math.hypot(x,y,point.depth*shot.radius)
+        assert.ok(Math.abs(length-shot.radius)<1e-9)
       }
     }
   }

@@ -1,6 +1,8 @@
 import { paintGlass, paintReflection } from './glass.mjs'
 import { flight, drawGrid, projection } from './flight.mjs'
-import { primeOf } from './hurwitz.mjs'
+import { defaultVector, primeOf } from './hurwitz.mjs'
+import { defaultDirection, rotateAbout, orientVector } from './photon-basis.mjs'
+import { cross } from '../../tools/transport.mjs'
 import { basis, energyPower, eventAt, meeting, phaseAdvance } from './scattering.mjs'
 
 const { min, max, abs, hypot, PI } = Math
@@ -52,13 +54,20 @@ function radial({x,y}) {
   return length < 1e-8 ? null : {x:x/length, y:y/length}
 }
 
-// EdgeFlight.readout gives perpendicular successive primes of squared
-// norm two, in the plane perpendicular to travel. Their order sets the
-// turn. Reconstruct a finite history in the current camera, including
-// when seeking or following. The radius is only a marker size in pixels.
-function phaseHistory(view, site, prime, next, time, theta, energy, radius) {
+// The free arrow has length E in playground units. A tilt along the ray
+// stays fixed, so only the transverse part sweeps a circle.
+export function opticalOrbit(vector, hand, axis = defaultDirection) {
+  const length = hypot(...vector)
+  if (!(length > 0 && Number.isFinite(length))) throw RangeError('Expected a nonzero finite direction')
+  const unit = vector.map(x => x/length)
+  return angle => rotateAbout(unit,axis,hand*angle)
+}
+
+// Reconstruct a finite trail. The scattering scene keeps its own pair
+// of transverse primes and fixed display scale.
+function phaseHistory(view, site, prime, next, time, theta, energy, radius, orbit) {
   // Bound the trail in time and turns, independently of input energy.
-  const span = min(time,4,1+.75*energy.wavelength,3*energy.wavelength)
+  const span = min(abs(time),4,1+.75*energy.wavelength,3*energy.wavelength)
   const count = span ? Math.ceil(max(36,span*energy.cyclesPerTick*96)) : 0
   const p = direction(view.axes,prime), q = direction(view.axes,next)
   // Camera-facing component = screen right crossed with screen up.
@@ -68,34 +77,85 @@ function phaseHistory(view, site, prime, next, time, theta, energy, radius) {
   })
   const depth = v => facing.reduce((sum,z,i) => sum+z*v[i+1],0)
   const pz = depth(prime), qz = depth(next)
+  // The free arrow reaches the crystal surface in 3D. The independent
+  // scattering illustration keeps its original inset arrows.
+  const reach = orbit ? radius : .72*radius
   return Array.from({length:count+1},(_,index) => {
-    const age = count ? span*(index/count) : 0
+    const age = count ? Math.sign(time)*span*(index/count) : 0
     const angle = theta-energy.planckEnergy*age
-    const c = Math.cos(angle)/Math.SQRT2, s = Math.sin(angle)/Math.SQRT2
     const center = view.project(site.map((x,k) => x-age*view.direction[k]))
+    let tip, z
+    if (orbit) {
+      const v = [0,...orbit(angle)]
+      tip = direction(view.axes,v)
+      z = depth(v)
+    } else {
+      const c = Math.cos(angle)/Math.SQRT2, s = Math.sin(angle)/Math.SQRT2
+      tip = {x:p.x*c+q.x*s,y:p.y*c+q.y*s}
+      z = pz*c + qz*s
+    }
     return {
-      time: time-age, center, depth: pz*c + qz*s,
-      x: center.x + .72*radius*(p.x*c + q.x*s),
-      y: center.y + .72*radius*(p.y*c + q.y*s),
+      time: time-age, center, depth:z,
+      x: center.x + reach*tip.x, y: center.y + reach*tip.y,
     }
   })
 }
 
-export function photonView(scene, frame, cam, w, h, progress = 0, energy = initialEnergy) {
+function siteAt(frame, progress) {
+  return frame.ray.displacement.map((x,k) => x + progress * frame.ray.velocityOverC[k])
+}
+
+// The free frame repeats every four ticks, translated along the ray.
+// Use the signed time for the optical phase and translate only the site.
+export function flightFrame(frames,time) {
+  const tick = Math.floor(time)
+  if (frames[tick]) return frames[tick]
+  const f = frames[((tick % 4) + 4) % 4]
+  return {...f, time:tick, ray:{...f.ray,displacement:siteAt(f,tick-f.time)}}
+}
+
+// The experimental t coordinate controls traversal of one signed timeline.
+// A negative rate rewinds the playhead itself, including through zero.
+export function advanceTime(from, rate, interval) {
+  return from + rate * interval
+}
+
+// Continue the structural quarter-turn about the signed flight axis.
+// Both endpoints rotate together. The energy-dependent optical phase
+// belongs to the arrow and runs on a separate clock.
+export function continuousPhoton(frame, progress) {
+  if (progress === 0) return { edge:frame.edge, site:frame.ray.displacement }
+  const axis = frame.ray.velocityOverC
+  const angle = frame.handedness * progress * PI/2
+  const c = Math.cos(angle), s = Math.sin(angle)
+  const edge = frame.edge.map(([w,...v]) => {
+    const tangent = cross(axis,v)
+    const along = v.reduce((sum,x,i) => sum+x*axis[i],0)
+    return [w,...v.map((x,i) => x*c + tangent[i]*s + axis[i]*along*(1-c))]
+  })
+  return {edge, site:siteAt(frame,progress)}
+}
+
+export function photonView(scene, frame, cam, w, h, progress = 0, energy = initialEnergy, vector) {
   const yaw = Math.acos(min(.74,max(.45,.5*w/h)))
   const camera = { ...cam, x:cam.x+yaw+.27, y:cam.y-.055 }
   const anchor = { x:w/2+cam.dx, y:h/2+cam.dy }
   const follow = !!cam.target
-  const site = frame.ray.displacement.map((x,k) => x+progress*frame.ray.velocityOverC[k])
+  const site = siteAt(frame,progress)
   const { axes } = flight(scene.frames,frame,camera,follow,anchor,1)
+  const axis = frame.ray.velocityOverC
+  const projected = direction(axes,[0,...axis])
   const travel = follow ? 0 : (scene.frames.length-1)/2
   const scale = min(
-    w*.33/max(1,travel*abs(axes[1].x)),
-    h*.23/max(1,travel*abs(axes[1].y)),
+    w*.33/max(1,travel*abs(projected.x)),
+    h*.23/max(1,travel*abs(projected.y)),
     min(w,h)*.22,
   )
   const view = flight(scene.frames,frame,camera,follow,anchor,scale,site)
-  const radius = min(196,max(14,min(w,h)*(follow ? .12 : .068)*cam.zoom))
+  // Preserve the existing display scale of the arrow. Use its unprojected
+  // length for the glass too, with a guard for extreme offscreen values.
+  const unitRadius = .72*min(196,max(14,min(w,h)*(follow ? .12 : .068)*cam.zoom))
+  const radius = min(1e6,unitRadius*energy.planckEnergy)
   const prime = primeOf(frame)
   // Use the chosen hand's seed basis. The arrow follows the optical
   // clock at a fixed site, displayed at the moving marker. Resetting its
@@ -104,15 +164,15 @@ export function photonView(scene, frame, cam, w, h, progress = 0, energy = initi
     ? scene.frames[0] : scene.oppositeFrames[0]
   const time = frame.time+progress
   const theta = phaseAdvance(energy.planckEnergy,time)
-  const trail = phaseHistory(view,site,primeOf(seed),seed.nextPrime,time,theta,energy,radius)
-  const head = trail[0]
+  const orbit = opticalOrbit(vector ?? orientVector(defaultVector,axis),frame.handedness,axis)
+  const trail = phaseHistory(view,site,primeOf(seed),seed.nextPrime,time,theta,energy,radius,orbit)
   const [[a,na],[b,nb]] = seed.orders
   const plus = frame.handedness === 1
   const c = Math.cos(theta), s = Math.sin(theta)
   const blend = (u,v) => u.map((x,k) => x*c+v[k]*s)
   return {
     view, prime, radius, trail,
-    phase:radial({x:head.x-view.current.x, y:head.y-view.current.y}),
+    phase:radial(direction(view.axes,[0,...orbit(theta)])),
     first:direction(view.axes,blend(a,plus ? b : nb)),
     second:direction(view.axes,blend(b,plus ? na : a)),
   }
@@ -159,14 +219,14 @@ function paintFace(ctx, {view,phase,trail,radius:r}, {dark}, color) {
   // Foreshorten it with the projected prime, down to a central pivot
   // when the viewer looks straight along the arrow.
   const length = hypot(head.x-x,head.y-y)
-  const shaft = max(1.25,.042*r)
+  const shaft = min(8,max(1.25,.042*r))
   ctx.strokeStyle = dark ? '#101217d9' : '#ffffffe6'
   ctx.fillStyle = color.ink
-  ctx.lineWidth = max(1.7,.046*r)
+  ctx.lineWidth = min(9,max(1.7,.046*r))
   ctx.globalAlpha = .94+.06*head.depth
   if (phase && length > shaft*2) {
     ctx.rotate(Math.atan2(phase.y,phase.x))
-    const size = min(.28*r,length*.52)
+    const size = min(55,.28*r,length*.52)
     ctx.beginPath()
     ctx.moveTo(0,-shaft)
     ctx.lineTo(length-size*.78,-shaft)
@@ -193,8 +253,8 @@ export function arrowTarget({view,trail,radius},id) {
   return {id,x,y,radius,angle:Math.atan2(dy,dx),length:hypot(dx,dy)}
 }
 
-export function drawPhoton(ctx, {scene,frame,progress = 0,energy,onArrows}, w, h, cam, hover, palette) {
-  const shot = photonView(scene,frame,cam,w,h,progress,energy)
+export function drawPhoton(ctx, {scene,frame,progress = 0,energy,onArrows,vector}, w, h, cam, hover, palette) {
+  const shot = photonView(scene,frame,cam,w,h,progress,energy,vector)
   onArrows?.([arrowTarget(shot,0)])
   const {view,radius,trail} = shot
   drawGrid(ctx,view,w,h,null,palette)

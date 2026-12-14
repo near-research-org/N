@@ -22,7 +22,7 @@ const shell = `<!doctype html>
 <body><div id="root"></div></body>
 </html>`
 
-async function bundle() {
+async function viewerAssets() {
   const { outputFiles } = await build({
     absWorkingDir: fileURLToPath(new URL('.', import.meta.url)),
     entryPoints: ['src/app.jsx'],
@@ -34,12 +34,25 @@ async function bundle() {
     write: false,
   })
   const assets = new Map([['/', ['text/html', shell]]])
-  assets.set('/hurwitz', ['text/html', buildTable()])
-  for (const { path, contents } of outputFiles) {
+  for (const { path, text } of outputFiles) {
     const type = path.endsWith('.css') ? 'text/css' : 'text/javascript'
-    assets.set('/' + basename(path), [type, contents])
+    assets.set('/' + basename(path), [type, text])
   }
   return assets
+}
+
+// Inline the same renderer and fonts used by the local server. The snapshot
+// contains whole ticks, so file size is independent of the sampling rate.
+export async function standalonePhoton(snapshot) {
+  const assets = await viewerAssets()
+  const css = assets.get('/app.css')[1]
+  const js = assets.get('/app.js')[1]
+  const data = JSON.stringify(snapshot).replaceAll('<','\\u003c')
+  return shell
+    .replace('<link rel="stylesheet" href="/app.css">', () => `<style>${css}</style>`)
+    .replace('<script defer src="/app.js"></script>', '')
+    .replace('</body>', () => `<script type="application/json" id="photon-run">${data}</script>
+<script>${js}</script></body>`)
 }
 
 // Use the Mac's private Ethernet or Wi-Fi address, never a wildcard or VPN.
@@ -60,7 +73,8 @@ function localNetwork() {
 
 export async function serve({ file, port, readView, lan = false }) {
   const network = lan && localNetwork()
-  const assets = await bundle()
+  const assets = await viewerAssets()
+  assets.set('/hurwitz', ['text/html', buildTable()])
   const streams = new Set()
 
   function snapshot() {

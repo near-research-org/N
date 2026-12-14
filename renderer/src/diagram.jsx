@@ -301,7 +301,7 @@ function drawGraph(ctx, { graph, scene, frame }, w, h, cam, hover, palette) {
   return { id:point.id, x:point.s.x, y:point.s.y, r:point.s.r, width:w, height:h, left, right }
 }
 
-export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, onMove, pair, beam, seed, time, onArrows }) {
+export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, vector, onMove, pair, beam, seed, time, onArrows }) {
   const { points } = scene
   const photon = scene.kind === 'primeWave'
   const physical = photon || !!beam
@@ -312,9 +312,9 @@ export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, on
   const repaint = useRef()
   const camera = useRef(initialCamera(scene, pair))
   useLayoutEffect(() => {
-    current.current = { graph, scene, frame, progress, energy, pair, beam, seed, time, onArrows }
+    current.current = { graph, scene, frame, progress, energy, vector, pair, beam, seed, time, onArrows }
     repaint.current?.()
-  }, [graph, scene, frame, progress, energy, pair, beam, seed, time, onArrows])
+  }, [graph, scene, frame, progress, energy, vector, pair, beam, seed, time, onArrows])
   useLayoutEffect(() => {
     const el = canvas.current,
       ctx = el.getContext('2d'),
@@ -454,7 +454,7 @@ export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, on
     ? scene.title + ', moving one Planck length forward per tick. The rotating arrow leaves a fading trail. ' +
       (frame.handedness > 0 ? 'Positive' : 'Negative') + ' helicity, ' +
       Number(energy.planckEnergy.toPrecision(5)) + (energy.planckEnergy === 1 ? ' Planck energy.' : ' Planck energies.') +
-      ' Press Home to prepare, H to reverse handedness.'
+      (onArrows ? ' Press E for energy or H to choose handedness.' : ' Press Home to reset the photon.')
     : scene.title + ', ' + frame.time + (frame.time === 1 ? ' Planck time' : ' Planck times') +
       ', ' + points.length + ' operations, ' + scene.inputs + ' ordered inputs' +
       (frame.ray ? ', distance ' + Math.hypot(...frame.ray.displacement) + ' Planck lengths, energy density ' + frame.ray.density : '') +

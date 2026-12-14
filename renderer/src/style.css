@@ -68,6 +68,15 @@ header>*,footer>* { pointer-events:auto }
 }
 .energy-value[aria-invalid=true] { border-color:#f45650 }
 .energy .planck { font-size:16px; color:var(--ink) }
+.free-energy {
+  --energy-width:390px;
+  padding-inline:12px; gap:6px;
+}
+.free-energy .energy-value { font-size:13px; width:8ch; max-width:10ch }
+.free-energy .spectrum {
+  background:linear-gradient(90deg,#fa3652,#fa3652 45%,#ff8128 65%,#42bf69 75%,#3281f4 85%,#b462ec)
+    center / calc(100% - 10px) 4px no-repeat;
+}
 .spectrum {
   appearance:none; flex:1; min-width:42px; height:28px; margin:0;
   background:linear-gradient(90deg,#fa3652,#ff8128,#f9d034,#42bf69,#2cced0,#3281f4,#7658f4,#b462ec)
@@ -88,6 +97,51 @@ header>*,footer>* { pointer-events:auto }
 footer { bottom:max(29px,env(safe-area-inset-bottom)); justify-content:center; min-height:42px; width:fit-content; margin-inline:auto }
 .reset { position:absolute; right:calc(100% - 22px); border-radius:50% }
 .reset:only-child { position:static }
+.photon-readings {
+  position:absolute; bottom:calc(100% + 10px); width:min(440px,calc(100vw - 20px));
+  background:color-mix(in srgb,var(--back) 94%,transparent);
+  border:1px solid var(--rim); border-radius:12px; padding:0 10px;
+}
+.photon-readings table {
+  width:100%; table-layout:fixed; border-collapse:collapse; margin-block:6px;
+  font:13px/21px var(--mono); text-align:center;
+}
+.photon-readings th,.photon-readings td { padding:0; font-weight:500 }
+.photon-readings th {
+  position:relative; white-space:nowrap; color:var(--muted);
+  font:500 16px/24px "STIX Two Math",math,serif;
+}
+.photon-readings th:first-child { width:30% }
+.product-order { display:inline; font:inherit; min-width:0; height:auto; color:inherit }
+.product-order sub { font-size:.62em; line-height:0 }
+.product-order:enabled sub { text-decoration:underline dotted var(--rule); text-underline-offset:3px }
+@media (max-width:360px) { .photon-readings th:first-child { font-size:11px } }
+.photon-readings th var { font-weight:650; color:var(--ink) }
+.photon-readings th sup { font-size:.78em; line-height:0 }
+.tuple-open,.tuple-close { position:absolute; font-size:1.22em }
+.tuple-open { left:0 }
+.tuple-close { right:0 }
+.frame-input,.photon-energy {
+  width:100%; border:0; border-radius:4px; padding:0; background:none;
+  font:inherit; color:inherit; text-align:center; height:23px; min-width:0;
+  text-decoration:underline dotted var(--rule); text-underline-offset:3px;
+}
+.frame-input:hover,.frame-input:focus,.photon-energy[aria-expanded=true] { background:var(--hover) }
+.photon-controls { display:flex; align-items:center; gap:16px }
+.photon-controls button:not(.play) { padding:0 10px; gap:6px; font-size:14px }
+.photon-controls .resume { background:var(--ink); color:var(--back); border-radius:22px; padding-inline:16px }
+.photon-energy:disabled { cursor:default; background:none; text-decoration:none }
+.frame-input[aria-invalid=true] { color:#de4343; background:#ff404015 }
+@media (max-height:590px) and (min-width:900px) {
+  .photon-readings { position:fixed; top:56px; bottom:auto; right:12px }
+}
+@media (max-width:415px) {
+  .photon-readings { padding-inline:5px }
+  .photon-readings table { font-size:11px }
+  .photon-readings th { font-size:clamp(11px,3.55vw,14px) }
+  .free-energy { padding-inline:8px; gap:4px; font-size:12px }
+  .free-energy .energy-value { font-size:12px; max-width:8ch }
+}
 .timeline { display:flex; align-items:center; gap:21px }
 .timeline output { white-space:nowrap; font:14px var(--mono); min-width:7ch; font-variant-numeric:tabular-nums }
 .play { border-radius:50%; background:var(--ink); color:var(--back); height:42px; width:42px }

@@ -1,9 +1,28 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { name, step, orbit, primeOf } from '../renderer/src/hurwitz.mjs'
+import { name, step, orbit, primeOf, hurwitzFrame } from '../renderer/src/hurwitz.mjs'
 import { photonScene } from './photon.mjs'
 
 const square = [[0,-1,0,-1],[0,1,0,-1],[0,1,0,1],[0,-1,0,1]]
+
+test('one packed frame follows each signed square and stays on norm three', () => {
+  const scene = photonScene({root:'photon'})
+  for (const frames of [scene.frames,scene.oppositeFrames]) {
+    for (const f of frames) {
+      const index = (frames === scene.frames ? f.time : 8-f.time) % 4
+      const q = hurwitzFrame(f)
+      assert.deepEqual(q,[1,...square[index].slice(1)])
+      for (const fraction of [0,.25,.5,.75,1]) {
+        const p = hurwitzFrame(f,fraction)
+        assert.ok(Math.abs(p.reduce((n,x)=>n+x*x,0)-3) < 1e-12)
+        if (fraction===1 && frames[f.time+1]) {
+          const next = hurwitzFrame(frames[f.time+1])
+          p.forEach((x,i)=>assert.ok(Math.abs(x-next[i]) < 1e-12))
+        }
+      }
+    }
+  }
+})
 
 test('right multiplication by j follows the signed photon square in order', () => {
   const cycle = orbit(square[0])
