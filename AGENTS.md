@@ -86,11 +86,10 @@ projected rim. This scaling does not define a physical interaction range. The si
 the centre. Red through violet represents increasing relative energy.
 This is a false-colour scale centred at one turn per tick.
 
-Before playback, press H to choose the hand. The free photon readout
-uses natural log energy followed by four angles. Edit starting angles in degrees, e.g. `45` or `67.5°`. Click the energy level, click the arrow, or press E to open the
-[energy strip](renderer/src/app.jsx). Enter a log level or a positive
-energy in Planck units. The strip covers E₀/16 through 16 E₀ and the fields
-go beyond either end. The default energy is 1 Planck energy. Play
+Prepare photons in [Python](python/n.py) with `Photon.from_degrees`.
+Pass `position` in Planck lengths, `hand`, angles in degrees and `E` in
+Planck energies. The viewer displays those readings without editing them.
+The default energy is 1 Planck energy. Play
 starts the run. Pause allows Resume or Reset. Reset or Home restores
 the prepared start. The
 [Planck construction](foundation/ToN.lean#L31189) gives E_P = m_P c² = ℏ/t_P.
@@ -107,16 +106,11 @@ The site moves one Planck length per unit of local time. Pause preserves
 the display fraction. Only whole ticks are N samples.
 
 Click the title to switch between the free photon and `#scattering`.
-The [head-on example](renderer/src/scattering.mjs) selects a 90° elastic
-outcome in the pair rest frame. Each incoming arrow has its own editor
-at time zero (E and Shift+E). A unit on the timeline represents 10¹⁸
-Planck times. A grid interval at the default zoom represents 10¹⁸
-Planck lengths. Energy entries are multiples of 10⁻¹⁸ E_P, so one unit
-of energy gives one radian of phase advance per timeline interval.
-The midpoint marks the encounter. With unequal energies the lab
-directions tilt toward the stronger beam. The outgoing phase reference
-and preserved handedness are illustrative. The construction supplies
-neither a scattering probability nor a measured entropy.
+The [head-on example](renderer/src/scattering.mjs) uses the existing
+90° channel. Its pair-frame angle is a condition. The lab momenta
+follow from the two energies. The collision viewer shows momentum
+arrows and flight angles. The two colours distinguish the two rows
+within each leg. They do not identify individual photons across contact.
 
 `𝒩` marks inference in a declaration. A closed mint starts with its
 name. Binding either kind takes no time
@@ -140,6 +134,24 @@ degrees and reads the signed bearing from the arrow modulo one turn.
 The script writes `python/add_angles.html`. The Python tests cover
 45° plus 60° and a wrap from 315° through zero.
 
+**Two photons.** Run `python3 python/collision.py` to read the combined
+normalized structural fields at contact and replay the existing
+right-angle channel in `python/collision.html`. The SDK requires
+opposite full-speed rays reaching the same site at the same interval.
+The combined fields depend on both prepared phases. They do not select
+the channel. Preserved hands in this channel are illustrative.
+[The original ATLAS check](tools/scattering.test.mjs) tests the 2019
+kinematic selection on the example and two negative controls.
+
+The script also exports `python/reference.html` separately.
+[The QED reference](python/qed.py) samples the conditional angle and
+circular helicities using the massless fermion approximation in
+[Bern et al., eq. 2.5](https://arxiv.org/pdf/hep-ph/0109079).
+It treats hand as helicity relative to flight. Absolute optical phase has
+no role in this circular state calculation. The seed fixes the draw.
+The reference does not assign an event rate or predict optical phase.
+Neither example models an experimental beam spectrum.
+
 **Quaternion experiment.** [The product probe](python/product_probe.py)
 runs the undoubled XY and YX updates on equal-length real endpoint pairs
 with pure products. It imposes length preservation on the starting
@@ -152,26 +164,21 @@ identification with the optical energy dial. Run
 **Local photon time.** Elapsed Planck time is playback and sampling metadata
 (`sample.t`). It starts at zero by default and stays outside the particle
 readout. The SDK rate `sample.frame.t` is the cosine of the viewer's t
-angle. 0° runs forward, 90° holds exactly and 180° runs backward through zero. All initial settings stay locked through
-Pause until Reset. No global simulation time is assigned. For example,
+angle. 0° runs forward, 90° holds exactly and 180° runs backward through zero. Preparation stays in Python, including after Reset. No global simulation time is assigned. For example,
 `photon(t=-0.5).sample(start=0.5, until=2)` travels from local time 0.5
 to −0.5. This tests one isolated ray.
 
 **Free photon readout.** The [viewer conversion](renderer/src/photon-angles.mjs)
-uses a single equation row above the inputs L, t, x, y, z. It shows
-Q = E₀ exp(L) (cos t, cos x, cos y, cos z).
-Here L = ln(E/E₀), E₀ sets 90° per local time unit. Python's `sample.Q`
-contains the signed phase rate E cos t before applying handedness and
-the three optical arrow components. Its spatial length is E. This is
-a readout convention for the free photon. The structural frame is unchanged.
-At L = 0 the optical and structural rotations agree.
-Adding one to L multiplies the optical rate and
-arrow length by e. Adding ln 2 doubles both. The x, y, z readings are the optical arrow's angles to
+uses a single equation row above the readings E, t, x, y, z. It shows
+Q = E (cos t, cos x, cos y, cos z). One Planck energy displays as 1.
+Python's `sample.Q` contains the signed phase rate E cos t
+before applying handedness and the three optical arrow components.
+Its spatial length is E. At E = π/2 the two rotation rates agree.
+The x, y, z readings are the optical arrow's angles to
 the positive axes before projection. Their squared cosines sum to one.
-Enter 90° in a spatial column to move the travel axis there. This swaps
-that component with the previous zero. Editing either transverse angle
-keeps the other component's sign. The order on Q switches between XY
-and YX before Play. Run `node --test tools/photon-angles.test.mjs`.
+Exactly one initial spatial angle is 90°. The SDK validates this and
+the direction length. Set `hand=-1` for XY or `hand=1` for YX.
+Run `node --test tools/photon-angles.test.mjs`.
 
 **Travel direction.** One zero in the prepared spatial vector identifies
 the axis. For example, `photon(x=0, y=-1, z=-1)` travels along +x.

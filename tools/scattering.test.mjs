@@ -127,3 +127,45 @@ test('the default pair fits the measured light-by-light kinematic region', () =>
   assert.ok(!observables(.05,.05).accepted)
   assert.ok(!observables(1,200).accepted)
 })
+
+test('the SDK replay projects the supplied directions and positions without selecting a channel', async () => {
+  const {collisionView,contactTime} = await import('../renderer/src/photon.mjs')
+  const pair = {
+    meeting:2*contactTime,position:[2,4,6],
+    incoming:[{direction:[0,1,0],energy:3},{direction:[0,-1,0],energy:1}],
+    outgoing:[{direction:[.6,.8,0],energy:2.5},{direction:[-1,0,0],energy:1.5}],
+  }
+  for (const t of [0,contactTime,contactTime+1,2*contactTime]) {
+    const {shots} = collisionView(pair,t,camera,1000,750)
+    const rays = t<contactTime ? pair.incoming : pair.outgoing
+    shots.forEach(({view},i) => {
+      assert.equal(view.direction,rays[i].direction)
+      const site = [1,2,3].map((x,j)=>x+(t-contactTime)*rays[i].direction[j])
+      assert.deepEqual(view.current,view.project(site))
+    })
+    close(shots[0].radius/shots[1].radius,rays[0].energy/rays[1].energy)
+  }
+})
+
+test('selected photons retain their own preparation in the free optical equation', async () => {
+  const {selectedOptics,contactTime} = await import('../renderer/src/photon.mjs')
+  const event = {
+    meeting:Math.PI, incoming:[
+      {energy:1,hand:-1,direction:[0,1,0],rate:1,vector:[-1,0,-1]},
+      {energy:1,hand:-1,direction:[0,-1,0],rate:-1,vector:[1,0,-1]},
+    ],outgoing:[{energy:1,hand:-1,direction:[1,0,0]},{energy:1,hand:-1,direction:[-1,0,0]}],
+  }
+  for (const [i,ray] of event.incoming.entries()) {
+    const start = selectedOptics(event,0,i)
+    assert.equal(start.E,1)
+    assert.equal(start.rate,ray.rate)
+    start.direction.forEach((v,k)=>close(v,ray.vector[k]/Math.SQRT2))
+    const mid = selectedOptics(event,contactTime/2,i)
+    close(mid.direction[0],ray.rate/Math.SQRT2)
+    close(mid.direction[2],-Math.SQRT1_2)
+    const end = selectedOptics(event,contactTime,i)
+    close(end.direction[0],0)
+    close(end.direction[1],ray.vector[0]/Math.SQRT2)
+    close(end.direction[2],Math.SQRT1_2)
+  }
+})

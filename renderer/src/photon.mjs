@@ -141,7 +141,7 @@ export function photonView(scene, frame, cam, w, h, progress = 0, energy = initi
   const camera = { ...cam, x:cam.x+yaw+.27, y:cam.y-.055 }
   const anchor = { x:w/2+cam.dx, y:h/2+cam.dy }
   const follow = !!cam.target
-  const site = siteAt(frame,progress)
+  const site = siteAt(frame,progress).map((v,i) => v+(scene.position?.[i] ?? 0))
   const { axes } = flight(scene.frames,frame,camera,follow,anchor,1)
   const axis = frame.ray.velocityOverC
   const projected = direction(axes,[0,...axis])
@@ -257,7 +257,7 @@ export function drawPhoton(ctx, {scene,frame,progress = 0,energy,onArrows,vector
   const shot = photonView(scene,frame,cam,w,h,progress,energy,vector)
   onArrows?.([arrowTarget(shot,0)])
   const {view,radius,trail} = shot
-  drawGrid(ctx,view,w,h,null,palette)
+  drawGrid(ctx,view,w,h,null,palette,false)
   const {x,y} = view.current
   const hot = hover && hypot(x-hover.x,y-hover.y) <= radius+5
   paintGlass(ctx,shot,palette,hot)
@@ -298,10 +298,67 @@ export function pairView(seed,energies,time,cam,w,h) {
   return {shots,remnants,opacity:Math.max(0,1-elapsed/3)**2}
 }
 
-export function drawPair(ctx,{seed,pair,time,onArrows},w,h,cam,hover,palette) {
-  const {shots,remnants,opacity} = pairView(seed,pair,time,cam,w,h)
-  onArrows?.(shots.map(arrowTarget))
-  drawGrid(ctx,shots[0].view,w,h,null,palette)
+// Python samples the event once. Project only its two straight segments.
+// The arrows here represent momentum. The model supplies no optical phase.
+export const contactTime = 4
+// Use the same signed optical orbit as the single-photon readout.
+// The N channel carries the phase basis through the turn, as in basis().
+// QED has no measured outgoing phase, so leave those fields empty.
+export function selectedOptics(event,time,index) {
+  const initial = event.incoming[index]
+  const elapsed = time/contactTime*event.meeting
+  const out = time >= contactTime
+  const ray = out ? event.outgoing[index] : initial
+  const {hand,energy:E} = ray
+  if (out && event.model === 'QED reference')
+    return {hand,E,rate:null,direction:null}
+  const {vector,rate,direction:axis} = initial
+  let direction = opticalOrbit(vector,initial.hand,axis)(
+    phaseAdvance(initial.energy,min(elapsed,event.meeting)))
+  if (out) {
+    const normal = cross(axis,ray.direction)
+    const cosine = axis.reduce((s,v,i)=>s+v*ray.direction[i],0)
+    const angle = Math.atan2(hypot(...normal),cosine)
+    if (angle) direction = rotateAbout(direction,normal,angle)
+    direction = rotateAbout(direction,ray.direction,hand*phaseAdvance(E,elapsed-event.meeting))
+  }
+  return {hand,E,rate,direction}
+}
+
+export function collisionView(event,time,cam,w,h) {
+  const camera = {...cam,x:cam.x+PI/4+.27,y:cam.y+.28}
+  const anchor = {x:w/2+cam.dx,y:h/2+cam.dy}
+  const unit = event.meeting/contactTime
+  const origin = event.position.map(x => x/unit)
+  const offset = time-contactTime
+  const rays = offset < 0 ? event.incoming : event.outgoing
+  const site = (ray,t) => ray.direction.map((v,k) => origin[k]+v*t)
+  const focus = rays.find((_,i) => cam.target === 'ray'+i)
+  const view = projection(camera,anchor,min(.39*w,.265*h)/contactTime,focus ? site(focus,offset) : origin)
+  view.origin = view.project([0,0,0])
+  view.plane = [0,1]
+  const scale = min(196,min(w,h)*.085*cam.zoom)
+  const peak = Math.max(...event.incoming.concat(event.outgoing).map(r=>r.energy))
+  function segment(r,t,start,id) {
+    const current = view.project(site(r,t))
+    const radius = scale*(r.energy/peak)
+    const delta = direction(view.axes,[0,...r.direction])
+    const trail = Array.from({length:49},(_,i)=>{
+      const p = view.project(site(r,t+(start-t)*i/48))
+      return {x:p.x+radius*delta.x,y:p.y+radius*delta.y,depth:0}
+    })
+    return {view:{...view,current,direction:r.direction},trail,radius,phase:radial(delta),id}
+  }
+  return {
+    shots:rays.map((r,i)=>segment(r,offset,offset<0 ? -contactTime : 0,i)),
+    remnants:offset>=0 ? event.incoming.map((r,i)=>segment(r,0,-contactTime,i)) : [],
+    opacity:Math.max(0,1-offset/contactTime)**2,
+  }
+}
+
+export function drawPair(ctx,{pair,time},w,h,cam,hover,palette) {
+  const {shots,remnants,opacity} = collisionView(pair,time,cam,w,h)
+  drawGrid(ctx,shots[0].view,w,h,null,palette,false)
   let hit = null, closest = Infinity
   shots.forEach(({view:{current:{x,y}},radius},i) => {
     if (!hover) return
@@ -311,7 +368,9 @@ export function drawPair(ctx,{seed,pair,time,onArrows},w,h,cam,hover,palette) {
       hit = {id:'ray'+i}
     }
   })
-  const tint = s => spectrum(s.mode,palette.dark)
+  const tint = s => s.id === 0
+    ? {ink:'#ef6340',glow:'#ff6030',core:'#ffa376'}
+    : {ink:'#3984ed',glow:'#408cff',core:'#78ccff'}
   for (const s of remnants) paintTrail(ctx,s,tint(s),opacity)
   shots.forEach((s,i) => paintGlass(ctx,s,palette,hit?.id === 'ray'+i))
   for (const s of shots) paintTrail(ctx,s,tint(s))

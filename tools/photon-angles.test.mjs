@@ -10,14 +10,15 @@ function close(actual,expected) {
   assert.ok(Math.abs(actual-expected) < 1e-12, `Expected ${expected}, got ${actual}`)
 }
 
-test('natural log energy is zero at a quarter turn and increases by one for a factor of e', () => {
-  for (const [level,E] of [[-1,Math.PI/(2*Math.E)], [0,Math.PI/2], [1,Math.E*Math.PI/2], [Math.LN2,Math.PI]]) {
+test('natural log energy is zero at one Planck energy and increases by one for a factor of e', () => {
+  for (const [level,E] of [[-1,1/Math.E], [0,1], [1,Math.E], [Math.LN2,2]]) {
     close(energyLevel(E),level)
     close(energyFromLevel(level),E)
   }
   close(energyFromLevel(energyLevel(1)),1)
   close(energyLevel(5),energyLevel(2.5)+Math.LN2)
-  close(energyLevel(1),-0.4515827052894548)
+  assert.equal(energyLevel(1),0)
+  close(energyLevel(Math.PI/2),0.4515827052894548)
 })
 
 test('rate angles preserve forward and reverse speeds and stop exactly at a quarter turn', () => {
@@ -77,7 +78,7 @@ test('angle cosines and log energy reconstruct the visible arrow at either hand'
       const turns = directionTurns(orbit(energy*time))
       const xyz = turns.map(turn => Math.cos(2*Math.PI*turn))
       close(Math.hypot(...xyz),1)
-      const phase = -hand*Math.exp(level)*Math.PI/2*time
+      const phase = -hand*Math.exp(level)*time
       const v = [Math.cos(phase),2,Math.sin(phase)]
       xyz.forEach((x,i) => close(energy*x,energy*v[i]/Math.sqrt(5)))
     }

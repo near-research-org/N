@@ -70,7 +70,7 @@ export function lattice(view, width, height) {
     const values = points.map(p => det(p,vec)/denom)
     const lo = Math.ceil(Math.min(...values)/stride)
     const hi = Math.floor(Math.max(...values)/stride)
-    for (let n=lo; n<=hi; n++) {
+    for (let n=lo; n<=hi && Number.isSafeInteger(n); n++) {
       const location = [0,0,0]
       location[axis] = n*stride
       const p = project(location)
@@ -86,7 +86,7 @@ export function lattice(view, width, height) {
   return { lines, stride, plane:[i,j] }
 }
 
-export function drawGrid(ctx, view, width, height, radius, palette) {
+export function drawGrid(ctx, view, width, height, radius, palette, showScale = true) {
   const grid = lattice(view,width,height)
   ctx.save()
   for (const level of [0,1,2]) {
@@ -124,7 +124,7 @@ export function drawGrid(ctx, view, width, height, radius, palette) {
     ctx.stroke()
     ctx.restore()
   }
-  if (grid.stride > 1) {
+  if (showScale && grid.stride > 1) {
     ctx.save()
     ctx.font = '12px Geist, sans-serif'
     ctx.fillStyle = palette.caption

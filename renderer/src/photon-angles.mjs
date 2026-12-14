@@ -1,13 +1,12 @@
 const tau = 2*Math.PI
-const referenceEnergy = tau/4
 
-// At level zero the visible arrow turns at the frame's quarter-turn rate.
+// The SDK already measures energy in Planck units, so E / E_P is the input.
 export function energyLevel(energy) {
-  return Math.log(energy/referenceEnergy)
+  return Math.log(energy)
 }
 
 export function energyFromLevel(level) {
-  return referenceEnergy * Math.exp(level)
+  return Math.exp(level)
 }
 
 // The editor uses degrees. The motion helpers below use fractions of a turn.

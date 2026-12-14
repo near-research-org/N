@@ -301,7 +301,7 @@ function drawGraph(ctx, { graph, scene, frame }, w, h, cam, hover, palette) {
   return { id:point.id, x:point.s.x, y:point.s.y, r:point.s.r, width:w, height:h, left, right }
 }
 
-export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, vector, onMove, pair, beam, seed, time, onArrows }) {
+export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, vector, onMove, onSelect, pair, beam, seed, time, onArrows }) {
   const { points } = scene
   const photon = scene.kind === 'primeWave'
   const physical = photon || !!beam
@@ -377,6 +377,7 @@ export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, ve
       const tap = press
       release(e)
       if (tap?.pointer !== e.pointerId || hypot(e.clientX-tap.x,e.clientY-tap.y)>4) return
+      onSelect?.(tap.target)
       if (tap.target === null && cam.target === null) return
       cam.target = tap.target
       cam.fit = null
@@ -416,6 +417,7 @@ export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, ve
       draw()
     }
     el.ondblclick = () => {
+      onSelect?.(null)
       Object.assign(cam, start, { fit: null })
       hover = null
       onMove(false)
@@ -445,22 +447,22 @@ export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, ve
         el.onwheel =
           null
     }
-  }, [onMove])
+  }, [onMove, onSelect])
   const description = beam
     ? scene.title + ' in vacuum. The three coloured needles show flavour amplitudes. Press Home to prepare, E for energy, H for the antiparticle.'
     : pair
-    ? 'Illustrative light-by-light scattering. Two photons meet head-on and scatter at 90 degrees in the centre-of-momentum frame. Press Home to edit the incoming energies.'
+    ? 'Conditional photon scattering. Arrows show momentum. Press Home to replay the same event.'
     : photon
-    ? scene.title + ', moving one Planck length forward per tick. The rotating arrow leaves a fading trail. ' +
+    ? scene.title + '. The rotating arrow leaves a fading trail. ' +
       (frame.handedness > 0 ? 'Positive' : 'Negative') + ' helicity, ' +
       Number(energy.planckEnergy.toPrecision(5)) + (energy.planckEnergy === 1 ? ' Planck energy.' : ' Planck energies.') +
-      (onArrows ? ' Press E for energy or H to choose handedness.' : ' Press Home to reset the photon.')
+      ' Press Home to reset the photon.'
     : scene.title + ', ' + frame.time + (frame.time === 1 ? ' Planck time' : ' Planck times') +
       ', ' + points.length + ' operations, ' + scene.inputs + ' ordered inputs' +
       (frame.ray ? ', distance ' + Math.hypot(...frame.ray.displacement) + ' Planck lengths, energy density ' + frame.ray.density : '') +
       (frame.intensity == null ? '' : ', intensity ' + frame.intensity)
   return <>
-    <canvas ref={canvas} role="img" aria-label={description} aria-keyshortcuts={physical ? 'Home E H' : undefined} />
+    <canvas ref={canvas} role="img" aria-label={description} aria-keyshortcuts={beam ? 'Home E H' : photon ? 'Home' : undefined} />
     {!physical && <Probe hit={hit} scene={scene} frame={frame} />}
   </>
 }
