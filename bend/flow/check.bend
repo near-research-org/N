@@ -2,6 +2,8 @@ import Base
 import ../math/rational.bend as Q
 import ../rh/words.bend as P
 import ./prefix.bend as F
+import ./fejer.bend as W
+import ../adder/binary.bend as B
 
 # Test rational samples. A=2 after the first event lies before its
 # arrival at 3. A=14 after the second lies beyond the next arrival at 9.
@@ -31,3 +33,16 @@ def jump() -> P.Poly:
   P.sub(P.sub(new,old),P.mul(mass,P.sub(at,v)))
 
 def transition() -> P.Closed(jump()): {==}
+
+# In a 3 by 3 box the zero, axial, diagonal and outside modes
+# have multiplicities 9, 6, 4 and 0.
+def modes() -> W.Samples:
+  W.Sample{[],B.encode(1n),
+    W.Sample{[B.encode(1n)],B.encode(2n),
+      W.Sample{[B.encode(1n),B.encode(1n)],B.encode(3n),
+        W.Sample{[B.encode(4n)],B.encode(5n),W.Empty{}}}}}
+
+def filter_sum() -> {B.value(W.weighted(B.encode(3n),2n,modes())) == 33n : Nat}: {==}
+def filter_cap() -> {B.value(B.mul(W.total(modes()),W.size(B.encode(3n),2n))) == 99n : Nat}: {==}
+def edge() -> {B.value(W.neighbour(B.encode(1n),3n)) == 0n : Nat}: {==}
+def scalar() -> {B.value(W.weighted(B.encode(3n),0n,modes())) == 11n : Nat}: {==}
