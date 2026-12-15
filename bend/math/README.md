@@ -6,6 +6,13 @@ readings and recheck the library. For just the recorded arithmetic run
 finite equalities and inequalities. The analysis connecting them to ζ is
 given below.
 
+[Positive denominators](positive.bend) proves the product rule from
+`3bf9ddd:nc/nt/grh/rational_slice.n` for the binary implementation.
+Storing a denominator one smaller than its value ensures that it is
+positive. The proof covers arbitrary bit strings, including leading
+zeros, and extends to powers. The [Fourier filter](../flow/fejer.bend)
+uses this for the number of positions in a box.
+
 ## A test that distinguishes the old example from ζ
 
 `4f7cf9d:riemann/rh/ZetaSystem.lean:309–348` makes its example's only

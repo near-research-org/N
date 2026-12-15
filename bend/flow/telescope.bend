@@ -25,7 +25,7 @@ def move(+a: Nat,+b: Nat,+c: Nat,+d: Nat,+e: Nat) ->
     N.assoc(Nat.add(a,d),e,k)) : {start == _ : Nat}
   %Equal.sym(Nat,Nat.add(Nat.add(a,d),Nat.add(e,k)),Nat.add(a,Nat.add(Nat.add(d,e),k)),
     group(a,d,e,k)) : {start == _ : Nat}
-  %R.comm(k,Nat.add(d,e)) : {start == Nat.add(a,_) : Nat}
+  %N.comm(k,Nat.add(d,e)) : {start == Nat.add(a,_) : Nat}
   %Equal.sym(Nat,Nat.add(Nat.add(c,d),e),Nat.add(c,Nat.add(d,e)),N.assoc(c,d,e)) :
     {Nat.add(Nat.add(a,b),_) == Nat.add(a,Nat.add(k,Nat.add(d,e))) : Nat}
   group(a,b,c,Nat.add(d,e))
@@ -82,8 +82,8 @@ def cancel(+z: R.Letters,+x: P.Poly,+y: P.Poly,+b: P.Poly,
     {Nat.add(p,_) == Nat.add(n,R.read(z,R.pos(y))) : Nat}
   %Equal.sym(Nat,R.read(z,R.pos(y)),Nat.add(p,Nat.add(v,u)),positive) :
     {Nat.add(p,Nat.add(n,Nat.add(u,v))) == Nat.add(n,_) : Nat}
-  %R.comm(u,v) : {Nat.add(p,Nat.add(n,Nat.add(u,v))) == Nat.add(n,Nat.add(p,_)) : Nat}
-  R.swap(p,n,Nat.add(u,v))
+  %N.comm(u,v) : {Nat.add(p,Nat.add(n,Nat.add(u,v))) == Nat.add(n,Nat.add(p,_)) : Nat}
+  N.swap(p,n,Nat.add(u,v))
 
 def restore(+z: R.Letters,+cap: P.Poly,+a: P.Poly,+c: P.Poly,+b: P.Poly) ->
   R.EqualAt(z,charge(cap,c,b),joined(cap,a,c,b)):

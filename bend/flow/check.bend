@@ -46,3 +46,10 @@ def filter_sum() -> {B.value(W.weighted(B.encode(3n),2n,modes())) == 33n : Nat}:
 def filter_cap() -> {B.value(B.mul(W.total(modes()),W.size(B.encode(3n),2n))) == 99n : Nat}: {==}
 def edge() -> {B.value(W.neighbour(B.encode(1n),3n)) == 0n : Nat}: {==}
 def scalar() -> {B.value(W.weighted(B.encode(3n),0n,modes())) == 11n : Nat}: {==}
+
+# d=2, L=3, r=n=1. The side is 18 and the first coefficient is 17/18.
+def chosen() -> B.Bits: W.side(1n,B.encode(2n),B.End{},B.End{})
+def width() -> {B.value(Q.den(chosen())) == 18n : Nat}: {==}
+def normalized() -> Q.same(W.coefficient(chosen(),2n,[B.encode(1n)]),Q.frac(17n,0n,17n)): {==}
+def sym() -> Q.same(W.coefficient(chosen(),2n,[B.End{},B.encode(1n)]),Q.frac(17n,0n,17n)): {==}
+def dc() -> Q.same(W.coefficient(B.Digit{False{},B.End{}},3n,[]),Q.natural(1n)): {==}

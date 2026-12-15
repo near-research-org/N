@@ -68,21 +68,6 @@ def read(+z: Letters, x: P.Terms) -> Nat:
     case P.End{}: 0n
     case P.Term{w,m,r}: Nat.add(part(z,w,m),read(z,r))
 
-def comm(+x: Nat, +y: Nat) -> {Nat.add(x,y) == Nat.add(y,x) : Nat}:
-  match x:
-    case 0n: Equal.sym(Nat,Nat.add(y,0n),y,N.zero(y))
-    case 1n+p:
-      %Equal.sym(Nat,Nat.add(y,1n+p),1n+Nat.add(y,p),N.succ(y,p)) :
-        {1n+Nat.add(p,y) == _ : Nat}
-      %comm(p,y) : {1n+Nat.add(p,y) == 1n+_ : Nat}
-      {==}
-
-def swap(+x: Nat,+y: Nat,+z: Nat) ->
-  {Nat.add(x,Nat.add(y,z)) == Nat.add(y,Nat.add(x,z)) : Nat}:
-  %N.assoc(y,x,z) : {Nat.add(x,Nat.add(y,z)) == _ : Nat}
-  %comm(x,y) : {Nat.add(x,Nat.add(y,z)) == Nat.add(_,z) : Nat}
-  Equal.sym(Nat,Nat.add(Nat.add(x,y),z),Nat.add(x,Nat.add(y,z)),N.assoc(x,y,z))
-
 def combined(+hit: Bool,+m: Nat,+n: Nat,+r: Nat) ->
   {Nat.add(take(hit,B.value(B.add(B.encode(m),B.encode(n)))),r) ==
    Nat.add(take(hit,m),Nat.add(take(hit,n),r)) : Nat}:
@@ -104,7 +89,7 @@ def placed(c: Cmp,+z: Letters,+w: Letters,+m: Nat,+v: Letters,+n: Nat,+vs: P.Ter
         {read(z,P.place(EQ{},w,m,v,n,vs,more)) == Nat.add(part(z,w,m),read(z,P.Term{_,n,vs})) : Nat}
       combined(matches(z,w),m,n,read(z,vs))
     case GT{}:
-      %swap(part(z,v,n),part(z,w,m),read(z,vs)) :
+      %N.swap(part(z,v,n),part(z,w,m),read(z,vs)) :
         {Nat.add(part(z,v,n),read(z,more)) == _ : Nat}
       %tail : {Nat.add(part(z,v,n),read(z,more)) == Nat.add(part(z,v,n),_) : Nat}
       {==}

@@ -98,3 +98,23 @@ overlapping positions. The [Poisson argument](../../research/poisson.md)
 uses its bound on all finite weighted sums and its exact one-step loss.
 The positions, offsets and weights use the same binary arithmetic as
 the prime counts. Run the examples with this directory's check file.
+
+For example, the following call takes an absolute shift of one along
+the first of two axes. Its result is $17/18$.
+
+```bend
+import Base
+import ./fejer.bend as W
+import ../adder/binary.bend as B
+import ../math/rational.bend as Q
+
+def first_mode() -> Q.Q:
+  side = W.side(1n,B.encode(2n),B.End{},B.End{})
+  W.coefficient(side,2n,[B.encode(1n)])
+```
+
+`side` takes dimension, modulus, radius parameter and accuracy,
+all encoded one below their positive values. Here they are 2, 3, 1
+and 1. The output is 17, representing side length 18. In
+`coefficient` only the side uses this convention. The dimension
+and shift magnitudes have their ordinary values.

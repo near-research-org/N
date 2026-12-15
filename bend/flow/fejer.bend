@@ -3,6 +3,8 @@ import ../adder/binary.bend as B
 import ../adder/monotone.bend as M
 import ../adder/order.bend as O
 import ../adder/proof.bend as P
+import ../math/positive.bend as D
+import ../math/rational.bend as Q
 
 # A shift records the absolute coordinate differences of two frequencies.
 # Read dim coordinates, padding a short list with zeros.
@@ -121,3 +123,51 @@ def bound(+s: B.Bits,+d: Nat,+x: Samples) ->
     case Sample{+f,+w,+xs}:
       combine(B.mul(w,count(s,d,f)),weighted(s,d,xs),w,total(xs),size(s,d),
         M.scale(w,w,count(s,d,f),size(s,d),M.same(B.value(w)),overlap(s,d,f)),bound(s,d,xs))
+
+# Normalized coefficients. Store each positive side by its predecessor.
+def coefficient(+s: B.Bits,+d: Nat,f: Shift) -> Q.Q:
+  Q.Ratio{count(Q.den(s),d,f),B.End{},D.power(s,d)}
+
+def volume(+s: B.Bits,+d: Nat) ->
+  {D.value(D.power(s,d)) == B.value(size(Q.den(s),d)) : Nat}:
+  match d:
+    case 0n: {==}
+    case 1n+k:
+      +x = D.value(D.power(s,1n+k))
+      %Equal.sym(Nat,B.value(size(Q.den(s),1n+k)),Nat.mul(B.value(Q.den(s)),B.value(size(Q.den(s),k))),
+        P.mul(Q.den(s),size(Q.den(s),k))) : {x == _ : Nat}
+      %Equal.sym(Nat,B.value(Q.den(s)),D.value(s),D.exact(s)) :
+        {x == Nat.mul(_,B.value(size(Q.den(s),k))) : Nat}
+      %volume(s,k) : {x == Nat.mul(D.value(s),_) : Nat}
+      D.both(s,D.power(s,k))
+
+# The coefficient has zero negative rail, so its upper bound is a
+# comparison of its numerator and denominator.
+def capped(x: Q.Q) -> Type:
+  match x:
+    case Q.Ratio{p,n,e}: {B.value(n) == 0n : Nat} & M.Le(B.value(p),D.value(e))
+
+def coefficient_ok(+s: B.Bits,+d: Nat,+f: Shift) -> capped(coefficient(s,d,f)):
+  %Equal.sym(Nat,D.value(D.power(s,d)),B.value(size(Q.den(s),d)),volume(s,d)) :
+    ({0n == 0n : Nat} & M.Le(B.value(count(Q.den(s),d,f)),_))
+  ({==},overlap(Q.den(s),d,f))
+
+# For a congruence modulo L and real radius 1/(2r), choose side
+# d*n*(L*r)^2. The mass outside the neighborhood is at most 1/(2n).
+# All four inputs and the output use positive predecessor encoding.
+def side(d: Nat,l: B.Bits,r: B.Bits,n: B.Bits) -> B.Bits:
+  +z = Q.both(l,r)
+  Q.both(Q.both(B.encode(d),n),Q.both(z,z))
+
+def square(+x: Nat) -> Nat: Nat.mul(x,x)
+def side_ok(+d: Nat,+l: B.Bits,+r: B.Bits,+n: B.Bits) ->
+  {D.value(side(d,l,r,n)) ==
+   Nat.mul(Nat.mul(1n+d,D.value(n)),square(Nat.mul(D.value(l),D.value(r)))) : Nat}:
+  +z = Q.both(l,r)
+  +x = D.value(side(d,l,r,n))
+  +a = Q.both(B.encode(d),n)
+  %D.both(l,r) : {x == Nat.mul(Nat.mul(1n+d,D.value(n)),square(_)) : Nat}
+  %D.both(z,z) : {x == Nat.mul(Nat.mul(1n+d,D.value(n)),_) : Nat}
+  %P.encode(d) : {x == Nat.mul(Nat.mul(1n+_,D.value(n)),D.value(Q.both(z,z))) : Nat}
+  %D.both(B.encode(d),n) : {x == Nat.mul(_,D.value(Q.both(z,z))) : Nat}
+  D.both(a,Q.both(z,z))

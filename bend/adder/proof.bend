@@ -145,3 +145,27 @@ def mul(+w: B.Bits, +v: B.Bits) ->
           %mul(x,v) :
             {B.value(B.add(v,B.Digit{False{},B.mul(x,v)})) == Nat.add(B.value(v),Nat.double(_)) : Nat}
           add(v,B.Digit{False{},B.mul(x,v)})
+
+def comm(+x: Nat, +y: Nat) -> {Nat.add(x,y) == Nat.add(y,x) : Nat}:
+  match x:
+    case 0n: Equal.sym(Nat,Nat.add(y,0n),y,zero(y))
+    case 1n+p:
+      %Equal.sym(Nat,Nat.add(y,1n+p),1n+Nat.add(y,p),succ(y,p)) :
+        {1n+Nat.add(p,y) == _ : Nat}
+      %comm(p,y) : {1n+Nat.add(p,y) == 1n+_ : Nat}
+      {==}
+
+def swap(+x: Nat,+y: Nat,+z: Nat) ->
+  {Nat.add(x,Nat.add(y,z)) == Nat.add(y,Nat.add(x,z)) : Nat}:
+  %assoc(y,x,z) : {Nat.add(x,Nat.add(y,z)) == _ : Nat}
+  %comm(x,y) : {Nat.add(x,Nat.add(y,z)) == Nat.add(_,z) : Nat}
+  Equal.sym(Nat,Nat.add(Nat.add(x,y),z),Nat.add(x,Nat.add(y,z)),assoc(x,y,z))
+
+def mul_succ(+x: Nat,+y: Nat) ->
+  {Nat.mul(x,1n+y) == Nat.add(x,Nat.mul(x,y)) : Nat}:
+  match x:
+    case 0n: {==}
+    case 1n+k:
+      %swap(y,k,Nat.mul(k,y)) : {Nat.mul(1n+k,1n+y) == 1n+_ : Nat}
+      %mul_succ(k,y) : {Nat.mul(1n+k,1n+y) == 1n+Nat.add(y,_) : Nat}
+      {==}
