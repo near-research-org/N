@@ -5,6 +5,7 @@ import ./adder/peak.bend as P
 import ./math/rational.bend as R
 import ./math/complex.bend as Z
 import ./math/isqrt.bend as I
+import ./math/radix.bend as X
 import ./primes/division.bend as D
 
 # Operator notation shares the binary representation and the observed gates.
@@ -22,6 +23,10 @@ def N.is_eq(x: N, y: N) -> Bool: D.equal(x,y)
 def divmod(x: N, y: N) -> Maybe<D.QR>: D.divmod(x,y)
 def isqrt(x: N) -> N: D.trim(I.root(x))
 def maximum(xs: List<&2,N>) -> N: P.peak(xs)
+
+# Least significant digit first. Reduce each entry before packing.
+def pack_residues(base: N,xs: List<&2,N>) -> Maybe<N>: X.encode(X.base(base),xs)
+def unpack_digits(base: N,width: Nat,x: N) -> Maybe<List<&2,N>>: X.decode(X.base(base),width,x)
 
 def Q() -> Data: R.Q
 def Q.add(x: Q, y: Q) -> Q: R.add(x,y)

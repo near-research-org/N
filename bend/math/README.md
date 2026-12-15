@@ -13,6 +13,15 @@ positive. The proof covers arbitrary bit strings, including leading
 zeros, and extends to powers. The [Fourier filter](../flow/fejer.bend)
 uses this for the number of positions in a box.
 
+[Radix packing](radix.bend) takes a list of binary naturals. At base
+$b>0$ it stores $x\bmod b$ in the low digit and multiplies the code
+of the remaining entries by $b$. `limit` proves that $d$ entries fit
+below $b^d$. Euclidean division recovers the digits even for inputs
+with spare high bits. `same` proves equal codes of the same width have
+identical reduced entries. In base five, packing $[8,4,0]$ gives $23$
+and decoding at width three returns $[3,4,0]$. See the
+[public API checks](../examples/check.bend).
+
 [Finite sums](sums.bend) adds pointwise comparisons over a list of
 records. Its `split` proof separates the total of a sum into the two
 column totals. The `transfer` and `attach` lemmas carry signed bounds

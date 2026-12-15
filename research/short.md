@@ -468,10 +468,60 @@ Dropping two copies of the fixed point $6$ changes $(12,6)$ to
 $(4,6)$ while preserving both path count and total weight. This
 explains why the cover identity and the size check are separate.
 
-The maps and finite domains remain inputs. Constructing them on the
-adelic quotient with a uniform bound at every required scale, and
-proving the full equivariant expansion including finite-order complex
-factors, remain open in N.
+### Counting the reduced matrices
+
+The [unfolding proof](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/SeesawTheorem.lean#L115-L123)
+uses its size bound when the twist has no selected places. Two
+different numbers enter here. The [level norm](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/IndexTypes.lean#L195)
+is then an empty product, hence one. The [residue ring size](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/PairTensorData.lean#L188-L189)
+at the principal level is $g^f$. It controls the number of possible matrices.
+
+For the first number, if each $D_j$ divides a power of one then
+$D_j=1$. Since the positive multiplicity times its cleared weight
+equals $D_j$, every weight is one. [Bend proves](../bend/volume/level_one.bend)
+that the total weight is exactly the number of paths, and the
+unfolded sum agrees with the original sum without any rescaling.
+
+For the second number, the [index argument](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/Lib/Adelic/Unitary/CongruenceLevel.lean#L394-L402)
+bounds the image of reduction by the number of square matrices.
+Given matrix labels for the cut representatives, [Bend](../bend/volume/level_image.bend)
+checks that each matrix has exactly $d_j^2$ entries and that the
+codes of their reductions are distinct. [Packing](../bend/math/radix.bend)
+uses base $g^f$. Every code lies below $(g^f)^{d_j^2}$.
+[Sorting just those codes](../bend/volume/finite_image.bend) and
+checking strict descent gives the bound on the number of cut points.
+This count uses only the labels of ring elements. It needs no
+identification of the residue ring with the integers modulo $g^f$.
+
+The [block dimensions](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/IndexTypes.lean#L248-L275)
+give $d_j=r+jt$. Using the rank parameters in
+`6305be4:math/rh/grh/Scales.lean`, put $t=5r$ and
+$n_m=\max(r+1-m,0)+m(t+1)$. [The rank comparison](../bend/volume/level_rank.bend)
+gives $d_j\le n_m$ for $j\le m$. For $s\le m$ stages the
+[combined bound](../bend/volume/level_plan.bend) is
+$$
+\prod_{j<s}|T_j|
+\le (g^f)^{\sum_{j<s}(r+jt)^2}
+\le \left(g^{f n_m^2}\right)^s.
+$$
+The last base is the historical [cutBound](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/GradingsOfY.lean#L211-L212).
+The first inequality retains the smaller ranks of the early stages.
+
+In the [example](../bend/volume/level_sample.bend) the six vertices
+of the two triangles are exactly the invertible two-by-two matrices
+over the two-element field. Left multiplication by
+$\left(\begin{smallmatrix}0&1\\1&1\end{smallmatrix}\right)$ rotates
+each triangle. Swapping columns exchanges them. The cut picks
+one vertex per triangle. Its two weights are both one. Summing the
+packed labels and counting the elements gives $(60,6)$ by either
+route. Replacing one representative with a different integer lift
+of the other leaves the cut size unchanged and fails the reduction check.
+
+The general proof takes the finite domains, maps and representatives
+as inputs. Deriving them from the adelic quotient at all required
+levels, proving the kernel inclusion that ensures distinct reductions,
+and constructing the full equivariant expansion with finite-order
+complex factors remain open in N.
 
 ### Bounding the weighted sum
 

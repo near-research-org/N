@@ -49,6 +49,12 @@ Use the actual divisor. The result of division is `Some{Divided{q,r}}`
 when the divisor is positive and `None{}` at zero, including a zero
 with spare high bits. The maximum of the empty list defaults to zero.
 
+Use `pack_residues(base,xs)` and `unpack_digits(base,width,x)` for
+[fixed-width residue labels](math/radix.bend), least significant first.
+Packing reduces each entry modulo the given base. Decoding uses the supplied
+width so high zero digits survive. Both operations return `None{}` for base
+zero. Decoding also rejects a value that exceeds the requested width.
+
 | Symbol or operation | Path | Scope |
 |---|---|---|
 | ℕ, +, −, ×, ≤ | [binary](adder/binary.bend), [order](adder/order.bend) | Inductive proofs on bit strings, with saturating natural subtraction. |

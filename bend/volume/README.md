@@ -307,6 +307,20 @@ rescales the actual binary weights and proves the same normalized
 bound. See the [mixed example](multi_sample.bend) and
 [proof](../../research/short.md#composing-finite-cuts).
 
+When the cut points come with matrix representatives,
+[level_image](level_image.bend) checks the number of entries and
+distinguishes their reductions using [radix packing](../math/radix.bend).
+[The cardinality proof](finite_image.bend) sorts only the codes present.
+[level_plan](level_plan.bend) bounds the total weight with the ranks
+of the individual stages or the [final rank](level_rank.bend).
+The callback takes the stage number and the label of a cut point.
+It returns the matrix entries as a flat list of binary naturals.
+
+[level_one.bound](level_one.bend) uses the historical rank schedule
+and the divisibility witnesses at level norm one. The matrix alphabet
+can still have many elements. See [the six-element action](level_sample.bend)
+and [derivation](../../research/short.md#counting-the-reduced-matrices).
+
 [`jet_chain.bend`](jet_chain.bend) multiplies signed integer matrices
 into vectors, checking dimensions and a squared norm bound at every
 step. `bound` prices the weighted sum. `uniform` uses one limit for

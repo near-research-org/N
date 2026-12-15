@@ -160,6 +160,10 @@ when the action has a common fixed point.
 finite depth to inputs depending jointly on all labels. It multiplies
 the weight bounds and clears the denominators to a common power
 given the local divisibility witnesses.
+[The matrix count](short.md#counting-the-reduced-matrices) derives
+the uniform bound for the empty set of twist places when the supplied
+representatives reduce to distinct matrices. It also bounds the
+exponent by counting entries at the actual ranks.
 Bend checks each matrix step, prices the weighted sum and recovers the
 savings from cancellation. Deriving the class data and actions from
 the geometry, expanding the invariant tensor with the required bounds,
