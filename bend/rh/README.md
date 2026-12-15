@@ -175,6 +175,8 @@ out the half-unit budget for every translate count. See the
 [paired calculation](../../research/short.md#paying-for-both-changes).
 
 The same selection now starts with [four signed points](../volume/chain_sample.bend).
+[Paired sign changes](../volume/paired_lift.bend) prove invariance
+for every coordinate and target directly from the adjacent matrices.
 [Averaging](../volume/class_descent.bend) reduces them to two classes.
 [The expansion proof](../volume/class_chain.bend) identifies the
 direct calculation with the signed matrix paths used for their bounds.

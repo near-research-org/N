@@ -5,6 +5,8 @@ import ./branch_sum.bend as S
 import ./chain_orbit.bend as R
 import ./class_chain.bend as T
 import ./class_descent.bend as E
+import ./paired_lift.bend as Pairing
+import ./sign_pair.bend as Sign
 import ./mean_sample.bend as Pair
 import ./rail_balance.bend as Bal
 import ./jet_chain.bend as J
@@ -18,12 +20,9 @@ def z() -> C.Atom: C.num(0n,0n)
 def p() -> C.Atom: C.num(1n,0n)
 def n() -> C.Atom: C.num(0n,1n)
 def seed() -> S.Vector: [z(),z(),p()]
-def neg(x: C.Atom) -> C.Atom:
-  match x:
-    case C.Diff{a,b}: C.Diff{b,a}
-
 def product(+a: C.Atom,+b: C.Atom) -> J.Matrix:
-  [[a,z(),b],[z(),a,b],[neg(b),neg(b),a]]
+  [[a,z(),b],[z(),a,b],[Sign.neg(b),Sign.neg(b),a]]
+
 def times(+a: C.Atom,+b: C.Atom) -> J.Step: J.Jet{R.length(a,b),product(a,b)}
 def matrix() -> J.Matrix: product(z(),p())
 def root() -> J.Step: times(z(),p())
@@ -47,26 +46,24 @@ def kernel(x: Nat,j: Nat,g: Nat,h: Nat) -> J.Step:
 
 # The two signs of each intermediate basis element form a free
 # orbit. Changing sign negates the two adjacent linear maps.
-def opposite(xs: S.Vector) -> S.Vector:
-  match xs:
-    case Nil{}: []
-    case x <> tail: neg(x) <> opposite(tail)
-def reverse(rows: J.Matrix) -> J.Matrix:
-  match rows:
-    case Nil{}: []
-    case r <> tail: opposite(r) <> reverse(tail)
-def invert(s: J.Step) -> J.Step:
-  match s:
-    case J.Jet{k,m}: J.Jet{k,reverse(m)}
-
 def lift(x: Nat,j: Nat,g: Nat,h: Nat) -> J.Step:
   match j g h:
     case 0n +u 0n: kernel(x,0n,u,0n)
     case 0n +u 1n: kernel(x,0n,u,1n)
-    case 0n +u 2n+v: invert(kernel(x,0n,u,v))
-    case 1n+y 0n +v: kernel(x,1n+y,0n,v)
-    case 1n+y 1n +v: kernel(x,1n+y,1n,v)
-    case 1n+y 2n+u +v: invert(kernel(x,1n+y,u,v))
+    case 0n +u 2n+v: Sign.invert(kernel(x,0n,u,v))
+    case 1n 0n +v: kernel(x,1n,0n,v)
+    case 1n 1n +v: kernel(x,1n,1n,v)
+    case 1n 2n+u +v: Sign.invert(kernel(x,1n,u,v))
+    case 2n+y +u +v: kernel(x,2n+y,u,v)
+
+# These are equalities on the matrices. They make no reference to
+# the output of the chain. The two pairs are (0,2) and (1,3).
+def pair_zero(+h: Nat) -> Pairing.All(~lift,[],1n,0n,1n,0n,2n,0n,h):
+  ((({==},{==}),{==}),{==})
+def pair_one(+h: Nat) -> Pairing.All(~lift,[],1n,0n,1n,0n,3n,1n,h):
+  ((({==},{==}),{==}),{==})
+def pairs(+h: Nat) -> Pairing.Family(~lift,~Pair.move,[],1n,0n,1n,h,2n):
+  ({==},(pair_one(h),({==},(pair_zero(h),{==}))))
 
 def weights() -> T.Support: [B.encode(1n)]
 def full(h: Nat) -> T.Tree: T.build(~input,~lift,[4n,1n],weights(),0n,h)
@@ -101,21 +98,23 @@ def stable(h: Nat,i: Nat) -> Bool:
 def average(+h: Nat) -> C.Point:
   C.At{Bal.divide(1n,E.at(2n,full(h))),Bal.divide(1n,E.at(1n,full(h)))}
 
-def integral(+h: Nat,real: {stable(h,2n) == True{} : Bool},imag: {stable(h,1n) == True{} : Bool}) ->
-  {R.value(T.paths(data(h))) == average(h) : C.Point}:
+def invariant(+h: Nat,+i: Nat) -> {stable(h,i) == True{} : Bool}:
+  Pairing.joint(~input,~lift,~Pair.move,[],1n,[],weights(),h,i,2n,pairs(h))
+
+def integral(+h: Nat) -> {R.value(T.paths(data(h))) == average(h) : C.Point}:
   +l = R.value(T.paths(data(h)))
   %Equal.sym(C.Atom,Bal.divide(1n,E.at(2n,full(h))),E.at(2n,data(h)),
-    E.recover(~input,~lift,~Pair.move,[],[1n],weights(),h,2n,1n,2n,4n,Pair.free(),real)) :
+    E.recover(~input,~lift,~Pair.move,[],[1n],weights(),h,2n,1n,2n,4n,Pair.free(),invariant(h,2n))) :
     {l == C.At{_,Bal.divide(1n,E.at(1n,full(h)))} : C.Point}
   %Equal.sym(C.Atom,Bal.divide(1n,E.at(1n,full(h))),E.at(1n,data(h)),
-    E.recover(~input,~lift,~Pair.move,[],[1n],weights(),h,1n,1n,2n,4n,Pair.free(),imag)) :
+    E.recover(~input,~lift,~Pair.move,[],[1n],weights(),h,1n,1n,2n,4n,Pair.free(),invariant(h,1n))) :
     {l == C.At{E.at(2n,data(h)),_} : C.Point}
   agree(data(h))
 
-def point_a() -> {R.value(a()) == C.point(2n,0n,0n,1n) : C.Point}: integral(0n,{==},{==})
-def point_b() -> {R.value(b()) == C.point(1n,0n,0n,0n) : C.Point}: integral(1n,{==},{==})
-def point_c() -> {R.value(c()) == C.point(2n,0n,0n,0n) : C.Point}: integral(2n,{==},{==})
-def point_d() -> {R.value(d()) == C.point(0n,1n,0n,0n) : C.Point}: integral(3n,{==},{==})
+def point_a() -> {R.value(a()) == C.point(2n,0n,0n,1n) : C.Point}: integral(0n)
+def point_b() -> {R.value(b()) == C.point(1n,0n,0n,0n) : C.Point}: integral(1n)
+def point_c() -> {R.value(c()) == C.point(2n,0n,0n,0n) : C.Point}: integral(2n)
+def point_d() -> {R.value(d()) == C.point(0n,1n,0n,0n) : C.Point}: integral(3n)
 
 def left() -> O.Clears(C.orbit(R.value(a()),R.value(b())),2n,6n):
   R.pass(a(),b(),6n,ready_a(),ready_b(),{==})

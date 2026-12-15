@@ -147,11 +147,15 @@ class counts, [the expansion](short.md#generating-the-paths) proves
 agreement of the direct class sums with the individual paths and
 counts their weights. [Finite averaging](short.md#averaging-at-an-intermediate-level)
 now reduces a level to representatives when the action covers its
-points once and the combined integrand is invariant. Bend checks each
-matrix step, prices the weighted sum and recovers the savings from
-cancellation. Establishing the required tensor invariance, deriving
-the class data from the geometry, obtaining the projections and
-proving the fees at all required places remain open.
+points once and the combined integrand is invariant.
+[Two proofs of invariance](short.md#deriving-invariance-before-evaluation)
+use paired sign changes or permutations preserving cover multiplicities.
+The first supplies the quadratic selection for every target and coordinate.
+Bend checks each matrix step, prices the weighted sum and recovers the
+savings from cancellation. Deriving the class data and actions from
+the geometry, expanding the invariant tensor with the required bounds,
+obtaining the projections and proving the fees at all required places
+remain open.
 Identifying the limit with the real logarithm is in prose. The actual fields,
 embeddings and analytic estimates at every scale remain open inside N.
 The link to actual complex subspaces and the real tolerance is in

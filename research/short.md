@@ -272,11 +272,66 @@ to 13 and 15, so the signed integral is $(13-15)/2=-1$, equal to
 $2-3$. Doubling the second weight breaks invariance.
 
 The theorem only needs the checked covering and signed equalities.
-It also applies to partitions without a group law. The finite test
-certifies a chosen kernel, coordinate and endpoint. The corresponding
-universal tensor invariance, the construction of the adelic classes
-and the passage from the actual integral to these finite data remain
-open in N.
+It also applies to partitions without a group law.
+
+### Deriving invariance before evaluation
+
+In the [compact proof](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/GoodDatumExists.lean#L121-L132),
+the action fixes an element of the paired tensor space. Flattening
+the pairs and applying any linear test preserves this equality.
+The [preceding step](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/SeesawTheorem.lean#L119-L151)
+uses a permutation of cosets, preservation of their cover multiplicities
+and equivariance of evaluation. Bend implements two finite instances of
+this reasoning.
+
+**Changing both signs.** At a pair of intermediate points let each
+incoming matrix $A$ and outgoing matrix $B$ change to $-A$ and $-B$.
+[Negation](../bend/volume/sign_pair.bend) exchanges the two binary
+components of a signed entry. The identity $(-b)(-a)=ba$ holds on
+the stored components themselves, by [commutativity of binary
+addition](../bend/adder/symmetry.bend). It holds before summing over
+any matrix index. [The proof for a chain](../bend/volume/paired_lift.bend)
+pushes the sign through the incoming sum, cancels it at the next
+matrix and preserves equality through subsequent sums and lifts.
+This proves the joint equality for every seed, weight list of the
+checked length and coordinate. The [quadratic calculation](../bend/volume/chain_sample.bend)
+supplies the two pairs of matrix identities for arbitrary target $h$.
+
+**Moving terms of a weighted sum.** Let $v_j$ be the vector at
+label $j$, $m_j$ its positive cover multiplicity and $D$ a positive
+common denominator. [The checker](../bend/volume/fixed_sum.bend)
+constructs binary weights $c_j$ by division and proves $c_jm_j=D$.
+It checks the matrix dimensions, a permutation $\pi$ of the labels,
+$m_{\pi(j)}=m_j$ and $K v_j=v_{\pi(j)}$. Thus for every subsequent
+matrix chain $L$ and every coordinate $i$,
+$$
+\left(L K\sum_j c_j v_j\right)_i
+=\sum_j c_{\pi(j)}(L v_{\pi(j)})_i
+=\left(L\sum_j c_j v_j\right)_i.
+$$
+[The linear test](../bend/volume/linear_test.bend) proves this with
+signed equality, so both stored components may increase together.
+[The averaging theorem](../bend/volume/fixed_mean.bend) lets each
+image use a finite sequence of such actions followed by its
+representative's test. With a covering of the points it proves the
+same factor $q$ as above. The permutations act on the labels of the
+sum. They may have fixed points even when the action on the points
+being averaged is free.
+
+In the [three-term example](../bend/volume/datum_sample.bend), take
+$u_x=(x,1)$ for $x=0,2,1$, $v_x=u_x\otimes u_x$ and multiplicities
+$1,1,2$. With $D=2$ the weights are $2,2,1$. The reflection
+$A(x,y)=(2y-x,y)$ exchanges the first two inputs and fixes the third.
+The action $K=A\otimes A$ fixes the cleared sum $(9,5,5,5)$.
+Its first coordinate changes representation from $9-0$ to $29-20$.
+The first coordinate and the difference of last and first give
+representative values $9$ and $-4$. Including their two images gives
+$68-58=2(9-4)$. Replacing $2y-x$ with $y-x$ leaves the last coordinate
+unchanged but fails the vector check.
+
+These results certify supplied finite actions. The adelic classes,
+the reduction of the integral to that finite data and the admissible
+expansion in translates with the required bounds remain open in N.
 
 ### Bounding the weighted sum
 

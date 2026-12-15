@@ -258,6 +258,23 @@ proves equality between the normalized full sum and the sum over
 representatives. See [the finite averaging proof](../../research/short.md#averaging-at-an-intermediate-level)
 and [an example where only the sum is invariant](mean_sample.bend).
 
+[`paired_lift.bend`](paired_lift.bend) proves joint invariance when
+both matrices adjacent to an intermediate point change sign.
+[`sign_pair.bend`](sign_pair.bend) proves the underlying product
+identity on the binary components. This supplies the invariance
+proof in [the quadratic example](chain_sample.bend).
+
+[`fixed_sum.bend`](fixed_sum.bend) checks exact inverse multiplicity
+weights, a permutation and its action on vectors. `covers` certifies
+the cleared weights. `invariant` proves equality after any further
+matrix chain using [signed linear tests](linear_test.bend).
+[`fixed_mean.bend`](fixed_mean.bend) accepts a sequence of checked
+actions for each image and derives the finite mean. See the
+[three-term calculation](datum_sample.bend) and
+[proof](../../research/short.md#deriving-invariance-before-evaluation).
+The invariance check uses the matrix entries. Apply `jet_chain.valid`
+separately when using a step's squared norm bound.
+
 [`jet_chain.bend`](jet_chain.bend) multiplies signed integer matrices
 into vectors, checking dimensions and a squared norm bound at every
 step. `bound` prices the weighted sum. `uniform` uses one limit for

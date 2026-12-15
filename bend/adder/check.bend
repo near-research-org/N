@@ -1,6 +1,7 @@
 import Base
 import ./binary.bend as B
 import ./proof.bend as P
+import ./symmetry.bend as Symmetry
 import ./order.bend as O
 
 # Reject even out-of-range readings that happen to decode as two zero bits.

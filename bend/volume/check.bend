@@ -1,5 +1,6 @@
 import Base
 import ./chain_sample.bend as ChainSample
+import ./datum_sample.bend as Datum
 import ./class_sample.bend as ClassSample
 import ./orbit_norm.bend as OrbitNorm
 import ./power_basis.bend as PowerBasis
