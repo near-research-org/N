@@ -1,0 +1,37 @@
+{
+  "name": "n",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./sdk": "./tools/sdk.ts",
+    "./symbols": "./tools/symbols.ts",
+    "./react": "./react.tsx"
+  },
+  "scripts": {
+    "start": "node tools/cli.ts serve",
+    "dev": "next dev --webpack",
+    "test": "node --test tools/*.test.ts",
+    "viewer": "node tools/cli.ts serve",
+    "build": "next build --webpack",
+    "deploy": "npm run build && wrangler deploy",
+    "postbuild": "cp _redirects out/_redirects"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "decimal.js": "^10.6.0",
+    "esbuild": "0.28.2",
+    "koffi": "^3.5.0",
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2",
+    "wrangler": "4.173.1"
+  }
+}

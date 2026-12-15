@@ -1,0 +1,177 @@
+[
+  {
+    "es": "Te doy una lista infinita. Y te apuesto que puedo encontrar algo que le falta.",
+    "en": "I give you an infinite list. And I bet I can find something missing from it.",
+    "chapter": 0,
+    "start": 0.0,
+    "end": 5.504
+  },
+  {
+    "es": "Mira esta flecha. Cada vez que vuelve a apuntar hacia arriba, puedes elegir en qué sentido dará la siguiente vuelta.",
+    "en": "Watch the arrow. Each time it points straight up again, you can choose which way it turns next.",
+    "chapter": 0,
+    "start": 5.504,
+    "end": 12.2427
+  },
+  {
+    "es": "Primero gira hacia la izquierda. Ahora, hacia la derecha. Imagina que sigues eligiendo para siempre.",
+    "en": "First it turns to the left. Now to the right. Imagine you keep choosing forever.",
+    "chapter": 0,
+    "start": 12.2427,
+    "end": 18.0853
+  },
+  {
+    "es": "A toda esa historia de giros la llamaremos una ruta. ¿Podrías hacer una lista que incluyera todas las rutas posibles?",
+    "en": "Let’s call that whole history of turns a path. Could you make a list that included every possible path?",
+    "chapter": 0,
+    "start": 18.0853,
+    "end": 25.1867
+  },
+  {
+    "es": "Puedes numerar los lugares de la lista con los números naturales. Pero hay tantas rutas como números reales. A ese infinito lo llamamos el continuo.",
+    "en": "You can number the places on the list with the counting numbers. But there are as many paths as real numbers. We call that infinity the continuum.",
+    "chapter": 0,
+    "start": 25.1867,
+    "end": 34.5067
+  },
+  {
+    "es": "En París, en mil novecientos, David Hilbert preguntó si entre esos dos tamaños de infinito cabía un tercero.",
+    "en": "In Paris, in nineteen hundred, David Hilbert asked whether a third size of infinity could fit between those two.",
+    "chapter": 0,
+    "start": 34.5067,
+    "end": 42.1627
+  },
+  {
+    "es": "La hipótesis del continuo dice que no. Después del infinito que puedes enumerar, viene directamente el continuo.",
+    "en": "The continuum hypothesis says no. After the infinity you can list, the continuum comes next.",
+    "chapter": 0,
+    "start": 42.1627,
+    "end": 49.3733
+  },
+  {
+    "es": "Para demostrarlo, tendrías que descartar todos los tamaños intermedios. Ahí está la dificultad.",
+    "en": "To prove it, you’d have to rule out every intermediate size. That’s the hard part.",
+    "chapter": 1,
+    "start": 49.3733,
+    "end": 55.2587
+  },
+  {
+    "es": "Kurt Gödel y Paul Cohen descubrieron algo sorprendente sobre las reglas habituales de la teoría de conjuntos.",
+    "en": "Kurt Gödel and Paul Cohen discovered something surprising about the usual rules of set theory.",
+    "chapter": 1,
+    "start": 55.2587,
+    "end": 61.784
+  },
+  {
+    "es": "Si esas reglas son coherentes, puedes añadir la hipótesis sin provocar una contradicción. También puedes añadir lo contrario.",
+    "en": "If those rules are consistent, you can add the hypothesis without causing a contradiction. You can also add its opposite.",
+    "chapter": 1,
+    "start": 61.784,
+    "end": 70.4
+  },
+  {
+    "es": "Así que esas reglas, por sí solas, dejan abierta la pregunta de Hilbert.",
+    "en": "So those rules alone leave Hilbert’s question open.",
+    "chapter": 1,
+    "start": 70.4,
+    "end": 75.136
+  },
+  {
+    "es": "En 𝒩, cambiamos la pregunta. Si restringimos los giros que puedes dar, ¿cuánta libertad queda?",
+    "en": "In 𝒩, we change the question. If we restrict the turns you can take, how much freedom is left?",
+    "chapter": 2,
+    "start": 75.136,
+    "end": 81.704
+  },
+  {
+    "es": "Prueba esta regla. Cada giro se tiene que repetir. Dos vueltas a la izquierda, o dos a la derecha.",
+    "en": "Try this rule. Every turn has to be repeated. Twice to the left, or twice to the right.",
+    "chapter": 2,
+    "start": 81.704,
+    "end": 87.8027
+  },
+  {
+    "es": "Parece que hemos perdido la mitad de las decisiones. ¿Habremos encontrado un infinito más pequeño?",
+    "en": "It feels like we’ve lost half the choices. Have we found a smaller infinity?",
+    "chapter": 2,
+    "start": 87.8027,
+    "end": 93.3467
+  },
+  {
+    "es": "Toma cualquier ruta que imagines. Repite cada giro. Ahora tienes una ruta que cumple la regla.",
+    "en": "Take any path you can imagine. Repeat each turn. Now you have a path that obeys the rule.",
+    "chapter": 2,
+    "start": 93.3467,
+    "end": 99.6373
+  },
+  {
+    "es": "Para recuperar la original, basta con mirar el primer giro de cada pareja. No se perdió una sola decisión.",
+    "en": "To get the original back, just watch the first turn in each pair. You haven’t lost a single choice.",
+    "chapter": 2,
+    "start": 99.6373,
+    "end": 106.592
+  },
+  {
+    "es": "Volvamos a la apuesta. Tú me das tu lista de rutas con giros dobles. Yo voy a construir una que falta.",
+    "en": "Back to our bet. You give me your list of paths with doubled turns. I’ll build one that’s missing.",
+    "chapter": 3,
+    "start": 106.592,
+    "end": 112.9467
+  },
+  {
+    "es": "Mira la primera pareja de tu primera ruta. Va a la izquierda. La mía irá dos veces a la derecha.",
+    "en": "Watch the first pair on your first path. It goes left. Mine will go right twice.",
+    "chapter": 3,
+    "start": 112.9467,
+    "end": 118.704
+  },
+  {
+    "es": "De tu segunda ruta, miro la segunda pareja. Va a la derecha. La mía irá dos veces a la izquierda.",
+    "en": "On your second path, I check the second pair. It goes right. Mine will go left twice.",
+    "chapter": 3,
+    "start": 118.704,
+    "end": 124.7387
+  },
+  {
+    "es": "En la tercera ruta invierto la tercera decisión. Y así sigo, sin cambiar ninguno de los giros anteriores.",
+    "en": "On the third path, I reverse the third choice. I keep going, without changing a single earlier turn.",
+    "chapter": 3,
+    "start": 124.7387,
+    "end": 131.7973
+  },
+  {
+    "es": "Elige cualquier lugar de tu lista. Justo en esa decisión, tu ruta y la mía giran en sentidos opuestos.",
+    "en": "Pick any place on your list. At that very choice, your path and mine turn in opposite directions.",
+    "chapter": 3,
+    "start": 131.7973,
+    "end": 138.3867
+  },
+  {
+    "es": "Mi ruta cumple la regla y no aparece en tu lista. Y el mismo procedimiento funciona con cualquier lista que me des.",
+    "en": "My path obeys the rule and is missing from your list. And the same procedure works for any list you give me.",
+    "chapter": 3,
+    "start": 138.3867,
+    "end": 145.5947
+  },
+  {
+    "es": "Las repeticiones pueden ser más largas. Basta con que en cada paso sepamos construir dos continuaciones permitidas que empiecen con giros opuestos.",
+    "en": "The repetitions can be longer. All we need at every step is a way to build two allowed continuations that start with opposite turns.",
+    "chapter": 3,
+    "start": 145.5947,
+    "end": 154.5733
+  },
+  {
+    "es": "Siempre podemos leer qué opción se eligió. Por eso, dentro de esas rutas, sigue cabiendo todo el continuo.",
+    "en": "We can always read back which option was chosen. That’s why the entire continuum still fits inside those paths.",
+    "chapter": 3,
+    "start": 154.5733,
+    "end": 162.3787
+  },
+  {
+    "es": "Esa es la respuesta para las familias que admiten esta construcción. La pregunta original abarca cualquier conjunto de números reales.",
+    "en": "That answers the question for families with this construction. The original question covers every set of real numbers.",
+    "chapter": 3,
+    "start": 162.3787,
+    "end": 170.7413
+  }
+]

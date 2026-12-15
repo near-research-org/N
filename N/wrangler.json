@@ -1,0 +1,26 @@
+{
+  "name": "n-hilbert-problems",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "pedroavj.com/hilbert-problems",
+      "zone_name": "pedroavj.com"
+    },
+    {
+      "pattern": "pedroavj.com/hilbert-problems/*",
+      "zone_name": "pedroavj.com"
+    }
+  ],
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/hilbert-problems/es.mp3",
+      "/hilbert-problems/en.mp3"
+    ]
+  },
+  "main": "worker.ts"
+}
