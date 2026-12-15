@@ -642,9 +642,68 @@ three copies at position zero and cancels at positions one and two.
 
 The bridge from the actual adelic characters to these finite
 coordinates still needs the relevant conductors, trace normalizations
-and admissibility of the translations. The interpretation at a
-complex root is in prose. Bounds on the signed coefficient vectors
-also need to be related to the norms used in the height argument.
+and admissibility of the translations.
+
+### Measuring a phase change
+
+The [historical inner product](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/Lib/Weil/Construction/Projections.lean#L35-L36)
+is unchanged by a simultaneous translation. The ordinary squared
+length of the stored coefficients can change even in a single lap.
+In the ternary example $(0,1)$ goes to $(-1,-1)$. The squared length
+doubles although the two values are $z$ and $z^2$.
+
+Append a zero at the omitted power of every position. For each
+resulting list $c=(c_0,\ldots,c_{N-1})$ use the integer
+$$
+ E(c)=\sum_{i,j=0}^{N-1}(c_i-c_j)^2.
+$$
+Sum this over all positions. The ternary value is
+$4(u^2-uv+v^2)$, equal to 4 on all three states of the lap.
+
+**What Bend proves.** For phase advance $e$, the new coefficient
+at $i$ is $c_{i-e}-c_{N-1-e}$ with subscripts modulo $N$.
+Indeed multiplication by $z^e$ cycles the slots. Subtracting a
+common value resets the final slot to zero and changes the
+polynomial by a multiple of $1+z+\cdots+z^{N-1}$. The
+[common value cancels](../bend/volume/phase_distance.bend)
+in every signed difference. [Reindexing](../bend/math/cyclic_sum.bend)
+the two sums separately proves [invariance](../bend/volume/phase_energy.bend)
+of $E$. The same reindexing applies along each position coordinate
+even when the phase depends on the entire input position.
+
+[The direct action](../bend/volume/weyl_field.bend) reads a requested
+output block by undoing the displacement and applying the phase at the
+recovered source. The theorem `exact` proves equality of the two
+totals for every word and input at the word's rank. No matrix or
+permutation certificate is required. [The dense calculation](../bend/volume/weyl_energy.bend)
+checks dimensions and signed coefficients at every step and proves
+preservation for accepted chains. Agreement of the two implementations
+on arbitrary dense inputs still requires this check.
+[The tests](../bend/volume/energy_sample.bend) reject a reversed
+phase with the correct energy. A ternary vector occupying all
+positions retains 100 through three different words. The rank-two
+binary case sends $(1,2,3,4)$ to $(-3,4,1,-2)$ and retains 60.
+
+**Comparison in ordinary mathematics.** Expanding the differences gives
+$$
+ E(c)=2N\sum_i c_i^2-2\left(\sum_i c_i\right)^2
+ = 2\sum_{r=1}^{N-1}\left|\sum_i c_i z^{ri}\right|^2 .
+$$
+For the second equality include $r=0$ first. Each cross term with
+distinct indices sums to zero by the finite geometric series, and
+each diagonal term occurs $N$ times. Removing $r=0$ subtracts the
+squared coefficient sum. Thus this is a sum over **all** nontrivial
+roots. For example $1+z^2$ vanishes at $\mathrm i$ but equals 2
+at $-1$, giving $E=8$ for $N=4$. The invariant alone cannot recover
+the value at a selected root.
+
+The pairs involving the omitted zero give $2\sum_i c_i^2\le E(c)$.
+The expansion gives $E(c)\le 2N\sum_i c_i^2$. For any number of
+these moves at one modulus and rank, the squared coefficient norm
+therefore grows by at most a factor $N$ **over the whole chain**.
+This comparison and the complex interpretation are in prose.
+The actual adelic inner product and height normalization still
+need an identification with the geometric data.
 
 ### Counting the reduced matrices
 

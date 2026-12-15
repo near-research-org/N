@@ -358,6 +358,30 @@ each term. [The ternary case](weyl_sample.bend) checks phase rotation
 and cancellation. See [the phase calculation](../../research/short.md#the-phase-of-a-translation)
 for the representation and its limits.
 
+For a single output coefficient, use [weyl_field](weyl_field.bend)
+as `G` and [phase_energy](phase_energy.bend) as `E`. Start with a
+flat signed vector `v` in the same order as the matrix columns.
+
+```bend
++field = G.apply(ms,G.Plain{v})
++coefficient = E.read(p,G.block(p,field,x),i)
++total = G.energy(p,d,field)
+```
+
+Use the predecessor `p` of the modulus, a reduced target position
+`x` of length `d` equal to the word's rank and a phase index
+`i` below the modulus. The final index reads as signed zero.
+A direct read follows just the contributing position. The total
+visits every position and sums squared differences over ordered
+pairs of phase slots. `G.exact` proves the total is invariant.
+The direct read zero-extends short vectors and ignores entries
+past the specified box. For strict dimensions and a matrix output,
+[weyl_energy.verify](weyl_energy.bend) computes the product and
+checks every signed coefficient. `chain` proves invariance over a
+list of accepted words. [Examples](energy_sample.bend) include
+an incorrect output with the right total. See [the comparison with
+the coefficient norm](../../research/short.md#measuring-a-phase-change).
+
 When the cut points come with matrix representatives,
 [level_image](level_image.bend) checks the number of entries and
 distinguishes their reductions using [radix packing](../math/radix.bend).
