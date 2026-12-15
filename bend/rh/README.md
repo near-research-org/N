@@ -85,7 +85,10 @@ and a total frequency allowance. [The proof](pivots.bend) derives
 the final kernel bound in the frame's own context. The packet estimate
 must use that exact endpoint. The proof cancels the strictly positive
 retained fraction and uses the resulting moment bound in the
-[frame inequality](../../research/spread.md). A bound on the mean
+[frame inequality](../../research/spread.md). For finite integer
+coordinates [the square calculation](../volume/square.bend) proves
+the overlap bound used in [compression](../volume/compression.bend).
+A bound on the mean
 inverse-image rank gives a [total gain bound](../volume/nullity.bend).
 [The scan](../volume/offers.bend) extracts a qualifying translate with
 its successor witness. The [selection proof](../volume/selection.bend)

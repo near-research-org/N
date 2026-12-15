@@ -21,11 +21,7 @@ def scaled(ks: List<&2,Nat>,+p: Nat) -> Nat:
 
 def four(+a: Nat,+b: Nat,+c: Nat,+d: Nat) ->
   {Nat.add(Nat.add(a,b),Nat.add(c,d)) == Nat.add(Nat.add(a,c),Nat.add(b,d)) : Nat}:
-  +y = Nat.add(Nat.add(a,c),Nat.add(b,d))
-  %Equal.sym(Nat,Nat.add(Nat.add(a,b),Nat.add(c,d)),Nat.add(a,Nat.add(b,Nat.add(c,d))),
-    P.assoc(a,b,Nat.add(c,d))) : {_ == y : Nat}
-  %P.swap(c,b,d) : {Nat.add(a,_) == y : Nat}
-  Equal.sym(Nat,y,Nat.add(a,Nat.add(c,Nat.add(b,d))),P.assoc(a,c,Nat.add(b,d)))
+  P.interchange(a,b,c,d)
 
 def sum(+xs: F.Choices,+ks: List<&2,Nat>,+p: Nat,+v: Nat,h: Fits(xs,ks,p,v)) ->
   {Nat.add(scaled(ks,p),F.total(xs)) == Nat.mul(F.count(xs),Nat.mul(v,p)) : Nat}:

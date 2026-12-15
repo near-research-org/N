@@ -6,7 +6,9 @@ import ../math/complex.bend as Z
 import ../math/rational.bend as Q
 import ./basis.bend as A
 import ./offers.bend as F
-import ./nullity.bend as N
+import ./average.bend as R
+import ./compression.bend as C
+import ./frame.bend as Mx
 import ./fill.bend as H
 import ./selection.bend as S
 
@@ -23,6 +25,38 @@ def basis(m: Nat) -> H.Block:
     case 1n: [axis(False{})]
     case 2n: [axis(True{})]
     case 3n+k: [axis(False{}),axis(True{})]
+
+# In this orthonormal basis D Y is the identity. Each projector is
+# diagonal. Read its entries from the actual span representatives.
+def diagonal(m: Nat,i: Bool) -> Q.Q: Mx.one_block(axis(i),basis(m))
+
+def scaled(empty: Bool) -> B.Bits:
+  match empty:
+    case True{}: B.End{}
+    case False{}: B.encode(6n)
+
+def entry(m: Nat,i: Bool) -> B.Bits: scaled(Q.zero_test(diagonal(m,i)))
+
+def check_entry(+m: Nat,+i: Bool) -> Q.same(Q.mul(Q.natural(6n),diagonal(m,i)),
+    Q.natural(B.value(entry(m,i)))):
+  match m i:
+    case 0n False{}: {==}
+    case 0n True{}: {==}
+    case 1n False{}: {==}
+    case 1n True{}: {==}
+    case 2n False{}: {==}
+    case 2n True{}: {==}
+    case 3n+k False{}: {==}
+    case 3n+k True{}: {==}
+
+def orthogonal() -> Z.same(Z.inner(axis(False{}),axis(True{})),Z.zero()): {==}
+def unit(+i: Bool) -> Z.same(Z.inner(axis(i),axis(i)),Z.one()):
+  match i:
+    case False{}: {==}
+    case True{}: {==}
+
+def coords(+m: Nat) -> R.Rows:
+  R.More{entry(3n,False{}),entry(m,False{}),R.Last{entry(3n,True{}),entry(m,True{})}}
 
 def push(m: Nat,i: Bool) -> Nat:
   match m i:
@@ -81,19 +115,22 @@ def family(+xs: List<&2,Bool>,+m: Nat,+x: Nat,h: {span(xs) == m : Nat},
       S.twice(span(xs),0n,h,Available(xs,14n),a => b =>
         (F.More{9n,9n,F.Last{9n,9n}},((({==},child(xs,0n,False{},a)),
           ({==},child(xs,0n,True{},b))),
-          N.mean(F.More{9n,9n,F.Last{9n,9n}},[0n,0n],9n,1n,4n,14n,({==},{==}),{==}))))
+          C.mean(F.More{9n,9n,F.Last{9n,9n}},[0n,0n],9n,1n,4n,14n,
+            coords(0n),2n,0n,88n,({==},{==}),{==},{==},{==},{==}))))
     case 1n:
       %S.remove(4n,5n,x,eq) : Available(xs,_)
       S.twice(span(xs),1n,h,Available(xs,5n),a => b =>
         (F.More{0n,9n,F.Last{9n,0n}},((({==},child(xs,1n,False{},a)),
           ({==},child(xs,1n,True{},b))),
-          N.mean(F.More{0n,9n,F.Last{9n,0n}},[1n,0n],9n,1n,4n,5n,({==},{==}),{==}))))
+          C.mean(F.More{0n,9n,F.Last{9n,0n}},[1n,0n],9n,1n,4n,5n,
+            coords(1n),2n,0n,88n,({==},{==}),{==},{==},{==},{==}))))
     case 2n:
       %S.remove(4n,5n,x,eq) : Available(xs,_)
       S.twice(span(xs),2n,h,Available(xs,5n),a => b =>
         (F.More{9n,0n,F.Last{0n,9n}},((({==},child(xs,2n,False{},a)),
           ({==},child(xs,2n,True{},b))),
-          N.mean(F.More{9n,0n,F.Last{0n,9n}},[0n,1n],9n,1n,4n,5n,({==},{==}),{==}))))
+          C.mean(F.More{9n,0n,F.Last{0n,9n}},[0n,1n],9n,1n,4n,5n,
+            coords(2n),2n,0n,88n,({==},{==}),{==},{==},{==},{==}))))
     case 3n+k:
       M.impossible(Available(xs,x),Equal.cong(Nat,Bool,O.positive,0n,4n+x,eq))
 
@@ -134,3 +171,18 @@ def blocks() -> H.Family: [[axis(False{})],[axis(True{})]]
 def from_mean() -> {choices(covered()) == [1n,0n] : List<&2,Nat>}: {==}
 def agree() ->
   {choices(covered()) == selected(H.select(2n,1n,Q.natural(9n),blocks())) : List<&2,Nat>}: {==}
+
+# Shorten the first column to (1+i)/2. Its squared length is 1/2.
+# The projector onto its span still has squared norm 1.
+def short() -> H.Column: [Z.Plane{Q.unit(1n),Q.unit(1n)}]
+def shortened() -> H.Family: [[short()],[axis(True{})]]
+def measured_loss() -> Q.same(Mx.loss(shortened()),Q.unit(1n)): {==}
+def measured_energy() -> Q.same(Mx.energy(shortened()),Q.frac(5n,0n,3n)): {==}
+def short_frame() -> {Mx.check(2n,1n,Q.natural(9n),shortened()) == True{} : Bool}: {==}
+
+def reduced() -> R.Rows:
+  R.More{B.encode(3n),entry(1n,False{}),R.Last{B.encode(6n),entry(1n,True{})}}
+
+def weighted() -> F.Mean(F.More{0n,9n,F.Last{9n,0n}},4n,5n):
+  C.mean(F.More{0n,9n,F.Last{9n,0n}},[1n,0n],9n,1n,4n,5n,
+    reduced(),2n,36n,88n,({==},{==}),{==},{==},{==},{==})

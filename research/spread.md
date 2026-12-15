@@ -87,7 +87,55 @@ clears denominators, converts the bound on inverse images to one on
 total gain, then returns a qualifying block with the new span witness.
 For a real tolerance one can [preserve the integer threshold](filling.md#returning-to-the-real-tolerance)
 while weakening the mean bound to a rational one.
-The matrix and real inequalities here are written arguments.
+The following finite calculation proves the square inequality and
+connects it to that same construction.
+
+## From paired coordinates to a choice
+
+For rational matrices take an integer $q>0$ clearing the entries of
+$DY,F$ and large enough that $T=q^2/(NP)$ is a positive integer, where
+$x=P/E$ and $N=gV$. Scale further to clear the losses if needed.
+List the real and imaginary coordinates of $qDY$ alongside those of
+$qF$. Split each signed coordinate into its positive and negative
+parts on two rows. This preserves each squared norm. It drops any
+negative cross products, giving an upper bound on the inner product.
+
+For the resulting nonnegative pairs $(a_i,b_i)$, [the binary
+calculation](../bend/volume/square.bend) proves
+$$
+  2Dq^2 u\ \le\ \underbrace{2\sum_i a_i b_i}_{J}
+  \ \le\ \underbrace{\sum_i a_i^2}_{A}
+         +\underbrace{\sum_i b_i^2}_{B}.
+$$
+The first comparison follows on paper from the coordinate split.
+Bend proves the second for every nonempty list, including padded binary
+words. If $b=a+d$ with $d\ge0$, the one-row claim reduces to $ad\le bd$.
+If $a>b$, exchange the coordinates. Each sum and product uses
+the measured adder. The matrix interpretation gives $A=Dq^2 M$ and
+$B=q^2 f$.
+
+In [compression.bend](../bend/volume/compression.bend) put $W=2D$,
+$y=(D-f)P-WE$, $U=WP\sum_s K_s$ and $L=2Dq^2(e+r)$.
+The proof takes three comparisons on the **same** rows,
+$$
+ UT\le J+L,\qquad A+L\le H,\qquad
+ H+B+NyT\le WNPT.
+$$
+The first comes from the projection and ramification estimates above.
+For the second use the global frame budget $H=q^2(D+WE/P)$.
+The third holds with equality since $B+NyT=q^2(D-WE/P)$ at every
+live rank. Using $J\le A+B$ and cancelling $T$ gives
+$U+Ny\le WNP$, exactly the input of [the inverse-image calculation](filling.md#finding-a-block-from-a-single-sum).
+This proves the integer implication. Identifying the matrices with
+these rows in general, and the estimates on the actual maps, remain
+separate obligations.
+
+[The two-axis proof](../bend/volume/axes.bend) uses $q=6,T=2,H=88$.
+At rank zero $B=0$ and $NyT=56$. At rank one $B=36$ and $NyT=20$.
+The total stays 56 in both cases. Shortening the first column to
+$((1+i)/2,0)$ gives $A=45$, $J=36$ on its span and $L=36$.
+Now $UT=72$ requires the full loss allowance. Lowering it by one
+breaks the compression test.
 
 ## Which estimates on the actual maps suffice
 

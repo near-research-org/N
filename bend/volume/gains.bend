@@ -5,7 +5,6 @@ import ../adder/peak.bend as A
 import ../math/isqrt.bend as I
 import ../math/range.bend as R
 import ./decay.bend as D
-import ./batches.bend as B
 
 # At an inverse tolerance p/e put w=2d and c=w*e. At rank f
 # the excess is (d-f)*p-c. Record each gain times p, newest first.
@@ -44,10 +43,7 @@ def narrow(+w: Nat,+v: Nat,+g: Nat,+x: Nat,p: M.Le(1n,x),h: Gain(w,v,g,x)) -> M.
 
 def add_right(+w: Nat,+g: Nat,+x: Nat) ->
   {Nat.mul(w,Nat.add(g,x)) == Nat.add(Nat.mul(w,g),Nat.mul(w,x)) : Nat}:
-  %B.flip(g,w) : {Nat.mul(w,Nat.add(g,x)) == Nat.add(_,Nat.mul(w,x)) : Nat}
-  %B.flip(x,w) : {Nat.mul(w,Nat.add(g,x)) == Nat.add(Nat.mul(g,w),_) : Nat}
-  %M.distribute(g,x,w) : {Nat.mul(w,Nat.add(g,x)) == _ : Nat}
-  B.flip(w,Nat.add(g,x))
+  P.add_right(w,g,x)
 
 # The local gain inequality pays for the decrease. This is the
 # algebraic link to the dyadic induction, with no real division.

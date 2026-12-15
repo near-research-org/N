@@ -128,6 +128,10 @@ the proof uses the three prefix ranks computed by `basis.bend`.
   proves that rounding the count up by division gives a valid witness.
 * [Slots](slots.bend) bounds the number of local calls before selection
   begins. Its proof rules out exhausting that supply above threshold.
+* [Square](square.bend) bounds twice the measured dot product by the
+  two squared lengths on arbitrary paired bit strings.
+  [Compression](compression.bend) combines this with the projection,
+  frame and scale bounds to obtain the total inverse-image bound.
 * [Nullity](nullity.bend) turns a total inverse-image bound and individual
   rank identities into a total gain bound. [Offers](offers.bend) finds
   the first qualifying block and carries its state through selection.

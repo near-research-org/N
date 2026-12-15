@@ -169,3 +169,20 @@ def mul_succ(+x: Nat,+y: Nat) ->
       %swap(y,k,Nat.mul(k,y)) : {Nat.mul(1n+k,1n+y) == 1n+_ : Nat}
       %mul_succ(k,y) : {Nat.mul(1n+k,1n+y) == 1n+Nat.add(y,_) : Nat}
       {==}
+
+def interchange(+a: Nat,+b: Nat,+c: Nat,+d: Nat) ->
+  {Nat.add(Nat.add(a,b),Nat.add(c,d)) == Nat.add(Nat.add(a,c),Nat.add(b,d)) : Nat}:
+  +y = Nat.add(Nat.add(a,c),Nat.add(b,d))
+  %Equal.sym(Nat,Nat.add(Nat.add(a,b),Nat.add(c,d)),Nat.add(a,Nat.add(b,Nat.add(c,d))),
+    assoc(a,b,Nat.add(c,d))) : {_ == y : Nat}
+  %swap(c,b,d) : {Nat.add(a,_) == y : Nat}
+  Equal.sym(Nat,y,Nat.add(a,Nat.add(c,Nat.add(b,d))),assoc(a,c,Nat.add(b,d)))
+
+def add_right(+w: Nat,+a: Nat,+b: Nat) ->
+  {Nat.mul(w,Nat.add(a,b)) == Nat.add(Nat.mul(w,a),Nat.mul(w,b)) : Nat}:
+  match w:
+    case 0n: {==}
+    case 1n+k:
+      %Equal.sym(Nat,Nat.mul(k,Nat.add(a,b)),Nat.add(Nat.mul(k,a),Nat.mul(k,b)),add_right(k,a,b)) :
+        {Nat.add(Nat.add(a,b),_) == Nat.add(Nat.mul(1n+k,a),Nat.mul(1n+k,b)) : Nat}
+      interchange(a,b,Nat.mul(k,a),Nat.mul(k,b))

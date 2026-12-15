@@ -101,7 +101,9 @@ family and both heights. The [moment argument](moment.md) now uses a
 The local kernel, frequency, packet and cut estimates still depend on the
 external construction. The [frame test](spread.md)
 also needs the amplitude, projection and ramification estimates at every
-required scale. From the mean inverse-image bound and the rank and
+required scale. [The finite coordinate argument](spread.md#from-paired-coordinates-to-a-choice)
+proves the square inequality and derives the mean bound given the
+compression, frame and scale estimates. From this bound and the rank and
 successor witnesses at each live span, [Bend selects blocks and
 checks the terminal rank and batch bound](../bend/volume/offers.bend).
 The link to actual complex subspaces and the real tolerance is in
