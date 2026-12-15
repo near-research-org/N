@@ -7,6 +7,7 @@ import ./multi_sample.bend as Multi
 import ./action_sample.bend as Action
 import ./vacuum_sample.bend as Vacuum
 import ./weyl_sample.bend as Weyl
+import ./fourier_sample.bend as Fourier
 import ./energy_sample.bend as Energy
 import ./inner_sample.bend as Inner
 import ./budget_sample.bend as PhaseBudget
@@ -78,7 +79,7 @@ def sweep(n: Nat) -> Bool:
 def main() -> Bool:
   matches(0n,0n) && matches(1n,3n) && matches(3n,1n) &&
     MeanSample.matches() && ClassSample.matches() && ChainSample.matches() && Datum.matches() &&
-    Unfold.matches() && Stage.matches() && Multi.matches() && Action.matches() && Vacuum.matches() && Weyl.matches() &&
+    Unfold.matches() && Stage.matches() && Multi.matches() && Action.matches() && Vacuum.matches() && Weyl.matches() && Fourier.matches() &&
     Energy.matches() && Inner.matches() && PhaseBudget.matches() && PhaseOrbit.matches() && Level.matches() &&
     Coset.matches() && Places.matches() && sweep(5n) &&
     Bool.not(Orbit.check([Sign.entry(Sign.point(2n,0n,0n,1n),Sign.point(1n,0n,0n,0n))],2n,6n)) &&

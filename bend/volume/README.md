@@ -358,6 +358,16 @@ each term. [The ternary case](weyl_sample.bend) checks phase rotation
 and cancellation. See [the phase calculation](../../research/short.md#the-phase-of-a-translation)
 for the representation and its limits.
 
+[fourier_sum.checked](fourier_sum.bend) takes the modulus predecessor,
+local weights, target position, positive and negative pulse lists, and
+one retained coefficient index. Each pulse carries a position, starting
+phase and natural multiplicity. Invalid widths, weights, field tables or
+indices return `None`. On acceptance, `sound` proves the returned signed
+coefficient equals the input at the target scaled by the box size.
+The reader enumerates every probe, so the running time grows exponentially
+with rank. [The example](fourier_sample.bend) shows how a zero weight
+[merges two positions](../../research/short.md#which-positions-can-the-probes-distinguish).
+
 For a single output coefficient, use [weyl_field](weyl_field.bend)
 as `G` and [phase_energy](phase_energy.bend) as `E`. Start with a
 flat signed vector `v` in the same order as the matrix columns.

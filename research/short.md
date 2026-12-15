@@ -640,9 +640,68 @@ position by $(u,v)\mapsto(-v,u-v)$. Thus $(1,0)$ visits $(0,1)$,
 then $(-1,-1)$, then $(1,0)$. Summing the three modulations keeps
 three copies at position zero and cancels at positions one and two.
 
-The bridge from the actual adelic characters to these finite
-coordinates still needs the relevant conductors, trace normalizations
-and admissibility of the translations.
+### Which positions can the probes distinguish?
+
+The historical [character datum](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L134-L136)
+applies [a character defined using the negative residue lift](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L89-L91)
+to a dot product. A choice of root $z$ gives a concrete question.
+Given the exponents on the coordinate vectors, can we recover the
+exponent on every input? Can we then recover an input signal from
+all its character readings?
+
+**Recovering the rule.** Suppose $f$ is additive modulo $N$ on lists
+of natural representatives with trailing zeros understood. Take
+$w_j=f(e_j)\bmod N$. The [basis proof](../bend/math/character_basis.bend)
+first evaluates additivity on two copies of a zero vector. Cancelling
+one copy forces exponent zero there. Removing a unit from one
+coordinate then removes $w_j$ from the exponent. Induction gives
+$f(v)=w\cdot v\bmod N$ and each coordinate of $w$ is unique modulo
+$N$. On the coordinatewise product of a probe $j$ and a position
+$x$, [one Weyl modulation](../bend/math/dual.bend) with frequency
+$w j$ therefore produces the desired phase. Repeated places in
+a dot product use the same local weight on each of their entries.
+
+**Recovering the signal.** Give each of $d$ coordinates a unit weight.
+For a pulse $z^a$ at $x$ and a target $y$, multiply the forward
+reading by the conjugate target phase and sum over the entire box.
+The [direct reader](../bend/math/probe_sum.bend) runs a Weyl move on
+$x-y$ for each probe. The count of each power agrees with accumulating
+the exponent one digit at a time. When every nonzero residue is a unit,
+$$
+\sum_{j\in(\mathbb Z/N)^d} z^{a+(w j)\cdot(x-y)}
+=\begin{cases}
+N^d z^a & x\equiv y\pmod N,\\
+0 & \text{otherwise}.
+\end{cases}
+$$
+Indeed $k=w(x-y)\bmod N$ vanishes precisely at matching positions.
+Otherwise hold the earlier digits fixed and vary the last digit with
+nonzero $k_i$. Its [affine orbit](../bend/math/affine_character.bend)
+visits every power once, since multiplication by $k_i$ has a checked
+inverse. The later digits repeat this sum. Thus each retained power
+occurs as often as the omitted one. This [cancellation](../bend/math/fourier.bend)
+also works at composite modulus whenever that last nonzero step is a
+unit. [Signed inversion](../bend/volume/fourier_sum.bend) sums over all
+pulses with their multiplicities, including repeated positions. It
+returns the original coefficient multiplied by $N^d$, with no division
+or rounding.
+
+**A lost coordinate.** At $N=3$, take weights $(2,1)$ and the
+[two-position signal](../bend/volume/fourier_sample.bend) with
+$4+3z$ at $(1,2)$ and $7z^2$ at $(1,1)$. The nine probes recover
+$(36,27)$ and $(-63,-63)$. Set the second weight to zero. Now the
+difference of these positions gives zero phase increment for
+**every** probe. Both targets read $(-27,-36)$, their sum. The
+guard rejects that weight vector.
+
+The [historical Fourier operator](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L104-L107)
+restricts the last entry to units and applies lifted matrices.
+The full box above concerns the character readings. To identify
+the historical operator we still need the local trace and conductor
+calculation for the weights, the lifted action, and the
+[ramification argument](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L196-L227)
+that removes the other terms. Admissibility of the adelic translations
+also remains open here.
 
 ### Measuring a phase change
 

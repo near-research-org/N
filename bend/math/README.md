@@ -43,6 +43,15 @@ positions under a displacement, including the single point at rank
 zero. The energy and inner product proofs share this argument.
 See the [derivation](../../research/short.md#the-phase-of-a-translation).
 
+[Character weights](character_basis.bend) recover any additive exponent
+from its values on coordinate vectors. [The weighted modulation](dual.bend)
+implements it on coordinate products. [Probe replay](probe_sum.bend)
+checks the individual Weyl moves against the [Fourier sum](fourier.bend).
+For a reduced step vector, `ready` tests invertibility of the last
+nonzero step. An [affine orbit](affine_character.bend) in that digit
+then visits each power once. `field` checks all nonzero residues by
+search, intended for small moduli. See [signed recovery](../volume/fourier_sum.bend).
+
 [Repeated reduction](reduce_again.bend) proves that reducing an integer
 modulo $p$ and then modulo a divisor $s$ gives its residue modulo $s$.
 It applies entrywise to matrices. [Place digits](place_digits.bend)

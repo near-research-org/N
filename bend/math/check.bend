@@ -2,6 +2,7 @@ import Base
 import ./radix.bend as Radix
 import ./radix_complete.bend as RadixComplete
 import ./character.bend as Character
+import ./probe_sum.bend as ProbeSum
 import ./weyl_loop.bend as WeylLoop
 import ./reduce_again.bend as ReduceAgain
 import ./place_digits.bend as PlaceDigits
