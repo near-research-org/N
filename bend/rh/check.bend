@@ -1,74 +1,86 @@
 import Base
 import ./words.bend as P
+import ./volume.bend as V
+import ./cone.bend as C
 
-# 3bf9ddd:nc/nt/grh/star.n. Each ID denotes one independent indeterminate.
-def height() -> P.Poly: P.x(0n)
-def r() -> P.Poly: P.x(1n)
-def limit() -> P.Poly: P.x(2n)
-def delta() -> P.Poly: P.x(3n)
-def d() -> P.Poly: P.x(4n)
-def n() -> P.Poly: P.x(5n)
-def cost() -> P.Poly: P.x(6n)
-def cap() -> P.Poly: P.x(7n)
-def index_cap() -> P.Poly: P.x(8n)
-def err() -> P.Poly: P.x(9n)
-def shift() -> P.Poly: P.x(10n)
-def win() -> P.Poly: P.x(11n)
-def target() -> P.Poly: P.x(12n)
-def width() -> P.Poly: P.x(13n)
-def star_cap() -> P.Poly: P.x(14n)
-def volume() -> P.Poly: P.x(15n)
-def b() -> P.Poly: P.x(16n)
+# Hypotheses for one shifted scale. All occurrences of the row family,
+# including the index, the dimension and the volume, refer to the same IDs.
+type Bound is Data:
+  ShortRows{}
+  ProductFormula{}
+  LocalCost{}
+  Rank{}
+  Filling{}
+  Cost{}
+  Crude{}
+  Index{}
+  Budget{}
+  ScaleLimit{}
+  Polar{}
+  Remainder{}
 
-def times_d(x: P.Poly) -> P.Poly: P.mul(d(),x)
-def twice(x: P.Poly) -> P.Poly: P.mul(P.k(2n),x)
-def h() -> P.Poly: P.add(P.sub(height(),r()),limit())
-def missing() -> P.Poly: P.sub(d(),n())
+type Strict is Data:
+  Dimension{}
+  Width{}
 
-def long_slack() -> P.Poly:
-  P.sub(P.add(P.mul(n(),h()),twice(delta())),times_d(P.sub(height(),P.mul(P.k(3n),limit()))))
+def pos(t: Strict) -> P.Poly:
+  match t:
+    case Dimension{}: V.d()
+    case Width{}: V.width()
 
-def fill_slacks() -> P.Poly:
-  fill = P.mul(P.sub(cap(),missing()),cost())
-  crude = P.mul(missing(),P.add(cost(),h()))
-  index = twice(P.sub(index_cap(),delta()))
-  P.add(fill,P.add(crude,index))
+def gap(t: Bound) -> P.Poly:
+  match t:
+    case ShortRows{}: P.sub(P.mul(V.n(),V.h()),V.volume())
+    case ProductFormula{}:
+      forward = P.add(P.add(V.volume(),V.twice(V.delta())),V.times_d(V.b()))
+      P.add(forward,V.times_d(P.sub(V.twice(V.limit()),V.height())))
+    case LocalCost{}: P.sub(V.limit(),V.b())
+    case Rank{}: V.missing()
+    case Filling{}: P.sub(V.cap(),V.missing())
+    case Cost{}: V.cost()
+    case Crude{}: P.add(V.cost(),V.h())
+    case Index{}: P.sub(V.index_cap(),V.delta())
+    case Budget{}: P.sub(V.times_d(P.sub(V.star_cap(),P.mul(P.k(4n),V.limit()))),V.losses())
+    case ScaleLimit{}: P.sub(P.sub(P.mul(V.width(),V.target()),V.star_cap()),P.mul(V.width(),V.win()))
+    case Polar{}: P.sub(V.win(),V.shift())
+    case Remainder{}: P.sub(P.add(V.r(),P.mul(V.width(),V.shift())),P.mul(V.width(),V.err()))
 
-def losses() -> P.Poly:
-  P.add(P.mul(cap(),cost()),twice(index_cap()))
+def Valid(p: P.Poly) -> Type:
+  C.Cert<Bound,Strict,gap,pos,p>
 
-def star() -> P.Poly:
-  goal = P.add(times_d(P.sub(P.mul(P.k(4n),limit()),r())),losses())
-  P.sub(goal,P.add(long_slack(),fill_slacks()))
+def premise(+t: Bound) -> Valid(gap(t)):
+  C.Given{t,{==}}
 
-def window_goal() -> P.Poly:
-  P.mul(width(),P.sub(target(),err()))
+def by_positive(+t: Strict, +x: P.Poly, p: Valid(x)) -> Valid(P.mul(pos(t),x)):
+  C.Scale{pos(t),x,C.Positive{t,{==}},p,{==}}
 
-def window_slacks() -> P.Poly:
-  scale = P.sub(P.sub(P.mul(width(),target()),star_cap()),P.mul(width(),win()))
-  polar = P.mul(width(),P.sub(win(),shift()))
-  remainder = P.sub(P.add(r(),P.mul(width(),shift())),P.mul(width(),err()))
-  P.add(scale,P.add(polar,remainder))
+def volume_bound() -> Valid(V.volume_slacks()):
+  C.Join{gap(ShortRows{}),P.add(gap(ProductFormula{}),V.times_d(gap(LocalCost{}))),
+    premise(ShortRows{}),C.Join{gap(ProductFormula{}),V.times_d(gap(LocalCost{})),
+      premise(ProductFormula{}),by_positive(Dimension{},gap(LocalCost{}),premise(LocalCost{})),{==}},{==}}
 
-def window() -> P.Poly:
-  P.sub(window_goal(),P.add(P.sub(star_cap(),r()),window_slacks()))
+def product(+s: Bound, +t: Bound) -> Valid(P.mul(gap(s),gap(t))):
+  C.Scale{gap(s),gap(t),premise(s),premise(t),{==}}
 
-# 6305be4:math/rh/grh/Scales.lean, product_formula_lower_bound.
-# The short and long estimates must use one volume on the same rows.
-def volume_slacks() -> P.Poly:
-  short = P.sub(P.mul(n(),h()),volume())
-  forward = P.add(P.add(volume(),twice(delta())),times_d(b()))
-  repay = times_d(P.sub(twice(limit()),height()))
-  local = times_d(P.sub(limit(),b()))
-  P.add(short,P.add(P.add(forward,repay),local))
+def filling_bound() -> Valid(V.fill_slacks()):
+  +rank = P.mul(gap(Rank{}),gap(Crude{}))
+  +twice = V.twice(gap(Index{}))
+  C.Join{P.mul(gap(Filling{}),gap(Cost{})),P.add(rank,twice),product(Filling{},Cost{}),
+    C.Join{rank,twice,product(Rank{},Crude{}),
+      C.Scale{P.k(2n),gap(Index{}),C.Count{2n,{==}},premise(Index{}),{==}},{==}},{==}}
 
-# Direct certificate. No division by d or width in the polynomial algebra.
-def combined() -> P.Poly:
-  budget = P.sub(times_d(P.sub(star_cap(),P.mul(P.k(4n),limit()))),losses())
-  slacks = P.add(P.add(volume_slacks(),fill_slacks()),P.add(budget,times_d(window_slacks())))
-  P.sub(times_d(window_goal()),slacks)
+def window_bound() -> Valid(V.window_slacks()):
+  C.Join{gap(ScaleLimit{}),P.add(P.mul(V.width(),gap(Polar{})),gap(Remainder{})),
+    premise(ScaleLimit{}),C.Join{P.mul(V.width(),gap(Polar{})),gap(Remainder{}),
+      by_positive(Width{},gap(Polar{}),premise(Polar{})),premise(Remainder{}),{==}},{==}}
 
-def star_residual() -> P.Closed(star()): {==}
-def window_residual() -> P.Closed(window()): {==}
-def volume_residual() -> P.Closed(P.sub(long_slack(),volume_slacks())): {==}
-def combined_residual() -> P.Closed(combined()): {==}
+# The conclusion is err <= target. Only strictly positive factors may be canceled.
+def prime_bound() -> Valid(P.sub(V.target(),V.err())):
+  +left = P.add(V.volume_slacks(),V.fill_slacks())
+  +right = P.add(gap(Budget{}),V.times_d(V.window_slacks()))
+  C.Cancel{Width{},C.Cancel{Dimension{},C.Balance{P.add(left,right),
+    C.Join{left,right,
+      C.Join{V.volume_slacks(),V.fill_slacks(),volume_bound(),filling_bound(),{==}},
+      C.Join{gap(Budget{}),V.times_d(V.window_slacks()),premise(Budget{}),
+        by_positive(Dimension{},V.window_slacks(),window_bound()),{==}},{==}},
+    V.combined_residual()}}}

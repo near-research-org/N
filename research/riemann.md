@@ -1,0 +1,90 @@
+# Riemann hypothesis via the returning adder
+
+**Status.** A reduction to cited results in the Alpöge–Claude proof,
+using the [compact edition](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact)
+by Sernau and collaborators. The argument below uses intermediate
+theorems from that edition. The trajectory library checks the central
+inequality deduction in [Bend](../bend/rh/check.bend). It has no native
+proof yet of the existence of the required geometric data or the analytic
+zero-exclusion theorem. No theorem in this repository certifies all of RH.
+
+## The scalar that has to come back
+
+Take $M=18480$, $a_0=9239$ and any prime $d\equiv a_0\pmod M$.
+Then $a_0^2\equiv1\pmod M$, $d\equiv7\pmod8$ and $(d,M)=1$.
+Use the [weighted prime error](fourth-powers.md) $R_M$, with normalization
+$\kappa_M=\Re(\operatorname{logDerivMean}_{d,M}(1))$. Keep this same $d$
+in $R_1$.
+
+Fix $k\ge13$ and $\epsilon=1/(16k)$. For all sufficiently large $x$,
+[exists_data](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Data/DataExist.lean#L49)
+gives admissible data with $l=\log b=x^\epsilon$, $m\ge\sqrt{x}$, $T$
+top places and $J\ge T/l$ thick places. Put $t=10^6\log x$.
+Apply the [polar window lemma](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/OneSidedCriterion.lean#L73)
+to the two prime errors in logarithmic coordinates with multiplier $T/J$.
+It is in $[0,e^t]$. Choose $u\in[t,t^2]$ so that
+$S=R_M(e^u)-(T/J)R_1(e^u)\le e^{-t}$. Replace the secondary log scale
+by $u$ **before** choosing rows. The original scale is at least $t^2$,
+so all upper limits on the secondary scale survive, and $u\ge t$ keeps
+the lower limit. This is the admissible shift of
+[Main.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Main.lean#L148-L168).
+
+Use the shifted data throughout. Write $D$ for the dimension of the rows,
+$H$ for the main height, $a$ for the long order, $f=T\varphi(M)$,
+$B=fa l^3$, $L=lB$, $W=l^2 B$, $w=maJ$, $R=m\,\mathrm{remainder}$,
+$h=H-R+L$, and $Y=x^{8\epsilon-1/2}$. Here are the exact inputs of
+`prime_bound`.
+
+| Inputs | Interpretation and justification |
+|---|---|
+| Dimension, Width | $D>0$ by positive row rank, $w>0$ by the scale conditions. |
+| ShortRows, Rank, Filling, Index | Choose the [independent family](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/LongForms.lean#L78-L92) of rank $n$ and index bound $\delta$. Set $V=nh$, a common logarithmic upper bound on its squared covolume over all conjugates. Independence and filling give $0\le D-n\le C=4D/b^2$, and $\delta\le I=5D\log(1+b^2)B$. |
+| ProductFormula | For **that family** the two [volume heights](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/LongForms.lean#L19-L71) give $V+2\delta+Db+D(2L-H)\ge0$. Indeed, square the forward ratio, multiply by its inverse, apply nonnegativity of the height bound on 1 and divide by 2. This uses the fit twists and nonvanishing of the volumes. |
+| LocalCost, Cost, Crude | $b\le L$ since $a\ge xb$. Take $K=b^2x^{99}\ge0$. The [absolute height bound](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/ShortAndEnough.lean#L74-L81) gives $K+h\ge0$. |
+| Budget | $D(W-4L)-CK-2I\ge0$. After division by $DB$ the costs are $4l+4x^{99}/B+10\log(1+b^2)$, eventually below $l^2$ since $B\ge xb l^3$ and $b=\exp(x^\epsilon)$. |
+| Remainder | $R+wS-wR_M(x)=0$ by the [prime sum identity](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/ShortAndEnough.lean#L86-L88). |
+| Polar, ScaleLimit | $e^{-t}-S\ge0$ by the choice of $u$. Also $W/w+e^{-t}\le Y$ eventually, since $W/w\le\varphi(M)x^{6\epsilon-1/2}$ and $x^{2\epsilon}\to\infty$. |
+
+The [signed calculation](../bend/rh/volume.bend) makes the return explicit.
+The volume contributions add to $nh+2\delta-D(H-3L)$. Add
+$(C-D+n)K+(D-n)(K+h)+2(I-\delta)$ and the budget. The result is
+$D(W-R)$. Add $D$ times the last three gaps
+$wY-W-we^{-t}$, $w(e^{-t}-S)$ and $R+wS-wR_M(x)$.
+Every internal word cancels. The sole surviving displacement is
+
+$$
+Dw(Y-R_M(x))\ge0.
+$$
+
+Cancelling the two positive factors gives $R_M(x)\le Y$.
+This proof uses the compact edition's intermediate estimates, without
+using its final RH or GRH theorem as a premise.
+
+## From the bound to zeros
+
+Suppose $\zeta(\rho)=0$ with $\Re\rho>1/2$ and $\rho\ne1$. Choose an
+integer $k\ge13$ so $\beta=1/2+1/(2k)<\Re\rho$. The bound just obtained
+is $R_M(x)\le x^{\beta-1}$ eventually for each prime in the chosen
+class. The threshold may depend on $d$ and $k$. The [one-sided
+criterion](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/OneSidedCriterion.lean#L28-L37)
+excludes a zero of the regularized principal L-function modulo $M$ there.
+But raising the level from 1 just multiplies ζ by the finite Euler factors
+$1-p^{-s}$ at primes dividing $M$, and the regularization factor is finite
+at $\rho$. This is a contradiction.
+
+If $\Re\rho<1/2$, exclude the negative even integers as in the
+[statement](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/Statements.lean#L3-L4).
+Zero itself has value $-1/2$ by the [Hasse calculation](series.md).
+At every remaining candidate the gamma factor of completed ζ is regular
+and nonzero, and so is the factor at $1-\rho$. The functional equation
+would put a zero at $1-\rho$, already excluded. Hence the real part must
+be $1/2$ under the cited results.
+
+## What remains to reproduce inside N
+
+The universal sign inputs need constructions, especially the common
+family and both heights. The analytic window, the one-sided criterion
+(including the twist avoiding zeros), and the functional equation need
+native proofs. The [fourth-power variant](fourth-powers.md) reduces the
+scales needed for a separate countable route. Neither a finite list of
+good scales nor the zero of a chosen predicate supplies those proofs.

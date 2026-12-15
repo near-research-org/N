@@ -2,7 +2,7 @@
 
 Run `bend bend/rh/check.bend --verdict`. This ports both identities in
 `3bf9ddd:nc/nt/grh/star.n` and combines them with the volume comparison in
-`6305be4:math/rh/grh/Scales.lean` (lines 202–228).
+`6305be4:math/rh/grh/Scales.lean` (lines 197–228).
 
 Each unknown gets its own ID. A word such as `[4,1]` means the ordered product
 of dimension D and signed remainder R. Positive and negative terms travel in
@@ -43,3 +43,21 @@ suffice for err ≤ target.
 equals D width (target − err). The inequalities and existence of these
 quantities at all required scales remain separate obligations. Equality of
 the word lists alone gives no sign and proves no statement about zeta zeros.
+
+## Checking the direction of the inference
+
+[`cone.bend`](cone.bend) is a small proof language for inequalities. Its
+two parameters for premises have different meanings. Each weak input must
+be nonnegative, and each strict input must be positive. Given an
+interpretation in an ordered field, soundness follows by structural
+induction. A leaf reads its specified bound or a natural. Adding and
+multiplying preserve nonnegativity. Balance transfers the sign along the
+word equality proved above. Cancel uses order reflection by a **strictly
+positive** left multiplier. It cannot use a weak input such as the missing
+rank, which may be zero.
+
+[`check.bend`](check.bend) derives `target − err ≥ 0` using that language.
+Bend checks the structure of the derivation including the two cancellation
+steps. The twelve weak inputs and two strict inputs are its precise
+hypotheses. [The RH reduction](../../research/riemann.md) gives the
+specialization and references for each one.
