@@ -36,3 +36,4 @@ roots = [
 
 [[lean_lib]]
 name = "FTN"
+srcDir = "foundation"
