@@ -6,8 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$(git rev-parse --show-toplevel)/foundation\" && cat FTN.lean",
-            "statusMessage": "Loading the FTN Lean entry point",
+            "command": "cd \"$(git rev-parse --show-toplevel)/Theory of N\" && cat N.lean",
+            "statusMessage": "Loading the Theory of N",
             "additionalContextLimit": 120000
           }
         ]
