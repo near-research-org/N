@@ -4,9 +4,12 @@ import ../adder/monotone.bend as M
 import ../math/copowers.bend as Coprime
 import ../math/product_log.bend as Log
 import ../math/rational.bend as Q
+import ../volume/chain_orbit.bend as R
+import ../volume/chain_sample.bend as Sample
 import ../volume/field_gram.bend as F
 import ../volume/orbit_norm.bend as O
 import ../volume/sign_orbit.bend as C
+import ./chain_price.bend as Price
 import ./height.bend as V
 import ./local_index.bend as Index
 import ./log_example.bend as X
@@ -35,8 +38,14 @@ def scale() -> Q.same(Q.mul(Q.natural(18n),N.scale(1n,T.whole())),Q.unit(2n)): {
 def cancellation() ->
   ({O.positive(first()) == 16n : Nat} & {O.negative(first()) == 4n : Nat}): ({==},{==})
 def norm() -> ({O.norm(first()) == 6n : Nat} & {O.norm(second()) == 18n : Nat}): ({==},{==})
-def check_left() -> O.Clears(first(),2n,6n): O.certify(first(),2n,6n,{==})
-def check_right() -> O.Clears(second(),2n,6n): O.certify(second(),2n,6n,{==})
+def check_left() -> O.Clears(first(),2n,6n):
+  %Sample.point_a() : O.Clears(C.orbit(_,b()),2n,6n)
+  %Sample.point_b() : O.Clears(C.orbit(R.value(Sample.a()),_),2n,6n)
+  Sample.left()
+def check_right() -> O.Clears(second(),2n,6n):
+  %Sample.point_c() : O.Clears(C.orbit(_,d()),2n,6n)
+  %Sample.point_d() : O.Clears(C.orbit(R.value(Sample.c()),_),2n,6n)
+  Sample.right()
 
 def checked() -> O.Checked(1n,2n,6n,rows()):
   (({==},(check_left(),{==})),(({==},(check_right(),{==})),{==}))
@@ -59,7 +68,8 @@ def energies() -> ({O.size([first()]) == 3n : Nat} & {O.peak(rows()) == 9n : Nat
 def price() -> {H.price(3n,1n,2n) == 65n : Nat}: {==}
 def measured() -> {H.measure(3n,rows()) == 60n : Nat}: {==}
 
-def pre() -> K.Projected(3n,2n,T.whole(),N.scale(1n,T.whole()),9n,30n,0n,Log.reading(3n,6n)): {==}
+def pre() -> K.Projected(3n,2n,T.whole(),N.scale(1n,T.whole()),9n,30n,0n,Log.reading(3n,6n)):
+  Price.pre()
 
 def fee() -> {H.remaining(3n,1n,2n,9n) == 5n : Nat}: {==}
 def base_reading() -> {Log.reading(3n,6n) == 50n : Nat}: {==}

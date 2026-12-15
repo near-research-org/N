@@ -82,3 +82,30 @@ def product(+i: Nat,+x: Nat,+y: Nat,h: M.Le(1n,x),j: M.Le(1n,y)) ->
 # The extra digit in compose can be necessary.
 def extra() -> {E.sample(5n,2n) == 4n : Nat}: {==}
 def carry() -> {E.sample(25n,2n) == 9n : Nat}: {==}
+
+# In the other direction the lower endpoints multiply exactly.
+def floor_product(+m: Nat,+x: Nat,+y: Nat,
+                  h: M.Le(1n,x),j: M.Le(1n,y),pos: M.Le(1n,Nat.mul(x,y))) ->
+  E.Within(Nat.add(E.sample(x,m),E.sample(y,m)),E.sample(Nat.mul(x,y),m),
+           Nat.add(1n+E.sample(x,m),1n+E.sample(y,m))):
+  +a = E.sample(x,m)
+  +b = E.sample(y,m)
+  E.read(Nat.mul(x,y),m,Nat.add(a,b),Nat.add(1n+a,1n+b),pos,
+    E.join(x,y,m,a,1n+a,b,1n+b,E.measured(x,m,h),E.measured(y,m,j)))
+
+def lower(+a: Nat,+b: Nat,c: Nat,h: E.Within(a,b,c)) -> M.Le(a,b):
+  (lo,_) = h
+  lo
+
+def bottom(+i: Nat,+x: Nat,+y: Nat,h: M.Le(1n,x),j: M.Le(1n,y)) ->
+  M.Le(Nat.add(L.reading(i,x),L.reading(i,y)),L.reading(i,Nat.mul(x,y))):
+  +m = Nat.add(1n,i)
+  +a = E.sample(x,m)
+  +b = E.sample(y,m)
+  +s = E.sample(Nat.mul(x,y),m)
+  %P.add_right(L.unit(i),a,b) : M.Le(_,L.reading(i,Nat.mul(x,y)))
+  A.left(L.unit(i),Nat.add(a,b),s,
+    M.twice(Nat.is_le(1n,x),h,M.Le(Nat.add(a,b),s),l => p =>
+      M.twice(Nat.is_le(1n,y),j,M.Le(Nat.add(a,b),s),r => q =>
+        lower(Nat.add(a,b),s,Nat.add(1n+a,1n+b),
+          floor_product(m,x,y,l,r,M.product(1n,x,1n,y,p,q))))))

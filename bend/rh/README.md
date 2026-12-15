@@ -174,7 +174,12 @@ scale, measured log weights and three norm bounds. It also rules
 out the half-unit budget for every translate count. See the
 [paired calculation](../../research/short.md#paying-for-both-changes).
 
-The same selection now starts with a [two-element projection](orbit_example.bend).
+The same selection now starts with [signed matrix paths](../volume/chain_sample.bend).
+[`chain_height.bend`](chain_height.bend) combines the bound on an individual
+path with the cost of the sum. [`chain_price.bend`](chain_price.bend) checks
+the price of a pure path against the prime gains and the actual scale
+at every precision. At precision 3 the resulting bound feeds the
+[two-element projection](orbit_example.bend).
 [`orbit_height.bend`](orbit_height.bend) derives the projection cost
 from the class count, group order and common squared denominator.
 `field_selection.observed` returns both the measured bound on the

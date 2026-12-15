@@ -141,8 +141,11 @@ uses the measured weights, the mixed determinant at each embedding
 and separate integer budgets for the two families. The
 [orbit proof](short.md#measuring-the-projection) derives the finite
 projection cost from a checked inner product identity and local input
-bounds. The jet chain producing those inputs, the projection data and
-the fee inequalities at all required places still need geometric proofs.
+bounds. The [finite chain proof](short.md#building-the-inputs-to-projection)
+now builds those inputs in the quadratic example. It checks each matrix
+step, prices the weighted sum and recovers the savings from cancellation.
+Producing the chains and projection data from the geometry and proving
+the fee inequalities at all required places remain open.
 Identifying the limit with
 the real logarithm is in prose. The actual fields,
 embeddings and analytic estimates at every scale remain open inside N.

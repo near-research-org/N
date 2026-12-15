@@ -169,6 +169,78 @@ and verifies its effect on both rows. Constructing the required
 submodules for all translates and proving their index bounds in the
 number-field problem remain geometric inputs.
 
+## Building the inputs to projection
+
+The older calculation in `4c197a9:bend/rh/short.bend` uses one
+inequality for the local squared norm. The
+[chain decomposition](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Columns/ChainValuation.lean#L299-L314)
+in the compact proof writes the value as a double sum over tuples of
+classes and translations. Its [size estimate](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Columns/LocalStatement.lean#L197-L220)
+uses the individual jet bounds and a separate bound on the size of that
+sum. Here is a finite version in which the summands can be run.
+
+Flatten the two indices into a list of paths. Give path $r$ an initial
+vector $v_r$, a list of signed integer matrices and a nonnegative integer
+weight $w_r$. Repeat the weight for every tuple in the outer sum. Signs
+can go into the vector. Use common denominators throughout. For each
+step the [checker](../bend/volume/jet_chain.bend) multiplies the matrix
+by the current vector and checks that its squared norm increases by a
+factor of at most $k$. It checks input widths at each step and the final
+dimension of every path. If $K_r$ is the product of these factors, the
+output $z_r$ satisfies $\|z_r\|^2\le K_r\|v_r\|^2$.
+
+Put $W=\sum w_r$ and $Z=\sum w_r z_r$. The
+[signed triangle inequality](../bend/volume/signed_sum.bend) followed by
+[weighted Cauchy](../bend/volume/weighted.bend) on each coordinate gives
+[the first inequality](../bend/volume/branch_sum.bend) below.
+$$
+\|Z\|^2 \le A=W\sum w_r\|z_r\|^2
+\le B_*=W\sum w_r K_r\|v_r\|^2 \le m^2 X .
+$$
+The last step uses $W\le m$ and $K_r\|v_r\|^2\le X$ for every path.
+The checker can also use $V=A-\|Z\|^2$ after adding the signed
+coordinates. The first inequality makes the natural subtraction exact.
+Thus $B_*\le V+u$ proves $\|Z\|^2\le u$ even when the stage estimates
+are loose. The difference $B_*-A$ remains charged.
+
+### The quadratic paths
+
+[Start each path at 1](../bend/volume/chain_sample.bend) with $s^2=-2$.
+A matrix acts on $(b,b,a)$ for $a+bs$. Multiplication by $s$ takes it
+to $(a,a,-2b)$. Its squared norm doubles. The factors for $1+s$ and
+$1-s$ are both 3. The [link to the orbit](../bend/volume/chain_orbit.bend)
+checks equality of the first two summed coordinates and proves that
+the squared norm read by the Gram calculation after clearing by 2 is
+exactly $4\|Z\|^2$.
+
+| Two unit-weight paths | Sum | $B_*$ | $V$ | $\|Z\|^2$ |
+| --- | --- | ---: | ---: | ---: |
+| $1-s$, identity | $2-s$ | 8 | 2 | 6 |
+| $1+s$, $-s$ | $1$ | 10 | 9 | 1 |
+| $1+s$, $1-s$ | $2$ | 12 | 8 | 4 |
+| $s$ then $s$, identity | $-1$ | 10 | 9 | 1 |
+
+[The price proof](../bend/rh/chain_price.bend) uses the second plan
+above. Write $x=\lambda_i(2)$ and $y=\lambda_i(3)$. The scale $1/54$
+contributes $-x-3y$ and the gains contribute $x/2+4y$. Twice their
+sum is $2y-x$. The largest individual squared factor $X=4$ fits since
+$4\cdot2\le3\cdot3$. The [two product bounds](../bend/math/log_order.bend)
+give $\lambda_i(4)+x\le 2y+w_i$ at every precision, where $w_i$ is
+one measured binary digit. At precision 3 the height allowance 9 covers
+$w_i=5$, and $2B=60$ covers $\lambda_i(m^2)+w_i=45$ for $m=2$.
+[Combining the costs](../bend/rh/chain_height.bend) pays for the
+largest $B_*=12$. Crediting $V$ gives $u=6$ and saves 20 reading units.
+The selector uses these same signed sums.
+
+The [runtime checks](../bend/volume/samples.bend) include a path with
+two multiplications by $s$ priced at 1 and 4. Its final cost is exact
+but the first multiplication already violates its bound. They also
+cover unequal weights, a zero weight, a loose multiplier and shape
+errors. The general proof requires the list of paths as input. The
+geometric construction of the list from joint invariance, the jet
+bounds for all required vectors and the bounds on class counts and
+coefficients remain open in N.
+
 ## Measuring the projection
 
 The short calculation in `4c197a9:bend/rh/short.bend` assigned the
@@ -240,7 +312,8 @@ The first orbit has $A=16$, $B=4$ and squared output sum 6.
 Dropping its second slot violates the identity. The selected
 numerators are $1-s$ and $3$ with squared norms 3 and 9.
 
-Here $u=6$, $c=1$, $n=2$ and $D=9$. At precision 3 the respective
+Here [the paths](#the-quadratic-paths) give $u=6$. Take $c=1$,
+$n=2$ and $D=9$. At precision 3 the respective
 readings of $u,C,D$ are $50,60,60$ with $w_i=5$.
 Thus $p=5$ and $y=55$. The earlier table used $y=54$ as an input.
 The measured numerator maximum is 9, so the actual signed reading

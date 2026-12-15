@@ -214,7 +214,10 @@ bases modulo the external base. [The checks](check.bend) recover both
 lists for $54/12$, verify $9/2$ as its value and test order zero at 5.
 
 [`log_order.bend`](log_order.bend) proves monotonicity for the
-measured logarithm at every precision. Its product bound needs
-only one extra binary digit for two positive factors. The
+measured logarithm at every precision. For positive factors,
+`bottom` bounds the reading of their product below by the sum
+of the readings. The upper bound needs one extra binary digit.
+The [branch calculation](../rh/chain_height.bend) uses both bounds
+to compare a squared factor with a rational allowance. The
 [orbit estimate](../rh/orbit_height.bend) uses this to price the
 group and class sizes together.

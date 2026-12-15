@@ -238,6 +238,18 @@ substitutes the negative of the root in the second input.
 The [two calculation modes](../../research/lattice.md#changes-in-a-power-basis)
 have different precision requirements and can give different costs.
 
+## Finite sums of matrix paths
+
+[`jet_chain.bend`](jet_chain.bend) multiplies signed integer matrices
+into vectors, checking dimensions and a squared norm bound at every
+step. `bound` prices the weighted sum. `uniform` uses one limit for
+all paths. `sharpen` credits the variance of the actual outputs.
+The proofs use [signed binary arithmetic](signed_sum.bend),
+[weighted Cauchy](weighted.bend) and [coordinate sums](branch_sum.bend).
+[`chain_orbit.bend`](chain_orbit.bend) passes the computed vectors to
+the projection checker. See [the four sums of paths](chain_sample.bend)
+and [the cost calculation](../../research/short.md#building-the-inputs-to-projection).
+
 ## Projection on a finite orbit
 
 [`orbit_norm.bend`](orbit_norm.bend) reads pairs of real coordinate
