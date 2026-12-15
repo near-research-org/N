@@ -53,6 +53,7 @@ dispatches to the ripple of measured half-adders.
 | Division, modular powers, primality, quadratic characters | [primes](primes/README.md) | Binary arithmetic and finite certificates for the actual auxiliary level. |
 | Exterior multiplication and contraction, Gram determinant | [volume](volume/README.md) | General path cancellation in Bend, linear expansion and Gram interpretation in prose. |
 | Frames, rank gain and finite averages | [spread](../research/spread.md) and [filling](../research/filling.md) | Exact frame tests and selection, general averaging and dyadic cost checks. The operator inequalities and halving proof are in prose. |
+| Rational cuts and limits | [Tails](math/tails.bend) and [two spin readings](analytic/rays.bend) | A shared observation excludes opposite eventual inequalities, even with different onset times. The [analytic identification](../research/rays.md) is in prose. |
 | Weighted running totals | [flow](flow/README.md) | Universal jump identity and finite observations. The envelope reduction is in prose. |
 | Finite Fourier sums and error bounds | [Fejér filter](flow/fejer.bend) and [sieve](rh/pivots.bend) | Overlap and boundary counts for arbitrary dimensions, certified transitions for any finite number of steps. |
 | Nonnegative sums and products, cancellation | [inequality language](rh/README.md) | A checked derivation with explicit weak and strict premises. |

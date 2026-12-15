@@ -87,3 +87,15 @@ def keep(+a: B.Bits,+b: B.Bits) -> Below(O.sub(a,b),a):
   %Equal.sym(Nat,B.value(O.sub(a,b)),Nat.sub(B.value(a),B.value(b)),O.sub_ok(a,b)) :
     Le(_,B.value(a))
   trim(B.value(a),B.value(b))
+
+def trans(+a: Nat,+b: Nat,+c: Nat,h: Le(a,b),j: Le(b,c)) -> Le(a,c):
+  match a b c:
+    case 0n _ _: zero(c)
+    case 1n+k 0n _: impossible(Le(1n+k,c),h)
+    case 1n+k 1n+l 0n: impossible(Le(1n+k,0n),j)
+    case 1n+k 1n+l 1n+m: trans(k,l,m,h,j)
+
+def append(+a: Nat,+b: Nat) -> Le(a,Nat.add(a,b)):
+  match a:
+    case 0n: zero(b)
+    case 1n+k: append(k,b)

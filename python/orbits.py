@@ -16,7 +16,7 @@ from periodic import ENERGY, PERIOD, check_bracket, half_adder, residual
 BEND = Path(__file__).resolve().parents[1] / 'bend'
 INPUTS = tuple(product(range(2), repeat=2))
 SPACING = 8
-CHECKS = ('adder', 'math', 'volume', 'primes', 'flow', 'rh', 'examples')
+CHECKS = ('adder', 'math', 'volume', 'primes', 'flow', 'analytic', 'rh', 'examples')
 
 
 class _Cell(array):

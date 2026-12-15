@@ -3,8 +3,9 @@
 This gives the analytic part of the [reduction](riemann.md) for fixed
 modulus. It replaces two appeals to the compact endgame by a calculation
 with the same transform, using a quadratic-twist estimate proved [below](#choosing-one-twist).
-It is written mathematics. It uses the classical theorems cited here and
-is not a Bend kernel check. The historical comparison is
+The [two directions of the same series](rays.md) give a Bend proof of
+the order obstruction. The analytic statements use the cited results
+and the written arguments here. The historical comparison is
 `6305be4:math/rh/grh/Landau.lean`, especially lines 368–372, 3319–3325
 and 3907–3911. The definitions agree with
 [PrimeError.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/PrimeError.lean#L24-L41).
@@ -77,21 +78,13 @@ $E_M(u)-X E_1(u)\le e^{-t}$. No numerical fitting of the scale enters.
 Fix $1/2<\beta<\Re\rho<1$. Choose a single $d$ whose twists have no zeros
 for $\Re s\ge\beta$ and $|\Im s|\le |\Im\rho|$. Assume the geometric
 argument gives $E_M(v)\le e^{(\beta-1)v}$ eventually for this $d$.
-After omitting a finite interval the difference on the right minus left
-is nonnegative. Its transform is
-$1/(s-\beta)-A_M(s)$ up to an entire correction. Any real pole above
-$\beta$ would be simple with **negative** residue, by the formula above.
-
-If the abscissa of convergence $c$ exceeded $\beta$, a negative residue
-there would force negative values from the right. A regular point is
-also impossible. Take $s_0>c$ sufficiently close to $c$ for the Taylor
-series around $s_0$ to reach a real point slightly to the left of $c$.
-Each Taylor term there is an integral of a nonnegative term. Monotone
-convergence implies convergence of the original integral at that point,
-contradicting the definition of $c$. Thus the transform is holomorphic
-for $\Re s>\beta$. In particular the residue at $\rho$ must vanish.
-There are no twist zeros to subtract there, so every untwisted order
-vanishes. This excludes the alleged zero.
+Apply the [nearest-pole argument](rays.md) to $A_M$. At a real pole
+above $\beta$ the residue formula is strictly positive. The twist
+orders vanish there, the untwisted orders are nonnegative, and the
+denominator is positive since any such pole lies below 1. Consequently
+there are no poles anywhere in $\Re s>\beta$. In particular the residue
+at $\rho$ vanishes. There are no twist zeros to subtract there, so
+every untwisted order vanishes. This excludes the alleged zero.
 
 ## Choosing one twist
 

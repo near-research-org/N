@@ -3,8 +3,8 @@
 **Status.** A reduction to cited results in the Alpöge–Claude proof,
 using the [compact edition](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact)
 by Sernau and collaborators. The argument below uses intermediate
-theorems from that edition. The [analytic derivation](analytic.md) supplies the window and one-sided
-criterion in prose. The trajectory library checks the central
+theorems from that edition. The [analytic derivation](analytic.md) supplies the window and the analytic part of the
+[nearest-pole argument](rays.md). The trajectory library checks the central
 inequality deduction in [Bend](../bend/rh/check.bend). It has no native
 proof yet of the existence of the required geometric data or the analytic
 zero-exclusion theorem. No theorem in this repository certifies all of RH.
@@ -74,8 +74,8 @@ using its final RH or GRH theorem as a premise.
 Suppose $\zeta(\rho)=0$ with $\Re\rho>1/2$ and $\rho\ne1$. Choose an
 integer $k\ge13$ so $\beta=1/2+1/(2k)<\Re\rho$. The bound just obtained
 is $R_M(x)\le x^{\beta-1}$ eventually for each prime in the chosen
-class. The threshold may depend on $d$ and $k$. The [one-sided
-criterion](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/OneSidedCriterion.lean#L28-L37)
+class. The threshold may depend on $d$ and $k$. Choose the [same twist](analytic.md#choosing-one-twist)
+for the geometry and the transform. The [nearest-pole argument](rays.md)
 excludes a zero of the regularized principal L-function modulo $M$ there.
 But raising the level from 1 just multiplies ζ by the finite Euler factors
 $1-p^{-s}$ at primes dividing $M$, and the regularization factor is finite
