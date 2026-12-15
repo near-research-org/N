@@ -24,8 +24,15 @@ def den(d: B.Bits) -> B.Bits:
   B.bump(d,True{})
 
 # (1 + d)(1 + e) - 1. No subtraction or sign test.
-def both(+d: B.Bits, +e: B.Bits) -> B.Bits:
+def combine(+d: B.Bits,e: B.Bits) -> B.Bits:
   B.add(d,B.mul(den(d),e))
+
+# Keep integral arithmetic integral even at the representation level.
+# Without this case each multiplication by 1 pads the denominator.
+def both(d: B.Bits,e: B.Bits) -> B.Bits:
+  match e:
+    case B.End{}: d
+    case B.Digit{b,t}: combine(d,B.Digit{b,t})
 
 def add(x: Q, y: Q) -> Q:
   match x y:
@@ -81,3 +88,8 @@ def reciprocal_parts(p: B.Bits, n: B.Bits, d: B.Bits, order: O.Difference) -> Ma
 def inverse(x: Q) -> Maybe<Q>:
   match x:
     case Ratio{+p,+n,d}: reciprocal_parts(p,n,d,O.diff(p,n,False{}))
+
+# Divide by a positive integer encoded by its predecessor.
+def divide(x: Q,+pred: B.Bits) -> Q:
+  match x:
+    case Ratio{p,n,d}: Ratio{p,n,both(d,pred)}

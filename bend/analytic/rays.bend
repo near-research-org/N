@@ -34,12 +34,25 @@ def select(observe: Bool,z: Z.C) -> Q.Q:
     case False{}: term(z)
     case True{}: mass(z)
 
-def sum(a: List<&2,Q.Q>,+start: Z.C,+step: Z.C,+observe: Bool) -> Q.Q:
+# Both readings are homogeneous of degree two. An integer spin
+# advances on the way down. On return, one squared step denominator
+# applies to the entire remaining sum, and none to the final term.
+def divisor2(+z: Z.C) -> B.Bits: Q.both(Z.divisor(z),Z.divisor(z))
+def remaining(xs: List<&2,Q.Q>,d: B.Bits) -> B.Bits:
+  match xs:
+    case Nil{}: B.End{}
+    case _ <> _: d
+
+def run(a: List<&2,Q.Q>,+start: Z.C,+step: Z.C,+d: B.Bits,+observe: Bool) -> Q.Q:
   match a:
     case Nil{}: Q.natural(0n)
-    case x <> xs:
+    case x <> +xs:
       pulse = Z.mul(Z.real(x),start)
-      Q.add(select(observe,pulse),sum(xs,Z.mul(start,step),step,observe))
+      rest = run(xs,Z.mul(start,step),step,d,observe)
+      Q.add(select(observe,pulse),Q.divide(rest,remaining(xs,d)))
+
+def sum(a: List<&2,Q.Q>,+start: Z.C,+step: Z.C,observe: Bool) -> Q.Q:
+  Q.divide(run(a,Z.clear(start),Z.clear(step),divisor2(step),observe),divisor2(start))
 
 def projected(w: Wave) -> Q.Q:
   match w:
@@ -64,15 +77,25 @@ def one(+z: Z.C) -> C.Rails(term(z),mass(z)):
     case Z.Plane{+x,+y}:
       C.add(power(x),power(x),Q.neg(power(y)),power(y),reflexive(power(x)),reflect(y))
 
-def finite(+a: List<&2,Q.Q>,+start: Z.C,+step: Z.C) ->
-  C.Rails(sum(a,start,step,False{}),sum(a,start,step,True{})):
+def run_order(+a: List<&2,Q.Q>,+start: Z.C,+step: Z.C,+d: B.Bits) ->
+  C.Rails(run(a,start,step,d,False{}),run(a,start,step,d,True{})):
   match a:
     case Nil{}: reflexive(Q.natural(0n))
     case x <> +xs:
       +z = Z.mul(Z.real(x),start)
       +next = Z.mul(start,step)
-      C.add(term(z),mass(z),sum(xs,next,step,False{}),sum(xs,next,step,True{}),
-        one(z),finite(xs,next,step))
+      +u = run(xs,next,step,d,False{})
+      +v = run(xs,next,step,d,True{})
+      +k = remaining(xs,d)
+      C.add(term(z),mass(z),Q.divide(u,k),Q.divide(v,k),one(z),
+        C.divide(u,v,k,run_order(xs,next,step,d)))
+
+def finite(+a: List<&2,Q.Q>,+start: Z.C,+step: Z.C) ->
+  C.Rails(sum(a,start,step,False{}),sum(a,start,step,True{})):
+  +x = Z.clear(start)
+  +y = Z.clear(step)
+  +d = divisor2(step)
+  C.divide(run(a,x,y,d,False{}),run(a,x,y,d,True{}),divisor2(start),run_order(a,x,y,d))
 
 def paired(+w: Wave) -> C.Rails(projected(w),radial(w)):
   match w:

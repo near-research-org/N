@@ -77,3 +77,11 @@ def add(+x: Q.Q,+y: Q.Q,+u: Q.Q,+v: Q.Q,h: Rails(x,y),j: Rails(u,v)) ->
       %first : Rails(Q.add(Q.Ratio{a,b,d},Q.Ratio{i,k,e}),Q.add(Q.Ratio{p,n,_},Q.Ratio{q,m,g}))
       %second : Rails(Q.add(Q.Ratio{a,b,d},Q.Ratio{i,k,e}),Q.add(Q.Ratio{p,n,d},Q.Ratio{q,m,_}))
       ({==},(rail(a,i,p,q,d,e,ap,iq),rail(n,m,b,k,d,e,nb,mk)))
+
+def divide(+x: Q.Q,+y: Q.Q,+pred: B.Bits,h: Rails(x,y)) ->
+  Rails(Q.divide(x,pred),Q.divide(y,pred)):
+  match x y:
+    case Q.Ratio{+a,+b,+d} Q.Ratio{+p,+n,+e}:
+      (same,ineq) = h
+      (l,r) = ineq
+      (Equal.cong(B.Bits,B.Bits,k => Q.both(k,pred),d,e,same),(l,r))
