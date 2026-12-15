@@ -3,7 +3,8 @@
 **Status.** A reduction to cited results in the Alpöge–Claude proof,
 using the [compact edition](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact)
 by Sernau and collaborators. The argument below uses intermediate
-theorems from that edition. The trajectory library checks the central
+theorems from that edition. The [analytic derivation](analytic.md) supplies the window and one-sided
+criterion in prose. The trajectory library checks the central
 inequality deduction in [Bend](../bend/rh/check.bend). It has no native
 proof yet of the existence of the required geometric data or the analytic
 zero-exclusion theorem. No theorem in this repository certifies all of RH.
@@ -85,6 +86,7 @@ be $1/2$ under the cited results.
 The universal sign inputs need constructions, especially the common
 family and both heights. The analytic window, the one-sided criterion
 (including the twist avoiding zeros), and the functional equation need
-native proofs. The [fourth-power variant](fourth-powers.md) reduces the
-scales needed for a separate countable route. Neither a finite list of
+native proofs. The [prefix reduction](../bend/flow/README.md) needs the geometric estimate
+only at the running masses. The [fourth-power variant](fourth-powers.md)
+uses a fixed countable set of scales instead. Neither a finite list of
 good scales nor the zero of a chosen predicate supplies those proofs.

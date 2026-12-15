@@ -16,12 +16,30 @@ from periodic import ENERGY, PERIOD, check_bracket, half_adder, residual
 BEND = Path(__file__).resolve().parents[1] / 'bend'
 INPUTS = tuple(product(range(2), repeat=2))
 SPACING = 8
+CHECKS = ('adder', 'math', 'volume', 'primes', 'flow', 'rh', 'examples')
+
+
+class _Cell(array):
+    """Count actual detector writes separately from the other spin's pulse."""
+    writes = 0
+
+    def __setitem__(self, index, value):
+        if index == 2:
+            self.writes += 1
+        super().__setitem__(index, value)
 
 
 @dataclass(frozen=True)
 class Turn:
     outputs: tuple
     error: float
+
+    def __post_init__(self):
+        if len(self.outputs) != len(INPUTS) or any(
+                type(word) is not int or not 0 <= word <= 2 for word in self.outputs):
+            raise ArithmeticError('Invalid half-adder observation')
+        if not isfinite(self.error) or not 0 <= self.error <= 1e-7:
+            raise ArithmeticError(f'Loss of closure: {self.error}')
 
     def half(self, a, b):
         """Select a channel by its two input bits, returning low and high wires."""
@@ -47,7 +65,7 @@ def turns(count):
         raise ValueError('Expected a positive number of turns')
     if not check_bracket() or SPACING - PERIOD <= 2 * ENERGY:
         raise ArithmeticError('The return and separation bounds are required')
-    memory = [array('Q', [a, b, 3, 0]) for a, b in INPUTS]
+    memory = [_Cell('Q', [a, b, 3, 0]) for a, b in INPUTS]
     ports = []
     for i, words in enumerate(memory):
         pair = half_adder(words)
@@ -61,20 +79,22 @@ def turns(count):
     # encounterSteps uses the square of total energy. Four separated pairs
     # at 1/4 refinement receive as many substeps as one pair at 4.
     flight = run_io(trial, steps=count*samples, interval=PERIOD/samples, refinement=.25)
+    received = 0
     for i, state in enumerate(flight):
         if len(state) != len(ports):
             raise ArithmeticError('Incomplete state')
+        if not all(isfinite(x) for s in state for x in
+                   (*s.site, *s.direction, *s.arrow, s.t, s.energy)):
+            raise ArithmeticError('Invalid particle state')
         if i == 0:
             start = state
         elif i % samples == 0:
-            error = residual(start, state)
-            if not isfinite(error) or error > 1e-7:
-                raise ArithmeticError(f'Loss of closure at turn {i//samples}: {error}')
-            if any(row[3] != i//samples or row[2] > 2 for row in memory):
+            received += 1
+            if any(row.writes != received or row[3] != received for row in memory):
                 raise ArithmeticError('Missing or invalid detector pulse')
-            yield Turn(tuple(row[2] for row in memory), error)
-            for row in memory:
-                row[2] = 3  # clear external output, leave the particles untouched
+            yield Turn(tuple(row[2] for row in memory), residual(start, state))
+    if received != count:
+        raise ArithmeticError('Incomplete flight')
 
 
 def streaming_add(a, b):
@@ -96,9 +116,12 @@ def verify(turn, source=BEND):
         recorded = library/'adder'/'observed.bend'
         previous = recorded.read_text()
         recorded.write_text(turn.module())
-        for entry in sorted(library.glob('*/check.bend')):
+        for name in CHECKS:
+            entry = library/name/'check.bend'
+            if not entry.is_file():
+                raise ArithmeticError(f'Missing check for {name}')
             result = run(['bend', str(entry), '--verdict'], capture_output=True, text=True)
-            if result.returncode or 'ALL PROOFS CHECK' not in result.stdout:
+            if result.returncode or 'ALL PROOFS CHECK' not in result.stdout.splitlines():
                 raise ArithmeticError(f'{entry.parent.name} failed\n{result.stdout}{result.stderr}')
             print(entry.relative_to(library), 'checked')
         if previous != turn.module():

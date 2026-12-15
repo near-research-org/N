@@ -1,5 +1,6 @@
 import shutil
 import unittest
+from unittest.mock import patch
 from dataclasses import replace
 from itertools import product
 
@@ -23,6 +24,14 @@ class TestOrbits(unittest.TestCase):
         self.assertEqual(streaming_add(31, 17), 48)
         with self.assertRaises(ValueError):
             streaming_add(-1, 0)
+
+    def test_malformed_and_missing_readings_are_rejected(self):
+        for kwargs in (dict(error=float('nan')), dict(error=.01), dict(outputs=(0, 1, 1))):
+            with self.assertRaises(ArithmeticError):
+                replace(self.first, **kwargs)
+        with patch('orbits.run_io', return_value=iter(())):
+            with self.assertRaisesRegex(ArithmeticError, 'Incomplete flight'):
+                list(turns(1))
 
     @unittest.skipUnless(shutil.which('bend'), 'Bend 2 required')
     def test_library_uses_detector_results(self):
