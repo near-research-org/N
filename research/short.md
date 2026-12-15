@@ -429,10 +429,49 @@ Hence no such power works. For the triangles this excludes every
 power of two for **every** candidate cut. This conclusion uses the
 fixed point, independently of the search limit.
 
-The finite calculation takes the maps and candidate domain as inputs.
-The identification with the adelic quotient, existence of suitable
-cuts with uniform size bounds, and composition of the admissible
-expansions across all stages remain open in N.
+### Composing finite cuts
+
+Take one checked cover at each of $s$ stages. Each has its own
+domain $Y_j$, cut $T_j$, maps $a_{jk}$ and denominator $D_j$.
+Let $f$ take a **whole tuple** to a signed vector. It can depend
+jointly on every entry. For each matrix chain, coordinate and stored
+component, [Bend proves](../bend/volume/multi_cut.bend)
+$$
+\sum_{x\in\prod_j T_j}\left(\prod_j c_j(x_j)\right)
+ L\left(\sum_{k_1,\ldots,k_s}
+ f(a_{1k_1}(x_1),\ldots,a_{sk_s}(x_s))\right)
+=\left(\prod_j D_j\right)L\left(\sum_{t\in\prod_j Y_j}f(t)\right).
+$$
+With no stages both sides evaluate $f$ on the empty tuple. For the
+induction step, hold the other labels fixed. [The one-stage proof](../bend/volume/tuple_cut.bend)
+works in that context. [Linearity](../bend/volume/tuple.bend) lets
+the other labels range over their images, retaining every repetition.
+[Pushing the weights to the leaves](../bend/volume/combine.bend) gives
+the same reading as multiplying after each inner sum.
+
+The [path count](../bend/volume/plan_size.bend) is $\prod_j |T_j|$,
+counting a tuple of cut points once, with the sum over images inside
+its leaf. The total integer weight is $\prod_j\sum_{x\in T_j}c_j(x)$.
+With exact positive multiplicities and $|T_j|\le B$, [this is at most](../bend/volume/plan_bound.bend)
+$B^s\prod_j D_j$. If $m_jD_j=q^{e_j}$ for a common positive $q$,
+[multiplying each leaf weight](../bend/volume/plan_power.bend) by
+$\prod_j m_j$ changes the denominator to $q^{\sum_j e_j}$ and keeps
+the normalized bound $B^s$. This is the rational product case of
+[composition of admissible combinations](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/AdmissibleComb.lean#L27-L41).
+
+In the [mixed example](../bend/volume/multi_sample.bend) give
+$(1,6)$ value $2$, $(4,3)$ value $-1$ and all other pairs zero.
+The five-point and seven-point cuts give nine paths of total weight
+$35$. The ordinary sum has stored components $(2,1)$, the cleared
+sum $(12,6)$ and the sum at denominator $6^2$ has $(72,36)$.
+Dropping two copies of the fixed point $6$ changes $(12,6)$ to
+$(4,6)$ while preserving both path count and total weight. This
+explains why the cover identity and the size check are separate.
+
+The maps and finite domains remain inputs. Constructing them on the
+adelic quotient with a uniform bound at every required scale, and
+proving the full equivariant expansion including finite-order complex
+factors, remain open in N.
 
 ### Bounding the weighted sum
 

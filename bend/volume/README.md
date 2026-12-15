@@ -292,6 +292,21 @@ Call `check` on the returned candidate, including at the search limit.
 base. See the [triangle example](stage_sample.bend) and
 [derivation](../../research/short.md#choosing-the-finite-cut-and-its-denominator).
 
+For several domains, [the tuple proof](tuple_cut.bend) turns the
+one-stage cover check into a law with the other labels held fixed.
+Use [multi_cut.unfold](multi_cut.bend) with that law and a passing
+prefix of stage checks. Stage zero is innermost. The input takes
+labels in outermost-to-innermost order. [The tree builder](combine.bend)
+supports multiplying weights at each stage or at the leaves.
+[The size formulas](plan_size.bend) cover the resulting flat tree.
+
+Apply [plan_bound.uniform](plan_bound.bend) with separate checks of
+positive exact weights and cut sizes. [plan_power](plan_power.bend)
+accepts one exponent and multiplier per layer in plan order. It
+rescales the actual binary weights and proves the same normalized
+bound. See the [mixed example](multi_sample.bend) and
+[proof](../../research/short.md#composing-finite-cuts).
+
 [`jet_chain.bend`](jet_chain.bend) multiplies signed integer matrices
 into vectors, checking dimensions and a squared norm bound at every
 step. `bound` prices the weighted sum. `uniform` uses one limit for

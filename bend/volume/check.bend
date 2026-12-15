@@ -3,6 +3,7 @@ import ./chain_sample.bend as ChainSample
 import ./datum_sample.bend as Datum
 import ./unfold_sample.bend as Unfold
 import ./stage_sample.bend as Stage
+import ./multi_sample.bend as Multi
 import ./class_sample.bend as ClassSample
 import ./orbit_norm.bend as OrbitNorm
 import ./power_basis.bend as PowerBasis

@@ -26,7 +26,7 @@ def build(~f: Nat -> S.Vector,~front: Nat -> Nat -> Nat,~back: Nat -> Nat -> Nat
 
 def linear(~f: Nat -> S.Vector,~front: Nat -> Nat -> Nat,+b: Bool,+i: Nat,+ks: J.Steps,
            +c: K.Cut,+d: Nat,+x: Nat,+n: Nat) ->
-  {Q.read(b,i,ks,orbit(~f,~front,n,x)) == W.group(~f,~front,W.On{c,d,W.At{b,i,ks}},x,n) : Nat}:
+  {Q.read(b,i,ks,orbit(~f,~front,n,x)) == W.group(~W.Look,~(W.read(~f)),~front,W.On{c,d,W.At{b,i,ks}},x,n) : Nat}:
   match n:
     case 0n: L.image(L.Scale{B.End{}},b,i,ks,[],[])
     case 1n++k:
@@ -62,13 +62,13 @@ def step(+b: Bool,+i: Nat,+ks: J.Steps,+d: Nat,+dup: Bool,+n: Nat,+q: K.Build,
 def evaluate(~f: Nat -> S.Vector,~front: Nat -> Nat -> Nat,~back: Nat -> Nat -> Nat,
              +b: Bool,+i: Nat,+ks: J.Steps,+d: Nat,+c: K.Cut,+n: Nat,+xs: R.Labels) ->
   Meaning(b,i,ks,d,K.populate(~back,~(orbit(~f,~front)),n,c,xs),
-    W.rows(~f,~front,~back,W.On{c,d,W.At{b,i,ks}},n,xs)):
+    W.rows(~W.Look,~(W.read(~f)),~front,~back,W.On{c,d,W.At{b,i,ks}},n,xs)):
   match xs:
     case Nil{}: {==}
     case +x <> +tail:
-      +s: W.Setup = W.On{c,d,W.At{b,i,ks}}
+      +s: W.Setup<W.Look> = W.On{c,d,W.At{b,i,ks}}
       step(b,i,ks,d,R.has(x,tail),K.count(~back,c,x),K.populate(~back,~(orbit(~f,~front)),n,c,tail),
-        orbit(~f,~front,n,x),W.group(~f,~front,s,x,n),W.rows(~f,~front,~back,s,n,tail),
+        orbit(~f,~front,n,x),W.group(~W.Look,~(W.read(~f)),~front,s,x,n),W.rows(~W.Look,~(W.read(~f)),~front,~back,s,n,tail),
         linear(~f,~front,b,i,ks,c,d,x,n),evaluate(~f,~front,~back,b,i,ks,d,c,n,tail))
 
 def use(+b: Bool,+i: Nat,+ks: J.Steps,+d: Nat,+q: K.Build,+z: Nat,
@@ -96,9 +96,9 @@ def unfold(~f: Nat -> S.Vector,~front: Nat -> Nat -> Nat,~back: Nat -> Nat -> Na
     case K.At{+r,+xs}:
       +v: W.Look = W.At{b,i,ks}
       +a: K.Cut = K.At{r,xs}
-      +s: W.Setup = W.On{a,d,v}
-      +l = W.rows(~f,~front,~back,s,r,xs)
-      +m = W.cols(~f,~back,s,r,xs,ts)
+      +s: W.Setup<W.Look> = W.On{a,d,v}
+      +l = W.rows(~W.Look,~(W.read(~f)),~front,~back,s,r,xs)
+      +m = W.cols(~W.Look,~(W.read(~f)),~back,s,r,xs,ts)
       +z = Nat.mul(d,W.total(~f,v,ts))
       +p = W.charts(~front,~back,xs,ts,r)
       +q = K.covered(~back,~shift,a,d,ts)
@@ -106,5 +106,5 @@ def unfold(~f: Nat -> S.Vector,~front: Nat -> Nat -> Nat,~back: Nat -> Nat -> Na
         use(b,i,ks,d,build(~f,~front,~back,a),l,ok,evaluate(~f,~front,~back,b,i,ks,d,a,r,xs))) : {_ == z : Nat}
       U.both(Nat.is_le(1n,d),p && q,h,{l == z : Nat},pos => pair =>
         U.both(p,q,pair,{l == z : Nat},order => cover =>
-          %W.normalize(~f,~back,~shift,v,r,xs,d,ts,cover) : {l == _ : Nat}
-          W.transpose(~f,~front,~back,a,d,v,r,xs,ts,order)))
+          %W.normalize(~W.Look,~(W.read(~f)),~back,~shift,v,r,xs,d,ts,cover) : {l == _ : Nat}
+          W.transpose(~W.Look,~(W.read(~f)),~front,~back,a,d,v,r,xs,ts,order)))
