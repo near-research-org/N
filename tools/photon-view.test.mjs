@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readView } from './studies.mjs'
-import { advanceTime, continuousPhoton, flightFrame, initialEnergy, photonEnergy, parseEnergy, spectrum, photonView, drawPhoton } from '../renderer/src/photon.mjs'
+import { hurwitzScene, hurwitzTrajectory, advanceTime, continuousPhoton, flightFrame, initialEnergy, photonEnergy, parseEnergy, spectrum, photonView, drawPhoton } from '../renderer/src/photon.mjs'
 import { readScalar } from '../renderer/src/turns.mjs'
-import { hurwitzFrame } from '../renderer/src/hurwitz.mjs'
+import { hurwitzFrame, step } from '../renderer/src/hurwitz.mjs'
 import { photonScene } from './photon.mjs'
 import { initialCamera, lattice } from '../renderer/src/flight.mjs'
 
@@ -481,5 +481,63 @@ test('the unprojected optical tip lies on the crystal through camera and energy 
         assert.ok(Math.abs(length-shot.radius)<1e-9)
       }
     }
+  }
+})
+
+test('the continuous spin follows the Hurwitz step throughout the x-z plane', () => {
+  for (const v of [[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[-1,0,-1],[1,0,1],[3,0,4]]) {
+    const motion = hurwitzTrajectory([1,...v],[0,0,0],1)
+    const next = step([0,...v])
+    motion.read(Math.PI/2).frame.slice(1).forEach((x,i) => assert.ok(Math.abs(x-next[i+1]) < 1e-14))
+  }
+})
+
+test('all 24 packed Hurwitz headings follow the signed local rate', () => {
+  for (const t of [-1,1]) for (const a of [-1,1]) for (const b of [-1,1]) {
+    for (const i of [0,1,2]) {
+      const q = [a,b]
+      q.splice(i,0,0)
+      const {read} = hurwitzTrajectory([t,...q],[0,0,0],1)
+      assert.deepEqual(read(2*t).site,q.map(x=>x===0 ? 2*t : 0))
+    }
+  }
+})
+
+test('changing a label preserves every projected tip and site, including γ', () => {
+  for (const hurwitz of [[1,1,0,0],[1,-1,0,-1],[.5,.5,-.5,1.5]]) {
+    const scenes = ['σ','γ','ω'].map(title=>hurwitzScene(
+      {kind:'primeWave',id:'hurwitz',title,hurwitz},[2,-3,5],1))
+    for (const t of [-.75,.1,.5,1,2,3,4,2*Math.PI,4097,1e6]) {
+      const shots = scenes.map(s=>photonView(s,s.frames[0],initialCamera(s),w,h,t))
+      const {view,trail} = shots[0]
+      for (const shot of shots.slice(1)) assert.deepEqual(trail,shot.trail)
+      for (const p of trail) close(p.center,view.project(scenes[0].trajectory.read(p.time).site))
+      close(view.current,trail[0].center)
+    }
+  }
+})
+
+test('the measured change of spin times spin gives the measured velocity', () => {
+  const h = 1e-5
+  for (const v of [[1,0,0],[0,0,1],[-1,0,-1],[0,3,4],[1,2,0],[.5,-.5,1.5]]) {
+    for (const E of [.5,1,2.3]) {
+      const {read} = hurwitzTrajectory([1,...v],[1,2,3],E)
+      for (const t of [-3,-.35,0,.6,4]) {
+        const prev = read(t-h), curr = read(t), next = read(t+h)
+        const [x,y,z] = curr.arrow
+        const [a,b,c] = next.arrow.map((r,i)=>(r-prev.arrow[i])/(2*h*E))
+        const expected = [b*z-c*y,c*x-a*z,a*y-b*x].map(r=>r/(x*x+y*y+z*z))
+        const velocity = next.site.map((r,i)=>(r-prev.site[i])/(2*h))
+        for (let k=0;k<3;k++) assert.ok(Math.abs(velocity[k]-expected[k]) < 1e-8)
+      }
+    }
+  }
+})
+
+test('vanishing spin change has no transport', () => {
+  for (const v of [[0,0,0],[0,1,0]]) {
+    const {read} = hurwitzTrajectory([1,...v],[2,3,4],2)
+    assert.deepEqual(read(5).site,[2,3,4])
+    assert.deepEqual(read(5).frame,read(0).frame)
   }
 })

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Diagram } from './diagram.jsx'
-import { selectedOptics, contactTime, advanceTime, flightFrame, opticalOrbit, parseEnergy, photonEnergy } from './photon.mjs'
+import { hurwitzScene, selectedOptics, contactTime, advanceTime, flightFrame, opticalOrbit, parseEnergy, photonEnergy } from './photon.mjs'
 import { defaultVector } from './hurwitz.mjs'
 import { photonFromVector } from './photon-basis.mjs'
+import { gamma, particleSymbol } from './symbols.mjs'
+import { encounterAt } from './encounter.mjs'
 import { eventAt, meeting, phaseAdvance } from './scattering.mjs'
 import { beam, flavours, codes, endTime as flightEnd, energyPower as nuPower, timePower, minBeamEnergy, percentages } from './neutrino.mjs'
 import { colours } from './neutrino-view.mjs'
@@ -138,12 +140,12 @@ function route() {
   const neutrino = name==='neutrino' || name==='antineutrino'
   const kind = neutrino || name==='scattering' ? name : 'photon'
   const source = codes.includes(code) ? codes.indexOf(code) : 1
-  const title = neutrino ? flavours[source]+' '+kind : kind==='scattering' ? 'Photon scattering' : 'Photon'
+  const title = neutrino ? flavours[source]+' '+kind : kind==='scattering' ? 'Photon scattering' : gamma
   const start = name === 'photon' && Number.isFinite(Number(code)) ? Number(code) : 0
   return {kind,title,source,start,neutrino,anti:kind==='antineutrino',scattering:kind==='scattering'}
 }
 
-function ParticleTitle({kind,title,source}) {
+function ParticleTitle({kind,title,source,items,trial,choose,compact=false}) {
   const [open,setOpen] = useState(false)
   const root = useRef()
   const trigger = useRef()
@@ -159,18 +161,20 @@ function ParticleTitle({kind,title,source}) {
     }
   },[open])
   return <header>
-    <span className="mark">𝒩</span>
-    <span className="divider" />
+    {!compact && <><span className="mark">𝒩</span><span className="divider" /></>}
     <div ref={root} className="particles" onBlur={e=>{
       if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
     }}>
       <button ref={trigger} className="title" aria-expanded={open} onClick={()=>setOpen(!open)}>
         {title}<Icon name="down" size={15}/>
       </button>
-      {open && <nav aria-label="Particles">
-        {['photon','scattering','neutrino','antineutrino'].map(key=>{
+      {open && <nav aria-label={compact ? 'Symbols' : items ? 'Initial preparations' : 'Particles'}>
+        {items ? items.map(({label,file},i) =>
+          <button key={file ?? i} aria-current={i===trial ? 'true' : undefined}
+            onClick={()=>{choose(i);setOpen(false);trigger.current.focus()}}>{label}</button>
+        ) : ['photon','scattering','neutrino','antineutrino'].map(key=>{
           const link = '#'+key+(key.endsWith('neutrino') ? '/'+codes[source] : '')
-          const name = key==='scattering' ? 'Photon scattering' : key[0].toUpperCase()+key.slice(1)
+          const name = key==='scattering' ? 'Photon scattering' : particleSymbol(key) ?? key[0].toUpperCase()+key.slice(1)
           return <a key={key} href={link} aria-current={kind===key ? 'page' : undefined}
             onClick={()=>setOpen(false)}>{name}</a>
         })}
@@ -200,18 +204,54 @@ function decimal(x) {
   return display.length > 10 ? x.toExponential(3) : display
 }
 
-function PhotonReadings({frame,time,rate,vector,energy,pair,selected}) {
+function SymbolReadings({E, rate, direction, bit}) {
+  // Show the actual coordinates. The displayed arrow length is set by energy.
+  const values = [E, rate, ...direction]
+  const labels = ['E','t','x','y','z']
+  if (bit != null) {
+    labels.push('bit')
+    values.push(bit)
+  }
+  return <section className="photon-readings symbol-readings" aria-label="Spin">
+    <table aria-label="Energy and Hurwitz coordinates">
+      <thead><tr>
+        {labels.map(label => <th scope="col" key={label}><var>{label}</var></th>)}
+      </tr></thead>
+      <tbody><tr>
+        {values.map((value,i) => <td key={labels[i]} title={String(value)}>
+          {Number(value.toFixed(4))}
+        </td>)}
+      </tr></tbody>
+    </table>
+  </section>
+}
+
+function PhotonReadings({frame,time,rate,vector,energy,pair,selected,trajectory,symbol}) {
+  if (pair?.driver) {
+    const i = Number(selected.slice(3))
+    if (!pair.incoming[i]) return null
+    const ray = encounterAt(pair,time)[i]
+    // The solver transports a unit arrow. Restore the length of the
+    // prepared spatial coordinates for the regular SDK reader.
+    const length = Math.hypot(...pair.incoming[i].vector)
+    return <SymbolReadings E={ray.energy} rate={ray.rate} direction={ray.arrow.map(x=>x*length)} />
+  }
+  if (trajectory) {
+    const {frame:[rate,...direction],bit} = trajectory.read(time)
+    return <SymbolReadings E={energy.planckEnergy} {...{rate,direction,bit}} />
+  }
   const optical = pair ? selectedOptics(pair,time,selected === 'ray0' ? 0 : 1) : {
     E:energy.planckEnergy, hand:frame.handedness, rate,
     direction:opticalOrbit(vector,frame.handedness,frame.ray.velocityOverC)(
       phaseAdvance(energy.planckEnergy,time)),
   }
+  if (symbol) return <SymbolReadings {...optical} />
   const {E, hand, direction} = optical
   const turns = direction ? [rateTurn(optical.rate), ...directionTurns(direction)] : [null,null,null,null]
   return <section className="photon-readings" aria-label="Continuous photon state">
     <table aria-label="Photon optical readout Q, energy in Planck units and four angles in degrees">
       <thead><tr>
-        <th scope="col"><var>Q</var><sub>{hand === -1 ? 'XY' : 'YX'}</sub> = <var>E</var></th>
+        <th scope="col"><var>Q</var>{hand != null && <sub>{hand === -1 ? 'XY' : 'YX'}</sub>} = <var>E</var></th>
         {['t','x','y','z'].map(name => <th scope="col" key={name}>
           {name === 't' && <span className="tuple-open">(</span>}
           cos <var>{name}</var>{name === 'z' ? <span className="tuple-close">)</span> : ','}
@@ -233,13 +273,24 @@ function originalPair() {
     outgoing:outgoing.map(ray=>({...ray,hand:-1}))}
 }
 
-function Viewer({ scene:sourceScene, current, run }) {
-  const {kind,neutrino,anti,source,scattering,title} = current
-  const pair = useMemo(() => run?.collision ?? (scattering ? originalPair() : null),[run,scattering])
+function Viewer({ scene:sourceScene, current, run, picker }) {
+  const {kind,neutrino,anti,source,scattering} = current
+  const trials = run?.experiments
+  const [choice,choose] = useState(trials?.[0]?.file ?? 0)
+  const trial = Math.max(0,trials?.findIndex((item,i)=>(item.file ?? i)===choice) ?? 0)
+  const experiment = trials?.[trial]
+  useEffect(()=>{
+    if (experiment?.file && experiment.file!==choice) choose(experiment.file)
+  },[choice,experiment])
+  const title = experiment?.label ?? current.title
+  const pair = useMemo(() => experiment ?? run?.collision ?? (scattering ? originalPair() : null),
+    [experiment,run?.collision,scattering])
+  const symbol = !pair && (sourceScene.hurwitz ? sourceScene.title : particleSymbol(sourceScene.id))
   const photon = !neutrino
   const vector = run?.vector ?? defaultVector
   const scene = useMemo(() => {
     if (!photon || pair) return sourceScene
+    if (sourceScene.hurwitz) return hurwitzScene(sourceScene,run.position,run.energy)
     return {...photonFromVector(sourceScene,vector),position:run?.position}
   }, [sourceScene,photon,pair,vector,run])
   const opposite = run?.hand != null && scene.frames[0].handedness !== run.hand
@@ -254,15 +305,17 @@ function Viewer({ scene:sourceScene, current, run }) {
     prev.length === next.length && next.every((p,i) =>
       Object.keys(p).every(k => p[k] === prev[i][k])) ? prev : next),[])
   const [t, setTime] = useState(0)
-  const rate = run?.rate ?? 1
+  const rate = scene.trajectory?.rate ?? run?.rate ?? 1
   const [playing, play] = useState(false)
   const [started,setStarted] = useState(false)
-  const [selected,setSelected] = useState(null)
+  const initialSelection = symbol ? 'photon' : experiment?.reader != null ? 'ray'+experiment.reader : null
+  const [selected,setSelected] = useState(initialSelection)
+  const readouts = run?.readouts ?? true
   const [moved, setMoved] = useState(false)
   const [reset, setReset] = useState(0)
-  const max = neutrino ? flightEnd : pair ? 2*contactTime : Infinity
+  const max = experiment?.duration ?? (neutrino ? flightEnd : pair ? 2*contactTime : Infinity)
   const time = Math.min(t, max)
-  const frame = neutrino ? null : pair ? frames[0] : flightFrame(frames,time)
+  const frame = neutrino ? null : pair || scene.trajectory ? frames[0] : flightFrame(frames,time)
   const preparing = neutrino && time === 0 && !playing
 
   function resetRun() {
@@ -274,9 +327,9 @@ function Viewer({ scene:sourceScene, current, run }) {
     seek(0)
     location.hash = kind+'/'+codes[index]
   }
-  useLayoutEffect(resetRun,[source,current.start])
+  useLayoutEffect(resetRun,[source,current.start,trial])
   function resetView() {
-    setSelected(null)
+    setSelected(initialSelection)
     setEditing(null)
     setReset((r) => r + 1)
     setMoved(false)
@@ -284,7 +337,8 @@ function Viewer({ scene:sourceScene, current, run }) {
   function seek(n) {
     setEditing(null)
     play(false)
-    setTime(kind === 'photon' ? n : Math.min(max, Math.max(0, n)))
+    if (n < time) scene.trajectory?.reset?.()
+    setTime(kind === 'photon' && !scene.feedback ? n : Math.min(max, Math.max(0, n)))
   }
   function toggle() {
     setEditing(null)
@@ -295,8 +349,8 @@ function Viewer({ scene:sourceScene, current, run }) {
     play(true)
   }
   useEffect(() => {
-    document.title = title+' · 𝒩'
-  }, [title])
+    document.title = symbol || title+' · 𝒩'
+  }, [symbol,title])
   useLayoutEffect(() => {
     if (!playing || rate === 0) return
     // The browser supplies only the interval between paints. Position,
@@ -331,9 +385,11 @@ function Viewer({ scene:sourceScene, current, run }) {
         e.preventDefault()
         toggle()
       }
-      if (!photon && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      if ((symbol || !photon) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault()
-        seek(e.key === 'ArrowRight' ? Math.floor(time)+1 : Math.ceil(time)-1)
+        if (symbol) setStarted(true)
+        if (scene.trajectory) seek(advanceTime(time,rate,e.key === 'ArrowRight' ? 1 : -1))
+        else seek(e.key === 'ArrowRight' ? Math.floor(time)+1 : Math.ceil(time)-1)
       }
     }
     window.addEventListener('keydown', key)
@@ -347,6 +403,7 @@ function Viewer({ scene:sourceScene, current, run }) {
       <Diagram
         key={scene.id + ':' + reset}
         scene={scene}
+        readouts={readouts}
         frame={frame}
         progress={frame ? time-frame.time : 0}
         energy={energy}
@@ -356,7 +413,7 @@ function Viewer({ scene:sourceScene, current, run }) {
         beam={state}
         time={time}
         onArrows={preparing ? locate : undefined}
-        onSelect={photon ? setSelected : undefined}
+        onSelect={photon && (!experiment || experiment.reader != null) ? setSelected : undefined}
         onMove={setMoved}
       />
       {preparing && editing != null && <div className="dismiss-energy" aria-hidden="true" />}
@@ -372,13 +429,29 @@ function Viewer({ scene:sourceScene, current, run }) {
         <BeamEnergy key={editing} arrow={arrows[editing]} power={power}
           text={values[editing]} close={() => setEditing(null)}
           choose={text => setValues(prev => prev.map((v,i) => i===editing ? text : v))} />}
-      {run ? <header><span className="mark">𝒩</span><span className="divider" />
-        <span className="title">{title}</span></header> : <ParticleTitle {...current} />}
+      {picker?.(trial,choose) ?? (trials?.length>1 ? <ParticleTitle title={title} items={trials} trial={trial}
+        choose={i=>choose(trials[i].file ?? i)}/> : run ? <header>
+        {!symbol && <><span className="mark">𝒩</span><span className="divider" /></>}
+        <span className="title">{title}</span></header>
+        : <ParticleTitle {...current}/>)}
       <footer>
-        {selected && <PhotonReadings {...{frame,time,rate,vector,energy,pair,selected}} />}
+        {readouts && selected && <PhotonReadings trajectory={scene.trajectory}
+          {...{frame,time,rate,vector,energy,pair,selected,symbol}} />}
         {state && <FlavourReadings state={state} time={time} restart={restart} />}
         {!photon && moved && <Button className="reset" label="Reset camera" icon="reset" onClick={resetView} />}
-        {photon ? <div className="photon-controls">
+        {experiment ? <div className="experiment timeline">
+          <Button className="play" label={playing ? 'Pause' : time>=max ? 'Replay' : 'Play'}
+            icon={playing ? 'pause' : 'play'} onClick={()=>{
+              if (time>=max) { setTime(0); play(true) }
+              else toggle()
+            }}/>
+          <div className="rail" style={{'--place': (time/max)*100+'%'}}>
+            <div className="rule"/>
+            <input type="range" min="0" max={max} step="any" value={time} aria-label="Scrub trajectory"
+              onChange={e=>seek(+e.target.value)}/>
+          </div>
+          <Button label="Reset" icon="reset" onClick={resetRun}/>
+        </div> : photon ? <div className="photon-controls">
           {time >= max ? null : started && !playing
             ? <button className="resume" onClick={toggle}>Resume</button>
             : <Button className="play" label={playing ? 'Pause' : 'Play'} icon={playing ? 'pause' : 'play'} onClick={toggle}/>}
@@ -426,6 +499,56 @@ function App() {
 
 const snapshot = document.getElementById('photon-run')
 const run = snapshot && JSON.parse(snapshot.textContent)
-createRoot(document.getElementById('root')).render(run
-  ? <Viewer scene={run.scene} current={{kind:'photon',title:run.collision ? (run.collision.model === 'QED reference' ? 'QED reference' : 'Photon scattering') : 'Photon',start:run.start}} run={run} />
-  : <App />)
+function ExportedViewer() {
+  const [data,setData] = useState(run)
+  const [index,choose] = useState(() => run.library?.findIndex(item => item.label === run.scene.title))
+  useEffect(()=>{
+    if (!run.updates || location.protocol!=='file:') return
+    let previous=JSON.stringify(run.experiments), pending
+    function refresh(){
+      if (pending || document.hidden) return
+      const script=document.createElement('script')
+      pending=script
+      script.src=encodeURIComponent(run.updates)+'?v='+Date.now()
+      script.onload=script.onerror=()=>{
+        script.remove()
+        pending=null
+        if (!Array.isArray(script.trials)) return
+        const value=JSON.stringify(script.trials)
+        if (value===previous) return
+        previous=value
+        setData({...run,experiments:script.trials})
+      }
+      document.head.append(script)
+    }
+    refresh()
+    const timer=setInterval(refresh,1000)
+    document.addEventListener('visibilitychange',refresh)
+    return ()=>{
+      clearInterval(timer)
+      pending?.remove()
+      document.removeEventListener('visibilitychange',refresh)
+    }
+  },[])
+  if (data.experiments?.length===0) return <div className="notice" role="status">No experiments in the folder.</div>
+  if (run.library?.length>1) {
+    const selected = run.library[index]
+    const active = selected.run ? {...selected.run,readouts:run.readouts} : run
+    // Keep a single symbol picker. A system expands in place into its
+    // prepared inputs while selected.
+    const picker = (trial,chooseTrial) => {
+      const items = run.library.flatMap((entry,i) =>
+        i===index && active.experiments
+          ? active.experiments.map(({label},k)=>({label,select:()=>chooseTrial(k)}))
+          : [{label:entry.label,select:()=>choose(i)}])
+      const current = index+trial
+      return <ParticleTitle compact title={items[current].label} items={items}
+        trial={current} choose={i=>items[i].select()}/>
+    }
+    return <Viewer key={selected.label} scene={active.scene} run={active} picker={picker}
+      current={{kind:'photon',title:selected.label,start:active.start}}/>
+  }
+  const title=run.collision ? (run.collision.model==='QED reference' ? 'QED reference' : 'Photon scattering') : run.scene.title
+  return <Viewer scene={run.scene} current={{kind:'photon',title,start:run.start}} run={data}/>
+}
+createRoot(document.getElementById('root')).render(run ? <ExportedViewer/> : <App/>)

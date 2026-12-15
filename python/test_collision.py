@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from n import Photon, encounter, overlap, right_angle, export_event
+from n import Photon, encounter, overlap, right_angle, export_event, head_on
 import qed
 
 
@@ -55,6 +55,52 @@ class Collisions(unittest.TestCase):
             before,after = (sum(r.momentum[k] for r in rays) for rays in
                             (event.incoming,event.outgoing))
             self.assertAlmostEqual((before-after)/scale,0)
+
+    def test_head_on_preparation(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)/'head_on.html'
+            head_on(self.a,self.b,html=path)
+            data = json.loads(path.read_text().split('id="photon-run">')[1].split('</script>')[0])
+            self.assertFalse(data['readouts'])
+            trial, = data['experiments']
+            self.assertEqual(trial['driver'],'overlap')
+            self.assertEqual(trial['range'],'rims')
+            self.assertNotIn('outgoing',trial)
+            self.assertEqual(len(trial['incoming']),2)
+            for bad in (self.a,Photon(t=-1),Photon(position=(2,-5,1),t=-1)):
+                self.assertRaises(ValueError,head_on,self.a,bad,html=path)
+
+    def test_field_comparison_export(self):
+        from dataclasses import replace
+        from euler_heisenberg import read_experiments
+        from n import export_encounters
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            config = dict(label='Test', driver='euler-heisenberg', field_fraction=.05,
+                          reach='rims',first=dict(position=[0,-3,0]),
+                          second=dict(position=[0,3,0], t=-1, energy=1.5))
+            source = folder/'pair.json'
+            source.write_text(json.dumps(config))
+            trials = read_experiments(folder)
+            path = Path(tmp)/'fields.html'
+            export_encounters(trials,html=path,duration=6,live=True)
+            data = json.loads(path.read_text().split('id="photon-run">')[1].split('</script>')[0])
+            self.assertFalse(data['readouts'])
+            self.assertEqual([x['file'] for x in data['experiments']],list(trials))
+            for item in data['experiments']:
+                self.assertEqual(item['driver'],'euler-heisenberg')
+                self.assertEqual(item['fieldFraction'],.05)
+                self.assertNotIn('coupling',item)
+                self.assertNotIn('outgoing',item)
+            self.assertTrue((folder/'fields.html.live.js').is_file())
+            first = trials[source.name]
+            source.write_text(json.dumps(dict(config,label='Updated')))
+            self.assertEqual(read_experiments(folder)[source.name].label,'Updated')
+            source.unlink()
+            self.assertEqual(read_experiments(folder),{})
+            for invalid in (replace(first,field_fraction=1),
+                            replace(first,field_fraction=None), replace(first,reach='centre')):
+                self.assertRaises(ValueError,export_encounters,[invalid],html=path,duration=6)
 
     def test_existing_channel(self):
         event = right_angle(self.a,self.b)

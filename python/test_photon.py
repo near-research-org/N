@@ -4,10 +4,29 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from n import Photon, photon
+from n import Photon, photon, right_angle
+from symbols import σ
 
 
 class Playground(unittest.TestCase):
+    def test_hidden_readouts_only_change_viewer_preference(self):
+        a = photon(hand=1, E=1.5, position=(0,-1,0))
+        b = photon(t=-1, position=(0,1,0))
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'view.html'
+
+            def snapshot():
+                return json.loads(path.read_text().split('id="photon-run">')[1].split('</script>')[0])
+
+            for export in (a.sample, σ().sample, lambda **kw: right_angle(a,b,**kw)):
+                ordinary = export(html=path)
+                expected = snapshot()
+                self.assertNotIn('readouts',expected)
+                self.assertEqual(export(html=path,readouts=False),ordinary)
+                self.assertEqual(snapshot(),dict(expected,readouts=False))
+            with self.assertRaises(TypeError):
+                a.sample(html=path,readouts="false")
+
     def test_degree_inputs_match_viewer(self):
         self.assertEqual(Photon.from_degrees(), photon())
         self.assertEqual(Photon.from_degrees(t=90).t, 0)
@@ -40,7 +59,10 @@ class Playground(unittest.TestCase):
                 a, b = p.sample(until=1, every=1, html=path)
                 data = json.loads(path.read_text().split('id="photon-run">')[1].split('</script>')[0])
             self.assertNotIn("direction", data)
-            self.assertEqual(data["vector"], [0, -1, -1])
+            if hand == -1:
+                self.assertEqual(data['scene']['hurwitz'], [1, 0, -1, -1])
+            else:
+                self.assertEqual(data['vector'], [0, -1, -1])
             self.assertEqual(a.site, (0, 0, 0))
             self.assertEqual(b.site, (1, 0, 0))
             self.assertAlmostEqual(b.arrow[2], -hand * math.pi/(2*math.sqrt(2)))
@@ -69,7 +91,7 @@ class Playground(unittest.TestCase):
                 sample = p.sample(until=.25, every=.25)[-1]
                 # At E=2, a quarter unit of playback gives half a radian at full rate.
                 angle = hand * rate / 2
-                self.assertEqual(sample.Q.w, 2 * rate)
+                self.assertEqual(sample.Q.t, 2 * rate)
                 self.assertAlmostEqual(sample.Q.x, 1.2 * math.cos(angle) - 1.6 * math.sin(angle))
                 self.assertAlmostEqual(sample.Q.y, 1.6 * math.cos(angle) + 1.2 * math.sin(angle))
                 self.assertEqual(sample.Q.z, 0)
@@ -110,7 +132,7 @@ class Playground(unittest.TestCase):
             path = Path(folder) / "tilted.html"
             a, b = p.sample(until=1, every=1, html=path)
             run = json.loads(path.read_text().split('id="photon-run">')[1].split('</script>')[0])
-        self.assertEqual(run["vector"], [1, 2, 0])
+        self.assertEqual(run['scene']['hurwitz'], [1, 1, 2, 0])
         self.assertEqual(a.frame, (1, 1, 2, 0))
         self.assertEqual(b.site, (0, 0, 1))
         self.assertAlmostEqual(b.frame.x, 2)

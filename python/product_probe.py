@@ -1,9 +1,9 @@
-"""Try real initial pairs with the bare quaternion update from tools/photon.mjs.
+"""The ordered quaternion update and its continuous length-preserving family.
 
 The SDK's q1, q2 already undo the renderer's factor of two. Only k=1
-here is the current photon. No energy dial or angle enters the update.
+in seed() is the current photon. No energy dial or angle enters the update.
 """
-from decimal import Decimal, localcontext
+from decimal import Decimal, getcontext, localcontext
 from math import atan2, degrees
 
 
@@ -34,6 +34,75 @@ def step(pair, order="xy"):
 
 def squared(v):
     return sum(i*i for i in v)
+
+
+def _conj(q):
+    a, b, c, d = q
+    return a, -b, -c, -d
+
+
+def _unit(q):
+    length = squared(q).sqrt()
+    return tuple(x/length for x in q)
+
+
+def _power(q, t):
+    """Principal power of a unit quaternion by binary subdivision."""
+    if t < 0:
+        return _power(_conj(q), -t)
+    result = (Decimal(1), Decimal(0), Decimal(0), Decimal(0))
+    n = int(t)
+    fraction = t - n
+    base = q
+    while n:
+        if n % 2:
+            result = _unit(mul(result, base))
+        n //= 2
+        if n:
+            base = _unit(mul(base, base))
+
+    # sqrt(q) = normalize(1+q). Near -1 use |Im q|²/(1-Re q)
+    # for the scalar part to avoid losing the axis to cancellation.
+    while fraction:
+        w, *v = q
+        q = _unit((1+w if w >= 0 else squared(v)/(1-w), *v))
+        fraction *= 2
+        if fraction >= 1:
+            result = _unit(mul(result, q))
+            fraction -= 1
+        if max(map(abs, q[1:])) < Decimal(1).scaleb(-getcontext().prec):
+            break
+    return result
+
+
+def advance(pair, t, order="xy"):
+    """Real time in product steps, on pairs preserving both lengths.
+
+    Uses the branch with no extra rotations. The rotation is shared by
+    both endpoints. Inputs may be unequal in length. Returns Decimals.
+    """
+    if order not in ("xy", "yx"):
+        raise ValueError("Expected xy or yx")
+    t = Decimal(t)
+    x, y = (tuple(map(Decimal, q)) for q in pair)
+    if len(x) != 4 or len(y) != 4 or not all(z.is_finite() for z in (*x, *y, t)):
+        raise ValueError("Expected a finite time and two finite quaternions")
+    if not any(x) or not any(y):
+        return x, y
+    # A tolerance for rounded inputs, not a projection onto the family.
+    k, l = squared(x), squared(y)
+    tol = Decimal("1e-14")
+    if (abs(k+2*x[0]) > tol*k or abs(l+2*y[0]) > tol*l
+            or abs(mul(x, y)[0]) > tol*(k*l).sqrt()):
+        raise ValueError("Both lengths must survive two product steps")
+    # ToN.ProductFlow.step gives R = 1 + conj(X) + Y for order XY.
+    r = (1+x[0]+y[0], *(b-a for a, b in zip(x[1:], y[1:])))
+    if not any(r[1:]):
+        if t != int(t):
+            raise ValueError("The antipodal pair supplies no rotation axis")
+        return step((x, y), order) if int(t) % 2 else (x, y)
+    rotor = _power(_unit(r), t/2 if order == "xy" else -t/2)
+    return tuple(mul(mul(_conj(rotor), q), rotor) for q in (x, y))
 
 
 def read(pair):

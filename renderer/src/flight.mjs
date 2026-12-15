@@ -1,4 +1,5 @@
 export function initialCamera(scene, pair = false) {
+  if (scene.trajectory && !scene.trajectory.direction.some(Boolean)) return {x:0, y:0, dx:0, dy:0, zoom:1, target:null}
   return { x: 0, y: 0, dx: 0, dy: 0, zoom: 1, target: scene.kind === 'neutrino' ? 'neutrino' : scene.kind === 'primeWave' && !pair ? 'photon' : null }
 }
 

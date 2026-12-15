@@ -1,0 +1,8 @@
+{
+  "label": "Opposite",
+  "driver": "euler-heisenberg",
+  "field_fraction": 0.05,
+  "reach": "rims",
+  "first":  {"position": [0, -3, 0], "t": 1, "x": 1, "y": 0, "z": 1, "hand": -1},
+  "second": {"position": [0, 3, 0], "t": -1, "x": -1, "y": 0, "z": -1, "hand": 1}
+}

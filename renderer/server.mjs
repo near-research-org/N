@@ -7,14 +7,15 @@ import { basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { buildTable } from './hurwitz/build.mjs'
+import { particleSymbol } from './src/symbols.mjs'
 
-const shell = `<!doctype html>
+const shell = (title = 'Photon · 𝒩') => `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="color-scheme" content="light dark">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Photon · 𝒩</title>
+  <title>${title.replaceAll('&','&amp;').replaceAll('<','&lt;')}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23181b20' width='40' height='40' rx='9'/%3E%3Ctext x='20' y='32' text-anchor='middle' fill='white' font-family='STIX Two Math,math,serif' font-size='34'%3E𝒩%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/app.css">
   <script defer src="/app.js"></script>
@@ -33,7 +34,7 @@ async function viewerAssets() {
     outfile: 'app.js',
     write: false,
   })
-  const assets = new Map([['/', ['text/html', shell]]])
+  const assets = new Map([['/', ['text/html', shell()]]])
   for (const { path, text } of outputFiles) {
     const type = path.endsWith('.css') ? 'text/css' : 'text/javascript'
     assets.set('/' + basename(path), [type, text])
@@ -48,7 +49,10 @@ export async function standalonePhoton(snapshot) {
   const css = assets.get('/app.css')[1]
   const js = assets.get('/app.js')[1]
   const data = JSON.stringify(snapshot).replaceAll('<','\\u003c')
-  return shell
+  const symbol = snapshot.library ? snapshot.scene.title :
+    snapshot.collision || snapshot.experiments ? undefined :
+    snapshot.scene.hurwitz ? snapshot.scene.title : particleSymbol(snapshot.scene.id)
+  return shell(symbol)
     .replace('<link rel="stylesheet" href="/app.css">', () => `<style>${css}</style>`)
     .replace('<script defer src="/app.js"></script>', '')
     .replace('</body>', () => `<script type="application/json" id="photon-run">${data}</script>

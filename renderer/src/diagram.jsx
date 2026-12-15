@@ -301,7 +301,7 @@ function drawGraph(ctx, { graph, scene, frame }, w, h, cam, hover, palette) {
   return { id:point.id, x:point.s.x, y:point.s.y, r:point.s.r, width:w, height:h, left, right }
 }
 
-export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, vector, onMove, onSelect, pair, beam, seed, time, onArrows }) {
+export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, vector, onMove, onSelect, pair, beam, seed, time, onArrows, readouts = true }) {
   const { points } = scene
   const photon = scene.kind === 'primeWave'
   const physical = photon || !!beam
@@ -450,12 +450,16 @@ export function Diagram({ scene, frame, progress = 0, energy = initialEnergy, ve
   }, [onMove, onSelect])
   const description = beam
     ? scene.title + ' in vacuum. The three coloured needles show flavour amplitudes. Press Home to prepare, E for energy, H for the antiparticle.'
+    : pair?.driver
+    ? 'Experimental photon pair. Trails follow the spinning arrow tips. Drag to rotate.'
     : pair
     ? 'Conditional photon scattering. Arrows show momentum. Press Home to replay the same event.'
+    : scene.trajectory
+    ? scene.title + '. The arrow traces the spin. Press Home to reset.'
     : photon
     ? scene.title + '. The rotating arrow leaves a fading trail. ' +
-      (frame.handedness > 0 ? 'Positive' : 'Negative') + ' helicity, ' +
-      Number(energy.planckEnergy.toPrecision(5)) + (energy.planckEnergy === 1 ? ' Planck energy.' : ' Planck energies.') +
+      (readouts ? (frame.handedness > 0 ? 'Positive' : 'Negative') + ' helicity, ' +
+        Number(energy.planckEnergy.toPrecision(5)) + (energy.planckEnergy === 1 ? ' Planck energy.' : ' Planck energies.') : '') +
       ' Press Home to reset the photon.'
     : scene.title + ', ' + frame.time + (frame.time === 1 ? ' Planck time' : ' Planck times') +
       ', ' + points.length + ' operations, ' + scene.inputs + ' ordered inputs' +

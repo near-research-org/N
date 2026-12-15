@@ -46415,3 +46415,2318 @@ theorem momenta (a b r : R) (root : r*r = a*b) :
 #print axioms noMerging
 #print axioms momenta
 end ToN.Scattering
+
+/-! ### What the combined fields determine about an axis
+
+Try each positive axis once. Exchanging the two arms reverses the
+orientation and gives the same combined fields. Keep only pairs in
+the existing frame list whose two field components match exactly.
+This tests an observation at one site, without evolving either ray. -/
+namespace ToN.HeadOn
+open FTN.Hamilton ToN.Motion ToN.Time.Glider
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 16000
+set_option maxHeartbeats 8000000
+
+def matchesAlong (S : Q Int × Q Int) (d : Q Int) : Bool :=
+  (framesAlong d).any fun a => (framesAlong (neg d)).any fun c =>
+    decide (combined d a.2 c.2 = S)
+
+def matchingAxes (S : Q Int × Q Int) :=
+  [i, j, k].filter (matchesAlong S)
+
+/-- In the tick-five preparation the nonzero component is ±2 on a
+single axis. Even exact equality of both fields admits two axes. -/
+theorem relayAxes :
+    matchingAxes (scalar 0, scale 2 k) = [i,j] ∧
+    matchingAxes (scalar 0, scale 2 (neg k)) = [i,j] ∧
+    matchingAxes (scale 2 i, scalar 0) = [j,k] ∧
+    matchingAxes (scale 2 (neg i), scalar 0) = [j,k] := by decide
+
+/-- Count one representative of each opposite pair of directions.
+Of the 48 preparations, 24 have an alternative axis and 24 do not. -/
+def axisCounts := [i, j, k].flatMap fun d =>
+  (framesAlong d).flatMap fun a => (framesAlong (neg d)).map fun c =>
+    (matchingAxes (combined d a.2 c.2)).length
+
+theorem axisSurvey :
+    axisCounts.length = 48 ∧ axisCounts.count 1 = 24 ∧ axisCounts.count 2 = 24 := by decide
+
+#print axioms relayAxes
+#print axioms axisSurvey
+end ToN.HeadOn
+
+/-! ## Bounded motion of a pair of stored branches
+
+Use the same separate Pulse.wave readings as PrimeWave.direct, with lift i
+and clock j. Both subtrees age by ordinary N evolution. A stored sequence
+is read as an ordered product. We test the existing Field.Carries equation
+on these more general branches, without imposing the free Studio arm law.
+All sites below are displacements from the initial site.
+-/
+namespace ToN.BoundedMotion
+open N N.Category N.Timed FTN.Hamilton FTN.Hamilton.Scalar SpinProbe
+open SpinProbe.Photon ToN.Motion
+attribute [local instance] ToN.Time.Glider.phaseDecEq ToN.Time.Glider.phaseMem
+abbrev V := Q Int
+abbrev Body := Category × Category
+
+def arm (x : Category) (t : Nat) := Pulse.wave i j (atTime t x)
+def direction (u : Body) (t : Nat) := cross (arm u.1 t) (arm u.2 t)
+
+def site (u : Body) : Nat → V
+  | 0 => scalar 0
+  | t+1 => add (site u t) (direction u t)
+
+def Travels (u : Body) (p : Nat → V) :=
+  p 0 = scalar 0 ∧ ∀ t, ∃ v, Field.Carries 1 (arm u.1 t) (arm u.2 t) v ∧
+    p (t+1) = add (p t) v
+
+def UnitArms (u : Body) (t : Nat) :=
+  let A := arm u.1 t
+  let B := arm u.2 t
+  A.w = 0 ∧ B.w = 0 ∧ norm A = 1 ∧ norm B = 1
+
+theorem stored (u : Body) (t : Nat) :
+    advance t (parallel u.1 u.2) = parallel (atTime t u.1) (atTime t u.2) ∧
+    advance (t+4) (parallel u.1 u.2) ≠ advance t (parallel u.1 u.2) :=
+  ⟨(compatible t _).symm, noReturn (advance t _) 3 0⟩
+
+private theorem fourth (x : Category) :
+    Pulse.wave i j (atTime 4 x) = Pulse.wave i j x := by
+  induction x with
+  | construct | refute => rfl
+  | pile _ h => exact congrArg (mul i) h
+  | tick _ h => exact congrArg (mul j) h
+  | parallel _ _ h g => exact (congr (congrArg add h) g : add _ _ = add _ _)
+  | sequence _ _ h g => exact (congr (congrArg mul h) g : mul _ _ = mul _ _)
+
+theorem repeats (x : Category) (t : Nat) : arm x (t+4) = arm x t := by
+  unfold arm
+  rw [← Timed.plus, fourth]
+
+theorem transport {u : Body} (h : ∀ t, UnitArms u t) (p : Nat → V) :
+    Travels u p ↔ ∀ t, p t = site u t := by
+  have velocity (t : Nat) (v : V) :
+      Field.Carries 1 (arm u.1 t) (arm u.2 t) v ↔ v = direction u t := by
+    obtain ⟨_,_,a,b⟩ := h t
+    have one (x : V) : scale 1 x = x := Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)
+    rw [Field.Carries, Field.density2, a, b, Field.flux, one]
+    have nz : (1+1 : Int) ≠ 0 := by decide
+    exact ⟨fun e => Q.eq (Field.cancelFactor nz (congrArg Q.w e))
+      (Field.cancelFactor nz (congrArg Q.x e)) (Field.cancelFactor nz (congrArg Q.y e))
+      (Field.cancelFactor nz (congrArg Q.z e)), fun e => congrArg (scale two) e⟩
+  constructor
+  · rintro ⟨start,step⟩ t
+    induction t with
+    | zero => exact start
+    | succ t ih =>
+      obtain ⟨v,c,s⟩ := step t
+      rw [s,ih,(velocity t v).mp c,site]
+  · intro eq
+    refine ⟨eq 0,fun t => ⟨_,(velocity t _).mpr rfl,?_⟩⟩
+    rw [eq,eq,site]
+
+private theorem zeroAdd (v : V) : add (scalar 0) v = v :=
+  Q.eq (zero_add _) (zero_add _) (zero_add _) (zero_add _)
+
+theorem drift (u : Body) (t : Nat) :
+    site u (t+4) = add (site u 4) (site u t) := by
+  induction t with
+  | zero => exact (Q.eq (add_zero _) (add_zero _) (add_zero _) (add_zero _)).symm
+  | succ t ih =>
+    have e : direction u (t+4) = direction u t := by unfold direction; rw [repeats,repeats]
+    change add (site u (t+4)) (direction u (t+4)) = add (site u 4) (add (site u t) (direction u t))
+    rw [ih,e]
+    apply Q.eq <;> exact add_assoc _ _ _
+
+theorem blocks (u : Body) (n : Nat) :
+    site u (4*n) = scale (Int.ofNat n) (site u 4) := by
+  induction n with
+  | zero => apply Q.eq <;> exact (zero_mul _).symm
+  | succ n ih =>
+    rw [Nat.mul_succ,drift,ih]
+    change add _ _ = scale (Int.ofNat n + 1) _
+    apply Q.eq <;> dsimp only [add,scale] <;> rw [add_mul,one_mul,add_comm]
+
+def Bounded (p : Nat → V) := ∃ M : Nat, ∀ t, (norm (p t)).natAbs ≤ M
+
+private theorem fourCases {P : Nat → Prop} (h : ∀ t, P t → P (t+4))
+    (a : P 0) (b : P 1) (c : P 2) (d : P 3) : ∀ t, P t
+  | 0 => a
+  | 1 => b
+  | 2 => c
+  | 3 => d
+  | t+4 => h t (fourCases h a b c d t)
+
+theorem closedIff (u : Body) : Bounded (site u) ↔ site u 4 = scalar 0 := by
+  constructor
+  · rintro ⟨M,h⟩
+    apply (definite _).mp
+    have size (v : V) : ∃ m, norm v = Int.ofNat m := by
+      unfold norm dot
+      rw [← Int.natAbs_mul_self (a := v.w), ← Int.natAbs_mul_self (a := v.x),
+          ← Int.natAbs_mul_self (a := v.y), ← Int.natAbs_mul_self (a := v.z)]
+      exact ⟨_,rfl⟩
+    obtain ⟨m,e⟩ := size (site u 4)
+    cases m with
+    | zero => exact e
+    | succ m =>
+      have big := h (4*(M+1))
+      rw [blocks,Exact.scaleNorm,e] at big
+      have ge : M+1 ≤ (M+1)*(M+1)*(m+1) :=
+        Nat.le_trans (Nat.le_mul_of_pos_right _ (Nat.succ_pos M))
+          (Nat.le_mul_of_pos_right _ (Nat.succ_pos m))
+      exact False.elim (Nat.not_succ_le_self M (Nat.le_trans ge big))
+  · intro closed
+    let f := fun t => (norm (site u t)).natAbs
+    refine ⟨(f 0 + f 1) + (f 2 + f 3), ?_⟩
+    apply fourCases
+    · intro t ih; rw [drift,closed,zeroAdd]; exact ih
+    · exact Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)
+    · exact Nat.le_trans (Nat.le_add_left _ _) (Nat.le_add_right _ _)
+    · exact Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_left _ _)
+    · exact Nat.le_trans (Nat.le_add_left _ _) (Nat.le_add_left _ _)
+
+theorem returns {u : Body} (h : site u 4 = scalar 0) (t : Nat) :
+    site u (t+4) = site u t := by rw [drift,h,zeroAdd]
+
+/-! A single stored tree. The second branch reads (i j j^t)(i j^t).
+Its two live factors turn even though their product stays at j. -/
+def wheel : Body := (pile construct, sequence (pile (tick construct)) (pile construct))
+
+theorem wheelArms (t : Nat) :
+    UnitArms wheel t ∧ arm wheel.2 t = j ∧
+    dot (arm wheel.1 t) (arm wheel.2 t) = 0 ∧
+    norm (direction wheel t) = 1 ∧
+    arm wheel.1 (t+1) = direction wheel t := by
+  revert t
+  apply fourCases
+  · intro t h
+    change UnitArms wheel (t+4) ∧ arm wheel.2 (t+4) = j ∧
+      dot (arm wheel.1 (t+4)) (arm wheel.2 (t+4)) = 0 ∧
+      norm (direction wheel (t+4)) = 1 ∧ arm wheel.1 (t+1+4) = direction wheel (t+4)
+    unfold UnitArms direction
+    rw [repeats,repeats,repeats]
+    exact h
+  all_goals exact ⟨⟨rfl,rfl,rfl,rfl⟩,rfl,rfl,rfl,rfl⟩
+
+/-- Executing the sequence before aging agrees as an action on every
+input at birth. One tick later it loses the spatial second arm. -/
+theorem execution :
+    let y := act (pile (tick construct)) (pile construct)
+    (∀ z, act wheel.2 z = act y z) ∧
+    arm wheel.2 0 = arm y 0 ∧ arm wheel.2 1 = j ∧ arm y 1 = scalar (-1) ∧
+    act (τ wheel.2) construct ≠ act (τ y) construct :=
+  ⟨fun _ => rfl,rfl,rfl,rfl,by decide⟩
+
+theorem wheelPath (p : Nat → V) :
+    Travels wheel p ↔ ∀ t, p t = site wheel t :=
+  transport (fun t => (wheelArms t).1) p
+
+theorem corners :
+    site wheel 0 = scalar 0 ∧ site wheel 1 = k ∧
+    site wheel 2 = add k (neg i) ∧ site wheel 3 = neg i ∧ site wheel 4 = scalar 0 :=
+  ⟨rfl,rfl,rfl,rfl,rfl⟩
+
+/-- Twice the displacement from the centre (k − i)/2. -/
+def radius2 (t : Nat) := add (scale 2 (site wheel t)) (add i (neg k))
+
+theorem confined : Travels wheel (site wheel) ∧ Bounded (site wheel) :=
+  ⟨(wheelPath _).mpr (fun _ => rfl),(closedIff _).mpr corners.2.2.2.2⟩
+
+theorem circle (t : Nat) :
+    site wheel (t+4) = site wheel t ∧
+    site wheel (t+1) ≠ site wheel t ∧ site wheel (t+2) ≠ site wheel t ∧
+    site wheel (t+3) ≠ site wheel t ∧
+    (radius2 t).y = 0 ∧ norm (radius2 t) = 2 ∧
+    dot (radius2 t) (radius2 (t+1)) = 0 := by
+  have r := returns corners.2.2.2.2
+  refine ⟨r t,?_⟩
+  revert t
+  apply fourCases
+  · intro t h
+    unfold radius2
+    rw [r (t+1), r (t+2), r (t+3), r t]
+    exact h
+  all_goals exact ⟨by decide,by decide,by decide,rfl,rfl,rfl⟩
+
+/-- Zero flux with nonzero density. The signed first arm still rotates. -/
+def still : Body := (pile construct, pile refute)
+
+theorem fixedSite (p : Nat → V) :
+    (Travels still p ↔ ∀ t, p t = scalar 0) ∧
+    ∀ t, Field.density2 (arm still.1 t) (arm still.2 t) = 2 ∧
+      arm still.1 (t+1) ≠ arm still.1 t := by
+  have h : ∀ t, UnitArms still t ∧ direction still t = scalar 0 ∧
+      arm still.1 (t+1) ≠ arm still.1 t := by
+    apply fourCases
+    · intro t ih
+      unfold UnitArms direction
+      rw [repeats _ (t+1),repeats,repeats]
+      exact ih
+    all_goals exact ⟨⟨rfl,rfl,rfl,rfl⟩,rfl,by decide⟩
+  have z (t) : site still t = scalar 0 := by
+    induction t with
+    | zero => rfl
+    | succ t ih => rw [site,ih,(h t).2.1]; rfl
+  have iffSite := transport (fun t => (h t).1) p
+  refine ⟨iffSite.trans ⟨fun a t => (a t).trans (z t),fun a t => (a t).trans (z t).symm⟩,fun t => ?_⟩
+  obtain ⟨⟨_,_,a,b⟩,_,v⟩ := h t
+  exact ⟨by rw [Field.density2,a,b]; rfl,v⟩
+
+open ToN.Time.Glider in
+/-- Start the original free update with exactly the same two readings.
+Both take the same first step. The free site then keeps going. -/
+theorem freeControl :
+    let m := atSite (scalar 0) k i
+    m.first = arm wheel.1 0 ∧ m.second = arm wheel.2 0 ∧
+    (fromSeed m 1).site = site wheel 1 ∧ (fromSeed m 2).site ≠ site wheel 2 ∧
+    ∀ t, (fromSeed m t).site = scale (Int.ofNat t) k := by
+  have f : (k,i) ∈ frameList := (frameTable.2.2 _ _).mp ⟨rfl,rfl,rfl,rfl,rfl⟩
+  exact ⟨rfl,rfl,rfl,fun e => Int.noConfusion (congrArg Q.x e),
+    fun t => (transportOnly f t 1).1⟩
+
+/-! ### Can a bounded orbit use all three spatial dimensions?
+
+A unit spatial arm is a signed coordinate vector. The cross product
+is another such vector or zero. A closed four-step walk with these
+increments must omit a coordinate. -/
+private def axes : List V := [i,neg i,j,neg j,k,neg k]
+private def steps : List V := scalar 0 :: axes
+
+private theorem checked {α : Type} {f : α → Bool} {l : List α} {x : α}
+    (all : l.all f = true) (hit : x ∈ l) : f x = true := by
+  induction l with
+  | nil => cases hit
+  | cons a as ih =>
+    have parts : f a = true ∧ as.all f = true := by
+      change (f a && as.all f) = true at all
+      cases h : f a <;> rw [h] at all
+      · cases all
+      · exact ⟨rfl,all⟩
+    cases hit with
+    | head => exact parts.1
+    | tail _ h => exact ih parts.2 h
+
+private theorem stepList {u : Body} {t} (h : UnitArms u t) :
+    direction u t ∈ steps := by
+  have signed {a : V} (p : a.w = 0) (q : norm a = 1) : a ∈ axes := by
+    have unit : Exact.HasNorm (Exact.value (.integral a)) 1 := by
+      change (1:Int) * norm a = 1 * 1
+      rw [q]
+    have hit := (Time.HurwitzLight.unitIffAxis (q := .integral a) p).mp unit
+    rcases hit with e|e|e|e|e|e <;> cases e <;> decide
+  obtain ⟨p,q,r,s⟩ := h
+  have table : axes.all (fun a => axes.all (fun b => decide (cross a b ∈ steps))) = true := rfl
+  have row := checked table (signed p r)
+  have ok := checked row (signed q s)
+  exact of_decide_eq_true ok
+
+private def flat (p q r : V) :=
+  (p.x = 0 ∧ q.x = 0 ∧ r.x = 0) ∨ (p.y = 0 ∧ q.y = 0 ∧ r.y = 0) ∨
+  (p.z = 0 ∧ q.z = 0 ∧ r.z = 0)
+
+private instance (p q r : V) : Decidable (flat p q r) := by unfold flat; infer_instance
+
+set_option maxHeartbeats 4000000 in
+private theorem three {a b c : V} (x : a ∈ steps) (y : b ∈ steps) (z : c ∈ steps)
+    (back : neg (add (add a b) c) ∈ steps) : flat a (add a b) (add (add a b) c) := by
+  have table : steps.all (fun d => steps.all (fun e => steps.all fun f =>
+    let q := add d e
+    let r := add q f
+    decide (neg r ∈ steps → flat d q r))) = true := by decide
+  have first := checked table x
+  have second := checked first y
+  have row := checked second z
+  exact (of_decide_eq_true row) back
+
+theorem planar {u : Body} {p : Nat → V} (units : ∀ t, UnitArms u t)
+    (run : Travels u p) (bounded : Bounded p) :
+    (∀ t, (p t).x = 0) ∨ (∀ t, (p t).y = 0) ∨ (∀ t, (p t).z = 0) := by
+  have eq := (transport units p).mp run
+  obtain ⟨M,H⟩ := bounded
+  have closed := (closedIff u).mp ⟨M,fun t => by rw [← eq]; exact H t⟩
+  have back : neg (site u 3) = direction u 3 := by
+    have e : add (direction u 3) (site u 3) = scalar 0 := by
+      have comm (x y : V) : add x y = add y x := by apply Q.eq <;> exact add_comm _ _
+      rw [comm]; exact closed
+    have inv (x : V) : neg (neg x) = x := by apply Q.eq <;> exact neg_neg _
+    exact ((zeroDifference _ _).mp (by rw [inv]; exact e)).symm
+  have last : neg (site u 3) ∈ steps := back.symm ▸ stepList (units 3)
+  have first : site u 1 = direction u 0 := zeroAdd _
+  have shape : flat (site u 1) (site u 2) (site u 3) := by
+    change neg (add (add (site u 1) (direction u 1)) (direction u 2)) ∈ steps at last
+    exact three (first.symm ▸ stepList (units 0)) (stepList (units 1)) (stepList (units 2)) last
+  have all (coord : V → Int) (zero : coord (scalar 0) = 0)
+      (s : coord (site u 1) = 0 ∧ coord (site u 2) = 0 ∧ coord (site u 3) = 0) :
+      ∀ t, coord (p t) = 0 := by
+    intro t
+    rw [eq]
+    exact fourCases (P := fun n => coord (site u n) = 0)
+      (fun n h => (congrArg coord (returns closed n)).trans h) zero s.1 s.2.1 s.2.2 t
+  rcases shape with x|y|z
+  · exact .inl (all Q.x rfl x)
+  · exact .inr (.inl (all Q.y rfl y))
+  · exact .inr (.inr (all Q.z rfl z))
+
+#print axioms stored
+#print axioms repeats
+#print axioms transport
+#print axioms closedIff
+#print axioms execution
+#print axioms wheelPath
+#print axioms corners
+#print axioms confined
+#print axioms circle
+#print axioms fixedSite
+#print axioms freeControl
+#print axioms planar
+end ToN.BoundedMotion
+
+/-! ### Locating the bounded wheel in the existing catalogue
+
+Two different questions. Read the direction and first arm as a frame,
+or read the entire stored tree with the catalogue's root and clock.
+No catalogue code records a law of motion. -/
+namespace ToN.BoundedMotion
+open N N.Category FTN.Hamilton ToN.Motion ToN.Time.Glider ToN.HurwitzSpectrum
+attribute [local instance] phaseDecEq phaseMem
+
+def snapshot (t : Nat) := (direction wheel t,arm wheel.1 t)
+def directCode (u : Body) (t : Nat) :=
+  FourProbes.read .direct (parallel u.1 u.2) t
+
+theorem lightAt (t : Nat) :
+    let f := snapshot t
+    f ∈ frameList ∧ cross f.1 f.2 = arm wheel.2 t ∧
+    read (scale two (HurwitzFrame.pack f)) = some (.light f) ∧
+    ∀ g s, write (.matter g s) ≠ scale two (HurwitzFrame.pack f) := by
+  have h : ∀ n, snapshot n ∈ frameList ∧ cross (snapshot n).1 (snapshot n).2 = arm wheel.2 n := by
+    apply fourCases
+    · intro n ih; unfold snapshot direction; rw [repeats,repeats]; exact ih
+    all_goals exact ⟨by decide,rfl⟩
+  have validLight : valid (.light (snapshot t)) = true := decide_eq_true (h t).1
+  exact ⟨(h t).1,(h t).2,roundTrip _ validLight,
+    fun g s eq => Form.noConfusion (noCollision (x := .matter g s) rfl validLight eq)⟩
+
+theorem wheelCodes :
+    [0,1,2,3].map (fun t => read (directCode wheel t)) =
+      [some .neutralZ, some (.light (neg j,k)), some (.light (j,neg k)), some .neutralZ] := by
+  rfl
+
+theorem directPeriod (u : Body) (t : Nat) :
+    directCode u (t+4) = directCode u t :=
+  FourProbes.periodic .direct _ t
+
+theorem directNoMatter (t : Nat) (g : Quarks.Slot) (s : Particle.Charge.State) :
+    directCode wheel t ≠ write (.matter g s) := by
+  have even : ∀ n, (directCode wheel n).w.natAbs ≠ 1 := by
+    apply fourCases
+    · intro n ih; rw [directPeriod]; exact ih
+    all_goals decide
+  intro eq
+  exact even t ((congrArg (fun q : V => q.w.natAbs) eq).trans (HurwitzFamily.onShell g s).2.2)
+
+theorem stillCode (t : Nat) : read (directCode still t) = none := by
+  revert t
+  apply fourCases
+  · intro n ih; rw [directPeriod]; exact ih
+  all_goals rfl
+
+#print axioms lightAt
+#print axioms wheelCodes
+#print axioms directPeriod
+#print axioms directNoMatter
+#print axioms stillCode
+end ToN.BoundedMotion
+
+/-! ## The continuous motion determined by an ordered product
+
+Use undoubled coordinates, so BirthCube.forward adds P = XY to both
+endpoints. For nonzero real quaternions, keeping both lengths on the
+first update is equivalent to |1 + X| = |1 + Y| = 1 by factorization
+X' = X(1 + Y), Y' = (1 + X)Y. Keeping both again then requires exactly
+Re P = 0, since |1 + X'|² - |1 + X|² = 2 Re P and likewise for Y.
+No equality of the two lengths is needed.
+
+The Lean identities below give the invariant unit R = 1 + conj X + Y,
+P' = P R, and H X' = X H, H Y' = Y H for H = 1 + R. The following
+real-time argument uses ordinary real quaternion powers outside Lean.
+
+For R ≠ -1, H/|H| is the principal square root of R since H² = |H|² R.
+Consequently for either input Z the continuous formula is
+
+    Z(t) = R^(-t/2) Z(0) R^(t/2).
+
+It gives exactly the product update at time one. Conjugation preserves
+the hypotheses, fixes R (the powers commute with R), and composes by
+addition of times. Thus the rule can start again at any real time.
+Equivalently the common increment is P (R^t - 1) (R - 1)⁻¹, obtained
+by summing the successive products, with the quotient on the right.
+Indeed P is perpendicular to Im R since P R is pure. Thus rotating P
+gives P R^t. The same holds for P (R - 1)⁻¹, and subtracting this from
+X or Y gives the fixed part, since it is unchanged by the nontrivial
+unit-time rotation. R = 1 would force both inputs zero by the norm tests.
+Reverse the input order to get the opposite turn. A zero input gives
+a fixed pair with no length restriction on the other input.
+
+The Python calculation takes positive-real square roots successively
+and multiplies the powers selected by the time's binary digits. This
+chooses the branch without extra windings. Integer samples alone cannot
+select that branch. For R = -1 the imaginary parts coincide and the
+step negates them. The inputs give no preferred transverse rotation
+axis in this case. No rule for an optical frequency or a site is added.
+-/
+
+namespace ToN.ProductFlow
+open FTN.Hamilton FTN.Hamilton.Scalar
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+
+def unitShift (x : Q R) := add (scalar 1) x
+def multiplier (x y : Q R) := add (unitShift y) (conj x)
+
+private theorem oneL (x : Q R) : mul (scalar 1) x = x := by
+  rw [scalar_left]
+  apply Q.eq <;> exact one_mul _
+
+private theorem oneR (x : Q R) : mul x (scalar 1) = x := by
+  rw [right_scalar, ← scalar_left, oneL]
+
+private theorem cNorm (x : Q R) : norm (conj x) = norm x := by
+  unfold norm
+  rw [dot_conj,conj_conj]
+  change (mul (conj x) x).w = _
+  rw [dot_conj x x]
+  dsimp only [mul,conj]
+  rw [neg_mul,neg_mul,neg_mul,mul_neg,mul_neg,mul_neg]
+
+private theorem form (a b : Q R) :
+    norm (add a b) = norm b + (dot a b + dot a b) + norm a := by
+  unfold norm
+  rw [dot_add,symmetric a,symmetric b,dot_add,dot_add,symmetric b a,
+    add_comm (dot a a),add_comm _ (dot a b + dot b b),add_comm (dot a b) (dot b b)]
+  conv => lhs; simp only [add_assoc]
+  conv => rhs; simp only [add_assoc]
+
+private theorem shifted (x : Q R) :
+    norm (unitShift x) = norm x + (x.w + x.w) + 1 := by
+  have e (z : Q R) : dot (scalar 1) z = z.w := by
+    rw [dot_conj,oneL]; rfl
+  rw [unitShift,form,e,show norm (scalar (1:R)) = 1 from e _]
+
+private theorem traceSwap (x y : Q R) : (mul x y).w = (mul y x).w := by
+  dsimp only [mul]
+  rw [mul_comm x.w,mul_comm x.x,mul_comm x.y,mul_comm x.z]
+
+private theorem pureConj {p : Q R} (h : p.w = 0) : conj p = neg p :=
+  Q.eq (show p.w = -p.w by rw [h, neg_zero]) rfl rfl rfl
+
+private theorem invariant {x y p : Q R} (h : p.w = 0) :
+    multiplier (add x p) (add y p) = multiplier x y := by
+  rw [multiplier,unitShift,conj_add,pureConj h]
+  apply Q.eq <;> dsimp only [multiplier,unitShift,conj,add,neg,scalar] <;>
+    rw [interchange,add_assoc,add_assoc,add_neg,add_zero,add_assoc _ _ _,add_left_comm,add_comm,add_assoc]
+
+private theorem unitMultiplier {x y : Q R}
+    (hx : norm (unitShift x) = 1) (hy : norm (unitShift y) = 1)
+    (p : (mul x y).w = 0) : norm (multiplier x y) = 1 := by
+  have h : dot (unitShift y) (conj x) = x.w := by
+    rw [dot_conj,conj_conj,traceSwap,unitShift,right_linear,oneR]
+    change x.w + (mul x y).w = x.w
+    rw [p,add_zero]
+  rw [multiplier,form,h,hy,cNorm,←shifted,hx]
+
+private theorem minus (u v : Q R) : mul u (neg v) = neg (mul u v) := by
+  apply Q.eq <;> dsimp only [mul,neg] <;>
+    rw [mul_neg,mul_neg,mul_neg,mul_neg,neg_add,neg_add,neg_add]
+
+private theorem prodStep {x y : Q R} (hy : norm (unitShift y) = 1)
+    (p : (mul x y).w = 0) :
+    mul (add x (mul x y)) (add y (mul x y)) = mul (mul x y) (multiplier x y) := by
+  have plus : mul (unitShift y) (conj y) = neg y := by
+    have e := product_conj (unitShift y)
+    rw [hy,unitShift,conj_add] at e
+    have one : conj (scalar (1:R)) = scalar 1 :=
+      Q.eq rfl neg_zero neg_zero neg_zero
+    rw [one,right_linear,oneR] at e
+    have remove (a b c : R) (l : a + b + c = a) : c = -b :=
+      neg_unique (cancel ((add_assoc _ _ _).symm.trans (l.trans (add_zero _).symm)))
+    exact Q.eq (remove _ _ _ (congrArg Q.w e)) (remove _ _ _ (congrArg Q.x e))
+      (remove _ _ _ (congrArg Q.y e)) (remove _ _ _ (congrArg Q.z e))
+  have a : mul x (unitShift y) = add x (mul x y) := by
+    rw [unitShift,right_linear,oneR]
+  have b : mul (add x (mul x y)) (mul x y) = mul (mul x y) (conj x) := by
+    have h : mul (unitShift y) (mul x y) = mul y (conj x) := by
+      have e : mul x y = neg (mul (conj y) (conj x)) := by
+        rw [←reverse,pureConj p]
+        apply Q.eq <;> exact (neg_neg _).symm
+      rw [e,minus,←associative,plus]
+      conv => lhs; simp only [mul,neg,neg_mul,neg_add,neg_neg]
+      rfl
+    rw [←a,associative,h,associative]
+  rw [right_linear,b,multiplier,right_linear,linear,unitShift,right_linear,oneR]
+
+private theorem balance {x : Q R} (hx : norm (unitShift x) = 1) :
+    norm x = -(x.w + x.w) := by
+  rw [shifted, add_comm _ 1, add_comm (norm x)] at hx
+  exact neg_unique (cancel (hx.trans (add_zero _).symm))
+
+private theorem pureNext {x y : Q R}
+    (hx : norm (unitShift x) = 1) (hy : norm (unitShift y) = 1)
+    (p : (mul x y).w = 0) : (mul (mul x y) (multiplier x y)).w = 0 := by
+  have a : (mul (mul x y) (conj x)).w = norm x * y.w := by
+    have prod := product_conj (conj x)
+    rw [conj_conj,cNorm] at prod
+    rw [traceSwap,←associative,prod,scalar_left]
+    rfl
+  have b : (mul (mul x y) y).w = -(norm y * x.w) := by
+    have e := radial x y
+    rw [symmetric,dot_conj,pureConj p] at e
+    rw [minus] at e
+    change -(mul y (mul x y)).w = _ at e
+    rw [traceSwap,←e,neg_neg]
+  rw [multiplier,unitShift,right_linear,right_linear,oneR]
+  change (mul x y).w + _ + _ = _
+  rw [p,zero_add,a,b,balance hx,balance hy,neg_mul,neg_mul,add_mul,add_mul,mul_comm x.w,neg_add_self]
+
+/-- The same product is added to both endpoints. A single unit right
+multiplier then advances the product at every step, even when the
+endpoints have different lengths. Swapping the endpoints gives YX. -/
+theorem step {x y : Q R}
+    (hx : norm (unitShift x) = 1) (hy : norm (unitShift y) = 1)
+    (p : (mul x y).w = 0) :
+    let u := multiplier x y
+    let a := add x (mul x y)
+    let b := add y (mul x y)
+    norm u = 1 ∧ multiplier a b = u ∧ mul a b = mul (mul x y) u ∧
+    norm a = norm x ∧ norm b = norm y ∧
+    norm (unitShift a) = 1 ∧ norm (unitShift b) = 1 ∧ (mul a b).w = 0 := by
+  have m : norm (add x (mul x y)) = norm x := by
+    have t := multiplicative x (unitShift y)
+    rw [hy,mul_one,unitShift,right_linear,oneR] at t
+    exact t
+  have n : norm (add y (mul x y)) = norm y := by
+    have t := multiplicative (unitShift x) y
+    rw [hx,one_mul,unitShift,linear,oneL] at t
+    exact t
+  have keep (q : Q R) (h : norm (unitShift q) = 1) (e : norm (add q (mul x y)) = norm q) :
+      norm (unitShift (add q (mul x y))) = 1 := by
+    refine Eq.trans ?_ h
+    rw [shifted,e,shifted]
+    change norm q + ((q.w + (mul x y).w) + (q.w + (mul x y).w)) + 1 = _
+    rw [p,add_zero]
+  exact ⟨unitMultiplier hx hy p,invariant p,prodStep hy p,m,n,keep x hx m,keep y hy n,
+    (congrArg Q.w (prodStep hy p)).trans (pureNext hx hy p)⟩
+
+
+private theorem radialSum {x : Q R} (h : norm (unitShift x) = 1) :
+    add x (scalar (norm x)) = neg (conj x) := by
+  rw [balance h]
+  apply Q.eq
+  · change x.w + -(x.w + x.w) = -x.w
+    rw [neg_add,←add_assoc,add_neg,zero_add]
+  all_goals exact (add_zero _).trans (neg_neg _).symm
+
+/-- Clear the common denominator of simultaneous conjugation. For
+nonzero H = 1 + U, normalizing H gives the positive-real square root
+of U. This identifies the same action on *both* endpoints. -/
+theorem conjugation {x y : Q R}
+    (hx : norm (unitShift x) = 1) (hy : norm (unitShift y) = 1)
+    (p : (mul x y).w = 0) :
+    let H := unitShift (multiplier x y)
+    mul H (add x (mul x y)) = mul x H ∧
+    mul H (add y (mul x y)) = mul y H := by
+  have minusL (v w : Q R) : mul (neg v) w = neg (mul v w) := by
+    apply Q.eq <;> dsimp only [mul,neg] <;>
+      rw [neg_mul,neg_mul,neg_mul,neg_mul,neg_add,neg_add,neg_add]
+  have star (a : Q R) : mul (conj a) a = scalar (norm a) := by
+    have e := product_conj (conj a)
+    rw [conj_conj,cNorm] at e
+    exact e
+  have opp : mul y x = neg (mul (conj x) (conj y)) := by
+    rw [←reverse,pureConj ((traceSwap y x).trans p)]
+    apply Q.eq <;> exact (neg_neg _).symm
+  have left : mul (multiplier x y) (mul x y) = neg (mul y x) := by
+    have b : mul (mul y x) y = neg (mul (conj x) (scalar (norm y))) := by
+      rw [opp,minusL,associative,star]
+    have c : mul (add x (scalar (norm x))) y = neg (mul (conj x) y) := by
+      rw [radialSum hx,minusL]
+    rw [←associative,multiplier,unitShift,linear,linear (scalar 1) y x,star,oneL]
+    have swap (a b c : Q R) : add (add a b) c = add (add a c) b := by
+      have f (s t u : R) : s + t + u = s + u + t := by rw [add_assoc,add_assoc,add_comm t]
+      exact Q.eq (f _ _ _) (f _ _ _) (f _ _ _) (f _ _ _)
+    rw [swap,linear,c,b]
+    have n (a b : Q R) : add (neg a) (neg b) = neg (add a b) :=
+      Q.eq (neg_add _ _).symm (neg_add _ _).symm (neg_add _ _).symm (neg_add _ _).symm
+    rw [n,←right_linear]
+    have e : add y (scalar (norm y)) = neg (conj y) := radialSum hy
+    rw [e,minus,opp]
+  have k : mul (unitShift (multiplier x y)) (mul x y) = add (mul x y) (neg (mul y x)) := by
+    rw [unitShift,linear,oneL,left]
+  have common (a : Q R) :
+      mul (unitShift (multiplier x y)) a =
+        add (mul a (unitShift (multiplier x y))) (add (mul y x) (neg (mul x y))) →
+      mul (unitShift (multiplier x y)) (add a (mul x y)) =
+        mul a (unitShift (multiplier x y)) := by
+    intro e
+    rw [right_linear,k,e]
+    have f (r s t : R) : r + (s + -t) + (t + -s) = r := by
+      rw [add_assoc,add_assoc,←add_assoc (-t),neg_add_self,zero_add,add_neg,add_zero]
+    exact Q.eq (f _ _ _) (f _ _ _) (f _ _ _) (f _ _ _)
+  have shape : unitShift (multiplier x y) =
+      add (scalar (1+(1+(x.w+x.w)))) (add y (neg x)) := by
+    apply Q.eq
+    · dsimp only [unitShift,multiplier,scalar,add,conj,neg]
+      rw [add_assoc,add_assoc,add_assoc,add_assoc,add_comm y.w (-x.w),
+        ←add_assoc x.w (-x.w),add_neg,zero_add,add_comm x.w y.w]
+    all_goals dsimp only [unitShift,multiplier,scalar,add,conj,neg]; rw [zero_add,zero_add,zero_add]
+  constructor <;> apply common <;> rw [shape,linear,right_linear,scalar_left,right_scalar,
+    linear,right_linear,minus,minusL]
+  · have f (a b c d : R) : a+(b + -c) = a+(d + -c)+(b + -d) := by
+      rw [add_assoc,interchange,add_comm (-c),add_comm d b,add_assoc b,←add_assoc d,
+          add_neg,zero_add]
+    exact Q.eq (f _ _ _ _) (f _ _ _ _) (f _ _ _ _) (f _ _ _ _)
+  · have f (a b c d : R) : a+(b + -c) = a+(b + -d)+(d + -c) := by
+      rw [add_assoc,add_assoc,←add_assoc (-d),neg_add_self,zero_add]
+    exact Q.eq (f _ _ _ _) (f _ _ _ _) (f _ _ _ _) (f _ _ _ _)
+
+/-- No shell hypotheses. Factoring the two successive shifts in order
+identifies all nontrivial exact two-cycles over the real quaternions. -/
+theorem twoSteps (x y : Q R) :
+    let p := mul x y
+    let q := mul (add x p) (add y p)
+    add p q = mul (mul x (unitShift (mul (unitShift y) (unitShift x)))) y := by
+  have a : mul x (unitShift y) = add x (mul x y) := by rw [unitShift,right_linear,oneR]
+  have b : mul (unitShift x) y = add y (mul x y) := by rw [unitShift,linear,oneL]
+  dsimp only
+  conv => rhs; rw [unitShift,right_linear x,oneR,linear,←associative x (unitShift y),
+    associative (mul x _),a,b]
+
+#print axioms step
+#print axioms conjugation
+#print axioms twoSteps
+end ToN.ProductFlow
+
+/-! ### Why there is no continuous flow on all pairs
+
+Real analysis argument using the factorization in twoSteps. Write
+A = 1 + X and B = 1 + Y. For a nonfixed pair both endpoints are nonzero.
+The second step returns exactly to the input iff BA = -1. The map
+therefore acts on those pairs by A ↦ A⁻¹, with B = -A⁻¹.
+
+Suppose a jointly continuous family on all pairs starts at the identity,
+adds nonnegative times by composition and gives this update at time one.
+Each trajectory starting on an exact two-cycle stays on exact two-cycles.
+The maps commute with the update and a fixed point of the update along
+the path would give a fixed starting point by continuing to an even time.
+
+Start at real A = n > 2. By time one |A| falls to 1/n, so the path
+meets |A| = 2 at some time s in [0,1]. On the two-cycle locus this slice
+is compact, since B = -A⁻¹. Evolving the slice over the compact interval
+[1,2] has bounded image, yet it contains each unbounded starting pair
+by taking time 2-s. This contradiction uses no differentiability. It
+does not exclude dynamics on a larger state or a restricted domain.
+-/
+
+/-! ### All nonzero Hurwitz endpoints passing the two length tests
+
+For each input subtract one from a Hurwitz unit and discard zero.
+The first length test forces exactly this list (HurwitzShells.unitIff).
+The second test keeps pairs with a pure product. Coordinates are doubled
+here as in BirthCube.forward. The count distinguishes equal and unequal
+lengths, and the final group has no imaginary axis in its multiplier. -/
+namespace ToN.ProductFlow
+open FTN.Hamilton ToN.Time.Glider ToN.Time.Glider.BirthCube
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 4000000
+
+private def candidates :=
+  (HurwitzShells.units.filter fun u => decide (u ≠ scalar 2)).map fun u => add u (scalar (-2))
+
+private def surviving := candidates.flatMap fun x =>
+  (candidates.filter fun y => decide ((mul x y).w = 0)).map fun y => (x,y)
+
+private def counts (n : Int) :=
+  (surviving.filter fun p => decide (norm p.1 + norm p.2 = 4*n)).length
+
+private def periods (p : Q Int × Q Int) : Bool :=
+  let q := forward p
+  let r := forward q
+  let s := forward r
+  let u := add (add (scalar 2) (conj p.1)) p.2
+  decide (q ≠ p ∧ backward q = p ∧
+    ((norm p.1 + norm p.2 = 8 ∧ r ≠ p ∧ s ≠ p ∧ forward s = p) ∨
+     (norm p.1 + norm p.2 = 12 ∧ r ≠ p ∧ s = p) ∨
+     (norm p.1 + norm p.2 = 16 ∧ u = scalar (-2) ∧ r = p)))
+
+theorem hurwitzSurvey :
+    candidates.length = 23 ∧ surviving.length = 94 ∧
+    counts 2 = 24 ∧ counts 3 = 48 ∧ counts 4 = 22 ∧
+    surviving.all periods = true := by
+  exact ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩
+
+#print axioms hurwitzSurvey
+end ToN.ProductFlow
+
+namespace N.Pairing.Ensemble
+open FTN.Hamilton FTN.Hamilton.Scalar
+
+/-- Testing the interaction of two totals counts every ordered spin pair.
+This is equality of excess readings. It imposes no update on the spins. -/
+theorem totalProduct {I : Count} (h : Counts I) (U V : World) (z : Path) :
+    excess I (run (total U) (total V)) z =
+      (U.map fun a => (V.map fun b => excess I (run a.state b.state) z).sum).sum := by
+  have row (a : Path) :
+      excess I (run a (total V)) z =
+        (V.map fun b => excess I (run a b.state) z).sum := by
+    induction V with
+    | nil =>
+      apply h.radical
+      rw [h.serial,total,diff,h.null,mul_zero]
+    | cons b V ih =>
+      rw [total,((twoOperators I).mp h).interior,ih,List.map_cons,List.sum_cons]
+  induction U with
+  | nil =>
+    apply h.radical
+    rw [h.serial,total,diff,h.null,zero_mul]
+  | cons a U ih =>
+    change excess I (fork (run a.state (total V)) (run (total U) (total V))) z = _
+    rw [h.triple,ih,row,List.map_cons,List.sum_cons]
+
+open Lattice ToN.Time.Glider ToN.Time.Glider.BirthCube
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 8192
+set_option maxHeartbeats 2000000
+
+/-- Each spin is a unit. Only the totals form a photon edge.
+Matching list positions reverses the aggregate product in this example. -/
+theorem crossTerms :
+    let a := flip blank
+    let b := run next up
+    let c := run up (run next up)
+    let d := next
+    let U := [leaf a, leaf c]
+    let V := [leaf b, leaf d]
+    AllUnit exampleCount U ∧ AllUnit exampleCount V ∧
+    readPair root clock (total U, total V) ∈ edges ∧
+    readPair root clock (a,b) ∉ edges ∧ readPair root clock (c,d) ∉ edges ∧
+    interpret root clock (run (total U) (total V)).val = neg clock ∧
+    interpret root clock (fork (run a b) (run c d)).val = clock := by
+  exact ⟨⟨⟨rfl,rfl⟩,⟨rfl,rfl⟩,trivial⟩,⟨⟨rfl,rfl⟩,⟨rfl,rfl⟩,trivial⟩,
+    by decide,by decide,by decide,rfl,rfl⟩
+
+#print axioms totalProduct
+#print axioms crossTerms
+end N.Pairing.Ensemble
+
+/-! ### Photon energy, momentum and the optical mode
+
+Use the SDK convention that E is the length of the spatial arrow.
+Hamilton.norm is squared length. The wavevector is initially arbitrary.
+The two field equations determine its entire direction and its scale
+relative to the frequency. Comparing to the free ray then requires only
+one identification, between momentum and the scaled wavevector or,
+equivalently, between energy and the scaled frequency. -/
+namespace ToN.PhotonScale
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.OrderedScalar ToN.Motion
+open SpinProbe.Photon SpinProbe.Photon.Field
+
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R] [OrderedScalar R]
+variable {c ω E κ : R} {d v K : Q R}
+
+theorem wavevector (hd : d.w = 0) (unit : norm d = 1)
+    (bright : cross d v ≠ scalar 0) (hz : ω ≠ 0)
+    (m : Mode c ω K (cross d v) (cross d (cross d v))) :
+    scale c K = scale ω d := by
+  apply (onlyRay ω d (scale c K) unit).mp
+  constructor
+  · have h := (transport m).1
+    rw [(turns c d v hd unit).2.2,dot_scale,mul_comm c,mul_assoc,mul_comm ω] at h
+    rw [symmetric,dot_scale,symmetric K]
+    exact cancelFactor (norm_pos bright).2 h
+  · have n : norm (scale c K) = c*c*norm K := by
+      unfold norm
+      rw [dot_scale,symmetric,dot_scale,mul_assoc]
+    rw [n,← (dispersion m hz bright).2,add_neg]
+    have z := sq_nonneg (0:R)
+    rw [zero_mul] at z
+    exact z
+
+theorem arrow (hd : d.w = 0) (unit : norm d = 1)
+    (e : Positive E) (size : norm (cross d v) = E*E)
+    (ray : c*κ = E) (hz : ω ≠ 0)
+    (m : Mode c ω K (cross d v) (cross d (cross d v))) (ℏ : R) :
+    let p := scale κ d
+    mul (cross d v) (cross d (cross d v)) = scale E (scale c p) ∧
+    E*E = c*c*norm p ∧
+    (scale ℏ K = p ↔ ℏ*ω = E) := by
+  have bright : cross d v ≠ scalar 0 := fun h => (positive_product e e).2
+    (size.symm.trans ((definite _).mpr h))
+  have dir := wavevector hd unit bright hz m
+  have compose (a b : R) (x : Q R) : scale a (scale b x) = scale (a*b) x :=
+    Q.eq (mul_assoc _ _ _).symm (mul_assoc _ _ _).symm
+      (mul_assoc _ _ _).symm (mul_assoc _ _ _).symm
+  have hc : c ≠ 0 := fun h => e.2 (by rw [← ray,h,zero_mul])
+  have h : scale c (scale ℏ K) = scale (ℏ*ω) d := by
+    rw [compose,mul_comm,← compose,dir,compose]
+  dsimp only
+  refine ⟨?_,?_,?_⟩
+  · rw [SpinProbe.arrows _ _ rfl rfl,(transverse m hz).2.2,neg_zero,recovery d v hd,
+      size,compose c,ray,compose]
+    exact Q.eq (zero_add _) (zero_add _) (zero_add _) (zero_add _)
+  · rw [← ray]
+    exact (PhotonRoll.ray c κ d unit).2.2.2.1
+  · constructor
+    · intro p
+      rw [p,compose,ray] at h
+      have s := congrArg (fun x => dot x d) h
+      rw [dot_scale,dot_scale,show dot d d = 1 from unit,mul_one,mul_one] at s
+      exact s.symm
+    · intro a
+      rw [a,← ray,← compose] at h
+      exact Q.eq (cancelFactor hc (congrArg Q.w h)) (cancelFactor hc (congrArg Q.x h))
+        (cancelFactor hc (congrArg Q.y h)) (cancelFactor hc (congrArg Q.z h))
+
+/-- Hold both spatial arrows and the ray momentum fixed at length two.
+Both modes obey the field equations. In c = ℏ = 1 units only the
+second wavevector equals the momentum. -/
+theorem sameArrow :
+    let A := cross (i : Q Int) (scale 2 j)
+    let B := cross i A
+    let p := scale 2 (i : Q Int)
+    norm A = 4 ∧ norm B = 4 ∧ mul A B = scale 2 p ∧
+    Mode 1 1 i A B ∧ Mode 1 2 p A B ∧ i ≠ p := by
+  exact ⟨rfl,rfl,rfl,⟨rfl,rfl,rfl,rfl,rfl⟩,⟨rfl,rfl,rfl,rfl,rfl⟩,
+    fun h => (by decide : (1:Int) ≠ 2) (congrArg Q.x h)⟩
+
+#print axioms sameArrow
+#print axioms wavevector
+#print axioms arrow
+end ToN.PhotonScale
+
+/-! ## Neutral currents and the free frame
+
+Test a linear combination of the existing weak and hypercharge currents
+in sixths, with the two coefficients weighted by their gauge couplings.
+This is a comparison within that family. No event or rate is assigned.
+The right sector already uses the conjugate sign in Electroweak.hyper.
+-/
+namespace ToN.PhotonCurrent
+open FTN.Hamilton FTN.Hamilton.Scalar Particle.Charge ToN.Time.Glider ToN.FreeRay
+attribute [local instance] phaseMem
+
+def current (g h x y : Int) (s : State) :=
+  g*x * Electroweak.left (label s) + h*y * Electroweak.hyper (label s)
+
+private theorem currentSum (u : Electroweak.State) :
+      Electroweak.left u + Electroweak.hyper u = signed u := by
+    rcases u with ⟨l,⟨a,b⟩,v⟩
+    cases l <;> cases a <;> cases b <;> cases v <;> rfl
+
+theorem rows (g h x y : Int) (balanced : g*x = h*y) (gen : Quarks.Slot)
+    (s : State) (t : Nat) :
+    current g h x y (HurwitzFamily.signs (HurwitzFamily.row gen s)) =
+      g*x * dot HurwitzMatter.chargeAxis (HurwitzFamily.unitPart (HurwitzFamily.row gen s)) ∧
+    current g h x y s = g*x * Evidence.Gauge.sixths t s := by
+  rw [(HurwitzFamily.readBack gen s).2, (HurwitzFamily.chargeAndColour gen s).1,
+    Evidence.Gauge.invariant]
+  unfold current
+  rw [← balanced, ← mul_add, currentSum, (correspondence s).2.2.2]
+  exact ⟨rfl,rfl⟩
+
+/-- The neutral mass operator vanishes precisely on the combinations
+that decouple from the empty word. This includes zero couplings. -/
+theorem selection (g h x y : Int) :
+    (Electroweak.neutral g h x y = (0,0) ↔ g*x = h*y) ∧
+    (current g h x y empty = 0 ↔ g*x = h*y) := by
+  have eq (a b : Int) : a + -b = 0 ↔ a = b :=
+    ⟨fun z => cancel (((add_comm _ _).trans z).trans (neg_add_self _).symm),
+      fun e => e.symm ▸ add_neg a⟩
+  constructor
+  · constructor
+    · intro e
+      apply (eq _ _).mp
+      rcases OrderedScalar.domain (congrArg Prod.fst e : g*(g*x + -(h*y)) = 0) with u|u
+      · rcases OrderedScalar.domain (congrArg Prod.snd e : -h*(g*x + -(h*y)) = 0) with v|v
+        · have w : h = 0 := (neg_neg h).symm.trans ((congrArg Neg.neg v).trans neg_zero)
+          rw [u,w,zero_mul,zero_mul,add_neg]
+        · exact v
+      · exact u
+    · intro e
+      rw [Electroweak.neutral,e,add_neg,mul_zero,mul_zero]
+  · change g*x * 3 + h*y * (-3) = 0 ↔ g*x = h*y
+    rw [mul_neg,mul_comm _ 3,mul_comm (h*y) 3]
+    exact (eq _ _).trans ⟨Exact.cancelFactor (by decide),congrArg (fun z => 3*z)⟩
+
+theorem commute (a b x y : Int) :
+    Electroweak.comm (HurwitzSpectrum.neutral a b) (HurwitzSpectrum.neutral x y) =
+      (scalar 0,scalar 0) := by
+  apply Prod.ext <;> apply Q.eq <;>
+    (conv => lhs; simp only [Electroweak.comm,Electroweak.plus,Electroweak.byInt,Electroweak.times,
+      HurwitzSpectrum.neutral,scale,scalar,k,mul,add,neg,mul_zero,zero_mul,mul_one,one_mul,
+      zero_add,add_zero,neg_zero,neg_mul,neg_neg])
+  all_goals try rw [mul_comm y b,mul_comm x a,add_neg]
+  all_goals try rw [mul_comm y a,mul_comm x b,add_comm (a*y),add_neg]
+  all_goals rfl
+
+/-- This is an adjoint charge test for the internal generator. The
+same commutator assigns nonzero opposite signs to the W pair. -/
+theorem neutralCharge (x y : Int) :
+    Electroweak.comm Electroweak.t3 (HurwitzSpectrum.neutral x y) =
+      (scalar 0, scalar 0) ∧
+    Electroweak.comm Electroweak.t3 Electroweak.wp = Electroweak.byInt 2 Electroweak.wp ∧
+    Electroweak.comm Electroweak.t3 Electroweak.wm = Electroweak.byInt (-2) Electroweak.wm := by
+  refine ⟨?_,Electroweak.charged.2.2.1,Electroweak.charged.2.2.2.1⟩
+  exact commute 1 0 x y
+
+/-- On the spatial side, any conserved integer readout odd under
+simultaneous field reversal must vanish. The claim concerns observables
+of the two arms at fixed heading, independently of the internal mode. -/
+theorem noOddCharge {d A b : Q Int} {h : Int} (f : (d,A) ∈ frameList)
+    (s : hand d b h) (C : Q Int → Q Int → Int)
+    (odd : ∀ u v, C (neg u) (neg v) = -C u v)
+    (invariant : ∀ t, C (axis b A (t+1)) (axis b A (t+2)) =
+      C (axis b A t) (axis b A (t+1))) (t : Nat) :
+    C (axis b A t) (axis b A (t+1)) = 0 := by
+  have e := (invariant (t+1)).trans (invariant t)
+  rw [phaseShift f s t,phaseShift f s (t+1),odd] at e
+  apply Exact.cancelFactor (c := 1+1) two_pos.2
+  rw [add_mul,one_mul,mul_zero]
+  exact (congrArg (fun z => z + _) e.symm).trans (neg_add_self _)
+
+#print axioms rows
+#print axioms selection
+#print axioms commute
+#print axioms neutralCharge
+#print axioms noOddCharge
+
+/-- Invert the two-current model, allowing arbitrary independent vector
+inputs X and Y including the coupling factors. The units are sixths.
+The two probe readings are hypotheses to test, not an emission law. -/
+def response (X Y : Q Int) (s : State) :=
+  add (scale (Electroweak.left (label s)) X) (scale (Electroweak.hyper (label s)) Y)
+
+theorem identifyFields (X Y U : Q Int) :
+    (response X Y empty = scalar 0 ∧ response X Y full = scale 6 U) ↔
+    X = U ∧ Y = U := by
+  have a (x y : Int) : 3*x + (-3)*y = 0 ↔ x = y := by
+    rw [neg_mul]
+    exact ⟨fun e => Exact.cancelFactor (c := 3) (by decide)
+      (cancel (((add_comm _ _).trans e).trans (neg_add_self _).symm)),
+      fun e => by rw [e,add_neg]⟩
+  have b (x y u : Int) : 0*x + 6*y = 6*u ↔ y = u := by
+    rw [zero_mul,zero_add]
+    exact ⟨Exact.cancelFactor (by decide),congrArg (fun z => 6*z)⟩
+  have eq : response X Y empty = scalar 0 ↔ X = Y :=
+    ⟨fun e => Q.eq ((a _ _).mp (congrArg Q.w e)) ((a _ _).mp (congrArg Q.x e))
+      ((a _ _).mp (congrArg Q.y e)) ((a _ _).mp (congrArg Q.z e)),
+      fun e => by rw [e]; apply Q.eq <;> exact (a _ _).mpr rfl⟩
+  have eu : response X Y full = scale 6 U ↔ Y = U :=
+    ⟨fun f => Q.eq ((b X.w _ _).mp (congrArg Q.w f)) ((b X.x _ _).mp (congrArg Q.x f))
+      ((b X.y _ _).mp (congrArg Q.y f)) ((b X.z _ _).mp (congrArg Q.z f)),
+      fun e => by
+        rw [e]
+        exact Q.eq ((b X.w _ _).mpr rfl) ((b X.x _ _).mpr rfl)
+          ((b X.y _ _).mpr rfl) ((b X.z _ _).mpr rfl)⟩
+  exact ⟨fun h => ⟨(eq.mp h.1).trans (eu.mp h.2),eu.mp h.2⟩,
+    fun h => ⟨eq.mpr (h.1.trans h.2.symm),eu.mpr h.2⟩⟩
+
+theorem fieldResponse (X Y U : Q Int)
+    (zero : response X Y empty = scalar 0) (unit : response X Y full = scale 6 U)
+    (gen : Quarks.Slot) (s : State) (t : Nat) :
+    response X Y (HurwitzFamily.signs (HurwitzFamily.row gen s)) =
+      scale (Evidence.Gauge.sixths t s) U := by
+  obtain ⟨rfl,rfl⟩ := (identifyFields X Y U).mp ⟨zero,unit⟩
+  rw [(HurwitzFamily.readBack gen s).2, Evidence.Gauge.invariant,← (correspondence s).2.2.2,
+    ← currentSum, response]
+  apply Q.eq <;> exact (add_mul _ _ _).symm
+
+#print axioms identifyFields
+#print axioms fieldResponse
+end ToN.PhotonCurrent
+
+/-! ### Photon recoil and the pair threshold
+
+Use c = 1 and the momentum of PhotonRoll.ray. The massive shell is the
+one in 004268b:ToN/physics/Mass.lean 84–87. As in the Compton check
+9cd7cc0:nc/toe/02_quarks_and_forces.n 895–907, the target begins at rest.
+All directions can be pure spatial quaternions. The identities also hold
+in four Euclidean components. They constrain the outcome of a reaction
+without prescribing a probability or selecting a direction.
+-/
+namespace ToN.Recoil
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.OrderedScalar
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+
+def Shell (m e : R) (p : Q R) := e*e = m*m + norm p
+
+private theorem square (x y : R) :
+    (x+y)*(x+y) = (x*x+y*y) + two*(x*y) := by
+  rw [add_mul,mul_add,mul_add,mul_comm y x,add_comm (x*y) (y*y),interchange,two,add_mul,one_mul]
+
+private theorem sumNorm (a b : R) (p q : Q R) :
+    norm (add (scale a p) (scale b q)) =
+      (a*a*norm p + b*b*norm q) + two*(a*b*dot p q) := by
+  have h (x y : R) (u v : Q R) :
+      dot (scale x u) (scale y v) = x*y*dot u v := by
+    rw [dot_scale,symmetric,dot_scale,symmetric,mul_assoc]
+  unfold norm
+  rw [dot_add,symmetric (scale a p),symmetric (scale b q),dot_add,dot_add,
+    symmetric (scale b q) (scale a p),add_comm (dot (scale a p) (scale b q)) (dot (scale b q) _),
+    interchange,h,h,h,two,add_mul,one_mul]
+
+/-- Total energy squared minus spatial momentum squared for two rays. -/
+theorem incident {d u : Q R} (hd : norm d = 1) (hu : norm u = 1) (a b : R) :
+    (a+b)*(a+b) = norm (add (scale a d) (scale b u)) + two*(a*b*(1 + -dot d u)) := by
+  rw [sumNorm,hd,hu,mul_one,mul_one,square,mul_add (a*b),mul_one,mul_neg,
+    add_assoc (a*a+b*b) (two*_) (two*_),← mul_add,add_left_comm (a*b*dot d u),add_neg,add_zero]
+
+section
+variable [OrderedScalar R]
+
+/-- The recoil momentum and energy are the conserved differences. The
+outgoing photon energy obeys the Compton equation iff the recoiling
+target stays on its original mass shell. -/
+theorem compton {d u : Q R} (hd : norm d = 1) (hu : norm u = 1) (m a b : R) :
+    Shell m (m + (a + -b)) (add (scale a d) (scale (-b) u)) ↔
+      m*(a + -b) = a*b*(1 + -dot d u) := by
+  unfold Shell
+  rw [square m,incident hd hu,mul_neg a,neg_mul,mul_neg,add_assoc (m*m),
+    add_assoc (norm _),← add_assoc]
+  have aux (x y z : R) : x + (-y + z) = x ↔ z = y := by
+    constructor
+    · intro h
+      exact cancel (a := -y) ((cancel (h.trans (add_zero _).symm)).trans (neg_add_self y).symm)
+    · intro h
+      rw [h,neg_add_self,add_zero]
+  apply Iff.trans (aux _ _ _)
+  exact ⟨SpinProbe.Photon.Field.cancelFactor two_pos.2,congrArg (two * ·)⟩
+
+end
+
+private theorem relative (e f : R) (p q : Q R) :
+    e*f*norm (add p q) + norm (add (scale f p) (scale (-e) q)) =
+      f*(e+f)*norm p + e*(e+f)*norm q := by
+  have unit (x : Q R) : scale 1 x = x := by
+    apply Q.eq <;> exact one_mul _
+  have plus : norm (add p q) = (norm p + norm q) + two*dot p q := by
+    have h := sumNorm 1 1 p q
+    rw [unit,unit,one_mul,one_mul,one_mul,one_mul] at h
+    exact h
+  rw [plus,sumNorm,neg_mul e (-e),mul_neg,neg_neg,mul_neg,neg_mul,mul_neg,
+    mul_add (e*f),interchange,mul_comm f e,← mul_assoc two, mul_comm two (e*f),mul_assoc (e*f) two,
+    add_neg,add_zero]
+  conv => lhs; simp only [mul_add,add_mul,mul_assoc,mul_comm,add_assoc,add_left_comm,add_comm]
+  conv => rhs; simp only [mul_add,add_mul,mul_assoc,mul_comm,add_assoc,add_left_comm,add_comm]
+
+private theorem splitMass (e f m : R) :
+    m*m*((e+f)*(e+f)) = e*f*((m+m)*(m+m)) + m*m*((e + -f)*(e + -f)) := by
+  rw [square,square e (-f),neg_mul,mul_neg,neg_neg,mul_neg,mul_neg]
+  have h : e*f*((m+m)*(m+m)) = m*m*(two*(e*f)) + m*m*(two*(e*f)) := by
+    conv => lhs; simp only [two,mul_add,mul_one,mul_left_comm,mul_comm,add_left_comm,add_comm]
+    conv => rhs; simp only [two,mul_add,mul_one,mul_left_comm,mul_comm,add_left_comm,add_comm]
+  rw [h,mul_add,mul_add (m*m) (e*e+f*f) (-_),mul_neg,interchange,add_neg,add_zero,add_comm]
+
+/-- Cleared threshold. The excess of the squared total mass over
+(2m)², weighted by the product of the final energies, is a sum of
+squares. It vanishes precisely at equal energies and momenta for
+nonzero mass and positive energies. -/
+theorem pairIdentity {m e f : R} {p q : Q R} (a : Shell m e p) (b : Shell m f q) :
+    e*f*((e+f)*(e+f)) =
+    e*f*(norm (add p q) + (m+m)*(m+m)) +
+      (m*m*((e + -f)*(e + -f)) + norm (add (scale f p) (scale (-e) q))) := by
+  have key : e*f*((e+f)*(e+f)) = f*(e+f)*(e*e) + e*(e+f)*(f*f) := by
+    conv => lhs; simp only [mul_add,mul_left_comm,mul_comm,add_assoc,add_left_comm]
+    conv => rhs; simp only [mul_add,mul_left_comm,mul_comm,add_assoc,add_left_comm]
+  have scaleMass : f*(e+f)*(m*m) + e*(e+f)*(m*m) = m*m*((e+f)*(e+f)) := by
+    rw [← add_mul,← add_mul,add_comm f,mul_comm]
+  unfold Shell at a b
+  rw [key,a,b,mul_add,mul_add (e*(e+f)),interchange,scaleMass,← relative,splitMass,mul_add (e*f)]
+  conv => lhs; simp only [add_assoc,add_comm,add_left_comm]
+  conv => rhs; simp only [add_assoc,add_comm,add_left_comm]
+
+variable [OrderedScalar R]
+
+/-- In an ordered field with positive e,f, divide by e*f to read the
+bound 2ab(1 − d·u) ≥ (2m)². The cleared form works without division. -/
+theorem threshold {m e f a b : R} {p q d u : Q R} (hd : norm d = 1) (hu : norm u = 1)
+    (hp : Shell m e p) (hq : Shell m f q)
+    (energy : e+f = a+b) (momentum : add p q = add (scale a d) (scale b u)) :
+    nonneg (e*f*(two*(a*b*(1 + -dot d u)) + -((m+m)*(m+m)))) := by
+  have h := pairIdentity hp hq
+  rw [energy,momentum,incident hd hu,mul_add,mul_add (e*f) (norm _),add_assoc] at h
+  rw [mul_add (e*f),mul_neg,cancel h,add_comm (e*f*_),add_assoc,add_neg,add_zero]
+  exact sum (product (sq_nonneg _) (sq_nonneg _)) (norm_nonneg _)
+
+omit [OrderedScalar R] in
+private theorem defect {d p : Q R} {e s : R} (hd : norm d = 1)
+    (shell : e*e = s + norm p) :
+    s + norm (add p (neg (scale e d))) = two*e*(e + -dot p d) := by
+  have unit : scale 1 p = p := by apply Q.eq <;> exact one_mul _
+  have minus : scale (-e) d = neg (scale e d) := by apply Q.eq <;> exact neg_mul _ _
+  have h := sumNorm 1 (-e) p d
+  rw [unit,minus,one_mul,one_mul,one_mul,hd,mul_one,neg_mul e (-e),mul_neg,
+    neg_neg,neg_mul,← mul_neg e] at h
+  rw [h,← add_assoc,← add_assoc,← shell,← mul_assoc two,mul_add (two*e),mul_assoc two e e,
+    two,add_mul 1 1 (e*e),one_mul]
+
+/-- For a single incident ray, conservation allows exactly a collinear
+partition into two massless outputs. s and t are arbitrary nonnegative
+squared masses. Even a collinear split cannot produce a massive child.
+Conservation alone cannot decide whether the massless split happens. -/
+theorem splitIff {a e f s t : R} {p q d : Q R} (hd : norm d = 1)
+    (he : Positive e) (hf : Positive f) (hs : nonneg s) (ht : nonneg t)
+    (hp : e*e = s + norm p) (hq : f*f = t + norm q) (energy : e+f = a) :
+    add p q = scale a d ↔ s = 0 ∧ t = 0 ∧ p = scale e d ∧ q = scale f d := by
+  subst a
+  constructor
+  · intro momentum
+    have proj : dot p d + dot q d = e+f := by
+      rw [← dot_add,momentum,dot_scale,show dot d d = 1 from hd,mul_one]
+    have z : f*(s + norm (add p (neg (scale e d)))) +
+        e*(t + norm (add q (neg (scale f d)))) = 0 := by
+      rw [defect hd hp,defect hd hq,← mul_assoc f,← mul_assoc e (two*f),
+        mul_left_comm f two, mul_left_comm e two,
+        mul_comm f e,← mul_add,interchange e _ f _,← neg_add,proj,add_neg,mul_zero]
+    obtain ⟨u,v⟩ := sum_zero (product hf.1 (sum hs (norm_nonneg _)))
+      (product he.1 (sum ht (norm_nonneg _))) z
+    obtain ⟨x,y⟩ := sum_zero hs (norm_nonneg _) ((domain u).resolve_left hf.2)
+    obtain ⟨l,r⟩ := sum_zero ht (norm_nonneg _) ((domain v).resolve_left he.2)
+    exact ⟨x,l,(Motion.zeroDifference _ _).mp ((definite _).mp y),
+      (Motion.zeroDifference _ _).mp ((definite _).mp r)⟩
+  · rintro ⟨_,_,rfl,rfl⟩
+    apply Q.eq <;> exact (add_mul _ _ _).symm
+
+/-- Equal photon and target rest energies of six. Orthogonal photon
+directions give a photon energy of three. Reversal gives two. -/
+theorem controls :
+    Shell (6 : Int) 9 (add (scale 6 i) (scale (-3) j)) ∧
+    Shell (6 : Int) 10 (add (scale 6 i) (scale (-2) (neg i))) ∧
+    ¬ Shell (6 : Int) 9 (add (scale 6 i) (scale (-3) (neg i))) := by
+  unfold Shell
+  decide
+
+#print axioms incident
+#print axioms compton
+#print axioms pairIdentity
+#print axioms threshold
+#print axioms splitIff
+#print axioms controls
+end ToN.Recoil
+
+/-! ### Superposition for the source-free polynomial fields
+
+All field equations below are the existing Paired equations. Cross terms
+may occur in the energy density even when the field evolution adds. -/
+namespace SpinProbe.Photon.Field
+open FTN.Hamilton FTN.Hamilton.Scalar ToN.Motion
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+
+private theorem sumNabla (p : Point R) (X Y : Field R) :
+    nabla p (add X Y) = add (nabla p X) (nabla p Y) := by
+  have dist (a : Axis) : slope p a (add X Y) = add (slope p a X) (slope p a Y) := rfl
+  have swap (a b c d : Q R) : add (add a b) (add c d) = add (add a c) (add b d) := by
+    apply Q.eq <;> exact interchange _ _ _ _
+  rw [nabla,dist,dist,dist,right_linear,right_linear,right_linear,swap (mul j _),swap]
+  rfl
+
+theorem superpose {c : R} {p : Point R} {A B X Y : Field R}
+    (h : Paired c p A B) (k : Paired c p X Y) : Paired c p (add A X) (add B Y) := by
+  have one {U V S T : Field R} {r : R} (u : slope p .t U = scale r (nabla p S))
+      (v : slope p .t V = scale r (nabla p T)) :
+      slope p .t (add U V) = scale r (nabla p (add S T)) := by
+    change add (slope p .t U) (slope p .t V) = _
+    rw [u,v,sumNabla]
+    apply Q.eq <;> exact (mul_add _ _ _).symm
+  exact ⟨one h.1 k.1,one h.2 k.2⟩
+
+#print axioms superpose
+end SpinProbe.Photon.Field
+
+/-! ### Pairing the same four photon endpoints at contact
+
+Take two opposite directed edges (x,y), (u,v). We can test every
+partition into two pairs without adding a spin. The alternate partition
+(v,x), (y,u) reverses both cross-links. It sometimes fits the entire
+reading exactly. This is an ambiguity test, with no law requiring a
+change of partners. After contact we compare sums of internal readings
+only. The two possible pairs of sites separate in different directions. -/
+namespace ToN.HeadOn.Regroup
+open FTN.Hamilton ToN.Time.Glider ToN.Time.Glider.BirthCube
+attribute [local instance] phaseDecEq phaseMem
+set_option maxRecDepth 20000
+set_option maxHeartbeats 12000000
+
+abbrev Edge := Q Int × Q Int
+abbrev Pairing := Edge × Edge
+def axis (e : Edge) := (encode e).1
+def contacts := edges.flatMap fun p =>
+  (edges.filter fun q => decide (axis q = neg (axis p))).map fun q => (p,q)
+def exchange (s : Pairing) : Pairing := ((s.2.2,s.1.1),(s.1.2,s.2.1))
+def size (s : Pairing) := norm (add s.2.2 (neg s.1.1))
+def square := contacts.filter fun s => decide (size s = 4)
+def fields (s : Pairing) :=
+  combined (axis s.1) (encode s.1).2 (encode s.2).2
+def totals (s : Pairing) := (add s.1.1 s.2.1,add s.1.2 s.2.2)
+-- Product of doubled totals, including both cross terms.
+def product (s : Pairing) := mul (totals s).1 (totals s).2
+
+private def partitions (s : Pairing) :=
+  let t := exchange s
+  let u := (s.1.1,s.2.1)
+  let v := (s.1.2,s.2.2)
+  decide ((t.1 ∈ edges ↔ size s = 4) ∧ (t.2 ∈ edges ↔ size s = 4) ∧
+    (u ∈ edges ↔ s.2 = s.1.swap) ∧ (v ∈ edges ↔ s.2 = s.1.swap))
+
+theorem census :
+    contacts.length = 96 ∧ square.length = 48 ∧
+    (contacts.map size).count 0 = 24 ∧ (contacts.map size).count 8 = 24 ∧
+    contacts.all partitions = true := by exact ⟨rfl,rfl,rfl,rfl,rfl⟩
+
+private def geometry (s : Pairing) :=
+  let t := exchange s
+  let r := (t.1.swap,t.2.swap)
+  let a := fields s
+  decide (axis t.2 = neg (axis t.1) ∧ dot (axis s.1) (axis t.1) = 0 ∧
+    fields t = a ∧ totals t = totals s ∧ product t = product s ∧
+    fields r = (neg a.2,neg a.1) ∧ fields r ≠ a)
+
+def evolve (f g : Edge → Edge) (s : Pairing) := (f s.1,g s.2)
+private def joint (f : Edge → Edge) (s : Pairing) :=
+  let p := evolve f f s
+  let q := evolve f f (exchange s)
+  decide ((q = exchange p ∨ q = (exchange p).swap) ∧
+    fields p = fields q ∧ totals p = totals q ∧ product p = product q)
+private def split (f g : Edge → Edge) (s : Pairing) :=
+  let p := evolve f g s
+  let q := evolve f g (exchange s)
+  decide (fields p ≠ fields q ∧ totals p ≠ totals q ∧ product p ≠ product q)
+
+theorem ambiguity :
+    square.all geometry = true ∧
+    square.all (joint forward) = true ∧ square.all (joint backward) = true ∧
+    square.all (split forward backward) = true ∧
+    square.all (split backward forward) = true := by exact ⟨rfl,rfl,rfl,rfl,rfl⟩
+
+/-- Try the unmodified common product directly on both totals. Its
+first step agrees with stepping the two edges separately exactly on
+the exchangeable contacts, and then for only one joint order. The
+second aggregate step would require undoing that turn. -/
+def agrees (f g : Edge → Edge) (s : Pairing) :=
+  decide (totals (evolve f g s) = forward (totals s))
+private def aggregate (s : Pairing) :=
+  let a := agrees forward forward s
+  let b := agrees backward backward s
+  decide ((size s = 4 ↔ a = true ∨ b = true) ∧ ¬(a = true ∧ b = true) ∧
+    agrees forward backward s = false ∧ agrees backward forward s = false)
+
+private def reversal (s : Pairing) :=
+  let u := evolve forward forward s
+  let v := evolve backward backward s
+  decide (forward (forward (totals s)) = totals s ∧
+    (agrees forward forward s = true →
+      agrees forward forward u = false ∧ agrees backward backward u = true) ∧
+    (agrees backward backward s = true →
+      agrees backward backward v = false ∧ agrees forward forward v = true))
+
+theorem totalSteps :
+    contacts.all aggregate = true ∧
+    (contacts.filter (agrees forward forward)).length = 24 ∧
+    (contacts.filter (agrees backward backward)).length = 24 ∧
+    square.all reversal = true := by exact ⟨rfl,rfl,rfl,rfl⟩
+
+#print axioms totalSteps
+#print axioms census
+#print axioms ambiguity
+end ToN.HeadOn.Regroup
+
+/-! ### Information retained by a continuous head-on overlap
+
+Work at one site with arbitrary transverse amplitudes. For opposite
+headings d and −d the fields add as (A+C, d(A−C)). The second product
+is the ordinary quaternion product since its factors are perpendicular.
+No optical rate, collision angle or choice of outcome enters this test.
+-/
+namespace ToN.HeadOn.Continuous
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.OrderedScalar
+open ToN.Motion SpinProbe.Photon
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+
+def difference (x y : Q R) := add x (neg y)
+def fields (d A C : Q R) := (add A C, mul d (difference A C))
+def split2 (d F G : Q R) := (difference F (mul d G),add F (mul d G))
+
+private theorem minus (x y : Q R) : mul x (neg y) = neg (mul x y) := by
+  apply Q.eq <;> dsimp only [mul,neg] <;>
+    rw [mul_neg,mul_neg,mul_neg,mul_neg,neg_add,neg_add,neg_add]
+
+private theorem minusDot (x y : Q R) : dot (neg x) y = -dot x y := by
+  conv => lhs; simp only [dot,neg,neg_mul]
+  conv => rhs; simp only [dot,neg_add]
+
+private theorem turnTwice {d : Q R} (pure : d.w = 0) (unit : norm d = 1) (x : Q R) :
+    mul d (mul d x) = neg x := by
+  have c : conj d = neg d := Q.eq (by change d.w = -d.w; rw [pure,neg_zero]) rfl rfl rfl
+  have h := product_conj d
+  rw [unit,c,minus] at h
+  rw [← associative,show mul d d = scalar (-1) from by
+    have z := congrArg neg h
+    have a (q : Q R) : neg (neg q) = q := by apply Q.eq <;> exact neg_neg _
+    rw [a] at z
+    exact z.trans (Q.eq rfl neg_zero neg_zero neg_zero),scalar_left]
+  apply Q.eq <;> dsimp only [scale,neg] <;> rw [neg_mul,one_mul]
+
+private theorem combine (x y : Q R) :
+    difference (add x y) (difference x y) = scale two y ∧
+    add (add x y) (difference x y) = scale two x := by
+  constructor <;> apply Q.eq <;> dsimp only [difference,add,neg,scale,two] <;>
+    (try rw [neg_add,neg_neg])
+  all_goals rw [interchange,add_neg,add_mul,one_mul]
+  all_goals first | rw [add_zero] | rw [zero_add]
+
+theorem inverse {d : Q R} (pure : d.w = 0) (unit : norm d = 1) (A C F G : Q R) :
+    split2 d (fields d A C).1 (fields d A C).2 = (scale two A,scale two C) ∧
+    fields d (split2 d F G).1 (split2 d F G).2 = (scale two F,scale two G) := by
+  have twice (x : Q R) : neg (neg x) = x := by apply Q.eq <;> exact neg_neg _
+  have swap (x y : Q R) : add x y = add y x := by apply Q.eq <;> exact add_comm _ _
+  constructor
+  · dsimp only [fields,split2]
+    rw [turnTwice pure unit]
+    change (add _ (neg (neg _)), difference (add A C) _) = _
+    rw [twice]
+    exact Prod.ext (combine A C).2 (combine A C).1
+  · dsimp only [fields,split2]
+    rw [swap (difference F _), (combine _ _).2]
+    have sub (x y : Q R) : difference x y = neg (difference y x) := by
+      apply Q.eq <;> dsimp only [difference,add,neg] <;> rw [neg_add,neg_neg,add_comm]
+    rw [sub (difference F _), (combine _ _).1, minus,scale_mul,turnTwice pure unit]
+    apply Prod.ext
+    · rfl
+    apply Q.eq <;> dsimp only [neg,scale] <;> rw [mul_neg,neg_neg]
+
+/-- For the actual transverse inputs this is the field sum in HeadOn.combined. -/
+theorem crossReading {d A C : Q R} (pure : d.w = 0) (a : A.w = 0) (b : C.w = 0)
+    (l : dot d A = 0) (r : dot d C = 0) :
+    fields d A C = (add A C,add (cross d A) (cross (neg d) C)) := by
+  have prod (x : Q R) (p : x.w = 0) (h : dot d x = 0) : mul d x = cross d x := by
+    rw [SpinProbe.arrows _ _ pure p,h,neg_zero]
+    apply Q.eq <;> exact zero_add _
+  have flip : cross (neg d) C = neg (cross d C) := by
+    apply Q.eq
+    · exact neg_zero.symm
+    all_goals dsimp only [cross,neg]; rw [neg_mul,neg_mul,neg_add]
+  rw [fields,difference,right_linear,minus,prod A a l,prod C b r,flip]
+
+private theorem square (x y : Q R) :
+    norm (add x y) = (norm x + norm y) + two * dot x y := by
+  unfold norm
+  rw [dot_add,symmetric x,symmetric y,dot_add,dot_add,symmetric y x,add_comm (dot x y) (dot y y),
+    interchange,two,add_mul,one_mul]
+
+theorem energy {d : Q R} (unit : norm d = 1) (A C : Q R) :
+    let s := fields d A C
+    Field.density2 s.1 s.2 = two * (norm A + norm C) := by
+  have n (x : Q R) : norm (neg x) = norm x := by
+    unfold norm
+    rw [minusDot,symmetric,minusDot,neg_neg]
+  dsimp only [fields,Field.density2,difference]
+  rw [multiplicative,unit,one_mul,square,square A (neg C),n,symmetric A (neg C),minusDot,
+    symmetric C,mul_neg,interchange,add_neg,add_zero,two,add_mul,one_mul]
+
+/-- Time derivatives of circular modes are weighted sums of the opposite
+arms. Two distinct signed rates allow exact separation. Equal rates leave
+only the sum, even for any common subsequent linear rotation. -/
+theorem resolve [OrderedScalar R] {a b : R} (ne : a ≠ b) (x y u v : Q R)
+    (sum : add x y = add u v)
+    (rate : add (scale a x) (scale b y) = add (scale a u) (scale b v)) :
+    x = u ∧ y = v := by
+  have nz : a + -b ≠ 0 := fun e =>
+    ne (cancel (((add_comm _ _).trans e).trans (neg_add_self _).symm))
+  have one (i j k l : R) (s : i+j = k+l) (r : a*i+b*j = a*k+b*l) : i = k := by
+    have f (p q : R) : (a + -b)*p + b*(p+q) = a*p+b*q := by
+      rw [add_mul,neg_mul,mul_add,add_assoc,← add_assoc (-(b*p)),neg_add_self,zero_add]
+    apply Field.cancelFactor nz
+    apply cancel (a := b*(k+l))
+    rw [add_comm,← s,f,r,s,add_comm (b*(k+l)),f]
+  have e : x = u := Q.eq (one _ _ _ _ (congrArg Q.w sum) (congrArg Q.w rate))
+    (one _ _ _ _ (congrArg Q.x sum) (congrArg Q.x rate))
+    (one _ _ _ _ (congrArg Q.y sum) (congrArg Q.y rate))
+    (one _ _ _ _ (congrArg Q.z sum) (congrArg Q.z rate))
+  rw [e] at sum
+  exact ⟨e,Q.eq (cancel (congrArg Q.w sum)) (cancel (congrArg Q.x sum))
+    (cancel (congrArg Q.y sum)) (cancel (congrArg Q.z sum))⟩
+
+theorem equalRate (a b : R) (x y u v : Q R) :
+    add (add (scale a x) (scale b y)) (add (scale a u) (scale b v)) =
+      add (scale a (add x u)) (scale b (add y v)) := by
+  apply Q.eq <;> dsimp only [add,scale] <;> rw [interchange,mul_add,mul_add]
+
+#print axioms inverse
+#print axioms crossReading
+#print axioms energy
+#print axioms resolve
+#print axioms equalRate
+
+/-- If the flux vanishes, any unit axis normal to both combined arms
+gives an equal-energy decomposition. The two outputs here are twice
+the amplitudes, so this statement needs no division. -/
+theorem equalSplit [OrderedScalar R] {d F G : Q R}
+    (pure : d.w = 0) (unit : norm d = 1) (f : F.w = 0) (g : G.w = 0)
+    (l : dot d F = 0) (r : dot d G = 0) (zero : cross F G = scalar 0) :
+    let w := split2 d F G
+    w.1.w = 0 ∧ w.2.w = 0 ∧ dot w.1 d = 0 ∧ dot w.2 d = 0 ∧
+    norm w.1 = Field.density2 F G ∧ norm w.2 = Field.density2 F G ∧
+    fields d w.1 w.2 = (scale two F,scale two G) := by
+  have prod : mul d G = cross d G := by
+    rw [SpinProbe.arrows _ _ pure g,r,neg_zero]
+    apply Q.eq <;> exact zero_add _
+  have z : dot F (mul d G) = 0 := by
+    rw [prod,swap d G,symmetric,minusDot,symmetric,← Field.rotate,zero]
+    dsimp only [dot,scalar]
+    rw [zero_mul,zero_mul,zero_mul,zero_mul,zero_add,zero_add,neg_zero]
+  have p : (mul d G).w = 0 := by rw [prod]; rfl
+  have v : dot (mul d G) d = 0 := by rw [prod,symmetric,normalLeft]
+  have n (x : Q R) : norm (neg x) = norm x := by
+    unfold norm
+    rw [minusDot,symmetric,minusDot,neg_neg]
+  have t : dot F (neg (mul d G)) = 0 := by rw [symmetric,minusDot,symmetric,z,neg_zero]
+  refine ⟨?_,?_,?_,?_,?_,?_,(inverse pure unit F G F G).2⟩
+  · change F.w + -(mul d G).w = 0
+    rw [f,p,neg_zero,zero_add]
+  · change F.w + (mul d G).w = 0
+    rw [f,p,zero_add]
+  · dsimp only [split2,difference]
+    rw [dot_add,symmetric F,l,minusDot,v,neg_zero,zero_add]
+  · dsimp only [split2]
+    rw [dot_add,symmetric F,l,v,zero_add]
+  · dsimp only [split2,difference,Field.density2]
+    rw [square,t,mul_zero,add_zero,n,multiplicative,unit,one_mul]
+  · dsimp only [split2,Field.density2]
+    rw [square,z,mul_zero,add_zero,multiplicative,unit,one_mul]
+
+/-- For two opposing travelling profiles, let P and Q be their
+individual first-arm rates at a point. The spatial derivative along v
+is −(d·v) times (P−Q, d(P+Q)), by the chain rule on t ∓ d·x.
+This sensitivity vanishes on transverse probes. Its squared length
+along d is strictly positive whenever either profile is changing. -/
+def sensitivity (d P Q v : FTN.Hamilton.Q R) :=
+  let w := fields d P (neg Q)
+  (scale (-(dot d v)) w.1, scale (-(dot d v)) w.2)
+
+theorem directional {d : Q R} (unit : norm d = 1) (P Q v : FTN.Hamilton.Q R) :
+    let s := sensitivity d P Q v
+    Field.density2 s.1 s.2 = dot d v * dot d v * (two * (norm P + norm Q)) := by
+  have sc (r : R) (x : FTN.Hamilton.Q R) : norm (scale r x) = r*r*norm x := by
+    unfold norm
+    rw [dot_scale,symmetric,dot_scale,mul_assoc]
+  have n : norm (neg Q) = norm Q := by
+    unfold norm
+    rw [minusDot,symmetric,minusDot,neg_neg]
+  have e := energy unit P (neg Q)
+  rw [n] at e
+  dsimp only [sensitivity,Field.density2]
+  rw [sc,sc,neg_mul,mul_neg,neg_neg,← mul_add]
+  exact congrArg (dot d v * dot d v * ·) e
+
+/-- Two perpendicular axes cannot fit the same local derivatives if a
+wave is varying. No matching of derivatives at a collision is required
+by the definition of an instantaneous overlap. -/
+theorem spatialTest [OrderedScalar R] {d u : Q R} (unit : norm d = 1) (other : norm u = 1)
+    (perp : dot u d = 0) (P Q X Y : FTN.Hamilton.Q R) (move : norm P + norm Q ≠ 0) :
+    sensitivity d P Q d ≠ sensitivity u X Y d := by
+  intro same
+  have e := directional unit P Q d
+  dsimp only at e
+  rw [same,directional other,perp,show dot d d = 1 from unit,zero_mul,zero_mul,
+    one_mul,one_mul] at e
+  exact move ((OrderedScalar.domain e.symm).resolve_left two_pos.2)
+
+#print axioms equalSplit
+#print axioms directional
+#print axioms spatialTest
+end ToN.HeadOn.Continuous
+
+/-! ### Applying one whole photon to another
+
+Reads requires four chain inputs in two ordered pairs. Compare the two
+operations on the actual stored trees before projecting to fields. Width
+counts wires, not particles or energy. This test does not forbid some
+other observation of the larger result. -/
+namespace ToN.Time.Glider
+open N N.Category FTN.Hamilton FTN.Chains SpinProbe SpinProbe.Photon ToN.Clock
+
+private theorem addEq {a b c d : Nat} (h : a = c) (g : b = d) : a+b = c+d :=
+  congr (congrArg Nat.add h) g
+
+private theorem chainFacts {x} (h : Chain x) : Plain x ∧ width x = 1 := by
+  induction h with
+  | yes | no => exact ⟨trivial,rfl⟩
+  | up _ ih | next _ ih => exact ih
+
+private theorem axisFacts {a b x u} (h : Axis a b x u) : Plain x ∧ width x = 2 := by
+  obtain ⟨l,r,p,q,rfl,_⟩ := h
+  exact ⟨⟨(chainFacts p).1,(chainFacts q).1⟩,addEq (chainFacts p).2 (chainFacts q).2⟩
+
+theorem Reads.shape {a b x s m} (h : Reads a b x s m) : Plain x ∧ width x = 4 := by
+  obtain ⟨_,l,r,rfl,p,q⟩ := h
+  exact ⟨⟨(axisFacts p).1,(axisFacts q).1⟩,addEq (axisFacts p).2 (axisFacts q).2⟩
+
+private theorem ageWidth (t : Nat) (x : Category) : width (advance t x) = width x := by
+  have keep (y : Category) : width (τ y) = width y := by
+    induction y with
+    | construct | refute => rfl
+    | pile _ ih | tick _ ih => exact ih
+    | parallel _ _ p q | sequence _ _ p q => exact addEq p q
+  induction t with
+  | zero => rfl
+  | succ t ih => rw [advance,keep,ih]
+
+private theorem actWidth {x} (h : Plain x) (y : Category) :
+    width (act x y) = width x * width y := by
+  have flip (z : Category) : width (dual z) = width z := by
+    induction z with
+    | construct | refute => rfl
+    | tick _ p | pile _ p => exact p
+    | parallel _ _ p q => exact addEq p q
+    | sequence _ _ p q => exact (addEq q p).trans (Nat.add_comm _ _)
+  induction x with
+  | construct => exact (Nat.one_mul _).symm
+  | refute => exact (flip y).trans (Nat.one_mul _).symm
+  | tick _ p | pile _ p => exact p h
+  | parallel _ _ p q => exact (addEq (p h.1) (q h.2)).trans (FTN.Arithmetic.addMul _ _ _).symm
+  | sequence _ _ _ _ => exact False.elim h
+
+theorem wholePhoton {a b x s m c d y u n} (p : Reads a b x s m) (q : Reads c d y u n)
+    (t : Nat) :
+    advance t (parallel x y) = parallel (advance t x) (advance t y) ∧
+    advance t (act x y) = act x (advance t y) ∧
+    width (advance t (parallel x y)) = 8 ∧ width (advance t (act x y)) = 16 ∧
+    ∀ {e f z v o g k w r i}, Reads e f z v o → Reads g k w r i →
+      advance t (act x y) ≠ parallel z w := by
+  have nxy : width (advance t (act x y)) = 16 := by
+    rw [ageWidth,actWidth p.shape.1,p.shape.2,q.shape.2]
+  refine ⟨?_,?_,?_,nxy,?_⟩
+  · clear nxy
+    induction t with
+    | zero => rfl
+    | succ t ih => rw [advance,ih]; rfl
+  · clear nxy
+    induction t with
+    | zero => rfl
+    | succ t ih => rw [advance,ih,actCommutes]; rfl
+  · rw [ageWidth,width,p.shape.2,q.shape.2]
+  · intro _ _ z _ _ _ _ w _ _ hz hw eq
+    rw [eq,width,hz.shape.2,hw.shape.2] at nxy
+    exact (by decide : (4:Nat)+4 ≠ 16) nxy
+
+#print axioms Reads.shape
+#print axioms wholePhoton
+end ToN.Time.Glider
+
+/-! ### Uniqueness from the spatial slice
+
+The proof uses no analytic completeness. For polynomial fields over an
+ordered scalar domain, first restrict to any one coordinate. Divided
+differences show that equal functions have equal derivatives and that
+a zero derivative forces constancy. Apply these facts to the two field
+equations. Each time derivative is again a solution, with initial data
+fixed by the spatial derivatives. Induct down the degree in time.
+-/
+
+namespace SpinProbe.Photon.Field.Cauchy
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.OrderedScalar ToN.Motion
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+set_option maxHeartbeats 1000000
+
+/- A univariate polynomial together with its derivative. At every base
+point y the divided difference has lower degree. -/
+private def P : Nat → (R → R) → (R → R) → Prop
+  | 0, f, d => ∀ x y, f x = f y ∧ d x = 0
+  | n+1, f, d => ∀ y, ∃ u v, P n u v ∧ ∀ x,
+      f x = f y + (x + -y)*u x ∧ d x = u x + (x + -y)*v x
+
+variable {n m : Nat} {f g d e : R → R}
+private theorem fixedP (n : Nat) (a : R) : P n (fun _ => a) (fun _ => 0) := by
+  induction n generalizing a with
+  | zero => exact fun _ _ => ⟨rfl,rfl⟩
+  | succ n ih =>
+    intro y
+    exact ⟨_,_,ih 0,fun x => by rw [mul_zero,add_zero,add_zero]; exact ⟨rfl,rfl⟩⟩
+
+private theorem linP : P 1 (fun x : R => x) (fun _ => 1) := by
+  intro y
+  refine ⟨_,_,fixedP 0 1,fun x => ?_⟩
+  rw [mul_zero,add_zero,mul_one,add_left_comm y x,add_neg,add_zero]
+  exact ⟨rfl,rfl⟩
+
+private theorem more (h : P n f d) : P (n+1) f d := by
+  induction n generalizing f d with
+  | zero =>
+    intro y
+    exact ⟨_,_,fixedP 0 0,fun x => by rw [mul_zero,add_zero,add_zero]; exact h x y⟩
+  | succ n ih =>
+    intro y
+    obtain ⟨u,v,h,e⟩ := h y
+    exact ⟨_,_,ih h,e⟩
+
+private theorem bigger (h : P n f d) (le : n ≤ m) : P m f d := by
+  induction le with
+  | refl => exact h
+  | step _ ih => exact more ih
+
+private theorem sums (h : P n f d) (k : P n g e) :
+    P n (fun x => f x + g x) (fun x => d x + e x) := by
+  induction n generalizing f g d e with
+  | zero =>
+    intro x y
+    dsimp only
+    rw [(h x y).1,(k x y).1,(h x y).2,(k x y).2,zero_add]
+    exact ⟨rfl,rfl⟩
+  | succ n ih =>
+    intro y
+    obtain ⟨u,v,H,A⟩ := h y
+    obtain ⟨s,t,K,B⟩ := k y
+    refine ⟨_,_,ih H K,fun x => ?_⟩
+    dsimp only
+    rw [(A x).1,(A x).2,(B x).1,(B x).2,mul_add,mul_add]
+    exact ⟨interchange _ _ _ _,interchange _ _ _ _⟩
+
+private theorem scaled (a : R) (h : P n f d) :
+    P n (fun x => a*f x) (fun x => a*d x) := by
+  induction n generalizing f d with
+  | zero =>
+    intro x y
+    dsimp only
+    rw [(h x y).1,(h x y).2,mul_zero]
+    exact ⟨rfl,rfl⟩
+  | succ n ih =>
+    intro y
+    obtain ⟨u,v,H,A⟩ := h y
+    refine ⟨_,_,ih H,fun x => ?_⟩
+    dsimp only
+    rw [(A x).1,(A x).2,mul_add,mul_add,mul_left_comm a (x + -y),mul_left_comm a (x + -y)]
+    exact ⟨rfl,rfl⟩
+
+omit [One R] [Scalar R] in
+private theorem congrP (h : P n f d) (a : ∀ x, f x = g x) (b : ∀ x, d x = e x) : P n g e := by
+  cases n with
+  | zero =>
+    intro x y
+    rw [← a,← a y,← b]
+    exact h x y
+  | succ n =>
+    intro y
+    obtain ⟨u,v,H,A⟩ := h y
+    refine ⟨u,v,H,fun x => ?_⟩
+    rw [← a,← a y,← b]
+    exact A x
+
+private theorem timesP (h : P n f d) (k : P m g e) :
+    P (n+m) (fun x => f x*g x) (fun x => d x*g x+f x*e x) := by
+  induction n generalizing f d with
+  | zero =>
+    rw [Nat.zero_add]
+    refine congrP (scaled (f 0) k) (fun x => ?_) (fun x => ?_)
+    · rw [(h x 0).1]
+    · rw [(h x 0).1,(h x 0).2,zero_mul,zero_add]
+  | succ n ih =>
+    rw [Nat.succ_add]
+    intro y
+    obtain ⟨u,v,H,A⟩ := h y
+    obtain ⟨s,t,K,B⟩ := more k y
+    refine ⟨_,_,sums (ih H) (bigger (scaled (f y) K) (Nat.le_add_left m n)),fun x => ?_⟩
+    dsimp only
+    constructor
+    · rw [(A x).1,add_mul,mul_assoc,mul_add (x + -y),add_comm ((x + -y)*_),
+          ← add_assoc, mul_left_comm (x + -y) (f y),← mul_add (f y),← (B x).1]
+    · rw [(A x).1,(A x).2,add_mul,add_mul (f y),mul_assoc,mul_assoc,mul_add (x + -y),mul_add (x + -y),
+          mul_left_comm (x + -y) (f y),interchange (u x*g x),add_assoc (u x*g x) (f y*s x),
+          add_comm (_ + _) (f y * ((x + -y) * t x)),← add_assoc (f y*s x),← mul_add (f y),← (B x).2,add_assoc]
+
+private def atCoord (p : Point R) (a : Axis) (x : R) : Point R :=
+  fun b => if a = b then x else p b
+
+private def deg : Poly R → Nat
+  | .fixed _ => 0
+  | .coordinate _ => 1
+  | .sum a b => deg a + deg b
+  | .times a b => deg a + deg b
+  | .negative a => deg a
+
+private theorem poly (p : Point R) (a : Axis) (q : Poly R) :
+    P (deg q) (fun x => eval (atCoord p a x) q)
+              (fun x => eval (atCoord p a x) (partialAt a q)) := by
+  induction q with
+  | fixed r => exact fixedP 0 r
+  | coordinate b =>
+    by_cases h : a = b
+    · exact congrP linP (fun _ => (ite_eq_left h).symm) (fun _ => (ite_eq_left h).symm)
+    · exact congrP (fixedP 1 (p b)) (fun _ => (ite_eq_right h).symm) (fun _ => (ite_eq_right h).symm)
+  | sum u v h k => exact sums (bigger h (Nat.le_add_right _ _)) (bigger k (Nat.le_add_left _ _))
+  | times u v h k => exact timesP h k
+  | negative u h =>
+    exact congrP (scaled (-1) h) (fun x => by rw [neg_mul,one_mul]; rfl)
+      (fun x => by rw [neg_mul,one_mul]; rfl)
+
+variable [OrderedScalar R]
+-- Vanishing on the positive side of any point forces vanishing everywhere.
+-- Divide at y+1 and use the smaller polynomial on the remaining ray.
+private theorem away (h : P n f d) (y : R) (z : ∀ x, Positive (x + -y) → f x = 0) :
+    ∀ x, f x = 0 := by
+  have pos : Positive (1:R) := ⟨by rw [← one_mul (1:R)]; exact sq_nonneg _,one_ne_zero⟩
+  induction n generalizing f d y with
+  | zero =>
+    intro x
+    exact (h x (1+y)).1.trans (z _ (by rw [add_assoc,add_neg,add_zero]; exact pos))
+  | succ n ih =>
+    obtain ⟨u,v,k,r⟩ := h (1+y)
+    have atY := z (1+y) (by rw [add_assoc,add_neg,add_zero]; exact pos)
+    have ok : ∀ x, u x = 0 := by
+      apply ih k (1+y)
+      intro x hx
+      have t : Positive (x + -y) := by
+        have e : Positive (x + -(1+y) + 1) :=
+          ⟨sum hx.1 pos.1,fun g => pos.2 (sum_zero hx.1 pos.1 g).2⟩
+        rw [neg_add,add_assoc,add_comm (-1:R),add_assoc,neg_add_self,add_zero] at e
+        exact e
+      have w := (r x).1
+      rw [z x t,atY,zero_add] at w
+      exact (domain w.symm).resolve_left hx.2
+    intro x
+    rw [(r x).1,ok,mul_zero,atY,add_zero]
+
+private theorem dz (h : P n f d) (z : ∀ x, f x = 0) : ∀ x, d x = 0 := by
+  cases n with
+  | zero => exact fun x => (h x x).2
+  | succ n =>
+    intro y
+    obtain ⟨u,v,k,r⟩ := h y
+    have ok : ∀ x, u x = 0 := by
+      apply away k y
+      intro x hx
+      have w := (r x).1
+      rw [z x,z y,zero_add] at w
+      exact (domain w.symm).resolve_left hx.2
+    rw [(r y).2,ok,add_neg,zero_mul,add_zero]
+
+private theorem deq (h : P n f d) (k : P m g e) (z : ∀ x, f x = g x) : ∀ x, d x = e x := by
+  intro x
+  have r := dz (sums (bigger h (Nat.le_add_left n m))
+    (scaled (-1) (bigger k (Nat.le_add_right m n)))) (fun y => by rw [z y,neg_mul,one_mul,add_neg]) x
+  rw [neg_mul,one_mul,add_comm] at r
+  exact cancel (r.trans (neg_add_self _).symm)
+
+omit [OrderedScalar R] in
+private theorem lower (h : P (n+1) f d) : ∃ w, P n d w := by
+  induction n generalizing f d with
+  | zero =>
+    obtain ⟨u,v,k,r⟩ := h 0
+    refine ⟨fun _ => 0,fun x y => ⟨?_,rfl⟩⟩
+    rw [(r x).2,(r y).2,(k x y).2,(k y y).2,(k x y).1,mul_zero,mul_zero]
+  | succ n ih =>
+    obtain ⟨u,v,k,r⟩ := h 0
+    obtain ⟨w,z⟩ := ih k
+    have g := timesP z (linP (R := R))
+    refine ⟨_,congrP (sums k g) (fun x => ?_) (fun _ => rfl)⟩
+    rw [(r x).2,neg_zero,add_zero,mul_comm (v x)]
+
+omit [OrderedScalar R] in
+private theorem total (a : R) (h : P n f d) : ∃ w, P n (fun x => a*f x+x*d x) w := by
+  cases n with
+  | zero =>
+    refine ⟨_,congrP (scaled a h) (fun x => ?_) (fun _ => rfl)⟩
+    rw [(h x x).2,mul_zero,add_zero]
+  | succ n =>
+    obtain ⟨w,k⟩ := lower h
+    refine ⟨_,congrP (sums (scaled a h) (timesP k linP)) (fun x => ?_) (fun _ => rfl)⟩
+    rw [mul_comm (d x)]
+
+-- If a f + x f′ vanishes for positive a, so does f. Removing the
+-- initial zero leaves the same problem with coefficient a+1.
+private theorem flatAux (h : P n f d) {a : R} (pos : Positive a)
+    (z : ∀ x, a*f x+x*d x = 0) : ∀ x, f x = 0 := by
+  induction n generalizing f d a with
+  | zero =>
+    intro x
+    have r := z x
+    rw [(h x x).2,mul_zero,add_zero] at r
+    exact (domain r).resolve_left pos.2
+  | succ n ih =>
+    obtain ⟨u,v,k,r⟩ := h 0
+    have y := z 0
+    rw [zero_mul,add_zero] at y
+    have o := (domain y).resolve_left pos.2
+    have one : nonneg (1:R) := by rw [← one_mul (1:R)]; exact sq_nonneg _
+    have ok : ∀ x, u x = 0 := by
+      apply ih k (a := a+1) ⟨sum pos.1 one,fun e => pos.2 (pointed pos.1 one e)⟩
+      obtain ⟨w,l⟩ := total (a+1) k
+      apply away l 0
+      intro x hx
+      have w := z x
+      rw [(r x).1,(r x).2,o,zero_add,neg_zero,add_zero,mul_left_comm a,← mul_add,← add_assoc] at w
+      rw [neg_zero,add_zero] at hx
+      rw [add_mul,one_mul]
+      exact (domain w).resolve_left hx.2
+    intro x
+    rw [(r x).1,o,ok,mul_zero,zero_add]
+
+private theorem flat (h : P n f d) (z : ∀ x, d x = 0) : ∀ x, f x = f 0 := by
+  cases n with
+  | zero => exact fun x => (h x 0).1
+  | succ n =>
+    obtain ⟨u,v,k,r⟩ := h 0
+    have pos : Positive (1:R) := ⟨by rw [← one_mul (1:R)]; exact sq_nonneg _,one_ne_zero⟩
+    have y := flatAux k pos (fun x => by
+      have e := (r x).2.symm
+      rw [neg_zero,add_zero,z] at e
+      rw [one_mul]; exact e)
+    intro x
+    rw [(r x).1,y,mul_zero,add_zero]
+
+omit [Zero R] [One R] [OrderedScalar R] [Scalar R] in
+private theorem back (p : Point R) (a : Axis) (q : Poly R) :
+    eval (atCoord p a (p a)) q = eval p q := by
+  induction q with
+  | fixed => rfl
+  | coordinate b =>
+    by_cases h : a = b
+    · subst b; exact ite_eq_left rfl
+    · exact ite_eq_right h
+  | sum f g h k => rw [eval,eval,h,k]
+  | times f g h k => rw [eval,eval,h,k]
+  | negative f h => rw [eval,eval,h]
+
+private theorem scalarCongr (p : Point R) (a : Axis) {u v : Poly R}
+    (h : ∀ x, eval (atCoord p a x) u = eval (atCoord p a x) v) :
+    eval p (partialAt a u) = eval p (partialAt a v) := by
+  have e := deq (poly p a u) (poly p a v) h (p a)
+  rw [back,back] at e
+  exact e
+
+private theorem slopeEq (p : Point R) (a : Axis) {U V : Field R}
+    (h : ∀ x, read (atCoord p a x) U = read (atCoord p a x) V) :
+    slope p a U = slope p a V :=
+  Q.eq (scalarCongr p a (fun x => congrArg Q.w (h x)))
+    (scalarCongr p a (fun x => congrArg Q.x (h x)))
+    (scalarCongr p a (fun x => congrArg Q.y (h x)))
+    (scalarCongr p a (fun x => congrArg Q.z (h x)))
+
+omit [OrderedScalar R] in
+private theorem mixed (p : Point R) (a b : Axis) (f : Poly R) :
+    eval p (partialAt a (partialAt b f)) = eval p (partialAt b (partialAt a f)) := by
+  induction f with
+  | fixed | coordinate => rfl
+  | sum f g h k => dsimp only [partialAt,eval]; rw [h,k]
+  | negative f h => dsimp only [partialAt,eval]; rw [h]
+  | times f g h k =>
+    dsimp only [partialAt,eval]
+    rw [h,k]
+    rw [add_assoc,add_assoc,add_left_comm (eval p (partialAt b f) * _)]
+
+private def dt (A : Field R) : Field R :=
+  ⟨partialAt .t A.w,partialAt .t A.x,partialAt .t A.y,partialAt .t A.z⟩
+private def nab (A : Field R) : Field R :=
+  let sp (a : Axis) : Field R :=
+    ⟨partialAt a A.w,partialAt a A.x,partialAt a A.y,partialAt a A.z⟩
+  add (mul ⟨0,.fixed 1,0,0⟩ (sp .x))
+    (add (mul ⟨0,0,.fixed 1,0⟩ (sp .y)) (mul ⟨0,0,0,.fixed 1⟩ (sp .z)))
+
+omit [OrderedScalar R] in
+private theorem rate (p : Point R) (c : R) (U : Field R) :
+    slope p .t (scale (Poly.fixed c) (nab U)) = scale c (nabla p (dt U)) := by
+  apply Q.eq <;> dsimp only [slope,scale,nab,nabla,dt,add,mul,partialAt,eval,i,j,k]
+  all_goals
+    repeat first | rw [zero_mul] | rw [zero_add] | rw [mixed p .t]
+
+-- Commutation of mixed partials and the original field equations
+-- keep the derivative inside the solution class.
+private theorem diff {c : R} {A B : Field R} (h : ∀ p, Paired c p A B) :
+    ∀ p, Paired c p (dt A) (dt B) := by
+  intro p
+  have one {r : R} {U V : Field R} (k : ∀ q, slope q .t U = scale r (nabla q V)) :
+      slope p .t (dt U) = scale r (nabla p (dt V)) := by
+    rw [← rate]
+    exact slopeEq p .t (fun _ => k _)
+  exact ⟨one (fun q => (h q).1),one (fun q => (h q).2)⟩
+
+private def Bnd (n : Nat) (q : Poly R) := ∀ p,
+  P n (fun x => eval (atCoord p .t x) q) (fun x => eval (atCoord p .t x) (partialAt .t q))
+private def Size (n : Nat) (A : Field R) :=
+  Bnd n A.w ∧ Bnd n A.x ∧ Bnd n A.y ∧ Bnd n A.z
+
+private theorem less {A : Field R} (h : Size (n+1) A) : Size n (dt A) := by
+  have one {q : Poly R} (k : Bnd (n+1) q) : Bnd n (partialAt .t q) := by
+    intro p
+    obtain ⟨w,j⟩ := lower (k p)
+    exact congrP j (fun _ => rfl) (deq j (poly p .t _) (fun _ => rfl))
+  exact ⟨one h.1,one h.2.1,one h.2.2.1,one h.2.2.2⟩
+
+private theorem extend {A B : Field R} (p : Point R)
+    (h : read (atCoord p .t 0) A = read (atCoord p .t 0) B)
+    (k : ∀ q, read q (dt A) = read q (dt B)) : read p A = read p B := by
+  have one {u v : Poly R} (init : eval (atCoord p .t 0) u = eval (atCoord p .t 0) v)
+      (same : ∀ q, eval q (partialAt .t u) = eval q (partialAt .t v)) :
+      eval p u = eval p v := by
+    have r := flat (poly p .t (u + -v)) (fun x => by change eval _ (partialAt .t u) + -eval _ (partialAt .t v) = 0; rw [same,add_neg]) (p .t)
+    rw [back] at r
+    change eval p u + -eval p v = eval (atCoord p .t 0) u + -eval (atCoord p .t 0) v at r
+    rw [init,add_neg,add_comm] at r
+    exact cancel (r.trans (neg_add_self _).symm)
+  exact Q.eq (one (congrArg Q.w h) (fun q => congrArg Q.w (k q)))
+    (one (congrArg Q.x h) (fun q => congrArg Q.x (k q)))
+    (one (congrArg Q.y h) (fun q => congrArg Q.y (k q)))
+    (one (congrArg Q.z h) (fun q => congrArg Q.z (k q)))
+
+omit [Scalar R] [OrderedScalar R] in
+private theorem level {A : Field R} (h : Size 0 A) (p : Point R) :
+    read p (dt A) = scalar 0 := by
+  have one {q : Poly R} (k : Bnd 0 q) : eval p (partialAt .t q) = 0 := by
+    have x := (k p (p .t) 0).2
+    change eval (atCoord p .t (p .t)) (partialAt .t q) = 0 at x
+    rw [back] at x
+    exact x
+  exact Q.eq (one h.1) (one h.2.1) (one h.2.2.1) (one h.2.2.2)
+
+-- Knowing the whole initial slice suffices for spatial differentiation.
+-- Agreement at just one event would not justify this step.
+private theorem uniqueAt {c : R} {A B X Y : Field R}
+    (a : Size n A) (b : Size n B) (x : Size n X) (y : Size n Y)
+    (h : ∀ p, Paired c p A B) (k : ∀ p, Paired c p X Y)
+    (init : ∀ p, p .t = 0 → read p A = read p X ∧ read p B = read p Y) :
+    ∀ p, read p A = read p X ∧ read p B = read p Y := by
+  induction n generalizing A B X Y with
+  | zero =>
+    intro p
+    obtain ⟨u,v⟩ := init (atCoord p .t 0) rfl
+    exact ⟨extend p u (fun q => (level a q).trans (level x q).symm),
+           extend p v (fun q => (level b q).trans (level y q).symm)⟩
+  | succ n ih =>
+    have first : ∀ p, p .t = 0 → read p (dt A) = read p (dt X) ∧ read p (dt B) = read p (dt Y) := by
+      intro p hp
+      have same {U V : Field R} (e : ∀ q, q .t = 0 → read q U = read q V) :
+          nabla p U = nabla p V := by
+        rw [nabla,nabla,slopeEq p .x (U := U) (V := V) (fun _ => e _ hp),
+            slopeEq p .y (U := U) (V := V) (fun _ => e _ hp),
+            slopeEq p .z (U := U) (V := V) (fun _ => e _ hp)]
+      change slope p .t A = slope p .t X ∧ slope p .t B = slope p .t Y
+      rw [(h p).1,(k p).1,(h p).2,(k p).2,
+        same (U := B) (V := Y) (fun q i => (init q i).2),
+        same (U := A) (V := X) (fun q i => (init q i).1)]
+      exact ⟨rfl,rfl⟩
+    have r := ih (less a) (less b) (less x) (less y) (diff h) (diff k) first
+    intro p
+    obtain ⟨u,v⟩ := init (atCoord p .t 0) rfl
+    exact ⟨extend p u (fun q => (r q).1),extend p v (fun q => (r q).2)⟩
+
+private def bound (A : Field R) := deg A.w + deg A.x + deg A.y + deg A.z
+
+omit [OrderedScalar R] in
+private theorem sizeOfField {A : Field R} (e : bound A ≤ n) : Size n A := by
+  unfold bound at e
+  have t := Nat.le_trans (Nat.le_add_right _ _) e
+  have u := Nat.le_trans (Nat.le_add_right _ _) t
+  exact ⟨fun p => bigger (poly p .t _) (Nat.le_trans (Nat.le_add_right _ _) u),
+    fun p => bigger (poly p .t _) (Nat.le_trans (Nat.le_add_left _ _) u),
+    fun p => bigger (poly p .t _) (Nat.le_trans (Nat.le_add_left _ _) t),
+    fun p => bigger (poly p .t _) (Nat.le_trans (Nat.le_add_left _ _) e)⟩
+
+/-- In the polynomial system, agreement on all of space at time zero
+forces agreement at every spacetime point. No choice of outgoing ray
+is used. This concerns field values, not equality of syntax. -/
+theorem unique {c : R} {A B X Y : Field R}
+    (h : ∀ p, Paired c p A B) (k : ∀ p, Paired c p X Y)
+    (init : ∀ p, p .t = 0 → read p A = read p X ∧ read p B = read p Y) :
+    ∀ p, read p A = read p X ∧ read p B = read p Y :=
+  uniqueAt (n := (bound A + bound B) + (bound X + bound Y))
+    (sizeOfField (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)))
+    (sizeOfField (Nat.le_trans (Nat.le_add_left _ _) (Nat.le_add_right _ _)))
+    (sizeOfField (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_left _ _)))
+    (sizeOfField (Nat.le_trans (Nat.le_add_left _ _) (Nat.le_add_left _ _))) h k init
+
+/-- For any two free solutions (including any two launched polynomial
+profiles), a third free solution starting as their sum must remain
+their sum. This does not prohibit a change of the field equations or
+decide how to decompose an observed sum into individual photons. -/
+theorem freePassage {c : R} {A B X Y U V : Field R}
+    (first : ∀ p, Paired c p A B) (second : ∀ p, Paired c p X Y)
+    (joint : ∀ p, Paired c p U V)
+    (init : ∀ p, p .t = 0 → read p U = add (read p A) (read p X) ∧
+                             read p V = add (read p B) (read p Y)) :
+    ∀ p, read p U = add (read p A) (read p X) ∧ read p V = add (read p B) (read p Y) :=
+  unique joint (fun p => superpose (first p) (second p)) init
+
+#print axioms unique
+#print axioms freePassage
+end SpinProbe.Photon.Field.Cauchy
+
+/-! ### Head-on travelling profiles, without a polynomial restriction
+
+Absorb each polarization, phase origin and rate into its own vector
+function. The argument is the signed distance in Field.phase with c=1.
+Opposite waves translate in opposite directions. Their combined values
+on a whole time slice suffice even for non-polynomial profiles. -/
+namespace ToN.HeadOn.Continuous
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.OrderedScalar
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+
+def travelling (d : Q R) (A C : R → Q R) (t : R) (x : Q R) :=
+  fields d (A (dot x d + -t)) (C (-(dot x d) + -t))
+
+theorem sameAxis [OrderedScalar R] {d : Q R} (pure : d.w = 0) (unit : norm d = 1)
+    {A C X Y : R → Q R}
+    (start : ∀ x, travelling d A C 0 x = travelling d X Y 0 x) (t : R) (x : Q R) :
+    travelling d A C t x = travelling d X Y t x := by
+  have cancel2 {p q : Q R} (h : scale two p = scale two q) : p = q :=
+    Q.eq (SpinProbe.Photon.Field.cancelFactor two_pos.2 (congrArg Q.w h))
+      (SpinProbe.Photon.Field.cancelFactor two_pos.2 (congrArg Q.x h))
+      (SpinProbe.Photon.Field.cancelFactor two_pos.2 (congrArg Q.y h))
+      (SpinProbe.Photon.Field.cancelFactor two_pos.2 (congrArg Q.z h))
+  have one (v : R) : A v = X v ∧ C (-v) = Y (-v) := by
+    have s := start (scale v d)
+    rw [travelling,travelling,dot_scale,show dot d d = 1 from unit,mul_one,neg_zero,add_zero,add_zero] at s
+    have q := (inverse pure unit (A v) (C (-v)) d d).1
+    rw [s,(inverse pure unit (X v) (Y (-v)) d d).1] at q
+    exact ⟨cancel2 (congrArg Prod.fst q.symm),cancel2 (congrArg Prod.snd q.symm)⟩
+  have second (v : R) : C v = Y v := by
+    have h := (one (-v)).2
+    rw [neg_neg] at h
+    exact h
+  rw [travelling,travelling,(one _).1,second]
+
+/-- If one can move one unit along d while staying in a plane normal
+to u, a description along u forces the initial field to be constant.
+For perpendicular directions the witness v is d itself. Over the reals
+it is the projection of d onto the plane divided by its squared length
+for any two nonparallel unit axes. -/
+theorem differentAxis {d u v : Q R} (along : dot v d = 1) (flat : dot v u = 0)
+    {A C X Y : R → Q R}
+    (start : ∀ x, travelling d A C 0 x = travelling u X Y 0 x) (x : Q R) :
+    travelling d A C 0 x = travelling d A C 0 (scalar 0) := by
+  have f (t : R) : fields d (A t) (C (-t)) = fields u (X 0) (Y 0) := by
+    have e := start (scale t v)
+    rw [travelling,travelling,dot_scale,dot_scale,along,flat,mul_one,mul_zero,neg_zero,
+      add_zero,add_zero,add_zero] at e
+    exact e
+  rw [travelling,travelling,neg_zero,add_zero,add_zero,add_zero,add_zero,f,f]
+
+#print axioms sameAxis
+#print axioms differentAxis
+end ToN.HeadOn.Continuous
+
+namespace ToN.HeadOn.Continuous
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.OrderedScalar
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+
+private theorem reverseWave (d : Q R) (A C : R → Q R) (t : R) (x : Q R) :
+    travelling (neg d) A C t x = travelling d C A t x := by
+  have swap (p q : Q R) : difference p q = neg (difference q p) := by
+    apply Q.eq <;> dsimp only [difference,add,neg] <;> rw [neg_add,neg_neg,add_comm]
+  have both (p q : Q R) : mul (neg p) (neg q) = mul p q := by
+    apply Q.eq <;> dsimp only [mul,neg]
+    all_goals repeat first | rw [neg_mul] | rw [mul_neg] | rw [neg_neg]
+  rw [travelling,travelling,symmetric x (neg d),minusDot,symmetric d,neg_neg,
+    fields,fields,swap (A _),both]
+  exact Prod.ext (by apply Q.eq <;> exact add_comm _ _) rfl
+
+private theorem staticWave [OrderedScalar R] {d : Q R} (pure : d.w = 0) (unit : norm d = 1)
+    {A C : R → Q R} (flat : ∀ x, travelling d A C 0 x = travelling d A C 0 (scalar 0))
+    (t : R) (x : Q R) : travelling d A C t x = travelling d A C 0 (scalar 0) := by
+  have f (s : R) (y : Q R) :
+      travelling d (fun _ => A 0) (fun _ => C 0) s y = travelling d A C 0 (scalar 0) := by
+    have z : dot (scalar 0) d = 0 := by
+      dsimp only [dot,scalar]
+      rw [zero_mul,zero_mul,zero_mul,zero_mul,zero_add,zero_add]
+    rw [travelling,travelling,z,neg_zero,zero_add]
+  exact (sameAxis pure unit (fun y => (flat y).trans (f 0 y).symm) t x).trans (f t x)
+
+/-- Across all axes and all vector profiles, a full initial spatial slice
+fixes the head-on travelling field at every time. In a scalar field,
+a nonparallel axis is separated by a scaled orthogonal projection. -/
+theorem allAxes [OrderedScalar R] (divide : ∀ r : R, r = 0 ∨ ∃ s, s*r = 1)
+    {d u : Q R} (pd : d.w = 0) (hd : norm d = 1) (pu : u.w = 0) (hu : norm u = 1)
+    {A C X Y : R → Q R}
+    (start : ∀ x, travelling d A C 0 x = travelling u X Y 0 x) (t : R) (x : Q R) :
+    travelling d A C t x = travelling u X Y t x := by
+  let r := dot u d
+  rcases divide (1 + -(r*r)) with same | ⟨s,inv⟩
+  · have sq : r*r = 1 := cancel ((neg_add_self _).trans ((add_comm _ _).trans same).symm)
+    have eq : d = scale r u := (SpinProbe.Photon.Field.onlyRay r u d hu).mp
+      ⟨rfl,by rw [sq,hd,add_neg]; have z := sq_nonneg (0:R); rw [zero_mul] at z; exact z⟩
+    have roots : (r + -1)*(r + 1) = 0 := by
+      rw [add_mul,mul_add,mul_one,sq,neg_mul,one_mul,neg_add,add_comm (-r),interchange,add_neg,add_neg,zero_add]
+    rcases domain roots with h | h
+    · have a : r = 1 := cancel (((add_comm _ _).trans h).trans (neg_add_self _).symm)
+      rw [a] at eq
+      have e : d = u := eq.trans (by apply Q.eq <;> exact one_mul _)
+      rw [e] at start ⊢
+      exact sameAxis pu hu start t x
+    · have a : r = -1 := neg_unique ((add_comm _ _).trans h)
+      rw [a] at eq
+      have e : d = neg u := eq.trans (by apply Q.eq <;> dsimp only [scale,neg] <;> rw [neg_mul,one_mul])
+      rw [e] at start ⊢
+      rw [reverseWave]
+      exact sameAxis pu hu (fun y => (reverseWave u A C 0 y).symm.trans (start y)) t x
+  · let v := scale s (difference d (scale r u))
+    have along : dot v d = 1 := by
+      dsimp only [v,difference]
+      rw [dot_scale,dot_add,minusDot,dot_scale,show dot d d = 1 from hd]
+      exact inv
+    have flat : dot v u = 0 := by
+      dsimp only [v,difference]
+      rw [dot_scale,dot_add,minusDot,dot_scale,show dot u u = 1 from hu,mul_one,symmetric d u,
+        show dot u d = r from rfl,add_neg,mul_zero]
+    have a := differentAxis along flat start
+    have b := fun y => (start y).symm.trans ((a y).trans (start (scalar 0)))
+    exact (staticWave pd hd a t x).trans ((start _).trans (staticWave pu hu b t x).symm)
+
+#print axioms allAxes
+end ToN.HeadOn.Continuous
+
+/-! ### The angular generator measured by the photon arrow
+
+Use the existing Hamilton.velocity at zero drift. In Planck units a
+ray with arrow length E and heading d has momentum P = E d. Multiplying
+either transverse arrow by hP gives precisely the SDK tangent of that
+arrow. The converse fixes the generator from just one nonzero arrow
+and its derivative. This is an equivalence for the measured rotation.
+The free mode equations alone admit other rates (PhotonScale.sameArrow).
+-/
+namespace ToN.PhotonScale
+open FTN.Hamilton FTN.Hamilton.Scalar FTN.Hamilton.OrderedScalar ToN.Motion
+open SpinProbe.Photon
+variable {R : Type} [Zero R] [One R] [Add R] [Mul R] [Neg R] [Scalar R]
+
+private theorem driftless (p x : Q R) : velocity 0 p x = mul p x := by
+  rw [velocity,neg_zero]
+  apply Q.eq <;> dsimp only [add,scale] <;> rw [zero_mul,zero_add]
+
+theorem generator [OrderedScalar R] {d v : Q R} {E : R} (pure : d.w = 0)
+    (unit : norm d = 1) (size : norm (cross d v) = E*E) (positive : Positive E)
+    (h : R) (w : Q R) :
+    let A := cross d v
+    let B := cross d A
+    let P := scale E d
+    (velocity 0 w A = scale (h*E) B ↔ w = scale h P) ∧
+    velocity 0 (scale h P) B = scale (-(h*E)) A ∧
+    mul (scale (h*E) B) (conj A) = scale (E*E) (scale h P) ∧
+    rate 0 (scale h P) A = 0 := by
+  let A := cross d v
+  let B := cross d A
+  let P := scale E d
+  have n : E*E ≠ 0 := (positive_product positive positive).2
+  have a : mul d A = B := (frame d v pure).2.2.2.2.2.1
+  have b : mul d B = neg A := by
+    have e := (frame d v pure).2.2.2.2.2.2.2.1
+    rw [unit,show scale 1 A = A from Q.eq (one_mul _) (one_mul _) (one_mul _) (one_mul _)] at e
+    exact e
+  have scaleP : scale h P = scale (h*E) d := by
+    apply Q.eq <;> exact (mul_assoc _ _ _).symm
+  have tangent : mul (scale h P) A = scale (h*E) B := by rw [scaleP,homogeneous,a]
+  have recover (q : Q R) : mul (mul q A) (conj A) = scale (E*E) q := by
+    rw [associative,product_conj,right_scalar,size]
+  change (velocity 0 w A = scale (h*E) B ↔ w = scale h P) ∧
+    velocity 0 (scale h P) B = scale (-(h*E)) A ∧
+    mul (scale (h*E) B) (conj A) = scale (E*E) (scale h P) ∧ rate 0 (scale h P) A = 0
+  refine ⟨?_,?_,by rw [← tangent,recover],?_⟩
+  · rw [driftless,← tangent]
+    constructor
+    · intro e
+      have k := congrArg (fun x => mul x (conj A)) e
+      change mul (mul w A) (conj A) = _ at k
+      rw [recover,recover] at k
+      exact Q.eq (Field.cancelFactor n (congrArg Q.w k)) (Field.cancelFactor n (congrArg Q.x k))
+        (Field.cancelFactor n (congrArg Q.y k)) (Field.cancelFactor n (congrArg Q.z k))
+    · intro e; rw [e]
+  · rw [driftless,scaleP,homogeneous,b]
+    apply Q.eq <;> dsimp only [scale,neg] <;> rw [mul_neg,neg_mul]
+  · rw [rate,driftless,radial,scaleP]
+    change two * (norm A * ((h*E)*d.w)) = 0
+    rw [pure,mul_zero,mul_zero,mul_zero]
+
+/-- The normalized angular coupling already in N admits exactly the two
+product senses on a transverse arrow driven by the ray momentum. -/
+theorem twoHands {F} (law : Coupling.Law F) (keep : Coupling.NoGain F)
+    (cal : norm (F i (scalar 1)) = 1) (d v : Q Int) (pure : d.w = 0) (E : Int) :
+    let A := cross d v
+    let B := cross d A
+    F (scale E d) A = scale E B ∨ F (scale E d) A = neg (scale E B) := by
+  have p : (scale E d).w = 0 := by change E*d.w = 0; rw [pure,mul_zero]
+  have e := (frame d v pure).2.2.2.2.2.1
+  rcases Coupling.normalized law ((Coupling.noGainIff law).mp keep) cal with g|g
+  · left; rw [g _ _ p,homogeneous,e]
+  · right; rw [g _ _ p,homogeneous,e]
+
+#print axioms generator
+#print axioms twoHands
+end ToN.PhotonScale
+
+/-! ### What does the ensemble turn select?
+
+Use the actual reaction rule Turn, with the same meter as the
+realization of all eight corners. The rule allows an independent unit
+multiplier for every spin. This permits every target list of corners of
+the same length. In particular it cannot select one of two pairings from
+the same four inputs. This is reachability of readings, not equality of
+trees or a probability distribution on multipliers. -/
+namespace ToN.Time.Glider.BirthCube
+open FTN.Hamilton FTN.Hamilton.Scalar N.Pairing N.Pairing.Ensemble N.Pairing.Lattice
+attribute [local instance] phaseDecEq phaseMem
+
+def readings (W : World) := W.map fun s => interpret root clock s.state.val
+
+theorem anyCorners (W : World) (vs : List V)
+    (old : ∀ s ∈ W, interpret root clock s.state.val ∈ corners)
+    (new : ∀ v ∈ vs, v ∈ corners) (length : W.length = vs.length) :
+    ∃ Z, Turn exampleCount W Z ∧ readings Z = vs := by
+  induction W generalizing vs with
+  | nil =>
+    cases vs with
+    | nil => exact ⟨[],.nil,rfl⟩
+    | cons => cases length
+  | cons s W ih =>
+    cases vs with
+    | nil => cases length
+    | cons v vs =>
+      obtain ⟨Z,r,e⟩ := ih vs (fun t h => old t (.tail _ h))
+        (fun x h => new x (.tail _ h)) (Nat.succ.inj length)
+      have c := old s (.head _)
+      obtain ⟨y,ey,ny,_⟩ := (realized v).mp (new v (.head _))
+      have u : exampleCount s.state = 1 := (cornerValue c).1
+      have law := (valid roots.1 roots.2).toSingle
+      have unit : exampleCount (run y (run s.state s.state)) = 1 := by
+        change meter root clock _ = 1 at u ny ⊢
+        rw [law.serial,law.serial,ny,u,one_mul,one_mul]
+      refine ⟨_,.cons _ _ unit r,?_⟩
+      change interpret root clock (acted s.state y).val :: readings Z = v :: vs
+      rw [actCorner roots.1 roots.2 _ _ c,ey,e]
+
+/-- In particular, any two directed photon edges are reachable in
+the existing relation. Constraints from fields and momentum have to
+be checked separately, as in HeadOn.Regroup. -/
+theorem anyTwoEdges (W : World)
+    (old : ∀ s ∈ W, interpret root clock s.state.val ∈ corners)
+    (four : W.length = 4) {e f : V × V} (p : e ∈ edges) (q : f ∈ edges) :
+    ∃ Z, Step exampleCount W Z ∧ readings Z = [e.1,e.2,f.1,f.2] := by
+  obtain ⟨_,_,a,b,_⟩ := toFrame p
+  obtain ⟨_,_,c,d,_⟩ := toFrame q
+  have new : ∀ x ∈ [e.1,e.2,f.1,f.2], x ∈ corners := by
+    intro x m
+    cases m with
+    | head => exact a
+    | tail _ m =>
+      cases m with
+      | head => exact b
+      | tail _ m =>
+        cases m with
+        | head => exact c
+        | tail _ m => cases m with
+          | head => exact d
+          | tail _ m => cases m
+  obtain ⟨Z,r,h⟩ := anyCorners W _ old new four
+  exact ⟨Z,.spin r,h⟩
+
+#print axioms anyCorners
+#print axioms anyTwoEdges
+end ToN.Time.Glider.BirthCube

@@ -104,6 +104,7 @@ footer { bottom:max(29px,env(safe-area-inset-bottom)); justify-content:center; m
   font:500 16px/24px "STIX Two Math",math,serif;
 }
 .photon-readings th:first-child { width:30% }
+.symbol-readings th:first-child { width:auto }
 .photon-readings sub { font-size:.65em; line-height:0 }
 @media (max-width:360px) { .photon-readings th:first-child { font-size:11px } }
 .photon-readings th var { font-weight:650; color:var(--ink) }
@@ -195,12 +196,18 @@ sup { line-height:0 }
   background:color-mix(in srgb,var(--sheet) 92%,transparent);
   backdrop-filter:blur(14px); box-shadow:0 8px 28px #11182c16,0 2px 4px #11182c08;
 }
-.particles a {
+.particles a,.particles nav button {
   padding:9px 12px; border-radius:9px; font-size:14px; font-weight:480;
   color:var(--muted); text-decoration:none; white-space:nowrap;
 }
-.particles a:hover,.particles a:focus-visible { background:var(--hover); color:var(--ink) }
-.particles a[aria-current] { color:var(--ink); font-weight:610 }
+.particles nav button { justify-content:flex-start }
+.particles nav { z-index:2; max-height:calc(100dvh - 96px); overflow:auto }
+.particles nav :is(a,button):is(:hover,:focus-visible) { background:var(--hover); color:var(--ink) }
+.particles nav [aria-current] { color:var(--ink); font-weight:610 }
+.experiment .rail { width:clamp(100px,46vw,370px) }
+@media (max-width:390px) {
+  .particles:has(nav button) .title { font-size:14px }
+}
 .neutrino .spectrum {
   background:linear-gradient(90deg,var(--rule),var(--ink)) center / calc(100% - 10px) 4px no-repeat;
 }

@@ -81,11 +81,15 @@ export function orientPhoton(scene, direction, transform) {
 // On the packed square p has two signed units and one zero. The zero
 // identifies the common normal even between corners of that same square.
 // Decode once at preparation, never from a rotating tip crossing an axis.
+export function packedAxis(vector) {
+  if (vector.filter(v => v === 0).length !== 1) return null
+  return vector.map(v => v === 0 ? 1 : 0)
+}
+
 export function photonFromVector(scene, vector) {
   const u = unitDirection(vector)
-  if (vector.filter(v => v === 0).length !== 1)
-    throw RangeError('One spatial angle must be a quarter turn')
-  const axis = vector.map(v => v === 0 ? 1 : 0)
+  const axis = packedAxis(vector)
+  if (!axis) throw RangeError('One spatial angle must be a quarter turn')
   const p = u.map(v => v*Math.SQRT2)
   if (p[0] === -1 && p[1] === 0 && p[2] === -1) return scene
   // For q = p d, the two arms are (p+q)/2 and (p-q)/2.
