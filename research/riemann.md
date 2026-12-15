@@ -121,9 +121,11 @@ now constructs both height bounds from mixed pairings, individual
 loss allowances and the global auxiliary, lift and normalization
 estimates. The [rational product formula](heights.md#checking-the-auxiliary-norms)
 derives these last three estimates from auxiliary norm factorizations,
-local inequalities and total prices. The example checks the construction
-at two places. Supplying the actual number fields, norms and price
-estimates at every scale is still open inside N.
+local inequalities and total prices. The [finite embedding proof](heights.md#summing-the-embeddings)
+derives the prices from individual allowances, proves nonnegativity
+for the constant family one and checks a quadratic example with
+two images per prime. The actual fields, embeddings and analytic
+estimates at every scale remain open inside N.
 The link to actual complex subspaces and the real tolerance is in
 [the selection argument](filling.md). The [analytic window](analytic.md), [twist](twist.md)
 and functional equation still need native proofs. For the one-sided

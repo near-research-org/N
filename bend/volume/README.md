@@ -165,6 +165,16 @@ can have different bit widths. The same evaluator checks
 
 ## Mixed determinants at finite places
 
+[Power basis arithmetic](power_basis.bend) uses the same determinant
+evaluator for norms. A list of length $d$ gives the coefficients of
+degrees $0$ through $d-1$ of a monic polynomial. Multiplying by the
+root shifts one place and subtracts the overflow times that list.
+Starting with an element $a$, this gives rows for multiplication by
+$a$ on the basis $1,T,\ldots,T^{d-1}$. The determinant is its norm.
+Use `Shape` on each operand to require positive degree and matching
+length. This computes in the quotient algebra. Interpreting it as a
+number field requires irreducibility separately.
+
 [The cofactor expansion](determinant.bend) starts with descending
 row and column indices. Reversing both orders preserves the determinant.
 At each row the first available column contributes its entry times the

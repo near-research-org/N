@@ -1,4 +1,5 @@
 import Base
+import ./power_basis.bend as PowerBasis
 import ../math/complex.bend as C
 import ../math/rational.bend as Q
 import ./exterior.bend as X

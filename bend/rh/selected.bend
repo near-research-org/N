@@ -10,6 +10,8 @@ import ./endgame.bend as E
 import ./prime_window.bend as W
 import ./places.bend as Z
 import ./pairings.bend as J
+import ./quadratic.bend as Q
+import ./embeddings.bend as C
 
 # The exact two-axis frame from the projection proof. In the endgame
 # example only, take B=1, L=2, K+extra=4, R=10-2.
@@ -35,6 +37,20 @@ def misplaced(-T: Type,h: Z.Local(J.readings(1n,1n))) -> T:
 
 def same_total() -> {Z.delta(J.readings(0n,2n)) == Z.delta(J.readings(1n,1n)) : Nat}: {==}
 
+def finish(+k: Nat,+r: Nat,+t: Nat,charge: M.Le(2n,Nat.mul(Nat.mul(t,1n),1n)),
+           proof: (Q.Coordinates & C.Bounds(J.sites(),J.readings(0n,2n),2n,2n,0n,2n,4n,3n,10n,2n))) ->
+  Measured(t,r):
+  # The three bounds come from the individual conjugates. The
+  # mixed determinants independently check the same prime totals.
+  (_,prime_totals) = proof
+  (_,bounds) = prime_totals
+  (aux,pair) = bounds
+  (lifts,normal) = pair
+  E.from_norms(J.sites(),J.readings(0n,2n),[0n,1n],2n,B.encode(9n),2n,1n,4n,10n,2n,Nat.mul(t,1n),r,
+    List.length(&2,X.Column,A.basis(3n+k)),0n,3n,{==},M.zero(r),
+    (M.zero(Nat.mul(Nat.mul(t,1n),0n)),(charge,{==})),{==},
+    J.family(),aux,lifts,normal)
+
 # The actual span supplies the row count. Both single-axis spans
 # have deficit 9, one unit above the threshold.
 def full(+m: Nat,+r: Nat,+t: Nat,h: M.Le(A.deficit(m),8n),
@@ -45,10 +61,7 @@ def full(+m: Nat,+r: Nat,+t: Nat,h: M.Le(A.deficit(m),8n),
     case 1n: M.impossible(Measured(t,r),h)
     case 2n: M.impossible(Measured(t,r),h)
     case 3n+k:
-      E.from_norms(J.sites(),J.readings(0n,2n),[0n,1n],2n,B.encode(9n),2n,1n,4n,10n,2n,Nat.mul(t,1n),r,
-        List.length(&2,X.Column,A.basis(3n+k)),0n,3n,{==},M.zero(r),
-        (M.zero(Nat.mul(Nat.mul(t,1n),0n)),(charge,{==})),{==},
-        J.family(),J.auxiliary(),J.stages(),J.normalization())
+      finish(k,r,t,charge,Q.bounds())
 
 def read(+xs: List<&2,Bool>,+r: Nat,h: M.Le(A.deficit(A.span(xs)),8n)) ->
   Measured(A.len(xs),r):

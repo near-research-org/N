@@ -118,7 +118,14 @@ inequality and [the index sum](index_cost.bend) uses the selected
 column count. [The height calculation](height.bend) checks the
 rational norms, including a [reference Gram determinant](reference_gram.bend),
 against the same sites and weights. It derives all three bounds for
-[the shared table](places.bend). A [second factorization](redistribute.bend)
+[the shared table](places.bend). The [quadratic example](quadratic.bend)
+now supplies these three certificates to the selector. Bend checks
+the [individual images](embeddings.bend) above each prime, the orders
+of the three norms and the allowances at infinity. The finite
+`nonnegative` theorem rules out negative height bounds for the
+constant family one. The [example with two images above 3](../../research/heights.md#two-images-above-one-prime)
+shows how an incorrect allowance can pass every prime total.
+A [second factorization](redistribute.bend)
 preserves the product and total prices but changes which local
 allowances work. The [derivation](../../research/heights.md#checking-the-auxiliary-norms)
 lists the remaining hypotheses. The factors, weights and window in

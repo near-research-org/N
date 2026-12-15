@@ -259,3 +259,110 @@ the lift and at 2 for the normalization. The signed local budgets
 $(-4,4)$ and $(4,-4)$ respectively make the comparisons exact and
 leave both total prices unchanged. This example checks the distinction
 between the local input and its sum.
+
+## Summing the embeddings
+
+The [finite proof](../bend/rh/embeddings.bend) follows the norm step
+in [the compact height argument](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Heights/Heights.lean#L60-L79).
+The [older N proof](https://github.com/near-research-org/N/blob/3bf9dddcb54cda4f96834696a4157eb144c69dbd/nc/nt/grh/integral_forms_long.n) at
+`3bf9ddd:nc/nt/grh/integral_forms_long.n` took a product-formula
+inequality as input. Here the finite version of that inequality follows
+from individual bounds. Use sums of the embeddings throughout and
+scale all budgets accordingly. This clears the degree denominator in
+the average. Keep any common denominator for the log readings cleared
+as well.
+
+A single monic polynomial of degree $m$ sets the coordinate system for
+the three auxiliary elements. Each [group](../bend/rh/group.bend) holds
+$m$ rows above one prime. The norm of each element is computed as the
+[determinant of multiplication](../bend/volume/power_basis.bend).
+Write $q$ for the resulting nonzero rational, $k$ for its multiplicity
+and $w_p$ for the chosen weight. Both parts of $q$ require complete
+factorizations on the same prime list as the mixed determinants.
+
+For each finite image check $X_{p,j}\le o_{p,j}+e_{p,j}$. Here
+$X$ is one of $-J,V,W$, $o$ is a signed weighted order of the
+auxiliary and $e$ is its own signed allowance. Independently check
+$$
+  \sum_j o_{p,j}=k w_p\operatorname{ord}_p(q).
+$$
+In particular, a negative order is allowed. The equality compares
+the two sums after moving negative terms across. It works with
+unreduced fractions. For each infinite image require a signed size
+$h_j\le a_j$ and check the second equality
+$$
+  \sum_j h_j = k\sum_p w_p\operatorname{ord}_p(q).
+$$
+Summing the local inequalities and substituting both equalities gives
+$$
+  \sum_{p,j} X_{p,j}\le\sum_j a_j+\sum_{p,j} e_{p,j}.
+$$
+The certificate supplies a budget for the right side. Bend derives
+the three bounds used in the selection argument from these data.
+In particular, taking identical positive and negative readings for
+$X$ represents $\log 1$. `nonnegative` cancels them for any table
+and proves that any certified bound for this family is nonnegative.
+In the example, signed finite allowances $4,-10$ and an infinite
+allowance of $6$ attain zero.
+
+The general certificate checks both sum identities. Producing the
+individual orders for arbitrary polynomials, proving the field
+interpretation and bounding the genuine logarithms for the required
+families remain separate obligations. The integer weights below are
+illustrative. They cannot replace $\log 2$ and $\log 3$ in an analytic
+estimate.
+
+## Two images above one prime
+
+Take $s^2=-2$ and $A=1+s$. The defining polynomial has no rational
+root, so this gives a quadratic field. The [example](../bend/rh/quadratic.bend)
+checks the following identities in the power basis and evaluates the
+multiplication determinants independently.
+
+| Element | Coordinates | Norm |
+| --- | --- | --- |
+| $H=A^5/4$ | $(1-11s)/4$ | $243/16$ |
+| $K=1/(sA^3)$ | $(-2+5s)/54$ | $1/54$ |
+| $C=-8/A$ | $(-8+8s)/3$ | $64/3$ |
+| $HK^2C=1/A^2$ | $(-1-2s)/9$ | $1/9$ |
+
+The field identity therefore gives exactly the earlier rational
+example after taking norms. To read the elements before taking norms,
+put $t=2w_p\operatorname{ord}_p(s)$ and $u=w_p\operatorname{ord}_p(A)$.
+The orders of $K^2,C,H$ give $V=-t-6u$, $W=3t-u$ and $J=2t-5u$,
+where $J$ includes the sign reversal. The index allowance is independent
+of the signed height allowances.
+
+| Image | $t$ | $u$ | $V$ | $W$ | $J$ | $Y+J$ | Index allowance |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2, first | 1 | 0 | −1 | 3 | 2 | 0 | 0 |
+| 2, second | 1 | 0 | −1 | 3 | 2 | 0 | 0 |
+| 3, $s\equiv-1$ | 0 | 2 | −12 | −2 | −10 | 4 | 2 |
+| 3, $s\equiv+1$ | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+The two rows above 2 have equal orders. At 3 only the first image of
+$1+s$ vanishes modulo 3. Its norm is 3, hence that image has order one.
+Giving each image above 3 one unit of index allowance preserves the
+entire table of prime totals. The first image would then require
+$4\le2$. The proof of rejection uses that row alone.
+
+The [coordinate checks](../bend/math/quad_order.bend) provide an
+independent test for all four elements. At 2 the two terms of $a+bs$
+have doubled orders $2v_2(a)$ and $2v_2(b)+1$ when nonzero. Opposite
+parity makes the smaller one decisive. At 3 use the representatives
+$r=\pm221$. Since $221^2+2=67\cdot3^6$, and $2r$ is a unit, each
+representative determines a root to precision six. Indeed, among
+the two roots $s,-s$ in the algebraic closure, one reduces to $r$.
+For this choice $s+r$ is a unit. Factoring $r^2+2$ then gives
+$v_3(s-r)=6$. For $b\ne0$ the order of $a+br$ is safe to use when
+$$
+     v_3(a+br)<6+v_3(b).
+$$
+The difference $b(s-r)$ then has strictly higher order. This argument
+about the valuation is in prose. Bend verifies the residual, unit,
+strict inequality and signed orders by integer arithmetic.
+
+The strict comparison matters. Using $r=5$ gives $5^2+2=27$ and
+$H(5)=-54/4$ of order three. That is exactly the error threshold.
+Bend rejects this report. With $r=221$, the measured order is five,
+strictly below six. The other root gives zero.

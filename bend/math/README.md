@@ -163,3 +163,14 @@ $r\le d/2$ or $d\bmod r=d-r<d/2$. Twice the bit width of the positive
 denominator therefore suffices. Zero is represented as $0/1$. The exact
 Bend examples include a negative fraction and consecutive Fibonacci numbers.
 The Euclidean argument is in prose.
+
+## Reading a quadratic element at a prime
+
+[`quad_order.bend`](quad_order.bend) checks finite certificates for
+$a+bs$ with $s^2=-D$. Use `Ramifies` with `Twice` if $D$ has order
+one. Use `Root` with `Split` for a simple root of known positive
+precision. The latter checks a strict error bound before accepting
+the measured order. Both take signed rational coordinates and use
+binary division. The caller supplies a prime modulus and pairs the
+root or ramification evidence with the matching coordinate tests.
+See the [argument and example](../../research/heights.md#two-images-above-one-prime).

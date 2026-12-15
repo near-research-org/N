@@ -1,4 +1,5 @@
 import Base
+import ./quad_order.bend as QuadOrder
 import ./wide.bend as Wide
 import ../adder/binary.bend as B
 import ./rational.bend as Q
