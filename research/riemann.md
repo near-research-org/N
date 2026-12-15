@@ -174,9 +174,11 @@ is invariant for every word in that model. Bend bounds the squared
 coefficient norm over an arbitrary chain by a single input cost.
 [The weighted sum](short.md#bounding-the-weighted-sum) uses this
 cost and supplies the quadratic example's two orbit bounds.
-The comparison with complex roots remains in prose. Identifying the action
-and inner product with the adelic ones and deriving the required
-height estimates remain open.
+The [two-input proof](short.md#keeping-the-relative-phase) preserves
+the full product in signed phase coordinates and gives an exact
+norm at the fourth root i. Evaluation at general complex roots
+remains in prose. Identifying the action and inner product with
+the adelic ones and deriving the required height estimates remain open.
 [The matrix count](short.md#counting-the-reduced-matrices) derives
 the uniform bound for the empty set of twist places when the supplied
 representatives reduce to distinct matrices. It also bounds the

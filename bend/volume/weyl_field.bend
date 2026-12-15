@@ -3,7 +3,7 @@ import ../adder/binary.bend as B
 import ../adder/proof.bend as P
 import ../math/weyl_loop.bend as Loop
 import ../math/cyclic.bend as C
-import ../math/cyclic_sum.bend as L
+import ../math/cyclic_box.bend as Box
 import ../math/pairing.bend as V
 import ../math/positive.bend as N
 import ../math/weyl.bend as W
@@ -38,36 +38,10 @@ def block(+p: B.Bits,v: Field,x: V.Vec) -> E.Block:
       +y = source(p,ds,x)
       E.turn(p,block(p,u,y),back(p,F.exponent(op,y)))
 def width(ds: V.Vec) -> Nat: List.length(&2,Nat,ds)
-def total(+p: B.Bits,+v: Field,d: Nat,n: Nat,+xs: V.Vec) -> Nat:
-  match d:
-    case 0n: E.energy(p,block(p,v,xs))
-    case 1n++r:
-      match n:
-        case 0n: 0n
-        case 1n++k:
-          Nat.add(total(p,v,r,N.value(p),C.red(p,k) <> xs),total(p,v,1n+r,k,xs))
+def measure(+p: B.Bits,+v: Field,+xs: V.Vec) -> Nat: E.energy(p,block(p,v,xs))
+def total(p: B.Bits,v: Field,d: Nat,n: Nat,xs: V.Vec) -> Nat:
+  Box.total(~Field,~measure,p,v,d,n,xs)
 def energy(+p: B.Bits,d: Nat,v: Field) -> Nat: total(p,v,d,N.value(p),[])
-
-# Present a slice of the box as a cyclic sum with a variable origin.
-type Slice is Data:
-  At{p: B.Bits,v: Field,d: Nat,xs: V.Vec}
-def entry(+s: Slice,+i: Nat) -> Nat:
-  match s:
-    case At{+p,v,d,xs}: total(p,v,d,N.value(p),i <> xs)
-def window(+p: B.Bits,v: Field,d: Nat,xs: V.Vec,a: Nat,n: Nat) -> Nat:
-  L.sum(~Slice,~entry,p,At{p,v,d,xs},a,n)
-def base(+p: B.Bits,+v: Field,+d: Nat,+xs: V.Vec,+n: Nat) ->
-  {window(p,v,d,xs,0n,n) == total(p,v,1n+d,n,xs) : Nat}:
-  match n:
-    case 0n: {==}
-    case 1n++k:
-      %base(p,v,d,xs,k) :
-        {window(p,v,d,xs,0n,1n+k) == Nat.add(total(p,v,d,N.value(p),C.red(p,k) <> xs),_) : Nat}
-      {==}
-def rotated(+p: B.Bits,+v: Field,+d: Nat,+xs: V.Vec,+a: Nat) ->
-  {window(p,v,d,xs,a,N.value(p)) == total(p,v,1n+d,N.value(p),xs) : Nat}:
-  %base(p,v,d,xs,N.value(p)) : {window(p,v,d,xs,a,N.value(p)) == _ : Nat}
-  L.rotate(~Slice,~entry,p,At{p,v,d,xs},a)
 
 # Look up the preimage of each coefficient under the phase advance.
 def inverse(+p: B.Bits,+e: Nat,+i: Nat) ->
@@ -90,21 +64,10 @@ def check(+p: B.Bits,+op: Y.Product,+v: Field,+w: Field,ds: V.Vec,n: Nat,+xs: V.
         case 1n++k:
           check(p,op,v,w,tail,N.value(p),C.red(p,k) <> xs,C.red(p,Nat.add(a,k)) <> ys) &&
             check(p,op,v,w,a <> tail,k,xs,ys)
-def shifted(+p: B.Bits,+w: Field,ds: V.Vec,n: Nat,ys: V.Vec) -> Nat:
-  match ds:
-    case Nil{}: E.energy(p,block(p,w,ys))
-    case a <> tail: window(p,w,width(tail),ys,a,n)
-def whole(+p: B.Bits,+w: Field,+ds: V.Vec,+ys: V.Vec) ->
-  {shifted(p,w,ds,N.value(p),ys) == total(p,w,width(ds),N.value(p),ys) : Nat}:
-  match ds:
-    case Nil{}: {==}
-    case +a <> +tail: rotated(p,w,width(tail),ys,a)
 
-# At each digit every target occurs once. The induction needs no
-# supplied permutation and no norm bound on the matrix.
-def sound(+p: B.Bits,+op: Y.Product,+v: Field,+w: Field,+ds: V.Vec,+n: Nat,+xs: V.Vec,+ys: V.Vec,
-          h: {check(p,op,v,w,ds,n,xs,ys) == True{} : Bool}) ->
-  {shifted(p,w,ds,n,ys) == total(p,v,width(ds),n,xs) : Nat}:
+def linked(+p: B.Bits,+op: Y.Product,+v: Field,+w: Field,+ds: V.Vec,+n: Nat,+xs: V.Vec,+ys: V.Vec,
+           h: {check(p,op,v,w,ds,n,xs,ys) == True{} : Bool}) ->
+  Box.Corresponds(~Field,~measure,p,v,w,ds,n,xs,ys):
   match ds:
     case Nil{}:
       +u = block(p,v,xs)
@@ -114,18 +77,12 @@ def sound(+p: B.Bits,+op: Y.Product,+v: Field,+w: Field,+ds: V.Vec,+n: Nat,+xs: 
       match n:
         case 0n: {==}
         case 1n++k:
-          +d = width(tail)
           +t = N.value(p)
           +x: V.Vec = C.red(p,k) <> xs
           +y: V.Vec = C.red(p,Nat.add(a,k)) <> ys
-          +l = shifted(p,w,a <> tail,1n+k,ys)
-          +r = total(p,v,1n+d,1n+k,xs)
-          U.both(check(p,op,v,w,tail,t,x,y),check(p,op,v,w,a <> tail,k,xs,ys),h,{l == r : Nat},one => more =>
-            %sound(p,op,v,w,tail,t,x,y,one) : {l == Nat.add(_,total(p,v,1n+d,k,xs)) : Nat}
-            %sound(p,op,v,w,a <> tail,k,xs,ys,more) :
-              {l == Nat.add(shifted(p,w,tail,t,y),_) : Nat}
-            %whole(p,w,tail,y) : {Nat.add(_,window(p,w,d,ys,a,k)) == Nat.add(shifted(p,w,tail,t,y),window(p,w,d,ys,a,k)) : Nat}
-            {==})
+          U.both(check(p,op,v,w,tail,t,x,y),check(p,op,v,w,a <> tail,k,xs,ys),h,
+            Box.Corresponds(~Field,~measure,p,v,w,a <> tail,1n+k,xs,ys),one => more =>
+              (linked(p,op,v,w,tail,t,x,y,one),linked(p,op,v,w,a <> tail,k,xs,ys,more)))
 
 # Pad a short displacement with zeros and reverse it. The frequency
 # may use positions beyond the end of the displacement.
@@ -162,8 +119,7 @@ def certified(+p: B.Bits,+op: Y.Product,+v: Field,+w: Field,
   +ds = order(op)
   +t = N.value(p)
   %size(op) : {energy(p,_,w) == energy(p,_,v) : Nat}
-  %whole(p,w,ds,[]) : {_ == energy(p,width(ds),v) : Nat}
-  sound(p,op,v,w,ds,t,[],[],h)
+  Box.exchange(~Field,~measure,p,v,w,ds,linked(p,op,v,w,ds,t,[],[],h))
 
 def undo(+p: B.Bits,+a: Nat,+k: Nat) ->
   {C.red(p,Nat.add(back(p,a),C.red(p,Nat.add(a,k)))) == C.red(p,k) : Nat}:

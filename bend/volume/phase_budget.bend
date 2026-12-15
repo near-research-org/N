@@ -4,6 +4,7 @@ import ../adder/monotone.bend as M
 import ../adder/peak.bend as Peak
 import ../adder/proof.bend as P
 import ../math/cyclic.bend as C
+import ../math/cyclic_box.bend as Box
 import ../math/pairing.bend as V
 import ../math/positive.bend as N
 import ../math/power_log.bend as L
@@ -39,14 +40,10 @@ def combine(+m: Nat,+a: Nat,+x: Nat,+c: Nat,+b: Nat,+y: Nat,+d: Nat,
    %P.interchange(c,c,d,d) : {Nat.add(Nat.add(a,b),_) == Nat.add(Nat.add(a,R.twice(c)),Nat.add(b,R.twice(d))) : Nat}
    P.interchange(a,b,R.twice(c),R.twice(d)))
 
-def credit(+p: B.Bits,+v: G.Field,d: Nat,n: Nat,+xs: V.Vec) -> Nat:
-  match d:
-    case 0n: H.mass(p,G.block(p,v,xs))
-    case 1n++r:
-      match n:
-        case 0n: 0n
-        case 1n++k:
-          Nat.add(credit(p,v,r,N.value(p),C.red(p,k) <> xs),credit(p,v,1n+r,k,xs))
+def local_credit(+p: B.Bits,+v: G.Field,+xs: V.Vec) -> Nat: H.mass(p,G.block(p,v,xs))
+def credit(p: B.Bits,v: G.Field,d: Nat,n: Nat,xs: V.Vec) -> Nat:
+  Box.total(~G.Field,~local_credit,p,v,d,n,xs)
+
 def total(+p: B.Bits,+v: G.Field,+d: Nat,+n: Nat,+xs: V.Vec) ->
   Bound(N.value(p),G.total(p,v,d,n,xs),K.total(p,v,d,n,xs),credit(p,v,d,n,xs)):
   match d:

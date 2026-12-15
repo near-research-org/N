@@ -393,6 +393,21 @@ squared norm. The proofs include the signed [expansion](phase_polar.bend),
 [sum over all slot pairs](phase_moment.bend), [zero slot](phase_lower.bend)
 and [flat vector order](phase_layout.bend).
 
+[weyl_inner.inner](weyl_inner.bend) takes the modulus predecessor,
+rank, two fields and lags `l,r`. It computes coefficient `l` minus
+coefficient `r` of the cyclic product of the conjugate of the first
+field with the second, summed over positions. Set `r` to the last
+slot to read the usual basis. `exact` proves invariance for the
+direct action, `chain` for a dense chain accepted on both inputs
+and `adjoint` reverses the lags on exchange of inputs.
+
+At modulus four, [weyl_gaussian.inner](weyl_gaussian.bend) takes
+just the rank and the two fields. Read its two signed coordinates
+as real and imaginary parts at the fourth root i. `norm` is the
+sum of squared magnitudes at this root. [The example](inner_sample.bend)
+checks that both lengths can stay fixed while the inner product
+changes. See [the coefficient proof](../../research/short.md#keeping-the-relative-phase).
+
 When the cut points come with matrix representatives,
 [level_image](level_image.bend) checks the number of entries and
 distinguishes their reductions using [radix packing](../math/radix.bend).

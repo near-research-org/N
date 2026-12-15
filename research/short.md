@@ -721,6 +721,63 @@ squared norm after the three words is 21. The actual adelic inner
 product and height normalization still need an identification with
 the geometric data.
 
+### Keeping the relative phase
+
+The [historical identity](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/Lib/Weil/Construction/Projections.lean#L35-L36)
+uses two inputs to the same translation. The sum of squares above
+loses their relative phase. Keep the product of one conjugate block
+with the other instead. For $v,w$ at one position, form the
+[cyclic correlations](../bend/volume/phase_correlation.bend)
+$$
+C_l(v,w)=\sum_{i=0}^{N-1} v_i w_{i+l},\qquad
+I_{l,r}(v,w)=C_l(v,w)-C_r(v,w),
+$$
+with indices reduced modulo $N$. For a field, add these differences
+over all positions. Taking $r=N-1$ returns the coefficients in the
+same basis as the inputs.
+
+**The finite proof.** At a source position the two shifted blocks
+subtract their respective final coefficients $t,u$. Reindexing a
+full cycle gives
+$$
+C'_l=C_l-u\sum_i v_i-t\sum_i w_i+Ntu .
+$$
+[The product expansion](../bend/volume/phase_product.bend) keeps the
+two signs separate. [The correction](../bend/volume/phase_shift.bend)
+is independent of $l$, so the same quantity cancels on the two
+sides of every difference. [Matching signed coefficients](../bend/volume/phase_match.bend)
+allows a computed matrix output to carry a common offset on its two
+binary components. Reindexing the [position box](../bend/math/cyclic_box.bend)
+then proves [invariance of every $I_{l,r}$](../bend/volume/weyl_inner.bend)
+for arbitrary direct words and for matrix chains checked on both
+inputs. [Exchanging the inputs](../bend/volume/phase_adjoint.bend)
+reverses both lags.
+
+**Reading a root.** For any $z^N=1$ with $z\ne1$, multiply out the
+two polynomials. The pair $i,j$ contributes at lag $j-i$. Thus
+$$
+\overline{v(z)}\,w(z)=\sum_l C_l z^l
+=\sum_l I_{l,r}z^l
+$$
+because $\sum_l z^l=0$. This passage to arbitrary complex numbers
+is in prose. The finite coefficient identities hold simultaneously,
+including at composite moduli where evaluation can lose information.
+
+At $N=4$, take $z=\mathrm i$. The [two output coordinates](../bend/volume/weyl_gaussian.bend)
+are $I_{0,2}$ and $I_{1,3}$. On the diagonal, Bend proves
+[the block identity](../bend/volume/phase_gaussian.bend)
+$I_{0,2}(v,v)=(v_0-v_2)^2+(v_1-v_3)^2$ and preservation of the
+sum of these squares over all positions. Now $1+z^2$ has squared
+norm zero at this root despite its phase energy of 8.
+
+In the [two-input test](../bend/volume/inner_sample.bend), the
+nonzero values at position one are $1-\mathrm i$ and $-2+3\mathrm i$.
+Applying modulation followed by displacement to both preserves
+$-5+\mathrm i$. Omitting modulation on the second field changes the
+product to $1+5\mathrm i$. The squared norms remain 2 and 13.
+The example distinguishes a wrong relative phase even when both
+individual norm tests pass.
+
 ### Counting the reduced matrices
 
 The [unfolding proof](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/SeesawTheorem.lean#L115-L123)

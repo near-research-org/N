@@ -3,6 +3,7 @@ import ../adder/binary.bend as B
 import ../adder/monotone.bend as M
 import ../adder/proof.bend as P
 import ../math/cyclic.bend as C
+import ../math/cyclic_box.bend as Box
 import ../math/pairing.bend as V
 import ../math/positive.bend as N
 import ../math/products.bend as A
@@ -16,14 +17,10 @@ def norm(+p: B.Bits,+v: E.Block,n: Nat) -> Nat:
     case 0n: 0n
     case 1n++k: Nat.add(D.square(E.sample(p,v,0n,k)),norm(p,v,k))
 
-def total(+p: B.Bits,+v: G.Field,d: Nat,n: Nat,+xs: V.Vec) -> Nat:
-  match d:
-    case 0n: norm(p,G.block(p,v,xs),B.value(p))
-    case 1n++r:
-      match n:
-        case 0n: 0n
-        case 1n++k:
-          Nat.add(total(p,v,r,N.value(p),C.red(p,k) <> xs),total(p,v,1n+r,k,xs))
+def local_norm(+p: B.Bits,+v: G.Field,+xs: V.Vec) -> Nat: norm(p,G.block(p,v,xs),B.value(p))
+def total(p: B.Bits,v: G.Field,d: Nat,n: Nat,xs: V.Vec) -> Nat:
+  Box.total(~G.Field,~local_norm,p,v,d,n,xs)
+
 
 # The field walk fixes the low digits first. Hold that suffix fixed
 # while the high digits range over a consecutive interval.

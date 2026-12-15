@@ -37,6 +37,10 @@ counts one visit per residue for any full period of consecutive phases.
 [Cyclic sums](cyclic_sum.bend) prove the corresponding result for
 any natural-valued function of a residue and a fixed input. Moving
 the start of a complete period leaves its sum unchanged.
+[Cyclic boxes](cyclic_box.bend) lift the proof to any number of
+coordinates. `exchange` sums equal readings at corresponding
+positions under a displacement, including the single point at rank
+zero. The energy and inner product proofs share this argument.
 See the [derivation](../../research/short.md#the-phase-of-a-translation).
 
 [Repeated reduction](reduce_again.bend) proves that reducing an integer
