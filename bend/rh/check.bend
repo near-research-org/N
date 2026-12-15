@@ -33,7 +33,9 @@ type Bound is Data:
   Filling{}
   Cost{}
   Crude{}
-  Budget{}
+  LargeScale{}
+  BatchLimit{}
+  RankCost{}
   ScaleLimit{}
   Polar{}
   Remainder{}
@@ -84,7 +86,9 @@ def gap(t: Bound) -> P.Poly:
     case Filling{}: P.sub(V.cap(),V.missing())
     case Cost{}: V.cost()
     case Crude{}: P.add(V.cost(),V.h())
-    case Budget{}: P.sub(V.times_d(P.sub(V.star_cap(),P.mul(P.k(4n),V.limit()))),V.losses())
+    case LargeScale{}: P.sub(V.log_b(),P.k(35n))
+    case BatchLimit{}: P.sub(P.mul(P.k(5n),V.log_b()),V.batches())
+    case RankCost{}: P.sub(V.limit(),P.mul(V.missing_rate(),V.cost()))
     case ScaleLimit{}: P.sub(P.sub(P.mul(V.width(),V.target()),V.star_cap()),P.mul(V.width(),V.win()))
     case Polar{}: P.sub(V.win(),V.shift())
     case Remainder{}: P.sub(P.add(V.r(),P.mul(V.width(),V.shift())),P.mul(V.width(),V.err()))
@@ -176,6 +180,31 @@ def filling_bound() -> Valid(V.fill_slacks()):
     C.Join{rank,twice,product(Rank{},Crude{}),
       C.Scale{P.k(2n),S.index_gap(),C.Count{2n,{==}},index_bound(),{==}},{==}},{==}}
 
+def limit_positive() -> Valid(V.limit()):
+  +large = gap(LargeScale{})
+  C.Scale{V.log_b(),V.budget(),
+    C.Balance{P.add(large,P.k(35n)),
+      C.Join{large,P.k(35n),premise(LargeScale{}),C.Count{35n,{==}},{==}},{==}},
+    premise(BaseBudget{}),{==}}
+
+def room() -> P.Poly: P.mul(gap(LargeScale{}),V.limit())
+def batch() -> P.Poly: P.mul(gap(BatchLimit{}),V.budget())
+def six() -> P.Poly: P.mul(P.k(6n),batch())
+def total() -> P.Poly: P.add(P.add(room(),six()),gap(RankCost{}))
+
+# (l - 35)L + 6(5l - batches)B + L - missing_rate * cost.
+def available() -> Valid(total()):
+  C.Join{P.add(room(),six()),gap(RankCost{}),
+    C.Join{room(),six(),
+      C.Scale{gap(LargeScale{}),V.limit(),premise(LargeScale{}),limit_positive(),{==}},
+      C.Scale{P.k(6n),batch(),C.Count{6n,{==}},product(BatchLimit{},BaseBudget{}),{==}},{==}},
+    premise(RankCost{}),{==}}
+
+def cost_residual() -> P.Closed(P.sub(V.budget_gap(),V.times_d(total()))): {==}
+
+def budget_bound() -> Valid(V.budget_gap()):
+  C.Balance{V.times_d(total()),by_positive(Dimension{},total(),available()),cost_residual()}
+
 def window_bound() -> Valid(V.window_slacks()):
   C.Join{gap(ScaleLimit{}),P.add(P.mul(V.width(),gap(Polar{})),gap(Remainder{})),
     premise(ScaleLimit{}),C.Join{P.mul(V.width(),gap(Polar{})),gap(Remainder{}),
@@ -184,10 +213,10 @@ def window_bound() -> Valid(V.window_slacks()):
 # The conclusion is err <= target. Only strictly positive factors may be canceled.
 def prime_bound() -> Valid(P.sub(V.target(),V.err())):
   +left = P.add(V.volume_slacks(),V.fill_slacks())
-  +right = P.add(gap(Budget{}),V.times_d(V.window_slacks()))
+  +right = P.add(V.budget_gap(),V.times_d(V.window_slacks()))
   C.Cancel{Width{},C.Cancel{Dimension{},C.Balance{P.add(left,right),
     C.Join{left,right,
       C.Join{V.volume_slacks(),V.fill_slacks(),volume_bound(),filling_bound(),{==}},
-      C.Join{gap(Budget{}),V.times_d(V.window_slacks()),premise(Budget{}),
+      C.Join{V.budget_gap(),V.times_d(V.window_slacks()),budget_bound(),
         by_positive(Dimension{},V.window_slacks(),window_bound()),{==}},{==}},
     V.combined_residual()}}}

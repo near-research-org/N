@@ -41,14 +41,20 @@ $h=H-R+L$, and $Y=x^{8\epsilon-1/2}$. Here are the exact inputs of
 | Dimension, Width | $D>0$ by positive row rank, $w>0$ by the scale conditions. |
 | Multiplicity, Order, Tops, Stirling, Level, Correction | The [height calculation](short.md#height-before-projection) uses $m,a,T\ge0$ and bounds the height before projection by $H-R+B$. |
 | Floor, Loss, LocalNorm, Projection, Allowance, RowCount | The [same normalization](short.md#one-normalization-for-size-and-index) gives one exponent $y\le h$ for all squared row norms. Set $V=ny$ by Hadamard for $n\ge0$. |
-| Rank, Filling, TranslateCount, Translates, BaseBudget, LocalIndex | Choose the [independent family](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/LongForms.lean#L78-L92) of rank $n$ and index bound $\delta$. Independence and [filling](filling.md) give $0\le D-n\le C=4D/b^2$. The [local index calculation](short.md#one-normalization-for-size-and-index) yields $\delta\le I=5D\log(1+b^2)B$. |
+| Rank, Filling, TranslateCount, Translates, BaseBudget, LocalIndex | Choose the [independent family](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/LongForms.lean#L78-L92) of rank $n$ and index bound $\delta$. Independence and [filling](filling.md) give $0\le D-n\le C=4D/b^2$. The [local index calculation](short.md#one-normalization-for-size-and-index) yields $\delta\le I=3DjB$. |
 | Determinant, ExtraCost, Completion, ReverseLifts, Normalization | The [common height reading](heights.md) identifies these five inputs. For **that family** the two [volume heights](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/LongForms.lean#L19-L71) give $V+2\delta+Db+D(2L-H)\ge0$. Indeed, square the forward ratio, multiply by its inverse, apply nonnegativity of the height bound on 1 and divide by 2. This uses the fit twists and nonvanishing of the volumes. |
 | LocalCost, Cost, Crude | $b\le L$ since $a\ge xb$. Take $K=b^2x^{99}\ge0$. The [absolute height bound](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/ShortAndEnough.lean#L74-L81) gives $K+h\ge0$. |
-| Budget | $D(W-4L)-CK-2I\ge0$. After division by $DB$ the costs are $4l+4x^{99}/B+10\log(1+b^2)$, eventually below $l^2$ since $B\ge xb l^3$ and $b=\exp(x^\epsilon)$. |
+| LargeScale, BatchLimit, RankCost | By [halving the rank deficit](filling.md), the selected blocks have a certificate $j$ with $2^j\le1+b^2$. Thus $j\le5l$ for $l\ge35$. Also $(4/b^2)K=4x^{99}\le L$ eventually since $B\ge xb l^3$ and $b=\exp(x^\epsilon)$. |
 | Remainder | $R+wS-wR_M(x)=0$ by the [prime sum identity](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/ShortAndEnough.lean#L86-L88). |
 | Polar, ScaleLimit | $e^{-t}-S\ge0$ by the choice of $u$. Also $W/w+e^{-t}\le Y$ eventually, since $W/w\le\varphi(M)x^{6\epsilon-1/2}$ and $x^{2\epsilon}\to\infty$. |
 
 The [signed calculation](../bend/rh/volume.bend) makes the return explicit.
+The residual budget now follows from the three scale bounds above.
+With $C=4D/b^2$ and $I=3DjB$,
+$$
+D(W-4L)-CK-2I
+=D\left((l-35)L+6(5l-j)B+L-(4/b^2)K\right)\ge0.
+$$
 The volume contributions add to $nh+2\delta-D(H-3L)$. Add
 $(C-D+n)K+(D-n)(K+h)+2(I-\delta)$ and the budget. The result is
 $D(W-R)$. Add $D$ times the last three gaps

@@ -4,24 +4,29 @@ import ./words.bend as P
 # 3bf9ddd:nc/nt/grh/star.n. Each ID denotes one independent indeterminate.
 def height() -> P.Poly: P.x(0n)
 def r() -> P.Poly: P.x(1n)
-def limit() -> P.Poly: P.x(2n)
+def log_b() -> P.Poly: P.x(2n)
 def delta() -> P.Poly: P.x(3n)
 def d() -> P.Poly: P.x(4n)
 def n() -> P.Poly: P.x(5n)
 def cost() -> P.Poly: P.x(6n)
-def cap() -> P.Poly: P.x(7n)
-def translate_limit() -> P.Poly: P.x(8n)
+def missing_rate() -> P.Poly: P.x(7n)
+def batches() -> P.Poly: P.x(8n)
 def err() -> P.Poly: P.x(9n)
 def shift() -> P.Poly: P.x(10n)
 def win() -> P.Poly: P.x(11n)
 def target() -> P.Poly: P.x(12n)
 def width() -> P.Poly: P.x(13n)
-def star_cap() -> P.Poly: P.x(14n)
 def row() -> P.Poly: P.x(15n)
 def b() -> P.Poly: P.x(16n)
 def budget() -> P.Poly: P.x(20n)
 
-# Hadamard on the selected rows and the sum of local index costs.
+def limit() -> P.Poly: P.mul(log_b(),budget())
+def star_cap() -> P.Poly: P.mul(log_b(),limit())
+def cap() -> P.Poly: P.mul(d(),missing_rate())
+
+# Each batch pays for at most 3d columns. The two readings on the
+# selected family are its Hadamard budget and its total local index cost.
+def translate_limit() -> P.Poly: P.mul(P.k(3n),P.mul(d(),batches()))
 def volume() -> P.Poly: P.mul(n(),row())
 def index_cap() -> P.Poly: P.mul(translate_limit(),budget())
 
@@ -41,6 +46,9 @@ def fill_slacks() -> P.Poly:
 
 def losses() -> P.Poly:
   P.add(P.mul(cap(),cost()),twice(index_cap()))
+
+def budget_gap() -> P.Poly:
+  P.sub(times_d(P.sub(star_cap(),P.mul(P.k(4n),limit()))),losses())
 
 def star() -> P.Poly:
   goal = P.add(times_d(P.sub(P.mul(P.k(4n),limit()),r())),losses())
@@ -69,8 +77,7 @@ def volume_slacks() -> P.Poly:
 
 # Direct certificate. No division by d or width in the polynomial algebra.
 def combined() -> P.Poly:
-  budget = P.sub(times_d(P.sub(star_cap(),P.mul(P.k(4n),limit()))),losses())
-  slacks = P.add(P.add(volume_slacks(),fill_slacks()),P.add(budget,times_d(window_slacks())))
+  slacks = P.add(P.add(volume_slacks(),fill_slacks()),P.add(budget_gap(),times_d(window_slacks())))
   P.sub(times_d(window_goal()),slacks)
 
 def star_residual() -> P.Closed(star()): {==}

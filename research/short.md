@@ -65,7 +65,7 @@ $\exp(V)$ with $V=ny$. Thus `short_rows` can use $n\ge0$ directly.
 Let $z$ be the number of translates times the column dimension. The
 [local recombination argument](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/ShortAndEnough.lean#L154-L169)
 uses index costs $z A_p\log p$ at the same primes, zero elsewhere.
-Thus $\delta\le zA$ (`LocalIndex`). With $Z=5D\log(1+b^2)$,
+Thus $\delta\le zA$ (`LocalIndex`). With $Z=3Dj$,
 `index_bound` checks
 $$
 ZB-\delta=(Z-z)B+z(B-A)+(zA-\delta).

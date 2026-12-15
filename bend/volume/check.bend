@@ -4,6 +4,9 @@ import ../math/rational.bend as Q
 import ./exterior.bend as X
 import ./basis.bend as B
 import ./paths.bend as T
+import ./fill.bend as F
+import ./cost.bend as K
+import ./cost_proof.bend as CostProof
 
 def v() -> List<&2,C.C>: [C.one(),C.i()]
 def w() -> List<&2,C.C>: [C.one(),C.one()]
@@ -41,3 +44,37 @@ def path01() -> X.Form: X.act(b(),X.act(a(),unit0()))
 def path10() -> X.Form: X.act(a(),X.act(b(),unit0()))
 def negative_i() -> Q.balanced(X.total(X.add(path01(),X.scale(unit1(),C.i())))): {==}
 def cancel() -> Q.balanced(X.total(X.add(path01(),path10()))): {==}
+
+def translates(result: F.Selection) -> List<&2,Nat>:
+  match result:
+    case F.Filled{indices,_}: indices
+    case _: []
+
+def pivots(result: F.Selection) -> List<&2,Nat>:
+  match result:
+    case F.Filled{_,s}: B.chosen(s)
+    case _: []
+
+def stuck(result: F.Selection) -> Bool:
+  match result:
+    case F.Stalled{_,_}: True{}
+    case _: False{}
+
+# At x = 8 one dimension suffices. Just above 8 a second is required.
+def pick(x: Q.Q) -> F.Selection: F.select(2n,1n,x,[[v()],[v()],[w()]])
+def boundary() -> {translates(pick(Q.natural(8n))) == [0n] : List<&2,Nat>}: {==}
+def beyond() -> {translates(pick(Q.frac(17n,0n,1n))) == [2n,0n] : List<&2,Nat>}: {==}
+def no_gain() -> {stuck(F.select(2n,1n,Q.natural(9n),[[v()],[v()]])) == True{} : Bool}: {==}
+def bad_dimension() -> {F.select(2n,1n,Q.natural(9n),[[third_axis()]]) == F.Invalid{} : F.Selection}: {==}
+def bad_width() -> {F.select(2n,2n,Q.natural(9n),[[w()]]) == F.Invalid{} : F.Selection}: {==}
+def bad_tolerance() -> {F.select(2n,1n,Q.natural(0n),[]) == F.Invalid{} : F.Selection}: {==}
+def two_columns() -> F.Selection:
+  F.select(3n,2n,Q.natural(13n),[[v(),v()],[v(),w()],[w(),third_axis()]])
+def translate_list() -> {translates(two_columns()) == [2n,1n,0n] : List<&2,Nat>}: {==}
+def original_indices() -> {pivots(two_columns()) == [5n,3n,0n] : List<&2,Nat>}: {==}
+def cheap() -> {F.passes(two_columns(),3n,2n,Q.natural(13n)) == True{} : Bool}: {==}
+
+# Seven columns at dimension one need three batches. Exact threshold x=7.
+def exact_cost() -> {K.check(1n,7n,1n,Q.natural(7n)) == True{} : Bool}: {==}
+def overspend() -> {K.check(1n,7n,1n,Q.frac(13n,0n,1n)) == False{} : Bool}: {==}
+def empty_cost() -> {K.check(1n,1n,0n,Q.unit(5n)) == True{} : Bool}: {==}

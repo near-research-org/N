@@ -100,3 +100,19 @@ columns. This gives a finite implementation of the basis selection in
 [the rank argument](../../research/filling.md) on exact complex rationals.
 Selecting independent columns of arbitrary limiting complex numbers would
 require additional information to decide zero.
+
+## Choosing blocks of columns
+
+[`fill.bend`](fill.bend) accepts a family of equal-width blocks and
+returns the selected block indices and the independent column indices
+in reverse order. Each candidate is tested against the current span.
+A rejection within a block restores the state and reduces its signed
+fractions before moving on. A block with too little gain is discarded.
+An invalid input and a stalled search have distinct results.
+
+In `two_columns` the three blocks are $(v,v),(v,w),(w,u)$ with
+$v=(1,i,0)$, $w=(1,1,0)$ and $u=(0,0,i)$. The scan retains original
+column indices 0, 3 and 5. The checks also cover a change in required
+rank at the exact tolerance boundary and a family that stalls.
+[The cost argument](../../research/filling.md) gives the general halving
+proof and explains the two comparisons checked by `cost_proof.bend`.
