@@ -10,7 +10,7 @@ name = "Hilbert"
 srcDir = "Hilbert's Problems"
 roots = [
   "«01 - Continuum Hypothesis»",
-  "«02 - Consistency of Arithmetic».FTN",
+  "«02 - Consistency of Arithmetic»",
   "«03 - Scissors Congruence of Polyhedra»",
   "«04 - Geometries with Straight Lines as Shortest Paths»",
   "«05 - Continuous Groups and Lie Groups»",
