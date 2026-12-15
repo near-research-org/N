@@ -1,6 +1,7 @@
 import Base
 import ./log_example.bend as LogExample
 import ./short_example.bend as ShortExample
+import ./field_selection.bend as FieldSelection
 import ./cubic.bend as Cubic
 import ./words.bend as P
 import ./volume.bend as V

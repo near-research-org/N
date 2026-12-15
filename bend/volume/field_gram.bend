@@ -14,6 +14,17 @@ def normal(a: P.Row) -> P.Row:
     case Nil{}: []
     case x <> xs: R.normal(x) <> normal(xs)
 
+# A common rational factor preserves the coordinate-first layout.
+def scaled_column(+q: Q.Q,xs: G.Matrix) -> G.Matrix:
+  match xs:
+    case Nil{}: []
+    case a <> tail: normal(P.accumulate(q,a,[])) <> scaled_column(q,tail)
+
+def scale(+q: Q.Q,cs: Family) -> Family:
+  match cs:
+    case Nil{}: []
+    case col <> tail: scaled_column(q,col) <> scale(q,tail)
+
 def constant(f: P.Row,x: Q.Q) -> P.Row:
   match f:
     case Nil{}: []

@@ -166,6 +166,14 @@ uses the constructed scale on input lengths 18 and 54.
 fees and the mixed determinants. The general conditions are listed in
 [the local lattice argument](../../research/lattice.md).
 
+[`field_cost.bend`](field_cost.bend) checks the two integer budgets
+separately. Its `price` theorem derives the local determinant
+inequalities and the prime fees from the same changes. The
+[quadratic selection](field_selection.bend) uses the constructed
+scale, measured log weights and three norm bounds. It also rules
+out the half-unit budget for every translate count. See the
+[paired calculation](../../research/short.md#paying-for-both-changes).
+
 The [scale test](scale.bend)
 uses a strict power comparison to bound the column count before
 rounding. A [second path](batch_ceiling.bend) reads the rounded

@@ -139,6 +139,18 @@ def enlarge(+xs: V.Rows,+n: Nat,+s: Nat,+x: Nat,+y: Nat,+g: Nat,small: M.Le(y,g)
     M.sum(b,b,Z.arch(n,s,y,x),Z.arch(n,s,g,x),M.same(b),
       M.sum(Nat.mul(n,y),Nat.mul(n,g),v,v,A.left(n,y,g,small),M.same(v))))
 
+def from_local_rows(+sites: F.Sites,+xs: V.Rows,+d: Nat,+p: B.Bits,
+              +l: Nat,+b: Nat,+x: Nat,+rp: Nat,+rm: Nat,+z: Nat,+r: Nat,+n: Nat,+s: Nat,+g: Nat,+y: Nat,
+              dim: {Nat.add(n,s) == d : Nat},rank: M.Le(Nat.mul(s,B.value(p)),r),
+              short: (M.Le(y,g) & M.Le(Z.delta(xs),Nat.mul(z,b))),
+              local: Z.Local(xs),aux: V.Arch(sites,xs,n,s,y,x),
+              lifts: V.Lift(sites,xs,d,g,l,rp,rm),normal: V.Normal(sites,xs,d,l)) ->
+  Family(d,p,l,b,x,rp,rm,z,r):
+  (row,cost) = short
+  from_places(xs,d,p,l,b,x,rp,rm,z,r,n,s,g,dim,rank,cost,local,
+    enlarge(xs,n,s,x,y,g,row,V.arch(sites,xs,n,s,y,x,aux)),
+    V.lift(sites,xs,d,g,l,rp,rm,lifts),V.normal(sites,xs,d,l,normal))
+
 def from_rows(+sites: F.Sites,+xs: V.Rows,+d: Nat,+p: B.Bits,
               +l: Nat,+b: Nat,+x: Nat,+rp: Nat,+rm: Nat,+z: Nat,+r: Nat,+n: Nat,+s: Nat,+g: Nat,+y: Nat,
               dim: {Nat.add(n,s) == d : Nat},rank: M.Le(Nat.mul(s,B.value(p)),r),
@@ -146,11 +158,8 @@ def from_rows(+sites: F.Sites,+xs: V.Rows,+d: Nat,+p: B.Bits,
               mixed: R.Indexed(d,sites,xs),aux: V.Arch(sites,xs,n,s,y,x),
               lifts: V.Lift(sites,xs,d,g,l,rp,rm),normal: V.Normal(sites,xs,d,l)) ->
   Family(d,p,l,b,x,rp,rm,z,r):
-  (row,cost) = short
-  from_places(xs,d,p,l,b,x,rp,rm,z,r,n,s,g,dim,rank,cost,
-    R.collect(d,xs,R.family(d,sites,xs,mixed)),
-    enlarge(xs,n,s,x,y,g,row,V.arch(sites,xs,n,s,y,x,aux)),
-    V.lift(sites,xs,d,g,l,rp,rm,lifts),V.normal(sites,xs,d,l,normal))
+  from_local_rows(sites,xs,d,p,l,b,x,rp,rm,z,r,n,s,g,y,dim,rank,short,
+    R.collect(d,xs,R.family(d,sites,xs,mixed)),aux,lifts,normal)
 
 def from_short(+i: Nat,+t: Nat,+plan: N.Plan,+xs: V.Rows,+d: Nat,+p: B.Bits,
                +l: Nat,+b: Nat,+x: Nat,+rp: Nat,+rm: Nat,+z: Nat,+r: Nat,+n: Nat,+s: Nat,+g: Nat,+y: Nat,

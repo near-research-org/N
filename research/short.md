@@ -168,3 +168,38 @@ The second run now [constructs the change from rational lifts](lattice.md)
 and verifies its effect on both rows. Constructing the required
 submodules for all translates and proving their index bounds in the
 number-field problem remain geometric inputs.
+
+## Paying for both changes
+
+The [field version](../bend/rh/field_cost.bend) runs the elimination
+on both families at every image above $p$. Write $a_i,b_i$ for the
+two determinant orders and $e_i$ for the fee in that row. The
+[mixed determinant calculation](lattice.md#changes-in-a-power-basis)
+proves the local inequality and checks $2e_i=w(a_i+b_i)$.
+Let $a=\sum_i a_i$, $b=\sum_i b_i$ and
+$c=\lfloor v a_p/d\rfloor$. Given separate checks $a\le hc$ and
+$b\le hc$, Bend derives
+$$
+2\sum_i e_i\le wa+wb\le 2hwc.
+$$
+Cancelling the two gives the integer fee test above. No rounding of
+an average is needed. The proof uses the same two matrices to check
+integrality, compute the mixed determinant and charge the indices.
+
+The [quadratic run](../bend/rh/field_selection.bend) starts with
+$(18(1-s),0)$ and $(0,54)$ for $s^2=-2$. Applying the scale $1/54$
+gives $(1/(1+s),0)$ and $(0,1)$. At log precision 3, the weights
+for 2 and 3 are 20 and 30 in units of $1/32$. Both indices at 2
+vanish. Above 3 the first image gives $(a_i,b_i)=(1,0)$ and the
+second gives $(0,1)$. Each costs 15. Their sum 30 and all six signed
+height columns agree with the rational norm table. The selector
+uses these local inequalities and those three measured height bounds
+to recover $259\le 8L$ for the whole-unit plan.
+
+For the half-unit plan, $a=1$ while $hc=0$ for every $h$.
+The same scale still gives the same vectors. The obstruction is the
+integer allowance. This is a proof about the changes returned by
+the algorithm. Bounding sums over embeddings is a sufficient test
+for this finite table. The historical [one-determinant argument](heights.md)
+asks for a change at every embedding and the geometric construction
+must still supply the individual submodules and bounds at all scales.
