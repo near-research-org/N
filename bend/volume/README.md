@@ -114,5 +114,22 @@ In `two_columns` the three blocks are $(v,v),(v,w),(w,u)$ with
 $v=(1,i,0)$, $w=(1,1,0)$ and $u=(0,0,i)$. The scan retains original
 column indices 0, 3 and 5. The checks also cover a change in required
 rank at the exact tolerance boundary and a family that stalls.
-[The cost argument](../../research/filling.md) gives the general halving
-proof and explains the two comparisons checked by `cost_proof.bend`.
+
+[The general theorem](selection.bend) accepts an arbitrary predicate on
+the count and scaled deficit. A local choice extends its witness while
+paying for the required rank gain. The theorem returns a witness within
+the rank threshold together with the batch check. In the example above
+the proof uses the three prefix ranks computed by `basis.bend`.
+
+* [Decay](decay.bend) keeps the fraction of a halving paid for by
+  each block. [Gains](gains.bend) handles the last block separately.
+* [Threshold](threshold.bend) bounds the dyadic index on both sides.
+  [Cover](cover.bend) derives the column count. [Batches](batches.bend)
+  proves that rounding the count up by division gives a valid witness.
+* [Slots](slots.bend) bounds the number of local calls before selection
+  begins. Its proof rules out exhausting that supply above threshold.
+
+[The application](../../research/filling.md) explains the real tolerance
+and the passage from subspaces to these integer readings. A generic
+proof that `search` finds a valid local choice from arbitrary input
+columns would be false. The separated blocks in `check.bend` stall.

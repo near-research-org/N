@@ -9,6 +9,14 @@ import ./frame.bend as M
 import ./average.bend as A
 import ./cost.bend as K
 import ./cost_proof.bend as CostProof
+import ../adder/binary.bend as Bits
+import ../adder/order.bend as O
+import ../adder/monotone.bend as N
+import ./selection.bend as S
+import ./decay.bend as Decay
+import ./slots.bend as Slots
+import ../math/log.bend as Log
+import ../math/dyadic.bend as Y
 
 def v() -> List<&2,C.C>: [C.one(),C.i()]
 def w() -> List<&2,C.C>: [C.one(),C.one()]
@@ -114,3 +122,115 @@ def separated_fails() -> {M.check(3n,3n,Q.natural(9n),separated()) == False{} : 
 def separated_stalls() -> {stuck(F.select(3n,3n,Q.natural(9n),separated())) == True{} : Bool}: {==}
 def mixed_fills() -> {certified_selection(3n,3n,Q.natural(9n),mixed()) == True{} : Bool}: {==}
 def one_move() -> {translates(F.select(3n,3n,Q.natural(9n),mixed())) == [0n] : List<&2,Nat>}: {==}
+
+# Feed the very same three blocks to the general existence proof.
+# The offered gain must agree with the computed prefix rank.
+def prefix(t: Nat) -> B.Basis:
+  match t:
+    case 0n: B.empty()
+    case 1n: B.scan([v(),v()],0n,B.empty())
+    case 2n: B.scan([v(),v(),v(),w()],0n,B.empty())
+    case 3n+k: B.scan([v(),v(),v(),w(),w(),third_axis()],0n,B.empty())
+
+# Prove each rank once. Combining the proofs through a generic table
+# avoids normalizing the full exterior algebra again at each step.
+def table(t: Nat,x: Nat,y: Nat,z: Nat) -> Nat:
+  match t:
+    case 0n: 0n
+    case 1n: x
+    case 2n: y
+    case 3n+k: z
+
+def remaining(t: Nat) -> Nat: Nat.mul(Nat.sub(3n,table(t,1n,2n,3n)),13n)
+def first_rank() -> {B.rank(prefix(1n)) == 1n : Nat}: {==}
+def second_rank() -> {B.rank(prefix(2n)) == 2n : Nat}: {==}
+def third_rank() -> {B.rank(prefix(3n)) == 3n : Nat}: {==}
+def measured_rank(t: Nat) -> Nat:
+  table(t,B.rank(prefix(1n)),B.rank(prefix(2n)),B.rank(prefix(3n)))
+
+def lookup(+t: Nat,+x: Nat,+y: Nat,+z: Nat,a: {x == 1n : Nat},b: {y == 2n : Nat},c: {z == 3n : Nat}) ->
+  {table(t,x,y,z) == table(t,1n,2n,3n) : Nat}:
+  match t:
+    case 0n: {==}
+    case 1n: a
+    case 2n: b
+    case 3n+k: c
+
+def actual(+t: Nat) -> {measured_rank(t) == table(t,1n,2n,3n) : Nat}:
+  lookup(t,B.rank(prefix(1n)),B.rank(prefix(2n)),B.rank(prefix(3n)),first_rank(),second_rank(),third_rank())
+
+def reachable(t: Nat,r: Nat) -> Type: {r == remaining(t) : Nat}
+def measured(t: Nat,r: Nat) -> Type: {r == Nat.mul(Nat.sub(3n,measured_rank(t)),13n) : Nat}
+
+def offer(t: Nat,+x: Nat) -> Type:
+  &g:Nat -> &r:Nat ->
+    ({Nat.add(g,r) == Nat.add(6n,x) : Nat} &
+    (N.Le(Nat.mul(2n,x),Nat.mul(6n,g)) & reachable(1n+t,r)))
+
+def move(+t: Nat,+x: Nat,h: reachable(t,Nat.add(6n,x))) -> offer(t,x):
+  match t:
+    case 0n:
+      %Equal.sym(Nat,x,33n,S.remove(6n,x,33n,h)) : offer(0n,_)
+      (13n,26n,({==},({==},{==})))
+    case 1n:
+      %Equal.sym(Nat,x,20n,S.remove(6n,x,20n,h)) : offer(1n,_)
+      (13n,13n,({==},({==},{==})))
+    case 2n:
+      %Equal.sym(Nat,x,7n,S.remove(6n,x,7n,h)) : offer(2n,_)
+      (13n,0n,({==},({==},{==})))
+    case 3n+k:
+      N.impossible(offer(3n+k,x),Equal.cong(Nat,Bool,O.positive,0n,Nat.add(6n,x),
+        Equal.sym(Nat,Nat.add(6n,x),0n,h)))
+
+def supply(+n: Nat) -> S.Supply(n,reachable,6n,2n,6n):
+  match n:
+    case 0n: {==}
+    case 1n+k: (t => x => open => state => move(t,x,state),supply(k))
+
+def proof() -> S.Covered(reachable,3n,2n,Bits.encode(13n),Bits.End{}):
+  S.few(reachable,3n,2n,Bits.encode(13n),Bits.End{},{==},{==},{==},supply(13n))
+
+def identify(s: S.Covered(reachable,3n,2n,Bits.encode(13n),Bits.End{})) ->
+  S.Covered(measured,3n,2n,Bits.encode(13n),Bits.End{}):
+  (+t,part) = s
+  (+r,h) = part
+  (state,checks) = h
+  (t,r,(%Equal.sym(Nat,measured_rank(t),table(t,1n,2n,3n),actual(t)) :
+          {r == Nat.mul(Nat.sub(3n,_),13n) : Nat}
+         state,checks))
+
+def read(s: S.Covered(measured,3n,2n,Bits.encode(13n),Bits.End{})) -> List<Nat>:
+  (t,p) = s
+  (r,_) = p
+  [t,r]
+
+def selection() -> {read(identify(proof())) == [3n,0n] : List<Nat>}: {==}
+
+# A single rescaling of both tolerance coordinates keeps the same slots.
+def rescaled() ->
+  {Slots.count(3n,2n,Y.shift(16n,Bits.encode(13n)),Log.prev(Y.scale(16n))) == 13n : Nat}: {==}
+
+# Two blocks of width three pay for one full group of four plus two.
+# Both step inequalities are tight. This crosses a group boundary.
+def partial() -> N.Le(Decay.claim(4n,1n,2n,1n),64n):
+  Decay.paid(2n,4n,3n,16n,1n,{==},
+    (4n,((16n,({==},({==},{==}))),({==},{==}))),1n,2n,{==})
+
+# At inverse tolerance four the seed already reaches the threshold.
+# An attempted call to the local offer would have an impossible input.
+def boundary_state(t: Nat,r: Nat) -> Type: {r == 4n : Nat}
+def never_called(+t: Nat,+x: Nat,h: N.Le(3n,x),s: boundary_state(t,2n+x)) ->
+  &g:Nat -> &r:Nat -> ({Nat.add(g,r) == 2n+x : Nat} &
+    (N.Le(Nat.mul(1n,x),Nat.mul(2n,g)) & boundary_state(1n+t,r))):
+  N.impossible((&g:Nat -> &r:Nat -> ({Nat.add(g,r) == 2n+x : Nat} &
+    (N.Le(Nat.mul(1n,x),Nat.mul(2n,g)) & boundary_state(1n+t,r)))),
+    %S.remove(2n,x,2n,s) : N.Le(3n,_)
+    h)
+
+def stopped(+n: Nat) -> S.Supply(n,boundary_state,2n,1n,2n):
+  match n:
+    case 0n: {==}
+    case 1n+k: (t => x => h => s => never_called(t,x,h,s),stopped(k))
+
+def already_done() -> S.Covered(boundary_state,1n,1n,Bits.encode(4n),Bits.End{}):
+  S.few(boundary_state,1n,1n,Bits.encode(4n),Bits.End{},{==},{==},{==},stopped(7n))

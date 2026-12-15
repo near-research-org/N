@@ -87,8 +87,9 @@ must use that exact endpoint. The proof cancels the strictly positive
 retained fraction and uses the resulting moment bound in the
 [frame inequality](../../research/spread.md). A bound on the mean
 inverse-image rank guarantees a qualifying translate via
-[`average.bend`](../volume/average.bend). The [halving argument](../../research/filling.md)
-then supplies the rank and the number of batches used by `prime_bound`.
+[`average.bend`](../volume/average.bend). The [selection proof](../volume/selection.bend)
+then constructs a terminal state with the [rank and batch bounds](../../research/filling.md)
+used by `prime_bound`.
 The geometric interpretations linking these checks are in prose.
 
 ## Choosing the second scale

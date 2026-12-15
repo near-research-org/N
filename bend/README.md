@@ -56,7 +56,7 @@ with spare high bits. The maximum of the empty list defaults to zero.
 | ζ, η, rational powers | [real and integer samples](math/README.md) | Exact finite checks, with analytic error and identification arguments in prose. |
 | Division, modular powers, primality, quadratic characters | [primes](primes/README.md) | General proof of [Euclidean division](primes/euclid.bend) and finite certificates for the actual auxiliary level. |
 | Exterior multiplication and contraction, Gram determinant | [volume](volume/README.md) | General path cancellation in Bend, linear expansion and Gram interpretation in prose. |
-| Frames, rank gain and finite averages | [spread](../research/spread.md) and [filling](../research/filling.md) | Exact frame tests and selection, general averaging and dyadic cost checks. The operator inequalities and halving proof are in prose. |
+| Frames, rank gain and finite averages | [spread](../research/spread.md) and [filling](../research/filling.md) | A [checked selection](volume/selection.bend) constructs a terminal state from local gains and proves the batch bound. The operator estimates and real tolerance argument are in prose. |
 | Rational cuts and limits | [Tails](math/tails.bend) and [two spin readings](analytic/README.md) | A shared observation excludes opposite eventual inequalities, even with different onset times. The [analytic identification](../research/rays.md) is in prose. |
 | Binary square root, maximum, logarithm | [Root and remainder](math/isqrt.bend), [peak](adder/peak.bend), [log](math/log_proof.bend) | General proofs of the floor root, attained maximum and integer logarithm recurrence. The real error bound is in [the transform](../research/transform.md). |
 | Prime powers to spin amplitudes | [Sampler](analytic/transform.bend) | Checks offset cancellation, [every rounding step from gaps to amplitudes](analytic/rounding.bend), and exclusion of incompatible tails. |
@@ -85,6 +85,7 @@ the earlier definitions and their limitations together.
 | `a547be3:ToN/math/GRH.md` | Eight-step map to the pinned compact source, including its imported results. |
 | `4f7cf9d:riemann/rh/ZetaSystem.lean` | Abstract system. Its canonical example sets the zero at ½, contradicted for ζ by [the center check](math/README.md). |
 | `6305be4:math/rh/grh/Scales.lean` and `Endgame.lean` | Same-family volume comparison, remainder and window estimates, analytic implications. The uniform star estimate is a premise there. |
+| `3bf9ddd:nc/nt/grh/translate_span.n` | [The rank argument](volume/README.md#choosing-blocks-of-columns) carries partial progress across blocks. A dyadic estimate bounds the number of calls to the local selection rule. |
 | `3bf9ddd:nc/nt/grh/landau.n` and `prime_sums.n` | [Identifying the anchor](../research/anchor.md) and [the avoiding twist](../research/twist.md) give the conditional implication on paper. [Prime windows](../research/transform.md) remove the supplied anchor for the zeta benchmark. [The two-ray comparison](analytic/rays.bend) checks the order step for arbitrary tails. |
 | `3bf9ddd:nc/nt/GRH_Native.n` and `nc/nt/grh/` at the same commit | Explicit open obligations. [Hasse](../research/series.md), [filling](../research/filling.md) and [the analytic step](../research/analytic.md) now have written arguments. The [volume bound](volume/README.md) applies to every rational sample. |
 
