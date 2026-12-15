@@ -4,6 +4,7 @@ import ../math/complex.bend as C
 import ../math/rational.bend as R
 import ../math/hasse.bend as H
 import ../math/radix.bend as X
+import ../math/weyl.bend as W
 import ../primes/division.bend as D
 
 def difference() -> {S.value((S.nat(3n) - S.nat(5n) : S.N)) == 0n : Nat}: {==}
@@ -40,6 +41,36 @@ def unit_base() ->
   {digits(S.unpack_digits(S.nat(1n),2n,S.nat(0n))) == Some{[0n,0n]} : Maybe<List<&2,Nat>>}: {==}
 def zero_base() -> {S.pack_residues((S.nat(3n) - S.nat(3n) : S.N),[]) == None{} : Maybe<S.N>}: {==}
 def read_zero() -> {S.unpack_digits(S.nat(0n),1n,S.nat(0n)) == None{} : Maybe<X.Digits>}: {==}
+
+def x() -> W.Move: S.move([S.nat(1n)],[])
+def z() -> W.Move: S.move([],[S.nat(1n)])
+def start() -> W.State: S.state([S.nat(0n)],S.nat(0n))
+def order() ->
+  ({S.weyl(S.nat(3n),[z(),x()],start()) == Some{W.At{[1n],1n}} : Maybe<W.State>} &
+   {S.weyl(S.nat(3n),[x(),z()],start()) == Some{W.At{[1n],0n}} : Maybe<W.State>}):
+  ({==},{==})
+def turn(n: Nat) -> Maybe<W.State>:
+  S.weyl_loop(S.nat(3n),[S.nat(1n)],[S.nat(1n)],S.nat(n),start())
+def lap() ->
+  ({turn(1n) == Some{W.At{[0n],1n}} : Maybe<W.State>} &
+   ({turn(2n) == Some{W.At{[0n],2n}} : Maybe<W.State>} &
+    {turn(3n) == Some{start()} : Maybe<W.State>})):
+  ({==},({==},{==}))
+def zero_period() ->
+  ({S.weyl(S.nat(0n),[],start()) == None{} : Maybe<W.State>} &
+   {S.weyl_loop(S.nat(0n),[],[],S.nat(0n),start()) == None{} : Maybe<W.State>}):
+  ({==},{==})
+
+# Two positions, dot product two modulo six. Three laps suffice.
+def short(laps: Nat) -> Maybe<W.State>:
+  S.weyl_loop(S.nat(6n),[S.nat(1n),S.nat(1n)],[S.nat(1n),S.nat(1n)],S.nat(laps),
+    S.state([S.nat(7n),S.nat(11n)],S.nat(5n)))
+def composite() ->
+  ({short(1n) == Some{W.At{[1n,5n],1n}} : Maybe<W.State>} &
+    {short(3n) == Some{W.At{[1n,5n],5n}} : Maybe<W.State>}):
+  ({==},{==})
+def empty_word() ->
+  {S.weyl(S.nat(5n),[],S.state([S.nat(8n)],S.nat(17n))) == Some{W.At{[3n],2n}} : Maybe<W.State>}: {==}
 
 def main() -> List<Nat>:
   +x = S.nat(31n)

@@ -12,6 +12,7 @@ import ./linear_test.bend as Q
 import ./multi_cut.bend as Y
 import ./sign_orbit.bend as Z
 import ./split_residue.bend as S
+import ./split_weyl.bend as K
 import ./translate_action.bend as H
 import ./translate_rank.bend as R
 import ./translated.bend as U
@@ -33,14 +34,13 @@ def phase() -> J.Step:
   +o = D.pos(0n)
   +n = Z.num(0n,1n)
   J.Jet{1n,[[u,o,o,o],[o,n,o,o],[o,o,u,o],[o,o,o,n]]}
-def matrices(s: S.Slot) -> J.Steps:
-  match s:
-    case S.Cell{1n,_,S.Cell{_,1n,_}}: [flip(),phase()]
-    case S.Cell{1n,_,_}: [flip()]
-    case S.Cell{_,_,S.Cell{_,1n,_}}: [phase()]
-    case _: []
-
-def ops(j: Nat) -> J.Steps: matrices(S.at(p(),ms(),j))
+# Retain the original signed matrices as independent checks on the
+# generated operators. Production of the chain reads the residues.
+def ops(j: Nat) -> J.Steps: K.binary(S.at(p(),ms(),j))
+def generated() ->
+  ({ops(1n) == [flip()] : J.Steps} & ({ops(2n) == [phase()] : J.Steps} &
+   {ops(3n) == [flip(),phase()] : J.Steps})):
+  ({==},({==},{==}))
 def terms(t: T.Tree) -> U.Terms: V.expand(~ops,p(),ms(),t)
 def sum(t: T.Tree) -> T.Tree: V.sum(terms(t))
 def projected(+t: T.Tree) -> {V.project(ms(),terms(t)) == t : T.Tree}:

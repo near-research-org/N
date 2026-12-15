@@ -6,6 +6,8 @@ import ./stage_sample.bend as Stage
 import ./multi_sample.bend as Multi
 import ./action_sample.bend as Action
 import ./vacuum_sample.bend as Vacuum
+import ./weyl_sample.bend as Weyl
+import ./weyl_block.bend as WeylBlock
 import ./level_sample.bend as Level
 import ./coset_sample.bend as Coset
 import ./place_sample.bend as Places

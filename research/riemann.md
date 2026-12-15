@@ -167,6 +167,10 @@ denominator transfers the result to the original domain.
 [Paired translations](short.md#projecting-paired-translations)
 give a finite residue projection and a bound on the expanded
 path weight for supplied linear maps. The order of the maps matters.
+[The phase calculation](short.md#the-phase-of-a-translation)
+derives the finite Heisenberg product and generates signed matrices
+in a split residue model. Its identification with the adelic action
+and the height estimates on these coefficients are open.
 [The matrix count](short.md#counting-the-reduced-matrices) derives
 the uniform bound for the empty set of twist places when the supplied
 representatives reduce to distinct matrices. It also bounds the

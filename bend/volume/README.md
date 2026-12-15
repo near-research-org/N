@@ -347,6 +347,17 @@ and obtain a tree for the existing path and norm checks.
 symmetry of the input through this sum. The [example](vacuum_sample.bend)
 checks both operator orders and the effect of dropping a coordinate.
 
+[weyl_matrix.product](weyl_matrix.bend) takes a positive modulus
+stored by its predecessor and a word of shifts and modulations. For
+modulus $N\ge2$ and rank $d$ it builds a square matrix with
+$(N-1)N^d$ rows. Positions are lexicographic, with phase exponents
+in increasing order within each position. [The block proof](weyl_block.bend)
+checks the coefficients against direct execution on basis states.
+[The binary case](split_weyl.bend) uses the split coordinates of
+each term. [The ternary case](weyl_sample.bend) checks phase rotation
+and cancellation. See [the phase calculation](../../research/short.md#the-phase-of-a-translation)
+for the representation and its limits.
+
 When the cut points come with matrix representatives,
 [level_image](level_image.bend) checks the number of entries and
 distinguishes their reductions using [radix packing](../math/radix.bend).

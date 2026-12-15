@@ -1,6 +1,8 @@
 import Base
 import ./radix.bend as Radix
 import ./radix_complete.bend as RadixComplete
+import ./character.bend as Character
+import ./weyl_loop.bend as WeylLoop
 import ./reduce_again.bend as ReduceAgain
 import ./place_digits.bend as PlaceDigits
 import ./log_order.bend as LogOrder

@@ -24,6 +24,18 @@ and repacking returns the same code. In base five, packing $[8,4,0]$ gives $23$
 and decoding at width three returns $[3,4,0]$. See the
 [public API checks](../examples/check.bend).
 
+[Cyclic arithmetic](cyclic.bend) reduces by measured binary division.
+[Vector pairing](pairing.bend) pads shorter lists with zeros.
+[Weyl products](weyl_word.bend) reduce positions and phase exponents
+modulo `1 + B.value(p)`. The empty product normalizes both. Use
+`run` for individual moves or `apply` with `collect` for the combined
+operator. [The four-move loop](weyl_loop.bend) proves return at the
+modulus and first return for unit pairing from phase zero. The
+initial position must have at least as many entries as the displacement
+for return to the same list width. [Character cancellation](character.bend)
+counts one visit per residue for any full period of consecutive phases.
+See the [derivation](../../research/short.md#the-phase-of-a-translation).
+
 [Repeated reduction](reduce_again.bend) proves that reducing an integer
 modulo $p$ and then modulo a divisor $s$ gives its residue modulo $s$.
 It applies entrywise to matrices. [Place digits](place_digits.bend)

@@ -577,10 +577,74 @@ There are 36 paths of total weight 100. Summing after the two input
 swaps gives $(560,0,560,0)$ as before. Applying their simultaneous
 reflection **after** summing gives $(-560,0,-560,0)$.
 
-The proof uses a supplied split into local coordinates and supplied
-linear maps. The identification of the adelic box projection with
-this residue test, the Heisenberg operators with their complex phases
-and admissibility of the resulting translates remain open in N.
+The proof uses a supplied split into local coordinates. The next
+step constructs linear maps for these coordinates. Identifying the
+adelic box projection with the finite residue test remains open.
+
+### The phase of a translation
+
+The [historical expansion](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/GoodDatumExists.lean#L107-L114)
+combines two translations by using the [operator product](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/Lib/Weil/Construction/Projections.lean#L26-L33).
+The factor in front has [finite order](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/Lib/Adelic/Adeles/AdditiveCharBasic.lean#L15-L16).
+We can derive both facts in split residue coordinates.
+
+Fix a modulus $N\ge 2$. In the split ring
+$(\mathbb Z/N)^2$, conjugation exchanges the entries and trace
+adds them. Take the trace-one element $e=(1,0)$. For the outer
+translation $u=(a,b)$ and inner translation $v=(c,d)$,
+$\operatorname{Tr}(\bar e\,\bar v\cdot u)=b\cdot c$.
+Write $z=\exp(2\pi\mathrm i/N)$. On a basis state $z^r|x\rangle$,
+shift the position by $a$ and add $b\cdot x$ to the phase exponent.
+[The product proof](../bend/math/weyl.bend) gives
+$
+ W(a,b)W(c,d)=z^{b\cdot c}W(a+c,b+d).
+$
+Indeed the second exponent increment is $b\cdot(x+c)$, so the
+cross term is forced by the order of evaluation. Reducing the
+position after every move preserves this calculation by
+[modular arithmetic](../bend/math/cyclic_pair.bend).
+[Collecting any word](../bend/math/weyl_word.bend) into one
+displacement, one frequency and one phase gives the same state as
+running all its moves. Multiplying the scalar $N$ times gives phase
+zero. For the [split layouts](../bend/volume/split_weyl.bend) above,
+each product in the cross term vanishes by complementary support.
+This proves why the two factors in that case can be composed
+without a phase correction.
+
+**A closed position with a changing phase.** Write $X=W(a,0)$ and
+$Z=W(0,b)$. For the word $ZXZ^{-1}X^{-1}$, each lap returns to
+$x$ with phase increment $b\cdot a$. The [loop proof](../bend/math/weyl_loop.bend)
+covers any number of laps. A full return occurs by lap $N$.
+When $b\cdot a=1$ the intermediate phase starting from zero is $j$
+for every $0<j<N$. Hence $N$ is the first return in the stored
+state. The [examples](../bend/examples/check.bend) also include
+pairing two modulo six, with return after three laps.
+
+**Signed coordinates.** Store $1,z,\ldots,z^{N-2}$ and write
+$z^{N-1}$ as minus their sum. At coordinate $i<N-1$ a power $z^r$
+contributes $[r=i]-[r=N-1]$ with $r$ reduced. A complete period
+starting anywhere [visits each residue once](../bend/math/character.bend).
+Thus in [each matrix row](../bend/volume/phase_row.bend) the omitted
+column equals minus the sum of the others, even after a phase shift.
+This representation specializes to a primitive complex root. For
+composite $N$ there can be additional relations, so comparing
+stored coefficients can miss equal complex values.
+
+The [matrix builder](../bend/volume/weyl_matrix.bend) uses the
+collected operator. [Every generated block](../bend/volume/weyl_block.bend)
+agrees with evaluating the word separately on its input powers.
+The [binary experiment](../bend/volume/vacuum_sample.bend) now derives
+its swap and sign matrices from the positions of the two residues.
+For $N=3$, [one lap](../bend/volume/weyl_sample.bend) acts on each
+position by $(u,v)\mapsto(-v,u-v)$. Thus $(1,0)$ visits $(0,1)$,
+then $(-1,-1)$, then $(1,0)$. Summing the three modulations keeps
+three copies at position zero and cancels at positions one and two.
+
+The bridge from the actual adelic characters to these finite
+coordinates still needs the relevant conductors, trace normalizations
+and admissibility of the translations. The interpretation at a
+complex root is in prose. Bounds on the signed coefficient vectors
+also need to be related to the norms used in the height argument.
 
 ### Counting the reduced matrices
 

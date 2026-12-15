@@ -6,6 +6,9 @@ import ./math/rational.bend as R
 import ./math/complex.bend as Z
 import ./math/isqrt.bend as I
 import ./math/radix.bend as X
+import ./math/weyl.bend as W
+import ./math/weyl_loop.bend as Loop
+import ./math/weyl_word.bend as Y
 import ./primes/division.bend as D
 
 # Operator notation shares the binary representation and the observed gates.
@@ -41,3 +44,21 @@ def C.add(x: C, y: C) -> C: Z.add(x,y)
 def C.sub(x: C, y: C) -> C: Z.add(x,Z.neg(y))
 def C.mul(x: C, y: C) -> C: Z.mul(x,y)
 def C.is_eq(x: C, y: C) -> Bool: R.zero_test(Z.norm(C.sub(x,y)))
+
+# Weyl products act right to left. Position and frequency use
+# natural representatives. The public modulus is the actual N.
+def move(position: X.Digits,frequency: X.Digits) -> W.Move:
+  W.By{X.values(position),X.values(frequency)}
+def state(position: X.Digits,phase: N) -> W.State: W.At{X.values(position),value(phase)}
+def apply_word(d: O.Difference,ms: Y.Moves,s: W.State) -> Maybe<W.State>:
+  match d:
+    case O.Short{}: None{}
+    case O.Paid{+p}: Some{Y.apply(p,Y.collect(ms),s)}
+def weyl(modulus: N,ms: Y.Moves,s: W.State) -> Maybe<W.State>:
+  apply_word(X.base(modulus),ms,s)
+def repeat_loop(d: O.Difference,a: X.Digits,b: X.Digits,n: Nat,s: W.State) -> Maybe<W.State>:
+  match d:
+    case O.Short{}: None{}
+    case O.Paid{p}: Some{Loop.many(p,X.values(a),X.values(b),n,s)}
+def weyl_loop(modulus: N,a: X.Digits,b: X.Digits,laps: N,s: W.State) -> Maybe<W.State>:
+  repeat_loop(X.base(modulus),a,b,value(laps),s)
