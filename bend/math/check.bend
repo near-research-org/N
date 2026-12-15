@@ -2,6 +2,7 @@ import Base
 import ../adder/binary.bend as B
 import ./rational.bend as Q
 import ./comparison.bend as Comparison
+import ./reduce.bend as R
 import ./hasse.bend as H
 import ./eta.bend as E
 
@@ -38,3 +39,8 @@ def inverse_checked(+x: Q.Q) -> Type:
 def negative_inverse() -> inverse_checked(Q.frac(2n,5n,6n)): {==}
 def positive_inverse() -> inverse_checked(Q.frac(5n,2n,6n)): {==}
 def zero_inverse() -> {Q.inverse(Q.frac(5n,5n,6n)) == None{} : Maybe<Q.Q>}: {==}
+
+def negative_reduced() -> {R.normal(Q.frac(2n,14n,17n)) == Q.frac(0n,2n,2n) : Q.Q}: {==}
+def unit_reduced() -> {R.normal(Q.frac(12n,3n,8n)) == Q.natural(1n) : Q.Q}: {==}
+def zero_reduced() -> {R.normal(Q.frac(5n,5n,6n)) == Q.natural(0n) : Q.Q}: {==}
+def coprime() -> {R.normal(Q.frac(34n,0n,54n)) == Q.frac(34n,0n,54n) : Q.Q}: {==}

@@ -79,3 +79,13 @@ so every later row vanishes. The result is $(s-1)\zeta(s)$ at $s=1-d$,
 including the limiting residue at 1. See the [series argument](../../research/series.md).
 The checks cover the residue and the values at 0, −1, −2, −3, −4. The
 negative even zeros are excluded by the statement of RH.
+
+## Normalizing a returned value
+
+[`reduce.bend`](reduce.bend) cancels the two signed numerator rails
+and reduces the remaining magnitude with Euclid's algorithm using
+[binary division](../primes/README.md). After a remainder $r<d$, either
+$r\le d/2$ or $d\bmod r=d-r<d/2$. Twice the bit width of the positive
+denominator therefore suffices. Zero is represented as $0/1$. The exact
+Bend examples include a negative fraction and consecutive Fibonacci numbers.
+The Euclidean argument is in prose.
