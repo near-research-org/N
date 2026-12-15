@@ -5,6 +5,7 @@ import ./short.bend as S
 import ./window.bend as W
 import ./spread.bend as Spread
 import ./selected.bend as Selected
+import ./redistribute.bend as Redistribute
 import ./cone.bend as C
 import ./coeff.bend as R
 import ../flow/telescope.bend as T

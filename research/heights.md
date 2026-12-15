@@ -160,31 +160,102 @@ $\delta=\sum_i e_i\le z\sum_i A_i\le zB$ from the individual
 $e_i\le z A_i$ and the common loss budget. The same table supplies
 the determinants and the fees.
 
-### A rational example
+## Checking the auxiliary norms
 
-[The two-axis example](../bend/rh/pairings.bend) uses the selected
-directions $i,e_2$ and scales the first length by $1/3$. This gives
-$G=\operatorname{diag}(1/9,1)$. Use
+The [arithmetic proof](../bend/rh/height.bend) follows the rational
+[product formula](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Heights/Heights.lean#L25-L34).
+It uses the exponent idea from
+`3bf9ddd:nc/nt/grh/short_forms.n` on the *same* ordered primes
+and weights as the mixed determinants.
+
+For a nonzero rational norm $q$ write $n_p,d_p$ for the multiplicities
+in the absolute numerator and positive denominator. Use weights
+$w_p$ and let $k$ count copies of the auxiliary factor. For each
+integer the [factorization check](../bend/math/profile.bend) requires
+a list of powers that multiplies back to it. After removing the power
+at $p$, the remaining product must be invertible modulo $p$.
+[Uniqueness](../bend/math/cofactor.bend) proves that repeated binary
+division gives exactly that exponent. This prevents a spurious
+factorization like two independent copies of the base 2 in $4=2\cdot2$
+from counting the same valuation twice. For an extra prime at which
+each listed base with nonzero exponent is invertible the proof gives
+order zero. The arithmetic works with unreduced fractions.
+
+Write $X_p$ for the signed quantity being bounded, $e_p$ for a signed
+local budget, and $i,j$ for the desired offsets. Check the individual
+inequalities using measured orders, and the total price using the
+factorization,
+$$
+ X_p+k w_p(d_p-n_p)\le e_p,\qquad
+ k\sum_p w_p(n_p-d_p)+\sum_p e_p+i\le j .
+$$
+The two evaluations agree coefficient by coefficient. Summing cancels
+the norm and proves $\sum_p X_p+i\le j$. No real logarithm is needed
+for the implication, which holds for any nonnegative integer weights.
+For the number-field interpretation the rational is the absolute norm
+of the auxiliary. The field degree and the embedding weights must be
+accounted for before applying the finite comparison. Local bounds at
+the embeddings above one prime must first be summed for this purpose.
+
+The [entry point](../bend/rh/endgame.bend) uses three such certificates
+with the same site indices as the rational mixed matrices.
+
+| Quantity $X$ | Offset $i$ | Offset $j$ |
+| --- | --- | --- |
+| $-J$ | $0$ | $ng+s x_0$ |
+| $V$ | $D(g+R_+)$ | $D(R_-+2L)$ |
+| $W$ | $0$ | $DL$ |
+
+These replace the three aggregate bounds in the finite proof. The
+existence of the required auxiliaries and factorizations, the bounds
+at the embeddings, and the estimates for the prices at arbitrary
+scales remain external. In particular, selecting convenient weights
+does not establish an estimate for the natural logarithm.
+
+## A rational example
+
+The [reference vectors](../bend/rh/reference_gram.bend) are
+$(i/4,0,0)$ and $(0,9+9i,9)$. Their Gram matrix is diagonal with
+entries $1/16,243$. The [twisted example](../bend/rh/pairings.bend)
+uses the selected directions $i,e_2$ and scales the first length
+by $1/3$. This gives $G=\operatorname{diag}(1/9,1)$. For the
+illustrative lift and normalization take $1/54$ twice and $64/3$
+once. Bend checks the exact identity before taking orders,
+$$
+       \det G=\frac{243}{16}\left(\frac1{54}\right)^2
+                         \frac{64}{3}=\frac19 .
+$$
+For the two local changes of basis use
 $$
   L_c=\begin{pmatrix}c&1\\0&1\end{pmatrix},\quad
   R_c=\begin{pmatrix}c&2\\0&1\end{pmatrix},\quad
   L_c G R_c^{\mathsf T}=\begin{pmatrix}2+c^2/9&1\\2&1\end{pmatrix}.
 $$
-The rational matrix product and all three determinants are evaluated
-from the entries. There are no completion rows. The example assigns
-one unit per factor of 2 and two units per factor of 3. These are
-illustrative integer weights, with no claim that their ratio equals
-$\log 3/\log 2$.
+There are no completion rows. Assign one unit per factor of 2 and
+two units per factor of 3. The first three signed columns below
+are the readings of the lift, normalization and inverse reference
+determinant. Each uses zero local budget in its height certificate.
+The last column is the separate index allowance in the mixed test.
 
-| Place | $c$ | Mixed determinant | Each loss | $Y_i$ | $J_i$ | $e_i$ |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2 | 1 | $1/9$ | 0 | 15 | −15 | 0 |
-| 3 | 3 | 1 | 2 | −5 | 9 | 2 |
+| Place | $c$ | Mixed determinant | $V_i$ | $W_i$ | $J_i$ | $Y_i$ | Index allowance |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | 1 | $1/9$ | −2 | 6 | 4 | −4 | 0 |
+| 3 | 3 | 1 | −12 | −2 | −10 | 14 | 2 |
 
 The volume reading sums to 10 and the auxiliary reading to −6.
 The two columns pay allowances $(0,1)$ per column. Splitting the
 total fee evenly would force $4\le2$ at 3. The [selection proof](../bend/rh/selected.bend)
-rules this out. It still uses illustrative lift, normalization and
-window readings. The full argument requires actual lattices and
-twists, the mixed determinant identity, global height estimates
-and the per-column loss budget for every relevant family.
+rules this out.
+
+### Same product and prices, different local requirements
+
+[The control](../bend/rh/redistribute.bend) changes the lift to $2/81$
+and the normalization to $12$. The product stays the same,
+$(2/81)^2\cdot12=(1/54)^2\cdot64/3$. At the chosen weights the
+aggregate prices are still $-14$ and $4$. The new lift contributions
+are $(2,-16)$ and the new normalization contributions are $(2,2)$.
+Holding the original table fixed, zero budgets now fail at 3 for
+the lift and at 2 for the normalization. The signed local budgets
+$(-4,4)$ and $(4,-4)$ respectively make the comparisons exact and
+leave both total prices unchanged. This example checks the distinction
+between the local input and its sum.

@@ -8,6 +8,8 @@ import ./return.bend as H
 import ./places.bend as Z
 import ./index_cost.bend as I
 import ./recombine.bend as R
+import ../math/profile.bend as F
+import ./height.bend as V
 import ./prime_window.bend as W
 
 # Scale and family are independent until the selector stops. At that
@@ -106,3 +108,17 @@ def from_mixed(+xs: List<&2,Z.Place>,+losses: List<&2,Nat>,+d: Nat,+p: B.Bits,+l
   Family(d,p,l,b,x,rp,rm,z,r):
   from_places(xs,d,p,l,b,x,rp,rm,z,r,n,s,g,dim,rank,
     I.bound(xs,losses,z,b,fees,budget),R.collect(d,xs,mixed),aux,lifts,normal)
+
+# Check the three auxiliary norms against the same weighted list of
+# places that supplied the mixed determinants. No aggregate heights
+# or aggregate index bound are inputs to this entry point.
+def from_norms(+sites: F.Sites,+xs: V.Rows,+losses: List<&2,Nat>,+d: Nat,+p: B.Bits,
+               +l: Nat,+b: Nat,+x: Nat,+rp: Nat,+rm: Nat,+z: Nat,+r: Nat,+n: Nat,+s: Nat,+g: Nat,
+               dim: {Nat.add(n,s) == d : Nat},rank: M.Le(Nat.mul(s,B.value(p)),r),
+               fees: I.Fits(xs,losses,z),budget: M.Le(I.total(losses),b),
+               mixed: R.Indexed(d,sites,xs),aux: V.Arch(sites,xs,n,s,g,x),
+               lifts: V.Lift(sites,xs,d,g,l,rp,rm),normal: V.Normal(sites,xs,d,l)) ->
+  Family(d,p,l,b,x,rp,rm,z,r):
+  from_mixed(xs,losses,d,p,l,b,x,rp,rm,z,r,n,s,g,dim,rank,fees,budget,
+    R.family(d,sites,xs,mixed),V.arch(sites,xs,n,s,g,x,aux),
+    V.lift(sites,xs,d,g,l,rp,rm,lifts),V.normal(sites,xs,d,l,normal))

@@ -22,7 +22,7 @@ def history() ->
 def Measured(t: Nat,r: Nat) -> Type:
   E.Family(2n,B.encode(9n),2n,1n,4n,10n,2n,Nat.mul(t,1n),r)
 
-# Y = 15-5 and J = -15+9, so the base determinant has local logs 0 and 4.
+# Y = -4+14 and J = 4-10, so the base determinant has local logs 0 and 4.
 def volume() ->
   ({Z.plus(J.readings(0n,2n)) == 16n : Nat} & {Z.minus(J.readings(0n,2n)) == 6n : Nat}):
   ({==},{==})
@@ -45,9 +45,10 @@ def full(+m: Nat,+r: Nat,+t: Nat,h: M.Le(A.deficit(m),8n),
     case 1n: M.impossible(Measured(t,r),h)
     case 2n: M.impossible(Measured(t,r),h)
     case 3n+k:
-      E.from_mixed(J.readings(0n,2n),[0n,1n],2n,B.encode(9n),2n,1n,4n,10n,2n,Nat.mul(t,1n),r,
+      E.from_norms(J.sites(),J.readings(0n,2n),[0n,1n],2n,B.encode(9n),2n,1n,4n,10n,2n,Nat.mul(t,1n),r,
         List.length(&2,X.Column,A.basis(3n+k)),0n,3n,{==},M.zero(r),
-        (M.zero(Nat.mul(Nat.mul(t,1n),0n)),(charge,{==})),{==},J.family(),{==},{==},{==})
+        (M.zero(Nat.mul(Nat.mul(t,1n),0n)),(charge,{==})),{==},
+        J.family(),J.auxiliary(),J.stages(),J.normalization())
 
 def read(+xs: List<&2,Bool>,+r: Nat,h: M.Le(A.deficit(A.span(xs)),8n)) ->
   Measured(A.len(xs),r):

@@ -3,6 +3,7 @@ import ../adder/monotone.bend as M
 import ../adder/proof.bend as P
 import ../math/local.bend as L
 import ../math/products.bend as A
+import ../math/profile.bend as F
 import ../math/rational.bend as Q
 import ../math/sums.bend as S
 import ../volume/determinant.bend as D
@@ -73,14 +74,42 @@ def rational(+d: Nat,+x: Z.Place,+a: Z.Signed,+b: Z.Signed,+r: Nat,+w: Nat,
       {Nat.mul(w,_) == 0n : Nat}
     A.zero(w))
 
+def AtSite(d: Nat,x: Z.Place,r: Nat,w: Nat) -> Type:
+  &a:Z.Signed -> &b:Z.Signed -> &rows:List<&2,List<&2,Q.Q>> ->
+    Mixed(d,x,a,b,r,w,rows)
+
 def DataAt(+d: Nat,+x: Z.Place) -> Type:
   &a:Z.Signed -> &b:Z.Signed -> &r:Nat -> &w:Nat -> &rows:List<&2,List<&2,Q.Q>> ->
     Mixed(d,x,a,b,r,w,rows)
+
+def forget(+d: Nat,+x: Z.Place,+r: Nat,+w: Nat,h: AtSite(d,x,r,w)) -> DataAt(d,x):
+  (+a,i) = h
+  (+b,j) = i
+  (+rows,info) = j
+  (a,b,r,w,rows,info)
 
 def Family(+d: Nat,xs: List<&2,Z.Place>) -> Type:
   match xs:
     case Nil{}: {0n == 0n : Nat}
     case x <> rest: (DataAt(d,x) & Family(d,rest))
+
+# When a norm is read on this family, keep the site indices until
+# the same list has been used for all three height certificates.
+def Indexed(+d: Nat,sites: F.Sites,xs: List<&2,Z.Place>) -> Type:
+  match sites xs:
+    case Nil{} Nil{}: {0n == 0n : Nat}
+    case F.At{r,w} <> tail x <> rest: (AtSite(d,x,r,w) & Indexed(d,tail,rest))
+    case _ _: {False{} == True{} : Bool}
+
+def family(+d: Nat,+sites: F.Sites,+xs: List<&2,Z.Place>,h: Indexed(d,sites,xs)) ->
+  Family(d,xs):
+  match sites xs:
+    case Nil{} Nil{}: h
+    case Nil{} +x <> +rest: M.impossible(Family(d,x <> rest),h)
+    case F.At{_,_} <> _ Nil{}: M.impossible(Family(d,[]),h)
+    case F.At{+r,+w} <> +tail +x <> +rest:
+      (one,later) = h
+      (forget(d,x,r,w,one),family(d,tail,rest,later))
 
 def collect(+d: Nat,+xs: List<&2,Z.Place>,h: Family(d,xs)) -> Z.Local(xs):
   match xs:
@@ -100,13 +129,13 @@ def change(+d: Nat,+r: Nat,+w: Nat,m: G.Matrix) -> Z.Signed:
   +q = D.run(m,D.det(d))
   Z.Diff{down(q,r,w),power(q,r,w)}
 
-def basis(+d: Nat,+r: Nat,+w: Nat,+x: Z.Place,+g: G.Matrix,+left: G.Matrix,+right: G.Matrix,
+def basis_at(+d: Nat,+r: Nat,+w: Nat,+x: Z.Place,+g: G.Matrix,+left: G.Matrix,+right: G.Matrix,
           base: I.Shape(g,d,d),a: I.Shape(left,d,d),b: I.Shape(right,d,d),
           nz1: {Q.zero_test(D.run(left,D.det(d))) == False{} : Bool},
           nz2: {Q.zero_test(D.run(right,D.det(d))) == False{} : Bool},
           h: Mixed(d,x,change(d,r,w,left),change(d,r,w,right),r,w,G.gram(left,g,right))) ->
-  DataAt(d,x):
-  (change(d,r,w,left),change(d,r,w,right),r,w,G.gram(left,g,right),h)
+  AtSite(d,x,r,w):
+  (change(d,r,w,left),change(d,r,w,right),G.gram(left,g,right),h)
 
 # A second entry point for places in extension fields. f is a
 # nonnegative bound in the same units as the loss on a change of basis.
@@ -139,3 +168,11 @@ def checked(+m: Reading,+d: Nat,+x: Z.Place,+a: Z.Signed,+b: Z.Signed,
             h: D.Rules(~Reading,~defect,m,D.det(d)),link: Change(x,a,b,defect(m,D.det(d)))) ->
   OnePlace(x):
   valued(~Reading,~defect,m,d,x,a,b,l,r,h,link)
+
+def basis(+d: Nat,+r: Nat,+w: Nat,+x: Z.Place,+g: G.Matrix,+left: G.Matrix,+right: G.Matrix,
+          base: I.Shape(g,d,d),a: I.Shape(left,d,d),b: I.Shape(right,d,d),
+          nz1: {Q.zero_test(D.run(left,D.det(d))) == False{} : Bool},
+          nz2: {Q.zero_test(D.run(right,D.det(d))) == False{} : Bool},
+          h: Mixed(d,x,change(d,r,w,left),change(d,r,w,right),r,w,G.gram(left,g,right))) ->
+  DataAt(d,x):
+  forget(d,x,r,w,basis_at(d,r,w,x,g,left,right,base,a,b,nz1,nz2,h))

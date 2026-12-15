@@ -112,13 +112,18 @@ rows and index. [The return](return.bend) cancels the signed volume.
 including negative remainders and shifts.
 
 [The example](selected.bend) starts with the two-axis frame.
-`from_mixed` uses [two changes of basis](pairings.bend) at each
+`from_norms` uses [two changes of basis](pairings.bend) at each
 place. [The local proof](recombine.bend) derives the determinant
 inequality and [the index sum](index_cost.bend) uses the selected
-column count. Both heights then come from [one table](places.bend).
-Moving an allowance between places can invalidate the proof even
-when the total stays fixed. The [derivation](../../research/heights.md#computing-the-local-test)
-lists the required bounds. The global readings and window remain illustrative.
+column count. [The height calculation](height.bend) checks the
+rational norms, including a [reference Gram determinant](reference_gram.bend),
+against the same sites and weights. It derives all three bounds for
+[the shared table](places.bend). A [second factorization](redistribute.bend)
+preserves the product and total prices but changes which local
+allowances work. The [derivation](../../research/heights.md#checking-the-auxiliary-norms)
+lists the remaining hypotheses. The factors, weights and window in
+this example are illustrative.
+
 The [scale test](scale.bend)
 uses a strict power comparison to bound the column count before
 rounding. A [second path](batch_ceiling.bend) reads the rounded
