@@ -13,8 +13,7 @@ Thus the exact slack in the Hadamard inequality is the weight still present
 on the smaller subsets. For columns $(1,i)$ and $(1,1)$ the first reading is
 4 and the second is 2. Repeating $(1,i)$ instead leaves all 4 units on the
 empty subset. Run `bend bend/volume/check.bend --verdict` for the exact
-finite checks, including a return tested on the individual coefficients.
-The following induction is the general argument in prose.
+finite checks and the general path identities below.
 
 ## The return
 
@@ -36,6 +35,29 @@ $\lVert C_v u\rVert^2=\lVert v\rVert^2\lVert u\rVert^2$ **for every
 incoming state**. A unit column therefore gives an exact return. A zero
 column sends every coefficient to zero. No division or choice of pivot is
 needed.
+
+### Following each path in Bend
+
+[`paths.bend`](paths.bend) proves the sign and destination laws for any
+axes and any finite occupation mask, with zero padding. In the displayed
+recursion, descending to axis $i$ passes a minus sign for each occupied
+lower axis. Crossing there toggles bit $i$ and uses the conjugate coefficient
+exactly when $i$ was occupied. The sign parities use the low bit of the
+observed half adder.
+
+* `restored`, `positive` and `conjugate_pair` show that two steps at
+  $i$ restore every bit with positive sign and one conjugation. Their
+  complex multiplier is $|v_i|^2$.
+* `same_endpoint` and `opposite` show that two distinct steps in reverse
+  order reach the same bits with opposite signs. By `conjugation` each
+  factor keeps its conjugation choice. Complex multiplication commutes,
+  so the two contributions cancel.
+
+This pairs every cross term without enumerating the subsets. The passage
+from the bit paths to the linear expansion of `act` and the complex scalar
+identities are mathematical arguments here. The Bend checks also run both
+orders through `act` on an occupied first axis with coefficients $i$ and
+$1$, checking the output $-i$ on the second axis and exact cancellation.
 
 ## The readout
 

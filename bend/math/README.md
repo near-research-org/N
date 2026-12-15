@@ -65,6 +65,13 @@ uses predecessor $d+(1+d)e$ for inputs $d,e$. Equality compares the two
 accumulators of a difference in both directions. These are the operations in
 `3bf9ddd:nc/nt/grh/rational_slice.n`, using the observed binary gates.
 
+[`comparison.bend`](comparison.bend) checks these predicates on arbitrary
+binary inputs, including leading zeros and non-reduced fractions.
+`zero_ok` proves that the basis selector's zero test compares the two
+numerator values for equality. For $(p-n)/D$ and $(q-m)/E$, `le_ok`
+reduces the order test to $mD+pE\le qD+nE$ on naturals. Both denominators
+are successors, so this comparison preserves the order.
+
 For integer $d\ge0$, [`hasse.bend`](hasse.bend) takes the differences
 of the samples $1^d,2^d,\ldots,(d+1)^d$ and sums the first entry of each
 row divided by its one-based row number. Each difference lowers the degree,

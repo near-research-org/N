@@ -1,6 +1,7 @@
 import Base
 import ../adder/binary.bend as B
 import ./rational.bend as Q
+import ./comparison.bend as Comparison
 import ./hasse.bend as H
 import ./eta.bend as E
 
