@@ -162,10 +162,17 @@ def attach(duplicate: Bool,m: Nat,v: S.Vector,rest: Build) -> Build:
     case False{} 1n+p Counted{tail}: Counted{F.At{p,v} <> tail}
     case _ _ _: NoTable{}
 
-def entries(~back: Nat -> Nat -> Nat,~value: Nat -> S.Vector,+c: Cut,ts: R.Labels) -> Build:
+# Pass the number of representatives to a value that may itself
+# be a sum over those representatives.
+def populate(~back: Nat -> Nat -> Nat,~value: @+r:Nat -> @+t:Nat -> S.Vector,
+             +r: Nat,+c: Cut,ts: R.Labels) -> Build:
   match ts:
     case Nil{}: Counted{[]}
-    case +t <> +tail: attach(R.has(t,tail),count(~back,c,t),value(t),entries(~back,~value,c,tail))
+    case +t <> +tail: attach(R.has(t,tail),count(~back,c,t),value(r,t),populate(~back,~value,r,c,tail))
+
+def constant(~value: Nat -> S.Vector,+r: Nat,+t: Nat) -> S.Vector: value(t)
+def entries(~back: Nat -> Nat -> Nat,~value: Nat -> S.Vector,+c: Cut,ts: R.Labels) -> Build:
+  populate(~back,~(constant(~value)),0n,c,ts)
 
 def table(~back: Nat -> Nat -> Nat,~value: Nat -> S.Vector,+c: Cut) -> Build:
   match c:

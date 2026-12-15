@@ -2,6 +2,7 @@ import Base
 import ./chain_sample.bend as ChainSample
 import ./datum_sample.bend as Datum
 import ./unfold_sample.bend as Unfold
+import ./stage_sample.bend as Stage
 import ./class_sample.bend as ClassSample
 import ./mean_sample.bend as MeanSample
 import ../math/rational.bend as Q
@@ -66,7 +67,7 @@ def sweep(n: Nat) -> Bool:
 def main() -> Bool:
   matches(0n,0n) && matches(1n,3n) && matches(3n,1n) &&
     MeanSample.matches() && ClassSample.matches() && ChainSample.matches() && Datum.matches() &&
-    Unfold.matches() && sweep(5n) &&
+    Unfold.matches() && Stage.matches() && sweep(5n) &&
     Bool.not(Orbit.check([Sign.entry(Sign.point(2n,0n,0n,1n),Sign.point(1n,0n,0n,0n))],2n,6n)) &&
     image(H.lift(P.quad(),1n,Q.natural(1n),5n),0n,1n) &&
     image(H.lift(P.quad(),1n,Q.natural(2n),5n),1n,0n)

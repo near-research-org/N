@@ -278,9 +278,19 @@ separately when using a step's squared norm bound.
 [The cut calculation](cut.bend) constructs the weighted table by
 counting inverse images. It checks the reindexings of the covering
 labels and proves that the weights at each covered point sum to the
-common denominator. [The five-point proof](unfold_sample.bend) also
-regroups the sum by cut point for arbitrary vector inputs. See
-[the derivation](../../research/short.md#computing-the-cover-multiplicities).
+common denominator. [Regrouping](unfold.bend) proves the equality of
+the two summation orders for a checked finite cover. [The table
+construction](unfold_table.bend) and [traversal proof](table_fold.bend)
+apply it to arbitrary vector inputs. See the [five-point example](unfold_sample.bend).
+
+[`stage_cut.bend`](stage_cut.bend) builds a candidate cut from an
+orbit scan and searches powers of the level norm for a denominator.
+Call `check` on the returned candidate, including at the search limit.
+`stage` derives the unfolding identity, exact weights and
+[path count and weight bound](table_mass.bend) from a successful check.
+[A fixed point](fixed_point.bend) can rule out every power of a proposed
+base. See the [triangle example](stage_sample.bend) and
+[derivation](../../research/short.md#choosing-the-finite-cut-and-its-denominator).
 
 [`jet_chain.bend`](jet_chain.bend) multiplies signed integer matrices
 into vectors, checking dimensions and a squared norm bound at every

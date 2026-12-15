@@ -351,8 +351,32 @@ $$
 $$
 Consequently the weighted sum of arbitrary readings over any list
 of covered points is $D$ times their ordinary sum. This proof uses
-the finite reindexings alone. Identifying the representatives with
-the required quotient remains a geometric input.
+the finite reindexings alone.
+
+### Unfolding a finite sum
+
+We can now regroup the contributions by **cut point**. Given a finite domain
+$Y$, let $a_k$ and $b_k$ be the proposed forward and inverse maps for
+representative $k$. For each $k$ the [checker](../bend/volume/unfold.bend)
+filters the domain to those $t$ with $b_k(t)\in T$. It checks that
+their inverse images form a permutation of $T$ and that
+$a_k(b_k(t))=t$ on every hit. Neither test reads the vectors.
+
+Let $f$ assign a signed vector to each point. For any subsequent
+matrix chain and coordinate, write $L$ for the resulting linear test.
+Induction on the number of representatives gives
+$$
+\sum_{x\in T} c(x) L\left(\sum_k f(a_k(x))\right)
+=\sum_{t\in Y}\left(\sum_{k\in H(t)}c(b_k(t))\right)L(f(t))
+=D\sum_{t\in Y}L(f(t)).
+$$
+At each step, removing one representative on the left removes
+precisely its hits on the right. The weights stay fixed at the
+values for the whole cover during this induction. The last equality
+uses the partition identity above. [The table proof](../bend/volume/unfold_table.bend)
+applies this to both stored components of each coordinate of the
+actual matrix computation. [The traversal lemma](../bend/volume/table_fold.bend)
+accounts for the table's descending index order.
 
 In the [example](../bend/volume/datum_sample.bend) the cut is
 $\{0,1,2\}$. The two representatives are the identity and the
@@ -370,8 +394,45 @@ The proof works on both binary components after any further sequence
 of matrix maps. Extending the three tensor values by $f_3=f_0$ and
 $f_4=f_1$ makes each pair twice its cut value. Cancelling the factor
 of two identifies the five-point sum with the three-term calculation.
-The general partition identity holds for any checked cover. This
-second regrouping proof uses the particular five-point action.
+
+### Choosing the finite cut and its denominator
+
+Following the [orbit construction](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/IntegralAsCosetSum.lean#L26-L51),
+[the finite search](../bend/volume/stage_cut.bend) takes the first
+uncovered candidate and adds its subgroup images, discarding duplicates.
+It checks that the supplied subgroup maps permute the cut and tries
+successive powers of the level norm for $D$. The last candidate must
+still pass all exact division and covering checks. The resulting
+certificate works for every vector input and subsequent matrix test.
+
+[The path count and mass bound](../bend/volume/table_mass.bend)
+give one path per cut point. Each coefficient satisfies $c(x)m(x)=D$
+with $m(x)\ge 1$. Thus the total weight of the emitted paths is at most
+$D|T|$. Dividing by $D$ gives a sum of absolute coefficients at most
+$|T|$. These rational coefficients are fixed by every field automorphism.
+This is the one-stage estimate used in the [unfolding induction](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/SeesawTheorem.lean#L95-L120).
+
+In the [seven-point test](../bend/volume/stage_sample.bend), three
+rotations act on two triangles and fix a seventh point. The subgroup
+interchanges corresponding vertices. The scan selects points $5,2,6$.
+Their multiplicities are $1,1,3$, so $D=3$ gives weights $3,3,1$.
+The input at label $t$ has stored components $(t,1)$. The original
+sum gives $(21,7)$ and the cleared table gives $(63,21)$. Reversing
+only the forward map fails even though each triangle still contains
+the same three values.
+
+There is also a [general obstruction](../bend/volume/fixed_point.bend).
+A point fixed by all $r\ge 2$ representatives has multiplicity zero
+if omitted and $r$ if included. Either it is uncovered or $r$ must
+divide $D$. When $q$ is invertible modulo $r$, so is every $q^e$.
+Hence no such power works. For the triangles this excludes every
+power of two for **every** candidate cut. This conclusion uses the
+fixed point, independently of the search limit.
+
+The finite calculation takes the maps and candidate domain as inputs.
+The identification with the adelic quotient, existence of suitable
+cuts with uniform size bounds, and composition of the admissible
+expansions across all stages remain open in N.
 
 ### Bounding the weighted sum
 

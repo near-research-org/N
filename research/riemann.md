@@ -151,8 +151,11 @@ points once and the combined integrand is invariant.
 [Two proofs of invariance](short.md#deriving-invariance-before-evaluation)
 use paired sign changes or permutations preserving cover multiplicities.
 The first supplies the invariance needed by the quadratic selection.
-[The second example](short.md#computing-the-cover-multiplicities)
-derives its weights from the overlap of two finite sets.
+[Finite unfolding](short.md#unfolding-a-finite-sum) constructs a
+weighted table and proves its agreement with the full sum for every
+vector input. [Cut selection](short.md#choosing-the-finite-cut-and-its-denominator)
+also bounds the total weight and rules out a whole family of denominators
+when the action has a common fixed point.
 Bend checks each matrix step, prices the weighted sum and recovers the
 savings from cancellation. Deriving the class data and actions from
 the geometry, expanding the invariant tensor with the required bounds,
