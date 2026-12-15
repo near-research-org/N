@@ -327,6 +327,26 @@ for the nested callback in the concrete unfolding call. The direct
 certificate checks the exact vector equality by reduction. See
 [the derivation](../../research/short.md#symmetry-of-the-joint-sum).
 
+For the [paired translation sum](../../research/short.md#projecting-paired-translations),
+use [translate_rank.layout](translate_rank.bend) with one bit per
+place and the list of middle ranks. A false bit selects a column,
+a true bit a row. The [residue index](split_residue.bend) uses
+base `1 + B.value(p)` and the least significant digit first.
+Use indices below `count(p,ms)`. Higher digits lie outside the layout.
+
+[vacuum.expand](vacuum.bend) keeps the coordinates on each term.
+The callback supplies the matrix chain at each index.
+[translated.coefficient](translated.bend) recovers the actual
+tree at any in-range index. At zero, the empty chain recovers the
+input exactly. For unreduced numerators,
+[integral_box.project](integral_box.bend) reduces both coordinates
+after adding integral offsets. The plain projector compares
+canonical coordinates directly. Use `vacuum.sum` to drop the labels
+and obtain a tree for the existing path and norm checks.
+[translate_action.all](translate_action.bend) propagates a certified
+symmetry of the input through this sum. The [example](vacuum_sample.bend)
+checks both operator orders and the effect of dropping a coordinate.
+
 When the cut points come with matrix representatives,
 [level_image](level_image.bend) checks the number of entries and
 distinguishes their reductions using [radix packing](../math/radix.bend).

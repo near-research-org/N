@@ -524,6 +524,64 @@ these for the adelic data and constructing the bounded expansion in
 [the good datum argument](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/GoodDatumExists.lean#L118-L132)
 remain open.
 
+### Projecting paired translations
+
+In the [paired translation sum](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L342-L347)
+a single vector of residues supplies shifts in a last column and a
+conjugate last row. The [projection argument](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/GoodDatumExists.lean#L84-L97)
+uses the box conditions on these two sides to isolate the zero
+residue. [Expanding all pairs](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/GoodDatumExists.lean#L99-L114)
+also incurs a cost in the number of terms.
+
+Here is the finite calculation. Take $f$ places, modulus $N>0$,
+and middle ranks $r_1,\ldots,r_s$. Use one digit per coordinate per
+place, so $d=f\sum_i r_i$. For each position specify which member of
+the pair sees its residue. Store a digit $a$ in the corresponding
+column or row, as $(a,0)$ or $(0,a)$. These labels identify local
+residue classes in the two charts. [Packing and unpacking](../bend/math/radix_complete.bend)
+give all codes $0\le j<N^d$. [Recombining](../bend/volume/split_residue.bend)
+the entries in each position and packing again recovers $j$.
+
+At a coordinate with residue $a$, test whether $(kN+a)/N$ is integral
+by dividing its numerator. [Euclidean division](../bend/volume/integral_box.bend)
+returns remainder $a$ for every natural offset $k$ since $a<N$.
+Each position and side may use a different offset. Thus the box
+condition on both sides holds exactly at the zero residue. A repeated
+residue in a supplied sum contributes twice. Discarding either side
+can also admit a second term.
+
+For a weighted tree $t$, let $L_j$ be a supplied chain of signed
+linear maps with $L_0$ the empty chain. Write $E(t)$ for the sum
+with $L_jt$ stored at the paired coordinates of $j$.
+[Coefficient recovery](../bend/volume/translated.bend) holds at
+every index, before reading a vector coordinate. Selecting the
+origin $P$ therefore gives $PE(t)=t$. [Re-expansion](../bend/volume/vacuum.bend)
+fixes the image and satisfies $(EP)^2=EP$ on arbitrary input sums.
+
+Counting the actual matrix paths, or summing their integer weights,
+multiplies the input amount by exactly $N^d$. If $r_i\le r$ for
+each $i$, the [rank bound](../bend/volume/translate_rank.bend) is
+$
+N^{f\sum_i r_i}\le (N^{fr})^s.
+$
+This counts the expansion. The norm of a matrix on each path needs
+its own estimate.
+
+For a certified word $K$ fixing the input, [the symmetry proof](../bend/volume/translate_action.bend)
+with suffix $L_j$ followed by any later test gives
+$\sum_j L_j K t=\sum_j L_j t$. The order is essential. Take the
+[previous example](../bend/volume/vacuum_sample.bend) with input
+$(180,100,100,100)$, four binary translations, a swap of the two
+blocks on the first factor and a sign change on the second.
+There are 36 paths of total weight 100. Summing after the two input
+swaps gives $(560,0,560,0)$ as before. Applying their simultaneous
+reflection **after** summing gives $(-560,0,-560,0)$.
+
+The proof uses a supplied split into local coordinates and supplied
+linear maps. The identification of the adelic box projection with
+this residue test, the Heisenberg operators with their complex phases
+and admissibility of the resulting translates remain open in N.
+
 ### Counting the reduced matrices
 
 The [unfolding proof](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/SeesawTheorem.lean#L115-L123)

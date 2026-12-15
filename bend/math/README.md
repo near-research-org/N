@@ -18,7 +18,9 @@ $b>0$ it stores $x\bmod b$ in the low digit and multiplies the code
 of the remaining entries by $b$. `limit` proves that $d$ entries fit
 below $b^d$. Euclidean division recovers the digits even for inputs
 with spare high bits. `same` proves equal codes of the same width have
-identical reduced entries. In base five, packing $[8,4,0]$ gives $23$
+identical reduced entries. The [reverse direction](radix_complete.bend)
+proves that unpacking any code below $b^d$ gives exactly $d$ entries
+and repacking returns the same code. In base five, packing $[8,4,0]$ gives $23$
 and decoding at width three returns $[3,4,0]$. See the
 [public API checks](../examples/check.bend).
 

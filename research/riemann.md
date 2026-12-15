@@ -164,6 +164,9 @@ given the local divisibility witnesses.
 lifts actions checked on whole tuples through all stages. Each
 generator can permute different inputs. Cancelling the common
 denominator transfers the result to the original domain.
+[Paired translations](short.md#projecting-paired-translations)
+give a finite residue projection and a bound on the expanded
+path weight for supplied linear maps. The order of the maps matters.
 [The matrix count](short.md#counting-the-reduced-matrices) derives
 the uniform bound for the empty set of twist places when the supplied
 representatives reduce to distinct matrices. It also bounds the
