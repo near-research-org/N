@@ -1,0 +1,19 @@
+name = "ftn"
+defaultTargets = ["FTN"]
+
+[[lean_lib]]
+name = "N"
+srcDir = "Theory of N"
+
+[[lean_lib]]
+name = "Hilbert"
+srcDir = "Hilbert's Problems"
+roots = [
+  "«01 - Continuum Hypothesis»",
+  "«02 - Consistency of Arithmetic»",
+  "«06 - Axiomatization of Physics»",
+  "«17 - Sums of Squares of Rational Functions»"
+]
+
+[[lean_lib]]
+name = "FTN"
