@@ -275,6 +275,13 @@ actions for each image and derives the finite mean. See the
 The invariance check uses the matrix entries. Apply `jet_chain.valid`
 separately when using a step's squared norm bound.
 
+[The cut calculation](cut.bend) constructs the weighted table by
+counting inverse images. It checks the reindexings of the covering
+labels and proves that the weights at each covered point sum to the
+common denominator. [The five-point proof](unfold_sample.bend) also
+regroups the sum by cut point for arbitrary vector inputs. See
+[the derivation](../../research/short.md#computing-the-cover-multiplicities).
+
 [`jet_chain.bend`](jet_chain.bend) multiplies signed integer matrices
 into vectors, checking dimensions and a squared norm bound at every
 step. `bound` prices the weighted sum. `uniform` uses one limit for

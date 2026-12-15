@@ -150,7 +150,9 @@ now reduces a level to representatives when the action covers its
 points once and the combined integrand is invariant.
 [Two proofs of invariance](short.md#deriving-invariance-before-evaluation)
 use paired sign changes or permutations preserving cover multiplicities.
-The first supplies the quadratic selection for every target and coordinate.
+The first supplies the invariance needed by the quadratic selection.
+[The second example](short.md#computing-the-cover-multiplicities)
+derives its weights from the overlap of two finite sets.
 Bend checks each matrix step, prices the weighted sum and recovers the
 savings from cancellation. Deriving the class data and actions from
 the geometry, expanding the invariant tensor with the required bounds,

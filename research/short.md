@@ -330,8 +330,48 @@ $68-58=2(9-4)$. Replacing $2y-x$ with $y-x$ leaves the last coordinate
 unchanged but fails the vector check.
 
 These results certify supplied finite actions. The adelic classes,
-the reduction of the integral to that finite data and the admissible
+the reduction of the integral to those finite data and the admissible
 expansion in translates with the required bounds remain open in N.
+
+### Computing the cover multiplicities
+
+The [compact definition](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/IntegralAsCosetSum.lean#L17-L21)
+counts cosets whose inverse action sends a point into a finite cut.
+The [integral calculation](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/IntegralAsCosetSum.lean#L78-L104)
+uses the sum of their reciprocal multiplicities.
+
+Given a finite cut $T$ and numbered representatives, [Bend](../bend/volume/cut.bend)
+forms $H(t)=\{k:k^{-1}t\in T\}$ by testing membership once per label.
+Let $m(t)=|H(t)|$. For every $k\in H(t)$, a checked reindexing
+from $H(t)$ onto $H(k^{-1}t)$ proves their sizes equal. The checker
+requires $D>0$ and exact division $c(t)m(t)=D$. This excludes an
+uncovered point. Summing the actual weights at the inverse images gives
+$$
+\sum_{k\in H(t)} c(k^{-1}t)=m(t)c(t)=D.
+$$
+Consequently the weighted sum of arbitrary readings over any list
+of covered points is $D$ times their ordinary sum. This proof uses
+the finite reindexings alone. Identifying the representatives with
+the required quotient remains a geometric input.
+
+In the [example](../bend/volume/datum_sample.bend) the cut is
+$\{0,1,2\}$. The two representatives are the identity and the
+involution exchanging $0,3$ and $1,4$ and fixing $2$. The second
+copy of the cut is $\{3,4,2\}$. Thus the multiplicities on the
+first copy are $1,1,2$. These computed counts supply the weighted
+table used by the tensor calculation above.
+
+[Regrouping by cut point](../bend/volume/unfold_sample.bend) gives,
+for arbitrary vectors $f_0,\ldots,f_4$,
+$$
+2(f_0+f_3)+2(f_1+f_4)+(f_2+f_2)=2\sum_{j=0}^4 f_j.
+$$
+The proof works on both binary components after any further sequence
+of matrix maps. Extending the three tensor values by $f_3=f_0$ and
+$f_4=f_1$ makes each pair twice its cut value. Cancelling the factor
+of two identifies the five-point sum with the three-term calculation.
+The general partition identity holds for any checked cover. This
+second regrouping proof uses the particular five-point action.
 
 ### Bounding the weighted sum
 
