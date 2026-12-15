@@ -85,9 +85,6 @@ def empty_cost() -> {K.check(1n,1n,0n,Q.unit(5n)) == True{} : Bool}: {==}
 # coverage. Repeating each direction inside its own block hides in the energy.
 def unit_frame() -> {M.check(2n,1n,Q.natural(100n),[[a()],[b()]]) == True{} : Bool}: {==}
 def concentrated() -> {M.check(2n,1n,Q.natural(9n),[[a()],[a()]]) == False{} : Bool}: {==}
-def repeated_blocks() -> F.Family: [[a(),a()],[b(),b()]]
-def balanced_energy() -> Q.same(M.energy(repeated_blocks(),repeated_blocks()),Q.natural(8n)): {==}
-def repeated_fails() -> {M.check(2n,2n,Q.natural(9n),repeated_blocks()) == False{} : Bool}: {==}
 def trivial_family() -> {M.check(2n,1n,Q.natural(9n),[]) == False{} : Bool}: {==}
 def uneven() -> F.Family: [[a()],[b()],[a()]]
 def tight() -> {M.check(2n,1n,Q.natural(18n),uneven()) == True{} : Bool}: {==}
@@ -101,3 +98,19 @@ def full_path() -> {certified_selection(2n,1n,Q.natural(18n),uneven()) == True{}
 # Failing the sufficient test alone does not imply a stalled selection.
 def still_fills() ->
   {F.passes(F.select(2n,1n,Q.natural(19n),uneven()),2n,1n,Q.natural(19n)) == True{} : Bool}: {==}
+
+# Same nine columns, same total energy, different grouping. In dimension
+# three at x=9 the initial step must gain at least 7/6 dimensions.
+def separated() -> F.Family:
+  +c = third_axis()
+  [[a(),a(),a()],[b(),b(),b()],[c,c,c]]
+def mixed_row() -> F.Block: [a(),b(),third_axis()]
+def mixed() -> F.Family:
+  +row = mixed_row()
+  [row,row,row]
+def same_energy() -> Q.same(M.energy(separated()),M.energy(mixed())): {==}
+def energy_value() -> Q.same(M.energy(mixed()),Q.natural(27n)): {==}
+def separated_fails() -> {M.check(3n,3n,Q.natural(9n),separated()) == False{} : Bool}: {==}
+def separated_stalls() -> {stuck(F.select(3n,3n,Q.natural(9n),separated())) == True{} : Bool}: {==}
+def mixed_fills() -> {certified_selection(3n,3n,Q.natural(9n),mixed()) == True{} : Bool}: {==}
+def one_move() -> {translates(F.select(3n,3n,Q.natural(9n),mixed())) == [0n] : List<&2,Nat>}: {==}

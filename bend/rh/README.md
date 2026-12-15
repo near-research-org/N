@@ -64,3 +64,15 @@ volume and index estimates from the same local losses. Both enter the final
 certificate. [The height argument](../../research/heights.md) explains how
 the forward and reverse bounds share one additive reading. [The RH reduction](../../research/riemann.md) gives the
 specialization and references for each one.
+
+## Where the rank input comes from
+
+[`spread.bend`](spread.bend) checks a separate implication. The
+[weighted maximum](../../research/moment.md) splits into a fixing set
+and the singular remainder. The proof cancels the strictly positive
+retained fraction and uses the resulting moment bound in the
+[frame inequality](../../research/spread.md). A bound on the mean
+inverse-image rank guarantees a qualifying translate via
+[`average.bend`](../volume/average.bend). The [halving argument](../../research/filling.md)
+then supplies the rank and the number of batches used by `prime_bound`.
+The geometric interpretations linking these checks are in prose.

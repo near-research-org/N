@@ -20,10 +20,12 @@ def against(cols: F.Block, +all: F.Family) -> Q.Q:
     case Nil{}: Q.natural(0n)
     case a <> rest: Q.add(one_column(a,all),against(rest,all))
 
-def energy(blocks: F.Family, +all: F.Family) -> Q.Q:
+def cross(blocks: F.Family, +all: F.Family) -> Q.Q:
   match blocks:
     case Nil{}: Q.natural(0n)
-    case cols <> rest: Q.add(against(cols,all),energy(rest,all))
+    case cols <> rest: Q.add(against(cols,all),cross(rest,all))
+
+def energy(+blocks: F.Family) -> Q.Q: cross(blocks,blocks)
 
 def parts(positive: Bool, x: Q.Q, y: Q.Q) -> Q.Q:
   match positive:
@@ -63,7 +65,7 @@ def loss(blocks: F.Family) -> Q.Q:
 # For N columns and inverse tolerance x require
 # x (D * energy + 2 N * loss) <= (x + 2) N^2.
 def test(d: Nat, +n: Q.Q, +x: Q.Q, +blocks: F.Family) -> Bool:
-  cost = Q.mul(Q.natural(d),energy(blocks,blocks))
+  cost = Q.mul(Q.natural(d),energy(blocks))
   error = Q.mul(Q.mul(Q.natural(2n),n),loss(blocks))
   Q.le(Q.mul(x,Q.add(cost,error)),Q.mul(Q.add(x,Q.natural(2n)),Q.mul(n,n)))
 

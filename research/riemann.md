@@ -92,7 +92,10 @@ be $1/2$ under the cited results.
 ## What remains to reproduce inside N
 
 The universal sign inputs need constructions, especially the common
-family and both heights. The analytic window, the one-sided criterion
+family and both heights. For the family, the [moment argument](moment.md)
+still uses an external bound on fixing sets. The [frame test](spread.md)
+also needs the amplitude, projection and ramification estimates at every
+required scale. The analytic window, the one-sided criterion
 (including the twist avoiding zeros), and the functional equation need
 native proofs. The [prefix reduction](../bend/flow/README.md) needs the geometric estimate
 only at the running masses. The [fourth-power variant](fourth-powers.md)

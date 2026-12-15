@@ -6,6 +6,22 @@ block at **every** step. This develops the finite averaging calculation
 in `3bf9ddd:nc/nt/grh/enough_forms.n` and separates the operator argument
 from the arithmetic of the Poincaré series.
 
+## Same columns, different outcomes
+
+Take three copies each of three mutually orthogonal unit vectors
+$a,b,c$. Use three columns per block, dimension 3 and $x=9$.
+The [Bend check](../bend/volume/check.bend) compares
+
+| Blocks | Global frame energy | First gain | Search |
+|---|---|---|---|
+| $(a,b,c),(a,b,c),(a,b,c)$ | 27 | 3 | Fills in one block |
+| $(a,a,a),(b,b,b),(c,c,c)$ | 27 | 1 at most | Stalls immediately |
+
+The initial gain threshold is $7/6$. Both full families span the
+space. Only the first offers a qualifying first move. The energy here
+is a sum of squared inner products of columns. It has no units of
+particle energy. The obstruction is the dependence **inside** a block.
+
 ## Two readings
 
 Take $g>0$ blocks $A_s:\mathbb C^V\to\mathbb C^D$ with $D,V>0$.
@@ -95,15 +111,10 @@ the filling size parameter.
    $I-R=B_1+B_2-B_1 B_2\le B_1+B_2$, the projection loss costs
    at most $4hV$ per block. Together $e\le5h$. This argument uses
    the sharper column estimates in place of the rational entry bound.
-3. Orthogonal compression by $R$ cannot increase the Hilbert–Schmidt
-   norm of $\sum_s P_s P_s^*$. Its squared norm is
-   $g\sum_s\|P^*\rho(s)P\|_{HS}^2$ by translation. Apply the
-   [positive-type energy bound](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/Moments.lean#L226-L230)
-   with empty fixing set. The kernel is the inner product of the
-   translated operators $P_sP_s^*$, and the amplitude bound is equality.
-   The sum is at most $(1+9h)V^2/(\text{Bessel degree}\cdot\text{mass})$.
-   By the [row dimension bound](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/RowDimension.lean#L15-L16)
-   this gives $M\le1+9h$.
+3. The [maximum over vector constraints](moment.md) bounds $M$ by a
+   weighted stabilizer mass. Splitting that mass into a fixing set and
+   singular minors yields $M\le1+9h$. The signed calculation is checked
+   by `moment_bound`.
 4. Precomposition with the [ramifying map](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Columns/ChainValuation.lean#L236-L238)
    costs $r=\#\mathrm{piPlaces}/(N_{\rm level}-1)$ in inverse-image
    fraction. Here $N_{\rm level}$ is the level prime. The
