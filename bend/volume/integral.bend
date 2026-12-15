@@ -3,7 +3,7 @@ import ../math/units.bend as U
 import ../math/local.bend as L
 import ../math/rational.bend as Q
 import ./determinant.bend as D
-import ./selection.bend as S
+import ../adder/proof.bend as P
 
 def Row(xs: List<&2,Q.Q>,+p: Nat) -> Type:
   match xs:
@@ -26,7 +26,7 @@ def read(+xs: List<&2,Q.Q>,+p: Nat,+i: Nat,h: Row(xs,p),-T: Type,
       (head,rest) = h
       (+u,both) = head
       (+q,eq) = both
-      S.twice(Nat.mul(L.size(x),u),1n+Nat.mul(q,p),eq,T,
+      P.duplicate(Nat.mul(L.size(x),u),1n+Nat.mul(q,p),eq,T,
         a => b => k(((u,q,a),rest),(u,q,b)))
     case +x <> +tail 1n+j:
       (head,rest) = h

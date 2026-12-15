@@ -38,6 +38,27 @@ same [binary long division](../primes/euclid.bend) as the prime scan.
 These arithmetic statements hold for every modulus at least two.
 The interpretation as a prime valuation uses a prime modulus.
 
+## Factorizations and the rational product formula
+
+[Cofactor uniqueness](cofactor.bend) proves that if a positive
+integer is a power of the modulus times an invertible cofactor,
+the division counter returns the specified exponent. An attempted
+early stop would give a nonzero remainder at an exact multiple.
+Another division after the last power would divide the cofactor.
+
+[The profile proof](profile.bend) runs that argument at every
+site. A complete profile reconstructs the integer by multiplication
+and gives a modular inverse after removing each listed power.
+`exact` checks the whole vector of exponents against the measured
+counter, so even two profiles with the same weighted sum must agree
+coordinate by coordinate for the same input and sites. `outside`
+gives order zero at any modulus where all contributing bases are
+invertible. `formula` proves signed cancellation for a nonzero
+fraction with complete profiles on both sides. The
+[checks](check.bend) include 54/12, an omitted factor and a repeated
+base. [The height proof](../rh/height.bend) uses the same equality
+before summing signed local bounds.
+
 ## Fixed-point logarithms for the prime scan
 
 For positive integer $n$ pass the bits of $n-1$ to `log(places,pred)`

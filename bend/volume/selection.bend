@@ -115,17 +115,14 @@ def Resume(ok: States,n: Nat,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits) -> Type:
     Ledger(gs,C.width(d),v,C.edge(d,e),Nat.mul(d,B.value(p)),x) ->
     ok(G.count(gs),Nat.add(C.edge(d,e),x)) -> Tight(ok,d,v,p,e)
 
-def Both(+a: Nat,+b: Nat) -> Type: ({a == b : Nat} & {a == b : Nat})
-def copy(+a: Nat,+b: Nat,h: {a == b : Nat}) -> Both(a,b):
-  %h : Both(a,_)
-  ({==},{==})
+def Both(+a: Nat,+b: Nat) -> Type: P.Both(a,b)
+def copy(+a: Nat,+b: Nat,h: {a == b : Nat}) -> Both(a,b): P.copy(a,b,h)
 
 def use(-T: Type,+a: Nat,+b: Nat,pair: Both(a,b),k: {a == b : Nat} -> {a == b : Nat} -> T) -> T:
-  (i,j) = pair
-  k(i,j)
+  P.use(T,a,b,pair,k)
 
 def twice(+a: Nat,+b: Nat,h: {a == b : Nat},-T: Type,k: {a == b : Nat} -> {a == b : Nat} -> T) -> T:
-  use(T,a,b,copy(a,b,h),k)
+  P.duplicate(a,b,h,T,k)
 
 def retain(+d: Nat,+v: Nat,+t: Nat,+p: B.Bits,+e: B.Bits,pos: M.Le(1n,d),
            h: (M.Le(2n,T.index(p,e)) & Cost(d,v,p,e,t))) ->

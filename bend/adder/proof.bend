@@ -186,3 +186,16 @@ def add_right(+w: Nat,+a: Nat,+b: Nat) ->
       %Equal.sym(Nat,Nat.mul(k,Nat.add(a,b)),Nat.add(Nat.mul(k,a),Nat.mul(k,b)),add_right(k,a,b)) :
         {Nat.add(Nat.add(a,b),_) == Nat.add(Nat.mul(1n+k,a),Nat.mul(1n+k,b)) : Nat}
       interchange(a,b,Nat.mul(k,a),Nat.mul(k,b))
+
+# Two uses of a natural equality in an affine proof.
+def Both(+a: Nat,+b: Nat) -> Type: ({a == b : Nat} & {a == b : Nat})
+def copy(+a: Nat,+b: Nat,h: {a == b : Nat}) -> Both(a,b):
+  %h : Both(a,_)
+  ({==},{==})
+
+def use(-T: Type,+a: Nat,+b: Nat,pair: Both(a,b),k: {a == b : Nat} -> {a == b : Nat} -> T) -> T:
+  (i,j) = pair
+  k(i,j)
+
+def duplicate(+a: Nat,+b: Nat,h: {a == b : Nat},-T: Type,k: {a == b : Nat} -> {a == b : Nat} -> T) -> T:
+  use(T,a,b,copy(a,b,h),k)

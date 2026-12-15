@@ -9,6 +9,9 @@ import ./eta.bend as E
 import ./log_proof.bend as Log
 import ./multiplicity.bend as V
 import ./local.bend as Local
+import ./profile.bend as Sites
+import ./units.bend as Units
+import ../adder/monotone.bend as M
 
 def residue() -> Q.same(H.regular(0n),Q.natural(1n)): {==}
 def at_zero() -> Q.same(H.zeta(0n),Q.frac(0n,1n,1n)): {==}
@@ -59,3 +62,33 @@ def order_three() -> V.Factors(54n,1n,3n):
   V.exact(padded(),1n,{==})
 
 def sixteenths() -> {Local.order(Local.denominator(Q.frac(0n,3n,15n)),0n) == 4n : Nat}: {==}
+
+# 54/12 is deliberately unreduced. Both primes occur on both sides.
+def support() -> Sites.Sites: [Sites.At{0n,1n},Sites.At{1n,2n}]
+
+def top() -> Sites.Complete(support(),padded(),[1n,3n]):
+  ({==},({==},((1n,13n,{==}),((2n,1n,{==}),{==}))))
+
+def bottom() -> Sites.Complete(support(),B.encode(12n),[2n,1n]):
+  ({==},({==},((1n,1n,{==}),((1n,1n,{==}),{==}))))
+
+def product_formula() ->
+  {Nat.add(7n,Sites.weight(support(),Sites.read(support(),B.encode(12n)))) ==
+   Nat.add(4n,Sites.weight(support(),Sites.read(support(),padded()))) : Nat}:
+  Sites.formula(support(),padded(),B.encode(12n),[1n,3n],[2n,1n],top(),bottom())
+
+def outside_five() -> {Local.order(padded(),3n) == 0n : Nat}:
+  Sites.outside(support(),padded(),[1n,3n],3n,top(),((3n,1n,{==}),((2n,1n,{==}),{==})))
+
+# Multiplication alone would accept 2*2 = 4. Its two copies of the
+# prime cannot both claim to have counted the entire order.
+def repeated(-T: Type,h: Sites.Complete([Sites.At{0n,1n},Sites.At{0n,1n}],B.encode(4n),[1n,1n])) -> T:
+  (_,both) = h
+  (_,units) = both
+  (bad,_) = units
+  Units.exclude(T,2n,1n,0n,bad,{==})
+
+def omitted(-T: Type,h: Sites.Complete([Sites.At{0n,1n}],padded(),[1n])) -> T:
+  (_,both) = h
+  (eq,_) = both
+  M.impossible(T,%eq : M.Le(3n,_) {==})
