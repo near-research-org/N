@@ -1,6 +1,7 @@
 import Base
 import ./words.bend as P
 import ./cone.bend as C
+import ./coeff.bend as R
 
 # Normalized by the total number of columns. Energy includes the target
 # dimension factor. The overlap and preimage refer to the same subspace.
@@ -99,6 +100,9 @@ def pos(b: Strict) -> P.Poly:
     case Retained{}: preserved()
     case Small{}: small()
 def Valid(p: P.Poly) -> Type: C.Cert<Input,Strict,gap,pos,p>
+def balance(+goal: P.Poly, +x: P.Poly, path: Valid(x), h: P.Closed(P.sub(goal,x))) -> Valid(goal):
+  C.Balance{x,path,R.agree(goal,x,h)}
+
 def given(+i: Input) -> Valid(gap(i)): C.Given{i,{==}}
 def pair(+i: Input,+j: Input) -> Valid(P.add(gap(i),gap(j))):
   C.Join{gap(i),gap(j),given(i),given(j),{==}}
@@ -113,15 +117,15 @@ def stretch_pos() -> Valid(stretch()):
 
 def leading_gap() -> P.Poly: P.sub(leading_cap(),top())
 def leading_bound() -> Valid(leading_gap()):
-  C.Balance{P.add(gap(Sieve{}),gap(LevelPairs{})),pair(Sieve{},LevelPairs{}),{==}}
+  balance(leading_gap(),P.add(gap(Sieve{}),gap(LevelPairs{})),pair(Sieve{},LevelPairs{}),{==})
 
 # Cauchy on the three amplitude vectors with weights 1,h^2,h^2.
 def three_squares() -> Valid(cauchy()):
   +first = P.add(gap(FirstSquare{}),gap(SecondSquare{}))
   +last = P.mul(weight(),gap(ThirdSquare{}))
-  C.Balance{P.add(first,last),
+  balance(cauchy(),P.add(first,last),
     C.Join{first,last,pair(FirstSquare{},SecondSquare{}),
-      C.Scale{weight(),gap(ThirdSquare{}),weight_pos(),given(ThirdSquare{}),{==}},{==}},{==}}
+      C.Scale{weight(),gap(ThirdSquare{}),weight_pos(),given(ThirdSquare{}),{==}},{==}},{==})
 
 def weighted_gap() -> P.Poly:
   P.add(P.mul(weight(),leading_gap()),P.add(gap(LowerLevels{}),gap(RemovedTail{})))
@@ -133,18 +137,18 @@ def weighted_bound() -> Valid(weighted_gap()):
 def full_gap() -> P.Poly: P.sub(full_cap(),fixed())
 def full_bound() -> Valid(full_gap()):
   +part = P.mul(stretch(),weighted_gap())
-  C.Cancel{Small{},C.Cancel{Small{},C.Balance{P.add(part,cauchy()),
+  C.Cancel{Small{},C.Cancel{Small{},balance(P.mul(weight(),full_gap()),P.add(part,cauchy()),
     C.Join{part,cauchy(),
       C.Scale{stretch(),weighted_gap(),stretch_pos(),weighted_bound(),{==}},
-      three_squares(),{==}},{==}}}}
+      three_squares(),{==}},{==})}}
 
 # h(1-16h) + h^2(4(1-h) + (5+2(1+h^2))(1-h^2)).
 def complement() -> P.Poly: P.sub(P.k(1n),small())
 def complement_pos() -> Valid(complement()):
   +rest = P.mul(P.k(15n),small())
-  C.Balance{P.add(gap(SmallScale{}),rest),
+  balance(complement(),P.add(gap(SmallScale{}),rest),
     C.Join{gap(SmallScale{}),rest,given(SmallScale{}),
-      C.Scale{P.k(15n),small(),C.Count{15n,{==}},small_pos(),{==}},{==}},{==}}
+      C.Scale{P.k(15n),small(),C.Count{15n,{==}},small_pos(),{==}},{==}},{==})
 
 def extra() -> P.Poly: P.add(P.k(7n),twice(weight()))
 def padding() -> P.Poly:
@@ -160,14 +164,14 @@ def slack() -> P.Poly: P.sub(fixed_cap(),full_cap())
 def slack_pos() -> Valid(slack()):
   +a = P.mul(small(),gap(SmallScale{}))
   +b = P.mul(weight(),padding())
-  C.Balance{P.add(a,b),
+  balance(slack(),P.add(a,b),
     C.Join{a,b,C.Scale{small(),gap(SmallScale{}),small_pos(),given(SmallScale{}),{==}},
-      C.Scale{weight(),padding(),weight_pos(),padding_pos(),{==}},{==}},{==}}
+      C.Scale{weight(),padding(),weight_pos(),padding_pos(),{==}},{==}},{==})
 
 def fixed_gap() -> P.Poly: P.sub(fixed_cap(),fixed())
 def fixing_bound() -> Valid(fixed_gap()):
-  C.Balance{P.add(slack(),full_gap()),
-    C.Join{slack(),full_gap(),slack_pos(),full_bound(),{==}},{==}}
+  balance(fixed_gap(),P.add(slack(),full_gap()),
+    C.Join{slack(),full_gap(),slack_pos(),full_bound(),{==}},{==})
 
 # At the maximizing vector constraints, the main and singular parts
 # have the same normalization. The retained fraction is 1 - h^2.
@@ -175,14 +179,14 @@ def peak_gap() -> P.Poly: P.sub(main_limit(),peak())
 def peak_bound() -> Valid(peak_gap()):
   +parts = P.add(fixed_gap(),gap(Singular{}))
   +union = P.mul(gap(UnionCost{}),peak())
-  C.Cancel{Retained{},C.Balance{P.add(parts,union),
+  C.Cancel{Retained{},balance(P.mul(preserved(),peak_gap()),P.add(parts,union),
     C.Join{parts,union,
       C.Join{fixed_gap(),gap(Singular{}),fixing_bound(),given(Singular{}),{==}},
-      C.Scale{gap(UnionCost{}),peak(),given(UnionCost{}),given(PeakNonnegative{}),{==}},{==}},{==}}}
+      C.Scale{gap(UnionCost{}),peak(),given(UnionCost{}),given(PeakNonnegative{}),{==}},{==}},{==})}
 
 def moment_bound() -> Valid(moment()):
-  C.Balance{P.add(peak_gap(),gap(CompressionEnergy{})),
-    C.Join{peak_gap(),gap(CompressionEnergy{}),peak_bound(),given(CompressionEnergy{}),{==}},{==}}
+  balance(moment(),P.add(peak_gap(),gap(CompressionEnergy{})),
+    C.Join{peak_gap(),gap(CompressionEnergy{}),peak_bound(),given(CompressionEnergy{}),{==}},{==})
 
 # For direct input blocks there is no further map, so ramification is zero.
 def frame() -> P.Poly: P.sub(limit(),P.add(energy(),twice(P.add(loss(),ramification()))))
@@ -190,20 +194,20 @@ def from_moments() -> Valid(frame()):
   +sides = P.add(gap(Left{}),gap(Right{}))
   +all = P.add(gap(Gram{}),sides)
   +rest = P.add(moment(),gap(Scale{}))
-  C.Balance{P.add(twice(all),rest),
+  balance(frame(),P.add(twice(all),rest),
     C.Join{twice(all),rest,
       double(all,C.Join{gap(Gram{}),sides,given(Gram{}),pair(Left{},Right{}),{==}}),
-      C.Join{moment(),gap(Scale{}),moment_bound(),given(Scale{}),{==}},{==}},{==}}
+      C.Join{moment(),gap(Scale{}),moment_bound(),given(Scale{}),{==}},{==}},{==})
 
 def mean_gap() -> P.Poly: P.sub(P.add(limit(),share()),twice(preimage()))
 def average(cert: Valid(frame())) -> Valid(mean_gap()):
   +steps = P.add(gap(Compression{}),gap(Ramify{}))
   +compress = twice(steps)
   +rest = P.add(gap(Square{}),compress)
-  C.Balance{P.add(frame(),rest),
+  balance(mean_gap(),P.add(frame(),rest),
     C.Join{frame(),rest,cert,
       C.Join{gap(Square{}),compress,given(Square{}),
-        double(steps,pair(Compression{},Ramify{})),{==}},{==}},{==}}
+        double(steps,pair(Compression{},Ramify{})),{==}},{==}},{==})
 
 def preimage_bound() -> Valid(mean_gap()): average(from_moments())
 

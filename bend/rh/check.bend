@@ -4,6 +4,7 @@ import ./volume.bend as V
 import ./short.bend as S
 import ./spread.bend as Spread
 import ./cone.bend as C
+import ./coeff.bend as R
 
 # Hypotheses for one shifted scale. All occurrences of the row family,
 # including the index, the dimension and the volume, refer to the same IDs.
@@ -97,6 +98,9 @@ def gap(t: Bound) -> P.Poly:
 def Valid(p: P.Poly) -> Type:
   C.Cert<Bound,Strict,gap,pos,p>
 
+def balance(+goal: P.Poly, +x: P.Poly, path: Valid(x), h: P.Closed(P.sub(goal,x))) -> Valid(goal):
+  C.Balance{x,path,R.agree(goal,x,h)}
+
 def premise(+t: Bound) -> Valid(gap(t)):
   C.Given{t,{==}}
 
@@ -110,7 +114,7 @@ def pair(+s: Bound, +t: Bound) -> Valid(P.add(gap(s),gap(t))):
   C.Join{gap(s),gap(t),premise(s),premise(t),{==}}
 
 def jet_bound() -> Valid(S.jet_gap()):
-  C.Balance{S.factorial_gap(),premise(Stirling{}),{==}}
+  balance(S.jet_gap(),S.factorial_gap(),premise(Stirling{}),{==})
 
 # Pay for the jet using the lower side of the level window.
 def height_bound() -> Valid(S.height_gap()):
@@ -118,24 +122,24 @@ def height_bound() -> Valid(S.height_gap()):
   +level = P.mul(gap(Level{}),S.a())
   +both = P.add(jet,level)
   +cost = gap(Correction{})
-  C.Balance{P.add(P.mul(S.tops(),both),cost),
+  balance(S.height_gap(),P.add(P.mul(S.tops(),both),cost),
     C.Join{P.mul(S.tops(),both),cost,
       C.Scale{S.tops(),both,premise(Tops{}),
         C.Join{jet,level,
           C.Scale{S.m(),S.jet_gap(),premise(Multiplicity{}),jet_bound(),{==}},
           product(Level{},Order{}),{==}},{==}},
-      premise(Correction{}),{==}},{==}}
+      premise(Correction{}),{==}},{==})
 
 def row_bound() -> Valid(S.row_gap()):
   +local = P.add(gap(LocalNorm{}),gap(Projection{}))
   +floor = P.add(gap(Floor{}),gap(Loss{}))
   +size = P.add(local,V.twice(floor))
   +cost = P.add(S.height_gap(),gap(Allowance{}))
-  C.Balance{P.add(size,cost),
+  balance(S.row_gap(),P.add(size,cost),
     C.Join{size,cost,
       C.Join{local,V.twice(floor),pair(LocalNorm{},Projection{}),
         C.Scale{P.k(2n),floor,C.Count{2n,{==}},pair(Floor{},Loss{}),{==}},{==}},
-      C.Join{S.height_gap(),gap(Allowance{}),height_bound(),premise(Allowance{}),{==}},{==}},{==}}
+      C.Join{S.height_gap(),gap(Allowance{}),height_bound(),premise(Allowance{}),{==}},{==}},{==})
 
 def short_rows() -> Valid(S.volume_gap()):
   C.Scale{V.n(),S.row_gap(),premise(RowCount{}),row_bound(),{==}}
@@ -143,19 +147,19 @@ def short_rows() -> Valid(S.volume_gap()):
 def index_bound() -> Valid(S.index_gap()):
   +cap = P.mul(gap(Translates{}),V.budget())
   +loss = P.mul(S.translates(),gap(Loss{}))
-  C.Balance{P.add(P.add(cap,loss),gap(LocalIndex{})),
+  balance(S.index_gap(),P.add(P.add(cap,loss),gap(LocalIndex{})),
     C.Join{P.add(cap,loss),gap(LocalIndex{}),
       C.Join{cap,loss,product(Translates{},BaseBudget{}),product(TranslateCount{},Loss{}),{==}},
-      premise(LocalIndex{}),{==}},{==}}
+      premise(LocalIndex{}),{==}},{==})
 
 def forward() -> P.Poly: P.add(forward_limit(),reverse())
 
 def complete_rows() -> Valid(forward()):
   +fill = P.mul(gap(Filling{}),gap(ExtraCost{}))
   +cap = gap(Completion{})
-  C.Balance{P.add(gap(Determinant{}),P.add(fill,cap)),
+  balance(forward(),P.add(gap(Determinant{}),P.add(fill,cap)),
     C.Join{gap(Determinant{}),P.add(fill,cap),premise(Determinant{}),
-      C.Join{fill,cap,product(Filling{},ExtraCost{}),premise(Completion{}),{==}},{==}},{==}}
+      C.Join{fill,cap,product(Filling{},ExtraCost{}),premise(Completion{}),{==}},{==}},{==})
 
 def formula() -> P.Poly:
   P.add(forward_limit(),V.times_d(P.sub(V.twice(V.limit()),V.height())))
@@ -164,10 +168,10 @@ def settle() -> Valid(formula()):
   +out = forward()
   +back = gap(ReverseLifts{})
   +base = V.times_d(gap(Normalization{}))
-  C.Balance{P.add(out,P.add(back,base)),
+  balance(formula(),P.add(out,P.add(back,base)),
     C.Join{out,P.add(back,base),complete_rows(),
       C.Join{back,base,premise(ReverseLifts{}),
-        by_positive(Dimension{},gap(Normalization{}),premise(Normalization{})),{==}},{==}},{==}}
+        by_positive(Dimension{},gap(Normalization{}),premise(Normalization{})),{==}},{==}},{==})
 
 def volume_bound() -> Valid(V.volume_slacks()):
   C.Join{S.volume_gap(),P.add(formula(),V.times_d(gap(LocalCost{}))),
@@ -184,8 +188,8 @@ def filling_bound() -> Valid(V.fill_slacks()):
 def limit_positive() -> Valid(V.limit()):
   +large = gap(LargeScale{})
   C.Scale{V.log_b(),V.budget(),
-    C.Balance{P.add(large,P.k(35n)),
-      C.Join{large,P.k(35n),premise(LargeScale{}),C.Count{35n,{==}},{==}},{==}},
+    balance(V.log_b(),P.add(large,P.k(35n)),
+      C.Join{large,P.k(35n),premise(LargeScale{}),C.Count{35n,{==}},{==}},{==}),
     premise(BaseBudget{}),{==}}
 
 def room() -> P.Poly: P.mul(gap(LargeScale{}),V.limit())
@@ -204,7 +208,7 @@ def available() -> Valid(total()):
 def cost_residual() -> P.Closed(P.sub(V.budget_gap(),V.times_d(total()))): {==}
 
 def budget_bound() -> Valid(V.budget_gap()):
-  C.Balance{V.times_d(total()),by_positive(Dimension{},total(),available()),cost_residual()}
+  balance(V.budget_gap(),V.times_d(total()),by_positive(Dimension{},total(),available()),cost_residual())
 
 def window_bound() -> Valid(V.window_slacks()):
   C.Join{gap(ScaleLimit{}),P.add(P.mul(V.width(),gap(Polar{})),gap(Remainder{})),
@@ -215,9 +219,9 @@ def window_bound() -> Valid(V.window_slacks()):
 def prime_bound() -> Valid(P.sub(V.target(),V.err())):
   +left = P.add(V.volume_slacks(),V.fill_slacks())
   +right = P.add(V.budget_gap(),V.times_d(V.window_slacks()))
-  C.Cancel{Width{},C.Cancel{Dimension{},C.Balance{P.add(left,right),
+  C.Cancel{Width{},C.Cancel{Dimension{},balance(V.times_d(V.window_goal()),P.add(left,right),
     C.Join{left,right,
       C.Join{V.volume_slacks(),V.fill_slacks(),volume_bound(),filling_bound(),{==}},
       C.Join{V.budget_gap(),V.times_d(V.window_slacks()),budget_bound(),
         by_positive(Dimension{},V.window_slacks(),window_bound()),{==}},{==}},
-    V.combined_residual()}}}
+    V.combined_residual())}}

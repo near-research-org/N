@@ -9,19 +9,29 @@ of dimension D and signed remainder R. Positive and negative terms travel in
 separate lists. Addition merges lists, subtraction swaps the second pair,
 and multiplication concatenates each pair of words with the appropriate sign.
 Coefficients use the binary adder and multiplier from the measured spin table.
-Bend checks equality of the two resulting lists, including every word and
-multiplicity. No values of D, R, or the other variables enter the calculation.
+No values of D, R, or the other variables enter the calculation.
 
-The interpretation in an arbitrary ring is a mathematical step outside Bend.
-Read a list as the sum of its words, each repeated by its count. Insertion
-preserves that sum because the comparator returns EQ only for identical
-words (induction on both lists), and a merged count adds the multiplicities.
-Each row of a product prefixes the same word and multiplies counts.
-Distributivity then gives the four sign combinations in `mul`. Consequently
-equal lists cancel for every substitution. Bend verifies the coefficient
-arithmetic in `../adder/check.bend` and these particular list equalities.
-It does not verify this general interpretation lemma or the underlying
-continuous detector argument.
+## Checking the arithmetic for every word
+
+[`coeff.bend`](coeff.bend) defines a reader independent of the sort order.
+Given any ordered word it scans a whole list and counts every occurrence.
+`own_word` and `unique` establish that it recognizes exactly that word.
+[`equal.bend`](equal.bend) proves that a comparison resulting in EQ can
+only merge identical words.
+
+For arbitrary lists, including unsorted inputs and duplicates, Bend verifies
+that insertion and merging preserve those counts. For a product the
+reference calculation visits every pair of terms, concatenates the left
+word with the right, and multiplies their counts on naturals. The two
+product proofs verify all four sign combinations against that reference.
+The addition and subtraction proofs verify both output lists as well.
+
+`Balance` requires a proof for **every word** that the signed counts agree.
+`agree` derives this from the two equal lists computed for a difference.
+To interpret this in a ring, substitute elements for letters, multiply
+left to right, and sum with the indicated multiplicities. Finite
+distributivity gives the same pair expansion. This ring interpretation
+and the continuous detector argument remain outside the Bend check.
 
 ## What the combined identity needs
 
