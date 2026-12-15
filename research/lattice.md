@@ -102,3 +102,77 @@ whole family directly. The general matrix laws, correctness of rational
 normalization and the optimality argument above remain in prose.
 The full theorem also needs the specific integral submodules, projected
 lifts and arithmetic estimates for all required number-field places.
+
+## Changes in a power basis
+
+Take a monic irreducible polynomial $f$ of degree $m$ with
+$p$-integral coefficients and a root $s$. Supply an array indexed
+by coordinate, vector and power of $s$. [The field calculation](../bend/volume/power_lattice.bend)
+checks the shape and uses one of two reductions to the rational lattice.
+
+* **All coefficients.** Expand each column into its $m$ rational
+  coefficient columns. A change making them all integral works at
+  every image of $s$, since $s$ is integral. The coefficient order
+  may be smaller than the full ring of integers, so this can overpay.
+* **One simple root.** Choose integral $t$ with $v_p(f(t))\ge n\ge1$
+  and $f'(t)$ a unit. Lifting gives an image with $v_p(s-t)\ge n$.
+  Evaluate the coordinates at $t$. For $i>0$,
+  $s^i-t^i=(s-t)\sum_{h=0}^{i-1}s^h t^{i-1-h}$.
+  For each nonconstant coefficient $b_i$ require $n+v_p(b_i)\ge0$.
+  The error is integral and remains integral under any integral change.
+  This gives exactly the lattice of rational changes at this image.
+
+[The root search](../bend/math/polynomial_place.bend) starts from
+a simple residue and tries $t+jp^n$ for $0\le j<p$. Modulo $p^{n+1}$
+the residual becomes $f(t)+jp^nf'(t)$, so exactly one digit works.
+Bend rechecks the residual, derivative, precision and integrality.
+
+[The mixed calculation](../bend/rh/field_lifts.bend) takes two families
+$X,Y$ and computes changes $U,V$ independently. It evaluates
+$\det((UX)(VY)^\mathsf{T})$ in the original field with
+[the same expansion tree](../bend/volume/field_gram.bend) as for rationals.
+To report order $j\ge0$ using the approximation, require
+$n+v_p(b_i)\ge j+1$ for nonconstant coefficients of this determinant.
+In coefficient mode divide the determinant by $p^j$ and check integral
+coefficients and unit field norm. The image orders after division
+are then nonnegative and sum to zero.
+
+With weight $w$ the checked identity for the volume contribution
+$Y_i$ in [the height table](heights.md#two-images-above-one-prime) is
+$$
+(Y_i+J_i)+wj=w(v_p(\det U)+v_p(\det V))=2e_i.
+$$
+The inequality follows from $wj\ge0$. Each prime needs $m$ entries.
+Simple roots must be pairwise distinct modulo $p$. Alternatively use
+the simultaneous check at every entry. The quadratic run pairs
+the original family with its conjugate. Their changes exchange places
+at the two roots above 3. The selector uses these inequalities after
+summation over embeddings.
+
+## One cubic family, three changes
+
+Take $f(T)=T^3-T+3$. None of $\pm1,\pm3$ is a root, so the cubic is
+irreducible over the rationals. Its reduction at 3 has three simple
+roots. [The test](../bend/rh/cubic.bend) uses a bilinear pairing on
+the rows $(s/3,1)$ and $(1/3,0)$.
+
+| Residue of $s$ | First row of $U$ | Second row of $U$ | Order of $\det U$ |
+| --- | --- | --- | ---: |
+| 0 | $(1,0)$ | $(0,3)$ | 1 |
+| 1 | $(3,0)$ | $(-1,1)$ | 1 |
+| −1 | $(3,0)$ | $(1,1)$ | 1 |
+| All coefficients | $(3,0)$ | $(0,3)$ | 2 |
+
+The first three Gram determinants are 1. The last is 9.
+A coefficient row $(a,b)$ must give $as+b\equiv0\pmod3$. At the
+first two roots this forces both $b$ and $a$ divisible by 3. Hence
+every row of a single rational change valid at all three images is
+divisible by 3. Its determinant is divisible by 9. At one image
+the original determinant $-1/3$ already forces one factor of 3.
+
+Bend checks the finite arithmetic. Root lifting, the field
+interpretation and minimality arguments are in prose. The caller
+supplies the prime and field presentation. Partially split or
+ramified places can use coefficient mode. Finding optimal changes
+over extension valuation rings and proving the bounds for every
+required projected family remain open.

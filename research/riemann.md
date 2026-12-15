@@ -134,7 +134,10 @@ The [integer index check](short.md#when-each-translate-needs-an-integer-index)
 also shows why an aggregate bound can pass while an individual
 translate cannot pay its fee. For the [rational two-axis example](lattice.md),
 Bend now constructs the local changes and derives the fees from
-their determinants. The local projected norm and fee inequalities
+their determinants. [The field calculation](lattice.md#changes-in-a-power-basis)
+also constructs the changes for the two conjugate families in the
+quadratic example. The selector now uses the mixed determinant at
+each embedding. The local projected norm and fee inequalities
 at all required places still need geometric proofs. Identifying the limit with
 the real logarithm is in prose. The actual fields,
 embeddings and analytic estimates at every scale remain open inside N.

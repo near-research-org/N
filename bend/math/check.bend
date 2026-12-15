@@ -4,6 +4,7 @@ import ./log_cauchy.bend as Cauchy
 import ./log_formula.bend as Formula
 import ./product_log.bend as ProductLog
 import ./quad_order.bend as QuadOrder
+import ./polynomial_place.bend as PolynomialPlace
 import ./wide.bend as Wide
 import ../adder/binary.bend as B
 import ./rational.bend as Q

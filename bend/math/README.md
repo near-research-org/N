@@ -189,6 +189,13 @@ binary division. The caller supplies a prime modulus and pairs the
 root or ramification evidence with the matching coordinate tests.
 See the [argument and example](../../research/heights.md#two-images-above-one-prime).
 
+[`polynomial_place.bend`](polynomial_place.bend) extends simple-root
+evaluation to any monic polynomial in the power basis. `lift` starts
+at precision one and tries the next residue digit at each step.
+`check` validates the residual and derivative independently of the
+search. This search is intended for small primes. See
+[the field lattice calculation](../../research/lattice.md#changes-in-a-power-basis).
+
 ## Building a rational with prescribed orders
 
 [`signed_floor.bend`](signed_floor.bend) uses binary division to compute

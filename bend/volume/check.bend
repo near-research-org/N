@@ -2,6 +2,8 @@ import Base
 import ./power_basis.bend as PowerBasis
 import ./index_sum.bend as IndexSum
 import ./elimination_check.bend as Elimination
+import ./field_gram.bend as FieldGram
+import ./power_lattice.bend as PowerLattice
 import ../math/complex.bend as C
 import ../math/rational.bend as Q
 import ./exterior.bend as X

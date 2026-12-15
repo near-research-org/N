@@ -11,6 +11,7 @@ import ./prime_window.bend as W
 import ./places.bend as Z
 import ./pairings.bend as J
 import ./quadratic.bend as Q
+import ./field_example.bend as Images
 import ./embeddings.bend as C
 
 # The exact two-axis frame from the projection proof. In the endgame
@@ -40,16 +41,11 @@ def same_total() -> {Z.delta(J.readings(0n,2n)) == Z.delta(J.readings(1n,1n)) : 
 def finish(+k: Nat,+r: Nat,+t: Nat,charge: M.Le(2n,Nat.mul(Nat.mul(t,1n),1n)),
            proof: (Q.Coordinates & C.Bounds(J.sites(),J.readings(0n,2n),2n,2n,0n,2n,4n,3n,10n,2n))) ->
   Measured(t,r):
-  # The three bounds come from the individual conjugates. The
-  # mixed determinants independently check the same prime totals.
   (_,prime_totals) = proof
-  (_,bounds) = prime_totals
-  (aux,pair) = bounds
-  (lifts,normal) = pair
-  E.from_norms(J.sites(),J.readings(0n,2n),[0n,1n],2n,B.encode(9n),2n,1n,4n,10n,2n,Nat.mul(t,1n),r,
+  E.from_images(J.sites(),J.readings(0n,2n),[0n,1n],2n,B.encode(9n),2n,1n,4n,10n,2n,Nat.mul(t,1n),r,
     List.length(&2,X.Column,A.basis(3n+k)),0n,3n,{==},M.zero(r),
     (M.zero(Nat.mul(Nat.mul(t,1n),0n)),(charge,{==})),{==},
-    J.family(),aux,lifts,normal)
+    prime_totals)
 
 # The actual span supplies the row count. Both single-axis spans
 # have deficit 9, one unit above the threshold.
@@ -81,7 +77,7 @@ def with_basis(-goal: S.States,+t: Nat,+r: Nat,low: M.Le(r,8n),state: A.State(t,
 
 def rows(+t: Nat,+r: Nat,low: M.Le(r,8n),state: A.State(t,r)) -> Measured(t,r):
   with_basis(Measured,t,r,low,state,j => k =>
-    finish(j,r,2n+k,M.zero(Nat.mul(Nat.mul(k,1n),1n)),Q.bounds()))
+    finish(j,r,2n+k,M.zero(Nat.mul(Nat.mul(k,1n),1n)),Q.bounds(Images.fits())))
 
 def selected() -> M.Le(3n,Nat.add(2n,8n)):
   E.prime(A.State,2n,1n,B.encode(9n),B.End{},

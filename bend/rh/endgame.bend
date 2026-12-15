@@ -10,6 +10,7 @@ import ./index_cost.bend as I
 import ./recombine.bend as R
 import ../math/profile.bend as F
 import ./height.bend as V
+import ./embeddings.bend as Emb
 import ./prime_window.bend as W
 import ./normalize.bend as N
 import ./short_cost.bend as K
@@ -160,3 +161,18 @@ def from_short(+i: Nat,+t: Nat,+plan: N.Plan,+xs: V.Rows,+d: Nat,+p: B.Bits,
   Family(d,p,l,b,x,rp,rm,z,r):
   from_rows(N.sites(i,plan),xs,d,p,l,b,x,rp,rm,z,r,n,s,g,y,dim,rank,
     K.both(i,t,plan,xs,z,b,l,g,y,short),mixed,aux,lifts,normal)
+
+# The per-embedding determinant checks and the three bounds
+# descend through a common table before paying the index.
+def from_images(+sites: F.Sites,+xs: V.Rows,+losses: List<&2,Nat>,+d: Nat,+p: B.Bits,
+                +l: Nat,+b: Nat,+x: Nat,+rp: Nat,+rm: Nat,+z: Nat,+r: Nat,+n: Nat,+s: Nat,+g: Nat,
+                dim: {Nat.add(n,s) == d : Nat},rank: M.Le(Nat.mul(s,B.value(p)),r),
+                fees: I.Fits(xs,losses,z),budget: M.Le(I.total(losses),b),
+                evidence: Emb.Bounds(sites,xs,d,n,s,l,x,g,rp,rm)) ->
+  Family(d,p,l,b,x,rp,rm,z,r):
+  (local,bounds) = evidence
+  (aux,rest) = bounds
+  (lifts,normal) = rest
+  from_places(xs,d,p,l,b,x,rp,rm,z,r,n,s,g,dim,rank,
+    I.bound(xs,losses,z,b,fees,budget),local,V.arch(sites,xs,n,s,g,x,aux),
+    V.lift(sites,xs,d,g,l,rp,rm,lifts),V.normal(sites,xs,d,l,normal))

@@ -112,9 +112,10 @@ rows and index. [The return](return.bend) cancels the signed volume.
 including negative remainders and shifts.
 
 [The example](selected.bend) starts with the two-axis frame.
-`from_norms` uses [two changes of basis](pairings.bend) at each
-place. [The local proof](recombine.bend) derives the determinant
-inequality and [the index sum](index_cost.bend) uses the selected
+`from_images` uses [independently computed changes](field_example.bend)
+for the original vectors and their conjugates at each embedding.
+[The field proof](field_lifts.bend) checks the changed determinant
+before summation. [The index sum](index_cost.bend) uses the selected
 column count. [The height calculation](height.bend) checks the
 rational norms, including a [reference Gram determinant](reference_gram.bend),
 against the same sites and weights. It derives all three bounds for
@@ -125,13 +126,16 @@ of the three norms and the allowances at infinity. The finite
 `nonnegative` theorem rules out negative height bounds for the
 constant family one. The [example with two images above 3](../../research/heights.md#two-images-above-one-prime)
 shows how an incorrect allowance can pass every prime total.
+[The cubic example](cubic.bend) checks that the three roots can require
+different changes even at the same determinant cost.
 A [second factorization](redistribute.bend)
 preserves the product and total prices but changes which local
 allowances work. The [derivation](../../research/heights.md#checking-the-auxiliary-norms)
 lists the remaining hypotheses. The factors, weights and window in
 this example are illustrative.
 
-[A second run](log_example.bend) recomputes the weights from the prime
+[A second run](log_example.bend) uses [rational shears](pairings.bend)
+through `from_norms`, recomputes the weights from the prime
 moduli and passes the same two-axis selection through all three
 [logarithmic price checks](log_price.bend). The upper bound pays a
 one-sided rounding allowance for factors of the denominator. The

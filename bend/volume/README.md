@@ -225,3 +225,15 @@ independent poles, a pivot below the first row and invalid certificates.
 `bend bend/volume/samples.bend` runs the four-vector example at 2, 3 and 5.
 See [the proof of minimality](../../research/lattice.md) and the
 [abstract composition theorem](index_sum.bend) for sums of translates.
+
+## Local changes over a number field
+
+[`power_lattice.bend`](power_lattice.bend) reads vectors whose entries
+are power-basis expansions. Use `RootAt` for a simple root and
+`Coefficients` to enforce integrality of every coefficient at once.
+[`field_gram.bend`](field_gram.bend) applies the computed changes
+and evaluates the mixed determinant in the quotient. Its `pairs`
+operation is bilinear. For the imaginary quadratic example, `mirror`
+substitutes the negative of the root in the second input.
+The [two calculation modes](../../research/lattice.md#changes-in-a-power-basis)
+have different precision requirements and can give different costs.

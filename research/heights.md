@@ -331,28 +331,38 @@ multiplication determinants independently.
 | --- | --- | --- |
 | $H=A^5/4$ | $(1-11s)/4$ | $243/16$ |
 | $K=1/(sA^3)$ | $(-2+5s)/54$ | $1/54$ |
-| $C=-8/A$ | $(-8+8s)/3$ | $64/3$ |
-| $HK^2C=1/A^2$ | $(-1-2s)/9$ | $1/9$ |
+| $C=-8/\bar A$ | $(-8-8s)/3$ | $64/3$ |
+| $HK^2C=1/(A\bar A)$ | $1/3$ | $1/9$ |
 
-The field identity therefore gives exactly the earlier rational
-example after taking norms. To read the elements before taking norms,
-put $t=2w_p\operatorname{ord}_p(s)$ and $u=w_p\operatorname{ord}_p(A)$.
-The orders of $K^2,C,H$ give $V=-t-6u$, $W=3t-u$ and $J=2t-5u$,
-where $J$ includes the sign reversal. The index allowance is independent
-of the signed height allowances.
+The field identity gives the earlier rational example after taking
+norms. The choice of conjugate matters. The earlier bilinear test
+in `03a92bf:bend/rh/quadratic.bend` used $C=-8/A$ and obtained
+$1/A^2$. Both answers have norm $1/9$. For the Hermitian pairing
+of the rows $(1/A,0)$ and $(0,1)$ the determinant must instead be
+$1/(A\bar A)$. [Bend computes it from both families](../bend/rh/field_example.bend).
 
-| Image | $t$ | $u$ | $V$ | $W$ | $J$ | $Y+J$ | Index allowance |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 2, first | 1 | 0 | −1 | 3 | 2 | 0 | 0 |
-| 2, second | 1 | 0 | −1 | 3 | 2 | 0 | 0 |
-| 3, $s\equiv-1$ | 0 | 2 | −12 | −2 | −10 | 4 | 2 |
-| 3, $s\equiv+1$ | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+Put $t=2w_p\operatorname{ord}_p(s)$, $u=w_p\operatorname{ord}_p(A)$
+and $c=w_p\operatorname{ord}_p(\bar A)$. The orders of $K^2,C,H$
+give $V=-t-6u$, $W=3t-c$ and $J=2t-5u$, where $J$ includes the sign
+reversal. The last column records half the combined cost of the two
+changes at each embedding, in the same integer units as the table.
 
-The two rows above 2 have equal orders. At 3 only the first image of
-$1+s$ vanishes modulo 3. Its norm is 3, hence that image has order one.
-Giving each image above 3 one unit of index allowance preserves the
-entire table of prime totals. The first image would then require
-$4\le2$. The proof of rejection uses that row alone.
+| Image | $t$ | $u$ | $c$ | $V$ | $W$ | $J$ | $Y+J$ | Paired fee |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2, first | 1 | 0 | 0 | −1 | 3 | 2 | 0 | 0 |
+| 2, second | 1 | 0 | 0 | −1 | 3 | 2 | 0 | 0 |
+| 3, $s\equiv-1$ | 0 | 2 | 0 | −12 | 0 | −10 | 2 | 1 |
+| 3, $s\equiv+1$ | 0 | 0 | 2 | 0 | −2 | 0 | 2 | 1 |
+
+At 2 the rational coefficients are already integral. At 3 the first
+embedding needs $\operatorname{diag}(3,1)$ on the left and identity
+on the right. The second embedding swaps the two. The [lattice
+calculation](lattice.md#changes-in-a-power-basis) recomputes the mixed
+determinant in the field and gets 1 in both cases. Putting both fee
+units on the first image preserves all prime totals but leaves the
+second requiring $2\le0$. The paired fee pays the determinant inequality.
+An upper bound on the cost of **each** change separately would require
+two units here.
 
 The [coordinate checks](../bend/math/quad_order.bend) provide an
 independent test for all four elements. At 2 the two terms of $a+bs$

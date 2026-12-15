@@ -15,7 +15,7 @@ import ./places.bend as Z
 import ./endgame.bend as E
 import ./selected.bend as S
 
-# Use the same mixed matrices as the quadratic example. Replace
+# Use the rational shear matrices in pairings.bend. Replace
 # both illustrative weights by measured logs at index 3 (scale 32).
 def sites() -> F.Sites: W.sites(3n,J.sites())
 def weights() -> {sites() == [F.At{0n,20n},F.At{1n,30n}] : F.Sites}: {==}
