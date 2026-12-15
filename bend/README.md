@@ -52,11 +52,13 @@ with spare high bits. The maximum of the empty list defaults to zero.
 | Symbol or operation | Path | Scope |
 |---|---|---|
 | ℕ, +, −, ×, ≤ | [binary](adder/binary.bend), [order](adder/order.bend) | Inductive proofs on bit strings, with saturating natural subtraction. |
+| Exact comparison of arithmetic expressions | [Evaluator](adder/evaluate.bend) | A binary comparison proves the natural inequality or equality for arbitrary sums and products. [A 129-bit result](math/wide.bend) exercises the carry. |
 | ℚ, ℂ, conjugation, squared norm | [rational](math/rational.bend), [complex](math/complex.bend) | Signed binary fractions, positive denominators, complex pairs. |
 | ζ, η, rational powers | [real and integer samples](math/README.md) | Exact finite checks, with analytic error and identification arguments in prose. |
 | Division, modular powers, primality, quadratic characters | [primes](primes/README.md) | General proof of [Euclidean division](primes/euclid.bend) and finite certificates for the actual auxiliary level. |
 | Exterior multiplication and contraction, Gram determinant | [volume](volume/README.md) | General path cancellation in Bend, linear expansion and Gram interpretation in prose. |
 | Dot products, frames and rank gain | [square](volume/square.bend), [spread](../research/spread.md) and [filling](../research/filling.md) | A [coordinate bound](volume/compression.bend) feeds the [selection](volume/offers.bend). It carries the witnesses and proves the batch bound. The operator estimates and real tolerance argument are in prose. |
+| Weighted Gram traces and projections | [Gram](volume/gram.bend), [projection](volume/projection.bend), [inverse images](volume/ramify.bend) | Derives the compression estimate from column norms, the signed trace identity, orthogonal splits and individual kernel bounds. [The geometric inputs](../research/projection.md) are explicit. |
 | Rational cuts and limits | [Tails](math/tails.bend) and [two spin readings](analytic/README.md) | A shared observation excludes opposite eventual inequalities, even with different onset times. The [analytic identification](../research/rays.md) is in prose. |
 | Binary square root, maximum, logarithm | [Root and remainder](math/isqrt.bend), [peak](adder/peak.bend), [log](math/log_proof.bend) | General proofs of the floor root, attained maximum and integer logarithm recurrence. The real error bound is in [the transform](../research/transform.md). |
 | Prime powers to spin amplitudes | [Sampler](analytic/transform.bend) | Checks offset cancellation, [every rounding step from gaps to amplitudes](analytic/rounding.bend), and exclusion of incompatible tails. |

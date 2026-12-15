@@ -9,8 +9,8 @@ def tiny() -> P.Poly: P.x(24n)
 def factor() -> P.Poly: P.add(P.k(1n),tiny())
 def base() -> P.Poly: P.mul(factor(),factor())
 def cap() -> P.Poly: P.add(base(),tiny())
-def point(i: Nat) -> P.Poly: P.x(25n+Nat.double(i))
-def price(i: Nat) -> P.Poly: P.x(26n+Nat.double(i))
+def point(i: Nat) -> P.Poly: P.x(34n+Nat.double(i))
+def price(i: Nat) -> P.Poly: P.x(35n+Nat.double(i))
 
 def steps(+n: Nat) -> T.Steps:
   match n:

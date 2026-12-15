@@ -126,9 +126,10 @@ For the second use the global frame budget $H=q^2(D+WE/P)$.
 The third holds with equality since $B+NyT=q^2(D-WE/P)$ at every
 live rank. Using $J\le A+B$ and cancelling $T$ gives
 $U+Ny\le WNP$, exactly the input of [the inverse-image calculation](filling.md#finding-a-block-from-a-single-sum).
-This proves the integer implication. Identifying the matrices with
-these rows in general, and the estimates on the actual maps, remain
-separate obligations.
+The [projection calculation](projection.md#what-bend-verifies) derives
+the first comparison from signed traces, squared lengths and kernel
+bounds. Identifying the matrices with these rows in general, and the
+estimates on the actual maps, remain separate obligations.
 
 [The two-axis proof](../bend/volume/axes.bend) uses $q=6,T=2,H=88$.
 At rank zero $B=0$ and $NyT=56$. At rank one $B=36$ and $NyT=20$.
@@ -157,7 +158,9 @@ the filling size parameter.
    and the complement estimate each cost $hV$. Centrality makes
    $\operatorname{tr}(P_s^* B_i P_s)$ independent of $s$. Since
    $I-R=B_1+B_2-B_1 B_2\le B_1+B_2$, the projection loss costs
-   at most $4hV$ per block. Together $e\le5h$. This argument uses
+   at most $4hV$ per block. Together $e\le5h$. The [phase calculation](projection.md#paying-for-the-rejected-traces)
+   derives this from the floor integral, the coefficient bound, the
+   squared distances and the two complementary estimates. This uses
    the sharper column estimates in place of the rational entry bound.
 3. The [maximum over vector constraints](moment.md) bounds $M$ by a
    weighted stabilizer mass. Splitting that mass into a fixing set and

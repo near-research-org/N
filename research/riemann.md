@@ -100,10 +100,12 @@ family and both heights. The [moment argument](moment.md) now uses a
 [sieve of arbitrary length](sieve.md) and a [finite Fourier filter](poisson.md).
 The local kernel, frequency, packet and cut estimates still depend on the
 external construction. The [frame test](spread.md)
-also needs the amplitude, projection and ramification estimates at every
-required scale. [The finite coordinate argument](spread.md#from-paired-coordinates-to-a-choice)
-proves the square inequality and derives the mean bound given the
-compression, frame and scale estimates. From this bound and the rank and
+also needs the amplitude, local floor and kernel estimates at every
+required scale. [The projection calculation](projection.md) derives the
+combined loss and compression bounds from these inputs and the operator
+identities. [The finite coordinate argument](spread.md#from-paired-coordinates-to-a-choice)
+proves the square inequality and combines compression with the frame and
+scale estimates. From the resulting mean bound and the rank and
 successor witnesses at each live span, [Bend selects blocks and
 checks the terminal rank and batch bound](../bend/volume/offers.bend).
 The link to actual complex subspaces and the real tolerance is in

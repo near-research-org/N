@@ -132,6 +132,11 @@ the proof uses the three prefix ranks computed by `basis.bend`.
   two squared lengths on arbitrary paired bit strings.
   [Compression](compression.bend) combines this with the projection,
   frame and scale bounds to obtain the total inverse-image bound.
+* [Gram](gram.bend) bounds a signed weighted trace using the two
+  squared lengths in every column. [Projection](projection.bend)
+  accounts for a common rejected component. [Ramification](ramify.bend)
+  follows the rank through a product of maps. Together these supply
+  the compression input in [the overlapping example](rejection.bend).
 * [Nullity](nullity.bend) turns a total inverse-image bound and individual
   rank identities into a total gain bound. [Offers](offers.bend) finds
   the first qualifying block and carries its state through selection.
@@ -143,3 +148,14 @@ the proof uses the three prefix ranks computed by `basis.bend`.
 and the passage from subspaces to these integer readings. A generic
 proof that `search` finds a valid local choice from arbitrary input
 columns would be false. The separated blocks in `check.bend` stall.
+
+## Checking a large equality
+
+Writing an equality directly on expanded natural products exhausted the
+Bend stack on the sign-change example. [The evaluator](../adder/evaluate.bend)
+proves by induction that a binary expression reads as the intended
+natural sum or product. Comparing the resulting words both ways proves
+equality. The [trace check](gram.bend) uses this to compare the positive
+and negative terms after moving them to opposite sides. The two sides
+can have different bit widths. The same evaluator checks
+[$(2^{64}+1)^2=2^{128}+2^{65}+1$](../math/wide.bend).

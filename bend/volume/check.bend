@@ -8,6 +8,7 @@ import ./fill.bend as F
 import ./frame.bend as M
 import ./average.bend as A
 import ./axes.bend as Axes
+import ./rejection.bend as Rejection
 import ./cost.bend as K
 import ./cost_proof.bend as CostProof
 import ../adder/binary.bend as Bits

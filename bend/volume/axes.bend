@@ -8,6 +8,10 @@ import ./basis.bend as A
 import ./offers.bend as F
 import ./average.bend as R
 import ./compression.bend as C
+import ./projection.bend as L
+import ./gram.bend as G
+import ./ramify.bend as T
+import ./square.bend as J
 import ./frame.bend as Mx
 import ./fill.bend as H
 import ./selection.bend as S
@@ -104,6 +108,22 @@ def child(+xs: List<&2,Bool>,+m: Nat,+i: Bool,h: {span(xs) == m : Nat}) ->
   (i <> xs,({==},%h : {deficit(span(i <> xs)) == deficit(push(_,i)) : Nat}
                {==}))
 
+# Each inverse image of a coordinate axis has dimension zero or one.
+# The common unit for one dimension is W * P * T = 72.
+def projected(+m: Nat) -> Nat:
+  Nat.mul(72n,List.length(&2,H.Column,basis(m)))
+
+def unweighted(+m: Nat) -> M.Le(projected(m),Nat.add(J.overlap(coords(m)),0n)):
+  match m:
+    case 0n: L.prove(0n,J.overlap(coords(0n)),0n,0n,G.End{},1n,L.empty(),L.empty(),L.empty(),
+      0n,0n,T.Stop{},0n,{==},{==},{==},{==},{==},{==})
+    case 1n: L.prove(72n,J.overlap(coords(1n)),72n,72n,G.End{},1n,L.Slice{72n,0n},L.empty(),L.empty(),
+      0n,0n,T.Stop{},0n,{==},{==},{==},{==},{==},{==})
+    case 2n: L.prove(72n,J.overlap(coords(2n)),72n,72n,G.End{},1n,L.Slice{72n,0n},L.empty(),L.empty(),
+      0n,0n,T.Stop{},0n,{==},{==},{==},{==},{==},{==})
+    case 3n+k: L.prove(144n,J.overlap(coords(3n)),144n,144n,G.End{},1n,L.Slice{144n,0n},L.empty(),L.empty(),
+      0n,0n,T.Stop{},0n,{==},{==},{==},{==},{==},{==})
+
 def Available(xs: List<&2,Bool>,+x: Nat) -> Type:
   F.Family(State,len(xs),4n+x,4n,Nat.mul(1n,x))
 
@@ -116,21 +136,21 @@ def family(+xs: List<&2,Bool>,+m: Nat,+x: Nat,h: {span(xs) == m : Nat},
         (F.More{9n,9n,F.Last{9n,9n}},((({==},child(xs,0n,False{},a)),
           ({==},child(xs,0n,True{},b))),
           C.mean(F.More{9n,9n,F.Last{9n,9n}},[0n,0n],9n,1n,4n,14n,
-            coords(0n),2n,0n,88n,({==},{==}),{==},{==},{==},{==}))))
+            coords(0n),2n,0n,88n,({==},{==}),{==},unweighted(0n),{==},{==}))))
     case 1n:
       %S.remove(4n,5n,x,eq) : Available(xs,_)
       S.twice(span(xs),1n,h,Available(xs,5n),a => b =>
         (F.More{0n,9n,F.Last{9n,0n}},((({==},child(xs,1n,False{},a)),
           ({==},child(xs,1n,True{},b))),
           C.mean(F.More{0n,9n,F.Last{9n,0n}},[1n,0n],9n,1n,4n,5n,
-            coords(1n),2n,0n,88n,({==},{==}),{==},{==},{==},{==}))))
+            coords(1n),2n,0n,88n,({==},{==}),{==},unweighted(1n),{==},{==}))))
     case 2n:
       %S.remove(4n,5n,x,eq) : Available(xs,_)
       S.twice(span(xs),2n,h,Available(xs,5n),a => b =>
         (F.More{9n,0n,F.Last{0n,9n}},((({==},child(xs,2n,False{},a)),
           ({==},child(xs,2n,True{},b))),
           C.mean(F.More{9n,0n,F.Last{0n,9n}},[0n,1n],9n,1n,4n,5n,
-            coords(2n),2n,0n,88n,({==},{==}),{==},{==},{==},{==}))))
+            coords(2n),2n,0n,88n,({==},{==}),{==},unweighted(2n),{==},{==}))))
     case 3n+k:
       M.impossible(Available(xs,x),Equal.cong(Nat,Bool,O.positive,0n,4n+x,eq))
 
@@ -183,6 +203,13 @@ def short_frame() -> {Mx.check(2n,1n,Q.natural(9n),shortened()) == True{} : Bool
 def reduced() -> R.Rows:
   R.More{B.encode(3n),entry(1n,False{}),R.Last{B.encode(6n),entry(1n,True{})}}
 
+def residual() -> G.Columns:
+  G.Term{B.encode(36n),G.Last{False{},B.encode(1n),B.encode(1n)},G.End{}}
+
+def charge() -> M.Le(72n,Nat.add(J.overlap(reduced()),G.cost(residual()))):
+  L.prove(72n,J.overlap(reduced()),72n,36n,residual(),1n,L.Slice{36n,0n},L.empty(),L.empty(),
+    0n,0n,T.Stop{},0n,{==},(({==},{==}),{==}),{==},{==},{==},{==})
+
 def weighted() -> F.Mean(F.More{0n,9n,F.Last{9n,0n}},4n,5n):
   C.mean(F.More{0n,9n,F.Last{9n,0n}},[1n,0n],9n,1n,4n,5n,
-    reduced(),2n,36n,88n,({==},{==}),{==},{==},{==},{==})
+    reduced(),2n,G.cost(residual()),88n,({==},{==}),{==},charge(),{==},{==})

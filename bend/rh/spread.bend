@@ -50,10 +50,36 @@ def lower_removed() -> P.Poly:
   P.sub(P.sub(fixed(),diagonal),P.add(top_lower(),top_removed()))
 def cauchy() -> P.Poly: P.sub(P.mul(stretch(),mixed()),P.mul(weight(),fixed()))
 
+# The two central projections are treated together. A coefficient
+# vector 2 conj(x)/h is paired with the averaged phase vector.
+# Multiply both squared lengths by h/2. Their mixed term is twice
+# the Bessel contribution to the rejected trace.
+def coefficients() -> P.Poly: P.x(25n)
+def phases() -> P.Poly: P.x(26n)
+def bessel() -> P.Poly: P.x(27n)
+def rejected() -> P.Poly: P.add(left(),right())
+def floor_mass() -> P.Poly: P.x(32n)
+def boundary() -> P.Poly: P.x(33n)
+
+# Weighted squared lengths of normalized Gram residual columns and
+# corresponding inverse-image projector columns. The image of P Q
+# splits into F, both bad parts, minus the doubly counted intersection.
+def residual() -> P.Poly: P.x(28n)
+def projected() -> P.Poly: P.x(29n)
+def outside() -> P.Poly: P.x(30n)
+def common() -> P.Poly: P.x(31n)
+def extras() -> P.Poly: P.add(outside(),common())
+def image() -> P.Poly: P.sub(P.add(overlap(),rejected()),extras())
+def compression() -> P.Poly: P.sub(P.add(overlap(),loss()),raw())
+
 type Input is Data:
   Gram{}
-  Left{}
-  Right{}
+  Coefficients{}
+  Cosets{}
+  FloorMass{}
+  Boundary{}
+  PhaseSquare{}
+  OtherTerms{}
   CompressionEnergy{}
   PeakNonnegative{}
   Tiny{}
@@ -70,15 +96,23 @@ type Input is Data:
   Singular{}
   UnionCost{}
   Scale{}
-  Compression{}
+  Residual{}
+  Projected{}
+  ColumnSquare{}
+  Outside{}
+  Common{}
   Ramify{}
   Square{}
 
 def gap(i: Input) -> P.Poly:
   match i:
     case Gram{}: P.sub(small(),gram())
-    case Left{}: P.sub(twice(small()),left())
-    case Right{}: P.sub(twice(small()),right())
+    case Coefficients{}: P.sub(twice(small()),coefficients())
+    case Cosets{}: P.sub(floor_mass(),phases())
+    case FloorMass{}: P.sub(P.add(small(),boundary()),floor_mass())
+    case Boundary{}: P.sub(small(),boundary())
+    case PhaseSquare{}: P.sub(P.add(coefficients(),phases()),twice(bessel()))
+    case OtherTerms{}: P.sub(twice(small()),P.sub(rejected(),bessel()))
     case CompressionEnergy{}: P.sub(peak(),energy())
     case PeakNonnegative{}: peak()
     case Tiny{}: K.tiny()
@@ -95,7 +129,11 @@ def gap(i: Input) -> P.Poly:
     case Singular{}: P.sub(P.mul(rate(),peak()),bad())
     case UnionCost{}: P.sub(weight(),rate())
     case Scale{}: P.sub(twice(tolerance()),P.add(P.mul(P.k(12n),small()),twice(ramification())))
-    case Compression{}: P.sub(P.add(overlap(),loss()),raw())
+    case Residual{}: P.sub(gram(),residual())
+    case Projected{}: P.sub(gram(),projected())
+    case ColumnSquare{}: P.sub(P.add(residual(),projected()),twice(P.sub(raw(),image())))
+    case Outside{}: outside()
+    case Common{}: common()
     case Ramify{}: P.sub(P.add(raw(),ramification()),preimage())
     case Square{}: P.sub(P.add(energy(),share()),twice(overlap()))
 
@@ -235,26 +273,53 @@ def moment_bound(+n: Nat) -> Valid(n,moment()):
   balance(n,moment(),P.add(peak_gap(),gap(CompressionEnergy{})),
     C.Join{peak_gap(),gap(CompressionEnergy{}),peak_bound(n),given(n,CompressionEnergy{}),{==}},{==})
 
+# Count the disjoint cosets once in the full floor integral.
+def phase_gap() -> P.Poly: P.sub(twice(small()),phases())
+def phase_bound(+n: Nat) -> Valid(n,phase_gap()):
+  +rest = P.add(gap(FloorMass{}),gap(Boundary{}))
+  balance(n,phase_gap(),P.add(gap(Cosets{}),rest),
+    C.Join{gap(Cosets{}),rest,given(n,Cosets{}),pair(n,FloorMass{},Boundary{}),{==}},{==})
+
+def bessel_gap() -> P.Poly: P.sub(twice(small()),bessel())
+def bessel_bound(+n: Nat) -> Valid(n,twice(bessel_gap())):
+  +rest = P.add(gap(Coefficients{}),phase_gap())
+  balance(n,twice(bessel_gap()),P.add(rest,gap(PhaseSquare{})),
+    C.Join{rest,gap(PhaseSquare{}),
+      C.Join{gap(Coefficients{}),phase_gap(),given(n,Coefficients{}),phase_bound(n),{==}},
+      given(n,PhaseSquare{}),{==}},{==})
+
+def loss_gap() -> P.Poly: P.sub(P.mul(P.k(5n),small()),loss())
+def loss_bound(+n: Nat) -> Valid(n,twice(loss_gap())):
+  +rest = P.add(gap(Gram{}),gap(OtherTerms{}))
+  balance(n,twice(loss_gap()),P.add(twice(rest),twice(bessel_gap())),
+    C.Join{twice(rest),twice(bessel_gap()),
+      double(n,rest,pair(n,Gram{},OtherTerms{})),bessel_bound(n),{==}},{==})
+
+def compressed(+n: Nat) -> Valid(n,twice(compression())):
+  +caps = P.add(gap(Residual{}),gap(Projected{}))
+  +main = P.add(caps,gap(ColumnSquare{}))
+  balance(n,twice(compression()),P.add(main,twice(extras())),
+    C.Join{main,twice(extras()),
+      C.Join{caps,gap(ColumnSquare{}),pair(n,Residual{},Projected{}),given(n,ColumnSquare{}),{==}},
+      double(n,extras(),pair(n,Outside{},Common{})),{==}},{==})
+
 # For direct input blocks there is no further map, so ramification is zero.
 def frame() -> P.Poly: P.sub(limit(),P.add(energy(),twice(P.add(loss(),ramification()))))
 def from_moments(+n: Nat) -> Valid(n,frame()):
-  +sides = P.add(gap(Left{}),gap(Right{}))
-  +all = P.add(gap(Gram{}),sides)
   +rest = P.add(moment(),gap(Scale{}))
-  balance(n,frame(),P.add(twice(all),rest),
-    C.Join{twice(all),rest,
-      double(n,all,C.Join{gap(Gram{}),sides,given(n,Gram{}),pair(n,Left{},Right{}),{==}}),
+  balance(n,frame(),P.add(twice(loss_gap()),rest),
+    C.Join{twice(loss_gap()),rest,loss_bound(n),
       C.Join{moment(),gap(Scale{}),moment_bound(n),given(n,Scale{}),{==}},{==}},{==})
 
 def mean_gap() -> P.Poly: P.sub(P.add(limit(),share()),twice(preimage()))
 def average(+n: Nat,cert: Valid(n,frame())) -> Valid(n,mean_gap()):
-  +steps = P.add(gap(Compression{}),gap(Ramify{}))
-  +compress = twice(steps)
-  +rest = P.add(gap(Square{}),compress)
+  +steps = P.add(twice(compression()),twice(gap(Ramify{})))
+  +rest = P.add(gap(Square{}),steps)
   balance(n,mean_gap(),P.add(frame(),rest),
     C.Join{frame(),rest,cert,
-      C.Join{gap(Square{}),compress,given(n,Square{}),
-        double(n,steps,pair(n,Compression{},Ramify{})),{==}},{==}},{==})
+      C.Join{gap(Square{}),steps,given(n,Square{}),
+        C.Join{twice(compression()),twice(gap(Ramify{})),compressed(n),
+          double(n,gap(Ramify{}),given(n,Ramify{})),{==}},{==}},{==}},{==})
 
 def preimage_bound(+n: Nat) -> Valid(n,mean_gap()): average(n,from_moments(n))
 

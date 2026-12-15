@@ -85,7 +85,12 @@ and a total frequency allowance. [The proof](pivots.bend) derives
 the final kernel bound in the frame's own context. The packet estimate
 must use that exact endpoint. The proof cancels the strictly positive
 retained fraction and uses the resulting moment bound in the
-[frame inequality](../../research/spread.md). For finite integer
+[frame inequality](../../research/spread.md). The [projection argument](../../research/projection.md)
+derives the loss bound from the two phase estimates, the central
+coefficients and the complementary amplitudes. Its compression step
+uses the squared distances of residual and projection columns and
+keeps the intersection of the two rejected subspaces.
+For finite integer
 coordinates [the square calculation](../volume/square.bend) proves
 the overlap bound used in [compression](../volume/compression.bend).
 A bound on the mean
