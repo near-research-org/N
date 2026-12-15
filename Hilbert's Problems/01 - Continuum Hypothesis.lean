@@ -1,5 +1,5 @@
 prelude
-import N
+import FTN
 
 /-! # Hilbert 1 · The continuum -/
 
@@ -626,64 +626,6 @@ def split_poset_embeds_via_yoneda :
 def split_poset_embeds_via_yoneda_staged := N1.atStage 1 split_poset_embeds_via_yoneda
 
 end FTN_Syntactic_Forcing
-
-namespace FTN_V2_Four_Pillars
-
--- Constructive bijection / cardinal isomorphism `Iso.{u}(A, B)` across ALL universes `u`:
-def Iso.{nu_u} : Type nu_u -> Type nu_u -> Type nu_u :=
-  fun A B =>
-    N1.Sig (A -> B)
-        (fun (to : A -> B) => N1.Sig (B -> A)
-          (fun (v_from : B -> A) => N1.Pair ((a : A) -> N1.Eq A (v_from (to a)) a)
-            ((b : B) -> N1.Eq B (to (v_from b)) b)))
-
--- 5. In INFINITE N-theory cardinal arithmetic (`NOmega = Nat`),
---    `1 + NOmega ~= NOmega` (Hilbert's Hotel — EXACT constructive bijection!):
-def hh_to : N1.Sum N1.Unit Nat -> Nat :=
-  fun s =>
-    @N1.sum_ind N1.Unit Nat (fun (_ : N1.Sum N1.Unit Nat) => Nat) s (fun (xl : N1.Unit) => 0)
-        (fun (n : Nat) => Nat.succ n)
-
-def hh_from : Nat -> N1.Sum N1.Unit Nat :=
-  fun n =>
-    N1.nat_ind (fun (_ : Nat) => N1.Sum N1.Unit Nat) n (@N1.Sum.inl N1.Unit Nat N1.Unit.tt)
-        (fun (k : Nat) (_ : (fun (_ : Nat) => N1.Sum N1.Unit Nat) k) => @N1.Sum.inr N1.Unit Nat k)
-
--- [PROVED | CertMLTT | U(0)] hilbert_hotel_iso
-def hilbert_hotel_iso : FTN_V2_Four_Pillars.Iso.{0} (N1.Sum N1.Unit Nat) Nat :=
-  ⟨FTN_V2_Four_Pillars.hh_to,
-    ⟨FTN_V2_Four_Pillars.hh_from,
-      ⟨fun s =>
-          @N1.sum_ind N1.Unit Nat
-              (fun (x : N1.Sum N1.Unit Nat) => N1.Eq (N1.Sum N1.Unit Nat)
-                (FTN_V2_Four_Pillars.hh_from (FTN_V2_Four_Pillars.hh_to x)) x) s
-              (fun (u : N1.Unit) => N1.unit_ind
-                (fun (w : N1.Unit) => N1.Eq (N1.Sum N1.Unit Nat) (@N1.Sum.inl N1.Unit Nat N1.Unit.tt)
-                  (@N1.Sum.inl N1.Unit Nat w)) u
-                (@N1.Eq.refl (N1.Sum N1.Unit Nat) (@N1.Sum.inl N1.Unit Nat N1.Unit.tt)))
-              (fun (n : Nat) => @N1.Eq.refl (N1.Sum N1.Unit Nat)
-                (FTN_V2_Four_Pillars.hh_from (FTN_V2_Four_Pillars.hh_to (@N1.Sum.inr N1.Unit Nat n)))),
-        fun n =>
-          N1.nat_ind
-              (fun (k : Nat) => N1.Eq Nat (FTN_V2_Four_Pillars.hh_to (FTN_V2_Four_Pillars.hh_from k)) k) n
-              (@N1.Eq.refl Nat (FTN_V2_Four_Pillars.hh_to (FTN_V2_Four_Pillars.hh_from 0)))
-              (fun (k : Nat)
-                (_ :
-                  (fun (k1 : Nat) => N1.Eq Nat (FTN_V2_Four_Pillars.hh_to (FTN_V2_Four_Pillars.hh_from k1)) k1)
-                  k) => @N1.Eq.refl Nat
-                (FTN_V2_Four_Pillars.hh_to (FTN_V2_Four_Pillars.hh_from (Nat.succ k))))⟩⟩⟩
-
-def hilbert_hotel_iso_staged := N1.atStage 8 hilbert_hotel_iso
-
--- [PROVED | CertMLTT | U(1)] disprove_cardinal_cancellation
-def disprove_cardinal_cancellation :
-    FTN_V2_Four_Pillars.Not.{1}
-        ((X : Type 0) -> FTN_V2_Four_Pillars.Not.{0} (FTN_V2_Four_Pillars.Iso.{0} (N1.Sum N1.Unit X) X)) :=
-  fun cancel_all => cancel_all Nat FTN_V2_Four_Pillars.hilbert_hotel_iso
-
-def disprove_cardinal_cancellation_staged := N1.atStage 8 disprove_cardinal_cancellation
-
-end FTN_V2_Four_Pillars
 
 /-! ## Theory `FTN_Woodin_Continuum_CH` (Stage 0) -/
 
@@ -2508,8 +2450,6 @@ end FTN.Hilbert01.Doubled
 #print axioms FTN_Syntactic_Forcing.split_root_bforces_lem_G
 #print axioms FTN_Syntactic_Forcing.split_root_is_terminal
 #print axioms FTN_Syntactic_Forcing.split_poset_embeds_via_yoneda
-#print axioms FTN_V2_Four_Pillars.hilbert_hotel_iso
-#print axioms FTN_V2_Four_Pillars.disprove_cardinal_cancellation
 
 /-! ## Hilbert 1 · Continuum Hypothesis
 The construction uses binary paths (ZoomPath = Nat → N1.Bool).
