@@ -7,7 +7,11 @@ import ./cone.bend as C
 # including the index, the dimension and the volume, refer to the same IDs.
 type Bound is Data:
   ShortRows{}
-  ProductFormula{}
+  Determinant{}
+  ExtraCost{}
+  Completion{}
+  ReverseLifts{}
+  Normalization{}
   LocalCost{}
   Rank{}
   Filling{}
@@ -28,12 +32,23 @@ def pos(t: Strict) -> P.Poly:
     case Dimension{}: V.d()
     case Width{}: V.width()
 
+# Signed log readings of the lift product and the normalization ratio.
+# Factorization makes the forward ratio their additive inverse.
+def lifts() -> P.Poly: P.x(17n)
+def constant() -> P.Poly: P.x(18n)
+def extra() -> P.Poly: P.x(19n)
+def rows() -> P.Poly: P.add(V.volume(),V.twice(V.delta()))
+def forward_limit() -> P.Poly: P.add(rows(),V.times_d(V.b()))
+def reverse() -> P.Poly: P.add(lifts(),V.times_d(constant()))
+
 def gap(t: Bound) -> P.Poly:
   match t:
     case ShortRows{}: P.sub(P.mul(V.n(),V.h()),V.volume())
-    case ProductFormula{}:
-      forward = P.add(P.add(V.volume(),V.twice(V.delta())),V.times_d(V.b()))
-      P.add(forward,V.times_d(P.sub(V.twice(V.limit()),V.height())))
+    case Determinant{}: P.add(P.add(rows(),P.mul(V.missing(),extra())),reverse())
+    case ExtraCost{}: extra()
+    case Completion{}: P.sub(V.times_d(V.b()),P.mul(V.cap(),extra()))
+    case ReverseLifts{}: P.sub(V.times_d(P.sub(V.limit(),V.height())),lifts())
+    case Normalization{}: P.sub(V.limit(),constant())
     case LocalCost{}: P.sub(V.limit(),V.b())
     case Rank{}: V.missing()
     case Filling{}: P.sub(V.cap(),V.missing())
@@ -54,13 +69,34 @@ def premise(+t: Bound) -> Valid(gap(t)):
 def by_positive(+t: Strict, +x: P.Poly, p: Valid(x)) -> Valid(P.mul(pos(t),x)):
   C.Scale{pos(t),x,C.Positive{t,{==}},p,{==}}
 
-def volume_bound() -> Valid(V.volume_slacks()):
-  C.Join{gap(ShortRows{}),P.add(gap(ProductFormula{}),V.times_d(gap(LocalCost{}))),
-    premise(ShortRows{}),C.Join{gap(ProductFormula{}),V.times_d(gap(LocalCost{})),
-      premise(ProductFormula{}),by_positive(Dimension{},gap(LocalCost{}),premise(LocalCost{})),{==}},{==}}
-
 def product(+s: Bound, +t: Bound) -> Valid(P.mul(gap(s),gap(t))):
   C.Scale{gap(s),gap(t),premise(s),premise(t),{==}}
+
+def forward() -> P.Poly: P.add(forward_limit(),reverse())
+
+def complete_rows() -> Valid(forward()):
+  +fill = P.mul(gap(Filling{}),gap(ExtraCost{}))
+  +cap = gap(Completion{})
+  C.Balance{P.add(gap(Determinant{}),P.add(fill,cap)),
+    C.Join{gap(Determinant{}),P.add(fill,cap),premise(Determinant{}),
+      C.Join{fill,cap,product(Filling{},ExtraCost{}),premise(Completion{}),{==}},{==}},{==}}
+
+def formula() -> P.Poly:
+  P.add(forward_limit(),V.times_d(P.sub(V.twice(V.limit()),V.height())))
+
+def settle() -> Valid(formula()):
+  +out = forward()
+  +back = gap(ReverseLifts{})
+  +base = V.times_d(gap(Normalization{}))
+  C.Balance{P.add(out,P.add(back,base)),
+    C.Join{out,P.add(back,base),complete_rows(),
+      C.Join{back,base,premise(ReverseLifts{}),
+        by_positive(Dimension{},gap(Normalization{}),premise(Normalization{})),{==}},{==}},{==}}
+
+def volume_bound() -> Valid(V.volume_slacks()):
+  C.Join{gap(ShortRows{}),P.add(formula(),V.times_d(gap(LocalCost{}))),
+    premise(ShortRows{}),C.Join{formula(),V.times_d(gap(LocalCost{})),
+      settle(),by_positive(Dimension{},gap(LocalCost{}),premise(LocalCost{})),{==}},{==}}
 
 def filling_bound() -> Valid(V.fill_slacks()):
   +rank = P.mul(gap(Rank{}),gap(Crude{}))

@@ -58,6 +58,7 @@ rank, which may be zero.
 
 [`check.bend`](check.bend) derives `target − err ≥ 0` using that language.
 Bend checks the structure of the derivation including the two cancellation
-steps. The twelve weak inputs and two strict inputs are its precise
-hypotheses. [The RH reduction](../../research/riemann.md) gives the
+steps. The sixteen weak inputs and two strict inputs are its precise
+hypotheses. [The height argument](../../research/heights.md) explains how
+the forward and reverse bounds share one additive reading. [The RH reduction](../../research/riemann.md) gives the
 specialization and references for each one.
