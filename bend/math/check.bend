@@ -1,4 +1,5 @@
 import Base
+import ./wide.bend as Wide
 import ../adder/binary.bend as B
 import ./rational.bend as Q
 import ./comparison.bend as Comparison
