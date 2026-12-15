@@ -81,3 +81,49 @@ $V+2\delta+Db+D(2L-H)\ge0$.
 The calculation requires the fit twists, local integral lattices,
 bounded completion, actual factorization and individual lift estimates.
 The general product formula alone cannot supply them.
+
+## From individual places to the selected family
+
+[The Bend proof](../bend/rh/places.bend) now performs the finite sum
+on the way to the [selected family bound](endgame.md). Choose the
+cutoff and the embeddings once as above. Each row of the table denotes
+a place with its weight already applied. For a prime with several
+embeddings, divide both its log readings and its index allowance by
+the field degree before entering one row per embedding.
+
+Write $Z_i$ for the contribution of place $i$ to $Z$. Choose any
+$\kappa_i$ summing to $DK$. In the notation of the selected family,
+$g=h+K$ and $x_0=K+e_0$, with $e_0$ covering the combined completion
+and inverse scalar cost. Enter the following columns.
+
+| Column | Signed reading |
+| --- | --- |
+| $V_i$ | Lift contribution $U_i-\kappa_i$ |
+| $W_i$ | Normalization contribution $D C_{0,i}$ |
+| $J_i$ | Auxiliary determinant $Z_i(H_0\lvert\gamma\rvert^{2s})-\kappa_i$ |
+| $e_i$ | Nonnegative local index allowance |
+
+The row factorization gives the shifted volume contribution
+$Y_i=-V_i-W_i$. This is how the code computes it. The determinant
+test requires $Y_i+J_i\le 2e_i$ separately at each place. The two
+shifts cancel in this test. Write $Y,V,W,J$ for the column sums and
+$\delta=\sum_i e_i$. The other three inputs are
+$$
+  -J\le ng+s x_0,\qquad V+D(g+R)\le 2DL,\qquad W\le DL .
+$$
+The first comes from the bound on $H_0$, the inverse scalar and
+$n+s=D$. The second is $U\le D(L-H)$ after substituting
+$g=H-R+L+K$. The third is the normalization bound. Summing the
+local tests and using the first input gives $Y\le ng+s x_0+2\delta$.
+Adding the last two gives $D(g+R)\le Y+3DL$. The proof constructs
+both inequalities with the same signed $Y$ and uses the same
+$\delta$ for the column count test.
+
+In [the two-axis example](../bend/rh/selected.bend) the synthetic
+triples $(V_i,W_i,J_i)$ are $(-16,1,-13)$ and $(2,3,7)$. Thus
+$Y_1=15$ and $Y_2=-5$. Each place requires an allowance of one.
+Moving the first allowance to the second leaves the sum unchanged
+and makes the first test read $2\le0$. The proof of impossibility
+in the example eliminates that case. These readings test the
+implication. Obtaining them from actual number fields, lifts,
+changes of basis and determinants remains outside this Bend proof.

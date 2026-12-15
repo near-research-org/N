@@ -13,6 +13,12 @@ positive. The proof covers arbitrary bit strings, including leading
 zeros, and extends to powers. The [Fourier filter](../flow/fejer.bend)
 uses this for the number of positions in a box.
 
+[Finite sums](sums.bend) adds pointwise comparisons over a list of
+records. Its `split` proof separates the total of a sum into the two
+column totals. The `transfer` and `attach` lemmas carry signed bounds
+using pairs of natural numbers. [The height comparison](../rh/places.bend)
+uses all three with local determinant and index readings.
+
 ## Fixed-point logarithms for the prime scan
 
 For positive integer $n$ pass the bits of $n-1$ to `log(places,pred)`

@@ -111,8 +111,13 @@ rows and index. [The return](return.bend) cancels the signed volume.
 [The last division](prime_window.bend) proves the prime-error bound,
 including negative remainders and shifts.
 
-[The example](selected.bend) starts with the two-axis frame. Its
-heights and window are illustrative inputs. The [scale test](scale.bend)
+[The example](selected.bend) starts with the two-axis frame.
+`from_places` computes both heights from [one table](places.bend)
+of illustrative local readings. Each place must pay its own
+determinant cost. Moving an allowance between places can invalidate
+the proof even when the total stays fixed. The [derivation](../../research/heights.md#from-individual-places-to-the-selected-family)
+lists the required bounds. The window remains illustrative.
+The [scale test](scale.bend)
 uses a strict power comparison to bound the column count before
 rounding. A [second path](batch_ceiling.bend) reads the rounded
 acceptance check. See [the derivation](../../research/endgame.md)

@@ -122,8 +122,10 @@ inequalities, including the failed conclusion. This would give a
 rational counterexample. This extension is a written argument.
 
 [The checks](../bend/rh/selected.bend) follow the two-axis history through
-selection and the signed window, using illustrative height and window
-inputs. Separate tests saturate the scalar bounds at 35 and 16. These
+selection and the signed window. They derive the heights from
+[two illustrative places](heights.md#from-individual-places-to-the-selected-family)
+and use an illustrative window. Separate tests saturate the scalar
+bounds at 35 and 16. These
 are tests of the inequalities after selection. They make no claim that
 a geometric family attains those extremes. Establishing the local and
 height estimates for every required family remains open inside N.

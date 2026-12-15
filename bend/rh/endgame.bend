@@ -5,6 +5,7 @@ import ../volume/selection.bend as S
 import ./selection_cost.bend as C
 import ./batch_ceiling.bend as J
 import ./return.bend as H
+import ./places.bend as Z
 import ./prime_window.bend as W
 
 # Scale and family are independent until the selector stops. At that
@@ -79,3 +80,15 @@ def prime(-ok: S.States,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits,
   M.Le(ep,Nat.add(em,target)):
   W.bound(limit(l,q,c),rp,rm,w,ep,em,sp,sm,win,target,
     tight(ok,d,v,p,e,l,b,x,q,c,rp,rm,pos,scale,selected,finish),window)
+
+# Construct the family from one table. Both signs of the volume and the
+# entire index charge are computed from xs.
+def from_places(+xs: List<&2,Z.Place>,+d: Nat,+p: B.Bits,+l: Nat,+b: Nat,+x: Nat,
+                +rp: Nat,+rm: Nat,+z: Nat,+r: Nat,+n: Nat,+s: Nat,+g: Nat,
+                dim: {Nat.add(n,s) == d : Nat},rank: M.Le(Nat.mul(s,B.value(p)),r),
+                cost: M.Le(Z.delta(xs),Nat.mul(z,b)),local: Z.Local(xs),
+                aux: Z.Arch(xs,n,s,g,x),lifts: Z.Lift(xs,d,g,l,rp,rm),
+                normal: Z.Normal(xs,d,l)) ->
+  Family(d,p,l,b,x,rp,rm,z,r):
+  (n,s,Z.delta(xs),g,Z.plus(xs),Z.minus(xs),
+    (dim,(rank,(cost,Z.heights(xs,d,n,s,l,x,g,rp,rm,local,aux,lifts,normal)))))
