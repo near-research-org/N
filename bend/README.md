@@ -44,18 +44,22 @@ uses an exact root, and is separate from the numeric checks.
 Use [standard.bend](standard.bend) from another Bend file as in
 [the examples](examples/check.bend). For instance, `(x + y : S.N)`
 dispatches to the ripple of measured half-adders.
+The same module exports `divmod(x,y)`, `isqrt(x)` and `maximum(xs)`.
+Use the actual divisor. The result of division is `Some{Divided{q,r}}`
+when the divisor is positive and `None{}` at zero, including a zero
+with spare high bits. The maximum of the empty list defaults to zero.
 
 | Symbol or operation | Path | Scope |
 |---|---|---|
 | ℕ, +, −, ×, ≤ | [binary](adder/binary.bend), [order](adder/order.bend) | Inductive proofs on bit strings, with saturating natural subtraction. |
 | ℚ, ℂ, conjugation, squared norm | [rational](math/rational.bend), [complex](math/complex.bend) | Signed binary fractions, positive denominators, complex pairs. |
 | ζ, η, rational powers | [real and integer samples](math/README.md) | Exact finite checks, with analytic error and identification arguments in prose. |
-| Division, modular powers, primality, quadratic characters | [primes](primes/README.md) | Binary arithmetic and finite certificates for the actual auxiliary level. |
+| Division, modular powers, primality, quadratic characters | [primes](primes/README.md) | General proof of [Euclidean division](primes/euclid.bend) and finite certificates for the actual auxiliary level. |
 | Exterior multiplication and contraction, Gram determinant | [volume](volume/README.md) | General path cancellation in Bend, linear expansion and Gram interpretation in prose. |
 | Frames, rank gain and finite averages | [spread](../research/spread.md) and [filling](../research/filling.md) | Exact frame tests and selection, general averaging and dyadic cost checks. The operator inequalities and halving proof are in prose. |
 | Rational cuts and limits | [Tails](math/tails.bend) and [two spin readings](analytic/README.md) | A shared observation excludes opposite eventual inequalities, even with different onset times. The [analytic identification](../research/rays.md) is in prose. |
 | Binary square root, maximum, logarithm | [Root and remainder](math/isqrt.bend), [peak](adder/peak.bend), [log](math/log.bend) | General proofs of the floor root and attained maximum. The logarithm error bound is in [the transform](../research/transform.md). |
-| Prime powers to spin amplitudes | [Sampler](analytic/transform.bend) | Computes a common reference and both readings from the same prime data. Kernel checks the offset cancellation and excludes incompatible tails. |
+| Prime powers to spin amplitudes | [Sampler](analytic/transform.bend) | Checks offset cancellation, [every rounding step from gaps to amplitudes](analytic/rounding.bend), and exclusion of incompatible tails. |
 | Weighted running totals | [flow](flow/README.md) | Universal jump identity and finite observations. The envelope reduction is in prose. |
 | Finite Fourier sums and error bounds | [Fejér filter](flow/fejer.bend) and [sieve](rh/pivots.bend) | Overlap and boundary counts for arbitrary dimensions, certified transitions for any finite number of steps. |
 | Nonnegative sums and products, cancellation | [inequality language](rh/README.md) | A checked derivation with explicit weak and strict premises. |

@@ -1,6 +1,7 @@
 import Base
 import ../adder/binary.bend as B
 import ../math/rational.bend as Q
+import ../math/positive.bend as Pos
 import ../math/complex.bend as Z
 import ../math/log.bend as L
 import ../math/dyadic.bend as Y
@@ -17,12 +18,15 @@ import ./rays.bend as R
 type Moment is Data:
   Cell{log: B.Bits,weight: B.Bits}
 
+# Keep every divisor positive by construction, encoded by its predecessor.
+def first_den(a: Nat,u: B.Bits,pred: B.Bits) -> B.Bits:
+  Q.both(u,Pos.power(pred,a))
+
 def initial(xs: List<&2,P.Reading>,+a: Nat,+u: B.Bits) -> List<&2,Moment>:
   match xs:
     case Nil{}: []
     case P.Gap{pred,l,w} <> tail:
-      divisor = B.mul(L.next(u),Y.power(a,L.next(pred)))
-      Cell{l,L.quotient(w,L.prev(divisor))} <> initial(tail,a,u)
+      Cell{l,L.quotient(w,first_den(a,u,pred))} <> initial(tail,a,u)
 
 def total(xs: List<&2,Moment>) -> B.Bits:
   match xs:
@@ -36,9 +40,11 @@ def propagate(xs: List<&2,Moment>,+u: B.Bits,+pred: B.Bits) -> List<&2,Moment>:
       v = L.quotient(B.mul(B.mul(w,l),u),pred)
       Cell{l,v} <> propagate(tail,u,pred)
 
-def tick(+p: Nat,j: Nat,+u: B.Bits,xs: List<&2,Moment>) -> List<&2,Moment>:
-  divisor = Y.shift(p,B.mul(L.next(u),B.encode(1n+j)))
-  propagate(xs,u,L.prev(divisor))
+def next_den(p: Nat,j: Nat,u: B.Bits) -> B.Bits:
+  Q.both(L.prev(Y.scale(p)),Q.both(u,B.encode(j)))
+
+def tick(p: Nat,j: Nat,+u: B.Bits,xs: List<&2,Moment>) -> List<&2,Moment>:
+  propagate(xs,u,next_den(p,j,u))
 
 # The square root allows both squared spin readings to share each
 # nonnegative weight. Keep the denominator fixed through all orders.

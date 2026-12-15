@@ -18,9 +18,7 @@ def gcd(fuel: Nat, +x: B.Bits, +y: B.Bits) -> B.Bits:
     case 1n+n B.Digit{_,_}:
       gcd(n,y,D.residue(x,O.sub(y,B.encode(1n))))
 
-def quotient(qr: D.QR) -> B.Bits:
-  match qr:
-    case D.Divided{q,_}: q
+def quotient(qr: D.QR) -> B.Bits: D.quotient(qr)
 
 def reduce(+p: B.Bits, d: B.Bits) -> Q.Q:
   match p:

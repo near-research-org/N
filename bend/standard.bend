@@ -1,8 +1,10 @@
 import Base
 import ./adder/binary.bend as B
 import ./adder/order.bend as O
+import ./adder/peak.bend as P
 import ./math/rational.bend as R
 import ./math/complex.bend as Z
+import ./math/isqrt.bend as I
 import ./primes/division.bend as D
 
 # Operator notation shares the binary representation and the observed gates.
@@ -15,6 +17,11 @@ def N.mul(x: N, y: N) -> N: B.mul(x,y)
 def N.is_le(x: N, y: N) -> Bool: O.le(x,y)
 def N.is_lt(x: N, y: N) -> Bool: Bool.not(O.le(y,x))
 def N.is_eq(x: N, y: N) -> Bool: D.equal(x,y)
+
+# These use ordinary natural inputs. Division by zero returns None.
+def divmod(x: N, y: N) -> Maybe<D.QR>: D.divmod(x,y)
+def isqrt(x: N) -> N: D.trim(I.root(x))
+def maximum(xs: List<&2,N>) -> N: P.peak(xs)
 
 def Q() -> Data: R.Q
 def Q.add(x: Q, y: Q) -> Q: R.add(x,y)

@@ -4,6 +4,7 @@ import ./window.bend as W
 import ./sums.bend as S
 import ./balance.bend as Balance
 import ./division.bend as D
+import ./euclid.bend as E
 import ../adder/binary.bend as B
 import ../math/log.bend as L
 

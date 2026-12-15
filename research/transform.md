@@ -7,7 +7,9 @@ works for every auxiliary prime $d$, exponent parameter $k$ and integer center
 $a$ in the ranges below. It never takes the value of an L-function as input.
 
 **Scope.** Bend checks the impossibility of two specified tails of this
-program. The argument below derives those tails from a hypothetical pole,
+program. It also checks [the integer recurrence](../bend/analytic/rounding.bend)
+from an arbitrary list of gaps through all the amplitudes. The argument
+below derives the two tails from a hypothetical pole,
 conditional on the [prime estimate](riemann.md#the-scalar-that-has-to-come-back)
 and the [analytic continuation and residue formula](analytic.md).
 This derivation, including the error bounds, is in prose.
@@ -154,6 +156,13 @@ $$
  \frac{w_{n,j}\ell(n)u}{S(u+1)(j+1)}\right\rfloor,\qquad
  a_j=\frac{\lfloor\sqrt{S\sum_n w_{n,j}}\rfloor}{S}.
 $$
+The [rounding theorem](../bend/analytic/rounding.bend) checks the initial
+division, the recurrence for each row, the exact sum and the numerator
+and denominator of each amplitude. It uses [integer brackets](../bend/math/floor.bend)
+derived from the [Euclidean invariant](../bend/primes/euclid.bend).
+Identifying the input gaps with the logarithmic prime sum and bounding
+real errors still require the arguments here.
+
 For clarity, put $C_v=2+\log m$. Exact weights are
 $O(C_v^{j+2})$. The error $|w_{n,j}/S-W_{n,j}|$ starts at
 $O(m C_v/S)$. Each step multiplies the preceding error by at most
@@ -165,7 +174,7 @@ $U=\sum_n w_{n,j}/S$ by $a_j^2$ loses at most $2\sqrt U/S$,
 which fits the same bound after summation.
 
 Finally choose dyadic complex inputs within $2/S$ of square roots
-of $\eta$ and $a-p$ respectively. For fixed $p,a$, telescoping products
+of $\eta$ and $a-p$ respectively. For fixed $p,a$, a telescoping sum
 bounds the error in their squared spin factors through order $J$ by
 $O((J+1)C^{J+1}/S)$ for a fixed $C>1$, also for squared moduli.
 The preceding size bounds absorb this cost. Thus both readings of the

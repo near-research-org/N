@@ -36,6 +36,19 @@ def divide(n: B.Bits, +pred: B.Bits) -> QR:
     case B.End{}: Divided{B.End{},B.End{}}
     case B.Digit{b,x}: bring_down(divide(x,pred),b,B.bump(pred,True{}))
 
+def quotient(pair: QR) -> B.Bits:
+  match pair:
+    case Divided{q,_}: q
+
+# Accept the divisor itself, including noncanonical zeros.
+def checked(x: B.Bits,d: O.Difference) -> Maybe<QR>:
+  match d:
+    case O.Short{}: None{}
+    case O.Paid{p}: Some{divide(x,p)}
+
+def divmod(x: B.Bits,y: B.Bits) -> Maybe<QR>:
+  checked(x,O.diff(y,B.Digit{True{},B.End{}},False{}))
+
 def remainder(pair: QR) -> B.Bits:
   match pair:
     case Divided{_,r}: r

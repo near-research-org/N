@@ -13,7 +13,11 @@ certificates. The continuous part of the argument follows here. The choice
   prefix of value $a$ has been processed, $a=qD+r$ with $0\le r<D$.
   For the next bit $b$, $2r+b<2D$ so one measured subtraction suffices.
   A successful subtraction gives the next quotient bit 1. The divisor is
-  encoded by its predecessor. Modular powers consume the exponent from
+  encoded internally by its predecessor. The [Euclidean proof](euclid.bend)
+  establishes reconstruction and the remainder bound for every binary
+  input by induction over the same steps. It covers the public
+  `divmod` operation including detection of zero. [Floor bounds](../math/floor.bend)
+  also give $qD\le a<(q+1)D$. Modular powers consume the exponent from
   the low end, squaring the base at each step.
 * [Lucas certificates](lucas.bend) check a complete factorization of
   $p-1$, the return $g^{p-1}=1$ modulo $p$, and failure to return at
