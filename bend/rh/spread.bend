@@ -18,12 +18,34 @@ def raw() -> P.Poly: P.x(14n)
 def peak() -> P.Poly: P.x(15n)
 def bad() -> P.Poly: P.x(16n)
 def rate() -> P.Poly: P.x(17n)
-def preserved() -> P.Poly: P.sub(P.k(1n),small())
-def main_limit() -> P.Poly: P.add(P.k(1n),P.mul(P.k(9n),small()))
-def moment() -> P.Poly: P.sub(main_limit(),energy())
 def twice(x: P.Poly) -> P.Poly: P.mul(P.k(2n),x)
+def weight() -> P.Poly: P.mul(small(),small())
+def tail() -> P.Poly: P.mul(weight(),weight())
+def preserved() -> P.Poly: P.sub(P.k(1n),weight())
+def main_limit() -> P.Poly: P.add(P.k(1n),twice(small()))
+def moment() -> P.Poly: P.sub(main_limit(),energy())
 def loss() -> P.Poly: P.add(gram(),P.add(left(),right()))
 def limit() -> P.Poly: P.add(P.k(1n),twice(tolerance()))
+
+# On the fixing set, divide all energies by mainEnergy / L^|S|.
+def links() -> P.Poly: P.x(18n)
+def top() -> P.Poly: P.x(19n)
+def lower() -> P.Poly: P.x(20n)
+def removed() -> P.Poly: P.x(21n)
+def fixed() -> P.Poly: P.sub(peak(),bad())
+def stretch() -> P.Poly: P.add(P.k(1n),twice(weight()))
+def leading_cap() -> P.Poly: P.add(P.add(P.k(1n),small()),tail())
+def full_cap() -> P.Poly: P.mul(stretch(),P.add(leading_cap(),twice(weight())))
+def fixed_cap() -> P.Poly: P.mul(preserved(),main_limit())
+def mixed() -> P.Poly: P.add(P.mul(weight(),top()),P.add(lower(),removed()))
+# Twice the real inner products with the leading term. The third
+# cross term is determined by the norm of the full amplitude.
+def top_lower() -> P.Poly: P.x(22n)
+def top_removed() -> P.Poly: P.x(23n)
+def lower_removed() -> P.Poly:
+  diagonal = P.add(top(),P.add(lower(),removed()))
+  P.sub(P.sub(fixed(),diagonal),P.add(top_lower(),top_removed()))
+def cauchy() -> P.Poly: P.sub(P.mul(stretch(),mixed()),P.mul(weight(),fixed()))
 
 type Input is Data:
   Gram{}
@@ -31,7 +53,14 @@ type Input is Data:
   Right{}
   CompressionEnergy{}
   PeakNonnegative{}
-  FixingSet{}
+  Sieve{}
+  LevelPairs{}
+  LowerLevels{}
+  RemovedTail{}
+  FirstSquare{}
+  SecondSquare{}
+  ThirdSquare{}
+  SmallScale{}
   Singular{}
   UnionCost{}
   Scale{}
@@ -46,18 +75,29 @@ def gap(i: Input) -> P.Poly:
     case Right{}: P.sub(twice(small()),right())
     case CompressionEnergy{}: P.sub(peak(),energy())
     case PeakNonnegative{}: peak()
-    case FixingSet{}: P.sub(P.mul(preserved(),main_limit()),P.sub(peak(),bad()))
+    case Sieve{}: P.sub(P.add(P.k(1n),small()),links())
+    case LevelPairs{}: P.sub(P.add(links(),tail()),top())
+    case LowerLevels{}: P.sub(tail(),lower())
+    case RemovedTail{}: P.sub(tail(),removed())
+    case FirstSquare{}: P.sub(P.add(P.mul(tail(),top()),lower()),P.mul(weight(),top_lower()))
+    case SecondSquare{}: P.sub(P.add(P.mul(tail(),top()),removed()),P.mul(weight(),top_removed()))
+    case ThirdSquare{}: P.sub(P.add(lower(),removed()),lower_removed())
+    case SmallScale{}: P.sub(P.k(1n),P.mul(P.k(16n),small()))
     case Singular{}: P.sub(P.mul(rate(),peak()),bad())
-    case UnionCost{}: P.sub(small(),rate())
-    case Scale{}: P.sub(twice(tolerance()),P.add(P.mul(P.k(19n),small()),twice(ramification())))
+    case UnionCost{}: P.sub(weight(),rate())
+    case Scale{}: P.sub(twice(tolerance()),P.add(P.mul(P.k(12n),small()),twice(ramification())))
     case Compression{}: P.sub(P.add(overlap(),loss()),raw())
     case Ramify{}: P.sub(P.add(raw(),ramification()),preimage())
     case Square{}: P.sub(P.add(energy(),share()),twice(overlap()))
 
 type Strict is Data:
   Retained{}
+  Small{}
 
-def pos(b: Strict) -> P.Poly: preserved()
+def pos(b: Strict) -> P.Poly:
+  match b:
+    case Retained{}: preserved()
+    case Small{}: small()
 def Valid(p: P.Poly) -> Type: C.Cert<Input,Strict,gap,pos,p>
 def given(+i: Input) -> Valid(gap(i)): C.Given{i,{==}}
 def pair(+i: Input,+j: Input) -> Valid(P.add(gap(i),gap(j))):
@@ -65,14 +105,79 @@ def pair(+i: Input,+j: Input) -> Valid(P.add(gap(i),gap(j))):
 def double(+p: P.Poly, h: Valid(p)) -> Valid(twice(p)):
   C.Scale{P.k(2n),p,C.Count{2n,{==}},h,{==}}
 
+def small_pos() -> Valid(small()): C.Positive{Small{},{==}}
+def weight_pos() -> Valid(weight()):
+  C.Scale{small(),small(),small_pos(),small_pos(),{==}}
+def stretch_pos() -> Valid(stretch()):
+  C.Join{P.k(1n),twice(weight()),C.Count{1n,{==}},double(weight(),weight_pos()),{==}}
+
+def leading_gap() -> P.Poly: P.sub(leading_cap(),top())
+def leading_bound() -> Valid(leading_gap()):
+  C.Balance{P.add(gap(Sieve{}),gap(LevelPairs{})),pair(Sieve{},LevelPairs{}),{==}}
+
+# Cauchy on the three amplitude vectors with weights 1,h^2,h^2.
+def three_squares() -> Valid(cauchy()):
+  +first = P.add(gap(FirstSquare{}),gap(SecondSquare{}))
+  +last = P.mul(weight(),gap(ThirdSquare{}))
+  C.Balance{P.add(first,last),
+    C.Join{first,last,pair(FirstSquare{},SecondSquare{}),
+      C.Scale{weight(),gap(ThirdSquare{}),weight_pos(),given(ThirdSquare{}),{==}},{==}},{==}}
+
+def weighted_gap() -> P.Poly:
+  P.add(P.mul(weight(),leading_gap()),P.add(gap(LowerLevels{}),gap(RemovedTail{})))
+def weighted_bound() -> Valid(weighted_gap()):
+  C.Join{P.mul(weight(),leading_gap()),P.add(gap(LowerLevels{}),gap(RemovedTail{})),
+    C.Scale{weight(),leading_gap(),weight_pos(),leading_bound(),{==}},
+    pair(LowerLevels{},RemovedTail{}),{==}}
+
+def full_gap() -> P.Poly: P.sub(full_cap(),fixed())
+def full_bound() -> Valid(full_gap()):
+  +part = P.mul(stretch(),weighted_gap())
+  C.Cancel{Small{},C.Cancel{Small{},C.Balance{P.add(part,cauchy()),
+    C.Join{part,cauchy(),
+      C.Scale{stretch(),weighted_gap(),stretch_pos(),weighted_bound(),{==}},
+      three_squares(),{==}},{==}}}}
+
+# h(1-16h) + h^2(4(1-h) + (5+2(1+h^2))(1-h^2)).
+def complement() -> P.Poly: P.sub(P.k(1n),small())
+def complement_pos() -> Valid(complement()):
+  +rest = P.mul(P.k(15n),small())
+  C.Balance{P.add(gap(SmallScale{}),rest),
+    C.Join{gap(SmallScale{}),rest,given(SmallScale{}),
+      C.Scale{P.k(15n),small(),C.Count{15n,{==}},small_pos(),{==}},{==}},{==}}
+
+def extra() -> P.Poly: P.add(P.k(7n),twice(weight()))
+def padding() -> P.Poly:
+  P.add(P.mul(P.k(4n),complement()),P.mul(extra(),preserved()))
+def padding_pos() -> Valid(padding()):
+  C.Join{P.mul(P.k(4n),complement()),P.mul(extra(),preserved()),
+    C.Scale{P.k(4n),complement(),C.Count{4n,{==}},complement_pos(),{==}},
+    C.Scale{extra(),preserved(),
+      C.Join{P.k(7n),twice(weight()),C.Count{7n,{==}},double(weight(),weight_pos()),{==}},
+      C.Positive{Retained{},{==}},{==}},{==}}
+
+def slack() -> P.Poly: P.sub(fixed_cap(),full_cap())
+def slack_pos() -> Valid(slack()):
+  +a = P.mul(small(),gap(SmallScale{}))
+  +b = P.mul(weight(),padding())
+  C.Balance{P.add(a,b),
+    C.Join{a,b,C.Scale{small(),gap(SmallScale{}),small_pos(),given(SmallScale{}),{==}},
+      C.Scale{weight(),padding(),weight_pos(),padding_pos(),{==}},{==}},{==}}
+
+def fixed_gap() -> P.Poly: P.sub(fixed_cap(),fixed())
+def fixing_bound() -> Valid(fixed_gap()):
+  C.Balance{P.add(slack(),full_gap()),
+    C.Join{slack(),full_gap(),slack_pos(),full_bound(),{==}},{==}}
+
 # At the maximizing vector constraints, the main and singular parts
-# have the same normalization. Only the strictly positive 1 - h cancels.
+# have the same normalization. The retained fraction is 1 - h^2.
 def peak_gap() -> P.Poly: P.sub(main_limit(),peak())
 def peak_bound() -> Valid(peak_gap()):
-  +parts = P.add(gap(FixingSet{}),gap(Singular{}))
+  +parts = P.add(fixed_gap(),gap(Singular{}))
   +union = P.mul(gap(UnionCost{}),peak())
   C.Cancel{Retained{},C.Balance{P.add(parts,union),
-    C.Join{parts,union,pair(FixingSet{},Singular{}),
+    C.Join{parts,union,
+      C.Join{fixed_gap(),gap(Singular{}),fixing_bound(),given(Singular{}),{==}},
       C.Scale{gap(UnionCost{}),peak(),given(UnionCost{}),given(PeakNonnegative{}),{==}},{==}},{==}}}
 
 def moment_bound() -> Valid(moment()):

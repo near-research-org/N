@@ -1,9 +1,9 @@
 # A single maximum for the translated energy
 
 The [spread proof](spread.md) needs an upper bound for a sum over a
-finite group. The argument below uses the local
-[fixing-set estimate](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/Moments.lean#L101-L108)
-as input. It replaces the induction over restricted positive-type kernels
+finite group. I use the local cut and link estimates below to obtain
+$M\le 1+2h$. The [compact estimate](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/Moments.lean#L101-L108)
+gives $1+9h$. The calculation replaces induction over restricted kernels
 in [the compact proof](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/Moments.lean#L222-L258)
 by maximizing over stabilizer subgroups of the original kernel.
 
@@ -74,24 +74,74 @@ By the [size conditions](https://github.com/lsernau/grh-lean/blob/72fead102f663d
 $b^{10}\le q\le b^{11}$ and $1000(2r+2)\le k\le b$.
 Thus $11(m+n/2)\le 6k$, so each singular minor costs at most $3T/q$.
 
-## Cancellation at the maximum
+## Splitting the energy on the fixing set
 
 The fixing set contains the elements of $H$ with all leading minors
-nonzero at the chosen place. If all places were already used, the fixing
-set is $H$. With the same normalization as $Z$, let $B_0$ be the mass
-outside the fixing set but inside $H$. The union bound gives
-$B_0\le aZ$ for $a=3(r+1)/q\le h$. The local fixing-set estimate,
-using the amplitude identification of $\Theta$, gives
-$Z-B_0\le(1-h)(1+9h)$. Adding the three nonnegative gaps yields
+nonzero at the chosen place. If all places were already used, it is
+$H$. With the same normalization as $Z$, let $B_0$ be the mass outside
+the fixing set but inside $H$. The union bound gives $B_0\le a Z$
+with $a=3(r+1)/q\le b^{-8}=h^2$, since $r+1\le b$ and $b\ge 1000$.
+
+Set $d=|S|$, $f$ the total number of places in question, $C=A/L^d$
+and $X=q^d$. Each element of the fixing set fixes vectors with product
+of norms at least $X$. To check the size hypotheses, write $D_1$ for
+the Bessel energy and $\tau$ for the tail scale. By
+[admissibility](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/Setup.lean#L289-L312),
+$\tau^4=b^{kf}$ and $\tau^{44}D_1\le A$. Hence
+$L^d\le\tau^{24}$ and $\tau^{20}D_1\le C$. If $d=f$ then
+$\tau^{12}L^d=b^{9kf}\le X^k$, so $\tau^{12} A/X^k\le C$ as well.
+
+View the amplitudes on this set as one vector, with the energy
+normalization of [SchurTest](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/SchurTest.lean#L17-L24)
+and an additional division by $\sqrt C$. Thus the squared norm is
+$Z-B_0$. Write it as $u+v+w$ with squared norms $U,V,W$.
+
+* $u$ is the top level of the cut amplitude. Let $J$ be the cut link
+  energy on that level divided by $C\nu^2$, where $\nu$ is the
+  unipotent covolume. Use all links for $d<f$. Here $J\le1+h$ is
+  the [local sieve step](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/Moments.lean#L115-L182)
+  inside the compact proof. For $d=f$ use no links, so $J=0$.
+  The extra size condition for omitted links was checked above.
+  [The level-pair estimate](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/CrudeEnergy.lean#L101-L112)
+  gives $U\le J+b^{-30}$.
+* $v$ is the rest of the cut amplitude. The
+  [lower-level bound](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/CrudeEnergy.lean#L163-L172)
+  gives $V\le b^{-30}$.
+* $w$ restores the terms removed by cutting. By the
+  [cut error bound](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/SchurTest.lean#L40-L46),
+  $W\le b^{-30}D_1/C\le b^{-30}$.
+
+These are the analytic inputs. The following recombination uses only
+their individual bounds. In particular it does not use a bound for the
+already combined amplitude. Write $t=h^2>0$ and use $b^{-30}\le t^2$.
+Then
 $$
-[(1-h)(1+9h)-(Z-B_0)]+[aZ-B_0]+(h-a)Z
-=(1-h)(1+9h-Z).
+\begin{aligned}
+(1+2t)(tU+V+W)-t\|u+v+w\|^2
+&=\|tu-v\|^2+\|tu-w\|^2+t\|v-w\|^2\\
+&\ge0.
+\end{aligned}
 $$
-Since $1-h>0$, we get $M\le Z\le1+9h$. There is no division by
+Thus $Z-B_0\le (1+2t)(1+h+t^2+2t)$. This fits the required budget
+with an explicit nonnegative remainder for $0<h\le1/16$,
+$$
+\begin{aligned}
+&(1-h^2)(1+2h)-(1+2h^2)(1+h+h^4+2h^2)\\
+&\quad=h(1-16h)+h^2\left[4(1-h)+(7+2h^2)(1-h^2)\right].
+\end{aligned}
+$$
+
+## Cancellation at the maximum
+
+Add the three nonnegative gaps,
+$$
+[(1-h^2)(1+2h)-(Z-B_0)]+[aZ-B_0]+(h^2-a)Z
+=(1-h^2)(1+2h-Z).
+$$
+Since $1-h^2>0$, we get $M\le Z\le1+2h$. There is no division by
 $T$ and no lower bound on an individual stabilizer mass.
 
-[`peak_bound` and `moment_bound`](../bend/rh/spread.bend) check the
-signed calculation and the strict cancellation. The group, Fourier
-and maximum arguments here are in prose. The remaining external
-estimate at this step bounds energy on fixing sets, including the
-case where every place is constrained.
+[`three_squares`, `fixing_bound` and `peak_bound`](../bend/rh/spread.bend)
+check the signed calculation and the strict cancellations. The group,
+Fourier, norm and maximum arguments are in prose. The sieve and local
+amplitude estimates still require native constructions.

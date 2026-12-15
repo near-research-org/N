@@ -113,13 +113,13 @@ the filling size parameter.
    the sharper column estimates in place of the rational entry bound.
 3. The [maximum over vector constraints](moment.md) bounds $M$ by a
    weighted stabilizer mass. Splitting that mass into a fixing set and
-   singular minors yields $M\le1+9h$. The signed calculation is checked
+   singular minors yields $M\le1+2h$. The signed calculation is checked
    by `moment_bound`.
 4. Precomposition with the [ramifying map](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Columns/ChainValuation.lean#L236-L238)
    costs $r=\#\mathrm{piPlaces}/(N_{\rm level}-1)$ in inverse-image
    fraction. Here $N_{\rm level}$ is the level prime. The
    [parameter bounds and identification of maps](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/FillingTheorem.lean#L22-L42)
-   give $19h+2r\le 2/b^2$. This is the `Scale` input.
+   give $12h+2r\le19h+2r\le 2/b^2$. This is the `Scale` input.
 
 The same frame inequality therefore suffices with $\eta=1/b^2$.
 The unitarity, amplitude identities, local estimates, dimension and
