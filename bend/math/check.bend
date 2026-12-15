@@ -1,6 +1,8 @@
 import Base
+import ../adder/binary.bend as B
 import ./rational.bend as Q
 import ./hasse.bend as H
+import ./eta.bend as E
 
 def residue() -> Q.same(H.regular(0n),Q.natural(1n)): {==}
 def at_zero() -> Q.same(H.zeta(0n),Q.frac(0n,1n,1n)): {==}
@@ -8,3 +10,18 @@ def at_minus_one() -> Q.same(H.zeta(1n),Q.frac(0n,1n,11n)): {==}
 def at_minus_two() -> Q.balanced(H.zeta(2n)): {==}
 def at_minus_three() -> Q.same(H.zeta(3n),Q.frac(1n,0n,119n)): {==}
 def at_minus_four() -> Q.balanced(H.zeta(4n)): {==}
+
+# Decimal input, with all place values evaluated through the same adder.
+def prefix(tail: Nat) -> B.Bits:
+  +hundred = B.encode(100n)
+  B.add(B.mul(B.add(B.mul(B.encode(14n),hundred),B.encode(60n)),hundred),B.encode(tail))
+
+def hundred_thousand() -> B.Bits:
+  +hundred = B.encode(100n)
+  B.mul(B.mul(hundred,hundred),B.encode(10n))
+
+def center() ->
+  {E.enclosure(0n,0n,21n,26n,prefix(35n),prefix(36n),hundred_thousand()) == True{} : Bool}: {==}
+
+def reject_zero() ->
+  {E.enclosure(0n,0n,9n,12n,B.encode(0n),B.encode(1n),B.encode(100n)) == False{} : Bool}: {==}

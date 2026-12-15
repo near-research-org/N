@@ -1,0 +1,74 @@
+# Zeta from the spin readings
+
+Run `python3 -B python/orbits.py` at the repository root to take fresh
+readings and recheck the library. For just the recorded arithmetic run
+`bend bend/math/check.bend --verdict`. The Bend proofs here establish exact
+finite equalities and inequalities. The analysis connecting them to ζ is
+given below.
+
+## A test that distinguishes the old example from ζ
+
+`4f7cf9d:riemann/rh/ZetaSystem.lean:309–348` makes its example's only
+zero the point with real coordinate 1/2 and imaginary coordinate zero.
+In this library the result at that point is
+
+$$
+-1.46036 < \zeta(1/2) < -1.46035 .
+$$
+
+The calculation uses the **real** argument 1/2. A zero elsewhere on the
+vertical line through it would be completely consistent with this result.
+
+For $0<s=p/q<1$ set $a_i=i^{-s}$, $\Delta a_i=a_i-a_{i+1}$ and
+$\eta(s)=(1-2^{1-s})\zeta(s)$. The alternating series for η follows by
+separating even terms for $\Re s>1$ and analytic continuation to $\Re s>0$
+(pair consecutive terms for locally uniform convergence). Under the
+probability measure $t^{s-1}e^{-t}dt/\Gamma(s)$ on positive $t$,
+$a_i$ is the mean of $z^{i-1}$ for $z=e^{-t}$. Thus η is the mean of
+$1/(1+z)$ by dominated convergence of the alternating geometric sums.
+Expanding instead in $(1-z)/2$ gives
+
+$$
+0\le\eta(s)-\sum_{j=0}^{N-1}2^{-j-1}\Delta^j a_1\le 2^{-N}.
+$$
+
+Indeed the remainder before integration is $((1-z)/2)^N/(1+z)$.
+This also gives $\eta(s)>0$ and hence $\zeta(s)<0$ throughout the real open strip.
+
+[`eta.bend`](eta.bend) computes the coefficients of the finite expression
+after multiplying by $2^N$. Its polynomial starts at zero and advances by
+$W_{N+1}=2^N+(1-z)W_N$. Coefficients alternate, so the recurrence on
+their magnitudes needs only addition. Their absolute sum is
+$W_N(-1)=N2^{N-1}$.
+
+With $D=2^{\rm places}$, [`dyadic.bend`](dyadic.bend) builds binary prefixes
+and checks $i^p v_i^q\le D^q<i^p(v_i+1)^q$ for each one. The exact sum on
+the rounded inputs is stored as two nonnegative words with difference $S$.
+Consequently, with $A=N2^{N-1}$,
+
+$$
+S-A\le 2^N D\,\eta(s)\le S+A+D,\qquad
+0<2v_2-D\le D(2^{1-s}-1)<2(v_2+1)-D .
+$$
+
+The positivity check on the left of the second chain is mandatory for a
+successful certificate. Two strict cross products give bounds on
+$-\zeta(s)=\eta(s)/(2^{1-s}-1)$. If the lower numerator underflows, the
+strict lower test cannot pass. `center` uses 22 rows and 26 fractional bits.
+A failed comparison can also mean insufficient precision.
+
+## The Hasse construction from Git history
+
+[`rational.bend`](rational.bend) represents $(p-n)/(1+d)$ on three binary
+words. Swapping the first two reverses sign. Multiplication of denominators
+uses predecessor $d+(1+d)e$ for inputs $d,e$. Equality compares the two
+accumulators of a difference in both directions. These are the operations in
+`3bf9ddd:nc/nt/grh/rational_slice.n`, using the observed binary gates.
+
+For integer $d\ge0$, [`hasse.bend`](hasse.bend) takes the differences
+of the samples $1^d,2^d,\ldots,(d+1)^d$ and sums the first entry of each
+row divided by its one-based row number. Each difference lowers the degree,
+so every later row vanishes. The result is $(s-1)\zeta(s)$ at $s=1-d$,
+including the limiting residue at 1. See the [series argument](../../research/series.md).
+The checks cover the residue and the values at 0, −1, −2, −3, −4. The
+negative even zeros are excluded by the statement of RH.
