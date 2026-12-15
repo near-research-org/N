@@ -3,8 +3,8 @@
 This proves the implication `Spread → FewTranslates` in
 `3bf9ddd:nc/nt/grh/translate_span.n` in real arithmetic. It gives an
 integer certificate for the cost, including the logarithmic bound in
-the original claim. Establishing spread for the actual Poincaré maps
-is a separate obligation.
+the original claim. The [frame argument](spread.md) reduces spread
+for the actual Poincaré maps to estimates on their moments and losses.
 
 ## A test on each step
 
@@ -77,7 +77,7 @@ no logarithm approximation.
 
 ## Applying the count to the selected rows
 
-Start with [spread for the ramifying maps](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/FillingTheorem.lean#L22-L23).
+Apply [the frame test to the ramifying maps](spread.md#which-estimates-on-the-actual-maps-suffice).
 The domain has dimension $V$. The preimage of the current span has
 dimension at most $V((1+f/D)/2+1/x)$ for some translate. It is exactly
 the kernel of that map followed by the quotient by the span. Subtract

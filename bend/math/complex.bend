@@ -34,3 +34,10 @@ def norm(z: C) -> Q.Q:
 
 def same(x: C, y: C) -> Type:
   Q.balanced(norm(add(x,neg(y))))
+
+# Hermitian inner product, padding omitted trailing coordinates with zero.
+def inner(x: List<&2,C>, y: List<&2,C>) -> C:
+  match x y:
+    case Nil{} _: zero()
+    case _ Nil{}: zero()
+    case a <> xs b <> ys: add(mul(conj(a),b),inner(xs,ys))

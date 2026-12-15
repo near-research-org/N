@@ -5,6 +5,8 @@ import ./exterior.bend as X
 import ./basis.bend as B
 import ./paths.bend as T
 import ./fill.bend as F
+import ./frame.bend as M
+import ./average.bend as A
 import ./cost.bend as K
 import ./cost_proof.bend as CostProof
 
@@ -78,3 +80,24 @@ def cheap() -> {F.passes(two_columns(),3n,2n,Q.natural(13n)) == True{} : Bool}: 
 def exact_cost() -> {K.check(1n,7n,1n,Q.natural(7n)) == True{} : Bool}: {==}
 def overspend() -> {K.check(1n,7n,1n,Q.frac(13n,0n,1n)) == False{} : Bool}: {==}
 def empty_cost() -> {K.check(1n,1n,0n,Q.unit(5n)) == True{} : Bool}: {==}
+
+# The two reads play different roles. A repeated direction hurts global
+# coverage. Repeating each direction inside its own block hides in the energy.
+def unit_frame() -> {M.check(2n,1n,Q.natural(100n),[[a()],[b()]]) == True{} : Bool}: {==}
+def concentrated() -> {M.check(2n,1n,Q.natural(9n),[[a()],[a()]]) == False{} : Bool}: {==}
+def repeated_blocks() -> F.Family: [[a(),a()],[b(),b()]]
+def balanced_energy() -> Q.same(M.energy(repeated_blocks(),repeated_blocks()),Q.natural(8n)): {==}
+def repeated_fails() -> {M.check(2n,2n,Q.natural(9n),repeated_blocks()) == False{} : Bool}: {==}
+def trivial_family() -> {M.check(2n,1n,Q.natural(9n),[]) == False{} : Bool}: {==}
+def uneven() -> F.Family: [[a()],[b()],[a()]]
+def tight() -> {M.check(2n,1n,Q.natural(18n),uneven()) == True{} : Bool}: {==}
+def stricter() -> {M.check(2n,1n,Q.natural(19n),uneven()) == False{} : Bool}: {==}
+def fractional_defect() -> Q.same(M.defect([[C.real(Q.unit(1n))]]),Q.frac(3n,0n,3n)): {==}
+
+def certified_selection(+d: Nat, +v: Nat, +x: Q.Q, +blocks: F.Family) -> Bool:
+  M.check(d,v,x,blocks) && F.passes(F.select(d,v,x,blocks),d,v,x)
+
+def full_path() -> {certified_selection(2n,1n,Q.natural(18n),uneven()) == True{} : Bool}: {==}
+# Failing the sufficient test alone does not imply a stalled selection.
+def still_fills() ->
+  {F.passes(F.select(2n,1n,Q.natural(19n),uneven()),2n,1n,Q.natural(19n)) == True{} : Bool}: {==}

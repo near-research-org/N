@@ -1,0 +1,116 @@
+# A frame test for every subspace
+
+The [block selector](filling.md) checks one subspace at a time. A single
+test on all the columns can guarantee that it will find a qualifying
+block at **every** step. This develops the finite averaging calculation
+in `3bf9ddd:nc/nt/grh/enough_forms.n` and separates the operator argument
+from the arithmetic of the Poincaré series.
+
+## Two readings
+
+Take $g>0$ blocks $A_s:\mathbb C^V\to\mathbb C^D$ with $D,V>0$.
+Write $N=gV$ and
+$$
+Y=\frac1N\sum_s A_s A_s^*,\qquad M=D\operatorname{tr}(Y^2).
+$$
+For each $s$ choose $e_s$ bounding
+$\operatorname{tr}(\Pi(I-A_s^*A_s))$ for **all** orthogonal projections
+$\Pi$ in the domain. Set $e=\sum_s e_s/N$. For direct blocks, test
+$$
+\boxed{M+2e\le 1+2\eta.}
+$$
+Here $\eta=1/x$ is the tolerance. This is a sufficient test. Failure of
+the test alone cannot rule out spread.
+
+For exact rational inputs [`frame.bend`](../bend/volume/frame.bend)
+expands $N^2\operatorname{tr}(Y^2)$ as the sum of squared magnitudes of
+the Hermitian products of **all ordered pairs** of columns. For the
+second reading let $G=A_s^*A_s$ for one block. The code uses
+$$
+e_s=\sum_i[1-G_{ii}]_+
+  +2\sum_{i<j}(|\Re G_{ij}|+|\Im G_{ij}|).
+$$
+This works since $0\le\Pi_{ii}\le1$ and every entry has magnitude at
+most one. It can overestimate the cost. The final comparison multiplies
+through by $xN^2$, avoiding square roots, division and numerical cutoffs.
+
+## Why a block must qualify
+
+Fix any subspace of rank $f$ with orthogonal projector $F$. Put
+$\phi=f/D$, $u=\operatorname{tr}(FY)$ and let $\Pi_s$ project onto
+the inverse image of this subspace under $A_s$. Then
+$$
+\operatorname{rank}\Pi_s
+ \le e_s+\|A_s\Pi_s\|_{HS}^2
+ = e_s+\|F A_s\Pi_s\|_{HS}^2
+ \le e_s+\|F A_s\|_{HS}^2.
+$$
+The Hilbert–Schmidt norm squared sums the squared column lengths in any
+orthonormal basis. Use one adapted to the projection for the last inequality.
+Summing and dividing by $N$ bounds the mean inverse-image fraction by
+$e+u$. The second inequality is one nonnegative square,
+$$
+0\le \|D Y-F\|_{HS}^2/D = M+\phi-2u.
+$$
+If a further map precedes the blocks and increases the inverse-image
+fraction by at most $r$, include $2r$ on the left of the boxed test.
+The final mean fraction $p$ then satisfies
+$$
+2p\le 2(e+u+r)\le M+\phi+2(e+r)\le1+\phi+2\eta.
+$$
+At least one inverse image has dimension $K\le V(1+\phi+2\eta)/2$.
+By rank-nullity the gain in the quotient is $V-K$. Rearranging gives
+exactly the step used by [the halving argument](filling.md).
+
+[`spread.bend`](../bend/rh/spread.bend) checks the signed deduction from
+the stated inequalities and the quotient rank identity.
+[`average.bend`](../bend/volume/average.bend) proves by induction for
+arbitrary nonempty lists of binary pairs that an ordered pair of totals
+forces at least one ordered row. For the application take the left entries
+to be the inverse-image dimensions and the right entries to be the common
+bound. For real bounds, if every integer dimension exceeded the bound,
+every one would be at least its floor plus one, contradicting the mean.
+Equivalently use the integer pair $(g K_s,\sum_t K_t)$ for each $s$.
+The matrix and real inequalities here are written arguments.
+
+## Which estimates on the actual maps suffice
+
+Use [the compact normalization](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/Moments.lean#L301-L322).
+Let $P_s=\rho(s)P$ with $\rho$ unitary. Its matrix of pairings with
+$P_t$ is the amplitude matrix at $s^{-1}t$ divided by the unipotent
+covolume, up to the inner product convention. Let $R$ be the product
+of the two commuting orthogonal good projections. Use $A_s=RP_s$ in the
+$D$-dimensional image of $R$. Common nonzero scalings preserve all
+inverse images of subspaces. Write $h$ for the inverse fourth power of
+the filling size parameter.
+
+1. The Bessel contribution to $P_s^*P_s$ is the identity. The
+   [complement estimate](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/Moments.lean#L262-L266)
+   at the identity bounds the sum of the residual column lengths by
+   $hV$. Pair each with a projection column of norm at most one.
+   This gives the `Gram` loss.
+2. For each rejected projection $B_i$ the [Bessel trace bound](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/Moments.lean#L38-L43)
+   and the complement estimate each cost $hV$. Centrality makes
+   $\operatorname{tr}(P_s^* B_i P_s)$ independent of $s$. Since
+   $I-R=B_1+B_2-B_1 B_2\le B_1+B_2$, the projection loss costs
+   at most $4hV$ per block. Together $e\le5h$. This argument uses
+   the sharper column estimates in place of the rational entry bound.
+3. Orthogonal compression by $R$ cannot increase the Hilbert–Schmidt
+   norm of $\sum_s P_s P_s^*$. Its squared norm is
+   $g\sum_s\|P^*\rho(s)P\|_{HS}^2$ by translation. Apply the
+   [positive-type energy bound](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/Moments.lean#L226-L230)
+   with empty fixing set. The kernel is the inner product of the
+   translated operators $P_sP_s^*$, and the amplitude bound is equality.
+   The sum is at most $(1+9h)V^2/(\text{Bessel degree}\cdot\text{mass})$.
+   By the [row dimension bound](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/RowDimension.lean#L15-L16)
+   this gives $M\le1+9h$.
+4. Precomposition with the [ramifying map](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Columns/ChainValuation.lean#L236-L238)
+   costs $r=\#\mathrm{piPlaces}/(N_{\rm level}-1)$ in inverse-image
+   fraction. Here $N_{\rm level}$ is the level prime. The
+   [parameter bounds and identification of maps](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/FillingTheorem.lean#L22-L42)
+   give $19h+2r\le 2/b^2$. This is the `Scale` input.
+
+The same frame inequality therefore suffices with $\eta=1/b^2$.
+The unitarity, amplitude identities, local estimates, dimension and
+parameter bounds in these four steps are external inputs. Checking a
+finite rational frame does not supply them for the full family.

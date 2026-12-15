@@ -2,6 +2,7 @@ import Base
 import ./words.bend as P
 import ./volume.bend as V
 import ./short.bend as S
+import ./spread.bend as Spread
 import ./cone.bend as C
 
 # Hypotheses for one shifted scale. All occurrences of the row family,
