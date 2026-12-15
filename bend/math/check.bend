@@ -1,4 +1,5 @@
 import Base
+import ./log_order.bend as LogOrder
 import ./word_log.bend as WordLog
 import ./log_cauchy.bend as Cauchy
 import ./log_formula.bend as Formula

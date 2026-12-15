@@ -237,3 +237,15 @@ operation is bilinear. For the imaginary quadratic example, `mirror`
 substitutes the negative of the root in the second input.
 The [two calculation modes](../../research/lattice.md#changes-in-a-power-basis)
 have different precision requirements and can give different costs.
+
+## Projection on a finite orbit
+
+[`orbit_norm.bend`](orbit_norm.bend) reads pairs of real coordinate
+vectors on each orbit, with signs relative to one another. `check`
+tests the inner product identity, input energies and slot count.
+`certify` converts success to evidence for `bound`, which controls
+the maximum class sum over any finite collection of rows.
+[`sign_orbit.bend`](sign_orbit.bend) constructs both slots of the
+cleared two-element sign projection. The [runtime sample](samples.bend)
+checks 25 input pairs and an incomplete orbit. See the
+[derivation](../../research/short.md#measuring-the-projection).

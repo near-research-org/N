@@ -1,7 +1,6 @@
 import Base
 import ../adder/binary.bend as B
 import ../adder/monotone.bend as M
-import ../math/rational.bend as Q
 import ../volume/axes.bend as A
 import ../volume/field_gram.bend as F
 import ../volume/fill.bend as Fill
@@ -15,6 +14,7 @@ import ./height.bend as V
 import ./local_index.bend as Index
 import ./log_example.bend as X
 import ./normalize.bend as N
+import ./orbit_example.bend as Orbit
 import ./places.bend as Z
 import ./quadratic.bend as Y
 import ./selected.bend as S
@@ -23,10 +23,7 @@ import ./short_example.bend as T
 
 # Scale the columns (18(1-s),0) and (0,54) by the very same
 # rational from the local loss and gain intervals.
-def start() -> F.Family:
-  +z = Q.natural(0n)
-  +a = Q.natural(18n)
-  [[[a,Q.neg(a)],[z,z]],[[z,z],[Q.natural(54n),z]]]
+def start() -> F.Family: Orbit.start()
 
 def scaled() -> F.Family: F.scale(N.scale(1n,T.whole()),start())
 
@@ -98,21 +95,41 @@ def paid(+cs: J.Form,+k: Nat,proof: Evidence(cs,k)) ->
   (sources,limits) = proof
   C.price(P.quad(),2n,cs,3n,1n,T.whole(),I.schedule(),groups(),2n+k,1n,sources,limits)
 
+def Grouped(t: Nat,r: Nat) -> Type: (Orbit.Covered & T.Grouped(t,r))
+
+def complete(+j: Nat,+k: Nat,+r: Nat,local: Z.Local(X.rows()),data: (Orbit.Covered & Orbit.Short(k))) ->
+  Grouped(2n+k,r):
+  (covered,short) = data
+  (covered,E.from_local_rows(X.sites(),X.rows(),2n,B.encode(9n),155n,30n,4n,259n,0n,Nat.mul(2n+k,1n),r,
+    List.length(&2,Fill.Column,A.basis(3n+j)),0n,134n,55n,{==},M.zero(r),
+    K.both(3n,1n,T.whole(),X.rows(),Nat.mul(2n+k,1n),30n,155n,134n,55n,short),
+    local,Orbit.auxiliary(),T.larger(),T.rescale()))
+
 def assemble(+j: Nat,+k: Nat,+r: Nat,proof: C.Priced(2n,3n,1n,T.whole(),groups(),2n+k,1n)) ->
-  T.Grouped(2n+k,r):
+  Grouped(2n+k,r):
   (local,checks) = proof
-  E.from_local_rows(X.sites(),X.rows(),2n,B.encode(9n),155n,30n,4n,259n,0n,Nat.mul(2n+k,1n),r,
-    List.length(&2,Fill.Column,A.basis(3n+j)),0n,134n,54n,{==},M.zero(r),
-    K.both(3n,1n,T.whole(),X.rows(),Nat.mul(2n+k,1n),30n,155n,134n,54n,
-      T.integral(k,%values() : Index.Checks(3n,1n,T.whole(),_,2n+k,1n) checks)),
-    %values() : Z.Local(_) G.collect(2n,groups(),local),X.auxiliary(),T.larger(),T.rescale())
+  complete(j,k,r,%values() : Z.Local(_) G.collect(2n,groups(),local),
+    Orbit.integral(k,%values() : Index.Checks(3n,1n,T.whole(),_,2n+k,1n) checks,Orbit.projected()))
 
-def finish(+t: Nat,+r: Nat,low: M.Le(r,8n),state: A.State(t,r)) -> T.Grouped(t,r):
-  S.with_basis(T.Grouped,t,r,low,state,j => k => assemble(j,k,r,paid(pair(scaled()),k,scaled_data(k))))
+def finish(+t: Nat,+r: Nat,low: M.Le(r,8n),state: A.State(t,r)) -> Grouped(t,r):
+  S.with_basis(Grouped,t,r,low,state,j => k => assemble(j,k,r,paid(pair(scaled()),k,scaled_data(k))))
 
-def selected() -> M.Le(259n,Nat.add(0n,E.limit(155n,1n,2n))):
-  E.tight(A.State,2n,1n,B.encode(9n),B.End{},155n,30n,4n,1n,2n,259n,0n,
-    {==},({==},({==},{==})),S.path(),t => r => low => state => finish(t,r,low,state))
+def Bound() -> Type: M.Le(259n,Nat.add(0n,E.limit(155n,1n,2n)))
+
+def keep(+t: Nat,+r: Nat,h: Grouped(t,r),done: T.Grouped(t,r) -> Bound) -> (Orbit.Covered & Bound):
+  (covered,family) = h
+  (covered,done(family))
+
+def observed() -> (Orbit.Covered & Bound):
+  E.with_tight((Orbit.Covered & Bound),A.State,2n,1n,B.encode(9n),B.End{},155n,30n,4n,1n,2n,259n,0n,
+    {==},({==},({==},{==})),S.path(),t => r => low => state => done =>
+      keep(t,r,finish(t,r,low,state),done))
+
+def conclusion(h: (Orbit.Covered & Bound)) -> Bound:
+  (_,goal) = h
+  goal
+
+def selected() -> Bound: conclusion(observed())
 
 # The half-unit plan yields the same rational scale. Each side has
 # a nonzero index above 3. Its integer capacity stays zero for all h.

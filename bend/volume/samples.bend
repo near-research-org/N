@@ -6,6 +6,8 @@ import ./mixed.bend as G
 import ./power_lattice.bend as L
 import ./power_basis.bend as P
 import ./field_gram.bend as F
+import ./orbit_norm.bend as Orbit
+import ./sign_orbit.bend as Sign
 import ../math/polynomial_place.bend as H
 
 # Four family members in three dimensions. At 3 there is one
@@ -38,7 +40,27 @@ def image(x: Maybe<Q.Q>,a: Nat,b: Nat) -> Bool:
     case None{}: False{}
     case Some{t}: pair(L.RootAt{t,6n},a,b)
 
+# In Q(s), s^2=-2, take the sign projection on i-2+s and j-2-s.
+# The first cleared output has squared norm (i-j)^2 + 8.
+def difference(+i: Nat,+j: Nat) -> Nat: Nat.add(Nat.sub(i,j),Nat.sub(j,i))
+def check_pair(+i: Nat,+j: Nat) -> Bool:
+  +xs = Sign.orbit(Sign.point(i,2n,1n,0n),Sign.point(j,2n,0n,1n))
+  +x = difference(i,j)
+  Orbit.check(xs,2n,6n) && Nat.is_eq(Orbit.peak([[xs]]),Nat.add(Nat.mul(x,x),8n))
+
+def pairs(+i: Nat,n: Nat) -> Bool:
+  match n:
+    case 0n: True{}
+    case 1n++j: check_pair(i,j) && pairs(i,j)
+
+def sweep(n: Nat) -> Bool:
+  match n:
+    case 0n: True{}
+    case 1n++k: pairs(k,5n) && sweep(k)
+
 def main() -> Bool:
   matches(0n,0n) && matches(1n,3n) && matches(3n,1n) &&
+    sweep(5n) &&
+    Bool.not(Orbit.check([Sign.entry(Sign.point(2n,0n,0n,1n),Sign.point(1n,0n,0n,0n))],2n,6n)) &&
     image(H.lift(P.quad(),1n,Q.natural(1n),5n),0n,1n) &&
     image(H.lift(P.quad(),1n,Q.natural(2n),5n),1n,0n)

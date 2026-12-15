@@ -138,8 +138,12 @@ their determinants. [The field calculation](lattice.md#changes-in-a-power-basis)
 also constructs the changes for the two conjugate families in the
 quadratic example. The [selector](short.md#paying-for-both-changes)
 uses the measured weights, the mixed determinant at each embedding
-and separate integer budgets for the two families. The local projected norm and fee inequalities
-at all required places still need geometric proofs. Identifying the limit with
+and separate integer budgets for the two families. The
+[orbit proof](short.md#measuring-the-projection) derives the finite
+projection cost from a checked inner product identity and local input
+bounds. The jet chain producing those inputs, the projection data and
+the fee inequalities at all required places still need geometric proofs.
+Identifying the limit with
 the real logarithm is in prose. The actual fields,
 embeddings and analytic estimates at every scale remain open inside N.
 The link to actual complex subspaces and the real tolerance is in

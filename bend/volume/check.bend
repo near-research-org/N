@@ -1,4 +1,5 @@
 import Base
+import ./orbit_norm.bend as OrbitNorm
 import ./power_basis.bend as PowerBasis
 import ./index_sum.bend as IndexSum
 import ./elimination_check.bend as Elimination

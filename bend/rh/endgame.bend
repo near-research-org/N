@@ -65,20 +65,30 @@ def rounded(-ok: S.States,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits,
     settle(d,p,e,l,b,x,q,c,C.rounded(p,e),rp,rm,Nat.mul(t,v),r,
       pos,scale,J.bound(d,v,t,p,e,count),a,finish(t,r,z,state)))
 
-# The selector can also keep its stronger bound before rounding.
-def tight(-ok: S.States,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits,
-          +l: Nat,+b: Nat,+x: Nat,+q: Nat,+c: Nat,+rp: Nat,+rm: Nat,
-          pos: M.Le(1n,d),scale: C.Scale(p,e,l,b,x,q,c,C.tight(p,e)),
-          selected: S.Tight(ok,d,v,p,e),finish: Finish(ok,d,v,p,e,l,b,x,rp,rm)) ->
-  M.Le(rp,Nat.add(rm,limit(l,q,c))):
+# Keep any extra observations made on the very selection used by
+# settle. The continuation can spend its family certificate once.
+def with_tight(-T: Type,-ok: S.States,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits,
+               +l: Nat,+b: Nat,+x: Nat,+q: Nat,+c: Nat,+rp: Nat,+rm: Nat,
+               pos: M.Le(1n,d),scale: C.Scale(p,e,l,b,x,q,c,C.tight(p,e)),
+               selected: S.Tight(ok,d,v,p,e),
+               finish: @+t:Nat -> @+r:Nat -> M.Le(r,C.stop(d,e)) -> ok(t,r) ->
+                 (Family(d,p,l,b,x,rp,rm,Nat.mul(t,v),r) -> M.Le(rp,Nat.add(rm,limit(l,q,c)))) -> T) -> T:
   (+t,h) = selected
   (+r,both) = h
   (path,checks) = both
   (state,count) = path
   (low,_) = checks
-  M.twice(Nat.is_le(r,C.stop(d,e)),low,M.Le(rp,Nat.add(rm,limit(l,q,c))),a => z =>
-    settle(d,p,e,l,b,x,q,c,C.tight(p,e),rp,rm,Nat.mul(t,v),r,
-      pos,scale,C.before_rounding(d,v,t,p,e,count),a,finish(t,r,z,state)))
+  M.twice(Nat.is_le(r,C.stop(d,e)),low,T,a => z =>
+    finish(t,r,z,state,family => settle(d,p,e,l,b,x,q,c,C.tight(p,e),rp,rm,Nat.mul(t,v),r,
+      pos,scale,C.before_rounding(d,v,t,p,e,count),a,family)))
+
+def tight(-ok: S.States,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits,
+          +l: Nat,+b: Nat,+x: Nat,+q: Nat,+c: Nat,+rp: Nat,+rm: Nat,
+          pos: M.Le(1n,d),scale: C.Scale(p,e,l,b,x,q,c,C.tight(p,e)),
+          selected: S.Tight(ok,d,v,p,e),finish: Finish(ok,d,v,p,e,l,b,x,rp,rm)) ->
+  M.Le(rp,Nat.add(rm,limit(l,q,c))):
+  with_tight(M.Le(rp,Nat.add(rm,limit(l,q,c))),ok,d,v,p,e,l,b,x,q,c,rp,rm,pos,scale,selected,
+    t => r => low => state => done => done(finish(t,r,low,state)))
 
 def prime(-ok: S.States,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits,
           +l: Nat,+b: Nat,+x: Nat,+q: Nat,+c: Nat,+rp: Nat,+rm: Nat,

@@ -169,6 +169,87 @@ and verifies its effect on both rows. Constructing the required
 submodules for all translates and proving their index bounds in the
 number-field problem remain geometric inputs.
 
+## Measuring the projection
+
+The short calculation in `4c197a9:bend/rh/short.bend` assigned the
+projection a separate cost. In the
+[historical proof](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Rows/MonomialCoefficientVector.lean#L38-L73)
+each projected value comes from a translated orbit, multiplied by the
+group order to clear denominators. The following argument gives a
+finite certificate for that step.
+
+For group order $n$, stack the at most $n$ translates in $x$.
+Write $z=nx$ and $y=nPx$, where $P$ is an orthogonal projection.
+Then $\langle y,z\rangle=\langle y,y\rangle$ by self-adjointness
+and idempotence. A unitary permutation of the output slots puts the
+desired slot first if the input slots are permuted with them. Complex
+coordinates can be split into real and imaginary components.
+
+The [orbit checker](../bend/volume/orbit_norm.bend) uses just the
+real part of this identity on the supplied vectors. Let $A$ and $B$
+be the sums of twice the magnitudes of products with equal and
+opposite signs. It checks
+$$
+2\|y\|^2+B=A.
+$$
+Young's inequality on each coordinate gives $A\le\|y\|^2+\|z\|^2$.
+Cancelling one copy proves $\|y\|^2\le\|z\|^2$. This proves contraction
+for that orbit. An operator can satisfy the identity on a single
+input without being an orthogonal projection on the entire space.
+
+If every input slot of $x$ has squared norm at most $u$, every
+slot of $z$ costs at most $n^2u$. Summing the input and keeping
+only the first output costs at most $n^3u$. For each row sum
+over at most $c$ classes. The maximum $m$ over any finite family
+of rows, with 1 included to cover zero rows, satisfies $m\le cn^3u$
+for positive integral $c,n,u$. This uses the [attained maximum](../bend/adder/peak.bend)
+and the [binary Gram operations](../bend/volume/gram.bend).
+
+Let $\lambda_i$ denote the measured log and $w_i$ the reading of
+one binary digit. At fixed precision
+$$
+\lambda_i(ab)\le\lambda_i(a)+\lambda_i(b)+w_i .
+$$
+Indeed the two strict upper power bounds multiply to a strict
+upper bound with exponent two above the sum. The largest integer
+exponent below it is only one above. [Bend proves this and
+monotonicity](../bend/math/log_order.bend). At precision 1 the
+binary exponents for $5,5,25$ are $4,4,9$, so the extra digit can
+matter.
+
+For common squared denominator $D$ and $C=cn^3$ use
+$p=\max(0,\lambda_i(C)+w_i-\lambda_i(D))$.
+The [height proof](../bend/rh/orbit_height.bend) gives both
+$$
+\lambda_i(m)\le\lambda_i(D)+y,\qquad y=p+\lambda_i(u).
+$$
+It adds $p$ to the pre-projection estimate for the **numerators**.
+The resulting estimate and the measured bound travel through the
+same selection. These are finite readings. Passing to the actual
+logarithm and realizing the required group, lifts and inputs at all
+scales still require separate arguments.
+
+### Two translated values
+
+The [quadratic calculation](../bend/rh/orbit_example.bend) uses
+the sign character of the two-element group. Its cleared projection
+maps $(a,b)$ to $(a-b,b-a)$. For $s^2=-2$ represent $a+bs$
+by $(a,b,b)$ in real coordinates, giving squared norm $a^2+2b^2$.
+Use the two pairs $(2-s,1)$ and $(2,-1)$ in units of $1/3$.
+The first orbit has $A=16$, $B=4$ and squared output sum 6.
+Dropping its second slot violates the identity. The selected
+numerators are $1-s$ and $3$ with squared norms 3 and 9.
+
+Here $u=6$, $c=1$, $n=2$ and $D=9$. At precision 3 the respective
+readings of $u,C,D$ are $50,60,60$ with $w_i=5$.
+Thus $p=5$ and $y=55$. The earlier table used $y=54$ as an input.
+The measured numerator maximum is 9, so the actual signed reading
+after division is zero. The general bound leaves slack.
+The selector uses 55 to cover the existing auxiliary estimate at
+54 and retains the same $L=155$ and final ceiling. The inputs
+here are explicit finite examples. In general the estimate on
+the input to projection must come from the local jet chain.
+
 ## Paying for both changes
 
 The [field version](../bend/rh/field_cost.bend) runs the elimination

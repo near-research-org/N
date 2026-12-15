@@ -212,3 +212,9 @@ division equal the inputs. The bases may be pairwise coprime composites.
 For prime orders, use prime bases. `outside` takes inverses of the active
 bases modulo the external base. [The checks](check.bend) recover both
 lists for $54/12$, verify $9/2$ as its value and test order zero at 5.
+
+[`log_order.bend`](log_order.bend) proves monotonicity for the
+measured logarithm at every precision. Its product bound needs
+only one extra binary digit for two positive factors. The
+[orbit estimate](../rh/orbit_height.bend) uses this to price the
+group and class sizes together.

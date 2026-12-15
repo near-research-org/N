@@ -174,6 +174,13 @@ scale, measured log weights and three norm bounds. It also rules
 out the half-unit budget for every translate count. See the
 [paired calculation](../../research/short.md#paying-for-both-changes).
 
+The same selection now starts with a [two-element projection](orbit_example.bend).
+[`orbit_height.bend`](orbit_height.bend) derives the projection cost
+from the class count, group order and common squared denominator.
+`field_selection.observed` returns both the measured bound on the
+projected rows and the terminal inequality. See the
+[calculation and remaining input](../../research/short.md#measuring-the-projection).
+
 The [scale test](scale.bend)
 uses a strict power comparison to bound the column count before
 rounding. A [second path](batch_ceiling.bend) reads the rounded
