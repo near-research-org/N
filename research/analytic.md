@@ -14,7 +14,9 @@ and 3907–3911. The definitions agree with
 Take $M=18480$ or $1$, and $d$ prime in the progression
 $9239\bmod18480$. Put $\psi(n)=(n/d)$, and let $L^*$ be the Dirichlet
 L-function with its pole removed by multiplication by $s-1$ for a
-principal character. The twists $\chi\psi$ are nonprincipal. Define
+principal character. The twists $\chi\psi$ are nonprincipal. For either modulus use
+$\lambda_M(r)=\mathbf1_{r\equiv1\bmod M}\Lambda(r)(1-\psi(r))$
+in $R_M$. For $M=1$ the indicator is always one. Define
 
 $$
 G_M(s)=\frac{1}{\varphi(M)}
