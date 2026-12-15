@@ -25,7 +25,7 @@ continuous detector argument.
 
 ## What the combined identity needs
 
-Use D for dimension, n for the selected rank, V for the log squared volume,
+Use D for dimension, n for the selected rank, V for the log squared volume budget,
 H for the common height and L for its allowance. Set h = H − R + L.
 With D and width strictly positive, the following nonnegative quantities
 suffice for err ≤ target.
@@ -58,7 +58,9 @@ rank, which may be zero.
 
 [`check.bend`](check.bend) derives `target − err ≥ 0` using that language.
 Bend checks the structure of the derivation including the two cancellation
-steps. The sixteen weak inputs and two strict inputs are its precise
-hypotheses. [The height argument](../../research/heights.md) explains how
+steps. The constructors of Bound and Strict list the weak and strict
+hypotheses. [The short row argument](../../research/short.md) derives the
+volume and index estimates from the same local losses. Both enter the final
+certificate. [The height argument](../../research/heights.md) explains how
 the forward and reverse bounds share one additive reading. [The RH reduction](../../research/riemann.md) gives the
 specialization and references for each one.
