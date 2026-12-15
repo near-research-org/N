@@ -1,5 +1,5 @@
 name = "ftn"
-defaultTargets = ["FTN"]
+defaultTargets = ["Hilbert"]
 
 [[lean_lib]]
 name = "N"
@@ -10,7 +10,7 @@ name = "Hilbert"
 srcDir = "Hilbert's Problems"
 roots = [
   "«01 - Continuum Hypothesis»",
-  "«02 - Consistency of Arithmetic»",
+  "«02 - Consistency of Arithmetic».FTN",
   "«03 - Scissors Congruence of Polyhedra»",
   "«04 - Geometries with Straight Lines as Shortest Paths»",
   "«05 - Continuous Groups and Lie Groups»",
@@ -33,7 +33,3 @@ roots = [
   "«22 - Uniformization by Automorphic Functions»",
   "«23 - Calculus of Variations»"
 ]
-
-[[lean_lib]]
-name = "FTN"
-srcDir = "foundation"

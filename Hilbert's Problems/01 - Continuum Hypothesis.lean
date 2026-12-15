@@ -2510,3 +2510,38 @@ end FTN.Hilbert01.Doubled
 #print axioms FTN_Syntactic_Forcing.split_poset_embeds_via_yoneda
 #print axioms FTN_V2_Four_Pillars.hilbert_hotel_iso
 #print axioms FTN_V2_Four_Pillars.disprove_cardinal_cancellation
+
+/-! ## Hilbert 1 · Continuum Hypothesis
+The construction uses binary paths (ZoomPath = Nat → N1.Bool).
+Hilbert01.diagonal flips bit n of row n, defeating any proposed list.
+Given a TreeOracle, each accepted node has extensions on both sides.
+The first n choices determine at least n output bits. Decoding recovers
+each choice, even when a fork appends more than one bit. Diagonalizing
+the decoded rows gives a missing path with arbitrarily long accepted
+prefixes (InClosedTree). The mismatch is at decoded decision n.
+
+The oracle is input. The result does not settle the continuum hypothesis
+for arbitrary sets of reals. The chapter also retains the forcing models
+and the implication from the internal strong dichotomy to excluded middle.
+-/
+
+namespace FTN
+open FTN_Woodin_Continuum_CH Hilbert01
+
+-- One construction works for every pattern, finite observation and list.
+def hilbert01 (T : CohenCond -> N1.Bool) (O : TreeOracle T) :
+    N1.Pair
+      ((x : ZoomPath) -> N1.Pair (InClosedTree T (encode O x))
+        ((n : Nat) -> N1.Eq N1.Bool (decode O (encode O x) n) (x n)))
+      (N1.Pair
+        ((x y : ZoomPath) -> (n : Nat) -> Agree n x y -> Agree n (encode O x) (encode O y))
+        ((rows : Nat -> ZoomPath) -> N1.Pair (InClosedTree T (missing O rows))
+          ((n : Nat) -> FTN_Omega_Maximality.Not
+            (N1.Eq N1.Bool (decode O (missing O rows) n) (decode O (rows n) n))))) :=
+  ⟨fun x => ⟨cantor_bendixson_in_tree T O x, recover O x⟩,
+   ⟨encodePrefix O, fun rows =>
+     ⟨cantor_bendixson_in_tree T O (zoom_diag (fun n => decode O (rows n))), differs O rows⟩⟩⟩
+
+end FTN
+
+#print axioms FTN.hilbert01
