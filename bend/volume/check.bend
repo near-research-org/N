@@ -8,6 +8,8 @@ import ./action_sample.bend as Action
 import ./vacuum_sample.bend as Vacuum
 import ./weyl_sample.bend as Weyl
 import ./energy_sample.bend as Energy
+import ./budget_sample.bend as PhaseBudget
+import ./phase_orbit.bend as PhaseOrbit
 import ./weyl_block.bend as WeylBlock
 import ./level_sample.bend as Level
 import ./coset_sample.bend as Coset

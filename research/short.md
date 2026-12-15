@@ -684,12 +684,16 @@ phase with the correct energy. A ternary vector occupying all
 positions retains 100 through three different words. The rank-two
 binary case sends $(1,2,3,4)$ to $(-3,4,1,-2)$ and retains 60.
 
-**Comparison in ordinary mathematics.** Expanding the differences gives
+**The coefficient bound.** Expanding the differences gives
 $$
  E(c)=2N\sum_i c_i^2-2\left(\sum_i c_i\right)^2
  = 2\sum_{r=1}^{N-1}\left|\sum_i c_i z^{ri}\right|^2 .
 $$
-For the second equality include $r=0$ first. Each cross term with
+For the first equality, [polarization](../bend/volume/phase_polar.bend)
+expands each squared difference with positive and negative parts
+kept separate. [Summing over both indices](../bend/volume/phase_moment.bend)
+gives the first equality in Bend. The second equality is in prose.
+Include $r=0$ first. Each cross term with
 distinct indices sums to zero by the finite geometric series, and
 each diagonal term occurs $N$ times. Removing $r=0$ subtracts the
 squared coefficient sum. Thus this is a sum over **all** nontrivial
@@ -697,13 +701,25 @@ roots. For example $1+z^2$ vanishes at $\mathrm i$ but equals 2
 at $-1$, giving $E=8$ for $N=4$. The invariant alone cannot recover
 the value at a selected root.
 
-The pairs involving the omitted zero give $2\sum_i c_i^2\le E(c)$.
-The expansion gives $E(c)\le 2N\sum_i c_i^2$. For any number of
-these moves at one modulus and rank, the squared coefficient norm
-therefore grows by at most a factor $N$ **over the whole chain**.
-This comparison and the complex interpretation are in prose.
-The actual adelic inner product and height normalization still
-need an identification with the geometric data.
+Write $v=(c_{xi})$ with $x$ indexing positions. Let $C(v)$ be its
+squared coefficient norm and let $D(v)=\sum_x(\sum_i c_{xi})^2$.
+The [pairs involving the omitted zero](../bend/volume/phase_lower.bend)
+contribute $2C(v)$, even if the zero is stored as two equal nonzero
+binary components. The [field proof](../bend/volume/phase_budget.bend)
+therefore gives the following for the output $w$ of every word.
+$$
+C(w)\le \tfrac12\sum_x E(c_x)=N C(v)-D(v)\le N C(v).
+$$
+The middle expression depends only on the input. It needs one
+sum and one sum of squares per block. The [layout proof](../bend/volume/phase_layout.bend)
+identifies $C$ with the flat vector norm, although the residue
+iteration visits the low digit first. Hence [a checked matrix chain](../bend/volume/phase_chain.bend)
+at one modulus and rank pays this price **once**. For the
+[ternary input](../bend/volume/budget_sample.bend) with blocks
+$(1,-3),(1,2),(-3,-3)$ the price is $3\cdot33-49=50$. The actual
+squared norm after the three words is 21. The actual adelic inner
+product and height normalization still need an identification with
+the geometric data.
 
 ### Counting the reduced matrices
 
@@ -833,6 +849,20 @@ coordinates. The first inequality makes the natural subtraction exact.
 Thus $B_*\le V+u$ proves $\|Z\|^2\le u$ even when the stage estimates
 are loose. The difference $B_*-A$ remains charged.
 
+If the first stages of each path are Weyl translations, use
+[the phase bound](#measuring-a-phase-change) on that prefix.
+Let $K_r$ now denote the product for the remaining matrices only.
+The [translated sum](../bend/volume/phase_sum.bend) proves the same
+inequalities with the budget
+$$
+B_*=W\sum_r w_r K_r\big(N_r C(v_r)-D(v_r)\big).
+$$
+Ranks and moduli may differ between paths. The final dimension must
+agree. As a check, two ternary paths take one and four laps before
+the same matrix adds their first two coordinates. The results are
+$-2,2$ with weights $2,1$. The budget is 36, the variance credit is
+32 and the squared result is 4.
+
 ### The quadratic paths
 
 [Start at 1](../bend/volume/chain_sample.bend) with $s^2=-2$.
@@ -860,6 +890,19 @@ checks equality of the first two summed coordinates and proves that
 the squared norm read by the Gram calculation after clearing by 2 is
 exactly $4\|Z\|^2$. The four results computed directly are carried
 to the orbit calculation by the path expansion theorem.
+
+The [translation calculation](../bend/volume/phase_orbit.bend)
+recovers the same four signed points and supplies both orbit bounds
+to [the height example](../bend/rh/orbit_example.bend). Use two
+binary positions for the coefficients of $1,s$, starting at $(0,1)$.
+The shift gives $(1,0)$ and modulation gives $(0,-1)$. The map
+$(a,b)\mapsto(b,b,a)$ feeds the existing quadratic matrices. On the
+first two rows the sign of $-s$ now comes from modulation. On the
+last two rows use the original $s$ and the extraction and multiplication
+maps above. The quadratic basis, embedding and later maps are supplied.
+Omitting the modulation on the second row leaves $B_*=10$ but gives
+$1+2s$ instead of 1. Then $V=1$ and the squared norm 9 exceeds the
+required ceiling 6.
 
 [The price proof](../bend/rh/chain_price.bend) uses the second plan
 above. Write $x=\lambda_i(2)$ and $y=\lambda_i(3)$. The scale $1/54$

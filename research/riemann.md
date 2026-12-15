@@ -170,8 +170,11 @@ path weight for supplied linear maps. The order of the maps matters.
 [The phase calculation](short.md#the-phase-of-a-translation)
 derives the finite Heisenberg product and generates signed matrices
 in a split residue model. [Phase energy](short.md#measuring-a-phase-change)
-is invariant for every word in that model. The comparison with
-the squared coefficient norm is in prose. Identifying the action
+is invariant for every word in that model. Bend bounds the squared
+coefficient norm over an arbitrary chain by a single input cost.
+[The weighted sum](short.md#bounding-the-weighted-sum) uses this
+cost and supplies the quadratic example's two orbit bounds.
+The comparison with complex roots remains in prose. Identifying the action
 and inner product with the adelic ones and deriving the required
 height estimates remain open.
 [The matrix count](short.md#counting-the-reduced-matrices) derives

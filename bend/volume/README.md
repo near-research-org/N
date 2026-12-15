@@ -382,6 +382,17 @@ list of accepted words. [Examples](energy_sample.bend) include
 an incorrect output with the right total. See [the comparison with
 the coefficient norm](../../research/short.md#measuring-a-phase-change).
 
+[phase_budget.word](phase_budget.bend) bounds the squared norm of the
+output of the direct action. It uses only the input sums and sums
+of squares. [phase_chain.cost](phase_chain.bend) gives the same
+ceiling for dense chains. Pass the modulus predecessor, rank and
+flat input. `valid` checks the input width even for the empty chain.
+For a valid chain `bound` covers the final `jet_chain.energy` and
+`uniform` gives the simpler bound of the modulus times the initial
+squared norm. The proofs include the signed [expansion](phase_polar.bend),
+[sum over all slot pairs](phase_moment.bend), [zero slot](phase_lower.bend)
+and [flat vector order](phase_layout.bend).
+
 When the cut points come with matrix representatives,
 [level_image](level_image.bend) checks the number of entries and
 distinguishes their reductions using [radix packing](../math/radix.bend).
@@ -417,6 +428,14 @@ The proofs use [signed binary arithmetic](signed_sum.bend),
 [`chain_orbit.bend`](chain_orbit.bend) passes the computed vectors to
 the projection checker. See [the four sums of paths](chain_sample.bend)
 and [the cost calculation](../../research/short.md#building-the-inputs-to-projection).
+
+Use [phase_sum](phase_sum.bend) for a weighted sum with a sequence
+of Weyl words before the ordinary matrix steps. `From` takes the
+weight, modulus predecessor, rank, input, words and remaining steps.
+`budget` runs on the inputs. `check` verifies the translations and
+the subsequent matrix steps. `sharpen` credits variance between
+the final vectors. See [the signed test](budget_sample.bend) and
+[the quadratic projection](phase_orbit.bend).
 
 ## Projection on a finite orbit
 

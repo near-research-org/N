@@ -185,6 +185,12 @@ path with the cost of the sum. [`chain_price.bend`](chain_price.bend) checks
 the price of a pure path against the prime gains and the actual scale
 at every precision. At precision 3 the resulting bound feeds the
 [two-element projection](orbit_example.bend).
+The projection now takes its two orbit bounds from
+[binary Weyl translations](../volume/phase_orbit.bend).
+They recover each signed point from the earlier class calculation.
+Dropping the modulation preserves the path budget but violates the
+second point's norm ceiling. The [proof](../../research/short.md#the-quadratic-paths)
+records which quadratic maps are still inputs.
 [`orbit_height.bend`](orbit_height.bend) derives the projection cost
 from the class count, group order and common squared denominator.
 `field_selection.observed` returns both the measured bound on the

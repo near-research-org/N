@@ -8,6 +8,7 @@ import ../volume/chain_orbit.bend as R
 import ../volume/chain_sample.bend as Sample
 import ../volume/field_gram.bend as F
 import ../volume/orbit_norm.bend as O
+import ../volume/phase_orbit.bend as Phase
 import ../volume/sign_orbit.bend as C
 import ./chain_price.bend as Price
 import ./height.bend as V
@@ -41,11 +42,11 @@ def norm() -> ({O.norm(first()) == 6n : Nat} & {O.norm(second()) == 18n : Nat}):
 def check_left() -> O.Clears(first(),2n,6n):
   %Sample.point_a() : O.Clears(C.orbit(_,b()),2n,6n)
   %Sample.point_b() : O.Clears(C.orbit(R.value(Sample.a()),_),2n,6n)
-  Sample.left()
+  Phase.original_left()
 def check_right() -> O.Clears(second(),2n,6n):
   %Sample.point_c() : O.Clears(C.orbit(_,d()),2n,6n)
   %Sample.point_d() : O.Clears(C.orbit(R.value(Sample.c()),_),2n,6n)
-  Sample.right()
+  Phase.original_right()
 
 def checked() -> O.Checked(1n,2n,6n,rows()):
   (({==},(check_left(),{==})),(({==},(check_right(),{==})),{==}))
