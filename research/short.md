@@ -164,5 +164,7 @@ checked conclusion $259\le 8L$. Replacing the scale by $1/108$
 would pass the size test, but $\beta=2$ at 2 violates $\beta<3/2$.
 
 The integer equivalence concerns the two numerical inequalities.
-Constructing the integral submodule, proving divisibility of its
-index and exhibiting its effect on every lift remain geometric inputs.
+The second run now [constructs the change from rational lifts](lattice.md)
+and verifies its effect on both rows. Constructing the required
+submodules for all translates and proving their index bounds in the
+number-field problem remain geometric inputs.

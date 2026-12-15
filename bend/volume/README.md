@@ -201,3 +201,27 @@ checks the square shape, the two changes and the order identity at
 expansion as the determinant and the general matrix change-of-basis
 identity are mathematical arguments. See [the height comparison](../../research/heights.md#computing-the-local-test)
 for the assumptions needed in the number-field case.
+
+## Constructing a local change of basis
+
+[`eliminate.run(r,d,cs)`](eliminate.bend) accepts the prime minus two,
+the number of vectors and a list of their coordinates. Each item of
+`cs` contains one coordinate across all $d$ vectors. The output $U$
+is square. Its rows give the combinations of the original vectors.
+For each coordinate, choose the entry with the largest denominator
+order after cancellation, clear it and eliminate it from the other rows.
+
+[`lattice.check(r,d,cs,k)`](lattice.bend) tests the computed $U$ against an
+index budget $k$. `found` converts a successful test into dimensions,
+integrality of both $U$ and the transformed vectors, nonvanishing of
+the determinant and a bound on its numerator order. `regular` proves
+the denominator order is zero. Use `test` and `certify` for a supplied
+change. [The inverse search](inverses.bend) tries at most $p-1$ residues
+and verifies each answer on the original denominator. Use small primes
+and dimensions for this implementation.
+
+[The kernel examples](elimination_check.bend) include shared and
+independent poles, a pivot below the first row and invalid certificates.
+`bend bend/volume/samples.bend` runs the four-vector example at 2, 3 and 5.
+See [the proof of minimality](../../research/lattice.md) and the
+[abstract composition theorem](index_sum.bend) for sums of translates.

@@ -124,11 +124,12 @@ def verify(turn, source=BEND):
             if result.returncode or 'ALL PROOFS CHECK' not in result.stdout.splitlines():
                 raise ArithmeticError(f'{entry.parent.name} failed\n{result.stdout}{result.stderr}')
             print(entry.relative_to(library), 'checked')
-        sample = library/'analytic'/'samples.bend'
-        result = run(['bend', str(sample)], capture_output=True, text=True)
-        if result.returncode or result.stdout.strip() != 'True{}':
-            raise ArithmeticError(f'Prime or norm logarithm sample failed\n{result.stdout}{result.stderr}')
-        print(sample.relative_to(library), 'matched at runtime')
+        for name in ('analytic', 'volume'):
+            sample = library/name/'samples.bend'
+            result = run(['bend', str(sample)], capture_output=True, text=True)
+            if result.returncode or result.stdout.strip() != 'True{}':
+                raise ArithmeticError(f'{name} sample failed\n{result.stdout}{result.stderr}')
+            print(sample.relative_to(library), 'matched at runtime')
         if previous != turn.module():
             raise ArithmeticError('Recorded inputs differ from the current flight')
 

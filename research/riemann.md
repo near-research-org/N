@@ -132,8 +132,10 @@ losses and gains [one constructed scale](short.md#constructing-the-scale-in-bend
 now controls the row and index bounds in the direct calculation.
 The [integer index check](short.md#when-each-translate-needs-an-integer-index)
 also shows why an aggregate bound can pass while an individual
-translate cannot pay its fee. The local projected norm and fee
-inequalities still need geometric proofs. Identifying the limit with
+translate cannot pay its fee. For the [rational two-axis example](lattice.md),
+Bend now constructs the local changes and derives the fees from
+their determinants. The local projected norm and fee inequalities
+at all required places still need geometric proofs. Identifying the limit with
 the real logarithm is in prose. The actual fields,
 embeddings and analytic estimates at every scale remain open inside N.
 The link to actual complex subspaces and the real tolerance is in

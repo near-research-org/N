@@ -160,6 +160,11 @@ $\delta=\sum_i e_i\le z\sum_i A_i\le zB$ from the individual
 $e_i\le z A_i$ and the common loss budget. The same table supplies
 the determinants and the fees.
 
+[The rational construction](lattice.md) computes a local change from
+the lifted coordinates. The index fee is the measured log weight times
+the order of its determinant. The integral output supplies the Gram
+matrix in the mixed test.
+
 ## Checking the auxiliary norms
 
 The [arithmetic proof](../bend/rh/height.bend) follows the rational

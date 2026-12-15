@@ -8,6 +8,7 @@ import ../math/product_log.bend as L
 import ../math/products.bend as A
 import ../volume/decay.bend as D
 import ../volume/selection.bend as V
+import ../volume/index_sum.bend as Sum
 import ./normalize.bend as N
 import ./places.bend as Z
 import ./height.bend as H
@@ -97,3 +98,18 @@ def fits(+i: Nat,+t: Nat,+xs: N.Plan,+rows: H.Rows,+h: Nat,+v: Nat,
       (fee,later) = data
       +w = L.reading(i,2n+r)
       (bound(t,v,a,h,w,Z.fee(x),witness(t,v,a,h,w,Z.fee(x),fee)),fits(i,t,tail,rest,h,v,later))
+
+def weighted(+h: Nat,+w: Nat,+l: Nat,+j: Nat,index: M.Le(j,Nat.mul(h,l))) ->
+  M.Le(Nat.mul(w,j),cost(h,w,l)):
+  %A.swap(w,h,l) : M.Le(Nat.mul(w,j),_)
+  A.left(w,j,Nat.mul(h,l),index)
+
+# Use the changed family from index_sum.sup itself. Its index
+# supplies the local fee before multiplying by any embedding count.
+def from_sum(~F: Data,~C: Data,~act: C -> F -> F,~idx: C -> Nat,~S: Nat -> F -> Type,
+             +x: F,+t: Nat,+v: Nat,+a: Nat,+h: Nat,+w: Nat,+l: Nat,
+             capacity: M.Le(Nat.mul(l,1n+t),Nat.mul(v,a)),
+             result: Sum.Cert(F,C,act,idx,S,x,Nat.mul(h,l)),
+             -T: Type,k: @+m:C -> S(0n,act(m,x)) -> Allowed(t,v,a,h,w,Nat.mul(w,idx(m))) -> T) -> T:
+  result(T,m => price => integral =>
+    k(m,integral,(l,(capacity,weighted(h,w,l,idx(m),price)))))

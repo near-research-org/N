@@ -154,6 +154,14 @@ checking the fee against the greatest permitted integer. `fits` passes
 these checks to the row and index proof. The [two runs](short_example.bend)
 show why rounding before combining translates matters.
 
+[`lift_index.bend`](lift_index.bend) takes one rational family through
+elimination at each place, computes its Gram matrix after recombination
+and charges the determinant order. [The two-axis run](lift_example.bend)
+uses the constructed scale on input lengths 18 and 54.
+[`with_integer_indices`](short_example.bend) consumes both the resulting
+fees and the mixed determinants. The general conditions are listed in
+[the local lattice argument](../../research/lattice.md).
+
 The [scale test](scale.bend)
 uses a strict power comparison to bound the column count before
 rounding. A [second path](batch_ceiling.bend) reads the rounded
