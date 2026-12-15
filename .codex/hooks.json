@@ -6,8 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$(git rev-parse --show-toplevel)/foundation\" && cat FTN.tex FTN.n",
-            "statusMessage": "Loading FTN and its N proofs",
+            "command": "cd \"$(git rev-parse --show-toplevel)/foundation\" && cat FTN.html FTN.lean",
+            "statusMessage": "Loading the FTN paper and Lean proof",
             "additionalContextLimit": 120000
           }
         ]
