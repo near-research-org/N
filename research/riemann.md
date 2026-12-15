@@ -164,6 +164,10 @@ given the local divisibility witnesses.
 the uniform bound for the empty set of twist places when the supplied
 representatives reduce to distinct matrices. It also bounds the
 exponent by counting entries at the actual ranks.
+[Selection from an action](short.md#selecting-representatives-from-the-action)
+now constructs these representatives and proves separation for a
+finite supply of lifts covering the scan. The construction handles
+independent coordinates at places of equal residue size.
 Bend checks each matrix step, prices the weighted sum and recovers the
 savings from cancellation. Deriving the class data and actions from
 the geometry, expanding the invariant tensor with the required bounds,

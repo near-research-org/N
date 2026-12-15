@@ -5,6 +5,8 @@ import ./unfold_sample.bend as Unfold
 import ./stage_sample.bend as Stage
 import ./multi_sample.bend as Multi
 import ./level_sample.bend as Level
+import ./coset_sample.bend as Coset
+import ./place_sample.bend as Places
 import ./class_sample.bend as ClassSample
 import ./orbit_norm.bend as OrbitNorm
 import ./power_basis.bend as PowerBasis

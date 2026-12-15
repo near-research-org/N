@@ -517,11 +517,60 @@ packed labels and counting the elements gives $(60,6)$ by either
 route. Replacing one representative with a different integer lift
 of the other leaves the cut size unchanged and fails the reduction check.
 
-The general proof takes the finite domains, maps and representatives
-as inputs. Deriving them from the adelic quotient at all required
-levels, proving the kernel inclusion that ensures distinct reductions,
-and constructing the full equivariant expansion with finite-order
-complex factors remain open in N.
+### Selecting representatives from the action
+
+In the [historical argument](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/SeesawTheorem.lean#L115-L123),
+two representatives with equal principal reductions differ by an element
+of the [chosen level](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Data/ChosenPlaceLevels.lean#L62-L63).
+With no twist places this suffices for
+[equality of classes](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/PairTensorData.lean#L207-L209).
+
+The finite construction starts with lifts $w$, their reduction $\rho(w)$
+and a function $a$ that reads the class from that reduction. For each
+label $x$ reached by the scan, [pick the first lift](../bend/volume/level_fiber.bend)
+$s(x)$ with $a(\rho(s(x)))=x$. This works when every candidate's
+subgroup images occur among the supplied labels and the matrix
+widths agree. [Induction on the scan](../bend/volume/level_scan.bend)
+proves that every point it adds has such a lift. A failed lookup
+cannot certify a representative, even at matrix width zero.
+
+If two selected matrices have equal codes, decoding and applying $a$
+recovers both labels from the same input. Thus they are equal.
+[The scan](../bend/volume/scan_unique.bend) never inserts a label
+twice. [Separation](../bend/volume/level_section.bend) and
+[the sorting proof](../bend/volume/unique.bend) supply the exact
+hypothesis of the matrix count at each stage. Different lifts of the
+same class may have different codes.
+
+There are two ways to supply the local coordinates.
+
+* For integer lifts, [division with remainder](../bend/math/reduce_again.bend)
+  gives $(x\bmod p)\bmod s=x\bmod s$ whenever $s\mid p$. Any function
+  of the reductions modulo $a,b$ therefore factors through reduction
+  modulo $(ab)^f$ for positive $f$.
+* For independent places, [pack pairs of residue labels](../bend/math/place_digits.bend)
+  as digits in base $ab$. Each cell then has $f$ digits. The
+  [two-position example](../bend/volume/place_sample.bend) gives codes
+  $21$ and $33$. Both leave remainder three modulo six, but the second
+  ternary coordinate distinguishes them. Keeping each place separately
+  gives the full $(ab)^f$ alphabet from the [product of residue sizes](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Data/ChosenPlaceLevels.lean#L38-L39).
+
+In the [integer example](../bend/volume/coset_sample.bend) a matrix
+over $\mathbb Z/6$ acts on $(e_1,1)$ by its first column modulo two
+and determinant modulo three. Bend checks that equality of these
+labels agrees with $A^{-1}B$ fixing $(e_1,1)$ for all pairs of
+local actions. The runtime also enumerates all $6^4$ matrices.
+Exactly 288 are invertible and each of the six classes contains 48.
+Left multiplication by $\left(\begin{smallmatrix}0&5\\1&1\end{smallmatrix}\right)$
+rotates the triangles and $\operatorname{diag}(1,5)$ exchanges them.
+Eight supplied lifts cover the six classes. The scan retains classes
+$5,2$ and selects representatives with codes $215,281$.
+
+The remaining geometric step is to produce the lifts and prove that
+the derived labels describe the required adelic quotient at every
+level. The finite proof alone does not construct the local fields,
+the quotient measure or the equivariant expansion with finite-order
+complex factors.
 
 ### Bounding the weighted sum
 

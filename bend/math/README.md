@@ -22,6 +22,15 @@ identical reduced entries. In base five, packing $[8,4,0]$ gives $23$
 and decoding at width three returns $[3,4,0]$. See the
 [public API checks](../examples/check.bend).
 
+[Repeated reduction](reduce_again.bend) proves that reducing an integer
+modulo $p$ and then modulo a divisor $s$ gives its residue modulo $s$.
+It applies entrywise to matrices. [Place digits](place_digits.bend)
+handles independent residue labels. Each position contains a pair
+of labels of sizes $a$ and $b$, stored as $u+av$. With $f$ positions
+the code lies below $(ab)^f$. `recover_all` proves recovery of every
+position in every cell of a fixed-width matrix, including when several
+places use the same field. See the [worked case](../volume/place_sample.bend).
+
 [Finite sums](sums.bend) adds pointwise comparisons over a list of
 records. Its `split` proof separates the total of a sum into the two
 column totals. The `transfer` and `attach` lemmas carry signed bounds

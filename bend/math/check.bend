@@ -1,5 +1,7 @@
 import Base
 import ./radix.bend as Radix
+import ./reduce_again.bend as ReduceAgain
+import ./place_digits.bend as PlaceDigits
 import ./log_order.bend as LogOrder
 import ./word_log.bend as WordLog
 import ./log_cauchy.bend as Cauchy

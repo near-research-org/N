@@ -321,6 +321,18 @@ and the divisibility witnesses at level norm one. The matrix alphabet
 can still have many elements. See [the six-element action](level_sample.bend)
 and [derivation](../../research/short.md#counting-the-reduced-matrices).
 
+To generate representatives, supply a list of lifts per stage and
+an action on reduced entries. [class_set](class_set.bend) keeps one
+copy of each observed label. [level_fiber](level_fiber.bend) selects
+the first lift with that label. Use [level_scan.ready](level_scan.bend)
+to check the widths and that every subgroup image of a candidate has
+a lift. `extend` adds the scanned stage to a certified plan.
+[level_section.plan](level_section.bend) then derives the matrix
+check from the labels and lifts. The separate unfolding checks still
+certify coverage, permutations and prices. See the [coset example](coset_sample.bend),
+[independent places](place_sample.bend) and
+[proof](../../research/short.md#selecting-representatives-from-the-action).
+
 [`jet_chain.bend`](jet_chain.bend) multiplies signed integer matrices
 into vectors, checking dimensions and a squared norm bound at every
 step. `bound` prices the weighted sum. `uniform` uses one limit for
