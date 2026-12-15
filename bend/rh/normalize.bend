@@ -215,3 +215,32 @@ def lift(+t: Nat,+xs: Plan,+k: Nat,h: C.Pairwise(bases(xs)),
 
 def eventually(+t: Nat,+xs: Plan,+k: Nat,h: C.Pairwise(bases(xs))) -> Limit(t,xs,k):
   C.twice(Limit(t,xs,k),bases(xs),h,a => b => lift(t,xs,k,a,log(t,xs,k,b)))
+
+# The index argument also needs the other end of the interval.
+# If beta is minus the order of q, then F-A <= beta < F-A+1.
+def Windows(+t: Nat,xs: Plan,us: F.Powers,vs: F.Powers) -> Type:
+  match xs us vs:
+    case Nil{} Nil{} Nil{}: {0n == 0n : Nat}
+    case At{_,a,b} <> tail u <> up1 v <> down1:
+      (S.Floor(a,b,t,u,v) & Windows(t,tail,up1,down1))
+    case _ _ _: {False{} == True{} : Bool}
+
+def Bounds(+t: Nat,+xs: Plan,+q: Q.Q) -> Type:
+  Windows(t,xs,F.read(bases(xs),O.numerator(q)),F.read(bases(xs),O.denominator(q)))
+
+def windows(+t: Nat,+xs: Plan) -> Windows(t,xs,up(t,xs),down(t,xs)):
+  match xs:
+    case Nil{}: {==}
+    case At{_,+a,+b} <> +tail: (S.exact(a,b,t),windows(t,tail))
+
+def bounds(+t: Nat,+xs: Plan,+q: Q.Q,h: G.Orders(bases(xs),q,up(t,xs),down(t,xs))) ->
+  Bounds(t,xs,q):
+  (a,b) = h
+  +u = F.read(bases(xs),O.numerator(q))
+  +v = F.read(bases(xs),O.denominator(q))
+  %Equal.sym(F.Powers,u,up(t,xs),a) : Windows(t,xs,_,v)
+  %Equal.sym(F.Powers,v,down(t,xs),b) : Windows(t,xs,up(t,xs),_)
+  windows(t,xs)
+
+def measured(+t: Nat,+xs: Plan,h: C.Pairwise(bases(xs))) -> Bounds(t,xs,scale(t,xs)):
+  bounds(t,xs,scale(t,xs),exact(t,xs,h))

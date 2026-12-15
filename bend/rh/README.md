@@ -147,6 +147,13 @@ The [example](short_example.bend) runs the two-axis selector and checks
 how losing one factor of 2 changes the verdict. See the
 [inputs and calculation](../../research/short.md#constructing-the-scale-in-bend).
 
+Use [`local_index.bend`](local_index.bend) when the index exponent
+must be an integer for each translate. `test` and `witness` prove
+the equivalence between finding such an exponent for a fee and
+checking the fee against the greatest permitted integer. `fits` passes
+these checks to the row and index proof. The [two runs](short_example.bend)
+show why rounding before combining translates matters.
+
 The [scale test](scale.bend)
 uses a strict power comparison to bound the column count before
 rounding. A [second path](batch_ceiling.bend) reads the rounded

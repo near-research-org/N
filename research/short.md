@@ -131,3 +131,38 @@ This example uses chosen rational data. The general construction leaves
 the projected estimate, fee tests, loss budget and height inequalities
 as inputs. The symbolic proof above still lists `Floor` and `LocalIndex`
 as premises. Neither route produces the geometric data at all scales.
+
+## When each translate needs an integer index
+
+The first run checks the aggregate inequality used in
+`4c197a9:bend/rh/check.bend` under `LocalIndex`. The
+[local statement](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Columns/LocalStatement.lean#L285-L291)
+asks for more. Write $\beta=-\operatorname{ord}_p(q)$, $v$ for the
+column dimension, $h$ for the number of translates and $w$ for the
+measured log weight. There are two rounding operations.
+
+1. The scale must give $F_p-A_p\le\beta<F_p-A_p+1$.
+   `normalize.measured` proves both ends by reading the rational back.
+   The weighted upper bound on $\log q$ alone misses the strict inequality.
+2. The index exponent $\ell$ at one translate is a natural with
+   $d\ell\le v a_p$. A fee $e$ covered by these exponents satisfies
+   $e\le hw\ell$. [The integer test](../bend/rh/local_index.bend) proves
+   that such an $\ell$ exists exactly when
+   $e\le hw\lfloor v a_p/d\rfloor$. It then derives $de\le hvwa_p$
+   for the existing row and index argument.
+
+At 3 in the first run, $h=2$, $v=1$, $A_3=1/2$ and $w=30$.
+The fee 30 meets $hv w A_3=30$ exactly. Yet the only possible $\ell$
+is zero, even if the number of translates grows. This rules out
+recovering the local integer certificate from the pooled bound alone.
+
+The [second run](../bend/rh/short_example.bend) takes $A_3=1$ and
+$F_3=4$. Their difference stays fixed. The selector, matrices and
+$q=1/54$ are unchanged. Now $\ell=1$ is available and the loss
+budget rises from 15 to 30. Using $L=155$ gives $g=134$ and the
+checked conclusion $259\le 8L$. Replacing the scale by $1/108$
+would pass the size test, but $\beta=2$ at 2 violates $\beta<3/2$.
+
+The integer equivalence concerns the two numerical inequalities.
+Constructing the integral submodule, proving divisibility of its
+index and exhibiting its effect on every lift remain geometric inputs.
