@@ -3,7 +3,8 @@
 The cancellation in `3bf9ddd:nc/nt/grh/integral_forms_long.n` starts
 with a nonnegative product-formula bound. The [Bend calculation](../bend/rh/check.bend)
 instead uses three separate readings. Here is why they can all be
-taken at once. The field and determinant arguments are in prose.
+taken at once. The number-field argument is in prose. The finite
+determinant and index checks are described below.
 
 ## A common additive reading
 
@@ -119,11 +120,71 @@ Adding the last two gives $D(g+R)\le Y+3DL$. The proof constructs
 both inequalities with the same signed $Y$ and uses the same
 $\delta$ for the column count test.
 
-In [the two-axis example](../bend/rh/selected.bend) the synthetic
-triples $(V_i,W_i,J_i)$ are $(-16,1,-13)$ and $(2,3,7)$. Thus
-$Y_1=15$ and $Y_2=-5$. Each place requires an allowance of one.
-Moving the first allowance to the second leaves the sum unchanged
-and makes the first test read $2\le0$. The proof of impossibility
-in the example eliminates that case. These readings test the
-implication. Obtaining them from actual number fields, lifts,
-changes of basis and determinants remains outside this Bend proof.
+## Computing the local test
+
+For the two changes of basis at a place, write $a_i,b_i$ for the
+losses relative to the completion scalar. For the right change
+this means $s\log|j(\gamma)|_p-\log|j(\det m)|_p$ times the weight
+of the place. For the left change use $j$ composed with conjugation.
+The change-of-basis identity for the mixed matrix $M_i$ gives
+$$
+        \log\lVert\det M_i\rVert_i=Y_i+J_i-a_i-b_i .
+$$
+Here the subscript includes the same weight. The two recombination
+hypotheses give $a_i\le e_i$ and $b_i\le e_i$ separately. Either
+loss can be negative. The [local proof](../bend/rh/recombine.bend)
+uses this identity and the integrality of the determinant to derive
+$Y_i+J_i\le 2e_i$. It provides two ways to check integrality.
+
+* For a rational square matrix, give an inverse modulo $p$ for the
+  positive denominator of every entry. The [ring calculation](../bend/volume/integral.bend)
+  carries the inverses through the entire cofactor expansion. The
+  resulting denominator has order zero. The signed identity in
+  the code uses the actual numerator order too.
+* In a valued field give a nonnegative upper bound on the positive
+  part of the weighted log norm at each node of the expansion, using
+  zero for a zero value. Require zero at the constants and entries,
+  and a bound at most the sum of the child bounds for each product
+  or difference. Multiplicativity and the ultrametric triangle
+  inequality justify these rules. The [induction](../bend/volume/determinant.bend)
+  gives a zero bound at the root. The link to the mixed determinant
+  is needed in the upper-bound direction only. This also handles a
+  fraction like $3/3$ at 3 even though the input denominator has
+  no inverse there.
+
+[The index calculation](../bend/rh/index_cost.bend) takes one loss
+allowance $A_i$ per place, already weighted as in the
+[short column estimate](short.md#one-normalization-for-size-and-index).
+For $z$ columns it proves
+$\delta=\sum_i e_i\le z\sum_i A_i\le zB$ from the individual
+$e_i\le z A_i$ and the common loss budget. The same table supplies
+the determinants and the fees.
+
+### A rational example
+
+[The two-axis example](../bend/rh/pairings.bend) uses the selected
+directions $i,e_2$ and scales the first length by $1/3$. This gives
+$G=\operatorname{diag}(1/9,1)$. Use
+$$
+  L_c=\begin{pmatrix}c&1\\0&1\end{pmatrix},\quad
+  R_c=\begin{pmatrix}c&2\\0&1\end{pmatrix},\quad
+  L_c G R_c^{\mathsf T}=\begin{pmatrix}2+c^2/9&1\\2&1\end{pmatrix}.
+$$
+The rational matrix product and all three determinants are evaluated
+from the entries. There are no completion rows. The example assigns
+one unit per factor of 2 and two units per factor of 3. These are
+illustrative integer weights, with no claim that their ratio equals
+$\log 3/\log 2$.
+
+| Place | $c$ | Mixed determinant | Each loss | $Y_i$ | $J_i$ | $e_i$ |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 1 | $1/9$ | 0 | 15 | −15 | 0 |
+| 3 | 3 | 1 | 2 | −5 | 9 | 2 |
+
+The volume reading sums to 10 and the auxiliary reading to −6.
+The two columns pay allowances $(0,1)$ per column. Splitting the
+total fee evenly would force $4\le2$ at 3. The [selection proof](../bend/rh/selected.bend)
+rules this out. It still uses illustrative lift, normalization and
+window readings. The full argument requires actual lattices and
+twists, the mixed determinant identity, global height estimates
+and the per-column loss budget for every relevant family.

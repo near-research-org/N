@@ -6,6 +6,8 @@ import ./selection_cost.bend as C
 import ./batch_ceiling.bend as J
 import ./return.bend as H
 import ./places.bend as Z
+import ./index_cost.bend as I
+import ./recombine.bend as R
 import ./prime_window.bend as W
 
 # Scale and family are independent until the selector stops. At that
@@ -92,3 +94,15 @@ def from_places(+xs: List<&2,Z.Place>,+d: Nat,+p: B.Bits,+l: Nat,+b: Nat,+x: Nat
   Family(d,p,l,b,x,rp,rm,z,r):
   (n,s,Z.delta(xs),g,Z.plus(xs),Z.minus(xs),
     (dim,(rank,(cost,Z.heights(xs,d,n,s,l,x,g,rp,rm,local,aux,lifts,normal)))))
+
+# The selected column count pays for the separate local allowances.
+# Every mixed determinant has the same dimension as the completed basis.
+def from_mixed(+xs: List<&2,Z.Place>,+losses: List<&2,Nat>,+d: Nat,+p: B.Bits,+l: Nat,+b: Nat,+x: Nat,
+               +rp: Nat,+rm: Nat,+z: Nat,+r: Nat,+n: Nat,+s: Nat,+g: Nat,
+               dim: {Nat.add(n,s) == d : Nat},rank: M.Le(Nat.mul(s,B.value(p)),r),
+               fees: I.Fits(xs,losses,z),budget: M.Le(I.total(losses),b),mixed: R.Family(d,xs),
+               aux: Z.Arch(xs,n,s,g,x),lifts: Z.Lift(xs,d,g,l,rp,rm),
+               normal: Z.Normal(xs,d,l)) ->
+  Family(d,p,l,b,x,rp,rm,z,r):
+  from_places(xs,d,p,l,b,x,rp,rm,z,r,n,s,g,dim,rank,
+    I.bound(xs,losses,z,b,fees,budget),R.collect(d,xs,mixed),aux,lifts,normal)

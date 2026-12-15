@@ -162,3 +162,32 @@ equality. The [trace check](gram.bend) uses this to compare the positive
 and negative terms after moving them to opposite sides. The two sides
 can have different bit widths. The same evaluator checks
 [$(2^{64}+1)^2=2^{128}+2^{65}+1$](../math/wide.bend).
+
+## Mixed determinants at finite places
+
+[The cofactor expansion](determinant.bend) starts with descending
+row and column indices. Reversing both orders preserves the determinant.
+At each row the first available column contributes its entry times the
+minor. Subtracting the remaining expansion alternates the signs.
+The skipped columns are stored in reverse order and restored before
+descending into a minor. The empty determinant is one. The proof of
+integrality works on the expansion tree, so it uses neither a pivot
+nor division. Evaluating the tree has factorial cost. The local tests
+use small matrices.
+
+[The rational implementation](integral.bend) starts with an inverse
+modulo the chosen prime for each entry denominator. Each lookup returns
+the witnesses for later use. Both multiplication and subtraction in
+the measured rational arithmetic use the product of the input denominators.
+The modular inverse proof therefore applies at every internal node.
+For fractions with cancellable denominators, the alternative bound on
+positive log norms in [the local proof](../rh/recombine.bend) allows
+cancellation before checking the entries.
+
+[The mixed product](mixed.bend) takes separate left and right matrices
+and evaluates $L G R^{\mathsf T}$ for rational entries. The proof
+checks the square shape, the two changes and the order identity at
+[the selected pairings](../rh/pairings.bend). The interpretation of the
+expansion as the determinant and the general matrix change-of-basis
+identity are mathematical arguments. See [the height comparison](../../research/heights.md#computing-the-local-test)
+for the assumptions needed in the number-field case.

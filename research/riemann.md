@@ -116,6 +116,11 @@ successor witnesses at each live span, [Bend selects blocks and
 checks the terminal rank and batch bound](../bend/volume/offers.bend).
 [The arithmetic proof](../bend/rh/endgame.bend) uses that state directly
 given the family, two height bounds and window data.
+The [local determinant calculation](heights.md#computing-the-local-test)
+now constructs both height bounds from mixed pairings, individual
+loss allowances and the global auxiliary, lift and normalization
+estimates. The rational example checks the construction at two places.
+Supplying these hypotheses at every scale is still open inside N.
 The link to actual complex subspaces and the real tolerance is in
 [the selection argument](filling.md). The [analytic window](analytic.md), [twist](twist.md)
 and functional equation still need native proofs. For the one-sided

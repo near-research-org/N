@@ -112,11 +112,13 @@ rows and index. [The return](return.bend) cancels the signed volume.
 including negative remainders and shifts.
 
 [The example](selected.bend) starts with the two-axis frame.
-`from_places` computes both heights from [one table](places.bend)
-of illustrative local readings. Each place must pay its own
-determinant cost. Moving an allowance between places can invalidate
-the proof even when the total stays fixed. The [derivation](../../research/heights.md#from-individual-places-to-the-selected-family)
-lists the required bounds. The window remains illustrative.
+`from_mixed` uses [two changes of basis](pairings.bend) at each
+place. [The local proof](recombine.bend) derives the determinant
+inequality and [the index sum](index_cost.bend) uses the selected
+column count. Both heights then come from [one table](places.bend).
+Moving an allowance between places can invalidate the proof even
+when the total stays fixed. The [derivation](../../research/heights.md#computing-the-local-test)
+lists the required bounds. The global readings and window remain illustrative.
 The [scale test](scale.bend)
 uses a strict power comparison to bound the column count before
 rounding. A [second path](batch_ceiling.bend) reads the rounded

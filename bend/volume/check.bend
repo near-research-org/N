@@ -8,6 +8,9 @@ import ./fill.bend as F
 import ./frame.bend as M
 import ./average.bend as A
 import ./axes.bend as Axes
+import ./determinant.bend as Det
+import ./integral.bend as Integral
+import ./mixed.bend as Mixed
 import ./rejection.bend as Rejection
 import ./cost.bend as K
 import ./cost_proof.bend as CostProof
@@ -236,3 +239,19 @@ def stopped(+n: Nat) -> S.Supply(n,boundary_state,2n,1n,2n):
 
 def already_done() -> S.Covered(boundary_state,1n,1n,Bits.encode(4n),Bits.End{}):
   S.few(boundary_state,1n,1n,Bits.encode(4n),Bits.End{},{==},{==},{==},stopped(7n))
+
+# The determinant sign depends on restoring skipped columns in order.
+def three_rows() -> Mixed.Matrix:
+  [[Q.natural(1n),Q.natural(2n),Q.natural(3n)],
+   [Q.natural(4n),Q.natural(5n),Q.natural(6n)],
+   [Q.natural(7n),Q.natural(8n),Q.natural(10n)]]
+
+def expansion() ->
+  (Q.same(Det.run([],Det.det(0n)),Q.natural(1n)) &
+   (Q.same(Det.run(three_rows(),Det.det(3n)),Q.neg(Q.natural(3n))) &
+    Q.balanced(Det.run([[Q.natural(1n),Q.natural(1n)],[Q.natural(2n),Q.natural(2n)]],Det.det(2n))))):
+  ({==},({==},{==}))
+
+def not_square(-T: Type,h: Integral.Shape(three_rows(),3n,2n)) -> T:
+  (first,_) = h
+  N.impossible(T,%first : N.Le(3n,_) {==})
