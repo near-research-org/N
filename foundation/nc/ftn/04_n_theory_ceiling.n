@@ -1,0 +1,275 @@
+# ============================================================================
+# Constructive Ceiling of the Fundamental Theorem of N (`04_n_theory_ceiling.n`)
+#   1. Pure 4D `HQ` Algebraic Ceiling (`FTN_HQ_Ceiling_Spine`, stage 5):
+#      - Hurwitz 24-cell unit & integrality, 1+3 Euclidean/Minkowski/compass
+#        discriminant bridges, pure-quaternion commutator curvature == disc,
+#        exact non-commutativity & arity-3 witnesses + degree-4 Amitsur-Levitzki
+#        ceiling `hq_s4_alt == 0`, scaled Laver self-distributivity of spin
+#        conjugation, Hopf S^1 phase fiber, and exact 4D HQ Lyapunov sink.
+#   2. All-Universe Polarized N-Algebra (`FTN_NTheory_Ceiling`, stage 6):
+#      - Universe-polymorphic `NAlg.{u} : U(u+1)`, operations
+#        {NTop, NBot, NDual, NTensor, NPlus, NId, NComp, NLift}, exact carrier
+#        duality involution, pointwise category laws (unit & associativity),
+#        morphism functoriality (`NDualHom`, `NLiftHom`), strict elevator
+#        commutation `NLift(NDual(X)) = NDual(NLift(X))`, dual `NBuild`/`NKill`
+#        transport, Markov-free Pi^0_1 boundary, terminal/initial universal maps,
+#        base-level non-degeneracy separations, and cardinal spectrum
+#        `N2, NOmega, NCont, NUniv.{u}`.
+#   3. Culminating Stage-7 Ceiling Synthesis (`FTN_Ceiling_Synthesis`, stage 7):
+#      - Reflects Stage-6 core (whose certificate pins `FTN_Synthesis.ftn_theorem`,
+#        the 4D HQ ceiling bundle, and `NUniv.{0}` with positive carrier `U(0)`),
+#        proves Stage-7 consistency `Not(NHom(NTop, NBot))` and explosion
+#        `NHom(NBot, NTop)`, and blocks polymorphic Girard & Stage-7 Lob probes.
+# ============================================================================
+
+def hq_time(x) = re(x) * re(x)
+def hq_space(x) = qx(x) * qx(x) + qy(x) * qy(x) + qz(x) * qz(x)
+def hq_ds2(x) = hq_time(x) - hq_space(x)
+def hq_compass_disc(x) = 4 * norm_sq(x) - (2 * re(x))^2
+def hq_spin_act(x, y) = x * y * conj(x)
+def hq_s3_alt(a, b, c) = a*b*c - a*c*b + b*c*a - b*a*c + c*a*b - c*b*a
+def hq_s4_alt(a, b, c, d) = a * hq_s3_alt(b, c, d) - b * hq_s3_alt(a, c, d) + c * hq_s3_alt(a, b, d) - d * hq_s3_alt(a, b, c)
+
+space FTN_HQ_Ceiling_Spine (stage 5) {
+  reflect ftn_a4_shell_commutes from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var a : HQ; var b : HQ; var c : HQ; var d : HQ; var q : HQ; var p : HQ;
+  var u : PureHQ; var w : PureHQ;
+
+  let omega_hq = (1/2) * quat(1, 1, 1, 1)
+
+  # 1. Hurwitz 24-cell unit, integrality, & exact 1+3 quadratic / compass bridges:
+  claim hq_24cell_unit:           norm_sq(omega_hq) == 1
+  claim hq_24cell_integral:       omega_hq * omega_hq == omega_hq - quat(1, 0, 0, 0)
+  claim hq_euclid_1plus3_split:   norm_sq(q) == hq_time(q) + hq_space(q)
+  claim hq_minkowski_disc_bridge: hq_ds2(q) == norm_sq(q) - (1/2) * hq_compass_disc(q)
+  claim hq_compass_eq_4space:     hq_compass_disc(q) == 4 * hq_space(q)
+  claim hq_compass_eig_bridge:    hq_compass_disc(q) == 3 * (norm_sq(q) - compass_eig(q))
+  claim hq_compass_sos:           hq_compass_disc(q) >= 0
+
+  # 2. Pure-quaternion commutator curvature, exact non-vanishing witnesses, & degree-4 ceiling:
+  claim hq_curv_eq_disc:        norm_sq(u * w - w * u) == hq_compass_disc(u * w)
+  claim hq_comm_ij_nonzero:     norm_sq(quat(0, 1, 0, 0) * quat(0, 0, 1, 0) - quat(0, 0, 1, 0) * quat(0, 1, 0, 0)) == 4
+  claim hq_s3_ijk_exact:        re(hq_s3_alt(quat(0, 1, 0, 0), quat(0, 0, 1, 0), quat(0, 0, 0, 1))) == -6
+  claim hq_s4_amitsur_levitzki: hq_s4_alt(a, b, c, d) == quat(0, 0, 0, 0)
+
+  # 3. Exact scaled Laver self-distributivity & Hopf S^1 phase fiber:
+  claim hq_laver_self_dist:
+    hq_spin_act(hq_spin_act(a, b), hq_spin_act(a, c)) ==
+      norm_sq(a) * norm_sq(a) * hq_spin_act(a, hq_spin_act(b, c))
+  let u_ph = quat(re(p), qx(p), 0, 0)
+  claim hq_hopf_s1_fiber:
+    hq_spin_act(q * u_ph, quat(0, 1, 0, 0)) == norm_sq(u_ph) * hq_spin_act(q, quat(0, 1, 0, 0))
+
+  # 4. Exact 4D HQ Lyapunov dissipation identity, SOS contraction sink, & non-commutativity tear:
+  let dq = -(4/3) * q + (u * q - q * u)
+  let dV = 2 * (re(q)*re(dq) + qx(q)*qx(dq) + qy(q)*qy(dq) + qz(q)*qz(dq))
+  claim hq_lyap_exact:           dV == -(8/3) * norm_sq(q)
+  claim hq_lyap_contraction_sos: -dV >= 0
+  probe_tear hq_noncommutative_alive: a * b == b * a
+}
+
+theory FTN_NTheory_Ceiling (stage 6) {
+  reflect ftn1_root  from FTN_Synthesis.ftn_theorem
+  reflect hq_curv    from FTN_HQ_Ceiling_Spine.hq_curv_eq_disc
+  reflect hq_s4      from FTN_HQ_Ceiling_Spine.hq_s4_amitsur_levitzki
+  reflect hq_laver   from FTN_HQ_Ceiling_Spine.hq_laver_self_dist
+  reflect hq_hopf    from FTN_HQ_Ceiling_Spine.hq_hopf_s1_fiber
+  reflect hq_sink    from FTN_HQ_Ceiling_Spine.hq_lyap_contraction_sos
+
+  # 1. All-universe polarized N-algebra (`NAlg.{u} : U(u + 1)`):
+  let Not.{u}    : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let NAlg.{u}   : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let NPos.{u}   : NAlg.{u} -> U(u) = lam(X) => fst(X);
+  let NNeg.{u}   : NAlg.{u} -> U(u) = lam(X) => fst(snd(X));
+  let NClash.{u} : Pi(X : NAlg.{u}) => NPos.{u}(X) -> NNeg.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let NHom.{u}   : NAlg.{u} -> NAlg.{u} -> U(u) = lam(X, Y) =>
+    Sig(f : NPos.{u}(X) -> NPos.{u}(Y)) => Sig(b : NNeg.{u}(Y) -> NNeg.{u}(X)) =>
+      Pi(p : NPos.{u}(X), r : NNeg.{u}(Y)) => Eq(Empty, NClash.{u}(Y, f(p), r), NClash.{u}(X, p, b(r)));
+
+  # 2. Core polarized operations (`NTop`, `NBot`, `NDual`, `NTensor`, `NPlus`, `NLift`):
+  let NTop : NAlg.{0} = dpair(Unit, dpair(Empty, lam(_, e) => e));
+  let NBot : NAlg.{0} = dpair(Empty, dpair(Unit, lam(e, _) => e));
+  let NDual.{u} : NAlg.{u} -> NAlg.{u} = lam(X) =>
+    dpair(NNeg.{u}(X), dpair(NPos.{u}(X), lam(r, p) => NClash.{u}(X, p, r)));
+  let NTensor.{u} : NAlg.{u} -> NAlg.{u} -> NAlg.{u} = lam(X, Y) =>
+    dpair(Pair(NPos.{u}(X), NPos.{u}(Y)),
+      dpair(Sum(NNeg.{u}(X), NNeg.{u}(Y)),
+        lam(pq, sr) => sum_ind(lam(_) => Empty, sr,
+          lam(rx) => NClash.{u}(X, fst(pq), rx),
+          lam(ry) => NClash.{u}(Y, snd(pq), ry))));
+  let NPlus.{u} : NAlg.{u} -> NAlg.{u} -> NAlg.{u} = lam(X, Y) =>
+    NDual.{u}(NTensor.{u}(NDual.{u}(X), NDual.{u}(Y)));
+  let NLift.{u} : NAlg.{u} -> NAlg.{u + 1} = lam(X) =>
+    dpair(Pair(U(u), NPos.{u}(X)),
+      dpair(Pair(U(u), NNeg.{u}(X)),
+        lam(p, r) => NClash.{u}(X, snd(p), snd(r))));
+
+  # 3. Carrier duality involution, NPlus carriers, category structure & functoriality across all u:
+  thm NDual_involution.{u} : Pi(X : NAlg.{u}) =>
+    Pair(Eq(U(u), NPos.{u}(NDual.{u}(NDual.{u}(X))), NPos.{u}(X)),
+         Eq(U(u), NNeg.{u}(NDual.{u}(NDual.{u}(X))), NNeg.{u}(X))) =
+    lam(X) => dpair(refl, refl);
+
+  thm NPlus_carriers.{u} : Pi(X : NAlg.{u}, Y : NAlg.{u}) =>
+    Pair(Eq(U(u), NPos.{u}(NPlus.{u}(X, Y)), Sum(NPos.{u}(X), NPos.{u}(Y))),
+         Eq(U(u), NNeg.{u}(NPlus.{u}(X, Y)), Pair(NNeg.{u}(X), NNeg.{u}(Y)))) =
+    lam(X, Y) => dpair(refl, refl);
+
+  thm NId.{u} : Pi(X : NAlg.{u}) => NHom.{u}(X, X) =
+    lam(X) => dpair(lam(p) => p, dpair(lam(r) => r, lam(p, r) => refl));
+
+  thm NComp.{u} : Pi(X : NAlg.{u}, Y : NAlg.{u}, Z : NAlg.{u}) =>
+    NHom.{u}(X, Y) -> NHom.{u}(Y, Z) -> NHom.{u}(X, Z) =
+    lam(X, Y, Z, m, n) =>
+      dpair(lam(p) => fst(n)(fst(m)(p)),
+        dpair(lam(r) => fst(snd(m))(fst(snd(n))(r)),
+          lam(p, r) => empty_elim(NClash.{u}(X, p, fst(snd(m))(fst(snd(n))(r))))));
+
+  thm NComp_unit_left.{u} : Pi(X : NAlg.{u}, Y : NAlg.{u}, m : NHom.{u}(X, Y)) =>
+    Pair(Pi(p : NPos.{u}(X)) => Eq(NPos.{u}(Y), fst(NComp.{u}(X, X, Y, NId.{u}(X), m))(p), fst(m)(p)),
+         Pi(r : NNeg.{u}(Y)) => Eq(NNeg.{u}(X), fst(snd(NComp.{u}(X, X, Y, NId.{u}(X), m)))(r), fst(snd(m))(r))) =
+    lam(X, Y, m) => dpair(lam(p) => refl, lam(r) => refl);
+
+  thm NComp_unit_right.{u} : Pi(X : NAlg.{u}, Y : NAlg.{u}, m : NHom.{u}(X, Y)) =>
+    Pair(Pi(p : NPos.{u}(X)) => Eq(NPos.{u}(Y), fst(NComp.{u}(X, Y, Y, m, NId.{u}(Y)))(p), fst(m)(p)),
+         Pi(r : NNeg.{u}(Y)) => Eq(NNeg.{u}(X), fst(snd(NComp.{u}(X, Y, Y, m, NId.{u}(Y))))(r), fst(snd(m))(r))) =
+    lam(X, Y, m) => dpair(lam(p) => refl, lam(r) => refl);
+
+  thm NComp_assoc.{u} :
+    Pi(W : NAlg.{u}, X : NAlg.{u}, Y : NAlg.{u}, Z : NAlg.{u},
+       k : NHom.{u}(W, X), m : NHom.{u}(X, Y), n : NHom.{u}(Y, Z)) =>
+    Pair(Pi(p : NPos.{u}(W)) =>
+           Eq(NPos.{u}(Z),
+              fst(NComp.{u}(W, Y, Z, NComp.{u}(W, X, Y, k, m), n))(p),
+              fst(NComp.{u}(W, X, Z, k, NComp.{u}(X, Y, Z, m, n)))(p)),
+         Pi(r : NNeg.{u}(Z)) =>
+           Eq(NNeg.{u}(W),
+              fst(snd(NComp.{u}(W, Y, Z, NComp.{u}(W, X, Y, k, m), n)))(r),
+              fst(snd(NComp.{u}(W, X, Z, k, NComp.{u}(X, Y, Z, m, n))))(r))) =
+    lam(W, X, Y, Z, k, m, n) => dpair(lam(p) => refl, lam(r) => refl);
+
+  thm NDualHom.{u} : Pi(X : NAlg.{u}, Y : NAlg.{u}) =>
+    NHom.{u}(X, Y) -> NHom.{u}(NDual.{u}(Y), NDual.{u}(X)) =
+    lam(X, Y, m) =>
+      dpair(fst(snd(m)),
+        dpair(fst(m),
+          lam(r, p) => empty_elim(NClash.{u}(X, p, fst(snd(m))(r)))));
+
+  thm NLiftHom.{u} : Pi(X : NAlg.{u}, Y : NAlg.{u}) =>
+    NHom.{u}(X, Y) -> NHom.{u + 1}(NLift.{u}(X), NLift.{u}(Y)) =
+    lam(X, Y, m) =>
+      dpair(lam(up) => dpair(fst(up), fst(m)(snd(up))),
+        dpair(lam(ur) => dpair(fst(ur), fst(snd(m))(snd(ur))),
+          lam(up, ur) => empty_elim(NClash.{u}(X, snd(up), fst(snd(m))(snd(ur))))));
+
+  thm NLift_commutes_dual.{u} : Pi(X : NAlg.{u}) =>
+    Eq(NAlg.{u + 1}, NLift.{u}(NDual.{u}(X)), NDual.{u + 1}(NLift.{u}(X))) =
+    lam(X) => refl;
+
+  # 4. Dual Constructive / Refutation Horizon Engines (`NBuild` / `NKill`):
+  thm NBuild.{u} : Pi(X : NAlg.{u}, Y : NAlg.{u}) =>
+    NHom.{u}(X, Y) -> NPos.{u}(X) -> NPos.{u}(Y) =
+    lam(X, Y, m, p) => fst(m)(p);
+
+  thm NKill.{u} : Pi(X : NAlg.{u}, Y : NAlg.{u}) =>
+    NHom.{u}(X, Y) -> NNeg.{u}(Y) -> NNeg.{u}(X) =
+    lam(X, Y, m, r) => fst(snd(m))(r);
+
+  # 5. Base-Level (`u = 0`) Markov-Free Pi^0_1 Boundary, Terminal/Initial Maps, & Separations:
+  thm bool_cases_ceiling : Pi(b : Bool) => Sum(Eq(Bool, b, btrue), Eq(Bool, b, bfalse)) =
+    lam(b) => bool_ind(lam(x) => Sum(Eq(Bool, x, btrue), Eq(Bool, x, bfalse)), b, inl(refl), inr(refl));
+
+  thm unrefutable_u0_proves_pi01 :
+    Pi(f : Nat -> Bool) =>
+      Not.{0}(Sig(n : Nat) => Eq(Bool, f(n), bfalse)) ->
+      Pi(n : Nat) => Eq(Bool, f(n), btrue) =
+    lam(f, no_ce, n) =>
+      sum_ind(lam(_) => Eq(Bool, f(n), btrue), bool_cases_ceiling(f(n)),
+        lam(ht) => ht,
+        lam(hf) => empty_elim(no_ce(dpair(n, hf))));
+
+  thm NDual_NTop_eq_NBot : Eq(NAlg.{0}, NDual.{0}(NTop), NBot) = refl;
+
+  thm NTop_terminal : Pi(X : NAlg.{0}) => NHom.{0}(X, NTop) =
+    lam(X) => dpair(lam(_) => tt, dpair(lam(e) => empty_elim(e), lam(_, e) => empty_elim(e)));
+
+  thm NBot_initial : Pi(X : NAlg.{0}) => NHom.{0}(NBot, X) =
+    lam(X) => dpair(lam(e) => empty_elim(e), dpair(lam(_) => tt, lam(e, _) => empty_elim(e)));
+
+  let IsEmptyObj.{u} : NAlg.{u} -> U(u) = lam(X) => Pair(Not.{u}(NPos.{u}(X)), Not.{u}(NNeg.{u}(X)));
+  let IsPosOnly.{u}  : NAlg.{u} -> U(u) = lam(X) => Not.{u}(NNeg.{u}(X));
+
+  thm inl_ne_inr_ceiling : Eq(Sum(Unit, Unit), inl(tt), inr(tt)) -> Empty =
+    lam(h) => eq_ind(Sum(Unit, Unit), inl(tt),
+      lam(s, _) => sum_ind(lam(_) => U(0), s, lam(_) => Unit, lam(_) => Empty), tt, inr(tt), h);
+
+  thm N_generators_irreducible :
+    Pair(Not.{0}(IsEmptyObj.{0}(NTop)),
+    Pair(Not.{0}(IsPosOnly.{0}(NBot)),
+         Not.{0}(Pi(a : NPos.{0}(NPlus.{0}(NTop, NTop)), b : NPos.{0}(NPlus.{0}(NTop, NTop))) =>
+                   Eq(NPos.{0}(NPlus.{0}(NTop, NTop)), a, b)))) =
+    dpair(lam(h) => fst(h)(tt),
+      dpair(lam(h) => h(tt),
+            lam(h) => inl_ne_inr_ceiling(h(inl(tt), inr(tt)))));
+
+  # 6. Constructive Cardinal Spectrum (`N2`, `NOmega`, `NCont`, `NUniv.{u}`):
+  let N2 : NAlg.{0} = NPlus.{0}(NTop, NTop);
+  let NOmega : NAlg.{0} = dpair(Nat, dpair(Empty, lam(_, e) => e));
+  let NCont : NAlg.{0} = dpair(Nat -> Bool, dpair(Empty, lam(_, e) => e));
+  let NUniv.{u} : NAlg.{u + 1} = dpair(U(u), dpair(Not.{u + 1}(U(u)), lam(A, nA) => nA(A)));
+
+  # 7. Stage-6 Unified Core Record (anchors FTN1 `ftn_theorem` + 4D HQ Ceiling + `NUniv.{0}` pinned to `U(0)`):
+  let HQ_Ceiling_Bundle : U(0) =
+    Pair(cad_prop("FTN_HQ_Ceiling_Spine.hq_curv_eq_disc"),
+    Pair(cad_prop("FTN_HQ_Ceiling_Spine.hq_s4_amitsur_levitzki"),
+    Pair(cad_prop("FTN_HQ_Ceiling_Spine.hq_laver_self_dist"),
+    Pair(cad_prop("FTN_HQ_Ceiling_Spine.hq_hopf_s1_fiber"),
+         cad_prop("FTN_HQ_Ceiling_Spine.hq_lyap_contraction_sos")))));
+
+  thm ftn_ceiling_stage6_core :
+    Pair(cad_prop("FTN_Synthesis.ftn_theorem"),
+    Pair(HQ_Ceiling_Bundle,
+         Sig(Uobj : NAlg.{1}) => Eq(U(1), NPos.{1}(Uobj), U(0)))) =
+    dpair(cad_wit("FTN_Synthesis.ftn_theorem"),
+      dpair(dpair(cad_wit("FTN_HQ_Ceiling_Spine.hq_curv_eq_disc"),
+            dpair(cad_wit("FTN_HQ_Ceiling_Spine.hq_s4_amitsur_levitzki"),
+            dpair(cad_wit("FTN_HQ_Ceiling_Spine.hq_laver_self_dist"),
+            dpair(cad_wit("FTN_HQ_Ceiling_Spine.hq_hopf_s1_fiber"),
+                  cad_wit("FTN_HQ_Ceiling_Spine.hq_lyap_contraction_sos"))))),
+            dpair(NUniv.{0}, refl)));
+
+  probe_paradox N_girard_all_u.{u} : U(u) = U(u);
+  probe_paradox N_cannot_drop.{u}  : U(u) = NAlg.{u};
+  probe_lob N_lob_stage6 from FTN_NTheory_Ceiling.ftn_ceiling_stage6_core;
+}
+
+theory FTN_Ceiling_Synthesis (stage 7) {
+  reflect ref_stage6 from FTN_NTheory_Ceiling.ftn_ceiling_stage6_core
+
+  let Not0    : U(0) -> U(0) = lam(P : U(0)) => P -> Empty;
+  let NAlg0   : U(1) = Sig(P : U(0)) => Sig(N : U(0)) => (P -> N -> Empty);
+  let NPos0   : NAlg0 -> U(0) = lam(X) => fst(X);
+  let NNeg0   : NAlg0 -> U(0) = lam(X) => fst(snd(X));
+  let NClash0 : Pi(X : NAlg0) => NPos0(X) -> NNeg0(X) -> Empty = lam(X) => snd(snd(X));
+  let NHom0   : NAlg0 -> NAlg0 -> U(0) = lam(X, Y) =>
+    Sig(f : NPos0(X) -> NPos0(Y)) => Sig(b : NNeg0(Y) -> NNeg0(X)) =>
+      Pi(p : NPos0(X), r : NNeg0(Y)) => Eq(Empty, NClash0(Y, f(p), r), NClash0(X, p, b(r)));
+  let NTop0 : NAlg0 = dpair(Unit, dpair(Empty, lam(_, e) => e));
+  let NBot0 : NAlg0 = dpair(Empty, dpair(Unit, lam(e, _) => e));
+
+  thm ftn_ceiling_consistent : Not0(NHom0(NTop0, NBot0)) =
+    lam(m) => fst(m)(tt);
+
+  thm ftn_ceiling_explosion : NHom0(NBot0, NTop0) =
+    dpair(lam(e) => empty_elim(e), dpair(lam(e) => empty_elim(e), lam(e, _) => empty_elim(e)));
+
+  thm ftn_ceiling_theorem :
+    Pair(cad_prop("FTN_NTheory_Ceiling.ftn_ceiling_stage6_core"),
+    Pair(Not0(NHom0(NTop0, NBot0)),
+         NHom0(NBot0, NTop0))) =
+    dpair(cad_wit("FTN_NTheory_Ceiling.ftn_ceiling_stage6_core"),
+      dpair(ftn_ceiling_consistent, ftn_ceiling_explosion));
+
+  probe_paradox ftn_ceiling_girard_blocked.{u} : U(u) = U(u);
+  probe_lob ftn_ceiling_lob_blocked from FTN_Ceiling_Synthesis.ftn_ceiling_theorem;
+}

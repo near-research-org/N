@@ -1,0 +1,988 @@
+# Constructive arithmetic in the fixed category Nat and the finite/infinite boundary over the FTN v2 scaffold.
+use "nc/nt/FTN_v2_Scaffold.n"
+
+theory FTN_V2_Four_Pillars (stage 8) {
+  reflect irreducible from FTN_V2_NTheory_Core.𝒩_generators_irreducible
+  reflect closure from FTN_V2_Synthesis.ftn_v2_theorem
+  reflect elevator from FTN_V2_NTheory_Core.𝒩↑_commutes_dual
+  reflect pi01 from FTN_V2_NTheory_Core.unrefutable_u0_proves_pi01
+
+  thm scaffold_witnesses :
+    Pair(cad_prop("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
+    Pair(cad_prop("FTN_V2_Synthesis.ftn_v2_theorem"),
+    Pair(cad_prop("FTN_V2_NTheory_Core.𝒩↑_commutes_dual"),
+         cad_prop("FTN_V2_NTheory_Core.unrefutable_u0_proves_pi01")))) =
+    dpair(cad_wit("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
+    dpair(cad_wit("FTN_V2_Synthesis.ftn_v2_theorem"),
+    dpair(cad_wit("FTN_V2_NTheory_Core.𝒩↑_commutes_dual"),
+          cad_wit("FTN_V2_NTheory_Core.unrefutable_u0_proves_pi01"))));
+
+  let Not0 : U(0) -> U(0) = lam(P : U(0)) => P -> Empty;
+
+  let one_nat   : Nat = succ(zero);
+  let two_nat   : Nat = succ(one_nat);
+
+  # 1. Constructive arithmetic laws on `Nat` (built purely on `nat_ind`):
+  let add : Nat -> Nat -> Nat =
+    lam(a, b) => nat_ind(lam(_) => Nat, a, b, lam(_, ih) => succ(ih));
+
+  let mul : Nat -> Nat -> Nat =
+    lam(a, b) => nat_ind(lam(_) => Nat, a, zero, lam(_, ih) => add(b, ih));
+
+  thm add_zero_r : Pi(a : Nat) => Eq(Nat, add(a, zero), a) =
+    lam(a) =>
+      nat_ind(lam(x) => Eq(Nat, add(x, zero), x), a, refl,
+        lam(x, ih) => eq_ind(Nat, add(x, zero),
+          lam(y, _) => Eq(Nat, succ(add(x, zero)), succ(y)), refl, x, ih));
+
+  thm add_succ_r : Pi(a : Nat, b : Nat) => Eq(Nat, add(a, succ(b)), succ(add(a, b))) =
+    lam(a, b) =>
+      nat_ind(lam(x) => Eq(Nat, add(x, succ(b)), succ(add(x, b))), a, refl,
+        lam(x, ih) => eq_ind(Nat, add(x, succ(b)),
+          lam(y, _) => Eq(Nat, succ(add(x, succ(b))), succ(y)), refl, succ(add(x, b)), ih));
+
+  thm add_assoc : Pi(a : Nat, b : Nat, c : Nat) =>
+      Eq(Nat, add(add(a, b), c), add(a, add(b, c))) =
+    lam(a, b, c) =>
+      nat_ind(lam(x) => Eq(Nat, add(add(x, b), c), add(x, add(b, c))), a, refl,
+        lam(x, ih) => eq_ind(Nat, add(add(x, b), c),
+          lam(y, _) => Eq(Nat, succ(add(add(x, b), c)), succ(y)),
+          refl, add(x, add(b, c)), ih));
+
+  thm mul_one_l : Pi(n : Nat) => Eq(Nat, mul(one_nat, n), n) =
+    lam(n) => add_zero_r(n);
+
+  thm mul_one_r : Pi(n : Nat) => Eq(Nat, mul(n, one_nat), n) =
+    lam(n) =>
+      nat_ind(lam(x) => Eq(Nat, mul(x, one_nat), x), n, refl,
+        lam(x, ih) => eq_ind(Nat, mul(x, one_nat),
+          lam(y, _) => Eq(Nat, succ(mul(x, one_nat)), succ(y)), refl, x, ih));
+
+  thm mul_dist_l : Pi(a : Nat, b : Nat, c : Nat) =>
+      Eq(Nat, mul(add(a, b), c), add(mul(a, c), mul(b, c))) =
+    lam(a, b, c) =>
+      nat_ind(lam(x) => Eq(Nat, mul(add(x, b), c), add(mul(x, c), mul(b, c))), a, refl,
+        lam(x, ih) =>
+          let step1 = eq_ind(Nat, mul(add(x, b), c),
+            lam(y, _) => Eq(Nat, add(c, mul(add(x, b), c)), add(c, y)),
+            refl, add(mul(x, c), mul(b, c)), ih) in
+          let step2 = eq_ind(Nat, add(add(c, mul(x, c)), mul(b, c)),
+            lam(y, _) => Eq(Nat, y, add(add(c, mul(x, c)), mul(b, c))),
+            refl, add(c, add(mul(x, c), mul(b, c))), add_assoc(c, mul(x, c), mul(b, c))) in
+          eq_ind(Nat, add(c, add(mul(x, c), mul(b, c))),
+            lam(y, _) => Eq(Nat, add(c, mul(add(x, b), c)), y),
+            step1, add(add(c, mul(x, c)), mul(b, c)), step2));
+
+  thm mul_assoc : Pi(a : Nat, b : Nat, c : Nat) =>
+      Eq(Nat, mul(mul(a, b), c), mul(a, mul(b, c))) =
+    lam(a, b, c) =>
+      nat_ind(lam(x) => Eq(Nat, mul(mul(x, b), c), mul(x, mul(b, c))), a, refl,
+        lam(x, ih) =>
+          let step1 = mul_dist_l(b, mul(x, b), c) in
+          eq_ind(Nat, mul(mul(x, b), c),
+            lam(y, _) => Eq(Nat, mul(add(b, mul(x, b)), c), add(mul(b, c), y)),
+            step1, mul(x, mul(b, c)), ih));
+
+  # 2. Constructive Divisibility & Primality:
+  let Divides : Nat -> Nat -> U(0) =
+    lam(d, n) => Sig(q : Nat) => Eq(Nat, mul(q, d), n);
+
+  thm div_refl : Pi(n : Nat) => Divides(n, n) =
+    lam(n) => dpair(one_nat, mul_one_l(n));
+
+  thm div_one : Pi(n : Nat) => Divides(one_nat, n) =
+    lam(n) => dpair(n, mul_one_r(n));
+
+  thm div_zero : Pi(d : Nat) => Divides(d, zero) =
+    lam(d) => dpair(zero, refl);
+
+  thm div_trans : Pi(a : Nat, b : Nat, c : Nat) =>
+      Divides(a, b) -> Divides(b, c) -> Divides(a, c) =
+    lam(a, b, c, hab, hbc) =>
+      let q1 = fst(hab) in let e1 = snd(hab) in
+      let q2 = fst(hbc) in let e2 = snd(hbc) in
+      let step1 = eq_ind(Nat, mul(q1, a),
+        lam(y, _) => Eq(Nat, mul(q2, mul(q1, a)), mul(q2, y)), refl, b, e1) in
+      let step2 = eq_ind(Nat, mul(q2, b),
+        lam(z, _) => Eq(Nat, mul(q2, mul(q1, a)), z), step1, c, e2) in
+      dpair(mul(q2, q1),
+        eq_ind(Nat, mul(q2, mul(q1, a)),
+          lam(y, _) => Eq(Nat, mul(mul(q2, q1), a), y),
+          mul_assoc(q2, q1, a), c, step2));
+
+  let LeNat_nt : Nat -> Nat -> U(0) =
+    lam(m, n) => Sig(k : Nat) => Eq(Nat, add(k, m), n);
+
+  let GtOne : Nat -> U(0) =
+    lam(n) => LeNat_nt(two_nat, n);
+
+  let IsPrime : Nat -> U(0) =
+    lam(p) =>
+      Pair(GtOne(p),
+           Pi(d : Nat) => Divides(d, p) -> Sum(Eq(Nat, d, one_nat), Eq(Nat, d, p)));
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+
+  # Constructive bijection / cardinal isomorphism `Iso.{u}(A, B)` across ALL universes `u`:
+  let Iso.{u} : U(u) -> U(u) -> U(u) =
+    lam(A, B) =>
+      Sig(to : A -> B) =>
+      Sig(from : B -> A) =>
+        Pair(Pi(a : A) => Eq(A, from(to(a)), a),
+             Pi(b : B) => Eq(B, to(from(b)), b));
+
+  # 4. In FINITE arithmetic (`Nat`), `1 + n != n` for ALL `n : Nat` (no absorption!):
+  let is_zero : Nat -> U(0) =
+    lam(n) => nat_ind(lam(_) => U(0), n, Unit, lam(_, _) => Empty);
+
+  let pred_nat : Nat -> Nat =
+    lam(n) => nat_ind(lam(_) => Nat, n, zero, lam(k, _) => k);
+
+  thm succ_inj_sym : Pi(a : Nat, b : Nat) => Eq(Nat, succ(a), succ(b)) -> Eq(Nat, a, b) =
+    lam(a, b, h) =>
+      eq_ind(Nat, succ(a), lam(y, _) => Eq(Nat, a, pred_nat(y)), refl, succ(b), h);
+
+  thm finite_no_self_succ : Pi(n : Nat) => Not.{0}(Eq(Nat, succ(n), n)) =
+    lam(n) =>
+      nat_ind(lam(k) => Not.{0}(Eq(Nat, succ(k), k)), n,
+        lam(h0) => eq_ind(Nat, zero, lam(y, _) => is_zero(y), tt, succ(zero),
+          eq_ind(Nat, succ(zero), lam(z, _) => Eq(Nat, z, succ(zero)), refl, zero, h0)),
+        lam(k, ih, hsk) => ih(succ_inj_sym(succ(k), k, hsk)));
+
+  # 5. In INFINITE N-theory cardinal arithmetic (`NOmega = Nat`),
+  #    `1 + NOmega ~= NOmega` (Hilbert's Hotel — EXACT constructive bijection!):
+  let hh_to : Sum(Unit, Nat) -> Nat =
+    lam(s) => sum_ind(lam(_) => Nat, s, lam(_) => zero, lam(n) => succ(n));
+
+  let hh_from : Nat -> Sum(Unit, Nat) =
+    lam(n) => nat_ind(lam(_) => Sum(Unit, Nat), n, inl(tt), lam(k, _) => inr(k));
+
+  unconditional thm hilbert_hotel_iso : Iso.{0}(Sum(Unit, Nat), Nat) =
+    dpair(hh_to,
+      dpair(hh_from,
+        dpair(
+          lam(s) => sum_ind(lam(x) => Eq(Sum(Unit, Nat), hh_from(hh_to(x)), x), s,
+            lam(u) => unit_ind(lam(w) => Eq(Sum(Unit, Nat), inl(tt), inl(w)), u, refl),
+            lam(n) => refl),
+          lam(n) => nat_ind(lam(k) => Eq(Nat, hh_to(hh_from(k)), k), n,
+            refl,
+            lam(k, _) => refl))));
+
+  thm disprove_cardinal_cancellation :
+    Not.{1}(Pi(X : U(0)) => Not.{0}(Iso.{0}(Sum(Unit, X), X))) =
+    lam(cancel_all) => cancel_all(Nat)(hilbert_hotel_iso);
+
+
+  let E : Nat -> Nat -> U(0) = lam(a,b) => Eq(Nat,a,b);
+  let sym : Pi(a : Nat,b : Nat) => E(a,b) -> E(b,a) =
+    lam(a,b,h) => eq_ind(Nat,a,lam(x,_) => E(x,a),refl,b,h);
+  let trans : Pi(a : Nat,b : Nat,c : Nat) => E(a,b) -> E(b,c) -> E(a,c) =
+    lam(a,b,c,h,k) => eq_ind(Nat,b,lam(x,_) => E(a,x),h,c,k);
+  let cong : Pi(f : Nat -> Nat,a : Nat,b : Nat) => E(a,b) -> E(f(a),f(b)) =
+    lam(f,a,b,h) => eq_ind(Nat,a,lam(x,_) => E(f(a),f(x)),refl,b,h);
+  let zero_ne_succ : Pi(n : Nat) => E(zero,succ(n)) -> Empty =
+    lam(n,h) => eq_ind(Nat,zero,lam(x,_) => is_zero(x),tt,succ(n),h);
+
+  thm add_cancel_l : Pi(c : Nat,a : Nat,b : Nat) => E(add(c,a),add(c,b)) -> E(a,b) =
+    lam(c,a,b) => nat_ind(lam(k) => E(add(k,a),add(k,b)) -> E(a,b),c,
+      lam(h) => h,lam(k,ih,h) => ih(succ_inj_sym(add(k,a),add(k,b),h)));
+
+  thm add_comm : Pi(a : Nat,b : Nat) => E(add(a,b),add(b,a)) =
+    lam(a,b) => nat_ind(lam(k) => E(add(k,b),add(b,k)),a,
+      sym(add(b,zero),b,add_zero_r(b)),
+      lam(k,ih) => trans(succ(add(k,b)),succ(add(b,k)),add(b,succ(k)),
+        cong(lam(x) => succ(x),add(k,b),add(b,k),ih),
+        sym(add(b,succ(k)),succ(add(b,k)),add_succ_r(b,k))));
+
+  thm prime_non_degeneracy : Pi(p : Nat) => IsPrime(p) -> Pair(Not0(E(p,zero)),Not0(E(p,one_nat))) =
+    lam(p,prime) =>
+      let k = fst(fst(prime)) in
+      let h = trans(p,add(k,two_nat),succ(succ(k)),
+        sym(add(k,two_nat),p,snd(fst(prime))),add_comm(k,two_nat)) in
+      dpair(lam(e) => zero_ne_succ(succ(k),trans(zero,p,succ(succ(k)),sym(p,zero,e),h)),
+        lam(e) => zero_ne_succ(k,succ_inj_sym(zero,succ(k),
+          trans(one_nat,p,succ(succ(k)),sym(p,one_nat,e),h))));
+
+  thm mul_zero_r : Pi(a : Nat) => E(mul(a,zero),zero) =
+    lam(a) => nat_ind(lam(k) => E(mul(k,zero),zero),a,refl,lam(_,ih) => ih);
+  thm add_swap : Pi(a : Nat,b : Nat,c : Nat) => E(add(a,add(b,c)),add(b,add(a,c))) =
+    lam(a,b,c) => trans(add(a,add(b,c)),add(add(a,b),c),add(b,add(a,c)),
+      sym(add(add(a,b),c),add(a,add(b,c)),add_assoc(a,b,c)),
+      trans(add(add(a,b),c),add(add(b,a),c),add(b,add(a,c)),
+        cong(lam(x) => add(x,c),add(a,b),add(b,a),add_comm(a,b)),add_assoc(b,a,c)));
+  thm mul_succ_r : Pi(a : Nat,b : Nat) => E(mul(a,succ(b)),add(a,mul(a,b))) =
+    lam(a,b) => nat_ind(lam(k) => E(mul(k,succ(b)),add(k,mul(k,b))),a,refl,
+      lam(k,ih) => cong(lam(t) => succ(t),add(b,mul(k,succ(b))),add(k,add(b,mul(k,b))),
+        trans(add(b,mul(k,succ(b))),add(b,add(k,mul(k,b))),add(k,add(b,mul(k,b))),
+          cong(lam(t) => add(b,t),mul(k,succ(b)),add(k,mul(k,b)),ih),add_swap(b,k,mul(k,b)))));
+  thm mul_comm : Pi(a : Nat,b : Nat) => E(mul(a,b),mul(b,a)) =
+    lam(a,b) => nat_ind(lam(k) => E(mul(k,b),mul(b,k)),a,sym(mul(b,zero),zero,mul_zero_r(b)),
+      lam(k,ih) => trans(add(b,mul(k,b)),add(b,mul(b,k)),mul(b,succ(k)),
+        cong(lam(t) => add(b,t),mul(k,b),mul(b,k),ih),
+        sym(mul(b,succ(k)),add(b,mul(b,k)),mul_succ_r(b,k))));
+
+
+  # Cancel a strictly positive multiplier by stripping a copy from each successor.
+  thm mul_cancel_r_pos : Pi(c : Nat,a : Nat,b : Nat) =>
+    E(mul(a,succ(c)),mul(b,succ(c))) -> E(a,b) =
+    lam(c,a) => nat_ind(lam(k) => Pi(b : Nat) => E(mul(k,succ(c)),mul(b,succ(c))) -> E(k,b),a,
+      lam(b) => nat_ind(lam(j) => E(zero,mul(j,succ(c))) -> E(zero,j),b,
+        lam(_) => refl,lam(j,_,h) => empty_elim(zero_ne_succ(add(c,mul(j,succ(c))),h))),
+      lam(k,ih,b) => nat_ind(lam(j) => E(mul(succ(k),succ(c)),mul(j,succ(c))) -> E(succ(k),j),b,
+        lam(h) => empty_elim(zero_ne_succ(add(c,mul(k,succ(c))),sym(mul(succ(k),succ(c)),zero,h))),
+        lam(j,_,h) => cong(lam(x) => succ(x),k,j,
+          ih(j,add_cancel_l(succ(c),mul(k,succ(c)),mul(j,succ(c)),h)))));
+  thm mul_cancel_l : Pi(c : Nat,a : Nat,b : Nat) =>
+    E(mul(succ(c),a),mul(succ(c),b)) -> E(a,b) =
+    lam(c,a,b,h) => mul_cancel_r_pos(c,a,b,
+      trans(mul(a,succ(c)),mul(succ(c),a),mul(b,succ(c)),mul_comm(a,succ(c)),
+        trans(mul(succ(c),a),mul(succ(c),b),mul(b,succ(c)),h,mul_comm(succ(c),b))));
+
+  let CayleyAdd : Nat -> Nat -> Nat = add;
+  let CayleyMul : Nat -> Nat -> Nat = mul;
+  thm cayley_add_reflect : Pi(a : Nat,b : Nat) =>
+    (Pi(x : Nat) => E(CayleyAdd(a,x),CayleyAdd(b,x))) -> E(a,b) =
+    lam(a,b,h) => trans(a,add(a,zero),b,sym(add(a,zero),a,add_zero_r(a)),
+      trans(add(a,zero),add(b,zero),b,h(zero),add_zero_r(b)));
+  thm cayley_mul_reflect : Pi(a : Nat,b : Nat) =>
+    (Pi(x : Nat) => E(CayleyMul(a,x),CayleyMul(b,x))) -> E(a,b) =
+    lam(a,b,h) => trans(a,mul(a,one_nat),b,sym(mul(a,one_nat),a,mul_one_r(a)),
+      trans(mul(a,one_nat),mul(b,one_nat),b,h(one_nat),mul_one_r(b)));
+
+  let Division : Nat -> Nat -> U(0) = lam(a,d) =>
+    Sig(q : Nat) => Sig(r : Nat) => Sig(gap : Nat) =>
+      Pair(E(a,add(mul(q,succ(d)),r)),E(add(r,gap),d));
+
+  # Increment the remainder until the gap reaches zero, then increment the quotient.
+  thm division_step : Pi(a : Nat,d : Nat,q : Nat,r : Nat,gap : Nat) =>
+    E(a,add(mul(q,succ(d)),r)) -> E(add(r,gap),d) -> Division(succ(a),d) =
+    lam(a,d,q,r,gap,h) =>
+      let m = mul(q,succ(d)) in
+      nat_ind(lam(k) => E(add(r,k),d) -> Division(succ(a),d),gap,
+        lam(bound) =>
+          let rd = trans(r,add(r,zero),d,sym(add(r,zero),r,add_zero_r(r)),bound) in
+          let ar = trans(a,add(m,r),add(d,m),h,
+            trans(add(m,r),add(r,m),add(d,m),add_comm(m,r),cong(lam(t) => add(t,m),r,d,rd))) in
+          dpair(succ(q),dpair(zero,dpair(d,dpair(
+            trans(succ(a),mul(succ(q),succ(d)),add(mul(succ(q),succ(d)),zero),
+              cong(lam(t) => succ(t),a,add(d,m),ar),
+              sym(add(mul(succ(q),succ(d)),zero),mul(succ(q),succ(d)),add_zero_r(mul(succ(q),succ(d))))),
+            refl)))),
+        lam(k,_,bound) => dpair(q,dpair(succ(r),dpair(k,dpair(
+          trans(succ(a),succ(add(m,r)),add(m,succ(r)),cong(lam(t) => succ(t),a,add(m,r),h),
+            sym(add(m,succ(r)),succ(add(m,r)),add_succ_r(m,r))),
+          trans(succ(add(r,k)),add(r,succ(k)),d,sym(add(r,succ(k)),succ(add(r,k)),add_succ_r(r,k)),bound))))));
+
+  unconditional thm euclid_div : Pi(a : Nat,d : Nat) => Division(a,d) =
+    lam(a,d) => nat_ind(lam(k) => Division(k,d),a,dpair(zero,dpair(zero,dpair(d,dpair(refl,refl)))),
+      lam(k,ih) => division_step(k,d,fst(ih),fst(snd(ih)),fst(snd(snd(ih))),
+        fst(snd(snd(snd(ih)))),snd(snd(snd(snd(ih))))));
+
+  # LE(i,n) exhibits a gap g with g + i = n. LT exhibits a positive gap.
+  let LE : Nat -> Nat -> U(0) = LeNat_nt;
+  let LT : Nat -> Nat -> U(0) = lam(i,n) => Sig(g : Nat) => E(succ(add(g,i)),n);
+  let Dec : U(0) -> U(0) = lam(P) => Sum(P,Not0(P));
+  let split_le : Pi(i : Nat,n : Nat) => LE(i,n) -> Sum(E(i,n),LT(i,n)) =
+    lam(i,n,h) => nat_ind(lam(k) => E(add(k,i),n) -> Sum(E(i,n),LT(i,n)),fst(h),
+      lam(e) => inl(e),lam(k,_,e) => inr(dpair(k,e)))(snd(h));
+  let lt_succ_le : Pi(i : Nat,n : Nat) => LT(i,succ(n)) -> LE(i,n) =
+    lam(i,n,h) => dpair(fst(h),succ_inj_sym(add(fst(h),i),n,snd(h)));
+  let le_step : Pi(i : Nat,n : Nat) => LE(i,n) -> LE(i,succ(n)) =
+    lam(i,n,h) => dpair(succ(fst(h)),cong(lam(t) => succ(t),add(fst(h),i),n,snd(h)));
+  let le_refl : Pi(i : Nat) => LE(i,i) = lam(_) => dpair(zero,refl);
+  let lt_zero : Pi(i : Nat) => LT(i,zero) -> Empty = lam(i,h) =>
+    zero_ne_succ(add(fst(h),i),sym(succ(add(fst(h),i)),zero,snd(h)));
+
+  # build(n) can query previously built values at every strictly smaller argument.
+  let strong_ind : Pi(P : Nat -> U(0)) =>
+    (Pi(n : Nat) => (Pi(i : Nat) => LT(i,n) -> P(i)) -> P(n)) -> Pi(n : Nat) => P(n) =
+    lam(P,build,n) =>
+      let table = nat_ind(lam(k) => Pi(i : Nat) => LT(i,k) -> P(i),succ(n),
+        lam(i,h) => empty_elim(lt_zero(i,h)),
+        lam(k,ih,i,h) => sum_ind(lam(_) => P(i),split_le(i,k,lt_succ_le(i,k,h)),
+          lam(e) => eq_ind(Nat,k,lam(t,_) => P(t),build(k,ih),i,sym(i,k,e)),
+          lam(l) => ih(i,l))) in
+      table(n,dpair(zero,refl));
+
+  let Least : (Nat -> U(0)) -> Nat -> U(0) = lam(P,n) =>
+    Sig(i : Nat) => Pair(LE(i,n),Pair(P(i),Pi(j : Nat) => LT(j,i) -> Not0(P(j))));
+  let Missing : (Nat -> U(0)) -> Nat -> U(0) = lam(P,n) =>
+    Pi(i : Nat) => LE(i,n) -> Not0(P(i));
+  let Scan : (Nat -> U(0)) -> Nat -> U(0) = lam(P,n) => Sum(Least(P,n),Missing(P,n));
+  thm bounded_minimum : Pi(P : Nat -> U(0)) => (Pi(i : Nat) => Dec(P(i))) -> Pi(n : Nat) => Scan(P,n) =
+    lam(P,dec,n) => nat_ind(lam(k) => Scan(P,k),n,
+      sum_ind(lam(_) => Scan(P,zero),dec(zero),
+        lam(hit) => inl(dpair(zero,dpair(le_refl(zero),dpair(hit,lam(j,l,_) => lt_zero(j,l))))),
+        lam(miss) => inr(lam(i,h,p) => sum_ind(lam(_) => Empty,split_le(i,zero,h),
+          lam(e) => miss(eq_ind(Nat,i,lam(t,_) => P(t),p,zero,e)),
+          lam(l) => lt_zero(i,l)))),
+      lam(k,ih) => sum_ind(lam(_) => Scan(P,succ(k)),ih,
+        lam(hit) => inl(dpair(fst(hit),dpair(le_step(fst(hit),k,fst(snd(hit))),snd(snd(hit))))),
+        lam(miss) => sum_ind(lam(_) => Scan(P,succ(k)),dec(succ(k)),
+          lam(p) => inl(dpair(succ(k),dpair(le_refl(succ(k)),dpair(p,
+            lam(i,l) => miss(i,lt_succ_le(i,k,l)))))),
+          lam(np) => inr(lam(i,h,p) => sum_ind(lam(_) => Empty,split_le(i,succ(k),h),
+            lam(e) => np(eq_ind(Nat,i,lam(t,_) => P(t),p,succ(k),e)),
+            lam(l) => miss(i,lt_succ_le(i,k,l),p))))));
+
+  thm nat_dec : Pi(a : Nat,b : Nat) => Dec(E(a,b)) =
+    lam(a) => nat_ind(lam(k) => Pi(b : Nat) => Dec(E(k,b)),a,
+      lam(b) => nat_ind(lam(j) => Dec(E(zero,j)),b,inl(refl),lam(j,_) => inr(zero_ne_succ(j))),
+      lam(k,ih,b) => nat_ind(lam(j) => Dec(E(succ(k),j)),b,
+        inr(lam(e) => zero_ne_succ(k,sym(succ(k),zero,e))),
+        lam(j,_) => sum_ind(lam(_) => Dec(E(succ(k),succ(j))),ih(j),
+          lam(e) => inl(cong(lam(t) => succ(t),k,j,e)),
+          lam(ne) => inr(lam(e) => ne(succ_inj_sym(k,j,e))))));
+
+  let quotient_bound : Pi(d : Nat,n : Nat,q : Nat) => E(mul(q,succ(d)),n) -> LE(q,n) =
+    lam(d,n,q,h) => dpair(mul(q,d),
+      trans(add(mul(q,d),q),add(q,mul(q,d)),n,add_comm(mul(q,d),q),
+        trans(add(q,mul(q,d)),mul(q,succ(d)),n,
+          sym(mul(q,succ(d)),add(q,mul(q,d)),mul_succ_r(q,d)),h)));
+
+  unconditional thm dec_divides : Pi(d : Nat,n : Nat) => Dec(Divides(d,n)) =
+    lam(d,n) => nat_ind(lam(k) => Dec(Divides(k,n)),d,
+      sum_ind(lam(_) => Dec(Divides(zero,n)),nat_dec(zero,n),
+        lam(e) => inl(dpair(zero,e)),
+        lam(ne) => inr(lam(h) => ne(trans(zero,mul(fst(h),zero),n,
+          sym(mul(fst(h),zero),zero,mul_zero_r(fst(h))),snd(h))))),
+      lam(k,_) => sum_ind(lam(_) => Dec(Divides(succ(k),n)),
+        bounded_minimum(lam(q) => E(mul(q,succ(k)),n),lam(q) => nat_dec(mul(q,succ(k)),n),n),
+        lam(hit) => inl(dpair(fst(hit),fst(snd(snd(hit))))),
+        lam(miss) => inr(lam(h) => miss(fst(h),quotient_bound(k,n,fst(h),snd(h)),snd(h)))));
+
+
+  let two_more : Nat -> Nat = lam(k) => succ(succ(k));
+  let divisor_bound : Pi(d : Nat,k : Nat) => Divides(d,succ(k)) -> LE(d,succ(k)) =
+    lam(d,k,h) => nat_ind(lam(q) => E(mul(q,d),succ(k)) -> LE(d,succ(k)),fst(h),
+      lam(e) => empty_elim(zero_ne_succ(k,e)),
+      lam(q,_,e) => dpair(mul(q,d),trans(add(mul(q,d),d),add(d,mul(q,d)),succ(k),add_comm(mul(q,d),d),e)))(snd(h));
+  let lt_unshift : Pi(i : Nat,j : Nat) => LT(succ(i),succ(j)) -> LT(i,j) =
+    lam(i,j,h) => let g = fst(h) in
+      dpair(g,trans(succ(add(g,i)),add(g,succ(i)),j,
+        sym(add(g,succ(i)),succ(add(g,i)),add_succ_r(g,i)),
+        succ_inj_sym(add(g,succ(i)),j,snd(h))));
+
+  # The least divisor among 2, 3, ..., n must be prime. A proper nonunit
+  # divisor of it would divide n by transitivity and would occur earlier.
+  let least_prime : Pi(k : Nat,i : Nat) => Divides(two_more(i),two_more(k)) ->
+    (Pi(j : Nat) => LT(j,i) -> Not0(Divides(two_more(j),two_more(k)))) -> IsPrime(two_more(i)) =
+    lam(k,i,hit,earlier) =>
+      let p = two_more(i) in
+      dpair(dpair(i,add_comm(i,two_nat)),
+        lam(d) => nat_ind(lam(t) => Divides(t,p) -> Sum(E(t,one_nat),E(t,p)),d,
+          lam(h) => empty_elim(zero_ne_succ(succ(i),
+            trans(zero,mul(fst(h),zero),p,sym(mul(fst(h),zero),zero,mul_zero_r(fst(h))),snd(h)))),
+          lam(t,_) => nat_ind(lam(j) => Divides(succ(j),p) -> Sum(E(succ(j),one_nat),E(succ(j),p)),t,
+            lam(_) => inl(refl),
+            lam(j,_,h) => sum_ind(lam(_) => Sum(E(two_more(j),one_nat),E(two_more(j),p)),
+              split_le(two_more(j),p,divisor_bound(two_more(j),succ(i),h)),
+              lam(eq) => inr(eq),
+              lam(smaller) => empty_elim(earlier(j,lt_unshift(j,i,lt_unshift(succ(j),succ(i),smaller)),
+                div_trans(two_more(j),p,two_more(k),h,hit)))))));
+
+  unconditional thm exists_prime_divisor : Pi(k : Nat) => Sig(p : Nat) => Pair(IsPrime(p),Divides(p,two_more(k))) =
+    lam(k) => let n = two_more(k) in
+      sum_ind(lam(_) => Sig(p : Nat) => Pair(IsPrime(p),Divides(p,n)),
+        bounded_minimum(lam(i) => Divides(two_more(i),n),lam(i) => dec_divides(two_more(i),n),k),
+        lam(hit) => let i = fst(hit) in let cert = snd(snd(hit)) in
+          dpair(two_more(i),dpair(least_prime(k,i,fst(cert),snd(cert)),fst(cert))),
+        lam(miss) => empty_elim(miss(k,le_refl(k),div_refl(n))));
+
+  # A length-indexed sequence is built by adjoining a head to a shorter tail.
+  let Vec : Nat -> U(0) = lam(n) => nat_ind(lam(_) => U(0),n,Unit,lam(_,V) => Pair(Nat,V));
+  let partial_prod : Pi(n : Nat) => Vec(n) -> Nat =
+    lam(n) => nat_ind(lam(k) => Vec(k) -> Nat,n,lam(_) => one_nat,
+      lam(k,prod,v) => mul(prod(snd(v)),fst(v)));
+  let AllPrime : Pi(n : Nat) => Vec(n) -> U(0) =
+    lam(n) => nat_ind(lam(k) => Vec(k) -> U(0),n,lam(_) => Unit,
+      lam(k,all,v) => Pair(IsPrime(fst(v)),all(snd(v))));
+  let Factorization : Nat -> U(0) = lam(n) =>
+    Sig(l : Nat) => Sig(v : Vec(l)) => Pair(AllPrime(l,v),E(partial_prod(l,v),n));
+  let nonzero : Nat -> U(0) = lam(n) => Not0(E(n,zero));
+  let gt_shape : Pi(p : Nat) => GtOne(p) -> Sig(w : Nat) => E(p,two_more(w)) =
+    lam(p,h) => let w = fst(h) in dpair(w,
+      trans(p,add(w,two_nat),two_more(w),sym(add(w,two_nat),p,snd(h)),add_comm(w,two_nat)));
+  let quotient_strict : Pi(u : Nat,w : Nat,n : Nat) => E(mul(succ(u),two_more(w)),n) -> LT(succ(u),n) =
+    lam(u,w,n,h) => let q = succ(u) in let m = mul(q,succ(w)) in
+      dpair(add(w,mul(u,succ(w))),
+        trans(add(m,q),add(q,m),n,add_comm(m,q),
+          trans(add(q,m),mul(q,two_more(w)),n,sym(mul(q,two_more(w)),add(q,m),mul_succ_r(q,succ(w))),h)));
+  let reduce_factor : Pi(n : Nat,p : Nat,q : Nat) => IsPrime(p) -> E(mul(q,p),two_more(n)) ->
+    (Pi(i : Nat) => LT(i,two_more(n)) -> nonzero(i) -> Factorization(i)) -> Factorization(two_more(n)) =
+    lam(n,p,q,prime) => let N = two_more(n) in
+      nat_ind(lam(t) => E(mul(t,p),N) ->
+        (Pi(i : Nat) => LT(i,N) -> nonzero(i) -> Factorization(i)) -> Factorization(N),q,
+        lam(h,_) => empty_elim(zero_ne_succ(succ(n),h)),
+        lam(u,_,h,smaller) =>
+          let q1 = succ(u) in let shape = gt_shape(p,fst(prime)) in let w = fst(shape) in
+          let small = quotient_strict(u,w,N,
+            eq_ind(Nat,p,lam(t,_) => E(mul(q1,t),N),h,two_more(w),snd(shape))) in
+          let f = smaller(q1,small,lam(e) => zero_ne_succ(u,sym(q1,zero,e))) in
+          let l = fst(f) in let v = fst(snd(f)) in let cert = snd(snd(f)) in
+          dpair(succ(l),dpair(dpair(p,v),dpair(dpair(prime,fst(cert)),
+            trans(mul(partial_prod(l,v),p),mul(q1,p),N,
+              cong(lam(t) => mul(t,p),partial_prod(l,v),q1,snd(cert)),h)))));
+
+  thm factor_nonzero : Pi(n : Nat) => nonzero(n) -> Factorization(n) =
+    strong_ind(lam(n) => nonzero(n) -> Factorization(n),lam(n) =>
+      nat_ind(lam(t) => (Pi(i : Nat) => LT(i,t) -> nonzero(i) -> Factorization(i)) -> nonzero(t) -> Factorization(t),n,
+        lam(_,nz) => empty_elim(nz(refl)),
+        lam(k,_) => nat_ind(lam(j) => (Pi(i : Nat) => LT(i,succ(j)) -> nonzero(i) -> Factorization(i)) ->
+          nonzero(succ(j)) -> Factorization(succ(j)),k,
+          lam(_,_) => dpair(zero,dpair(tt,dpair(tt,refl))),
+          lam(j,_,smaller,_) => let pd = exists_prime_divisor(j) in
+            let divides = snd(snd(pd)) in
+            reduce_factor(j,fst(pd),fst(divides),fst(snd(pd)),snd(divides),smaller))));
+
+  unconditional thm fta_existence : Pi(k : Nat) => Factorization(succ(k)) =
+    lam(k) => factor_nonzero(succ(k),lam(e) => zero_ne_succ(k,sym(succ(k),zero,e)));
+
+  # Subtract equal blocks of d from both sides of q*d = v*d + g.
+  let sum_zero_right : Pi(x : Nat,g : Nat) => E(add(x,g),zero) -> E(g,zero) =
+    lam(x,g) => nat_ind(lam(k) => E(add(k,g),zero) -> E(g,zero),x,lam(h) => h,
+      lam(k,_,h) => empty_elim(zero_ne_succ(add(k,g),sym(succ(add(k,g)),zero,h))));
+  let cancel_blocks : Pi(d : Nat,g : Nat,v : Nat,q : Nat) =>
+    E(mul(q,d),add(mul(v,d),g)) -> Divides(d,g) =
+    lam(d,g,v) => nat_ind(lam(j) => Pi(q : Nat) => E(mul(q,d),add(mul(j,d),g)) -> Divides(d,g),v,
+      lam(q,h) => dpair(q,h),
+      lam(j,ih,q) => nat_ind(lam(k) => E(mul(k,d),add(mul(succ(j),d),g)) -> Divides(d,g),q,
+        lam(h) => let gz = sum_zero_right(mul(succ(j),d),g,sym(zero,add(mul(succ(j),d),g),h)) in
+          dpair(zero,sym(g,zero,gz)),
+        lam(k,_,h) => ih(k,add_cancel_l(d,mul(k,d),add(mul(j,d),g),
+          trans(mul(succ(k),d),add(mul(succ(j),d),g),add(d,add(mul(j,d),g)),h,add_assoc(d,mul(j,d),g))))));
+  let div_difference : Pi(d : Nat,x : Nat,y : Nat,g : Nat) =>
+    Divides(d,x) -> Divides(d,y) -> E(x,add(y,g)) -> Divides(d,g) =
+    lam(d,x,y,g,dx,dy,h) => let q = fst(dx) in let v = fst(dy) in
+      cancel_blocks(d,g,v,q,trans(mul(q,d),x,add(mul(v,d),g),snd(dx),
+        trans(x,add(y,g),add(mul(v,d),g),h,
+          cong(lam(t) => add(t,g),y,mul(v,d),sym(mul(v,d),y,snd(dy))))));
+  let div_sum : Pi(d : Nat,x : Nat,y : Nat) => Divides(d,x) -> Divides(d,y) -> Divides(d,add(x,y)) =
+    lam(d,x,y,dx,dy) => let q = fst(dx) in let v = fst(dy) in
+      dpair(add(q,v),trans(mul(add(q,v),d),add(mul(q,d),mul(v,d)),add(x,y),mul_dist_l(q,v,d),
+        trans(add(mul(q,d),mul(v,d)),add(x,mul(v,d)),add(x,y),
+          cong(lam(t) => add(t,mul(v,d)),mul(q,d),x,snd(dx)),
+          cong(lam(t) => add(x,t),mul(v,d),y,snd(dy)))));
+  let div_scale : Pi(d : Nat,x : Nat,c : Nat) => Divides(d,x) -> Divides(d,mul(c,x)) =
+    lam(d,x,c,h) => div_trans(d,x,mul(c,x),h,dpair(c,refl));
+  let div_rewrite : Pi(d : Nat,x : Nat,y : Nat) => E(x,y) -> Divides(d,x) -> Divides(d,y) =
+    lam(d,x,y,e,h) => dpair(fst(h),trans(mul(fst(h),d),x,y,snd(h),e));
+
+  thm mul_dist_r : Pi(c : Nat,x : Nat,y : Nat) => E(mul(c,add(x,y)),add(mul(c,x),mul(c,y))) =
+    lam(c,x,y) => trans(mul(c,add(x,y)),mul(add(x,y),c),add(mul(c,x),mul(c,y)),mul_comm(c,add(x,y)),
+      trans(mul(add(x,y),c),add(mul(x,c),mul(y,c)),add(mul(c,x),mul(c,y)),mul_dist_l(x,y,c),
+        trans(add(mul(x,c),mul(y,c)),add(mul(c,x),mul(y,c)),add(mul(c,x),mul(c,y)),
+          cong(lam(t) => add(t,mul(y,c)),mul(x,c),mul(c,x),mul_comm(x,c)),
+          cong(lam(t) => add(mul(c,x),t),mul(y,c),mul(c,y),mul_comm(y,c)))));
+
+  let Bezout : Nat -> Nat -> Nat -> U(0) = lam(a,b,g) =>
+    Sig(u : Nat) => Sig(v : Nat) =>
+      Sum(E(mul(u,a),add(mul(v,b),g)),E(mul(v,b),add(mul(u,a),g)));
+  let Common : Nat -> Nat -> Nat -> U(0) = lam(a,b,g) => Pair(Divides(g,a),Divides(g,b));
+  let Greatest : Nat -> Nat -> Nat -> U(0) = lam(a,b,g) =>
+    Pi(d : Nat) => Common(a,b,d) -> Divides(d,g);
+  let GCD : Nat -> Nat -> U(0) = lam(a,b) =>
+    Sig(g : Nat) => Pair(Common(a,b,g),Pair(Greatest(a,b,g),Bezout(a,b,g)));
+
+  let greatest_from_bezout : Pi(a : Nat,b : Nat,g : Nat) => Bezout(a,b,g) -> Greatest(a,b,g) =
+    lam(a,b,g,bez,d,h) => let u = fst(bez) in let v = fst(snd(bez)) in
+      let x = mul(u,a) in let y = mul(v,b) in
+      let dx = div_scale(d,a,u,fst(h)) in let dy = div_scale(d,b,v,snd(h)) in
+      sum_ind(lam(_) => Divides(d,g),snd(snd(bez)),
+        lam(e) => div_difference(d,x,y,g,dx,dy,e),lam(e) => div_difference(d,y,x,g,dy,dx,e));
+
+  # If X = c+x and Y = c+y, then x = y+g gives X = Y+g.
+  let translate_difference : Pi(c : Nat,x : Nat,y : Nat,X : Nat,Y : Nat,g : Nat) =>
+    E(X,add(c,x)) -> E(Y,add(c,y)) -> E(x,add(y,g)) -> E(X,add(Y,g)) =
+    lam(c,x,y,X,Y,g,hx,hy,h) =>
+      trans(X,add(c,x),add(Y,g),hx,
+        trans(add(c,x),add(c,add(y,g)),add(Y,g),cong(lam(t) => add(c,t),x,add(y,g),h),
+          trans(add(c,add(y,g)),add(add(c,y),g),add(Y,g),
+            sym(add(add(c,y),g),add(c,add(y,g)),add_assoc(c,y,g)),
+            cong(lam(t) => add(t,g),add(c,y),Y,sym(Y,add(c,y),hy)))));
+  let bezout_lift : Pi(a : Nat,b : Nat,q : Nat,r : Nat,g : Nat) =>
+    E(a,add(mul(q,b),r)) -> Bezout(b,r,g) -> Bezout(a,b,g) =
+    lam(a,b,q,r,g,h,bez) =>
+      let u = fst(bez) in let v = fst(snd(bez)) in let coef = add(mul(v,q),u) in
+      let c = mul(mul(v,q),b) in let x = mul(u,b) in let y = mul(v,r) in
+      let X = mul(coef,b) in let Y = mul(v,a) in
+      let hx = mul_dist_l(mul(v,q),u,b) in
+      let hy = trans(Y,mul(v,add(mul(q,b),r)),add(c,y),cong(lam(t) => mul(v,t),a,add(mul(q,b),r),h),
+        trans(mul(v,add(mul(q,b),r)),add(mul(v,mul(q,b)),y),add(c,y),mul_dist_r(v,mul(q,b),r),
+          cong(lam(t) => add(t,y),mul(v,mul(q,b)),c,sym(c,mul(v,mul(q,b)),mul_assoc(v,q,b))))) in
+      dpair(v,dpair(coef,sum_ind(lam(_) => Sum(E(Y,add(X,g)),E(X,add(Y,g))),snd(snd(bez)),
+        lam(e) => inr(translate_difference(c,x,y,X,Y,g,hx,hy,e)),
+        lam(e) => inl(translate_difference(c,y,x,Y,X,g,hy,hx,e)))));
+
+  let gcd_step : Pi(a : Nat,d : Nat) => (Pi(r : Nat) => LT(r,succ(d)) -> Pi(t : Nat) => GCD(t,r)) -> GCD(a,succ(d)) =
+    lam(a,d,rec) =>
+      let b = succ(d) in let div = euclid_div(a,d) in let q = fst(div) in let r = fst(snd(div)) in
+      let gap = fst(snd(snd(div))) in let h = fst(snd(snd(snd(div)))) in let bound = snd(snd(snd(snd(div)))) in
+      let l = trans(add(gap,r),add(r,gap),d,add_comm(gap,r),bound) in
+      let sub = rec(r,dpair(gap,cong(lam(t) => succ(t),add(gap,r),d,l)),b) in
+      let g = fst(sub) in let common = fst(snd(sub)) in let gb = fst(common) in let gr = snd(common) in
+      let bez = bezout_lift(a,b,q,r,g,h,snd(snd(snd(sub)))) in
+      dpair(g,dpair(dpair(div_rewrite(g,add(mul(q,b),r),a,sym(a,add(mul(q,b),r),h),
+        div_sum(g,mul(q,b),r,div_scale(g,b,q,gb),gr)),gb),
+        dpair(greatest_from_bezout(a,b,g,bez),bez)));
+
+  unconditional thm euclid_gcd_bezout : Pi(a : Nat,b : Nat) => GCD(a,b) =
+    lam(a,b) => strong_ind(lam(k) => Pi(t : Nat) => GCD(t,k),
+      lam(k) => nat_ind(lam(j) => (Pi(i : Nat) => LT(i,j) -> Pi(t : Nat) => GCD(t,i)) -> Pi(t : Nat) => GCD(t,j),k,
+        lam(_,t) => dpair(t,dpair(dpair(div_refl(t),div_zero(t)),
+          dpair(lam(d,common) => fst(common),dpair(one_nat,dpair(zero,inl(mul_one_l(t))))))),
+        lam(j,_,rec,t) => gcd_step(t,j,rec)),b,a);
+
+  let scaled_difference : Pi(x : Nat,y : Nat,g : Nat,b : Nat) =>
+    E(x,add(y,g)) -> E(mul(x,b),add(mul(y,b),mul(g,b))) =
+    lam(x,y,g,b,h) => trans(mul(x,b),mul(add(y,g),b),add(mul(y,b),mul(g,b)),
+      cong(lam(t) => mul(t,b),x,add(y,g),h),mul_dist_l(y,g,b));
+  let product_swap : Pi(u : Nat,p : Nat,b : Nat) => E(mul(mul(u,p),b),mul(mul(u,b),p)) =
+    lam(u,p,b) => trans(mul(mul(u,p),b),mul(u,mul(p,b)),mul(mul(u,b),p),mul_assoc(u,p,b),
+      trans(mul(u,mul(p,b)),mul(u,mul(b,p)),mul(mul(u,b),p),cong(lam(t) => mul(u,t),mul(p,b),mul(b,p),mul_comm(p,b)),
+        sym(mul(mul(u,b),p),mul(u,mul(b,p)),mul_assoc(u,b,p))));
+  let coprime_product : Pi(p : Nat,a : Nat,b : Nat) =>
+    Bezout(p,a,one_nat) -> Divides(p,mul(a,b)) -> Divides(p,b) =
+    lam(p,a,b,bez,hab) =>
+      let u = fst(bez) in let v = fst(snd(bez)) in let x = mul(u,p) in let y = mul(v,a) in
+      let X = mul(x,b) in let Y = mul(y,b) in let B = mul(one_nat,b) in
+      let dx = div_rewrite(p,mul(mul(u,b),p),X,sym(X,mul(mul(u,b),p),product_swap(u,p,b)),dpair(mul(u,b),refl)) in
+      let dy = div_rewrite(p,mul(v,mul(a,b)),Y,sym(Y,mul(v,mul(a,b)),mul_assoc(v,a,b)),div_scale(p,mul(a,b),v,hab)) in
+      div_rewrite(p,B,b,mul_one_l(b),sum_ind(lam(_) => Divides(p,B),snd(snd(bez)),
+        lam(e) => div_difference(p,X,Y,B,dx,dy,scaled_difference(x,y,one_nat,b,e)),
+        lam(e) => div_difference(p,Y,X,B,dy,dx,scaled_difference(y,x,one_nat,b,e))));
+
+  let split_gcd : Pi(p : Nat,a : Nat,b : Nat) =>
+    IsPrime(p) -> Divides(p,mul(a,b)) -> GCD(p,a) -> Sum(Divides(p,a),Divides(p,b)) =
+    lam(p,a,b,prime,hab,gcd) => let g = fst(gcd) in
+      let common = fst(snd(gcd)) in let bez = snd(snd(snd(gcd))) in
+      sum_ind(lam(_) => Sum(Divides(p,a),Divides(p,b)),snd(prime)(g,fst(common)),
+        lam(e) => inr(coprime_product(p,a,b,eq_ind(Nat,g,lam(t,_) => Bezout(p,a,t),bez,one_nat,e),hab)),
+        lam(e) => inl(eq_ind(Nat,g,lam(t,_) => Divides(t,a),snd(common),p,e)));
+
+  thm euclid_lemma : Pi(p : Nat,a : Nat,b : Nat) =>
+    IsPrime(p) -> Divides(p,mul(a,b)) -> Sum(Divides(p,a),Divides(p,b)) =
+    lam(p,a,b,prime,h) => split_gcd(p,a,b,prime,h,euclid_gcd_bezout(p,a));
+
+  let indicator : Nat -> Nat -> Nat = lam(t,p) =>
+    sum_ind(lam(_) => Nat,nat_dec(t,p),lam(_) => one_nat,lam(_) => zero);
+  let count : Pi(t : Nat,l : Nat) => Vec(l) -> Nat =
+    lam(t,l) => nat_ind(lam(k) => Vec(k) -> Nat,l,lam(_) => zero,
+      lam(k,tail,v) => add(indicator(t,fst(v)),tail(snd(v))));
+
+  let prime_not_div_one : Pi(p : Nat) => IsPrime(p) -> Not0(Divides(p,one_nat)) =
+    lam(p,prime,h) => let shape = gt_shape(p,fst(prime)) in let i = fst(shape) in
+      let le = divisor_bound(p,zero,h) in let g = fst(le) in
+      let e = eq_ind(Nat,p,lam(t,_) => E(add(g,t),one_nat),snd(le),two_more(i),snd(shape)) in
+      let h1 = trans(succ(add(g,succ(i))),add(g,two_more(i)),one_nat,
+        sym(add(g,two_more(i)),succ(add(g,succ(i))),add_succ_r(g,succ(i))),e) in
+      let h2 = trans(succ(add(g,i)),add(g,succ(i)),zero,
+        sym(add(g,succ(i)),succ(add(g,i)),add_succ_r(g,i)),succ_inj_sym(add(g,succ(i)),zero,h1)) in
+      zero_ne_succ(add(g,i),sym(succ(add(g,i)),zero,h2));
+
+  # Removing one occurrence preserves primality, divides the product by p,
+  # and subtracts exactly one from the multiplicity of p.
+  let Removed : Pi(p : Nat,l : Nat) => Vec(l) -> U(0) = lam(p,l,v) =>
+    Sig(k : Nat) => Sig(w : Vec(k)) => Pair(AllPrime(k,w),
+      Pair(E(partial_prod(l,v),mul(partial_prod(k,w),p)),
+        Pi(t : Nat) => E(count(t,l,v),add(indicator(t,p),count(t,k,w)))));
+  let remove_head : Pi(p : Nat,l : Nat,v : Vec(succ(l))) =>
+    E(p,fst(v)) -> AllPrime(l,snd(v)) -> Removed(p,succ(l),v) =
+    lam(p,l,v,e,primes) => eq_ind(Nat,fst(v),lam(t,_) => Removed(t,succ(l),v),
+      dpair(l,dpair(snd(v),dpair(primes,dpair(refl,lam(_) => refl)))),p,sym(p,fst(v),e));
+  let remove_tail : Pi(p : Nat,l : Nat,v : Vec(succ(l))) =>
+    IsPrime(fst(v)) -> Removed(p,l,snd(v)) -> Removed(p,succ(l),v) =
+    lam(p,l,v,prime,removed) => let h = fst(v) in let k = fst(removed) in let w = fst(snd(removed)) in
+      let cert = snd(snd(removed)) in let prod = partial_prod(k,w) in let old = partial_prod(l,snd(v)) in
+      dpair(succ(k),dpair(dpair(h,w),dpair(dpair(prime,fst(cert)),
+        dpair(trans(mul(old,h),mul(mul(prod,p),h),mul(mul(prod,h),p),
+          cong(lam(x) => mul(x,h),old,mul(prod,p),fst(snd(cert))),product_swap(prod,p,h)),
+          lam(t) => let H = indicator(t,h) in let P = indicator(t,p) in let c = count(t,k,w) in
+            trans(add(H,count(t,l,snd(v))),add(H,add(P,c)),add(P,add(H,c)),
+              cong(lam(x) => add(H,x),count(t,l,snd(v)),add(P,c),snd(snd(cert))(t)),add_swap(H,P,c))))));
+
+  thm remove_prime : Pi(p : Nat,l : Nat,v : Vec(l)) => IsPrime(p) -> AllPrime(l,v) ->
+    Divides(p,partial_prod(l,v)) -> Removed(p,l,v) =
+    lam(p,l) => nat_ind(lam(k) => Pi(v : Vec(k)) => IsPrime(p) -> AllPrime(k,v) ->
+      Divides(p,partial_prod(k,v)) -> Removed(p,k,v),l,
+      lam(v,prime,_,h) => empty_elim(prime_not_div_one(p,prime,h)),
+      lam(k,ih,v,prime,all,h) => let head = fst(v) in let tail = snd(v) in
+        sum_ind(lam(_) => Removed(p,succ(k),v),euclid_lemma(p,partial_prod(k,tail),head,prime,h),
+          lam(dt) => remove_tail(p,k,v,fst(all),ih(tail,prime,snd(all),dt)),
+          lam(dh) => sum_ind(lam(_) => Removed(p,succ(k),v),snd(fst(all))(p,dh),
+            lam(e) => empty_elim(snd(prime_non_degeneracy(p,prime))(e)),
+            lam(e) => remove_head(p,k,v,e,snd(all)))));
+
+  let SameMultiset : Pi(l : Nat) => Vec(l) -> Pi(m : Nat) => Vec(m) -> U(0) =
+    lam(l,v,m,w) => Pi(t : Nat) => E(count(t,l,v),count(t,m,w));
+  let prime_cancel : Pi(p : Nat,a : Nat,b : Nat) => IsPrime(p) -> E(mul(a,p),mul(b,p)) -> E(a,b) =
+    lam(p,a,b,prime,h) => let shape = gt_shape(p,fst(prime)) in let i = fst(shape) in
+      mul_cancel_r_pos(succ(i),a,b,eq_ind(Nat,p,lam(t,_) => E(mul(a,t),mul(b,t)),h,two_more(i),snd(shape)));
+  let match_removed : Pi(l : Nat,v : Vec(succ(l)),m : Nat,w : Vec(m)) =>
+    AllPrime(succ(l),v) -> E(partial_prod(succ(l),v),partial_prod(m,w)) ->
+    (Pi(k : Nat,z : Vec(k)) => AllPrime(k,z) -> E(partial_prod(l,snd(v)),partial_prod(k,z)) -> SameMultiset(l,snd(v),k,z)) ->
+    Removed(fst(v),m,w) -> SameMultiset(succ(l),v,m,w) =
+    lam(l,v,m,w,all,h,ih,removed) => let p = fst(v) in let tail = snd(v) in
+      let k = fst(removed) in let z = fst(snd(removed)) in let cert = snd(snd(removed)) in
+      let x = partial_prod(l,tail) in let y = partial_prod(k,z) in
+      let eq = prime_cancel(p,x,y,fst(all),trans(mul(x,p),partial_prod(m,w),mul(y,p),h,fst(snd(cert)))) in
+      let counts = ih(k,z,fst(cert),eq) in
+      lam(t) => let i = indicator(t,p) in
+        trans(add(i,count(t,l,tail)),add(i,count(t,k,z)),count(t,m,w),
+          cong(lam(x) => add(i,x),count(t,l,tail),count(t,k,z),counts(t)),
+          sym(count(t,m,w),add(i,count(t,k,z)),snd(snd(cert))(t)));
+
+  thm fta_uniqueness : Pi(l : Nat,v : Vec(l),m : Nat,w : Vec(m)) =>
+    AllPrime(l,v) -> AllPrime(m,w) -> E(partial_prod(l,v),partial_prod(m,w)) -> SameMultiset(l,v,m,w) =
+    lam(l) => nat_ind(lam(k) => Pi(v : Vec(k),m : Nat,w : Vec(m)) =>
+      AllPrime(k,v) -> AllPrime(m,w) -> E(partial_prod(k,v),partial_prod(m,w)) -> SameMultiset(k,v,m,w),l,
+      lam(v,m) => nat_ind(lam(j) => Pi(w : Vec(j)) => AllPrime(zero,v) -> AllPrime(j,w) ->
+        E(one_nat,partial_prod(j,w)) -> SameMultiset(zero,v,j,w),m,
+        lam(w,_,_,_,t) => refl,
+        lam(j,_,w,_,all,h) => empty_elim(prime_not_div_one(fst(w),fst(all),
+          dpair(partial_prod(j,snd(w)),sym(one_nat,partial_prod(succ(j),w),h))))),
+      lam(k,ih,v,m,w,all,av,h) => match_removed(k,v,m,w,all,h,
+        lam(j,z,az,e) => ih(snd(v),j,z,snd(all),az,e),
+        remove_prime(fst(v),m,w,fst(all),av,dpair(partial_prod(k,snd(v)),h))));
+
+  # Canonical polynomial syntax. A polynomial is an ordered list of monomials.
+  # A monomial is an ordered list of variable indices. Repetition records
+  # coefficients in the outer list and exponents in the inner list.
+  let Seq : U(0) -> Nat -> U(0) = lam(A,n) =>
+    nat_ind(lam(_) => U(0),n,Unit,lam(_,V) => Pair(A,V));
+  let List : U(0) -> U(0) = lam(A) => Sig(n : Nat) => Seq(A,n);
+  let nil : Pi(A : U(0)) => List(A) = lam(_) => dpair(zero,tt);
+  let cons : Pi(A : U(0)) => A -> List(A) -> List(A) =
+    lam(A,x,s) => dpair(succ(fst(s)),dpair(x,snd(s)));
+  let list_rec : Pi(A : U(0),B : U(0)) => B -> (A -> List(A) -> B -> B) -> List(A) -> B =
+    lam(A,B,z,step,s) => nat_ind(lam(n) => Seq(A,n) -> B,fst(s),lam(_) => z,
+      lam(k,ih,v) => step(fst(v),dpair(k,snd(v)),ih(snd(v))))(snd(s));
+  let list_proof : Pi(A : U(0),P : List(A) -> U(0)) =>
+    (Pi(u : Unit) => P(dpair(zero,u))) ->
+    (Pi(k : Nat,v : Seq(A,succ(k))) => P(dpair(k,snd(v))) -> P(dpair(succ(k),v))) ->
+    Pi(n : Nat,v : Seq(A,n)) => P(dpair(n,v)) =
+    lam(A,P,base,step,n) => nat_ind(lam(k) => Pi(v : Seq(A,k)) => P(dpair(k,v)),n,base,
+      lam(k,ih,v) => step(k,v,ih(snd(v))));
+  let nat_le_bool : Nat -> Nat -> Bool = lam(a) =>
+    nat_ind(lam(_) => Nat -> Bool,a,lam(_) => btrue,lam(_,ih,b) =>
+      nat_ind(lam(_) => Bool,b,bfalse,lam(j,_) => ih(j)));
+  let Mono : U(0) = List(Nat);
+  let Poly : U(0) = List(Mono);
+  let mono_le_bool : Mono -> Mono -> Bool =
+    list_rec(Nat,Mono -> Bool,lam(_) => btrue,lam(a,_,compare,s) =>
+      nat_ind(lam(k) => Seq(Nat,k) -> Bool,fst(s),lam(_) => bfalse,
+        lam(k,_,v) => let b = fst(v) in
+          bool_ind(lam(_) => Bool,nat_le_bool(a,b),
+            bool_ind(lam(_) => Bool,nat_le_bool(b,a),compare(dpair(k,snd(v))),btrue),
+            bfalse))(snd(s)));
+
+  let insert : Pi(A : U(0)) => (A -> A -> Bool) -> A -> List(A) -> List(A) =
+    lam(A,le,x) => list_rec(A,List(A),cons(A,x,nil(A)),lam(y,ys,ih) =>
+      bool_ind(lam(_) => List(A),le(x,y),cons(A,x,cons(A,y,ys)),cons(A,y,ih)));
+  let fold_values : Pi(A : U(0)) => Nat -> (Nat -> Nat -> Nat) -> (A -> Nat) -> List(A) -> Nat =
+    lam(A,unit,op,value) => list_rec(A,Nat,unit,lam(x,_,ih) => op(value(x),ih));
+  let SwapLaw : (Nat -> Nat -> Nat) -> U(0) = lam(op) =>
+    Pi(x : Nat,y : Nat,z : Nat) => E(op(x,op(y,z)),op(y,op(x,z)));
+
+  let insert_sound : Pi(A : U(0),le : A -> A -> Bool,unit : Nat,op : Nat -> Nat -> Nat,value : A -> Nat) =>
+    SwapLaw(op) -> Pi(x : A,s : List(A)) =>
+    E(fold_values(A,unit,op,value,insert(A,le,x,s)),op(value(x),fold_values(A,unit,op,value,s))) =
+    lam(A,le,unit,op,value,swap,x,s) =>
+      let ev = fold_values(A,unit,op,value) in
+      list_proof(A,lam(z) => E(ev(insert(A,le,x,z)),op(value(x),ev(z))),lam(_) => refl,
+        lam(k,v,ih) => let y = fst(v) in let ys : List(A) = dpair(k,snd(v)) in
+          let ins = insert(A,le,x,ys) in
+          bool_ind(lam(b) => E(ev(bool_ind(lam(_) => List(A),b,cons(A,x,cons(A,y,ys)),cons(A,y,ins))),
+            op(value(x),op(value(y),ev(ys)))),le(x,y),refl,
+            trans(op(value(y),ev(ins)),op(value(y),op(value(x),ev(ys))),op(value(x),op(value(y),ev(ys))),
+              cong(lam(t) => op(value(y),t),ev(ins),op(value(x),ev(ys)),ih),
+              swap(value(y),value(x),ev(ys)))),fst(s),snd(s));
+
+  let merge : Pi(A : U(0)) => (A -> A -> Bool) -> List(A) -> List(A) -> List(A) =
+    lam(A,le,xs,ys) => list_rec(A,List(A),ys,lam(x,_,ih) => insert(A,le,x,ih),xs);
+  let AssocLaw : (Nat -> Nat -> Nat) -> U(0) = lam(op) =>
+    Pi(x : Nat,y : Nat,z : Nat) => E(op(op(x,y),z),op(x,op(y,z)));
+  let merge_sound : Pi(A : U(0),le : A -> A -> Bool,unit : Nat,op : Nat -> Nat -> Nat,value : A -> Nat) =>
+    (Pi(y : Nat) => E(op(unit,y),y)) -> AssocLaw(op) -> SwapLaw(op) -> Pi(xs : List(A),ys : List(A)) =>
+    E(fold_values(A,unit,op,value,merge(A,le,xs,ys)),op(fold_values(A,unit,op,value,xs),fold_values(A,unit,op,value,ys))) =
+    lam(A,le,unit,op,value,left_id,assoc,swap,xs,ys) => let ev = fold_values(A,unit,op,value) in
+      list_proof(A,lam(z) => E(ev(merge(A,le,z,ys)),op(ev(z),ev(ys))),
+        lam(_) => sym(op(unit,ev(ys)),ev(ys),left_id(ev(ys))),
+        lam(k,v,ih) => let x = fst(v) in let tail : List(A) = dpair(k,snd(v)) in
+          let merged = merge(A,le,tail,ys) in let a = value(x) in let b = ev(tail) in let c = ev(ys) in
+          trans(ev(insert(A,le,x,merged)),op(a,ev(merged)),op(op(a,b),c),
+            insert_sound(A,le,unit,op,value,swap,x,merged),
+            trans(op(a,ev(merged)),op(a,op(b,c)),op(op(a,b),c),
+              cong(lam(t) => op(a,t),ev(merged),op(b,c),ih),sym(op(op(a,b),c),op(a,op(b,c)),assoc(a,b,c)))),
+        fst(xs),snd(xs));
+
+  let mul_swap : SwapLaw(mul) = lam(x,y,z) =>
+    trans(mul(x,mul(y,z)),mul(mul(x,y),z),mul(y,mul(x,z)),sym(mul(mul(x,y),z),mul(x,mul(y,z)),mul_assoc(x,y,z)),
+      trans(mul(mul(x,y),z),mul(mul(y,x),z),mul(y,mul(x,z)),
+        cong(lam(t) => mul(t,z),mul(x,y),mul(y,x),mul_comm(x,y)),mul_assoc(y,x,z)));
+  let mono_eval : (Nat -> Nat) -> Mono -> Nat = lam(rho) => fold_values(Nat,one_nat,mul,rho);
+  let poly_eval : (Nat -> Nat) -> Poly -> Nat = lam(rho) => fold_values(Mono,zero,add,mono_eval(rho));
+  let mono_mul : Mono -> Mono -> Mono = merge(Nat,nat_le_bool);
+  let poly_add : Poly -> Poly -> Poly = merge(Mono,mono_le_bool);
+  let mono_mul_sound : Pi(rho : Nat -> Nat,x : Mono,y : Mono) =>
+    E(mono_eval(rho,mono_mul(x,y)),mul(mono_eval(rho,x),mono_eval(rho,y))) =
+    lam(rho) => merge_sound(Nat,nat_le_bool,one_nat,mul,rho,mul_one_l,mul_assoc,mul_swap);
+  let add_left_id : Pi(n : Nat) => E(add(zero,n),n) = lam(_) => refl;
+  let add_associative : AssocLaw(add) = add_assoc;
+  let add_swappable : SwapLaw(add) = add_swap;
+  let poly_add_sound : Pi(rho : Nat -> Nat,x : Poly,y : Poly) =>
+    E(poly_eval(rho,poly_add(x,y)),add(poly_eval(rho,x),poly_eval(rho,y))) =
+    lam(rho,x,y) => merge_sound(Mono,mono_le_bool,zero,add,mono_eval(rho),add_left_id,add_associative,add_swappable,x,y);
+
+  let times_mono : Mono -> Poly -> Poly = lam(m) => list_rec(Mono,Poly,nil(Mono),
+    lam(x,_,acc) => insert(Mono,mono_le_bool,mono_mul(m,x),acc));
+  let poly_mul : Poly -> Poly -> Poly = lam(p,q) => list_rec(Mono,Poly,nil(Mono),
+    lam(m,_,acc) => poly_add(times_mono(m,q),acc),p);
+  let times_mono_sound : Pi(rho : Nat -> Nat,m : Mono,q : Poly) =>
+    E(poly_eval(rho,times_mono(m,q)),mul(mono_eval(rho,m),poly_eval(rho,q))) =
+    lam(rho,m,q) => let ev = poly_eval(rho) in let val = mono_eval(rho) in let a = val(m) in
+      list_proof(Mono,lam(z) => E(ev(times_mono(m,z)),mul(a,ev(z))),
+        lam(_) => sym(mul(a,zero),zero,mul_zero_r(a)),
+        lam(k,v,ih) => let x = fst(v) in let tail : Poly = dpair(k,snd(v)) in let acc = times_mono(m,tail) in
+          let prod = mono_mul(m,x) in let b = val(x) in let c = ev(tail) in
+          trans(ev(insert(Mono,mono_le_bool,prod,acc)),add(val(prod),ev(acc)),mul(a,add(b,c)),
+            insert_sound(Mono,mono_le_bool,zero,add,val,add_swap,prod,acc),
+            trans(add(val(prod),ev(acc)),add(mul(a,b),ev(acc)),mul(a,add(b,c)),
+              cong(lam(t) => add(t,ev(acc)),val(prod),mul(a,b),mono_mul_sound(rho,m,x)),
+              trans(add(mul(a,b),ev(acc)),add(mul(a,b),mul(a,c)),mul(a,add(b,c)),
+                cong(lam(t) => add(mul(a,b),t),ev(acc),mul(a,c),ih),
+                sym(mul(a,add(b,c)),add(mul(a,b),mul(a,c)),mul_dist_r(a,b,c))))),
+        fst(q),snd(q));
+  let poly_mul_sound : Pi(rho : Nat -> Nat,p : Poly,q : Poly) =>
+    E(poly_eval(rho,poly_mul(p,q)),mul(poly_eval(rho,p),poly_eval(rho,q))) =
+    lam(rho,p,q) => let ev = poly_eval(rho) in let val = mono_eval(rho) in let c = ev(q) in
+      list_proof(Mono,lam(z) => E(ev(poly_mul(z,q)),mul(ev(z),c)),lam(_) => refl,
+        lam(k,v,ih) => let m = fst(v) in let tail : Poly = dpair(k,snd(v)) in let acc = poly_mul(tail,q) in
+          let row = times_mono(m,q) in let a = val(m) in let b = ev(tail) in
+          trans(ev(poly_add(row,acc)),add(ev(row),ev(acc)),mul(add(a,b),c),poly_add_sound(rho,row,acc),
+            trans(add(ev(row),ev(acc)),add(mul(a,c),ev(acc)),mul(add(a,b),c),
+              cong(lam(t) => add(t,ev(acc)),ev(row),mul(a,c),times_mono_sound(rho,m,q)),
+              trans(add(mul(a,c),ev(acc)),add(mul(a,c),mul(b,c)),mul(add(a,b),c),
+                cong(lam(t) => add(mul(a,c),t),ev(acc),mul(b,c),ih),
+                sym(mul(add(a,b),c),add(mul(a,c),mul(b,c)),mul_dist_l(a,b,c))))),
+        fst(p),snd(p));
+
+  # A depth bound gives structural recursion for every finite expression.
+  # Atoms are 0, 1, or an arbitrary variable. Internal nodes are sums or products.
+  let Atom : U(0) = Sum(Bool,Nat);
+  let Binary : U(0) -> U(0) = lam(A) => Sum(Pair(A,A),Pair(A,A));
+  let Expr : Nat -> U(0) = lam(n) => nat_ind(lam(_) => U(0),n,Atom,lam(_,A) => Sum(Atom,Binary(A)));
+  let expr_fold : Pi(C : U(0)) => (Atom -> C) -> (C -> C -> C) -> (C -> C -> C) ->
+    Pi(n : Nat) => Expr(n) -> C =
+    lam(C,atom,plus,times,n) => nat_ind(lam(k) => Expr(k) -> C,n,atom,
+      lam(k,rec,e) => sum_ind(lam(_) => C,e,atom,lam(op) => sum_ind(lam(_) => C,op,
+        lam(p) => plus(rec(fst(p)),rec(snd(p))),lam(p) => times(rec(fst(p)),rec(snd(p))))));
+  let atom_eval : (Nat -> Nat) -> Atom -> Nat = lam(rho,z) => sum_ind(lam(_) => Nat,z,
+    lam(b) => bool_ind(lam(_) => Nat,b,one_nat,zero),rho);
+  let eval : Pi(rho : Nat -> Nat,n : Nat) => Expr(n) -> Nat =
+    lam(rho) => expr_fold(Nat,atom_eval(rho),add,mul);
+  let atom_norm : Atom -> Poly = lam(z) => sum_ind(lam(_) => Poly,z,
+    lam(b) => bool_ind(lam(_) => Poly,b,cons(Mono,nil(Nat),nil(Mono)),nil(Mono)),
+    lam(i) => cons(Mono,cons(Nat,i,nil(Nat)),nil(Mono)));
+  let norm : Pi(n : Nat) => Expr(n) -> Poly = expr_fold(Poly,atom_norm,poly_add,poly_mul);
+  let atom_sound : Pi(rho : Nat -> Nat,z : Atom) => E(poly_eval(rho,atom_norm(z)),atom_eval(rho,z)) =
+    lam(rho,z) => sum_ind(lam(t) => E(poly_eval(rho,atom_norm(t)),atom_eval(rho,t)),z,
+      lam(b) => bool_ind(lam(t) => E(poly_eval(rho,atom_norm(inl(t))),atom_eval(rho,inl(t))),b,refl,refl),
+      lam(i) => trans(add(mul(rho(i),one_nat),zero),mul(rho(i),one_nat),rho(i),
+        add_zero_r(mul(rho(i),one_nat)),mul_one_r(rho(i))));
+  let binary_sound : Pi(rho : Nat -> Nat,op : Poly -> Poly -> Poly,f : Nat -> Nat -> Nat) =>
+    (Pi(p : Poly,q : Poly) => E(poly_eval(rho,op(p,q)),f(poly_eval(rho,p),poly_eval(rho,q)))) ->
+    Pi(p : Poly,q : Poly,x : Nat,y : Nat) =>
+    E(poly_eval(rho,p),x) -> E(poly_eval(rho,q),y) -> E(poly_eval(rho,op(p,q)),f(x,y)) =
+    lam(rho,op,f,sound,p,q,x,y,h,k) => let ev = poly_eval(rho) in
+      trans(ev(op(p,q)),f(ev(p),ev(q)),f(x,y),sound(p,q),
+        trans(f(ev(p),ev(q)),f(x,ev(q)),f(x,y),
+          cong(lam(t) => f(t,ev(q)),ev(p),x,h),cong(lam(t) => f(x,t),ev(q),y,k)));
+  thm norm_sound : Pi(rho : Nat -> Nat,n : Nat,e : Expr(n)) =>
+    E(poly_eval(rho,norm(n,e)),eval(rho,n,e)) =
+    lam(rho,n) => let ev = poly_eval(rho) in
+      nat_ind(lam(k) => Pi(e : Expr(k)) => E(ev(norm(k,e)),eval(rho,k,e)),n,atom_sound(rho),
+        lam(k,ih,e) => sum_ind(lam(x) => E(ev(norm(succ(k),x)),eval(rho,succ(k),x)),e,atom_sound(rho),
+          lam(op) => sum_ind(lam(s) => E(ev(norm(succ(k),inr(s))),eval(rho,succ(k),inr(s))),op,
+            lam(p) => binary_sound(rho,poly_add,add,poly_add_sound(rho),
+              norm(k,fst(p)),norm(k,snd(p)),eval(rho,k,fst(p)),eval(rho,k,snd(p)),ih(fst(p)),ih(snd(p))),
+            lam(p) => binary_sound(rho,poly_mul,mul,poly_mul_sound(rho),
+              norm(k,fst(p)),norm(k,snd(p)),eval(rho,k,fst(p)),eval(rho,k,snd(p)),ih(fst(p)),ih(snd(p))))));
+
+  thm semiring_reflection : Pi(i : Nat,j : Nat,e : Expr(i),f : Expr(j)) =>
+    Eq(Poly,norm(i,e),norm(j,f)) -> Pi(rho : Nat -> Nat) => E(eval(rho,i,e),eval(rho,j,f)) =
+    lam(i,j,e,f,h,rho) => let x = eval(rho,i,e) in let y = eval(rho,j,f) in let ev = poly_eval(rho) in
+      trans(x,ev(norm(i,e)),y,sym(ev(norm(i,e)),x,norm_sound(rho,i,e)),
+        trans(ev(norm(i,e)),ev(norm(j,f)),y,
+          eq_ind(Poly,norm(i,e),lam(t,_) => E(ev(norm(i,e)),ev(t)),refl,norm(j,f),h),norm_sound(rho,j,f)));
+
+  thm cayley_add_comp : Pi(a : Nat,b : Nat,x : Nat) =>
+    E(CayleyAdd(add(a,b),x),CayleyAdd(a,CayleyAdd(b,x))) = add_assoc;
+  thm cayley_mul_comp : Pi(a : Nat,b : Nat,x : Nat) =>
+    E(CayleyMul(mul(a,b),x),CayleyMul(a,CayleyMul(b,x))) = mul_assoc;
+
+  # The positive and negative carriers of the scaffold elevator both carry a universe tag.
+  let Polar.{u} : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let Lift.{u} : Polar.{u} -> Polar.{u + 1} =
+    lam(X) => dpair(Pair(U(u), fst(X)), dpair(Pair(U(u), fst(snd(X))),
+      lam(p, r) => snd(snd(X))(snd(p), snd(r))));
+
+  thm downward_refutation_collapse.{u} :
+    Pi(X : Polar.{u}) => Not.{u + 1}(fst(snd(Lift.{u}(X)))) -> Not.{u}(fst(snd(X))) =
+    lam(X, deny, r) => deny(dpair(fst(X), r));
+
+  thm downward_pi01_collapse.{u} :
+    Pi(b : Bool) =>
+      Not.{u}(Not.{u}(Eq(Bool, b, btrue))) ->
+      Eq(Bool, b, btrue) =
+    lam(b, nn_eq) =>
+      bool_ind(lam(x) => Not.{u}(Not.{u}(Eq(Bool, x, btrue))) -> Eq(Bool, x, btrue), b,
+        lam(_) => refl,
+        lam(nn_ft) =>
+          empty_elim(
+            nn_ft(lam(h) =>
+              eq_ind(Bool, bfalse,
+                lam(y, _) => bool_ind(lam(_) => U(0), y, Empty, Unit),
+                tt, btrue, h))))(nn_eq);
+
+  let bnot_sym : Bool -> Bool = lam(b) => bool_ind(lam(_) => Bool, b, bfalse, btrue);
+
+  thm bnot_sym_no_fix : Pi(b : Bool) => Eq(Bool, b, bnot_sym(b)) -> Empty =
+    lam(b, h) =>
+      bool_ind(lam(x) => Eq(Bool, x, bnot_sym(x)) -> Empty, b,
+        lam(ht) => eq_ind(Bool, btrue, lam(y, _) => bool_ind(lam(_) => U(0), y, Unit, Empty), tt, bfalse, ht),
+        lam(hf) => eq_ind(Bool, bfalse, lam(y, _) => bool_ind(lam(_) => U(0), y, Empty, Unit), tt, btrue, hf))(h);
+
+  thm asymmetry_cantor_escape.{u} :
+    Pi(A : U(u), f : A -> (A -> Bool)) =>
+      Not.{u}(Pi(g : A -> Bool) => Sig(a : A) => Pi(x : A) => Eq(Bool, f(a)(x), g(x))) =
+    lam(A, f, surj) =>
+      let diag : A -> Bool = lam(x) => bnot_sym(f(x)(x)) in
+      let hit = surj(diag) in
+      let a = fst(hit) in
+      bnot_sym_no_fix(f(a)(a), snd(hit)(a));
+
+  let Truth.{u} : Polar.{u} = dpair(Unit,dpair(Empty,lam(_,e) => e));
+  let ZeroObj.{u} : Polar.{u} = dpair(Empty,dpair(Unit,lam(e,_) => e));
+  let Morphism.{u} : Polar.{u} -> Polar.{u} -> U(u) = lam(X,Y) =>
+    Sig(f : fst(X) -> fst(Y)) => Sig(b : fst(snd(Y)) -> fst(snd(X))) =>
+      Pi(p : fst(X),r : fst(snd(Y))) => Eq(Empty,snd(snd(Y))(f(p),r),snd(snd(X))(p,b(r)));
+  let Closure.{u} : U(u) = Pair(Not.{u}(Morphism.{u}(Truth.{u},ZeroObj.{u})),
+    Morphism.{u}(ZeroObj.{u},Truth.{u}));
+  unconditional thm all_universe_closure.{u} : Closure.{u} =
+    dpair(lam(m) => fst(m)(tt),
+      dpair(lam(e) => empty_elim(e),dpair(lam(e) => empty_elim(e),lam(e,_) => empty_elim(e))));
+
+  thm zero_ne_truth.{u} : Eq(Polar.{u},ZeroObj.{u},Truth.{u}) -> Empty =
+    lam(h) => eq_ind(Polar.{u},ZeroObj.{u},lam(X,_) => fst(X) -> Empty,
+      lam(e) => e,Truth.{u},h)(tt);
+
+  let LiftMap.{u} : U(u + 1) = Pi(X : Polar.{u}) =>
+    Pair(fst(X) -> fst(Lift.{u}(X)),fst(snd(X)) -> fst(snd(Lift.{u}(X))));
+  thm lift_witnesses.{u} : LiftMap.{u} =
+    lam(X) => dpair(lam(p) => dpair(fst(X),p),lam(r) => dpair(fst(X),r));
+  let Collapse.{u} : U(u + 1) = Pi(check : Nat -> Bool) =>
+    Not.{u}(Not.{u}(Pi(n : Nat) => Eq(Bool,check(n),btrue))) -> Pi(n : Nat) => Eq(Bool,check(n),btrue);
+  thm pi01_collapse.{u} : Collapse.{u} = lam(check,h,n) =>
+    downward_pi01_collapse.{u}(check(n),lam(deny) => h(lam(all) => deny(all(n))));
+  thm strict_stage_irreflexive : Pi(s : Nat) => LT(s,s) -> Empty =
+    lam(s) => nat_ind(lam(n) => LT(n,n) -> Empty,s,lt_zero(zero),
+      lam(n,ih,h) => ih(lt_unshift(n,n,h)));
+
+  let PrimeArithmetic : U(0) =
+    Pair(Pi(c : Nat,a : Nat,b : Nat) => E(add(c,a),add(c,b)) -> E(a,b),
+    Pair(Pi(c : Nat,a : Nat,b : Nat) =>
+    E(mul(succ(c),a),mul(succ(c),b)) -> E(a,b),
+    Pair(Pi(a : Nat,d : Nat) => Division(a,d),
+    Pair(Pi(d : Nat,n : Nat) => Dec(Divides(d,n)),
+    Pair(Pi(k : Nat) => Sig(p : Nat) => Pair(IsPrime(p),Divides(p,two_more(k))),
+    Pair(Pi(a : Nat,b : Nat) => GCD(a,b),
+    Pair(Pi(p : Nat,a : Nat,b : Nat) =>
+    IsPrime(p) -> Divides(p,mul(a,b)) -> Sum(Divides(p,a),Divides(p,b)),
+    Pair(Pi(k : Nat) => Factorization(succ(k)),
+    Pi(l : Nat,v : Vec(l),m : Nat,w : Vec(m)) =>
+    AllPrime(l,v) -> AllPrime(m,w) -> E(partial_prod(l,v),partial_prod(m,w)) -> SameMultiset(l,v,m,w)))))))));
+  unconditional thm PrimeArithmetic_witness : PrimeArithmetic =
+    dpair(add_cancel_l,
+    dpair(mul_cancel_l,
+    dpair(euclid_div,
+    dpair(dec_divides,
+    dpair(exists_prime_divisor,
+    dpair(euclid_gcd_bezout,
+    dpair(euclid_lemma,
+    dpair(fta_existence,
+    fta_uniqueness))))))));
+
+  let PolynomialReflection : U(0) =
+    Pair(Pi(a : Nat,b : Nat,x : Nat) =>
+    E(CayleyAdd(add(a,b),x),CayleyAdd(a,CayleyAdd(b,x))),
+    Pair(Pi(a : Nat,b : Nat,x : Nat) =>
+    E(CayleyMul(mul(a,b),x),CayleyMul(a,CayleyMul(b,x))),
+    Pair(Pi(a : Nat,b : Nat) =>
+    (Pi(x : Nat) => E(CayleyAdd(a,x),CayleyAdd(b,x))) -> E(a,b),
+    Pair(Pi(a : Nat,b : Nat) =>
+    (Pi(x : Nat) => E(CayleyMul(a,x),CayleyMul(b,x))) -> E(a,b),
+    Pair(Pi(rho : Nat -> Nat,n : Nat,e : Expr(n)) =>
+    E(poly_eval(rho,norm(n,e)),eval(rho,n,e)),
+    Pi(i : Nat,j : Nat,e : Expr(i),f : Expr(j)) =>
+    Eq(Poly,norm(i,e),norm(j,f)) -> Pi(rho : Nat -> Nat) => E(eval(rho,i,e),eval(rho,j,f)))))));
+  unconditional thm PolynomialReflection_witness : PolynomialReflection =
+    dpair(cayley_add_comp,
+    dpair(cayley_mul_comp,
+    dpair(cayley_add_reflect,
+    dpair(cayley_mul_reflect,
+    dpair(norm_sound,
+    semiring_reflection)))));
+
+  let Irreducibility : U(0) =
+    Pair(cad_prop("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
+    Pi(p : Nat) => IsPrime(p) -> Pair(Not0(E(p,zero)),Not0(E(p,one_nat))));
+  unconditional thm Irreducibility_witness : Irreducibility =
+    dpair(cad_wit("FTN_V2_NTheory_Core.𝒩_generators_irreducible"),
+    prime_non_degeneracy);
+
+  let Decomposition.{u} : U(u + 1) =
+    Pair(PrimeArithmetic,
+    Pair(PolynomialReflection,
+    Pair(cad_prop("FTN_V2_Synthesis.ftn_v2_theorem"),
+    Pair(Eq(Polar.{u},ZeroObj.{u},Truth.{u}) -> Empty,Closure.{u}))));
+  unconditional thm Decomposition_witness.{u} : Decomposition.{u} =
+    dpair(PrimeArithmetic_witness,
+    dpair(PolynomialReflection_witness,
+    dpair(cad_wit("FTN_V2_Synthesis.ftn_v2_theorem"),
+    dpair(zero_ne_truth.{u},all_universe_closure.{u}))));
+
+  let PhaseDichotomy : U(1) =
+    Pair(Pi(n : Nat) => Not.{0}(Eq(Nat, succ(n), n)),
+    Pair(Pi(c : Nat,a : Nat,b : Nat) => E(add(c,a),add(c,b)) -> E(a,b),
+    Pair(Iso.{0}(Sum(Unit, Nat), Nat),
+    Not.{1}(Pi(X : U(0)) => Not.{0}(Iso.{0}(Sum(Unit, X), X))))));
+  unconditional thm PhaseDichotomy_witness : PhaseDichotomy =
+    dpair(finite_no_self_succ,
+    dpair(add_cancel_l,
+    dpair(hilbert_hotel_iso,
+    disprove_cardinal_cancellation)));
+
+  let VerticalFrontier.{u} : U(u + 1) =
+    Pair(LiftMap.{u},
+    Pair(Collapse.{u},
+    Pair(Pi(X : Polar.{u}) => Not.{u + 1}(fst(snd(Lift.{u}(X)))) -> Not.{u}(fst(snd(X))),
+    Pair(Pi(A : U(u), f : A -> (A -> Bool)) =>
+      Not.{u}(Pi(g : A -> Bool) => Sig(a : A) => Pi(x : A) => Eq(Bool, f(a)(x), g(x))),
+    Pi(s : Nat) => LT(s,s) -> Empty))));
+  unconditional thm VerticalFrontier_witness.{u} : VerticalFrontier.{u} =
+    dpair(lift_witnesses.{u},
+    dpair(pi01_collapse.{u},
+    dpair(downward_refutation_collapse.{u},
+    dpair(asymmetry_cantor_escape.{u},
+    strict_stage_irreflexive))));
+
+  unconditional thm ftn_v2_4pillar_theorem.{u} :
+    Pair(Irreducibility,Pair(Decomposition.{u},Pair(PhaseDichotomy,VerticalFrontier.{u}))) =
+    dpair(Irreducibility_witness,dpair(Decomposition_witness.{u},dpair(PhaseDichotomy_witness,VerticalFrontier_witness.{u})));
+
+  probe_paradox girard_frontier.{u} : U(u) = U(u);
+  probe_paradox cantor_diagonal_fixed :
+    Pi(f : Nat -> Nat -> Bool,n : Nat) => Eq(Bool,f(n,n),bnot_sym(f(n,n))) = lam(f,n) => refl;
+  probe_lob strict_stage_frontier from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem;
+}

@@ -1,0 +1,115 @@
+# ============================================================================
+# User-Space Continuous Quaternionic Categories (`nc/lib/categories.n`)
+#
+# Everything in N's prover kernel lives strictly in 4D Hurwitz Quaternionic
+# space `HQ` (`[w, x, y, z]`). Higher Cayley-Dickson algebras (8D Octonions as
+# `HQ x HQ`, 16D Sedenions as `HQ^4`), Moufang gauge loops, and prime Chebyshev
+# wave categories are plain user-loaded `.n` definitions over 4D `HQ`!
+# ============================================================================
+
+# --- 1. Prime Chebyshev Wave Category over 4D HQ (`T_n(T_m(q)) == T_m(T_n(q))`) ---
+def cheb2(q) = 2 * q^2 - 1
+def cheb3(q) = 4 * q^3 - 3 * q
+def cheb5(q) = 16 * q^5 - 20 * q^3 + 5 * q
+def cheb7(q) = 64 * q^7 - 112 * q^5 + 56 * q^3 - 7 * q
+
+# --- 2. 8D Cayley-Dickson Octonion Category as Pairs `(aL, aR)` in `HQ x HQ` ---
+# Product: `(aL, aR) * (bL, bR) = (aL*bL - conj(bR)*aR, bR*aL + aR*conj(bL))`
+def oct_mul_l(aL, aR, bL, bR) = aL * bL - conj(bR) * aR
+def oct_mul_r(aL, aR, bL, bR) = bR * aL + aR * conj(bL)
+def oct_norm_sq(aL, aR)       = norm_sq(aL) + norm_sq(aR)
+
+# 8D Octonion Associator `[A, B, C] = (A * B) * C - A * (B * C)` in `HQ x HQ`:
+def oct_assoc_l(aL, aR, bL, bR, cL, cR) =
+  oct_mul_l(oct_mul_l(aL, aR, bL, bR), oct_mul_r(aL, aR, bL, bR), cL, cR)
+  - oct_mul_l(aL, aR, oct_mul_l(bL, bR, cL, cR), oct_mul_r(bL, bR, cL, cR))
+
+def oct_assoc_r(aL, aR, bL, bR, cL, cR) =
+  oct_mul_r(oct_mul_l(aL, aR, bL, bR), oct_mul_r(aL, aR, bL, bR), cL, cR)
+  - oct_mul_r(aL, aR, oct_mul_l(bL, bR, cL, cR), oct_mul_r(bL, bR, cL, cR))
+
+# 24-Coordinate Moufang Gauge Loop `((A * B) * A) * C - A * (B * (A * C))` in `HQ x HQ`:
+def oct_moufang_l(aL, aR, bL, bR, cL, cR) =
+  oct_mul_l(
+    oct_mul_l(oct_mul_l(aL, aR, bL, bR), oct_mul_r(aL, aR, bL, bR), aL, aR),
+    oct_mul_r(oct_mul_l(aL, aR, bL, bR), oct_mul_r(aL, aR, bL, bR), aL, aR),
+    cL, cR
+  ) - oct_mul_l(
+    aL, aR,
+    oct_mul_l(bL, bR, oct_mul_l(aL, aR, cL, cR), oct_mul_r(aL, aR, cL, cR)),
+    oct_mul_r(bL, bR, oct_mul_l(aL, aR, cL, cR), oct_mul_r(aL, aR, cL, cR))
+  )
+
+def oct_moufang_r(aL, aR, bL, bR, cL, cR) =
+  oct_mul_r(
+    oct_mul_l(oct_mul_l(aL, aR, bL, bR), oct_mul_r(aL, aR, bL, bR), aL, aR),
+    oct_mul_r(oct_mul_l(aL, aR, bL, bR), oct_mul_r(aL, aR, bL, bR), aL, aR),
+    cL, cR
+  ) - oct_mul_r(
+    aL, aR,
+    oct_mul_l(bL, bR, oct_mul_l(aL, aR, cL, cR), oct_mul_r(aL, aR, cL, cR)),
+    oct_mul_r(bL, bR, oct_mul_l(aL, aR, cL, cR), oct_mul_r(aL, aR, cL, cR))
+  )
+
+# --- 3. 16D Cayley-Dickson Sedenion Category as 4-Tuples `(aL, aR, bL, bR)` in `HQ^4` ---
+# Doubling `X=(aL,aR), Y=(bL,bR)` with `U=(cL,cR), V=(dL,dR)`:
+# `(X, Y) * (U, V) = (X*U - conj(V)*Y, V*X + Y*conj(U))`, where `conj(uL,uR) = (conj(uL), -uR)`
+def sed_mul_0(aL, aR, bL, bR, cL, cR, dL, dR) =
+  oct_mul_l(aL, aR, cL, cR) - oct_mul_l(conj(dL), -dR, bL, bR)
+
+def sed_mul_1(aL, aR, bL, bR, cL, cR, dL, dR) =
+  oct_mul_r(aL, aR, cL, cR) - oct_mul_r(conj(dL), -dR, bL, bR)
+
+def sed_mul_2(aL, aR, bL, bR, cL, cR, dL, dR) =
+  oct_mul_l(dL, dR, aL, aR) + oct_mul_l(bL, bR, conj(cL), -cR)
+
+def sed_mul_3(aL, aR, bL, bR, cL, cR, dL, dR) =
+  oct_mul_r(dL, dR, aL, aR) + oct_mul_r(bL, bR, conj(cL), -cR)
+
+def sed_norm_diff(aL, aR, bL, bR, cL, cR, dL, dR) =
+  (norm_sq(sed_mul_0(aL, aR, bL, bR, cL, cR, dL, dR))
+   + norm_sq(sed_mul_1(aL, aR, bL, bR, cL, cR, dL, dR))
+   + norm_sq(sed_mul_2(aL, aR, bL, bR, cL, cR, dL, dR))
+   + norm_sq(sed_mul_3(aL, aR, bL, bR, cL, cR, dL, dR)))
+  - (oct_norm_sq(aL, aR) + oct_norm_sq(bL, bR)) * (oct_norm_sq(cL, cR) + oct_norm_sq(dL, dR))
+
+# --- 4. Rival 4D Split-Quaternion / 2x2 Matrix Category `M_2(R)` inside 4D HQ ---
+# Encodes `[[a, b], [c, d]]` as `quat(a, b, c, d)` (`re=a, qx=b, qy=c, qz=d`):
+def m2_mul(m, n) = quat(
+  re(m)*re(n) + qx(m)*qy(n),
+  re(m)*qx(n) + qx(m)*qz(n),
+  qy(m)*re(n) + qz(m)*qy(n),
+  qy(m)*qx(n) + qz(m)*qz(n)
+)
+def m2_tr(m)      = quat(re(m), qy(m), qx(m), qz(m))
+def m2_adj(m)     = quat(qz(m), -qx(m), -qy(m), re(m))
+def m2_det(m)     = re(m)*qz(m) - qx(m)*qy(m)
+def m2_conj_t(g, v) = m2_mul(m2_mul(g, v), m2_tr(g))
+def m2_o2_term(g, m, v) = m2_conj_t(m2_conj_t(g, m), v)
+
+# 8-Element `O_2(Z)` Signed-Permutation Symmetry Shell on `M_2(R)`:
+def m2_o2_shell(m, v) =
+  m2_o2_term(quat(1,0,0,1), m, v) + m2_o2_term(quat(1,0,0,-1), m, v)
+  + m2_o2_term(quat(-1,0,0,1), m, v) + m2_o2_term(quat(-1,0,0,-1), m, v)
+  + m2_o2_term(quat(0,1,1,0), m, v) + m2_o2_term(quat(0,1,-1,0), m, v)
+  + m2_o2_term(quat(0,-1,1,0), m, v) + m2_o2_term(quat(0,-1,-1,0), m, v)
+
+# --- 5. Direct-Sum Product Category `HQ_L (+) HQ_R` (Two-World Forcing Multiverse) ---
+def prod_mul_l(aL, aR, bL, bR) = aL * bL
+def prod_mul_r(aL, aR, bL, bR) = aR * bR
+def prod_norm_sq(aL, aR)       = norm_sq(aL) + norm_sq(aR)
+
+# --- 6. Dual-Quaternion Nilpotent Infinitesimal Category `HQ[eps]/(eps^2)` ---
+def dual_mul_0(a0, a1, b0, b1) = a0 * b0
+def dual_mul_1(a0, a1, b0, b1) = a0 * b1 + a1 * b0
+def dual_norm_sq(a0, a1)       = norm_sq(a0) + norm_sq(a1)
+
+# --- 7. Alternating Standard Polynomials `S_2, S_3, S_4` (Amitsur-Levitzki Ceiling) ---
+def alt2(a, b)       = a * b - b * a
+def alt3(a, b, c)    = a * alt2(b, c) - b * alt2(a, c) + c * alt2(a, b)
+def alt4(a, b, c, d) =
+  a * alt3(b, c, d) - b * alt3(a, c, d) + c * alt3(a, b, d) - d * alt3(a, b, c)
+
+# --- 8. Non-Abelian 3-Cell Hall-Witt / Bianchi Cube Term on `S^3` ---
+def grp_comm(x, y)     = conj(x) * conj(y) * x * y
+def hall_witt(x, y, z) = conj(y) * grp_comm(grp_comm(x, conj(y)), z) * y
