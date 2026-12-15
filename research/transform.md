@@ -123,7 +123,9 @@ the prime sum or its recurrence.
 
 [Logarithms](../bend/math/log.bend) reduce $n$ by $2^e$ with
 $e=\lfloor\log_2 n\rfloor$. Use $z=(n-2^e)/(n+2^e)$ for the
-reduced logarithm and $z=1/3$ for $\log 2$. Both use
+reduced logarithm and $z=1/3$ for $\log 2$. The [range proof](../bend/math/range.bend)
+checks $0\le z\le1/3$, and the [integer proof](../bend/math/log_proof.bend)
+checks the coefficient and product floors below. Both evaluations use
 $2z\sum_{l\ge0}z^{2l}/(2l+1)$ with $K=1+\lfloor b/3\rfloor$ terms.
 The tail is at most $(3/4)9^{-K}\le(3/4)/S$. Horner evaluation floors
 each coefficient and each multiplication by $z^2$, contributing at

@@ -61,9 +61,12 @@ def restore(+x: Nat,h: M.Le(1n,x)) -> {1n+Nat.sub(x,1n) == x : Nat}:
     case 0n: M.impossible({1n == 0n : Nat},h)
     case 1n+k: Equal.cong(Nat,Nat,t => 1n+t,Nat.sub(k,0n),k,E.sub_zero(k))
 
-def scale(+p: Nat) -> {1n+B.value(L.prev(Y.scale(p))) == B.value(Y.scale(p)) : Nat}:
-  +s = Y.scale(p)
+def previous(+s: B.Bits,h: M.Le(1n,B.value(s))) ->
+  {1n+B.value(L.prev(s)) == B.value(s) : Nat}:
   +v: Nat = 1n+B.value(L.prev(s))
-  %restore(B.value(s),nonzero(p)) : {v == _ : Nat}
+  %restore(B.value(s),h) : {v == _ : Nat}
   %O.sub_ok(s,Y.one()) : {v == 1n+_ : Nat}
   Equal.cong(Nat,Nat,t => 1n+t,B.value(L.prev(s)),B.value(O.sub(s,Y.one())),E.trim(O.sub(s,Y.one())))
+
+def scale(+p: Nat) -> {1n+B.value(L.prev(Y.scale(p))) == B.value(Y.scale(p)) : Nat}:
+  previous(Y.scale(p),nonzero(p))

@@ -13,6 +13,27 @@ positive. The proof covers arbitrary bit strings, including leading
 zeros, and extends to powers. The [Fourier filter](../flow/fejer.bend)
 uses this for the number of positions in a box.
 
+## Fixed-point logarithms for the prime scan
+
+For positive integer $n$ pass the bits of $n-1$ to `log(places,pred)`
+in [log.bend](log.bend). The output represents a lower approximation in
+units of $1/S$, with $S=2^{\rm places}$. The [range proof](range.bend)
+checks $2^e\le n<2^{e+1}$ using the significant bits of $n$. Thus
+$a=n-2^e$, $b=n+2^e$ satisfy $0\le 3a\le b$.
+
+[The logarithm certificate](log_proof.bend) checks both evaluations,
+one at $1/3$ for $\log 2$ and the other at $a/b$. Starting with zero
+at order $1+\lfloor{\rm places}/3\rfloor$, each step returning from
+order $j+1$ to $j$ gives exactly
+$$
+ h_j=\lfloor S/(2j+1)\rfloor+\lfloor a^2 h_{j+1}/b^2\rfloor .
+$$
+It checks the last floor $\lfloor 2a h_0/b\rfloor$ and multiplication
+of the first reading by $e$ before addition. The certificate uses the
+two [integer inequalities](floor.bend) defining a floor. The [real
+error estimate](../../research/transform.md#integer-arithmetic-and-error)
+of $4(e+1)/S$ follows by geometric summation in prose.
+
 ## A test that distinguishes the old example from ζ
 
 `4f7cf9d:riemann/rh/ZetaSystem.lean:309–348` makes its example's only

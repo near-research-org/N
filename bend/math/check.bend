@@ -5,6 +5,7 @@ import ./comparison.bend as Comparison
 import ./reduce.bend as R
 import ./hasse.bend as H
 import ./eta.bend as E
+import ./log_proof.bend as Log
 
 def residue() -> Q.same(H.regular(0n),Q.natural(1n)): {==}
 def at_zero() -> Q.same(H.zeta(0n),Q.frac(0n,1n,1n)): {==}
