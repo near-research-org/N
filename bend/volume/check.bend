@@ -4,6 +4,7 @@ import ./datum_sample.bend as Datum
 import ./unfold_sample.bend as Unfold
 import ./stage_sample.bend as Stage
 import ./multi_sample.bend as Multi
+import ./action_sample.bend as Action
 import ./level_sample.bend as Level
 import ./coset_sample.bend as Coset
 import ./place_sample.bend as Places

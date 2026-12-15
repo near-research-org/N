@@ -468,6 +468,62 @@ Dropping two copies of the fixed point $6$ changes $(12,6)$ to
 $(4,6)$ while preserving both path count and total weight. This
 explains why the cover identity and the size check are separate.
 
+### Symmetry of the joint sum
+
+The [historical induction](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/SeesawTheorem.lean#L81-L87)
+requires the same weighted sum to be fixed by **every** linear map
+realizing a specified action on its inputs. The [induction step](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/SeesawTheorem.lean#L123-L126)
+moves one cut at a time. Here is its finite signed version.
+
+Write $v(x)$ for the vector at a whole tuple of cut points. In the
+unfolding formula above this is the inner sum over all images. Let
+$\pi$ act separately by a permutation $\pi_j$ at each stage. Check
+that $K v(x)=v(\pi x)$ on each tuple. For matching weights it suffices
+to [reindex the covering representatives](../bend/volume/cover_action.bend)
+at $x_j$ onto those at $\pi_j x_j$. This preserves the count, as in
+[the multiplicity lemma](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/IntegralAsCosetSum.lean#L17-L21).
+With $c(x)=\prod_j D_j/m_j(x_j)$, this gives
+$
+L K\sum_x c(x)v(x)
+=\sum_x c(\pi x)Lv(\pi x)
+=L\sum_x c(x)v(x).
+$
+[The proof](../bend/volume/plan_action.bend) works for any finite
+depth and any later matrix chain $L$. Inside each branch,
+[lift signed equality](../bend/volume/layer_lift.bend) through the
+common weight and addition. [Restore the original order](../bend/volume/layer_exchange.bend)
+at the head of that branch before returning to its parent. This uses
+no independence of the factors of $v$. Each [successive action](../bend/volume/action_word.bend)
+can use different permutations on the same plan. Apply the first
+identity with all later actions included in $L$, then repeat.
+
+[Unfolding](../bend/volume/ordinary_action.bend) gives the same
+positive factor $\prod_j D_j$ on the two sides. [Cancellation](../bend/volume/transfer_action.bend)
+applies after moving negative terms to opposite sides. This proves
+invariance on the original domain even when the stored positive and
+negative parts change.
+
+[Example](../bend/volume/action_sample.bend). Use two copies of the
+five-point cover. Give labels $0,1,2,3,4$ values $0,2,1,0,2$.
+On an ordered pair $(x,y)$, take $b$ from $y$ and $a$ from $x$ when
+$y=2$, otherwise $a=b$. Sum $(ab,a,b,1)$ over all 25 pairs. The
+result is $(45,25,25,25)$. The nine weighted cut tuples give exactly
+four times this vector. Swapping $0,1$ on both cuts changes each
+factor $z$ to $2-z$. The first coordinate becomes $145-100$,
+and its cleared version becomes $580-400$. The example also checks
+the two individual swaps and their composition.
+
+There is a trap in testing only the final vector. Adding $a-b$ to
+$ab$ leaves all four totals unchanged. Yet on the cut tuple $(0,2)$
+each of its four images has $a-b=-1$. The checker rejects this
+matrix with the identity permutation. Thus agreement on the total
+cannot certify the proposed action on the inputs.
+
+The finite result needs the action and the tuple identities. Deriving
+these for the adelic data and constructing the bounded expansion in
+[the good datum argument](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/GoodDatumExists.lean#L118-L132)
+remain open.
+
 ### Counting the reduced matrices
 
 The [unfolding proof](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/SeesawTheorem.lean#L115-L123)

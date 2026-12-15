@@ -307,6 +307,26 @@ rescales the actual binary weights and proves the same normalized
 bound. See the [mixed example](multi_sample.bend) and
 [proof](../../research/short.md#composing-finite-cuts).
 
+[plan_action.ready](plan_action.bend) takes a vector function on
+full routes, a point lookup, a matrix and a list of stages. Each
+stage gives its index, denominator, source labels and paired image
+labels. It checks exact weights, permutations, equal multiplicities
+and the matrix action on the route vectors. Use
+[cover_action.stable](cover_action.bend) to derive the multiplicity
+test from permutations of the representatives covering each point.
+[action_word.fixed](action_word.bend) composes actions sharing one
+source plan, for every later matrix chain and coordinate.
+
+[ordinary_action.ordinary](ordinary_action.bend) uses the unfolding
+laws to cancel the denominator. [transfer_action.direct](transfer_action.bend)
+also accepts a proof that the entire weighted vector is the scaled
+ordinary vector. [The two-axis example](action_sample.bend) checks
+the generic unfolding implication and uses this direct certificate
+on the 25 pairs. Bend 2.0.41 reported a kernel specialization mismatch
+for the nested callback in the concrete unfolding call. The direct
+certificate checks the exact vector equality by reduction. See
+[the derivation](../../research/short.md#symmetry-of-the-joint-sum).
+
 When the cut points come with matrix representatives,
 [level_image](level_image.bend) checks the number of entries and
 distinguishes their reductions using [radix packing](../math/radix.bend).

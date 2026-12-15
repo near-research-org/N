@@ -43,13 +43,16 @@ def length(~shift: Nat -> Nat -> Nat,+k: Nat,+js: R.Labels) ->
 def stable(~back: Nat -> Nat -> Nat,~shift: Nat -> Nat -> Nat,+c: Cut,+t: Nat,+k: Nat) -> Bool:
   R.perm(move(~shift,k,hits(~back,c,t)),hits(~back,c,back(k,t)))
 
+def bijection(~shift: Nat -> Nat -> Nat,+k: Nat,+js: R.Labels,+xs: R.Labels,
+              h: {R.perm(move(~shift,k,js),xs) == True{} : Bool}) ->
+  {size(js) == size(xs) : Nat}:
+  %length(~shift,k,js) : {_ == size(xs) : Nat}
+  R.exchange(~Nat,~one,0n,False{},move(~shift,k,js),xs,h)
+
 def preserved(~back: Nat -> Nat -> Nat,~shift: Nat -> Nat -> Nat,+c: Cut,+t: Nat,+k: Nat,
               h: {stable(~back,~shift,c,t,k) == True{} : Bool}) ->
   {count(~back,c,t) == count(~back,c,back(k,t)) : Nat}:
-  +js = hits(~back,c,t)
-  +xs = hits(~back,c,back(k,t))
-  %length(~shift,k,js) : {_ == size(xs) : Nat}
-  R.exchange(~Nat,~one,0n,False{},move(~shift,k,js),xs,h)
+  bijection(~shift,k,hits(~back,c,t),hits(~back,c,back(k,t)),h)
 
 def weight(den: Nat,m: Nat) -> B.Bits:
   match m:

@@ -160,6 +160,10 @@ when the action has a common fixed point.
 finite depth to inputs depending jointly on all labels. It multiplies
 the weight bounds and clears the denominators to a common power
 given the local divisibility witnesses.
+[Symmetry of the joint sum](short.md#symmetry-of-the-joint-sum)
+lifts actions checked on whole tuples through all stages. Each
+generator can permute different inputs. Cancelling the common
+denominator transfers the result to the original domain.
 [The matrix count](short.md#counting-the-reduced-matrices) derives
 the uniform bound for the empty set of twist places when the supplied
 representatives reduce to distinct matrices. It also bounds the

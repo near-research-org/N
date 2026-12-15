@@ -196,10 +196,8 @@ def fixed(+i: Nat,+k: J.Step,+ks: J.Steps,+den: Nat,+xs: Table,+dst: R.Labels,
 
 def observe(i: Nat,ks: J.Steps,t: T.Tree) -> C.Atom: Z.normal(S.at(J.run(ks,T.direct(t)),i))
 
-def invariant(+i: Nat,+k: J.Step,+ks: J.Steps,+den: Nat,+xs: Table,+dst: R.Labels,
-              h: {accepted(k,den,xs,dst) == True{} : Bool}) ->
-  {observe(i,k <> ks,sum(den,xs)) == observe(i,ks,sum(den,xs)) : C.Atom}:
-  +t = sum(den,xs)
+def unchanged(+i: Nat,+k: J.Step,+ks: J.Steps,+t: T.Tree,h: Related(i,k,ks,t,t)) ->
+  {observe(i,k <> ks,t) == observe(i,ks,t) : C.Atom}:
   +us: J.Steps = k <> ks
   +x = S.at(J.run(us,T.direct(t)),i)
   +y = S.at(J.run(ks,T.direct(t)),i)
@@ -209,4 +207,9 @@ def invariant(+i: Nat,+k: J.Step,+ks: J.Steps,+den: Nat,+xs: Table,+dst: R.Label
   +d = T.value(True{},i,ks,t)
   %Equal.sym(C.Atom,Z.normal(x),Z.reduced(a,b),E.reduced(x)) : {_ == Z.normal(y) : C.Atom}
   %Equal.sym(C.Atom,Z.normal(y),Z.reduced(c,d),E.reduced(y)) : {Z.reduced(a,b) == _ : C.Atom}
-  D.normal(a,b,c,d,fixed(i,k,ks,den,xs,dst,h))
+  D.normal(a,b,c,d,h)
+
+def invariant(+i: Nat,+k: J.Step,+ks: J.Steps,+den: Nat,+xs: Table,+dst: R.Labels,
+              h: {accepted(k,den,xs,dst) == True{} : Bool}) ->
+  {observe(i,k <> ks,sum(den,xs)) == observe(i,ks,sum(den,xs)) : C.Atom}:
+  unchanged(i,k,ks,sum(den,xs),fixed(i,k,ks,den,xs,dst,h))
