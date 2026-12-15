@@ -83,22 +83,6 @@ body { margin:0; background:#10100f }
 }
 .cinema .disc svg { width:42%; fill:currentColor; }
 .cinema .listen:hover .disc { background:var(--gold); }
-.cinema .paris img {
-  width:100%; height:100%; object-fit:cover; object-position:50% 62%;
-  filter:sepia(.24) saturate(.74);
-}
-.cinema .paris::after { content:""; position:absolute; inset:0; background:linear-gradient(60deg,#0e0e0cf5 8%,#08080690 47%,transparent 85%); }
-.cinema .location {
-  position:absolute; z-index:1; left:9.3%; top:48%; transform:translateY(-50%);
-}
-.cinema .city { font-size:min(13cqw,21cqh); letter-spacing:-.05em; line-height:1.07; }
-.cinema .congress-name { margin-top:.48em; font-style:italic; font-size:min(2.7cqw,4.8cqh); }
-.cinema .publication { background:#201d19; }
-.cinema .publication img {
-  position:absolute; width:min(38cqw,60cqh); left:8%; top:49%; transform:translateY(-50%);
-  box-shadow:0 12px 70px #0007; filter:sepia(.28) brightness(.91);
-}
-.cinema .catalogue { position:absolute; left:51%; top:45%; width:40%; transform:translateY(-50%); }
 .cinema .captions {
   position:absolute; bottom:14%; left:50%; transform:translateX(-50%); width:max-content; max-width:82%;
   line-height:1.4; font-size:clamp(15px,min(1.85cqw,3.8cqh),35px); text-align:center; text-wrap:balance;
@@ -114,7 +98,7 @@ body { margin:0; background:#10100f }
 }
 .cinema.idle :is(header,.controls) { opacity:0; pointer-events:none; }
 .cinema.idle .dubs { pointer-events:none; }
-.cinema.idle .stage, .cinema.idle #film-spin { cursor:none; }
+.cinema.idle .stage { cursor:none; }
 .cinema.idle .captions { bottom:max(5%,env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: no-preference) {
   .cinema :is(header,.controls) { transition:opacity .18s ease, transform .22s ease; }
@@ -171,37 +155,29 @@ body:has(.cinema.theater) { overflow:hidden; }
 
 .cinema .stage > div { position:absolute; inset:0; }
 .cinema .slogan em { color:var(--gold); }
-.cinema .history,.cinema .comparison {
+.cinema .comparison {
   display:flex; flex-direction:column; justify-content:center; align-items:center;
   padding-bottom:10cqh; text-align:center;
 }
 .cinema .comparison .eyebrow {
-  position:absolute; top:15cqh; max-width:88%; text-wrap:balance;
+  position:absolute; top:11.6cqh; max-width:88%; text-wrap:balance;
   font-size:clamp(12px,min(1.35cqw,2.5cqh),24px);
 }
 .cinema .spins {
   display:flex; width:100%; align-items:center; justify-content:center;
-  position:absolute; top:46%; transform:translateY(-50%);
+  position:absolute; top:42%; transform:translateY(-50%);
 }
-.cinema .spin { position:relative; min-width:0; flex:0 1 min(48cqw,60cqh); }
-.cinema .spin:only-child { flex-basis:min(100cqw,72cqh); }
+.cinema .spin { position:relative; min-width:0; flex:0 1 min(48cqw,53cqh); }
+.cinema .spin:only-child { flex-basis:min(98cqw,57cqh); }
 .cinema .spin canvas {
   display:block; width:100%; height:auto; touch-action:none; cursor:grab;
-  mask-image:radial-gradient(ellipse 50% 51%,#000 74%,transparent 100%);
+  mask-image:radial-gradient(ellipse 50% 51%,#000 91%,transparent 100%);
 }
 .cinema .spin canvas:active { cursor:grabbing; }
-.cinema .spin em { position:absolute; top:96%; left:0; width:100%; font-size:min(2.35cqw,4.4cqh); }
+.cinema .spin em { position:absolute; top:96%; left:0; width:100%; font-size:min(2.3cqw,3.6cqh); text-wrap:balance; }
 .cinema .spin+.spin em { color:var(--gold); }
-.cinema .catalogue .question { margin:.65em 0; font-size:min(3.55cqw,6cqh); line-height:1.08; text-wrap:balance; }
-.cinema .catalogue em,.cinema .history p { font-size:min(2.3cqw,4.15cqh); font-style:italic; color:#e5dbcb; }
-.cinema .history { background:radial-gradient(ellipse 90% 90% at 50% 0,#382b20,#10100f); }
-.cinema .people { display:flex; width:85%; margin:7cqh 0 3cqh; justify-content:center; font-size:min(5.5cqw,10cqh); }
-.cinema .people span { flex:1; }
-.cinema .people em { display:block; font-variant-numeric:oldstyle-nums; font-size:1.32em; color:var(--gold); }
-.cinema .people span+span { border-left:1px solid #f7f1e65c; }
-.cinema .history p { width:68%; text-wrap:balance; }
-.cinema .captions { max-width:min(84%,68ch); }
-.cinema .idle canvas { cursor:none; }
+.cinema .captions { max-width:min(84%,58ch); }
+.cinema.idle canvas { cursor:none; }
 @media (prefers-reduced-motion:no-preference) {
   .cinema .stage > div { animation:reveal .5s ease-out both; }
   @keyframes reveal { from {opacity:0} to {opacity:1} }
@@ -217,22 +193,14 @@ body:has(.cinema.theater) { overflow:hidden; }
   .cinema .listen { justify-content:center; margin-top:3cqh; }
   .cinema .disc { width:min(10cqw,6cqh); }
   .cinema .eyebrow { font-size:clamp(10px,2.3cqw,16px); letter-spacing:.09em; }
-  .cinema .city { font-size:20cqw; }
-  .cinema .congress-name { max-width:79cqw; font-size:5cqw; }
-  .cinema .publication img { width:min(47cqw,25cqh); top:25%; left:50%; transform:translate(-50%,-50%); }
-  .cinema .catalogue { width:90%; left:5%; top:56%; text-align:center; }
-  .cinema .catalogue .question { font-size:6cqw; }
-  .cinema .catalogue em,.cinema .history p { font-size:4.5cqw; }
-  .cinema .people { width:99%; font-size:7.5cqw; }
-  .cinema .people em { font-size:1.3em; }
   .cinema .spins { top:43%; }
-  .cinema .spin em { top:105%; font-size:4cqw; }
+  .cinema .spin em { top:100%; font-size:4.5cqw; }
   .cinema .captions { max-width:94%; font-size:clamp(12px,3.65cqw,21px); }
 }
 @container (height < 440px) {
   .cinema .comparison .eyebrow { top:13%; font-size:10px; }
-  .cinema .spins { top:42%; }
-  .cinema .spin { flex-basis:48cqh; }
-  .cinema .spin:only-child { flex-basis:58cqh; }
+  .cinema .spins { top:39%; }
+  .cinema .spin { flex-basis:43cqh; }
+  .cinema .spin:only-child { flex-basis:45cqh; }
   .cinema .captions { bottom:17%; font-size:12px; max-width:94%; }
 }

@@ -4,7 +4,7 @@ import './style.css'
 
 export const metadata: Metadata = {
   title: 'Problema 1 · La hipótesis del continuo',
-  description: 'La primera pregunta de Hilbert, la independencia de la hipótesis del continuo y la construcción de una ruta que falta en cualquier lista.',
+  description: '¿Hay un tamaño de infinito entre las vueltas de una flecha que gira para siempre y los instantes de una sola vuelta? El primer problema de Hilbert en 𝒩.',
 }
 
 export default function Layout({children}: {children: ReactNode}) {

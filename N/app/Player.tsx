@@ -5,11 +5,11 @@ import Scene from "./1/Scene"
 import timing from "./1/timing.json"
 
 type Lang = "es" | "en"
-type Cue = Record<Lang, string> & { start: number, end: number, chapter: number }
+type Cue = typeof timing[number]
 const cues: Cue[] = timing
 const duration = cues[cues.length - 1].end
 const chapters = cues.filter((cue, i) => !i || cue.chapter !== cues[i-1].chapter)
-const track = (lang: Lang) => (process.env.NEXT_PUBLIC_BASE_PATH ?? "/hilbert-problems") + "/" + lang + ".mp3"
+const track = (lang: Lang) => (process.env.NEXT_PUBLIC_BASE_PATH ?? "/hilbert-problems") + "/" + lang + ".mp3?v=" + duration
 const clamp = (x: number, low = 0, high = 1) => Math.max(low, Math.min(high, x))
 const clock = (t: number) => Math.floor(t/60) + ":" + String(Math.floor(t%60)).padStart(2, "0")
 function cueAt(time: number) {
@@ -21,7 +21,7 @@ function cueAt(time: number) {
 const copy = {
   es: {
     title: "Problema 1 · La hipótesis del continuo", language: "Idioma",
-    names: ["La pregunta", "La respuesta clásica", "La reformulación en 𝒩", "La ruta que falta"],
+    names: ["Dos infinitos", "Una lista", "Media vuelta", "¿Hay otro?"],
     play: "Reproducir", pause: "Pausar", again: "Volver a reproducir",
     back: "Retroceder 10 segundos", ahead: "Avanzar 10 segundos",
     mute: "Silenciar", unmute: "Activar sonido", cc: "Subtítulos", chapters: "Capítulos",
@@ -30,7 +30,7 @@ const copy = {
   },
   en: {
     title: "Problem 1 · The continuum hypothesis", language: "Language",
-    names: ["The question", "The classical answer", "The question in 𝒩", "The missing path"],
+    names: ["Two infinities", "A list", "Half a turn", "A third size?"],
     play: "Play", pause: "Pause", again: "Replay", back: "Back 10 seconds", ahead: "Forward 10 seconds",
     mute: "Mute", unmute: "Unmute", cc: "Captions", chapters: "Chapters",
     full: "Fullscreen", exit: "Exit fullscreen", seek: "Playback position",
@@ -259,9 +259,9 @@ export default function Player() {
         const width = (e.target as HTMLElement).clientWidth
         setAngle({ yaw:start.yaw+dx*5/width, pitch:clamp(start.pitch-dy*4/width,-1.3,1.3) })
       }}>
-      <Scene {...{ time, lang, index, progress, poster, paused, ...angle }}/>
+      <Scene {...{ lang, scene:cue.scene, progress, poster, ...angle }}/>
     </div>
-    <div className="captions" aria-live="off">{failed ? txt.error : cc && !poster && !ended && time >= cue.start && time < cue.end && cue[lang]}</div>
+    <div className="captions" aria-live="off">{failed ? txt.error : cc && !poster && !ended && time >= cue.start && time < cue.end && cue.parts[lang].findLast(part => part.at <= progress)?.text}</div>
     <div className="controls">
       <div className="rail">
         <div className="progress" style={{ "--done": 100*time/duration+"%" } as CSSProperties}/>
