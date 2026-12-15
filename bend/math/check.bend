@@ -7,6 +7,8 @@ import ./reduce.bend as R
 import ./hasse.bend as H
 import ./eta.bend as E
 import ./log_proof.bend as Log
+import ./multiplicity.bend as V
+import ./local.bend as Local
 
 def residue() -> Q.same(H.regular(0n),Q.natural(1n)): {==}
 def at_zero() -> Q.same(H.zeta(0n),Q.frac(0n,1n,1n)): {==}
@@ -46,3 +48,14 @@ def negative_reduced() -> {R.normal(Q.frac(2n,14n,17n)) == Q.frac(0n,2n,2n) : Q.
 def unit_reduced() -> {R.normal(Q.frac(12n,3n,8n)) == Q.natural(1n) : Q.Q}: {==}
 def zero_reduced() -> {R.normal(Q.frac(5n,5n,6n)) == Q.natural(0n) : Q.Q}: {==}
 def coprime() -> {R.normal(Q.frac(34n,0n,54n)) == Q.frac(34n,0n,54n) : Q.Q}: {==}
+
+# 54 = 3^3 * 2, with three exact divisions. Leading zero bits on
+# the same input leave the scan unchanged.
+def padded() -> B.Bits:
+  B.Digit{False{},B.Digit{True{},B.Digit{True{},B.Digit{False{},
+    B.Digit{True{},B.Digit{True{},B.Digit{False{},B.End{}}}}}}}}
+
+def order_three() -> V.Factors(54n,1n,3n):
+  V.exact(padded(),1n,{==})
+
+def sixteenths() -> {Local.order(Local.denominator(Q.frac(0n,3n,15n)),0n) == 4n : Nat}: {==}

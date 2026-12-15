@@ -19,6 +19,25 @@ column totals. The `transfer` and `attach` lemmas carry signed bounds
 using pairs of natural numbers. [The height comparison](../rh/places.bend)
 uses all three with local determinant and index readings.
 
+## Local orders
+
+[The factor counter](local.bend) implements the multiplicities in
+`3bf9ddd:nc/nt/grh/short_forms.n` by repeated division. Supply the
+modulus as its value minus two. For each positive binary input,
+[the proof](multiplicity.bend) gives one exact division per counted
+factor followed by a remainder strictly between zero and the modulus.
+Each exact division removes at least one significant bit, so the bit
+width suffices even when the input has leading zeros. Zero has no
+finite order. The raw counter returns zero for it and the determinant
+application tests for zero separately.
+
+[Modular units](units.bend) carries an inverse and the quotient in
+the equation `d*u = 1 + k*p`. It proves closure under multiplication
+and excludes divisibility by the modulus. The order proof uses the
+same [binary long division](../primes/euclid.bend) as the prime scan.
+These arithmetic statements hold for every modulus at least two.
+The interpretation as a prime valuation uses a prime modulus.
+
 ## Fixed-point logarithms for the prime scan
 
 For positive integer $n$ pass the bits of $n-1$ to `log(places,pred)`
