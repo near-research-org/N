@@ -58,6 +58,9 @@ For the ingredients see [the Hasse continuation](series.md),
 [archived analytic development](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/PrimeError.lean#L69).
 The [integer anchor](anchor.md) shows how the normalization follows
 from the historical estimate even when no constant is specified.
+At level 18480 the [integer transform](transform.md) uses the same
+continuation to compute the two readings from prime powers alone,
+given a twist, exponent, center and spin directions.
 
 ## A second scale in every sufficiently long window
 

@@ -73,8 +73,10 @@ choose rational inputs changing **both** sums by less than $1/(i+2)$.
 For instance take the first common dyadic refinement meeting this
 tolerance. Exact unitarity of the rational approximations is unnecessary.
 This constructs a sequence of finite rational waves, with both errors
-at most $2/(i+2)$. The existence argument uses the actual analytic
-coefficients. It supplies no numerical truncation index for unknown data.
+at most $2/(i+2)$. This general argument uses the analytic coefficients.
+For the zeta benchmark the [integer construction](transform.md) instead
+obtains the amplitudes from prime powers and fixes all truncations in
+advance. There the modulus of the spin step also carries the pole radius.
 
 ## What Bend excludes
 

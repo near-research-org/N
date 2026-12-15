@@ -58,3 +58,36 @@ obstruction used in [the nearest-pole argument](../../research/rays.md).
 Euler factors in the [twist argument](../../research/twist.md).
 The continuous analysis linking those statements to L-functions remains
 outside the kernel.
+
+## From an integer interval to a wave
+
+[The sampler](transform.bend) takes an auxiliary prime, an exponent
+parameter and an integer center. At each index it determines the integer
+interval, binary precision and number of terms. Only the initial and
+step spins are supplied separately. The [prime scan](../primes/sums.bend)
+counts a power of a prime with the logarithm of its base. Each amplitude
+comes from the [gap below the maximum](../primes/record.bend) in that
+interval. The [convergence proof](../../research/transform.md) explains
+why this also works without knowing the limiting constant.
+
+For the [tests](samples.bend) take $d=9239$, $k=13$, center 2.
+At index 3 the program visits 3 through 6. Starting at 1 and stepping
+by $i$, the kernel checks projection $1417/262144$ and radial reading
+$9609/262144$. These observations are too early to include a prime
+contribution. Run `bend bend/analytic/samples.bend` for a larger test
+that includes the first nonsplit prime in the progression.
+
+| Order | Weights at 258720, 258721, 258722 | Amplitude numerator |
+|---|---|---:|
+| 0 | 0, 532, 868 | 160702961090 |
+| 1 | 0, 3315, 5409 | 401160061944 |
+| 2 | 0, 10329, 16853 | 708109735430 |
+
+Here $u=1$ and the common denominator is $2^{64}$. The contribution
+at 258721 has factor $1/r-1/n=0$ on arrival and changes the next row.
+The three numerators are the integer square roots of the row totals
+times $2^{64}$. The executable compares the entire amplitude list
+with these fractions. It returns `True{}` and is also run with the
+fresh spin table by `python/orbits.py`. Evaluating that whole equality
+in the Bend 2.0.41 kernel exceeded its reduction limit. This is a
+runtime check. The choice of 9239 tests arithmetic only.

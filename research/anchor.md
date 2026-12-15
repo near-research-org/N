@@ -6,6 +6,8 @@ under the usual interpretation of its rational names. The implication
 does **not** prove the input estimate. The [main reduction](riemann.md)
 only needs the modulus-one case and gets its estimate directly on real
 scales. This note handles the stronger historical quantifiers.
+For the zeta case a [window maximum](transform.md) recovers the
+normalization from the one-sided bound alone and supplies a rate.
 
 ## What the input means
 

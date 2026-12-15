@@ -78,7 +78,8 @@ Suppose $\zeta(\rho)=0$ with $\Re\rho>1/2$ and $\rho\ne1$. Choose an
 integer $k\ge13$ so $\beta=1/2+1/(2k)<\Re\rho$. The bound just obtained
 is $R_M(x)\le x^{\beta-1}$ eventually for each prime in the chosen
 class. The threshold may depend on $d$ and $k$. Choose the [same twist](analytic.md#choosing-one-twist)
-for the geometry and the transform. The [nearest-pole argument](rays.md)
+for the geometry and the transform. The [prime-window version](transform.md)
+of the [nearest-pole argument](rays.md)
 excludes a zero of the regularized principal L-function modulo $M$ there.
 But raising the level from 1 just multiplies ζ by the finite Euler factors
 $1-p^{-s}$ at primes dividing $M$, and the regularization factor is finite
@@ -102,8 +103,10 @@ external construction. The [frame test](spread.md)
 also needs the amplitude, projection and ramification estimates at every
 required scale. The [analytic window](analytic.md), [twist](twist.md)
 and functional equation still need native proofs. For the one-sided
-criterion, Bend checks the [sequence obstruction](rays.md). Connecting
-the two analytic limits to that obstruction is still in prose.
+criterion, Bend checks the [sequence obstruction](rays.md) on
+[waves computed from prime powers](../bend/analytic/transform.bend).
+The [convergence argument](transform.md) uses a fixed schedule and a
+measured maximum. Its estimates and the two analytic limits are in prose.
 The [historical integer-window implication](anchor.md) also has a
 written proof, conditional on the integer estimate. The [prefix reduction](../bend/flow/README.md) needs the geometric estimate
 only at the running masses. The [fourth-power variant](fourth-powers.md)
