@@ -20,7 +20,9 @@ $2\sum_{j<I}r^{2j+1}/(2j+1)$. Its tail lies between zero and
 $2r^{2I+1}/((2I+1)(1-r^2))$ by geometric summation. Integration of
 $2/(1-r^2)$ identifies its limit as $\log(m+1)$. Finite sums therefore
 also give the product-log identity in `scale_log.n` including the empty
-product. On bounded complex inputs $|z|\le R$ the exponential truncation
+product. The [Bend proof](logarithms.md) uses a different sequence with
+the same limit and gives explicit thresholds. On bounded complex inputs
+$|z|\le R$ the exponential truncation
 has error at most $e^R R^{I+1}/(I+1)!$. For fixed outer truncations these
 facts and continuity of finite arithmetic give the displayed samples as
 the inner index tends to infinity. No interchange of truncation indices is

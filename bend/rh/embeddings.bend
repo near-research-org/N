@@ -204,13 +204,11 @@ def Price(+degree: Nat,+sites: F.Sites,+k: Nat,+ns: F.Powers,+ds: F.Powers,+es: 
       M.Le(Nat.add(Z.pos(cost(ys)),Nat.add(fees(True{},es),i)),
            Nat.add(Z.neg(cost(ys)),Nat.add(fees(False{},es),j)))))
 
-def pay(+degree: Nat,+sites: F.Sites,+k: Nat,+ns: F.Powers,+ds: F.Powers,+es: V.Fees,
-        +i: Nat,+j: Nat,an: Aligned(sites,ns,es),ad: Aligned(sites,ds,es),
-        h: Price(degree,sites,k,ns,ds,es,i,j)) ->
+def settle(+sites: F.Sites,+k: Nat,+ns: F.Powers,+ds: F.Powers,+es: V.Fees,
+           +i: Nat,+j: Nat,an: Aligned(sites,ns,es),ad: Aligned(sites,ds,es),
+           h: M.Le(Nat.add(weight(k,sites,ns),Nat.add(fees(True{},es),i)),
+                   Nat.add(weight(k,sites,ds),Nat.add(fees(False{},es),j)))) ->
   M.Le(Nat.add(V.bill(True{},k,sites,ns,es),i),Nat.add(V.bill(False{},k,sites,ds,es),j)):
-  (+ys,both) = h
-  (_,rest) = both
-  (inf,budget) = rest
   +p = weight(k,sites,ns)
   +m = weight(k,sites,ds)
   +a = fees(True{},es)
@@ -223,8 +221,22 @@ def pay(+degree: Nat,+sites: F.Sites,+k: Nat,+ns: F.Powers,+ds: F.Powers,+es: V.
     M.Le(_,Nat.add(Nat.add(m,b),j))
   %Equal.sym(Nat,Nat.add(Nat.add(m,b),j),Nat.add(m,Nat.add(b,j)),P.assoc(m,b,j)) :
     M.Le(Nat.add(p,Nat.add(a,i)),_)
-  V.cancel(p,m,Z.neg(cost(ys)),Z.pos(cost(ys)),Nat.add(a,i),Nat.add(b,j),
-           arch(ys,p,m,inf),budget)
+  h
+
+def pay(+degree: Nat,+sites: F.Sites,+k: Nat,+ns: F.Powers,+ds: F.Powers,+es: V.Fees,
+        +i: Nat,+j: Nat,an: Aligned(sites,ns,es),ad: Aligned(sites,ds,es),
+        h: Price(degree,sites,k,ns,ds,es,i,j)) ->
+  M.Le(Nat.add(V.bill(True{},k,sites,ns,es),i),Nat.add(V.bill(False{},k,sites,ds,es),j)):
+  (+ys,both) = h
+  (_,rest) = both
+  (inf,budget) = rest
+  +p = weight(k,sites,ns)
+  +m = weight(k,sites,ds)
+  +a = fees(True{},es)
+  +b = fees(False{},es)
+  settle(sites,k,ns,ds,es,i,j,an,ad,
+    V.cancel(p,m,Z.neg(cost(ys)),Z.pos(cost(ys)),Nat.add(a,i),Nat.add(b,j),
+             arch(ys,p,m,inf),budget))
 
 def Witness(~a: @+x:Z.Place -> Nat,~b: @+x:Z.Place -> Nat,
             +f: B.Row,+sites: F.Sites,groups: G.Groups,i: Nat,j: Nat) -> Type:

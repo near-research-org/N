@@ -127,7 +127,7 @@ def verify(turn, source=BEND):
         sample = library/'analytic'/'samples.bend'
         result = run(['bend', str(sample)], capture_output=True, text=True)
         if result.returncode or result.stdout.strip() != 'True{}':
-            raise ArithmeticError(f'Prime sample failed\n{result.stdout}{result.stderr}')
+            raise ArithmeticError(f'Prime or norm logarithm sample failed\n{result.stdout}{result.stderr}')
         print(sample.relative_to(library), 'matched at runtime')
         if previous != turn.module():
             raise ArithmeticError('Recorded inputs differ from the current flight')

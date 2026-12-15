@@ -80,6 +80,20 @@ two [integer inequalities](floor.bend) defining a floor. The [real
 error estimate](../../research/transform.md#integer-arithmetic-and-error)
 of $4(e+1)/S$ follows by geometric summation in prose.
 
+## Logarithms for the product formula
+
+[`word_log.bend`](word_log.bend) takes a precision index and the
+predecessor bits of a positive integer. Use `read` for an integer
+and `ratio` for two such words. It multiplies the measured logarithm
+of two by the leading bit position of the $(i+1)$st power and divides
+by $(i+1)2^i$. The [Cauchy proof](log_cauchy.bend) gives an explicit
+threshold for every requested accuracy. [The product theorem](product_log.bend)
+handles arbitrary finite lists with multiplicities and
+[the signed version](log_formula.bend) uses the observed orders of a
+fraction. See the [full argument](../../research/logarithms.md) for
+the bounds, the connection to the archived series and the use of
+these readings in a height certificate.
+
 ## A test that distinguishes the old example from ζ
 
 `4f7cf9d:riemann/rh/ZetaSystem.lean:309–348` makes its example's only

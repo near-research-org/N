@@ -211,6 +211,9 @@ existence of the required auxiliaries and factorizations, the bounds
 at the embeddings, and the estimates for the prices at arbitrary
 scales remain external. In particular, selecting convenient weights
 does not establish an estimate for the natural logarithm.
+The [logarithmic price check](logarithms.md#paying-for-a-norm) now
+derives the weights from the primes in a second run and includes the
+finite rounding allowance in these three bounds.
 
 ## A rational example
 

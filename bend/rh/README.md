@@ -131,6 +131,13 @@ allowances work. The [derivation](../../research/heights.md#checking-the-auxilia
 lists the remaining hypotheses. The factors, weights and window in
 this example are illustrative.
 
+[A second run](log_example.bend) recomputes the weights from the prime
+moduli and passes the same two-axis selection through all three
+[logarithmic price checks](log_price.bend). The upper bound pays a
+one-sided rounding allowance for factors of the denominator. The
+[calculation for 1/54](../../research/logarithms.md#paying-for-a-norm)
+shows why omitting it can give a false upper bound.
+
 The [scale test](scale.bend)
 uses a strict power comparison to bound the column count before
 rounding. A [second path](batch_ceiling.bend) reads the rounded

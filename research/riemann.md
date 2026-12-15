@@ -124,8 +124,12 @@ derives these last three estimates from auxiliary norm factorizations,
 local inequalities and total prices. The [finite embedding proof](heights.md#summing-the-embeddings)
 derives the prices from individual allowances, proves nonnegativity
 for the constant family one and checks a quadratic example with
-two images per prime. The actual fields, embeddings and analytic
-estimates at every scale remain open inside N.
+two images per prime. [The logarithm proof](logarithms.md) supplies
+convergent prime readings and a product law for those readings,
+including signed fractions. Bend checks a second run of the selector
+with these weights and a finite rounding allowance. Identifying the
+limit with the real logarithm is in prose. The actual fields,
+embeddings and analytic estimates at every scale remain open inside N.
 The link to actual complex subspaces and the real tolerance is in
 [the selection argument](filling.md). The [analytic window](analytic.md), [twist](twist.md)
 and functional equation still need native proofs. For the one-sided

@@ -1,4 +1,8 @@
 import Base
+import ./word_log.bend as WordLog
+import ./log_cauchy.bend as Cauchy
+import ./log_formula.bend as Formula
+import ./product_log.bend as ProductLog
 import ./quad_order.bend as QuadOrder
 import ./wide.bend as Wide
 import ../adder/binary.bend as B
@@ -93,3 +97,17 @@ def omitted(-T: Type,h: Sites.Complete([Sites.At{0n,1n}],padded(),[1n])) -> T:
   (_,both) = h
   (eq,_) = both
   M.impossible(T,%eq : M.Le(3n,_) {==})
+
+# Quantify over the requested accuracy even for an unreduced fraction.
+def rational_log(+k: Nat) -> Formula.Formula(support(),padded(),B.encode(12n),k):
+  Formula.formula(support(),padded(),B.encode(12n),[1n,3n],[2n,1n],k,top(),bottom())
+
+def empty_log(+k: Nat) -> ProductLog.ProductLog([],[],k): ProductLog.eventually([],[],k,{==})
+
+def logs(+k: Nat) -> Cauchy.Cauchy(54n,k): Cauchy.cauchy(54n,k,{==})
+
+def recomputed() ->
+  {ProductLog.primes(3n,4n,[Sites.At{0n,99n},Sites.At{1n,0n}]) ==
+   [Sites.At{0n,20n},Sites.At{1n,30n}] : Sites.Sites}: {==}
+
+def unit() -> {ProductLog.denominator(3n) == 32n : Nat}: {==}

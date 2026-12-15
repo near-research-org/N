@@ -3,6 +3,7 @@ import ../adder/binary.bend as B
 import ../math/rational.bend as Q
 import ../math/complex.bend as Z
 import ../math/log.bend as L
+import ../math/word_log.bend as W
 import ../math/dyadic.bend as Y
 import ../primes/class.bend as A
 import ../primes/division.bend as D
@@ -44,5 +45,16 @@ def matches(xs: List<&2,Q.Q>,ys: List<&2,Q.Q>) -> Bool:
     case a <> as1 b <> bs: same(a,b) && matches(as1,bs)
     case _ _: False{}
 
-# Full 64-bit sample at runtime. The kernel checks the smaller wave above.
-def main() -> Bool: matches(F.amplitudes(problem(),near()),expected())
+# The same 243/16 as the reference determinant. At 64 places, the
+# powers 243^65 and 16^65 have leading bits at 515 and 260. Their
+# shared multiplier is 12786308645202655659.
+def reference() -> Q.Q:
+  x = byte(byte(byte(byte(byte(byte(byte(byte(byte(B.encode(1n),100n),248n),134n),55n),139n),20n),97n),195n),1n)
+  y = byte(byte(byte(byte(byte(byte(byte(byte(B.encode(180n),55n),224n),87n),177n),22n),183n),145n),172n)
+  Q.Ratio{x,y,L.prev(Y.shift(64n,B.encode(65n)))}
+
+def norm_log() -> Bool: same(W.ratio(64n,B.encode(242n),B.encode(15n)),reference())
+
+# Full 64-bit samples at runtime. The kernel checks the smaller wave
+# above and the logarithm implementation for arbitrary input words.
+def main() -> Bool: norm_log() && matches(F.amplitudes(problem(),near()),expected())
