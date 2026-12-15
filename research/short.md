@@ -75,3 +75,59 @@ Here $B,z\ge0$ and $z\le Z$ by [filling](filling.md).
 The word equalities and the use of nonnegative factors are checked in
 Bend. The input estimates, existence of the columns and the interpretation
 of the Gram bound remain outside that check.
+
+## Constructing the scale in Bend
+
+The direct route implements the scale construction from
+`3bf9ddd:nc/nt/grh/short_forms.n` and `3bf9ddd:nc/nt/grh/scale_log.n`.
+Give [the constructor](../bend/rh/normalize.bend) a finite list of
+primes with pairwise modular inverses and rational data
+$A_p=a_p/d$, $F_p=b_p/d$ on a common positive denominator $d$. It builds
+$$
+q=\prod_p p^{\lfloor(a_p-b_p)/d\rfloor}
+$$
+by binary division and multiplication. This is one fixed rational for
+every log precision. The [order proof](../bend/math/scale_product.bend)
+divides its numerator and denominator back at each site. At another
+prime it gives order zero from inverses for the active factors.
+
+Let $Q_i$ be the signed sum of the recovered orders times the measured
+prime logs, in units $1/((i+1)2^i)$. Use the same weights for $A_i,F_i$.
+`floor` proves $Q_i+F_i\le A_i$ at every precision. `eventually`
+uses the [product law](logarithms.md) to replace $Q_i$ by the direct
+reading of $q$ with error at most $1/(1+k)$ in log units, eventually
+for each $k$. This step allows either sign of the log.
+
+Write $h'=h_0+K$ and $g=h+K$ with the common height shift $K$.
+Use $p'$ for the cost of projection. [The cost proof](../bend/rh/short_cost.bend)
+takes the projected estimate in shifted units and derives
+$$
+y+K\le h'+2B+p'+2(Q_i+F_i)
+\le h'+4B+p'\le g.
+$$
+It uses $A_i\le B$, $h'+L\le g+B$ and $5B+p'\le L$. Each determinant
+fee must also be at most $z$ times its **own** weighted loss. Adding
+gives $\delta\le zA_i\le zB$. [The direct endgame](../bend/rh/endgame.bend)
+applies the first bound to the selected rank and uses the second
+for those same determinant sites.
+
+In [the example](../bend/rh/short_example.bend) the two-axis selector
+returns two columns. At precision 3 the following values use units of
+$1/32$ for weighted quantities.
+
+| Prime | Loss | Gain | Order | Log weight | Weighted loss | Fee |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 0 | 1/2 | −1 | 20 | 0 | 0 |
+| 3 | 1/2 | 7/2 | −3 | 30 | 15 | 30 |
+
+Thus $q=1/54$, $Q_i=-110$, $F_i=115$ and $A_i=B=15$. Truncating
+$-1/2$ to zero would give $1/27$ and require $25\le15$. Removing
+the loss at 3 would leave its fee unpaid. With $h'=9$, $p'=5$
+and $L=80$ the projected bound is $54$, the row ceiling is $74$
+and the index attains $2B=30$. The selector and height proofs then
+give $169\le 8L$.
+
+This example uses chosen rational data. The general construction leaves
+the projected estimate, fee tests, loss budget and height inequalities
+as inputs. The symbolic proof above still lists `Floor` and `LocalIndex`
+as premises. Neither route produces the geometric data at all scales.

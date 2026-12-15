@@ -15,6 +15,9 @@ import ./log_proof.bend as Log
 import ./multiplicity.bend as V
 import ./local.bend as Local
 import ./profile.bend as Sites
+import ./scale_product.bend as Scale
+import ./copowers.bend as Co
+import ./signed_floor.bend as SignedFloor
 import ./units.bend as Units
 import ../adder/monotone.bend as M
 
@@ -111,3 +114,18 @@ def recomputed() ->
    [Sites.At{0n,20n},Sites.At{1n,30n}] : Sites.Sites}: {==}
 
 def unit() -> {ProductLog.denominator(3n) == 32n : Nat}: {==}
+
+def scaled() -> Q.Q: Scale.scale(support(),[1n,3n],[2n,1n])
+def ratio() -> Q.same(scaled(),Q.frac(9n,0n,1n)): {==}
+
+def created() -> Scale.Complete(support(),scaled(),[1n,3n],[2n,1n]):
+  Scale.complete(support(),[1n,3n],[2n,1n],Co.two_three(1n,2n),{==},{==})
+
+def recovered() -> Scale.Orders(support(),scaled(),[1n,3n],[2n,1n]):
+  Scale.orders(support(),scaled(),[1n,3n],[2n,1n],created())
+
+def away_five() ->
+  ({Local.order(Local.numerator(scaled()),3n) == 0n : Nat} &
+   {Local.order(Local.denominator(scaled()),3n) == 0n : Nat}):
+  Scale.outside(support(),scaled(),[1n,3n],[2n,1n],3n,created(),
+    ((3n,1n,{==}),((2n,1n,{==}),{==})),((3n,1n,{==}),((2n,1n,{==}),{==})))

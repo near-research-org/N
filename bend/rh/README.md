@@ -138,6 +138,15 @@ one-sided rounding allowance for factors of the denominator. The
 [calculation for 1/54](../../research/logarithms.md#paying-for-a-norm)
 shows why omitting it can give a false upper bound.
 
+[`normalize.bend`](normalize.bend) constructs a single rational scale
+from the local loss and gain at each prime. [`short_cost.bend`](short_cost.bend)
+uses the measured orders of that scale and the same losses to bound
+the projected rows and the total index. `endgame.from_short` takes
+these local checks through the mixed determinants to `Family`.
+The [example](short_example.bend) runs the two-axis selector and checks
+how losing one factor of 2 changes the verdict. See the
+[inputs and calculation](../../research/short.md#constructing-the-scale-in-bend).
+
 The [scale test](scale.bend)
 uses a strict power comparison to bound the column count before
 rounding. A [second path](batch_ceiling.bend) reads the rounded

@@ -188,3 +188,20 @@ the measured order. Both take signed rational coordinates and use
 binary division. The caller supplies a prime modulus and pairs the
 root or ramification evidence with the matching coordinate tests.
 See the [argument and example](../../research/heights.md#two-images-above-one-prime).
+
+## Building a rational with prescribed orders
+
+[`signed_floor.bend`](signed_floor.bend) uses binary division to compute
+the floor of $(a-b)/d$ for $d=1+t$. It proves both endpoints of the
+defining half-open interval. The negative branch divides $b-a+t$ by $d$
+and negates the quotient, so exact multiples stay exact.
+
+[`scale_product.bend`](scale_product.bend) takes two lists of exponents
+on the same support and builds the corresponding rational. Give
+[`copowers.bend`](copowers.bend) a modular inverse in both directions for
+each pair of bases. It derives all the cofactor inverses, even when
+exponents are zero. `orders` proves the two lists returned by binary
+division equal the inputs. The bases may be pairwise coprime composites.
+For prime orders, use prime bases. `outside` takes inverses of the active
+bases modulo the external base. [The checks](check.bend) recover both
+lists for $54/12$, verify $9/2$ as its value and test order zero at 5.

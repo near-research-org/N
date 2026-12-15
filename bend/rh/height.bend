@@ -150,3 +150,20 @@ def reading(+q: Q.Q,+k: Nat,+r: Nat,+w: Nat) -> Z.Signed:
 def opposite(x: Z.Signed) -> Z.Signed:
   match x:
     case Z.Diff{p,m}: Z.Diff{m,p}
+
+# Transport a height to a weaker signed budget without changing
+# the rational, its orders, or any of the local inequalities.
+def relax(~a: @+x:Z.Place -> Nat,~b: @+x:Z.Place -> Nat,
+          +sites: F.Sites,+xs: Rows,+i: Nat,+j: Nat,+u: Nat,+v: Nat,
+          h: Height(~a,~b,sites,xs,i,j),room: M.Le(Nat.add(j,u),Nat.add(i,v))) ->
+  Height(~a,~b,sites,xs,u,v):
+  (+q,first) = h
+  (+k,second) = first
+  (+ns,third) = second
+  (+ds,fourth) = third
+  (+fees,all) = fourth
+  (num,rest) = all
+  (den,checks) = rest
+  (local,price) = checks
+  (q,k,ns,ds,fees,(num,(den,(local,
+    cancel(bill(True{},k,sites,ns,fees),bill(False{},k,sites,ds,fees),i,j,u,v,price,room)))))

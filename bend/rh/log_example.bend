@@ -74,33 +74,15 @@ def uncorrected(-T: Type,
 def tight_price() ->
   {W.affordable(3n,J.lift(),2n,[1n,3n],J.free(),367n,200n) == False{} : Bool}: {==}
 
-def Measured(+t: Nat,r: Nat) -> Type:
+def Measured(t: Nat,r: Nat) -> Type:
   E.Family(2n,B.encode(9n),50n,15n,4n,129n,0n,Nat.mul(t,1n),r)
 
-def full(+m: Nat,+k: Nat,+r: Nat,h: M.Le(A.deficit(m),8n)) -> Measured(2n+k,r):
-  match m:
-    case 0n: M.impossible(Measured(2n+k,r),h)
-    case 1n: M.impossible(Measured(2n+k,r),h)
-    case 2n: M.impossible(Measured(2n+k,r),h)
-    case 3n+j:
-      E.from_norms(sites(),rows(),[0n,15n],2n,B.encode(9n),50n,15n,4n,129n,0n,Nat.mul(2n+k,1n),r,
-        List.length(&2,X.Column,A.basis(3n+j)),0n,54n,{==},M.zero(r),
-        (M.zero(Nat.mul(Nat.mul(2n+k,1n),0n)),(M.zero(Nat.mul(Nat.mul(k,1n),15n)),{==})),
-        {==},mixed(),auxiliary(),stages(),normalization())
-
-def read(+xs: List<&2,Bool>,+r: Nat,h: M.Le(A.deficit(A.span(xs)),8n)) ->
-  Measured(A.len(xs),r):
-  match xs:
-    case Nil{}: M.impossible(Measured(0n,r),h)
-    case False{} <> Nil{}: M.impossible(Measured(1n,r),h)
-    case True{} <> Nil{}: M.impossible(Measured(1n,r),h)
-    case +a <> +b <> +tail: full(A.span(a <> b <> tail),A.len(tail),r,h)
-
 def finish(+t: Nat,+r: Nat,low: M.Le(r,8n),state: A.State(t,r)) -> Measured(t,r):
-  (+xs,data) = state
-  (length,rank) = data
-  %length : Measured(_,r)
-  read(xs,r,%Equal.sym(Nat,A.deficit(A.span(xs)),r,rank) : M.Le(_,8n) low)
+  S.with_basis(Measured,t,r,low,state,j => k =>
+    E.from_norms(sites(),rows(),[0n,15n],2n,B.encode(9n),50n,15n,4n,129n,0n,Nat.mul(2n+k,1n),r,
+      List.length(&2,X.Column,A.basis(3n+j)),0n,54n,{==},M.zero(r),
+      (M.zero(Nat.mul(Nat.mul(2n+k,1n),0n)),(M.zero(Nat.mul(Nat.mul(k,1n),15n)),{==})),
+      {==},mixed(),auxiliary(),stages(),normalization()))
 
 def selected() -> M.Le(129n,Nat.add(0n,E.limit(50n,1n,3n))):
   E.tight(A.State,2n,1n,B.encode(9n),B.End{},50n,15n,4n,1n,3n,129n,0n,

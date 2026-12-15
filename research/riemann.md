@@ -127,8 +127,11 @@ for the constant family one and checks a quadratic example with
 two images per prime. [The logarithm proof](logarithms.md) supplies
 convergent prime readings and a product law for those readings,
 including signed fractions. Bend checks a second run of the selector
-with these weights and a finite rounding allowance. Identifying the
-limit with the real logarithm is in prose. The actual fields,
+with these weights and a finite rounding allowance. For rational
+losses and gains [one constructed scale](short.md#constructing-the-scale-in-bend)
+now controls the row and index bounds in the direct calculation.
+The local projected norm and fee inequalities still need geometric
+proofs. Identifying the limit with the real logarithm is in prose. The actual fields,
 embeddings and analytic estimates at every scale remain open inside N.
 The link to actual complex subspaces and the real tolerance is in
 [the selection argument](filling.md). The [analytic window](analytic.md), [twist](twist.md)

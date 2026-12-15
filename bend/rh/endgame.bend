@@ -11,6 +11,10 @@ import ./recombine.bend as R
 import ../math/profile.bend as F
 import ./height.bend as V
 import ./prime_window.bend as W
+import ./normalize.bend as N
+import ./short_cost.bend as K
+import ../math/products.bend as A
+import ../math/sums.bend as Sum
 
 # Scale and family are independent until the selector stops. At that
 # instant t and r come from its actual history and the history supplies
@@ -122,3 +126,37 @@ def from_norms(+sites: F.Sites,+xs: V.Rows,+losses: List<&2,Nat>,+d: Nat,+p: B.B
   from_mixed(xs,losses,d,p,l,b,x,rp,rm,z,r,n,s,g,dim,rank,fees,budget,
     R.family(d,sites,xs,mixed),V.arch(sites,xs,n,s,g,x,aux),
     V.lift(sites,xs,d,g,l,rp,rm,lifts),V.normal(sites,xs,d,l,normal))
+
+# The auxiliary determinant has a price using the actual short-row
+# exponent y. The reverse inequality uses the uniform ceiling g.
+def enlarge(+xs: V.Rows,+n: Nat,+s: Nat,+x: Nat,+y: Nat,+g: Nat,small: M.Le(y,g),
+            h: Z.Arch(xs,n,s,y,x)) -> Z.Arch(xs,n,s,g,x):
+  +a = Sum.total(~Z.Place,~Z.jm,xs)
+  +b = Sum.total(~Z.Place,~Z.jp,xs)
+  +v = Nat.mul(s,x)
+  M.trans(a,Nat.add(b,Z.arch(n,s,y,x)),Nat.add(b,Z.arch(n,s,g,x)),h,
+    M.sum(b,b,Z.arch(n,s,y,x),Z.arch(n,s,g,x),M.same(b),
+      M.sum(Nat.mul(n,y),Nat.mul(n,g),v,v,A.left(n,y,g,small),M.same(v))))
+
+def from_rows(+sites: F.Sites,+xs: V.Rows,+d: Nat,+p: B.Bits,
+              +l: Nat,+b: Nat,+x: Nat,+rp: Nat,+rm: Nat,+z: Nat,+r: Nat,+n: Nat,+s: Nat,+g: Nat,+y: Nat,
+              dim: {Nat.add(n,s) == d : Nat},rank: M.Le(Nat.mul(s,B.value(p)),r),
+              short: (M.Le(y,g) & M.Le(Z.delta(xs),Nat.mul(z,b))),
+              mixed: R.Indexed(d,sites,xs),aux: V.Arch(sites,xs,n,s,y,x),
+              lifts: V.Lift(sites,xs,d,g,l,rp,rm),normal: V.Normal(sites,xs,d,l)) ->
+  Family(d,p,l,b,x,rp,rm,z,r):
+  (row,cost) = short
+  from_places(xs,d,p,l,b,x,rp,rm,z,r,n,s,g,dim,rank,cost,
+    R.collect(d,xs,R.family(d,sites,xs,mixed)),
+    enlarge(xs,n,s,x,y,g,row,V.arch(sites,xs,n,s,y,x,aux)),
+    V.lift(sites,xs,d,g,l,rp,rm,lifts),V.normal(sites,xs,d,l,normal))
+
+def from_short(+i: Nat,+t: Nat,+plan: N.Plan,+xs: V.Rows,+d: Nat,+p: B.Bits,
+               +l: Nat,+b: Nat,+x: Nat,+rp: Nat,+rm: Nat,+z: Nat,+r: Nat,+n: Nat,+s: Nat,+g: Nat,+y: Nat,
+               dim: {Nat.add(n,s) == d : Nat},rank: M.Le(Nat.mul(s,B.value(p)),r),
+               short: K.Short(i,t,plan,xs,z,b,l,g,y),
+               mixed: R.Indexed(d,N.sites(i,plan),xs),aux: V.Arch(N.sites(i,plan),xs,n,s,y,x),
+               lifts: V.Lift(N.sites(i,plan),xs,d,g,l,rp,rm),normal: V.Normal(N.sites(i,plan),xs,d,l)) ->
+  Family(d,p,l,b,x,rp,rm,z,r):
+  from_rows(N.sites(i,plan),xs,d,p,l,b,x,rp,rm,z,r,n,s,g,y,dim,rank,
+    K.both(i,t,plan,xs,z,b,l,g,y,short),mixed,aux,lifts,normal)

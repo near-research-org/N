@@ -44,3 +44,12 @@ def exclude(-A: Data,-x: A -> Q.Q,-y: A -> Q.Q,f: Nat -> A,order: Ordered(A,x,y)
   (+k,h) = high
   common(A,x,y,f,k,order,
     meet(i => C.Below(y(f(i)),Q.unit(k)),i => C.Above(x(f(i)),Q.unit(k)),low(k),h))
+
+# Transport an eventual estimate without changing its threshold.
+def apply_at(-A: Nat -> Type,-V: Nat -> Type,+start: Nat,+i: Nat,
+             h: @j:Nat -> A(Nat.add(start,j)),f: @+n:Nat -> A(n) -> V(n)) -> V(Nat.add(start,i)):
+  f(Nat.add(start,i),h(i))
+
+def map(-A: Nat -> Type,-V: Nat -> Type,h: Tail(A),f: @+n:Nat -> A(n) -> V(n)) -> Tail(V):
+  (+start,all) = h
+  (start,i => apply_at(A,V,start,i,all,f))

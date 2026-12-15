@@ -53,31 +53,35 @@ def finish(+k: Nat,+r: Nat,+t: Nat,charge: M.Le(2n,Nat.mul(Nat.mul(t,1n),1n)),
 
 # The actual span supplies the row count. Both single-axis spans
 # have deficit 9, one unit above the threshold.
-def full(+m: Nat,+r: Nat,+t: Nat,h: M.Le(A.deficit(m),8n),
-         charge: M.Le(2n,Nat.mul(Nat.mul(t,1n),1n))) ->
-  Measured(t,r):
+def Supply(goal: S.States,r: Nat) -> Type:
+  @+j:Nat -> @+k:Nat -> goal(2n+k,r)
+
+def full(-goal: S.States,+m: Nat,+k: Nat,+r: Nat,h: M.Le(A.deficit(m),8n),
+         supply: Supply(goal,r)) -> goal(2n+k,r):
   match m:
-    case 0n: M.impossible(Measured(t,r),h)
-    case 1n: M.impossible(Measured(t,r),h)
-    case 2n: M.impossible(Measured(t,r),h)
-    case 3n+k:
-      finish(k,r,t,charge,Q.bounds())
+    case 0n: M.impossible(goal(2n+k,r),h)
+    case 1n: M.impossible(goal(2n+k,r),h)
+    case 2n: M.impossible(goal(2n+k,r),h)
+    case 3n+j: supply(j,k)
 
-def read(+xs: List<&2,Bool>,+r: Nat,h: M.Le(A.deficit(A.span(xs)),8n)) ->
-  Measured(A.len(xs),r):
+def read(-goal: S.States,+xs: List<&2,Bool>,+r: Nat,h: M.Le(A.deficit(A.span(xs)),8n),
+         supply: Supply(goal,r)) -> goal(A.len(xs),r):
   match xs:
-    case Nil{}: M.impossible(Measured(0n,r),h)
-    case False{} <> Nil{}: M.impossible(Measured(1n,r),h)
-    case True{} <> Nil{}: M.impossible(Measured(1n,r),h)
-    case +a <> +b <> +tail:
-      full(A.span(a <> b <> tail),r,2n+A.len(tail),h,
-        M.zero(Nat.mul(Nat.mul(A.len(tail),1n),1n)))
+    case Nil{}: M.impossible(goal(0n,r),h)
+    case False{} <> Nil{}: M.impossible(goal(1n,r),h)
+    case True{} <> Nil{}: M.impossible(goal(1n,r),h)
+    case +a <> +b <> +tail: full(goal,A.span(a <> b <> tail),A.len(tail),r,h,supply)
 
-def rows(+t: Nat,+r: Nat,low: M.Le(r,8n),state: A.State(t,r)) -> Measured(t,r):
+def with_basis(-goal: S.States,+t: Nat,+r: Nat,low: M.Le(r,8n),state: A.State(t,r),
+               supply: Supply(goal,r)) -> goal(t,r):
   (+xs,data) = state
   (length,rank) = data
-  %length : Measured(_,r)
-  read(xs,r,%Equal.sym(Nat,A.deficit(A.span(xs)),r,rank) : M.Le(_,8n) low)
+  %length : goal(_,r)
+  read(goal,xs,r,%Equal.sym(Nat,A.deficit(A.span(xs)),r,rank) : M.Le(_,8n) low,supply)
+
+def rows(+t: Nat,+r: Nat,low: M.Le(r,8n),state: A.State(t,r)) -> Measured(t,r):
+  with_basis(Measured,t,r,low,state,j => k =>
+    finish(j,r,2n+k,M.zero(Nat.mul(Nat.mul(k,1n),1n)),Q.bounds()))
 
 def selected() -> M.Le(3n,Nat.add(2n,8n)):
   E.prime(A.State,2n,1n,B.encode(9n),B.End{},
