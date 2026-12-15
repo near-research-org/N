@@ -174,7 +174,9 @@ scale, measured log weights and three norm bounds. It also rules
 out the half-unit budget for every translate count. See the
 [paired calculation](../../research/short.md#paying-for-both-changes).
 
-The same selection now starts with [signed matrix paths](../volume/chain_sample.bend).
+The same selection now starts with [two shared classes](../volume/chain_sample.bend).
+[The expansion proof](../volume/class_chain.bend) identifies the
+direct calculation with the signed matrix paths used for their bounds.
 [`chain_height.bend`](chain_height.bend) combines the bound on an individual
 path with the cost of the sum. [`chain_price.bend`](chain_price.bend) checks
 the price of a pure path against the prime gains and the actual scale

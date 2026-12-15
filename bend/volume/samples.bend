@@ -1,5 +1,6 @@
 import Base
 import ./chain_sample.bend as ChainSample
+import ./class_sample.bend as ClassSample
 import ../math/rational.bend as Q
 import ./eliminate.bend as E
 import ./lattice.bend as V
@@ -61,7 +62,7 @@ def sweep(n: Nat) -> Bool:
 
 def main() -> Bool:
   matches(0n,0n) && matches(1n,3n) && matches(3n,1n) &&
-    ChainSample.matches() && sweep(5n) &&
+    ClassSample.matches() && ChainSample.matches() && sweep(5n) &&
     Bool.not(Orbit.check([Sign.entry(Sign.point(2n,0n,0n,1n),Sign.point(1n,0n,0n,0n))],2n,6n)) &&
     image(H.lift(P.quad(),1n,Q.natural(1n),5n),0n,1n) &&
     image(H.lift(P.quad(),1n,Q.natural(2n),5n),1n,0n)

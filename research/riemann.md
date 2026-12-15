@@ -142,10 +142,13 @@ and separate integer budgets for the two families. The
 [orbit proof](short.md#measuring-the-projection) derives the finite
 projection cost from a checked inner product identity and local input
 bounds. The [finite chain proof](short.md#building-the-inputs-to-projection)
-now builds those inputs in the quadratic example. It checks each matrix
-step, prices the weighted sum and recovers the savings from cancellation.
-Producing the chains and projection data from the geometry and proving
-the fee inequalities at all required places remain open.
+builds those inputs in the quadratic example. For arbitrary finite
+class counts, [the expansion](short.md#generating-the-paths) proves
+agreement of the direct class sums with the individual paths and
+counts their weights. It checks each matrix step, prices the weighted
+sum and recovers the savings from cancellation. Deriving the finite
+class sums from joint invariance and the geometry, obtaining projection
+data and proving the fees at all required places remain open.
 Identifying the limit with
 the real logarithm is in prose. The actual fields,
 embeddings and analytic estimates at every scale remain open inside N.

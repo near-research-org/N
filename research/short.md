@@ -179,15 +179,58 @@ classes and translations. Its [size estimate](https://github.com/lsernau/grh-lea
 uses the individual jet bounds and a separate bound on the size of that
 sum. Here is a finite version in which the summands can be run.
 
-Flatten the two indices into a list of paths. Give path $r$ an initial
-vector $v_r$, a list of signed integer matrices and a nonnegative integer
-weight $w_r$. Repeat the weight for every tuple in the outer sum. Signs
-can go into the vector. Use common denominators throughout. For each
-step the [checker](../bend/volume/jet_chain.bend) multiplies the matrix
-by the current vector and checks that its squared norm increases by a
-factor of at most $k$. It checks input widths at each step and the final
-dimension of every path. If $K_r$ is the product of these factors, the
-output $z_r$ satisfies $\|z_r\|^2\le K_r\|v_r\|^2$.
+### Generating the paths
+
+For translation $x$, let $w_x$ be its nonnegative integer weight,
+$\phi(g)$ the seed at a class of level zero and $K_j(x,g,h)$ the
+signed integer matrix taking class $g$ at level $j$ to class $h$ at
+level $j+1$. Keep a common denominator for the coordinates. Define
+$$
+F_0(x,g)=w_x\phi(g),\qquad
+F_{j+1}(x,h)=\sum_{0\le g<n_j}K_j(x,g,h)F_j(x,g).
+$$
+The requested value is $Z=\sum_x F_d(x,h)$ for a fixed endpoint $h$.
+The [generator](../bend/volume/class_chain.bend) takes class counts
+in reverse order $[n_{d-1},\ldots,n_0]$. It walks back from $h$,
+carrying the chosen $g$ into the preceding level as the new endpoint.
+Each step goes on the front of the list, so the seed at $g_0$
+encounters $K_0$ first. The translation stays fixed on the walk.
+
+There are two evaluations. `direct` adds each class sum before
+applying the next matrix. `paths` distributes the matrices over the
+sums and applies the weight once per complete path at the output.
+[Linearity of the binary operations](../bend/volume/matrix_linear.bend)
+and induction over sums and lifts prove equality on each coordinate,
+separately for its positive and negative parts. The proof permits any
+remaining sequence of matrices after the current sum. This allows
+the induction to move a lift onto that sequence. `energy` transfers
+the bound to the direct calculation.
+
+For $N=\prod_{j<d}n_j$, the multiplicity proof gives $N$ paths per
+translation and total weight $N\sum_x w_x$. With no stages there is
+one empty path per translation. An empty class set gives zero paths.
+[The two-translation test](../bend/volume/class_sample.bend) has
+two classes at both levels. The first class sum is $(5,11)$ for
+translation zero and $(8,14)$ for translation one before weighting.
+The next matrices give 43 and 80. Weights 1 and 2 give 203 on eight
+paths with total weight 12. Reversing the endpoints inside the matrix
+lookup gives 244 with the same counts.
+
+In the [historical reduction](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L298-L326),
+joint invariance and trivial class stabilizers justify replacing an
+integral by a sum over classes. The finite recurrence starts after
+that step. Its equality holds for every supplied finite kernel,
+including kernels with no geometric interpretation.
+
+### Bounding the weighted sum
+
+Give each emitted path $r$ the seed $v_r=\phi(g_0)$ and the weight
+$w_r$ of its translation. For each step the [checker](../bend/volume/jet_chain.bend)
+multiplies the matrix by the current vector and checks that its squared
+norm increases by a factor of at most $k$. It checks input widths at
+each step and the final dimension of every path. If $K_r$ is the
+product of these factors, its output $z_r$ satisfies
+$\|z_r\|^2\le K_r\|v_r\|^2$.
 
 Put $W=\sum w_r$ and $Z=\sum w_r z_r$. The
 [signed triangle inequality](../bend/volume/signed_sum.bend) followed by
@@ -205,20 +248,28 @@ are loose. The difference $B_*-A$ remains charged.
 
 ### The quadratic paths
 
-[Start each path at 1](../bend/volume/chain_sample.bend) with $s^2=-2$.
-A matrix acts on $(b,b,a)$ for $a+bs$. Multiplication by $s$ takes it
-to $(a,a,-2b)$. Its squared norm doubles. The factors for $1+s$ and
-$1-s$ are both 3. The [link to the orbit](../bend/volume/chain_orbit.bend)
+[Start at 1](../bend/volume/chain_sample.bend) with $s^2=-2$.
+A matrix acts on $(b,b,a)$ for $a+bs$. The first stage sends the
+one source to two classes carrying $1$ and $s$. The same two classes
+feed all four targets. For multiplication by $p+qs$ the rows are
+$(p,0,q),(0,p,q),(-q,-q,p)$ with squared factor $p^2+2q^2$.
+One target also uses the map $a+bs\mapsto b$, with squared factor
+at most one. On $s$ it sends squared norm 2 to 1, leaving a unit
+of slack in that path. With total weight 2 the cost retains two
+units of slack in that row even after the variance credit.
+
+| Contribution from $1$ | Contribution from $s$ | Sum | $B_*$ | $V$ | $\|Z\|^2$ |
+| --- | --- | --- | ---: | ---: | ---: |
+| $2$ | $-s$ | $2-s$ | 12 | 6 | 6 |
+| $1+s$ | $-s$ | $1$ | 10 | 9 | 1 |
+| $1$ | $1$ | $2$ | 6 | 0 | 4 |
+| $1$ | $s^2$ | $-1$ | 10 | 9 | 1 |
+
+The [link to the orbit](../bend/volume/chain_orbit.bend)
 checks equality of the first two summed coordinates and proves that
 the squared norm read by the Gram calculation after clearing by 2 is
-exactly $4\|Z\|^2$.
-
-| Two unit-weight paths | Sum | $B_*$ | $V$ | $\|Z\|^2$ |
-| --- | --- | ---: | ---: | ---: |
-| $1-s$, identity | $2-s$ | 8 | 2 | 6 |
-| $1+s$, $-s$ | $1$ | 10 | 9 | 1 |
-| $1+s$, $1-s$ | $2$ | 12 | 8 | 4 |
-| $s$ then $s$, identity | $-1$ | 10 | 9 | 1 |
+exactly $4\|Z\|^2$. The four results computed directly are carried
+to the orbit calculation by the path expansion theorem.
 
 [The price proof](../bend/rh/chain_price.bend) uses the second plan
 above. Write $x=\lambda_i(2)$ and $y=\lambda_i(3)$. The scale $1/54$
@@ -236,10 +287,9 @@ The [runtime checks](../bend/volume/samples.bend) include a path with
 two multiplications by $s$ priced at 1 and 4. Its final cost is exact
 but the first multiplication already violates its bound. They also
 cover unequal weights, a zero weight, a loose multiplier and shape
-errors. The general proof requires the list of paths as input. The
-geometric construction of the list from joint invariance, the jet
-bounds for all required vectors and the bounds on class counts and
-coefficients remain open in N.
+errors. The geometric reduction to the finite kernel, the jet bounds
+for all required vectors and the bounds on class counts and coefficients
+remain open in N.
 
 ## Measuring the projection
 

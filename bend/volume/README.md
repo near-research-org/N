@@ -240,6 +240,16 @@ have different precision requirements and can give different costs.
 
 ## Finite sums of matrix paths
 
+[`class_chain.bend`](class_chain.bend) builds the sum from class counts,
+translation weights, a seed function and a matrix for each pair of
+neighboring classes. `direct` adds inside the chain. `paths` distributes
+the matrices over every sum. [`matrix_linear.bend`](matrix_linear.bend)
+proves the linearity used by `expand` to identify the two evaluations
+on both signed components of every coordinate. `multiplicity` gives
+the path count and total weight. `estimate` prices the resulting list
+from a bound on each path's squared norm and a bound on the total weight.
+See the [two-translation calculation](class_sample.bend).
+
 [`jet_chain.bend`](jet_chain.bend) multiplies signed integer matrices
 into vectors, checking dimensions and a squared norm bound at every
 step. `bound` prices the weighted sum. `uniform` uses one limit for
