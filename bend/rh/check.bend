@@ -5,6 +5,7 @@ import ./short.bend as S
 import ./spread.bend as Spread
 import ./cone.bend as C
 import ./coeff.bend as R
+import ../flow/telescope.bend as T
 
 # Hypotheses for one shifted scale. All occurrences of the row family,
 # including the index, the dimension and the volume, refer to the same IDs.
@@ -130,14 +131,19 @@ def height_bound() -> Valid(S.height_gap()):
           product(Level{},Order{}),{==}},{==}},
       premise(Correction{}),{==}},{==})
 
+def projection_gap() -> P.Poly: P.sub(P.add(S.local_limit(),S.projection()),V.row())
+def projection_bound() -> Valid(projection_gap()):
+  T.follow(Bound,Strict,gap,pos,T.Step{S.projection(),V.row(),T.Stay{}},S.local_limit(),S.weyl(),
+    (premise(Projection{}),{==}),premise(LocalNorm{}))
+
 def row_bound() -> Valid(S.row_gap()):
-  +local = P.add(gap(LocalNorm{}),gap(Projection{}))
+  +local = projection_gap()
   +floor = P.add(gap(Floor{}),gap(Loss{}))
   +size = P.add(local,V.twice(floor))
   +cost = P.add(S.height_gap(),gap(Allowance{}))
   balance(S.row_gap(),P.add(size,cost),
     C.Join{size,cost,
-      C.Join{local,V.twice(floor),pair(LocalNorm{},Projection{}),
+      C.Join{local,V.twice(floor),projection_bound(),
         C.Scale{P.k(2n),floor,C.Count{2n,{==}},pair(Floor{},Loss{}),{==}},{==}},
       C.Join{S.height_gap(),gap(Allowance{}),height_bound(),premise(Allowance{}),{==}},{==}},{==})
 

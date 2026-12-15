@@ -82,3 +82,19 @@ For $M=18480$, take $\alpha=1/2-1/(2k)$ and one good twist as in the
 A finite limsup then yields $R_M(x)\le x^{-1/2+1/k}$ eventually.
 The two reductions are alternatives. Neither needs a finite sample to be
 interpreted as a statement about every later time.
+
+## Two other operations on trajectories
+
+[Telescope](telescope.bend) takes a bound on the first observation and
+a path of certified transitions. Each transition must use the preceding
+observation as its input. Its output can exceed the input by at most its
+own allowance. The final certificate retains the sum of all allowances.
+The proof cancels intermediate readings for every word, even when the
+readings are arbitrary signed expressions. The [projection](../rh/check.bend)
+uses one step. The [sieve](../rh/pivots.bend) uses a variable number.
+
+[The Fejér filter](fejer.bend) weights each frequency by a count of
+overlapping positions. The [Poisson argument](../../research/poisson.md)
+uses its bound on all finite weighted sums and its exact one-step loss.
+The positions, offsets and weights use the same binary arithmetic as
+the prime counts. Run the examples with this directory's check file.

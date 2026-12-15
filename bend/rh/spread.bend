@@ -2,6 +2,8 @@ import Base
 import ./words.bend as P
 import ./cone.bend as C
 import ./coeff.bend as R
+import ./pivots.bend as K
+import ../flow/telescope.bend as T
 
 # Normalized by the total number of columns. Energy includes the target
 # dimension factor. The overlap and preimage refer to the same subspace.
@@ -54,7 +56,10 @@ type Input is Data:
   Right{}
   CompressionEnergy{}
   PeakNonnegative{}
-  Sieve{}
+  Tiny{}
+  UnitCap{}
+  BandSize{}
+  Packets{}
   LevelPairs{}
   LowerLevels{}
   RemovedTail{}
@@ -76,7 +81,10 @@ def gap(i: Input) -> P.Poly:
     case Right{}: P.sub(twice(small()),right())
     case CompressionEnergy{}: P.sub(peak(),energy())
     case PeakNonnegative{}: peak()
-    case Sieve{}: P.sub(P.add(P.k(1n),small()),links())
+    case Tiny{}: K.tiny()
+    case UnitCap{}: P.sub(P.k(1n),K.tiny())
+    case BandSize{}: P.sub(small(),P.mul(P.k(19n),K.tiny()))
+    case Packets{}: P.sub(P.mul(K.base(),K.point(0n)),links())
     case LevelPairs{}: P.sub(P.add(links(),tail()),top())
     case LowerLevels{}: P.sub(tail(),lower())
     case RemovedTail{}: P.sub(tail(),removed())
@@ -99,117 +107,156 @@ def pos(b: Strict) -> P.Poly:
   match b:
     case Retained{}: preserved()
     case Small{}: small()
-def Valid(p: P.Poly) -> Type: C.Cert<Input,Strict,gap,pos,p>
-def balance(+goal: P.Poly, +x: P.Poly, path: Valid(x), h: P.Closed(P.sub(goal,x))) -> Valid(goal):
+def Valid(n: Nat,p: P.Poly) -> Type:
+  C.Cert<K.Source<Input>,Strict,i => K.read(Input,gap,n,i),pos,p>
+def balance(+n: Nat,+goal: P.Poly, +x: P.Poly, path: Valid(n,x), h: P.Closed(P.sub(goal,x))) -> Valid(n,goal):
   C.Balance{x,path,R.agree(goal,x,h)}
 
-def given(+i: Input) -> Valid(gap(i)): C.Given{i,{==}}
-def pair(+i: Input,+j: Input) -> Valid(P.add(gap(i),gap(j))):
-  C.Join{gap(i),gap(j),given(i),given(j),{==}}
-def double(+p: P.Poly, h: Valid(p)) -> Valid(twice(p)):
+def given(+n: Nat,+i: Input) -> Valid(n,gap(i)): C.Given{K.Local{i},{==}}
+def pair(+n: Nat,+i: Input,+j: Input) -> Valid(n,P.add(gap(i),gap(j))):
+  C.Join{gap(i),gap(j),given(n,i),given(n,j),{==}}
+def double(+n: Nat,+p: P.Poly, h: Valid(n,p)) -> Valid(n,twice(p)):
   C.Scale{P.k(2n),p,C.Count{2n,{==}},h,{==}}
 
-def small_pos() -> Valid(small()): C.Positive{Small{},{==}}
-def weight_pos() -> Valid(weight()):
-  C.Scale{small(),small(),small_pos(),small_pos(),{==}}
-def stretch_pos() -> Valid(stretch()):
-  C.Join{P.k(1n),twice(weight()),C.Count{1n,{==}},double(weight(),weight_pos()),{==}}
+def small_pos(+n: Nat) -> Valid(n,small()): C.Positive{Small{},{==}}
+def weight_pos(+n: Nat) -> Valid(n,weight()):
+  C.Scale{small(),small(),small_pos(n),small_pos(n),{==}}
+def stretch_pos(+n: Nat) -> Valid(n,stretch()):
+  C.Join{P.k(1n),twice(weight()),C.Count{1n,{==}},double(n,weight(),weight_pos(n)),{==}}
+
+def pivot_result(+n: Nat) -> Valid(n,K.outcome()): K.bound(Input,Strict,gap,pos,n)
+
+def factor_pos(+n: Nat) -> Valid(n,K.factor()):
+  C.Join{P.k(1n),K.tiny(),C.Count{1n,{==}},given(n,Tiny{}),{==}}
+def base_pos(+n: Nat) -> Valid(n,K.base()):
+  C.Scale{K.factor(),K.factor(),factor_pos(n),factor_pos(n),{==}}
+
+def link_cap() -> P.Poly: P.add(P.k(1n),small())
+def packet_cap() -> P.Poly: P.mul(K.base(),K.cap())
+def packet_bound(+n: Nat) -> Valid(n,P.sub(packet_cap(),links())):
+  +a = P.mul(K.base(),K.outcome())
+  balance(n,P.sub(packet_cap(),links()),P.add(a,gap(Packets{})),
+    C.Join{a,gap(Packets{}),
+      C.Scale{K.base(),K.outcome(),base_pos(n),pivot_result(n),{==}},
+      given(n,Packets{}),{==}},{==})
+
+# 1 + h - (1+t)^2 ((1+t)^2 + t)
+# = h - 19t + (1-t)t (14 + t (6+t)).
+def inner() -> P.Poly: P.add(P.k(6n),K.tiny())
+def outer() -> P.Poly: P.add(P.k(14n),P.mul(K.tiny(),inner()))
+def outer_pos(+n: Nat) -> Valid(n,outer()):
+  C.Join{P.k(14n),P.mul(K.tiny(),inner()),C.Count{14n,{==}},
+    C.Scale{K.tiny(),inner(),given(n,Tiny{}),
+      C.Join{P.k(6n),K.tiny(),C.Count{6n,{==}},given(n,Tiny{}),{==}},{==}},{==}}
+
+def room(+n: Nat) -> Valid(n,P.sub(link_cap(),packet_cap())):
+  +product = P.mul(gap(UnitCap{}),K.tiny())
+  +residual = P.mul(product,outer())
+  balance(n,P.sub(link_cap(),packet_cap()),P.add(gap(BandSize{}),residual),
+    C.Join{gap(BandSize{}),residual,given(n,BandSize{}),
+      C.Scale{product,outer(),
+        C.Scale{gap(UnitCap{}),K.tiny(),given(n,UnitCap{}),given(n,Tiny{}),{==}},
+        outer_pos(n),{==}},{==}},{==})
+
+def links_bound(+n: Nat) -> Valid(n,P.sub(link_cap(),links())):
+  T.trans(K.Source<Input>,Strict,i => K.read(Input,gap,n,i),pos,link_cap(),packet_cap(),links(),room(n),packet_bound(n))
 
 def leading_gap() -> P.Poly: P.sub(leading_cap(),top())
-def leading_bound() -> Valid(leading_gap()):
-  balance(leading_gap(),P.add(gap(Sieve{}),gap(LevelPairs{})),pair(Sieve{},LevelPairs{}),{==})
+def leading_bound(+n: Nat) -> Valid(n,leading_gap()):
+  T.follow(K.Source<Input>,Strict,i => K.read(Input,gap,n,i),pos,T.Step{tail(),top(),T.Stay{}},link_cap(),links(),
+    (given(n,LevelPairs{}),{==}),links_bound(n))
 
 # Cauchy on the three amplitude vectors with weights 1,h^2,h^2.
-def three_squares() -> Valid(cauchy()):
+def three_squares(+n: Nat) -> Valid(n,cauchy()):
   +first = P.add(gap(FirstSquare{}),gap(SecondSquare{}))
   +last = P.mul(weight(),gap(ThirdSquare{}))
-  balance(cauchy(),P.add(first,last),
-    C.Join{first,last,pair(FirstSquare{},SecondSquare{}),
-      C.Scale{weight(),gap(ThirdSquare{}),weight_pos(),given(ThirdSquare{}),{==}},{==}},{==})
+  balance(n,cauchy(),P.add(first,last),
+    C.Join{first,last,pair(n,FirstSquare{},SecondSquare{}),
+      C.Scale{weight(),gap(ThirdSquare{}),weight_pos(n),given(n,ThirdSquare{}),{==}},{==}},{==})
 
 def weighted_gap() -> P.Poly:
   P.add(P.mul(weight(),leading_gap()),P.add(gap(LowerLevels{}),gap(RemovedTail{})))
-def weighted_bound() -> Valid(weighted_gap()):
+def weighted_bound(+n: Nat) -> Valid(n,weighted_gap()):
   C.Join{P.mul(weight(),leading_gap()),P.add(gap(LowerLevels{}),gap(RemovedTail{})),
-    C.Scale{weight(),leading_gap(),weight_pos(),leading_bound(),{==}},
-    pair(LowerLevels{},RemovedTail{}),{==}}
+    C.Scale{weight(),leading_gap(),weight_pos(n),leading_bound(n),{==}},
+    pair(n,LowerLevels{},RemovedTail{}),{==}}
 
 def full_gap() -> P.Poly: P.sub(full_cap(),fixed())
-def full_bound() -> Valid(full_gap()):
+def full_bound(+n: Nat) -> Valid(n,full_gap()):
   +part = P.mul(stretch(),weighted_gap())
-  C.Cancel{Small{},C.Cancel{Small{},balance(P.mul(weight(),full_gap()),P.add(part,cauchy()),
+  C.Cancel{Small{},C.Cancel{Small{},balance(n,P.mul(weight(),full_gap()),P.add(part,cauchy()),
     C.Join{part,cauchy(),
-      C.Scale{stretch(),weighted_gap(),stretch_pos(),weighted_bound(),{==}},
-      three_squares(),{==}},{==})}}
+      C.Scale{stretch(),weighted_gap(),stretch_pos(n),weighted_bound(n),{==}},
+      three_squares(n),{==}},{==})}}
 
 # h(1-16h) + h^2(4(1-h) + (5+2(1+h^2))(1-h^2)).
 def complement() -> P.Poly: P.sub(P.k(1n),small())
-def complement_pos() -> Valid(complement()):
+def complement_pos(+n: Nat) -> Valid(n,complement()):
   +rest = P.mul(P.k(15n),small())
-  balance(complement(),P.add(gap(SmallScale{}),rest),
-    C.Join{gap(SmallScale{}),rest,given(SmallScale{}),
-      C.Scale{P.k(15n),small(),C.Count{15n,{==}},small_pos(),{==}},{==}},{==})
+  balance(n,complement(),P.add(gap(SmallScale{}),rest),
+    C.Join{gap(SmallScale{}),rest,given(n,SmallScale{}),
+      C.Scale{P.k(15n),small(),C.Count{15n,{==}},small_pos(n),{==}},{==}},{==})
 
 def extra() -> P.Poly: P.add(P.k(7n),twice(weight()))
 def padding() -> P.Poly:
   P.add(P.mul(P.k(4n),complement()),P.mul(extra(),preserved()))
-def padding_pos() -> Valid(padding()):
+def padding_pos(+n: Nat) -> Valid(n,padding()):
   C.Join{P.mul(P.k(4n),complement()),P.mul(extra(),preserved()),
-    C.Scale{P.k(4n),complement(),C.Count{4n,{==}},complement_pos(),{==}},
+    C.Scale{P.k(4n),complement(),C.Count{4n,{==}},complement_pos(n),{==}},
     C.Scale{extra(),preserved(),
-      C.Join{P.k(7n),twice(weight()),C.Count{7n,{==}},double(weight(),weight_pos()),{==}},
+      C.Join{P.k(7n),twice(weight()),C.Count{7n,{==}},double(n,weight(),weight_pos(n)),{==}},
       C.Positive{Retained{},{==}},{==}},{==}}
 
 def slack() -> P.Poly: P.sub(fixed_cap(),full_cap())
-def slack_pos() -> Valid(slack()):
+def slack_pos(+n: Nat) -> Valid(n,slack()):
   +a = P.mul(small(),gap(SmallScale{}))
   +b = P.mul(weight(),padding())
-  balance(slack(),P.add(a,b),
-    C.Join{a,b,C.Scale{small(),gap(SmallScale{}),small_pos(),given(SmallScale{}),{==}},
-      C.Scale{weight(),padding(),weight_pos(),padding_pos(),{==}},{==}},{==})
+  balance(n,slack(),P.add(a,b),
+    C.Join{a,b,C.Scale{small(),gap(SmallScale{}),small_pos(n),given(n,SmallScale{}),{==}},
+      C.Scale{weight(),padding(),weight_pos(n),padding_pos(n),{==}},{==}},{==})
 
 def fixed_gap() -> P.Poly: P.sub(fixed_cap(),fixed())
-def fixing_bound() -> Valid(fixed_gap()):
-  balance(fixed_gap(),P.add(slack(),full_gap()),
-    C.Join{slack(),full_gap(),slack_pos(),full_bound(),{==}},{==})
+def fixing_bound(+n: Nat) -> Valid(n,fixed_gap()):
+  balance(n,fixed_gap(),P.add(slack(),full_gap()),
+    C.Join{slack(),full_gap(),slack_pos(n),full_bound(n),{==}},{==})
 
 # At the maximizing vector constraints, the main and singular parts
 # have the same normalization. The retained fraction is 1 - h^2.
 def peak_gap() -> P.Poly: P.sub(main_limit(),peak())
-def peak_bound() -> Valid(peak_gap()):
+def peak_bound(+n: Nat) -> Valid(n,peak_gap()):
   +parts = P.add(fixed_gap(),gap(Singular{}))
   +union = P.mul(gap(UnionCost{}),peak())
-  C.Cancel{Retained{},balance(P.mul(preserved(),peak_gap()),P.add(parts,union),
+  C.Cancel{Retained{},balance(n,P.mul(preserved(),peak_gap()),P.add(parts,union),
     C.Join{parts,union,
-      C.Join{fixed_gap(),gap(Singular{}),fixing_bound(),given(Singular{}),{==}},
-      C.Scale{gap(UnionCost{}),peak(),given(UnionCost{}),given(PeakNonnegative{}),{==}},{==}},{==})}
+      C.Join{fixed_gap(),gap(Singular{}),fixing_bound(n),given(n,Singular{}),{==}},
+      C.Scale{gap(UnionCost{}),peak(),given(n,UnionCost{}),given(n,PeakNonnegative{}),{==}},{==}},{==})}
 
-def moment_bound() -> Valid(moment()):
-  balance(moment(),P.add(peak_gap(),gap(CompressionEnergy{})),
-    C.Join{peak_gap(),gap(CompressionEnergy{}),peak_bound(),given(CompressionEnergy{}),{==}},{==})
+def moment_bound(+n: Nat) -> Valid(n,moment()):
+  balance(n,moment(),P.add(peak_gap(),gap(CompressionEnergy{})),
+    C.Join{peak_gap(),gap(CompressionEnergy{}),peak_bound(n),given(n,CompressionEnergy{}),{==}},{==})
 
 # For direct input blocks there is no further map, so ramification is zero.
 def frame() -> P.Poly: P.sub(limit(),P.add(energy(),twice(P.add(loss(),ramification()))))
-def from_moments() -> Valid(frame()):
+def from_moments(+n: Nat) -> Valid(n,frame()):
   +sides = P.add(gap(Left{}),gap(Right{}))
   +all = P.add(gap(Gram{}),sides)
   +rest = P.add(moment(),gap(Scale{}))
-  balance(frame(),P.add(twice(all),rest),
+  balance(n,frame(),P.add(twice(all),rest),
     C.Join{twice(all),rest,
-      double(all,C.Join{gap(Gram{}),sides,given(Gram{}),pair(Left{},Right{}),{==}}),
-      C.Join{moment(),gap(Scale{}),moment_bound(),given(Scale{}),{==}},{==}},{==})
+      double(n,all,C.Join{gap(Gram{}),sides,given(n,Gram{}),pair(n,Left{},Right{}),{==}}),
+      C.Join{moment(),gap(Scale{}),moment_bound(n),given(n,Scale{}),{==}},{==}},{==})
 
 def mean_gap() -> P.Poly: P.sub(P.add(limit(),share()),twice(preimage()))
-def average(cert: Valid(frame())) -> Valid(mean_gap()):
+def average(+n: Nat,cert: Valid(n,frame())) -> Valid(n,mean_gap()):
   +steps = P.add(gap(Compression{}),gap(Ramify{}))
   +compress = twice(steps)
   +rest = P.add(gap(Square{}),compress)
-  balance(mean_gap(),P.add(frame(),rest),
+  balance(n,mean_gap(),P.add(frame(),rest),
     C.Join{frame(),rest,cert,
-      C.Join{gap(Square{}),compress,given(Square{}),
-        double(steps,pair(Compression{},Ramify{})),{==}},{==}},{==})
+      C.Join{gap(Square{}),compress,given(n,Square{}),
+        double(n,steps,pair(n,Compression{},Ramify{})),{==}},{==}},{==})
 
-def preimage_bound() -> Valid(mean_gap()): average(from_moments())
+def preimage_bound(+n: Nat) -> Valid(n,mean_gap()): average(n,from_moments(n))
 
 # 3bf9ddd:nc/nt/grh/enough_forms.n, after choosing a translate by averaging.
 # D and V are dimensions, F is the current rank, K the chosen preimage rank.

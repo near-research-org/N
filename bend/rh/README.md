@@ -79,7 +79,11 @@ specialization and references for each one.
 
 [`spread.bend`](spread.bend) checks a separate implication. The
 [weighted maximum](../../research/moment.md) splits into a fixing set
-and the singular remainder. The proof cancels the strictly positive
+and the singular remainder. [The sieve](../../research/sieve.md) on
+that set starts with a bottom estimate, a transition for each stage,
+and a total frequency allowance. [The proof](pivots.bend) derives
+the final kernel bound in the frame's own context. The packet estimate
+must use that exact endpoint. The proof cancels the strictly positive
 retained fraction and uses the resulting moment bound in the
 [frame inequality](../../research/spread.md). A bound on the mean
 inverse-image rank guarantees a qualifying translate via

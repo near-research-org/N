@@ -98,9 +98,9 @@ $Z-B_0$. Write it as $u+v+w$ with squared norms $U,V,W$.
 
 * $u$ is the top level of the cut amplitude. Let $J$ be the cut link
   energy on that level divided by $C\nu^2$, where $\nu$ is the
-  unipotent covolume. Use all links for $d<f$. Here $J\le1+h$ is
-  the [local sieve step](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/Moments.lean#L115-L182)
-  inside the compact proof. For $d=f$ use no links, so $J=0$.
+  unipotent covolume. Use all links for $d<f$. The
+  [sieve argument](sieve.md) gives $J\le1+h$ from the two kinds of
+  kernel transitions and the packet bound. For $d=f$ use no links, so $J=0$.
   The extra size condition for omitted links was checked above.
   [The level-pair estimate](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Filling/CrudeEnergy.lean#L101-L112)
   gives $U\le J+b^{-30}$.
@@ -142,6 +142,7 @@ Since $1-h^2>0$, we get $M\le Z\le1+2h$. There is no division by
 $T$ and no lower bound on an individual stabilizer mass.
 
 [`three_squares`, `fixing_bound` and `peak_bound`](../bend/rh/spread.bend)
-check the signed calculation and the strict cancellations. The group,
-Fourier, norm and maximum arguments are in prose. The sieve and local
-amplitude estimates still require native constructions.
+check the signed calculation and the strict cancellations for any
+number of sieve stages. The group, norm and maximum arguments are
+in prose. The local kernel and amplitude estimates still require
+native constructions.
