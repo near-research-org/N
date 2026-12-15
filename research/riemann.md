@@ -3,7 +3,8 @@
 **Status.** A reduction to cited results in the Alpöge–Claude proof,
 using the [compact edition](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact)
 by Sernau and collaborators. The argument below uses intermediate
-theorems from that edition. The [analytic derivation](analytic.md) supplies the window and the analytic part of the
+theorems from that edition. The [analytic derivation](analytic.md)
+supplies the window and the analytic part of the
 [nearest-pole argument](rays.md). The trajectory library checks the central
 inequality deduction in [Bend](../bend/rh/check.bend). It has no native
 proof yet of the existence of the required geometric data or the analytic
@@ -21,9 +22,9 @@ Fix $k\ge13$ and $\epsilon=1/(16k)$. For all sufficiently large $x$,
 [exists_data](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Data/DataExist.lean#L49)
 gives admissible data with $l=\log b=x^\epsilon$, $m\ge\sqrt{x}$, $T$
 top places and $J\ge T/l$ thick places. Put $t=10^6\log x$.
-Apply the [polar window lemma](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/OneSidedCriterion.lean#L73)
+Apply the [weighted window calculation](analytic.md#a-second-scale-in-every-sufficiently-long-window)
 to the two prime errors in logarithmic coordinates with multiplier $T/J$.
-It is in $[0,e^t]$. Choose $u\in[t,t^2]$ so that
+It is in $[0,e^t]$. Choose a minimizer $u\in[t,t^2]$ so that
 $S=R_M(e^u)-(T/J)R_1(e^u)\le e^{-t}$. Replace the secondary log scale
 by $u$ **before** choosing rows. The original scale is at least $t^2$,
 so all upper limits on the secondary scale survive, and $u\ge t$ keeps
@@ -46,7 +47,9 @@ $h=H-R+L$, and $Y=x^{8\epsilon-1/2}$. Here are the exact inputs of
 | LocalCost, Cost, Crude | $b\le L$ since $a\ge xb$. Take $K=b^2x^{99}\ge0$. The [absolute height bound](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/ShortAndEnough.lean#L74-L81) gives $K+h\ge0$. |
 | LargeScale, BatchLimit, RankCost | By [halving the rank deficit](filling.md), the selected blocks have a certificate $j$ with $2^j\le1+b^2$. Thus $j\le5l$ for $l\ge35$. Also $(4/b^2)K=4x^{99}\le L$ eventually since $B\ge xb l^3$ and $b=\exp(x^\epsilon)$. |
 | Remainder | $R+wS-wR_M(x)=0$ by the [prime sum identity](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/ShortAndEnough.lean#L86-L88). |
-| Polar, ScaleLimit | $e^{-t}-S\ge0$ by the choice of $u$. Also $W/w+e^{-t}\le Y$ eventually, since $W/w\le\varphi(M)x^{6\epsilon-1/2}$ and $x^{2\epsilon}\to\infty$. |
+| Multiplier, MultiplierCap, Accuracy, MeanBudget | For $X=T/J$ and $z=e^{-3t}$, use $X\ge0$, $X\le e^t$, $z\ge0$ and $2(1+e^t)z\le e^{-t}$ eventually. |
+| FullLevel, OutsideLevel, FullBase, OutsideBase, Minimum | The [normalized integrals](analytic.md#a-second-scale-in-every-sufficiently-long-window) satisfy $F_M,-B_M,-F_1,B_1\le z$ and $S\le F_M-B_M-X(F_1-B_1)$. The certificate derives $e^{-t}-S\ge0$. |
+| ScaleLimit | $W/w+e^{-t}\le Y$ eventually, since $W/w\le\varphi(M)x^{6\epsilon-1/2}$ and $x^{2\epsilon}\to\infty$. |
 
 The [signed calculation](../bend/rh/volume.bend) makes the return explicit.
 The residual budget now follows from the three scale bounds above.
@@ -97,9 +100,12 @@ family and both heights. The [moment argument](moment.md) now uses a
 The local kernel, frequency, packet and cut estimates still depend on the
 external construction. The [frame test](spread.md)
 also needs the amplitude, projection and ramification estimates at every
-required scale. The analytic window, the one-sided criterion
-(including the twist avoiding zeros), and the functional equation need
-native proofs. The [prefix reduction](../bend/flow/README.md) needs the geometric estimate
+required scale. The [analytic window](analytic.md), [twist](twist.md)
+and functional equation still need native proofs. For the one-sided
+criterion, Bend checks the [sequence obstruction](rays.md). Connecting
+the two analytic limits to that obstruction is still in prose.
+The [historical integer-window implication](anchor.md) also has a
+written proof, conditional on the integer estimate. The [prefix reduction](../bend/flow/README.md) needs the geometric estimate
 only at the running masses. The [fourth-power variant](fourth-powers.md)
 uses a fixed countable set of scales instead. Neither a finite list of
 good scales nor the zero of a chosen predicate supplies those proofs.

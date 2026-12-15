@@ -79,6 +79,7 @@ the earlier definitions and their limitations together.
 | `a547be3:ToN/math/GRH.md` | Eight-step map to the pinned compact source, including its imported results. |
 | `4f7cf9d:riemann/rh/ZetaSystem.lean` | Abstract system. Its canonical example sets the zero at ½, contradicted for ζ by [the center check](math/README.md). |
 | `6305be4:math/rh/grh/Scales.lean` and `Endgame.lean` | Same-family volume comparison, remainder and window estimates, analytic implications. The uniform star estimate is a premise there. |
+| `3bf9ddd:nc/nt/grh/landau.n` and `prime_sums.n` | [Identifying the anchor](../research/anchor.md) and [the avoiding twist](../research/twist.md) give the conditional implication on paper. [The two-ray comparison](analytic/rays.bend) checks its order step for arbitrary tails. |
 | `3bf9ddd:nc/nt/GRH_Native.n` and `nc/nt/grh/` at the same commit | Explicit open obligations. [Hasse](../research/series.md), [filling](../research/filling.md) and [the analytic step](../research/analytic.md) now have written arguments. The [volume bound](volume/README.md) applies to every rational sample. |
 
 To run the regression suites use `python3 -B -m unittest discover -s python`

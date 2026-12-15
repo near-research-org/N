@@ -2,7 +2,7 @@
 
 This gives the analytic part of the [reduction](riemann.md) for fixed
 modulus. It replaces two appeals to the compact endgame by a calculation
-with the same transform, using a quadratic-twist estimate proved [below](#choosing-one-twist).
+with the same transform and a [finite Fourier estimate](twist.md).
 The [two directions of the same series](rays.md) give a Bend proof of
 the order obstruction. The analytic statements use the cited results
 and the written arguments here. The historical comparison is
@@ -12,8 +12,9 @@ and 3907–3911. The definitions agree with
 
 ## One transform gives both signs
 
-Take $M=18480$ or $1$, and $d$ prime in the progression
-$9239\bmod18480$. Put $\psi(n)=(n/d)$, and let $L^*$ be the Dirichlet
+Fix $q\ge1$ and take $d$ prime congruent to $9240q-1$ modulo
+$18480q$. Use $M=18480q$ or $1$, with $q=1$ for the zeta benchmark.
+Put $\psi(n)=(n/d)$, and let $L^*$ be the Dirichlet
 L-function with its pole removed by multiplication by $s-1$ for a
 principal character. The twists $\chi\psi$ are nonprincipal. For either modulus use
 $\lambda_M(r)=\mathbf1_{r\equiv1\bmod M}\Lambda(r)(1-\psi(r))$
@@ -51,9 +52,12 @@ $$
      {\varphi(M)s(1-s)} .
 $$
 
-Here we use the classical Euler products, zero-free line and continuation,
-as in [NIST DLMF §25.15](https://dlmf.nist.gov/25.15) and the
+For the ingredients see [the Hasse continuation](series.md),
+[nonvanishing on the line](twist.md#the-line-and-the-prime-class),
+[NIST DLMF §25.15](https://dlmf.nist.gov/25.15) and the
 [archived analytic development](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Endgame/PrimeError.lean#L69).
+The [integer anchor](anchor.md) shows how the normalization follows
+from the historical estimate even when no constant is specified.
 
 ## A second scale in every sufficiently long window
 
@@ -67,11 +71,29 @@ $t^2$. On the left multiply by $e^{t-v}\ge1$, on the right by
 $e^{(v-t^2)/4}\ge1$. The two bounds are respectively
 $O((N+1)^2 e^t 2^{-N})$ and $O((N+1)^2 e^{-t^2/4}(4/3)^N)$.
 
-Even after multiplication by $1+e^t$, all errors are $o(e^{-t})$.
-Consequently for every $0\le X\le e^t$ the weighted integral of
-$E_M-XE_1$ over the window is $o(e^{-t})$ uniformly. The mass on that
-window tends to one. Some $u\in[t,t^2]$ must satisfy
-$E_M(u)-X E_1(u)\le e^{-t}$. No numerical fitting of the scale enters.
+Normalize all four readings by $m=\int_{[t,t^2]}g$, which tends to
+one by the same tail estimate. For $j=M,1$, let $F_j$ be the integral
+of $g E_j$ over the whole half-line divided by $m$, and $B_j$ the
+integral over the omitted part divided by that same $m$.
+The bounds above decay like a polynomial times $e^{-ct^2+O(t)}$ for
+some fixed $c>0$. In particular each absolute value is at most
+$\delta=e^{-3t}$ eventually. For $0\le X\le D=e^t$, choose $u$
+minimizing the continuous $E_M-XE_1$ on the window. Its value $S$
+is at most the weighted mean $A=F_M-B_M-X(F_1-B_1)$. Thus
+$$
+\begin{aligned}
+ e^{-t}-S={}&(\delta-F_M)+(\delta+B_M)
+   +X[(\delta+F_1)+(\delta-B_1)]\\
+ &+2(D-X)\delta+[e^{-t}-2(1+D)\delta]+(A-S)\ge0 .
+\end{aligned}
+$$
+The bracket on the second line is eventually nonnegative since
+$2(1+e^t)e^{-2t}\to0$. This choice of $u$ works for the requested
+multiplier. It need not work for all multipliers simultaneously.
+[The window identity](../bend/rh/window.bend) and
+[its sign proof](../bend/rh/check.bend) use the same four readings
+in the mean and in the separate error estimates. The analytic bounds
+and existence of a minimum are the inputs to that deduction.
 
 ## Why one side suffices
 
@@ -88,68 +110,8 @@ every untwisted order vanishes. This excludes the alleged zero.
 
 ## Choosing one twist
 
-Here is a fixed-height version of the mean-square argument in
-[ZeroFreeTwist.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/Lib/Analytic/QuadraticTwist/ZeroFreeTwist.lean).
-It uses disks in the $s$ plane to keep all constants on a compact set.
-Fix $1/2<\beta<1$ and height $H$. Reduce each character mod $M$ to its
-primitive character $\xi$ of conductor $f\mid M$. For primes $Y<d\le2Y$
-in the chosen class, $\xi\psi$ is primitive of conductor $Q=fd$.
-Removed Euler factors have no zeros for $\Re s>0$.
-
-For any complex $|c_n|\le1$, expand the square and extend the nonnegative
-sum to all odd denominators $h\in(Y,2Y]$:
-$$
-\sum_h \left|\sum_{n\le U}c_n(n/h)\right|^2
-\ll (YU+U^3)\log(2U).
-$$
-Indeed $nm$ square gives at most $O(U\log(2U))$ pairs by extracting the
-common squarefree part. Otherwise $h\mapsto(nm/h)$ on odd arguments,
-extended by zero on even ones, is a nonprincipal character of modulus
-$8nm$ by quadratic reciprocity. The [Pólya–Vinogradov inequality,
-Theorem 18](https://personal.science.psu.edu/rcv4/568s20/568chapter9.pdf#page=24)
-bounds its interval sum by $O(U\log(2U))$. This estimate includes
-imprimitive characters.
-
-Use the norm $(Y^{-1}\sum_d |\cdot|^2)^{1/2}$ over the eligible primes.
-Fix a compact rectangle $K$ with $\sigma=\Re s\ge1/2+\delta$, $\delta>0$,
-and containing the disks used below. By partial summation the norm of
-the supremum over $K$ of
-$P_d(s)=\sum_{n\le\sqrt Y}\mu(n)\xi(n)\psi(n)n^{-s}$ is
-$O_K(\sqrt{\log Y})$. In fact for $U\le\sqrt Y$ the norm of its unweighted
-partial sums is $O(\sqrt{U\log Y})$, and the integral has weight at most
-$C_K U^{-3/2-\delta}$.
-
-The same bound holds for $\sup_K |L(s,\xi\psi)|$. For clarity let
-$j\in\{0,1\}$ be its parity, fixed on the progression, and
-$G_d(v)=\sum_{n\ge1} n^j\xi(n)\psi(n)e^{-\pi n^2v}$.
-By dyadic splitting or integrating the partial-sum bound against the
-absolute derivative of $u^j e^{-\pi u^2 v}$ its norm is
-$O_M(\sqrt{\log Y}\,v^{-j/2-1/4})$ on $1/(2MY)\le v\le1$.
-Indeed the two terms from the bound have relative factor
-$Y^{-1/2}v^{-1/2}\le\sqrt{2M}$ after substituting $u\sqrt v$.
-For $v>1$ use exponential decay. This also holds for the conjugate sum.
-
-The [theta transformation and Mellin formula](https://personal.math.ubc.ca/~gerg/teaching/613-Winter2023/ACDLMT.pdf)
-split the completed integral at $1/Q$. After removing the gamma and π
-factors, bounded on $K$ in the needed direction, the two integrals from
-$1/Q$ to infinity use weights $v^{(s+j)/2}$ and
-$\varepsilon_d Q^{1/2-s}v^{(1-s+j)/2}$ against $dv/v$, with conjugated
-coefficients for the second and $|\varepsilon_d|=1$.
-For $1/Q\le v\le1$ both weights have modulus at most
-$v^{(1/2+\delta+j)/2}$. Extend the integrals by zero below $1/Q$.
-The norm bound follows from the triangle inequality for integrals since
-$\int_0^1 v^{\delta/2}dv/v<\infty$.
-
-There are $\gg_M Y/\log Y$ eligible primes by the prime number theorem
-for a fixed progression. Summing the finitely many squared bounds gives
-one prime where all the suprema are $O_{K,M}(\log Y)$. For that prime take
-disks centered at $2+it$, $|t|\le H$, with radii
-$1/2$, $2-\beta$, $3/2-(\beta-1/2)/2$.
-Choose $K$ in advance to contain all these disks. On the smallest disk
-$L(s,\xi\psi)P_d(s)-1=O(Y^{-1/4})$ by the absolutely convergent inverse
-Euler series. On the largest disk it is $O((\log Y)^2)$.
-Hadamard's three-circle theorem makes it $o(1)$ on the middle disk,
-uniformly in $t$ and the finite family. A zero there would give modulus 1.
-The disks cover $\beta\le\Re s\le1$ up to height $H$ and the Euler product
-covers the remaining open half-plane. This is the promised simultaneous
-choice of $d$.
+The [finite Fourier argument](twist.md) finds such a prime for
+every fixed $M=18480q$, $1/2<\beta<1$ and finite height. It also
+supplies the twist for the principal character at level 1, since
+removing Euler factors does not change zeros in $\Re s>0$.
+Only the case $M=18480$ is needed in the [main reduction](riemann.md).

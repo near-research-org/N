@@ -3,6 +3,7 @@ import ../math/rational.bend as Q
 import ../math/complex.bend as Z
 import ../math/cuts.bend as C
 import ./rays.bend as R
+import ./line.bend as Line
 
 # Half-angle spin (1+i) gives directed powers 1, 2i, -4, -8i.
 def turn() -> Z.C: Z.Plane{Q.natural(1n),Q.natural(1n)}

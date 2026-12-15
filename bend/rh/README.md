@@ -90,3 +90,14 @@ inverse-image rank guarantees a qualifying translate via
 [`average.bend`](../volume/average.bend). The [halving argument](../../research/filling.md)
 then supplies the rank and the number of batches used by `prime_bound`.
 The geometric interpretations linking these checks are in prose.
+
+## Choosing the second scale
+
+[The window proof](window.bend) uses two whole integrals and two
+outside integrals, all divided by the same positive mass inside the
+interval. It combines their signed errors with the bound on the
+multiplier and the fact that the minimum is at most the weighted mean.
+`polar_bound` in [the main deduction](check.bend) supplies the resulting
+shift estimate for the same scale used by the volume calculation.
+The [analytic argument](../../research/analytic.md) gives the integral
+estimates by Taylor bounds and gamma tails.

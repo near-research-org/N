@@ -2,6 +2,7 @@ import Base
 import ./words.bend as P
 import ./volume.bend as V
 import ./short.bend as S
+import ./window.bend as W
 import ./spread.bend as Spread
 import ./cone.bend as C
 import ./coeff.bend as R
@@ -40,7 +41,15 @@ type Bound is Data:
   BatchLimit{}
   RankCost{}
   ScaleLimit{}
-  Polar{}
+  Multiplier{}
+  MultiplierCap{}
+  Accuracy{}
+  MeanBudget{}
+  FullLevel{}
+  OutsideLevel{}
+  FullBase{}
+  OutsideBase{}
+  Minimum{}
   Remainder{}
 
 type Strict is Data:
@@ -93,7 +102,15 @@ def gap(t: Bound) -> P.Poly:
     case BatchLimit{}: P.sub(P.mul(P.k(5n),V.log_b()),V.batches())
     case RankCost{}: P.sub(V.limit(),P.mul(V.missing_rate(),V.cost()))
     case ScaleLimit{}: P.sub(P.sub(P.mul(V.width(),V.target()),V.star_cap()),P.mul(V.width(),V.win()))
-    case Polar{}: P.sub(V.win(),V.shift())
+    case Multiplier{}: W.multiplier()
+    case MultiplierCap{}: W.range()
+    case Accuracy{}: W.tolerance()
+    case MeanBudget{}: W.room()
+    case FullLevel{}: W.head_m()
+    case OutsideLevel{}: W.tail_m()
+    case FullBase{}: W.head_one()
+    case OutsideBase{}: W.tail_one()
+    case Minimum{}: W.minimum()
     case Remainder{}: P.sub(P.add(V.r(),P.mul(V.width(),V.shift())),P.mul(V.width(),V.err()))
 
 def Valid(p: P.Poly) -> Type:
@@ -216,10 +233,28 @@ def cost_residual() -> P.Closed(P.sub(V.budget_gap(),V.times_d(total()))): {==}
 def budget_bound() -> Valid(V.budget_gap()):
   balance(V.budget_gap(),V.times_d(total()),by_positive(Dimension{},total(),available()),cost_residual())
 
+# E_M and E_1 use the same interval, mass and multiplier. Only their
+# separate whole-line and outside integrals need analytic estimates.
+def average_bound() -> Valid(W.both()):
+  C.Join{W.first(),P.mul(W.multiplier(),W.second()),
+    pair(FullLevel{},OutsideLevel{}),
+    C.Scale{W.multiplier(),W.second(),premise(Multiplier{}),pair(FullBase{},OutsideBase{}),{==}},{==}}
+
+def reserve_bound() -> Valid(W.reserve()):
+  C.Join{W.room(),P.mul(W.range(),W.price()),premise(MeanBudget{}),
+    C.Scale{W.range(),W.price(),premise(MultiplierCap{}),
+      C.Scale{P.k(2n),W.tolerance(),C.Count{2n,{==}},premise(Accuracy{}),{==}},{==}},{==}}
+
+def polar_bound() -> Valid(W.goal()):
+  balance(W.goal(),W.terms(),
+    C.Join{P.add(W.both(),W.reserve()),W.minimum(),
+      C.Join{W.both(),W.reserve(),average_bound(),reserve_bound(),{==}},
+      premise(Minimum{}),{==}},W.identity())
+
 def window_bound() -> Valid(V.window_slacks()):
-  C.Join{gap(ScaleLimit{}),P.add(P.mul(V.width(),gap(Polar{})),gap(Remainder{})),
-    premise(ScaleLimit{}),C.Join{P.mul(V.width(),gap(Polar{})),gap(Remainder{}),
-      by_positive(Width{},gap(Polar{}),premise(Polar{})),premise(Remainder{}),{==}},{==}}
+  C.Join{gap(ScaleLimit{}),P.add(P.mul(V.width(),W.goal()),gap(Remainder{})),
+    premise(ScaleLimit{}),C.Join{P.mul(V.width(),W.goal()),gap(Remainder{}),
+      by_positive(Width{},W.goal(),polar_bound()),premise(Remainder{}),{==}},{==}}
 
 # The conclusion is err <= target. Only strictly positive factors may be canceled.
 def prime_bound() -> Valid(P.sub(V.target(),V.err())):
