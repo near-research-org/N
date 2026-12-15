@@ -101,8 +101,9 @@ family and both heights. The [moment argument](moment.md) now uses a
 The local kernel, frequency, packet and cut estimates still depend on the
 external construction. The [frame test](spread.md)
 also needs the amplitude, projection and ramification estimates at every
-required scale. Given qualifying local moves, [Bend now constructs a
-terminal state and checks the batch bound](../bend/volume/selection.bend).
+required scale. From the mean inverse-image bound and the rank and
+successor witnesses at each live span, [Bend selects blocks and
+checks the terminal rank and batch bound](../bend/volume/offers.bend).
 The link to actual complex subspaces and the real tolerance is in
 [the selection argument](filling.md). The [analytic window](analytic.md), [twist](twist.md)
 and functional equation still need native proofs. For the one-sided

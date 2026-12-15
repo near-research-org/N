@@ -7,8 +7,9 @@ one local gain to a small family of translates. In
 now proves the counting and stopping argument for arbitrary state
 predicates at rational inverse tolerances. Extending it to real
 tolerances and interpreting the states as complex spans are written
-arguments below. The input that a qualifying block exists is still
-needed for the actual maps.
+arguments below. [The mean bound](spread.md) on the inverse images
+suffices for the selection. Establishing that bound for the actual
+maps still depends on the geometric inputs.
 
 ## What is observed
 
@@ -27,6 +28,39 @@ to zero. Before that last block both excess readings are positive.
 If $z=y-g$ is the next one, then $z\le y$ and $Wz\le(W-V)y$.
 The [gain proof](../bend/volume/gains.bend) derives these inequalities
 and $V\le W$ whenever there is such a step.
+
+## Finding a block from a single sum
+
+At any live span consider all $m>0$ blocks. Let $K_s$ be the dimension
+of the inverse image of the span under block $s$. The map to the quotient
+has kernel of dimension $K_s$, hence scaled gain $g_s=(V-K_s)P$.
+The [frame estimate](spread.md#why-a-block-must-qualify) with $\eta=E/P$
+has an integer form,
+$$
+ \frac{2\sum_s K_s}{mV}\le 1+\frac fD+\frac{2E}P
+ \quad\Longleftrightarrow\quad
+ W\sum_s P K_s+mVy\le WmVP.
+$$
+[Nullity](../bend/volume/nullity.bend) checks $P K_s+g_s=VP$ at
+matching positions, rejecting different list lengths. Summing and
+cancelling $W\sum_s P K_s$ leaves $mVy\le W\sum_s g_s$.
+This is the aggregate version of the rank identity in
+`3bf9ddd:nc/nt/grh/enough_forms.n`.
+
+[The selector](../bend/volume/offers.bend) builds binary pairs
+$(Vy,Wg_s)$ and proves that the measured totals have this ordering.
+At least one pair passes. The scan returns the first passing gain
+with its own successor witness. Each candidate must supply its
+successor and satisfy $g_s+r_s'=r$. Only the total needs to satisfy
+the estimate. Repeating this step provides the local choices used below.
+
+For example, [two axes](../bend/volume/axes.bend) have $D=2,V=1,X=9$.
+At rank zero the gains are $(9,9)$ and either block works. Taking the
+first leaves $r=9$ above the threshold $8$. Now $y=5$ and the inverse
+image dimensions are $(1,0)$. The gains $(0,9)$ pass the total test
+$10\le36$. The first block fails $5\le0$, so the second is selected
+and $r$ reaches zero. Bend checks the rank of each possible insertion
+on the four spans and compares the chosen indices with the exterior scan.
 
 ## A bound that carries the fraction of a step
 

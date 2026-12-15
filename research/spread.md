@@ -82,11 +82,11 @@ exactly the step used by [the halving argument](filling.md).
 the stated inequalities and the quotient rank identity.
 [`average.bend`](../bend/volume/average.bend) proves by induction for
 arbitrary nonempty lists of binary pairs that an ordered pair of totals
-forces at least one ordered row. For the application take the left entries
-to be the inverse-image dimensions and the right entries to be the common
-bound. For real bounds, if every integer dimension exceeded the bound,
-every one would be at least its floor plus one, contradicting the mean.
-Equivalently use the integer pair $(g K_s,\sum_t K_t)$ for each $s$.
+forces at least one ordered row. [The construction](filling.md#finding-a-block-from-a-single-sum)
+clears denominators, converts the bound on inverse images to one on
+total gain, then returns a qualifying block with the new span witness.
+For a real tolerance one can [preserve the integer threshold](filling.md#returning-to-the-real-tolerance)
+while weakening the mean bound to a rational one.
 The matrix and real inequalities here are written arguments.
 
 ## Which estimates on the actual maps suffice

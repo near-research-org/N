@@ -128,6 +128,12 @@ the proof uses the three prefix ranks computed by `basis.bend`.
   proves that rounding the count up by division gives a valid witness.
 * [Slots](slots.bend) bounds the number of local calls before selection
   begins. Its proof rules out exhausting that supply above threshold.
+* [Nullity](nullity.bend) turns a total inverse-image bound and individual
+  rank identities into a total gain bound. [Offers](offers.bend) finds
+  the first qualifying block and carries its state through selection.
+  [Two axes](axes.bend) checks every insertion on the four possible
+  spans. The second selection must skip the repeated direction. The
+  indices agree with `fill.bend`.
 
 [The application](../../research/filling.md) explains the real tolerance
 and the passage from subspaces to these integer readings. A generic

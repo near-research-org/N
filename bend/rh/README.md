@@ -86,8 +86,9 @@ the final kernel bound in the frame's own context. The packet estimate
 must use that exact endpoint. The proof cancels the strictly positive
 retained fraction and uses the resulting moment bound in the
 [frame inequality](../../research/spread.md). A bound on the mean
-inverse-image rank guarantees a qualifying translate via
-[`average.bend`](../volume/average.bend). The [selection proof](../volume/selection.bend)
+inverse-image rank gives a [total gain bound](../volume/nullity.bend).
+[The scan](../volume/offers.bend) extracts a qualifying translate with
+its successor witness. The [selection proof](../volume/selection.bend)
 then constructs a terminal state with the [rank and batch bounds](../../research/filling.md)
 used by `prime_bound`.
 The geometric interpretations linking these checks are in prose.
