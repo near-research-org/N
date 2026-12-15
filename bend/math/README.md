@@ -52,6 +52,13 @@ nonzero step. An [affine orbit](affine_character.bend) in that digit
 then visits each power once. `field` checks all nonzero residues by
 search, intended for small moduli. See [signed recovery](../volume/fourier_sum.bend).
 
+[Unit support](unit_support.bend) finds a zero digit in any nonunit
+of a product of checked residue fields. [Ramified signals](ramified.bend)
+expand one difference per place and prove cancellation at that digit.
+For a unit last entry, [last_axis](last_axis.bend) builds the prescribed
+last row and column and proves both inverse laws. [split_lift](split_lift.bend)
+applies the construction at all places. See [the transfer argument](../../research/short.md#why-only-units-contribute).
+
 [Repeated reduction](reduce_again.bend) proves that reducing an integer
 modulo $p$ and then modulo a divisor $s$ gives its residue modulo $s$.
 It applies entrywise to matrices. [Place digits](place_digits.bend)

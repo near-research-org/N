@@ -368,6 +368,21 @@ The reader enumerates every probe, so the running time grows exponentially
 with rank. [The example](fourier_sample.bend) shows how a zero weight
 [merges two positions](../../research/short.md#which-positions-can-the-probes-distinguish).
 
+[ramified_sum.checked](ramified_sum.bend) takes the modulus predecessor,
+one scalar unit per place, the phase weights, the upper column entries
+at each place, a pulse list and a retained index. It applies a difference
+at every place. The restricted sum reads the corner from the completed
+matrices. Missing upper vectors default to zero and extra ones are ignored.
+On acceptance, `sound` equates that coefficient to the full sum.
+Both paths enumerate the residue box. With $f$ places, each included
+pulse expands into $2^f$ signed terms.
+
+[unit_lift](unit_lift.bend) handles separate preimages for a ramified
+vector. [fourier_lift](fourier_lift.bend) transfers each surviving
+group through the two given actions. The [sample](ramified_sample.bend)
+includes both a scalar lift and a two-place pulse expansion. See
+[which hypotheses each proof needs](../../research/short.md#why-only-units-contribute).
+
 For a single output coefficient, use [weyl_field](weyl_field.bend)
 as `G` and [phase_energy](phase_energy.bend) as `E`. Start with a
 flat signed vector `v` in the same order as the matrix columns.

@@ -177,7 +177,13 @@ cost and supplies the quadratic example's two orbit bounds.
 The [two-input proof](short.md#keeping-the-relative-phase) preserves
 the full product in signed phase coordinates and gives an exact
 norm at the fourth root i. Evaluation at general complex roots
-remains in prose. Identifying the action and inner product with
+remains in prose. [Signed Fourier inversion](short.md#which-positions-can-the-probes-distinguish)
+recovers a signal from all probes when the local weights are units.
+[The unit restriction](short.md#why-only-units-contribute) removes
+nonunit groups on ramified inputs and constructs the surviving
+residue matrices. The two expressions for a lifted group still use
+the indicator expansions and action identities.
+Identifying the action and inner product with
 the adelic ones and deriving the required height estimates remain open.
 [The matrix count](short.md#counting-the-reduced-matrices) derives
 the uniform bound for the empty set of twist places when the supplied

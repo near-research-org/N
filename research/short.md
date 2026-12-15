@@ -694,14 +694,68 @@ difference of these positions gives zero phase increment for
 **every** probe. Both targets read $(-27,-36)$, their sum. The
 guard rejects that weight vector.
 
-The [historical Fourier operator](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L104-L107)
-restricts the last entry to units and applies lifted matrices.
-The full box above concerns the character readings. To identify
-the historical operator we still need the local trace and conductor
-calculation for the weights, the lifted action, and the
-[ramification argument](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L196-L227)
-that removes the other terms. Admissibility of the adelic translations
-also remains open here.
+### Why only units contribute
+
+The [historical Fourier operator](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L104-L117)
+restricts the last entry to units. The reason comes from the input.
+Group the matrices by their bottom-right entry $t$, one residue at
+each split place. Let $R_t$ be the lift of that indicator, followed
+by the diagonal action on the output. All the matrices in a group
+have the same character factor $\psi_N(t)$.
+
+At a nonunit $t$, the [field check](../bend/math/unit_support.bend)
+finds a place $i$ with $t_i=0$. Multiplying by a scalar unit at $i$
+and by one at every other place preserves the indicator. For a
+ramified input, write $\phi=v_i-\pi(c_i)v_i$ for such a scalar.
+The [general proof](../bend/volume/unit_lift.bend) takes this witness
+separately at each place. Equivariance gives
+$R_t(\pi(c_i)v_i)=R_t(v_i)$, so linearity gives $R_t(\phi)=0$.
+This proves cancellation after grouping. One particular full column
+over $t$ can move to another under the scalar.
+
+**Constructing the surviving matrices.** At one place, write the
+desired column as $(u,t)$, with $rt=1$ in the residue field.
+The [completion](../bend/math/last_axis.bend) maps $(x,a)$ to
+$(x+rub,b)$ with $b=u^\top x+ta$. Its last row and column have
+the prescribed entries. To reverse it, subtract $rub$ from the
+first output, then take $a=r(b-u^\top x)$. Both compositions
+recover the reduced input. [Applying the matrices](../bend/math/split_lift.bend)
+to the last basis vector at all places gives the entire column $y$.
+This supplies a finite choice of the [required matrices](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L96-L102).
+
+**Two expressions for a surviving group.** Write $B$ for the lift
+of the last-column basis test, $D,D'$ for the two diagonal actions
+and $\kappa_y$ for the chosen matrix lift. Expand the indicator at
+$t$ by full columns, then independently by full rows. Under the
+[equivariance and diagonal identities](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L138-L146),
+the [finite transfer](../bend/volume/fourier_lift.bend) gives
+$$
+R_t(\phi)=\sum_{y_{\rm last}=t}D'\pi'(\kappa_y)B\phi
+         =\sum_{y_{\rm last}=t}\gamma B D\pi(\kappa_y)\phi .
+$$
+The proof takes the two indicator expansions and the action identities
+as inputs. Multiplying each group by $\psi_N(t)$ and adding now
+gives the two routes in the [historical argument](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L196-L227).
+
+**A direct check of the restriction.** Start with a sparse signal and
+apply one difference $1-\pi(c_i)$ at each place. In the residue action
+these scalars commute. The [expansion](../bend/math/ramified.bend)
+matches every positive path ending at a nonunit with a negative one.
+The [signed sum](../bend/volume/ramified_sum.bend) proves equality
+of every stored coefficient on the full box and on the unit groups
+read through the completed matrices. At two ternary places, the
+[example](../bend/volume/ramified_sample.bend) has five positive and
+five negative contributions at $(0,2)$ in the same phase. All nine
+groups give $-6+3z$, as do the four unit groups. With no difference
+factor, a pulse at zero gives 1 on the full box and 0 on the unit
+groups.
+
+The direct check measures only the corner of the residue action.
+Identifying the historical operator still requires the adelic
+matrix lifts, the action identities for those lifts, the indicator
+expansions for the actual spaces, and the trace and conductor
+calculation for $\psi_N$. Admissibility of the translations also
+remains open here.
 
 ### Measuring a phase change
 
