@@ -250,6 +250,14 @@ the path count and total weight. `estimate` prices the resulting list
 from a bound on each path's squared norm and a bound on the total weight.
 See the [two-translation calculation](class_sample.bend).
 
+[`class_slice.bend`](class_slice.bend) separates the paths through one
+intermediate point. [`class_mean.bend`](class_mean.bend) checks that
+the translated representatives visit each label once and preserve the
+combined signed contribution. [`class_descent.bend`](class_descent.bend)
+proves equality between the normalized full sum and the sum over
+representatives. See [the finite averaging proof](../../research/short.md#averaging-at-an-intermediate-level)
+and [an example where only the sum is invariant](mean_sample.bend).
+
 [`jet_chain.bend`](jet_chain.bend) multiplies signed integer matrices
 into vectors, checking dimensions and a squared norm bound at every
 step. `bound` prices the weighted sum. `uniform` uses one limit for

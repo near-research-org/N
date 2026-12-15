@@ -174,7 +174,8 @@ scale, measured log weights and three norm bounds. It also rules
 out the half-unit budget for every translate count. See the
 [paired calculation](../../research/short.md#paying-for-both-changes).
 
-The same selection now starts with [two shared classes](../volume/chain_sample.bend).
+The same selection now starts with [four signed points](../volume/chain_sample.bend).
+[Averaging](../volume/class_descent.bend) reduces them to two classes.
 [The expansion proof](../volume/class_chain.bend) identifies the
 direct calculation with the signed matrix paths used for their bounds.
 [`chain_height.bend`](chain_height.bend) combines the bound on an individual

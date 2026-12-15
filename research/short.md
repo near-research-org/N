@@ -216,11 +216,67 @@ The next matrices give 43 and 80. Weights 1 and 2 give 203 on eight
 paths with total weight 12. Reversing the endpoints inside the matrix
 lookup gives 244 with the same counts.
 
-In the [historical reduction](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L298-L326),
-joint invariance and trivial class stabilizers justify replacing an
-integral by a sum over classes. The finite recurrence starts after
-that step. Its equality holds for every supplied finite kernel,
-including kernels with no geometric interpretation.
+### Averaging at an intermediate level
+
+In the [historical reduction](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/New/Seesaw/NamesAtSplitLevel.lean#L298-L326)
+joint invariance gives right invariance of the combined integrand.
+[The class integral](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/Lib/Adelic/Hecke/ClassMean.lean#L24-L39)
+normalizes the level subgroup to volume one. With
+[trivial stabilizers](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/Lib/Adelic/Hecke/ClassMean.lean#L106-L116)
+this gives one contribution per double coset.
+
+Here is the reduction for a finite action. Choose any one level with
+$n$ points. Number its $r$ proposed representatives first. Let
+$a(k,g)$ be the image of representative $g$ under element $k$ of a
+group of order $q>0$, with $a(0,g)=g$. Fix a target and coordinate.
+For each point $p$, keep just that point at the chosen level. Sum
+all paths through it, including **all** translations with their weights.
+Write $f(p)$ for the resulting signed coordinate. Let $Z_m$ be the
+same coordinate of the original calculation with that level restricted
+to $0,\ldots,m-1$.
+
+The [proof for a single point](../bend/volume/class_slice.bend)
+keeps both adjacent matrices. It proves $Z_0=0$ and
+$Z_{p+1}=f(p)+Z_p$ on each of the two unsigned components.
+At a later lift it carries the matrix into the remaining sequence,
+and at a sum it regroups the contributions by point. Consequently
+$Z_m=\sum_{p<m}f(p)$ at every intermediate level.
+
+The [finite mean](../bend/volume/class_mean.bend) checks two facts.
+
+1. The $qr$ labels $a(k,g)$ form a permutation of $0,\ldots,n-1$.
+   [Deletion one label at a time](../bend/volume/reindex.bend)
+   catches missing points, overlaps and stabilizer repetitions even
+   when the values agree.
+2. $f(a(k,g))=f(g)$ for every supplied image. Equality of signed
+   values uses cross addition, allowing a common offset in their
+   two components.
+
+Reindexing and summing give
+$$
+Z_n=\sum_{g<r}\sum_{k<q} f(a(k,g))=q Z_r .
+$$
+The [division proof](../bend/volume/rail_balance.bend) removes the
+common offset and proves exact binary division by $q$.
+[The resulting theorem](../bend/volume/class_descent.bend) identifies
+the normalized coordinate of the full chain with the coordinate
+computed using representatives alone. The divisor is the number of
+images **per representative**. Dividing by $n$ instead would average
+over the representatives as well.
+
+In the [two-translation example](../bend/volume/mean_sample.bend)
+the two individual contributions are $(3,-5,4,-7)$ and $(-1,2,-2,4)$.
+The action interchanges $0,2$ and $1,3$. Neither term is invariant.
+Their sum $(2,-3,2,-3)$ is invariant. The unreduced components sum
+to 13 and 15, so the signed integral is $(13-15)/2=-1$, equal to
+$2-3$. Doubling the second weight breaks invariance.
+
+The theorem only needs the checked covering and signed equalities.
+It also applies to partitions without a group law. The finite test
+certifies a chosen kernel, coordinate and endpoint. The corresponding
+universal tensor invariance, the construction of the adelic classes
+and the passage from the actual integral to these finite data remain
+open in N.
 
 ### Bounding the weighted sum
 
@@ -250,8 +306,11 @@ are loose. The difference $B_*-A$ remains charged.
 
 [Start at 1](../bend/volume/chain_sample.bend) with $s^2=-2$.
 A matrix acts on $(b,b,a)$ for $a+bs$. The first stage sends the
-one source to two classes carrying $1$ and $s$. The same two classes
-feed all four targets. For multiplication by $p+qs$ the rows are
+source to four points carrying $1,s,-1,-s$. Negation pairs the
+points. At a negative point both adjacent matrices change sign.
+The averaging theorem gives two representatives carrying $1$ and
+$s$ for the computation at each of the four targets.
+For multiplication by $p+qs$ the rows are
 $(p,0,q),(0,p,q),(-q,-q,p)$ with squared factor $p^2+2q^2$.
 One target also uses the map $a+bs\mapsto b$, with squared factor
 at most one. On $s$ it sends squared norm 2 to 1, leaving a unit

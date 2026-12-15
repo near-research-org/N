@@ -4,6 +4,9 @@ import ../adder/monotone.bend as M
 import ./branch_sum.bend as S
 import ./chain_orbit.bend as R
 import ./class_chain.bend as T
+import ./class_descent.bend as E
+import ./mean_sample.bend as Pair
+import ./rail_balance.bend as Bal
 import ./jet_chain.bend as J
 import ./orbit_norm.bend as O
 import ./sign_orbit.bend as C
@@ -42,7 +45,33 @@ def kernel(x: Nat,j: Nat,g: Nat,h: Nat) -> J.Step:
     case _ _ 2n: J.Jet{1n,[[z(),z(),z()],[z(),z(),z()],[p(),z(),z()]]}
     case _ _ _: root()
 
-def data(h: Nat) -> T.Tree: T.build(~input,~kernel,[2n,1n],[B.encode(1n)],0n,h)
+# The two signs of each intermediate basis element form a free
+# orbit. Changing sign negates the two adjacent linear maps.
+def opposite(xs: S.Vector) -> S.Vector:
+  match xs:
+    case Nil{}: []
+    case x <> tail: neg(x) <> opposite(tail)
+def reverse(rows: J.Matrix) -> J.Matrix:
+  match rows:
+    case Nil{}: []
+    case r <> tail: opposite(r) <> reverse(tail)
+def invert(s: J.Step) -> J.Step:
+  match s:
+    case J.Jet{k,m}: J.Jet{k,reverse(m)}
+
+def lift(x: Nat,j: Nat,g: Nat,h: Nat) -> J.Step:
+  match j g h:
+    case 0n +u 0n: kernel(x,0n,u,0n)
+    case 0n +u 1n: kernel(x,0n,u,1n)
+    case 0n +u 2n+v: invert(kernel(x,0n,u,v))
+    case 1n+y 0n +v: kernel(x,1n+y,0n,v)
+    case 1n+y 1n +v: kernel(x,1n+y,1n,v)
+    case 1n+y 2n+u +v: invert(kernel(x,1n+y,u,v))
+
+def weights() -> T.Support: [B.encode(1n)]
+def full(h: Nat) -> T.Tree: T.build(~input,~lift,[4n,1n],weights(),0n,h)
+def data(h: Nat) -> T.Tree: T.build(~input,~lift,[2n,1n],weights(),0n,h)
+
 def a() -> J.Paths: T.paths(data(0n))
 def b() -> J.Paths: T.paths(data(1n))
 def c() -> J.Paths: T.paths(data(2n))
@@ -55,7 +84,7 @@ def ready_d() -> R.Ready(d(),6n): (J.certify(3n,d(),{==}),({==},{==}))
 
 # The maximum budget occurs at the first target.
 def span() -> M.Le(12n,Nat.mul(Nat.mul(2n,2n),4n)):
-  T.estimate(~input,~kernel,[2n,1n],[B.encode(1n)],0n,4n,2n,{==},{==})
+  T.estimate(~input,~lift,[2n,1n],[B.encode(1n)],0n,4n,2n,{==},{==})
 
 def point(+t: T.Tree) -> C.Point:
   C.At{D.normal(S.at(T.direct(t),2n)),D.normal(S.at(T.direct(t),1n))}
@@ -67,10 +96,26 @@ def agree(+t: T.Tree) -> {R.value(T.paths(t)) == point(t) : C.Point}:
   %T.coordinate(1n,t) : {l == C.At{D.normal(S.sum(2n,ts)),_} : C.Point}
   {==}
 
-def point_a() -> {R.value(a()) == C.point(2n,0n,0n,1n) : C.Point}: agree(data(0n))
-def point_b() -> {R.value(b()) == C.point(1n,0n,0n,0n) : C.Point}: agree(data(1n))
-def point_c() -> {R.value(c()) == C.point(2n,0n,0n,0n) : C.Point}: agree(data(2n))
-def point_d() -> {R.value(d()) == C.point(0n,1n,0n,0n) : C.Point}: agree(data(3n))
+def stable(h: Nat,i: Nat) -> Bool:
+  E.stable(~input,~lift,~Pair.move,E.At{[],[1n],weights(),h,i},2n,2n)
+def average(+h: Nat) -> C.Point:
+  C.At{Bal.divide(1n,E.at(2n,full(h))),Bal.divide(1n,E.at(1n,full(h)))}
+
+def integral(+h: Nat,real: {stable(h,2n) == True{} : Bool},imag: {stable(h,1n) == True{} : Bool}) ->
+  {R.value(T.paths(data(h))) == average(h) : C.Point}:
+  +l = R.value(T.paths(data(h)))
+  %Equal.sym(C.Atom,Bal.divide(1n,E.at(2n,full(h))),E.at(2n,data(h)),
+    E.recover(~input,~lift,~Pair.move,[],[1n],weights(),h,2n,1n,2n,4n,Pair.free(),real)) :
+    {l == C.At{_,Bal.divide(1n,E.at(1n,full(h)))} : C.Point}
+  %Equal.sym(C.Atom,Bal.divide(1n,E.at(1n,full(h))),E.at(1n,data(h)),
+    E.recover(~input,~lift,~Pair.move,[],[1n],weights(),h,1n,1n,2n,4n,Pair.free(),imag)) :
+    {l == C.At{E.at(2n,data(h)),_} : C.Point}
+  agree(data(h))
+
+def point_a() -> {R.value(a()) == C.point(2n,0n,0n,1n) : C.Point}: integral(0n,{==},{==})
+def point_b() -> {R.value(b()) == C.point(1n,0n,0n,0n) : C.Point}: integral(1n,{==},{==})
+def point_c() -> {R.value(c()) == C.point(2n,0n,0n,0n) : C.Point}: integral(2n,{==},{==})
+def point_d() -> {R.value(d()) == C.point(0n,1n,0n,0n) : C.Point}: integral(3n,{==},{==})
 
 def left() -> O.Clears(C.orbit(R.value(a()),R.value(b())),2n,6n):
   R.pass(a(),b(),6n,ready_a(),ready_b(),{==})
@@ -83,7 +128,11 @@ def test(+xs: J.Paths,e: Nat,budget: Nat,spread: Nat) -> Bool:
 
 # The bad multipliers still give the right final product 4.
 def bad() -> J.Paths: [path([J.Jet{1n,matrix()},J.Jet{4n,matrix()}])]
+def check_level(+h: Nat) -> Bool:
+  J.check(3n,T.paths(full(h))) && stable(h,0n) && stable(h,1n) && stable(h,2n)
+
 def matches() -> Bool:
+  check_level(0n) && check_level(1n) && check_level(2n) && check_level(3n) &&
   test(a(),6n,12n,6n) && test(b(),1n,10n,9n) && test(c(),4n,6n,0n) && test(d(),1n,10n,9n) &&
     test([J.PathAt{B.encode(3n),seed(),[]},path([root(),root()])],1n,28n,27n) &&
     test([path([J.Jet{4n,matrix()}])],2n,4n,0n) &&
