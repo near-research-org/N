@@ -91,13 +91,15 @@ function spinTransport(vector, turn, position, energy) {
     const delta = product(next.map((x,i) => x-spin[i]),parallel)
     return site.map((x,i) => x+delta[i]/energy)
   }
-  return {direction,siteAt}
+  const directionAt = time => tilted
+    ? rotateAbout(direction,turn,-phaseAdvance(energy,time)) : direction
+  return {direction,directionAt,siteAt}
 }
 
 export function hurwitzTrajectory([rate,...v], position, energy) {
   // Preserve the SDK's spin basis. Only the ordered product moves the site.
   const turn = packedAxis(v) ?? defaultDirection
-  const {direction,siteAt} = spinTransport(v,turn,position,energy)
+  const {direction,directionAt,siteAt} = spinTransport(v,turn,position,energy)
   const orbit = v.some(Boolean) ? opticalOrbit(v,-1,turn) : () => [0,0,0]
   function read(time) {
     const angle = phaseAdvance(energy,time)
@@ -106,7 +108,7 @@ export function hurwitzTrajectory([rate,...v], position, energy) {
     const arrow = orbit(angle).map(x => energy*x)
     return {frame,site,arrow}
   }
-  return {rate,direction,orbit,siteAt,read}
+  return {rate,direction,directionAt,orbit,siteAt,read}
 }
 
 export function hurwitzScene(scene, position, energy) {

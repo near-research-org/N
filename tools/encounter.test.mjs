@@ -9,6 +9,21 @@ const b = {site:[0,1,0], arrow:[1,0,0], direction:[0,-1,0], rate:-1, energy:1, h
 const close = (u,v,tol=1e-10) => assert.ok(Math.abs(u-v)<tol)
 const same = (x,y,tol) => x.forEach((v,i) => close(v,y[i],tol))
 
+test('a pair can enter and leave contact inside one integration step',()=>{
+  const incoming = [1,-1].map(rate=>({
+    position:[0,-rate*.005,0],vector:[1,0,1],direction:[0,rate,0],
+    energy:.001,rate,hand:-1,
+  }))
+  const trial = {driver:'overlap',range:'rims',duration:.01,unit:1,incoming}
+  const at = prepareEncounter(trial), fine = prepareEncounter(trial,512)
+  const pair = at(.01), reference = fine(.01)
+  assert.ok(pair[0].direction[0] < -1e-9)
+  for (const i of [0,1]) same(pair[i].direction,reference[i].direction,1e-15)
+  // A near miss has the same closest-approach time.
+  const miss = [{...incoming[0],position:[.0021,-.005,0]},incoming[1]]
+  same(prepareEncounter({...trial,incoming:miss})(.01)[0].direction,[0,1,0])
+})
+
 test('the local field response uses both invariants and preserves the signed arrows',()=>{
   const h=.05
   const g=h*h/(137.036*90*Math.PI)

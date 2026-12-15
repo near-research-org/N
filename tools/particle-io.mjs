@@ -18,7 +18,7 @@ function freeFlow(body) {
       const arrow = orbit(phaseAdvance(energy,local))
       const site = free.siteAt(local).map((x,i)=>position[i]+(x-origin[i]))
       return [{rate,energy,arrow,site,
-        direction:free.direction.map(d=>Math.sign(rate)*d),hand}]
+        direction:free.directionAt(local).map(d=>Math.sign(rate)*d),hand}]
     },
     rates(values) {rate=values[0]},
     advance(dt) {local += dt*rate},

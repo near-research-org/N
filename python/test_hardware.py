@@ -1,11 +1,20 @@
 import math
 import unittest
 
-from n import EncounterTrial, Photon, bind, run_io
+from n import EncounterTrial, Hurwitz, Photon, bind, run_io
 from symbols import γ, σ, ω
 
 
 class HardwareTest(unittest.TestCase):
+    def test_tilted_direction_follows_site_tangent_in_both_senses(self):
+        dt = 1e-5
+        for rate in (1,-1):
+            body = γ(Hurwitz(rate,1,1,1), E=2)
+            port = bind(body).read([math.pi/4-rate*dt],start=float)
+            (a,),(b,),(c,) = run_io(port,steps=2,interval=dt)
+            tangent = [(x-y)/(2*dt) for x,y in zip(c.site,a.site)]
+            self.assertLess(math.dist(b.direction,tangent),1e-9)
+
     def test_labels_on_existing_particles(self):
         for body in [γ(),σ(),ω(),Photon(),Photon(hand=1)]:
             memory,seen = [1,None], []

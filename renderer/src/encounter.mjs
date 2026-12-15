@@ -43,11 +43,10 @@ function unpack({site,p,arrow,hand,rate}) {
     arrow:unitDirection(shift(arrow,direction,-dot(arrow,direction)))}
 }
 
-function clearance([a,b],range) {
+function contactRadius(a,b,range) {
   // Trial units: one Planck length per Planck energy. Either centre
   // inside the other's sphere, or (separate control) first rim contact.
-  const radius = range === 'rims' ? a.energy+b.energy : Math.max(a.energy,b.energy)
-  return length(sub(a.site,b.site))-radius
+  return range === 'rims' ? a.energy+b.energy : Math.max(a.energy,b.energy)
 }
 
 // The site follows the unit momentum. The transported arrow has the
@@ -100,9 +99,33 @@ function contacts(states,range) {
   const rays = states.map(s=>({site:s.site,energy:length(s.p)}))
   const active = []
   for (let i=0; i<rays.length; i++) for (let j=i+1; j<rays.length; j++) {
-    if (clearance([rays[i],rays[j]],range)<0) active.push([i,j])
+    const a = rays[i], b = rays[j]
+    if (length(sub(a.site,b.site))<contactRadius(a,b,range)) active.push([i,j])
   }
   return active
+}
+
+// Until the next contact change, isolated rays travel in straight lines.
+// Both ends of a step can be outside the radius. Use the earliest interior
+// closest approach that actually overlaps as an upper bound for bisection.
+function freeContactBound(states,edges,range,h) {
+  if (states.length<4 && edges.length) return h
+  const busy = new Set(edges.flat())
+  if (states.length-busy.size<2) return h
+  const free = states.filter((_,i)=>!busy.has(i)).map(s=>({
+    site:s.site,energy:length(s.p),direction:unitDirection(s.p),
+  }))
+  for (let i=0;i<free.length;i++) for (let j=i+1;j<free.length;j++) {
+    const a = free[i], b = free[j], radius = contactRadius(a,b,range)
+    const r = sub(a.site,b.site)
+    if (length(r)>radius+2*h) continue
+    const v = sub(a.direction,b.direction)
+    const approach = -dot(r,v)
+    if (approach<=0) continue
+    const t = approach/dot(v,v)
+    if (t>0 && t<h && length(shift(r,v,t))<radius) h=t
+  }
+  return h
 }
 
 // Split at changes to the contact set. Several pairs can enter or leave
@@ -115,9 +138,15 @@ function step(s,h,range,force) {
       const q = contacts(state,range)
       return q.length===edges.length && q.every(([i,j],k)=>i===edges[k][0] && j===edges[k][1])
     }
-    const next = advance(s,h,force,edges)
-    if (same(next)) return next
-    let lo=0, hi=h
+    let lo=0, hi=freeContactBound(s,edges,range,h)
+    const next = advance(s,hi,force,edges)
+    if (same(next)) {
+      if (hi===h) return next
+      // Roundoff at grazing contact can put the advanced sites outside.
+      s = next
+      h -= hi
+      continue
+    }
     for (let i=0;i<30;i++) {
       const t = (lo+hi)/2
       if (same(advance(s,t,force,edges))) lo=t
