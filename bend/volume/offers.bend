@@ -144,3 +144,9 @@ def few(-ok: S.States,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits,
         steps: Supply(U.count(d,v,p,e),ok,C.width(d),v,C.edge(d,e))) ->
   S.Covered(ok,d,v,p,e):
   S.few(ok,d,v,p,e,pos,cols,seed,convert(U.count(d,v,p,e),ok,C.width(d),v,C.edge(d,e),steps))
+
+def tight(-ok: S.States,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits,
+          pos: M.Le(1n,d),cols: M.Le(1n,v),seed: ok(0n,Nat.mul(d,B.value(p))),
+          steps: Supply(U.count(d,v,p,e),ok,C.width(d),v,C.edge(d,e))) ->
+  S.Tight(ok,d,v,p,e):
+  S.tight(ok,d,v,p,e,pos,cols,seed,convert(U.count(d,v,p,e),ok,C.width(d),v,C.edge(d,e),steps))

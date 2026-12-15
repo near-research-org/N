@@ -1,0 +1,81 @@
+import Base
+import ../adder/binary.bend as B
+import ../adder/monotone.bend as M
+import ../volume/selection.bend as S
+import ./selection_cost.bend as C
+import ./batch_ceiling.bend as J
+import ./return.bend as H
+import ./prime_window.bend as W
+
+# Scale and family are independent until the selector stops. At that
+# instant t and r come from its actual history and the history supplies
+# the chosen rows. Their span can be larger than the selected images.
+def Family(+d: Nat,p: B.Bits,l: Nat,b: Nat,x: Nat,rp: Nat,rm: Nat,z: Nat,r: Nat) -> Type:
+  &n:Nat -> &s:Nat -> &delta:Nat -> &g:Nat -> &yp:Nat -> &ym:Nat ->
+    ({Nat.add(n,s) == d : Nat} &
+     (M.Le(Nat.mul(s,B.value(p)),r) &
+      (M.Le(delta,Nat.mul(z,b)) & H.Heights(d,n,s,l,x,delta,g,yp,ym,rp,rm))))
+
+def Finish(ok: S.States,+d: Nat,v: Nat,p: B.Bits,e: B.Bits,l: Nat,b: Nat,x: Nat,
+           rp: Nat,rm: Nat) -> Type:
+  @+t:Nat -> @+r:Nat -> M.Le(r,C.stop(d,e)) -> ok(t,r) ->
+    Family(d,p,l,b,x,rp,rm,Nat.mul(t,v),r)
+
+def limit(l: Nat,q: Nat,c: Nat) -> Nat: Nat.mul(H.ceiling(q,c),l)
+
+def settle(+d: Nat,+p: B.Bits,+e: B.Bits,+l: Nat,+b: Nat,+x: Nat,+q: Nat,+c: Nat,
+           +k: Nat,+rp: Nat,+rm: Nat,+z: Nat,+r: Nat,
+           pos: M.Le(1n,d),scale: C.Scale(p,e,l,b,x,q,c,k),
+           count: M.Le(z,Nat.mul(d,k)),low: M.Le(r,C.stop(d,e)),
+           family: Family(d,p,l,b,x,rp,rm,z,r)) ->
+  M.Le(rp,Nat.add(rm,limit(l,q,c))):
+  (+n,one) = family
+  (+s,two) = one
+  (+delta,three) = two
+  (+g,four) = three
+  (+yp,five) = four
+  (+ym,six) = five
+  (dim,ranks) = six
+  (rank,rest) = ranks
+  (local,heights) = rest
+  H.bound(d,n,s,l,x,delta,g,yp,ym,rp,rm,q,c,pos,dim,heights,
+    C.bound(d,p,e,l,b,x,q,c,k,s,delta,z,r,scale,count,low,rank,local))
+
+# Any accepted selection can pay by its rounded batch count.
+def rounded(-ok: S.States,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits,
+            +l: Nat,+b: Nat,+x: Nat,+q: Nat,+c: Nat,+rp: Nat,+rm: Nat,
+            pos: M.Le(1n,d),scale: C.Scale(p,e,l,b,x,q,c,C.rounded(p,e)),
+            selected: S.Covered(ok,d,v,p,e),finish: Finish(ok,d,v,p,e,l,b,x,rp,rm)) ->
+  M.Le(rp,Nat.add(rm,limit(l,q,c))):
+  (+t,h) = selected
+  (+r,both) = h
+  (state,checks) = both
+  (low,count) = checks
+  M.twice(Nat.is_le(r,C.stop(d,e)),low,M.Le(rp,Nat.add(rm,limit(l,q,c))),a => z =>
+    settle(d,p,e,l,b,x,q,c,C.rounded(p,e),rp,rm,Nat.mul(t,v),r,
+      pos,scale,J.bound(d,v,t,p,e,count),a,finish(t,r,z,state)))
+
+# The selector can also keep its stronger bound before rounding.
+def tight(-ok: S.States,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits,
+          +l: Nat,+b: Nat,+x: Nat,+q: Nat,+c: Nat,+rp: Nat,+rm: Nat,
+          pos: M.Le(1n,d),scale: C.Scale(p,e,l,b,x,q,c,C.tight(p,e)),
+          selected: S.Tight(ok,d,v,p,e),finish: Finish(ok,d,v,p,e,l,b,x,rp,rm)) ->
+  M.Le(rp,Nat.add(rm,limit(l,q,c))):
+  (+t,h) = selected
+  (+r,both) = h
+  (path,checks) = both
+  (state,count) = path
+  (low,_) = checks
+  M.twice(Nat.is_le(r,C.stop(d,e)),low,M.Le(rp,Nat.add(rm,limit(l,q,c))),a => z =>
+    settle(d,p,e,l,b,x,q,c,C.tight(p,e),rp,rm,Nat.mul(t,v),r,
+      pos,scale,C.before_rounding(d,v,t,p,e,count),a,finish(t,r,z,state)))
+
+def prime(-ok: S.States,+d: Nat,+v: Nat,+p: B.Bits,+e: B.Bits,
+          +l: Nat,+b: Nat,+x: Nat,+q: Nat,+c: Nat,+rp: Nat,+rm: Nat,
+          +w: Nat,+ep: Nat,+em: Nat,+sp: Nat,+sm: Nat,+win: Nat,+target: Nat,
+          pos: M.Le(1n,d),scale: C.Scale(p,e,l,b,x,q,c,C.tight(p,e)),
+          selected: S.Tight(ok,d,v,p,e),finish: Finish(ok,d,v,p,e,l,b,x,rp,rm),
+          window: W.PrimeWindow(limit(l,q,c),rp,rm,w,ep,em,sp,sm,win,target)) ->
+  M.Le(ep,Nat.add(em,target)):
+  W.bound(limit(l,q,c),rp,rm,w,ep,em,sp,sm,win,target,
+    tight(ok,d,v,p,e,l,b,x,q,c,rp,rm,pos,scale,selected,finish),window)

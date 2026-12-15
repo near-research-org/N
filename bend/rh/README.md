@@ -101,6 +101,23 @@ then constructs a terminal state with the [rank and batch bounds](../../research
 used by `prime_bound`.
 The geometric interpretations linking these checks are in prose.
 
+## Following one selection through the endgame
+
+[The arithmetic proof](endgame.bend) accepts the actual terminal
+state from `offers.tight`. A function on terminal states supplies the
+row family and both height inequalities at the observed count and
+deficit. [The cost proof](selection_cost.bend) pays for the missing
+rows and index. [The return](return.bend) cancels the signed volume.
+[The last division](prime_window.bend) proves the prime-error bound,
+including negative remainders and shifts.
+
+[The example](selected.bend) starts with the two-axis frame. Its
+heights and window are illustrative inputs. The [scale test](scale.bend)
+uses a strict power comparison to bound the column count before
+rounding. A [second path](batch_ceiling.bend) reads the rounded
+acceptance check. See [the derivation](../../research/endgame.md)
+for the two rates and the remaining geometric inputs.
+
 ## Choosing the second scale
 
 [The window proof](window.bend) uses two whole integrals and two

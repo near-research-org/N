@@ -5,23 +5,16 @@ import ../adder/proof.bend as P
 import ../adder/check.bend as A
 import ../adder/monotone.bend as M
 import ../math/isqrt.bend as I
+import ../math/products.bend as X
 import ../math/rational.bend as Q
 import ../primes/division.bend as D
 import ../primes/euclid.bend as E
 import ./cost.bend as K
 import ./cost_proof.bend as C
 
-def nil(+a: Nat) -> {Nat.mul(a,0n) == 0n : Nat}:
-  match a:
-    case 0n: {==}
-    case 1n+n: nil(n)
+def nil(+a: Nat) -> {Nat.mul(a,0n) == 0n : Nat}: X.zero(a)
 
-def flip(+a: Nat,+b: Nat) -> {Nat.mul(a,b) == Nat.mul(b,a) : Nat}:
-  match b:
-    case 0n: nil(a)
-    case 1n+n:
-      %flip(a,n) : {Nat.mul(a,1n+n) == Nat.add(a,_) : Nat}
-      P.mul_succ(a,n)
+def flip(+a: Nat,+b: Nat) -> {Nat.mul(a,b) == Nat.mul(b,a) : Nat}: X.flip(a,b)
 
 def count(q: Nat,r: Nat) -> Nat: B.put(Bool.not(Nat.is_le(r,0n)),q)
 

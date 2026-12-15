@@ -128,6 +128,9 @@ the proof uses the three prefix ranks computed by `basis.bend`.
   proves that rounding the count up by division gives a valid witness.
 * [Slots](slots.bend) bounds the number of local calls before selection
   begins. Its proof rules out exhausting that supply above threshold.
+  `tight` keeps the column count bound before rounding. The existing
+  `few` interface drops this extra proof and returns the same state and
+  acceptance test.
 * [Square](square.bend) bounds twice the measured dot product by the
   two squared lengths on arbitrary paired bit strings.
   [Compression](compression.bend) combines this with the projection,

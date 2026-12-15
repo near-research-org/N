@@ -1,0 +1,84 @@
+import Base
+import ../adder/binary.bend as B
+import ../adder/monotone.bend as M
+import ../volume/axes.bend as A
+import ../volume/fill.bend as X
+import ../volume/selection.bend as S
+import ../volume/offers.bend as F
+import ./scale.bend as D
+import ./endgame.bend as E
+import ./prime_window.bend as W
+
+# The exact two-axis frame from the projection proof. In the endgame
+# example only, take B=1, L=2, K+extra=4, R=10-2 and Y=12-2.
+def path() -> S.Tight(A.State,2n,1n,B.encode(9n),B.End{}):
+  F.tight(A.State,2n,1n,B.encode(9n),B.End{},{==},{==},([],({==},{==})),A.supply(17n))
+
+def history() ->
+  {A.choices(S.forget(A.State,2n,1n,B.encode(9n),B.End{},path())) == [1n,0n] : List<&2,Nat>}: {==}
+
+def Measured(t: Nat,r: Nat) -> Type:
+  E.Family(2n,B.encode(9n),2n,1n,4n,10n,2n,Nat.mul(t,1n),r)
+
+# The actual span supplies the row count. Both single-axis spans
+# have deficit 9, one unit above the threshold.
+def full(+m: Nat,+r: Nat,+t: Nat,h: M.Le(A.deficit(m),8n),
+         charge: M.Le(2n,Nat.mul(Nat.mul(t,1n),1n))) ->
+  Measured(t,r):
+  match m:
+    case 0n: M.impossible(Measured(t,r),h)
+    case 1n: M.impossible(Measured(t,r),h)
+    case 2n: M.impossible(Measured(t,r),h)
+    case 3n+k:
+      (List.length(&2,X.Column,A.basis(3n+k)),0n,2n,3n,12n,2n,
+        ({==},(M.zero(r),(charge,({==},{==})))))
+
+def read(+xs: List<&2,Bool>,+r: Nat,h: M.Le(A.deficit(A.span(xs)),8n)) ->
+  Measured(A.len(xs),r):
+  match xs:
+    case Nil{}: M.impossible(Measured(0n,r),h)
+    case False{} <> Nil{}: M.impossible(Measured(1n,r),h)
+    case True{} <> Nil{}: M.impossible(Measured(1n,r),h)
+    case +a <> +b <> +tail:
+      full(A.span(a <> b <> tail),r,2n+A.len(tail),h,
+        M.zero(Nat.mul(Nat.mul(A.len(tail),1n),1n)))
+
+def rows(+t: Nat,+r: Nat,low: M.Le(r,8n),state: A.State(t,r)) -> Measured(t,r):
+  (+xs,data) = state
+  (length,rank) = data
+  %length : Measured(_,r)
+  read(xs,r,%Equal.sym(Nat,A.deficit(A.span(xs)),r,rank) : M.Le(_,8n) low)
+
+def selected() -> M.Le(3n,Nat.add(2n,8n)):
+  E.prime(A.State,2n,1n,B.encode(9n),B.End{},
+    2n,1n,4n,1n,6n,10n,2n,4n,3n,2n,0n,1n,0n,8n,
+    {==},D.fit(B.encode(9n),B.End{},2n,1n,2n,4n,{==},{==},{==},{==}),
+    path(),t => r => low => state => rows(t,r,low,state),
+    ({==},({==},({==},{==}))))
+
+def rounded() -> M.Le(10n,Nat.add(2n,70n)):
+  E.rounded(A.State,2n,1n,B.encode(9n),B.End{},
+    2n,1n,4n,2n,15n,10n,2n,{==},({==},({==},{==})),A.covered(),
+    t => r => low => state => rows(t,r,low,state))
+
+# Separate extremal algebra tests. These attain the cost ceilings
+# without asserting that the selector needs all of its permitted calls.
+# d=5, n=1, s=4, P/E=5, z=30. The two charges saturate.
+def old_ceiling() -> M.Le(70n,Nat.add(0n,E.limit(2n,2n,15n))):
+  E.settle(5n,B.encode(5n),B.End{},2n,5n,5n,2n,15n,6n,70n,0n,30n,20n,
+    {==},({==},({==},{==})),{==},{==},
+    (1n,4n,150n,0n,320n,0n,({==},({==},({==},({==},{==}))))))
+
+def new_ceiling() -> M.Le(64n,Nat.add(0n,E.limit(4n,1n,6n))):
+  E.settle(5n,B.encode(5n),B.End{},4n,4n,5n,1n,6n,6n,64n,0n,30n,20n,
+    {==},({==},({==},{==})),{==},{==},
+    (1n,4n,120n,0n,260n,0n,({==},({==},({==},({==},{==}))))))
+
+def one_less() ->
+  ({Nat.is_le(70n,Nat.mul(34n,2n)) == False{} : Bool} &
+   {Nat.is_le(64n,Nat.mul(15n,4n)) == False{} : Bool}):
+  ({==},{==})
+
+def sharp() -> M.Le(9n,Nat.add(0n,9n)):
+  W.bound(E.limit(4n,1n,6n),64n,0n,8n,9n,0n,1n,0n,1n,9n,
+    new_ceiling(),({==},({==},({==},{==}))))

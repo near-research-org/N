@@ -100,6 +100,8 @@ bounds using integer division and significant bits. The [ceiling
 proof](../bend/volume/batches.bend) checks that the count computed by
 [cost.bend](../bend/volume/cost.bend) fits and cannot exceed $k$.
 These are the exact operations called from the [combined bound](../bend/volume/cover.bend).
+The [direct endgame](endgame.md) also uses the intermediate estimate
+$tV\le2D(k+1)$, retained by `tight` in the selector.
 
 ## From a local choice to a terminal state
 

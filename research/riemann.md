@@ -10,6 +10,12 @@ inequality deduction in [Bend](../bend/rh/check.bend). It has no native
 proof yet of the existence of the required geometric data or the analytic
 zero-exclusion theorem. No theorem in this repository certifies all of RH.
 
+[The direct endgame](endgame.md) carries the selector's unrounded column
+count into the signed prime inequality. Under the stated local and height
+estimates it gives $R\le16L$ eventually, hence
+$R_M(x)\le x^{6\epsilon-1/2}$ at the same scales. The symbolic route
+below uses the weaker $R\le W$ and records its individual assumptions.
+
 ## The scalar that has to come back
 
 Take $M=18480$, $a_0=9239$ and any prime $d\equiv a_0\pmod M$.
@@ -108,6 +114,8 @@ proves the square inequality and combines compression with the frame and
 scale estimates. From the resulting mean bound and the rank and
 successor witnesses at each live span, [Bend selects blocks and
 checks the terminal rank and batch bound](../bend/volume/offers.bend).
+[The arithmetic proof](../bend/rh/endgame.bend) uses that state directly
+given the family, two height bounds and window data.
 The link to actual complex subspaces and the real tolerance is in
 [the selection argument](filling.md). The [analytic window](analytic.md), [twist](twist.md)
 and functional equation still need native proofs. For the one-sided
