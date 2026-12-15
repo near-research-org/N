@@ -57,3 +57,24 @@ assumption. No assertion about how many independent automorphic rows
 exist follows just from this bound. The explicit subset representation
 costs exponential space in the number of axes. The induction needs only
 one symbolic split.
+
+## Extracting an independent family by return
+
+[`basis.bend`](basis.bend) scans columns in order. Inductively its state
+has highest nonzero degree $r$ equal to the rank of the selected columns.
+A new nonzero column $v$ is applied once. A positive weight at $r+1$
+certifies a new independent column by the minor formula above, so the
+scan keeps the new state and records its index. Otherwise the new column
+is dependent. Apply $C_v$ **again** to the candidate and multiply by
+$1/\lVert v\rVert^2$. This restores every coefficient. The rejection
+operation cannot read the old state. A zero column is skipped before the
+first application because its inverse does not exist.
+
+Consequently the selected indices identify a basis of the input span.
+Testing equality of rational numbers uses cross products so normalized
+coefficients may have different encodings after return. `check.bend`
+covers a non-unit repeated column followed by zero, then new independent
+columns. This gives a finite implementation of the basis selection in
+[the rank argument](../../research/filling.md) on exact complex rationals.
+Selecting independent columns of arbitrary limiting complex numbers would
+require additional information to decide zero.

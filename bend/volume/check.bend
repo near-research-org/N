@@ -2,6 +2,7 @@ import Base
 import ../math/complex.bend as C
 import ../math/rational.bend as Q
 import ./exterior.bend as X
+import ./basis.bend as B
 
 def v() -> List<&2,C.C>: [C.one(),C.i()]
 def w() -> List<&2,C.C>: [C.one(),C.one()]
@@ -19,3 +20,12 @@ def budget() -> Q.same(X.total(X.evolve([v(),w()],seed())),Q.natural(4n)): {==}
 def too_many() -> Q.balanced(X.gram([v(),w(),v()])): {==}
 def third_axis() -> List<&2,C.C>: [C.zero(),C.zero(),C.i()]
 def volume() -> Q.same(X.gram([v(),w(),third_axis()]),Q.natural(2n)): {==}
+
+def selected() -> B.Basis:
+  B.scan([v(),v(),[],w(),third_axis()],0n,B.empty())
+
+def chosen() -> {B.chosen(selected()) == [4n,3n,0n] : List<&2,Nat>}: {==}
+def rank() -> {B.rank(selected()) == 3n : Nat}: {==}
+def reject_returns() ->
+  Q.balanced(X.total(X.add(B.form(B.scan([v(),v()],0n,B.empty())),
+    X.scale(X.act(v(),seed()),C.neg(C.one()))))): {==}

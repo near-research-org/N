@@ -25,3 +25,15 @@ def center() ->
 
 def reject_zero() ->
   {E.enclosure(0n,0n,9n,12n,B.encode(0n),B.encode(1n),B.encode(100n)) == False{} : Bool}: {==}
+
+def reciprocal_ok(+x: Q.Q, result: Maybe<Q.Q>) -> Bool:
+  match result:
+    case None{}: Q.zero_test(x)
+    case Some{inv}: Q.zero_test(Q.sub(Q.mul(x,inv),Q.natural(1n)))
+
+def inverse_checked(+x: Q.Q) -> Type:
+  {reciprocal_ok(x,Q.inverse(x)) == True{} : Bool}
+
+def negative_inverse() -> inverse_checked(Q.frac(2n,5n,6n)): {==}
+def positive_inverse() -> inverse_checked(Q.frac(5n,2n,6n)): {==}
+def zero_inverse() -> {Q.inverse(Q.frac(5n,5n,6n)) == None{} : Maybe<Q.Q>}: {==}

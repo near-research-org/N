@@ -63,3 +63,21 @@ def balanced(x: Q) -> Type:
 
 def same(x: Q, y: Q) -> Type:
   balanced(sub(x,y))
+
+# Invert a signed fraction by canceling the two rails first. Only zero
+# has no reciprocal. Encoding the divisor by its predecessor is exact.
+def positive_inverse(diff: O.Difference, d: B.Bits) -> Maybe<Q>:
+  match diff:
+    case O.Short{}: None{}
+    case O.Paid{pred}: Some{Ratio{den(d),B.End{},pred}}
+
+def reciprocal_parts(p: B.Bits, n: B.Bits, d: B.Bits, order: O.Difference) -> Maybe<Q>:
+  match order:
+    case O.Short{}:
+      Some{Ratio{B.End{},den(d),O.sub(O.sub(n,p),B.encode(1n))}}
+    case O.Paid{x}:
+      positive_inverse(O.diff(x,B.encode(1n),False{}),d)
+
+def inverse(x: Q) -> Maybe<Q>:
+  match x:
+    case Ratio{+p,+n,d}: reciprocal_parts(p,n,d,O.diff(p,n,False{}))
