@@ -47,11 +47,6 @@ def _root_.eq_of_heq.{u} {alpha : Sort u} {a a' : alpha} (h : HEq a a') : Eq a a
 def _root_.heq_of_eq.{u} {alpha : Sort u} {a a' : alpha} (h : Eq a a') : HEq a a' :=
   Eq.subst h (HEq.refl a)
 
-inductive _root_.Ordering : Type where
-  | lt : Ordering
-  | eq : Ordering
-  | gt : Ordering
-
 inductive _root_.True : Prop where
   | intro : True
 
@@ -119,16 +114,21 @@ def PNat.mul : PNat -> PNat -> PNat
   | _, PNat.zero => PNat.zero
   | a, PNat.succ b => PNat.add (PNat.mul a b) a
 
-def PNat.cmp : PNat -> PNat -> Ordering
-  | PNat.zero, PNat.zero => Ordering.eq
-  | PNat.zero, PNat.succ _ => Ordering.lt
-  | PNat.succ _, PNat.zero => Ordering.gt
+def bySign.{u} {A : Type u} (p : θ) (neg zero pos : A) : A :=
+  match p with
+  | .negative => neg
+  | .neutral => zero
+  | .positive => pos
+
+def PNat.cmp : PNat -> PNat -> θ
+  | PNat.zero, PNat.zero => Polarity.neutral
+  | PNat.zero, PNat.succ _ => Polarity.negative
+  | PNat.succ _, PNat.zero => Polarity.positive
   | PNat.succ a, PNat.succ b => PNat.cmp a b
 
-def PNat.beq : PNat -> PNat -> Bool
-  | PNat.zero, PNat.zero => Bool.true
-  | PNat.succ a, PNat.succ b => PNat.beq a b
-  | _, _ => Bool.false
+def isNeutral (p : θ) := bySign p false true false
+
+def PNat.beq (a b : PNat) := isNeutral (PNat.cmp a b)
 
 def List.length.{u} {alpha : Type u} : List alpha -> PNat
   | List.nil => PNat.zero
@@ -144,23 +144,25 @@ def natPred : PNat -> PNat
 def nat_succ_inj {a b : PNat} (h : Eq (PNat.succ a) (PNat.succ b)) : Eq a b :=
   congrArg natPred h
 
-def ord_lt_ne_eq (h : Eq Ordering.lt Ordering.eq) : False :=
-  @Eq.ndrec Ordering Ordering.lt (fun o => match o with | Ordering.lt => True | Ordering.eq => False | Ordering.gt => False) True.intro Ordering.eq h
+def ord_lt_ne_eq (h : Eq Polarity.negative Polarity.neutral) : False :=
+  bool_false_ne_true (congrArg isNeutral h)
 
-def ord_gt_ne_eq (h : Eq Ordering.gt Ordering.eq) : False :=
-  @Eq.ndrec Ordering Ordering.gt (fun o => match o with | Ordering.gt => True | Ordering.eq => False | Ordering.lt => False) True.intro Ordering.eq h
+def ord_gt_ne_eq (h : Eq Polarity.positive Polarity.neutral) : False :=
+  bool_false_ne_true (congrArg isNeutral h)
 
-def nat_cmp_eq : forall (a b : PNat), Eq (PNat.cmp a b) Ordering.eq -> Eq a b
+def nat_cmp_eq : forall (a b : PNat), Eq (PNat.cmp a b) Polarity.neutral -> Eq a b
   | PNat.zero, PNat.zero, _ => Eq.refl PNat.zero
   | PNat.zero, PNat.succ _, h => False.elim (ord_lt_ne_eq h)
   | PNat.succ _, PNat.zero, h => False.elim (ord_gt_ne_eq h)
   | PNat.succ a, PNat.succ b, h => congrArg PNat.succ (nat_cmp_eq a b h)
 
-def nat_beq_eq : forall (a b : PNat), Eq (PNat.beq a b) Bool.true -> Eq a b
-  | PNat.zero, PNat.zero, _ => Eq.refl PNat.zero
-  | PNat.zero, PNat.succ _, h => False.elim (bool_false_ne_true h)
-  | PNat.succ _, PNat.zero, h => False.elim (bool_false_ne_true h)
-  | PNat.succ a, PNat.succ b, h => congrArg PNat.succ (nat_beq_eq a b h)
+def neutral_of_true : (p : θ) → Eq (isNeutral p) true → Eq p .neutral
+  | .neutral, _ => Eq.refl _
+  | .positive, h => False.elim (bool_false_ne_true h)
+  | .negative, h => False.elim (bool_false_ne_true h)
+
+def nat_beq_eq (a b : PNat) (h : Eq (PNat.beq a b) true) : Eq a b :=
+  nat_cmp_eq a b (neutral_of_true (PNat.cmp a b) h)
 
 def nat_zero_add : forall n : PNat, Eq (PNat.add PNat.zero n) n
   | PNat.zero => Eq.refl PNat.zero
@@ -454,25 +456,24 @@ inductive ZInt : Type where
   | pos (p : Pos) : ZInt
   | neg (p : Pos) : ZInt
 
-def ZInt.negOp : ZInt -> ZInt
-  | ZInt.zero => ZInt.zero
-  | ZInt.pos p => ZInt.neg p
-  | ZInt.neg p => ZInt.pos p
+def ZInt.signed (s : θ) (p : Pos) : ZInt :=
+  bySign s (neg p) zero (pos p)
 
-def ZInt.double : ZInt -> ZInt
-  | ZInt.zero => ZInt.zero
-  | ZInt.pos p => ZInt.pos (Pos.xO p)
-  | ZInt.neg p => ZInt.neg (Pos.xO p)
+def ZInt.mapSigned (s : θ) (f : Pos → Pos) : ZInt → ZInt
+  | zero => zero
+  | pos p => signed s (f p)
+  | neg p => signed (ε s) (f p)
+
+def ZInt.negOp := mapSigned Polarity.negative id
+
+def ZInt.double := mapSigned Polarity.positive Pos.xO
 
 def ZInt.doublePred : ZInt -> ZInt
   | ZInt.zero => ZInt.neg Pos.xH
   | ZInt.pos p => ZInt.pos (Pos.predDouble p)
   | ZInt.neg p => ZInt.neg (Pos.xI p)
 
-def ZInt.doubleSucc : ZInt -> ZInt
-  | ZInt.zero => ZInt.pos Pos.xH
-  | ZInt.pos p => ZInt.pos (Pos.xI p)
-  | ZInt.neg p => ZInt.neg (Pos.predDouble p)
+def ZInt.doubleSucc (z : ZInt) : ZInt := negOp (doublePred (negOp z))
 
 def ZInt.subPos : Pos -> Pos -> ZInt
   | Pos.xH, Pos.xH => ZInt.zero
@@ -495,13 +496,10 @@ def ZInt.add : ZInt -> ZInt -> ZInt
 
 def ZInt.sub (a b : ZInt) : ZInt := ZInt.add a (ZInt.negOp b)
 
-def ZInt.mul : ZInt -> ZInt -> ZInt
-  | ZInt.zero, _ => ZInt.zero
-  | _, ZInt.zero => ZInt.zero
-  | ZInt.pos p, ZInt.pos q => ZInt.pos (Pos.mul p q)
-  | ZInt.pos p, ZInt.neg q => ZInt.neg (Pos.mul p q)
-  | ZInt.neg p, ZInt.pos q => ZInt.neg (Pos.mul p q)
-  | ZInt.neg p, ZInt.neg q => ZInt.pos (Pos.mul p q)
+def ZInt.mul : ZInt → ZInt → ZInt
+  | zero, _ => zero
+  | pos p, b => mapSigned Polarity.positive (Pos.mul p) b
+  | neg p, b => negOp (mapSigned Polarity.positive (Pos.mul p) b)
 
 def ZInt.beq : ZInt -> ZInt -> Bool
   | ZInt.zero, ZInt.zero => Bool.true
@@ -509,14 +507,13 @@ def ZInt.beq : ZInt -> ZInt -> Bool
   | ZInt.neg p, ZInt.neg q => Pos.beq p q
   | _, _ => Bool.false
 
-def ZInt.isPosBool : ZInt -> Bool
-  | ZInt.pos _ => Bool.true
-  | _ => Bool.false
+def ZInt.sign : ZInt → θ
+  | zero => .neutral
+  | pos _ => .positive
+  | neg _ => .negative
 
-def ZInt.isNonNegBool : ZInt -> Bool
-  | ZInt.zero => Bool.true
-  | ZInt.pos _ => Bool.true
-  | ZInt.neg _ => Bool.false
+def ZInt.isPosBool (z : ZInt) := bySign (sign z) false false true
+def ZInt.isNonNegBool (z : ZInt) := bySign (sign z) false true true
 
 inductive ZInt.NonNeg : ZInt -> Prop where
   | zero : ZInt.NonNeg ZInt.zero
@@ -621,33 +618,27 @@ def ZInt.doublePred_pair : forall (z : ZInt) (p q : PNat),
     Eq.trans (nat_zero_add (PNat.succ (PNat.add q q)))
       (congrArg PNat.succ (Eq.trans (congrArg2 PNat.add h1 h1) (nat_add_rearr4 p (Pos.toNat r) p (Pos.toNat r))))
 
-def ZInt.doubleSucc_pair : forall (z : ZInt) (p q : PNat),
-    ZInt.pairEq (ZInt.toPair z) (Prod.mk p q) -> ZInt.pairEq (ZInt.toPair (ZInt.doubleSucc z)) (Prod.mk (PNat.succ (PNat.add p p)) (PNat.add q q))
-  | ZInt.zero, p, q, h =>
-    have hpq : Eq q p := Eq.trans (Eq.symm (nat_zero_add q)) h
-    Eq.trans (nat_one_add (PNat.add q q))
-      (congrArg PNat.succ (congrArg2 PNat.add hpq hpq))
-  | ZInt.pos r, _p, q, h =>
-    Eq.trans (nat_succ_add (PNat.add (Pos.toNat r) (Pos.toNat r)) (PNat.add q q))
-      (congrArg PNat.succ (Eq.trans (nat_add_rearr4 (Pos.toNat r) (Pos.toNat r) q q) (congrArg2 PNat.add h h)))
-  | ZInt.neg r, p, q, h =>
-    have h1 : Eq q (PNat.add p (Pos.toNat r)) := Eq.trans (Eq.symm (nat_zero_add q)) h
-    Eq.trans (nat_zero_add (PNat.add q q))
-      (Eq.trans (congrArg2 PNat.add h1 h1)
-        (Eq.trans (nat_add_rearr4 p (Pos.toNat r) p (Pos.toNat r))
-          (Eq.trans (congrArg (PNat.add (PNat.add p p)) (Eq.symm (Pos.toNat_predDouble r)))
-            (Eq.symm (nat_succ_add (PNat.add p p) (Pos.toNat (Pos.predDouble r)))))))
+def ZInt.pairEq_swap {a b : Prod PNat PNat} (h : pairEq a b) :
+    pairEq (Prod.mk a.snd a.fst) (Prod.mk b.snd b.fst) :=
+  Eq.trans (nat_add_comm a.snd b.fst) (Eq.trans (Eq.symm h) (nat_add_comm a.fst b.snd))
+
+def ZInt.neg_pair_of_pair : (z : ZInt) → (p q : PNat) →
+    pairEq (toPair z) (Prod.mk p q) → pairEq (toPair (negOp z)) (Prod.mk q p)
+  | zero, p, q, h => pairEq_swap (a := toPair zero) (b := Prod.mk p q) h
+  | pos r, p, q, h => pairEq_swap (a := toPair (pos r)) (b := Prod.mk p q) h
+  | neg r, p, q, h => pairEq_swap (a := toPair (neg r)) (b := Prod.mk p q) h
+
+def ZInt.doubleSucc_pair (z : ZInt) (p q : PNat) (h : pairEq (toPair z) (Prod.mk p q)) :
+    pairEq (toPair (doubleSucc z)) (Prod.mk (PNat.succ (PNat.add p p)) (PNat.add q q)) :=
+  neg_pair_of_pair (doublePred (negOp z)) _ _ (doublePred_pair (negOp z) q p (neg_pair_of_pair z p q h))
 
 def ZInt.subPos_pair : forall (p q : Pos),
     ZInt.pairEq (ZInt.toPair (ZInt.subPos p q)) (Prod.mk (Pos.toNat p) (Pos.toNat q))
   | Pos.xH, Pos.xH => Eq.refl _
   | Pos.xH, Pos.xO q =>
-    Eq.trans (nat_zero_add (PNat.add (Pos.toNat q) (Pos.toNat q)))
-      (Eq.trans (Eq.symm (Pos.toNat_predDouble q))
-        (Eq.symm (nat_one_add (Pos.toNat (Pos.predDouble q)))))
+    neg_pair_of_pair (pos (Pos.predDouble q)) (Pos.toNat (Pos.xO q)) (Pos.toNat Pos.xH) (Pos.toNat_predDouble q)
   | Pos.xH, Pos.xI q =>
-    Eq.trans (nat_zero_add (PNat.succ (PNat.add (Pos.toNat q) (Pos.toNat q))))
-      (Eq.symm (nat_one_add (PNat.add (Pos.toNat q) (Pos.toNat q))))
+    neg_pair_of_pair (pos (Pos.xO q)) (Pos.toNat (Pos.xI q)) (Pos.toNat Pos.xH) (Eq.refl _)
   | Pos.xO p, Pos.xH => Pos.toNat_predDouble p
   | Pos.xI _, Pos.xH => Eq.refl _
   | Pos.xO p, Pos.xO q => ZInt.double_pair (ZInt.subPos p q) (Pos.toNat p) (Pos.toNat q) (ZInt.subPos_pair p q)
@@ -664,12 +655,10 @@ def ZInt.add_pair : forall (a b : ZInt),
     Eq.trans (congrArg (PNat.add (ZInt.toPair b).fst) (nat_zero_add (ZInt.toPair b).snd))
       (congrArg (fun t => PNat.add t (ZInt.toPair b).snd) (Eq.symm (nat_zero_add (ZInt.toPair b).fst)))
   | ZInt.pos p, ZInt.zero => Eq.refl (Pos.toNat p)
-  | ZInt.neg p, ZInt.zero =>
-    Eq.trans (nat_zero_add (Pos.toNat p)) (Eq.symm (nat_zero_add (Pos.toNat p)))
+  | ZInt.neg _, ZInt.zero => Eq.refl _
   | ZInt.pos p, ZInt.pos q => Pos.toNat_add p q
   | ZInt.neg p, ZInt.neg q =>
-    Eq.trans (nat_zero_add (PNat.add (Pos.toNat p) (Pos.toNat q)))
-      (Eq.trans (Eq.symm (Pos.toNat_add p q)) (Eq.symm (nat_zero_add (Pos.toNat (Pos.add p q)))))
+    neg_pair_of_pair (pos (Pos.add p q)) (PNat.add (Pos.toNat p) (Pos.toNat q)) PNat.zero (Pos.toNat_add p q)
   | ZInt.pos p, ZInt.neg q =>
     Eq.trans (congrArg (PNat.add (ZInt.toPair (ZInt.subPos p q)).fst) (nat_zero_add (Pos.toNat q)))
       (ZInt.subPos_pair p q)
@@ -677,11 +666,9 @@ def ZInt.add_pair : forall (a b : ZInt),
     Eq.trans (ZInt.subPos_pair q p)
       (congrArg (fun t => PNat.add t (ZInt.toPair (ZInt.subPos q p)).snd) (Eq.symm (nat_zero_add (Pos.toNat q))))
 
-def ZInt.neg_pair : forall (a : ZInt),
-    ZInt.pairEq (ZInt.toPair (ZInt.negOp a)) (Prod.mk (ZInt.toPair a).snd (ZInt.toPair a).fst)
-  | ZInt.zero => Eq.refl PNat.zero
-  | ZInt.pos p => Eq.trans (nat_zero_add (Pos.toNat p)) (Eq.symm (nat_zero_add (Pos.toNat p)))
-  | ZInt.neg p => Eq.refl (Pos.toNat p)
+def ZInt.neg_pair (a : ZInt) :
+    pairEq (toPair (negOp a)) (Prod.mk (toPair a).snd (toPair a).fst) :=
+  neg_pair_of_pair a _ _ (Eq.refl _)
 
 def ZInt.mul_pair : forall (a b : ZInt),
     ZInt.pairEq (ZInt.toPair (ZInt.mul a b))
@@ -751,10 +738,6 @@ def ZInt.negOne : ZInt := ZInt.neg Pos.xH
 def ZInt.pairEq_mk {x1 y1 x2 y2 : PNat} (hx : Eq x1 x2) (hy : Eq y1 y2) :
     pairEq (Prod.mk x1 y1) (Prod.mk x2 y2) :=
   congrArg2 PNat.add hx (Eq.symm hy)
-
-def ZInt.pairEq_swap {a b : Prod PNat PNat} (h : pairEq a b) :
-    pairEq (Prod.mk a.snd a.fst) (Prod.mk b.snd b.fst) :=
-  Eq.trans (nat_add_comm a.snd b.fst) (Eq.trans (Eq.symm h) (nat_add_comm a.fst b.snd))
 
 def ZInt.pairEq_mul {a1 a2 b1 b2 : Prod PNat PNat} (ha : pairEq a1 a2) (hb : pairEq b1 b2) :
     pairEq
@@ -905,15 +888,10 @@ def ZInt.mul_comm (a b : ZInt) : Eq (mul a b) (mul b a) :=
 def ZInt.mul_one (a : ZInt) : Eq (mul a ZInt.one) a :=
   Eq.trans (ZInt.mul_comm a ZInt.one) (ZInt.one_mul a)
 
-def ZInt.neg_mul (a b : ZInt) : Eq (mul (negOp a) b) (negOp (mul a b)) :=
-  eq_of_pairEq (mul (negOp a) b) (negOp (mul a b))
-    (pairEq_trans (mul_pair (negOp a) b)
-      (pairEq_trans (ZInt.pairEq_mul (neg_pair a) (ZInt.pairEq_refl (toPair b)))
-        (pairEq_trans
-          (ZInt.pairEq_mk
-            (nat_add_comm (PNat.mul (toPair a).snd (toPair b).fst) (PNat.mul (toPair a).fst (toPair b).snd))
-            (nat_add_comm (PNat.mul (toPair a).snd (toPair b).snd) (PNat.mul (toPair a).fst (toPair b).fst)))
-          (pairEq_trans (ZInt.pairEq_swap (pairEq_symm (mul_pair a b))) (pairEq_symm (neg_pair (mul a b)))))))
+def ZInt.neg_mul : (a b : ZInt) → Eq (mul (negOp a) b) (negOp (mul a b))
+  | zero, _ => Eq.refl _
+  | pos _, _ => Eq.refl _
+  | neg p, b => Eq.symm (neg_neg (mul (pos p) b))
 
 def ZInt.mul_neg (a b : ZInt) : Eq (mul a (negOp b)) (negOp (mul a b)) :=
   Eq.trans (ZInt.mul_comm a (negOp b))
@@ -1612,89 +1590,87 @@ def N1.eq_ind.{mu, mv} (A : Type mu) (x : A) (motive : (y : A) -> N1.Eq A x y ->
     (base : motive x (@N1.Eq.refl A x)) (y : A) (pf : N1.Eq A x y) : motive y pf :=
   N1.Eq.rec (motive := motive) base pf
 
+def N1.reverse.{u} {A : Type u} {x y : A} (h : N1.Eq A x y) : N1.Eq A y x :=
+  N1.eq_ind A x (fun z _ => N1.Eq A z x) N1.Eq.refl y h
+
+def N1.mapEq.{u, v} {A : Type u} {B : Type v} (f : A → B) {x y : A} (h : N1.Eq A x y) : N1.Eq B (f x) (f y) :=
+  N1.eq_ind A x (fun z _ => N1.Eq B (f x) (f z)) N1.Eq.refl y h
+
+def N1.chain.{u} {A : Type u} {x y z : A} (h : N1.Eq A x y) (k : N1.Eq A y z) : N1.Eq A x z :=
+  N1.eq_ind A y (fun t _ => N1.Eq A x t) h z k
+
 /-! ## 4. Sparse Multivariate Binary-Integer Polynomials (`IntPoly`) & `QPoly` -/
 
 def PowerProduct := List (Prod PNat PNat)
 
-def monoLexCmp : PowerProduct -> PowerProduct -> Ordering
-  | List.nil, List.nil => Ordering.eq
-  | List.cons _ _, List.nil => Ordering.gt
-  | List.nil, List.cons _ _ => Ordering.lt
-  | List.cons (Prod.mk v1 e1) r1, List.cons (Prod.mk v2 e2) r2 =>
-    match PNat.cmp v1 v2 with
-    | Ordering.lt => Ordering.gt
-    | Ordering.gt => Ordering.lt
-    | Ordering.eq =>
-      match PNat.cmp e1 e2 with
-      | Ordering.lt => Ordering.lt
-      | Ordering.gt => Ordering.gt
-      | Ordering.eq => monoLexCmp r1 r2
+def firstSign (p q : θ) := bySign p p q p
 
-def monoLexCmp_eq : forall (m1 m2 : PowerProduct), Eq (monoLexCmp m1 m2) Ordering.eq -> Eq m1 m2
-  | List.nil, List.nil, _ => Eq.refl List.nil
+def firstSign_neutral : {x y : θ} → Eq (firstSign x y) .neutral →
+    And (Eq x .neutral) (Eq y .neutral)
+  | .neutral, _, h => ⟨Eq.refl _, h⟩
+  | .positive, _, h => False.elim (ord_gt_ne_eq h)
+  | .negative, _, h => False.elim (ord_lt_ne_eq h)
+
+def monoLexCmp : PowerProduct → PowerProduct → θ
+  | List.nil, List.nil => .neutral
+  | List.cons _ _, List.nil => .positive
+  | List.nil, List.cons _ _ => .negative
+  | List.cons (Prod.mk v1 e1) r1, List.cons (Prod.mk v2 e2) r2 =>
+    firstSign (PNat.cmp v2 v1) (firstSign (PNat.cmp e1 e2) (monoLexCmp r1 r2))
+
+def monoLexCmp_eq : (a b : PowerProduct) → Eq (monoLexCmp a b) .neutral → Eq a b
+  | List.nil, List.nil, _ => Eq.refl _
   | List.cons _ _, List.nil, h => False.elim (ord_gt_ne_eq h)
   | List.nil, List.cons _ _, h => False.elim (ord_lt_ne_eq h)
   | List.cons (Prod.mk v1 e1) r1, List.cons (Prod.mk v2 e2) r2, h =>
-    have go : forall (cv : Ordering), Eq (PNat.cmp v1 v2) cv ->
-        Eq (match cv with
-            | Ordering.lt => Ordering.gt
-            | Ordering.gt => Ordering.lt
-            | Ordering.eq =>
-              match PNat.cmp e1 e2 with
-              | Ordering.lt => Ordering.lt
-              | Ordering.gt => Ordering.gt
-              | Ordering.eq => monoLexCmp r1 r2) Ordering.eq ->
-        Eq (List.cons (Prod.mk v1 e1) r1) (List.cons (Prod.mk v2 e2) r2) :=
-      fun cv hcv h0 =>
-        match cv, hcv, h0 with
-        | Ordering.lt, _, h0 => False.elim (ord_gt_ne_eq h0)
-        | Ordering.gt, _, h0 => False.elim (ord_lt_ne_eq h0)
-        | Ordering.eq, hcv, h0 =>
-          have hv : Eq v1 v2 := nat_cmp_eq v1 v2 hcv
-          have goE : forall (ce : Ordering), Eq (PNat.cmp e1 e2) ce ->
-              Eq (match ce with
-                  | Ordering.lt => Ordering.lt
-                  | Ordering.gt => Ordering.gt
-                  | Ordering.eq => monoLexCmp r1 r2) Ordering.eq ->
-              Eq (List.cons (Prod.mk v1 e1) r1) (List.cons (Prod.mk v2 e2) r2) :=
-            fun ce hce h1 =>
-              match ce, hce, h1 with
-              | Ordering.lt, _, h1 => False.elim (ord_lt_ne_eq h1)
-              | Ordering.gt, _, h1 => False.elim (ord_gt_ne_eq h1)
-              | Ordering.eq, hce, h1 =>
-                have he : Eq e1 e2 := nat_cmp_eq e1 e2 hce
-                have hr : Eq r1 r2 := monoLexCmp_eq r1 r2 h1
-                congrArg2 List.cons (congrArg2 Prod.mk hv he) hr
-          goE (PNat.cmp e1 e2) (Eq.refl _) h0
-    go (PNat.cmp v1 v2) (Eq.refl _) h
+    let a := firstSign_neutral h
+    let b := firstSign_neutral a.right
+    let hv := Eq.symm (nat_cmp_eq v2 v1 a.left)
+    let he := nat_cmp_eq e1 e2 b.left
+    congrArg2 List.cons (congrArg2 Prod.mk hv he) (monoLexCmp_eq r1 r2 b.right)
 
-def monoBeq : PowerProduct -> PowerProduct -> Bool
-  | List.nil, List.nil => Bool.true
-  | List.cons (Prod.mk v1 e1) r1, List.cons (Prod.mk v2 e2) r2 =>
-    boolAnd (boolAnd (PNat.beq v1 v2) (PNat.beq e1 e2)) (monoBeq r1 r2)
-  | _, _ => Bool.false
+def monoBeq (a b : PowerProduct) := isNeutral (monoLexCmp a b)
 
-def monoBeq_eq : forall (m1 m2 : PowerProduct), Eq (monoBeq m1 m2) Bool.true -> Eq m1 m2
-  | List.nil, List.nil, _ => Eq.refl List.nil
-  | List.nil, List.cons _ _, h => False.elim (bool_false_ne_true h)
-  | List.cons _ _, List.nil, h => False.elim (bool_false_ne_true h)
-  | List.cons (Prod.mk v1 e1) r1, List.cons (Prod.mk v2 e2) r2, h =>
-    have hve := bool_and_left h
-    congrArg2 List.cons
-      (congrArg2 Prod.mk (nat_beq_eq v1 v2 (bool_and_left hve)) (nat_beq_eq e1 e2 (bool_and_right hve)))
-      (monoBeq_eq r1 r2 (bool_and_right h))
+def monoBeq_eq (a b : PowerProduct) (h : Eq (monoBeq a b) true) : Eq a b :=
+  monoLexCmp_eq a b (neutral_of_true (monoLexCmp a b) h)
 
 def evalMono (vars : PNat -> QRat) : PowerProduct -> QRat
   | List.nil => QRat.one
   | List.cons (Prod.mk v e) rest => QRat.mul (QRat.pow (vars v) e) (evalMono vars rest)
 
-def monoMulStep (v1 e1 : PNat) (r1 : PowerProduct) (recR1 : PowerProduct -> PowerProduct) : PowerProduct -> PowerProduct
+def bySign_sound {A : Type} (P : A → Prop) {neg zero pos : A} :
+    (p : θ) → P neg → (Eq p .neutral → P zero) → P pos → P (bySign p neg zero pos)
+  | .negative, h, _, _ => h
+  | .neutral, _, h, _ => h (Eq.refl _)
+  | .positive, _, _, h => h
+
+def QRat.mul_left_comm (a b c : QRat) :
+    Eqv (mul a (mul b c)) (mul b (mul a c)) :=
+  eqv_trans (eqv_symm (mul_assoc a b c))
+    (eqv_trans (mul_congr (mul_comm a b) (eqv_refl c)) (mul_assoc b a c))
+
+def QRat.mul_interchange (a b c d : QRat) :
+    Eqv (mul (mul a b) (mul c d)) (mul (mul a c) (mul b d)) :=
+  eqv_trans (mul_assoc a b _)
+    (eqv_trans (mul_congr (eqv_refl a) (mul_left_comm b c d)) (eqv_symm (mul_assoc a c _)))
+
+def QRat.add_left_comm (a b c : QRat) :
+    Eqv (add a (add b c)) (add b (add a c)) :=
+  eqv_trans (eqv_symm (add_assoc a b c))
+    (eqv_trans (add_congr (add_comm a b) (eqv_refl c)) (add_assoc b a c))
+
+def QRat.add_interchange (a b c d : QRat) :
+    Eqv (add (add a b) (add c d)) (add (add a c) (add b d)) :=
+  eqv_trans (add_assoc a b _)
+    (eqv_trans (add_congr (eqv_refl a) (add_left_comm b c d)) (eqv_symm (add_assoc a c _)))
+
+def monoMulStep (v1 e1 : PNat) (r1 : PowerProduct) (recR1 : PowerProduct → PowerProduct) : PowerProduct → PowerProduct
   | List.nil => List.cons (Prod.mk v1 e1) r1
   | List.cons (Prod.mk v2 e2) r2 =>
-    match PNat.cmp v1 v2 with
-    | Ordering.lt => List.cons (Prod.mk v1 e1) (recR1 (List.cons (Prod.mk v2 e2) r2))
-    | Ordering.gt => List.cons (Prod.mk v2 e2) (monoMulStep v1 e1 r1 recR1 r2)
-    | Ordering.eq => List.cons (Prod.mk v1 (PNat.add e1 e2)) (recR1 r2)
+    bySign (PNat.cmp v1 v2)
+      (List.cons (Prod.mk v1 e1) (recR1 (List.cons (Prod.mk v2 e2) r2)))
+      (List.cons (Prod.mk v1 (PNat.add e1 e2)) (recR1 r2))
+      (List.cons (Prod.mk v2 e2) (monoMulStep v1 e1 r1 recR1 r2))
 
 def monoMul : PowerProduct -> PowerProduct -> PowerProduct
   | List.nil, m2 => m2
@@ -1704,64 +1680,24 @@ def monoMul_sound (vars : PNat -> QRat) :
     forall (m1 m2 : PowerProduct), QRat.Eqv (evalMono vars (monoMul m1 m2)) (QRat.mul (evalMono vars m1) (evalMono vars m2))
   | List.nil, m2 => QRat.eqv_symm (QRat.one_mul (evalMono vars m2))
   | List.cons (Prod.mk v1 e1) r1, m2 =>
-    have inner : forall (m2 : PowerProduct),
-        QRat.Eqv (evalMono vars (monoMulStep v1 e1 r1 (monoMul r1) m2))
-                 (QRat.mul (evalMono vars (List.cons (Prod.mk v1 e1) r1)) (evalMono vars m2)) :=
-      fun m2 =>
-        List.rec
-          (QRat.eqv_symm (QRat.mul_one (evalMono vars (List.cons (Prod.mk v1 e1) r1))))
-          (fun hd2 r2 ih2 =>
-            match hd2 with
-            | Prod.mk v2 e2 =>
-              have go : forall (c : Ordering), Eq (PNat.cmp v1 v2) c ->
-                  QRat.Eqv
-                    (evalMono vars
-                      (match c with
-                       | Ordering.lt => List.cons (Prod.mk v1 e1) (monoMul r1 (List.cons (Prod.mk v2 e2) r2))
-                       | Ordering.gt => List.cons (Prod.mk v2 e2) (monoMulStep v1 e1 r1 (monoMul r1) r2)
-                       | Ordering.eq => List.cons (Prod.mk v1 (PNat.add e1 e2)) (monoMul r1 r2)))
-                    (QRat.mul (evalMono vars (List.cons (Prod.mk v1 e1) r1))
-                              (evalMono vars (List.cons (Prod.mk v2 e2) r2))) :=
-                fun c hc =>
-                  match c, hc with
-                  | Ordering.lt, _ =>
-                    have ih1 := monoMul_sound vars r1 (List.cons (Prod.mk v2 e2) r2)
-                    QRat.eqv_trans (QRat.mul_congr (QRat.eqv_refl _) ih1) (QRat.eqv_symm (QRat.mul_assoc _ _ _))
-                  | Ordering.gt, _ =>
-                    have s1 := QRat.mul_congr (QRat.eqv_refl (QRat.pow (vars v2) e2)) ih2
-                    have s2 : QRat.Eqv
-                        (QRat.mul (QRat.pow (vars v2) e2)
-                          (QRat.mul (evalMono vars (List.cons (Prod.mk v1 e1) r1)) (evalMono vars r2)))
-                        (QRat.mul (evalMono vars (List.cons (Prod.mk v1 e1) r1))
-                          (QRat.mul (QRat.pow (vars v2) e2) (evalMono vars r2))) :=
-                      QRat.eqv_trans (QRat.eqv_symm (QRat.mul_assoc _ _ _))
-                        (QRat.eqv_trans (QRat.mul_congr (QRat.mul_comm _ _) (QRat.eqv_refl _))
-                          (QRat.mul_assoc _ _ _))
-                    QRat.eqv_trans s1 s2
-                  | Ordering.eq, hc =>
-                    have hv : Eq v1 v2 := nat_cmp_eq v1 v2 hc
-                    have ih1 := monoMul_sound vars r1 r2
-                    have sp := QRat.mul_congr (QRat.pow_add (vars v1) e1 e2) ih1
-                    have rearr : QRat.Eqv
-                        (QRat.mul (QRat.mul (QRat.pow (vars v1) e1) (QRat.pow (vars v1) e2))
-                                  (QRat.mul (evalMono vars r1) (evalMono vars r2)))
-                        (QRat.mul (QRat.mul (QRat.pow (vars v1) e1) (evalMono vars r1))
-                                  (QRat.mul (QRat.pow (vars v1) e2) (evalMono vars r2))) :=
-                      QRat.eqv_trans (QRat.mul_assoc (QRat.pow (vars v1) e1) (QRat.pow (vars v1) e2) _)
-                        (QRat.eqv_symm
-                          (QRat.eqv_trans (QRat.mul_assoc (QRat.pow (vars v1) e1) (evalMono vars r1) _)
-                            (QRat.mul_congr (QRat.eqv_refl _)
-                              (QRat.eqv_trans (QRat.eqv_symm (QRat.mul_assoc _ _ _))
-                                (QRat.eqv_trans (QRat.mul_congr (QRat.mul_comm _ _) (QRat.eqv_refl _))
-                                  (QRat.mul_assoc _ _ _))))))
-                    Eq.subst (motive := fun vx =>
-                        QRat.Eqv (evalMono vars (List.cons (Prod.mk v1 (PNat.add e1 e2)) (monoMul r1 r2)))
-                                 (QRat.mul (QRat.mul (QRat.pow (vars v1) e1) (evalMono vars r1))
-                                           (QRat.mul (QRat.pow (vars vx) e2) (evalMono vars r2))))
-                      hv (QRat.eqv_trans sp rearr)
-              go (PNat.cmp v1 v2) (Eq.refl _))
-          m2
-    inner m2
+    let lhs := evalMono vars (List.cons (Prod.mk v1 e1) r1)
+    List.rec
+      (QRat.eqv_symm (QRat.mul_one lhs))
+      (fun hd2 r2 ih2 =>
+        match hd2 with
+        | Prod.mk v2 e2 =>
+          let rhs := fun v => List.cons (Prod.mk v e2) r2
+          bySign_sound (fun m => QRat.Eqv (evalMono vars m) (QRat.mul lhs (evalMono vars (rhs v2))))
+            (PNat.cmp v1 v2)
+            (QRat.eqv_trans (QRat.mul_congr (QRat.eqv_refl _) (monoMul_sound vars r1 (rhs v2)))
+              (QRat.eqv_symm (QRat.mul_assoc _ _ _)))
+            (fun h =>
+              match nat_cmp_eq v1 v2 h with
+              | Eq.refl _ =>
+                QRat.eqv_trans (QRat.mul_congr (QRat.pow_add (vars v1) e1 e2) (monoMul_sound vars r1 r2))
+                  (QRat.mul_interchange _ _ _ _))
+            (QRat.eqv_trans (QRat.mul_congr (QRat.eqv_refl _) ih2) (QRat.mul_left_comm _ _ _)))
+      m2
 
 def IntPoly := List (Prod PowerProduct ZInt)
 
@@ -1788,16 +1724,26 @@ def evalIntPoly (vars : PNat -> QRat) : IntPoly -> QRat
   | List.nil => QRat.zero
   | List.cons t rest => QRat.add (evalTerm vars t) (evalIntPoly vars rest)
 
-def ipAddStep (m1 : PowerProduct) (c1 : ZInt) (r1 : IntPoly) (recR1 : IntPoly -> IntPoly) : IntPoly -> IntPoly
+def ipCons (m : PowerProduct) (c : ZInt) (r : IntPoly) : IntPoly :=
+  match c with
+  | ZInt.zero => r
+  | s => List.cons (Prod.mk m s) r
+
+def ipCons_sound (vars : PNat → QRat) (m : PowerProduct) (r : IntPoly) :
+    (c : ZInt) → QRat.Eqv (evalIntPoly vars (ipCons m c r))
+      (QRat.add (evalTerm vars (Prod.mk m c)) (evalIntPoly vars r))
+  | ZInt.zero => QRat.eqv_symm (QRat.eqv_trans
+      (QRat.add_congr (QRat.zero_mul (evalMono vars m)) (QRat.eqv_refl _)) (QRat.zero_add _))
+  | ZInt.pos _ => QRat.eqv_refl _
+  | ZInt.neg _ => QRat.eqv_refl _
+
+def ipAddStep (m1 : PowerProduct) (c1 : ZInt) (r1 : IntPoly) (recR1 : IntPoly → IntPoly) : IntPoly → IntPoly
   | List.nil => List.cons (Prod.mk m1 c1) r1
   | List.cons (Prod.mk m2 c2) r2 =>
-    match monoLexCmp m1 m2 with
-    | Ordering.eq =>
-      match ZInt.add c1 c2 with
-      | ZInt.zero => recR1 r2
-      | s => List.cons (Prod.mk m1 s) (recR1 r2)
-    | Ordering.lt => List.cons (Prod.mk m2 c2) (ipAddStep m1 c1 r1 recR1 r2)
-    | Ordering.gt => List.cons (Prod.mk m1 c1) (recR1 (List.cons (Prod.mk m2 c2) r2))
+    bySign (monoLexCmp m1 m2)
+      (List.cons (Prod.mk m2 c2) (ipAddStep m1 c1 r1 recR1 r2))
+      (ipCons m1 (ZInt.add c1 c2) (recR1 r2))
+      (List.cons (Prod.mk m1 c1) (recR1 (List.cons (Prod.mk m2 c2) r2)))
 
 def ipAdd : IntPoly -> IntPoly -> IntPoly
   | List.nil, pn2 => pn2
@@ -1807,87 +1753,27 @@ def ipAdd_sound (vars : PNat -> QRat) :
     forall (pn1 pn2 : IntPoly), QRat.Eqv (evalIntPoly vars (ipAdd pn1 pn2)) (QRat.add (evalIntPoly vars pn1) (evalIntPoly vars pn2))
   | List.nil, pn2 => QRat.eqv_symm (QRat.zero_add (evalIntPoly vars pn2))
   | List.cons (Prod.mk m1 c1) r1, pn2 =>
+    let lhs := evalIntPoly vars (List.cons (Prod.mk m1 c1) r1)
     List.rec
-      (QRat.eqv_symm (QRat.add_zero (evalIntPoly vars (List.cons (Prod.mk m1 c1) r1))))
+      (QRat.eqv_symm (QRat.add_zero lhs))
       (fun hd2 r2 ih2 =>
         match hd2 with
         | Prod.mk m2 c2 =>
-          have go : forall (c : Ordering), Eq (monoLexCmp m1 m2) c ->
-              QRat.Eqv
-                (evalIntPoly vars
-                  (match c with
-                   | Ordering.eq =>
-                     match ZInt.add c1 c2 with
-                     | ZInt.zero => ipAdd r1 r2
-                     | s => List.cons (Prod.mk m1 s) (ipAdd r1 r2)
-                   | Ordering.lt => List.cons (Prod.mk m2 c2) (ipAddStep m1 c1 r1 (ipAdd r1) r2)
-                   | Ordering.gt => List.cons (Prod.mk m1 c1) (ipAdd r1 (List.cons (Prod.mk m2 c2) r2))))
-                (QRat.add (evalIntPoly vars (List.cons (Prod.mk m1 c1) r1))
-                          (evalIntPoly vars (List.cons (Prod.mk m2 c2) r2))) :=
-            fun c hc =>
-              match c, hc with
-              | Ordering.eq, hc =>
-                have hm : Eq m1 m2 := monoLexCmp_eq m1 m2 hc
-                have ih1 := ipAdd_sound vars r1 r2
-                have hcomb : QRat.Eqv (QRat.mul (QRat.ofZInt (ZInt.add c1 c2)) (evalMono vars m1))
-                                      (QRat.add (evalTerm vars (Prod.mk m1 c1)) (evalTerm vars (Prod.mk m1 c2))) :=
-                  QRat.eqv_trans (QRat.mul_congr (QRat.ofZInt_add c1 c2) (QRat.eqv_refl _))
-                    (QRat.add_mul _ _ _)
-                have hrearr : QRat.Eqv
-                    (QRat.add (QRat.add (evalTerm vars (Prod.mk m1 c1)) (evalTerm vars (Prod.mk m1 c2)))
-                              (QRat.add (evalIntPoly vars r1) (evalIntPoly vars r2)))
-                    (QRat.add (QRat.add (evalTerm vars (Prod.mk m1 c1)) (evalIntPoly vars r1))
-                              (QRat.add (evalTerm vars (Prod.mk m1 c2)) (evalIntPoly vars r2))) :=
-                  QRat.eqv_trans (QRat.add_assoc _ _ _)
-                    (QRat.eqv_symm
-                      (QRat.eqv_trans (QRat.add_assoc _ _ _)
-                        (QRat.add_congr (QRat.eqv_refl _)
-                          (QRat.eqv_trans (QRat.eqv_symm (QRat.add_assoc _ _ _))
-                            (QRat.eqv_trans (QRat.add_congr (QRat.add_comm _ _) (QRat.eqv_refl _))
-                              (QRat.add_assoc _ _ _))))))
-                have goS : forall (s : ZInt), Eq (ZInt.add c1 c2) s ->
-                    QRat.Eqv
-                      (evalIntPoly vars (match s with | ZInt.zero => ipAdd r1 r2 | s => List.cons (Prod.mk m1 s) (ipAdd r1 r2)))
-                      (QRat.add (QRat.add (evalTerm vars (Prod.mk m1 c1)) (evalIntPoly vars r1))
-                                (QRat.add (evalTerm vars (Prod.mk m1 c2)) (evalIntPoly vars r2))) :=
-                  fun s hs =>
-                    match s, hs with
-                    | ZInt.zero, hs =>
-                      have hz : QRat.Eqv (QRat.mul (QRat.ofZInt (ZInt.add c1 c2)) (evalMono vars m1)) QRat.zero :=
-                        Eq.subst (motive := fun z => QRat.Eqv (QRat.mul (QRat.ofZInt z) (evalMono vars m1)) QRat.zero)
-                          (Eq.symm hs) (QRat.zero_mul (evalMono vars m1))
-                      have hsum0 := QRat.eqv_trans (QRat.eqv_symm hcomb) hz
-                      QRat.eqv_trans ih1
-                        (QRat.eqv_trans (QRat.eqv_symm (QRat.zero_add _))
-                          (QRat.eqv_trans (QRat.add_congr (QRat.eqv_symm hsum0) (QRat.eqv_refl _)) hrearr))
-                    | ZInt.pos _p, hs =>
-                      have hcomb' := Eq.subst
-                        (motive := fun z => QRat.Eqv (QRat.mul (QRat.ofZInt z) (evalMono vars m1))
-                                                     (QRat.add (evalTerm vars (Prod.mk m1 c1)) (evalTerm vars (Prod.mk m1 c2))))
-                        hs hcomb
-                      QRat.eqv_trans (QRat.add_congr hcomb' ih1) hrearr
-                    | ZInt.neg _p, hs =>
-                      have hcomb' := Eq.subst
-                        (motive := fun z => QRat.Eqv (QRat.mul (QRat.ofZInt z) (evalMono vars m1))
-                                                     (QRat.add (evalTerm vars (Prod.mk m1 c1)) (evalTerm vars (Prod.mk m1 c2))))
-                        hs hcomb
-                      QRat.eqv_trans (QRat.add_congr hcomb' ih1) hrearr
-                Eq.subst (motive := fun mx =>
-                    QRat.Eqv
-                      (evalIntPoly vars (match ZInt.add c1 c2 with | ZInt.zero => ipAdd r1 r2 | s => List.cons (Prod.mk m1 s) (ipAdd r1 r2)))
-                      (QRat.add (QRat.add (evalTerm vars (Prod.mk m1 c1)) (evalIntPoly vars r1))
-                                (QRat.add (evalTerm vars (Prod.mk mx c2)) (evalIntPoly vars r2))))
-                  hm (goS (ZInt.add c1 c2) (Eq.refl _))
-              | Ordering.lt, _ =>
-                QRat.eqv_trans (QRat.add_congr (QRat.eqv_refl _) ih2)
-                  (QRat.eqv_trans (QRat.eqv_symm (QRat.add_assoc _ _ _))
-                    (QRat.eqv_trans (QRat.add_congr (QRat.add_comm _ _) (QRat.eqv_refl _))
-                      (QRat.add_assoc _ _ _)))
-              | Ordering.gt, _ =>
-                have ih1 := ipAdd_sound vars r1 (List.cons (Prod.mk m2 c2) r2)
-                QRat.eqv_trans (QRat.add_congr (QRat.eqv_refl _) ih1)
-                  (QRat.eqv_symm (QRat.add_assoc _ _ _))
-          go (monoLexCmp m1 m2) (Eq.refl _))
+          let rhs := fun m => List.cons (Prod.mk m c2) r2
+          bySign_sound (fun p => QRat.Eqv (evalIntPoly vars p) (QRat.add lhs (evalIntPoly vars (rhs m2))))
+            (monoLexCmp m1 m2)
+            (QRat.eqv_trans (QRat.add_congr (QRat.eqv_refl _) ih2) (QRat.add_left_comm _ _ _))
+            (fun h =>
+              have comb := QRat.eqv_trans
+                (QRat.mul_congr (QRat.ofZInt_add c1 c2) (QRat.eqv_refl (evalMono vars m1)))
+                (QRat.add_mul _ _ _)
+              match monoLexCmp_eq m1 m2 h with
+              | Eq.refl _ =>
+                QRat.eqv_trans (ipCons_sound vars m1 (ipAdd r1 r2) (ZInt.add c1 c2))
+                  (QRat.eqv_trans (QRat.add_congr comb (ipAdd_sound vars r1 r2))
+                    (QRat.add_interchange _ _ _ _)))
+            (QRat.eqv_trans (QRat.add_congr (QRat.eqv_refl _) (ipAdd_sound vars r1 (rhs m2)))
+              (QRat.eqv_symm (QRat.add_assoc _ _ _))))
       pn2
 
 def ipNeg : IntPoly -> IntPoly
@@ -2296,22 +2182,35 @@ def HQ.pos3 : Pos := Pos.xI Pos.xH
 def HQ.pos4 : Pos := Pos.xO (Pos.xO Pos.xH)
 def HQ.pos12 : Pos := Pos.xO (Pos.xO (Pos.xI Pos.xH))
 
+def compassCycle {A B : Type} (add : B → B → B) (term : A → A → A → B) (s : B) (x y z : A) : B :=
+  add (add (add s (term x y z)) (term y z x)) (term z x y)
+
+def compassSum {A B : Type} (add : B → B → B) (zero : B) (term : A → A → A → B)
+    (neg : A → A) (x y z : A) : B :=
+  let signed := fun p a => bySign p (neg a) a a
+  let cycle := fun s (p r : θ) =>
+    compassCycle add term s (signed p x) (signed r y) (signed (bySign p (ε r) r r) z)
+  cycle (cycle (cycle (cycle zero .positive .positive) .positive .negative)
+    .negative .positive) .negative .negative
+
+def compassSum_rel {A B : Type} (R : A → QRat → Prop) (S : B → HQ → Prop)
+    (add : B → B → B) (zero : B) (term : A → A → A → B) (target : QRat → QRat → QRat → HQ)
+    (neg : A → A) {x y z : A} {u v w : QRat}
+    (hz : S zero HQ.zero)
+    (step : forall {a b c d}, S a c → S b d → S (add a b) (HQ.add c d))
+    (ht : forall {a b c i j k}, R a i → R b j → R c k → S (term a b c) (target i j k))
+    (hn : forall {a i}, R a i → R (neg a) (QRat.neg i))
+    (hx : R x u) (hy : R y v) (hw : R z w) :
+    S (compassSum add zero term neg x y z) (compassSum HQ.add HQ.zero target QRat.neg u v w) :=
+  have cycle : forall {s t a b c i j k}, S s t → R a i → R b j → R c k →
+      S (compassCycle add term s a b c) (compassCycle HQ.add target t i j k) :=
+    fun hs ha hb hc => step (step (step hs (ht ha hb hc)) (ht hb hc ha)) (ht hc ha hb)
+  cycle (cycle (cycle (cycle hz hx hy hw) hx (hn hy) (hn hw))
+    (hn hx) hy (hn hw)) (hn hx) (hn hy) hw
+
 def HQ.compass (q v : HQ) : HQ :=
-  let qw := q.w; let HQ.qx := q.x; let HQ.qy := q.y; let HQ.qz := q.z
-  let nqx := QRat.neg HQ.qx; let nqy := QRat.neg HQ.qy; let nqz := QRat.neg HQ.qz
-  let s0  := HQ.add HQ.zero (HQ.compassTerm qw HQ.qx HQ.qy HQ.qz v)
-  let s1  := HQ.add s0   (HQ.compassTerm qw HQ.qy HQ.qz HQ.qx v)
-  let s2  := HQ.add s1   (HQ.compassTerm qw HQ.qz HQ.qx HQ.qy v)
-  let s3  := HQ.add s2   (HQ.compassTerm qw HQ.qx nqy nqz v)
-  let s4  := HQ.add s3   (HQ.compassTerm qw nqy nqz HQ.qx v)
-  let s5  := HQ.add s4   (HQ.compassTerm qw nqz HQ.qx nqy v)
-  let s6  := HQ.add s5   (HQ.compassTerm qw nqx HQ.qy nqz v)
-  let s7  := HQ.add s6   (HQ.compassTerm qw HQ.qy nqz nqx v)
-  let s8  := HQ.add s7   (HQ.compassTerm qw nqz nqx HQ.qy v)
-  let s9  := HQ.add s8   (HQ.compassTerm qw nqx nqy HQ.qz v)
-  let s10 := HQ.add s9   (HQ.compassTerm qw nqy HQ.qz nqx v)
-  let s11 := HQ.add s10  (HQ.compassTerm qw HQ.qz nqx nqy v)
-  HQ.divPos s11 HQ.pos12
+  HQ.divPos (compassSum HQ.add HQ.zero (fun a b c => HQ.compassTerm q.w a b c v)
+    QRat.neg q.x q.y q.z) HQ.pos12
 
 def HQ.compass_eig (q : HQ) : HQ :=
   HQ.sc (QRat.divPos (QRat.sub (QRat.mul (QRat.ofZInt (ZInt.pos HQ.pos4)) (QRat.mul q.w q.w)) (HQ.normSqScalar q)) HQ.pos3)
@@ -2485,21 +2384,8 @@ def QPoly4.compassTerm (w a b c : QPoly) (v : QPoly4) : QPoly4 :=
   QPoly4.mul (QPoly4.mul g v) (QPoly4.conj g)
 
 def QPoly4.compass (q v : QPoly4) : QPoly4 :=
-  let qw := q.w; let QPoly4.qx := q.x; let QPoly4.qy := q.y; let QPoly4.qz := q.z
-  let nqx := QPoly.neg QPoly4.qx; let nqy := QPoly.neg QPoly4.qy; let nqz := QPoly.neg QPoly4.qz
-  let s0  := QPoly4.add QPoly4.zero (QPoly4.compassTerm qw QPoly4.qx QPoly4.qy QPoly4.qz v)
-  let s1  := QPoly4.add s0   (QPoly4.compassTerm qw QPoly4.qy QPoly4.qz QPoly4.qx v)
-  let s2  := QPoly4.add s1   (QPoly4.compassTerm qw QPoly4.qz QPoly4.qx QPoly4.qy v)
-  let s3  := QPoly4.add s2   (QPoly4.compassTerm qw QPoly4.qx nqy nqz v)
-  let s4  := QPoly4.add s3   (QPoly4.compassTerm qw nqy nqz QPoly4.qx v)
-  let s5  := QPoly4.add s4   (QPoly4.compassTerm qw nqz QPoly4.qx nqy v)
-  let s6  := QPoly4.add s5   (QPoly4.compassTerm qw nqx QPoly4.qy nqz v)
-  let s7  := QPoly4.add s6   (QPoly4.compassTerm qw QPoly4.qy nqz nqx v)
-  let s8  := QPoly4.add s7   (QPoly4.compassTerm qw nqz nqx QPoly4.qy v)
-  let s9  := QPoly4.add s8   (QPoly4.compassTerm qw nqx nqy QPoly4.qz v)
-  let s10 := QPoly4.add s9   (QPoly4.compassTerm qw nqy QPoly4.qz nqx v)
-  let s11 := QPoly4.add s10  (QPoly4.compassTerm qw QPoly4.qz nqx nqy v)
-  QPoly4.divPos s11 HQ.pos12
+  QPoly4.divPos (compassSum QPoly4.add QPoly4.zero (fun a b c => QPoly4.compassTerm q.w a b c v)
+    QPoly.neg q.x q.y q.z) HQ.pos12
 
 def QPoly4.compass_eig (q : QPoly4) : QPoly4 :=
   QPoly4.sc (QPoly.divPos (QPoly.sub (QPoly.mul (QPoly.constRat (ZInt.pos HQ.pos4) Pos.xH) (QPoly.mul q.w q.w)) (QPoly4.normSqPoly q)) HQ.pos3)
@@ -2618,33 +2504,32 @@ def QPoly4.compassTerm_sound (vars : PNat -> QRat) (w a b c : QPoly) (v : QPoly4
 
 def QPoly4.compass_sound (vars : PNat -> QRat) (q v : QPoly4) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.compass q v)) (HQ.compass (QPoly4.eval vars q) (QPoly4.eval vars v)) :=
-  have hn_x := QPoly.neg_sound vars q.x
-  have hn_y := QPoly.neg_sound vars q.y
-  have hn_z := QPoly.neg_sound vars q.z
-  have c_congr : forall {w1 w2 a1 a2 b1 b2 c1 c2 : QRat},
-      QRat.Eqv w1 w2 -> QRat.Eqv a1 a2 -> QRat.Eqv b1 b2 -> QRat.Eqv c1 c2 ->
-      HQ.Eqv (HQ.compassTerm w1 a1 b1 c1 (QPoly4.eval vars v)) (HQ.compassTerm w2 a2 b2 c2 (QPoly4.eval vars v)) :=
-    fun hw ha hb hc =>
-      HQ.mul_congr (HQ.mul_congr (And.intro hw (And.intro ha (And.intro hb hc))) (HQ.eqv_refl _))
-        (HQ.conj_congr (And.intro hw (And.intro ha (And.intro hb hc))))
-  have t0  := QPoly4.compassTerm_sound vars q.w q.x q.y q.z v
-  have t1  := QPoly4.compassTerm_sound vars q.w q.y q.z q.x v
-  have t2  := QPoly4.compassTerm_sound vars q.w q.z q.x q.y v
-  have t3  := HQ.eqv_trans (QPoly4.compassTerm_sound vars q.w q.x (QPoly.neg q.y) (QPoly.neg q.z) v) (c_congr (QRat.eqv_refl _) (QRat.eqv_refl _) hn_y hn_z)
-  have t4  := HQ.eqv_trans (QPoly4.compassTerm_sound vars q.w (QPoly.neg q.y) (QPoly.neg q.z) q.x v) (c_congr (QRat.eqv_refl _) hn_y hn_z (QRat.eqv_refl _))
-  have t5  := HQ.eqv_trans (QPoly4.compassTerm_sound vars q.w (QPoly.neg q.z) q.x (QPoly.neg q.y) v) (c_congr (QRat.eqv_refl _) hn_z (QRat.eqv_refl _) hn_y)
-  have t6  := HQ.eqv_trans (QPoly4.compassTerm_sound vars q.w (QPoly.neg q.x) q.y (QPoly.neg q.z) v) (c_congr (QRat.eqv_refl _) hn_x (QRat.eqv_refl _) hn_z)
-  have t7  := HQ.eqv_trans (QPoly4.compassTerm_sound vars q.w q.y (QPoly.neg q.z) (QPoly.neg q.x) v) (c_congr (QRat.eqv_refl _) (QRat.eqv_refl _) hn_z hn_x)
-  have t8  := HQ.eqv_trans (QPoly4.compassTerm_sound vars q.w (QPoly.neg q.z) (QPoly.neg q.x) q.y v) (c_congr (QRat.eqv_refl _) hn_z hn_x (QRat.eqv_refl _))
-  have t9  := HQ.eqv_trans (QPoly4.compassTerm_sound vars q.w (QPoly.neg q.x) (QPoly.neg q.y) q.z v) (c_congr (QRat.eqv_refl _) hn_x hn_y (QRat.eqv_refl _))
-  have t10 := HQ.eqv_trans (QPoly4.compassTerm_sound vars q.w (QPoly.neg q.y) q.z (QPoly.neg q.x) v) (c_congr (QRat.eqv_refl _) hn_y (QRat.eqv_refl _) hn_x)
-  have t11 := HQ.eqv_trans (QPoly4.compassTerm_sound vars q.w q.z (QPoly.neg q.x) (QPoly.neg q.y) v) (c_congr (QRat.eqv_refl _) (QRat.eqv_refl _) hn_x hn_y)
-  have step : forall {sa : QPoly4} {ha : HQ} {tb : QPoly4} {hb : HQ},
-      HQ.Eqv (QPoly4.eval vars sa) ha -> HQ.Eqv (QPoly4.eval vars tb) hb -> HQ.Eqv (QPoly4.eval vars (QPoly4.add sa tb)) (HQ.add ha hb) :=
-    fun hs ht => HQ.eqv_trans (QPoly4.add_sound vars _ _) (HQ.add_congr hs ht)
   HQ.eqv_trans (QPoly4.divPos_sound vars _ HQ.pos12)
     (HQ.divPos_congr HQ.pos12
-      (step (step (step (step (step (step (step (step (step (step (step (step (HQ.eqv_refl _) t0) t1) t2) t3) t4) t5) t6) t7) t8) t9) t10) t11))
+      (compassSum_rel (fun a b => QRat.Eqv (QPoly.eval vars a) b)
+        (fun a b => HQ.Eqv (QPoly4.eval vars a) b) QPoly4.add QPoly4.zero
+        (fun a b c => QPoly4.compassTerm q.w a b c v)
+        (fun a b c => HQ.compassTerm (QPoly.eval vars q.w) a b c (QPoly4.eval vars v))
+        QPoly.neg (HQ.eqv_refl _)
+        (fun hs ht => HQ.eqv_trans (QPoly4.add_sound vars _ _) (HQ.add_congr hs ht))
+        (fun ha hb hc =>
+          have hg := And.intro (QRat.eqv_refl (QPoly.eval vars q.w)) (And.intro ha (And.intro hb hc))
+          HQ.eqv_trans (QPoly4.compassTerm_sound vars q.w _ _ _ v)
+            (HQ.mul_congr (HQ.mul_congr hg (HQ.eqv_refl _)) (HQ.conj_congr hg)))
+        (fun h => QRat.eqv_trans (QPoly.neg_sound vars _) (QRat.neg_congr h))
+        (QRat.eqv_refl (QPoly.eval vars q.x)) (QRat.eqv_refl (QPoly.eval vars q.y))
+        (QRat.eqv_refl (QPoly.eval vars q.z))))
+
+def HQ.compass_congr {q r v w : HQ} (h : HQ.Eqv q r) (hv : HQ.Eqv v w) :
+    HQ.Eqv (HQ.compass q v) (HQ.compass r w) :=
+  HQ.divPos_congr HQ.pos12
+    (compassSum_rel QRat.Eqv HQ.Eqv HQ.add HQ.zero
+      (fun a b c => HQ.compassTerm q.w a b c v) (fun a b c => HQ.compassTerm r.w a b c w)
+      QRat.neg (HQ.eqv_refl _) HQ.add_congr
+      (fun ha hb hc =>
+        have hg := And.intro h.left (And.intro ha (And.intro hb hc))
+        HQ.mul_congr (HQ.mul_congr hg hv) (HQ.conj_congr hg))
+      QRat.neg_congr h.right.left h.right.right.left h.right.right.right)
 
 def QPoly4.compass_eig_sound (vars : PNat -> QRat) (q : QPoly4) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.compass_eig q)) (HQ.compass_eig (QPoly4.eval vars q)) :=
@@ -2923,33 +2808,7 @@ def HQExpr.norm_sound (vars : PNat -> QRat) :
   | HQExpr.compass a b, nps, vs, henv =>
     let ha := HQExpr.norm_sound vars a nps vs henv
     let hb := HQExpr.norm_sound vars b nps vs henv
-    have c_cg : forall {w1 w2 x1 x2 y1 y2 z1 z2 : QRat},
-        QRat.Eqv w1 w2 -> QRat.Eqv x1 x2 -> QRat.Eqv y1 y2 -> QRat.Eqv z1 z2 ->
-        HQ.Eqv (HQ.compassTerm w1 x1 y1 z1 (QPoly4.eval vars (HQExpr.norm nps b)))
-               (HQ.compassTerm w2 x2 y2 z2 (HQExpr.eval vars vs b)) :=
-      fun hw hx hy hz =>
-        HQ.mul_congr (HQ.mul_congr (And.intro hw (And.intro hx (And.intro hy hz))) hb)
-          (HQ.conj_congr (And.intro hw (And.intro hx (And.intro hy hz))))
-    have nx := QRat.neg_congr ha.right.left
-    have ny := QRat.neg_congr ha.right.right.left
-    have nz := QRat.neg_congr ha.right.right.right
-    HQ.eqv_trans (QPoly4.compass_sound vars _ _)
-      (HQ.divPos_congr HQ.pos12
-        (HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr
-          (HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr
-            (HQ.eqv_refl _)
-            (c_cg ha.left ha.right.left ha.right.right.left ha.right.right.right))
-            (c_cg ha.left ha.right.right.left ha.right.right.right ha.right.left))
-            (c_cg ha.left ha.right.right.right ha.right.left ha.right.right.left))
-            (c_cg ha.left ha.right.left ny nz))
-            (c_cg ha.left ny nz ha.right.left))
-            (c_cg ha.left nz ha.right.left ny))
-            (c_cg ha.left nx ha.right.right.left nz))
-            (c_cg ha.left ha.right.right.left nz nx))
-            (c_cg ha.left nz nx ha.right.right.left))
-            (c_cg ha.left nx ny ha.right.right.right))
-            (c_cg ha.left ny ha.right.right.right nx))
-            (c_cg ha.left ha.right.right.right nx ny)))
+    HQ.eqv_trans (QPoly4.compass_sound vars _ _) (HQ.compass_congr ha hb)
   | HQExpr.compassEig a, nps, vs, henv =>
     let ha := HQExpr.norm_sound vars a nps vs henv
     HQ.eqv_trans (QPoly4.compass_eig_sound vars _)
@@ -3173,15 +3032,6 @@ def verify_sos_ge (vars : PNat -> QRat) (lhs rhs : HQExpr)
 def Polar.{u} : Type (u + 1) :=
   N1.Sig (Type u) fun P => N1.Sig (Type u) fun R => P → R → N1.Empty
 
-def ofPolarity.{u} (sign : θ) : Polar.{u} :=
-  let present := N1.ULift.{0, u} N1.Unit
-  let absent  := N1.ULift.{0, u} N1.Empty
-  let reject : absent → N1.Empty := fun | .up e => e
-  match sign with
-  | .positive => ⟨present, ⟨absent,  fun _ r => reject r⟩⟩
-  | .neutral  => ⟨absent,  ⟨absent,  fun p _ => reject p⟩⟩
-  | .negative => ⟨absent,  ⟨present, fun p _ => reject p⟩⟩
-
 /-! ## Constructive arithmetic and proof by reflection -/
 
 def Refutation.{u} (P : Type u) := P → N1.Empty
@@ -3209,12 +3059,7 @@ def add_zero_r : (a : Nat) -> N1.Eq Nat (add a 0) a :=
   fun a =>
     N1.nat_ind (fun (x : Nat) => N1.Eq Nat (add x 0) x) a
         (@N1.Eq.refl Nat (add 0 0))
-        (fun (x : Nat)
-          (ih : (fun (x1 : Nat) => N1.Eq Nat (add x1 0) x1) x) => N1.eq_ind Nat
-          (add x 0)
-          (fun (y : Nat) (_ : N1.Eq Nat (add x 0) y) => N1.Eq Nat
-            (Nat.succ (add x 0)) (Nat.succ y))
-          (@N1.Eq.refl Nat (Nat.succ (add x 0))) x ih)
+        (fun _ ih => N1.mapEq Nat.succ ih)
 
 def add_zero_r_staged := N1.atStage 8 add_zero_r
 
@@ -3228,15 +3073,7 @@ def add_succ_r :
         (fun (x : Nat) => N1.Eq Nat (add x (Nat.succ b))
           (Nat.succ (add x b))) a
         (@N1.Eq.refl Nat (add 0 (Nat.succ b)))
-        (fun (x : Nat)
-          (ih :
-            (fun (x1 : Nat) => N1.Eq Nat (add x1 (Nat.succ b))
-              (Nat.succ (add x1 b))) x) => N1.eq_ind Nat
-          (add x (Nat.succ b))
-          (fun (y : Nat) (_ : N1.Eq Nat (add x (Nat.succ b)) y) => N1.Eq Nat
-            (Nat.succ (add x (Nat.succ b))) (Nat.succ y))
-          (@N1.Eq.refl Nat (Nat.succ (add x (Nat.succ b))))
-          (Nat.succ (add x b)) ih)
+        (fun _ ih => N1.mapEq Nat.succ ih)
 
 def add_succ_r_staged := N1.atStage 8 add_succ_r
 
@@ -3252,16 +3089,7 @@ def add_assoc :
         (fun (x : Nat) => N1.Eq Nat (add (add x b) c)
           (add x (add b c))) a
         (@N1.Eq.refl Nat (add (add 0 b) c))
-        (fun (x : Nat)
-          (ih :
-            (fun (x1 : Nat) => N1.Eq Nat (add (add x1 b) c)
-              (add x1 (add b c))) x) => N1.eq_ind Nat
-          (add (add x b) c)
-          (fun (y : Nat)
-            (_ : N1.Eq Nat (add (add x b) c) y) => N1.Eq Nat
-            (Nat.succ (add (add x b) c)) (Nat.succ y))
-          (@N1.Eq.refl Nat (Nat.succ (add (add x b) c)))
-          (add x (add b c)) ih)
+        (fun _ ih => N1.mapEq Nat.succ ih)
 
 def add_assoc_staged := N1.atStage 8 add_assoc
 
@@ -3276,12 +3104,7 @@ def mul_one_r : (n : Nat) -> N1.Eq Nat (mul n one_nat) n :=
   fun n =>
     N1.nat_ind (fun (x : Nat) => N1.Eq Nat (mul x one_nat) x) n
         (@N1.Eq.refl Nat (mul 0 one_nat))
-        (fun (x : Nat)
-          (ih : (fun (x1 : Nat) => N1.Eq Nat (mul x1 one_nat) x1) x) =>
-          N1.eq_ind Nat (mul x one_nat)
-          (fun (y : Nat) (_ : N1.Eq Nat (mul x one_nat) y) => N1.Eq Nat
-            (Nat.succ (mul x one_nat)) (Nat.succ y))
-          (@N1.Eq.refl Nat (Nat.succ (mul x one_nat))) x ih)
+        (fun _ ih => N1.mapEq Nat.succ ih)
 
 def mul_one_r_staged := N1.atStage 8 mul_one_r
 
@@ -3297,46 +3120,8 @@ def mul_dist_l :
         (fun (x : Nat) => N1.Eq Nat (mul (add x b) c)
           (add (mul x c) (mul b c))) a
         (@N1.Eq.refl Nat (mul (add 0 b) c))
-        (fun (x : Nat)
-          (ih :
-            (fun (x1 : Nat) => N1.Eq Nat (mul (add x1 b) c)
-              (add (mul x1 c) (mul b c))) x) => let
-          step1 :=
-          (N1.eq_ind Nat (mul (add x b) c)
-            (fun (y : Nat)
-              (_ : N1.Eq Nat (mul (add x b) c) y) => N1.Eq Nat
-              (add c (mul (add x b) c))
-              (add c y))
-            (@N1.Eq.refl Nat
-              (add c (mul (add x b) c)))
-            (add (mul x c) (mul b c)) ih); let
-          step2 :=
-          (N1.eq_ind Nat
-            (add (add c (mul x c))
-              (mul b c))
-            (fun (y : Nat)
-              (_ : N1.Eq Nat
-                (add (add c (mul x c))
-                  (mul b c)) y) => N1.Eq Nat y
-              (add (add c (mul x c))
-                (mul b c)))
-            (@N1.Eq.refl Nat
-              (add (add c (mul x c))
-                (mul b c)))
-            (add c
-              (add (mul x c) (mul b c)))
-            (add_assoc c (mul x c) (mul b c)));
-          N1.eq_ind Nat
-          (add c
-            (add (mul x c) (mul b c)))
-          (fun (y : Nat)
-            (_ : N1.Eq Nat
-              (add c
-                (add (mul x c) (mul b c))) y) =>
-            N1.Eq Nat (add c (mul (add x b) c)) y)
-          step1
-          (add (add c (mul x c))
-            (mul b c)) step2)
+        (fun x ih =>
+          N1.chain (N1.mapEq (add c) ih) (N1.reverse (add_assoc c (mul x c) (mul b c))))
 
 def mul_dist_l_staged := N1.atStage 8 mul_dist_l
 
@@ -3352,17 +3137,8 @@ def mul_assoc :
         (fun (x : Nat) => N1.Eq Nat (mul (mul x b) c)
           (mul x (mul b c))) a
         (@N1.Eq.refl Nat (mul (mul 0 b) c))
-        (fun (x : Nat)
-          (ih :
-            (fun (x1 : Nat) => N1.Eq Nat (mul (mul x1 b) c)
-              (mul x1 (mul b c))) x) => let step1 :=
-          (mul_dist_l b (mul x b) c); N1.eq_ind Nat
-          (mul (mul x b) c)
-          (fun (y : Nat)
-            (_ : N1.Eq Nat (mul (mul x b) c) y) => N1.Eq Nat
-            (mul (add b (mul x b)) c)
-            (add (mul b c) y)) step1
-          (mul x (mul b c)) ih)
+        (fun x ih =>
+          N1.chain (mul_dist_l b (mul x b) c) (N1.mapEq (add (mul b c)) ih))
 
 def mul_assoc_staged := N1.atStage 8 mul_assoc
 
@@ -3396,26 +3172,11 @@ def div_trans :
     Divides a b ->
     Divides b c ->
     Divides a c :=
-  fun a b c hab hbc =>
-    let q1 := (N1.fst hab);
-    let e1 := (N1.snd hab);
-    let q2 := (N1.fst hbc);
-    let e2 := (N1.snd hbc);
-    let step1 :=
-        (N1.eq_ind Nat (mul q1 a)
-          (fun (y : Nat) (_ : N1.Eq Nat (mul q1 a) y) => N1.Eq Nat
-            (mul q2 (mul q1 a)) (mul q2 y))
-          (@N1.Eq.refl Nat (mul q2 (mul q1 a))) b e1);
-    let step2 :=
-        (N1.eq_ind Nat (mul q2 b)
-          (fun (z : Nat) (_ : N1.Eq Nat (mul q2 b) z) => N1.Eq Nat
-            (mul q2 (mul q1 a)) z) step1 c e2);
-    ⟨mul q2 q1,
-      N1.eq_ind Nat (mul q2 (mul q1 a))
-          (fun (y : Nat)
-            (_ : N1.Eq Nat (mul q2 (mul q1 a)) y) => N1.Eq Nat
-            (mul (mul q2 q1) a) y)
-          (mul_assoc q2 q1 a) c step2⟩
+  fun a _ _ hab hbc =>
+    let q1 := N1.fst hab
+    let q2 := N1.fst hbc
+    ⟨mul q2 q1, N1.chain (mul_assoc q2 q1 a)
+      (N1.chain (N1.mapEq (mul q2) (N1.snd hab)) (N1.snd hbc))⟩
 
 def div_trans_staged := N1.atStage 8 div_trans
 
@@ -3442,10 +3203,7 @@ def pred_nat : Nat -> Nat :=
 
 -- [PROVED | CertMLTT | U(0)] succ_inj_sym
 def succ_inj_sym : (a : Nat) -> (b : Nat) -> N1.Eq Nat (Nat.succ a) (Nat.succ b) -> N1.Eq Nat a b :=
-  fun a b h =>
-    N1.eq_ind Nat (Nat.succ a)
-        (fun (y : Nat) (_ : N1.Eq Nat (Nat.succ a) y) => N1.Eq Nat a (pred_nat y))
-        (@N1.Eq.refl Nat a) (Nat.succ b) h
+  fun _ _ h => N1.mapEq pred_nat h
 
 def succ_inj_sym_staged := N1.atStage 8 succ_inj_sym
 
@@ -3455,7 +3213,7 @@ def finite_no_self_succ : (n : Nat) -> Refutation.{0} (N1.Eq Nat (Nat.succ n) n)
     N1.nat_ind (fun (k : Nat) => Refutation.{0} (N1.Eq Nat (Nat.succ k) k)) n
         (fun (h0 : N1.Eq Nat 1 0) => N1.eq_ind Nat 0
           (fun (y : Nat) (_ : N1.Eq Nat 0 y) => is_zero y) N1.Unit.tt 1
-          (N1.eq_ind Nat 1 (fun (z : Nat) (_ : N1.Eq Nat 1 z) => N1.Eq Nat z 1) (@N1.Eq.refl Nat 1) 0 h0))
+          (N1.reverse h0))
         (fun (k : Nat) (ih : (fun (k1 : Nat) => Refutation.{0} (N1.Eq Nat (Nat.succ k1) k1)) k)
           (hsk : N1.Eq Nat (Nat.succ (Nat.succ k)) (Nat.succ k)) => ih
           (succ_inj_sym (Nat.succ k) k hsk))
@@ -3466,8 +3224,7 @@ def E : Nat -> Nat -> Type 0 :=
   fun a b => N1.Eq Nat a b
 
 def sym : (a : Nat) -> (b : Nat) -> E a b -> E b a :=
-  fun a b h =>
-    N1.eq_ind Nat a (fun (x : Nat) (_ : N1.Eq Nat a x) => E x a) (@N1.Eq.refl Nat a) b h
+  fun _ _ h => N1.reverse h
 
 def trans :
     (a : Nat) ->
@@ -3476,8 +3233,7 @@ def trans :
     E a b ->
     E b c ->
     E a c :=
-  fun a b c h k =>
-    N1.eq_ind Nat b (fun (x : Nat) (_ : N1.Eq Nat b x) => E a x) h c k
+  fun _ _ _ h k => N1.chain h k
 
 def cong :
     (f : Nat -> Nat) ->
@@ -3485,9 +3241,7 @@ def cong :
     (b : Nat) ->
     E a b ->
     E (f a) (f b) :=
-  fun f a b h =>
-    N1.eq_ind Nat a (fun (x : Nat) (_ : N1.Eq Nat a x) => E (f a) (f x))
-        (@N1.Eq.refl Nat (f a)) b h
+  fun f _ _ h => N1.mapEq f h
 
 def zero_ne_succ : (n : Nat) -> E 0 (Nat.succ n) -> N1.Empty :=
   fun n h =>
@@ -3524,17 +3278,12 @@ def add_comm :
   fun a b =>
     N1.nat_ind
         (fun (k : Nat) => E (add k b) (add b k)) a
-        (sym (add b 0) b (add_zero_r b))
+        (N1.reverse (add_zero_r b))
         (fun (k : Nat)
           (ih :
             (fun (k1 : Nat) => E (add k1 b)
-              (add b k1)) k) => trans
-          (Nat.succ (add k b)) (Nat.succ (add b k))
-          (add b (Nat.succ k))
-          (cong (fun (x : Nat) => Nat.succ x) (add k b)
-            (add b k) ih)
-          (sym (add b (Nat.succ k))
-            (Nat.succ (add b k)) (add_succ_r b k)))
+              (add b k1)) k) => N1.chain
+          (N1.mapEq Nat.succ ih) (N1.reverse (add_succ_r b k)))
 
 def add_comm_staged := N1.atStage 8 add_comm
 
@@ -3544,21 +3293,17 @@ def prime_non_degeneracy :
     PrimeWitness p ->
     N1.Pair (Not0 (E p 0))
         (Not0 (E p one_nat)) :=
-  fun p prime =>
+  fun _ prime =>
     let k := (N1.fst (N1.fst prime));
     let h :=
-        (trans p (add k two_nat)
-          (Nat.succ (Nat.succ k))
-          (sym (add k two_nat) p
-            (N1.snd (N1.fst prime))) (add_comm k two_nat));
+        (N1.chain (N1.reverse (N1.snd (N1.fst prime))) (add_comm k two_nat));
     ⟨fun e =>
         zero_ne_succ (Nat.succ k)
-            (trans 0 p (Nat.succ (Nat.succ k)) (sym p 0 e) h),
+            (N1.chain (N1.reverse e) h),
       fun e =>
         zero_ne_succ k
             (succ_inj_sym 0 (Nat.succ k)
-              (trans one_nat p (Nat.succ (Nat.succ k))
-                (sym p one_nat e) h))⟩
+              (N1.chain (N1.reverse e) h))⟩
 
 def prime_non_degeneracy_staged := N1.atStage 8 prime_non_degeneracy
 
@@ -3580,17 +3325,8 @@ def add_swap :
     E (add a (add b c))
         (add b (add a c)) :=
   fun a b c =>
-    trans (add a (add b c))
-        (add (add a b) c)
-        (add b (add a c))
-        (sym (add (add a b) c)
-          (add a (add b c)) (add_assoc a b c))
-        (trans (add (add a b) c)
-          (add (add b a) c)
-          (add b (add a c))
-          (cong (fun (x : Nat) => add x c)
-            (add a b) (add b a) (add_comm a b))
-          (add_assoc b a c))
+    N1.chain (N1.reverse (add_assoc a b c))
+        (N1.chain (N1.mapEq (fun (x : Nat) => add x c) (add_comm a b)) (add_assoc b a c))
 
 def add_swap_staged := N1.atStage 8 add_swap
 
@@ -3608,16 +3344,8 @@ def mul_succ_r :
         (fun (k : Nat)
           (ih :
             (fun (k1 : Nat) => E (mul k1 (Nat.succ b))
-              (add k1 (mul k1 b))) k) => cong
-          (fun (t : Nat) => Nat.succ t) (add b (mul k (Nat.succ b)))
-          (add k (add b (mul k b)))
-          (trans (add b (mul k (Nat.succ b)))
-            (add b (add k (mul k b)))
-            (add k (add b (mul k b)))
-            (cong (fun (t : Nat) => add b t)
-              (mul k (Nat.succ b))
-              (add k (mul k b)) ih)
-            (add_swap b k (mul k b))))
+              (add k1 (mul k1 b))) k) => N1.mapEq Nat.succ
+          (N1.chain (N1.mapEq (add b) ih) (add_swap b k (mul k b))))
 
 def mul_succ_r_staged := N1.atStage 8 mul_succ_r
 
@@ -3629,17 +3357,12 @@ def mul_comm :
   fun a b =>
     N1.nat_ind
         (fun (k : Nat) => E (mul k b) (mul b k)) a
-        (sym (mul b 0) 0 (mul_zero_r b))
+        (N1.reverse (mul_zero_r b))
         (fun (k : Nat)
           (ih :
             (fun (k1 : Nat) => E (mul k1 b)
-              (mul b k1)) k) => trans
-          (add b (mul k b))
-          (add b (mul b k)) (mul b (Nat.succ k))
-          (cong (fun (t : Nat) => add b t)
-            (mul k b) (mul b k) ih)
-          (sym (mul b (Nat.succ k))
-            (add b (mul b k)) (mul_succ_r b k)))
+              (mul b k1)) k) => N1.chain
+          (N1.mapEq (add b) ih) (N1.reverse (mul_succ_r b k)))
 
 def mul_comm_staged := N1.atStage 8 mul_comm
 
@@ -3679,14 +3402,13 @@ def mul_cancel_r_pos :
               (mul 0 (Nat.succ c))) => N1.empty_elim (E (Nat.succ k) 0)
             (zero_ne_succ
               (add c (mul k (Nat.succ c)))
-              (sym (mul (Nat.succ k) (Nat.succ c)) 0 h)))
+              (N1.reverse h)))
           (fun (j : Nat)
             (_ :
               (fun (j1 : Nat) => E (mul (Nat.succ k) (Nat.succ c))
                 (mul j1 (Nat.succ c)) -> E (Nat.succ k) j1) j)
             (h : E (mul (Nat.succ k) (Nat.succ c))
-              (mul (Nat.succ j) (Nat.succ c))) => cong
-            (fun (x : Nat) => Nat.succ x) k j
+              (mul (Nat.succ j) (Nat.succ c))) => N1.mapEq Nat.succ
             (ih j
               (add_cancel_l (Nat.succ c) (mul k (Nat.succ c))
                 (mul j (Nat.succ c)) h))))
@@ -3702,11 +3424,8 @@ def mul_cancel_l :
     E a b :=
   fun c a b h =>
     mul_cancel_r_pos c a b
-        (trans (mul a (Nat.succ c))
-          (mul (Nat.succ c) a) (mul b (Nat.succ c))
-          (mul_comm a (Nat.succ c))
-          (trans (mul (Nat.succ c) a)
-            (mul (Nat.succ c) b) (mul b (Nat.succ c)) h
+        (N1.chain (mul_comm a (Nat.succ c))
+          (N1.chain h
             (mul_comm (Nat.succ c) b)))
 
 def mul_cancel_l_staged := N1.atStage 8 mul_cancel_l
@@ -3725,9 +3444,8 @@ def cayley_add_reflect :
           (CayleyAdd b x)) ->
     E a b :=
   fun a b h =>
-    trans a (add a 0) b
-        (sym (add a 0) a (add_zero_r a))
-        (trans (add a 0) (add b 0) b (h 0)
+    N1.chain (N1.reverse (add_zero_r a))
+        (N1.chain (h 0)
           (add_zero_r b))
 
 def cayley_add_reflect_staged := N1.atStage 8 cayley_add_reflect
@@ -3740,11 +3458,8 @@ def cayley_mul_reflect :
           (CayleyMul b x)) ->
     E a b :=
   fun a b h =>
-    trans a (mul a one_nat) b
-        (sym (mul a one_nat) a
-          (mul_one_r a))
-        (trans (mul a one_nat)
-          (mul b one_nat) b (h one_nat)
+    N1.chain (N1.reverse (mul_one_r a))
+        (N1.chain (h one_nat)
           (mul_one_r b))
 
 def cayley_mul_reflect_staged := N1.atStage 8 cayley_mul_reflect
@@ -3775,13 +3490,11 @@ def division_step :
         (fun (k : Nat) => E (add r k) d -> Division
           (Nat.succ a) d) gap
         (fun (bound : E (add r 0) d) => let rd :=
-          (trans r (add r 0) d
-            (sym (add r 0) r (add_zero_r r))
+          (N1.chain (N1.reverse (add_zero_r r))
             bound); let ar :=
-          (trans a (add m r) (add d m) h
-            (trans (add m r) (add r m)
-              (add d m) (add_comm m r)
-              (cong (fun (t : Nat) => add t m) r d rd))); @N1.Sig.mk
+          (N1.chain h
+            (N1.chain (add_comm m r)
+              (N1.mapEq (fun (t : Nat) => add t m) rd))); @N1.Sig.mk
           Nat
           (fun (q1 : Nat) => N1.Sig Nat
             (fun (r1 : Nat) => N1.Sig Nat
@@ -3807,13 +3520,8 @@ def division_step :
                   (_ : E (Nat.succ a)
                     (add (mul (Nat.succ q) (Nat.succ d)) 0)) =>
                   E (add 0 d) d)
-                (trans (Nat.succ a) (mul (Nat.succ q) (Nat.succ d))
-                  (add (mul (Nat.succ q) (Nat.succ d)) 0)
-                  (cong (fun (t : Nat) => Nat.succ t) a (add d m) ar)
-                  (sym
-                    (add (mul (Nat.succ q) (Nat.succ d)) 0)
-                    (mul (Nat.succ q) (Nat.succ d))
-                    (add_zero_r (mul (Nat.succ q) (Nat.succ d)))))
+                (N1.chain (N1.mapEq Nat.succ ar)
+                  (N1.reverse (add_zero_r (mul (Nat.succ q) (Nat.succ d)))))
                 (@N1.Eq.refl Nat (add 0 d))))))
         (fun (k : Nat)
           (_ :
@@ -3844,15 +3552,8 @@ def division_step :
                   (_ : E (Nat.succ a)
                     (add (mul q (Nat.succ d)) (Nat.succ r))) =>
                   E (add (Nat.succ r) k) d)
-                (trans (Nat.succ a) (Nat.succ (add m r))
-                  (add m (Nat.succ r))
-                  (cong (fun (t : Nat) => Nat.succ t) a (add m r) h)
-                  (sym (add m (Nat.succ r))
-                    (Nat.succ (add m r)) (add_succ_r m r)))
-                (trans (Nat.succ (add r k))
-                  (add r (Nat.succ k)) d
-                  (sym (add r (Nat.succ k))
-                    (Nat.succ (add r k)) (add_succ_r r k)) bound)))))
+                (N1.chain (N1.mapEq Nat.succ h) (N1.reverse (add_succ_r m r)))
+                (N1.chain (N1.reverse (add_succ_r r k)) bound)))))
 
 def division_step_staged := N1.atStage 8 division_step
 
@@ -3900,69 +3601,30 @@ def LT : Nat -> Nat -> Type 0 :=
 def Dec : Type 0 -> Type 0 :=
   fun P => N1.Sum P (Not0 P)
 
-def split_le :
-    (i : Nat) ->
-    (n : Nat) ->
-    LE i n ->
-    N1.Sum (E i n) (LT i n) :=
-  fun i n h =>
-    (N1.nat_ind
-          (fun (k : Nat) => E (add k i) n -> N1.Sum
-            (E i n) (LT i n)) (N1.fst h)
-          (fun (e : E (add 0 i) n) => @N1.Sum.inl
-            (E i n) (LT i n) e)
-          (fun (k : Nat)
-            (_ :
-              (fun (k1 : Nat) => E (add k1 i) n -> N1.Sum
-                (E i n) (LT i n)) k)
-            (e : E (add (Nat.succ k) i) n) => @N1.Sum.inr
-            (E i n) (LT i n)
-            (@N1.Sig.mk Nat
-              (fun (g : Nat) => E (Nat.succ (add g i)) n) k e)))
-        (N1.snd h)
+def split_le (i n : Nat) : LE i n → N1.Sum (E i n) (LT i n)
+  | ⟨.zero, h⟩ => .inl h
+  | ⟨.succ g, h⟩ => .inr ⟨g, h⟩
 
-def lt_succ_le : (i : Nat) -> (n : Nat) -> LT i
-    (Nat.succ n) -> LE i n :=
-  fun i n h =>
-    ⟨N1.fst h, succ_inj_sym (add (N1.fst h) i) n (N1.snd h)⟩
+def lt_succ_le (i n : Nat) : LT i (Nat.succ n) → LE i n
+  | ⟨g, h⟩ => ⟨g, succ_inj_sym (add g i) n h⟩
 
-def le_step : (i : Nat) -> (n : Nat) -> LE i n -> LE i (Nat.succ n) :=
-  fun i n h =>
-    ⟨Nat.succ (N1.fst h),
-      cong (fun (t : Nat) => Nat.succ t) (add (N1.fst h) i) n
-          (N1.snd h)⟩
+def le_step (i n : Nat) : LE i n → LE i (Nat.succ n)
+  | ⟨g, h⟩ => ⟨Nat.succ g, N1.mapEq Nat.succ h⟩
 
-def le_refl : (i : Nat) -> LE i i :=
-  fun i => ⟨0, @N1.Eq.refl Nat (add 0 i)⟩
+def le_refl (i : Nat) : LE i i := ⟨0, N1.Eq.refl⟩
 
-def lt_zero : (i : Nat) -> LT i 0 -> N1.Empty :=
-  fun i h =>
-    zero_ne_succ (add (N1.fst h) i)
-        (sym (Nat.succ (add (N1.fst h) i)) 0 (N1.snd h))
+def lt_zero (i : Nat) : LT i 0 → N1.Empty
+  | ⟨g, h⟩ => zero_ne_succ (add g i) (N1.reverse h)
 
 -- step(n) can query previously built values at every strictly smaller argument.
-def strong_ind :
-    (P : Nat -> Type 0) ->
-    ((n : Nat) -> ((i : Nat) -> LT i n -> P i) -> P n) ->
-    (n : Nat) ->
-    P n :=
-  fun P step n =>
-    let table :=
-        (N1.nat_ind (fun (k : Nat) => (i : Nat) -> LT i k -> P i) (Nat.succ n)
-          (fun (i : Nat) (h : LT i 0) => N1.empty_elim (P i)
-            (lt_zero i h))
-          (fun (k : Nat) (ih : (fun (k1 : Nat) => (i : Nat) -> LT i k1 -> P i) k) (i : Nat)
-            (h : LT i (Nat.succ k)) => @N1.sum_ind (E i k)
-            (LT i k)
-            (fun (_ : N1.Sum (E i k) (LT i k)) => P i)
-            (split_le i k (lt_succ_le i k h))
-            (fun (e : E i k) => N1.eq_ind Nat k (fun (t : Nat) (_ : N1.Eq Nat k t) => P t)
-              (step k ih) i (sym i k e))
-            (fun (l : LT i k) => ih i l)));
-    table n
-        (@N1.Sig.mk Nat
-          (fun (g : Nat) => E (Nat.succ (add g n)) (Nat.succ n)) 0
-          (@N1.Eq.refl Nat (Nat.succ (add 0 n))))
+def strong_ind (P : Nat → Type)
+    (step : (n : Nat) → ((i : Nat) → LT i n → P i) → P n) (n : Nat) : P n :=
+  step n (N1.nat_ind (fun k => (i : Nat) → LT i k → P i) n
+    (fun i h => N1.empty_elim _ (lt_zero i h))
+    (fun k ih i h =>
+      match split_le i k (lt_succ_le i k h) with
+      | .inl e => N1.eq_ind Nat k (fun t _ => P t) (step k ih) i (N1.reverse e)
+      | .inr l => ih i l))
 
 def Least : (Nat -> Type 0) -> Nat -> Type 0 :=
   fun P n =>
@@ -3977,121 +3639,58 @@ def Scan : (Nat -> Type 0) -> Nat -> Type 0 :=
   fun P n => N1.Sum (Least P n) (Missing P n)
 
 -- [PROVED | CertMLTT | U(1)] bounded_minimum
-def bounded_minimum :
-    (P : Nat -> Type 0) ->
-    ((i : Nat) -> Dec (P i)) ->
-    (n : Nat) ->
-    Scan P n :=
-  fun P dec n =>
-    N1.nat_ind (fun (k : Nat) => Scan P k) n
-        (@N1.sum_ind (P 0) (Not0 (P 0))
-          (fun (_ : N1.Sum (P 0) (Not0 (P 0))) => Scan P 0) (dec 0)
-          (fun (hit : P 0) => @N1.Sum.inl (Least P 0) (Missing P 0)
-            (@N1.Sig.mk Nat
-              (fun (i : Nat) => N1.Pair (LE i 0)
-                (N1.Pair (P i) ((j : Nat) -> LT j i -> Not0 (P j)))) 0
-              (@N1.Sig.mk (LE 0 0)
-                (fun (_ : LE 0 0) => N1.Pair (P 0)
-                  ((j : Nat) -> LT j 0 -> Not0 (P j)))
-                (le_refl 0)
-                (@N1.Sig.mk (P 0)
-                  (fun (_ : P 0) => (j : Nat) -> LT j 0 -> Not0 (P j))
-                  hit
-                  (fun (j : Nat) (l : LT j 0)
-                    (_ : P j) => lt_zero j l)))))
-          (fun (miss : Not0 (P 0)) => @N1.Sum.inr (Least P 0)
-            (Missing P 0)
-            (fun (i : Nat) (h : LE i 0) (p : P i) => @N1.sum_ind
-              (E i 0) (LT i 0)
-              (fun (_ : N1.Sum (E i 0) (LT i 0)) => N1.Empty)
-              (split_le i 0 h)
-              (fun (e : E i 0) => miss
-                (N1.eq_ind Nat i (fun (t : Nat) (_ : N1.Eq Nat i t) => P t) p 0 e))
-              (fun (l : LT i 0) => lt_zero i l))))
-        (fun (k : Nat) (ih : (fun (k1 : Nat) => Scan P k1) k) => @N1.sum_ind
-          (Least P k) (Missing P k)
-          (fun
-            (_ : N1.Sum (Least P k) (Missing P k)) =>
-            Scan P (Nat.succ k)) ih
-          (fun (hit : Least P k) => @N1.Sum.inl (Least P (Nat.succ k))
-            (Missing P (Nat.succ k))
-            (@N1.Sig.mk Nat
-              (fun (i : Nat) => N1.Pair (LE i (Nat.succ k))
-                (N1.Pair (P i) ((j : Nat) -> LT j i -> Not0 (P j))))
-              (N1.fst hit)
-              (@N1.Sig.mk (LE (N1.fst hit) (Nat.succ k))
-                (fun (_ : LE (N1.fst hit) (Nat.succ k)) => N1.Pair (P (N1.fst hit))
-                  ((j : Nat) -> LT j (N1.fst hit) -> Not0 (P j)))
-                (le_step (N1.fst hit) k (N1.fst (N1.snd hit))) (N1.snd (N1.snd hit)))))
-          (fun (miss : Missing P k) => @N1.sum_ind (P (Nat.succ k))
-            (Not0 (P (Nat.succ k)))
-            (fun
-              (_ : N1.Sum (P (Nat.succ k)) (Not0 (P (Nat.succ k)))) =>
-              Scan P (Nat.succ k)) (dec (Nat.succ k))
-            (fun (p : P (Nat.succ k)) => @N1.Sum.inl (Least P (Nat.succ k))
-              (Missing P (Nat.succ k))
-              (@N1.Sig.mk Nat
-                (fun (i : Nat) => N1.Pair (LE i (Nat.succ k))
-                  (N1.Pair (P i) ((j : Nat) -> LT j i -> Not0 (P j))))
-                (Nat.succ k)
-                (@N1.Sig.mk (LE (Nat.succ k) (Nat.succ k))
-                  (fun (_ : LE (Nat.succ k) (Nat.succ k)) => N1.Pair (P (Nat.succ k))
-                    ((j : Nat) -> LT j (Nat.succ k) -> Not0 (P j)))
-                  (le_refl (Nat.succ k))
-                  (@N1.Sig.mk (P (Nat.succ k))
-                    (fun (_ : P (Nat.succ k)) => (j : Nat) -> LT j
-                      (Nat.succ k) -> Not0 (P j)) p
-                    (fun (i : Nat) (l : LT i (Nat.succ k)) => miss i
-                      (lt_succ_le i k l))))))
-            (fun (np : Not0 (P (Nat.succ k))) => @N1.Sum.inr
-              (Least P (Nat.succ k)) (Missing P (Nat.succ k))
-              (fun (i : Nat) (h : LE i (Nat.succ k)) (p : P i) => @N1.sum_ind
-                (E i (Nat.succ k)) (LT i (Nat.succ k))
-                (fun
-                  (_ : N1.Sum (E i (Nat.succ k)) (LT i (Nat.succ k)))
-                  => N1.Empty) (split_le i (Nat.succ k) h)
-                (fun (e : E i (Nat.succ k)) => np
-                  (N1.eq_ind Nat i (fun (t : Nat) (_ : N1.Eq Nat i t) => P t) p (Nat.succ k) e))
-                (fun (l : LT i (Nat.succ k)) => miss i
-                  (lt_succ_le i k l) p)))))
+def bounded_minimum (P : Nat → Type) (dec : (i : Nat) → Dec (P i)) (n : Nat) : Scan P n :=
+  let visit (k : Nat) (prev : (i : Nat) → LT i k → Not0 (P i)) : Scan P k :=
+    match dec k with
+    | .inl p => .inl ⟨k, le_refl k, p, prev⟩
+    | .inr np => .inr fun i h p =>
+      match split_le i k h with
+      | .inl e => np (N1.eq_ind Nat i (fun t _ => P t) p k e)
+      | .inr l => prev i l p
+  N1.nat_ind (Scan P) n (visit 0 (fun i l _ => lt_zero i l))
+    (fun k ih => match ih with
+      | .inl ⟨i, h, rest⟩ => .inl ⟨i, le_step i k h, rest⟩
+      | .inr miss => visit (Nat.succ k) (fun i l => miss i (lt_succ_le i k l)))
 
 def bounded_minimum_staged := N1.atStage 8 bounded_minimum
 
--- [PROVED | CertMLTT | U(0)] nat_dec
-def nat_dec : (a : Nat) -> (b : Nat) -> Dec (E a b) :=
-  fun a =>
-    N1.nat_ind (fun (k : Nat) => (b : Nat) -> Dec (E k b)) a
-        (fun (b : Nat) => N1.nat_ind (fun (j : Nat) => Dec (E 0 j)) b
-          (@N1.Sum.inl (E 0 0) (Not0 (E 0 0))
-            (@N1.Eq.refl Nat 0))
-          (fun (j : Nat)
-            (_ : (fun (j1 : Nat) => Dec (E 0 j1)) j) => @N1.Sum.inr
-            (E 0 (Nat.succ j))
-            (Not0 (E 0 (Nat.succ j)))
-            (zero_ne_succ j)))
-        (fun (k : Nat)
-          (ih : (fun (k1 : Nat) => (b : Nat) -> Dec (E k1 b)) k)
-          (b : Nat) => N1.nat_ind
-          (fun (j : Nat) => Dec (E (Nat.succ k) j)) b
-          (@N1.Sum.inr (E (Nat.succ k) 0)
-            (Not0 (E (Nat.succ k) 0))
-            (fun (e : E (Nat.succ k) 0) => zero_ne_succ k
-              (sym (Nat.succ k) 0 e)))
-          (fun (j : Nat)
-            (_ : (fun (j1 : Nat) => Dec (E (Nat.succ k) j1)) j) =>
-            @N1.sum_ind (E k j) (Not0 (E k j))
-            (fun
-              (_ : N1.Sum (E k j) (Not0 (E k j)))
-              => Dec (E (Nat.succ k) (Nat.succ j))) (ih j)
-            (fun (e : E k j) => @N1.Sum.inl
-              (E (Nat.succ k) (Nat.succ j))
-              (Not0 (E (Nat.succ k) (Nat.succ j)))
-              (cong (fun (t : Nat) => Nat.succ t) k j e))
-            (fun (ne : Not0 (E k j)) => @N1.Sum.inr
-              (E (Nat.succ k) (Nat.succ j))
-              (Not0 (E (Nat.succ k) (Nat.succ j)))
-              (fun (e : E (Nat.succ k) (Nat.succ j)) => ne
-                (succ_inj_sym k j e)))))
+def lt_succ {a b : Nat} : LT a b → LT (Nat.succ a) (Nat.succ b)
+  | ⟨g, h⟩ => ⟨g, N1.mapEq Nat.succ (N1.chain (add_succ_r g a) h)⟩
+
+def lt_ne {a b : Nat} : LT a b → Not0 (E a b)
+  | ⟨g, h⟩ => fun e => zero_ne_succ g (add_cancel_l a 0 (Nat.succ g)
+      (N1.chain (add_zero_r a) (N1.chain e (N1.chain (N1.reverse h) (add_comm (Nat.succ g) a)))))
+
+def NatComparison (a b : Nat) := N1.Sig θ (fun s => bySign s (LT a b) (E a b) (LT b a))
+
+def compare_succ (a b : Nat) : (s : θ) → bySign s (LT a b) (E a b) (LT b a) →
+    bySign s (LT (Nat.succ a) (Nat.succ b)) (E (Nat.succ a) (Nat.succ b)) (LT (Nat.succ b) (Nat.succ a))
+  | .negative, h => lt_succ h
+  | .neutral, h => N1.mapEq Nat.succ h
+  | .positive, h => lt_succ h
+
+def natCompare (a : Nat) : (b : Nat) → NatComparison a b :=
+  N1.nat_ind (fun k => (b : Nat) → NatComparison k b) a
+    (fun | .zero => ⟨.neutral, N1.Eq.refl⟩
+         | .succ b => ⟨.negative, b, N1.mapEq Nat.succ (add_zero_r b)⟩)
+    (fun k ih b => match b with
+      | .zero => ⟨.positive, k, N1.mapEq Nat.succ (add_zero_r k)⟩
+      | .succ j =>
+        let c := ih j
+        ⟨N1.fst c, compare_succ k j (N1.fst c) (N1.snd c)⟩)
+
+def natSign (a b : Nat) : θ := N1.fst (natCompare a b)
+
+def natSign_reverse (a : Nat) : (b : Nat) → N1.Eq θ (natSign b a) (ε (natSign a b)) :=
+  N1.nat_ind (fun i => (j : Nat) → N1.Eq θ (natSign j i) (ε (natSign i j))) a
+    (fun | .zero => N1.Eq.refl | .succ _ => N1.Eq.refl)
+    (fun _ ih => fun | .zero => N1.Eq.refl | .succ j => ih j)
+
+def nat_dec (a b : Nat) : Dec (E a b) :=
+  match natCompare a b with
+  | ⟨.negative, h⟩ => .inr (lt_ne h)
+  | ⟨.neutral, h⟩ => .inl h
+  | ⟨.positive, h⟩ => .inr fun e => lt_ne h (N1.reverse e)
 
 def nat_dec_staged := N1.atStage 8 nat_dec
 
@@ -4101,105 +3700,43 @@ def quotient_bound :
     (q : Nat) ->
     E (mul q (Nat.succ d)) n ->
     LE q n :=
-  fun d n q h =>
+  fun d _ q h =>
     ⟨mul q d,
-      trans (add (mul q d) q)
-          (add q (mul q d)) n
-          (add_comm (mul q d) q)
-          (trans (add q (mul q d))
-            (mul q (Nat.succ d)) n
-            (sym (mul q (Nat.succ d))
-              (add q (mul q d)) (mul_succ_r q d))
+      N1.chain (add_comm (mul q d) q)
+          (N1.chain (N1.reverse (mul_succ_r q d))
             h)⟩
 
 -- [PROVED | CertMLTT | U(0)] dec_divides
-def dec_divides : (d : Nat) -> (n : Nat) -> Dec (Divides d n) :=
-  fun d n =>
-    N1.nat_ind (fun (k : Nat) => Dec (Divides k n)) d
-        (@N1.sum_ind (E 0 n) (Not0 (E 0 n))
-          (fun
-            (_ : N1.Sum (E 0 n) (Not0 (E 0 n))) =>
-            Dec (Divides 0 n)) (nat_dec 0 n)
-          (fun (e : E 0 n) => @N1.Sum.inl (Divides 0 n)
-            (Not0 (Divides 0 n))
-            (@N1.Sig.mk Nat (fun (q : Nat) => N1.Eq Nat (mul q 0) n) 0 e))
-          (fun (ne : Not0 (E 0 n)) => @N1.Sum.inr
-            (Divides 0 n) (Not0 (Divides 0 n))
-            (fun (h : Divides 0 n) => ne
-              (trans 0 (mul (N1.fst h) 0) n
-                (sym (mul (N1.fst h) 0) 0
-                  (mul_zero_r (N1.fst h))) (N1.snd h)))))
-        (fun (k : Nat)
-          (_ : (fun (k1 : Nat) => Dec (Divides k1 n)) k) => @N1.sum_ind
-          (Least
-            (fun (q : Nat) => E (mul q (Nat.succ k)) n) n)
-          (Missing
-            (fun (q : Nat) => E (mul q (Nat.succ k)) n) n)
-          (fun
-            (_ : N1.Sum
-              (Least
-                (fun (q : Nat) => E (mul q (Nat.succ k)) n) n)
-              (Missing
-                (fun (q : Nat) => E (mul q (Nat.succ k)) n) n)) =>
-            Dec (Divides (Nat.succ k) n))
-          (bounded_minimum
-            (fun (q : Nat) => E (mul q (Nat.succ k)) n)
-            (fun (q : Nat) => nat_dec (mul q (Nat.succ k)) n) n)
-          (fun
-            (hit : Least
-              (fun (q : Nat) => E (mul q (Nat.succ k)) n) n) =>
-            @N1.Sum.inl (Divides (Nat.succ k) n)
-            (Not0 (Divides (Nat.succ k) n))
-            (@N1.Sig.mk Nat (fun (q : Nat) => N1.Eq Nat (mul q (Nat.succ k)) n)
-              (N1.fst hit) (N1.fst (N1.snd (N1.snd hit)))))
-          (fun
-            (miss : Missing
-              (fun (q : Nat) => E (mul q (Nat.succ k)) n) n) =>
-            @N1.Sum.inr (Divides (Nat.succ k) n)
-            (Not0 (Divides (Nat.succ k) n))
-            (fun (h : Divides (Nat.succ k) n) => miss (N1.fst h)
-              (quotient_bound k n (N1.fst h) (N1.snd h)) (N1.snd h))))
+def dec_divides (d n : Nat) : Dec (Divides d n) :=
+  match d with
+  | .zero => match nat_dec 0 n with
+    | .inl e => .inl ⟨0, e⟩
+    | .inr ne => .inr fun ⟨q, h⟩ => ne (N1.chain (N1.reverse (mul_zero_r q)) h)
+  | .succ k =>
+    match bounded_minimum (fun q => E (mul q (Nat.succ k)) n)
+        (fun q => nat_dec (mul q (Nat.succ k)) n) n with
+    | .inl ⟨q, _, h, _⟩ => .inl ⟨q, h⟩
+    | .inr miss => .inr fun ⟨q, h⟩ => miss q (quotient_bound k n q h) h
 
 def dec_divides_staged := N1.atStage 8 dec_divides
 
 def two_more : Nat -> Nat :=
   fun k => Nat.succ (Nat.succ k)
 
-def divisor_bound :
-    (d : Nat) ->
-    (k : Nat) ->
-    Divides d (Nat.succ k) ->
-    LE d (Nat.succ k) :=
-  fun d k h =>
-    (N1.nat_ind
-          (fun (q : Nat) => E (mul q d)
-            (Nat.succ k) -> LE d (Nat.succ k)) (N1.fst h)
-          (fun (e : E (mul 0 d) (Nat.succ k)) => N1.empty_elim
-            (LE d (Nat.succ k)) (zero_ne_succ k e))
-          (fun (q : Nat)
-            (_ :
-              (fun (q1 : Nat) => E (mul q1 d)
-                (Nat.succ k) -> LE d (Nat.succ k)) q)
-            (e : E (mul (Nat.succ q) d) (Nat.succ k)) => @N1.Sig.mk Nat
-            (fun (k1 : Nat) => N1.Eq Nat (add k1 d) (Nat.succ k))
-            (mul q d)
-            (trans (add (mul q d) d)
-              (add d (mul q d)) (Nat.succ k)
-              (add_comm (mul q d) d) e))) (N1.snd h)
+def divisor_bound (d k : Nat) : Divides d (Nat.succ k) → LE d (Nat.succ k)
+  | ⟨.zero, h⟩ => N1.empty_elim _ (zero_ne_succ k h)
+  | ⟨.succ q, h⟩ => ⟨mul q d, N1.chain (add_comm (mul q d) d) h⟩
 
-def lt_unshift :
-    (i : Nat) ->
-    (j : Nat) ->
-    LT (Nat.succ i) (Nat.succ j) ->
-    LT i j :=
-  fun i j h =>
-    let g := (N1.fst h);
-    ⟨g,
-      trans (Nat.succ (add g i))
-          (add g (Nat.succ i)) j
-          (sym (add g (Nat.succ i))
-            (Nat.succ (add g i)) (add_succ_r g i))
-          (succ_inj_sym (add g (Nat.succ i)) j (N1.snd h))⟩
+def lt_unshift (i j : Nat) : LT (Nat.succ i) (Nat.succ j) → LT i j
+  | ⟨g, h⟩ => ⟨g, N1.chain (N1.reverse (add_succ_r g i))
+      (succ_inj_sym (add g (Nat.succ i)) j h)⟩
+
+def around_one (P : Nat → Type) (n : Nat)
+    (below : P 0) (atOne : P 1) (above : (w : Nat) → P (two_more w)) : P n :=
+  match n with
+  | .zero => below
+  | .succ .zero => atOne
+  | .succ (.succ w) => above w
 
 -- The least divisor among 2, 3, ..., n must be prime. A proper nonunit
 -- divisor of it would divide n by transitivity and would occur earlier.
@@ -4211,113 +3748,29 @@ def least_prime :
           (Divides (two_more j) (two_more k))) ->
     PrimeWitness (two_more i) :=
   fun k i hit earlier =>
-    let p := (two_more i);
-    ⟨⟨i, add_comm i two_nat⟩,
-      fun d =>
-        N1.nat_ind
-            (fun (t : Nat) => Divides t p -> N1.Sum
-              (E t one_nat) (E t p)) d
-            (fun (h : Divides 0 p) => N1.empty_elim
-              (N1.Sum (E 0 one_nat) (E 0 p))
-              (zero_ne_succ (Nat.succ i)
-                (trans 0 (mul (N1.fst h) 0) p
-                  (sym (mul (N1.fst h) 0) 0
-                    (mul_zero_r (N1.fst h))) (N1.snd h))))
-            (fun (t : Nat)
-              (_ :
-                (fun (t1 : Nat) => Divides t1 p -> N1.Sum
-                  (E t1 one_nat) (E t1 p)) t) =>
-              N1.nat_ind
-              (fun (j : Nat) => Divides (Nat.succ j) p -> N1.Sum
-                (E (Nat.succ j) one_nat)
-                (E (Nat.succ j) p)) t
-              (fun (_ : Divides 1 p) => @N1.Sum.inl
-                (E 1 one_nat) (E 1 p)
-                (@N1.Eq.refl Nat 1))
-              (fun (j : Nat)
-                (_ :
-                  (fun (j1 : Nat) => Divides (Nat.succ j1) p -> N1.Sum
-                    (E (Nat.succ j1) one_nat)
-                    (E (Nat.succ j1) p)) j)
-                (h : Divides (Nat.succ (Nat.succ j)) p) => @N1.sum_ind
-                (E (two_more j) p)
-                (LT (two_more j) p)
-                (fun
-                  (_ : N1.Sum (E (two_more j) p)
-                    (LT (two_more j) p)) => N1.Sum
-                  (E (two_more j) one_nat)
-                  (E (two_more j) p))
-                (split_le (two_more j) p
-                  (divisor_bound (two_more j) (Nat.succ i) h))
-                (fun (eq : E (two_more j) p) => @N1.Sum.inr
-                  (E (two_more j) one_nat)
-                  (E (two_more j) p) eq)
-                (fun (smaller : LT (two_more j) p) => N1.empty_elim
-                  ((fun
-                      (_ : N1.Sum (E (two_more j) p)
-                        (LT (two_more j) p)) => N1.Sum
-                      (E (two_more j) one_nat)
-                      (E (two_more j) p))
-                    (@N1.Sum.inr (E (two_more j) p)
-                      (LT (two_more j) p) smaller))
-                  (earlier j
-                    (lt_unshift j i
-                      (lt_unshift (Nat.succ j) (Nat.succ i) smaller))
-                    (div_trans (two_more j) p
-                      (two_more k) h hit)))))⟩
+    let p := two_more i
+    let result := fun d => N1.Sum (E d one_nat) (E d p)
+    ⟨⟨i, add_comm i two_nat⟩, fun d =>
+      around_one (fun t => Divides t p → result t) d
+        (fun h => N1.empty_elim _ (zero_ne_succ (Nat.succ i)
+          (N1.chain (N1.reverse (mul_zero_r (N1.fst h))) (N1.snd h))))
+        (fun _ => N1.Sum.inl (N1.Eq.refl))
+        (fun j h =>
+          N1.sum_ind (fun _ => result (two_more j))
+            (split_le _ p (divisor_bound (two_more j) (Nat.succ i) h))
+            N1.Sum.inr
+            (fun smaller => N1.empty_elim _ (earlier j
+              (lt_unshift j i (lt_unshift (Nat.succ j) (Nat.succ i) smaller))
+              (div_trans (two_more j) p (two_more k) h hit))))⟩
 
 -- [PROVED | CertMLTT | U(0)] exists_prime_divisor
-def exists_prime_divisor :
-    (k : Nat) ->
-    N1.Sig Nat
-        (fun (p : Nat) => N1.Pair (PrimeWitness p)
-          (Divides p (two_more k))) :=
-  fun k =>
-    let n := (two_more k);
-    @N1.sum_ind
-        (Least
-          (fun (i : Nat) => Divides (two_more i) n) k)
-        (Missing
-          (fun (i : Nat) => Divides (two_more i) n) k)
-        (fun
-          (_ : N1.Sum
-            (Least
-              (fun (i : Nat) => Divides (two_more i) n) k)
-            (Missing
-              (fun (i : Nat) => Divides (two_more i) n) k)) => N1.Sig
-          Nat (fun (p : Nat) => N1.Pair (PrimeWitness p) (Divides p n)))
-        (bounded_minimum
-          (fun (i : Nat) => Divides (two_more i) n)
-          (fun (i : Nat) => dec_divides (two_more i) n) k)
-        (fun
-          (hit : Least
-            (fun (i : Nat) => Divides (two_more i) n) k) => let i :=
-          (N1.fst hit); let cert := (N1.snd (N1.snd hit)); @N1.Sig.mk Nat
-          (fun (p : Nat) => N1.Pair (PrimeWitness p) (Divides p n))
-          (two_more i)
-          (@N1.Sig.mk (PrimeWitness (two_more i))
-            (fun
-              (_ : PrimeWitness (two_more i)) => Divides
-              (two_more i) n)
-            (least_prime k i (N1.fst cert) (N1.snd cert)) (N1.fst cert)))
-        (fun
-          (miss : Missing
-            (fun (i : Nat) => Divides (two_more i) n) k) =>
-          N1.empty_elim
-          ((fun
-              (_ : N1.Sum
-                (Least
-                  (fun (i : Nat) => Divides (two_more i) n) k)
-                (Missing
-                  (fun (i : Nat) => Divides (two_more i) n) k)) =>
-              N1.Sig Nat
-              (fun (p : Nat) => N1.Pair (PrimeWitness p) (Divides p n)))
-            (@N1.Sum.inr
-              (Least
-                (fun (i : Nat) => Divides (two_more i) n) k)
-              (Missing
-                (fun (i : Nat) => Divides (two_more i) n) k) miss))
-          (miss k (le_refl k) (div_refl n)))
+def exists_prime_divisor (k : Nat) :
+    N1.Sig Nat (fun p => N1.Pair (PrimeWitness p) (Divides p (two_more k))) :=
+  let n := two_more k
+  match bounded_minimum (fun i => Divides (two_more i) n)
+      (fun i => dec_divides (two_more i) n) k with
+  | .inl ⟨i, _, hit, earlier⟩ => ⟨two_more i, least_prime k i hit earlier, hit⟩
+  | .inr miss => N1.empty_elim _ (miss k (le_refl k) (div_refl n))
 
 def exists_prime_divisor_staged := N1.atStage 8 exists_prime_divisor
 
@@ -4356,12 +3809,10 @@ def gt_shape :
     (p : Nat) ->
     GtOne p ->
     N1.Sig Nat (fun (w : Nat) => E p (two_more w)) :=
-  fun p h =>
+  fun _ h =>
     let w := (N1.fst h);
     ⟨w,
-      trans p (add w two_nat)
-          (two_more w)
-          (sym (add w two_nat) p (N1.snd h))
+      N1.chain (N1.reverse (N1.snd h))
           (add_comm w two_nat)⟩
 
 def quotient_strict :
@@ -4370,16 +3821,12 @@ def quotient_strict :
     (n : Nat) ->
     E (mul (Nat.succ u) (two_more w)) n ->
     LT (Nat.succ u) n :=
-  fun u w n h =>
+  fun u w _ h =>
     let q := (Nat.succ u);
     let m := (mul q (Nat.succ w));
     ⟨add w (mul u (Nat.succ w)),
-      trans (add m q) (add q m) n
-          (add_comm m q)
-          (trans (add q m)
-            (mul q (two_more w)) n
-            (sym (mul q (two_more w))
-              (add q m) (mul_succ_r q (Nat.succ w))) h)⟩
+      N1.chain (add_comm m q)
+          (N1.chain (N1.reverse (mul_succ_r q (Nat.succ w))) h)⟩
 
 def reduce_factor :
     (n : Nat) ->
@@ -4418,7 +3865,7 @@ def reduce_factor :
               (two_more w) (N1.snd shape))); let f :=
           (smaller q1 small
             (fun (e : E q1 0) => zero_ne_succ u
-              (sym q1 0 e))); let l := (N1.fst f); let v :=
+              (N1.reverse e))); let l := (N1.fst f); let v :=
           (N1.fst (N1.snd f)); let cert := (N1.snd (N1.snd f)); @N1.Sig.mk Nat
           (fun (l1 : Nat) => N1.Sig (Vec l1)
             (fun (v1 : Vec l1) => N1.Pair (AllPrime l1 v1)
@@ -4467,62 +3914,20 @@ def reduce_factor :
                       (fun (_ : Nat) => N1.nat_ind (fun (_ : Nat) => Type 0) l N1.Unit
                         (fun (nk : Nat) (V : (fun (_ : Nat) => Type 0) nk) => N1.Pair Nat V)) p v))) prime
                 (N1.fst cert))
-              (trans (mul (partial_prod l v) p)
-                (mul q1 p) N
-                (cong (fun (t : Nat) => mul t p)
-                  (partial_prod l v) q1 (N1.snd cert)) h))))
+              (N1.chain (N1.mapEq (fun (t : Nat) => mul t p) (N1.snd cert)) h))))
 
 -- [PROVED | CertMLTT | U(0)] factor_nonzero
 def factor_nonzero : (n : Nat) -> nonzero n -> Factorization n :=
-  strong_ind
-      (fun (n : Nat) => nonzero n -> Factorization n)
-      (fun (n : Nat) => N1.nat_ind
-        (fun (t : Nat) =>
-          ((i : Nat) -> LT i t -> nonzero i ->
-            Factorization i) -> nonzero t ->
-          Factorization t) n
-        (fun
-          (_ :
-            (i : Nat) -> LT i 0 -> nonzero i ->
-            Factorization i) (nz : nonzero 0) => N1.empty_elim
-          (Factorization 0) (nz (@N1.Eq.refl Nat 0)))
-        (fun (k : Nat)
-          (_ :
-            (fun (t : Nat) =>
-              ((i : Nat) -> LT i t -> nonzero i ->
-                Factorization i) -> nonzero t ->
-              Factorization t) k) => N1.nat_ind
-          (fun (j : Nat) =>
-            ((i : Nat) -> LT i
-              (Nat.succ j) -> nonzero i -> Factorization i) ->
-            nonzero (Nat.succ j) -> Factorization (Nat.succ j)) k
-          (fun
-            (_ :
-              (i : Nat) -> LT i 1 -> nonzero i ->
-              Factorization i) (_ : nonzero 1) => @N1.Sig.mk Nat
-            (fun (l : Nat) => N1.Sig (Vec l)
-              (fun (v : Vec l) => N1.Pair (AllPrime l v)
-                (E (partial_prod l v) 1))) 0
-            (@N1.Sig.mk (Vec 0)
-              (fun (v : Vec 0) => N1.Pair (AllPrime 0 v)
-                (E (partial_prod 0 v) 1)) N1.Unit.tt
-              (@N1.Sig.mk (AllPrime 0 N1.Unit.tt)
-                (fun (_ : AllPrime 0 N1.Unit.tt) => E
-                  (partial_prod 0 N1.Unit.tt) 1) N1.Unit.tt
-                (@N1.Eq.refl Nat (partial_prod 0 N1.Unit.tt)))))
-          (fun (j : Nat)
-            (_ :
-              (fun (j1 : Nat) =>
-                ((i : Nat) -> LT i
-                  (Nat.succ j1) -> nonzero i -> Factorization i) ->
-                nonzero (Nat.succ j1) -> Factorization (Nat.succ j1))
-              j)
-            (smaller : (i : Nat) -> LT i
-              (Nat.succ (Nat.succ j)) -> nonzero i -> Factorization i)
-            (_ : nonzero (Nat.succ (Nat.succ j))) => let pd :=
-            (exists_prime_divisor j); let divides :=
-            (N1.snd (N1.snd pd)); reduce_factor j (N1.fst pd) (N1.fst divides)
-            (N1.fst (N1.snd pd)) (N1.snd divides) smaller)))
+  let P := fun n => nonzero n → Factorization n
+  strong_ind P (fun n =>
+    around_one (fun t => ((i : Nat) → LT i t → P i) → P t) n
+      (fun _ nz => N1.empty_elim _ (nz (N1.Eq.refl)))
+      (fun _ _ => ⟨0, N1.Unit.tt, N1.Unit.tt, N1.Eq.refl⟩)
+      (fun j smaller _ =>
+        let pd := exists_prime_divisor j
+        let divides := N1.snd (N1.snd pd)
+        reduce_factor j (N1.fst pd) (N1.fst divides)
+          (N1.fst (N1.snd pd)) (N1.snd divides) smaller))
 
 def factor_nonzero_staged := N1.atStage 8 factor_nonzero
 
@@ -4531,7 +3936,7 @@ def fta_existence : (k : Nat) -> Factorization (Nat.succ k) :=
   fun k =>
     factor_nonzero (Nat.succ k)
         (fun (e : E (Nat.succ k) 0) => zero_ne_succ k
-          (sym (Nat.succ k) 0 e))
+          (N1.reverse e))
 
 def fta_existence_staged := N1.atStage 8 fta_existence
 
@@ -4552,7 +3957,7 @@ def sum_zero_right :
           (h : E (add (Nat.succ k) g) 0) => N1.empty_elim
           (E g 0)
           (zero_ne_succ (add k g)
-            (sym (Nat.succ (add k g)) 0 h)))
+            (N1.reverse h)))
 
 def cancel_blocks :
     (d : Nat) ->
@@ -4582,9 +3987,8 @@ def cancel_blocks :
             (h : E (mul 0 d)
               (add (mul (Nat.succ j) d) g)) => let gz :=
             (sum_zero_right (mul (Nat.succ j) d) g
-              (sym 0
-                (add (mul (Nat.succ j) d) g) h)); @N1.Sig.mk Nat
-            (fun (q1 : Nat) => N1.Eq Nat (mul q1 d) g) 0 (sym g 0 gz))
+              (N1.reverse h)); @N1.Sig.mk Nat
+            (fun (q1 : Nat) => N1.Eq Nat (mul q1 d) g) 0 (N1.reverse gz))
           (fun (k : Nat)
             (_ :
               (fun (k1 : Nat) => E (mul k1 d)
@@ -4594,9 +3998,7 @@ def cancel_blocks :
               (add (mul (Nat.succ j) d) g)) => ih k
             (add_cancel_l d (mul k d)
               (add (mul j d) g)
-              (trans (mul (Nat.succ k) d)
-                (add (mul (Nat.succ j) d) g)
-                (add d (add (mul j d) g)) h
+              (N1.chain h
                 (add_assoc d (mul j d) g)))))
 
 def div_difference :
@@ -4608,17 +4010,13 @@ def div_difference :
     Divides d y ->
     E x (add y g) ->
     Divides d g :=
-  fun d x y g dx dy h =>
+  fun d _ _ g dx dy h =>
     let q := (N1.fst dx);
     let v := (N1.fst dy);
     cancel_blocks d g v q
-        (trans (mul q d) x
-          (add (mul v d) g) (N1.snd dx)
-          (trans x (add y g)
-            (add (mul v d) g) h
-            (cong (fun (t : Nat) => add t g) y
-              (mul v d)
-              (sym (mul v d) y (N1.snd dy)))))
+        (N1.chain (N1.snd dx)
+          (N1.chain h
+            (N1.mapEq (fun (t : Nat) => add t g) (N1.reverse (N1.snd dy)))))
 
 def div_sum :
     (d : Nat) ->
@@ -4627,21 +4025,13 @@ def div_sum :
     Divides d x ->
     Divides d y ->
     Divides d (add x y) :=
-  fun d x y dx dy =>
+  fun d x _ dx dy =>
     let q := (N1.fst dx);
     let v := (N1.fst dy);
     ⟨add q v,
-      trans (mul (add q v) d)
-          (add (mul q d) (mul v d))
-          (add x y) (mul_dist_l q v d)
-          (trans
-            (add (mul q d) (mul v d))
-            (add x (mul v d)) (add x y)
-            (cong
-              (fun (t : Nat) => add t (mul v d))
-              (mul q d) x (N1.snd dx))
-            (cong (fun (t : Nat) => add x t)
-              (mul v d) y (N1.snd dy)))⟩
+      N1.chain (mul_dist_l q v d)
+          (N1.chain (N1.mapEq (fun (t : Nat) => add t (mul v d)) (N1.snd dx))
+            (N1.mapEq (add x) (N1.snd dy)))⟩
 
 def div_scale :
     (d : Nat) ->
@@ -4662,8 +4052,8 @@ def div_rewrite :
     E x y ->
     Divides d x ->
     Divides d y :=
-  fun d x y e h =>
-    ⟨N1.fst h, trans (mul (N1.fst h) d) x y (N1.snd h) e⟩
+  fun _ _ _ e h =>
+    ⟨N1.fst h, N1.chain (N1.snd h) e⟩
 
 -- [PROVED | CertMLTT | U(0)] mul_dist_r
 def mul_dist_r :
@@ -4673,24 +4063,10 @@ def mul_dist_r :
     E (mul c (add x y))
         (add (mul c x) (mul c y)) :=
   fun c x y =>
-    trans (mul c (add x y))
-        (mul (add x y) c)
-        (add (mul c x) (mul c y))
-        (mul_comm c (add x y))
-        (trans (mul (add x y) c)
-          (add (mul x c) (mul y c))
-          (add (mul c x) (mul c y))
-          (mul_dist_l x y c)
-          (trans
-            (add (mul x c) (mul y c))
-            (add (mul c x) (mul y c))
-            (add (mul c x) (mul c y))
-            (cong
-              (fun (t : Nat) => add t (mul y c))
-              (mul x c) (mul c x) (mul_comm x c))
-            (cong
-              (fun (t : Nat) => add (mul c x) t)
-              (mul y c) (mul c y) (mul_comm y c))))
+    N1.chain (mul_comm c (add x y))
+        (N1.chain (mul_dist_l x y c)
+          (N1.chain (N1.mapEq (fun (t : Nat) => add t (mul y c)) (mul_comm x c))
+            (N1.mapEq (fun (t : Nat) => add (mul c x) t) (mul_comm y c))))
 
 def mul_dist_r_staged := N1.atStage 8 mul_dist_r
 
@@ -4723,32 +4099,14 @@ def greatest_from_bezout :
     Bezout a b g ->
     Greatest a b g :=
   fun a b g bez d h =>
-    let u := (N1.fst bez);
-    let v := (N1.fst (N1.snd bez));
-    let x := (mul u a);
-    let y := (mul v b);
-    let dx := (div_scale d a u (N1.fst h));
-    let dy := (div_scale d b v (N1.snd h));
-    @N1.sum_ind
-        (E (mul (N1.fst bez) a)
-          (add (mul (N1.fst (N1.snd bez)) b) g))
-        (E (mul (N1.fst (N1.snd bez)) b)
-          (add (mul (N1.fst bez) a) g))
-        (fun
-          (_ : N1.Sum
-            (E (mul (N1.fst bez) a)
-              (add (mul (N1.fst (N1.snd bez)) b) g))
-            (E (mul (N1.fst (N1.snd bez)) b)
-              (add (mul (N1.fst bez) a) g))) =>
-          Divides d g) (N1.snd (N1.snd bez))
-        (fun
-          (e : E (mul (N1.fst bez) a)
-            (add (mul (N1.fst (N1.snd bez)) b) g)) =>
-          div_difference d x y g dx dy e)
-        (fun
-          (e : E (mul (N1.fst (N1.snd bez)) b)
-            (add (mul (N1.fst bez) a) g)) =>
-          div_difference d y x g dy dx e)
+    let ⟨u, ⟨v, gap⟩⟩ := bez
+    let x := mul u a
+    let y := mul v b
+    let dx := div_scale d a u (N1.fst h)
+    let dy := div_scale d b v (N1.snd h)
+    match gap with
+    | .inl e => div_difference d x y g dx dy e
+    | .inr e => div_difference d y x g dy dx e
 
 -- If X = c+x and Y = c+y, then x = y+g gives X = Y+g.
 def translate_difference :
@@ -4762,18 +4120,11 @@ def translate_difference :
     E Y (add c y) ->
     E x (add y g) ->
     E X (add Y g) :=
-  fun c x y X Y g hx hy h =>
-    trans X (add c x) (add Y g) hx
-        (trans (add c x)
-          (add c (add y g)) (add Y g)
-          (cong (fun (t : Nat) => add c t) x
-            (add y g) h)
-          (trans (add c (add y g))
-            (add (add c y) g) (add Y g)
-            (sym (add (add c y) g)
-              (add c (add y g)) (add_assoc c y g))
-            (cong (fun (t : Nat) => add t g)
-              (add c y) Y (sym Y (add c y) hy))))
+  fun c _ y _ _ g hx hy h =>
+    N1.chain hx
+        (N1.chain (N1.mapEq (add c) h)
+          (N1.chain (N1.reverse (add_assoc c y g))
+            (N1.mapEq (fun (t : Nat) => add t g) (N1.reverse hy))))
 
 def bezout_lift :
     (a : Nat) ->
@@ -4785,8 +4136,7 @@ def bezout_lift :
     Bezout b r g ->
     Bezout a b g :=
   fun a b q r g h bez =>
-    let u := (N1.fst bez);
-    let v := (N1.fst (N1.snd bez));
+    let ⟨u, ⟨v, gap⟩⟩ := bez
     let coef := (add (mul v q) u);
     let c := (mul (mul v q) b);
     let x := (mul u b);
@@ -4795,46 +4145,12 @@ def bezout_lift :
     let Y := (mul v a);
     let hx := (mul_dist_l (mul v q) u b);
     let hy :=
-        (trans Y
-          (mul v (add (mul q b) r))
-          (add c y)
-          (cong (fun (t : Nat) => mul v t) a
-            (add (mul q b) r) h)
-          (trans
-            (mul v (add (mul q b) r))
-            (add (mul v (mul q b)) y)
-            (add c y) (mul_dist_r v (mul q b) r)
-            (cong (fun (t : Nat) => add t y)
-              (mul v (mul q b)) c
-              (sym c (mul v (mul q b))
-                (mul_assoc v q b)))));
-    ⟨v,
-      ⟨coef,
-        @N1.sum_ind
-            (E (mul (N1.fst bez) b)
-              (add (mul (N1.fst (N1.snd bez)) r) g))
-            (E (mul (N1.fst (N1.snd bez)) r)
-              (add (mul (N1.fst bez) b) g))
-            (fun
-              (_ : N1.Sum
-                (E (mul (N1.fst bez) b)
-                  (add (mul (N1.fst (N1.snd bez)) r) g))
-                (E (mul (N1.fst (N1.snd bez)) r)
-                  (add (mul (N1.fst bez) b) g))) => N1.Sum
-              (E Y (add X g))
-              (E X (add Y g))) (N1.snd (N1.snd bez))
-            (fun
-              (e : E (mul (N1.fst bez) b)
-                (add (mul (N1.fst (N1.snd bez)) r) g)) => @N1.Sum.inr
-              (E Y (add X g))
-              (E X (add Y g))
-              (translate_difference c x y X Y g hx hy e))
-            (fun
-              (e : E (mul (N1.fst (N1.snd bez)) r)
-                (add (mul (N1.fst bez) b) g)) => @N1.Sum.inl
-              (E Y (add X g))
-              (E X (add Y g))
-              (translate_difference c y x Y X g hy hx e))⟩⟩
+        (N1.chain (N1.mapEq (mul v) h) (N1.chain (mul_dist_r v (mul q b) r)
+            (N1.mapEq (fun (t : Nat) => add t y)
+              (N1.reverse (mul_assoc v q b)))));
+    ⟨v, ⟨coef, match gap with
+      | .inl e => .inr (translate_difference c x y X Y g hx hy e)
+      | .inr e => .inl (translate_difference c y x Y X g hy hx e)⟩⟩
 
 def gcd_step :
     (a : Nat) ->
@@ -4842,29 +4158,15 @@ def gcd_step :
     ((r : Nat) -> LT r (Nat.succ d) -> (t : Nat) -> GCD t r) ->
     GCD a (Nat.succ d) :=
   fun a d v_rec =>
-    let b := (Nat.succ d);
-    let div := (euclid_div a d);
-    let q := (N1.fst div);
-    let r := (N1.fst (N1.snd div));
-    let gap := (N1.fst (N1.snd (N1.snd div)));
-    let h := (N1.fst (N1.snd (N1.snd (N1.snd div))));
-    let bound := (N1.snd (N1.snd (N1.snd (N1.snd div))));
-    let l :=
-        (trans (add gap r) (add r gap) d
-          (add_comm gap r) bound);
-    let sub :=
-        (v_rec r
-          (@N1.Sig.mk Nat
-            (fun (g : Nat) => E (Nat.succ (add g r)) (Nat.succ d)) gap
-            (cong (fun (t : Nat) => Nat.succ t) (add gap r) d l)) b);
-    let g := (N1.fst sub);
-    let common := (N1.fst (N1.snd sub));
-    let gb := (N1.fst common);
-    let gr := (N1.snd common);
-    let bez := (bezout_lift a b q r g h (N1.snd (N1.snd (N1.snd sub))));
+    let b := Nat.succ d
+    let ⟨q, ⟨r, ⟨gap, ⟨h, bound⟩⟩⟩⟩ := euclid_div a d
+    let l := N1.chain (add_comm gap r) bound
+    let ⟨g, ⟨⟨gb, gr⟩, ⟨_, sub⟩⟩⟩ :=
+      v_rec r ⟨gap, N1.mapEq Nat.succ l⟩ b
+    let bez := bezout_lift a b q r g h sub
     ⟨g,
       ⟨⟨div_rewrite g (add (mul q b) r) a
-          (sym a (add (mul q b) r) h)
+          (N1.reverse h)
           (div_sum g (mul q b) r
             (div_scale g b q gb) gr),
           gb⟩,
@@ -4878,47 +4180,11 @@ def euclid_gcd_bezout : (a : Nat) -> (b : Nat) -> GCD a b :=
           (fun (j : Nat) =>
             ((i : Nat) -> LT i j -> (t : Nat) -> GCD t i) ->
             (t : Nat) -> GCD t j) k
-          (fun (_ : (i : Nat) -> LT i 0 -> (t : Nat) -> GCD t i)
-            (t : Nat) => @N1.Sig.mk Nat
-            (fun (g : Nat) => N1.Pair (Common t 0 g)
-              (N1.Pair (Greatest t 0 g) (Bezout t 0 g))) t
-            (@N1.Sig.mk (Common t 0 t)
-              (fun (_ : Common t 0 t) => N1.Pair (Greatest t 0 t)
-                (Bezout t 0 t))
-              (@N1.Sig.mk (Divides t t)
-                (fun (_ : Divides t t) => Divides t 0)
-                (div_refl t) (div_zero t))
-              (@N1.Sig.mk (Greatest t 0 t)
-                (fun (_ : Greatest t 0 t) => Bezout t 0 t)
-                (fun (d : Nat) (common : Common t 0 d) => N1.fst common)
-                (@N1.Sig.mk Nat
-                  (fun (u : Nat) => N1.Sig Nat
-                    (fun (v : Nat) => N1.Sum
-                      (E (mul u t)
-                        (add (mul v 0) t))
-                      (E (mul v 0)
-                        (add (mul u t) t))))
-                  one_nat
-                  (@N1.Sig.mk Nat
-                    (fun (v : Nat) => N1.Sum
-                      (E (mul one_nat t)
-                        (add (mul v 0) t))
-                      (E (mul v 0)
-                        (add (mul one_nat t) t))) 0
-                    (@N1.Sum.inl
-                      (E (mul one_nat t)
-                        (add (mul 0 0) t))
-                      (E (mul 0 0)
-                        (add (mul one_nat t) t))
-                      (mul_one_l t)))))))
-          (fun (j : Nat)
-            (_ :
-              (fun (j1 : Nat) =>
-                ((i : Nat) -> LT i j1 -> (t : Nat) -> GCD t i) ->
-                (t : Nat) -> GCD t j1) j)
-            (v_rec : (i : Nat) -> LT i (Nat.succ j) ->
-              (t : Nat) -> GCD t i) (t : Nat) => gcd_step t j v_rec)) b
-        a
+          (fun _ t =>
+            ⟨t, ⟨⟨div_refl t, div_zero t⟩,
+              ⟨(fun _ common => N1.fst common),
+                ⟨one_nat, ⟨0, N1.Sum.inl (mul_one_l t)⟩⟩⟩⟩⟩)
+          (fun j _ v_rec t => gcd_step t j v_rec)) b a
 
 def euclid_gcd_bezout_staged := N1.atStage 8 euclid_gcd_bezout
 
@@ -4930,12 +4196,8 @@ def scaled_difference :
     E x (add y g) ->
     E (mul x b)
         (add (mul y b) (mul g b)) :=
-  fun x y g b h =>
-    trans (mul x b)
-        (mul (add y g) b)
-        (add (mul y b) (mul g b))
-        (cong (fun (t : Nat) => mul t b) x
-          (add y g) h) (mul_dist_l y g b)
+  fun _ y g b h =>
+    N1.chain (N1.mapEq (fun (t : Nat) => mul t b) h) (mul_dist_l y g b)
 
 def product_swap :
     (u : Nat) ->
@@ -4944,16 +4206,8 @@ def product_swap :
     E (mul (mul u p) b)
         (mul (mul u b) p) :=
   fun u p b =>
-    trans (mul (mul u p) b)
-        (mul u (mul p b))
-        (mul (mul u b) p) (mul_assoc u p b)
-        (trans (mul u (mul p b))
-          (mul u (mul b p))
-          (mul (mul u b) p)
-          (cong (fun (t : Nat) => mul u t)
-            (mul p b) (mul b p) (mul_comm p b))
-          (sym (mul (mul u b) p)
-            (mul u (mul b p)) (mul_assoc u b p)))
+    N1.chain (mul_assoc u p b)
+        (N1.chain (N1.mapEq (mul u) (mul_comm p b)) (N1.reverse (mul_assoc u b p)))
 
 def coprime_product :
     (p : Nat) ->
@@ -4963,53 +4217,23 @@ def coprime_product :
     Divides p (mul a b) ->
     Divides p b :=
   fun p a b bez hab =>
-    let u := (N1.fst bez);
-    let v := (N1.fst (N1.snd bez));
+    let ⟨u, ⟨v, gap⟩⟩ := bez
     let x := (mul u p);
     let y := (mul v a);
     let X := (mul x b);
     let Y := (mul y b);
     let B := (mul one_nat b);
-    let dx :=
-        (div_rewrite p (mul (mul u b) p) X
-          (sym X (mul (mul u b) p)
-            (product_swap u p b))
-          (@N1.Sig.mk Nat
-            (fun (q : Nat) => N1.Eq Nat (mul q p)
-              (mul (mul u b) p)) (mul u b)
-            (@N1.Eq.refl Nat (mul (mul u b) p))));
+    let dx := div_rewrite p (mul (mul u b) p) X
+      (N1.reverse (product_swap u p b))
+      ⟨mul u b, N1.Eq.refl⟩
     let dy :=
         (div_rewrite p (mul v (mul a b)) Y
-          (sym Y (mul v (mul a b))
-            (mul_assoc v a b))
+          (N1.reverse (mul_assoc v a b))
           (div_scale p (mul a b) v hab));
     div_rewrite p B b (mul_one_l b)
-        (@N1.sum_ind
-          (E (mul (N1.fst bez) p)
-            (add
-              (mul (N1.fst (N1.snd bez)) a) one_nat))
-          (E (mul (N1.fst (N1.snd bez)) a)
-            (add (mul (N1.fst bez) p) one_nat))
-          (fun
-            (_ : N1.Sum
-              (E (mul (N1.fst bez) p)
-                (add
-                  (mul (N1.fst (N1.snd bez)) a) one_nat))
-              (E (mul (N1.fst (N1.snd bez)) a)
-                (add
-                  (mul (N1.fst bez) p) one_nat))) =>
-            Divides p B) (N1.snd (N1.snd bez))
-          (fun
-            (e : E (mul (N1.fst bez) p)
-              (add
-                (mul (N1.fst (N1.snd bez)) a) one_nat)) =>
-            div_difference p X Y B dx dy
-            (scaled_difference x y one_nat b e))
-          (fun
-            (e : E (mul (N1.fst (N1.snd bez)) a)
-              (add (mul (N1.fst bez) p) one_nat))
-            => div_difference p Y X B dy dx
-            (scaled_difference y x one_nat b e)))
+      (match gap with
+       | .inl e => div_difference p X Y B dx dy (scaled_difference x y one_nat b e)
+       | .inr e => div_difference p Y X B dy dx (scaled_difference y x one_nat b e))
 
 def split_gcd :
     (p : Nat) ->
@@ -5051,14 +4275,8 @@ def euclid_lemma :
 
 def euclid_lemma_staged := N1.atStage 8 euclid_lemma
 
-def indicator : Nat -> Nat -> Nat :=
-  fun t p =>
-    @N1.sum_ind (E t p) (Not0 (E t p))
-        (fun
-          (_ : N1.Sum (E t p) (Not0 (E t p))) =>
-          Nat) (nat_dec t p)
-        (fun (_ : E t p) => one_nat)
-        (fun (_ : Not0 (E t p)) => 0)
+def indicator (t p : Nat) : Nat :=
+  cond (isNeutral (natSign t p)) one_nat 0
 
 def count : (t : Nat) -> (l : Nat) -> Vec l -> Nat :=
   fun t l =>
@@ -5082,19 +4300,12 @@ def prime_not_div_one :
             (add g t) one_nat) (N1.snd le)
           (two_more i) (N1.snd shape));
     let h1 :=
-        (trans (Nat.succ (add g (Nat.succ i)))
-          (add g (two_more i)) one_nat
-          (sym (add g (two_more i))
-            (Nat.succ (add g (Nat.succ i)))
-            (add_succ_r g (Nat.succ i))) e);
+        (N1.chain (N1.reverse (add_succ_r g (Nat.succ i))) e);
     let h2 :=
-        (trans (Nat.succ (add g i))
-          (add g (Nat.succ i)) 0
-          (sym (add g (Nat.succ i))
-            (Nat.succ (add g i)) (add_succ_r g i))
+        (N1.chain (N1.reverse (add_succ_r g i))
           (succ_inj_sym (add g (Nat.succ i)) 0 h1));
     zero_ne_succ (add g i)
-        (sym (Nat.succ (add g i)) 0 h2)
+        (N1.reverse h2)
 
 -- Removing one occurrence preserves primality, divides the product by p,
 -- and subtracts exactly one from the multiplicity of p.
@@ -5155,7 +4366,7 @@ def remove_head :
                     (count t l (N1.snd v))))
                 (@N1.Eq.refl Nat (partial_prod (Nat.succ l) v))
                 (fun (t : Nat) => @N1.Eq.refl Nat (count t (Nat.succ l) v)))))) p
-        (sym p (N1.fst v) e)
+        (N1.reverse e)
 
 def remove_tail :
     (p : Nat) ->
@@ -5164,31 +4375,22 @@ def remove_tail :
     PrimeWitness (N1.fst v) ->
     Removed p l (N1.snd v) ->
     Removed p (Nat.succ l) v :=
-  fun p l v prime removed =>
+  fun p _ v prime removed =>
     let h := (N1.fst v);
     let k := (N1.fst removed);
     let w := (N1.fst (N1.snd removed));
     let cert := (N1.snd (N1.snd removed));
     let prod := (partial_prod k w);
-    let old := (partial_prod l (N1.snd v));
     ⟨Nat.succ k,
       ⟨⟨h, w⟩,
         ⟨⟨prime, N1.fst cert⟩,
-          ⟨trans (mul old h)
-              (mul (mul prod p) h)
-              (mul (mul prod h) p)
-              (cong (fun (x : Nat) => mul x h) old
-                (mul prod p) (N1.fst (N1.snd cert)))
+          ⟨N1.chain (N1.mapEq (fun (x : Nat) => mul x h) (N1.fst (N1.snd cert)))
               (product_swap prod p h),
             fun t =>
               let H := (indicator t h);
               let P := (indicator t p);
               let c := (count t k w);
-              trans (add H (count t l (N1.snd v)))
-                  (add H (add P c))
-                  (add P (add H c))
-                  (cong (fun (x : Nat) => add H x)
-                    (count t l (N1.snd v)) (add P c)
+              N1.chain (N1.mapEq (add H)
                     ((N1.snd (N1.snd cert)) t)) (add_swap H P c)⟩⟩⟩⟩
 
 -- [PROVED | CertMLTT | U(0)] remove_prime
@@ -5276,7 +4478,7 @@ def match_removed :
           (partial_prod k z) -> SameMultiset l (N1.snd v) k z) ->
     Removed (N1.fst v) m w ->
     SameMultiset (Nat.succ l) v m w :=
-  fun l v m w all h ih removed =>
+  fun l v _ _ all h ih removed =>
     let p := (N1.fst v);
     let tail := (N1.snd v);
     let k := (N1.fst removed);
@@ -5286,17 +4488,11 @@ def match_removed :
     let y := (partial_prod k z);
     let eq :=
         (prime_cancel p x y (N1.fst all)
-          (trans (mul x p) (partial_prod m w)
-            (mul y p) h (N1.fst (N1.snd cert))));
+          (N1.chain h (N1.fst (N1.snd cert))));
     let counts := (ih k z (N1.fst cert) eq);
     fun t =>
       let i := (indicator t p);
-      trans (add i (count t l tail))
-          (add i (count t k z)) (count t m w)
-          (cong (fun (x1 : Nat) => add i x1)
-            (count t l tail) (count t k z) (counts t))
-          (sym (count t m w)
-            (add i (count t k z)) ((N1.snd (N1.snd cert)) t))
+      N1.chain (N1.mapEq (add i) (counts t)) (N1.reverse ((N1.snd (N1.snd cert)) t))
 
 -- [PROVED | CertMLTT | U(0)] fta_uniqueness
 def fta_uniqueness :
@@ -5338,8 +4534,7 @@ def fta_uniqueness :
               (@N1.Sig.mk Nat
                 (fun (q : Nat) => N1.Eq Nat (mul q (N1.fst w)) one_nat)
                 (partial_prod j (N1.snd w))
-                (sym one_nat
-                  (partial_prod (Nat.succ j) w) h)))))
+                (N1.reverse h)))))
         (fun (k : Nat)
           (ih :
             (fun (k1 : Nat) => (v : Vec k1) -> (m : Nat) ->
@@ -5412,12 +4607,11 @@ def list_proof :
               (@N1.Sig.mk Nat (fun (n1 : Nat) => Seq A n1) k1 v)) k)
           (v : Seq A (Nat.succ k)) => step k v (ih (N1.snd v)))
 
-def nat_le_bool : Nat -> Nat -> N1.Bool :=
-  fun a =>
-    N1.nat_ind (fun (_ : Nat) => Nat -> N1.Bool) a (fun (_ : Nat) => N1.Bool.btrue)
-        (fun (nk : Nat) (ih : (fun (_ : Nat) => Nat -> N1.Bool) nk) (b : Nat) => N1.nat_ind
-          (fun (_ : Nat) => N1.Bool) b N1.Bool.bfalse
-          (fun (j : Nat) (_ : (fun (_ : Nat) => N1.Bool) j) => ih j))
+def nonpositive : θ → N1.Bool
+  | .positive => .bfalse
+  | _ => .btrue
+
+def nat_le_bool (a b : Nat) : N1.Bool := nonpositive (natSign a b)
 
 def Mono : Type 0 :=
   v_List Nat
@@ -5425,19 +4619,13 @@ def Mono : Type 0 :=
 def Poly : Type 0 :=
   v_List Mono
 
-def mono_le_bool : Mono -> Mono -> N1.Bool :=
-  list_rec Nat (Mono -> N1.Bool)
-      (fun (_ : Mono) => N1.Bool.btrue)
-      (fun (a : Nat) (_ : v_List Nat) (compare : Mono -> N1.Bool)
-        (s : Mono) =>
-        (N1.nat_ind (fun (k : Nat) => Seq Nat k -> N1.Bool) (N1.fst s)
-          (fun (_ : Seq Nat 0) => N1.Bool.bfalse)
-          (fun (k : Nat) (_ : (fun (k1 : Nat) => Seq Nat k1 -> N1.Bool) k)
-            (v : Seq Nat (Nat.succ k)) => let b := (N1.fst v); N1.bool_ind
-            (fun (_ : N1.Bool) => N1.Bool) (nat_le_bool a b)
-            (N1.bool_ind (fun (_ : N1.Bool) => N1.Bool) (nat_le_bool b a)
-              (compare (@N1.Sig.mk Nat (fun (n : Nat) => Seq Nat n) k (N1.snd v)))
-              N1.Bool.btrue) N1.Bool.bfalse)) (N1.snd s))
+def monoSign : Mono → Mono → θ :=
+  list_rec Nat (Mono → θ)
+    (list_rec Nat θ .neutral (fun _ _ _ => .negative))
+    (fun a _ compare => list_rec Nat θ .positive
+      (fun b tail _ => firstSign (natSign a b) (compare tail)))
+
+def mono_le_bool (a b : Mono) : N1.Bool := nonpositive (monoSign a b)
 
 def insert :
     (A : Type 0) ->
@@ -5501,9 +4689,7 @@ def insert_sound :
               (N1.bool_ind (fun (_ : N1.Bool) => v_List A) N1.Bool.btrue
                 (cons A x (cons A y ys))
                 (cons A y ins))))
-          (trans (op (value y) (ev ins)) (op (value y) (op (value x) (ev ys)))
-            (op (value x) (op (value y) (ev ys)))
-            (cong (fun (t : Nat) => op (value y) t) (ev ins) (op (value x) (ev ys)) ih)
+          (N1.chain (N1.mapEq (op (value y)) ih)
             (swap (value y) (value x) (ev ys)))) (N1.fst s) (N1.snd s)
 
 def merge :
@@ -5541,7 +4727,7 @@ def merge_sound :
     list_proof A
         (fun (z : v_List A) => E
           (ev (merge A le z ys)) (op (ev z) (ev ys)))
-        (fun (_u : N1.Unit) => sym (op unit (ev ys)) (ev ys) (left_id (ev ys)))
+        (fun (_u : N1.Unit) => N1.reverse (left_id (ev ys)))
         (fun (k : Nat) (v : Seq A (Nat.succ k))
           (ih :
             (fun (z : v_List A) => E
@@ -5550,25 +4736,14 @@ def merge_sound :
           (N1.fst v); let tail : (v_List A) :=
           (@N1.Sig.mk Nat (fun (n : Nat) => Seq A n) k (N1.snd v)); let merged :=
           (merge A le tail ys); let a := (value x); let b := (ev tail); let c :=
-          (ev ys); trans (ev (insert A le x merged)) (op a (ev merged))
-          (op (op a b) c) (insert_sound A le unit op value swap x merged)
-          (trans (op a (ev merged)) (op a (op b c)) (op (op a b) c)
-            (cong (fun (t : Nat) => op a t) (ev merged) (op b c) ih)
-            (sym (op (op a b) c) (op a (op b c)) (assoc a b c)))) (N1.fst xs) (N1.snd xs)
+          (ev ys); N1.chain (insert_sound A le unit op value swap x merged)
+          (N1.chain
+            (N1.mapEq (op a) ih) (N1.reverse (assoc a b c)))) (N1.fst xs) (N1.snd xs)
 
 def mul_swap : SwapLaw mul :=
   fun x y z =>
-    trans (mul x (mul y z))
-        (mul (mul x y) z)
-        (mul y (mul x z))
-        (sym (mul (mul x y) z)
-          (mul x (mul y z)) (mul_assoc x y z))
-        (trans (mul (mul x y) z)
-          (mul (mul y x) z)
-          (mul y (mul x z))
-          (cong (fun (t : Nat) => mul t z)
-            (mul x y) (mul y x) (mul_comm x y))
-          (mul_assoc y x z))
+    N1.chain (N1.reverse (mul_assoc x y z))
+        (N1.chain (N1.mapEq (fun (t : Nat) => mul t z) (mul_comm x y)) (mul_assoc y x z))
 
 def mono_eval : (Nat -> Nat) -> Mono -> Nat :=
   fun rho =>
@@ -5646,8 +4821,7 @@ def times_mono_sound :
     list_proof Mono
         (fun (z : v_List Mono) => E
           (ev (times_mono m z)) (mul a (ev z)))
-        (fun (_u : N1.Unit) => sym (mul a 0) 0
-          (mul_zero_r a))
+        (fun (_u : N1.Unit) => N1.reverse (mul_zero_r a))
         (fun (k : Nat) (v : Seq Mono (Nat.succ k))
           (ih :
             (fun (z : v_List Mono) => E
@@ -5656,26 +4830,12 @@ def times_mono_sound :
               (N1.snd v))) => let x := (N1.fst v); let tail : (Poly) :=
           (@N1.Sig.mk Nat (fun (n : Nat) => Seq Mono n) k (N1.snd v));
           let acc := (times_mono m tail); let prod :=
-          (mono_mul m x); let b := (val x); let c := (ev tail); trans
-          (ev (insert Mono mono_le_bool prod acc))
-          (add (val prod) (ev acc))
-          (mul a (add b c))
+          (mono_mul m x); let b := (val x); let c := (ev tail); N1.chain
           (insert_sound Mono mono_le_bool 0
             add val add_swap prod acc)
-          (trans (add (val prod) (ev acc))
-            (add (mul a b) (ev acc))
-            (mul a (add b c))
-            (cong (fun (t : Nat) => add t (ev acc)) (val prod)
-              (mul a b) (mono_mul_sound rho m x))
-            (trans (add (mul a b) (ev acc))
-              (add (mul a b) (mul a c))
-              (mul a (add b c))
-              (cong
-                (fun (t : Nat) => add (mul a b) t) (ev acc)
-                (mul a c) ih)
-              (sym (mul a (add b c))
-                (add (mul a b) (mul a c))
-                (mul_dist_r a b c))))) (N1.fst q) (N1.snd q)
+          (N1.chain (N1.mapEq (fun (t : Nat) => add t (ev acc)) (mono_mul_sound rho m x))
+            (N1.chain (N1.mapEq (fun (t : Nat) => add (mul a b) t) ih)
+              (N1.reverse (mul_dist_r a b c))))) (N1.fst q) (N1.snd q)
 
 def poly_mul_sound :
     (rho : Nat -> Nat) ->
@@ -5702,24 +4862,12 @@ def poly_mul_sound :
               (N1.snd v))) => let m := (N1.fst v); let tail : (Poly) :=
           (@N1.Sig.mk Nat (fun (n : Nat) => Seq Mono n) k (N1.snd v));
           let acc := (poly_mul tail q); let row :=
-          (times_mono m q); let a := (val m); let b := (ev tail); trans
-          (ev (poly_add row acc)) (add (ev row) (ev acc))
-          (mul (add a b) c)
+          (times_mono m q); let a := (val m); let b := (ev tail); N1.chain
           (poly_add_sound rho row acc)
-          (trans (add (ev row) (ev acc))
-            (add (mul a c) (ev acc))
-            (mul (add a b) c)
-            (cong (fun (t : Nat) => add t (ev acc)) (ev row)
-              (mul a c) (times_mono_sound rho m q))
-            (trans (add (mul a c) (ev acc))
-              (add (mul a c) (mul b c))
-              (mul (add a b) c)
-              (cong
-                (fun (t : Nat) => add (mul a c) t) (ev acc)
-                (mul b c) ih)
-              (sym (mul (add a b) c)
-                (add (mul a c) (mul b c))
-                (mul_dist_l a b c))))) (N1.fst p) (N1.snd p)
+          (N1.chain
+            (N1.mapEq (fun (t : Nat) => add t (ev acc)) (times_mono_sound rho m q))
+            (N1.chain (N1.mapEq (fun (t : Nat) => add (mul a c) t) ih)
+              (N1.reverse (mul_dist_l a b c))))) (N1.fst p) (N1.snd p)
 
 -- A depth bound gives structural recursion for every finite expression.
 -- Atoms are 0, 1, or an arbitrary variable. Internal nodes are sums or products.
@@ -5854,10 +5002,7 @@ def atom_sound :
           (@N1.Eq.refl Nat
             (poly_eval rho
               (atom_norm (@N1.Sum.inl N1.Bool Nat N1.Bool.bfalse)))))
-        (fun (i : Nat) => trans
-          (add (mul (rho i) one_nat) 0)
-          (mul (rho i) one_nat) (rho i)
-          (add_zero_r (mul (rho i) one_nat))
+        (fun (i : Nat) => N1.chain (add_zero_r (mul (rho i) one_nat))
           (mul_one_r (rho i)))
 
 def binary_sound :
@@ -5874,12 +5019,10 @@ def binary_sound :
     E (poly_eval rho p) x ->
     E (poly_eval rho q) y ->
     E (poly_eval rho (op p q)) (f x y) :=
-  fun rho op f sound p q x y h k =>
+  fun rho _ f sound p q x _ h k =>
     let ev := (poly_eval rho);
-    trans (ev (op p q)) (f (ev p) (ev q)) (f x y) (sound p q)
-        (trans (f (ev p) (ev q)) (f x (ev q)) (f x y)
-          (cong (fun (t : Nat) => f t (ev q)) (ev p) x h)
-          (cong (fun (t : Nat) => f x t) (ev q) y k))
+    N1.chain (sound p q)
+        (N1.chain (N1.mapEq (fun (t : Nat) => f t (ev q)) h) (N1.mapEq (f x) k))
 
 -- [PROVED | CertMLTT | U(0)] norm_sound
 def norm_sound :
@@ -5996,18 +5139,8 @@ def semiring_reflection :
     (rho : Nat -> Nat) ->
     E (eval rho i e) (eval rho j f) :=
   fun i j e f h rho =>
-    let x := (eval rho i e);
-    let y := (eval rho j f);
-    let ev := (poly_eval rho);
-    trans x (ev (norm i e)) y
-        (sym (ev (norm i e)) x
-          (norm_sound rho i e))
-        (trans (ev (norm i e)) (ev (norm j f)) y
-          (N1.eq_ind Poly (norm i e)
-            (fun (t : Poly)
-              (_ : N1.Eq Poly (norm i e) t) => E
-              (ev (norm i e)) (ev t)) (@N1.Eq.refl Nat (ev (norm i e)))
-            (norm j f) h) (norm_sound rho j f))
+    N1.chain (N1.reverse (norm_sound rho i e))
+      (N1.chain (N1.mapEq (poly_eval rho) h) (norm_sound rho j f))
 
 def semiring_reflection_staged := N1.atStage 8 semiring_reflection
 
@@ -6117,41 +5250,109 @@ def Iso.{nu_u} : Type nu_u -> Type nu_u -> Type nu_u :=
           (fun (v_from : B -> A) => N1.Pair ((a : A) -> N1.Eq A (v_from (to a)) a)
             ((b : B) -> N1.Eq B (to (v_from b)) b)))
 
+def Equivalent.{u,v} (A : Type u) (B : Type v) := N1.Pair (A → B) (B → A)
+
+def nno_rec.{u} (X : Type u) (z : X) (step : X → X) (n : Nat) : X :=
+  N1.nat_ind (fun _ => X) n z (fun _ x => step x)
+
+def nno_universal.{u} (X : Type u) (z : X) (step : X → X) :
+    N1.Sig (Nat → X) fun f => N1.Pair (N1.Eq X (f 0) z)
+      (N1.Pair ((n : Nat) → N1.Eq X (f (Nat.succ n)) (step (f n)))
+        ((g : Nat → X) → N1.Eq X (g 0) z → ((n : Nat) → N1.Eq X (g (Nat.succ n)) (step (g n))) →
+          (n : Nat) → N1.Eq X (g n) (f n))) :=
+  let f := nno_rec X z step
+  ⟨f, ⟨N1.Eq.refl, ⟨fun _ => N1.Eq.refl, fun g start next n =>
+    N1.nat_ind (fun k => N1.Eq X (g k) (f k)) n start
+      (fun k ih => N1.chain (next k) (N1.mapEq step ih))⟩⟩⟩
+
+def epsilon_twice : (s : θ) → N1.Eq θ (ε (ε s)) s
+  | .positive => N1.Eq.refl
+  | .neutral => N1.Eq.refl
+  | .negative => N1.Eq.refl
+
+def position_period (s : θ) (n : Nat) :
+    N1.Eq θ (nno_rec θ s ε (Nat.succ (Nat.succ n))) (nno_rec θ s ε n) :=
+  epsilon_twice (nno_rec θ s ε n)
+
+def polarity_basis.{u} (P : θ → Type u) (closed : (s : θ) → P s → P (ε s)) :
+    Equivalent ((s : θ) → P s) (N1.Pair (P .positive) (P .neutral)) :=
+  ⟨fun all => ⟨all .positive, all .neutral⟩, fun seeds =>
+    fun | .positive => N1.fst seeds
+        | .neutral => N1.snd seeds
+        | .negative => closed .positive (N1.fst seeds)⟩
+
+def Rooms (n : Nat) : Type :=
+  N1.nat_ind (fun _ => Type) n N1.Empty (fun _ A => N1.Sum N1.Unit A)
+
+def Rooms.head {A : Type} : N1.Sum N1.Unit A := N1.Sum.inl N1.Unit.tt
+
+def Rooms.tail {A : Type} (a : A) : N1.Sum N1.Unit A := N1.Sum.inr a
+
+def Rooms.cases.{u} {A : Type} (P : N1.Sum N1.Unit A → Type u) (x : N1.Sum N1.Unit A)
+    (h : P Rooms.head) (t : (a : A) → P (Rooms.tail a)) : P x :=
+  N1.sum_ind P x (fun w => N1.unit_ind (fun v => P (N1.Sum.inl v)) w h) t
+
+def Rooms.delete {A : Type} (r x : N1.Sum N1.Unit A) : Not0 (N1.Eq _ x r) → A :=
+  Rooms.cases (fun y => Not0 (N1.Eq _ y r) → A) x
+    (Rooms.cases (fun z => Not0 (N1.Eq _ Rooms.head z) → A) r
+      (fun h => N1.empty_elim A (h N1.Eq.refl)) (fun a _ => a))
+    (fun a _ => a)
+
+def Rooms.delete_injective {A : Type} (r x y : N1.Sum N1.Unit A)
+    (hx : Not0 (N1.Eq _ x r)) (hy : Not0 (N1.Eq _ y r))
+    (h : N1.Eq A (Rooms.delete r x hx) (Rooms.delete r y hy)) : N1.Eq _ x y :=
+  let P := fun (a b : N1.Sum N1.Unit A) =>
+    (ha : Not0 (N1.Eq _ a r)) → (hb : Not0 (N1.Eq _ b r)) →
+    N1.Eq A (Rooms.delete r a ha) (Rooms.delete r b hb) → N1.Eq _ a b
+  let mixed : (a : A) → (ha : Not0 (N1.Eq _ Rooms.head r)) → Not0 (N1.Eq _ (Rooms.tail a) r) →
+      N1.Eq A a (Rooms.delete r Rooms.head ha) → N1.Empty :=
+    fun a => Rooms.cases (fun z => (ha : Not0 (N1.Eq _ Rooms.head z)) → Not0 (N1.Eq _ (Rooms.tail a) z) →
+        N1.Eq A a (Rooms.delete z Rooms.head ha) → N1.Empty) r
+      (fun ha _ _ => ha N1.Eq.refl) (fun _ _ hb e => hb (N1.mapEq Rooms.tail e))
+  Rooms.cases (fun a => P a y) x
+    (Rooms.cases (P Rooms.head) y (fun _ _ _ => N1.Eq.refl)
+      (fun b ha hb e => N1.empty_elim _ (mixed b ha hb (N1.reverse e))))
+    (fun a => Rooms.cases (P (Rooms.tail a)) y
+      (fun ha hb e => N1.empty_elim _ (mixed a hb ha e))
+      (fun _ _ _ e => N1.mapEq Rooms.tail e)) hx hy h
+
+def finite_no_embedding (n : Nat) (f : N1.Sum N1.Unit (Rooms n) → Rooms n)
+    (inj : (x y : N1.Sum N1.Unit (Rooms n)) → N1.Eq _ (f x) (f y) → N1.Eq _ x y) : N1.Empty :=
+  let P := fun (A : Type) => (g : N1.Sum N1.Unit A → A) →
+    ((x y : N1.Sum N1.Unit A) → N1.Eq A (g x) (g y) → N1.Eq _ x y) → N1.Empty
+  N1.nat_ind (fun k => P (Rooms k)) n (fun g _ => g Rooms.head)
+    (fun k ih g i =>
+      let A := Rooms (Nat.succ k)
+      let decode := fun (x : A) (y : N1.Sum N1.Unit A) =>
+        Rooms.cases (fun _ => Type) y N1.Empty (fun z => N1.Eq A x z)
+      let reflect := fun (x : A) (y : N1.Sum N1.Unit A) (e : N1.Eq _ (g (Rooms.tail x)) (g y)) =>
+        N1.eq_ind _ (Rooms.tail x) (fun z _ => decode x z) N1.Eq.refl y (i (Rooms.tail x) y e)
+      let away := fun x => reflect x Rooms.head
+      ih (fun x => Rooms.delete (g Rooms.head) (g (Rooms.tail x)) (away x))
+        (fun x y e => reflect x (Rooms.tail y)
+          (Rooms.delete_injective (g Rooms.head) (g (Rooms.tail x)) (g (Rooms.tail y)) (away x) (away y) e))) f inj
+
+def finite_no_hotel (n : Nat) (e : Iso (N1.Sum N1.Unit (Rooms n)) (Rooms n)) : N1.Empty :=
+  let f := N1.fst e
+  let g := N1.fst (N1.snd e)
+  let left := N1.fst (N1.snd (N1.snd e))
+  finite_no_embedding n f (fun x y h =>
+    N1.chain (N1.reverse (left x)) (N1.chain (N1.mapEq g h) (left y)))
+
 -- 5. In INFINITE N-theory cardinal arithmetic (`NOmega = Nat`),
 --    `1 + NOmega ~= NOmega` (Hilbert's Hotel — EXACT constructive bijection!):
-def hh_to : N1.Sum N1.Unit Nat -> Nat :=
-  fun s =>
-    @N1.sum_ind N1.Unit Nat (fun (_ : N1.Sum N1.Unit Nat) => Nat) s (fun (_xl : N1.Unit) => 0)
-        (fun (n : Nat) => Nat.succ n)
+def hh_to : N1.Sum N1.Unit Nat → Nat
+  | .inl _ => 0
+  | .inr n => Nat.succ n
 
-def hh_from : Nat -> N1.Sum N1.Unit Nat :=
-  fun n =>
-    N1.nat_ind (fun (_ : Nat) => N1.Sum N1.Unit Nat) n (@N1.Sum.inl N1.Unit Nat N1.Unit.tt)
-        (fun (k : Nat) (_ : (fun (_ : Nat) => N1.Sum N1.Unit Nat) k) => @N1.Sum.inr N1.Unit Nat k)
+def hh_from : Nat → N1.Sum N1.Unit Nat
+  | .zero => Rooms.head
+  | .succ n => Rooms.tail n
 
--- [PROVED | CertMLTT | U(0)] hilbert_hotel_iso
-def hilbert_hotel_iso : Iso.{0} (N1.Sum N1.Unit Nat) Nat :=
-  ⟨hh_to,
-    ⟨hh_from,
-      ⟨fun s =>
-          @N1.sum_ind N1.Unit Nat
-              (fun (x : N1.Sum N1.Unit Nat) => N1.Eq (N1.Sum N1.Unit Nat)
-                (hh_from (hh_to x)) x) s
-              (fun (u : N1.Unit) => N1.unit_ind
-                (fun (w : N1.Unit) => N1.Eq (N1.Sum N1.Unit Nat) (@N1.Sum.inl N1.Unit Nat N1.Unit.tt)
-                  (@N1.Sum.inl N1.Unit Nat w)) u
-                (@N1.Eq.refl (N1.Sum N1.Unit Nat) (@N1.Sum.inl N1.Unit Nat N1.Unit.tt)))
-              (fun (n : Nat) => @N1.Eq.refl (N1.Sum N1.Unit Nat)
-                (hh_from (hh_to (@N1.Sum.inr N1.Unit Nat n)))),
-        fun n =>
-          N1.nat_ind
-              (fun (k : Nat) => N1.Eq Nat (hh_to (hh_from k)) k) n
-              (@N1.Eq.refl Nat (hh_to (hh_from 0)))
-              (fun (k : Nat)
-                (_ :
-                  (fun (k1 : Nat) => N1.Eq Nat (hh_to (hh_from k1)) k1)
-                  k) => @N1.Eq.refl Nat
-                (hh_to (hh_from (Nat.succ k))))⟩⟩⟩
+def hilbert_hotel_iso : Iso (N1.Sum N1.Unit Nat) Nat :=
+  ⟨hh_to, ⟨hh_from,
+    ⟨fun | .inl .tt => N1.Eq.refl | .inr _ => N1.Eq.refl,
+     fun | .zero => N1.Eq.refl | .succ _ => N1.Eq.refl⟩⟩⟩
 
 def hilbert_hotel_iso_staged := N1.atStage 8 hilbert_hotel_iso
 
@@ -6162,6 +5363,48 @@ def disprove_cardinal_cancellation :
   fun cancel_all => cancel_all Nat hilbert_hotel_iso
 
 def disprove_cardinal_cancellation_staged := N1.atStage 8 disprove_cardinal_cancellation
+
+def HQ.positivePhase : HQ :=
+  let h := QRat.rat ZInt.one (Pos.xO Pos.xH)
+  HQ.mk (QRat.neg h) h h h
+
+def HQ.phase : θ → HQ
+  | .positive => HQ.positivePhase
+  | .neutral => HQ.one
+  | .negative => HQ.conj HQ.positivePhase
+
+def HQ.phase_conjugate : (s : θ) → Eq (HQ.phase (ε s)) (HQ.conj (HQ.phase s))
+  | .positive => Eq.refl _
+  | .neutral => Eq.refl _
+  | .negative => Eq.refl _
+
+def HQ.phase_square : (s : θ) → HQ.Eqv (HQ.mul (HQ.phase s) (HQ.phase s)) (HQ.phase (ε s))
+  | .positive => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+  | .neutral => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+  | .negative => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+
+def HQ.phase_inverse : (s : θ) → HQ.Eqv (HQ.mul (HQ.phase (ε s)) (HQ.phase s)) HQ.one
+  | .positive => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+  | .neutral => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+  | .negative => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+
+def HQ.phase_cubic (s : θ) : HQ.Eqv (HQ.mul (HQ.mul (HQ.phase s) (HQ.phase s)) (HQ.phase s)) HQ.one :=
+  HQ.eqv_trans (HQ.mul_congr (HQ.phase_square s) (HQ.eqv_refl _)) (HQ.phase_inverse s)
+
+def HQ.phase_unit : (s : θ) → QRat.Eqv (HQ.normSqScalar (HQ.phase s)) QRat.one
+  | .positive => Eq.refl _
+  | .neutral => Eq.refl _
+  | .negative => Eq.refl _
+
+def HQ.phase_sign : (s : θ) → (d : Pos) →
+    Eq (ZInt.sign (ZInt.mul (HQ.phase s).x.num (ZInt.pos d))) s
+  | .positive, _ => Eq.refl _
+  | .neutral, _ => Eq.refl _
+  | .negative, _ => Eq.refl _
+
+def HQ.phase_faithful (s t : θ) (h : HQ.Eqv (HQ.phase s) (HQ.phase t)) : Eq s t :=
+  Eq.trans (Eq.symm (HQ.phase_sign s (HQ.phase t).x.den))
+    (Eq.trans (congrArg ZInt.sign h.right.left) (HQ.phase_sign t (HQ.phase s).x.den))
 
 def oct_mul_l (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) : HQ :=
   ((HQ.sub (HQ.mul aL bL) (HQ.mul (HQ.conj bR) aR)) : HQ)
@@ -6361,38 +5604,53 @@ def compass_disc_hq_ast (q : HQExpr) : HQExpr :=
         (HQExpr.mul (HQExpr.constZInt (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))) (HQExpr.normSq (HQExpr.lvar 0)))
         (HQExpr.pow (HQExpr.mul (HQExpr.constZInt (ZInt.pos (Pos.xO Pos.xH))) (HQExpr.re (HQExpr.lvar 0))) 2))
 
-def s3_alt (a : HQ) (b : HQ) (c : HQ) : HQ :=
-  ((HQ.sub
-          (HQ.add
-            (HQ.sub (HQ.add (HQ.sub (HQ.mul (HQ.mul a b) c) (HQ.mul (HQ.mul a c) b)) (HQ.mul (HQ.mul b c) a))
-              (HQ.mul (HQ.mul b a) c)) (HQ.mul (HQ.mul c a) b)) (HQ.mul (HQ.mul c b) a)) : HQ)
+def alternatingSum {A : Type} (add sub : A → A → A) : θ → A → List A → A
+  | _, acc, .nil => acc
+  | p, acc, .cons x xs =>
+    alternatingSum add sub (ε p) (bySign p (sub acc x) acc (add acc x)) xs
 
-def s3_alt_hq_ast (a : HQExpr) (b : HQExpr) (c : HQExpr) : HQExpr :=
-  HQExpr.callDef (List.cons a (List.cons b (List.cons c List.nil)))
-      (HQExpr.sub
-        (HQExpr.add
-          (HQExpr.sub
-            (HQExpr.add
-              (HQExpr.sub (HQExpr.mul (HQExpr.mul (HQExpr.lvar 0) (HQExpr.lvar 1)) (HQExpr.lvar 2))
-                (HQExpr.mul (HQExpr.mul (HQExpr.lvar 0) (HQExpr.lvar 2)) (HQExpr.lvar 1)))
-              (HQExpr.mul (HQExpr.mul (HQExpr.lvar 1) (HQExpr.lvar 2)) (HQExpr.lvar 0)))
-            (HQExpr.mul (HQExpr.mul (HQExpr.lvar 1) (HQExpr.lvar 0)) (HQExpr.lvar 2)))
-          (HQExpr.mul (HQExpr.mul (HQExpr.lvar 2) (HQExpr.lvar 0)) (HQExpr.lvar 1)))
-        (HQExpr.mul (HQExpr.mul (HQExpr.lvar 2) (HQExpr.lvar 1)) (HQExpr.lvar 0)))
+def alternatingTriple {A : Type} (add sub mul : A → A → A) (a b c : A) : A :=
+  let t := fun x y z => mul (mul x y) z
+  alternatingSum add sub .negative (t a b c)
+    (.cons (t a c b) (.cons (t b c a) (.cons (t b a c) (.cons (t c a b) (.cons (t c b a) .nil)))))
 
-def s4_alt (a : HQ) (b : HQ) (c : HQ) (d : HQ) : HQ :=
-  ((HQ.sub (HQ.add (HQ.sub (HQ.mul a (s3_alt b c d)) (HQ.mul b (s3_alt a c d))) (HQ.mul c (s3_alt a b d)))
-          (HQ.mul d (s3_alt a b c))) : HQ)
+def alternatingQuad {A : Type} (add sub mul : A → A → A)
+    (t : A → A → A → A) (a b c d : A) : A :=
+  alternatingSum add sub .negative (mul a (t b c d))
+    (.cons (mul b (t a c d)) (.cons (mul c (t a b d)) (.cons (mul d (t a b c)) .nil)))
 
-def s4_alt_hq_ast (a : HQExpr) (b : HQExpr) (c : HQExpr) (d : HQExpr) : HQExpr :=
-  HQExpr.callDef (List.cons a (List.cons b (List.cons c (List.cons d List.nil))))
-      (HQExpr.sub
-        (HQExpr.add
-          (HQExpr.sub
-            (HQExpr.mul (HQExpr.lvar 0) (s3_alt_hq_ast (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3)))
-            (HQExpr.mul (HQExpr.lvar 1) (s3_alt_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 2) (HQExpr.lvar 3))))
-          (HQExpr.mul (HQExpr.lvar 2) (s3_alt_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 3))))
-        (HQExpr.mul (HQExpr.lvar 3) (s3_alt_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 2))))
+def s3_alt := alternatingTriple HQ.add HQ.sub HQ.mul
+
+def s3_alt_hq_ast (a b c : HQExpr) : HQExpr :=
+  HQExpr.callDef (.cons a (.cons b (.cons c .nil)))
+    (alternatingTriple HQExpr.add HQExpr.sub HQExpr.mul (.lvar 0) (.lvar 1) (.lvar 2))
+
+def s4_alt := alternatingQuad HQ.add HQ.sub HQ.mul s3_alt
+
+def s4_alt_hq_ast (a b c d : HQExpr) : HQExpr :=
+  HQExpr.callDef (.cons a (.cons b (.cons c (.cons d .nil))))
+    (alternatingQuad HQExpr.add HQExpr.sub HQExpr.mul s3_alt_hq_ast
+      (.lvar 0) (.lvar 1) (.lvar 2) (.lvar 3))
+
+def K4.b := HQExpr.varR 0
+def K4.x := HQExpr.varR 1
+def K4.y := HQExpr.varR 2
+def K4.z := HQExpr.varR 3
+def K4.w := HQExpr.varR 4
+def K4.four := Pos.xO (Pos.xO Pos.xH)
+def K4.nine := HQExpr.constZInt (ZInt.pos (Pos.xI K4.four))
+def K4.bound := HQExpr.divPos K4.nine K4.four
+def K4.zero := HQExpr.constZInt ZInt.zero
+def K4.one := HQExpr.constZInt (ZInt.pos Pos.xH)
+def K4.sum := HQExpr.add (HQExpr.add (HQExpr.add K4.x K4.y) K4.z) K4.w
+def K4.squares := HQExpr.add (HQExpr.add (HQExpr.add (HQExpr.pow K4.x 2) (HQExpr.pow K4.y 2))
+    (HQExpr.pow K4.z 2)) (HQExpr.pow K4.w 2)
+def K4.edge := fun (i j : HQExpr) => HQExpr.pow (HQExpr.sub i j) 2
+def K4.lap := HQExpr.add (HQExpr.add (HQExpr.add (HQExpr.add (HQExpr.add
+    (K4.edge K4.x K4.y) (K4.edge K4.x K4.z)) (K4.edge K4.x K4.w)) (K4.edge K4.y K4.z)) (K4.edge K4.y K4.w)) (K4.edge K4.z K4.w)
+def K4.betaPoly := QPoly.var 0
+def K4.c1 := QPoly.neg (QPoly.mul K4.betaPoly (HQExpr.norm List.nil K4.sum).w)
+def K4.c2 := QPoly.mul K4.betaPoly (QPoly.constRat (ZInt.pos K4.four) Pos.xH)
 
 def k4_1plus3_prime_above_9_4
     (p_w p_x p_y p_z q_w q_x q_y q_z v_x v_y v_z beta f1 f2 f3 f4 vA vB wCut V g : QRat)
@@ -6423,1170 +5681,16 @@ def k4_1plus3_prime_above_9_4
                 (HQ.add (HQ.add (HQ.pow (HQ.sub f1 f2) 2) (HQ.pow (HQ.sub f1 f3) 2)) (HQ.pow (HQ.sub f1 f4) 2))
                 (HQ.pow (HQ.sub f2 f3) 2)) (HQ.pow (HQ.sub f2 f4) 2)) (HQ.pow (HQ.sub f3 f4) 2)) : HQ);
     (HQ.Ge (HQ.mul beta lap_k4) (HQ.ofZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))) :=
-  verify_sos_ge
-      (envOf
-        (List.cons p_w
-          (List.cons p_x
-            (List.cons p_y
-              (List.cons p_z
-                (List.cons q_w
-                  (List.cons q_x
-                    (List.cons q_y
-                      (List.cons q_z
-                        (List.cons v_x
-                          (List.cons v_y
-                            (List.cons v_z
-                              (List.cons beta
-                              (List.cons f1
-                              (List.cons f2
-                              (List.cons f3
-                              (List.cons f4
-                              (List.cons vA
-                              (List.cons vB
-                              (List.cons wCut (List.cons V (List.cons g List.nil))))))))))))))))))))))
-    (HQExpr.letIn
-          (HQExpr.add
-            (HQExpr.add
-              (HQExpr.add
-                (HQExpr.add
-                  (HQExpr.add (HQExpr.pow (HQExpr.sub (HQExpr.varR 12) (HQExpr.varR 13)) 2)
-                    (HQExpr.pow (HQExpr.sub (HQExpr.varR 12) (HQExpr.varR 14)) 2))
-                  (HQExpr.pow (HQExpr.sub (HQExpr.varR 12) (HQExpr.varR 15)) 2))
-                (HQExpr.pow (HQExpr.sub (HQExpr.varR 13) (HQExpr.varR 14)) 2))
-              (HQExpr.pow (HQExpr.sub (HQExpr.varR 13) (HQExpr.varR 15)) 2))
-            (HQExpr.pow (HQExpr.sub (HQExpr.varR 14) (HQExpr.varR 15)) 2))
-          (HQExpr.mul (HQExpr.varR 11) (HQExpr.lvar 0)))
-    (HQExpr.constZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))
-    (List.cons
-          (Prod.mk (HQExpr.sub (HQExpr.normSq (HQExpr.varHQ 4 5 6 7)) (HQExpr.constZInt (ZInt.pos Pos.xH))) 0)
-          (List.cons
-            (Prod.mk
-              (HQExpr.sub
-                (HQExpr.add (HQExpr.add (HQExpr.add (HQExpr.varR 12) (HQExpr.varR 13)) (HQExpr.varR 14))
-                  (HQExpr.varR 15)) (HQExpr.constZInt ZInt.zero)) 0)
-            (List.cons
-              (Prod.mk
-                (HQExpr.sub
-                  (HQExpr.add
-                    (HQExpr.add (HQExpr.add (HQExpr.pow (HQExpr.varR 12) 2) (HQExpr.pow (HQExpr.varR 13) 2))
-                      (HQExpr.pow (HQExpr.varR 14) 2)) (HQExpr.pow (HQExpr.varR 15) 2))
-                  (HQExpr.constZInt (ZInt.pos Pos.xH))) 0) List.nil)))
-    (And.intro
-          (@eq_comp_zero
-            (envOf
-              (List.cons p_w
-                (List.cons p_x
-                  (List.cons p_y
-                    (List.cons p_z
-                      (List.cons q_w
-                        (List.cons q_x
-                          (List.cons q_y
-                            (List.cons q_z
-                              (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil))))))))))))))))))))))
-            (HQExpr.normSq (HQExpr.varHQ 4 5 6 7)) (HQExpr.constZInt (ZInt.pos Pos.xH)) 0 h_eq_0)
-          (And.intro
-            (@eq_comp_zero
-              (envOf
-                (List.cons p_w
-                  (List.cons p_x
-                    (List.cons p_y
-                      (List.cons p_z
-                        (List.cons q_w
-                          (List.cons q_x
-                            (List.cons q_y
-                              (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil))))))))))))))))))))))
-              (HQExpr.add (HQExpr.add (HQExpr.add (HQExpr.varR 12) (HQExpr.varR 13)) (HQExpr.varR 14))
-                (HQExpr.varR 15)) (HQExpr.constZInt ZInt.zero) 0 h_eq_1)
-            (And.intro
-              (@eq_comp_zero
-                (envOf
-                  (List.cons p_w
-                    (List.cons p_x
-                      (List.cons p_y
-                        (List.cons p_z
-                          (List.cons q_w
-                            (List.cons q_x
-                              (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil))))))))))))))))))))))
-                (HQExpr.add
-                  (HQExpr.add (HQExpr.add (HQExpr.pow (HQExpr.varR 12) 2) (HQExpr.pow (HQExpr.varR 13) 2))
-                    (HQExpr.pow (HQExpr.varR 14) 2)) (HQExpr.pow (HQExpr.varR 15) 2))
-                (HQExpr.constZInt (ZInt.pos Pos.xH)) 0 h_eq_2) True.intro)))
-    (List.cons (GeAtom.hyp (HQExpr.varR 16))
-          (List.cons (GeAtom.hyp (HQExpr.varR 17))
-            (List.cons (GeAtom.hyp (HQExpr.varR 18))
-              (List.cons (GeAtom.hyp (HQExpr.varR 19))
-                (List.cons (GeAtom.hyp (HQExpr.varR 20))
-                  (List.cons
-                    (GeAtom.hyp
-                      (HQExpr.sub (HQExpr.varR 11)
-                        (HQExpr.divPos (HQExpr.constZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))
-                          (Pos.xO (Pos.xO Pos.xH)))))
-                    (List.cons (GeAtom.prod (HQExpr.varR 16) (HQExpr.varR 16))
-                      (List.cons (GeAtom.prod (HQExpr.varR 16) (HQExpr.varR 17))
-                        (List.cons (GeAtom.prod (HQExpr.varR 16) (HQExpr.varR 18))
-                          (List.cons (GeAtom.prod (HQExpr.varR 16) (HQExpr.varR 19))
-                            (List.cons (GeAtom.prod (HQExpr.varR 16) (HQExpr.varR 20))
-                              (List.cons
-                                (GeAtom.prod (HQExpr.varR 16)
-                                (HQExpr.sub (HQExpr.varR 11)
-                                (HQExpr.divPos (HQExpr.constZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))
-                                (Pos.xO (Pos.xO Pos.xH)))))
-                                (List.cons (GeAtom.prod (HQExpr.varR 17) (HQExpr.varR 17))
-                                (List.cons (GeAtom.prod (HQExpr.varR 17) (HQExpr.varR 18))
-                                (List.cons (GeAtom.prod (HQExpr.varR 17) (HQExpr.varR 19))
-                                (List.cons (GeAtom.prod (HQExpr.varR 17) (HQExpr.varR 20))
-                                (List.cons
-                                (GeAtom.prod (HQExpr.varR 17)
-                                (HQExpr.sub (HQExpr.varR 11)
-                                (HQExpr.divPos (HQExpr.constZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))
-                                (Pos.xO (Pos.xO Pos.xH)))))
-                                (List.cons (GeAtom.prod (HQExpr.varR 18) (HQExpr.varR 18))
-                                (List.cons (GeAtom.prod (HQExpr.varR 18) (HQExpr.varR 19))
-                                (List.cons (GeAtom.prod (HQExpr.varR 18) (HQExpr.varR 20))
-                                (List.cons
-                                (GeAtom.prod (HQExpr.varR 18)
-                                (HQExpr.sub (HQExpr.varR 11)
-                                (HQExpr.divPos (HQExpr.constZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))
-                                (Pos.xO (Pos.xO Pos.xH)))))
-                                (List.cons (GeAtom.prod (HQExpr.varR 19) (HQExpr.varR 19))
-                                (List.cons (GeAtom.prod (HQExpr.varR 19) (HQExpr.varR 20))
-                                (List.cons
-                                (GeAtom.prod (HQExpr.varR 19)
-                                (HQExpr.sub (HQExpr.varR 11)
-                                (HQExpr.divPos (HQExpr.constZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))
-                                (Pos.xO (Pos.xO Pos.xH))))) List.nil))))))))))))))))))))))))
-    (And.intro
-          (@ge_from_var_nonneg
-            (envOf
-              (List.cons p_w
-                (List.cons p_x
-                  (List.cons p_y
-                    (List.cons p_z
-                      (List.cons q_w
-                        (List.cons q_x
-                          (List.cons q_y
-                            (List.cons q_z
-                              (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 16
-            h_ge_0)
-          (And.intro
-            (@ge_from_var_nonneg
-              (envOf
-                (List.cons p_w
-                  (List.cons p_x
-                    (List.cons p_y
-                      (List.cons p_z
-                        (List.cons q_w
-                          (List.cons q_x
-                            (List.cons q_y
-                              (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 17
-              h_ge_1)
-            (And.intro
-              (@ge_from_var_nonneg
-                (envOf
-                  (List.cons p_w
-                    (List.cons p_x
-                      (List.cons p_y
-                        (List.cons p_z
-                          (List.cons q_w
-                            (List.cons q_x
-                              (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 18
-                h_ge_2)
-              (And.intro
-                (@ge_from_var_nonneg
-                  (envOf
-                    (List.cons p_w
-                      (List.cons p_x
-                        (List.cons p_y
-                          (List.cons p_z
-                            (List.cons q_w
-                              (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 19
-                  h_ge_3)
-                (And.intro
-                  (@ge_from_var_nonneg
-                    (envOf
-                      (List.cons p_w
-                        (List.cons p_x
-                          (List.cons p_y
-                            (List.cons p_z
-                              (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 20
-                    h_ge_4)
-                  (And.intro
-                    (@ge_from_hq_le
-                      (envOf
-                        (List.cons p_w
-                          (List.cons p_x
-                            (List.cons p_y
-                              (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil))))))))))))))))))))))
-                      (HQExpr.divPos (HQExpr.constZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))
-                        (Pos.xO (Pos.xO Pos.xH))) (HQExpr.varR 11) h_ge_5)
-                    (And.intro
-                      (QRat.mul_nonneg
-                        (@ge_from_var_nonneg
-                          (envOf
-                            (List.cons p_w
-                              (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 16
-                          h_ge_0)
-                        (@ge_from_var_nonneg
-                          (envOf
-                            (List.cons p_w
-                              (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 16
-                          h_ge_0))
-                      (And.intro
-                        (QRat.mul_nonneg
-                          (@ge_from_var_nonneg
-                            (envOf
-                              (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 16
-                            h_ge_0)
-                          (@ge_from_var_nonneg
-                            (envOf
-                              (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 17
-                            h_ge_1))
-                        (And.intro
-                          (QRat.mul_nonneg
-                            (@ge_from_var_nonneg
-                              (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 16
-                              h_ge_0)
-                            (@ge_from_var_nonneg
-                              (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 18
-                              h_ge_2))
-                          (And.intro
-                            (QRat.mul_nonneg
-                              (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 16
-                                h_ge_0)
-                              (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 19
-                                h_ge_3))
-                            (And.intro
-                              (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 16
-                                h_ge_0)
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 20
-                                h_ge_4))
-                              (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 16
-                                h_ge_0)
-                                (@ge_from_hq_le
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil))))))))))))))))))))))
-                                (HQExpr.divPos (HQExpr.constZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))
-                                (Pos.xO (Pos.xO Pos.xH))) (HQExpr.varR 11) h_ge_5))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 17
-                                h_ge_1)
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 17
-                                h_ge_1))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 17
-                                h_ge_1)
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 18
-                                h_ge_2))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 17
-                                h_ge_1)
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 19
-                                h_ge_3))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 17
-                                h_ge_1)
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 20
-                                h_ge_4))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 17
-                                h_ge_1)
-                                (@ge_from_hq_le
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil))))))))))))))))))))))
-                                (HQExpr.divPos (HQExpr.constZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))
-                                (Pos.xO (Pos.xO Pos.xH))) (HQExpr.varR 11) h_ge_5))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 18
-                                h_ge_2)
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 18
-                                h_ge_2))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 18
-                                h_ge_2)
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 19
-                                h_ge_3))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 18
-                                h_ge_2)
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 20
-                                h_ge_4))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 18
-                                h_ge_2)
-                                (@ge_from_hq_le
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil))))))))))))))))))))))
-                                (HQExpr.divPos (HQExpr.constZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))
-                                (Pos.xO (Pos.xO Pos.xH))) (HQExpr.varR 11) h_ge_5))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 19
-                                h_ge_3)
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 19
-                                h_ge_3))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 19
-                                h_ge_3)
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 20
-                                h_ge_4))
-                                (And.intro
-                                (QRat.mul_nonneg
-                                (@ge_from_var_nonneg
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil)))))))))))))))))))))) 19
-                                h_ge_3)
-                                (@ge_from_hq_le
-                                (envOf
-                                (List.cons p_w
-                                (List.cons p_x
-                                (List.cons p_y
-                                (List.cons p_z
-                                (List.cons q_w
-                                (List.cons q_x
-                                (List.cons q_y
-                                (List.cons q_z
-                                (List.cons v_x
-                                (List.cons v_y
-                                (List.cons v_z
-                                (List.cons beta
-                                (List.cons f1
-                                (List.cons f2
-                                (List.cons f3
-                                (List.cons f4
-                                (List.cons vA
-                                (List.cons vB
-                                (List.cons wCut (List.cons V (List.cons g List.nil))))))))))))))))))))))
-                                (HQExpr.divPos (HQExpr.constZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))
-                                (Pos.xO (Pos.xO Pos.xH))) (HQExpr.varR 11) h_ge_5))
-                                True.intro))))))))))))))))))))))))
-    (List.cons QPoly.zero
-          (List.cons
-            (QPoly.mk Pos.xH
-              (List.cons
-                (Prod.mk (List.cons (Prod.mk 11 1) (List.cons (Prod.mk 12 1) List.nil)) (ZInt.neg Pos.xH))
-                (List.cons
-                  (Prod.mk (List.cons (Prod.mk 11 1) (List.cons (Prod.mk 13 1) List.nil)) (ZInt.neg Pos.xH))
-                  (List.cons
-                    (Prod.mk (List.cons (Prod.mk 11 1) (List.cons (Prod.mk 14 1) List.nil)) (ZInt.neg Pos.xH))
-                    (List.cons
-                      (Prod.mk (List.cons (Prod.mk 11 1) (List.cons (Prod.mk 15 1) List.nil))
-                        (ZInt.neg Pos.xH)) List.nil)))))
-            (List.cons
-              (QPoly.mk Pos.xH
-                (List.cons
-                  (Prod.mk (List.cons (Prod.mk 11 1) List.nil) (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))) List.nil))
-              List.nil)))
-    List.nil
-    (List.cons
-          (Prod.mk 5
-            (Prod.mk ZInt.zero
-              (Prod.mk Pos.xH
-                (List.cons
-                  (Prod.mk (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))
-                    (Prod.mk Pos.xH
-                      (QPoly.mk Pos.xH (List.cons (Prod.mk List.nil (ZInt.pos Pos.xH)) List.nil))))
-                  List.nil)))) List.nil)
+  let vars := envOf (List.cons beta (List.cons f1 (List.cons f2 (List.cons f3 (List.cons f4 List.nil)))))
+  verify_sos_ge vars (HQExpr.mul K4.b K4.lap) K4.nine
+    (List.cons (Prod.mk (HQExpr.sub K4.sum K4.zero) 0)
+      (List.cons (Prod.mk (HQExpr.sub K4.squares K4.one) 0) List.nil))
+    (And.intro (@eq_comp_zero vars K4.sum K4.zero 0 h_eq_1)
+      (And.intro (@eq_comp_zero vars K4.squares K4.one 0 h_eq_2) True.intro))
+    (List.cons (GeAtom.hyp (HQExpr.sub K4.b K4.bound)) List.nil)
+    (And.intro (@ge_from_hq_le vars K4.bound K4.b h_ge_5) True.intro)
+    (List.cons K4.c1 (List.cons K4.c2 List.nil)) List.nil
+    (List.cons (Prod.mk 0 (Prod.mk (ZInt.pos K4.four) (Prod.mk Pos.xH List.nil))) List.nil)
     (Eq.refl Bool.true)
 
 def k4_1plus3_prime_above_9_4_staged : Staged 0
@@ -8287,595 +6391,330 @@ def ftn_theorem :
 
 def ftn_theorem_staged := N1.atStage 4 ftn_theorem
 
-def NPos.{nu_u} : Polar.{nu_u} -> Type nu_u :=
-  fun X => N1.fst X
+def NPos.{u} (X : Polar.{u}) := N1.fst X
+def NNeg.{u} (X : Polar.{u}) := N1.fst (N1.snd X)
+def NClash.{u} (X : Polar.{u}) : NPos X → NNeg X → N1.Empty := N1.snd (N1.snd X)
 
-def NNeg.{nu_u} : Polar.{nu_u} -> Type nu_u :=
-  fun X => N1.fst (N1.snd X)
+def signedPoint.{u} (P F : Type u) (reject : F → N1.Empty) (s : θ) : Polar.{u} :=
+  let side (t : θ) := bySign t F F P
+  let clash : (t : θ) → side t → side (ε t) → N1.Empty
+    | .positive => fun _ r => reject r
+    | .neutral  => fun p _ => reject p
+    | .negative => fun p _ => reject p
+  ⟨side s, ⟨side (ε s), clash s⟩⟩
 
-def NClash.{nu_u} :
-    (X : Polar.{nu_u}) ->
-    NPos.{nu_u} X ->
-    NNeg.{nu_u} X ->
-    N1.Empty :=
-  fun X => N1.snd (N1.snd X)
+def ofPolarity.{u} : θ → Polar.{u} :=
+  signedPoint (N1.ULift.{0,u} N1.Unit) (N1.ULift.{0,u} N1.Empty) (fun | .up e => e)
 
-def Morphism.{nu_u} : Polar.{nu_u} -> Polar.{nu_u} -> Type nu_u :=
-  fun X Y =>
-    N1.Sig (NPos.{nu_u} X -> NPos.{nu_u} Y)
-        (fun (f : NPos.{nu_u} X -> NPos.{nu_u} Y) => N1.Sig
-          (NNeg.{nu_u} Y -> NNeg.{nu_u} X)
-          (fun (b : NNeg.{nu_u} Y -> NNeg.{nu_u} X) =>
-            (p : NPos.{nu_u} X) ->
-            (r : NNeg.{nu_u} Y) -> N1.Eq N1.Empty
-            (NClash.{nu_u} Y (f p) r) (NClash.{nu_u} X p (b r))))
+def groundPoint := signedPoint N1.Unit N1.Empty id
 
-def DN.{nu_u} : Type nu_u -> Type nu_u :=
-  fun P => Refutation.{nu_u} (Refutation.{nu_u} P)
+def Morphism.{u} (X Y : Polar.{u}) : Type u :=
+  N1.Sig (NPos X → NPos Y) fun f =>
+    N1.Sig (NNeg Y → NNeg X) fun g =>
+      (p : NPos X) → (r : NNeg Y) → N1.Eq N1.Empty (NClash Y (f p) r) (NClash X p (g r))
 
--- 6 Irreducible Primitives {𝒩⊤, 𝒩⊥, 𝒩⊗, 𝒩∘, 𝒩↑, 𝒩▸}:
-def NTop : Polar.{0} :=
-  ⟨N1.Unit, ⟨N1.Empty, fun (_ : N1.Unit) e => e⟩⟩
+def morphism.{u} {X Y : Polar.{u}} (f : NPos X → NPos Y) (g : NNeg Y → NNeg X) :
+    Morphism X Y :=
+  ⟨f, ⟨g, fun p r => N1.empty_elim _ (NClash Y (f p) r)⟩⟩
 
-def NDual.{nu_u} :
-    Polar.{nu_u} ->
-    Polar.{nu_u} :=
-  fun X =>
-    ⟨NNeg.{nu_u} X,
-      ⟨NPos.{nu_u} X,
-        fun r p => NClash.{nu_u} X p r⟩⟩
+def DN.{u} (P : Type u) := Refutation (Refutation P)
 
-def NTensor.{nu_u} :
-    Polar.{nu_u} ->
-    Polar.{nu_u} ->
-    Polar.{nu_u} :=
-  fun X Y =>
-    ⟨N1.Pair (NPos.{nu_u} X)
-        (NPos.{nu_u} Y),
-      ⟨N1.Sum (NNeg.{nu_u} X)
-          (NNeg.{nu_u} Y),
-        fun p s =>
-          @N1.sum_ind (NNeg.{nu_u} X)
-              (NNeg.{nu_u} Y)
-              (fun
-                (_ : N1.Sum (NNeg.{nu_u} X)
-                  (NNeg.{nu_u} Y)) => N1.Empty) s
-              (fun
-                (nx : NNeg.{nu_u} X) =>
-                NClash.{nu_u} X (N1.fst p) nx)
-              (fun
-                (ny : NNeg.{nu_u} Y) =>
-                NClash.{nu_u} Y (N1.snd p) ny)⟩⟩
+def NTop : Polar.{0} := groundPoint .positive
 
--- [PROVED | CertMLTT | U(u + 1)] 𝒩Id
-def NId.{nu_u} :
-    (X : Polar.{nu_u}) ->
-    Morphism.{nu_u} X X :=
-  fun X =>
-    ⟨fun p => p,
-      ⟨fun r => r,
-        fun p r =>
-          @N1.Eq.refl N1.Empty
-              (NClash.{nu_u} X
-                ((fun (p1 : NPos.{nu_u} X) => p1) p) r)⟩⟩
+def NDual.{u} (X : Polar.{u}) : Polar.{u} :=
+  ⟨NNeg X, ⟨NPos X, fun r p => NClash X p r⟩⟩
 
-def NId_staged.{nu_u} := N1.atStage 6 NId.{nu_u}
+def NTensor.{u} (X Y : Polar.{u}) : Polar.{u} :=
+  ⟨N1.Pair (NPos X) (NPos Y), ⟨N1.Sum (NNeg X) (NNeg Y), fun p r =>
+    match r with
+    | .inl rx => NClash X (N1.fst p) rx
+    | .inr ry => NClash Y (N1.snd p) ry⟩⟩
 
--- [PROVED | CertMLTT | U(u + 1)] 𝒩∘
-def NComp.{nu_u} :
-    (X : Polar.{nu_u}) ->
-    (Y : Polar.{nu_u}) ->
-    (Z : Polar.{nu_u}) ->
-    Morphism.{nu_u} X Y ->
-    Morphism.{nu_u} Y Z ->
-    Morphism.{nu_u} X Z :=
-  fun X Y Z m1 m2 =>
-    let f1 := (N1.fst m1);
-    let b1 := (N1.fst (N1.snd m1));
-    let c1 := (N1.snd (N1.snd m1));
-    let f2 := (N1.fst m2);
-    let b2 := (N1.fst (N1.snd m2));
-    let c2 := (N1.snd (N1.snd m2));
-    ⟨fun p => f2 (f1 p),
-      ⟨fun s => b1 (b2 s),
-        fun p s =>
-          N1.eq_ind N1.Empty (NClash.{nu_u} Y (f1 p) (b2 s))
-              (fun (e : N1.Empty)
-                (_ : N1.Eq N1.Empty
-                  (NClash.{nu_u} Y (f1 p) (b2 s)) e) => N1.Eq
-                N1.Empty (NClash.{nu_u} Z (f2 (f1 p)) s) e)
-              (c2 (f1 p) s) (NClash.{nu_u} X p (b1 (b2 s)))
-              (c1 p (b2 s))⟩⟩
+def NId.{u} (X : Polar.{u}) : Morphism X X :=
+  ⟨id, ⟨id, fun _ _ => N1.Eq.refl⟩⟩
 
-def NComp_staged.{nu_u} := N1.atStage 6 NComp.{nu_u}
+def NId_staged.{u} := N1.atStage 6 NId.{u}
 
--- [PROVED | CertMLTT | U(u + 1)] 𝒩⊥→
-def NDualMap.{nu_u} :
-    (X : Polar.{nu_u}) ->
-    (Y : Polar.{nu_u}) ->
-    Morphism.{nu_u} X Y ->
-    Morphism.{nu_u}
-        (NDual.{nu_u} Y)
-        (NDual.{nu_u} X) :=
-  fun X Y m =>
-    let f := (N1.fst m);
-    let b := (N1.fst (N1.snd m));
-    let c := (N1.snd (N1.snd m));
-    ⟨b,
-      ⟨f,
-        fun r p =>
-          N1.eq_ind N1.Empty (NClash.{nu_u} Y (f p) r)
-              (fun (e : N1.Empty)
-                (_ : N1.Eq N1.Empty
-                  (NClash.{nu_u} Y (f p) r) e) => N1.Eq
-                N1.Empty e (NClash.{nu_u} Y (f p) r))
-              (@N1.Eq.refl N1.Empty (NClash.{nu_u} Y (f p) r))
-              (NClash.{nu_u} X p (b r)) (c p r)⟩⟩
+def NComp.{u} (X Y Z : Polar.{u}) (f : Morphism X Y) (g : Morphism Y Z) : Morphism X Z :=
+  ⟨fun p => N1.fst g (N1.fst f p),
+   ⟨fun r => N1.fst (N1.snd f) (N1.fst (N1.snd g) r),
+    fun p r => N1.chain (N1.snd (N1.snd g) (N1.fst f p) r)
+      (N1.snd (N1.snd f) p (N1.fst (N1.snd g) r))⟩⟩
 
-def NDualMap_staged.{nu_u} := N1.atStage 6
-    NDualMap.{nu_u}
+def NComp_staged.{u} := N1.atStage 6 NComp.{u}
 
--- Cross-universe elevator `𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1}`:
-def Lift.{nu_u} :
-    Polar.{nu_u} ->
-    Polar.{max 1 (nu_u + 1)} :=
-  fun X =>
-    ⟨N1.Pair (Type nu_u) (NPos.{nu_u} X),
-      ⟨N1.Pair (Type nu_u) (NNeg.{nu_u} X),
-        fun p r => NClash.{nu_u} X (N1.snd p) (N1.snd r)⟩⟩
+def NDualMap.{u} (X Y : Polar.{u}) (m : Morphism X Y) : Morphism (NDual Y) (NDual X) :=
+  ⟨N1.fst (N1.snd m), ⟨N1.fst m, fun r p => N1.reverse (N1.snd (N1.snd m) p r)⟩⟩
 
--- Strict forward stage reflection `𝒩▸.{u}` (`s < t`, excluding circular `s < s`):
-def StageAdd : Nat -> Nat -> Nat :=
-  fun a b =>
-    N1.nat_ind (fun (_ : Nat) => Nat) a b (fun (nk : Nat) (ih : (fun (_ : Nat) => Nat) nk) => Nat.succ ih)
+def NDualMap_staged.{u} := N1.atStage 6 NDualMap.{u}
 
-def StageLT : Nat -> Nat -> Type 0 :=
-  fun s t => N1.Sig Nat (fun (g : Nat) => N1.Eq Nat (Nat.succ (StageAdd g s)) t)
+def Lift.{u} (X : Polar.{u}) : Polar.{u+1} :=
+  ⟨N1.Pair (Type u) (NPos X), ⟨N1.Pair (Type u) (NNeg X),
+    fun p r => NClash X (N1.snd p) (N1.snd r)⟩⟩
 
-def StageGuard.{nu_u} :
-    Nat ->
-    Nat ->
-    Polar.{nu_u} ->
-    Polar.{nu_u} :=
-  fun s t X =>
-    ⟨N1.Pair (StageLT s t)
-        (NPos.{nu_u} X),
-      ⟨N1.Sum (Refutation.{0} (StageLT s t))
-          (NNeg.{nu_u} X),
-        fun p r =>
-          @N1.sum_ind (Refutation.{0} (StageLT s t))
-              (NNeg.{nu_u} X)
-              (fun
-                (_ : N1.Sum (Refutation.{0} (StageLT s t))
-                  (NNeg.{nu_u} X)) => N1.Empty) r
-              (fun (nlt : Refutation.{0} (StageLT s t)) => nlt (N1.fst p))
-              (fun
-                (nx : NNeg.{nu_u} X) =>
-                NClash.{nu_u} X (N1.snd p) nx)⟩⟩
+def StageAdd := add
+def StageLT := LT
 
-def stage_add_succ_r :
-    (a : Nat) ->
-    (b : Nat) ->
-    N1.Eq Nat (StageAdd a (Nat.succ b)) (Nat.succ (StageAdd a b)) :=
-  fun a b =>
-    N1.nat_ind
-        (fun (x : Nat) => N1.Eq Nat (StageAdd x (Nat.succ b))
-          (Nat.succ (StageAdd x b))) a
-        (@N1.Eq.refl Nat (StageAdd 0 (Nat.succ b)))
-        (fun (x : Nat)
-          (ih :
-            (fun (x1 : Nat) => N1.Eq Nat (StageAdd x1 (Nat.succ b))
-              (Nat.succ (StageAdd x1 b))) x) => N1.eq_ind Nat
-          (StageAdd x (Nat.succ b))
-          (fun (y : Nat) (_ : N1.Eq Nat (StageAdd x (Nat.succ b)) y) => N1.Eq Nat
-            (Nat.succ (StageAdd x (Nat.succ b))) (Nat.succ y))
-          (@N1.Eq.refl Nat (Nat.succ (StageAdd x (Nat.succ b))))
-          (Nat.succ (StageAdd x b)) ih)
+def StageGuard.{u} (s t : Nat) (X : Polar.{u}) : Polar.{u} :=
+  ⟨N1.Pair (StageLT s t) (NPos X), ⟨N1.Sum (Refutation (StageLT s t)) (NNeg X), fun p r =>
+    match r with
+    | .inl deny => deny (N1.fst p)
+    | .inr rx => NClash X (N1.snd p) rx⟩⟩
 
-def stage_zero_ne_succ : (n : Nat) -> N1.Eq Nat (Nat.succ n) 0 -> N1.Empty :=
-  fun n h =>
-    N1.eq_ind Nat (Nat.succ n)
-        (fun (k : Nat) (_ : N1.Eq Nat (Nat.succ n) k) => N1.nat_ind (fun (_ : Nat) => Type 0) k N1.Empty
-          (fun (nk : Nat) (_ : (fun (_ : Nat) => Type 0) nk) => N1.Unit)) N1.Unit.tt 0 h
+def stage_add_succ_r := add_succ_r
+def stage_zero_ne_succ (n : Nat) (h : E (Nat.succ n) 0) := zero_ne_succ n (sym _ _ h)
+def stage_pred := pred_nat
+def stage_succ_inj := succ_inj_sym
+def stage_lt_unshift := lt_unshift
 
-def stage_pred : Nat -> Nat :=
-  fun n => N1.nat_ind (fun (_ : Nat) => Nat) n 0 (fun (k : Nat) (_ : (fun (_ : Nat) => Nat) k) => k)
+def StageGuard_irreflexive (s : Nat) (gap : StageLT s s) : N1.Empty :=
+  lt_ne gap N1.Eq.refl
 
-def stage_succ_inj : (a : Nat) -> (b : Nat) -> N1.Eq Nat (Nat.succ a) (Nat.succ b) -> N1.Eq Nat a b :=
-  fun a b h =>
-    N1.eq_ind Nat (Nat.succ a)
-        (fun (k : Nat) (_ : N1.Eq Nat (Nat.succ a) k) => N1.Eq Nat a (stage_pred k))
-        (@N1.Eq.refl Nat a) (Nat.succ b) h
+def StageGuard_irreflexive_staged := N1.atStage 6 StageGuard_irreflexive
 
-def stage_lt_unshift :
-    (s : Nat) ->
-    (t : Nat) ->
-    StageLT (Nat.succ s) (Nat.succ t) ->
-    StageLT s t :=
-  fun s t h =>
-    let g := (N1.fst h);
-    let e1 := (stage_succ_inj (StageAdd g (Nat.succ s)) t (N1.snd h));
-    ⟨g,
-      N1.eq_ind Nat (StageAdd g (Nat.succ s))
-          (fun (y : Nat) (_ : N1.Eq Nat (StageAdd g (Nat.succ s)) y) => N1.Eq Nat y t) e1
-          (Nat.succ (StageAdd g s)) (stage_add_succ_r g s)⟩
+def NZero := NDual NTop
 
--- [PROVED | CertMLTT | U(0)] 𝒩▸_irreflexive
-def StageGuard_irreflexive :
-    (s : Nat) -> StageLT s s -> N1.Empty :=
-  fun s =>
-    N1.nat_ind (fun (n : Nat) => StageLT n n -> N1.Empty) s
-        (fun (h : StageLT 0 0) => stage_zero_ne_succ
-          (StageAdd (N1.fst h) 0) (N1.snd h))
-        (fun (n : Nat) (ih : (fun (n1 : Nat) => StageLT n1 n1 -> N1.Empty) n)
-          (h : StageLT (Nat.succ n) (Nat.succ n)) => ih
-          (stage_lt_unshift n n h))
+def NPlus.{u} (X Y : Polar.{u}) := NDual (NTensor (NDual X) (NDual Y))
 
-def StageGuard_irreflexive_staged := N1.atStage 6
-    StageGuard_irreflexive
+def Lift_commutes_dual.{u} (X : Polar.{u}) :
+    N1.Pair (N1.Eq (Type (u+1)) (NPos (Lift (NDual X))) (NPos (NDual (Lift X))))
+            (N1.Eq (Type (u+1)) (NNeg (Lift (NDual X))) (NNeg (NDual (Lift X)))) :=
+  ⟨N1.Eq.refl, N1.Eq.refl⟩
 
--- Derived core (`𝒩₀`, `𝒩⊕`, elevator-dual commutation, `𝒩Build`, `𝒩Kill`):
-def NZero : Polar.{0} :=
-  NDual.{0}
-      NTop
+def Lift_commutes_dual_staged.{u} := N1.atStage 6 Lift_commutes_dual.{u}
 
-def NPlus.{nu_u} :
-    Polar.{nu_u} ->
-    Polar.{nu_u} ->
-    Polar.{nu_u} :=
-  fun X Y =>
-    NDual.{nu_u}
-        (NTensor.{nu_u}
-          (NDual.{nu_u} X)
-          (NDual.{nu_u} Y))
+def NBuild.{u} (X Y : Polar.{u}) (m : Morphism X Y) (stable : DN (NPos Y) → NPos Y)
+    (h : DN (NPos X)) : NPos Y :=
+  stable (fun deny => h (fun p => deny (N1.fst m p)))
 
--- [PROVED | CertMLTT | U(u + 2)] 𝒩↑_commutes_dual
-def Lift_commutes_dual.{nu_u} :
-    (X : Polar.{nu_u}) ->
-    N1.Pair
-        (N1.Eq (Type (max 1 (nu_u + 1)))
-          (NPos.{max 1 (nu_u + 1)}
-            (Lift.{nu_u}
-              (NDual.{nu_u} X)))
-          (NPos.{max 1 (nu_u + 1)}
-            (NDual.{max 1 (nu_u + 1)}
-              (Lift.{nu_u} X))))
-        (N1.Eq (Type (max 1 (nu_u + 1)))
-          (NNeg.{max 1 (nu_u + 1)}
-            (Lift.{nu_u}
-              (NDual.{nu_u} X)))
-          (NNeg.{max 1 (nu_u + 1)}
-            (NDual.{max 1 (nu_u + 1)}
-              (Lift.{nu_u} X)))) :=
-  fun X =>
-    ⟨@N1.Eq.refl (Type (max 1 (nu_u + 1)))
-        (NPos.{max 1 (nu_u + 1)}
-          (Lift.{nu_u}
-            (NDual.{nu_u} X))),
-      @N1.Eq.refl (Type (max 1 (nu_u + 1)))
-          (NNeg.{max 1 (nu_u + 1)}
-            (Lift.{nu_u}
-              (NDual.{nu_u} X)))⟩
+def NBuild_staged.{u} := N1.atStage 6 NBuild.{u}
 
-def Lift_commutes_dual_staged.{nu_u} := N1.atStage 6
-    Lift_commutes_dual.{nu_u}
+def NKill.{u} (X Y : Polar.{u}) (m : Morphism X Y) (h : DN (NPos X)) : Refutation (NNeg Y) :=
+  fun r => h (fun p => NClash Y (N1.fst m p) r)
 
--- [PROVED | CertMLTT | U(u + 1)] 𝒩Build
-def NBuild.{nu_u} :
-    (X : Polar.{nu_u}) ->
-    (Y : Polar.{nu_u}) ->
-    Morphism.{nu_u} X Y ->
-    (DN.{nu_u}
-          (NPos.{nu_u} Y) ->
-          NPos.{nu_u} Y) ->
-    DN.{nu_u} (NPos.{nu_u} X) ->
-    NPos.{nu_u} Y :=
-  fun X Y m stab nn_px =>
-    stab
-        (fun
-          (npy : Refutation.{nu_u}
-            (NPos.{nu_u} Y)) => nn_px
-          (fun (px : NPos.{nu_u} X) => npy ((N1.fst m) px)))
+def NKill_staged.{u} := N1.atStage 6 NKill.{u}
 
-def NBuild_staged.{nu_u} := N1.atStage 6 NBuild.{nu_u}
+def true_of_not_false : (b : N1.Bool) → Refutation (N1.Eq N1.Bool b .bfalse) → N1.Eq N1.Bool b .btrue
+  | .btrue, _ => N1.Eq.refl
+  | .bfalse, deny => N1.empty_elim _ (deny N1.Eq.refl)
 
--- [PROVED | CertMLTT | U(u + 1)] 𝒩Kill
-def NKill.{nu_u} :
-    (X : Polar.{nu_u}) ->
-    (Y : Polar.{nu_u}) ->
-    Morphism.{nu_u} X Y ->
-    DN.{nu_u} (NPos.{nu_u} X) ->
-    Refutation.{nu_u} (NNeg.{nu_u} Y) :=
-  fun X Y m nn_px ny =>
-    nn_px
-        (fun
-          (px : NPos.{nu_u} X) =>
-          NClash.{nu_u} Y ((N1.fst m) px) ny)
+def unrefutable_u0_proves_pi01.{u} (check : Nat → N1.Bool) (R : Type u)
+    (refute : N1.Sig Nat (fun n => N1.Eq N1.Bool (check n) .bfalse) → R)
+    (deny : Refutation R) (n : Nat) : N1.Eq N1.Bool (check n) .btrue :=
+  true_of_not_false (check n) (fun h => deny (refute ⟨n, h⟩))
 
-def NKill_staged.{nu_u} := N1.atStage 6 NKill.{nu_u}
+def unrefutable_u0_proves_pi01_staged.{u} := N1.atStage 6 unrefutable_u0_proves_pi01.{u}
 
--- [PROVED | CertMLTT | U(u + 1)] unrefutable_u0_proves_pi01
--- Unrefutable `U(0)` classifier decides `Pi^0_1`:
-def unrefutable_u0_proves_pi01.{nu_u} :
-    (check : Nat -> N1.Bool) ->
-    (Prov0_Neg : Type nu_u) ->
-    (N1.Sig Nat (fun (n : Nat) => N1.Eq N1.Bool (check n) N1.Bool.bfalse) -> Prov0_Neg) ->
-    Refutation.{nu_u} Prov0_Neg ->
-    (n : Nat) ->
-    N1.Eq N1.Bool (check n) N1.Bool.btrue :=
-  fun check Prov0_Neg s01 not_ref n =>
-    (N1.bool_ind (fun (b : N1.Bool) => N1.Eq N1.Bool (check n) b -> N1.Eq N1.Bool (check n) N1.Bool.btrue)
-          (check n) (fun (ht : N1.Eq N1.Bool (check n) N1.Bool.btrue) => ht)
-          (fun (hf : N1.Eq N1.Bool (check n) N1.Bool.bfalse) => N1.empty_elim
-            (N1.Eq N1.Bool (check n) N1.Bool.btrue)
-            (not_ref (s01 (@N1.Sig.mk Nat (fun (n1 : Nat) => N1.Eq N1.Bool (check n1) N1.Bool.bfalse) n hf)))))
-        (@N1.Eq.refl N1.Bool (check n))
+def IsEmptyObj.{u} (X : Polar.{u}) := N1.Pair (Refutation (NPos X)) (Refutation (NNeg X))
+def IsPosOnly.{u} (X : Polar.{u}) := Refutation (NNeg X)
 
-def unrefutable_u0_proves_pi01_staged.{nu_u} := N1.atStage 6 unrefutable_u0_proves_pi01.{nu_u}
+def IsSubSing.{u} (X : Polar.{u}) :=
+  N1.Pair ((a b : NPos X) → N1.Eq (NPos X) a b) ((a b : NNeg X) → N1.Eq (NNeg X) a b)
 
--- 6-Primitive Irreducibility witnesses (`𝒩⊤`, `𝒩⊥`, `𝒩⊗`, `𝒩∘`, `𝒩↑`, `𝒩▸`):
-def IsEmptyObj.{nu_u} : Polar.{nu_u} -> Type nu_u :=
-  fun X =>
-    N1.Pair (Refutation.{nu_u} (NPos.{nu_u} X))
-        (Refutation.{nu_u} (NNeg.{nu_u} X))
+def NDual_involution.{u} : (X : Polar.{u}) → N1.Eq Polar (NDual (NDual X)) X
+  | ⟨_, ⟨_, _⟩⟩ => N1.Eq.refl
 
-def IsPosOnly.{nu_u} : Polar.{nu_u} -> Type nu_u :=
-  fun X =>
-    Refutation.{nu_u} (NNeg.{nu_u} X)
+def LiftHom.{u} {X Y : Polar.{u}} (f : Morphism X Y) : Morphism (Lift X) (Lift Y) :=
+  morphism (fun p => ⟨N1.fst p, N1.fst f (N1.snd p)⟩)
+    (fun r => ⟨N1.fst r, N1.fst (N1.snd f) (N1.snd r)⟩)
 
-def IsSubSing.{nu_u} : Polar.{nu_u} -> Type nu_u :=
-  fun X =>
-    N1.Pair
-        ((a : NPos.{nu_u} X) ->
-          (b : NPos.{nu_u} X) -> N1.Eq
-          (NPos.{nu_u} X) a b)
-        ((a : NNeg.{nu_u} X) ->
-          (b : NNeg.{nu_u} X) -> N1.Eq
-          (NNeg.{nu_u} X) a b)
+def SameMap.{u} {X Y : Polar.{u}} (f g : Morphism X Y) :=
+  N1.Pair ((x : NPos X) → N1.Eq (NPos Y) (N1.fst f x) (N1.fst g x))
+    ((r : NNeg Y) → N1.Eq (NNeg X) (N1.fst (N1.snd f) r) (N1.fst (N1.snd g) r))
 
-def Nswap2 :
-    Morphism.{0}
-        (NPlus.{0}
-          NTop
-          NTop)
-        (NPlus.{0}
-          NTop
-          NTop) :=
-  ⟨fun s =>
-      @N1.sum_ind
-          (NNeg.{0}
-            (NDual.{0}
-              NTop))
-          (NNeg.{0}
-            (NDual.{0}
-              NTop))
-          (fun
-            (_ : N1.Sum
-              (NNeg.{0}
-                (NDual.{0}
-                  NTop))
-              (NNeg.{0}
-                (NDual.{0}
-                  NTop))) => N1.Sum N1.Unit N1.Unit) s
-          (fun
-            (xl : NNeg.{0}
-              (NDual.{0}
-                NTop)) => @N1.Sum.inr N1.Unit N1.Unit
-            N1.Unit.tt)
-          (fun
-            (xr : NNeg.{0}
-              (NDual.{0}
-                NTop)) => @N1.Sum.inl N1.Unit N1.Unit
-            N1.Unit.tt),
-    ⟨fun r => r,
-      fun p r =>
-        N1.empty_elim
-            (N1.Eq N1.Empty
-              (NClash.{0}
-                (NPlus.{0}
-                  NTop
-                  NTop)
-                ((fun
-                    (s : NPos.{0}
-                      (NPlus.{0}
-                        NTop
-                        NTop)) => @N1.sum_ind
-                    (NNeg.{0}
-                      (NDual.{0}
-                        NTop))
-                    (NNeg.{0}
-                      (NDual.{0}
-                        NTop))
-                    (fun
-                      (_ : N1.Sum
-                        (NNeg.{0}
-                          (NDual.{0}
-                            NTop))
-                        (NNeg.{0}
-                          (NDual.{0}
-                            NTop))) => N1.Sum N1.Unit
-                      N1.Unit) s
-                    (fun
-                      (xl : NNeg.{0}
-                        (NDual.{0}
-                          NTop)) => @N1.Sum.inr N1.Unit
-                      N1.Unit N1.Unit.tt)
-                    (fun
-                      (xr : NNeg.{0}
-                        (NDual.{0}
-                          NTop)) => @N1.Sum.inl N1.Unit
-                      N1.Unit N1.Unit.tt)) p) r)
-              (NClash.{0}
-                (NPlus.{0}
-                  NTop
-                  NTop) p
-                ((fun
-                    (r1 : NNeg.{0}
-                      (NPlus.{0}
-                        NTop
-                        NTop)) => r1) r))) (N1.fst r)⟩⟩
+def NTop_terminal (X : Polar.{0}) : Morphism X NTop :=
+  morphism (fun _ => N1.Unit.tt) (N1.empty_elim _)
 
--- [PROVED | CertMLTT | U(1)] 𝒩_generators_irreducible
+def NZero_initial (X : Polar.{0}) : Morphism NZero X :=
+  NDualMap _ _ (NTop_terminal (NDual X))
+
+def NTop_unique {X : Polar.{0}} (f : Morphism X NTop) : SameMap f (NTop_terminal X) :=
+  ⟨fun x => N1.unit_ind (fun u => N1.Eq N1.Unit u N1.Unit.tt) (N1.fst f x) N1.Eq.refl,
+   fun e => N1.empty_elim _ e⟩
+
+def NZero_unique {X : Polar.{0}} (f : Morphism NZero X) : SameMap f (NZero_initial X) :=
+  let h := NTop_unique (NDualMap _ _ f)
+  ⟨N1.snd h, N1.fst h⟩
+
+def NLeft.{u} (X Y : Polar.{u}) : Morphism (NTensor X Y) X :=
+  morphism (fun p => N1.fst p) N1.Sum.inl
+
+def NRight.{u} (X Y : Polar.{u}) : Morphism (NTensor X Y) Y :=
+  morphism (fun p => N1.snd p) N1.Sum.inr
+
+def NPair.{u} {Z X Y : Polar.{u}} (f : Morphism Z X) (g : Morphism Z Y) :
+    Morphism Z (NTensor X Y) :=
+  morphism (fun x => ⟨N1.fst f x, N1.fst g x⟩)
+    (fun | .inl r => N1.fst (N1.snd f) r | .inr r => N1.fst (N1.snd g) r)
+
+def NPair_beta.{u} {Z X Y : Polar.{u}} (f : Morphism Z X) (g : Morphism Z Y) :
+    N1.Pair (SameMap (NComp _ _ _ (NPair f g) (NLeft X Y)) f)
+            (SameMap (NComp _ _ _ (NPair f g) (NRight X Y)) g) :=
+  ⟨⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩, ⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩⟩
+
+def N1.pair_ext.{u} {A B : Type u} : (p q : N1.Pair A B) →
+    N1.Eq A (N1.fst p) (N1.fst q) → N1.Eq B (N1.snd p) (N1.snd q) → N1.Eq (N1.Pair A B) p q
+  | ⟨_, _⟩, ⟨_, _⟩, .refl, .refl => N1.Eq.refl
+
+def NPair_unique.{u} {Z X Y : Polar.{u}} (h : Morphism Z (NTensor X Y))
+    (f : Morphism Z X) (g : Morphism Z Y)
+    (l : SameMap (NComp _ _ _ h (NLeft X Y)) f)
+    (r : SameMap (NComp _ _ _ h (NRight X Y)) g) : SameMap h (NPair f g) :=
+  ⟨fun x => N1.pair_ext _ _ (N1.fst l x) (N1.fst r x),
+   fun | .inl a => N1.snd l a | .inr b => N1.snd r b⟩
+
+def NTensorMap.{u} {X Y A B : Polar.{u}} (f : Morphism X A) (g : Morphism Y B) :
+    Morphism (NTensor X Y) (NTensor A B) :=
+  NPair (NComp _ _ _ (NLeft X Y) f) (NComp _ _ _ (NRight X Y) g)
+
+def NInl.{u} (X Y : Polar.{u}) : Morphism X (NPlus X Y) :=
+  NDualMap _ _ (NLeft (NDual X) (NDual Y))
+
+def NInr.{u} (X Y : Polar.{u}) : Morphism Y (NPlus X Y) :=
+  NDualMap _ _ (NRight (NDual X) (NDual Y))
+
+def NCopair.{u} {Z X Y : Polar.{u}} (f : Morphism X Z) (g : Morphism Y Z) :
+    Morphism (NPlus X Y) Z :=
+  NDualMap _ _ (NPair (NDualMap _ _ f) (NDualMap _ _ g))
+
+def NCopair_beta.{u} {Z X Y : Polar.{u}} (f : Morphism X Z) (g : Morphism Y Z) :
+    N1.Pair (SameMap (NComp _ _ _ (NInl X Y) (NCopair f g)) f)
+            (SameMap (NComp _ _ _ (NInr X Y) (NCopair f g)) g) :=
+  ⟨⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩, ⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩⟩
+
+def NCopair_unique.{u} {Z X Y : Polar.{u}} (h : Morphism (NPlus X Y) Z)
+    (f : Morphism X Z) (g : Morphism Y Z)
+    (l : SameMap (NComp _ _ _ (NInl X Y) h) f)
+    (r : SameMap (NComp _ _ _ (NInr X Y) h) g) : SameMap h (NCopair f g) :=
+  let e := NPair_unique (NDualMap _ _ h) (NDualMap _ _ f) (NDualMap _ _ g)
+    ⟨N1.snd l, N1.fst l⟩ ⟨N1.snd r, N1.fst r⟩
+  ⟨N1.snd e, N1.fst e⟩
+
+def IsPosOnly.top : IsPosOnly NTop := id
+
+def IsPosOnly.tensor.{u} {X Y : Polar.{u}} (hx : IsPosOnly X) (hy : IsPosOnly Y) :
+    IsPosOnly (NTensor X Y)
+  | .inl r => hx r
+  | .inr r => hy r
+
+def IsEmptyObj.dual.{u} {X : Polar.{u}} (h : IsEmptyObj X) : IsEmptyObj (NDual X) :=
+  ⟨N1.snd h, N1.fst h⟩
+
+def IsEmptyObj.tensor.{u} {X Y : Polar.{u}} (hx : IsEmptyObj X) (hy : IsEmptyObj Y) :
+    IsEmptyObj (NTensor X Y) :=
+  ⟨fun p => N1.fst hx (N1.fst p), IsPosOnly.tensor (X := X) (Y := Y) (N1.snd hx) (N1.snd hy)⟩
+
+def IsSubSing.top : IsSubSing NTop :=
+  ⟨fun | .tt, .tt => N1.Eq.refl, fun e _ => N1.empty_elim _ e⟩
+
+def IsSubSing.dual.{u} {X : Polar.{u}} (h : IsSubSing X) : IsSubSing (NDual X) :=
+  ⟨N1.snd h, N1.fst h⟩
+
+def NComp_unit_left.{u} {X Y : Polar.{u}} (f : Morphism X Y) :
+    SameMap (NComp _ _ _ (NId X) f) f :=
+  ⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩
+
+def NComp_unit_right.{u} {X Y : Polar.{u}} (f : Morphism X Y) :
+    SameMap (NComp _ _ _ f (NId Y)) f :=
+  ⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩
+
+def NComp_assoc.{u} {W X Y Z : Polar.{u}} (f : Morphism W X) (g : Morphism X Y) (h : Morphism Y Z) :
+    SameMap (NComp _ _ _ (NComp _ _ _ f g) h) (NComp _ _ _ f (NComp _ _ _ g h)) :=
+  ⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩
+
+def signLE (s t : θ) :=
+  N1.Sum (N1.Eq θ s .negative) (N1.Sum (N1.Eq θ s t) (N1.Eq θ t .positive))
+
+def signLE_reverse {s t : θ} : signLE s t → signLE (ε t) (ε s)
+  | .inl h => .inr (.inr (N1.mapEq ε h))
+  | .inr (.inl h) => .inr (.inl (N1.reverse (N1.mapEq ε h)))
+  | .inr (.inr h) => .inl (N1.mapEq ε h)
+
+def rejectPoint.{u} (e : N1.ULift.{0,u} N1.Empty) : N1.Empty :=
+  match e with | .up x => x
+
+def pointLE.{u} : (s t : θ) → Morphism.{u} (ofPolarity s) (ofPolarity t) → signLE s t
+  | .negative, _, _ => .inl N1.Eq.refl
+  | _, .positive, _ => .inr (.inr N1.Eq.refl)
+  | .neutral, .neutral, _ => .inr (.inl N1.Eq.refl)
+  | .neutral, .negative, m => N1.empty_elim _ (rejectPoint (N1.fst (N1.snd m) (N1.ULift.up N1.Unit.tt)))
+  | .positive, .neutral, m => N1.empty_elim _ (rejectPoint (N1.fst m (N1.ULift.up N1.Unit.tt)))
+  | .positive, .negative, m => N1.empty_elim _ (rejectPoint (N1.fst m (N1.ULift.up N1.Unit.tt)))
+
+def realizeLE.{u} (s t : θ) (h : signLE s t) : Morphism.{u} (ofPolarity s) (ofPolarity t) :=
+  let unit := N1.ULift.up.{0,u} N1.Unit.tt
+  match h with
+  | .inl e => N1.eq_ind θ .negative (fun a _ => Morphism.{u} (ofPolarity a) (ofPolarity t))
+      (morphism (fun e => N1.empty_elim _ (rejectPoint e)) (fun _ => unit)) s (N1.reverse e)
+  | .inr (.inl e) => N1.eq_ind θ s (fun a _ => Morphism.{u} (ofPolarity s) (ofPolarity a))
+      (NId _) t e
+  | .inr (.inr e) => N1.eq_ind θ .positive (fun a _ => Morphism.{u} (ofPolarity s) (ofPolarity a))
+      (morphism (fun _ => unit) (fun e => N1.empty_elim _ (rejectPoint e))) t (N1.reverse e)
+
+def point_morphism.{u} (s t : θ) :
+    Equivalent (Morphism.{u} (ofPolarity s) (ofPolarity t)) (signLE s t) :=
+  ⟨pointLE s t, realizeLE s t⟩
+
+def bitSign : N1.Bool → θ
+  | .btrue  => .positive
+  | .bfalse => .negative
+
+def positiveBit (s : θ) : N1.Bool := bySign s .bfalse .bfalse .btrue
+
+def bit_roundtrip : (b : N1.Bool) → N1.Eq N1.Bool (positiveBit (bitSign b)) b
+  | .btrue => N1.Eq.refl
+  | .bfalse => N1.Eq.refl
+
+def bnot_sym (b : N1.Bool) := positiveBit (ε (bitSign b))
+
+def true_ne_false (h : N1.Eq N1.Bool .btrue .bfalse) : N1.Empty :=
+  N1.eq_ind N1.Bool .btrue (fun b _ => NPos (groundPoint (bitSign b))) N1.Unit.tt .bfalse h
+
+def epsilon_fixed : (s : θ) → N1.Eq θ s (ε s) → N1.Eq θ s .neutral
+  | .positive, h => N1.empty_elim _ (true_ne_false (N1.mapEq positiveBit h))
+  | .neutral, _ => N1.Eq.refl
+  | .negative, h => N1.empty_elim _ (true_ne_false (N1.reverse (N1.mapEq positiveBit h)))
+
+def bnot_sym_no_fix : (b : N1.Bool) → Refutation (N1.Eq N1.Bool b (bnot_sym b))
+  | .btrue => true_ne_false
+  | .bfalse => fun h => true_ne_false (N1.reverse h)
+
+def NTwo := NPlus NTop NTop
+
+def leftPoint : NPos NTwo := N1.Sum.inl N1.Unit.tt
+def rightPoint : NPos NTwo := N1.Sum.inr N1.Unit.tt
+
+def pointBit : NPos NTwo → N1.Bool
+  | .inl _ => .btrue
+  | .inr _ => .bfalse
+
+def Nswap2 : Morphism NTwo NTwo :=
+  morphism (fun p => N1.bool_ind (fun _ => NPos NTwo) (bnot_sym (pointBit p)) leftPoint rightPoint) id
+
+def points_distinct (h : N1.Eq (NPos NTwo) leftPoint rightPoint) : N1.Empty :=
+  true_ne_false (N1.mapEq pointBit h)
+
 def N_generators_irreducible :
-    N1.Pair
-        (Refutation.{0}
-          (IsEmptyObj.{0} NTop))
-        (N1.Pair
-          (Refutation.{0}
-            (IsPosOnly.{0} NZero))
-          (N1.Pair
-            (Refutation.{0}
-              (IsSubSing.{0}
-                (NPlus.{0}
-                  NTop
-                  NTop)))
-            (N1.Pair
-              (N1.Pair
-                (Refutation.{0}
-                  (N1.Eq (N1.Sum N1.Unit N1.Unit)
-                    ((N1.fst Nswap2)
-                      (@N1.Sum.inl
-                        (NNeg.{0}
-                          (NDual.{0}
-                            NTop))
-                        (NNeg.{0}
-                          (NDual.{0}
-                            NTop)) N1.Unit.tt))
-                    (@N1.Sum.inl N1.Unit N1.Unit N1.Unit.tt)))
-                (N1.Eq (N1.Sum N1.Unit N1.Unit)
-                  ((N1.fst
-                      (NComp.{0}
-                        (NPlus.{0}
-                          NTop
-                          NTop)
-                        (NPlus.{0}
-                          NTop
-                          NTop)
-                        (NPlus.{0}
-                          NTop
-                          NTop)
-                        Nswap2
-                        Nswap2))
-                    (@N1.Sum.inl
-                      (NNeg.{0}
-                        (NDual.{0}
-                          NTop))
-                      (NNeg.{0}
-                        (NDual.{0}
-                          NTop)) N1.Unit.tt))
-                  (@N1.Sum.inl N1.Unit N1.Unit N1.Unit.tt)))
-              (N1.Pair
-                (Refutation.{1}
-                  (IsSubSing.{1}
-                    (Lift.{0}
-                      NTop)))
-                ((s : Nat) -> N1.Pair
-                  (Refutation.{0}
-                    (IsEmptyObj.{0}
-                      (StageGuard.{0} s
-                        (Nat.succ s) NTop)))
-                  (Refutation.{0}
-                    (Morphism.{0}
-                      (StageGuard.{0} s
-                        (Nat.succ s) NTop)
-                      (StageGuard.{0} s s
-                        NTop)))))))) :=
-  ⟨fun h => (N1.fst h) N1.Unit.tt,
-    ⟨fun h => h N1.Unit.tt,
-      ⟨fun h =>
-          N1.eq_ind (N1.Sum N1.Unit N1.Unit) (@N1.Sum.inl N1.Unit N1.Unit N1.Unit.tt)
-              (fun (s : N1.Sum N1.Unit N1.Unit)
-                (_ : N1.Eq (N1.Sum N1.Unit N1.Unit) (@N1.Sum.inl N1.Unit N1.Unit N1.Unit.tt) s) => @N1.sum_ind
-                N1.Unit N1.Unit (fun (_ : N1.Sum N1.Unit N1.Unit) => Type 0) s (fun (xl : N1.Unit) => N1.Unit)
-                (fun (xr : N1.Unit) => N1.Empty)) N1.Unit.tt (@N1.Sum.inr N1.Unit N1.Unit N1.Unit.tt)
-              ((N1.fst h)
-                (@N1.Sum.inl
-                  (NNeg.{0}
-                    (NDual.{0}
-                      NTop))
-                  (NNeg.{0}
-                    (NDual.{0}
-                      NTop)) N1.Unit.tt)
-                (@N1.Sum.inr
-                  (NNeg.{0}
-                    (NDual.{0}
-                      NTop))
-                  (NNeg.{0}
-                    (NDual.{0}
-                      NTop)) N1.Unit.tt)),
-        ⟨⟨fun e =>
-              N1.eq_ind (N1.Sum N1.Unit N1.Unit) (@N1.Sum.inr N1.Unit N1.Unit N1.Unit.tt)
-                  (fun (s : N1.Sum N1.Unit N1.Unit)
-                    (_ : N1.Eq (N1.Sum N1.Unit N1.Unit) (@N1.Sum.inr N1.Unit N1.Unit N1.Unit.tt) s) =>
-                    @N1.sum_ind N1.Unit N1.Unit (fun (_ : N1.Sum N1.Unit N1.Unit) => Type 0) s
-                    (fun (xl : N1.Unit) => N1.Empty) (fun (xr : N1.Unit) => N1.Unit)) N1.Unit.tt
-                  (@N1.Sum.inl N1.Unit N1.Unit N1.Unit.tt) e,
-            @N1.Eq.refl (N1.Sum N1.Unit N1.Unit)
-                ((N1.fst
-                    (NComp.{0}
-                      (NPlus.{0}
-                        NTop
-                        NTop)
-                      (NPlus.{0}
-                        NTop
-                        NTop)
-                      (NPlus.{0}
-                        NTop
-                        NTop)
-                      Nswap2
-                      Nswap2))
-                  (@N1.Sum.inl
-                    (NNeg.{0}
-                      (NDual.{0}
-                        NTop))
-                    (NNeg.{0}
-                      (NDual.{0}
-                        NTop)) N1.Unit.tt))⟩,
-          ⟨fun h =>
-              N1.eq_ind (N1.Pair (Type 0) N1.Unit)
-                  (@N1.Sig.mk (Type 0) (fun (_ : Type 0) => N1.Unit) N1.Unit N1.Unit.tt)
-                  (fun (p : N1.Pair (Type 0) N1.Unit)
-                    (_ : N1.Eq (N1.Pair (Type 0) N1.Unit)
-                      (@N1.Sig.mk (Type 0) (fun (_ : Type 0) => N1.Unit) N1.Unit N1.Unit.tt) p) => N1.fst p)
-                  N1.Unit.tt (@N1.Sig.mk (Type 0) (fun (_ : Type 0) => N1.Unit) N1.Empty N1.Unit.tt)
-                  ((N1.fst h)
-                    (@N1.Sig.mk (Type 0)
-                      (fun
-                        (_ : Type 0) => NPos.{0}
-                        NTop) N1.Unit N1.Unit.tt)
-                    (@N1.Sig.mk (Type 0)
-                      (fun
-                        (_ : Type 0) => NPos.{0}
-                        NTop) N1.Empty N1.Unit.tt)),
-            fun s =>
-              ⟨fun h =>
-                  (N1.fst h)
-                      (@N1.Sig.mk (StageLT s (Nat.succ s))
-                        (fun
-                          (_ : StageLT s (Nat.succ s)) =>
-                          NPos.{0}
-                          NTop)
-                        (@N1.Sig.mk Nat
-                          (fun (g : Nat) => N1.Eq Nat (Nat.succ (StageAdd g s))
-                            (Nat.succ s)) 0 (@N1.Eq.refl Nat (Nat.succ (StageAdd 0 s))))
-                        N1.Unit.tt),
-                fun m =>
-                  StageGuard_irreflexive s
-                      (N1.fst
-                        ((N1.fst m)
-                          (@N1.Sig.mk (StageLT s (Nat.succ s))
-                            (fun
-                              (_ : StageLT s (Nat.succ s)) =>
-                              NPos.{0}
-                              NTop)
-                            (@N1.Sig.mk Nat
-                              (fun (g : Nat) => N1.Eq Nat (Nat.succ (StageAdd g s))
-                                (Nat.succ s)) 0
-                              (@N1.Eq.refl Nat (Nat.succ (StageAdd 0 s))))
-                            N1.Unit.tt)))⟩⟩⟩⟩⟩⟩
+    N1.Pair (Refutation (IsEmptyObj NTop))
+    (N1.Pair (Refutation (IsPosOnly NZero))
+    (N1.Pair (Refutation (IsSubSing NTwo))
+    (N1.Pair
+      (N1.Pair (Refutation (N1.Eq (NPos NTwo) (N1.fst Nswap2 leftPoint) leftPoint))
+        (N1.Eq (NPos NTwo) (N1.fst (NComp NTwo NTwo NTwo Nswap2 Nswap2) leftPoint) leftPoint))
+    (N1.Pair (Refutation (IsSubSing (Lift NTop)))
+      ((s : Nat) → N1.Pair (Refutation (IsEmptyObj (StageGuard s (Nat.succ s) NTop)))
+        (Refutation (Morphism (StageGuard s (Nat.succ s) NTop) (StageGuard s s NTop)))))))) :=
+  ⟨fun h => N1.fst h N1.Unit.tt,
+  ⟨fun h => h N1.Unit.tt,
+  ⟨fun h => points_distinct (N1.fst h leftPoint rightPoint),
+  ⟨⟨fun h => points_distinct (N1.reverse h), N1.Eq.refl⟩,
+  ⟨fun h => N1.eq_ind (NPos (Lift NTop)) ⟨N1.Unit, N1.Unit.tt⟩ (fun p _ => N1.fst p)
+      N1.Unit.tt ⟨N1.Empty, N1.Unit.tt⟩ (N1.fst h ⟨N1.Unit, N1.Unit.tt⟩ ⟨N1.Empty, N1.Unit.tt⟩),
+   fun s =>
+    let p : NPos (StageGuard s (Nat.succ s) NTop) := ⟨⟨0, N1.Eq.refl⟩, N1.Unit.tt⟩
+    ⟨fun h => N1.fst h p, fun m => StageGuard_irreflexive s (N1.fst (N1.fst m p))⟩⟩⟩⟩⟩⟩
 
-def N_generators_irreducible_staged := N1.atStage 6
-    N_generators_irreducible
+def N_generators_irreducible_staged := N1.atStage 6 N_generators_irreducible
 
 def N_U.{nu_u} : Polar.{max 1 (nu_u + 1)} :=
   ⟨Type nu_u, ⟨Refutation.{max 1 (nu_u + 1)} (Type nu_u), fun A nA => nA A⟩⟩
@@ -8887,6 +6726,20 @@ def travel (s : Nat) : (n : Nat) → N1.NatLt s (Nat.succ (StageAdd n s)) :=
 def asLater {s t : Nat} (d : StageLT s t) : N1.NatLt s t :=
   N1.eq_ind Nat (Nat.succ (StageAdd (N1.fst d) s)) (fun n _ => N1.NatLt s n)
     (travel s (N1.fst d)) t (N1.snd d)
+
+def asGap {s t : Nat} (later : N1.NatLt s t) : StageLT s t :=
+  let gap := N1.NatLe.rec (motive := fun j _ => LE (Nat.succ s) j)
+    ⟨0, N1.Eq.refl⟩ (fun j _ h => le_step _ j h) later
+  ⟨N1.fst gap, N1.chain (N1.reverse (add_succ_r (N1.fst gap) s)) (N1.snd gap)⟩
+
+def Binding.{u} {s : Nat} {P : Type u} (t : Nat) (p : N1.Staged s P) :=
+  N1.Sig (N1.NatLt s t) fun later =>
+    N1.Eq P (N1.Staged.proof (N1.Staged.reflect later p)) (N1.Staged.proof p)
+
+def binding_exact.{u} {s : Nat} {P : Type u} (t : Nat) (p : N1.Staged s P) :
+    Equivalent (Binding t p) (StageLT s t) :=
+  ⟨fun bound => asGap (N1.fst bound), fun gap =>
+    ⟨asLater gap, match p with | .mk _ => N1.Eq.refl⟩⟩
 
 def testify.{i} {s t : Nat} {P : Type i} (gap : StageLT s t) (p : N1.Staged s P) :
     N1.Pair (StageLT s t) (N1.Staged t P) :=
@@ -8961,14 +6814,9 @@ def HQ_V2_Bundle : Type 0 :=
 def ftn_v2_stage6_core :
     N1.Pair (N1.PropWitness.{_, 0} ftn_theorem)
         (N1.Pair HQ_V2_Bundle Polar.{1}) :=
-  ⟨@N1.PropWitness.witness.{_, 0} _ ftn_theorem,
+  ⟨N1.PropWitness.witness,
     ⟨⟨N1.PropLift.mk k4_1plus3_prime_above_9_4_staged.proof,
-        ⟨N1.PropLift.mk ftn2_compass_sos_staged.proof,
-          ⟨N1.PropLift.mk ftn2_s4_refolds_staged.proof,
-            ⟨N1.PropLift.mk ftn2_laver_self_dist_staged.proof,
-              ⟨N1.PropLift.mk ftn2_hopf_s1_fiber_staged.proof,
-                N1.PropLift.mk ftn2_lyap_sink_sos_staged.proof⟩⟩⟩⟩⟩,
-      N_U.{0}⟩⟩
+      ⟨hq_compass, ⟨hq_s4, ⟨hq_laver, ⟨hq_hopf, hq_sink⟩⟩⟩⟩⟩, N_U.{0}⟩⟩
 
 def ftn_v2_stage6_core_staged := N1.atStage 6 ftn_v2_stage6_core
 
@@ -8990,273 +6838,41 @@ def ref_stage6 : N1.Pair (N1.PropWitness.{_, 0} ftn_theorem)
     (N1.Pair HQ_V2_Bundle Polar.{1}) :=
   N1.Staged.proof ref_stage6_staged
 
--- [PROVED | CertMLTT | U(0)] ftn_v2_consistent
-def ftn_v2_consistent :
-    Refutation.{0}
-        (Morphism.{0}
-          NTop NZero) :=
-  fun m => (N1.fst m) N1.Unit.tt
+def polarClosure.{u} (X : Polar.{u}) (p : NPos X) :
+    N1.Pair (Refutation (Morphism X (NDual X))) (Morphism (NDual X) X) :=
+  ⟨fun m => NClash X p (N1.fst m p), morphism (fun _ => p) (fun _ => p)⟩
+
+def ftn_v2_consistent : Refutation (Morphism NTop NZero) :=
+  N1.fst (polarClosure NTop N1.Unit.tt)
 
 def ftn_v2_consistent_staged := N1.atStage 7 ftn_v2_consistent
 
--- [PROVED | CertMLTT | U(0)] ftn_v2_explosion
-def ftn_v2_explosion :
-    Morphism.{0} NZero
-        NTop :=
-  ⟨fun e =>
-      N1.empty_elim
-          (NPos.{0}
-            NTop) e,
-    ⟨fun e =>
-        N1.empty_elim
-            (NNeg.{0}
-              NZero) e,
-      fun e r =>
-        N1.empty_elim
-            (N1.Eq N1.Empty
-              (NClash.{0}
-                NTop
-                ((fun
-                    (e1 : NPos.{0}
-                      NZero) => N1.empty_elim
-                    (NPos.{0}
-                      NTop) e1) e) r)
-              (NClash.{0}
-                NZero e
-                ((fun
-                    (e1 : NNeg.{0}
-                      NTop) => N1.empty_elim
-                    (NNeg.{0}
-                      NZero) e1) r))) e⟩⟩
+def ftn_v2_explosion : Morphism NZero NTop := N1.snd (polarClosure NTop N1.Unit.tt)
 
 def ftn_v2_explosion_staged := N1.atStage 7 ftn_v2_explosion
 
--- [PROVED | CertMLTT | U(0)] ftn_v2_theorem
 def ftn_v2_theorem :
     N1.Pair (N1.PropWitness.{_, 0} ftn_v2_stage6_core)
-        (N1.Pair
-          (Refutation.{0}
-            (Morphism.{0}
-              NTop
-              NZero))
-          (Morphism.{0}
-            NZero NTop))
-        :=
-  ⟨@N1.PropWitness.witness.{_, 0} _ ftn_v2_stage6_core,
-    ⟨ftn_v2_consistent, ftn_v2_explosion⟩⟩
+      (N1.Pair (Refutation (Morphism NTop NZero)) (Morphism NZero NTop)) :=
+  ⟨N1.PropWitness.witness, polarClosure NTop N1.Unit.tt⟩
 
 def ftn_v2_theorem_staged := N1.atStage 7 ftn_v2_theorem
 
--- [PARADOX PROBE BLOCKED] ftn_v2_girard_blocked : Type mismatch: inferred type is not convertible/subtype of expected type
+def reflect6.{u} {P : Type u} (proof : N1.Staged 6 P) : N1.Staged 8 P :=
+  N1.Staged.reflect (N1.NatLe.step 7 7 (N1.NatLe.refl 7)) proof
 
--- [LOB ARROW-OF-TIME GUARD BLOCKED] ftn_v2_lob_blocked : stage 7 cannot reflect stage 7 (requires s < t)
+def irreducible_staged := reflect6 N_generators_irreducible_staged
+def irreducible := N1.Staged.proof irreducible_staged
 
--- [PROVED | CertReflected] irreducible from 𝒩_generators_irreducible (Stage 6 -> Stage 8)
-def irreducible_staged : N1.Staged 8
-    (N1.Pair
-      (Refutation.{0}
-        (IsEmptyObj.{0} NTop))
-      (N1.Pair
-        (Refutation.{0}
-          (IsPosOnly.{0} NZero))
-        (N1.Pair
-          (Refutation.{0}
-            (IsSubSing.{0}
-              (NPlus.{0}
-                NTop
-                NTop)))
-          (N1.Pair
-            (N1.Pair
-              (Refutation.{0}
-                (N1.Eq (N1.Sum N1.Unit N1.Unit)
-                  ((N1.fst Nswap2)
-                    (@N1.Sum.inl
-                      (NNeg.{0}
-                        (NDual.{0}
-                          NTop))
-                      (NNeg.{0}
-                        (NDual.{0}
-                          NTop)) N1.Unit.tt))
-                  (@N1.Sum.inl N1.Unit N1.Unit N1.Unit.tt)))
-              (N1.Eq (N1.Sum N1.Unit N1.Unit)
-                ((N1.fst
-                    (NComp.{0}
-                      (NPlus.{0}
-                        NTop
-                        NTop)
-                      (NPlus.{0}
-                        NTop
-                        NTop)
-                      (NPlus.{0}
-                        NTop
-                        NTop)
-                      Nswap2
-                      Nswap2))
-                  (@N1.Sum.inl
-                    (NNeg.{0}
-                      (NDual.{0}
-                        NTop))
-                    (NNeg.{0}
-                      (NDual.{0}
-                        NTop)) N1.Unit.tt))
-                (@N1.Sum.inl N1.Unit N1.Unit N1.Unit.tt)))
-            (N1.Pair
-              (Refutation.{1}
-                (IsSubSing.{1}
-                  (Lift.{0}
-                    NTop)))
-              ((s : Nat) -> N1.Pair
-                (Refutation.{0}
-                  (IsEmptyObj.{0}
-                    (StageGuard.{0} s
-                      (Nat.succ s) NTop)))
-                (Refutation.{0}
-                  (Morphism.{0}
-                    (StageGuard.{0} s
-                      (Nat.succ s) NTop)
-                    (StageGuard.{0} s s
-                      NTop))))))))) :=
-  N1.Staged.reflect
-      (N1.NatLe.step 7 7 (N1.NatLe.refl 7))
-      N_generators_irreducible_staged
+def closure_staged := N1.Staged.reflect (N1.NatLe.refl 8) ftn_v2_theorem_staged
+def closure := N1.Staged.proof closure_staged
 
-def irreducible : N1.Pair
-    (Refutation.{0}
-      (IsEmptyObj.{0} NTop))
-    (N1.Pair
-      (Refutation.{0}
-        (IsPosOnly.{0} NZero))
-      (N1.Pair
-        (Refutation.{0}
-          (IsSubSing.{0}
-            (NPlus.{0}
-              NTop
-              NTop)))
-        (N1.Pair
-          (N1.Pair
-            (Refutation.{0}
-              (N1.Eq (N1.Sum N1.Unit N1.Unit)
-                ((N1.fst Nswap2)
-                  (@N1.Sum.inl
-                    (NNeg.{0}
-                      (NDual.{0}
-                        NTop))
-                    (NNeg.{0}
-                      (NDual.{0}
-                        NTop)) N1.Unit.tt))
-                (@N1.Sum.inl N1.Unit N1.Unit N1.Unit.tt)))
-            (N1.Eq (N1.Sum N1.Unit N1.Unit)
-              ((N1.fst
-                  (NComp.{0}
-                    (NPlus.{0}
-                      NTop
-                      NTop)
-                    (NPlus.{0}
-                      NTop
-                      NTop)
-                    (NPlus.{0}
-                      NTop
-                      NTop)
-                    Nswap2
-                    Nswap2))
-                (@N1.Sum.inl
-                  (NNeg.{0}
-                    (NDual.{0}
-                      NTop))
-                  (NNeg.{0}
-                    (NDual.{0}
-                      NTop)) N1.Unit.tt))
-              (@N1.Sum.inl N1.Unit N1.Unit N1.Unit.tt)))
-          (N1.Pair
-            (Refutation.{1}
-              (IsSubSing.{1}
-                (Lift.{0}
-                  NTop)))
-            ((s : Nat) -> N1.Pair
-              (Refutation.{0}
-                (IsEmptyObj.{0}
-                  (StageGuard.{0} s
-                    (Nat.succ s) NTop)))
-              (Refutation.{0}
-                (Morphism.{0}
-                  (StageGuard.{0} s
-                    (Nat.succ s) NTop)
-                  (StageGuard.{0} s s
-                    NTop)))))))) :=
-  N1.Staged.proof irreducible_staged
+def elevator_staged.{u} := reflect6 Lift_commutes_dual_staged.{u}
+def elevator.{u} := N1.Staged.proof elevator_staged.{u}
 
--- [PROVED | CertReflected] closure from ftn_v2_theorem (Stage 7 -> Stage 8)
-def closure_staged : N1.Staged 8
-    (N1.Pair (N1.PropWitness.{_, 0} ftn_v2_stage6_core)
-      (N1.Pair
-        (Refutation.{0}
-          (Morphism.{0}
-            NTop NZero))
-        (Morphism.{0} NZero
-          NTop))) :=
-  N1.Staged.reflect (N1.NatLe.refl 8) ftn_v2_theorem_staged
+def pi01_staged.{u} := reflect6 unrefutable_u0_proves_pi01_staged.{u}
+def pi01.{u} := N1.Staged.proof pi01_staged.{u}
 
-def closure : N1.Pair (N1.PropWitness.{_, 0} ftn_v2_stage6_core)
-    (N1.Pair
-      (Refutation.{0}
-        (Morphism.{0}
-          NTop NZero))
-      (Morphism.{0} NZero
-        NTop)) :=
-  N1.Staged.proof closure_staged
-
--- [PROVED | CertReflected] elevator from 𝒩↑_commutes_dual (Stage 6 -> Stage 8)
-def elevator_staged.{nu_u} : N1.Staged 8
-    ((X : Polar.{nu_u}) -> N1.Pair
-      (N1.Eq (Type (max 1 (nu_u + 1)))
-        (NPos.{max 1 (nu_u + 1)}
-          (Lift.{nu_u}
-            (NDual.{nu_u} X)))
-        (NPos.{max 1 (nu_u + 1)}
-          (NDual.{max 1 (nu_u + 1)}
-            (Lift.{nu_u} X))))
-      (N1.Eq (Type (max 1 (nu_u + 1)))
-        (NNeg.{max 1 (nu_u + 1)}
-          (Lift.{nu_u}
-            (NDual.{nu_u} X)))
-        (NNeg.{max 1 (nu_u + 1)}
-          (NDual.{max 1 (nu_u + 1)}
-            (Lift.{nu_u} X))))) :=
-  N1.Staged.reflect
-      (N1.NatLe.step 7 7 (N1.NatLe.refl 7))
-      Lift_commutes_dual_staged.{nu_u}
-
-def elevator.{nu_u} : (X : Polar.{nu_u}) -> N1.Pair
-    (N1.Eq (Type (max 1 (nu_u + 1)))
-      (NPos.{max 1 (nu_u + 1)}
-        (Lift.{nu_u}
-          (NDual.{nu_u} X)))
-      (NPos.{max 1 (nu_u + 1)}
-        (NDual.{max 1 (nu_u + 1)}
-          (Lift.{nu_u} X))))
-    (N1.Eq (Type (max 1 (nu_u + 1)))
-      (NNeg.{max 1 (nu_u + 1)}
-        (Lift.{nu_u}
-          (NDual.{nu_u} X)))
-      (NNeg.{max 1 (nu_u + 1)}
-        (NDual.{max 1 (nu_u + 1)}
-          (Lift.{nu_u} X)))) :=
-  N1.Staged.proof elevator_staged.{nu_u}
-
--- [PROVED | CertReflected] pi01 from unrefutable_u0_proves_pi01 (Stage 6 -> Stage 8)
-def pi01_staged.{nu_u} : N1.Staged 8
-    ((check : Nat -> N1.Bool) -> (Prov0_Neg : Type nu_u) ->
-      (N1.Sig Nat (fun (n : Nat) => N1.Eq N1.Bool (check n) N1.Bool.bfalse) -> Prov0_Neg) ->
-      Refutation.{nu_u} Prov0_Neg -> (n : Nat) -> N1.Eq N1.Bool (check n) N1.Bool.btrue) :=
-  N1.Staged.reflect
-      (N1.NatLe.step 7 7 (N1.NatLe.refl 7)) unrefutable_u0_proves_pi01_staged.{nu_u}
-
-def pi01.{nu_u} : (check : Nat -> N1.Bool) -> (Prov0_Neg : Type nu_u) ->
-    (N1.Sig Nat (fun (n : Nat) => N1.Eq N1.Bool (check n) N1.Bool.bfalse) -> Prov0_Neg) ->
-    Refutation.{nu_u} Prov0_Neg -> (n : Nat) -> N1.Eq N1.Bool (check n) N1.Bool.btrue :=
-  N1.Staged.proof pi01_staged.{nu_u}
-
--- [PROVED | CertMLTT | U(0)] scaffold_witnesses
 def scaffold_witnesses :
     N1.Pair (N1.PropWitness.{_, 0} N_generators_irreducible)
         (N1.Pair (N1.PropWitness.{_, 0} ftn_v2_theorem)
@@ -9270,149 +6886,102 @@ def scaffold_witnesses :
 
 def scaffold_witnesses_staged := N1.atStage 8 scaffold_witnesses
 
--- [PROVED | CertMLTT | U(u + 1)] downward_refutation_collapse
-def downward_refutation_collapse.{nu_u} :
-    (X : Polar.{nu_u}) ->
-    Refutation.{max 1 (nu_u + 1)} (N1.fst (N1.snd (Lift.{nu_u} X))) ->
-    Refutation.{nu_u} (N1.fst (N1.snd X)) :=
-  fun X deny r =>
-    deny (@N1.Sig.mk (Type nu_u) (fun (_ : Type nu_u) => N1.fst (N1.snd X)) (N1.fst X) r)
+def LiftMap.{u} : Type (u+1) :=
+  (X : Polar.{u}) → N1.Pair (NPos X → NPos (Lift X)) (NNeg X → NNeg (Lift X))
 
-def downward_refutation_collapse_staged.{nu_u} := N1.atStage 8 downward_refutation_collapse.{nu_u}
+def lift_witnesses.{u} : LiftMap.{u} :=
+  fun X => ⟨fun p => ⟨NPos X, p⟩, fun r => ⟨NPos X, r⟩⟩
 
--- [PROVED | CertMLTT | U(u)] downward_pi01_collapse
-def downward_pi01_collapse.{nu_u} :
-    (b : N1.Bool) ->
-    Refutation.{nu_u}
-        (Refutation.{nu_u} (@N1.ULift.{0, nu_u} (N1.Eq N1.Bool b N1.Bool.btrue))) ->
-    N1.Eq N1.Bool b N1.Bool.btrue :=
-  fun b nn_eq =>
-    (N1.bool_ind
-          (fun (x : N1.Bool) => Refutation.{nu_u}
-            (Refutation.{nu_u} (@N1.ULift.{0, nu_u} (N1.Eq N1.Bool x N1.Bool.btrue))) -> N1.Eq
-            N1.Bool x N1.Bool.btrue) b
-          (fun
-            (_ : Refutation.{nu_u}
-              (Refutation.{nu_u}
-                (@N1.ULift.{0, nu_u} (N1.Eq N1.Bool N1.Bool.btrue N1.Bool.btrue)))) => @N1.Eq.refl N1.Bool
-            N1.Bool.btrue)
-          (fun
-            (nn_ft : Refutation.{nu_u}
-              (Refutation.{nu_u}
-                (@N1.ULift.{0, nu_u} (N1.Eq N1.Bool N1.Bool.bfalse N1.Bool.btrue)))) => N1.empty_elim
-            (N1.Eq N1.Bool N1.Bool.bfalse N1.Bool.btrue)
-            (nn_ft
-              (fun
-                (h : @N1.ULift.{0, nu_u} (N1.Eq N1.Bool N1.Bool.bfalse N1.Bool.btrue)) => N1.eq_ind N1.Bool
-                N1.Bool.bfalse
-                (fun (y : N1.Bool) (_ : N1.Eq N1.Bool N1.Bool.bfalse y) => N1.bool_ind
-                  (fun (_ : N1.Bool) => Type 0) y N1.Empty N1.Unit) N1.Unit.tt N1.Bool.btrue
-                (N1.ULift.rec (motive := fun _ => _) (fun value => value) h))))) nn_eq
+def lift_witnesses_staged.{u} := N1.atStage 8 lift_witnesses.{u}
 
-def downward_pi01_collapse_staged.{nu_u} := N1.atStage 8 downward_pi01_collapse.{nu_u}
+def downward_refutation_collapse.{u} (X : Polar.{u}) (deny : Refutation (NNeg (Lift X))) :
+    Refutation (NNeg X) :=
+  fun r => deny (N1.snd (lift_witnesses X) r)
 
-def bnot_sym : N1.Bool -> N1.Bool :=
-  fun b => N1.bool_ind (fun (_ : N1.Bool) => N1.Bool) b N1.Bool.bfalse N1.Bool.btrue
+def downward_refutation_collapse_staged.{u} := N1.atStage 8 downward_refutation_collapse.{u}
 
--- [PROVED | CertMLTT | U(0)] bnot_sym_no_fix
-def bnot_sym_no_fix : (b : N1.Bool) -> N1.Eq N1.Bool b (bnot_sym b) -> N1.Empty :=
-  fun b h =>
-    (N1.bool_ind (fun (x : N1.Bool) => N1.Eq N1.Bool x (bnot_sym x) -> N1.Empty) b
-          (fun
-            (ht : N1.Eq N1.Bool N1.Bool.btrue (bnot_sym N1.Bool.btrue)) => N1.eq_ind
-            N1.Bool N1.Bool.btrue
-            (fun (y : N1.Bool) (_ : N1.Eq N1.Bool N1.Bool.btrue y) => N1.bool_ind
-              (fun (_ : N1.Bool) => Type 0) y N1.Unit N1.Empty) N1.Unit.tt N1.Bool.bfalse ht)
-          (fun
-            (hf : N1.Eq N1.Bool N1.Bool.bfalse (bnot_sym N1.Bool.bfalse)) => N1.eq_ind
-            N1.Bool N1.Bool.bfalse
-            (fun (y : N1.Bool) (_ : N1.Eq N1.Bool N1.Bool.bfalse y) => N1.bool_ind
-              (fun (_ : N1.Bool) => Type 0) y N1.Empty N1.Unit) N1.Unit.tt N1.Bool.btrue hf)) h
+def downward_pi01_collapse.{u} : (b : N1.Bool) → DN (N1.ULift.{0,u} (N1.Eq N1.Bool b .btrue)) →
+    N1.Eq N1.Bool b .btrue
+  | .btrue, _ => N1.Eq.refl
+  | .bfalse, h => N1.empty_elim _ (h (fun | .up e => true_ne_false (N1.reverse e)))
+
+def downward_pi01_collapse_staged.{u} := N1.atStage 8 downward_pi01_collapse.{u}
 
 def bnot_sym_no_fix_staged := N1.atStage 8 bnot_sym_no_fix
 
--- [PROVED | CertMLTT | U(u + 1)] asymmetry_cantor_escape
-def asymmetry_cantor_escape.{nu_u} :
-    (A : Type nu_u) ->
-    (f : A -> A -> N1.Bool) ->
-    Refutation.{nu_u}
-        ((g : A -> N1.Bool) -> N1.Sig A (fun (a : A) => (x : A) -> N1.Eq N1.Bool (f a x) (g x))) :=
-  fun A f surj =>
-    let diag : (A -> N1.Bool) := ((fun (x : A) => bnot_sym (f x x)));
-    let hit := (surj diag);
-    let a := (N1.fst hit);
-    bnot_sym_no_fix (f a a) ((N1.snd hit) a)
+def Covers.{u,v,w} {A : Type u} {B : Type v} (R : B → B → Type w) (f : A → A → B) :=
+  (g : A → B) → N1.Sig A (fun a => (x : A) → R (f a x) (g x))
 
-def asymmetry_cantor_escape_staged.{nu_u} := N1.atStage 8 asymmetry_cantor_escape.{nu_u}
+def diagonal.{u,v,w} {A : Type u} {B : Type v} (R : B → B → Type w) (f : A → A → B)
+    (cover : Covers R f) (step : B → B) : N1.Sig B (fun b => R b (step b)) :=
+  let hit := cover (fun x => step (f x x))
+  let a := N1.fst hit
+  ⟨f a a, N1.snd hit a⟩
 
-def Truth.{nu_u}   : Polar.{nu_u} := ofPolarity .positive
-def ZeroObj.{nu_u} : Polar.{nu_u} := ofPolarity .negative
+def lawvere_fixed_point_pointwise.{u,v} (A : Type u) (B : Type v) (f : A → A → B)
+    (cover : Covers (N1.Eq B) f) (step : B → B) : N1.Sig B (fun b => N1.Eq B (step b) b) :=
+  let hit := diagonal (N1.Eq B) f cover step
+  ⟨N1.fst hit, N1.reverse (N1.snd hit)⟩
 
-def Closure.{nu_u} : Type nu_u :=
-  N1.Pair (Refutation (Morphism.{nu_u} Truth ZeroObj)) (Morphism.{nu_u} ZeroObj Truth)
+def lawvere_fixed_point.{u,v} (A : Type u) (B : Type v) (f : A → A → B)
+    (surj : (g : A → B) → N1.Sig A (fun a => N1.Eq (A → B) (f a) g)) :=
+  lawvere_fixed_point_pointwise A B f (fun g =>
+    let h := surj g
+    ⟨N1.fst h, fun x => N1.mapEq (fun (k : A → B) => k x) (N1.snd h)⟩)
 
-def all_universe_closure.{nu_u} : Closure.{nu_u} :=
-  let neutral := ofPolarity.{nu_u} .neutral
-  let unit := N1.ULift.up.{0, nu_u} N1.Unit.tt
-  let toNeutral : Morphism ZeroObj neutral :=
-    ⟨fun p => p, ⟨fun _ => unit, fun _ _ => N1.Eq.refl⟩⟩
-  let toTruth : Morphism neutral Truth :=
-    ⟨fun _ => unit, ⟨fun r => r, fun p r => N1.empty_elim _ (NClash neutral p r)⟩⟩
-  ⟨fun m => NClash ZeroObj (N1.fst m unit) unit,
-    NComp ZeroObj neutral Truth toNeutral toTruth⟩
+def russell_no_naive_comprehension.{u,v} (A : Type u) (mem : A → A → Type v)
+    (cover : Covers Equivalent mem) : N1.Empty :=
+  let hit := diagonal Equivalent mem cover Refutation
+  let h := N1.snd hit
+  let deny : Refutation (N1.fst hit) := fun p => N1.fst h p p
+  deny (N1.snd h deny)
 
-def all_universe_closure_staged.{nu_u} := N1.atStage 8 all_universe_closure.{nu_u}
+def no_point_surjection.{u,v} {A : Type u} {B : Type v} (f : A → A → B)
+    (step : B → B) (free : (b : B) → Refutation (N1.Eq B b (step b))) :
+    Refutation (Covers (N1.Eq B) f) :=
+  fun cover =>
+    let hit := diagonal (N1.Eq B) f cover step
+    free (N1.fst hit) (N1.snd hit)
 
--- [PROVED | CertMLTT | U(u + 1)] zero_ne_truth
-def zero_ne_truth.{nu_u} :
-    N1.Eq Polar.{nu_u} ZeroObj.{nu_u} Truth.{nu_u}
-        ->
-    N1.Empty :=
-  fun h =>
-    (N1.eq_ind Polar.{nu_u} ZeroObj.{nu_u}
-          (fun (X : Polar.{nu_u})
-            (_ : N1.Eq Polar.{nu_u} ZeroObj.{nu_u} X) => N1.fst X ->
-            N1.Empty)
-          (fun (e : N1.fst ZeroObj.{nu_u}) => N1.ULift.rec (motive := fun _ => _)
-            (fun value => value) e) Truth.{nu_u} h) (N1.ULift.up N1.Unit.tt)
+def asymmetry_cantor_escape.{u} (A : Type u) (f : A → A → N1.Bool) :=
+  no_point_surjection f bnot_sym bnot_sym_no_fix
 
-def zero_ne_truth_staged.{nu_u} := N1.atStage 8 zero_ne_truth.{nu_u}
+def polarity_escape.{u} (A : Type u) (f : A → A → θ) :
+    Refutation (Covers (N1.Eq θ) f) :=
+  fun cover => asymmetry_cantor_escape A (fun a x => positiveBit (f a x)) (fun g =>
+    let hit := cover (fun x => bitSign (g x))
+    ⟨N1.fst hit, fun x => N1.chain (N1.mapEq positiveBit (N1.snd hit x)) (bit_roundtrip (g x))⟩)
 
-def LiftMap.{nu_u} : Type (max 1 (nu_u + 1)) :=
-  (X : Polar.{nu_u}) -> N1.Pair (N1.fst X -> N1.fst (Lift.{nu_u} X))
-      (N1.fst (N1.snd X) -> N1.fst (N1.snd (Lift.{nu_u} X)))
+def asymmetry_cantor_escape_staged.{u} := N1.atStage 8 asymmetry_cantor_escape.{u}
 
--- [PROVED | CertMLTT | U(u + 1)] lift_witnesses
-def lift_witnesses.{nu_u} : LiftMap.{nu_u} :=
-  fun X => ⟨fun p => ⟨N1.fst X, p⟩, fun r => ⟨N1.fst X, r⟩⟩
+def Truth.{u} : Polar.{u} := ofPolarity .positive
+def ZeroObj.{u} : Polar.{u} := NDual Truth
 
-def lift_witnesses_staged.{nu_u} := N1.atStage 8 lift_witnesses.{nu_u}
+def Closure.{u} : Type u :=
+  N1.Pair (Refutation (Morphism.{u} Truth ZeroObj)) (Morphism.{u} ZeroObj Truth)
 
-def Collapse.{nu_u} : Type (max 1 (nu_u + 1)) :=
-  @N1.ULift.{nu_u, max 1 (nu_u + 1)}
-      ((check : Nat -> N1.Bool) -> Refutation.{nu_u}
-        (Refutation.{nu_u}
-          (@N1.ULift.{0, nu_u} ((n : Nat) -> N1.Eq N1.Bool (check n) N1.Bool.btrue))) ->
-        (n : Nat) -> N1.Eq N1.Bool (check n) N1.Bool.btrue)
+def all_universe_closure.{u} : Closure.{u} := polarClosure Truth (N1.ULift.up N1.Unit.tt)
 
--- [PROVED | CertMLTT | U(u + 1)] pi01_collapse
-def pi01_collapse.{nu_u} : Collapse.{nu_u} :=
-  N1.ULift.up (fun check h n =>
-    downward_pi01_collapse.{nu_u} (check n)
-        (fun
-          (deny : Refutation.{nu_u} (@N1.ULift.{0, nu_u} (N1.Eq N1.Bool (check n) N1.Bool.btrue)))
-          => h
-          (fun (all : @N1.ULift.{0, nu_u} ((n1 : Nat) -> N1.Eq N1.Bool (check n1) N1.Bool.btrue)) => deny
-            (N1.ULift.up ((N1.ULift.rec (motive := fun _ => _) (fun value => value) all) n)))))
+def all_universe_closure_staged.{u} := N1.atStage 8 all_universe_closure.{u}
 
-def pi01_collapse_staged.{nu_u} := N1.atStage 8 pi01_collapse.{nu_u}
+def zero_ne_truth.{u} (h : N1.Eq Polar.{u} ZeroObj Truth) : N1.Empty :=
+  N1.fst all_universe_closure.{u}
+    (N1.eq_ind Polar ZeroObj (fun X _ => Morphism X ZeroObj) (NId ZeroObj) Truth h)
 
--- [PROVED | CertMLTT | U(0)] strict_stage_irreflexive
-def strict_stage_irreflexive : (s : Nat) -> LT s s -> N1.Empty :=
-  fun s =>
-    N1.nat_ind (fun (n : Nat) => LT n n -> N1.Empty) s (lt_zero 0)
-        (fun (n : Nat) (ih : (fun (n1 : Nat) => LT n1 n1 -> N1.Empty) n)
-          (h : LT (Nat.succ n) (Nat.succ n)) => ih (lt_unshift n n h))
+def zero_ne_truth_staged.{u} := N1.atStage 8 zero_ne_truth.{u}
+
+def Collapse.{u} : Type (u+1) :=
+  N1.ULift.{u,u+1} ((check : Nat → N1.Bool) →
+    DN (N1.ULift.{0,u} ((n : Nat) → N1.Eq N1.Bool (check n) .btrue)) →
+    (n : Nat) → N1.Eq N1.Bool (check n) .btrue)
+
+def pi01_collapse.{u} : Collapse.{u} :=
+  N1.ULift.up (fun check h n => downward_pi01_collapse.{u} (check n)
+    (fun deny => h (fun | .up all => deny (N1.ULift.up (all n)))))
+
+def pi01_collapse_staged.{u} := N1.atStage 8 pi01_collapse.{u}
+
+def strict_stage_irreflexive : (s : Nat) → LT s s → N1.Empty := StageGuard_irreflexive
 
 def strict_stage_irreflexive_staged := N1.atStage 8 strict_stage_irreflexive
 
@@ -9468,9 +7037,7 @@ def VerticalFrontier.{nu_u} : Type (max 1 (nu_u + 1)) :=
   N1.Pair LiftMap.{nu_u}
       (N1.Pair Collapse.{nu_u}
         (N1.Pair
-          ((X : Polar.{nu_u}) -> Refutation.{max 1 (nu_u + 1)}
-            (N1.fst (N1.snd (Lift.{nu_u} X))) -> Refutation.{nu_u}
-            (N1.fst (N1.snd X)))
+          ((X : Polar.{nu_u}) → Refutation (NNeg (Lift X)) → Refutation (NNeg X))
           (N1.Pair
             ((A : Type nu_u) -> (f : A -> A -> N1.Bool) -> Refutation.{nu_u}
               ((g : A -> N1.Bool) -> N1.Sig A (fun (a : A) => (x : A) -> N1.Eq N1.Bool (f a x) (g x))))
@@ -9511,7 +7078,191 @@ def recoverPillars.{i} (t : Nat) (gap : StageLT 8 t) :
     Eq (N1.Staged.proof (N1.snd (laterPillars.{i} t gap))) ftn_v2_4pillar_theorem.{i} :=
   Eq.refl _
 
+def N1.both.{u,v} {A : Type u} {B : Type v} (a : A) (b : B) : N1.Pair A B := ⟨a, b⟩
+
+def Stages.Judgment (A : Type) := Nat → N1.Sum A Nat → Type
+
+def Stages.Safe {A : Type} (H : A → Type) (D : Stages.Judgment A) (s : Nat) :=
+  (a : A) → Not0 (H a) → Not0 (D s (.inl a))
+
+def Stages.Truth {A : Type} (H : A → Type) (D : Stages.Judgment A) : N1.Sum A Nat → Type
+  | .inl a => H a
+  | .inr s => Stages.Safe H D s
+
+def Stages.Derives {A : Type} (H : A → Type) (t : Nat) : N1.Sum A Nat → Type
+  | .inl a => H a
+  | .inr s => LT s t
+
+def Stages.Included {A : Type} (D V : Stages.Judgment A) := (t : Nat) → (c : N1.Sum A Nat) → D t c → V t c
+
+def Stages.Same {A : Type} (D V : Stages.Judgment A) := N1.Pair (Stages.Included D V) (Stages.Included V D)
+
+def Stages.Sound {A : Type} (H : A → Type) (D : Stages.Judgment A) := Stages.Included D (fun _ => Stages.Truth H D)
+
+def Stages.Persistent {A : Type} (D : Stages.Judgment A) :=
+  (s t : Nat) → N1.NatLe s t → (c : N1.Sum A Nat) → D s c → D t c
+
+def Stages.NoSelf {A : Type} (D : Stages.Judgment A) := (s : Nat) → Not0 (D s (.inr s))
+
+def Stages.Admissible {A : Type} (H : A → Type) (D : Stages.Judgment A) :=
+  N1.Pair (Stages.Sound H D) (N1.Pair (Stages.Persistent D) (Stages.NoSelf D))
+
+def Stages.Maximal {A : Type} (H : A → Type) (D : Stages.Judgment A) :=
+  N1.Pair (Stages.Admissible H D) ((V : Stages.Judgment A) → Stages.Admissible H V → Stages.Included D V → Stages.Included V D)
+
+def Stages.Complete {A : Type} (H : A → Type) (D : Stages.Judgment A) :=
+  (c : N1.Sum A Nat) → Stages.Truth H D c → N1.Sig Nat (fun t => D t c)
+
+def Stages.Stable {A : Type} (D : Stages.Judgment A) := (s t : Nat) → (a : A) → D s (.inl a) → D t (.inl a)
+
+def Stages.Grows {A : Type} (D : Stages.Judgment A) :=
+  (s : Nat) → N1.Sig (N1.Sum A Nat) (fun c => N1.Pair (D (Nat.succ s) c) (Not0 (D s c)))
+
+def Stages.Requirements {A : Type} (H : A → Type) (D : Stages.Judgment A) :=
+  N1.Pair (Stages.Admissible H D) (N1.Pair (Stages.Complete H D) (N1.Pair (Stages.Stable D) (Stages.Grows D)))
+
+def Stages.safe {A : Type} {H : A → Type} {D : Stages.Judgment A} (h : Stages.Sound H D) (s : Nat) : Stages.Safe H D s := fun a f p => f (h s (.inl a) p)
+
+def Stages.noEarly {A : Type} {D : Stages.Judgment A} (p : Stages.Persistent D) (n : Stages.NoSelf D) (s t : Nat) (d : D t (.inr s)) : LT s t :=
+  match natCompare s t with
+  | ⟨.negative, l⟩ => l
+  | ⟨.neutral, e⟩ => N1.empty_elim _ (n s (N1.eq_ind Nat t (fun k _ => D k (.inr s)) d s (N1.reverse e)))
+  | ⟨.positive, l⟩ => N1.empty_elim _ (n s (p (Nat.succ t) s (asLater l) _
+      (p t (Nat.succ t) (.step t t (.refl t)) _ d)))
+
+def Stages.upperBound {A : Type} {H : A → Type} {D : Stages.Judgment A} (h : Stages.Admissible H D) : Stages.Included D (Stages.Derives H) :=
+  fun t c => match c with
+  | .inl a => N1.fst h t (.inl a)
+  | .inr s => Stages.noEarly (N1.fst (N1.snd h)) (N1.snd (N1.snd h)) s t
+
+def Stages.clock {A : Type} {D : Stages.Judgment A} (p : Stages.Persistent D) (n : Stages.NoSelf D) (b : Stages.Stable D) (g : Stages.Grows D)
+    (s t : Nat) : Equivalent (D t (.inr s)) (LT s t) :=
+  let next := strong_ind (fun k => D (Nat.succ k) (.inr k)) fun k ih =>
+    match g k with
+    | ⟨.inl a, now, fresh⟩ => N1.empty_elim _ (fresh (b _ k a now))
+    | ⟨.inr r, now, fresh⟩ =>
+      match split_le r k (lt_succ_le r k (Stages.noEarly p n r _ now)) with
+      | .inl e => N1.eq_ind Nat r (fun j _ => D (Nat.succ k) (.inr j)) now k e
+      | .inr l => N1.empty_elim _ (fresh (p _ k (asLater l) _ (ih r l)))
+  ⟨Stages.noEarly p n s t, fun l => p _ t (asLater l) _ (next s)⟩
+
+def Stages.characterize {A : Type} {H : A → Type} {D : Stages.Judgment A} (h : Stages.Requirements H D) : Stages.Same D (Stages.Derives H) :=
+  let a := N1.snd (N1.fst h)
+  let b := N1.snd (N1.snd h)
+  ⟨Stages.upperBound (N1.fst h), fun t c => match c with
+    | .inl x => fun e =>
+      let w := N1.fst (N1.snd h) (.inl x) e
+      N1.fst b (N1.fst w) t x (N1.snd w)
+    | .inr s => N1.snd (Stages.clock (N1.fst a) (N1.snd a) (N1.fst b) (N1.snd b) s t)⟩
+
+def Stages.meets {A : Type} {H : A → Type} {D : Stages.Judgment A} (h : Stages.Same D (Stages.Derives H)) : Stages.Requirements H D :=
+  let read := N1.fst h
+  let write := N1.snd h
+  let sound : Stages.Sound H D := fun t c => match c with
+    | .inl a => read t (.inl a)
+    | .inr s => fun _ a f d => f (read s (.inl a) d)
+  let persist : Stages.Persistent D := fun s t l c d => write t c (match c with
+    | .inl a => read s (.inl a) d
+    | .inr r => N1.NatLe.rec (motive := fun j _ => LT r j) (read s (.inr r) d)
+        (fun _ _ gap => ⟨Nat.succ (N1.fst gap), N1.mapEq Nat.succ (N1.snd gap)⟩) l)
+  let deny : Stages.NoSelf D := fun s d => StageGuard_irreflexive s (read s (.inr s) d)
+  let next := fun s => write (Nat.succ s) (.inr s) ⟨0, N1.Eq.refl⟩
+  let complete : Stages.Complete H D := fun c => match c with
+    | .inl a => fun e => ⟨0, write 0 (.inl a) e⟩
+    | .inr s => fun _ => ⟨Nat.succ s, next s⟩
+  ⟨⟨sound, persist, deny⟩, complete, (fun s t a d => write t (.inl a) (read s (.inl a) d)),
+    fun s => ⟨.inr s, next s, deny s⟩⟩
+
+def Stages.realized {A : Type} (H : A → Type) : Stages.Requirements H (Stages.Derives H) :=
+  Stages.meets ⟨fun _ _ d => d, fun _ _ d => d⟩
+
+def Stages.maximalIff {A : Type} {H : A → Type} {D : Stages.Judgment A} : Equivalent (Stages.Maximal H D) (Stages.Requirements H D) :=
+  ⟨fun m =>
+    let lo := Stages.upperBound (N1.fst m)
+    Stages.meets ⟨lo, N1.snd m (Stages.Derives H) (N1.fst (Stages.realized H)) lo⟩,
+   fun h => ⟨N1.fst h, fun _ a _ t c d => N1.snd (Stages.characterize h) t c (Stages.upperBound a t c d)⟩⟩
+
+def Stages.agreement {A : Type} {H : A → Type} {D V : Stages.Judgment A} (d : Stages.Maximal H D) (v : Stages.Maximal H V) : Stages.Same D V :=
+  let x := Stages.characterize (N1.fst Stages.maximalIff d)
+  let y := Stages.characterize (N1.fst Stages.maximalIff v)
+  ⟨fun t c p => N1.snd y t c (N1.fst x t c p), fun t c p => N1.snd x t c (N1.fst y t c p)⟩
+
+def Stages.Previous {A : Type} (D : Stages.Judgment A) (a : A) : Nat → Type
+  | .zero => N1.Empty
+  | .succ k => D k (.inl a)
+
+def Stages.Step {A : Type} (H : A → Type) (D : Stages.Judgment A) (t : Nat) : N1.Sum A Nat → Type
+  | .inl a => N1.Sum (H a) (Stages.Previous D a t)
+  | .inr s => N1.Pair (LT s t) (Stages.Safe H D s)
+
+def Stages.reference {A : Type} (H : A → Type) : Stages.Same (Stages.Derives H) (Stages.Step H (Stages.Derives H)) :=
+  ⟨fun _ c => match c with
+    | .inl _ => fun e => .inl e
+    | .inr s => fun l => ⟨l, Stages.safe (N1.fst (N1.fst (Stages.realized H))) s⟩,
+   fun t c => match c with
+    | .inl a => fun q => match q with
+      | .inl e => e
+      | .inr old => N1.nat_ind (fun k => Stages.Previous (Stages.Derives H) a k → H a) t
+          (N1.empty_elim _) (fun _ _ x => x) old
+    | .inr _ => fun q => N1.fst q⟩
+
+def Stages.verifier {A : Type} {H : A → Type} {D V : Stages.Judgment A} (rule : Stages.Same D (Stages.Step H D)) (publicProof : Stages.Same V D) : Stages.Same V (Stages.Derives H) :=
+  let atom := fun a => N1.nat_ind (fun k => D k (.inl a) → H a)
+  let read := fun a t => atom a t
+    (fun d => N1.sum_ind (fun _ => H a) (N1.fst rule 0 (.inl a) d) (fun e => e) (N1.empty_elim _))
+    (fun k ih d => N1.sum_ind (fun _ => H a) (N1.fst rule (Nat.succ k) (.inl a) d) (fun e => e) ih)
+  ⟨fun t c d =>
+    match c with
+    | .inl a => read a t (N1.fst publicProof t (.inl a) d)
+    | .inr s => N1.fst (N1.fst rule t (.inr s) (N1.fst publicProof t (.inr s) d)),
+   fun t c d => N1.snd publicProof t c (N1.snd rule t c (match c with
+    | .inl _ => .inl d
+    | .inr s => ⟨d, fun a f p => f (read a s p)⟩))⟩
+
+def stage_laws :=
+  N1.both (@Stages.realized) (N1.both (@Stages.clock) (N1.both (@Stages.maximalIff)
+    (N1.both (@Stages.agreement) (N1.both (@Stages.reference) (@Stages.verifier)))))
+
+def position_laws.{u} :=
+  N1.both (polarity_basis.{u}) (N1.both epsilon_twice (N1.both epsilon_fixed
+    (N1.both position_period (N1.both point_morphism.{u} (@signLE_reverse)))))
+
+def phase_laws :=
+  N1.both (N1.PropLift.mk.{0} HQ.phase_faithful) (N1.both (N1.PropLift.mk.{0} HQ.phase_conjugate)
+    (N1.both (N1.PropLift.mk.{0} HQ.phase_square) (N1.both (N1.PropLift.mk.{0} HQ.phase_cubic)
+      (N1.PropLift.mk.{0} HQ.phase_unit))))
+
+def polarized_maps.{u} :=
+  N1.both NDual_involution.{u} (N1.both (@NComp_unit_left.{u}) (N1.both (@NComp_unit_right.{u})
+    (N1.both (@NComp_assoc.{u}) (N1.both (@NPair_beta.{u}) (N1.both (@NPair_unique.{u})
+      (N1.both (@NCopair_beta.{u}) (@NCopair_unique.{u})))))))
+
+def generator_laws.{u} :=
+  N1.both irreducible (N1.both (@NTop_unique) (N1.both (@NZero_unique)
+    (N1.both (@IsEmptyObj.dual.{u}) (N1.both (@IsEmptyObj.tensor.{u})
+      (N1.both (@IsPosOnly.tensor.{u}) (@IsSubSing.dual.{u}))))))
+
+def counting_laws.{u} :=
+  N1.both nno_universal.{u} (N1.both natCompare (N1.both natSign_reverse
+    (N1.both finite_no_embedding (N1.both finite_no_hotel hilbert_hotel_iso))))
+
+def diagonal_laws.{u,v} :=
+  N1.both lawvere_fixed_point_pointwise.{u,v} (N1.both lawvere_fixed_point.{u,v}
+    (N1.both russell_no_naive_comprehension.{u,v} (N1.both (@no_point_surjection.{u,v}) polarity_escape.{u})))
+
+def FTN.{u} :=
+  N1.both ftn_v2_4pillar_theorem.{u}
+    (N1.both (N1.both ftn1_root (N1.both ref_stage6 closure))
+      (N1.both (N1.both position_laws.{u} phase_laws)
+        (N1.both (N1.both generator_laws.{u} polarized_maps.{u})
+          (N1.both counting_laws.{u} (N1.both diagonal_laws.{u,u} (N1.both stage_laws (@binding_exact.{u})))))))
+
 def foundation.{u} := ftn_v2_4pillar_theorem.{u}
+
+def FTN_staged.{u} := N1.atStage 8 FTN.{u}
+
+def FTN_binding.{u} (t : Nat) : Equivalent (Binding t FTN_staged.{u}) (StageLT 8 t) :=
+  binding_exact t FTN_staged.{u}
 
 /-! ## Axiom Audit (`#print axioms` -- Literal Zero Axioms) -/
 #print axioms hilbert_hotel_iso
@@ -9547,5 +7298,7 @@ def foundation.{u} := ftn_v2_4pillar_theorem.{u}
 #print axioms ftn_v2_4pillar_theorem
 #print axioms recoverPillars
 #print axioms foundation
+#print axioms FTN
+#print axioms FTN_binding
 
 end N
