@@ -1,10 +1,15 @@
 name = "ftn"
-defaultTargets = ["Hilbert"]
+defaultTargets = ["Primes"]
+
+[[lean_lib]]
+name = "Primes"
+srcDir = "Theory of N"
+globs = ["Primes.+"]
 
 [[lean_lib]]
 name = "N"
 srcDir = "Theory of N"
-roots = ["Kernel", "N", "FTN"]
+roots = ["Kernel", "FTN"]
 leanOptions = { genInjectivity = false, backward.match.sparseCases = false, maxRecDepth = 65536, maxHeartbeats = 2000000 }
 
 [[lean_lib]]
