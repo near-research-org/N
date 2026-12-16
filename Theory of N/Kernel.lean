@@ -63,16 +63,15 @@ private meta def polarityResult (rows : Lean.Syntax) (input : Lean.Name) :
 
 set_option hygiene false in
 @[macro dynamizeAs] meta def expandDynamizeAs : Lean.Macro := inN fun stx =>
-  let name := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
+  let ty := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
   let symbol := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 3)
   let result := polarityResult (stx.getArg 4)
   Bind.bind (result (.mkStr1 "+")) fun pos =>
     Bind.bind (result (.mkStr1 "·")) fun mid =>
       Bind.bind (result (.mkStr1 "−")) fun neg =>
-        Bind.bind `(def $name:ident (p : _root_.N.Polarity) : _root_.N.Polarity :=
-          p.recOn (motive := fun _ => _root_.N.Polarity) $pos $mid $neg) fun decl =>
-          Bind.bind `(def $symbol:ident := $name:ident) fun aliasCmd =>
-            Pure.pure (Lean.Syntax.node2 .none `null decl.raw aliasCmd.raw)
+        Bind.bind `(def $symbol:ident (p : $ty:ident) : $ty:ident :=
+          p.recOn (motive := fun _ => $ty:ident) $pos $mid $neg) fun decl =>
+          Pure.pure decl.raw
 
 private meta def groupKeyword : Lean.ParserDescr :=
   .nonReservedSymbol "group " true

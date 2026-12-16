@@ -5,7 +5,7 @@ enumerate Polarity as θ
   ·
   −
 
-dynamize Position as ε
+dynamize Polarity as ε
   +       −
   ·       ·
   −       +
