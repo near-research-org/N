@@ -43,19 +43,19 @@ def PNat.mul : PNat -> PNat -> PNat
   | _, PNat.zero => PNat.zero
   | a, PNat.succ b => PNat.add (PNat.mul a b) a
 
-def bySign.{u} {A : Type u} (p : θ) (neg zero pos : A) : A :=
+def bySign.{u} {A : Type u} (p : Option θ) (neg zero pos : A) : A :=
   match p with
-  | .negative => neg
-  | .neutral => zero
-  | .positive => pos
+  | .some .π => neg
+  | .none => zero
+  | .some .τ => pos
 
-def PNat.cmp : PNat -> PNat -> θ
-  | PNat.zero, PNat.zero => Polarity.neutral
-  | PNat.zero, PNat.succ _ => Polarity.negative
-  | PNat.succ _, PNat.zero => Polarity.positive
+def PNat.cmp : PNat -> PNat -> Option θ
+  | PNat.zero, PNat.zero => none
+  | PNat.zero, PNat.succ _ => some .π
+  | PNat.succ _, PNat.zero => some .τ
   | PNat.succ a, PNat.succ b => PNat.cmp a b
 
-def isNeutral (p : θ) := bySign p false true false
+def isNeutral (p : Option θ) := p.isNone
 
 def PNat.beq (a b : PNat) := isNeutral (PNat.cmp a b)
 
@@ -73,22 +73,21 @@ def natPred : PNat -> PNat
 def nat_succ_inj {a b : PNat} (h : Eq (PNat.succ a) (PNat.succ b)) : Eq a b :=
   congrArg natPred h
 
-def ord_lt_ne_eq (h : Eq Polarity.negative Polarity.neutral) : False :=
+def ord_lt_ne_eq (h : Eq (some Polarity.π) none) : False :=
   bool_false_ne_true (congrArg isNeutral h)
 
-def ord_gt_ne_eq (h : Eq Polarity.positive Polarity.neutral) : False :=
+def ord_gt_ne_eq (h : Eq (some Polarity.τ) none) : False :=
   bool_false_ne_true (congrArg isNeutral h)
 
-def nat_cmp_eq : forall (a b : PNat), Eq (PNat.cmp a b) Polarity.neutral -> Eq a b
+def nat_cmp_eq : forall (a b : PNat), Eq (PNat.cmp a b) none -> Eq a b
   | PNat.zero, PNat.zero, _ => Eq.refl PNat.zero
   | PNat.zero, PNat.succ _, h => False.elim (ord_lt_ne_eq h)
   | PNat.succ _, PNat.zero, h => False.elim (ord_gt_ne_eq h)
   | PNat.succ a, PNat.succ b, h => congrArg PNat.succ (nat_cmp_eq a b h)
 
-def neutral_of_true : (p : θ) → Eq (isNeutral p) true → Eq p .neutral
-  | .neutral, _ => Eq.refl _
-  | .positive, h => False.elim (bool_false_ne_true h)
-  | .negative, h => False.elim (bool_false_ne_true h)
+def neutral_of_true : (p : Option θ) → Eq (isNeutral p) true → Eq p none
+  | none, _ => Eq.refl _
+  | some _, h => False.elim (bool_false_ne_true h)
 
 def nat_beq_eq (a b : PNat) (h : Eq (PNat.beq a b) true) : Eq a b :=
   nat_cmp_eq a b (neutral_of_true (PNat.cmp a b) h)
@@ -386,16 +385,16 @@ inductive ZInt : Type where
   | neg (p : Pos) : ZInt
 
 def ZInt.signed (s : θ) (p : Pos) : ZInt :=
-  bySign s (neg p) zero (pos p)
+  s.casesOn (pos p) (neg p)
 
 def ZInt.mapSigned (s : θ) (f : Pos → Pos) : ZInt → ZInt
   | zero => zero
   | pos p => signed s (f p)
   | neg p => signed (ε s) (f p)
 
-def ZInt.negOp := mapSigned Polarity.negative id
+def ZInt.negOp := mapSigned .π id
 
-def ZInt.double := mapSigned Polarity.positive Pos.xO
+def ZInt.double := mapSigned .τ Pos.xO
 
 def ZInt.doublePred : ZInt -> ZInt
   | ZInt.zero => ZInt.neg Pos.xH
@@ -427,8 +426,8 @@ def ZInt.sub (a b : ZInt) : ZInt := ZInt.add a (ZInt.negOp b)
 
 def ZInt.mul : ZInt → ZInt → ZInt
   | zero, _ => zero
-  | pos p, b => mapSigned Polarity.positive (Pos.mul p) b
-  | neg p, b => negOp (mapSigned Polarity.positive (Pos.mul p) b)
+  | pos p, b => mapSigned .τ (Pos.mul p) b
+  | neg p, b => negOp (mapSigned .τ (Pos.mul p) b)
 
 def ZInt.beq : ZInt -> ZInt -> Bool
   | ZInt.zero, ZInt.zero => Bool.true
@@ -436,20 +435,20 @@ def ZInt.beq : ZInt -> ZInt -> Bool
   | ZInt.neg p, ZInt.neg q => Pos.beq p q
   | _, _ => Bool.false
 
-def ZInt.sign : ZInt → θ
-  | zero => .neutral
-  | pos _ => .positive
-  | neg _ => .negative
+def ZInt.sign : ZInt → Option θ
+  | zero => .none
+  | pos _ => .some .τ
+  | neg _ => .some .π
 
 def ZInt.isPosBool (z : ZInt) := bySign (sign z) false false true
 def ZInt.isNonNegBool (z : ZInt) := bySign (sign z) false true true
 
-inductive ZInt.NonNeg : ZInt -> Prop where
-  | zero : ZInt.NonNeg ZInt.zero
-  | pos (p : Pos) : ZInt.NonNeg (ZInt.pos p)
+def ZInt.NonNeg (z : ZInt) : Prop := Ne (sign z) (.some .π)
+def ZInt.IsPos (z : ZInt) : Prop := Eq (sign z) (.some .τ)
 
-inductive ZInt.IsPos : ZInt -> Prop where
-  | pos (p : Pos) : ZInt.IsPos (ZInt.pos p)
+def ZInt.IsPos.pos (p : Pos) : IsPos (ZInt.pos p) := Eq.refl _
+def ZInt.NonNeg.pos (p : Pos) : NonNeg (ZInt.pos p) := fun h => nomatch h
+def ZInt.NonNeg.zero : NonNeg ZInt.zero := fun h => nomatch h
 
 def ZInt.le (a b : ZInt) : Prop := ZInt.NonNeg (ZInt.sub b a)
 def ZInt.lt (a b : ZInt) : Prop := ZInt.IsPos (ZInt.sub b a)
@@ -920,13 +919,13 @@ def ZInt.mul_mul_mul_comm (a b c d : ZInt) : Eq (mul (mul a b) (mul c d)) (mul (
 /-! ### `ZInt` Order & Cancellation Laws (Direct Structural Matches) -/
 
 def ZInt.zero_ne_pos {p : Pos} (h : Eq ZInt.zero (ZInt.pos p)) : False :=
-  @Eq.ndrec ZInt ZInt.zero (fun z => match z with | ZInt.zero => True | _ => False) True.intro (ZInt.pos p) h
+  ord_gt_ne_eq (Eq.symm (congrArg sign h))
 
 def ZInt.zero_ne_neg {p : Pos} (h : Eq ZInt.zero (ZInt.neg p)) : False :=
-  @Eq.ndrec ZInt ZInt.zero (fun z => match z with | ZInt.zero => True | _ => False) True.intro (ZInt.neg p) h
+  ord_lt_ne_eq (Eq.symm (congrArg sign h))
 
 def ZInt.nonneg_neg_false {p : Pos} (h : NonNeg (ZInt.neg p)) : False :=
-  @NonNeg.rec (fun z _ => match z with | ZInt.neg _ => False | _ => True) True.intro (fun _ => True.intro) (ZInt.neg p) h
+  h (Eq.refl _)
 
 def ZInt.sub_eq_zero_of_eq {a b : ZInt} (h : Eq a b) : Eq (sub a b) ZInt.zero :=
   Eq.trans (congrArg (fun t => sub t b) h) (ZInt.sub_self b)
@@ -963,38 +962,37 @@ def ZInt.zero_le_of_nonneg {a : ZInt} (h : NonNeg a) : le ZInt.zero a :=
   Eq.subst (motive := NonNeg) (Eq.symm (ZInt.add_zero a)) h
 
 def ZInt.add_nonneg {a b : ZInt} (ha : NonNeg a) (hb : NonNeg b) : NonNeg (add a b) :=
-  match ha, hb with
-  | NonNeg.zero, NonNeg.zero => NonNeg.zero
-  | NonNeg.zero, NonNeg.pos q => NonNeg.pos q
-  | NonNeg.pos p, NonNeg.zero => NonNeg.pos p
-  | NonNeg.pos p, NonNeg.pos q => NonNeg.pos (Pos.add p q)
+  match a, b, ha, hb with
+  | zero, _, _, h => h
+  | pos _, zero, h, _ => h
+  | pos p, pos q, _, _ => NonNeg.pos (Pos.add p q)
+  | neg _, _, h, _ | _, neg _, _, h => False.elim (nonneg_neg_false h)
+
+def ZInt.sign_mul_pos {a : ZInt} (ha : IsPos a) (b : ZInt) : Eq (sign (mul a b)) (sign b) :=
+  match a, b, ha with
+  | pos _, zero, _ | pos _, pos _, _ | pos _, neg _, _ => Eq.refl _
+  | zero, _, h | neg _, _, h => nomatch h
 
 def ZInt.mul_nonneg {a b : ZInt} (ha : NonNeg a) (hb : NonNeg b) : NonNeg (mul a b) :=
-  match ha, hb with
-  | NonNeg.zero, _ => NonNeg.zero
-  | NonNeg.pos _, NonNeg.zero => NonNeg.zero
-  | NonNeg.pos p, NonNeg.pos q => NonNeg.pos (Pos.mul p q)
+  match a, ha with
+  | zero, _ => NonNeg.zero
+  | pos p, _ => fun e => hb (Eq.trans (Eq.symm (sign_mul_pos (IsPos.pos p) b)) e)
+  | neg _, h => False.elim (nonneg_neg_false h)
 
 def ZInt.mul_pos {a b : ZInt} (ha : IsPos a) (hb : IsPos b) : IsPos (mul a b) :=
-  match ha, hb with
-  | IsPos.pos p, IsPos.pos q => IsPos.pos (Pos.mul p q)
+  Eq.trans (sign_mul_pos ha b) hb
 
 def ZInt.nonneg_of_isPos {a : ZInt} (h : IsPos a) : NonNeg a :=
-  match h with
-  | IsPos.pos p => NonNeg.pos p
+  fun e => nomatch Eq.trans (Eq.symm h) e
 
 def ZInt.ne_zero_of_isPos {a : ZInt} (h : IsPos a) : Ne a ZInt.zero :=
-  match h with
-  | IsPos.pos _ => fun hz => ZInt.zero_ne_pos (Eq.symm hz)
+  fun e => ord_gt_ne_eq (Eq.trans (Eq.symm h) (congrArg sign e))
 
 def ZInt.mul_le_mul_of_nonneg_right {a b c : ZInt} (h : le a b) (hc : NonNeg c) : le (mul a c) (mul b c) :=
   Eq.subst (motive := NonNeg) (ZInt.sub_mul b a c) (ZInt.mul_nonneg h hc)
 
 def ZInt.nonneg_of_mul_nonneg_right {a b : ZInt} (hab : NonNeg (mul a b)) (ha : IsPos a) : NonNeg b :=
-  match ha, b, hab with
-  | IsPos.pos _, ZInt.zero, _ => NonNeg.zero
-  | IsPos.pos _, ZInt.pos q, _ => NonNeg.pos q
-  | IsPos.pos _, ZInt.neg _, hab => False.elim (ZInt.nonneg_neg_false hab)
+  fun e => hab (Eq.trans (sign_mul_pos ha b) e)
 
 def ZInt.sq_nonneg : forall a : ZInt, NonNeg (mul a a)
   | ZInt.zero => NonNeg.zero
@@ -1003,11 +1001,11 @@ def ZInt.sq_nonneg : forall a : ZInt, NonNeg (mul a a)
 
 def ZInt.eq_zero_of_nonneg_add_eq_zero {a b : ZInt} (ha : NonNeg a) (hb : NonNeg b)
     (hab : Eq (add a b) ZInt.zero) : And (Eq a ZInt.zero) (Eq b ZInt.zero) :=
-  match ha, hb, hab with
-  | NonNeg.zero, NonNeg.zero, _ => And.intro (Eq.refl ZInt.zero) (Eq.refl ZInt.zero)
-  | NonNeg.zero, NonNeg.pos _, hab => False.elim (ZInt.zero_ne_pos (Eq.symm hab))
-  | NonNeg.pos _, NonNeg.zero, hab => False.elim (ZInt.zero_ne_pos (Eq.symm hab))
-  | NonNeg.pos _, NonNeg.pos _, hab => False.elim (ZInt.zero_ne_pos (Eq.symm hab))
+  match a, b, ha, hb, hab with
+  | zero, _, _, _, h => ⟨Eq.refl _, h⟩
+  | pos _, zero, _, _, h => ⟨h, Eq.refl _⟩
+  | pos _, pos _, _, _, h => False.elim (zero_ne_pos (Eq.symm h))
+  | neg _, _, h, _, _ | _, neg _, _, h, _ => False.elim (nonneg_neg_false h)
 
 def ZInt.sq_eq_zero_of_mul {a : ZInt} (h : Eq (mul a a) ZInt.zero) : Eq a ZInt.zero :=
   match ZInt.mul_eq_zero h with
@@ -1437,10 +1435,6 @@ inductive N1.Empty : Type 0 where
 inductive N1.Unit : Type 0 where
   | tt : N1.Unit
 
-inductive N1.Bool : Type 0 where
-  | btrue : N1.Bool
-  | bfalse : N1.Bool
-
 inductive N1.Sum.{mu, mv} (A : Type mu) (B : Type mv) : Type (max mu mv) where
   | inl (a : A) : N1.Sum A B
   | inr (b : B) : N1.Sum A B
@@ -1490,9 +1484,6 @@ def N1.empty_elim.{mu} (C : Type mu) (e : N1.Empty) : C :=
 def N1.unit_ind.{mu} (motive : N1.Unit -> Type mu) (s : N1.Unit) (bc : motive N1.Unit.tt) : motive s :=
   N1.Unit.rec (motive := motive) bc s
 
-def N1.bool_ind.{mu} (motive : N1.Bool -> Type mu) (s : N1.Bool) (tc : motive N1.Bool.btrue) (fc : motive N1.Bool.bfalse) : motive s :=
-  N1.Bool.rec (motive := motive) tc fc s
-
 def N1.nat_ind.{mu} (motive : Nat -> Type mu) (s : Nat) (zc : motive Nat.zero) (sc : (k : Nat) -> motive k -> motive (Nat.succ k)) : motive s :=
   Nat.rec (motive := motive) zc sc s
 
@@ -1517,22 +1508,21 @@ def N1.chain.{u} {A : Type u} {x y z : A} (h : N1.Eq A x y) (k : N1.Eq A y z) : 
 
 def PowerProduct := List (Prod PNat PNat)
 
-def firstSign (p q : θ) := bySign p p q p
+def firstSign (p q : Option θ) := p.or q
 
-def firstSign_neutral : {x y : θ} → Eq (firstSign x y) .neutral →
-    And (Eq x .neutral) (Eq y .neutral)
-  | .neutral, _, h => ⟨Eq.refl _, h⟩
-  | .positive, _, h => False.elim (ord_gt_ne_eq h)
-  | .negative, _, h => False.elim (ord_lt_ne_eq h)
+def firstSign_neutral : {x y : Option θ} → Eq (firstSign x y) none →
+    And (Eq x none) (Eq y none)
+  | none, _, h => ⟨Eq.refl _, h⟩
+  | some _, _, h => nomatch h
 
-def monoLexCmp : PowerProduct → PowerProduct → θ
-  | List.nil, List.nil => .neutral
-  | List.cons _ _, List.nil => .positive
-  | List.nil, List.cons _ _ => .negative
+def monoLexCmp : PowerProduct → PowerProduct → Option θ
+  | List.nil, List.nil => .none
+  | List.cons _ _, List.nil => .some .τ
+  | List.nil, List.cons _ _ => .some .π
   | List.cons (Prod.mk v1 e1) r1, List.cons (Prod.mk v2 e2) r2 =>
     firstSign (PNat.cmp v2 v1) (firstSign (PNat.cmp e1 e2) (monoLexCmp r1 r2))
 
-def monoLexCmp_eq : (a b : PowerProduct) → Eq (monoLexCmp a b) .neutral → Eq a b
+def monoLexCmp_eq : (a b : PowerProduct) → Eq (monoLexCmp a b) .none → Eq a b
   | List.nil, List.nil, _ => Eq.refl _
   | List.cons _ _, List.nil, h => False.elim (ord_gt_ne_eq h)
   | List.nil, List.cons _ _, h => False.elim (ord_lt_ne_eq h)
@@ -1553,10 +1543,10 @@ def evalMono (vars : PNat -> QRat) : PowerProduct -> QRat
   | List.cons (Prod.mk v e) rest => QRat.mul (QRat.pow (vars v) e) (evalMono vars rest)
 
 def bySign_sound {A : Type} (P : A → Prop) {neg zero pos : A} :
-    (p : θ) → P neg → (Eq p .neutral → P zero) → P pos → P (bySign p neg zero pos)
-  | .negative, h, _, _ => h
-  | .neutral, _, h, _ => h (Eq.refl _)
-  | .positive, _, _, h => h
+    (p : Option θ) → P neg → (Eq p .none → P zero) → P pos → P (bySign p neg zero pos)
+  | .some .π, h, _, _ => h
+  | .none, _, h, _ => h (Eq.refl _)
+  | .some .τ, _, _, h => h
 
 def QRat.mul_left_comm (a b c : QRat) :
     Eqv (mul a (mul b c)) (mul b (mul a c)) :=
@@ -2101,11 +2091,10 @@ def compassCycle {A B : Type} (add : B → B → B) (term : A → A → A → B)
 
 def compassSum {A B : Type} (add : B → B → B) (zero : B) (term : A → A → A → B)
     (neg : A → A) (x y z : A) : B :=
-  let signed := fun p a => bySign p (neg a) a a
+  let signed (p : θ) (a : A) := p.casesOn a (neg a)
   let cycle := fun s (p r : θ) =>
-    compassCycle add term s (signed p x) (signed r y) (signed (bySign p (ε r) r r) z)
-  cycle (cycle (cycle (cycle zero .positive .positive) .positive .negative)
-    .negative .positive) .negative .negative
+    compassCycle add term s (signed p x) (signed r y) (signed (p.casesOn r (ε r)) z)
+  cycle (cycle (cycle (cycle zero .τ .τ) .τ .π) .π .τ) .π .π
 
 def compassSum_rel {A B : Type} (R : A → QRat → Prop) (S : B → HQ → Prop)
     (add : B → B → B) (zero : B) (term : A → A → A → B) (target : QRat → QRat → QRat → HQ)
@@ -3575,36 +3564,36 @@ def lt_ne {a b : Nat} : LT a b → Not0 (E a b)
   | ⟨g, h⟩ => fun e => zero_ne_succ g (add_cancel_l a 0 (Nat.succ g)
       (N1.chain (add_zero_r a) (N1.chain e (N1.chain (N1.reverse h) (add_comm (Nat.succ g) a)))))
 
-def NatComparison (a b : Nat) := N1.Sig θ (fun s => bySign s (LT a b) (E a b) (LT b a))
+def NatComparison (a b : Nat) := N1.Sig (Option θ) (fun s => bySign s (LT a b) (E a b) (LT b a))
 
-def compare_succ (a b : Nat) : (s : θ) → bySign s (LT a b) (E a b) (LT b a) →
+def compare_succ (a b : Nat) : (s : Option θ) → bySign s (LT a b) (E a b) (LT b a) →
     bySign s (LT (Nat.succ a) (Nat.succ b)) (E (Nat.succ a) (Nat.succ b)) (LT (Nat.succ b) (Nat.succ a))
-  | .negative, h => lt_succ h
-  | .neutral, h => N1.mapEq Nat.succ h
-  | .positive, h => lt_succ h
+  | .some .π, h => lt_succ h
+  | .none, h => N1.mapEq Nat.succ h
+  | .some .τ, h => lt_succ h
 
 def natCompare (a : Nat) : (b : Nat) → NatComparison a b :=
   N1.nat_ind (fun k => (b : Nat) → NatComparison k b) a
-    (fun | .zero => ⟨.neutral, N1.Eq.refl⟩
-         | .succ b => ⟨.negative, b, N1.mapEq Nat.succ (add_zero_r b)⟩)
+    (fun | .zero => ⟨.none, N1.Eq.refl⟩
+         | .succ b => ⟨.some .π, b, N1.mapEq Nat.succ (add_zero_r b)⟩)
     (fun k ih b => match b with
-      | .zero => ⟨.positive, k, N1.mapEq Nat.succ (add_zero_r k)⟩
+      | .zero => ⟨.some .τ, k, N1.mapEq Nat.succ (add_zero_r k)⟩
       | .succ j =>
         let c := ih j
         ⟨N1.fst c, compare_succ k j (N1.fst c) (N1.snd c)⟩)
 
-def natSign (a b : Nat) : θ := N1.fst (natCompare a b)
+def natSign (a b : Nat) : Option θ := N1.fst (natCompare a b)
 
-def natSign_reverse (a : Nat) : (b : Nat) → N1.Eq θ (natSign b a) (ε (natSign a b)) :=
-  N1.nat_ind (fun i => (j : Nat) → N1.Eq θ (natSign j i) (ε (natSign i j))) a
+def natSign_reverse (a : Nat) : (b : Nat) → N1.Eq (Option θ) (natSign b a) (Option.map ε (natSign a b)) :=
+  N1.nat_ind (fun i => (j : Nat) → N1.Eq (Option θ) (natSign j i) (Option.map ε (natSign i j))) a
     (fun | .zero => N1.Eq.refl | .succ _ => N1.Eq.refl)
     (fun _ ih => fun | .zero => N1.Eq.refl | .succ j => ih j)
 
 def nat_dec (a b : Nat) : Dec (E a b) :=
   match natCompare a b with
-  | ⟨.negative, h⟩ => .inr (lt_ne h)
-  | ⟨.neutral, h⟩ => .inl h
-  | ⟨.positive, h⟩ => .inr fun e => lt_ne h (N1.reverse e)
+  | ⟨.some .π, h⟩ => .inr (lt_ne h)
+  | ⟨.none, h⟩ => .inl h
+  | ⟨.some .τ, h⟩ => .inr fun e => lt_ne h (N1.reverse e)
 
 def nat_dec_staged := N1.atStage 8 nat_dec
 
@@ -4521,11 +4510,11 @@ def list_proof :
               (@N1.Sig.mk Nat (fun (n1 : Nat) => Seq A n1) k1 v)) k)
           (v : Seq A (Nat.succ k)) => step k v (ih (N1.snd v)))
 
-def nonpositive : θ → N1.Bool
-  | .positive => .bfalse
-  | _ => .btrue
+def nonpositive : Option θ → θ
+  | .some .τ => .π
+  | _ => .τ
 
-def nat_le_bool (a b : Nat) : N1.Bool := nonpositive (natSign a b)
+def natLE (a b : Nat) : θ := nonpositive (natSign a b)
 
 def Mono : Type 0 :=
   v_List Nat
@@ -4533,26 +4522,17 @@ def Mono : Type 0 :=
 def Poly : Type 0 :=
   v_List Mono
 
-def monoSign : Mono → Mono → θ :=
-  list_rec Nat (Mono → θ)
-    (list_rec Nat θ .neutral (fun _ _ _ => .negative))
-    (fun a _ compare => list_rec Nat θ .positive
+def monoSign : Mono → Mono → Option θ :=
+  list_rec Nat (Mono → Option θ)
+    (list_rec Nat (Option θ) .none (fun _ _ _ => .some .π))
+    (fun a _ compare => list_rec Nat (Option θ) (.some .τ)
       (fun b tail _ => firstSign (natSign a b) (compare tail)))
 
-def mono_le_bool (a b : Mono) : N1.Bool := nonpositive (monoSign a b)
+def monoLE (a b : Mono) : θ := nonpositive (monoSign a b)
 
-def insert :
-    (A : Type 0) ->
-    (A -> A -> N1.Bool) ->
-    A ->
-    v_List A ->
-    v_List A :=
-  fun A le x =>
-    list_rec A (v_List A)
-        (cons A x (nil A))
-        (fun (y : A) (ys : v_List A) (ih : v_List A) => N1.bool_ind
-          (fun (_ : N1.Bool) => v_List A) (le x y)
-          (cons A x (cons A y ys)) (cons A y ih))
+def insert (A : Type) (le : A → A → θ) (x : A) : v_List A → v_List A :=
+  list_rec A (v_List A) (cons A x (nil A)) fun y ys ih =>
+    (le x y).casesOn (motive := fun _ => v_List A) (cons A x (cons A y ys)) (cons A y ih)
 
 def fold_values : (A : Type 0) -> Nat -> (Nat -> Nat -> Nat) ->
     (A -> Nat) -> v_List A -> Nat :=
@@ -4566,7 +4546,7 @@ def SwapLaw : (Nat -> Nat -> Nat) -> Type 0 :=
 
 def insert_sound :
     (A : Type 0) ->
-    (le : A -> A -> N1.Bool) ->
+    (le : A -> A -> θ) ->
     (unit : Nat) ->
     (op : Nat -> Nat -> Nat) ->
     (value : A -> Nat) ->
@@ -4592,23 +4572,17 @@ def insert_sound :
             (@N1.Sig.mk Nat (fun (n : Nat) => Seq A n) k (N1.snd v))) => let y :=
           (N1.fst v); let ys : (v_List A) :=
           (@N1.Sig.mk Nat (fun (n : Nat) => Seq A n) k (N1.snd v)); let ins :=
-          (insert A le x ys); N1.bool_ind
-          (fun (b : N1.Bool) => E
-            (ev
-              (N1.bool_ind (fun (_ : N1.Bool) => v_List A) b
-                (cons A x (cons A y ys))
-                (cons A y ins))) (op (value x) (op (value y) (ev ys)))) (le x y)
-          (@N1.Eq.refl Nat
-            (ev
-              (N1.bool_ind (fun (_ : N1.Bool) => v_List A) N1.Bool.btrue
-                (cons A x (cons A y ys))
-                (cons A y ins))))
-          (N1.chain (N1.mapEq (op (value y)) ih)
-            (swap (value y) (value x) (ev ys)))) (N1.fst s) (N1.snd s)
+          (insert A le x ys)
+          (le x y).casesOn
+            (motive := fun p => E (ev (p.casesOn (motive := fun _ => v_List A) (cons A x (cons A y ys)) (cons A y ins)))
+              (op (value x) (op (value y) (ev ys))))
+            N1.Eq.refl
+            (N1.chain (N1.mapEq (op (value y)) ih)
+              (swap (value y) (value x) (ev ys)))) (N1.fst s) (N1.snd s)
 
 def merge :
     (A : Type 0) ->
-    (A -> A -> N1.Bool) ->
+    (A -> A -> θ) ->
     v_List A ->
     v_List A ->
     v_List A :=
@@ -4623,7 +4597,7 @@ def AssocLaw : (Nat -> Nat -> Nat) -> Type 0 :=
 
 def merge_sound :
     (A : Type 0) ->
-    (le : A -> A -> N1.Bool) ->
+    (le : A -> A -> θ) ->
     (unit : Nat) ->
     (op : Nat -> Nat -> Nat) ->
     (value : A -> Nat) ->
@@ -4669,10 +4643,10 @@ def poly_eval : (Nat -> Nat) -> Poly -> Nat :=
         (mono_eval rho)
 
 def mono_mul : Mono -> Mono -> Mono :=
-  merge Nat nat_le_bool
+  merge Nat natLE
 
 def poly_add : Poly -> Poly -> Poly :=
-  merge Mono mono_le_bool
+  merge Mono monoLE
 
 def mono_mul_sound :
     (rho : Nat -> Nat) ->
@@ -4681,7 +4655,7 @@ def mono_mul_sound :
     E (mono_eval rho (mono_mul x y))
         (mul (mono_eval rho x) (mono_eval rho y)) :=
   fun rho =>
-    merge_sound Nat nat_le_bool one_nat
+    merge_sound Nat natLE one_nat
         mul rho mul_one_l mul_assoc
         mul_swap
 
@@ -4701,7 +4675,7 @@ def poly_add_sound :
     E (poly_eval rho (poly_add x y))
         (add (poly_eval rho x) (poly_eval rho y)) :=
   fun rho x y =>
-    merge_sound Mono mono_le_bool 0
+    merge_sound Mono monoLE 0
         add
         (mono_eval rho) add_left_id add_associative
         add_swappable x y
@@ -4712,7 +4686,7 @@ def times_mono : Mono -> Poly -> Poly :=
         (nil Mono)
         (fun (x : Mono) (_ : v_List Mono)
           (acc : Poly) => insert Mono
-          mono_le_bool (mono_mul m x) acc)
+          monoLE (mono_mul m x) acc)
 
 def poly_mul : Poly -> Poly -> Poly :=
   fun p q =>
@@ -4745,7 +4719,7 @@ def times_mono_sound :
           (@N1.Sig.mk Nat (fun (n : Nat) => Seq Mono n) k (N1.snd v));
           let acc := (times_mono m tail); let prod :=
           (mono_mul m x); let b := (val x); let c := (ev tail); N1.chain
-          (insert_sound Mono mono_le_bool 0
+          (insert_sound Mono monoLE 0
             add val add_swap prod acc)
           (N1.chain (N1.mapEq (fun (t : Nat) => add t (ev acc)) (mono_mul_sound rho m x))
             (N1.chain (N1.mapEq (fun (t : Nat) => add (mul a b) t) ih)
@@ -4786,7 +4760,7 @@ def poly_mul_sound :
 -- A depth bound gives structural recursion for every finite expression.
 -- Atoms are 0, 1, or an arbitrary variable. Internal nodes are sums or products.
 def Atom : Type 0 :=
-  N1.Sum N1.Bool Nat
+  N1.Sum θ Nat
 
 def Binary : Type 0 -> Type 0 :=
   fun A => N1.Sum (N1.Pair A A) (N1.Pair A A)
@@ -4871,53 +4845,30 @@ def expr_fold :
                   (fun (nk : Nat) (A : (fun (_ : Nat) => Type 0) nk) => N1.Sum Atom
                     (Binary A)))) => times (v_rec (N1.fst p)) (v_rec (N1.snd p)))))
 
-def atom_eval : (Nat -> Nat) -> Atom -> Nat :=
-  fun rho z =>
-    @N1.sum_ind N1.Bool Nat (fun (_ : N1.Sum N1.Bool Nat) => Nat) z
-        (fun (b : N1.Bool) => N1.bool_ind (fun (_ : N1.Bool) => Nat) b one_nat 0) rho
+def atom_eval (rho : Nat → Nat) : Atom → Nat
+  | .inl .τ => one_nat
+  | .inl .π => 0
+  | .inr i => rho i
 
 def eval : (rho : Nat -> Nat) -> (n : Nat) -> Expr n -> Nat :=
   fun rho =>
     expr_fold Nat
         (atom_eval rho) add mul
 
-def atom_norm : Atom -> Poly :=
-  fun z =>
-    @N1.sum_ind N1.Bool Nat (fun (_ : N1.Sum N1.Bool Nat) => Poly) z
-        (fun (b : N1.Bool) => N1.bool_ind (fun (_ : N1.Bool) => Poly) b
-          (cons Mono (nil Nat)
-            (nil Mono))
-          (nil Mono))
-        (fun (i : Nat) => cons Mono
-          (cons Nat i (nil Nat))
-          (nil Mono))
+def atom_norm : Atom → Poly
+  | .inl .τ => cons Mono (nil Nat) (nil Mono)
+  | .inl .π => nil Mono
+  | .inr i => cons Mono (cons Nat i (nil Nat)) (nil Mono)
 
 def norm : (n : Nat) -> Expr n -> Poly :=
   expr_fold Poly atom_norm
       poly_add poly_mul
 
-def atom_sound :
-    (rho : Nat -> Nat) ->
-    (z : Atom) ->
-    E (poly_eval rho (atom_norm z))
-        (atom_eval rho z) :=
-  fun rho z =>
-    @N1.sum_ind N1.Bool Nat
-        (fun (t : N1.Sum N1.Bool Nat) => E
-          (poly_eval rho (atom_norm t))
-          (atom_eval rho t)) z
-        (fun (b : N1.Bool) => N1.bool_ind
-          (fun (t : N1.Bool) => E
-            (poly_eval rho (atom_norm (@N1.Sum.inl N1.Bool Nat t)))
-            (atom_eval rho (@N1.Sum.inl N1.Bool Nat t))) b
-          (@N1.Eq.refl Nat
-            (poly_eval rho
-              (atom_norm (@N1.Sum.inl N1.Bool Nat N1.Bool.btrue))))
-          (@N1.Eq.refl Nat
-            (poly_eval rho
-              (atom_norm (@N1.Sum.inl N1.Bool Nat N1.Bool.bfalse)))))
-        (fun (i : Nat) => N1.chain (add_zero_r (mul (rho i) one_nat))
-          (mul_one_r (rho i)))
+def atom_sound (rho : Nat → Nat) :
+    (z : Atom) → E (poly_eval rho (atom_norm z)) (atom_eval rho z)
+  | .inl .τ => N1.Eq.refl
+  | .inl .π => N1.Eq.refl
+  | .inr i => N1.chain (add_zero_r (mul (rho i) one_nat)) (mul_one_r (rho i))
 
 def binary_sound :
     (rho : Nat -> Nat) ->
@@ -5180,20 +5131,15 @@ def nno_universal.{u} (X : Type u) (z : X) (step : X → X) :
       (fun k ih => N1.chain (next k) (N1.mapEq step ih))⟩⟩⟩
 
 def epsilon_twice : (s : θ) → N1.Eq θ (ε (ε s)) s
-  | .positive => N1.Eq.refl
-  | .neutral => N1.Eq.refl
-  | .negative => N1.Eq.refl
+  | .τ | .π => N1.Eq.refl
 
 def position_period (s : θ) (n : Nat) :
     N1.Eq θ (nno_rec θ s ε (Nat.succ (Nat.succ n))) (nno_rec θ s ε n) :=
   epsilon_twice (nno_rec θ s ε n)
 
 def polarity_basis.{u} (P : θ → Type u) (closed : (s : θ) → P s → P (ε s)) :
-    Equivalent ((s : θ) → P s) (N1.Pair (P .positive) (P .neutral)) :=
-  ⟨fun all => ⟨all .positive, all .neutral⟩, fun seeds =>
-    fun | .positive => N1.fst seeds
-        | .neutral => N1.snd seeds
-        | .negative => closed .positive (N1.fst seeds)⟩
+    Equivalent ((s : θ) → P s) (P .τ) :=
+  ⟨fun all => all .τ, fun seed => fun | .τ => seed | .π => closed .τ seed⟩
 
 def Rooms (n : Nat) : Type :=
   N1.nat_ind (fun _ => Type) n N1.Empty (fun _ A => N1.Sum N1.Unit A)
@@ -5282,41 +5228,41 @@ def HQ.positivePhase : HQ :=
   let h := QRat.rat ZInt.one (Pos.xO Pos.xH)
   HQ.mk (QRat.neg h) h h h
 
-def HQ.phase : θ → HQ
-  | .positive => HQ.positivePhase
-  | .neutral => HQ.one
-  | .negative => HQ.conj HQ.positivePhase
+def HQ.phase : Option θ → HQ
+  | .some .τ => HQ.positivePhase
+  | .none => HQ.one
+  | .some .π => HQ.conj HQ.positivePhase
 
-def HQ.phase_conjugate : (s : θ) → Eq (HQ.phase (ε s)) (HQ.conj (HQ.phase s))
-  | .positive => Eq.refl _
-  | .neutral => Eq.refl _
-  | .negative => Eq.refl _
+def HQ.phase_conjugate : (s : Option θ) → Eq (HQ.phase (Option.map ε s)) (HQ.conj (HQ.phase s))
+  | .some .τ => Eq.refl _
+  | .none => Eq.refl _
+  | .some .π => Eq.refl _
 
-def HQ.phase_square : (s : θ) → HQ.Eqv (HQ.mul (HQ.phase s) (HQ.phase s)) (HQ.phase (ε s))
-  | .positive => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
-  | .neutral => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
-  | .negative => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+def HQ.phase_square : (s : Option θ) → HQ.Eqv (HQ.mul (HQ.phase s) (HQ.phase s)) (HQ.phase (Option.map ε s))
+  | .some .τ => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+  | .none => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+  | .some .π => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
 
-def HQ.phase_inverse : (s : θ) → HQ.Eqv (HQ.mul (HQ.phase (ε s)) (HQ.phase s)) HQ.one
-  | .positive => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
-  | .neutral => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
-  | .negative => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+def HQ.phase_inverse : (s : Option θ) → HQ.Eqv (HQ.mul (HQ.phase (Option.map ε s)) (HQ.phase s)) HQ.one
+  | .some .τ => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+  | .none => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+  | .some .π => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
 
-def HQ.phase_cubic (s : θ) : HQ.Eqv (HQ.mul (HQ.mul (HQ.phase s) (HQ.phase s)) (HQ.phase s)) HQ.one :=
+def HQ.phase_cubic (s : Option θ) : HQ.Eqv (HQ.mul (HQ.mul (HQ.phase s) (HQ.phase s)) (HQ.phase s)) HQ.one :=
   HQ.eqv_trans (HQ.mul_congr (HQ.phase_square s) (HQ.eqv_refl _)) (HQ.phase_inverse s)
 
-def HQ.phase_unit : (s : θ) → QRat.Eqv (HQ.normSqScalar (HQ.phase s)) QRat.one
-  | .positive => Eq.refl _
-  | .neutral => Eq.refl _
-  | .negative => Eq.refl _
+def HQ.phase_unit : (s : Option θ) → QRat.Eqv (HQ.normSqScalar (HQ.phase s)) QRat.one
+  | .some .τ => Eq.refl _
+  | .none => Eq.refl _
+  | .some .π => Eq.refl _
 
-def HQ.phase_sign : (s : θ) → (d : Pos) →
+def HQ.phase_sign : (s : Option θ) → (d : Pos) →
     Eq (ZInt.sign (ZInt.mul (HQ.phase s).x.num (ZInt.pos d))) s
-  | .positive, _ => Eq.refl _
-  | .neutral, _ => Eq.refl _
-  | .negative, _ => Eq.refl _
+  | .some .τ, _ => Eq.refl _
+  | .none, _ => Eq.refl _
+  | .some .π, _ => Eq.refl _
 
-def HQ.phase_faithful (s t : θ) (h : HQ.Eqv (HQ.phase s) (HQ.phase t)) : Eq s t :=
+def HQ.phase_faithful (s t : Option θ) (h : HQ.Eqv (HQ.phase s) (HQ.phase t)) : Eq s t :=
   Eq.trans (Eq.symm (HQ.phase_sign s (HQ.phase t).x.den))
     (Eq.trans (congrArg ZInt.sign h.right.left) (HQ.phase_sign t (HQ.phase s).x.den))
 
@@ -5521,16 +5467,16 @@ def compass_disc_hq_ast (q : HQExpr) : HQExpr :=
 def alternatingSum {A : Type} (add sub : A → A → A) : θ → A → List A → A
   | _, acc, .nil => acc
   | p, acc, .cons x xs =>
-    alternatingSum add sub (ε p) (bySign p (sub acc x) acc (add acc x)) xs
+    alternatingSum add sub (ε p) (p.casesOn (add acc x) (sub acc x)) xs
 
 def alternatingTriple {A : Type} (add sub mul : A → A → A) (a b c : A) : A :=
   let t := fun x y z => mul (mul x y) z
-  alternatingSum add sub .negative (t a b c)
+  alternatingSum add sub .π (t a b c)
     (.cons (t a c b) (.cons (t b c a) (.cons (t b a c) (.cons (t c a b) (.cons (t c b a) .nil)))))
 
 def alternatingQuad {A : Type} (add sub mul : A → A → A)
     (t : A → A → A → A) (a b c d : A) : A :=
-  alternatingSum add sub .negative (mul a (t b c d))
+  alternatingSum add sub .π (mul a (t b c d))
     (.cons (mul b (t a c d)) (.cons (mul c (t a b d)) (.cons (mul d (t a b c)) .nil)))
 
 def s3_alt := alternatingTriple HQ.add HQ.sub HQ.mul
@@ -6309,15 +6255,15 @@ def NPos.{u} (X : Polar.{u}) := N1.fst X
 def NNeg.{u} (X : Polar.{u}) := N1.fst (N1.snd X)
 def NClash.{u} (X : Polar.{u}) : NPos X → NNeg X → N1.Empty := N1.snd (N1.snd X)
 
-def signedPoint.{u} (P F : Type u) (reject : F → N1.Empty) (s : θ) : Polar.{u} :=
-  let side (t : θ) := bySign t F F P
-  let clash : (t : θ) → side t → side (ε t) → N1.Empty
-    | .positive => fun _ r => reject r
-    | .neutral  => fun p _ => reject p
-    | .negative => fun p _ => reject p
-  ⟨side s, ⟨side (ε s), clash s⟩⟩
+def signedPoint.{u} (P F : Type u) (reject : F → N1.Empty) (s : Option θ) : Polar.{u} :=
+  let side (t : Option θ) := bySign t F F P
+  let clash : (t : Option θ) → side t → side (Option.map ε t) → N1.Empty
+    | .some .τ => fun _ r => reject r
+    | .none  => fun p _ => reject p
+    | .some .π => fun p _ => reject p
+  ⟨side s, ⟨side (Option.map ε s), clash s⟩⟩
 
-def ofPolarity.{u} : θ → Polar.{u} :=
+def ofPolarity.{u} : Option θ → Polar.{u} :=
   signedPoint (N1.ULift.{0,u} N1.Unit) (N1.ULift.{0,u} N1.Empty) (fun | .up e => e)
 
 def groundPoint := signedPoint N1.Unit N1.Empty id
@@ -6333,7 +6279,7 @@ def morphism.{u} {X Y : Polar.{u}} (f : NPos X → NPos Y) (g : NNeg Y → NNeg 
 
 def DN.{u} (P : Type u) := Refutation (Refutation P)
 
-def NTop : Polar.{0} := groundPoint .positive
+def NTop : Polar.{0} := groundPoint (some .τ)
 
 def NDual.{u} (X : Polar.{u}) : Polar.{u} :=
   ⟨NNeg X, ⟨NPos X, fun r p => NClash X p r⟩⟩
@@ -6408,14 +6354,14 @@ def NKill.{u} (X Y : Polar.{u}) (m : Morphism X Y) (h : DN (NPos X)) : Refutatio
 
 def NKill_staged.{u} := N1.atStage 6 NKill.{u}
 
-def true_of_not_false : (b : N1.Bool) → Refutation (N1.Eq N1.Bool b .bfalse) → N1.Eq N1.Bool b .btrue
-  | .btrue, _ => N1.Eq.refl
-  | .bfalse, deny => N1.empty_elim _ (deny N1.Eq.refl)
+def tau_of_not_pi : (b : θ) → Refutation (N1.Eq θ b .π) → N1.Eq θ b .τ
+  | .τ, _ => N1.Eq.refl
+  | .π, deny => N1.empty_elim _ (deny N1.Eq.refl)
 
-def unrefutable_u0_proves_pi01.{u} (check : Nat → N1.Bool) (R : Type u)
-    (refute : N1.Sig Nat (fun n => N1.Eq N1.Bool (check n) .bfalse) → R)
-    (deny : Refutation R) (n : Nat) : N1.Eq N1.Bool (check n) .btrue :=
-  true_of_not_false (check n) (fun h => deny (refute ⟨n, h⟩))
+def unrefutable_u0_proves_pi01.{u} (check : Nat → θ) (R : Type u)
+    (refute : N1.Sig Nat (fun n => N1.Eq θ (check n) .π) → R)
+    (deny : Refutation R) (n : Nat) : N1.Eq θ (check n) .τ :=
+  tau_of_not_pi (check n) (fun h => deny (refute ⟨n, h⟩))
 
 def unrefutable_u0_proves_pi01_staged.{u} := N1.atStage 6 unrefutable_u0_proves_pi01.{u}
 
@@ -6536,77 +6482,60 @@ def NComp_assoc.{u} {W X Y Z : Polar.{u}} (f : Morphism W X) (g : Morphism X Y) 
     SameMap (NComp _ _ _ (NComp _ _ _ f g) h) (NComp _ _ _ f (NComp _ _ _ g h)) :=
   ⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩
 
-def signLE (s t : θ) :=
-  N1.Sum (N1.Eq θ s .negative) (N1.Sum (N1.Eq θ s t) (N1.Eq θ t .positive))
+def signLE (s t : Option θ) :=
+  N1.Sum (N1.Eq (Option θ) s (some .π)) (N1.Sum (N1.Eq (Option θ) s t) (N1.Eq (Option θ) t (some .τ)))
 
-def signLE_reverse {s t : θ} : signLE s t → signLE (ε t) (ε s)
-  | .inl h => .inr (.inr (N1.mapEq ε h))
-  | .inr (.inl h) => .inr (.inl (N1.reverse (N1.mapEq ε h)))
-  | .inr (.inr h) => .inl (N1.mapEq ε h)
+def signLE_reverse {s t : Option θ} : signLE s t → signLE (Option.map ε t) (Option.map ε s)
+  | .inl h => .inr (.inr (N1.mapEq (Option.map ε) h))
+  | .inr (.inl h) => .inr (.inl (N1.reverse (N1.mapEq (Option.map ε) h)))
+  | .inr (.inr h) => .inl (N1.mapEq (Option.map ε) h)
 
 def rejectPoint.{u} (e : N1.ULift.{0,u} N1.Empty) : N1.Empty :=
   match e with | .up x => x
 
-def pointLE.{u} : (s t : θ) → Morphism.{u} (ofPolarity s) (ofPolarity t) → signLE s t
-  | .negative, _, _ => .inl N1.Eq.refl
-  | _, .positive, _ => .inr (.inr N1.Eq.refl)
-  | .neutral, .neutral, _ => .inr (.inl N1.Eq.refl)
-  | .neutral, .negative, m => N1.empty_elim _ (rejectPoint (N1.fst (N1.snd m) (N1.ULift.up N1.Unit.tt)))
-  | .positive, .neutral, m => N1.empty_elim _ (rejectPoint (N1.fst m (N1.ULift.up N1.Unit.tt)))
-  | .positive, .negative, m => N1.empty_elim _ (rejectPoint (N1.fst m (N1.ULift.up N1.Unit.tt)))
+def pointLE.{u} : (s t : Option θ) → Morphism.{u} (ofPolarity s) (ofPolarity t) → signLE s t
+  | .some .π, _, _ => .inl N1.Eq.refl
+  | _, .some .τ, _ => .inr (.inr N1.Eq.refl)
+  | .none, .none, _ => .inr (.inl N1.Eq.refl)
+  | .none, .some .π, m => N1.empty_elim _ (rejectPoint (N1.fst (N1.snd m) (N1.ULift.up N1.Unit.tt)))
+  | .some .τ, .none, m => N1.empty_elim _ (rejectPoint (N1.fst m (N1.ULift.up N1.Unit.tt)))
+  | .some .τ, .some .π, m => N1.empty_elim _ (rejectPoint (N1.fst m (N1.ULift.up N1.Unit.tt)))
 
-def realizeLE.{u} (s t : θ) (h : signLE s t) : Morphism.{u} (ofPolarity s) (ofPolarity t) :=
+def realizeLE.{u} (s t : Option θ) (h : signLE s t) : Morphism.{u} (ofPolarity s) (ofPolarity t) :=
   let unit := N1.ULift.up.{0,u} N1.Unit.tt
   match h with
-  | .inl e => N1.eq_ind θ .negative (fun a _ => Morphism.{u} (ofPolarity a) (ofPolarity t))
+  | .inl e => N1.eq_ind (Option θ) (some .π) (fun a _ => Morphism.{u} (ofPolarity a) (ofPolarity t))
       (morphism (fun e => N1.empty_elim _ (rejectPoint e)) (fun _ => unit)) s (N1.reverse e)
-  | .inr (.inl e) => N1.eq_ind θ s (fun a _ => Morphism.{u} (ofPolarity s) (ofPolarity a))
+  | .inr (.inl e) => N1.eq_ind (Option θ) s (fun a _ => Morphism.{u} (ofPolarity s) (ofPolarity a))
       (NId _) t e
-  | .inr (.inr e) => N1.eq_ind θ .positive (fun a _ => Morphism.{u} (ofPolarity s) (ofPolarity a))
+  | .inr (.inr e) => N1.eq_ind (Option θ) (some .τ) (fun a _ => Morphism.{u} (ofPolarity s) (ofPolarity a))
       (morphism (fun _ => unit) (fun e => N1.empty_elim _ (rejectPoint e))) t (N1.reverse e)
 
-def point_morphism.{u} (s t : θ) :
+def point_morphism.{u} (s t : Option θ) :
     Equivalent (Morphism.{u} (ofPolarity s) (ofPolarity t)) (signLE s t) :=
   ⟨pointLE s t, realizeLE s t⟩
 
-def bitSign : N1.Bool → θ
-  | .btrue  => .positive
-  | .bfalse => .negative
+def tau_ne_pi (h : N1.Eq θ .τ .π) : N1.Empty :=
+  N1.eq_ind θ .τ (fun s _ => s.casesOn (motive := fun _ => Type) N1.Unit N1.Empty) N1.Unit.tt .π h
 
-def positiveBit (s : θ) : N1.Bool := bySign s .bfalse .bfalse .btrue
-
-def bit_roundtrip : (b : N1.Bool) → N1.Eq N1.Bool (positiveBit (bitSign b)) b
-  | .btrue => N1.Eq.refl
-  | .bfalse => N1.Eq.refl
-
-def bnot_sym (b : N1.Bool) := positiveBit (ε (bitSign b))
-
-def true_ne_false (h : N1.Eq N1.Bool .btrue .bfalse) : N1.Empty :=
-  N1.eq_ind N1.Bool .btrue (fun b _ => NPos (groundPoint (bitSign b))) N1.Unit.tt .bfalse h
-
-def epsilon_fixed : (s : θ) → N1.Eq θ s (ε s) → N1.Eq θ s .neutral
-  | .positive, h => N1.empty_elim _ (true_ne_false (N1.mapEq positiveBit h))
-  | .neutral, _ => N1.Eq.refl
-  | .negative, h => N1.empty_elim _ (true_ne_false (N1.reverse (N1.mapEq positiveBit h)))
-
-def bnot_sym_no_fix : (b : N1.Bool) → Refutation (N1.Eq N1.Bool b (bnot_sym b))
-  | .btrue => true_ne_false
-  | .bfalse => fun h => true_ne_false (N1.reverse h)
+def epsilon_no_fix : (s : θ) → Refutation (N1.Eq θ s (ε s))
+  | .τ => tau_ne_pi
+  | .π => fun h => tau_ne_pi (N1.reverse h)
 
 def NTwo := NPlus NTop NTop
 
 def leftPoint : NPos NTwo := N1.Sum.inl N1.Unit.tt
 def rightPoint : NPos NTwo := N1.Sum.inr N1.Unit.tt
 
-def pointBit : NPos NTwo → N1.Bool
-  | .inl _ => .btrue
-  | .inr _ => .bfalse
+def pointBit : NPos NTwo → θ
+  | .inl _ => .τ
+  | .inr _ => .π
 
 def Nswap2 : Morphism NTwo NTwo :=
-  morphism (fun p => N1.bool_ind (fun _ => NPos NTwo) (bnot_sym (pointBit p)) leftPoint rightPoint) id
+  morphism (fun p => (ε (pointBit p)).casesOn leftPoint rightPoint) id
 
 def points_distinct (h : N1.Eq (NPos NTwo) leftPoint rightPoint) : N1.Empty :=
-  true_ne_false (N1.mapEq pointBit h)
+  tau_ne_pi (N1.mapEq pointBit h)
 
 def N_generators_irreducible :
     N1.Pair (Refutation (IsEmptyObj NTop))
@@ -6814,14 +6743,14 @@ def downward_refutation_collapse.{u} (X : Polar.{u}) (deny : Refutation (NNeg (L
 
 def downward_refutation_collapse_staged.{u} := N1.atStage 8 downward_refutation_collapse.{u}
 
-def downward_pi01_collapse.{u} : (b : N1.Bool) → DN (N1.ULift.{0,u} (N1.Eq N1.Bool b .btrue)) →
-    N1.Eq N1.Bool b .btrue
-  | .btrue, _ => N1.Eq.refl
-  | .bfalse, h => N1.empty_elim _ (h (fun | .up e => true_ne_false (N1.reverse e)))
+def downward_pi01_collapse.{u} : (b : θ) → DN (N1.ULift.{0,u} (N1.Eq θ b .τ)) →
+    N1.Eq θ b .τ
+  | .τ, _ => N1.Eq.refl
+  | .π, h => N1.empty_elim _ (h (fun | .up e => tau_ne_pi (N1.reverse e)))
 
 def downward_pi01_collapse_staged.{u} := N1.atStage 8 downward_pi01_collapse.{u}
 
-def bnot_sym_no_fix_staged := N1.atStage 8 bnot_sym_no_fix
+def epsilon_no_fix_staged := N1.atStage 8 epsilon_no_fix
 
 def Covers.{u,v,w} {A : Type u} {B : Type v} (R : B → B → Type w) (f : A → A → B) :=
   (g : A → B) → N1.Sig A (fun a => (x : A) → R (f a x) (g x))
@@ -6857,18 +6786,13 @@ def no_point_surjection.{u,v} {A : Type u} {B : Type v} (f : A → A → B)
     let hit := diagonal (N1.Eq B) f cover step
     free (N1.fst hit) (N1.snd hit)
 
-def asymmetry_cantor_escape.{u} (A : Type u) (f : A → A → N1.Bool) :=
-  no_point_surjection f bnot_sym bnot_sym_no_fix
-
 def polarity_escape.{u} (A : Type u) (f : A → A → θ) :
     Refutation (Covers (N1.Eq θ) f) :=
-  fun cover => asymmetry_cantor_escape A (fun a x => positiveBit (f a x)) (fun g =>
-    let hit := cover (fun x => bitSign (g x))
-    ⟨N1.fst hit, fun x => N1.chain (N1.mapEq positiveBit (N1.snd hit x)) (bit_roundtrip (g x))⟩)
+  no_point_surjection f ε epsilon_no_fix
 
-def asymmetry_cantor_escape_staged.{u} := N1.atStage 8 asymmetry_cantor_escape.{u}
+def polarity_escape_staged.{u} := N1.atStage 8 polarity_escape.{u}
 
-def Truth.{u} : Polar.{u} := ofPolarity .positive
+def Truth.{u} : Polar.{u} := ofPolarity (some .τ)
 def ZeroObj.{u} : Polar.{u} := NDual Truth
 
 def Closure.{u} : Type u :=
@@ -6885,9 +6809,9 @@ def zero_ne_truth.{u} (h : N1.Eq Polar.{u} ZeroObj Truth) : N1.Empty :=
 def zero_ne_truth_staged.{u} := N1.atStage 8 zero_ne_truth.{u}
 
 def Collapse.{u} : Type (u+1) :=
-  N1.ULift.{u,u+1} ((check : Nat → N1.Bool) →
-    DN (N1.ULift.{0,u} ((n : Nat) → N1.Eq N1.Bool (check n) .btrue)) →
-    (n : Nat) → N1.Eq N1.Bool (check n) .btrue)
+  N1.ULift.{u,u+1} ((check : Nat → θ) →
+    DN (N1.ULift.{0,u} ((n : Nat) → N1.Eq θ (check n) .τ)) →
+    (n : Nat) → N1.Eq θ (check n) .τ)
 
 def pi01_collapse.{u} : Collapse.{u} :=
   N1.ULift.up (fun check h n => downward_pi01_collapse.{u} (check n)
@@ -6953,8 +6877,8 @@ def VerticalFrontier.{nu_u} : Type (max 1 (nu_u + 1)) :=
         (N1.Pair
           ((X : Polar.{nu_u}) → Refutation (NNeg (Lift X)) → Refutation (NNeg X))
           (N1.Pair
-            ((A : Type nu_u) -> (f : A -> A -> N1.Bool) -> Refutation.{nu_u}
-              ((g : A -> N1.Bool) -> N1.Sig A (fun (a : A) => (x : A) -> N1.Eq N1.Bool (f a x) (g x))))
+            ((A : Type nu_u) -> (f : A -> A -> θ) -> Refutation.{nu_u}
+              ((g : A -> θ) -> N1.Sig A (fun (a : A) => (x : A) -> N1.Eq θ (f a x) (g x))))
             ((s : Nat) -> LT s s -> N1.Empty))))
 
 -- [PROVED | CertMLTT | U(u + 1)] VerticalFrontier_witness
@@ -6962,7 +6886,7 @@ def VerticalFrontier_witness.{nu_u} : VerticalFrontier.{nu_u} :=
   ⟨lift_witnesses.{nu_u},
     ⟨pi01_collapse.{nu_u},
       ⟨downward_refutation_collapse.{nu_u},
-        ⟨asymmetry_cantor_escape.{nu_u},
+        ⟨polarity_escape.{nu_u},
           strict_stage_irreflexive⟩⟩⟩⟩
 
 def VerticalFrontier_witness_staged.{nu_u} := N1.atStage 8 VerticalFrontier_witness.{nu_u}
@@ -7039,9 +6963,9 @@ def Stages.safe {A : Type} {H : A → Type} {D : Stages.Judgment A} (h : Stages.
 
 def Stages.noEarly {A : Type} {D : Stages.Judgment A} (p : Stages.Persistent D) (n : Stages.NoSelf D) (s t : Nat) (d : D t (.inr s)) : LT s t :=
   match natCompare s t with
-  | ⟨.negative, l⟩ => l
-  | ⟨.neutral, e⟩ => N1.empty_elim _ (n s (N1.eq_ind Nat t (fun k _ => D k (.inr s)) d s (N1.reverse e)))
-  | ⟨.positive, l⟩ => N1.empty_elim _ (n s (p (Nat.succ t) s (asLater l) _
+  | ⟨some .π, l⟩ => l
+  | ⟨none, e⟩ => N1.empty_elim _ (n s (N1.eq_ind Nat t (fun k _ => D k (.inr s)) d s (N1.reverse e)))
+  | ⟨some .τ, l⟩ => N1.empty_elim _ (n s (p (Nat.succ t) s (asLater l) _
       (p t (Nat.succ t) (.step t t (.refl t)) _ d)))
 
 def Stages.upperBound {A : Type} {H : A → Type} {D : Stages.Judgment A} (h : Stages.Admissible H D) : Stages.Included D (Stages.Derives H) :=
@@ -7138,7 +7062,7 @@ def stage_laws :=
     (N1.both (@Stages.agreement) (N1.both (@Stages.reference) (@Stages.verifier)))))
 
 def position_laws.{u} :=
-  N1.both (polarity_basis.{u}) (N1.both epsilon_twice (N1.both epsilon_fixed
+  N1.both (polarity_basis.{u}) (N1.both epsilon_twice (N1.both epsilon_no_fix
     (N1.both position_period (N1.both point_morphism.{u} (@signLE_reverse)))))
 
 def phase_laws :=
@@ -7198,8 +7122,8 @@ def FTN_binding.{u} (t : Nat) : Equivalent (Binding t FTN_staged.{u}) (StageLT 8
 #print axioms scaffold_witnesses
 #print axioms downward_refutation_collapse
 #print axioms downward_pi01_collapse
-#print axioms bnot_sym_no_fix
-#print axioms asymmetry_cantor_escape
+#print axioms epsilon_no_fix
+#print axioms polarity_escape
 #print axioms all_universe_closure
 #print axioms zero_ne_truth
 #print axioms lift_witnesses
