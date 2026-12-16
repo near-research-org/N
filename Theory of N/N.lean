@@ -1,4 +1,3 @@
-prelude
 import Language
 
 mathspace N

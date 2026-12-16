@@ -2,15 +2,10 @@ name = "ftn"
 defaultTargets = ["Hilbert"]
 
 [[lean_lib]]
-name = "Compiler"
-srcDir = "Theory of N"
-precompileModules = true
-
-[[lean_lib]]
 name = "N"
 srcDir = "Theory of N"
 roots = ["Language", "N", "FTN"]
-leanOptions = { genCtorIdx = false, maxRecDepth = 65536, maxHeartbeats = 2000000 }
+leanOptions = { genInjectivity = false, backward.match.sparseCases = false, maxRecDepth = 65536, maxHeartbeats = 2000000 }
 
 [[lean_lib]]
 name = "Hilbert"

@@ -1,14 +1,16 @@
-prelude
-import Compiler
-
 noncomputable section
 
 namespace N
 
+private meta def tokenName : Lean.Syntax → Lean.Name
+  | .atom _ text => .mkStr1 text
+  | .ident _ _ name _ => name
+  | _ => .anonymous
+
 syntax (name := mathspaceHeader) "mathspace " ident : command
 
 @[macro mathspaceHeader] meta def expandMathspace : Lean.Macro := fun stx =>
-  let name : Lean.TSyntax (.cons `ident .nil) := ⟨stx.arg 1⟩
+  let name : Lean.TSyntax (.cons `ident .nil) := ⟨stx.getArg 1⟩
   Bind.bind `(noncomputable section) fun sectionCmd =>
     Bind.bind `(namespace $name:ident) fun namespaceCmd =>
       Pure.pure (Lean.Syntax.node2 .none `null sectionCmd.raw namespaceCmd.raw)
@@ -21,7 +23,7 @@ syntax (name := enumeratePolarityAs) "enumerate " ident " as " ident
 
 set_option hygiene false in
 @[macro enumeratePolarity] meta def expandPolarity : Lean.Macro := fun stx =>
-  let ty := Lean.TSyntax.mk `ident (stx.arg 1)
+  let ty := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
   Bind.bind `(inductive $ty:ident where
     | positive
     | neutral
@@ -29,8 +31,8 @@ set_option hygiene false in
     (fun out => Pure.pure out.raw)
 
 @[macro enumeratePolarityAs] meta def expandPolarityAs : Lean.Macro := fun stx =>
-  let ty := Lean.TSyntax.mk `ident (stx.arg 1)
-  let symbol := Lean.TSyntax.mk `ident (stx.arg 3)
+  let ty := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
+  let symbol := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 3)
   Bind.bind (expandPolarity stx) fun decl =>
     Bind.bind `(def $symbol:ident := $ty:ident) fun aliasCmd =>
       Pure.pure (Lean.Syntax.node2 .none `null decl aliasCmd.raw)
@@ -48,19 +50,19 @@ set_option hygiene false in
 private meta def polarityResult (rows : Lean.Syntax) (input : Lean.Name) :
     Lean.MacroM (Lean.TSyntax (.cons `term .nil)) :=
   let lookup (row : Lean.Syntax) (fallback : Lean.Name) : Lean.Name :=
-    ((row.arg 0).tokenName.beq input).casesOn fallback (row.arg 1).tokenName
-  let out := lookup (rows.arg 0) (lookup (rows.arg 1) (lookup (rows.arg 2) .anonymous))
+    ((tokenName (row.getArg 0)).beq input).casesOn fallback (tokenName (row.getArg 1))
+  let out := lookup (rows.getArg 0) (lookup (rows.getArg 1) (lookup (rows.getArg 2) .anonymous))
   let missing : Lean.MacroM (Lean.TSyntax (.cons `term .nil)) :=
-    fun _ s => .error (.error rows "expected one row for each input polarity") s
+    Lean.Macro.throwErrorAt rows "expected one row for each input polarity"
   let pos := (out.beq (.mkStr1 "+")).casesOn missing `(.positive)
   let mid := (out.beq (.mkStr1 "·")).casesOn pos `(.neutral)
   (out.beq (.mkStr1 "−")).casesOn mid `(.negative)
 
 set_option hygiene false in
 @[macro dynamizeAs] meta def expandDynamizeAs : Lean.Macro := fun stx =>
-  let name := Lean.TSyntax.mk `ident (stx.arg 1)
-  let symbol := Lean.TSyntax.mk `ident (stx.arg 3)
-  let result := polarityResult (stx.arg 4)
+  let name := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
+  let symbol := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 3)
+  let result := polarityResult (stx.getArg 4)
   Bind.bind (result (.mkStr1 "+")) fun pos =>
     Bind.bind (result (.mkStr1 "·")) fun mid =>
       Bind.bind (result (.mkStr1 "−")) fun neg =>
@@ -76,8 +78,8 @@ syntax (name := groupSpace) groupKeyword ident " into " ident " as " "▦" : com
 
 set_option hygiene false in
 @[macro groupSpace] meta def expandGroupSpace : Lean.Macro := fun stx =>
-  let value := Lean.TSyntax.mk `ident (stx.arg 1)
-  let space := Lean.TSyntax.mk `ident (stx.arg 3)
+  let value := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
+  let space := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 3)
   Bind.bind `(def $space:ident (Axis : Type) := Axis → Axis → Axis → $value:ident) fun decl =>
     Bind.bind `(def «▦» := $space:ident) fun aliasCmd =>
       Pure.pure (Lean.Syntax.node2 .none `null decl.raw aliasCmd.raw)
@@ -93,8 +95,8 @@ syntax (name := groupDecl) groupKeyword ident " with " "⟪ " "⟫"
 
 set_option hygiene false in
 @[macro groupDecl] meta def expandGroup : Lean.Macro := fun stx =>
-  let ty := Lean.TSyntax.mk `ident (stx.arg 1)
-  let body := Lean.TSyntax.mk `term (stx.arg 5)
+  let ty := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
+  let body := Lean.TSyntax.mk (ks := [`term]) (stx.getArg 5)
   Bind.bind `(def group : ($ty:ident → $ty:ident → Bool → $ty:ident) →
       $ty:ident → $ty:ident → Nat → Bool → $ty:ident := $body)
     (fun out => Pure.pure out.raw)
@@ -107,23 +109,23 @@ syntax (name := groupTerm) "⟪" groupOperand ", " groupOperand "⟫" : term
 
 set_option hygiene false in
 private meta def expandOperand (operand : Lean.Syntax) : Lean.MacroM (Lean.TSyntax (.cons `term .nil)) :=
-  let sym := operand.tokenName
-  let raw := Pure.pure (Lean.TSyntax.mk `term operand)
+  let sym := tokenName operand
+  let raw := Pure.pure (Lean.TSyntax.mk (ks := [`term]) operand)
   let pos := (sym.beq (.mkStr1 "+")).casesOn raw `(_root_.N.Polarity.positive)
   let mid := (sym.beq (.mkStr1 "·")).casesOn pos `(_root_.N.Polarity.neutral)
   (sym.beq (.mkStr1 "−")).casesOn mid `(_root_.N.Polarity.negative)
 
 set_option hygiene false in
 @[macro groupTerm] meta def expandGroupTerm : Lean.Macro := fun stx =>
-  Bind.bind (expandOperand (stx.arg 1)) fun left =>
-    Bind.bind (expandOperand (stx.arg 3)) fun right =>
+  Bind.bind (expandOperand (stx.getArg 1)) fun left =>
+    Bind.bind (expandOperand (stx.getArg 3)) fun right =>
       Bind.bind `((fun a b step => _root_.N.group step a b) $left $right)
         (fun out => Pure.pure out.raw)
 
 private meta def checkRecursive (ty branch : Lean.Syntax) (next : Lean.MacroM Lean.Syntax) :
     Lean.MacroM Lean.Syntax :=
-  (branch.tokenName.beq ty.tokenName).casesOn
-    (fun _ s => .error (.error branch "expected the name of the type being built") s) next
+  ((tokenName branch).beq (tokenName ty)).casesOn
+    (Lean.Macro.throwErrorAt branch "expected the name of the type being built") next
 
 private def divides (divisor n : Nat) : Bool :=
   divisor.casesOn (motive := fun _ => Bool) (n.casesOn true (fun _ => false)) fun reset =>
@@ -143,11 +145,11 @@ syntax (name := buildEnergy) "build " ident
 
 set_option hygiene false in
 @[macro buildEnergy] meta def expandEnergy : Lean.Macro := fun stx =>
-  let ty : Lean.TSyntax (.cons `ident .nil) := ⟨stx.arg 1⟩
-  let base := (stx.arg 2).arg 0
-  let factor := stx.arg 3
-  (base.tokenName.beq (.mkStr1 "1")).casesOn
-    (fun _ s => .error (.error base "expected 1") s)
+  let ty : Lean.TSyntax (.cons `ident .nil) := ⟨stx.getArg 1⟩
+  let base := (stx.getArg 2).getArg 0
+  let factor := stx.getArg 3
+  ((tokenName base).beq (.mkStr1 "1")).casesOn
+    (Lean.Macro.throwErrorAt base "expected 1")
     (checkRecursive ty.raw factor
       (Bind.bind `(inductive $ty:ident where
         | unit
@@ -169,9 +171,9 @@ syntax (name := structureBlock) "structure " ident
   ppIndent(linebreak colGt withPosition(many1(ppLine colEq withPosition(recordField)))) : command
 
 @[macro structureBlock] meta def expandStructure : Lean.Macro := fun stx =>
-  let ty := Lean.TSyntax.mk `ident (stx.arg 1)
-  let body := Lean.TSyntax.mk `Lean.Parser.Command.structFields
-    (Lean.Syntax.node1 .none `Lean.Parser.Command.structFields (stx.arg 2))
+  let ty := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
+  let body := Lean.TSyntax.mk (ks := [`Lean.Parser.Command.structFields])
+    (Lean.Syntax.node1 .none `Lean.Parser.Command.structFields (stx.getArg 2))
   Bind.bind `(structure $ty:ident where $body:structFields)
     (fun out => Pure.pure out.raw)
 

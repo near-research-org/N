@@ -1,4 +1,3 @@
-prelude
 import FTN
 
 /-! # Hilbert 1 · The continuum -/

@@ -1,4 +1,3 @@
-prelude
 import N
 
 /-! # Hilbert 17 · Artin sum-of-squares certificates -/

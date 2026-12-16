@@ -1,83 +1,10 @@
-prelude
 import N
 
 mathspace N
 
-def _root_.Unit : Type := PUnit
-@[match_pattern] def _root_.Unit.unit : Unit := PUnit.unit
-
-@[inline, implicit_reducible] def _root_.id.{u} {alpha : Sort u} (a : alpha) : alpha := a
-
-inductive _root_.Eq : alpha -> alpha -> Prop where
-  | refl (a : alpha) : Eq a a
-
-def _root_.Eq.ndrec.{u1, u2} {alpha : Sort u2} {a : alpha} {motive : alpha -> Sort u1} (m : motive a) {b : alpha} (h : Eq a b) : motive b :=
-  h.rec m
-
-def _root_.Eq.subst.{u} {alpha : Sort u} {motive : alpha -> Prop} {a b : alpha} (h1 : Eq a b) (h2 : motive a) : motive b :=
-  Eq.ndrec h2 h1
-
-def _root_.cast.{u} {alpha beta : Sort u} (h : Eq alpha beta) (a : alpha) : beta :=
-  @Eq.ndrec (Sort u) alpha (fun x => x) a beta h
-
-def _root_.Eq.symm.{u} {alpha : Sort u} {a b : alpha} (h : Eq a b) : Eq b a :=
-  h.rec (Eq.refl a)
-
-def _root_.Eq.trans.{u} {alpha : Sort u} {a b c : alpha} (h1 : Eq a b) (h2 : Eq b c) : Eq a c :=
-  h2.rec h1
-
-def _root_.congrArg.{u, v} {alpha : Sort u} {beta : Sort v} {a1 a2 : alpha} (f : alpha -> beta) (h : Eq a1 a2) : Eq (f a1) (f a2) :=
-  h.rec (Eq.refl (f a1))
-
-def _root_.congr.{u, v} {alpha : Sort u} {beta : Sort v} {f1 f2 : alpha -> beta} {a1 a2 : alpha} (h1 : Eq f1 f2) (h2 : Eq a1 a2) : Eq (f1 a1) (f2 a2) :=
-  h1.rec (h2.rec (Eq.refl (f1 a1)))
-
 def _root_.congrArg2.{u, v, w} {alpha : Sort u} {beta : Sort v} {gamma : Sort w} {a1 a2 : alpha} {b1 b2 : beta}
     (f : alpha -> beta -> gamma) (ha : Eq a1 a2) (hb : Eq b1 b2) : Eq (f a1 b1) (f a2 b2) :=
   congr (congrArg f ha) hb
-
-inductive _root_.HEq.{u} : {alpha : Sort u} -> alpha -> {beta : Sort u} -> beta -> Prop where
-  | refl (a : alpha) : HEq a a
-
-def _root_.eq_of_heq.{u} {alpha : Sort u} {a a' : alpha} (h : HEq a a') : Eq a a' :=
-  have : (alpha beta : Sort u) -> (a : alpha) -> (b : beta) -> HEq a b -> (h : Eq alpha beta) -> Eq (cast h a) b :=
-    fun _ _ _ _ h1 => h1.rec (fun _ => Eq.refl _)
-  this alpha alpha a a' h (Eq.refl _)
-
-def _root_.heq_of_eq.{u} {alpha : Sort u} {a a' : alpha} (h : Eq a a') : HEq a a' :=
-  Eq.subst h (HEq.refl a)
-
-inductive _root_.True : Prop where
-  | intro : True
-
-inductive _root_.False : Prop where
-
-def _root_.False.elim.{u} {C : Sort u} (h : False) : C :=
-  h.rec
-
-structure _root_.And (a b : Prop) : Prop where
-  intro ::
-  left : a
-  right : b
-
-inductive _root_.Or (a b : Prop) : Prop where
-  | inl (h : a) : Or a b
-  | inr (h : b) : Or a b
-
-def _root_.Not (a : Prop) : Prop := a -> False
-
-def _root_.Ne.{u} {alpha : Sort u} (a b : alpha) : Prop := Not (Eq a b)
-
-structure _root_.Prod.{u, v} (alpha : Type u) (beta : Type v) where
-  fst : alpha
-  snd : beta
-
-structure _root_.PProd.{u, v} (alpha : Sort u) (beta : Sort v) where
-  fst : alpha
-  snd : beta
-
-def _root_.cond.{u} {alpha : Type u} (b : Bool) (a c : alpha) : alpha :=
-  Bool.casesOn b c a
 
 inductive PNat : Type where
   | zero : PNat
@@ -1496,21 +1423,6 @@ structure Staged (stage : PNat) (P : Prop) : Prop where
   proof : P
 
 def Staged.prop {s : PNat} {P : Prop} (_ : Staged s P) : Prop := P
-
-class _root_.Add.{u} (A : Type u) where
-  add : A → A → A
-
-class _root_.HAdd.{u, v, w} (A : Type u) (B : Type v) (C : Type w) where
-  hAdd : A → B → C
-
-instance _root_.instHAdd.{u} {A : Type u} [inst : Add A] : HAdd A A A where
-  hAdd := inst.add
-
-protected def _root_.Nat.add (n m : Nat) : Nat :=
-  Nat.rec n (fun _ k => Nat.succ k) m
-
-instance _root_.instAddNat : Add Nat where
-  add := Nat.add
 
 instance (n : Nat) : OfNat PNat n where
   ofNat := Nat.rec PNat.zero (fun _ k => PNat.succ k) n

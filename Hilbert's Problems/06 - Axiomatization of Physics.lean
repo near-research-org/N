@@ -1,4 +1,3 @@
-prelude
 import N
 
 /-! # Hilbert 6 · Geometry, time and interaction -/
