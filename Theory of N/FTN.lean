@@ -1,6 +1,8 @@
 import N
 
-mathspace N
+noncomputable section
+
+namespace N
 
 def _root_.congrArg2.{u, v, w} {alpha : Sort u} {beta : Sort v} {gamma : Sort w} {a1 a2 : alpha} {b1 b2 : beta}
     (f : alpha -> beta -> gamma) (ha : Eq a1 a2) (hb : Eq b1 b2) : Eq (f a1 b1) (f a2 b2) :=

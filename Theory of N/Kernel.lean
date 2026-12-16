@@ -7,13 +7,14 @@ private meta def tokenName : Lean.Syntax → Lean.Name
   | .ident _ _ name _ => name
   | _ => .anonymous
 
-syntax (name := mathspaceHeader) "mathspace " ident : command
-
-@[macro mathspaceHeader] meta def expandMathspace : Lean.Macro := fun stx =>
-  let name : Lean.TSyntax (.cons `ident .nil) := ⟨stx.getArg 1⟩
-  Bind.bind `(noncomputable section) fun sectionCmd =>
-    Bind.bind `(namespace $name:ident) fun namespaceCmd =>
-      Pure.pure (Lean.Syntax.node2 .none `null sectionCmd.raw namespaceCmd.raw)
+set_option hygiene false in
+private meta def inN (expand : Lean.Macro) : Lean.Macro := fun stx => do
+  let sectionCmd ← `(noncomputable section)
+  let namespaceCmd ← `(namespace N)
+  let decl ← expand stx
+  let endNamespace ← `(end N)
+  let endSection ← `(end)
+  pure (Lean.mkNullNode #[sectionCmd.raw, namespaceCmd.raw, decl, endNamespace.raw, endSection.raw])
 
 syntax polarityCases := withPosition("+" ppLine colEq "·" ppLine colEq "−")
 syntax (name := enumeratePolarity) "enumerate " ident
@@ -22,7 +23,7 @@ syntax (name := enumeratePolarityAs) "enumerate " ident " as " ident
   ppIndent(ppLine linebreak colGt polarityCases) : command
 
 set_option hygiene false in
-@[macro enumeratePolarity] meta def expandPolarity : Lean.Macro := fun stx =>
+private meta def polarityDecl : Lean.Macro := fun stx =>
   let ty := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
   Bind.bind `(inductive $ty:ident where
     | positive
@@ -30,10 +31,12 @@ set_option hygiene false in
     | negative)
     (fun out => Pure.pure out.raw)
 
-@[macro enumeratePolarityAs] meta def expandPolarityAs : Lean.Macro := fun stx =>
+@[macro enumeratePolarity] meta def expandPolarity : Lean.Macro := inN polarityDecl
+
+@[macro enumeratePolarityAs] meta def expandPolarityAs : Lean.Macro := inN fun stx =>
   let ty := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
   let symbol := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 3)
-  Bind.bind (expandPolarity stx) fun decl =>
+  Bind.bind (polarityDecl stx) fun decl =>
     Bind.bind `(def $symbol:ident := $ty:ident) fun aliasCmd =>
       Pure.pure (Lean.Syntax.node2 .none `null decl aliasCmd.raw)
 
@@ -59,7 +62,7 @@ private meta def polarityResult (rows : Lean.Syntax) (input : Lean.Name) :
   (out.beq (.mkStr1 "−")).casesOn mid `(.negative)
 
 set_option hygiene false in
-@[macro dynamizeAs] meta def expandDynamizeAs : Lean.Macro := fun stx =>
+@[macro dynamizeAs] meta def expandDynamizeAs : Lean.Macro := inN fun stx =>
   let name := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
   let symbol := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 3)
   let result := polarityResult (stx.getArg 4)
@@ -77,7 +80,7 @@ private meta def groupKeyword : Lean.ParserDescr :=
 syntax (name := groupSpace) groupKeyword ident " into " ident " as " "▦" : command
 
 set_option hygiene false in
-@[macro groupSpace] meta def expandGroupSpace : Lean.Macro := fun stx =>
+@[macro groupSpace] meta def expandGroupSpace : Lean.Macro := inN fun stx =>
   let value := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
   let space := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 3)
   Bind.bind `(def $space:ident (Axis : Type) := Axis → Axis → Axis → $value:ident) fun decl =>
@@ -94,7 +97,7 @@ syntax (name := groupDecl) groupKeyword ident " with " "⟪ " "⟫"
   ppIndent(ppLine linebreak colGt term) : command
 
 set_option hygiene false in
-@[macro groupDecl] meta def expandGroup : Lean.Macro := fun stx =>
+@[macro groupDecl] meta def expandGroup : Lean.Macro := inN fun stx =>
   let ty := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
   let body := Lean.TSyntax.mk (ks := [`term]) (stx.getArg 5)
   Bind.bind `(def group : ($ty:ident → $ty:ident → Bool → $ty:ident) →
@@ -144,7 +147,7 @@ syntax (name := buildEnergy) "build " ident
   ppIndent(ppLine linebreak colGt withPosition(num ppLine colEq ident " × " &"p")) : command
 
 set_option hygiene false in
-@[macro buildEnergy] meta def expandEnergy : Lean.Macro := fun stx =>
+@[macro buildEnergy] meta def expandEnergy : Lean.Macro := inN fun stx =>
   let ty : Lean.TSyntax (.cons `ident .nil) := ⟨stx.getArg 1⟩
   let base := (stx.getArg 2).getArg 0
   let factor := stx.getArg 3
@@ -170,7 +173,7 @@ private meta def recordField : Lean.ParserDescr :=
 syntax (name := structureBlock) "structure " ident
   ppIndent(linebreak colGt withPosition(many1(ppLine colEq withPosition(recordField)))) : command
 
-@[macro structureBlock] meta def expandStructure : Lean.Macro := fun stx =>
+@[macro structureBlock] meta def expandStructure : Lean.Macro := inN fun stx =>
   let ty := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
   let body := Lean.TSyntax.mk (ks := [`Lean.Parser.Command.structFields])
     (Lean.Syntax.node1 .none `Lean.Parser.Command.structFields (stx.getArg 2))

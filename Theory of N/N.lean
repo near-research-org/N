@@ -1,6 +1,4 @@
-import Syntax
-
-mathspace N
+import Kernel
 
 enumerate Polarity as θ
   +
@@ -11,5 +9,3 @@ dynamize Position as ε
   +       −
   ·       ·
   −       +
-
-end N
