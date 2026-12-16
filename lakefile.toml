@@ -1,10 +1,15 @@
 name = "ftn"
-defaultTargets = ["Primes"]
+defaultTargets = ["Primes", "Composites"]
 
 [[lean_lib]]
 name = "Primes"
 srcDir = "Theory of N"
 globs = ["Primes.+"]
+
+[[lean_lib]]
+name = "Composites"
+srcDir = "Theory of N"
+globs = ["Composites.+"]
 
 [[lean_lib]]
 name = "N"
