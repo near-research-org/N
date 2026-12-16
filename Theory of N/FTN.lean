@@ -12,7 +12,6 @@ diagonal escape and strict reflection.
 set_option linter.unusedVariables false
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 65536
-set_option genCtorIdx false
 set_option bootstrap.genMatcherCode false
 
 /-! ## Constructive arithmetic and proof by reflection -/
