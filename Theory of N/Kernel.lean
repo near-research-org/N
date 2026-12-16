@@ -1,3 +1,5 @@
+import Lean.Elab.Command
+
 noncomputable section
 
 namespace N
@@ -178,3 +180,63 @@ syntax (name := structureBlock) "structure " ident
     (fun out => Pure.pure out.raw)
 
 end N
+
+namespace N
+
+abbrev Frame := List (List Char)
+abbrev Cycle := List Frame
+
+namespace Cycle
+
+def period (c : Cycle) := c.length
+
+def tick (c : Cycle) (t : Nat) : Frame :=
+  ((c.drop (t % c.length)).head?).getD []
+
+def distinct {α : Type} [BEq α] : List α → Bool
+  | [] => true
+  | a :: rest => !rest.contains a && distinct rest
+
+def symbols (c : Cycle) : Option (List Char) :=
+  c.mapM fun
+    | [[s]] => some s
+    | _ => none
+
+end Cycle
+
+end N
+
+namespace N.Notation
+open Lean Elab Command
+
+syntax (name := diagram) (priority := low) (ident <|> num)+ : command
+
+private def readCycle (stx : Syntax) : CommandElabM Cycle := do
+  let some src := stx.getSubstring? false false | throwError "missing diagram source"
+  let file ← getFileMap
+  let first := file.lineStart (file.toPosition src.startPos).line
+  let text := (String.Pos.Raw.extract file.source first src.stopPos).replace "\r\n" "\n"
+  let mut frames := #[]
+  let mut rows := #[]
+  for line in text.splitOn "\n" do
+    if line.trimAscii.isEmpty then
+      unless rows.isEmpty do
+        frames := frames.push rows.toList
+        rows := #[]
+    else
+      let row := line.trimAsciiEnd.toString.toList
+      unless row.all (fun ch => ch == ' ' || Lean.isLetterLike ch || ch.isAlphanum) do
+        throwError "a diagram contains only letters, digits, spaces, and line breaks"
+      rows := rows.push row
+  unless rows.isEmpty do frames := frames.push rows.toList
+  return frames.toList
+
+@[command_elab diagram] def expandDiagram : CommandElab := fun stx => do
+  let name ← getMainModule
+  let id := mkIdentFrom stx name
+  let c ← readCycle stx
+  elabCommand (← `(def $id : N.Cycle := $(quote c)))
+  let cert := mkIdent (name ++ `valid)
+  elabCommand (← `(theorem $cert : N.Cycle.distinct $id = true := rfl))
+
+end N.Notation
