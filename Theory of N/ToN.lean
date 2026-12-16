@@ -2,12 +2,21 @@ prelude
 
 namespace ToN
 
-inductive 𝒩 where
-  | construct
-  | refute
-  | pile (a : 𝒩)
-  | tick (a : 𝒩)
-  | parallel (a b : 𝒩)
-  | sequence (a b : 𝒩)
+inductive Angle where
+  | zero
+  | half (angle : Angle)
+  | opposite (angle : Angle)
+
+inductive Energy where
+  | unit
+  | up (energy : Energy)
+  | down (energy : Energy)
+
+structure Particle where
+  time : Angle
+  x : Angle
+  y : Angle
+  z : Angle
+  energy : Energy
 
 end ToN
