@@ -16,7 +16,7 @@ private meta def inN (expand : Lean.Macro) : Lean.Macro := fun stx => do
   let endSection ← `(end)
   pure (Lean.mkNullNode #[sectionCmd.raw, namespaceCmd.raw, decl, endNamespace.raw, endSection.raw])
 
-syntax polarityCases := withPosition("+" ppLine colEq "·" ppLine colEq "−")
+syntax polarityCases := withPosition(&"τ" ppLine colEq &"π")
 syntax (name := enumeratePolarity) "enumerate " ident
   ppIndent(ppLine linebreak colGt polarityCases) : command
 syntax (name := enumeratePolarityAs) "enumerate " ident " as " ident
@@ -26,9 +26,8 @@ set_option hygiene false in
 private meta def polarityDecl : Lean.Macro := fun stx =>
   let ty := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
   Bind.bind `(inductive $ty:ident where
-    | positive
-    | neutral
-    | negative)
+    | τ
+    | π)
     (fun out => Pure.pure out.raw)
 
 @[macro enumeratePolarity] meta def expandPolarity : Lean.Macro := inN polarityDecl
@@ -40,38 +39,30 @@ private meta def polarityDecl : Lean.Macro := fun stx =>
     Bind.bind `(def $symbol:ident := $ty:ident) fun aliasCmd =>
       Pure.pure (Lean.Syntax.node2 .none `null decl aliasCmd.raw)
 
-private meta def polarityCell : Lean.ParserDescr :=
-  let alt := Lean.ParserDescr.binary `orelse
-  alt (.symbol "+") (alt (.symbol "·") (.symbol "−"))
-
-syntax polarityRow := withPosition(polarityCell polarityCell)
-syntax polarityRows := withPosition(polarityRow ppLine colEq polarityRow ppLine colEq polarityRow)
+syntax polarityRow := withPosition(ident ident)
+syntax polarityRows := withPosition(polarityRow ppLine colEq polarityRow)
 syntax (name := dynamizeAs) "dynamize " ident " as " ident
   ppIndent(ppLine linebreak colGt polarityRows) : command
 
 set_option hygiene false in
 private meta def polarityResult (rows : Lean.Syntax) (input : Lean.Name) :
-    Lean.MacroM (Lean.TSyntax (.cons `term .nil)) :=
-  let lookup (row : Lean.Syntax) (fallback : Lean.Name) : Lean.Name :=
-    ((tokenName (row.getArg 0)).beq input).casesOn fallback (tokenName (row.getArg 1))
-  let out := lookup (rows.getArg 0) (lookup (rows.getArg 1) (lookup (rows.getArg 2) .anonymous))
-  let missing : Lean.MacroM (Lean.TSyntax (.cons `term .nil)) :=
-    Lean.Macro.throwErrorAt rows "expected one row for each input polarity"
-  let pos := (out.beq (.mkStr1 "+")).casesOn missing `(.positive)
-  let mid := (out.beq (.mkStr1 "·")).casesOn pos `(.neutral)
-  (out.beq (.mkStr1 "−")).casesOn mid `(.negative)
+    Lean.MacroM Lean.Term :=
+  let lookup (row : Lean.Syntax) (fallback : Lean.Name) :=
+    ((row.getArg 0).getId.beq input).casesOn fallback (row.getArg 1).getId
+  let out := lookup (rows.getArg 0) (lookup (rows.getArg 1) .anonymous)
+  let missing : Lean.MacroM Lean.Term :=
+    Lean.Macro.throwErrorAt rows "expected one row each for τ and π with output τ or π"
+  (out.beq `τ).casesOn ((out.beq `π).casesOn missing `(.π)) `(.τ)
 
 set_option hygiene false in
-@[macro dynamizeAs] meta def expandDynamizeAs : Lean.Macro := inN fun stx =>
-  let ty := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 1)
-  let symbol := Lean.TSyntax.mk (ks := [`ident]) (stx.getArg 3)
-  let result := polarityResult (stx.getArg 4)
-  Bind.bind (result (.mkStr1 "+")) fun pos =>
-    Bind.bind (result (.mkStr1 "·")) fun mid =>
-      Bind.bind (result (.mkStr1 "−")) fun neg =>
-        Bind.bind `(def $symbol:ident (p : $ty:ident) : $ty:ident :=
-          p.recOn (motive := fun _ => $ty:ident) $pos $mid $neg) fun decl =>
-          Pure.pure decl.raw
+@[macro dynamizeAs] meta def expandDynamizeAs : Lean.Macro := inN fun stx => do
+  let ty : Lean.Ident := ⟨stx.getArg 1⟩
+  let symbol : Lean.Ident := ⟨stx.getArg 3⟩
+  let tau ← polarityResult (stx.getArg 4) `τ
+  let pi ← polarityResult (stx.getArg 4) `π
+  let decl ← `(def $symbol:ident (p : $ty:ident) : $ty:ident :=
+    p.recOn (motive := fun _ => $ty:ident) $tau $pi)
+  pure decl.raw
 
 private meta def groupKeyword : Lean.ParserDescr :=
   .nonReservedSymbol "group " true
