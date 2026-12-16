@@ -1,4 +1,4 @@
-import Language
+import Syntax
 
 mathspace N
 

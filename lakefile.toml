@@ -4,7 +4,7 @@ defaultTargets = ["Hilbert"]
 [[lean_lib]]
 name = "N"
 srcDir = "Theory of N"
-roots = ["Language", "N", "FTN"]
+roots = ["Syntax", "N", "FTN"]
 leanOptions = { genInjectivity = false, backward.match.sparseCases = false, maxRecDepth = 65536, maxHeartbeats = 2000000 }
 
 [[lean_lib]]
