@@ -1,8 +1,25 @@
-import N
+import Composites.«3».ε
+import Primes.i
 
-noncomputable section
+inductive Polarity where
+  | τ
+  | π
 
-namespace N
+abbrev θ := Polarity
+
+def Polarity.flip : θ → θ :=
+  let polarities : List (Char × θ) := [(2, .τ), (3, .π)]
+  fun
+    | .τ => (polarities.lookup (ε 2)).get rfl
+    | .π => (polarities.lookup (ε 3)).get rfl
+
+abbrev ε := Polarity.flip
+
+-- Extending ε by the neutral phase recovers the entire two-tick diagram.
+theorem ε_diagram :
+    let label : Option θ → Char := fun | none => 1 | some .τ => 2 | some .π => 3
+    let phases : List (Option θ) := [none, some .τ, some .π]
+    Composites.«3».ε = [[phases.map label], [phases.map (label ∘ Option.map ε)]] := rfl
 
 def _root_.congrArg2.{u, v, w} {alpha : Sort u} {beta : Sort v} {gamma : Sort w} {a1 a2 : alpha} {b1 b2 : beta}
     (f : alpha -> beta -> gamma) (ha : Eq a1 a2) (hb : Eq b1 b2) : Eq (f a1 b1) (f a2 b2) :=
@@ -2015,11 +2032,18 @@ def QPoly.eqCheck_sound (vars : PNat -> QRat) (p q : QPoly) (h : Eq (QPoly.eqChe
 
 /-! ## 6. 4D Hurwitz Quaternions (`HQ`) over `QRat` -/
 
-structure HQ where
-  w : QRat
-  x : QRat
-  y : QRat
-  z : QRat
+-- The ticks of i index the scalar, I, J and K coordinates in that order.
+abbrev Quaternion (A : Type) := Fin Primes.i.period → A
+
+def Quaternion.mk {A : Type} (w x y z : A) : Quaternion A := [w, x, y, z].get
+
+def Quaternion.w {A : Type} (q : Quaternion A) := q ⟨0, by decide⟩
+def Quaternion.x {A : Type} (q : Quaternion A) := q ⟨1, by decide⟩
+def Quaternion.y {A : Type} (q : Quaternion A) := q ⟨2, by decide⟩
+def Quaternion.z {A : Type} (q : Quaternion A) := q ⟨3, by decide⟩
+
+abbrev HQ := Quaternion QRat
+abbrev HQ.mk := @Quaternion.mk QRat
 
 def HQ.sc (r : QRat) : HQ := HQ.mk r QRat.zero QRat.zero QRat.zero
 def HQ.ofZInt (n : ZInt) : HQ := HQ.sc (QRat.ofZInt n)
@@ -2038,8 +2062,8 @@ def HQ.qx (q : HQ) : HQ := HQ.sc q.x
 def HQ.qy (q : HQ) : HQ := HQ.sc q.y
 def HQ.qz (q : HQ) : HQ := HQ.sc q.z
 
-def HQ.add (a b : HQ) : HQ := HQ.mk (QRat.add a.w b.w) (QRat.add a.x b.x) (QRat.add a.y b.y) (QRat.add a.z b.z)
-def HQ.neg (a : HQ) : HQ := HQ.mk (QRat.neg a.w) (QRat.neg a.x) (QRat.neg a.y) (QRat.neg a.z)
+def HQ.add (a b : HQ) : HQ := fun k => QRat.add (a k) (b k)
+def HQ.neg (a : HQ) : HQ := fun k => QRat.neg (a k)
 def HQ.sub (a b : HQ) : HQ := HQ.add a (HQ.neg b)
 
 def HQ.mul (a b : HQ) : HQ :=
@@ -2050,10 +2074,10 @@ def HQ.mul (a b : HQ) : HQ :=
     (QRat.add (QRat.sub (QRat.add (QRat.mul a.w b.z) (QRat.mul a.x b.y)) (QRat.mul a.y b.x)) (QRat.mul a.z b.w))
 
 def HQ.divPos (a : HQ) (d : Pos) : HQ :=
-  HQ.mk (QRat.divPos a.w d) (QRat.divPos a.x d) (QRat.divPos a.y d) (QRat.divPos a.z d)
+  fun k => QRat.divPos (a k) d
 
 def HQ.scaleRat (n : ZInt) (d : Pos) (a : HQ) : HQ :=
-  HQ.mk (QRat.scaleRat n d a.w) (QRat.scaleRat n d a.x) (QRat.scaleRat n d a.y) (QRat.scaleRat n d a.z)
+  fun k => QRat.scaleRat n d (a k)
 
 def HQ.pow (a : HQ) : PNat -> HQ
   | PNat.zero => HQ.one
@@ -2120,6 +2144,9 @@ def HQ.compass_eig (q : HQ) : HQ :=
 
 def HQ.Eqv (a b : HQ) : Prop :=
   And (QRat.Eqv a.w b.w) (And (QRat.Eqv a.x b.x) (And (QRat.Eqv a.y b.y) (QRat.Eqv a.z b.z)))
+
+theorem HQ.Eqv.of_pointwise {a b : HQ} (h : ∀ k, QRat.Eqv (a k) (b k)) : HQ.Eqv a b :=
+  ⟨h ⟨0, by decide⟩, h ⟨1, by decide⟩, h ⟨2, by decide⟩, h ⟨3, by decide⟩⟩
 
 def HQ.Le (a b : HQ) : Prop := QRat.Le a.w b.w
 def HQ.Ge (a b : HQ) : Prop := HQ.Le b a
@@ -2213,14 +2240,11 @@ def HQ.sub_z_zero {a b : HQ} (h : HQ.Eqv a b) : QRat.Eqv (HQ.sub a b).z QRat.zer
 
 /-! ## 7. 4D Normalized Polynomial Quaternions (`QPoly4`) -/
 
-structure QPoly4 where
-  w : QPoly
-  x : QPoly
-  y : QPoly
-  z : QPoly
+abbrev QPoly4 := Quaternion QPoly
+abbrev QPoly4.mk := @Quaternion.mk QPoly
 
 def QPoly4.eval (vars : PNat -> QRat) (p : QPoly4) : HQ :=
-  HQ.mk (QPoly.eval vars p.w) (QPoly.eval vars p.x) (QPoly.eval vars p.y) (QPoly.eval vars p.z)
+  QPoly.eval vars ∘ p
 
 def QPoly4.sc (p : QPoly) : QPoly4 := QPoly4.mk p QPoly.zero QPoly.zero QPoly.zero
 def QPoly4.zero : QPoly4 := QPoly4.sc QPoly.zero
@@ -2237,12 +2261,8 @@ def QPoly4.qx (q : QPoly4) : QPoly4 := QPoly4.sc q.x
 def QPoly4.qy (q : QPoly4) : QPoly4 := QPoly4.sc q.y
 def QPoly4.qz (q : QPoly4) : QPoly4 := QPoly4.sc q.z
 
-def QPoly4.add (a b : QPoly4) : QPoly4 :=
-  QPoly4.mk (QPoly.add a.w b.w) (QPoly.add a.x b.x) (QPoly.add a.y b.y) (QPoly.add a.z b.z)
-
-def QPoly4.neg (a : QPoly4) : QPoly4 :=
-  QPoly4.mk (QPoly.neg a.w) (QPoly.neg a.x) (QPoly.neg a.y) (QPoly.neg a.z)
-
+def QPoly4.add (a b : QPoly4) : QPoly4 := fun k => QPoly.add (a k) (b k)
+def QPoly4.neg (a : QPoly4) : QPoly4 := fun k => QPoly.neg (a k)
 def QPoly4.sub (a b : QPoly4) : QPoly4 := QPoly4.add a (QPoly4.neg b)
 
 def QPoly4.mul (a b : QPoly4) : QPoly4 :=
@@ -2253,11 +2273,10 @@ def QPoly4.mul (a b : QPoly4) : QPoly4 :=
     (QPoly.add (QPoly.sub (QPoly.add (QPoly.mul a.w b.z) (QPoly.mul a.x b.y)) (QPoly.mul a.y b.x)) (QPoly.mul a.z b.w))
 
 def QPoly4.divPos (a : QPoly4) (d : Pos) : QPoly4 :=
-  QPoly4.mk (QPoly.divPos a.w d) (QPoly.divPos a.x d) (QPoly.divPos a.y d) (QPoly.divPos a.z d)
+  fun k => QPoly.divPos (a k) d
 
 def QPoly4.scaleRat (n : ZInt) (d : Pos) (a : QPoly4) : QPoly4 :=
-  let c := QPoly.constRat n d
-  QPoly4.mk (QPoly.mul c a.w) (QPoly.mul c a.x) (QPoly.mul c a.y) (QPoly.mul c a.z)
+  QPoly.mul (QPoly.constRat n d) ∘ a
 
 def QPoly4.pow (a : QPoly4) : PNat -> QPoly4
   | PNat.zero => QPoly4.one
@@ -2312,15 +2331,11 @@ def QPoly4.eqCheck_sound (vars : PNat -> QRat) (a b : QPoly4) (h : Eq (QPoly4.eq
 
 def QPoly4.add_sound (vars : PNat -> QRat) (a b : QPoly4) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.add a b)) (HQ.add (QPoly4.eval vars a) (QPoly4.eval vars b)) :=
-  And.intro (QPoly.add_sound vars a.w b.w)
-    (And.intro (QPoly.add_sound vars a.x b.x)
-      (And.intro (QPoly.add_sound vars a.y b.y) (QPoly.add_sound vars a.z b.z)))
+  HQ.Eqv.of_pointwise fun k => QPoly.add_sound vars (a k) (b k)
 
 def QPoly4.neg_sound (vars : PNat -> QRat) (a : QPoly4) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.neg a)) (HQ.neg (QPoly4.eval vars a)) :=
-  And.intro (QPoly.neg_sound vars a.w)
-    (And.intro (QPoly.neg_sound vars a.x)
-      (And.intro (QPoly.neg_sound vars a.y) (QPoly.neg_sound vars a.z)))
+  HQ.Eqv.of_pointwise fun k => QPoly.neg_sound vars (a k)
 
 def QPoly4.sub_sound (vars : PNat -> QRat) (a b : QPoly4) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.sub a b)) (HQ.sub (QPoly4.eval vars a) (QPoly4.eval vars b)) :=
@@ -2366,16 +2381,13 @@ def QPoly4.mul_sound (vars : PNat -> QRat) (a b : QPoly4) :
 
 def QPoly4.divPos_sound (vars : PNat -> QRat) (a : QPoly4) (d : Pos) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.divPos a d)) (HQ.divPos (QPoly4.eval vars a) d) :=
-  And.intro (QPoly.divPos_sound vars a.w d)
-    (And.intro (QPoly.divPos_sound vars a.x d)
-      (And.intro (QPoly.divPos_sound vars a.y d) (QPoly.divPos_sound vars a.z d)))
+  HQ.Eqv.of_pointwise fun k => QPoly.divPos_sound vars (a k) d
 
 def QPoly4.scaleRat_sound (vars : PNat -> QRat) (n : ZInt) (d : Pos) (a : QPoly4) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.scaleRat n d a)) (HQ.scaleRat n d (QPoly4.eval vars a)) :=
-  And.intro (QRat.eqv_trans (QPoly.mul_sound vars _ a.w) (QRat.mul_congr (QPoly.constRat_sound vars n d) (QRat.eqv_refl _)))
-    (And.intro (QRat.eqv_trans (QPoly.mul_sound vars _ a.x) (QRat.mul_congr (QPoly.constRat_sound vars n d) (QRat.eqv_refl _)))
-      (And.intro (QRat.eqv_trans (QPoly.mul_sound vars _ a.y) (QRat.mul_congr (QPoly.constRat_sound vars n d) (QRat.eqv_refl _)))
-                 (QRat.eqv_trans (QPoly.mul_sound vars _ a.z) (QRat.mul_congr (QPoly.constRat_sound vars n d) (QRat.eqv_refl _)))))
+  HQ.Eqv.of_pointwise fun k =>
+    QRat.eqv_trans (QPoly.mul_sound vars _ (a k))
+      (QRat.mul_congr (QPoly.constRat_sound vars n d) (QRat.eqv_refl _))
 
 def QPoly4.pow_sound (vars : PNat -> QRat) (a : QPoly4) :
     forall k : PNat, HQ.Eqv (QPoly4.eval vars (QPoly4.pow a k)) (HQ.pow (QPoly4.eval vars a) k)
@@ -5233,20 +5245,20 @@ def HQ.phase : Option θ → HQ
   | .none => HQ.one
   | .some .π => HQ.conj HQ.positivePhase
 
-def HQ.phase_conjugate : (s : Option θ) → Eq (HQ.phase (Option.map ε s)) (HQ.conj (HQ.phase s))
-  | .some .τ => Eq.refl _
-  | .none => Eq.refl _
-  | .some .π => Eq.refl _
+theorem HQ.phase_ε : (s : Option θ) →
+    let q := HQ.phase s
+    let r := HQ.phase (Option.map ε s)
+    r = HQ.conj q ∧ HQ.Eqv (HQ.mul q q) r ∧ HQ.Eqv (HQ.mul r q) HQ.one
+  | .none | .some .τ | .some .π => ⟨rfl, ⟨rfl, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl⟩⟩
 
-def HQ.phase_square : (s : Option θ) → HQ.Eqv (HQ.mul (HQ.phase s) (HQ.phase s)) (HQ.phase (Option.map ε s))
-  | .some .τ => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
-  | .none => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
-  | .some .π => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+theorem HQ.phase_conjugate (s : Option θ) : HQ.phase (Option.map ε s) = HQ.conj (HQ.phase s) :=
+  (HQ.phase_ε s).1
 
-def HQ.phase_inverse : (s : Option θ) → HQ.Eqv (HQ.mul (HQ.phase (Option.map ε s)) (HQ.phase s)) HQ.one
-  | .some .τ => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
-  | .none => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
-  | .some .π => ⟨Eq.refl _, Eq.refl _, Eq.refl _, Eq.refl _⟩
+theorem HQ.phase_square (s : Option θ) : HQ.Eqv (HQ.mul (HQ.phase s) (HQ.phase s)) (HQ.phase (Option.map ε s)) :=
+  (HQ.phase_ε s).2.1
+
+theorem HQ.phase_inverse (s : Option θ) : HQ.Eqv (HQ.mul (HQ.phase (Option.map ε s)) (HQ.phase s)) HQ.one :=
+  (HQ.phase_ε s).2.2
 
 def HQ.phase_cubic (s : Option θ) : HQ.Eqv (HQ.mul (HQ.mul (HQ.phase s) (HQ.phase s)) (HQ.phase s)) HQ.one :=
   HQ.eqv_trans (HQ.mul_congr (HQ.phase_square s) (HQ.eqv_refl _)) (HQ.phase_inverse s)
@@ -7138,5 +7150,3 @@ def FTN_binding.{u} (t : Nat) : Equivalent (Binding t FTN_staged.{u}) (StageLT 8
 #print axioms foundation
 #print axioms FTN
 #print axioms FTN_binding
-
-end N
