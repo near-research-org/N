@@ -9,7 +9,7 @@ precompileModules = true
 [[lean_lib]]
 name = "N"
 srcDir = "Theory of N"
-roots = ["Construction", "N", "FTN"]
+roots = ["Macros", "Prime", "N", "FTN"]
 
 [[lean_lib]]
 name = "Hilbert"
