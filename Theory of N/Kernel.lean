@@ -39,27 +39,34 @@ private meta def polarityDecl : Lean.Macro := fun stx =>
     Bind.bind `(def $symbol:ident := $ty:ident) fun aliasCmd =>
       Pure.pure (Lean.Syntax.node2 .none `null decl aliasCmd.raw)
 
-syntax polarityRow := withPosition(ident ident)
+syntax polarityRow := withPosition(ident ident ident)
 syntax polarityRows := withPosition(polarityRow ppLine colEq polarityRow)
-syntax (name := dynamizeAs) "dynamize " ident " as " ident
+syntax (name := dynamizeWith) "dynamize " ident " with " ident
   ppIndent(ppLine linebreak colGt polarityRows) : command
 
 set_option hygiene false in
 private meta def polarityResult (rows : Lean.Syntax) (input : Lean.Name) :
     Lean.MacroM Lean.Term :=
   let lookup (row : Lean.Syntax) (fallback : Lean.Name) :=
-    ((row.getArg 0).getId.beq input).casesOn fallback (row.getArg 1).getId
+    ((row.getArg 0).getId.beq input).casesOn fallback (row.getArg 2).getId
   let out := lookup (rows.getArg 0) (lookup (rows.getArg 1) .anonymous)
   let missing : Lean.MacroM Lean.Term :=
     Lean.Macro.throwErrorAt rows "expected one row each for τ and π with output τ or π"
   (out.beq `τ).casesOn ((out.beq `π).casesOn missing `(.π)) `(.τ)
 
 set_option hygiene false in
-@[macro dynamizeAs] meta def expandDynamizeAs : Lean.Macro := inN fun stx => do
+@[macro dynamizeWith] meta def expandDynamizeWith : Lean.Macro := inN fun stx => do
   let ty : Lean.Ident := ⟨stx.getArg 1⟩
   let symbol : Lean.Ident := ⟨stx.getArg 3⟩
-  let tau ← polarityResult (stx.getArg 4) `τ
-  let pi ← polarityResult (stx.getArg 4) `π
+  let rows := stx.getArg 4
+  let checkOperator (row : Lean.Syntax) : Lean.MacroM Unit := do
+    let op := row.getArg 1
+    unless op.getId == symbol.getId do
+      Lean.Macro.throwErrorAt op "expected the operator declared after 'with'"
+  checkOperator (rows.getArg 0)
+  checkOperator (rows.getArg 1)
+  let tau ← polarityResult rows `τ
+  let pi ← polarityResult rows `π
   let decl ← `(def $symbol:ident (p : $ty:ident) : $ty:ident :=
     p.recOn (motive := fun _ => $ty:ident) $tau $pi)
   pure decl.raw
