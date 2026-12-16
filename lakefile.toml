@@ -10,7 +10,7 @@ precompileModules = true
 name = "N"
 srcDir = "Theory of N"
 roots = ["Macros", "Prime", "N", "FTN"]
-leanOptions = { genCtorIdx = false }
+leanOptions = { genCtorIdx = false, maxRecDepth = 65536, maxHeartbeats = 2000000 }
 
 [[lean_lib]]
 name = "Hilbert"

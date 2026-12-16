@@ -77,7 +77,6 @@ structure _root_.Prod.{u, v} (alpha : Type u) (beta : Type v) where
   fst : alpha
   snd : beta
 
-set_option bootstrap.inductiveCheckResultingUniverse false in
 structure _root_.PProd.{u, v} (alpha : Sort u) (beta : Sort v) where
   fst : alpha
   snd : beta
@@ -6164,9 +6163,6 @@ def disprove_cardinal_cancellation :
 
 def disprove_cardinal_cancellation_staged := N1.atStage 8 disprove_cardinal_cancellation
 
-#print axioms hilbert_hotel_iso
-#print axioms disprove_cardinal_cancellation
-
 def oct_mul_l (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) : HQ :=
   ((HQ.sub (HQ.mul aL bL) (HQ.mul (HQ.conj bR) aR)) : HQ)
 
@@ -8056,8 +8052,6 @@ def ftn2_s4_refolds_staged : Staged 5
     :=
   Staged.mk ftn2_s4_refolds
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 2000000 in
 def ftn2_laver_self_dist
     (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z d_w d_x d_y d_z q_w q_x q_y q_z p_w p_x p_y p_z om_x om_y
           om_z : QRat) :
@@ -9517,7 +9511,11 @@ def recoverPillars.{i} (t : Nat) (gap : StageLT 8 t) :
     Eq (N1.Staged.proof (N1.snd (laterPillars.{i} t gap))) ftn_v2_4pillar_theorem.{i} :=
   Eq.refl _
 
+def foundation.{u} := ftn_v2_4pillar_theorem.{u}
+
 /-! ## Axiom Audit (`#print axioms` -- Literal Zero Axioms) -/
+#print axioms hilbert_hotel_iso
+#print axioms disprove_cardinal_cancellation
 #print axioms ftn1_root
 #print axioms hq_compass
 #print axioms hq_s4
@@ -9547,11 +9545,7 @@ def recoverPillars.{i} (t : Nat) (gap : StageLT 8 t) :
 #print axioms PhaseDichotomy_witness
 #print axioms VerticalFrontier_witness
 #print axioms ftn_v2_4pillar_theorem
-
 #print axioms recoverPillars
-
-def foundation.{u} := ftn_v2_4pillar_theorem.{u}
-
 #print axioms foundation
 
 end N
