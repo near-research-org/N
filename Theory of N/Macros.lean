@@ -36,6 +36,40 @@ set_option hygiene false in
     Bind.bind `(def $symbol:ident := $ty:ident) fun aliasCmd =>
       Pure.pure (Lean.Syntax.node2 .none `null decl aliasCmd.raw)
 
+private meta def polarityCell : Lean.ParserDescr :=
+  let alt := Lean.ParserDescr.binary `orelse
+  alt (.symbol "+") (alt (.symbol "·") (.symbol "−"))
+
+syntax polarityRow := withPosition(polarityCell polarityCell)
+syntax polarityRows := withPosition(polarityRow ppLine colEq polarityRow ppLine colEq polarityRow)
+syntax (name := dynamizeAs) "dynamize " ident " as " ident
+  ppIndent(ppLine linebreak colGt polarityRows) : command
+
+set_option hygiene false in
+private meta def polarityResult (rows : Lean.Syntax) (input : Lean.Name) :
+    Lean.MacroM (Lean.TSyntax (.cons `term .nil)) :=
+  let lookup (row : Lean.Syntax) (fallback : Lean.Name) : Lean.Name :=
+    ((row.arg 0).tokenName.beq input).casesOn fallback (row.arg 1).tokenName
+  let out := lookup (rows.arg 0) (lookup (rows.arg 1) (lookup (rows.arg 2) .anonymous))
+  let missing : Lean.MacroM (Lean.TSyntax (.cons `term .nil)) :=
+    fun _ s => .error (.error rows "expected one row for each input polarity") s
+  let pos := (out.beq (.mkStr1 "+")).casesOn missing `(.positive)
+  let mid := (out.beq (.mkStr1 "·")).casesOn pos `(.neutral)
+  (out.beq (.mkStr1 "−")).casesOn mid `(.negative)
+
+set_option hygiene false in
+@[macro dynamizeAs] meta def expandDynamizeAs : Lean.Macro := fun stx =>
+  let name := Lean.TSyntax.mk `ident (stx.arg 1)
+  let symbol := Lean.TSyntax.mk `ident (stx.arg 3)
+  let result := polarityResult (stx.arg 4)
+  Bind.bind (result (.mkStr1 "+")) fun pos =>
+    Bind.bind (result (.mkStr1 "·")) fun mid =>
+      Bind.bind (result (.mkStr1 "−")) fun neg =>
+        Bind.bind `(def $name:ident (p : _root_.N.Polarity) : _root_.N.Polarity :=
+          p.recOn (motive := fun _ => _root_.N.Polarity) $pos $mid $neg) fun decl =>
+          Bind.bind `(def $symbol:ident := $name:ident) fun aliasCmd =>
+            Pure.pure (Lean.Syntax.node2 .none `null decl.raw aliasCmd.raw)
+
 private meta def groupKeyword : Lean.ParserDescr :=
   .nonReservedSymbol "group " true
 
