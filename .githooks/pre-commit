@@ -182,8 +182,32 @@ def lint_namespace(path, source):
     yield f"{path}: expected end {name} on the last line"
 
 
+def lint_category_universe(path, source):
+    shared = alphabet[0]
+    if not re.search(rf"(?m)^[ \t]*universe[ \t]+{shared}\s*$", source):
+        yield f"{path}: declare universe {shared} before Order"
+    types = ("Order", "Memory", "Frame", "Category", "Transpose")
+    for name in types:
+        if not re.search(rf"\binductive\s+{name}\s*:\s*Type\s+{shared}\s+where\b", source):
+            yield f"{path}: declare {name} in Type {shared}"
+
+    reference = re.compile(r"\b(" + "|".join(types) + r")\b(?!\.(?!\{))")
+    signatures = re.compile(
+        r"\binductive\s+(\w+)[^|]*?\bwhere\b.*?(?=^[^\s|]|\Z)|\bdef\s+.*?(?=:=)", re.M | re.S
+    )
+    for signature in signatures.finditer(source):
+        for ref in reference.finditer(signature[0]):
+            if ref[1] == signature[1]:
+                # Within its own constructors Lean binds the recursive type locally.
+                continue
+            if not signature[0].startswith(".{" + shared + "}", ref.end()):
+                line = source.count("\n", 0, signature.start() + ref.start()) + 1
+                yield f"{path}:{line}: write {ref[1]}.{{{shared}}} to use the shared universe"
+
+
 def lint_universes(path, source):
     if path.resolve() == foundation.resolve():
+        yield from lint_category_universe(path, source)
         order = re.search(r"(?ms)^inductive\s+Order\b[^|]*?\bwhere\b(.*?)(?=^[^\s|]|\Z)", source)
         symbols = [part.strip() for part in order[1].split("|")[1:]] if order else []
         error = alphabet_error(symbols, complete=True)
