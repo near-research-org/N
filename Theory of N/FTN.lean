@@ -32,14 +32,21 @@ only earlier certificates (`Stages.unavoidable`). Minimality of stage 8
 and equivalence of all foundations remain open.
 -/
 
--- Positions are successive ticks or simultaneous labels.
-family Position {A : Type} : List A → Type u
+-- Tick positions and label orbits can differ. For example ε fixes 1 and exchanges 2 and 3.
+family Cycle.State : Cycle → Type u
   | .nil => PProd (PUnit : Type u) False
   | .cons _ rest => rest.recOn (motive := fun _ => Type u) PUnit (fun _ _ => Option)
 
-family Cycle.State : Cycle → Type u := Position
+-- Keep the ticks through the first return of this label.
+family Cycle.Orbit (c : Cycle) [c.Uniform] (start : Char) : Type u :=
+  let walk := List.rec (motive := fun _ => Char → Cycle) (fun _ => [])
+    (fun f _ rest x => let y := c x; .cons f (cond (y.beq start) [] (rest y))) c
+  Cycle.State (walk start)
 
-type θ : Type := Cycle.State 2
+family Point : Type := ε.Orbit 1
+family θ : Type := ε.Orbit 2
+proof ε_orbits : And (Eq Point (Cycle.State 1)) (Eq θ (Cycle.State 2)) := ⟨rfl,rfl⟩
+
 value θ.τ : θ := none
 value θ.π : θ := some PUnit.unit
 
@@ -90,8 +97,7 @@ function sparseEval {A B : Type} (op : B → B → B) (z : B) (f : A → B) : Li
   List.fold z fun x _ r => op (f x) r
 
 /-! ## Witnesses and stages -/
-type Void : Type := Cycle.State []
-type Point : Type := Cycle.State 1
+family Void : Type := Cycle.State []
 value tick : Point := PUnit.unit
 
 family PropLift (P : Prop) : Type u := PProd (Cycle.State 1) P
@@ -137,7 +143,7 @@ function ap (f : A → B) {x y} (h : Same x y) : Same (f x) (f y) := ⟨.unit,co
 function chain (h : Same x y) (k : Same y z) : Same x z := ⟨h.1,h.2.trans k.2⟩
 function splitSum := @Sum.cases
 
-type Polar : Type (u + 1) := Sigma (Type u) fun P => Sigma (Type u) fun R => P → R → Void
+family Polar : Type (u + 1) := Sigma (Type u) fun P => Sigma (Type u) fun R => P → R → Void
 
 /-! ## Constructive arithmetic and proof by reflection -/
 family Refutation (P : Type u) := P → Void
@@ -314,7 +320,7 @@ function exists_prime_divisor (k : Nat) : Sigma Nat (fun p => Prod (Prime p) (Di
 -- A factor carries its own certificate of primality.
 function generatorProduct {S : Nat → Type} : List (Sigma Nat S) → Nat := List.fold 1 (fun p _ n => mul n p.1)
 family Generates S n := Sigma (List (Sigma Nat S)) fun w => E (generatorProduct w) n
-type Factors := List (Sigma Nat Prime)
+family Factors := List (Sigma Nat Prime)
 function product := generatorProduct (S := Prime)
 family Factorization := Generates Prime
 
@@ -425,8 +431,8 @@ function fta_uniqueness : ∀ v w, E (product v) (product w) → SameMultiset v 
       fun t => chain (ap (add _) (ih z eq t)) (rev (counts t))
 
 -- A polynomial is an ordered sum of ordered products. Repetitions record multiplicity.
-type Mono := List Nat
-type Poly := List Mono
+family Mono := List Nat
+family Poly := List Mono
 function monoSign : Mono → Mono → Option θ :=
   List.fold (List.cases .none (fun _ _ => .some .π)) fun a _ next =>
     List.cases (.some .τ) fun b bs => firstSign (natSign a b) (next bs)
@@ -477,7 +483,7 @@ function poly_eval (rho : Nat → Nat) := sparseEval add 0 (sparseEval mul 1 rho
 function extend := sparseEval (A := Mono) (merge monoSign) .nil
 function poly_mul p q := extend (fun x => extend (fun y => .cons (merge natSign y x) .nil) q) p
 
-type Atom := Sum θ Nat
+family Atom := Sum θ Nat
 family Expr : Nat → Type := ind Atom fun _ A => Sum Atom (Sum (Prod A A) (Prod A A))
 
 function expr_fold C (atom : Atom → C) (plus times : C → C → C) : ∀ n, Expr n → C :=
@@ -591,12 +597,12 @@ value PrimeArithmetic_witness := (add_cancel_l, mul_cancel_l, euclid_div, dec_di
   exists_prime_divisor, euclid_gcd_bezout, euclid_lemma, fta_existence, fta_uniqueness,
   generates_iff, primes_complete, primes_unique_basis, bounded_incomplete)
 
-type PrimeArithmetic := statement PrimeArithmetic_witness
+family PrimeArithmetic := statement PrimeArithmetic_witness
 function PrimeArithmetic_witness_staged := atStage 8 PrimeArithmetic_witness
 
 value PolynomialReflection_witness := (cayley_add_comp, cayley_mul_comp, cayley_add_reflect,
   cayley_mul_reflect, norm_sound, semiring_reflection)
-type PolynomialReflection := statement PolynomialReflection_witness
+family PolynomialReflection := statement PolynomialReflection_witness
 function PolynomialReflection_witness_staged := atStage 8 PolynomialReflection_witness
 
 /-! ## Finite rooms and Hilbert’s hotel -/
@@ -710,15 +716,21 @@ function disprove_cardinal_cancellation (cancel : ∀ X : Type, Refutation (Iso 
 
 function liftEq := @PropLift.mk
 
+-- Each doubling adds a left/right bit, the last bit is the sign.
+family CD : Nat → Type := ind θ (fun _ => Prod θ)
+function CD.neg : (n : Nat) → CD n → CD n :=
+  ind ε fun _ neg x => (x.1, neg x.2)
+
 /-! ## Arithmetic with the ω-rule -/
 function assign {A : Type} (x : A) (r : Nat → A) : Nat → A := ind x (fun i _ => r i)
 -- De Bruijn variables, θ for ∧/∨ and ∀/∃, negation at literals.
-type Omega.Term := Sigma Nat Expr
-type Omega.Lit := Prod (Prod θ θ) (Prod Term Term)
+family Omega.Term := Sigma Nat Expr
+-- The first bit chooses equality or order. The sign negates the comparison.
+family Omega.Lit := Prod (CD 1) (Prod Term Term)
 family Omega.Node F := Prod θ (Sum (Prod F F) F)
 family Omega.Form : Nat → Type := ind Lit fun _ F => Sum Lit (Node F)
-type Omega.Judgment := ∀ n, Form n → (Nat → Nat) → Type
-family Omega.test (s : Prod θ θ) (x y : Nat) :=
+family Omega.Judgment := ∀ n, Form n → (Nat → Nat) → Type
+family Omega.test (s : CD 1) (x y : Nat) :=
   s.1.choose (s.2.choose (E x y) (Not0 (E x y))) (s.2.choose (LE x y) (LT y x))
 family Omega.read (f : ∀ n, Expr n → Nat) (l : Lit) :=
   let v (t : Term) := f t.1 t.2
@@ -776,9 +788,10 @@ value Omega.primeDivisor : Form 8 :=
   let next : Term := ⟨2,Sum.inr (.inl (Sum.inl (var 2),two))⟩
   let bind (k : Nat) s (a : Form k) : Form k.succ := Sum.inr (s,.inr a)
   let join (k : Nat) s (a b : Form k) : Form k.succ := Sum.inr (s,.inl (a,b))
-  let factors := bind 3 .π (Sum.inl ((.τ,.τ),times,next))
-  let prime : Form 4 := bind 3 .τ (bind 2 .τ (join 1 .π (Sum.inl ((.τ,.π),times,v 2))
-    (join 0 .π ((.τ,.τ),v 1,⟨0,one⟩) ((.τ,.τ),v 1,v 2))))
+  let eq : CD 1 := (.τ,.τ)
+  let factors := bind 3 .π (Sum.inl (eq,times,next))
+  let prime : Form 4 := bind 3 .τ (bind 2 .τ (join 1 .π (Sum.inl (CD.neg 1 eq,times,v 2))
+    (join 0 .π (eq,v 1,⟨0,one⟩) (eq,v 1,v 2))))
   bind 7 .τ (bind 6 .π (join 5 .τ (Sum.inl ((.π,.τ),⟨1,two⟩,v 0)) (join 4 .τ factors prime)))
 
 function Omega.primeDivisor_proof (r : Nat → Nat) : Proof 8 primeDivisor r :=
@@ -793,7 +806,7 @@ function Omega.consistent (r : Nat → Nat) :
 
 /-! ## Signed fractions -/
 -- ((p,n),k) denotes (p − n)/(k + 1).
-type Rat := Prod (Prod Nat Nat) Nat
+family Rat := Prod (Prod Nat Nat) Nat
 function Rat.p (x : Rat) := x.1.1
 function Rat.n (x : Rat) := x.1.2
 function Rat.d (x : Rat) := x.2.succ
@@ -941,10 +954,10 @@ proof mono_eq : (p q : Mono) → Eq (monoSign p q) none → Eq p q :=
       let ⟨a,b⟩ := firstSign_neutral h
       congrArg2 List.cons (natSign_eq i j a) (ih t b)
 
-type Val := Nat → Rat
+family Val := Nat → Rat
 
 /-! ## Polynomials with rational coefficients -/
-type Polynomial := List (Prod Mono Rat)
+family Polynomial := List (Prod Mono Rat)
 function Polynomial.mono := sparseEval (A := Nat) Rat.prod Rat.one
 function Polynomial.term (v : Val) (t : Prod Mono Rat) := t.2.prod (mono v t.1)
 function Polynomial.eval (v : Val) := sparseEval Rat.sum Rat.zero (term v)
@@ -983,7 +996,7 @@ function Polynomial.mul_sound v p q : Equal (eval v (mul p q)) ((eval v p).prod 
       (Rat.pair_prod _ _ _ _))) q) (Rat.prod_comm _ _)) p
 
 -- A coordinate carries its polynomial and a proof that it evaluates to the original formula.
-type Term := Sigma Polynomial fun p => Sigma (Val → Rat) fun f => ∀ v, Equal (Polynomial.eval v p) (f v)
+family Term := Sigma Polynomial fun p => Sigma (Val → Rat) fun f => ∀ v, Equal (Polynomial.eval v p) (f v)
 function Term.num (q : Rat) : Term := ⟨(Polynomial.push .nil q .nil).1, fun _ => q, fun v =>
   via ((Polynomial.push .nil q .nil).2 v) (via (Rat.sum_zero _) (Rat.prod_one _))⟩
 function Term.var (i : Nat) : Term := ⟨.cons (.cons i .nil, Rat.one) .nil, fun v => v i, fun _ =>
@@ -1010,7 +1023,8 @@ function Term.check (v : Val) (x y : Term) (h : Eq (x.sub y).1.1 0) : Equal (x.2
 
 /-! ## Quaternion coordinates -/
 
-type Axis : Type := Position Primes.Memory.i.labels
+-- The scalar is fixed. The imaginary axes follow 2 → 3 → i → 2 under ρ.
+family Axis : Type := Option (ρ.Orbit 2 : Type)
 value Axis.w : Axis := none
 value Axis.x : Axis := some none
 value Axis.y : Axis := some (some θ.τ)
@@ -1025,8 +1039,8 @@ function Quaternion.y (a : Quaternion A) := a .y
 function Quaternion.z (a : Quaternion A) := a .z
 
 -- HQ contains values. Q carries a certificate for each of the same four positions.
-type HQ := Quaternion Rat
-type Q := Quaternion Term
+family HQ := Quaternion Rat
+family Q := Quaternion Term
 function Q.value (a : Q) (v : Val) : HQ := fun i => (a i).2.1 v
 family HQ.Eqv (a b : HQ) : Prop := ∀ i, Eq ((a i).cross (b i)) ((b i).cross (a i))
 family Q.test (a b : Q) : Prop :=
@@ -1347,10 +1361,6 @@ function Staged.liftProof (p : Staged s P) : (PropLift P : Type) := .mk p.proof
 function atZero {P : Prop} (p : P) := (Staged.mk (s := 0) p).liftProof
 
 /-! ## The signed Cayley–Dickson tower -/
--- Each doubling adds a left/right bit, the last bit is the sign.
-family CD : Nat → Type := ind θ (fun _ => Prod θ)
-function CD.neg : (n : Nat) → CD n → CD n :=
-  ind ε fun _ neg x => (x.1, neg x.2)
 function CD.conj : (n : Nat) → CD n → CD n :=
   ind id fun k star x => (x.1, x.1.choose (star x.2) (neg k x.2))
 function CD.mul : (n : Nat) → CD n → CD n → CD n :=
@@ -1419,7 +1429,7 @@ proof CD.bridge (x y : CD 2) : HQ.Eqv (value (mul 2 x y)) ((value x).mul (value 
 
 /-! ## Hurwitz products and factorization of their norms -/
 -- Integral coordinates in the basis 1, i, j, ϕ with ϕ = (−1+i+j+k)/2.
-type Hurwitz := Quaternion (Prod Nat Nat)
+family Hurwitz := Quaternion (Prod Nat Nat)
 function Hurwitz.grid (x : Hurwitz) : HQ := fun i => ⟨x i,0⟩
 function Q.hurwitz (a : Q) : Q :=
   let t := a.z.prod phase.z
@@ -1478,7 +1488,7 @@ function Hurwitz.irreducible (x y : Hurwitz) (h : Prime (x.times y).norm) :
     .inl (mul_cancel_r_pos h.1.1.succ _ _ (r ▸ chain d (chain (rev e) (rev (mul_one_l _)))))
 
 -- Equal ordered products force equal multiplicities of prime norms.
-type Hurwitz.Word := List (Sigma Hurwitz fun x => Prime x.norm)
+family Hurwitz.Word := List (Sigma Hurwitz fun x => Prime x.norm)
 function Hurwitz.evaluate (u : Hurwitz) : Word → Hurwitz := List.fold u fun x _ a => a.times x.1
 function Hurwitz.norms : Word → Factors := List.fold .nil fun x _ v => .cons ⟨x.1.norm,x.2⟩ v
 function Hurwitz.wordNorm {u : Hurwitz} (one : E u.norm 1) :
@@ -2383,7 +2393,7 @@ function step_count (F : ∀ X : Type, (X → X) → X → X) :
     chain (ap h (w X s x)) (chain (moves n) (rev (w Y t (h x))))⟩
 
 -- The two phases encode n and −(n+1), so zero occurs only once.
-type Offset := Sum Nat Nat
+family Offset := Sum Nat Nat
 value Offset.line : Iso Offset Offset :=
   let f : Offset → Offset := splitSum (fun n => .inl n.succ) (ind (.inl 0) (fun n _ => .inr n))
   let g : Offset → Offset := splitSum (ind (.inr 0) (fun n _ => .inl n)) (fun n => .inr n.succ)
@@ -2554,7 +2564,7 @@ function zero_ne_truth (h : Same ZeroObj Truth) :=
   ((ap Polar.pos h).2 ▸ pointUnit : ZeroObj.pos).2
 
 /-! ## Splitting and diagonal escape -/
-type Branch := Nat → θ
+family Branch := Nat → θ
 family Follows (length : P → Nat) (bits : P → Branch) (y : Branch) (p : P) :=
   ∀ i, LT i (length p) → Same (y i) (bits p i)
 
@@ -2610,7 +2620,7 @@ function splitFrontier (length : P → Nat) (bits : P → Branch) (D : Nat → P
     let ⟨y, meets, read⟩ := realize take
     ⟨y, meets, fun n => ⟨length (trace take n), fun eq => epsilon_no_fix _ (chain eq (read n))⟩⟩⟩
 
-type Prefix := Prod Nat Branch
+family Prefix := Prod Nat Branch
 function selectBit (d : Sum P (Refutation P)) (a b : θ) :
     Sigma θ fun c => Prod (P → Same c a) (Refutation P → Same c b) :=
   d.fold (fun h => ⟨a, fun _ => refl, fun f => abort (f h)⟩)
@@ -2923,7 +2933,7 @@ function Stages.rigidity {H : A → Type} {K : B → Type} (d : Maximal H D) (v 
     (fixed t).2.symm ▸ same c⟩
 
 /-! ## Arithmetic proofs at each stage -/
-type Omega.Claim := Sigma Nat fun n => Prod (Form n) (Nat → Nat)
+family Omega.Claim := Sigma Nat fun n => Prod (Form n) (Nat → Nat)
 family Omega.interpret (x : Claim) := Holds x.1 x.2.1 x.2.2
 family Omega.atTime (D : Stages.Judgment Claim) (t : Nat) : Judgment := fun n a r => D t (.inl ⟨n,a,r⟩)
 
