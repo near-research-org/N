@@ -171,6 +171,26 @@ def lint_namespace(path, source):
 
 
 def lint_universes(path, source):
+    level = re.compile(r"\s*(?:[0-9]+|«[0-9]+»|\((?!\s*_)|i?max\b)")
+    for sort in re.finditer(r"(?<![.«])\b(?:Type|Sort)\b(?!»)", source):
+        if not level.match(source, sort.end()):
+            line = source.count("\n", 0, sort.start()) + 1
+            yield f"{path}:{line}: write an explicit level after {sort[0]}, for example {sort[0]} 0"
+
+    declarations = re.compile(
+        r"(?<![.«])\b(?:inductive|structure|class)\s+(.+?)"
+        r"(?=\b(?:where|extends)\b|:=|^\s*\||\n\S|\Z)", re.S | re.M
+    )
+    for declaration in declarations.finditer(source):
+        signature = declaration[1].strip()
+        while True:
+            signature, removed = re.subn(r"\([^()]*\)|\{[^{}]*\}|\[[^\[\]]*\]", " ", signature)
+            if not removed:
+                break
+        if not re.search(r"(?:[:→]|->)\s*(?:Prop|Type|Sort)\b[^:→]*$", signature):
+            line = source.count("\n", 0, declaration.start()) + 1
+            yield f"{path}:{line}: declare the result universe explicitly, for example : Type 0"
+
     levels = re.compile(r"\b(?:Sort|Type)\b\s*(?:\(\s*)?(?:(?:imax|max)\s+)?(?:«\d+»\s*)+|\.\{[^}]*\}")
     pending = {}
     scopes = [0]

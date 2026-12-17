@@ -4,7 +4,7 @@ namespace N
 
 noncomputable section
 
-inductive Order where
+inductive Order : Type 0 where
   | «0»
   | «1»
   | «2»
@@ -14,29 +14,29 @@ inductive Order where
   | ζ
   | «7»
 
-inductive Memory where
+inductive Memory : Type 0 where
   | nil
   | cons (point : Order) (rest : Memory)
 
-inductive Frame where
+inductive Frame : Type 0 where
   | nil
   | cons (row : Memory) (rest : Frame)
 
-inductive Category where
+inductive Category : Type 0 where
   | nil
   | cons (tick : Frame) (rest : Category)
 
-inductive Count where
+inductive Count : Type 0 where
   | zero
   | succ (previous : Count)
 
-inductive Bool where
+inductive Bool : Type 0 where
   | false
   | true
 
 export Bool (false true)
 
-def Bool.choose {α : Type} (test : Bool) (yes no : α) : α :=
+def Bool.choose {α : Type 0} (test : Bool) (yes no : α) : α :=
   test.rec no yes
 
 def Bool.and (a b : Bool) := a.choose b false
@@ -135,7 +135,7 @@ def Category.antiperiodic (c : Category) : Bool :=
 
 def Category.valid (c : Category) := c.monotone.and c.antiperiodic
 
-inductive Transpose where
+inductive Transpose : Type 0 where
   | none
   | some (columns : Category)
 
