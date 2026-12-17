@@ -4,6 +4,7 @@ noncomputable section
 
 set_option genCtorIdx false
 
+-- The equation compiler uses PUnit at every Sort, including Prop.
 set_option bootstrap.inductiveCheckResultingUniverse false in
 inductive PUnit : Sort u where
   | unit : PUnit
@@ -117,7 +118,7 @@ structure String where
 @[extern "lean_string_mk"] def String.ofList (l : List Char) : String := ⟨l⟩
 @[extern "lean_string_data"] def String.toList (s : @& String) : List Char := s.data
 
-
+-- The parser exchanges syntax trees and macro callbacks with the Lean executable.
 namespace Lean
 
 inductive Name where
@@ -327,6 +328,7 @@ def Lean.Name.beq (a b : @& Lean.Name) : Bool :=
 def Lean.Syntax.tokenName (s : Lean.Syntax) : Lean.Name :=
   s.casesOn (motive_1 := fun _ => Lean.Name) .anonymous
     (fun _ _ _ => .anonymous) (fun _ text => .mkStr1 text) (fun _ _ n _ => n)
+
 def cond {α : Sort u} (b : Bool) (yes no : α) : α := b.casesOn no yes
 
 def rfl {α : Sort u} {x : α} : Eq x x := Eq.refl x
@@ -354,6 +356,10 @@ def Function.comp {α : Type u} {β : Type v} {γ : Type w} (f : β → γ) (g :
 def Bool.and (a b : Bool) : Bool := a.casesOn false b
 def Bool.not (a : Bool) : Bool := a.casesOn true false
 
+inductive List.Mem {α : Type u} (x : α) : List α → Prop where
+  | head (xs : List α) : Mem x (.cons x xs)
+  | tail (y : α) {xs : List α} (h : Mem x xs) : Mem x (.cons y xs)
+
 def List.append {α : Type u} : List α → List α → List α
   | .nil, ys => ys
   | .cons x xs, ys => .cons x (List.append xs ys)
@@ -368,8 +374,17 @@ def List.equalBy {α : Type u} (eq : α → α → Bool) : List α → List α �
   | _, _ => false
 
 def Char.beq (x y : Char) : Bool := x.val.beq y.val
-instance (n : Nat) : OfNat Char n where
-  ofNat := ⟨Nat.add 48 n⟩
+-- Only single digits are labels.
+instance : OfNat Char 0 := ⟨⟨48⟩⟩
+instance : OfNat Char 1 := ⟨⟨49⟩⟩
+instance : OfNat Char 2 := ⟨⟨50⟩⟩
+instance : OfNat Char 3 := ⟨⟨51⟩⟩
+instance : OfNat Char 4 := ⟨⟨52⟩⟩
+instance : OfNat Char 5 := ⟨⟨53⟩⟩
+instance : OfNat Char 6 := ⟨⟨54⟩⟩
+instance : OfNat Char 7 := ⟨⟨55⟩⟩
+instance : OfNat Char 8 := ⟨⟨56⟩⟩
+instance : OfNat Char 9 := ⟨⟨57⟩⟩
 
 def Function.LeftInverse {A B : Type} (g : B → A) (f : A → B) := ∀ x, Eq (g (f x)) x
 def Function.RightInverse {A B : Type} (g : B → A) (f : A → B) := Function.LeftInverse f g
@@ -394,6 +409,11 @@ private def follow (x : Char) : List Char → List Char → Char
   | _, _ => x
 
 def labels (c : Cycle) : List Char := List.flatten (List.flatten c)
+def symbols : Cycle → Option (List Char)
+  | .nil => some .nil
+  | .cons (.cons (.cons x .nil) .nil) rest => Option.map (.cons x) (symbols rest)
+  | _ => none
+
 def next (c : Cycle) : Cycle := List.rotate c
 def step (c : Cycle) (x : Char) := follow x c.labels c.next.labels
 def inverse (c : Cycle) (x : Char) := follow x c.next.labels c.labels
@@ -408,7 +428,6 @@ def distinct : List Frame → Bool
   | .nil => true
   | .cons a xs => (fresh a xs).and (distinct xs)
 
-
 private theorem soundNat : ∀ (x y : Nat), Eq (x.beq y) true → Eq x y
   | .zero, .zero, _ => rfl
   | .succ n, .succ m, h => congrArg Nat.succ (soundNat n m h)
@@ -418,19 +437,30 @@ private theorem soundNat : ∀ (x y : Nat), Eq (x.beq y) true → Eq x y
 private theorem sound : ∀ (x y : Char), Eq (x.beq y) true → Eq x y
   | ⟨n⟩, ⟨m⟩, h => congrArg Char.mk (soundNat n m h)
 
--- Either a lookup fixes the symbol, or it occurs in the finite list on which f was checked.
-private theorem lookupCases (x : Char) (f : Char → Char) :
-    ∀ (xs ys : List Char), Eq (List.map f xs) xs → Or (Eq (follow x xs ys) x) (Eq (f x) x)
-  | .nil, _, _ => .inl rfl
-  | .cons _ _, .nil, _ => .inl rfl
-  | .cons a xs, .cons b ys, h =>
-    have head : Eq (f a) a := congrArg (fun l : List Char => l.headD a) h
-    have rest := lookupCases x f xs ys (congrArg List.tail h)
+-- Outside its source labels every diagram acts as the identity.
+private theorem lookupCases (x : Char) :
+    ∀ (xs ys : List Char), Or (Eq (follow x xs ys) x) (List.Mem x xs)
+  | .nil, _ => .inl rfl
+  | .cons _ _, .nil => .inl rfl
+  | .cons a xs, .cons b ys =>
     let split : ∀ t : Bool, Eq (x.beq a) t →
-        Or (Eq (cond t b (follow x xs ys)) x) (Eq (f x) x)
-      | false, _ => rest
-      | true, e => .inr (Eq.subst (motive := fun y => Eq (f y) y) (Eq.symm (sound x a e)) head)
+        Or (Eq (cond t b (follow x xs ys)) x) (List.Mem x (.cons a xs))
+      | true, e => .inr (Eq.subst (motive := fun y => List.Mem x (.cons y xs)) (sound x a e) (.head xs))
+      | false, _ =>
+        match lookupCases x xs ys with
+        | .inl h => .inl h
+        | .inr h => .inr (.tail a h)
     split (x.beq a) rfl
+
+theorem step_of_not_mem (c : Cycle) {x : Char} (h : Not (List.Mem x c.labels)) : Eq (c.step x) x :=
+  match lookupCases x c.labels c.next.labels with
+  | .inl e => e
+  | .inr m => False.elim (h m)
+
+private theorem onList {x : Char} (f : Char → Char) :
+    ∀ {xs : List Char}, Eq (List.map f xs) xs → List.Mem x xs → Eq (f x) x
+  | _, h, .head _ => congrArg (fun l : List Char => l.headD x) h
+  | _, h, .tail _ m => onList f (congrArg List.tail h) m
 
 theorem cancel (xs ys : List Char)
     (hx : Eq (List.map (fun x => follow (follow x xs ys) ys xs) xs) xs)
@@ -438,11 +468,11 @@ theorem cancel (xs ys : List Char)
     Function.LeftInverse (fun x => follow x ys xs) (fun x => follow x xs ys) :=
   fun x =>
     let f := fun a => follow (follow a xs ys) ys xs
-    match lookupCases x f xs ys hx with
-    | .inr h => h
+    match lookupCases x xs ys with
+    | .inr m => onList f hx m
     | .inl h =>
-      match lookupCases x f ys xs hy with
-      | .inr e => e
+      match lookupCases x ys xs with
+      | .inr m => onList f hy m
       | .inl e => Eq.trans (congrArg (fun a => follow a ys xs) h) e
 
 def Permutation (c : Cycle) :=
@@ -486,7 +516,6 @@ instance instHAdd.{u} {A : Type u} [inst : Add A] : HAdd A A A where
 instance instAddNat : Add Nat where
   add := Nat.add
 
-
 end
 
 namespace N.Notation
@@ -520,30 +549,76 @@ private meta def argsOf (t : Syntax) : List Syntax :=
   t.casesOn (motive_1 := fun _ => List Syntax) .nil (fun _ _ xs => xs.toList)
     (fun _ _ => .nil) (fun _ _ _ _ => .nil)
 
-private meta def atBoundary (t : Syntax) : Bool :=
-  (source (atom t)).casesOn
-    (fun _ _ trailing _ => (trailing.startPos.byteIdx.beq trailing.stopPos.byteIdx).not)
-    (fun _ _ _ => false) false
+-- Source positions count UTF-8 bytes. Keep horizontal gaps in their row,
+-- and let an empty row separate ticks.
+private meta def width (c : Char) : Nat :=
+  cond (c.val.blt 128) 1 (cond (c.val.blt 2048) 2 (cond (c.val.blt 65536) 3 4))
 
-private meta def rows : List Syntax → List Char → List String
-  | .nil, .nil => .nil
-  | .nil, word => .cons (String.ofList word) .nil
-  | .cons t ts, word =>
-    let current := word.append (token t).toList
-    match atBoundary t with
-    | true => .cons (String.ofList current) (rows ts .nil)
-    | false => rows ts current
+private meta def slice (start stop : Nat) : List Char → Nat → List Char
+  | .nil, _ => .nil
+  | .cons c cs, i =>
+    match i.blt stop with
+    | false => .nil
+    | true =>
+      let rest := slice start stop cs (i.add (width c))
+      cond (i.blt start) rest (.cons c rest)
+
+private meta def trailing (t : Syntax) : List Char :=
+  (source (atom t)).casesOn
+    (fun _ _ gap _ => slice gap.startPos.byteIdx gap.stopPos.byteIdx gap.str.toList 0)
+    (fun _ _ _ => .nil) .nil
+
+private meta def gaps : List Char → Nat → List Char → Option (Prod Nat (List Char))
+  | .nil, n, spaces => some (n, spaces)
+  | .cons c cs, n, spaces =>
+    match c.val.beq 10, c.val.beq 13, c.val.beq 32 with
+    | true, _, _ => gaps cs n.succ .nil
+    | _, true, _ => gaps cs n spaces
+    | _, _, true => gaps cs n (.cons c spaces)
+    | _, _, _ => none
+
+private meta def rows : List Syntax → List Char → Frame → Cycle → Option Cycle
+  | .nil, _, _, ticks => some ticks
+  | .cons t ts, word, frame, ticks =>
+    let row := word.append (token t).toList
+    let tick := frame.append (.cons row .nil)
+    let complete := ticks.append (.cons tick .nil)
+    match ts with
+    | .nil => some complete
+    | .cons _ _ =>
+      match gaps (trailing t) 0 .nil with
+      | none => none
+      | some (n, spaces) =>
+        match n.beq 0, n.beq 1 with
+        | true, _ => rows ts (row.append spaces) frame ticks
+        | _, true => rows ts spaces tick ticks
+        | _, _ => rows ts spaces .nil complete
+
+private meta def layout (f : Frame) := List.map (List.map (fun c : Char => c.val.beq 32)) f
+
+private meta def fits (first : Frame) : Cycle → Bool
+  | .nil => true
+  | .cons f fs =>
+    let same := fun a b : Bool => a.casesOn b.not b
+    (List.equalBy (List.equalBy same) (layout first) (layout f)).and (fits first fs)
 
 set_option hygiene false in
-private meta def diagramTerm : List String → MacroM (TSyntax (.cons `term .nil))
+private meta def frameTerm : Frame → MacroM (TSyntax (.cons `term .nil))
   | .nil => `(.nil)
   | .cons line rest =>
-    let word := literal line
-    Bind.bind (diagramTerm rest) fun tail =>
-      `(.cons (.cons (_root_.String.data $word) .nil) $tail)
+    let word := literal (String.ofList line)
+    Bind.bind (frameTerm rest) fun tail => `(.cons (_root_.String.data $word) $tail)
+
+set_option hygiene false in
+private meta def diagramTerm : Cycle → MacroM (TSyntax (.cons `term .nil))
+  | .nil => `(.nil)
+  | .cons tick rest =>
+    Bind.bind (frameTerm tick) fun frame =>
+    Bind.bind (diagramTerm rest) fun tail => `(.cons $frame $tail)
 
 private meta def suffix (n : Name) (s : String) : Name :=
   match n with
+  | .str .anonymous a => .mkStr2 a s
   | .str (.str .anonymous a) b => .mkStr3 a b s
   | .str (.str (.str .anonymous a) b) c => .mkStr4 a b c s
   | _ => .str n s
@@ -585,13 +660,25 @@ private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
   | false =>
     let short := identOf (.mkStr1 symbol)
     Bind.bind `(noncomputable def $short:ident : N.Cycle := $ref) fun aliasCmd =>
-      Pure.pure (.node2 .none `null defns aliasCmd.raw)
+    Bind.bind `(namespace $short:ident) fun start =>
+    Bind.bind `(export $id:ident (valid transition permutation)) fun names =>
+    Bind.bind `(end $short:ident) fun stop =>
+      Pure.pure (.node5 .none `null defns aliasCmd.raw start.raw names.raw stop.raw)
 
 @[macro diagram] meta def expandDiagram : Macro := fun stx ctx =>
   let name := moduleName ctx
-  let lines := rows (argsOf (stx.arg 0)) .nil
-  (Bind.bind (diagramTerm lines) fun body =>
-    Bind.bind (defineDiagram name body) (install name)) ctx
+  match rows (argsOf (stx.arg 0)) .nil .nil .nil with
+  | none | some .nil => fun s => .error (.error stx "invalid diagram spacing") s
+  | some (.cons f fs) =>
+    match fits f fs with
+    | false => fun s => .error (.error stx "ticks must have the same rows, columns and spaces") s
+    | true =>
+      (Bind.bind (diagramTerm (.cons f fs)) fun body =>
+        Bind.bind (defineDiagram name body) fun cmds =>
+          match name with
+          | .str (.str .anonymous ns) _ => cond ((Name.mkStr1 ns).beq `Primes) (install name cmds) (Pure.pure cmds)
+          | .str (.str (.str .anonymous ns) _) _ => cond ((Name.mkStr1 ns).beq `Composites) (install name cmds) (Pure.pure cmds)
+          | _ => Pure.pure cmds) ctx
 
 private meta def kind (s : Syntax) : Name :=
   s.casesOn (motive_1 := fun _ => Name) .anonymous (fun _ k _ => k)
@@ -599,10 +686,16 @@ private meta def kind (s : Syntax) : Name :=
 
 private meta def unsupported : MacroM Syntax := fun _ s => .error .unsupportedSyntax s
 
+private meta def withContext {α : Type} (f : Macro.Methods → Macro.Callback α) : MacroM α :=
+  fun c => f c.methods ⟨Unit.unit, c.quotContext, c.currMacroScope, c.currRecDepth, c.maxRecDepth, c.ref⟩
+
 @[macro Lean.Parser.Term.app] meta def applyPrime : Macro := fun stx =>
   let fn := stx.arg 0
   match (kind fn).beq `num with
-  | true => Pure.pure (.node2 .none `Lean.Parser.Term.app (identOf (.mkStr2 "Primes" (token fn))).raw (stx.arg 1))
+  | true =>
+    let name := Name.mkStr2 "Primes" (token fn)
+    Bind.bind (withContext (fun m => m.hasDecl (suffix name "permutation"))) fun found =>
+      cond found (Pure.pure (.node2 .none `Lean.Parser.Term.app (identOf name).raw (stx.arg 1))) unsupported
   | false => unsupported
 
 syntax (name := emptyList) "[" "]" : term
@@ -610,15 +703,12 @@ set_option hygiene false in
 @[macro emptyList] meta def expandEmpty : Macro := fun _ =>
   Bind.bind `(_root_.List.nil) fun t => Pure.pure t.raw
 
-private meta def currentNamespace : MacroM Name := fun c =>
-  c.methods.getCurrNamespace ⟨Unit.unit, c.quotContext, c.currMacroScope, c.currRecDepth, c.maxRecDepth, c.ref⟩
-
 private meta def original (s : Syntax) : Bool :=
   (source s).casesOn (fun _ _ _ _ => true) (fun _ _ _ => false) false
 
 set_option hygiene false in
 private meta def inheritScope (cmd : Syntax) : MacroM Syntax :=
-  Bind.bind currentNamespace fun ns =>
+  Bind.bind (withContext Macro.Methods.getCurrNamespace) fun ns =>
     match ns with
     | .anonymous =>
       Bind.bind `(noncomputable section) fun sec =>
@@ -640,37 +730,34 @@ private meta partial def hasKind (k : Name) : Syntax → Bool
 private meta def reject (s : Syntax) (msg : String) : MacroM Syntax :=
   fun _ state => .error (.error s msg) state
 
-@[macro Lean.Parser.Command.declaration, macro Lean.Parser.Command.mutual,
-  macro Lean.Parser.Command.attribute,
-  macro Lean.Parser.Command.deriving]
-meta def declarations : Macro := fun cmd ctx =>
-  let k := kind cmd
+private meta def checkAttrs (cmd attrs : Syntax) (next : MacroM Syntax) : MacroM Syntax :=
+  match hasKind `Lean.Parser.Attr.class attrs, hasKind `Lean.Parser.Attr.instance attrs with
+  | true, _ => reject cmd "class declarations are disabled in N"
+  | _, true => reject cmd "instance declarations are disabled in N"
+  | _, _ => next
+
+@[macro Lean.Parser.Command.mutual] meta def rejectMutual : Macro := fun cmd =>
+  reject cmd "mutual declarations are disabled in N"
+
+@[macro Lean.Parser.Command.attribute] meta def checkAttribute : Macro := fun cmd =>
+  checkAttrs cmd (cmd.arg 2) unsupported
+
+@[macro Lean.Parser.Command.deriving] meta def checkDeriving : Macro := fun cmd =>
+  cond ((cmd.arg 2).tokenName.beq `instance) (reject cmd "instance declarations are disabled in N") unsupported
+
+@[macro Lean.Parser.Command.declaration] meta def declarations : Macro := fun cmd =>
   let d := cmd.arg 1
-  let first := match (kind d).beq `Lean.Parser.Command.instance with
-    | true => d.arg 1
-    | false => d.arg 0
-  let attrs := match k.beq `Lean.Parser.Command.attribute with
-    | true => cmd.arg 2
-    | false => cmd.arg 0
-  let noClass := reject cmd "class declarations are disabled in N"
-  let noInstance := reject cmd "instance declarations are disabled in N"
-  let isClass := (kind first).beq `Lean.Parser.Command.classTk
-  let policy :=
-    match k.beq `Lean.Parser.Command.mutual, (kind d).beq `Lean.Parser.Command.abbrev,
-          (kind first).beq `Lean.Parser.Command.structureTk, isClass,
-          k.beq `Lean.Parser.Command.classAbbrev, (kind d).beq `Lean.Parser.Command.classInductive with
-    | true, _, _, _, _, _ => reject cmd "mutual declarations are disabled in N"
-    | _, true, _, _, _, _ => reject cmd "abbrev declarations are disabled in N"
-    | _, _, true, _, _, _ => reject cmd "structure declarations are disabled in N"
-    | _, _, _, true, _, _ | _, _, _, _, true, _ | _, _, _, _, _, true => noClass
-    | _, _, _, _, _, _ =>
-      match hasKind `Lean.Parser.Attr.class attrs, hasKind `Lean.Parser.Attr.instance attrs with
-      | true, _ => noClass
-      | _, true => noInstance
-      | _, _ =>
-        match k.beq `Lean.Parser.Command.deriving, k.beq `Lean.Parser.Command.declaration, original first with
-        | true, _, _ => cond ((cmd.arg 2).tokenName.beq `instance) noInstance unsupported
-        | _, true, true => cond ((kind d).beq `Lean.Parser.Command.instance) noInstance (inheritScope cmd)
-        | _, _, _ => unsupported
-  policy ctx
+  let k := kind d
+  let first := d.arg 0
+  let tk := kind first
+  let check := match k.beq `Lean.Parser.Command.abbrev, k.beq `Lean.Parser.Command.instance with
+    | true, _ => reject cmd "abbrev declarations are disabled in N"
+    | _, true => cond (original (d.arg 1)) (reject cmd "instance declarations are disabled in N") unsupported
+    | _, _ =>
+      match tk.beq `Lean.Parser.Command.structureTk, tk.beq `Lean.Parser.Command.classTk,
+            k.beq `Lean.Parser.Command.classInductive with
+      | true, _, _ => reject cmd "structure declarations are disabled in N"
+      | _, true, _ | _, _, true => reject cmd "class declarations are disabled in N"
+      | _, _, _ => cond (original first) (inheritScope cmd) unsupported
+  checkAttrs cmd (cmd.arg 0) check
 end N.Notation
