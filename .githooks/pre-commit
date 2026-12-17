@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 try:
     import tomllib
 except ImportError:
@@ -13,6 +14,93 @@ from pathlib import Path
 
 def git(*args):
     return subprocess.check_output(["git", *args])
+
+
+# Approved repository paths. New files require an explicit edit here.
+approved_paths = frozenset("""\
+.agents/skills/humanizer/SKILL.md
+.githooks/pre-commit
+AGENTS.md
+Foundations/ToN/FTN.lean
+Foundations/ToN/Kernel.lean
+Foundations/ToN/Kernel.md
+Foundations/ToN/N.lean
+Foundations/ZFC/EmptySet.lean
+Foundations/ZFC/Extensionality.lean
+Foundations/ZFC/Infinity.lean
+Foundations/ZFC/Pairing.lean
+Foundations/ZFC/PowerSet.lean
+Foundations/ZFC/Replacement.lean
+Foundations/ZFC/Separation.lean
+Foundations/ZFC/Union.lean
+Hilbert's Problems/01 - Continuum Hypothesis.lean
+Hilbert's Problems/02 - Consistency of Arithmetic.lean
+Hilbert's Problems/03 - Scissors Congruence of Polyhedra.lean
+Hilbert's Problems/04 - Geometries with Straight Lines as Shortest Paths.lean
+Hilbert's Problems/05 - Continuous Groups and Lie Groups.lean
+Hilbert's Problems/06 - Axiomatization of Physics.lean
+Hilbert's Problems/07 - Transcendence of Algebraic Powers.lean
+Hilbert's Problems/08 - The Riemann Hypothesis and the Distribution of Primes.lean
+Hilbert's Problems/09 - Reciprocity Laws in Number Fields.lean
+Hilbert's Problems/10 - Decidability of Diophantine Equations.lean
+Hilbert's Problems/11 - Quadratic Forms over Number Fields.lean
+Hilbert's Problems/12 - Explicit Class Field Theory.lean
+Hilbert's Problems/13 - Seventh-Degree Equations and Functions of Two Variables.lean
+Hilbert's Problems/14 - Finite Generation of Invariant Rings.lean
+Hilbert's Problems/15 - Schubert Calculus and Enumerative Geometry.lean
+Hilbert's Problems/16 - Topology of Real Algebraic Curves and Limit Cycles.lean
+Hilbert's Problems/17 - Sums of Squares of Rational Functions.lean
+Hilbert's Problems/18 - Crystallographic Groups, Tilings and Sphere Packing.lean
+Hilbert's Problems/19 - Analyticity of Variational Solutions.lean
+Hilbert's Problems/20 - Existence of Solutions to Boundary Value Problems.lean
+Hilbert's Problems/21 - Linear Differential Equations with Prescribed Monodromy.lean
+Hilbert's Problems/22 - Uniformization by Automorphic Functions.lean
+Hilbert's Problems/23 - Calculus of Variations.lean
+Langlands/Cost.lean
+Langlands/Information.lean
+Langlands/Natural.lean
+Langlands/Naturals.lean
+Langlands/Primes/Memory/1.lean
+Langlands/Primes/Memory/2.lean
+Langlands/Primes/Memory/3.lean
+Langlands/Primes/Memory/5.lean
+Langlands/Primes/Memory/7.lean
+Langlands/Primes/Memory/i.lean
+Langlands/Primes/Memory/ζ.lean
+Langlands/Primes/Time/1.lean
+Langlands/Primes/Time/2.lean
+Langlands/Primes/Time/3.lean
+Langlands/Primes/Time/5.lean
+Langlands/Primes/Time/7.lean
+Langlands/Primes/Time/i.lean
+Langlands/Primes/Time/ζ.lean
+Langlands/SetTheory/Cardinality.lean
+Langlands/SetTheory/Dependencies.lean
+Langlands/SetTheory/EmptyTick.lean
+Langlands/SetTheory/Hierarchy.lean
+Langlands/SetTheory/Lean/Answers.lean
+Langlands/SetTheory/Lean/EmptySet.lean
+Langlands/SetTheory/Lean/Extensionality.lean
+Langlands/SetTheory/Lean/OrderedSearch.lean
+Langlands/SetTheory/Lean/Representatives.lean
+Langlands/SetTheory/Ordinal.lean
+Langlands/SetTheory/Set.lean
+Langlands/SetTheory/Singleton.lean
+Langlands/SetTheory/Support.lean
+Langlands/SetTheory/Trajectories.lean
+Langlands/SetTheory/Traversals.lean
+Langlands/SetTheory/∅.lean
+Millennium Problems/.gitkeep
+lakefile.toml
+lean-toolchain
+""".splitlines())
+
+
+def check_paths():
+    indexed = {os.fsdecode(name) for name in git("ls-files", "--cached", "-z").split(b"\0") if name}
+    unexpected = indexed - approved_paths
+    if unexpected:
+        sys.exit("Unapproved paths in the commit:\n" + "\n".join(sorted(unexpected)))
 
 
 def format_header(source):
@@ -30,7 +118,7 @@ def format_header(source):
     if not header or i == len(lines):
         return source
 
-    if lines[i].startswith("/-!"):
+    if lines[i].startswith("/-!") or lines[i].strip() == "/-":
         start = i
         depth = 0
         while i < len(lines):
@@ -40,12 +128,11 @@ def format_header(source):
                 break
         if depth or not lines[i - 1].rstrip().endswith("-/"):
             return source
-        doc = "".join(lines[start:i]).rstrip()
-        title = re.match(r"/-!\s*# ([^\r\n]+?)(?:\r?\n|$)", doc)
-        if title and "\n" in doc:
-            body = doc[title.end():-2].strip("\r\n")
-            doc = "/-!" + nl + "# " + title[1].rstrip() + nl
-            doc += (nl + body + nl if body else "") + "-/"
+        block = "".join(lines[start:i]).rstrip()
+        body = block[3 if block.startswith("/-!") else 2:-2].strip()
+        body = re.sub(r"(?m)^#{1,6}[ \t]+", "", body)
+        body = re.sub(r"(?<!`)`([^`\r\n]+)`(?!`)", r"\1", body)
+        doc = "/-" + nl + body + nl + "-/"
         header.extend([nl, doc + nl])
         while i < len(lines) and not lines[i].strip():
             i += 1
@@ -145,6 +232,7 @@ def lint_config(path, source):
 
 staged = len(sys.argv) == 1
 if staged:
+    check_paths()
     names = git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z", "--", "*.lean", "*.toml")
     if not git("ls-files", "--stage", "--", "lakefile.toml").startswith(b"100"):
         sys.exit("lakefile.toml must remain a regular tracked file")
@@ -182,3 +270,13 @@ for path, formatted in changes:
     if staged:
         git("--literal-pathspecs", "add", "--", str(path))
     print(f"Formatted {path}")
+
+if staged:
+    lean_files = [str(path) for path in paths if path.suffix == ".lean"]
+    if lean_files:
+        # Build only the staged modules and their imports, isolated from local edits.
+        with tempfile.TemporaryDirectory(prefix="lean-index-") as root:
+            git("checkout-index", "--all", "--prefix=" + root + os.sep)
+            result = subprocess.run(["lake", "build", *lean_files], cwd=root)
+            if result.returncode:
+                sys.exit(result.returncode)
