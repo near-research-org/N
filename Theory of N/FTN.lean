@@ -2404,7 +2404,7 @@ def HQExpr.norm_sound (vars : PNat → QRat) (e : HQExpr) (nps : PNat → QPoly4
     (h : HQExpr.EnvRel vars nps vs) : HQ.Eqv (QPoly4.eval vars (norm nps e)) (eval vars vs e) :=
   e.2.2 vars nps vs h
 
-private def HQExpr.build (n : (PNat → QPoly4) → QPoly4) (v : (PNat → QRat) → (PNat → HQ) → HQ)
+def HQExpr.build (n : (PNat → QPoly4) → QPoly4) (v : (PNat → QRat) → (PNat → HQ) → HQ)
     (sound : ∀ vars nps vs, HQExpr.EnvRel vars nps vs → HQ.Eqv (QPoly4.eval vars (n nps)) (v vars vs)) :
     HQExpr := ⟨n, v, sound⟩
 
@@ -2463,13 +2463,13 @@ def HQExpr.quat (ew ex ey ez : HQExpr) : HQExpr :=
         (And.intro (ey.norm_sound vars nps vs henv).left (ez.norm_sound vars nps vs henv).left))
 
 -- Lift an operation by showing once that it respects the two interpretations.
-private def HQExpr.unary (f : QPoly4 → QPoly4) (g : HQ → HQ)
+def HQExpr.unary (f : QPoly4 → QPoly4) (g : HQ → HQ)
     (sound : ∀ vars p x, HQ.Eqv (QPoly4.eval vars p) x → HQ.Eqv (QPoly4.eval vars (f p)) (g x))
     (a : HQExpr) : HQExpr :=
   build (fun env => f (a.norm env)) (fun vars env => g (a.eval vars env)) fun vars ps xs h =>
     sound vars _ _ (a.norm_sound vars ps xs h)
 
-private def HQExpr.binary (f : QPoly4 → QPoly4 → QPoly4) (g : HQ → HQ → HQ)
+def HQExpr.binary (f : QPoly4 → QPoly4 → QPoly4) (g : HQ → HQ → HQ)
     (sound : ∀ vars p q x y, HQ.Eqv (QPoly4.eval vars p) x → HQ.Eqv (QPoly4.eval vars q) y →
       HQ.Eqv (QPoly4.eval vars (f p q)) (g x y)) (a b : HQExpr) : HQExpr :=
   build (fun env => f (a.norm env) (b.norm env))
@@ -5568,7 +5568,7 @@ def pinch_16d_norm_explode_staged : Staged .zero
   Staged.mk pinch_16d_norm_explode
 
 -- q, omega, gamma and the three complex variables occupy seven pairs.
-private def r8Var := HQExpr.varHQAt (PNat.mul (Cycle.index 2) (Cycle.index 7))
+def r8Var := HQExpr.varHQAt (PNat.mul (Cycle.index 2) (Cycle.index 7))
 
 def pinch_8d_assoc_explode
     (q_w q_x q_y q_z omega_x omega_y omega_z gamma z1_r z1_i z2_r z2_i z3_r z3_i r8_w r8_x r8_y r8_z r mu x y :
@@ -5725,8 +5725,8 @@ def lyapunov_4d_exact_split_staged : Staged .zero
   Staged.mk lyapunov_4d_exact_split
 
 -- Both SOS certificates place q after the four quaternions a, b, c and d.
-private def qVar := HQExpr.quaternionVar i
-private def qCoords := HQExpr.normal qVar
+def qVar := HQExpr.quaternionVar i
+def qCoords := HQExpr.normal qVar
 
 def ftn2_compass_sos
     (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z d_w d_x d_y d_z q_w q_x q_y q_z p_w p_x p_y p_z om_x om_y
