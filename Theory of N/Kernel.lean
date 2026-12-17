@@ -150,11 +150,19 @@ inductive ParserDescr where
   | unicodeSymbol (val asciiVal : String) (preserveForPP : Bool)
 end Lean
 namespace Lean.Name
+def append (p : Name) : Name → Name
+  | .anonymous => p
+  | .str n s => .str (append p n) s
+  | .num n i => .num (append p n) i
 def mkStr1 (a : String) := Name.str .anonymous a
 def mkStr2 (a b : String) := Name.str (mkStr1 a) b
 def mkStr3 (a b c : String) := Name.str (mkStr2 a b) c
 def mkStr4 (a b c d : String) := Name.str (mkStr3 a b c) d
 end Lean.Name
+
+-- Resolve the kernel’s own private identifiers in quotations expanded by other modules.
+def Lean.mkPrivateNameCore (mod id : Lean.Name) : Lean.Name :=
+  (Lean.Name.num ((Lean.Name.mkStr1 "_private").append mod) Nat.zero).append id
 
 class OfNat (α : Type u) (n : Nat) where
   ofNat : α
@@ -908,10 +916,19 @@ private meta def any {α : Type} (p : α → Bool) : List α → Bool
 
 private instance : Inhabited Bool := ⟨false⟩
 
--- A named question is data. In particular it cannot be a proposition
--- inside And, a type alias, or a binder. Only proof syntax opens it.
-inductive Question (statement : Prop) : Type where
+-- A conjecture names a proposition. A conditional proof names a derivation
+-- from it. Neither name is evidence, and aliases retain the same index.
+private inductive Pending {A : Sort u} (a : A) : Type where
   | named
+
+private def statementOf {P : Prop} (_ : Pending P) := P
+
+private def assuming {P : Prop} (_ : Pending P) {Q : P → Prop} (f : ∀ h : P, Q h) : Pending f :=
+  .named
+
+-- Only a derivation is callable. Its argument must prove the premise.
+instance {P : Prop} {Q : P → Prop} {f : ∀ h : P, Q h} :
+    CoeFun (Pending f) (fun _ => ∀ h : P, Q h) := ⟨fun _ h => f h⟩
 
 syntax (name := conjectureDecl) lookahead(ident) &"conjecture" ident declSig : command
 
@@ -930,15 +947,19 @@ private meta def publish (tag : Name) (raw id cmd : Syntax) : MacroM Syntax :=
   Bind.bind `(export $ns:ident ($short:ident)) fun names =>
     Pure.pure (.node2 .none `null decl names.raw)
 
+private meta def parameters (bs : Syntax) :=
+  TSyntax.mk `Lean.Parser.Command.optDeclSig
+    (.node2 .none `Lean.Parser.Command.optDeclSig bs (.node .none `null ⟨.nil⟩))
+
 set_option hygiene false in
 @[macro conjectureDecl] meta def expandConjecture : Macro := fun stx =>
   let raw := stx.arg 1
   let id := taggedId `Conjectures raw
   let sig := stx.arg 2
-  let params := TSyntax.mk `Lean.Parser.Command.optDeclSig
-    (.node2 .none `Lean.Parser.Command.optDeclSig (sig.arg 0) (.node .none `null ⟨.nil⟩))
+  let params := parameters (sig.arg 0)
   let claim := TSyntax.mk `term ((sig.arg 1).arg 1)
-  Bind.bind `(def $id:ident $params:optDeclSig := @N.Notation.Question.named ($claim : Prop)) fun cmd =>
+  let wrap := identOf (mkPrivateNameCore `Kernel `N.Notation.Pending.named)
+  Bind.bind `(def $id:ident $params:optDeclSig := @$wrap:ident Prop ($claim : Prop)) fun cmd =>
     publish `Conjectures raw id.raw cmd.raw
 
 private meta def hasTag (tag : Name) : Name → Bool
@@ -957,100 +978,72 @@ private meta partial def headName (s : Syntax) : Name :=
   | true, _ | _, true => headName (s.arg 1)
   | _, _ => s.tokenName
 
-private instance : Inhabited (Prod Syntax Bool) := ⟨⟨.missing, false⟩⟩
-
--- Only a complete goal or a direct conditional premise can name a question.
--- Stop at other terms. Lean checks their arguments at their original types.
-private meta partial def openQuestions (project : Syntax) (test : Name → Bool) (conditional premise : Bool)
-    (s : Syntax) : Prod Syntax Bool :=
-  let k := kind s
-  let visit := openQuestions project test conditional
-  let children (asPremise : Bool) := match s with
-    | .node i tag xs =>
-      let ys := xs.toList.map (visit asPremise)
-      Prod.mk (Syntax.node i tag ⟨ys.map (fun y => y.1)⟩) (any (fun y => y.2) ys)
-    | _ => Prod.mk s false
-  match k.beq `Lean.Parser.Command.declSig, k.beq `Lean.Parser.Term.typeSpec,
-        k.beq `null, k.beq `Lean.Parser.Term.paren with
-  | true, _, _, _ | _, true, _, _ | _, _, true, _ | _, _, _, true => children premise
-  | _, _, _, _ =>
-    match k.beq `Lean.Parser.Term.explicitBinder, k.beq `Lean.Parser.Term.implicitBinder,
-          k.beq `Lean.Parser.Term.strictImplicitBinder, k.beq `Lean.Parser.Term.instBinder with
-    | true, _, _, _ | _, true, _, _ | _, _, true, _ | _, _, _, true =>
-      match conditional, argsOf s with
-      | true, .cons l (.cons ids (.cons ty tail)) =>
-        let opened := visit true ty
-        ⟨.node (source s) k ⟨.cons l (.cons ids (.cons opened.1 tail))⟩, opened.2⟩
-      | _, _ => ⟨s, false⟩
-    | _, _, _, _ =>
-      match premise, k.beq `Lean.Parser.Term.arrow, k.beq `Lean.Parser.Term.forall with
-      | false, true, _ =>
-        let a := visit true (s.arg 0)
-        let b := visit false (s.arg 2)
-        ⟨.node3 (source s) k a.1 (s.arg 1) b.1, cond a.2 true b.2⟩
-      | false, _, true =>
-        let bs := visit false (s.arg 1)
-        let ty := visit true (s.arg 2)
-        let goal := visit false (s.arg 4)
-        ⟨.node5 (source s) k (s.arg 0) bs.1 ty.1 (s.arg 3) goal.1, cond bs.2 true (cond ty.2 true goal.2)⟩
-      | _, _, _ =>
-        let head := cond (k.beq `Lean.Parser.Term.app) (s.arg 0) s
-        match head, headName head with
-        | .atom .., _ | _, .anonymous => ⟨s, false⟩
-        | _, n =>
-          match test n, premise, conditional with
-          | false, _, _ | _, true, false => ⟨s, false⟩
-          | true, _, _ => ⟨.node2 .none `Lean.Parser.Term.app project
-              (.node1 .none `null s), premise⟩
-
--- A direct alias must not silently drop the tag of the original.
-private meta def aliasOf (tag : Name) (body : Syntax) : MacroM Bool := fun ctx state =>
-  match (kind body).beq `Lean.Parser.Command.declValSimple with
-  | false => .ok false state
-  | true =>
-    match headName (body.arg 1) with
-    | .anonymous => .ok false state
-    | n => .ok (resolves ctx state tag n) state
+-- Only the goal of a proof can open a named question. Its premises are
+-- ordinary Lean types. A question in any of those positions is ill-typed.
+private meta def goalTerm (t : Syntax) : MacroM Syntax := fun ctx state =>
+  let head := cond ((kind t).beq `Lean.Parser.Term.app) (t.arg 0) t
+  match headName head with
+  | .anonymous => .ok t state
+  | n =>
+    let project := identOf (mkPrivateNameCore `Kernel `N.Notation.statementOf)
+    let opened := Syntax.node2 .none `Lean.Parser.Term.app project.raw (.node1 .none `null t)
+    .ok (cond (resolves ctx state `Conjectures n) opened t) state
 
 set_option hygiene false in
 @[macro namedDecl] meta def expandNamed : Macro := fun stx =>
   let id := TSyntax.mk `Lean.Parser.Command.declId (stx.arg 1)
   let sig := TSyntax.mk `Lean.Parser.Command.optDeclSig (stx.arg 2)
   let body := TSyntax.mk `Lean.Parser.Command.declVal (stx.arg 3)
-  Bind.bind (aliasOf `Conjectures body.raw) fun alias =>
-    match alias with
-    | true => fun _ s => .error (.error stx "use conjecture for an alias of a conjecture") s
-    | false =>
-      Bind.bind `(def $id:declId $sig:optDeclSig $body:declVal) fun cmd => checked (id.raw.arg 0) cmd.raw
+  Bind.bind `(def $id:declId $sig:optDeclSig $body:declVal) fun cmd => checked (id.raw.arg 0) cmd.raw
+
+-- Parameters precede the conjecture so partial application still returns
+-- Pending. Only the final argument discharges the conjecture.
+private meta def splitLast : List Syntax → Prod (List Syntax) Syntax
+  | .nil => ⟨.nil, .missing⟩
+  | .cons b .nil => ⟨.nil, b⟩
+  | .cons b bs => let rest := splitLast bs; ⟨.cons b rest.1, rest.2⟩
 
 set_option hygiene false in
-private meta def openSignature (sig : Syntax) (conditional : Bool) : MacroM (Prod Syntax Bool) :=
-  Bind.bind `(fun {P : Prop} (_ : N.Notation.Question P) => P) fun project =>
-  fun ctx state => .ok (openQuestions project.raw (resolves ctx state `Conjectures) conditional false sig) state
+private meta def conditionalProof (raw sig body : Syntax) : MacroM Syntax :=
+  let bs := splitLast (argsOf (sig.arg 0))
+  let b := bs.2
+  let fail := fun (_ : Macro.Context) (s : Macro.State) =>
+    Macro.Result.error (α := Syntax) (.error sig "conditional proof requires a final parameter (h : C) where C is a conjecture") s
+  match (kind b).beq `Lean.Parser.Term.explicitBinder, (kind b).beq `Lean.Parser.Term.implicitBinder with
+  | false, false => fail
+  | _, _ =>
+    match argsOf (b.arg 1), argsOf (b.arg 2), (kind body).beq `Lean.Parser.Command.declValSimple with
+    | .cons binder .nil, .cons _ (.cons claim .nil), true =>
+      let params := parameters (.node .none `null ⟨bs.1⟩)
+      let premise := TSyntax.mk `term claim
+      let h := TSyntax.mk `ident binder
+      let rhs := TSyntax.mk `term (body.arg 1)
+      let hold := identOf (mkPrivateNameCore `Kernel `N.Notation.assuming)
+      let full := taggedId `Conditional raw
+      Bind.bind (match argsOf (sig.arg 1) with
+        | .nil => Pure.pure rhs
+        | .cons spec _ => Bind.bind (goalTerm (spec.arg 1)) fun t =>
+          let ty := TSyntax.mk `term t
+          `(($rhs : $ty))) fun term =>
+        Bind.bind `(def $full:ident $params:optDeclSig := $hold:ident $premise (fun $h:ident => $term)) fun cmd =>
+          publish `Conditional raw full.raw cmd.raw
+    | _, _, _ => fail
 
 set_option hygiene false in
 @[macro proofDecl] meta def expandProof : Macro := fun stx =>
   let id := TSyntax.mk `Lean.Parser.Command.declId (stx.arg 2)
   let sig := stx.arg 3
   let body := TSyntax.mk `Lean.Parser.Command.declVal (stx.arg 4)
-  let conditional := match argsOf (stx.arg 0) with | .nil => false | _ => true
-  Bind.bind (proofSignature sig body.raw) fun signature =>
-  Bind.bind (openSignature signature conditional) fun result =>
-    let statement := TSyntax.mk `Lean.Parser.Command.declSig result.1
-    match conditional, result.2 with
-    | true, false => fun _ s => .error (.error stx "conditional proof must take a conjecture") s
-    | true, true =>
-      let raw := id.raw.arg 0
-      let full := taggedId `Conditional raw
-      Bind.bind `(theorem $full:ident $statement:declSig $body:declVal) fun cmd =>
-        publish `Conditional raw full.raw cmd.raw
-    | false, _ =>
-      Bind.bind (aliasOf `Conditional body.raw) fun alias =>
-        match alias, argsOf (sig.arg 1) with
-        | true, .nil => fun _ s => .error (.error stx "a conjecture premise requires conditional proof") s
-        | _, _ =>
-          Bind.bind `(theorem $id:declId $statement:declSig $body:declVal) fun cmd =>
-            checked (id.raw.arg 0) cmd.raw
+  match argsOf (stx.arg 0) with
+  | .cons _ _ => conditionalProof (id.raw.arg 0) sig body.raw
+  | .nil =>
+    Bind.bind (proofSignature sig body.raw) fun signature =>
+    Bind.bind (goalTerm ((signature.arg 1).arg 1)) fun goal =>
+      let spec := Syntax.node2 .none `Lean.Parser.Term.typeSpec (.atom .none ":") goal
+      let statement := TSyntax.mk `Lean.Parser.Command.declSig
+        (.node2 .none `Lean.Parser.Command.declSig (sig.arg 0) spec)
+      Bind.bind `(theorem $id:declId $statement:declSig $body:declVal) fun cmd =>
+        checked (id.raw.arg 0) cmd.raw
 
 private meta def rooted : Name → Bool
   | .anonymous => false
