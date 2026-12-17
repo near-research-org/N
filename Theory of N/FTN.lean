@@ -38,37 +38,37 @@ only earlier certificates (`Stages.unavoidable`). Minimality of stage 8
 and equivalence of all foundations remain open.
 -/
 
--- Tick positions and label orbits can differ. For example ε fixes 1 and exchanges 2 and 3.
-type Cycle.State : Cycle → Type u
+-- One state per tick. Two-tick forms pair simultaneous positions.
+type States : Form → Type u
   | .nil => PProd (PUnit : Type u) False
   | .cons _ rest => rest.recOn (motive := fun _ => Type u) PUnit (fun _ _ => Option)
 
--- Keep the ticks through the first return of this label.
-type Cycle.Orbit (c : Cycle) [c.Uniform] (start : Char) : Type u :=
-  let walk := List.rec (motive := fun _ => Char → Cycle) (fun _ => [])
-    (fun f _ rest x => let y := c x; .cons f (cond (y.beq start) [] (rest y))) c
-  Cycle.State (walk start)
+value paired {A : Type} (f : Form) (base : A) (join : Char → Char → A → A) : A :=
+  match f with
+  | .cons a (.cons b .nil) =>
+    let rec zip : List Char → List Char → A
+      | .cons x xs, .cons y ys => join x y (zip xs ys)
+      | _, _ => base
+    zip (Form.row a) (Form.row b)
+  | _ => base
 
-type Point : Type := ε.Orbit 1
-type θ : Type := ε.Orbit 2
-
--- Read the two labels of the moving ε orbit.
+type Point : Type := States 1
+type θ : Type := States 2
 value φ (c : Char) : θ := cond (c.beq 2) none (some .unit)
+value single := @PUnit.rec
 
-value Cycle.single := @PUnit.rec
-
-value θ.cases {P : θ → Sort u} (a : P (φ 2)) (b : P (φ 3)) : ∀ s, P s := Option.rec a (Cycle.single b)
+value θ.cases {P : θ → Sort u} (a : P (φ 2)) (b : P (φ 3)) : ∀ s, P s := Option.rec a (single b)
 
 value θ.phases {P : Option θ → Sort u} (neutral : P none) (a : P (some (φ 2))) (b : P (some (φ 3))) :
-    (s : Cycle.State 3) → P s :=
+    (s : States 3) → P s :=
   Option.rec neutral (θ.cases a b)
 
 value θ.choose {A : Sort u} (s : θ) (τ π : A) : A := @θ.cases (fun _ => A) τ π s
-value θ.label : θ → Char := θ.cases 2 3
-value ε (s : θ) : θ := φ (Swaps.ε s.label)
+value flip (f : Form) (s : θ) : θ :=
+  paired f s fun a b rest => cond (a.beq b) rest (s.choose (φ b) (φ a))
 
 -- Sequences and polynomials use n pairs ending at the one-tick state.
-type Seq (A : Type u) : Nat → Type u := Nat.rec (Cycle.State 1) (fun _ => Prod A)
+type Seq (A : Type u) : Nat → Type u := Nat.rec (States 1) (fun _ => Prod A)
 
 type List (A : Type u) := Sigma Nat (Seq A)
 value List.nil {A : Type u} : List A := ⟨0, PUnit.unit⟩
@@ -94,12 +94,12 @@ value sparseEval {A B : Type} (op : B → B → B) (z : B) (f : A → B) : List 
   List.fold z fun x _ r => op (f x) r
 
 /-! ## Witnesses and stages -/
-type Void : Type := Cycle.State []
+type Void : Type := States []
 
-type PropLift (P : Prop) : Type u := PProd (Cycle.State 1) P
+type PropLift (P : Prop) : Type u := PProd (States 1) P
 value PropLift.mk {P : Prop} (proof : P) : PropLift P := ⟨PUnit.unit, proof⟩
 
-type ULift (A : Type u) : Type (max u v) := Prod ((Cycle.State 1 : Type v)) A
+type ULift (A : Type u) : Type (max u v) := Prod ((States 1 : Type v)) A
 value ULift.up {A : Type u} (x : A) : ULift A := ⟨PUnit.unit, x⟩
 
 -- The two ticks select which payload is present, even across universes.
@@ -276,7 +276,7 @@ value natCompare : ∀ a b, NatComparison a b :=
 value natSign a b := (natCompare a b).1
 value natOrder a b : order a b (natSign a b) := (natCompare a b).2
 
-value natSign_reverse : ∀ a b, Same (natSign b a) (Option.map ε (natSign a b))
+value natSign_reverse : ∀ a b, Same (natSign b a) (Option.map (flip ε) (natSign a b))
   | 0,0 | 0,.succ _ | .succ _,0 => refl
   | .succ i,.succ j => natSign_reverse i j
 
@@ -658,9 +658,9 @@ value nno_unique (z : A) s (h : NNO z s) :
   let u := (CountNat A z s).2
   ⟨⟨f, g, ind c.1 (fun n ih => chain (c.2 (f n)) (up ih)), back⟩, u.1, c, u.2, unique⟩
 
-value epsilon_twice : ∀ s, Same (ε (ε s)) s := θ.cases refl refl
-value position_period s n := epsilon_twice (nno_rec θ s ε n)
-value polarity_basis (P : θ → Type u) (closed : ∀ s, P s → P (ε s)) : Equivalent (∀ s, P s) (P (φ 2)) :=
+value epsilon_twice : ∀ s, Same (flip ε (flip ε s)) s := θ.cases refl refl
+value position_period s n := epsilon_twice (nno_rec θ s (flip ε) n)
+value polarity_basis (P : θ → Type u) (closed : ∀ s, P s → P (flip ε s)) : Equivalent (∀ s, P s) (P (φ 2)) :=
   ⟨fun all => all (φ 2), fun seed => θ.cases seed (closed (φ 2) seed)⟩
 
 type Extra := Sum Point
@@ -669,7 +669,7 @@ value Rooms.head {A : Type} : Extra A := .inl .unit
 value Rooms.tail {A : Type} (a : A) : Extra A := .inr a
 value Rooms.split {A : Type} {P : Extra A → Type u}
     (h : P Rooms.head) (t : ∀ a, P (Rooms.tail a)) : ∀ x, P x :=
-  splitSum (Cycle.single h) t
+  splitSum (single h) t
 value Rooms.cases {A : Type} (P : Extra A → Type u) (x : Extra A) :=
   fun h t => @Rooms.split A P h t x
 
@@ -713,7 +713,7 @@ value liftEq := @PropLift.mk
 -- Each doubling adds a left/right bit, the last bit is the sign.
 type CD : Nat → Type := ind θ (fun _ => Prod θ)
 value CD.neg : (n : Nat) → CD n → CD n :=
-  ind ε fun _ neg x => (x.1, neg x.2)
+  ind (flip ε) fun _ neg x => (x.1, neg x.2)
 
 /-! ## Arithmetic with the ω-rule -/
 value assign {A : Type} (x : A) (r : Nat → A) : Nat → A := ind x (fun i _ => r i)
@@ -722,8 +722,8 @@ type Omega.Term := Sigma Nat Expr
 -- The first bit chooses equality or order. The sign negates the comparison.
 type Omega.Lit := Prod (CD 1) (Prod Term Term)
 type Omega.Node F := Prod θ (Sum (Prod F F) F)
-type Omega.Form : Nat → Type := ind Lit fun _ F => Sum Lit (Node F)
-type Omega.Judgment := ∀ n, Form n → (Nat → Nat) → Type
+type Omega.Formula : Nat → Type := ind Lit fun _ F => Sum Lit (Node F)
+type Omega.Judgment := ∀ n, Formula n → (Nat → Nat) → Type
 type Omega.test (s : CD 1) (x y : Nat) :=
   s.1.choose (s.2.choose (E x y) (Not0 (E x y))) (s.2.choose (LE x y) (LT y x))
 type Omega.read (f : ∀ n, Expr n → Nat) (l : Lit) :=
@@ -741,7 +741,7 @@ type Omega.Holds : Judgment := ind atom fun _ ih => splitSum atom (step ih)
 type Omega.Included (J K : Judgment) := ∀ n a r, J n a r → K n a r
 type Omega.Closed (J : Judgment) :=
   Prod (∀ l r, check l r → J 0 l r)
-    (∀ k (a : Form (Nat.succ k)) r, a.fold check (step (J k)) r → J (Nat.succ k) a r)
+    (∀ k (a : Formula (Nat.succ k)) r, a.fold check (step (J k)) r → J (Nat.succ k) a r)
 
 value Omega.reflection (l : Lit) r : Same (check l r) (atom l r) :=
   binary (test l.1) (norm_sound r _ l.2.1.2) (norm_sound r _ l.2.2.2)
@@ -772,18 +772,18 @@ value Omega.unique J (sound : Included J Holds) (closed : Closed J) n a r :
     Equivalent (J n a r) (Proof n a r) := ⟨maximal J sound n a r,fun d => d J closed⟩
 
 -- ∀x ∃p. 2 ≤ p ∧ (∃q. q*p = x+2) ∧ ∀d ∀q. q*d ≠ p ∨ d = 1 ∨ d = p.
-value Omega.primeDivisor : Form 8 :=
+value Omega.primeDivisor : Formula 8 :=
   let var (i : Nat) : Atom := .inr i
   let one : Atom := .inl (φ 2)
   let v i : Term := ⟨0,var i⟩
   let times : Term := ⟨1,Sum.inr (.inr (var 0,var 1))⟩
   let two : Expr 1 := Sum.inr (.inl (one,one))
   let next : Term := ⟨2,Sum.inr (.inl (Sum.inl (var 2),two))⟩
-  let bind (k : Nat) s (a : Form k) : Form k.succ := Sum.inr (s,.inr a)
-  let join (k : Nat) s (a b : Form k) : Form k.succ := Sum.inr (s,.inl (a,b))
+  let bind (k : Nat) s (a : Formula k) : Formula k.succ := Sum.inr (s,.inr a)
+  let join (k : Nat) s (a b : Formula k) : Formula k.succ := Sum.inr (s,.inl (a,b))
   let eq : CD 1 := (φ 2, φ 2)
   let factors := bind 3 (φ 3) (Sum.inl (eq,times,next))
-  let prime : Form 4 := bind 3 (φ 2) (bind 2 (φ 2) (join 1 (φ 3) (Sum.inl (CD.neg 1 eq,times,v 2))
+  let prime : Formula 4 := bind 3 (φ 2) (bind 2 (φ 2) (join 1 (φ 3) (Sum.inl (CD.neg 1 eq,times,v 2))
     (join 0 (φ 3) (eq,v 1,⟨0,one⟩) (eq,v 1,v 2))))
   bind 7 (φ 2) (bind 6 (φ 3) (join 5 (φ 2) (Sum.inl ((φ 3, φ 2),⟨1,two⟩,v 0)) (join 4 (φ 2) factors prime)))
 
@@ -824,21 +824,23 @@ value Track.times {r} (x y : Track r) : Track r := ⟨poly_mul x.1 y.1, mul x.2.
   (poly_mul_sound r _ _) (binary mul x.2.2 y.2.2)⟩
 value Track.check {r} (x y : Track r) (h : Same x.1 y.1) :=
   chain (rev x.2.2) (chain (ap (poly_eval r) h) y.2.2)
-type Form r := Prod (Prod (Track r) (Track r)) (Track r)
-value Form.var r (i : Nat) : Form r := ⟨⟨Track.var r i, Track.var r i.succ⟩, Track.var r i.succ.succ⟩
-value Form.neg {r} (x : Form r) : Form r := ⟨⟨x.1.2,x.1.1⟩,x.2⟩
-value Form.cross {r} (x y : Form r) := (x.1.1.times y.2).plus (y.1.2.times x.2)
-value Form.sum {r} (x y : Form r) : Form r := ⟨⟨x.cross y.neg,x.neg.cross y⟩,x.2.times y.2⟩
-value Form.prod {r} (x y : Form r) : Form r :=
-  let f (z : Form r) := (x.1.1.times z.1.1).plus (x.1.2.times z.1.2)
+
+-- Track both numerator components and the denominator of a signed fraction.
+type TrackedRat r := Prod (Prod (Track r) (Track r)) (Track r)
+value TrackedRat.var r (i : Nat) : TrackedRat r := ⟨⟨Track.var r i, Track.var r i.succ⟩, Track.var r i.succ.succ⟩
+value TrackedRat.neg {r} (x : TrackedRat r) : TrackedRat r := ⟨⟨x.1.2,x.1.1⟩,x.2⟩
+value TrackedRat.cross {r} (x y : TrackedRat r) := (x.1.1.times y.2).plus (y.1.2.times x.2)
+value TrackedRat.sum {r} (x y : TrackedRat r) : TrackedRat r := ⟨⟨x.cross y.neg,x.neg.cross y⟩,x.2.times y.2⟩
+value TrackedRat.prod {r} (x y : TrackedRat r) : TrackedRat r :=
+  let f (z : TrackedRat r) := (x.1.1.times z.1.1).plus (x.1.2.times z.1.2)
   ⟨⟨f y,f y.neg⟩,x.2.times y.2⟩
-value Form.check {r} (x y : Form r) := Track.check (x.cross y) (y.cross x)
+value TrackedRat.check {r} (x y : TrackedRat r) := Track.check (x.cross y) (y.cross x)
 value Rat.bind (x : Rat) r := assign x.p (assign x.n (assign x.d r))
 
 value Rat.env a b c := bind a (bind b (bind c id))
-value Rat.prove a b c (f g : let F := Form (env a b c)
+value Rat.prove a b c (f g : let F := TrackedRat (env a b c)
     F → F → F → F) :=
-  Form.check (f (.var _ 0) (.var _ 3) (.var _ 6)) (g (.var _ 0) (.var _ 3) (.var _ 6))
+  TrackedRat.check (f (.var _ 0) (.var _ 3) (.var _ 6)) (g (.var _ 0) (.var _ 3) (.var _ 6))
 value Rat.sum_comm a b : Eqv (sum a b) (sum b a) :=
   prove a b (whole 0) (fun x y _ => x.sum y) (fun x y _ => y.sum x) refl
 value Rat.prod_comm a b : Eqv (prod a b) (prod b a) :=
@@ -865,28 +867,28 @@ value Track.transfer {r} (x y p q : Track r) (e : E p.2.1 q.2.1)
 
 value Rat.trans (h : Eqv a b) (i : Eqv b c) : Eqv a c :=
   let r := env a b c
-  let x := Form.var r 0
-  let y := Form.var r 3
-  let z := Form.var r 6
+  let x := TrackedRat.var r 0
+  let y := TrackedRat.var r 3
+  let z := TrackedRat.var r 6
   let f (u v : Track r) := (u.times z.2).plus (v.times x.2)
-  let g (u v : Form r) := (((y.1.1.plus y.1.2).times x.2).times z.2).plus ((u.cross v).times y.2)
+  let g (u v : TrackedRat r) := (((y.1.1.plus y.1.2).times x.2).times z.2).plus ((u.cross v).times y.2)
   mul_cancel_r_pos b.2 _ _ (add_cancel_l (mul (mul (add b.p b.n) a.d) c.d) _ _
     (Track.transfer (g x z) (g z x) (f (x.cross y) (y.cross z)) (f (y.cross x) (z.cross y))
       (binary add (binary mul h refl) (binary mul i refl)) refl refl))
 value Rat.sum_right c (h : Eqv a b) : Eqv (a.sum c) (b.sum c) :=
   let r := env a b c
-  let x := Form.var r 0
-  let y := Form.var r 3
-  let z := Form.var r 6
-  let f (u v : Form r) := (((u.cross v).times z.2).plus ((z.1.1.plus z.1.2).times (x.2.times y.2))).times z.2
+  let x := TrackedRat.var r 0
+  let y := TrackedRat.var r 3
+  let z := TrackedRat.var r 6
+  let f (u v : TrackedRat r) := (((u.cross v).times z.2).plus ((z.1.1.plus z.1.2).times (x.2.times y.2))).times z.2
   Track.transfer ((x.sum z).cross (y.sum z)) ((y.sum z).cross (x.sum z)) (f x y) (f y x)
     (binary mul (binary add (binary mul h refl) refl) refl) refl refl
 value Rat.prod_right c (h : Eqv a b) : Eqv (a.prod c) (b.prod c) :=
   let r := env a b c
-  let x := Form.var r 0
-  let y := Form.var r 3
-  let z := Form.var r 6
-  let f (u v : Form r) := (((u.cross v).times z.1.1).plus ((v.cross u).times z.1.2)).times z.2
+  let x := TrackedRat.var r 0
+  let y := TrackedRat.var r 3
+  let z := TrackedRat.var r 6
+  let f (u v : TrackedRat r) := (((u.cross v).times z.1.1).plus ((v.cross u).times z.1.2)).times z.2
   Track.transfer ((x.prod z).cross (y.prod z)) ((y.prod z).cross (x.prod z)) (f x y) (f y x)
     (binary mul (binary add (binary mul h refl) (binary mul (symm h) refl)) refl) refl refl
 value Rat.sum_congr {a b c d} (h : Eqv a b) (k : Eqv c d) :=
@@ -1016,11 +1018,10 @@ value Term.check (v : Val) (x y : Term) (h : Eq (x.sub y).1.1 0) : Equal (x.2.1 
 
 /-! ## Quaternion coordinates -/
 
--- The scalar is fixed. The imaginary axes follow 2 → 3 → i → 2 under ρ.
-type Axis : Type := Option (ρ.Orbit 2 : Type)
--- Pull 3 and i back along ρ to the two phase labels 2 and 3.
+-- Three ticks of ρ orient the imaginary axes. The scalar is separate.
+type Axis : Type := Option (States ρ : Type)
 value ι (c : Char) : Axis :=
-  cond (c.beq 1) none (some (cond (c.beq 2) none (some (φ (ρ.inverse c)))))
+  cond (c.beq 1) none (some (cond (c.beq 2) none (some (φ (cond (c.beq 3) 2 3)))))
 value axes {P : Axis → Sort u} (w : P (ι 1)) (x : P (ι 2)) (y : P (ι 3)) (z : P (ι 'i')) :
     (i : Axis) → P i := Option.rec w (θ.phases x y z)
 type Quaternion (A : Type) := Axis → A
@@ -1066,18 +1067,31 @@ value Q.dot (a b : Q) :=
 value Q.normSq (a : Q) := a.dot a
 value Q.re (a : Q) := sc a.w
 value Q.im (a : Q) : Q := .mk zero.w a.x a.y a.z
--- ρ and its inverse orient the plane normal to each imaginary axis.
-value plane (k : Option θ) : Prod Axis Axis :=
-  let label := θ.phases (P := fun _ => Char) 2 3 'i' k
-  (ι (ρ label), ι (ρ.inverse label))
-value Q.rotate (q : Q) : Q := Option.rec q.w fun k => q (plane k).2
+-- The two neighbours of an imaginary axis in the order of the three ticks.
+value plane (f : Form) (k : Option θ) : Prod Axis Axis :=
+  let axis (r : Frame) := ι ((Form.row r).headD 1)
+  match f with
+  | .cons a (.cons b (.cons c .nil)) =>
+    θ.phases (P := fun _ => Prod Axis Axis)
+      (axis b, axis c) (axis c, axis a) (axis a, axis b) k
+  | _ => (some k, some k)
+value Q.rotate (q : Q) : Q := Option.rec q.w fun k => q (plane ρ k).2
 value Q.cross (a b : Q) : Q := Option.rec zero.w fun k =>
-  let p := plane k
+  let p := plane ρ k
   ((a p.1).prod (b p.2)).sub ((a p.2).prod (b p.1))
-value Q.turn (op : Char → Char) (a : Q) : Q :=
-  let f (c : Char) (x : Term) := cond ((op c).beq c) x x.neg
-  .mk (f 1 a.w) (f 2 a.x) (f 3 a.y) (f 'i' a.z)
-value Q.conj := turn κ.step
+
+-- The ordered basis is 1 2 3 i, followed by its negatives 5 ζ 7 ξ.
+-- Each column exchanges two signed coordinates of the original quaternion.
+value Quaternion.act (f : Form) (pos neg : A → A) (q : Quaternion A) : Quaternion A :=
+  let read (c : Char) :=
+    cond (c.beq 5) (neg q.w) (cond (c.beq 'ζ') (neg q.x)
+      (cond (c.beq 7) (neg q.y) (cond (c.beq 'ξ') (neg q.z) (pos (q (ι c))))))
+  let place (c : Char) (v : A) (r : Quaternion A) : Quaternion A :=
+    .mk (cond (c.beq 1) v r.w) (cond (c.beq 2) v r.x)
+        (cond (c.beq 3) v r.y) (cond (c.beq 'i') v r.z)
+  paired f (fun i => pos (q i)) fun a b r => place a (read b) (place b (read a) r)
+
+value Q.conj : Q → Q := Quaternion.act κ id Term.neg
 
 -- κ gives the scalar part through the dot product with the conjugate.
 -- ρ orients the cross product in each of the three remaining coordinates.
@@ -1090,8 +1104,9 @@ value Q.Δ (a b : Q) := (a.comm b).normSq
 value Q.spin (q v : Q) := (q.mul v).mul q.conj
 value Q.plaquette (q v : Q) := (q.mul v).mul (q.conj.mul v.conj)
 
+open Primes.Memory (i) in
 value Q.block (n : Nat) : Q :=
-  let j := N.mul n Primes.Memory.i.labels.length
+  let j := N.mul n (Form.width i)
   .mk (.var j) (.var j.succ) (.var j.succ.succ) (.var j.succ.succ.succ)
 
 -- Each variable occupies one consecutive block of the four memory positions.
@@ -1116,8 +1131,8 @@ value Q.phase : Q :=
   .mk h.neg h h h
 value Q.compass (q v : Q) : Q :=
   let cycle (x : Q) := ((x.spin v).add (x.rotate.rotate.spin v)).add (x.rotate.spin v)
-  let f op := cycle (turn op q)
-  scale 1 12 (((cycle q).add (f Adᵢ.step)).add ((f Adⱼ.step).add (f Adₖ.step)))
+  let f op := cycle (Quaternion.act op id Term.neg q)
+  scale 1 12 (((cycle q).add (f Adᵢ)).add ((f Adⱼ).add (f Adₖ)))
 value Q.compassEig (q : Q) := scale 1 3 ((four.mul q.re.square).sub q.normSq)
 value Q.disc (q : Q) := (four.mul q.normSq).sub (two.mul q.re).square
 value Q.lyap (a b : Q) :=
@@ -1127,7 +1142,7 @@ value Q.lyap (a b : Q) :=
 -- ε picks out the opposite half in the Cayley–Dickson product.
 value Q.oct (x y : θ → Q) (s : θ) : Q :=
   let prod (a b : Q) := s.choose (a.mul b) (b.mul a)
-  (s.choose sub add) (prod (x (φ 2)) (y s)) (prod (y (ε s)).conj (x (φ 3)))
+  (s.choose sub add) (prod (x (φ 2)) (y s)) (prod (y (flip ε s)).conj (x (φ 3)))
 value Q.associator (a b c : Q) (s : θ) :=
   let x t := θ.choose t a zero
   let y t := θ.choose t b zero
@@ -1138,7 +1153,7 @@ value Q.sedenion (a b : Q) :=
   let star (x : θ → Q) := pair (x (φ 2)).conj (x (φ 3)).neg
   let m (s : θ) (x y : θ → Q) := s.choose (oct x y) (oct y x)
   let p s := m s (pair a zero) (θ.choose s (pair zero b) (pair zero a.neg))
-  let r s := m s (star (θ.choose (ε s) (pair zero b) (pair zero a.neg))) (pair b zero)
+  let r s := m s (star (θ.choose (flip ε s) (pair zero b) (pair zero a.neg))) (pair b zero)
   let t s u := (θ.choose s sub add) (p s u) (r s u)
   let sq s := (t s (φ 2)).normSq.add (t s (φ 3)).normSq
   ((sq (φ 2)).add (sq (φ 3))).sub ((a.normSq.add b.normSq).mul (b.normSq.add a.normSq))
@@ -1153,7 +1168,7 @@ value Q.h s := bySign s phase.conj unit phase
 value HQ.phase s := (Q.h s).const
 value HQ.phase_ε : (s : Option θ) →
     let q := Q.h s
-    let r := Q.h (Option.map ε s)
+    let r := Q.h (Option.map (flip ε) s)
     Prod (Same r.const q.conj.const) (Prod (Eqv (q.mul q).const r.const) (Eqv (r.mul q).const Q.unit.const)) :=
   let e := Q.check (fun _ => Rat.whole 0)
   θ.phases
@@ -1291,7 +1306,7 @@ value HQ.mul_congr (h : Eqv a x) (g : Eqv b y) : Eqv (mul a b) (mul x y) :=
   let n (i : Axis) := mulEq (h i) (Rat.neg_congr (g i))
   Option.rec (addEq (addEq (p (ι 1) (ι 1)) (n (ι 2))) (addEq (n (ι 3)) (n (ι 'i')))) fun k =>
     let i := some k
-    let d := plane k
+    let d := plane ρ k
     addEq (addEq (p (ι 1) i) (p i (ι 1))) (addEq (p d.1 d.2) (Rat.neg_congr (p d.2 d.1)))
 
 value HQ.spin_dist (q x y : HQ) :
@@ -1344,7 +1359,7 @@ value Q.sink := (lyap qa (.add (.mul (.neg (.num 4 3)) qa) (.mul .pure qa))).neg
 value ftn2_lyap_sink_sos (q p : HQ) := Q.nonneg (q.envAB p) .sink qa 8 3 rfl
 value ftn2_laver_self_dist := HQ.spin_dist
 
-value atFive {P : Type} : P → Staged (5 : Cycle).period P := Staged.mk
+value atFive {P : Type} : P → Staged (Form.period 5) P := Staged.mk
 
 value polarized_dn_completeness (P : Type) : Not0 (Not0 (Sum P (Not0 P))) :=
   fun h => h (.inr (fun p => h (.inl p)))
@@ -1353,7 +1368,7 @@ value polarized_dn_completeness (P : Type) : Not0 (Not0 (Sum P (Not0 P))) :=
 value CD.conj : (n : Nat) → CD n → CD n :=
   ind id fun k star x => (x.1, x.1.choose (star x.2) (neg k x.2))
 value CD.mul : (n : Nat) → CD n → CD n → CD n :=
-  ind (fun x y => x.choose y (ε y)) fun k m x y =>
+  ind (fun x y => x.choose y (flip ε y)) fun k m x y =>
     let a := x.2
     let b := y.2
     x.1.choose (y.1.choose (φ 2, m a b) (φ 3, m b a))
@@ -1510,15 +1525,11 @@ value hurwitz_laws :=
 /-! ## The Hurwitz product from a unit shift and two turns -/
 value HQ.plus (a b : HQ) : HQ := fun i => (a i).sum (b i)
 value HQ.opp (a : HQ) : HQ := fun i => (a i).neg
--- Right multiplication permutes the axes by σ. Negate precisely those
--- output coordinates fixed by the corresponding conjugation.
-value Quaternion.right (p : Quaternion A) (neg : A → A) (σ sign : Char → Char) : Quaternion A :=
-  let f (c : Char) :=
-    let a := p (ι (σ c))
-    cond ((sign c).beq c) (neg a) a
-  .mk (f 1) (f 2) (f 3) (f 'i')
-value HQ.rx (p : HQ) : HQ := p.right Rat.neg σᵢ.step Adₖ.step
-value HQ.ry (p : HQ) : HQ := p.right Rat.neg σⱼ.step Adᵢ.step
+-- The second form reverses the signs complementary to its columns.
+value Quaternion.right (neg : A → A) (σ sign : Form) (p : Quaternion A) :=
+  act sign neg id (act σ id neg p)
+value HQ.rx : HQ → HQ := Quaternion.right Rat.neg σᵢ Adₖ
+value HQ.ry : HQ → HQ := Quaternion.right Rat.neg σⱼ Adᵢ
 value HQ.self (a : HQ) : Eqv a a := fun _ => refl
 value HQ.plus_congr (h : Eqv a b) (k : Eqv c d) : Eqv (plus a c) (plus b d) :=
   fun i => addEq (h i) (k i)
@@ -1529,8 +1540,8 @@ type HQ.Action (R : HQ → HQ → Sort u) (a : HQ) :=
                (∀ {x y w}, R x y → R x w → Eqv y w))
         (∀ x y, R x y → PProd (R (x.plus Q.unit.const) (y.plus a)) (PProd (R x.rx y.rx) (R x.ry y.ry)))
 
-value Q.rx (p : Q) : Q := p.right Term.neg σᵢ.step Adₖ.step
-value Q.ry (p : Q) : Q := p.right Term.neg σⱼ.step Adᵢ.step
+value Q.rx : Q → Q := Quaternion.right Term.neg σᵢ Adₖ
+value Q.ry : Q → Q := Quaternion.right Term.neg σⱼ Adᵢ
 
 value HQ.left_add (a p q : HQ) : Eqv (a.mul (p.plus q)) ((a.mul p).plus (a.mul q)) :=
   let d := triple (qa.mul (qb.add qc)) ((qa.mul qb).add (qa.mul qc)) rfl a p q
@@ -1970,7 +1981,7 @@ value swap {P Q} (p : Prod P Q) := (p.2, p.1)
 value terminal X : Hom X (pole 2) := morphism (fun _ => PUnit.unit) abort
 
 value NTop_unique (f : Hom X (pole 2)) : Parallel f (terminal X) :=
-  ⟨fun x => Cycle.single .refl (f.1 x), fun r => abort r⟩
+  ⟨fun x => single .refl (f.1 x), fun r => abort r⟩
 value NZero_unique (f : Hom (pole 3) X) := swap (NTop_unique (reverseMap f))
 value projectL X Y : Hom (tensor X Y) X := morphism fst .inl
 value projectR X Y : Hom (tensor X Y) Y := morphism snd .inr
@@ -2004,17 +2015,17 @@ value NComp_unit_right (f : Hom X Y) : Parallel (compose f (identity Y)) f := .r
 value NComp_assoc (f : Hom W X) (g : Hom X Y) (h : Hom Y Z) :
     Parallel (compose (compose f g) h) (compose f (compose g h)) := .refl _
 type signLE (s t : Option θ) := Sum (Same s (some (φ 3))) (Sum (Same s t) (Same t (some (φ 2))))
-value flipSign := @ap _ _ (Option.map ε)
-value signLE_reverse : signLE s t → signLE (Option.map ε t) (Option.map ε s) :=
+value flipSign := @ap _ _ (Option.map (flip ε))
+value signLE_reverse : signLE s t → signLE (Option.map (flip ε) t) (Option.map (flip ε) s) :=
   splitSum (fun h => .inr (.inr (flipSign h)))
     (splitSum (fun h => .inr (.inl (rev (flipSign h))))
       (fun h => .inl (flipSign h)))
 
 value ofPolarity (s : Option θ) : (Polar : Type (u+1)) :=
   let side (t : Option θ) : Type u := bySign t (ULift Void) (ULift Void) (ULift Point)
-  let clash : ∀ t, side t → side (Option.map ε t) → Void :=
+  let clash : ∀ t, side t → side (Option.map (flip ε) t) → Void :=
     θ.phases (fun p _ => p.2) (fun _ r => r.2) (fun p _ => p.2)
-  ⟨side s, side (Option.map ε s), clash s⟩
+  ⟨side s, side (Option.map (flip ε) s), clash s⟩
 type PointMap s t := Hom (ofPolarity s) (ofPolarity t)
 value absurdPoint {A} (e : ULift Void) : A := abort e.2
 
@@ -2034,14 +2045,14 @@ value point_morphism s t : Equivalent (PointMap s t) (signLE s t) :=
 
 value tau_ne_pi (h : Same (φ 2) (φ 3)) : Void :=
   eq_ind θ (φ 2) (fun s _ => s.choose Point Void) PUnit.unit _ h
-value epsilon_no_fix : ∀ s : θ, Refutation (Same s (ε s)) := θ.cases tau_ne_pi (fun h => tau_ne_pi (rev h))
+value epsilon_no_fix : ∀ s : θ, Refutation (Same s (flip ε s)) := θ.cases tau_ne_pi (fun h => tau_ne_pi (rev h))
 value point (s : θ) : (plus (pole 2) (pole 2)).pos := s.choose (.inl .unit) (.inr .unit)
 value onPoints (f : θ → θ) : Hom (plus (pole 2) (pole 2)) (plus (pole 2) (pole 2)) :=
   morphism (fun p => point (f p.1)) id
 value points_distinct (h : Same (point (φ 2)) (point (φ 3))) := tau_ne_pi (ap fst h)
 
 value generators :=
-  let exchange := onPoints ε
+  let exchange := onPoints (flip ε)
   let left := point (φ 2)
   let moved : Refutation (Same (exchange.1 left) left) := fun h => points_distinct (rev h)
   let twice : Same ((compose exchange exchange).1 left) left := .refl
@@ -2110,8 +2121,8 @@ value tensor_rigid (a : Hom P X) (b : Hom P Y) (h : Cone a b) :
 
 value pole_subsingleton (s : θ) : IsSubSing (s.choose (pole 2) (pole 3)) :=
   θ.cases (P := fun s => IsSubSing (s.choose (pole 2) (pole 3)))
-    ⟨Cycle.single (Cycle.single .refl), fun r => abort r⟩
-    ⟨fun r => abort r, Cycle.single (Cycle.single .refl)⟩ s
+    ⟨single (single .refl), fun r => abort r⟩
+    ⟨fun r => abort r, single (single .refl)⟩ s
 
 value noProductHom (W : Polar)
     (pack : Hom (tensor (pole 3) (pole 3)) (pole 3) → Hom (pole 3) W)
@@ -2166,13 +2177,13 @@ value split_forcing (s : θ) :
     let G := fun p => Same p (some s)
     let deny := ForcesNot G
     Prod (Prod (Refutation (G none)) (Refutation (deny none)))
-      (Prod (Prod (G (some s)) (deny (some (ε s))))
+      (Prod (Prod (G (some s)) (deny (some (flip ε s))))
         (∀ p, Sigma (Option θ) fun q => Prod (Extends q p) (Sum (G q) (deny q)))) :=
   let pick (t : θ) := Option.rec (motive := fun _ => θ) t id
-  let neutral (h : Same none (some s)) := epsilon_no_fix s (ap (pick (ε s)) (rev h))
-  let deny : ForcesNot (fun p => Same p (some s)) (some (ε s)) := fun _ e h =>
+  let neutral (h : Same none (some s)) := epsilon_no_fix s (ap (pick (flip ε s)) (rev h))
+  let deny : ForcesNot (fun p => Same p (some s)) (some (flip ε s)) := fun _ e h =>
     epsilon_no_fix s (e.fold (fun k => ap (pick s) (rev k)) (fun k => ap (pick s) (chain (rev h) k)))
-  let sides := @θ.cases (fun x => ∀ t, Sum (Same t x) (Same t (ε x)))
+  let sides := @θ.cases (fun x => ∀ t, Sum (Same t x) (Same t (flip ε x)))
     (θ.cases (.inl refl) (.inr refl)) (θ.cases (.inr refl) (.inl refl)) s
   ⟨⟨neutral, fun h => h _ (.inl refl) refl⟩, ⟨refl, deny⟩,
    Option.rec ⟨some s, .inl refl, .inl refl⟩ fun t =>
@@ -2533,7 +2544,7 @@ value no_point_surjection (f : A → A → B)
   let ⟨b, h⟩ := diagonal Same f cover step
   free b h
 
-value polarity_escape A (f : A → A → θ) := no_point_surjection f ε epsilon_no_fix
+value polarity_escape A (f : A → A → θ) := no_point_surjection f (flip ε) epsilon_no_fix
 value zero_ne_truth (h : Same (ofPolarity (some (φ 3))) (ofPolarity (some (φ 2)))) :=
   ((ap Polar.pos h).2 ▸ (ULift.up PUnit.unit) : (ofPolarity (some (φ 3))).pos).2
 
@@ -2590,7 +2601,7 @@ value splitFrontier (length : P → Nat) (bits : P → Branch) (D : Nat → P �
       ind refl fun n ih => chain (ap (fun p => step n p (recover p)) ih) (ap (step n _) (read n))
     ⟨y, meets, fun n => chain (ap recover (sync n)) (read n)⟩,
    fun e =>
-    let take n p := ε (e n (length p))
+    let take n p := flip ε (e n (length p))
     let ⟨y, meets, read⟩ := realize take
     ⟨y, meets, fun n => ⟨length (trace take n), fun eq => epsilon_no_fix _ (chain eq (read n))⟩⟩⟩
 
@@ -2621,7 +2632,7 @@ value cohenEscape (e : Nat → Branch) :
     SplitFamily (fun y => ∀ n, Sigma Nat fun i => Not0 (Same (e n i) (y i))) :=
   let D n (q : Prefix) := Sigma Nat fun i => Prod (LT i q.1) (Not0 (Same (e n i) (q.2 i)))
   let ⟨decode, encode, avoid⟩ := denseFrontier D fun n p =>
-    let b := ε (e n p.1)
+    let b := flip ε (e n p.1)
     ⟨Prefix.push p b, ⟨1,refl⟩, p.keep b,
       p.1, ⟨0,refl⟩, fun h => epsilon_no_fix _ (chain h (p.hit b))⟩
   let off {y} (h : Through (fun p : Prefix => p.1) (fun p => p.2) D y) n :
@@ -2639,7 +2650,7 @@ value supportEscape (J : I → Type v) (i : I) (fresh : Refutation (J i))
     (n : Nat) (p : I → Branch) :
     Sigma (I → Branch) fun q => Prod (∀ j k, LT k n → Same (q j k) (p j k))
       (Not0 (Same (read q) (q i n))) :=
-  let bit j k := selectBit (dec j) ((Prefix.push (n,p j) (ε (read p))).2 k) (p j k)
+  let bit j k := selectBit (dec j) ((Prefix.push (n,p j) (flip ε (read p))).2 k) (p j k)
   let q j k := (bit j k).1
   let fixed j (hj : J j) k := rev ((bit j k).2.2 fun e => fresh (e.2 ▸ hj))
   let hit := chain ((bit i n).2.1 refl) (Prefix.hit (n,p i) _)
@@ -2733,7 +2744,7 @@ value ftn_v2_4pillar_theorem :=
     let U : Laws := Type _
     let collapse (check : Nat → θ) (h : DN (ULift (∀ n, Same (check n) (φ 2)) : U)) n :=
       downward_pi01_collapse (check n) (fun deny => h (fun all => deny ⟨all.1, all.2 n⟩))
-    ((PUnit.unit : (Cycle.State 1 : Laws)), collapse)
+    ((PUnit.unit : (States 1 : Laws)), collapse)
   let VerticalFrontier :=
     fourAt (lift_witnesses, liftCapacity) pi01_collapse downward_refutation_collapse
       (polarity_escape, strict_stage_irreflexive)
@@ -2905,7 +2916,7 @@ value Stages.rigidity {H : A → Type} {K : B → Type} (d : Maximal H D) (v : M
     (fixed t).2.symm ▸ same c⟩
 
 /-! ## Arithmetic proofs at each stage -/
-type Omega.Claim := Sigma Nat fun n => Prod (Form n) (Nat → Nat)
+type Omega.Claim := Sigma Nat fun n => Prod (Formula n) (Nat → Nat)
 type Omega.interpret (x : Claim) := Holds x.1 x.2.1 x.2.2
 type Omega.atTime (D : Stages.Judgment Claim) (t : Nat) : Judgment := fun n a r => D t (.inl ⟨n,a,r⟩)
 
@@ -3141,7 +3152,7 @@ value Transport.finiteIff (R : Graph Nat) :
       (swap (h _ _))),
     1, 0, fun p => lt_ne (lt_then_le ⟨0,.refl⟩ ((h _ _).1 p)) .refl⟩⟩
 
-type Carries.move (A B : Type u) := Prod (Cycle.State 1 : Type (u+1)) (Carries A B)
+type Carries.move (A B : Type u) := Prod (States 1 : Type (u+1)) (Carries A B)
 
 value Carries.test (m : Transport.Maximal move D) T A :
     Equivalent (D (move T) A) (Carries T A) :=
@@ -3349,11 +3360,9 @@ value FTN.laws :=
     @Stages.agreement, @Stages.unavoidable, @Stages.reference, @Stages.verifier)
   let position_laws :=
     let U := Type _
-    let orbits : Prod (Same Point (Cycle.State 1)) (Same θ (Cycle.State 2)) := ⟨refl,refl⟩
-    let label : Option θ → Char := fun | none => 1 | some s => s.label
-    let diagram : (s : Cycle.State 3) → Same (Swaps.ε (label s)) (label (Option.map ε s)) :=
-      θ.phases refl refl refl
-    (orbits, diagram, (polarity_basis : (P : θ → U) → _), epsilon_twice, epsilon_no_fix,
+    let neutral : Same (Option.map (flip ε) none) (none : Option θ) := refl
+    let phases : Prod (Same (flip ε (φ 2)) (φ 3)) (Same (flip ε (φ 3)) (φ 2)) := ⟨refl,refl⟩
+    (neutral, phases, (polarity_basis : (P : θ → U) → _), epsilon_twice, epsilon_no_fix,
       position_period, (point_morphism : (s t : Option θ) → (_ : U)), @signLE_reverse)
   let phase_laws :=
     let phase_lifts :=
