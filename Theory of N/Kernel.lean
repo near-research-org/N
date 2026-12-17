@@ -434,10 +434,18 @@ abbrev Form := List Frame
 namespace Form
 def period (c : Form) : Nat := List.length c
 
--- Zero occupies a place in the order, just like every other symbol.
+-- Each tick has its own row. Zero counts as one symbol.
 def row (frame : Frame) := frame.headD .nil
-def positions (c : Form) := row (c.headD .nil)
-def width (c : Form) := c.positions.length
+
+-- Choosing a different starting tick or direction must preserve the width.
+private def widest : Form → List Char
+  | .nil => .nil
+  | .cons f fs =>
+    let here := row f
+    let rest := widest fs
+    cond (here.length.blt rest.length) rest here
+
+def width (c : Form) := c.widest.length
 
 private def indexOf (x : Char) : List Char → Option Nat
   | .nil => none
@@ -453,36 +461,62 @@ private def ordered (previous : Nat) : List Char → Bool
     | none => false
     | some n => (n.blt previous).not.and (ordered n xs)
 
--- Compare orders column by column.
-private def advances : List Char → List Char → Bool
-  | .nil, .nil => true
-  | .cons x xs, .cons y ys =>
-    match order x, order y with
-    | some a, some b => (b.blt a).not.and (advances xs ys)
-    | _, _ => false
-  | _, _ => false
-
+-- The order starts afresh at every tick.
 def monotone : Form → Bool
   | .nil => true
-  | .cons f fs =>
-    let current := row f
-    (ordered 0 current).and (match fs with
-      | .nil => true
-      | .cons g _ => (advances current (row g)).and (monotone fs))
-
-private def fits (width : Nat) : Form → Bool
-  | .nil => true
-  | .cons (.cons (.cons _ xs) .nil) fs => (width.beq xs.length.succ).and (fits width fs)
+  | .cons (.cons (.cons x xs) .nil) fs => (ordered 0 (.cons x xs)).and (monotone fs)
   | _ => false
 
--- In a monotone sequence a shorter period forces every tick to be equal.
-def valid : Form → Bool
+-- Choose an entry tick, then traverse one complete cycle in either direction.
+def phase (c : Form) (n : Nat) : Form :=
+  Nat.rec c (fun _ current => current.rotate) n
+
+private def reverseOnto : Form → Form → Form
+  | .nil, tail => tail
+  | .cons f fs, tail => reverseOnto fs (.cons f tail)
+
+def backward : Form → Form
+  | .nil => .nil
+  | .cons f fs => .cons f (reverseOnto fs .nil)
+
+-- A shorter period exists exactly when a nontrivial rotation reproduces
+-- the whole cycle. A backward shift by k is a forward shift by n - k.
+private def distinctRotations (c : Form) : Form → Form → Bool
+  | .nil, _ => true
+  | .cons _ rest, current =>
+    let shifted := current.rotate
+    match List.equalBy (List.equalBy (List.equalBy Char.beq)) c shifted with
+    | true => false
+    | false => distinctRotations c rest shifted
+
+def antiperiodic : Form → Bool
   | .nil => true
+  | .cons f fs => distinctRotations (.cons f fs) fs (.cons f fs)
+
+def valid (c : Form) := c.monotone.and c.antiperiodic
+
+-- Build columns from the bottom up. Running out of symbols before
+-- columns would leave a hole. Extra symbols start new columns.
+private def prependRow : List Char → Form → Option Form
+  | .nil, .nil => some .nil
+  | .nil, .cons _ _ => none
+  | .cons x xs, .nil =>
+    (prependRow xs .nil).map (fun cs => .cons (.cons (.cons x .nil) .nil) cs)
+  | .cons x xs, .cons col cols =>
+    (prependRow xs cols).map (fun cs => .cons (.cons (.cons x (row col)) .nil) cs)
+
+private def columns : Form → Option Form
+  | .nil => some .nil
   | .cons f fs =>
-    let c : Form := .cons f fs
-    (fits c.width c).and (c.monotone.and (match fs with
-      | .nil => true
-      | .cons _ _ => (List.equalBy (List.equalBy (List.equalBy Char.beq)) c c.rotate).not))
+    match columns fs with
+    | none => none
+    | some cs => prependRow (row f) cs
+
+-- A partial column can repeat even when the finished cycle is primitive.
+def transpose (c : Form) : Option Form :=
+  match columns c with
+  | none => none
+  | some t => cond (c.valid.and t.valid) (some t) none
 
 end Form
 end N
@@ -607,10 +641,11 @@ private meta def suffix (n : Name) (s : String) : Name :=
   | _ => .str n s
 
 set_option hygiene false in
-private meta def defineForm (n : Name) (body : TSyntax (.cons `term .nil)) : MacroM Syntax :=
+private meta def defineForm (n : Name) (c : Form) : MacroM Syntax :=
   let id := identOf n
   let ref := TSyntax.mk `term id.raw
   let valid := identOf (suffix n "valid")
+  Bind.bind (formTerm c) fun body =>
   Bind.bind `(noncomputable def $id:ident : _root_.N.Form := $body) fun decl =>
   Bind.bind `(theorem $valid:ident : Eq (N.Form.valid $ref) true := rfl) fun proof =>
     Pure.pure (.node2 .none `null decl.raw proof.raw)
@@ -626,7 +661,7 @@ private meta def digit (s : String) : Bool :=
 private meta def withContext {α : Type} (f : Macro.Methods → Macro.Callback α) : MacroM α :=
   fun c => f c.methods ⟨Unit.unit, c.quotContext, c.currMacroScope, c.currRecDepth, c.maxRecDepth, c.ref⟩
 
--- One mark per position or tick gives a lookup key independent of the labels.
+-- One mark per order of the prime on this axis.
 private meta def bySize {α : Type} (axis : Name) (xs : List α) : Name :=
   suffix axis (String.ofList (xs.map fun _ => '·'))
 
@@ -668,8 +703,8 @@ private meta def importedPrime {α : Type} (stx : Syntax) (axis : Name) (xs : Li
 
 set_option hygiene false in
 private meta def checkDimensions (stx : Syntax) (n : Name) (c : Form) (cmds : Syntax) : MacroM Syntax :=
-  Bind.bind (importedPrime stx `Primes.Memory c.positions
-    "import exactly one memory prime matching the number of positions in each tick") fun memory =>
+  Bind.bind (importedPrime stx `Primes.Memory c.widest
+    "import exactly one memory prime matching the widest tick") fun memory =>
   Bind.bind (importedPrime stx `Primes.Time c
     "import exactly one time prime matching the number of ticks") fun time =>
     let ref := TSyntax.mk `term (identOf n).raw
@@ -710,20 +745,18 @@ private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
     let c : Form := .cons f fs
     match c.valid with
     | false =>
-      match Form.fits c.width c, c.monotone with
-      | false, _ => fun s => .error (.error stx "each tick must have one nonempty row of the same width") s
-      | _, false => fun s => .error (.error stx "orders must be nondecreasing in memory and time") s
-      | _, _ => fun s => .error (.error stx "repeated form has a shorter time period") s
+      match c.monotone with
+      | false => fun s => .error (.error stx "each tick must be one nonempty row of nondecreasing orders") s
+      | true => fun s => .error (.error stx "the cycle repeats a shorter sequence of ticks") s
     | true =>
-      (Bind.bind (formTerm c) fun body =>
-        Bind.bind (defineForm name body) fun cmds =>
-          match name with
-          | .str axis _ =>
-            match axis.beq `Primes.Time, axis.beq `Primes.Memory with
-            | true, _ => Bind.bind (exportPrime stx axis name (c.map Form.row).flatten c.width cmds) (install name)
-            | _, true => exportPrime stx axis name c.positions c.period cmds
-            | _, _ => Bind.bind (checkDimensions stx name c cmds) (install name)
-          | _ => Pure.pure cmds) ctx
+      (Bind.bind (defineForm name c) fun cmds =>
+        match name with
+        | .str axis _ =>
+          match axis.beq `Primes.Time, axis.beq `Primes.Memory with
+          | true, _ => Bind.bind (exportPrime stx axis name (c.map Form.row).flatten c.width cmds) (install name)
+          | _, true => exportPrime stx axis name (Form.row f) c.period cmds
+          | _, _ => Bind.bind (checkDimensions stx name c cmds) (install name)
+        | _ => Pure.pure cmds) ctx
 
 private meta def kind (s : Syntax) : Name :=
   s.casesOn (motive_1 := fun _ => Name) .anonymous (fun _ k _ => k)

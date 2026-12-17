@@ -17,17 +17,22 @@ The first tick has three points of order `1`. The second has two of order
 `1` and one of order `2`.
 
 Read each tick on its own. A point has no identity across ticks.
-Write `0` for null space. It counts as one symbol, so ticks of the same
-width can have different numbers of nonzero orders.
+The symbol `0` has the least order and counts as one point. The tick
+`12` has two points. Writing `0012` would give it four.
+
+The current alphabet, in order, is `0123i5ζ7ξη`. The order of a symbol
+and the size of a tick are independent. In `3i5` the last order is `5`
+and the width is three. An absent point contributes nothing.
 
 ## Order and repetition
 
-- **Monotonicity.** Order may stay the same or increase in memory and
-  in time. For example, `112` is monotonic. In `121`, the order drops
-  from `2` to `1`.
-- **Anti-periodicity in time.** A shorter sequence of ticks cannot repeat
-  to give the whole category. Two identical ticks followed by a different
-  tick are allowed. Two identical ticks alone repeat a single tick.
+- **Monotonicity in memory.** Within a tick, orders may stay the same
+  or increase from left to right. The tick `112` is allowed. In `121`
+  the order drops from `2` to `1`. Each new tick starts its own order.
+- **Anti-periodicity in time.** Write one complete cycle. A tick can
+  recur within it, but a shorter sequence of ticks cannot repeat to
+  give the whole cycle. For example, `12 → 3 → 12 → 3` repeats the
+  two-tick cycle `12 → 3`.
 
 ## Primes
 
@@ -76,34 +81,73 @@ At the first tick, compare `1` with each order in `123`. All three memory
 orders are at least `1`, so the result is `123`. At the second tick,
 compare `2` with the same three orders. Only `1` falls below `2`, giving `223`.
 
-## Why a staircase appears
+## Phase, orientation and period
 
-Read **across** each tick for memory and **down** each column for time.
-In the composite above, the rows read `123` and `223`. The columns read
-`12`, `22`, and `33`. None decreases.
+The **period** counts the ticks in one cycle. The memory prime gives the
+width of the widest tick. A shorter tick ends after its last symbol.
 
-Once an order is reached, everything to its right and below must be at
-least that large. With each tick, the first place that reaches that
-order can only stay put or move left. Tracing that boundary gives a
-staircase.
+```lean
+prelude
+import Primes.Memory.i
+import Primes.Time.i
 
-Monotonicity alone allows either `223` or `233` after `123`. Taking the
-greater of the two prime orders is what selects `223` in this example.
+123i
 
-The staircase is easiest to see at `0`, the least order.
+12
 
-```text
-001
-
-012
+123i
 
 123
 ```
 
-Every symbol above or to the left of a zero must also be zero. So zeros
-can only begin a tick, and the number of leading zeros can only stay
-the same or decrease. Here it goes from two to one to none.
+This category has period four. Its ticks have widths four, two, four
+and three. The two occurrences of `123i` are different **phases**.
+One leads to `12`, the other to `123`. Returning to the same symbols
+does not necessarily complete a cycle.
 
-Writing `12` followed by `02` would put the zero first in its tick,
-but the first column would drop from `1` to `0`. The order in time
-rules that out.
+Choose a starting phase and an **orientation**. Starting at the first
+occurrence of `123i` gives these two traversals.
+
+| Orientation | Start | Next | Next | Next | Return |
+| --- | --- | --- | --- | --- | --- |
+| Forward | `123i` | `12` | `123i` | `123` | `123i` |
+| Backward | `123i` | `123` | `123i` | `12` | `123i` |
+
+To write a traversal, begin with the chosen tick and follow the chosen
+direction for one cycle. Keep the symbols of each tick in their original
+order. The return to the starting phase is implicit.
+
+A traversal yields one **whole tick** at a time. In the example the
+forward widths are `4 → 2 → 4 → 3`. The return to the first tick takes
+four advances even though its row recurs after two. To change the
+entry phase, move whole ticks from the front to the back. To reverse
+orientation at that phase, keep the first tick and reverse the remaining
+ticks. One direction applies throughout a traversal.
+
+The written period counts these advances. An occurrence of `i` inside
+a row occupies one point. Traversing the time prime `i` takes four
+ticks. The kernel does not silently replace one with the other.
+
+The kernel compares the cycle with each of its other starting phases.
+If the entire sequence matches, the period is shorter than written.
+The same comparison covers both directions. Going back one tick in a
+four-tick cycle reaches the same phase as going forward three.
+
+## Transposition
+
+Read each column from top to bottom as a new tick. This exchanges period
+and memory width. It preserves every symbol, including every `0`.
+
+For a direct, reversible transpose, line up the beginnings of the ticks
+and check three things in the chosen phase and orientation.
+
+1. **Widths never increase.** A missing symbol must come at the end of
+   its column. Otherwise closing the gap loses where it was.
+2. **Columns never decrease.** Each column must be a valid memory order.
+3. **The columns form one primitive cycle.** For example, `11 → 22`
+   would become `12 → 12`, which repeats a single tick.
+
+Under these conditions a second transpose restores the original.
+Compare `13 → 22`. Reading down gives `12` and `32`. Starting at `22`
+instead gives `21` and `23`. Neither phase works. This rules out a
+direct transpose, but leaves other ways of trading time for memory open.
