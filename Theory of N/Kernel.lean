@@ -835,14 +835,28 @@ private meta def original (s : Syntax) : Bool :=
   (source s).casesOn (fun _ _ _ _ => true) (fun _ _ _ => false) false
 
 set_option hygiene false in
-private meta def inheritScope (cmd : Syntax) : MacroM Syntax :=
+private meta def inheritScope (cmd : Syntax) (inside : MacroM Syntax) : MacroM Syntax :=
   Bind.bind (withContext Macro.Methods.getCurrNamespace) fun ns =>
     match ns with
     | .anonymous =>
       Bind.bind `(noncomputable section) fun sec =>
       Bind.bind `(namespace N) fun scope =>
         Pure.pure (.node3 .none `null sec.raw scope.raw cmd)
-    | _ => unsupported
+    | _ => inside
+
+-- A type with arguments is a family. A predicate returns Prop, while
+-- a proof inhabits a proposition. Keep the original binders and equations.
+syntax (name := namedDecl)
+  lookahead(ident) orelse(&"value", orelse(&"function", orelse(&"type", orelse(&"family", orelse(&"predicate", &"proof")))))
+  declId optDeclSig declVal : command
+
+set_option hygiene false in
+@[macro namedDecl] meta def expandNamed : Macro := fun stx =>
+  let id := TSyntax.mk `Lean.Parser.Command.declId (stx.arg 1)
+  let sig := TSyntax.mk `Lean.Parser.Command.optDeclSig (stx.arg 2)
+  let body := TSyntax.mk `Lean.Parser.Command.declVal (stx.arg 3)
+  Bind.bind `(def $id:declId $sig:optDeclSig $body:declVal) fun cmd =>
+    inheritScope cmd.raw (Pure.pure cmd.raw)
 
 private meta def any (p : Syntax → Bool) : List Syntax → Bool
   | .nil => false
@@ -909,7 +923,11 @@ private meta def checkModifiers (cmd attrs : Syntax) (next : MacroM Syntax) : Ma
             k.beq `Lean.Parser.Command.classInductive with
       | true, _, _ => reject cmd "structure declarations are disabled in N"
       | _, true, _ | _, _, true => reject cmd "class declarations are disabled in N"
-      | _, _, _ => cond (original first) (inheritScope cmd) unsupported
+      | _, _, _ =>
+        match original first, k.beq `Lean.Parser.Command.definition with
+        | true, true => reject cmd "replace def with value, function, type, family, predicate or proof in N"
+        | true, false => inheritScope cmd unsupported
+        | false, _ => unsupported
   match hasSourceToken explicitLevels cmd, hasSourceToken (fun t => rooted t.tokenName) cmd with
   | true, _ => reject cmd "explicit universe parameters and arguments are disabled in N"
   | _, true => reject cmd "_root_ is disabled in N"
