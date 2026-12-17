@@ -12,16 +12,17 @@ inductive θ where
   | π
 
 def ε : θ → θ :=
-  let polarities : List (Char × θ) := [(2, .τ), (3, .π)]
+  let phase (c : Char) : θ := cond (c.beq 2) .τ .π
   fun
-    | .τ => (polarities.lookup (Composites.«3».ε 2)).get rfl
-    | .π => (polarities.lookup (Composites.«3».ε 3)).get rfl
+    | .τ => phase (Composites.«3».ε 2)
+    | .π => phase (Composites.«3».ε 3)
 
 -- Extending ε by the neutral phase recovers the entire two-tick diagram.
 theorem ε_diagram :
     let label : Option θ → Char := fun | none => 1 | some .τ => 2 | some .π => 3
-    let phases : List (Option θ) := [none, some .τ, some .π]
-    Composites.«3».ε = [[phases.map label], [phases.map (label ∘ Option.map ε)]] := rfl
+    let phases : List (Option θ) := .cons none (.cons (some .τ) (.cons (some .π) .nil))
+    let frame (f : Option θ → Char) : Frame := .cons (phases.map f) .nil
+    Eq Composites.«3».ε (.cons (frame label) (.cons (frame (Function.comp label (Option.map ε))) .nil)) := rfl
 
 def _root_.congrArg2.{u, v, w} {alpha : Sort u} {beta : Sort v} {gamma : Sort w} {a1 a2 : alpha} {b1 b2 : beta}
     (f : alpha -> beta -> gamma) (ha : Eq a1 a2) (hb : Eq b1 b2) : Eq (f a1 b1) (f a2 b2) :=
@@ -232,7 +233,7 @@ inductive Pos : Type where
 -- Prime 2 flips the low bit (1 for even, 2 for odd). Only a wrap carries.
 def Pos.succ : Pos → Pos :=
   let step (bit : Char) (p carry : Pos) :=
-    if (2 bit) == 1 then Pos.xO carry else Pos.xI p
+    cond ((2 bit).beq 1) (Pos.xO carry) (Pos.xI p)
   Pos.rec (motive := fun _ => Pos) (.xO .xH) (step 1) (step 2)
 
 def Pos.add : Pos -> Pos -> Pos
@@ -423,8 +424,9 @@ def ZInt.NonNeg (z : ZInt) : Prop := Ne (sign z) (.some .π)
 def ZInt.IsPos (z : ZInt) : Prop := Eq (sign z) (.some .τ)
 
 def ZInt.IsPos.pos (p : Pos) : IsPos (ZInt.pos p) := Eq.refl _
-def ZInt.NonNeg.pos (p : Pos) : NonNeg (ZInt.pos p) := fun h => nomatch h
-def ZInt.NonNeg.zero : NonNeg ZInt.zero := fun h => nomatch h
+def ZInt.NonNeg.pos (p : Pos) : NonNeg (ZInt.pos p) :=
+  fun h => bool_false_ne_true (congrArg (fun t => bySign t true false false) h)
+def ZInt.NonNeg.zero : NonNeg ZInt.zero := fun h => ord_lt_ne_eq h.symm
 
 def ZInt.le (a b : ZInt) : Prop := ZInt.NonNeg (ZInt.sub b a)
 def ZInt.lt (a b : ZInt) : Prop := ZInt.IsPos (ZInt.sub b a)
@@ -947,7 +949,8 @@ def ZInt.add_nonneg {a b : ZInt} (ha : NonNeg a) (hb : NonNeg b) : NonNeg (add a
 def ZInt.sign_mul_pos {a : ZInt} (ha : IsPos a) (b : ZInt) : Eq (sign (mul a b)) (sign b) :=
   match a, b, ha with
   | pos _, zero, _ | pos _, pos _, _ | pos _, neg _, _ => Eq.refl _
-  | zero, _, h | neg _, _, h => nomatch h
+  | zero, _, h => False.elim (ord_gt_ne_eq h.symm)
+  | neg _, _, h => False.elim (NonNeg.pos Pos.xH h.symm)
 
 def ZInt.mul_nonneg {a b : ZInt} (ha : NonNeg a) (hb : NonNeg b) : NonNeg (mul a b) :=
   match a, ha with
@@ -959,7 +962,7 @@ def ZInt.mul_pos {a b : ZInt} (ha : IsPos a) (hb : IsPos b) : IsPos (mul a b) :=
   Eq.trans (sign_mul_pos ha b) hb
 
 def ZInt.nonneg_of_isPos {a : ZInt} (h : IsPos a) : NonNeg a :=
-  fun e => nomatch Eq.trans (Eq.symm h) e
+  fun e => NonNeg.pos Pos.xH (Eq.trans h.symm e)
 
 def ZInt.ne_zero_of_isPos {a : ZInt} (h : IsPos a) : Ne a ZInt.zero :=
   fun e => ord_gt_ne_eq (Eq.trans (Eq.symm h) (congrArg sign e))
@@ -992,11 +995,9 @@ def ZInt.sq_eq_zero_of_mul {a : ZInt} (h : Eq (mul a a) ZInt.zero) : Eq a ZInt.z
 
 -- The first tick of χ orders the numerator and positive denominator.
 def Fraction (A : Type) : Type :=
-  let fields : _root_.List (Char × Type) := [(1, A), (2, Pos)]
-  let pair : Option Type := do
-    let [[n, d]] := χ.tick 0 | none
-    return (← fields.lookup n) × (← fields.lookup d)
-  pair.get rfl
+  let (n, d) := (χ.tick 0).pair.get rfl
+  let field (k : Char) := cond (k.beq 1) A Pos
+  Prod (field n) (field d)
 
 def Fraction.mk {A : Type} (num : A) (den : Pos) : Fraction A := (num, den)
 def Fraction.num {A : Type} (x : Fraction A) : A := x.1
@@ -1005,13 +1006,10 @@ def Fraction.den {A : Type} (x : Fraction A) : Pos := x.2
 -- Each tick of χ selects a numerator and the opposite denominator.
 def Fraction.cross {A B : Type} (scale : A → ZInt → A) (combine : A → A → B)
     (a b : Fraction A) : B :=
-  let inputs := [(1, a), (2, b)]
-  let product (t : Nat) : Option A := do
-    let [[n, d]] := χ.tick t | none
-    let x ← inputs.lookup n
-    let y ← inputs.lookup d
-    return scale x.num (ZInt.pos y.den)
-  combine ((product 0).get rfl) ((product 1).get rfl)
+  let input (k : Char) := cond (k.beq 1) a b
+  let product (pair : Prod Char Char) :=
+    scale (input pair.1).num (ZInt.pos (input pair.2).den)
+  combine (product ((χ.tick 0).pair.get rfl)) (product ((χ.tick 1).pair.get rfl))
 
 def QRat := Fraction ZInt
 
@@ -1512,7 +1510,7 @@ def firstSign (p q : Option θ) := p.or q
 def firstSign_neutral : {x y : Option θ} → Eq (firstSign x y) none →
     And (Eq x none) (Eq y none)
   | none, _, h => ⟨Eq.refl _, h⟩
-  | some _, _, h => nomatch h
+  | some _, _, h => False.elim (bool_false_ne_true (congrArg isNeutral h))
 
 def monoLexCmp : PowerProduct → PowerProduct → Option θ
   | List.nil, List.nil => .none
@@ -2009,12 +2007,13 @@ def QPoly.eqCheck_sound (vars : PNat -> QRat) (p q : QPoly) (h : Eq (QPoly.eqChe
 -- The ticks of i index the scalar, I, J and K coordinates in that order.
 def Quaternion (A : Type) := Fin Primes.i.period → A
 
-def Quaternion.mk {A : Type} (w x y z : A) : Quaternion A := [w, x, y, z].get
+def Quaternion.mk {A : Type} (w x y z : A) : Quaternion A :=
+  _root_.List.get (.cons w (.cons x (.cons y (.cons z .nil))))
 
-def Quaternion.w {A : Type} (q : Quaternion A) := q ⟨0, by decide⟩
-def Quaternion.x {A : Type} (q : Quaternion A) := q ⟨1, by decide⟩
-def Quaternion.y {A : Type} (q : Quaternion A) := q ⟨2, by decide⟩
-def Quaternion.z {A : Type} (q : Quaternion A) := q ⟨3, by decide⟩
+def Quaternion.w {A : Type} (q : Quaternion A) := q ⟨0, rfl⟩
+def Quaternion.x {A : Type} (q : Quaternion A) := q ⟨1, rfl⟩
+def Quaternion.y {A : Type} (q : Quaternion A) := q ⟨2, rfl⟩
+def Quaternion.z {A : Type} (q : Quaternion A) := q ⟨3, rfl⟩
 
 def HQ := Quaternion QRat
 
@@ -2119,7 +2118,7 @@ def HQ.Eqv (a b : HQ) : Prop :=
   And (QRat.Eqv a.w b.w) (And (QRat.Eqv a.x b.x) (And (QRat.Eqv a.y b.y) (QRat.Eqv a.z b.z)))
 
 theorem HQ.Eqv.of_pointwise {a b : HQ} (h : ∀ k, QRat.Eqv (a k) (b k)) : HQ.Eqv a b :=
-  ⟨h ⟨0, by decide⟩, h ⟨1, by decide⟩, h ⟨2, by decide⟩, h ⟨3, by decide⟩⟩
+  ⟨h ⟨0, rfl⟩, h ⟨1, rfl⟩, h ⟨2, rfl⟩, h ⟨3, rfl⟩⟩
 
 def HQ.Le (a b : HQ) : Prop := QRat.Le a.w b.w
 def HQ.Ge (a b : HQ) : Prop := HQ.Le b a
@@ -2216,7 +2215,7 @@ def HQ.sub_z_zero {a b : HQ} (h : HQ.Eqv a b) : QRat.Eqv (HQ.sub a b).z QRat.zer
 def QPoly4 := Quaternion QPoly
 
 def QPoly4.eval (vars : PNat -> QRat) (p : QPoly4) : HQ :=
-  QPoly.eval vars ∘ p
+  Function.comp (QPoly.eval vars) p
 
 def QPoly4.sc (p : QPoly) : QPoly4 := .mk p QPoly.zero QPoly.zero QPoly.zero
 def QPoly4.zero : QPoly4 := QPoly4.sc QPoly.zero
@@ -2248,7 +2247,7 @@ def QPoly4.divPos (a : QPoly4) (d : Pos) : QPoly4 :=
   fun k => QPoly.divPos (a k) d
 
 def QPoly4.scaleRat (n : ZInt) (d : Pos) (a : QPoly4) : QPoly4 :=
-  QPoly.mul (QPoly.constRat n d) ∘ a
+  Function.comp (QPoly.mul (QPoly.constRat n d)) a
 
 def QPoly4.pow (a : QPoly4) : PNat -> QPoly4
   | PNat.zero => QPoly4.one
@@ -5207,10 +5206,10 @@ def HQ.phase : Option θ → HQ
 theorem HQ.phase_ε : (s : Option θ) →
     let q := HQ.phase s
     let r := HQ.phase (Option.map ε s)
-    r = HQ.conj q ∧ HQ.Eqv (HQ.mul q q) r ∧ HQ.Eqv (HQ.mul r q) HQ.one
+    And (Eq r (HQ.conj q)) (And (HQ.Eqv (HQ.mul q q) r) (HQ.Eqv (HQ.mul r q) HQ.one))
   | .none | .some .τ | .some .π => ⟨rfl, ⟨rfl, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl⟩⟩
 
-theorem HQ.phase_conjugate (s : Option θ) : HQ.phase (Option.map ε s) = HQ.conj (HQ.phase s) :=
+theorem HQ.phase_conjugate (s : Option θ) : Eq (HQ.phase (Option.map ε s)) (HQ.conj (HQ.phase s)) :=
   (HQ.phase_ε s).1
 
 theorem HQ.phase_square (s : Option θ) : HQ.Eqv (HQ.mul (HQ.phase s) (HQ.phase s)) (HQ.phase (Option.map ε s)) :=
