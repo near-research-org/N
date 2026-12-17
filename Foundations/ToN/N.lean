@@ -1,15 +1,36 @@
 prelude
 
-/-!
-# The theory of N
+/-
+The theory of N
 
-A category records one cycle. Each tick carries an ordered row of memory
-points, possibly empty. A valid cycle has at least one tick, its memory
-orders never decrease within a row, and no shorter cycle repeats to form it.
+In a universe, consider three points. Two have order 1 and the third
+has order 2. We write them together as 112. Each symbol gives the order
+of one point, so the two copies of 1 count as two points.
 
-`Category.phase` chooses the entry tick. `Category.backward` reverses the
-direction while keeping that tick first. `Category.transpose` exchanges
-ticks and memory positions when the result is again a valid category.
+Now read 112 as one tick of time. A blank line separates it from the
+next tick. Each tick has its own points and may have none.
+
+    112
+
+    12
+
+    3
+
+These three ticks form a category. You can start at any tick and read
+the category in either direction. Starting at 112, you get
+
+    Forward     112 → 12 → 3 → 112 → …
+    Backward    112 → 3 → 12 → 112 → …
+
+The starting tick is the phase. Reversing direction changes the order
+in which we visit the ticks. It leaves 112 intact. Within each tick,
+orders may repeat but cannot decrease from left to right.
+
+A category must have at least one tick. Write only the shortest block
+of ticks that repeats. Here the period is three, so we write three rows.
+
+Transposition reads each column as a tick. It is possible when this
+leaves no gaps, loses no ticks, and gives another valid category.
 -/
 
 noncomputable section
@@ -286,7 +307,7 @@ namespace N
 /-- One tick of memory. A valid frame contains exactly one row, which may be empty. -/
 abbrev Frame := List (List Char)
 
-/-- The ticks of one cycle in traversal order. Category.valid checks the cycle. -/
+/-- The ticks of a category in traversal order. Category.valid checks the written rows. -/
 abbrev Category := List Frame
 
 namespace Category
@@ -334,7 +355,7 @@ def monotone : Category → Bool :=
     | .cons xs .nil => (ordered 0 xs).and rest
     | _ => false
 
-/-- Rotate the cycle forward by n ticks to choose its starting phase. -/
+/-- Choose the starting tick by moving forward n ticks. -/
 def phase (c : Category) (n : Nat) : Category :=
   Nat.rec c (fun _ current => current.rotate) n
 
@@ -348,14 +369,14 @@ def backward : Category → Category
   | .cons f fs => .cons f (reverseOnto fs .nil)
 
 -- A shorter period exists exactly when a nontrivial rotation reproduces
--- the whole cycle. A backward shift by k is a forward shift by n - k.
+-- the whole category. A backward shift by k is a forward shift by n - k.
 private def distinctRotations (c : Category) : Category → Category → Bool :=
   List.rec (motive := fun _ => Category → Bool) (fun _ => true) fun _ _ rest current =>
     let shifted := current.rotate
     let same := List.equalBy (List.equalBy (List.equalBy Char.beq)) c shifted
     same.not.and (rest shifted)
 
-/-- Require a nonempty cycle with no shorter repeating block. -/
+/-- Require at least one tick and exclude repetitions of a shorter block. -/
 def antiperiodic : Category → Bool
   | .nil => false
   | .cons f fs => distinctRotations (.cons f fs) fs (.cons f fs)
@@ -380,7 +401,7 @@ private def columns : Category → Option Category :=
     | _, none => none
     | _, some cs => prependRow (row f) cs
 
-/-- Exchange ticks and memory positions when no gaps or empty ticks are lost and both cycles are valid. -/
+/-- Exchange ticks and memory positions when no gaps or empty ticks are lost and both categories are valid. -/
 def transpose (c : Category) : Option Category :=
   match columns c with
   | none => none
