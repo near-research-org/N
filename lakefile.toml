@@ -1,4 +1,6 @@
 name = "ftn"
+# Use the runtime names for the primitives in the import-free kernel.
+bootstrap = true
 defaultTargets = ["Primes", "Composites"]
 
 [[lean_lib]]
@@ -15,7 +17,7 @@ globs = ["Composites.+"]
 name = "N"
 srcDir = "Theory of N"
 roots = ["Kernel", "FTN"]
-leanOptions = { genInjectivity = false, backward.match.sparseCases = false, maxRecDepth = 65536, maxHeartbeats = 2000000 }
+leanOptions = { genCtorIdx = false, genInjectivity = false, backward.match.sparseCases = false, maxRecDepth = 65536, maxHeartbeats = 2000000 }
 
 [[lean_lib]]
 name = "Hilbert"
