@@ -2,6 +2,28 @@ name = "ftn"
 # Use the runtime names for the primitives in the import-free kernel.
 bootstrap = true
 defaultTargets = ["Primes", "Langlands", "Foundations"]
+moreLeanArgs = ["--trust=0"]
+
+[leanOptions]
+warningAsError = true
+warn.sorry = true
+cbv.warning = true
+grind.warning = true
+autoImplicit = false
+relaxedAutoImplicit = false
+checkBinderAnnotations = true
+allowUnsafeReducibility = false
+compiler.checkMeta = true
+compiler.relaxedMetaCheck = false
+simp.rfl.checkTransparency = true
+structure.strictResolutionOrder = true
+structureDiamondWarning = true
+linter.all = true
+linter.extra = true
+linter.missingDocs = true
+linter.csimpNoncomputable = true
+linter.tacticCheckInstances = true
+linter.unusedVariables.analyzeTactics = true
 
 [[lean_lib]]
 name = "Primes"
