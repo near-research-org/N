@@ -1,5 +1,5 @@
 prelude
-import Primes.«3»
+import Primes.Time.«3»
 
 123
 

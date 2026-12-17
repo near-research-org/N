@@ -368,7 +368,9 @@ inductive List.Mem {α : Type u} (x : α) : List α → Prop where
 def List.append {α : Type u} : List α → List α → List α
   | .nil, ys => ys
   | .cons x xs, ys => .cons x (List.append xs ys)
-def List.flatten {α : Type u} (xs : List (List α)) := xs.recOn (motive := fun _ => List α) .nil (fun x _ rest => x.append rest)
+def List.flatten {α : Type u} : List (List α) → List α
+  | .nil => .nil
+  | .cons x xs => x.append (List.flatten xs)
 def List.headD {α : Type u} (xs : List α) (d : α) : α := xs.casesOn d (fun x _ => x)
 def List.tail {α : Type u} (xs : List α) : List α := xs.casesOn .nil (fun _ rest => rest)
 def List.rotate {α : Type u} (xs : List α) : List α := xs.casesOn .nil (fun x rest => rest.append (.cons x .nil))
@@ -425,13 +427,20 @@ def inverse (c : Cycle) (x : Char) := follow x c.next.labels c.labels
 instance : CoeFun Cycle (fun _ => Char → Char) := ⟨step⟩
 def advance (c : Cycle) := advanceBy c.step c
 
-private def fresh (f : Frame) : List Frame → Bool
+private def fresh {α : Type} (same : α → α → Bool) (x : α) : List α → Bool
   | .nil => true
-  | .cons a xs => (List.equalBy (List.equalBy Char.beq) f a).not.and (fresh f xs)
+  | .cons y ys => (same x y).not.and (fresh same x ys)
 
-def distinct : List Frame → Bool
+-- Positions within one tick have distinct labels. Spaces only mark gaps.
+private def distinctLabels : List Char → Bool
   | .nil => true
-  | .cons a xs => (fresh a xs).and (distinct xs)
+  | .cons x xs => (cond (x.val.beq 32) true (fresh Char.beq x xs)).and (distinctLabels xs)
+
+-- Labels can recur across ticks, but a whole frame cannot recur.
+def distinct : Cycle → Bool
+  | .nil => true
+  | .cons f fs =>
+    (distinctLabels f.flatten).and ((fresh (List.equalBy (List.equalBy Char.beq)) f fs).and (distinct fs))
 
 private theorem soundNat : ∀ (x y : Nat), Eq (x.beq y) true → Eq x y
   | .zero, .zero, _ => rfl
@@ -675,14 +684,17 @@ private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
   match rows (argsOf (stx.arg 0)) .nil .nil .nil with
   | none | some .nil => fun s => .error (.error stx "invalid diagram spacing") s
   | some (.cons f fs) =>
-    match fits f fs with
-    | false => fun s => .error (.error stx "ticks must have the same rows, columns and spaces") s
-    | true =>
+    match fits f fs, Cycle.distinct (.cons f fs) with
+    | false, _ => fun s => .error (.error stx "ticks must have the same rows, columns and spaces") s
+    | _, false => fun s => .error (.error stx "ticks must be distinct and each label may occur only once per tick") s
+    | true, true =>
       (Bind.bind (diagramTerm (.cons f fs)) fun body =>
         Bind.bind (defineDiagram name body) fun cmds =>
           match name with
-          | .str (.str .anonymous ns) _ => cond ((Name.mkStr1 ns).beq `Primes) (install name cmds) (Pure.pure cmds)
-          | .str (.str (.str .anonymous ns) _) _ => cond ((Name.mkStr1 ns).beq `Composites) (install name cmds) (Pure.pure cmds)
+          | .str (.str (.str .anonymous family) group) _ =>
+            match (Name.mkStr1 family).beq `Composites, (Name.mkStr2 family group).beq `Primes.Time with
+            | true, _ | _, true => install name cmds
+            | _, _ => Pure.pure cmds
           | _ => Pure.pure cmds) ctx
 
 private meta def kind (s : Syntax) : Name :=
@@ -698,7 +710,7 @@ private meta def withContext {α : Type} (f : Macro.Methods → Macro.Callback �
   let fn := stx.arg 0
   match (kind fn).beq `num with
   | true =>
-    let name := Name.mkStr2 "Primes" (token fn)
+    let name := Name.mkStr3 "Primes" "Time" (token fn)
     Bind.bind (withContext (fun m => m.hasDecl (suffix name "permutation"))) fun found =>
       cond found (Pure.pure (.node2 .none `Lean.Parser.Term.app (identOf name).raw (stx.arg 1))) unsupported
   | false => unsupported

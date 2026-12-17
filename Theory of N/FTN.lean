@@ -1,11 +1,11 @@
 prelude
 import Composites.«2».χ
 import Composites.«3».ε
-import Primes.«1»
-import Primes.i
-import Primes.«5»
-import Primes.ζ
-import Primes.«7»
+import Primes.Time.«1»
+import Primes.Time.i
+import Primes.Time.«5»
+import Primes.Time.ζ
+import Primes.Time.«7»
 
 -- One choice per tick. On a cycle with several ticks, none selects the
 -- first tick and some selects a state of the remaining cycle.
@@ -1720,7 +1720,7 @@ def QPoly.eqCheck_sound (vars : PNat → QRat) (p q : QPoly) (h : Eq (eqCheck p 
 /-! ## 6. 4D Hurwitz Quaternions (`HQ`) over `QRat` -/
 
 -- The ticks of i index the scalar, I, J and K coordinates in that order.
-def Quaternion (A : Type) := Fin Primes.i.period → A
+def Quaternion (A : Type) := Fin Primes.Time.i.period → A
 
 def Quaternion.mk {A : Type} (w x y z : A) : Quaternion A :=
   List.get (.cons w (.cons x (.cons y (.cons z .nil))))
