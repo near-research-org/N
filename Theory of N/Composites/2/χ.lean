@@ -1,3 +1,4 @@
+prelude
 import Primes.«2»
 
 12
