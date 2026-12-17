@@ -907,8 +907,11 @@ private meta def any {α : Type} (p : α → Bool) : List α → Bool
 
 private instance : Inhabited Bool := ⟨false⟩
 
--- Export the written name, retaining the conjecture namespace when the
--- compiler resolves it. A conjecture names a proposition, never evidence.
+-- A named question is data. In particular it cannot be a proposition
+-- inside And, a type alias, or a binder. Only proof syntax opens it.
+inductive Question (statement : Prop) : Type where
+  | named
+
 syntax (name := conjectureDecl) lookahead(ident) &"conjecture" ident declSig : command
 
 private meta def tagged (tag : Name) : Name → Name
@@ -934,7 +937,7 @@ set_option hygiene false in
   let params := TSyntax.mk `Lean.Parser.Command.optDeclSig
     (.node2 .none `Lean.Parser.Command.optDeclSig (sig.arg 0) (.node .none `null ⟨.nil⟩))
   let claim := TSyntax.mk `term ((sig.arg 1).arg 1)
-  Bind.bind `(def $id:ident $params:optDeclSig := ($claim : Prop)) fun cmd =>
+  Bind.bind `(def $id:ident $params:optDeclSig := @N.Notation.Question.named ($claim : Prop)) fun cmd =>
     publish `Conjectures raw id.raw cmd.raw
 
 private meta def hasTag (tag : Name) : Name → Bool
@@ -953,27 +956,51 @@ private meta partial def headName (s : Syntax) : Name :=
   | true, _ | _, true => headName (s.arg 1)
   | _, _ => s.tokenName
 
--- A premise must itself be a conjecture. Its occurrence in an argument
--- of another predicate or in the conclusion does not assume it.
-private meta partial def assumes (test : Name → Bool) (premise : Bool) (s : Syntax) : Bool :=
+private instance : Inhabited (Prod Syntax Bool) := ⟨⟨.missing, false⟩⟩
+
+-- Only a complete goal or a direct conditional premise can name a question.
+-- Stop at other terms. Lean checks their arguments at their original types.
+private meta partial def openQuestions (project : Syntax) (test : Name → Bool) (conditional premise : Bool)
+    (s : Syntax) : Prod Syntax Bool :=
   let k := kind s
-  match k.beq `Lean.Parser.Term.app, k.beq `Lean.Parser.Term.paren with
-  | true, _ => assumes test premise (s.arg 0)
-  | _, true => assumes test premise (s.arg 1)
-  | _, _ =>
+  let visit := openQuestions project test conditional
+  let children (asPremise : Bool) := match s with
+    | .node i tag xs =>
+      let ys := xs.toList.map (visit asPremise)
+      Prod.mk (Syntax.node i tag ⟨ys.map (fun y => y.1)⟩) (any (fun y => y.2) ys)
+    | _ => Prod.mk s false
+  match k.beq `Lean.Parser.Command.declSig, k.beq `Lean.Parser.Term.typeSpec,
+        k.beq `null, k.beq `Lean.Parser.Term.paren with
+  | true, _, _, _ | _, true, _, _ | _, _, true, _ | _, _, _, true => children premise
+  | _, _, _, _ =>
     match k.beq `Lean.Parser.Term.explicitBinder, k.beq `Lean.Parser.Term.implicitBinder,
           k.beq `Lean.Parser.Term.strictImplicitBinder, k.beq `Lean.Parser.Term.instBinder with
-    | true, _, _, _ | _, true, _, _ | _, _, true, _ | _, _, _, true => assumes test true (s.arg 2)
+    | true, _, _, _ | _, true, _, _ | _, _, true, _ | _, _, _, true =>
+      match conditional, argsOf s with
+      | true, .cons l (.cons ids (.cons ty tail)) =>
+        let opened := visit true ty
+        ⟨.node (source s) k ⟨.cons l (.cons ids (.cons opened.1 tail))⟩, opened.2⟩
+      | _, _ => ⟨s, false⟩
     | _, _, _, _ =>
-      match k.beq `Lean.Parser.Term.arrow, k.beq `Lean.Parser.Term.forall with
-      | true, _ => cond premise false (cond (assumes test true (s.arg 0)) true (assumes test false (s.arg 2)))
-      | _, true => cond (assumes test false (s.arg 1)) true
-          (cond (assumes test true (s.arg 2)) true (assumes test premise (s.arg 4)))
-      | _, _ =>
-        match k.beq `Lean.Parser.Term.typeAscription, s with
-        | true, _ => assumes test true (s.arg 3)
-        | _, .ident _ _ n _ => cond premise (test n) false
-        | _, _ => any (assumes test premise) (argsOf s)
+      match premise, k.beq `Lean.Parser.Term.arrow, k.beq `Lean.Parser.Term.forall with
+      | false, true, _ =>
+        let a := visit true (s.arg 0)
+        let b := visit false (s.arg 2)
+        ⟨.node3 (source s) k a.1 (s.arg 1) b.1, cond a.2 true b.2⟩
+      | false, _, true =>
+        let bs := visit false (s.arg 1)
+        let ty := visit true (s.arg 2)
+        let goal := visit false (s.arg 4)
+        ⟨.node5 (source s) k (s.arg 0) bs.1 ty.1 (s.arg 3) goal.1, cond bs.2 true (cond ty.2 true goal.2)⟩
+      | _, _, _ =>
+        let head := cond (k.beq `Lean.Parser.Term.app) (s.arg 0) s
+        match head, headName head with
+        | .atom .., _ | _, .anonymous => ⟨s, false⟩
+        | _, n =>
+          match test n, premise, conditional with
+          | false, _, _ | _, true, false => ⟨s, false⟩
+          | true, _, _ => ⟨.node2 .none `Lean.Parser.Term.app project
+              (.node1 .none `null s), premise⟩
 
 -- A direct alias must not silently drop the tag of the original.
 private meta def aliasOf (tag : Name) (body : Syntax) : MacroM Bool := fun ctx state =>
@@ -995,38 +1022,34 @@ set_option hygiene false in
     | false =>
       Bind.bind `(def $id:declId $sig:optDeclSig $body:declVal) fun cmd => checked (id.raw.arg 0) cmd.raw
 
-private meta def assumesConjecture (sig body : Syntax) : MacroM Bool := fun ctx state =>
-  let test := resolves ctx state `Conjectures
-  match assumes test false sig, argsOf (sig.arg 1), (kind body).beq `Lean.Parser.Command.declValSimple with
-  | true, _, _ => .ok true state
-  | false, .nil, true =>
-    let rhs := body.arg 1
-    match (kind rhs).beq `Lean.Parser.Term.fun with
-    | true => .ok (assumes test false ((rhs.arg 1).arg 0)) state
-    | false => aliasOf `Conditional body ctx state
-  | _, _, _ => .ok false state
+set_option hygiene false in
+private meta def openSignature (sig : Syntax) (conditional : Bool) : MacroM (Prod Syntax Bool) :=
+  Bind.bind `(fun {P : Prop} (_ : N.Notation.Question P) => P) fun project =>
+  fun ctx state => .ok (openQuestions project.raw (resolves ctx state `Conjectures) conditional false sig) state
 
 set_option hygiene false in
 @[macro proofDecl] meta def expandProof : Macro := fun stx =>
   let id := TSyntax.mk `Lean.Parser.Command.declId (stx.arg 2)
   let sig := stx.arg 3
   let body := TSyntax.mk `Lean.Parser.Command.declVal (stx.arg 4)
-  Bind.bind (assumesConjecture sig body.raw) fun required =>
-    match argsOf (stx.arg 0), required with
-    | .nil, true => fun _ s => .error (.error stx "a conjecture premise requires conditional proof") s
-    | .cons _ _, false => fun _ s => .error (.error stx "conditional proof must take a conjecture") s
-    | _, _ =>
-      Bind.bind (proofSignature sig body.raw) fun signature =>
-        let statement := TSyntax.mk `Lean.Parser.Command.declSig signature
-        match required with
-        | false =>
+  let conditional := match argsOf (stx.arg 0) with | .nil => false | _ => true
+  Bind.bind (proofSignature sig body.raw) fun signature =>
+  Bind.bind (openSignature signature conditional) fun result =>
+    let statement := TSyntax.mk `Lean.Parser.Command.declSig result.1
+    match conditional, result.2 with
+    | true, false => fun _ s => .error (.error stx "conditional proof must take a conjecture") s
+    | true, true =>
+      let raw := id.raw.arg 0
+      let full := taggedId `Conditional raw
+      Bind.bind `(theorem $full:ident $statement:declSig $body:declVal) fun cmd =>
+        publish `Conditional raw full.raw cmd.raw
+    | false, _ =>
+      Bind.bind (aliasOf `Conditional body.raw) fun alias =>
+        match alias, argsOf (sig.arg 1) with
+        | true, .nil => fun _ s => .error (.error stx "a conjecture premise requires conditional proof") s
+        | _, _ =>
           Bind.bind `(theorem $id:declId $statement:declSig $body:declVal) fun cmd =>
             checked (id.raw.arg 0) cmd.raw
-        | true =>
-          let raw := id.raw.arg 0
-          let full := taggedId `Conditional raw
-          Bind.bind `(theorem $full:ident $statement:declSig $body:declVal) fun cmd =>
-            publish `Conditional raw full.raw cmd.raw
 
 private meta def rooted : Name → Bool
   | .anonymous => false
