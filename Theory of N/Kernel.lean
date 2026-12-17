@@ -774,22 +774,19 @@ private meta def importedPrime {α : Type} (stx : Syntax) (axis : Name) (xs : Li
     | _, _ => fun _ s => .error (.error stx msg) s
 
 set_option hygiene false in
-private meta def checkDimensions (stx : Syntax) (n : Name) (group : String) (c : Cycle) (cmds : Syntax) : MacroM Syntax :=
+private meta def checkDimensions (stx : Syntax) (n : Name) (c : Cycle) (cmds : Syntax) : MacroM Syntax :=
   Bind.bind (importedPrime stx `Primes.Memory c.positions
     "import exactly one memory prime matching the number of positions in each tick") fun memory =>
   Bind.bind (importedPrime stx `Primes.Time c
     "import exactly one time prime matching the number of ticks") fun time =>
-    match memory.beq (Name.mkStr3 "Primes" "Memory" group) with
-    | false => fun _ s => .error (.error stx "the memory prime must match the composite folder") s
-    | true =>
-      let ref := TSyntax.mk `term (identOf n).raw
-      let m := TSyntax.mk `term (identOf memory).raw
-      let t := TSyntax.mk `term (identOf time).raw
-      let w := identOf (suffix n "memory")
-      let p := identOf (suffix n "time")
-      Bind.bind `(theorem $w:ident : Eq (N.Cycle.width $ref) (N.Cycle.width $m) := rfl) fun mw =>
-      Bind.bind `(theorem $p:ident : Eq (N.Cycle.period $ref) (N.Cycle.period $t) := rfl) fun tp =>
-        Pure.pure (.node3 .none `null cmds mw.raw tp.raw)
+    let ref := TSyntax.mk `term (identOf n).raw
+    let m := TSyntax.mk `term (identOf memory).raw
+    let t := TSyntax.mk `term (identOf time).raw
+    let w := identOf (suffix n "memory")
+    let p := identOf (suffix n "time")
+    Bind.bind `(theorem $w:ident : Eq (N.Cycle.width $ref) (N.Cycle.width $m) := rfl) fun mw =>
+    Bind.bind `(theorem $p:ident : Eq (N.Cycle.period $ref) (N.Cycle.period $t) := rfl) fun tp =>
+      Pure.pure (.node3 .none `null cmds mw.raw tp.raw)
 
 set_option hygiene false in
 private meta def install (n : Name) (uniform : Bool) (defns : Syntax) : MacroM Syntax :=
@@ -830,13 +827,11 @@ private meta def install (n : Name) (uniform : Bool) (defns : Syntax) : MacroM S
       (Bind.bind (diagramTerm c) fun body =>
         Bind.bind (defineDiagram name body uniform) fun cmds =>
           match name with
-          | .str (.str (.str .anonymous family) group) _ =>
-            let axis := Name.mkStr2 family group
-            match (Name.mkStr1 family).beq `Composites, axis.beq `Primes.Time, axis.beq `Primes.Memory with
-            | true, _, _ => Bind.bind (checkDimensions stx name group c cmds) (install name uniform)
-            | _, true, _ => Bind.bind (exportPrime stx axis name c c.width cmds) (install name uniform)
-            | _, _, true => exportPrime stx axis name c.positions c.period cmds
-            | _, _, _ => Pure.pure cmds
+          | .str axis _ =>
+            match axis.beq `Primes.Time, axis.beq `Primes.Memory with
+            | true, _ => Bind.bind (exportPrime stx axis name c c.width cmds) (install name uniform)
+            | _, true => exportPrime stx axis name c.positions c.period cmds
+            | _, _ => Bind.bind (checkDimensions stx name c cmds) (install name uniform)
           | _ => Pure.pure cmds) ctx
 
 private meta def kind (s : Syntax) : Name :=

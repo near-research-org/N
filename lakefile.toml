@@ -1,17 +1,17 @@
 name = "ftn"
 # Use the runtime names for the primitives in the import-free kernel.
 bootstrap = true
-defaultTargets = ["Primes", "Composites"]
+defaultTargets = ["Primes", "Categories"]
 
 [[lean_lib]]
 name = "Primes"
-srcDir = "Theory of N"
+srcDir = "Standard Library"
 globs = ["Primes.+"]
 
 [[lean_lib]]
-name = "Composites"
-srcDir = "Theory of N"
-globs = ["Composites.+"]
+name = "Categories"
+srcDir = "Standard Library"
+globs = ["Swaps.+", "Signs.+", "Rotations.+", "Arithmetic.+"]
 
 [[lean_lib]]
 name = "N"

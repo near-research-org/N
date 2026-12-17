@@ -1,12 +1,12 @@
 prelude
-import Composites.«2».ε
-import Composites.«2».ρ
-import Composites.«2».σᵢ
-import Composites.«2».σⱼ
-import Composites.«2».Adᵢ
-import Composites.«2».Adⱼ
-import Composites.«2».Adₖ
-import Composites.«3».κ
+import Swaps.ε
+import Swaps.σᵢ
+import Swaps.σⱼ
+import Signs.κ
+import Signs.Adᵢ
+import Signs.Adⱼ
+import Signs.Adₖ
+import Rotations.ρ
 import Primes.Time.«2»
 import Primes.Time.«1»
 import Primes.Time.«3»
@@ -65,7 +65,7 @@ value θ.phases {P : Option θ → Sort u} (neutral : P none) (a : P (some (φ 2
 
 value θ.choose {A : Sort u} (s : θ) (τ π : A) : A := @θ.cases (fun _ => A) τ π s
 value θ.label : θ → Char := θ.cases 2 3
-value ε (s : θ) : θ := φ (Composites.«2».ε s.label)
+value ε (s : θ) : θ := φ (Swaps.ε s.label)
 
 -- Sequences and polynomials use n pairs ending at the one-tick state.
 type Seq (A : Type u) : Nat → Type u := Nat.rec (Cycle.State 1) (fun _ => Prod A)
@@ -3351,7 +3351,7 @@ value FTN.laws :=
     let U := Type _
     let orbits : Prod (Same Point (Cycle.State 1)) (Same θ (Cycle.State 2)) := ⟨refl,refl⟩
     let label : Option θ → Char := fun | none => 1 | some s => s.label
-    let diagram : (s : Cycle.State 3) → Same (Composites.«2».ε (label s)) (label (Option.map ε s)) :=
+    let diagram : (s : Cycle.State 3) → Same (Swaps.ε (label s)) (label (Option.map ε s)) :=
       θ.phases refl refl refl
     (orbits, diagram, (polarity_basis : (P : θ → U) → _), epsilon_twice, epsilon_no_fix,
       position_period, (point_morphism : (s t : Option θ) → (_ : U)), @signLE_reverse)
