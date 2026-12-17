@@ -1453,8 +1453,11 @@ def QRat.pos_mul_sq_eq_zero {w s : QRat} (hw : ZInt.IsPos w.num)
      | Or.inl hw0 => False.elim (ZInt.ne_zero_of_isPos hw hw0)
      | Or.inr hs2 => ZInt.sq_eq_zero_of_mul hs2)
 
-structure Staged (stage : PNat) (P : Prop) : Prop where
-  proof : P
+inductive Staged (stage : PNat) (P : Prop) : Prop where
+  | mk (proof : P)
+
+def Staged.proof {s : PNat} {P : Prop} : Staged s P → P
+  | .mk p => p
 
 def Staged.prop {s : PNat} {P : Prop} (_ : Staged s P) : Prop := P
 
