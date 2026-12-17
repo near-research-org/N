@@ -74,9 +74,14 @@ def Not (a : Prop) : Prop := a -> False
 
 def Ne.{u} {alpha : Sort u} (a b : alpha) : Prop := Not (Eq a b)
 
-structure Prod.{u, v} (alpha : Type u) (beta : Type v) where
-  fst : alpha
-  snd : beta
+-- The first coordinate determines the type of the second. In an ordinary
+-- product it is constant. In Fin it is the proof of the index bound.
+structure Sigma (α : Type u) (β : α → Sort v) where
+  fst : α
+  snd : β fst
+
+def Prod (α : Type u) (β : Type v) := Sigma α (fun _ => β)
+@[match_pattern] def Prod.mk {α : Type u} {β : Type v} (x : α) (y : β) : Prod α β := ⟨x, y⟩
 
 structure PProd.{u, v} (alpha : Sort u) (beta : Sort v) where
   fst : alpha
@@ -486,9 +491,9 @@ end N
   | .zero, .succ _ => true
   | .succ x, .succ y => x.blt y
 
-structure Fin (n : Nat) where
-  val : Nat
-  isLt : Eq (Nat.blt val n) true
+def Fin (n : Nat) := Sigma Nat (fun i => Eq (i.blt n) true)
+def Fin.val {n : Nat} (i : Fin n) : Nat := i.1
+theorem Fin.isLt {n : Nat} (i : Fin n) : Eq (i.val.blt n) true := i.2
 
 def List.get {α : Type u} : (xs : List α) → Fin xs.length → α
   | .cons x _, ⟨.zero, _⟩ => x
