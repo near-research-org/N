@@ -429,23 +429,23 @@ namespace N
 abbrev Frame := List (List Char)
 
 -- A valid category has at least one tick. Each tick has one possibly empty row.
-abbrev Form := List Frame
+abbrev Category := List Frame
 
-namespace Form
-def period (c : Form) : Nat := List.length c
+namespace Category
+def period (c : Category) : Nat := List.length c
 
 -- Each tick has its own row. Zero counts as one symbol.
 def row (frame : Frame) := frame.headD .nil
 
 -- Choosing a different starting tick or direction must preserve the width.
-private def widest : Form → List Char
+private def widest : Category → List Char
   | .nil => .nil
   | .cons f fs =>
     let here := row f
     let rest := widest fs
     cond (here.length.blt rest.length) rest here
 
-def width (c : Form) := c.widest.length
+def width (c : Category) := c.widest.length
 
 private def indexOf (x : Char) : List Char → Option Nat
   | .nil => none
@@ -462,26 +462,26 @@ private def ordered (previous : Nat) : List Char → Bool
     | some n => (n.blt previous).not.and (ordered n xs)
 
 -- The order starts afresh at every tick.
-def monotone : Form → Bool
+def monotone : Category → Bool
   | .nil => true
   | .cons (.cons xs .nil) fs => (ordered 0 xs).and (monotone fs)
   | _ => false
 
 -- Choose an entry tick, then traverse one complete cycle in either direction.
-def phase (c : Form) (n : Nat) : Form :=
+def phase (c : Category) (n : Nat) : Category :=
   Nat.rec c (fun _ current => current.rotate) n
 
-private def reverseOnto : Form → Form → Form
+private def reverseOnto : Category → Category → Category
   | .nil, tail => tail
   | .cons f fs, tail => reverseOnto fs (.cons f tail)
 
-def backward : Form → Form
+def backward : Category → Category
   | .nil => .nil
   | .cons f fs => .cons f (reverseOnto fs .nil)
 
 -- A shorter period exists exactly when a nontrivial rotation reproduces
 -- the whole cycle. A backward shift by k is a forward shift by n - k.
-private def distinctRotations (c : Form) : Form → Form → Bool
+private def distinctRotations (c : Category) : Category → Category → Bool
   | .nil, _ => true
   | .cons _ rest, current =>
     let shifted := current.rotate
@@ -489,15 +489,15 @@ private def distinctRotations (c : Form) : Form → Form → Bool
     | true => false
     | false => distinctRotations c rest shifted
 
-def antiperiodic : Form → Bool
+def antiperiodic : Category → Bool
   | .nil => false
   | .cons f fs => distinctRotations (.cons f fs) fs (.cons f fs)
 
-def valid (c : Form) := c.monotone.and c.antiperiodic
+def valid (c : Category) := c.monotone.and c.antiperiodic
 
 -- Build columns from the bottom up. Running out of symbols before
 -- columns would leave a hole. Extra symbols start new columns.
-private def prependRow : List Char → Form → Option Form
+private def prependRow : List Char → Category → Option Category
   | .nil, .nil => some .nil
   | .nil, .cons _ _ => none
   | .cons x xs, .nil =>
@@ -505,7 +505,7 @@ private def prependRow : List Char → Form → Option Form
   | .cons x xs, .cons col cols =>
     (prependRow xs cols).map (fun cs => .cons (.cons (.cons x (row col)) .nil) cs)
 
-private def columns : Form → Option Form
+private def columns : Category → Option Category
   | .nil => some .nil
   -- Even a trailing empty tick would disappear on transposition.
   | .cons (.cons .nil .nil) _ => none
@@ -515,12 +515,12 @@ private def columns : Form → Option Form
     | some cs => prependRow (row f) cs
 
 -- A partial column can repeat even when the finished cycle is primitive.
-def transpose (c : Form) : Option Form :=
+def transpose (c : Category) : Option Category :=
   match columns c with
   | none => none
   | some t => cond (c.valid.and t.valid) (some t) none
 
-end Form
+end Category
 end N
 
 def Fin (n : Nat) := Sigma Nat (fun i => Eq (i.blt n) true)
@@ -557,7 +557,7 @@ end
 
 namespace N.Notation
 open Lean
-syntax (name := formDecl) (priority := 1) many1(orelse(orelse(ident, num), str)) : command
+syntax (name := categoryDecl) (priority := 1) many1(orelse(orelse(ident, num), str)) : command
 
 private meta def moduleName (ctx : Macro.Context) : Name :=
   let n := ctx.quotContext
@@ -602,11 +602,11 @@ private meta def lastAtom (t : Syntax) : List Syntax → Syntax
 
 -- Empty quotes delimit a row containing no symbols. A blank line still
 -- separates ticks, so empty ticks are visible even at either end.
-private meta def addRow (ticks : Form) (line : List Char) : Form :=
+private meta def addRow (ticks : Category) (line : List Char) : Category :=
   let xs := cond (line.equalBy Char.beq "\"\"".toList) .nil line
   ticks.append (.cons (.cons xs .nil) .nil)
 
-private meta def rows : List Char → List Char → Form → Option Form
+private meta def rows : List Char → List Char → Category → Option Category
   | .nil, .nil, _ => none
   | .nil, line, ticks => some (addRow ticks line)
   | .cons c cs, line, ticks =>
@@ -624,7 +624,7 @@ private meta def rows : List Char → List Char → Form → Option Form
     | _, _ =>
       rows cs (line.append (.cons c .nil)) ticks
 
-private meta def readForm : List Syntax → Option Form
+private meta def readCategory : List Syntax → Option Category
   | .nil => none
   | .cons t ts =>
     match source (atom t), source (lastAtom t ts) with
@@ -633,11 +633,11 @@ private meta def readForm : List Syntax → Option Form
     | _, _ => none
 
 set_option hygiene false in
-private meta def formTerm : Form → MacroM (TSyntax (.cons `term .nil))
+private meta def categoryTerm : Category → MacroM (TSyntax (.cons `term .nil))
   | .nil => `(.nil)
   | .cons tick rest =>
-    let word := literal (String.ofList (Form.row tick))
-    Bind.bind (formTerm rest) fun tail => `(.cons (.cons (_root_.String.data $word) .nil) $tail)
+    let word := literal (String.ofList (Category.row tick))
+    Bind.bind (categoryTerm rest) fun tail => `(.cons (.cons (_root_.String.data $word) .nil) $tail)
 
 private meta def suffix (n : Name) (s : String) : Name :=
   match n with
@@ -647,13 +647,13 @@ private meta def suffix (n : Name) (s : String) : Name :=
   | _ => .str n s
 
 set_option hygiene false in
-private meta def defineForm (n : Name) (c : Form) : MacroM Syntax :=
+private meta def defineCategory (n : Name) (c : Category) : MacroM Syntax :=
   let id := identOf n
   let ref := TSyntax.mk `term id.raw
   let valid := identOf (suffix n "valid")
-  Bind.bind (formTerm c) fun body =>
-  Bind.bind `(noncomputable def $id:ident : _root_.N.Form := $body) fun decl =>
-  Bind.bind `(theorem $valid:ident : Eq (N.Form.valid $ref) true := rfl) fun proof =>
+  Bind.bind (categoryTerm c) fun body =>
+  Bind.bind `(noncomputable def $id:ident : _root_.N.Category := $body) fun decl =>
+  Bind.bind `(theorem $valid:ident : Eq (N.Category.valid $ref) true := rfl) fun proof =>
     Pure.pure (.node2 .none `null decl.raw proof.raw)
 
 private meta def last (n : Name) : String :=
@@ -684,7 +684,7 @@ private meta def exportValid (axis n : Name) (cmds : Syntax) : MacroM Syntax :=
 private meta def identityFrom (n : Nat) : List Char → Bool
   | .nil => true
   | .cons x xs =>
-    match Form.order x with
+    match Category.order x with
     | some k => (k.beq n).and (identityFrom n.succ xs)
     | none => false
 
@@ -694,7 +694,7 @@ private meta def exportPrime (stx : Syntax) (axis n : Name) (xs : List Char)
     (other : Nat) (cmds : Syntax) : MacroM Syntax :=
   match (other.beq 1).and (Nat.blt 0 xs.length), (last n).toList with
   | true, .cons x .nil =>
-    match (Form.order x).map (Nat.beq xs.length), identityFrom 1 xs with
+    match (Category.order x).map (Nat.beq xs.length), identityFrom 1 xs with
     | some true, true => Bind.bind (exportValid axis n cmds) (exportValid (bySize axis xs) n)
     | some true, false => fun _ s => .error (.error stx "prime orders must start at 1 and advance by one") s
     | _, _ => fun _ s => .error (.error stx "prime size must match its symbol") s
@@ -709,7 +709,7 @@ private meta def importedPrime {α : Type} (stx : Syntax) (axis : Name) (xs : Li
 
 -- A traversal without points has no memory prime to import.
 set_option hygiene false in
-private meta def memoryBound (stx : Syntax) (c : Form) : MacroM (TSyntax (.cons `term .nil)) :=
+private meta def memoryBound (stx : Syntax) (c : Category) : MacroM (TSyntax (.cons `term .nil)) :=
   match c.widest with
   | .nil =>
     Bind.bind (withContext (fun m => m.resolveGlobalName `Primes.Memory.valid)) fun names =>
@@ -720,10 +720,10 @@ private meta def memoryBound (stx : Syntax) (c : Form) : MacroM (TSyntax (.cons 
     Bind.bind (importedPrime stx `Primes.Memory c.widest
       "import exactly one memory prime matching the widest tick") fun memory =>
       let m := TSyntax.mk `term (identOf memory).raw
-      `(_root_.N.Form.width $m)
+      `(_root_.N.Category.width $m)
 
 set_option hygiene false in
-private meta def checkDimensions (stx : Syntax) (n : Name) (c : Form) (cmds : Syntax) : MacroM Syntax :=
+private meta def checkDimensions (stx : Syntax) (n : Name) (c : Category) (cmds : Syntax) : MacroM Syntax :=
   Bind.bind (memoryBound stx c) fun bound =>
   Bind.bind (importedPrime stx `Primes.Time c
     "import exactly one time prime matching the number of ticks") fun time =>
@@ -731,8 +731,8 @@ private meta def checkDimensions (stx : Syntax) (n : Name) (c : Form) (cmds : Sy
     let t := TSyntax.mk `term (identOf time).raw
     let w := identOf (suffix n "memory")
     let p := identOf (suffix n "time")
-    Bind.bind `(theorem $w:ident : Eq (N.Form.width $ref) $bound := rfl) fun mw =>
-    Bind.bind `(theorem $p:ident : Eq (N.Form.period $ref) (N.Form.period $t) := rfl) fun tp =>
+    Bind.bind `(theorem $w:ident : Eq (N.Category.width $ref) $bound := rfl) fun mw =>
+    Bind.bind `(theorem $p:ident : Eq (N.Category.period $ref) (N.Category.period $t) := rfl) fun tp =>
       Pure.pure (.node3 .none `null cmds mw.raw tp.raw)
 
 set_option hygiene false in
@@ -744,40 +744,40 @@ private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
   | true, _ =>
     let inst := identOf (suffix n "ofNat")
     let num := TSyntax.mk `term (.node1 .none `num (.atom .none symbol))
-    Bind.bind `(noncomputable instance $inst:ident : OfNat N.Form $num := ⟨$ref⟩) fun numeral =>
+    Bind.bind `(noncomputable instance $inst:ident : OfNat N.Category $num := ⟨$ref⟩) fun numeral =>
       Pure.pure (.node2 .none `null defns numeral.raw)
   | false, .str .anonymous _ => Pure.pure defns
   | false, _ =>
     let short := identOf (.mkStr1 symbol)
-    Bind.bind `(@[reducible] noncomputable def $short:ident : N.Form := $ref) fun aliasCmd =>
+    Bind.bind `(@[reducible] noncomputable def $short:ident : N.Category := $ref) fun aliasCmd =>
     Bind.bind `(namespace $short:ident) fun start =>
     Bind.bind `(export $id:ident (valid)) fun names =>
     Bind.bind `(end $short:ident) fun stop =>
       Pure.pure (.node5 .none `null defns aliasCmd.raw start.raw names.raw stop.raw)
 
-@[macro formDecl] meta def expandForm : Macro := fun stx ctx =>
+@[macro categoryDecl] meta def expandCategory : Macro := fun stx ctx =>
   let name := moduleName ctx
   let tokens := argsOf (stx.arg 0)
-  match readForm tokens with
+  match readCategory tokens with
   | none | some .nil => fun s => .error (.error stx "write adjacent order symbols with no spaces and one blank line between ticks") s
   | some (.cons f fs) =>
-    let c : Form := .cons f fs
+    let c : Category := .cons f fs
     match c.valid with
     | false =>
       match c.monotone with
       | false => fun s => .error (.error stx "each tick must be one row of nondecreasing orders or empty quotes") s
       | true => fun s => .error (.error stx "the cycle repeats a shorter sequence of ticks") s
     | true =>
-      (Bind.bind (defineForm name c) fun cmds =>
+      (Bind.bind (defineCategory name c) fun cmds =>
         match name with
         | .str axis _ =>
           match axis.beq `Primes.Time, axis.beq `Primes.Memory with
           | true, _ =>
-            let xs := (c.map Form.row).flatten
+            let xs := (c.map Category.row).flatten
             match xs.length.beq c.period with
             | true => Bind.bind (exportPrime stx axis name xs c.width cmds) (install name)
             | false => fun _ s => .error (.error stx "a time prime has exactly one point per tick") s
-          | _, true => exportPrime stx axis name (Form.row f) c.period cmds
+          | _, true => exportPrime stx axis name (Category.row f) c.period cmds
           | _, _ => Bind.bind (checkDimensions stx name c cmds) (install name)
         | _ => Pure.pure cmds) ctx
 

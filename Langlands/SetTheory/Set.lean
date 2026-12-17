@@ -30,11 +30,11 @@ proof memorySets :=
       (And (∀ x, member xs x → existsIndex (fun i => Eq (xs.get i) x))
            (∀ i j, Eq (xs.get i) (xs.get j) → Eq i j))
   let ranked (xs : List Char) :=
-    ∀ i : Fin xs.length, Eq (Form.order (xs.get i)) (some i.val.succ)
-  let represents (p : Form) (n : Nat) :=
-    let xs := Form.row (p.headD .nil)
+    ∀ i : Fin xs.length, Eq (Category.order (xs.get i)) (some i.val.succ)
+  let represents (p : Category) (n : Nat) :=
+    let xs := Category.row (p.headD .nil)
     And (Eq p (.cons (.cons xs .nil) .nil))
-      (And (Eq (xs.map Form.order) ((memoryOrders n).map some))
+      (And (Eq (xs.map Category.order) ((memoryOrders n).map some))
         (And (Eq xs.length n) (And (ranked xs) (bijective xs))))
   let noIndex (i : Fin 0) : False :=
     match i with
@@ -60,16 +60,16 @@ proof memorySets :=
       (e : Eq (xs.get i) (xs.get j)) : Eq i j :=
     let recover (v : Option Nat) := v.casesOn (motive := fun _ => Nat) 0 fun n => n.casesOn (motive := fun _ => Nat) 0 id
     have indices : Eq i.val j.val := congrArg recover
-      ((h i).symm.trans ((congrArg Form.order e).trans (h j)))
+      ((h i).symm.trans ((congrArg Category.order e).trans (h j)))
     match i, j, indices with
     | ⟨_,_⟩, ⟨_,_⟩, .refl _ => rfl
   let finite (xs : List Char) (h : ranked xs) :=
     And.intro (inside xs) (And.intro (cover xs) (unique xs h))
-  let prime (p : Form) (n : Nat)
-      (shape : Eq p (.cons (.cons (Form.row (p.headD .nil)) .nil) .nil))
-      (orders : Eq ((Form.row (p.headD .nil)).map Form.order) ((memoryOrders n).map some))
-      (width : Eq (Form.row (p.headD .nil)).length n)
-      (h : ranked (Form.row (p.headD .nil))) : represents p n :=
+  let prime (p : Category) (n : Nat)
+      (shape : Eq p (.cons (.cons (Category.row (p.headD .nil)) .nil) .nil))
+      (orders : Eq ((Category.row (p.headD .nil)).map Category.order) ((memoryOrders n).map some))
+      (width : Eq (Category.row (p.headD .nil)).length n)
+      (h : ranked (Category.row (p.headD .nil))) : represents p n :=
     ⟨shape, orders, width, h, finite _ h⟩
   let endRow {P : Fin 0 → Prop} (i : Fin 0) : P i := False.elim (noIndex i)
   have written : And (represents Primes.Memory.«1» 1)

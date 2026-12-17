@@ -8,7 +8,7 @@ import Primes.Time.«2»
 The two phases index two sets, which may themselves have members.
 When both phases carry the same set, the pair is a singleton.
 -/
-value pairAt (a b : Tree) (i : Fin (Form.period Primes.Time.«2»)) : Tree :=
+value pairAt (a b : Tree) (i : Fin (Category.period Primes.Time.«2»)) : Tree :=
   i.val.casesOn (motive := fun _ => Tree) a (fun _ => b)
 
 value pairTree (a b : Tree) : Tree := collect (pairAt a b)

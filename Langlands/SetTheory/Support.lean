@@ -36,19 +36,19 @@ proof supportUnion :=
   -- The finite power-set correspondence supplies a concrete list of members.
   let member (xs : List Char) (x : Char) :=
     xs.recOn (motive := fun _ => Prop) False (fun y _ rest => Or (Eq y x) rest)
-  let tick (c : Form) (t : Fin c.period) :=
-    member (Form.row ((c.phase t.val).headD []))
-  let support (c : Form) := member (symbols c)
-  have realizes (c : Form) (x : Char) : iff (support c x) (forced (tick c) x) :=
+  let tick (c : Category) (t : Fin c.period) :=
+    member (Category.row ((c.phase t.val).headD []))
+  let support (c : Category) := member (symbols c)
+  have realizes (c : Category) (x : Char) : iff (support c x) (forced (tick c) x) :=
     let seen := trajectories.left.right.left c x
     let rule := membership (tick c) x
     ⟨fun h => rule.right (seen.left h), fun h => seen.right (rule.left h)⟩
 
   -- Can the union tell whether 1 and 2 ever shared a tick?
-  let together (c : Form) :=
+  let together (c : Category) :=
     ∀ Q : Prop, (∀ t, tick c t 1 → tick c t 2 → Q) → Q
-  let a : Form := Primes.Memory.«2».append (.cons (.cons "3".toList []) [])
-  let b : Form := Primes.Time.«1».append (.cons (.cons "23".toList []) [])
+  let a : Category := Primes.Memory.«2».append (.cons (.cons "3".toList []) [])
+  let b : Category := Primes.Time.«1».append (.cons (.cons "23".toList []) [])
   let impossible (h : Eq false true) : False :=
     @Eq.ndrec Bool false (fun d => match d with | false => True | true => False) True.intro true h
   have notOne (x : Char) (h : Eq (x.beq 1) false) : Ne x 1 :=
@@ -59,15 +59,15 @@ proof supportUnion :=
       | ⟨.zero,_⟩ => fun _ => Or.rec (fun e => notOne 2 rfl e.symm) id
       | ⟨.succ .zero,_⟩ => fun u _ => Or.rec (notOne 2 rfl) (Or.rec (notOne 3 rfl) id) u
       | ⟨.succ (.succ .zero),h⟩ | ⟨.succ (.succ (.succ _)),h⟩ => False.elim (impossible h)
-  have collision : And (Eq (Form.valid a) true) (And (Eq (Form.valid b) true)
+  have collision : And (Eq (Category.valid a) true) (And (Eq (Category.valid b) true)
       (And (Eq a.period b.period) (And (Eq a.width b.width)
         (And (Eq (symbols a) (symbols b)) (And (together a) (Not (together b))))))) :=
     ⟨rfl,rfl,rfl,rfl,rfl,yes,no⟩
   have loss (predict : Nat → Nat → List Char → Prop) :
-      Not (∀ c : Form, Eq c.valid true → iff (predict c.period c.width (symbols c)) (together c)) :=
+      Not (∀ c : Category, Eq c.valid true → iff (predict c.period c.width (symbols c)) (together c)) :=
     fun h => no ((h b rfl).left ((h a rfl).right yes))
   have fromUnion (predict : (Char → Prop) → Prop) :
-      Not (∀ c : Form, Eq c.valid true → iff (predict (support c)) (together c)) :=
+      Not (∀ c : Category, Eq c.valid true → iff (predict (support c)) (together c)) :=
     loss (fun _ _ xs => predict (member xs))
   And.intro (@least) (And.intro (@membership) (And.intro realizes
     (And.intro collision (And.intro loss fromUnion))))

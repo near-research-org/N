@@ -14,17 +14,17 @@ proof ordinals :=
   let tick := Nat.succ
   let position (t : Nat) := t.casesOn (motive := fun _ => Nat) 0 id
   -- Zero is outside the range of tick, so a missing symbol cannot match.
-  let order (p : Form) : Nat :=
-    let symbol := (Form.row (p.headD .nil)).headD 0
-    (Form.order symbol).casesOn 0 id
-  let indexed (p : Form) (n : Nat) :=
+  let order (p : Category) : Nat :=
+    let symbol := (Category.row (p.headD .nil)).headD 0
+    (Category.order symbol).casesOn 0 id
+  let indexed (p : Category) (n : Nat) :=
     ∀ k : Fin n, Eq (order (p.phase k.val)) (tick k.val)
-  let realizes (p : Form) (n : Nat) :=
+  let realizes (p : Category) (n : Nat) :=
     And (Eq p.period n) (And (Eq (p.phase n) p) (And (indexed p n)
       (And (∀ a b : Fin n, Eq (p.phase a.val) (p.phase b.val) → Eq a b)
            (∀ a b : Fin n, Eq ((order (p.phase a.val)).blt (order (p.phase b.val)))
                                (a.val.blt b.val)))))
-  have traversal (p : Form) (n : Nat) (period : Eq p.period n)
+  have traversal (p : Category) (n : Nat) (period : Eq p.period n)
       (returns : Eq (p.phase n) p) (ticks : indexed p n) : realizes p n :=
     have unique (a b : Fin n) (e : Eq (p.phase a.val) (p.phase b.val)) : Eq a b :=
       have same : Eq a.val b.val := congrArg position

@@ -7,7 +7,7 @@ import Primes.Memory.«2»
 -- The first three square layers. Read the right column before the bottom
 -- row. The corner is 1 and every other occupied position is 2.
 proof naturals :=
-  let row (s : String) (rest : Form) : Form := .cons (.cons s.toList []) rest
+  let row (s : String) (rest : Category) : Category := .cons (.cons s.toList []) rest
   let zero  := «∅»
   let one   := Primes.Time.«1»
   let two   := Primes.Memory.«2»
@@ -21,20 +21,20 @@ proof naturals :=
 
   -- Witness the new cell either in a new final tick or at the end of one
   -- existing row. The prefix and suffix of unchanged ticks agree exactly.
-  let oneCell (a b : Form) :=
-    ∀ P : Form → Form → Prop,
-      (∀ (p : Form) (x : Char), P p (p.append (.cons (.cons (.cons x []) []) []))) →
-      (∀ (p : Form) (r : List Char) (q : Form) (x : Char),
+  let oneCell (a b : Category) :=
+    ∀ P : Category → Category → Prop,
+      (∀ (p : Category) (x : Char), P p (p.append (.cons (.cons (.cons x []) []) []))) →
+      (∀ (p : Category) (r : List Char) (q : Category) (x : Char),
         P (p.append (.cons (.cons r []) q))
           (p.append (.cons (.cons (r.append (.cons x [])) []) q))) →
       P a b
-  let count (p : Form) := (symbols p).length
-  let step (a b : Form) (n : Nat) :=
+  let count (p : Category) := (symbols p).length
+  let step (a b : Category) (n : Nat) :=
     And (Eq b.valid true) (And (oneCell a b)
       (And (Eq (count b) (count a).succ) (Eq (count b) n)))
-  let square (p : Form) (side : Nat) :=
-    And (Eq p.period side) (Eq (p.map fun f => (Form.row f).length) (p.map fun _ => side))
-  let layer (a b : Form) (side size : Nat) :=
+  let square (p : Category) (side : Nat) :=
+    And (Eq p.period side) (Eq (p.map fun f => (Category.row f).length) (p.map fun _ => side))
+  let layer (a b : Category) (side size : Nat) :=
     And (square a side) (And (square b side.succ)
       (And (Eq size (side.add side).succ) (Eq (count b) ((count a).add size))))
 
@@ -89,19 +89,19 @@ proof naturals :=
     xs.recOn (motive := fun zs => Eq (zs.append ys).length (zs.length.add ys.length))
       (zeroAdd ys.length).symm
       (fun _ zs h => (congrArg Nat.succ h).trans (succAdd zs.length ys.length).symm)
-  have rectangle (k : Nat) (p : Form) :
-      Eq (p.map fun f => (Form.row f).length) (p.map fun _ => k) → Eq (count p) (area k p.period) :=
-    p.recOn (motive := fun q => Eq (q.map fun f => (Form.row f).length) (q.map fun _ => k) →
-        Eq (count q) (area k (Form.period q)))
+  have rectangle (k : Nat) (p : Category) :
+      Eq (p.map fun f => (Category.row f).length) (p.map fun _ => k) → Eq (count p) (area k p.period) :=
+    p.recOn (motive := fun q => Eq (q.map fun f => (Category.row f).length) (q.map fun _ => k) →
+        Eq (count q) (area k (Category.period q)))
       (fun _ => rfl) (fun f fs ih widths =>
         let tail (xs : List Nat) := xs.casesOn (motive := fun _ => List Nat) [] (fun _ rest => rest)
-        have head : Eq (Form.row f).length k := congrArg (fun xs : List Nat => xs.headD 0) widths
-        (joined (Form.row f) (symbols fs)).trans
-          (show Eq ((Form.row f).length.add (count fs)) (k.add (area k (Form.period fs))) from
+        have head : Eq (Category.row f).length k := congrArg (fun xs : List Nat => xs.headD 0) widths
+        (joined (Category.row f) (symbols fs)).trans
+          (show Eq ((Category.row f).length.add (count fs)) (k.add (area k (Category.period fs))) from
             congr (congrArg Nat.add head) (ih (congrArg tail widths))))
-  have squareCount (p : Form) (k : Nat) (h : square p k) : Eq (count p) (sq k) :=
+  have squareCount (p : Category) (k : Nat) (h : square p k) : Eq (count p) (sq k) :=
     (rectangle k p h.right).trans (congrArg (area k) h.left)
-  have border (a b : Form) (k : Nat) (ha : square a k) (hb : square b k.succ) :
+  have border (a b : Category) (k : Nat) (ha : square a k) (hb : square b k.succ) :
       layer a b k (odd k) :=
     ⟨ha, hb, rfl, (squareCount b _ hb).trans ((growth k).trans
       (congrArg (fun n : Nat => n.add (odd k)) (squareCount a _ ha).symm))⟩

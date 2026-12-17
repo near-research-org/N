@@ -40,12 +40,12 @@ pointwise, without assuming a decision procedure for membership.
 proof trajectories :=
   let member (xs : List Char) (x : Char) :=
     xs.recOn (motive := fun _ => Prop) False (fun y _ rest => Or (Eq y x) rest)
-  let support (c : Form) := member (symbols c)
-  let observe (c : Form) (i : Nat) := member (Form.row ((c.phase i).headD []))
-  let tick (c : Form) (t : Fin c.period) := observe c t.val
+  let support (c : Category) := member (symbols c)
+  let observe (c : Category) (i : Nat) := member (Category.row ((c.phase i).headD []))
+  let tick (c : Category) (t : Fin c.period) := observe c t.val
   let inPowerSet {A : Type} (a s : A → Prop) := ∀ x, s x → a x
-  let through (c : Form) (a : Char → Prop) := ∀ t, inPowerSet a (tick c t)
-  let visited (c : Form) (x : Char) :=
+  let through (c : Category) (a : Char → Prop) := ∀ t, inPowerSet a (tick c t)
+  let visited (c : Category) (x : Char) :=
     ∀ Q : Prop, (∀ t, tick c t x → Q) → Q
   let iff (p q : Prop) := And (p → q) (q → p)
   let impossible (h : Eq false true) : False :=
@@ -54,32 +54,32 @@ proof trajectories :=
     match t with | ⟨.zero,h⟩ | ⟨.succ _,h⟩ => impossible h
 
   -- Reading a phase within the first cycle agrees with indexing its rows.
-  have shift (c : Form) (k : Nat) : Eq (Form.phase c.rotate k) (c.phase k.succ) :=
-    k.recOn (motive := fun n => Eq (Form.phase c.rotate n) (c.phase n.succ))
+  have shift (c : Category) (k : Nat) : Eq (Category.phase c.rotate k) (c.phase k.succ) :=
+    k.recOn (motive := fun n => Eq (Category.phase c.rotate n) (c.phase n.succ))
       rfl (fun _ ih => congrArg List.rotate ih)
-  have move (f : Frame) (fs back : Form) :
+  have move (f : Frame) (fs back : Category) :
       Eq (List.cons f (fs.append back)).rotate (fs.append (back.append (.cons f []))) :=
     fs.recOn (motive := fun xs =>
       Eq ((xs.append back).append (.cons f [])) (xs.append (back.append (.cons f []))))
       rfl (fun g _ ih => congrArg (List.cons g) ih)
-  have read (c : Form) : ∀ (back : Form) (t : Fin c.period),
-      Eq ((Form.phase (c.append back) t.val).headD []) (c.get t) :=
-    c.recOn (motive := fun xs => ∀ (back : Form) (t : Fin xs.length),
-        Eq ((Form.phase (xs.append back) t.val).headD []) (xs.get t))
+  have read (c : Category) : ∀ (back : Category) (t : Fin c.period),
+      Eq ((Category.phase (c.append back) t.val).headD []) (c.get t) :=
+    c.recOn (motive := fun xs => ∀ (back : Category) (t : Fin xs.length),
+        Eq ((Category.phase (xs.append back) t.val).headD []) (xs.get t))
       (fun _ t => False.elim (noTick t))
       (fun f fs ih back t => match t with
         | ⟨.zero,_⟩ => rfl
         | ⟨.succ k,h⟩ =>
-          let now (xs : Form) := (xs.phase k).headD []
-          (congrArg (fun xs : Form => xs.headD [])
+          let now (xs : Category) := (xs.phase k).headD []
+          (congrArg (fun xs : Category => xs.headD [])
             (shift (.cons f (fs.append back)) k).symm).trans
               ((congrArg now (move f fs back)).trans (ih _ ⟨k,h⟩)))
-  have endCycle (c : Form) : Eq (c.append []) c :=
+  have endCycle (c : Category) : Eq (c.append []) c :=
     c.recOn (motive := fun xs => Eq (xs.append []) xs)
       rfl (fun f _ ih => congrArg (List.cons f) ih)
-  have atPhase (c : Form) (t : Fin c.period) :
+  have atPhase (c : Category) (t : Fin c.period) :
       Eq ((c.phase t.val).headD []) (c.get t) :=
-    (congrArg (fun xs : Form => (xs.phase t.val).headD []) (endCycle c).symm).trans (read c [] t)
+    (congrArg (fun xs : Category => (xs.phase t.val).headD []) (endCycle c).symm).trans (read c [] t)
 
   -- A point occurs in the current row or in the rest of the traversal.
   have split (xs ys : List Char) (x : Char) :
@@ -92,13 +92,13 @@ proof trajectories :=
           (fun h => Or.rec (fun u => Or.inl (Or.inr u)) Or.inr (ih.left h)),
          Or.rec (Or.rec Or.inl (fun h => Or.inr (ih.right (Or.inl h))))
           (fun h => Or.inr (ih.right (Or.inr h)))⟩)
-  let rows (c : Form) (x : Char) :=
-    ∀ Q : Prop, (∀ t : Fin c.period, member (Form.row (c.get t)) x → Q) → Q
-  have locate (c : Form) (x : Char) : iff (support c x) (rows c x) :=
+  let rows (c : Category) (x : Char) :=
+    ∀ Q : Prop, (∀ t : Fin c.period, member (Category.row (c.get t)) x → Q) → Q
+  have locate (c : Category) (x : Char) : iff (support c x) (rows c x) :=
     c.recOn (motive := fun xs => iff (support xs x) (rows xs x))
       ⟨False.elim, fun h => h _ fun t => False.elim (noTick t)⟩
       (fun f fs ih =>
-        let parts := split (Form.row f) (symbols fs) x
+        let parts := split (Category.row f) (symbols fs) x
         ⟨fun h Q give => Or.rec (give ⟨0,rfl⟩)
           (fun later => ih.left later Q fun t => give ⟨t.val.succ,t.isLt⟩) (parts.left h),
          fun h => h _ fun t => match t with
@@ -106,16 +106,16 @@ proof trajectories :=
           | ⟨.succ k,hk⟩ => fun later => parts.right (Or.inr
             (ih.right fun _ give => give ⟨k,hk⟩ later))⟩)
   -- The union of the visited subsets recovers S.
-  have union (c : Form) (x : Char) : iff (support c x) (visited c x) :=
-    let has (f : Frame) := member (Form.row f) x
+  have union (c : Category) (x : Char) : iff (support c x) (visited c x) :=
+    let has (f : Frame) := member (Category.row f) x
     ⟨fun h Q give => (locate c x).left h Q fun t u =>
        give t (Eq.subst (motive := has) (atPhase c t).symm u),
      fun h => (locate c x).right fun Q give => h Q fun t u =>
        give t (Eq.subst (motive := has) (atPhase c t) u)⟩
-  have least (c : Form) (a : Char → Prop) : iff (through c a) (inPowerSet a (support c)) :=
+  have least (c : Category) (a : Char → Prop) : iff (through c a) (inPowerSet a (support c)) :=
     ⟨fun h x u => (union c x).left u _ fun t => h t x,
      fun h t x u => h x ((union c x).right fun _ give => give t u)⟩
-  have trajectory (c : Form) : through c (support c) :=
+  have trajectory (c : Category) : through c (support c) :=
     (least c (support c)).right (fun _ => id)
 
   -- A valid trajectory can omit subsets and can revisit a subset.
@@ -123,7 +123,7 @@ proof trajectories :=
   let again := Primes.Time.«1».append pair
   have distinct : Ne (1 : Char) 2 :=
     fun h => impossible (congrArg (fun x : Char => x.beq 2) h)
-  have skips : And (Eq (Form.valid pair) true)
+  have skips : And (Eq (Category.valid pair) true)
       (And (Eq (symbols pair) (symbols Primes.Memory.«2»))
         (∀ t, And (Not (∀ x, Not (tick pair t x)))
                   (Not (And (tick pair t 1) (tick pair t 2))))) :=
@@ -132,40 +132,40 @@ proof trajectories :=
       | ⟨.succ .zero,_⟩ =>
         ⟨fun h => h 2 (Or.inl rfl), fun h => Or.rec (fun e => distinct e.symm) id h.left⟩
       | ⟨.succ (.succ i),h⟩ => False.elim (noTick ⟨i,h⟩)⟩
-  have repeats : And (Eq (Form.valid again) true)
+  have repeats : And (Eq (Category.valid again) true)
       (Eq (tick again ⟨0,rfl⟩) (tick again ⟨1,rfl⟩)) := ⟨rfl,rfl⟩
   have finite := And.intro trajectory (And.intro union (And.intro least (And.intro skips repeats)))
 
   -- Move a whole prefix to the back. One complete turn restores the cycle.
-  have join (a b d : Form) : Eq ((a.append b).append d) (a.append (b.append d)) :=
+  have join (a b d : Category) : Eq ((a.append b).append d) (a.append (b.append d)) :=
     a.recOn (motive := fun xs => Eq ((xs.append b).append d) (xs.append (b.append d)))
       rfl (fun f _ ih => congrArg (List.cons f) ih)
-  have turn (c : Form) : ∀ back : Form,
-      Eq (Form.phase (c.append back) c.period) (back.append c) :=
-    c.recOn (motive := fun xs => ∀ back : Form,
-        Eq (Form.phase (xs.append back) xs.length) (back.append xs))
+  have turn (c : Category) : ∀ back : Category,
+      Eq (Category.phase (c.append back) c.period) (back.append c) :=
+    c.recOn (motive := fun xs => ∀ back : Category,
+        Eq (Category.phase (xs.append back) xs.length) (back.append xs))
       (fun back => (endCycle back).symm)
       (fun f fs ih back =>
         (shift (.cons f (fs.append back)) fs.length).symm.trans
-          ((congrArg (fun ys : Form => ys.phase fs.length) (move f fs back)).trans
+          ((congrArg (fun ys : Category => ys.phase fs.length) (move f fs back)).trans
             ((ih (back.append (.cons f []))).trans (join back (.cons f []) fs))))
-  have periodic (c : Form) (i : Nat) : Eq (c.phase (c.period.add i)) (c.phase i) :=
+  have periodic (c : Category) (i : Nat) : Eq (c.phase (c.period.add i)) (c.phase i) :=
     i.recOn (motive := fun k => Eq (c.phase (c.period.add k)) (c.phase k))
-      ((congrArg (fun xs : Form => xs.phase c.period) (endCycle c).symm).trans (turn c []))
+      ((congrArg (fun xs : Category => xs.phase c.period) (endCycle c).symm).trans (turn c []))
       (fun _ ih => congrArg List.rotate ih)
-  let history (c : Form) (x : Char) (i : Nat) := observe c i x
-  have returns (c : Form) (x : Char) (i : Nat) :
+  let history (c : Category) (x : Char) (i : Nat) := observe c i x
+  have returns (c : Category) (x : Char) (i : Nat) :
       Eq (history c x (c.period.add i)) (history c x i) :=
-    congrArg (fun xs : Form => member (Form.row (xs.headD [])) x) (periodic c i)
+    congrArg (fun xs : Category => member (Category.row (xs.headD [])) x) (periodic c i)
   let twice (n : Nat) := n.recOn (motive := fun _ => Nat) 0 (fun _ i => i.succ.succ)
   have evens (n : Nat) : And (history pair 1 (twice n)) (Not (history pair 1 (twice n).succ)) :=
     have back : Eq (pair.phase (twice n)) pair :=
       n.recOn (motive := fun k => Eq (pair.phase (twice k)) pair) rfl
-        (fun _ ih => congrArg (fun xs : Form => xs.rotate.rotate) ih)
-    Eq.subst (motive := fun xs : Form => And (history xs 1 0) (Not (history xs 1 1)))
+        (fun _ ih => congrArg (fun xs : Category => xs.rotate.rotate) ih)
+    Eq.subst (motive := fun xs : Category => And (history xs 1 0) (Not (history xs 1 1)))
       back.symm ⟨Or.inl rfl, Or.rec (fun e => distinct e.symm) id⟩
   let afterFirst (i : Nat) := Eq (Nat.blt 0 i) true
-  have misses (c : Form) (valid : Eq c.valid true) (x : Char) :
+  have misses (c : Category) (valid : Eq c.valid true) (x : Char) :
       Not (∀ i, iff (history c x i) (afterFirst i)) :=
     fun h =>
       let later := (h c.period).right (emptyTick.right.left c valid)
@@ -199,8 +199,8 @@ proof trajectories :=
       let same := agree i.val.succ n (last i.val) i rfl
       ⟨fun h => same.left h.right, fun u => ⟨(omega.left i.val).left, same.right u⟩⟩⟩
   -- Every cycle gives one such family, with its actual visits at every length.
-  let visits (c : Form) (x : Char) (n : Nat) (i : Fin n) := history c x i.val
-  have trace (c : Form) (x : Char) :
+  let visits (c : Category) (x : Char) (n : Nat) (i : Fin n) := history c x i.val
+  have trace (c : Category) (x : Char) :
       And (compatible (visits c x))
         (And (inPowerSet time (assemble (visits c x)))
              (∀ i, iff (assemble (visits c x) i.succ) (history c x i))) :=

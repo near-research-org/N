@@ -1,7 +1,7 @@
 name = "ftn"
 # Use the runtime names for the primitives in the import-free kernel.
 bootstrap = true
-defaultTargets = ["Primes", "Langlands"]
+defaultTargets = ["Primes", "Langlands", "Foundations"]
 
 [[lean_lib]]
 name = "Primes"
@@ -15,11 +15,12 @@ roots = [
   "SetTheory.Set", "SetTheory.«∅»", "SetTheory.Ordinal", "SetTheory.Cardinality",
   "SetTheory.Dependencies", "SetTheory.Hierarchy", "SetTheory.Singleton",
   "SetTheory.Traversals", "SetTheory.EmptyTick", "SetTheory.Trajectories", "SetTheory.Support",
-  "Foundations.ZFC.Extensionality", "Foundations.ZFC.EmptySet",
-  "Foundations.ZFC.Pairing", "Foundations.ZFC.PowerSet", "Foundations.ZFC.Union",
-  "Foundations.ZFC.Infinity", "Foundations.ZFC.Separation",
   "Information", "Cost", "Natural", "Naturals"
 ]
+
+[[lean_lib]]
+name = "Foundations"
+globs = ["Foundations.ZFC.+"]
 
 # Opt-in comparison with ordinary Lean. N never imports this target.
 [[lean_lib]]
@@ -32,7 +33,7 @@ roots = [
 
 [[lean_lib]]
 name = "N"
-srcDir = "Theory of N"
+srcDir = "Foundations/ToN"
 roots = ["Kernel", "FTN"]
 leanOptions = { genCtorIdx = false, genInjectivity = false, backward.match.sparseCases = false, maxRecDepth = 65536, maxHeartbeats = 2000000 }
 

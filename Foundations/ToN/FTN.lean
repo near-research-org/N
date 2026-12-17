@@ -31,17 +31,17 @@ and equivalence of all foundations remain open.
 -/
 
 -- One state per tick. Two-tick forms pair simultaneous positions.
-type States : Form → Type u
+type States : Category → Type u
   | .nil => PProd (PUnit : Type u) False
   | .cons _ rest => rest.recOn (motive := fun _ => Type u) PUnit (fun _ _ => Option)
 
-value paired {A : Type} (f : Form) (base : A) (join : Char → Char → A → A) : A :=
+value paired {A : Type} (f : Category) (base : A) (join : Char → Char → A → A) : A :=
   match f with
   | .cons a (.cons b .nil) =>
     let rec zip : List Char → List Char → A
       | .cons x xs, .cons y ys => join x y (zip xs ys)
       | _, _ => base
-    zip (Form.row a) (Form.row b)
+    zip (Category.row a) (Category.row b)
   | _ => base
 
 type Point : Type := States 1
@@ -56,7 +56,7 @@ value θ.phases {P : Option θ → Sort u} (neutral : P none) (a : P (some (φ 2
   Option.rec neutral (θ.cases a b)
 
 value θ.choose {A : Sort u} (s : θ) (τ π : A) : A := @θ.cases (fun _ => A) τ π s
-value flip (f : Form) (s : θ) : θ :=
+value flip (f : Category) (s : θ) : θ :=
   paired f s fun a b rest => cond (a.beq b) rest (s.choose (φ b) (φ a))
 
 -- Sequences and polynomials use n pairs ending at the one-tick state.
@@ -1060,8 +1060,8 @@ value Q.normSq (a : Q) := a.dot a
 value Q.re (a : Q) := sc a.w
 value Q.im (a : Q) : Q := .mk zero.w a.x a.y a.z
 -- The two neighbours of an imaginary axis in the order of the three ticks.
-value plane (f : Form) (k : Option θ) : Prod Axis Axis :=
-  let axis (r : Frame) := ι ((Form.row r).headD 1)
+value plane (f : Category) (k : Option θ) : Prod Axis Axis :=
+  let axis (r : Frame) := ι ((Category.row r).headD 1)
   match f with
   | .cons a (.cons b (.cons c .nil)) =>
     θ.phases (P := fun _ => Prod Axis Axis)
@@ -1074,7 +1074,7 @@ value Q.cross (a b : Q) : Q := Option.rec zero.w fun k =>
 
 -- The ordered basis is 1 2 3 i, followed by its negatives 5 ζ 7 ξ.
 -- Each column exchanges two signed coordinates of the original quaternion.
-value Quaternion.act (f : Form) (pos neg : A → A) (q : Quaternion A) : Quaternion A :=
+value Quaternion.act (f : Category) (pos neg : A → A) (q : Quaternion A) : Quaternion A :=
   let read (c : Char) :=
     cond (c.beq 5) (neg q.w) (cond (c.beq 'ζ') (neg q.x)
       (cond (c.beq 7) (neg q.y) (cond (c.beq 'ξ') (neg q.z) (pos (q (ι c))))))
@@ -1098,7 +1098,7 @@ value Q.plaquette (q v : Q) := (q.mul v).mul (q.conj.mul v.conj)
 
 open Primes.Memory (i) in
 value Q.block (n : Nat) : Q :=
-  let j := N.mul n (Form.width i)
+  let j := N.mul n (Category.width i)
   .mk (.var j) (.var j.succ) (.var j.succ.succ) (.var j.succ.succ.succ)
 
 -- Each variable occupies one consecutive block of the four memory positions.
@@ -1351,7 +1351,7 @@ value Q.sink := (lyap qa (.add (.mul (.neg (.num 4 3)) qa) (.mul .pure qa))).neg
 value ftn2_lyap_sink_sos (q p : HQ) := Q.nonneg (q.envAB p) .sink qa 8 3 rfl
 value ftn2_laver_self_dist := HQ.spin_dist
 
-value atFive {P : Type} : P → Staged (Form.period 5) P := Staged.mk
+value atFive {P : Type} : P → Staged (Category.period 5) P := Staged.mk
 
 value polarized_dn_completeness (P : Type) : Not0 (Not0 (Sum P (Not0 P))) :=
   fun h => h (.inr (fun p => h (.inl p)))
@@ -1518,7 +1518,7 @@ value hurwitz_laws :=
 value HQ.plus (a b : HQ) : HQ := fun i => (a i).sum (b i)
 value HQ.opp (a : HQ) : HQ := fun i => (a i).neg
 -- The second form reverses the signs complementary to its columns.
-value Quaternion.right (neg : A → A) (σ sign : Form) (p : Quaternion A) :=
+value Quaternion.right (neg : A → A) (σ sign : Category) (p : Quaternion A) :=
   act sign neg id (act σ id neg p)
 value HQ.rx : HQ → HQ := Quaternion.right Rat.neg σᵢ Adₖ
 value HQ.ry : HQ → HQ := Quaternion.right Rat.neg σⱼ Adᵢ

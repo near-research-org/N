@@ -21,7 +21,7 @@ The symbol `0` has the least order and counts as one point. The tick
 `12` has two points. Writing `0012` would give it four.
 
 Write `""` for a tick with no points. The quotes delimit an empty row
-and contribute no symbols. The [empty category](../Langlands/SetTheory/∅.lean)
+and contribute no symbols. The [empty category](../../Langlands/SetTheory/∅.lean)
 needs only the time prime `1`.
 
 ```lean
@@ -57,14 +57,14 @@ does not imply primality.
 In the opening example, one prime specifies the extent of memory and
 the other specifies the extent of time.
 
-The [memory prime 3](../Langlands/Primes/Memory/3.lean) spans
+The [memory prime 3](../../Langlands/Primes/Memory/3.lean) spans
 three points in one tick.
 
 ```text
 123
 ```
 
-The [time prime 2](../Langlands/Primes/Time/2.lean) spans
+The [time prime 2](../../Langlands/Primes/Time/2.lean) spans
 two ticks with one point each.
 
 ```text

@@ -6,23 +6,23 @@ value capacity (t m : Nat) : Nat :=
   t.recOn (motive := fun _ => Nat) 0 (fun _ total => total.add m)
 
 proof cost :=
-  let count (c : Form) := (symbols c).length
+  let count (c : Category) := (symbols c).length
   let le (a b : Nat) := Eq (a.blt b.succ) true
-  let fits (c : Form) (t m : Nat) := And (le c.period t) (le c.width m)
+  let fits (c : Category) (t m : Nat) := And (le c.period t) (le c.width m)
   let impossible (h : Eq false true) : False :=
     @Eq.ndrec Bool false (fun b => match b with | false => True | true => False) True.intro true h
 
   -- The same four symbols can meet different budgets.
   let line := Primes.Time.i
   let row := Primes.Memory.i
-  let square : Form := .cons (.cons "12".toList []) (.cons (.cons "3i".toList []) [])
-  have lost (decide : Nat → Prop) : Not (∀ c : Form, Eq c.valid true →
+  let square : Category := .cons (.cons "12".toList []) (.cons (.cons "3i".toList []) [])
+  have lost (decide : Nat → Prop) : Not (∀ c : Category, Eq c.valid true →
       And (decide (count c) → fits c 2 2) (fits c 2 2 → decide (count c))) :=
     fun h => impossible ((h line rfl).left ((h square rfl).right ⟨rfl,rfl⟩)).left
 
   -- Any total order must compare the two primes. Neither fits the other's budget.
   have incomparable {A : Type} (order : A → A → Prop) (total : ∀ a b, Or (order a b) (order b a))
-      (score : Form → A) : Not (∀ a b : Form, Eq a.valid true → Eq b.valid true →
+      (score : Category → A) : Not (∀ a b : Category, Eq a.valid true → Eq b.valid true →
         order (score a) (score b) → fits a b.period b.width) :=
     fun h => Or.rec (fun u => impossible (h line row rfl rfl u).left)
       (fun u => impossible (h row line rfl rfl u).right) (total (score line) (score row))
@@ -71,9 +71,9 @@ proof cost :=
       let w := (cond d ys xs).length
       And (le xs.length w) (le ys.length w))
       (fun e => ⟨refl _,cmp.right e⟩) (fun e => ⟨cmp.left e,refl _⟩) rfl
-  have widths (f : Frame) (fs : Form) :
-      And (le (Form.row f).length (Form.width (.cons f fs))) (le fs.width (Form.width (.cons f fs))) :=
-    peak (Form.row f) _
+  have widths (f : Frame) (fs : Category) :
+      And (le (Category.row f).length (Category.width (.cons f fs))) (le fs.width (Category.width (.cons f fs))) :=
+    peak (Category.row f) _
 
   -- A row and a suffix fit together. Equality forces both to fill their parts.
   have join (xs ys : List Char) (m k : Nat) (h : le xs.length m) (g : le ys.length k) :
@@ -97,11 +97,11 @@ proof cost :=
 
   -- A positive memory budget can only be saturated by using all the ticks
   -- and filling each row. The empty traversal still has width zero.
-  let full (c : Form) (t m : Nat) := And (Eq c.period t)
-    (And (Ne t 0 → Eq c.width m) (Eq (c.map fun f => (Form.row f).length) (c.map fun _ => m)))
-  let bound (c : Form) (t m : Nat) := And (le (count c) (capacity t m))
+  let full (c : Category) (t m : Nat) := And (Eq c.period t)
+    (And (Ne t 0 → Eq c.width m) (Eq (c.map fun f => (Category.row f).length) (c.map fun _ => m)))
+  let bound (c : Category) (t m : Nat) := And (le (count c) (capacity t m))
     (Eq (count c) (capacity t m) → Ne m 0 → full c t m)
-  have limit (c : Form) (t m : Nat) : fits c t m → bound c t m :=
+  have limit (c : Category) (t m : Nat) : fits c t m → bound c t m :=
     c.recOn (motive := fun q => ∀ n, fits q n m → bound q n m)
       (fun n _ => match n with
         | .zero => ⟨rfl,fun _ _ => ⟨rfl,fun h => False.elim (h rfl),rfl⟩⟩
@@ -113,15 +113,15 @@ proof cost :=
         | .succ j =>
           let w := widths f fs
           let tail := ih j ⟨h.left,trans _ _ _ w.right h.right⟩
-          let add := join (Form.row f) (symbols fs) m (capacity j m)
+          let add := join (Category.row f) (symbols fs) m (capacity j m)
             (trans _ _ _ w.left h.right) tail.left
           ⟨add.left,fun e pos =>
             let widthsEq := add.right e
             let rest := tail.right widthsEq.right pos
             ⟨congrArg Nat.succ rest.left,
-             fun _ => antisym _ _ h.right (Eq.subst (motive := fun i => le i (Form.width (.cons f fs)))
+             fun _ => antisym _ _ h.right (Eq.subst (motive := fun i => le i (Category.width (.cons f fs)))
                widthsEq.left w.left),
-             show Eq (List.cons (Form.row f).length (fs.map fun a => (Form.row a).length))
+             show Eq (List.cons (Category.row f).length (fs.map fun a => (Category.row a).length))
                  (List.cons m (fs.map fun _ => m)) from
                congr (congrArg List.cons widthsEq.left) rest.right.right⟩⟩) t
 
@@ -130,7 +130,7 @@ proof cost :=
   have more (a b : Nat) (h : Not (le b a)) : lt a b :=
     (a.blt b).recOn (motive := fun d => Eq (a.blt b) d → lt a b)
       (fun e => False.elim (h ((compare a b).right e))) id rfl
-  have tradeoff (c : Form) (t m : Nat) (time : Ne t 0) (memory : Ne m 0)
+  have tradeoff (c : Category) (t m : Nat) (time : Ne t 0) (memory : Ne m 0)
       (packed : Eq (count c) (capacity t m)) :
       And (lt c.period t → lt m c.width) (lt c.width m → lt t c.period) :=
     let tight (h : fits c t m) := (limit c t m h).right packed memory
@@ -142,7 +142,7 @@ proof cost :=
        strict m (Eq.subst (motive := fun n => lt n m) e narrower)⟩
 
   -- With slack, 12 | 3 | i can become 12 | 3i at the same peak width.
-  let ragged : Form :=
+  let ragged : Category :=
     .cons (.cons "12".toList []) (.cons (.cons "3".toList []) (.cons (.cons "i".toList []) []))
   have slack : And (Eq ragged.valid true) (And (Eq square.valid true)
       (And (Eq (symbols ragged) (symbols square))
