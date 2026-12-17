@@ -17,6 +17,7 @@ roots = [
   "Foundations.ZFC.«∅»",
   "Foundations.ZFC.EmptySet",
   "Foundations.ZFC.PowerSet",
+  "Foundations.ZFC.Union",
   "Foundations.ZFC.Ordinal",
   "Foundations.ZFC.Cardinality",
   "Information", "Cost", "Natural", "Naturals"
