@@ -1,3 +1,4 @@
+import Composites.«2».χ
 import Composites.«3».ε
 import Primes.i
 
@@ -1031,9 +1032,25 @@ def ZInt.sq_eq_zero_of_mul {a : ZInt} (h : Eq (mul a a) ZInt.zero) : Eq a ZInt.z
 
 /-! ## 3. Exact Constructive Rationals (`QRat`) over `ZInt` & `Pos` -/
 
-structure QRat where
-  num : ZInt
+structure Fraction (A : Type) where
+  num : A
   den : Pos
+
+-- Each tick of χ selects a numerator and the opposite denominator.
+def Fraction.cross {A B : Type} (scale : A → ZInt → A) (combine : A → A → B)
+    (a b : Fraction A) : B :=
+  let inputs := [(1, a), (2, b)]
+  let product (t : Nat) : Option A := do
+    let [[n, d]] := χ.tick t | none
+    let x ← inputs.lookup n
+    let y ← inputs.lookup d
+    return scale x.num (ZInt.pos y.den)
+  combine ((product 0).get rfl) ((product 1).get rfl)
+
+abbrev QRat := Fraction ZInt
+abbrev QRat.mk := @Fraction.mk ZInt
+
+def QRat.cross {B : Type} (f : ZInt → ZInt → B) := Fraction.cross ZInt.mul f
 
 def QRat.denZ (a : QRat) : ZInt := ZInt.pos a.den
 
@@ -1048,7 +1065,7 @@ def QRat.rat (n : ZInt) (d : Pos) : QRat := QRat.mk n d
 def QRat.neg (a : QRat) : QRat := QRat.mk (ZInt.negOp a.num) a.den
 
 def QRat.add (a b : QRat) : QRat :=
-  QRat.mk (ZInt.add (ZInt.mul a.num (QRat.denZ b)) (ZInt.mul b.num (QRat.denZ a))) (Pos.mul a.den b.den)
+  QRat.mk (QRat.cross ZInt.add a b) (Pos.mul a.den b.den)
 
 def QRat.sub (a b : QRat) : QRat := QRat.add a (QRat.neg b)
 
@@ -1065,8 +1082,8 @@ def QRat.pow (a : QRat) : PNat -> QRat
   | PNat.zero => QRat.one
   | PNat.succ k => QRat.mul a (QRat.pow a k)
 
-def QRat.Eqv (a b : QRat) : Prop := Eq (ZInt.mul a.num (QRat.denZ b)) (ZInt.mul b.num (QRat.denZ a))
-def QRat.Le (a b : QRat) : Prop := ZInt.le (ZInt.mul a.num (QRat.denZ b)) (ZInt.mul b.num (QRat.denZ a))
+def QRat.Eqv (a b : QRat) : Prop := QRat.cross Eq a b
+def QRat.Le (a b : QRat) : Prop := QRat.cross ZInt.le a b
 
 def QRat.eqv_refl (a : QRat) : QRat.Eqv a a := Eq.refl _
 def QRat.eqv_symm {a b : QRat} (h : QRat.Eqv a b) : QRat.Eqv b a := Eq.symm h
@@ -1828,9 +1845,13 @@ def ipMul_sound (vars : PNat -> QRat) (a b : IntPoly) :
 
 /-! ## 5. Shared-Denominator Rational Polynomials (`QPoly`) -/
 
-structure QPoly where
-  den : Pos
-  terms : IntPoly
+abbrev QPoly := Fraction IntPoly
+
+@[match_pattern] def QPoly.mk (d : Pos) (ts : IntPoly) : QPoly := ⟨ts, d⟩
+def QPoly.terms (p : QPoly) := p.num
+
+def QPoly.cross {B : Type} (f : IntPoly → IntPoly → B) :=
+  Fraction.cross (fun ts d => ipScale d ts) f
 
 def QPoly.eval (vars : PNat -> QRat) (p : QPoly) : QRat :=
   QRat.divPos (evalIntPoly vars p.terms) p.den
@@ -1895,9 +1916,7 @@ def QPoly.add (p q : QPoly) : QPoly :=
     | _ =>
       match Pos.beq p.den q.den with
       | Bool.true => QPoly.mkClean p.den (ipAdd p.terms q.terms)
-      | Bool.false =>
-        QPoly.mkClean (Pos.mul p.den q.den)
-          (ipAdd (ipScale (ZInt.pos q.den) p.terms) (ipScale (ZInt.pos p.den) q.terms))
+      | Bool.false => QPoly.mkClean (Pos.mul p.den q.den) (QPoly.cross ipAdd p q)
 
 def QPoly.add_sound (vars : PNat -> QRat) :
     forall (p q : QPoly), QRat.Eqv (QPoly.eval vars (QPoly.add p q)) (QRat.add (QPoly.eval vars p) (QPoly.eval vars q))
@@ -1908,13 +1927,15 @@ def QPoly.add_sound (vars : PNat -> QRat) :
   | QPoly.mk dp (List.cons pt pts), QPoly.mk dq (List.cons qt qts) =>
     let pts' := List.cons pt pts
     let qts' := List.cons qt qts
+    let p := QPoly.mk dp pts'
+    let q := QPoly.mk dq qts'
     have go : forall (b : Bool), Eq (Pos.beq dp dq) b ->
         QRat.Eqv
           (QPoly.eval vars
             (match b with
              | Bool.true => QPoly.mkClean dp (ipAdd pts' qts')
-             | Bool.false => QPoly.mkClean (Pos.mul dp dq) (ipAdd (ipScale (ZInt.pos dq) pts') (ipScale (ZInt.pos dp) qts'))))
-          (QRat.add (QPoly.eval vars (QPoly.mk dp pts')) (QPoly.eval vars (QPoly.mk dq qts'))) :=
+             | Bool.false => QPoly.mkClean (Pos.mul dp dq) (QPoly.cross ipAdd p q)))
+          (QRat.add (QPoly.eval vars p) (QPoly.eval vars q)) :=
       fun b hb =>
         match b, hb with
         | Bool.true, hb =>
@@ -1983,31 +2004,25 @@ def QPoly.pow_sound (vars : PNat -> QRat) (p : QPoly) :
 def QPoly.eqCheck (p q : QPoly) : Bool :=
   match Pos.beq p.den q.den with
   | Bool.true => intPolyBeq p.terms q.terms
-  | Bool.false =>
-    intPolyBeq (ipScale (ZInt.pos q.den) p.terms) (ipScale (ZInt.pos p.den) q.terms)
+  | Bool.false => QPoly.cross intPolyBeq p q
 
 def QPoly.eqCheck_sound (vars : PNat -> QRat) (p q : QPoly) (h : Eq (QPoly.eqCheck p q) Bool.true) :
     QRat.Eqv (QPoly.eval vars p) (QPoly.eval vars q) :=
   have go : forall (b : Bool), Eq (Pos.beq p.den q.den) b ->
       Eq (match b with
           | Bool.true => intPolyBeq p.terms q.terms
-          | Bool.false => intPolyBeq (ipScale (ZInt.pos q.den) p.terms) (ipScale (ZInt.pos p.den) q.terms)) Bool.true ->
+          | Bool.false => QPoly.cross intPolyBeq p q) Bool.true ->
       QRat.Eqv (QPoly.eval vars p) (QPoly.eval vars q) :=
     fun b hb h0 =>
       match b, hb, h0 with
       | Bool.true, hb, h0 =>
         have hd : Eq p.den q.den := Pos.beq_eq p.den q.den hb
         have ht : Eq p.terms q.terms := intPolyBeq_eq p.terms q.terms h0
-        have hpq : Eq p q :=
-          match p, q, hd, ht with
-          | QPoly.mk _dp _pts, QPoly.mk _dq _qts, hd, ht => congrArg2 QPoly.mk hd ht
+        have hpq : Eq p q := congrArg2 QPoly.mk hd ht
         Eq.subst (motive := fun x => QRat.Eqv (QPoly.eval vars p) (QPoly.eval vars x)) hpq (QRat.eqv_refl _)
       | Bool.false, _, h0 =>
-        have ht : Eq (ipScale (ZInt.pos q.den) p.terms) (ipScale (ZInt.pos p.den) q.terms) :=
-          intPolyBeq_eq _ _ h0
-        have hev : Eq (evalIntPoly vars (ipScale (ZInt.pos q.den) p.terms))
-                      (evalIntPoly vars (ipScale (ZInt.pos p.den) q.terms)) :=
-          congrArg (evalIntPoly vars) ht
+        have ht : QPoly.cross Eq p q := intPolyBeq_eq _ _ h0
+        have hev := congrArg (evalIntPoly vars) ht
         have s1 := ipScale_sound vars (ZInt.pos q.den) p.terms
         have s2 := ipScale_sound vars (ZInt.pos p.den) q.terms
         have s3 : QRat.Eqv (QRat.mul (QRat.ofZInt (ZInt.pos q.den)) (evalIntPoly vars p.terms))
@@ -2017,17 +2032,11 @@ def QPoly.eqCheck_sound (vars : PNat -> QRat) (p q : QPoly) (h : Eq (QPoly.eqChe
               (Eq.symm hev) s2)
         let ep := evalIntPoly vars p.terms
         let eq_ := evalIntPoly vars q.terms
-        have hl : Eq (ZInt.mul ep.num (ZInt.mul (QRat.denZ eq_) (ZInt.pos q.den)))
-                     (ZInt.mul (ZInt.mul (ZInt.pos q.den) ep.num) (QRat.denZ eq_)) :=
-          Eq.trans (congrArg (ZInt.mul ep.num) (ZInt.mul_comm (QRat.denZ eq_) (ZInt.pos q.den)))
-            (Eq.trans (Eq.symm (ZInt.mul_assoc ep.num (ZInt.pos q.den) (QRat.denZ eq_)))
-              (congrArg (fun t => ZInt.mul t (QRat.denZ eq_)) (ZInt.mul_comm ep.num (ZInt.pos q.den))))
-        have hr : Eq (ZInt.mul eq_.num (ZInt.mul (QRat.denZ ep) (ZInt.pos p.den)))
-                     (ZInt.mul (ZInt.mul (ZInt.pos p.den) eq_.num) (QRat.denZ ep)) :=
-          Eq.trans (congrArg (ZInt.mul eq_.num) (ZInt.mul_comm (QRat.denZ ep) (ZInt.pos p.den)))
-            (Eq.trans (Eq.symm (ZInt.mul_assoc eq_.num (ZInt.pos p.den) (QRat.denZ ep)))
-              (congrArg (fun t => ZInt.mul t (QRat.denZ ep)) (ZInt.mul_comm eq_.num (ZInt.pos p.den))))
-        Eq.trans hl (Eq.trans s3 (Eq.symm hr))
+        have side (x y d : ZInt) : Eq (ZInt.mul x (ZInt.mul y d)) (ZInt.mul (ZInt.mul d x) y) :=
+          Eq.trans (Eq.symm (ZInt.mul_assoc x y d))
+            (Eq.trans (ZInt.mul_comm (ZInt.mul x y) d) (Eq.symm (ZInt.mul_assoc d x y)))
+        Eq.trans (side ep.num (QRat.denZ eq_) (ZInt.pos q.den))
+          (Eq.trans s3 (Eq.symm (side eq_.num (QRat.denZ ep) (ZInt.pos p.den))))
   go (Pos.beq p.den q.den) (Eq.refl _) h
 
 /-! ## 6. 4D Hurwitz Quaternions (`HQ`) over `QRat` -/
