@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Format and lint staged Lean files. Pass paths to work on disk without staging."""
+"""Format Lean headers and lint staged Lean and Lake files. Pass paths to work on disk without staging."""
 import os
 import re
 import subprocess
 import sys
+try:
+    import tomllib
+except ImportError:
+    from pip._vendor import tomli as tomllib
 from pathlib import Path
 
 
@@ -75,9 +79,75 @@ def lint(path, source):
             yield f"{path}:{line}: configure Lean options in lakefile.toml"
 
 
+# Require the project policy even if a target uses a dotted or inline table.
+required = {
+    **dict.fromkeys("""
+        warningAsError warn.sorry cbv.warning grind.warning checkBinderAnnotations
+        compiler.checkMeta simp.rfl.checkTransparency structure.strictResolutionOrder
+        structureDiamondWarning linter.all linter.extra linter.missingDocs
+        linter.csimpNoncomputable linter.tacticCheckInstances
+        linter.unusedVariables.analyzeTactics
+    """.split(), True),
+    **dict.fromkeys("""
+        autoImplicit relaxedAutoImplicit allowUnsafeReducibility compiler.relaxedMetaCheck
+    """.split(), False),
+}
+codegen = {"genCtorIdx": False, "genInjectivity": False,
+           "backward.match.sparseCases": False}
+
+
+def options(table, prefix=""):
+    for key, value in table.items():
+        name = prefix + key
+        if isinstance(value, dict):
+            yield from options(value, name + ".")
+        else:
+            yield name, value
+
+
+def lint_config(path, source):
+    try:
+        config = tomllib.loads(source)
+    except ValueError as exc:
+        yield f"{path}: {exc}"
+        return
+    if path.resolve() == Path("lakefile.toml").resolve():
+        if config.get("moreLeanArgs") != ["--trust=0"]:
+            yield f"{path}: require --trust=0 with no additional compiler arguments"
+        root = dict(options(config.get("leanOptions", {})))
+        for name, expected in required.items():
+            if root.get(name) is not expected:
+                yield f"{path}: require {name} = {str(expected).lower()}"
+
+    def visit(table, scope):
+        for key, value in table.items():
+            if key in ("leanOptions", "moreServerOptions", "lintOptions"):
+                allowed = required.copy()
+                if scope == "lean_lib" and table.get("name") in ("N", "FTN"):
+                    allowed.update(codegen)
+                if scope == "lean_lib" and table.get("name") == "FTN":
+                    allowed.update(maxRecDepth=65536, maxHeartbeats=2000000)
+                for name, setting in options(value):
+                    if name not in allowed or setting != allowed[name] or type(setting) is not type(allowed[name]):
+                        yield f"{path}: unapproved {scope} option {name} = {setting}"
+            elif key in ("moreLeanArgs", "weakLeanArgs", "moreServerArgs", "moreGlobalServerArgs"):
+                if table is not config or key != "moreLeanArgs" or value != ["--trust=0"]:
+                    yield f"{path}: unapproved compiler arguments in {scope}.{key}"
+            elif isinstance(value, dict):
+                yield from visit(value, key)
+            elif isinstance(value, list):
+                for item in value:
+                    if isinstance(item, dict):
+                        yield from visit(item, key)
+
+    yield from visit(config, "package")
+
+
 staged = len(sys.argv) == 1
 if staged:
-    names = git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z", "--", "*.lean")
+    names = git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z", "--", "*.lean", "*.toml")
+    if not git("ls-files", "--stage", "--", "lakefile.toml").startswith(b"100"):
+        sys.exit("lakefile.toml must remain a regular tracked file")
     paths = [Path(os.fsdecode(name)) for name in names.split(b"\0") if name]
 else:
     paths = [Path(name) for name in sys.argv[1:]]
@@ -85,16 +155,19 @@ else:
 changes = []
 errors = []
 for path in paths:
-    if path.suffix != ".lean":
+    if path.suffix not in (".lean", ".toml"):
         continue
     if staged:
         mode = git("--literal-pathspecs", "ls-files", "-s", "--", str(path))
         if not mode.startswith(b"100"):
             continue
     elif path.is_symlink() or not path.is_file():
-        sys.exit(f"{path}: expected a regular Lean file")
+        sys.exit(f"{path}: expected a regular file")
     data = git("show", ":" + str(path)) if staged else path.read_bytes()
     source = data.decode("utf-8")
+    if path.suffix == ".toml":
+        errors.extend(lint_config(path, source))
+        continue
     errors.extend(lint(path, source))
     formatted = format_header(source).encode("utf-8")
     if formatted != data:

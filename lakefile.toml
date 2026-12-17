@@ -1,5 +1,5 @@
 name = "ftn"
-# Use the runtime names for the primitives in the import-free kernel.
+# Use the runtime names for the primitives in the import-free foundation.
 bootstrap = true
 defaultTargets = ["Primes", "Langlands", "Foundations"]
 moreLeanArgs = ["--trust=0"]
@@ -56,8 +56,24 @@ roots = [
 [[lean_lib]]
 name = "N"
 srcDir = "Foundations/ToN"
+roots = ["N"]
+
+[lean_lib.leanOptions]
+genCtorIdx = false
+genInjectivity = false
+backward.match.sparseCases = false
+
+[[lean_lib]]
+name = "FTN"
+srcDir = "Foundations/ToN"
 roots = ["Kernel", "FTN"]
-leanOptions = { genCtorIdx = false, genInjectivity = false, backward.match.sparseCases = false, maxRecDepth = 65536, maxHeartbeats = 2000000 }
+
+[lean_lib.leanOptions]
+genCtorIdx = false
+genInjectivity = false
+backward.match.sparseCases = false
+maxRecDepth = 65536
+maxHeartbeats = 2000000
 
 [[lean_lib]]
 name = "Hilbert"
