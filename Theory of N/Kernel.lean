@@ -4,23 +4,23 @@ namespace N
 
 -- Check declaration headers only. Instances of imported classes remain available.
 open Lean in
-def rejectDeclarations : Macro := fun stx => do
-  let cmds := if stx.isOfKind ``Parser.Command.mutual then stx[1].getArgs else #[stx]
-  for cmd in cmds do
-    if cmd.isOfKind ``Parser.Command.classAbbrev || cmd[1].isOfKind ``Parser.Command.classInductive ||
-        cmd[1][0].isOfKind ``Parser.Command.classTk then
-      Macro.throwErrorAt cmd "class declarations are disabled in N"
-    if cmd[1][0].isOfKind ``Parser.Command.structureTk then
-      Macro.throwErrorAt cmd "structure declarations are disabled in N"
-    let attrs := if cmd.isOfKind ``Parser.Command.attribute then cmd[2] else cmd[0]
-    if let some attr := attrs.find? (·.isOfKind ``Parser.Attr.class) then
-      Macro.throwErrorAt attr "class declarations are disabled in N"
-    if cmd.getHeadInfo matches .original .. then
-      if cmd[1].isOfKind ``Parser.Command.instance ||
-          (cmd.isOfKind ``Parser.Command.deriving && cmd[2].getAtomVal == "instance") then
-        Macro.throwErrorAt cmd "instance declarations are disabled in N"
-      if let some attr := attrs.find? (·.isOfKind ``Parser.Attr.instance) then
-        Macro.throwErrorAt attr "instance declarations are disabled in N"
+def rejectDeclarations : Macro := fun cmd => do
+  if cmd.isOfKind ``Parser.Command.mutual then
+    Macro.throwErrorAt cmd "mutual declarations are disabled in N"
+  if cmd.isOfKind ``Parser.Command.classAbbrev || cmd[1].isOfKind ``Parser.Command.classInductive ||
+      cmd[1][0].isOfKind ``Parser.Command.classTk then
+    Macro.throwErrorAt cmd "class declarations are disabled in N"
+  if cmd[1][0].isOfKind ``Parser.Command.structureTk then
+    Macro.throwErrorAt cmd "structure declarations are disabled in N"
+  let attrs := if cmd.isOfKind ``Parser.Command.attribute then cmd[2] else cmd[0]
+  if let some attr := attrs.find? (·.isOfKind ``Parser.Attr.class) then
+    Macro.throwErrorAt attr "class declarations are disabled in N"
+  if cmd.getHeadInfo matches .original .. then
+    if cmd[1].isOfKind ``Parser.Command.instance ||
+        (cmd.isOfKind ``Parser.Command.deriving && cmd[2].getAtomVal == "instance") then
+      Macro.throwErrorAt cmd "instance declarations are disabled in N"
+    if let some attr := attrs.find? (·.isOfKind ``Parser.Attr.instance) then
+      Macro.throwErrorAt attr "instance declarations are disabled in N"
   Macro.throwUnsupported
 
 -- Start in the kernel's namespace on the first unqualified source declaration.
