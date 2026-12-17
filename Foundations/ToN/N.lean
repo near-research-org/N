@@ -19,7 +19,7 @@ def lcVoid : Type := Unit
 inductive Eq {alpha : Sort «1»} : alpha -> alpha -> Prop where
   | refl (a : alpha) : Eq a a
 
-def Eq.ndrec.{motiveTick, indexTick} {alpha : Sort indexTick} {a : alpha} {motive : alpha -> Sort motiveTick} (m : motive a) {b : alpha} (h : Eq a b) : motive b :=
+def Eq.ndrec {alpha : Sort «2»} {a : alpha} {motive : alpha -> Sort «1»} (m : motive a) {b : alpha} (h : Eq a b) : motive b :=
   h.rec m
 
 theorem Eq.subst {alpha : Sort «1»} {motive : alpha -> Prop} {a b : alpha} (h1 : Eq a b) (h2 : motive a) : motive b :=
