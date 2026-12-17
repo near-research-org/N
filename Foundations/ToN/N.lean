@@ -2,9 +2,9 @@ prelude
 
 noncomputable section
 
-universe «1» «2» «3»
+universe «0» «1» «2»
 
-inductive PUnit : Type «1» where
+inductive PUnit : Type «0» where
   | unit : PUnit
 
 def Unit : Type := PUnit
@@ -14,41 +14,41 @@ def lcErased : Type := Unit
 def lcAny : Type := Unit
 def lcVoid : Type := Unit
 
-@[inline, implicit_reducible] def id {alpha : Sort «1»} (a : alpha) : alpha := a
+@[inline, implicit_reducible] def id {alpha : Sort «0»} (a : alpha) : alpha := a
 
-inductive Eq {alpha : Sort «1»} : alpha -> alpha -> Prop where
+inductive Eq {alpha : Sort «0»} : alpha -> alpha -> Prop where
   | refl (a : alpha) : Eq a a
 
-def Eq.ndrec {alpha : Sort «2»} {a : alpha} {motive : alpha -> Sort «1»} (m : motive a) {b : alpha} (h : Eq a b) : motive b :=
+def Eq.ndrec {alpha : Sort «1»} {a : alpha} {motive : alpha -> Sort «0»} (m : motive a) {b : alpha} (h : Eq a b) : motive b :=
   h.rec m
 
-theorem Eq.subst {alpha : Sort «1»} {motive : alpha -> Prop} {a b : alpha} (h1 : Eq a b) (h2 : motive a) : motive b :=
+theorem Eq.subst {alpha : Sort «0»} {motive : alpha -> Prop} {a b : alpha} (h1 : Eq a b) (h2 : motive a) : motive b :=
   Eq.ndrec h2 h1
 
-def cast {alpha beta : Sort «1»} (h : Eq alpha beta) (a : alpha) : beta :=
-  @Eq.ndrec (Sort «1») alpha (fun x => x) a beta h
+def cast {alpha beta : Sort «0»} (h : Eq alpha beta) (a : alpha) : beta :=
+  @Eq.ndrec (Sort «0») alpha (fun x => x) a beta h
 
-theorem Eq.symm {alpha : Sort «1»} {a b : alpha} (h : Eq a b) : Eq b a :=
+theorem Eq.symm {alpha : Sort «0»} {a b : alpha} (h : Eq a b) : Eq b a :=
   h.rec (Eq.refl a)
 
-theorem Eq.trans {alpha : Sort «1»} {a b c : alpha} (h1 : Eq a b) (h2 : Eq b c) : Eq a c :=
+theorem Eq.trans {alpha : Sort «0»} {a b c : alpha} (h1 : Eq a b) (h2 : Eq b c) : Eq a c :=
   h2.rec h1
 
-theorem congrArg {alpha : Sort «1»} {beta : Sort «2»} {a1 a2 : alpha} (f : alpha -> beta) (h : Eq a1 a2) : Eq (f a1) (f a2) :=
+theorem congrArg {alpha : Sort «0»} {beta : Sort «1»} {a1 a2 : alpha} (f : alpha -> beta) (h : Eq a1 a2) : Eq (f a1) (f a2) :=
   h.rec (Eq.refl (f a1))
 
-theorem congr {alpha : Sort «1»} {beta : Sort «2»} {f1 f2 : alpha -> beta} {a1 a2 : alpha} (h1 : Eq f1 f2) (h2 : Eq a1 a2) : Eq (f1 a1) (f2 a2) :=
+theorem congr {alpha : Sort «0»} {beta : Sort «1»} {f1 f2 : alpha -> beta} {a1 a2 : alpha} (h1 : Eq f1 f2) (h2 : Eq a1 a2) : Eq (f1 a1) (f2 a2) :=
   h1.rec (h2.rec (Eq.refl (f1 a1)))
 
-inductive HEq : {alpha : Sort «1»} -> alpha -> {beta : Sort «1»} -> beta -> Prop where
-  | refl {alpha : Sort «1»} (a : alpha) : HEq a a
+inductive HEq : {alpha : Sort «0»} -> alpha -> {beta : Sort «0»} -> beta -> Prop where
+  | refl {alpha : Sort «0»} (a : alpha) : HEq a a
 
-theorem eq_of_heq {alpha : Sort «1»} {a a' : alpha} (h : HEq a a') : Eq a a' :=
-  have : (alpha beta : Sort «1») -> (a : alpha) -> (b : beta) -> HEq a b -> (h : Eq alpha beta) -> Eq (cast h a) b :=
+theorem eq_of_heq {alpha : Sort «0»} {a a' : alpha} (h : HEq a a') : Eq a a' :=
+  have : (alpha beta : Sort «0») -> (a : alpha) -> (b : beta) -> HEq a b -> (h : Eq alpha beta) -> Eq (cast h a) b :=
     fun _ _ _ _ h1 => h1.rec (fun _ => Eq.refl _)
   this alpha alpha a a' h (Eq.refl _)
 
-theorem heq_of_eq {alpha : Sort «1»} {a a' : alpha} (h : Eq a a') : HEq a a' :=
+theorem heq_of_eq {alpha : Sort «0»} {a a' : alpha} (h : Eq a a') : HEq a a' :=
   Eq.subst h (HEq.refl a)
 
 inductive True : Prop where
@@ -56,7 +56,7 @@ inductive True : Prop where
 
 inductive False : Prop where
 
-def False.elim {C : Sort «1»} (h : False) : C :=
+def False.elim {C : Sort «0»} (h : False) : C :=
   h.rec
 
 structure And (a b : Prop) : Prop where
@@ -75,9 +75,9 @@ inductive Or (a b : Prop) : Prop where
 
 def Not (a : Prop) : Prop := a -> False
 
-def Ne {alpha : Sort «1»} (a b : alpha) : Prop := Not (Eq a b)
+def Ne {alpha : Sort «0»} (a b : alpha) : Prop := Not (Eq a b)
 
-structure Sigma (α : Type «1») (β : α → Sort «2») where
+structure Sigma (α : Type «0») (β : α → Sort «1») where
   fst : α
   snd : β fst
 
@@ -91,19 +91,19 @@ inductive Bool where
 
 export Bool (true false)
 
-inductive List (α : Type «1») where
+inductive List (α : Type «0») where
   | nil
   | cons (head : α) (tail : List α)
 
-inductive Option (α : Type «1») where
+inductive Option (α : Type «0») where
   | none
   | some (val : α)
 export Option (none some)
 
-def Prod (α : Type «1») (β : Type «2») := Sigma α (fun _ => β)
-@[match_pattern] def Prod.mk {α : Type «1»} {β : Type «2»} (x : α) (y : β) : Prod α β := ⟨x, y⟩
+def Prod (α : Type «0») (β : Type «1») := Sigma α (fun _ => β)
+@[match_pattern] def Prod.mk {α : Type «0»} {β : Type «1»} (x : α) (y : β) : Prod α β := ⟨x, y⟩
 
-structure PProd (alpha : Sort «1») (beta : Sort «2») where
+structure PProd (alpha : Sort «0») (beta : Sort «1») where
   fst : alpha
   snd : beta
 
@@ -118,7 +118,7 @@ structure String where
 @[extern "lean_string_mk"] def String.ofList (l : List Char) : String := ⟨l⟩
 @[extern "lean_string_data"] def String.toList (s : @& String) : List Char := s.data
 
-class OfNat (α : Type «1») (n : Nat) where
+class OfNat (α : Type «0») (n : Nat) where
   ofNat : α
 @[default_instance] instance instOfNatNat (n : Nat) : OfNat Nat n where
   ofNat := n
@@ -128,39 +128,39 @@ class OfNat (α : Type «1») (n : Nat) where
     (fun m => m.casesOn true (fun _ => false))
     (fun _ eq m => m.casesOn false eq) b
 
-def cond {α : Sort «1»} (b : Bool) (yes no : α) : α := b.casesOn no yes
+def cond {α : Sort «0»} (b : Bool) (yes no : α) : α := b.casesOn no yes
 
-theorem rfl {α : Sort «1»} {x : α} : Eq x x := Eq.refl x
+theorem rfl {α : Sort «0»} {x : α} : Eq x x := Eq.refl x
 
-def Option.map {α : Type «1»} {β : Type «2»} (f : α → β) : Option α → Option β
+def Option.map {α : Type «0»} {β : Type «1»} (f : α → β) : Option α → Option β
   | .none => .none
   | .some a => .some (f a)
 
-def Option.isNone {α : Type «1»} : Option α → Bool
+def Option.isNone {α : Type «0»} : Option α → Bool
   | .none => true
   | .some _ => false
 
-def List.map {α : Type «1»} {β : Type «2»} (f : α → β) : List α → List β :=
+def List.map {α : Type «0»} {β : Type «1»} (f : α → β) : List α → List β :=
   List.rec .nil (fun x _ tail => .cons (f x) tail)
 
-def Function.comp {α : Type «1»} {β : Type «2»} {γ : Type «3»} (f : β → γ) (g : α → β) (a : α) := f (g a)
+def Function.comp {α : Type «0»} {β : Type «1»} {γ : Type «2»} (f : β → γ) (g : α → β) (a : α) := f (g a)
 
 @[extern "lean_nat_add"] def Nat.add (n m : Nat) : Nat := Nat.rec n (fun _ k => k.succ) m
 
-def List.length {α : Type «1»} : List α → Nat :=
+def List.length {α : Type «0»} : List α → Nat :=
   List.rec 0 (fun _ _ n => n.succ)
 
 def Bool.and (a b : Bool) : Bool := a.casesOn false b
 def Bool.not (a : Bool) : Bool := a.casesOn true false
 
-def List.append {α : Type «1»} : List α → List α → List α :=
+def List.append {α : Type «0»} : List α → List α → List α :=
   List.rec (fun ys => ys) (fun x _ append ys => .cons x (append ys))
 
-def List.flatten {α : Type «1»} : List (List α) → List α :=
+def List.flatten {α : Type «0»} : List (List α) → List α :=
   List.rec .nil (fun xs _ tail => xs.append tail)
-def List.headD {α : Type «1»} (xs : List α) (d : α) : α := xs.casesOn d (fun x _ => x)
-def List.rotate {α : Type «1»} (xs : List α) : List α := xs.casesOn .nil (fun x rest => rest.append (.cons x .nil))
-def List.equalBy {α : Type «1»} (eq : α → α → Bool) : List α → List α → Bool :=
+def List.headD {α : Type «0»} (xs : List α) (d : α) : α := xs.casesOn d (fun x _ => x)
+def List.rotate {α : Type «0»} (xs : List α) : List α := xs.casesOn .nil (fun x rest => rest.append (.cons x .nil))
+def List.equalBy {α : Type «0»} (eq : α → α → Bool) : List α → List α → Bool :=
   List.rec (motive := fun _ => List α → Bool)
     (fun ys => ys.casesOn true (fun _ _ => false))
     (fun x _ same ys => ys.casesOn false (fun y rest => (eq x y).and (same rest)))
@@ -176,7 +176,7 @@ def Fin (n : Nat) := Sigma Nat (fun i => Eq (i.blt n) true)
 def Fin.val {n : Nat} (i : Fin n) : Nat := i.1
 theorem Fin.isLt {n : Nat} (i : Fin n) : Eq (i.val.blt n) true := i.2
 
-def List.get {α : Type «1»} : (xs : List α) → Fin xs.length → α :=
+def List.get {α : Type «0»} : (xs : List α) → Fin xs.length → α :=
   List.rec (motive := fun xs => Fin xs.length → α)
     (fun i => False.elim (@Eq.ndrec Bool false
       (fun b => match b with | false => True | true => False) True.intro true
@@ -186,7 +186,7 @@ def List.get {α : Type «1»} : (xs : List α) → Fin xs.length → α :=
       (motive := fun n => Eq (Nat.blt n xs.length.succ) true → α)
       (fun _ => x) (fun n h => get ⟨n, h⟩) i.2)
 
-def Option.get {α : Type «1»} : (o : Option α) → Eq o.isNone false → α
+def Option.get {α : Type «0»} : (o : Option α) → Eq o.isNone false → α
   | .some a, _ => a
   | .none, h => False.elim (@Eq.ndrec Bool false (fun b => match b with | false => True | true => False) True.intro true h.symm)
 
