@@ -25,6 +25,7 @@ Foundations/ToN/FTN.lean
 Foundations/ToN/Kernel.lean
 Foundations/ToN/Kernel.md
 Foundations/ToN/N.lean
+Foundations/ToN/Time.lean
 Foundations/ZFC/EmptySet.lean
 Foundations/ZFC/Extensionality.lean
 Foundations/ZFC/Infinity.lean
