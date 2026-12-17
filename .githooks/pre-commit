@@ -115,8 +115,15 @@ def format_header(source):
         if line:
             header.append(line + nl)
         i += 1
-    if not header or i == len(lines):
+    if i == len(lines) or not lines[i].strip().startswith("namespace "):
         return source
+
+    if header:
+        header.append(nl)
+    header.append(lines[i].strip() + nl)
+    i += 1
+    while i < len(lines) and not lines[i].strip():
+        i += 1
 
     if i < len(lines) and lines[i].strip() == "noncomputable section":
         header.extend([nl, "noncomputable section" + nl])
@@ -124,6 +131,33 @@ def format_header(source):
         while i < len(lines) and not lines[i].strip():
             i += 1
     return "".join(header) + (nl + "".join(lines[i:]) if i < len(lines) else "")
+
+
+def lint_namespace(path, source):
+    name = path.stem if path.stem.isidentifier() else f"«{path.stem}»"
+    lines = [(i, line.strip()) for i, line in enumerate(source.splitlines(), 1) if line.strip()]
+    header = re.compile(r"(?:module|prelude|(?:(?:public|meta|all)\s+)*import\s+.+)")
+    body = iter(lines)
+    first = next(((i, line) for i, line in body if not header.fullmatch(line)), None)
+    if not first or first[1].split(maxsplit=1) != ["namespace", name]:
+        yield f"{path}: expected namespace {name} immediately after the file header"
+        return
+    sections = 0
+    for number, line in body:
+        if re.match(r"namespace\b", line):
+            yield f"{path}:{number}: only one namespace is allowed"
+            return
+        if re.match(r"(?:noncomputable\s+)?section\b", line):
+            sections += 1
+        elif re.match(r"end\b", line):
+            if sections:
+                sections -= 1
+            elif line.split(maxsplit=1) == ["end", name] and number == lines[-1][0]:
+                return
+            else:
+                yield f"{path}:{number}: close namespace {name} only at the end of the file"
+                return
+    yield f"{path}: expected end {name} on the last line"
 
 
 def lint_universes(path, source):
@@ -190,7 +224,9 @@ def lint(path, source):
                 return
             yield f"{path}:{line}: configure Lean options in lakefile.toml"
     code.append(source[start:])
-    yield from lint_universes(path, "".join(code))
+    masked = "".join(code)
+    yield from lint_namespace(path, masked)
+    yield from lint_universes(path, masked)
 
 
 # Require the project policy even if a target uses a dotted or inline table.
