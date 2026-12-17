@@ -17,6 +17,10 @@ import Primes.Time.«5»
 
 What can be recovered from the way constructions interact?
 
+`FTN` proves that an arithmetic history and the laws below can be
+realized together. `FTN.witness` gives the construction. It binds
+exactly after stage 8, and the four pillars remain recoverable there.
+
 * Preserving homomorphisms forces a single finite expression. On a single
   transition, it forces a count, signed when reversible (`Formula.uniform`,
   `step_count`, `reversible_count`).
@@ -47,7 +51,6 @@ type Cycle.Orbit (c : Cycle) [c.Uniform] (start : Char) : Type u :=
 
 type Point : Type := ε.Orbit 1
 type θ : Type := ε.Orbit 2
-proof ε_orbits : And (Eq Point (Cycle.State 1)) (Eq θ (Cycle.State 2)) := ⟨rfl,rfl⟩
 
 -- Read the two labels of the moving ε orbit.
 value φ (c : Char) : θ := cond (c.beq 2) none (some .unit)
@@ -63,14 +66,6 @@ value θ.phases {P : Option θ → Sort u} (neutral : P none) (a : P (some (φ 2
 value θ.choose {A : Sort u} (s : θ) (τ π : A) : A := @θ.cases (fun _ => A) τ π s
 value θ.label : θ → Char := θ.cases 2 3
 value ε (s : θ) : θ := φ (Composites.«2».ε s.label)
-
-proof ε_diagram :
-    let label : Option θ → Char := fun | none => 1 | some s => s.label
-    let phases : List (Cycle.State 3) := .cons none (.cons (some (φ 2)) (.cons (some (φ 3)) .nil))
-    Eq (phases.map (fun s => Composites.«2».ε (label s))) (phases.map (Function.comp label (Option.map ε))) := rfl
-
-proof congrArg2 {A : Sort u} {B : Sort v} {C : Sort w} {a b : A} {x y : B}
-    (f : A → B → C) (h : Eq a b) (k : Eq x y) := congr (congrArg f h) k
 
 -- Sequences and polynomials use n pairs ending at the one-tick state.
 type Seq (A : Type u) : Nat → Type u := Nat.rec (Cycle.State 1) (fun _ => Prod A)
@@ -348,7 +343,8 @@ value cancel_blocks d g : ∀ v q, E (mul q d) (add (mul v d) g) → Divides d g
   | .succ _,0,h => ⟨0,(split_le g 0 ⟨_,rev h⟩).fold rev (fun l => clash l.2.2)⟩
   | .succ i,.succ j,h => cancel_blocks d g i j (add_cancel_l d _ _ (chain h (add_assoc _ _ _)))
 
-value binary (op : Nat → Nat → Nat) {a b c d} (h : E a b) (k : E c d) :=
+value binary {A : Type u} {B : Type v} {C : Type w} (op : A → B → C)
+    {a b : A} {c d : B} (h : Same a b) (k : Same c d) :=
   chain (ap (op · c) h) (ap (op b) k)
 
 value mul_dist_r c x y :=
@@ -747,8 +743,8 @@ type Omega.Closed (J : Judgment) :=
   Prod (∀ l r, check l r → J 0 l r)
     (∀ k (a : Form (Nat.succ k)) r, a.fold check (step (J k)) r → J (Nat.succ k) a r)
 
-proof Omega.reflection (l : Lit) r : Eq (check l r) (atom l r) :=
-  congrArg2 (test l.1) (norm_sound r _ l.2.1.2).2 (norm_sound r _ l.2.2.2).2
+value Omega.reflection (l : Lit) r : Same (check l r) (atom l r) :=
+  binary (test l.1) (norm_sound r _ l.2.1.2) (norm_sound r _ l.2.2.2)
 
 value Omega.mapStep {F} {J K : F → (Nat → Nat) → Type} (f : ∀ a r, J a r → K a r) :
     ∀ p r, step J p r → step K p r
@@ -759,11 +755,11 @@ value Omega.mapStep {F} {J K : F → (Nat → Nat) → Type} (f : ∀ a r, J a r
   | ⟨some .unit,⟨some .unit,.unit,a⟩⟩,_,h => ⟨h.1,f a _ h.2⟩
 
 value Omega.rulesOfExact {J} (read : Included J Holds) (write : Included Holds J) : Closed J :=
-  let leaf l r h := (reflection l r ▸ h : atom l r)
+  let leaf l r h := ((reflection l r).2 ▸ h : atom l r)
   ⟨fun l r h => write 0 l r (leaf l r h), fun k => splitSum
     (fun l r h => write _ _ _ (leaf l r h)) (fun p r h => write _ _ _ (mapStep (read k) p r h))⟩
 value Omega.complete {J : Judgment} (rules : Closed J) : Included Holds J :=
-  let leaf l r h := ((reflection l r).symm ▸ h : check l r)
+  let leaf l r h := ((reflection l r).2.symm ▸ h : check l r)
   ind (fun l r h => rules.1 l r (leaf l r h)) fun k ih => splitSum
     (fun l r h => rules.2 k _ r (leaf l r h)) (fun p r h => rules.2 k _ r (mapStep ih p r h))
 
@@ -939,17 +935,17 @@ value addEq := @Rat.sum_congr
 value mulEq := @Rat.prod_congr
 type Equal := Rat.Eqv
 
-proof firstSign_neutral : {x y : Option θ} → Eq (firstSign x y) none → And (Eq x none) (Eq y none)
-  | none, _, h => ⟨rfl,h⟩
+value firstSign_neutral : {x y : Option θ} → Eq (firstSign x y) none → Prod (Same x none) (Same y none)
+  | none, _, h => ⟨refl, liftEq h⟩
   | some _, _, h => Bool.noConfusion (congrArg isNeutral h)
 
-proof natSign_eq (a b : Nat) (h : Eq (natSign a b) none) : Eq a b :=
-  (Eq.rec (motive := fun s _ => bySign s (LT a b) (E a b) (LT b a)) (natCompare a b).2 h : E a b).2
-proof mono_eq : (p q : Mono) → Eq (monoSign p q) none → Eq p q :=
-  List.rec (List.cases (fun _ => rfl) fun _ _ h => Bool.noConfusion (congrArg isNeutral h))
+value natSign_eq (a b : Nat) (h : Eq (natSign a b) none) : E a b :=
+  Eq.rec (motive := fun s _ => bySign s (LT a b) (E a b) (LT b a)) (natCompare a b).2 h
+value mono_eq : (p q : Mono) → Eq (monoSign p q) none → Same p q :=
+  List.rec (List.cases (fun _ => refl) fun _ _ h => Bool.noConfusion (congrArg isNeutral h))
     fun i _ ih => List.cases (fun h => Bool.noConfusion (congrArg isNeutral h)) fun j t h =>
       let ⟨a,b⟩ := firstSign_neutral h
-      congrArg2 List.cons (natSign_eq i j a) (ih t b)
+      binary List.cons (natSign_eq i j a.2) (ih t b.2)
 
 type Val := Nat → Rat
 
@@ -975,7 +971,7 @@ value Polynomial.add := sparseMerge (fun x y => monoSign x.1 y.1) combine
 value Polynomial.add_sound v : ∀ a b, Equal (eval v (add a b)) ((eval v a).sum (eval v b)) :=
   sparseMerge_sound Equal Rat.same Rat.symm via Rat.sum addEq Rat.sum_assoc Rat.sum_comm (Rat.whole 0) Rat.zero_sum
     (term v) (fun x y => monoSign x.1 y.1) combine
-    fun ⟨m,a⟩ ⟨n,b⟩ t h => match mono_eq m n h with
+    fun ⟨m,a⟩ ⟨n,b⟩ t h => match (mono_eq m n h).2 with
       | .refl _ => via ((push m (a.plusChecked b).1 t).2 v) (addEq
         (via (mulEq ((a.plusChecked b).2) (Rat.same _)) (Rat.sum_prod _ _ _)) (Rat.same _))
 
@@ -1038,14 +1034,25 @@ value Quaternion.z (a : Quaternion A) := a (ι 'i')
 type HQ := Quaternion Rat
 type Q := Quaternion Term
 value Q.value (a : Q) (v : Val) : HQ := fun i => (a i).2.1 v
-proposition HQ.Eqv (a b : HQ) : Prop := ∀ i, Eq ((a i).cross (b i)) ((b i).cross (a i))
-proposition Q.test (a b : Q) : Prop :=
+type HQ.Eqv (a b : HQ) := ∀ i, Equal (a i) (b i)
+
+-- The four remaining polynomial lengths are nonnegative. Their sum
+-- vanishes exactly when every coordinate has normalized to zero.
+value Q.residual (a b : Q) : Nat :=
   let d (i : Axis) := ((a i).sub (b i)).1.1
-  Eq (Quaternion.mk (d (ι 1)) (d (ι 2)) (d (ι 3)) (d (ι 'i'))) (.mk 0 0 0 0)
-proof Q.check (v : Val) (a b : Q) (h : test a b) : HQ.Eqv (a.value v) (b.value v) :=
-  let run (i : Axis) (e : Eq ((a i).sub (b i)).1.1 0) := (Term.check v (a i) (b i) e).2
-  axes (run (ι 1) (congrArg Quaternion.w h)) (run (ι 2) (congrArg Quaternion.x h))
-    (run (ι 3) (congrArg Quaternion.y h)) (run (ι 'i') (congrArg Quaternion.z h))
+  add (add (d (ι 1)) (d (ι 2))) (add (d (ι 3)) (d (ι 'i')))
+
+value add_zero_parts {x y : Nat} (h : E (add x y) 0) : Prod (E x 0) (E y 0) :=
+  match x with
+  | .zero => ⟨refl, h⟩
+  | .succ _ => clash h.2
+
+value Q.check (v : Val) (a b : Q) (h : Eq (a.residual b) 0) : HQ.Eqv (a.value v) (b.value v) :=
+  let ⟨wx, yz⟩ := add_zero_parts (liftEq h)
+  let ⟨w, x⟩ := add_zero_parts wx
+  let ⟨y, z⟩ := add_zero_parts yz
+  let run (i : Axis) := Term.check v (a i) (b i)
+  axes (run (ι 1) w.2) (run (ι 2) x.2) (run (ι 3) y.2) (run (ι 'i') z.2)
 
 value Q.zero : Q := fun _ => .num (Rat.whole 0)
 value Q.sc (t : Term) : Q := .mk t zero.x zero.y zero.z
@@ -1144,29 +1151,29 @@ value Q.const a := value a (fun _ => Rat.whole 0)
 value Q.unit := num 1 1
 value Q.h s := bySign s phase.conj unit phase
 value HQ.phase s := (Q.h s).const
-proof HQ.phase_ε : (s : Option θ) →
+value HQ.phase_ε : (s : Option θ) →
     let q := Q.h s
     let r := Q.h (Option.map ε s)
-    And (Eq r.const q.conj.const) (And (Eqv (q.mul q).const r.const) (Eqv (r.mul q).const Q.unit.const)) :=
+    Prod (Same r.const q.conj.const) (Prod (Eqv (q.mul q).const r.const) (Eqv (r.mul q).const Q.unit.const)) :=
   let e := Q.check (fun _ => Rat.whole 0)
   θ.phases
-    ⟨rfl, e (.mul .unit .unit) .unit rfl, e (.mul .unit .unit) .unit rfl⟩
-    ⟨rfl, e (.mul .phase .phase) Q.phase.conj rfl, e (.mul Q.phase.conj .phase) .unit rfl⟩
-    ⟨rfl, e (.mul Q.phase.conj Q.phase.conj) .phase rfl, e (.mul .phase Q.phase.conj) .unit rfl⟩
+    ⟨refl, e (.mul .unit .unit) .unit rfl, e (.mul .unit .unit) .unit rfl⟩
+    ⟨refl, e (.mul .phase .phase) Q.phase.conj rfl, e (.mul Q.phase.conj .phase) .unit rfl⟩
+    ⟨refl, e (.mul Q.phase.conj Q.phase.conj) .phase rfl, e (.mul .phase Q.phase.conj) .unit rfl⟩
 
-proof HQ.phase_cubic : (s : Option θ) →
+value HQ.phase_cubic : (s : Option θ) →
     let q := Q.h s
     Eqv ((q.mul q).mul q).const Q.unit.const :=
   let e (q : Q) := Q.check (fun _ => Rat.whole 0) ((q.mul q).mul q) .unit
   θ.phases (e .unit rfl) (e .phase rfl) (e Q.phase.conj rfl)
-proof HQ.phase_unit : (s : Option θ) → Eqv (Q.h s).normSq.const Q.unit.const :=
+value HQ.phase_unit : (s : Option θ) → Eqv (Q.h s).normSq.const Q.unit.const :=
   let e (q : Q) := Q.check (fun _ => Rat.whole 0) q.normSq .unit
   θ.phases (e .unit rfl) (e .phase rfl) (e Q.phase.conj rfl)
-proof HQ.phase_faithful : ∀ s t, Eqv (phase s) (phase t) → Eq s t :=
-  let apart {s t : Option θ} {n : Nat} (h : Eq 0 n.succ) : Eq s t := clash h
-  θ.phases (θ.phases (fun _ => rfl) (fun h => apart (h (ι 2))) (fun h => apart (h (ι 2)).symm))
-    (θ.phases (fun h => apart (h (ι 2)).symm) (fun _ => rfl) (fun h => apart (h (ι 2)).symm))
-    (θ.phases (fun h => apart (h (ι 2))) (fun h => apart (h (ι 2))) (fun _ => rfl))
+value HQ.phase_faithful : ∀ s t, Eqv (phase s) (phase t) → Same s t :=
+  let apart {s t : Option θ} {n : Nat} (h : Eq 0 n.succ) : Same s t := clash h
+  θ.phases (θ.phases (fun _ => refl) (fun h => apart (h (ι 2)).2) (fun h => apart (h (ι 2)).2.symm))
+    (θ.phases (fun h => apart (h (ι 2)).2.symm) (fun _ => refl) (fun h => apart (h (ι 2)).2.symm))
+    (θ.phases (fun h => apart (h (ι 2)).2) (fun h => apart (h (ι 2)).2) (fun _ => refl))
 
 value Rat.nonneg_of_eqv (h : Eqv x y) (k : NonNeg y) : NonNeg x :=
   (natCompare x.n x.p).fold (fun e => ⟨e.1.succ,e.2⟩) (fun e => ⟨0,e⟩) fun e =>
@@ -1185,10 +1192,6 @@ value Rat.k4 {b energy : Rat} (e : Eqv energy (whole 4)) (h : NonNeg (b.sum (Rat
     ((Q.num 4 1).w.prod (t.sub (Q.num 9 4).w)) rfl
   nonneg_of_eqv (via (sum_right _ (mulEq (same b) e)) f) (weight (v := v) 4 1 h)
 
-proposition Rat.Le (x y : Rat) : Prop := ∀ P : Prop, (NonNeg (y.sum x.neg) → P) → P
-proof Rat.positive (h : NonNeg x) : Le (Rat.whole 0) x :=
-  fun _ k => k (sum_nonneg h ⟨0,refl⟩)
-
 value Q.scalar (a : Q) (v : Val) := a.value v (ι 1)
 
 /-! ## Four vertices and the compass -/
@@ -1197,10 +1200,10 @@ value Q.lap (q : Q) :=
   let d (a b : Term) := (a.sub b).prod (a.sub b)
   sc (((d q.w q.x).sum (d q.w q.y)).sum (((d q.w q.z).sum (d q.x q.y)).sum ((d q.x q.z).sum (d q.y q.z))))
 value K4.phase := Q.phase.mul qa
-proof K4.law (p q : Q) (h : p.test q) x := Q.check (HQ.envA x) p q h
-proof K4.vertex_sum := law qa.total.neg (.mul .two phase.re) rfl
-proof K4.vertex_squares := law qa.normSq phase.normSq rfl
-proof K4.compass := law qa.lap phase.disc rfl
+value K4.law (p q : Q) (h : Eq (p.residual q) 0) x := Q.check (HQ.envA x) p q h
+value K4.vertex_sum := law qa.total.neg (.mul .two phase.re) rfl
+value K4.vertex_squares := law qa.normSq phase.normSq rfl
+value K4.compass := law qa.lap phase.disc rfl
 
 value K4.sharp {b energy : Rat} (e : Equal energy (Rat.whole 4)) :
     Equivalent (Rat.NonNeg ((b.prod energy).sum (Rat.whole 9).neg)) (Rat.NonNeg (b.sum (Rat.frac 9 4).neg)) :=
@@ -1225,76 +1228,73 @@ value K4.four (v : Val) (s : Equal (qa.total.scalar v) (Rat.whole 0)) (t : Equal
   via e (via (addEq (mulEq (Rat.same _) t)
     (Rat.neg_congr (mulEq s s))) refl)
 
-proof k4_1plus3_prime_above_9_4 (v : Val) (β : Rat)
+value k4_1plus3_prime_above_9_4 (v : Val) (β : Rat)
     (s : Equal (qa.total.scalar v) (Rat.whole 0)) (n : Equal (qa.normSq.scalar v) (Rat.whole 1))
-    (h : Rat.Le (Rat.frac 9 4) β) : Rat.Le (Rat.whole 9) (β.prod (qa.lap.scalar v)) :=
-  fun P f => h P fun p => f (Rat.k4 (K4.four v s n) p)
+    (h : Rat.NonNeg (β.sum (Rat.frac 9 4).neg)) :
+    Rat.NonNeg ((β.prod (qa.lap.scalar v)).sum (Rat.whole 9).neg) :=
+  Rat.k4 (K4.four v s n) h
 
 /-! ## Quaternion identities -/
-proof unary (a b : Q) (h : a.test b) x := Q.check (HQ.envA x) a b h
-proof pairLaw (a b : Q) (h : a.test b) x y := Q.check (HQ.envAB x y) a b h
-proof triple (a b : Q) (h : a.test b) x y z := Q.check (HQ.envABC x y z) a b h
+value unary (a b : Q) (h : Eq (a.residual b) 0) x := Q.check (HQ.envA x) a b h
+value pairLaw (a b : Q) (h : Eq (a.residual b) 0) x y := Q.check (HQ.envAB x y) a b h
+value triple (a b : Q) (h : Eq (a.residual b) 0) x y z := Q.check (HQ.envABC x y z) a b h
 
-proof HQ.commutator := pairLaw (.comm qa qb) (.mul .two (.cross qa qb)) rfl
-proof HQ.cross_defect := pairLaw (.Δ qa qb) (.mul .four (.normSq (.cross qa qb))) rfl
+value HQ.commutator := pairLaw (.comm qa qb) (.mul .two (.cross qa qb)) rfl
+value HQ.cross_defect := pairLaw (.Δ qa qb) (.mul .four (.normSq (.cross qa qb))) rfl
 
-proof HQ.octonion_left := triple (.associator qa qb qc (φ 2)) .zero rfl
-proof HQ.octonion_right := triple (.associator qa qb qc (φ 3)) (.mul qc (.comm qa qb)) rfl
-proof HQ.octonion_energy := triple (.add (.normSq (.associator qa qb qc (φ 2)))
+value HQ.octonion_left := triple (.associator qa qb qc (φ 2)) .zero rfl
+value HQ.octonion_right := triple (.associator qa qb qc (φ 3)) (.mul qc (.comm qa qb)) rfl
+value HQ.octonion_energy := triple (.add (.normSq (.associator qa qb qc (φ 2)))
       (.normSq (.associator qa qb qc (φ 3))))
     (.mul (.Δ qa qb) qc.normSq) rfl
 
-proof HQ.sedenion_defect := pairLaw (.sedenion qa qb) (.neg (.Δ qa qb)) rfl
-proof HQ.plaquette_defect := pairLaw (.sub (.mul qa.normSq qb.normSq) (.re (.plaquette qa qb)))
+value HQ.sedenion_defect := pairLaw (.sedenion qa qb) (.neg (.Δ qa qb)) rfl
+value HQ.plaquette_defect := pairLaw (.sub (.mul qa.normSq qb.normSq) (.re (.plaquette qa qb)))
     (.scale 1 2 (.Δ qa qb)) rfl
 
-proof HQ.spin_commutator := pairLaw (.spin qa qb) (.add (.mul qa.normSq qb) (.mul (.comm qa qb) qa.conj)) rfl
+value HQ.spin_commutator := pairLaw (.spin qa qb) (.add (.mul qa.normSq qb) (.mul (.comm qa qb) qa.conj)) rfl
 
-proof HQ.lyapunov_dot := pairLaw (.lyap qa qb) (.mul .two (.dot qa qb)) rfl
-proof HQ.lyapunov_product := pairLaw (.lyap qa (.mul qb qa)) (.mul .two (.mul qb.re qa.normSq)) rfl
+value HQ.lyapunov_dot := pairLaw (.lyap qa qb) (.mul .two (.dot qa qb)) rfl
+value HQ.lyapunov_product := pairLaw (.lyap qa (.mul qb qa)) (.mul .two (.mul qb.re qa.normSq)) rfl
 
-proof HQ.hopf_projection := unary (.scale 1 2 (.add qa (.spin .basisI qa))) qa.complex rfl
-proof HQ.phase_cubed := unary (.mul .phase (.mul .phase (.mul .phase qa))) qa rfl
-proof HQ.phase_rotation := unary (.spin Q.phase.conj qa) qa.rotate rfl
+value HQ.hopf_projection := unary (.scale 1 2 (.add qa (.spin .basisI qa))) qa.complex rfl
+value HQ.phase_cubed := unary (.mul .phase (.mul .phase (.mul .phase qa))) qa rfl
+value HQ.phase_rotation := unary (.spin Q.phase.conj qa) qa.rotate rfl
 
-proof HQ.phase_projection := unary (.compass .phase qa) qa.re rfl
-proof HQ.compass_formula := pairLaw (.compass qa qb) (.add (.mul qa.normSq qb.re) (.mul (.compassEig qa) qb.im)) rfl
-proof HQ.compass_imaginary := unary qa.disc (.mul .four qa.im.normSq) rfl
-proof HQ.compass_eigenvalue := unary qa.disc
+value HQ.phase_projection := unary (.compass .phase qa) qa.re rfl
+value HQ.compass_formula := pairLaw (.compass qa qb) (.add (.mul qa.normSq qb.re) (.mul (.compassEig qa) qb.im)) rfl
+value HQ.compass_imaginary := unary qa.disc (.mul .four qa.im.normSq) rfl
+value HQ.compass_eigenvalue := unary qa.disc
     (.mul (.num 3 1) (.sub qa.normSq (.compassEig qa))) rfl
 
-proof HQ.swap_scalar := triple (.sub (.re (.mul (.mul qb qa) qc)) (.re (.mul (.mul qa qb) qc)))
+value HQ.swap_scalar := triple (.sub (.re (.mul (.mul qb qa) qc)) (.re (.mul (.mul qa qb) qc)))
     (.mul .two (.dot (.cross qa qb) qc)) rfl
-proof HQ.swap_compass := triple (.sub (.compassEig (.mul (.mul qb qa) qc)) (.compassEig (.mul (.mul qa qb) qc)))
+value HQ.swap_compass := triple (.sub (.compassEig (.mul (.mul qb qa) qc)) (.compassEig (.mul (.mul qa qb) qc)))
     (.scale 8 3
       (.mul (.dot (.cross qa qb) qc) (.re (.mul (.add (.mul qa qb) (.mul qb qa)) qc)))) rfl
 
-proof HQ.mul_assoc := triple (.mul (.mul qa qb) qc) (.mul qa (.mul qb qc)) rfl
-proof HQ.spin_product := triple (.mul (.spin qa qb) (.spin qa qc)) (.mul qa.normSq (.spin qa (.mul qb qc))) rfl
+value HQ.mul_assoc := triple (.mul (.mul qa qb) qc) (.mul qa (.mul qb qc)) rfl
+value HQ.spin_product := triple (.mul (.spin qa qb) (.spin qa qc)) (.mul qa.normSq (.spin qa (.mul qb qc))) rfl
 
-proof HQ.spin_conj := pairLaw (.conj (.spin qa qb)) (.spin qa qb.conj) rfl
-proof HQ.alt (a b c d : HQ) := Q.check (a.coords (envABC b c d)) (.alt4 qa qb qc (.block 3)) .zero rfl
+value HQ.spin_conj := pairLaw (.conj (.spin qa qb)) (.spin qa qb.conj) rfl
+value HQ.alt (a b c d : HQ) := Q.check (a.coords (envABC b c d)) (.alt4 qa qb qc (.block 3)) .zero rfl
 
 value HQ.lit (x : HQ) : Q := fun i => .num (x i)
 value HQ.mul (a b : HQ) := (a.lit.mul b.lit).const
 value HQ.norm_sq (a : HQ) := a.lit.normSq.const
 value HQ.conj (a : HQ) := a.lit.conj.const
 value HQ.spin (a b : HQ) := (a.mul b).mul a.conj
-proof HQ.trans (h : Eqv a b) (g : Eqv b c) : Eqv a c :=
-  fun i => (via (liftEq (h i)) (liftEq (g i))).2
-proof HQ.symm (h : Eqv a b) : Eqv b a := fun i => (h i).symm
-proof HQ.mul_congr (h : Eqv a x) (g : Eqv b y) : Eqv (mul a b) (mul x y) :=
-  let p (i j : Axis) := mulEq (liftEq (h i)) (liftEq (g j))
-  let n (i : Axis) := mulEq (liftEq (h i)) (Rat.neg_congr (liftEq (g i)))
-  Option.rec (addEq (addEq (p (ι 1) (ι 1)) (n (ι 2))) (addEq (n (ι 3)) (n (ι 'i')))).2 fun k =>
+value HQ.trans (h : Eqv a b) (g : Eqv b c) : Eqv a c := fun i => via (h i) (g i)
+value HQ.symm (h : Eqv a b) : Eqv b a := fun i => Rat.symm (h i)
+value HQ.mul_congr (h : Eqv a x) (g : Eqv b y) : Eqv (mul a b) (mul x y) :=
+  let p (i j : Axis) := mulEq (h i) (g j)
+  let n (i : Axis) := mulEq (h i) (Rat.neg_congr (g i))
+  Option.rec (addEq (addEq (p (ι 1) (ι 1)) (n (ι 2))) (addEq (n (ι 3)) (n (ι 'i')))) fun k =>
     let i := some k
     let d := plane k
-    (addEq (addEq (p (ι 1) i) (p i (ι 1))) (addEq (p d.1 d.2) (Rat.neg_congr (p d.2 d.1)))).2
+    addEq (addEq (p (ι 1) i) (p i (ι 1))) (addEq (p d.1 d.2) (Rat.neg_congr (p d.2 d.1)))
 
-proof HQ.phase_conjugate s := (phase_ε s).1
-proof HQ.phase_square s := (phase_ε s).2.1
-proof HQ.phase_inverse s := (phase_ε s).2.2
-proof HQ.spin_dist (q x y : HQ) :
+value HQ.spin_dist (q x y : HQ) :
     Eqv ((q.spin x).spin (q.spin y)) ((q.norm_sq.mul q.norm_sq).mul (q.spin (x.spin y))) :=
   have prod (a b : HQ) : Eqv ((q.spin a).mul (q.spin b)) (q.norm_sq.mul (q.spin (a.mul b))) :=
     let e := spin_product q a b
@@ -1307,11 +1307,11 @@ proof HQ.spin_dist (q x y : HQ) :
     axes (e (ι 1)) (e (ι 2)) (e (ι 3)) (e (ι 'i'))
   let n := q.norm_sq
   trans (mul_congr (prod x y) star)
-    (trans (assoc n _ _) (trans (mul_congr (a := n) (fun _ => rfl) (prod (x.mul y) x.conj)) (symm (assoc n n _))))
+    (trans (assoc n _ _) (trans (mul_congr (a := n) (fun _ => refl) (prod (x.mul y) x.conj)) (symm (assoc n n _))))
 
-proof prime_norm_multiplicative := pairLaw (.normSq (.mul qa qb)) (.mul qa.normSq qb.normSq) rfl
+value prime_norm_multiplicative := pairLaw (.normSq (.mul qa qb)) (.mul qa.normSq qb.normSq) rfl
 
-proof ascending_worm_beats_swapped_compass_by_16 :=
+value ascending_worm_beats_swapped_compass_by_16 :=
   let u := Term.num (Rat.whole 1)
   let t := Q.two.w
   let a : Q := .mk u u u Q.zero.z
@@ -1320,37 +1320,34 @@ proof ascending_worm_beats_swapped_compass_by_16 :=
   let eig (x : Q) := (x.mul c).compassEig
   Q.check (fun _ => Rat.whole 0) (.sub (eig (b.mul a)) (eig (a.mul b))) (.num 16 1) rfl
 
-proof pinch_16d_norm_explode :=
+value pinch_16d_norm_explode :=
   HQ.sedenion_defect Q.basisI.rotate.rotate.const Q.basisI.rotate.const
-proof pinch_8d_assoc_explode := HQ.octonion_energy Q.basisI.const Q.basisI.rotate.const
+value pinch_8d_assoc_explode := HQ.octonion_energy Q.basisI.const Q.basisI.rotate.const
 
 value Q.pure : Q := .mk zero.w qb.w qb.x qb.y
-proof lyapunov_4d_exact_split := pairLaw (.lyap qa (.add (.mul (.neg (.sc qb.z)) qa) (.mul .pure qa)))
+value lyapunov_4d_exact_split := pairLaw (.lyap qa (.add (.mul (.neg (.sc qb.z)) qa) (.mul .pure qa)))
     (.mul (.mul (.neg .two) (.sc qb.z)) qa.normSq) rfl
 
-proof Q.nonneg (v : Val) (a q : Q) (n d : Nat) (h : test a (scale n d q.normSq)) :
-    Rat.Le (Rat.whole 0) (a.scalar v) :=
+value Q.nonneg (v : Val) (a q : Q) (n d : Nat) (h : Eq (a.residual (scale n d q.normSq)) 0) :
+    Rat.NonNeg (a.scalar v) :=
   let x := q.value v
   let sq := Rat.square_nonneg
   let e := Rat.sum_nonneg (Rat.sum_nonneg (sq x.w) (sq x.x)) (Rat.sum_nonneg (sq x.y) (sq x.z))
-  Rat.positive (Rat.nonneg_of_eqv (liftEq (check v a _ h (ι 1))) (Rat.weight (v := v) n d e))
+  Rat.nonneg_of_eqv (check v a _ h (ι 1)) (Rat.weight (v := v) n d e)
 
-proof ftn2_compass_sos (q : HQ) := Q.nonneg q.envA qa.disc qa.im 4 1 rfl
-proof ftn2_s4_refolds := HQ.alt
-proof ftn2_hopf_s1_fiber := pairLaw (.spin (.mul qa qb.complex) .basisI)
+value ftn2_compass_sos (q : HQ) := Q.nonneg q.envA qa.disc qa.im 4 1 rfl
+value ftn2_s4_refolds := HQ.alt
+value ftn2_hopf_s1_fiber := pairLaw (.spin (.mul qa qb.complex) .basisI)
   (.mul qb.complex.normSq (.spin qa .basisI)) rfl
 
 value Q.sink := (lyap qa (.add (.mul (.neg (.num 4 3)) qa) (.mul .pure qa))).neg
-proof ftn2_lyap_sink_sos (q p : HQ) := Q.nonneg (q.envAB p) .sink qa 8 3 rfl
-proof ftn2_laver_self_dist := HQ.spin_dist
+value ftn2_lyap_sink_sos (q p : HQ) := Q.nonneg (q.envAB p) .sink qa 8 3 rfl
+value ftn2_laver_self_dist := HQ.spin_dist
 
-proof atFive {P : Prop} : P → Staged (5 : Cycle).period P := Staged.mk
+value atFive {P : Type} : P → Staged (5 : Cycle).period P := Staged.mk
 
 value polarized_dn_completeness (P : Type) : Not0 (Not0 (Sum P (Not0 P))) :=
   fun h => h (.inr (fun p => h (.inl p)))
-value Staged.liftProof (p : Staged s P) : (PropLift P : Type) := .mk p.proof
-
-value atZero {P : Prop} (p : P) := (Staged.mk (s := 0) p).liftProof
 
 /-! ## The signed Cayley–Dickson tower -/
 value CD.conj : (n : Nat) → CD n → CD n :=
@@ -1410,14 +1407,15 @@ value CD.value (x : CD 2) : HQ :=
   let p := x.1.choose s (Rat.whole 0)
   let q := x.1.choose (Rat.whole 0) s
   .mk (x.2.1.choose p (Rat.whole 0)) (x.2.1.choose (Rat.whole 0) p) (x.2.1.choose q (Rat.whole 0)) (x.2.1.choose (Rat.whole 0) q)
-proof CD.bridge (x y : CD 2) : HQ.Eqv (value (mul 2 x y)) ((value x).mul (value y)) :=
+value CD.bridge (x y : CD 2) : HQ.Eqv (value (mul 2 x y)) ((value x).mul (value y)) :=
   let cross (s : θ) (a b : CD 2) :=
     let p := value (mul 2 a b)
     let q := (value a).mul (value b)
     let f (i : Axis) := s.choose ((p i).cross (q i)) ((q i).cross (p i))
     Quaternion.mk (f (ι 1)) (f (ι 2)) (f (ι 3)) (f (ι 'i'))
   let e := (cell 2 (cross (φ 2)) (cross (φ 3)) refl x y).2
-  axes (congrArg Quaternion.w e) (congrArg Quaternion.x e) (congrArg Quaternion.y e) (congrArg Quaternion.z e)
+  axes (liftEq (congrArg Quaternion.w e)) (liftEq (congrArg Quaternion.x e))
+    (liftEq (congrArg Quaternion.y e)) (liftEq (congrArg Quaternion.z e))
 
 /-! ## Hurwitz products and factorization of their norms -/
 -- Integral coordinates in the basis 1, i, j, ϕ with ϕ = (−1+i+j+k)/2.
@@ -1440,7 +1438,7 @@ value Q.gridProduct : Q :=
 
 value Hurwitz.times (x y : Hurwitz) : Hurwitz :=
   fun i => (Q.gridProduct.value (x.grid.envAB y.grid) i).1
-proof Hurwitz.closed (x y : Hurwitz) : HQ.Eqv (x.times y).value (x.value.mul y.value) :=
+value Hurwitz.closed (x y : Hurwitz) : HQ.Eqv (x.times y).value (x.value.mul y.value) :=
   let h := pairLaw Q.gridProduct.hurwitz (qa.hurwitz.mul qb.hurwitz) rfl x.grid y.grid
   axes (h (ι 1)) (h (ι 2)) (h (ι 3)) (h (ι 'i'))
 
@@ -1463,7 +1461,7 @@ value HQ.norm_mul {a b : HQ} (h : a.HasNorm n) (g : b.HasNorm k) :
     (rev (binary N.mul (chain (add_zero_r _) (mul_zero_r n)) refl))))
 
 value HQ.norm_unique {a b : HQ} (e : Eqv a b) (h : a.HasNorm n) (g : b.HasNorm k) : E n k :=
-  let p i := mulEq (liftEq (e i)) (liftEq (e i))
+  let p i := mulEq (e i) (e i)
   let w := via (Rat.symm h) (via (addEq (addEq (p (ι 1)) (p (ι 2))) (addEq (p (ι 3)) (p (ι 'i')))) g)
   let f (x : Nat) := chain (add_zero_r (N.mul x 1)) (mul_one_r x)
   chain (rev (f n)) (chain w (f k))
@@ -1491,7 +1489,7 @@ value Hurwitz.orderedUniqueness {u v : Hurwitz} (a : E u.norm 1) (b : E v.norm 1
     (HQ.norm_unique h (evaluate u w).integral.2 (evaluate v z).integral.2) (wordNorm b z)))
 
 value Hurwitz.turn : Hurwitz := .mk (0,0) (0,0) (0,0) (1,0)
-proof Hurwitz.turn_phase : HQ.Eqv turn.value Q.phase.const := axes rfl rfl rfl rfl
+value Hurwitz.turn_phase : HQ.Eqv turn.value Q.phase.const := axes refl refl refl refl
 
 value Hurwitz.factorNorm (x : Hurwitz) := factor_nonzero x.norm
 value hurwitz_laws :=
@@ -1501,13 +1499,13 @@ value hurwitz_laws :=
     let v : Hurwitz := .mk (1,0) (0,0) (1,0) (0,0)
     let one := Rat.whole 1
     let w : HQ := .mk one one one one
-    let yes : HQ.Eqv (u.times v).value w := axes rfl rfl rfl rfl
-    let no (h : HQ.Eqv (v.times u).value w) : Void := clash (h (ι 'i'))
+    let yes : HQ.Eqv (u.times v).value w := axes refl refl refl refl
+    let no (h : HQ.Eqv (v.times u).value w) : Void := clash (h (ι 'i')).2
     let primeTwo := (exists_prime_divisor 0).2.1
-    ((primeTwo : Prime u.norm), (primeTwo : Prime v.norm), atZero yes, no)
-  (atZero Hurwitz.closed, Hurwitz.integral, Hurwitz.norm_product,
+    ((primeTwo : Prime u.norm), (primeTwo : Prime v.norm), yes, no)
+  (Hurwitz.closed, Hurwitz.integral, Hurwitz.norm_product,
     Hurwitz.irreducible, Hurwitz.factorNorm, @Hurwitz.orderedUniqueness, (refl : E Hurwitz.turn.norm 1),
-    atZero Hurwitz.turn_phase, order_matters)
+    Hurwitz.turn_phase, order_matters)
 
 /-! ## The Hurwitz product from a unit shift and two turns -/
 value HQ.plus (a b : HQ) : HQ := fun i => (a i).sum (b i)
@@ -1521,65 +1519,66 @@ value Quaternion.right (p : Quaternion A) (neg : A → A) (σ sign : Char → Ch
   .mk (f 1) (f 2) (f 3) (f 'i')
 value HQ.rx (p : HQ) : HQ := p.right Rat.neg σᵢ.step Adₖ.step
 value HQ.ry (p : HQ) : HQ := p.right Rat.neg σⱼ.step Adᵢ.step
-proof HQ.self (a : HQ) : Eqv a a := fun _ => rfl
-proof HQ.plus_congr (h : Eqv a b) (k : Eqv c d) : Eqv (plus a c) (plus b d) :=
-  fun i => (addEq (liftEq (h i)) (liftEq (k i))).2
+value HQ.self (a : HQ) : Eqv a a := fun _ => refl
+value HQ.plus_congr (h : Eqv a b) (k : Eqv c d) : Eqv (plus a c) (plus b d) :=
+  fun i => addEq (h i) (k i)
 
 -- A partial, single-valued graph respecting equality, the unit shift and both turns.
-proposition HQ.Action (R : HQ → HQ → Prop) (a : HQ) : Prop :=
-  And (And (∀ {x y z w}, R x y → Eqv x z → Eqv y w → R z w)
-           (∀ {x y w}, R x y → R x w → Eqv y w))
-      (∀ x y, R x y → And (R (x.plus Q.unit.const) (y.plus a)) (And (R x.rx y.rx) (R x.ry y.ry)))
+type HQ.Action (R : HQ → HQ → Sort u) (a : HQ) :=
+  PProd (PProd (∀ {x y z w}, R x y → Eqv x z → Eqv y w → R z w)
+               (∀ {x y w}, R x y → R x w → Eqv y w))
+        (∀ x y, R x y → PProd (R (x.plus Q.unit.const) (y.plus a)) (PProd (R x.rx y.rx) (R x.ry y.ry)))
 
 value Q.rx (p : Q) : Q := p.right Term.neg σᵢ.step Adₖ.step
 value Q.ry (p : Q) : Q := p.right Term.neg σⱼ.step Adᵢ.step
 
-proof HQ.left_add (a p q : HQ) : Eqv (a.mul (p.plus q)) ((a.mul p).plus (a.mul q)) :=
+value HQ.left_add (a p q : HQ) : Eqv (a.mul (p.plus q)) ((a.mul p).plus (a.mul q)) :=
   let d := triple (qa.mul (qb.add qc)) ((qa.mul qb).add (qa.mul qc)) rfl a p q
   axes (d (ι 1)) (d (ι 2)) (d (ι 3)) (d (ι 'i'))
-proof HQ.left_rx (a p : HQ) : Eqv (a.mul p).rx (a.mul p.rx) :=
+value HQ.left_rx (a p : HQ) : Eqv (a.mul p).rx (a.mul p.rx) :=
   let d := pairLaw (qa.mul qb).rx (qa.mul qb.rx) rfl a p
   axes (d (ι 1)) (d (ι 2)) (d (ι 3)) (d (ι 'i'))
-proof HQ.left_ry (a p : HQ) : Eqv (a.mul p).ry (a.mul p.ry) :=
+value HQ.left_ry (a p : HQ) : Eqv (a.mul p).ry (a.mul p.ry) :=
   let d := pairLaw (qa.mul qb).ry (qa.mul qb.ry) rfl a p
   axes (d (ι 1)) (d (ι 2)) (d (ι 3)) (d (ι 'i'))
-proof HQ.left_one (a : HQ) : Eqv (a.mul Q.unit.const) a :=
+value HQ.left_one (a : HQ) : Eqv (a.mul Q.unit.const) a :=
   let d := unary (qa.mul .unit) qa rfl a
   axes (d (ι 1)) (d (ι 2)) (d (ι 3)) (d (ι 'i'))
 
 value HQ.sc (x : Rat) : HQ := .mk x (Rat.whole 0) (Rat.whole 0) (Rat.whole 0)
-proof HQ.shift_grid {R : HQ → HQ → Prop} {a : HQ} (action : Action R a) (q : Hurwitz) :=
-  let ⟨g, l⟩ := action
+value HQ.shift_grid {R : HQ → HQ → Sort u} {a : HQ} (action : Action R a) (q : Hurwitz) :=
+  let g := action.1
+  let l := action.2
   let S (p : HQ) := ∀ x y, R x y → R (x.plus p) (y.plus (a.mul p))
   have move {p q} (e : Eqv p q) (h : S p) : S q := fun x y r =>
-    g.left (h x y r) (plus_congr x.self e) (plus_congr y.self (mul_congr a.self e))
+    g.1 (h x y r) (plus_congr x.self e) (plus_congr y.self (mul_congr a.self e))
   have assoc (x y z : HQ) : Eqv ((x.plus y).plus z) (x.plus (y.plus z)) :=
-    fun i => (Rat.sum_assoc (x i) (y i) (z i)).2
+    fun i => Rat.sum_assoc (x i) (y i) (z i)
   have combine {p q} (h : S p) (i : S q) : S (plus p q) := fun x y r =>
-    g.left (i _ _ (h _ _ r)) (assoc x p q)
+    g.1 (i _ _ (h _ _ r)) (assoc x p q)
       (trans (assoc y _ _) (plus_congr y.self (symm (left_add a p q))))
   have sx {p} (h : S p) : S p.rx := fun _ y r =>
-    let t {v w} (e : R v w) := (l _ _ e).right.left
-    g.left (t (h _ _ (t (t (t r))))) (axes rfl rfl rfl rfl)
-      (trans (b := y.plus (a.mul p).rx) (axes rfl rfl rfl rfl) (plus_congr y.self (left_rx a p)))
+    let t {v w} (e : R v w) := (l _ _ e).2.1
+    g.1 (t (h _ _ (t (t (t r))))) (axes refl refl refl refl)
+      (trans (b := y.plus (a.mul p).rx) (axes refl refl refl refl) (plus_congr y.self (left_rx a p)))
   have sy {p} (h : S p) : S p.ry := fun _ y r =>
-    let t {v w} (e : R v w) := (l _ _ e).right.right
-    g.left (t (h _ _ (t (t (t r))))) (axes rfl rfl rfl rfl)
-      (trans (b := y.plus (a.mul p).ry) (axes rfl rfl rfl rfl) (plus_congr y.self (left_ry a p)))
-  have one : S Q.unit.const := fun x y r => g.left (l x y r).left (self _)
+    let t {v w} (e : R v w) := (l _ _ e).2.2
+    g.1 (t (h _ _ (t (t (t r))))) (axes refl refl refl refl)
+      (trans (b := y.plus (a.mul p).ry) (axes refl refl refl refl) (plus_congr y.self (left_ry a p)))
+  have one : S Q.unit.const := fun x y r => g.1 (l x y r).1 (self _)
     (plus_congr y.self (symm (left_one a)))
   have neg {p} (h : S p) : S p.opp :=
-    move (show Eqv p.rx.rx p.opp from axes rfl rfl rfl rfl) (sx (sx h))
+    move (show Eqv p.rx.rx p.opp from axes refl refl refl refl) (sx (sx h))
   have pos : ∀ n, S (sc (Rat.whole n)) :=
-    ind (move (p := Q.unit.const.plus Q.unit.const.opp) (axes rfl rfl rfl rfl)
+    ind (move (p := Q.unit.const.plus Q.unit.const.opp) (axes refl refl refl refl)
       (combine one (neg one))) fun n h =>
       have e : Eq ((Rat.whole 1).sum (Rat.whole n)) (Rat.whole n.succ) := congrArg Rat.whole (up (mul_one_r n)).2
-      e ▸ move (p := Q.unit.const.plus (sc (Rat.whole n))) (axes rfl rfl rfl rfl) (combine one h)
+      e ▸ move (p := Q.unit.const.plus (sc (Rat.whole n))) (axes refl refl refl refl) (combine one h)
   have axis (p n : Nat) : S (sc ⟨⟨p,n⟩,0⟩) :=
     have e : Eq ((Rat.whole p).sum (Rat.whole n).neg) (⟨⟨p,n⟩,0⟩ : Rat) :=
-      congrArg2 (fun u v => (⟨⟨u,v⟩,0⟩ : Rat)) ((add_zero_r _).2.trans (mul_one_r p).2) (mul_one_r n).2
+      (binary (fun u v => (⟨⟨u,v⟩,0⟩ : Rat)) (chain (add_zero_r _) (mul_one_r p)) (mul_one_r n)).2
     e ▸ move (p := (sc (Rat.whole p)).plus (sc (Rat.whole n)).opp)
-      (axes rfl rfl rfl rfl) (combine (pos p) (neg (pos n)))
+      (axes refl refl refl refl) (combine (pos p) (neg (pos n)))
   let c := q.grid
   have A (i : Axis) : S (sc (c i)) := axis (q i).1 (q i).2
   let D := A (ι 'i')
@@ -1595,32 +1594,33 @@ proof HQ.shift_grid {R : HQ → HQ → Prop} {a : HQ} (action : Action R a) (q :
   carry h (axes (e (ι 1)) (e (ι 2)) (e (ι 3)) (e (ι 'i')))
 
 -- Rotate twice and then shift by 2p, an integral vector even on the half-grid.
-proof HQ.action_forced {R : HQ → HQ → Prop} {a : HQ} (action : Action R a)
+value HQ.action_forced {R : HQ → HQ → Sort u} {a : HQ} (action : Action R a)
     (q : Hurwitz) (y : HQ) (r : R q.value y) : Eqv y (a.mul q.value) :=
-  let ⟨g, l⟩ := action
+  let g := action.1
+  let l := action.2
   let p := q.value
   let z := a.mul p
-  let t := (l _ _ (l _ _ r).right.left).right.left
+  let t := (l _ _ (l _ _ r).2.1).2.1
   let s := shift_grid action q _ _ t
   let u := unary (qa.rx.rx.add (qa.add qa)) qa rfl p
-  let h := g.right r (g.left s (axes (u (ι 1)) (u (ι 2)) (u (ι 3)) (u (ι 'i'))) (self _))
+  let h := g.2 r (g.1 s (axes (u (ι 1)) (u (ι 2)) (u (ι 3)) (u (ι 'i'))) (self _))
   let x := Term.var 0
   let half (t : Term) := Q.phase.z.prod (x.sum t)
-  let k := trans h (plus_congr (show Eqv y.rx.rx y.opp from axes rfl rfl rfl rfl) (left_add a p p))
+  let k := trans h (plus_congr (show Eqv y.rx.rx y.opp from axes refl refl refl refl) (left_add a p p))
   fun i =>
     let t := Term.var 1
     let v := (y i).put ((z i).put (fun _ => Rat.whole 0))
-    (via (Rat.symm (Term.check v (half x) x rfl))
-      (via (mulEq (Rat.same _) (addEq (Rat.same _) (liftEq (k i))))
-        (Term.check v (half (x.neg.sum (t.sum t))) t rfl))).2
+    via (Rat.symm (Term.check v (half x) x rfl))
+      (via (mulEq (Rat.same _) (addEq (Rat.same _) (k i)))
+        (Term.check v (half (x.neg.sum (t.sum t))) t rfl))
 
-proof HQ.action_exists (a : HQ) : Action (fun x => Eqv (a.mul x)) a :=
+value HQ.action_exists (a : HQ) : Action (fun x => Eqv (a.mul x)) a :=
   ⟨⟨fun h e k => trans (symm (mul_congr a.self e)) (trans h k), fun h i => trans (symm h) i⟩,
     fun x _ h => ⟨trans (left_add a x _) (plus_congr h (left_one a)),
-      trans (symm (left_rx a x)) (axes (Rat.neg_congr (liftEq (h (ι 2)))).2 (h (ι 1)) (h (ι 'i'))
-        (Rat.neg_congr (liftEq (h (ι 3)))).2),
-      trans (symm (left_ry a x)) (axes (Rat.neg_congr (liftEq (h (ι 3)))).2
-        (Rat.neg_congr (liftEq (h (ι 'i')))).2 (h (ι 1)) (h (ι 2)))⟩⟩
+      trans (symm (left_rx a x)) (axes (Rat.neg_congr (h (ι 2))) (h (ι 1)) (h (ι 'i'))
+        (Rat.neg_congr (h (ι 3)))),
+      trans (symm (left_ry a x)) (axes (Rat.neg_congr (h (ι 3)))
+        (Rat.neg_congr (h (ι 'i'))) (h (ι 1)) (h (ι 2)))⟩⟩
 
 /-! ## What forces the squared norm? -/
 type Detector (F : HQ → Rat) :=
@@ -1632,17 +1632,17 @@ value Detector.sc (x : Rat) : HQ := .mk x (Rat.whole 0) (Rat.whole 0) (Rat.whole
 
 value Detector.norm (x : HQ) := x.norm_sq.w
 value Detector.congr {x y : HQ} (e : x.Eqv y) : Equal (norm x) (norm y) :=
-  let sq (i : Axis) := mulEq (liftEq (e i)) (liftEq (e i))
+  let sq (i : Axis) := mulEq (e i) (e i)
   addEq (addEq (sq (ι 1)) (sq (ι 2))) (addEq (sq (ι 3)) (sq (ι 'i')))
 value Detector.product (x y z : HQ) (e : HQ.Eqv (x.mul y) z) :=
   via (Rat.symm (congr e))
-    (liftEq (pairLaw (.normSq (.mul qa qb)) (.sc (qa.normSq.w.prod qb.normSq.w)) rfl x y (ι 1)))
+    (pairLaw (.normSq (.mul qa qb)) (.sc (qa.normSq.w.prod qb.normSq.w)) rfl x y (ι 1))
 value Detector.orthogonal (x y z : HQ) (o : Equal (x.lit.dot y.lit).const.w (Rat.whole 0))
     (e : HQ.Eqv (x.lit.add y.lit).const z) :=
   let t := qa.normSq.add qb.normSq
   let u := qa.dot qb
   let r := pairLaw (.normSq (.add qa qb)) (t.add (u.add u)) rfl x y
-  via (Rat.symm (congr e)) (via (liftEq (r (ι 1)))
+  via (Rat.symm (congr e)) (via (r (ι 1))
     (via (addEq (Rat.same _) (addEq o o)) (Rat.sum_zero _)))
 
 value Detector.pack (x : HQ) : HQ := .mk x.w x.x x.y x.z
@@ -1651,15 +1651,15 @@ value Detector.change (h : Detector F) {x y : HQ} (e : x.Eqv y) : Equal (F x) (F
   let p := unary (.mul qa .unit) qa rfl x
   have a : (x.mul (sc (Rat.whole 1))).Eqv x := axes (p (ι 1)) (p (ι 2)) (p (ι 3)) (p (ι 'i'))
   via (h.1 _ _ _ a) (Rat.symm (h.1 _ _ _ (HQ.trans a e)))
-value Detector.serial (h : Detector F) (v : Val) (a b c : Q) (e : (a.mul b).test c) :
+value Detector.serial (h : Detector F) (v : Val) (a b c : Q) (e : Eq ((a.mul b).residual c) 0) :
     Equal (F (value c v)) ((F (value a v)).prod (F (value b v))) :=
   let p := Q.check v _ _ e
   h.1 _ _ _ (axes (p (ι 1)) (p (ι 2)) (p (ι 3)) (p (ι 'i')))
 value Detector.split (h : Detector F) (v : Val) (a b c : Q)
-    (o : (a.dot b).test .zero) (e : (a.add b).test c) :
+    (o : Eq ((a.dot b).residual .zero) 0) (e : Eq ((a.add b).residual c) 0) :
     Equal (F (value c v)) ((F (value a v)).sum (F (value b v))) :=
   let p := Q.check v _ _ e
-  h.2 _ _ _ (liftEq (Q.check v _ _ o (ι 1))) (axes (p (ι 1)) (p (ι 2)) (p (ι 3)) (p (ι 'i')))
+  h.2 _ _ _ (Q.check v _ _ o (ι 1)) (axes (p (ι 1)) (p (ι 2)) (p (ι 3)) (p (ι 'i')))
 value Detector.unit := sc (Rat.whole 1)
 value Detector.I := Q.basisI
 value Detector.J := I.rotate
@@ -1670,7 +1670,7 @@ value Detector.k := K.const
 value Detector.basis (h : Detector F) (v : Val) (u : Equal (F unit) (Rat.whole 1)) :=
   let f := h.serial v
   let t := Q.phase
-  let cyc (x y : Q) (a : (t.mul (x.mul t.conj)).test y) (b : ((x.mul t.conj).mul t).test x) :=
+  let cyc (x y : Q) (a : Eq ((t.mul (x.mul t.conj)).residual y) 0) (b : Eq (((x.mul t.conj).mul t).residual x) 0) :=
     via (f _ _ _ a) (via (Rat.prod_comm _ _) (Rat.symm (f _ _ _ b)))
   let l := cyc I K rfl rfl
   let r := cyc J I rfl rfl
@@ -1687,7 +1687,7 @@ value Detector.unsum {x y z : Rat} (h : Equal (x.sum y) (x.sum z)) : Equal y z :
   via (Rat.symm (undo y)) (via (addEq (Rat.same _) h) (undo z))
 
 value Detector.onScalars (h : Detector F) {x y : Rat} (e : Equal x y) :
-    Equal (F (sc x)) (F (sc y)) := h.change (axes e.2 rfl rfl rfl)
+    Equal (F (sc x)) (F (sc y)) := h.change (axes e refl refl refl)
 
 value Detector.natural (h : Detector F) (u : Equal (F unit) (Rat.whole 1)) (n : Nat) :
     correct F (num n) :=
@@ -1771,9 +1771,9 @@ value Detector.forced (h : Detector F) (u : Equal (F unit) (Rat.whole 1)) (p : H
   let v := p.envA
   let s := h.split v
   let r := h.basis v u
-  let ax (t : Term) (q z : Q) (e : Equal (F (value q v)) (Rat.whole 1)) (m : ((Q.sc t).mul q).test z) :=
+  let ax (t : Term) (q z : Q) (e : Equal (F (value q v)) (Rat.whole 1)) (m : Eq (((Q.sc t).mul q).residual z) 0) :=
     via (h.serial v _ _ _ m) (via (mulEq (square _) e) (Rat.prod_one _))
-  via (h.change (y := value qa v) (axes rfl rfl rfl rfl)) (via (s (.add a b) (.add c d) qa rfl rfl)
+  via (h.change (y := value qa v) (axes refl refl refl refl)) (via (s (.add a b) (.add c d) qa rfl rfl)
     (addEq (via (s a b (.add a b) rfl rfl) (addEq (square _) (ax qa.x I b r.1 rfl)))
       (via (s c d (.add c d) rfl rfl) (addEq (ax qa.y J c r.2.1 rfl) (ax qa.z K d r.2.2 rfl)))))
 
@@ -1837,7 +1837,7 @@ value HQ.definite (x : HQ) :
     let ⟨w,i⟩ := each a
     let ⟨j,k⟩ := each b
     axes w i j k,
-   fun h => Detector.congr (y := Q.zero.const) (fun i => (h i).2)⟩
+   fun h => Detector.congr (y := Q.zero.const) h⟩
 
 value HQ.noZeroDivisors {a b : HQ} (h : Eqv (a.mul b) Q.zero.const) :
     Sum (∀ i, Equal (a i) (Rat.whole 0)) (∀ i, Equal (b i) (Rat.whole 0)) :=
@@ -1857,11 +1857,11 @@ value HQ.division (x : HQ) :
     let l := pairLaw (qa.mul q) u rfl x p
     let r := pairLaw (q.mul qa) u rfl x p
     .inr ⟨q.value (x.envAB p),
-      axes (via (liftEq (l (ι 1))) h) (liftEq (l (ι 2))) (liftEq (l (ι 3))) (liftEq (l (ι 'i'))),
-      axes (via (liftEq (r (ι 1))) h) (liftEq (r (ι 2))) (liftEq (r (ι 3))) (liftEq (r (ι 'i')))⟩
+      axes (via (l (ι 1)) h) (l (ι 2)) (l (ι 3)) (l (ι 'i')),
+      axes (via (r (ι 1)) h) (r (ι 2)) (r (ι 3)) (r (ι 'i'))⟩
 
-proof Q.mul_eval (a b : Q) : HQ.Eqv (a.mul b).const (a.const.mul b.const) :=
-  axes rfl rfl rfl rfl
+value Q.mul_eval (a b : Q) : HQ.Eqv (a.mul b).const (a.const.mul b.const) :=
+  axes refl refl refl refl
 
 value Rat.unit_sign (g : Rat) (e : Eqv (g.prod g) (whole 1)) :
     Sum (Eqv g (whole 1)) (Eqv g.neg (whole 1)) :=
@@ -1893,9 +1893,9 @@ value HQ.cycle_unique (q : HQ) (unit : Equal q.norm_sq.w (Rat.whole 1))
   let derive (l r u w : Term) (a : Eq (l.sub u).1.1 0) (b : Eq (r.sub w).1.1 0)
       (e : Equal (l.2.1 v) (r.2.1 v)) :=
     via (Rat.symm (Term.check v l u a)) (via e (Term.check v r w b))
-  let ey := derive (k.mul qa).x (qa.mul i).x qa.y.neg qa.w rfl rfl (liftEq (hi (ι 2)).symm)
-  let ez := derive (i.mul qa).y (qa.mul j).y qa.z.neg qa.w rfl rfl (liftEq (hj (ι 3)).symm)
-  let ex := derive (qa.mul j).z (i.mul qa).z qa.x qa.y rfl rfl (liftEq (hj (ι 'i')))
+  let ey := derive (k.mul qa).x (qa.mul i).x qa.y.neg qa.w rfl rfl (Rat.symm (hi (ι 2)))
+  let ez := derive (i.mul qa).y (qa.mul j).y qa.z.neg qa.w rfl rfl (Rat.symm (hj (ι 3)))
+  let ex := derive (qa.mul j).z (i.mul qa).z qa.x qa.y rfl rfl (hj (ι 'i'))
   let t := qa.w.neg.sum qa.w.neg
   let r : Q := .mk qa.w qa.w.neg qa.w.neg qa.w.neg
   let y := Rat.neg_congr ey
@@ -1919,9 +1919,9 @@ value HQ.cycle_unique (q : HQ) (unit : Equal q.norm_sq.w (Rat.whole 1))
 
 value ftn_theorem_staged :=
   let pinch :=
-    (atZero prime_norm_multiplicative, atZero ascending_worm_beats_swapped_compass_by_16,
-      atZero pinch_16d_norm_explode, atZero pinch_8d_assoc_explode, atZero lyapunov_4d_exact_split)
-  atStage 4 (pinch, CD.unique_level, atZero CD.bridge, Detector.exact,
+    (prime_norm_multiplicative, ascending_worm_beats_swapped_compass_by_16,
+      pinch_16d_norm_explode, pinch_8d_assoc_explode, lyapunov_4d_exact_split)
+  atStage 4 (pinch, CD.unique_level, CD.bridge, Detector.exact,
     HQ.definite, @HQ.noZeroDivisors, HQ.division,
     HQ.metric_rigidity, @K4.sharp, K4.damping, polarized_dn_completeness, (Type 3, Type 2, Type 1, Type))
 
@@ -1983,7 +1983,7 @@ value NPair_beta (f : Hom Z X) (g : Hom Z Y) :
 
 value NPair_unique (h : Hom Z (tensor X Y)) (f : Hom Z X) (g : Hom Z Y)
     (l : Parallel (compose h (projectL X Y)) f) (r : Parallel (compose h (projectR X Y)) g) :
-    Parallel h (pair f g) := ⟨fun x => liftEq (congrArg2 Prod.mk (l.1 x).2 (r.1 x).2), splitSum l.2 r.2⟩
+    Parallel h (pair f g) := ⟨fun x => binary Prod.mk (l.1 x) (r.1 x), splitSum l.2 r.2⟩
 
 -- On dual objects projections are injections. Swapping both sides of
 -- pointwise equality transports the two product laws to coproducts.
@@ -2103,7 +2103,7 @@ value tensor_rigid (a : Hom P X) (b : Hom P Y) (h : Cone a b) :
   let ⟨k,l,r,_⟩ := h (projectL X Y) (projectR X Y)
   let z := pair a b
   let uniq := (h a b).2.2.2
-  ⟨k, ⟨fun x => PropLift.mk (congrArg2 Prod.mk (l.1 x).2 (r.1 x).2), splitSum l.2 r.2⟩,
+  ⟨k, ⟨fun x => binary Prod.mk (l.1 x) (r.1 x), splitSum l.2 r.2⟩,
     (uniq (compose z k)
       ⟨fun x => l.1 (z.1 x), fun y => ap z.2.1 (l.2 y)⟩
       ⟨fun x => r.1 (z.1 x), fun y => ap z.2.1 (r.2 y)⟩).diff (uniq (identity P) (.refl a) (.refl b))⟩
@@ -2294,7 +2294,7 @@ value Formula.combine {B : Type u} (k : B) (p q : Tree C B I) :=
     (add_comm p.1 q.1).2 ▸ pad q p.1
   let t : Tree C B I := ⟨(add q.1 p.1).succ,.inr (k,a.1,z.1)⟩
   (t, fun (A : Type u) (c : C → A) (b : B → A → A → A) (x : I → A) =>
-    (⟨.unit,congrArg2 (b k) (a.2 A c b x).2 (z.2 A c b x).2⟩ : Same _ _))
+    binary (b k) (a.2 A c b x) (z.2 A c b x))
 
 value Formula.node (k : B) (p q : Tree C B I) := (combine k p q).1
 
@@ -2317,7 +2317,7 @@ value Formula.recognize {C B : Type u} {I : Type} {A : Type u} (c : C → A) (b 
      ⟨fun _ _ ⟨p,h⟩ k => ⟨p,fun x => chain (h x) (k x)⟩,
       fun k => ⟨⟨0,.inl k⟩,fun _ => refl⟩,fun k _ _ ⟨p,g⟩ ⟨q,h⟩ =>
         ⟨(combine k p q).1,fun x => chain ((combine k p q).2 A c b x)
-          (PropLift.mk (congrArg2 (b k) (g x).2 (h x).2))⟩⟩
+          (binary (b k) (g x) (h x))⟩⟩
      id (fun i => ⟨⟨0,.inr i⟩,fun _ => refl⟩)⟩
 
 value Formula.simulates {C B E D A : Type u} (c : C → A) (b : B → A → A → A)
@@ -2356,7 +2356,7 @@ value Formula.uniform (F : Action C B I) :
    fun ⟨p,w⟩ A D c b e d h constants operations x y inputs =>
     let eval : ∀ n (t : Formula C B I n), Same (h (run c b n t x)) (run e d n t y) :=
       ind (splitSum constants inputs) fun _ ih => splitSum ih fun q =>
-        chain (operations q.1 _ _) (PropLift.mk (congrArg2 (d q.1) (ih q.2.1).2 (ih q.2.2).2))
+        chain (operations q.1 _ _) (binary (d q.1) (ih q.2.1) (ih q.2.2))
     chain (rev (ap h (w A c b x))) (chain (eval p.1 p.2) (w D e d y))⟩
 
 value Formula.determine (F G : Action C B I) (f : Natural F) (g : Natural G) :
@@ -2481,12 +2481,12 @@ value binding_exact t (p : Staged s P) :
 
 value Staged.next (p : Staged s P) : Staged s.succ P := reflect ⟨0, .refl⟩ p
 
-value reflectHQ (p : P) := (atFive p).next.liftProof
+value reflectHQ (p : P) := (atFive p).next.proof
 value stageSix (root : Staged 4 P) :=
-  atStage 6 (root.next.next.proof, (atZero k4_1plus3_prime_above_9_4,
+  atStage 6 (root.next.next.proof, (k4_1plus3_prime_above_9_4,
     reflectHQ ftn2_compass_sos, reflectHQ ftn2_s4_refolds, reflectHQ ftn2_laver_self_dist,
     reflectHQ ftn2_hopf_s1_fiber, reflectHQ ftn2_lyap_sink_sos, hurwitz_laws,
-    atZero HQ.action_exists, atZero @HQ.action_forced), evidence Type)
+    HQ.action_exists, @HQ.action_forced), evidence Type)
 
 value polarClosure (X : Polar) (p : X.pos) :=
   ((fun m : Hom X (dual X) => X.2.2 p (m.1 p)), (morphism (fun _ => p) (fun _ => p) : Hom (dual X) X))
@@ -2741,8 +2741,6 @@ value ftn_v2_4pillar_theorem :=
 
 value pillars := atStage 8 ftn_v2_4pillar_theorem
 value laterPillars t (gap : StageLT 8 t) := (gap, Staged.reflect gap pillars)
-proof recoverPillars t (gap : StageLT 8 t) :
-    Eq (laterPillars t gap).2.proof ftn_v2_4pillar_theorem := Eq.refl _
 
 /-! ## Stage laws -/
 type Stages.Judgment (A : Type) := Nat → Sum A Nat → Type
@@ -3273,7 +3271,7 @@ value Hurwitz.duration (p : Hurwitz) n :
       (∀ (A : Type) (s : A → A) (x : A), Same (p.act s x) (advance s x n)) :=
   let norm := (Detector.exact Detector.norm).2 (fun _ => Rat.same _)
   ⟨fun h _ s x => ap (advance s x) (HQ.norm_unique
-      (fun _ => rfl) p.integral.2 (h _ norm.1 norm.2)),
+      p.value.self p.integral.2 (h _ norm.1 norm.2)),
    fun h F laws nz =>
     let eq := (countFaithful 0 p.norm n).1 (h Nat Nat.succ 0)
     via ((Detector.exact F).1 ⟨laws,nz⟩ p.value)
@@ -3337,9 +3335,8 @@ value Omega.foundation (u : Universal reference) : Sigma (Stages.Judgment Claim)
 
 /-! ## The foundation theorem -/
 
--- The first projection exhibits the unique arithmetic history. The other
--- projections carry the actual arguments for each family of constructions.
-value FTN :=
+-- Witnesses for each family of laws, beginning with the four pillars.
+value FTN.laws :=
   let chu_laws := (@Hom.build, @Hom.kill, @curry_beta, @curry_eta, tensor_cone, @tensor_rigid)
   let universal_laws := (CountNat, @counting_rigidity, @nno_unique, @yoneda,
     @yoneda_full_faithful, polar_yoneda, split_forcing)
@@ -3352,17 +3349,20 @@ value FTN :=
     @Stages.agreement, @Stages.unavoidable, @Stages.reference, @Stages.verifier)
   let position_laws :=
     let U := Type _
-    ((polarity_basis : (P : θ → U) → _), epsilon_twice, epsilon_no_fix,
+    let orbits : Prod (Same Point (Cycle.State 1)) (Same θ (Cycle.State 2)) := ⟨refl,refl⟩
+    let label : Option θ → Char := fun | none => 1 | some s => s.label
+    let diagram : (s : Cycle.State 3) → Same (Composites.«2».ε (label s)) (label (Option.map ε s)) :=
+      θ.phases refl refl refl
+    (orbits, diagram, (polarity_basis : (P : θ → U) → _), epsilon_twice, epsilon_no_fix,
       position_period, (point_morphism : (s t : Option θ) → (_ : U)), @signLE_reverse)
   let phase_laws :=
     let phase_lifts :=
       let t := Q.phase
       let i := Q.basisI
-      let lift (a b : Q) (e : (t.mul a).test (b.mul t)) :=
-        atZero (HQ.trans (HQ.symm (Q.mul_eval t a)) (HQ.trans (Q.check (fun _ => Rat.whole 0) _ _ e) (Q.mul_eval b t)))
+      let lift (a b : Q) (e : Eq ((t.mul a).residual (b.mul t)) 0) :=
+        HQ.trans (HQ.symm (Q.mul_eval t a)) (HQ.trans (Q.check (fun _ => Rat.whole 0) _ _ e) (Q.mul_eval b t))
       (lift i i.rotate.rotate rfl, lift i.rotate i rfl)
-    (phase_lifts, HQ.cycle_unique, atZero HQ.phase_faithful, atZero HQ.phase_conjugate, atZero HQ.phase_square,
-      atZero HQ.phase_cubic, atZero HQ.phase_unit)
+    (phase_lifts, HQ.cycle_unique, HQ.phase_faithful, HQ.phase_ε, HQ.phase_cubic, HQ.phase_unit)
   let polarized_maps := fourAt NDual_involution @NComp_unit_left @NComp_unit_right
     (fourAt @NComp_assoc @NPair_beta @NPair_unique (pairAt @NCopair_beta @NCopair_unique))
   let generator_laws :=
@@ -3393,10 +3393,22 @@ value FTN :=
   let frontier_laws :=
     (@splitFrontier, denseFrontier, cohenEscape, @supportEscape, Carries.noSmallFamily,
       Carries.noLast, diagonal_laws)
-  (Omega.foundation Omega.characterize, ftn_v2_4pillar_theorem, construction_laws, arithmetic_laws,
+  (ftn_v2_4pillar_theorem, construction_laws, arithmetic_laws,
     evolution_laws, frontier_laws, position_laws, phase_laws, generator_laws, polarized_maps, counting_laws)
 
 -- The original four pillars remain separately accessible.
 value foundation := ftn_v2_4pillar_theorem
-value FTN_staged := atStage 8 FTN
+value FTN.witness := (Omega.foundation Omega.characterize, FTN.laws)
+value FTN_staged := atStage 8 FTN.witness
 value FTN_binding (t : Nat) : Equivalent (Binding t FTN_staged) (StageLT 8 t) := binding_exact t FTN_staged
+
+-- Existence in N. Any consequence of a history, the laws and their
+-- stage guarantees follows by applying it to the constructed witnesses.
+proof FTN :
+    ∀ claim : Prop,
+      ((history : Sigma (Stages.Judgment Omega.Claim) Omega.Foundation) →
+       (laws : statement FTN.laws) →
+       (∀ t, Equivalent (Binding t (atStage 8 (history,laws))) (StageLT 8 t)) →
+       (∀ t (gap : StageLT 8 t), Eq (laterPillars t gap).2.proof laws.1) →
+       claim) → claim :=
+  fun _ use => use FTN.witness.1 FTN.witness.2 FTN_binding (fun _ _ => rfl)
