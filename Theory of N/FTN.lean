@@ -7,20 +7,26 @@ import Primes.«5»
 import Primes.ζ
 import Primes.«7»
 
-inductive θ where
-  | τ
-  | π
+-- One choice per tick. On a cycle with several ticks, none selects the
+-- first tick and some selects a state of the remaining cycle.
+def Cycle.State.{u} : Cycle → Type u
+  | .nil => PProd PUnit.{u+1} False
+  | .cons _ rest => rest.recOn (motive := fun _ => Type u) PUnit (fun _ _ => Option)
 
-def ε : θ → θ :=
-  let phase (c : Char) : θ := cond (c.beq 2) .τ .π
-  fun
-    | .τ => phase (Composites.«3».ε 2)
-    | .π => phase (Composites.«3».ε 3)
+def θ : Type := Cycle.State 2
+@[match_pattern] def θ.τ : θ := none
+@[match_pattern] def θ.π : θ := some PUnit.unit
 
--- Extending ε by the neutral phase recovers the entire two-tick diagram.
+@[elab_as_elim] def θ.casesOn.{u} (s : θ) {motive : θ → Sort u} (τ : motive .τ) (π : motive .π) : motive s :=
+  match s with | .τ => τ | .π => π
+
+def θ.label (s : θ) : Char := s.casesOn 2 3
+def ε (s : θ) : θ := cond ((Composites.«3».ε s.label).beq 2) .τ .π
+
+-- The states of 3 are Option θ. Extending ε by the neutral phase recovers both ticks.
 theorem ε_diagram :
-    let label : Option θ → Char := fun | none => 1 | some .τ => 2 | some .π => 3
-    let phases : List (Option θ) := .cons none (.cons (some .τ) (.cons (some .π) .nil))
+    let label : Option θ → Char := fun | none => 1 | some s => s.label
+    let phases : List (Cycle.State 3) := .cons none (.cons (some θ.τ) (.cons (some θ.π) .nil))
     let frame (f : Option θ → Char) : Frame := .cons (phases.map f) .nil
     Eq Composites.«3».ε (.cons (frame label) (.cons (frame (Function.comp label (Option.map ε))) .nil)) := rfl
 
@@ -64,10 +70,7 @@ def PNat.mul : PNat -> PNat -> PNat
   | a, PNat.succ b => PNat.add (PNat.mul a b) a
 
 def bySign.{u} {A : Type u} (p : Option θ) (neg zero pos : A) : A :=
-  match p with
-  | .some .π => neg
-  | .none => zero
-  | .some .τ => pos
+  match p with | none => zero | some s => s.casesOn pos neg
 
 def PNat.cmp : PNat -> PNat -> Option θ
   | PNat.zero, PNat.zero => none
@@ -1424,13 +1427,13 @@ def Staged.proof {s : PNat} {P : Prop} : Staged s P → P
 
 def Staged.prop {s : PNat} {P : Prop} (_ : Staged s P) : Prop := P
 
-inductive N1.PropLift.{mu} (P : Prop) : Type mu where
-  | mk (proof : P) : N1.PropLift P
+def N1.Empty : Type := Cycle.State []
+def N1.Unit : Type := Cycle.State 1
+@[match_pattern] def N1.Unit.tt : N1.Unit := PUnit.unit
 
-inductive N1.Empty : Type 0 where
-
-inductive N1.Unit : Type 0 where
-  | tt : N1.Unit
+-- A proof picks out the sole tick of 1 exactly when P holds.
+def N1.PropLift.{mu} (P : Prop) : Type mu := PProd (Cycle.State.{mu} 1) P
+def N1.PropLift.mk.{mu} {P : Prop} (proof : P) : N1.PropLift.{mu} P := ⟨PUnit.unit, proof⟩
 
 inductive N1.Sum.{mu, mv} (A : Type mu) (B : Type mv) : Type (max mu mv) where
   | inl (a : A) : N1.Sum A B
@@ -1462,8 +1465,9 @@ def N1.Staged.proof.{mu} {stage : Nat} {P : Type mu} (s : N1.Staged stage P) : P
 def N1.Staged.reflect.{mu} {s t : Nat} {P : Type mu} (_hlt : N1.NatLt s t) (h : N1.Staged s P) : N1.Staged t P :=
   N1.Staged.rec (motive := fun _ => N1.Staged t P) (fun p => N1.Staged.mk p) h
 
-inductive N1.PropWitness.{mu, mv} {P : Sort mu} (w : P) : Type mv where
-  | witness : N1.PropWitness w
+def N1.PropWitness.{mu, mv} {P : Sort mu} (w : P) : Type mv := N1.PropLift (_root_.Eq w w)
+def N1.PropWitness.witness.{mu, mv} {P : Sort mu} {w : P} : N1.PropWitness.{mu, mv} w :=
+  N1.PropLift.mk rfl
 
 def N1.atStage.{u} (s : Nat) {P : Type u} (p : P) : N1.Staged s P := N1.Staged.mk p
 
@@ -1476,10 +1480,10 @@ def N1.snd.{mu, mv} {A : Type mu} {B : A -> Type mv} (p : N1.Sig A B) : B (N1.fs
   N1.Sig.rec (motive := fun q => B (N1.fst q)) (fun _ b => b) p
 
 def N1.empty_elim.{mu} (C : Type mu) (e : N1.Empty) : C :=
-  N1.Empty.rec (motive := fun _ => C) e
+  False.elim e.2
 
 def N1.unit_ind.{mu} (motive : N1.Unit -> Type mu) (s : N1.Unit) (bc : motive N1.Unit.tt) : motive s :=
-  N1.Unit.rec (motive := motive) bc s
+  PUnit.rec (motive := motive) bc s
 
 def N1.nat_ind.{mu} (motive : Nat -> Type mu) (s : Nat) (zc : motive Nat.zero) (sc : (k : Nat) -> motive k -> motive (Nat.succ k)) : motive s :=
   Nat.rec (motive := motive) zc sc s
@@ -4480,9 +4484,7 @@ def list_proof :
               (@N1.Sig.mk Nat (fun (n1 : Nat) => Seq A n1) k1 v)) k)
           (v : Seq A (Nat.succ k)) => step k v (ih (N1.snd v)))
 
-def nonpositive : Option θ → θ
-  | .some .τ => .π
-  | _ => .τ
+def nonpositive (s : Option θ) : θ := bySign s .τ .τ .π
 
 def natLE (a b : Nat) : θ := nonpositive (natSign a b)
 
@@ -5198,10 +5200,8 @@ def HQ.positivePhase : HQ :=
   let h := QRat.rat ZInt.one (Pos.xO Pos.xH)
   .mk (QRat.neg h) h h h
 
-def HQ.phase : Option θ → HQ
-  | .some .τ => HQ.positivePhase
-  | .none => HQ.one
-  | .some .π => HQ.conj HQ.positivePhase
+def HQ.phase (s : Option θ) : HQ :=
+  bySign s (HQ.conj HQ.positivePhase) HQ.one HQ.positivePhase
 
 theorem HQ.phase_ε : (s : Option θ) →
     let q := HQ.phase s
@@ -5222,15 +5222,11 @@ def HQ.phase_cubic (s : Option θ) : HQ.Eqv (HQ.mul (HQ.mul (HQ.phase s) (HQ.pha
   HQ.eqv_trans (HQ.mul_congr (HQ.phase_square s) (HQ.eqv_refl _)) (HQ.phase_inverse s)
 
 def HQ.phase_unit : (s : Option θ) → QRat.Eqv (HQ.normSqScalar (HQ.phase s)) QRat.one
-  | .some .τ => Eq.refl _
-  | .none => Eq.refl _
-  | .some .π => Eq.refl _
+  | .none | .some .τ | .some .π => rfl
 
 def HQ.phase_sign : (s : Option θ) → (d : Pos) →
     Eq (ZInt.sign (ZInt.mul (HQ.phase s).x.num (ZInt.pos d))) s
-  | .some .τ, _ => Eq.refl _
-  | .none, _ => Eq.refl _
-  | .some .π, _ => Eq.refl _
+  | .none, _ | .some .τ, _ | .some .π, _ => rfl
 
 def HQ.phase_faithful (s t : Option θ) (h : HQ.Eqv (HQ.phase s) (HQ.phase t)) : Eq s t :=
   Eq.trans (Eq.symm (HQ.phase_sign s (HQ.phase t).x.den))
