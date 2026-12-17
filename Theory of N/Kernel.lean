@@ -729,23 +729,32 @@ private meta def any (p : Syntax → Bool) : List Syntax → Bool
 
 private instance : Inhabited Bool := ⟨false⟩
 
-private meta partial def hasKind (k : Name) : Syntax → Bool
-  | s => cond ((kind s).beq k) true (any (hasKind k) (argsOf s))
+private meta partial def hasModifier (name : Name) (s : Syntax) : Bool :=
+  let k := kind s
+  match k.beq `Lean.Parser.Attr.simple with
+  | true => (s.arg 0).tokenName.beq name
+  | false => cond (k.beq name) true (any (hasModifier name) (argsOf s))
 
 private meta def reject (s : Syntax) (msg : String) : MacroM Syntax :=
   fun _ state => .error (.error s msg) state
 
-private meta def checkAttrs (cmd attrs : Syntax) (next : MacroM Syntax) : MacroM Syntax :=
-  match hasKind `Lean.Parser.Attr.class attrs, hasKind `Lean.Parser.Attr.instance attrs with
+private meta def checkModifiers (cmd attrs : Syntax) (next : MacroM Syntax) : MacroM Syntax :=
+  match hasModifier `Lean.Parser.Attr.class attrs, hasModifier `Lean.Parser.Attr.instance attrs with
   | true, _ => reject cmd "class declarations are disabled in N"
   | _, true => reject cmd "instance declarations are disabled in N"
-  | _, _ => next
+  | _, _ =>
+    match hasModifier `Lean.Parser.Command.private attrs, hasModifier `elab_as_elim attrs,
+          hasModifier `match_pattern attrs with
+    | true, _, _ => reject cmd "private declarations are disabled in N"
+    | _, true, _ => reject cmd "elab_as_elim is disabled in N"
+    | _, _, true => reject cmd "match_pattern is disabled in N"
+    | _, _, _ => next
 
 @[macro Lean.Parser.Command.mutual] meta def rejectMutual : Macro := fun cmd =>
   reject cmd "mutual declarations are disabled in N"
 
 @[macro Lean.Parser.Command.attribute] meta def checkAttribute : Macro := fun cmd =>
-  checkAttrs cmd (cmd.arg 2) unsupported
+  checkModifiers cmd (cmd.arg 2) unsupported
 
 @[macro Lean.Parser.Command.deriving] meta def checkDeriving : Macro := fun cmd =>
   cond ((cmd.arg 2).tokenName.beq `instance) (reject cmd "instance declarations are disabled in N") unsupported
@@ -764,5 +773,5 @@ private meta def checkAttrs (cmd attrs : Syntax) (next : MacroM Syntax) : MacroM
       | true, _, _ => reject cmd "structure declarations are disabled in N"
       | _, true, _ | _, _, true => reject cmd "class declarations are disabled in N"
       | _, _, _ => cond (original first) (inheritScope cmd) unsupported
-  checkAttrs cmd (cmd.arg 0) check
+  checkModifiers cmd (cmd.arg 0) check
 end N.Notation

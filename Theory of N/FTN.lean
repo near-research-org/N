@@ -478,37 +478,26 @@ def ZInt.eq_of_pairEq : (a b : ZInt) → pairEq (toPair a) (toPair b) → Eq a b
       (fun q h => congrArg neg (Pos.toNat_inj p q
         (Eq.trans (nat_zero_add p.toNat).symm (Eq.trans h.symm (nat_zero_add q.toNat))))))
 
-def ZInt.double_pair : forall (z : ZInt) (p q : PNat),
-    ZInt.pairEq (ZInt.toPair z) (Prod.mk p q) -> ZInt.pairEq (ZInt.toPair (ZInt.double z)) (Prod.mk (PNat.add p p) (PNat.add q q)) :=
-  cases
-    (fun p q h =>
-      have hpq : Eq q p := Eq.trans (Eq.symm (nat_zero_add q)) h
-      have h2 : Eq (PNat.add q q) (PNat.add p p) := congrArg2 PNat.add hpq hpq
-      Eq.trans (nat_zero_add (PNat.add q q)) h2)
-    (fun r p q h =>
-      Eq.trans (nat_add_rearr4 r.toNat r.toNat q q) (congrArg (fun x => PNat.add x x) h))
-    (fun r p q h =>
-      have h1 : Eq q (PNat.add p (Pos.toNat r)) := Eq.trans (Eq.symm (nat_zero_add q)) h
-      Eq.trans (nat_zero_add (PNat.add q q))
-        (Eq.trans (congrArg2 PNat.add h1 h1) (nat_add_rearr4 p (Pos.toNat r) p (Pos.toNat r))))
+def ZInt.pairEq_add {a1 a2 b1 b2 : Prod PNat PNat} (ha : ZInt.pairEq a1 a2) (hb : ZInt.pairEq b1 b2) :
+    ZInt.pairEq (Prod.mk (PNat.add a1.fst b1.fst) (PNat.add a1.snd b1.snd))
+           (Prod.mk (PNat.add a2.fst b2.fst) (PNat.add a2.snd b2.snd)) :=
+  Eq.trans (nat_add_rearr4 a1.fst b1.fst a2.snd b2.snd)
+    (Eq.trans (congrArg2 PNat.add ha hb)
+      (Eq.symm (nat_add_rearr4 a2.fst b2.fst a1.snd b1.snd)))
 
-def ZInt.doublePred_pair : forall (z : ZInt) (p q : PNat),
-    ZInt.pairEq (ZInt.toPair z) (Prod.mk p q) -> ZInt.pairEq (ZInt.toPair (ZInt.doublePred z)) (Prod.mk (PNat.add p p) (PNat.succ (PNat.add q q))) :=
-  cases
-    (fun p q h =>
-      have hpq : Eq q p := Eq.trans (Eq.symm (nat_zero_add q)) h
-      have h2 : Eq (PNat.add q q) (PNat.add p p) := congrArg2 PNat.add hpq hpq
-      Eq.trans (nat_zero_add (PNat.succ (PNat.add q q))) (congrArg PNat.succ h2))
+def ZInt.double_pair : (z : ZInt) → (p q : PNat) → pairEq (toPair z) (p, q) →
+    pairEq (toPair (double z)) (PNat.add p p, PNat.add q q) :=
+  cases (fun _ _ h => pairEq_add h h)
+    (fun _ _ _ h => pairEq_add h h) (fun _ _ _ h => pairEq_add h h)
+
+def ZInt.doublePred_pair : (z : ZInt) → (p q : PNat) → pairEq (toPair z) (p, q) →
+    pairEq (toPair (doublePred z)) (PNat.add p p, PNat.succ (PNat.add q q)) :=
+  cases (fun p q h => congrArg PNat.succ (double_pair zero p q h))
     (fun r p q h =>
-      have h1 : Eq (PNat.succ (PNat.add (Pos.toNat (Pos.predDouble r)) (PNat.add q q)))
-                   (PNat.add (PNat.add (Pos.toNat r) (Pos.toNat r)) (PNat.add q q)) :=
-        Eq.trans (Eq.symm (nat_succ_add (Pos.toNat (Pos.predDouble r)) (PNat.add q q)))
-          (congrArg (fun t => PNat.add t (PNat.add q q)) (Pos.toNat_predDouble r))
-      Eq.trans h1 (Eq.trans (nat_add_rearr4 r.toNat r.toNat q q) (congrArg (fun x => PNat.add x x) h)))
-    (fun r p q h =>
-      have h1 : Eq q (PNat.add p (Pos.toNat r)) := Eq.trans (Eq.symm (nat_zero_add q)) h
-      Eq.trans (nat_zero_add (PNat.succ (PNat.add q q)))
-        (congrArg PNat.succ (Eq.trans (congrArg2 PNat.add h1 h1) (nat_add_rearr4 p (Pos.toNat r) p (Pos.toNat r)))))
+      Eq.trans (nat_succ_add r.predDouble.toNat (PNat.add q q)).symm
+        (Eq.trans (congrArg (fun t => PNat.add t (PNat.add q q)) (Pos.toNat_predDouble r))
+          (double_pair (pos r) p q h)))
+    (fun r p q h => congrArg PNat.succ (double_pair (neg r) p q h))
 
 def ZInt.pairEq_swap {a b : Prod PNat PNat} (h : pairEq a b) :
     pairEq (Prod.mk a.snd a.fst) (Prod.mk b.snd b.fst) :=
@@ -562,66 +551,17 @@ def ZInt.neg_pair (a : ZInt) :
     pairEq (toPair (negOp a)) (Prod.mk (toPair a).snd (toPair a).fst) :=
   neg_pair_of_pair a _ _ (Eq.refl _)
 
-def ZInt.mul_pair : forall (a b : ZInt),
-    ZInt.pairEq (ZInt.toPair (ZInt.mul a b))
-      (Prod.mk (PNat.add (PNat.mul (ZInt.toPair a).fst (ZInt.toPair b).fst) (PNat.mul (ZInt.toPair a).snd (ZInt.toPair b).snd))
-               (PNat.add (PNat.mul (ZInt.toPair a).fst (ZInt.toPair b).snd) (PNat.mul (ZInt.toPair a).snd (ZInt.toPair b).fst))) :=
-  cases
-    (fun b =>
-      have h1 : Eq (PNat.add (PNat.mul PNat.zero (ZInt.toPair b).snd) (PNat.mul PNat.zero (ZInt.toPair b).fst)) PNat.zero :=
-        congrArg2 PNat.add (nat_zero_mul (ZInt.toPair b).snd) (nat_zero_mul (ZInt.toPair b).fst)
-      have h2 : Eq (PNat.add (PNat.mul PNat.zero (ZInt.toPair b).fst) (PNat.mul PNat.zero (ZInt.toPair b).snd)) PNat.zero :=
-        congrArg2 PNat.add (nat_zero_mul (ZInt.toPair b).fst) (nat_zero_mul (ZInt.toPair b).snd)
-      Eq.trans (nat_zero_add _) (Eq.trans h1 (Eq.symm h2)))
-    (fun p => cases rfl
-      (fun q =>
-        Eq.trans
-          (congrArg (PNat.add (Pos.toNat (Pos.mul p q)))
-            (Eq.trans (nat_zero_add (PNat.mul PNat.zero (Pos.toNat q))) (nat_zero_mul (Pos.toNat q))))
-          (Pos.toNat_mul p q))
-      (fun q =>
-        Eq.trans (nat_zero_add (PNat.mul (Pos.toNat p) (Pos.toNat q)))
-          (Eq.trans (Eq.symm (Pos.toNat_mul p q))
-            (Eq.trans (Eq.symm (nat_zero_add (Pos.toNat (Pos.mul p q))))
-              (congrArg (fun t => PNat.add t (Pos.toNat (Pos.mul p q)))
-                (Eq.symm (Eq.trans (nat_zero_add (PNat.mul PNat.zero (Pos.toNat q))) (nat_zero_mul (Pos.toNat q)))))))))
-    (fun p => cases rfl
-      (fun q =>
-        Eq.trans (nat_zero_add (PNat.add PNat.zero (PNat.mul (Pos.toNat p) (Pos.toNat q))))
-          (Eq.trans (nat_zero_add (PNat.mul (Pos.toNat p) (Pos.toNat q)))
-            (Eq.trans (Eq.symm (Pos.toNat_mul p q))
-              (Eq.trans (Eq.symm (nat_zero_add (Pos.toNat (Pos.mul p q))))
-                (congrArg (fun t => PNat.add t (Pos.toNat (Pos.mul p q))) (Eq.symm (nat_zero_mul (Pos.toNat q))))))))
-      (fun q =>
-        Eq.trans
-          (congrArg (PNat.add (Pos.toNat (Pos.mul p q))) (nat_zero_mul (Pos.toNat q)))
-          (Eq.trans (Pos.toNat_mul p q) (Eq.symm (nat_zero_add (PNat.mul (Pos.toNat p) (Pos.toNat q)))))))
-
 def ZInt.pairEq_symm {a b : Prod PNat PNat} (h : ZInt.pairEq a b) : ZInt.pairEq b a := Eq.symm h
 
-def ZInt.pairEq_trans {a b c : Prod PNat PNat} (h1 : ZInt.pairEq a b) (h2 : ZInt.pairEq b c) : ZInt.pairEq a c :=
-  nat_add_right_cancel (k := b.fst) (nat_add_right_cancel (k := b.snd) (
-    have s1 : Eq (PNat.add (PNat.add (PNat.add a.fst c.snd) b.fst) b.snd)
-                 (PNat.add (PNat.add a.fst b.snd) (PNat.add b.fst c.snd)) :=
-      Eq.trans (nat_add_assoc (PNat.add a.fst c.snd) b.fst b.snd)
-        (Eq.trans (nat_add_rearr4 a.fst c.snd b.fst b.snd)
-          (Eq.trans (congrArg2 PNat.add (Eq.refl _) (nat_add_comm c.snd b.snd))
-            (nat_add_rearr4 a.fst b.fst b.snd c.snd)))
-    have s2 : Eq (PNat.add (PNat.add (PNat.add c.fst a.snd) b.fst) b.snd)
-                 (PNat.add (PNat.add b.fst a.snd) (PNat.add c.fst b.snd)) :=
-      Eq.trans (nat_add_assoc (PNat.add c.fst a.snd) b.fst b.snd)
-        (Eq.trans (congrArg (PNat.add (PNat.add c.fst a.snd)) (nat_add_comm b.fst b.snd))
-          (Eq.trans (nat_add_rearr4 c.fst a.snd b.snd b.fst)
-            (Eq.trans (congrArg2 PNat.add (Eq.refl _) (nat_add_comm a.snd b.fst))
-              (nat_add_comm (PNat.add c.fst b.snd) (PNat.add b.fst a.snd)))))
-    Eq.trans s1 (Eq.trans (congrArg2 PNat.add h1 h2) (Eq.symm s2))))
-
-def ZInt.pairEq_add {a1 a2 b1 b2 : Prod PNat PNat} (ha : ZInt.pairEq a1 a2) (hb : ZInt.pairEq b1 b2) :
-    ZInt.pairEq (Prod.mk (PNat.add a1.fst b1.fst) (PNat.add a1.snd b1.snd))
-           (Prod.mk (PNat.add a2.fst b2.fst) (PNat.add a2.snd b2.snd)) :=
-  Eq.trans (nat_add_rearr4 a1.fst b1.fst a2.snd b2.snd)
-    (Eq.trans (congrArg2 PNat.add ha hb)
-      (Eq.symm (nat_add_rearr4 a2.fst b2.fst a1.snd b1.snd)))
+def ZInt.pairEq_trans {a b c : Prod PNat PNat} (h1 : pairEq a b) (h2 : pairEq b c) : pairEq a c :=
+  have swap (x y z : PNat) : Eq (PNat.add (PNat.add x y) z) (PNat.add (PNat.add x z) y) :=
+    Eq.trans (nat_add_assoc x y z)
+      (Eq.trans (congrArg (PNat.add x) (nat_add_comm y z)) (nat_add_assoc x z y).symm)
+  nat_add_right_cancel (k := b.snd)
+    (Eq.trans (swap a.fst c.snd b.snd)
+      (Eq.trans (congrArg (fun t => PNat.add t c.snd) h1)
+        (Eq.trans (swap b.fst a.snd c.snd)
+          (Eq.trans (congrArg (fun t => PNat.add t a.snd) h2) (swap c.fst b.snd a.snd)))))
 
 /-! ### `ZInt` Ring Laws (via `toPair` + `pairEq`) -/
 
@@ -632,77 +572,42 @@ def ZInt.pairEq_mk {x1 y1 x2 y2 : PNat} (hx : Eq x1 x2) (hy : Eq y1 y2) :
     pairEq (Prod.mk x1 y1) (Prod.mk x2 y2) :=
   congrArg2 PNat.add hx (Eq.symm hy)
 
+-- A positive factor keeps the phase. A negative one reads the opposite
+-- coordinate through ε. Both rows of multiplication follow the same rule.
+def ZInt.pairMul (a b : Prod PNat PNat) : Prod PNat PNat :=
+  let atPhase (s : θ) := s.choose b.fst b.snd
+  let row (s : θ) := PNat.add (PNat.mul a.fst (atPhase s)) (PNat.mul a.snd (atPhase (ε s)))
+  (row .τ, row .π)
+
+def ZInt.mul_pair : (a b : ZInt) → pairEq (toPair (mul a b)) (pairMul (toPair a) (toPair b)) :=
+  have scale (p : Pos) : (b : ZInt) → pairEq (toPair (mul (pos p) b))
+      (PNat.mul p.toNat (toPair b).fst, PNat.mul p.toNat (toPair b).snd) :=
+    cases rfl (fun q => pairEq_mk (Pos.toNat_mul p q) rfl) (fun q => pairEq_mk rfl (Pos.toNat_mul p q))
+  have drop (x y : PNat) : Eq (PNat.add (PNat.mul .zero x) y) y :=
+    Eq.trans (congrArg (fun n => PNat.add n y) (nat_zero_mul x)) (nat_zero_add y)
+  cases (fun _ => Eq.trans (nat_zero_add _) (nat_add_comm _ _))
+    (fun p b => pairEq_trans (scale p b)
+      (pairEq_mk (congrArg (PNat.add _) (nat_zero_mul (toPair b).snd).symm)
+                 (congrArg (PNat.add _) (nat_zero_mul (toPair b).fst).symm)))
+    (fun p b => pairEq_trans (neg_pair_of_pair (mul (pos p) b) _ _ (scale p b))
+      (pairEq_mk (drop (toPair b).fst _).symm (drop (toPair b).snd _).symm))
+
+def ZInt.pairMul_comm (a b : Prod PNat PNat) : pairEq (pairMul a b) (pairMul b a) :=
+  pairEq_mk (congrArg2 PNat.add (nat_mul_comm a.fst b.fst) (nat_mul_comm a.snd b.snd))
+    (Eq.trans (congrArg2 PNat.add (nat_mul_comm a.fst b.snd) (nat_mul_comm a.snd b.fst))
+      (nat_add_comm _ _))
+
 def ZInt.pairEq_mul {a1 a2 b1 b2 : Prod PNat PNat} (ha : pairEq a1 a2) (hb : pairEq b1 b2) :
-    pairEq
-      (Prod.mk (PNat.add (PNat.mul a1.fst b1.fst) (PNat.mul a1.snd b1.snd))
-               (PNat.add (PNat.mul a1.fst b1.snd) (PNat.mul a1.snd b1.fst)))
-      (Prod.mk (PNat.add (PNat.mul a2.fst b2.fst) (PNat.mul a2.snd b2.snd))
-               (PNat.add (PNat.mul a2.fst b2.snd) (PNat.mul a2.snd b2.fst))) :=
-  have step1 : pairEq
-      (Prod.mk (PNat.add (PNat.mul a1.fst b1.fst) (PNat.mul a1.snd b1.snd))
-               (PNat.add (PNat.mul a1.fst b1.snd) (PNat.mul a1.snd b1.fst)))
-      (Prod.mk (PNat.add (PNat.mul a2.fst b1.fst) (PNat.mul a2.snd b1.snd))
-               (PNat.add (PNat.mul a2.fst b1.snd) (PNat.mul a2.snd b1.fst))) :=
-    have e1 : Eq (PNat.add (PNat.add (PNat.mul a1.fst b1.fst) (PNat.mul a1.snd b1.snd))
-                           (PNat.add (PNat.mul a2.fst b1.snd) (PNat.mul a2.snd b1.fst)))
-                 (PNat.add (PNat.add (PNat.mul a1.fst b1.fst) (PNat.mul a2.snd b1.fst))
-                           (PNat.add (PNat.mul a1.snd b1.snd) (PNat.mul a2.fst b1.snd))) :=
-      Eq.trans (congrArg (PNat.add (PNat.add (PNat.mul a1.fst b1.fst) (PNat.mul a1.snd b1.snd)))
-                 (nat_add_comm (PNat.mul a2.fst b1.snd) (PNat.mul a2.snd b1.fst)))
-        (nat_add_rearr4 (PNat.mul a1.fst b1.fst) (PNat.mul a1.snd b1.snd)
-                        (PNat.mul a2.snd b1.fst) (PNat.mul a2.fst b1.snd))
-    have e2 : Eq (PNat.add (PNat.add (PNat.mul a2.fst b1.fst) (PNat.mul a2.snd b1.snd))
-                           (PNat.add (PNat.mul a1.fst b1.snd) (PNat.mul a1.snd b1.fst)))
-                 (PNat.add (PNat.add (PNat.mul a2.fst b1.fst) (PNat.mul a1.snd b1.fst))
-                           (PNat.add (PNat.mul a2.snd b1.snd) (PNat.mul a1.fst b1.snd))) :=
-      Eq.trans (congrArg (PNat.add (PNat.add (PNat.mul a2.fst b1.fst) (PNat.mul a2.snd b1.snd)))
-                 (nat_add_comm (PNat.mul a1.fst b1.snd) (PNat.mul a1.snd b1.fst)))
-        (nat_add_rearr4 (PNat.mul a2.fst b1.fst) (PNat.mul a2.snd b1.snd)
-                        (PNat.mul a1.snd b1.fst) (PNat.mul a1.fst b1.snd))
-    have em : Eq (PNat.add (PNat.add (PNat.mul a1.fst b1.fst) (PNat.mul a2.snd b1.fst))
-                           (PNat.add (PNat.mul a1.snd b1.snd) (PNat.mul a2.fst b1.snd)))
-                 (PNat.add (PNat.add (PNat.mul a2.fst b1.fst) (PNat.mul a1.snd b1.fst))
-                           (PNat.add (PNat.mul a2.snd b1.snd) (PNat.mul a1.fst b1.snd))) :=
-      congrArg2 PNat.add
-        (Eq.trans (Eq.symm (nat_right_distrib a1.fst a2.snd b1.fst))
-          (Eq.trans (congrArg (fun t => PNat.mul t b1.fst) ha) (nat_right_distrib a2.fst a1.snd b1.fst)))
-        (Eq.trans (nat_add_comm (PNat.mul a1.snd b1.snd) (PNat.mul a2.fst b1.snd))
-          (Eq.trans (Eq.symm (nat_right_distrib a2.fst a1.snd b1.snd))
-            (Eq.trans (congrArg (fun t => PNat.mul t b1.snd) (Eq.symm ha))
-              (Eq.trans (nat_right_distrib a1.fst a2.snd b1.snd)
-                (nat_add_comm (PNat.mul a1.fst b1.snd) (PNat.mul a2.snd b1.snd))))))
-    Eq.trans e1 (Eq.trans em (Eq.symm e2))
-  have step2 : pairEq
-      (Prod.mk (PNat.add (PNat.mul a2.fst b1.fst) (PNat.mul a2.snd b1.snd))
-               (PNat.add (PNat.mul a2.fst b1.snd) (PNat.mul a2.snd b1.fst)))
-      (Prod.mk (PNat.add (PNat.mul a2.fst b2.fst) (PNat.mul a2.snd b2.snd))
-               (PNat.add (PNat.mul a2.fst b2.snd) (PNat.mul a2.snd b2.fst))) :=
-    have e1 : Eq (PNat.add (PNat.add (PNat.mul a2.fst b1.fst) (PNat.mul a2.snd b1.snd))
-                           (PNat.add (PNat.mul a2.fst b2.snd) (PNat.mul a2.snd b2.fst)))
-                 (PNat.add (PNat.add (PNat.mul a2.fst b1.fst) (PNat.mul a2.fst b2.snd))
-                           (PNat.add (PNat.mul a2.snd b1.snd) (PNat.mul a2.snd b2.fst))) :=
-      nat_add_rearr4 (PNat.mul a2.fst b1.fst) (PNat.mul a2.snd b1.snd)
-                     (PNat.mul a2.fst b2.snd) (PNat.mul a2.snd b2.fst)
-    have e2 : Eq (PNat.add (PNat.add (PNat.mul a2.fst b2.fst) (PNat.mul a2.snd b2.snd))
-                           (PNat.add (PNat.mul a2.fst b1.snd) (PNat.mul a2.snd b1.fst)))
-                 (PNat.add (PNat.add (PNat.mul a2.fst b2.fst) (PNat.mul a2.fst b1.snd))
-                           (PNat.add (PNat.mul a2.snd b2.snd) (PNat.mul a2.snd b1.fst))) :=
-      nat_add_rearr4 (PNat.mul a2.fst b2.fst) (PNat.mul a2.snd b2.snd)
-                     (PNat.mul a2.fst b1.snd) (PNat.mul a2.snd b1.fst)
-    have em : Eq (PNat.add (PNat.add (PNat.mul a2.fst b1.fst) (PNat.mul a2.fst b2.snd))
-                           (PNat.add (PNat.mul a2.snd b1.snd) (PNat.mul a2.snd b2.fst)))
-                 (PNat.add (PNat.add (PNat.mul a2.fst b2.fst) (PNat.mul a2.fst b1.snd))
-                           (PNat.add (PNat.mul a2.snd b2.snd) (PNat.mul a2.snd b1.fst))) :=
-      congrArg2 PNat.add
-        (Eq.trans (Eq.symm (nat_left_distrib a2.fst b1.fst b2.snd))
-          (Eq.trans (congrArg (PNat.mul a2.fst) hb) (nat_left_distrib a2.fst b2.fst b1.snd)))
-        (Eq.trans (nat_add_comm (PNat.mul a2.snd b1.snd) (PNat.mul a2.snd b2.fst))
-          (Eq.trans (Eq.symm (nat_left_distrib a2.snd b2.fst b1.snd))
-            (Eq.trans (congrArg (PNat.mul a2.snd) (Eq.symm hb))
-              (Eq.trans (nat_left_distrib a2.snd b1.fst b2.snd)
-                (nat_add_comm (PNat.mul a2.snd b1.fst) (PNat.mul a2.snd b2.snd))))))
-    Eq.trans e1 (Eq.trans em (Eq.symm e2))
-  pairEq_trans step1 step2
+    pairEq (pairMul a1 b1) (pairMul a2 b2) :=
+  have scale (k : PNat) {x y : Prod PNat PNat} (h : pairEq x y) :
+      pairEq (PNat.mul k x.fst, PNat.mul k x.snd) (PNat.mul k y.fst, PNat.mul k y.snd) :=
+    Eq.trans (nat_left_distrib k x.fst y.snd).symm
+      (Eq.trans (congrArg (PNat.mul k) h) (nat_left_distrib k y.fst x.snd))
+  have right (a : Prod PNat PNat) {x y : Prod PNat PNat} (h : pairEq x y) :
+      pairEq (pairMul a x) (pairMul a y) :=
+    pairEq_add (scale a.fst h) (scale a.snd (pairEq_swap h))
+  pairEq_trans (right a1 hb) (pairEq_trans (pairMul_comm a1 b2)
+    (pairEq_trans (right b2 ha) (pairMul_comm b2 a2)))
 
 def ZInt.pairEq_refl (p : Prod PNat PNat) : pairEq p p := Eq.refl _
 
@@ -757,18 +662,8 @@ def ZInt.one_mul : forall a : ZInt, Eq (mul ZInt.one a) a :=
   cases rfl (fun _ => rfl) (fun _ => rfl)
 
 def ZInt.mul_comm (a b : ZInt) : Eq (mul a b) (mul b a) :=
-  eq_of_pairEq (mul a b) (mul b a)
-    (pairEq_trans (mul_pair a b)
-      (pairEq_trans
-        (ZInt.pairEq_mk
-          (congrArg2 PNat.add (nat_mul_comm (toPair a).fst (toPair b).fst)
-                              (nat_mul_comm (toPair a).snd (toPair b).snd))
-          (Eq.trans
-            (congrArg2 PNat.add (nat_mul_comm (toPair a).fst (toPair b).snd)
-                                (nat_mul_comm (toPair a).snd (toPair b).fst))
-            (nat_add_comm (PNat.mul (toPair b).snd (toPair a).fst)
-                          (PNat.mul (toPair b).fst (toPair a).snd))))
-        (pairEq_symm (mul_pair b a))))
+  eq_of_pairEq _ _ (pairEq_trans (mul_pair a b)
+    (pairEq_trans (pairMul_comm (toPair a) (toPair b)) (pairEq_symm (mul_pair b a))))
 
 def ZInt.mul_one (a : ZInt) : Eq (mul a ZInt.one) a :=
   Eq.trans (ZInt.mul_comm a ZInt.one) (ZInt.one_mul a)
@@ -1171,47 +1066,24 @@ def QRat.zero_mul (a : QRat) : QRat.Eqv (QRat.mul QRat.zero a) QRat.zero := Eq.r
 def QRat.mul_zero (a : QRat) : QRat.Eqv (QRat.mul a QRat.zero) QRat.zero :=
   QRat.eqv_trans (QRat.mul_comm a QRat.zero) (QRat.zero_mul a)
 
-def QRat.mul_add (a b c : QRat) : QRat.Eqv (QRat.mul a (QRat.add b c)) (QRat.add (QRat.mul a b) (QRat.mul a c)) :=
-  have t1 : Eq (ZInt.mul (ZInt.mul a.num (ZInt.mul b.num (QRat.denZ c)))
-                         (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul (QRat.denZ a) (QRat.denZ c))))
-               (ZInt.mul (ZInt.mul (ZInt.mul a.num b.num) (ZInt.mul (QRat.denZ a) (QRat.denZ c)))
-                         (ZInt.mul (QRat.denZ a) (ZInt.mul (QRat.denZ b) (QRat.denZ c)))) :=
-    Eq.trans (congrArg (fun t => ZInt.mul t (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul (QRat.denZ a) (QRat.denZ c))))
-               (Eq.symm (ZInt.mul_assoc a.num b.num (QRat.denZ c))))
-      (Eq.trans (ZInt.mul_assoc (ZInt.mul a.num b.num) (QRat.denZ c)
-                  (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul (QRat.denZ a) (QRat.denZ c))))
-        (Eq.trans
-          (congrArg (ZInt.mul (ZInt.mul a.num b.num))
-            (Eq.trans (congrArg (ZInt.mul (QRat.denZ c)) (ZInt.mul_comm (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul (QRat.denZ a) (QRat.denZ c))))
-              (Eq.trans (ZInt.mul_left_comm (QRat.denZ c) (ZInt.mul (QRat.denZ a) (QRat.denZ c)) (ZInt.mul (QRat.denZ a) (QRat.denZ b)))
-                (congrArg (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ c)))
-                  (Eq.trans (ZInt.mul_comm (QRat.denZ c) (ZInt.mul (QRat.denZ a) (QRat.denZ b)))
-                    (ZInt.mul_assoc (QRat.denZ a) (QRat.denZ b) (QRat.denZ c)))))))
-          (Eq.symm (ZInt.mul_assoc (ZInt.mul a.num b.num) (ZInt.mul (QRat.denZ a) (QRat.denZ c))
-                     (ZInt.mul (QRat.denZ a) (ZInt.mul (QRat.denZ b) (QRat.denZ c)))))))
-  have t2 : Eq (ZInt.mul (ZInt.mul a.num (ZInt.mul c.num (QRat.denZ b)))
-                         (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul (QRat.denZ a) (QRat.denZ c))))
-               (ZInt.mul (ZInt.mul (ZInt.mul a.num c.num) (ZInt.mul (QRat.denZ a) (QRat.denZ b)))
-                         (ZInt.mul (QRat.denZ a) (ZInt.mul (QRat.denZ b) (QRat.denZ c)))) :=
-    Eq.trans (congrArg (fun t => ZInt.mul t (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul (QRat.denZ a) (QRat.denZ c))))
-               (Eq.symm (ZInt.mul_assoc a.num c.num (QRat.denZ b))))
-      (Eq.trans (ZInt.mul_assoc (ZInt.mul a.num c.num) (QRat.denZ b)
-                  (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul (QRat.denZ a) (QRat.denZ c))))
-        (Eq.trans
-          (congrArg (ZInt.mul (ZInt.mul a.num c.num))
-            (Eq.trans (ZInt.mul_left_comm (QRat.denZ b) (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul (QRat.denZ a) (QRat.denZ c)))
-              (congrArg (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)))
-                (ZInt.mul_left_comm (QRat.denZ b) (QRat.denZ a) (QRat.denZ c)))))
-          (Eq.symm (ZInt.mul_assoc (ZInt.mul a.num c.num) (ZInt.mul (QRat.denZ a) (QRat.denZ b))
-                     (ZInt.mul (QRat.denZ a) (ZInt.mul (QRat.denZ b) (QRat.denZ c)))))))
-  Eq.trans (congrArg (fun t => ZInt.mul t (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul (QRat.denZ a) (QRat.denZ c))))
-             (ZInt.mul_add a.num (ZInt.mul b.num (QRat.denZ c)) (ZInt.mul c.num (QRat.denZ b))))
-    (Eq.trans (ZInt.add_mul (ZInt.mul a.num (ZInt.mul b.num (QRat.denZ c))) (ZInt.mul a.num (ZInt.mul c.num (QRat.denZ b)))
-                (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul (QRat.denZ a) (QRat.denZ c))))
-      (Eq.trans (congrArg2 ZInt.add t1 t2)
-        (Eq.symm (ZInt.add_mul (ZInt.mul (ZInt.mul a.num b.num) (ZInt.mul (QRat.denZ a) (QRat.denZ c)))
-                               (ZInt.mul (ZInt.mul a.num c.num) (ZInt.mul (QRat.denZ a) (QRat.denZ b)))
-                               (ZInt.mul (QRat.denZ a) (ZInt.mul (QRat.denZ b) (QRat.denZ c)))))))
+-- In the two products selected by χ, a common scale can pass from one
+-- fraction's denominator to its numerator.
+def QRat.rescale (a b : QRat) (k : ZInt)
+    (hn : Eq b.num (ZInt.mul k a.num)) (hd : Eq b.denZ (ZInt.mul k a.denZ)) : Eqv a b :=
+  Eq.trans (congrArg (ZInt.mul a.num) hd)
+    (Eq.trans (ZInt.mul_left_comm a.num k a.denZ)
+      (Eq.trans (ZInt.mul_assoc k a.num a.denZ).symm
+        (congrArg (fun n => ZInt.mul n a.denZ) hn.symm)))
+
+def QRat.mul_add (a b c : QRat) : Eqv (mul a (add b c)) (add (mul a b) (mul a c)) :=
+  have factor (x y z : ZInt) :
+      Eq (ZInt.mul (ZInt.mul x y) (ZInt.mul a.denZ z)) (ZInt.mul a.denZ (ZInt.mul x (ZInt.mul y z))) :=
+    Eq.trans (ZInt.mul_left_comm (ZInt.mul x y) a.denZ z)
+      (congrArg (ZInt.mul a.denZ) (ZInt.mul_assoc x y z))
+  rescale _ _ a.denZ
+    (Eq.trans (congrArg2 ZInt.add (factor a.num b.num c.denZ) (factor a.num c.num b.denZ))
+      (Eq.trans (ZInt.mul_add a.denZ _ _).symm (congrArg (ZInt.mul a.denZ) (ZInt.mul_add a.num _ _).symm)))
+    (factor a.denZ b.denZ c.denZ)
 
 def QRat.add_mul (a b c : QRat) : QRat.Eqv (QRat.mul (QRat.add a b) c) (QRat.add (QRat.mul a c) (QRat.mul b c)) :=
   QRat.eqv_trans (QRat.mul_comm (QRat.add a b) c)
@@ -1242,72 +1114,27 @@ def QRat.pow_add (x : QRat) : forall a b : PNat, QRat.Eqv (QRat.pow x (PNat.add 
 def QRat.divPos_zero (d : Pos) : QRat.Eqv (QRat.divPos QRat.zero d) QRat.zero := Eq.refl ZInt.zero
 
 def QRat.divPos_add_same (a b : QRat) (d : Pos) :
-    QRat.Eqv (QRat.divPos (QRat.add a b) d) (QRat.add (QRat.divPos a d) (QRat.divPos b d)) :=
-  let k := ZInt.pos d
-  have t1 : Eq (ZInt.mul (ZInt.mul a.num (QRat.denZ b)) (ZInt.mul (ZInt.mul (QRat.denZ a) k) (ZInt.mul (QRat.denZ b) k)))
-               (ZInt.mul (ZInt.mul a.num (ZInt.mul (QRat.denZ b) k)) (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) k)) :=
-    Eq.trans (ZInt.mul_assoc a.num (QRat.denZ b) (ZInt.mul (ZInt.mul (QRat.denZ a) k) (ZInt.mul (QRat.denZ b) k)))
-      (Eq.trans
-        (congrArg (ZInt.mul a.num)
-          (Eq.trans (ZInt.mul_left_comm (QRat.denZ b) (ZInt.mul (QRat.denZ a) k) (ZInt.mul (QRat.denZ b) k))
-            (Eq.trans (ZInt.mul_comm (ZInt.mul (QRat.denZ a) k) (ZInt.mul (QRat.denZ b) (ZInt.mul (QRat.denZ b) k)))
-              (Eq.trans (congrArg (fun t => ZInt.mul t (ZInt.mul (QRat.denZ a) k)) (ZInt.mul_comm (QRat.denZ b) (ZInt.mul (QRat.denZ b) k)))
-                (Eq.trans (ZInt.mul_assoc (ZInt.mul (QRat.denZ b) k) (QRat.denZ b) (ZInt.mul (QRat.denZ a) k))
-                  (congrArg (ZInt.mul (ZInt.mul (QRat.denZ b) k))
-                    (Eq.trans (ZInt.mul_left_comm (QRat.denZ b) (QRat.denZ a) k)
-                      (Eq.symm (ZInt.mul_assoc (QRat.denZ a) (QRat.denZ b) k)))))))))
-        (Eq.symm (ZInt.mul_assoc a.num (ZInt.mul (QRat.denZ b) k) (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) k))))
-  have t2 : Eq (ZInt.mul (ZInt.mul b.num (QRat.denZ a)) (ZInt.mul (ZInt.mul (QRat.denZ a) k) (ZInt.mul (QRat.denZ b) k)))
-               (ZInt.mul (ZInt.mul b.num (ZInt.mul (QRat.denZ a) k)) (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) k)) :=
-    Eq.trans (ZInt.mul_assoc b.num (QRat.denZ a) (ZInt.mul (ZInt.mul (QRat.denZ a) k) (ZInt.mul (QRat.denZ b) k)))
-      (Eq.trans
-        (congrArg (ZInt.mul b.num)
-          (Eq.trans (ZInt.mul_left_comm (QRat.denZ a) (ZInt.mul (QRat.denZ a) k) (ZInt.mul (QRat.denZ b) k))
-            (congrArg (ZInt.mul (ZInt.mul (QRat.denZ a) k))
-              (Eq.symm (ZInt.mul_assoc (QRat.denZ a) (QRat.denZ b) k)))))
-        (Eq.symm (ZInt.mul_assoc b.num (ZInt.mul (QRat.denZ a) k) (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) k))))
-  Eq.trans (ZInt.add_mul (ZInt.mul a.num (QRat.denZ b)) (ZInt.mul b.num (QRat.denZ a))
-             (ZInt.mul (ZInt.mul (QRat.denZ a) k) (ZInt.mul (QRat.denZ b) k)))
-    (Eq.trans (congrArg2 ZInt.add t1 t2)
-      (Eq.symm (ZInt.add_mul (ZInt.mul a.num (ZInt.mul (QRat.denZ b) k)) (ZInt.mul b.num (ZInt.mul (QRat.denZ a) k))
-                 (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) k))))
+    Eqv (divPos (add a b) d) (add (divPos a d) (divPos b d)) :=
+  let inv := rat ZInt.one d
+  have divide (x : QRat) : Eqv (mul x inv) (divPos x d) :=
+    congrArg (fun n => ZInt.mul n (divPos x d).denZ) (ZInt.mul_one x.num)
+  eqv_trans (eqv_symm (divide (add a b)))
+    (eqv_trans (add_mul a b inv) (add_congr (divide a) (divide b)))
+
+-- Either tick can supply the scale, so the shared denominator may be
+-- written in either order.
+def QRat.divPos_scale (a : QRat) (d k dk : Pos)
+    (h : Eq (ZInt.pos dk) (ZInt.mul (ZInt.pos k) (ZInt.pos d))) :
+    Eqv (divPos (mul (ofZInt (ZInt.pos k)) a) dk) (divPos a d) :=
+  eqv_symm (rescale _ _ (ZInt.pos k) rfl
+    (Eq.trans (congrArg (ZInt.mul a.denZ) h) (ZInt.mul_left_comm a.denZ (ZInt.pos k) (ZInt.pos d))))
 
 def QRat.divPos_add_gen (a b : QRat) (dp dq : Pos) :
-    QRat.Eqv (QRat.divPos (QRat.add (QRat.mul (QRat.ofZInt (ZInt.pos dq)) a) (QRat.mul (QRat.ofZInt (ZInt.pos dp)) b)) (Pos.mul dp dq))
-        (QRat.add (QRat.divPos a dp) (QRat.divPos b dq)) :=
-  let p := ZInt.pos dp
-  let q := ZInt.pos dq
-  have t1 : Eq (ZInt.mul (ZInt.mul (ZInt.mul q a.num) (QRat.denZ b)) (ZInt.mul (ZInt.mul (QRat.denZ a) p) (ZInt.mul (QRat.denZ b) q)))
-               (ZInt.mul (ZInt.mul a.num (ZInt.mul (QRat.denZ b) q)) (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul p q))) :=
-    Eq.trans
-      (congrArg (fun t => ZInt.mul (ZInt.mul t (QRat.denZ b)) (ZInt.mul (ZInt.mul (QRat.denZ a) p) (ZInt.mul (QRat.denZ b) q)))
-        (ZInt.mul_comm q a.num))
-      (Eq.trans
-        (congrArg (fun t => ZInt.mul t (ZInt.mul (ZInt.mul (QRat.denZ a) p) (ZInt.mul (QRat.denZ b) q)))
-          (ZInt.mul_assoc a.num q (QRat.denZ b)))
-        (Eq.trans (ZInt.mul_assoc a.num (ZInt.mul q (QRat.denZ b)) (ZInt.mul (ZInt.mul (QRat.denZ a) p) (ZInt.mul (QRat.denZ b) q)))
-          (Eq.trans
-            (congrArg (ZInt.mul a.num)
-              (congrArg2 ZInt.mul (ZInt.mul_comm q (QRat.denZ b)) (ZInt.mul_mul_mul_comm (QRat.denZ a) p (QRat.denZ b) q)))
-            (Eq.symm (ZInt.mul_assoc a.num (ZInt.mul (QRat.denZ b) q) (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul p q)))))))
-  have t2 : Eq (ZInt.mul (ZInt.mul (ZInt.mul p b.num) (QRat.denZ a)) (ZInt.mul (ZInt.mul (QRat.denZ a) p) (ZInt.mul (QRat.denZ b) q)))
-               (ZInt.mul (ZInt.mul b.num (ZInt.mul (QRat.denZ a) p)) (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul p q))) :=
-    Eq.trans
-      (congrArg (fun t => ZInt.mul (ZInt.mul t (QRat.denZ a)) (ZInt.mul (ZInt.mul (QRat.denZ a) p) (ZInt.mul (QRat.denZ b) q)))
-        (ZInt.mul_comm p b.num))
-      (Eq.trans
-        (congrArg (fun t => ZInt.mul t (ZInt.mul (ZInt.mul (QRat.denZ a) p) (ZInt.mul (QRat.denZ b) q)))
-          (ZInt.mul_assoc b.num p (QRat.denZ a)))
-        (Eq.trans (ZInt.mul_assoc b.num (ZInt.mul p (QRat.denZ a)) (ZInt.mul (ZInt.mul (QRat.denZ a) p) (ZInt.mul (QRat.denZ b) q)))
-          (Eq.trans
-            (congrArg (ZInt.mul b.num)
-              (congrArg2 ZInt.mul (ZInt.mul_comm p (QRat.denZ a)) (ZInt.mul_mul_mul_comm (QRat.denZ a) p (QRat.denZ b) q)))
-            (Eq.symm (ZInt.mul_assoc b.num (ZInt.mul (QRat.denZ a) p) (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul p q)))))))
-  Eq.trans (ZInt.add_mul (ZInt.mul (ZInt.mul q a.num) (QRat.denZ b)) (ZInt.mul (ZInt.mul p b.num) (QRat.denZ a))
-             (ZInt.mul (ZInt.mul (QRat.denZ a) p) (ZInt.mul (QRat.denZ b) q)))
-    (Eq.trans (congrArg2 ZInt.add t1 t2)
-      (Eq.symm (ZInt.add_mul (ZInt.mul a.num (ZInt.mul (QRat.denZ b) q)) (ZInt.mul b.num (ZInt.mul (QRat.denZ a) p))
-                 (ZInt.mul (ZInt.mul (QRat.denZ a) (QRat.denZ b)) (ZInt.mul p q)))))
+    Eqv (divPos (add (mul (ofZInt (ZInt.pos dq)) a) (mul (ofZInt (ZInt.pos dp)) b)) (Pos.mul dp dq))
+        (add (divPos a dp) (divPos b dq)) :=
+  eqv_trans (divPos_add_same _ _ (Pos.mul dp dq))
+    (add_congr (divPos_scale a dp dq _ (ZInt.mul_comm (ZInt.pos dp) (ZInt.pos dq)))
+      (divPos_scale b dq dp _ rfl))
 
 def QRat.divPos_mul (a b : QRat) (dp dq : Pos) :
     QRat.Eqv (QRat.divPos (QRat.mul a b) (Pos.mul dp dq)) (QRat.mul (QRat.divPos a dp) (QRat.divPos b dq)) :=
@@ -1797,13 +1624,34 @@ def QPoly.neg_sound (vars : PNat → QRat) (p : QPoly) :
     QRat.Eqv (eval vars (neg p)) (QRat.neg (eval vars p)) :=
   QRat.eqv_trans (mkClean_sound vars p.den _) (QRat.divPos_congr p.den (ipNeg_sound vars p.terms))
 
+-- Addition and comparison use the same two numerators. If their
+-- denominators differ, χ scales each by the opposite denominator.
+def QPoly.align {A : Type} (f : Pos → IntPoly → IntPoly → A) (p q : QPoly) : A :=
+  cond (Pos.beq p.den q.den) (f p.den p.terms q.terms)
+    (cross (f (Pos.mul p.den q.den)) p q)
+
+def QPoly.align_sound {A : Type} (vars : PNat → QRat) (p q : QPoly)
+    (f : Pos → IntPoly → IntPoly → A) (P : A → Prop)
+    (step : (d : Pos) → (x y : IntPoly) →
+      QRat.Eqv (eval vars (mk d x)) (eval vars p) →
+      QRat.Eqv (eval vars (mk d y)) (eval vars q) → P (f d x y)) : P (align f p q) :=
+  let d := Pos.mul p.den q.den
+  have scale (r : QPoly) (k : Pos) (hd : Eq (ZInt.pos d) (ZInt.mul (ZInt.pos k) (ZInt.pos r.den))) :
+      QRat.Eqv (eval vars (mk d (ipScale (ZInt.pos k) r.terms))) (eval vars r) :=
+    QRat.eqv_trans (QRat.divPos_congr d (ipScale_sound vars (ZInt.pos k) r.terms))
+      (QRat.divPos_scale _ r.den k d hd)
+  (Pos.beq p.den q.den).casesOn (motive := fun b => Eq (Pos.beq p.den q.den) b →
+      P (cond b (f p.den p.terms q.terms) (cross (f d) p q)))
+    (fun _ => step d _ _ (scale p q.den (ZInt.mul_comm (ZInt.pos p.den) (ZInt.pos q.den))) (scale q p.den rfl))
+    (fun h => step p.den p.terms q.terms (QRat.eqv_refl _)
+      (Eq.subst (motive := fun k => QRat.Eqv (eval vars (mk k q.terms)) (eval vars q))
+        (Pos.beq_eq p.den q.den h).symm (QRat.eqv_refl _))) rfl
+
 def QPoly.add : QPoly → QPoly → QPoly :=
   byTerms (fun _ => id) fun dp t ts =>
     let p := mk dp (.cons t ts)
     byTerms (fun _ => p) fun dq u us =>
-      let q := mk dq (.cons u us)
-      cond (Pos.beq dp dq) (mkClean dp (ipAdd p.terms q.terms))
-        (mkClean (Pos.mul dp dq) (cross ipAdd p q))
+      align (fun d x y => mkClean d (ipAdd x y)) p (mk dq (.cons u us))
 
 def QPoly.add_sound (vars : PNat → QRat) :
     (p q : QPoly) → QRat.Eqv (eval vars (add p q)) (QRat.add (eval vars p) (eval vars q)) :=
@@ -1812,32 +1660,13 @@ def QPoly.add_sound (vars : PNat → QRat) :
     fun dp t ts => byTerms (fun dq =>
       QRat.eqv_symm (QRat.eqv_trans (QRat.add_congr (QRat.eqv_refl _) (empty_eval_zero vars dq)) (QRat.add_zero _)))
     fun dq u us =>
-    let xs : IntPoly := .cons t ts
-    let ys : IntPoly := .cons u us
-    let p := mk dp xs
-    let q := mk dq ys
-    let same := mkClean dp (ipAdd xs ys)
-    let crossed := mkClean (Pos.mul dp dq) (cross ipAdd p q)
-    have go : (b : Bool) → Eq (Pos.beq dp dq) b →
-        QRat.Eqv (eval vars (cond b same crossed)) (QRat.add (eval vars p) (eval vars q)) :=
-      fun b hb =>
-        match b, hb with
-        | Bool.true, hb =>
-          have hd : Eq dp dq := Pos.beq_eq dp dq hb
-          Eq.subst (motive := fun dx =>
-              QRat.Eqv (eval vars same)
-                       (QRat.add (eval vars p) (eval vars (mk dx ys))))
-            hd
-            (QRat.eqv_trans (mkClean_sound vars dp (ipAdd xs ys))
-              (QRat.eqv_trans (QRat.divPos_congr dp (ipAdd_sound vars xs ys))
-                (QRat.divPos_add_same (evalIntPoly vars xs) (evalIntPoly vars ys) dp)))
-        | Bool.false, _ =>
-          have s1 := ipAdd_sound vars (ipScale (ZInt.pos dq) xs) (ipScale (ZInt.pos dp) ys)
-          have s2 := QRat.add_congr (ipScale_sound vars (ZInt.pos dq) xs) (ipScale_sound vars (ZInt.pos dp) ys)
-          QRat.eqv_trans (mkClean_sound vars (Pos.mul dp dq) _)
-            (QRat.eqv_trans (QRat.divPos_congr (Pos.mul dp dq) (QRat.eqv_trans s1 s2))
-              (QRat.divPos_add_gen (evalIntPoly vars xs) (evalIntPoly vars ys) dp dq))
-    go (Pos.beq dp dq) (Eq.refl _)
+    let p := mk dp (.cons t ts)
+    let q := mk dq (.cons u us)
+    align_sound vars p q (fun d x y => mkClean d (ipAdd x y))
+      (fun r => QRat.Eqv (eval vars r) (QRat.add (eval vars p) (eval vars q))) fun d x y hx hy =>
+      QRat.eqv_trans (mkClean_sound vars d _)
+        (QRat.eqv_trans (QRat.divPos_congr d (ipAdd_sound vars x y))
+          (QRat.eqv_trans (QRat.divPos_add_same _ _ d) (QRat.add_congr hx hy)))
 
 def QPoly.sub (p q : QPoly) : QPoly := QPoly.add p (QPoly.neg q)
 
@@ -1876,43 +1705,16 @@ def QPoly.pow_sound (vars : PNat -> QRat) (p : QPoly) :
   PNat.rec (QPoly.constRat_sound vars ZInt.one Pos.xH)
     (fun k ih => QRat.eqv_trans (QPoly.mul_sound vars p (QPoly.pow p k)) (QRat.mul_congr (QRat.eqv_refl _) ih))
 
-def QPoly.eqCheck (p q : QPoly) : Bool :=
-  match Pos.beq p.den q.den with
-  | Bool.true => intPolyBeq p.terms q.terms
-  | Bool.false => QPoly.cross intPolyBeq p q
+def QPoly.eqCheck : QPoly → QPoly → Bool := align (fun _ => intPolyBeq)
 
-def QPoly.eqCheck_sound (vars : PNat -> QRat) (p q : QPoly) (h : Eq (QPoly.eqCheck p q) Bool.true) :
-    QRat.Eqv (QPoly.eval vars p) (QPoly.eval vars q) :=
-  have go : forall (b : Bool), Eq (Pos.beq p.den q.den) b ->
-      Eq (match b with
-          | Bool.true => intPolyBeq p.terms q.terms
-          | Bool.false => QPoly.cross intPolyBeq p q) Bool.true ->
-      QRat.Eqv (QPoly.eval vars p) (QPoly.eval vars q) :=
-    fun b hb h0 =>
-      match b, hb, h0 with
-      | Bool.true, hb, h0 =>
-        have hd : Eq p.den q.den := Pos.beq_eq p.den q.den hb
-        have ht : Eq p.terms q.terms := intPolyBeq_eq p.terms q.terms h0
-        have hpq : Eq p q := congrArg2 QPoly.mk hd ht
-        Eq.subst (motive := fun x => QRat.Eqv (QPoly.eval vars p) (QPoly.eval vars x)) hpq (QRat.eqv_refl _)
-      | Bool.false, _, h0 =>
-        have ht : QPoly.cross Eq p q := intPolyBeq_eq _ _ h0
-        have hev := congrArg (evalIntPoly vars) ht
-        have s1 := ipScale_sound vars (ZInt.pos q.den) p.terms
-        have s2 := ipScale_sound vars (ZInt.pos p.den) q.terms
-        have s3 : QRat.Eqv (QRat.mul (QRat.ofZInt (ZInt.pos q.den)) (evalIntPoly vars p.terms))
-                           (QRat.mul (QRat.ofZInt (ZInt.pos p.den)) (evalIntPoly vars q.terms)) :=
-          QRat.eqv_trans (QRat.eqv_symm s1)
-            (Eq.subst (motive := fun x => QRat.Eqv x (QRat.mul (QRat.ofZInt (ZInt.pos p.den)) (evalIntPoly vars q.terms)))
-              (Eq.symm hev) s2)
-        let ep := evalIntPoly vars p.terms
-        let eq_ := evalIntPoly vars q.terms
-        have side (x y d : ZInt) : Eq (ZInt.mul x (ZInt.mul y d)) (ZInt.mul (ZInt.mul d x) y) :=
-          Eq.trans (Eq.symm (ZInt.mul_assoc x y d))
-            (Eq.trans (ZInt.mul_comm (ZInt.mul x y) d) (Eq.symm (ZInt.mul_assoc d x y)))
-        Eq.trans (side ep.num (QRat.denZ eq_) (ZInt.pos q.den))
-          (Eq.trans s3 (Eq.symm (side eq_.num (QRat.denZ ep) (ZInt.pos p.den))))
-  go (Pos.beq p.den q.den) (Eq.refl _) h
+def QPoly.eqCheck_sound (vars : PNat → QRat) (p q : QPoly) (h : Eq (eqCheck p q) true) :
+    QRat.Eqv (eval vars p) (eval vars q) :=
+  align_sound vars p q (fun _ => intPolyBeq)
+    (fun b => Eq b true → QRat.Eqv (eval vars p) (eval vars q))
+    (fun d x y hx hy he =>
+      QRat.eqv_trans (QRat.eqv_symm hx)
+        (Eq.subst (motive := fun ts => QRat.Eqv (eval vars (mk d ts)) (eval vars q))
+          (intPolyBeq_eq x y he).symm hy)) h
 
 /-! ## 6. 4D Hurwitz Quaternions (`HQ`) over `QRat` -/
 
@@ -1926,6 +1728,20 @@ def Quaternion.w {A : Type} (q : Quaternion A) := q ⟨0, rfl⟩
 def Quaternion.x {A : Type} (q : Quaternion A) := q ⟨1, rfl⟩
 def Quaternion.y {A : Type} (q : Quaternion A) := q ⟨2, rfl⟩
 def Quaternion.z {A : Type} (q : Quaternion A) := q ⟨3, rfl⟩
+
+-- The Hamilton product has the same four rows over either coefficient type.
+def Quaternion.hamilton {A : Type} (add sub mul : A → A → A) (a b : Quaternion A) : Quaternion A :=
+  .mk
+    (sub (sub (sub (mul a.w b.w) (mul a.x b.x)) (mul a.y b.y)) (mul a.z b.z))
+    (sub (add (add (mul a.w b.x) (mul a.x b.w)) (mul a.y b.z)) (mul a.z b.y))
+    (add (add (sub (mul a.w b.y) (mul a.x b.z)) (mul a.y b.w)) (mul a.z b.x))
+    (add (sub (add (mul a.w b.z) (mul a.x b.y)) (mul a.y b.x)) (mul a.z b.w))
+
+def Quaternion.inner {A : Type} (add mul : A → A → A) (a b : Quaternion A) : A :=
+  add (add (mul a.w b.w) (mul a.x b.x)) (add (mul a.y b.y) (mul a.z b.z))
+
+def Quaternion.cross {A : Type} (zero : A) (sub mul : A → A → A) (a b : Quaternion A) : Quaternion A :=
+  .mk zero (sub (mul a.y b.z) (mul a.z b.y)) (sub (mul a.z b.x) (mul a.x b.z)) (sub (mul a.x b.y) (mul a.y b.x))
 
 def HQ := Quaternion QRat
 
@@ -1950,12 +1766,7 @@ def HQ.add (a b : HQ) : HQ := fun k => QRat.add (a k) (b k)
 def HQ.neg (a : HQ) : HQ := fun k => QRat.neg (a k)
 def HQ.sub (a b : HQ) : HQ := HQ.add a (HQ.neg b)
 
-def HQ.mul (a b : HQ) : HQ :=
-  .mk
-    (QRat.sub (QRat.sub (QRat.sub (QRat.mul a.w b.w) (QRat.mul a.x b.x)) (QRat.mul a.y b.y)) (QRat.mul a.z b.z))
-    (QRat.sub (QRat.add (QRat.add (QRat.mul a.w b.x) (QRat.mul a.x b.w)) (QRat.mul a.y b.z)) (QRat.mul a.z b.y))
-    (QRat.add (QRat.add (QRat.sub (QRat.mul a.w b.y) (QRat.mul a.x b.z)) (QRat.mul a.y b.w)) (QRat.mul a.z b.x))
-    (QRat.add (QRat.sub (QRat.add (QRat.mul a.w b.z) (QRat.mul a.x b.y)) (QRat.mul a.y b.x)) (QRat.mul a.z b.w))
+def HQ.mul : HQ → HQ → HQ := Quaternion.hamilton QRat.add QRat.sub QRat.mul
 
 def HQ.divPos (a : HQ) (d : Pos) : HQ :=
   fun k => QRat.divPos (a k) d
@@ -1966,21 +1777,13 @@ def HQ.scaleRat (n : ZInt) (d : Pos) (a : HQ) : HQ :=
 def HQ.pow (a : HQ) : PNat -> HQ :=
   PNat.fold HQ.one (HQ.mul a)
 
-def HQ.normSqScalar (q : HQ) : QRat :=
-  QRat.add (QRat.add (QRat.mul q.w q.w) (QRat.mul q.x q.x))
-           (QRat.add (QRat.mul q.y q.y) (QRat.mul q.z q.z))
+def HQ.normSqScalar (q : HQ) : QRat := Quaternion.inner QRat.add QRat.mul q q
 
 def HQ.norm_sq (q : HQ) : HQ := HQ.sc (HQ.normSqScalar q)
 
-def HQ.dot (a b : HQ) : HQ :=
-  HQ.sc (QRat.add (QRat.add (QRat.mul a.w b.w) (QRat.mul a.x b.x))
-               (QRat.add (QRat.mul a.y b.y) (QRat.mul a.z b.z)))
+def HQ.dot (a b : HQ) : HQ := HQ.sc (Quaternion.inner QRat.add QRat.mul a b)
 
-def HQ.cross (a b : HQ) : HQ :=
-  .mk QRat.zero
-    (QRat.sub (QRat.mul a.y b.z) (QRat.mul a.z b.y))
-    (QRat.sub (QRat.mul a.z b.x) (QRat.mul a.x b.z))
-    (QRat.sub (QRat.mul a.x b.y) (QRat.mul a.y b.x))
+def HQ.cross : HQ → HQ → HQ := Quaternion.cross QRat.zero QRat.sub QRat.mul
 
 def HQ.comm (a b : HQ) : HQ := HQ.sub (HQ.mul a b) (HQ.mul b a)
 def HQ.plaquette (a b : HQ) : HQ := HQ.mul (HQ.mul a b) (HQ.mul (HQ.conj a) (HQ.conj b))
@@ -2025,8 +1828,11 @@ def HQ.compass (q v : HQ) : HQ :=
 def HQ.compass_eig (q : HQ) : HQ :=
   HQ.sc (QRat.divPos (QRat.sub (QRat.mul (QRat.ofZInt (ZInt.pos HQ.pos4)) (QRat.mul q.w q.w)) (HQ.normSqScalar q)) HQ.pos3)
 
-def HQ.Eqv (a b : HQ) : Prop :=
-  And (QRat.Eqv a.w b.w) (And (QRat.Eqv a.x b.x) (And (QRat.Eqv a.y b.y) (QRat.Eqv a.z b.z)))
+-- Relate the four ticks either by rational equivalence or by evaluation.
+def Quaternion.Rel {A : Type} (R : A → QRat → Prop) (a : Quaternion A) (b : HQ) : Prop :=
+  And (R a.w b.w) (And (R a.x b.x) (And (R a.y b.y) (R a.z b.z)))
+
+def HQ.Eqv (a b : HQ) : Prop := Quaternion.Rel QRat.Eqv a b
 
 theorem HQ.Eqv.of_pointwise {a b : HQ} (h : ∀ k, QRat.Eqv (a k) (b k)) : HQ.Eqv a b :=
   ⟨h ⟨0, rfl⟩, h ⟨1, rfl⟩, h ⟨2, rfl⟩, h ⟨3, rfl⟩⟩
@@ -2062,30 +1868,21 @@ def HQ.neg_congr {a b : HQ} (h : HQ.Eqv a b) : HQ.Eqv (HQ.neg a) (HQ.neg b) :=
 def HQ.sub_congr {a1 a2 b1 b2 : HQ} (ha : HQ.Eqv a1 a2) (hb : HQ.Eqv b1 b2) : HQ.Eqv (HQ.sub a1 b1) (HQ.sub a2 b2) :=
   HQ.add_congr ha (HQ.neg_congr hb)
 
+def Quaternion.hamilton_rel {A : Type} (R : A → QRat → Prop) (add sub mul : A → A → A)
+    (plus : ∀ {a b x y}, R a x → R b y → R (add a b) (QRat.add x y))
+    (minus : ∀ {a b x y}, R a x → R b y → R (sub a b) (QRat.sub x y))
+    (times : ∀ {a b x y}, R a x → R b y → R (mul a b) (QRat.mul x y))
+    {a b : Quaternion A} {x y : HQ} (ha : Rel R a x) (hb : Rel R b y) :
+    Rel R (hamilton add sub mul a b) (HQ.mul x y) :=
+  let ⟨pw, px, py, pz⟩ := ha
+  let ⟨qw, qx, qy, qz⟩ := hb
+  ⟨minus (minus (minus (times pw qw) (times px qx)) (times py qy)) (times pz qz),
+   minus (plus (plus (times pw qx) (times px qw)) (times py qz)) (times pz qy),
+   plus (plus (minus (times pw qy) (times px qz)) (times py qw)) (times pz qx),
+   plus (minus (plus (times pw qz) (times px qy)) (times py qx)) (times pz qw)⟩
+
 def HQ.mul_congr {a1 a2 b1 b2 : HQ} (ha : HQ.Eqv a1 a2) (hb : HQ.Eqv b1 b2) : HQ.Eqv (HQ.mul a1 b1) (HQ.mul a2 b2) :=
-  And.intro
-    (QRat.sub_congr
-      (QRat.sub_congr
-        (QRat.sub_congr (QRat.mul_congr ha.left hb.left) (QRat.mul_congr ha.right.left hb.right.left))
-        (QRat.mul_congr ha.right.right.left hb.right.right.left))
-      (QRat.mul_congr ha.right.right.right hb.right.right.right))
-    (And.intro
-      (QRat.sub_congr
-        (QRat.add_congr
-          (QRat.add_congr (QRat.mul_congr ha.left hb.right.left) (QRat.mul_congr ha.right.left hb.left))
-          (QRat.mul_congr ha.right.right.left hb.right.right.right))
-        (QRat.mul_congr ha.right.right.right hb.right.right.left))
-      (And.intro
-        (QRat.add_congr
-          (QRat.add_congr
-            (QRat.sub_congr (QRat.mul_congr ha.left hb.right.right.left) (QRat.mul_congr ha.right.left hb.right.right.right))
-            (QRat.mul_congr ha.right.right.left hb.left))
-          (QRat.mul_congr ha.right.right.right hb.right.left))
-        (QRat.add_congr
-          (QRat.sub_congr
-            (QRat.add_congr (QRat.mul_congr ha.left hb.right.right.right) (QRat.mul_congr ha.right.left hb.right.right.left))
-            (QRat.mul_congr ha.right.right.left hb.right.left))
-          (QRat.mul_congr ha.right.right.right hb.left))))
+  Quaternion.hamilton_rel QRat.Eqv QRat.add QRat.sub QRat.mul QRat.add_congr QRat.sub_congr QRat.mul_congr ha hb
 
 def HQ.divPos_congr {a b : HQ} (d : Pos) (h : HQ.Eqv a b) : HQ.Eqv (HQ.divPos a d) (HQ.divPos b d) :=
   And.intro (QRat.divPos_congr d h.left)
@@ -2110,11 +1907,17 @@ def HQ.conj_congr {a b : HQ} (h : HQ.Eqv a b) : HQ.Eqv (HQ.conj a) (HQ.conj b) :
 def HQ.sc_congr {a b : QRat} (h : QRat.Eqv a b) : HQ.Eqv (HQ.sc a) (HQ.sc b) :=
   And.intro h (And.intro (QRat.eqv_refl _) (And.intro (QRat.eqv_refl _) (QRat.eqv_refl _)))
 
+def Quaternion.inner_rel {A : Type} (R : A → QRat → Prop) (add mul : A → A → A)
+    (plus : ∀ {a b x y}, R a x → R b y → R (add a b) (QRat.add x y))
+    (times : ∀ {a b x y}, R a x → R b y → R (mul a b) (QRat.mul x y))
+    {a b : Quaternion A} {x y : HQ} (ha : Rel R a x) (hb : Rel R b y) :
+    R (inner add mul a b) (inner QRat.add QRat.mul x y) :=
+  let ⟨pw, px, py, pz⟩ := ha
+  let ⟨qw, qx, qy, qz⟩ := hb
+  plus (plus (times pw qw) (times px qx)) (plus (times py qy) (times pz qz))
+
 def HQ.normSqScalar_congr {a b : HQ} (h : HQ.Eqv a b) : QRat.Eqv (HQ.normSqScalar a) (HQ.normSqScalar b) :=
-  QRat.add_congr
-    (QRat.add_congr (QRat.mul_congr h.left h.left) (QRat.mul_congr h.right.left h.right.left))
-    (QRat.add_congr (QRat.mul_congr h.right.right.left h.right.right.left)
-                    (QRat.mul_congr h.right.right.right h.right.right.right))
+  Quaternion.inner_rel QRat.Eqv QRat.add QRat.mul QRat.add_congr QRat.mul_congr h h
 
 def HQ.sub_w_zero {a b : HQ} (h : HQ.Eqv a b) : QRat.Eqv (HQ.sub a b).w QRat.zero := QRat.sub_eqv_zero_of_eqv h.left
 def HQ.sub_x_zero {a b : HQ} (h : HQ.Eqv a b) : QRat.Eqv (HQ.sub a b).x QRat.zero := QRat.sub_eqv_zero_of_eqv h.right.left
@@ -2147,12 +1950,7 @@ def QPoly4.add (a b : QPoly4) : QPoly4 := fun k => QPoly.add (a k) (b k)
 def QPoly4.neg (a : QPoly4) : QPoly4 := fun k => QPoly.neg (a k)
 def QPoly4.sub (a b : QPoly4) : QPoly4 := QPoly4.add a (QPoly4.neg b)
 
-def QPoly4.mul (a b : QPoly4) : QPoly4 :=
-  .mk
-    (QPoly.sub (QPoly.sub (QPoly.sub (QPoly.mul a.w b.w) (QPoly.mul a.x b.x)) (QPoly.mul a.y b.y)) (QPoly.mul a.z b.z))
-    (QPoly.sub (QPoly.add (QPoly.add (QPoly.mul a.w b.x) (QPoly.mul a.x b.w)) (QPoly.mul a.y b.z)) (QPoly.mul a.z b.y))
-    (QPoly.add (QPoly.add (QPoly.sub (QPoly.mul a.w b.y) (QPoly.mul a.x b.z)) (QPoly.mul a.y b.w)) (QPoly.mul a.z b.x))
-    (QPoly.add (QPoly.sub (QPoly.add (QPoly.mul a.w b.z) (QPoly.mul a.x b.y)) (QPoly.mul a.y b.x)) (QPoly.mul a.z b.w))
+def QPoly4.mul : QPoly4 → QPoly4 → QPoly4 := Quaternion.hamilton QPoly.add QPoly.sub QPoly.mul
 
 def QPoly4.divPos (a : QPoly4) (d : Pos) : QPoly4 :=
   fun k => QPoly.divPos (a k) d
@@ -2163,21 +1961,13 @@ def QPoly4.scaleRat (n : ZInt) (d : Pos) (a : QPoly4) : QPoly4 :=
 def QPoly4.pow (a : QPoly4) : PNat -> QPoly4 :=
   PNat.fold QPoly4.one (QPoly4.mul a)
 
-def QPoly4.normSqPoly (q : QPoly4) : QPoly :=
-  QPoly.add (QPoly.add (QPoly.mul q.w q.w) (QPoly.mul q.x q.x))
-            (QPoly.add (QPoly.mul q.y q.y) (QPoly.mul q.z q.z))
+def QPoly4.normSqPoly (q : QPoly4) : QPoly := Quaternion.inner QPoly.add QPoly.mul q q
 
 def QPoly4.norm_sq (q : QPoly4) : QPoly4 := QPoly4.sc (QPoly4.normSqPoly q)
 
-def QPoly4.dot (a b : QPoly4) : QPoly4 :=
-  QPoly4.sc (QPoly.add (QPoly.add (QPoly.mul a.w b.w) (QPoly.mul a.x b.x))
-                (QPoly.add (QPoly.mul a.y b.y) (QPoly.mul a.z b.z)))
+def QPoly4.dot (a b : QPoly4) : QPoly4 := QPoly4.sc (Quaternion.inner QPoly.add QPoly.mul a b)
 
-def QPoly4.cross (a b : QPoly4) : QPoly4 :=
-  .mk QPoly.zero
-    (QPoly.sub (QPoly.mul a.y b.z) (QPoly.mul a.z b.y))
-    (QPoly.sub (QPoly.mul a.z b.x) (QPoly.mul a.x b.z))
-    (QPoly.sub (QPoly.mul a.x b.y) (QPoly.mul a.y b.x))
+def QPoly4.cross : QPoly4 → QPoly4 → QPoly4 := Quaternion.cross QPoly.zero QPoly.sub QPoly.mul
 
 def QPoly4.comm (a b : QPoly4) : QPoly4 := QPoly4.sub (QPoly4.mul a b) (QPoly4.mul b a)
 def QPoly4.plaquette (a b : QPoly4) : QPoly4 := QPoly4.mul (QPoly4.mul a b) (QPoly4.mul (QPoly4.conj a) (QPoly4.conj b))
@@ -2222,43 +2012,25 @@ def QPoly4.sub_sound (vars : PNat -> QRat) (a b : QPoly4) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.sub a b)) (HQ.sub (QPoly4.eval vars a) (QPoly4.eval vars b)) :=
   HQ.eqv_trans (QPoly4.add_sound vars a (QPoly4.neg b)) (HQ.add_congr (HQ.eqv_refl _) (QPoly4.neg_sound vars b))
 
-def QPoly4.mul_sound (vars : PNat -> QRat) (a b : QPoly4) :
-    HQ.Eqv (QPoly4.eval vars (QPoly4.mul a b)) (HQ.mul (QPoly4.eval vars a) (QPoly4.eval vars b)) :=
-  And.intro
-    (QRat.eqv_trans (QPoly.sub_sound vars _ _)
-      (QRat.sub_congr
-        (QRat.eqv_trans (QPoly.sub_sound vars _ _)
-          (QRat.sub_congr
-            (QRat.eqv_trans (QPoly.sub_sound vars _ _)
-              (QRat.sub_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _)))
-            (QPoly.mul_sound vars _ _)))
-        (QPoly.mul_sound vars _ _)))
-    (And.intro
-      (QRat.eqv_trans (QPoly.sub_sound vars _ _)
-        (QRat.sub_congr
-          (QRat.eqv_trans (QPoly.add_sound vars _ _)
-            (QRat.add_congr
-              (QRat.eqv_trans (QPoly.add_sound vars _ _)
-                (QRat.add_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _)))
-              (QPoly.mul_sound vars _ _)))
-          (QPoly.mul_sound vars _ _)))
-      (And.intro
-        (QRat.eqv_trans (QPoly.add_sound vars _ _)
-          (QRat.add_congr
-            (QRat.eqv_trans (QPoly.add_sound vars _ _)
-              (QRat.add_congr
-                (QRat.eqv_trans (QPoly.sub_sound vars _ _)
-                  (QRat.sub_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _)))
-                (QPoly.mul_sound vars _ _)))
-            (QPoly.mul_sound vars _ _)))
-        (QRat.eqv_trans (QPoly.add_sound vars _ _)
-          (QRat.add_congr
-            (QRat.eqv_trans (QPoly.sub_sound vars _ _)
-              (QRat.sub_congr
-                (QRat.eqv_trans (QPoly.add_sound vars _ _)
-                  (QRat.add_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _)))
-                (QPoly.mul_sound vars _ _)))
-            (QPoly.mul_sound vars _ _)))))
+def QPoly.Evaluates (vars : PNat → QRat) (p : QPoly) (x : QRat) := QRat.Eqv (eval vars p) x
+
+def QPoly.add_rel (vars : PNat → QRat) {a b : QPoly} {x y : QRat}
+    (ha : Evaluates vars a x) (hb : Evaluates vars b y) : Evaluates vars (add a b) (QRat.add x y) :=
+  QRat.eqv_trans (add_sound vars a b) (QRat.add_congr ha hb)
+
+def QPoly.sub_rel (vars : PNat → QRat) {a b : QPoly} {x y : QRat}
+    (ha : Evaluates vars a x) (hb : Evaluates vars b y) : Evaluates vars (sub a b) (QRat.sub x y) :=
+  QRat.eqv_trans (sub_sound vars a b) (QRat.sub_congr ha hb)
+
+def QPoly.mul_rel (vars : PNat → QRat) {a b : QPoly} {x y : QRat}
+    (ha : Evaluates vars a x) (hb : Evaluates vars b y) : Evaluates vars (mul a b) (QRat.mul x y) :=
+  QRat.eqv_trans (mul_sound vars a b) (QRat.mul_congr ha hb)
+
+def QPoly4.mul_sound (vars : PNat → QRat) (a b : QPoly4) :
+    HQ.Eqv (eval vars (mul a b)) (HQ.mul (eval vars a) (eval vars b)) :=
+  Quaternion.hamilton_rel (QPoly.Evaluates vars) QPoly.add QPoly.sub QPoly.mul
+    (QPoly.add_rel vars) (QPoly.sub_rel vars) (QPoly.mul_rel vars)
+    (a := a) (b := b) (HQ.eqv_refl (eval vars a)) (HQ.eqv_refl (eval vars b))
 
 def QPoly4.divPos_sound (vars : PNat -> QRat) (a : QPoly4) (d : Pos) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.divPos a d)) (HQ.divPos (QPoly4.eval vars a) d) :=
@@ -2282,14 +2054,15 @@ def QPoly4.conj_sound (vars : PNat -> QRat) (q : QPoly4) :
     (And.intro (QPoly.neg_sound vars q.x)
       (And.intro (QPoly.neg_sound vars q.y) (QPoly.neg_sound vars q.z)))
 
-def QPoly4.normSqPoly_sound (vars : PNat -> QRat) (q : QPoly4) :
-    QRat.Eqv (QPoly.eval vars (QPoly4.normSqPoly q)) (HQ.normSqScalar (QPoly4.eval vars q)) :=
-  QRat.eqv_trans (QPoly.add_sound vars _ _)
-    (QRat.add_congr
-      (QRat.eqv_trans (QPoly.add_sound vars _ _)
-        (QRat.add_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _)))
-      (QRat.eqv_trans (QPoly.add_sound vars _ _)
-        (QRat.add_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _))))
+def QPoly4.inner_rel (vars : PNat → QRat) {a b : QPoly4} {x y : HQ}
+    (ha : HQ.Eqv (eval vars a) x) (hb : HQ.Eqv (eval vars b) y) :
+    QPoly.Evaluates vars (Quaternion.inner QPoly.add QPoly.mul a b) (Quaternion.inner QRat.add QRat.mul x y) :=
+  Quaternion.inner_rel (QPoly.Evaluates vars) QPoly.add QPoly.mul
+    (QPoly.add_rel vars) (QPoly.mul_rel vars) (a := a) (b := b) (x := x) (y := y) ha hb
+
+def QPoly4.normSqPoly_sound (vars : PNat → QRat) (q : QPoly4) :
+    QRat.Eqv (QPoly.eval vars (normSqPoly q)) (HQ.normSqScalar (eval vars q)) :=
+  inner_rel vars (a := q) (b := q) (HQ.eqv_refl _) (HQ.eqv_refl _)
 
 def QPoly4.compassTerm_sound (vars : PNat -> QRat) (w a b c : QPoly) (v : QPoly4) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.compassTerm w a b c v))
@@ -2486,35 +2259,17 @@ def HQExpr.normSq : HQExpr → HQExpr :=
     HQ.sc_congr (QRat.eqv_trans (QPoly4.normSqPoly_sound vars p) (HQ.normSqScalar_congr h))
 
 def HQExpr.dot : HQExpr → HQExpr → HQExpr :=
-  binary QPoly4.dot HQ.dot fun vars _ _ _ _ ha hb =>
-    HQ.sc_congr (QRat.eqv_trans (QPoly.add_sound vars _ _)
-      (QRat.add_congr
-        (QRat.eqv_trans (QPoly.add_sound vars _ _)
-          (QRat.add_congr
-            (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.left hb.left))
-            (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.right.left hb.right.left))))
-        (QRat.eqv_trans (QPoly.add_sound vars _ _)
-          (QRat.add_congr
-            (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.right.right.left hb.right.right.left))
-            (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.right.right.right hb.right.right.right))))))
+  binary QPoly4.dot HQ.dot fun vars a b _ _ ha hb =>
+    HQ.sc_congr (QPoly4.inner_rel vars (a := a) (b := b) ha hb)
 
 def HQExpr.cross : HQExpr → HQExpr → HQExpr :=
   binary QPoly4.cross HQ.cross fun vars _ _ _ _ ha hb =>
-    And.intro (QRat.eqv_refl _)
-      (And.intro
-        (QRat.eqv_trans (QPoly.sub_sound vars _ _)
-          (QRat.sub_congr
-            (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.right.right.left hb.right.right.right))
-            (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.right.right.right hb.right.right.left))))
-        (And.intro
-          (QRat.eqv_trans (QPoly.sub_sound vars _ _)
-            (QRat.sub_congr
-              (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.right.right.right hb.right.left))
-              (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.right.left hb.right.right.right))))
-          (QRat.eqv_trans (QPoly.sub_sound vars _ _)
-            (QRat.sub_congr
-              (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.right.left hb.right.right.left))
-              (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.right.right.left hb.right.left))))))
+    let ⟨_, px, py, pz⟩ := ha
+    let ⟨_, qx, qy, qz⟩ := hb
+    ⟨QRat.eqv_refl _,
+     QPoly.sub_rel vars (QPoly.mul_rel vars py qz) (QPoly.mul_rel vars pz qy),
+     QPoly.sub_rel vars (QPoly.mul_rel vars pz qx) (QPoly.mul_rel vars px qz),
+     QPoly.sub_rel vars (QPoly.mul_rel vars px qy) (QPoly.mul_rel vars py qx)⟩
 
 def HQExpr.comm (a b : HQExpr) : HQExpr :=
   .sub (.mul a b) (.mul b a)
