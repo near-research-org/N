@@ -290,6 +290,7 @@ def Syntax.node7 (info : SourceInfo) (k : Name) (x1 x2 x3 x4 x5 x6 x7 : Syntax) 
 def Syntax.node8 (info : SourceInfo) (k : Name) (x1 x2 x3 x4 x5 x6 x7 x8 : Syntax) : Syntax :=
   .node info k ⟨(.cons x1 (.cons x2 (.cons x3 (.cons x4 (.cons x5 (.cons x6 (.cons x7 (.cons x8 .nil))))))))⟩
 end Lean
+def List.toArray {α : Type} (xs : List α) : Array α := ⟨xs⟩
 def Array.mkArray0 {α : Type} : Array α := ⟨.nil⟩
 
 @[extern "lean_string_utf8_byte_size"]
@@ -376,6 +377,8 @@ inductive List.Mem {α : Type u} (x : α) : List α → Prop where
 def List.append {α : Type u} : List α → List α → List α
   | .nil, ys => ys
   | .cons x xs, ys => .cons x (List.append xs ys)
+def Array.mkEmpty {α : Type} (_ : Nat) : Array α := ⟨.nil⟩
+def Array.push {α : Type} (a : Array α) (x : α) : Array α := ⟨a.toList.append (.cons x .nil)⟩
 def List.flatten {α : Type u} : List (List α) → List α
   | .nil => .nil
   | .cons x xs => x.append (List.flatten xs)
@@ -412,6 +415,23 @@ class CoeFun (α : Sort u) (γ : outParam (α → Sort v)) where
   | _, .zero => false
   | .zero, .succ _ => true
   | .succ x, .succ y => x.blt y
+
+-- Local grammar for the compiler's built-in tactics used by the result
+-- check. It stays in this file, outside the language of N.
+namespace Lean.Parser
+syntax equalS := " =ₛ "
+syntax equal := equalS
+namespace Tactic
+scoped syntax (name := intro) "intro" optional(ident) : tactic
+scoped syntax (name := exact) "exact " term : tactic
+scoped syntax (name := failIfSuccess) "fail_if_success " tacticSeq : tactic
+scoped syntax (name := repeat') "repeat' " tacticSeq : tactic
+scoped syntax (name := apply) "apply " term : tactic
+scoped syntax (name := revert) "revert " optional(ident) : tactic
+scoped syntax (name := «show») "show " term : tactic
+scoped syntax (name := guardTarget) "guard_target " equal term : tactic
+end Tactic
+end Lean.Parser
 
 namespace N
 
@@ -852,12 +872,10 @@ private meta def inheritScope (cmd : Syntax) (inside : MacroM Syntax) : MacroM S
         Pure.pure (.node3 .none `null sec.raw scope.raw cmd)
     | _ => inside
 
--- A family can be indexed in Type or Prop. A proof inhabits a proposition.
-syntax (name := namedDecl)
-  lookahead(ident) orelse(&"function", &"family")
-  declId optDeclSig declVal : command
-syntax (name := oldValue) lookahead(ident) &"value" declId optDeclSig declVal : command
-syntax (name := oldType) lookahead(ident) &"type" declId optDeclSig declVal : command
+syntax (name := valueDecl) lookahead(ident) &"value" declId optDeclSig declVal : command
+syntax (name := typeDecl) lookahead(ident) &"type" declId optDeclSig declVal : command
+syntax (name := propositionDecl) lookahead(ident) &"proposition" declId optDeclSig declVal : command
+syntax (name := oldDecl) lookahead(ident) orelse(&"function", &"family") declId optDeclSig declVal : command
 syntax (name := oldPredicate) lookahead(ident) &"predicate" declId optDeclSig declVal : command
 syntax (name := proofDecl)
   lookahead(ident) optional(&"conditional") &"proof" declId optDeclSig declVal : command
@@ -882,6 +900,41 @@ private meta def nameChars : Name → List Char
   | .str p s => (nameChars p).append (.cons '.' s.toList)
   | _ => .nil
 
+-- Require positive confirmation from the elaborator, including when the
+-- import-free environment cannot recover from an error with a placeholder.
+private meta def expectInfo (id : Syntax) (msg : String) (cmd : Syntax) : Syntax :=
+  let doc := Syntax.node2 .none `Lean.Parser.Command.docComment (.atom .none "/--") (.atom .none msg)
+  Syntax.node5 .none `Lean.guardMsgsCmd (.node1 .none `null doc)
+    (.atom (source id) "#guard_msgs") (.node .none `null ⟨.nil⟩) (.atom .none "in") cmd
+
+open scoped Lean.Parser.Tactic in
+-- Inspect the declared type after elaboration, including implicit binders
+-- and arrows hidden behind definitions. Never re-elaborate the body.
+-- A test term must inhabit the result at every argument. PUnit works at
+-- every sort. Only a result in Type can pass through the data identity.
+set_option hygiene false in
+private meta def resultCheck (kw id : Syntax) : MacroM Syntax :=
+  let ref := TSyntax.mk `ident id
+  Bind.bind (match (kind kw).beq `N.Notation.valueDecl, (kind kw).beq `N.Notation.typeDecl with
+    | true, _ => `(by
+        repeat' intro arg
+        fail_if_success exact PUnit
+        apply (fun {A : Type _} (a : A) => a)
+        repeat' revert arg
+        exact @$ref:ident)
+    | _, true => `(by
+        repeat' intro
+        show Sort _
+        fail_if_success guard_target =ₛ Prop
+        exact PUnit)
+    | _, _ => `(by
+        repeat' intro
+        show Sort _
+        guard_target =ₛ Prop
+        exact True)) fun check =>
+      Bind.bind `(#check type_of% ((fun (_ : type_of% (@$ref:ident)) => True.intro) $check)) fun cmd =>
+        Pure.pure (expectInfo kw "info: True : Prop -/" cmd.raw)
+
 -- The import-free macro has no elaborated environment. Ask the compiler
 -- for the transitive axiom set after elaboration and require the exact
 -- empty-set diagnostic. The guard consumes success and fails closed.
@@ -893,11 +946,9 @@ private meta def checked (id cmd : Syntax) : MacroM Syntax :=
       | _ => ns
     let name := (nameChars scope).append (.cons '.' (nameChars id.tokenName))
     let msg := String.ofList ("info: '".toList.append (name.append "' does not depend on any axioms -/".toList))
-    let doc := Syntax.node2 .none `Lean.Parser.Command.docComment (.atom .none "/--") (.atom .none msg)
     let ref := TSyntax.mk `ident id
     Bind.bind `(#print axioms $ref:ident) fun audit =>
-      let guard := Syntax.node5 .none `Lean.guardMsgsCmd (.node1 .none `null doc)
-        (.atom (source id) "#guard_msgs") (.node .none `null ⟨.nil⟩) (.atom .none "in") audit.raw
+      let guard := expectInfo id msg audit.raw
       -- The quoted keyword is synthetic. Anchor the declaration range
       -- at its original name so that editor navigation survives expansion.
       let located := match cmd.arg 0 with
@@ -991,11 +1042,14 @@ private meta def goalTerm (t : Syntax) : MacroM Syntax := fun ctx state =>
     .ok (cond (resolves ctx state `Conjectures n) opened t) state
 
 set_option hygiene false in
-@[macro namedDecl] meta def expandNamed : Macro := fun stx =>
+@[macro valueDecl, macro typeDecl, macro propositionDecl] meta def expandNamed : Macro := fun stx =>
   let id := TSyntax.mk `Lean.Parser.Command.declId (stx.arg 1)
   let sig := TSyntax.mk `Lean.Parser.Command.optDeclSig (stx.arg 2)
   let body := TSyntax.mk `Lean.Parser.Command.declVal (stx.arg 3)
-  Bind.bind `(def $id:declId $sig:optDeclSig $body:declVal) fun cmd => checked (id.raw.arg 0) cmd.raw
+  Bind.bind `(def $id:declId $sig:optDeclSig $body:declVal) fun cmd =>
+    Bind.bind (checked (id.raw.arg 0) cmd.raw) fun decl =>
+    Bind.bind (resultCheck stx (id.raw.arg 0)) fun check =>
+      Pure.pure (.node2 .none `null decl check)
 
 -- Parameters precede the conjecture so partial application still returns
 -- Pending. Only the final argument discharges the conjecture.
@@ -1070,14 +1124,11 @@ private meta partial def hasModifier (name : Name) (s : Syntax) : Bool :=
 private meta def reject (s : Syntax) (msg : String) : MacroM Syntax :=
   fun _ state => .error (.error s msg) state
 
-@[macro oldValue] meta def rejectValue : Macro := fun cmd =>
-  reject cmd "value declarations are disabled in N. Use a construction, function or family"
-
-@[macro oldType] meta def rejectType : Macro := fun cmd =>
-  reject cmd "type declarations are disabled in N. Use a prime, a composite or a family"
+@[macro oldDecl] meta def rejectOldDecl : Macro := fun cmd =>
+  reject cmd "use value, type, proposition or proof according to the result"
 
 @[macro oldPredicate] meta def rejectPredicate : Macro := fun cmd =>
-  reject cmd "predicate declarations are disabled in N. Use a family with result Prop"
+  reject cmd "predicate declarations are disabled in N. Use proposition"
 
 private meta def checkModifiers (cmd attrs : Syntax) (next : MacroM Syntax) : MacroM Syntax :=
   match hasModifier `Lean.Parser.Attr.class attrs, hasModifier `Lean.Parser.Attr.instance attrs with
@@ -1120,7 +1171,7 @@ private meta def checkModifiers (cmd attrs : Syntax) (next : MacroM Syntax) : Ma
         | _, false => unsupported
         | _, true =>
           match k.beq `Lean.Parser.Command.definition, k.beq `Lean.Parser.Command.theorem with
-          | true, _ => reject cmd "replace def with function, family, conjecture or proof in N"
+          | true, _ => reject cmd "replace def with value, type, proposition, conjecture or proof in N"
           | _, true => reject cmd "use proof instead of theorem in N"
           | _, _ => inheritScope cmd unsupported
   match hasSourceToken explicitLevels cmd, hasSourceToken (fun t => rooted t.tokenName) cmd with

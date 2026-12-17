@@ -35,34 +35,34 @@ and equivalence of all foundations remain open.
 -/
 
 -- Tick positions and label orbits can differ. For example ε fixes 1 and exchanges 2 and 3.
-family Cycle.State : Cycle → Type u
+type Cycle.State : Cycle → Type u
   | .nil => PProd (PUnit : Type u) False
   | .cons _ rest => rest.recOn (motive := fun _ => Type u) PUnit (fun _ _ => Option)
 
 -- Keep the ticks through the first return of this label.
-family Cycle.Orbit (c : Cycle) [c.Uniform] (start : Char) : Type u :=
+type Cycle.Orbit (c : Cycle) [c.Uniform] (start : Char) : Type u :=
   let walk := List.rec (motive := fun _ => Char → Cycle) (fun _ => [])
     (fun f _ rest x => let y := c x; .cons f (cond (y.beq start) [] (rest y))) c
   Cycle.State (walk start)
 
-family Point : Type := ε.Orbit 1
-family θ : Type := ε.Orbit 2
+type Point : Type := ε.Orbit 1
+type θ : Type := ε.Orbit 2
 proof ε_orbits : And (Eq Point (Cycle.State 1)) (Eq θ (Cycle.State 2)) := ⟨rfl,rfl⟩
 
 -- Read the two labels of the moving ε orbit.
-function φ (c : Char) : θ := cond (c.beq 2) none (some .unit)
+value φ (c : Char) : θ := cond (c.beq 2) none (some .unit)
 
-function Cycle.single := @PUnit.rec
+value Cycle.single := @PUnit.rec
 
-function θ.cases {P : θ → Sort u} (a : P (φ 2)) (b : P (φ 3)) : ∀ s, P s := Option.rec a (Cycle.single b)
+value θ.cases {P : θ → Sort u} (a : P (φ 2)) (b : P (φ 3)) : ∀ s, P s := Option.rec a (Cycle.single b)
 
-function θ.phases {P : Option θ → Sort u} (neutral : P none) (a : P (some (φ 2))) (b : P (some (φ 3))) :
+value θ.phases {P : Option θ → Sort u} (neutral : P none) (a : P (some (φ 2))) (b : P (some (φ 3))) :
     (s : Cycle.State 3) → P s :=
   Option.rec neutral (θ.cases a b)
 
-function θ.choose {A : Sort u} (s : θ) (τ π : A) : A := @θ.cases (fun _ => A) τ π s
-function θ.label : θ → Char := θ.cases 2 3
-function ε (s : θ) : θ := φ (Composites.«2».ε s.label)
+value θ.choose {A : Sort u} (s : θ) (τ π : A) : A := @θ.cases (fun _ => A) τ π s
+value θ.label : θ → Char := θ.cases 2 3
+value ε (s : θ) : θ := φ (Composites.«2».ε s.label)
 
 proof ε_diagram :
     let label : Option θ → Char := fun | none => 1 | some s => s.label
@@ -73,228 +73,228 @@ proof congrArg2 {A : Sort u} {B : Sort v} {C : Sort w} {a b : A} {x y : B}
     (f : A → B → C) (h : Eq a b) (k : Eq x y) := congr (congrArg f h) k
 
 -- Sequences and polynomials use n pairs ending at the one-tick state.
-family Seq (A : Type u) : Nat → Type u := Nat.rec (Cycle.State 1) (fun _ => Prod A)
+type Seq (A : Type u) : Nat → Type u := Nat.rec (Cycle.State 1) (fun _ => Prod A)
 
-family List (A : Type u) := Sigma Nat (Seq A)
-function List.nil {A : Type u} : List A := ⟨0, PUnit.unit⟩
-function List.cons {A : Type u} (x : A) (xs : List A) : List A := ⟨xs.1.succ, x, xs.2⟩
+type List (A : Type u) := Sigma Nat (Seq A)
+value List.nil {A : Type u} : List A := ⟨0, PUnit.unit⟩
+value List.cons {A : Type u} (x : A) (xs : List A) : List A := ⟨xs.1.succ, x, xs.2⟩
 
-function List.rec {A : Type u} {motive : List A → Sort v} (z : motive .nil)
+value List.rec {A : Type u} {motive : List A → Sort v} (z : motive .nil)
     (step : ∀ x xs, motive xs → motive (.cons x xs)) : ∀ l, motive l
   | ⟨n, xs⟩ =>
     Nat.rec (motive := fun k => (v : Seq A k) → motive ⟨k, v⟩)
       (PUnit.rec z) (fun k ih v => step v.1 ⟨k, v.2⟩ (ih v.2)) n xs
 
-function List.fold {A : Type u} {B : Sort v} (z : B) (step : A → List A → B → B) : List A → B := List.rec z step
-function List.cases {A : Type u} {motive : List A → Sort v} (z : motive .nil)
+value List.fold {A : Type u} {B : Sort v} (z : B) (step : A → List A → B → B) : List A → B := List.rec z step
+value List.cases {A : Type u} {motive : List A → Sort v} (z : motive .nil)
     (step : ∀ x xs, motive (.cons x xs)) := List.rec z (fun x xs _ => step x xs)
 
-function bySign {A : Type u} (s : Option θ) (n z p : A) : A := θ.phases (P := fun _ => A) z p n s
+value bySign {A : Type u} (s : Option θ) (n z p : A) : A := θ.phases (P := fun _ => A) z p n s
 
-function isNeutral := @Option.isNone θ
+value isNeutral := @Option.isNone θ
 
-function firstSign := @Option.or θ
+value firstSign := @Option.or θ
 
-function sparseEval {A B : Type} (op : B → B → B) (z : B) (f : A → B) : List A → B :=
+value sparseEval {A B : Type} (op : B → B → B) (z : B) (f : A → B) : List A → B :=
   List.fold z fun x _ r => op (f x) r
 
 /-! ## Witnesses and stages -/
-family Void : Type := Cycle.State []
+type Void : Type := Cycle.State []
 
-family PropLift (P : Prop) : Type u := PProd (Cycle.State 1) P
-function PropLift.mk {P : Prop} (proof : P) : PropLift P := ⟨PUnit.unit, proof⟩
+type PropLift (P : Prop) : Type u := PProd (Cycle.State 1) P
+value PropLift.mk {P : Prop} (proof : P) : PropLift P := ⟨PUnit.unit, proof⟩
 
-family ULift (A : Type u) : Type (max u v) := Prod ((Cycle.State 1 : Type v)) A
-function ULift.up {A : Type u} (x : A) : ULift A := ⟨PUnit.unit, x⟩
+type ULift (A : Type u) : Type (max u v) := Prod ((Cycle.State 1 : Type v)) A
+value ULift.up {A : Type u} (x : A) : ULift A := ⟨PUnit.unit, x⟩
 
 -- The two ticks select which payload is present, even across universes.
-family Sum (A : Type u) (B : Type v) :=
+type Sum (A : Type u) (B : Type v) :=
   Sigma θ (fun s => s.choose (ULift A : Type (max u v)) (ULift B : Type (max v u)))
 
-function Sum.inl {A : Type u} {B : Type v} (a : A) : Sum A B := ⟨φ 2, .unit, a⟩
-function Sum.inr {A : Type u} {B : Type v} (b : B) : Sum A B := ⟨φ 3, .unit, b⟩
-family Same {A : Type u} (x y : A) : Type u := PropLift (Eq x y)
-function Same.refl {a : A} : Same a a := ⟨.unit,rfl⟩
+value Sum.inl {A : Type u} {B : Type v} (a : A) : Sum A B := ⟨φ 2, .unit, a⟩
+value Sum.inr {A : Type u} {B : Type v} (b : B) : Sum A B := ⟨φ 3, .unit, b⟩
+type Same {A : Type u} (x y : A) : Type u := PropLift (Eq x y)
+value Same.refl {a : A} : Same a a := ⟨.unit,rfl⟩
 
-family Staged (s : Nat) (P : Sort u) := Same s s → P
-function Staged.mk {s : Nat} {P : Sort u} (p : P) : Staged s P := fun _ => p
-function Staged.proof (p : Staged s P) : P := p .refl
+type Staged (s : Nat) (P : Sort u) := Same s s → P
+value Staged.mk {s : Nat} {P : Sort u} (p : P) : Staged s P := fun _ => p
+value Staged.proof (p : Staged s P) : P := p .refl
 
-function atStage (s : Nat) {P : Type u} := @Staged.mk s P
+value atStage (s : Nat) {P : Type u} := @Staged.mk s P
 
 /-! ### Projections and structural induction -/
-function fst := @Sigma.fst
-function snd := @Sigma.snd
-function abort {C : Type u} (e : Void) : C := False.elim e.2
+value fst := @Sigma.fst
+value snd := @Sigma.snd
+value abort {C : Type u} (e : Void) : C := False.elim e.2
 
-function indAt (motive : Nat → Type u) (s : Nat) := @Nat.recOn motive s
+value indAt (motive : Nat → Type u) (s : Nat) := @Nat.recOn motive s
 
-function Sum.cases {A : Type u} {B : Type v} {P : Sum A B → Sort w}
+value Sum.cases {A : Type u} {B : Type v} {P : Sum A B → Sort w}
     (left : ∀ a, P (.inl a)) (right : ∀ b, P (.inr b)) : ∀ x, P x
   | ⟨none, ⟨.unit, a⟩⟩ => left a
   | ⟨some .unit, ⟨.unit, b⟩⟩ => right b
 
-function Sum.fold {A : Type u} {B : Type v} {C : Sort w} (x : Sum A B) (left : A → C) (right : B → C) : C :=
+value Sum.fold {A : Type u} {B : Type v} {C : Sort w} (x : Sum A B) (left : A → C) (right : B → C) : C :=
   @Sum.cases A B (fun _ => C) left right x
-function eq_ind (A : Type u) (x : A) (motive : ∀ y, Same x y → Type v)
+value eq_ind (A : Type u) (x : A) (motive : ∀ y, Same x y → Type v)
     (base : motive x .refl) : ∀ y pf, motive y pf
   | _, ⟨.unit, .refl _⟩ => base
-function rev (h : Same x y) : Same y x := ⟨h.1,h.2.symm⟩
-function ap (f : A → B) {x y} (h : Same x y) : Same (f x) (f y) := ⟨.unit,congrArg f h.2⟩
-function chain (h : Same x y) (k : Same y z) : Same x z := ⟨h.1,h.2.trans k.2⟩
-function splitSum := @Sum.cases
+value rev (h : Same x y) : Same y x := ⟨h.1,h.2.symm⟩
+value ap (f : A → B) {x y} (h : Same x y) : Same (f x) (f y) := ⟨.unit,congrArg f h.2⟩
+value chain (h : Same x y) (k : Same y z) : Same x z := ⟨h.1,h.2.trans k.2⟩
+value splitSum := @Sum.cases
 
-family Polar : Type (u + 1) := Sigma (Type u) fun P => Sigma (Type u) fun R => P → R → Void
+type Polar : Type (u + 1) := Sigma (Type u) fun P => Sigma (Type u) fun R => P → R → Void
 
 /-! ## Constructive arithmetic and proof by reflection -/
-family Refutation (P : Type u) := P → Void
-family Not0 : Type → Type := Refutation
-family E := @Same Nat
-function ind := @Nat.rec
-function refl := @Same.refl
-function up := @ap Nat Nat Nat.succ
+type Refutation (P : Type u) := P → Void
+type Not0 : Type → Type := Refutation
+type E := @Same Nat
+value ind := @Nat.rec
+value refl := @Same.refl
+value up := @ap Nat Nat Nat.succ
 
-function clash := @Nat.noConfusion
+value clash := @Nat.noConfusion
 
-function iterate a b (f : Nat → Nat) := indAt (fun _ => Nat) a b (fun _ => f)
-function add a b := iterate a b Nat.succ
-function mul a b := iterate a 0 (add b)
+value iterate a b (f : Nat → Nat) := indAt (fun _ => Nat) a b (fun _ => f)
+value add a b := iterate a b Nat.succ
+value mul a b := iterate a 0 (add b)
 
-family CommLaw (op : Nat → Nat → Nat) := ∀ a b, E (op a b) (op b a)
-family AssocLaw (op : Nat → Nat → Nat) := ∀ x y z, E (op (op x y) z) (op x (op y z))
+type CommLaw (op : Nat → Nat → Nat) := ∀ a b, E (op a b) (op b a)
+type AssocLaw (op : Nat → Nat → Nat) := ∀ x y z, E (op (op x y) z) (op x (op y z))
 
-function add_zero_r : ∀ a, E (add a 0) a := ind refl (fun _ => up)
-function add_succ_r : ∀ a b, E (add a b.succ) (add a b).succ :=
+value add_zero_r : ∀ a, E (add a 0) a := ind refl (fun _ => up)
+value add_succ_r : ∀ a b, E (add a b.succ) (add a b).succ :=
   ind (fun _ => refl) (fun _ ih b => up (ih b))
-function add_assoc : AssocLaw add :=
+value add_assoc : AssocLaw add :=
   ind (fun _ _ => refl) (fun _ ih b c => up (ih b c))
-function mul_one_l : ∀ n, E (mul 1 n) n := add_zero_r
-function mul_one_r : ∀ n, E (mul n 1) n := add_zero_r
+value mul_one_l : ∀ n, E (mul 1 n) n := add_zero_r
+value mul_one_r : ∀ n, E (mul n 1) n := add_zero_r
 
-function mul_dist_l : ∀ a b c, E (mul (add a b) c) (add (mul a c) (mul b c)) :=
+value mul_dist_l : ∀ a b c, E (mul (add a b) c) (add (mul a c) (mul b c)) :=
   ind (fun _ _ => refl) fun _ ih b c =>
     chain (ap (add c) (ih b c)) (rev (add_assoc _ _ _))
 
-function mul_assoc : AssocLaw mul :=
+value mul_assoc : AssocLaw mul :=
   ind (fun _ _ => refl) fun _ ih b c =>
     chain (mul_dist_l _ _ _) (ap (add _) (ih b c))
 
-family Divides d n := Sigma Nat fun q => E (mul q d) n
-function div_refl n : Divides n n := ⟨1, mul_one_l n⟩
-function div_one n : Divides 1 n := ⟨n, mul_one_r n⟩
-function div_zero d : Divides d 0 := ⟨0, refl⟩
-function div_trans a b c (h : Divides a b) (k : Divides b c) : Divides a c :=
+type Divides d n := Sigma Nat fun q => E (mul q d) n
+value div_refl n : Divides n n := ⟨1, mul_one_l n⟩
+value div_one n : Divides 1 n := ⟨n, mul_one_r n⟩
+value div_zero d : Divides d 0 := ⟨0, refl⟩
+value div_trans a b c (h : Divides a b) (k : Divides b c) : Divides a c :=
   ⟨mul k.1 h.1, chain (mul_assoc _ _ _) (chain (ap (mul _) h.2) k.2)⟩
 
-family LE m n := Sigma Nat fun k => E (add k m) n
-family GtOne := LE 2
-family Prime p := Prod (GtOne p) (∀ d, Divides d p → Sum (E d 1) (E d p))
+type LE m n := Sigma Nat fun k => E (add k m) n
+type GtOne := LE 2
+type Prime p := Prod (GtOne p) (∀ d, Divides d p → Sum (E d 1) (E d p))
 
-function pred_nat : Nat → Nat := ind 0 (fun k _ => k)
-function succ_inj_sym (a b : Nat) (h : E a.succ b.succ) := ap pred_nat h
+value pred_nat : Nat → Nat := ind 0 (fun k _ => k)
+value succ_inj_sym (a b : Nat) (h : E a.succ b.succ) := ap pred_nat h
 
-function add_cancel_l : ∀ c a b, E (add c a) (add c b) → E a b :=
+value add_cancel_l : ∀ c a b, E (add c a) (add c b) → E a b :=
   ind (fun _ _ => id) (fun _ ih a b h => ih a b (ap pred_nat h))
 
-function add_comm : CommLaw add :=
+value add_comm : CommLaw add :=
   ind (fun b => rev (add_zero_r b)) fun k ih b =>
     chain (up (ih b)) (rev (add_succ_r b k))
-function shape p (h : GtOne p) : E p h.1.succ.succ := chain (rev h.2) (add_comm h.1 2)
-function prime_non_degeneracy p (prime : Prime p) : Prod (Not0 (E p 0)) (Not0 (E p 1)) :=
+value shape p (h : GtOne p) : E p h.1.succ.succ := chain (rev h.2) (add_comm h.1 2)
+value prime_non_degeneracy p (prime : Prime p) : Prod (Not0 (E p 0)) (Not0 (E p 1)) :=
   let shape := (shape p prime.1).2
   ⟨fun e => clash (e.2.symm.trans shape), fun e => clash (congrArg pred_nat (e.2.symm.trans shape))⟩
 
-function mul_zero_r : ∀ a, E (mul a 0) 0 := ind refl (fun _ => id)
-function swap_of_comm op (assoc : AssocLaw op) (comm : CommLaw op) a b c :=
+value mul_zero_r : ∀ a, E (mul a 0) 0 := ind refl (fun _ => id)
+value swap_of_comm op (assoc : AssocLaw op) (comm : CommLaw op) a b c :=
   chain (rev (assoc a b c)) (chain (ap (op · c) (comm a b)) (assoc b a c))
-function add_swap := swap_of_comm add add_assoc add_comm
+value add_swap := swap_of_comm add add_assoc add_comm
 
-function mul_succ_r : ∀ a b, E (mul a b.succ) (add a (mul a b)) :=
+value mul_succ_r : ∀ a b, E (mul a b.succ) (add a (mul a b)) :=
   ind (fun _ => refl) fun _ ih b =>
     up (chain (ap (add b) (ih b)) (add_swap _ _ _))
-function mul_comm : CommLaw mul :=
+value mul_comm : CommLaw mul :=
   ind (fun b => rev (mul_zero_r b)) fun k ih b =>
     chain (ap (add b) (ih b)) (rev (mul_succ_r b k))
 
-function mul_cancel_r_pos (c : Nat) : ∀ a b, E (mul a c.succ) (mul b c.succ) → E a b
+value mul_cancel_r_pos (c : Nat) : ∀ a b, E (mul a c.succ) (mul b c.succ) → E a b
   | 0,0,_ => refl
   | 0,.succ _,h | .succ _,0,h => clash h.2
   | .succ i,.succ j,h => up (mul_cancel_r_pos c i j (add_cancel_l c.succ _ _ h))
 
-function mul_cancel_l (c : Nat) a b (h : E (mul c.succ a) (mul c.succ b)) :=
+value mul_cancel_l (c : Nat) a b (h : E (mul c.succ a) (mul c.succ b)) :=
   mul_cancel_r_pos c a b (chain (mul_comm _ _) (chain h (mul_comm _ _)))
-function reflectAt (op : Nat → Nat → Nat) z (unit : ∀ a, E (op a z) a)
+value reflectAt (op : Nat → Nat → Nat) z (unit : ∀ a, E (op a z) a)
     a b (h : ∀ x, E (op a x) (op b x)) := chain (rev (unit a)) (chain (h z) (unit b))
-function cayley_add_reflect := reflectAt add 0 add_zero_r
-function cayley_mul_reflect := reflectAt mul 1 mul_one_r
+value cayley_add_reflect := reflectAt add 0 add_zero_r
+value cayley_mul_reflect := reflectAt mul 1 mul_one_r
 
 -- Keep the remainder first so one more tick reduces by definition.
-family Division a d := Sigma Nat fun q => Sigma Nat fun r => Prod (LE r d) (E a (add r (mul q d.succ)))
-function division_step a d : Division a d → Division a.succ d
+type Division a d := Sigma Nat fun q => Sigma Nat fun r => Prod (LE r d) (E a (add r (mul q d.succ)))
+value division_step a d : Division a d → Division a.succ d
   | ⟨q,_,⟨0,e⟩,h⟩ => ⟨q.succ,0,⟨d,add_zero_r d⟩, up (chain h (ap (add · _) e))⟩
   | ⟨q,r,⟨.succ k,e⟩,h⟩ => ⟨q,r.succ,⟨k,chain (add_succ_r k r) e⟩, up h⟩
-function euclid_div a d := indAt (Division · d) a ⟨0,0,⟨d,add_zero_r d⟩,refl⟩ (division_step · d)
+value euclid_div a d := indAt (Division · d) a ⟨0,0,⟨d,add_zero_r d⟩,refl⟩ (division_step · d)
 
-family LT i n := Sigma Nat (fun g => E (add g i).succ n)
-family Dec (P : Type) := Sum P (Not0 P)
+type LT i n := Sigma Nat (fun g => E (add g i).succ n)
+type Dec (P : Type) := Sum P (Not0 P)
 
-function split_le i n : LE i n → Sum (E i n) (LT i n)
+value split_le i n : LE i n → Sum (E i n) (LT i n)
   | ⟨0, h⟩ => .inl h
   | ⟨.succ g, h⟩ => .inr ⟨g, h⟩
 
-function lt_then_le (l : LT r s) (e : LE s t) : LT r t :=
+value lt_then_le (l : LT r s) (e : LE s t) : LT r t :=
   ⟨add e.1 l.1, chain (up (add_assoc _ _ _))
     (chain (rev (add_succ_r _ _)) (chain (ap (add _) l.2) e.2))⟩
 
-function lt_succ_le i (n : Nat) (l : LT i n.succ) : LE i n := ⟨l.1, ap pred_nat l.2⟩
-function extendTable {P : Nat → Type} {n} (prev : ∀ i, LT i n → P i) (now : P n) i (h : LE i n) : P i :=
+value lt_succ_le i (n : Nat) (l : LT i n.succ) : LE i n := ⟨l.1, ap pred_nat l.2⟩
+value extendTable {P : Nat → Type} {n} (prev : ∀ i, LT i n → P i) (now : P n) i (h : LE i n) : P i :=
   (split_le i n h).fold (fun e => e.2.symm ▸ now) (prev i)
 
-function strong_ind (P : Nat → Type) (step : ∀ n, (∀ i, LT i n → P i) → P n) n :=
+value strong_ind (P : Nat → Type) (step : ∀ n, (∀ i, LT i n → P i) → P n) n :=
   let table : ∀ k i, LT i k → P i := ind (fun _ h => clash h.2.2)
     (fun k ih i h => extendTable ih (step k ih) i (lt_succ_le i k h))
   step n (table n)
 
-family Scan (P : Nat → Type) n := Sum
+type Scan (P : Nat → Type) n := Sum
   (Sigma Nat fun i => Prod (LE i n) (Prod (P i) (∀ j, LT j i → Not0 (P j)))) (∀ i, LE i n → Not0 (P i))
-function bounded_minimum P (dec : ∀ i, Dec (P i)) : ∀ n, Scan P n :=
+value bounded_minimum P (dec : ∀ i, Dec (P i)) : ∀ n, Scan P n :=
   let visit k (prev : ∀ i, LT i k → Not0 (P i)) : Scan P k :=
     (dec k).fold (fun p => .inl ⟨k, ⟨0, refl⟩, p, prev⟩) (fun np => .inr (extendTable prev np))
   ind (visit 0 (fun _ l => clash l.2.2)) fun k ih =>
     ih.fold (fun ⟨i, ⟨g, h⟩, rest⟩ => .inl ⟨i, ⟨g.succ, up h⟩, rest⟩)
       (fun miss => visit k.succ (fun i l => miss i (lt_succ_le i k l)))
 
-function raise (l : LT a b) : LT a.succ b.succ :=
+value raise (l : LT a b) : LT a.succ b.succ :=
   ⟨l.1, up (chain (add_succ_r l.1 a) l.2)⟩
-function lt_ne (l : LT a b) (e : E a b) : Void :=
+value lt_ne (l : LT a b) (e : E a b) : Void :=
   clash (add_cancel_l a 0 l.1.succ (chain (add_zero_r a)
     (chain e (chain (rev l.2) (add_comm l.1.succ a))))).2
-function finite_no_self_succ n : Refutation (E n.succ n) := fun e => lt_ne ⟨0, e⟩ refl
+value finite_no_self_succ n : Refutation (E n.succ n) := fun e => lt_ne ⟨0, e⟩ refl
 
-family order a b s := bySign s (LT a b) (E a b) (LT b a)
-family NatComparison a b := Sigma (Option θ) (order a b)
-function natCompare : ∀ a b, NatComparison a b :=
+type order a b s := bySign s (LT a b) (E a b) (LT b a)
+type NatComparison a b := Sigma (Option θ) (order a b)
+value natCompare : ∀ a b, NatComparison a b :=
   ind (ind ⟨none,refl⟩ (fun j _ => ⟨some (φ 3),j,up (add_zero_r j)⟩)) fun a ih =>
     ind ⟨some (φ 2),a,up (add_zero_r a)⟩ fun b _ =>
       ⟨(ih b).1, θ.phases (P := fun t => order a b t → order a.succ b.succ t)
         up raise raise _ (ih b).2⟩
-function natSign a b := (natCompare a b).1
-function natOrder a b : order a b (natSign a b) := (natCompare a b).2
+value natSign a b := (natCompare a b).1
+value natOrder a b : order a b (natSign a b) := (natCompare a b).2
 
-function natSign_reverse : ∀ a b, Same (natSign b a) (Option.map ε (natSign a b))
+value natSign_reverse : ∀ a b, Same (natSign b a) (Option.map ε (natSign a b))
   | 0,0 | 0,.succ _ | .succ _,0 => refl
   | .succ i,.succ j => natSign_reverse i j
 
-function NatComparison.fold {a b} {C : Sort u} (c : NatComparison a b)
+value NatComparison.fold {a b} {C : Sort u} (c : NatComparison a b)
     (lt : LT a b → C) (eq : E a b → C) (gt : LT b a → C) : C :=
   θ.phases (P := fun s => order a b s → C) eq gt lt c.1 c.2
 
-function nat_dec a b : Dec (E a b) :=
+value nat_dec a b : Dec (E a b) :=
   (natCompare a b).fold (fun h => .inr (lt_ne h)) Sum.inl (fun h => .inr fun e => lt_ne h (rev e))
-function quotBound (d : Nat) n q (h : E (mul q d.succ) n) : LE q n :=
+value quotBound (d : Nat) n q (h : E (mul q d.succ) n) : LE q n :=
   ⟨mul q d, chain (add_comm _ _) (chain (rev (mul_succ_r q d)) h)⟩
 
-function dec_divides : ∀ d n, Dec (Divides d n)
+value dec_divides : ∀ d n, Dec (Divides d n)
   | 0,0 => .inl (div_zero 0)
   | 0,.succ _ => .inr fun ⟨q,h⟩ => clash ((mul_zero_r q).2.symm.trans h.2)
   | .succ k, n =>
@@ -302,13 +302,13 @@ function dec_divides : ∀ d n, Dec (Divides d n)
     scan.fold (fun ⟨q, _, h, _⟩ => .inl ⟨q, h⟩)
       (fun miss => .inr fun ⟨q, h⟩ => miss q (quotBound k n q h) h)
 
-function divBound d (k : Nat) : Divides d k.succ → LE d k.succ
+value divBound d (k : Nat) : Divides d k.succ → LE d k.succ
   | ⟨0, h⟩ => clash h.2
   | ⟨.succ q, h⟩ => ⟨mul q d, chain (add_comm _ _) h⟩
 
-function lower {i j : Nat} (l : LT i.succ j.succ) : LT i j :=
+value lower {i j : Nat} (l : LT i.succ j.succ) : LT i j :=
   ⟨l.1, chain (rev (add_succ_r l.1 i)) (succ_inj_sym _ _ l.2)⟩
-function exists_prime_divisor (k : Nat) : Sigma Nat (fun p => Prod (Prime p) (Divides p k.succ.succ)) :=
+value exists_prime_divisor (k : Nat) : Sigma Nat (fun p => Prod (Prime p) (Divides p k.succ.succ)) :=
   let n := k.succ.succ
   let scan := bounded_minimum (fun i => Divides i.succ.succ n) (fun _ => dec_divides _ _) k
   scan.fold (fun ⟨i, _, hit, earlier⟩ => ⟨i.succ.succ, ⟨⟨i, add_comm i 2⟩, fun
@@ -319,15 +319,15 @@ function exists_prime_divisor (k : Nat) : Sigma Nat (fun p => Prod (Prime p) (Di
     (fun miss => abort (miss k ⟨0, refl⟩ (div_refl n)))
 
 -- A factor carries its own certificate of primality.
-function generatorProduct {S : Nat → Type} : List (Sigma Nat S) → Nat := List.fold 1 (fun p _ n => mul n p.1)
-family Generates S n := Sigma (List (Sigma Nat S)) fun w => E (generatorProduct w) n
-family Factors := List (Sigma Nat Prime)
-function product := generatorProduct (S := Prime)
-family Factorization := Generates Prime
+value generatorProduct {S : Nat → Type} : List (Sigma Nat S) → Nat := List.fold 1 (fun p _ n => mul n p.1)
+type Generates S n := Sigma (List (Sigma Nat S)) fun w => E (generatorProduct w) n
+type Factors := List (Sigma Nat Prime)
+value product := generatorProduct (S := Prime)
+type Factorization := Generates Prime
 
-family nonzero n := Not0 (E n 0)
+type nonzero n := Not0 (E n 0)
 
-function fta_existence : ∀ k : Nat, Factorization k.succ :=
+value fta_existence : ∀ k : Nat, Factorization k.succ :=
   strong_ind (fun k => Factorization k.succ) fun
     | 0, _ => ⟨.nil, refl⟩
     | .succ k, ih =>
@@ -339,31 +339,31 @@ function fta_existence : ∀ k : Nat, Factorization k.succ :=
         let ⟨v,e⟩ := ih u (lower ⟨add w (mul u w.succ), bound.2⟩)
         ⟨.cons ⟨p,hp⟩ v, chain (ap (mul · p) e) h⟩
 
-function factor_nonzero : ∀ n, nonzero n → Factorization n
+value factor_nonzero : ∀ n, nonzero n → Factorization n
   | 0,h => abort (h refl)
   | .succ k,_ => fta_existence k
 
-function cancel_blocks d g : ∀ v q, E (mul q d) (add (mul v d) g) → Divides d g
+value cancel_blocks d g : ∀ v q, E (mul q d) (add (mul v d) g) → Divides d g
   | 0,q,h => ⟨q,h⟩
   | .succ _,0,h => ⟨0,(split_le g 0 ⟨_,rev h⟩).fold rev (fun l => clash l.2.2)⟩
   | .succ i,.succ j,h => cancel_blocks d g i j (add_cancel_l d _ _ (chain h (add_assoc _ _ _)))
 
-function binary (op : Nat → Nat → Nat) {a b c d} (h : E a b) (k : E c d) :=
+value binary (op : Nat → Nat → Nat) {a b c d} (h : E a b) (k : E c d) :=
   chain (ap (op · c) h) (ap (op b) k)
 
-function mul_dist_r c x y :=
+value mul_dist_r c x y :=
   chain (mul_comm c (add x y)) (chain (mul_dist_l x y c)
     (binary add (mul_comm x c) (mul_comm y c)))
 
-family Bezout a b g := Sigma Nat fun u => Sigma Nat fun v =>
+type Bezout a b g := Sigma Nat fun u => Sigma Nat fun v =>
   Sum (E (mul u a) (add (mul v b) g)) (E (mul v b) (add (mul u a) g))
 
-family Common a b g := Prod (Divides g a) (Divides g b)
-family Greatest a b g := ∀ d, Common a b d → Divides d g
-family GCD a b := Sigma Nat fun g => Prod (Common a b g) (Prod (Greatest a b g) (Bezout a b g))
+type Common a b g := Prod (Divides g a) (Divides g b)
+type Greatest a b g := ∀ d, Common a b d → Divides d g
+type GCD a b := Sigma Nat fun g => Prod (Common a b g) (Prod (Greatest a b g) (Bezout a b g))
 
 -- Scaling one Bézout identity gives the greatest-divisor property and Euclid’s lemma.
-function scaleBezout {a b g d c} (bez : Bezout a b g) (da : Divides d (mul a c))
+value scaleBezout {a b g d c} (bez : Bezout a b g) (da : Divides d (mul a c))
     (db : Divides d (mul b c)) : Divides d (mul g c) :=
   let ⟨u, v, gap⟩ := bez
   let scale x k (dx : Divides d (mul x c)) := div_trans d _ _ dx ⟨k, rev (mul_assoc k x c)⟩
@@ -373,11 +373,11 @@ function scaleBezout {a b g d c} (bez : Bezout a b g) (da : Divides d (mul a c))
   let Y := scale b v db
   gap.fold (diff X Y) (diff Y X)
 
-function translate {c x y X Y g} (hx : E X (add c x)) (hy : E Y (add c y))
+value translate {c x y X Y g} (hx : E X (add c x)) (hy : E Y (add c y))
     (h : E x (add y g)) : E X (add Y g) :=
   hx.2.symm ▸ hy.2.symm ▸ chain (ap (add c) h) (rev (add_assoc c y g))
 
-function euclid_gcd_bezout a b : GCD a b :=
+value euclid_gcd_bezout a b : GCD a b :=
   strong_ind (fun k => ∀ t, GCD t k) (fun
     | 0, _, t => ⟨t, ⟨div_refl t, div_zero t⟩, (fun _ h => h.1), 1, 0, .inl (mul_one_l t)⟩
     | .succ d, rec, t =>
@@ -394,27 +394,27 @@ function euclid_gcd_bezout a b : GCD a b :=
       ⟨g, ⟨ga, gb⟩, (fun d ⟨x, y⟩ => (mul_one_r g).2 ▸ scaleBezout (c := 1) (d := d) bez
         ((mul_one_r t).2.symm ▸ x) ((mul_one_r b).2.symm ▸ y)), bez⟩) b a
 
-function product_swap u p b :=
+value product_swap u p b :=
   chain (mul_assoc u p b) (chain (ap (mul u) (mul_comm p b)) (rev (mul_assoc u b p)))
 
-function euclid_lemma p a b (prime : Prime p) (h : Divides p (mul a b)) :
+value euclid_lemma p a b (prime : Prime p) (h : Divides p (mul a b)) :
     Sum (Divides p a) (Divides p b) :=
   let ⟨g, ⟨gp, ga⟩, _, bez⟩ := euclid_gcd_bezout p a
   (prime.2 g gp).fold (fun e => .inr ((mul_one_l b).2 ▸ e.2 ▸ scaleBezout bez ⟨b, mul_comm b p⟩ h))
     (fun e => .inl (e.2 ▸ ga))
 
-function indicator t p := cond (isNeutral (natSign t p)) 1 0
-function count t := sparseEval add 0 (fun p : Sigma Nat Prime => indicator t p.1)
+value indicator t p := cond (isNeutral (natSign t p)) 1 0
+value count t := sparseEval add 0 (fun p : Sigma Nat Prime => indicator t p.1)
 
-function nonunit p (hp : Prime p) (h : Divides p 1) : Void :=
+value nonunit p (hp : Prime p) (h : Divides p 1) : Void :=
   let ⟨k,e⟩ := divBound p 0 h
   let z := chain (ap (add · k) (rev (shape p hp.1))) (chain (add_comm _ _) e)
   clash (congrArg pred_nat z.2)
 
-family Removed p v := Sigma Factors fun w =>
+type Removed p v := Sigma Factors fun w =>
   Prod (E (product v) (mul (product w) p)) (∀ t, E (count t v) (add (indicator t p) (count t w)))
 
-function remove_prime p (hp : Prime p) : ∀ v, Divides p (product v) → Removed p v :=
+value remove_prime p (hp : Prime p) : ∀ v, Divides p (product v) → Removed p v :=
   List.rec (fun h => abort (nonunit p hp h)) fun ⟨q,hq⟩ v ih h =>
     (euclid_lemma p (product v) q hp h).fold (fun dt =>
       let ⟨w,prod,counts⟩ := ih dt
@@ -423,8 +423,8 @@ function remove_prime p (hp : Prime p) : ∀ v, Divides p (product v) → Remove
       (fun dh => (hq.2 p dh).fold (fun e => abort ((prime_non_degeneracy p hp).2 e))
         (fun e => e.2.symm ▸ (⟨v,refl,fun _ => refl⟩ : Removed q (.cons ⟨q,hq⟩ v))))
 
-family SameMultiset v w := ∀ t, E (count t v) (count t w)
-function fta_uniqueness : ∀ v w, E (product v) (product w) → SameMultiset v w :=
+type SameMultiset v w := ∀ t, E (count t v) (count t w)
+value fta_uniqueness : ∀ v w, E (product v) (product w) → SameMultiset v w :=
   List.rec (List.cases (fun _ _ => refl) (fun ⟨p,hp⟩ w h => abort (nonunit p hp ⟨product w, rev h⟩)))
     fun ⟨p,hp⟩ v ih w h =>
       let ⟨z,prod,counts⟩ := remove_prime p hp w ⟨product v,h⟩
@@ -432,22 +432,22 @@ function fta_uniqueness : ∀ v w, E (product v) (product w) → SameMultiset v 
       fun t => chain (ap (add _) (ih z eq t)) (rev (counts t))
 
 -- A polynomial is an ordered sum of ordered products. Repetitions record multiplicity.
-family Mono := List Nat
-family Poly := List Mono
-function monoSign : Mono → Mono → Option θ :=
+type Mono := List Nat
+type Poly := List Mono
+value monoSign : Mono → Mono → Option θ :=
   List.fold (List.cases .none (fun _ _ => .some (φ 3))) fun a _ next =>
     List.cases (.some (φ 2)) fun b bs => firstSign (natSign a b) (next bs)
 
 -- Equal keys retain both factors in a monomial, but combine coefficients in a sum.
-function sparseMerge (cmp : A → A → Option θ) (join : A → A → List A → List A) :=
+value sparseMerge (cmp : A → A → Option θ) (join : A → A → List A → List A) :=
   List.fold id fun x xs left => List.fold (.cons x xs) fun y ys right =>
     bySign (cmp x y) (.cons x (left (.cons y ys))) (join x y (left ys)) (.cons y right)
 
-function bySign_sound {A : Type} (P : A → Type) {neg zero pos : A} :
+value bySign_sound {A : Type} (P : A → Type) {neg zero pos : A} :
     (p : Option θ) → P neg → (Eq p .none → P zero) → P pos → P (bySign p neg zero pos) :=
   θ.phases (fun _ h _ => h rfl) (fun _ _ h => h) (fun h _ _ => h)
 
-function sparseMerge_sound {A R : Type} (Equal : R → R → Type) (same : ∀ a, Equal a a)
+value sparseMerge_sound {A R : Type} (Equal : R → R → Type) (same : ∀ a, Equal a a)
     (sym : ∀ {x y}, Equal x y → Equal y x) (via : ∀ {x y z}, Equal x y → Equal y z → Equal x z)
     op (lift : ∀ {a b c d}, Equal a c → Equal b d → Equal (op a b) (op c d))
     (assoc : ∀ a b c, Equal (op (op a b) c) (op a (op b c)))
@@ -472,32 +472,32 @@ function sparseMerge_sound {A R : Type} (Equal : R → R → Type) (same : ∀ a
           (via (map _ (left ys)) (pair _ _ _ _)))
         (via (map _ right) (swap _ _ _))
 
-function together (x y : A) t := List.cons x (.cons y t)
-function merge (cmp : A → A → Option θ) := sparseMerge cmp together
-function merge_sound (cmp : A → A → Option θ) op z v (unit : ∀ a, E (op z a) a)
+value together (x y : A) t := List.cons x (.cons y t)
+value merge (cmp : A → A → Option θ) := sparseMerge cmp together
+value merge_sound (cmp : A → A → Option θ) op z v (unit : ∀ a, E (op z a) a)
     (assoc : AssocLaw op) (comm : ∀ a b, E (op a b) (op b a)) :=
   sparseMerge_sound E (fun _ => refl) rev chain op (binary op) assoc comm z unit v cmp together
     fun _ _ _ _ => rev (assoc _ _ _)
 
 -- Extend a function on monomials linearly. Applying this twice gives multiplication.
-function poly_eval (rho : Nat → Nat) := sparseEval add 0 (sparseEval mul 1 rho)
-function extend := sparseEval (A := Mono) (merge monoSign) .nil
-function poly_mul p q := extend (fun x => extend (fun y => .cons (merge natSign y x) .nil) q) p
+value poly_eval (rho : Nat → Nat) := sparseEval add 0 (sparseEval mul 1 rho)
+value extend := sparseEval (A := Mono) (merge monoSign) .nil
+value poly_mul p q := extend (fun x => extend (fun y => .cons (merge natSign y x) .nil) q) p
 
-family Atom := Sum θ Nat
-family Expr : Nat → Type := ind Atom fun _ A => Sum Atom (Sum (Prod A A) (Prod A A))
+type Atom := Sum θ Nat
+type Expr : Nat → Type := ind Atom fun _ A => Sum Atom (Sum (Prod A A) (Prod A A))
 
-function expr_fold C (atom : Atom → C) (plus times : C → C → C) : ∀ n, Expr n → C :=
+value expr_fold C (atom : Atom → C) (plus times : C → C → C) : ∀ n, Expr n → C :=
   ind atom fun k recEval =>
     let apply (f : C → C → C) (p : Prod (Expr k) (Expr k)) := f (recEval p.1) (recEval p.2)
     splitSum atom (splitSum (apply plus) (apply times))
 
-function eval rho := expr_fold Nat (splitSum (θ.cases 1 0) rho) add mul
-function atom_norm : Atom → Poly := splitSum (θ.cases (.cons .nil .nil) .nil) (fun i => .cons (.cons i .nil) .nil)
-function norm := expr_fold Poly atom_norm (merge monoSign) poly_mul
+value eval rho := expr_fold Nat (splitSum (θ.cases 1 0) rho) add mul
+value atom_norm : Atom → Poly := splitSum (θ.cases (.cons .nil .nil) .nil) (fun i => .cons (.cons i .nil) .nil)
+value norm := expr_fold Poly atom_norm (merge monoSign) poly_mul
 
-function polyAddSound rho := merge_sound monoSign add 0 (sparseEval mul 1 rho) (fun _ => refl) add_assoc add_comm
-function poly_mul_sound rho a b : let ev := poly_eval rho
+value polyAddSound rho := merge_sound monoSign add 0 (sparseEval mul 1 rho) (fun _ => refl) add_assoc add_comm
+value poly_mul_sound rho a b : let ev := poly_eval rho
     E (ev (poly_mul a b)) (mul (ev a) (ev b)) :=
   let v := sparseEval mul 1 rho
   let ev := poly_eval rho
@@ -509,7 +509,7 @@ function poly_mul_sound rho a b : let ev := poly_eval rho
   linear _ _ (fun x => chain (linear (fun y => .cons (merge natSign y x) .nil) (v x)
       (fun y => chain (add_zero_r _) (product y x)) b) (mul_comm _ _)) a
 
-function norm_sound rho : ∀ n (e : Expr n), E (poly_eval rho (norm n e)) (eval rho n e) :=
+value norm_sound rho : ∀ n (e : Expr n), E (poly_eval rho (norm n e)) (eval rho n e) :=
   have atom : ∀ z, E (poly_eval rho (atom_norm z)) (eval rho 0 z) :=
     splitSum (θ.cases refl refl) fun i => chain (add_zero_r _) (mul_one_r (rho i))
 
@@ -517,33 +517,33 @@ function norm_sound rho : ∀ n (e : Expr n), E (poly_eval rho (norm n e)) (eval
     (fun p => chain (polyAddSound rho _ _) (binary add (ih p.1) (ih p.2)))
     (fun p => chain (poly_mul_sound rho _ _) (binary mul (ih p.1) (ih p.2))))
 
-function semiring_reflection i j e f
+value semiring_reflection i j e f
     (h : Same (norm i e) (norm j f)) rho :=
   chain (rev (norm_sound rho i e)) (chain (ap (poly_eval rho) h) (norm_sound rho j f))
 
-function cayley_add_comp := add_assoc
-function cayley_mul_comp := mul_assoc
+value cayley_add_comp := add_assoc
+value cayley_mul_comp := mul_assoc
 
-family Equivalent (A : Type u) (B : Type v) := Prod (A → B) (B → A)
+type Equivalent (A : Type u) (B : Type v) := Prod (A → B) (B → A)
 
 /-! ## The unique basis for multiplicative generation -/
-family GeneratesAll S := ∀ n, nonzero n → Generates S n
+type GeneratesAll S := ∀ n, nonzero n → Generates S n
 
-function generator_forced S p (hp : Prime p) (d : Generates S p) : S p :=
+value generator_forced S p (hp : Prime p) (d : Generates S p) : S p :=
   List.rec (motive := fun w => E (generatorProduct w) p → S p)
     (fun e => abort ((prime_non_degeneracy p hp).2 (rev e)))
     (fun ⟨a,sa⟩ _ ih e => (hp.2 a ⟨_,e⟩).fold
       (fun h => ih (chain (rev (mul_one_r _)) (h.2 ▸ e)))
       (fun h => h.2 ▸ sa)) d.1 d.2
 
-function generates_iff S : Equivalent (GeneratesAll S) (∀ p, Prime p → S p) :=
+value generates_iff S : Equivalent (GeneratesAll S) (∀ p, Prime p → S p) :=
   ⟨fun all p hp => generator_forced S p hp (all p (prime_non_degeneracy p hp).1),
    fun contains n nz =>
      let ⟨v,h⟩ := factor_nonzero n nz
      h.2 ▸ List.rec (motive := fun w => Generates S (product w)) ⟨.nil,refl⟩
        (fun p _ ih => ⟨.cons ⟨p.1,contains p.1 p.2⟩ ih.1,ap (mul · p.1) ih.2⟩) v⟩
 
-function prime_dec : ∀ n, Dec (Prime n)
+value prime_dec : ∀ n, Dec (Prime n)
   | 0 => .inr fun hp => clash (shape _ hp.1).2
   | 1 => .inr fun hp => clash (congrArg pred_nat (shape _ hp.1).2)
   | .succ (.succ n) =>
@@ -551,11 +551,11 @@ function prime_dec : ∀ n, Dec (Prime n)
     (nat_dec p n.succ.succ).fold (fun h => .inl (h.2 ▸ hp))
       (fun ne => .inr fun h => (h.2 p d).fold (prime_non_degeneracy p hp).2 ne)
 
-family Without (S : Nat → Type) a p := Prod (S p) (Not0 (E p a))
-family MultiplicativeBasis S :=
+type Without (S : Nat → Type) a p := Prod (S p) (Not0 (E p a))
+type MultiplicativeBasis S :=
   Prod (GeneratesAll S) (∀ a, S a → Prod (nonzero a) (Not0 (Generates (Without S a) a)))
 
-function primes_unique_basis S :
+value primes_unique_basis S :
     Equivalent (MultiplicativeBasis S) (∀ a, Equivalent (S a) (Prime a)) :=
   ⟨fun ⟨all,irr⟩ a =>
     let contains := (generates_iff S).1 all
@@ -568,7 +568,7 @@ function primes_unique_basis S :
      ⟨(prime_non_degeneracy a hp).1, fun d => (generator_forced (Without S a) a hp d).2 refl⟩⟩⟩
 
 -- Build a positive common multiple, then take a prime divisor of its successor.
-function common_multiple : ∀ n, Sigma Nat fun t => ∀ p, Prime p → LE p n → Divides p t.succ
+value common_multiple : ∀ n, Sigma Nat fun t => ∀ p, Prime p → LE p n → Divides p t.succ
   | 0 => ⟨0, fun p hp ⟨g,e⟩ => clash (chain (ap (add · g) (rev (shape p hp.1))) (chain (add_comm _ _) e)).2⟩
   | .succ n =>
     let ⟨t,ih⟩ := common_multiple n
@@ -576,7 +576,7 @@ function common_multiple : ∀ n, Sigma Nat fun t => ∀ p, Prime p → LE p n �
       (fun e => ⟨t.succ, e.2.symm ▸ mul_comm t.succ n.succ⟩)
       (fun lt => div_trans _ _ _ (ih p hp (lt_succ_le p n lt)) ⟨n.succ,refl⟩)⟩
 
-function bounded_incomplete (S : Nat → Type) n (bound : ∀ p, S p → LE p n) :
+value bounded_incomplete (S : Nat → Type) n (bound : ∀ p, S p → LE p n) :
     Sigma Nat fun p => Prod (Prime p) (Not0 (Generates S p)) :=
   let ⟨t,all⟩ := common_multiple n
   let ⟨p,hp,q,h⟩ := exists_prime_divisor t
@@ -585,30 +585,30 @@ function bounded_incomplete (S : Nat → Type) n (bound : ∀ p, S p → LE p n)
     nonunit p hp (cancel_blocks p 1 v q
       (chain h (chain (up (rev e)) (add_comm 1 (mul v p)))))⟩
 
-function primes_complete n : Equivalent (Generates Prime n) (nonzero n) :=
+value primes_complete n : Equivalent (Generates Prime n) (nonzero n) :=
   ⟨fun ⟨v,h⟩ e =>
     List.rec (motive := fun w => nonzero (product w)) (fun k => clash k.2)
       (fun ⟨p,hp⟩ w ih k => ih (mul_cancel_r_pos hp.1.1.succ (product w) 0 ((shape p hp.1).2 ▸ k))) v (chain h e),
    factor_nonzero n⟩
 
 /-! ## Arithmetic witnesses -/
-family statement {A : Type u} (_ : A) := A
+type statement {A : Type u} (_ : A) := A
 
-function PrimeArithmetic_witness_staged := atStage 8 (add_cancel_l, mul_cancel_l, euclid_div, dec_divides,
+value PrimeArithmetic_witness_staged := atStage 8 (add_cancel_l, mul_cancel_l, euclid_div, dec_divides,
   exists_prime_divisor, euclid_gcd_bezout, euclid_lemma, fta_existence, fta_uniqueness,
   generates_iff, primes_complete, primes_unique_basis, bounded_incomplete)
-family PrimeArithmetic := statement PrimeArithmetic_witness_staged.proof
+type PrimeArithmetic := statement PrimeArithmetic_witness_staged.proof
 
-function PolynomialReflection_witness_staged := atStage 8 (cayley_add_comp, cayley_mul_comp, cayley_add_reflect,
+value PolynomialReflection_witness_staged := atStage 8 (cayley_add_comp, cayley_mul_comp, cayley_add_reflect,
   cayley_mul_reflect, norm_sound, semiring_reflection)
-family PolynomialReflection := statement PolynomialReflection_witness_staged.proof
+type PolynomialReflection := statement PolynomialReflection_witness_staged.proof
 
 /-! ## Finite rooms and Hilbert’s hotel -/
-family Iso (A B : Type u) := Sigma (A → B) fun f => Sigma (B → A) fun g =>
+type Iso (A B : Type u) := Sigma (A → B) fun f => Sigma (B → A) fun g =>
   Prod (∀ a, Same (g (f a)) a) (∀ b, Same (f (g b)) b)
-function nno_rec (X : Type u) (z : X) (step : X → X) : Nat → X := ind z (fun _ => step)
+value nno_rec (X : Type u) (z : X) (step : X → X) : Nat → X := ind z (fun _ => step)
 
-function nno_universal (X : Type u) (z : X) (step : X → X) :
+value nno_universal (X : Type u) (z : X) (step : X → X) :
     let advances := fun (f : Nat → X) => ∀ n : Nat, Same (f n.succ) (step (f n))
     Sigma (Nat → X) fun f => Prod (Same (f 0) z) (Prod (advances f)
       (∀ g : Nat → X, Same (g 0) z → advances g → ∀ n, Same (g n) (f n))) :=
@@ -616,30 +616,30 @@ function nno_universal (X : Type u) (z : X) (step : X → X) :
     ind start (fun k ih => chain (next k) (ap step ih))⟩
 
 -- A rigid clock determines every counting map.
-family Counts {A B : Type} (z : A) (s : A → A) (b : B) (t : B → B) (f : A → B) :=
+type Counts {A B : Type} (z : A) (s : A → A) (b : B) (t : B → B) (f : A → B) :=
   Prod (Same (f z) b) (∀ a, Same (f (s a)) (t (f a)))
 
-family UniqueMap (P : (A → B) → Type) (f : A → B) :=
+type UniqueMap (P : (A → B) → Type) (f : A → B) :=
   ∀ g, P g → ∀ a, Same (g a) (f a)
 
-family Counting (z : A) s (b : B) t :=
+type Counting (z : A) s (b : B) t :=
   Sigma (A → B) fun f => Prod (Counts z s b t f)
     (UniqueMap (Counts z s b t) f)
 
-family NNO (z : A) s := ∀ (B : Type) (b : B) t, Counting z s b t
+type NNO (z : A) s := ∀ (B : Type) (b : B) t, Counting z s b t
 
-function CountNat (A : Type) (z : A) s : Counting 0 Nat.succ z s :=
+value CountNat (A : Type) (z : A) s : Counting 0 Nat.succ z s :=
   let ⟨f, h, k, unique⟩ := nno_universal A z s
   ⟨f, ⟨h, k⟩, fun g c => unique g c.1 c.2⟩
 
-function followClock (c : Counts z s 0 Nat.succ g) (b : B) t :
+value followClock (c : Counts z s 0 Nat.succ g) (b : B) t :
     Counts z s b t (fun a => nno_rec B b t (g a)) :=
   ⟨ap (nno_rec B b t) c.1, fun a => ap (nno_rec B b t) (c.2 a)⟩
 
-family Counting.rigid (z : A) s :=
+type Counting.rigid (z : A) s :=
   Prod (Sigma (A → Nat) (Counts z s 0 Nat.succ)) (UniqueMap (Counts z s z s) id)
 
-function counting_rigidity (z : A) s : Equivalent (NNO z s) (Counting.rigid z s) :=
+value counting_rigidity (z : A) s : Equivalent (NNO z s) (Counting.rigid z s) :=
   ⟨fun h =>
     let u := (h A z s).2.2
     let v := h Nat 0 Nat.succ
@@ -651,7 +651,7 @@ function counting_rigidity (z : A) s : Equivalent (NNO z s) (Counting.rigid z s)
       chain (ap k (rev (back a)))
         ((CountNat B b t).2.2 (fun n => k (f n)) ⟨c.1, fun n => c.2 (f n)⟩ (g a))⟩⟩
 
-function nno_unique (z : A) s (h : NNO z s) :
+value nno_unique (z : A) s (h : NNO z s) :
     let P := Counts 0 Nat.succ z s
     let Q := Counts z s 0 Nat.succ
     Sigma (Iso Nat A) fun e => Prod (P e.1) (Prod (Q e.2.1)
@@ -662,25 +662,25 @@ function nno_unique (z : A) s (h : NNO z s) :
   let u := (CountNat A z s).2
   ⟨⟨f, g, ind c.1 (fun n ih => chain (c.2 (f n)) (up ih)), back⟩, u.1, c, u.2, unique⟩
 
-function epsilon_twice : ∀ s, Same (ε (ε s)) s := θ.cases refl refl
-function position_period s n := epsilon_twice (nno_rec θ s ε n)
-function polarity_basis (P : θ → Type u) (closed : ∀ s, P s → P (ε s)) : Equivalent (∀ s, P s) (P (φ 2)) :=
+value epsilon_twice : ∀ s, Same (ε (ε s)) s := θ.cases refl refl
+value position_period s n := epsilon_twice (nno_rec θ s ε n)
+value polarity_basis (P : θ → Type u) (closed : ∀ s, P s → P (ε s)) : Equivalent (∀ s, P s) (P (φ 2)) :=
   ⟨fun all => all (φ 2), fun seed => θ.cases seed (closed (φ 2) seed)⟩
 
-family Extra := Sum Point
-family Rooms := nno_rec Type Void Extra
-function Rooms.head {A : Type} : Extra A := .inl .unit
-function Rooms.tail {A : Type} (a : A) : Extra A := .inr a
-function Rooms.split {A : Type} {P : Extra A → Type u}
+type Extra := Sum Point
+type Rooms := nno_rec Type Void Extra
+value Rooms.head {A : Type} : Extra A := .inl .unit
+value Rooms.tail {A : Type} (a : A) : Extra A := .inr a
+value Rooms.split {A : Type} {P : Extra A → Type u}
     (h : P Rooms.head) (t : ∀ a, P (Rooms.tail a)) : ∀ x, P x :=
   splitSum (Cycle.single h) t
-function Rooms.cases {A : Type} (P : Extra A → Type u) (x : Extra A) :=
+value Rooms.cases {A : Type} (P : Extra A → Type u) (x : Extra A) :=
   fun h t => @Rooms.split A P h t x
 
-function Rooms.delete {A : Type} : ∀ r x : Extra A, Not0 (Same x r) → A :=
+value Rooms.delete {A : Type} : ∀ r x : Extra A, Not0 (Same x r) → A :=
   Rooms.split (Rooms.split (fun h => abort (h refl)) (fun a _ => a))
     (fun a => Rooms.split (fun _ => a) (fun b _ => b))
-function Rooms.delete_injective {A : Type} : (r x y : Extra A) →
+value Rooms.delete_injective {A : Type} : (r x y : Extra A) →
     (hx : Not0 (Same x r)) → (hy : Not0 (Same y r)) →
     (h : Same (Rooms.delete r x hx) (Rooms.delete r y hy)) → Same x y :=
   Rooms.split
@@ -690,7 +690,7 @@ function Rooms.delete_injective {A : Type} : (r x y : Extra A) →
       (Rooms.split (fun _ _ _ => refl) fun _ _ hy h => abort (hy (ap Rooms.tail (rev h))))
       (fun _ => Rooms.split (fun hx _ h => abort (hx (ap Rooms.tail h))) (fun _ _ _ => ap Rooms.tail)))
 
-function finite_no_embedding : ∀ n (f : Extra (Rooms n) → Rooms n),
+value finite_no_embedding : ∀ n (f : Extra (Rooms n) → Rooms n),
     (inj : ∀ x y, Same (f x) (f y) → Same x y) → Void :=
   ind (fun f _ => f Rooms.head) fun k ih f inj =>
     let reflect := fun (x : Rooms k.succ) y e =>
@@ -700,57 +700,57 @@ function finite_no_embedding : ∀ n (f : Extra (Rooms n) → Rooms n),
     ih (fun x => Rooms.delete (f Rooms.head) (f (Rooms.tail x)) (away x)) fun x y e =>
       reflect x (Rooms.tail y) (Rooms.delete_injective _ _ _ (away x) (away y) e)
 
-function finite_no_hotel n : Iso (Extra (Rooms n)) (Rooms n) → Void
+value finite_no_hotel n : Iso (Extra (Rooms n)) (Rooms n) → Void
   | ⟨f, g, left, _⟩ => finite_no_embedding n f fun x y h =>
     chain (rev (left x)) (chain (ap g h) (left y))
 
-function hh_to : Extra Nat → Nat := Rooms.split 0 Nat.succ
-function hh_from : Nat → Extra Nat := ind Rooms.head (fun n _ => Rooms.tail n)
-family hilbert_hotel_iso : Iso (Extra Nat) Nat :=
+value hh_to : Extra Nat → Nat := Rooms.split 0 Nat.succ
+value hh_from : Nat → Extra Nat := ind Rooms.head (fun n _ => Rooms.tail n)
+value hilbert_hotel_iso : Iso (Extra Nat) Nat :=
   ⟨hh_to, hh_from, Rooms.split refl (fun _ => refl),
     ind refl (fun _ _ => refl)⟩
-function disprove_cardinal_cancellation (cancel : ∀ X : Type, Refutation (Iso (Extra X) X)) :=
+value disprove_cardinal_cancellation (cancel : ∀ X : Type, Refutation (Iso (Extra X) X)) :=
   cancel Nat hilbert_hotel_iso
 
-function liftEq := @PropLift.mk
+value liftEq := @PropLift.mk
 
 -- Each doubling adds a left/right bit, the last bit is the sign.
-family CD : Nat → Type := ind θ (fun _ => Prod θ)
-function CD.neg : (n : Nat) → CD n → CD n :=
+type CD : Nat → Type := ind θ (fun _ => Prod θ)
+value CD.neg : (n : Nat) → CD n → CD n :=
   ind ε fun _ neg x => (x.1, neg x.2)
 
 /-! ## Arithmetic with the ω-rule -/
-function assign {A : Type} (x : A) (r : Nat → A) : Nat → A := ind x (fun i _ => r i)
+value assign {A : Type} (x : A) (r : Nat → A) : Nat → A := ind x (fun i _ => r i)
 -- De Bruijn variables, θ for ∧/∨ and ∀/∃, negation at literals.
-family Omega.Term := Sigma Nat Expr
+type Omega.Term := Sigma Nat Expr
 -- The first bit chooses equality or order. The sign negates the comparison.
-family Omega.Lit := Prod (CD 1) (Prod Term Term)
-family Omega.Node F := Prod θ (Sum (Prod F F) F)
-family Omega.Form : Nat → Type := ind Lit fun _ F => Sum Lit (Node F)
-family Omega.Judgment := ∀ n, Form n → (Nat → Nat) → Type
-family Omega.test (s : CD 1) (x y : Nat) :=
+type Omega.Lit := Prod (CD 1) (Prod Term Term)
+type Omega.Node F := Prod θ (Sum (Prod F F) F)
+type Omega.Form : Nat → Type := ind Lit fun _ F => Sum Lit (Node F)
+type Omega.Judgment := ∀ n, Form n → (Nat → Nat) → Type
+type Omega.test (s : CD 1) (x y : Nat) :=
   s.1.choose (s.2.choose (E x y) (Not0 (E x y))) (s.2.choose (LE x y) (LT y x))
-family Omega.read (f : ∀ n, Expr n → Nat) (l : Lit) :=
+type Omega.read (f : ∀ n, Expr n → Nat) (l : Lit) :=
   let v (t : Term) := f t.1 t.2
   test l.1 (v l.2.1) (v l.2.2)
-family Omega.atom l r := read (eval r) l
-family Omega.check l r := read (fun n e => poly_eval r (norm n e)) l
-family Omega.step {F : Type} (J : F → (Nat → Nat) → Type) (p : Node F) r :=
+type Omega.atom l r := read (eval r) l
+type Omega.check l r := read (fun n e => poly_eval r (norm n e)) l
+type Omega.step {F : Type} (J : F → (Nat → Nat) → Type) (p : Node F) r :=
   p.2.fold
     (fun ⟨a,b⟩ => p.1.choose (Prod (J a r) (J b r)) (Sum (J a r) (J b r)))
     (fun a => p.1.choose (∀ i, J a (assign i r)) (Sigma Nat fun i => J a (assign i r)))
-family Omega.Holds : Judgment := ind atom fun _ ih => splitSum atom (step ih)
+type Omega.Holds : Judgment := ind atom fun _ ih => splitSum atom (step ih)
 
 -- A rule requires its immediate premises only. Leaves check polynomials.
-family Omega.Included (J K : Judgment) := ∀ n a r, J n a r → K n a r
-family Omega.Closed (J : Judgment) :=
+type Omega.Included (J K : Judgment) := ∀ n a r, J n a r → K n a r
+type Omega.Closed (J : Judgment) :=
   Prod (∀ l r, check l r → J 0 l r)
     (∀ k (a : Form (Nat.succ k)) r, a.fold check (step (J k)) r → J (Nat.succ k) a r)
 
 proof Omega.reflection (l : Lit) r : Eq (check l r) (atom l r) :=
   congrArg2 (test l.1) (norm_sound r _ l.2.1.2).2 (norm_sound r _ l.2.2.2).2
 
-function Omega.mapStep {F} {J K : F → (Nat → Nat) → Type} (f : ∀ a r, J a r → K a r) :
+value Omega.mapStep {F} {J K : F → (Nat → Nat) → Type} (f : ∀ a r, J a r → K a r) :
     ∀ p r, step J p r → step K p r
   | ⟨none,⟨none,.unit,a,b⟩⟩,r,h => ⟨f a r h.1,f b r h.2⟩
   | ⟨some .unit,⟨none,.unit,a,b⟩⟩,r,h =>
@@ -758,25 +758,25 @@ function Omega.mapStep {F} {J K : F → (Nat → Nat) → Type} (f : ∀ a r, J 
   | ⟨none,⟨some .unit,.unit,a⟩⟩,_,h => fun i => f a _ (h i)
   | ⟨some .unit,⟨some .unit,.unit,a⟩⟩,_,h => ⟨h.1,f a _ h.2⟩
 
-function Omega.rulesOfExact {J} (read : Included J Holds) (write : Included Holds J) : Closed J :=
+value Omega.rulesOfExact {J} (read : Included J Holds) (write : Included Holds J) : Closed J :=
   let leaf l r h := (reflection l r ▸ h : atom l r)
   ⟨fun l r h => write 0 l r (leaf l r h), fun k => splitSum
     (fun l r h => write _ _ _ (leaf l r h)) (fun p r h => write _ _ _ (mapStep (read k) p r h))⟩
-function Omega.complete {J : Judgment} (rules : Closed J) : Included Holds J :=
+value Omega.complete {J : Judgment} (rules : Closed J) : Included Holds J :=
   let leaf l r h := ((reflection l r).symm ▸ h : check l r)
   ind (fun l r h => rules.1 l r (leaf l r h)) fun k ih => splitSum
     (fun l r h => rules.2 k _ r (leaf l r h)) (fun p r h => rules.2 k _ r (mapStep ih p r h))
 
-family Omega.Proof n a r := ∀ J : Judgment, Closed J → J n a r
-function Omega.exact n a r : Equivalent (Proof n a r) (Holds n a r) :=
+type Omega.Proof n a r := ∀ J : Judgment, Closed J → J n a r
+value Omega.exact n a r : Equivalent (Proof n a r) (Holds n a r) :=
   ⟨fun d => d Holds (rulesOfExact (fun _ _ _ => id) (fun _ _ _ => id)), fun h _ rules => complete rules n a r h⟩
 
-function Omega.maximal J (sound : Included J Holds) n a r h := (exact n a r).2 (sound n a r h)
-function Omega.unique J (sound : Included J Holds) (closed : Closed J) n a r :
+value Omega.maximal J (sound : Included J Holds) n a r h := (exact n a r).2 (sound n a r h)
+value Omega.unique J (sound : Included J Holds) (closed : Closed J) n a r :
     Equivalent (J n a r) (Proof n a r) := ⟨maximal J sound n a r,fun d => d J closed⟩
 
 -- ∀x ∃p. 2 ≤ p ∧ (∃q. q*p = x+2) ∧ ∀d ∀q. q*d ≠ p ∨ d = 1 ∨ d = p.
-family Omega.primeDivisor : Form 8 :=
+value Omega.primeDivisor : Form 8 :=
   let var (i : Nat) : Atom := .inr i
   let one : Atom := .inl (φ 2)
   let v i : Term := ⟨0,var i⟩
@@ -791,83 +791,83 @@ family Omega.primeDivisor : Form 8 :=
     (join 0 (φ 3) (eq,v 1,⟨0,one⟩) (eq,v 1,v 2))))
   bind 7 (φ 2) (bind 6 (φ 3) (join 5 (φ 2) (Sum.inl ((φ 3, φ 2),⟨1,two⟩,v 0)) (join 4 (φ 2) factors prime)))
 
-function Omega.primeDivisor_proof (r : Nat → Nat) : Proof 8 primeDivisor r :=
+value Omega.primeDivisor_proof (r : Nat → Nat) : Proof 8 primeDivisor r :=
   (exact 8 primeDivisor r).2 fun x =>
     let ⟨p,hp,q,e⟩ := exists_prime_divisor x
     ⟨p,hp.1,⟨q,chain e (add_comm 2 x)⟩,fun d k =>
       (nat_dec (mul k d) p).fold (fun h => .inr (hp.2 d ⟨k,h⟩)) Sum.inl⟩
 
-function Omega.consistent (r : Nat → Nat) :
+value Omega.consistent (r : Nat → Nat) :
     Refutation (Proof 0 ((φ 2, φ 2),⟨0,Sum.inl (φ 3)⟩,⟨0,Sum.inl (φ 2)⟩) r) :=
   fun d => clash ((exact 0 _ r).1 d).2
 
 /-! ## Signed fractions -/
 -- ((p,n),k) denotes (p − n)/(k + 1).
-family Rat := Prod (Prod Nat Nat) Nat
-function Rat.p (x : Rat) := x.1.1
-function Rat.n (x : Rat) := x.1.2
-function Rat.d (x : Rat) := x.2.succ
-function Rat.whole (n : Nat) : Rat := ⟨⟨n,0⟩,0⟩
-function Rat.frac (n d : Nat) : Rat := ⟨⟨n,0⟩,pred_nat d⟩
-function Rat.neg (x : Rat) : Rat := ⟨⟨x.n,x.p⟩,x.2⟩
-function Rat.join (x y : Rat) (a b : Nat) : Rat := ⟨⟨a,b⟩, pred_nat (mul x.d y.d)⟩
-function Rat.prod (x y : Rat) := x.join y (add (mul x.p y.p) (mul x.n y.n)) (add (mul x.p y.n) (mul x.n y.p))
-function Rat.cross (x y : Rat) := add (mul x.p y.d) (mul y.n x.d)
-function Rat.sum (x y : Rat) := x.join y (x.cross y.neg) (x.neg.cross y)
-family Rat.Eqv (x y : Rat) := E (x.cross y) (y.cross x)
-function Rat.same x : Eqv x x := refl
-function Rat.symm (h : Eqv x y) : Eqv y x := rev h
+type Rat := Prod (Prod Nat Nat) Nat
+value Rat.p (x : Rat) := x.1.1
+value Rat.n (x : Rat) := x.1.2
+value Rat.d (x : Rat) := x.2.succ
+value Rat.whole (n : Nat) : Rat := ⟨⟨n,0⟩,0⟩
+value Rat.frac (n d : Nat) : Rat := ⟨⟨n,0⟩,pred_nat d⟩
+value Rat.neg (x : Rat) : Rat := ⟨⟨x.n,x.p⟩,x.2⟩
+value Rat.join (x y : Rat) (a b : Nat) : Rat := ⟨⟨a,b⟩, pred_nat (mul x.d y.d)⟩
+value Rat.prod (x y : Rat) := x.join y (add (mul x.p y.p) (mul x.n y.n)) (add (mul x.p y.n) (mul x.n y.p))
+value Rat.cross (x y : Rat) := add (mul x.p y.d) (mul y.n x.d)
+value Rat.sum (x y : Rat) := x.join y (x.cross y.neg) (x.neg.cross y)
+type Rat.Eqv (x y : Rat) := E (x.cross y) (y.cross x)
+value Rat.same x : Eqv x x := refl
+value Rat.symm (h : Eqv x y) : Eqv y x := rev h
 
 -- Certify each coordinate by a natural polynomial.
-family Track r := Sigma Poly fun p => Sigma Nat fun n => E (poly_eval r p) n
-function Track.var r (i : Nat) : Track r := ⟨atom_norm (.inr i), r i, norm_sound r 0 (.inr i)⟩
-function Track.plus {r} (x y : Track r) : Track r := ⟨merge monoSign x.1 y.1, add x.2.1 y.2.1, chain
+type Track r := Sigma Poly fun p => Sigma Nat fun n => E (poly_eval r p) n
+value Track.var r (i : Nat) : Track r := ⟨atom_norm (.inr i), r i, norm_sound r 0 (.inr i)⟩
+value Track.plus {r} (x y : Track r) : Track r := ⟨merge monoSign x.1 y.1, add x.2.1 y.2.1, chain
   (merge_sound monoSign add 0 (sparseEval mul 1 r) (fun _ => refl) add_assoc add_comm _ _) (binary add x.2.2 y.2.2)⟩
 
-function Track.times {r} (x y : Track r) : Track r := ⟨poly_mul x.1 y.1, mul x.2.1 y.2.1, chain
+value Track.times {r} (x y : Track r) : Track r := ⟨poly_mul x.1 y.1, mul x.2.1 y.2.1, chain
   (poly_mul_sound r _ _) (binary mul x.2.2 y.2.2)⟩
-function Track.check {r} (x y : Track r) (h : Same x.1 y.1) :=
+value Track.check {r} (x y : Track r) (h : Same x.1 y.1) :=
   chain (rev x.2.2) (chain (ap (poly_eval r) h) y.2.2)
-family Form r := Prod (Prod (Track r) (Track r)) (Track r)
-function Form.var r (i : Nat) : Form r := ⟨⟨Track.var r i, Track.var r i.succ⟩, Track.var r i.succ.succ⟩
-function Form.neg {r} (x : Form r) : Form r := ⟨⟨x.1.2,x.1.1⟩,x.2⟩
-function Form.cross {r} (x y : Form r) := (x.1.1.times y.2).plus (y.1.2.times x.2)
-function Form.sum {r} (x y : Form r) : Form r := ⟨⟨x.cross y.neg,x.neg.cross y⟩,x.2.times y.2⟩
-function Form.prod {r} (x y : Form r) : Form r :=
+type Form r := Prod (Prod (Track r) (Track r)) (Track r)
+value Form.var r (i : Nat) : Form r := ⟨⟨Track.var r i, Track.var r i.succ⟩, Track.var r i.succ.succ⟩
+value Form.neg {r} (x : Form r) : Form r := ⟨⟨x.1.2,x.1.1⟩,x.2⟩
+value Form.cross {r} (x y : Form r) := (x.1.1.times y.2).plus (y.1.2.times x.2)
+value Form.sum {r} (x y : Form r) : Form r := ⟨⟨x.cross y.neg,x.neg.cross y⟩,x.2.times y.2⟩
+value Form.prod {r} (x y : Form r) : Form r :=
   let f (z : Form r) := (x.1.1.times z.1.1).plus (x.1.2.times z.1.2)
   ⟨⟨f y,f y.neg⟩,x.2.times y.2⟩
-function Form.check {r} (x y : Form r) := Track.check (x.cross y) (y.cross x)
-function Rat.bind (x : Rat) r := assign x.p (assign x.n (assign x.d r))
+value Form.check {r} (x y : Form r) := Track.check (x.cross y) (y.cross x)
+value Rat.bind (x : Rat) r := assign x.p (assign x.n (assign x.d r))
 
-function Rat.env a b c := bind a (bind b (bind c id))
-function Rat.prove a b c (f g : let F := Form (env a b c)
+value Rat.env a b c := bind a (bind b (bind c id))
+value Rat.prove a b c (f g : let F := Form (env a b c)
     F → F → F → F) :=
   Form.check (f (.var _ 0) (.var _ 3) (.var _ 6)) (g (.var _ 0) (.var _ 3) (.var _ 6))
-function Rat.sum_comm a b : Eqv (sum a b) (sum b a) :=
+value Rat.sum_comm a b : Eqv (sum a b) (sum b a) :=
   prove a b (whole 0) (fun x y _ => x.sum y) (fun x y _ => y.sum x) refl
-function Rat.prod_comm a b : Eqv (prod a b) (prod b a) :=
+value Rat.prod_comm a b : Eqv (prod a b) (prod b a) :=
   prove a b (whole 0) (fun x y _ => x.prod y) (fun x y _ => y.prod x) refl
-function Rat.sum_assoc a b c : Eqv (sum (sum a b) c) (sum a (sum b c)) :=
+value Rat.sum_assoc a b c : Eqv (sum (sum a b) c) (sum a (sum b c)) :=
   prove a b c (fun x y z => (x.sum y).sum z) (fun x y z => x.sum (y.sum z)) refl
-function Rat.prod_assoc a b c : Eqv (prod (prod a b) c) (prod a (prod b c)) :=
+value Rat.prod_assoc a b c : Eqv (prod (prod a b) c) (prod a (prod b c)) :=
   prove a b c (fun x y z => (x.prod y).prod z) (fun x y z => x.prod (y.prod z)) refl
-function Rat.sum_prod a b c : Eqv (prod (sum a b) c) (sum (prod a c) (prod b c)) :=
+value Rat.sum_prod a b c : Eqv (prod (sum a b) c) (sum (prod a c) (prod b c)) :=
   prove a b c (fun x y z => (x.sum y).prod z) (fun x y z => (x.prod z).sum (y.prod z)) refl
-function Rat.of_zero (x : Rat) (h : E x.p x.n) : Eqv x (whole 0) :=
+value Rat.of_zero (x : Rat) (h : E x.p x.n) : Eqv x (whole 0) :=
   chain (add_zero_r _) (binary mul h refl)
 
-function Rat.sum_neg a := of_zero (sum a (neg a)) (add_comm _ _)
-function Rat.zero_sum a : Eqv (sum (whole 0) a) a :=
+value Rat.sum_neg a := of_zero (sum a (neg a)) (add_comm _ _)
+value Rat.zero_sum a : Eqv (sum (whole 0) a) a :=
   let f n := binary mul (mul_one_r n) (rev (mul_one_l a.d))
   binary add (f a.p) (rev (f a.n))
-function Rat.one_prod a : Eqv (prod (whole 1) a) a :=
+value Rat.one_prod a : Eqv (prod (whole 1) a) a :=
   let f n := binary mul (chain (add_zero_r (mul 1 n)) (mul_one_l _)) (rev (mul_one_l a.d))
   binary add (f a.p) (rev (f a.n))
-function Track.transfer {r} (x y p q : Track r) (e : E p.2.1 q.2.1)
+value Track.transfer {r} (x y p q : Track r) (e : E p.2.1 q.2.1)
     (h : Same x.1 p.1) (k : Same y.1 q.1) :=
   chain (x.check p h) (chain e (rev (y.check q k)))
 
-function Rat.trans (h : Eqv a b) (i : Eqv b c) : Eqv a c :=
+value Rat.trans (h : Eqv a b) (i : Eqv b c) : Eqv a c :=
   let r := env a b c
   let x := Form.var r 0
   let y := Form.var r 3
@@ -877,7 +877,7 @@ function Rat.trans (h : Eqv a b) (i : Eqv b c) : Eqv a c :=
   mul_cancel_r_pos b.2 _ _ (add_cancel_l (mul (mul (add b.p b.n) a.d) c.d) _ _
     (Track.transfer (g x z) (g z x) (f (x.cross y) (y.cross z)) (f (y.cross x) (z.cross y))
       (binary add (binary mul h refl) (binary mul i refl)) refl refl))
-function Rat.sum_right c (h : Eqv a b) : Eqv (a.sum c) (b.sum c) :=
+value Rat.sum_right c (h : Eqv a b) : Eqv (a.sum c) (b.sum c) :=
   let r := env a b c
   let x := Form.var r 0
   let y := Form.var r 3
@@ -885,7 +885,7 @@ function Rat.sum_right c (h : Eqv a b) : Eqv (a.sum c) (b.sum c) :=
   let f (u v : Form r) := (((u.cross v).times z.2).plus ((z.1.1.plus z.1.2).times (x.2.times y.2))).times z.2
   Track.transfer ((x.sum z).cross (y.sum z)) ((y.sum z).cross (x.sum z)) (f x y) (f y x)
     (binary mul (binary add (binary mul h refl) refl) refl) refl refl
-function Rat.prod_right c (h : Eqv a b) : Eqv (a.prod c) (b.prod c) :=
+value Rat.prod_right c (h : Eqv a b) : Eqv (a.prod c) (b.prod c) :=
   let r := env a b c
   let x := Form.var r 0
   let y := Form.var r 3
@@ -893,51 +893,51 @@ function Rat.prod_right c (h : Eqv a b) : Eqv (a.prod c) (b.prod c) :=
   let f (u v : Form r) := (((u.cross v).times z.1.1).plus ((v.cross u).times z.1.2)).times z.2
   Track.transfer ((x.prod z).cross (y.prod z)) ((y.prod z).cross (x.prod z)) (f x y) (f y x)
     (binary mul (binary add (binary mul h refl) (binary mul (symm h) refl)) refl) refl refl
-function Rat.sum_congr {a b c d} (h : Eqv a b) (k : Eqv c d) :=
+value Rat.sum_congr {a b c d} (h : Eqv a b) (k : Eqv c d) :=
   trans (sum_right c h) (trans (sum_comm _ _) (trans (sum_right b k) (sum_comm _ _)))
-function Rat.prod_congr {a b c d} (h : Eqv a b) (k : Eqv c d) :=
+value Rat.prod_congr {a b c d} (h : Eqv a b) (k : Eqv c d) :=
   trans (prod_right c h) (trans (prod_comm _ _) (trans (prod_right b k) (prod_comm _ _)))
-function Rat.neg_congr (h : Eqv a b) : Eqv a.neg b.neg :=
+value Rat.neg_congr (h : Eqv a b) : Eqv a.neg b.neg :=
   chain (add_comm _ _) (chain (symm h) (add_comm _ _))
 
-family Rat.NonNeg (x : Rat) := LE x.n x.p
-function Rat.sum_nonneg (h : NonNeg x) (k : NonNeg y) : NonNeg (x.sum y) :=
+type Rat.NonNeg (x : Rat) := LE x.n x.p
+value Rat.sum_nonneg (h : NonNeg x) (k : NonNeg y) : NonNeg (x.sum y) :=
   have f {a b} c (e : LE a b) := chain (rev (mul_dist_l e.1 a c)) (binary mul e.2 refl)
   ⟨add (mul h.1 y.d) (mul k.1 x.d), chain (add_assoc _ _ _) (chain (ap (add _) (add_swap _ _ _))
     (chain (rev (add_assoc _ _ _)) (binary add (f y.d h) (f x.d k))))⟩
-function Rat.sq x y := add (mul x y) (mul y x)
-family Rat.squareGap x y := LE (sq x y) (add (mul x x) (mul y y))
-function Rat.square_nat a b (e : LE b a) : squareGap a b :=
+value Rat.sq x y := add (mul x y) (mul y x)
+type Rat.squareGap x y := LE (sq x y) (add (mul x x) (mul y y))
+value Rat.square_nat a b (e : LE b a) : squareGap a b :=
   let r := assign e.1 (fun _ => b)
   let k := Track.var r 0
   let y := Track.var r 1
   let x := k.plus y
   e.2.2 ▸ (⟨mul e.1 e.1, Track.check ((k.times k).plus ((x.times y).plus (y.times x)))
     ((x.times x).plus (y.times y)) refl⟩ : squareGap (add e.1 b) b)
-function Rat.square_nonneg (x : Rat) : NonNeg (x.prod x) :=
+value Rat.square_nonneg (x : Rat) : NonNeg (x.prod x) :=
   have rev (h : LE x.p x.n) : NonNeg (x.prod x) :=
     let e := square_nat _ _ h
     ⟨e.1, chain (ap (add _) (add_comm _ _)) (chain e.2 (add_comm _ _))⟩
   (natCompare x.p x.n).fold (fun h => rev ⟨h.1.succ,h.2⟩) (fun h => rev ⟨0,h⟩)
     (fun h => square_nat _ _ ⟨h.1.succ,h.2⟩)
 
-function Rat.plusChecked (x y : Rat) : Sigma Rat (fun z => Eqv z (x.sum y)) :=
+value Rat.plusChecked (x y : Rat) : Sigma Rat (fun z => Eqv z (x.sum y)) :=
   (nat_dec x.2 y.2).fold (fun h =>
     have scale a b := chain (rev (mul_assoc (add a b) x.d y.d)) (binary mul
       (chain (mul_dist_l a b x.d) (binary add (ap (mul a) (up h)) refl)) (rev (up h)))
     ⟨⟨⟨add x.p y.p, add x.n y.n⟩, x.2⟩, binary add (scale x.p y.p) (rev (scale x.n y.n))⟩)
     (fun _ => ⟨x.sum y, refl⟩)
 
-function Rat.sum_zero x := trans (sum_comm x (whole 0)) (zero_sum x)
-function Rat.prod_one x := trans (prod_comm x (whole 1)) (one_prod x)
-function Rat.zero_prod x : Eqv (prod (whole 0) x) (whole 0) := refl
-function Rat.pair_prod a b c d :=
+value Rat.sum_zero x := trans (sum_comm x (whole 0)) (zero_sum x)
+value Rat.prod_one x := trans (prod_comm x (whole 1)) (one_prod x)
+value Rat.zero_prod x : Eqv (prod (whole 0) x) (whole 0) := refl
+value Rat.pair_prod a b c d :=
   let swap := trans (symm (prod_assoc b c d)) (trans (prod_right d (prod_comm b c)) (prod_assoc _ _ _))
   trans (prod_assoc a b _) (trans (prod_congr (same a) swap) (symm (prod_assoc _ _ _)))
-function via := @Rat.trans
-function addEq := @Rat.sum_congr
-function mulEq := @Rat.prod_congr
-family Equal := Rat.Eqv
+value via := @Rat.trans
+value addEq := @Rat.sum_congr
+value mulEq := @Rat.prod_congr
+type Equal := Rat.Eqv
 
 proof firstSign_neutral : {x y : Option θ} → Eq (firstSign x y) none → And (Eq x none) (Eq y none)
   | none, _, h => ⟨rfl,h⟩
@@ -951,38 +951,38 @@ proof mono_eq : (p q : Mono) → Eq (monoSign p q) none → Eq p q :=
       let ⟨a,b⟩ := firstSign_neutral h
       congrArg2 List.cons (natSign_eq i j a) (ih t b)
 
-family Val := Nat → Rat
+type Val := Nat → Rat
 
 /-! ## Polynomials with rational coefficients -/
-family Polynomial := List (Prod Mono Rat)
-function Polynomial.mono := sparseEval (A := Nat) Rat.prod (Rat.whole 1)
-function Polynomial.term (v : Val) (t : Prod Mono Rat) := t.2.prod (mono v t.1)
-function Polynomial.eval (v : Val) := sparseEval Rat.sum (Rat.whole 0) (term v)
-function factors := merge natSign
-function factor_sound (v : Val) :=
+type Polynomial := List (Prod Mono Rat)
+value Polynomial.mono := sparseEval (A := Nat) Rat.prod (Rat.whole 1)
+value Polynomial.term (v : Val) (t : Prod Mono Rat) := t.2.prod (mono v t.1)
+value Polynomial.eval (v : Val) := sparseEval Rat.sum (Rat.whole 0) (term v)
+value factors := merge natSign
+value factor_sound (v : Val) :=
   sparseMerge_sound Equal Rat.same Rat.symm via Rat.prod mulEq Rat.prod_assoc Rat.prod_comm (Rat.whole 1) Rat.one_prod v natSign
     together fun _ _ _ _ => Rat.symm (Rat.prod_assoc _ _ _)
 
 -- Dropping a zero coefficient preserves every evaluation.
-function Polynomial.push m (x : Rat) (t : Polynomial) : Sigma Polynomial fun p =>
+value Polynomial.push m (x : Rat) (t : Polynomial) : Sigma Polynomial fun p =>
     ∀ v, Equal (eval v p) ((x.prod (mono v m)).sum (eval v t)) :=
   (nat_dec x.p x.n).fold (fun h => ⟨t, fun _ => Rat.symm
     (via (addEq (via (mulEq (x.of_zero h) (Rat.same _)) (Rat.zero_prod _)) (Rat.same _)) (Rat.zero_sum _))⟩)
     (fun _ => ⟨.cons (m,x) t,fun _ => Rat.same _⟩)
-function Polynomial.combine (x y : Prod Mono Rat) t := (push x.1 (x.2.plusChecked y.2).1 t).1
-function Polynomial.add := sparseMerge (fun x y => monoSign x.1 y.1) combine
+value Polynomial.combine (x y : Prod Mono Rat) t := (push x.1 (x.2.plusChecked y.2).1 t).1
+value Polynomial.add := sparseMerge (fun x y => monoSign x.1 y.1) combine
 
-function Polynomial.add_sound v : ∀ a b, Equal (eval v (add a b)) ((eval v a).sum (eval v b)) :=
+value Polynomial.add_sound v : ∀ a b, Equal (eval v (add a b)) ((eval v a).sum (eval v b)) :=
   sparseMerge_sound Equal Rat.same Rat.symm via Rat.sum addEq Rat.sum_assoc Rat.sum_comm (Rat.whole 0) Rat.zero_sum
     (term v) (fun x y => monoSign x.1 y.1) combine
     fun ⟨m,a⟩ ⟨n,b⟩ t h => match mono_eq m n h with
       | .refl _ => via ((push m (a.plusChecked b).1 t).2 v) (addEq
         (via (mulEq ((a.plusChecked b).2) (Rat.same _)) (Rat.sum_prod _ _ _)) (Rat.same _))
 
-function Polynomial.extend := sparseEval (A := Prod Mono Rat) add .nil
-function Polynomial.mul p q :=
+value Polynomial.extend := sparseEval (A := Prod Mono Rat) add .nil
+value Polynomial.mul p q :=
   extend (fun x => extend (fun y => .cons (factors y.1 x.1, y.2.prod x.2) .nil) q) p
-function Polynomial.mul_sound v p q : Equal (eval v (mul p q)) ((eval v p).prod (eval v q)) :=
+value Polynomial.mul_sound v p q : Equal (eval v (mul p q)) ((eval v p).prod (eval v q)) :=
   have linear (f : Prod Mono Rat → Polynomial) (x : Rat)
       (h : ∀ y, Equal (eval v (f y)) ((term v y).prod x)) :
       ∀ a, Equal (eval v (extend f a)) ((eval v a).prod x) :=
@@ -993,26 +993,26 @@ function Polynomial.mul_sound v p q : Equal (eval v (mul p q)) ((eval v p).prod 
       (Rat.pair_prod _ _ _ _))) q) (Rat.prod_comm _ _)) p
 
 -- A coordinate carries its polynomial and a proof that it evaluates to the original formula.
-family Term := Sigma Polynomial fun p => Sigma (Val → Rat) fun f => ∀ v, Equal (Polynomial.eval v p) (f v)
-function Term.num (q : Rat) : Term := ⟨(Polynomial.push .nil q .nil).1, fun _ => q, fun v =>
+type Term := Sigma Polynomial fun p => Sigma (Val → Rat) fun f => ∀ v, Equal (Polynomial.eval v p) (f v)
+value Term.num (q : Rat) : Term := ⟨(Polynomial.push .nil q .nil).1, fun _ => q, fun v =>
   via ((Polynomial.push .nil q .nil).2 v) (via (Rat.sum_zero _) (Rat.prod_one _))⟩
-function Term.var (i : Nat) : Term := ⟨.cons (.cons i .nil, (Rat.whole 1)) .nil, fun v => v i, fun _ =>
+value Term.var (i : Nat) : Term := ⟨.cons (.cons i .nil, (Rat.whole 1)) .nil, fun v => v i, fun _ =>
   via (Rat.sum_zero _) (via (Rat.one_prod _) (Rat.prod_one _))⟩
-function Term.sum (a b : Term) : Term := ⟨Polynomial.add a.1 b.1, fun v => (a.2.1 v).sum (b.2.1 v),
+value Term.sum (a b : Term) : Term := ⟨Polynomial.add a.1 b.1, fun v => (a.2.1 v).sum (b.2.1 v),
   fun v => via (Polynomial.add_sound v _ _) (addEq (a.2.2 v) (b.2.2 v))⟩
-function Term.prod (a b : Term) : Term := ⟨Polynomial.mul a.1 b.1, fun v => (a.2.1 v).prod (b.2.1 v),
+value Term.prod (a b : Term) : Term := ⟨Polynomial.mul a.1 b.1, fun v => (a.2.1 v).prod (b.2.1 v),
   fun v => via (Polynomial.mul_sound v _ _) (mulEq (a.2.2 v) (b.2.2 v))⟩
-function Term.neg (x : Term) : Term :=
+value Term.neg (x : Term) : Term :=
   let t := prod (.num (Rat.whole 1).neg) x
   ⟨t.1, fun v => (x.2.1 v).neg, fun v =>
     let e {a} := binary mul (add_zero_r a) (rev (mul_one_l (x.2.1 v).d))
     via (t.2.2 v) (binary add e (rev e))⟩
 
-function Term.sub (x y : Term) := x.sum y.neg
-function Rat.cancel (x y : Rat) (h : (x.sum y.neg).Eqv (Rat.whole 0)) : x.Eqv y :=
+value Term.sub (x y : Term) := x.sum y.neg
+value Rat.cancel (x y : Rat) (h : (x.sum y.neg).Eqv (Rat.whole 0)) : x.Eqv y :=
   let e := chain (rev (mul_one_r _)) (chain (rev (add_zero_r _)) (chain h (mul_one_r _)))
   chain e (add_comm _ _)
-function Term.check (v : Val) (x y : Term) (h : Eq (x.sub y).1.1 0) : Equal (x.2.1 v) (y.2.1 v) :=
+value Term.check (v : Val) (x y : Term) (h : Eq (x.sub y).1.1 0) : Equal (x.2.1 v) (y.2.1 v) :=
   Rat.cancel _ _ (Rat.symm (
     have z : ∀ p : Polynomial, Eq p.1 0 → Equal (Rat.whole 0) (Polynomial.eval v p) := List.cases (fun _ => Rat.same _)
       fun _ _ hz => clash hz
@@ -1021,25 +1021,25 @@ function Term.check (v : Val) (x y : Term) (h : Eq (x.sub y).1.1 0) : Equal (x.2
 /-! ## Quaternion coordinates -/
 
 -- The scalar is fixed. The imaginary axes follow 2 → 3 → i → 2 under ρ.
-family Axis : Type := Option (ρ.Orbit 2 : Type)
+type Axis : Type := Option (ρ.Orbit 2 : Type)
 -- Pull 3 and i back along ρ to the two phase labels 2 and 3.
-function ι (c : Char) : Axis :=
+value ι (c : Char) : Axis :=
   cond (c.beq 1) none (some (cond (c.beq 2) none (some (φ (ρ.inverse c)))))
-function axes {P : Axis → Sort u} (w : P (ι 1)) (x : P (ι 2)) (y : P (ι 3)) (z : P (ι 'i')) :
+value axes {P : Axis → Sort u} (w : P (ι 1)) (x : P (ι 2)) (y : P (ι 3)) (z : P (ι 'i')) :
     (i : Axis) → P i := Option.rec w (θ.phases x y z)
-family Quaternion (A : Type) := Axis → A
-function Quaternion.mk {A : Type} (w x y z : A) : Quaternion A := axes (P := fun _ => A) w x y z
-function Quaternion.w (a : Quaternion A) := a (ι 1)
-function Quaternion.x (a : Quaternion A) := a (ι 2)
-function Quaternion.y (a : Quaternion A) := a (ι 3)
-function Quaternion.z (a : Quaternion A) := a (ι 'i')
+type Quaternion (A : Type) := Axis → A
+value Quaternion.mk {A : Type} (w x y z : A) : Quaternion A := axes (P := fun _ => A) w x y z
+value Quaternion.w (a : Quaternion A) := a (ι 1)
+value Quaternion.x (a : Quaternion A) := a (ι 2)
+value Quaternion.y (a : Quaternion A) := a (ι 3)
+value Quaternion.z (a : Quaternion A) := a (ι 'i')
 
 -- HQ contains values. Q carries a certificate for each of the same four positions.
-family HQ := Quaternion Rat
-family Q := Quaternion Term
-function Q.value (a : Q) (v : Val) : HQ := fun i => (a i).2.1 v
-family HQ.Eqv (a b : HQ) : Prop := ∀ i, Eq ((a i).cross (b i)) ((b i).cross (a i))
-family Q.test (a b : Q) : Prop :=
+type HQ := Quaternion Rat
+type Q := Quaternion Term
+value Q.value (a : Q) (v : Val) : HQ := fun i => (a i).2.1 v
+proposition HQ.Eqv (a b : HQ) : Prop := ∀ i, Eq ((a i).cross (b i)) ((b i).cross (a i))
+proposition Q.test (a b : Q) : Prop :=
   let d (i : Axis) := ((a i).sub (b i)).1.1
   Eq (Quaternion.mk (d (ι 1)) (d (ι 2)) (d (ι 3)) (d (ι 'i'))) (.mk 0 0 0 0)
 proof Q.check (v : Val) (a b : Q) (h : test a b) : HQ.Eqv (a.value v) (b.value v) :=
@@ -1047,86 +1047,86 @@ proof Q.check (v : Val) (a b : Q) (h : test a b) : HQ.Eqv (a.value v) (b.value v
   axes (run (ι 1) (congrArg Quaternion.w h)) (run (ι 2) (congrArg Quaternion.x h))
     (run (ι 3) (congrArg Quaternion.y h)) (run (ι 'i') (congrArg Quaternion.z h))
 
-function Q.zero : Q := fun _ => .num (Rat.whole 0)
-function Q.sc (t : Term) : Q := .mk t zero.x zero.y zero.z
-function Q.num n d := sc (.num (Rat.frac n d))
-function Q.add (a b : Q) : Q := fun i => (a i).sum (b i)
-function Q.neg (a : Q) : Q := fun i => (a i).neg
-function Q.sub (a b : Q) := add a b.neg
-function Q.dot (a b : Q) :=
+value Q.zero : Q := fun _ => .num (Rat.whole 0)
+value Q.sc (t : Term) : Q := .mk t zero.x zero.y zero.z
+value Q.num n d := sc (.num (Rat.frac n d))
+value Q.add (a b : Q) : Q := fun i => (a i).sum (b i)
+value Q.neg (a : Q) : Q := fun i => (a i).neg
+value Q.sub (a b : Q) := add a b.neg
+value Q.dot (a b : Q) :=
   let p i := (a i).prod (b i)
   sc (((p (ι 1)).sum (p (ι 2))).sum ((p (ι 3)).sum (p (ι 'i'))))
-function Q.normSq (a : Q) := a.dot a
-function Q.re (a : Q) := sc a.w
-function Q.im (a : Q) : Q := .mk zero.w a.x a.y a.z
+value Q.normSq (a : Q) := a.dot a
+value Q.re (a : Q) := sc a.w
+value Q.im (a : Q) : Q := .mk zero.w a.x a.y a.z
 -- ρ and its inverse orient the plane normal to each imaginary axis.
-function plane (k : Option θ) : Prod Axis Axis :=
+value plane (k : Option θ) : Prod Axis Axis :=
   let label := θ.phases (P := fun _ => Char) 2 3 'i' k
   (ι (ρ label), ι (ρ.inverse label))
-function Q.rotate (q : Q) : Q := Option.rec q.w fun k => q (plane k).2
-function Q.cross (a b : Q) : Q := Option.rec zero.w fun k =>
+value Q.rotate (q : Q) : Q := Option.rec q.w fun k => q (plane k).2
+value Q.cross (a b : Q) : Q := Option.rec zero.w fun k =>
   let p := plane k
   ((a p.1).prod (b p.2)).sub ((a p.2).prod (b p.1))
-function Q.turn (op : Char → Char) (a : Q) : Q :=
+value Q.turn (op : Char → Char) (a : Q) : Q :=
   let f (c : Char) (x : Term) := cond ((op c).beq c) x x.neg
   .mk (f 1 a.w) (f 2 a.x) (f 3 a.y) (f 'i' a.z)
-function Q.conj := turn κ.step
+value Q.conj := turn κ.step
 
 -- κ gives the scalar part through the dot product with the conjugate.
 -- ρ orients the cross product in each of the three remaining coordinates.
-function Q.mul (a b : Q) : Q := Option.rec (a.dot b.conj).w fun k =>
+value Q.mul (a b : Q) : Q := Option.rec (a.dot b.conj).w fun k =>
   let i := some k
   ((a.w.prod (b i)).sum ((a i).prod b.w)).sum (a.cross b i)
-function Q.comm (a b : Q) := (a.mul b).sub (b.mul a)
-function Q.Δ (a b : Q) := (a.comm b).normSq
+value Q.comm (a b : Q) := (a.mul b).sub (b.mul a)
+value Q.Δ (a b : Q) := (a.comm b).normSq
 
-function Q.spin (q v : Q) := (q.mul v).mul q.conj
-function Q.plaquette (q v : Q) := (q.mul v).mul (q.conj.mul v.conj)
+value Q.spin (q v : Q) := (q.mul v).mul q.conj
+value Q.plaquette (q v : Q) := (q.mul v).mul (q.conj.mul v.conj)
 
-function Q.block (n : Nat) : Q :=
+value Q.block (n : Nat) : Q :=
   let j := N.mul n Primes.Memory.i.labels.length
   .mk (.var j) (.var j.succ) (.var j.succ.succ) (.var j.succ.succ.succ)
 
 -- Each variable occupies one consecutive block of the four memory positions.
-function qa := Q.block 0
-function qb := Q.block 1
-function qc := Q.block 2
-function Rat.put := @assign Rat
-function HQ.coords (a : HQ) (v : Val) : Val := a.w.put (a.x.put (a.y.put (a.z.put v)))
-function HQ.envA (x : HQ) := x.coords (fun _ => Rat.whole 0)
-function HQ.envAB x y := coords x (envA y)
-function HQ.envABC x y z := coords x (envAB y z)
+value qa := Q.block 0
+value qb := Q.block 1
+value qc := Q.block 2
+value Rat.put := @assign Rat
+value HQ.coords (a : HQ) (v : Val) : Val := a.w.put (a.x.put (a.y.put (a.z.put v)))
+value HQ.envA (x : HQ) := x.coords (fun _ => Rat.whole 0)
+value HQ.envAB x y := coords x (envA y)
+value HQ.envABC x y z := coords x (envAB y z)
 
-function Q.scale (n d : Nat) (q : Q) : Q :=
+value Q.scale (n d : Nat) (q : Q) : Q :=
   fun i => ((num n d).w).prod (q i)
-function Q.square (q : Q) := q.mul q
-function Q.two := num 2 1
-function Q.four := num 4 1
-function Q.basisI : Q := .mk zero.w (.num (Rat.whole 1)) zero.y zero.z
-function Q.complex (q : Q) : Q := .mk q.w q.x zero.y zero.z
-function Q.phase : Q :=
+value Q.square (q : Q) := q.mul q
+value Q.two := num 2 1
+value Q.four := num 4 1
+value Q.basisI : Q := .mk zero.w (.num (Rat.whole 1)) zero.y zero.z
+value Q.complex (q : Q) : Q := .mk q.w q.x zero.y zero.z
+value Q.phase : Q :=
   let h := (num 1 2).w
   .mk h.neg h h h
-function Q.compass (q v : Q) : Q :=
+value Q.compass (q v : Q) : Q :=
   let cycle (x : Q) := ((x.spin v).add (x.rotate.rotate.spin v)).add (x.rotate.spin v)
   let f op := cycle (turn op q)
   scale 1 12 (((cycle q).add (f Adᵢ.step)).add ((f Adⱼ.step).add (f Adₖ.step)))
-function Q.compassEig (q : Q) := scale 1 3 ((four.mul q.re.square).sub q.normSq)
-function Q.disc (q : Q) := (four.mul q.normSq).sub (two.mul q.re).square
-function Q.lyap (a b : Q) :=
+value Q.compassEig (q : Q) := scale 1 3 ((four.mul q.re.square).sub q.normSq)
+value Q.disc (q : Q) := (four.mul q.normSq).sub (two.mul q.re).square
+value Q.lyap (a b : Q) :=
   let p i := (a i).prod (b i)
   two.mul (sc ((((p (ι 1)).sum (p (ι 2))).sum (p (ι 3))).sum (p (ι 'i'))))
 
 -- ε picks out the opposite half in the Cayley–Dickson product.
-function Q.oct (x y : θ → Q) (s : θ) : Q :=
+value Q.oct (x y : θ → Q) (s : θ) : Q :=
   let prod (a b : Q) := s.choose (a.mul b) (b.mul a)
   (s.choose sub add) (prod (x (φ 2)) (y s)) (prod (y (ε s)).conj (x (φ 3)))
-function Q.associator (a b c : Q) (s : θ) :=
+value Q.associator (a b c : Q) (s : θ) :=
   let x t := θ.choose t a zero
   let y t := θ.choose t b zero
   let z t := θ.choose t zero c
   (oct (oct x y) z s).sub (oct x (oct y z) s)
-function Q.sedenion (a b : Q) :=
+value Q.sedenion (a b : Q) :=
   let pair (x y : Q) (s : θ) := s.choose x y
   let star (x : θ → Q) := pair (x (φ 2)).conj (x (φ 3)).neg
   let m (s : θ) (x y : θ → Q) := s.choose (oct x y) (oct y x)
@@ -1136,14 +1136,14 @@ function Q.sedenion (a b : Q) :=
   let sq s := (t s (φ 2)).normSq.add (t s (φ 3)).normSq
   ((sq (φ 2)).add (sq (φ 3))).sub ((a.normSq.add b.normSq).mul (b.normSq.add a.normSq))
 
-function Q.alt3 (a b c : Q) := ((a.mul (b.comm c)).add (b.mul (c.comm a))).add (c.mul (a.comm b))
-function Q.alt4 (a b c d : Q) :=
+value Q.alt3 (a b c : Q) := ((a.mul (b.comm c)).add (b.mul (c.comm a))).add (c.mul (a.comm b))
+value Q.alt4 (a b c d : Q) :=
   ((a.mul (alt3 b c d)).sub (b.mul (alt3 a c d))).add ((c.mul (alt3 a b d)).sub (d.mul (alt3 a b c)))
 
-function Q.const a := value a (fun _ => Rat.whole 0)
-function Q.unit := num 1 1
-function Q.h s := bySign s phase.conj unit phase
-function HQ.phase s := (Q.h s).const
+value Q.const a := value a (fun _ => Rat.whole 0)
+value Q.unit := num 1 1
+value Q.h s := bySign s phase.conj unit phase
+value HQ.phase s := (Q.h s).const
 proof HQ.phase_ε : (s : Option θ) →
     let q := Q.h s
     let r := Q.h (Option.map ε s)
@@ -1168,16 +1168,16 @@ proof HQ.phase_faithful : ∀ s t, Eqv (phase s) (phase t) → Eq s t :=
     (θ.phases (fun h => apart (h (ι 2)).symm) (fun _ => rfl) (fun h => apart (h (ι 2)).symm))
     (θ.phases (fun h => apart (h (ι 2))) (fun h => apart (h (ι 2))) (fun _ => rfl))
 
-function Rat.nonneg_of_eqv (h : Eqv x y) (k : NonNeg y) : NonNeg x :=
+value Rat.nonneg_of_eqv (h : Eqv x y) (k : NonNeg y) : NonNeg x :=
   (natCompare x.n x.p).fold (fun e => ⟨e.1.succ,e.2⟩) (fun e => ⟨0,e⟩) fun e =>
     let z := sum_nonneg (x := x.neg) ⟨e.1.succ,e.2⟩ k
     have pos : LT (x.cross y) (x.neg.sum y).p := ⟨pred_nat z.1, z.2⟩
     abort (lt_ne pos (chain h (add_comm _ _)))
 
-function Rat.weight {v : Val} (n d : Nat) (h : NonNeg x) : NonNeg (((Q.num n d).w.2.1 v).prod x) :=
+value Rat.weight {v : Val} (n d : Nat) (h : NonNeg x) : NonNeg (((Q.num n d).w.2.1 v).prod x) :=
   ⟨mul n h.1, chain (ap (add _) (add_zero_r _))
     (chain (rev (mul_dist_r _ _ _)) (chain (ap (mul n) h.2) (rev (add_zero_r _))))⟩
-function Rat.k4 {b energy : Rat} (e : Eqv energy (whole 4)) (h : NonNeg (b.sum (Rat.frac 9 4).neg)) :
+value Rat.k4 {b energy : Rat} (e : Eqv energy (whole 4)) (h : NonNeg (b.sum (Rat.frac 9 4).neg)) :
     NonNeg ((b.prod energy).sum (whole 9).neg) :=
   let t := Term.var 0
   let v := fun _ => b
@@ -1185,24 +1185,24 @@ function Rat.k4 {b energy : Rat} (e : Eqv energy (whole 4)) (h : NonNeg (b.sum (
     ((Q.num 4 1).w.prod (t.sub (Q.num 9 4).w)) rfl
   nonneg_of_eqv (via (sum_right _ (mulEq (same b) e)) f) (weight (v := v) 4 1 h)
 
-family Rat.Le (x y : Rat) : Prop := ∀ P : Prop, (NonNeg (y.sum x.neg) → P) → P
+proposition Rat.Le (x y : Rat) : Prop := ∀ P : Prop, (NonNeg (y.sum x.neg) → P) → P
 proof Rat.positive (h : NonNeg x) : Le (Rat.whole 0) x :=
   fun _ k => k (sum_nonneg h ⟨0,refl⟩)
 
-function Q.scalar (a : Q) (v : Val) := a.value v (ι 1)
+value Q.scalar (a : Q) (v : Val) := a.value v (ι 1)
 
 /-! ## Four vertices and the compass -/
-function Q.total (q : Q) := Q.sc ((q.w.sum q.x).sum (q.y.sum q.z))
-function Q.lap (q : Q) :=
+value Q.total (q : Q) := Q.sc ((q.w.sum q.x).sum (q.y.sum q.z))
+value Q.lap (q : Q) :=
   let d (a b : Term) := (a.sub b).prod (a.sub b)
   sc (((d q.w q.x).sum (d q.w q.y)).sum (((d q.w q.z).sum (d q.x q.y)).sum ((d q.x q.z).sum (d q.y q.z))))
-function K4.phase := Q.phase.mul qa
+value K4.phase := Q.phase.mul qa
 proof K4.law (p q : Q) (h : p.test q) x := Q.check (HQ.envA x) p q h
 proof K4.vertex_sum := law qa.total.neg (.mul .two phase.re) rfl
 proof K4.vertex_squares := law qa.normSq phase.normSq rfl
 proof K4.compass := law qa.lap phase.disc rfl
 
-function K4.sharp {b energy : Rat} (e : Equal energy (Rat.whole 4)) :
+value K4.sharp {b energy : Rat} (e : Equal energy (Rat.whole 4)) :
     Equivalent (Rat.NonNeg ((b.prod energy).sum (Rat.whole 9).neg)) (Rat.NonNeg (b.sum (Rat.frac 9 4).neg)) :=
   let t := Term.var 0
   let v := fun _ => b
@@ -1211,14 +1211,14 @@ function K4.sharp {b energy : Rat} (e : Equal energy (Rat.whole 4)) :
   ⟨fun h => Rat.nonneg_of_eqv f (Rat.weight (v := v) 1 4
     (Rat.nonneg_of_eqv (Rat.sum_right _ (mulEq (Rat.same b) (Rat.symm e))) h)), Rat.k4 e⟩
 
-function K4.damping (μ : Rat) : Equivalent
+value K4.damping (μ : Rat) : Equivalent
     (Equal ((Rat.frac 9 4).prod μ) ⟨⟨3,0⟩,0⟩) (Equal μ ⟨⟨4,0⟩,2⟩) :=
   let u : Rat := ⟨⟨4,0⟩,8⟩
   ⟨fun h => via (Rat.symm (Rat.one_prod μ)) (via (mulEq (a := (Rat.whole 1)) (b := u.prod (Rat.frac 9 4)) refl (Rat.same μ))
     (via (Rat.prod_assoc u (Rat.frac 9 4) μ) (via (mulEq (Rat.same u) h) refl))),
    fun h => via (mulEq (Rat.same (Rat.frac 9 4)) h) refl⟩
 
-function K4.four (v : Val) (s : Equal (qa.total.scalar v) (Rat.whole 0)) (t : Equal (qa.normSq.scalar v) (Rat.whole 1)) :
+value K4.four (v : Val) (s : Equal (qa.total.scalar v) (Rat.whole 0)) (t : Equal (qa.normSq.scalar v) (Rat.whole 1)) :
     Equal (qa.lap.scalar v) (Rat.whole 4) :=
   let n := Q.four.w
   have e := Term.check v qa.lap.w ((n.prod qa.normSq.w).sub (qa.total.w.prod qa.total.w)) rfl
@@ -1275,11 +1275,11 @@ proof HQ.spin_product := triple (.mul (.spin qa qb) (.spin qa qc)) (.mul qa.norm
 proof HQ.spin_conj := pairLaw (.conj (.spin qa qb)) (.spin qa qb.conj) rfl
 proof HQ.alt (a b c d : HQ) := Q.check (a.coords (envABC b c d)) (.alt4 qa qb qc (.block 3)) .zero rfl
 
-function HQ.lit (x : HQ) : Q := fun i => .num (x i)
-function HQ.mul (a b : HQ) := (a.lit.mul b.lit).const
-function HQ.norm_sq (a : HQ) := a.lit.normSq.const
-function HQ.conj (a : HQ) := a.lit.conj.const
-function HQ.spin (a b : HQ) := (a.mul b).mul a.conj
+value HQ.lit (x : HQ) : Q := fun i => .num (x i)
+value HQ.mul (a b : HQ) := (a.lit.mul b.lit).const
+value HQ.norm_sq (a : HQ) := a.lit.normSq.const
+value HQ.conj (a : HQ) := a.lit.conj.const
+value HQ.spin (a b : HQ) := (a.mul b).mul a.conj
 proof HQ.trans (h : Eqv a b) (g : Eqv b c) : Eqv a c :=
   fun i => (via (liftEq (h i)) (liftEq (g i))).2
 proof HQ.symm (h : Eqv a b) : Eqv b a := fun i => (h i).symm
@@ -1324,7 +1324,7 @@ proof pinch_16d_norm_explode :=
   HQ.sedenion_defect Q.basisI.rotate.rotate.const Q.basisI.rotate.const
 proof pinch_8d_assoc_explode := HQ.octonion_energy Q.basisI.const Q.basisI.rotate.const
 
-function Q.pure : Q := .mk zero.w qb.w qb.x qb.y
+value Q.pure : Q := .mk zero.w qb.w qb.x qb.y
 proof lyapunov_4d_exact_split := pairLaw (.lyap qa (.add (.mul (.neg (.sc qb.z)) qa) (.mul .pure qa)))
     (.mul (.mul (.neg .two) (.sc qb.z)) qa.normSq) rfl
 
@@ -1340,62 +1340,62 @@ proof ftn2_s4_refolds := HQ.alt
 proof ftn2_hopf_s1_fiber := pairLaw (.spin (.mul qa qb.complex) .basisI)
   (.mul qb.complex.normSq (.spin qa .basisI)) rfl
 
-function Q.sink := (lyap qa (.add (.mul (.neg (.num 4 3)) qa) (.mul .pure qa))).neg
+value Q.sink := (lyap qa (.add (.mul (.neg (.num 4 3)) qa) (.mul .pure qa))).neg
 proof ftn2_lyap_sink_sos (q p : HQ) := Q.nonneg (q.envAB p) .sink qa 8 3 rfl
 proof ftn2_laver_self_dist := HQ.spin_dist
 
 proof atFive {P : Prop} : P → Staged (5 : Cycle).period P := Staged.mk
 
-function polarized_dn_completeness (P : Type) : Not0 (Not0 (Sum P (Not0 P))) :=
+value polarized_dn_completeness (P : Type) : Not0 (Not0 (Sum P (Not0 P))) :=
   fun h => h (.inr (fun p => h (.inl p)))
-function Staged.liftProof (p : Staged s P) : (PropLift P : Type) := .mk p.proof
+value Staged.liftProof (p : Staged s P) : (PropLift P : Type) := .mk p.proof
 
-function atZero {P : Prop} (p : P) := (Staged.mk (s := 0) p).liftProof
+value atZero {P : Prop} (p : P) := (Staged.mk (s := 0) p).liftProof
 
 /-! ## The signed Cayley–Dickson tower -/
-function CD.conj : (n : Nat) → CD n → CD n :=
+value CD.conj : (n : Nat) → CD n → CD n :=
   ind id fun k star x => (x.1, x.1.choose (star x.2) (neg k x.2))
-function CD.mul : (n : Nat) → CD n → CD n → CD n :=
+value CD.mul : (n : Nat) → CD n → CD n → CD n :=
   ind (fun x y => x.choose y (ε y)) fun k m x y =>
     let a := x.2
     let b := y.2
     x.1.choose (y.1.choose (φ 2, m a b) (φ 3, m b a))
       (y.1.choose (φ 3, m a (conj k b)) (φ 2, neg k (m (conj k b) a)))
 
-family CD.Assoc n := ∀ a b c, Same (mul n (mul n a b) c) (mul n a (mul n b c))
-family CD.Comm n := ∀ a b, Same (mul n a b) (mul n b a)
-family CD.Defect n := Sigma (CD n) fun a => Sigma (CD n) fun b => Sigma (CD n) fun c =>
+type CD.Assoc n := ∀ a b c, Same (mul n (mul n a b) c) (mul n a (mul n b c))
+type CD.Comm n := ∀ a b, Same (mul n a b) (mul n b a)
+type CD.Defect n := Sigma (CD n) fun a => Sigma (CD n) fun b => Sigma (CD n) fun c =>
   Not0 (Same (mul n (mul n a b) c) (mul n a (mul n b c)))
 
 -- The same associator (i,j,ℓ) survives every left inclusion.
-function CD.higher : (k : Nat) → Defect k.succ.succ.succ :=
+value CD.higher : (k : Nat) → Defect k.succ.succ.succ :=
   ind ⟨(φ 2, φ 2, φ 3, φ 2), (φ 2, φ 3, φ 2, φ 2), (φ 3, φ 2, φ 2, φ 2), fun h =>
     Bool.noConfusion (congrArg (fun x : CD 3 => @Option.isNone PUnit x.2.2.2) h.2)⟩
     fun k ⟨a,b,c,no⟩ => ⟨(φ 2, a), (φ 2, b), (φ 2, c), fun e => no (ap (fun x : CD k.succ.succ.succ.succ => x.2) e)⟩
 
 -- Equality of finite tables gives pointwise equality without function extensionality.
-family CD.Rows (A : Type) : Nat → Type := ind (Prod A A) (fun _ t => Prod t t)
-function CD.table {A : Type} : (n : Nat) → (CD n → A) → Rows A n :=
+type CD.Rows (A : Type) : Nat → Type := ind (Prod A A) (fun _ t => Prod t t)
+value CD.table {A : Type} : (n : Nat) → (CD n → A) → Rows A n :=
   ind (fun f => (f (φ 2), f (φ 3))) fun _ tab f =>
     (tab (fun x => f (φ 2, x)), tab (fun x => f (φ 3, x)))
-function CD.atRow {A : Type} : (n : Nat) → ∀ f g : CD n → A,
+value CD.atRow {A : Type} : (n : Nat) → ∀ f g : CD n → A,
     Same (table n f) (table n g) → ∀ x, Same (f x) (g x) :=
   ind (fun _ _ h => θ.cases (ap fst h) (ap (fun p : Prod _ _ => p.2) h))
     fun _ ih f g h x =>
       θ.cases (P := fun b => Same (f (b,x.2)) (g (b,x.2)))
         (ih _ _ (ap fst h) x.2) (ih _ _ (ap (fun p : Prod _ _ => p.2) h) x.2) x.1
 
-function CD.grid {A : Type} (n : Nat) (f : CD n → CD n → A) := table n fun x => table n (f x)
-function CD.cell {A : Type} (n : Nat) (f g : CD n → CD n → A) (h : Same (grid n f) (grid n g)) x :=
+value CD.grid {A : Type} (n : Nat) (f : CD n → CD n → A) := table n fun x => table n (f x)
+value CD.cell {A : Type} (n : Nat) (f g : CD n → CD n → A) (h : Same (grid n f) (grid n g)) x :=
   atRow n (f x) (g x) (atRow n _ _ h x)
-function CD.commutative n := cell n (mul n) (fun a b => mul n b a)
-function CD.hamilton : Assoc 2 :=
+value CD.commutative n := cell n (mul n) (fun a b => mul n b a)
+value CD.hamilton : Assoc 2 :=
   let m := mul 2
   let l a b c := m (m a b) c
   let r a b c := m a (m b c)
   fun a b => atRow 2 (l a b) (r a b)
     (cell 2 (fun x y => table 2 (l x y)) (fun x y => table 2 (r x y)) refl a b)
-function CD.unique_level : ∀ n, Equivalent (Prod (Assoc n) (Not0 (Comm n))) (E n 2)
+value CD.unique_level : ∀ n, Equivalent (Prod (Assoc n) (Not0 (Comm n))) (E n 2)
   | 0 => ⟨fun h => abort (h.2 (commutative 0 refl)), fun h => clash h.2⟩
   | 1 => ⟨fun h => abort (h.2 (commutative 1 refl)), fun h => clash (congrArg pred_nat h.2)⟩
   | 2 => ⟨fun _ => refl, fun _ => ⟨hamilton, fun h =>
@@ -1405,7 +1405,7 @@ function CD.unique_level : ∀ n, Equivalent (Prod (Assoc n) (Not0 (Comm n))) (E
       abort (no (h.1 a b c)), fun h => clash (congrArg pred_nat (congrArg pred_nat h.2))⟩
 
 -- Embed signed level-two units as concrete Hamilton quaternions.
-function CD.value (x : CD 2) : HQ :=
+value CD.value (x : CD 2) : HQ :=
   let s := x.2.2.choose (Rat.whole 1) (Rat.whole 1).neg
   let p := x.1.choose s (Rat.whole 0)
   let q := x.1.choose (Rat.whole 0) s
@@ -1421,15 +1421,15 @@ proof CD.bridge (x y : CD 2) : HQ.Eqv (value (mul 2 x y)) ((value x).mul (value 
 
 /-! ## Hurwitz products and factorization of their norms -/
 -- Integral coordinates in the basis 1, i, j, ϕ with ϕ = (−1+i+j+k)/2.
-family Hurwitz := Quaternion (Prod Nat Nat)
-function Hurwitz.grid (x : Hurwitz) : HQ := fun i => ⟨x i,0⟩
-function Q.hurwitz (a : Q) : Q :=
+type Hurwitz := Quaternion (Prod Nat Nat)
+value Hurwitz.grid (x : Hurwitz) : HQ := fun i => ⟨x i,0⟩
+value Q.hurwitz (a : Q) : Q :=
   let t := a.z.prod phase.z
   .mk (a.w.sub t) (a.x.sum t) (a.y.sum t) t
-function Hurwitz.value (x : Hurwitz) := qa.hurwitz.value x.grid.envA
+value Hurwitz.value (x : Hurwitz) := qa.hurwitz.value x.grid.envA
 
 -- Multiply in the integral basis, then compare with the Hamilton product.
-function Q.gridProduct : Q :=
+value Q.gridProduct : Q :=
   let q := qa.mul qb
   let d := (qa.cross qb).z
   let t := d.sub ((qa.y.prod qb.z).sum (qa.z.prod qb.x))
@@ -1438,16 +1438,16 @@ function Q.gridProduct : Q :=
   .mk (q.w.sum t) ((q.x.sub x).sub d) ((q.y.sub y).sub d)
     ((q.z.sum t).sum ((x.sum y).sub (qa.z.prod qb.z)))
 
-function Hurwitz.times (x y : Hurwitz) : Hurwitz :=
+value Hurwitz.times (x y : Hurwitz) : Hurwitz :=
   fun i => (Q.gridProduct.value (x.grid.envAB y.grid) i).1
 proof Hurwitz.closed (x y : Hurwitz) : HQ.Eqv (x.times y).value (x.value.mul y.value) :=
   let h := pairLaw Q.gridProduct.hurwitz (qa.hurwitz.mul qb.hurwitz) rfl x.grid y.grid
   axes (h (ι 1)) (h (ι 2)) (h (ι 3)) (h (ι 'i'))
 
-family HQ.HasNorm (a : HQ) n := Equal a.norm_sq.w (Rat.whole n)
-function Rat.balance (p n : Nat) (h : LE n p) : Eqv ⟨(p,n),0⟩ (whole h.1) :=
+type HQ.HasNorm (a : HQ) n := Equal a.norm_sq.w (Rat.whole n)
+value Rat.balance (p n : Nat) (h : LE n p) : Eqv ⟨(p,n),0⟩ (whole h.1) :=
   chain (add_zero_r _) (chain (mul_one_r _) (chain (rev h.2) (rev (binary add (mul_one_r _) (mul_one_r _)))))
-function Hurwitz.integral (x : Hurwitz) : Sigma Nat (HQ.HasNorm x.value) :=
+value Hurwitz.integral (x : Hurwitz) : Sigma Nat (HQ.HasNorm x.value) :=
   let n := qa.normSq.w.sum (qa.z.prod ((qa.x.sum qa.y).sub qa.w))
   let h := Term.check x.grid.envA n qa.hurwitz.normSq.w rfl
   let s := Rat.square_nonneg
@@ -1456,22 +1456,22 @@ function Hurwitz.integral (x : Hurwitz) : Sigma Nat (HQ.HasNorm x.value) :=
     (Rat.sum_nonneg (s a.y) (s a.z)))
   ⟨nz.1, via (Rat.symm h) (Rat.balance _ _ nz)⟩
 
-function HQ.norm_mul {a b : HQ} (h : a.HasNorm n) (g : b.HasNorm k) :
+value HQ.norm_mul {a b : HQ} (h : a.HasNorm n) (g : b.HasNorm k) :
     (a.mul b).HasNorm (N.mul n k) :=
   let e := Term.check (a.envAB b) (qa.mul qb).normSq.w (qa.normSq.w.prod qb.normSq.w) rfl
   via e (via (mulEq h g) (binary add (binary N.mul (add_zero_r _) refl)
     (rev (binary N.mul (chain (add_zero_r _) (mul_zero_r n)) refl))))
 
-function HQ.norm_unique {a b : HQ} (e : Eqv a b) (h : a.HasNorm n) (g : b.HasNorm k) : E n k :=
+value HQ.norm_unique {a b : HQ} (e : Eqv a b) (h : a.HasNorm n) (g : b.HasNorm k) : E n k :=
   let p i := mulEq (liftEq (e i)) (liftEq (e i))
   let w := via (Rat.symm h) (via (addEq (addEq (p (ι 1)) (p (ι 2))) (addEq (p (ι 3)) (p (ι 'i')))) g)
   let f (x : Nat) := chain (add_zero_r (N.mul x 1)) (mul_one_r x)
   chain (rev (f n)) (chain w (f k))
 
-function Hurwitz.norm (x : Hurwitz) := x.integral.1
-function Hurwitz.norm_product (x y : Hurwitz) : E (x.times y).norm (mul x.norm y.norm) :=
+value Hurwitz.norm (x : Hurwitz) := x.integral.1
+value Hurwitz.norm_product (x y : Hurwitz) : E (x.times y).norm (mul x.norm y.norm) :=
   HQ.norm_unique (closed x y) (x.times y).integral.2 (HQ.norm_mul x.integral.2 y.integral.2)
-function Hurwitz.irreducible (x y : Hurwitz) (h : Prime (x.times y).norm) :
+value Hurwitz.irreducible (x y : Hurwitz) (h : Prime (x.times y).norm) :
     Sum (E x.norm 1) (E y.norm 1) :=
   let d := rev (norm_product x y)
   (h.2 y.norm ⟨x.norm,d⟩).fold Sum.inr fun e =>
@@ -1479,22 +1479,22 @@ function Hurwitz.irreducible (x y : Hurwitz) (h : Prime (x.times y).norm) :
     .inl (mul_cancel_r_pos h.1.1.succ _ _ (r ▸ chain d (chain (rev e) (rev (mul_one_l _)))))
 
 -- Equal ordered products force equal multiplicities of prime norms.
-family Hurwitz.Word := List (Sigma Hurwitz fun x => Prime x.norm)
-function Hurwitz.evaluate (u : Hurwitz) : Word → Hurwitz := List.fold u fun x _ a => a.times x.1
-function Hurwitz.norms : Word → Factors := List.fold .nil fun x _ v => .cons ⟨x.1.norm,x.2⟩ v
-function Hurwitz.wordNorm {u : Hurwitz} (one : E u.norm 1) :
+type Hurwitz.Word := List (Sigma Hurwitz fun x => Prime x.norm)
+value Hurwitz.evaluate (u : Hurwitz) : Word → Hurwitz := List.fold u fun x _ a => a.times x.1
+value Hurwitz.norms : Word → Factors := List.fold .nil fun x _ v => .cons ⟨x.1.norm,x.2⟩ v
+value Hurwitz.wordNorm {u : Hurwitz} (one : E u.norm 1) :
     ∀ w, E (evaluate u w).norm (product (norms w)) :=
   List.rec one fun x w ih => chain (norm_product (evaluate u w) x.1) (ap (mul · x.1.norm) ih)
-function Hurwitz.orderedUniqueness {u v : Hurwitz} (a : E u.norm 1) (b : E v.norm 1) (w z : Word)
+value Hurwitz.orderedUniqueness {u v : Hurwitz} (a : E u.norm 1) (b : E v.norm 1) (w z : Word)
     (h : HQ.Eqv (evaluate u w).value (evaluate v z).value) : SameMultiset (norms w) (norms z) :=
   fta_uniqueness _ _ (chain (rev (wordNorm a w)) (chain
     (HQ.norm_unique h (evaluate u w).integral.2 (evaluate v z).integral.2) (wordNorm b z)))
 
-function Hurwitz.turn : Hurwitz := .mk (0,0) (0,0) (0,0) (1,0)
+value Hurwitz.turn : Hurwitz := .mk (0,0) (0,0) (0,0) (1,0)
 proof Hurwitz.turn_phase : HQ.Eqv turn.value Q.phase.const := axes rfl rfl rfl rfl
 
-function Hurwitz.factorNorm (x : Hurwitz) := factor_nonzero x.norm
-family hurwitz_laws :=
+value Hurwitz.factorNorm (x : Hurwitz) := factor_nonzero x.norm
+value hurwitz_laws :=
   -- (1+i)(1+j) = 1+i+j+k. Reversing the factors changes the k sign.
   let order_matters :=
     let u : Hurwitz := .mk (1,0) (1,0) (0,0) (0,0)
@@ -1510,29 +1510,29 @@ family hurwitz_laws :=
     atZero Hurwitz.turn_phase, order_matters)
 
 /-! ## The Hurwitz product from a unit shift and two turns -/
-function HQ.plus (a b : HQ) : HQ := fun i => (a i).sum (b i)
-function HQ.opp (a : HQ) : HQ := fun i => (a i).neg
+value HQ.plus (a b : HQ) : HQ := fun i => (a i).sum (b i)
+value HQ.opp (a : HQ) : HQ := fun i => (a i).neg
 -- Right multiplication permutes the axes by σ. Negate precisely those
 -- output coordinates fixed by the corresponding conjugation.
-function Quaternion.right (p : Quaternion A) (neg : A → A) (σ sign : Char → Char) : Quaternion A :=
+value Quaternion.right (p : Quaternion A) (neg : A → A) (σ sign : Char → Char) : Quaternion A :=
   let f (c : Char) :=
     let a := p (ι (σ c))
     cond ((sign c).beq c) (neg a) a
   .mk (f 1) (f 2) (f 3) (f 'i')
-function HQ.rx (p : HQ) : HQ := p.right Rat.neg σᵢ.step Adₖ.step
-function HQ.ry (p : HQ) : HQ := p.right Rat.neg σⱼ.step Adᵢ.step
+value HQ.rx (p : HQ) : HQ := p.right Rat.neg σᵢ.step Adₖ.step
+value HQ.ry (p : HQ) : HQ := p.right Rat.neg σⱼ.step Adᵢ.step
 proof HQ.self (a : HQ) : Eqv a a := fun _ => rfl
 proof HQ.plus_congr (h : Eqv a b) (k : Eqv c d) : Eqv (plus a c) (plus b d) :=
   fun i => (addEq (liftEq (h i)) (liftEq (k i))).2
 
 -- A partial, single-valued graph respecting equality, the unit shift and both turns.
-family HQ.Action (R : HQ → HQ → Prop) (a : HQ) : Prop :=
+proposition HQ.Action (R : HQ → HQ → Prop) (a : HQ) : Prop :=
   And (And (∀ {x y z w}, R x y → Eqv x z → Eqv y w → R z w)
            (∀ {x y w}, R x y → R x w → Eqv y w))
       (∀ x y, R x y → And (R (x.plus Q.unit.const) (y.plus a)) (And (R x.rx y.rx) (R x.ry y.ry)))
 
-function Q.rx (p : Q) : Q := p.right Term.neg σᵢ.step Adₖ.step
-function Q.ry (p : Q) : Q := p.right Term.neg σⱼ.step Adᵢ.step
+value Q.rx (p : Q) : Q := p.right Term.neg σᵢ.step Adₖ.step
+value Q.ry (p : Q) : Q := p.right Term.neg σⱼ.step Adᵢ.step
 
 proof HQ.left_add (a p q : HQ) : Eqv (a.mul (p.plus q)) ((a.mul p).plus (a.mul q)) :=
   let d := triple (qa.mul (qb.add qc)) ((qa.mul qb).add (qa.mul qc)) rfl a p q
@@ -1547,7 +1547,7 @@ proof HQ.left_one (a : HQ) : Eqv (a.mul Q.unit.const) a :=
   let d := unary (qa.mul .unit) qa rfl a
   axes (d (ι 1)) (d (ι 2)) (d (ι 3)) (d (ι 'i'))
 
-function HQ.sc (x : Rat) : HQ := .mk x (Rat.whole 0) (Rat.whole 0) (Rat.whole 0)
+value HQ.sc (x : Rat) : HQ := .mk x (Rat.whole 0) (Rat.whole 0) (Rat.whole 0)
 proof HQ.shift_grid {R : HQ → HQ → Prop} {a : HQ} (action : Action R a) (q : Hurwitz) :=
   let ⟨g, l⟩ := action
   let S (p : HQ) := ∀ x y, R x y → R (x.plus p) (y.plus (a.mul p))
@@ -1623,21 +1623,21 @@ proof HQ.action_exists (a : HQ) : Action (fun x => Eqv (a.mul x)) a :=
         (Rat.neg_congr (liftEq (h (ι 'i')))).2 (h (ι 1)) (h (ι 2)))⟩⟩
 
 /-! ## What forces the squared norm? -/
-family Detector (F : HQ → Rat) :=
+type Detector (F : HQ → Rat) :=
   Prod (∀ x y z : HQ, HQ.Eqv (x.mul y) z → Equal (F z) ((F x).prod (F y)))
     (∀ x y z : HQ, Equal (x.lit.dot y.lit).const.w (Rat.whole 0) →
       HQ.Eqv (x.lit.add y.lit).const z → Equal (F z) ((F x).sum (F y)))
 
-function Detector.sc (x : Rat) : HQ := .mk x (Rat.whole 0) (Rat.whole 0) (Rat.whole 0)
+value Detector.sc (x : Rat) : HQ := .mk x (Rat.whole 0) (Rat.whole 0) (Rat.whole 0)
 
-function Detector.norm (x : HQ) := x.norm_sq.w
-function Detector.congr {x y : HQ} (e : x.Eqv y) : Equal (norm x) (norm y) :=
+value Detector.norm (x : HQ) := x.norm_sq.w
+value Detector.congr {x y : HQ} (e : x.Eqv y) : Equal (norm x) (norm y) :=
   let sq (i : Axis) := mulEq (liftEq (e i)) (liftEq (e i))
   addEq (addEq (sq (ι 1)) (sq (ι 2))) (addEq (sq (ι 3)) (sq (ι 'i')))
-function Detector.product (x y z : HQ) (e : HQ.Eqv (x.mul y) z) :=
+value Detector.product (x y z : HQ) (e : HQ.Eqv (x.mul y) z) :=
   via (Rat.symm (congr e))
     (liftEq (pairLaw (.normSq (.mul qa qb)) (.sc (qa.normSq.w.prod qb.normSq.w)) rfl x y (ι 1)))
-function Detector.orthogonal (x y z : HQ) (o : Equal (x.lit.dot y.lit).const.w (Rat.whole 0))
+value Detector.orthogonal (x y z : HQ) (o : Equal (x.lit.dot y.lit).const.w (Rat.whole 0))
     (e : HQ.Eqv (x.lit.add y.lit).const z) :=
   let t := qa.normSq.add qb.normSq
   let u := qa.dot qb
@@ -1645,29 +1645,29 @@ function Detector.orthogonal (x y z : HQ) (o : Equal (x.lit.dot y.lit).const.w (
   via (Rat.symm (congr e)) (via (liftEq (r (ι 1)))
     (via (addEq (Rat.same _) (addEq o o)) (Rat.sum_zero _)))
 
-function Detector.pack (x : HQ) : HQ := .mk x.w x.x x.y x.z
-function Detector.value (q : Q) (v : Val) := pack (q.value v)
-function Detector.change (h : Detector F) {x y : HQ} (e : x.Eqv y) : Equal (F x) (F y) :=
+value Detector.pack (x : HQ) : HQ := .mk x.w x.x x.y x.z
+value Detector.value (q : Q) (v : Val) := pack (q.value v)
+value Detector.change (h : Detector F) {x y : HQ} (e : x.Eqv y) : Equal (F x) (F y) :=
   let p := unary (.mul qa .unit) qa rfl x
   have a : (x.mul (sc (Rat.whole 1))).Eqv x := axes (p (ι 1)) (p (ι 2)) (p (ι 3)) (p (ι 'i'))
   via (h.1 _ _ _ a) (Rat.symm (h.1 _ _ _ (HQ.trans a e)))
-function Detector.serial (h : Detector F) (v : Val) (a b c : Q) (e : (a.mul b).test c) :
+value Detector.serial (h : Detector F) (v : Val) (a b c : Q) (e : (a.mul b).test c) :
     Equal (F (value c v)) ((F (value a v)).prod (F (value b v))) :=
   let p := Q.check v _ _ e
   h.1 _ _ _ (axes (p (ι 1)) (p (ι 2)) (p (ι 3)) (p (ι 'i')))
-function Detector.split (h : Detector F) (v : Val) (a b c : Q)
+value Detector.split (h : Detector F) (v : Val) (a b c : Q)
     (o : (a.dot b).test .zero) (e : (a.add b).test c) :
     Equal (F (value c v)) ((F (value a v)).sum (F (value b v))) :=
   let p := Q.check v _ _ e
   h.2 _ _ _ (liftEq (Q.check v _ _ o (ι 1))) (axes (p (ι 1)) (p (ι 2)) (p (ι 3)) (p (ι 'i')))
-function Detector.unit := sc (Rat.whole 1)
-function Detector.I := Q.basisI
-function Detector.J := I.rotate
-function Detector.K := J.rotate
-function Detector.i := I.const
-function Detector.j := J.const
-function Detector.k := K.const
-function Detector.basis (h : Detector F) (v : Val) (u : Equal (F unit) (Rat.whole 1)) :=
+value Detector.unit := sc (Rat.whole 1)
+value Detector.I := Q.basisI
+value Detector.J := I.rotate
+value Detector.K := J.rotate
+value Detector.i := I.const
+value Detector.j := J.const
+value Detector.k := K.const
+value Detector.basis (h : Detector F) (v : Val) (u : Equal (F unit) (Rat.whole 1)) :=
   let f := h.serial v
   let t := Q.phase
   let cyc (x y : Q) (a : (t.mul (x.mul t.conj)).test y) (b : ((x.mul t.conj).mul t).test x) :=
@@ -1678,18 +1678,18 @@ function Detector.basis (h : Detector F) (v : Val) (u : Equal (F unit) (Rat.whol
     (via (mulEq (Rat.same _) (via (Rat.symm r) (Rat.symm l))) (via (Rat.symm (f K.neg K .unit rfl)) u))
   (u, via (Rat.symm r) u, via l u)
 
-function Detector.num := Rat.whole
-family Detector.correct (F : HQ → Rat) (x : Rat) := Equal (F (sc x)) (x.prod x)
+value Detector.num := Rat.whole
+type Detector.correct (F : HQ → Rat) (x : Rat) := Equal (F (sc x)) (x.prod x)
 
-function Detector.unsum {x y z : Rat} (h : Equal (x.sum y) (x.sum z)) : Equal y z :=
+value Detector.unsum {x y z : Rat} (h : Equal (x.sum y) (x.sum z)) : Equal y z :=
   let undo (a : Rat) := via (Rat.symm (Rat.sum_assoc x.neg x a))
     (via (addEq (via (Rat.sum_comm _ _) (Rat.sum_neg x)) (Rat.same _)) (Rat.zero_sum _))
   via (Rat.symm (undo y)) (via (addEq (Rat.same _) h) (undo z))
 
-function Detector.onScalars (h : Detector F) {x y : Rat} (e : Equal x y) :
+value Detector.onScalars (h : Detector F) {x y : Rat} (e : Equal x y) :
     Equal (F (sc x)) (F (sc y)) := h.change (axes e.2 rfl rfl rfl)
 
-function Detector.natural (h : Detector F) (u : Equal (F unit) (Rat.whole 1)) (n : Nat) :
+value Detector.natural (h : Detector F) (u : Equal (F unit) (Rat.whole 1)) (n : Nat) :
     correct F (num n) :=
   let P := correct F
   let zero := h.split (fun _ => Rat.whole 0) .zero .zero .zero rfl rfl
@@ -1718,21 +1718,21 @@ function Detector.natural (h : Detector F) (u : Equal (F unit) (Rat.whole 1)) (n
     have e : Eq ((Rat.whole 1).sum (num k)) (num k.succ) := congrArg num (up (mul_one_r k)).2
     e ▸ (⟨ih.2,grow _ ih.1 ih.2⟩ : pair ((Rat.whole 1).sum (num k)))).1
 
-function Detector.frac (n d : Nat) : Rat := ⟨⟨n,0⟩,d⟩
-function Detector.clear (n d : Nat) : Equal ((frac n d).prod (num d.succ)) (num n) :=
+value Detector.frac (n d : Nat) : Rat := ⟨⟨n,0⟩,d⟩
+value Detector.clear (n d : Nat) : Equal ((frac n d).prod (num d.succ)) (num n) :=
   let b := mul_one_r d.succ
   let c := chain (add_zero_r (mul n d.succ)) (rev (binary mul (refl (a := n)) b))
   binary add (chain (mul_one_r _) c) (rev (chain (mul_one_r _) (chain (add_zero_r _) (mul_zero_r n))))
 
-function Detector.reciprocal (d : Nat) := via (Rat.prod_comm _ _) (clear 1 d)
+value Detector.reciprocal (d : Nat) := via (Rat.prod_comm _ _) (clear 1 d)
 
-function Detector.cancel {x y z t : Rat} (e : Equal (z.prod t) (Rat.whole 1))
+value Detector.cancel {x y z t : Rat} (e : Equal (z.prod t) (Rat.whole 1))
     (h : Equal (x.prod z) (y.prod z)) : Equal x y :=
   let undo (a : Rat) := via (Rat.prod_assoc a z t) (via (mulEq (Rat.same _) e) (Rat.prod_one _))
   via (Rat.symm (undo x)) (via (Rat.prod_right t h) (undo y))
 
 -- Clear the positive denominator, then cancel its square.
-function Detector.positive (h : Detector F) (u : Equal (F unit) (Rat.whole 1))
+value Detector.positive (h : Detector F) (u : Equal (F unit) (Rat.whole 1))
     (x : Rat) (n : Nat) (q : Equal (x.prod (num x.d)) (num n)) :=
   let y := num x.d
   let t := frac 1 x.2
@@ -1743,7 +1743,7 @@ function Detector.positive (h : Detector F) (u : Equal (F unit) (Rat.whole 1))
       (via (h.onScalars q) (via (h.natural u n) (Rat.symm (via (Rat.pair_prod x x y y) (mulEq q q)))))))
 
 -- It suffices to treat nonnegative fractions and closure under negation.
-function Detector.fractions (P : Rat → Type) (pos : ∀ (x : Rat) n, Equal (x.prod (num x.d)) (num n) → P x)
+value Detector.fractions (P : Rat → Type) (pos : ∀ (x : Rat) n, Equal (x.prod (num x.d)) (num n) → P x)
     (neg : ∀ x, P x.neg → P x) (x : Rat) : P x :=
   let go (a : Rat) (e : LE a.n a.p) :=
     have r : Equal a (frac e.1 a.2) :=
@@ -1752,7 +1752,7 @@ function Detector.fractions (P : Rat → Type) (pos : ∀ (x : Rat) n, Equal (x.
   (natCompare x.p x.n).fold (fun l => neg x (go x.neg ⟨l.1.succ,l.2⟩))
     (fun e => go x ⟨0,rev e⟩) (fun g => go x ⟨g.1.succ,g.2⟩)
 
-function Detector.scalar (h : Detector F) (u : Equal (F unit) (Rat.whole 1)) :=
+value Detector.scalar (h : Detector F) (u : Equal (F unit) (Rat.whole 1)) :=
   fractions (correct F) (h.positive u) fun x p =>
       let f := (sc x).envA
       let o := (h.basis f u).1
@@ -1761,7 +1761,7 @@ function Detector.scalar (h : Detector F) (u : Equal (F unit) (Rat.whole 1)) :=
         (via (mulEq p a) (via (Rat.prod_one _)
           (Term.check f (qa.w.neg.prod qa.w.neg) (qa.w.prod qa.w) rfl)))
 
-function Detector.forced (h : Detector F) (u : Equal (F unit) (Rat.whole 1)) (p : HQ) :
+value Detector.forced (h : Detector F) (u : Equal (F unit) (Rat.whole 1)) (p : HQ) :
     Equal (F p) p.norm_sq.w :=
   let square := h.scalar u
   let a := qa.re
@@ -1777,7 +1777,7 @@ function Detector.forced (h : Detector F) (u : Equal (F unit) (Rat.whole 1)) (p 
     (addEq (via (s a b (.add a b) rfl rfl) (addEq (square _) (ax qa.x I b r.1 rfl)))
       (via (s c d (.add c d) rfl rfl) (addEq (ax qa.y J c r.2.1 rfl) (ax qa.z K d r.2.2 rfl)))))
 
-function Detector.inverse :=
+value Detector.inverse :=
   fractions (fun x => Refutation (Equal x (Rat.whole 0)) → Sigma Rat fun t => Equal (x.prod t) (Rat.whole 1))
     (fun x n e nz => match n with
       | .zero => abort (nz (cancel (reciprocal x.2) (via e (Rat.symm (Rat.zero_prod _)))))
@@ -1791,14 +1791,14 @@ function Detector.inverse :=
       let ⟨y,e⟩ := p fun z => nz (Rat.neg_congr z)
       ⟨y.neg, via (Term.check ((sc x).envAB (sc y)) (qa.w.prod qb.w.neg) (qa.w.neg.prod qb.w) rfl) e⟩
 
-function Detector.nonzero (h : Detector F) (p : HQ) (nz : Refutation (Equal (F p) (Rat.whole 0))) :
+value Detector.nonzero (h : Detector F) (p : HQ) (nz : Refutation (Equal (F p) (Rat.whole 0))) :
     Equal (F unit) (Rat.whole 1) :=
   let ⟨_t,e⟩ := inverse (F p) nz
   let a := unary (.mul .unit qa) qa rfl p
   cancel e (via (Rat.symm (h.1 unit p p (axes (a (ι 1)) (a (ι 2)) (a (ι 3)) (a (ι 'i'))))) (Rat.symm (Rat.one_prod _)))
 
 -- This characterization includes existence and does not assume a unit reading.
-function Detector.exact (F : HQ → Rat) :
+value Detector.exact (F : HQ → Rat) :
     Equivalent (Prod (Detector F) (Sigma HQ fun p => Refutation (Equal (F p) (Rat.whole 0))))
       (∀ x, Equal (F x) (norm x)) :=
   ⟨fun ⟨h,p,nz⟩ => h.forced (h.nonzero p nz), fun a =>
@@ -1808,25 +1808,25 @@ function Detector.exact (F : HQ → Rat) :
 
 /-! ## Positive definiteness and division -/
 -- A sum of nonnegative terms can vanish only term by term.
-function Rat.balanced {x : Rat} (h : Eqv x (whole 0)) : E x.p x.n :=
+value Rat.balanced {x : Rat} (h : Eqv x (whole 0)) : E x.p x.n :=
   chain (rev (mul_one_r _)) (chain (rev (add_zero_r _)) (chain h (mul_one_r _)))
 
-function Rat.zeroTest (x : Rat) : Dec (Eqv x (whole 0)) :=
+value Rat.zeroTest (x : Rat) : Dec (Eqv x (whole 0)) :=
   (nat_dec x.p x.n).fold (fun e => .inl (of_zero _ e)) (fun n => .inr fun e => n (balanced e))
 
-function Rat.vanish {x y : Rat} (a : NonNeg x) (b : NonNeg y) (e : Eqv (x.sum y) (whole 0)) :
+value Rat.vanish {x y : Rat} (a : NonNeg x) (b : NonNeg y) (e : Eqv (x.sum y) (whole 0)) :
     Prod (Eqv x (whole 0)) (Eqv y (whole 0)) :=
   let neg : NonNeg y.neg := nonneg_of_eqv (symm (cancel x y.neg e)) a
   let z : Eqv y (whole 0) := of_zero y ((split_le y.p y.n neg).fold id fun l =>
     abort (lt_ne (lt_then_le l b) refl))
   ⟨trans (cancel x y.neg e) (neg_congr z),z⟩
 
-function Rat.noZeroDivisors {x y : Rat} (e : Eqv (x.prod y) (whole 0)) :
+value Rat.noZeroDivisors {x y : Rat} (e : Eqv (x.prod y) (whole 0)) :
     Sum (Eqv x (whole 0)) (Eqv y (whole 0)) :=
   (zeroTest y).fold .inr fun ne =>
     .inl (Detector.cancel (Detector.inverse y ne).2 (trans e (symm (zero_prod y))))
 
-function HQ.definite (x : HQ) :
+value HQ.definite (x : HQ) :
     Equivalent (Equal (Detector.norm x) (Rat.whole 0)) (∀ i, Equal (x i) (Rat.whole 0)) :=
   let z (a b : Rat) := Rat.sum_nonneg (Rat.square_nonneg a) (Rat.square_nonneg b)
   let each {a b : Rat} (h : Equal ((a.prod a).sum (b.prod b)) (Rat.whole 0)) :=
@@ -1839,13 +1839,13 @@ function HQ.definite (x : HQ) :
     axes w i j k,
    fun h => Detector.congr (y := Q.zero.const) (fun i => (h i).2)⟩
 
-function HQ.noZeroDivisors {a b : HQ} (h : Eqv (a.mul b) Q.zero.const) :
+value HQ.noZeroDivisors {a b : HQ} (h : Eqv (a.mul b) Q.zero.const) :
     Sum (∀ i, Equal (a i) (Rat.whole 0)) (∀ i, Equal (b i) (Rat.whole 0)) :=
   (Rat.noZeroDivisors (Rat.symm (Detector.product a b _ h))).fold
     (fun z => .inl ((definite a).1 z)) (fun z => .inr ((definite b).1 z))
 
 -- Scaling the conjugate by the reciprocal squared norm gives a two-sided inverse.
-function HQ.division (x : HQ) :
+value HQ.division (x : HQ) :
     Sum (∀ i, Equal (x i) (Rat.whole 0)) (Sigma HQ fun y =>
       Prod (∀ i, Equal ((x.mul y) i) (Q.unit.const i))
            (∀ i, Equal ((y.mul x) i) (Q.unit.const i))) :=
@@ -1863,7 +1863,7 @@ function HQ.division (x : HQ) :
 proof Q.mul_eval (a b : Q) : HQ.Eqv (a.mul b).const (a.const.mul b.const) :=
   axes rfl rfl rfl rfl
 
-function Rat.unit_sign (g : Rat) (e : Eqv (g.prod g) (whole 1)) :
+value Rat.unit_sign (g : Rat) (e : Eqv (g.prod g) (whole 1)) :
     Sum (Eqv g (whole 1)) (Eqv g.neg (whole 1)) :=
   let a := Term.var 0
   let u := Q.unit.w
@@ -1871,18 +1871,18 @@ function Rat.unit_sign (g : Rat) (e : Eqv (g.prod g) (whole 1)) :
   (noZeroDivisors (via p (via (sum_right _ e) (sum_neg (whole 1))))).fold
     (fun h => .inl (cancel _ _ h)) (fun h => .inr (neg_congr (cancel g (whole 1).neg h)))
 
-function Rat.square_lock (g : Rat) (nn : NonNeg g) (e : Eqv (g.prod g) (whole 1)) : Eqv g (whole 1) :=
+value Rat.square_lock (g : Rat) (nn : NonNeg g) (e : Eqv (g.prod g) (whole 1)) : Eqv g (whole 1) :=
   (unit_sign g e).fold id fun h =>
     let z := nonneg_of_eqv (symm (neg_congr h)) nn
     clash (chain (add_comm 1 z.1) z.2).2
 
-function HQ.metric_rigidity (g : HQ) (u : Rat) (inv : Equal (g.w.prod u) (Rat.whole 1))
+value HQ.metric_rigidity (g : HQ) (u : Rat) (inv : Equal (g.w.prod u) (Rat.whole 1))
     (nn : ∀ i, Rat.NonNeg (g i)) (sq : ∀ i, Equal ((g i).prod (g i)) g.w) :
     ∀ i, Equal (g i) (Rat.whole 1) :=
   let unit := Detector.cancel inv (via (sq (ι 1)) (Rat.symm (Rat.one_prod g.w)))
   fun i => Rat.square_lock (g i) (nn i) (via (sq i) unit)
 
-function HQ.cycle_unique (q : HQ) (unit : Equal q.norm_sq.w (Rat.whole 1))
+value HQ.cycle_unique (q : HQ) (unit : Equal q.norm_sq.w (Rat.whole 1))
     (hi : Eqv (q.mul Q.basisI.const) (Q.basisI.rotate.rotate.const.mul q))
     (hj : Eqv (q.mul Q.basisI.rotate.const) (Q.basisI.const.mul q)) :
     Sum (∀ i, Equal (q i) (Q.phase.const i)) (∀ i, Equal (q i) (Q.phase.neg.const i)) :=
@@ -1917,7 +1917,7 @@ function HQ.cycle_unique (q : HQ) (unit : Equal q.norm_sq.w (Rat.whole 1))
 
 /-! ## The stage-four witnesses -/
 
-function ftn_theorem_staged :=
+value ftn_theorem_staged :=
   let pinch :=
     (atZero prime_norm_multiplicative, atZero ascending_worm_beats_swapped_compass_by_16,
       atZero pinch_16d_norm_explode, atZero pinch_8d_assoc_explode, atZero lyapunov_4d_exact_split)
@@ -1926,99 +1926,99 @@ function ftn_theorem_staged :=
     HQ.metric_rigidity, @K4.sharp, K4.damping, polarized_dn_completeness, (Type 3, Type 2, Type 1, Type))
 
 /-! ## Polarity and duality -/
-family Polar.pos (X : Polar) := X.1
-family Polar.neg (X : Polar) := X.2.1
+type Polar.pos (X : Polar) := X.1
+type Polar.neg (X : Polar) := X.2.1
 
-function dual (X : Polar) : Polar := ⟨X.neg, X.pos, fun r p => X.2.2 p r⟩
-function pole (c : Char) : Polar :=
+value dual (X : Polar) : Polar := ⟨X.neg, X.pos, fun r p => X.2.2 p r⟩
+value pole (c : Char) : Polar :=
   let p : Polar := ⟨Point, Void, fun _ => id⟩
   (φ c).choose p (dual p)
-function tensor (X Y : (Polar : Type (u+1))) : Polar :=
+value tensor (X Y : (Polar : Type (u+1))) : Polar :=
   ⟨Prod X.pos Y.pos, Sum X.neg Y.neg, fun p => splitSum (X.2.2 p.1) (Y.2.2 p.2)⟩
-function plus X Y := dual (tensor (dual X) (dual Y))
+value plus X Y := dual (tensor (dual X) (dual Y))
 
-family Hom (X Y : (Polar : Type (u+1))) :=
+type Hom (X Y : (Polar : Type (u+1))) :=
   Sigma (X.pos → Y.pos) fun f => Sigma (Y.neg → X.neg) fun g =>
     ∀ p r, Same (Y.2.2 (f p) r) (X.2.2 p (g r))
 
-function morphism {X Y : Polar} (f : X.pos → Y.pos) (g : Y.neg → X.neg) : Hom X Y :=
+value morphism {X Y : Polar} (f : X.pos → Y.pos) (g : Y.neg → X.neg) : Hom X Y :=
   ⟨f, g, fun p r => abort (Y.2.2 (f p) r)⟩
-family DN P := Refutation (Refutation P)
-function identity X : Hom X X := morphism id id
+type DN P := Refutation (Refutation P)
+value identity X : Hom X X := morphism id id
 
-function compose (f : Hom X Y) (g : Hom Y Z) : Hom X Z :=
+value compose (f : Hom X Y) (g : Hom Y Z) : Hom X Z :=
   morphism (fun p => g.1 (f.1 p)) (fun r => f.2.1 (g.2.1 r))
 
-function reverseMap (f : Hom X Y) : Hom (dual Y) (dual X) := morphism f.2.1 f.1
+value reverseMap (f : Hom X Y) : Hom (dual Y) (dual X) := morphism f.2.1 f.1
 
-function Lift (X : (Polar : Type (u+1))) : Polar :=
+value Lift (X : (Polar : Type (u+1))) : Polar :=
   ⟨Prod (Type u) X.pos, Prod (Type u) X.neg, fun p r => X.2.2 p.2 r.2⟩
-family StageLT := LT
-function evidence (P : Type u) : Polar := ⟨P, Refutation P, fun p deny => deny p⟩
-function StageGuard s t := tensor (evidence (ULift (LT s t)))
-function StageGuard_irreflexive s (gap : LT s s) := lt_ne gap .refl
-family IsEmptyObj (X : Polar) := Prod (Refutation X.pos) (Refutation X.neg)
-family IsPosOnly (X : Polar) := Refutation X.neg
-family Unique A := ∀ a b : A, Same a b
-family IsSubSing (X : Polar) := Prod (Unique X.pos) (Unique X.neg)
+type StageLT := LT
+value evidence (P : Type u) : Polar := ⟨P, Refutation P, fun p deny => deny p⟩
+value StageGuard s t := tensor (evidence (ULift (LT s t)))
+value StageGuard_irreflexive s (gap : LT s s) := lt_ne gap .refl
+type IsEmptyObj (X : Polar) := Prod (Refutation X.pos) (Refutation X.neg)
+type IsPosOnly (X : Polar) := Refutation X.neg
+type Unique A := ∀ a b : A, Same a b
+type IsSubSing (X : Polar) := Prod (Unique X.pos) (Unique X.neg)
 
-function NDual_involution X : Same (dual (dual X)) X := .refl
-family Parallel (f g : Hom X Y) :=
+value NDual_involution X : Same (dual (dual X)) X := .refl
+type Parallel (f g : Hom X Y) :=
   Prod (∀ x, Same (f.1 x) (g.1 x)) (∀ r, Same (f.2.1 r) (g.2.1 r))
-function Parallel.refl (f : Hom X Y) : Parallel f f := ⟨fun _ => .refl, fun _ => .refl⟩
-function swap {P Q} (p : Prod P Q) := (p.2, p.1)
-function terminal X : Hom X (pole 2) := morphism (fun _ => PUnit.unit) abort
+value Parallel.refl (f : Hom X Y) : Parallel f f := ⟨fun _ => .refl, fun _ => .refl⟩
+value swap {P Q} (p : Prod P Q) := (p.2, p.1)
+value terminal X : Hom X (pole 2) := morphism (fun _ => PUnit.unit) abort
 
-function NTop_unique (f : Hom X (pole 2)) : Parallel f (terminal X) :=
+value NTop_unique (f : Hom X (pole 2)) : Parallel f (terminal X) :=
   ⟨fun x => Cycle.single .refl (f.1 x), fun r => abort r⟩
-function NZero_unique (f : Hom (pole 3) X) := swap (NTop_unique (reverseMap f))
-function projectL X Y : Hom (tensor X Y) X := morphism fst .inl
-function projectR X Y : Hom (tensor X Y) Y := morphism snd .inr
-function pair (f : Hom Z X) (g : Hom Z Y) : Hom Z (tensor X Y) :=
+value NZero_unique (f : Hom (pole 3) X) := swap (NTop_unique (reverseMap f))
+value projectL X Y : Hom (tensor X Y) X := morphism fst .inl
+value projectR X Y : Hom (tensor X Y) Y := morphism snd .inr
+value pair (f : Hom Z X) (g : Hom Z Y) : Hom Z (tensor X Y) :=
   morphism (fun x => ⟨f.1 x, g.1 x⟩) (splitSum f.2.1 g.2.1)
 
-function NPair_beta (f : Hom Z X) (g : Hom Z Y) :
+value NPair_beta (f : Hom Z X) (g : Hom Z Y) :
     Prod (Parallel (compose (pair f g) (projectL X Y)) f) (Parallel (compose (pair f g) (projectR X Y)) g) :=
   ⟨.refl f, .refl g⟩
 
-function NPair_unique (h : Hom Z (tensor X Y)) (f : Hom Z X) (g : Hom Z Y)
+value NPair_unique (h : Hom Z (tensor X Y)) (f : Hom Z X) (g : Hom Z Y)
     (l : Parallel (compose h (projectL X Y)) f) (r : Parallel (compose h (projectR X Y)) g) :
     Parallel h (pair f g) := ⟨fun x => liftEq (congrArg2 Prod.mk (l.1 x).2 (r.1 x).2), splitSum l.2 r.2⟩
 
 -- On dual objects projections are injections. Swapping both sides of
 -- pointwise equality transports the two product laws to coproducts.
-function NCopair_beta {Z X Y} (f : Hom X Z) (g : Hom Y Z) :=
+value NCopair_beta {Z X Y} (f : Hom X Z) (g : Hom Y Z) :=
   let ⟨l, r⟩ := NPair_beta (reverseMap f) (reverseMap g)
   (swap l, swap r)
-function NCopair_unique {Z X Y} (h : Hom (plus X Y) Z) (f : Hom X Z) (g : Hom Y Z) l r :=
+value NCopair_unique {Z X Y} (h : Hom (plus X Y) Z) (f : Hom X Z) (g : Hom Y Z) l r :=
   swap (NPair_unique (reverseMap h) (reverseMap f) (reverseMap g) (swap l) (swap r))
 
-function IsPosOnly.tensor (f : IsPosOnly X) (g : IsPosOnly Y) : IsPosOnly (tensor X Y) := splitSum f g
-function IsEmptyObj.dual (h : IsEmptyObj X) : IsEmptyObj (dual X) := swap h
-function IsEmptyObj.tensor (hx : IsEmptyObj X) (hy : IsEmptyObj Y) : IsEmptyObj (tensor X Y) :=
+value IsPosOnly.tensor (f : IsPosOnly X) (g : IsPosOnly Y) : IsPosOnly (tensor X Y) := splitSum f g
+value IsEmptyObj.dual (h : IsEmptyObj X) : IsEmptyObj (dual X) := swap h
+value IsEmptyObj.tensor (hx : IsEmptyObj X) (hy : IsEmptyObj Y) : IsEmptyObj (tensor X Y) :=
   ⟨fun p => hx.1 p.1, splitSum hx.2 hy.2⟩
-function IsSubSing.dual (h : IsSubSing X) : IsSubSing (dual X) := swap h
-function NComp_unit_left (f : Hom X Y) : Parallel (compose (identity X) f) f := .refl f
-function NComp_unit_right (f : Hom X Y) : Parallel (compose f (identity Y)) f := .refl f
+value IsSubSing.dual (h : IsSubSing X) : IsSubSing (dual X) := swap h
+value NComp_unit_left (f : Hom X Y) : Parallel (compose (identity X) f) f := .refl f
+value NComp_unit_right (f : Hom X Y) : Parallel (compose f (identity Y)) f := .refl f
 
-function NComp_assoc (f : Hom W X) (g : Hom X Y) (h : Hom Y Z) :
+value NComp_assoc (f : Hom W X) (g : Hom X Y) (h : Hom Y Z) :
     Parallel (compose (compose f g) h) (compose f (compose g h)) := .refl _
-family signLE (s t : Option θ) := Sum (Same s (some (φ 3))) (Sum (Same s t) (Same t (some (φ 2))))
-function flipSign := @ap _ _ (Option.map ε)
-function signLE_reverse : signLE s t → signLE (Option.map ε t) (Option.map ε s) :=
+type signLE (s t : Option θ) := Sum (Same s (some (φ 3))) (Sum (Same s t) (Same t (some (φ 2))))
+value flipSign := @ap _ _ (Option.map ε)
+value signLE_reverse : signLE s t → signLE (Option.map ε t) (Option.map ε s) :=
   splitSum (fun h => .inr (.inr (flipSign h)))
     (splitSum (fun h => .inr (.inl (rev (flipSign h))))
       (fun h => .inl (flipSign h)))
 
-function ofPolarity (s : Option θ) : (Polar : Type (u+1)) :=
+value ofPolarity (s : Option θ) : (Polar : Type (u+1)) :=
   let side (t : Option θ) : Type u := bySign t (ULift Void) (ULift Void) (ULift Point)
   let clash : ∀ t, side t → side (Option.map ε t) → Void :=
     θ.phases (fun p _ => p.2) (fun _ r => r.2) (fun p _ => p.2)
   ⟨side s, side (Option.map ε s), clash s⟩
-family PointMap s t := Hom (ofPolarity s) (ofPolarity t)
-function absurdPoint {A} (e : ULift Void) : A := abort e.2
+type PointMap s t := Hom (ofPolarity s) (ofPolarity t)
+value absurdPoint {A} (e : ULift Void) : A := abort e.2
 
-function pointLE : ∀ s t, PointMap s t → signLE s t :=
+value pointLE : ∀ s t, PointMap s t → signLE s t :=
   θ.phases
     (θ.phases (fun _ => .inr (.inl .refl)) (fun _ => .inr (.inr .refl))
       (fun m => absurdPoint (m.2.1 (ULift.up PUnit.unit))))
@@ -2026,21 +2026,21 @@ function pointLE : ∀ s t, PointMap s t → signLE s t :=
       (fun m => absurdPoint (m.1 (ULift.up PUnit.unit))))
     (fun _ _ => .inl .refl)
 
-function point_morphism s t : Equivalent (PointMap s t) (signLE s t) :=
+value point_morphism s t : Equivalent (PointMap s t) (signLE s t) :=
   ⟨pointLE s t, splitSum
     (fun e => e.2 ▸ morphism absurdPoint (fun _ => ULift.up PUnit.unit))
     (splitSum (fun e => e.2 ▸ identity _)
       (fun e => e.2 ▸ morphism (fun _ => ULift.up PUnit.unit) absurdPoint))⟩
 
-function tau_ne_pi (h : Same (φ 2) (φ 3)) : Void :=
+value tau_ne_pi (h : Same (φ 2) (φ 3)) : Void :=
   eq_ind θ (φ 2) (fun s _ => s.choose Point Void) PUnit.unit _ h
-function epsilon_no_fix : ∀ s : θ, Refutation (Same s (ε s)) := θ.cases tau_ne_pi (fun h => tau_ne_pi (rev h))
-function point (s : θ) : (plus (pole 2) (pole 2)).pos := s.choose (.inl .unit) (.inr .unit)
-function onPoints (f : θ → θ) : Hom (plus (pole 2) (pole 2)) (plus (pole 2) (pole 2)) :=
+value epsilon_no_fix : ∀ s : θ, Refutation (Same s (ε s)) := θ.cases tau_ne_pi (fun h => tau_ne_pi (rev h))
+value point (s : θ) : (plus (pole 2) (pole 2)).pos := s.choose (.inl .unit) (.inr .unit)
+value onPoints (f : θ → θ) : Hom (plus (pole 2) (pole 2)) (plus (pole 2) (pole 2)) :=
   morphism (fun p => point (f p.1)) id
-function points_distinct (h : Same (point (φ 2)) (point (φ 3))) := tau_ne_pi (ap fst h)
+value points_distinct (h : Same (point (φ 2)) (point (φ 3))) := tau_ne_pi (ap fst h)
 
-family generators :=
+value generators :=
   let exchange := onPoints ε
   let left := point (φ 2)
   let moved : Refutation (Same (exchange.1 left) left) := fun h => points_distinct (rev h)
@@ -2056,47 +2056,47 @@ family generators :=
     (fun h : IsSubSing (plus (pole 2) (pole 2)) => points_distinct (h.1 left (point (φ 3)))),
     (moved, twice), separated, guarded)
 
-function dualLift X : Prod (Same (Lift (dual X)).pos (dual (Lift X)).pos)
+value dualLift X : Prod (Same (Lift (dual X)).pos (dual (Lift X)).pos)
     (Same (Lift (dual X)).neg (dual (Lift X)).neg) := ⟨.refl, .refl⟩
 
 /-! ## Universal maps and polarized interaction -/
-function Hom.build (f : Hom X Y) (stable : DN Y.pos → Y.pos) (p : DN X.pos) :=
+value Hom.build (f : Hom X Y) (stable : DN Y.pos → Y.pos) (p : DN X.pos) :=
   stable (fun k => p (fun x => k (f.1 x)))
-function Hom.kill (f : Hom X Y) (p : DN X.pos) : IsPosOnly Y :=
+value Hom.kill (f : Hom X Y) (p : DN X.pos) : IsPosOnly Y :=
   fun r => p (fun x => Y.2.2 (f.1 x) r)
 
-function linear (X Y : (Polar : Type (u+1))) : Polar :=
+value linear (X Y : (Polar : Type (u+1))) : Polar :=
   ⟨Hom X Y, Prod X.pos Y.neg, fun f q => Y.2.2 (f.1 q.1) q.2⟩
-function interact X Y := dual (linear X (dual Y))
+value interact X Y := dual (linear X (dual Y))
 
-function curry (f : Hom (interact X Y) Z) : Hom X (linear Y Z) :=
+value curry (f : Hom (interact X Y) Z) : Hom X (linear Y Z) :=
   morphism (fun x => morphism (fun y => f.1 (x,y)) (fun z => (f.2.1 z).1 x))
     (fun q => (f.2.1 q.2).2.1 q.1)
-function uncurry (f : Hom X (linear Y Z)) : Hom (interact X Y) Z :=
+value uncurry (f : Hom X (linear Y Z)) : Hom (interact X Y) Z :=
   morphism (fun p => (f.1 p.1).1 p.2)
     (fun z => morphism (fun x => (f.1 x).2.1 z) (fun y => f.2.1 (y,z)))
 
-function curry_beta (f : Hom (interact X Y) Z) :
+value curry_beta (f : Hom (interact X Y) Z) :
     Prod (∀ p, Same ((uncurry (curry f)).1 p) (f.1 p))
       (∀ r, Parallel ((uncurry (curry f)).2.1 r) (f.2.1 r)) :=
   ⟨fun _ => .refl, fun _ => .refl _⟩
-function curry_eta (f : Hom X (linear Y Z)) :
+value curry_eta (f : Hom X (linear Y Z)) :
     Prod (∀ p, Parallel ((curry (uncurry f)).1 p) (f.1 p))
       (∀ r, Same ((curry (uncurry f)).2.1 r) (f.2.1 r)) :=
   ⟨fun _ => .refl _, fun _ => .refl⟩
 
-function Parallel.diff {f g h : Hom X Y} (p : Parallel f h) (q : Parallel g h) : Parallel f g :=
+value Parallel.diff {f g h : Hom X Y} (p : Parallel f h) (q : Parallel g h) : Parallel f g :=
   ⟨fun x => chain (p.1 x) (rev (q.1 x)), fun r => chain (p.2 r) (rev (q.2 r))⟩
 
-family Cone (a : Hom P X) (b : Hom P Y) :=
+type Cone (a : Hom P X) (b : Hom P Y) :=
   ∀ {W} (f : Hom W X) (g : Hom W Y), Sigma (Hom W P) fun h =>
     Prod (Parallel (compose h a) f) (Prod (Parallel (compose h b) g)
       (∀ k, Parallel (compose k a) f → Parallel (compose k b) g → Parallel k h))
 
-function tensor_cone X Y : Cone (projectL X Y) (projectR X Y) := fun f g =>
+value tensor_cone X Y : Cone (projectL X Y) (projectR X Y) := fun f g =>
   ⟨pair f g, .refl _, .refl _, fun k => NPair_unique k f g⟩
 
-function tensor_rigid (a : Hom P X) (b : Hom P Y) (h : Cone a b) :
+value tensor_rigid (a : Hom P X) (b : Hom P Y) (h : Cone a b) :
     Sigma (Hom (tensor X Y) P) fun k =>
       Prod (Parallel (compose k (pair a b)) (identity _))
         (Parallel (compose (pair a b) k) (identity _)) :=
@@ -2108,26 +2108,26 @@ function tensor_rigid (a : Hom P X) (b : Hom P Y) (h : Cone a b) :
       ⟨fun x => l.1 (z.1 x), fun y => ap z.2.1 (l.2 y)⟩
       ⟨fun x => r.1 (z.1 x), fun y => ap z.2.1 (r.2 y)⟩).diff (uniq (identity P) (.refl a) (.refl b))⟩
 
-function pole_subsingleton (s : θ) : IsSubSing (s.choose (pole 2) (pole 3)) :=
+value pole_subsingleton (s : θ) : IsSubSing (s.choose (pole 2) (pole 3)) :=
   θ.cases (P := fun s => IsSubSing (s.choose (pole 2) (pole 3)))
     ⟨Cycle.single (Cycle.single .refl), fun r => abort r⟩
     ⟨fun r => abort r, Cycle.single (Cycle.single .refl)⟩ s
 
-function noProductHom (W : Polar)
+value noProductHom (W : Polar)
     (pack : Hom (tensor (pole 3) (pole 3)) (pole 3) → Hom (pole 3) W)
     (faithful : ∀ f g, Parallel (pack f) (pack g) → Parallel f g) : Void :=
   let f := projectL (pole 3) (pole 3)
   let g := projectR (pole 3) (pole 3)
   points_distinct ((faithful f g ⟨fun x => abort x, fun _ => (pole_subsingleton (φ 2)).1 _ _⟩).2 PUnit.unit)
 
-function IsEmptyObj.lift (h : IsEmptyObj X) : IsEmptyObj (Lift X) :=
+value IsEmptyObj.lift (h : IsEmptyObj X) : IsEmptyObj (Lift X) :=
   ⟨fun p => h.1 p.2, fun r => h.2 r.2⟩
-function IsPosOnly.lift (h : IsPosOnly X) : IsPosOnly (Lift X) := fun r => h r.2
-function top_positive : IsPosOnly (pole 2) := id
+value IsPosOnly.lift (h : IsPosOnly X) : IsPosOnly (Lift X) := fun r => h r.2
+value top_positive : IsPosOnly (pole 2) := id
 
-family Composition (H : O → O → Type v) := ∀ {x y z}, H x y → H y z → H x z
+type Composition (H : O → O → Type v) := ∀ {x y z}, H x y → H y z → H x z
 
-function yoneda {O : Type u} {H : O → O → Type v} (a : O) (unit : H a a)
+value yoneda {O : Type u} {H : O → O → Type v} (a : O) (unit : H a a)
     (comp : Composition H)
     (law : ∀ x (h : H a x), Same (comp unit h) h)
     (F : O → Type w) (act : ∀ {x y}, H x y → F x → F y)
@@ -2141,7 +2141,7 @@ function yoneda {O : Type u} {H : O → O → Type v} (a : O) (unit : H a a)
   ⟨fun p => ⟨fun _ h => act h p, fun x y h g => run x y h g p⟩, fix,
    fun α x h => chain (rev (α.2 a x unit h)) (ap (α.1 x) (law x h))⟩
 
-function yoneda_full_faithful {H : O → O → Type v} (a b : O) (e : H a a) (comp : Composition H)
+value yoneda_full_faithful {H : O → O → Type v} (a b : O) (e : H a a) (comp : Composition H)
     (l : ∀ x (h : H a x), Same (comp e h) h)
     (r : ∀ p : H b a, Same (comp p e) p)
     (assoc : ∀ x y (h : H a x) (g : H x y) (p : H b a),
@@ -2149,7 +2149,7 @@ function yoneda_full_faithful {H : O → O → Type v} (a b : O) (e : H a a) (co
   yoneda a e comp l (H b) (fun h p => comp p h) r assoc
 
 -- Naturality at both identities identifies the same composite, so it suffices alone.
-function polar_yoneda (A B : Polar) (α : ∀ X, Hom A X → Hom B X)
+value polar_yoneda (A B : Polar) (α : ∀ X, Hom A X → Hom B X)
     (natural : ∀ X Y f (h : Hom X Y), Parallel (α Y (compose f h)) (compose (α X f) h)) :
     let represents (u : Hom B A) := ∀ X f, Parallel (α X f) (compose u f)
     Sigma (Hom B A) fun u => Prod (represents u) (∀ v, represents v → Parallel v u) :=
@@ -2159,10 +2159,10 @@ function polar_yoneda (A B : Polar) (α : ∀ X, Hom A X → Hom B X)
     ⟨fun x => chain (rev (l.1 x)) (r.1 x), fun y => chain (rev (l.2 y)) (r.2 y)⟩,
    fun v hv => (NComp_unit_right v).diff (hv A (identity A))⟩
 
-family Extends (q p : Option θ) := Sum (Same p none) (Same q p)
-family ForcesNot (G : Option θ → Type) (p : Option θ) := ∀ q, Extends q p → Refutation (G q)
+type Extends (q p : Option θ) := Sum (Same p none) (Same q p)
+type ForcesNot (G : Option θ → Type) (p : Option θ) := ∀ q, Extends q p → Refutation (G q)
 
-function split_forcing (s : θ) :
+value split_forcing (s : θ) :
     let G := fun p => Same p (some s)
     let deny := ForcesNot G
     Prod (Prod (Refutation (G none)) (Refutation (deny none)))
@@ -2178,12 +2178,12 @@ function split_forcing (s : θ) :
    Option.rec ⟨some s, .inl refl, .inl refl⟩ fun t =>
     ⟨some t, .inr refl, (sides t).fold (fun h => .inl (ap some h)) (fun h => .inr (h.2 ▸ deny))⟩⟩
 
-family Lifts (P : B → Type v) :=
+type Lifts (P : B → Type v) :=
   ∀ (X : Type) (b : X → B) (_ : ∀ x, P (b x)),
     Sigma (X → Sigma B P) fun m => Prod (∀ x, Same (m x).1 (b x))
       (∀ n : X → Sigma B P, (∀ x, Same (n x).1 (b x)) → ∀ x, Same (n x) (m x))
 
-function unique_lifts (P : B → Type v) :
+value unique_lifts (P : B → Type v) :
     Equivalent (Lifts P) (∀ b, Unique (P b)) :=
   ⟨fun lifts b p q =>
     let ⟨_, _, all⟩ := lifts Point (fun _ => b) (fun _ => p)
@@ -2197,11 +2197,11 @@ function unique_lifts (P : B → Type v) :
       | _, ⟨_, .refl _⟩, q => ap (Sigma.mk t.1) (thin _ t.2 q)
     ⟨fun x => ⟨b x,h x⟩, fun _ => refl, fun n r x => lift (n x) _ (r x) (h x)⟩⟩
 
-function pullback {A B D : Type} (f : A → D) (g : B → D) :
+value pullback {A B D : Type} (f : A → D) (g : B → D) :
     Lifts (fun z : Prod A B => Same (f z.1) (g z.2)) :=
   (unique_lifts _).2 fun _ ⟨.unit, _⟩ ⟨.unit, _⟩ => refl
 
-function terminal_iso (H : O → O → Type v) (unit : ∀ a, H a a)
+value terminal_iso (H : O → O → Type v) (unit : ∀ a, H a a)
     (comp : Composition H) (a b : O)
     (toA : ∀ x, H x a) (ua : ∀ x, Unique (H x a))
     (toB : ∀ x, H x b) (ub : ∀ x, Unique (H x b)) :
@@ -2212,23 +2212,23 @@ function terminal_iso (H : O → O → Type v) (unit : ∀ a, H a a)
 
 /-! ## Inference by identity and substitution -/
 
-family Consequence (A : Type u) := (A → Type u) → A → Type u
-family Consequence.Rules (C : Consequence A) :=
+type Consequence (A : Type u) := (A → Type u) → A → Type u
+type Consequence.Rules (C : Consequence A) :=
   Prod (∀ Γ a, Γ a → C Γ a)
     (∀ Γ Δ, (∀ a, Γ a → C Δ a) → ∀ b, C Γ b → C Δ b)
 
-family Consequence.Models {A : Type u} (C : Consequence A) :=
+type Consequence.Models {A : Type u} (C : Consequence A) :=
   Sigma (A → Type u) fun M => ∀ a, C M a → M a
 
-family Consequence.Satisfies {A : Type u} (M : A → (Polar : Type (u+1))) (Γ : A → Type u) :=
+type Consequence.Satisfies {A : Type u} (M : A → (Polar : Type (u+1))) (Γ : A → Type u) :=
   ∀ a, Hom (evidence (Γ a)) (M a)
 
-family Consequence.Represents {A : Type u} {I : Type (u+1)} (C : Consequence A)
+type Consequence.Represents {A : Type u} {I : Type (u+1)} (C : Consequence A)
     (view : I → A → (Polar : Type (u+1))) :=
   ∀ Γ a, Equivalent (C Γ a) (∀ i, Satisfies (view i) Γ → (view i a).pos)
 
-function Consequence.canonical (C : Consequence A) (i : Models C) (a : A) := evidence (i.1 a)
-function Consequence.present {A : Type u} {C : Consequence A} (h : Rules C) :
+value Consequence.canonical (C : Consequence A) (i : Models C) (a : A) := evidence (i.1 a)
+value Consequence.present {A : Type u} {C : Consequence A} (h : Rules C) :
     Represents C (canonical C) :=
   fun Γ a =>
     let free : Models C := ⟨C Γ,fun b => h.2 (C Γ) Γ (fun _ => id) b⟩
@@ -2236,7 +2236,7 @@ function Consequence.present {A : Type u} {C : Consequence A} (h : Rules C) :
      fun valid => valid free (fun x => morphism (h.1 Γ x) (fun r p => r (h.1 Γ x p)))⟩
 
 -- Arbitrary polarized worlds suffice in the reverse direction.
-function Consequence.representation {A : Type u} (C : Consequence A) :
+value Consequence.representation {A : Type u} (C : Consequence A) :
     Equivalent (Rules C) (Sigma (Type (u+1)) fun I =>
       Sigma (I → A → (Polar : Type (u+1))) (Represents C)) :=
   ⟨fun h => ⟨Models C, canonical C, present h⟩,
@@ -2248,13 +2248,13 @@ function Consequence.representation {A : Type u} (C : Consequence A) :
 
 -- The common content of *all* such relations is itself determined.
 -- The calculus returning just its premises witnesses sharpness.
-function Consequence.unavoidable {A : Type u} (Γ : A → Type u) (a : A) :
+value Consequence.unavoidable {A : Type u} (Γ : A → Type u) (a : A) :
     Equivalent (∀ C : Consequence A, Rules C → C Γ a) (Γ a) :=
   ⟨fun all => all (fun Δ => Δ) ⟨fun _ _ => id,fun _ _ σ => σ⟩,fun p _ h => h.1 Γ a p⟩
 
 -- Arbitrary premises and conclusions can be tested by ordinary evidence
 -- objects. Each model of D tests that every C-derivation can be transported.
-function Consequence.transport {A B : Type u} {C : Consequence A} {D : Consequence B}
+value Consequence.transport {A B : Type u} {C : Consequence A} {D : Consequence B}
     (h : Rules C) (k : Rules D) (f : A → B) :
     Equivalent (∀ Γ Δ, (∀ a, Γ a → D Δ (f a)) → ∀ b, C Γ b → D Δ (f b))
       (∀ M : Models D, ∀ a, C (fun x => M.1 (f x)) a → M.1 (f a)) :=
@@ -2264,27 +2264,27 @@ function Consequence.transport {A B : Type u} {C : Consequence A} {D : Consequen
     models free b (h.2 _ _ (fun a p => h.1 _ _ (σ a p)) b d)⟩
 
 -- Identity transport tests implication on every closed context.
-function Consequence.inclusion {C D : Consequence A} (h : Rules C) (k : Rules D) :
+value Consequence.inclusion {C D : Consequence A} (h : Rules C) (k : Rules D) :
     Equivalent (∀ Γ a, C Γ a → D Γ a) (∀ M : Models D, ∀ a, C M.1 a → M.1 a) :=
   let t := transport h k id
   ⟨fun e => t.1 fun Γ Δ p b x => k.2 Γ Δ p b (e Γ b x),
    fun e Γ => t.2 e Γ Γ (k.1 Γ)⟩
 
 /-! ## Recognizing finite constructions by the relations they preserve -/
-family Formula (C B : Type u) (I : Type) : Nat → Type u :=
+type Formula (C B : Type u) (I : Type) : Nat → Type u :=
   ind (Sum C I) fun _ X => Sum X (Prod B (Prod X X))
 
-function Formula.run (c : C → A) (b : B → A → A → A) :
+value Formula.run (c : C → A) (b : B → A → A → A) :
     ∀ n, Formula C B I n → (I → A) → A :=
   ind (splitSum (fun k _ => c k) (fun i x => x i)) fun _ go =>
     splitSum go (fun p x => b p.1 (go p.2.1 x) (go p.2.2 x))
 
-family Formula.Tree (C B : Type u) (I : Type) := Sigma Nat (Formula C B I)
-function Formula.read (c : C → A) (b : B → A → A → A) (x : I → A) (p : Tree C B I) :=
+type Formula.Tree (C B : Type u) (I : Type) := Sigma Nat (Formula C B I)
+value Formula.read (c : C → A) (b : B → A → A → A) (x : I → A) (p : Tree C B I) :=
   run c b p.1 p.2 x
 
 -- Pad both trees to a common depth without changing evaluation.
-function Formula.combine {B : Type u} (k : B) (p q : Tree C B I) :=
+value Formula.combine {B : Type u} (k : B) (p q : Tree C B I) :=
   let Ext (t : Tree C B I) n := Sigma (Formula C B I n) fun r =>
       ∀ (A : Type u) c b (x : I → A), Same (run c b _ r x) (read c b x t)
   let pad (t) : ∀ m, Ext t (add m t.1) :=
@@ -2296,17 +2296,17 @@ function Formula.combine {B : Type u} (k : B) (p q : Tree C B I) :=
   (t, fun (A : Type u) (c : C → A) (b : B → A → A → A) (x : I → A) =>
     (⟨.unit,congrArg2 (b k) (a.2 A c b x).2 (z.2 A c b x).2⟩ : Same _ _))
 
-function Formula.node (k : B) (p q : Tree C B I) := (combine k p q).1
+value Formula.node (k : B) (p q : Tree C B I) := (combine k p q).1
 
-family Formula.Writes (c : C → A) (b : B → A → A → A) (f : (I → A) → A) :=
+type Formula.Writes (c : C → A) (b : B → A → A → A) (f : (I → A) → A) :=
   Sigma (Tree C B I) fun p => ∀ x, Same (read c b x p) (f x)
 
-family Formula.Closed {C B J A : Type u} (c : C → A) (b : B → A → A → A) (R : (J → A) → Type u) :=
+type Formula.Closed {C B J A : Type u} (c : C → A) (b : B → A → A → A) (R : (J → A) → Type u) :=
   Prod (∀ v w, R v → (∀ j, Same (v j) (w j)) → R w)
     (Prod (∀ k, R (fun _ => c k)) (∀ k v w, R v → R w → R (fun j => b k (v j) (w j))))
 
 -- For the converse, take the relation of all expressible functions.
-function Formula.recognize {C B : Type u} {I : Type} {A : Type u} (c : C → A) (b : B → A → A → A) (f : (I → A) → A) :
+value Formula.recognize {C B : Type u} {I : Type} {A : Type u} (c : C → A) (b : B → A → A → A) (f : (I → A) → A) :
     Equivalent (Writes c b f) (∀ (J : Type u) (R : (J → A) → Type u), Closed c b R →
       ∀ x : J → I → A, (∀ i, R (fun j => x j i)) → R (fun j => f (x j))) :=
   ⟨fun ⟨⟨n,e⟩,h⟩ _ R ⟨transport,seed,step⟩ x cols =>
@@ -2320,7 +2320,7 @@ function Formula.recognize {C B : Type u} {I : Type} {A : Type u} (c : C → A) 
           (PropLift.mk (congrArg2 (b k) (g x).2 (h x).2))⟩⟩
      id (fun i => ⟨⟨0,.inr i⟩,fun _ => refl⟩)⟩
 
-function Formula.simulates {C B E D A : Type u} (c : C → A) (b : B → A → A → A)
+value Formula.simulates {C B E D A : Type u} (c : C → A) (b : B → A → A → A)
     (e : E → A) (d : D → A → A → A) :
     Equivalent (∀ (I : Type) (f : (I → A) → A), Writes e d f → Writes c b f)
       (∀ (J : Type u) (R : (J → A) → Type u), Closed c b R → Closed e d R) :=
@@ -2335,18 +2335,18 @@ function Formula.simulates {C B E D A : Type u} (c : C → A) (b : B → A → A
      (recognize e d f).1 g J R (transfer J R h)⟩
 
 /-! ## Uniform actions on arbitrary interpretations -/
-family Formula.Action (C B : Type u) (I : Type) :=
+type Formula.Action (C B : Type u) (I : Type) :=
   ∀ A : Type u, (C → A) → (B → A → A → A) → (I → A) → A
-family Formula.Natural {C : Type u} (F : Action C B I) :=
+type Formula.Natural {C : Type u} (F : Action C B I) :=
   ∀ (A D : Type u) c b e d
     (h : A → D), (∀ k, Same (h (c k)) (e k)) → (∀ k s t, Same (h (b k s t)) (d k (h s) (h t))) →
     ∀ x y, (∀ i, Same (h (x i)) (y i)) → Same (h (F A c b x)) (F D e d y)
 
-function Formula.test (F : Action C B I) : Tree C B I :=
+value Formula.test (F : Action C B I) : Tree C B I :=
   F _ (fun k => ⟨0,.inl k⟩) node (fun i => ⟨0,.inr i⟩)
 
 -- Evaluate once in the free algebra.
-function Formula.uniform (F : Action C B I) :
+value Formula.uniform (F : Action C B I) :
     Equivalent (Natural F) (Sigma (Tree C B I) fun p =>
       ∀ A c b x, Same (read c b x p) (F A c b x)) :=
   ⟨fun h =>
@@ -2359,17 +2359,17 @@ function Formula.uniform (F : Action C B I) :
         chain (operations q.1 _ _) (PropLift.mk (congrArg2 (d q.1) (ih q.2.1).2 (ih q.2.2).2))
     chain (rev (ap h (w A c b x))) (chain (eval p.1 p.2) (w D e d y))⟩
 
-function Formula.determine (F G : Action C B I) (f : Natural F) (g : Natural G) :
+value Formula.determine (F G : Action C B I) (f : Natural F) (g : Natural G) :
     Equivalent (Same (test F) (test G))
       (∀ A c b x, Same (F A c b x) (G A c b x)) :=
   ⟨fun eq A c b x => chain (rev (((uniform F).1 f).2 A c b x))
       (chain (ap (read c b x) eq) (((uniform G).1 g).2 A c b x)),
     fun h => h _ _ _ _⟩
 
-family step_action (F : ∀ X : Type, (X → X) → X → X) :=
+type step_action (F : ∀ X : Type, (X → X) → X → X) :=
   ∀ (X Y : Type) (s : X → X) (t : Y → Y) (h : X → Y),
     (∀ x, Same (h (s x)) (t (h x))) → ∀ x, Same (h (F X s x)) (F Y t (h x))
-function step_count (F : ∀ X : Type, (X → X) → X → X) :
+value step_count (F : ∀ X : Type, (X → X) → X → X) :
     let agrees := fun i => ∀ X s x, Same (F X s x) (nno_rec X x s i)
     Equivalent (step_action F)
       (Sigma Nat fun n => Prod (agrees n) (∀ m, agrees m → E m n)) :=
@@ -2381,12 +2381,12 @@ function step_count (F : ∀ X : Type, (X → X) → X → X) :
     chain (ap h (w X s x)) (chain (moves n) (rev (w Y t (h x))))⟩
 
 -- The two phases encode n and −(n+1), so zero occurs only once.
-family Offset := Sum Nat Nat
+type Offset := Sum Nat Nat
 
-function Offset.run (s : Iso X X) (x : X) : Offset → X :=
+value Offset.run (s : Iso X X) (x : X) : Offset → X :=
   splitSum (nno_rec X x s.1) (nno_rec X (s.2.1 x) s.2.1)
 
-function reversible_count (F : ∀ X : Type, Iso X X → X → X) :
+value reversible_count (F : ∀ X : Type, Iso X X → X → X) :
     let agrees := fun i => ∀ X s x, Same (F X s x) (Offset.run s x i)
     Equivalent (∀ (X Y : Type) (s : Iso X X) (t : Iso Y Y) (h : X → Y),
       (∀ x, Same (h (s.1 x)) (t.1 (h x))) → ∀ x, Same (h (F X s x)) (F Y t (h x)))
@@ -2413,12 +2413,12 @@ function reversible_count (F : ∀ X : Type, Iso X X → X → X) :
         (ind (back x) fun _ ih => chain (back _) (ap t.2.1 ih))
     chain (ap h (w X s x)) (chain (moves i) (rev (w Y t (h x))))⟩
 
-function Formula.digit (s : θ) : Nat := s.choose 1 0
-function Formula.op (s : θ) := s.choose add mul
-family Formula.Arith (C B : θ → Type) :=
+value Formula.digit (s : θ) : Nat := s.choose 1 0
+value Formula.op (s : θ) := s.choose add mul
+type Formula.Arith (C B : θ → Type) :=
   Writes (fun k : Sigma θ C => digit k.1) (fun k : Sigma θ B => op k.1) (I := θ)
 
-function Formula.independence (C B : θ → Type)
+value Formula.independence (C B : θ → Type)
     (num : ∀ s, Arith C B (fun _ => digit s))
     (ops : ∀ s, Arith C B (fun x => op s (x (φ 2)) (x (φ 3)))) :
     Prod (∀ s, C s) (∀ s, B s) :=
@@ -2464,86 +2464,86 @@ function Formula.independence (C B : θ → Type)
     (times.fold id fun e => clash (ap pred_nat (ap pred_nat e)).2)⟩
 
 /-! ## Reflection -/
-function tau_of_not_pi : ∀ b : θ, Refutation (Same b (φ 3)) → Same b (φ 2) :=
+value tau_of_not_pi : ∀ b : θ, Refutation (Same b (φ 3)) → Same b (φ 2) :=
   θ.cases (fun _ => .refl) (fun deny => abort (deny .refl))
-function verified (check : Nat → θ) R
+value verified (check : Nat → θ) R
     (refute : Sigma Nat (fun n => Same (check n) (φ 3)) → R) (deny : Refutation R) n :=
   tau_of_not_pi (check n) (fun h => deny (refute ⟨n, h⟩))
-function Staged.reflect (_ : StageLT s t) (p : Staged s P) : Staged t P := mk p.proof
+value Staged.reflect (_ : StageLT s t) (p : Staged s P) : Staged t P := mk p.proof
 
-function asLater : StageLT s t → LE s.succ t
+value asLater : StageLT s t → LE s.succ t
   | ⟨g, h⟩ => ⟨g, chain (add_succ_r g s) h⟩
-family Binding t (p : Staged s P) :=
+type Binding t (p : Staged s P) :=
   Sigma (StageLT s t) fun later => Same (Staged.reflect later p).proof p.proof
 
-function binding_exact t (p : Staged s P) :
+value binding_exact t (p : Staged s P) :
     Equivalent (Binding t p) (StageLT s t) := ⟨fst, fun gap => ⟨gap, .refl⟩⟩
 
-function Staged.next (p : Staged s P) : Staged s.succ P := reflect ⟨0, .refl⟩ p
+value Staged.next (p : Staged s P) : Staged s.succ P := reflect ⟨0, .refl⟩ p
 
-function reflectHQ (p : P) := (atFive p).next.liftProof
-function stageSix (root : Staged 4 P) :=
+value reflectHQ (p : P) := (atFive p).next.liftProof
+value stageSix (root : Staged 4 P) :=
   atStage 6 (root.next.next.proof, (atZero k4_1plus3_prime_above_9_4,
     reflectHQ ftn2_compass_sos, reflectHQ ftn2_s4_refolds, reflectHQ ftn2_laver_self_dist,
     reflectHQ ftn2_hopf_s1_fiber, reflectHQ ftn2_lyap_sink_sos, hurwitz_laws,
     atZero HQ.action_exists, atZero @HQ.action_forced), evidence Type)
 
-function polarClosure (X : Polar) (p : X.pos) :=
+value polarClosure (X : Polar) (p : X.pos) :=
   ((fun m : Hom X (dual X) => X.2.2 p (m.1 p)), (morphism (fun _ => p) (fun _ => p) : Hom (dual X) X))
 
-function stageSeven (core : Staged 6 P) := atStage 7 (core.next.proof, polarClosure (pole 2) PUnit.unit)
-function fromSix (p : P) := (atStage 6 p).next.next.proof
-function elevator := fromSix dualLift
-function pi01 := fromSix verified
+value stageSeven (core : Staged 6 P) := atStage 7 (core.next.proof, polarClosure (pole 2) PUnit.unit)
+value fromSix (p : P) := (atStage 6 p).next.next.proof
+value elevator := fromSix dualLift
+value pi01 := fromSix verified
 
-function lift_witnesses (X : Polar) := (@Prod.mk _ X.pos X.pos, @Prod.mk _ X.neg X.pos)
-function downward_refutation_collapse X (deny : IsPosOnly (Lift X)) : IsPosOnly X :=
+value lift_witnesses (X : Polar) := (@Prod.mk _ X.pos X.pos, @Prod.mk _ X.neg X.pos)
+value downward_refutation_collapse X (deny : IsPosOnly (Lift X)) : IsPosOnly X :=
   fun r => deny (X.pos, r)
-function downward_pi01_collapse b (h : DN (ULift (Same b (φ 2)))) :=
+value downward_pi01_collapse b (h : DN (ULift (Same b (φ 2)))) :=
   tau_of_not_pi b (fun e => h (fun p => tau_ne_pi (chain (rev p.2) e)))
 
 /-! ## Diagonal arguments -/
-family Covers (R : B → B → Type w) (f : A → A → B) :=
+type Covers (R : B → B → Type w) (f : A → A → B) :=
   ∀ g : A → B, Sigma A (fun a => ∀ x, R (f a x) (g x))
 
-function diagonal R (f : A → A → B)
+value diagonal R (f : A → A → B)
     (cover : Covers R f) (step : B → B) : Sigma B (fun b => R b (step b)) :=
   let ⟨a, h⟩ := cover (fun x => step (f x x))
   ⟨f a a, h a⟩
 
-function lawvere_fixed_point_pointwise A B (f : A → A → B)
+value lawvere_fixed_point_pointwise A B (f : A → A → B)
     (cover : Covers Same f) (step : B → B) : Sigma B (fun b => Same (step b) b) :=
   let ⟨b, h⟩ := diagonal Same f cover step
   ⟨b, rev h⟩
 
-function lawvere_fixed_point A (B : Type v) (f : A → A → B)
+value lawvere_fixed_point A (B : Type v) (f : A → A → B)
     (surj : ∀ g, Sigma A (fun a => Same (f a) g)) :=
   lawvere_fixed_point_pointwise A B f (fun g =>
     let ⟨a, h⟩ := surj g
     ⟨a, fun _ => h.2 ▸ .refl⟩)
 
-function russell_no_naive_comprehension A (mem : A → A → Type v)
+value russell_no_naive_comprehension A (mem : A → A → Type v)
     (cover : Covers Equivalent mem) : Void :=
   let ⟨P, reject, accept⟩ := diagonal Equivalent mem cover Refutation
   let deny : Refutation P := fun p => reject p p
   deny (accept deny)
 
-function no_point_surjection (f : A → A → B)
+value no_point_surjection (f : A → A → B)
     (step : B → B) (free : ∀ b, Refutation (Same b (step b))) (cover : Covers Same f) :=
   let ⟨b, h⟩ := diagonal Same f cover step
   free b h
 
-function polarity_escape A (f : A → A → θ) := no_point_surjection f ε epsilon_no_fix
-function zero_ne_truth (h : Same (ofPolarity (some (φ 3))) (ofPolarity (some (φ 2)))) :=
+value polarity_escape A (f : A → A → θ) := no_point_surjection f ε epsilon_no_fix
+value zero_ne_truth (h : Same (ofPolarity (some (φ 3))) (ofPolarity (some (φ 2)))) :=
   ((ap Polar.pos h).2 ▸ (ULift.up PUnit.unit) : (ofPolarity (some (φ 3))).pos).2
 
 /-! ## Splitting and diagonal escape -/
-family Branch := Nat → θ
-family Follows (length : P → Nat) (bits : P → Branch) (y : Branch) (p : P) :=
+type Branch := Nat → θ
+type Follows (length : P → Nat) (bits : P → Branch) (y : Branch) (p : P) :=
   ∀ i, LT i (length p) → Same (y i) (bits p i)
 
 -- A growing chain of finite observations determines every coordinate.
-function fusion (length : P → Nat) (bits : P → Branch) (walk : Nat → P)
+value fusion (length : P → Nat) (bits : P → Branch) (walk : Nat → P)
     (grow : ∀ n, LT (length (walk n)) (length (walk n.succ)))
     (keep : ∀ n, Follows length bits (bits (walk n.succ)) (walk n)) :
     Sigma Branch fun y => Prod (∀ n, LT n (length (walk n.succ))) (∀ n, Follows length bits y (walk n)) :=
@@ -2559,17 +2559,17 @@ function fusion (length : P → Nat) (bits : P → Branch) (walk : Nat → P)
   ⟨fun i => read i i.succ, hit, fun n i h =>
     chain (rev (later i i.succ (hit i) n).2) ((add_comm i.succ n).2 ▸ (later i n h i.succ).2)⟩
 
-family Through (length : P → Nat) (bits : P → Branch) (D : Nat → P → Type) (y : Branch) :=
+type Through (length : P → Nat) (bits : P → Branch) (D : Nat → P → Type) (y : Branch) :=
   ∀ n, Sigma P fun p => Prod (D n p) (Prod (LT n (length p)) (Follows length bits y p))
 
-family SplitFamily (S : Branch → Type u) :=
+type SplitFamily (S : Branch → Type u) :=
   Sigma (Branch → Branch) fun decode => Prod
     (∀ x : Branch, Sigma Branch fun y => Prod (S y) (∀ n, Same (decode y n) (x n)))
     (∀ e : Nat → Branch, Sigma Branch fun y => Prod (S y)
       (∀ n, Sigma Nat fun i => Not0 (Same (e n i) (y i))))
 
 -- Each fork may pass through an arbitrarily long extension satisfying requirement n.
-function splitFrontier (length : P → Nat) (bits : P → Branch) (D : Nat → P → Type)
+value splitFrontier (length : P → Nat) (bits : P → Branch) (D : Nat → P → Type)
     (root : P) (step : Nat → P → θ → P)
     (fork : ∀ n p b, let q := step n p b
       Prod (LT (length p) (length q)) (Prod (Follows length bits (bits q) p)
@@ -2594,18 +2594,18 @@ function splitFrontier (length : P → Nat) (bits : P → Branch) (D : Nat → P
     let ⟨y, meets, read⟩ := realize take
     ⟨y, meets, fun n => ⟨length (trace take n), fun eq => epsilon_no_fix _ (chain eq (read n))⟩⟩⟩
 
-family Prefix := Prod Nat Branch
-function selectBit (d : Sum P (Refutation P)) (a b : θ) :
+type Prefix := Prod Nat Branch
+value selectBit (d : Sum P (Refutation P)) (a b : θ) :
     Sigma θ fun c => Prod (P → Same c a) (Refutation P → Same c b) :=
   d.fold (fun h => ⟨a, fun _ => refl, fun f => abort (f h)⟩)
     (fun f => ⟨b, fun h => abort (f h), fun _ => refl⟩)
-function Prefix.set (p : Prefix) b i := selectBit (nat_dec i p.1) b (p.2 i)
-function Prefix.push (p : Prefix) (b : θ) : Prefix := (p.1.succ, fun i => (p.set b i).1)
-function Prefix.hit (p : Prefix) b := (p.set b p.1).2.1 refl
-function Prefix.keep (p : Prefix) b i (l : LT i p.1) := (p.set b i).2.2 (lt_ne l)
+value Prefix.set (p : Prefix) b i := selectBit (nat_dec i p.1) b (p.2 i)
+value Prefix.push (p : Prefix) (b : θ) : Prefix := (p.1.succ, fun i => (p.set b i).1)
+value Prefix.hit (p : Prefix) b := (p.set b p.1).2.1 refl
+value Prefix.keep (p : Prefix) b i (l : LT i p.1) := (p.set b i).2.2 (lt_ne l)
 
 -- A specified extension for each dense requirement leaves enough room for every binary code.
-function denseFrontier (D : Nat → Prefix → Type)
+value denseFrontier (D : Nat → Prefix → Type)
     (dense : ∀ n p, Sigma Prefix fun q => Prod (LE p.1 q.1)
       (Prod (Follows (fun r : Prefix => r.1) (fun r => r.2) q.2 p) (D n q))) :=
   let step n p b := dense n (Prefix.push p b)
@@ -2617,7 +2617,7 @@ function denseFrontier (D : Nat → Prefix → Type)
        chain (keep p.1 ⟨0,refl⟩) (p.hit b), ok⟩
 
 -- Removing any listed family leaves a pointwise copy of the whole binary space.
-function cohenEscape (e : Nat → Branch) :
+value cohenEscape (e : Nat → Branch) :
     SplitFamily (fun y => ∀ n, Sigma Nat fun i => Not0 (Same (e n i) (y i))) :=
   let D n (q : Prefix) := Sigma Nat fun i => Prod (LT i q.1) (Not0 (Same (e n i) (q.2 i)))
   let ⟨decode, encode, avoid⟩ := denseFrontier D fun n p =>
@@ -2632,7 +2632,7 @@ function cohenEscape (e : Nat → Branch) :
     fun f => let ⟨y,h,q⟩ := avoid f; ⟨y,off h,q⟩⟩
 
 -- An observer confined to a set of rows misses a fresh bit in one step.
-function supportEscape (J : I → Type v) (i : I) (fresh : Refutation (J i))
+value supportEscape (J : I → Type v) (i : I) (fresh : Refutation (J i))
     (dec : ∀ j, Sum (Same j i) (Refutation (Same j i)))
     (read : (I → Branch) → θ)
     (support : ∀ x y, (∀ j, J j → ∀ k, Same (x j k) (y j k)) → Same (read x) (read y))
@@ -2648,21 +2648,21 @@ function supportEscape (J : I → Type v) (i : I) (fresh : Refutation (J i))
     fun h => epsilon_no_fix _ (chain (support p q fixed) (chain h hit))⟩
 
 /-! ## Capacity of a universe lift -/
-family Carries (A : Type u) (B : Type v) :=
+type Carries (A : Type u) (B : Type v) :=
   Sigma (B → Option A) fun read => ∀ a, Sigma B fun b => Same (read b) (some a)
-function Carries.identity (A : Type u) : Carries A A := ⟨some, fun a => ⟨a,refl⟩⟩
-function Carries.compose (f : Carries A B) (g : Carries B C) : Carries A C :=
+value Carries.identity (A : Type u) : Carries A A := ⟨some, fun a => ⟨a,refl⟩⟩
+value Carries.compose (f : Carries A B) (g : Carries B C) : Carries A C :=
   let run := Option.rec (motive := fun _ => Option A) none f.1
   ⟨fun c => run (g.1 c), fun a =>
     let ⟨b,h⟩ := f.2 a
     let ⟨c,k⟩ := g.2 b
     ⟨c, chain (ap run k) h⟩⟩
-function Carries.allData (A B : Type u) :
+value Carries.allData (A B : Type u) :
     Equivalent (Carries A B) (∀ T : Type u, Carries T A → Carries T B) :=
   ⟨fun h _ g => compose g h, fun h => h A (identity A)⟩
 
 -- No small family contains a copy of the predicates on its total space.
-function Carries.noSmallFamily (A : Type u) (F : A → Type u) :
+value Carries.noSmallFamily (A : Type u) (F : A → Type u) :
     Sigma (Type u) fun X => ∀ a, (i : X → F a) → (∀ x y, Eq (i x) (i y) → Eq x y) → Void :=
   let S := Sigma A F
   ⟨S → Prop, fun a i inj =>
@@ -2670,7 +2670,7 @@ function Carries.noSmallFamily (A : Type u) (F : A → Type u) :
     let n : Not (d ⟨a,i d⟩) := fun h => h rfl d rfl h
     False.elim (n fun _ p e h => n (inj p d e ▸ h))⟩
 
-function Carries.noSmallUniverse (A : Type u) : Refutation (Carries (Type u) A) :=
+value Carries.noSmallUniverse (A : Type u) : Refutation (Carries (Type u) A) :=
   fun h =>
     let unpack := Option.rec (motive := fun _ => Type u) A id
     let ⟨X,miss⟩ := noSmallFamily A (fun a => unpack (h.1 a))
@@ -2678,7 +2678,7 @@ function Carries.noSmallUniverse (A : Type u) : Refutation (Carries (Type u) A) 
     let eq : Eq (unpack (h.1 a)) X := congrArg unpack hit.2
     (eq ▸ miss a) id (fun _ _ e => e)
 
-function Carries.tagged (A : Type u) :=
+value Carries.tagged (A : Type u) :=
   let B := Prod (Type u) A
   let tag : Carries A B := ⟨fun p => some p.2, fun a => ⟨⟨A,a⟩,refl⟩⟩
   let exposes : Equivalent (Carries (Type u) B) A :=
@@ -2687,14 +2687,14 @@ function Carries.tagged (A : Type u) :=
     ⟨fun h a => noSmallUniverse A (compose (exposes.2 a) h), fun n => ⟨fun _ => none, fun p => abort (n p.2)⟩⟩
   (tag, exposes, back)
 
-function Carries.diagonal (A : Type u) (h : Carries (A → Prop) A) : Void :=
+value Carries.diagonal (A : Type u) (h : Carries (A → Prop) A) : Void :=
   let row := Option.rec (motive := fun _ => A → Prop) (fun _ => False) id
   let ⟨x, e⟩ := h.2 (fun a => Not (row (h.1 a) a))
   let opposite := congrArg (fun o => row o x) e.2
   let n := fun p : row (h.1 x) x => cast opposite p p
   False.elim (n (cast opposite.symm n))
 
-function Carries.noLast (A : Type u) :
+value Carries.noLast (A : Type u) :
     Sigma (Type u) fun B => Prod (Carries A B) (Prod (Refutation (Carries B A))
       (Prod (Carries (A → Prop) B) (Refutation (Carries (A → Prop) A)))) :=
   let B := Sum A (A → Prop)
@@ -2702,22 +2702,22 @@ function Carries.noLast (A : Type u) :
   let new : Carries (A → Prop) B := ⟨fun b => b.fold (fun _ => none) some, fun p => ⟨.inr p,refl⟩⟩
   ⟨B, old, fun back => diagonal A (compose new back), new, diagonal A⟩
 
-function Carries.wrapper (A : Type u) :
+value Carries.wrapper (A : Type u) :
     let B := (ULift A : Type (max u v))
     Prod (Carries A B) (Carries B A) :=
   ⟨⟨fun x => some x.2, fun a => ⟨⟨.unit,a⟩,refl⟩⟩,
     ⟨fun a => some ⟨.unit,a⟩, fun ⟨.unit,a⟩ => ⟨a,refl⟩⟩⟩
 
-function liftCapacity (X : Polar) :=
+value liftCapacity (X : Polar) :=
   (Carries.tagged X.pos, Carries.tagged X.neg)
 
 /-! ## The four pillars -/
-function strict_stage_irreflexive := StageGuard_irreflexive
+value strict_stage_irreflexive := StageGuard_irreflexive
 
-function pairAt {A B : Type u} (a : A) (b : B) := (a,b)
-function fourAt {A B C D : Type u} (a : A) (b : B) (c : C) (d : D) := (a,b,c,d)
+value pairAt {A B : Type u} (a : A) (b : B) := (a,b)
+value fourAt {A B C D : Type u} (a : A) (b : B) (c : C) (d : D) := (a,b,c,d)
 
-family ftn_v2_4pillar_theorem :=
+value ftn_v2_4pillar_theorem :=
   let Irreducibility :=
     (fromSix generators, strict_stage_irreflexive, prime_non_degeneracy, Formula.independence)
   let Decomposition :=
@@ -2739,60 +2739,60 @@ family ftn_v2_4pillar_theorem :=
       (polarity_escape, strict_stage_irreflexive)
   (Irreducibility, Decomposition, PhaseDichotomy, VerticalFrontier)
 
-function pillars := atStage 8 ftn_v2_4pillar_theorem
-function laterPillars t (gap : StageLT 8 t) := (gap, Staged.reflect gap pillars)
+value pillars := atStage 8 ftn_v2_4pillar_theorem
+value laterPillars t (gap : StageLT 8 t) := (gap, Staged.reflect gap pillars)
 proof recoverPillars t (gap : StageLT 8 t) :
     Eq (laterPillars t gap).2.proof ftn_v2_4pillar_theorem := Eq.refl _
 
 /-! ## Stage laws -/
-family Stages.Judgment (A : Type) := Nat → Sum A Nat → Type
-family Stages.Safe (H : A → Type) (D : Judgment A) s := ∀ a, Not0 (H a) → Not0 (D s (.inl a))
-family Stages.Truth (H : A → Type) (D : Judgment A) : Sum A Nat → Type := splitSum H (Safe H D)
-family Stages.Derives (H : A → Type) : Judgment A := fun t => splitSum H (fun s => LT s t)
-family Stages.Included (D V : Judgment A) := ∀ t c, D t c → V t c
-family Stages.Same (D V : Judgment A) := Prod (Included D V) (Included V D)
-family Stages.Sound H (D : Judgment A) := Included D (fun _ => Truth H D)
-family Stages.Persistent (D : Judgment A) := ∀ s t, LE s t → ∀ c, D s c → D t c
-family Stages.NoSelf (D : Judgment A) := ∀ s, Not0 (D s (.inr s))
-family Stages.Admissible H (D : Judgment A) := Prod (Sound H D) (Prod (Persistent D) (NoSelf D))
-family Stages.Maximal H (D : Judgment A) :=
+type Stages.Judgment (A : Type) := Nat → Sum A Nat → Type
+type Stages.Safe (H : A → Type) (D : Judgment A) s := ∀ a, Not0 (H a) → Not0 (D s (.inl a))
+type Stages.Truth (H : A → Type) (D : Judgment A) : Sum A Nat → Type := splitSum H (Safe H D)
+type Stages.Derives (H : A → Type) : Judgment A := fun t => splitSum H (fun s => LT s t)
+type Stages.Included (D V : Judgment A) := ∀ t c, D t c → V t c
+type Stages.Same (D V : Judgment A) := Prod (Included D V) (Included V D)
+type Stages.Sound H (D : Judgment A) := Included D (fun _ => Truth H D)
+type Stages.Persistent (D : Judgment A) := ∀ s t, LE s t → ∀ c, D s c → D t c
+type Stages.NoSelf (D : Judgment A) := ∀ s, Not0 (D s (.inr s))
+type Stages.Admissible H (D : Judgment A) := Prod (Sound H D) (Prod (Persistent D) (NoSelf D))
+type Stages.Maximal H (D : Judgment A) :=
   Prod (Admissible H D) (∀ V, Admissible H V → Included D V → Included V D)
-family Stages.Complete H (D : Judgment A) := ∀ c, Truth H D c → Sigma _ fun t => D t c
-family Stages.Stable (D : Judgment A) := ∀ s t a, D s (.inl a) → D t (.inl a)
+type Stages.Complete H (D : Judgment A) := ∀ c, Truth H D c → Sigma _ fun t => D t c
+type Stages.Stable (D : Judgment A) := ∀ s t a, D s (.inl a) → D t (.inl a)
 
-family Stages.Fresh (D : Judgment A) s t c := Prod (D t c) (Not0 (D s c))
-family Stages.Grows (D : Judgment A) := ∀ s : Nat, Sigma _ (Fresh D s s.succ)
-family Stages.Requirements H (D : Judgment A) :=
+type Stages.Fresh (D : Judgment A) s t c := Prod (D t c) (Not0 (D s c))
+type Stages.Grows (D : Judgment A) := ∀ s : Nat, Sigma _ (Fresh D s s.succ)
+type Stages.Requirements H (D : Judgment A) :=
   Prod (Admissible H D) (Prod (Complete H D) (Prod (Stable D) (Grows D)))
-function Stages.safe (h : Sound H D) s : Safe H D s := fun a f p => f (h s (.inl a) p)
+value Stages.safe (h : Sound H D) s : Safe H D s := fun a f p => f (h s (.inl a) p)
 
-function Stages.gap (p : Persistent D) (h : Fresh D s t c) : LT s t :=
+value Stages.gap (p : Persistent D) (h : Fresh D s t c) : LT s t :=
   let deny l : LT s t := abort (h.2 (p t s l c h.1))
   (natCompare t s).fold (fun l => deny ⟨l.1.succ,l.2⟩) (fun e => deny ⟨0,e⟩) id
 
-function Stages.upperBound (h : Admissible H D) : Included D (Derives H) :=
+value Stages.upperBound (h : Admissible H D) : Included D (Derives H) :=
   fun t => splitSum (fun a => h.1 t (.inl a)) (fun s d => gap h.2.1 ⟨d,h.2.2 s⟩)
 
 -- Stability excludes atoms. Every earlier certificate has already appeared.
-function Stages.first {D : Judgment A} (p : Persistent D) (n : NoSelf D) (b : Stable D) (g : Grows D) :=
+value Stages.first {D : Judgment A} (p : Persistent D) (n : NoSelf D) (b : Stable D) (g : Grows D) :=
   strong_ind (fun k => ∀ c, Fresh D k k.succ c → N.Same c (.inr k)) fun k ih =>
     splitSum (fun a h => abort (h.2 (b _ k a h.1))) fun r h =>
       (split_le r k (lt_succ_le r k (gap p ⟨h.1,n r⟩))).fold (ap Sum.inr) fun l =>
         let ⟨c,d⟩ := g r
         abort (h.2 (p _ k (asLater l) _ ((ih r l c d).2 ▸ d.1)))
 
-function Stages.clock (p : Persistent D) (n : NoSelf D) (b : Stable D) (g : Grows D)
+value Stages.clock (p : Persistent D) (n : NoSelf D) (b : Stable D) (g : Grows D)
     s t : Equivalent (D t (.inr s)) (LT s t) :=
   let ⟨c,h⟩ := g s
   ⟨fun d => gap p ⟨d,n s⟩, fun l => p _ t (asLater l) _ ((first p n b g s c h).2 ▸ h.1)⟩
 
-function Stages.characterize (h : Requirements H D) : Same D (Derives H) :=
+value Stages.characterize (h : Requirements H D) : Same D (Derives H) :=
   let ⟨adm, complete, stable, grows⟩ := h
   ⟨upperBound adm, fun t => splitSum
     (fun a d => stable _ t a (complete (.inl a) d).2)
     (fun s => (clock adm.2.1 adm.2.2 stable grows s t).2)⟩
 
-function Stages.meets {H} {D : Judgment A} (h : Same D (Derives H)) : Requirements H D :=
+value Stages.meets {H} {D : Judgment A} (h : Same D (Derives H)) : Requirements H D :=
   let ⟨read, write⟩ := h
   let atom t a := read t (.inl a)
   let stable : Stable D := fun s t a d => write t _ (atom s a d)
@@ -2804,34 +2804,34 @@ function Stages.meets {H} {D : Judgment A} (h : Same D (Derives H)) : Requiremen
     splitSum (fun a e => ⟨0, write 0 (.inl a) e⟩) (fun s _ => ⟨Nat.succ s, next s⟩),
     stable, fun s => ⟨.inr s, next s, deny s⟩⟩
 
-function Stages.realized (H : A → Type) : Requirements H (Derives H) := meets ⟨fun _ _ => id, fun _ _ => id⟩
+value Stages.realized (H : A → Type) : Requirements H (Derives H) := meets ⟨fun _ _ => id, fun _ _ => id⟩
 
-function Stages.exact (m : Maximal H D) : Same D (Derives H) :=
+value Stages.exact (m : Maximal H D) : Same D (Derives H) :=
   ⟨upperBound m.1, m.2 _ (realized H).1 (upperBound m.1)⟩
 
-function Stages.maximalIff : Equivalent (Maximal H D) (Requirements H D) :=
+value Stages.maximalIff : Equivalent (Maximal H D) (Requirements H D) :=
   ⟨fun m => meets (exact m),
    fun h => ⟨h.1, fun _ a _ t c d => (characterize h).2 t c (upperBound a t c d)⟩⟩
 
-function Stages.agreement (d : Maximal H D) (v : Maximal H V) : Same D V :=
+value Stages.agreement (d : Maximal H D) (v : Maximal H V) : Same D V :=
   ⟨fun t c p => (exact v).2 t c ((exact d).1 t c p), fun t c p => (exact d).2 t c ((exact v).1 t c p)⟩
 
-function Stages.unavoidable t (c : Sum A Nat) :
+value Stages.unavoidable t (c : Sum A Nat) :
     Equivalent (∀ H (D : Judgment A), Maximal H D → D t c) (Derives (fun _ => Void) t c) :=
   let raise (H : A → Type) : Included (Derives (fun _ => Void)) (Derives H) :=
     fun _ => splitSum (fun _ => abort) (fun _ => id)
   ⟨fun h => h _ _ (maximalIff.2 (realized _)), fun e H _ m => (exact m).2 t c (raise H t c e)⟩
 
-family Stages.Previous (D : Judgment A) (a : A) : Nat → Type := ind Void (fun k _ => D k (.inl a))
-family Stages.Step (H : A → Type) (D : Judgment A) : Judgment A := fun t =>
+type Stages.Previous (D : Judgment A) (a : A) : Nat → Type := ind Void (fun k _ => D k (.inl a))
+type Stages.Step (H : A → Type) (D : Judgment A) : Judgment A := fun t =>
   splitSum (fun a => Sum (H a) (Previous D a t)) (fun s => Prod (LT s t) (Safe H D s))
 
-function Stages.reference (H : A → Type) : Same (Derives H) (Step H (Derives H)) :=
+value Stages.reference (H : A → Type) : Same (Derives H) (Step H (Derives H)) :=
   ⟨fun _ => splitSum (fun _ => .inl) (fun _ l => ⟨l, fun _ f => f⟩),
    fun t => splitSum (fun a d => d.fold id
      (indAt (fun k => Previous (Derives H) a k → H a) t abort (fun _ _ => id))) (fun _ q => q.1)⟩
 
-function Stages.verifier {H} {D V : Judgment A} (rule : Same D (Step H D)) (publicProof : Same V D) : Same V (Derives H) :=
+value Stages.verifier {H} {D V : Judgment A} (rule : Same D (Step H D)) (publicProof : Same V D) : Same V (Derives H) :=
   let read a : ∀ t, D t (.inl a) → H a := ind
     (fun d => (rule.1 0 (.inl a) d).fold id abort)
     (fun k ih d => (rule.1 k.succ (.inl a) d).fold id ih)
@@ -2841,27 +2841,27 @@ function Stages.verifier {H} {D V : Judgment A} (rule : Same D (Step H D)) (publ
    fun t => splitSum (fun a d => write t (.inl a) (.inl d))
      (fun s d => write t (.inr s) ⟨d, fun a f p => f (read a s p)⟩)⟩
 
-function Stages.recoverOrder (p : Persistent D) (g : Grows D) s t :
+value Stages.recoverOrder (p : Persistent D) (g : Grows D) s t :
     Equivalent (LT s t) (Sigma _ (Fresh D s t)) :=
   ⟨fun l => let ⟨c,h,f⟩ := g s
             ⟨c,p _ t (asLater l) c h,f⟩,
    fun h => gap p h.2⟩
 
-function Stages.openAtEveryStage (a : Sound H D) (n : NoSelf D) s :
+value Stages.openAtEveryStage (a : Sound H D) (n : NoSelf D) s :
     Sigma _ fun c => Prod (Truth H D c) (Not0 (D s c)) := ⟨.inr s,safe a s,n s⟩
 
-function Stages.sameEventually (a : Sound H D) (b : Complete H D) (u : Sound H V) (v : Complete H V) :
+value Stages.sameEventually (a : Sound H D) (b : Complete H D) (u : Sound H V) (v : Complete H V) :
     ∀ c, Equivalent (Sigma Nat fun t => D t c) (Sigma Nat fun t => V t c) :=
   splitSum (fun x => ⟨fun h => v _ (a _ (.inl x) h.2), fun h => b _ (u _ (.inl x) h.2)⟩)
     (fun s => ⟨fun _ => v (.inr s) (safe u s), fun _ => b (.inr s) (safe a s)⟩)
 
-function Stages.oneNewClaim (m : Maximal H D) (s : Nat) c :
+value Stages.oneNewClaim (m : Maximal H D) (s : Nat) c :
     Equivalent (Fresh D s s.succ c) (N.Same c (.inr s)) :=
   let ⟨⟨_,p,n⟩,_,b,g⟩ := maximalIff.1 m
   ⟨first p n b g s c, fun e => e.2.symm ▸ (Prod.mk ((exact m).2 s.succ (.inr s) ⟨0,refl⟩) (n s))⟩
 
 -- Any strictly increasing surjection of the stages is the identity.
-function Stages.clockRigid (r : Nat → Nat) (onto : ∀ t, Sigma Nat fun s => E (r s) t)
+value Stages.clockRigid (r : Nat → Nat) (onto : ∀ t, Sigma Nat fun s => E (r s) t)
     (strict : ∀ s t, LT s t → LT (r s) (r t)) : ∀ s, E (r s) s :=
   strong_ind (fun s => E (r s) s) fun s ih =>
     let ⟨k,e⟩ := onto s
@@ -2872,18 +2872,18 @@ function Stages.clockRigid (r : Nat → Nat) (onto : ∀ t, Sigma Nat fun s => E
         let q : LT (r s) s := e.2 ▸ strict s k l
         abort (lt_ne (strict _ _ q) (ih (r s) q)))
 
-family Stages.Agrees (D : Judgment A) (V : Judgment B) (r : Nat → Nat) (f : Sum A Nat → Sum B Nat) :=
+type Stages.Agrees (D : Judgment A) (V : Judgment B) (r : Nat → Nat) (f : Sum A Nat → Sum B Nat) :=
   ∀ t c, Equivalent (D t c) (V (r t) (f c))
-family Stages.Atom (K : B → Type) P (x : Sum B Nat) :=
+type Stages.Atom (K : B → Type) P (x : Sum B Nat) :=
   Sigma B fun b => Prod (N.Same x (.inl b)) (Equivalent P (K b))
-family Stages.Translation (H : A → Type) (K : B → Type) (f : Sum A Nat → Sum B Nat) :=
+type Stages.Translation (H : A → Type) (K : B → Type) (f : Sum A Nat → Sum B Nat) :=
   Prod (∀ a, Atom K (H a) (f (.inl a))) (∀ s, N.Same (f (.inr s)) (.inr s))
 
 -- Compare both histories through their canonical presentations.
-function Stages.change (d : Same D X) (v : Same V Y) (h : Agrees D V r f) : Agrees X Y r f :=
+value Stages.change (d : Same D X) (v : Same V Y) (h : Agrees D V r f) : Agrees X Y r f :=
   fun t c => ⟨fun p => v.1 _ _ ((h t c).1 (d.2 t c p)),fun p => d.1 t c ((h t c).2 (v.2 _ _ p))⟩
 
-function Stages.rigidity {H : A → Type} {K : B → Type} (d : Maximal H D) (v : Maximal K V)
+value Stages.rigidity {H : A → Type} {K : B → Type} (d : Maximal H D) (v : Maximal K V)
     (r : Nat → Nat) (onto : ∀ t, Sigma Nat fun s => E (r s) t) f :
     Equivalent (Agrees D V r f) (Prod (∀ t, E (r t) t) (Translation H K f)) :=
   ⟨fun h =>
@@ -2907,11 +2907,11 @@ function Stages.rigidity {H : A → Type} {K : B → Type} (d : Maximal H D) (v 
     (fixed t).2.symm ▸ same c⟩
 
 /-! ## Arithmetic proofs at each stage -/
-family Omega.Claim := Sigma Nat fun n => Prod (Form n) (Nat → Nat)
-family Omega.interpret (x : Claim) := Holds x.1 x.2.1 x.2.2
-family Omega.atTime (D : Stages.Judgment Claim) (t : Nat) : Judgment := fun n a r => D t (.inl ⟨n,a,r⟩)
+type Omega.Claim := Sigma Nat fun n => Prod (Form n) (Nat → Nat)
+type Omega.interpret (x : Claim) := Holds x.1 x.2.1 x.2.2
+type Omega.atTime (D : Stages.Judgment Claim) (t : Nat) : Judgment := fun n a r => D t (.inl ⟨n,a,r⟩)
 
-function Omega.stageIff (D : Stages.Judgment Claim) :
+value Omega.stageIff (D : Stages.Judgment Claim) :
     Equivalent (Stages.Maximal interpret D)
       (Prod (Stages.Admissible interpret D) (Prod (Stages.Grows D) (∀ t, Closed (atTime D t)))) :=
   ⟨fun m =>
@@ -2929,31 +2929,31 @@ function Omega.stageIff (D : Stages.Judgment Claim) :
 /-! ## Exactly which stage laws force the judgment?
 
 Label 2 selects a law, label 3 omits it. -/
-family Stages.On (s : θ) := N.Same s (φ 2)
-family Stages.Basis a b p n g k z :=
+type Stages.On (s : θ) := N.Same s (φ 2)
+type Stages.Basis a b p n g k z :=
   Prod (On a) (Prod (On p) (Prod (On n) (Sum (On z) (Prod (On b) (Prod (On g) (On k))))))
 
-family Stages.Determines (H : A → Type) a b p n g k l e z :=
+type Stages.Determines (H : A → Type) a b p n g k l e z :=
   ∀ D : Judgment A, (On a → Sound H D) → (On b → Complete H D) →
     (On p → Persistent D) → (On n → NoSelf D) → (On g → Grows D) → (On k → Stable D) →
     (On l → ∀ s, Sigma Nat fun t => Prod (LT s t) (D t (.inr s))) →
     (On e → ∀ s, Sigma Nat fun t => Prod (LT s t) (Sigma _ (Fresh D s t))) →
     (On z → ∀ E, Admissible H E → Included E D) → Same D (Derives H)
 
-function Stages.sufficient : Basis a b p n g k z → Determines H a b p n g k l e z :=
+value Stages.sufficient : Basis a b p n g k z → Determines H a b p n g k l e z :=
   fun ⟨u,v,w,r⟩ _ sound complete persist noSelf grow stable _ _ sat =>
     let adm := Prod.mk (sound u) (persist v,noSelf w)
     r.fold (fun s => ⟨upperBound adm,sat s _ (realized H).1⟩)
       (fun ⟨c,d,f⟩ => characterize ⟨adm,complete c,stable f,grow d⟩)
 
-family Stages.table (P : Nat → A → Type) (R : Nat → Nat → Type) : Judgment A :=
+type Stages.table (P : Nat → A → Type) (R : Nat → Nat → Type) : Judgment A :=
   fun t => splitSum (P t) (fun s => R s t)
 
-function Stages.selected : ∀ s, Dec (On s) :=
+value Stages.selected : ∀ s, Dec (On s) :=
   θ.cases (.inl refl) (.inr (fun h => tau_ne_pi (rev h)))
-function Stages.demand s (h : Not0 (On s) → Void) := (selected s).fold id (fun f => abort (h f))
+value Stages.demand s (h : Not0 (On s) → Void) := (selected s).fold id (fun f => abort (h f))
 
-function Stages.necessary {H : A → Type} {x y : A} (yes : H x) (no : Not0 (H y))
+value Stages.necessary {H : A → Type} {x y : A} (yes : H x) (no : Not0 (H y))
     (det : Determines H a b p n g k l e z) : Basis a b p n g k z :=
   let gap (s : Nat) : LT s s.succ := ⟨0,refl⟩
   -- Both atom bounds and either early certificate rule can be tested together.
@@ -2999,59 +2999,59 @@ function Stages.necessary {H : A → Type} {x y : A} (yes : H x) (no : Not0 (H y
     (complete,demand g (fun f => delay (fun _ => f)),demand k (fun f => delay (fun v _ => f v)))
   ⟨sound,persist,self,(selected z).fold .inl (fun f => .inr (rest f))⟩
 
-function Stages.exactBasis {H : A → Type} {x y : A} (yes : H x) (no : Not0 (H y))
+value Stages.exactBasis {H : A → Type} {x y : A} (yes : H x) (no : Not0 (H y))
     (a b p n g k l e z : θ) : Equivalent (Determines H a b p n g k l e z) (Basis a b p n g k z) :=
   ⟨necessary yes no, sufficient⟩
 
-function Stages.uniformBasis (a b p n g k l e z : θ) :
+value Stages.uniformBasis (a b p n g k l e z : θ) :
     Equivalent (∀ {A : Type} (H : A → Type), Determines H a b p n g k l e z) (Basis a b p n g k z) :=
   let H (s : θ) := s.choose Point Void
   ⟨fun all => necessary (H := H) (x := (φ 2)) (y := (φ 3)) PUnit.unit id (all H), fun h _ _ => sufficient h⟩
 
 /-! ## Recovering primitive moves from persistent observations -/
-family Transport.Graph (X : Type u) := X → X → Type u
-family Transport.Paths (R : Graph X) (x : X) : Nat → X → Type u :=
+type Transport.Graph (X : Type u) := X → X → Type u
+type Transport.Paths (R : Graph X) (x : X) : Nat → X → Type u :=
   ind (Same x) fun _ prev z => Sigma _ fun y => Prod (prev y) (R y z)
-family Transport.Reach (R : Graph X) x y := Sigma Nat fun n => Paths R x n y
-function Transport.here : Reach R x x := ⟨0, .refl⟩
-function Transport.step (p : Reach R x y) (e : R y z) : Reach R x z := ⟨p.1.succ, y, p.2, e⟩
-function Transport.walk {R : Graph X} {x} (P : X → Type v) (start : P x)
+type Transport.Reach (R : Graph X) x y := Sigma Nat fun n => Paths R x n y
+value Transport.here : Reach R x x := ⟨0, .refl⟩
+value Transport.step (p : Reach R x y) (e : R y z) : Reach R x z := ⟨p.1.succ, y, p.2, e⟩
+value Transport.walk {R : Graph X} {x} (P : X → Type v) (start : P x)
     (next : ∀ a b, Reach R x a → R a b → P a → P b) {y} (p : Reach R x y) : P y :=
   indAt (fun n => ∀ z, Paths R x n z → P z) p.1 (fun _ e => e.2 ▸ start)
     (fun n ih z ⟨a, path, r⟩ => next a z ⟨n, path⟩ r (ih a path)) y p.2
-function Transport.join (p : Reach R x y) : Reach R y z → Reach R x z :=
+value Transport.join (p : Reach R x y) : Reach R y z → Reach R x z :=
   walk (Reach R x) p (fun _ _ _ e h => step h e)
 
 -- Only soundness and persistence are required of rival observers.
-family Transport.Observer (X : Type u) := (X → Type u) → X → Type u
-family Transport.Valid (R : Graph X) (D : Observer X) :=
+type Transport.Observer (X : Type u) := (X → Type u) → X → Type u
+type Transport.Valid (R : Graph X) (D : Observer X) :=
   Prod (∀ P x, D P x → P x) (∀ P x y, R x y → D P x → D P y)
-family Transport.Includes (D E : Observer X) := ∀ P x, E P x → D P x
-family Transport.Maximal R (D : Observer X) :=
+type Transport.Includes (D E : Observer X) := ∀ P x, E P x → D P x
+type Transport.Maximal R (D : Observer X) :=
   Prod (Valid R D) (∀ E, Valid R E → Includes E D → Includes D E)
-family Transport.guarantee (R : Graph X) : Observer X := fun P x => ∀ y, Reach R x y → P y
-function Transport.bound (h : Valid R D) : Includes (guarantee R) D := fun P _ d y p =>
+type Transport.guarantee (R : Graph X) : Observer X := fun P x => ∀ y, Reach R x y → P y
+value Transport.bound (h : Valid R D) : Includes (guarantee R) D := fun P _ d y p =>
   h.1 P y (walk (D P) d (fun a b _ => h.2 P a b) p)
-function Transport.realized (R : Graph X) : Maximal R (guarantee R) :=
+value Transport.realized (R : Graph X) : Maximal R (guarantee R) :=
   ⟨⟨fun _ x h => h x here, fun _ _ _ e h z p => h z (join (step here e) p)⟩,
    fun _ v _ => bound v⟩
-function Transport.characterize (h : Maximal R D) P x : Equivalent (D P x) (guarantee R P x) :=
+value Transport.characterize (h : Maximal R D) P x : Equivalent (D P x) (guarantee R P x) :=
   ⟨bound h.1 P x, h.2 _ (realized R).1 (bound h.1) P x⟩
-family Transport.Below (D : Observer X) x y := ∀ P, D P x → D P y
-function Transport.principal (h : Maximal R D) x : D (Reach R x) x :=
+type Transport.Below (D : Observer X) x y := ∀ P, D P x → D P y
+value Transport.principal (h : Maximal R D) x : D (Reach R x) x :=
   (characterize h _ x).2 fun _ => id
-function Transport.recover (h : Maximal R D) x y : Equivalent (Below D x y) (Reach R x y) :=
+value Transport.recover (h : Maximal R D) x y : Equivalent (Below D x y) (Reach R x y) :=
   ⟨fun le => h.1.1 _ y (le (Reach R x) (principal h x)),
    fun p P d => walk (D P) d (fun a b _ => h.1.2 P a b) p⟩
-function Transport.fresh (h : Maximal R D) x y :
+value Transport.fresh (h : Maximal R D) x y :
     Equivalent (Sigma _ fun P => Prod (D P y) (Refutation (D P x))) (Refutation (Reach R y x)) :=
   ⟨fun ⟨P,d,n⟩ p => n ((recover h y x).2 p P d),
    fun deny => ⟨Reach R y, principal h y, fun d => deny (h.1.1 _ x d)⟩⟩
 
 -- A direct move is compulsory precisely when there is no intermediate state.
-family Transport.Agree (R S : Graph X) := ∀ x y, Equivalent (R x y) (S x y)
-family Transport.Presents (R S : Graph X) := Agree (Reach R) (Reach S)
-function Transport.sameGuarantees {R S : Graph X} (d : Maximal R D) (e : Maximal S F) :
+type Transport.Agree (R S : Graph X) := ∀ x y, Equivalent (R x y) (S x y)
+type Transport.Presents (R S : Graph X) := Agree (Reach R) (Reach S)
+value Transport.sameGuarantees {R S : Graph X} (d : Maximal R D) (e : Maximal S F) :
     Equivalent (Prod (Includes D F) (Includes F D)) (Presents R S) :=
   let path {R S} {D F : Observer X} (a : Maximal R D) (b : Maximal S F) (i : Includes D F) x y :=
     bound a.1 _ x (i _ x (principal b x)) y
@@ -3059,17 +3059,17 @@ function Transport.sameGuarantees {R S : Graph X} (d : Maximal R D) (e : Maximal
     ⟨fun P x h => (characterize d P x).2 fun y r => bound e.1 P x h y ((p x y).1 r),
      fun P x h => (characterize e P x).2 fun y r => bound d.1 P x h y ((p x y).2 r)⟩⟩
 
-family Transport.Cover (R : Graph X) x y := Prod (Reach R x y) (Prod (Refutation (Same x y))
+type Transport.Cover (R : Graph X) x y := Prod (Reach R x y) (Prod (Refutation (Same x y))
   (∀ z, Reach R x z → Reach R z y → Sum (Same z x) (Same z y)))
-function Transport.forced (c : Cover R x y) (same : Presents R S) : S x y :=
+value Transport.forced (c : Cover R x y) (same : Presents R S) : S x y :=
   walk (fun z => Same z y → S x y) (fun e => abort (c.2.1 e))
     (fun a _ p e ih t =>
       let q : Reach S a y := t.2 ▸ step here e
       (c.2.2 a ((same x a).2 p) ((same a y).2 q)).fold (fun l => l.2 ▸ t.2 ▸ e) ih)
     ((same x y).1 c.1) .refl
-function Transport.replace (edges : ∀ a b, R a b → Reach S a b) : Reach R x y → Reach S x y :=
+value Transport.replace (edges : ∀ a b, R a b → Reach S a b) : Reach R x y → Reach S x y :=
   walk (Reach S x) here (fun a b _ e h => join h (edges a b e))
-function Transport.forcedIff (R : Graph X)
+value Transport.forcedIff (R : Graph X)
     (dec : ∀ a b : X, Sum (Same a b) (Refutation (Same a b))) x y :
     Equivalent (∀ S, Presents R S → S x y) (Cover R x y) :=
   let drop a b := Prod (Reach R a b) (Same a x → Same b y → Void)
@@ -3085,21 +3085,21 @@ function Transport.forcedIff (R : Graph X)
    fun c _ => forced c⟩
 
 -- On a strict chain the least presentation consists of exactly the single ticks.
-family Transport.Tick (a : Nat) b := E a.succ b
-function Transport.ticks : Agree (Reach Tick) LE := fun x _ =>
+type Transport.Tick (a : Nat) b := E a.succ b
+value Transport.ticks : Agree (Reach Tick) LE := fun x _ =>
   ⟨walk (LE x) ⟨0, .refl⟩ (fun _ _ _ e h => ⟨h.1.succ, chain (up h.2) e⟩),
    fun ⟨k, e⟩ => e.2 ▸ indAt (fun n => Reach Tick x (add n x)) k here
      (fun _ p => step p .refl)⟩
-function Transport.single (x : Nat) : Cover Tick x x.succ :=
+value Transport.single (x : Nat) : Cover Tick x x.succ :=
   ⟨step here .refl, fun e => finite_no_self_succ x (rev e), fun z p q =>
     (split_le x z ((ticks _ _).1 p)).fold (fun e => .inl (rev e)) fun l =>
       (split_le z x.succ ((ticks _ _).1 q)).fold .inr fun r =>
         abort (lt_ne (lt_then_le l (lt_succ_le _ _ r)) .refl)⟩
-family Transport.Minimal (R : Graph X) :=
+type Transport.Minimal (R : Graph X) :=
   ∀ S, Presents R S → (∀ x y, S x y → R x y) → ∀ x y, R x y → S x y
-function Transport.via (f : Equivalent A B) (g : Equivalent B C) : Equivalent A C :=
+value Transport.via (f : Equivalent A B) (g : Equivalent B C) : Equivalent A C :=
   ⟨fun x => g.1 (f.1 x), fun x => f.2 (g.2 x)⟩
-function Transport.clock (R : Graph Nat) (order : Agree (Reach R) LE) :
+value Transport.clock (R : Graph Nat) (order : Agree (Reach R) LE) :
     Equivalent (Minimal R) (Agree R Tick) :=
   let same : Presents Tick R := fun x y => via (ticks x y) (swap (order x y))
   let need {S} (p : Presents Tick S) x y (e : Tick x y) : S x y :=
@@ -3107,15 +3107,15 @@ function Transport.clock (R : Graph Nat) (order : Agree (Reach R) LE) :
   ⟨fun m x y => ⟨m Tick (fun a b => swap (same a b)) (need same) x y, need same x y⟩,
    fun h _ p _ x y r => need (fun a b => via (same a b) (p a b)) x y ((h x y).1 r)⟩
 
-family Transport.FiniteLaws (R : Graph Nat) :=
+type Transport.FiniteLaws (R : Graph Nat) :=
   Prod (∀ n, Reach R n n.succ) (Prod
     (∀ (c a b : Nat), Equivalent (Reach R a b) (Reach R (mul a c.succ) (mul b c.succ)))
     (Sigma Nat fun u => Sigma Nat fun v => Not0 (Reach R u.succ v.succ)))
 
-function Transport.compare a b : Sum (LE a b) (LT b a) :=
+value Transport.compare a b : Sum (LE a b) (LT b a) :=
   (natCompare a b).fold (fun l => .inl ⟨l.1.succ,l.2⟩) (fun e => .inl ⟨0,e⟩) .inr
 -- A backward tick at k lets every n descend to k.
-function Transport.finiteOrder (h : FiniteLaws R) : Agree (Reach R) LE := fun a b =>
+value Transport.finiteOrder (h : FiniteLaws R) : Agree (Reach R) LE := fun a b =>
   let ⟨expand, scale, _, v, deny⟩ := h
   let mono {x y} (l : LE x y) := replace (R := Tick)
     (fun i _ e => e.2 ▸ expand i) ((ticks x y).2 l)
@@ -3130,9 +3130,9 @@ function Transport.finiteOrder (h : FiniteLaws R) : Agree (Reach R) LE := fun a 
         join ((scale k _ _).2 (join q (mono gap))) ih) (fun l => mono (asLater l))
     deny ((scale k _ _).2 (join (all _) (mono ⟨(mul v k.succ).succ, up (add_comm _ _)⟩)))
   ⟨fun p => (compare a b).fold id fun l => abort (collapse b (join (mono (asLater l)) p)), mono⟩
-function Transport.forcedTicks (h : FiniteLaws R) := clock R (finiteOrder h)
+value Transport.forcedTicks (h : FiniteLaws R) := clock R (finiteOrder h)
 
-function Transport.finiteIff (R : Graph Nat) :
+value Transport.finiteIff (R : Graph Nat) :
     Equivalent (FiniteLaws R) (Agree (Reach R) LE) :=
   let scale c {d x y} (e : E (add d x) y) :=
     chain (rev (mul_dist_l d x c)) (ap (fun z => mul z c) e)
@@ -3143,23 +3143,23 @@ function Transport.finiteIff (R : Graph Nat) :
       (swap (h _ _))),
     1, 0, fun p => lt_ne (lt_then_le ⟨0,.refl⟩ ((h _ _).1 p)) .refl⟩⟩
 
-family Carries.move (A B : Type u) := Prod (Cycle.State 1 : Type (u+1)) (Carries A B)
+type Carries.move (A B : Type u) := Prod (Cycle.State 1 : Type (u+1)) (Carries A B)
 
-function Carries.test (m : Transport.Maximal move D) T A :
+value Carries.test (m : Transport.Maximal move D) T A :
     Equivalent (D (move T) A) (Carries T A) :=
   ⟨fun p => (m.1.1 _ _ p).2, fun h => (Transport.characterize m _ _).2 fun _ =>
     Transport.walk (move T) ⟨.unit,h⟩ (fun _ _ _ k p => ⟨.unit,compose p.2 k.2⟩)⟩
 
-function Carries.observe (m : Transport.Maximal move D) A B :
+value Carries.observe (m : Transport.Maximal move D) A B :
     Equivalent (Transport.Below D A B) (Carries A B) :=
   ⟨fun h => (test m _ _).1 (h _ ((test m _ _).2 (identity A))),
    fun p P => m.1.2 P _ _ ⟨.unit,p⟩⟩
 
-function strictOfNotLE (deny : Refutation (LE t s)) : LT s t :=
+value strictOfNotLE (deny : Refutation (LE t s)) : LT s t :=
   (natCompare s t).fold id (fun e => abort (deny ⟨0,rev e⟩)) (fun l => abort (deny ⟨l.1.succ,l.2⟩))
 
-family Carries.tower (A : Type u) := nno_rec _ A (fun X => (noLast X).1)
-function Carries.predicateClock (m : Transport.Maximal move D) A s t :
+type Carries.tower (A : Type u) := nno_rec _ A (fun X => (noLast X).1)
+value Carries.predicateClock (m : Transport.Maximal move D) A s t :
     Equivalent (D (move (tower A s → Prop)) (tower A t)) (LT s t) :=
   let F := tower A
   let keep i j (le : LE i j) : Transport.Below D (F i) (F j) :=
@@ -3168,18 +3168,18 @@ function Carries.predicateClock (m : Transport.Maximal move D) A s t :
   ⟨fun d => strictOfNotLE fun e => diagonal _ ((test m _ _).1 (keep t s e _ d)),
    fun l => keep s.succ t (asLater l) _ ((test m _ _).2 (noLast (F s)).2.2.2.1)⟩
 
-function Stages.atTime (h : Requirements H D) (a : Equivalent P (LT s t)) :
+value Stages.atTime (h : Requirements H D) (a : Equivalent P (LT s t)) :
     Equivalent P (D t (.inr s)) :=
   let b := characterize h
   ⟨fun p => b.2 t _ (a.1 p), fun q => a.2 (b.1 t (.inr s) q)⟩
 
-function Carries.timing {D : Transport.Observer (Type u)} (m : Transport.Maximal move D)
+value Carries.timing {D : Transport.Observer (Type u)} (m : Transport.Maximal move D)
     {E : Stages.Judgment B} (h : Stages.Maximal H E) A s t :
     Equivalent (D (move (tower A s → Prop)) (tower A t)) (E t (.inr s)) :=
   Stages.atTime (Stages.maximalIff.1 h) (predicateClock m A s t)
 
-function advance (step : A → A) x := nno_rec A x step
-function durationFaithful (step : A → A) (height : A → Nat)
+value advance (step : A → A) x := nno_rec A x step
+value durationFaithful (step : A → A) (height : A → Nat)
     (tickLaw : ∀ x, E (height (step x)) (height x).succ) x a b :
     Equivalent (Same (advance step x a) (advance step x b)) (E a b) :=
   let elapsed n := chain ((nno_universal Nat (height x) Nat.succ).2.2.2
@@ -3187,30 +3187,30 @@ function durationFaithful (step : A → A) (height : A → Nat)
   ⟨fun eq => add_cancel_l (height x) a b (chain (rev (elapsed a)) (chain (ap height eq) (elapsed b))),
    ap (advance step x)⟩
 
-family PrimeDate (hit : Nat → Type u) := Sigma Factors fun xs =>
+type PrimeDate (hit : Nat → Type u) := Sigma Factors fun xs =>
   Prod (hit (product xs)) (∀ ys, hit (product ys) → SameMultiset xs ys)
 
-function primeDuration (step : A → A) (height : A → Nat)
+value primeDuration (step : A → A) (height : A → Nat)
     (tickLaw : ∀ x, E (height (step x)) (height x).succ) x k (pos : nonzero k) :
     PrimeDate (fun n => Same (advance step x n) (advance step x k)) :=
   let ⟨xs,h⟩ := factor_nonzero k pos
   ⟨xs, ap (advance step x) h, fun ys e => fta_uniqueness xs ys
     (chain h (rev ((durationFaithful step height tickLaw x _ k).1 e)))⟩
-function polynomialTime (step : A → A) x i j (e : Expr i) (f : Expr j)
+value polynomialTime (step : A → A) x i j (e : Expr i) (f : Expr j)
     (h : Same (norm i e) (norm j f)) rho :=
   ap (advance step x) (semiring_reflection i j e f h rho)
 
-function countFaithful := durationFaithful Nat.succ id (fun _ => refl)
+value countFaithful := durationFaithful Nat.succ id (fun _ => refl)
 
-function durationUnique : Unique (LT s t)
+value durationUnique : Unique (LT s t)
   | ⟨a,.unit,h⟩, ⟨b,.unit,k⟩ =>
     let e := (countFaithful s a b).1 (ap pred_nat ⟨.unit,h.trans k.symm⟩)
     match b, e.2 with | _, .refl _ => refl
 
-family PolarIso X Y := Sigma (Hom X Y) fun f => Sigma (Hom Y X) fun g =>
+type PolarIso X Y := Sigma (Hom X Y) fun f => Sigma (Hom Y X) fun g =>
   Prod (Parallel (compose f g) (identity X)) (Parallel (compose g f) (identity Y))
 
-function dualGate {G : Type u} (single : Unique G) (p : G) (X : (Polar : Type (u+1))) :
+value dualGate {G : Type u} (single : Unique G) (p : G) (X : (Polar : Type (u+1))) :
     PolarIso (dual (tensor (evidence G) X)) (tensor (evidence G) (dual X)) :=
   let iso (A : Type u) : Iso (Sum (Refutation G) A) (Prod G A) :=
     ⟨splitSum (fun n => abort (n p)) (fun a => (p,a)), fun q => .inr q.2,
@@ -3220,21 +3220,21 @@ function dualGate {G : Type u} (single : Unique G) (p : G) (X : (Polar : Type (u
   let b := iso X.pos
   ⟨morphism a.1 b.1, morphism a.2.1 b.2.1, ⟨a.2.2.1,b.2.2.2⟩, ⟨a.2.2.2,b.2.2.1⟩⟩
 
-function liftedUnique : Unique (ULift (LT s t) : Type u)
+value liftedUnique : Unique (ULift (LT s t) : Type u)
   | ⟨.unit,h⟩, ⟨.unit,k⟩ => ap ULift.up (durationUnique h k)
 
-function dualLaterIff s t X :
+value dualLaterIff s t X :
     Equivalent (PolarIso (dual (StageGuard s t X)) (StageGuard s t (dual X))) (StageLT s t) :=
   ⟨fun i => strictOfNotLE fun e =>
     let deny (l : LT s t) := lt_ne (lt_then_le l e) refl
     deny (i.1.1 (.inl (fun p => deny p.2))).1.2,
    fun p => dualGate liftedUnique (ULift.up p) X⟩
 
-function Stages.guardedDuality (h : Requirements H D) s t X :
+value Stages.guardedDuality (h : Requirements H D) s t X :
     Equivalent (PolarIso (dual (StageGuard s t X)) (StageGuard s t (dual X))) (D t (.inr s)) :=
   atTime h (dualLaterIff s t X)
 
-function Stages.primeEdge (h : Requirements H D) s t :
+value Stages.primeEdge (h : Requirements H D) s t :
     Equivalent (D t (.inr s)) (PrimeDate (fun n => E (add s n) t)) :=
   let law := characterize h
   ⟨fun d =>
@@ -3248,26 +3248,26 @@ function Stages.primeEdge (h : Requirements H D) s t :
       | .succ k,_,e => ⟨k,chain (add_comm k.succ s) e⟩
     law.2 t (.inr s) (gap _ ((primes_complete _).1 ⟨xs,.refl⟩) hit)⟩
 
-function dualTensorObstruction (i : PolarIso (dual (tensor (pole 2) (pole 2))) (tensor (pole 3) (pole 3))) : Void :=
+value dualTensorObstruction (i : PolarIso (dual (tensor (pole 2) (pole 2))) (tensor (pole 3) (pole 3))) : Void :=
   let unique : Unique (tensor (pole 2) (pole 2)).pos := fun ⟨.unit,.unit⟩ ⟨.unit,.unit⟩ => refl
   let back := i.2.2.2.2
   points_distinct (chain (rev (back (point (φ 2)))) (chain (ap i.2.1.2.1 (unique _ _)) (back (point (φ 3)))))
 
-function advance.chain (s : A → A) x : ∀ m n,
+value advance.chain (s : A → A) x : ∀ m n,
     Same (advance s x (add m n)) (advance s (advance s x n) m) :=
   ind (fun _ => refl) (fun _ ih n => ap s (ih n))
 
-function advance.blocks (s : A → A) x : ∀ m n,
+value advance.blocks (s : A → A) x : ∀ m n,
     Same (advance s x (mul m n)) (advance (fun a => advance s a n) x m) :=
   ind (fun _ => refl) fun j ih n =>
     N.chain (advance.chain s x n (mul j n)) (ap (fun a => advance s a n) (ih n))
 
-function Hurwitz.act (q : Hurwitz) {A} (s : A → A) x := advance s x q.norm
-function Hurwitz.action_product (p q : Hurwitz) {A} (s : A → A) x :
+value Hurwitz.act (q : Hurwitz) {A} (s : A → A) x := advance s x q.norm
+value Hurwitz.action_product (p q : Hurwitz) {A} (s : A → A) x :
     Same ((p.times q).act s x) (p.act (q.act s) x) :=
   chain (ap (advance s x) (norm_product p q)) (advance.blocks s x p.norm q.norm)
 
-function Hurwitz.duration (p : Hurwitz) n :
+value Hurwitz.duration (p : Hurwitz) n :
     Equivalent (∀ F, Detector F → (Sigma HQ fun q => Refutation (Equal (F q) (Rat.whole 0))) →
         Equal (F p.value) (Rat.whole n))
       (∀ (A : Type) (s : A → A) (x : A), Same (p.act s x) (advance s x n)) :=
@@ -3280,14 +3280,14 @@ function Hurwitz.duration (p : Hurwitz) n :
       (eq.2 ▸ p.integral.2)⟩
 
 /-! ## A unique history from rules at zero and induction at every stage -/
-family Omega.Presentation (D : Stages.Judgment Claim) :=
+type Omega.Presentation (D : Stages.Judgment Claim) :=
   Prod (Closed (atTime D 0))
     (Prod (∀ J, Closed J → ∀ t, Included (atTime D t) J)
       (Prod (Stages.Persistent D) (Prod (Stages.NoSelf D) (Stages.Grows D))))
 
-family Omega.reference := Stages.Derives interpret
+type Omega.reference := Stages.Derives interpret
 
-function Omega.characterize (D : Stages.Judgment Claim) :
+value Omega.characterize (D : Stages.Judgment Claim) :
     Equivalent (Presentation D) (Stages.Same D reference) :=
   ⟨fun ⟨start,induction,p,n,g⟩ =>
     let read t (a : Claim) := induction Holds (rulesOfExact (fun _ _ _ => id) (fun _ _ _ => id)) t a.1 a.2.1 a.2.2
@@ -3303,12 +3303,12 @@ function Omega.characterize (D : Stages.Judgment Claim) :
      fun _ rules t i a r d => complete rules i a r (h.1 t (.inl ⟨i,a,r⟩) d),
      adm.2.1,adm.2.2,g⟩⟩
 
-family Omega.Universal V := ∀ D, Equivalent (Presentation D) (Stages.Same D V)
+type Omega.Universal V := ∀ D, Equivalent (Presentation D) (Stages.Same D V)
 
-function Omega.maximalHistory {D} (h : Presentation D) : Stages.Maximal interpret D :=
+value Omega.maximalHistory {D} (h : Presentation D) : Stages.Maximal interpret D :=
   Stages.maximalIff.2 (Stages.meets ((characterize D).1 h))
 
-function Omega.recover {D} (h : Presentation D) (A : Type u) (s t : Nat) :=
+value Omega.recover {D} (h : Presentation D) (A : Type u) (s t : Nat) :=
   let event := Sum.inr (A := Claim) s
   let order := Stages.recoverOrder h.2.2.1 h.2.2.2.2 s t
   let law := (characterize D).1 h
@@ -3318,18 +3318,18 @@ function Omega.recover {D} (h : Presentation D) (A : Type u) (s t : Nat) :=
   ((fun d => order.1 (law.1 t event d), fun e => law.2 t event (order.2 e)),
    (fun d => compare.1 (timing.2 d), fun k => timing.1 (compare.2 k)))
 
-function Omega.certification {D} (h : Presentation D) (s : Nat) :=
+value Omega.certification {D} (h : Presentation D) (s : Nat) :=
   let m := maximalHistory h
   (Stages.safe m.1.1 s,m.1.2.2 s,((characterize D).1 h).2 s.succ (.inr s) ⟨0,refl⟩)
 
-family Omega.Foundation (D : Stages.Judgment Claim) :=
+type Omega.Foundation (D : Stages.Judgment Claim) :=
   Prod (Presentation D)
     (Prod (Universal D)
       (Prod (∀ t n a r, Equivalent (atTime D t n a r) (Proof n a r))
         (∀ (A : Type) s t, Equivalent (D t (.inr s))
           (Carries (Carries.tower A s → Prop) (Carries.tower A t)))))
 
-function Omega.foundation (u : Universal reference) : Sigma (Stages.Judgment Claim) Foundation :=
+value Omega.foundation (u : Universal reference) : Sigma (Stages.Judgment Claim) Foundation :=
   let h := (u reference).2 ⟨fun _ _ => id,fun _ _ => id⟩
   ⟨reference,h,u,fun _ n a r =>
     let e := exact n a r
@@ -3339,7 +3339,7 @@ function Omega.foundation (u : Universal reference) : Sigma (Stages.Judgment Cla
 
 -- The first projection exhibits the unique arithmetic history. The other
 -- projections carry the actual arguments for each family of constructions.
-family FTN :=
+value FTN :=
   let chu_laws := (@Hom.build, @Hom.kill, @curry_beta, @curry_eta, tensor_cone, @tensor_rigid)
   let universal_laws := (CountNat, @counting_rigidity, @nno_unique, @yoneda,
     @yoneda_full_faithful, polar_yoneda, split_forcing)
@@ -3397,6 +3397,6 @@ family FTN :=
     evolution_laws, frontier_laws, position_laws, phase_laws, generator_laws, polarized_maps, counting_laws)
 
 -- The original four pillars remain separately accessible.
-family foundation := ftn_v2_4pillar_theorem
-function FTN_staged := atStage 8 FTN
-function FTN_binding (t : Nat) : Equivalent (Binding t FTN_staged) (StageLT 8 t) := binding_exact t FTN_staged
+value foundation := ftn_v2_4pillar_theorem
+value FTN_staged := atStage 8 FTN
+value FTN_binding (t : Nat) : Equivalent (Binding t FTN_staged) (StageLT 8 t) := binding_exact t FTN_staged
