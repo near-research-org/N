@@ -44,7 +44,7 @@ theorem ε_diagram :
     let frame (f : Option θ → Char) : Frame := .cons (phases.map f) .nil
     Eq Composites.«3».ε (.cons (frame label) (.cons (frame (Function.comp label (Option.map ε))) .nil)) := rfl
 
-def _root_.congrArg2.{u, v, w} {alpha : Sort u} {beta : Sort v} {gamma : Sort w} {a1 a2 : alpha} {b1 b2 : beta}
+def congrArg2.{u, v, w} {alpha : Sort u} {beta : Sort v} {gamma : Sort w} {a1 a2 : alpha} {b1 b2 : beta}
     (f : alpha -> beta -> gamma) (ha : Eq a1 a2) (hb : Eq b1 b2) : Eq (f a1 b1) (f a2 b2) :=
   congr (congrArg f ha) hb
 
@@ -1220,6 +1220,7 @@ def N1.Unit.tt : N1.Unit := PUnit.unit
 -- A proof picks out the sole tick of 1 exactly when P holds.
 def N1.PropLift.{mu} (P : Prop) : Type mu := PProd (Cycle.State.{mu} 1) P
 def N1.PropLift.mk.{mu} {P : Prop} (proof : P) : N1.PropLift.{mu} P := ⟨PUnit.unit, proof⟩
+def N1.PropLift.eq {A : Sort u} (a b : A) : Type v := N1.PropLift (Eq a b)
 
 def N1.Pair (A : Type u) (B : Type v) := Prod A B
 
@@ -1234,10 +1235,10 @@ def N1.Sum.{u,v} (A : Type u) (B : Type v) :=
 def N1.Sum.inl {A : Type u} {B : Type v} (a : A) : N1.Sum A B := ⟨.τ, N1.ULift.up a⟩
 def N1.Sum.inr {A : Type u} {B : Type v} (b : B) : N1.Sum A B := ⟨.π, N1.ULift.up b⟩
 
-def N1.Eq.{u} (A : Type u) (a b : A) : Type u := N1.PropLift (_root_.Eq a b)
+def N1.Eq.{u} (A : Type u) (a b : A) : Type u := N1.PropLift.eq a b
 def N1.Eq.refl {A : Type u} {a : A} : N1.Eq A a a := N1.PropLift.mk rfl
 
-def N1.PropWitness.{mu, mv} {P : Sort mu} (w : P) : Type mv := N1.PropLift (_root_.Eq w w)
+def N1.PropWitness.{mu, mv} {P : Sort mu} (w : P) : Type mv := N1.PropLift.eq w w
 def N1.PropWitness.witness.{mu, mv} {P : Sort mu} {w : P} : N1.PropWitness.{mu, mv} w :=
   N1.PropLift.mk rfl
 
@@ -1722,7 +1723,7 @@ def QPoly.eqCheck_sound (vars : PNat → QRat) (p q : QPoly) (h : Eq (eqCheck p 
 def Quaternion (A : Type) := Fin Primes.i.period → A
 
 def Quaternion.mk {A : Type} (w x y z : A) : Quaternion A :=
-  _root_.List.get (.cons w (.cons x (.cons y (.cons z .nil))))
+  List.get (.cons w (.cons x (.cons y (.cons z .nil))))
 
 def Quaternion.w {A : Type} (q : Quaternion A) := q ⟨0, rfl⟩
 def Quaternion.x {A : Type} (q : Quaternion A) := q ⟨1, rfl⟩

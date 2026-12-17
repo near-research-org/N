@@ -721,13 +721,23 @@ private meta def inheritScope (cmd : Syntax) : MacroM Syntax :=
         Pure.pure (.node3 .none `null sec.raw scope.raw cmd)
     | _ => unsupported
 
--- Inspect only declaration headers and attributes. Generated diagram
--- numerals have no source keyword and keep their OfNat instances.
 private meta def any (p : Syntax → Bool) : List Syntax → Bool
   | .nil => false
   | .cons x xs => cond (p x) true (any p xs)
 
 private instance : Inhabited Bool := ⟨false⟩
+
+private meta def rooted : Name → Bool
+  | .anonymous => false
+  | .str .anonymous s => (Name.mkStr1 s).beq `_root_
+  | .str p _ | .num p _ => rooted p
+
+-- Check source names and references, leaving the kernel's own quotations intact.
+private meta partial def usesRoot (s : Syntax) : Bool :=
+  match s with
+  | .ident _ _ n _ => cond (original s) (rooted n) false
+  | .node _ _ _ => any usesRoot (argsOf s)
+  | _ => false
 
 private meta partial def hasModifier (name : Name) (s : Syntax) : Bool :=
   let k := kind s
@@ -766,6 +776,7 @@ private meta def checkModifiers (cmd attrs : Syntax) (next : MacroM Syntax) : Ma
   let tk := kind first
   let check := match k.beq `Lean.Parser.Command.abbrev, k.beq `Lean.Parser.Command.instance with
     | true, _ => reject cmd "abbrev declarations are disabled in N"
+    -- Generated diagram numerals have no source keyword and keep their OfNat instances.
     | _, true => cond (original (d.arg 1)) (reject cmd "instance declarations are disabled in N") unsupported
     | _, _ =>
       match tk.beq `Lean.Parser.Command.structureTk, tk.beq `Lean.Parser.Command.classTk,
@@ -773,5 +784,5 @@ private meta def checkModifiers (cmd attrs : Syntax) (next : MacroM Syntax) : Ma
       | true, _, _ => reject cmd "structure declarations are disabled in N"
       | _, true, _ | _, _, true => reject cmd "class declarations are disabled in N"
       | _, _, _ => cond (original first) (inheritScope cmd) unsupported
-  checkModifiers cmd (cmd.arg 0) check
+  cond (usesRoot cmd) (reject cmd "_root_ is disabled in N") (checkModifiers cmd (cmd.arg 0) check)
 end N.Notation
