@@ -1,12 +1,4 @@
 prelude
-import Swaps.ε
-import Swaps.σᵢ
-import Swaps.σⱼ
-import Signs.κ
-import Signs.Adᵢ
-import Signs.Adⱼ
-import Signs.Adₖ
-import Rotations.ρ
 import Primes.Time.«2»
 import Primes.Time.«1»
 import Primes.Time.«3»

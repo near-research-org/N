@@ -1,6 +1,6 @@
 # Categories in N
 
-A category is written as a sequence of **ticks**. Each tick is one step
+A category has at least one **tick**. Each tick is one step
 in time. The points in space available at each tick are its **memory**.
 
 ## Reading a category
@@ -20,7 +20,22 @@ Read each tick on its own. A point has no identity across ticks.
 The symbol `0` has the least order and counts as one point. The tick
 `12` has two points. Writing `0012` would give it four.
 
-The current alphabet, in order, is `0123i5ζ7ξη`. The order of a symbol
+Write `""` for a tick with no points. The quotes delimit an empty row
+and contribute no symbols. The [empty category](../Langlands/Foundations/ZFC/∅.lean)
+needs only the time prime `1`.
+
+```lean
+prelude
+import Primes.Time.«1»
+
+""
+```
+
+This is the only cycle of width zero. Two or more empty ticks would
+repeat the first. An empty tick can also occur in a longer cycle with
+occupied ticks. For example, `"" → 1` takes two ticks and has width one.
+
+The current alphabet, in order, is `0123i5ζ7`. The order of a symbol
 and the size of a tick are independent. In `3i5` the last order is `5`
 and the width is three. An absent point contributes nothing.
 
@@ -39,17 +54,17 @@ and the width is three. An absent point contributes nothing.
 A prime is an **irreducible identity category**. Irreducibility alone
 does not imply primality.
 
-In the example above, one prime specifies the extent of memory and
+In the opening example, one prime specifies the extent of memory and
 the other specifies the extent of time.
 
-The [memory prime 3](../Standard%20Library/Primes/Memory/3.lean) spans
+The [memory prime 3](../Langlands/Primes/Memory/3.lean) spans
 three points in one tick.
 
 ```text
 123
 ```
 
-The [time prime 2](../Standard%20Library/Primes/Time/2.lean) spans
+The [time prime 2](../Langlands/Primes/Time/2.lean) spans
 two ticks with one point each.
 
 ```text
@@ -83,8 +98,9 @@ compare `2` with the same three orders. Only `1` falls below `2`, giving `223`.
 
 ## Phase, orientation and period
 
-The **period** counts the ticks in one cycle. The memory prime gives the
-width of the widest tick. A shorter tick ends after its last symbol.
+The **period** counts the ticks in one cycle. Import the time prime
+of that period. If the widest tick contains any points, import the
+memory prime of that width. A shorter tick ends after its last symbol.
 
 ```lean
 prelude
@@ -138,7 +154,9 @@ four-tick cycle reaches the same phase as going forward three.
 Read each column from top to bottom as a new tick. This exchanges period
 and memory width. It preserves every symbol, including every `0`.
 
-For a direct, reversible transpose, line up the beginnings of the ticks
+An empty tick contributes no point to any column. Transposing would
+erase that tick, so a reversible transpose requires every tick to be
+occupied. Line up the beginnings of the ticks
 and check three things in the chosen phase and orientation.
 
 1. **Widths never increase.** A missing symbol must come at the end of

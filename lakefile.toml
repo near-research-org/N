@@ -1,17 +1,36 @@
 name = "ftn"
 # Use the runtime names for the primitives in the import-free kernel.
 bootstrap = true
-defaultTargets = ["Primes", "Categories"]
+defaultTargets = ["Primes", "Langlands"]
 
 [[lean_lib]]
 name = "Primes"
-srcDir = "Standard Library"
+srcDir = "Langlands"
 globs = ["Primes.+"]
 
 [[lean_lib]]
-name = "Categories"
-srcDir = "Standard Library"
-globs = ["Swaps.+", "Signs.+", "Rotations.+", "Arithmetic.+"]
+name = "Langlands"
+srcDir = "Langlands"
+roots = [
+  "Foundations.ZFC.Set",
+  "Foundations.ZFC.Extensionality",
+  "Foundations.ZFC.«∅»",
+  "Foundations.ZFC.EmptySet",
+  "Foundations.ZFC.PowerSet",
+  "Foundations.ZFC.Ordinal",
+  "Foundations.ZFC.Cardinality",
+  "Information", "Cost", "Natural", "Naturals"
+]
+
+# Opt-in comparison with ordinary Lean. N never imports this target.
+[[lean_lib]]
+name = "LeanSetTheory"
+srcDir = "Langlands"
+roots = [
+  "Foundations.Lean.PropositionalExtensionality",
+  "Foundations.Lean.Extensionality",
+  "Foundations.Lean.EmptySet"
+]
 
 [[lean_lib]]
 name = "N"
