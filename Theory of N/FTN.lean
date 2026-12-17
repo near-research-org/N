@@ -2,6 +2,7 @@ prelude
 import Composites.«2».χ
 import Composites.«3».ε
 import Primes.Time.«1»
+import Primes.Time.«3»
 import Primes.Time.i
 import Primes.Memory.i
 import Primes.Time.«5»

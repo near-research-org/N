@@ -407,6 +407,17 @@ abbrev Cycle := List Frame
 
 namespace Cycle
 def period (c : Cycle) : Nat := List.length c
+
+-- Layout is constant across ticks. Spaces separate positions.
+private def occupied : List Char → List Char
+  | .nil => .nil
+  | .cons x xs =>
+    let rest := occupied xs
+    cond (x.val.beq 32) rest (.cons x rest)
+
+def positions (c : Cycle) := occupied (c.headD .nil).flatten
+def width (c : Cycle) : Nat := c.positions.length
+
 def tick (c : Cycle) (n : Nat) : Frame := (List.rotateLeft c n).headD .nil
 def advanceBy (f : Char → Char) (c : Cycle) : Cycle :=
   List.map (List.map (List.map f)) c
@@ -660,6 +671,52 @@ private meta def digit (s : String) : Bool :=
   | .cons ch .nil => (Nat.blt ch.val 48).not.and (Nat.blt ch.val 58)
   | _ => false
 
+private meta def withContext {α : Type} (f : Macro.Methods → Macro.Callback α) : MacroM α :=
+  fun c => f c.methods ⟨Unit.unit, c.quotContext, c.currMacroScope, c.currRecDepth, c.maxRecDepth, c.ref⟩
+
+-- One mark per position or tick gives a lookup key independent of the labels.
+private meta def bySize {α : Type} (axis : Name) (xs : List α) : Name :=
+  suffix axis (String.ofList (xs.map fun _ => '·'))
+
+set_option hygiene false in
+private meta def exportValid (axis n : Name) (cmds : Syntax) : MacroM Syntax :=
+  let ns := identOf axis
+  let id := identOf n
+  Bind.bind `(namespace $ns:ident) fun start =>
+  Bind.bind `(export $id:ident (valid)) fun names =>
+  Bind.bind `(end $ns:ident) fun stop =>
+    Pure.pure (.node4 .none `null cmds start.raw names.raw stop.raw)
+
+-- Register the prime under its axis and its size. Only a composite requires
+-- a unique prime per axis, so proofs can still use several at once.
+private meta def exportPrime {α : Type} (axis n : Name) (xs : List α) (cmds : Syntax) : MacroM Syntax :=
+  Bind.bind (exportValid axis n cmds) (exportValid (bySize axis xs) n)
+
+private meta def importedPrime {α : Type} (stx : Syntax) (axis : Name) (xs : List α) (msg : String) : MacroM Name :=
+  Bind.bind (withContext (fun m => m.resolveGlobalName (suffix axis "valid"))) fun names =>
+  Bind.bind (withContext (fun m => m.resolveGlobalName (suffix (bySize axis xs) "valid"))) fun matches =>
+    match names, matches with
+    | .cons ⟨.str prime _, .nil⟩ .nil, .cons _ .nil => Pure.pure prime
+    | _, _ => fun _ s => .error (.error stx msg) s
+
+set_option hygiene false in
+private meta def checkDimensions (stx : Syntax) (n : Name) (group : String) (c : Cycle) (cmds : Syntax) : MacroM Syntax :=
+  Bind.bind (importedPrime stx `Primes.Memory c.positions
+    "import exactly one memory prime matching the number of positions in each tick") fun memory =>
+  Bind.bind (importedPrime stx `Primes.Time c
+    "import exactly one time prime matching the number of ticks") fun time =>
+    match memory.beq (Name.mkStr3 "Primes" "Memory" group) with
+    | false => fun _ s => .error (.error stx "the memory prime must match the composite folder") s
+    | true =>
+      let ref := TSyntax.mk `term (identOf n).raw
+      let m := TSyntax.mk `term (identOf memory).raw
+      let t := TSyntax.mk `term (identOf time).raw
+      let w := identOf (suffix n "memory")
+      let p := identOf (suffix n "time")
+      Bind.bind `(theorem $w:ident : Eq (N.Cycle.width $ref) (N.Cycle.width $m) := rfl) fun mw =>
+      Bind.bind `(theorem $p:ident : Eq (N.Cycle.period $ref) (N.Cycle.period $t) := rfl) fun tp =>
+        Pure.pure (.node3 .none `null cmds mw.raw tp.raw)
+
 set_option hygiene false in
 private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
   let id := identOf n
@@ -692,9 +749,13 @@ private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
         Bind.bind (defineDiagram name body) fun cmds =>
           match name with
           | .str (.str (.str .anonymous family) group) _ =>
-            match (Name.mkStr1 family).beq `Composites, (Name.mkStr2 family group).beq `Primes.Time with
-            | true, _ | _, true => install name cmds
-            | _, _ => Pure.pure cmds
+            let axis := Name.mkStr2 family group
+            let c : Cycle := .cons f fs
+            match (Name.mkStr1 family).beq `Composites, axis.beq `Primes.Time, axis.beq `Primes.Memory with
+            | true, _, _ => Bind.bind (checkDimensions stx name group c cmds) (install name)
+            | _, true, _ => Bind.bind (exportPrime axis name c cmds) (install name)
+            | _, _, true => exportPrime axis name c.positions cmds
+            | _, _, _ => Pure.pure cmds
           | _ => Pure.pure cmds) ctx
 
 private meta def kind (s : Syntax) : Name :=
@@ -702,9 +763,6 @@ private meta def kind (s : Syntax) : Name :=
     (fun _ _ => .anonymous) (fun _ _ _ _ => .anonymous)
 
 private meta def unsupported : MacroM Syntax := fun _ s => .error .unsupportedSyntax s
-
-private meta def withContext {α : Type} (f : Macro.Methods → Macro.Callback α) : MacroM α :=
-  fun c => f c.methods ⟨Unit.unit, c.quotContext, c.currMacroScope, c.currRecDepth, c.maxRecDepth, c.ref⟩
 
 @[macro Lean.Parser.Term.app] meta def applyPrime : Macro := fun stx =>
   let fn := stx.arg 0
