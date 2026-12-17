@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Format and lint staged Lean files. Pass paths to work on disk without staging."""
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+def format_header(source):
+    lines = source.splitlines(keepends=True)
+    nl = "\r\n" if "\r\n" in source else "\n"
+    header = []
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        if line and line != "prelude" and not line.startswith("import "):
+            break
+        if line:
+            header.append(line + nl)
+        i += 1
+    if not header or i == len(lines):
+        return source
+
+    if lines[i].startswith("/-!"):
+        start = i
+        depth = 0
+        while i < len(lines):
+            depth += lines[i].count("/-") - lines[i].count("-/")
+            i += 1
+            if depth == 0:
+                break
+        if depth or not lines[i - 1].rstrip().endswith("-/"):
+            return source
+        doc = "".join(lines[start:i]).rstrip()
+        title = re.match(r"/-!\s*# ([^\r\n]+?)(?:\r?\n|$)", doc)
+        if title and "\n" in doc:
+            body = doc[title.end():-2].strip("\r\n")
+            doc = "/-!" + nl + "# " + title[1].rstrip() + nl
+            doc += (nl + body + nl if body else "") + "-/"
+        header.extend([nl, doc + nl])
+        while i < len(lines) and not lines[i].strip():
+            i += 1
+
+    if i < len(lines) and lines[i].strip() == "noncomputable section":
+        header.extend([nl, "noncomputable section" + nl])
+        i += 1
+        while i < len(lines) and not lines[i].strip():
+            i += 1
+    return "".join(header) + (nl + "".join(lines[i:]) if i < len(lines) else "")
+
+
+def lint(path, source):
+    # Skip nested Lean comments, quoted names, and strings.
+    tokens = re.compile(r'/-|-/|--[^\n]*|"(?:\\.|[^"\\])*"|«[^»]*»|\bset_option\b', re.S)
+    comments = re.compile(r"/-|-/")
+    depth = 0
+    pos = 0
+    while True:
+        match = (comments if depth else tokens).search(source, pos)
+        if not match:
+            return
+        pos = match.end()
+        token = match[0]
+        if token == "/-":
+            depth += 1
+        elif token == "-/" and depth:
+            depth -= 1
+        elif token == "set_option":
+            line = source.count("\n", 0, pos) + 1
+            yield f"{path}:{line}: configure Lean options in lakefile.toml"
+
+
+staged = len(sys.argv) == 1
+if staged:
+    names = git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z", "--", "*.lean")
+    paths = [Path(os.fsdecode(name)) for name in names.split(b"\0") if name]
+else:
+    paths = [Path(name) for name in sys.argv[1:]]
+
+changes = []
+errors = []
+for path in paths:
+    if path.suffix != ".lean":
+        continue
+    if staged:
+        mode = git("--literal-pathspecs", "ls-files", "-s", "--", str(path))
+        if not mode.startswith(b"100"):
+            continue
+    elif path.is_symlink() or not path.is_file():
+        sys.exit(f"{path}: expected a regular Lean file")
+    data = git("show", ":" + str(path)) if staged else path.read_bytes()
+    source = data.decode("utf-8")
+    errors.extend(lint(path, source))
+    formatted = format_header(source).encode("utf-8")
+    if formatted != data:
+        if staged and (path.is_symlink() or not path.is_file() or path.read_bytes() != data):
+            errors.append(f"{path}: header needs formatting, unstaged edits preserved")
+        changes.append((path, formatted))
+
+if errors:
+    sys.exit("\n".join(errors))
+for path, formatted in changes:
+    path.write_bytes(formatted)
+    if staged:
+        git("--literal-pathspecs", "add", "--", str(path))
+    print(f"Formatted {path}")
