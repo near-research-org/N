@@ -17,10 +17,12 @@ def θ : Type := Cycle.State 2
 @[match_pattern] def θ.τ : θ := none
 @[match_pattern] def θ.π : θ := some PUnit.unit
 
-@[elab_as_elim] def θ.casesOn.{u} (s : θ) {motive : θ → Sort u} (τ : motive .τ) (π : motive .π) : motive s :=
+def θ.casesOn.{u} (s : θ) {motive : θ → Sort u} (τ : motive .τ) (π : motive .π) : motive s :=
   match s with | .τ => τ | .π => π
 
-def θ.label (s : θ) : Char := s.casesOn 2 3
+def θ.choose {A : Sort u} (s : θ) (τ π : A) : A := s.casesOn (motive := fun _ => A) τ π
+
+def θ.label (s : θ) : Char := s.choose 2 3
 def ε (s : θ) : θ := cond ((Composites.«3».ε s.label).beq 2) .τ .π
 
 -- The states of 3 are Option θ. Extending ε by the neutral phase recovers both ticks.
@@ -43,7 +45,7 @@ def List (A : Type u) := Sigma Nat (Seq A)
 @[match_pattern] def List.nil {A : Type u} : List A := ⟨Nat.zero, PUnit.unit⟩
 def List.cons {A : Type u} (x : A) (xs : List A) : List A := ⟨xs.1.succ, x, xs.2⟩
 
-@[elab_as_elim] def List.rec {A : Type u} {motive : List A → Sort v} (z : motive .nil)
+def List.rec {A : Type u} {motive : List A → Sort v} (z : motive .nil)
     (step : (x : A) → (xs : List A) → motive xs → motive (.cons x xs)) : (l : List A) → motive l
   | ⟨n, xs⟩ =>
     Nat.rec (motive := fun k => (v : Seq A k) → motive ⟨k, v⟩)
@@ -51,11 +53,10 @@ def List.cons {A : Type u} (x : A) (xs : List A) : List A := ⟨xs.1.succ, x, xs
       (fun k ih v => match v with | ⟨x, t⟩ => step x ⟨k, t⟩ (ih t)) n xs
 
 def List.fold {A : Type u} {B : Sort v} (z : B) (step : A → List A → B → B) : List A → B :=
-  List.rec (motive := fun _ => B) z step
+  List.rec z step
 
-@[elab_as_elim] def List.cases {A : Type u} {motive : List A → Sort v} (l : List A)
-    (z : motive .nil) (step : (x : A) → (xs : List A) → motive (.cons x xs)) : motive l :=
-  match l with
+def List.cases {A : Type u} {motive : List A → Sort v} (z : motive .nil)
+    (step : (x : A) → (xs : List A) → motive (.cons x xs)) : (l : List A) → motive l
   | ⟨.zero, .unit⟩ => z
   | ⟨.succ k, ⟨x, t⟩⟩ => step x ⟨k, t⟩
 
@@ -66,13 +67,13 @@ def PNat := Cycle.Word 1
 def PNat.zero : PNat := .nil
 def PNat.succ (n : PNat) : PNat := .cons PUnit.unit n
 
-@[elab_as_elim] def PNat.rec {motive : PNat → Sort u} (z : motive .zero)
-    (s : (n : PNat) → motive n → motive (.succ n)) (n : PNat) : motive n :=
-  List.rec (motive := motive) z (fun | .unit, k, ih => s k ih) n
+def PNat.rec {motive : PNat → Sort u} (z : motive .zero)
+    (s : (n : PNat) → motive n → motive (.succ n)) : (n : PNat) → motive n :=
+  List.rec z (fun | .unit, k, ih => s k ih)
 
-@[elab_as_elim] def PNat.cases {motive : PNat → Sort u} (n : PNat) (z : motive .zero)
-    (s : (k : PNat) → motive (.succ k)) : motive n :=
-  List.cases (motive := motive) n z (fun | .unit, k => s k)
+def PNat.cases {motive : PNat → Sort u} (z : motive .zero)
+    (s : (k : PNat) → motive (.succ k)) : (n : PNat) → motive n :=
+  List.cases z (fun | .unit, k => s k)
 
 def PNat.fold {A : Sort u} (z : A) (step : A → A) : PNat → A :=
   List.fold z (fun _ _ => step)
@@ -103,20 +104,20 @@ def PNat.add (a : PNat) := PNat.fold a PNat.succ
 def PNat.mul (a : PNat) := PNat.fold PNat.zero (fun n => PNat.add n a)
 
 def bySign.{u} {A : Type u} (p : Option θ) (neg zero pos : A) : A :=
-  match p with | none => zero | some s => s.casesOn pos neg
+  match p with | none => zero | some s => s.choose pos neg
 
 def PNat.cmp : PNat → PNat → Option θ :=
-  PNat.fold (fun b => PNat.cases b none (fun _ => some θ.π))
-    (fun next b => PNat.cases b (some θ.τ) next)
+  PNat.fold (PNat.cases none (fun _ => some θ.π))
+    (fun next => PNat.cases (some θ.τ) next)
 
 def isNeutral (p : Option θ) := p.isNone
 
 def PNat.beq (a b : PNat) := isNeutral (PNat.cmp a b)
 
 def nat_zero_ne_succ {n : PNat} (h : Eq PNat.zero (PNat.succ n)) : False :=
-  bool_false_ne_true (congrArg (fun k => PNat.cases (motive := fun _ => Bool) k false (fun _ => true)) h)
+  bool_false_ne_true (congrArg (PNat.cases false (fun _ => true)) h)
 
-def natPred (n : PNat) : PNat := PNat.cases n PNat.zero (fun k => k)
+def natPred : PNat → PNat := PNat.cases .zero id
 
 def nat_succ_inj {a b : PNat} (h : Eq (PNat.succ a) (PNat.succ b)) : Eq a b :=
   congrArg natPred h
@@ -127,10 +128,10 @@ def ord_lt_ne_eq (h : Eq (some θ.π) none) : False :=
 def ord_gt_ne_eq (h : Eq (some θ.τ) none) : False :=
   bool_false_ne_true (congrArg isNeutral h)
 
-def nat_cmp_eq (a b : PNat) : Eq (PNat.cmp a b) none → Eq a b :=
-  PNat.rec (fun y => PNat.cases y (fun _ => rfl) (fun _ h => False.elim (ord_lt_ne_eq h)))
-    (fun _ ih y => PNat.cases y (fun h => False.elim (ord_gt_ne_eq h))
-      (fun k h => congrArg PNat.succ (ih k h))) a b
+def nat_cmp_eq : (a b : PNat) → Eq (PNat.cmp a b) none → Eq a b :=
+  PNat.rec (PNat.cases (fun _ => rfl) (fun _ h => False.elim (ord_lt_ne_eq h)))
+    (fun _ ih => PNat.cases (fun h => False.elim (ord_gt_ne_eq h))
+      (fun k h => congrArg PNat.succ (ih k h)))
 
 def neutral_of_true : (p : Option θ) → Eq (isNeutral p) true → Eq p none
   | none, _ => Eq.refl _
@@ -140,24 +141,24 @@ def nat_beq_eq (a b : PNat) (h : Eq (PNat.beq a b) true) : Eq a b :=
   nat_cmp_eq a b (neutral_of_true (PNat.cmp a b) h)
 
 def nat_zero_add : forall n : PNat, Eq (PNat.add PNat.zero n) n :=
-  fun n => PNat.rec (Eq.refl PNat.zero)
-    (fun _ ih => congrArg PNat.succ ih) n
+  PNat.rec (Eq.refl PNat.zero)
+    (fun _ ih => congrArg PNat.succ ih)
 
 def nat_succ_add (m : PNat) : forall n : PNat, Eq (PNat.add (PNat.succ m) n) (PNat.succ (PNat.add m n)) :=
-  fun n => PNat.rec (Eq.refl (PNat.succ m))
-    (fun _ ih => congrArg PNat.succ ih) n
+  PNat.rec (Eq.refl (PNat.succ m))
+    (fun _ ih => congrArg PNat.succ ih)
 
 def nat_add_comm (m : PNat) : forall n : PNat, Eq (PNat.add m n) (PNat.add n m) :=
-  fun n => PNat.rec (Eq.symm (nat_zero_add m))
-    (fun n ih => Eq.trans (congrArg PNat.succ ih) (Eq.symm (nat_succ_add n m))) n
+  PNat.rec (Eq.symm (nat_zero_add m))
+    (fun n ih => Eq.trans (congrArg PNat.succ ih) (Eq.symm (nat_succ_add n m)))
 
 def nat_add_assoc (a b : PNat) : forall c : PNat, Eq (PNat.add (PNat.add a b) c) (PNat.add a (PNat.add b c)) :=
-  fun c => PNat.rec (Eq.refl (PNat.add a b))
-    (fun _ ih => congrArg PNat.succ ih) c
+  PNat.rec (Eq.refl (PNat.add a b))
+    (fun _ ih => congrArg PNat.succ ih)
 
-def nat_add_left_cancel (k a b : PNat) : Eq (PNat.add k a) (PNat.add k b) → Eq a b :=
-  PNat.rec (fun h => Eq.trans (Eq.symm (nat_zero_add a)) (Eq.trans h (nat_zero_add b)))
-    (fun n ih h => ih (nat_succ_inj (Eq.trans (Eq.symm (nat_succ_add n a)) (Eq.trans h (nat_succ_add n b))))) k
+def nat_add_left_cancel : (k a b : PNat) → Eq (PNat.add k a) (PNat.add k b) → Eq a b :=
+  PNat.rec (fun a b h => Eq.trans (Eq.symm (nat_zero_add a)) (Eq.trans h (nat_zero_add b)))
+    (fun n ih a b h => ih a b (nat_succ_inj (Eq.trans (Eq.symm (nat_succ_add n a)) (Eq.trans h (nat_succ_add n b)))))
 
 def nat_add_right_cancel {k a b : PNat} (h : Eq (PNat.add a k) (PNat.add b k)) : Eq a b :=
   nat_add_left_cancel k a b (Eq.trans (nat_add_comm k a) (Eq.trans h (nat_add_comm b k)))
@@ -173,13 +174,13 @@ def nat_add_rearr4 (w x y z : PNat) :
       (Eq.symm (nat_add_assoc w y (PNat.add x z))))
 
 def nat_zero_mul : forall n : PNat, Eq (PNat.mul PNat.zero n) PNat.zero :=
-  fun n => PNat.rec (Eq.refl PNat.zero)
-    (fun _ ih => ih) n
+  PNat.rec (Eq.refl PNat.zero)
+    (fun _ ih => ih)
 
 def nat_mul_one (n : PNat) : Eq (PNat.mul n (PNat.succ PNat.zero)) n := nat_zero_add n
 
 def nat_succ_mul (m : PNat) : forall n : PNat, Eq (PNat.mul (PNat.succ m) n) (PNat.add (PNat.mul m n) n) :=
-  fun n => PNat.rec (Eq.refl PNat.zero)
+  PNat.rec (Eq.refl PNat.zero)
     (fun n ih =>
       Eq.trans (congrArg (fun x => PNat.add x (PNat.succ m)) ih)
         (Eq.trans (nat_add_assoc (PNat.mul m n) n (PNat.succ m))
@@ -190,21 +191,21 @@ def nat_succ_mul (m : PNat) : forall n : PNat, Eq (PNat.mul (PNat.succ m) n) (PN
             (Eq.trans
               (congrArg (PNat.add (PNat.mul m n))
                 (Eq.trans (nat_succ_add m n) (Eq.refl _)))
-              (Eq.symm (nat_add_assoc (PNat.mul m n) m (PNat.succ n))))))) n
+              (Eq.symm (nat_add_assoc (PNat.mul m n) m (PNat.succ n)))))))
 
 def nat_one_mul (n : PNat) : Eq (PNat.mul (PNat.succ PNat.zero) n) n :=
   Eq.trans (nat_succ_mul PNat.zero n)
     (Eq.trans (congrArg (fun x => PNat.add x n) (nat_zero_mul n)) (nat_zero_add n))
 
 def nat_mul_comm (m : PNat) : forall n : PNat, Eq (PNat.mul m n) (PNat.mul n m) :=
-  fun n => PNat.rec (Eq.symm (nat_zero_mul m))
-    (fun n ih => Eq.trans (congrArg (fun x => PNat.add x m) ih) (Eq.symm (nat_succ_mul n m))) n
+  PNat.rec (Eq.symm (nat_zero_mul m))
+    (fun n ih => Eq.trans (congrArg (fun x => PNat.add x m) ih) (Eq.symm (nat_succ_mul n m)))
 
 def nat_left_distrib (a b : PNat) : forall c : PNat, Eq (PNat.mul a (PNat.add b c)) (PNat.add (PNat.mul a b) (PNat.mul a c)) :=
-  fun c => PNat.rec (Eq.refl (PNat.mul a b))
+  PNat.rec (Eq.refl (PNat.mul a b))
     (fun c ih =>
       Eq.trans (congrArg (fun x => PNat.add x a) ih)
-        (nat_add_assoc (PNat.mul a b) (PNat.mul a c) a)) c
+        (nat_add_assoc (PNat.mul a b) (PNat.mul a c) a))
 
 def nat_right_distrib (a b c : PNat) : Eq (PNat.mul (PNat.add a b) c) (PNat.add (PNat.mul a c) (PNat.mul b c)) :=
   Eq.trans (nat_mul_comm (PNat.add a b) c)
@@ -212,10 +213,10 @@ def nat_right_distrib (a b c : PNat) : Eq (PNat.mul (PNat.add a b) c) (PNat.add 
       (congrArg2 PNat.add (nat_mul_comm c a) (nat_mul_comm c b)))
 
 def nat_mul_assoc (a b : PNat) : forall c : PNat, Eq (PNat.mul (PNat.mul a b) c) (PNat.mul a (PNat.mul b c)) :=
-  fun c => PNat.rec (Eq.refl PNat.zero)
+  PNat.rec (Eq.refl PNat.zero)
     (fun c ih =>
       Eq.trans (congrArg (fun x => PNat.add x (PNat.mul a b)) ih)
-        (Eq.symm (nat_left_distrib a (PNat.mul b c) b))) c
+        (Eq.symm (nat_left_distrib a (PNat.mul b c) b)))
 
 def nat_one_add (n : PNat) : Eq (PNat.add (PNat.succ PNat.zero) n) (PNat.succ n) :=
   Eq.trans (nat_succ_add PNat.zero n) (congrArg PNat.succ (nat_zero_add n))
@@ -224,21 +225,21 @@ def nat_double_succ (a : PNat) :
     Eq (PNat.add a.succ a.succ) (PNat.succ (PNat.succ (PNat.add a a))) :=
   congrArg PNat.succ (nat_succ_add a a)
 
-def nat_double_inj (a b : PNat) : Eq (PNat.add a a) (PNat.add b b) → Eq a b :=
-  PNat.rec (fun y => PNat.cases y (fun _ => rfl) (fun _ h => False.elim (nat_zero_ne_succ h)))
-    (fun x ih y => PNat.cases y (fun h => False.elim (nat_zero_ne_succ h.symm)) fun k h =>
+def nat_double_inj : (a b : PNat) → Eq (PNat.add a a) (PNat.add b b) → Eq a b :=
+  PNat.rec (PNat.cases (fun _ => rfl) (fun _ h => False.elim (nat_zero_ne_succ h)))
+    (fun x ih => PNat.cases (fun h => False.elim (nat_zero_ne_succ h.symm)) fun k h =>
       congrArg PNat.succ (ih k (nat_succ_inj (nat_succ_inj
-        (Eq.trans (nat_double_succ x).symm (Eq.trans h (nat_double_succ k))))))) a b
+        (Eq.trans (nat_double_succ x).symm (Eq.trans h (nat_double_succ k)))))))
 
-def nat_double_ne_double_succ (a b : PNat) : Eq (PNat.add a a) (PNat.succ (PNat.add b b)) → False :=
+def nat_double_ne_double_succ : (a b : PNat) → Eq (PNat.add a a) (PNat.succ (PNat.add b b)) → False :=
   PNat.rec (fun _ h => nat_zero_ne_succ h)
-    (fun x ih y => PNat.cases y
+    (fun x ih => PNat.cases
       (fun h => nat_zero_ne_succ (nat_succ_inj (Eq.trans (nat_double_succ x).symm h)).symm)
       (fun k h => ih k (nat_succ_inj (nat_succ_inj
-        (Eq.trans (nat_double_succ x).symm (Eq.trans h (congrArg PNat.succ (nat_double_succ k)))))))) a b
+        (Eq.trans (nat_double_succ x).symm (Eq.trans h (congrArg PNat.succ (nat_double_succ k))))))))
 
-def nat_add_zero_right (a b : PNat) : Eq (PNat.add a b) PNat.zero → Eq b PNat.zero :=
-  PNat.cases b (fun _ => rfl) (fun _ h => False.elim (nat_zero_ne_succ h.symm))
+def nat_add_zero_right (a : PNat) : (b : PNat) → Eq (PNat.add a b) PNat.zero → Eq b PNat.zero :=
+  PNat.cases (fun _ => rfl) (fun _ h => False.elim (nat_zero_ne_succ h.symm))
 
 /-! ## 2. Binary Positive Integers (`Pos`) & Signed Binary Integers (`ZInt`) -/
 
@@ -248,85 +249,85 @@ def Pos.xH : Pos := .nil
 def Pos.xO (p : Pos) : Pos := .cons θ.τ p
 def Pos.xI (p : Pos) : Pos := .cons θ.π p
 
-@[elab_as_elim] def Pos.rec {motive : Pos → Sort u} (one : motive .xH)
+def Pos.rec {motive : Pos → Sort u} (one : motive .xH)
     (even : (p : Pos) → motive p → motive (.xO p))
-    (odd : (p : Pos) → motive p → motive (.xI p)) (p : Pos) : motive p :=
-  List.rec (motive := motive) one (fun bit q ih =>
-    θ.casesOn bit (motive := fun b => motive (.cons b q)) (even q ih) (odd q ih)) p
+    (odd : (p : Pos) → motive p → motive (.xI p)) : (p : Pos) → motive p :=
+  List.rec one (fun bit q ih =>
+    θ.casesOn bit (motive := fun b => motive (.cons b q)) (even q ih) (odd q ih))
 
-@[elab_as_elim] def Pos.cases {motive : Pos → Sort u} (p : Pos) (one : motive .xH)
-    (even : (q : Pos) → motive (.xO q)) (odd : (q : Pos) → motive (.xI q)) : motive p :=
-  List.cases (motive := motive) p one (fun bit q =>
+def Pos.cases {motive : Pos → Sort u} (one : motive .xH)
+    (even : (q : Pos) → motive (.xO q)) (odd : (q : Pos) → motive (.xI q)) : (p : Pos) → motive p :=
+  List.cases one (fun bit q =>
     θ.casesOn bit (motive := fun b => motive (.cons b q)) (even q) (odd q))
 
 -- Prime 2 flips the low bit. Only a wrap propagates a carry.
 def Pos.succ : Pos → Pos :=
   List.fold (.xO .xH) fun bit p carry =>
-    cond ((2 (θ.casesOn bit (motive := fun _ => Char) 1 2)).beq 1) (.xO carry) (.xI p)
+    cond ((2 (θ.choose bit 1 2)).beq 1) (.xO carry) (.xI p)
 
-def Pos.add (x y : Pos) : Pos :=
+def Pos.add : Pos → Pos → Pos :=
   Pos.rec Pos.succ
-    (fun p add q => Pos.cases q (.xI p) (fun r => .xO (add r)) (fun r => .xI (add r)))
-    (fun p add q => Pos.cases q (.xO p.succ) (fun r => .xI (add r)) (fun r => .xO (add r).succ)) x y
+    (fun p add => Pos.cases (.xI p) (fun r => .xO (add r)) (fun r => .xI (add r)))
+    (fun p add => Pos.cases (.xO p.succ) (fun r => .xI (add r)) (fun r => .xO (add r).succ))
 
-def Pos.mul (x y : Pos) : Pos :=
-  Pos.rec y (fun _ p => .xO p) (fun _ p => Pos.add y (.xO p)) x
+def Pos.mul : Pos → Pos → Pos :=
+  Pos.rec id (fun _ mul y => .xO (mul y)) (fun _ mul y => Pos.add y (.xO (mul y)))
 
-def Pos.predDouble (p : Pos) : Pos :=
-  Pos.rec .xH (fun _ q => .xI q) (fun q _ => .xI (.xO q)) p
+def Pos.predDouble : Pos → Pos :=
+  Pos.rec .xH (fun _ q => .xI q) (fun q _ => .xI (.xO q))
 
-def Pos.beq (x y : Pos) : Bool :=
-  Pos.rec (fun q => Pos.cases q true (fun _ => false) (fun _ => false))
-    (fun _ eq q => Pos.cases q false eq (fun _ => false))
-    (fun _ eq q => Pos.cases q false (fun _ => false) eq) x y
+def Pos.beq : Pos → Pos → Bool :=
+  Pos.rec (Pos.cases true (fun _ => false) (fun _ => false))
+    (fun _ eq => Pos.cases false eq (fun _ => false))
+    (fun _ eq => Pos.cases false (fun _ => false) eq)
 
-def Pos.beq_eq (x y : Pos) : Eq (Pos.beq x y) true → Eq x y :=
+def Pos.beq_eq : (x y : Pos) → Eq (Pos.beq x y) true → Eq x y :=
   Pos.rec
-    (fun q => Pos.cases q (fun _ => rfl)
+    (Pos.cases (fun _ => rfl)
       (fun _ h => False.elim (bool_false_ne_true h)) (fun _ h => False.elim (bool_false_ne_true h)))
-    (fun _ ih q => Pos.cases q (fun h => False.elim (bool_false_ne_true h))
+    (fun _ ih => Pos.cases (fun h => False.elim (bool_false_ne_true h))
       (fun r h => congrArg Pos.xO (ih r h)) (fun _ h => False.elim (bool_false_ne_true h)))
-    (fun _ ih q => Pos.cases q (fun h => False.elim (bool_false_ne_true h))
-      (fun _ h => False.elim (bool_false_ne_true h)) (fun r h => congrArg Pos.xI (ih r h))) x y
+    (fun _ ih => Pos.cases (fun h => False.elim (bool_false_ne_true h))
+      (fun _ h => False.elim (bool_false_ne_true h)) (fun r h => congrArg Pos.xI (ih r h)))
 
 -- The arithmetic proofs compare positive binary words by their unary values.
-def Pos.toNat (p : Pos) : PNat :=
-  Pos.rec (.succ .zero) (fun _ n => PNat.add n n) (fun _ n => .succ (PNat.add n n)) p
+def Pos.toNat : Pos → PNat :=
+  Pos.rec (.succ .zero) (fun _ n => PNat.add n n) (fun _ n => .succ (PNat.add n n))
 
-def Pos.toNat_ne_zero (p : Pos) : Eq (Pos.toNat p) PNat.zero → False :=
+def Pos.toNat_ne_zero : (p : Pos) → Eq (Pos.toNat p) PNat.zero → False :=
   Pos.rec (fun h => nat_zero_ne_succ h.symm)
     (fun q ih h => ih (nat_add_zero_right q.toNat q.toNat h))
-    (fun _ _ h => nat_zero_ne_succ h.symm) p
+    (fun _ _ h => nat_zero_ne_succ h.symm)
 
-def Pos.toNat_inj (p q : Pos) : Eq (Pos.toNat p) (Pos.toNat q) → Eq p q :=
+def Pos.toNat_inj : (p q : Pos) → Eq (Pos.toNat p) (Pos.toNat q) → Eq p q :=
   Pos.rec
-    (fun y => Pos.cases y (fun _ => rfl)
+    (Pos.cases (fun _ => rfl)
       (fun b h => False.elim (nat_double_ne_double_succ b.toNat .zero h.symm))
       (fun b h => False.elim (Pos.toNat_ne_zero (.xO b) (nat_succ_inj h).symm)))
-    (fun a ih y => Pos.cases y
+    (fun a ih => Pos.cases
       (fun h => False.elim (nat_double_ne_double_succ a.toNat .zero h))
       (fun b h => congrArg Pos.xO (ih b (nat_double_inj a.toNat b.toNat h)))
       (fun b h => False.elim (nat_double_ne_double_succ a.toNat b.toNat h)))
-    (fun a ih y => Pos.cases y
+    (fun a ih => Pos.cases
       (fun h => False.elim (Pos.toNat_ne_zero (.xO a) (nat_succ_inj h)))
       (fun b h => False.elim (nat_double_ne_double_succ b.toNat a.toNat h.symm))
-      (fun b h => congrArg Pos.xI (ih b (nat_double_inj a.toNat b.toNat (nat_succ_inj h))))) p q
+      (fun b h => congrArg Pos.xI (ih b (nat_double_inj a.toNat b.toNat (nat_succ_inj h)))))
 
-def Pos.toNat_succ (p : Pos) : Eq (Pos.toNat (Pos.succ p)) (PNat.succ (Pos.toNat p)) :=
+def Pos.toNat_succ : (p : Pos) → Eq (Pos.toNat (Pos.succ p)) (PNat.succ (Pos.toNat p)) :=
   Pos.rec rfl (fun _ _ => rfl)
     (fun q ih => Eq.trans (congrArg2 PNat.add ih ih)
-      (congrArg PNat.succ (nat_succ_add q.toNat q.toNat))) p
+      (congrArg PNat.succ (nat_succ_add q.toNat q.toNat)))
 
-def Pos.toNat_predDouble (p : Pos) :
+def Pos.toNat_predDouble : (p : Pos) →
     Eq (PNat.succ (Pos.toNat (Pos.predDouble p))) (PNat.add (Pos.toNat p) (Pos.toNat p)) :=
   Pos.rec rfl
     (fun q ih => Eq.trans (nat_double_succ q.predDouble.toNat).symm (congrArg2 PNat.add ih ih))
-    (fun q _ => (nat_double_succ (PNat.add q.toNat q.toNat)).symm) p
+    (fun q _ => (nat_double_succ (PNat.add q.toNat q.toNat)).symm)
 
 def Pos.toNat_add : forall (x y : Pos), Eq (Pos.toNat (Pos.add x y)) (PNat.add (Pos.toNat x) (Pos.toNat y)) :=
-  fun x y => Pos.rec
+  Pos.rec
     (fun y => Eq.trans (Pos.toNat_succ y) (Eq.symm (nat_one_add y.toNat)))
-    (fun x ih q => Pos.cases q (Pos.toNat_succ (.xO x))
+    (fun x ih => Pos.cases (Pos.toNat_succ (.xO x))
       (fun y =>
         Eq.trans (congrArg2 PNat.add (ih y) (ih y))
           (nat_add_rearr4 (Pos.toNat x) (Pos.toNat y) (Pos.toNat x) (Pos.toNat y)))
@@ -334,7 +335,7 @@ def Pos.toNat_add : forall (x y : Pos), Eq (Pos.toNat (Pos.add x y)) (PNat.add (
         congrArg PNat.succ
           (Eq.trans (congrArg2 PNat.add (ih y) (ih y))
             (nat_add_rearr4 (Pos.toNat x) (Pos.toNat y) (Pos.toNat x) (Pos.toNat y)))))
-    (fun x ih q => Pos.cases q (Pos.toNat_succ (.xI x))
+    (fun x ih => Pos.cases (Pos.toNat_succ (.xI x))
       (fun y =>
         Eq.trans
           (congrArg PNat.succ
@@ -346,19 +347,19 @@ def Pos.toNat_add : forall (x y : Pos), Eq (Pos.toNat (Pos.add x y)) (PNat.add (
         Eq.trans (congrArg2 PNat.add carry carry)
           (Eq.trans (congrArg PNat.succ (nat_succ_add (PNat.add (Pos.toNat x) (Pos.toNat y)) (PNat.add (Pos.toNat x) (Pos.toNat y))))
             (Eq.trans (congrArg PNat.succ (congrArg PNat.succ (nat_add_rearr4 (Pos.toNat x) (Pos.toNat y) (Pos.toNat x) (Pos.toNat y))))
-              (congrArg PNat.succ (Eq.symm (nat_succ_add (PNat.add (Pos.toNat x) (Pos.toNat x)) (PNat.add (Pos.toNat y) (Pos.toNat y))))))))) x y
+              (congrArg PNat.succ (Eq.symm (nat_succ_add (PNat.add (Pos.toNat x) (Pos.toNat x)) (PNat.add (Pos.toNat y) (Pos.toNat y)))))))))
 
 def Pos.toNat_mul : forall (x y : Pos), Eq (Pos.toNat (Pos.mul x y)) (PNat.mul (Pos.toNat x) (Pos.toNat y)) :=
-  fun x y => Pos.rec (Eq.symm (nat_one_mul y.toNat))
-    (fun x ih =>
-      Eq.trans (congrArg2 PNat.add ih ih)
+  Pos.rec (fun y => Eq.symm (nat_one_mul y.toNat))
+    (fun x ih y =>
+      Eq.trans (congrArg2 PNat.add (ih y) (ih y))
         (Eq.symm (nat_right_distrib (Pos.toNat x) (Pos.toNat x) (Pos.toNat y))))
-    (fun x ih =>
+    (fun x ih y =>
       Eq.trans (Pos.toNat_add y (Pos.xO (Pos.mul x y)))
-        (Eq.trans (congrArg (PNat.add (Pos.toNat y)) (congrArg2 PNat.add ih ih))
+        (Eq.trans (congrArg (PNat.add (Pos.toNat y)) (congrArg2 PNat.add (ih y) (ih y)))
           (Eq.trans (nat_add_comm (Pos.toNat y) (PNat.add (PNat.mul (Pos.toNat x) (Pos.toNat y)) (PNat.mul (Pos.toNat x) (Pos.toNat y))))
             (Eq.trans (congrArg (fun t => PNat.add t (Pos.toNat y)) (Eq.symm (nat_right_distrib (Pos.toNat x) (Pos.toNat x) (Pos.toNat y))))
-              (Eq.symm (nat_succ_mul (PNat.add (Pos.toNat x) (Pos.toNat x)) (Pos.toNat y))))))) x
+              (Eq.symm (nat_succ_mul (PNat.add (Pos.toNat x) (Pos.toNat x)) (Pos.toNat y)))))))
 
 -- A missing magnitude is zero. Otherwise the first component is its sign.
 def ZInt := Option (Prod θ Pos)
@@ -367,7 +368,7 @@ def ZInt := Option (Prod θ Pos)
 @[match_pattern] def ZInt.neg (p : Pos) : ZInt := some (θ.π, p)
 
 def ZInt.signed (s : θ) (p : Pos) : ZInt :=
-  s.casesOn (pos p) (neg p)
+  s.choose (pos p) (neg p)
 
 def ZInt.mapSigned (s : θ) (f : Pos → Pos) : ZInt → ZInt
   | zero => zero
@@ -385,13 +386,13 @@ def ZInt.doublePred : ZInt -> ZInt
 
 def ZInt.doubleSucc (z : ZInt) : ZInt := negOp (doublePred (negOp z))
 
-def ZInt.subPos (p q : Pos) : ZInt :=
+def ZInt.subPos : Pos → Pos → ZInt :=
   Pos.rec
-    (fun y => Pos.cases y .zero (fun b => .neg b.predDouble) (fun b => .neg (.xO b)))
-    (fun a sub y => Pos.cases y (.pos a.predDouble)
+    (Pos.cases .zero (fun b => .neg b.predDouble) (fun b => .neg (.xO b)))
+    (fun a sub => Pos.cases (.pos a.predDouble)
       (fun b => double (sub b)) (fun b => doublePred (sub b)))
-    (fun a sub y => Pos.cases y (.pos (.xO a))
-      (fun b => doubleSucc (sub b)) (fun b => double (sub b))) p q
+    (fun a sub => Pos.cases (.pos (.xO a))
+      (fun b => doubleSucc (sub b)) (fun b => double (sub b)))
 
 def ZInt.add : ZInt -> ZInt -> ZInt
   | ZInt.zero, y => y
@@ -536,19 +537,19 @@ def ZInt.doubleSucc_pair (z : ZInt) (p q : PNat) (h : pairEq (toPair z) (Prod.mk
 
 def ZInt.subPos_pair : forall (p q : Pos),
     ZInt.pairEq (ZInt.toPair (ZInt.subPos p q)) (Prod.mk (Pos.toNat p) (Pos.toNat q)) :=
-  fun p q => Pos.rec
-    (fun y => Pos.cases y rfl
+  Pos.rec
+    (Pos.cases rfl
       (fun q => neg_pair_of_pair (pos q.predDouble) (Pos.toNat (.xO q)) Pos.xH.toNat (Pos.toNat_predDouble q))
       (fun q => neg_pair_of_pair (pos (.xO q)) (Pos.toNat (.xI q)) Pos.xH.toNat rfl))
-    (fun p ih y => Pos.cases y (Pos.toNat_predDouble p)
+    (fun p ih => Pos.cases (Pos.toNat_predDouble p)
       (fun q => double_pair (subPos p q) p.toNat q.toNat (ih q))
       (fun q => doublePred_pair (subPos p q) p.toNat q.toNat (ih q)))
-    (fun p ih y => Pos.cases y rfl
+    (fun p ih => Pos.cases rfl
       (fun q => doubleSucc_pair (subPos p q) p.toNat q.toNat (ih q))
       (fun q =>
         have hd := double_pair (subPos p q) p.toNat q.toNat (ih q)
         Eq.trans (congrArg PNat.succ hd)
-          (Eq.symm (nat_succ_add (PNat.add p.toNat p.toNat) (toPair (double (subPos p q))).snd)))) p q
+          (Eq.symm (nat_succ_add (PNat.add p.toNat p.toNat) (toPair (double (subPos p q))).snd))))
 
 def ZInt.add_pair : forall (a b : ZInt),
     ZInt.pairEq (ZInt.toPair (ZInt.add a b))
@@ -1106,8 +1107,8 @@ def QRat.divPos_congr {a b : QRat} (d : Pos) (h : QRat.Eqv a b) : QRat.Eqv (QRat
       (ZInt.mul_assoc b.num (QRat.denZ a) (ZInt.pos d)))
 
 def QRat.pow_congr {a b : QRat} (h : QRat.Eqv a b) : forall k : PNat, QRat.Eqv (QRat.pow a k) (QRat.pow b k) :=
-  fun k => PNat.rec (QRat.eqv_refl QRat.one)
-    (fun _ ih => QRat.mul_congr h ih) k
+  PNat.rec (QRat.eqv_refl QRat.one)
+    (fun _ ih => QRat.mul_congr h ih)
 
 def QRat.le_congr {a1 a2 b1 b2 : QRat} (ha : QRat.Eqv a1 a2) (hb : QRat.Eqv b1 b2) (h : QRat.Le a1 b1) : QRat.Le a2 b2 :=
   have hpos : ZInt.IsPos (ZInt.mul (QRat.denZ a1) (QRat.denZ b1)) := ZInt.mul_pos (QRat.den_pos a1) (QRat.den_pos b1)
@@ -1256,13 +1257,13 @@ def QRat.ofZInt_mul (m n : ZInt) : QRat.Eqv (QRat.ofZInt (ZInt.mul m n)) (QRat.m
   Eq.refl _
 
 def QRat.pow_add (x : QRat) : forall a b : PNat, QRat.Eqv (QRat.pow x (PNat.add a b)) (QRat.mul (QRat.pow x a) (QRat.pow x b)) :=
-  fun a b => PNat.rec
-    (Eq.subst (motive := fun k => QRat.Eqv (QRat.pow x k) (QRat.mul QRat.one (QRat.pow x b)))
+  PNat.rec
+    (fun b => Eq.subst (motive := fun k => QRat.Eqv (QRat.pow x k) (QRat.mul QRat.one (QRat.pow x b)))
         (Eq.symm (nat_zero_add b)) (QRat.eqv_symm (QRat.one_mul (QRat.pow x b))))
-    (fun a ih =>
+    (fun a ih b =>
       Eq.subst (motive := fun k => QRat.Eqv (QRat.pow x k) (QRat.mul (QRat.mul x (QRat.pow x a)) (QRat.pow x b)))
         (Eq.symm (nat_succ_add a b))
-        (QRat.eqv_trans (QRat.mul_congr (QRat.eqv_refl x) ih) (QRat.eqv_symm (QRat.mul_assoc x (QRat.pow x a) (QRat.pow x b))))) a
+        (QRat.eqv_trans (QRat.mul_congr (QRat.eqv_refl x) (ih b)) (QRat.eqv_symm (QRat.mul_assoc x (QRat.pow x a) (QRat.pow x b)))))
 
 def QRat.divPos_zero (d : Pos) : QRat.Eqv (QRat.divPos QRat.zero d) QRat.zero := Eq.refl ZInt.zero
 
@@ -1427,7 +1428,7 @@ def N1.ULift.{u,v} (A : Type u) : Type (max u v) := Prod (Cycle.State.{v} 1) A
 
 -- The two ticks select which payload is present, even across universes.
 def N1.Sum.{u,v} (A : Type u) (B : Type v) :=
-  Sigma θ (fun s => s.casesOn (motive := fun _ => Type (max u v)) (N1.ULift.{u,v} A) (N1.ULift.{v,u} B))
+  Sigma θ (fun s => s.choose (N1.ULift.{u,v} A) (N1.ULift.{v,u} B))
 
 @[match_pattern] def N1.Sum.inl {A : Type u} {B : Type v} (a : A) : N1.Sum A B := ⟨.τ, N1.ULift.up a⟩
 @[match_pattern] def N1.Sum.inr {A : Type u} {B : Type v} (b : B) : N1.Sum A B := ⟨.π, N1.ULift.up b⟩
@@ -1490,18 +1491,18 @@ def firstSign_neutral : {x y : Option θ} → Eq (firstSign x y) none →
   | some _, _, h => False.elim (bool_false_ne_true (congrArg isNeutral h))
 
 def monoLexCmp : PowerProduct → PowerProduct → Option θ :=
-  List.fold (fun ys => List.cases ys none (fun _ _ => some θ.π)) fun ⟨v, e⟩ _ next ys =>
-    List.cases ys (some θ.τ) fun ⟨w, d⟩ rest =>
+  List.fold (List.cases none (fun _ _ => some θ.π)) fun ⟨v, e⟩ _ next =>
+    List.cases (some θ.τ) fun ⟨w, d⟩ rest =>
       firstSign (PNat.cmp w v) (firstSign (PNat.cmp e d) (next rest))
 
-def monoLexCmp_eq (a b : PowerProduct) : Eq (monoLexCmp a b) none → Eq a b :=
-  List.rec (motive := fun x => (y : PowerProduct) → Eq (monoLexCmp x y) none → Eq x y)
-    (fun y => List.cases y (fun _ => rfl) fun _ _ h => False.elim (ord_lt_ne_eq h))
-    (fun ⟨v, e⟩ _ ih y => List.cases y (fun h => False.elim (ord_gt_ne_eq h)) fun ⟨w, d⟩ rest h =>
+def monoLexCmp_eq : (a b : PowerProduct) → Eq (monoLexCmp a b) none → Eq a b :=
+  List.rec
+    (List.cases (fun _ => rfl) fun _ _ h => False.elim (ord_lt_ne_eq h))
+    (fun ⟨v, e⟩ _ ih => List.cases (fun h => False.elim (ord_gt_ne_eq h)) fun ⟨w, d⟩ rest h =>
       let first := firstSign_neutral h
       let second := firstSign_neutral first.right
       congrArg2 List.cons (congrArg2 Prod.mk (Eq.symm (nat_cmp_eq w v first.left))
-        (nat_cmp_eq e d second.left)) (ih rest second.right)) a b
+        (nat_cmp_eq e d second.left)) (ih rest second.right))
 
 def monoBeq (a b : PowerProduct) := isNeutral (monoLexCmp a b)
 
@@ -1549,9 +1550,9 @@ def monoMul : PowerProduct -> PowerProduct -> PowerProduct :=
 
 def monoMul_sound (vars : PNat -> QRat) :
     forall (m1 m2 : PowerProduct), QRat.Eqv (evalMono vars (monoMul m1 m2)) (QRat.mul (evalMono vars m1) (evalMono vars m2)) :=
-  fun m1 m2 => List.rec
+  List.rec
     (fun m2 => QRat.eqv_symm (QRat.one_mul (evalMono vars m2)))
-    (fun ⟨v1, e1⟩ r1 ih1 m2 =>
+    (fun ⟨v1, e1⟩ r1 ih1 =>
       let lhs := evalMono vars (List.cons (Prod.mk v1 e1) r1)
       List.rec
         (QRat.eqv_symm (QRat.mul_one lhs))
@@ -1568,22 +1569,21 @@ def monoMul_sound (vars : PNat -> QRat) :
                 | Eq.refl _ =>
                   QRat.eqv_trans (QRat.mul_congr (QRat.pow_add (vars v1) e1 e2) (ih1 r2))
                     (QRat.mul_interchange _ _ _ _))
-              (QRat.eqv_trans (QRat.mul_congr (QRat.eqv_refl _) ih2) (QRat.mul_left_comm _ _ _)))
-        m2) m1 m2
+              (QRat.eqv_trans (QRat.mul_congr (QRat.eqv_refl _) ih2) (QRat.mul_left_comm _ _ _))))
 
 def IntPoly := List (Prod PowerProduct ZInt)
 
 def intPolyBeq : IntPoly → IntPoly → Bool :=
-  List.fold (fun ys => List.cases ys true (fun _ _ => false)) fun ⟨m, c⟩ _ next ys =>
-    List.cases ys false fun ⟨n, d⟩ rest => boolAnd (boolAnd (monoBeq m n) (ZInt.beq c d)) (next rest)
+  List.fold (List.cases true (fun _ _ => false)) fun ⟨m, c⟩ _ next =>
+    List.cases false fun ⟨n, d⟩ rest => boolAnd (boolAnd (monoBeq m n) (ZInt.beq c d)) (next rest)
 
-def intPolyBeq_eq (a b : IntPoly) : Eq (intPolyBeq a b) true → Eq a b :=
-  List.rec (motive := fun x => (y : IntPoly) → Eq (intPolyBeq x y) true → Eq x y)
-    (fun y => List.cases y (fun _ => rfl) fun _ _ h => False.elim (bool_false_ne_true h))
-    (fun ⟨m, c⟩ _ ih y => List.cases y (fun h => False.elim (bool_false_ne_true h)) fun ⟨n, d⟩ rest h =>
+def intPolyBeq_eq : (a b : IntPoly) → Eq (intPolyBeq a b) true → Eq a b :=
+  List.rec
+    (List.cases (fun _ => rfl) fun _ _ h => False.elim (bool_false_ne_true h))
+    (fun ⟨m, c⟩ _ ih => List.cases (fun h => False.elim (bool_false_ne_true h)) fun ⟨n, d⟩ rest h =>
       let head := bool_and_left h
       congrArg2 List.cons (congrArg2 Prod.mk (monoBeq_eq m n (bool_and_left head))
-        (ZInt.beq_eq c d (bool_and_right head))) (ih rest (bool_and_right h))) a b
+        (ZInt.beq_eq c d (bool_and_right head))) (ih rest (bool_and_right h)))
 
 def evalTerm (vars : PNat -> QRat) (mc : Prod PowerProduct ZInt) : QRat :=
   QRat.mul (QRat.ofZInt mc.snd) (evalMono vars mc.fst)
@@ -1616,9 +1616,9 @@ def ipAdd : IntPoly -> IntPoly -> IntPoly :=
 
 def ipAdd_sound (vars : PNat -> QRat) :
     forall (pn1 pn2 : IntPoly), QRat.Eqv (evalIntPoly vars (ipAdd pn1 pn2)) (QRat.add (evalIntPoly vars pn1) (evalIntPoly vars pn2)) :=
-  fun pn1 pn2 => List.rec
+  List.rec
     (fun pn2 => QRat.eqv_symm (QRat.zero_add (evalIntPoly vars pn2)))
-    (fun ⟨m1, c1⟩ r1 ih1 pn2 =>
+    (fun ⟨m1, c1⟩ r1 ih1 =>
       let lhs := evalIntPoly vars (List.cons (Prod.mk m1 c1) r1)
       List.rec
         (QRat.eqv_symm (QRat.add_zero lhs))
@@ -1639,28 +1639,27 @@ def ipAdd_sound (vars : PNat -> QRat) :
                     (QRat.eqv_trans (QRat.add_congr comb (ih1 r2))
                       (QRat.add_interchange _ _ _ _)))
               (QRat.eqv_trans (QRat.add_congr (QRat.eqv_refl _) (ih1 (rhs m2)))
-                (QRat.eqv_symm (QRat.add_assoc _ _ _))))
-        pn2) pn1 pn2
+                (QRat.eqv_symm (QRat.add_assoc _ _ _)))))
 
 def ipNeg : IntPoly -> IntPoly :=
   List.fold List.nil fun ⟨m, c⟩ _ rest => List.cons (m, ZInt.negOp c) rest
 
 def ipNeg_sound (vars : PNat -> QRat) :
     forall (p : IntPoly), QRat.Eqv (evalIntPoly vars (ipNeg p)) (QRat.neg (evalIntPoly vars p)) :=
-  fun p => List.rec (QRat.eqv_refl QRat.zero) (fun ⟨m, c⟩ rest ih =>
+  List.rec (QRat.eqv_refl QRat.zero) (fun ⟨m, c⟩ rest ih =>
     have ht : QRat.Eqv (evalTerm vars (Prod.mk m (ZInt.negOp c))) (QRat.neg (evalTerm vars (Prod.mk m c))) :=
       congrArg (fun t => ZInt.mul t (QRat.denZ (evalMono vars m))) (ZInt.neg_mul c (evalMono vars m).num)
-    QRat.eqv_trans (QRat.add_congr ht ih) (QRat.eqv_symm (QRat.neg_add_distrib _ _))) p
+    QRat.eqv_trans (QRat.add_congr ht ih) (QRat.eqv_symm (QRat.neg_add_distrib _ _)))
 
 def ipScaleAux (k : ZInt) : IntPoly -> IntPoly :=
   List.fold List.nil fun ⟨m, c⟩ _ rest => List.cons (m, ZInt.mul k c) rest
 
 def ipScaleAux_sound (vars : PNat -> QRat) (k : ZInt) :
     forall (p : IntPoly), QRat.Eqv (evalIntPoly vars (ipScaleAux k p)) (QRat.mul (QRat.ofZInt k) (evalIntPoly vars p)) :=
-  fun p => List.rec (QRat.eqv_symm (QRat.mul_zero _)) (fun ⟨m, c⟩ rest ih =>
+  List.rec (QRat.eqv_symm (QRat.mul_zero _)) (fun ⟨m, c⟩ rest ih =>
     have ht : QRat.Eqv (evalTerm vars (Prod.mk m (ZInt.mul k c))) (QRat.mul (QRat.ofZInt k) (evalTerm vars (Prod.mk m c))) :=
       QRat.eqv_trans (QRat.mul_congr (QRat.ofZInt_mul k c) (QRat.eqv_refl _)) (QRat.mul_assoc _ _ _)
-    QRat.eqv_trans (QRat.add_congr ht ih) (QRat.eqv_symm (QRat.mul_add _ _ _))) p
+    QRat.eqv_trans (QRat.add_congr ht ih) (QRat.eqv_symm (QRat.mul_add _ _ _)))
 
 def ipScale : ZInt -> IntPoly -> IntPoly
   | ZInt.zero, _ => List.nil
@@ -1676,48 +1675,48 @@ def evalPolyList (vars : PNat -> QRat) : List IntPoly -> QRat :=
   List.fold QRat.zero fun p _ rest => QRat.add (evalIntPoly vars p) rest
 
 -- Keep both parities of the fold. The second component accepts one pending row.
-@[elab_as_elim] def List.pairs {A : Type} {P : List A → Sort u} (z : P .nil)
+def List.pairs {A : Type} {P : List A → Sort u} (z : P .nil)
     (one : (x : A) → P (.cons x .nil))
     (step : (x y : A) → (tail : List A) → P tail → P (.cons x (.cons y tail))) (xs : List A) : P xs :=
   (List.rec (motive := fun ys => PProd (P ys) ((x : A) → P (.cons x ys)))
     ⟨z, one⟩ (fun y ys ih => ⟨ih.2 y, fun x => step x y ys ih.1⟩) xs).1
 
-def ipMergePairs (ps : List IntPoly) : List IntPoly :=
-  List.pairs List.nil (fun p => List.cons p List.nil) (fun p q _ rest => List.cons (ipAdd p q) rest) ps
+def ipMergePairs : List IntPoly → List IntPoly :=
+  List.pairs List.nil (fun p => List.cons p List.nil) (fun p q _ rest => List.cons (ipAdd p q) rest)
 
-def ipMergePairs_sound (vars : PNat → QRat) (ps : List IntPoly) :
+def ipMergePairs_sound (vars : PNat → QRat) : (ps : List IntPoly) →
     QRat.Eqv (evalPolyList vars (ipMergePairs ps)) (evalPolyList vars ps) :=
   List.pairs (QRat.eqv_refl QRat.zero) (fun _ => QRat.eqv_refl _)
-    (fun p q _ ih => QRat.eqv_trans (QRat.add_congr (ipAdd_sound vars p q) ih) (QRat.add_assoc _ _ _)) ps
+    (fun p q _ ih => QRat.eqv_trans (QRat.add_congr (ipAdd_sound vars p q) ih) (QRat.add_assoc _ _ _))
 
 def ipSumList : List IntPoly -> IntPoly :=
   List.fold List.nil fun p _ rest => ipAdd p rest
 
 def ipSumList_sound (vars : PNat -> QRat) :
     forall (ps : List IntPoly), QRat.Eqv (evalIntPoly vars (ipSumList ps)) (evalPolyList vars ps) :=
-  fun ps => List.rec (QRat.eqv_refl QRat.zero) (fun p rest ih =>
+  List.rec (QRat.eqv_refl QRat.zero) (fun p rest ih =>
     QRat.eqv_trans (ipAdd_sound vars p (ipSumList rest))
-      (QRat.add_congr (QRat.eqv_refl _) ih)) ps
+      (QRat.add_congr (QRat.eqv_refl _) ih))
 
 def ipMergeAll : PNat → List IntPoly → IntPoly :=
-  PNat.fold ipSumList fun merge ps =>
-    List.cases ps List.nil fun p tail =>
-      List.cases tail p fun q rest => merge (List.cons (ipAdd p q) (ipMergePairs rest))
+  PNat.fold ipSumList fun merge =>
+    List.cases List.nil fun p =>
+      List.cases p fun q rest => merge (List.cons (ipAdd p q) (ipMergePairs rest))
 
-def ipMergeAll_sound (vars : PNat → QRat) (fuel : PNat) (ps : List IntPoly) :
+def ipMergeAll_sound (vars : PNat → QRat) : (fuel : PNat) → (ps : List IntPoly) →
     QRat.Eqv (evalIntPoly vars (ipMergeAll fuel ps)) (evalPolyList vars ps) :=
-  PNat.rec (ipSumList_sound vars) (fun _ ih xs =>
-    List.cases xs (QRat.eqv_refl QRat.zero) fun p tail =>
-      List.cases tail (QRat.eqv_symm (QRat.add_zero _)) fun q rest =>
+  PNat.rec (ipSumList_sound vars) (fun _ ih =>
+    List.cases (QRat.eqv_refl QRat.zero) fun p =>
+      List.cases (QRat.eqv_symm (QRat.add_zero _)) fun q rest =>
         QRat.eqv_trans (ih (List.cons (ipAdd p q) (ipMergePairs rest)))
-          (ipMergePairs_sound vars (List.cons p (List.cons q rest)))) fuel ps
+          (ipMergePairs_sound vars (List.cons p (List.cons q rest))))
 
 def ipMulTermAux (m : PowerProduct) (c : ZInt) : IntPoly -> IntPoly :=
   List.fold List.nil fun ⟨n, d⟩ _ rest => List.cons (monoMul m n, ZInt.mul c d) rest
 
 def ipMulTermAux_sound (vars : PNat -> QRat) (m : PowerProduct) (c : ZInt) :
     forall (b : IntPoly), QRat.Eqv (evalIntPoly vars (ipMulTermAux m c b)) (QRat.mul (evalTerm vars (Prod.mk m c)) (evalIntPoly vars b)) :=
-  fun b => List.rec (QRat.eqv_symm (QRat.mul_zero _)) (fun ⟨m2, c2⟩ rest ih =>
+  List.rec (QRat.eqv_symm (QRat.mul_zero _)) (fun ⟨m2, c2⟩ rest ih =>
     have sc := QRat.mul_congr (QRat.ofZInt_mul c c2) (monoMul_sound vars m m2)
     have ht : QRat.Eqv (evalTerm vars (Prod.mk (monoMul m m2) (ZInt.mul c c2)))
                        (QRat.mul (evalTerm vars (Prod.mk m c)) (evalTerm vars (Prod.mk m2 c2))) :=
@@ -1729,7 +1728,7 @@ def ipMulTermAux_sound (vars : PNat -> QRat) (m : PowerProduct) (c : ZInt) :
                 (QRat.eqv_trans (QRat.eqv_symm (QRat.mul_assoc _ _ _))
                   (QRat.eqv_trans (QRat.mul_congr (QRat.mul_comm _ _) (QRat.eqv_refl _))
                     (QRat.mul_assoc _ _ _)))))))
-    QRat.eqv_trans (QRat.add_congr ht ih) (QRat.eqv_symm (QRat.mul_add _ _ _))) b
+    QRat.eqv_trans (QRat.add_congr ht ih) (QRat.eqv_symm (QRat.mul_add _ _ _)))
 
 def ipMulTerm (m : PowerProduct) : ZInt -> IntPoly -> IntPoly
   | ZInt.zero, _ => List.nil
@@ -1747,9 +1746,9 @@ def ipMulRows : IntPoly -> IntPoly -> List IntPoly :=
 
 def ipMulRows_sound (vars : PNat -> QRat) :
     forall (a b : IntPoly), QRat.Eqv (evalPolyList vars (ipMulRows a b)) (QRat.mul (evalIntPoly vars a) (evalIntPoly vars b)) :=
-  fun a b => List.rec (fun _ => QRat.eqv_symm (QRat.zero_mul _)) (fun ⟨m, c⟩ rest ih b =>
+  List.rec (fun _ => QRat.eqv_symm (QRat.zero_mul _)) (fun ⟨m, c⟩ rest ih b =>
     QRat.eqv_trans (QRat.add_congr (ipMulTerm_sound vars m c b) (ih b))
-      (QRat.eqv_symm (QRat.add_mul _ _ _))) a b
+      (QRat.eqv_symm (QRat.add_mul _ _ _)))
 
 def ipMul (a b : IntPoly) : IntPoly :=
   let rows := ipMulRows a b
@@ -1913,8 +1912,8 @@ def QPoly.pow (p : QPoly) : PNat -> QPoly :=
 
 def QPoly.pow_sound (vars : PNat -> QRat) (p : QPoly) :
     forall k : PNat, QRat.Eqv (QPoly.eval vars (QPoly.pow p k)) (QRat.pow (QPoly.eval vars p) k) :=
-  fun k => PNat.rec (QPoly.constRat_sound vars ZInt.one Pos.xH)
-    (fun k ih => QRat.eqv_trans (QPoly.mul_sound vars p (QPoly.pow p k)) (QRat.mul_congr (QRat.eqv_refl _) ih)) k
+  PNat.rec (QPoly.constRat_sound vars ZInt.one Pos.xH)
+    (fun k ih => QRat.eqv_trans (QPoly.mul_sound vars p (QPoly.pow p k)) (QRat.mul_congr (QRat.eqv_refl _) ih))
 
 def QPoly.eqCheck (p q : QPoly) : Bool :=
   match Pos.beq p.den q.den with
@@ -2038,9 +2037,9 @@ def compassCycle {A B : Type} (add : B → B → B) (term : A → A → A → B)
 
 def compassSum {A B : Type} (add : B → B → B) (zero : B) (term : A → A → A → B)
     (neg : A → A) (x y z : A) : B :=
-  let signed (p : θ) (a : A) := p.casesOn a (neg a)
+  let signed (p : θ) (a : A) := p.choose a (neg a)
   let cycle := fun s (p r : θ) =>
-    compassCycle add term s (signed p x) (signed r y) (signed (p.casesOn r (ε r)) z)
+    compassCycle add term s (signed p x) (signed r y) (signed (p.choose r (ε r)) z)
   cycle (cycle (cycle (cycle zero .τ .τ) .τ .π) .π .τ) .π .π
 
 def compassSum_rel {A B : Type} (R : A → QRat → Prop) (S : B → HQ → Prop)
@@ -2139,8 +2138,8 @@ def HQ.scaleRat_congr (n : ZInt) (d : Pos) {a b : HQ} (h : HQ.Eqv a b) : HQ.Eqv 
                  (QRat.mul_congr (QRat.eqv_refl _) h.right.right.right)))
 
 def HQ.pow_congr {a b : HQ} (h : HQ.Eqv a b) : forall k : PNat, HQ.Eqv (HQ.pow a k) (HQ.pow b k) :=
-  fun k => PNat.rec (HQ.eqv_refl HQ.one)
-    (fun _ ih => HQ.mul_congr h ih) k
+  PNat.rec (HQ.eqv_refl HQ.one)
+    (fun _ ih => HQ.mul_congr h ih)
 
 def HQ.conj_congr {a b : HQ} (h : HQ.Eqv a b) : HQ.Eqv (HQ.conj a) (HQ.conj b) :=
   And.intro h.left
@@ -2312,9 +2311,9 @@ def QPoly4.scaleRat_sound (vars : PNat -> QRat) (n : ZInt) (d : Pos) (a : QPoly4
 
 def QPoly4.pow_sound (vars : PNat -> QRat) (a : QPoly4) :
     forall k : PNat, HQ.Eqv (QPoly4.eval vars (QPoly4.pow a k)) (HQ.pow (QPoly4.eval vars a) k) :=
-  fun k => PNat.rec (And.intro (QPoly.constRat_sound vars ZInt.one Pos.xH)
+  PNat.rec (And.intro (QPoly.constRat_sound vars ZInt.one Pos.xH)
       (And.intro (QRat.eqv_refl _) (And.intro (QRat.eqv_refl _) (QRat.eqv_refl _))))
-    (fun k ih => HQ.eqv_trans (QPoly4.mul_sound vars a (QPoly4.pow a k)) (HQ.mul_congr (HQ.eqv_refl _) ih)) k
+    (fun k ih => HQ.eqv_trans (QPoly4.mul_sound vars a (QPoly4.pow a k)) (HQ.mul_congr (HQ.eqv_refl _) ih))
 
 def QPoly4.conj_sound (vars : PNat -> QRat) (q : QPoly4) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.conj q)) (HQ.conj (QPoly4.eval vars q)) :=
@@ -2380,7 +2379,7 @@ def QPoly4.compass_eig_sound (vars : PNat -> QRat) (q : QPoly4) :
 /-! ## 8. Reified `HQExpr` AST & Certificate Verifiers -/
 
 def listGetD {A : Type} (d : A) : List A → PNat → A :=
-  List.fold (fun _ => d) fun x _ next i => PNat.cases i x next
+  List.fold (fun _ => d) fun x _ next => PNat.cases x next
 
 def envOf := listGetD QRat.zero
 
@@ -2408,7 +2407,7 @@ def HQExpr.build (n : (PNat → QPoly4) → QPoly4) (v : (PNat → QRat) → (PN
     (sound : ∀ vars nps vs, HQExpr.EnvRel vars nps vs → HQ.Eqv (QPoly4.eval vars (n nps)) (v vars vs)) :
     HQExpr := ⟨n, v, sound⟩
 
-def HQExpr.extend {A : Type} (v : A) (env : PNat → A) (i : PNat) : A := PNat.cases i v env
+def HQExpr.extend {A : Type} (v : A) (env : PNat → A) : PNat → A := PNat.cases v env
 
 def HQExpr.constZInt (n : ZInt) : HQExpr :=
   build (fun _ => QPoly4.sc (QPoly.constRat n Pos.xH))
@@ -2578,7 +2577,7 @@ def HQExpr.letIn (val body : HQExpr) : HQExpr :=
   build (fun lenv => norm (extend (val.norm lenv) lenv) body)
     (fun vars lenv => eval vars (extend (val.eval vars lenv) lenv) body) fun vars nps vs henv =>
     body.norm_sound vars (extend (norm nps val) nps)
-      (extend (eval vars vs val) vs) (fun i => PNat.cases i (val.norm_sound vars nps vs henv) henv)
+      (extend (eval vars vs val) vs) (PNat.cases (val.norm_sound vars nps vs henv) henv)
 
 def HQExpr.call (args : PNat → HQExpr) (body : HQExpr) : HQExpr :=
   build (fun lenv => norm (fun i => norm lenv (args i)) body)
@@ -2603,40 +2602,38 @@ def verify_refl_hq (vars : PNat -> QRat) (lhs rhs : HQExpr)
       (HQExpr.sound vars rhs))
 
 -- A certificate selects w, x, y, then z for all remaining indices.
-def Quaternion.component {A : Type} (q : Quaternion A) (c : PNat) : A :=
-  PNat.cases c q.w fun i => PNat.cases i q.x fun j => PNat.cases j q.y (fun _ => q.z)
+def Quaternion.component {A : Type} (q : Quaternion A) : PNat → A :=
+  PNat.cases q.w (PNat.cases q.x (PNat.cases q.y (fun _ => q.z)))
 
-def qp4Comp_sound (vars : PNat → QRat) (e : HQExpr) (c : PNat) :
+def qp4Comp_sound (vars : PNat → QRat) (e : HQExpr) : (c : PNat) →
     QRat.Eqv (QPoly.eval vars ((HQExpr.normal e).component c)) ((HQExpr.value vars e).component c) :=
   have h := HQExpr.sound vars e
-  PNat.cases c h.left fun i => PNat.cases i h.right.left fun j =>
-    PNat.cases j h.right.right.left (fun _ => h.right.right.right)
+  PNat.cases h.left (PNat.cases h.right.left (PNat.cases h.right.right.left (fun _ => h.right.right.right)))
 
-def eq_comp_zero {vars : PNat → QRat} {lhs rhs : HQExpr} (c : PNat)
-    (h : HQ.Eqv (HQExpr.value vars lhs) (HQExpr.value vars rhs)) :
+def eq_comp_zero {vars : PNat → QRat} {lhs rhs : HQExpr} : (c : PNat) →
+    HQ.Eqv (HQExpr.value vars lhs) (HQExpr.value vars rhs) →
     QRat.Eqv ((HQExpr.value vars (HQExpr.sub lhs rhs)).component c) QRat.zero :=
-  PNat.cases c (HQ.sub_w_zero h) fun i => PNat.cases i (HQ.sub_x_zero h) fun j =>
-    PNat.cases j (HQ.sub_y_zero h) (fun _ => HQ.sub_z_zero h)
+  PNat.cases HQ.sub_w_zero (PNat.cases HQ.sub_x_zero (PNat.cases HQ.sub_y_zero (fun _ => HQ.sub_z_zero)))
 
 def AllEqCompZero (vars : PNat → QRat) : List (Prod HQExpr PNat) → Prop :=
   List.fold True fun ⟨e, c⟩ _ rest => And (QRat.Eqv ((HQExpr.value vars e).component c) QRat.zero) rest
 
 def normIdealComb : List QPoly → List (Prod HQExpr PNat) → QPoly :=
-  List.fold (fun _ => QPoly.zero) fun cof _ next eqs =>
-    List.cases eqs QPoly.zero fun ⟨e, c⟩ es =>
+  List.fold (fun _ => QPoly.zero) fun cof _ next =>
+    List.cases QPoly.zero fun ⟨e, c⟩ es =>
       QPoly.add (QPoly.mul cof ((HQExpr.normal e).component c)) (next es)
 
-def normIdealComb_zero (vars : PNat → QRat) (cofs : List QPoly) (eqs : List (Prod HQExpr PNat)) :
+def normIdealComb_zero (vars : PNat → QRat) : (cofs : List QPoly) → (eqs : List (Prod HQExpr PNat)) →
     AllEqCompZero vars eqs → QRat.Eqv (QPoly.eval vars (normIdealComb cofs eqs)) QRat.zero :=
   List.rec (fun _ _ => QRat.eqv_refl QRat.zero)
-    (fun cof _ ih xs => List.cases xs (fun _ => QRat.eqv_refl QRat.zero) fun ⟨e, c⟩ es h =>
+    (fun cof _ ih => List.cases (fun _ => QRat.eqv_refl QRat.zero) fun ⟨e, c⟩ es h =>
       have hterm : QRat.Eqv (QPoly.eval vars (QPoly.mul cof ((HQExpr.normal e).component c))) QRat.zero :=
         QRat.eqv_trans (QPoly.mul_sound vars _ _)
           (QRat.eqv_trans
             (QRat.mul_congr (QRat.eqv_refl _) (QRat.eqv_trans (qp4Comp_sound vars e c) h.left))
             (QRat.mul_zero _))
       QRat.eqv_trans (QPoly.add_sound vars _ _)
-        (QRat.eqv_trans (QRat.add_congr hterm (ih es h.right)) (QRat.add_zero QRat.zero))) cofs eqs
+        (QRat.eqv_trans (QRat.add_congr hterm (ih es h.right)) (QRat.add_zero QRat.zero)))
 
 /-! ### SOS Positivstellensatz -/
 
@@ -2673,9 +2670,9 @@ def ge_from_var_nonneg {vars : PNat -> QRat} (idx : Cycle) (h : QRat.Le QRat.zer
 
 def allGeZero_get (vars : PNat -> QRat) :
     forall (gs : List GeAtom) (idx : PNat), AllGeZero vars gs ->
-      QRat.Le QRat.zero (evalGeAtom vars (listGetD (GeAtom.hyp (HQExpr.constZInt ZInt.zero)) gs idx))
-  := fun gs idx => List.rec (fun _ _ => ZInt.le_refl ZInt.zero)
-    (fun _ _ ih i => PNat.cases i (fun h => h.left) (fun k h => ih k h.right)) gs idx
+      QRat.Le QRat.zero (evalGeAtom vars (listGetD (GeAtom.hyp (HQExpr.constZInt ZInt.zero)) gs idx)) :=
+  List.rec (fun _ _ => ZInt.le_refl ZInt.zero)
+    (fun _ _ ih => PNat.cases (fun h => h.left) (fun k h => ih k h.right))
 
 def SqCert := List (Prod ZInt (Prod Pos QPoly))
 def HypCert := List (Prod PNat (Prod ZInt (Prod Pos SqCert)))
@@ -2694,20 +2691,20 @@ def evalSqCert (vars : PNat -> QRat) : SqCert -> QRat :=
 
 def normSqCert_sound (vars : PNat -> QRat) :
     forall (sqs : SqCert), QRat.Eqv (QPoly.eval vars (normSqCert sqs)) (evalSqCert vars sqs) :=
-  fun xs => List.rec (QRat.eqv_refl QRat.zero) (fun ⟨wn, wd, sp⟩ _ ih =>
+  List.rec (QRat.eqv_refl QRat.zero) (fun ⟨wn, wd, sp⟩ _ ih =>
     QRat.eqv_trans (QPoly.add_sound vars _ _)
       (QRat.add_congr
         (QRat.eqv_trans (QPoly.mul_sound vars _ _)
           (QRat.mul_congr (QPoly.constRat_sound vars wn wd) (QPoly.mul_sound vars sp sp)))
-        ih)) xs
+        ih))
 
 def evalSqCert_nonneg (vars : PNat -> QRat) :
     forall (sqs : SqCert), Eq (checkPosWeights sqs) Bool.true -> QRat.Le QRat.zero (evalSqCert vars sqs) :=
-  fun xs => List.rec (fun _ => ZInt.le_refl ZInt.zero) (fun ⟨wn, wd, sp⟩ _ ih h =>
+  List.rec (fun _ => ZInt.le_refl ZInt.zero) (fun ⟨wn, wd, sp⟩ _ ih h =>
     have hwn : ZInt.NonNeg wn := ZInt.nonneg_of_isPos (ZInt.isPos_of_bool wn (bool_and_left h))
     QRat.add_nonneg
       (QRat.mul_nonneg (QRat.rat_nonneg wd hwn) (QRat.sq_nonneg (QPoly.eval vars sp)))
-      (ih (bool_and_right h))) xs
+      (ih (bool_and_right h)))
 
 def checkHypCert : HypCert -> Bool :=
   List.fold Bool.true fun ⟨_, cn, _, hsqs⟩ _ ih =>
@@ -2721,7 +2718,7 @@ def normHypCert (ges : List GeAtom) : HypCert -> QPoly :=
 
 def normHypCert_nonneg (vars : PNat -> QRat) (ges : List GeAtom) (hges : AllGeZero vars ges) :
     forall (hyps : HypCert), Eq (checkHypCert hyps) Bool.true -> QRat.Le QRat.zero (QPoly.eval vars (normHypCert ges hyps)) :=
-  fun xs => List.rec (fun _ => ZInt.le_refl ZInt.zero) (fun ⟨hidx, cn, cd, hsqs⟩ _ ih h =>
+  List.rec (fun _ => ZInt.le_refl ZInt.zero) (fun ⟨hidx, cn, cd, hsqs⟩ _ ih h =>
     have h12 := bool_and_left h
     have hrest_ok := bool_and_right h
     have hcn : ZInt.NonNeg cn := ZInt.isNonNeg_of_bool cn (bool_and_left h12)
@@ -2741,7 +2738,7 @@ def normHypCert_nonneg (vars : PNat -> QRat) (ges : List GeAtom) (hges : AllGeZe
     have hterm_nn := QRat.le_congr (QRat.eqv_refl _) (QRat.eqv_symm hterm_eqv) hprod_nn
     have hrest_nn := ih hrest_ok
     QRat.le_congr (QRat.eqv_refl _) (QRat.eqv_symm (QPoly.add_sound vars _ _))
-      (QRat.add_nonneg hterm_nn hrest_nn)) xs
+      (QRat.add_nonneg hterm_nn hrest_nn))
 
 def checkSOS (lhs rhs : HQExpr) (eqs : List (Prod HQExpr PNat)) (ges : List GeAtom)
     (cofs : List QPoly) (baseSqs : SqCert) (hyps : HypCert) : Bool :=
@@ -4351,7 +4348,7 @@ def monoLE (a b : Mono) : θ := nonpositive (monoSign a b)
 
 def insert (A : Type) (le : A → A → θ) (x : A) : v_List A → v_List A :=
   list_rec A (v_List A) (cons A x (nil A)) fun y ys ih =>
-    (le x y).casesOn (motive := fun _ => v_List A) (cons A x (cons A y ys)) (cons A y ih)
+    (le x y).choose (cons A x (cons A y ys)) (cons A y ih)
 
 def fold_values : (A : Type 0) -> Nat -> (Nat -> Nat -> Nat) ->
     (A -> Nat) -> v_List A -> Nat :=
@@ -4393,7 +4390,7 @@ def insert_sound :
           (@Sigma.mk Nat (fun (n : Nat) => Seq A n) k (N1.snd v)); let ins :=
           (insert A le x ys)
           (le x y).casesOn
-            (motive := fun p => E (ev (p.casesOn (motive := fun _ => v_List A) (cons A x (cons A y ys)) (cons A y ins)))
+            (motive := fun p => E (ev (p.choose (cons A x (cons A y ys)) (cons A y ins)))
               (op (value x) (op (value y) (ev ys))))
             N1.Eq.refl
             (N1.chain (N1.mapEq (op (value y)) ih)
@@ -5292,7 +5289,7 @@ def compass_disc_hq_ast (q : HQExpr) : HQExpr :=
         (HQExpr.square (HQExpr.mul (HQExpr.constZInt (ZInt.pos (Pos.xO Pos.xH))) (HQExpr.re (HQExpr.lvar [])))))
 
 def alternatingSum {A : Type} (add sub : A → A → A) (p : θ) (acc : A) (xs : List A) : A :=
-  List.fold (fun _ a => a) (fun x _ next s a => next (ε s) (θ.casesOn s (add a x) (sub a x))) xs p acc
+  List.fold (fun _ a => a) (fun x _ next s a => next (ε s) (θ.choose s (add a x) (sub a x))) xs p acc
 
 def alternatingTriple {A : Type} (add sub mul : A → A → A) (a b c : A) : A :=
   let t := fun x y z => mul (mul x y) z
@@ -6334,7 +6331,7 @@ def point_morphism.{u} (s t : Option θ) :
   ⟨pointLE s t, realizeLE s t⟩
 
 def tau_ne_pi (h : N1.Eq θ .τ .π) : N1.Empty :=
-  N1.eq_ind θ .τ (fun s _ => s.casesOn (motive := fun _ => Type) N1.Unit N1.Empty) N1.Unit.tt .π h
+  N1.eq_ind θ .τ (fun s _ => s.choose N1.Unit N1.Empty) N1.Unit.tt .π h
 
 def epsilon_no_fix : (s : θ) → Refutation (N1.Eq θ s (ε s))
   | .τ => tau_ne_pi
@@ -6350,7 +6347,7 @@ def pointBit : NPos NTwo → θ
   | .inr _ => .π
 
 def Nswap2 : Morphism NTwo NTwo :=
-  morphism (fun p => (ε (pointBit p)).casesOn leftPoint rightPoint) id
+  morphism (fun p => (ε (pointBit p)).choose leftPoint rightPoint) id
 
 def points_distinct (h : N1.Eq (NPos NTwo) leftPoint rightPoint) : N1.Empty :=
   tau_ne_pi (N1.mapEq pointBit h)
