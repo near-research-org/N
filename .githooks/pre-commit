@@ -134,6 +134,18 @@ def format_header(source):
 
 
 foundation = Path("Foundations/ToN/N.lean")
+alphabet = ("«0»", "«1»", "«2»", "«3»", "i", "«5»", "ζ", "«7»")
+level_name = r"(?<!\w)(?:" + "|".join(map(re.escape, alphabet)) + r")(?![\w'])"
+consult = "Stop at 7. Ask the user for the next symbol before extending N's alphabet."
+
+
+def alphabet_error(names, start=0, *, complete=False):
+    end = start + len(names)
+    if end > len(alphabet) or any(re.fullmatch(r"«?(?:[89]|[1-9]\d+)»?", n) for n in names):
+        return consult
+    expected = alphabet if complete else alphabet[start:end]
+    if tuple(names) != expected:
+        return "expected " + " ".join(expected)
 
 
 def lint_namespace(path, source):
@@ -171,7 +183,14 @@ def lint_namespace(path, source):
 
 
 def lint_universes(path, source):
-    level = re.compile(r"\s*(?:[0-9]+|«[0-9]+»|\((?!\s*_)|i?max\b)")
+    if path.resolve() == foundation.resolve():
+        order = re.search(r"(?ms)^inductive\s+Order\b[^|]*?\bwhere\b(.*?)(?=^[^\s|]|\Z)", source)
+        symbols = [part.strip() for part in order[1].split("|")[1:]] if order else []
+        error = alphabet_error(symbols, complete=True)
+        if error:
+            yield f"{path}: N.Order: {error}"
+
+    level = re.compile(rf"\s*(?:[0-9]+|{level_name}|\((?!\s*_)|i?max\b)")
     for sort in re.finditer(r"(?<![.«])\b(?:Type|Sort)\b(?!»)", source):
         if not level.match(source, sort.end()):
             line = source.count("\n", 0, sort.start()) + 1
@@ -191,7 +210,8 @@ def lint_universes(path, source):
             line = source.count("\n", 0, declaration.start()) + 1
             yield f"{path}:{line}: declare the result universe explicitly, for example : Type 0"
 
-    levels = re.compile(r"\b(?:Sort|Type)\b\s*(?:\(\s*)?(?:(?:imax|max)\s+)?(?:«\d+»\s*)+|\.\{[^}]*\}")
+    levels = re.compile(rf"\b(?:Sort|Type)\b\s*(?:\(\s*)?(?:i?max\s+)?(?:{level_name}\s*)+"
+                        r"|\.\{[^}]*\}")
     pending = {}
     scopes = [0]
     lines = source.splitlines()
@@ -202,10 +222,12 @@ def lint_universes(path, source):
         if not line or re.fullmatch(r"@\[.*\]", line):
             continue
         if re.match(r"universes?\b", line):
-            name = f"«{scopes[-1]}»"
-            if line.split() != ["universe", name]:
-                yield f"{path}:{i}: declare one universe at a time, expected universe {name}"
+            keyword, *names = line.split()
+            error = alphabet_error(names, scopes[-1])
+            if error or keyword != "universe" or len(names) != 1:
+                yield f"{path}:{i}: universe names: {error or 'declare one universe at a time'}"
                 return
+            name = names[0]
             pending[name] = i
             scopes[-1] += 1
             continue
@@ -215,7 +237,7 @@ def lint_universes(path, source):
             while i < len(lines) and (not lines[i].strip() or lines[i][:indent + 1].isspace()):
                 i += 1
             command = "\n".join(lines[start:i])
-            used = {name for expr in levels.findall(command) for name in re.findall(r"«\d+»", expr)}
+            used = {name for expr in levels.findall(command) for name in re.findall(level_name, expr)}
             for name, number in pending.items():
                 if name not in used:
                     yield f"{path}:{number}: move universe {name} directly before its first use"
@@ -243,10 +265,10 @@ def lint(path, source):
             start = match.end()
         if match["inline"]:
             names = [name.strip() for name in source[match.end():].partition("}")[0].split(",")]
-            expected = [f"«{i}»" for i in range(len(names))]
-            if not names or names != expected:
+            error = alphabet_error(names)
+            if error:
                 line = source.count("\n", 0, match.start()) + 1
-                yield f"{path}:{line}: number universe parameters consecutively from «0»"
+                yield f"{path}:{line}: inline universe names: {error}"
         if match["comment"] or match["option"]:
             line = source.count("\n", 0, match.start()) + 1
             if match["comment"]:
