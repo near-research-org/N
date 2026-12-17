@@ -1012,7 +1012,7 @@ def Fraction.cross {A B : Type} (scale : A → ZInt → A) (combine : A → A �
     return scale x.num (ZInt.pos y.den)
   combine ((product 0).get rfl) ((product 1).get rfl)
 
-abbrev QRat := Fraction ZInt
+def QRat := Fraction ZInt
 
 def QRat.cross {B : Type} (f : ZInt → ZInt → B) := Fraction.cross ZInt.mul f
 
@@ -1809,7 +1809,7 @@ def ipMul_sound (vars : PNat -> QRat) (a b : IntPoly) :
 
 /-! ## 5. Shared-Denominator Rational Polynomials (`QPoly`) -/
 
-abbrev QPoly := Fraction IntPoly
+def QPoly := Fraction IntPoly
 
 @[match_pattern] def QPoly.mk (d : Pos) (ts : IntPoly) : QPoly := ⟨ts, d⟩
 def QPoly.terms (p : QPoly) := p.num
@@ -2006,7 +2006,7 @@ def QPoly.eqCheck_sound (vars : PNat -> QRat) (p q : QPoly) (h : Eq (QPoly.eqChe
 /-! ## 6. 4D Hurwitz Quaternions (`HQ`) over `QRat` -/
 
 -- The ticks of i index the scalar, I, J and K coordinates in that order.
-abbrev Quaternion (A : Type) := Fin Primes.i.period → A
+def Quaternion (A : Type) := Fin Primes.i.period → A
 
 def Quaternion.mk {A : Type} (w x y z : A) : Quaternion A := [w, x, y, z].get
 
@@ -2015,7 +2015,7 @@ def Quaternion.x {A : Type} (q : Quaternion A) := q ⟨1, by decide⟩
 def Quaternion.y {A : Type} (q : Quaternion A) := q ⟨2, by decide⟩
 def Quaternion.z {A : Type} (q : Quaternion A) := q ⟨3, by decide⟩
 
-abbrev HQ := Quaternion QRat
+def HQ := Quaternion QRat
 
 def HQ.sc (r : QRat) : HQ := .mk r QRat.zero QRat.zero QRat.zero
 def HQ.ofZInt (n : ZInt) : HQ := HQ.sc (QRat.ofZInt n)
@@ -2212,7 +2212,7 @@ def HQ.sub_z_zero {a b : HQ} (h : HQ.Eqv a b) : QRat.Eqv (HQ.sub a b).z QRat.zer
 
 /-! ## 7. 4D Normalized Polynomial Quaternions (`QPoly4`) -/
 
-abbrev QPoly4 := Quaternion QPoly
+def QPoly4 := Quaternion QPoly
 
 def QPoly4.eval (vars : PNat -> QRat) (p : QPoly4) : HQ :=
   QPoly.eval vars ∘ p

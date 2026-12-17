@@ -7,6 +7,8 @@ open Lean in
 def rejectDeclarations : Macro := fun cmd => do
   if cmd.isOfKind ``Parser.Command.mutual then
     Macro.throwErrorAt cmd "mutual declarations are disabled in N"
+  if cmd[1].isOfKind ``Parser.Command.abbrev then
+    Macro.throwErrorAt cmd "abbrev declarations are disabled in N"
   if cmd.isOfKind ``Parser.Command.classAbbrev || cmd[1].isOfKind ``Parser.Command.classInductive ||
       cmd[1][0].isOfKind ``Parser.Command.classTk then
     Macro.throwErrorAt cmd "class declarations are disabled in N"
