@@ -126,21 +126,59 @@ def format_header(source):
     return "".join(header) + (nl + "".join(lines[i:]) if i < len(lines) else "")
 
 
+def lint_universes(path, source):
+    levels = re.compile(r"\b(?:Sort|Type)\b\s*(?:\(\s*)?(?:(?:imax|max)\s+)?(?:«\d+»\s*)+|\.\{[^}]*\}")
+    pending = {}
+    scopes = [0]
+    lines = source.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        i += 1
+        if not line or re.fullmatch(r"@\[.*\]", line):
+            continue
+        if re.match(r"universes?\b", line):
+            name = f"«{scopes[-1]}»"
+            if line.split() != ["universe", name]:
+                yield f"{path}:{i}: declare one universe at a time, expected universe {name}"
+                return
+            pending[name] = i
+            scopes[-1] += 1
+            continue
+        if pending:
+            start = i - 1
+            indent = len(lines[start]) - len(lines[start].lstrip())
+            while i < len(lines) and (not lines[i].strip() or lines[i][:indent + 1].isspace()):
+                i += 1
+            command = "\n".join(lines[start:i])
+            used = {name for expr in levels.findall(command) for name in re.findall(r"«\d+»", expr)}
+            for name, number in pending.items():
+                if name not in used:
+                    yield f"{path}:{number}: move universe {name} directly before its first use"
+            pending.clear()
+        if re.match(r"(?:noncomputable\s+)?(?:namespace|section)\b", line):
+            scopes.append(scopes[-1])
+        elif re.match(r"end\b", line) and len(scopes) > 1:
+            scopes.pop()
+    for name, number in pending.items():
+        yield f"{path}:{number}: unused universe {name}"
+
+
 def lint(path, source):
     tokens = re.compile(
-        r'r(?P<hashes>#+)".*?"(?P=hashes)|"(?:\\.|[^"\\])*"|«[^»]*»'
+        r'(?P<string>r(?P<hashes>#+)".*?"(?P=hashes)|"(?:\\.|[^"\\])*")|«[^»]*»'
         r'|(?P<comment>--|/-)|(?P<option>\bset_option\b)'
-        r'|(?P<universe>\buniverses?\b)'
         r'|(?P<inline>\b(?:def|abbrev|theorem|lemma|inductive|structure|class|instance|opaque|axiom)'
         r'\s+(?:[\w.ʹ\']|«[^»]*»)+\.\{)', re.S
     )
+    code = []
+    start = 0
     for match in tokens.finditer(source):
-        if match["universe"] or match["inline"]:
-            rest = source[match.end():]
-            if match["inline"]:
-                names = [name.strip() for name in rest.partition("}")[0].split(",")]
-            else:
-                names = rest.partition("\n")[0].split()
+        if match["string"]:
+            code.extend((source[start:match.start()], re.sub(r"[^\n]", " ", match[0])))
+            start = match.end()
+        if match["inline"]:
+            names = [name.strip() for name in source[match.end():].partition("}")[0].split(",")]
             expected = [f"«{i}»" for i in range(len(names))]
             if not names or names != expected:
                 line = source.count("\n", 0, match.start()) + 1
@@ -151,6 +189,8 @@ def lint(path, source):
                 yield f"{path}:{line}: Lean comments and docstrings are prohibited"
                 return
             yield f"{path}:{line}: configure Lean options in lakefile.toml"
+    code.append(source[start:])
+    yield from lint_universes(path, "".join(code))
 
 
 # Require the project policy even if a target uses a dotted or inline table.

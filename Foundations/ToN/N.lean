@@ -2,7 +2,7 @@ prelude
 
 noncomputable section
 
-universe «0» «1» «2»
+universe «0»
 
 inductive PUnit : Type «0» where
   | unit : PUnit
@@ -18,6 +18,8 @@ def lcVoid : Type := Unit
 
 inductive Eq {alpha : Sort «0»} : alpha -> alpha -> Prop where
   | refl (a : alpha) : Eq a a
+
+universe «1»
 
 def Eq.ndrec {alpha : Sort «1»} {a : alpha} {motive : alpha -> Sort «0»} (m : motive a) {b : alpha} (h : Eq a b) : motive b :=
   h.rec m
@@ -142,6 +144,8 @@ def Option.isNone {α : Type «0»} : Option α → Bool
 
 def List.map {α : Type «0»} {β : Type «1»} (f : α → β) : List α → List β :=
   List.rec .nil (fun x _ tail => .cons (f x) tail)
+
+universe «2»
 
 def Function.comp {α : Type «0»} {β : Type «1»} {γ : Type «2»} (f : β → γ) (g : α → β) (a : α) := f (g a)
 
