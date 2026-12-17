@@ -1028,9 +1028,10 @@ function Quaternion.z (a : Quaternion A) := a .z
 type HQ := Quaternion Rat
 type Q := Quaternion Term
 function Q.value (a : Q) (v : Val) : HQ := fun i => (a i).2.1 v
-predicate HQ.Eqv (a b : HQ) := ∀ i, Eq ((a i).cross (b i)) ((b i).cross (a i))
-predicate Q.test (a b : Q) := Eq (Quaternion.mk (A := Nat) ((a.w.sub b.w).1.1) ((a.x.sub b.x).1.1)
-      ((a.y.sub b.y).1.1) ((a.z.sub b.z).1.1)) (.mk 0 0 0 0)
+family HQ.Eqv (a b : HQ) : Prop := ∀ i, Eq ((a i).cross (b i)) ((b i).cross (a i))
+family Q.test (a b : Q) : Prop :=
+  let d (i : Axis) := ((a i).sub (b i)).1.1
+  Eq (Quaternion.mk (d .w) (d .x) (d .y) (d .z)) (.mk 0 0 0 0)
 proof Q.check (v : Val) (a b : Q) (h : test a b) : HQ.Eqv (a.value v) (b.value v) :=
   let run (i : Axis) (e : Eq ((a i).sub (b i)).1.1 0) := (Term.check v (a i) (b i) e).2
   axes (run .w (congrArg Quaternion.w h)) (run .x (congrArg Quaternion.x h))
@@ -1178,7 +1179,7 @@ function Rat.k4 {b energy : Rat} (e : Eqv energy four) (h : NonNeg (b.sum bound.
     ((Q.num 4 1).w.prod (t.sub (Q.num 9 4).w)) rfl
   nonneg_of_eqv (via (sum_right _ (mulEq (same b) e)) f) (weight (v := v) 4 1 h)
 
-predicate Rat.Le (x y : Rat) := ∀ P : Prop, (NonNeg (y.sum x.neg) → P) → P
+family Rat.Le (x y : Rat) : Prop := ∀ P : Prop, (NonNeg (y.sum x.neg) → P) → P
 proof Rat.positive (h : NonNeg x) : Le .zero x :=
   fun _ k => k (sum_nonneg h ⟨0,refl⟩)
 
@@ -1515,14 +1516,11 @@ proof HQ.self (a : HQ) : Eqv a a := fun _ => rfl
 proof HQ.plus_congr (h : Eqv a b) (k : Eqv c d) : Eqv (plus a c) (plus b d) :=
   fun i => (addEq (liftEq (h i)) (liftEq (k i))).2
 
--- A graph can be partial, provided it respects equality of points and is single-valued.
-predicate HQ.Graph (R : HQ → HQ → Prop) :=
-  And (∀ {x y z w}, R x y → Eqv x z → Eqv y w → R z w)
-    (∀ {x y w}, R x y → R x w → Eqv y w)
-predicate HQ.Local (R : HQ → HQ → Prop) (a : HQ) := ∀ x y, R x y →
-  And (R (x.plus Q.unit.const) (y.plus a)) (And (R x.rx y.rx) (R x.ry y.ry))
-predicate HQ.Shift (R : HQ → HQ → Prop) (a p : HQ) :=
-  ∀ x y, R x y → R (x.plus p) (y.plus (a.mul p))
+-- A partial, single-valued graph respecting equality, the unit shift and both turns.
+family HQ.Action (R : HQ → HQ → Prop) (a : HQ) : Prop :=
+  And (And (∀ {x y z w}, R x y → Eqv x z → Eqv y w → R z w)
+           (∀ {x y w}, R x y → R x w → Eqv y w))
+      (∀ x y, R x y → And (R (x.plus Q.unit.const) (y.plus a)) (And (R x.rx y.rx) (R x.ry y.ry)))
 
 function Q.rx (p : Q) : Q := .mk p.x.neg p.w p.z p.y.neg
 function Q.ry (p : Q) : Q := .mk p.y.neg p.z.neg p.w p.x
@@ -1541,9 +1539,9 @@ proof HQ.left_one (a : HQ) : Eqv (a.mul Q.unit.const) a :=
   axes (d .w) (d .x) (d .y) (d .z)
 
 function HQ.sc (x : Rat) : HQ := .mk x .zero .zero .zero
-proof HQ.shift_grid {R : HQ → HQ → Prop} {a : HQ} (g : Graph R) (l : Local R a) (q : Hurwitz) :
-    Shift R a (q.value.plus q.value) :=
-  let S := Shift R a
+proof HQ.shift_grid {R : HQ → HQ → Prop} {a : HQ} (action : Action R a) (q : Hurwitz) :=
+  let ⟨g, l⟩ := action
+  let S (p : HQ) := ∀ x y, R x y → R (x.plus p) (y.plus (a.mul p))
   have move {p q} (e : Eqv p q) (h : S p) : S q := fun x y r =>
     g.left (h x y r) (plus_congr x.self e) (plus_congr y.self (mul_congr a.self e))
   have assoc (x y z : HQ) : Eqv ((x.plus y).plus z) (x.plus (y.plus z)) :=
@@ -1588,12 +1586,13 @@ proof HQ.shift_grid {R : HQ → HQ → Prop} {a : HQ} (g : Graph R) (l : Local R
   carry h (axes (e .w) (e .x) (e .y) (e .z))
 
 -- Rotate twice and then shift by 2p, an integral vector even on the half-grid.
-proof HQ.action_forced {R : HQ → HQ → Prop} {a : HQ} (g : Graph R) (l : Local R a)
+proof HQ.action_forced {R : HQ → HQ → Prop} {a : HQ} (action : Action R a)
     (q : Hurwitz) (y : HQ) (r : R q.value y) : Eqv y (a.mul q.value) :=
+  let ⟨g, l⟩ := action
   let p := q.value
   let z := a.mul p
   let t := (l _ _ (l _ _ r).right.left).right.left
-  let s := shift_grid g l q _ _ t
+  let s := shift_grid action q _ _ t
   let u := unary (qa.rx.rx.add (qa.add qa)) qa rfl p
   let h := g.right r (g.left s (axes (u .w) (u .x) (u .y) (u .z)) (self _))
   let x := Term.var 0
@@ -1606,7 +1605,7 @@ proof HQ.action_forced {R : HQ → HQ → Prop} {a : HQ} (g : Graph R) (l : Loca
       (via (mulEq (Rat.same _) (addEq (Rat.same _) (liftEq (k i))))
         (Term.check v (half (x.neg.sum (t.sum t))) t rfl))).2
 
-proof HQ.action_exists (a : HQ) : And (Graph (fun x => Eqv (a.mul x))) (Local (fun x => Eqv (a.mul x)) a) :=
+proof HQ.action_exists (a : HQ) : Action (fun x => Eqv (a.mul x)) a :=
   ⟨⟨fun h e k => trans (symm (mul_congr a.self e)) (trans h k), fun h i => trans (symm h) i⟩,
     fun x _ h => ⟨trans (left_add a x _) (plus_congr h (left_one a)),
       trans (symm (left_rx a x)) (axes (Rat.neg_congr (liftEq (h .x))).2 (h .w) (h .z)

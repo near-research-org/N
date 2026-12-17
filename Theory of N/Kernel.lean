@@ -844,11 +844,11 @@ private meta def inheritScope (cmd : Syntax) (inside : MacroM Syntax) : MacroM S
         Pure.pure (.node3 .none `null sec.raw scope.raw cmd)
     | _ => inside
 
--- A type with arguments is a family. A predicate returns Prop, while
--- a proof inhabits a proposition. Keep the original binders and equations.
+-- A family can be indexed in Type or Prop. A proof inhabits a proposition.
 syntax (name := namedDecl)
-  lookahead(ident) orelse(orelse(&"value", &"function"), orelse(&"type", orelse(&"family", &"predicate")))
+  lookahead(ident) orelse(orelse(&"value", &"function"), orelse(&"type", &"family"))
   declId optDeclSig declVal : command
+syntax (name := oldPredicate) lookahead(ident) &"predicate" declId optDeclSig declVal : command
 syntax (name := proofDecl)
   lookahead(ident) optional(&"conditional") &"proof" declId optDeclSig declVal : command
 
@@ -1052,6 +1052,9 @@ private meta partial def hasModifier (name : Name) (s : Syntax) : Bool :=
 private meta def reject (s : Syntax) (msg : String) : MacroM Syntax :=
   fun _ state => .error (.error s msg) state
 
+@[macro oldPredicate] meta def rejectPredicate : Macro := fun cmd =>
+  reject cmd "predicate declarations are disabled in N. Use a family with result Prop"
+
 private meta def checkModifiers (cmd attrs : Syntax) (next : MacroM Syntax) : MacroM Syntax :=
   match hasModifier `Lean.Parser.Attr.class attrs, hasModifier `Lean.Parser.Attr.instance attrs with
   | true, _ => reject cmd "class declarations are disabled in N"
@@ -1093,7 +1096,7 @@ private meta def checkModifiers (cmd attrs : Syntax) (next : MacroM Syntax) : Ma
         | _, false => unsupported
         | _, true =>
           match k.beq `Lean.Parser.Command.definition, k.beq `Lean.Parser.Command.theorem with
-          | true, _ => reject cmd "replace def with value, function, type, family, predicate, conjecture or proof in N"
+          | true, _ => reject cmd "replace def with value, function, type, family, conjecture or proof in N"
           | _, true => reject cmd "use proof instead of theorem in N"
           | _, _ => inheritScope cmd unsupported
   match hasSourceToken explicitLevels cmd, hasSourceToken (fun t => rooted t.tokenName) cmd with
