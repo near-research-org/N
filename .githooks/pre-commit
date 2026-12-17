@@ -133,9 +133,19 @@ def format_header(source):
     return "".join(header) + (nl + "".join(lines[i:]) if i < len(lines) else "")
 
 
+foundation = Path("Foundations/ToN/N.lean")
+
+
 def lint_namespace(path, source):
     name = path.stem if path.stem.isidentifier() else f"«{path.stem}»"
     lines = [(i, line.strip()) for i, line in enumerate(source.splitlines(), 1) if line.strip()]
+    if path.resolve() == foundation.resolve():
+        if not lines or lines[0] != (1, "prelude"):
+            yield f"{path}:1: the first line must be prelude"
+        if re.search(r"\bimport\b", source):
+            yield f"{path}: the foundation must have zero imports"
+        if len(lines) < 2 or lines[1][1] != "namespace N":
+            yield f"{path}: namespace N must follow prelude directly"
     header = re.compile(r"(?:module|prelude|(?:(?:public|meta|all)\s+)*import\s+.+)")
     body = iter(lines)
     first = next(((i, line) for i, line in body if not header.fullmatch(line)), None)
@@ -299,6 +309,8 @@ if staged:
     names = git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z", "--", "*.lean", "*.toml")
     if not git("ls-files", "--stage", "--", "lakefile.toml").startswith(b"100"):
         sys.exit("lakefile.toml must remain a regular tracked file")
+    if not git("ls-files", "--stage", "--", str(foundation)).startswith(b"100"):
+        sys.exit(f"{foundation} must remain a regular tracked file")
     paths = [Path(os.fsdecode(name)) for name in names.split(b"\0") if name]
 else:
     paths = [Path(name) for name in sys.argv[1:]]

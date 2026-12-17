@@ -1,101 +1,163 @@
 prelude
-import Init.Prelude
 
 namespace N
 
 noncomputable section
 
-abbrev Frame := List (List Char)
+inductive Order where
+  | «0»
+  | «1»
+  | «2»
+  | «3»
+  | i
+  | «5»
+  | ζ
+  | «7»
 
-abbrev Category := List Frame
+inductive Memory where
+  | nil
+  | cons (point : Order) (rest : Memory)
 
-def Category.period (c : Category) : Nat := List.length c
+inductive Frame where
+  | nil
+  | cons (row : Memory) (rest : Frame)
 
-def Category.row (frame : Frame) : List Char := frame.casesOn .nil (fun xs _ => xs)
+inductive Category where
+  | nil
+  | cons (tick : Frame) (rest : Category)
 
-def Category.widest : Category → List Char :=
-  List.rec (motive := fun _ => List Char) .nil fun f _ rest =>
-    let here := Category.row f
-    cond (here.length.succ.ble rest.length) rest here
+inductive Count where
+  | zero
+  | succ (previous : Count)
+
+inductive Bool where
+  | false
+  | true
+
+export Bool (false true)
+
+def Bool.choose {α : Type} (test : Bool) (yes no : α) : α :=
+  test.rec no yes
+
+def Bool.and (a b : Bool) := a.choose b false
+
+def Count.le : Count → Count → Bool :=
+  Count.rec (motive := fun _ => Count → Bool)
+    (fun _ => true)
+    (fun _ le n => n.recOn (motive := fun _ => Bool) false (fun k _ => le k))
+
+def Count.equal (a b : Count) := (a.le b).and (b.le a)
+
+def Category.order : Order → Count :=
+  let first := Count.zero.succ
+  let second := first.succ
+  let third := second.succ
+  let fourth := third.succ
+  let fifth := fourth.succ
+  let sixth := fifth.succ
+  Order.rec .zero first second third fourth fifth sixth sixth.succ
+
+def Category.period : Category → Count :=
+  Category.rec .zero (fun _ _ rest => rest.succ)
+
+def Category.row : Frame → Memory :=
+  Frame.rec .nil (fun row _ _ => row)
+
+def Memory.length : Memory → Count :=
+  Memory.rec .zero (fun _ _ rest => rest.succ)
+
+def Category.widest : Category → Memory :=
+  Category.rec (motive := fun _ => Memory) .nil fun frame _ rest =>
+    let here := Category.row frame
+    (rest.length.le here.length).choose here rest
 
 def Category.width (c : Category) := c.widest.length
 
-def Category.order : Char → Option Nat
-  | '0' => some 0
-  | '1' => some 1
-  | '2' => some 2
-  | '3' => some 3
-  | 'i' => some 4
-  | '5' => some 5
-  | 'ζ' => some 6
-  | '7' => some 7
-  | _ => none
+private def identityFrom : Memory → Count → Bool :=
+  Memory.rec (motive := fun _ => Count → Bool) (fun _ => true)
+    (fun x _ tail expected => ((Category.order x).equal expected).and (tail expected.succ))
 
-private def identityFrom (n : Nat) : List Char → Bool :=
-  fun xs => List.rec (motive := fun _ => Nat → Bool) (fun _ => true)
-    (fun x _ tail expected => match Category.order x with
-      | some k => (k.beq expected).and (tail expected.succ)
-      | none => false) xs n
+def Category.primeOrders (xs : Memory) : Bool :=
+  (Count.zero.succ.le xs.length).and (identityFrom xs Count.zero.succ)
 
-def Category.primeOrders (xs : List Char) : Bool := (Nat.ble 1 xs.length).and (identityFrom 1 xs)
+private def ordered : Memory → Count → Bool :=
+  Memory.rec (motive := fun _ => Count → Bool) (fun _ => true)
+    (fun x _ tail lower =>
+      let n := Category.order x
+      (lower.le n).and (tail n))
 
-private def ordered (previous : Nat) : List Char → Bool :=
-  fun xs => List.rec (motive := fun _ => Nat → Bool) (fun _ => true)
-    (fun x _ tail lower => match Category.order x with
-      | none => false
-      | some n => (lower.ble n).and (tail n)) xs previous
+private def singleRow : Frame → Bool :=
+  Frame.rec false fun xs rest _ =>
+    rest.recOn (motive := fun _ => Bool) (ordered xs .zero) (fun _ _ _ => false)
 
 def Category.monotone : Category → Bool :=
-  List.rec true fun frame _ rest => match frame with
-    | .cons xs .nil => (ordered 0 xs).and rest
-    | _ => false
+  Category.rec true fun frame _ rest => (singleRow frame).and rest
 
-private def rotate : Category → Category
-  | .nil => .nil
-  | .cons f fs => fs.append (.cons f .nil)
+private def rotate (c : Category) : Category :=
+  c.recOn (motive := fun _ => Category) .nil fun f fs _ =>
+    fs.recOn (motive := fun _ => Category) (.cons f .nil) (fun head _ tail => .cons head tail)
 
-def Category.phase (c : Category) (n : Nat) : Category :=
-  Nat.rec c (fun _ current => rotate current) n
+def Category.phase (c : Category) (n : Count) : Category :=
+  n.recOn (motive := fun _ => Category) c (fun _ current => rotate current)
 
 private def reverseOnto : Category → Category → Category :=
-  List.rec (motive := fun _ => Category → Category)
-    id (fun f _ reverse tail => reverse (.cons f tail))
+  Category.rec (motive := fun _ => Category → Category)
+    (fun tail => tail) (fun f _ reverse tail => reverse (.cons f tail))
 
-def Category.backward : Category → Category
-  | .nil => .nil
-  | .cons f fs => .cons f (reverseOnto fs .nil)
+def Category.backward : Category → Category :=
+  Category.rec .nil (fun f fs _ => .cons f (reverseOnto fs .nil))
+
+private def sameMemory : Memory → Memory → Bool :=
+  Memory.rec (motive := fun _ => Memory → Bool)
+    (fun ys => ys.recOn (motive := fun _ => Bool) true (fun _ _ _ => false))
+    (fun x _ same ys => ys.recOn (motive := fun _ => Bool) false
+      (fun y rest _ => ((Category.order x).equal (Category.order y)).and (same rest)))
+
+private def sameFrame : Frame → Frame → Bool :=
+  Frame.rec (motive := fun _ => Frame → Bool)
+    (fun ys => ys.recOn (motive := fun _ => Bool) true (fun _ _ _ => false))
+    (fun x _ same ys => ys.recOn (motive := fun _ => Bool) false
+      (fun y rest _ => (sameMemory x y).and (same rest)))
+
+private def sameCategory : Category → Category → Bool :=
+  Category.rec (motive := fun _ => Category → Bool)
+    (fun ys => ys.recOn (motive := fun _ => Bool) true (fun _ _ _ => false))
+    (fun x _ same ys => ys.recOn (motive := fun _ => Bool) false
+      (fun y rest _ => (sameFrame x y).and (same rest)))
 
 private def distinctRotations (c : Category) : Category → Category → Bool :=
-  List.rec (motive := fun _ => Category → Bool) (fun _ => true) fun _ _ rest current =>
+  Category.rec (motive := fun _ => Category → Bool) (fun _ => true) fun _ _ rest current =>
     let shifted := rotate current
-    let same := List.beq c shifted
-    same.not.and (rest shifted)
+    (sameCategory c shifted).choose false (rest shifted)
 
-def Category.antiperiodic : Category → Bool
-  | .nil => false
-  | .cons f fs => distinctRotations (.cons f fs) fs (.cons f fs)
+def Category.antiperiodic (c : Category) : Bool :=
+  c.recOn (motive := fun _ => Bool) false (fun _ fs _ => distinctRotations c fs c)
 
 def Category.valid (c : Category) := c.monotone.and c.antiperiodic
 
-private def prependRow : List Char → Category → Option Category :=
-  List.rec (motive := fun _ => Category → Option Category)
-    (fun cs => cs.casesOn (some .nil) (fun _ _ => none))
+inductive Transpose where
+  | none
+  | some (columns : Category)
+
+private def prependRow : Memory → Category → Transpose :=
+  Memory.rec (motive := fun _ => Category → Transpose)
+    (fun cs => cs.recOn (motive := fun _ => Transpose) (.some .nil) (fun _ _ _ => .none))
     (fun x _ prepend cs =>
-      let add (ys : List Char) (tail : Category) :=
-        (prepend tail).map (fun cols => .cons (.cons (.cons x ys) .nil) cols)
-      cs.casesOn (add .nil .nil) (fun col cols => add (Category.row col) cols))
+      let add (ys : Memory) (tail : Category) :=
+        (prepend tail).recOn (motive := fun _ => Transpose) .none
+          (fun cols => .some (.cons (.cons (.cons x ys) .nil) cols))
+      cs.recOn (motive := fun _ => Transpose) (add .nil .nil)
+        (fun col cols _ => add (Category.row col) cols))
 
-private def columns : Category → Option Category :=
-  List.rec (motive := fun _ => Option Category) (some .nil) fun f _ rest =>
-    match f, rest with
-    | .cons .nil .nil, _ => none
-    | _, none => none
-    | _, some cs => prependRow (Category.row f) cs
+private def columns : Category → Transpose :=
+  Category.rec (motive := fun _ => Transpose) (.some .nil) fun f _ rest =>
+    let row := Category.row f
+    row.recOn (motive := fun _ => Transpose) .none fun _ _ _ =>
+      rest.recOn (motive := fun _ => Transpose) .none (prependRow row)
 
-def Category.transpose (c : Category) : Option Category :=
-  match columns c with
-  | none => none
-  | some t => cond (c.valid.and t.valid) (some t) none
+def Category.transpose (c : Category) : Transpose :=
+  (columns c).recOn (motive := fun _ => Transpose) .none fun t =>
+    (c.valid.and t.valid).choose (.some t) .none
 
 end
 
