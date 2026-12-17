@@ -428,21 +428,14 @@ namespace N
 
 abbrev Frame := List (List Char)
 
--- A prime or composite form is a sequence of ticks. Each frame records
--- the memory positions occupied at one tick.
+-- A category is a sequence of ticks. Each tick has one nonempty row.
 abbrev Form := List Frame
 
 namespace Form
 def period (c : Form) : Nat := List.length c
 
--- Spaces separate symbols and consume no memory.
-private def occupied : List Char → List Char
-  | .nil => .nil
-  | .cons x xs =>
-    let rest := occupied xs
-    cond (x.val.beq 32) rest (.cons x rest)
-
-def row (frame : Frame) := occupied frame.flatten
+-- Zero occupies a place in the order, just like every other symbol.
+def row (frame : Frame) := frame.headD .nil
 def positions (c : Form) := row (c.headD .nil)
 def width (c : Form) := c.positions.length
 
@@ -460,7 +453,7 @@ private def ordered (previous : Nat) : List Char → Bool
     | none => false
     | some n => (n.blt previous).not.and (ordered n xs)
 
--- Compare every pair of corresponding positions, not just the first.
+-- Compare orders column by column.
 private def advances : List Char → List Char → Bool
   | .nil, .nil => true
   | .cons x xs, .cons y ys =>
@@ -477,21 +470,17 @@ def monotone : Form → Bool
       | .nil => true
       | .cons g _ => (advances current (row g)).and (monotone fs))
 
-private def layout (f : Frame) := List.map (List.map (fun c : Char => c.val.beq 32)) f
-
-private def fits (first : Frame) : Form → Bool
+private def fits (width : Nat) : Form → Bool
   | .nil => true
-  | .cons f fs =>
-    let eq := fun a b : Bool => a.casesOn b.not b
-    (List.equalBy (List.equalBy eq) (layout first) (layout f)).and (fits first fs)
+  | .cons (.cons (.cons _ xs) .nil) fs => (width.beq xs.length.succ).and (fits width fs)
+  | _ => false
 
--- With fixed positions and nondecreasing histories, a shorter period
--- would force every tick to equal the first. The final wrap is implicit.
+-- In a monotone sequence a shorter period forces every tick to be equal.
 def valid : Form → Bool
   | .nil => true
   | .cons f fs =>
     let c : Form := .cons f fs
-    (fits f fs).and (c.monotone.and (match fs with
+    (fits c.width c).and (c.monotone.and (match fs with
       | .nil => true
       | .cons _ _ => (List.equalBy (List.equalBy (List.equalBy Char.beq)) c c.rotate).not))
 
@@ -550,19 +539,15 @@ private meta def literal (s : String) : TSyntax (.cons `term .nil) :=
   let text := String.ofList (.cons quote (s.toList.append (.cons quote .nil)))
   ⟨.node1 .none `str (.atom .none text)⟩
 
--- Token positions delimit simultaneous columns and successive ticks.
+-- Read the literal as written, including whitespace between Lean tokens.
 private meta def atom (t : Syntax) : Syntax :=
   t.casesOn (motive_1 := fun _ => Syntax) t (fun _ _ _ => t.arg 0) (fun _ _ => t) (fun _ _ _ _ => t)
-
-private meta def token (t : Syntax) : String :=
-  (atom t).tokenName.casesOn "" (fun _ s => s) (fun _ _ => "")
 
 private meta def argsOf (t : Syntax) : List Syntax :=
   t.casesOn (motive_1 := fun _ => List Syntax) .nil (fun _ _ xs => xs.toList)
     (fun _ _ => .nil) (fun _ _ _ _ => .nil)
 
--- Source positions count UTF-8 bytes. Keep horizontal gaps in their row,
--- and let an empty row separate ticks.
+-- Source positions count UTF-8 bytes.
 private meta def width (c : Char) : Nat :=
   cond (c.val.blt 128) 1 (cond (c.val.blt 2048) 2 (cond (c.val.blt 65536) 3 4))
 
@@ -575,49 +560,44 @@ private meta def slice (start stop : Nat) : List Char → Nat → List Char
       let rest := slice start stop cs (i.add (width c))
       cond (i.blt start) rest (.cons c rest)
 
-private meta def trailing (t : Syntax) : List Char :=
-  (source (atom t)).casesOn
-    (fun _ _ gap _ => slice gap.startPos.byteIdx gap.stopPos.byteIdx gap.str.toList 0)
-    (fun _ _ _ => .nil) .nil
+private meta def lastAtom (t : Syntax) : List Syntax → Syntax
+  | .nil => atom t
+  | .cons s ss => lastAtom s ss
 
-private meta def gaps : List Char → Nat → List Char → Option (Prod Nat (List Char))
-  | .nil, n, spaces => some (n, spaces)
-  | .cons c cs, n, spaces =>
-    match c.val.beq 10, c.val.beq 13, c.val.beq 32 with
-    | true, _, _ => gaps cs n.succ .nil
-    | _, true, _ => gaps cs n spaces
-    | _, _, true => gaps cs n (.cons c spaces)
-    | _, _, _ => none
-
-private meta def rows : List Syntax → List Char → Frame → Form → Option Form
-  | .nil, _, _, ticks => some ticks
-  | .cons t ts, word, frame, ticks =>
-    let row := word.append (token t).toList
-    let tick : Frame := frame.append (.cons row .nil)
-    match ts with
-    | .nil => some (ticks.append (.cons tick .nil))
-    | .cons _ _ =>
-      match gaps (trailing t) 0 .nil with
+-- The only separator is one blank line, with LF or CRLF line endings.
+private meta def rows : List Char → List Char → Form → Option Form
+  | .nil, line, ticks => some (ticks.append (.cons (.cons line .nil) .nil))
+  | .cons c cs, line, ticks =>
+    match c.val.beq 10, c.val.beq 13 with
+    | true, _ =>
+      match cs with
+      | .cons d ds => cond (d.val.beq 10) (rows ds .nil (ticks.append (.cons (.cons line .nil) .nil))) none
+      | _ => none
+    | _, true =>
+      match cs with
+      | .cons d (.cons e (.cons f fs)) =>
+        cond ((d.val.beq 10).and ((e.val.beq 13).and (f.val.beq 10)))
+          (rows fs .nil (ticks.append (.cons (.cons line .nil) .nil))) none
+      | _ => none
+    | _, _ =>
+      match Form.order c with
       | none => none
-      | some (n, spaces) =>
-        match n.beq 0, n.beq 1 with
-        | true, _ => rows ts (row.append spaces) frame ticks
-        | _, true => rows ts spaces tick ticks
-        | _, _ => rows ts spaces .nil (ticks.append (.cons tick .nil))
+      | some _ => rows cs (line.append (.cons c .nil)) ticks
 
-set_option hygiene false in
-private meta def frameTerm : Frame → MacroM (TSyntax (.cons `term .nil))
-  | .nil => `(.nil)
-  | .cons line rest =>
-    let word := literal (String.ofList line)
-    Bind.bind (frameTerm rest) fun tail => `(.cons (_root_.String.data $word) $tail)
+private meta def readForm : List Syntax → Option Form
+  | .nil => none
+  | .cons t ts =>
+    match source (atom t), source (lastAtom t ts) with
+    | .original _ start _ _, .original _ _ gap stop =>
+      rows (slice start.byteIdx stop.byteIdx gap.str.toList 0) .nil .nil
+    | _, _ => none
 
 set_option hygiene false in
 private meta def formTerm : Form → MacroM (TSyntax (.cons `term .nil))
   | .nil => `(.nil)
   | .cons tick rest =>
-    Bind.bind (frameTerm tick) fun frame =>
-    Bind.bind (formTerm rest) fun tail => `(.cons $frame $tail)
+    let word := literal (String.ofList (Form.row tick))
+    Bind.bind (formTerm rest) fun tail => `(.cons (.cons (_root_.String.data $word) .nil) $tail)
 
 private meta def suffix (n : Name) (s : String) : Name :=
   match n with
@@ -659,15 +639,24 @@ private meta def exportValid (axis n : Name) (cmds : Syntax) : MacroM Syntax :=
   Bind.bind `(end $ns:ident) fun stop =>
     Pure.pure (.node4 .none `null cmds start.raw names.raw stop.raw)
 
+-- Along the prime's single axis the orders are exactly 1, 2, ..., n.
+private meta def identityFrom (n : Nat) : List Char → Bool
+  | .nil => true
+  | .cons x xs =>
+    match Form.order x with
+    | some k => (k.beq n).and (identityFrom n.succ xs)
+    | none => false
+
 -- Register the prime under its axis and its size. Only a composite requires
 -- a unique prime per axis, so proofs can still use several at once.
-private meta def exportPrime {α : Type} (stx : Syntax) (axis n : Name) (xs : List α)
+private meta def exportPrime (stx : Syntax) (axis n : Name) (xs : List Char)
     (other : Nat) (cmds : Syntax) : MacroM Syntax :=
   match other.beq 1, (last n).toList with
   | true, .cons x .nil =>
-    match (Form.order x).map (Nat.beq xs.length) with
-    | some true => Bind.bind (exportValid axis n cmds) (exportValid (bySize axis xs) n)
-    | _ => fun _ s => .error (.error stx "prime size must match its symbol") s
+    match (Form.order x).map (Nat.beq xs.length), identityFrom 1 xs with
+    | some true, true => Bind.bind (exportValid axis n cmds) (exportValid (bySize axis xs) n)
+    | some true, false => fun _ s => .error (.error stx "prime orders must start at 1 and advance by one") s
+    | _, _ => fun _ s => .error (.error stx "prime size must match its symbol") s
   | _, _ => fun _ s => .error (.error stx "a time prime has one position and a memory prime has one tick") s
 
 private meta def importedPrime {α : Type} (stx : Syntax) (axis : Name) (xs : List α) (msg : String) : MacroM Name :=
@@ -697,13 +686,14 @@ private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
   let id := identOf n
   let ref := TSyntax.mk `term id.raw
   let symbol := last n
-  match digit symbol with
-  | true =>
+  match digit symbol, n with
+  | true, _ =>
     let inst := identOf (suffix n "ofNat")
     let num := TSyntax.mk `term (.node1 .none `num (.atom .none symbol))
     Bind.bind `(noncomputable instance $inst:ident : OfNat N.Form $num := ⟨$ref⟩) fun numeral =>
       Pure.pure (.node2 .none `null defns numeral.raw)
-  | false =>
+  | false, .str .anonymous _ => Pure.pure defns
+  | false, _ =>
     let short := identOf (.mkStr1 symbol)
     Bind.bind `(@[reducible] noncomputable def $short:ident : N.Form := $ref) fun aliasCmd =>
     Bind.bind `(namespace $short:ident) fun start =>
@@ -714,14 +704,14 @@ private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
 @[macro formDecl] meta def expandForm : Macro := fun stx ctx =>
   let name := moduleName ctx
   let tokens := argsOf (stx.arg 0)
-  match rows tokens .nil .nil .nil with
-  | none | some .nil => fun s => .error (.error stx "invalid form spacing") s
+  match readForm tokens with
+  | none | some .nil => fun s => .error (.error stx "write adjacent order symbols with no spaces and one blank line between ticks") s
   | some (.cons f fs) =>
     let c : Form := .cons f fs
     match c.valid with
     | false =>
-      match Form.fits f fs, c.monotone with
-      | false, _ => fun s => .error (.error stx "ticks must have the same rows, columns and spaces") s
+      match Form.fits c.width c, c.monotone with
+      | false, _ => fun s => .error (.error stx "each tick must have one nonempty row of the same width") s
       | _, false => fun s => .error (.error stx "orders must be nondecreasing in memory and time") s
       | _, _ => fun s => .error (.error stx "repeated form has a shorter time period") s
     | true =>
@@ -730,7 +720,7 @@ private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
           match name with
           | .str axis _ =>
             match axis.beq `Primes.Time, axis.beq `Primes.Memory with
-            | true, _ => Bind.bind (exportPrime stx axis name c c.width cmds) (install name)
+            | true, _ => Bind.bind (exportPrime stx axis name (c.map Form.row).flatten c.width cmds) (install name)
             | _, true => exportPrime stx axis name c.positions c.period cmds
             | _, _ => Bind.bind (checkDimensions stx name c cmds) (install name)
           | _ => Pure.pure cmds) ctx
