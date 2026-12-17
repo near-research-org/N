@@ -134,16 +134,18 @@ def format_header(source):
 
 
 foundation = Path("Foundations/ToN/N.lean")
-alphabet = ("«0»", "«1»", "«2»", "«3»", "i", "«5»", "ζ", "«7»")
-level_name = r"(?<!\w)(?:" + "|".join(map(re.escape, alphabet)) + r")(?![\w'])"
+time_alphabet = ("«1»", "«2»", "«3»", "i", "«5»", "ζ", "«7»")
+order_alphabet = ("«0»",) + time_alphabet
+level_name = r"(?<!\w)(?:" + "|".join(map(re.escape, time_alphabet)) + r")(?![\w'])"
 consult = "Stop at 7. Ask the user for the next symbol before extending N's alphabet."
 
 
-def alphabet_error(names, start=0, *, complete=False):
+def alphabet_error(names, start=0, *, order=False):
+    alphabet = order_alphabet if order else time_alphabet
     end = start + len(names)
     if end > len(alphabet) or any(re.fullmatch(r"«?(?:[89]|[1-9]\d+)»?", n) for n in names):
         return consult
-    expected = alphabet if complete else alphabet[start:end]
+    expected = alphabet if order else alphabet[start:end]
     if tuple(names) != expected:
         return "expected " + " ".join(expected)
 
@@ -183,7 +185,7 @@ def lint_namespace(path, source):
 
 
 def lint_category_universe(path, source):
-    shared = alphabet[0]
+    shared = time_alphabet[0]
     if not re.search(rf"(?m)^[ \t]*universe[ \t]+{shared}\s*$", source):
         yield f"{path}: declare universe {shared} before Order"
     types = ("Order", "Memory", "Frame", "Category", "Transpose")
@@ -210,7 +212,7 @@ def lint_universes(path, source):
         yield from lint_category_universe(path, source)
         order = re.search(r"(?ms)^inductive\s+Order\b[^|]*?\bwhere\b(.*?)(?=^[^\s|]|\Z)", source)
         symbols = [part.strip() for part in order[1].split("|")[1:]] if order else []
-        error = alphabet_error(symbols, complete=True)
+        error = alphabet_error(symbols, order=True)
         if error:
             yield f"{path}: N.Order: {error}"
 
