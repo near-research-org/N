@@ -1,7 +1,12 @@
 prelude
-import Composites.«2».χ
-import Composites.«3».ε
-import Composites.ξ.ρ
+import Composites.«2».ε
+import Composites.«2».ρ
+import Composites.«2».Adᵢ
+import Composites.«2».Adⱼ
+import Composites.«2».Adₖ
+import Composites.«3».κ
+import Primes.Memory.«2»
+import Primes.Time.«2»
 import Primes.Time.«1»
 import Primes.Time.«3»
 import Primes.Time.i
@@ -39,14 +44,13 @@ def θ.phases {P : Option θ → Sort u} (neutral : P none) (a : P (some .τ)) (
 def θ.choose {A : Sort u} (s : θ) (τ π : A) : A := s.casesOn (motive := fun _ => A) τ π
 
 def θ.label (s : θ) : Char := s.choose 2 3
-def ε (s : θ) : θ := cond ((Composites.«3».ε s.label).beq 2) .τ .π
+def ε (s : θ) : θ := cond ((Composites.«2».ε s.label).beq 2) .τ .π
 
--- The states of 3 are Option θ. Extending ε by the neutral phase recovers both ticks.
+-- The two columns of ε fix the neutral label and exchange the other two.
 theorem ε_diagram :
     let label : Option θ → Char := fun | none => 1 | some s => s.label
     let phases : List (Cycle.State 3) := .cons none (.cons (some θ.τ) (.cons (some θ.π) .nil))
-    let frame (f : Option θ → Char) : Frame := .cons (phases.map f) .nil
-    Eq Composites.«3».ε (.cons (frame label) (.cons (frame (Function.comp label (Option.map ε))) .nil)) := rfl
+    Eq (phases.map (fun s => Composites.«2».ε (label s))) (phases.map (Function.comp label (Option.map ε))) := rfl
 
 def congrArg2 {alpha : Sort u} {beta : Sort v} {gamma : Sort w} {a1 a2 : alpha} {b1 b2 : beta}
     (f : alpha -> beta -> gamma) (ha : Eq a1 a2) (hb : Eq b1 b2) : Eq (f a1 b1) (f a2 b2) :=
@@ -863,9 +867,9 @@ def ZInt.sq_eq_zero_of_mul {a : ZInt} (h : Eq (mul a a) ZInt.zero) : Eq a ZInt.z
 
 /-! ## 3. Exact Constructive Rationals (`QRat`) over `ZInt` & `Pos` -/
 
--- The first tick of χ orders the numerator and positive denominator.
+-- Memory 2 holds the numerator and positive denominator.
 def Fraction (A : Type) : Type :=
-  let (n, d) := (χ.tick 0).pair.get rfl
+  let (n, d) := (Primes.Memory.«2».tick 0).pair.get rfl
   let field (k : Char) := cond (k.beq 1) A Pos
   Prod (field n) (field d)
 
@@ -873,13 +877,12 @@ def Fraction.mk {A : Type} (num : A) (den : Pos) : Fraction A := (num, den)
 def Fraction.num {A : Type} (x : Fraction A) : A := x.1
 def Fraction.den {A : Type} (x : Fraction A) : Pos := x.2
 
--- Each tick of χ selects a numerator and the opposite denominator.
+-- Time 2 exchanges the two inputs, selecting the opposite denominator.
 def Fraction.cross {A B : Type} (scale : A → ZInt → A) (combine : A → A → B)
     (a b : Fraction A) : B :=
   let input (k : Char) := cond (k.beq 1) a b
-  let product (pair : Prod Char Char) :=
-    scale (input pair.1).num (ZInt.pos (input pair.2).den)
-  combine (product ((χ.tick 0).pair.get rfl)) (product ((χ.tick 1).pair.get rfl))
+  let product (k : Char) := scale (input k).num (ZInt.pos (input (2 k)).den)
+  combine (product 1) (product 2)
 
 def QRat := Fraction ZInt
 
@@ -1070,7 +1073,7 @@ def QRat.zero_mul (a : QRat) : QRat.Eqv (QRat.mul QRat.zero a) QRat.zero := Eq.r
 def QRat.mul_zero (a : QRat) : QRat.Eqv (QRat.mul a QRat.zero) QRat.zero :=
   QRat.eqv_trans (QRat.mul_comm a QRat.zero) (QRat.zero_mul a)
 
--- In the two products selected by χ, a common scale can pass from one
+-- In the two cross products, a common scale can pass from one
 -- fraction's denominator to its numerator.
 def QRat.rescale (a b : QRat) (k : ZInt)
     (hn : Eq b.num (ZInt.mul k a.num)) (hd : Eq b.denZ (ZInt.mul k a.denZ)) : Eqv a b :=
@@ -1610,7 +1613,7 @@ def QPoly.var_sound (vars : PNat -> QRat) (v : PNat) : QRat.Eqv (QPoly.eval vars
   QRat.eqv_trans (QRat.divPos_congr Pos.xH h1)
     (congrArg (ZInt.mul (vars v).num) (Eq.symm (ZInt.mul_one (QRat.denZ (vars v)))))
 
--- χ supplies the denominator and the term list. Only the latter decides emptiness.
+-- Only the term list determines emptiness.
 def QPoly.byTerms {P : QPoly → Sort u} (empty : (d : Pos) → P (mk d .nil))
     (more : (d : Pos) → (t : Prod PowerProduct ZInt) → (ts : IntPoly) → P (mk d (.cons t ts)))
     (p : QPoly) : P p :=
@@ -1630,7 +1633,7 @@ def QPoly.neg_sound (vars : PNat → QRat) (p : QPoly) :
   QRat.eqv_trans (mkClean_sound vars p.den _) (QRat.divPos_congr p.den (ipNeg_sound vars p.terms))
 
 -- Addition and comparison use the same two numerators. If their
--- denominators differ, χ scales each by the opposite denominator.
+-- denominators differ, scale each by the opposite denominator.
 def QPoly.align {A : Type} (f : Pos → IntPoly → IntPoly → A) (p q : QPoly) : A :=
   cond (Pos.beq p.den q.den) (f p.den p.terms q.terms)
     (cross (f (Pos.mul p.den q.den)) p q)
@@ -1745,6 +1748,13 @@ def Quaternion.z {A : Type} (q : Quaternion A) := q .z
 def Quaternion.map {A B : Type} (f : A → B) (q : Quaternion A) : Quaternion B :=
   .mk (f q.w) (f q.x) (f q.y) (f q.z)
 
+-- κ and the three half turns only exchange axes with their negatives.
+-- Negating the moved coordinates realizes the action. Zeroing them projects
+-- onto the fixed plane.
+def Quaternion.onMoved {A : Type} (op : Char → Char) (f : A → A) (q : Quaternion A) : Quaternion A :=
+  let atAxis (k : Char) (a : A) := cond ((op k).beq k) a (f a)
+  .mk (atAxis 1 q.w) (atAxis 2 q.x) (atAxis 3 q.y) (atAxis 'i' q.z)
+
 -- The Hamilton product has the same four rows over either coefficient type.
 def Quaternion.hamilton {A : Type} (add sub mul : A → A → A) (a b : Quaternion A) : Quaternion A :=
   .mk
@@ -1777,6 +1787,10 @@ def Quaternion.cross {A : Type} (zero : A) (sub mul : A → A → A) (a b : Quat
 
 def HQ := Quaternion QRat
 
+-- Rational equivalence and polynomial evaluation both hold at every position.
+def Quaternion.Rel {A : Type} (R : A → QRat → Prop) (a : Quaternion A) (b : HQ) : Prop :=
+  ∀ k, R (a k) (b k)
+
 def HQ.sc (r : QRat) : HQ := .mk r QRat.zero QRat.zero QRat.zero
 def HQ.ofZInt (n : ZInt) : HQ := HQ.sc (QRat.ofZInt n)
 def HQ.rat (n : ZInt) (d : Pos) : HQ := HQ.sc (QRat.rat n d)
@@ -1787,7 +1801,8 @@ def HQ.basisJ : HQ := Quaternion.J.map QRat.ofZInt
 def HQ.basisK : HQ := Quaternion.K.map QRat.ofZInt
 
 def HQ.quat (a b c d : HQ) : HQ := .mk a.w b.w c.w d.w
-def HQ.conj (q : HQ) : HQ := .mk q.w (QRat.neg q.x) (QRat.neg q.y) (QRat.neg q.z)
+def HQ.conj : HQ → HQ := Quaternion.onMoved κ.step QRat.neg
+def HQ.complex : HQ → HQ := Quaternion.onMoved Adᵢ.step (fun _ => .zero)
 def HQ.re (q : HQ) : HQ := HQ.sc q.w
 def HQ.im (q : HQ) : HQ := .mk QRat.zero q.x q.y q.z
 def HQ.qx (q : HQ) : HQ := HQ.sc q.x
@@ -1833,38 +1848,34 @@ def HQ.pos12 : Pos := Pos.xO (Pos.xO (Pos.xI Pos.xH))
 def compassCycle {A B : Type} (add : B → B → B) (term : A → A → A → B) (s : B) (x y z : A) : B :=
   add (add (add s (term x y z)) (term y z x)) (term z x y)
 
+-- Three cyclic orders for each of the four sign patterns.
 def compassSum {A B : Type} (add : B → B → B) (zero : B) (term : A → A → A → B)
-    (neg : A → A) (x y z : A) : B :=
-  let signed (p : θ) (a : A) := p.choose a (neg a)
-  let cycle := fun s (p r : θ) =>
-    compassCycle add term s (signed p x) (signed r y) (signed (p.choose r (ε r)) z)
-  cycle (cycle (cycle (cycle zero .τ .τ) .τ .π) .π .τ) .π .π
+    (neg : A → A) (q : Quaternion A) : B :=
+  let cycle (s : B) (p : Quaternion A) := compassCycle add term s p.x p.y p.z
+  let turn (s : B) (op : Char → Char) := cycle s (Quaternion.onMoved op neg q)
+  turn (turn (turn (cycle zero q) Adᵢ.step) Adⱼ.step) Adₖ.step
 
 def compassSum_rel {A B : Type} (R : A → QRat → Prop) (S : B → HQ → Prop)
     (add : B → B → B) (zero : B) (term : A → A → A → B) (target : QRat → QRat → QRat → HQ)
-    (neg : A → A) {x y z : A} {u v w : QRat}
+    (neg : A → A) {q : Quaternion A} {r : HQ}
     (hz : S zero HQ.zero)
     (step : forall {a b c d}, S a c → S b d → S (add a b) (HQ.add c d))
     (ht : forall {a b c i j k}, R a i → R b j → R c k → S (term a b c) (target i j k))
     (hn : forall {a i}, R a i → R (neg a) (QRat.neg i))
-    (hx : R x u) (hy : R y v) (hw : R z w) :
-    S (compassSum add zero term neg x y z) (compassSum HQ.add HQ.zero target QRat.neg u v w) :=
+    (h : Quaternion.Rel R q r) :
+    S (compassSum add zero term neg q) (compassSum HQ.add HQ.zero target QRat.neg r) :=
   have cycle : forall {s t a b c i j k}, S s t → R a i → R b j → R c k →
       S (compassCycle add term s a b c) (compassCycle HQ.add target t i j k) :=
     fun hs ha hb hc => step (step (step hs (ht ha hb hc)) (ht hb hc ha)) (ht hc ha hb)
-  cycle (cycle (cycle (cycle hz hx hy hw) hx (hn hy) (hn hw))
-    (hn hx) hy (hn hw)) (hn hx) (hn hy) hw
+  cycle (cycle (cycle (cycle hz (h .x) (h .y) (h .z)) (h .x) (hn (h .y)) (hn (h .z)))
+    (hn (h .x)) (h .y) (hn (h .z))) (hn (h .x)) (hn (h .y)) (h .z)
 
 def HQ.compass (q v : HQ) : HQ :=
   HQ.divPos (compassSum HQ.add HQ.zero (fun a b c => HQ.compassTerm q.w a b c v)
-    QRat.neg q.x q.y q.z) HQ.pos12
+    QRat.neg q) HQ.pos12
 
 def HQ.compass_eig (q : HQ) : HQ :=
   HQ.sc (QRat.divPos (QRat.sub (QRat.mul (QRat.ofZInt (ZInt.pos HQ.pos4)) (QRat.mul q.w q.w)) (HQ.normSqScalar q)) HQ.pos3)
-
--- Rational equivalence and polynomial evaluation both hold at every position.
-def Quaternion.Rel {A : Type} (R : A → QRat → Prop) (a : Quaternion A) (b : HQ) : Prop :=
-  ∀ k, R (a k) (b k)
 
 def HQ.Eqv (a b : HQ) : Prop := Quaternion.Rel QRat.Eqv a b
 
@@ -1952,7 +1963,7 @@ def QPoly4.basisJ : QPoly4 := Quaternion.J.map (fun n => QPoly.constRat n Pos.xH
 def QPoly4.basisK : QPoly4 := Quaternion.K.map (fun n => QPoly.constRat n Pos.xH)
 
 def QPoly4.quat (a b c d : QPoly4) : QPoly4 := .mk a.w b.w c.w d.w
-def QPoly4.conj (q : QPoly4) : QPoly4 := .mk q.w (QPoly.neg q.x) (QPoly.neg q.y) (QPoly.neg q.z)
+def QPoly4.conj : QPoly4 → QPoly4 := Quaternion.onMoved κ.step QPoly.neg
 def QPoly4.re (q : QPoly4) : QPoly4 := QPoly4.sc q.w
 def QPoly4.im (q : QPoly4) : QPoly4 := .mk QPoly.zero q.x q.y q.z
 def QPoly4.qx (q : QPoly4) : QPoly4 := QPoly4.sc q.x
@@ -1991,7 +2002,7 @@ def QPoly4.compassTerm (w a b c : QPoly) (v : QPoly4) : QPoly4 :=
 
 def QPoly4.compass (q v : QPoly4) : QPoly4 :=
   QPoly4.divPos (compassSum QPoly4.add QPoly4.zero (fun a b c => QPoly4.compassTerm q.w a b c v)
-    QPoly.neg q.x q.y q.z) HQ.pos12
+    QPoly.neg q) HQ.pos12
 
 def QPoly4.compass_eig (q : QPoly4) : QPoly4 :=
   QPoly4.sc (QPoly.divPos (QPoly.sub (QPoly.mul (QPoly.constRat (ZInt.pos HQ.pos4) Pos.xH) (QPoly.mul q.w q.w)) (QPoly4.normSqPoly q)) HQ.pos3)
@@ -2097,8 +2108,7 @@ def QPoly4.compass_sound (vars : PNat -> QRat) (q v : QPoly4) :
           HQ.eqv_trans (QPoly4.compassTerm_sound vars q.w _ _ _ v)
             (HQ.mul_congr (HQ.mul_congr hg (HQ.eqv_refl _)) (HQ.conj_congr hg)))
         (fun h => QRat.eqv_trans (QPoly.neg_sound vars _) (QRat.neg_congr h))
-        (QRat.eqv_refl (QPoly.eval vars q.x)) (QRat.eqv_refl (QPoly.eval vars q.y))
-        (QRat.eqv_refl (QPoly.eval vars q.z))))
+        (q := q) (r := QPoly4.eval vars q) (fun _ => QRat.eqv_refl _)))
 
 def HQ.compass_congr {q r v w : HQ} (h : HQ.Eqv q r) (hv : HQ.Eqv v w) :
     HQ.Eqv (HQ.compass q v) (HQ.compass r w) :=
@@ -2109,7 +2119,7 @@ def HQ.compass_congr {q r v w : HQ} (h : HQ.Eqv q r) (hv : HQ.Eqv v w) :
       (fun ha hb hc =>
         have hg := HQ.mk_congr (h .w) ha hb hc
         HQ.mul_congr (HQ.mul_congr hg hv) (HQ.conj_congr hg))
-      QRat.neg_congr (h .x) (h .y) (h .z))
+      QRat.neg_congr h)
 
 def QPoly4.compass_eig_sound (vars : PNat -> QRat) (q : QPoly4) :
     HQ.Eqv (QPoly4.eval vars (QPoly4.compass_eig q)) (HQ.compass_eig (QPoly4.eval vars q)) :=
@@ -4993,11 +5003,9 @@ theorem HQ.lyapunov_product (x y : HQ) :
 
 -- Averaging the identity and the half-turn about i recovers the plane used in the Hopf proof.
 theorem HQ.hopf_projection (x : HQ) :
-    HQ.Eqv (HQ.divPos (HQ.add x (spin_act .basisI x)) (.xO .xH))
-      (Quaternion.mk x.w x.x .zero .zero) :=
+    HQ.Eqv (HQ.divPos (HQ.add x (spin_act .basisI x)) (.xO .xH)) x.complex :=
   have p := verify_refl_hq (HQ.env₁ x)
-    (.divPos (.add q₀ (spin_act_hq_ast .basisI q₀)) (.xO .xH))
-    (.quat (.re q₀) (.qx q₀) .zero .zero) rfl
+    (.divPos (.add q₀ (spin_act_hq_ast .basisI q₀)) (.xO .xH)) (.complexVar []) rfl
   Quaternion.each (p .w) (p .x) (p .y) (p .z)
 
 -- FTN’s phase h = (−1 + i + j + k)/2 acts in three different ways below.
@@ -5134,22 +5142,7 @@ def k4_1plus3_prime_above_9_4
       ⟨@ge_from_hq_le vars K4.bound K4.b h_ge_5, True.intro⟩ .nil .nil
       (.cons ⟨.zero, .pos HQ.pos4, .xH, .nil⟩ .nil) rfl)
 
-def k4_1plus3_prime_above_9_4_staged : Staged .zero
-    (forall (_p_w _p_x _p_y _p_z q_w q_x q_y q_z _v_x _v_y _v_z beta f1 f2 f3 f4 vA vB wCut V g : QRat),
-      (let q : HQ := (.mk q_w q_x q_y q_z); (HQ.Eqv (HQ.norm_sq q) (HQ.ofZInt (ZInt.pos Pos.xH)))) ->
-      (let f1 : HQ := (HQ.sc f1); let f2 : HQ := (HQ.sc f2); let f3 : HQ := (HQ.sc f3); let f4 : HQ :=
-        (HQ.sc f4); (HQ.Eqv (HQ.add (HQ.add (HQ.add f1 f2) f3) f4) (HQ.ofZInt ZInt.zero))) ->
-      (let f1 : HQ := (HQ.sc f1); let f2 : HQ := (HQ.sc f2); let f3 : HQ := (HQ.sc f3); let f4 : HQ :=
-        (HQ.sc f4);
-        (HQ.Eqv (HQ.add (HQ.add (HQ.add (HQ.square f1) (HQ.square f2)) (HQ.square f3)) (HQ.square f4))
-          (HQ.ofZInt (ZInt.pos Pos.xH)))) -> ((QRat.Le QRat.zero vA)) -> ((QRat.Le QRat.zero vB)) ->
-      ((QRat.Le QRat.zero wCut)) -> ((QRat.Le QRat.zero V)) -> ((QRat.Le QRat.zero g)) ->
-      (let beta : HQ := (HQ.sc beta);
-        (HQ.Ge beta
-          (HQ.divPos (HQ.ofZInt (.pos (.xI HQ.pos4))) HQ.pos4))) ->
-      (let beta : HQ := (HQ.sc beta);
-        (HQ.Ge (HQ.mul beta (K4.energy f1 f2 f3 f4)) (HQ.ofZInt (.pos (.xI HQ.pos4)))))) :=
-  Staged.mk k4_1plus3_prime_above_9_4
+def k4_1plus3_prime_above_9_4_staged := Staged.mk (s := .zero) k4_1plus3_prime_above_9_4
 
 def prime_norm_multiplicative
     (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z v_x v_y v_z : QRat) :
@@ -5159,11 +5152,7 @@ def prime_norm_multiplicative
   verify_refl_hq (HQ.env₂ (.mk a_w a_x a_y a_z) (.mk b_w b_x b_y b_z))
     (.normSq (.mul q₀ q₁)) (.mul (.normSq q₀) (.normSq q₁)) rfl
 
-def prime_norm_multiplicative_staged : Staged .zero
-    (forall (a_w a_x a_y a_z b_w b_x b_y b_z _c_w _c_x _c_y _c_z _v_x _v_y _v_z : QRat),
-      (let a : HQ := (.mk a_w a_x a_y a_z); let b : HQ := (.mk b_w b_x b_y b_z);
-        (HQ.Eqv (HQ.norm_sq (HQ.mul a b)) (HQ.mul (HQ.norm_sq a) (HQ.norm_sq b))))) :=
-  Staged.mk prime_norm_multiplicative
+def prime_norm_multiplicative_staged := Staged.mk (s := .zero) prime_norm_multiplicative
 
 -- The three factors have squared norms 3, 5 and 7.
 def HQ.P3 : HQ := .mk .one .one .one .zero
@@ -5178,13 +5167,7 @@ def ascending_worm_beats_swapped_compass_by_16
       (.ofZInt (.pos (.xO (.xO HQ.pos4)))) :=
   HQ.eqv_trans (HQ.swap_compass .P3 .P5 .P7) (Quaternion.each rfl rfl rfl rfl)
 
-def ascending_worm_beats_swapped_compass_by_16_staged : Staged .zero
-    (forall (_a_w _a_x _a_y _a_z _b_w _b_x _b_y _b_z _c_w _c_x _c_y _c_z _v_x _v_y _v_z : QRat),
-      let W_asc := HQ.mul (.mul .P3 .P5) .P7
-      let W_swp := HQ.mul (.mul .P5 .P3) .P7
-      HQ.Eqv (.sub (.compass_eig W_swp) (.compass_eig W_asc))
-        (.ofZInt (.pos (.xO (.xO HQ.pos4))))) :=
-  Staged.mk ascending_worm_beats_swapped_compass_by_16
+def ascending_worm_beats_swapped_compass_by_16_staged := Staged.mk (s := .zero) ascending_worm_beats_swapped_compass_by_16
 
 def pinch_16d_norm_explode
     (q_w q_x q_y q_z omega_x omega_y omega_z gamma z1_r z1_i z2_r z2_i z3_r z3_i r8_w r8_x r8_y r8_z r mu x y :
@@ -5195,13 +5178,7 @@ def pinch_16d_norm_explode
       (HQ.neg HQ.four) :=
   HQ.sedenion_defect .basisK .basisJ
 
-def pinch_16d_norm_explode_staged : Staged .zero
-    (forall
-      (_q_w _q_x _q_y _q_z _omega_x _omega_y _omega_z gamma _z1_r _z1_i _z2_r _z2_i _z3_r _z3_i _r8_w _r8_x _r8_y _r8_z _r mu _x _y
-        : QRat), ((QRat.Le QRat.zero gamma)) -> ((QRat.Le QRat.zero mu)) ->
-      (HQ.Eqv (sed_norm_diff .basisK .zero .basisJ .zero .zero .basisJ .zero (.neg .basisK))
-        (HQ.neg HQ.four))) :=
-  Staged.mk pinch_16d_norm_explode
+def pinch_16d_norm_explode_staged := Staged.mk (s := .zero) pinch_16d_norm_explode
 
 def pinch_8d_assoc_explode
     (q_w q_x q_y q_z omega_x omega_y omega_z gamma z1_r z1_i z2_r z2_i z3_r z3_i r8_w r8_x r8_y r8_z r mu x y :
@@ -5215,16 +5192,7 @@ def pinch_8d_assoc_explode
           (HQ.mul HQ.four (HQ.norm_sq r8))) :=
   HQ.octonion_energy .basisI .basisJ (.mk r8_w r8_x r8_y r8_z)
 
-def pinch_8d_assoc_explode_staged : Staged .zero
-    (forall
-      (_q_w _q_x _q_y _q_z _omega_x _omega_y _omega_z gamma _z1_r _z1_i _z2_r _z2_i _z3_r _z3_i r8_w r8_x r8_y r8_z _r mu _x _y
-        : QRat), ((QRat.Le QRat.zero gamma)) -> ((QRat.Le QRat.zero mu)) ->
-      (let r8 : HQ := (.mk r8_w r8_x r8_y r8_z);
-        let ocL := oct_assoc_l .basisI .zero .basisJ .zero .zero r8
-        let ocR := oct_assoc_r .basisI .zero .basisJ .zero .zero r8
-        (HQ.Eqv (HQ.add (HQ.norm_sq ocL) (HQ.norm_sq ocR))
-          (HQ.mul HQ.four (HQ.norm_sq r8))))) :=
-  Staged.mk pinch_8d_assoc_explode
+def pinch_8d_assoc_explode_staged := Staged.mk (s := .zero) pinch_8d_assoc_explode
 
 def lyapunov_4d_exact_split
     (q_w q_x q_y q_z omega_x omega_y omega_z gamma z1_r z1_i z2_r z2_i z3_r z3_i r8_w r8_x r8_y r8_z r mu x y :
@@ -5245,15 +5213,7 @@ def lyapunov_4d_exact_split
       (.mul .two (.dot q₀ (.add (.mul (.neg (.varR 7)) q₀) (.mul (.pureVar 1) q₀))))
       (.mul (.mul (.neg .two) (.varR 7)) (.normSq q₀)) rfl)
 
-def lyapunov_4d_exact_split_staged : Staged .zero
-    (forall
-      (q_w q_x q_y q_z omega_x omega_y omega_z gamma _z1_r _z1_i _z2_r _z2_i _z3_r _z3_i _r8_w _r8_x _r8_y _r8_z _r mu _x _y
-        : QRat), ((QRat.Le QRat.zero gamma)) -> ((QRat.Le QRat.zero mu)) ->
-      (let q : HQ := (.mk q_w q_x q_y q_z); let omega : HQ :=
-        (.mk QRat.zero omega_x omega_y omega_z); let gamma : HQ := (HQ.sc gamma); let dq : HQ :=
-        ((HQ.add (HQ.mul (HQ.neg gamma) q) (HQ.mul omega q)) : HQ); let dV := lyapunov_dV q dq
-        (HQ.Eqv dV (HQ.mul (HQ.mul (HQ.neg HQ.two) gamma) (HQ.norm_sq q))))) :=
-  Staged.mk lyapunov_4d_exact_split
+def lyapunov_4d_exact_split_staged := Staged.mk (s := .zero) lyapunov_4d_exact_split
 
 -- Both inequalities reduce to a positive multiple of a squared quaternion norm.
 theorem HQ.scaled_norm_nonneg (q : HQ) (n d : Pos) :
@@ -5273,12 +5233,7 @@ def ftn2_compass_sos
   let q : HQ := .mk q_w q_x q_y q_z
   HQ.ge_of_eqv (HQ.compass_imaginary q) (HQ.scaled_norm_nonneg (.im q) HQ.pos4 .xH)
 
-def ftn2_compass_sos_staged : Staged (5 : Cycle).period
-    (forall
-      (_a_w _a_x _a_y _a_z _b_w _b_x _b_y _b_z _c_w _c_x _c_y _c_z _d_w _d_x _d_y _d_z q_w q_x q_y q_z _p_w _p_x _p_y _p_z _om_x
-        _om_y _om_z : QRat),
-      (let q : HQ := (.mk q_w q_x q_y q_z); (HQ.Ge (compass_disc q) (HQ.ofZInt ZInt.zero)))) :=
-  Staged.mk ftn2_compass_sos
+def ftn2_compass_sos_staged := Staged.mk (s := (5 : Cycle).period) ftn2_compass_sos
 
 def ftn2_s4_refolds
     (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z d_w d_x d_y d_z q_w q_x q_y q_z p_w p_x p_y p_z om_x om_y
@@ -5292,14 +5247,7 @@ def ftn2_s4_refolds
     (HQ.coords (.mk c_w c_x c_y c_z) (HQ.coords (.mk d_w d_x d_y d_z) .nil))))
   verify_refl_hq vars (s4_alt_hq_ast q₀ q₁ q₂ (.quaternionVar 3)) .zero rfl
 
-def ftn2_s4_refolds_staged : Staged (5 : Cycle).period
-    (forall
-      (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z d_w d_x d_y d_z _q_w _q_x _q_y _q_z _p_w _p_x _p_y _p_z _om_x
-        _om_y _om_z : QRat),
-      (let a : HQ := (.mk a_w a_x a_y a_z); let b : HQ := (.mk b_w b_x b_y b_z); let c : HQ :=
-        (.mk c_w c_x c_y c_z); let d : HQ := (.mk d_w d_x d_y d_z);
-        HQ.Eqv (s4_alt a b c d) HQ.zero)) :=
-  Staged.mk ftn2_s4_refolds
+def ftn2_s4_refolds_staged := Staged.mk (s := (5 : Cycle).period) ftn2_s4_refolds
 
 def ftn2_laver_self_dist
     (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z d_w d_x d_y d_z q_w q_x q_y q_z p_w p_x p_y p_z om_x om_y
@@ -5313,36 +5261,20 @@ def ftn2_laver_self_dist
     (spin_act_hq_ast (spin_act_hq_ast q₀ q₁) (spin_act_hq_ast q₀ q₂))
     (.mul (.mul (.normSq q₀) (.normSq q₀)) (spin_act_hq_ast q₀ (spin_act_hq_ast q₁ q₂))) rfl
 
-def ftn2_laver_self_dist_staged : Staged (5 : Cycle).period
-    (forall
-      (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z _d_w _d_x _d_y _d_z _q_w _q_x _q_y _q_z _p_w _p_x _p_y _p_z _om_x
-        _om_y _om_z : QRat),
-      (let a : HQ := (.mk a_w a_x a_y a_z); let b : HQ := (.mk b_w b_x b_y b_z); let c : HQ :=
-        (.mk c_w c_x c_y c_z);
-        (HQ.Eqv (spin_act (spin_act a b) (spin_act a c))
-          (HQ.mul (HQ.mul (HQ.norm_sq a) (HQ.norm_sq a)) (spin_act a (spin_act b c)))))) :=
-  Staged.mk ftn2_laver_self_dist
+def ftn2_laver_self_dist_staged := Staged.mk (s := (5 : Cycle).period) ftn2_laver_self_dist
 
 def ftn2_hopf_s1_fiber
     (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z d_w d_x d_y d_z q_w q_x q_y q_z p_w p_x p_y p_z om_x om_y
           om_z : QRat) :
     let q : HQ := (.mk q_w q_x q_y q_z);
     let p : HQ := (.mk p_w p_x p_y p_z);
-    let u_ph : HQ := .mk p.w p.x .zero .zero
+    let u_ph := p.complex
     HQ.Eqv (spin_act (HQ.mul q u_ph) .basisI) (HQ.mul (HQ.norm_sq u_ph) (spin_act q .basisI)) :=
   let vars := envOf (HQ.coords (.mk q_w q_x q_y q_z) (.cons p_w (.cons p_x .nil)))
   verify_refl_hq vars (spin_act_hq_ast (.mul q₀ (.complexVar 1)) .basisI)
     (.mul (.normSq (.complexVar 1)) (spin_act_hq_ast q₀ .basisI)) rfl
 
-def ftn2_hopf_s1_fiber_staged : Staged (5 : Cycle).period
-    (forall
-      (_a_w _a_x _a_y _a_z _b_w _b_x _b_y _b_z _c_w _c_x _c_y _c_z _d_w _d_x _d_y _d_z q_w q_x q_y q_z p_w p_x p_y p_z _om_x
-        _om_y _om_z : QRat),
-      (let q : HQ := .mk q_w q_x q_y q_z
-       let p : HQ := .mk p_w p_x p_y p_z
-       let u_ph : HQ := .mk p.w p.x .zero .zero
-       HQ.Eqv (spin_act (HQ.mul q u_ph) .basisI) (HQ.mul (HQ.norm_sq u_ph) (spin_act q .basisI)))) :=
-  Staged.mk ftn2_hopf_s1_fiber
+def ftn2_hopf_s1_fiber_staged := Staged.mk (s := (5 : Cycle).period) ftn2_hopf_s1_fiber
 
 def ftn2_lyap_sink_sos
     (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z d_w d_x d_y d_z q_w q_x q_y q_z p_w p_x p_y p_z om_x om_y
@@ -5357,13 +5289,7 @@ def ftn2_lyap_sink_sos
       (.mul (.re (.divPos (.constZInt (.pos (.xO HQ.pos4))) HQ.pos3)) (.normSq q₀)) rfl)
     (HQ.scaled_norm_nonneg q (.xO HQ.pos4) HQ.pos3)
 
-def ftn2_lyap_sink_sos_staged : Staged (5 : Cycle).period
-    (forall
-      (_a_w _a_x _a_y _a_z _b_w _b_x _b_y _b_z _c_w _c_x _c_y _c_z _d_w _d_x _d_y _d_z q_w q_x q_y q_z _p_w _p_x _p_y _p_z om_x
-        om_y om_z : QRat),
-      (let q : HQ := (.mk q_w q_x q_y q_z); let om : HQ := (.mk QRat.zero om_x om_y om_z);
-        (HQ.Ge (HQ.neg (lyap_fwd q om)) (HQ.ofZInt ZInt.zero)))) :=
-  Staged.mk ftn2_lyap_sink_sos
+def ftn2_lyap_sink_sos_staged := Staged.mk (s := (5 : Cycle).period) ftn2_lyap_sink_sos
 
 def polarized_dn_completeness : (P : Type 0) -> Not0
     (Not0 (N1.Sum P (Not0 P))) :=

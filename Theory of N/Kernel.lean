@@ -350,13 +350,13 @@ def List.map {α : Type u} {β : Type v} (f : α → β) : List α → List β
   | .nil => .nil
   | .cons x xs => .cons (f x) (List.map f xs)
 
-def List.length {α : Type u} : List α → Nat
-  | .nil => 0
-  | .cons _ xs => (List.length xs).succ
-
 def Function.comp {α : Type u} {β : Type v} {γ : Type w} (f : β → γ) (g : α → β) (a : α) := f (g a)
 
 @[extern "lean_nat_add"] def Nat.add (n m : Nat) : Nat := Nat.rec n (fun _ k => k.succ) m
+
+def List.length {α : Type u} : List α → Nat
+  | .nil => 0
+  | .cons _ xs => (List.length xs).succ
 
 def Bool.and (a b : Bool) : Bool := a.casesOn false b
 def Bool.not (a : Bool) : Bool := a.casesOn true false
@@ -400,6 +400,11 @@ def Function.RightInverse {A B : Type} (g : B → A) (f : A → B) := Function.L
 class CoeFun (α : Sort u) (γ : outParam (α → Sort v)) where
   coe : (a : α) → γ a
 
+@[extern "lean_nat_dec_lt"] def Nat.blt : Nat → Nat → Bool
+  | _, .zero => false
+  | .zero, .succ _ => true
+  | .succ x, .succ y => x.blt y
+
 namespace N
 
 abbrev Frame := List (List Char)
@@ -408,7 +413,7 @@ abbrev Cycle := List Frame
 namespace Cycle
 def period (c : Cycle) : Nat := List.length c
 
--- Layout is constant across ticks. Spaces separate positions.
+-- Spaces separate symbols and consume no memory.
 private def occupied : List Char → List Char
   | .nil => .nil
   | .cons x xs =>
@@ -426,32 +431,76 @@ private def follow (x : Char) : List Char → List Char → Char
   | .cons a xs, .cons b ys => cond (x.beq a) b (follow x xs ys)
   | _, _ => x
 
-def labels (c : Cycle) : List Char := List.flatten (List.flatten c)
+def labels (c : Cycle) : List Char := occupied (List.flatten (List.flatten c))
 def symbols : Cycle → Option (List Char)
   | .nil => some .nil
   | .cons (.cons (.cons x .nil) .nil) rest => Option.map (.cons x) (symbols rest)
   | _ => none
 
 def next (c : Cycle) : Cycle := List.rotate c
-def step (c : Cycle) (x : Char) := follow x c.labels c.next.labels
-def inverse (c : Cycle) (x : Char) := follow x c.next.labels c.labels
-instance : CoeFun Cycle (fun _ => Char → Char) := ⟨step⟩
-def advance (c : Cycle) := advanceBy c.step c
 
-private def fresh {α : Type} (same : α → α → Bool) (x : α) : List α → Bool
+-- A label can stand for its tick only when every occurrence has the same
+-- successor. Otherwise read the diagram at the tick, e.g. 1, 1, 2.
+private def relabel (c : Cycle) := advanceBy (fun x => follow x c.labels c.next.labels) c
+private def same := List.equalBy (List.equalBy (List.equalBy Char.beq))
+def uniform (c : Cycle) : Bool := same c.relabel c.next
+
+private def indexOf (x : Char) : List Char → Option Nat
+  | .nil => none
+  | .cons y ys => cond (x.beq y) (some 0) (Option.map Nat.succ (indexOf x ys))
+
+-- The order of the prime symbols differs from their Unicode order.
+def order (x : Char) := indexOf x "0123i5ζ7ξη".toList
+
+class Uniform (c : Cycle) : Prop where
+  transition : Eq c.relabel c.next
+
+def step (c : Cycle) [Uniform c] (x : Char) := follow x c.labels c.next.labels
+def inverse (c : Cycle) [Uniform c] (x : Char) := follow x c.next.labels c.labels
+instance : CoeFun Cycle (fun c => [Uniform c] → Char → Char) := ⟨step⟩
+def advance (c : Cycle) [Uniform c] := advanceBy c.step c
+
+private def ordered (previous : Nat) : List Char → Bool
   | .nil => true
-  | .cons y ys => (same x y).not.and (fresh same x ys)
+  | .cons x xs =>
+    match order x with
+    | none => false
+    | some n => (n.blt previous).not.and (ordered n xs)
 
--- Positions within one tick have distinct labels. Spaces only mark gaps.
-private def distinctLabels : List Char → Bool
-  | .nil => true
-  | .cons x xs => (cond (x.val.beq 32) true (fresh Char.beq x xs)).and (distinctLabels xs)
+-- Compare every pair of corresponding positions, not just the first.
+private def advances : List Char → List Char → Bool
+  | .nil, .nil => true
+  | .cons x xs, .cons y ys =>
+    match order x, order y with
+    | some a, some b => (b.blt a).not.and (advances xs ys)
+    | _, _ => false
+  | _, _ => false
 
--- Labels can recur across ticks, but a whole frame cannot recur.
-def distinct : Cycle → Bool
+def monotone : Cycle → Bool
   | .nil => true
   | .cons f fs =>
-    (distinctLabels f.flatten).and ((fresh (List.equalBy (List.equalBy Char.beq)) f fs).and (distinct fs))
+    let row := occupied f.flatten
+    (ordered 0 row).and (match fs with
+      | .nil => true
+      | .cons g _ => (advances row (occupied g.flatten)).and (monotone fs))
+
+private def layout (f : Frame) := List.map (List.map (fun c : Char => c.val.beq 32)) f
+
+private def fits (first : Frame) : Cycle → Bool
+  | .nil => true
+  | .cons f fs =>
+    let eq := fun a b : Bool => a.casesOn b.not b
+    (List.equalBy (List.equalBy eq) (layout first) (layout f)).and (fits first fs)
+
+-- With fixed positions and nondecreasing histories, a shorter period
+-- would force every tick to equal the first. The final wrap is implicit.
+def valid : Cycle → Bool
+  | .nil => true
+  | .cons f fs =>
+    let c : Cycle := .cons f fs
+    (fits f fs).and (c.monotone.and (match fs with
+      | .nil => true
+      | .cons _ _ => (same c c.next).not))
 
 private theorem soundNat : ∀ (x y : Nat), Eq (x.beq y) true → Eq x y
   | .zero, .zero, _ => rfl
@@ -477,7 +526,7 @@ private theorem lookupCases (x : Char) :
         | .inr h => .inr (.tail a h)
     split (x.beq a) rfl
 
-theorem step_of_not_mem (c : Cycle) {x : Char} (h : Not (List.Mem x c.labels)) : Eq (c.step x) x :=
+theorem step_of_not_mem (c : Cycle) [Uniform c] {x : Char} (h : Not (List.Mem x c.labels)) : Eq (c.step x) x :=
   match lookupCases x c.labels c.next.labels with
   | .inl e => e
   | .inr m => False.elim (h m)
@@ -500,16 +549,11 @@ theorem cancel (xs ys : List Char)
       | .inr m => onList f hy m
       | .inl e => Eq.trans (congrArg (fun a => follow a ys xs) h) e
 
-def Permutation (c : Cycle) :=
+def Permutation (c : Cycle) [Uniform c] :=
   And (Function.LeftInverse c.inverse c.step) (Function.RightInverse c.inverse c.step)
 
 end Cycle
 end N
-
-@[extern "lean_nat_dec_lt"] def Nat.blt : Nat → Nat → Bool
-  | _, .zero => false
-  | .zero, .succ _ => true
-  | .succ x, .succ y => x.blt y
 
 def Fin (n : Nat) := Sigma Nat (fun i => Eq (i.blt n) true)
 def Fin.val {n : Nat} (i : Fin n) : Nat := i.1
@@ -606,10 +650,9 @@ private meta def rows : List Syntax → List Char → Frame → Cycle → Option
   | .nil, _, _, ticks => some ticks
   | .cons t ts, word, frame, ticks =>
     let row := word.append (token t).toList
-    let tick := frame.append (.cons row .nil)
-    let complete := ticks.append (.cons tick .nil)
+    let tick : Frame := frame.append (.cons row .nil)
     match ts with
-    | .nil => some complete
+    | .nil => some (ticks.append (.cons tick .nil))
     | .cons _ _ =>
       match gaps (trailing t) 0 .nil with
       | none => none
@@ -617,15 +660,7 @@ private meta def rows : List Syntax → List Char → Frame → Cycle → Option
         match n.beq 0, n.beq 1 with
         | true, _ => rows ts (row.append spaces) frame ticks
         | _, true => rows ts spaces tick ticks
-        | _, _ => rows ts spaces .nil complete
-
-private meta def layout (f : Frame) := List.map (List.map (fun c : Char => c.val.beq 32)) f
-
-private meta def fits (first : Frame) : Cycle → Bool
-  | .nil => true
-  | .cons f fs =>
-    let same := fun a b : Bool => a.casesOn b.not b
-    (List.equalBy (List.equalBy same) (layout first) (layout f)).and (fits first fs)
+        | _, _ => rows ts spaces .nil (ticks.append (.cons tick .nil))
 
 set_option hygiene false in
 private meta def frameTerm : Frame → MacroM (TSyntax (.cons `term .nil))
@@ -649,19 +684,24 @@ private meta def suffix (n : Name) (s : String) : Name :=
   | _ => .str n s
 
 set_option hygiene false in
-private meta def defineDiagram (n : Name) (body : TSyntax (.cons `term .nil)) : MacroM Syntax :=
+private meta def defineDiagram (n : Name) (body : TSyntax (.cons `term .nil)) (uniform : Bool) : MacroM Syntax :=
   let id := identOf n
   let ref := TSyntax.mk `term id.raw
   let valid := identOf (suffix n "valid")
+  let inst := identOf (suffix n "uniformAction")
   let action := identOf (suffix n "transition")
   let perm := identOf (suffix n "permutation")
   Bind.bind `(noncomputable def $id:ident : _root_.N.Cycle := $body) fun decl =>
-  Bind.bind `(theorem $valid:ident : Eq (N.Cycle.distinct $ref) true := rfl) fun check =>
-  Bind.bind `(theorem $action:ident : Eq (N.Cycle.advance $ref) (N.Cycle.next $ref) := rfl) fun step =>
-  Bind.bind `(theorem $perm:ident : N.Cycle.Permutation $ref :=
-    ⟨N.Cycle.cancel (N.Cycle.labels $ref) (N.Cycle.labels (N.Cycle.next $ref)) rfl rfl,
-     N.Cycle.cancel (N.Cycle.labels (N.Cycle.next $ref)) (N.Cycle.labels $ref) rfl rfl⟩) fun proof =>
-  Pure.pure (.node4 .none `null decl.raw check.raw step.raw proof.raw)
+  Bind.bind `(theorem $valid:ident : Eq (N.Cycle.valid $ref) true := rfl) fun check =>
+  match uniform with
+  | false => Pure.pure (.node2 .none `null decl.raw check.raw)
+  | true =>
+    Bind.bind `(instance $inst:ident : N.Cycle.Uniform $ref := ⟨rfl⟩) fun witness =>
+    Bind.bind `(theorem $action:ident : Eq (N.Cycle.advance $ref) (N.Cycle.next $ref) := rfl) fun step =>
+    Bind.bind `(theorem $perm:ident : N.Cycle.Permutation $ref :=
+      ⟨N.Cycle.cancel (N.Cycle.labels $ref) (N.Cycle.labels (N.Cycle.next $ref)) rfl rfl,
+       N.Cycle.cancel (N.Cycle.labels (N.Cycle.next $ref)) (N.Cycle.labels $ref) rfl rfl⟩) fun proof =>
+    Pure.pure (.node5 .none `null decl.raw check.raw witness.raw step.raw proof.raw)
 
 private meta def last (n : Name) : String :=
   n.casesOn "" (fun _ sym => sym) (fun _ _ => "")
@@ -689,8 +729,14 @@ private meta def exportValid (axis n : Name) (cmds : Syntax) : MacroM Syntax :=
 
 -- Register the prime under its axis and its size. Only a composite requires
 -- a unique prime per axis, so proofs can still use several at once.
-private meta def exportPrime {α : Type} (axis n : Name) (xs : List α) (cmds : Syntax) : MacroM Syntax :=
-  Bind.bind (exportValid axis n cmds) (exportValid (bySize axis xs) n)
+private meta def exportPrime {α : Type} (stx : Syntax) (axis n : Name) (xs : List α)
+    (other : Nat) (cmds : Syntax) : MacroM Syntax :=
+  match other.beq 1, (last n).toList with
+  | true, .cons x .nil =>
+    match (Cycle.order x).map (Nat.beq xs.length) with
+    | some true => Bind.bind (exportValid axis n cmds) (exportValid (bySize axis xs) n)
+    | _ => fun _ s => .error (.error stx "prime size must match its symbol") s
+  | _, _ => fun _ s => .error (.error stx "a time prime has one position and a memory prime has one tick") s
 
 private meta def importedPrime {α : Type} (stx : Syntax) (axis : Name) (xs : List α) (msg : String) : MacroM Name :=
   Bind.bind (withContext (fun m => m.resolveGlobalName (suffix axis "valid"))) fun names =>
@@ -718,7 +764,7 @@ private meta def checkDimensions (stx : Syntax) (n : Name) (group : String) (c :
         Pure.pure (.node3 .none `null cmds mw.raw tp.raw)
 
 set_option hygiene false in
-private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
+private meta def install (n : Name) (uniform : Bool) (defns : Syntax) : MacroM Syntax :=
   let id := identOf n
   let ref := TSyntax.mk `term id.raw
   let symbol := last n
@@ -730,31 +776,38 @@ private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
       Pure.pure (.node2 .none `null defns numeral.raw)
   | false =>
     let short := identOf (.mkStr1 symbol)
-    Bind.bind `(noncomputable def $short:ident : N.Cycle := $ref) fun aliasCmd =>
+    Bind.bind `(@[reducible] noncomputable def $short:ident : N.Cycle := $ref) fun aliasCmd =>
     Bind.bind `(namespace $short:ident) fun start =>
-    Bind.bind `(export $id:ident (valid transition permutation)) fun names =>
+    Bind.bind (match uniform with
+      | true => `(export $id:ident (valid transition permutation))
+      | false => `(export $id:ident (valid))) fun names =>
     Bind.bind `(end $short:ident) fun stop =>
       Pure.pure (.node5 .none `null defns aliasCmd.raw start.raw names.raw stop.raw)
 
 @[macro diagram] meta def expandDiagram : Macro := fun stx ctx =>
   let name := moduleName ctx
-  match rows (argsOf (stx.arg 0)) .nil .nil .nil with
+  let tokens := argsOf (stx.arg 0)
+  match rows tokens .nil .nil .nil with
   | none | some .nil => fun s => .error (.error stx "invalid diagram spacing") s
   | some (.cons f fs) =>
-    match fits f fs, Cycle.distinct (.cons f fs) with
-    | false, _ => fun s => .error (.error stx "ticks must have the same rows, columns and spaces") s
-    | _, false => fun s => .error (.error stx "ticks must be distinct and each label may occur only once per tick") s
-    | true, true =>
-      (Bind.bind (diagramTerm (.cons f fs)) fun body =>
-        Bind.bind (defineDiagram name body) fun cmds =>
+    let c : Cycle := .cons f fs
+    match c.valid with
+    | false =>
+      match Cycle.fits f fs, c.monotone with
+      | false, _ => fun s => .error (.error stx "ticks must have the same rows, columns and spaces") s
+      | _, false => fun s => .error (.error stx "orders must be nondecreasing in memory and time") s
+      | _, _ => fun s => .error (.error stx "repeated cycle has a shorter time period") s
+    | true =>
+      let uniform := c.uniform
+      (Bind.bind (diagramTerm c) fun body =>
+        Bind.bind (defineDiagram name body uniform) fun cmds =>
           match name with
           | .str (.str (.str .anonymous family) group) _ =>
             let axis := Name.mkStr2 family group
-            let c : Cycle := .cons f fs
             match (Name.mkStr1 family).beq `Composites, axis.beq `Primes.Time, axis.beq `Primes.Memory with
-            | true, _, _ => Bind.bind (checkDimensions stx name group c cmds) (install name)
-            | _, true, _ => Bind.bind (exportPrime axis name c cmds) (install name)
-            | _, _, true => exportPrime axis name c.positions cmds
+            | true, _, _ => Bind.bind (checkDimensions stx name group c cmds) (install name uniform)
+            | _, true, _ => Bind.bind (exportPrime stx axis name c c.width cmds) (install name uniform)
+            | _, _, true => exportPrime stx axis name c.positions c.period cmds
             | _, _, _ => Pure.pure cmds
           | _ => Pure.pure cmds) ctx
 

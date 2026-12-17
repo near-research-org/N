@@ -1,7 +1,7 @@
 prelude
-import Primes.Memory.«3»
+import Primes.Memory.«2»
 import Primes.Time.«2»
 
-123
+2i
 
-132
+ζξ
