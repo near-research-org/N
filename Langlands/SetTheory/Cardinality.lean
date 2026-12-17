@@ -1,6 +1,6 @@
 prelude
-import Foundations.ZFC.Set
-import Foundations.ZFC.Ordinal
+import SetTheory.Set
+import SetTheory.Ordinal
 
 -- A square has two counts. The diagonal pairs one tick with one point.
 -- The whole square contains every possible pair of a tick and a point.

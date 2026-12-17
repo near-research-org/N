@@ -6,7 +6,7 @@ import Init
 Take any set A. The instance of Separation with condition x ∉ B gives
 the difference A ∖ B. Choosing B = A gives a set with no members.
 The set and the difference rule are explicit premises. This gives an
-alternative to the derivation from Infinity in `../ZFC/Set.lean`.
+alternative to the derivation from Infinity in `../Dependencies.lean`.
 -/
 namespace Ordinary
 

@@ -10,31 +10,9 @@ import Primes.Memory.«7»
 /-!
 # Sets
 
-The reference for this folder is ZFC. We follow the Stanford Encyclopedia
-of Philosophy's [axiom list](https://plato.stanford.edu/entries/set-theory/zf.html)
-with the [axiom of choice](https://plato.stanford.edu/entries/set-theory/).
-These axioms are the subjects of the correspondences. The proofs in N
-must establish their results without importing them.
-
-## Which ZFC principles need separate correspondences?
-
-One sufficient list is Extensionality, Infinity, Replacement, Power Set,
-Union, Regularity and Choice. Three other entries follow in classical ZFC.
-
-- **Empty Set follows from Infinity.** Expand Infinity in membership
-  language. Some set I contains a member e with no members, and for each
-  x ∈ I there is a y ∈ I with z ∈ y iff z ∈ x or z = x, for every z.
-  This already supplies e without assuming Pairing or Union.
-- **Pairing follows from Infinity and Replacement.** Send e to a and
-  every other member of I to b. The successor of e contains e and so
-  differs from e. The image is exactly {a, b}.
-- **Separation follows from Empty Set and Replacement.** If no member
-  of A satisfies the formula, use e. Otherwise fix one satisfying member.
-  Keep each satisfying member and send every other member to the fixed
-  one. The image is exactly the requested subset.
-
-Both image arguments use the reference's exact-image Replacement schema
-with parameters. Neither needs Choice.
+The symbols of a memory prime represent distinct points. Each point
+has a unique position and its order is one greater than that position.
+Extending the rule to every finite width gives the memory axis.
 -/
 
 -- Extend the identity rule in orders, independently of the seven written

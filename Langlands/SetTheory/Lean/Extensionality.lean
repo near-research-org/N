@@ -1,14 +1,12 @@
 import Init
 
 /-!
-# Propositional extensionality
+# Membership and traversal
 
-For each tick x, ask “Does x occur?” Swapping the last two ticks preserves
-both directions of the answer. `sameMembership` proves this without axioms.
-Lean's `propext` turns each equivalence into equality of propositions.
-
-The question already omitted phase. At phase 1, the two traversals
-1 → 1 → 2 and 1 → 2 → 1 give opposite answers to “Is this tick 1?”
+Swapping two ticks preserves all membership answers. It can change the
+next tick even when the period and the current tick stay fixed. A predictor
+using only membership must give the same answer on equivalent predicates.
+Recording the phase of each occurrence recovers the whole list.
 -/
 namespace Ordinary
 
@@ -31,15 +29,27 @@ theorem sameMembership {α : Type u} (a b c x : α) :
     members [a, b, c] x ↔ members [a, c, b] x :=
   ⟨swap, swap⟩
 
-theorem samePropositions {α : Type u} (a b c x : α) :
-    members [a, b, c] x = members [a, c, b] x :=
-  propext (sameMembership a b c x)
-
--- Even equality of every membership proposition leaves the next tick open.
 theorem phaseLoss :
-    (∀ x, members [1, 1, 2] x = members [1, 2, 1] x) ∧
+    (∀ x, members [1, 1, 2] x ↔ members [1, 2, 1] x) ∧
     occurs [1, 1, 2] 1 1 ∧ ¬ occurs [1, 2, 1] 1 1 :=
-  ⟨samePropositions 1 1 2, rfl, (by decide : (2 : Nat) ≠ 1)⟩
+  ⟨sameMembership 1 1 2, rfl, (by decide : (2 : Nat) ≠ 1)⟩
+
+theorem direction : (∀ x, members [1, 2, 3] x ↔ members [1, 3, 2] x) ∧
+    [1, 2, 3] ≠ [1, 3, 2] :=
+  ⟨sameMembership 1 2 3, by decide⟩
+
+theorem phase : (∀ x, members [1, 1, 2] x ↔ members [1, 2, 1] x) ∧
+    [1, 1, 2] ≠ [1, 2, 1] :=
+  ⟨phaseLoss.left, by decide⟩
+
+theorem noPredictor (next : (Nat → Prop) → Nat → Nat → Nat)
+    (respects : ∀ A B, (∀ x, A x ↔ B x) → ∀ n x, next A n x = next B n x) :
+    ¬ ∀ a b tail, next (members (a :: b :: tail)) (a :: b :: tail).length a = b := by
+  intro correct
+  have first : next (members [1, 1, 2]) 3 1 = 1 := correct 1 1 [2]
+  have second : next (members [1, 2, 1]) 3 1 = 2 := correct 1 2 [1]
+  exact (by decide : (1 : Nat) ≠ 2)
+    (first.symm.trans ((respects _ _ phase.left 3 1).trans second))
 
 -- With phase included, logical equivalence alone recovers the whole list.
 theorem indexed {α : Type u} {xs ys : List α}

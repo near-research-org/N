@@ -1,7 +1,7 @@
 prelude
 import Information
-import Foundations.ZFC.Cardinality
-import Foundations.ZFC.«∅»
+import SetTheory.Cardinality
+import SetTheory.«∅»
 import Primes.Memory.«2»
 
 -- The first three square layers. Read the right column before the bottom

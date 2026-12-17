@@ -21,7 +21,7 @@ The symbol `0` has the least order and counts as one point. The tick
 `12` has two points. Writing `0012` would give it four.
 
 Write `""` for a tick with no points. The quotes delimit an empty row
-and contribute no symbols. The [empty category](../Langlands/Foundations/ZFC/∅.lean)
+and contribute no symbols. The [empty category](../Langlands/SetTheory/∅.lean)
 needs only the time prime `1`.
 
 ```lean

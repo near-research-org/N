@@ -12,14 +12,12 @@ globs = ["Primes.+"]
 name = "Langlands"
 srcDir = "Langlands"
 roots = [
-  "Foundations.ZFC.Set",
-  "Foundations.ZFC.Extensionality",
-  "Foundations.ZFC.«∅»",
-  "Foundations.ZFC.EmptySet",
-  "Foundations.ZFC.PowerSet",
-  "Foundations.ZFC.Union",
-  "Foundations.ZFC.Ordinal",
-  "Foundations.ZFC.Cardinality",
+  "SetTheory.Set", "SetTheory.«∅»", "SetTheory.Ordinal", "SetTheory.Cardinality",
+  "SetTheory.Dependencies", "SetTheory.Hierarchy", "SetTheory.Singleton",
+  "SetTheory.Traversals", "SetTheory.EmptyTick", "SetTheory.Trajectories", "SetTheory.Support",
+  "Foundations.ZFC.Extensionality", "Foundations.ZFC.EmptySet",
+  "Foundations.ZFC.Pairing", "Foundations.ZFC.PowerSet", "Foundations.ZFC.Union",
+  "Foundations.ZFC.Infinity", "Foundations.ZFC.Separation",
   "Information", "Cost", "Natural", "Naturals"
 ]
 
@@ -28,9 +26,8 @@ roots = [
 name = "LeanSetTheory"
 srcDir = "Langlands"
 roots = [
-  "Foundations.Lean.PropositionalExtensionality",
-  "Foundations.Lean.Extensionality",
-  "Foundations.Lean.EmptySet"
+  "SetTheory.Lean.OrderedSearch", "SetTheory.Lean.Representatives", "SetTheory.Lean.Answers",
+  "SetTheory.Lean.Extensionality", "SetTheory.Lean.EmptySet"
 ]
 
 [[lean_lib]]
