@@ -854,8 +854,9 @@ private meta def inheritScope (cmd : Syntax) (inside : MacroM Syntax) : MacroM S
 
 -- A family can be indexed in Type or Prop. A proof inhabits a proposition.
 syntax (name := namedDecl)
-  lookahead(ident) orelse(orelse(&"value", &"function"), &"family")
+  lookahead(ident) orelse(&"function", &"family")
   declId optDeclSig declVal : command
+syntax (name := oldValue) lookahead(ident) &"value" declId optDeclSig declVal : command
 syntax (name := oldType) lookahead(ident) &"type" declId optDeclSig declVal : command
 syntax (name := oldPredicate) lookahead(ident) &"predicate" declId optDeclSig declVal : command
 syntax (name := proofDecl)
@@ -1069,6 +1070,9 @@ private meta partial def hasModifier (name : Name) (s : Syntax) : Bool :=
 private meta def reject (s : Syntax) (msg : String) : MacroM Syntax :=
   fun _ state => .error (.error s msg) state
 
+@[macro oldValue] meta def rejectValue : Macro := fun cmd =>
+  reject cmd "value declarations are disabled in N. Use a construction, function or family"
+
 @[macro oldType] meta def rejectType : Macro := fun cmd =>
   reject cmd "type declarations are disabled in N. Use a prime, a composite or a family"
 
@@ -1116,7 +1120,7 @@ private meta def checkModifiers (cmd attrs : Syntax) (next : MacroM Syntax) : Ma
         | _, false => unsupported
         | _, true =>
           match k.beq `Lean.Parser.Command.definition, k.beq `Lean.Parser.Command.theorem with
-          | true, _ => reject cmd "replace def with value, function, family, conjecture or proof in N"
+          | true, _ => reject cmd "replace def with function, family, conjecture or proof in N"
           | _, true => reject cmd "use proof instead of theorem in N"
           | _, _ => inheritScope cmd unsupported
   match hasSourceToken explicitLevels cmd, hasSourceToken (fun t => rooted t.tokenName) cmd with
