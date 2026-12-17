@@ -847,22 +847,141 @@ private meta def inheritScope (cmd : Syntax) (inside : MacroM Syntax) : MacroM S
 -- A type with arguments is a family. A predicate returns Prop, while
 -- a proof inhabits a proposition. Keep the original binders and equations.
 syntax (name := namedDecl)
-  lookahead(ident) orelse(&"value", orelse(&"function", orelse(&"type", orelse(&"family", orelse(&"predicate", &"proof")))))
+  lookahead(ident) orelse(orelse(&"value", &"function"), orelse(&"type", orelse(&"family", &"predicate")))
   declId optDeclSig declVal : command
+syntax (name := proofDecl)
+  lookahead(ident) optional(&"conditional") &"proof" declId optDeclSig declVal : command
+
+-- A theorem needs its statement before Lean checks its proof. For a
+-- direct proof term without a written statement, infer the term's type.
+set_option hygiene false in
+private meta def proofSignature (sig body : Syntax) : MacroM Syntax :=
+  let signature (t : Syntax) := Syntax.node2 .none `Lean.Parser.Command.declSig (sig.arg 0) t
+  match argsOf (sig.arg 1) with
+  | .nil =>
+    match (kind body).beq `Lean.Parser.Command.declValSimple with
+    | false => fun _ s => .error (.error sig "give this proof an explicit proposition") s
+    | true =>
+      let rhs := TSyntax.mk `term (body.arg 1)
+      Bind.bind `(type_of% ($rhs)) fun ty =>
+        Pure.pure (signature (.node2 .none `Lean.Parser.Term.typeSpec (.atom .none ":") ty.raw))
+  | .cons spec _ => Pure.pure (signature spec)
+
+private meta def nameChars : Name → List Char
+  | .str .anonymous s => s.toList
+  | .str p s => (nameChars p).append (.cons '.' s.toList)
+  | _ => .nil
+
+-- The import-free macro has no elaborated environment. Ask the compiler
+-- for the transitive axiom set after elaboration and require the exact
+-- empty-set diagnostic. The guard consumes success and fails closed.
+set_option hygiene false in
+private meta def checked (id cmd : Syntax) : MacroM Syntax :=
+  Bind.bind (withContext Macro.Methods.getCurrNamespace) fun ns =>
+    let scope := match ns with
+      | .anonymous => `N
+      | _ => ns
+    let name := (nameChars scope).append (.cons '.' (nameChars id.tokenName))
+    let msg := String.ofList ("info: '".toList.append (name.append "' does not depend on any axioms -/".toList))
+    let doc := Syntax.node2 .none `Lean.Parser.Command.docComment (.atom .none "/--") (.atom .none msg)
+    let ref := TSyntax.mk `ident id
+    Bind.bind `(#print axioms $ref:ident) fun audit =>
+      let guard := Syntax.node5 .none `Lean.guardMsgsCmd (.node1 .none `null doc)
+        (.atom (source id) "#guard_msgs") (.node .none `null ⟨.nil⟩) (.atom .none "in") audit.raw
+      -- The quoted keyword is synthetic. Anchor the declaration range
+      -- at its original name so that editor navigation survives expansion.
+      let located := match cmd.arg 0 with
+        | .node _ k args => Syntax.node2 .none (kind cmd) (.node (source id) k args) (cmd.arg 1)
+        | _ => cmd
+      -- Finish a proof before the audit consumes its diagnostics.
+      let decl := TSyntax.mk `command located
+      Bind.bind (match (kind (cmd.arg 1)).beq `Lean.Parser.Command.theorem with
+        | true => `(set_option Elab.async false in $decl:command)
+        | false => Pure.pure decl) fun ready =>
+          let both := Syntax.node2 .none `null ready.raw guard
+          inheritScope both (Pure.pure both)
 
 set_option hygiene false in
 @[macro namedDecl] meta def expandNamed : Macro := fun stx =>
   let id := TSyntax.mk `Lean.Parser.Command.declId (stx.arg 1)
   let sig := TSyntax.mk `Lean.Parser.Command.optDeclSig (stx.arg 2)
   let body := TSyntax.mk `Lean.Parser.Command.declVal (stx.arg 3)
-  Bind.bind `(def $id:declId $sig:optDeclSig $body:declVal) fun cmd =>
-    inheritScope cmd.raw (Pure.pure cmd.raw)
+  Bind.bind `(def $id:declId $sig:optDeclSig $body:declVal) fun cmd => checked (id.raw.arg 0) cmd.raw
 
-private meta def any (p : Syntax → Bool) : List Syntax → Bool
+private meta def any {α : Type} (p : α → Bool) : List α → Bool
   | .nil => false
   | .cons x xs => cond (p x) true (any p xs)
 
 private instance : Inhabited Bool := ⟨false⟩
+
+-- Export the written name, retaining the conjecture namespace when the
+-- compiler resolves it. A conjecture names a proposition, never evidence.
+syntax (name := conjectureDecl) lookahead(ident) &"conjecture" ident declSig : command
+
+private meta def claimName : Name → Name
+  | .str p s => suffix (claimName p) s
+  | _ => `Conjectures
+
+set_option hygiene false in
+@[macro conjectureDecl] meta def expandConjecture : Macro := fun stx =>
+  let raw := stx.arg 1
+  let short := TSyntax.mk `ident raw
+  let id := TSyntax.mk `ident (.ident (source raw) ("".toRawSubstring') (claimName raw.tokenName) .nil)
+  let sig := stx.arg 2
+  let params := TSyntax.mk `Lean.Parser.Command.optDeclSig
+    (.node2 .none `Lean.Parser.Command.optDeclSig (sig.arg 0) (.node .none `null ⟨.nil⟩))
+  let claim := TSyntax.mk `term ((sig.arg 1).arg 1)
+  Bind.bind `(def $id:ident $params:optDeclSig := ($claim : Prop)) fun cmd =>
+  Bind.bind (checked id.raw cmd.raw) fun decl =>
+  Bind.bind `(export Conjectures ($short:ident)) fun names =>
+    Pure.pure (.node2 .none `null decl names.raw)
+
+private meta def isConjecture : Name → Bool
+  | .str p s => cond ((Name.mkStr1 s).beq `Conjectures) true (isConjecture p)
+  | _ => false
+
+-- A premise must itself be a conjecture. Its occurrence in an argument
+-- of another predicate or in the conclusion does not assume it.
+private meta partial def assumes (test : Name → Bool) (premise : Bool) (s : Syntax) : Bool :=
+  let k := kind s
+  match k.beq `Lean.Parser.Term.app, k.beq `Lean.Parser.Term.paren with
+  | true, _ => assumes test premise (s.arg 0)
+  | _, true => assumes test premise (s.arg 1)
+  | _, _ =>
+    match k.beq `Lean.Parser.Term.explicitBinder, k.beq `Lean.Parser.Term.implicitBinder,
+          k.beq `Lean.Parser.Term.strictImplicitBinder, k.beq `Lean.Parser.Term.instBinder with
+    | true, _, _, _ | _, true, _, _ | _, _, true, _ | _, _, _, true => assumes test true (s.arg 2)
+    | _, _, _, _ =>
+      match k.beq `Lean.Parser.Term.arrow, k.beq `Lean.Parser.Term.forall with
+      | true, _ => cond (assumes test true (s.arg 0)) true (assumes test premise (s.arg 2))
+      | _, true => cond (assumes test false (s.arg 1)) true
+          (cond (assumes test true (s.arg 2)) true (assumes test premise (s.arg 4)))
+      | _, _ =>
+        match s with
+        | .ident _ _ n _ => cond premise (test n) false
+        | _ => any (assumes test premise) (argsOf s)
+
+private meta def assumesConjecture (sig : Syntax) : MacroM Bool := fun ctx state =>
+  let test (n : Name) :=
+    match withContext (fun m => m.resolveGlobalName n) ctx state with
+    | .ok names _ => any (fun pair => isConjecture pair.1) names
+    | .error _ _ => false
+  .ok (assumes test false sig) state
+
+set_option hygiene false in
+@[macro proofDecl] meta def expandProof : Macro := fun stx =>
+  let id := TSyntax.mk `Lean.Parser.Command.declId (stx.arg 2)
+  let sig := stx.arg 3
+  let body := TSyntax.mk `Lean.Parser.Command.declVal (stx.arg 4)
+  Bind.bind (assumesConjecture sig) fun required =>
+    match argsOf (stx.arg 0), required with
+    | .nil, true => fun _ s => .error (.error stx "a conjecture premise requires conditional proof") s
+    | .cons _ _, false => fun _ s => .error (.error stx "conditional proof must take a conjecture") s
+    | _, _ =>
+      Bind.bind (proofSignature sig body.raw) fun signature =>
+        let statement := TSyntax.mk `Lean.Parser.Command.declSig signature
+        Bind.bind `(theorem $id:declId $statement:declSig $body:declVal) fun cmd =>
+          checked (id.raw.arg 0) cmd.raw
 
 private meta def rooted : Name → Bool
   | .anonymous => false
@@ -924,10 +1043,14 @@ private meta def checkModifiers (cmd attrs : Syntax) (next : MacroM Syntax) : Ma
       | true, _, _ => reject cmd "structure declarations are disabled in N"
       | _, true, _ | _, _, true => reject cmd "class declarations are disabled in N"
       | _, _, _ =>
-        match original first, k.beq `Lean.Parser.Command.definition with
-        | true, true => reject cmd "replace def with value, function, type, family, predicate or proof in N"
-        | true, false => inheritScope cmd unsupported
-        | false, _ => unsupported
+        match k.beq `Lean.Parser.Command.axiom, original first with
+        | true, _ => reject cmd "axioms are disabled in N"
+        | _, false => unsupported
+        | _, true =>
+          match k.beq `Lean.Parser.Command.definition, k.beq `Lean.Parser.Command.theorem with
+          | true, _ => reject cmd "replace def with value, function, type, family, predicate, conjecture or proof in N"
+          | _, true => reject cmd "use proof instead of theorem in N"
+          | _, _ => inheritScope cmd unsupported
   match hasSourceToken explicitLevels cmd, hasSourceToken (fun t => rooted t.tokenName) cmd with
   | true, _ => reject cmd "explicit universe parameters and arguments are disabled in N"
   | _, true => reject cmd "_root_ is disabled in N"

@@ -55,7 +55,7 @@ function θ.choose {A : Sort u} (s : θ) (τ π : A) : A := @θ.cases (fun _ => 
 function θ.label : θ → Char := θ.cases 2 3
 function ε (s : θ) : θ := cond ((Composites.«2».ε s.label).beq 2) .τ .π
 
-theorem ε_diagram :
+proof ε_diagram :
     let label : Option θ → Char := fun | none => 1 | some s => s.label
     let phases : List (Cycle.State 3) := .cons none (.cons (some θ.τ) (.cons (some θ.π) .nil))
     Eq (phases.map (fun s => Composites.«2».ε (label s))) (phases.map (Function.comp label (Option.map ε))) := rfl
@@ -737,7 +737,7 @@ family Omega.Closed (J : Judgment) :=
   Prod (∀ l r, check l r → J 0 l r)
     (∀ k (a : Form (Nat.succ k)) r, a.fold check (step (J k)) r → J (Nat.succ k) a r)
 
-theorem Omega.reflection (l : Lit) r : Eq (check l r) (atom l r) :=
+proof Omega.reflection (l : Lit) r : Eq (check l r) (atom l r) :=
   congrArg2 (test l.1) (norm_sound r _ l.2.1.2).2 (norm_sound r _ l.2.2.2).2
 
 function Omega.mapStep {F} {J K : F → (Nat → Nat) → Type} (f : ∀ a r, J a r → K a r) :
@@ -3419,98 +3419,3 @@ value FTN :=
 value foundation := ftn_v2_4pillar_theorem
 function FTN_staged := atStage 8 FTN
 function FTN_binding (t : Nat) : Equivalent (Binding t FTN_staged) (StageLT 8 t) := binding_exact t FTN_staged
-
-/-! ## Axiom Audit (`#print axioms` -- Literal Zero Axioms) -/
-#print axioms Consequence.unavoidable
-#print axioms Consequence.transport
-#print axioms Omega.existsUnique
-#print axioms Omega.recover
-#print axioms Omega.certification
-#print axioms Omega.foundation
-#print axioms reversible_count
-#print axioms HQ.action_forced
-#print axioms HQ.action_exists
-#print axioms Hurwitz.action_product
-#print axioms Hurwitz.duration
-#print axioms Consequence.representation
-#print axioms Consequence.inclusion
-#print axioms Formula.uniform
-#print axioms Formula.determine
-#print axioms step_count
-#print axioms CD.bridge
-#print axioms HQ.definite
-#print axioms HQ.noZeroDivisors
-#print axioms HQ.division
-#print axioms Detector.exact
-#print axioms HQ.cycle_unique
-#print axioms primes_unique_basis
-#print axioms bounded_incomplete
-#print axioms counting_rigidity
-#print axioms nno_unique
-#print axioms universal_laws
-#print axioms lifting_laws
-#print axioms tensor_rigid
-#print axioms chu_laws
-#print axioms noProductHom
-#print axioms Formula.recognize
-#print axioms Formula.simulates
-#print axioms Formula.independence
-#print axioms Omega.exact
-#print axioms Omega.consistent
-#print axioms Omega.primeDivisor_proof
-#print axioms Omega.stageIff
-#print axioms CD.unique_level
-#print axioms HQ.metric_rigidity
-#print axioms K4.sharp
-#print axioms hurwitz_laws
-#print axioms Stages.unavoidable
-#print axioms Stages.rigidity
-#print axioms Stages.oneNewClaim
-#print axioms Stages.uniformBasis
-#print axioms Stages.exactBasis
-#print axioms Transport.forcedIff
-#print axioms Transport.sameGuarantees
-#print axioms Transport.finiteIff
-#print axioms Transport.forcedTicks
-#print axioms splitFrontier
-#print axioms cohenEscape
-#print axioms supportEscape
-#print axioms Carries.noSmallFamily
-#print axioms liftCapacity
-#print axioms Carries.timing
-#print axioms time_laws
-#print axioms hilbert_hotel_iso
-#print axioms disprove_cardinal_cancellation
-#print axioms ftn1_root
-#print axioms hq_compass
-#print axioms hq_s4
-#print axioms hq_laver
-#print axioms hq_hopf
-#print axioms hq_sink
-#print axioms ftn_v2_stage6_core
-#print axioms ref_stage6
-#print axioms ftn_v2_explosion
-#print axioms ftn_v2_theorem
-#print axioms irreducible
-#print axioms closure
-#print axioms elevator
-#print axioms pi01
-#print axioms scaffold_witnesses
-#print axioms downward_refutation_collapse
-#print axioms downward_pi01_collapse
-#print axioms epsilon_no_fix
-#print axioms polarity_escape
-#print axioms all_universe_closure
-#print axioms zero_ne_truth
-#print axioms lift_witnesses
-#print axioms pi01_collapse
-#print axioms strict_stage_irreflexive
-#print axioms Irreducibility_witness
-#print axioms Decomposition_witness
-#print axioms PhaseDichotomy_witness
-#print axioms VerticalFrontier_witness
-#print axioms ftn_v2_4pillar_theorem
-#print axioms recoverPillars
-#print axioms foundation
-#print axioms FTN
-#print axioms FTN_binding
