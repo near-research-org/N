@@ -1,6 +1,10 @@
 import Composites.«2».χ
 import Composites.«3».ε
+import Primes.«1»
 import Primes.i
+import Primes.«5»
+import Primes.ζ
+import Primes.«7»
 
 inductive Polarity where
   | τ
@@ -1032,9 +1036,17 @@ def ZInt.sq_eq_zero_of_mul {a : ZInt} (h : Eq (mul a a) ZInt.zero) : Eq a ZInt.z
 
 /-! ## 3. Exact Constructive Rationals (`QRat`) over `ZInt` & `Pos` -/
 
-structure Fraction (A : Type) where
-  num : A
-  den : Pos
+-- The first tick of χ orders the numerator and positive denominator.
+def Fraction (A : Type) : Type :=
+  let fields : _root_.List (Char × Type) := [(1, A), (2, Pos)]
+  let pair : Option Type := do
+    let [[n, d]] := χ.tick 0 | none
+    return (← fields.lookup n) × (← fields.lookup d)
+  pair.get rfl
+
+def Fraction.mk {A : Type} (num : A) (den : Pos) : Fraction A := (num, den)
+def Fraction.num {A : Type} (x : Fraction A) : A := x.1
+def Fraction.den {A : Type} (x : Fraction A) : Pos := x.2
 
 -- Each tick of χ selects a numerator and the opposite denominator.
 def Fraction.cross {A B : Type} (scale : A → ZInt → A) (combine : A → A → B)
@@ -1460,9 +1472,6 @@ def Staged.proof {s : PNat} {P : Prop} : Staged s P → P
   | .mk p => p
 
 def Staged.prop {s : PNat} {P : Prop} (_ : Staged s P) : Prop := P
-
-instance (n : Nat) : OfNat PNat n where
-  ofNat := Nat.rec PNat.zero (fun _ k => PNat.succ k) n
 
 inductive N1.PropLift.{mu} (P : Prop) : Type mu where
   | mk (proof : P) : N1.PropLift P
@@ -2481,13 +2490,17 @@ def listGetD {alpha : Type} (d : alpha) : List alpha -> PNat -> alpha
   | List.cons x _, PNat.zero => x
   | List.cons _ xs, PNat.succ k => listGetD d xs k
 
+-- Count ticks at the indexing boundary. The empty cycle selects index zero.
+def Cycle.index (c : Cycle) : PNat :=
+  Nat.rec PNat.zero (fun _ k => k.succ) c.period
+
 inductive HQExpr where
   | constZInt (n : ZInt) : HQExpr
-  | varR (i : PNat) : HQExpr
+  | varR (i : Cycle) : HQExpr
   | varC (r i : PNat) : HQExpr
   | varPure (x y z : PNat) : HQExpr
   | varHQ (w x y z : PNat) : HQExpr
-  | lvar (idx : PNat) : HQExpr
+  | lvar (idx : Cycle) : HQExpr
   | basisI : HQExpr
   | basisJ : HQExpr
   | basisK : HQExpr
@@ -2522,11 +2535,11 @@ def HQExpr.evalList (vars : PNat -> QRat) (lenv : List HQ) : List HQExpr -> List
 
 def HQExpr.eval (vars : PNat -> QRat) (lenv : List HQ) : HQExpr -> HQ
   | HQExpr.constZInt n => HQ.ofZInt n
-  | HQExpr.varR i => HQ.sc (vars i)
+  | HQExpr.varR i => HQ.sc (vars i.index)
   | HQExpr.varC r i => HQ.mk (vars r) (vars i) QRat.zero QRat.zero
   | HQExpr.varPure x y z => HQ.mk QRat.zero (vars x) (vars y) (vars z)
   | HQExpr.varHQ w x y z => HQ.mk (vars w) (vars x) (vars y) (vars z)
-  | HQExpr.lvar idx => listGetD HQ.zero lenv idx
+  | HQExpr.lvar idx => listGetD HQ.zero lenv idx.index
   | HQExpr.basisI => HQ.basisI
   | HQExpr.basisJ => HQ.basisJ
   | HQExpr.basisK => HQ.basisK
@@ -2565,11 +2578,11 @@ def HQExpr.normList (lenv : List QPoly4) : List HQExpr -> List QPoly4
 
 def HQExpr.norm (lenv : List QPoly4) : HQExpr -> QPoly4
   | HQExpr.constZInt n => QPoly4.sc (QPoly.constRat n Pos.xH)
-  | HQExpr.varR i => QPoly4.sc (QPoly.var i)
+  | HQExpr.varR i => QPoly4.sc (QPoly.var i.index)
   | HQExpr.varC r i => QPoly4.mk (QPoly.var r) (QPoly.var i) QPoly.zero QPoly.zero
   | HQExpr.varPure x y z => QPoly4.mk QPoly.zero (QPoly.var x) (QPoly.var y) (QPoly.var z)
   | HQExpr.varHQ w x y z => QPoly4.mk (QPoly.var w) (QPoly.var x) (QPoly.var y) (QPoly.var z)
-  | HQExpr.lvar idx => listGetD QPoly4.zero lenv idx
+  | HQExpr.lvar idx => listGetD QPoly4.zero lenv idx.index
   | HQExpr.basisI => QPoly4.basisI
   | HQExpr.basisJ => QPoly4.basisJ
   | HQExpr.basisK => QPoly4.basisK
@@ -2630,14 +2643,14 @@ def HQExpr.norm_sound (vars : PNat -> QRat) :
     And.intro (QPoly.constRat_sound vars n Pos.xH)
       (And.intro (QRat.eqv_refl _) (And.intro (QRat.eqv_refl _) (QRat.eqv_refl _)))
   | HQExpr.varR i, _, _, _ =>
-    And.intro (QPoly.var_sound vars i) (And.intro (QRat.eqv_refl _) (And.intro (QRat.eqv_refl _) (QRat.eqv_refl _)))
+    And.intro (QPoly.var_sound vars i.index) (And.intro (QRat.eqv_refl _) (And.intro (QRat.eqv_refl _) (QRat.eqv_refl _)))
   | HQExpr.varC r i, _, _, _ =>
     And.intro (QPoly.var_sound vars r) (And.intro (QPoly.var_sound vars i) (And.intro (QRat.eqv_refl _) (QRat.eqv_refl _)))
   | HQExpr.varPure x y z, _, _, _ =>
     And.intro (QRat.eqv_refl _) (And.intro (QPoly.var_sound vars x) (And.intro (QPoly.var_sound vars y) (QPoly.var_sound vars z)))
   | HQExpr.varHQ w x y z, _, _, _ =>
     And.intro (QPoly.var_sound vars w) (And.intro (QPoly.var_sound vars x) (And.intro (QPoly.var_sound vars y) (QPoly.var_sound vars z)))
-  | HQExpr.lvar idx, nps, vs, henv => HQExpr.envRel_lookup vars nps vs idx henv
+  | HQExpr.lvar idx, nps, vs, henv => HQExpr.envRel_lookup vars nps vs idx.index henv
   | HQExpr.basisI, _, _, _ =>
     And.intro (QRat.eqv_refl _) (And.intro (QPoly.constRat_sound vars ZInt.one Pos.xH) (And.intro (QRat.eqv_refl _) (QRat.eqv_refl _)))
   | HQExpr.basisJ, _, _, _ =>
@@ -2840,7 +2853,7 @@ def ge_from_hq_le {vars : PNat -> QRat} {rhs lhs : HQExpr}
     QRat.Le QRat.zero (evalGeAtom vars (GeAtom.hyp (HQExpr.sub lhs rhs))) :=
   QRat.sub_nonneg_of_le h
 
-def ge_from_var_nonneg {vars : PNat -> QRat} (idx : PNat) (h : QRat.Le QRat.zero (vars idx)) :
+def ge_from_var_nonneg {vars : PNat -> QRat} (idx : Cycle) (h : QRat.Le QRat.zero (vars idx.index)) :
     QRat.Le QRat.zero (evalGeAtom vars (GeAtom.hyp (HQExpr.varR idx))) := h
 
 def allGeZero_get (vars : PNat -> QRat) :
@@ -5290,12 +5303,26 @@ def HQ.phase_faithful (s t : Option θ) (h : HQ.Eqv (HQ.phase s) (HQ.phase t)) :
   Eq.trans (Eq.symm (HQ.phase_sign s (HQ.phase t).x.den))
     (Eq.trans (congrArg ZInt.sign h.right.left) (HQ.phase_sign t (HQ.phase s).x.den))
 
+-- Quaternion variables occupy four consecutive entries in the environment.
+def HQExpr.varHQAt (w : PNat) : HQExpr :=
+  .varHQ w w.succ w.succ.succ w.succ.succ.succ
+
+def HQExpr.quaternionVar (block : Cycle) : HQExpr :=
+  varHQAt (PNat.mul block.index i.index)
+
+def HQExpr.pureVar (block : Cycle) : HQExpr :=
+  let x := PNat.mul block.index i.index
+  .varPure x x.succ x.succ.succ
+
+def HQ.square (q : HQ) := HQ.pow q (Cycle.index 2)
+def HQExpr.square (q : HQExpr) := HQExpr.pow q (Cycle.index 2)
+
 def oct_mul_l (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) : HQ :=
   ((HQ.sub (HQ.mul aL bL) (HQ.mul (HQ.conj bR) aR)) : HQ)
 
 def oct_mul_l_hq_ast (aL : HQExpr) (aR : HQExpr) (bL : HQExpr) (bR : HQExpr) : HQExpr :=
   HQExpr.callDef (List.cons aL (List.cons aR (List.cons bL (List.cons bR List.nil))))
-      (HQExpr.sub (HQExpr.mul (HQExpr.lvar 0) (HQExpr.lvar 2))
+      (HQExpr.sub (HQExpr.mul (HQExpr.lvar []) (HQExpr.lvar 2))
         (HQExpr.mul (HQExpr.conj (HQExpr.lvar 3)) (HQExpr.lvar 1)))
 
 def oct_mul_r (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) : HQ :=
@@ -5303,7 +5330,7 @@ def oct_mul_r (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) : HQ :=
 
 def oct_mul_r_hq_ast (aL : HQExpr) (aR : HQExpr) (bL : HQExpr) (bR : HQExpr) : HQExpr :=
   HQExpr.callDef (List.cons aL (List.cons aR (List.cons bL (List.cons bR List.nil))))
-      (HQExpr.add (HQExpr.mul (HQExpr.lvar 3) (HQExpr.lvar 0))
+      (HQExpr.add (HQExpr.mul (HQExpr.lvar 3) (HQExpr.lvar []))
         (HQExpr.mul (HQExpr.lvar 1) (HQExpr.conj (HQExpr.lvar 2))))
 
 def oct_norm_sq (aL : HQ) (aR : HQ) : HQ :=
@@ -5311,7 +5338,7 @@ def oct_norm_sq (aL : HQ) (aR : HQ) : HQ :=
 
 def oct_norm_sq_hq_ast (aL : HQExpr) (aR : HQExpr) : HQExpr :=
   HQExpr.callDef (List.cons aL (List.cons aR List.nil))
-      (HQExpr.add (HQExpr.normSq (HQExpr.lvar 0)) (HQExpr.normSq (HQExpr.lvar 1)))
+      (HQExpr.add (HQExpr.normSq (HQExpr.lvar [])) (HQExpr.normSq (HQExpr.lvar 1)))
 
 def oct_assoc_l (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) (cL : HQ) (cR : HQ) : HQ :=
   ((HQ.sub (oct_mul_l (oct_mul_l aL aR bL bR) (oct_mul_r aL aR bL bR) cL cR)
@@ -5322,12 +5349,12 @@ def oct_assoc_l_hq_ast (aL : HQExpr) (aR : HQExpr) (bL : HQExpr) (bR : HQExpr) (
   HQExpr.callDef
       (List.cons aL (List.cons aR (List.cons bL (List.cons bR (List.cons cL (List.cons cR List.nil))))))
       (HQExpr.sub
-        (oct_mul_l_hq_ast (oct_mul_l_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3))
-          (oct_mul_r_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3)) (HQExpr.lvar 4)
+        (oct_mul_l_hq_ast (oct_mul_l_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3))
+          (oct_mul_r_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3)) (HQExpr.lvar i)
           (HQExpr.lvar 5))
-        (oct_mul_l_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1)
-          (oct_mul_l_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar 4) (HQExpr.lvar 5))
-          (oct_mul_r_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar 4) (HQExpr.lvar 5))))
+        (oct_mul_l_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1)
+          (oct_mul_l_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar i) (HQExpr.lvar 5))
+          (oct_mul_r_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar i) (HQExpr.lvar 5))))
 
 def oct_assoc_r (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) (cL : HQ) (cR : HQ) : HQ :=
   ((HQ.sub (oct_mul_r (oct_mul_l aL aR bL bR) (oct_mul_r aL aR bL bR) cL cR)
@@ -5338,12 +5365,12 @@ def oct_assoc_r_hq_ast (aL : HQExpr) (aR : HQExpr) (bL : HQExpr) (bR : HQExpr) (
   HQExpr.callDef
       (List.cons aL (List.cons aR (List.cons bL (List.cons bR (List.cons cL (List.cons cR List.nil))))))
       (HQExpr.sub
-        (oct_mul_r_hq_ast (oct_mul_l_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3))
-          (oct_mul_r_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3)) (HQExpr.lvar 4)
+        (oct_mul_r_hq_ast (oct_mul_l_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3))
+          (oct_mul_r_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3)) (HQExpr.lvar i)
           (HQExpr.lvar 5))
-        (oct_mul_r_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1)
-          (oct_mul_l_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar 4) (HQExpr.lvar 5))
-          (oct_mul_r_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar 4) (HQExpr.lvar 5))))
+        (oct_mul_r_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1)
+          (oct_mul_l_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar i) (HQExpr.lvar 5))
+          (oct_mul_r_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar i) (HQExpr.lvar 5))))
 
 def sed_mul_0 (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) (cL : HQ) (cR : HQ) (dL : HQ) (dR : HQ) : HQ :=
   ((HQ.sub (oct_mul_l aL aR cL cR) (oct_mul_l (HQ.conj dL) (HQ.neg dR) bL bR)) : HQ)
@@ -5354,8 +5381,8 @@ def sed_mul_0_hq_ast (aL : HQExpr) (aR : HQExpr) (bL : HQExpr) (bR : HQExpr) (cL
       (List.cons aL
         (List.cons aR
           (List.cons bL (List.cons bR (List.cons cL (List.cons cR (List.cons dL (List.cons dR List.nil))))))))
-      (HQExpr.sub (oct_mul_l_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 4) (HQExpr.lvar 5))
-        (oct_mul_l_hq_ast (HQExpr.conj (HQExpr.lvar 6)) (HQExpr.neg (HQExpr.lvar 7)) (HQExpr.lvar 2)
+      (HQExpr.sub (oct_mul_l_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1) (HQExpr.lvar i) (HQExpr.lvar 5))
+        (oct_mul_l_hq_ast (HQExpr.conj (HQExpr.lvar ζ)) (HQExpr.neg (HQExpr.lvar 7)) (HQExpr.lvar 2)
           (HQExpr.lvar 3)))
 
 def sed_mul_1 (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) (cL : HQ) (cR : HQ) (dL : HQ) (dR : HQ) : HQ :=
@@ -5367,8 +5394,8 @@ def sed_mul_1_hq_ast (aL : HQExpr) (aR : HQExpr) (bL : HQExpr) (bR : HQExpr) (cL
       (List.cons aL
         (List.cons aR
           (List.cons bL (List.cons bR (List.cons cL (List.cons cR (List.cons dL (List.cons dR List.nil))))))))
-      (HQExpr.sub (oct_mul_r_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 4) (HQExpr.lvar 5))
-        (oct_mul_r_hq_ast (HQExpr.conj (HQExpr.lvar 6)) (HQExpr.neg (HQExpr.lvar 7)) (HQExpr.lvar 2)
+      (HQExpr.sub (oct_mul_r_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1) (HQExpr.lvar i) (HQExpr.lvar 5))
+        (oct_mul_r_hq_ast (HQExpr.conj (HQExpr.lvar ζ)) (HQExpr.neg (HQExpr.lvar 7)) (HQExpr.lvar 2)
           (HQExpr.lvar 3)))
 
 def sed_mul_2 (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) (cL : HQ) (cR : HQ) (dL : HQ) (dR : HQ) : HQ :=
@@ -5380,8 +5407,8 @@ def sed_mul_2_hq_ast (aL : HQExpr) (aR : HQExpr) (bL : HQExpr) (bR : HQExpr) (cL
       (List.cons aL
         (List.cons aR
           (List.cons bL (List.cons bR (List.cons cL (List.cons cR (List.cons dL (List.cons dR List.nil))))))))
-      (HQExpr.add (oct_mul_l_hq_ast (HQExpr.lvar 6) (HQExpr.lvar 7) (HQExpr.lvar 0) (HQExpr.lvar 1))
-        (oct_mul_l_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.conj (HQExpr.lvar 4))
+      (HQExpr.add (oct_mul_l_hq_ast (HQExpr.lvar ζ) (HQExpr.lvar 7) (HQExpr.lvar []) (HQExpr.lvar 1))
+        (oct_mul_l_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.conj (HQExpr.lvar i))
           (HQExpr.neg (HQExpr.lvar 5))))
 
 def sed_mul_3 (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) (cL : HQ) (cR : HQ) (dL : HQ) (dR : HQ) : HQ :=
@@ -5393,8 +5420,8 @@ def sed_mul_3_hq_ast (aL : HQExpr) (aR : HQExpr) (bL : HQExpr) (bR : HQExpr) (cL
       (List.cons aL
         (List.cons aR
           (List.cons bL (List.cons bR (List.cons cL (List.cons cR (List.cons dL (List.cons dR List.nil))))))))
-      (HQExpr.add (oct_mul_r_hq_ast (HQExpr.lvar 6) (HQExpr.lvar 7) (HQExpr.lvar 0) (HQExpr.lvar 1))
-        (oct_mul_r_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.conj (HQExpr.lvar 4))
+      (HQExpr.add (oct_mul_r_hq_ast (HQExpr.lvar ζ) (HQExpr.lvar 7) (HQExpr.lvar []) (HQExpr.lvar 1))
+        (oct_mul_r_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.conj (HQExpr.lvar i))
           (HQExpr.neg (HQExpr.lvar 5))))
 
 def sed_norm_diff (aL : HQ) (aR : HQ) (bL : HQ) (bR : HQ) (cL : HQ) (cR : HQ) (dL : HQ) (dR : HQ) : HQ :=
@@ -5419,22 +5446,22 @@ def sed_norm_diff_hq_ast (aL : HQExpr) (aR : HQExpr) (bL : HQExpr) (bR : HQExpr)
           (HQExpr.add
             (HQExpr.add
               (HQExpr.normSq
-                (sed_mul_0_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3)
-                  (HQExpr.lvar 4) (HQExpr.lvar 5) (HQExpr.lvar 6) (HQExpr.lvar 7)))
+                (sed_mul_0_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3)
+                  (HQExpr.lvar i) (HQExpr.lvar 5) (HQExpr.lvar ζ) (HQExpr.lvar 7)))
               (HQExpr.normSq
-                (sed_mul_1_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3)
-                  (HQExpr.lvar 4) (HQExpr.lvar 5) (HQExpr.lvar 6) (HQExpr.lvar 7))))
+                (sed_mul_1_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3)
+                  (HQExpr.lvar i) (HQExpr.lvar 5) (HQExpr.lvar ζ) (HQExpr.lvar 7))))
             (HQExpr.normSq
-              (sed_mul_2_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar 4)
-                (HQExpr.lvar 5) (HQExpr.lvar 6) (HQExpr.lvar 7))))
+              (sed_mul_2_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar i)
+                (HQExpr.lvar 5) (HQExpr.lvar ζ) (HQExpr.lvar 7))))
           (HQExpr.normSq
-            (sed_mul_3_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar 4)
-              (HQExpr.lvar 5) (HQExpr.lvar 6) (HQExpr.lvar 7))))
+            (sed_mul_3_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1) (HQExpr.lvar 2) (HQExpr.lvar 3) (HQExpr.lvar i)
+              (HQExpr.lvar 5) (HQExpr.lvar ζ) (HQExpr.lvar 7))))
         (HQExpr.mul
-          (HQExpr.add (oct_norm_sq_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1))
+          (HQExpr.add (oct_norm_sq_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1))
             (oct_norm_sq_hq_ast (HQExpr.lvar 2) (HQExpr.lvar 3)))
-          (HQExpr.add (oct_norm_sq_hq_ast (HQExpr.lvar 4) (HQExpr.lvar 5))
-            (oct_norm_sq_hq_ast (HQExpr.lvar 6) (HQExpr.lvar 7)))))
+          (HQExpr.add (oct_norm_sq_hq_ast (HQExpr.lvar i) (HQExpr.lvar 5))
+            (oct_norm_sq_hq_ast (HQExpr.lvar ζ) (HQExpr.lvar 7)))))
 
 def dot4 (a : HQ) (b : HQ) : HQ :=
   ((HQ.add
@@ -5445,24 +5472,24 @@ def dot4_hq_ast (a : HQExpr) (b : HQExpr) : HQExpr :=
   HQExpr.callDef (List.cons a (List.cons b List.nil))
       (HQExpr.add
         (HQExpr.add
-          (HQExpr.add (HQExpr.mul (HQExpr.re (HQExpr.lvar 0)) (HQExpr.re (HQExpr.lvar 1)))
-            (HQExpr.mul (HQExpr.qx (HQExpr.lvar 0)) (HQExpr.qx (HQExpr.lvar 1))))
-          (HQExpr.mul (HQExpr.qy (HQExpr.lvar 0)) (HQExpr.qy (HQExpr.lvar 1))))
-        (HQExpr.mul (HQExpr.qz (HQExpr.lvar 0)) (HQExpr.qz (HQExpr.lvar 1))))
+          (HQExpr.add (HQExpr.mul (HQExpr.re (HQExpr.lvar [])) (HQExpr.re (HQExpr.lvar 1)))
+            (HQExpr.mul (HQExpr.qx (HQExpr.lvar [])) (HQExpr.qx (HQExpr.lvar 1))))
+          (HQExpr.mul (HQExpr.qy (HQExpr.lvar [])) (HQExpr.qy (HQExpr.lvar 1))))
+        (HQExpr.mul (HQExpr.qz (HQExpr.lvar [])) (HQExpr.qz (HQExpr.lvar 1))))
 
 def spin_act (q : HQ) (v : HQ) : HQ :=
   ((HQ.mul (HQ.mul q v) (HQ.conj q)) : HQ)
 
 def spin_act_hq_ast (q : HQExpr) (v : HQExpr) : HQExpr :=
   HQExpr.callDef (List.cons q (List.cons v List.nil))
-      (HQExpr.mul (HQExpr.mul (HQExpr.lvar 0) (HQExpr.lvar 1)) (HQExpr.conj (HQExpr.lvar 0)))
+      (HQExpr.mul (HQExpr.mul (HQExpr.lvar []) (HQExpr.lvar 1)) (HQExpr.conj (HQExpr.lvar [])))
 
 def lyapunov_dV (q : HQ) (dq : HQ) : HQ :=
   ((HQ.mul (HQ.ofZInt (ZInt.pos (Pos.xO Pos.xH))) (dot4 q dq)) : HQ)
 
 def lyapunov_dV_hq_ast (q : HQExpr) (dq : HQExpr) : HQExpr :=
   HQExpr.callDef (List.cons q (List.cons dq List.nil))
-      (HQExpr.mul (HQExpr.constZInt (ZInt.pos (Pos.xO Pos.xH))) (dot4_hq_ast (HQExpr.lvar 0) (HQExpr.lvar 1)))
+      (HQExpr.mul (HQExpr.constZInt (ZInt.pos (Pos.xO Pos.xH))) (dot4_hq_ast (HQExpr.lvar []) (HQExpr.lvar 1)))
 
 def lyap_fwd (q : HQ) (om : HQ) : HQ :=
   ((lyapunov_dV q
@@ -5472,21 +5499,21 @@ def lyap_fwd (q : HQ) (om : HQ) : HQ :=
 
 def lyap_fwd_hq_ast (q : HQExpr) (om : HQExpr) : HQExpr :=
   HQExpr.callDef (List.cons q (List.cons om List.nil))
-      (lyapunov_dV_hq_ast (HQExpr.lvar 0)
+      (lyapunov_dV_hq_ast (HQExpr.lvar [])
         (HQExpr.add
           (HQExpr.mul
             (HQExpr.neg (HQExpr.divPos (HQExpr.constZInt (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))) (Pos.xI Pos.xH)))
-            (HQExpr.lvar 0)) (HQExpr.mul (HQExpr.lvar 1) (HQExpr.lvar 0))))
+            (HQExpr.lvar [])) (HQExpr.mul (HQExpr.lvar 1) (HQExpr.lvar []))))
 
 def compass_disc (q : HQ) : HQ :=
   ((HQ.sub (HQ.mul (HQ.ofZInt (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))) (HQ.norm_sq q))
-          (HQ.pow (HQ.mul (HQ.ofZInt (ZInt.pos (Pos.xO Pos.xH))) (HQ.re q)) 2)) : HQ)
+          (HQ.square (HQ.mul (HQ.ofZInt (ZInt.pos (Pos.xO Pos.xH))) (HQ.re q)))) : HQ)
 
 def compass_disc_hq_ast (q : HQExpr) : HQExpr :=
   HQExpr.callDef (List.cons q List.nil)
       (HQExpr.sub
-        (HQExpr.mul (HQExpr.constZInt (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))) (HQExpr.normSq (HQExpr.lvar 0)))
-        (HQExpr.pow (HQExpr.mul (HQExpr.constZInt (ZInt.pos (Pos.xO Pos.xH))) (HQExpr.re (HQExpr.lvar 0))) 2))
+        (HQExpr.mul (HQExpr.constZInt (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))) (HQExpr.normSq (HQExpr.lvar [])))
+        (HQExpr.square (HQExpr.mul (HQExpr.constZInt (ZInt.pos (Pos.xO Pos.xH))) (HQExpr.re (HQExpr.lvar [])))))
 
 def alternatingSum {A : Type} (add sub : A → A → A) : θ → A → List A → A
   | _, acc, .nil => acc
@@ -5507,32 +5534,32 @@ def s3_alt := alternatingTriple HQ.add HQ.sub HQ.mul
 
 def s3_alt_hq_ast (a b c : HQExpr) : HQExpr :=
   HQExpr.callDef (.cons a (.cons b (.cons c .nil)))
-    (alternatingTriple HQExpr.add HQExpr.sub HQExpr.mul (.lvar 0) (.lvar 1) (.lvar 2))
+    (alternatingTriple HQExpr.add HQExpr.sub HQExpr.mul (.lvar []) (.lvar 1) (.lvar 2))
 
 def s4_alt := alternatingQuad HQ.add HQ.sub HQ.mul s3_alt
 
 def s4_alt_hq_ast (a b c d : HQExpr) : HQExpr :=
   HQExpr.callDef (.cons a (.cons b (.cons c (.cons d .nil))))
     (alternatingQuad HQExpr.add HQExpr.sub HQExpr.mul s3_alt_hq_ast
-      (.lvar 0) (.lvar 1) (.lvar 2) (.lvar 3))
+      (.lvar []) (.lvar 1) (.lvar 2) (.lvar 3))
 
-def K4.b := HQExpr.varR 0
+def K4.b := HQExpr.varR []
 def K4.x := HQExpr.varR 1
 def K4.y := HQExpr.varR 2
 def K4.z := HQExpr.varR 3
-def K4.w := HQExpr.varR 4
+def K4.w := HQExpr.varR i
 def K4.four := Pos.xO (Pos.xO Pos.xH)
 def K4.nine := HQExpr.constZInt (ZInt.pos (Pos.xI K4.four))
 def K4.bound := HQExpr.divPos K4.nine K4.four
 def K4.zero := HQExpr.constZInt ZInt.zero
 def K4.one := HQExpr.constZInt (ZInt.pos Pos.xH)
 def K4.sum := HQExpr.add (HQExpr.add (HQExpr.add K4.x K4.y) K4.z) K4.w
-def K4.squares := HQExpr.add (HQExpr.add (HQExpr.add (HQExpr.pow K4.x 2) (HQExpr.pow K4.y 2))
-    (HQExpr.pow K4.z 2)) (HQExpr.pow K4.w 2)
-def K4.edge := fun (i j : HQExpr) => HQExpr.pow (HQExpr.sub i j) 2
+def K4.squares := HQExpr.add (HQExpr.add (HQExpr.add (HQExpr.square K4.x) (HQExpr.square K4.y))
+    (HQExpr.square K4.z)) (HQExpr.square K4.w)
+def K4.edge := fun (i j : HQExpr) => HQExpr.square (HQExpr.sub i j)
 def K4.lap := HQExpr.add (HQExpr.add (HQExpr.add (HQExpr.add (HQExpr.add
     (K4.edge K4.x K4.y) (K4.edge K4.x K4.z)) (K4.edge K4.x K4.w)) (K4.edge K4.y K4.z)) (K4.edge K4.y K4.w)) (K4.edge K4.z K4.w)
-def K4.betaPoly := QPoly.var 0
+def K4.betaPoly := QPoly.var .zero
 def K4.c1 := QPoly.neg (QPoly.mul K4.betaPoly (HQExpr.norm List.nil K4.sum).w)
 def K4.c2 := QPoly.mul K4.betaPoly (QPoly.constRat (ZInt.pos K4.four) Pos.xH)
 
@@ -5543,7 +5570,7 @@ def k4_1plus3_prime_above_9_4
           (HQ.sc f4); (HQ.Eqv (HQ.add (HQ.add (HQ.add f1 f2) f3) f4) (HQ.ofZInt ZInt.zero)))
     (h_eq_2 : let f1 : HQ := (HQ.sc f1); let f2 : HQ := (HQ.sc f2); let f3 : HQ := (HQ.sc f3); let f4 : HQ :=
           (HQ.sc f4);
-          (HQ.Eqv (HQ.add (HQ.add (HQ.add (HQ.pow f1 2) (HQ.pow f2 2)) (HQ.pow f3 2)) (HQ.pow f4 2))
+          (HQ.Eqv (HQ.add (HQ.add (HQ.add (HQ.square f1) (HQ.square f2)) (HQ.square f3)) (HQ.square f4))
             (HQ.ofZInt (ZInt.pos Pos.xH))))
     (h_ge_0 : (QRat.Le QRat.zero vA))
     (h_ge_1 : (QRat.Le QRat.zero vB))
@@ -5562,29 +5589,29 @@ def k4_1plus3_prime_above_9_4
         ((HQ.add
             (HQ.add
               (HQ.add
-                (HQ.add (HQ.add (HQ.pow (HQ.sub f1 f2) 2) (HQ.pow (HQ.sub f1 f3) 2)) (HQ.pow (HQ.sub f1 f4) 2))
-                (HQ.pow (HQ.sub f2 f3) 2)) (HQ.pow (HQ.sub f2 f4) 2)) (HQ.pow (HQ.sub f3 f4) 2)) : HQ);
+                (HQ.add (HQ.add (HQ.square (HQ.sub f1 f2)) (HQ.square (HQ.sub f1 f3))) (HQ.square (HQ.sub f1 f4)))
+                (HQ.square (HQ.sub f2 f3))) (HQ.square (HQ.sub f2 f4))) (HQ.square (HQ.sub f3 f4))) : HQ);
     (HQ.Ge (HQ.mul beta lap_k4) (HQ.ofZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))) :=
   let vars := envOf (List.cons beta (List.cons f1 (List.cons f2 (List.cons f3 (List.cons f4 List.nil)))))
   verify_sos_ge vars (HQExpr.mul K4.b K4.lap) K4.nine
-    (List.cons (Prod.mk (HQExpr.sub K4.sum K4.zero) 0)
-      (List.cons (Prod.mk (HQExpr.sub K4.squares K4.one) 0) List.nil))
-    (And.intro (@eq_comp_zero vars K4.sum K4.zero 0 h_eq_1)
-      (And.intro (@eq_comp_zero vars K4.squares K4.one 0 h_eq_2) True.intro))
+    (List.cons (Prod.mk (HQExpr.sub K4.sum K4.zero) PNat.zero)
+      (List.cons (Prod.mk (HQExpr.sub K4.squares K4.one) PNat.zero) List.nil))
+    (And.intro (@eq_comp_zero vars K4.sum K4.zero .zero h_eq_1)
+      (And.intro (@eq_comp_zero vars K4.squares K4.one .zero h_eq_2) True.intro))
     (List.cons (GeAtom.hyp (HQExpr.sub K4.b K4.bound)) List.nil)
     (And.intro (@ge_from_hq_le vars K4.bound K4.b h_ge_5) True.intro)
     (List.cons K4.c1 (List.cons K4.c2 List.nil)) List.nil
-    (List.cons (Prod.mk 0 (Prod.mk (ZInt.pos K4.four) (Prod.mk Pos.xH List.nil))) List.nil)
+    (List.cons (Prod.mk PNat.zero (Prod.mk (ZInt.pos K4.four) (Prod.mk Pos.xH List.nil))) List.nil)
     (Eq.refl Bool.true)
 
-def k4_1plus3_prime_above_9_4_staged : Staged 0
+def k4_1plus3_prime_above_9_4_staged : Staged .zero
     (forall (_p_w _p_x _p_y _p_z q_w q_x q_y q_z _v_x _v_y _v_z beta f1 f2 f3 f4 vA vB wCut V g : QRat),
       (let q : HQ := (HQ.mk q_w q_x q_y q_z); (HQ.Eqv (HQ.norm_sq q) (HQ.ofZInt (ZInt.pos Pos.xH)))) ->
       (let f1 : HQ := (HQ.sc f1); let f2 : HQ := (HQ.sc f2); let f3 : HQ := (HQ.sc f3); let f4 : HQ :=
         (HQ.sc f4); (HQ.Eqv (HQ.add (HQ.add (HQ.add f1 f2) f3) f4) (HQ.ofZInt ZInt.zero))) ->
       (let f1 : HQ := (HQ.sc f1); let f2 : HQ := (HQ.sc f2); let f3 : HQ := (HQ.sc f3); let f4 : HQ :=
         (HQ.sc f4);
-        (HQ.Eqv (HQ.add (HQ.add (HQ.add (HQ.pow f1 2) (HQ.pow f2 2)) (HQ.pow f3 2)) (HQ.pow f4 2))
+        (HQ.Eqv (HQ.add (HQ.add (HQ.add (HQ.square f1) (HQ.square f2)) (HQ.square f3)) (HQ.square f4))
           (HQ.ofZInt (ZInt.pos Pos.xH)))) -> ((QRat.Le QRat.zero vA)) -> ((QRat.Le QRat.zero vB)) ->
       ((QRat.Le QRat.zero wCut)) -> ((QRat.Le QRat.zero V)) -> ((QRat.Le QRat.zero g)) ->
       (let beta : HQ := (HQ.sc beta);
@@ -5595,8 +5622,8 @@ def k4_1plus3_prime_above_9_4_staged : Staged 0
         ((HQ.add
             (HQ.add
               (HQ.add
-                (HQ.add (HQ.add (HQ.pow (HQ.sub f1 f2) 2) (HQ.pow (HQ.sub f1 f3) 2)) (HQ.pow (HQ.sub f1 f4) 2))
-                (HQ.pow (HQ.sub f2 f3) 2)) (HQ.pow (HQ.sub f2 f4) 2)) (HQ.pow (HQ.sub f3 f4) 2)) : HQ);
+                (HQ.add (HQ.add (HQ.square (HQ.sub f1 f2)) (HQ.square (HQ.sub f1 f3))) (HQ.square (HQ.sub f1 f4)))
+                (HQ.square (HQ.sub f2 f3))) (HQ.square (HQ.sub f2 f4))) (HQ.square (HQ.sub f3 f4))) : HQ);
         (HQ.Ge (HQ.mul beta lap_k4) (HQ.ofZInt (ZInt.pos (Pos.xI (Pos.xO (Pos.xO Pos.xH)))))))) :=
   Staged.mk k4_1plus3_prime_above_9_4
 
@@ -5620,11 +5647,11 @@ def prime_norm_multiplicative
                             (List.cons c_y
                               (List.cons c_z
                               (List.cons v_x (List.cons v_y (List.cons v_z List.nil))))))))))))))))
-    (HQExpr.normSq (HQExpr.mul (HQExpr.varHQ 0 1 2 3) (HQExpr.varHQ 4 5 6 7)))
-    (HQExpr.mul (HQExpr.normSq (HQExpr.varHQ 0 1 2 3)) (HQExpr.normSq (HQExpr.varHQ 4 5 6 7)))
+    (HQExpr.normSq (HQExpr.mul (HQExpr.quaternionVar []) (HQExpr.quaternionVar 1)))
+    (HQExpr.mul (HQExpr.normSq (HQExpr.quaternionVar [])) (HQExpr.normSq (HQExpr.quaternionVar 1)))
     (Eq.refl Bool.true)
 
-def prime_norm_multiplicative_staged : Staged 0
+def prime_norm_multiplicative_staged : Staged .zero
     (forall (a_w a_x a_y a_z b_w b_x b_y b_z _c_w _c_x _c_y _c_z _v_x _v_y _v_z : QRat),
       (let a : HQ := (HQ.mk a_w a_x a_y a_z); let b : HQ := (HQ.mk b_w b_x b_y b_z);
         (HQ.Eqv (HQ.norm_sq (HQ.mul a b)) (HQ.mul (HQ.norm_sq a) (HQ.norm_sq b))))) :=
@@ -5669,13 +5696,13 @@ def ascending_worm_beats_swapped_compass_by_16
             (HQExpr.letIn
               (HQExpr.quat (HQExpr.constZInt (ZInt.pos (Pos.xO Pos.xH))) (HQExpr.constZInt (ZInt.pos Pos.xH))
                 (HQExpr.constZInt (ZInt.pos Pos.xH)) (HQExpr.constZInt (ZInt.pos Pos.xH)))
-              (HQExpr.letIn (HQExpr.mul (HQExpr.mul (HQExpr.lvar 2) (HQExpr.lvar 1)) (HQExpr.lvar 0))
+              (HQExpr.letIn (HQExpr.mul (HQExpr.mul (HQExpr.lvar 2) (HQExpr.lvar 1)) (HQExpr.lvar []))
                 (HQExpr.letIn (HQExpr.mul (HQExpr.mul (HQExpr.lvar 2) (HQExpr.lvar 3)) (HQExpr.lvar 1))
-                  (HQExpr.sub (HQExpr.compassEig (HQExpr.lvar 0)) (HQExpr.compassEig (HQExpr.lvar 1))))))))
+                  (HQExpr.sub (HQExpr.compassEig (HQExpr.lvar [])) (HQExpr.compassEig (HQExpr.lvar 1))))))))
     (HQExpr.constZInt (ZInt.pos (Pos.xO (Pos.xO (Pos.xO (Pos.xO Pos.xH))))))
     (Eq.refl Bool.true)
 
-def ascending_worm_beats_swapped_compass_by_16_staged : Staged 0
+def ascending_worm_beats_swapped_compass_by_16_staged : Staged .zero
     (forall (_a_w _a_x _a_y _a_z _b_w _b_x _b_y _b_z _c_w _c_x _c_y _c_z _v_x _v_y _v_z : QRat),
       (let P3 : HQ :=
         ((HQ.quat (HQ.ofZInt (ZInt.pos Pos.xH)) (HQ.ofZInt (ZInt.pos Pos.xH)) (HQ.ofZInt (ZInt.pos Pos.xH))
@@ -5735,18 +5762,18 @@ def pinch_16d_norm_explode
             (HQExpr.constZInt ZInt.zero))
           (sed_norm_diff_hq_ast
             (HQExpr.quat (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero)
-              (HQExpr.constZInt (ZInt.pos Pos.xH))) (HQExpr.lvar 0)
+              (HQExpr.constZInt (ZInt.pos Pos.xH))) (HQExpr.lvar [])
             (HQExpr.quat (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero)
-              (HQExpr.constZInt (ZInt.pos Pos.xH)) (HQExpr.constZInt ZInt.zero)) (HQExpr.lvar 0)
-            (HQExpr.lvar 0)
+              (HQExpr.constZInt (ZInt.pos Pos.xH)) (HQExpr.constZInt ZInt.zero)) (HQExpr.lvar [])
+            (HQExpr.lvar [])
             (HQExpr.quat (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero)
-              (HQExpr.constZInt (ZInt.pos Pos.xH)) (HQExpr.constZInt ZInt.zero)) (HQExpr.lvar 0)
+              (HQExpr.constZInt (ZInt.pos Pos.xH)) (HQExpr.constZInt ZInt.zero)) (HQExpr.lvar [])
             (HQExpr.quat (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero)
               (HQExpr.neg (HQExpr.constZInt (ZInt.pos Pos.xH))))))
     (HQExpr.neg (HQExpr.constZInt (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))))
     (Eq.refl Bool.true)
 
-def pinch_16d_norm_explode_staged : Staged 0
+def pinch_16d_norm_explode_staged : Staged .zero
     (forall
       (_q_w _q_x _q_y _q_z _omega_x _omega_y _omega_z gamma _z1_r _z1_i _z2_r _z2_i _z3_r _z3_i _r8_w _r8_x _r8_y _r8_z _r mu _x _y
         : QRat), ((QRat.Le QRat.zero gamma)) -> ((QRat.Le QRat.zero mu)) ->
@@ -5765,6 +5792,9 @@ def pinch_16d_norm_explode_staged : Staged 0
               (HQ.neg (HQ.ofZInt (ZInt.pos Pos.xH)))))
           (HQ.neg (HQ.ofZInt (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))))))) :=
   Staged.mk pinch_16d_norm_explode
+
+-- q, omega, gamma and the three complex variables occupy seven pairs.
+private def r8Var := HQExpr.varHQAt (PNat.mul (Cycle.index 2) (Cycle.index 7))
 
 def pinch_8d_assoc_explode
     (q_w q_x q_y q_z omega_x omega_y omega_z gamma z1_r z1_i z2_r z2_i z3_r z3_i r8_w r8_x r8_y r8_z r mu x y :
@@ -5817,23 +5847,23 @@ def pinch_8d_assoc_explode
           (HQExpr.letIn
             (oct_assoc_l_hq_ast
               (HQExpr.quat (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt (ZInt.pos Pos.xH))
-                (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero)) (HQExpr.lvar 0)
+                (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero)) (HQExpr.lvar [])
               (HQExpr.quat (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero)
-                (HQExpr.constZInt (ZInt.pos Pos.xH)) (HQExpr.constZInt ZInt.zero)) (HQExpr.lvar 0)
-              (HQExpr.lvar 0) (HQExpr.varHQ 14 15 16 17))
+                (HQExpr.constZInt (ZInt.pos Pos.xH)) (HQExpr.constZInt ZInt.zero)) (HQExpr.lvar [])
+              (HQExpr.lvar []) r8Var)
             (HQExpr.letIn
               (oct_assoc_r_hq_ast
                 (HQExpr.quat (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt (ZInt.pos Pos.xH))
                   (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero)) (HQExpr.lvar 1)
                 (HQExpr.quat (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero)
                   (HQExpr.constZInt (ZInt.pos Pos.xH)) (HQExpr.constZInt ZInt.zero)) (HQExpr.lvar 1)
-                (HQExpr.lvar 1) (HQExpr.varHQ 14 15 16 17))
-              (HQExpr.add (HQExpr.normSq (HQExpr.lvar 1)) (HQExpr.normSq (HQExpr.lvar 0))))))
+                (HQExpr.lvar 1) r8Var)
+              (HQExpr.add (HQExpr.normSq (HQExpr.lvar 1)) (HQExpr.normSq (HQExpr.lvar []))))))
     (HQExpr.mul (HQExpr.constZInt (ZInt.pos (Pos.xO (Pos.xO Pos.xH))))
-          (HQExpr.normSq (HQExpr.varHQ 14 15 16 17)))
+          (HQExpr.normSq r8Var))
     (Eq.refl Bool.true)
 
-def pinch_8d_assoc_explode_staged : Staged 0
+def pinch_8d_assoc_explode_staged : Staged .zero
     (forall
       (_q_w _q_x _q_y _q_z _omega_x _omega_y _omega_z gamma _z1_r _z1_i _z2_r _z2_i _z3_r _z3_i r8_w r8_x r8_y r8_z _r mu _x _y
         : QRat), ((QRat.Le QRat.zero gamma)) -> ((QRat.Le QRat.zero mu)) ->
@@ -5892,21 +5922,21 @@ def lyapunov_4d_exact_split
                               (List.cons r
                               (List.cons mu (List.cons x (List.cons y List.nil)))))))))))))))))))))))
     (HQExpr.letIn
-          (HQExpr.add (HQExpr.mul (HQExpr.neg (HQExpr.varR 7)) (HQExpr.varHQ 0 1 2 3))
-            (HQExpr.mul (HQExpr.varPure 4 5 6) (HQExpr.varHQ 0 1 2 3)))
+          (HQExpr.add (HQExpr.mul (HQExpr.neg (HQExpr.varR 7)) (HQExpr.quaternionVar []))
+            (HQExpr.mul (HQExpr.pureVar 1) (HQExpr.quaternionVar [])))
           (HQExpr.letIn
             (HQExpr.mul (HQExpr.constZInt (ZInt.pos (Pos.xO Pos.xH)))
               (HQExpr.add
                 (HQExpr.add
-                  (HQExpr.add (HQExpr.mul (HQExpr.re (HQExpr.varHQ 0 1 2 3)) (HQExpr.re (HQExpr.lvar 0)))
-                    (HQExpr.mul (HQExpr.qx (HQExpr.varHQ 0 1 2 3)) (HQExpr.qx (HQExpr.lvar 0))))
-                  (HQExpr.mul (HQExpr.qy (HQExpr.varHQ 0 1 2 3)) (HQExpr.qy (HQExpr.lvar 0))))
-                (HQExpr.mul (HQExpr.qz (HQExpr.varHQ 0 1 2 3)) (HQExpr.qz (HQExpr.lvar 0))))) (HQExpr.lvar 0)))
+                  (HQExpr.add (HQExpr.mul (HQExpr.re (HQExpr.quaternionVar [])) (HQExpr.re (HQExpr.lvar [])))
+                    (HQExpr.mul (HQExpr.qx (HQExpr.quaternionVar [])) (HQExpr.qx (HQExpr.lvar []))))
+                  (HQExpr.mul (HQExpr.qy (HQExpr.quaternionVar [])) (HQExpr.qy (HQExpr.lvar []))))
+                (HQExpr.mul (HQExpr.qz (HQExpr.quaternionVar [])) (HQExpr.qz (HQExpr.lvar []))))) (HQExpr.lvar [])))
     (HQExpr.mul (HQExpr.mul (HQExpr.neg (HQExpr.constZInt (ZInt.pos (Pos.xO Pos.xH)))) (HQExpr.varR 7))
-          (HQExpr.normSq (HQExpr.varHQ 0 1 2 3)))
+          (HQExpr.normSq (HQExpr.quaternionVar [])))
     (Eq.refl Bool.true)
 
-def lyapunov_4d_exact_split_staged : Staged 0
+def lyapunov_4d_exact_split_staged : Staged .zero
     (forall
       (q_w q_x q_y q_z omega_x omega_y omega_z gamma _z1_r _z1_i _z2_r _z2_i _z3_r _z3_i _r8_w _r8_x _r8_y _r8_z _r mu _x _y
         : QRat), ((QRat.Le QRat.zero gamma)) -> ((QRat.Le QRat.zero mu)) ->
@@ -5919,6 +5949,10 @@ def lyapunov_4d_exact_split_staged : Staged 0
                 (HQ.mul (HQ.qy q) (HQ.qy dq))) (HQ.mul (HQ.qz q) (HQ.qz dq)))) : HQ);
         (HQ.Eqv dV (HQ.mul (HQ.mul (HQ.neg (HQ.ofZInt (ZInt.pos (Pos.xO Pos.xH)))) gamma) (HQ.norm_sq q))))) :=
   Staged.mk lyapunov_4d_exact_split
+
+-- Both SOS certificates place q after the four quaternions a, b, c and d.
+private def qVar := HQExpr.quaternionVar i
+private def qCoords := HQExpr.norm List.nil qVar
 
 def ftn2_compass_sos
     (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z d_w d_x d_y d_z q_w q_x q_y q_z p_w p_x p_y p_z om_x om_y
@@ -5953,7 +5987,7 @@ def ftn2_compass_sos
                               (List.cons p_z
                               (List.cons om_x
                               (List.cons om_y (List.cons om_z List.nil))))))))))))))))))))))))))))
-    (compass_disc_hq_ast (HQExpr.varHQ 16 17 18 19))
+    (compass_disc_hq_ast qVar)
     (HQExpr.constZInt ZInt.zero)
     List.nil
     True.intro
@@ -5962,24 +5996,18 @@ def ftn2_compass_sos
     List.nil
     (List.cons
           (Prod.mk (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))
-            (Prod.mk Pos.xH
-              (QPoly.mk Pos.xH
-                (List.cons (Prod.mk (List.cons (Prod.mk 17 1) List.nil) (ZInt.pos Pos.xH)) List.nil))))
+            (Prod.mk Pos.xH qCoords.x))
           (List.cons
             (Prod.mk (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))
-              (Prod.mk Pos.xH
-                (QPoly.mk Pos.xH
-                  (List.cons (Prod.mk (List.cons (Prod.mk 18 1) List.nil) (ZInt.pos Pos.xH)) List.nil))))
+              (Prod.mk Pos.xH qCoords.y))
             (List.cons
               (Prod.mk (ZInt.pos (Pos.xO (Pos.xO Pos.xH)))
-                (Prod.mk Pos.xH
-                  (QPoly.mk Pos.xH
-                    (List.cons (Prod.mk (List.cons (Prod.mk 19 1) List.nil) (ZInt.pos Pos.xH)) List.nil))))
+                (Prod.mk Pos.xH qCoords.z))
               List.nil)))
     List.nil
     (Eq.refl Bool.true)
 
-def ftn2_compass_sos_staged : Staged 5
+def ftn2_compass_sos_staged : Staged (Cycle.index 5)
     (forall
       (_a_w _a_x _a_y _a_z _b_w _b_x _b_y _b_z _c_w _c_x _c_y _c_z _d_w _d_x _d_y _d_z q_w q_x q_y q_z _p_w _p_x _p_y _p_z _om_x
         _om_y _om_z : QRat),
@@ -6023,13 +6051,13 @@ def ftn2_s4_refolds
                               (List.cons p_z
                               (List.cons om_x
                               (List.cons om_y (List.cons om_z List.nil))))))))))))))))))))))))))))
-    (s4_alt_hq_ast (HQExpr.varHQ 0 1 2 3) (HQExpr.varHQ 4 5 6 7) (HQExpr.varHQ 8 9 10 11)
-          (HQExpr.varHQ 12 13 14 15))
+    (s4_alt_hq_ast (HQExpr.quaternionVar []) (HQExpr.quaternionVar 1) (HQExpr.quaternionVar 2)
+          (HQExpr.quaternionVar 3))
     (HQExpr.quat (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero)
           (HQExpr.constZInt ZInt.zero))
     (Eq.refl Bool.true)
 
-def ftn2_s4_refolds_staged : Staged 5
+def ftn2_s4_refolds_staged : Staged (Cycle.index 5)
     (forall
       (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z d_w d_x d_y d_z _q_w _q_x _q_y _q_z _p_w _p_x _p_y _p_z _om_x
         _om_y _om_z : QRat),
@@ -6076,14 +6104,14 @@ def ftn2_laver_self_dist
                               (List.cons p_z
                               (List.cons om_x
                               (List.cons om_y (List.cons om_z List.nil))))))))))))))))))))))))))))
-    (spin_act_hq_ast (spin_act_hq_ast (HQExpr.varHQ 0 1 2 3) (HQExpr.varHQ 4 5 6 7))
-          (spin_act_hq_ast (HQExpr.varHQ 0 1 2 3) (HQExpr.varHQ 8 9 10 11)))
-    (HQExpr.mul (HQExpr.mul (HQExpr.normSq (HQExpr.varHQ 0 1 2 3)) (HQExpr.normSq (HQExpr.varHQ 0 1 2 3)))
-          (spin_act_hq_ast (HQExpr.varHQ 0 1 2 3)
-            (spin_act_hq_ast (HQExpr.varHQ 4 5 6 7) (HQExpr.varHQ 8 9 10 11))))
+    (spin_act_hq_ast (spin_act_hq_ast (HQExpr.quaternionVar []) (HQExpr.quaternionVar 1))
+          (spin_act_hq_ast (HQExpr.quaternionVar []) (HQExpr.quaternionVar 2)))
+    (HQExpr.mul (HQExpr.mul (HQExpr.normSq (HQExpr.quaternionVar [])) (HQExpr.normSq (HQExpr.quaternionVar [])))
+          (spin_act_hq_ast (HQExpr.quaternionVar [])
+            (spin_act_hq_ast (HQExpr.quaternionVar 1) (HQExpr.quaternionVar 2))))
     (Eq.refl Bool.true)
 
-def ftn2_laver_self_dist_staged : Staged 5
+def ftn2_laver_self_dist_staged : Staged (Cycle.index 5)
     (forall
       (a_w a_x a_y a_z b_w b_x b_y b_z c_w c_x c_y c_z _d_w _d_x _d_y _d_z _q_w _q_x _q_y _q_z _p_w _p_x _p_y _p_z _om_x
         _om_y _om_z : QRat),
@@ -6136,21 +6164,21 @@ def ftn2_hopf_s1_fiber
                               (List.cons om_x
                               (List.cons om_y (List.cons om_z List.nil))))))))))))))))))))))))))))
     (HQExpr.letIn
-          (HQExpr.quat (HQExpr.re (HQExpr.varHQ 20 21 22 23)) (HQExpr.qx (HQExpr.varHQ 20 21 22 23))
+          (HQExpr.quat (HQExpr.re (HQExpr.quaternionVar 5)) (HQExpr.qx (HQExpr.quaternionVar 5))
             (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero))
-          (spin_act_hq_ast (HQExpr.mul (HQExpr.varHQ 16 17 18 19) (HQExpr.lvar 0))
+          (spin_act_hq_ast (HQExpr.mul (HQExpr.quaternionVar i) (HQExpr.lvar []))
             (HQExpr.quat (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt (ZInt.pos Pos.xH))
               (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero))))
     (HQExpr.letIn
-          (HQExpr.quat (HQExpr.re (HQExpr.varHQ 20 21 22 23)) (HQExpr.qx (HQExpr.varHQ 20 21 22 23))
+          (HQExpr.quat (HQExpr.re (HQExpr.quaternionVar 5)) (HQExpr.qx (HQExpr.quaternionVar 5))
             (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero))
-          (HQExpr.mul (HQExpr.normSq (HQExpr.lvar 0))
-            (spin_act_hq_ast (HQExpr.varHQ 16 17 18 19)
+          (HQExpr.mul (HQExpr.normSq (HQExpr.lvar []))
+            (spin_act_hq_ast (HQExpr.quaternionVar i)
               (HQExpr.quat (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt (ZInt.pos Pos.xH))
                 (HQExpr.constZInt ZInt.zero) (HQExpr.constZInt ZInt.zero)))))
     (Eq.refl Bool.true)
 
-def ftn2_hopf_s1_fiber_staged : Staged 5
+def ftn2_hopf_s1_fiber_staged : Staged (Cycle.index 5)
     (forall
       (_a_w _a_x _a_y _a_z _b_w _b_x _b_y _b_z _c_w _c_x _c_y _c_z _d_w _d_x _d_y _d_z q_w q_x q_y q_z p_w p_x p_y p_z _om_x
         _om_y _om_z : QRat),
@@ -6200,7 +6228,7 @@ def ftn2_lyap_sink_sos
                               (List.cons p_z
                               (List.cons om_x
                               (List.cons om_y (List.cons om_z List.nil))))))))))))))))))))))))))))
-    (HQExpr.neg (lyap_fwd_hq_ast (HQExpr.varHQ 16 17 18 19) (HQExpr.varPure 24 25 26)))
+    (HQExpr.neg (lyap_fwd_hq_ast qVar (HQExpr.pureVar ζ)))
     (HQExpr.constZInt ZInt.zero)
     List.nil
     True.intro
@@ -6209,29 +6237,21 @@ def ftn2_lyap_sink_sos
     List.nil
     (List.cons
           (Prod.mk (ZInt.pos (Pos.xO (Pos.xO (Pos.xO Pos.xH))))
-            (Prod.mk (Pos.xI Pos.xH)
-              (QPoly.mk Pos.xH
-                (List.cons (Prod.mk (List.cons (Prod.mk 16 1) List.nil) (ZInt.pos Pos.xH)) List.nil))))
+            (Prod.mk (Pos.xI Pos.xH) qCoords.w))
           (List.cons
             (Prod.mk (ZInt.pos (Pos.xO (Pos.xO (Pos.xO Pos.xH))))
-              (Prod.mk (Pos.xI Pos.xH)
-                (QPoly.mk Pos.xH
-                  (List.cons (Prod.mk (List.cons (Prod.mk 17 1) List.nil) (ZInt.pos Pos.xH)) List.nil))))
+              (Prod.mk (Pos.xI Pos.xH) qCoords.x))
             (List.cons
               (Prod.mk (ZInt.pos (Pos.xO (Pos.xO (Pos.xO Pos.xH))))
-                (Prod.mk (Pos.xI Pos.xH)
-                  (QPoly.mk Pos.xH
-                    (List.cons (Prod.mk (List.cons (Prod.mk 18 1) List.nil) (ZInt.pos Pos.xH)) List.nil))))
+                (Prod.mk (Pos.xI Pos.xH) qCoords.y))
               (List.cons
                 (Prod.mk (ZInt.pos (Pos.xO (Pos.xO (Pos.xO Pos.xH))))
-                  (Prod.mk (Pos.xI Pos.xH)
-                    (QPoly.mk Pos.xH
-                      (List.cons (Prod.mk (List.cons (Prod.mk 19 1) List.nil) (ZInt.pos Pos.xH)) List.nil))))
+                  (Prod.mk (Pos.xI Pos.xH) qCoords.z))
                 List.nil))))
     List.nil
     (Eq.refl Bool.true)
 
-def ftn2_lyap_sink_sos_staged : Staged 5
+def ftn2_lyap_sink_sos_staged : Staged (Cycle.index 5)
     (forall
       (_a_w _a_x _a_y _a_z _b_w _b_x _b_y _b_z _c_w _c_x _c_y _c_z _d_w _d_x _d_y _d_z q_w q_x q_y q_z _p_w _p_x _p_y _p_z om_x
         om_y om_z : QRat),
