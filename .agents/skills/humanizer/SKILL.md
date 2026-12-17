@@ -1,6 +1,6 @@
 ---
 name: humanizer
-description: "Use when writing or revising Lean comments, proof summaries, and documentation in this repository. Introduce N concepts in the order readers need them."
+description: "Use when writing or revising chat replies, proof summaries, and documentation in this repository. Introduce N concepts in the order readers need them."
 ---
 
 # Humanizer: remove AI writing patterns
@@ -17,8 +17,7 @@ a separate space or defining the universe in terms of sets.
 
 Keep the notation exact. Check the example against the definitions. Explain
 what each restriction rules out and preserve every hypothesis of a proof.
-Use plain text in Lean comments. Keep declaration docstrings intact when
-editing a module introduction.
+Keep explanations outside Lean files.
 
 ## Why AI text sounds the way it does
 

@@ -118,25 +118,6 @@ def format_header(source):
     if not header or i == len(lines):
         return source
 
-    if lines[i].startswith("/-!") or lines[i].strip() == "/-":
-        start = i
-        depth = 0
-        while i < len(lines):
-            depth += lines[i].count("/-") - lines[i].count("-/")
-            i += 1
-            if depth == 0:
-                break
-        if depth or not lines[i - 1].rstrip().endswith("-/"):
-            return source
-        block = "".join(lines[start:i]).rstrip()
-        body = block[3 if block.startswith("/-!") else 2:-2].strip()
-        body = re.sub(r"(?m)^#{1,6}[ \t]+", "", body)
-        body = re.sub(r"(?<!`)`([^`\r\n]+)`(?!`)", r"\1", body)
-        doc = "/-" + nl + body + nl + "-/"
-        header.extend([nl, doc + nl])
-        while i < len(lines) and not lines[i].strip():
-            i += 1
-
     if i < len(lines) and lines[i].strip() == "noncomputable section":
         header.extend([nl, "noncomputable section" + nl])
         i += 1
@@ -146,23 +127,16 @@ def format_header(source):
 
 
 def lint(path, source):
-    # Skip nested Lean comments, quoted names, and strings.
-    tokens = re.compile(r'/-|-/|--[^\n]*|"(?:\\.|[^"\\])*"|«[^»]*»|\bset_option\b', re.S)
-    comments = re.compile(r"/-|-/")
-    depth = 0
-    pos = 0
-    while True:
-        match = (comments if depth else tokens).search(source, pos)
-        if not match:
-            return
-        pos = match.end()
-        token = match[0]
-        if token == "/-":
-            depth += 1
-        elif token == "-/" and depth:
-            depth -= 1
-        elif token == "set_option":
-            line = source.count("\n", 0, pos) + 1
+    tokens = re.compile(
+        r'r(?P<hashes>#+)".*?"(?P=hashes)|"(?:\\.|[^"\\])*"|«[^»]*»'
+        r'|(?P<comment>--|/-)|(?P<option>\bset_option\b)', re.S
+    )
+    for match in tokens.finditer(source):
+        if match["comment"] or match["option"]:
+            line = source.count("\n", 0, match.start()) + 1
+            if match["comment"]:
+                yield f"{path}:{line}: Lean comments and docstrings are prohibited"
+                return
             yield f"{path}:{line}: configure Lean options in lakefile.toml"
 
 
@@ -171,12 +145,12 @@ required = {
     **dict.fromkeys("""
         warningAsError warn.sorry cbv.warning grind.warning checkBinderAnnotations
         compiler.checkMeta simp.rfl.checkTransparency structure.strictResolutionOrder
-        structureDiamondWarning linter.all linter.extra linter.missingDocs
+        structureDiamondWarning linter.all linter.extra
         linter.csimpNoncomputable linter.tacticCheckInstances
         linter.unusedVariables.analyzeTactics
     """.split(), True),
     **dict.fromkeys("""
-        autoImplicit relaxedAutoImplicit allowUnsafeReducibility compiler.relaxedMetaCheck
+        linter.missingDocs autoImplicit relaxedAutoImplicit allowUnsafeReducibility compiler.relaxedMetaCheck
     """.split(), False),
 }
 codegen = {"genCtorIdx": False, "genInjectivity": False,

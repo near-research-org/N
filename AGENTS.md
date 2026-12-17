@@ -2,8 +2,10 @@
 
 Always use the [Humanizer skill](.agents/skills/humanizer/SKILL.md) when
 writing or revising prose for this project. This includes every chat reply
-and progress update, code comments, docstrings, proof summaries, commit
+and progress update, proof summaries, commit
 messages, documentation, and this file itself.
+
+Never add comments or docstrings to Lean files.
 
 Answer the question first. When introducing a concept, start with an example
 the reader can follow. Keep the mathematical claims and their assumptions
