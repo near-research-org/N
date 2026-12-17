@@ -933,22 +933,30 @@ private meta def resultCheck (kw id : Syntax) : MacroM Syntax :=
         guard_target =ₛ Prop
         exact True)) fun check =>
       Bind.bind `(#check type_of% ((fun (_ : type_of% (@$ref:ident)) => True.intro) $check)) fun cmd =>
-        Pure.pure (expectInfo kw "info: True : Prop -/" cmd.raw)
+        Pure.pure cmd.raw
 
 -- The import-free macro has no elaborated environment. Ask the compiler
 -- for the transitive axiom set after elaboration and require the exact
 -- empty-set diagnostic. The guard consumes success and fails closed.
 set_option hygiene false in
-private meta def checked (id cmd : Syntax) : MacroM Syntax :=
+private meta def checked (id cmd : Syntax) (result : Option Syntax) : MacroM Syntax :=
   Bind.bind (withContext Macro.Methods.getCurrNamespace) fun ns =>
     let scope := match ns with
       | .anonymous => `N
       | _ => ns
     let name := (nameChars scope).append (.cons '.' (nameChars id.tokenName))
-    let msg := String.ofList ("info: '".toList.append (name.append "' does not depend on any axioms -/".toList))
+    -- A second #guard_msgs can clear an earlier diagnostic. Require the
+    -- axiom audit and result check in one response, in this order.
+    let expected := match result with
+      | none => "' does not depend on any axioms -/"
+      | some _ => "' does not depend on any axioms\n---\ninfo: True : Prop -/"
+    let msg := String.ofList ("info: '".toList.append (name.append expected.toList))
     let ref := TSyntax.mk `ident id
     Bind.bind `(#print axioms $ref:ident) fun audit =>
-      let guard := expectInfo id msg audit.raw
+      let checks := match result with
+        | none => audit.raw
+        | some check => Syntax.node2 .none `null audit.raw check
+      let guard := expectInfo id msg checks
       -- The quoted keyword is synthetic. Anchor the declaration range
       -- at its original name so that editor navigation survives expansion.
       let located := match cmd.arg 0 with
@@ -995,7 +1003,7 @@ set_option hygiene false in
 private meta def publish (tag : Name) (raw id cmd : Syntax) : MacroM Syntax :=
   let ns := identOf tag
   let short := TSyntax.mk `ident raw
-  Bind.bind (checked id cmd) fun decl =>
+  Bind.bind (checked id cmd none) fun decl =>
   Bind.bind `(export $ns:ident ($short:ident)) fun names =>
     Pure.pure (.node2 .none `null decl names.raw)
 
@@ -1047,9 +1055,8 @@ set_option hygiene false in
   let sig := TSyntax.mk `Lean.Parser.Command.optDeclSig (stx.arg 2)
   let body := TSyntax.mk `Lean.Parser.Command.declVal (stx.arg 3)
   Bind.bind `(def $id:declId $sig:optDeclSig $body:declVal) fun cmd =>
-    Bind.bind (checked (id.raw.arg 0) cmd.raw) fun decl =>
     Bind.bind (resultCheck stx (id.raw.arg 0)) fun check =>
-      Pure.pure (.node2 .none `null decl check)
+      checked (id.raw.arg 0) cmd.raw (some check)
 
 -- Parameters precede the conjecture so partial application still returns
 -- Pending. Only the final argument discharges the conjecture.
@@ -1098,7 +1105,7 @@ set_option hygiene false in
       let statement := TSyntax.mk `Lean.Parser.Command.declSig
         (.node2 .none `Lean.Parser.Command.declSig (sig.arg 0) spec)
       Bind.bind `(theorem $id:declId $statement:declSig $body:declVal) fun cmd =>
-        checked (id.raw.arg 0) cmd.raw
+        checked (id.raw.arg 0) cmd.raw none
 
 private meta def rooted : Name → Bool
   | .anonymous => false
