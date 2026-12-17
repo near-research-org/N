@@ -732,11 +732,14 @@ private meta def rooted : Name → Bool
   | .str .anonymous s => (Name.mkStr1 s).beq `_root_
   | .str p _ | .num p _ => rooted p
 
--- Check source names and references, leaving the kernel's own quotations intact.
-private meta partial def usesRoot (s : Syntax) : Bool :=
+-- Check declarations and references, leaving the kernel's own quotations intact.
+private meta partial def hasSourceToken (test : Syntax → Bool) (s : Syntax) : Bool :=
   match s with
-  | .ident _ _ n _ => cond (original s) (rooted n) false
-  | .node _ _ _ => any usesRoot (argsOf s)
+  | .node _ _ _ => any (hasSourceToken test) (argsOf s)
+  | _ => cond (original s) (test s) false
+
+private meta def explicitLevels : Syntax → Bool
+  | .atom _ token => (Name.mkStr1 token).beq (.mkStr1 ".{")
   | _ => false
 
 private meta partial def hasModifier (name : Name) (s : Syntax) : Bool :=
@@ -784,5 +787,8 @@ private meta def checkModifiers (cmd attrs : Syntax) (next : MacroM Syntax) : Ma
       | true, _, _ => reject cmd "structure declarations are disabled in N"
       | _, true, _ | _, _, true => reject cmd "class declarations are disabled in N"
       | _, _, _ => cond (original first) (inheritScope cmd) unsupported
-  cond (usesRoot cmd) (reject cmd "_root_ is disabled in N") (checkModifiers cmd (cmd.arg 0) check)
+  match hasSourceToken explicitLevels cmd, hasSourceToken (fun t => rooted t.tokenName) cmd with
+  | true, _ => reject cmd "explicit universe parameters and arguments are disabled in N"
+  | _, true => reject cmd "_root_ is disabled in N"
+  | _, _ => checkModifiers cmd (cmd.arg 0) check
 end N.Notation

@@ -9,8 +9,8 @@ import Primes.«7»
 
 -- One choice per tick. On a cycle with several ticks, none selects the
 -- first tick and some selects a state of the remaining cycle.
-def Cycle.State.{u} : Cycle → Type u
-  | .nil => PProd PUnit.{u+1} False
+def Cycle.State : Cycle → Type u
+  | .nil => PProd (PUnit : Type u) False
   | .cons _ rest => rest.recOn (motive := fun _ => Type u) PUnit (fun _ _ => Option)
 
 def θ : Type := Cycle.State 2
@@ -18,13 +18,13 @@ def θ.τ : θ := none
 def θ.π : θ := some PUnit.unit
 
 -- A cycle of one tick has a unique state. The second state of 2 carries that tick.
-def Cycle.single {P : Cycle.State.{u} 1 → Sort v} (a : P PUnit.unit) : (t : Cycle.State 1) → P t :=
+def Cycle.single {P : (Cycle.State 1 : Type u) → Sort v} (a : P PUnit.unit) : (t : Cycle.State 1) → P t :=
   PUnit.rec a
 
 def θ.cases {P : θ → Sort u} (a : P .τ) (b : P .π) : (s : θ) → P s :=
   Option.rec a (Cycle.single b)
 
-def θ.casesOn.{u} (s : θ) {motive : θ → Sort u} (τ : motive .τ) (π : motive .π) : motive s :=
+def θ.casesOn (s : θ) {motive : θ → Sort u} (τ : motive .τ) (π : motive .π) : motive s :=
   θ.cases (P := motive) τ π s
 
 -- A neutral tick followed by the two phases exchanged by ε.
@@ -44,13 +44,13 @@ theorem ε_diagram :
     let frame (f : Option θ → Char) : Frame := .cons (phases.map f) .nil
     Eq Composites.«3».ε (.cons (frame label) (.cons (frame (Function.comp label (Option.map ε))) .nil)) := rfl
 
-def congrArg2.{u, v, w} {alpha : Sort u} {beta : Sort v} {gamma : Sort w} {a1 a2 : alpha} {b1 b2 : beta}
+def congrArg2 {alpha : Sort u} {beta : Sort v} {gamma : Sort w} {a1 a2 : alpha} {b1 b2 : beta}
     (f : alpha -> beta -> gamma) (ha : Eq a1 a2) (hb : Eq b1 b2) : Eq (f a1 b1) (f a2 b2) :=
   congr (congrArg f ha) hb
 
 -- A sequence of length n is n successive pairs ending at the one-tick state.
 -- Words, sparse polynomials and canonical polynomials share this construction.
-def Seq.{u} (A : Type u) (n : Nat) : Type u :=
+def Seq (A : Type u) (n : Nat) : Type u :=
   Nat.rec (motive := fun _ => Type u) (Cycle.State 1) (fun _ tail => Prod A tail) n
 
 def List (A : Type u) := Sigma Nat (Seq A)
@@ -73,7 +73,7 @@ def List.cases {A : Type u} {motive : List A → Sort v} (z : motive .nil)
   | ⟨.succ k, ⟨x, t⟩⟩ => step x ⟨k, t⟩
 
 -- A word over 1 records a count. A word over 2 records binary digits.
-def Cycle.Word (c : Cycle) := List (Cycle.State.{0} c)
+def Cycle.Word (c : Cycle) : Type := List (Cycle.State c)
 
 def PNat := Cycle.Word 1
 def PNat.zero : PNat := .nil
@@ -115,7 +115,7 @@ def bool_and_right {a b : Bool} (h : Eq (boolAnd a b) Bool.true) : Eq b Bool.tru
 def PNat.add (a : PNat) := PNat.fold a PNat.succ
 def PNat.mul (a : PNat) := PNat.fold PNat.zero (fun n => PNat.add n a)
 
-def bySign.{u} {A : Type u} (p : Option θ) (neg zero pos : A) : A :=
+def bySign {A : Type u} (p : Option θ) (neg zero pos : A) : A :=
   match p with | none => zero | some s => s.choose pos neg
 
 def PNat.cmp : PNat → PNat → Option θ :=
@@ -1218,83 +1218,83 @@ def N1.Unit : Type := Cycle.State 1
 def N1.Unit.tt : N1.Unit := PUnit.unit
 
 -- A proof picks out the sole tick of 1 exactly when P holds.
-def N1.PropLift.{mu} (P : Prop) : Type mu := PProd (Cycle.State.{mu} 1) P
-def N1.PropLift.mk.{mu} {P : Prop} (proof : P) : N1.PropLift.{mu} P := ⟨PUnit.unit, proof⟩
+def N1.PropLift (P : Prop) : Type u := PProd (Cycle.State 1) P
+def N1.PropLift.mk {P : Prop} (proof : P) : N1.PropLift P := ⟨PUnit.unit, proof⟩
 def N1.PropLift.eq {A : Sort u} (a b : A) : Type v := N1.PropLift (Eq a b)
 
 def N1.Pair (A : Type u) (B : Type v) := Prod A B
 
 -- A lift carries one copy of A, indexed by the unique tick of 1.
-def N1.ULift.{u,v} (A : Type u) : Type (max u v) := Prod (Cycle.State.{v} 1) A
-def N1.ULift.up.{u,v} {A : Type u} (x : A) : N1.ULift.{u,v} A := ⟨PUnit.unit, x⟩
+def N1.ULift (A : Type u) : Type (max u v) := Prod ((Cycle.State 1 : Type v)) A
+def N1.ULift.up {A : Type u} (x : A) : N1.ULift A := ⟨PUnit.unit, x⟩
 
 -- The two ticks select which payload is present, even across universes.
-def N1.Sum.{u,v} (A : Type u) (B : Type v) :=
-  Sigma θ (fun s => s.choose (N1.ULift.{u,v} A) (N1.ULift.{v,u} B))
+def N1.Sum (A : Type u) (B : Type v) :=
+  Sigma θ (fun s => s.choose (N1.ULift A : Type (max u v)) (N1.ULift B : Type (max v u)))
 
 def N1.Sum.inl {A : Type u} {B : Type v} (a : A) : N1.Sum A B := ⟨.τ, N1.ULift.up a⟩
 def N1.Sum.inr {A : Type u} {B : Type v} (b : B) : N1.Sum A B := ⟨.π, N1.ULift.up b⟩
 
-def N1.Eq.{u} (A : Type u) (a b : A) : Type u := N1.PropLift.eq a b
+def N1.Eq (A : Type u) (a b : A) : Type u := N1.PropLift.eq a b
 def N1.Eq.refl {A : Type u} {a : A} : N1.Eq A a a := N1.PropLift.mk rfl
 
-def N1.PropWitness.{mu, mv} {P : Sort mu} (w : P) : Type mv := N1.PropLift.eq w w
-def N1.PropWitness.witness.{mu, mv} {P : Sort mu} {w : P} : N1.PropWitness.{mu, mv} w :=
+def N1.PropWitness {P : Sort u} (w : P) : Type v := N1.PropLift.eq w w
+def N1.PropWitness.witness {P : Sort mu} {w : P} : N1.PropWitness w :=
   N1.PropLift.mk rfl
 
 -- A single indexed witness opens either kind of staged result.
-def Staged (s : Nat) (P : Sort u) := N1.PropWitness.{_,0} s → P
+def Staged (s : Nat) (P : Sort u) := (_ : (N1.PropWitness s : Type)) → P
 def Staged.mk {s : Nat} {P : Sort u} (p : P) : Staged s P := fun _ => p
 def Staged.proof {s : Nat} {P : Sort u} (p : Staged s P) : P := p N1.PropWitness.witness
 def Staged.prop {s : Nat} {P : Prop} (_ : Staged s P) : Prop := P
 
-def N1.atStage.{u} (s : Nat) {P : Type u} (p : P) : Staged s P := Staged.mk p
+def N1.atStage (s : Nat) {P : Type u} (p : P) : Staged s P := Staged.mk p
 
 /-! ### Projections and structural induction -/
 
 def N1.fst {A : Type u} {B : A → Type v} (p : Sigma A B) := p.1
 def N1.snd {A : Type u} {B : A → Type v} (p : Sigma A B) := p.2
 
-def N1.empty_elim.{mu} (C : Type mu) (e : N1.Empty) : C :=
+def N1.empty_elim (C : Type mu) (e : N1.Empty) : C :=
   False.elim e.2
 
-def N1.unit_ind.{mu} (motive : N1.Unit -> Type mu) (s : N1.Unit) (bc : motive N1.Unit.tt) : motive s :=
+def N1.unit_ind (motive : N1.Unit -> Type mu) (s : N1.Unit) (bc : motive N1.Unit.tt) : motive s :=
   Cycle.single (P := motive) bc s
 
-def N1.nat_ind.{mu} (motive : Nat -> Type mu) (s : Nat) (zc : motive Nat.zero) (sc : (k : Nat) -> motive k -> motive (Nat.succ k)) : motive s :=
+def N1.nat_ind (motive : Nat -> Type mu) (s : Nat) (zc : motive Nat.zero) (sc : (k : Nat) -> motive k -> motive (Nat.succ k)) : motive s :=
   Nat.rec (motive := motive) zc sc s
 
-def N1.ULift.down {A : Type u} (x : N1.ULift.{u,v} A) : A := x.2
+def N1.ULift.down {A : Type u} (x : N1.ULift A) : A := x.2
 
-def N1.ULift.cases {A : Type u} {P : N1.ULift.{u,v} A → Sort w}
-    (f : (a : A) → P (.up a)) (x : N1.ULift.{u,v} A) : P x :=
+def N1.ULift.cases {A : Type u} {P : (_ : (N1.ULift A : Type (max u v))) → Sort w}
+    (f : (a : A) → P (.up a)) (x : N1.ULift A) : P x :=
   Cycle.single (P := fun t => P ⟨t, x.2⟩) (f x.2) x.1
 
 -- The state of 2 selects the summand. Each summand has a single copy of its value.
 def N1.Sum.cases {A : Type u} {B : Type v} {P : N1.Sum A B → Sort w}
     (left : (a : A) → P (.inl a)) (right : (b : B) → P (.inr b)) (x : N1.Sum A B) : P x :=
-  θ.casesOn x.1 (motive := fun s => (value : s.choose (N1.ULift.{u,v} A) (N1.ULift.{v,u} B)) → P ⟨s, value⟩)
+  θ.casesOn x.1 (motive := fun s => (value : s.choose (N1.ULift A : Type (max u v)) (N1.ULift B : Type (max v u))) → P ⟨s, value⟩)
     (N1.ULift.cases left) (N1.ULift.cases right) x.2
 
 def N1.Sum.fold {A : Type u} {B : Type v} {C : Sort w} (x : N1.Sum A B) (left : A → C) (right : B → C) : C :=
   N1.Sum.cases (P := fun _ => C) left right x
 
-def N1.sum_ind.{mu, mv, mw} {A : Type mu} {B : Type mv} (motive : N1.Sum A B -> Type mw) (s : N1.Sum A B)
+def N1.sum_ind {A : Type mu} {B : Type mv} (motive : N1.Sum A B -> Type mw) (s : N1.Sum A B)
     (lf : (a : A) -> motive (N1.Sum.inl a)) (rf : (b : B) -> motive (N1.Sum.inr b)) : motive s :=
   N1.Sum.cases (P := motive) lf rf s
 
-def N1.eq_ind.{mu, mv} (A : Type mu) (x : A) (motive : (y : A) -> N1.Eq A x y -> Type mv)
+def N1.eq_ind (A : Type mu) (x : A) (motive : (y : A) -> N1.Eq A x y -> Type mv)
     (base : motive x (@N1.Eq.refl A x)) (y : A) (pf : N1.Eq A x y) : motive y pf :=
   Cycle.single (P := fun t => motive y ⟨t, pf.2⟩)
     (pf.2.rec (motive := fun y h => motive y (N1.PropLift.mk h)) base) pf.1
 
-def N1.reverse.{u} {A : Type u} {x y : A} (h : N1.Eq A x y) : N1.Eq A y x :=
+def N1.reverse {A : Type u} {x y : A} (h : N1.Eq A x y) : N1.Eq A y x :=
   N1.eq_ind A x (fun z _ => N1.Eq A z x) N1.Eq.refl y h
 
-def N1.mapEq.{u, v} {A : Type u} {B : Type v} (f : A → B) {x y : A} (h : N1.Eq A x y) : N1.Eq B (f x) (f y) :=
+def N1.mapEq {A : Type u} {B : Type v} (f : A → B) {x y : A} (h : N1.Eq A x y) : N1.Eq B (f x) (f y) :=
   N1.eq_ind A x (fun z _ => N1.Eq B (f x) (f z)) N1.Eq.refl y h
 
-def N1.chain.{u} {A : Type u} {x y z : A} (h : N1.Eq A x y) (k : N1.Eq A y z) : N1.Eq A x z :=
+def N1.chain {A : Type u} {x y z : A} (h : N1.Eq A x y) (k : N1.Eq A y z) : N1.Eq A x z :=
   N1.eq_ind A y (fun t _ => N1.Eq A x t) h z k
 
 /-! ## 4. Sparse Multivariate Binary-Integer Polynomials (`IntPoly`) & `QPoly` -/
@@ -2489,14 +2489,14 @@ def verify_sos_ge (vars : PNat -> QRat) (lhs rhs : HQExpr)
       (HQExpr.sound vars (HQExpr.sub lhs rhs)).left
   QRat.le_of_sub_nonneg (QRat.le_congr (QRat.eqv_refl _) hgoal_eqv hrhs_nn)
 
-def Polar.{u} : Type (u + 1) :=
+def Polar : Type (u + 1) :=
   Sigma (Type u) fun P => Sigma (Type u) fun R => P → R → N1.Empty
 
 /-! ## Constructive arithmetic and proof by reflection -/
 
-def Refutation.{u} (P : Type u) := P → N1.Empty
+def Refutation (P : Type u) := P → N1.Empty
 
-def Not0 := Refutation.{0}
+def Not0 : Type → Type := Refutation
 
 def one_nat : Nat :=
   1
@@ -2668,13 +2668,13 @@ def succ_inj_sym : (a : Nat) -> (b : Nat) -> N1.Eq Nat (Nat.succ a) (Nat.succ b)
 def succ_inj_sym_staged := N1.atStage 8 succ_inj_sym
 
 -- [PROVED | CertMLTT | U(0)] finite_no_self_succ
-def finite_no_self_succ : (n : Nat) -> Refutation.{0} (N1.Eq Nat (Nat.succ n) n) :=
+def finite_no_self_succ : (n : Nat) -> Refutation (N1.Eq Nat (Nat.succ n) n) :=
   fun n =>
-    N1.nat_ind (fun (k : Nat) => Refutation.{0} (N1.Eq Nat (Nat.succ k) k)) n
+    N1.nat_ind (fun (k : Nat) => Refutation (N1.Eq Nat (Nat.succ k) k)) n
         (fun (h0 : N1.Eq Nat 1 0) => N1.eq_ind Nat 0
           (fun (y : Nat) (_ : N1.Eq Nat 0 y) => is_zero y) N1.Unit.tt 1
           (N1.reverse h0))
-        (fun (k : Nat) (ih : (fun (k1 : Nat) => Refutation.{0} (N1.Eq Nat (Nat.succ k1) k1)) k)
+        (fun (k : Nat) (ih : (fun (k1 : Nat) => Refutation (N1.Eq Nat (Nat.succ k1) k1)) k)
           (hsk : N1.Eq Nat (Nat.succ (Nat.succ k)) (Nat.succ k)) => ih
           (succ_inj_sym (Nat.succ k) k hsk))
 
@@ -4622,20 +4622,20 @@ def PolynomialReflection_witness : PolynomialReflection :=
 
 def PolynomialReflection_witness_staged := N1.atStage 8 PolynomialReflection_witness
 
--- Constructive bijection / cardinal isomorphism `Iso.{u}(A, B)` across ALL universes `u`:
-def Iso.{nu_u} : Type nu_u -> Type nu_u -> Type nu_u :=
+-- Constructive bijection / cardinal isomorphism `Iso(A, B)` across ALL universes `u`:
+def Iso : Type nu_u -> Type nu_u -> Type nu_u :=
   fun A B =>
     Sigma (A -> B)
         (fun (to : A -> B) => Sigma (B -> A)
           (fun (v_from : B -> A) => N1.Pair ((a : A) -> N1.Eq A (v_from (to a)) a)
             ((b : B) -> N1.Eq B (to (v_from b)) b)))
 
-def Equivalent.{u,v} (A : Type u) (B : Type v) := N1.Pair (A → B) (B → A)
+def Equivalent (A : Type u) (B : Type v) := N1.Pair (A → B) (B → A)
 
-def nno_rec.{u} (X : Type u) (z : X) (step : X → X) (n : Nat) : X :=
+def nno_rec (X : Type u) (z : X) (step : X → X) (n : Nat) : X :=
   N1.nat_ind (fun _ => X) n z (fun _ x => step x)
 
-def nno_universal.{u} (X : Type u) (z : X) (step : X → X) :
+def nno_universal (X : Type u) (z : X) (step : X → X) :
     Sigma (Nat → X) fun f => N1.Pair (N1.Eq X (f 0) z)
       (N1.Pair ((n : Nat) → N1.Eq X (f (Nat.succ n)) (step (f n)))
         ((g : Nat → X) → N1.Eq X (g 0) z → ((n : Nat) → N1.Eq X (g (Nat.succ n)) (step (g n))) →
@@ -4652,7 +4652,7 @@ def position_period (s : θ) (n : Nat) :
     N1.Eq θ (nno_rec θ s ε (Nat.succ (Nat.succ n))) (nno_rec θ s ε n) :=
   epsilon_twice (nno_rec θ s ε n)
 
-def polarity_basis.{u} (P : θ → Type u) (closed : (s : θ) → P s → P (ε s)) :
+def polarity_basis (P : θ → Type u) (closed : (s : θ) → P s → P (ε s)) :
     Equivalent ((s : θ) → P s) (P .τ) :=
   ⟨fun all => all .τ, fun seed => θ.cases seed (closed .τ seed)⟩
 
@@ -4663,7 +4663,7 @@ def Rooms.head {A : Type} : N1.Sum N1.Unit A := N1.Sum.inl N1.Unit.tt
 
 def Rooms.tail {A : Type} (a : A) : N1.Sum N1.Unit A := N1.Sum.inr a
 
-def Rooms.cases.{u} {A : Type} (P : N1.Sum N1.Unit A → Type u) (x : N1.Sum N1.Unit A)
+def Rooms.cases {A : Type} (P : N1.Sum N1.Unit A → Type u) (x : N1.Sum N1.Unit A)
     (h : P Rooms.head) (t : (a : A) → P (Rooms.tail a)) : P x :=
   N1.sum_ind P x (fun w => N1.unit_ind (fun v => P (N1.Sum.inl v)) w h) t
 
@@ -4731,8 +4731,8 @@ def hilbert_hotel_iso_staged := N1.atStage 8 hilbert_hotel_iso
 
 -- [PROVED | CertMLTT | U(1)] disprove_cardinal_cancellation
 def disprove_cardinal_cancellation :
-    Refutation.{1}
-        ((X : Type 0) -> Refutation.{0} (Iso.{0} (N1.Sum N1.Unit X) X)) :=
+    Refutation
+        ((X : Type 0) -> Refutation (Iso (N1.Sum N1.Unit X) X)) :=
   fun cancel_all => cancel_all Nat hilbert_hotel_iso
 
 def disprove_cardinal_cancellation_staged := N1.atStage 8 disprove_cardinal_cancellation
@@ -5736,12 +5736,12 @@ def polarized_dn_completeness : (P : Type 0) -> Not0
     h (@N1.Sum.inr P (Not0 P) (fun (p : P) => h (@N1.Sum.inl P (Not0 P) p)))
 
 def CompassPinch_U0 : Type 0 :=
-  N1.Pair (N1.PropLift.{0} prime_norm_multiplicative_staged.prop)
+  N1.Pair (N1.PropLift prime_norm_multiplicative_staged.prop)
       (N1.Pair
-        (N1.PropLift.{0} ascending_worm_beats_swapped_compass_by_16_staged.prop)
-        (N1.Pair (N1.PropLift.{0} pinch_16d_norm_explode_staged.prop)
-          (N1.Pair (N1.PropLift.{0} pinch_8d_assoc_explode_staged.prop)
-            (N1.PropLift.{0} lyapunov_4d_exact_split_staged.prop))))
+        (N1.PropLift ascending_worm_beats_swapped_compass_by_16_staged.prop)
+        (N1.Pair (N1.PropLift pinch_16d_norm_explode_staged.prop)
+          (N1.Pair (N1.PropLift pinch_8d_assoc_explode_staged.prop)
+            (N1.PropLift lyapunov_4d_exact_split_staged.prop))))
 
 def compass_pinch_witness : CompassPinch_U0 :=
   ⟨N1.PropLift.mk prime_norm_multiplicative_staged.proof,
@@ -5766,67 +5766,67 @@ def ftn_theorem :
 
 def ftn_theorem_staged := N1.atStage 4 ftn_theorem
 
-def NPos.{u} (X : Polar.{u}) := N1.fst X
-def NNeg.{u} (X : Polar.{u}) := N1.fst (N1.snd X)
-def NClash.{u} (X : Polar.{u}) : NPos X → NNeg X → N1.Empty := N1.snd (N1.snd X)
+def NPos (X : Polar) := N1.fst X
+def NNeg (X : Polar) := N1.fst (N1.snd X)
+def NClash (X : Polar) : NPos X → NNeg X → N1.Empty := N1.snd (N1.snd X)
 
-def signedPoint.{u} (P F : Type u) (reject : F → N1.Empty) (s : Option θ) : Polar.{u} :=
+def signedPoint (P F : Type u) (reject : F → N1.Empty) (s : Option θ) : Polar :=
   let side (t : Option θ) := bySign t F F P
   let clash : (t : Option θ) → side t → side (Option.map ε t) → N1.Empty :=
     θ.phases (fun p _ => reject p) (fun _ r => reject r) (fun p _ => reject p)
   ⟨side s, ⟨side (Option.map ε s), clash s⟩⟩
 
-def ofPolarity.{u} : Option θ → Polar.{u} :=
-  signedPoint (N1.ULift.{0,u} N1.Unit) (N1.ULift.{0,u} N1.Empty) N1.ULift.down
+def ofPolarity : Option θ → Polar :=
+  signedPoint (N1.ULift N1.Unit) (N1.ULift N1.Empty) N1.ULift.down
 
 def groundPoint := signedPoint N1.Unit N1.Empty id
 
-def Morphism.{u} (X Y : Polar.{u}) : Type u :=
+def Morphism (X Y : (Polar : Type (u+1))) : Type u :=
   Sigma (NPos X → NPos Y) fun f =>
     Sigma (NNeg Y → NNeg X) fun g =>
       (p : NPos X) → (r : NNeg Y) → N1.Eq N1.Empty (NClash Y (f p) r) (NClash X p (g r))
 
-def morphism.{u} {X Y : Polar.{u}} (f : NPos X → NPos Y) (g : NNeg Y → NNeg X) :
+def morphism {X Y : Polar} (f : NPos X → NPos Y) (g : NNeg Y → NNeg X) :
     Morphism X Y :=
   ⟨f, ⟨g, fun p r => N1.empty_elim _ (NClash Y (f p) r)⟩⟩
 
-def DN.{u} (P : Type u) := Refutation (Refutation P)
+def DN (P : Type u) := Refutation (Refutation P)
 
-def NTop : Polar.{0} := groundPoint (some .τ)
+def NTop : Polar := groundPoint (some .τ)
 
-def NDual.{u} (X : Polar.{u}) : Polar.{u} :=
+def NDual (X : Polar) : Polar :=
   ⟨NNeg X, ⟨NPos X, fun r p => NClash X p r⟩⟩
 
-def NTensor.{u} (X Y : Polar.{u}) : Polar.{u} :=
+def NTensor (X Y : (Polar : Type (u+1))) : Polar :=
   ⟨N1.Pair (NPos X) (NPos Y), ⟨N1.Sum (NNeg X) (NNeg Y), fun p =>
     N1.Sum.cases (NClash X p.1) (NClash Y p.2)⟩⟩
 
-def NId.{u} (X : Polar.{u}) : Morphism X X :=
+def NId (X : Polar) : Morphism X X :=
   ⟨id, ⟨id, fun _ _ => N1.Eq.refl⟩⟩
 
-def NId_staged.{u} := N1.atStage 6 NId.{u}
+def NId_staged := N1.atStage 6 NId
 
-def NComp.{u} (X Y Z : Polar.{u}) (f : Morphism X Y) (g : Morphism Y Z) : Morphism X Z :=
+def NComp (X Y Z : Polar) (f : Morphism X Y) (g : Morphism Y Z) : Morphism X Z :=
   ⟨fun p => N1.fst g (N1.fst f p),
    ⟨fun r => N1.fst (N1.snd f) (N1.fst (N1.snd g) r),
     fun p r => N1.chain (N1.snd (N1.snd g) (N1.fst f p) r)
       (N1.snd (N1.snd f) p (N1.fst (N1.snd g) r))⟩⟩
 
-def NComp_staged.{u} := N1.atStage 6 NComp.{u}
+def NComp_staged := N1.atStage 6 NComp
 
-def NDualMap.{u} (X Y : Polar.{u}) (m : Morphism X Y) : Morphism (NDual Y) (NDual X) :=
+def NDualMap (X Y : Polar) (m : Morphism X Y) : Morphism (NDual Y) (NDual X) :=
   ⟨N1.fst (N1.snd m), ⟨N1.fst m, fun r p => N1.reverse (N1.snd (N1.snd m) p r)⟩⟩
 
-def NDualMap_staged.{u} := N1.atStage 6 NDualMap.{u}
+def NDualMap_staged := N1.atStage 6 NDualMap
 
-def Lift.{u} (X : Polar.{u}) : Polar.{u+1} :=
+def Lift (X : (Polar : Type (u+1))) : Polar :=
   ⟨N1.Pair (Type u) (NPos X), ⟨N1.Pair (Type u) (NNeg X),
     fun p r => NClash X (N1.snd p) (N1.snd r)⟩⟩
 
 def StageAdd := add
 def StageLT := LT
 
-def StageGuard.{u} (s t : Nat) (X : Polar.{u}) : Polar.{u} :=
+def StageGuard (s t : Nat) (X : Polar) : Polar :=
   ⟨N1.Pair (StageLT s t) (NPos X), ⟨N1.Sum (Refutation (StageLT s t)) (NNeg X), fun p =>
     N1.Sum.cases (fun deny => deny p.1) (NClash X p.2)⟩⟩
 
@@ -5843,114 +5843,114 @@ def StageGuard_irreflexive_staged := N1.atStage 6 StageGuard_irreflexive
 
 def NZero := NDual NTop
 
-def NPlus.{u} (X Y : Polar.{u}) := NDual (NTensor (NDual X) (NDual Y))
+def NPlus (X Y : Polar) := NDual (NTensor (NDual X) (NDual Y))
 
-def Lift_commutes_dual.{u} (X : Polar.{u}) :
+def Lift_commutes_dual (X : Polar) :
     N1.Pair (N1.Eq (Type (u+1)) (NPos (Lift (NDual X))) (NPos (NDual (Lift X))))
             (N1.Eq (Type (u+1)) (NNeg (Lift (NDual X))) (NNeg (NDual (Lift X)))) :=
   ⟨N1.Eq.refl, N1.Eq.refl⟩
 
-def Lift_commutes_dual_staged.{u} := N1.atStage 6 Lift_commutes_dual.{u}
+def Lift_commutes_dual_staged := N1.atStage 6 Lift_commutes_dual
 
-def NBuild.{u} (X Y : Polar.{u}) (m : Morphism X Y) (stable : DN (NPos Y) → NPos Y)
+def NBuild (X Y : Polar) (m : Morphism X Y) (stable : DN (NPos Y) → NPos Y)
     (h : DN (NPos X)) : NPos Y :=
   stable (fun deny => h (fun p => deny (N1.fst m p)))
 
-def NBuild_staged.{u} := N1.atStage 6 NBuild.{u}
+def NBuild_staged := N1.atStage 6 NBuild
 
-def NKill.{u} (X Y : Polar.{u}) (m : Morphism X Y) (h : DN (NPos X)) : Refutation (NNeg Y) :=
+def NKill (X Y : Polar) (m : Morphism X Y) (h : DN (NPos X)) : Refutation (NNeg Y) :=
   fun r => h (fun p => NClash Y (N1.fst m p) r)
 
-def NKill_staged.{u} := N1.atStage 6 NKill.{u}
+def NKill_staged := N1.atStage 6 NKill
 
 def tau_of_not_pi : (b : θ) → Refutation (N1.Eq θ b .π) → N1.Eq θ b .τ :=
   θ.cases (fun _ => N1.Eq.refl) (fun deny => N1.empty_elim _ (deny N1.Eq.refl))
 
-def unrefutable_u0_proves_pi01.{u} (check : Nat → θ) (R : Type u)
+def unrefutable_u0_proves_pi01 (check : Nat → θ) (R : Type u)
     (refute : Sigma Nat (fun n => N1.Eq θ (check n) .π) → R)
     (deny : Refutation R) (n : Nat) : N1.Eq θ (check n) .τ :=
   tau_of_not_pi (check n) (fun h => deny (refute ⟨n, h⟩))
 
-def unrefutable_u0_proves_pi01_staged.{u} := N1.atStage 6 unrefutable_u0_proves_pi01.{u}
+def unrefutable_u0_proves_pi01_staged := N1.atStage 6 unrefutable_u0_proves_pi01
 
-def IsEmptyObj.{u} (X : Polar.{u}) := N1.Pair (Refutation (NPos X)) (Refutation (NNeg X))
-def IsPosOnly.{u} (X : Polar.{u}) := Refutation (NNeg X)
+def IsEmptyObj (X : Polar) := N1.Pair (Refutation (NPos X)) (Refutation (NNeg X))
+def IsPosOnly (X : Polar) := Refutation (NNeg X)
 
-def IsSubSing.{u} (X : Polar.{u}) :=
+def IsSubSing (X : Polar) :=
   N1.Pair ((a b : NPos X) → N1.Eq (NPos X) a b) ((a b : NNeg X) → N1.Eq (NNeg X) a b)
 
-def NDual_involution.{u} : (X : Polar.{u}) → N1.Eq Polar (NDual (NDual X)) X
+def NDual_involution : (X : Polar) → N1.Eq Polar (NDual (NDual X)) X
   | ⟨_, ⟨_, _⟩⟩ => N1.Eq.refl
 
-def LiftHom.{u} {X Y : Polar.{u}} (f : Morphism X Y) : Morphism (Lift X) (Lift Y) :=
+def LiftHom {X Y : Polar} (f : Morphism X Y) : Morphism (Lift X) (Lift Y) :=
   morphism (fun p => ⟨N1.fst p, N1.fst f (N1.snd p)⟩)
     (fun r => ⟨N1.fst r, N1.fst (N1.snd f) (N1.snd r)⟩)
 
-def SameMap.{u} {X Y : Polar.{u}} (f g : Morphism X Y) :=
+def SameMap {X Y : Polar} (f g : Morphism X Y) :=
   N1.Pair ((x : NPos X) → N1.Eq (NPos Y) (N1.fst f x) (N1.fst g x))
     ((r : NNeg Y) → N1.Eq (NNeg X) (N1.fst (N1.snd f) r) (N1.fst (N1.snd g) r))
 
-def NTop_terminal (X : Polar.{0}) : Morphism X NTop :=
+def NTop_terminal (X : Polar) : Morphism X NTop :=
   morphism (fun _ => N1.Unit.tt) (N1.empty_elim _)
 
-def NZero_initial (X : Polar.{0}) : Morphism NZero X :=
+def NZero_initial (X : Polar) : Morphism NZero X :=
   NDualMap _ _ (NTop_terminal (NDual X))
 
-def NTop_unique {X : Polar.{0}} (f : Morphism X NTop) : SameMap f (NTop_terminal X) :=
+def NTop_unique {X : Polar} (f : Morphism X NTop) : SameMap f (NTop_terminal X) :=
   ⟨fun x => N1.unit_ind (fun u => N1.Eq N1.Unit u N1.Unit.tt) (N1.fst f x) N1.Eq.refl,
    fun e => N1.empty_elim _ e⟩
 
-def NZero_unique {X : Polar.{0}} (f : Morphism NZero X) : SameMap f (NZero_initial X) :=
+def NZero_unique {X : Polar} (f : Morphism NZero X) : SameMap f (NZero_initial X) :=
   let h := NTop_unique (NDualMap _ _ f)
   ⟨N1.snd h, N1.fst h⟩
 
-def NLeft.{u} (X Y : Polar.{u}) : Morphism (NTensor X Y) X :=
+def NLeft (X Y : Polar) : Morphism (NTensor X Y) X :=
   morphism (fun p => N1.fst p) N1.Sum.inl
 
-def NRight.{u} (X Y : Polar.{u}) : Morphism (NTensor X Y) Y :=
+def NRight (X Y : Polar) : Morphism (NTensor X Y) Y :=
   morphism (fun p => N1.snd p) N1.Sum.inr
 
-def NPair.{u} {Z X Y : Polar.{u}} (f : Morphism Z X) (g : Morphism Z Y) :
+def NPair {Z X Y : Polar} (f : Morphism Z X) (g : Morphism Z Y) :
     Morphism Z (NTensor X Y) :=
   morphism (fun x => ⟨N1.fst f x, N1.fst g x⟩)
     (N1.Sum.cases (N1.fst (N1.snd f)) (N1.fst (N1.snd g)))
 
-def NPair_beta.{u} {Z X Y : Polar.{u}} (f : Morphism Z X) (g : Morphism Z Y) :
+def NPair_beta {Z X Y : Polar} (f : Morphism Z X) (g : Morphism Z Y) :
     N1.Pair (SameMap (NComp _ _ _ (NPair f g) (NLeft X Y)) f)
             (SameMap (NComp _ _ _ (NPair f g) (NRight X Y)) g) :=
   ⟨⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩, ⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩⟩
 
-def N1.pair_ext.{u} {A B : Type u} : (p q : N1.Pair A B) →
+def N1.pair_ext {A B : Type u} : (p q : N1.Pair A B) →
     N1.Eq A (N1.fst p) (N1.fst q) → N1.Eq B (N1.snd p) (N1.snd q) → N1.Eq (N1.Pair A B) p q
   | ⟨_, _⟩, ⟨_, _⟩, h, k => N1.PropLift.mk (congrArg2 Prod.mk h.2 k.2)
 
-def NPair_unique.{u} {Z X Y : Polar.{u}} (h : Morphism Z (NTensor X Y))
+def NPair_unique {Z X Y : Polar} (h : Morphism Z (NTensor X Y))
     (f : Morphism Z X) (g : Morphism Z Y)
     (l : SameMap (NComp _ _ _ h (NLeft X Y)) f)
     (r : SameMap (NComp _ _ _ h (NRight X Y)) g) : SameMap h (NPair f g) :=
   ⟨fun x => N1.pair_ext _ _ (N1.fst l x) (N1.fst r x),
    N1.Sum.cases (N1.snd l) (N1.snd r)⟩
 
-def NTensorMap.{u} {X Y A B : Polar.{u}} (f : Morphism X A) (g : Morphism Y B) :
+def NTensorMap {X Y A B : Polar} (f : Morphism X A) (g : Morphism Y B) :
     Morphism (NTensor X Y) (NTensor A B) :=
   NPair (NComp _ _ _ (NLeft X Y) f) (NComp _ _ _ (NRight X Y) g)
 
-def NInl.{u} (X Y : Polar.{u}) : Morphism X (NPlus X Y) :=
+def NInl (X Y : Polar) : Morphism X (NPlus X Y) :=
   NDualMap _ _ (NLeft (NDual X) (NDual Y))
 
-def NInr.{u} (X Y : Polar.{u}) : Morphism Y (NPlus X Y) :=
+def NInr (X Y : Polar) : Morphism Y (NPlus X Y) :=
   NDualMap _ _ (NRight (NDual X) (NDual Y))
 
-def NCopair.{u} {Z X Y : Polar.{u}} (f : Morphism X Z) (g : Morphism Y Z) :
+def NCopair {Z X Y : Polar} (f : Morphism X Z) (g : Morphism Y Z) :
     Morphism (NPlus X Y) Z :=
   NDualMap _ _ (NPair (NDualMap _ _ f) (NDualMap _ _ g))
 
-def NCopair_beta.{u} {Z X Y : Polar.{u}} (f : Morphism X Z) (g : Morphism Y Z) :
+def NCopair_beta {Z X Y : Polar} (f : Morphism X Z) (g : Morphism Y Z) :
     N1.Pair (SameMap (NComp _ _ _ (NInl X Y) (NCopair f g)) f)
             (SameMap (NComp _ _ _ (NInr X Y) (NCopair f g)) g) :=
   ⟨⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩, ⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩⟩
 
-def NCopair_unique.{u} {Z X Y : Polar.{u}} (h : Morphism (NPlus X Y) Z)
+def NCopair_unique {Z X Y : Polar} (h : Morphism (NPlus X Y) Z)
     (f : Morphism X Z) (g : Morphism Y Z)
     (l : SameMap (NComp _ _ _ (NInl X Y) h) f)
     (r : SameMap (NComp _ _ _ (NInr X Y) h) g) : SameMap h (NCopair f g) :=
@@ -5960,31 +5960,31 @@ def NCopair_unique.{u} {Z X Y : Polar.{u}} (h : Morphism (NPlus X Y) Z)
 
 def IsPosOnly.top : IsPosOnly NTop := id
 
-def IsPosOnly.tensor.{u} {X Y : Polar.{u}} (hx : IsPosOnly X) (hy : IsPosOnly Y) :
+def IsPosOnly.tensor {X Y : Polar} (hx : IsPosOnly X) (hy : IsPosOnly Y) :
     IsPosOnly (NTensor X Y) := N1.Sum.cases hx hy
 
-def IsEmptyObj.dual.{u} {X : Polar.{u}} (h : IsEmptyObj X) : IsEmptyObj (NDual X) :=
+def IsEmptyObj.dual {X : Polar} (h : IsEmptyObj X) : IsEmptyObj (NDual X) :=
   ⟨N1.snd h, N1.fst h⟩
 
-def IsEmptyObj.tensor.{u} {X Y : Polar.{u}} (hx : IsEmptyObj X) (hy : IsEmptyObj Y) :
+def IsEmptyObj.tensor {X Y : Polar} (hx : IsEmptyObj X) (hy : IsEmptyObj Y) :
     IsEmptyObj (NTensor X Y) :=
   ⟨fun p => N1.fst hx (N1.fst p), IsPosOnly.tensor (X := X) (Y := Y) (N1.snd hx) (N1.snd hy)⟩
 
 def IsSubSing.top : IsSubSing NTop :=
   ⟨Cycle.single (Cycle.single N1.Eq.refl), fun e _ => N1.empty_elim _ e⟩
 
-def IsSubSing.dual.{u} {X : Polar.{u}} (h : IsSubSing X) : IsSubSing (NDual X) :=
+def IsSubSing.dual {X : Polar} (h : IsSubSing X) : IsSubSing (NDual X) :=
   ⟨N1.snd h, N1.fst h⟩
 
-def NComp_unit_left.{u} {X Y : Polar.{u}} (f : Morphism X Y) :
+def NComp_unit_left {X Y : Polar} (f : Morphism X Y) :
     SameMap (NComp _ _ _ (NId X) f) f :=
   ⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩
 
-def NComp_unit_right.{u} {X Y : Polar.{u}} (f : Morphism X Y) :
+def NComp_unit_right {X Y : Polar} (f : Morphism X Y) :
     SameMap (NComp _ _ _ f (NId Y)) f :=
   ⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩
 
-def NComp_assoc.{u} {W X Y Z : Polar.{u}} (f : Morphism W X) (g : Morphism X Y) (h : Morphism Y Z) :
+def NComp_assoc {W X Y Z : Polar} (f : Morphism W X) (g : Morphism X Y) (h : Morphism Y Z) :
     SameMap (NComp _ _ _ (NComp _ _ _ f g) h) (NComp _ _ _ f (NComp _ _ _ g h)) :=
   ⟨fun _ => N1.Eq.refl, fun _ => N1.Eq.refl⟩
 
@@ -5996,10 +5996,10 @@ def signLE_reverse {s t : Option θ} : signLE s t → signLE (Option.map ε t) (
     (N1.Sum.cases (fun h => .inr (.inl (N1.reverse (N1.mapEq (Option.map ε) h))))
       (fun h => .inl (N1.mapEq (Option.map ε) h)))
 
-def rejectPoint.{u} : N1.ULift.{0,u} N1.Empty → N1.Empty := N1.ULift.down
+def rejectPoint : N1.ULift N1.Empty → N1.Empty := N1.ULift.down
 
-def pointLE.{u} : (s t : Option θ) → Morphism.{u} (ofPolarity s) (ofPolarity t) → signLE s t :=
-  let unit := N1.ULift.up.{0,u} N1.Unit.tt
+def pointLE : (s t : Option θ) → Morphism (ofPolarity s) (ofPolarity t) → signLE s t :=
+  let unit := N1.ULift.up N1.Unit.tt
   θ.phases
     (θ.phases (fun _ => .inr (.inl N1.Eq.refl)) (fun _ => .inr (.inr N1.Eq.refl))
       (fun m => N1.empty_elim _ (rejectPoint (m.2.1 unit))))
@@ -6007,18 +6007,18 @@ def pointLE.{u} : (s t : Option θ) → Morphism.{u} (ofPolarity s) (ofPolarity 
       (fun m => N1.empty_elim _ (rejectPoint (m.1 unit))))
     (fun _ _ => .inl N1.Eq.refl)
 
-def realizeLE.{u} (s t : Option θ) : signLE s t → Morphism.{u} (ofPolarity s) (ofPolarity t) :=
-  let unit := N1.ULift.up.{0,u} N1.Unit.tt
+def realizeLE (s t : Option θ) : signLE s t → Morphism (ofPolarity s) (ofPolarity t) :=
+  let unit := N1.ULift.up N1.Unit.tt
   N1.Sum.cases
-    (fun e => N1.eq_ind (Option θ) (some .π) (fun a _ => Morphism.{u} (ofPolarity a) (ofPolarity t))
+    (fun e => N1.eq_ind (Option θ) (some .π) (fun a _ => Morphism (ofPolarity a) (ofPolarity t))
       (morphism (fun e => N1.empty_elim _ (rejectPoint e)) (fun _ => unit)) s (N1.reverse e))
     (N1.Sum.cases
-      (fun e => N1.eq_ind (Option θ) s (fun a _ => Morphism.{u} (ofPolarity s) (ofPolarity a)) (NId _) t e)
-      (fun e => N1.eq_ind (Option θ) (some .τ) (fun a _ => Morphism.{u} (ofPolarity s) (ofPolarity a))
+      (fun e => N1.eq_ind (Option θ) s (fun a _ => Morphism (ofPolarity s) (ofPolarity a)) (NId _) t e)
+      (fun e => N1.eq_ind (Option θ) (some .τ) (fun a _ => Morphism (ofPolarity s) (ofPolarity a))
         (morphism (fun _ => unit) (fun e => N1.empty_elim _ (rejectPoint e))) t (N1.reverse e)))
 
-def point_morphism.{u} (s t : Option θ) :
-    Equivalent (Morphism.{u} (ofPolarity s) (ofPolarity t)) (signLE s t) :=
+def point_morphism (s t : Option θ) :
+    Equivalent (Morphism (ofPolarity s) (ofPolarity t)) (signLE s t) :=
   ⟨pointLE s t, realizeLE s t⟩
 
 def tau_ne_pi (h : N1.Eq θ .τ .π) : N1.Empty :=
@@ -6062,8 +6062,8 @@ def N_generators_irreducible :
 
 def N_generators_irreducible_staged := N1.atStage 6 N_generators_irreducible
 
-def N_U.{nu_u} : Polar.{max 1 (nu_u + 1)} :=
-  ⟨Type nu_u, ⟨Refutation.{max 1 (nu_u + 1)} (Type nu_u), fun A nA => nA A⟩⟩
+def N_U : (Polar : Type (nu_u + 2)) :=
+  ⟨Type nu_u, ⟨Refutation (Type nu_u), fun A nA => nA A⟩⟩
 
 -- A positive gap is exactly the evidence needed to move a result forward.
 def Staged.reflect {s t : Nat} {P : Sort u} (_ : StageLT s t) (p : Staged s P) : Staged t P :=
@@ -6072,15 +6072,15 @@ def Staged.reflect {s t : Nat} {P : Sort u} (_ : StageLT s t) (p : Staged s P) :
 def asLater {s t : Nat} : StageLT s t → LE (Nat.succ s) t
   | ⟨g, h⟩ => ⟨g, N1.chain (add_succ_r g s) h⟩
 
-def Binding.{u} {s : Nat} {P : Type u} (t : Nat) (p : Staged s P) :=
+def Binding {s : Nat} {P : Type u} (t : Nat) (p : Staged s P) :=
   Sigma (StageLT s t) fun later =>
     N1.Eq P (Staged.proof (Staged.reflect later p)) (Staged.proof p)
 
-def binding_exact.{u} {s : Nat} {P : Type u} (t : Nat) (p : Staged s P) :
+def binding_exact {s : Nat} {P : Type u} (t : Nat) (p : Staged s P) :
     Equivalent (Binding t p) (StageLT s t) :=
   ⟨fun bound => N1.fst bound, fun gap => ⟨gap, N1.Eq.refl⟩⟩
 
-def testify.{i} {s t : Nat} {P : Type i} (gap : StageLT s t) (p : Staged s P) :
+def testify {s t : Nat} {P : Type i} (gap : StageLT s t) (p : Staged s P) :
     N1.Pair (StageLT s t) (Staged t P) :=
   ⟨gap, Staged.reflect gap p⟩
 
@@ -6101,61 +6101,61 @@ def ftn1_root : N1.Pair CompassPinch_U0
   Staged.proof ftn1_root_staged
 
 -- [PROVED | CertReflected] hq_compass from ftn2_compass_sos (Stage 5 -> Stage 6)
-def hq_compass_staged : Staged 6 (N1.PropLift.{0} ftn2_compass_sos_staged.prop) :=
+def hq_compass_staged : Staged 6 (N1.PropLift ftn2_compass_sos_staged.prop : Type) :=
   Staged.reflect (s := 5) (t := 6) ⟨0, N1.Eq.refl⟩
       (Staged.mk (N1.PropLift.mk ftn2_compass_sos_staged.proof))
 
-def hq_compass : N1.PropLift.{0} ftn2_compass_sos_staged.prop :=
+def hq_compass : (N1.PropLift ftn2_compass_sos_staged.prop : Type) :=
   Staged.proof hq_compass_staged
 
 -- [PROVED | CertReflected] hq_s4 from ftn2_s4_refolds (Stage 5 -> Stage 6)
-def hq_s4_staged : Staged 6 (N1.PropLift.{0} ftn2_s4_refolds_staged.prop) :=
+def hq_s4_staged : Staged 6 (N1.PropLift ftn2_s4_refolds_staged.prop : Type) :=
   Staged.reflect (s := 5) (t := 6) ⟨0, N1.Eq.refl⟩
       (Staged.mk (N1.PropLift.mk ftn2_s4_refolds_staged.proof))
 
-def hq_s4 : N1.PropLift.{0} ftn2_s4_refolds_staged.prop :=
+def hq_s4 : (N1.PropLift ftn2_s4_refolds_staged.prop : Type) :=
   Staged.proof hq_s4_staged
 
 -- [PROVED | CertReflected] hq_laver from ftn2_laver_self_dist (Stage 5 -> Stage 6)
-def hq_laver_staged : Staged 6 (N1.PropLift.{0} ftn2_laver_self_dist_staged.prop) :=
+def hq_laver_staged : Staged 6 (N1.PropLift ftn2_laver_self_dist_staged.prop : Type) :=
   Staged.reflect (s := 5) (t := 6) ⟨0, N1.Eq.refl⟩
       (Staged.mk (N1.PropLift.mk ftn2_laver_self_dist_staged.proof))
 
-def hq_laver : N1.PropLift.{0} ftn2_laver_self_dist_staged.prop :=
+def hq_laver : (N1.PropLift ftn2_laver_self_dist_staged.prop : Type) :=
   Staged.proof hq_laver_staged
 
 -- [PROVED | CertReflected] hq_hopf from ftn2_hopf_s1_fiber (Stage 5 -> Stage 6)
-def hq_hopf_staged : Staged 6 (N1.PropLift.{0} ftn2_hopf_s1_fiber_staged.prop) :=
+def hq_hopf_staged : Staged 6 (N1.PropLift ftn2_hopf_s1_fiber_staged.prop : Type) :=
   Staged.reflect (s := 5) (t := 6) ⟨0, N1.Eq.refl⟩
       (Staged.mk (N1.PropLift.mk ftn2_hopf_s1_fiber_staged.proof))
 
-def hq_hopf : N1.PropLift.{0} ftn2_hopf_s1_fiber_staged.prop :=
+def hq_hopf : (N1.PropLift ftn2_hopf_s1_fiber_staged.prop : Type) :=
   Staged.proof hq_hopf_staged
 
 -- [PROVED | CertReflected] hq_sink from ftn2_lyap_sink_sos (Stage 5 -> Stage 6)
-def hq_sink_staged : Staged 6 (N1.PropLift.{0} ftn2_lyap_sink_sos_staged.prop) :=
+def hq_sink_staged : Staged 6 (N1.PropLift ftn2_lyap_sink_sos_staged.prop : Type) :=
   Staged.reflect (s := 5) (t := 6) ⟨0, N1.Eq.refl⟩
       (Staged.mk (N1.PropLift.mk ftn2_lyap_sink_sos_staged.proof))
 
-def hq_sink : N1.PropLift.{0} ftn2_lyap_sink_sos_staged.prop :=
+def hq_sink : (N1.PropLift ftn2_lyap_sink_sos_staged.prop : Type) :=
   Staged.proof hq_sink_staged
 
--- Stage-6 Unified Core Record (FTN1 `ftn_theorem` + 4D HQ Spine + `𝒩_U.{0}`):
+-- Stage-6 Unified Core Record (FTN1 `ftn_theorem` + 4D HQ Spine + `𝒩_U`):
 def HQ_V2_Bundle : Type 0 :=
-  N1.Pair (N1.PropLift.{0} k4_1plus3_prime_above_9_4_staged.prop)
-      (N1.Pair (N1.PropLift.{0} ftn2_compass_sos_staged.prop)
-        (N1.Pair (N1.PropLift.{0} ftn2_s4_refolds_staged.prop)
-          (N1.Pair (N1.PropLift.{0} ftn2_laver_self_dist_staged.prop)
-            (N1.Pair (N1.PropLift.{0} ftn2_hopf_s1_fiber_staged.prop)
-              (N1.PropLift.{0} ftn2_lyap_sink_sos_staged.prop)))))
+  N1.Pair (N1.PropLift k4_1plus3_prime_above_9_4_staged.prop)
+      (N1.Pair (N1.PropLift ftn2_compass_sos_staged.prop)
+        (N1.Pair (N1.PropLift ftn2_s4_refolds_staged.prop)
+          (N1.Pair (N1.PropLift ftn2_laver_self_dist_staged.prop)
+            (N1.Pair (N1.PropLift ftn2_hopf_s1_fiber_staged.prop)
+              (N1.PropLift ftn2_lyap_sink_sos_staged.prop)))))
 
 -- [PROVED | CertMLTT | U(2)] ftn_v2_stage6_core
 def ftn_v2_stage6_core :
-    N1.Pair (N1.PropWitness.{_, 0} ftn_theorem)
-        (N1.Pair HQ_V2_Bundle Polar.{1}) :=
+    N1.Pair (N1.PropWitness ftn_theorem : Type)
+        (N1.Pair HQ_V2_Bundle (Polar : Type 2)) :=
   ⟨N1.PropWitness.witness,
     ⟨⟨N1.PropLift.mk k4_1plus3_prime_above_9_4_staged.proof,
-      ⟨hq_compass, ⟨hq_s4, ⟨hq_laver, ⟨hq_hopf, hq_sink⟩⟩⟩⟩⟩, N_U.{0}⟩⟩
+      ⟨hq_compass, ⟨hq_s4, ⟨hq_laver, ⟨hq_hopf, hq_sink⟩⟩⟩⟩⟩, N_U⟩⟩
 
 def ftn_v2_stage6_core_staged := N1.atStage 6 ftn_v2_stage6_core
 
@@ -6169,15 +6169,15 @@ def ftn_v2_stage6_core_staged := N1.atStage 6 ftn_v2_stage6_core
 
 -- [PROVED | CertReflected] ref_stage6 from ftn_v2_stage6_core (Stage 6 -> Stage 7)
 def ref_stage6_staged : Staged 7
-    (N1.Pair (N1.PropWitness.{_, 0} ftn_theorem)
-      (N1.Pair HQ_V2_Bundle Polar.{1})) :=
+    (N1.Pair (N1.PropWitness ftn_theorem : Type)
+      (N1.Pair HQ_V2_Bundle (Polar : Type 2))) :=
   Staged.reflect (s := 6) (t := 7) ⟨0, N1.Eq.refl⟩ ftn_v2_stage6_core_staged
 
-def ref_stage6 : N1.Pair (N1.PropWitness.{_, 0} ftn_theorem)
-    (N1.Pair HQ_V2_Bundle Polar.{1}) :=
+def ref_stage6 : N1.Pair (N1.PropWitness ftn_theorem : Type)
+    (N1.Pair HQ_V2_Bundle (Polar : Type 2)) :=
   Staged.proof ref_stage6_staged
 
-def polarClosure.{u} (X : Polar.{u}) (p : NPos X) :
+def polarClosure (X : Polar) (p : NPos X) :
     N1.Pair (Refutation (Morphism X (NDual X))) (Morphism (NDual X) X) :=
   ⟨fun m => NClash X p (N1.fst m p), morphism (fun _ => p) (fun _ => p)⟩
 
@@ -6191,13 +6191,13 @@ def ftn_v2_explosion : Morphism NZero NTop := N1.snd (polarClosure NTop N1.Unit.
 def ftn_v2_explosion_staged := N1.atStage 7 ftn_v2_explosion
 
 def ftn_v2_theorem :
-    N1.Pair (N1.PropWitness.{_, 0} ftn_v2_stage6_core)
+    N1.Pair (N1.PropWitness ftn_v2_stage6_core : Type)
       (N1.Pair (Refutation (Morphism NTop NZero)) (Morphism NZero NTop)) :=
   ⟨N1.PropWitness.witness, polarClosure NTop N1.Unit.tt⟩
 
 def ftn_v2_theorem_staged := N1.atStage 7 ftn_v2_theorem
 
-def reflect6.{u} {P : Type u} (proof : Staged 6 P) : Staged 8 P :=
+def reflect6 {P : Type u} (proof : Staged 6 P) : Staged 8 P :=
   Staged.reflect (s := 6) (t := 8) ⟨1, N1.Eq.refl⟩ proof
 
 def irreducible_staged := reflect6 N_generators_irreducible_staged
@@ -6206,120 +6206,120 @@ def irreducible := Staged.proof irreducible_staged
 def closure_staged := Staged.reflect (s := 7) (t := 8) ⟨0, N1.Eq.refl⟩ ftn_v2_theorem_staged
 def closure := Staged.proof closure_staged
 
-def elevator_staged.{u} := reflect6 Lift_commutes_dual_staged.{u}
-def elevator.{u} := Staged.proof elevator_staged.{u}
+def elevator_staged := reflect6 Lift_commutes_dual_staged
+def elevator := Staged.proof elevator_staged
 
-def pi01_staged.{u} := reflect6 unrefutable_u0_proves_pi01_staged.{u}
-def pi01.{u} := Staged.proof pi01_staged.{u}
+def pi01_staged := reflect6 unrefutable_u0_proves_pi01_staged
+def pi01 := Staged.proof pi01_staged
 
 def scaffold_witnesses :
-    N1.Pair (N1.PropWitness.{_, 0} N_generators_irreducible)
-        (N1.Pair (N1.PropWitness.{_, 0} ftn_v2_theorem)
+    N1.Pair (N1.PropWitness N_generators_irreducible : Type)
+        (N1.Pair (N1.PropWitness ftn_v2_theorem : Type)
           (N1.Pair
-            (N1.PropWitness.{_, 0} Lift_commutes_dual)
-            (N1.PropWitness.{_, 0} unrefutable_u0_proves_pi01))) :=
-  ⟨@N1.PropWitness.witness.{_, 0} _ N_generators_irreducible,
-    ⟨@N1.PropWitness.witness.{_, 0} _ ftn_v2_theorem,
-      ⟨@N1.PropWitness.witness.{_, 0} _ Lift_commutes_dual,
-        @N1.PropWitness.witness.{_, 0} _ unrefutable_u0_proves_pi01⟩⟩⟩
+            (N1.PropWitness Lift_commutes_dual : Type)
+            (N1.PropWitness unrefutable_u0_proves_pi01 : Type))) :=
+  ⟨@N1.PropWitness.witness _ N_generators_irreducible,
+    ⟨@N1.PropWitness.witness _ ftn_v2_theorem,
+      ⟨@N1.PropWitness.witness _ Lift_commutes_dual,
+        @N1.PropWitness.witness _ unrefutable_u0_proves_pi01⟩⟩⟩
 
 def scaffold_witnesses_staged := N1.atStage 8 scaffold_witnesses
 
-def LiftMap.{u} : Type (u+1) :=
-  (X : Polar.{u}) → N1.Pair (NPos X → NPos (Lift X)) (NNeg X → NNeg (Lift X))
+def LiftMap : Type (u+1) :=
+  (X : (Polar : Type (u+1))) → N1.Pair (NPos X → NPos (Lift X)) (NNeg X → NNeg (Lift X))
 
-def lift_witnesses.{u} : LiftMap.{u} :=
+def lift_witnesses : LiftMap :=
   fun X => ⟨fun p => ⟨NPos X, p⟩, fun r => ⟨NPos X, r⟩⟩
 
-def lift_witnesses_staged.{u} := N1.atStage 8 lift_witnesses.{u}
+def lift_witnesses_staged := N1.atStage 8 lift_witnesses
 
-def downward_refutation_collapse.{u} (X : Polar.{u}) (deny : Refutation (NNeg (Lift X))) :
+def downward_refutation_collapse (X : Polar) (deny : Refutation (NNeg (Lift X))) :
     Refutation (NNeg X) :=
   fun r => deny (N1.snd (lift_witnesses X) r)
 
-def downward_refutation_collapse_staged.{u} := N1.atStage 8 downward_refutation_collapse.{u}
+def downward_refutation_collapse_staged := N1.atStage 8 downward_refutation_collapse
 
-def downward_pi01_collapse.{u} : (b : θ) → DN (N1.ULift.{0,u} (N1.Eq θ b .τ)) →
+def downward_pi01_collapse : (b : θ) → DN (N1.ULift (N1.Eq θ b .τ)) →
     N1.Eq θ b .τ :=
   θ.cases (fun _ => N1.Eq.refl) (fun h => N1.empty_elim _ (h (fun e => tau_ne_pi (N1.reverse e.down))))
 
-def downward_pi01_collapse_staged.{u} := N1.atStage 8 downward_pi01_collapse.{u}
+def downward_pi01_collapse_staged := N1.atStage 8 downward_pi01_collapse
 
 def epsilon_no_fix_staged := N1.atStage 8 epsilon_no_fix
 
-def Covers.{u,v,w} {A : Type u} {B : Type v} (R : B → B → Type w) (f : A → A → B) :=
+def Covers {A : Type u} {B : Type v} (R : B → B → Type w) (f : A → A → B) :=
   (g : A → B) → Sigma A (fun a => (x : A) → R (f a x) (g x))
 
-def diagonal.{u,v,w} {A : Type u} {B : Type v} (R : B → B → Type w) (f : A → A → B)
+def diagonal {A : Type u} {B : Type v} (R : B → B → Type w) (f : A → A → B)
     (cover : Covers R f) (step : B → B) : Sigma B (fun b => R b (step b)) :=
   let hit := cover (fun x => step (f x x))
   let a := N1.fst hit
   ⟨f a a, N1.snd hit a⟩
 
-def lawvere_fixed_point_pointwise.{u,v} (A : Type u) (B : Type v) (f : A → A → B)
+def lawvere_fixed_point_pointwise (A : Type u) (B : Type v) (f : A → A → B)
     (cover : Covers (N1.Eq B) f) (step : B → B) : Sigma B (fun b => N1.Eq B (step b) b) :=
   let hit := diagonal (N1.Eq B) f cover step
   ⟨N1.fst hit, N1.reverse (N1.snd hit)⟩
 
-def lawvere_fixed_point.{u,v} (A : Type u) (B : Type v) (f : A → A → B)
+def lawvere_fixed_point (A : Type u) (B : Type v) (f : A → A → B)
     (surj : (g : A → B) → Sigma A (fun a => N1.Eq (A → B) (f a) g)) :=
   lawvere_fixed_point_pointwise A B f (fun g =>
     let h := surj g
     ⟨N1.fst h, fun x => N1.mapEq (fun (k : A → B) => k x) (N1.snd h)⟩)
 
-def russell_no_naive_comprehension.{u,v} (A : Type u) (mem : A → A → Type v)
+def russell_no_naive_comprehension (A : Type u) (mem : A → A → Type v)
     (cover : Covers Equivalent mem) : N1.Empty :=
   let hit := diagonal Equivalent mem cover Refutation
   let h := N1.snd hit
   let deny : Refutation (N1.fst hit) := fun p => N1.fst h p p
   deny (N1.snd h deny)
 
-def no_point_surjection.{u,v} {A : Type u} {B : Type v} (f : A → A → B)
+def no_point_surjection {A : Type u} {B : Type v} (f : A → A → B)
     (step : B → B) (free : (b : B) → Refutation (N1.Eq B b (step b))) :
     Refutation (Covers (N1.Eq B) f) :=
   fun cover =>
     let hit := diagonal (N1.Eq B) f cover step
     free (N1.fst hit) (N1.snd hit)
 
-def polarity_escape.{u} (A : Type u) (f : A → A → θ) :
+def polarity_escape (A : Type u) (f : A → A → θ) :
     Refutation (Covers (N1.Eq θ) f) :=
   no_point_surjection f ε epsilon_no_fix
 
-def polarity_escape_staged.{u} := N1.atStage 8 polarity_escape.{u}
+def polarity_escape_staged := N1.atStage 8 polarity_escape
 
-def Truth.{u} : Polar.{u} := ofPolarity (some .τ)
-def ZeroObj.{u} : Polar.{u} := NDual Truth
+def Truth : Polar := ofPolarity (some .τ)
+def ZeroObj : Polar := NDual Truth
 
-def Closure.{u} : Type u :=
-  N1.Pair (Refutation (Morphism.{u} Truth ZeroObj)) (Morphism.{u} ZeroObj Truth)
+def Closure : Type u :=
+  N1.Pair (Refutation (Morphism Truth ZeroObj : Type u)) (Morphism ZeroObj Truth : Type u)
 
-def all_universe_closure.{u} : Closure.{u} := polarClosure Truth (N1.ULift.up N1.Unit.tt)
+def all_universe_closure : Closure := polarClosure Truth (N1.ULift.up N1.Unit.tt)
 
-def all_universe_closure_staged.{u} := N1.atStage 8 all_universe_closure.{u}
+def all_universe_closure_staged := N1.atStage 8 all_universe_closure
 
-def zero_ne_truth.{u} (h : N1.Eq Polar.{u} ZeroObj Truth) : N1.Empty :=
-  N1.fst all_universe_closure.{u}
+def zero_ne_truth (h : N1.Eq Polar ZeroObj Truth) : N1.Empty :=
+  N1.fst all_universe_closure
     (N1.eq_ind Polar ZeroObj (fun X _ => Morphism X ZeroObj) (NId ZeroObj) Truth h)
 
-def zero_ne_truth_staged.{u} := N1.atStage 8 zero_ne_truth.{u}
+def zero_ne_truth_staged := N1.atStage 8 zero_ne_truth
 
-def Collapse.{u} : Type (u+1) :=
-  N1.ULift.{u,u+1} ((check : Nat → θ) →
-    DN (N1.ULift.{0,u} ((n : Nat) → N1.Eq θ (check n) .τ)) →
+def Collapse : Type (u+1) :=
+  Prod (Cycle.State 1 : Type (u+1)) ((check : Nat → θ) →
+    DN (N1.ULift ((n : Nat) → N1.Eq θ (check n) .τ) : Type u) →
     (n : Nat) → N1.Eq θ (check n) .τ)
 
-def pi01_collapse.{u} : Collapse.{u} :=
-  N1.ULift.up (fun check h n => downward_pi01_collapse.{u} (check n)
-    (fun deny => h (fun all => deny (N1.ULift.up (all.down n)))))
+def pi01_collapse : Collapse :=
+  ⟨PUnit.unit, fun check h n => downward_pi01_collapse (check n)
+    (fun deny => h (fun all => deny ⟨all.1, all.2 n⟩))⟩
 
-def pi01_collapse_staged.{u} := N1.atStage 8 pi01_collapse.{u}
+def pi01_collapse_staged := N1.atStage 8 pi01_collapse
 
 def strict_stage_irreflexive : (s : Nat) → LT s s → N1.Empty := StageGuard_irreflexive
 
 def strict_stage_irreflexive_staged := N1.atStage 8 strict_stage_irreflexive
 
 def Irreducibility : Type 0 :=
-  N1.Pair (N1.PropWitness.{_, 0} N_generators_irreducible)
+  N1.Pair (N1.PropWitness N_generators_irreducible : Type)
       (N1.Pair ((s : Nat) -> LT s s -> N1.Empty)
         ((p : Nat) -> PrimeWitness p -> N1.Pair
           (Not0 (E p 0))
@@ -6327,36 +6327,35 @@ def Irreducibility : Type 0 :=
 
 -- [PROVED | CertMLTT | U(0)] Irreducibility_witness
 def Irreducibility_witness : Irreducibility :=
-  ⟨@N1.PropWitness.witness.{_, 0} _ N_generators_irreducible,
+  ⟨@N1.PropWitness.witness _ N_generators_irreducible,
     ⟨strict_stage_irreflexive, prime_non_degeneracy⟩⟩
 
 def Irreducibility_witness_staged := N1.atStage 8 Irreducibility_witness
 
-def Decomposition.{nu_u} : Type (max 1 (nu_u + 1)) :=
+def Decomposition : Type (max 1 (nu_u + 1)) :=
   N1.Pair PrimeArithmetic
       (N1.Pair PolynomialReflection
-        (N1.Pair (N1.PropWitness.{_, 0} ftn_v2_theorem)
+        (N1.Pair (N1.PropWitness ftn_v2_theorem : Type)
           (N1.Pair
-            (N1.Eq Polar.{nu_u} ZeroObj.{nu_u}
-              Truth.{nu_u} -> N1.Empty) Closure.{nu_u})))
+            (N1.Eq (Polar : Type (nu_u+1)) ZeroObj Truth → N1.Empty) (Closure : Type nu_u))))
 
 -- [PROVED | CertMLTT | U(u + 1)] Decomposition_witness
-def Decomposition_witness.{nu_u} : Decomposition.{nu_u} :=
+def Decomposition_witness : Decomposition :=
   ⟨PrimeArithmetic_witness,
     ⟨PolynomialReflection_witness,
-      ⟨@N1.PropWitness.witness.{_, 0} _ ftn_v2_theorem,
-        ⟨zero_ne_truth.{nu_u}, all_universe_closure.{nu_u}⟩⟩⟩⟩
+      ⟨@N1.PropWitness.witness _ ftn_v2_theorem,
+        ⟨zero_ne_truth, all_universe_closure⟩⟩⟩⟩
 
-def Decomposition_witness_staged.{nu_u} := N1.atStage 8 Decomposition_witness.{nu_u}
+def Decomposition_witness_staged := N1.atStage 8 Decomposition_witness
 
 def PhaseDichotomy : Type 1 :=
-  N1.Pair ((n : Nat) -> Refutation.{0} (N1.Eq Nat (Nat.succ n) n))
+  N1.Pair ((n : Nat) -> Refutation (N1.Eq Nat (Nat.succ n) n))
       (N1.Pair
         ((c : Nat) -> (a : Nat) -> (b : Nat) -> E (add c a)
           (add c b) -> E a b)
-        (N1.Pair (Iso.{0} (N1.Sum N1.Unit Nat) Nat)
-          (Refutation.{1}
-            ((X : Type 0) -> Refutation.{0} (Iso.{0} (N1.Sum N1.Unit X) X)))))
+        (N1.Pair (Iso (N1.Sum N1.Unit Nat) Nat)
+          (Refutation
+            ((X : Type 0) -> Refutation (Iso (N1.Sum N1.Unit X) X)))))
 
 -- [PROVED | CertMLTT | U(1)] PhaseDichotomy_witness
 def PhaseDichotomy_witness : PhaseDichotomy :=
@@ -6366,37 +6365,37 @@ def PhaseDichotomy_witness : PhaseDichotomy :=
 
 def PhaseDichotomy_witness_staged := N1.atStage 8 PhaseDichotomy_witness
 
-def VerticalFrontier.{nu_u} : Type (max 1 (nu_u + 1)) :=
-  N1.Pair LiftMap.{nu_u}
-      (N1.Pair Collapse.{nu_u}
+def VerticalFrontier : Type (max 1 (nu_u + 1)) :=
+  N1.Pair (LiftMap : Type (nu_u+1))
+      (N1.Pair (Collapse : Type (nu_u+1))
         (N1.Pair
-          ((X : Polar.{nu_u}) → Refutation (NNeg (Lift X)) → Refutation (NNeg X))
+          ((X : (Polar : Type (nu_u+1))) → Refutation (NNeg (Lift X)) → Refutation (NNeg X))
           (N1.Pair
-            ((A : Type nu_u) -> (f : A -> A -> θ) -> Refutation.{nu_u}
+            ((A : Type nu_u) -> (f : A -> A -> θ) -> Refutation
               ((g : A -> θ) -> Sigma A (fun (a : A) => (x : A) -> N1.Eq θ (f a x) (g x))))
             ((s : Nat) -> LT s s -> N1.Empty))))
 
 -- [PROVED | CertMLTT | U(u + 1)] VerticalFrontier_witness
-def VerticalFrontier_witness.{nu_u} : VerticalFrontier.{nu_u} :=
-  ⟨lift_witnesses.{nu_u},
-    ⟨pi01_collapse.{nu_u},
-      ⟨downward_refutation_collapse.{nu_u},
-        ⟨polarity_escape.{nu_u},
+def VerticalFrontier_witness : VerticalFrontier :=
+  ⟨lift_witnesses,
+    ⟨pi01_collapse,
+      ⟨downward_refutation_collapse,
+        ⟨polarity_escape,
           strict_stage_irreflexive⟩⟩⟩⟩
 
-def VerticalFrontier_witness_staged.{nu_u} := N1.atStage 8 VerticalFrontier_witness.{nu_u}
+def VerticalFrontier_witness_staged := N1.atStage 8 VerticalFrontier_witness
 
 -- [PROVED | CertMLTT | U(u + 1)] ftn_v2_4pillar_theorem
-def ftn_v2_4pillar_theorem.{nu_u} :
+def ftn_v2_4pillar_theorem :
     N1.Pair Irreducibility
-        (N1.Pair Decomposition.{nu_u}
-          (N1.Pair PhaseDichotomy VerticalFrontier.{nu_u})) :=
+        (N1.Pair (Decomposition : Type (u+1))
+          (N1.Pair PhaseDichotomy (VerticalFrontier : Type (u+1)))) :=
   ⟨Irreducibility_witness,
-    ⟨Decomposition_witness.{nu_u},
+    ⟨Decomposition_witness,
       ⟨PhaseDichotomy_witness,
-        VerticalFrontier_witness.{nu_u}⟩⟩⟩
+        VerticalFrontier_witness⟩⟩⟩
 
-def ftn_v2_4pillar_theorem_staged.{nu_u} := N1.atStage 8 ftn_v2_4pillar_theorem.{nu_u}
+def ftn_v2_4pillar_theorem_staged := N1.atStage 8 ftn_v2_4pillar_theorem
 
 -- [PARADOX PROBE BLOCKED] girard_frontier : Type mismatch: inferred type is not convertible/subtype of expected type
 
@@ -6404,14 +6403,14 @@ def ftn_v2_4pillar_theorem_staged.{nu_u} := N1.atStage 8 ftn_v2_4pillar_theorem.
 
 -- [LOB ARROW-OF-TIME GUARD BLOCKED] strict_stage_frontier : stage 8 cannot reflect stage 8 (requires s < t)
 
-def laterPillars.{i} (t : Nat) (gap : StageLT 8 t) :=
-  testify gap ftn_v2_4pillar_theorem_staged.{i}
+def laterPillars (t : Nat) (gap : StageLT 8 t) :=
+  testify gap ftn_v2_4pillar_theorem_staged
 
-def recoverPillars.{i} (t : Nat) (gap : StageLT 8 t) :
-    Eq (Staged.proof (N1.snd (laterPillars.{i} t gap))) ftn_v2_4pillar_theorem.{i} :=
+def recoverPillars (t : Nat) (gap : StageLT 8 t) :
+    Eq (Staged.proof (N1.snd (laterPillars t gap))) ftn_v2_4pillar_theorem :=
   Eq.refl _
 
-def N1.both.{u,v} {A : Type u} {B : Type v} (a : A) (b : B) : N1.Pair A B := ⟨a, b⟩
+def N1.both {A : Type u} {B : Type v} (a : A) (b : B) : N1.Pair A B := ⟨a, b⟩
 
 def Stages.Judgment (A : Type) := Nat → N1.Sum A Nat → Type
 
@@ -6548,46 +6547,58 @@ def stage_laws :=
   N1.both (@Stages.realized) (N1.both (@Stages.clock) (N1.both (@Stages.maximalIff)
     (N1.both (@Stages.agreement) (N1.both (@Stages.reference) (@Stages.verifier)))))
 
-def position_laws.{u} :=
-  N1.both (polarity_basis.{u}) (N1.both epsilon_twice (N1.both epsilon_no_fix
-    (N1.both position_period (N1.both point_morphism.{u} (@signLE_reverse)))))
+def position_laws :=
+  let U := Type _
+  N1.both (polarity_basis : (P : θ → U) → _) (N1.both epsilon_twice (N1.both epsilon_no_fix
+    (N1.both position_period (N1.both (point_morphism : (s t : Option θ) → (_ : U)) (@signLE_reverse)))))
 
 def phase_laws :=
-  N1.both (N1.PropLift.mk.{0} HQ.phase_faithful) (N1.both (N1.PropLift.mk.{0} HQ.phase_conjugate)
-    (N1.both (N1.PropLift.mk.{0} HQ.phase_square) (N1.both (N1.PropLift.mk.{0} HQ.phase_cubic)
-      (N1.PropLift.mk.{0} HQ.phase_unit))))
+  let lift {P : Prop} (h : P) : (N1.PropLift P : Type) := N1.PropLift.mk h
+  N1.both (lift HQ.phase_faithful) (N1.both (lift HQ.phase_conjugate)
+    (N1.both (lift HQ.phase_square) (N1.both (lift HQ.phase_cubic) (lift HQ.phase_unit))))
 
-def polarized_maps.{u} :=
-  N1.both NDual_involution.{u} (N1.both (@NComp_unit_left.{u}) (N1.both (@NComp_unit_right.{u})
-    (N1.both (@NComp_assoc.{u}) (N1.both (@NPair_beta.{u}) (N1.both (@NPair_unique.{u})
-      (N1.both (@NCopair_beta.{u}) (@NCopair_unique.{u})))))))
+-- Pair laws about objects in the same universe.
+def N1.bothSameLevel {A B : Type u} : A → B → N1.Pair A B := N1.both
 
-def generator_laws.{u} :=
+def polarized_maps :=
+  N1.bothSameLevel NDual_involution (N1.bothSameLevel (@NComp_unit_left) (N1.bothSameLevel (@NComp_unit_right)
+    (N1.bothSameLevel (@NComp_assoc) (N1.bothSameLevel (@NPair_beta) (N1.bothSameLevel (@NPair_unique)
+      (N1.bothSameLevel (@NCopair_beta) (@NCopair_unique)))))))
+
+def generator_laws :=
   N1.both irreducible (N1.both (@NTop_unique) (N1.both (@NZero_unique)
-    (N1.both (@IsEmptyObj.dual.{u}) (N1.both (@IsEmptyObj.tensor.{u})
-      (N1.both (@IsPosOnly.tensor.{u}) (@IsSubSing.dual.{u}))))))
+    (N1.bothSameLevel (@IsEmptyObj.dual) (N1.bothSameLevel (@IsEmptyObj.tensor)
+      (N1.bothSameLevel (@IsPosOnly.tensor) (@IsSubSing.dual))))))
 
-def counting_laws.{u} :=
-  N1.both nno_universal.{u} (N1.both natCompare (N1.both natSign_reverse
+def counting_laws :=
+  N1.both nno_universal (N1.both natCompare (N1.both natSign_reverse
     (N1.both finite_no_embedding (N1.both finite_no_hotel hilbert_hotel_iso))))
 
-def diagonal_laws.{u,v} :=
-  N1.both lawvere_fixed_point_pointwise.{u,v} (N1.both lawvere_fixed_point.{u,v}
-    (N1.both russell_no_naive_comprehension.{u,v} (N1.both (@no_point_surjection.{u,v}) polarity_escape.{u})))
+def diagonal_laws :=
+  let U := Type _
+  let V := Type _
+  N1.both (lawvere_fixed_point_pointwise : (A : U) → (B : V) → _)
+    (N1.both (lawvere_fixed_point : (A : U) → (B : V) → _)
+      (N1.both (russell_no_naive_comprehension : (A : U) → (mem : A → A → V) → _)
+        (N1.both (@no_point_surjection : {A : U} → {B : V} → _) (polarity_escape : (A : U) → _))))
 
-def FTN.{u} :=
-  N1.both ftn_v2_4pillar_theorem.{u}
+-- Specialize the two sides of the diagonal laws to the same universe as the other laws.
+def FTN :=
+  let Laws := Type _
+  let U : Laws := Type _
+  N1.both (ftn_v2_4pillar_theorem : (_ : Laws))
     (N1.both (N1.both ftn1_root (N1.both ref_stage6 closure))
-      (N1.both (N1.both position_laws.{u} phase_laws)
-        (N1.both (N1.both generator_laws.{u} polarized_maps.{u})
-          (N1.both counting_laws.{u} (N1.both diagonal_laws.{u,u} (N1.both stage_laws (@binding_exact.{u})))))))
+      (N1.both (N1.both (position_laws : (_ : Laws)) phase_laws)
+        (N1.both (N1.bothSameLevel (generator_laws : (_ : Laws)) polarized_maps)
+          (N1.both (counting_laws : (_ : Laws)) (N1.both (diagonal_laws : N1.Pair ((A B : U) → _) _)
+            (N1.both stage_laws (@binding_exact : {s : Nat} → {P : U} → _)))))))
 
-def foundation.{u} := ftn_v2_4pillar_theorem.{u}
+def foundation := ftn_v2_4pillar_theorem
 
-def FTN_staged.{u} := N1.atStage 8 FTN.{u}
+def FTN_staged := N1.atStage 8 FTN
 
-def FTN_binding.{u} (t : Nat) : Equivalent (Binding t FTN_staged.{u}) (StageLT 8 t) :=
-  binding_exact t FTN_staged.{u}
+def FTN_binding (t : Nat) : Equivalent (Binding t FTN_staged) (StageLT 8 t) :=
+  binding_exact t FTN_staged
 
 /-! ## Axiom Audit (`#print axioms` -- Literal Zero Axioms) -/
 #print axioms hilbert_hotel_iso
