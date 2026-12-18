@@ -17,29 +17,6 @@ def universe_error(names, start=0):
         return "expected " + " ".join(expected)
 
 
-def check_category_universe(path, source):
-    shared = ascii_lowercase[0]
-    if not re.search(rf"(?m)^[ \t]*universe[ \t]+{shared}\s*$", source):
-        yield f"{path}: declare universe {shared} before Order"
-    types = ("Order", "Memory", "Frame", "Category", "Transpose")
-    for name in types:
-        if not re.search(rf"\binductive\s+{name}\s*:\s*Type\s+{shared}\s+where\b", source):
-            yield f"{path}: declare {name} in Type {shared}"
-
-    reference = re.compile(r"\b(" + "|".join(types) + r")\b(?!\.(?!\{))")
-    signatures = re.compile(
-        r"\binductive\s+(\w+)[^|]*?\bwhere\b.*?(?=^[^\s|]|\Z)|\bdef\s+.*?(?=:=)", re.M | re.S
-    )
-    for signature in signatures.finditer(source):
-        for ref in reference.finditer(signature[0]):
-            if ref[1] == signature[1]:
-                # Within its own constructors Lean binds the recursive type locally.
-                continue
-            if not signature[0].startswith(".{" + shared + "}", ref.end()):
-                line = source.count("\n", 0, signature.start() + ref.start()) + 1
-                yield f"{path}:{line}: write {ref[1]}.{{{shared}}} to use the shared universe"
-
-
 level_token = re.compile(rf"\s*(i?max\b|{level_name}|\+\s*\d+|\d+|_|\(|\))")
 
 
@@ -81,12 +58,14 @@ def typecheck(path, source):
                 yield f"{path}:{line}: inline universe names: {error}"
 
     if path.resolve() == foundation.resolve():
-        yield from check_category_universe(path, source)
+        declared = re.findall(r"(?m)^[ \t]*universe[ \t]+(\S+)", source)
+        if declared != ["a"]:
+            yield f"{path}: use one shared universe a"
         order = re.search(r"(?ms)^inductive\s+Order\b[^|]*?\bwhere\b(.*?)(?=^[^\s|]|\Z)", source)
         symbols = [part.strip() for part in order[1].split("|")[1:]] if order else []
         if len(symbols) > len(order_alphabet) or any(re.fullmatch(r"«?(?:[89]|[1-9]\d+)»?", n) for n in symbols):
             yield f"{path}: N.Order: {consult}"
-        elif tuple(symbols) != order_alphabet:
+        elif order and tuple(symbols) != order_alphabet:
             yield f"{path}: N.Order: expected {' '.join(order_alphabet)}"
 
     declarations = re.compile(

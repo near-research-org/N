@@ -75,9 +75,17 @@ class HookTest(unittest.TestCase):
                 self.hook("Write", {"file_path": name, "content": VALID})
                 for prefix in ("", "\nprelude\n", "module\nprelude\n", "import Init\n", "prelude\nprelude\n"):
                     self.hook("Write", {"file_path": name, "content": prefix + body}, "prelude")
-        imported = VALID.replace("prelude", "prelude\nimport Foundations.ToN.Space")
+        imported = VALID.replace("prelude", "prelude\nimport Foundations.ToN.N")
         self.hook("Write", {"file_path": self.name, "content": imported})
         self.hook("Write", {"file_path": "Foundations/ToN/N.lean", "content": imported}, "zero imports")
+
+    def test_import_free_foundation_uses_one_shared_universe(self):
+        path = "Foundations/ToN/N.lean"
+        source = "prelude\n\nnamespace N\n\nuniverse a\n\nabbrev Space := Type a\n\nend N\n"
+        self.hook("apply_patch", patch(add(path, source)))
+        extra = source.replace("end N", "universe b\n\nabbrev Duration := Type b\n\nend N")
+        self.hook("Write", {"file_path": path, "content": extra}, "shared universe")
+        self.hook("Write", {"file_path": path, "content": source.replace("Type a", "Type b")}, "declared universe")
 
     def test_prelude_is_forbidden_in_other_roots_and_on_moves(self):
         body = VALID.removeprefix("prelude\n\n")
