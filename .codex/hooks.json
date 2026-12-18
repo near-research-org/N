@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/guard.py\""
+            "command": "python3 -B \"$(git rev-parse --show-toplevel)/.codex/hooks/guard.py\""
           }
         ]
       }
@@ -15,17 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/guard.py\""
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/guard.py\""
+            "command": "python3 -B \"$(git rev-parse --show-toplevel)/.codex/hooks/guard.py\""
           }
         ]
       }

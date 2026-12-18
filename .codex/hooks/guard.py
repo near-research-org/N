@@ -3,110 +3,92 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
-import shlex
 import subprocess
 import sys
 
-root = Path(__file__).resolve().parents[2]
-os.chdir(root)
-config = root / "lakefile.toml"
-checker = Path(__file__).with_name("check.py")
-event = json.load(sys.stdin)
-phase = event["hook_event_name"]
-tool = event.get("tool_name", "")
-args = event.get("tool_input", {})
-command = args.get("command", "") if isinstance(args, dict) else args
-protected = "Codex cannot edit, rename or delete lakefile.toml."
-
-
-def block(reason):
-    print(reason, file=sys.stderr)
-    sys.exit(2)
+from format import format_lean
+from lint import approved_paths, foundation, lint_config, lint_lean
+from typecheck import typecheck
 
 
 def git(*args):
     return subprocess.check_output(["git", *args])
 
 
-def check(*paths):
-    result = subprocess.run([sys.executable, str(checker), *paths],
-                            capture_output=True, text=True)
-    if result.returncode:
-        block((result.stdout + result.stderr).strip())
-
-
-def read_only(script):
-    if re.search(r"[;&|><`$\n]", script):
-        return False
-    try:
-        words = shlex.split(script)
-    except ValueError:
-        return False
-    if not words:
-        return False
-    if words[0] == "git":
-        return words[1:2] in (["diff"], ["show"], ["status"], ["log"], ["ls-files"]) and not any(
-            word.startswith(("--output", "--exec", "--ext-diff")) for word in words)
-    return words[0] in {"cat", "head", "tail", "wc", "ls", "stat", "grep", "rg", "diff", "shasum"} and not any(
-        word.startswith(("--pre", "--output")) for word in words)
-
-
-def before():
-    if tool in ("apply_patch", "Edit", "Write"):
-        for path in re.findall(r"^\*\*\* (?:Add File|Delete File|Update File|Move to): (.+)$",
-                               command, re.M):
-            if Path(path.strip()).name.casefold() == config.name:
-                block(protected)
-        if isinstance(args, dict) and Path(args.get("file_path", "")).name.casefold() == config.name:
-            block(protected)
-    elif tool == "Bash":
-        if config.name in command.casefold() and not read_only(command):
-            block(protected)
-        if re.search(r"\bgit\s+(?:(?:-C|-c)\s+\S+\s+)*commit\b", command):
-            if re.search(r"[;&|\n]", command.split("commit", 1)[0]) or re.search(
-                    r"\s(?:--all|--only|--include|-[a-zA-Z]*a[a-zA-Z]*|--)(?:\s|$)", command):
-                block("Stage the files by name, then run git commit separately.")
-            check()
-    elif config.name in json.dumps(args).casefold():
-        block(protected)
-
-
 def snapshot():
-    names = git("diff", "HEAD", "--name-only", "-z", "--", "*.lean", "*.toml")
-    names += git("ls-files", "--others", "--exclude-standard", "-z", "--", "*.lean", "*.toml")
-    paths = {Path(os.fsdecode(n)) for n in names.split(b"\0") if n}
-    paths.add(config.relative_to(root))
-    return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in paths if not p.is_symlink() and p.is_file()}
+    names = git("ls-files", "--cached", "--others", "--exclude-standard", "-z")
+    files = {}
+    for name in os.fsdecode(names).split("\0"):
+        if not name:
+            continue
+        path = Path(name)
+        if path.is_symlink():
+            files[name] = "symlink"
+        elif path.is_file():
+            files[name] = (hashlib.sha256(path.read_bytes()).hexdigest()
+                           if path.suffix in (".lean", ".toml") else "file")
+    return files
 
 
-def run():
-    if phase == "PreToolUse":
-        before()
-    key = hashlib.sha256(json.dumps([event.get("session_id"), event.get("turn_id")]).encode()).hexdigest()
+def check_changes(before, after):
+    errors = []
+    changes = {}
+    for required in ("lakefile.toml", str(foundation)):
+        if required in before and required not in after:
+            errors.append(f"{required} must remain a regular file")
+    for name, digest in after.items():
+        if before.get(name) == digest:
+            continue
+        if name not in approved_paths:
+            errors.append(f"{name}: unapproved path")
+            continue
+        path = Path(name)
+        if path.suffix not in (".lean", ".toml"):
+            continue
+        if path.is_symlink() or not path.is_file():
+            errors.append(f"{path}: expected a regular file")
+            continue
+        source = path.read_bytes().decode("utf-8")
+        if path.suffix == ".toml":
+            errors.extend(lint_config(path, source))
+            continue
+        masked = lint_lean(path, source, errors)
+        if masked is None:
+            continue
+        errors.extend(typecheck(path, masked))
+        formatted = format_lean(path, source, masked, errors)
+        if formatted != source:
+            changes[path] = formatted
+
+    if errors:
+        raise ValueError("\n".join(errors))
+    for path, formatted in changes.items():
+        path.write_bytes(formatted.encode("utf-8"))
+        print(f"Formatted {path}")
+
+
+def run(event):
+    phase = event["hook_event_name"]
+    if phase not in ("PreToolUse", "PostToolUse"):
+        return
+    os.chdir(Path(__file__).resolve().parents[2])
+    ids = [event.get(field) for field in ("session_id", "turn_id", "tool_use_id")]
+    key = hashlib.sha256(json.dumps(ids).encode()).hexdigest()
     state = Path(os.fsdecode(git("rev-parse", "--git-path", "codex-hooks")).strip()) / key
     if phase == "PreToolUse":
         state.parent.mkdir(exist_ok=True)
-        if not state.exists():
-            state.write_text(json.dumps(snapshot()))
-        return
-    if not state.exists():
-        return
-    if phase == "Stop" and event.get("stop_hook_active"):
-        state.unlink(missing_ok=True)
-        return
-    original = json.loads(state.read_text())
-    if config.is_symlink() or not config.is_file() or hashlib.sha256(config.read_bytes()).hexdigest() != original.get(config.name):
-        block(protected)
-    if phase == "Stop":
-        changed = [p for p, digest in snapshot().items() if original.get(p) != digest]
-        if changed:
-            check(*changed)
-        state.unlink(missing_ok=True)
+        state.write_text(json.dumps(snapshot()))
+    elif state.exists():
+        before = json.loads(state.read_text())
+        state.unlink()
+        after = snapshot()
+        if before != after:
+            check_changes(before, after)
 
 
-try:
-    run()
-except (OSError, ValueError, subprocess.CalledProcessError) as error:
-    block(str(error))
+if __name__ == "__main__":
+    try:
+        run(json.load(sys.stdin))
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(error, file=sys.stderr)
+        sys.exit(2)
