@@ -111,27 +111,21 @@ def format_header(source):
     i = 0
     while i < len(lines):
         line = lines[i].strip()
-        if line and line != "prelude" and not line.startswith("import "):
+        if line and not re.fullmatch(r"module|prelude|(?:(?:public|meta|all)\s+)*import\s+.+", line):
             break
         if line:
             header.append(line + nl)
         i += 1
-    if i == len(lines) or not lines[i].strip().startswith("namespace "):
-        return source
-
-    if header:
-        header.append(nl)
-    header.append(lines[i].strip() + nl)
-    i += 1
-    while i < len(lines) and not lines[i].strip():
-        i += 1
-
     if i < len(lines) and lines[i].strip() == "noncomputable section":
-        header.extend([nl, "noncomputable section" + nl])
+        if header:
+            header.append(nl)
+        header.append("noncomputable section" + nl)
         i += 1
         while i < len(lines) and not lines[i].strip():
             i += 1
-    return "".join(header) + (nl + "".join(lines[i:]) if i < len(lines) else "")
+    if header and i < len(lines):
+        header.append(nl)
+    return "".join(header + lines[i:])
 
 
 foundation = Path("Foundations/ToN/N.lean")
@@ -151,38 +145,15 @@ def alphabet_error(names, start=0, *, order=False):
         return "expected " + " ".join(expected)
 
 
-def lint_namespace(path, source):
-    name = path.stem if path.stem.isidentifier() else f"«{path.stem}»"
-    lines = [(i, line.strip()) for i, line in enumerate(source.splitlines(), 1) if line.strip()]
+def lint_header(path, source):
     if path.resolve() == foundation.resolve():
-        if not lines or lines[0] != (1, "prelude"):
+        if source.partition("\n")[0].strip() != "prelude":
             yield f"{path}:1: the first line must be prelude"
         if re.search(r"\bimport\b", source):
             yield f"{path}: the foundation must have zero imports"
-        if len(lines) < 2 or lines[1][1] != "namespace N":
-            yield f"{path}: namespace N must follow prelude directly"
-    header = re.compile(r"(?:module|prelude|(?:(?:public|meta|all)\s+)*import\s+.+)")
-    body = iter(lines)
-    first = next(((i, line) for i, line in body if not header.fullmatch(line)), None)
-    if not first or first[1].split(maxsplit=1) != ["namespace", name]:
-        yield f"{path}: expected namespace {name} immediately after the file header"
-        return
-    sections = 0
-    for number, line in body:
-        if re.match(r"namespace\b", line):
-            yield f"{path}:{number}: only one namespace is allowed"
-            return
-        if re.match(r"(?:noncomputable\s+)?section\b", line):
-            sections += 1
-        elif re.match(r"end\b", line):
-            if sections:
-                sections -= 1
-            elif line.split(maxsplit=1) == ["end", name] and number == lines[-1][0]:
-                return
-            else:
-                yield f"{path}:{number}: close namespace {name} only at the end of the file"
-                return
-    yield f"{path}: expected end {name} on the last line"
+    for number, line in enumerate(source.splitlines(), 1):
+        if re.match(r"\s*namespace\b", line):
+            yield f"{path}:{number}: declare names directly without a namespace block"
 
 
 def lint_category_universe(path, source):
@@ -269,7 +240,7 @@ def lint_universes(path, source):
                 if name not in used:
                     yield f"{path}:{number}: move universe {name} directly before its first use"
             pending.clear()
-        if re.match(r"(?:noncomputable\s+)?(?:namespace|section)\b", line):
+        if re.match(r"(?:noncomputable\s+)?section\b", line):
             scopes.append(scopes[-1])
         elif re.match(r"end\b", line) and len(scopes) > 1:
             scopes.pop()
@@ -304,7 +275,7 @@ def lint(path, source):
             yield f"{path}:{line}: configure Lean options in lakefile.toml"
     code.append(source[start:])
     masked = "".join(code)
-    yield from lint_namespace(path, masked)
+    yield from lint_header(path, masked)
     yield from lint_universes(path, masked)
 
 
