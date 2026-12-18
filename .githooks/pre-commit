@@ -10,6 +10,7 @@ try:
 except ImportError:
     from pip._vendor import tomli as tomllib
 from pathlib import Path
+from string import ascii_lowercase
 
 
 def git(*args):
@@ -137,19 +138,16 @@ def format_header(source):
 
 
 foundation = Path("Foundations/ToN/N.lean")
-time_alphabet = ("«1»", "«2»", "«3»", "i", "«5»", "ζ", "«7»")
-order_alphabet = ("«0»",) + time_alphabet
-level_name = r"(?<!\w)(?:" + "|".join(map(re.escape, time_alphabet)) + r")(?![\w'])"
+order_alphabet = ("«0»", "«1»", "«2»", "«3»", "i", "«5»", "ζ", "«7»")
+level_name = r"(?<!\w)[a-z](?![\w'])"
 consult = "Stop at 7. Ask the user for the next symbol before extending N's alphabet."
 
 
-def alphabet_error(names, start=0, *, order=False):
-    alphabet = order_alphabet if order else time_alphabet
-    end = start + len(names)
-    if end > len(alphabet) or any(re.fullmatch(r"«?(?:[89]|[1-9]\d+)»?", n) for n in names):
-        return consult
-    expected = alphabet if order else alphabet[start:end]
-    if tuple(names) != expected:
+def universe_error(names, start=0):
+    expected = ascii_lowercase[start:start + len(names)]
+    if len(expected) < len(names):
+        return "universe names run from a through z"
+    if names != list(expected):
         return "expected " + " ".join(expected)
 
 
@@ -188,7 +186,7 @@ def lint_header(path, source):
 
 
 def lint_category_universe(path, source):
-    shared = time_alphabet[0]
+    shared = ascii_lowercase[0]
     if not re.search(rf"(?m)^[ \t]*universe[ \t]+{shared}\s*$", source):
         yield f"{path}: declare universe {shared} before Order"
     types = ("Order", "Memory", "Frame", "Category", "Transpose")
@@ -215,9 +213,10 @@ def lint_universes(path, source):
         yield from lint_category_universe(path, source)
         order = re.search(r"(?ms)^inductive\s+Order\b[^|]*?\bwhere\b(.*?)(?=^[^\s|]|\Z)", source)
         symbols = [part.strip() for part in order[1].split("|")[1:]] if order else []
-        error = alphabet_error(symbols, order=True)
-        if error:
-            yield f"{path}: N.Order: {error}"
+        if len(symbols) > len(order_alphabet) or any(re.fullmatch(r"«?(?:[89]|[1-9]\d+)»?", n) for n in symbols):
+            yield f"{path}: N.Order: {consult}"
+        elif tuple(symbols) != order_alphabet:
+            yield f"{path}: N.Order: expected {' '.join(order_alphabet)}"
 
     level = re.compile(rf"\s*(?:[0-9]+|{level_name}|\((?!\s*_)|i?max\b)")
     for sort in re.finditer(r"(?<![.«])\b(?:Type|Sort)\b(?!»)", source):
@@ -252,7 +251,7 @@ def lint_universes(path, source):
             continue
         if re.match(r"universes?\b", line):
             keyword, *names = line.split()
-            error = alphabet_error(names, scopes[-1])
+            error = universe_error(names, scopes[-1])
             if error or keyword != "universe" or len(names) != 1:
                 yield f"{path}:{i}: universe names: {error or 'declare one universe at a time'}"
                 return
@@ -326,7 +325,7 @@ def format_lean(path, source, errors):
             start = match.end()
         if match["inline"]:
             names = [name.strip() for name in source[match.end():].partition("}")[0].split(",")]
-            error = alphabet_error(names)
+            error = universe_error(names)
             if error:
                 line = source.count("\n", 0, match.start()) + 1
                 errors.append(f"{path}:{line}: inline universe names: {error}")

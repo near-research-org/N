@@ -2,8 +2,8 @@ prelude
 
 namespace N
 
-universe «1»
+universe a
 
-structure Tick : Type «1»
+structure Tick : Type a
 
 end N

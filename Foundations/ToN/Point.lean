@@ -2,8 +2,8 @@ prelude
 
 namespace N
 
-universe «1»
+universe a
 
-structure Point : Type «1»
+structure Point : Type a
 
 end N

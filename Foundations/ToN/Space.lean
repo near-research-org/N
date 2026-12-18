@@ -4,9 +4,9 @@ import Tick
 
 namespace N
 
-universe «1»
+universe a
 
-structure Space (Size : Type «1») (tick : Tick.{«1»}) : Type «1» where
-  points : Size → Point.{«1»}
+structure Space (Size : Type a) (tick : Tick.{a}) : Type a where
+  points : Size → Point.{a}
 
 end N

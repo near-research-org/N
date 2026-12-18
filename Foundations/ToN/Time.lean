@@ -1,13 +1,14 @@
 prelude
-import Tick
+import Space
 
 namespace N
 
 noncomputable section
 
-universe «1»
+universe a
 
-def Time : Tick.{«1»} → Tick.{«1» + 1} := Tick.rec ⟨⟩
+def Time {Size : Type a} {tick : Tick.{a}} (_ : Space Size tick) : Tick.{a + 1} :=
+  Tick.rec ⟨⟩ tick
 
 end
 
