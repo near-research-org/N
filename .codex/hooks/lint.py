@@ -14,7 +14,6 @@ approved_paths = frozenset("""\
 .codex/hooks/lint.py
 .codex/hooks/typecheck.py
 .codex/hooks/guard.py
-AGENTS.md
 Foundations/ToN/FTN.lean
 Foundations/ToN/Kernel.lean
 Foundations/ToN/Kernel.md
@@ -31,29 +30,7 @@ Foundations/ZFC/PowerSet.lean
 Foundations/ZFC/Replacement.lean
 Foundations/ZFC/Separation.lean
 Foundations/ZFC/Union.lean
-Hilbert's Problems/01 - Continuum Hypothesis.lean
-Hilbert's Problems/02 - Consistency of Arithmetic.lean
-Hilbert's Problems/03 - Scissors Congruence of Polyhedra.lean
-Hilbert's Problems/04 - Geometries with Straight Lines as Shortest Paths.lean
-Hilbert's Problems/05 - Continuous Groups and Lie Groups.lean
-Hilbert's Problems/06 - Axiomatization of Physics.lean
-Hilbert's Problems/07 - Transcendence of Algebraic Powers.lean
-Hilbert's Problems/08 - The Riemann Hypothesis and the Distribution of Primes.lean
-Hilbert's Problems/09 - Reciprocity Laws in Number Fields.lean
-Hilbert's Problems/10 - Decidability of Diophantine Equations.lean
-Hilbert's Problems/11 - Quadratic Forms over Number Fields.lean
-Hilbert's Problems/12 - Explicit Class Field Theory.lean
-Hilbert's Problems/13 - Seventh-Degree Equations and Functions of Two Variables.lean
-Hilbert's Problems/14 - Finite Generation of Invariant Rings.lean
-Hilbert's Problems/15 - Schubert Calculus and Enumerative Geometry.lean
-Hilbert's Problems/16 - Topology of Real Algebraic Curves and Limit Cycles.lean
-Hilbert's Problems/17 - Sums of Squares of Rational Functions.lean
-Hilbert's Problems/18 - Crystallographic Groups, Tilings and Sphere Packing.lean
-Hilbert's Problems/19 - Analyticity of Variational Solutions.lean
-Hilbert's Problems/20 - Existence of Solutions to Boundary Value Problems.lean
-Hilbert's Problems/21 - Linear Differential Equations with Prescribed Monodromy.lean
-Hilbert's Problems/22 - Uniformization by Automorphic Functions.lean
-Hilbert's Problems/23 - Calculus of Variations.lean
+Hilbert's Problems/.gitkeep
 Langlands/Cost.lean
 Langlands/Information.lean
 Langlands/Natural.lean
