@@ -3,36 +3,8 @@ import Langlands.Primes.Time.«1»
 import Langlands.Primes.Time.«2»
 import Langlands.Primes.Time.«3»
 
-/-!
-# Membership and traversal
+namespace N
 
-ZFC identifies sets with the same members. Which members must we record
-to recover a traversal?
-
-An unordered set of ticks gives an incomplete description of a traversal.
-Suppose the members are {1, 2}, the period is three and the current tick
-is 1. Does it repeat immediately? Neither answer follows from those facts.
-The two starting phases below give identical observations and opposite answers.
-
-| What changes | First traversal | Second traversal | Next ticks |
-| --- | --- | --- | --- |
-| Starting phase | 1 → 1 → 2 | 1 → 2 → 1 | 1 and 2 |
-| Direction | 1 → 2 → 3 | 1 → 3 → 2 | 2 and 3 |
-
-`N.traversalExtensionality.left` refutes the inference from identical tick membership
-to identical traversals. The loss occurs when we discard the phase of each
-occurrence. Ordinary set equality is consistent with both examples.
-
-Record (phase, tick) pairs for one period, numbering phases from zero in
-the chosen direction. The first example gives {(0, 1), (1, 1), (2, 2)}
-versus {(0, 1), (1, 2), (2, 1)}. Membership of these pairs determines the
-period and the whole traversal. N proves this without an extensionality axiom.
-
-Here completeness means that every property is preserved by the representation.
-It does not imply that every property is decidable.
-The companion proof in `Lean/Extensionality.lean` recovers the list from
-its indexed membership answers.
--/
 proof traversalExtensionality :=
   let tick (c : Category) (i : Nat) := (c.phase i).headD []
   let member (c : Category) (f : Frame) :=
@@ -53,14 +25,11 @@ proof traversalExtensionality :=
         (Or.rec (fun h => Or.inr (Or.inl h)) False.elim))
     fun _ => ⟨exchange,exchange⟩
 
-  -- Same starting phase, opposite directions. The next tick is 2 or 3.
   let forward := Primes.Time.«3»
   have direction : diverge forward forward.backward :=
     ⟨rfl,rfl,⟨swap _ _ _,rfl,rfl⟩,
       fun e => impossible (congrArg (fun f => ((Category.row f).headD 0).beq 3) e)⟩
 
-  -- Same direction, different starting phases of 1 → 1 → 2.
-  -- Both visits to 1 look identical. Only the second leads to 2.
   let cycle : Category := Primes.Time.«1».append Primes.Time.«2»
   have phase : diverge cycle (cycle.phase 1) :=
     ⟨rfl,rfl,⟨swap _ _ _,rfl,rfl⟩,
@@ -72,8 +41,6 @@ proof traversalExtensionality :=
       sameMembers a b → Eq a b) :=
     fun ext => loss fun a b va vb obs => congrArg (fun c => tick c 1) (ext a b va vb obs.left)
 
-  -- An observation forces a fact only if every valid traversal matching it
-  -- satisfies that fact. The observation of 1 → 1 → 2 settles neither answer.
   let forces (same : Category → Category → Prop) (a : Category) (fact : Category → Prop) :=
     ∀ b : Category, Eq b.valid true → same a b → fact b
   let repeats (c : Category) := Eq (tick c 1) (tick c 0)
@@ -82,7 +49,6 @@ proof traversalExtensionality :=
     ⟨fun yes => phase.right.right.right (yes _ phase.right.left phase.right.right.left).symm,
      fun no => no cycle phase.left ⟨fun _ => ⟨id,id⟩,rfl,rfl⟩ rfl⟩
 
-  -- Reading the next phase is the same as first rotating by one tick.
   have shift (c : Category) (i : Nat) : Eq (Category.phase c.rotate i) (c.phase i.succ) :=
     i.recOn (motive := fun k => Eq (Category.phase c.rotate k) (c.phase k.succ))
       rfl (fun _ ih => congrArg List.rotate ih)
@@ -97,8 +63,6 @@ proof traversalExtensionality :=
     fun i hi => (congrArg (fun xs : Category => xs.headD []) (shift a i)).trans
       ((h i.succ hi).trans (congrArg (fun xs : Category => xs.headD []) (shift b i)).symm)
 
-  -- The unread ticks stay at the front. Rotation moves each observed tick
-  -- behind them, so agreement for n phases determines the first n ticks.
   have recover (xs : Category) : ∀ ys left right : Category, Eq xs.period ys.period →
       agree (xs.append left) (ys.append right) xs.period → Eq xs ys :=
     xs.recOn (motive := fun us => ∀ vs l r : Category, Eq us.length vs.period →
@@ -123,8 +87,6 @@ proof traversalExtensionality :=
       (congrArg (fun c => tick c i) (emptyTail a)).trans
         ((h i hi).trans (congrArg (fun c => tick c i) (emptyTail b)).symm)
 
-  -- A pair belongs only during the first period. This also distinguishes
-  -- the empty traversal from every nonempty one.
   let occurs (c : Category) (i : Nat) (f : Frame) :=
     And (Eq (i.blt c.period) true) (Eq (tick c i) f)
   let sameGraph (a b : Category) :=
@@ -148,3 +110,5 @@ proof traversalExtensionality :=
     fun b _ same => Eq.subst (motive := fact) (restore a b same) h
   And.intro fails (And.intro direction (And.intro phase (And.intro loss
     (And.intro indexed (And.intro incomplete (And.intro restore complete))))))
+
+end N
