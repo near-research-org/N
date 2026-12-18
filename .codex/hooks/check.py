@@ -20,7 +20,9 @@ def git(*args):
 # Approved repository paths. New files require an explicit edit here.
 approved_paths = frozenset("""\
 .agents/skills/humanizer/SKILL.md
-.githooks/pre-commit
+.codex/hooks.json
+.codex/hooks/check.py
+.codex/hooks/guard.py
 AGENTS.md
 Foundations/ToN/FTN.lean
 Foundations/ToN/Kernel.lean
@@ -28,7 +30,7 @@ Foundations/ToN/Kernel.md
 Foundations/ToN/N.lean
 Foundations/ToN/Point.lean
 Foundations/ToN/Space.lean
-Foundations/ToN/Tick.lean
+Foundations/ToN/Category.lean
 Foundations/ToN/Time.lean
 Foundations/ZFC/EmptySet.lean
 Foundations/ZFC/Extensionality.lean
@@ -371,7 +373,7 @@ def format_lean(path, source, errors):
             if match["comment"]:
                 errors.append(f"{path}:{line}: Lean comments and docstrings are prohibited")
                 return source
-            errors.append(f"{path}:{line}: configure Lean options in lakefile.toml")
+            errors.append(f"{path}:{line}: local Lean options are prohibited")
     code.append(source[start:])
     masked = "".join(code)
     errors.extend(lint_header(path, masked))
