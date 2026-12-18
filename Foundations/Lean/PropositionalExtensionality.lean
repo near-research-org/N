@@ -15,8 +15,8 @@ def implies.{α, β} :=
       -- Tick 2. Specify the output type. In N, we read β = 0 as a cycle.
       target) : Sort (imax α β))
 
-/-- Transport a value across equivalent propositions for any observation into Sort β. -/
-def transport.{β}
+/-- Transport a value across equivalent propositions for any observation into Sort α. -/
+def transport.{α}
     -- Tick 0. Take two propositions as primitives of duration one.
     (lhs : Sort 0) -- Memory 1
     (rhs : Sort 0) -- Memory 2
@@ -26,8 +26,8 @@ def transport.{β}
     (backward : implies.{0, 0} rhs lhs) -- Memory 2
 
     -- Tick 2. Choose an observation and a value at lhs.
-    (observe : implies.{1, β + 1} (Sort 0) (Sort β)) : -- Memory 1
-    implies.{β, β} (observe lhs) (observe rhs) :=
+    (observe : implies.{1, α + 1} (Sort 0) (Sort α)) : -- Memory 1
+    implies.{α, α} (observe lhs) (observe rhs) :=
   fun (valueAtLhs : observe lhs) => -- Memory 2
 
     -- Tick 3. Construct a value for the same observation at rhs.
