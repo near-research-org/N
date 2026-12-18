@@ -1,6 +1,6 @@
 prelude
-import Langlands.SetTheory.Hierarchy
-import Langlands.SetTheory.Traversals
+import SetTheory.Hierarchy
+import SetTheory.Traversals
 
 /-!
 # Extensionality

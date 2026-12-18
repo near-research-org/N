@@ -1,9 +1,9 @@
 prelude
-import Langlands.Primes.Time.«2»
-import Langlands.Primes.Time.«1»
-import Langlands.Primes.Time.«3»
-import Langlands.Primes.Memory.i
-import Langlands.Primes.Time.«5»
+import Primes.Time.«2»
+import Primes.Time.«1»
+import Primes.Time.«3»
+import Primes.Memory.i
+import Primes.Time.«5»
 
 /-! # The Fundamental Theorem of N
 

@@ -1,4 +1,4 @@
 prelude
-import Langlands.Primes.Time.«1»
+import Primes.Time.«1»
 
 ""

@@ -755,18 +755,8 @@ private meta def install (n : Name) (defns : Syntax) : MacroM Syntax :=
     Bind.bind `(end $short:ident) fun stop =>
       Pure.pure (.node5 .none `null defns aliasCmd.raw start.raw names.raw stop.raw)
 
-private meta def categoryName : Name → Name
-  | .anonymous => .anonymous
-  | .str .anonymous s =>
-    let root := Name.mkStr1 s
-    match root.beq `Langlands with
-    | true => .anonymous
-    | false => root
-  | .str p s => .str (categoryName p) s
-  | .num p i => .num (categoryName p) i
-
 @[macro categoryDecl] meta def expandCategory : Macro := fun stx ctx =>
-  let name := categoryName (moduleName ctx)
+  let name := moduleName ctx
   let tokens := argsOf (stx.arg 0)
   match readCategory tokens with
   | none | some .nil => fun s => .error (.error stx "write adjacent order symbols with no spaces and one blank line between ticks") s
@@ -931,12 +921,12 @@ set_option hygiene false in
   let sig := stx.arg 2
   let params := parameters (sig.arg 0)
   let claim := TSyntax.mk `term ((sig.arg 1).arg 1)
-  let wrap := identOf (mkPrivateNameCore `Foundations.ToN.Kernel `N.Notation.Pending.named)
+  let wrap := identOf (mkPrivateNameCore `Kernel `N.Notation.Pending.named)
   Bind.bind `(def $id:ident $params:optDeclSig := @$wrap:ident Prop ($claim : Prop)) fun cmd =>
     checked raw cmd.raw none
 
 private meta def conclusion (goal : Syntax) : Syntax :=
-  let project := identOf (mkPrivateNameCore `Foundations.ToN.Kernel `N.Notation.Conclusion.statement)
+  let project := identOf (mkPrivateNameCore `Kernel `N.Notation.Conclusion.statement)
   Syntax.node2 .none `Lean.Parser.Term.app project.raw (.node1 .none `null goal)
 
 set_option hygiene false in
@@ -970,7 +960,7 @@ private meta def conditionalProof (raw sig body : Syntax) : MacroM Syntax :=
       let premise := TSyntax.mk `term claim
       let h := TSyntax.mk `ident binder
       let rhs := TSyntax.mk `term (body.arg 1)
-      let hold := identOf (mkPrivateNameCore `Foundations.ToN.Kernel `N.Notation.assuming)
+      let hold := identOf (mkPrivateNameCore `Kernel `N.Notation.assuming)
       let id := TSyntax.mk `ident raw
       Bind.bind (match argsOf (sig.arg 1) with
         | .nil => Pure.pure rhs

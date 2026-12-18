@@ -1,6 +1,6 @@
 prelude
-import Langlands.Primes.Time.i
-import Langlands.Primes.Memory.i
+import Primes.Time.i
+import Primes.Memory.i
 
 -- Read each tick left to right, then advance to the next tick.
 value symbols (c : Category) := (c.map Category.row).flatten

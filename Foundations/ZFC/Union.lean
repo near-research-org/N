@@ -1,6 +1,6 @@
 prelude
 import Foundations.ZFC.Extensionality
-import Langlands.SetTheory.Support
+import SetTheory.Support
 
 /-!
 # Union

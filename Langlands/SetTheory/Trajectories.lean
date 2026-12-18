@@ -1,10 +1,10 @@
 prelude
-import Langlands.Information
-import Langlands.SetTheory.Cardinality
-import Langlands.SetTheory.EmptyTick
-import Langlands.Primes.Time.«1»
-import Langlands.Primes.Time.«2»
-import Langlands.Primes.Memory.«2»
+import Information
+import SetTheory.Cardinality
+import SetTheory.EmptyTick
+import Primes.Time.«1»
+import Primes.Time.«2»
+import Primes.Memory.«2»
 
 /-!
 # Power sets

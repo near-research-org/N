@@ -1,6 +1,6 @@
 prelude
-import Langlands.Information
-import Langlands.SetTheory.Ordinal
+import Information
+import SetTheory.Ordinal
 
 -- The natural count of a traversal is the number of occupied positions.
 -- Repeated symbols count separately. Missing positions contribute nothing.

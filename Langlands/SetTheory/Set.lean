@@ -1,11 +1,11 @@
 prelude
-import Langlands.Primes.Memory.«1»
-import Langlands.Primes.Memory.«2»
-import Langlands.Primes.Memory.«3»
-import Langlands.Primes.Memory.i
-import Langlands.Primes.Memory.«5»
-import Langlands.Primes.Memory.ζ
-import Langlands.Primes.Memory.«7»
+import Primes.Memory.«1»
+import Primes.Memory.«2»
+import Primes.Memory.«3»
+import Primes.Memory.i
+import Primes.Memory.«5»
+import Primes.Memory.ζ
+import Primes.Memory.«7»
 
 /-!
 # Sets

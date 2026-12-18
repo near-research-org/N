@@ -1,8 +1,8 @@
 prelude
-import Langlands.Information
-import Langlands.SetTheory.Cardinality
-import Langlands.SetTheory.«∅»
-import Langlands.Primes.Memory.«2»
+import Information
+import SetTheory.Cardinality
+import SetTheory.«∅»
+import Primes.Memory.«2»
 
 -- The first three square layers. Read the right column before the bottom
 -- row. The corner is 1 and every other occupied position is 2.

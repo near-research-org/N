@@ -1,5 +1,5 @@
 prelude
-import Langlands.SetTheory.Trajectories
+import SetTheory.Trajectories
 
 /-!
 # Union of visited rows

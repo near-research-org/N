@@ -1,11 +1,11 @@
 prelude
-import Langlands.Primes.Time.«1»
-import Langlands.Primes.Time.«2»
-import Langlands.Primes.Time.«3»
-import Langlands.Primes.Time.i
-import Langlands.Primes.Time.«5»
-import Langlands.Primes.Time.ζ
-import Langlands.Primes.Time.«7»
+import Primes.Time.«1»
+import Primes.Time.«2»
+import Primes.Time.«3»
+import Primes.Time.i
+import Primes.Time.«5»
+import Primes.Time.ζ
+import Primes.Time.«7»
 
 -- Each time prime is read forward once, starting at the written phase.
 -- Position k has order k+1. Extend this rule to all finite lengths.

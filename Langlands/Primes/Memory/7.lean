@@ -1,4 +1,4 @@
 prelude
-import Foundations.ToN.Kernel
+import Kernel
 
 123i5ζ7
