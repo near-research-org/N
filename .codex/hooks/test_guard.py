@@ -104,13 +104,40 @@ class HookTest(unittest.TestCase):
             with self.subTest(source=invalid):
                 self.hook("Write", dict(args, content=invalid), "comments")
 
-    def test_foundation_uses_one_shared_universe(self):
+    def test_foundation_introduces_each_universe_at_first_use(self):
         path = "Foundations/ToN/N.lean"
-        source = "prelude\n\nnamespace N\n\nuniverse a\n\nabbrev Space := Type a\n\nend N\n"
+        source = VALID.replace("end N", """universe b
+
+structure Layout (Position : Type a) (Symbol : Type b) : Type (max a b) where
+  symbolAt : Position → Symbol
+
+abbrev Space := Type a
+
+end N""")
+        self.hook("Write", {"file_path": path, "content": VALID})
         self.hook("apply_patch", patch(add(path, source)))
-        extra = source.replace("end N", "universe b\n\nabbrev Duration := Type b\n\nend N")
-        self.hook("Write", {"file_path": path, "content": extra}, "shared universe")
-        self.hook("Write", {"file_path": path, "content": source.replace("Type a", "Type b")}, "declared universe")
+        for invalid, error in (
+            (source.replace("universe b", ""), "declared universe"),
+            (source.replace("universe b", "universe c"), "expected b"),
+            (source.replace("universe b", "universe a"), "expected b"),
+            (source.replace("universe b", "universe b c"), "one universe at a time"),
+            (source.replace("universe b", "universes b"), "one universe at a time"),
+            (source.replace("universe b", "").replace("universe a", "universe a\nuniverse b"),
+             "move universe b directly before its first use"),
+            (source.replace("end N", "universe c\nend N"), "unused universe c"),
+        ):
+            with self.subTest(source=invalid):
+                self.hook("Write", {"file_path": path, "content": invalid}, error)
+
+    def test_foundation_universes_follow_section_scope(self):
+        path = "Foundations/ToN/N.lean"
+        block = "section\nuniverse b\nabbrev Inner := Type b\nend\n"
+        source = VALID.replace("end N", block + "abbrev Outer := Type a\nend N")
+        self.hook("Write", {"file_path": path, "content": source})
+        leaked = source.replace("Outer := Type a", "Outer := Type b")
+        self.hook("Write", {"file_path": path, "content": leaked}, "declared universe")
+        unused = source.replace(block, "section\nuniverse b\nend\n" + block)
+        self.hook("Write", {"file_path": path, "content": unused}, "unused universe b")
 
     def test_prelude_is_forbidden_in_other_roots_and_on_moves(self):
         body = VALID.removeprefix("prelude\n\n")

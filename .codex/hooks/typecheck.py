@@ -58,9 +58,6 @@ def typecheck(path, source):
                 yield f"{path}:{line}: inline universe names: {error}"
 
     if path.resolve() == foundation.resolve():
-        declared = re.findall(r"(?m)^[ \t]*universe[ \t]+(\S+)", source)
-        if declared != ["a"]:
-            yield f"{path}: use one shared universe a"
         order = re.search(r"(?ms)^inductive\s+Order\b[^|]*?\bwhere\b(.*?)(?=^[^\s|]|\Z)", source)
         symbols = [part.strip() for part in order[1].split("|")[1:]] if order else []
         if len(symbols) > len(order_alphabet) or any(re.fullmatch(r"«?(?:[89]|[1-9]\d+)»?", n) for n in symbols):
@@ -109,7 +106,10 @@ def typecheck(path, source):
             scopes.append(scopes[-1])
             continue
         elif re.match(r"end\b", line) and len(scopes) > 1:
-            scopes.pop()
+            count = scopes.pop()
+            for name in ascii_lowercase[scopes[-1]:count]:
+                if name in pending:
+                    yield f"{path}:{pending.pop(name)}: unused universe {name}"
             continue
         if header_command.fullmatch(line):
             continue
