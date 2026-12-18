@@ -29,7 +29,9 @@ class HookTest(unittest.TestCase):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         (self.root / "lakefile.toml").write_text(
             '[[lean_lib]]\nname="N"\n'
-            'globs=["Foundations.+","Langlands.+","HilbertProblems.+","MillenniumProblems.+"]\n'
+            'globs=["Foundations.+","Langlands.+"]\n'
+            '[[lean_lib]]\nname="ProjectRoots"\n'
+            'roots=["«Standard Library»","«Hilbert Problems»","«Millennium Problems»"]\n'
         )
         self.name = "Foundations/ToN/Sample.lean"
         self.path = self.root / self.name
@@ -79,7 +81,7 @@ class HookTest(unittest.TestCase):
         self.hook("Write", {"file_path": self.name, "content": imported})
         self.hook("Write", {"file_path": "Foundations/ToN/N.lean", "content": imported}, "only permitted import")
 
-    def test_foundation_allows_only_one_plain_prelude_import(self):
+    def test_foundation_rejects_extra_or_modified_imports(self):
         args = {"file_path": "Foundations/ToN/N.lean"}
         for command in ("import Init", "import Init.Prelude Extra", "public import Init.Prelude",
                         "import Init.Prelude\nimport Init.Prelude", "import Init.Prelude\nimport Extra",
@@ -89,6 +91,21 @@ class HookTest(unittest.TestCase):
                 self.hook("Write", dict(args, content=source), "only permitted import")
         source = VALID.replace("prelude", "prelude\nimport Init.Prelude")
         self.hook("Write", dict(args, content=source))
+
+    def test_standard_library_import_chain(self):
+        for name, imports in (
+            ("Foundations/ToN/N.lean", "import Init.Prelude\nimport «Standard Library».Async"),
+            ("Standard Library/Async.lean", "import «Standard Library».Result"),
+            ("Standard Library/Result.lean", "import Init.Prelude"),
+        ):
+            with self.subTest(name=name):
+                source = VALID.replace("prelude", "prelude\n" + imports)
+                args = {"file_path": name, "content": source}
+                self.hook("Write", args)
+                self.hook("Write", dict(args, content=source.removeprefix("prelude\n")), "prelude")
+                for extra in ("import Init", imports):
+                    bad = source.replace("namespace N", extra + "\nnamespace N")
+                    self.hook("Write", dict(args, content=bad), "only permitted imports")
 
     def test_bootstrap_note_requires_the_pinned_source_and_import_in_n(self):
         link = "-- https://github.com/leanprover/lean4/blob/v4.37.1/src/Init/Prelude.lean#L26-L30"
@@ -141,7 +158,7 @@ end N""")
 
     def test_prelude_is_forbidden_in_other_roots_and_on_moves(self):
         body = VALID.removeprefix("prelude\n\n")
-        for root in ("Langlands", "HilbertProblems", "MillenniumProblems"):
+        for root in ("Langlands", "Hilbert Problems", "Millennium Problems"):
             name = f"{root}/Foundations/A.lean"
             with self.subTest(root=root):
                 self.hook("Write", {"file_path": name, "content": body})
@@ -173,7 +190,8 @@ end N""")
         self.hook("apply_patch", patch(f"*** Update File: {self.name}\n*** Move to: Foundations/New.lean\n@@\n prelude"), "comments")
 
     def test_protected_paths_and_hooks(self):
-        for name in ("lakefile.toml", "lean-toolchain", "Foundations/notes.md", "New.lean"):
+        for name in ("lakefile.toml", "lean-toolchain", "Foundations/notes.md", "New.lean",
+                     "Hilbert Problems/.gitkeep", "Millennium Problems/.gitkeep", "Standard Library/notes.md"):
             self.hook("apply_patch", patch(add(name, VALID)), "locked")
             self.hook("Write", {"file_path": name, "content": VALID}, "locked")
         self.hook("apply_patch", patch("*** Delete File: Foundations/ToN/N.lean"), "regular file")

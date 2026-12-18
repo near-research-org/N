@@ -28,9 +28,15 @@ linter.unusedVariables.analyzeTactics = true
 
 [[lean_lib]]
 name = "N"
-globs = ["Foundations.+", "Langlands.+", "HilbertProblems.+", "MillenniumProblems.+"]
+globs = ["Foundations.+", "Langlands.+"]
 
 [lean_lib.leanOptions]
 genCtorIdx = false
 genInjectivity = false
 backward.match.sparseCases = false
+
+[[lean_lib]]
+name = "ProjectRoots"
+roots = ["«Standard Library»", "«Hilbert Problems»", "«Millennium Problems»"]
+# These directories have no top-level Lean modules. Build their files on demand.
+defaultFacets = []

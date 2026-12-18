@@ -12,12 +12,22 @@ def source_roots():
         config = tomllib.loads(Path("lakefile.toml").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return set()
-    return {glob[:-2] for lib in config.get("lean_lib", []) for glob in lib.get("globs", [])
-            if glob.endswith(".+")}
+    libraries = config.get("lean_lib", [])
+    roots = {glob[:-2] for lib in libraries for glob in lib.get("globs", [])
+             if glob.endswith(".+")}
+    roots.update(root.removeprefix("«").removesuffix("»")
+                 for lib in libraries for root in lib.get("roots", []))
+    return roots
 
 
 foundations = Path("Foundations")
 foundation = foundations / "ToN/N.lean"
+standard_library = Path("Standard Library")
+allowed_imports = {
+    foundation: {"import Init.Prelude", "import «Standard Library».Async"},
+    standard_library / "Async.lean": {"import «Standard Library».Result"},
+    standard_library / "Result.lean": {"import Init.Prelude"},
+}
 header_command = re.compile(r"module|prelude|(?:(?:public|meta|all)\s+)*import\s+.+")
 lean_source = (r"^[ \t]*-- https://github\.com/leanprover/lean4/blob/"
                r"(?:v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{40})/src/")
@@ -29,14 +39,14 @@ bootstrap_note = re.compile(
 
 
 def lint_prelude(path, source):
-    in_foundations = path.is_relative_to(foundations)
-    if in_foundations and source.partition("\n")[0].rstrip("\r") != "prelude":
-        yield f"{path}:1: files under Foundations must start with prelude"
+    needs_prelude = path.is_relative_to(foundations) or path.is_relative_to(standard_library)
+    if needs_prelude and source.partition("\n")[0].rstrip("\r") != "prelude":
+        yield f"{path}:1: files under {path.parts[0]} must start with prelude"
     for number, line in enumerate(source.splitlines(), 1):
         if not re.match(r"^\s*(?:module\s+)?prelude(?:\s|$)", line):
             continue
-        if not in_foundations:
-            yield f"{path}:{number}: prelude is forbidden outside Foundations"
+        if not needs_prelude:
+            yield f"{path}:{number}: prelude is forbidden outside Foundations and Standard Library"
         elif number != 1:
             yield f"{path}:{number}: prelude is only allowed on the first line"
 
@@ -44,10 +54,12 @@ def lint_prelude(path, source):
 def lint_header(path, source):
     yield from lint_prelude(path, source)
     lines = [(i, line.strip()) for i, line in enumerate(source.splitlines(), 1) if line.strip()]
-    if path.resolve() == foundation.resolve() and re.search(r"\bimport\b", source):
-        if ([line for _, line in lines[:3]] != ["prelude", "import Init.Prelude", "namespace N"]
-                or len(re.findall(r"\bimport\b", source)) != 1):
-            yield f"{path}: the only permitted import is import Init.Prelude"
+    if path in allowed_imports:
+        count = len(re.findall(r"\bimport\b", source))
+        imports = {line for _, line in lines[1:1 + count]}
+        if (len(imports) != count or not imports <= allowed_imports[path]
+                or len(lines) <= count + 1 or lines[count + 1][1] != "namespace N"):
+            yield f"{path}: the only permitted imports are {', '.join(sorted(allowed_imports[path]))}, once each"
     body = iter(lines)
     first = next((line for _, line in body if not header_command.fullmatch(line)), "")
     opening = re.fullmatch(r"namespace\s+(\S+)", first)
