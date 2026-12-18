@@ -1,7 +1,7 @@
 prelude
-import Primes.Time.«1»
-import Primes.Time.«2»
-import Primes.Time.«3»
+import Langlands.Primes.Time.«1»
+import Langlands.Primes.Time.«2»
+import Langlands.Primes.Time.«3»
 
 /-!
 # Membership and traversal

@@ -26,7 +26,7 @@ needs only the time prime `1`.
 
 ```lean
 prelude
-import Primes.Time.«1»
+import Langlands.Primes.Time.«1»
 
 ""
 ```
@@ -84,8 +84,8 @@ greater order wherever the two meet.
 
 ```lean
 prelude
-import Primes.Memory.«3»
-import Primes.Time.«2»
+import Langlands.Primes.Memory.«3»
+import Langlands.Primes.Time.«2»
 
 123
 
@@ -104,8 +104,8 @@ memory prime of that width. A shorter tick ends after its last symbol.
 
 ```lean
 prelude
-import Primes.Memory.i
-import Primes.Time.i
+import Langlands.Primes.Memory.i
+import Langlands.Primes.Time.i
 
 123i
 

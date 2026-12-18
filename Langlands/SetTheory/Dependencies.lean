@@ -1,5 +1,5 @@
 prelude
-import Kernel
+import Foundations.ToN.Kernel
 
 /-!
 # Deductions among the ZFC principles

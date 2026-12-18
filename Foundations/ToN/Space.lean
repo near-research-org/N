@@ -1,13 +1,9 @@
 prelude
-import Point
 
 namespace N
 
 universe a
 
-abbrev Size := Type a
-
-structure Space (size : Size) : Type a where
-  points : size → Point.{a}
+abbrev Space := Type a
 
 end N

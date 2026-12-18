@@ -1,5 +1,5 @@
 prelude
-import SetTheory.Hierarchy
+import Langlands.SetTheory.Hierarchy
 
 /-!
 # Separation

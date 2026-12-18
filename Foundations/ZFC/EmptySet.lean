@@ -1,6 +1,6 @@
 prelude
 import Foundations.ZFC.Extensionality
-import SetTheory.EmptyTick
+import Langlands.SetTheory.EmptyTick
 
 /-!
 # Empty Set

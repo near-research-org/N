@@ -1,7 +1,7 @@
 prelude
 import Foundations.ZFC.Extensionality
 import Foundations.ZFC.Separation
-import SetTheory.Trajectories
+import Langlands.SetTheory.Trajectories
 
 /-!
 # Power Set

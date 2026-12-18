@@ -1,7 +1,7 @@
 prelude
-import SetTheory.«∅»
-import SetTheory.Set
-import Information
+import Langlands.SetTheory.«∅»
+import Langlands.SetTheory.Set
+import Langlands.Information
 
 /-!
 # Empty set

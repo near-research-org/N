@@ -1,4 +1,4 @@
-import SetTheory.Lean.OrderedSearch
+import Langlands.SetTheory.Lean.OrderedSearch
 
 /-!
 # Representatives of tick classes

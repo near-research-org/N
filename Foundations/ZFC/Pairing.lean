@@ -1,6 +1,6 @@
 prelude
-import SetTheory.Hierarchy
-import Primes.Time.«2»
+import Langlands.SetTheory.Hierarchy
+import Langlands.Primes.Time.«2»
 
 /-!
 # Pairing
