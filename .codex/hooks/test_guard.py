@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 
-VALID = "prelude\n\nnamespace N\n\nuniverse a\n\nstructure Sample : Type a\n\nend N\n"
+VALID = "prelude\n\nnamespace N\n\nuniverse «1»\n\nstructure Sample : Type «1»\n\nend N\n"
 
 
 def patch(body):
@@ -49,9 +49,9 @@ class HookTest(unittest.TestCase):
 
     def test_add_checks_all_files_before_writing(self):
         for text, error in [(VALID + "-- forbidden\n", "comments"),
-                            (VALID.replace("universe a", "universe b"), "expected a"),
+                            (VALID.replace("universe «1»", "universe «2»"), "expected «1»"),
                             (VALID.replace("end N", "end Bad"), "close namespace"),
-                            (VALID.replace(" : Type a", ""), "result universe")]:
+                            (VALID.replace(" : Type «1»", ""), "result universe")]:
             with self.subTest(error=error):
                 body = add("Foundations/A.lean", VALID) + "\n" + add("Foundations/B.lean", text)
                 self.hook("apply_patch", {"input": patch(body)}, error)
@@ -123,38 +123,64 @@ class HookTest(unittest.TestCase):
 
     def test_foundation_introduces_each_universe_at_first_use(self):
         path = "Foundations/ToN/N.lean"
-        source = VALID.replace("end N", """universe b
+        source = VALID.replace("end N", """universe «2»
 
-structure Layout (Position : Type a) (Symbol : Type b) : Type (max a b) where
+structure Layout (Position : Type «1») (Symbol : Type «2») : Type (max «1» «2») where
   symbolAt : Position → Symbol
 
-abbrev Space := Type a
+abbrev Space := Type «1»
 
 end N""")
         self.hook("Write", {"file_path": path, "content": VALID})
         self.hook("apply_patch", patch(add(path, source)))
         for invalid, error in (
-            (source.replace("universe b", ""), "declared universe"),
-            (source.replace("universe b", "universe c"), "expected b"),
-            (source.replace("universe b", "universe a"), "expected b"),
-            (source.replace("universe b", "universe b c"), "one universe at a time"),
-            (source.replace("universe b", "universes b"), "one universe at a time"),
-            (source.replace("universe b", "").replace("universe a", "universe a\nuniverse b"),
-             "move universe b directly before its first use"),
-            (source.replace("end N", "universe c\nend N"), "unused universe c"),
+            (source.replace("universe «2»", ""), "declared universe"),
+            (source.replace("universe «2»", "universe «3»"), "expected «2»"),
+            (source.replace("universe «2»", "universe «1»"), "expected «2»"),
+            (source.replace("universe «2»", "universe «2» «3»"), "one universe at a time"),
+            (source.replace("universe «2»", "universes «2»"), "one universe at a time"),
+            (source.replace("universe «2»", "").replace("universe «1»", "universe «1»\nuniverse «2»"),
+             "move universe «2» directly before its first use"),
+            (source.replace("end N", "universe «3»\nend N"), "unused universe «3»"),
         ):
             with self.subTest(source=invalid):
                 self.hook("Write", {"file_path": path, "content": invalid}, error)
 
+    def test_prime_universe_alphabet(self):
+        symbols = ("«1»", "«2»", "«3»", "i", "«5»", "ζ", "«7»")
+        declarations = "\n".join(f"universe {name}" for name in symbols)
+        source = f"""prelude
+namespace N
+{declarations}
+abbrev Levels := Sort (imax «1» «2» «3» i «5» ζ («7» + 1))
+def step (A : Sort «1») := Time.Prime.{{«1» + 1}} (Time.Prime.{{«1»}} A)
+end N
+"""
+        args = {"file_path": self.name}
+        self.hook("Write", dict(args, content=source))
+        for invalid, error in (
+            (source.replace("«1»", "a"), "expected «1»"),
+            (source.replace("«1»", "«0»"), "expected «1»"),
+            (source.replace("universe i", "universe «4»"), "expected i"),
+            (source.replace("universe ζ", "universe «6»"), "expected ζ"),
+            (source.replace("end N", "universe «8»\nend N"), "Stop at 7"),
+            (source.replace("Sort «1»", "Sort 1"), "declared universe"),
+            (source.replace("«2» «3»", "«2» a"), "declared universe"),
+            (source.replace(".{«1»}", ".{«8»}"), "declared universe"),
+            (source.replace("def step", "def step.{a}"), "inline universe names"),
+        ):
+            with self.subTest(source=invalid):
+                self.hook("Write", dict(args, content=invalid), error)
+
     def test_foundation_universes_follow_section_scope(self):
         path = "Foundations/ToN/N.lean"
-        block = "section\nuniverse b\nabbrev Inner := Type b\nend\n"
-        source = VALID.replace("end N", block + "abbrev Outer := Type a\nend N")
+        block = "section\nuniverse «2»\nabbrev Inner := Type «2»\nend\n"
+        source = VALID.replace("end N", block + "abbrev Outer := Type «1»\nend N")
         self.hook("Write", {"file_path": path, "content": source})
-        leaked = source.replace("Outer := Type a", "Outer := Type b")
+        leaked = source.replace("Outer := Type «1»", "Outer := Type «2»")
         self.hook("Write", {"file_path": path, "content": leaked}, "declared universe")
-        unused = source.replace(block, "section\nuniverse b\nend\n" + block)
-        self.hook("Write", {"file_path": path, "content": unused}, "unused universe b")
+        unused = source.replace(block, "section\nuniverse «2»\nend\n" + block)
+        self.hook("Write", {"file_path": path, "content": unused}, "unused universe «2»")
 
     def test_prelude_is_forbidden_in_other_roots_and_on_moves(self):
         body = VALID.removeprefix("prelude\n\n")
@@ -172,18 +198,18 @@ end N""")
         text = "prelude\n\nnamespace N\n\ntheorem propext {p q : Prop} (h : p ↔ q) : p = q := by\n  exact ?_\n\nend N\n"
         args = {"file_path": self.name, "content": text}
         self.hook("Write", args)
-        for level in ("Type a", "Sort a"):
-            self.hook("Write", dict(args, content=text.replace("{p q", " {α : " + level + "} {p q")), "universe a")
-        self.hook("Write", dict(args, content=text.replace("exact ?_", "exact id.{b} ?_")), "declared universe")
+        for level in ("Type «1»", "Sort «1»"):
+            self.hook("Write", dict(args, content=text.replace("{p q", " {α : " + level + "} {p q")), "universe «1»")
+        self.hook("Write", dict(args, content=text.replace("exact ?_", "exact id.{«2»} ?_")), "declared universe")
 
     def test_hunks_and_move_are_checked_as_a_complete_file(self):
         update = f"*** Update File: {self.name}\n*** Move to: Foundations/ToN/New.lean"
-        hunks = "\n@@\n-universe a\n+universe b\n@@\n-structure Sample : Type a\n+structure Sample : Type b"
-        self.hook("apply_patch", {"command": patch(update + hunks)}, "expected a")
+        hunks = "\n@@\n-universe «1»\n+universe «2»\n@@\n-structure Sample : Type «1»\n+structure Sample : Type «2»"
+        self.hook("apply_patch", {"command": patch(update + hunks)}, "expected «1»")
         self.assertEqual(self.path.read_text(), VALID)
         self.assertFalse((self.path.parent / "New.lean").exists())
         self.hook("apply_patch", patch(update + "\n@@\n-namespace N\n+namespace Other"), "namespace N")
-        self.hook("apply_patch", patch(update + "\n@@\n-structure Sample : Type a\n+structure New : Type a"))
+        self.hook("apply_patch", patch(update + "\n@@\n-structure Sample : Type «1»\n+structure New : Type «1»"))
 
     def test_existing_violations_block_move(self):
         self.path.write_text(VALID + "-- old\n")
@@ -210,9 +236,9 @@ end N""")
     def test_editor_tools(self):
         args = {"file_path": self.name}
         self.hook("Write", dict(args, content=VALID + "-- bad"), "comments")
-        self.hook("Edit", dict(args, old_string="Type a", new_string="Type b"), "declared universe")
-        edits = [dict(old_string="Type a", new_string="Type b"),
-                 dict(old_string="Type b", new_string="Type a")]
+        self.hook("Edit", dict(args, old_string="Type «1»", new_string="Type «2»"), "declared universe")
+        edits = [dict(old_string="Type «1»", new_string="Type «2»"),
+                 dict(old_string="Type «2»", new_string="Type «1»")]
         self.hook("MultiEdit", dict(args, edits=edits))
         self.hook("MultiEdit", dict(args, edits=edits[:1]), "declared universe")
         self.assertEqual(self.path.read_text(), VALID)

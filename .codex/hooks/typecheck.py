@@ -1,23 +1,22 @@
 import re
-from string import ascii_lowercase
 
 from lint import foundation, header_command
 
 
 order_alphabet = ("«0»", "«1»", "«2»", "«3»", "i", "«5»", "ζ", "«7»")
-level_name = r"(?<!\w)[a-z](?![\w'])"
+universe_alphabet = order_alphabet[1:]
 consult = "Stop at 7. Ask the user for the next symbol before extending N's alphabet."
 
 
 def universe_error(names, start=0):
-    expected = ascii_lowercase[start:start + len(names)]
+    expected = universe_alphabet[start:start + len(names)]
     if len(expected) < len(names):
-        return "universe names run from a through z"
+        return consult
     if names != list(expected):
         return "expected " + " ".join(expected)
 
 
-level_token = re.compile(rf"\s*(i?max\b|{level_name}|\+\s*\d+|\d+|_|\(|\))")
+level_token = re.compile(r"\s*(i?max\b|«[^»]*»|[\w']+|\+\s*\d+|\(|\))")
 
 
 def level_names(expression):
@@ -33,11 +32,11 @@ def level_names(expression):
             depth -= 1
             if depth <= 0:
                 break
-        elif atom in ascii_lowercase:
+        elif atom in universe_alphabet:
             names.add(atom)
             if pos == 0:
                 break
-        elif atom.isdecimal() or atom == "_":
+        elif atom not in ("max", "imax") and not atom.startswith("+"):
             return set()
         pos = token.end()
     return names
@@ -77,7 +76,7 @@ def typecheck(path, source):
                 break
         if not re.search(r"(?:[:→]|->)\s*(?:Prop|Type|Sort)\b[^:→]*$", signature):
             line = source.count("\n", 0, declaration.start()) + 1
-            yield f"{path}:{line}: declare the result universe explicitly, for example : Type a"
+            yield f"{path}:{line}: declare the result universe explicitly, for example : Type «1»"
 
     declaration_start = re.compile(
         r"(?<![.«])\b(?:def|abbrev|theorem|lemma|inductive|structure|class|instance|opaque|axiom|example|variable)\b(?!»)"
@@ -107,7 +106,7 @@ def typecheck(path, source):
             continue
         elif re.match(r"end\b", line) and len(scopes) > 1:
             count = scopes.pop()
-            for name in ascii_lowercase[scopes[-1]:count]:
+            for name in universe_alphabet[scopes[-1]:count]:
                 if name in pending:
                     yield f"{path}:{pending.pop(name)}: unused universe {name}"
             continue
@@ -122,7 +121,7 @@ def typecheck(path, source):
             signature = command.partition(":=")[0]
             if not (re.match(r"(?:theorem|lemma)\b", line) and re.search(r"\bProp\b", signature)
                     and not levels.search(signature)):
-                yield f"{path}:{start + 1}: declare 'universe a' before the first declaration in this scope"
+                yield f"{path}:{start + 1}: declare 'universe «1»' before the first declaration in this scope"
                 return
         used = set()
         for level in levels.finditer(command):
@@ -130,8 +129,8 @@ def typecheck(path, source):
             args = level[1].split(",") if level[1] is not None else [command[level.end():]]
             for arg in args:
                 names = level_names(arg)
-                if not names or not names.issubset(ascii_lowercase[:scopes[-1]]):
-                    yield f"{path}:{number}: use a declared universe level, for example 'a' or 'a + 1'"
+                if not names or not names.issubset(universe_alphabet[:scopes[-1]]):
+                    yield f"{path}:{number}: use a declared universe level, for example '«1»' or '«1» + 1'"
                     return
                 used.update(names)
         for name, number in pending.items():

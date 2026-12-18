@@ -3,10 +3,10 @@ import Init.Prelude
 
 namespace N
 
-universe a
-universe b
+universe «1»
+universe «2»
 
-abbrev Result (Error : Type a) (Value : Type b) : Type (max a b) :=
+abbrev Result (Error : Type «1») (Value : Type «2») : Type (max «1» «2») :=
   Except Error Value
 
 end N
