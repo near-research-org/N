@@ -126,6 +126,25 @@ class HookTest(unittest.TestCase):
         self.hook("Write", args, "differ from preview", phase="PostToolUse")
         self.assertEqual(self.path.read_text(), VALID + "\n")
 
+    def test_rmdir_allows_only_empty_source_subdirectories(self):
+        empty = self.root / "Foundations/Empty"
+        empty.mkdir()
+        (empty.parent / "Link").symlink_to(empty, target_is_directory=True)
+        (self.root / "Outside").mkdir()
+        self.hook("Bash", {"command": "rmdir Foundations/Empty"})
+        self.hook("Bash", {"command": "rmdir -- Empty"}, cwd=empty.parent)
+        self.hook("exec_command", {"cmd": "rmdir Empty", "workdir": str(empty.parent)})
+        self.assertTrue(empty.is_dir())
+        for path in ("Foundations/ToN", self.name, "Outside", "Foundations/Link",
+                     "Foundations/../Outside", "Foundations/E*", "-p Foundations/Empty",
+                     "Foundations/Empty Outside"):
+            with self.subTest(path=path):
+                self.hook("Bash", {"command": "rmdir " + path}, "rmdir")
+        self.hook("Bash", {"command": "cd Foundations && rmdir Empty"}, "apply_patch")
+        self.hook("Bash", {"command": "rm -r Foundations/Empty"}, "apply_patch")
+        (empty / ".hidden").touch()
+        self.hook("Bash", {"command": "rmdir Foundations/Empty"}, "empty")
+
     def test_shell(self):
         for cmd in ("git status --short", "git diff --cached --check", "git add -- sample.lean",
                     "git config --get remote.origin.url", "rg 'end N$' Foundations",

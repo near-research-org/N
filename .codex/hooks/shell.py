@@ -1,7 +1,9 @@
-"""Only allow shell operations whose project writes can be ruled out."""
+"""Screen shell commands before they can change project files."""
 from pathlib import Path
 import re
 import shlex
+
+from lint import source_roots
 
 
 READ_COMMANDS = {
@@ -57,20 +59,38 @@ def check_command(words):
         raise ValueError(DENIED)
 
 
-def check_shell(script):
+def check_rmdir(args, cwd):
+    if args[:1] == ["--"]:
+        args = args[1:]
+    if len(args) != 1 or args[0].startswith("-") or not re.fullmatch(r"[\w./ -]+", args[0]):
+        raise ValueError("Use rmdir with one literal directory path and no flags.")
+    path = cwd / args[0]
+    relative = path.relative_to(Path.cwd())
+    if (len(relative.parts) < 2 or relative.parts[0] not in source_roots()
+            or path.resolve() != path or not path.is_dir() or any(path.iterdir())):
+        raise ValueError("rmdir requires an empty, non-symlink directory below a Lean source root.")
+
+
+def check_shell(script, cwd):
     if not script or re.search(r"\$(?=[\w({\[!@#$*?\-])|\x60|\\\n", script):
         raise ValueError(DENIED)
-    for line in script.splitlines():
+    lines = script.splitlines()
+    standalone = len(lines) == 1
+    for line in lines:
         lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
         lexer.whitespace_split = True
         lexer.commenters = ""
         words = []
         for word in lexer:
             if word in (";", "&&", "||", "|"):
+                standalone = False
                 check_command(words)
                 words = []
             elif word and all(c in "();<>|&" for c in word):
                 raise ValueError(DENIED)
             else:
                 words.append(word)
-        check_command(words)
+        if standalone and words[:1] == ["rmdir"]:
+            check_rmdir(words[1:], cwd)
+        else:
+            check_command(words)

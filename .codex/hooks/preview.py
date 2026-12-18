@@ -107,7 +107,8 @@ def proposed_files(event):
         args = {"input": args}
     cwd = Path(event.get("cwd") or Path.cwd()).resolve()
     if tool in ("Bash", "exec_command"):
-        check_shell(args.get("command") or args.get("cmd") or args.get("input", ""))
+        workdir = (cwd / (args.get("workdir") or ".")).resolve()
+        check_shell(args.get("command") or args.get("cmd") or args.get("input", ""), workdir)
         return {}
     if tool == "apply_patch":
         patch = args.get("input") or args.get("patch") or args.get("command", "")
