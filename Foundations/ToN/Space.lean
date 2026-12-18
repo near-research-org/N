@@ -7,6 +7,6 @@ universe «1»
 
 inductive Space : Type «1» where
   | empty
-  | next (point : Point.{«1»}) (rest : Space)
+  | next : Point.{«1»} → Space → Space
 
 end N
