@@ -10,6 +10,13 @@ namespace N
 
 universe a
 
+inductive Prime (Previous : Type a) : Type (a + 1) where
+  | private previous : Previous → Prime Previous
+  | private self
+
+def Prime.next (Previous : Type a) : Prime.{a + 1} (Prime.{a} Previous) :=
+  .self
+
 structure Category : Type (a + 1) where
   duration : Type a
   space : duration → Type a
