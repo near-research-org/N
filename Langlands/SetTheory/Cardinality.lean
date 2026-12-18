@@ -1,4 +1,3 @@
-prelude
 import Langlands.SetTheory.Set
 import Langlands.SetTheory.Ordinal
 

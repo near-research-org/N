@@ -1,4 +1,3 @@
-prelude
 import Langlands.Information
 
 -- In one traversal, t ticks with room for m points each can hold t × m points.

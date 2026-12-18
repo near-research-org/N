@@ -16,16 +16,28 @@ def source_roots():
             if glob.endswith(".+")}
 
 
-foundation = Path("Foundations/ToN/N.lean")
+foundations = Path("Foundations")
+foundation = foundations / "ToN/N.lean"
 header_command = re.compile(r"module|prelude|(?:(?:public|meta|all)\s+)*import\s+.+")
 
 
+def lint_prelude(path, source):
+    in_foundations = path.is_relative_to(foundations)
+    if in_foundations and source.partition("\n")[0].rstrip("\r") != "prelude":
+        yield f"{path}:1: files under Foundations must start with prelude"
+    for number, line in enumerate(source.splitlines(), 1):
+        if not re.match(r"^\s*(?:module\s+)?prelude(?:\s|$)", line):
+            continue
+        if not in_foundations:
+            yield f"{path}:{number}: prelude is forbidden outside Foundations"
+        elif number != 1:
+            yield f"{path}:{number}: prelude is only allowed on the first line"
+
+
 def lint_header(path, source):
-    if path.resolve() == foundation.resolve():
-        if source.partition("\n")[0].strip() != "prelude":
-            yield f"{path}:1: the first line must be prelude"
-        if re.search(r"\bimport\b", source):
-            yield f"{path}: the foundation must have zero imports"
+    yield from lint_prelude(path, source)
+    if path.resolve() == foundation.resolve() and re.search(r"\bimport\b", source):
+        yield f"{path}: the foundation must have zero imports"
     lines = [(i, line.strip()) for i, line in enumerate(source.splitlines(), 1) if line.strip()]
     body = iter(lines)
     first = next((line for _, line in body if not header_command.fullmatch(line)), "")

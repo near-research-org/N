@@ -1,6 +1,6 @@
-import Init
+prelude
 
-namespace Ordinary
+namespace N
 
 universe a
 
@@ -9,4 +9,4 @@ theorem Quot.sound {α : Sort a} {r : α → α → Prop} {x y : α}
     (h : r x y) : Quot.mk r x = Quot.mk r y := by
   exact ?_
 
-end Ordinary
+end N

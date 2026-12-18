@@ -1,4 +1,3 @@
-prelude
 import Langlands.SetTheory.«∅»
 import Langlands.SetTheory.Set
 import Langlands.Information

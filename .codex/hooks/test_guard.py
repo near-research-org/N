@@ -27,7 +27,10 @@ class HookTest(unittest.TestCase):
         shutil.copytree(Path(__file__).parent, hooks)
         self.guard = hooks / "guard.py"
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
-        (self.root / "lakefile.toml").write_text('[[lean_lib]]\nname="N"\nglobs=["Foundations.+"]\n')
+        (self.root / "lakefile.toml").write_text(
+            '[[lean_lib]]\nname="N"\n'
+            'globs=["Foundations.+","Langlands.+","HilbertProblems.+","MillenniumProblems.+"]\n'
+        )
         self.name = "Foundations/ToN/Sample.lean"
         self.path = self.root / self.name
         self.path.parent.mkdir(parents=True)
@@ -65,8 +68,31 @@ class HookTest(unittest.TestCase):
             with self.subTest(comment=comment):
                 self.hook("Write", dict(args, content=VALID.replace("structure", comment + "\nstructure")), "comments")
 
+    def test_foundations_require_prelude_once_on_line_one(self):
+        body = VALID.removeprefix("prelude\n\n")
+        for name in ("Foundations/A.lean", "Foundations/ZFC/A.lean", "Foundations/Lean/A.lean", self.name):
+            with self.subTest(name=name):
+                self.hook("Write", {"file_path": name, "content": VALID})
+                for prefix in ("", "\nprelude\n", "module\nprelude\n", "import Init\n", "prelude\nprelude\n"):
+                    self.hook("Write", {"file_path": name, "content": prefix + body}, "prelude")
+        imported = VALID.replace("prelude", "prelude\nimport Foundations.ToN.Space")
+        self.hook("Write", {"file_path": self.name, "content": imported})
+        self.hook("Write", {"file_path": "Foundations/ToN/N.lean", "content": imported}, "zero imports")
+
+    def test_prelude_is_forbidden_in_other_roots_and_on_moves(self):
+        body = VALID.removeprefix("prelude\n\n")
+        for root in ("Langlands", "HilbertProblems", "MillenniumProblems"):
+            name = f"{root}/Foundations/A.lean"
+            with self.subTest(root=root):
+                self.hook("Write", {"file_path": name, "content": body})
+                for prefix in ("prelude\n", "module prelude\n", "module\n  prelude\n", "import Init\nprelude\n"):
+                    self.hook("Write", {"file_path": name, "content": prefix + body}, "outside Foundations")
+        update = f"*** Update File: {self.name}\n*** Move to: Langlands/Sample.lean\n@@\n"
+        self.hook("apply_patch", patch(update + " prelude"), "outside Foundations")
+        self.hook("apply_patch", patch(update + "-prelude\n-\n namespace N"))
+
     def test_proposition_without_universe_parameters(self):
-        text = "import Init\n\nnamespace N\n\ntheorem propext {p q : Prop} (h : p ↔ q) : p = q := by\n  exact ?_\n\nend N\n"
+        text = "prelude\n\nnamespace N\n\ntheorem propext {p q : Prop} (h : p ↔ q) : p = q := by\n  exact ?_\n\nend N\n"
         args = {"file_path": self.name, "content": text}
         self.hook("Write", args)
         for level in ("Type a", "Sort a"):

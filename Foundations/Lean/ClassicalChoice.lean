@@ -1,6 +1,6 @@
-import Init
+prelude
 
-namespace Ordinary
+namespace N
 
 noncomputable section
 
@@ -12,4 +12,4 @@ def Classical.choice {α : Sort a} (h : Nonempty α) : α := by
 
 end
 
-end Ordinary
+end N

@@ -1,4 +1,3 @@
-prelude
 import Foundations.ZFC.EmptySet
 import Foundations.ZFC.Pairing
 import Foundations.ZFC.Separation

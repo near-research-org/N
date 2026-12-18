@@ -1,4 +1,3 @@
-prelude
 import Langlands.Information
 import Langlands.SetTheory.Cardinality
 import Langlands.SetTheory.«∅»
