@@ -1,0 +1,123 @@
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+VALID = "prelude\n\nnamespace N\n\nuniverse a\n\nstructure Sample : Type a\n\nend N\n"
+
+
+def patch(body):
+    return "*** Begin Patch\n" + body + "\n*** End Patch"
+
+
+def add(name, text):
+    return f"*** Add File: {name}\n" + "\n".join("+" + line for line in text.splitlines())
+
+
+class HookTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        hooks = self.root / ".codex/hooks"
+        shutil.copytree(Path(__file__).parent, hooks)
+        self.guard = hooks / "guard.py"
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        (self.root / "lakefile.toml").write_text('[[lean_lib]]\nname="N"\nglobs=["Foundations.+"]\n')
+        self.name = "Foundations/ToN/Sample.lean"
+        self.path = self.root / self.name
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text(VALID)
+
+    def hook(self, tool, args, error=None, phase="PreToolUse", cwd=None, call="test"):
+        event = dict(hook_event_name=phase, tool_name=tool, tool_input=args,
+                     cwd=str(cwd or self.root), tool_use_id=call)
+        result = subprocess.run([sys.executable, "-B", self.guard], cwd=self.root,
+                                input=json.dumps(event), capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2 if error else 0, result.stderr)
+        if error:
+            self.assertIn(error, result.stderr)
+
+    def test_add_checks_all_files_before_writing(self):
+        for text, error in [(VALID + "-- forbidden\n", "comments"),
+                            (VALID.replace("universe a", "universe b"), "expected a"),
+                            (VALID.replace("end N", "end Bad"), "close namespace"),
+                            (VALID.replace(" : Type a", ""), "result universe")]:
+            with self.subTest(error=error):
+                body = add("Foundations/A.lean", VALID) + "\n" + add("Foundations/B.lean", text)
+                self.hook("apply_patch", {"input": patch(body)}, error)
+                self.assertFalse((self.root / "Foundations/A.lean").exists())
+                self.assertFalse((self.root / "Foundations/B.lean").exists())
+
+    def test_hunks_and_move_are_checked_as_a_complete_file(self):
+        update = f"*** Update File: {self.name}\n*** Move to: Foundations/ToN/New.lean"
+        hunks = "\n@@\n-universe a\n+universe b\n@@\n-structure Sample : Type a\n+structure Sample : Type b"
+        self.hook("apply_patch", {"command": patch(update + hunks)}, "expected a")
+        self.assertEqual(self.path.read_text(), VALID)
+        self.assertFalse((self.path.parent / "New.lean").exists())
+        self.hook("apply_patch", patch(update + "\n@@\n-namespace N\n+namespace Other"), "namespace N")
+        self.hook("apply_patch", patch(update + "\n@@\n-structure Sample : Type a\n+structure New : Type a"))
+
+    def test_existing_violations_block_move(self):
+        self.path.write_text(VALID + "-- old\n")
+        self.hook("apply_patch", patch(f"*** Update File: {self.name}\n*** Move to: Foundations/New.lean\n@@\n prelude"), "comments")
+
+    def test_protected_paths_and_hooks(self):
+        for name in ("lakefile.toml", "lean-toolchain", "Foundations/notes.md", "New.lean"):
+            self.hook("apply_patch", patch(add(name, VALID)), "locked")
+            self.hook("Write", {"file_path": name, "content": VALID}, "locked")
+        self.hook("apply_patch", patch("*** Delete File: Foundations/ToN/N.lean"), "regular file")
+        self.hook("apply_patch", patch(f"*** Update File: {self.name}\n*** Move to: other.txt\n@@\n prelude"), "locked")
+        self.hook("apply_patch", patch(add(".codex/hooks/test.py", "pass")))
+        self.hook("Write", {"file_path": ".codex/hooks.json", "content": "{}"})
+        self.hook("apply_patch", patch(f"*** Delete File: {self.name}"))
+
+    def test_relative_absolute_and_symlink_paths(self):
+        self.hook("apply_patch", patch(add("New.lean", VALID)), cwd=self.path.parent)
+        self.hook("apply_patch", patch(add(str(self.path.parent / "New.lean"), VALID)))
+        self.hook("apply_patch", patch(add("../../lakefile.toml", VALID)), "locked", cwd=self.path.parent)
+        (self.path.parent / "Link.lean").symlink_to(self.root / "lakefile.toml")
+        self.hook("apply_patch", patch(add("Link.lean", VALID)), "symlink", cwd=self.path.parent)
+
+    def test_editor_tools(self):
+        args = {"file_path": self.name}
+        self.hook("Write", dict(args, content=VALID + "-- bad"), "comments")
+        self.hook("Edit", dict(args, old_string="Type a", new_string="Type b"), "declared universe")
+        edits = [dict(old_string="Type a", new_string="Type b"),
+                 dict(old_string="Type b", new_string="Type a")]
+        self.hook("MultiEdit", dict(args, edits=edits))
+        self.hook("MultiEdit", dict(args, edits=edits[:1]), "declared universe")
+        self.assertEqual(self.path.read_text(), VALID)
+
+    def test_post_formats_only_matching_preview(self):
+        text = VALID.replace("\n\n", "\n", 2)
+        args = {"file_path": self.name, "content": text}
+        self.hook("Write", args)
+        self.assertEqual(self.path.read_text(), VALID)
+        self.path.write_text(text)
+        self.hook("Write", args, phase="PostToolUse")
+        self.assertEqual(self.path.read_text(), VALID)
+        self.hook("Write", args)
+        self.path.write_text(VALID + "\n")
+        self.hook("Write", args, "differ from preview", phase="PostToolUse")
+        self.assertEqual(self.path.read_text(), VALID + "\n")
+
+    def test_shell(self):
+        for cmd in ("git status --short", "git diff --cached --check", "git add -- sample.lean",
+                    "git config --get remote.origin.url", "rg 'end N$' Foundations",
+                    "git commit -m test", "git push origin main", "cat lakefile.toml | head -12"):
+            self.hook("Bash", {"command": cmd})
+        for cmd in ("rm lakefile.toml", "printf bad > file.lean", "git mv A.lean B.lean",
+                    "git config key value", "echo $(touch x)", "echo a#b > file.lean",
+                    "git apply changes.patch", "echo ok\npython3 script.py", "cat x | tee y.lean",
+                    "sed -i 's/a/b/' f.lean", "find . -delete", "git diff --output=test",
+                    "git status && touch x", "python3 -c 'open(\"File.lean\", \"w\")'"):
+            self.hook("Bash", {"command": cmd}, "apply_patch")
+
+
+if __name__ == "__main__":
+    unittest.main()
