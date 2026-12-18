@@ -1,33 +1,30 @@
-import Init
+import Foundations.Lean.PropositionalExtensionality
 
-/-!
-# Membership and traversal
-
-Swapping two ticks preserves all membership answers. It can change the
-next tick even when the period and the current tick stay fixed. A predictor
-using only membership must give the same answer on equivalent predicates.
-Recording the phase of each occurrence recovers the whole list.
--/
 namespace Ordinary
 
-def members {α : Type u} (ticks : List α) : α → Prop := fun x => x ∈ ticks
+universe a
 
--- Read one traversal from phase zero. No phase beyond its period is occupied.
-def occurs {α : Type u} : List α → Nat → α → Prop
+def members {α : Type a} (ticks : List α) : α → Prop := fun x => x ∈ ticks
+
+def occurs {α : Type a} : List α → Nat → α → Prop
   | [], _, _ => False
   | y :: _, 0, x => y = x
   | _ :: ys, i + 1, x => occurs ys i x
 
-private theorem swap {α : Type u} {a b c x : α} :
+private theorem swap {α : Type a} {a b c x : α} :
     x ∈ [a, b, c] → x ∈ [a, c, b]
   | .head _ => .head _
   | .tail _ (.head _) => .tail _ (.tail _ (.head _))
   | .tail _ (.tail _ (.head _)) => .tail _ (.head _)
   | .tail _ (.tail _ (.tail _ h)) => nomatch h
 
-theorem sameMembership {α : Type u} (a b c x : α) :
+theorem sameMembership {α : Type a} (a b c x : α) :
     members [a, b, c] x ↔ members [a, c, b] x :=
   ⟨swap, swap⟩
+
+theorem phaseAnswers {α : Type a} [DecidableEq α] (a b c x : α) :
+    decide (x = a ∨ x = b ∨ x = c) = decide (x = a ∨ x = c ∨ x = b) :=
+  sameAnswer.mpr ⟨Or.imp_right Or.symm, Or.imp_right Or.symm⟩
 
 theorem phaseLoss :
     (∀ x, members [1, 1, 2] x ↔ members [1, 2, 1] x) ∧
@@ -43,7 +40,7 @@ theorem phase : (∀ x, members [1, 1, 2] x ↔ members [1, 2, 1] x) ∧
   ⟨phaseLoss.left, by decide⟩
 
 theorem noPredictor (next : (Nat → Prop) → Nat → Nat → Nat)
-    (respects : ∀ A B, (∀ x, A x ↔ B x) → ∀ n x, next A n x = next B n x) :
+    (respects : ∀ (A B : Nat → Prop), (∀ x, A x ↔ B x) → ∀ n x, next A n x = next B n x) :
     ¬ ∀ a b tail, next (members (a :: b :: tail)) (a :: b :: tail).length a = b := by
   intro correct
   have first : next (members [1, 1, 2]) 3 1 = 1 := correct 1 1 [2]
@@ -51,8 +48,7 @@ theorem noPredictor (next : (Nat → Prop) → Nat → Nat → Nat)
   exact (by decide : (1 : Nat) ≠ 2)
     (first.symm.trans ((respects _ _ phase.left 3 1).trans second))
 
--- With phase included, logical equivalence alone recovers the whole list.
-theorem indexed {α : Type u} {xs ys : List α}
+theorem indexed {α : Type a} {xs ys : List α}
     (same : ∀ i x, occurs xs i x ↔ occurs ys i x) : xs = ys := by
   induction xs generalizing ys with
   | nil =>
