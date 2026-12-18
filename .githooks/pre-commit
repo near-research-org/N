@@ -208,6 +208,32 @@ def lint_category_universe(path, source):
                 yield f"{path}:{line}: write {ref[1]}.{{{shared}}} to use the shared universe"
 
 
+level_token = re.compile(rf"\s*(i?max\b|{level_name}|\+\s*\d+|\d+|_|\(|\))")
+
+
+def level_names(expression):
+    """Read a level built from names, max/imax and numeric offsets."""
+    names = set()
+    depth = 0
+    pos = 0
+    while token := level_token.match(expression, pos):
+        atom = token[1]
+        if atom == "(":
+            depth += 1
+        elif atom == ")":
+            depth -= 1
+            if depth <= 0:
+                break
+        elif atom in ascii_lowercase:
+            names.add(atom)
+            if pos == 0:
+                break
+        elif atom.isdecimal() or atom == "_":
+            return set()
+        pos = token.end()
+    return names
+
+
 def lint_universes(path, source):
     if path.resolve() == foundation.resolve():
         yield from lint_category_universe(path, source)
@@ -217,12 +243,6 @@ def lint_universes(path, source):
             yield f"{path}: N.Order: {consult}"
         elif tuple(symbols) != order_alphabet:
             yield f"{path}: N.Order: expected {' '.join(order_alphabet)}"
-
-    level = re.compile(rf"\s*(?:[0-9]+|{level_name}|\((?!\s*_)|i?max\b)")
-    for sort in re.finditer(r"(?<![.«])\b(?:Type|Sort)\b(?!»)", source):
-        if not level.match(source, sort.end()):
-            line = source.count("\n", 0, sort.start()) + 1
-            yield f"{path}:{line}: write an explicit level after {sort[0]}, for example {sort[0]} 0"
 
     declarations = re.compile(
         r"(?<![.«])\b(?:inductive|structure|class)\s+(.+?)"
@@ -236,10 +256,12 @@ def lint_universes(path, source):
                 break
         if not re.search(r"(?:[:→]|->)\s*(?:Prop|Type|Sort)\b[^:→]*$", signature):
             line = source.count("\n", 0, declaration.start()) + 1
-            yield f"{path}:{line}: declare the result universe explicitly, for example : Type 0"
+            yield f"{path}:{line}: declare the result universe explicitly, for example : Type a"
 
-    levels = re.compile(rf"\b(?:Sort|Type)\b\s*(?:\(\s*)?(?:i?max\s+)?(?:{level_name}\s*)+"
-                        r"|\.\{[^}]*\}")
+    declaration_start = re.compile(
+        r"(?<![.«])\b(?:def|abbrev|theorem|lemma|inductive|structure|class|instance|opaque|axiom|example|variable)\b(?!»)"
+    )
+    levels = re.compile(r"(?<![.«])\b(?:Sort|Type)\b(?!»)|\.\{([^}]*)\}")
     pending = {}
     scopes = [0]
     lines = source.splitlines()
@@ -259,21 +281,36 @@ def lint_universes(path, source):
             pending[name] = i
             scopes[-1] += 1
             continue
-        if pending:
-            start = i - 1
-            indent = len(lines[start]) - len(lines[start].lstrip())
-            while i < len(lines) and (not lines[i].strip() or lines[i][:indent + 1].isspace()):
-                i += 1
-            command = "\n".join(lines[start:i])
-            used = {name for expr in levels.findall(command) for name in re.findall(level_name, expr)}
-            for name, number in pending.items():
-                if name not in used:
-                    yield f"{path}:{number}: move universe {name} directly before its first use"
-            pending.clear()
         if re.match(r"(?:noncomputable\s+)?(?:namespace|section)\b", line):
             scopes.append(scopes[-1])
+            continue
         elif re.match(r"end\b", line) and len(scopes) > 1:
             scopes.pop()
+            continue
+        if header_command.fullmatch(line):
+            continue
+        if not scopes[-1] and declaration_start.search(line):
+            yield f"{path}:{i}: declare 'universe a' before the first declaration in this scope"
+            return
+        start = i - 1
+        indent = len(lines[start]) - len(lines[start].lstrip())
+        while i < len(lines) and (not lines[i].strip() or lines[i][:indent + 1].isspace()):
+            i += 1
+        command = "\n".join(lines[start:i])
+        used = set()
+        for level in levels.finditer(command):
+            number = start + 1 + command.count("\n", 0, level.start())
+            args = level[1].split(",") if level[1] is not None else [command[level.end():]]
+            for arg in args:
+                names = level_names(arg)
+                if not names or not names.issubset(ascii_lowercase[:scopes[-1]]):
+                    yield f"{path}:{number}: use a declared universe level, for example 'a' or 'a + 1'"
+                    return
+                used.update(names)
+        for name, number in pending.items():
+            if name not in used:
+                yield f"{path}:{number}: move universe {name} directly before its first use"
+        pending.clear()
     for name, number in pending.items():
         yield f"{path}:{number}: unused universe {name}"
 
