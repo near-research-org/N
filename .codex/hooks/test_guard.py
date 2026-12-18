@@ -53,6 +53,26 @@ class HookTest(unittest.TestCase):
                 self.assertFalse((self.root / "Foundations/A.lean").exists())
                 self.assertFalse((self.root / "Foundations/B.lean").exists())
 
+    def test_only_standalone_pinned_source_links_are_comments(self):
+        url = "https://github.com/leanprover/lean4/blob/v4.37.1/src/Init/Core.lean#L1656"
+        args = {"file_path": self.name}
+        for link in (url, url + "-L1657", url.replace("v4.37.1", "a" * 40)):
+            self.hook("Write", dict(args, content=VALID.replace("structure", f"-- {link}\nstructure")))
+        for comment in (f"-- source {url}", f"-- {url} text", f"/-- {url} -/",
+                        "-- " + url.replace("v4.37.1", "main"), "-- " + url.split("#")[0],
+                        "-- " + url.replace("github.com", "github.com.example"),
+                        "-- " + url.replace("https:", "http:"), f"open Nat -- {url}"):
+            with self.subTest(comment=comment):
+                self.hook("Write", dict(args, content=VALID.replace("structure", comment + "\nstructure")), "comments")
+
+    def test_proposition_without_universe_parameters(self):
+        text = "import Init\n\nnamespace N\n\ntheorem propext {p q : Prop} (h : p ↔ q) : p = q := by\n  exact ?_\n\nend N\n"
+        args = {"file_path": self.name, "content": text}
+        self.hook("Write", args)
+        for level in ("Type a", "Sort a"):
+            self.hook("Write", dict(args, content=text.replace("{p q", " {α : " + level + "} {p q")), "universe a")
+        self.hook("Write", dict(args, content=text.replace("exact ?_", "exact id.{b} ?_")), "declared universe")
+
     def test_hunks_and_move_are_checked_as_a_complete_file(self):
         update = f"*** Update File: {self.name}\n*** Move to: Foundations/ToN/New.lean"
         hunks = "\n@@\n-universe a\n+universe b\n@@\n-structure Sample : Type a\n+structure Sample : Type b"

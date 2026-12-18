@@ -134,14 +134,17 @@ def typecheck(path, source):
             continue
         if header_command.fullmatch(line):
             continue
-        if not scopes[-1] and declaration_start.search(line):
-            yield f"{path}:{i}: declare 'universe a' before the first declaration in this scope"
-            return
         start = i - 1
         indent = len(lines[start]) - len(lines[start].lstrip())
         while i < len(lines) and (not lines[i].strip() or lines[i][:indent + 1].isspace()):
             i += 1
         command = "\n".join(lines[start:i])
+        if not scopes[-1] and declaration_start.search(line):
+            signature = command.partition(":=")[0]
+            if not (re.match(r"(?:theorem|lemma)\b", line) and re.search(r"\bProp\b", signature)
+                    and not levels.search(signature)):
+                yield f"{path}:{start + 1}: declare 'universe a' before the first declaration in this scope"
+                return
         used = set()
         for level in levels.finditer(command):
             number = start + 1 + command.count("\n", 0, level.start())

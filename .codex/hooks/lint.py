@@ -57,18 +57,21 @@ def lint_header(path, source):
 def lint_lean(path, source, errors):
     tokens = re.compile(
         r'(?P<string>r(?P<hashes>#+)".*?"(?P=hashes)|"(?:\\.|[^"\\])*")|«[^»]*»'
-        r'|(?P<comment>--|/-)|(?P<option>\bset_option\b)', re.S
+        r'|(?P<url>^[ \t]*-- https://github\.com/leanprover/lean4/blob/'
+        r'(?:v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{40})/src/(?:[\w-]+/)*[\w-]+\.lean'
+        r'#L[1-9][0-9]*(?:-L[1-9][0-9]*)?[ \t]*\r?$)'
+        r'|(?P<comment>--|/-)|(?P<option>\bset_option\b)', re.S | re.M
     )
     code = []
     start = 0
     for match in tokens.finditer(source):
-        if match["string"]:
+        if match["string"] or match["url"]:
             code.extend((source[start:match.start()], re.sub(r"[^\n]", " ", match[0])))
             start = match.end()
         if match["comment"] or match["option"]:
             line = source.count("\n", 0, match.start()) + 1
             if match["comment"]:
-                errors.append(f"{path}:{line}: Lean comments and docstrings are prohibited")
+                errors.append(f"{path}:{line}: only standalone pinned Lean 4 source links are allowed as comments")
                 return None
             errors.append(f"{path}:{line}: local Lean options are prohibited")
     code.append(source[start:])
