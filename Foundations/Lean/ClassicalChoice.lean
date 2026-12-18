@@ -1,6 +1,3 @@
-prelude
-import Init.Prelude
-
 namespace N
 
 universe «1»

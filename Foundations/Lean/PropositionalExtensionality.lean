@@ -1,6 +1,3 @@
-prelude
-import Init.Core
-
 namespace N
 
 -- https://github.com/leanprover/lean4/blob/v4.37.1/src/Init/Core.lean#L1656

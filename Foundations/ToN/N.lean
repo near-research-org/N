@@ -1,9 +1,6 @@
 prelude
 
--- https://github.com/leanprover/lean4/blob/v4.37.1/src/Init/Prelude.lean#L26-L30
--- With prelude alone, Lean lacks the runtime markers lcErased and lcAny
--- used when compiling inductive types and structures. This import also makes axioms available.
--- Run `lake -d Flake/Lean lint && lake -d Flake/Lean test` to build N and audit its dependencies.
+-- Lean needs the runtime marker lcAny to compile Time.Prime.
 import Init.Prelude
 
 namespace N

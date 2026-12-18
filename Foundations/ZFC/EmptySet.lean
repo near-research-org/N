@@ -1,4 +1,3 @@
-prelude
 import Foundations.ZFC.Extensionality
 import Langlands.SetTheory.EmptyTick
 

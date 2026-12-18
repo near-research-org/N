@@ -1,4 +1,3 @@
-prelude
 import «Standard Library».Result
 
 namespace N

@@ -1,4 +1,3 @@
-prelude
 import Langlands.SetTheory.Hierarchy
 import Langlands.SetTheory.Traversals
 
