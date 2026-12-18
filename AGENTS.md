@@ -13,9 +13,7 @@ intact.
 
 # Shipping
 
-Commit and push completed changes before ending each task unless the user
-asks to hold them. Stage files by name and review the staged diff. Leave
-unrelated work untouched.
+Stage files by name and review the staged diff. Leave unrelated work untouched.
 
 Never commit or push Git hooks without explicit approval for those hook
 changes. If a hook blocks a commit, keep the hook in place and report
