@@ -9,7 +9,6 @@ except ImportError:
 
 # Approved repository paths. New files require an explicit edit here.
 approved_paths = frozenset("""\
-.agents/skills/humanizer/SKILL.md
 .codex/hooks.json
 .codex/hooks/format.py
 .codex/hooks/lint.py

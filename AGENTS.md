@@ -1,9 +1,8 @@
 # Writing
 
-Always use the [Humanizer skill](.agents/skills/humanizer/SKILL.md) when
-writing or revising prose for this project. This includes every chat reply
-and progress update, proof summaries, commit
-messages, documentation, and this file itself.
+Always use the Humanizer skill when writing or revising prose for this
+project. This includes every chat reply and progress update, proof
+summaries, commit messages, documentation, and this file itself.
 
 Never add comments or docstrings to Lean files.
 
