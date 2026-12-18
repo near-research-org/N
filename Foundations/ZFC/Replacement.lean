@@ -1,5 +1,5 @@
 prelude
-import SetTheory.Cardinality
+import Langlands.SetTheory.Cardinality
 
 /-!
 # Replacement

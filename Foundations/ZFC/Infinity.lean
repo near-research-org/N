@@ -1,6 +1,6 @@
 prelude
 import Foundations.ZFC.EmptySet
-import SetTheory.Ordinal
+import Langlands.SetTheory.Ordinal
 
 /-!
 # Infinity

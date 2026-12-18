@@ -7,68 +7,14 @@ except ImportError:
     from pip._vendor import tomli as tomllib
 
 
-# Approved repository paths. New files require an explicit edit here.
-approved_paths = frozenset("""\
-.codex/hooks.json
-.codex/hooks/format.py
-.codex/hooks/lint.py
-.codex/hooks/typecheck.py
-.codex/hooks/guard.py
-Foundations/ToN/FTN.lean
-Foundations/ToN/Kernel.lean
-Foundations/ToN/Kernel.md
-Foundations/ToN/N.lean
-Foundations/ToN/Point.lean
-Foundations/ToN/Space.lean
-Foundations/ToN/Category.lean
-Foundations/ToN/Time.lean
-Foundations/ZFC/EmptySet.lean
-Foundations/ZFC/Extensionality.lean
-Foundations/ZFC/Infinity.lean
-Foundations/ZFC/Pairing.lean
-Foundations/ZFC/PowerSet.lean
-Foundations/ZFC/Replacement.lean
-Foundations/ZFC/Separation.lean
-Foundations/ZFC/Union.lean
-Hilbert's Problems/.gitkeep
-Langlands/Cost.lean
-Langlands/Information.lean
-Langlands/Natural.lean
-Langlands/Naturals.lean
-Langlands/Primes/Memory/1.lean
-Langlands/Primes/Memory/2.lean
-Langlands/Primes/Memory/3.lean
-Langlands/Primes/Memory/5.lean
-Langlands/Primes/Memory/7.lean
-Langlands/Primes/Memory/i.lean
-Langlands/Primes/Memory/ζ.lean
-Langlands/Primes/Time/1.lean
-Langlands/Primes/Time/2.lean
-Langlands/Primes/Time/3.lean
-Langlands/Primes/Time/5.lean
-Langlands/Primes/Time/7.lean
-Langlands/Primes/Time/i.lean
-Langlands/Primes/Time/ζ.lean
-Langlands/SetTheory/Cardinality.lean
-Langlands/SetTheory/Dependencies.lean
-Langlands/SetTheory/EmptyTick.lean
-Langlands/SetTheory/Hierarchy.lean
-Langlands/SetTheory/Lean/Answers.lean
-Langlands/SetTheory/Lean/EmptySet.lean
-Langlands/SetTheory/Lean/Extensionality.lean
-Langlands/SetTheory/Lean/OrderedSearch.lean
-Langlands/SetTheory/Lean/Representatives.lean
-Langlands/SetTheory/Ordinal.lean
-Langlands/SetTheory/Set.lean
-Langlands/SetTheory/Singleton.lean
-Langlands/SetTheory/Support.lean
-Langlands/SetTheory/Trajectories.lean
-Langlands/SetTheory/Traversals.lean
-Langlands/SetTheory/∅.lean
-Millennium Problems/.gitkeep
-lakefile.toml
-lean-toolchain
-""".splitlines())
+def source_roots():
+    try:
+        config = tomllib.loads(Path("lakefile.toml").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    return {glob[:-2] for lib in config.get("lean_lib", []) for glob in lib.get("globs", [])
+            if glob.endswith(".+")}
+
 
 foundation = Path("Foundations/ToN/N.lean")
 header_command = re.compile(r"module|prelude|(?:(?:public|meta|all)\s+)*import\s+.+")

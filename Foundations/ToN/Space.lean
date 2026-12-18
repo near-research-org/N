@@ -1,5 +1,5 @@
 prelude
-import Point
+import Foundations.ToN.Point
 
 namespace N
 
