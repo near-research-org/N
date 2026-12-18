@@ -5,8 +5,7 @@ namespace N
 
 universe «1»
 
-inductive Space : Type «1» where
-  | empty
-  | next : Point.{«1»} → Space → Space
+structure Space (Index : Type «1») : Type «1» where
+  points : Index → Point.{«1»}
 
 end N
