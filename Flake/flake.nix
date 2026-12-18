@@ -20,10 +20,9 @@
     in
     {
       packages.${host} = {
-        inherit (container) image;
+        inherit (container) image verify;
         default = container.image;
         docker = container.run;
-        verify = container.run;
       };
       devShells.${host}.default = pkgs.mkShellNoCC {
         packages = [ container.run pkgs.git ];

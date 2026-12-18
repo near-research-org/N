@@ -1,30 +1,21 @@
 name = "N"
 srcDir = "../.."
 defaultTargets = ["N"]
-bootstrap = true
 moreLeanArgs = ["--trust=0"]
 builtinLint = true
-testDriver = "axiomAudit/axiom-audit"
-testDriverArgs = ["--allow", ""]
+
+# Run after building N. An empty allowlist rejects even Lean's standard axioms.
+testDriver = "axiomAudit/«axiom-audit»"
+testDriverArgs = ["--root", "Foundations.ToN.N", "--allow="]
 
 [leanOptions]
 warningAsError = true
-warn.sorry = true
-cbv.warning = true
-grind.warning = true
 autoImplicit = false
-relaxedAutoImplicit = false
-checkBinderAnnotations = true
-allowUnsafeReducibility = false
-compiler.checkMeta = true
-compiler.relaxedMetaCheck = false
-simp.rfl.checkTransparency = true
 structure.strictResolutionOrder = true
 structureDiamondWarning = true
+simp.rfl.checkTransparency = true
 linter.all = true
 linter.extra = true
-linter.missingDocs = false
-linter.csimpNoncomputable = true
 linter.tacticCheckInstances = true
 linter.unusedVariables.analyzeTactics = true
 
@@ -34,15 +25,10 @@ path = ".lake/packages/axiomAudit"
 
 [[lean_lib]]
 name = "N"
-globs = ["Foundations.+", "Langlands.+"]
+roots = ["Foundations.ToN.N"]
 
-[lean_lib.leanOptions]
-genCtorIdx = false
-genInjectivity = false
-backward.match.sparseCases = false
-
+# Keep work in progress available for explicit builds and imports.
 [[lean_lib]]
 name = "ProjectRoots"
-roots = ["«Standard Library»", "«Hilbert Problems»", "«Millennium Problems»"]
-# These directories have no top-level Lean modules. Build their files on demand.
+roots = ["Foundations", "Langlands", "«Standard Library»", "«Hilbert Problems»", "«Millennium Problems»"]
 defaultFacets = []

@@ -1,11 +1,30 @@
-{ lib, dockerTools, writeText, writeShellScriptBin, linux, lean, prepareLake, revision }:
+{ lib, fetchurl, jq, runCommand, dockerTools, writeText, writeShellScriptBin, linux, lean, prepareLake, revision }:
 
 let
   sources = lib.fileset.toSource {
     root = ../../.;
     fileset = lib.fileset.fileFilter (file: file.hasExt "lean") ../../.;
   };
-  tools = with linux; [ bashInteractive coreutils gitMinimal gnused bubblewrap ];
+  tools = with linux; [ bashInteractive coreutils gitMinimal gnused which bubblewrap ];
+
+  # Bubblewrap needs namespaces and mounts inside the disposable verifier.
+  # Start from Moby's default seccomp profile and retain its other restrictions.
+  defaultSeccomp = fetchurl {
+    url = "https://raw.githubusercontent.com/moby/profiles/4b8214fc4971e06172938a1f1554ccff6647ee80/seccomp/default.json";
+    hash = "sha256-ZBa0d3B4WkGsWQc83HfZ/phRffJ5ncg+8gfmIt4wU/Y=";
+  };
+  verifierSeccomp = runCommand "n-verify-seccomp.json" {} ''
+    ${lib.getExe jq} '.syscalls += [{
+      "names": ["clone", "unshare", "mount", "mount_setattr", "umount2", "pivot_root"],
+      "action": "SCMP_ACT_ALLOW"
+    }]' ${defaultSeccomp} > "$out"
+  '';
+
+  imageRef = "${image.imageName}:${image.imageTag}";
+  loadImage = ''
+    set -euo pipefail
+    docker image load --input ${image}
+  '';
   entrypoint = writeText "start-n.sh" ''
     set -euo pipefail
     HOME="$(mktemp -d)"
@@ -21,7 +40,7 @@ let
     architecture = "arm64";
     # The upstream Lean binaries expect the standard ARM Linux loader.
     extraCommands = ''
-      mkdir -p bin lib tmp home root run/user
+      mkdir -p bin lib tmp home root run/user var
       chmod 1777 tmp
       ln -s ${linux.glibc}/lib/ld-linux-aarch64.so.1 lib/ld-linux-aarch64.so.1
       ln -s ${linux.bashInteractive}/bin/bash bin/sh
@@ -42,11 +61,25 @@ in
 {
   inherit image;
   run = writeShellScriptBin "n-docker" ''
-    set -euo pipefail
-    docker image load --input ${image}
+    ${loadImage}
     terminal=()
     if [[ -t 0 && -t 1 ]]; then terminal=(-it); fi
     exec docker run --rm --platform linux/arm64 --network none "''${terminal[@]}" \
-      ${image.imageName}:${image.imageTag} "$@"
+      ${imageRef} "$@"
+  '';
+
+  # Docker's masked /proc prevents Bubblewrap from mounting its private procfs.
+  # Only this offline verifier gets the exception. It has no workspace mounts.
+  verify = writeShellScriptBin "n-verify" ''
+    ${loadImage}
+    exec docker run --rm --platform linux/arm64 --network none \
+      --read-only --tmpfs /tmp:rw,exec,nosuid,nodev --cap-drop ALL \
+      --security-opt no-new-privileges --security-opt systempaths=unconfined \
+      --security-opt seccomp=${verifierSeccomp} \
+      ${imageRef} bash -ec '
+        lake check --paranoid
+        lake lint
+        lake test
+      '
   '';
 }
