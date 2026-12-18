@@ -25,6 +25,7 @@ Foundations/ToN/FTN.lean
 Foundations/ToN/Kernel.lean
 Foundations/ToN/Kernel.md
 Foundations/ToN/N.lean
+Foundations/ToN/Point.lean
 Foundations/ToN/Space.lean
 Foundations/ToN/Time.lean
 Foundations/ZFC/EmptySet.lean
@@ -105,6 +106,9 @@ def check_paths():
         sys.exit("Unapproved paths in the commit:\n" + "\n".join(sorted(unexpected)))
 
 
+header_command = re.compile(r"module|prelude|(?:(?:public|meta|all)\s+)*import\s+.+")
+
+
 def format_header(source):
     lines = source.splitlines(keepends=True)
     nl = "\r\n" if "\r\n" in source else "\n"
@@ -112,15 +116,17 @@ def format_header(source):
     i = 0
     while i < len(lines):
         line = lines[i].strip()
-        if line and not re.fullmatch(r"module|prelude|(?:(?:public|meta|all)\s+)*import\s+.+", line):
+        if line and not header_command.fullmatch(line):
             break
         if line:
             header.append(line + nl)
         i += 1
-    if i < len(lines) and lines[i].strip() == "noncomputable section":
+    for command in (r"namespace\s+\S+", r"noncomputable section"):
+        if i == len(lines) or not re.fullmatch(command, lines[i].strip()):
+            continue
         if header:
             header.append(nl)
-        header.append("noncomputable section" + nl)
+        header.append(lines[i].strip() + nl)
         i += 1
         while i < len(lines) and not lines[i].strip():
             i += 1
@@ -152,9 +158,32 @@ def lint_header(path, source):
             yield f"{path}:1: the first line must be prelude"
         if re.search(r"\bimport\b", source):
             yield f"{path}: the foundation must have zero imports"
-    for number, line in enumerate(source.splitlines(), 1):
-        if re.match(r"\s*namespace\b", line):
-            yield f"{path}:{number}: declare names directly without a namespace block"
+    lines = [(i, line.strip()) for i, line in enumerate(source.splitlines(), 1) if line.strip()]
+    body = iter(lines)
+    first = next((line for _, line in body if not header_command.fullmatch(line)), "")
+    opening = re.fullmatch(r"namespace\s+(\S+)", first)
+    in_ton = foundation.resolve().parent in path.resolve().parents
+    if not opening or (in_ton and opening[1] != "N"):
+        expected = "namespace N" if in_ton else "a namespace"
+        yield f"{path}: expected {expected} immediately after the file header"
+        return
+    name = opening[1]
+    sections = 0
+    for number, line in body:
+        if re.match(r"namespace\b", line):
+            yield f"{path}:{number}: only one namespace is allowed"
+            return
+        if re.match(r"(?:noncomputable\s+)?section\b", line):
+            sections += 1
+        elif re.match(r"end\b", line):
+            if sections:
+                sections -= 1
+            elif line.split() == ["end", name] and number == lines[-1][0]:
+                return
+            else:
+                yield f"{path}:{number}: close namespace {name} only at the end of the file"
+                return
+    yield f"{path}: expected end {name} on the last line"
 
 
 def lint_category_universe(path, source):
@@ -241,7 +270,7 @@ def lint_universes(path, source):
                 if name not in used:
                     yield f"{path}:{number}: move universe {name} directly before its first use"
             pending.clear()
-        if re.match(r"(?:noncomputable\s+)?section\b", line):
+        if re.match(r"(?:noncomputable\s+)?(?:namespace|section)\b", line):
             scopes.append(scopes[-1])
         elif re.match(r"end\b", line) and len(scopes) > 1:
             scopes.pop()
