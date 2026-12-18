@@ -5,7 +5,9 @@ namespace N
 
 universe a
 
-structure Time (Duration : Type a) : Type a where
-  ticks : Duration → Tick.{a}
+abbrev Duration := Type a
+
+structure Time (duration : Duration) : Type a where
+  ticks : duration → Tick.{a}
 
 end N

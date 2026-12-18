@@ -6,8 +6,10 @@ namespace N
 
 universe a
 
-structure Space (Size : Type a) : Type a where
+abbrev Size := Type a
+
+structure Space (size : Size) : Type a where
   tick : Tick.{a}
-  points : Size → Point.{a}
+  points : size → Point.{a}
 
 end N
