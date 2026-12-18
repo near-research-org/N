@@ -56,7 +56,7 @@ roots = [
 [[lean_lib]]
 name = "N"
 srcDir = "Foundations/ToN"
-roots = ["N", "Point", "Space"]
+roots = ["N", "Point", "Space", "Tick"]
 
 [lean_lib.leanOptions]
 genCtorIdx = false
