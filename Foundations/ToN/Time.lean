@@ -3,8 +3,12 @@ import Tick
 
 namespace N
 
+noncomputable section
+
 universe «1»
 
-noncomputable def Time : Tick.{«1»} → Tick.{«1» + 1} := Tick.rec ⟨⟩
+def Time : Tick.{«1»} → Tick.{«1» + 1} := Tick.rec ⟨⟩
+
+end
 
 end N

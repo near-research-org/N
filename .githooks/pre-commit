@@ -279,7 +279,39 @@ def lint_universes(path, source):
         yield f"{path}:{number}: unused universe {name}"
 
 
-def lint(path, source):
+def format_noncomputable(path, source, masked, errors):
+    if "noncomputable" not in masked:
+        return source
+    masked = re.sub(r"«[^»]*»", lambda m: "_" * len(m[0]), masked)
+    nl = "\r\n" if "\r\n" in source else "\n"
+    opening = re.search(r"(?m)^[ \t]*namespace[ \t]+\S+\s*", masked)
+    closing = re.search(r"(?m)^[ \t]*end[ \t]+\S+\s*\Z", masked)
+    if not opening or not closing:
+        return source
+    start, stop = opening.end(), closing.start()
+    sections = list(re.finditer(r"(?m)^[ \t]*noncomputable[ \t]+section\b([^\n]*)", masked))
+    if sections:
+        end = re.search(r"(?m)^[ \t]*end\s*\Z", masked[:stop])
+        if len(sections) != 1 or sections[0].start() != start or sections[0][1].strip() or not end:
+            errors.append(f"{path}: use one anonymous noncomputable section directly inside the namespace")
+            return source
+        start, stop = sections[0].end(), end.start()
+
+    # Work from the masked offsets so strings containing Lean code stay intact.
+    declarations = r"\b(?:def|abbrev|instance|opaque|example|inductive|structure|class)\b"
+    modifiers = list(re.finditer(r"\bnoncomputable\s+(?=" + declarations + ")", masked[start:stop]))
+    if not sections and not modifiers:
+        return source
+    body = source[start:stop]
+    for match in reversed(modifiers):
+        body = body[:match.start()] + body[match.end():]
+    body = body.strip("\r\n")
+    if re.search(declarations, masked[start:stop]):
+        body = "noncomputable section" + nl * 2 + body + nl * 2 + "end"
+    return source[:opening.end()] + (body + nl * 2 if body else "") + source[closing.start():]
+
+
+def format_lean(path, source, errors):
     tokens = re.compile(
         r'(?P<string>r(?P<hashes>#+)".*?"(?P=hashes)|"(?:\\.|[^"\\])*")|«[^»]*»'
         r'|(?P<comment>--|/-)|(?P<option>\bset_option\b)'
@@ -297,17 +329,18 @@ def lint(path, source):
             error = alphabet_error(names)
             if error:
                 line = source.count("\n", 0, match.start()) + 1
-                yield f"{path}:{line}: inline universe names: {error}"
+                errors.append(f"{path}:{line}: inline universe names: {error}")
         if match["comment"] or match["option"]:
             line = source.count("\n", 0, match.start()) + 1
             if match["comment"]:
-                yield f"{path}:{line}: Lean comments and docstrings are prohibited"
-                return
-            yield f"{path}:{line}: configure Lean options in lakefile.toml"
+                errors.append(f"{path}:{line}: Lean comments and docstrings are prohibited")
+                return source
+            errors.append(f"{path}:{line}: configure Lean options in lakefile.toml")
     code.append(source[start:])
     masked = "".join(code)
-    yield from lint_header(path, masked)
-    yield from lint_universes(path, masked)
+    errors.extend(lint_header(path, masked))
+    errors.extend(lint_universes(path, masked))
+    return format_header(format_noncomputable(path, source, masked, errors))
 
 
 # Require the project policy even if a target uses a dotted or inline table.
@@ -402,11 +435,10 @@ for path in paths:
     if path.suffix == ".toml":
         errors.extend(lint_config(path, source))
         continue
-    errors.extend(lint(path, source))
-    formatted = format_header(source).encode("utf-8")
+    formatted = format_lean(path, source, errors).encode("utf-8")
     if formatted != data:
         if staged and (path.is_symlink() or not path.is_file() or path.read_bytes() != data):
-            errors.append(f"{path}: header needs formatting, unstaged edits preserved")
+            errors.append(f"{path}: needs formatting, unstaged edits preserved")
         changes.append((path, formatted))
 
 if errors:
