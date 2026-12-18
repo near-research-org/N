@@ -17,8 +17,8 @@ inductive Time.Prime (before : Type a) : Type (a + 1) where
 def Time.Prime.next (before : Type a) : Time.Prime.{a + 1} (Time.Prime.{a} before) :=
   .self
 
-structure Space.Prime (Previous : Type a) : Type (a + 1) where
-  memory : Time.Prime.{a} Previous
+structure Space.Prime {before : Type a} : Type (a + 1) where
+  memory : Time.Prime.{a} before
 
 structure Category : Type (a + 1) where
   duration : Type a
