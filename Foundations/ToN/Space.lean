@@ -1,5 +1,4 @@
 prelude
-import Init.Prelude
 import Point
 
 namespace N
@@ -7,6 +6,6 @@ namespace N
 universe «1»
 
 structure Space : Type «1» where
-  points : List Point.{«1»}
+  points : Point.{«1»}
 
 end N
