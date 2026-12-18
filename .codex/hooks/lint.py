@@ -19,6 +19,13 @@ def source_roots():
 foundations = Path("Foundations")
 foundation = foundations / "ToN/N.lean"
 header_command = re.compile(r"module|prelude|(?:(?:public|meta|all)\s+)*import\s+.+")
+lean_source = (r"^[ \t]*-- https://github\.com/leanprover/lean4/blob/"
+               r"(?:v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{40})/src/")
+line_anchor = r"#L[1-9][0-9]*(?:-L[1-9][0-9]*)?[ \t]*\r?$"
+bootstrap_note = re.compile(
+    lean_source + r"Init/Prelude\.lean" + line_anchor +
+    r"\n(?:-- [^\r\n]+\r?\n)+(?=import Init\.Prelude\r?$)", re.M
+)
 
 
 def lint_prelude(path, source):
@@ -36,9 +43,11 @@ def lint_prelude(path, source):
 
 def lint_header(path, source):
     yield from lint_prelude(path, source)
-    if path.resolve() == foundation.resolve() and re.search(r"\bimport\b", source):
-        yield f"{path}: the foundation must have zero imports"
     lines = [(i, line.strip()) for i, line in enumerate(source.splitlines(), 1) if line.strip()]
+    if path.resolve() == foundation.resolve() and re.search(r"\bimport\b", source):
+        if ([line for _, line in lines[:3]] != ["prelude", "import Init.Prelude", "namespace N"]
+                or len(re.findall(r"\bimport\b", source)) != 1):
+            yield f"{path}: the only permitted import is import Init.Prelude"
     body = iter(lines)
     first = next((line for _, line in body if not header_command.fullmatch(line)), "")
     opening = re.fullmatch(r"namespace\s+(\S+)", first)
@@ -67,11 +76,11 @@ def lint_header(path, source):
 
 
 def lint_lean(path, source, errors):
+    if path.resolve() == foundation.resolve():
+        source = bootstrap_note.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), source)
     tokens = re.compile(
         r'(?P<string>r(?P<hashes>#+)".*?"(?P=hashes)|"(?:\\.|[^"\\])*")|«[^»]*»'
-        r'|(?P<url>^[ \t]*-- https://github\.com/leanprover/lean4/blob/'
-        r'(?:v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{40})/src/(?:[\w-]+/)*[\w-]+\.lean'
-        r'#L[1-9][0-9]*(?:-L[1-9][0-9]*)?[ \t]*\r?$)'
+        r'|(?P<url>' + lean_source + r'(?:[\w-]+/)*[\w-]+\.lean' + line_anchor + r')'
         r'|(?P<comment>--|/-)|(?P<option>\bset_option\b)', re.S | re.M
     )
     code = []
@@ -83,7 +92,8 @@ def lint_lean(path, source, errors):
         if match["comment"] or match["option"]:
             line = source.count("\n", 0, match.start()) + 1
             if match["comment"]:
-                errors.append(f"{path}:{line}: only standalone pinned Lean 4 source links are allowed as comments")
+                errors.append(f"{path}:{line}: comments require a pinned Lean 4 source link. "
+                              "Only N.lean may explain the Init.Prelude import below its link.")
                 return None
             errors.append(f"{path}:{line}: local Lean options are prohibited")
     code.append(source[start:])

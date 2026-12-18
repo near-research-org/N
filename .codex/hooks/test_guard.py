@@ -77,9 +77,34 @@ class HookTest(unittest.TestCase):
                     self.hook("Write", {"file_path": name, "content": prefix + body}, "prelude")
         imported = VALID.replace("prelude", "prelude\nimport Foundations.ToN.N")
         self.hook("Write", {"file_path": self.name, "content": imported})
-        self.hook("Write", {"file_path": "Foundations/ToN/N.lean", "content": imported}, "zero imports")
+        self.hook("Write", {"file_path": "Foundations/ToN/N.lean", "content": imported}, "only permitted import")
 
-    def test_import_free_foundation_uses_one_shared_universe(self):
+    def test_foundation_allows_only_one_plain_prelude_import(self):
+        args = {"file_path": "Foundations/ToN/N.lean"}
+        for command in ("import Init", "import Init.Prelude Extra", "public import Init.Prelude",
+                        "import Init.Prelude\nimport Init.Prelude", "import Init.Prelude\nimport Extra",
+                        "import Init.Prelude\n  Extra"):
+            with self.subTest(command=command):
+                source = VALID.replace("prelude", "prelude\n" + command)
+                self.hook("Write", dict(args, content=source), "only permitted import")
+        source = VALID.replace("prelude", "prelude\nimport Init.Prelude")
+        self.hook("Write", dict(args, content=source))
+
+    def test_bootstrap_note_requires_the_pinned_source_and_import_in_n(self):
+        link = "-- https://github.com/leanprover/lean4/blob/v4.37.1/src/Init/Prelude.lean#L26-L30"
+        note = "-- Lean needs lcErased.\n-- Check for axiom dependencies."
+        header = f"{link}\n{note}\nimport Init.Prelude"
+        source = VALID.replace("prelude", "prelude\n\n" + header)
+        args = {"file_path": "Foundations/ToN/N.lean"}
+        self.hook("Write", dict(args, content=source))
+        self.hook("Write", {"file_path": self.name, "content": source}, "comments")
+        for invalid in (source.replace(link, ""), source.replace("v4.37.1", "main"),
+                        source.replace("Prelude.lean", "Core.lean"), source.replace("import Init.Prelude", ""),
+                        source.replace("structure", f"{link}\n{note}\nstructure")):
+            with self.subTest(source=invalid):
+                self.hook("Write", dict(args, content=invalid), "comments")
+
+    def test_foundation_uses_one_shared_universe(self):
         path = "Foundations/ToN/N.lean"
         source = "prelude\n\nnamespace N\n\nuniverse a\n\nabbrev Space := Type a\n\nend N\n"
         self.hook("apply_patch", patch(add(path, source)))
