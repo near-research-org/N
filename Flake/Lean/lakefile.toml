@@ -1,9 +1,11 @@
 name = "N"
-srcDir = "."
+srcDir = "../.."
 defaultTargets = ["N"]
-# Use the runtime names for the primitives in the import-free foundation.
 bootstrap = true
 moreLeanArgs = ["--trust=0"]
+builtinLint = true
+testDriver = "axiomAudit/axiom-audit"
+testDriverArgs = ["--allow", ""]
 
 [leanOptions]
 warningAsError = true
@@ -25,6 +27,10 @@ linter.missingDocs = false
 linter.csimpNoncomputable = true
 linter.tacticCheckInstances = true
 linter.unusedVariables.analyzeTactics = true
+
+[[require]]
+name = "axiomAudit"
+path = ".lake/packages/axiomAudit"
 
 [[lean_lib]]
 name = "N"
