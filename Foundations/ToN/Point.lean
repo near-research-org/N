@@ -4,7 +4,6 @@ namespace N
 
 universe «1»
 
-inductive Point : Type «1» where
-  | mk
+structure Point : Type «1»
 
 end N
