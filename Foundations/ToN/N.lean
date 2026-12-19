@@ -118,4 +118,25 @@ def Category.lift.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort �
    category.handedness,
    .self⟩
 
+/-- Resetting a category without generating a new prime collapses its prime level
+`max (𝒩 + 1) 𝒦𝒾𝓇𝒶` back to universe zero (`Sort 0`), producing a proposition. -/
+inductive Category.Cycle.{𝒩, 𝒦𝒾𝓇𝒶} (before : Sort 𝒩) (Extent : Sort 𝒦𝒾𝓇𝒶) : Sort 0 where
+  /-- Close the cycle on a category and reset to `Sort 0`. -/
+  | reset (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent) : Category.Cycle before Extent
+
+/-- Cycle a category by turning it once without generating a new prime,
+generating a proof witness in `Sort 0`. -/
+theorem Category.cycle.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
+    (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent) :
+    Category.Cycle.{𝒩, 𝒦𝒾𝓇𝒶} before Extent :=
+  .reset category.turn
+
+/-- Close a category's turn into a target at level `𝒯`. By `imax`, cycling into
+`Sort 0` (`𝒯 = 0`) collapses the whole type to `Sort 0` (a proof), whereas
+continuing into a higher prime level (`𝒯 > 0`) climbs via `max`. -/
+def Category.close.{𝒩, 𝒦𝒾𝓇𝒶, 𝒯} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
+    (target : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent → Sort 𝒯) :
+    Sort (imax (max (𝒩 + 1) 𝒦𝒾𝓇𝒶) 𝒯) :=
+  ∀ category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent, target category.turn
+
 end N
