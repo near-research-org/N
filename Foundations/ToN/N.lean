@@ -144,10 +144,10 @@ theorem Respects.constant.{α} {carrier : Sort α}
     Respects relates (fun _ => answer) :=
   fun _ _ _ => And.intro (fun proof => proof) (fun proof => proof)
 
-/-- The open obligation. A phase and an invariant proposition determine a
+/-- Near’s Hypothesis remains open. A phase and an invariant proposition determine a
 type of possible inhabitants. Given evidence of inhabitation before a step,
 produce an inhabitant after it. The output stays at its own level β. -/
-def SelectionStep.{α, β} {carrier : Sort α} (relates : implies carrier (implies carrier Prop)) :=
+def «Near’s Hypothesis».{α, β} {carrier : Sort α} (relates : implies carrier (implies carrier Prop)) :=
   -- Tick 0. Keep the phase and the local observation available to the family.
   ∀ (observe : implies carrier Prop),                          -- Memory 1
   ∀ (family : implies (Quot relates) (implies Prop (Sort β))), -- Memory 2
@@ -163,20 +163,22 @@ def SelectionStep.{α, β} {carrier : Sort α} (relates : implies carrier (impli
           (implies (Nonempty (atPoint lhs)) (atPoint rhs)))
 
 /-- A constant observation lets the family test equality to the initial phase. -/
-theorem SelectionStep.sound.{α} {carrier : Sort α}
-    {relates : implies carrier (implies carrier Prop)} (step : SelectionStep.{α, 0} relates)
+theorem «Near’s Hypothesis».sound.{α} {carrier : Sort α}
+    {relates : implies carrier (implies carrier Prop)}
+    (hypothesis : «Near’s Hypothesis».{α, 0} relates)
     {lhs rhs : carrier} (related : relates lhs rhs) :
     Eq (Quot.mk relates lhs) (Quot.mk relates rhs) :=
   let start := Quot.mk relates lhs
-  step (fun _ => True) (fun phase _ => Eq start phase) lhs rhs (Respects.constant True) related
+  hypothesis (fun _ => True) (fun phase _ => Eq start phase) lhs rhs (Respects.constant True) related
     (Nonempty.intro (Eq.refl start))
 
 /-- Fix the starting answer and let only the observed proposition vary. -/
-theorem SelectionStep.agree.{α} {carrier : Sort α}
-    {relates : implies carrier (implies carrier Prop)} (step : SelectionStep.{α, 0} relates)
+theorem «Near’s Hypothesis».agree.{α} {carrier : Sort α}
+    {relates : implies carrier (implies carrier Prop)}
+    (hypothesis : «Near’s Hypothesis».{α, 0} relates)
     {observe : implies carrier Prop} (respects : Respects relates observe)
     {lhs rhs : carrier} (related : relates lhs rhs) : Eq (observe lhs) (observe rhs) :=
-  step observe (fun _ answer => Eq (observe lhs) answer) lhs rhs respects related
+  hypothesis observe (fun _ answer => Eq (observe lhs) answer) lhs rhs respects related
     (Nonempty.intro (Eq.refl (observe lhs)))
 
 /-- An observation respects the relation exactly when it can travel through
@@ -211,12 +213,13 @@ private theorem PredicateDescent.ofAgreement.{α} {carrier : Sort α}
               (fun proof => Eq.subst (motive := fun answer => answer) same.symm proof))
 
 /-- The two equality tests recover the full descent condition. -/
-theorem SelectionStep.descent.{α} {carrier : Sort α}
-    {relates : implies carrier (implies carrier Prop)} (step : SelectionStep.{α, 0} relates) :
+theorem «Near’s Hypothesis».descent.{α} {carrier : Sort α}
+    {relates : implies carrier (implies carrier Prop)}
+    (hypothesis : «Near’s Hypothesis».{α, 0} relates) :
     PredicateDescent relates :=
   PredicateDescent.ofAgreement
-    (fun _ _ _ respects related => step.agree respects related)
-    (fun _ _ related => step.sound related)
+    (fun _ _ _ respects related => hypothesis.agree respects related)
+    (fun _ _ related => hypothesis.sound related)
 
 /-- An observation pulled back from the quotient already has its return map. -/
 theorem PredicateDescent.roundTrips.{α} {carrier : Sort α}
@@ -266,33 +269,35 @@ def SelectionRoundTrip.{α, β} {source : Sort α} {target : Sort β}
     RoundTrip select project (fun returned start => (Equal target returned start.val : Prop))
 
 /-- A constant family selects an inhabitant across any given step. -/
-def SelectionStep.choose.{α, β} {carrier : Sort α}
-    {relates : implies carrier (implies carrier Prop)} (step : SelectionStep.{α, β} relates)
+def «Near’s Hypothesis».choose.{α, β} {carrier : Sort α}
+    {relates : implies carrier (implies carrier Prop)}
+    (hypothesis : «Near’s Hypothesis».{α, β} relates)
     {lhs rhs : carrier} (related : relates lhs rhs)
     {result : Sort β} (available : Nonempty result) : result :=
-  step (fun _ => Nonempty result) (fun _ _ => result) lhs rhs
+  hypothesis (fun _ => Nonempty result) (fun _ _ => result) lhs rhs
     (Respects.constant (Nonempty result)) related available
 
 /-- Select a predecessor together with the proof that it returns to the point.
 The subtype of predecessors lives in Sort (max 1 β). -/
-def SelectionStep.selection.{α, β, γ} {carrier : Sort α}
-    {relates : implies carrier (implies carrier Prop)} (step : SelectionStep.{α, max 1 β} relates)
+def «Near’s Hypothesis».selection.{α, β, γ} {carrier : Sort α}
+    {relates : implies carrier (implies carrier Prop)}
+    (hypothesis : «Near’s Hypothesis».{α, max 1 β} relates)
     {lhs rhs : carrier} (related : relates lhs rhs)
     {source : Sort β} {target : Sort γ} (project : implies source target) :
     SelectionRoundTrip project :=
   let pick := fun point : target =>
     let Fiber := Subtype fun value : source => (Equal target (project value) point : Prop)
-    fun (reachable : Nonempty Fiber) => step.choose related reachable
+    fun (reachable : Nonempty Fiber) => hypothesis.choose related reachable
   Subtype.mk (fun start => (pick start.val start.property).val)
     (fun start => (pick start.val start.property).property)
 
 /-- Conversely, descent identifies both indices. Selection recovers an inhabitant
 at the starting point, which we transport to the destination. -/
-def SelectionStep.ofDescent.{α, β} {carrier : Sort α}
+def «Near’s Hypothesis».ofDescent.{α, β} {carrier : Sort α}
     {relates : implies carrier (implies carrier Prop)}
     (descent : PredicateDescent relates)
     (recover : ∀ (result : Sort β), SelectionRoundTrip (@Nonempty.intro result)) :
-    SelectionStep.{α, β} relates :=
+    «Near’s Hypothesis».{α, β} relates :=
   fun observe family lhs rhs respects related available =>
     let Result := family (Quot.mk relates lhs) (observe lhs)
     let value := (recover Result).val (Subtype.mk available
