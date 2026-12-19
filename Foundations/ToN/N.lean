@@ -61,9 +61,8 @@ structure Space.{𝒩, 𝒦𝒾𝓇𝒶} (before : Sort 𝒩) (Extent : Sort �
 /-- A category at prime level 𝒩 + 1 carries a space of primes over any extent
 (empty, finite, or infinite) at each tick of `Prime before`, together with its
 alignment history, handedness per position, and current tick. -/
-structure Category.{𝒩, 𝒦𝒾𝓇𝒶} (before : Sort 𝒩) : Sort (max (𝒩 + 2) (𝒦𝒾𝓇𝒶 + 1)) where
-  /-- Spatial extent (empty, finite, or infinite) present at each tick. -/
-  Extent : Sort 𝒦𝒾𝓇𝒶
+structure Category.{𝒩, 𝒦𝒾𝓇𝒶} (before : Sort 𝒩) (Extent : Sort 𝒦𝒾𝓇𝒶) :
+    Sort (max (𝒩 + 1) 𝒦𝒾𝓇𝒶) where
   /-- Space of primes present at each tick. -/
   space : Prime.{𝒩} before → Space.{𝒩, 𝒦𝒾𝓇𝒶} before Extent
   /-- Prior alignment at each tick and position. -/
@@ -91,8 +90,9 @@ def Category.nextAlignment : Time.Direction → Memory.Alignment → Memory.Alig
 
 /-- Turn every position's alignment in the category by one tick in its own handedness
 at the same universe level, leaving the underlying spaces of primes unchanged. -/
-def Category.turn.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before) :
-    Category.{𝒩, 𝒦𝒾𝓇𝒶} before :=
+def Category.turn.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
+    (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent) :
+    Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent :=
   { category with
     previous := fun tick position =>
       Category.nextPrevious (category.handedness position) (category.alignment tick position)
@@ -101,12 +101,12 @@ def Category.turn.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} (category : Cate
 
 /-- Lift a category one universe level up to `Prime before`, retaining and turning every
 earlier space and alignment while populating `self` with `Prime.next before`. -/
-def Category.lift.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before)
-    (previous alignment : category.Extent → Memory.Alignment) :
-    Category.{𝒩 + 1, 𝒦𝒾𝓇𝒶} (Prime.{𝒩} before) :=
+def Category.lift.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
+    (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent)
+    (previous alignment : Extent → Memory.Alignment) :
+    Category.{𝒩 + 1, 𝒦𝒾𝓇𝒶} (Prime.{𝒩} before) Extent :=
   let turned := category.turn
-  ⟨category.Extent,
-   fun
+  ⟨fun
      | .previous earlier => ⟨fun position => .previous ((turned.space earlier).prime position)⟩
      | .self => ⟨fun _ => Prime.next before⟩,
    fun
