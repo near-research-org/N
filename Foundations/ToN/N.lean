@@ -6,39 +6,39 @@ import Init.Prelude
 namespace N
 
 /-- Form a function type. At levels zero and zero, this is logical implication. -/
-def implies.{α, β} :=
+def implies.{𝒩, 𝒦𝒾𝓇𝒶} :=
   -- Tick 0. Receive the source and target at independent levels.
-  fun (source : Sort α) => -- Memory 1
-  fun (target : Sort β) => -- Memory 2
+  fun (source : Sort 𝒩) =>    -- Memory 1
+  fun (target : Sort 𝒦𝒾𝓇𝒶) => -- Memory 2
 
     -- Tick 1. Bind a hypothetical input of the source type.
     -- We use `_` because `target` is independent of the input value.
     ((∀ (_ : source),
 
-      -- Tick 2. Specify the output type. In N, we read β = 0 as a cycle.
-      target) : Sort (imax α β))
+      -- Tick 2. Specify the output type. In N, we read 𝒦𝒾𝓇𝒶 = 0 as a cycle.
+      target) : Sort (imax 𝒩 𝒦𝒾𝓇𝒶))
 
-/-- Two values are equal if every reflexive relation into Sort β relates them. -/
-def Equal.{α, β} :=
-  fun (carrier : Sort α) =>
+/-- Two values are equal if every reflexive relation into Sort 𝒦𝒾𝓇𝒶 relates them. -/
+def Equal.{𝒩, 𝒦𝒾𝓇𝒶} :=
+  fun (carrier : Sort 𝒩) =>
   fun (lhs : carrier) =>
   fun (rhs : carrier) =>
-    let Relation := implies carrier (implies carrier (Sort β))
+    let Relation := implies carrier (implies carrier (Sort 𝒦𝒾𝓇𝒶))
     ∀ (relates : Relation),
       implies (∀ (value : carrier), relates value value) (relates lhs rhs)
 
 /-- Every reflexive relation relates a value to itself. -/
-def Equal.refl.{α, β} (carrier : Sort α) (value : carrier) :
-    Equal.{α, β} carrier value value :=
+def Equal.refl.{𝒩, 𝒦𝒾𝓇𝒶} (carrier : Sort 𝒩) (value : carrier) :
+    Equal.{𝒩, 𝒦𝒾𝓇𝒶} carrier value value :=
   fun relates =>
   fun (reflexive : ∀ (point : carrier), relates point point) =>
     reflexive value
 
 /-- A one-sided round trip. The return must recover what we observe at the start.
 When closure is a proposition, imax keeps the entire condition in Prop. -/
-def RoundTrip.{α, β, γ, δ} {source : Sort α} {via : Sort β} {result : Sort γ}
+def RoundTrip.{𝒩, 𝒦𝒾𝓇𝒶, γ, δ} {source : Sort 𝒩} {via : Sort 𝒦𝒾𝓇𝒶} {result : Sort γ}
     (outward : implies source via) (inward : implies via result)
-    (closes : implies result (implies source (Sort δ))) : Sort (imax α δ) :=
+    (closes : implies result (implies source (Sort δ))) : Sort (imax 𝒩 δ) :=
   -- Tick 0. Start at any point.
   ∀ (start : source),
 
@@ -50,41 +50,41 @@ def RoundTrip.{α, β, γ, δ} {source : Sort α} {via : Sort β} {result : Sort
 
 /-- A lossless encoding of the phases cannot merge distinct phases. Repeated
 visits to the same phase need no distinct codes. -/
-theorem RoundTrip.injective.{α, β} {phase : Sort α} {code : Sort β}
+theorem RoundTrip.injective.{𝒩, 𝒦𝒾𝓇𝒶} {phase : Sort 𝒩} {code : Sort 𝒦𝒾𝓇𝒶}
     {encode : implies phase code} {decode : implies code phase}
     (recovers : RoundTrip encode decode Eq)
     {lhs rhs : phase} (same : Eq (encode lhs) (encode rhs)) : Eq lhs rhs :=
   (recovers lhs).symm.trans ((congrArg decode same).trans (recovers rhs))
 
 /-- The claim that two inverse maps identify their types. -/
-def RoundTripEquality.{α, β} :=
+def RoundTripEquality.{𝒩, 𝒦𝒾𝓇𝒶} :=
   -- Tick 0. Take two types at the same level.
-  fun (lhs : Sort α) => -- Memory 1
-  fun (rhs : Sort α) => -- Memory 2
+  fun (lhs : Sort 𝒩) => -- Memory 1
+  fun (rhs : Sort 𝒩) => -- Memory 2
 
     -- Tick 1. Receive both directions.
     ∀ (forward : implies lhs rhs),  -- Memory 1
     ∀ (backward : implies rhs lhs), -- Memory 2
 
       -- Ticks 2–4. Start, cross, and return in each direction.
-      let lhsRoundTrip := RoundTrip forward backward (Equal.{α, β} lhs)
-      let rhsRoundTrip := RoundTrip backward forward (Equal.{α, β} rhs)
+      let lhsRoundTrip := RoundTrip forward backward (Equal.{𝒩, 𝒦𝒾𝓇𝒶} lhs)
+      let rhsRoundTrip := RoundTrip backward forward (Equal.{𝒩, 𝒦𝒾𝓇𝒶} rhs)
 
       -- Tick 5. Require equality of the types when both round trips close.
-      implies lhsRoundTrip (implies rhsRoundTrip (Equal.{α + 1, β} (Sort α) lhs rhs))
+      implies lhsRoundTrip (implies rhsRoundTrip (Equal.{𝒩 + 1, 𝒦𝒾𝓇𝒶} (Sort 𝒩) lhs rhs))
 
 /-- Transport an observation along equality by taking maps as the relation. -/
-def transport.{α, β} :=
-  fun (carrier : Sort α) =>
+def transport.{𝒩, 𝒦𝒾𝓇𝒶} :=
+  fun (carrier : Sort 𝒩) =>
   fun (lhs : carrier) =>
   fun (rhs : carrier) =>
-  fun (equal : Equal.{α, β} carrier lhs rhs) =>
+  fun (equal : Equal.{𝒩, 𝒦𝒾𝓇𝒶} carrier lhs rhs) =>
 
     -- Tick 6. Choose an observation and a value at lhs.
-    let Observation := implies.{α, β + 1} carrier (Sort β)
-    let Transport : Sort (imax (imax α (β + 1)) (imax β β)) :=
+    let Observation := implies.{𝒩, 𝒦𝒾𝓇𝒶 + 1} carrier (Sort 𝒦𝒾𝓇𝒶)
+    let Transport : Sort (imax (imax 𝒩 (𝒦𝒾𝓇𝒶 + 1)) (imax 𝒦𝒾𝓇𝒶 𝒦𝒾𝓇𝒶)) :=
       ∀ (observe : Observation),
-      implies.{β, β} (observe lhs) (observe rhs)
+      implies.{𝒦𝒾𝓇𝒶, 𝒦𝒾𝓇𝒶} (observe lhs) (observe rhs)
 
     show Transport from
       fun (observe : Observation) =>    -- Memory 1
@@ -92,7 +92,7 @@ def transport.{α, β} :=
 
         -- Tick 7. The identity map witnesses reflexivity at every point.
         let maps := fun (source : carrier) => fun (target : carrier) =>
-          implies.{β, β} (observe source) (observe target)
+          implies.{𝒦𝒾𝓇𝒶, 𝒦𝒾𝓇𝒶} (observe source) (observe target)
         let reflexive := fun (source : carrier) => fun (value : observe source) => value
 
         -- Tick 8. Apply the resulting map to obtain a value at rhs.
@@ -100,7 +100,7 @@ def transport.{α, β} :=
 
 /-- Every proposition about the images of related inputs admits proof transport
 in both directions. Proof irrelevance makes each round trip recover its input. -/
-def ObservationRoundTrips.{α, β} {source : Sort α} {target : Sort β}
+def ObservationRoundTrips.{𝒩, 𝒦𝒾𝓇𝒶} {source : Sort 𝒩} {target : Sort 𝒦𝒾𝓇𝒶}
     (relates : implies source (implies source Prop)) (project : implies source target) : Prop :=
   ∀ (lhs : source),
   ∀ (rhs : source),
@@ -110,7 +110,7 @@ def ObservationRoundTrips.{α, β} {source : Sort α} {target : Sort β}
             (implies (observe (project rhs)) (observe (project lhs))))
 
 /-- Observe equality to the first image. Transporting reflexivity forward suffices. -/
-theorem ObservationRoundTrips.sound.{α, β} {source : Sort α} {target : Sort β}
+theorem ObservationRoundTrips.sound.{𝒩, 𝒦𝒾𝓇𝒶} {source : Sort 𝒩} {target : Sort 𝒦𝒾𝓇𝒶}
     {relates : implies source (implies source Prop)} {project : implies source target}
     (roundTrips : ObservationRoundTrips relates project)
     {lhs rhs : source} (related : relates lhs rhs) : Eq (project lhs) (project rhs) :=
@@ -119,7 +119,7 @@ theorem ObservationRoundTrips.sound.{α, β} {source : Sort α} {target : Sort �
   forward (Eq.refl (project lhs))
 
 /-- Conversely, equality of related images transports every observation both ways. -/
-theorem ObservationRoundTrips.ofSound.{α, β} {source : Sort α} {target : Sort β}
+theorem ObservationRoundTrips.ofSound.{𝒩, 𝒦𝒾𝓇𝒶} {source : Sort 𝒩} {target : Sort 𝒦𝒾𝓇𝒶}
     {relates : implies source (implies source Prop)} {project : implies source target}
     (identify : ∀ (lhs : source), ∀ (rhs : source),
       implies (relates lhs rhs) (Eq (project lhs) (project rhs))) :
@@ -131,7 +131,7 @@ theorem ObservationRoundTrips.ofSound.{α, β} {source : Sort α} {target : Sort
       (fun proof => Eq.subst (motive := observe) (Eq.symm same) proof)
 
 /-- An observation gives equivalent answers on related inputs. -/
-def Respects.{α} {carrier : Sort α} (relates : implies carrier (implies carrier Prop))
+def Respects.{𝒩} {carrier : Sort 𝒩} (relates : implies carrier (implies carrier Prop))
     (observe : implies carrier Prop) : Prop :=
   ∀ (lhs : carrier),
   ∀ (rhs : carrier),
@@ -139,18 +139,19 @@ def Respects.{α} {carrier : Sort α} (relates : implies carrier (implies carrie
       (And (implies (observe lhs) (observe rhs)) (implies (observe rhs) (observe lhs)))
 
 /-- A constant answer survives every step. -/
-theorem Respects.constant.{α} {carrier : Sort α}
+theorem Respects.constant.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)} (answer : Prop) :
     Respects relates (fun _ => answer) :=
   fun _ _ _ => And.intro (fun proof => proof) (fun proof => proof)
 
 /-- Near’s Hypothesis remains open. A phase and an invariant proposition determine a
 type of possible inhabitants. Given evidence of inhabitation before a step,
-produce an inhabitant after it. The output stays at its own level β. -/
-def «Near’s Hypothesis».{α, β} {carrier : Sort α} (relates : implies carrier (implies carrier Prop)) :=
+produce an inhabitant after it. The output stays at its own level 𝒦𝒾𝓇𝒶. -/
+def «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩}
+    (relates : implies carrier (implies carrier Prop)) :=
   -- Tick 0. Keep the phase and the local observation available to the family.
-  ∀ (observe : implies carrier Prop),                          -- Memory 1
-  ∀ (family : implies (Quot relates) (implies Prop (Sort β))), -- Memory 2
+  ∀ (observe : implies carrier Prop),                             -- Memory 1
+  ∀ (family : implies (Quot relates) (implies Prop (Sort 𝒦𝒾𝓇𝒶))), -- Memory 2
     let atPoint := fun point => family (Quot.mk relates point) (observe point)
 
     -- Tick 1. Move between related representatives.
@@ -159,13 +160,13 @@ def «Near’s Hypothesis».{α, β} {carrier : Sort α} (relates : implies carr
       implies (Respects relates observe)
         (implies (relates lhs rhs)
 
-          -- Tick 2. Local evidence lives in Prop. The result lives in Sort β.
+          -- Tick 2. Local evidence lives in Prop. The result lives in Sort 𝒦𝒾𝓇𝒶.
           (implies (Nonempty (atPoint lhs)) (atPoint rhs)))
 
 /-- A constant observation lets the family test equality to the initial phase. -/
-theorem «Near’s Hypothesis».sound.{α} {carrier : Sort α}
+theorem «Near’s Hypothesis».sound.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
-    (hypothesis : «Near’s Hypothesis».{α, 0} relates)
+    (hypothesis : «Near’s Hypothesis».{𝒩, 0} relates)
     {lhs rhs : carrier} (related : relates lhs rhs) :
     Eq (Quot.mk relates lhs) (Quot.mk relates rhs) :=
   let start := Quot.mk relates lhs
@@ -173,9 +174,9 @@ theorem «Near’s Hypothesis».sound.{α} {carrier : Sort α}
     (Nonempty.intro (Eq.refl start))
 
 /-- Fix the starting answer and let only the observed proposition vary. -/
-theorem «Near’s Hypothesis».agree.{α} {carrier : Sort α}
+theorem «Near’s Hypothesis».agree.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
-    (hypothesis : «Near’s Hypothesis».{α, 0} relates)
+    (hypothesis : «Near’s Hypothesis».{𝒩, 0} relates)
     {observe : implies carrier Prop} (respects : Respects relates observe)
     {lhs rhs : carrier} (related : relates lhs rhs) : Eq (observe lhs) (observe rhs) :=
   hypothesis observe (fun _ answer => Eq (observe lhs) answer) lhs rhs respects related
@@ -183,7 +184,7 @@ theorem «Near’s Hypothesis».agree.{α} {carrier : Sort α}
 
 /-- An observation respects the relation exactly when it can travel through
 the quotient and recover its original answer at every representative. -/
-def PredicateDescent.{α} {carrier : Sort α} (relates : implies carrier (implies carrier Prop)) : Prop :=
+def PredicateDescent.{𝒩} {carrier : Sort 𝒩} (relates : implies carrier (implies carrier Prop)) : Prop :=
   ∀ (observe : implies carrier Prop),
     let Descends := Nonempty (Subtype fun read : implies (Quot relates) Prop =>
       RoundTrip (Quot.mk relates) read (fun answer start => Eq answer (observe start)))
@@ -191,7 +192,7 @@ def PredicateDescent.{α} {carrier : Sort α} (relates : implies carrier (implie
 
 /-- Agreement on related inputs permits a lift. Equality of the phases makes
 every such lift invariant. -/
-private theorem PredicateDescent.ofAgreement.{α} {carrier : Sort α}
+private theorem PredicateDescent.ofAgreement.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
     (agree : ∀ (observe : implies carrier Prop), ∀ (lhs rhs : carrier),
       implies (Respects relates observe) (implies (relates lhs rhs) (Eq (observe lhs) (observe rhs))))
@@ -213,16 +214,16 @@ private theorem PredicateDescent.ofAgreement.{α} {carrier : Sort α}
               (fun proof => Eq.subst (motive := fun answer => answer) same.symm proof))
 
 /-- The two equality tests recover the full descent condition. -/
-theorem «Near’s Hypothesis».descent.{α} {carrier : Sort α}
+theorem «Near’s Hypothesis».descent.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
-    (hypothesis : «Near’s Hypothesis».{α, 0} relates) :
+    (hypothesis : «Near’s Hypothesis».{𝒩, 0} relates) :
     PredicateDescent relates :=
   PredicateDescent.ofAgreement
     (fun _ _ _ respects related => hypothesis.agree respects related)
     (fun _ _ related => hypothesis.sound related)
 
 /-- An observation pulled back from the quotient already has its return map. -/
-theorem PredicateDescent.roundTrips.{α} {carrier : Sort α}
+theorem PredicateDescent.roundTrips.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)} (descent : PredicateDescent relates) :
     ObservationRoundTrips relates (Quot.mk relates) :=
   fun lhs rhs related observe =>
@@ -232,7 +233,7 @@ theorem PredicateDescent.roundTrips.{α} {carrier : Sort α}
       lhs rhs related
 
 /-- Descent makes the two answers equal by reading them at the same phase. -/
-theorem PredicateDescent.agree.{α} {carrier : Sort α}
+theorem PredicateDescent.agree.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)} (descent : PredicateDescent relates)
     {observe : implies carrier Prop} (respects : Respects relates observe)
     {lhs rhs : carrier} (related : relates lhs rhs) : Eq (observe lhs) (observe rhs) :=
@@ -242,7 +243,7 @@ theorem PredicateDescent.agree.{α} {carrier : Sort α}
 
 /-- Round-trip equality on propositions and observation round trips on the quotient
 together imply predicate descent. -/
-theorem PredicateDescent.ofRoundTrips.{α} {carrier : Sort α}
+theorem PredicateDescent.ofRoundTrips.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
     (equalityOfRoundTrips :
       ∀ (first : Prop), ∀ (second : Prop), (RoundTripEquality first second : Prop))
@@ -261,7 +262,7 @@ theorem PredicateDescent.ofRoundTrips.{α} {carrier : Sort α}
 
 /-- A selection recovers a predecessor of every reachable point. Only the
 projection back to the observed point has to close. -/
-def SelectionRoundTrip.{α, β} {source : Sort α} {target : Sort β}
+def SelectionRoundTrip.{𝒩, 𝒦𝒾𝓇𝒶} {source : Sort 𝒩} {target : Sort 𝒦𝒾𝓇𝒶}
     (project : implies source target) :=
   let Reachable := Subtype fun point : target =>
     Nonempty (Subtype fun value : source => (Equal target (project value) point : Prop))
@@ -269,21 +270,21 @@ def SelectionRoundTrip.{α, β} {source : Sort α} {target : Sort β}
     RoundTrip select project (fun returned start => (Equal target returned start.val : Prop))
 
 /-- A constant family selects an inhabitant across any given step. -/
-def «Near’s Hypothesis».choose.{α, β} {carrier : Sort α}
+def «Near’s Hypothesis».choose.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
-    (hypothesis : «Near’s Hypothesis».{α, β} relates)
+    (hypothesis : «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} relates)
     {lhs rhs : carrier} (related : relates lhs rhs)
-    {result : Sort β} (available : Nonempty result) : result :=
+    {result : Sort 𝒦𝒾𝓇𝒶} (available : Nonempty result) : result :=
   hypothesis (fun _ => Nonempty result) (fun _ _ => result) lhs rhs
     (Respects.constant (Nonempty result)) related available
 
 /-- Select a predecessor together with the proof that it returns to the point.
-The subtype of predecessors lives in Sort (max 1 β). -/
-def «Near’s Hypothesis».selection.{α, β, γ} {carrier : Sort α}
+The subtype of predecessors lives in Sort (max 1 𝒦𝒾𝓇𝒶). -/
+def «Near’s Hypothesis».selection.{𝒩, 𝒦𝒾𝓇𝒶, γ} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
-    (hypothesis : «Near’s Hypothesis».{α, max 1 β} relates)
+    (hypothesis : «Near’s Hypothesis».{𝒩, max 1 𝒦𝒾𝓇𝒶} relates)
     {lhs rhs : carrier} (related : relates lhs rhs)
-    {source : Sort β} {target : Sort γ} (project : implies source target) :
+    {source : Sort 𝒦𝒾𝓇𝒶} {target : Sort γ} (project : implies source target) :
     SelectionRoundTrip project :=
   let pick := fun point : target =>
     let Fiber := Subtype fun value : source => (Equal target (project value) point : Prop)
@@ -293,11 +294,11 @@ def «Near’s Hypothesis».selection.{α, β, γ} {carrier : Sort α}
 
 /-- Conversely, descent identifies both indices. Selection recovers an inhabitant
 at the starting point, which we transport to the destination. -/
-def «Near’s Hypothesis».ofDescent.{α, β} {carrier : Sort α}
+def «Near’s Hypothesis».ofDescent.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
     (descent : PredicateDescent relates)
-    (recover : ∀ (result : Sort β), SelectionRoundTrip (@Nonempty.intro result)) :
-    «Near’s Hypothesis».{α, β} relates :=
+    (recover : ∀ (result : Sort 𝒦𝒾𝓇𝒶), SelectionRoundTrip (@Nonempty.intro result)) :
+    «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} relates :=
   fun observe family lhs rhs respects related available =>
     let Result := family (Quot.mk relates lhs) (observe lhs)
     let value := (recover Result).val (Subtype.mk available
