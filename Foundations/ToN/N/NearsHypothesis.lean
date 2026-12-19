@@ -13,6 +13,42 @@ public theorem Category.turn_preserves_structure.{𝒩, 𝒦𝒾𝓇𝒶} {befor
            (Eq category.turn.handedness category.handedness)) :=
   And.intro (Eq.refl _) (And.intro (Eq.refl _) (Eq.refl _))
 
+/-- Pointwise four-turn closure of any category, proved in `Sort 0` with zero axioms
+via `Category.close`. Three more turns after `category.turn` therefore recover the
+pre-turn alignment at every `(tick, position)`. -/
+public theorem Category.turn_four.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
+    (tick : Prime.{𝒩} before) (position : Extent) :
+    Category.close.{𝒩, 𝒦𝒾𝓇𝒶, 0} (before := before) (Extent := Extent) (fun turned =>
+      And (Eq (turned.turn.turn.turn.turn.previous tick position) (turned.previous tick position))
+          (Eq (turned.turn.turn.turn.turn.alignment tick position) (turned.alignment tick position))) :=
+  fun category =>
+    let stepPrev (d : Time.Direction) (a : Memory.Alignment) :
+        Eq (Category.nextPrevious d (Category.nextAlignment d
+             (Category.nextPrevious d (Category.nextAlignment d (Category.nextPrevious d a)))))
+           (Category.nextPrevious d a) :=
+      match d, a with
+      | .forward, .θ | .forward, .π | .forward, .τ
+      | .backward, .θ | .backward, .π | .backward, .τ => Eq.refl _
+    let stepAlign (d : Time.Direction) (p : Memory.Alignment) :
+        Eq (Category.nextAlignment d (Category.nextPrevious d
+             (Category.nextAlignment d (Category.nextPrevious d (Category.nextAlignment d p)))))
+           (Category.nextAlignment d p) :=
+      match d, p with
+      | .forward, .θ | .forward, .π | .forward, .τ
+      | .backward, .θ | .backward, .π | .backward, .τ => Eq.refl _
+    And.intro
+      (stepPrev (category.handedness position) (category.alignment tick position))
+      (stepAlign (category.handedness position) (category.previous tick position))
+
+/-- Every `Category.close` into `Sort 0` transfers across a `Category.Cycle` reset
+with zero axioms, because both the reset and the target live in `Sort 0`. -/
+public theorem Category.cycle_elim.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
+    {target : Sort 0}
+    (step : Category.close.{𝒩, 𝒦𝒾𝓇𝒶, 0} (before := before) (Extent := Extent) (fun _ => target))
+    (reset : Category.Cycle.{𝒩, 𝒦𝒾𝓇𝒶} before Extent) :
+    target :=
+  Category.Cycle.rec (fun category => step category) reset
+
 /-- Two isolated categories with the same alignments and handedness evolve identically
 under `Category.turn`, regardless of how different their `space`s of primes are. -/
 public theorem Category.turn_blind_to_space.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
@@ -64,38 +100,24 @@ public theorem Category.turn_local.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩}
           (Category.nextAlignment (first.handedness position) p))
         samePrevious (Eq.refl (first.turn.alignment tick position))))
 
-/-- Because an isolated turn cannot observe `space` or couple positions (proved above),
-carrying a level-`𝒦𝒾𝓇𝒶` inhabitant across `category` to `category.turn` requires an
-external coupling (`read`, `relates`, `observe`, `family`). This single open obligation
-isolates that coupling until interaction is defined natively in `N`. -/
-public theorem «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} :
-    Nonempty (
-      ∀ {before : Sort 𝒩} {Extent : Sort 0}
-        (category : Category.{𝒩, 0} before Extent) (position : Extent)
-        (read : Memory.Alignment → before)
-        (relates : before → before → Prop) (observe : before → Prop)
-        (family : Quot relates → Prop → Sort 𝒦𝒾𝓇𝒶),
-        let start := read (category.alignment category.tick position)
-        let finish := read (category.turn.alignment category.turn.tick position)
-        (∀ x y, relates x y → And (observe x → observe y) (observe y → observe x)) →
-        relates start finish →
-        Nonempty (family (Quot.mk relates start) (observe start)) →
-        family (Quot.mk relates finish) (observe finish)) :=
-  Nonempty.intro carry
-where
-  -- Single open coupling obligation across one turn of a category.
-  carry {before : Sort 𝒩} {Extent : Sort 0}
-      (category : Category.{𝒩, 0} before Extent) (position : Extent)
-      (read : Memory.Alignment → before)
-      (relates : before → before → Prop) (observe : before → Prop)
-      (family : Quot relates → Prop → Sort 𝒦𝒾𝓇𝒶)
-      (respects : ∀ x y, relates x y → And (observe x → observe y) (observe y → observe x))
-      (related : relates (read (category.alignment category.tick position))
-        (read (category.turn.alignment category.turn.tick position)))
-      (available : Nonempty (family (Quot.mk relates (read (category.alignment category.tick position)))
-        (observe (read (category.alignment category.tick position))))) :
-      family (Quot.mk relates (read (category.turn.alignment category.turn.tick position)))
-        (observe (read (category.turn.alignment category.turn.tick position))) :=
-    ?_
+/-- Near’s Hypothesis stated directly via `Category.close` and `imax`.
+When `𝒦𝒾𝓇𝒶 = 0` (`propext`, `Quot.sound`), `imax` collapses the entire hypothesis
+into `Sort 0` (a proof). When `𝒦𝒾𝓇𝒶 > 0` (`Classical.choice`), `imax` climbs out of
+`Sort 0` via `max` to carry a witness from a collapsed `Sort 0` proof into `Sort 𝒦𝒾𝓇𝒶`.
+Because an isolated turn cannot observe `space` or couple positions (proved above),
+the single open goal below isolates the coupling across one closed turn. -/
+public def «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 0} :
+    Category.close (before := before) (Extent := Extent) (fun turned =>
+        ∀ (position : Extent)
+          (read : Memory.Alignment → before)
+          (relates : before → before → Prop) (observe : before → Prop)
+          (family : Quot relates → Prop → Sort 𝒦𝒾𝓇𝒶),
+          let start := read (turned.turn.turn.turn.alignment turned.tick position)
+          let finish := read (turned.alignment turned.tick position)
+          (∀ x y, relates x y → And (observe x → observe y) (observe y → observe x)) →
+          relates start finish →
+          Nonempty (family (Quot.mk relates start) (observe start)) →
+          family (Quot.mk relates finish) (observe finish)) :=
+  ?_
 
 end N
