@@ -24,3 +24,9 @@ public theorem riemannHypothesis.{𝒩, 𝒦𝒾𝓇𝒶}
     ?_
 
 end N.Hilbert
+
+namespace N.Millennium
+
+export N.Hilbert (riemannHypothesis)
+
+end N.Millennium
