@@ -31,5 +31,5 @@ roots = ["N"]
 # Keep work in progress available for explicit builds and imports.
 [[lean_lib]]
 name = "ProjectRoots"
-roots = ["Foundations", "Langlands", "«Standard Library»", "«Hilbert Problems»", "«Millennium Problems»"]
+roots = ["Foundations", "Langlands", "«Standard Library»"]
 defaultFacets = []
