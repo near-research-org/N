@@ -20,14 +20,14 @@ Directed time, memory alignment, universe-climbing primes, space, and categories
 
 /-- Handedness of local motion (clockwise or counterclockwise).
 Either direction advances absolute time by one tick. -/
-inductive Time.Direction.{𝒩} : Sort (𝒩 + 1) where
+inductive Time.Direction : Sort 1 where
   /-- Clockwise. -/
   | forward
   /-- Counterclockwise. -/
   | backward
 
 /-- The alignment of a memory at a single tick. -/
-inductive Memory.Alignment.{𝒩} : Sort (𝒩 + 1) where
+inductive Memory.Alignment : Sort 1 where
   /-- Agreement. -/
   | θ
   /-- Neutrality. -/
@@ -49,61 +49,55 @@ inductive Prime.{𝒩} (before : Sort 𝒩) : Sort (𝒩 + 1) where
 def Prime.next.{𝒩} (before : Sort 𝒩) : Prime.{𝒩 + 1} (Prime.{𝒩} before) :=
   .self
 
-/-- Space maps any extent (empty, finite, or infinite) into `Prime.{𝒩} before`,
-living at level `max (𝒩 + 1) 𝒦𝒾𝓇𝒶`. -/
-structure Space.{𝒩, 𝒦𝒾𝓇𝒶} (before : Sort 𝒩) (Extent : Sort 𝒦𝒾𝓇𝒶) :
-    Sort (max (𝒩 + 1) 𝒦𝒾𝓇𝒶) where
+/-- Space maps any extent at level `𝒩` into `Prime.{𝒩} before`, living at level `𝒩 + 1`. -/
+structure Space.{𝒩} (before : Sort 𝒩) (Extent : Sort 𝒩) : Sort (𝒩 + 1) where
   /-- Prime occupying each position in space. -/
   prime : Extent → Prime.{𝒩} before
 
 /-! ## Category -/
 
-/-- A category at prime level 𝒩 + 1 carries a space of primes over any extent
-(empty, finite, or infinite) at each moment of `Prime before`, together with its
-alignment history, handedness per position, and current moment. -/
-structure Category.{𝒩, 𝒦𝒾𝓇𝒶} (before : Sort 𝒩) (Extent : Sort 𝒦𝒾𝓇𝒶) :
-    Sort (max (𝒩 + 1) 𝒦𝒾𝓇𝒶) where
+/-- A category at prime level `𝒩 + 1` carries a space of primes over any extent at level `𝒩`
+at each moment of `Prime before`, together with its alignment history, handedness per
+position, and current moment. -/
+structure Category.{𝒩} (before : Sort 𝒩) (Extent : Sort 𝒩) : Sort (𝒩 + 1) where
   /-- Space of primes present at each moment. -/
-  space : Prime.{𝒩} before → Space.{𝒩, 𝒦𝒾𝓇𝒶} before Extent
+  space : Prime.{𝒩} before → Space.{𝒩} before Extent
   /-- Prior alignment at each moment and position. -/
-  previous : Prime.{𝒩} before → Extent → Memory.Alignment.{𝒩}
+  previous : Prime.{𝒩} before → Extent → Memory.Alignment
   /-- Current alignment at each moment and position. -/
-  alignment : Prime.{𝒩} before → Extent → Memory.Alignment.{𝒩}
+  alignment : Prime.{𝒩} before → Extent → Memory.Alignment
   /-- Handedness of each position in space. -/
-  handedness : Extent → Time.Direction.{𝒩}
+  handedness : Extent → Time.Direction
   /-- Current moment in the prime. -/
   current : Prime.{𝒩} before
 
-/-- Advance a category by one tick: turn every position's alignment in its own handedness
-and climb one universe level to `Prime before`, retaining every earlier space and alignment
-at `.previous` while populating `.self` with `Prime.next before` and the turned current
-alignment. -/
-def Category.tick.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
-    (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent) :
-    Category.{𝒩 + 1, 𝒦𝒾𝓇𝒶} (Prime.{𝒩} before) Extent :=
-  let nextDirection : Time.Direction.{𝒩} → Time.Direction.{𝒩 + 1}
-    | .forward => .forward
-    | .backward => .backward
-  let nextPrevious : Time.Direction.{𝒩} → Memory.Alignment.{𝒩} → Memory.Alignment.{𝒩 + 1}
-    | .forward, .θ => .θ
-    | .forward, .π => .π
-    | .forward, .τ => .τ
+/-- Advance a category by one tick: turn every existing position's alignment in its own
+handedness and climb one universe level (`𝒩 → 𝒩 + 1`) in both time (`Prime before`) and
+space (`Prime Extent`), initializing the newly opened `.self` position neutrally (`π`). -/
+def Category.tick.{𝒩} {before : Sort 𝒩} {Extent : Sort 𝒩}
+    (category : Category.{𝒩} before Extent) :
+    Category.{𝒩 + 1} (Prime.{𝒩} before) (Prime.{𝒩} Extent) :=
+  let nextPrevious : Time.Direction → Memory.Alignment → Memory.Alignment
+    | .forward, alignment => alignment
     | .backward, .θ => .τ
     | .backward, .π => .π
     | .backward, .τ => .θ
-  let nextAlignment : Time.Direction.{𝒩} → Memory.Alignment.{𝒩} → Memory.Alignment.{𝒩 + 1}
+  let nextAlignment : Time.Direction → Memory.Alignment → Memory.Alignment
     | .forward, .θ => .τ
     | .forward, .π => .π
     | .forward, .τ => .θ
-    | .backward, .θ => .θ
-    | .backward, .π => .π
-    | .backward, .τ => .τ
-  let turnedPrevious (moment : Prime.{𝒩} before) (position : Extent) :=
-    nextPrevious (category.handedness position) (category.alignment moment position)
-  let turnedAlignment (moment : Prime.{𝒩} before) (position : Extent) :=
-    nextAlignment (category.handedness position) (category.previous moment position)
+    | .backward, previous => previous
+  let turnedPrevious (moment : Prime.{𝒩} before) : Prime.{𝒩} Extent → Memory.Alignment
+    | .previous pos => nextPrevious (category.handedness pos) (category.alignment moment pos)
+    | .self => .π
+  let turnedAlignment (moment : Prime.{𝒩} before) : Prime.{𝒩} Extent → Memory.Alignment
+    | .previous pos => nextAlignment (category.handedness pos) (category.previous moment pos)
+    | .self => .π
   ⟨fun
-     | .previous earlier => ⟨fun position => .previous ((category.space earlier).prime position)⟩
+     | .previous earlier =>
+       ⟨fun
+         | .previous pos => .previous ((category.space earlier).prime pos)
+         | .self => Prime.next before⟩
      | .self => ⟨fun _ => Prime.next before⟩,
    fun
      | .previous earlier => turnedPrevious earlier
@@ -111,16 +105,19 @@ def Category.tick.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort �
    fun
      | .previous earlier => turnedAlignment earlier
      | .self => turnedAlignment category.current,
-   fun position => nextDirection (category.handedness position),
+   fun
+     | .previous pos => category.handedness pos
+     | .self => .forward,
    .self⟩
 
 /-- Categorize a category by completing four ticks (`𝒩 → 𝒩 + 4`), realizing it directly
 as a proof in `Sort 0` via `imax`. -/
-theorem Category.categorize.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
-    (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent) :
+theorem Category.categorize.{𝒩} {before : Sort 𝒩} {Extent : Sort 𝒩}
+    (category : Category.{𝒩} before Extent) :
     ∀ (P : Sort 0),
-      (Category.{𝒩 + 4, 𝒦𝒾𝓇𝒶}
-        (Prime.{𝒩 + 3} (Prime.{𝒩 + 2} (Prime.{𝒩 + 1} (Prime.{𝒩} before)))) Extent → P) → P :=
+      (Category.{𝒩 + 4}
+        (Prime.{𝒩 + 3} (Prime.{𝒩 + 2} (Prime.{𝒩 + 1} (Prime.{𝒩} before))))
+        (Prime.{𝒩 + 3} (Prime.{𝒩 + 2} (Prime.{𝒩 + 1} (Prime.{𝒩} Extent)))) → P) → P :=
   fun _ prove => prove category.tick.tick.tick.tick
 
 end N

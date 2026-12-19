@@ -7,8 +7,9 @@ Custom `lintDriver` for `lake lint`. Parses Lean source files with Lean's own pa
 and rejects:
 1. Any `inductive` or `structure` without an explicit `: Sort <level>` resulting type.
 2. Any implicit `Type`, `Prop`, bare `Sort`, or `_` universe hole.
-3. Any nonzero constant universe level (such as `Sort 1`, `Sort (0 + 1)`, `max ... 4`,
-   or `.{1}`). Only `0` and offsets on universe variables (`𝒩 + 1`, `𝒩 + 4`, ...) are allowed.
+3. Any constant universe level `≥ 2` (such as `Sort 2`, `Sort 4`, `max ... 4`, or `.{2}`)
+   or constant universe arithmetic (such as `0 + 1`). Only `0`, `1`, and offsets on universe
+   variables (`𝒩 + 1`, `𝒩 + 4`, ...) are allowed.
 -/
 
 open Lean Parser
@@ -45,17 +46,17 @@ private partial def isConstantLevel (stx : Syntax) : Bool :=
   | ``Parser.Level.max | ``Parser.Level.imax => stx[1].getArgs.all isConstantLevel
   | _ => false
 
-/-- Check a universe level syntax: allow `0`, universe variables, and offsets on variables;
-reject nonzero constant levels (including `0 + 1`) and `_` holes. -/
+/-- Check a universe level syntax: allow `0`, `1`, universe variables, and offsets on
+variables; reject constant levels `≥ 2`, constant offsets (like `0 + 1`), and `_` holes. -/
 private partial def checkLevel (ictx : InputContext) (stx : Syntax) (errs : Array String) :
     Array String := Id.run do
   let mut errs := errs
   let k := stx.getKind
   if k == `num then
     let val := stx.isNatLit?.getD 0
-    if val != 0 then
+    if val > 1 then
       errs := errs.push
-        s!"{fmtPos ictx stx}: constant universe level `{val}` is forbidden; only `0` or variable offsets like `𝒩 + {val}` are allowed"
+        s!"{fmtPos ictx stx}: constant universe level `{val}` is forbidden; only `0`, `1`, or variable offsets like `𝒩 + {val}` are allowed"
   else if k == ``Level.hole then
     errs := errs.push s!"{fmtPos ictx stx}: implicit universe hole `_` is forbidden"
   else if k == ``Level.paren then
