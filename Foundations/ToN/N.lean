@@ -1,7 +1,11 @@
+module
+
 prelude
 
 -- Lean uses the runtime marker lcAny when compiling Equal.refl and transport.
-import Init.Prelude
+public import Init.Prelude
+
+@[expose] public section
 
 namespace N
 

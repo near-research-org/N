@@ -1,5 +1,7 @@
-import N.NearsHypothesis
-import Mathlib.NumberTheory.LSeries.RiemannZeta
+module
+
+public import N.NearsHypothesis
+public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 /-!
 # Riemann hypothesis
@@ -10,7 +12,7 @@ Mathlib excludes the negative even integers and the pole at one.
 namespace N.Millennium
 
 /-- The Riemann hypothesis, conditional on Near’s Hypothesis. -/
-theorem riemannHypothesis.{𝒩, 𝒦𝒾𝓇𝒶}
+public theorem riemannHypothesis.{𝒩, 𝒦𝒾𝓇𝒶}
     (near : ∀ (carrier : Sort 𝒩), ∀ (relates : carrier → carrier → Prop),
       «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} relates) :
     RiemannHypothesis :=

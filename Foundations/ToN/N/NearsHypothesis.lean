@@ -1,5 +1,9 @@
+module
+
 prelude
-import N
+public import N
+
+@[expose] public section
 
 namespace N
 
