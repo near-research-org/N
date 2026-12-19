@@ -124,4 +124,19 @@ theorem ObservationRoundTrips.ofSound.{α, β} {source : Sort α} {target : Sort
       (fun proof => Eq.subst (motive := observe) same proof)
       (fun proof => Eq.subst (motive := observe) (Eq.symm same) proof)
 
+/-- The open principle that each reachable point admits a selected predecessor.
+Projecting it must recover the point. The original predecessor may differ. -/
+def SelectionRoundTrip.{α, β} {source : Sort α} {target : Sort β}
+    (project : implies source target) :=
+  -- Tick 0. Start at the observed point.
+  ∀ (start : target),
+
+    -- Tick 1. Consider any predecessor in the source.
+    let Predecessor := Subtype fun (value : source) =>
+
+      -- Tick 2. Project it back and require the original observation.
+      (Equal target (project value) start : Prop)
+
+    implies (Nonempty Predecessor) Predecessor
+
 end N
