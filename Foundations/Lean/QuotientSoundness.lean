@@ -10,6 +10,6 @@ namespace N
 public theorem Quot.sound.{𝒩} {carrier : Sort 𝒩} {r : carrier → carrier → Prop}
     {x y : carrier} (h : r x y) : Eq (Quot.mk r x) (Quot.mk r y) :=
   Nonempty.elim «Near’s Hypothesis».{𝒩, 0} fun near =>
-    (near carrier r).sound h
+    (PhaseTransport.ofPrime near r).sound h
 
 end N

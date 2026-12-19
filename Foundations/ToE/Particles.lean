@@ -23,9 +23,9 @@ clock alone does not imply this list, its mass parameters or spin-statistics.
 
 * Photon. The signed clock supplies two circular states. The fixed-ray
   wave uses a free positive rate. Photon.Mode.samples_energy_iff says exactly
-  when sampling it produces the signed ticks. Photon.Mode.Antiparticle pairs
+  when sampling it produces the signed memory readings. Photon.Mode.Antiparticle pairs
   inverse directions at the same energy within this one species.
-  Neutrality follows if the charge action preserves the signed ticks.
+  Neutrality follows if the charge action preserves the signed memory readings.
   An arbitrary complex ray alone does not enforce this condition.
 * Charged leptons. Spin.lifted_period gives the extra sign on an odd prime
   cycle once a spinor lift is chosen. Generation.invariant_iff_constant
@@ -61,7 +61,7 @@ namespace N.Particle
 
 open Planck
 
-deriving instance DecidableEq for Direction
+deriving instance DecidableEq for Time.Direction
 
 instance : Fintype Direction where
   elems := {.forward, .backward}
@@ -88,13 +88,11 @@ inductive Fermion where
   deriving Fintype
 
 /-- Reversing traversal acts on the signed spin independently of memory. -/
-def inverseTurn : Direction → Direction
-  | .forward => .backward
-  | .backward => .forward
+def inverseTurn : Direction → Direction := Time.Direction.reverse
 
 /-- A half-spin reading changes sign under reversal. -/
 theorem half_inverse (d : Direction) : Spin.half (inverseTurn d) = -Spin.half d := by
-  cases d <;> simp [inverseTurn, Spin.half_forward, Spin.half_backward]
+  cases d <;> simp [inverseTurn, Time.Direction.reverse, Spin.half_forward, Spin.half_backward]
 
 namespace Fermion
 

@@ -11,7 +11,7 @@ namespace N
 /-- Hold the evidence fixed and ask for an inhabitant of the constant family. -/
 public noncomputable def Classical.choice.{𝒩} {carrier : Sort 𝒩}
     (h : Nonempty carrier) : carrier :=
-  let near := «Near’s Hypothesis».construct.{0, 𝒩}
-  (near (Nonempty carrier) (@Eq (Nonempty carrier))).choose (Eq.refl h) h
+  let near := Prime.carryOfRestore «Near’s Hypothesis».restore.{0, 𝒩}
+  (PhaseTransport.ofPrime near (@Eq (Nonempty carrier))).choose (Eq.refl h) h
 
 end N

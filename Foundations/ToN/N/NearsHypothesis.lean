@@ -5,14 +5,13 @@ public import N
 
 namespace N
 
-/-- A single construction transports inhabitants for every carrier and relation.
-Keep its witness available to the definition of choice. -/
+/-- Any prime can carry an inhabitant between related readings of its signed memories. -/
 public theorem «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} :
-    Nonempty (∀ (carrier : Sort 𝒩), «Near’s Hypothesis».Obligation.{𝒩, 𝒦𝒾𝓇𝒶} carrier) :=
-  Nonempty.intro construct
+    Nonempty (∀ (prime : Prime.{𝒩}), prime.Carry.{𝒩, 𝒦𝒾𝓇𝒶}) :=
+  Nonempty.intro (Prime.carryOfRestore restore)
 where
-  construct (carrier : Sort 𝒩) (relates : implies carrier (implies carrier Prop)) :
-      PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} relates :=
+  -- Only the first clockwise step, θ to π₁, remains open.
+  restore (turn : Memory.Turn.{𝒩}) : turn.Restore.{𝒩, 𝒦𝒾𝓇𝒶} :=
     ?_
 
 end N

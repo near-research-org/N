@@ -13,7 +13,7 @@ public theorem propext {lhs rhs : Prop} (h : lhs ↔ rhs) : lhs = rhs :=
   let respects := fun first second (equivalent : first ↔ second) =>
     And.intro equivalent.mp equivalent.mpr
   Nonempty.elim «Near’s Hypothesis».{1, 0} fun near =>
-    (near Prop Iff).agree (observe := identity) respects h
+    (PhaseTransport.ofPrime near Iff).agree (observe := identity) respects h
 
 /-- Recover the original principle for propositions. Proof irrelevance already
 closes both proof-level round trips, so only the two directions are needed. -/

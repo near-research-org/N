@@ -132,7 +132,7 @@ theorem fourth_power (n : ℕ) : (m.amplitude n).1 ^ 4 = 1 := by
 def chargePhase (u : Units) (q angle : ℝ) : ℂ :=
   Complex.exp (((q / u.charge * angle : ℝ) : ℂ) * I)
 
-/-- Every transformed amplitude must still be attainable by a signed tick. -/
+/-- Every transformed amplitude must still be attainable at some tick of the memory cycle. -/
 def ChargeOnTicks (u : Units) (q : ℝ) : Prop :=
   ∀ (angle : ℝ) (n : ℕ), ∃ k, chargePhase u q angle • m.amplitude n = m.amplitude k
 

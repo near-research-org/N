@@ -247,11 +247,6 @@ def PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩}
           -- Tick 2. Local evidence lives in Prop. The result lives in Sort 𝒦𝒾𝓇𝒶.
           (implies (Nonempty (atPoint lhs)) (atPoint rhs)))
 
-/-- Phase transport for every relation on a given carrier. -/
-abbrev «Near’s Hypothesis».Obligation.{𝒩, 𝒦𝒾𝓇𝒶} (carrier : Sort 𝒩) :=
-  ∀ (relates : implies carrier (implies carrier Prop)),
-    PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} relates
-
 /-- A constant observation lets the family test equality to the initial phase. -/
 theorem PhaseTransport.sound.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
@@ -390,5 +385,281 @@ def PhaseTransport.ofClock.{𝒩, 𝒦𝒾𝓇𝒶, γ} {carrier : Sort 𝒩} {c
       (family (Quot.mk relates lhs)) available
     -- Tick 2. Change the quotient image while the answer stays fixed.
     Eq.ndrec (motive := fun point => family point (observe rhs)) value (identify lhs rhs related)
+
+/-! ## Directed time and signed memory -/
+
+/-- Either handedness advances absolute time by one tick. -/
+inductive Time.Direction where
+  /-- Clockwise. -/
+  | forward
+  /-- Counterclockwise. -/
+  | backward
+
+/-- Reverse the local motion. -/
+def Time.Direction.reverse : Time.Direction → Time.Direction
+  | .forward => .backward
+  | .backward => .forward
+
+/-- The sign visible at a single tick. -/
+inductive Memory.Sign where
+  /-- Agreement. -/
+  | θ
+  /-- Orthogonality. -/
+  | π
+  /-- Disagreement. -/
+  | τ
+
+/-- A half turn exchanges agreement with disagreement. -/
+def Memory.Sign.opposite : Memory.Sign → Memory.Sign
+  | .θ => .τ
+  | .π => .π
+  | .τ => .θ
+
+/-- The two neutral phases have the same sign and different successors. -/
+inductive Memory.Phase where
+  /-- Agreement. -/
+  | θ
+  /-- Neutral on the clockwise path from θ to τ. -/
+  | π₁
+  /-- Disagreement. -/
+  | τ
+  /-- Neutral on the clockwise path from τ to θ. -/
+  | π₂
+
+/-- Forget which visit to neutral we are on. -/
+def Memory.Phase.sign : Memory.Phase → Memory.Sign
+  | .θ => .θ
+  | .π₁ => .π
+  | .τ => .τ
+  | .π₂ => .π
+
+/-- Take one local step with the chosen handedness. -/
+def Time.Direction.step : Time.Direction → Memory.Phase → Memory.Phase
+  | .forward, .θ => .π₁
+  | .forward, .π₁ => .τ
+  | .forward, .τ => .π₂
+  | .forward, .π₂ => .θ
+  | .backward, .θ => .π₂
+  | .backward, .π₂ => .τ
+  | .backward, .τ => .π₁
+  | .backward, .π₁ => .θ
+
+/-- A backward tick undoes a forward tick and conversely. -/
+theorem Time.Direction.roundTrip (direction : Time.Direction) :
+    RoundTrip direction.step direction.reverse.step Eq :=
+  fun phase => match direction, phase with
+    | .forward, .θ | .forward, .π₁ | .forward, .τ | .forward, .π₂ => Eq.refl _
+    | .backward, .θ | .backward, .π₁ | .backward, .τ | .backward, .π₂ => Eq.refl _
+
+/-- Either direction reaches the opposite sign after two ticks. -/
+theorem Time.Direction.halfTurn (direction : Time.Direction) (phase : Memory.Phase) :
+    Eq (direction.step (direction.step phase)).sign phase.sign.opposite :=
+  match direction, phase with
+  | .forward, .θ | .forward, .π₁ | .forward, .τ | .forward, .π₂ => Eq.refl _
+  | .backward, .θ | .backward, .π₁ | .backward, .τ | .backward, .π₂ => Eq.refl _
+
+/-- Four ticks recover the complete phase, including which neutral visit it is. -/
+theorem Time.Direction.fullTurn (direction : Time.Direction) (phase : Memory.Phase) :
+    Eq (direction.step (direction.step (direction.step (direction.step phase)))) phase :=
+  match direction, phase with
+  | .forward, .θ | .forward, .π₁ | .forward, .τ | .forward, .π₂ => Eq.refl _
+  | .backward, .θ | .backward, .π₁ | .backward, .τ | .backward, .π₂ => Eq.refl _
+
+/-- Each memory stores a value and the phase that determines its sign. -/
+structure Memory.{𝒩} (Value : Sort 𝒩) where
+  /-- Turning the memory preserves this value. -/
+  value : Value
+  /-- The two neutral visits have different phases. -/
+  phase : Memory.Phase
+
+/-- The visible sign belongs to the memory. -/
+def Memory.sign.{𝒩} {Value : Sort 𝒩} (memory : Memory Value) : Memory.Sign :=
+  memory.phase.sign
+
+/-- Time chooses the handedness. Only the phase of the memory changes. -/
+def Memory.turn.{𝒩} {Value : Sort 𝒩} (memory : Memory Value) (direction : Time.Direction) :
+    Memory Value :=
+  ⟨memory.value, direction.step memory.phase⟩
+
+/-- Changing direction undoes the turn, including at either neutral phase. -/
+theorem Memory.roundTrip.{𝒩} {Value : Sort 𝒩} (memory : Memory Value)
+    (direction : Time.Direction) : Eq ((memory.turn direction).turn direction.reverse) memory :=
+  congrArg (Memory.mk memory.value) (direction.roundTrip memory.phase)
+
+/-- After four turns the entire memory is restored. -/
+theorem Memory.fullTurn.{𝒩} {Value : Sort 𝒩} (memory : Memory Value)
+    (direction : Time.Direction) :
+    Eq ((((memory.turn direction).turn direction).turn direction).turn direction) memory :=
+  congrArg (Memory.mk memory.value) (direction.fullTurn memory.phase)
+
+/-- A turn read relative to its starting position. θ names the origin of this
+sequence. The underlying memories keep their own signs. -/
+structure Memory.Turn.{𝒩} where
+  /-- What can be read from memory. -/
+  Value : Sort 𝒩
+  /-- The two visits to π can be distinguished by their positions. -/
+  read : Memory.Phase → Value
+
+/-- A reading has a quotient image and an observable answer. -/
+def Memory.index.{𝒩} {value : Sort 𝒩} (relates : value → value → Prop)
+    (observe : value → Prop) (reading : value) : PProd (Quot relates) Prop :=
+  ⟨Quot.mk relates reading, observe reading⟩
+
+/-- From θ to π₁, produce an inhabitant of the stored type and show that both
+readings have the same quotient image and observed proposition. -/
+def Memory.Turn.Restore.{𝒩, 𝒦𝒾𝓇𝒶} (memory : Memory.Turn.{𝒩}) :=
+  let start := memory.read .θ
+  let finish := memory.read (Time.Direction.forward.step .θ)
+  ∀ (relates : memory.Value → memory.Value → Prop),
+  ∀ (observe : memory.Value → Prop),
+    Respects relates observe → relates start finish →
+    ∀ (stored : Sort 𝒦𝒾𝓇𝒶), Nonempty stored →
+      PProd stored (Eq (index relates observe start) (index relates observe finish))
+
+/-- A single restored record suffices for every family of types indexed by
+the observation. Rewrite its index using the equality on the record. -/
+def Memory.Turn.Restore.transport.{𝒩, 𝒦𝒾𝓇𝒶} {memory : Memory.Turn.{𝒩}}
+    (restore : memory.Restore.{𝒩, 𝒦𝒾𝓇𝒶})
+    (relates : memory.Value → memory.Value → Prop) (observe : memory.Value → Prop)
+    (family : Quot relates → Prop → Sort 𝒦𝒾𝓇𝒶)
+    (respects : Respects relates observe)
+    (related : relates (memory.read .θ) (memory.read .π₁)) :
+    let here := fun phase => family (Quot.mk relates (memory.read phase)) (observe (memory.read phase))
+    Nonempty (here .θ) → here .π₁ :=
+  fun available =>
+    let start := memory.read .θ
+    let stored := family (Quot.mk relates start) (observe start)
+    let saved := restore relates observe respects related stored available
+    Eq.ndrec (a := Memory.index relates observe (memory.read .θ))
+      (motive := fun index => family index.fst index.snd) saved.fst saved.snd
+
+/-! ## Primes -/
+
+/-- Time starts with one phase. Each new prime retains all previous phases. -/
+inductive Time.Prime where
+  /-- One phase. -/
+  | one
+  /-- One more phase. -/
+  | next (previous : Time.Prime)
+
+/-- In an extended prime, `some` retains an earlier phase and `none` is the new phase. -/
+def Time.Prime.Phase : Time.Prime → Type :=
+  Time.Prime.rec (motive := fun _ => Type) Unit (fun _ earlier => Option earlier)
+
+/-- The first phase survives each extension. -/
+def Time.Prime.first : ∀ (prime : Time.Prime), prime.Phase
+  | .one => Unit.unit
+  | .next earlier => some earlier.first
+
+/-- At the end of the earlier sequence, visit the new phase. -/
+def Time.Prime.advance : ∀ (prime : Time.Prime), prime.Phase → Option prime.Phase
+  | .one, _ => none
+  | .next earlier, phase =>
+    match (phase : Option earlier.Phase) with
+    | some prior => some (earlier.advance prior)
+    | none => none
+
+/-- A tick at the last phase returns to the first. -/
+def Time.Prime.tick (prime : Time.Prime) (phase : prime.Phase) : prime.Phase :=
+  (prime.advance phase).getD prime.first
+
+/-- Each phase of a time prime retains its own memory. -/
+structure Prime.{𝒩} where
+  /-- The order in which time visits the memories. -/
+  time : Time.Prime
+  /-- The type of the stored values. -/
+  Value : Sort 𝒩
+  /-- Each stored value has its own phase and sign. -/
+  memory : time.Phase → Memory Value
+
+/-- Extend the prime by one memory, preserving every earlier one. -/
+def Prime.next.{𝒩} (prime : Prime.{𝒩}) (entry : Memory prime.Value) : Prime.{𝒩} :=
+  ⟨prime.time.next, prime.Value, fun phase =>
+    match (phase : Option prime.time.Phase) with
+    | some previous => prime.memory previous
+    | none => entry⟩
+
+/-- A lift retains both the earlier value and its phase. -/
+theorem Prime.retained.{𝒩} (prime : Prime.{𝒩}) (entry : Memory prime.Value)
+    (phase : prime.time.Phase) : Eq ((prime.next entry).memory (some phase)) (prime.memory phase) :=
+  Eq.refl _
+
+/-- All memories turn with the chosen handedness, independently of the time index. -/
+def Prime.turn.{𝒩} (prime : Prime.{𝒩}) (direction : Time.Direction) : Prime.{𝒩} :=
+  { prime with memory := fun phase => (prime.memory phase).turn direction }
+
+/-- Local reversal restores each memory. Absolute time still advances. -/
+theorem Prime.memoryRoundTrip.{𝒩} (prime : Prime.{𝒩}) (direction : Time.Direction)
+    (phase : prime.time.Phase) :
+    Eq (((prime.turn direction).turn direction.reverse).memory phase) (prime.memory phase) :=
+  (prime.memory phase).roundTrip direction
+
+/-- Use the current visit as the origin and record the following visits in order.
+The time index always advances. Handedness acts only on the memories. -/
+def Prime.readTurn.{𝒩} (prime : Prime.{𝒩}) (direction : Time.Direction)
+    (start : prime.time.Phase) (read : prime.Value → Memory.Sign → prime.Value) : Memory.Turn.{𝒩} :=
+  let tick := prime.time.tick
+  let first := prime.memory start
+  let second := (prime.turn direction).memory (tick start)
+  let third := ((prime.turn direction).turn direction).memory (tick (tick start))
+  let fourth := (((prime.turn direction).turn direction).turn direction).memory (tick (tick (tick start)))
+  ⟨prime.Value, fun
+    | .θ => read first.value first.sign
+    | .π₁ => read second.value second.sign
+    | .τ => read third.value third.sign
+    | .π₂ => read fourth.value fourth.sign⟩
+
+/-- For either direction and at any visit, transport an inhabitant between
+related readings of the memory. -/
+def Prime.Carry.{𝒩, 𝒦𝒾𝓇𝒶} (prime : Prime.{𝒩}) :=
+  ∀ (direction : Time.Direction),
+  ∀ (phase : prime.time.Phase),
+  ∀ (read : prime.Value → Memory.Sign → prime.Value),
+  ∀ (relates : prime.Value → prime.Value → Prop),
+  ∀ (observe : prime.Value → Prop),
+  ∀ (family : Quot relates → Prop → Sort 𝒦𝒾𝓇𝒶),
+    let atReading := fun value => family (Quot.mk relates value) (observe value)
+    let before := prime.memory phase
+    let after := (prime.turn direction).memory (prime.time.tick phase)
+    let start := read before.value before.sign
+    let finish := read after.value after.sign
+    Respects relates observe → relates start finish → Nonempty (atReading start) → atReading finish
+
+/-- Read any chosen visit as the start of a turn. Only the first transition
+of this turn is needed for the general construction. -/
+def Prime.carryOfRestore.{𝒩, 𝒦𝒾𝓇𝒶}
+    (restore : ∀ (turn : Memory.Turn.{𝒩}), turn.Restore.{𝒩, 𝒦𝒾𝓇𝒶})
+    (prime : Prime.{𝒩}) : prime.Carry.{𝒩, 𝒦𝒾𝓇𝒶} :=
+  fun direction phase read => (restore (prime.readTurn direction phase read)).transport
+
+/-- One memory suffices. Read its value at agreement and rhs at neutrality. -/
+def PhaseTransport.ofPrime.{𝒩, 𝒦𝒾𝓇𝒶}
+    (carry : ∀ (prime : Prime.{𝒩}), prime.Carry.{𝒩, 𝒦𝒾𝓇𝒶})
+    {values : Sort 𝒩} (relates : values → values → Prop) :
+    PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} relates :=
+  fun observe family lhs rhs respects related available =>
+    let one : Prime.{𝒩} := ⟨.one, values, fun _ => ⟨lhs, .θ⟩⟩
+    let read : values → Memory.Sign → values := fun value sign =>
+      match sign with
+      | .θ => value
+      | .π => rhs
+      | .τ => value
+    carry one .forward Unit.unit read relates observe family respects related available
+
+/-- Conversely, test carry on just the stored record. Its first component inhabits
+`stored` and the second certifies that both readings have the same index.
+The pair lives at level `max 1 𝒦𝒾𝓇𝒶` even when the stored value is a proof. -/
+def Memory.Turn.restoreOfCarry.{𝒩, 𝒦𝒾𝓇𝒶}
+    (carry : ∀ (prime : Prime.{𝒩}), prime.Carry.{𝒩, max 1 𝒦𝒾𝓇𝒶})
+    (memory : Memory.Turn.{𝒩}) : memory.Restore.{𝒩, 𝒦𝒾𝓇𝒶} :=
+  fun relates observe respects related stored available =>
+    let start := memory.read .θ
+    let finish := memory.read .π₁
+    let original := Memory.index relates observe start
+    let record := fun image answer =>
+      PProd stored (Eq original (PProd.mk image answer))
+    let initial := Nonempty.elim available fun value =>
+      Nonempty.intro (PProd.mk value (Eq.refl original))
+    PhaseTransport.ofPrime carry relates observe record start finish respects related initial
 
 end N

@@ -13,7 +13,7 @@ namespace N.Hilbert
 
 /-- The Riemann hypothesis in Hilbert’s eighth problem, conditional on Near’s Hypothesis. -/
 public theorem riemannHypothesis.{𝒩, 𝒦𝒾𝓇𝒶}
-    (near : ∀ (carrier : Sort 𝒩), «Near’s Hypothesis».Obligation.{𝒩, 𝒦𝒾𝓇𝒶} carrier) :
+    (near : ∀ (prime : Prime.{𝒩}), prime.Carry.{𝒩, 𝒦𝒾𝓇𝒶}) :
     RiemannHypothesis :=
   show ∀ (s : ℂ),
     riemannZeta s = 0 →

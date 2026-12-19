@@ -132,25 +132,23 @@ theorem energy_cycle {G E period : ℝ} (positive : 0 < G) (cycle : E * period =
     E / quarterTurnEnergy G * (period / time G) = 4 := by
   rw [div_mul_div_comm, cycle, normalized_h_quarters positive]
 
-/-! ## A signed clock for any carrier -/
+/-! ## The signed clock in N -/
 
-/-- The three possible readings of a single axis. -/
-inductive Modifier where
-  /-- Agreement. -/
-  | θ
-  /-- Orthogonality or neutrality. The numerical angle is written Real.pi. -/
-  | π
-  /-- Disagreement. -/
-  | τ
-  deriving DecidableEq
+/-- The three readings of a memory sign. -/
+abbrev Modifier := Memory.Sign
+
+namespace Modifier
+
+export Memory.Sign (θ π τ)
+
+end Modifier
+
+deriving instance DecidableEq for Memory.Sign
 
 open Modifier
 
-/-- A half turn reverses the sign and fixes π. -/
-def opposite : Modifier → Modifier
-  | θ => τ
-  | π => π
-  | τ => θ
+-- A half turn reverses the sign and fixes π.
+export Memory.Sign (opposite)
 
 /-- A second half turn restores the original reading. -/
 theorem opposite_twice (s : Modifier) : opposite (opposite s) = s := by
@@ -188,17 +186,34 @@ theorem reverse_roundTrip : RoundTrip counterclockwise clockwise Eq :=
 /-- Start in agreement with neutral next. -/
 def start : Phase := ⟨θ, π⟩
 
-/-- The direction of traversal of the local clock. -/
-inductive Direction where
-  /-- Read the clock clockwise. -/
-  | forward
-  /-- Retrace the clock counterclockwise. -/
-  | backward
+/-- Either handedness of the local clock in N. -/
+abbrev Direction := Time.Direction
 
-/-- A signed step acts on the local phase. The absolute tick count still increases. -/
+namespace Direction
+
+export Time.Direction (forward backward)
+
+end Direction
+
+/-- Handedness rotates the memory phase as absolute time advances. -/
 def Direction.turn : Direction → Phase → Phase
   | .forward => clockwise
   | .backward => counterclockwise
+
+/-- A memory phase records the current sign and the next clockwise sign.
+This distinguishes the two visits to π. -/
+def Phase.ofMemory (phase : Memory.Phase) : Phase :=
+  ⟨phase.sign, (Time.Direction.forward.step phase).sign⟩
+
+/-- The pair of signs recovers the full memory phase. -/
+theorem Phase.ofMemory_injective : Function.Injective Phase.ofMemory := by
+  intro a b same
+  cases a <;> cases b <;> first | rfl | contradiction
+
+/-- Both handed turns give the same result before and after reading the signs. -/
+theorem Phase.ofMemory_step (direction : Direction) (phase : Memory.Phase) :
+    Phase.ofMemory (direction.step phase) = direction.turn (Phase.ofMemory phase) := by
+  cases direction <;> cases phase <;> rfl
 
 /-- Four quarter-turns recover the phase in either direction. -/
 theorem full_turn (direction : Direction) (p : Phase) :
@@ -210,6 +225,13 @@ theorem full_turn (direction : Direction) (p : Phase) :
 def turnMemory {memory : Sort 𝒩} (direction : Direction)
     (state : PProd memory Phase) : PProd memory Phase :=
   ⟨state.1, direction.turn state.2⟩
+
+/-- Turning a memory in N and then reading it agrees with acting on the
+two sign coordinates in the physics model. The stored value is unchanged. -/
+theorem turnMemory_ofMemory {value : Sort 𝒩} (memory : Memory value) (d : Direction) :
+    turnMemory d ⟨memory.value, Phase.ofMemory memory.phase⟩ =
+      ⟨(memory.turn d).value, Phase.ofMemory (memory.turn d).phase⟩ :=
+  congrArg (PProd.mk memory.value) (Phase.ofMemory_step d memory.phase).symm
 
 /-- Traversing a memory in the opposite direction recovers the complete state. -/
 theorem memory_roundTrip (memory : Sort 𝒩) :

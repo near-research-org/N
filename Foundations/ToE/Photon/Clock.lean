@@ -25,6 +25,16 @@ def coordinate : Modifier → ℤ
 def atTick (direction : Direction) (n : ℕ) : Phase :=
   direction.turn^[n] start
 
+/-- The signed memory clock gives exactly the photon clock at every tick
+in both directions, starting at agreement. -/
+theorem atTick_ofMemory (direction : Direction) (n : ℕ) :
+    Phase.ofMemory (direction.step^[n] .θ) = atTick direction n := by
+  unfold atTick
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', Phase.ofMemory_step, ih, Function.iterate_succ_apply']
+
 /-- Reverse both readings, keeping the traversal direction. -/
 def antipode (p : Phase) : Phase := ⟨opposite p.w, opposite p.y⟩
 
@@ -58,46 +68,27 @@ theorem neutral (d : Direction) (read : Phase → ℝ)
 def handedness (p q : Phase) : ℤ :=
   coordinate p.w * coordinate q.y - coordinate p.y * coordinate q.w
 
-/-- A quarter-turn preserves the squared length of the two readings. -/
-private theorem unit_reading (d : Direction) (n : ℕ) :
-    let p := atTick d n
-    coordinate p.w ^ 2 + coordinate p.y ^ 2 = 1 := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    have step (p : Phase) :
-        coordinate (d.turn p).w ^ 2 + coordinate (d.turn p).y ^ 2 =
-        coordinate p.w ^ 2 + coordinate p.y ^ 2 := by
-      obtain ⟨w, y⟩ := p
-      cases d <;> cases w <;> cases y <;> rfl
-    unfold atTick at *
-    rw [Function.iterate_succ_apply']
-    exact (step _).trans ih
+/-- The handedness of each turn follows from the two signed memory readings. -/
+theorem handedness_ofMemory (d : Direction) (p : Memory.Phase) :
+    handedness (Phase.ofMemory p) (Phase.ofMemory (d.step p)) =
+      match d with | .forward => -1 | .backward => 1 := by
+  cases d <;> cases p <;> rfl
 
-/-- The sign of the turn is recoverable from any adjacent pair, including neutral visits. -/
+/-- The direction is recoverable from any adjacent pair, including neutral visits. -/
 theorem handedness_at (d : Direction) (n : ℕ) :
     handedness (atTick d n) (atTick d (n + 1)) =
       match d with | .forward => -1 | .backward => 1 := by
-  have h := unit_reading d n
-  have step : atTick d (n + 1) = d.turn (atTick d n) :=
-    Function.iterate_succ_apply' d.turn n start
-  rw [step]
-  generalize atTick d n = p at *
-  obtain ⟨w, y⟩ := p
-  cases d <;> cases w <;> cases y <;> first | rfl | contradiction
+  rw [← atTick_ofMemory, ← atTick_ofMemory, Function.iterate_succ_apply']
+  exact handedness_ofMemory d _
 
 /-- The sum of two adjacent readings has squared norm two in the clock plane. -/
 theorem adjacent_norm (d : Direction) (n : ℕ) :
     let p := atTick d n
     let q := atTick d (n + 1)
     (coordinate p.w + coordinate q.w) ^ 2 + (coordinate p.y + coordinate q.y) ^ 2 = 2 := by
-  have h := unit_reading d n
-  have step : atTick d (n + 1) = d.turn (atTick d n) :=
-    Function.iterate_succ_apply' d.turn n start
-  rw [step]
-  generalize atTick d n = p at *
-  obtain ⟨w, y⟩ := p
-  cases d <;> cases w <;> cases y <;> first | rfl | contradiction
+  rw [← atTick_ofMemory, ← atTick_ofMemory, Function.iterate_succ_apply']
+  generalize d.step^[n] Memory.Phase.θ = p
+  cases d <;> cases p <;> rfl
 
 /-! ## Conservation and sign reversal -/
 
