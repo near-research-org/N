@@ -33,4 +33,4 @@ roots = ["«Hilbert Problems».RiemannHypothesis", "«Millennium Problems».Riem
 
 [[lean_lib]]
 name = "Langlands"
-roots = ["Langlands.Moebius"]
+roots = ["Langlands.Exponential", "Langlands.Moebius"]
