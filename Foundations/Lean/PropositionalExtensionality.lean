@@ -1,6 +1,6 @@
 prelude
 import Init.Core
-import N
+import N.NearsHypothesis
 
 namespace N
 
