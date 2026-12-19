@@ -1,6 +1,6 @@
 module
 
-public import ToE.Photon.Isolated
+public import ToE.StandardModel.Photon.Isolated
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -13,9 +13,9 @@ directed mode. Powers count repeated occupations in the unnormalized basis.
 
 @[expose] public section
 
-namespace N.Photon.Fock
+namespace ToE.StandardModel.Photon.Fock
 
-open MvPolynomial Planck
+open MvPolynomial Constants
 
 noncomputable section
 
@@ -102,4 +102,4 @@ theorem energy_step (u : Units) (a : Mode) (s : State) :
 
 end
 
-end N.Photon.Fock
+end ToE.StandardModel.Photon.Fock

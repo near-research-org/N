@@ -1,6 +1,6 @@
 module
 
-public import ToE.Photon
+public import ToE.StandardModel.Photon
 
 /-!
 # Three axes on the Hurwitz shell
@@ -13,7 +13,7 @@ states and makes no claim that a free particle changes generation.
 
 @[expose] public section
 
-namespace N.Particle
+namespace ToE.StandardModel.Particle
 
 /-- Family labels in the order of the imaginary axes i, j, k. -/
 inductive Generation where
@@ -124,4 +124,4 @@ theorem invariant_iff_constant {α : Type*} (f : Generation → α) :
 
 end Generation
 
-end N.Particle
+end ToE.StandardModel.Particle

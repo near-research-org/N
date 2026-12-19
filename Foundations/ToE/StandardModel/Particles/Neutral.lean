@@ -17,7 +17,7 @@ spectrum at the vacuum, without evolving any coupled fields.
 
 @[expose] public section
 
-namespace N.Particle.Neutral
+namespace ToE.StandardModel.Particle.Neutral
 
 noncomputable section
 
@@ -138,4 +138,4 @@ theorem fit_masses {w z h : ℝ} (hv : 0 < v) (hw : 0 < w) (gap : w < z) (hh : 0
 
 end
 
-end N.Particle.Neutral
+end ToE.StandardModel.Particle.Neutral

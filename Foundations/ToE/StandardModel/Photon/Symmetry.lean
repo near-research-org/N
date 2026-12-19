@@ -1,6 +1,6 @@
 module
 
-public import ToE.Photon.Isolated
+public import ToE.StandardModel.Photon.Isolated
 
 /-!
 # Polarization under sign reversal
@@ -13,9 +13,9 @@ section illustrates one particular action on the complex plane.
 
 @[expose] public section
 
-namespace N.Photon
+namespace ToE.StandardModel.Photon
 
-open Planck
+open Constants
 open Complex (I)
 
 noncomputable section
@@ -138,9 +138,9 @@ def ChargeOnTicks (u : Units) (q : ℝ) : Prop :=
 
 private theorem charge_pos (u : Units) : 0 < u.charge := by
   cases u
-  · rw [Units.standard_values.2.2.2.2]
+  · rw [Units.standard_charge]
     exact zero_lt_one
-  · rw [Units.quarter_values.2.2.2.2]
+  · rw [Units.quarters_charge]
     positivity
 
 /-- A nonzero charge would have to realize a phase whose fourth power is −1.
@@ -185,7 +185,8 @@ theorem unit_periodic (u : Units) :
     Function.Periodic (chargePhase u u.charge) (2 * Real.pi) := by
   intro a
   rw [(charge_action u u.charge a _).2]
-  simp [chargePhase, (charge_pos u).ne', Complex.exp_two_pi_mul_I]
+  simp only [chargePhase, div_self (charge_pos u).ne', one_mul]
+  simp [Complex.exp_two_pi_mul_I]
 
 /-- Any phase weight passes the same ray and time evolution checks. -/
 theorem charged_ray (u : Units) (q angle : ℝ) :
@@ -236,4 +237,4 @@ end Mode
 
 end
 
-end N.Photon
+end ToE.StandardModel.Photon

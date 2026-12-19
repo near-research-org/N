@@ -1,6 +1,6 @@
 module
 
-public import ToE.Photon.Symmetry
+public import ToE.StandardModel.Photon.Symmetry
 
 /-!
 # Antiparticles of isolated photon modes in N
@@ -12,9 +12,9 @@ An inverse of a local turn still advances absolute time.
 
 @[expose] public section
 
-namespace N.Photon.Mode
+namespace ToE.StandardModel.Photon.Mode
 
-open Planck
+open Constants
 
 variable (m : Mode)
 
@@ -153,7 +153,7 @@ theorem antiparticle_iff_handedness (other : Mode) (u : Units)
 opposite handedness at fixed energy. The starting ticks can be different. -/
 theorem opposite_spin_iff_roundTrip (other : Mode) (u : Units)
     (sameEnergy : other.energy u = m.energy u) (i j : ℕ) :
-    other.spin j = -m.spin i ↔ RoundTrip m.direction.turn other.direction.turn Eq :=
+    other.spin j = -m.spin i ↔ ∀ p : Phase, other.direction.turn (m.direction.turn p) = p :=
   (and_iff_right sameEnergy).symm.trans <|
     (m.antiparticle_iff_opposite_spin other u i j).symm.trans <|
     (m.distinct_partner_iff other u).trans <|
@@ -200,4 +200,4 @@ theorem unique_reversed_partner (u : Units) :
     fun other h => (m.distinct_partner_iff other u).mp
       ⟨h.1, fun eq => h.2 (congrArg Mode.direction eq)⟩⟩
 
-end N.Photon.Mode
+end ToE.StandardModel.Photon.Mode

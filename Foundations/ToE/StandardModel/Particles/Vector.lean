@@ -1,6 +1,6 @@
 module
 
-public import ToE.Photon.Isolated
+public import ToE.StandardModel.Photon.Isolated
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
@@ -14,7 +14,7 @@ and retains the longitudinal mode precisely off the light cone.
 
 @[expose] public section
 
-namespace N.Particle.Vector
+namespace ToE.StandardModel.Particle.Vector
 
 open Photon Module
 
@@ -125,4 +125,4 @@ theorem massless (E p : ℝ) (h : E ^ 2 = p ^ 2) :
 
 end
 
-end N.Particle.Vector
+end ToE.StandardModel.Particle.Vector

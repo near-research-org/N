@@ -1,9 +1,9 @@
 module
 
-public import ToE.Bosons
-public import ToE.ChargedLeptons
-public import ToE.Neutrinos
-public import ToE.Quarks
+public import ToE.StandardModel.Bosons
+public import ToE.StandardModel.ChargedLeptons
+public import ToE.StandardModel.Neutrinos
+public import ToE.StandardModel.Quarks
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Tactic.DeriveFintype
 
@@ -57,9 +57,9 @@ do not follow just from choosing Planck units. No interaction rules are used.
 
 @[expose] public section
 
-namespace N.Particle
+namespace ToE.StandardModel.Particle
 
-open Planck
+open N Constants Photon
 
 deriving instance DecidableEq for Time.Direction
 
@@ -88,11 +88,13 @@ inductive Fermion where
   deriving Fintype
 
 /-- Reversing traversal acts on the signed spin independently of memory. -/
-def inverseTurn : Direction → Direction := Time.Direction.reverse
+def inverseTurn : Direction → Direction
+  | .forward => .backward
+  | .backward => .forward
 
 /-- A half-spin reading changes sign under reversal. -/
 theorem half_inverse (d : Direction) : Spin.half (inverseTurn d) = -Spin.half d := by
-  cases d <;> simp [inverseTurn, Time.Direction.reverse, Spin.half_forward, Spin.half_backward]
+  cases d <;> simp [inverseTurn, Spin.half_forward, Spin.half_backward]
 
 namespace Fermion
 
@@ -236,7 +238,7 @@ apart must also be counted as memory in this bound. -/
 theorem memory_bound {Memory : Type*} [Fintype Memory]
     (store : Label → Memory × Direction × Fin 4)
     (read : Memory × Direction × Fin 4 → Label)
-    (recover : RoundTrip store read Eq) : 15 ≤ Fintype.card Memory := by
+    (recover : ∀ l : Label, read (store l) = l) : 15 ≤ Fintype.card Memory := by
   have inj : Function.Injective store :=
     fun x y same => (recover x).symm.trans ((congrArg read same).trans (recover y))
   have count := Fintype.card_le_of_injective store inj
@@ -379,4 +381,4 @@ end
 
 end Label
 
-end N.Particle
+end ToE.StandardModel.Particle

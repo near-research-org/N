@@ -1,6 +1,6 @@
 module
 
-public import ToE.Photon
+public import ToE.StandardModel.Photon
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 
 /-!
@@ -15,9 +15,9 @@ a representation to a species requires additional information.
 
 @[expose] public section
 
-namespace N.Particle.Spin
+namespace ToE.StandardModel.Particle.Spin
 
-open Planck
+open Constants Photon
 open Complex (I)
 
 noncomputable section
@@ -284,4 +284,4 @@ theorem scalar_invariant (a b c d : â„‚) (unit : a * d - b * c = 1) (x y u v : â
 
 end
 
-end N.Particle.Spin
+end ToE.StandardModel.Particle.Spin

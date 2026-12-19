@@ -1,8 +1,8 @@
 module
 
-public import ToE.Particles.Angular
-public import ToE.Particles.Chiral
-public import ToE.Particles.Wave
+public import ToE.StandardModel.Particles.Angular
+public import ToE.StandardModel.Particles.Chiral
+public import ToE.StandardModel.Particles.Wave
 
 /-!
 # One isolated particle through a Planck tick
@@ -35,9 +35,9 @@ converts it to either action convention. Flow.physical_shell proves the conversi
 
 @[expose] public section
 
-namespace N.Particle
+namespace ToE.StandardModel.Particle
 
-open Planck
+open N Constants Photon
 
 /-- A single mode on a nonnegative ray at fixed spectral parameters.
 Confinement limits the physical interpretation of the colored basis labels. -/
@@ -141,23 +141,20 @@ theorem photon_sample (s : Spectrum) (a : Boson.Parameters) (p : Photon.Mode)
   exact ⟨congrArg (fun w => Spin.axial w n) (Boson.photon_projection p n),
     Flow.photon_wave p x n⟩
 
-universe 𝒩 𝒦𝒾𝓇𝒶
+universe 𝒩
 
-variable {before : Sort 𝒩} {after : Sort (𝒩 + 1)} {localState : Sort 𝒦𝒾𝓇𝒶}
+variable {before : Sort 𝒩}
 
-attribute [local implicit_reducible] N.implies
-
-/-- During free motion the mode is fixed. A cycle and a lift use the same
-step in the two readings and retain the absolute update supplied by N. -/
-def advance (tick : Tick before after localState) (state : PProd before (ℂ × ℂ)) :
-    PProd after (ℂ × ℂ) :=
-  ⟨tick.advance state.1, state.2 * m.sample 0 1⟩
+/-- During free motion the mode is fixed. Each absolute tick climbs one prime level
+via `N.Prime.previous` and advances the two readings by the one-step sample. -/
+def advance (state : PProd before (ℂ × ℂ)) :
+    PProd (Prime.{𝒩} before) (ℂ × ℂ) :=
+  ⟨.previous state.1, state.2 * m.sample 0 1⟩
 
 /-- The closed form for every observed tick follows the one-step update. -/
-theorem advance_sample (tick : Tick before after localState) (memory : before)
-    (x : ℝ) (n : ℕ) :
-    m.advance tick ⟨memory, m.sample x n⟩ =
-      ⟨tick.advance memory, m.sample x (n + 1)⟩ := by
+theorem advance_sample (memory : before) (x : ℝ) (n : ℕ) :
+    m.advance ⟨memory, m.sample x n⟩ =
+      ⟨.previous memory, m.sample x (n + 1)⟩ := by
   have step : m.flow.wave x (n + 1) = m.flow.wave x n * m.flow.wave 0 1 := by
     simpa only [add_zero] using m.flow.translate x n 0 1
   simp only [advance, sample, Prod.mk_mul_mk, Nat.cast_succ, Nat.cast_zero, zero_add, step]
@@ -205,9 +202,10 @@ theorem color_needed (s : Spectrum) (a : Boson.Parameters) (p : Photon.Mode)
       g.label ≠ (photon s a p).label ∧
       Label.numbers g.label = Label.numbers (photon s a p).label ∧
       g.flow = (photon s a p).flow ∧ (∀ x n, g.sample x n = (photon s a p).sample x n) ∧
-      ∀ tick : Tick before after localState, g.advance tick = (photon s a p).advance tick := by
+      (g.advance : PProd before (ℂ × ℂ) → PProd (Prime.{𝒩} before) (ℂ × ℂ)) =
+        (photon s a p).advance := by
   let g : Mode s a := { photon s a p with label := .inr (.gluon axis p.direction) }
-  exact ⟨g, rfl, by simp [g, photon], rfl, rfl, fun _ _ => rfl, fun _ => rfl⟩
+  exact ⟨g, rfl, by simp [g, photon], rfl, rfl, fun _ _ => rfl, rfl⟩
 
 /-- The same charged fermion label can have a larger mass with exactly the
 same rotation and propagation samples at a given momentum. Change only its
@@ -257,4 +255,4 @@ end
 
 end Mode
 
-end N.Particle
+end ToE.StandardModel.Particle

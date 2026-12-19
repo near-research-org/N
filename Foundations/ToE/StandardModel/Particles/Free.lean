@@ -1,6 +1,6 @@
 module
 
-public import ToE.Photon.Isolated
+public import ToE.StandardModel.Photon.Isolated
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -20,9 +20,9 @@ rescaling of the two coordinates. Calibrate it by the energy at rest.
 
 @[expose] public section
 
-namespace N.Particle
+namespace ToE.StandardModel.Particle
 
-open Planck
+open Constants Photon
 
 /-- Rates in radians per Planck tick. Exclude the zero-energy vacuum. -/
 @[ext] structure Flow where
@@ -141,7 +141,7 @@ theorem light_iff : |f.velocity| = 1 ↔ f.rest = 0 := by
 theorem physical_shell (u : Units) :
     (f.rate * u.energy) ^ 2 = (f.net * u.momentum * Units.c) ^ 2 +
       (f.rest * u.mass * Units.c ^ 2) ^ 2 := by
-  rw [u.energy_values.2.2.1, u.energy_values.2.1, Units.shared_values.2.2.1]
+  rw [u.momentum_eq_energy, u.mass_eq_energy, Units.c_eq_one]
   simp only [one_pow, mul_one, mul_pow, f.shell, add_mul]
 
 /-- The positive branch for an arbitrary rest scale and signed momentum. -/
@@ -201,12 +201,13 @@ theorem photon_values (m : Photon.Mode) (u : Units) :
     (photon m).net * u.momentum = m.momentum u ∧
     (photon m).velocity = 1 ∧ (photon m).rest = 0 := by
   have e := m.energy_momentum u
-  rw [Units.shared_values.2.2.1, mul_one, Photon.Mode.energy] at e
-  simp [photon, rate, net, rest, velocity, Photon.Mode.energy, u.energy_values.2.2.1, e,
-    m.positive.ne']
+  rw [Units.c_eq_one, mul_one, Photon.Mode.energy] at e
+  refine ⟨by simp [photon, rate, Photon.Mode.energy], ?_,
+    by simp [photon, velocity, net, rate, m.positive.ne'], by simp [photon, rest]⟩
+  simpa [photon, net, u.momentum_eq_energy] using e
 
 end
 
 end Flow
 
-end N.Particle
+end ToE.StandardModel.Particle

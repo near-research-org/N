@@ -1,7 +1,7 @@
 module
 
-public import ToE.Particles.Color
-public import ToE.Particles.Matter
+public import ToE.StandardModel.Particles.Color
+public import ToE.StandardModel.Particles.Matter
 
 /-!
 # Up, charm, top and down, strange, bottom
@@ -14,9 +14,9 @@ must be interpreted at a specified scale and in a specified scheme.
 
 @[expose] public section
 
-namespace N.Particle.Quark
+namespace ToE.StandardModel.Particle.Quark
 
-open Planck
+open Constants Photon
 
 /-- The upper and lower positions in one quark doublet. -/
 inductive Row where
@@ -74,7 +74,7 @@ noncomputable def mass (s : Spectrum) (q : Label) : ℝ := s.mass (sector q.1.1)
 def partner (q : Label) : Label :=
   (q.1, dual q.2.1, (Orientation.mk (anti q.2.1) q.2.2).partner.turn)
 
-theorem reversal : RoundTrip partner partner Eq :=
+theorem reversal : ∀ l : Label, partner (partner l) = l :=
   fun ⟨_, i, d⟩ => by cases i <;> cases d <;> rfl
 
 /-- Read the weights of the trial doublet. -/
@@ -118,4 +118,4 @@ theorem free_iff (s : Spectrum) (q : Label) (f : Flow) :
       f.rest = mass s q :=
   spinor_iff f q.2.2 (s.mass_pos _ _).le
 
-end N.Particle.Quark
+end ToE.StandardModel.Particle.Quark

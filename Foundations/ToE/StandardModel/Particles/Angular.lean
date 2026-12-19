@@ -1,6 +1,6 @@
 module
 
-public import ToE.Particles.Spinor
+public import ToE.StandardModel.Particles.Spinor
 
 /-!
 # Total spin from the three rotation generators
@@ -11,7 +11,7 @@ describes one representation of rotations, independent of any dynamical model.
 
 @[expose] public section
 
-namespace N.Particle.Angular
+namespace ToE.StandardModel.Particle.Angular
 
 open Spinor
 
@@ -21,7 +21,7 @@ noncomputable section
 def single (x y z : ℝ) (v : ℂ × ℂ) := (2⁻¹ : ℝ) • weyl 0 x y z v
 
 /-- Normalization by the two measured signs of the directed clock. -/
-theorem projection (d : Planck.Direction) (a : ℂ) :
+theorem projection (d : Photon.Direction) (a : ℂ) :
     single 0 0 1 (axial d a) = Spin.half d • axial d a := by
   cases d <;> simp [single, axial, weyl, Spin.half_forward, Spin.half_backward]
 
@@ -55,4 +55,4 @@ theorem triplet_scalar (v : ℂ × ℂ × ℂ × ℂ) :
 
 end
 
-end N.Particle.Angular
+end ToE.StandardModel.Particle.Angular

@@ -1,6 +1,6 @@
 module
 
-public import N
+public import ToE.Constants
 public import Mathlib.Algebra.Module.Submodule.Basic
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Analysis.Complex.Basic
@@ -20,7 +20,8 @@ labels describe internal degrees of freedom of confined fields.
 
 @[expose] public section
 
-namespace N.Particle
+namespace ToE.StandardModel.Particle
+
 
 /-- A basis label for the fundamental color representation. -/
 abbrev Color := Fin 3
@@ -85,7 +86,7 @@ def restore (v : GluonAxis → ℂ) : traceless :=
     add_neg_cancel (d 0 + d 1)⟩
 
 /-- No information in a traceless amplitude is lost. -/
-theorem recover : RoundTrip read restore Eq :=
+theorem recover : ∀ a : traceless, restore (read a) = a :=
   fun a => by
     apply Subtype.ext
     funext i j
@@ -93,7 +94,7 @@ theorem recover : RoundTrip read restore Eq :=
     exact neg_eq_of_add_eq_zero_right a.property
 
 /-- The eight coordinates are freely specifiable. -/
-theorem independent : RoundTrip restore read Eq :=
+theorem independent : ∀ v : GluonAxis → ℂ, read (restore v) = v :=
   fun v => by
     funext axis
     cases axis with
@@ -133,7 +134,7 @@ def reverse (a : traceless) : traceless :=
       neg_zero]⟩
 
 /-- The octet closes under reversal. -/
-theorem reverse_twice : RoundTrip reverse reverse Eq :=
+theorem reverse_twice : ∀ a : traceless, reverse (reverse a) = a :=
   fun a => by
     apply Subtype.ext
     funext i j
@@ -145,7 +146,7 @@ def reverseAxis : GluonAxis → GluonAxis
   | .inr i => .inr i
 
 /-- Dualizing twice recovers the original label. -/
-theorem reverseAxis_twice : RoundTrip reverseAxis reverseAxis Eq :=
+theorem reverseAxis_twice : ∀ axis : GluonAxis, reverseAxis (reverseAxis axis) = axis :=
   fun axis => by
     cases axis with
     | inl i => fin_cases i <;> rfl
@@ -171,4 +172,4 @@ end
 
 end Color
 
-end N.Particle
+end ToE.StandardModel.Particle

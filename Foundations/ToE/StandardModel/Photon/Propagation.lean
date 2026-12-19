@@ -1,6 +1,6 @@
 module
 
-public import ToE.Photon.Antiparticle
+public import ToE.StandardModel.Photon.Antiparticle
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 
 /-!
@@ -13,9 +13,9 @@ per turn need not follow the optical phase at a given energy.
 
 @[expose] public section
 
-namespace N.Photon.Mode
+namespace ToE.StandardModel.Photon.Mode
 
-open Planck
+open Constants
 open Complex (I)
 
 noncomputable section
@@ -60,7 +60,7 @@ theorem wave_helicity (n : ℕ) (x t : ℝ) :
 /-- A fixed phase travels one Planck length per Planck tick for both helicities. -/
 theorem translation (v : Polarization) (x t dt : ℝ) :
     m.propagate v (x + Units.c * dt) (t + dt) = m.propagate v x t := by
-  simp [propagate, Units.shared_values.2.2.1]
+  simp [propagate]
 
 /-- The wavelength defined by the energy is a spatial period of the field. -/
 theorem spatial_period (v : Polarization) (x t : ℝ) :
@@ -152,4 +152,4 @@ theorem samples_energy_iff :
 
 end
 
-end N.Photon.Mode
+end ToE.StandardModel.Photon.Mode

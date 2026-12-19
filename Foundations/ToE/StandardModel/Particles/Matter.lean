@@ -1,10 +1,10 @@
 module
 
-public import ToE.Particles.Charge
-public import ToE.Particles.Free
-public import ToE.Particles.Generation
-public import ToE.Particles.Spinor
-public import ToE.Particles.Statistics
+public import ToE.StandardModel.Particles.Charge
+public import ToE.StandardModel.Particles.Free
+public import ToE.StandardModel.Particles.Generation
+public import ToE.StandardModel.Particles.Spinor
+public import ToE.StandardModel.Particles.Statistics
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -19,9 +19,9 @@ See Particle Data Group, Electroweak Model and Constraints on New Physics, §10.
 
 @[expose] public section
 
-namespace N.Particle
+namespace ToE.StandardModel.Particle
 
-open Planck
+open Constants Photon
 
 /-- Positive input in standard Planck units, or dimensionless for a coefficient. -/
 abbrev Positive := {x : ℝ // 0 < x}
@@ -112,7 +112,7 @@ def partner (s : Orientation) : Orientation :=
   ⟨!s.anti, match s.turn with | .forward => .backward | .backward => .forward⟩
 
 /-- Reversal is a round trip on the complete label. -/
-theorem reversal : RoundTrip partner partner Eq :=
+theorem reversal : ∀ o : Orientation, partner (partner o) = o :=
   fun ⟨a, d⟩ => by cases d <;> simp [partner]
 
 /-- An opposite-spin partner has the same spin magnitude. -/
@@ -150,4 +150,4 @@ theorem spin_pair (f : Flow) {m : ℝ} (hm : 0 < m) (onShell : f.rest = m) :
   exact ⟨L, R, nz.elim id (fun h e => h (both.mp e)), nz.elim (fun h e => h (both.mpr e)) id,
     dirac⟩
 
-end N.Particle
+end ToE.StandardModel.Particle

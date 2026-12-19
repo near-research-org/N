@@ -1,9 +1,9 @@
 module
 
-public import ToE.Particles.Generation
-public import ToE.Particles.Spin
-public import ToE.Particles.Charge
-public import ToE.Particles.Free
+public import ToE.StandardModel.Particles.Generation
+public import ToE.StandardModel.Particles.Spin
+public import ToE.StandardModel.Particles.Charge
+public import ToE.StandardModel.Particles.Free
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
@@ -17,9 +17,9 @@ Reversal of electric charge alone cannot decide Dirac versus Majorana identity.
 
 @[expose] public section
 
-namespace N.Particle.Neutrino
+namespace ToE.StandardModel.Particle.Neutrino
 
-open Planck
+open Constants Photon
 
 /-- Electron flavor. -/
 def electron : Generation := .first
@@ -248,4 +248,4 @@ theorem same_amplitude (mix : Mixing) (phase : MassIndex → ℂ) (unit : ∀ i,
 
 end
 
-end N.Particle.Neutrino
+end ToE.StandardModel.Particle.Neutrino

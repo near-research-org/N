@@ -1,6 +1,6 @@
 module
 
-public import ToE.Photon.Clock
+public import ToE.StandardModel.Photon.Clock
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -20,9 +20,9 @@ Physics, section 5.9, Electric Charges of Quarks and Baryons.
 
 @[expose] public section
 
-namespace N.Particle.Charge
+namespace ToE.StandardModel.Particle.Charge
 
-open Planck Planck.Modifier Photon
+open Constants Photon Photon.Modifier
 
 /-- Assign an arbitrary scale to the stored sign, independent of the phase. -/
 noncomputable def reading (scale : ℝ) (s : PProd Modifier Phase) : ℝ :=
@@ -30,29 +30,29 @@ noncomputable def reading (scale : ℝ) (s : PProd Modifier Phase) : ℝ :=
 
 /-- Every scale satisfies the same two tick laws, in either direction. -/
 theorem conserved (d : Direction) (scale : ℝ) :
-    SignedConserved d Planck.opposite (reading scale) := by
+    SignedConserved d Photon.opposite (reading scale) := by
   refine ⟨fun _ => rfl, fun m _ => ?_⟩
-  cases m <;> simp [reading, coordinate, Planck.opposite]
+  cases m <;> simp [reading, coordinate, Photon.opposite]
 
 /-- A half-turn removes the clock component of a sign reversal. -/
 theorem memory_reverse {d : Direction} {read : PProd Modifier Phase → ℝ}
-    (law : SignedConserved d Planck.opposite read) (m : Modifier) (p : Phase) :
-    read ⟨Planck.opposite m, p⟩ = -read ⟨m, p⟩ := by
+    (law : SignedConserved d Photon.opposite read) (m : Modifier) (p : Phase) :
+    read ⟨Photon.opposite m, p⟩ = -read ⟨m, p⟩ := by
   have h := law.2 m p
   rw [← half_turn d] at h
-  exact (law.1 ⟨Planck.opposite m, p⟩).symm.trans
-    ((law.1 ⟨Planck.opposite m, d.turn p⟩).symm.trans h)
+  exact (law.1 ⟨Photon.opposite m, p⟩).symm.trans
+    ((law.1 ⟨Photon.opposite m, d.turn p⟩).symm.trans h)
 
 /-- One calibration at θ fixes the charge on every reachable tick. -/
 theorem calibrated {d : Direction} {read : PProd Modifier Phase → ℝ}
-    (law : SignedConserved d Planck.opposite read) (m : Modifier) (n : ℕ) :
+    (law : SignedConserved d Photon.opposite read) (m : Modifier) (n : ℕ) :
     read ⟨m, atTick d n⟩ = reading (read ⟨θ, start⟩) ⟨m, atTick d n⟩ := by
   induction n with
   | zero =>
     cases m
     · simp [atTick, reading, coordinate]
     · simpa [atTick, reading, coordinate] using law.zero (m := π) rfl start
-    · simpa [atTick, reading, coordinate, Planck.opposite] using memory_reverse law θ start
+    · simpa [atTick, reading, coordinate, Photon.opposite] using memory_reverse law θ start
   | succ n ih =>
     rw [atTick, Function.iterate_succ_apply']
     exact (law.1 ⟨m, atTick d n⟩).trans ih
@@ -143,7 +143,7 @@ theorem values :
 /-- A ratio from the doublets fixes a conserved signed reading once the
 elementary charge is supplied. The unit may be expressed in either convention. -/
 theorem realize (q : ℚ) (unitCharge : ℝ) :
-    ∃ read, (∀ d, SignedConserved d Planck.opposite read) ∧
+    ∃ read, (∀ d, SignedConserved d Photon.opposite read) ∧
       ∀ p, read ⟨θ, p⟩ = q * unitCharge ∧ read ⟨π, p⟩ = 0 ∧
         read ⟨τ, p⟩ = opposite q * unitCharge := by
   refine ⟨reading (q * unitCharge), fun d => conserved d _, fun p => ?_⟩
@@ -198,4 +198,4 @@ theorem from_traces (nu lepton up down : ℚ)
   norm_num
   linarith only [cubic]
 
-end N.Particle.Charge
+end ToE.StandardModel.Particle.Charge

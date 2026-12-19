@@ -1,6 +1,6 @@
 module
 
-public import ToE.Particles
+public import ToE.StandardModel.Particles
 
 /-!
 # Weak weights of the fermion fields
@@ -13,7 +13,7 @@ hypercharge will follow from its baryon and lepton numbers.
 
 @[expose] public section
 
-namespace N.Particle
+namespace ToE.StandardModel.Particle
 
 /-- The minimal spectrum contains no neutrino singlet. -/
 inductive Chiral where
@@ -93,4 +93,4 @@ theorem reverse_weights (x : Chiral) :
 
 end Chiral
 
-end N.Particle
+end ToE.StandardModel.Particle

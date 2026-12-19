@@ -1,6 +1,6 @@
 module
 
-public import ToE.Photon.Clock
+public import ToE.StandardModel.Photon.Clock
 
 /-!
 # One directed clock
@@ -15,9 +15,9 @@ sign clock and the continuous optical phase are kept separate.
 
 @[expose] public section
 
-namespace N.Photon
+namespace ToE.StandardModel.Photon
 
-open Planck Planck.Modifier
+open Constants Modifier
 
 /-! ## Polarization from two successive readings
 
@@ -171,7 +171,7 @@ theorem energy_positive (u : Units) : 0 < m.energy u := by
 
 /-- In N's convention, one Planck energy is 2/π. -/
 theorem energy_in_quarters : m.energy .quarters = m.ratio * (2 / Real.pi) := by
-  rw [energy, Units.quarter_values.2.2.2.1]
+  rw [energy, Units.quarters_energy]
 
 /-- The conversion from radians to complete turns gives E = h times frequency. -/
 theorem energy_frequency (u : Units) : m.energy u = u.h * m.frequency := by
@@ -241,4 +241,4 @@ end
 
 end Mode
 
-end N.Photon
+end ToE.StandardModel.Photon

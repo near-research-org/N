@@ -1,5 +1,6 @@
 module
 
+public import N
 public import ToE.Constants
 
 /-!
@@ -11,9 +12,83 @@ There is no polarization, field representation or occupation algebra here.
 
 @[expose] public section
 
-namespace N.Photon
+namespace ToE.StandardModel.Photon
 
-open Planck Planck.Modifier
+open N Constants
+
+/-- The three alignment readings from N. -/
+abbrev Modifier := Memory.Alignment
+
+namespace Modifier
+
+export Memory.Alignment (θ π τ)
+
+end Modifier
+
+deriving instance DecidableEq for Memory.Alignment
+
+open Modifier
+
+/-- A half turn swaps agreement with disagreement and fixes neutrality. -/
+def opposite : Modifier → Modifier
+  | .θ => .τ
+  | .π => .π
+  | .τ => .θ
+
+/-- A second half turn restores the original reading. -/
+theorem opposite_twice (s : Modifier) : opposite (opposite s) = s := by
+  cases s <;> rfl
+
+/-- Two consecutive alignment readings in the clockwise convention. -/
+structure Phase where
+  /-- The current alignment. -/
+  w : Modifier
+  /-- The alignment one clockwise step ahead. -/
+  y : Modifier
+  deriving DecidableEq
+
+/-- One clockwise quarter-turn. -/
+def clockwise (p : Phase) : Phase := ⟨p.y, opposite p.w⟩
+
+/-- One counterclockwise quarter-turn. -/
+def counterclockwise (p : Phase) : Phase := ⟨opposite p.y, p.w⟩
+
+/-- Either handedness of the local clock in N. -/
+abbrev Direction := Time.Direction
+
+namespace Direction
+
+export Time.Direction (forward backward)
+
+/-- Handedness rotates the alignment pair as absolute time advances,
+agreeing with `N.Category.turn`. -/
+def turn : Direction → Phase → Phase
+  | .forward => clockwise
+  | .backward => counterclockwise
+
+end Direction
+
+/-- The two orientations undo each other. -/
+theorem turn_roundTrip : ∀ p : Phase, counterclockwise (clockwise p) = p :=
+  fun ⟨w, y⟩ => by cases w <;> rfl
+
+/-- Going counterclockwise first also returns to the original phase. -/
+theorem reverse_roundTrip : ∀ p : Phase, clockwise (counterclockwise p) = p :=
+  fun ⟨w, y⟩ => by cases y <;> rfl
+
+/-- Start in agreement with neutral next. -/
+def start : Phase := ⟨θ, π⟩
+
+/-- Four quarter-turns recover the phase in either direction. -/
+theorem full_turn (direction : Direction) (p : Phase) :
+    direction.turn^[4] p = p := by
+  obtain ⟨w, y⟩ := p
+  cases direction <;> cases w <;> cases y <;> rfl
+
+/-- Attach the clock to any memory and turn it without changing the memory. -/
+def turnMemory.{𝒩} {memory : Sort 𝒩} (direction : Direction)
+    (state : PProd memory Phase) : PProd memory Phase :=
+  ⟨state.1, direction.turn state.2⟩
 
 /-- The signed reading as a coordinate. -/
 def coordinate : Modifier → ℤ
@@ -24,16 +99,6 @@ def coordinate : Modifier → ℤ
 /-- Travel n steps from the agreed starting phase in either direction. -/
 def atTick (direction : Direction) (n : ℕ) : Phase :=
   direction.turn^[n] start
-
-/-- The signed memory clock gives exactly the photon clock at every tick
-in both directions, starting at agreement. -/
-theorem atTick_ofMemory (direction : Direction) (n : ℕ) :
-    Phase.ofMemory (direction.step^[n] .θ) = atTick direction n := by
-  unfold atTick
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', Phase.ofMemory_step, ih, Function.iterate_succ_apply']
 
 /-- Reverse both readings, keeping the traversal direction. -/
 def antipode (p : Phase) : Phase := ⟨opposite p.w, opposite p.y⟩
@@ -68,27 +133,37 @@ theorem neutral (d : Direction) (read : Phase → ℝ)
 def handedness (p q : Phase) : ℤ :=
   coordinate p.w * coordinate q.y - coordinate p.y * coordinate q.w
 
-/-- The handedness of each turn follows from the two signed memory readings. -/
-theorem handedness_ofMemory (d : Direction) (p : Memory.Phase) :
-    handedness (Phase.ofMemory p) (Phase.ofMemory (d.step p)) =
-      match d with | .forward => -1 | .backward => 1 := by
-  cases d <;> cases p <;> rfl
+/-- Every phase returns after four ticks, so `atTick` depends only on `n % 4`. -/
+theorem atTick_mod_four (d : Direction) (n : ℕ) :
+    atTick d n = atTick d (n % 4) := by
+  have h : Function.Periodic (atTick d) 4 := fun k => by
+    unfold atTick
+    rw [Nat.add_comm, Function.iterate_add_apply, full_turn]
+  have step := h.nat_mul (n / 4) (n % 4)
+  rw [Nat.cast_id, Nat.mul_comm, Nat.mod_add_div] at step
+  exact step
 
 /-- The direction is recoverable from any adjacent pair, including neutral visits. -/
 theorem handedness_at (d : Direction) (n : ℕ) :
     handedness (atTick d n) (atTick d (n + 1)) =
       match d with | .forward => -1 | .backward => 1 := by
-  rw [← atTick_ofMemory, ← atTick_ofMemory, Function.iterate_succ_apply']
-  exact handedness_ofMemory d _
+  have next : atTick d (n + 1) = d.turn (atTick d n) :=
+    Function.iterate_succ_apply' d.turn n start
+  rw [next, atTick_mod_four d n]
+  have hmod : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
+  rcases hmod with h | h | h | h <;> rw [h] <;> cases d <;> rfl
 
 /-- The sum of two adjacent readings has squared norm two in the clock plane. -/
 theorem adjacent_norm (d : Direction) (n : ℕ) :
     let p := atTick d n
     let q := atTick d (n + 1)
     (coordinate p.w + coordinate q.w) ^ 2 + (coordinate p.y + coordinate q.y) ^ 2 = 2 := by
-  rw [← atTick_ofMemory, ← atTick_ofMemory, Function.iterate_succ_apply']
-  generalize d.step^[n] Memory.Phase.θ = p
-  cases d <;> cases p <;> rfl
+  dsimp only
+  have next : atTick d (n + 1) = d.turn (atTick d n) :=
+    Function.iterate_succ_apply' d.turn n start
+  rw [next, atTick_mod_four d n]
+  have hmod : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
+  rcases hmod with h | h | h | h <;> rw [h] <;> cases d <;> rfl
 
 /-! ## Conservation and sign reversal -/
 
@@ -96,7 +171,7 @@ section
 
 variable {M : Sort*}
 
-/-- Allow reversal to act on memory too. The tick still uses Planck.turnMemory. -/
+/-- Allow reversal to act on memory too. The tick still uses `turnMemory`. -/
 def SignedConserved (d : Direction) (reverse : M → M) (read : PProd M Phase → ℝ) : Prop :=
   (∀ s, read (turnMemory d s) = read s) ∧
     ∀ m p, read ⟨reverse m, antipode p⟩ = -read ⟨m, p⟩
@@ -130,7 +205,7 @@ theorem forced_zero_iff (d : Direction) (reverse : M → M)
   by_contra moved
   obtain ⟨read, law, value⟩ := memory_witness d .standard reverse twice moved
   have bad := all read law
-  rw [value, Units.standard_values.2.2.2.2] at bad
+  rw [value, Units.standard_charge] at bad
   exact one_ne_zero bad
 
 /-- Reversing just the Planck signs leaves no nonzero conserved signed reading.
@@ -147,9 +222,8 @@ end
 /-- The complete final state is independent of the order of two Planck turns. -/
 theorem turns_commute {M : Sort*} (a b : Direction) (s : PProd M Phase) :
     turnMemory a (turnMemory b s) = turnMemory b (turnMemory a s) := by
-  obtain ⟨m, p⟩ := s
-  cases a <;> cases b <;> simp [turnMemory, Direction.turn, clockwise,
-    counterclockwise, opposite_twice]
+  obtain ⟨m, ⟨w, y⟩⟩ := s
+  cases a <;> cases b <;> cases w <;> cases y <;> rfl
 
 /-- Even an arbitrary complex readout of the final state has exchange weight +1
 whenever it gives a nonzero signal. -/
@@ -256,4 +330,4 @@ theorem exchange_weights (z : ℂ) :
         rw [neg_one_mul, neg_sub]
       · norm_num [orientation, sample, handedness_at]
 
-end N.Photon
+end ToE.StandardModel.Photon

@@ -1,7 +1,7 @@
 module
 
-public import ToE.Particles.Free
-public import ToE.Photon.Propagation
+public import ToE.StandardModel.Particles.Free
+public import ToE.StandardModel.Photon.Propagation
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Tactic.Linarith
@@ -17,7 +17,7 @@ whole turns of phase, even with access to every spatial point.
 
 @[expose] public section
 
-namespace N.Particle.Flow
+namespace ToE.StandardModel.Particle.Flow
 
 open Complex (I)
 
@@ -223,4 +223,4 @@ theorem two_momenta (b c d : Flow)
 
 end
 
-end N.Particle.Flow
+end ToE.StandardModel.Particle.Flow

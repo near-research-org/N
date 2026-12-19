@@ -1,9 +1,9 @@
 module
 
-public import ToE.Particles.Color
-public import ToE.Particles.Matter
-public import ToE.Particles.Neutral
-public import ToE.Particles.Vector
+public import ToE.StandardModel.Particles.Color
+public import ToE.StandardModel.Particles.Matter
+public import ToE.StandardModel.Particles.Neutral
+public import ToE.StandardModel.Particles.Vector
 
 /-!
 # Isolated gauge and scalar modes
@@ -16,9 +16,9 @@ real radial mode. Its curvature measures its squared mass in a canonical field.
 
 @[expose] public section
 
-namespace N.Particle.Boson
+namespace ToE.StandardModel.Particle.Boson
 
-open Planck
+open Constants Photon
 
 /-- Coefficients in the quadratic electroweak forms, in addition to the vacuum scale. -/
 structure Parameters where
@@ -143,4 +143,4 @@ theorem gluon_reversal (i : Color.GluonAxis) (d : Direction) (n : ℕ) :
       (MvPolynomial.X (i, d) : MvPolynomial (Color.GluonAxis × Direction) ℂ) ^ n ≠ 0 :=
   ⟨Color.reverseAxis_twice i, Statistics.bosonic _ n⟩
 
-end N.Particle.Boson
+end ToE.StandardModel.Particle.Boson

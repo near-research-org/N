@@ -1,6 +1,6 @@
 module
 
-public import ToE.Particles.Spin
+public import ToE.StandardModel.Particles.Spin
 
 /-!
 # Free spinors in one and three dimensions
@@ -14,9 +14,9 @@ electron model. Restricting that action to the ray recovers both clock signs.
 
 @[expose] public section
 
-namespace N.Particle.Spinor
+namespace ToE.StandardModel.Particle.Spinor
 
-open Planck
+open Constants Photon
 
 /-- The two chiral amplitudes at a fixed spin projection. -/
 def Dirac (d : Direction) (E p m : ℝ) (L R : ℂ) : Prop :=
@@ -163,4 +163,4 @@ theorem imaginary_product (a b c x y z : ℝ) (v : ℂ × ℂ) :
 
 end
 
-end N.Particle.Spinor
+end ToE.StandardModel.Particle.Spinor

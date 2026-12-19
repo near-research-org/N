@@ -1,8 +1,8 @@
 module
 
-public import ToE.Photon.Antiparticle
-public import ToE.Photon.Statistics
-public import ToE.Photon.Propagation
+public import ToE.StandardModel.Photon.Antiparticle
+public import ToE.StandardModel.Photon.Statistics
+public import ToE.StandardModel.Photon.Propagation
 public import N
 public import Mathlib.Algebra.Quaternion
 
@@ -16,9 +16,9 @@ index Lean universes or assign a frequency to the photon.
 
 @[expose] public section
 
-namespace N.Photon
+namespace ToE.StandardModel.Photon
 
-open Planck Planck.Modifier
+open N Constants Modifier
 
 /-- Observe the local state after n applications of the turn. -/
 def phase (n : ℕ) : Phase := clockwise^[n] start
@@ -27,11 +27,10 @@ def phase (n : ℕ) : Phase := clockwise^[n] start
 theorem phase_succ (n : ℕ) : phase (n + 1) = clockwise (phase n) :=
   Function.iterate_succ_apply' clockwise n start
 
-/-- Apply the chosen turn once per absolute tick, whether the local step cycles or lifts. -/
-def advance.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {after : Sort (𝒩 + 1)} {localState : Sort 𝒦𝒾𝓇𝒶}
-    (direction : Direction) (tick : Planck.Tick before after localState)
-    (state : PProd before Phase) : PProd after Phase :=
-  turnMemory direction ⟨tick.advance state.1, state.2⟩
+/-- Apply the chosen turn once per absolute tick as the prime climbs one universe level. -/
+def advance.{𝒩} {before : Sort 𝒩} (direction : Direction)
+    (state : PProd before Phase) : PProd (Prime.{𝒩} before) Phase :=
+  turnMemory direction ⟨.previous state.1, state.2⟩
 
 /-- Reversing the turn preserves w and reverses the other coordinate at every tick. -/
 theorem reverse_phase (n : ℕ) :
@@ -167,20 +166,6 @@ def moved (point : Phase) : Bool := decide (point ≠ start)
 /-- The mark separates the two visits exactly when four does not divide p. -/
 theorem moved_iff (p : ℕ) : moved (phase p) = true ↔ ¬ 4 ∣ p := by
   rw [moved, decide_eq_true_eq, Ne, returns_iff]
-
-/-- Only one edge of this clock is needed for the observation part.
-The step still has to produce a value in an arbitrary family. -/
-def ofPrimeReturn.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩} {relates : carrier → carrier → Prop}
-    {p : ℕ} (separated : ¬ 4 ∣ p)
-    (cross : ObservationStep.{1, 𝒦𝒾𝓇𝒶} (onReturn p) start (phase p))
-    (identify : ∀ x y, relates x y → Quot.mk relates x = Quot.mk relates y) :
-    PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} relates :=
-  PhaseTransport.ofClock moved rfl ((moved_iff p).mpr separated) cross identify
-
-/-- The restricted obligation is itself an instance of the original hypothesis. -/
-def firstReturn.{𝒦𝒾𝓇𝒶} (p : ℕ) (hypothesis : PhaseTransport.{1, 𝒦𝒾𝓇𝒶} (onReturn p)) :
-    ObservationStep.{1, 𝒦𝒾𝓇𝒶} (onReturn p) start (phase p) :=
-  hypothesis.observationStep ⟨0, rfl, by rw [zero_add]⟩
 
 /-! ## Comparison with the Hurwitz clock
 
@@ -451,4 +436,4 @@ theorem same_axis_iff {q r : ℍ[ℤ]} (hq : Quaternion.normSq q = 4)
   · rintro ⟨n, _, rfl⟩
     exact congrArg coordinates (fixed_axis q n).symm
 
-end N.Photon
+end ToE.StandardModel.Photon

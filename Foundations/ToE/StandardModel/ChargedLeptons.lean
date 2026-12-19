@@ -1,6 +1,6 @@
 module
 
-public import ToE.Particles.Matter
+public import ToE.StandardModel.Particles.Matter
 
 /-!
 # Electron, muon and tau
@@ -12,9 +12,9 @@ The mass coefficient of an axis is an input. The lepton number unit is a convent
 
 @[expose] public section
 
-namespace N.Particle.ChargedLepton
+namespace ToE.StandardModel.Particle.ChargedLepton
 
-open Planck
+open Constants Photon
 
 /-- First axis, electron or positron. -/
 def electron : Generation := .first
@@ -46,7 +46,7 @@ theorem charges (g : Generation) (d : Direction) :
   norm_num [charge, signed, memory, Photon.coordinate, Charge.chargedLepton, Charge.neutrino]
 
 /-- The ordered partner construction is involutive. -/
-theorem reversal : RoundTrip partner partner Eq :=
+theorem reversal : ∀ l : Label, partner (partner l) = l :=
   fun l => congrArg (Prod.mk l.1) (Orientation.reversal l.2)
 
 /-- The partner changes both signed numbers and recovers the same dispersion. -/
@@ -78,4 +78,4 @@ theorem equal_rates (s : Spectrum) (a b : Label) (p : ℝ) :
     Spectrum.mass, Spectrum.mass,
     div_left_inj₀ (by positivity), mul_left_inj' s.vacuum.property.ne', Subtype.val_inj]
 
-end N.Particle.ChargedLepton
+end ToE.StandardModel.Particle.ChargedLepton

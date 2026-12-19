@@ -1,6 +1,6 @@
 module
 
-public import ToE.Photon.Statistics
+public import ToE.StandardModel.Photon.Statistics
 
 /-!
 # Exchange on isolated modes
@@ -12,9 +12,9 @@ the positive sign for scalars and vectors is the spin-statistics input here.
 
 @[expose] public section
 
-namespace N.Particle.Statistics
+namespace ToE.StandardModel.Particle.Statistics
 
-open Planck Photon
+open Constants Photon
 
 variable {M : Type*}
 
@@ -84,4 +84,4 @@ theorem bosonic (x : M) (n : ℕ) :
     (MvPolynomial.X x : MvPolynomial M ℂ) ^ n ≠ 0 :=
   pow_ne_zero _ (MvPolynomial.X_ne_zero x)
 
-end N.Particle.Statistics
+end ToE.StandardModel.Particle.Statistics
