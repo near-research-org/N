@@ -1,21 +1,25 @@
 import Lean
 
 /-!
-# Explicit-universe linter for N
+# Custom linter for N
 
 Custom `lintDriver` for `lake lint`. Parses Lean source files with Lean's own parser
 and rejects:
-1. Any `inductive` or `structure` without an explicit `: Sort <level>` resulting type.
-2. Any implicit `Type`, `Prop`, bare `Sort`, or `_` universe hole.
-3. Any constant universe level `≥ 2` (such as `Sort 2`, `Sort 4`, `max ... 4`, or `.{2}`)
+1. Any `def` without an explicit `: <type>` return type signature.
+2. Any `inductive`, `structure`, `class`, `abbrev`, or `instance` declaration (use pure
+   functions with explicit `def` / `theorem` and explicit attributes only).
+3. Any parameterized `Type <level>` (use bare `Type` for `π = 1` or `Sort <level>` for ticks),
+   bare `Sort`, or `_` universe hole.
+4. Any constant universe level `≥ 2` (such as `Sort 2`, `Sort 4`, `max ... 4`, or `.{2}`)
    or constant universe arithmetic (such as `0 + 1`). Only `0`, `1`, and offsets on universe
-   variables (`𝒩 + 1`, `𝒩 + 4`, ...) are allowed.
+   variables (`𝒫 + 1`, `𝒫 + 4`, ...) are allowed.
+5. Any `noncomputable` declaration or `noncomputable section`.
 -/
 
 open Lean Parser
 
 private def defaultFiles : List String :=
-  [ "Foundations/ToN/N.lean" ]
+  [ "Foundations/ToN/FTN.lean" ]
 
 /-- Return the final codomain of an arrow or forall type. -/
 private partial def codomain (stx : Syntax) : Syntax :=
@@ -25,9 +29,11 @@ private partial def codomain (stx : Syntax) : Syntax :=
   | ``Term.depArrow => codomain (stx.getArg 2)
   | _ => stx
 
-/-- Check whether a term syntax is an explicit `Sort <level>` (not bare `Sort`). -/
-private def isExplicitSort (stx : Syntax) : Bool :=
-  stx.getKind == ``Term.sort && !stx[1].isNone
+/-- Check whether a term syntax is an explicit universe (`Prop`, bare `Type`, or `Sort <level>`). -/
+private def isExplicitUniverse (stx : Syntax) : Bool :=
+  stx.getKind == ``Term.prop ||
+  (stx.getKind == ``Term.type && stx[1].isNone) ||
+  (stx.getKind == ``Term.sort && !stx[1].isNone)
 
 /-- Format a source position for diagnostics. -/
 private def fmtPos (ictx : InputContext) (stx : Syntax) : String :=
@@ -56,7 +62,7 @@ private partial def checkLevel (ictx : InputContext) (stx : Syntax) (errs : Arra
     let val := stx.isNatLit?.getD 0
     if val > 1 then
       errs := errs.push
-        s!"{fmtPos ictx stx}: constant universe level `{val}` is forbidden; only `0`, `1`, or variable offsets like `𝒩 + {val}` are allowed"
+        s!"{fmtPos ictx stx}: constant universe level `{val}` is forbidden; only `0`, `1`, or variable offsets like `𝒫 + {val}` are allowed"
   else if k == ``Level.hole then
     errs := errs.push s!"{fmtPos ictx stx}: implicit universe hole `_` is forbidden"
   else if k == ``Level.paren then
@@ -65,7 +71,7 @@ private partial def checkLevel (ictx : InputContext) (stx : Syntax) (errs : Arra
     let base := stx[0]
     if isConstantLevel base then
       errs := errs.push
-        s!"{fmtPos ictx stx}: constant universe offset is forbidden; use a universe variable like `𝒩 + 1`"
+        s!"{fmtPos ictx stx}: constant universe offset is forbidden; use a universe variable like `𝒫 + 1`"
     else
       errs := checkLevel ictx base errs
   else if k == ``Parser.Level.max || k == ``Parser.Level.imax then
@@ -73,27 +79,41 @@ private partial def checkLevel (ictx : InputContext) (stx : Syntax) (errs : Arra
       errs := checkLevel ictx arg errs
   return errs
 
-/-- Walk a syntax tree collecting explicit-universe violations. -/
+/-- Walk a syntax tree collecting lint violations. -/
 private partial def walk (ictx : InputContext) (stx : Syntax) (errs : Array String) :
     Array String := Id.run do
   let mut errs := errs
   let k := stx.getKind
-  if k == ``Command.inductive || k == ``Command.structure then
-    let kindStr := if k == ``Command.inductive then "inductive" else "structure"
+  if k == ``Command.structure then
+    let kindStr := if stx[0].getKind == ``Command.classTk then "class" else "structure"
+    let name := stx[1][0].getId.toString
+    errs := errs.push
+      s!"{fmtPos ictx stx}: `{kindStr}` `{name}` is forbidden; use pure functions (`def` / `theorem`) directly"
+  else if k == ``Command.inductive then
+    let name := stx[1][0].getId.toString
+    errs := errs.push
+      s!"{fmtPos ictx stx}: `inductive` `{name}` is forbidden; use pure functions (`def` / `theorem`) directly"
+  else if k == ``Command.abbrev then
+    let name := stx[1][0].getId.toString
+    errs := errs.push
+      s!"{fmtPos ictx stx}: `abbrev` `{name}` is forbidden; use `def` with explicit attributes (e.g. `@[reducible, expose] def`)"
+  else if k == ``Command.instance then
+    errs := errs.push
+      s!"{fmtPos ictx stx}: `instance` is forbidden; use `def` with explicit attributes directly"
+  else if k == ``Command.definition then
     let name := stx[1][0].getId.toString
     let optSig := stx[2]
     let optTypeSpec := optSig[1]
     if optTypeSpec.isNone then
-      errs := errs.push s!"{fmtPos ictx stx}: {kindStr} `{name}` omits explicit `: Sort <level>`"
-    else
-      let resultTy := codomain optTypeSpec[0][1]
-      if !isExplicitSort resultTy then
-        errs := errs.push
-          s!"{fmtPos ictx resultTy}: {kindStr} `{name}` must end in explicit `Sort <level>`"
+      errs := errs.push s!"{fmtPos ictx stx}: `def` `{name}` omits explicit `: <type>` signature"
+  else if k == ``Command.noncomputable then
+    errs := errs.push s!"{fmtPos ictx stx}: `noncomputable` is forbidden; all constructions must be computable"
+  else if k == ``Command.sectionHeader && !stx[2].isNone then
+    errs := errs.push s!"{fmtPos ictx stx[2]}: `noncomputable section` is forbidden; all constructions must be computable"
   else if k == ``Term.type then
-    errs := errs.push s!"{fmtPos ictx stx}: implicit `Type` is forbidden; use explicit `Sort <level>`"
-  else if k == ``Term.prop then
-    errs := errs.push s!"{fmtPos ictx stx}: `Prop` alias is forbidden; use explicit `Sort 0`"
+    if !stx[1].isNone then
+      errs := errs.push
+        s!"{fmtPos ictx stx}: parameterized `Type <level>` is forbidden; use bare `Type` (`π = 1`) or `Sort <level>` for ticks"
   else if k == ``Term.sort then
     if stx[1].isNone then
       errs := errs.push s!"{fmtPos ictx stx}: bare `Sort` omits explicit universe level"
@@ -138,7 +158,7 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
     errs := walk ictx stx errs
   return errs
 
-/-- Entry point for `lake lint`: checks explicit universes in default or supplied files. -/
+/-- Entry point for `lake lint`: enforces pure explicit `def`/`theorem` and explicit universes. -/
 def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   let env ← importModules #[] {}
@@ -155,8 +175,8 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln e
     totalErrors := totalErrors + errs.size
   if totalErrors == 0 then
-    IO.println s!"n-lint: checked {targets.length} file(s); all universes explicit."
+    IO.println s!"n-lint: checked {targets.length} file(s); 0 violation(s)."
     return 0
   else
-    IO.eprintln s!"n-lint: found {totalErrors} explicit-universe violation(s)."
+    IO.eprintln s!"n-lint: found {totalErrors} violation(s)."
     return 1
