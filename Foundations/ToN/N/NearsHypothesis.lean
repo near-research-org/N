@@ -94,4 +94,73 @@ def «Near’s Hypothesis».ofDescent.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort �
     let next := Eq.ndrec (motive := fun phase => family phase (observe lhs)) value samePhase
     Eq.ndrec (motive := family (Quot.mk relates rhs)) next sameAnswer
 
+/-- Restrict Near’s Hypothesis to one step and families that only read the answer.
+The family has no access to the quotient or the underlying clock. -/
+def ObservationStep.{𝒩, 𝒦𝒾𝓇𝒶} {clock : Sort 𝒩}
+    (step : clock → clock → Prop) (start finish : clock) :=
+  ∀ (read : clock → Prop), ∀ (family : Prop → Sort 𝒦𝒾𝓇𝒶),
+    Respects step read → Nonempty (family (read start)) → family (read finish)
+
+/-- Forget the quotient coordinate at a given step. -/
+def «Near’s Hypothesis».observationStep.{𝒩, 𝒦𝒾𝓇𝒶} {clock : Sort 𝒩}
+    {step : clock → clock → Prop} {start finish : clock}
+    (hypothesis : «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} step) (edge : step start finish) :
+    ObservationStep.{𝒩, 𝒦𝒾𝓇𝒶} step start finish :=
+  fun read family => fun respects =>
+    hypothesis read (fun _ => family) start finish respects edge
+
+/-- A single marked edge can encode any pair of logically equivalent answers. -/
+def ObservationStep.transport.{γ, 𝒦𝒾𝓇𝒶} {clock : Sort γ}
+    {step : clock → clock → Prop} {start finish : clock}
+    (mark : clock → Bool) (first : Eq (mark start) false) (last : Eq (mark finish) true)
+    (cross : ObservationStep.{γ, 𝒦𝒾𝓇𝒶} step start finish)
+    {lhs rhs : Prop} (directions : And (lhs → rhs) (rhs → lhs))
+    (family : Prop → Sort 𝒦𝒾𝓇𝒶) (available : Nonempty (family lhs)) : family rhs :=
+    -- Tick 0. Label the clock with the two equivalent answers.
+    let answer := fun flag => Bool.rec (motive := fun _ => Prop) (lhs) (rhs) flag
+    let read := fun point => answer (mark point)
+    let same : ∀ (a b : Bool), answer a → answer b :=
+      fun a b => match a, b with
+        | false, false => fun proof => proof
+        | false, true => directions.left
+        | true, false => directions.right
+        | true, true => fun proof => proof
+    let invariant : Respects step read := fun x y _ =>
+      And.intro (same (mark x) (mark y)) (same (mark y) (mark x))
+
+    -- Tick 1. Change the answer while the quotient image stays fixed.
+    let input := Eq.ndrec (a := false) (motive := fun b => Nonempty (family (answer b)))
+      available first.symm
+    let output := cross read family invariant input
+    Eq.ndrec (a := mark finish) (motive := fun b => family (answer b)) output last
+
+/-- Testing equality to the initial answer recovers propositional extensionality. -/
+theorem ObservationStep.agree.{γ} {clock : Sort γ}
+    {step : clock → clock → Prop} {start finish : clock}
+    (mark : clock → Bool) (first : Eq (mark start) false) (last : Eq (mark finish) true)
+    (cross : ObservationStep.{γ, 0} step start finish)
+    {lhs rhs : Prop} (directions : And (lhs → rhs) (rhs → lhs)) : Eq lhs rhs :=
+  cross.transport mark first last directions (Eq lhs) (Nonempty.intro (Eq.refl lhs))
+
+/-- A constant family still requires unrestricted selection at the output level. -/
+def ObservationStep.choose.{γ, 𝒦𝒾𝓇𝒶} {clock : Sort γ}
+    {step : clock → clock → Prop} {start finish : clock}
+    (cross : ObservationStep.{γ, 𝒦𝒾𝓇𝒶} step start finish)
+    {result : Sort 𝒦𝒾𝓇𝒶} (available : Nonempty result) : result :=
+  cross (fun _ => True) (fun _ => result) (Respects.constant True) available
+
+/-- One distinguishable clock step handles all changes of invariant answer.
+Identifying the two quotient images remains a separate obligation. -/
+def «Near’s Hypothesis».ofClock.{𝒩, 𝒦𝒾𝓇𝒶, γ} {carrier : Sort 𝒩} {clock : Sort γ}
+    {relates : carrier → carrier → Prop} {step : clock → clock → Prop} {start finish : clock}
+    (mark : clock → Bool) (first : Eq (mark start) false) (last : Eq (mark finish) true)
+    (cross : ObservationStep.{γ, 𝒦𝒾𝓇𝒶} step start finish)
+    (identify : ∀ (x y : carrier), relates x y → Eq (Quot.mk relates x) (Quot.mk relates y)) :
+    «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} relates :=
+  fun observe family lhs rhs respects related available =>
+    let value := cross.transport mark first last (respects lhs rhs related)
+      (family (Quot.mk relates lhs)) available
+    -- Tick 2. Change the quotient image while the answer stays fixed.
+    Eq.ndrec (motive := fun point => family point (observe rhs)) value (identify lhs rhs related)
+
 end N
