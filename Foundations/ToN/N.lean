@@ -92,4 +92,36 @@ def transport.{α, β} :=
         -- Tick 8. Apply the resulting map to obtain a value at rhs.
         equal maps reflexive valueAtLhs
 
+/-- Every proposition about the images of related inputs admits proof transport
+in both directions. Proof irrelevance makes each round trip recover its input. -/
+def ObservationRoundTrips.{α, β} {source : Sort α} {target : Sort β}
+    (relates : implies source (implies source Prop)) (project : implies source target) : Prop :=
+  ∀ (lhs : source),
+  ∀ (rhs : source),
+    implies (relates lhs rhs)
+      (∀ (observe : implies target Prop),
+        And (implies (observe (project lhs)) (observe (project rhs)))
+            (implies (observe (project rhs)) (observe (project lhs))))
+
+/-- Observe equality to the first image. Transporting reflexivity forward suffices. -/
+theorem ObservationRoundTrips.sound.{α, β} {source : Sort α} {target : Sort β}
+    {relates : implies source (implies source Prop)} {project : implies source target}
+    (roundTrips : ObservationRoundTrips relates project)
+    {lhs rhs : source} (related : relates lhs rhs) : Eq (project lhs) (project rhs) :=
+  let observe := fun (point : target) => Eq (project lhs) point
+  let forward := (roundTrips lhs rhs related observe).left
+  forward (Eq.refl (project lhs))
+
+/-- Conversely, equality of related images transports every observation both ways. -/
+theorem ObservationRoundTrips.ofSound.{α, β} {source : Sort α} {target : Sort β}
+    {relates : implies source (implies source Prop)} {project : implies source target}
+    (identify : ∀ (lhs : source), ∀ (rhs : source),
+      implies (relates lhs rhs) (Eq (project lhs) (project rhs))) :
+    ObservationRoundTrips relates project :=
+  fun lhs rhs related observe =>
+    let same := identify lhs rhs related
+    And.intro
+      (fun proof => Eq.subst (motive := observe) same proof)
+      (fun proof => Eq.subst (motive := observe) (Eq.symm same) proof)
+
 end N

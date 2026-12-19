@@ -1,11 +1,14 @@
+prelude
+import N
+
 namespace N
 
-universe «1»
-
 -- https://github.com/leanprover/lean4/blob/v4.37.1/src/Init/Prelude.lean#L543
-/-- If `r` relates `x` and `y`, their images in the quotient by `r` are equal. -/
-theorem Quot.sound {α : Sort «1»} {r : α → α → Prop} {x y : α}
-    (h : r x y) : Quot.mk r x = Quot.mk r y :=
-  ?_
+/-- Related representatives have equal images if every proposition on the quotient
+admits a round trip between those images. -/
+theorem Quot.sound.{α} {carrier : Sort α} {r : carrier → carrier → Prop}
+    (roundTrips : ObservationRoundTrips r (Quot.mk r))
+    {x y : carrier} (h : r x y) : Eq (Quot.mk r x) (Quot.mk r y) :=
+  roundTrips.sound h
 
 end N
