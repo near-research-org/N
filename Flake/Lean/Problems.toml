@@ -1,5 +1,7 @@
 # Keep the Mathlib manifest and downloads in the Docker volume.
-# From the project root, run lake -d Flake/Lean/.lake -f ../Problems.toml build
+# With a custom Git directory, clear GIT_DIR and GIT_WORK_TREE for Lake.
+# From the project root, build the isolated particles with
+# env -u GIT_DIR -u GIT_WORK_TREE lake -d Flake/Lean/.lake -f ../Problems.toml build ToE
 name = "Problems"
 srcDir = "../../.."
 packagesDir = "packages"
@@ -50,4 +52,4 @@ roots = [
 [[lean_lib]]
 name = "ToE"
 srcDir = "Foundations"
-roots = ["ToE.Planck", "ToE.Constants"]
+globs = ["ToE.+"]
