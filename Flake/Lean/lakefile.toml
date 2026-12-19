@@ -6,7 +6,7 @@ builtinLint = true
 
 # Run after building N. An empty allowlist rejects even Lean's standard axioms.
 testDriver = "axiomAudit/«axiom-audit»"
-testDriverArgs = ["--root", "Foundations.ToN.N", "--allow="]
+testDriverArgs = ["--root", "N", "--allow="]
 
 [leanOptions]
 warningAsError = true
@@ -25,7 +25,8 @@ path = ".lake/packages/axiomAudit"
 
 [[lean_lib]]
 name = "N"
-roots = ["Foundations.ToN.N"]
+srcDir = "Foundations/ToN"
+roots = ["N"]
 
 # Keep work in progress available for explicit builds and imports.
 [[lean_lib]]

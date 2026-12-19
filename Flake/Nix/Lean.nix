@@ -21,7 +21,7 @@ in
   };
 
   prepareLake = ''
-    sed 's/^srcDir = .*$/srcDir = "."/' ${../Lean/lakefile.toml} > lakefile.toml
+    sed 's#^srcDir = "[.][.]/[.][.]"$#srcDir = "."#' ${../Lean/lakefile.toml} > lakefile.toml
     mkdir -p .lake/packages
     cp -R ${auditSource} .lake/packages/axiomAudit
     chmod -R u+w .lake/packages/axiomAudit
