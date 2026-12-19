@@ -3,7 +3,7 @@ module
 public import ToE.Photon.Antiparticle
 public import ToE.Photon.Statistics
 public import ToE.Photon.Propagation
-public import N.NearsHypothesis
+public import N
 public import Mathlib.Algebra.Quaternion
 
 /-!

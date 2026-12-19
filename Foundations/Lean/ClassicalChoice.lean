@@ -1,7 +1,7 @@
 module
 
 prelude
-public import N.NearsHypothesis
+public import N
 
 namespace N
 

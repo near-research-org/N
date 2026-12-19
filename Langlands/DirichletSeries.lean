@@ -1,6 +1,6 @@
 module
 
-public import N.NearsHypothesis
+public import N
 public import Mathlib.Order.Filter.Germ.Basic
 public import Mathlib.NumberTheory.LSeries.Injectivity
 public import Mathlib.NumberTheory.LSeries.Convolution
