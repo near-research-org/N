@@ -226,12 +226,12 @@ def SelectionRoundTrip.{𝒩, 𝒦𝒾𝓇𝒶} {source : Sort 𝒩} {target : S
   Subtype fun select : implies Reachable source =>
     RoundTrip select project (fun returned start => (Equal target returned start.val : Prop))
 
-/-! ## Near’s Hypothesis -/
+/-! ## Phase transport -/
 
-/-- Near’s Hypothesis remains open. A phase and an invariant proposition determine a
+/-- A phase and an invariant proposition determine a
 type of possible inhabitants. Given evidence of inhabitation before a step,
 produce an inhabitant after it. The output stays at its own level 𝒦𝒾𝓇𝒶. -/
-def «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩}
+def PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩}
     (relates : implies carrier (implies carrier Prop)) :=
   -- Tick 0. Keep the phase and the local observation available to the family.
   ∀ (observe : implies carrier Prop),                             -- Memory 1
@@ -247,10 +247,15 @@ def «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩}
           -- Tick 2. Local evidence lives in Prop. The result lives in Sort 𝒦𝒾𝓇𝒶.
           (implies (Nonempty (atPoint lhs)) (atPoint rhs)))
 
+/-- Phase transport for every relation on a given carrier. -/
+abbrev «Near’s Hypothesis».Obligation.{𝒩, 𝒦𝒾𝓇𝒶} (carrier : Sort 𝒩) :=
+  ∀ (relates : implies carrier (implies carrier Prop)),
+    PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} relates
+
 /-- A constant observation lets the family test equality to the initial phase. -/
-theorem «Near’s Hypothesis».sound.{𝒩} {carrier : Sort 𝒩}
+theorem PhaseTransport.sound.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
-    (hypothesis : «Near’s Hypothesis».{𝒩, 0} relates)
+    (hypothesis : PhaseTransport.{𝒩, 0} relates)
     {lhs rhs : carrier} (related : relates lhs rhs) :
     Eq (Quot.mk relates lhs) (Quot.mk relates rhs) :=
   let start := Quot.mk relates lhs
@@ -258,27 +263,27 @@ theorem «Near’s Hypothesis».sound.{𝒩} {carrier : Sort 𝒩}
     (Nonempty.intro (Eq.refl start))
 
 /-- Fix the starting answer and let only the observed proposition vary. -/
-theorem «Near’s Hypothesis».agree.{𝒩} {carrier : Sort 𝒩}
+theorem PhaseTransport.agree.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
-    (hypothesis : «Near’s Hypothesis».{𝒩, 0} relates)
+    (hypothesis : PhaseTransport.{𝒩, 0} relates)
     {observe : implies carrier Prop} (respects : Respects relates observe)
     {lhs rhs : carrier} (related : relates lhs rhs) : Eq (observe lhs) (observe rhs) :=
   hypothesis observe (fun _ answer => Eq (observe lhs) answer) lhs rhs respects related
     (Nonempty.intro (Eq.refl (observe lhs)))
 
 /-- The two equality tests recover the full descent condition. -/
-theorem «Near’s Hypothesis».descent.{𝒩} {carrier : Sort 𝒩}
+theorem PhaseTransport.descent.{𝒩} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
-    (hypothesis : «Near’s Hypothesis».{𝒩, 0} relates) :
+    (hypothesis : PhaseTransport.{𝒩, 0} relates) :
     PredicateDescent relates :=
   PredicateDescent.ofAgreement
     (fun _ _ _ respects related => hypothesis.agree respects related)
     (fun _ _ related => hypothesis.sound related)
 
 /-- A constant family selects an inhabitant across any given step. -/
-def «Near’s Hypothesis».choose.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩}
+def PhaseTransport.choose.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
-    (hypothesis : «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} relates)
+    (hypothesis : PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} relates)
     {lhs rhs : carrier} (related : relates lhs rhs)
     {result : Sort 𝒦𝒾𝓇𝒶} (available : Nonempty result) : result :=
   hypothesis (fun _ => Nonempty result) (fun _ _ => result) lhs rhs
@@ -286,9 +291,9 @@ def «Near’s Hypothesis».choose.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩
 
 /-- Select a predecessor together with the proof that it returns to the point.
 The subtype of predecessors lives in Sort (max 1 𝒦𝒾𝓇𝒶). -/
-def «Near’s Hypothesis».selection.{𝒩, 𝒦𝒾𝓇𝒶, γ} {carrier : Sort 𝒩}
+def PhaseTransport.selection.{𝒩, 𝒦𝒾𝓇𝒶, γ} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
-    (hypothesis : «Near’s Hypothesis».{𝒩, max 1 𝒦𝒾𝓇𝒶} relates)
+    (hypothesis : PhaseTransport.{𝒩, max 1 𝒦𝒾𝓇𝒶} relates)
     {lhs rhs : carrier} (related : relates lhs rhs)
     {source : Sort 𝒦𝒾𝓇𝒶} {target : Sort γ} (project : implies source target) :
     SelectionRoundTrip project :=
@@ -300,11 +305,11 @@ def «Near’s Hypothesis».selection.{𝒩, 𝒦𝒾𝓇𝒶, γ} {carrier : So
 
 /-- Conversely, descent identifies both indices. Selection recovers an inhabitant
 at the starting point, which we transport to the destination. -/
-def «Near’s Hypothesis».ofDescent.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩}
+def PhaseTransport.ofDescent.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩}
     {relates : implies carrier (implies carrier Prop)}
     (descent : PredicateDescent relates)
     (recover : ∀ (result : Sort 𝒦𝒾𝓇𝒶), SelectionRoundTrip (@Nonempty.intro result)) :
-    «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} relates :=
+    PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} relates :=
   fun observe family lhs rhs respects related available =>
     let Result := family (Quot.mk relates lhs) (observe lhs)
     let value := (recover Result).val (Subtype.mk available
@@ -317,7 +322,7 @@ def «Near’s Hypothesis».ofDescent.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort �
 
 /-! ## A single marked step -/
 
-/-- Restrict Near’s Hypothesis to one step and families that only read the answer.
+/-- Restrict phase transport to one step and families that only read the answer.
 The family has no access to the quotient or the underlying clock. -/
 def ObservationStep.{𝒩, 𝒦𝒾𝓇𝒶} {clock : Sort 𝒩}
     (step : clock → clock → Prop) (start finish : clock) :=
@@ -325,9 +330,9 @@ def ObservationStep.{𝒩, 𝒦𝒾𝓇𝒶} {clock : Sort 𝒩}
     Respects step read → Nonempty (family (read start)) → family (read finish)
 
 /-- Forget the quotient coordinate at a given step. -/
-def «Near’s Hypothesis».observationStep.{𝒩, 𝒦𝒾𝓇𝒶} {clock : Sort 𝒩}
+def PhaseTransport.observationStep.{𝒩, 𝒦𝒾𝓇𝒶} {clock : Sort 𝒩}
     {step : clock → clock → Prop} {start finish : clock}
-    (hypothesis : «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} step) (edge : step start finish) :
+    (hypothesis : PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} step) (edge : step start finish) :
     ObservationStep.{𝒩, 𝒦𝒾𝓇𝒶} step start finish :=
   fun read family => fun respects =>
     hypothesis read (fun _ => family) start finish respects edge
@@ -374,12 +379,12 @@ def ObservationStep.choose.{γ, 𝒦𝒾𝓇𝒶} {clock : Sort γ}
 
 /-- One distinguishable clock step handles all changes of invariant answer.
 Identifying the two quotient images remains a separate obligation. -/
-def «Near’s Hypothesis».ofClock.{𝒩, 𝒦𝒾𝓇𝒶, γ} {carrier : Sort 𝒩} {clock : Sort γ}
+def PhaseTransport.ofClock.{𝒩, 𝒦𝒾𝓇𝒶, γ} {carrier : Sort 𝒩} {clock : Sort γ}
     {relates : carrier → carrier → Prop} {step : clock → clock → Prop} {start finish : clock}
     (mark : clock → Bool) (first : Eq (mark start) false) (last : Eq (mark finish) true)
     (cross : ObservationStep.{γ, 𝒦𝒾𝓇𝒶} step start finish)
     (identify : ∀ (x y : carrier), relates x y → Eq (Quot.mk relates x) (Quot.mk relates y)) :
-    «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} relates :=
+    PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} relates :=
   fun observe family lhs rhs respects related available =>
     let value := cross.transport mark first last (respects lhs rhs related)
       (family (Quot.mk relates lhs)) available

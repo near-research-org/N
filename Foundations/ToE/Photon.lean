@@ -174,11 +174,11 @@ def ofPrimeReturn.{𝒩, 𝒦𝒾𝓇𝒶} {carrier : Sort 𝒩} {relates : carr
     {p : ℕ} (separated : ¬ 4 ∣ p)
     (cross : ObservationStep.{1, 𝒦𝒾𝓇𝒶} (onReturn p) start (phase p))
     (identify : ∀ x y, relates x y → Quot.mk relates x = Quot.mk relates y) :
-    «Near’s Hypothesis».{𝒩, 𝒦𝒾𝓇𝒶} relates :=
-  «Near’s Hypothesis».ofClock moved rfl ((moved_iff p).mpr separated) cross identify
+    PhaseTransport.{𝒩, 𝒦𝒾𝓇𝒶} relates :=
+  PhaseTransport.ofClock moved rfl ((moved_iff p).mpr separated) cross identify
 
 /-- The restricted obligation is itself an instance of the original hypothesis. -/
-def firstReturn.{𝒦𝒾𝓇𝒶} (p : ℕ) (hypothesis : «Near’s Hypothesis».{1, 𝒦𝒾𝓇𝒶} (onReturn p)) :
+def firstReturn.{𝒦𝒾𝓇𝒶} (p : ℕ) (hypothesis : PhaseTransport.{1, 𝒦𝒾𝓇𝒶} (onReturn p)) :
     ObservationStep.{1, 𝒦𝒾𝓇𝒶} (onReturn p) start (phase p) :=
   hypothesis.observationStep ⟨0, rfl, by rw [zero_add]⟩
 

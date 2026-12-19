@@ -2,14 +2,16 @@ module
 
 prelude
 public import N
+-- Choice returns data, so it uses the witness named inside the theorem.
+import all N.NearsHypothesis
 
 namespace N
 
 -- https://github.com/leanprover/lean4/blob/v4.37.1/src/Init/Prelude.lean#L865
 /-- Hold the evidence fixed and ask for an inhabitant of the constant family. -/
-@[expose] public def Classical.choice.{𝒩} {carrier : Sort 𝒩}
-    (hypothesis : «Near’s Hypothesis».{0, 𝒩} (@Eq (Nonempty carrier)))
+public noncomputable def Classical.choice.{𝒩} {carrier : Sort 𝒩}
     (h : Nonempty carrier) : carrier :=
-  hypothesis.choose (Eq.refl h) h
+  let near := «Near’s Hypothesis».construct.{0, 𝒩}
+  (near (Nonempty carrier) (@Eq (Nonempty carrier))).choose (Eq.refl h) h
 
 end N

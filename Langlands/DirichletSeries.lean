@@ -78,7 +78,7 @@ public theorem coefficient_roundTrip (pick : SelectionRoundTrip encode) :
   fun f ↦ encode_injective (pick.property (record f) Eq (fun _ ↦ rfl))
 
 /-- A single reflexive step suffices to select a preimage for every reachable tail. -/
-public theorem recover (near : «Near’s Hypothesis».{1, 1} (@Eq Unit)) :
+public theorem recover (near : PhaseTransport.{1, 1} (@Eq Unit)) :
     ∃ read : Tail → Coefficients, RoundTrip record read Eq :=
   let pick := near.selection (Eq.refl ()) encode
   ⟨pick.val, coefficient_roundTrip pick⟩

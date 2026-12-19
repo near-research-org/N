@@ -1,6 +1,6 @@
 module
 
-public import Foundations.Lean.ClassicalChoice
+public import N
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 
 /-!
@@ -18,13 +18,14 @@ namespace N.Rotation
 /-- A candidate quarter turn, specified without using π. -/
 public abbrev QuarterTurn := {t : ℝ // t ∈ Set.Icc 1 2 ∧ Real.cos t = 0}
 
-variable (near : «Near’s Hypothesis».{0, 1} (@Eq (Nonempty QuarterTurn)))
+variable (near : PhaseTransport.{0, 1} (@Eq (Nonempty QuarterTurn)))
 
 /-- Select the quarter turn from Mathlib's existence proof. -/
 @[expose] public noncomputable def quarter : QuarterTurn :=
-  N.Classical.choice near (by
+  let available : Nonempty QuarterTurn := by
     obtain ⟨t, bounds, zero⟩ := Real.exists_cos_eq_zero
-    exact ⟨t, bounds, zero⟩)
+    exact ⟨t, bounds, zero⟩
+  near.choose (Eq.refl available) available
 
 /-- Two quarter turns give a half turn. -/
 @[expose] public noncomputable def halfTurn := 2 * (quarter near).val
