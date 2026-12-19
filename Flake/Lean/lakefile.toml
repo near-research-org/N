@@ -2,7 +2,7 @@ name = "N"
 srcDir = "../.."
 defaultTargets = ["N"]
 moreLeanArgs = ["--trust=0"]
-builtinLint = true
+lintDriver = "nLint"
 
 # Run after building N. An empty allowlist rejects even Lean's standard axioms.
 testDriver = "axiomAudit/«axiom-audit»"
@@ -27,6 +27,12 @@ path = ".lake/packages/axiomAudit"
 name = "N"
 srcDir = "Foundations/ToN"
 roots = ["N"]
+
+[[lean_exe]]
+name = "nLint"
+srcDir = "Flake/Lean"
+root = "Lint"
+supportInterpreter = true
 
 # Keep work in progress available for explicit builds and imports.
 [[lean_lib]]

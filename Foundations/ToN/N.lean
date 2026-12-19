@@ -20,14 +20,14 @@ Directed time, memory alignment, universe-climbing primes, space, and categories
 
 /-- Handedness of local motion (clockwise or counterclockwise).
 Either direction advances absolute time by one tick. -/
-inductive Time.Direction where
+inductive Time.Direction.{𝒩} : Sort (𝒩 + 1) where
   /-- Clockwise. -/
   | forward
   /-- Counterclockwise. -/
   | backward
 
 /-- The alignment of a memory at a single tick. -/
-inductive Memory.Alignment where
+inductive Memory.Alignment.{𝒩} : Sort (𝒩 + 1) where
   /-- Agreement. -/
   | θ
   /-- Neutrality. -/
@@ -59,84 +59,68 @@ structure Space.{𝒩, 𝒦𝒾𝓇𝒶} (before : Sort 𝒩) (Extent : Sort �
 /-! ## Category -/
 
 /-- A category at prime level 𝒩 + 1 carries a space of primes over any extent
-(empty, finite, or infinite) at each tick of `Prime before`, together with its
-alignment history, handedness per position, and current tick. -/
+(empty, finite, or infinite) at each moment of `Prime before`, together with its
+alignment history, handedness per position, and current moment. -/
 structure Category.{𝒩, 𝒦𝒾𝓇𝒶} (before : Sort 𝒩) (Extent : Sort 𝒦𝒾𝓇𝒶) :
     Sort (max (𝒩 + 1) 𝒦𝒾𝓇𝒶) where
-  /-- Space of primes present at each tick. -/
+  /-- Space of primes present at each moment. -/
   space : Prime.{𝒩} before → Space.{𝒩, 𝒦𝒾𝓇𝒶} before Extent
-  /-- Prior alignment at each tick and position. -/
-  previous : Prime.{𝒩} before → Extent → Memory.Alignment
-  /-- Current alignment at each tick and position. -/
-  alignment : Prime.{𝒩} before → Extent → Memory.Alignment
+  /-- Prior alignment at each moment and position. -/
+  previous : Prime.{𝒩} before → Extent → Memory.Alignment.{𝒩}
+  /-- Current alignment at each moment and position. -/
+  alignment : Prime.{𝒩} before → Extent → Memory.Alignment.{𝒩}
   /-- Handedness of each position in space. -/
-  handedness : Extent → Time.Direction
-  /-- Current tick in the prime. -/
-  tick : Prime.{𝒩} before
+  handedness : Extent → Time.Direction.{𝒩}
+  /-- Current moment in the prime. -/
+  current : Prime.{𝒩} before
 
-/-- Next prior alignment produced by one tick in the given handedness. -/
-def Category.nextPrevious : Time.Direction → Memory.Alignment → Memory.Alignment
-  | .forward, alignment => alignment
-  | .backward, .θ => .τ
-  | .backward, .π => .π
-  | .backward, .τ => .θ
-
-/-- Next current alignment produced by one tick in the given handedness. -/
-def Category.nextAlignment : Time.Direction → Memory.Alignment → Memory.Alignment
-  | .forward, .θ => .τ
-  | .forward, .π => .π
-  | .forward, .τ => .θ
-  | .backward, previous => previous
-
-/-- Turn every position's alignment in the category by one tick in its own handedness
-at the same universe level, leaving the underlying spaces of primes unchanged. -/
-def Category.turn.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
+/-- Advance a category by one tick: turn every position's alignment in its own handedness
+and climb one universe level to `Prime before`, retaining every earlier space and alignment
+at `.previous` while populating `.self` with `Prime.next before` and the turned current
+alignment. -/
+def Category.tick.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
     (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent) :
-    Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent :=
-  { category with
-    previous := fun tick position =>
-      Category.nextPrevious (category.handedness position) (category.alignment tick position)
-    alignment := fun tick position =>
-      Category.nextAlignment (category.handedness position) (category.previous tick position) }
-
-/-- Lift a category one universe level up to `Prime before`, retaining and turning every
-earlier space and alignment while populating `self` with `Prime.next before`. -/
-def Category.lift.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
-    (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent)
-    (previous alignment : Extent → Memory.Alignment) :
     Category.{𝒩 + 1, 𝒦𝒾𝓇𝒶} (Prime.{𝒩} before) Extent :=
-  let turned := category.turn
+  let nextDirection : Time.Direction.{𝒩} → Time.Direction.{𝒩 + 1}
+    | .forward => .forward
+    | .backward => .backward
+  let nextPrevious : Time.Direction.{𝒩} → Memory.Alignment.{𝒩} → Memory.Alignment.{𝒩 + 1}
+    | .forward, .θ => .θ
+    | .forward, .π => .π
+    | .forward, .τ => .τ
+    | .backward, .θ => .τ
+    | .backward, .π => .π
+    | .backward, .τ => .θ
+  let nextAlignment : Time.Direction.{𝒩} → Memory.Alignment.{𝒩} → Memory.Alignment.{𝒩 + 1}
+    | .forward, .θ => .τ
+    | .forward, .π => .π
+    | .forward, .τ => .θ
+    | .backward, .θ => .θ
+    | .backward, .π => .π
+    | .backward, .τ => .τ
+  let turnedPrevious (moment : Prime.{𝒩} before) (position : Extent) :=
+    nextPrevious (category.handedness position) (category.alignment moment position)
+  let turnedAlignment (moment : Prime.{𝒩} before) (position : Extent) :=
+    nextAlignment (category.handedness position) (category.previous moment position)
   ⟨fun
-     | .previous earlier => ⟨fun position => .previous ((turned.space earlier).prime position)⟩
+     | .previous earlier => ⟨fun position => .previous ((category.space earlier).prime position)⟩
      | .self => ⟨fun _ => Prime.next before⟩,
    fun
-     | .previous earlier => turned.previous earlier
-     | .self => previous,
+     | .previous earlier => turnedPrevious earlier
+     | .self => turnedPrevious category.current,
    fun
-     | .previous earlier => turned.alignment earlier
-     | .self => alignment,
-   category.handedness,
+     | .previous earlier => turnedAlignment earlier
+     | .self => turnedAlignment category.current,
+   fun position => nextDirection (category.handedness position),
    .self⟩
 
-/-- Resetting a category without generating a new prime collapses its prime level
-`max (𝒩 + 1) 𝒦𝒾𝓇𝒶` back to universe zero (`Sort 0`), producing a proposition. -/
-inductive Category.Cycle.{𝒩, 𝒦𝒾𝓇𝒶} (before : Sort 𝒩) (Extent : Sort 𝒦𝒾𝓇𝒶) : Sort 0 where
-  /-- Close the cycle on a category and reset to `Sort 0`. -/
-  | reset (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent) : Category.Cycle before Extent
-
-/-- Cycle a category by turning it once without generating a new prime,
-generating a proof witness in `Sort 0`. -/
-theorem Category.cycle.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
+/-- Categorize a category by completing four ticks (`𝒩 → 𝒩 + 4`), realizing it directly
+as a proof in `Sort 0` via `imax`. -/
+theorem Category.categorize.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
     (category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent) :
-    Category.Cycle.{𝒩, 𝒦𝒾𝓇𝒶} before Extent :=
-  .reset category.turn
-
-/-- Close a category's turn into a target at level `𝒯`. By `imax`, cycling into
-`Sort 0` (`𝒯 = 0`) collapses the whole type to `Sort 0` (a proof), whereas
-continuing into a higher prime level (`𝒯 > 0`) climbs via `max`. -/
-def Category.close.{𝒩, 𝒦𝒾𝓇𝒶, 𝒯} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶}
-    (target : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent → Sort 𝒯) :
-    Sort (imax (max (𝒩 + 1) 𝒦𝒾𝓇𝒶) 𝒯) :=
-  ∀ category : Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent, target category.turn
+    ∀ (P : Sort 0),
+      (Category.{𝒩 + 4, 𝒦𝒾𝓇𝒶}
+        (Prime.{𝒩 + 3} (Prime.{𝒩 + 2} (Prime.{𝒩 + 1} (Prime.{𝒩} before)))) Extent → P) → P :=
+  fun _ prove => prove category.tick.tick.tick.tick
 
 end N
