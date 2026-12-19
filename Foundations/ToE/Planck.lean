@@ -13,8 +13,9 @@ to zero and a lift advances to the next prime level.
 We assign one Planck time to either transition and derive the distance
 light travels from the independent formulas for Planck time and length.
 
-All quantities use SI units. Newton's gravitational constant G remains a
-parameter because its measured value has uncertainty.
+The constants use SI units. One full turn has four quarters.
+We compare the energy units for radians and quarter-turns per tick.
+Newton's gravitational constant G remains a parameter because its value is measured.
 -/
 
 @[expose] public section
@@ -38,8 +39,11 @@ structure Tick.{𝒩, 𝒦𝒾𝓇𝒶} (before : Sort 𝒩) (after : Sort (𝒩
 /-- Speed of light in vacuum, in metres per second. -/
 noncomputable def c : ℝ := 299792458
 
+/-- Planck's constant in joule seconds. -/
+noncomputable def h : ℝ := 6.62607015e-34
+
 /-- Reduced Planck constant in joule seconds, using the exact SI value of h. -/
-noncomputable def hbar : ℝ := 6.62607015e-34 / (2 * Real.pi)
+noncomputable def hbar : ℝ := h / (2 * Real.pi)
 
 /-- Planck time in seconds. -/
 noncomputable def time (G : ℝ) : ℝ := Real.sqrt (hbar * G / c ^ 5)
@@ -76,8 +80,140 @@ theorem normalized_speed {G : ℝ} (positive : 0 < G)
     (step : Tick before after phase) :
     c * duration G step / length G = 1 := by
   have hl : 0 < length G := by
-    unfold length hbar c
+    unfold length hbar h c
     positivity
   rw [distance_per_tick, div_self hl.ne']
+
+/-! ## Energy per tick and action per turn -/
+
+/-- Planck energy in joules. -/
+noncomputable def energy (G : ℝ) : ℝ := Real.sqrt (hbar * c ^ 5 / G)
+
+/-- The energy unit for one quarter-turn of optical phase per tick. -/
+noncomputable def quarterTurnEnergy (G : ℝ) : ℝ := energy G * (Real.pi / 2)
+
+/-- One Planck energy sustained for a tick gives the reduced Planck constant. -/
+theorem action_per_tick {G : ℝ} (positive : 0 < G) :
+    energy G * time G = hbar := by
+  have hc : 0 < c := by norm_num [c]
+  have hb : 0 < hbar := by
+    unfold hbar h
+    positivity
+  unfold energy time
+  rw [← Real.sqrt_mul (by positivity : 0 ≤ hbar * c ^ 5 / G)]
+  convert Real.sqrt_sq hb.le using 2
+  field_simp
+
+/-- The reduced Planck constant measures one unit of action in Planck units. -/
+theorem normalized_hbar {G : ℝ} (positive : 0 < G) :
+    hbar / (energy G * time G) = 1 := by
+  rw [action_per_tick positive, div_self]
+  unfold hbar h
+  positivity
+
+/-- In Planck units the action of a complete turn is 2π. -/
+theorem normalized_h {G : ℝ} (positive : 0 < G) :
+    h / (energy G * time G) = 2 * Real.pi := by
+  rw [action_per_tick positive]
+  unfold hbar h
+  field_simp
+
+/-- With energy measured in quarter-turns per tick, the same action is four. -/
+theorem normalized_h_quarters {G : ℝ} (positive : 0 < G) :
+    h / (quarterTurnEnergy G * time G) = 4 := by
+  rw [quarterTurnEnergy, mul_right_comm, action_per_tick positive]
+  unfold hbar h
+  field_simp
+  norm_num
+
+/-- Assuming the photon energy law E times period equals h, the energy in
+quarter-turn units times the period in ticks is four. The period is free. -/
+theorem energy_cycle {G E period : ℝ} (positive : 0 < G) (cycle : E * period = h) :
+    E / quarterTurnEnergy G * (period / time G) = 4 := by
+  rw [div_mul_div_comm, cycle, normalized_h_quarters positive]
+
+/-! ## A signed clock for any carrier -/
+
+/-- The three possible readings of a single axis. -/
+inductive Modifier where
+  /-- Agreement. -/
+  | θ
+  /-- Orthogonality or neutrality. The numerical angle is written Real.pi. -/
+  | π
+  /-- Disagreement. -/
+  | τ
+  deriving DecidableEq
+
+open Modifier
+
+/-- A half turn reverses the sign and fixes π. -/
+def opposite : Modifier → Modifier
+  | θ => τ
+  | π => π
+  | τ => θ
+
+/-- A second half turn restores the original reading. -/
+theorem opposite_twice (s : Modifier) : opposite (opposite s) = s := by
+  cases s <;> rfl
+
+/-- The two visits to π require different successors. -/
+theorem sign_alone_fails :
+    ¬ ∃ next : Modifier → Modifier, next θ = π ∧ next π = τ ∧
+      next τ = π ∧ next π = θ := by
+  rintro ⟨_, _, a, _, b⟩
+  exact nomatch a.symm.trans b
+
+/-- Two consecutive readings in the clockwise convention. -/
+structure Phase where
+  /-- The current sign. -/
+  w : Modifier
+  /-- The sign one clockwise step ahead. -/
+  y : Modifier
+  deriving DecidableEq
+
+/-- Model rule. After two ticks the sign is reversed. -/
+def clockwise (p : Phase) : Phase := ⟨p.y, opposite p.w⟩
+
+/-- Reverse the orientation while absolute time still advances. -/
+def counterclockwise (p : Phase) : Phase := ⟨opposite p.y, p.w⟩
+
+/-- The two orientations undo each other. -/
+theorem turn_roundTrip : RoundTrip clockwise counterclockwise Eq :=
+  fun ⟨w, y⟩ => by cases w <;> rfl
+
+/-- Going counterclockwise first also returns to the original phase. -/
+theorem reverse_roundTrip : RoundTrip counterclockwise clockwise Eq :=
+  fun ⟨w, y⟩ => by cases y <;> rfl
+
+/-- Start in agreement with neutral next. -/
+def start : Phase := ⟨θ, π⟩
+
+/-- The direction of traversal of the local clock. -/
+inductive Direction where
+  /-- Read the clock clockwise. -/
+  | forward
+  /-- Retrace the clock counterclockwise. -/
+  | backward
+
+/-- A signed step acts on the local phase. The absolute tick count still increases. -/
+def Direction.turn : Direction → Phase → Phase
+  | .forward => clockwise
+  | .backward => counterclockwise
+
+/-- Four quarter-turns recover the phase in either direction. -/
+theorem full_turn (direction : Direction) (p : Phase) :
+    direction.turn^[4] p = p := by
+  obtain ⟨w, y⟩ := p
+  cases direction <;> cases w <;> cases y <;> rfl
+
+/-- Attach the clock to any memory and turn it without changing the memory. -/
+def turnMemory {memory : Sort 𝒩} (direction : Direction)
+    (state : PProd memory Phase) : PProd memory Phase :=
+  ⟨state.1, direction.turn state.2⟩
+
+/-- Traversing a memory in the opposite direction recovers the complete state. -/
+theorem memory_roundTrip (memory : Sort 𝒩) :
+    RoundTrip (turnMemory (memory := memory) .forward) (turnMemory .backward) Eq :=
+  fun ⟨value, p⟩ => congrArg (PProd.mk value) (turn_roundTrip p)
 
 end N.Planck

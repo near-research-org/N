@@ -50,4 +50,4 @@ roots = [
 [[lean_lib]]
 name = "ToE"
 srcDir = "Foundations"
-roots = ["ToE.Planck"]
+roots = ["ToE.Planck", "ToE.Constants"]
