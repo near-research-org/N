@@ -33,4 +33,16 @@ roots = ["«Hilbert Problems».RiemannHypothesis"]
 
 [[lean_lib]]
 name = "Langlands"
-roots = ["Langlands.Exponential", "Langlands.Moebius", "Langlands.Pi", "Langlands.Zeta"]
+roots = [
+  "Langlands.AnalyticContinuation",
+  "Langlands.DirichletSeries",
+  "Langlands.EulerProduct",
+  "Langlands.Exponential",
+  "Langlands.FunctionalEquation",
+  "Langlands.Mellin",
+  "Langlands.Mertens",
+  "Langlands.Moebius",
+  "Langlands.Pi",
+  "Langlands.RiemannZeta",
+  "Langlands.Zeta",
+]
