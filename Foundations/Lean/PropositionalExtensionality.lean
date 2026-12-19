@@ -4,28 +4,24 @@ import N
 
 namespace N
 
-/-- Inverse maps between proofs give round trips for every observation of propositions
-under the round-trip equality hypothesis. -/
-theorem propositionRoundTrips
-    (equalityOfRoundTrips :
-      ∀ (first : Prop), ∀ (second : Prop), (RoundTripEquality first second : Prop)) :
-    ObservationRoundTrips Iff (fun proposition => proposition) :=
-  fun lhs rhs equivalent observe =>
-    let equal := equalityOfRoundTrips lhs rhs equivalent.mp equivalent.mpr
-      (fun proof => Equal.refl lhs proof)
-      (fun proof => Equal.refl rhs proof)
-    let forward := transport Prop lhs rhs equal observe
-    let backward := transport Prop lhs rhs equal
-      (fun proposition => implies (observe proposition) (observe lhs))
-      (fun proof => proof)
-    And.intro forward backward
-
 -- https://github.com/leanprover/lean4/blob/v4.37.1/src/Init/Core.lean#L1656
-/-- Equivalent propositions are equal given round-trip equality for propositions. -/
-theorem propext
-    (equalityOfRoundTrips :
-      ∀ (first : Prop), ∀ (second : Prop), (RoundTripEquality first second : Prop))
+/-- Descend the identity observation on propositions modulo logical equivalence. -/
+theorem propext (descent : PredicateDescent Iff)
     {lhs rhs : Prop} (h : lhs ↔ rhs) : lhs = rhs :=
-  (propositionRoundTrips equalityOfRoundTrips).sound h
+  let identity := fun proposition : Prop => proposition
+  let respects := fun first second (equivalent : first ↔ second) =>
+    And.intro equivalent.mp equivalent.mpr
+  let imagesEqual := descent.roundTrips.sound h
+  Nonempty.elim ((descent identity).left respects) fun decode =>
+    (decode.property lhs).symm.trans
+      ((congrArg decode.val imagesEqual).trans (decode.property rhs))
+
+/-- Recover the original principle for propositions. Proof irrelevance already
+closes both proof-level round trips, so only the two directions are needed. -/
+theorem PredicateDescent.roundTripEquality (descent : PredicateDescent Iff)
+    (lhs rhs : Prop) : (RoundTripEquality lhs rhs : Prop) :=
+  fun forward backward _ _ =>
+    Eq.subst (motive := fun other => (Equal Prop lhs other : Prop))
+      (N.propext descent (Iff.intro forward backward)) (Equal.refl Prop lhs)
 
 end N

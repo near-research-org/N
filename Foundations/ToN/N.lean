@@ -34,37 +34,35 @@ def Equal.refl.{α, β} (carrier : Sort α) (value : carrier) :
   fun (reflexive : ∀ (point : carrier), relates point point) =>
     reflexive value
 
-/-- The open principle that inverse maps yield equality of their types. -/
+/-- A one-sided round trip. The return must recover what we observe at the start.
+When closure is a proposition, imax keeps the entire condition in Prop. -/
+def RoundTrip.{α, β, γ, δ} {source : Sort α} {via : Sort β} {result : Sort γ}
+    (outward : implies source via) (inward : implies via result)
+    (closes : implies result (implies source (Sort δ))) : Sort (imax α δ) :=
+  -- Tick 0. Start at any point.
+  ∀ (start : source),
+
+    -- Tick 1. Travel outward.
+    let across := outward start
+
+    -- Tick 2. Compare the return with the starting point.
+    closes (inward across) start
+
+/-- The claim that two inverse maps identify their types. -/
 def RoundTripEquality.{α, β} :=
   -- Tick 0. Take two types at the same level.
   fun (lhs : Sort α) => -- Memory 1
   fun (rhs : Sort α) => -- Memory 2
 
     -- Tick 1. Receive both directions.
-    ∀ (forward : implies.{α, α} lhs rhs),  -- Memory 1
-    ∀ (backward : implies.{α, α} rhs lhs), -- Memory 2
+    ∀ (forward : implies lhs rhs),  -- Memory 1
+    ∀ (backward : implies rhs lhs), -- Memory 2
 
-      -- Tick 2. Start at lhs.
-      let lhsRoundTrip : Sort (imax α (max α (β + 1)) (imax α β) β) := -- Memory 1
-        ∀ (start : lhs),
+      -- Ticks 2–4. Start, cross, and return in each direction.
+      let lhsRoundTrip := RoundTrip forward backward (Equal.{α, β} lhs)
+      let rhsRoundTrip := RoundTrip backward forward (Equal.{α, β} rhs)
 
-          -- Tick 3. Cross to rhs.
-          let atRhs : rhs := forward start
-
-          -- Tick 4. Require the return to equal the start.
-          Equal.{α, β} lhs (backward atRhs) start
-
-      -- Tick 2. Start at rhs.
-      let rhsRoundTrip : Sort (imax α (max α (β + 1)) (imax α β) β) := -- Memory 2
-        ∀ (start : rhs),
-
-          -- Tick 3. Cross to lhs.
-          let atLhs : lhs := backward start
-
-          -- Tick 4. Require the return to equal the start.
-          Equal.{α, β} rhs (forward atLhs) start
-
-      -- Tick 5. Require equality of the types whenever both round trips close.
+      -- Tick 5. Require equality of the types when both round trips close.
       implies lhsRoundTrip (implies rhsRoundTrip (Equal.{α + 1, β} (Sort α) lhs rhs))
 
 /-- Transport an observation along equality by taking maps as the relation. -/
@@ -124,19 +122,70 @@ theorem ObservationRoundTrips.ofSound.{α, β} {source : Sort α} {target : Sort
       (fun proof => Eq.subst (motive := observe) same proof)
       (fun proof => Eq.subst (motive := observe) (Eq.symm same) proof)
 
-/-- The open principle that each reachable point admits a selected predecessor.
-Projecting it must recover the point. The original predecessor may differ. -/
+/-- An observation respects the relation exactly when it can travel through
+the quotient and recover its original answer at every representative. -/
+def PredicateDescent.{α} {carrier : Sort α} (relates : implies carrier (implies carrier Prop)) : Prop :=
+  ∀ (observe : implies carrier Prop),
+    let Respects :=
+      ∀ (lhs : carrier),
+      ∀ (rhs : carrier),
+        implies (relates lhs rhs)
+          (And (implies (observe lhs) (observe rhs)) (implies (observe rhs) (observe lhs)))
+
+    let Descends := Nonempty (Subtype fun read : implies (Quot relates) Prop =>
+      RoundTrip (Quot.mk relates) read (fun answer start => Eq answer (observe start)))
+
+    And (implies Respects Descends) (implies Descends Respects)
+
+/-- An observation pulled back from the quotient already has its return map. -/
+theorem PredicateDescent.roundTrips.{α} {carrier : Sort α}
+    {relates : implies carrier (implies carrier Prop)} (descent : PredicateDescent relates) :
+    ObservationRoundTrips relates (Quot.mk relates) :=
+  fun lhs rhs related observe =>
+    let onSource := fun point => observe (Quot.mk relates point)
+    (descent onSource).right
+      (Nonempty.intro (Subtype.mk observe (fun point => Eq.refl (onSource point))))
+      lhs rhs related
+
+/-- Round-trip equality on propositions and observation round trips on the quotient
+together imply predicate descent.
+Round-trip equality lets us lift a compatible observation. The observation
+round trips give the converse for every lift. -/
+theorem PredicateDescent.ofRoundTrips.{α} {carrier : Sort α}
+    {relates : implies carrier (implies carrier Prop)}
+    (equalityOfRoundTrips :
+      ∀ (first : Prop), ∀ (second : Prop), (RoundTripEquality first second : Prop))
+    (roundTrips : ObservationRoundTrips relates (Quot.mk relates)) :
+    PredicateDescent relates :=
+  fun observe =>
+    And.intro
+      (fun respects =>
+        let compatible := fun lhs rhs (related : relates lhs rhs) =>
+          let directions := respects lhs rhs related
+          let equal := equalityOfRoundTrips (observe lhs) (observe rhs)
+            directions.left directions.right
+            (fun proof => Equal.refl (observe lhs) proof)
+            (fun proof => Equal.refl (observe rhs) proof)
+          transport Prop (observe lhs) (observe rhs) equal
+            (fun answer => Eq (observe lhs) answer) (Eq.refl (observe lhs))
+        let read := Quot.lift observe compatible
+        Nonempty.intro (Subtype.mk read (fun point => Eq.refl (observe point))))
+      (fun descends =>
+        Nonempty.elim descends fun read =>
+          fun lhs rhs related =>
+            let same := (read.property lhs).symm.trans
+              ((congrArg read.val (roundTrips.sound related)).trans (read.property rhs))
+            And.intro
+              (fun proof => Eq.subst (motive := fun answer => answer) same proof)
+              (fun proof => Eq.subst (motive := fun answer => answer) (Eq.symm same) proof))
+
+/-- A selection recovers a predecessor of every reachable point. Only the
+projection back to the observed point has to close. -/
 def SelectionRoundTrip.{α, β} {source : Sort α} {target : Sort β}
     (project : implies source target) :=
-  -- Tick 0. Start at the observed point.
-  ∀ (start : target),
-
-    -- Tick 1. Consider any predecessor in the source.
-    let Predecessor := Subtype fun (value : source) =>
-
-      -- Tick 2. Project it back and require the original observation.
-      (Equal target (project value) start : Prop)
-
-    implies (Nonempty Predecessor) Predecessor
+  let Reachable := Subtype fun point : target =>
+    Nonempty (Subtype fun value : source => (Equal target (project value) point : Prop))
+  Subtype fun select : implies Reachable source =>
+    RoundTrip select project (fun returned start => (Equal target returned start.val : Prop))
 
 end N

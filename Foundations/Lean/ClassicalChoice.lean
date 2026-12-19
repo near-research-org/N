@@ -9,9 +9,8 @@ def Classical.choice.{α} {carrier : Sort α}
     (recover : SelectionRoundTrip (@Nonempty.intro carrier))
     (h : Nonempty carrier) : carrier :=
   -- Proof irrelevance identifies each witness’s evidence with h.
-  let predecessor := recover h
+  recover.val (Subtype.mk h
     (Nonempty.elim h fun value =>
-      Nonempty.intro (Subtype.mk value (Equal.refl (Nonempty carrier) h)))
-  predecessor.val
+      Nonempty.intro (Subtype.mk value (Equal.refl (Nonempty carrier) h))))
 
 end N
