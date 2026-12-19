@@ -3,7 +3,7 @@
 name = "Problems"
 srcDir = "../../.."
 packagesDir = "packages"
-defaultTargets = ["Langlands", "Problems"]
+defaultTargets = ["Langlands", "ToE", "Problems"]
 moreLeanArgs = ["--trust=0"]
 builtinLint = true
 
@@ -46,3 +46,8 @@ roots = [
   "Langlands.RiemannZeta",
   "Langlands.Zeta",
 ]
+
+[[lean_lib]]
+name = "ToE"
+srcDir = "Foundations"
+roots = ["ToE.Planck"]
