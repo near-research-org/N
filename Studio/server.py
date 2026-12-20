@@ -25,7 +25,7 @@ LEAN = ROOT / 'Flake/Lean'
 TEMP = LEAN / '.lake/studio-scratch'
 SCRATCH = STUDIO / 'scratch'
 KERNEL = 'Kernel/N.lean'
-FILES = ('Experimental/Hello.lean', 'Langlands/Calculus.lean', 'Langlands/Lattice.lean', 'Langlands/Tensors.lean', 'Langlands/Trigonometry.lean', 'Standard/Model.lean',
+FILES = ('Experimental/Hello.lean', 'Langlands/Calculus.lean', 'Langlands/Lattice.lean', 'Langlands/Primes.lean', 'Langlands/Tensors.lean', 'Langlands/Trigonometry.lean', 'Standard/Model.lean',
          'Standard/IO.lean', 'Standard/Process.lean', 'Standard/QByte.lean',
          'Standard/String/ASCII.lean', KERNEL)
 NAME = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,63}\.lean')
@@ -39,8 +39,8 @@ structure Wave      as σ
 dynamize Wave as  σ
     with    ↑ and ↻ as cos
     then    ─ and ↻ as sin
-    then    ↓ and ↻ as cos̄
-     and    ─ and ↻ as sin̄
+    then    ↓ and ↻ as cos'
+     and    ─ and ↻ as sin'
 """
 CONTAINER = ['docker', 'exec', '-w', '/workspace/N/Flake/Lean', 'n-dev', 'env',
           '-u', 'GIT_DIR', '-u', 'GIT_WORK_TREE']

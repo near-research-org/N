@@ -38,6 +38,9 @@ nav svg {color:#a8b0be}
 #run:hover,.primary:hover {background:#add98e}
 #run svg {color:inherit; fill:currentColor; height:12px; width:12px}
 #save,.blue {color:var(--blue)}
+#dual {font:17px var(--mono); color:var(--muted); min-width:32px; padding:0 6px}
+#dual[aria-pressed=true] {color:var(--coral); background:#d072771c; box-shadow:inset 0 0 0 1px #d0727755}
+body.dual-mode #workspace {background:#252830}
 #verify:is(.good,.bad) svg {display:none}
 .good {color:var(--green)}
 .bad {color:var(--red)}

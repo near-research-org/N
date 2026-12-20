@@ -9,12 +9,15 @@ import unittest
 WORK = Path("/workspace/N/Flake/Lean")
 LOCAL = Path(__file__).resolve().parents[3] == WORK.parents[1] and Path("/.dockerenv").exists()
 MODEL = """Spin: r(↑ ↻) → g(─ ↻) → b(↓ ↻) → w(─ ↻) → r(↑ ↻) → closed
-Spin: H(─ ∅) → ∅
 Spin: r̄(↓ ↺) → ḡ(─ ↺) → b̄(↑ ↺) → w̄(─ ↺) → r̄(↓ ↺) → closed
+Spin: H(─ ∅) → ∅
 Photon: r(↑ ↻) + r(↑ ↻) → g(─ ↻) + g(─ ↻) → b(↓ ↻) + b(↓ ↻) → w(─ ↻) + w(─ ↻) → r(↑ ↻) + r(↑ ↻) → closed
+Photon: r̄(↓ ↺) + r̄(↓ ↺) → ḡ(─ ↺) + ḡ(─ ↺) → b̄(↑ ↺) + b̄(↑ ↺) → w̄(─ ↺) + w̄(─ ↺) → r̄(↓ ↺) + r̄(↓ ↺) → closed
 Photon: r(↑ ↻) + r̄(↓ ↺) → (─ ∅)
 """
-REGISTER = "Register: (↓ ↻) → (↓ ∅) → (↓ ↺) → (↓ ∅) → (↓ ↻) → closed\n"
+REGISTER = """Register: (↓ ↻) → (↓ ∅) → (↓ ↺) → (↓ ∅) → (↓ ↻) → closed
+Register: (↑ ↺) → (↑ ∅) → (↑ ↻) → (↑ ∅) → (↑ ↺) → closed
+"""
 
 
 def in_lake(script, *args, source=""):
@@ -55,6 +58,71 @@ def execute(code):
 
 
 class CompilerTest(unittest.TestCase):
+    def test_prime_orbit_counter(self):
+        result = execute(emit("Langlands.Primes"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, """Prime: ℙ(↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → ℙ(↑ ↻) → closed
+Prime: ℙ̄(↓ ↺) → (─ ↺) → (↑ ↺) → (─ ↺) → ℙ̄(↓ ↺) → closed
+Prime: (─ ∅) → ∅
+ζ²₂: ℙ(↑ ↻) + ℙ̄(↓ ↺) → (─ ∅)
+""")
+
+    def test_reverse_first_and_pinned_duals(self):
+        result = execute(compile_source("""prelude
+import N
+
+structure Clock with Position as θ and Evolution as ↺
+
+dynamize Clock as tick
+    with ↓ and ↺
+    then ─ and ↺
+    then ↑ and ↺
+     and ─ and ↺
+
+structure Dial with Polarity as ↓ and Rotation as ε
+
+dynamize Dial
+    with ↓ and ∅
+    then ↓ and ↺
+    then ↓ and ∅
+     and ↓ and ↻
+"""))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, """Clock: tick(↓ ↺) → (─ ↺) → (↑ ↺) → (─ ↺) → tick(↓ ↺) → closed
+Clock: tick̄(↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → tick̄(↑ ↻) → closed
+Dial: (↓ ∅) → (↓ ↺) → (↓ ∅) → (↓ ↻) → (↓ ∅) → closed
+Dial: (↑ ∅) → (↑ ↻) → (↑ ∅) → (↑ ↺) → (↑ ∅) → closed
+""")
+
+    def test_imported_counter_phases(self):
+        family = """prelude
+import N
+
+structure Spin as σ with X as θ and Y as ε
+
+dynamize Spin as σ
+    with ↑ and ↻ as r
+    then ─ and ↻ as g
+    then ↓ and ↻ as b
+     and ─ and ↻ as w
+"""
+        result = execute(compile_source("""prelude
+import Family
+
+structure Pair with A as σ and B as σ
+
+dynamize Pair
+    with w and w̄
+    then r and r̄
+    then g and ḡ
+     and b and b̄
+""", dependency=family))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "Pair: w(─ ↻) + w̄(─ ↺) → r(↑ ↻) + r̄(↓ ↺) → "
+                         "g(─ ↻) + ḡ(─ ↺) → b(↓ ↻) + b̄(↑ ↺) → w(─ ↻) + w̄(─ ↺) → closed\n"
+                         "Pair: w̄(─ ↺) + w(─ ↻) → r̄(↓ ↺) + r(↑ ↻) → "
+                         "ḡ(─ ↺) + g(─ ↻) → b̄(↑ ↺) + b(↓ ↻) → w̄(─ ↺) + w(─ ↻) → closed\n")
+
     def test_imported_structure_overloads(self):
         family = """prelude
 import N
@@ -92,7 +160,8 @@ dynamize Foo as ℤ⁴
         result = execute(code)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "ℤ²: (↑ ∅) → ∅\nℤ³: (↑ ∅) + (↓ ∅) → ∅\n"
-                         "ℤ⁴: (↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → (↑ ↻) → closed\n")
+                         "ℤ⁴: (↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → (↑ ↻) → closed\n"
+                         "ℤ⁴: (↓ ↺) → (─ ↺) → (↑ ↺) → (─ ↺) → (↓ ↺) → closed\n")
 
     def test_native_traces(self):
         for module, stdout in (("N", ""), ("Standard.IO", REGISTER), ("Standard.Model", MODEL)):

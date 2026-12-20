@@ -7,7 +7,7 @@ const preambleSummary = $('#preamble-summary'), preambleCode = $('#preamble-code
 const picker = $('#picker'), create = $('#create'), symbolsDialog = $('#symbols-dialog'), drawer = $('#drawer')
 const drafts = new Map()
 let file, busy = false, revision = 0, toastTimer, preambleLines = 0, saveTimer, saveInFlight = null, verifyTimer, verifyAbort = null, lastResult = null, formatAbort = null, lastFormatted = ''
-let activeFolds = [], displayToFileLine = []
+let activeFolds = [], displayToFileLine = [], dualMode = false
 
 function displayName(path) {
   return path.split('/').at(-1).replace(/\.lean$/, '')
@@ -428,12 +428,69 @@ function toggleFracture(spec) {
   position()
 }
 
+function flipBar(token) {
+  if (token === '0') return token
+  return token.endsWith('\u0304') ? token.slice(0, -1) : token + '\u0304'
+}
+
+function dualizeSource(text) {
+  const lines = text.split('\n')
+  const typeAliases = new Set()
+  const stateAliases = new Set()
+  for (const line of lines) {
+    const clean = line.replace(/--.*$/, '').trim()
+    const mType = clean.match(/^(?:(?:public|private|protected)\s+)*(?:structure|enumerate|encode)\s+(\S+)(?:\s+as\s+(\S+))?/)
+    if (mType) {
+      typeAliases.add(mType[1])
+      if (mType[2]) typeAliases.add(mType[2])
+    }
+    const mDyn = clean.match(/^(?:(?:public|private|protected)\s+)*dynamize\s+\S+\s+as\s+(\S+)/)
+    if (mDyn && !typeAliases.has(mDyn[1])) stateAliases.add(mDyn[1])
+    const mRow = clean.match(/^(?:with|then|and)\s+.+\s+as\s+(\S+)$/)
+    if (mRow) stateAliases.add(mRow[1])
+  }
+  let inDyn = false
+  return lines.map(line => {
+    const commentIdx = line.indexOf('--')
+    const head = commentIdx >= 0 ? line.slice(0, commentIdx) : line
+    const tail = commentIdx >= 0 ? line.slice(commentIdx) : ''
+    const trimmed = head.trim()
+    if (/^(?:(?:public|private|protected)\s+)*dynamize\b/.test(trimmed)) {
+      inDyn = true
+      const m = head.match(/^(.*\bas\s+)(\S+)(\s*)$/)
+      if (m && !typeAliases.has(m[2])) return m[1] + flipBar(m[2]) + m[3] + tail
+      return line
+    }
+    if (!inDyn) return line
+    if (!trimmed) { inDyn = false; return line }
+    if (!/^(?:with|then|and)\b/.test(trimmed)) { inDyn = false; return line }
+    const flipped = head
+      .replace(/[↑↓↻↺]/gu, ch => ({'↑':'↓', '↓':'↑', '↻':'↺', '↺':'↻'}[ch]))
+      .replace(/[^\s↑─↓↻∅↺␣(),:]+/gu, tok => {
+        if (['with','then','and','as'].includes(tok)) return tok
+        const base = tok.endsWith('\u0304') ? tok.slice(0, -1) : tok
+        return (stateAliases.has(base) || tok.endsWith('\u0304')) ? flipBar(tok) : tok
+      })
+    return flipped + tail
+  }).join('\n')
+}
+
+function setDualMode(on) {
+  dualMode = on
+  $('#dual').setAttribute('aria-pressed', String(on))
+  document.body.classList.toggle('dual-mode', on)
+  code.readOnly = on || !!file?.readonly
+  for (const b of document.querySelectorAll('#dock button')) b.disabled = code.readOnly
+  renderEditor()
+}
+
 function renderEditor() {
   const pre = preambleCode.value.replace(/\s+$/, '')
   preambleLines = pre ? pre.split('\n').length + 1 : 0
   preambleSummary.textContent = summarizePreamble(pre)
+  const displayText = dualMode ? dualizeSource(code.value) : code.value
   const lines = code.value.split('\n')
-  const {html, blocks} = parse(code.value)
+  const {html, blocks} = parse(displayText)
   ink.innerHTML = html
   const foldedMap = matchFolds(lines)
   const handles = detectFractures(blocks, lines)
@@ -490,6 +547,9 @@ async function openFile(path, loaded, push = true) {
   try {
     const next = loaded || drafts.get(path) || await api('file?path=' + encodeURIComponent(path))
     file = next
+    dualMode = false
+    $('#dual').setAttribute('aria-pressed', 'false')
+    document.body.classList.remove('dual-mode')
     code.readOnly = file.readonly
     for (const b of document.querySelectorAll('#dock button')) b.disabled = file.readonly
     loadContent(file.draft ?? file.content)
@@ -598,6 +658,7 @@ async function action(name) {
 }
 
 for (const name of ['verify','run']) $('#' + name).onclick = () => action(name)
+$('#dual').onclick = () => setDualMode(!dualMode)
 
 $('#copy').onclick = async () => {
   const view = $('#c11 code')

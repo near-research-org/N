@@ -200,18 +200,18 @@ class FormatterTest(unittest.TestCase):
     def test_named_rows_and_combining_width(self):
         self.check_format(
             "dynamize Spin  as σ\r\n"
-            "with ↓ and ↺  as   r̄ -- first\r\n"
-            "then ─ and ↺ as ḡ\r\n"
-            "then ↑ and ↺ as b̄\r\n"
-            "and ─ and ↺ as w̄\r\n"
+            "with ↓ and ↺  as   r -- first\r\n"
+            "then ─ and ↺ as g\r\n"
+            "then ↑ and ↺ as b\r\n"
+            "and ─ and ↺ as w\r\n"
             "dynamize Field as ℱ\r\n"
             "with r̄ and r\r\n"
             "and ─ and ∅",
             "dynamize Spin as  σ\r\n"
-            "    with    ↓ and ↺ as r̄ -- first\r\n"
-            "    then    ─ and ↺ as ḡ\r\n"
-            "    then    ↑ and ↺ as b̄\r\n"
-            "     and    ─ and ↺ as w̄\r\n"
+            "    with    ↓ and ↺ as r -- first\r\n"
+            "    then    ─ and ↺ as g\r\n"
+            "    then    ↑ and ↺ as b\r\n"
+            "     and    ─ and ↺ as w\r\n"
             "dynamize Field as  ℱ\r\n"
             "    with     r̄ and r\r\n"
             "     and     ─ and ∅",

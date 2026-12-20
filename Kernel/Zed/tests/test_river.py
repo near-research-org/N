@@ -8,6 +8,7 @@ import unittest
 
 FORMATTER = pathlib.Path(__file__).resolve().parents[1] / "bin/n-fmt.py"
 STANDARD_IO = FORMATTER.parents[3] / "Standard/IO.lean"
+PRIMES = FORMATTER.parents[3] / "Langlands/Primes.lean"
 AXES = """prelude
 import N
 """
@@ -37,12 +38,6 @@ dynamize Spin as σ
 
 dynamize Spin as σ
     with ─ and ∅ as H
-
-dynamize Spin as σ
-    with ↓ and ↺ as r̄
-    then ─ and ↺ as ḡ
-    then ↑ and ↺ as b̄
-     and ─ and ↺ as w̄
 
 structure Field as ℱ
     with Electric as σ
@@ -79,6 +74,95 @@ def compile_source(source, *, audit=False):
 
 
 class RiverTest(unittest.TestCase):
+    def test_orbit_counter(self):
+        source = PRIMES.read_text()
+        self.assertEqual(source.count("ℙ̄"), 1)
+        result = compile_source(source + """
+private function opening : Prime :=
+    (fun (_ : N.Equal Prime ℙ (Prime.mk (↑) (↻))) => ℙ) (N.refl Prime ℙ)
+private function opposite : Prime :=
+    (fun (_ : N.Equal Prime ℙ̄ (Prime.mk (↓) (↺))) => ℙ̄) (N.refl Prime ℙ̄)
+""", audit=True)
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+        self.assertIn("all within the allowlist []", result.stdout.decode())
+
+    def test_unknown_counter(self):
+        result = compile_source(PRIMES.read_text().replace("ℙ̄", "unknown̄"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unknown identifier", result.stdout.decode().lower())
+        self.assertIn("unknown̄", result.stdout.decode())
+
+    def test_orbit_can_shadow_an_outer_state(self):
+        result = compile_source(SPINS + """
+namespace Inner
+
+dynamize Spin as H
+    with ↓ and ∅
+
+private function localState : σ :=
+    (fun (_ : N.Equal σ H̄ (Spin.mk (↑) (∅))) => H̄) (N.refl σ H̄)
+
+end Inner
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_redundant_dual_orbit(self):
+        forward = PRIMITIVE[PRIMITIVE.index("dynamize"):]
+        reverse = """dynamize Primitive
+    with ↓ and ↺
+    then ─ and ↺
+    then ↑ and ↺
+     and ─ and ↺
+"""
+        prefix = PRIMITIVE.split("dynamize")[0]
+        for first, second in [(forward, reverse), (reverse, forward)]:
+            with self.subTest(first=first):
+                result = compile_source(prefix + first + "\n" + second)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("redundant dual orbit: already deduced automatically", result.stdout.decode())
+                self.assertIn("N.Counter", result.stdout.decode())
+
+    def test_imported_rotated_dual(self):
+        result = compile_source("""prelude
+import Standard.Model
+
+dynamize Spin
+    with ─ and ↺
+    then ↑ and ↺
+    then ─ and ↺
+     and ↓ and ↺
+""")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("redundant dual orbit", result.stdout.decode())
+
+    def test_literal_bar_cannot_override_counter(self):
+        result = compile_source(SPINS + """
+namespace Inner
+
+private function «r̄» : σ := b
+
+private function verify : σ :=
+    (fun (_ : N.Equal σ r̄ (Spin.mk (↓) (↺))) => r̄) (N.refl σ r̄)
+
+end Inner
+""", audit=True)
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_explicit_barred_alias(self):
+        for source in (
+            SPINS.replace("as r\n", "as r̄\n"),
+            SPINS.replace("as b\n", "as cos̄\n"),
+            SPINS.replace("as w\n", "as w̄\n"),
+            SPINS.replace("as H\n", "as 1̄\n"),
+            PRIMES.read_text().split("structure Composite")[0].replace("as  ℙ", "as  ℙ̄"),
+            PRIMITIVE.split("dynamize")[0] + "dynamize Primitive with ↑ and ∅ as x̄:\n",
+        ):
+            with self.subTest(source=source):
+                result = compile_source(source)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("barred alias is deduced automatically from its base name via N.Counter",
+                              result.stdout.decode())
+
     def test_structure_overloads(self):
         source = AXES + """
 structure Foo as ℤ
@@ -329,8 +413,9 @@ dynamize Field as ℱ
 """ + HALT + """
 private function verify : σ :=
     (fun (_ : N.Equal σ r̄ (Spin.mk (↓) (↺))) => r̄) (N.refl σ r̄)
-""")
+""", audit=True)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
+        self.assertIn("all within the allowlist []", result.stdout.decode())
 
     def test_invalid_states(self):
         for source, diagnostic in [
@@ -393,7 +478,7 @@ dynamize Primitive as θ
         self.assertIn("does not refer to", result.stdout.decode())
 
     def test_static_and_neutral_start(self):
-        result = compile_source(PRIMITIVE + """
+        result = compile_source(PRIMITIVE.split("dynamize")[0] + """
 dynamize Primitive as ℙ
     with ↑ and ∅ as P
 

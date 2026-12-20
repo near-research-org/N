@@ -44,7 +44,7 @@ private def asciiFile := "Standard/String/ASCII.lean"
 private def processFile := "Standard/Process.lean"
 private def standardFiles := ["Standard/Model.lean", "Standard/IO.lean", processFile,
   "Standard/QByte.lean", asciiFile]
-private def defaultFiles := verifierFile :: axesFile :: "Langlands/Calculus.lean" :: "Langlands/Lattice.lean" :: "Langlands/Tensors.lean" :: "Langlands/Trigonometry.lean" :: "Experimental/Hello.lean" :: standardFiles
+private def defaultFiles := verifierFile :: axesFile :: "Langlands/Calculus.lean" :: "Langlands/Lattice.lean" :: "Langlands/Primes.lean" :: "Langlands/Tensors.lean" :: "Langlands/Trigonometry.lean" :: "Experimental/Hello.lean" :: standardFiles
 
 /-- Format a source position for diagnostics. -/
 private def fmtPos (ictx : InputContext) (stx : Syntax) : String :=

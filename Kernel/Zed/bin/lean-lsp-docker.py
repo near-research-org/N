@@ -214,6 +214,7 @@ STATE_PAIR = re.compile(rf"({STATE_NAME})\s+and\s+({STATE_NAME})")
 # Each alias carries its observed axes and its *named* successor. The two
 # neutral crossings can have equal axes and different successors.
 Transitions = dict[str, tuple[State, str]]
+COUNTER = str.maketrans("↑↓↻↺", "↓↑↺↻")
 
 
 def record_cycle(lines: list[str], transitions: Transitions) -> None:
@@ -239,10 +240,13 @@ def record_cycle(lines: list[str], transitions: Transitions) -> None:
         if expected != [f"{p} and {e}" for p, e in states[1:]]:
             return
     names = [name for _, name, _ in entries]
-    if len(set(names)) != len(names) or any(name in transitions for name in names):
+    if len(set(names)) != len(names) or any(name.endswith("̄") or name in transitions for name in names):
         return
     for (_, name, state), (_, successor, _) in zip(entries, entries[1:] + entries[:1]):
         transitions[name] = state, successor
+        if not any(p in "→←" for p, _ in states):
+            p, e = state
+            transitions[name + "̄"] = (p.translate(COUNTER), e.translate(COUNTER)), successor + "̄"
 
 
 def named_cycle(start: tuple[str, str], transitions: Transitions) -> list[str]:

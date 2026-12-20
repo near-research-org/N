@@ -16,7 +16,7 @@ ROOT = STUDIO.parent
 TEMP = ROOT / 'Flake/Lean/.lake/studio-scratch'
 HELLO = 'Experimental/Hello.lean'
 TRIG = 'Langlands/Trigonometry.lean'
-EXPECTED = [HELLO, 'Langlands/Calculus.lean', 'Langlands/Lattice.lean', 'Langlands/Tensors.lean', TRIG, 'Standard/Model.lean', 'Standard/IO.lean', 'Standard/Process.lean',
+EXPECTED = [HELLO, 'Langlands/Calculus.lean', 'Langlands/Lattice.lean', 'Langlands/Primes.lean', 'Langlands/Tensors.lean', TRIG, 'Standard/Model.lean', 'Standard/IO.lean', 'Standard/Process.lean',
             'Standard/QByte.lean', 'Standard/String/ASCII.lean', 'Kernel/N.lean']
 
 
@@ -128,8 +128,8 @@ import N
 dynamize Wave as σ
 with ↑ and ↻ as cos
 then ─ and ↻ as sin
-then ↓ and ↻ as cos̄
-and ─ and ↻ as sin̄
+then ↓ and ↻ as cos'
+and ─ and ↻ as sin'
 """
         result = self.request('/api/format', dict(code=messy))
         self.assertTrue(result['ok'])
@@ -139,8 +139,8 @@ import N
 dynamize Wave as  σ
     with    ↑ and ↻ as cos
     then    ─ and ↻ as sin
-    then    ↓ and ↻ as cos̄
-     and    ─ and ↻ as sin̄
+    then    ↓ and ↻ as cos'
+     and    ─ and ↻ as sin'
 """)
 
     def verified(self, route, path):

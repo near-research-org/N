@@ -117,13 +117,18 @@ private def emitProduct (p : Program) (owner : Name) (fs : Array Sugar.FieldInfo
     let ft := ctype f.owner
     code := code ++ s!"    {ft} {x};\n"
     if (lookup p.products f.owner).isSome then
-      tests := tests.push s!"{ft}_valid(s.{x})"
+      tests := tests.push s!"{ft}_valid(s.{x}, counter)"
       equal := equal.push s!"{ft}_equal(a.{x}, b.{x})"
     else
       unless (lookup p.axes f.owner).isSome do
         throw <| IO.userError s!"unknown field type {f.owner} in {owner}"
       if let some pin := f.pin then
-        tests := tests.push s!"s.{x} == {← p.selector f.owner (mkConst pin)}"
+        let fixed ← p.selector f.owner (mkConst pin)
+        if (lookup p.axes f.owner).any (·.size == 3) then
+          let opposite ← p.selector f.owner (mkApp (mkConst ``N.Counter) (mkConst pin))
+          tests := tests.push s!"s.{x} == (counter ? {opposite} : {fixed})"
+        else
+          tests := tests.push s!"s.{x} == {fixed}"
       else
         tests := tests.push s!"{ft}_glyph(s.{x}) != NULL"
       equal := equal.push s!"a.{x} == b.{x}"
@@ -133,7 +138,7 @@ private def emitProduct (p : Program) (owner : Name) (fs : Array Sugar.FieldInfo
     equal := equal.push "a.phase == b.phase"
   code := code ++ "} " ++ t ++ ";\n\n"
   code := code ++ lines [
-    s!"bool {t}_valid({t} s) " ++ "{", s!"    return {conjunction tests};", "}", "",
+    s!"bool {t}_valid({t} s, bool counter) " ++ "{", "    (void)counter;", s!"    return {conjunction tests};", "}", "",
     s!"bool {t}_equal({t} a, {t} b) " ++ "{", s!"    return {conjunction equal};", "}", ""]
   return code
 
@@ -207,6 +212,7 @@ private def emitRows (p : Program) (o : Sugar.Orbit) (parts : Array Part) : IO S
       let mut phase := fields[axis]!
       if i != 0 then phase := phases[j]!
       else if let some e := entry then phase := e.phase
+      else if o.counter && axis == 1 then phase := Sugar.counterTurnaroundPhase phase
       else if (lookup p.axes fs[axis]!.owner).any (·.size == 3) then
         phase := mkApp (mkConst ``N.initialPhase) phase
       next := next.push (mkApp2 (mkConst ``N.tick) direction phase)
@@ -277,7 +283,7 @@ private def emitRunner (p : Program) (o : Sugar.Orbit) (i : Nat) : IO String := 
     s!"            s = {t}_step(s);",
     "            fputs(\" → \", stdout);",
     "        }",
-    s!"        if (!{t}_valid(s) || !{t}_equal(s, expected[i])) return false;"] ++
+    s!"        if (!{t}_valid(s, {o.counter}) || !{t}_equal(s, expected[i])) return false;"] ++
     printRow parts ++ "    }\n" ++ (← terminal p o parts) ++ "    return true;\n}\n\n"
 
 -- Rebuild a canonical ternary octet for comparison with the replayed term.

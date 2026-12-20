@@ -187,9 +187,6 @@ private def barredId (stx : Lean.Syntax) : Lean.Ident :=
 /-- Refer to the same state in ordinary terms. -/
 syntax:max (name := barredTerm) ident noWs "̄" : term
 
-/-- Preserve the literal macron in the declaration name. -/
-@[macro barredTerm] def expandBarred : Lean.Macro := fun stx => pure (barredId stx)
-
 /-- Initial-state tuple in `dynamize ... with <v1> and <v2> ...`. -/
 declare_syntax_cat sugarDynInitTuple
 
@@ -836,6 +833,41 @@ private def axisGlyph? (ty : Expr) (glyph : Name) : TermElabM (Option Name) := d
   let scopedId := axis ++ glyph
   return if (← getEnv).contains scopedId then some scopedId else none
 
+open Lean in
+/-- A named state remembers its phase even when the visible selector is neutral. -/
+structure NamedState where
+  /-- Elaborated polarity and evolution. -/
+  fields : Array Expr
+  /-- Full phase at the alias declaration. -/
+  phase : Expr
+  /-- Resolved declaration for the other direction, also across module boundaries. -/
+  opposite : Name
+
+open Lean in
+/-- Index state information by resolved declaration name. -/
+initialize stateAliases : SimplePersistentEnvExtension (Name × NamedState) (NameMap NamedState) ←
+  let add := fun (m : NameMap NamedState) (e : Name × NamedState) => m.insert e.1 e.2
+  registerSimplePersistentEnvExtension { addEntryFn := add, addImportedFn := mkStateFromImportedEntries add {} }
+
+-- Resolve a macron through its base declaration, even in the presence of a literal lookalike.
+private def counterKey (base : Lean.Name) : Lean.Name := base.appendAfter "̄"
+
+open Lean Elab Term in
+private def elabStateId (id : Ident) (expected : Option Expr) : TermElabM Expr := do
+  if let .str ns last := id.getId then
+    if last.endsWith "̄" then
+      let base := Name.str ns (last.dropEnd 1).toString
+      if let [(key, [])] ← resolveGlobalName base then
+        if let some entry := (stateAliases.getState (← getEnv)).find? key then
+          return Lean.mkConst entry.opposite
+      throwErrorAt id "unknown identifier {id}: no deduced N.Counter state"
+  elabTerm id expected
+
+open Lean Elab Term in
+/-- Ordinary terms use the same deduced states as river rows. -/
+@[term_elab barredTerm] def elabBarred : TermElab := fun stx expected =>
+  elabStateId (barredId stx) expected
+
 open Lean Elab Term Meta in
 /-- Elaborate a constructor tuple with the exact number and types of fields. -/
 elab "sugarTuple% " ctor:ident "[" args:ident,* "]" : term => do
@@ -848,7 +880,7 @@ elab "sugarTuple% " ctor:ident "[" args:ident,* "]" : term => do
     if #["↑", "─", "↓", "↻", "∅", "↺", "→", "←"].any (Name.mkSimple · == arg.getId) then
       if let some scopedId ← axisGlyph? field arg.getId then
         id := mkIdentFrom arg scopedId
-    let v ← elabTerm id none
+    let v ← elabStateId id none
     let actual ← inferType v
     unless ← withReducible (isDefEq actual field) do
       throwErrorAt arg "`dynamize` type mismatch: {arg} has type {actual}, expected {field}"
@@ -900,34 +932,45 @@ private def traceAxes (fields : Array Expr) (pins : Array (Option Name)) :
   unless ← isEvolution right do throwError "expected an evolution channel"
   return (left, right)
 
-open Lean in
-/-- A named state remembers its phase even when the visible selector is neutral. -/
-structure NamedState where
-  /-- Elaborated polarity and evolution. -/
-  fields : Array Expr
-  /-- Full phase at the alias declaration. -/
-  phase : Expr
-
-open Lean in
-/-- Index state information by resolved declaration name. -/
-initialize stateAliases : SimplePersistentEnvExtension (Name × NamedState) (NameMap NamedState) ←
-  let add := fun (m : NameMap NamedState) (e : Name × NamedState) => m.insert e.1 e.2
-  registerSimplePersistentEnvExtension { addEntryFn := add, addImportedFn := mkStateFromImportedEntries add {} }
+open Lean Elab Term Meta in
+/-- Keep the nominal axis on the result of Counter, whose kernel type is Ternary. -/
+private def counterAxis (x : Expr) : TermElabM Expr := do
+  let axis ← inferType x
+  unless ← isDefEq axis (Lean.mkConst ``N.Ternary) do return x
+  let typed := mkLambda `x .default axis (mkBVar 0)
+  return mkApp typed (mkApp (Lean.mkConst ``N.Counter) x)
 
 open Lean Elab Command in
-/-- Recover the phase at this alias's offset from the checked initial row. -/
+/-- Replay the offset from each opening state so the two neutral crossings
+remain distinct even when the direction is reversed. -/
 elab "sugarRecord% " id:ident "[" start:term "]" offset:num : command => do
   let n ← resolveGlobalConstNoOverload id
   let .defnInfo info ← getConstInfo n | throwErrorAt id "expected a state definition"
-  let phase ← liftTermElabM do
+  let fields := info.value.consumeMData.getAppArgs
+  let name := counterKey n
+  let (entry, opposite) ← liftTermElabM do
     let state ← Term.elabTerm start none
-    let (p, e) ← traceAxes state.consumeMData.getAppArgs (← pinsFor state)
-    let mut phase ← initialPhase p
-    for _ in [:offset.getNat] do
-      phase := mkApp2 (Lean.mkConst ``N.tick) e phase
-    return phase
-  let entry : NamedState := ⟨info.value.consumeMData.getAppArgs, phase⟩
-  modifyEnv fun env => stateAliases.addEntry env (n, entry)
+    let pins ← pinsFor state
+    let (p, e) ← traceAxes state.consumeMData.getAppArgs pins
+    let phaseAt := fun p e => do
+      let mut phase ← initialPhase p
+      for _ in [:offset.getNat] do
+        phase := mkApp2 (Lean.mkConst ``N.tick) e phase
+      return phase
+    let entry : NamedState := ⟨fields, ← phaseAt p e, name⟩
+    let inverted ← fields.mapM counterAxis
+    let (_, direction) ← traceAxes inverted pins
+    -- A four-phase selector already carries the full phase and is not ternary.
+    let phase ← if ← Meta.isDefEq (← Meta.inferType p) (Lean.mkConst ``N.Phase) then
+        pure entry.phase
+      else if let #[some _, none] := pins then
+        pure (mkApp (Lean.mkConst ``N.halfTurn) entry.phase)
+      else phaseAt (← counterAxis p) direction
+    let opposite : NamedState := ⟨inverted, phase, n⟩
+    return (entry, opposite)
+  let value := mkAppN info.value.consumeMData.getAppFn opposite.fields
+  liftCoreM <| addDecl (.defnDecl { info with name, value, all := [name] }) (forceExpose := true)
+  modifyEnv fun env => stateAliases.addEntry (stateAliases.addEntry env (n, entry)) (name, opposite)
 
 open Lean Elab Term Meta in
 /-- Check imported alias metadata against the actual state definition. -/
@@ -983,12 +1026,27 @@ private def checkTick (expected actual : Expr) : TermElabM TraceCheck := do
     throwError "invalid `dynamize` step: expected one tick with unchanged direction, got {actual}"
   return ⟨← inferType expected, expected, actual⟩
 
+open Lean in
+/-- A pinned turnaround advances with an implicit positive tick in both traces.
+Inversion shifts it by two phases, including at a neutral opening. -/
+def counterTurnaroundPhase (inverted : Expr) : Expr :=
+  mkApp (Lean.mkConst ``N.halfTurn) (mkApp (Lean.mkConst ``N.initialPhase)
+    (mkApp (Lean.mkConst ``N.Counter) inverted))
+
+open Lean Elab Term in
+private def openingPhase (p : Expr) (named : Option Expr) (pins : Array (Option Name))
+    (counter : Bool) : TermElabM Expr := do
+  if let some phase := named then return phase
+  if counter then
+    if let #[some _, none] := pins then return counterTurnaroundPhase p
+  initialPhase p
+
 open Lean Elab Term Meta in
 /-- Track the full phase of each component. Only project to polarity when
 checking a visible row. Closure compares the phases themselves. -/
-elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]" "[" direct:term,* "]" : term => do
-  let stateType ← elabType ty
-  let kType ← elabType k
+private def checkTrace (kType : Expr) (coupled : Bool)
+    (rows : Array (Syntax × Expr × Option Expr)) (direct : Option (Syntax × Expr))
+    (counter := false) : TermElabM Expr := do
   let mut states := #[]
   let mut checks : Array TraceCheck := #[]
   let mut start := #[]
@@ -996,11 +1054,8 @@ elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]"
   let mut channels := #[]
   let mut halted : Array Expr := #[]
   let neutral := Lean.mkConst ``N.neutral
-  for row in rows.getElems do
-    let `(sugarTraceRow| $state:term $[as $output:term]?) := row
-      | throwErrorAt row "invalid trace row"
-    let value ← elabTermEnsuringType state stateType
-    let parts := if coupled.getNat == 0 then #[value] else value.consumeMData.getAppArgs
+  for (row, value, output) in rows do
+    let parts := if coupled then value.consumeMData.getAppArgs else #[value]
     let initial := states.isEmpty
     if !initial && (← next.zip start |>.allM fun (x, y) => isDefEq x y) then
       if states.size > 1 then throwErrorAt row "cannot continue after cycle closure"
@@ -1013,13 +1068,13 @@ elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]"
       let pins ← pinsFor part
       for pin in pins, actual in fields do
         if let some key := pin then
-          let expected := Lean.mkConst key
+          let expected ← if counter then counterAxis (Lean.mkConst key) else pure (Lean.mkConst key)
           unless ← isDefEq expected actual do
             throwErrorAt row "pinned field must remain {expected}, got {actual}"
           checks := checks.push ⟨← inferType expected, expected, actual⟩
       let (p, e) ← withRef row (traceAxes fields pins)
       if initial then
-        start := start.push (← named.getDM (initialPhase p))
+        start := start.push (← openingPhase p named pins counter)
         channels := channels.push e
       else
         checks := checks.push (← withRef row (checkTick channels[i]! e))
@@ -1033,8 +1088,7 @@ elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]"
     next := current.zipWith
       (fun phase e => mkApp2 (Lean.mkConst ``N.tick) e phase) channels
     states := states.push value
-    if let some output := output then
-      let obs ← elabTerm output none
+    if let some obs := output then
       if let some channel := obs.consumeMData.getAppArgs.back? then
         if (← isEvolution channel) && (← isDefEq channel neutral) then
           halted ← withRef row (checkedHalt value obs false)
@@ -1042,18 +1096,18 @@ elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]"
       -- An unannotated pair of explicit tuples observes their combined evolution.
       let result := mkApp2 (Lean.mkConst ``N.combine) channels[0]! channels[1]!
       if ← isDefEq result neutral then halted := #[result]
-  if let #[stop] := direct.getElems then
+  if let some (stop, obs) := direct then
     unless halted.isEmpty && !(← channels.allM (isDefEq · neutral)) do
       throwErrorAt stop "`dynamize` cannot continue after a static halt (∅)"
-    halted ← withRef stop (checkedHalt states.back! (← elabTerm stop none) true)
+    halted ← withRef stop (checkedHalt states.back! obs true)
   if halted.isEmpty then
     for phase in next, first in start do
       unless ← isDefEq phase first do
         if states.size == 1 then
           if let #[some _, none] ← pinsFor states[0]! then
-            throwErrorAt rows.getElems[0]! "pinned first axis requires a complete turnaround cycle"
-          throwErrorAt rows.getElems[0]! movingSingletonError
-        throwErrorAt rows.getElems.back! "`dynamize` cycle is not closed: the final tick must return to the first row"
+            throwErrorAt rows[0]!.1 "pinned first axis requires a complete turnaround cycle"
+          throwErrorAt rows[0]!.1 movingSingletonError
+        throwErrorAt rows.back!.1 "`dynamize` cycle is not closed: the final tick must return to the first row"
       checks := checks.push ⟨Lean.mkConst ``N.Phase, phase, first⟩
     if ← channels.allM (isDefEq · neutral) then halted := channels
   let mut trace ← withLocalDeclD `k kType fun f => mkLambdaFVars #[f] (mkAppN f states)
@@ -1065,6 +1119,19 @@ elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]"
     let build := mkLambda `x .default axis (mkLambda `y .default axis trace)
     trace := mkApp6 (Lean.mkConst ``N.closed) axis x y proof kType build
   return trace
+
+open Lean Elab Term in
+/-- Elaborate source rows before running the common witness builder. -/
+elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]" "[" direct:term,* "]" : term => do
+  let stateType ← elabType ty
+  let kType ← elabType k
+  let values ← rows.getElems.mapM fun (row : TSyntax `sugarTraceRow) => do
+    let `(sugarTraceRow| $state:term $[as $output:term]?) := row
+      | throwErrorAt row "invalid trace row"
+    let value ← elabTermEnsuringType state stateType
+    return (row.raw, value, ← output.mapM (elabTerm · none))
+  let stop ← direct.getElems[0]?.mapM fun (t : Term) => do return (t.raw, ← elabTerm t none)
+  checkTrace kType (coupled.getNat != 0) values stop
 
 open Lean in
 /-- A trace is indexed by its actual kernel witness. The rows and halt predicates
@@ -1084,6 +1151,8 @@ structure Orbit where
   halts : Array Expr
   /-- Explicit final result, if supplied. -/
   observation : Option Expr
+  /-- Generated traces check the Counter image of each fixed selector. -/
+  counter : Bool
 
 open Lean in
 /-- Preserve trace order in the compiled module. -/
@@ -1105,6 +1174,89 @@ partial def traceBody (value : Expr) : Option (Array Expr × Array Expr) := do
   guard (body.isLambda && body.bindingBody!.getAppFn == .bvar 0)
   return (body.bindingBody!.getAppArgs, halts.reverse)
 
+-- A closed trace is determined by the starting phases and constant directions.
+-- Rotate the whole product together so relative component phases are preserved.
+private abbrev OrbitSignature := Array (Nat × Nat)
+
+open Lean in
+private initialize orbitSignatures : SimplePersistentEnvExtension (Name × OrbitSignature)
+    (NameMap (Array OrbitSignature)) ←
+  let add := fun (m : NameMap (Array OrbitSignature)) e => m.insert e.1 ((m.getD e.1 #[]).push e.2)
+  registerSimplePersistentEnvExtension { addEntryFn := add, addImportedFn := mkStateFromImportedEntries add {} }
+
+open Lean Elab Term Meta in
+private def phaseNumber (p : Expr) : TermElabM Nat := do
+  let mut phase := Lean.mkConst ``N.origin
+  for i in [:4] do
+    if ← isDefEq p phase then return i
+    phase := mkApp (Lean.mkConst ``N.quarterTurn) phase
+  throwError "invalid phase {p}"
+
+open Lean Elab Term in
+private def orbitSignature (parts : Array Expr) (counter : Bool) : TermElabM OrbitSignature := do
+  let mut signature := #[]
+  let mut shift := none
+  for part in parts do
+    let (fields, named) ← stateFields part
+    let pins ← pinsFor part
+    let (p, e) ← traceAxes fields pins
+    if let #[some _, none] := pins then
+      -- The stationary coordinate distinguishes opposite pinned turnarounds.
+      if ← Meta.isDefEq (← Meta.inferType fields[0]!) (Lean.mkConst ``N.Ternary) then
+        signature := signature.push (← phaseNumber (← initialPhase fields[0]!), 0)
+    let phase ← phaseNumber (← openingPhase p named pins counter)
+    let step ← phaseNumber (mkApp2 (Lean.mkConst ``N.tick) e (Lean.mkConst ``N.origin))
+    if shift.isNone && step != 0 then shift := some (phase * step)
+    signature := signature.push (phase, step)
+  return signature.map fun (phase, step) => ((phase + 4 - (shift.getD 0 * step) % 4) % 4, step)
+
+open Lean Elab Term Meta in
+/-- Invert each ternary selector. A legacy four-phase component instead traverses
+its original phase rows backwards when its evolution is inverted. -/
+private def counterRows (o : Orbit) : TermElabM (Array Expr × Array (Nat × Name)) := do
+  let parts := o.rows.map fun row => if o.coupled then row.consumeMData.getAppArgs else #[row]
+  let mut legacy := #[]
+  for part in parts[0]! do
+    let (fields, _) ← stateFields part
+    legacy := legacy.push (← isDefEq (← inferType fields[0]!) (Lean.mkConst ``N.Phase))
+  let aliases := stateAliases.getState (← getEnv)
+  let mut rows := #[]
+  for row in o.rows, i in [:o.rows.size] do
+    let mut inverted := #[]
+    for reverse in legacy, j in [:legacy.size] do
+      let index := if reverse then (o.rows.size - i) % o.rows.size else i
+      let part := parts[index]![j]!.consumeMData
+      if let some key := part.constName? then
+        let some entry := aliases.find? key | throwError "unregistered state alias {key}"
+        inverted := inverted.push (Lean.mkConst entry.opposite)
+      else
+        inverted := inverted.push (mkAppN part.getAppFn (← part.getAppArgs.mapM counterAxis))
+    rows := rows.push (if o.coupled then mkAppN row.consumeMData.getAppFn inverted else inverted[0]!)
+  let labels := o.labels.map fun (i, name) =>
+    (if legacy[0]! then (o.rows.size - i) % o.rows.size else i, counterKey name)
+  return (rows, labels)
+
+open Lean Elab Command in
+/-- Issue a second kernel declaration through the same tick and closure checks.
+Only complete moving cycles have an opposite cycle, never a halt observation. -/
+private def registerOrbit (o : Orbit) (info : DefinitionVal) (ref : Syntax) : CommandElabM Unit := do
+  unless o.halts.isEmpty do
+    modifyEnv fun env => orbits.addEntry env o
+    return
+  let (rows, labels) ← liftTermElabM (counterRows o)
+  let parts := fun (row : Expr) => if o.coupled then row.consumeMData.getAppArgs else #[row]
+  let opposite ← liftTermElabM (orbitSignature (parts rows[0]!) true)
+  if ((orbitSignatures.getState (← getEnv)).getD o.owner #[]).contains opposite then
+    throwErrorAt ref "redundant dual orbit: already deduced automatically from the forward orbit via N.Counter"
+  let signature ← liftTermElabM (orbitSignature (parts o.rows[0]!) false)
+  let value ← liftTermElabM <| checkTrace info.type.consumeMData.appArg! o.coupled
+    (rows.map fun row => (ref, row, none)) none (counter := true)
+  let name := counterKey o.witness
+  liftCoreM <| addDecl (.defnDecl { info with name, value, all := [name] }) (forceExpose := true)
+  let dual := { o with witness := name, rows, labels, observation := none, counter := true }
+  modifyEnv fun env => orbitSignatures.addEntry (orbits.addEntry (orbits.addEntry env o) dual)
+    (o.owner, signature)
+
 open Lean Elab Command in
 /-- Index a checked witness after its named rows are defined. -/
 elab "sugarOrbit% " id:ident ty:ident flag:num "[" ids:ident,* "]" "[" offsets:num,* "]"
@@ -1119,13 +1271,20 @@ elab "sugarOrbit% " id:ident ty:ident flag:num "[" ids:ident,* "]" "[" offsets:n
     return (key, output)
   let names ← ids.getElems.mapM resolveGlobalConstNoOverload
   let labels := (offsets.getElems.map (·.getNat)).zip names
-  let entry : Orbit := ⟨witness, owner, flag.getNat != 0, rows, labels, halts, observation⟩
-  modifyEnv fun env => orbits.addEntry env entry
+  let entry : Orbit := ⟨witness, owner, flag.getNat != 0, rows, labels, halts, observation, false⟩
+  registerOrbit entry info ty
+
+private def barredAliasError : String :=
+  "barred alias is deduced automatically from its base name via N.Counter"
+
+private def checkAlias (id : Lean.Ident) : Lean.MacroM Unit := do
+  if id.getId.getString!.endsWith "̄" then
+    Lean.Macro.throwErrorAt id barredAliasError
 
 /-- Trait-like `dynamize <Type> with <v1> and <v2> [, [and with] <v3> and <v4>]*:` block
 with indented step rows (`─ and ↻` or `→ ↻, → ↻`). A coupled row can append
 `as → ↻` to bind a typed observation as `output<i>` at zero-based row i.
-Single states may name identifiers, barred identifiers or the identities `0`, `1`, `1̄`.
+Single states may name identifiers or the identities `0`, `1`. Their barred forms are deduced.
 A pair of aliases supplies both
 fields directly, with an optional final `─ and ∅` checked against the preceding pair.
 
@@ -1167,6 +1326,8 @@ elab_rules : command
     let coupled ← hasComponent 0
     -- A single tuple of state symbols applies the outer constructor directly.
     let flat := coupled && numComponents == 1 && (← hasComponent 1)
+    let firstAlias ← initialAlias.mapM fun a => return (← dynAtomToIdentAndKey a).1
+    if let some id := firstAlias then checkAlias id
     if initialAlias.isSome && coupled then
       Lean.Macro.throwErrorAt init0 "only a single state can introduce a row alias"
     if coupled && !flat then
@@ -1190,7 +1351,6 @@ elab_rules : command
     let mut stepRows : Array (Array (Array (Lean.Ident × String))) := #[]
     let mut outputs : Array (Option Lean.Term) := #[none]
     let initKeys := initTuples.map (·.map Prod.snd)
-    let firstAlias ← initialAlias.mapM fun a => return (← dynAtomToIdentAndKey a).1
     let mut aliases := #[firstAlias]
     let mut direct : Array Lean.Term := #[]
     for r in rows, index in [:rows.size] do
@@ -1207,6 +1367,7 @@ elab_rules : command
         let mut alias := none
         if let some args := output then
           let #[id] := args | Lean.Macro.throwErrorAt r "expected a single state alias"
+          checkAlias id
           alias := some id
         aliases := aliases.push alias
         outputs := outputs.push none
@@ -1556,18 +1717,33 @@ syntax many1(colGt "with" sugarDynStepRow) : sugarVerticalSteps
 /-- Explicitly mark the last step in a sequence. -/
 syntax many(colGt "then" sugarDynStepRow) colGt "and" sugarDynStepRow : sugarVerticalSteps
 
+/-- A vertical header selects a product type or names its opening state. -/
+declare_syntax_cat sugarDynName
+/-- Existing aliases and indexed structure overloads. -/
+syntax sugarAxis : sugarDynName
+/-- Parse a barred header to provide the same diagnostic as a barred row. -/
+syntax ident noWs "̄" : sugarDynName
+
+open Lean Elab Command in
+private def namesType (id : Ident) : CommandElabM Bool := do
+  let candidates ← resolveGlobalName id.getId
+  liftTermElabM <| candidates.anyM fun (key, projections) => do
+    unless projections.isEmpty do return false
+    Meta.isType (← Meta.mkConstWithFreshMVarLevels key)
+
 /-- Vertical traces use the first row as input to the existing typed trace checker. -/
 syntax (name := dynamizeRiver)
-  withPosition(declModifiers "dynamize " ident (" as " sugarAxis)? ":"?
+  withPosition(declModifiers "dynamize " ident (" as " sugarDynName)? ":"?
     colGt "with" sugarDynInitTuple (sugarDynSeparator sugarDynInitTuple)*
     (colGt " as " colGt sugarDynAtom)? (colGt sugarVerticalSteps)?) : command
 
 open Lean Elab Command in
 elab_rules : command
-  | `($mods:declModifiers dynamize $name:ident $[as $aliasName:sugarAxis]? $[:]?
+  | `($mods:declModifiers dynamize $name:ident $[as $aliasName:sugarDynName]? $[:]?
         with $first:sugarDynInitTuple $[$sep:sugarDynSeparator $rest:sugarDynInitTuple]*
         $[as $initialAlias:sugarDynAtom]? $[$steps:sugarVerticalSteps]?) => do
-    let aliasName := aliasName.map axisId
+    let aliasName := aliasName.map fun a =>
+      if a.raw[0].isIdent then barredId a else axisId ⟨a.raw[0]⟩
     let rows ← if let some steps := steps then
         match steps with
         | `(sugarVerticalSteps| $[with $_:sugarDynStepRow]*) =>
@@ -1576,20 +1752,25 @@ elab_rules : command
           pure (rows.push last)
         | _ => throwErrorAt steps "expected vertical `dynamize` steps"
       else pure #[]
+    let mut ty := name
+    let mut initialAlias := initialAlias
     if let some aliasId := aliasName then
-      if (← resolveGlobalName aliasId.getId).isEmpty then
-        -- Derive the arity from the declared product, never from unchecked input.
+      liftMacroM (checkAlias aliasId)
+      if ← namesType aliasId then
+        checkProductAlias name aliasId
+        ty := aliasId
+      else if (← resolveGlobalName (name.getId ++ `__c0)).any (·.2.isEmpty) then
+        -- Coupled products cannot introduce row aliases. Keep their constructor links.
         let components ← liftTermElabM do
-          let links ← resolveGlobalName (name.getId ++ `__c0)
-          unless links.any (fun (_, projections) => projections.isEmpty) do return 0
           let ctor ← Term.elabTerm (mkIdentFrom name (name.getId ++ `mk)) none
           return (← Meta.inferType ctor).getForallArity
         expandBlock mods fun mods => do
           let isPrivate := !mods.raw[2].isNone && mods.raw[2][0].getKind == `Lean.Parser.Command.private
           return mkNullNode (← productAlias isPrivate aliasId name components)
+        ty := aliasId
       else
-        checkProductAlias name aliasId
-    let ty := aliasName.getD name
+        if initialAlias.isSome then throwErrorAt aliasId "opening state already has an alias"
+        initialAlias := some (← `(sugarDynAtom| $aliasId:ident))
     let cmd ← `(command|
       $mods:declModifiers dynamize $ty:ident with
         $first:sugarDynInitTuple $[$sep:sugarDynSeparator $rest:sugarDynInitTuple]* $[as $initialAlias:sugarDynAtom]? :
