@@ -129,6 +129,57 @@ dynamize Process as out
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "Two plus two")
 
+    def test_reversible_product(self):
+        source = """prelude
+import Standard.String.ASCII
+
+structure Tape
+    with Cell as ─
+     and Drive as ε
+
+dynamize Tape
+    with ↑Tape ␣ data and ↻
+    then ───── ─ ──── and ∅
+     and ↓Tape ␣ data and ↺
+"""
+        for visibility in ("", "private "):
+            with self.subTest(visibility=visibility):
+                code = compile_source(source.replace("structure Tape", visibility + "structure Tape"))
+                result = execute(code)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, "Tape data")
+
+    def test_reversible_overload_with_custom_axes(self):
+        family = """prelude
+import N
+
+enumerate Buffer as β
+    with Full as ↑
+      or Free as ─
+     and Empty as ↓
+
+enumerate Flow as ∇
+    with Send as ↻
+      or Wait as ∅
+     and Receive as ↺
+
+structure Channel as C with Slot as β
+structure Channel as C² with Slot as β and Direction as ∇
+"""
+        code = compile_source("""prelude
+import Family
+import Standard.String.ASCII
+
+dynamize Channel as C²
+    with ↑Cross ␣ over and ↻
+    then ────── ─ ──── and ∅
+     and ↓Cross ␣ over and ↺
+""", dependency=family)
+        self.assertIn("const int axis[] = { N_Flow_Send, N_Flow_Wait, N_Flow_Receive };", code)
+        result = execute(code)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "Cross over")
+
     def test_local_trace_with_imported_names(self):
         result = execute(compile_source("""prelude
 import Standard.Model

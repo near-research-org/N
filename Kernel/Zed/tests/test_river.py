@@ -55,7 +55,7 @@ HALT = """dynamize Field as ℱ
 """
 
 
-def compile_source(source):
+def compile_source(source, *, audit=False):
     formatted = subprocess.check_output([sys.executable, "-B", str(FORMATTER)],
                                         input=source.encode())
     workdir = "/workspace/N/Flake/Lean"
@@ -63,12 +63,17 @@ def compile_source(source):
     prefix = [] if local else ["docker", "exec", "-i", "-w", workdir, "n-dev"]
     return subprocess.run(
         [*prefix, "env", "-u", "GIT_DIR", "-u", "GIT_WORK_TREE", "sh", "-ec",
-         """file=$(mktemp /tmp/RiverXXXXXX.lean)
-         trap 'rm -f "$file"' EXIT
+         """work=$(mktemp -d)
+         trap 'rm -rf "$work"' EXIT
+         file="$work/River.lean"
          cat > "$file"
-         lake env lean --trust=0 -DwarningAsError=true -DautoImplicit=false "$file"
+         lake env lean --trust=0 -DwarningAsError=true -DautoImplicit=false \
+             -R "$work" -o "$work/River.olean" "$file"
          lake lint -- "$file"
-         """],
+         if [ "$1" = audit ]; then
+             LEAN_PATH="$work:${LEAN_PATH:-}" lake env axiom-audit --root River --modules River --allow=
+         fi
+         """, "sh", "audit" if audit else ""],
         cwd=workdir if local else None, input=formatted, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
     )
 
@@ -117,6 +122,54 @@ private function checkOff : Switch :=
     (fun (_ : N.Equal Switch Switch.Off (N.flip Switch.On)) => Switch.Off) (N.refl Switch Switch.Off)
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_reversible_product(self):
+        source = """prelude
+import Standard.String.ASCII
+
+structure Tape as T
+    with Cell as ─
+     and Drive as ε
+
+dynamize Tape as T
+    with ↑Tape ␣ data and ↻
+    then ───── ─ ──── and ∅
+     and ↓Tape ␣ data and ↺
+"""
+        for axis in ("─", "θ"):
+            with self.subTest(axis=axis):
+                result = compile_source(source.replace("Cell as ─", f"Cell as {axis}"), audit=True)
+                self.assertEqual(result.returncode, 0, result.stdout.decode())
+                self.assertIn("all within the allowlist []", result.stdout.decode())
+
+        unrelated = source.replace("dynamize Tape as T", """structure Other as O with Cell as ─ and Drive as ε
+
+dynamize Tape as O""")
+        result = compile_source(unrelated)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("does not refer to Tape", result.stdout.decode())
+
+    def test_reversible_layout_errors(self):
+        for fields, error in (
+            ("Cell as θ", "exactly two fields"),
+            ("Cell as ε and Drive as ε", "polarity axis"),
+            ("Cell as ↑ and Drive as ε", "pinned to neutral"),
+            ("Cell as θ and Drive as θ", "evolution axis"),
+            ("Cell as θ and Drive as ∅", "evolution field must be unpinned"),
+        ):
+            with self.subTest(fields=fields):
+                result = compile_source(f"""prelude
+import Standard.String.ASCII
+
+structure Tape with {fields}
+
+dynamize Tape
+    with ↑A and ↻
+    then ── and ∅
+     and ↓A and ↺
+""")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stdout.decode())
 
     def test_process_requires_verified_ascii(self):
         source = """prelude

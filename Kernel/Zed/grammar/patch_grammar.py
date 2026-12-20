@@ -15,6 +15,7 @@ Updates:
    - `enumerate <Name> [as <Alias>]:` (`<Word>+ as <Sym>` or `<Sym>`)
    - `structure <Name> [as <Alias>]:` (`<Word>+ as <TypeSym|ValueGlyph>` or `<TypeSym>`)
    - `recurse <Name> [as <Alias>]:` (`A ⇄ B`, `A ⇅ B`, `A ↔ B`, `A ↕ B`, or `A`)
+   - `dynamize <Type> [as <Alias>]` with signed words and neutral bars on reversible rows
    - `dynamize <Type> with <v1> and <v2> [, [and with] <v3> and <v4>]*:` + step rows
 """
 

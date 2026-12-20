@@ -78,7 +78,7 @@ def align_dynamize(
     prefix = re.sub(r"\S", " ", codes[start][:header.start("keyword")])
     keyword_width = display_width(header["keyword"])
     name = header["name"]
-    if name == "Process" and first["lhs"].startswith("↑"):
+    if not paired and first["lhs"].startswith("↑") and len(first["lhs"]) > 1:
         for i, row in rows:
             left = prefix + row["keyword"].rjust(keyword_width) + " " + " ".join(row["lhs"].split())
             lines[i] = left + " and " + row["rhs"] + lines[i][row.end():]

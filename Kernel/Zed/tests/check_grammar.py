@@ -62,6 +62,21 @@ class IOGrammarTest(unittest.TestCase):
                             else "type" if token == "Process" else "constant")
                 self.assertEqual(styles.get(key), expected, key)
 
+    def test_reversible_overload(self):
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".lean") as source:
+            source.write("""dynamize Channel as C²
+    with ↑Cross ␣ over and ↻
+    then ────── ─ ──── and ∅
+     and ↓Cross ␣ over and ↺
+""")
+            source.flush()
+            tree = tree_sitter("parse", "--no-ranges", source=source.name)
+        self.assertNotRegex(tree, r"\b(ERROR|MISSING)\b")
+        self.assertIn("target: (identifier)", tree)
+        self.assertIn("alias: (identifier)", tree)
+        self.assertEqual(tree.count("(sugar_signed_word"), 2)
+        self.assertEqual(tree.count("(sugar_dyn_step_row"), 3)
+
     def test_model_and_process_declaration(self):
         for name in ("Model", "Process"):
             tree = tree_sitter("parse", "--no-ranges", source=SOURCE.parent / f"{name}.lean")

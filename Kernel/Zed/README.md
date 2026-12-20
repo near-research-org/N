@@ -37,7 +37,9 @@ dynamize Process
      and ↓Hello ␣ world and ↺
 ```
 
-The header accepts an optional `as` name. The words must match exactly. The first neutral segment includes the arrow column, each `␣` takes a single bar, and each later segment matches its word. The arrow is a direction marker. Only payload characters and spaces occupy QBytes. Kernel equality witnesses check cancellation to eight neutral qubits per character and recovery of the positive sequence by inverting the dual.
+Any two-field structure with a polarity axis (`↑ ─ ↓`) followed by an unpinned evolution axis (`↻ ∅ ↺`) can use these rows. The first field stays neutral, whether pinned to `─` or left unpinned. For example, after importing `Standard.String.ASCII`, declare `structure Tape with Cell as ─ and Drive as ε` and use `dynamize Tape` with the same rows. An existing `as` alias selects a member of the structure family. A fresh name after `as` names the transaction witness.
+
+The words must match exactly. The first neutral segment includes the arrow column, each `␣` takes a single bar, and each later segment matches its word. The arrow is a direction marker. Only payload characters and spaces occupy QBytes. Kernel equality witnesses check cancellation to eight neutral qubits per character and recovery of the positive sequence by inverting the dual.
 
 Lean 4.37.1 also accepts a `module` client of `N`. A file importing the non-module `Standard.Model` must itself omit `module`.
 
@@ -115,7 +117,7 @@ done
 
 `Compiler` reads the built module and imported river metadata without running module initializers. It replays the verifier and river definitions in an empty Lean kernel before writing C. Run `lake build` again after source edits. As with Lean itself, use trusted build artifacts from the same toolchain.
 
-Only traces and processes defined by the target module run. Imported definitions remain available for checking and resolving state names. For Hello, C checks each positive, neutral and dual qubit and reconstructs the output from the dual before writing exactly `Hello world` to stdout. A phase counter distinguishes the two neutral crossings. Each runner computes the next phase, compares all fields and phases against the witness, and checks the final return or static result. A mismatch writes the witness name to stderr and exits with status 1. The Python tests compile the emitted C with host Clang and exercise both successful traces and deliberately broken transitions.
+Only traces and reversible transactions defined by the target module run. Imported definitions remain available for checking and resolving state names. For Hello, C checks each positive, neutral and dual qubit and reconstructs the output from the dual before writing exactly `Hello world` to stdout. A phase counter distinguishes the two neutral crossings. Each runner computes the next phase, compares all fields and phases against the witness, and checks the final return or static result. A mismatch writes the witness name to stderr and exits with status 1. The Python tests compile the emitted C with host Clang and exercise both successful traces and deliberately broken transitions.
 
 ## Balanced enumeration checks
 

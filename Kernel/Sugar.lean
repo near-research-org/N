@@ -508,8 +508,10 @@ private def checkMorphemes (axis : Lean.Ident) (ids : Array Lean.Ident)
 
 open Lean in
 /-- Selector definitions and their display glyphs in declaration order. -/
-initialize axes : SimplePersistentEnvExtension (Name × Array (Name × String)) Unit ←
-  registerSimplePersistentEnvExtension { addEntryFn := fun _ _ => (), addImportedFn := fun _ => () }
+initialize axes : SimplePersistentEnvExtension (Name × Array (Name × String))
+    (NameMap (Array (Name × String))) ←
+  let add := fun (m : NameMap (Array (Name × String))) e => m.insert e.1 e.2
+  registerSimplePersistentEnvExtension { addEntryFn := add, addImportedFn := mkStateFromImportedEntries add {} }
 
 open Lean Elab Command in
 /-- Store resolved variants after their declarations. -/
@@ -1341,33 +1343,93 @@ macro_rules
         abbrev $proof : N.Equal $ty $id $canonical := N.refl $ty $id))
     return mkNullNode cmds
 
+open Lean Elab Command in
+private def checkProductAlias (name aliasId : Ident) : CommandElabM Unit := do
+  liftTermElabM do
+    let expected ← Term.elabType name
+    let actual ← Term.elabType aliasId
+    if let (some family, some key) := (expected.constName?, actual.constName?) then
+      if (structureFamilies.getState (← getEnv)).find? key == some family then return
+    unless ← Meta.withReducible (Meta.isDefEq expected actual) do
+      throwErrorAt aliasId "`dynamize` alias {aliasId} does not refer to {name}"
+
 open Lean in
-/-- Only the checked declaration name crosses the compiler boundary. -/
-initialize processes : SimplePersistentEnvExtension Name Unit ←
+/-- The witness and canonical owners recorded for a reversible transaction. -/
+structure Reversible where
+  /-- Declaration containing the three checked rows. -/
+  witness : Name
+  /-- Product constructed in each row. -/
+  owner : Name
+  /-- First field's axis. -/
+  polarity : Name
+  /-- Second field's axis. -/
+  evolution : Name
+
+open Lean in
+/-- Preserve transaction order within each module. -/
+initialize reversibles : SimplePersistentEnvExtension Reversible Unit ←
   registerSimplePersistentEnvExtension { addEntryFn := fun _ _ => (), addImportedFn := fun _ => () }
+
+open Lean in
+/-- Names needed to construct all three states of a reversible product. -/
+structure ReversibleLayout where
+  /-- Resolved product constructor. -/
+  ctor : Name
+  /-- First field's axis. -/
+  polarity : Name
+  /-- Second field's axis. -/
+  evolution : Name
+  /-- Fixed value of the first field. -/
+  neutral : Name
+  /-- Forward evolution selector. -/
+  forward : Name
+  /-- Static evolution selector. -/
+  idle : Name
+  /-- Reverse evolution selector. -/
+  reverse : Name
+
+open Lean in
+/-- Resolve the same field constraints during elaboration and after kernel replay.
+Equal-size axes share an encoding, so check the glyphs in each owner's table. -/
+def reversibleLayout (env : Environment) (axis : Name → Option (Array (Name × String)))
+    (owner : Name) (fields : Array FieldInfo) : Except String ReversibleLayout := do
+  let #[a, b] := fields | throw "reversible transactions require exactly two fields"
+  -- A private product can have a public constructor under its source name.
+  let ctor := owner ++ `mk
+  let ctor := if env.contains ctor then ctor else privateToUserName ctor
+  unless env.contains ctor do throw s!"missing constructor for {owner}"
+  let some #[(_, "↑"), (center, "─"), (_, "↓")] := axis a.owner
+    | throw "first field must be a ternary polarity axis (↑ ─ ↓)"
+  let neutral := a.pin.getD center
+  unless Kernel.isDefEqGuarded env {} (mkConst neutral) (mkConst ``N.neutral) do
+    throw "first field must be unpinned or pinned to neutral"
+  if b.pin.isSome then throw "evolution field must be unpinned"
+  let some #[(input, "↻"), (idle, "∅"), (out, "↺")] := axis b.owner
+    | throw "second field must be a ternary evolution axis (↻ ∅ ↺)"
+  return ⟨ctor, a.owner, b.owner, neutral, input, idle, out⟩
 
 /-- A contiguous neutral segment, measured in characters. -/
 declare_syntax_cat sugarBars
 /-- Whitespace starts a new segment. -/
 syntax "─" (noWs "─")* : sugarBars
 
-/-- A single reversible transaction. The three compute directions are fixed. -/
-syntax (name := processRiver) (priority := high)
-  withPosition("dynamize " &"Process" (" as " ident)?
+/-- A reversible transaction through the neutral crossing. -/
+syntax (name := reversibleRiver) (priority := high)
+  withPosition("dynamize " ident (" as " sugarAxis)?
     colGt "with" "↑" noWs ident (colGt "␣" colGt ident)* colGt "and" "↻"
     colGt "then" sugarBars (colGt sugarBars)* colGt "and" "∅"
     colGt "and" "↓" noWs ident (colGt "␣" colGt ident)* colGt "and" "↺") : command
 
 open Lean Elab Command in
 elab_rules : command
-  | `(dynamize Process $[as $aliasId:ident]?
+  | `(dynamize $name:ident $[as $aliasName:sugarAxis]?
         with ↑$first:ident $[␣ $rest:ident]* and ↻
         then $bar:sugarBars $bars:sugarBars* and ∅
         and ↓$last:ident $[␣ $tail:ident]* and ↺) => do
     let words := #[first] ++ rest
     let output := #[last] ++ tail
     unless words.map (·.getId) == output.map (·.getId) do
-      throwErrorAt last "Process output must match the input word for word"
+      throwErrorAt last "reversible output must match the input word for word"
     let mut widths := #[]
     let mut bytes : Array Ident := #[]
     for word in words do
@@ -1398,14 +1460,34 @@ elab_rules : command
         throwErrorAt b "expected a verified Standard.String.ASCII entry"
     let tag := String.intercalate "_" (words.toList.map fun w =>
       sanitizeAtomTag (w.getId.toString (escape := false)))
-    let id := aliasId.getD (mkIdentFrom first (Name.str `Process s!"output_{tag}"))
+    -- A declared alias selects a product in this family. A fresh alias
+    -- names the witness, preserving the original named-output syntax.
+    let mut target := name
+    let mut witness := none
+    if let some aliasId := aliasName.map axisId then
+      if (← resolveGlobalName aliasId.getId).isEmpty then
+        witness := some aliasId
+      else
+        checkProductAlias name aliasId
+        target := aliasId
+    let owner ← liftTermElabM do
+      let some key := (← Meta.withReducible (Meta.whnf (← Term.elabType target))).constName?
+        | throwErrorAt target "expected a product"
+      return key
+    let some fields := (products.getState env).find? owner
+      | throwErrorAt target "expected a declared product"
+    let layout ←
+      match reversibleLayout env (axes.getState env).find? owner fields with
+      | .ok layout => pure layout
+      | .error msg => throwErrorAt target msg
+    let id := witness.getD (mkIdentFrom first (Name.str target.getId s!"output_{tag}"))
     let byte := mkIdent `QByte
-    let process := mkIdent `Process
-    let ctor := mkIdent `Process.mk
-    let mem := mkIdent `Memory.Propagating
-    let input := mkIdent `Compute.Input
-    let idle := mkIdent `Compute.Idle
-    let out := mkIdent `Compute.Output
+    let product := mkCIdentFrom target owner
+    let ctor := mkCIdentFrom target layout.ctor
+    let fixed := mkCIdentFrom target layout.neutral
+    let input := mkCIdentFrom target layout.forward
+    let idle := mkCIdentFrom target layout.idle
+    let out := mkCIdentFrom target layout.reverse
     let counter := mkIdent `QByte.counter
     let mapBits := mkIdent `QByte.map
     let cancel := mkIdent `QByte.cancel
@@ -1426,20 +1508,20 @@ elab_rules : command
     let restored ← sequence fun b => `($mapBits N.Counter ($counter $b))
     -- Identity transport checks cancellation and reversal over the whole
     -- Church sequence. Keep all three rows in the resulting continuation.
-    let k ← `(∀ (_ : $process), ∀ (_ : $seqTy), ∀ (_ : $process), ∀ (_ : $seqTy),
-      ∀ (_ : $process), ∀ (_ : $seqTy), Sort 0)
+    let k ← `(∀ (_ : $product), ∀ (_ : $seqTy), ∀ (_ : $product), ∀ (_ : $seqTy),
+      ∀ (_ : $product), ∀ (_ : $seqTy), Sort 0)
     let cmd ← `(command|
-      /-- Kernel-checked reversible process, including the neutral crossing. -/
+      /-- Kernel-checked reversible transaction, including the neutral crossing. -/
       def $id : N.Product $k :=
         N.closed N.Ternary (N.Counter $input) $out (N.refl N.Ternary $out) $k
           (fun _ _ => N.closed N.Ternary (N.combine $input $out) $idle (N.refl N.Ternary $idle) $k
           (fun _ _ => N.closed $seqTy $cancelled $neutral (N.refl $seqTy $neutral) $k
           (fun _ _ => N.closed $seqTy $restored $positive (N.refl $seqTy $positive) $k
-          (fun _ _ => fun run => run ($ctor $mem $input) $positive
-            ($ctor $mem $idle) $neutral ($ctor $mem $out) $negative)))))
+          (fun _ _ => fun run => run ($ctor $fixed $input) $positive
+            ($ctor $fixed $idle) $neutral ($ctor $fixed $out) $negative)))))
     withMacroExpansion (← getRef) cmd (elabCommand cmd)
     let key ← resolveGlobalConstNoOverload id
-    modifyEnv fun env => processes.addEntry env key
+    modifyEnv fun env => reversibles.addEntry env ⟨key, owner, layout.polarity, layout.evolution⟩
 
 /-- Vertical steps either repeat `with` or form a `then` sequence ending in `and`. -/
 declare_syntax_cat sugarVerticalSteps
@@ -1480,13 +1562,7 @@ elab_rules : command
           let isPrivate := !mods.raw[2].isNone && mods.raw[2][0].getKind == `Lean.Parser.Command.private
           return mkNullNode (← productAlias isPrivate aliasId name components)
       else
-        liftTermElabM do
-          let expected ← Term.elabType name
-          let actual ← Term.elabType aliasId
-          if let (some family, some key) := (expected.constName?, actual.constName?) then
-            if (structureFamilies.getState (← getEnv)).find? key == some family then return
-          unless ← Meta.withReducible (Meta.isDefEq expected actual) do
-            throwErrorAt aliasId "`dynamize` alias {aliasId} does not refer to {name}"
+        checkProductAlias name aliasId
     let ty := aliasName.getD name
     let cmd ← `(command|
       $mods:declModifiers dynamize $ty:ident with

@@ -230,7 +230,7 @@ private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) 
   let mut errs := errs
   let k := stx.getKind
   if k == ``Command.namespace || k == ``Command.end || k == ``Command.moduleDoc ||
-      k == ``Sugar.encodeRiver || k == ``Sugar.processRiver then
+      k == ``Sugar.encodeRiver || k == ``Sugar.reversibleRiver then
     return errs
   else if #[``Sugar.enumerateDecl, ``Sugar.enumerateRiver, ``Sugar.structureDecl,
       ``Sugar.structureRiver, ``Sugar.recurseDecl, ``Sugar.dynamizeDecl,

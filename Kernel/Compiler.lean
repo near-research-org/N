@@ -16,7 +16,7 @@ private structure Program where
   products : Array (Name × Array Sugar.FieldInfo) := #[]
   names : Array (Name × Sugar.NamedState) := #[]
   orbits : Array Sugar.Orbit := #[]
-  processes : Array Name := #[]
+  reversibles : Array Sugar.Reversible := #[]
 
 private def load (root : Name) : IO Program := do
   initSearchPath (← findSysroot)
@@ -27,8 +27,8 @@ private def load (root : Name) : IO Program := do
     let axes := Sugar.axes.getModuleEntries env i
     let products := Sugar.products.getModuleEntries env i
     let orbits := Sugar.orbits.getModuleEntries env i
-    let processes := Sugar.processes.getModuleEntries env i
-    if axes.isEmpty && products.isEmpty && orbits.isEmpty && processes.isEmpty &&
+    let reversibles := Sugar.reversibles.getModuleEntries env i
+    if axes.isEmpty && products.isEmpty && orbits.isEmpty && reversibles.isEmpty &&
         m.module != `Standard.String.ASCII then
       if m.module == root then throw <| IO.userError s!"{root} contains no verified rivers"
       if m.module != `Verifier then continue
@@ -41,7 +41,7 @@ private def load (root : Name) : IO Program := do
       products := program.products ++ products
       names := program.names ++ Sugar.stateAliases.getModuleEntries env i
       orbits := if m.module == root then orbits else program.orbits
-      processes := if m.module == root then processes else program.processes }
+      reversibles := if m.module == root then reversibles else program.reversibles }
   let checked ← (← mkEmptyEnvironment).toKernelEnv.replay defs
   return { program with env := .ofKernelEnv checked }
 
@@ -319,34 +319,39 @@ private def asciiTable (p : Program) : IO String := do
   return code ++ "\n};\n\n"
 
 private def sequenceBytes (seq : Expr) : IO (Array Expr) := do
-  let .lam _ _ sink _ := seq.consumeMData | throw <| IO.userError "missing process sink"
-  let .lam _ _ body _ := sink.consumeMData | throw <| IO.userError "missing process stop"
+  let .lam _ _ sink _ := seq.consumeMData | throw <| IO.userError "missing transaction sink"
+  let .lam _ _ body _ := sink.consumeMData | throw <| IO.userError "missing transaction stop"
   let mut next := body.consumeMData
   let mut bytes := #[]
   while next != mkBVar 0 do
-    let .app call tail := next | throw <| IO.userError "invalid process tail"
-    let .app f byte := call.consumeMData | throw <| IO.userError "invalid process call"
-    unless f.consumeMData == mkBVar 1 do throw <| IO.userError "invalid process sink"
+    let .app call tail := next | throw <| IO.userError "invalid transaction tail"
+    let .app f byte := call.consumeMData | throw <| IO.userError "invalid transaction call"
+    unless f.consumeMData == mkBVar 1 do throw <| IO.userError "invalid transaction sink"
     bytes := bytes.push byte.consumeMData
     next := tail.consumeMData
   return bytes
 
 -- The volatile selector passes through the neutral crossing before reversal.
 -- Recover the output from the dual, checking all three rows before writing.
-private def emitProcess (p : Program) (key : Name) : IO String := do
-  let some (.defnInfo info) := p.env.find? key | throw <| IO.userError s!"missing {key}"
-  let some (rows, #[]) := Sugar.traceBody info.value | throw <| IO.userError "invalid process"
+private def emitReversible (p : Program) (r : Sugar.Reversible) : IO String := do
+  let some (.defnInfo info) := p.env.find? r.witness | throw <| IO.userError s!"missing {r.witness}"
+  let some (rows, #[]) := Sugar.traceBody info.value | throw <| IO.userError "invalid transaction"
   let #[start, pos, middle, zero, finish, neg] := rows | throw <| IO.userError "expected three rows"
+  let fields ← p.layout r.owner
+  let layout ← IO.ofExcept (Sugar.reversibleLayout p.env (lookup p.axes) r.owner fields)
+  unless layout.polarity == r.polarity && layout.evolution == r.evolution do
+    throw <| IO.userError s!"inconsistent field owners for {r.witness}"
   let mut channels := #[]
-  for state in #[start, middle, finish], axis in [`Compute.Input, `Compute.Idle, `Compute.Output] do
-    let expected := mkApp2 (mkConst `Process.mk) (mkConst `Memory.Propagating) (mkConst axis)
-    unless Kernel.isDefEqGuarded p.env {} state expected do throw <| IO.userError "invalid process state"
-    channels := channels.push (← p.selector `Compute (mkConst axis))
+  for state in #[start, middle, finish], axis in #[layout.forward, layout.idle, layout.reverse] do
+    let expected := mkApp2 (mkConst layout.ctor) (mkConst layout.neutral) (mkConst axis)
+    unless Kernel.isDefEqGuarded p.env {} state expected do
+      throw <| IO.userError s!"invalid transaction state for {r.witness}"
+    channels := channels.push (← p.selector r.evolution (mkConst axis))
   let input ← sequenceBytes pos
   let idle ← sequenceBytes zero
   let output ← sequenceBytes neg
   unless !input.isEmpty && idle.size == input.size && output.size == input.size do
-    throw <| IO.userError "inconsistent process lengths"
+    throw <| IO.userError "inconsistent transaction lengths"
   let mut code := "    {\n        const int axis[] = { " ++ String.intercalate ", " channels.toList ++ " };\n"
   code := code ++ "        const struct { uint8_t ascii; int8_t bits[3][8]; } rows[] = {\n"
   for byte in input, neutral in idle, dual in output do
@@ -357,7 +362,7 @@ private def emitProcess (p : Program) (key : Name) : IO String := do
     let mut groups := #[]
     for term in #[byte, neutral, dual], qs in #[bits, Array.replicate 8 0, bits.map Neg.neg] do
       unless Kernel.isDefEqGuarded p.env {} term (octet qs) do
-        throw <| IO.userError s!"incorrect process transformation for {name}"
+        throw <| IO.userError s!"incorrect transaction transformation for {name}"
       groups := groups.push ("{ " ++ String.intercalate ", " (qs.toList.map toString) ++ " }")
     code := code ++ "            { " ++ s!"N_ASCII[{i}]" ++ ", { " ++
       String.intercalate ", " groups.toList ++ " } },\n"
@@ -408,7 +413,7 @@ private def emit (p : Program) : IO String := do
     let failure := literal (display o.witness ++ " failed its runtime checks")
     body := body ++ lines [s!"    if (!{runner o i}()) " ++ "{",
       s!"        fputs({failure}, stderr);", "        fputc('\\n', stderr);", "        return 1;", "    }"]
-  for key in p.processes do body := body ++ (← emitProcess p key)
+  for r in p.reversibles do body := body ++ (← emitReversible p r)
   return code ++ body ++ "    return 0;\n}\n"
 
 end Native

@@ -33,6 +33,14 @@ class FormatterTest(unittest.TestCase):
         source = (FORMATTER.parents[3] / "Experimental/Hello.lean").read_text()
         self.check_format("\n".join(" ".join(line.split()) for line in source.split("\n")), source)
 
+    def test_reversible_overload(self):
+        source = """dynamize Channel as C²
+    with ↑Cross ␣ over and ↻
+    then ────── ─ ──── and ∅
+     and ↓Cross ␣ over and ↺
+"""
+        self.check_format("".join(line.lstrip() for line in source.splitlines(True)), source)
+
     def test_byte_rivers(self):
         for module in ("QByte", "String/ASCII"):
             source = (FORMATTER.parents[3] / f"Standard/{module}.lean").read_text()
