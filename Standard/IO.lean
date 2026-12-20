@@ -19,5 +19,4 @@ dynamize Register as  ℛ
     with        ↓ and ↻
     then        ↓ and ∅
     then        ↓ and ↺
-    then        ↓ and ∅
-     and        ↓ and ↻
+     and        ↓ and ∅

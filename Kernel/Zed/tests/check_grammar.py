@@ -27,11 +27,18 @@ def tree_sitter(*args, source=SOURCE):
 
 
 class IOGrammarTest(unittest.TestCase):
+    def test_lattice(self):
+        source = ZED.parents[1] / "Langlands/Lattice.lean"
+        tree = tree_sitter("parse", "--no-ranges", source=source)
+        self.assertNotRegex(tree, r"\b(ERROR|MISSING)\b")
+        self.assertEqual(tree.count("(structure_block"), 12)
+        self.assertEqual(tree.count("(sugar_struct_field"), 22)
+
     def test_parse(self):
         tree = tree_sitter("parse", "--no-ranges")
         self.assertNotRegex(tree, r"\b(ERROR|MISSING)\b")
         self.assertIn("pin: (sugar_variant)", tree)
-        self.assertEqual(tree.count("(sugar_dyn_step_row"), 5)
+        self.assertEqual(tree.count("(sugar_dyn_step_row"), 4)
 
     def test_process(self):
         source = ZED.parents[1] / "Experimental/Hello.lean"

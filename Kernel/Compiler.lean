@@ -188,7 +188,9 @@ private def emitRows (p : Program) (o : Sugar.Orbit) (parts : Array Part) : IO S
   let mut expected := ""
   let mut labels := ""
   let mut phases := #[]
-  for row in o.rows, i in [:o.rows.size] do
+  -- Replay the proved return tick in C, including the initial label and phase.
+  let rows := if o.halts.isEmpty then o.rows.push o.rows[0]! else o.rows
+  for row in rows, i in [:rows.size] do
     let args := if o.coupled then row.consumeMData.getAppArgs else #[row]
     let mut values := #[]
     let mut names := #[]
@@ -196,8 +198,7 @@ private def emitRows (p : Program) (o : Sugar.Orbit) (parts : Array Part) : IO S
     for part in parts, arg in args, j in [:parts.size] do
       let fs := part.fields
       let key := if o.coupled then arg.consumeMData.constName?
-        else if o.halts.isEmpty && i + 1 == o.rows.size then lookup o.labels 0
-        else lookup o.labels i
+        else lookup o.labels (if i == o.rows.size then 0 else i)
       let entry := key.bind (lookup p.names)
       let fields := (entry.map (·.fields)).getD arg.consumeMData.getAppArgs
       unless fields.size == 2 && oscillator p fs do throw <| IO.userError "invalid oscillator"

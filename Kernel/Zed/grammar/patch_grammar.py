@@ -40,6 +40,7 @@ def patch_grammar_js(repo_dir: pathlib.Path) -> None:
     if old_name not in src:
         raise RuntimeError(f"Expected `{old_name}` in {path}")
     src = src.replace(old_name, new_name, 1)
+    src = src.replace("    $._scanned_ident,", "    $._scanned_ident,\n    $._sugar_identity,", 1)
 
     # Inline structure fields overlap native Lean result types until "and".
     src = src.replace("  conflicts: $ => [", """  conflicts: $ => [
@@ -89,7 +90,8 @@ def patch_grammar_js(repo_dir: pathlib.Path) -> None:
         "    ),\n"
         "    sugar_signed_word: _ => token(/[↑↓][A-Za-z_][A-Za-z0-9_'!?.]*/),\n"
         "    sugar_bars: _ => token(/──+/),\n"
-        "    sugar_dyn_atom: $ => choice('␣', $.sugar_signed_word, $.sugar_bars, $.sugar_variant, field('state', $.identifier)),\n"
+        "    sugar_dyn_atom: $ => choice('␣', $.sugar_signed_word, $.sugar_bars, $.sugar_variant,\n"
+        "      field('state', choice($.identifier, alias($._sugar_identity, $.identifier)))),\n"
         "    sugar_dyn_init_tuple: $ => sep1($.sugar_dyn_atom, 'and'),\n"
         "    sugar_dyn_step_tuple: $ => seq($.sugar_dyn_atom, repeat(seq(optional('and'), $.sugar_dyn_atom))),\n"
         "    sugar_dyn_step_row: $ => seq(\n"
@@ -116,13 +118,13 @@ def patch_grammar_js(repo_dir: pathlib.Path) -> None:
         "    ),\n"
         "    structure_block: $ => prec.dynamic(2, seq(\n"
         "      'structure', field('name', $.identifier),\n"
-        "      optional(seq('as', field('alias', $.identifier))),\n"
+        "      optional(seq('as', field('alias', $._sugar_axis))),\n"
         "      choice(\n"
         "        seq(':', $._indent, $.sugar_struct_field,\n"
         "            repeat(seq(choice('and', seq($._newline, optional('and'))), $.sugar_struct_field)),\n"
         "            $._dedent),\n"
         "        seq(':', $.sugar_struct_field, repeat1(seq('and', $.sugar_struct_field))),\n"
-        "        seq('with', $.sugar_struct_field, repeat1(seq('and', $.sugar_struct_field))),\n"
+        "        seq('with', $.sugar_struct_field, repeat(seq('and', $.sugar_struct_field))),\n"
         "      ),\n"
         "    )),\n"
         "    recurse_block: $ => seq(\n"
@@ -141,8 +143,9 @@ def patch_grammar_js(repo_dir: pathlib.Path) -> None:
         "      choice(\n"
         "        seq('with', $.sugar_dyn_init_tuple,\n"
         "            repeat(seq(',', optional(seq('and', 'with')), $.sugar_dyn_init_tuple)),\n"
+        "            optional(seq('as', $.sugar_dyn_atom)),\n"
         "            ':', optional(seq($._indent, sep1($.sugar_dyn_step_row, $._newline), $._dedent))),\n"
-        "        seq(optional(seq('as', field('alias', $.identifier))), optional(':'),\n"
+        "        seq(optional(seq('as', field('alias', $._sugar_axis))), optional(':'),\n"
         "            $._indent, 'with', $.sugar_dyn_step_row,\n"
         "            optional(choice(repeat1(seq($._newline, 'with', $.sugar_dyn_step_row)),\n"
         "                   seq(repeat(seq($._newline, 'then', $.sugar_dyn_step_row)),\n"
@@ -172,12 +175,30 @@ def patch_scanner_c(repo_dir: pathlib.Path) -> None:
         raise RuntimeError(
             f"Expected at least 5 `{old_prefix}` occurrences in {path}, found {count}"
         )
-    # A macron continues an identifier, including the scanner's special
-    # raw-string lookahead for r. Never accept it as an initial character.
+    # Keep macrons and superscript digits inside identifiers, including
+    # qualified references like ℤ².mk. Neither can start an identifier.
     rest = "|| is_letter_like(c) || is_subscript_alnum(c);"
     if src.count(rest) != 1:
         raise RuntimeError(f"Expected identifier continuation rule in {path}")
-    src = src.replace(rest, "|| c == 0x0304 " + rest)
+    src = src.replace(rest, """|| c == 0x0304
+      || c == 0x00b9 || c == 0x00b2 || c == 0x00b3
+      || c == 0x2070 || (0x2074 <= c && c <= 0x2079)
+      """ + rest)
+    # A step tuple allows adjacent atoms. Never split 10 into two identities.
+    src = src.replace("  SCANNED_IDENT,", "  SCANNED_IDENT,\n  SUGAR_IDENTITY,", 1)
+    dispatch = "  if (valid_symbols[SCANNED_IDENT]\n"
+    src = src.replace(dispatch, """  if (valid_symbols[SUGAR_IDENTITY] &&
+      (lexer->lookahead == '0' || lexer->lookahead == '1')) {
+    bool unit = lexer->lookahead == '1';
+    advance(lexer);
+    if (unit && lexer->lookahead == 0x0304) advance(lexer);
+    if (is_id_rest(lexer->lookahead)) return false;
+    lexer->mark_end(lexer);
+    lexer->result_symbol = SUGAR_IDENTITY;
+    return true;
+  }
+
+""" + dispatch, 1)
     src = src.replace(old_prefix, new_prefix)
     path.write_text(src, encoding="utf-8")
 

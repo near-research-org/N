@@ -78,6 +78,18 @@ class FormatterTest(unittest.TestCase):
             "      and Counter-clockwise as ↺\n",
         )
 
+    def test_single_field_structure(self):
+        self.check_format(
+            "structure Integers as ℤ\nwith Axis as θ\n\n"
+            "structure Integers as ℤ²\nwith Base as ℤ\nand Axis as ℤ\n",
+            "structure Integers as ℤ\n     with Axis     as θ\n\n"
+            "structure Integers as ℤ²\n     with Base     as ℤ\n      and Axis     as ℤ\n",
+        )
+        self.check_format(
+            "structure Foo as ℤ\nwith Coordinate as θ",
+            "structure Foo        as ℤ\n     with Coordinate as θ",
+        )
+
     def test_structure_header_sets_width(self):
         self.check_format(
             "structure Primitive as ℙ\n"

@@ -25,7 +25,7 @@ Commands (allowlist only):
   and term restrictions as `type` and `function`.
 
 Terms (allowlist only):
-- Identifiers, macron-suffixed state names, axis glyphs and explicit universe instantiations (`ident.{...}`).
+- Identifiers, superscript-indexed names, macron-suffixed states, axis glyphs and explicit universes (`ident.{...}`).
 - `Sort <level>` with explicit level (`0`, `1`, or universe variables/offsets; no `Prop`,
   no `Type`, no bare `Sort`, no constant levels `≥ 2`, no constant arithmetic, no `_`).
 - Single-binder `∀ (<name|_> : <type>), <body>` (no `→`, no multi-binder `∀`, no implicit
@@ -44,7 +44,7 @@ private def asciiFile := "Standard/String/ASCII.lean"
 private def processFile := "Standard/Process.lean"
 private def standardFiles := ["Standard/Model.lean", "Standard/IO.lean", processFile,
   "Standard/QByte.lean", asciiFile]
-private def defaultFiles := verifierFile :: axesFile :: "Experimental/Hello.lean" :: standardFiles
+private def defaultFiles := verifierFile :: axesFile :: "Langlands/Calculus.lean" :: "Langlands/Lattice.lean" :: "Langlands/Trigonometry.lean" :: "Experimental/Hello.lean" :: standardFiles
 
 /-- Format a source position for diagnostics. -/
 private def fmtPos (ictx : InputContext) (stx : Syntax) : String :=
@@ -100,7 +100,7 @@ private def isBinderVar (stx : Syntax) : Bool :=
 private partial def checkTerm (ictx : InputContext) (stx : Syntax) (errs : Array String) :
     Array String := Id.run do
   let mut errs := errs
-  if stx.isIdent || #[``Sugar.glyphTerm, ``Sugar.barredTerm].contains stx.getKind then
+  if stx.isIdent || #[``Sugar.glyphTerm, ``Sugar.barredTerm, ``Sugar.indexedTerm].contains stx.getKind then
     return errs
   let k := stx.getKind
   if k == ``Term.sort then
@@ -330,7 +330,7 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
       errs := errs.push s!"{path}: expected `prelude` followed by `import N`"
   else if hdr.raw[0].isNone then
     let allowed : Array Name := #[`N, `Standard.Model, `Standard.IO, `Standard.Process,
-      `Standard.QByte, `Standard.String.ASCII]
+      `Standard.QByte, `Standard.String.ASCII, `Langlands.Lattice]
     unless !imports.isEmpty && imports.all (fun i => !i.isMeta && allowed.contains i.module) do
       errs := errs.push s!"{path}: expected imports of `N` or audited Standard modules"
   let pmctx := { env, options := {} }

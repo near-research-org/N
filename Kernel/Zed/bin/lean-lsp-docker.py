@@ -169,7 +169,7 @@ def cycle(initial: list[State], legacy: bool, pin: str | None = None) -> list[st
         # The two idle crossings are distinct phases of the free axis.
         ring = "↻∅↺∅"
         start = ring.index(initial[0][1])
-        return [f"{pin} and {ring[(start + i) % 4]}" for i in range(1, 5)]
+        return [f"{pin} and {ring[(start + i) % 4]}" for i in range(1, len(ring))]
     # Two different quarter-turns project to ─. Compare the internal positions
     # for closure so a start at neutral doesn't close after just two steps.
     ring = "↑→↓←" if legacy else "↑─↓─"
@@ -181,15 +181,15 @@ def cycle(initial: list[State], legacy: bool, pin: str | None = None) -> list[st
     rows = []
     for _ in range(len(ring)):
         positions = [(p + d) % 4 for p, d in zip(positions, directions)]
-        if positions == start and not rows:
-            return []
+        if positions == start:
+            return rows
         states = [(ring[i], e) for i, (_, e) in zip(positions, initial)]
         row = ", ".join(f"{p} and {e}" for p, e in states)
         p, e = combine(*states) if len(states) == 2 else states[0]
         if e == "∅" and len(states) == 2 and p in ring and any(directions):
             row += f" as {p} and ∅"
         rows.append(row)
-        if positions == start or e == "∅":
+        if e == "∅":
             return rows
     return []  # Never offer an unverified truncated trace.
 
@@ -208,7 +208,7 @@ def row_content(line: str, vertical: bool) -> str:
     return row[2] if row else ""
 
 
-STATE_NAME = r"[\w'!?]+\u0304?"
+STATE_NAME = r"(?:0|1\u0304?|[^\W\d][\w'!?]*\u0304?)"
 NAMED_ROW = re.compile(COMPONENT.pattern + rf"\s+as\s+({STATE_NAME})")
 STATE_PAIR = re.compile(rf"({STATE_NAME})\s+and\s+({STATE_NAME})")
 # Each alias carries its observed axes and its *named* successor. The two
@@ -233,14 +233,11 @@ def record_cycle(lines: list[str], transitions: Transitions) -> None:
         if len(entries) != 1:
             return
     else:
-        if [kind for kind, _, _ in entries] != ["with", "then", "then", "then", "and"]:
+        if [kind for kind, _, _ in entries] != ["with", "then", "then", "and"]:
             return
         expected = cycle([states[0]], any(p in "→←" for p, _ in states))
         if expected != [f"{p} and {e}" for p, e in states[1:]]:
             return
-        if entries[-1][1] != entries[0][1]:
-            return
-        entries.pop()  # The closing alias is a reference, not a second definition.
     names = [name for _, name, _ in entries]
     if len(set(names)) != len(names) or any(name in transitions for name in names):
         return
@@ -258,9 +255,9 @@ def named_cycle(start: tuple[str, str], transitions: Transitions) -> list[str]:
         if combine(a, b) == ("─", "∅"):
             return rows + ["─ and ∅"]
         pair = left, right
-        rows.append(f"{left} and {right}")
         if pair == start:
             return rows
+        rows.append(f"{left} and {right}")
 
 
 def blocks(code: list[str]):
@@ -342,9 +339,6 @@ def cycle_edit(text: str, cursor: int) -> dict | None:
         start = position(anchor, lines[anchor])
         if vertical:
             first_row = VERTICAL_ROW.fullmatch(code[anchor])
-            alias = NAMED_ROW.fullmatch(first_row[2])
-            if alias:
-                rows[-1] += " as " + alias[3]
             if named is not None:
                 known = set(named)
                 known.add(" ".join(first_row[2].split()))
@@ -378,7 +372,7 @@ def cycle_edit(text: str, cursor: int) -> dict | None:
                     return None
                 continue
             row = rows.pop(0)
-            if output and not (vertical and alias and not rows):
+            if output:
                 row = row.partition(" as ")[0] + " as " + output[0]
                 if output[0].endswith("∅"):
                     rows.clear()

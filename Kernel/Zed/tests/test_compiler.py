@@ -33,13 +33,17 @@ def emit(module):
     return in_lake('lake exe nCompile "$1" --out "$work/out.c"; cat "$work/out.c"', module)
 
 
-def compile_source(source):
+def compile_source(source, dependency=""):
     return in_lake("""
+        if [ -n "$1" ]; then
+            printf '%s' "$1" > "$work/Family.lean"
+            lake env lean --trust=0 -R "$work" -o "$work/Family.olean" "$work/Family.lean"
+        fi
         cat > "$work/More.lean"
         lake env lean --trust=0 -R "$work" -o "$work/More.olean" "$work/More.lean"
         lake exe nCompile More --out "$work/more.c"
         cat "$work/more.c"
-    """, source=source)
+    """, dependency, source=source)
 
 
 def execute(code):
@@ -51,6 +55,45 @@ def execute(code):
 
 
 class CompilerTest(unittest.TestCase):
+    def test_imported_structure_overloads(self):
+        family = """prelude
+import N
+
+structure Foo as ℤ
+    with Axis as θ
+
+structure Foo as ℤ²
+    with Phase as θ
+     and Direction as ε
+
+structure Foo as ℤ³
+    with Left as ℤ²
+     and Right as ℤ²
+
+structure Foo as ℤ⁴
+    with Inner as ℤ²
+"""
+        code = compile_source("""prelude
+import Family
+
+dynamize Foo as ℤ²
+    with ↑ and ∅
+
+dynamize Foo as ℤ³
+    with ↑ and ∅, ↓ and ∅
+
+dynamize Foo as ℤ⁴
+    with ↑ and ↻
+    then ─ and ↻
+    then ↓ and ↻
+     and ─ and ↻
+""", dependency=family)
+        self.assertIn("typedef struct {\n    N_Polarity f_Axis;\n} N_Foo;", code)
+        result = execute(code)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "ℤ²: (↑ ∅) → ∅\nℤ³: (↑ ∅) + (↓ ∅) → ∅\n"
+                         "ℤ⁴: (↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → (↑ ↻) → closed\n")
+
     def test_native_traces(self):
         for module, stdout in (("N", ""), ("Standard.IO", REGISTER), ("Standard.Model", MODEL)):
             with self.subTest(module=module):
@@ -115,6 +158,8 @@ dynamize Field as ℱ
         model = emit("Standard.Model")
         for code, before, after in (
             (register, "s.phase + 4 + 1", "s.phase + 4 + 2"),
+            # Leave the first three ticks intact and break only the return.
+            (register, "s.phase + 4 + 1", "s.phase + 4 + (s.phase == 3 ? 0 : 1)"),
             (register, "{ N_Memory_Ephemeral,", "{ N_Memory_Durable,"),
             (model, "int sum = x + y;", "int sum = x - y;"),
         ):

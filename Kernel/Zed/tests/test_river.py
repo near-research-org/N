@@ -20,8 +20,7 @@ dynamize Primitive as ℙ:
     with ↑ and ↻
     then ─ and ↻
     then ↓ and ↻
-    then ─ and ↻
-     and ↑ and ↻
+     and ─ and ↻
 """
 
 
@@ -34,8 +33,7 @@ dynamize Spin as σ
     with ↑ and ↻ as r
     then ─ and ↻ as g
     then ↓ and ↻ as b
-    then ─ and ↻ as w
-     and ↑ and ↻ as r
+     and ─ and ↻ as w
 
 dynamize Spin as σ
     with ─ and ∅ as H
@@ -44,8 +42,7 @@ dynamize Spin as σ
     with ↓ and ↺ as r̄
     then ─ and ↺ as ḡ
     then ↑ and ↺ as b̄
-    then ─ and ↺ as w̄
-     and ↓ and ↺ as r̄
+     and ─ and ↺ as w̄
 
 structure Field as ℱ
     with Electric as σ
@@ -77,6 +74,39 @@ def compile_source(source):
 
 
 class RiverTest(unittest.TestCase):
+    def test_structure_overloads(self):
+        source = AXES + """
+structure Foo as ℤ
+    with Axis as θ
+
+structure Foo as ℤ²
+    with Base as ℤ
+     and Axis as ℤ
+
+private function origin : Foo := ℤ.mk Polarity.Neutrality
+private function pair : ℤ² := ℤ².mk (ℤ².__c0 Polarity.Positivity) (ℤ².__c1 Polarity.Negativity)
+private function base : N.Product (N.Product ℤ) := ℤ².Base pair
+"""
+        result = compile_source(source)
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+        for header in ("Foo", "Foo as ℤ", "Foo as ℤ²", "Other as ℤ²"):
+            with self.subTest(header=header):
+                result = compile_source(source + f"\nstructure {header}\n    with X as θ\n")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("already been declared", result.stdout.decode())
+
+    def test_unrelated_overload(self):
+        source = SPINS + """
+structure Field as ℱ²
+    with Phase as θ
+     and Direction as ε
+"""
+        for alias in ("ℱ", "ℱ²"):
+            with self.subTest(alias=alias):
+                result = compile_source(source + f"\ndynamize Spin as {alias}\n    with ↑ and ∅\n")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("does not refer to", result.stdout.decode())
+
     def test_binary_axis(self):
         result = compile_source(AXES + """
 enumerate Switch
@@ -163,8 +193,7 @@ dynamize Turn as T
     with ↑ and ↻
     then ─ and ↻
     then ↓ and ↻
-    then ─ and ↻
-     and ↑ and ↻
+     and ─ and ↻
 """
         result = compile_source(source)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
@@ -180,8 +209,7 @@ dynamize Register as Fresh
     with ↓ and ↺
     then ↓ and ∅
     then ↓ and ↻
-    then ↓ and ∅
-     and ↓ and ↺
+     and ↓ and ∅
 """
         result = compile_source(source)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
@@ -198,7 +226,7 @@ dynamize Register as Fresh
             ([*rows[:3], "and ─ and ∅"], "pinned field"),
             ([rows[0], "then ↓ and ↺", *rows[2:]], "expected one tick"),
             ([rows[0], "then ↓ and ∅", "and ↓ and ↺"], "cycle is not closed"),
-            (rows, "cycle is not closed"),
+            ([*rows[:3], "then ↓ and ∅", "and ↓ and ↻"], "after cycle closure"),
             (["with ↓ and ∅"], "complete turnaround cycle"),
             (["with ↓ and ↻", "and ↓ and ∅"], "cycle is not closed"),
         ]
@@ -234,8 +262,7 @@ dynamize Field as ℱ
     with w and H
     then r and H
     then g and H
-    then b and H
-     and w and H
+     and b and H
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
 
@@ -244,8 +271,7 @@ dynamize Field as ℱ
     with r and r
     then g and g
     then b and b
-    then w and w
-     and r and r
+     and w and w
 
 """ + HALT + """
 private function verify : σ :=
@@ -255,17 +281,19 @@ private function verify : σ :=
 
     def test_invalid_states(self):
         for source, diagnostic in [
-            (SPINS.replace("    then ─ and ↻ as w\n     and ↑ and ↻ as r",
-                           "     and ─ and ↻ as w"), "cycle is not closed"),
-            (SPINS.replace("and ↑ and ↻ as r", "and ↑ and ↻ as x"), "closing alias"),
-            (SPINS.replace("and ↑ and ↻ as r", "and ↑ and ↻"), "closing alias"),
-            (SPINS.replace("and ↑ and ↻ as r", "and ↓ and ↻ as x"), "expected one tick"),
+            (SPINS.replace("    then ↓ and ↻ as b\n     and ─ and ↻ as w",
+                           "     and ↓ and ↻ as b"), "cycle is not closed"),
+            (SPINS.replace("     and ─ and ↻ as w",
+                           "    then ─ and ↻ as w\n     and ↑ and ↻ as r"), "after cycle closure"),
+            (SPINS.replace("and ─ and ↻ as w", "and ↓ and ↻ as w"), "expected one tick"),
             (SPINS.replace("as H", "as H\n     and ─ and ∅ as H"), "static fixed point"),
             (SPINS.replace("then ─ and ↻ as g", "then ↓ and ↻ as g"), "expected one tick"),
             (SPINS.replace("then ─ and ↻ as g", "then ─ and ↺ as g"), "expected one tick"),
             (SPINS.replace("with ─ and ∅ as H", "with ─ and ↻ as H"), "requires static"),
             (SPINS + "dynamize Field as ℱ\n    with r and r\n     and w and w", "expected one tick"),
             (SPINS + "dynamize Field as ℱ\n    with r and r\n     and g and g", "cycle is not closed"),
+            # After two ticks w and g look alike, but their phases differ.
+            (SPINS + "dynamize Field as ℱ\n    with w and H\n     and r and H", "cycle is not closed"),
             (SPINS + HALT.replace("r and r̄", "r and r"), "do not cancel"),
             (SPINS + HALT.replace("r and r̄", "r and b̄"), "do not cancel"),
             (SPINS + HALT.replace("r and r̄", "r and b"), "do not cancel"),
@@ -291,8 +319,7 @@ dynamize Field as γ
     with ↑ and ↻, ↑ and ↻
     then ─ and ↻, ─ and ↻
     then ↓ and ↻, ↓ and ↻
-    then ─ and ↻, ─ and ↻
-     and ↑ and ↻, ↑ and ↻
+     and ─ and ↻, ─ and ↻
 
 dynamize Field as ℱ
     with ↑ and ↻, ↓ and ↺
@@ -323,8 +350,7 @@ dynamize Primitive as ℙ
     with ─ and ↺
     then ↑ and ↺
     then ─ and ↺
-    then ↓ and ↺
-     and ─ and ↺
+     and ↓ and ↺
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
 
@@ -343,8 +369,7 @@ dynamize Field as ℱ
     with w and H
     then r and H
     then g and H
-    then b and H
-     and w and H
+     and b and H
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
 
@@ -364,7 +389,7 @@ enumerate OpenAxis as Ω
         self.assertIn("Close with `and`", result.stdout.decode())
 
     def test_unclosed_trace(self):
-        result = compile_source(PRIMITIVE.replace("    then ─ and ↻\n     and ↑ and ↻", "     and ─ and ↻"))
+        result = compile_source(PRIMITIVE.replace("    then ↓ and ↻\n     and ─ and ↻", "     and ↓ and ↻"))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("cycle is not closed", result.stdout.decode())
 
