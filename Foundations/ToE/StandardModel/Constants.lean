@@ -1,59 +1,42 @@
 module
 
-prelude
-
 public import ToN.FTN
 public import ToE.Constants
 
-public section
-
 namespace ToE.StandardModel.Constants
-
-open ToN
 
 /-!
 # Standard Model constants
 
-Discrete structural constants of the Standard Model built directly from `Category.tick`:
-`Handedness`, `Charge`, and `Color`.
+Discrete structural constants of the Standard Model built directly from `ToE.Constants.Planck.time`:
+`Handedness` and `Color`.
 -/
 
-/-- Clockwise handedness: one quarter-turn (`+90°`, one tick of `Category.tick`). -/
-def Handedness.clockwise : Category → Category :=
-  Category.tick
+/-- Clockwise handedness: one quarter-turn (`+90°`, one step of `Planck.time`). -/
+public protected def Handedness.clockwise : ToN.Prime → ToN.Prime :=
+  ToE.Constants.Planck.time
 
 /-- Counterclockwise handedness: three quarter-turns (`-90°`, opposite rotation on the
 four-tick cycle). -/
-def Handedness.counterclockwise : Category → Category :=
-  fun category => category.tick.tick.tick
-
-/-- Positive charge (`θ`, agreement): zero quarter-turns. -/
-def Charge.θ : Category → Category :=
-  fun category => category
-
-/-- Neutral charge (`π`, orthogonality): one quarter-turn. -/
-def Charge.π : Category → Category :=
-  Category.tick
-
-/-- Negative charge (`τ`, contradiction): two quarter-turns. -/
-def Charge.τ : Category → Category :=
-  fun category => category.tick.tick
+public protected def Handedness.counterclockwise : ToN.Prime → ToN.Prime :=
+  fun (prime : ToN.Prime) =>
+    Handedness.clockwise (Handedness.clockwise (Handedness.clockwise prime))
 
 /-- Red color phase: zero quarter-turns of the four-tick `Planck.h` cycle. -/
-def Color.red : Category → Category :=
-  fun category => category
+public protected def Color.red : ToN.Prime → ToN.Prime :=
+  fun (prime : ToN.Prime) => prime
 
 /-- Green color phase: one quarter-turn of the four-tick `Planck.h` cycle. -/
-def Color.green : Category → Category :=
-  Category.tick
+public protected def Color.green : ToN.Prime → ToN.Prime :=
+  ToE.Constants.Planck.time
 
 /-- Blue color phase: two quarter-turns of the four-tick `Planck.h` cycle. -/
-def Color.blue : Category → Category :=
-  fun category => category.tick.tick
+public protected def Color.blue : ToN.Prime → ToN.Prime :=
+  fun (prime : ToN.Prime) => Color.green (Color.green prime)
 
 /-- Colorless singlet (`white`, `black` in the antiparticle): three quarter-turns of the
 four-tick `Planck.h` cycle. -/
-def Color.white : Category → Category :=
-  fun category => category.tick.tick.tick
+public protected def Color.white : ToN.Prime → ToN.Prime :=
+  fun (prime : ToN.Prime) => Color.green (Color.blue prime)
 
 end ToE.StandardModel.Constants
