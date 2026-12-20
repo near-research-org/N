@@ -6,7 +6,7 @@ cd "${0%/*}/../../.."
 root=$(pwd -P)
 if [ "$1" = setup-file ]; then
     case "$2" in
-        "$root"/Kernel/*|"$root"/Standard/*)
+        "$root"/Kernel/*|"$root"/Standard/*|"$root"/Experimental/*)
             # Lake 4.37 matches real file paths by literal source directory prefix.
             # Expand ../.. for this invocation only, keeping the project portable.
             cd Flake/Lean

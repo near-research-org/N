@@ -9,7 +9,8 @@ dynamize Spin as  σ
     with    ↑ and ↻ as r
     then    ─ and ↻ as g
     then    ↓ and ↻ as b
-     and    ─ and ↻ as w
+    then    ─ and ↻ as w
+     and    ↑ and ↻ as r
 
 dynamize Spin as  σ
     with    ─ and ∅ as H
@@ -18,7 +19,8 @@ dynamize Spin as  σ
     with    ↓ and ↺ as r̄
     then    ─ and ↺ as ḡ
     then    ↑ and ↺ as b̄
-     and    ─ and ↺ as w̄
+    then    ─ and ↺ as w̄
+     and    ↓ and ↺ as r̄
 
 structure Field    as ℱ
      with Electric as σ
@@ -32,7 +34,8 @@ dynamize Photon as  γ
     with      r and r
     then      g and g
     then      b and b
-     and      w and w
+    then      w and w
+     and      r and r
 
 dynamize Photon as  γ
     with      r and r̄

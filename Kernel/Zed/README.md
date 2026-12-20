@@ -22,11 +22,22 @@ prelude
 import N
 ```
 
-`Standard/IO.lean` uses the same header. Memory (`μ`) and Compute (`λ`) reuse the selector glyphs. In `structure Register as ℛ`, `Memory as ↓` pins the first field to `Memory.Ephemeral`. Each row checks that pin and advances Compute through `↻ ∅ ↺ ∅`. Both idle crossings belong to the orbit. The final tick returns to the starting phase implicitly.
+`Standard/IO.lean` uses the same header. Memory (`μ`) and Compute (`λ`) reuse the selector glyphs. In `structure Register as ℛ`, `Memory as ↓` pins the first field to `Memory.Ephemeral`. Each row checks that pin and advances Compute through `↻ ∅ ↺ ∅ ↻`. The final `and` repeats the initial row after both idle crossings.
 
-`Standard/Byte.lean` doubles Bit into Pair, Nibble and Byte. `Standard/QByte.lean` uses the same layout for ternary selectors. The high half comes first at every level.
+`Standard/QByte.lean` groups ternary selectors into QPair, QNibble and QByte (`ψ₈`), high half first. Its `module` header publicly imports `N`. The bitwise operations lift `N.Counter` and `N.combine` through each pair.
 
-`Standard/ASCII.lean` imports `Standard.Byte`. The `encode ASCII as 𝒜` river names each character and supplies eight bits, most significant first. Use `␣` for `ASCII.Space` and escaped identifiers such as `«!»` for punctuation. Each entry produces a byte and a proof that it reduces to its code point. The C backend reads those nested constructors from the replayed module and checks all 128 bytes before emitting the table.
+`Standard/String/ASCII.lean` imports `Standard.QByte`. The `encode ASCII as 𝒜` river names each character and supplies eight collapsed qubits (`↑` or `↓`), most significant first. Use `␣` for `ASCII.Space` and escaped identifiers such as `«!»` for punctuation. Each entry produces a QByte and a proof that it reduces to its code point. The C backend reads those nested constructors from the replayed module and checks all 128 bytes before emitting the table.
+
+`Experimental/Hello.lean` imports `Standard.Process` and `Standard.String.ASCII`. Its three rows describe one reversible transaction.
+
+```lean
+dynamize Process
+    with ↑Hello ␣ world and ↻
+    then ────── ─ ───── and ∅
+     and ↓Hello ␣ world and ↺
+```
+
+The header accepts an optional `as` name. The words must match exactly. The first neutral segment includes the arrow column, each `␣` takes a single bar, and each later segment matches its word. The arrow is a direction marker. Only payload characters and spaces occupy QBytes. Kernel equality witnesses check cancellation to eight neutral qubits per character and recovery of the positive sequence by inverting the dual.
 
 Lean 4.37.1 also accepts a `module` client of `N`. A file importing the non-module `Standard.Model` must itself omit `module`.
 
@@ -39,9 +50,9 @@ Lean 4.37.1 also accepts a `module` client of `N`. A file importing the non-modu
      - `enumerate <Name> [as <Alias>]:` with entries such as `Neutrality as ─`, `Staticwise as ∅` and `Counter-clockwise as ↺`. Hyphens and spaces join words in Lean names, so the last entry defines `Evolution.CounterClockwise` in the Evolution axis.
      - `structure <Name> [as <Alias>]:` with named fields such as `Current Phase as θ`. Join fields with `and` on one line or across lines. Without a colon, use `with` for the first field and `and` for subsequent fields. Products of structures such as `structure Photon as γ: ℙ and ℙ` supply component constructors to `dynamize`.
      - `recurse <Name> [as <Alias>]:` with `A ⇄ B`, `A ⇅ B`, or `A`
-     - `dynamize Primitive as ℙ` can reuse a structure alias. `dynamize Field as γ` can introduce a fresh alias with its own trace names and the same constructors as `Field`. A static fixed point takes one row, such as `with ─ and ∅ as H`. For a four-phase cycle, write `with`, `then`, `then`, `and`. Lean checks every tick, including the implicit tick from the fourth row back to the first. The optional header colon and repeated `with` form remain supported.
+     - `dynamize Primitive as ℙ` can reuse a structure alias. `dynamize Field as γ` can introduce a fresh alias with its own trace names and the same constructors as `Field`. A static fixed point takes one row, such as `with ─ and ∅ as H`. For a four-phase cycle, write `with`, three `then` rows and a closing `and`. The fifth row repeats the first row and its alias exactly. Lean checks all four ticks, including the full phase at the return. The header colon is optional.
      - Single-state rows may end in `as r` or `as r̄` (U+0304). These transparent definitions retain both axes. Lean tracks the full phase of each alias so the two neutral crossings have different successors. In a product of two such states, `with r and r` starts a named cycle. A final `and ─ and ∅` checks both sums of the preceding pair and contributes no extra product state.
-     - `dynamize ℙ with ↑ and ↻:` and `dynamize γ with ↑ and ↻, ↑ and ↻:` with one state per row. The original `, and with` spelling still works. Rows and observations accept both `─ and ↻` and `─ ↻`. The first state appears only once. Coupled rows may end in an observation such as `as ─ ∅`. A static observation or static evolution in every component halts the system. With no explicit observation, opposite evolutions in a pair of explicit tuples reduce to a kernel-checked static result on the first such step. The trace ends at the halt.
+     - `dynamize ℙ with ↑ and ↻:` and `dynamize γ with ↑ and ↻, ↑ and ↻:` with one state per row. The original `, and with` spelling still works. Rows and observations accept both `─ and ↻` and `─ ↻`. A periodic trace repeats the first state at the end. Coupled rows may end in an observation such as `as ─ ∅`. A static observation or static evolution in every component halts the system. With no explicit observation, opposite evolutions in a pair of explicit tuples reduce to a kernel-checked static result on the first such step. The trace ends at the halt.
      - `type` and `function` declarations (`public protected type ... : Sort 1 := ...`, `public protected function ... : ... := ...`)
    - Consistent Zed One Dark color scheme:
      - Keywords (`enumerate`, `structure`, `recurse`, `dynamize`, `as`, `with`, `or`, `then`, `and`, `type`, `function`) -> `@keyword` (purple `#b477cf`)
@@ -54,11 +65,11 @@ Lean 4.37.1 also accepts a `module` client of `N`. A file importing the non-modu
    - Auto-indents immediately when pressing Enter after trailing `:` or `:=` on block and declaration headers (`config.toml` `increase_indent_pattern` + `indents.scm`).
 2. **Docker Lean LSP bridge (`Kernel/Zed/bin/lean-lsp-docker.py` + `.zed/settings.json`)**
    - Routes `lean4-lsp` for this workspace into `docker exec -i n-dev` (`Lean 4.37.1` + `Flake/Lean/.lake` volume) using `Problems.toml` (which requires both `N` and `mathlib`), rewriting `file://` URIs and paths bidirectionally between the macOS host and `/workspace/N`.
-   - `bin/lake-zed.sh` routes file workers to the same workspace. For Kernel files and Standard files it expands the core Lake source root to its canonical Docker path in a temporary TOML file. This lets Lake match the modules and apply the `linter.defProp` exception only to `Verifier`. `N` and `Standard.{Model,IO,Byte,QByte,ASCII}` run with `linter.defProp = true`.
+   - `bin/lake-zed.sh` routes file workers to the same workspace. For Kernel files and Standard files it expands the core Lake source root to its canonical Docker path in a temporary TOML file. This lets Lake match the modules and apply the `linter.defProp` exception only to `Verifier`. `N` and `Standard.{Model,IO,Process,QByte,String.ASCII}` run with `linter.defProp = true`.
    - Seeds `/tmp/n-zoneinfo/UTC` inside `n-dev` with `TZDIR=/tmp/n-zoneinfo TZ=UTC` so Lean 4.37.1's watchdog does not crash on missing `/etc/localtime`.
    - Enables `"document_folding_ranges": "on"` for `"Lean 4"` in `.zed/settings.json` and replaces Lean's partial `imports` fold with an exact `0..last_header_line` (`kind: "imports"`) folding range for the complete header of each module.
    - Inlay hints are disabled. Coupled rows can show an explicit observation such as `as ─ and ∅`.
-   - On a header or step, use **Cmd+.** and select **Dynamize: autofill cycle until closure or halt**. The edit regenerates steps from the header or first vertical row, retaining comments and explicit observations. It adds three rows for a cycle, one for direct cancellation, and offers no edit at a fixed point. It reads named successors from earlier closed blocks in the current buffer, including unsaved edits. It tracks both neutral crossings separately and uses a four-phase cycle for legacy arrows. Lean checks the resulting field types and closure or halt.
+   - On a header or step, use **Cmd+.** and select **Dynamize: autofill cycle until closure or halt**. The edit regenerates steps from the header or first vertical row, retaining comments and explicit observations. It adds four rows for a cycle, including the initial alias on the closing row, one for direct cancellation, and offers no edit at a fixed point. It reads named successors from earlier closed blocks in the current buffer, including unsaved edits. It tracks both neutral crossings separately and uses a four-phase cycle for legacy arrows. Lean checks the resulting field types and closure or halt.
 3. **Unicode symbol snippets (`Kernel/Zed/snippets/lean 4.json`)**
    - Symlinked to `~/.config/zed/snippets/lean 4.json` (Zed resolves per-language snippets by lowercase language name: `"Lean 4"` -> `lean 4.json`).
    - Use `mu` for `μ`, `lambda` for `λ`, and `reg` or `calr` for `ℛ`.
@@ -85,7 +96,7 @@ env -u GIT_DIR -u GIT_WORK_TREE python3 -B -m unittest discover -v -s Kernel/Zed
 env -u GIT_DIR -u GIT_WORK_TREE python3 -B Kernel/Zed/tests/check_grammar.py -v
 ```
 
-`lake build` builds `Verifier`, `Sugar`, `N`, all five audited Standard modules, `nLint` and `nCompile`. Both `lake lint` and `lake test` check `Verifier`, `N` and `Standard.{Model,IO,Byte,QByte,ASCII}`. The test driver calls `axiom-audit --allow=` separately for each module because the auditor filters declarations by a single root. The Python suite checks formatting, valid and invalid traces, and imported state metadata. Its JSON-RPC harness opens all nine files through the bridge, waits for Lean diagnostics, checks header folds, and restores both Photon traces with the Cmd+. code action in memory. The suite also runs directly in `n-dev` if Python 3 is available there.
+`lake build` builds `Verifier`, `Sugar`, `N`, all five audited Standard modules, `Experimental.Hello`, `nLint` and `nCompile`. Both `lake lint` and `lake test` check `Verifier`, `N`, `Experimental.Hello` and `Standard.{Model,IO,Process,QByte,String.ASCII}`. The test driver calls `axiom-audit --allow=` separately for each module because the auditor filters declarations by a single root. The Python suite checks formatting, valid and invalid traces, and imported state metadata. Its JSON-RPC harness opens all ten files through the bridge, waits for Lean diagnostics, checks header folds, and restores both Photon traces with the Cmd+. code action in memory. The suite also runs directly in `n-dev` if Python 3 is available there.
 
 ## Running a verified river as C11
 
@@ -93,16 +104,17 @@ From `Flake/Lean` in a prepared Lake workspace, run the following commands. The 
 
 ```sh
 lake build
+lake exe nCompile Experimental.Hello --out /tmp/hello.c
 lake exe nCompile Standard.Model --out /tmp/standard_model.c
 lake exe nCompile Standard.IO --out /tmp/standard_io.c
-for program in /tmp/standard_model /tmp/standard_io; do
+for program in /tmp/standard_model /tmp/standard_io /tmp/hello; do
   clang -std=c11 -O2 -Wall -Wextra -Werror "$program.c" -o "$program" && "$program"
 done
 ```
 
 `Compiler` reads the built module and imported river metadata without running module initializers. It replays the verifier and river definitions in an empty Lean kernel before writing C. Run `lake build` again after source edits. As with Lean itself, use trusted build artifacts from the same toolchain.
 
-The executable runs the imported orbits followed by the local ones. A phase counter distinguishes the two neutral crossings. Each runner computes the next phase, compares all fields and phases against the witness, and checks the final return or static result. A mismatch writes the witness name to stderr and exits with status 1. The Python tests compile the emitted C with host Clang and exercise both successful traces and deliberately broken transitions.
+Only traces and processes defined by the target module run. Imported definitions remain available for checking and resolving state names. For Hello, C checks each positive, neutral and dual qubit and reconstructs the output from the dual before writing exactly `Hello world` to stdout. A phase counter distinguishes the two neutral crossings. Each runner computes the next phase, compares all fields and phases against the witness, and checks the final return or static result. A mismatch writes the witness name to stderr and exits with status 1. The Python tests compile the emitted C with host Clang and exercise both successful traces and deliberately broken transitions.
 
 ## Balanced enumeration checks
 
@@ -112,7 +124,7 @@ Each ternary variant has a transparent `.counter` proof. For example, `Evolution
 
 ## Header Folding & Auto-Fold Note
 
-- The line 1 chevron folds lines 1–2 in `Verifier.lean`, `Model.lean` and `IO.lean`, lines 1–3 in `Compiler.lean`, lines 1–4 in `N.lean`, and lines 1–5 in `Sugar.lean`.
+- The line 1 chevron folds lines 1–2 in `Verifier.lean`, `Model.lean` and `IO.lean`, lines 1–3 in `Compiler.lean`, `QByte.lean` and `Hello.lean`, lines 1–4 in `N.lean`, and lines 1–5 in `Sugar.lean`.
 - **Auto-folding on first open:** Zed does not currently have a native setting to auto-fold imports or header blocks on first file open (`auto_fold_dirs` applies only to the project/outline panels). However, Zed's default `"restore_on_file_reopen": true` automatically remembers your folded header per file once collapsed (`Cmd+Option+[` on line 1 or clicking the line 1 chevron).
 
 ## Why the grammar is patched
@@ -123,7 +135,7 @@ Extending `grammar.js` in `Kernel/Zed/grammar/patch_grammar.py` adds `encode_blo
 
 ## Install / Reload in Zed
 
-The local patched grammar repository (`~/.cache/n-zed/tree-sitter-lean-n`, branch `n-sugar`) is built by `Kernel/Zed/scripts/build-grammar-repo.sh`.
+The grammar builder `Kernel/Zed/scripts/build-grammar-repo.sh` resets the local grammar cache at `~/.cache/n-zed/tree-sitter-lean-n` and commits the generated parser on its `n-sugar` branch. For an uncommitted development rebuild, patch the pinned upstream files, run Tree-sitter generation and build the WASM with the WASI compiler flags from the script. Reload the existing dev extension to use the new WASM.
 
 1. **Load/reload the syntax extension (1 step in Zed):**
    - Command Palette (`Cmd+Shift+P`) -> **`zed: install dev extension`** -> select `Kernel/Zed`.

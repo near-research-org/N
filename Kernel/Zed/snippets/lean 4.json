@@ -1,21 +1,6 @@
 {
-  "N: Bit (𝒷)": {
-    "prefix": ["bit", "calb"],
-    "body": ["𝒷"],
-    "description": "Bit (𝒷)"
-  },
-  "N: Pair (𝒷₂)": {
-    "prefix": ["bit2", "calb2"],
-    "body": ["𝒷₂"],
-    "description": "Pair (𝒷₂)"
-  },
-  "N: Nibble (𝒷₄)": {
-    "prefix": ["bit4", "nibble"],
-    "body": ["𝒷₄"],
-    "description": "Nibble (𝒷₄)"
-  },
   "N: Qubit (ψ)": {
-    "prefix": ["psi", "qubit"],
+    "prefix": ["psi", "qubit", "bit"],
     "body": ["ψ"],
     "description": "Qubit (ψ)"
   },
@@ -25,12 +10,12 @@
     "description": "QPair (ψ₂)"
   },
   "N: QNibble (ψ₄)": {
-    "prefix": ["psi4", "qnibble"],
+    "prefix": ["psi4", "qnibble", "nibble"],
     "body": ["ψ₄"],
     "description": "QNibble (ψ₄)"
   },
   "N: QByte (ψ₈)": {
-    "prefix": ["psi8", "qbyte"],
+    "prefix": ["psi8", "qbyte", "byte"],
     "body": ["ψ₈"],
     "description": "QByte (ψ₈)"
   },
@@ -120,7 +105,7 @@
     "description": "Double-struck E (𝔼)"
   },
   "N: Double-struck B (𝔹)": {
-    "prefix": ["bbb", "byte"],
+    "prefix": ["bbb"],
     "body": ["𝔹"],
     "description": "Double-struck B (𝔹)"
   },

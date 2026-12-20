@@ -8,13 +8,13 @@ import unittest
 
 WORK = Path("/workspace/N/Flake/Lean")
 LOCAL = Path(__file__).resolve().parents[3] == WORK.parents[1] and Path("/.dockerenv").exists()
-MODEL = """Spin: r(↑ ↻) → g(─ ↻) → b(↓ ↻) → w(─ ↻) → closed
+MODEL = """Spin: r(↑ ↻) → g(─ ↻) → b(↓ ↻) → w(─ ↻) → r(↑ ↻) → closed
 Spin: H(─ ∅) → ∅
-Spin: r̄(↓ ↺) → ḡ(─ ↺) → b̄(↑ ↺) → w̄(─ ↺) → closed
-Photon: r(↑ ↻) + r(↑ ↻) → g(─ ↻) + g(─ ↻) → b(↓ ↻) + b(↓ ↻) → w(─ ↻) + w(─ ↻) → closed
+Spin: r̄(↓ ↺) → ḡ(─ ↺) → b̄(↑ ↺) → w̄(─ ↺) → r̄(↓ ↺) → closed
+Photon: r(↑ ↻) + r(↑ ↻) → g(─ ↻) + g(─ ↻) → b(↓ ↻) + b(↓ ↻) → w(─ ↻) + w(─ ↻) → r(↑ ↻) + r(↑ ↻) → closed
 Photon: r(↑ ↻) + r̄(↓ ↺) → (─ ∅)
 """
-REGISTER = "Register: (↓ ↻) → (↓ ∅) → (↓ ↺) → (↓ ∅) → closed\n"
+REGISTER = "Register: (↓ ↻) → (↓ ∅) → (↓ ↺) → (↓ ∅) → (↓ ↻) → closed\n"
 
 
 def in_lake(script, *args, source=""):
@@ -33,6 +33,15 @@ def emit(module):
     return in_lake('lake exe nCompile "$1" --out "$work/out.c"; cat "$work/out.c"', module)
 
 
+def compile_source(source):
+    return in_lake("""
+        cat > "$work/More.lean"
+        lake env lean --trust=0 -R "$work" -o "$work/More.olean" "$work/More.lean"
+        lake exe nCompile More --out "$work/more.c"
+        cat "$work/more.c"
+    """, source=source)
+
+
 def execute(code):
     with tempfile.TemporaryDirectory() as work:
         exe = Path(work) / "trace"
@@ -49,15 +58,54 @@ class CompilerTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, stdout)
 
+    def test_reversible_process(self):
+        code = emit("Experimental.Hello")
+        self.assertNotIn("Hello world", code)
+        self.assertNotIn("Register:", code)
+        for corrupted in (code.replace("q -= input;", "q += input;", 1),
+                          code.replace("q -= input;", "q = 0;"),
+                          code.replace("volatile int q = input;", "volatile int q = -input;")):
+            self.assertNotEqual(corrupted, code)
+            result = execute(corrupted)
+            self.assertEqual((result.returncode, result.stdout), (1, ""))
+        result = execute(code)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "Hello world")
+
+        source = """prelude
+import Standard.Process
+import Standard.String.ASCII
+
+dynamize Process as out
+    with ↑Two ␣ plus ␣ two and ↻
+    then ──── ─ ──── ─ ─── and ∅
+     and ↓Two ␣ plus ␣ two and ↺
+"""
+        code = compile_source(source)
+        result = execute(code)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "Two plus two")
+
+    def test_local_trace_with_imported_names(self):
+        result = execute(compile_source("""prelude
+import Standard.Model
+
+dynamize Field as ℱ
+    with r and r̄
+     and ─ and ∅
+"""))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "Field: r(↑ ↻) + r̄(↓ ↺) → (─ ∅)\n")
+
     def test_bytes(self):
-        for module in ("Standard.Byte", "Standard.QByte", "Standard.ASCII"):
+        for module in ("Standard.QByte", "Standard.String.ASCII"):
             with self.subTest(module=module):
                 code = emit(module)
-                if module == "Standard.ASCII":
+                if module == "Standard.String.ASCII":
                     values = code.split("N_ASCII[128] = {")[1].split("}")[0]
                     self.assertEqual([int(v) for v in values.replace(",", " ").split()], list(range(128)))
-                    self.assertIn("N_Bit_One = 1", code)
-                    self.assertIn("N_Bit_Zero = 0", code)
+                    self.assertIn("N_Qubit_One = +1", code)
+                    self.assertIn("N_Qubit_Zero = -1", code)
                 result = execute(code)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, "")

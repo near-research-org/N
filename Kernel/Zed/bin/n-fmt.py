@@ -33,7 +33,7 @@ DYNAMIZE_HEADER = re.compile(
 )
 DYNAMIZE_ENTRY = re.compile(
     r"\s*(?P<keyword>with|then|and)\s+"
-    r"(?P<lhs>[^\s,]+)\s+and\s+(?P<rhs>[^\s,]+)"
+    r"(?P<lhs>─+(?:\s+─+)*|[^\s,]+(?:\s+␣\s+[^\s,]+)*)\s+and\s+(?P<rhs>[^\s,]+)"
     r"(?:\s*,\s*(?P<second>[^\s,]+\s+and\s+[^\s,]+)"
     r"(?:\s+as\s+(?P<result>[^\s,]+(?:\s+(?:and\s+)?[^\s,]+)?))?"
     r"|\s+as\s+(?P<alias>[^\s,]+))?"
@@ -78,6 +78,11 @@ def align_dynamize(
     prefix = re.sub(r"\S", " ", codes[start][:header.start("keyword")])
     keyword_width = display_width(header["keyword"])
     name = header["name"]
+    if name == "Process" and first["lhs"].startswith("↑"):
+        for i, row in rows:
+            left = prefix + row["keyword"].rjust(keyword_width) + " " + " ".join(row["lhs"].split())
+            lines[i] = left + " and " + row["rhs"] + lines[i][row.end():]
+        return
     if paired:
         pairs = [
             row["lhs"] + " and " + row["rhs"] + ", " + " ".join(row["second"].split())

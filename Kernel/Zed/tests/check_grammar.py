@@ -31,15 +31,42 @@ class IOGrammarTest(unittest.TestCase):
         tree = tree_sitter("parse", "--no-ranges")
         self.assertNotRegex(tree, r"\b(ERROR|MISSING)\b")
         self.assertIn("pin: (sugar_variant)", tree)
-        self.assertEqual(tree.count("(sugar_dyn_step_row"), 4)
+        self.assertEqual(tree.count("(sugar_dyn_step_row"), 5)
+
+    def test_process(self):
+        source = ZED.parents[1] / "Experimental/Hello.lean"
+        tree = tree_sitter("parse", "--no-ranges", source=source)
+        self.assertNotRegex(tree, r"\b(ERROR|MISSING)\b")
+        self.assertEqual(tree.count("(sugar_dyn_step_row"), 3)
+
+        captures = tree_sitter("query", "--captures", ZED / "languages/lean4/highlights.scm", source=source)
+        styles = {}
+        for style, line, column, token in re.findall(
+            r"capture: \d+ - ([\w.]+), start: \((\d+), (\d+)\), .*?text: `([^`]+)`", captures
+        ):
+            styles[int(line), int(column), token] = style
+        for line, row in enumerate(source.read_text().splitlines()):
+            if line < 4:
+                continue
+            for match in re.finditer(r"\S+", row):
+                token = match[0]
+                key = line, len(row[:match.start()].encode()), token
+                expected = ("keyword" if token in ("dynamize", "with", "then", "and")
+                            else "type" if token == "Process" else "constant")
+                self.assertEqual(styles.get(key), expected, key)
+
+    def test_model_and_process_declaration(self):
+        for name in ("Model", "Process"):
+            tree = tree_sitter("parse", "--no-ranges", source=SOURCE.parent / f"{name}.lean")
+            self.assertNotRegex(tree, r"\b(ERROR|MISSING)\b")
 
     def test_bytes(self):
-        for name in ("Byte", "QByte", "ASCII"):
+        for name in ("QByte", "String/ASCII"):
             with self.subTest(name=name):
-                source = SOURCE.with_name(name + ".lean")
+                source = SOURCE.parent / f"{name}.lean"
                 tree = tree_sitter("parse", "--no-ranges", source=source)
                 self.assertNotRegex(tree, r"\b(ERROR|MISSING)\b")
-                if name == "ASCII":
+                if name == "String/ASCII":
                     self.assertEqual(tree.count("(sugar_byte"), 128)
                     self.assertEqual(tree.count("(sugar_bit"), 1024)
                 else:

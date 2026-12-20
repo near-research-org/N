@@ -102,9 +102,9 @@ class DynamizeTest(unittest.TestCase):
     def test_workspace_files(self):
         for name, end in (("Kernel/Verifier.lean", 1), ("Kernel/Sugar.lean", 4),
                           ("Kernel/N.lean", 3), ("Kernel/Compiler.lean", 2),
-                          ("Standard/IO.lean", 1), ("Standard/Byte.lean", 1),
-                          ("Standard/QByte.lean", 1), ("Standard/ASCII.lean", 1),
-                          ("Standard/Model.lean", 1)):
+                          ("Standard/IO.lean", 1), ("Standard/Process.lean", 1),
+                          ("Standard/QByte.lean", 2), ("Standard/String/ASCII.lean", 1),
+                          ("Experimental/Hello.lean", 2), ("Standard/Model.lean", 1)):
             path = ZED.parents[1] / name
             doc = {"uri": path.as_uri()}
             text = path.read_text()
@@ -152,7 +152,7 @@ class DynamizeTest(unittest.TestCase):
 
     def test_state_alias_autofill(self):
         for alias, right, steps in [
-            ("γ", "r", ["g and g", "b and b", "w and w"]),
+            ("γ", "r", ["g and g", "b and b", "w and w", "r and r"]),
             ("ℱ", "r̄", ["─ and ∅"]),
         ]:
             source = SPINS + f"dynamize Field as {alias}\n    with     r and {right}"
@@ -165,7 +165,7 @@ class DynamizeTest(unittest.TestCase):
         source = SPINS.replace("as g\n", "as green\n").replace("as w\n", "as white\n")
         source += "dynamize Field as γ\n    with r and r  -- start"
         expected = source + ("\n    then green and green\n    then b and b"
-                             "\n     and white and white")
+                             "\n    then white and white\n     and r and r")
         self.assertEqual(self.fill(source, source.count("\n")), expected)
         self.assertIsNone(bridge["cycle_edit"]("/- " + SPINS + "-/\ndynamize Field as γ\n    with r and r",
                                                 SPINS.count("\n") + 2))
@@ -183,7 +183,7 @@ class DynamizeTest(unittest.TestCase):
         expected = source + (
             "\n    then         ─ and ↻"
             "\n    then         ↓ and ↻"
-            "\n     and         ─ and ↻"
+            "\n    then         ─ and ↻\n     and         ↑ and ↻"
         )
         self.assertEqual(self.fill(source, 1), expected)
         self.assertEqual(self.fill(expected, 3), expected)
@@ -191,15 +191,16 @@ class DynamizeTest(unittest.TestCase):
     def test_partial_named_spin(self):
         source = "dynamize Spin as  σ\n    with    ↑ and ↻ as r\n    then    ─ and ↻ as g"
         self.assertEqual(self.fill(source, 2),
-                         source + "\n    then    ↓ and ↻\n     and    ─ and ↻")
+                         source + "\n    then    ↓ and ↻\n    then    ─ and ↻\n     and    ↑ and ↻ as r")
 
-    def test_alias_and_old_closing_row(self):
+    def test_alias_and_missing_closing_row(self):
         source = "dynamize Spin as σ\n    with ↑ and ↻ as r"
-        expected = source + "\n    then ─ and ↻\n    then ↓ and ↻\n     and ─ and ↻"
+        expected = source + "\n    then ─ and ↻\n    then ↓ and ↻\n    then ─ and ↻\n     and ↑ and ↻ as r"
         self.assertEqual(self.fill(source), expected)
+        self.assertEqual(self.fill(expected), expected)
         source = SPINS + "dynamize Field as ℱ\n    with r and r\n    then g and g\n    then b and b"
-        old = source + "\n    then w and w\n     and r and r"
-        self.assertEqual(self.fill(old, old.count("\n")), source + "\n     and w and w")
+        old = source + "\n     and w and w"
+        self.assertEqual(self.fill(old, old.count("\n")), source + "\n    then w and w\n     and r and r")
 
     def test_fresh_vertical_pair(self):
         for name in ("Field", "Photon"):
@@ -207,7 +208,7 @@ class DynamizeTest(unittest.TestCase):
             expected = source + (
                 "\n    then ─ and ↻, ─ and ↻"
                 "\n    then ↓ and ↻, ↓ and ↻"
-                "\n     and ─ and ↻, ─ and ↻"
+                "\n    then ─ and ↻, ─ and ↻\n     and ↑ and ↻, ↑ and ↻"
             )
             self.assertEqual(self.fill(source), expected)
             repeated = expected.replace("then", "with").replace("\n     and ", "\n    with ")
@@ -228,7 +229,7 @@ class DynamizeTest(unittest.TestCase):
     def test_vertical(self):
         for header in ("dynamize Primitive as ℙ:", "dynamize Primitive as ℙ", "dynamize ℙ:"):
             source = header + "\n    with ↑ and ↻  -- initial"
-            expected = source + "".join(f"\n    then {p} and ↻" for p in "─↓") + "\n     and ─ and ↻"
+            expected = source + "".join(f"\n    then {p} and ↻" for p in "─↓") + "\n    then ─ and ↻\n     and ↑ and ↻"
             self.assertEqual(self.fill(source), expected)
             self.assertEqual(self.fill(expected, 2), expected)
             self.assertEqual(self.hints(), [])
@@ -236,7 +237,7 @@ class DynamizeTest(unittest.TestCase):
     def test_then_sequence(self):
         initial = "dynamize Primitive as ℙ\n    with ↑ and ↻"
         source = initial + "\n    then ─ and ↻"
-        expected = source + "\n    then ↓ and ↻\n     and ─ and ↻"
+        expected = source + "\n    then ↓ and ↻\n    then ─ and ↻\n     and ↑ and ↻"
         self.assertEqual(self.fill(source), expected)
 
     def test_structure_coupling(self):
@@ -246,12 +247,12 @@ class DynamizeTest(unittest.TestCase):
             source = decl + header
             row = f"\n    {prefix}─ and ↻, ─ and ↻"
             expected = source + "".join(
-                f"\n    {prefix}{p} and ↻, {p} and ↻" for p in "─↓") + f"\n    {end}─ and ↻, ─ and ↻"
+                f"\n    {prefix}{p} and ↻, {p} and ↻" for p in "─↓─") + f"\n    {end}↑ and ↻, ↑ and ↻"
             self.assertEqual(self.fill(source + row, 3), expected)
             self.assertEqual(self.hints(), [])
 
     def test_autofill(self):
-        steps = [f"{phase} and ↻" for phase in "─↓─"]
+        steps = [f"{phase} and ↻" for phase in "─↓─↑"]
         single = SINGLE + "".join("\n    " + s for s in steps)
         pair = PAIR + "".join(f"\n    {s}, {s}" for s in steps)
         self.assertEqual(self.fill(SINGLE), single)
@@ -267,9 +268,9 @@ class DynamizeTest(unittest.TestCase):
 
     def test_neutral_and_reverse(self):
         source = "dynamize Spin as σ\n    with ─ and ↺"
-        self.assertEqual(self.fill(source), source + "\n    then ↑ and ↺\n    then ─ and ↺\n     and ↓ and ↺")
+        self.assertEqual(self.fill(source), source + "\n    then ↑ and ↺\n    then ─ and ↺\n    then ↓ and ↺\n     and ─ and ↺")
         source = SPINS + "dynamize Field as ℱ\n    with w and H"
-        expected = source + "\n    then r and H\n    then g and H\n     and b and H"
+        expected = source + "\n    then r and H\n    then g and H\n    then b and H\n     and w and H"
         self.assertEqual(self.fill(source, source.count("\n")), expected)
 
     def test_malformed_cycle_is_not_a_successor_table(self):

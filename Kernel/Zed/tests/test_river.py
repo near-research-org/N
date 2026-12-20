@@ -18,9 +18,10 @@ structure Primitive as ℙ
 
 dynamize Primitive as ℙ:
     with ↑ and ↻
-    with ─ and ↻
-    with ↓ and ↻
-    with ─ and ↻
+    then ─ and ↻
+    then ↓ and ↻
+    then ─ and ↻
+     and ↑ and ↻
 """
 
 
@@ -33,7 +34,8 @@ dynamize Spin as σ
     with ↑ and ↻ as r
     then ─ and ↻ as g
     then ↓ and ↻ as b
-     and ─ and ↻ as w
+    then ─ and ↻ as w
+     and ↑ and ↻ as r
 
 dynamize Spin as σ
     with ─ and ∅ as H
@@ -42,7 +44,8 @@ dynamize Spin as σ
     with ↓ and ↺ as r̄
     then ─ and ↺ as ḡ
     then ↑ and ↺ as b̄
-     and ─ and ↺ as w̄
+    then ─ and ↺ as w̄
+     and ↓ and ↺ as r̄
 
 structure Field as ℱ
     with Electric as σ
@@ -74,8 +77,63 @@ def compile_source(source):
 
 
 class RiverTest(unittest.TestCase):
+    def test_binary_axis(self):
+        result = compile_source(AXES + """
+enumerate Switch
+    with On as ↑
+     and Off as ↓
+
+private function checkOff : Switch :=
+    (fun (_ : N.Equal Switch Switch.Off (N.flip Switch.On)) => Switch.Off) (N.refl Switch Switch.Off)
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_process_requires_verified_ascii(self):
+        source = """prelude
+import Standard.Process
+import Standard.QByte
+
+private function ASCII.A : QByte := QByte.idle
+
+dynamize Process
+    with ↑A and ↻
+    then ── and ∅
+     and ↓A and ↺
+"""
+        result = compile_source(source)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("verified Standard.String.ASCII", result.stdout.decode())
+
+    def test_process_conservation(self):
+        source = (FORMATTER.parents[3] / "Experimental/Hello.lean").read_text()
+        for before, after, message in (
+            ("↓Hello", "↓World", "match the input"),
+            ("↓Hello ␣ world", "↓Hello", "match the input"),
+            ("↓Hello", "↓Hello ␣ more", "match the input"),
+            ("──────", "─────", "neutral width"),
+            ("─ ─ ─────", "─ ── ─────", "neutral width"),
+            (" ─ ─────", " ─ ────", "neutral width"),
+            (" ─ ─────", "", "neutral segments"),
+            (" ↺", " ↻", "error"),
+            (" ↻", " ↺", "error"),
+            (" ∅", " ↻", "error"),
+            ("↑Hello", "↑ Hello", "error"),
+        ):
+            with self.subTest(change=after):
+                invalid = source.replace(before, after)
+                self.assertNotEqual(invalid, source)
+                result = compile_source(invalid)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stdout.decode())
+
+    def test_process_rejects_non_ascii(self):
+        source = (FORMATTER.parents[3] / "Experimental/Hello.lean").read_text()
+        result = compile_source(source.replace("world", "κόσμος"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("expected a printable ASCII word", result.stdout.decode())
+
     def test_ascii_errors(self):
-        source = STANDARD_IO.with_name("ASCII.lean").read_text()
+        source = (STANDARD_IO.parent / "String/ASCII.lean").read_text()
         for invalid, error in (
             (source.replace("↓", "↑", 1), "incorrect bit"),
             (source.replace("NUL", "US", 1), "expected NUL"),
@@ -105,7 +163,8 @@ dynamize Turn as T
     with ↑ and ↻
     then ─ and ↻
     then ↓ and ↻
-     and ─ and ↻
+    then ─ and ↻
+     and ↑ and ↻
 """
         result = compile_source(source)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
@@ -121,7 +180,8 @@ dynamize Register as Fresh
     with ↓ and ↺
     then ↓ and ∅
     then ↓ and ↻
-     and ↓ and ∅
+    then ↓ and ∅
+     and ↓ and ↺
 """
         result = compile_source(source)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
@@ -138,7 +198,7 @@ dynamize Register as Fresh
             ([*rows[:3], "and ─ and ∅"], "pinned field"),
             ([rows[0], "then ↓ and ↺", *rows[2:]], "expected one tick"),
             ([rows[0], "then ↓ and ∅", "and ↓ and ↺"], "cycle is not closed"),
-            ([*rows[:3], "then ↓ and ∅", "and ↓ and ↻"], "closure is implicit"),
+            (rows, "cycle is not closed"),
             (["with ↓ and ∅"], "complete turnaround cycle"),
             (["with ↓ and ↻", "and ↓ and ∅"], "cycle is not closed"),
         ]
@@ -174,7 +234,8 @@ dynamize Field as ℱ
     with w and H
     then r and H
     then g and H
-     and b and H
+    then b and H
+     and w and H
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
 
@@ -183,7 +244,8 @@ dynamize Field as ℱ
     with r and r
     then g and g
     then b and b
-     and w and w
+    then w and w
+     and r and r
 
 """ + HALT + """
 private function verify : σ :=
@@ -193,11 +255,12 @@ private function verify : σ :=
 
     def test_invalid_states(self):
         for source, diagnostic in [
-            (SPINS.replace("    then ↓ and ↻ as b\n     and ─ and ↻ as w",
-                           "     and ↓ and ↻ as b"), "cycle is not closed"),
-            (SPINS.replace("     and ─ and ↻ as w", "    then ─ and ↻ as w\n     and ↑ and ↻ as r"),
-             "closure is implicit"),
-            (SPINS.replace("as H", "as H\n     and ─ and ∅ as H"), "closure is implicit"),
+            (SPINS.replace("    then ─ and ↻ as w\n     and ↑ and ↻ as r",
+                           "     and ─ and ↻ as w"), "cycle is not closed"),
+            (SPINS.replace("and ↑ and ↻ as r", "and ↑ and ↻ as x"), "closing alias"),
+            (SPINS.replace("and ↑ and ↻ as r", "and ↑ and ↻"), "closing alias"),
+            (SPINS.replace("and ↑ and ↻ as r", "and ↓ and ↻ as x"), "expected one tick"),
+            (SPINS.replace("as H", "as H\n     and ─ and ∅ as H"), "static fixed point"),
             (SPINS.replace("then ─ and ↻ as g", "then ↓ and ↻ as g"), "expected one tick"),
             (SPINS.replace("then ─ and ↻ as g", "then ─ and ↺ as g"), "expected one tick"),
             (SPINS.replace("with ─ and ∅ as H", "with ─ and ↻ as H"), "requires static"),
@@ -228,7 +291,8 @@ dynamize Field as γ
     with ↑ and ↻, ↑ and ↻
     then ─ and ↻, ─ and ↻
     then ↓ and ↻, ↓ and ↻
-     and ─ and ↻, ─ and ↻
+    then ─ and ↻, ─ and ↻
+     and ↑ and ↻, ↑ and ↻
 
 dynamize Field as ℱ
     with ↑ and ↻, ↓ and ↺
@@ -259,7 +323,8 @@ dynamize Primitive as ℙ
     with ─ and ↺
     then ↑ and ↺
     then ─ and ↺
-     and ↓ and ↺
+    then ↓ and ↺
+     and ─ and ↺
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
 
@@ -278,7 +343,8 @@ dynamize Field as ℱ
     with w and H
     then r and H
     then g and H
-     and b and H
+    then b and H
+     and w and H
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
 
@@ -298,7 +364,7 @@ enumerate OpenAxis as Ω
         self.assertIn("Close with `and`", result.stdout.decode())
 
     def test_unclosed_trace(self):
-        result = compile_source(PRIMITIVE.rsplit("    with ─", 1)[0])
+        result = compile_source(PRIMITIVE.replace("    then ─ and ↻\n     and ↑ and ↻", "     and ─ and ↻"))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("cycle is not closed", result.stdout.decode())
 

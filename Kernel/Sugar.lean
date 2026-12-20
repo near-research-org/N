@@ -866,9 +866,6 @@ private def checkedHalt (prev obs : Expr) (direct : Bool) : TermElabM (Array Exp
 def movingSingletonError : String :=
   "a single `dynamize` row requires static evolution (∅)"
 
-private def implicitClosureError : String :=
-  "`dynamize` closure is implicit: do not repeat the first row"
-
 open Lean in
 /-- Each edge is checked by reduction and retained in the kernel witness. -/
 private structure TraceCheck where
@@ -885,13 +882,14 @@ private def checkTick (expected actual : Expr) : TermElabM TraceCheck := do
 open Lean Elab Term Meta in
 /-- Track the full phase of each component. Only project to polarity when
 checking a visible row. Closure compares the phases themselves. -/
-elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]" "[" direct:term,* "]" : term => do
+elab "sugarTrace% " ty:ident k:term:max coupled:num repeats:num "[" rows:sugarTraceRow,* "]" "[" direct:term,* "]" : term => do
   let stateType ← elabType ty
   let kType ← elabType k
   let mut states := #[]
   let mut checks : Array TraceCheck := #[]
   let mut start := #[]
   let mut next := #[]
+  let mut current := #[]
   let mut channels := #[]
   let mut halted : Array Expr := #[]
   let neutral := Lean.mkConst ``N.neutral
@@ -901,8 +899,10 @@ elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]"
     let value ← elabTermEnsuringType state stateType
     let parts := if coupled.getNat == 0 then #[value] else value.consumeMData.getAppArgs
     let initial := states.isEmpty
-    if !initial && (← next.zip start |>.allM fun (x, y) => isDefEq x y) then
-      throwErrorAt row implicitClosureError
+    if !initial && (← current.zip start |>.allM fun (x, y) => isDefEq x y) then
+      if states.size > 1 then throwErrorAt row "cannot continue after explicit cycle closure"
+      if ← channels.allM (isDefEq · neutral) then
+        throwErrorAt row "a static fixed point takes exactly one row"
     unless halted.isEmpty do
       throwErrorAt row "`dynamize` cannot continue after a static halt (∅)"
     for part in parts, i in [:parts.size] do
@@ -926,7 +926,8 @@ elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]"
       let visible := if ← isDefEq (← inferType p) (Lean.mkConst ``N.Phase) then phase
                      else mkApp (Lean.mkConst ``N.polarity) phase
       checks := checks.push (← withRef row (checkTick visible p))
-    next := (if initial then start else next).zipWith
+    current := if initial then start else next
+    next := current.zipWith
       (fun phase e => mkApp2 (Lean.mkConst ``N.tick) e phase) channels
     states := states.push value
     if let some output := output then
@@ -943,14 +944,17 @@ elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]"
       throwErrorAt stop "`dynamize` cannot continue after a static halt (∅)"
     halted ← withRef stop (checkedHalt states.back! (← elabTerm stop none) true)
   if halted.isEmpty then
-    for phase in next, first in start do
+    let endpoint := if states.size == 1 then next else current
+    for phase in endpoint, first in start do
       unless ← isDefEq phase first do
         if states.size == 1 then
           if let #[some _, none] ← pinsFor states[0]! then
             throwErrorAt rows.getElems[0]! "pinned first axis requires a complete turnaround cycle"
           throwErrorAt rows.getElems[0]! movingSingletonError
-        throwErrorAt rows.getElems.back! "`dynamize` cycle is not closed: the next tick must return to the first row"
+        throwErrorAt rows.getElems.back! "`dynamize` cycle is not closed: repeat the first row after a full period"
       checks := checks.push ⟨Lean.mkConst ``N.Phase, phase, first⟩
+    if states.size > 1 && repeats.getNat == 0 then
+      throwErrorAt rows.getElems.back! "closing row must repeat the initial row"
     if ← channels.allM (isDefEq · neutral) then halted := channels
   let mut trace ← withLocalDeclD `k kType fun f => mkLambdaFVars #[f] (mkAppN f states)
   for channel in halted do
@@ -964,7 +968,7 @@ elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]"
 
 open Lean in
 /-- A trace is indexed by its actual kernel witness. The rows and halt predicates
-come from the checked continuation, including the implicit return edge. -/
+come from the checked continuation, including the explicit return edge. -/
 structure Orbit where
   /-- Declaration containing the reduction proofs. -/
   witness : Name
@@ -1027,7 +1031,7 @@ fields directly, with an optional final `─ and ∅` checked against the preced
 Performs genuine compile-time verification:
 1. Typechecks every symbol in the `with ...` header and every step row against the
    exact field/component types of `<Type>` (via `<Type>.mk` and `<Type>.__c<i>`).
-2. Checks each tick, including the implicit return, or verifies a static halt (∅).
+2. Checks each tick, including the explicit return, or verifies a static halt (∅).
 3. Emits a deterministic uniquely named zero-axiom `Sort 1` trace witness so multiple
    `dynamize` blocks on different initial states never collide. -/
 syntax (name := dynamizeDecl)
@@ -1087,11 +1091,13 @@ elab_rules : command
     let initKeys := initTuples.map (·.map Prod.snd)
     let firstAlias ← initialAlias.mapM fun a => return (← dynAtomToIdentAndKey a).1
     let mut aliases := #[firstAlias]
+    let mut repeatsStart := false
     let mut direct : Array Lean.Term := #[]
     for r in rows, index in [:rows.size] do
       let (parsedRow, output) ← parseStepRow r
       let closing := index + 1 == rows.size
       let keys := parsedRow.map (·.map Prod.snd)
+      if closing then repeatsStart := keys == initKeys
       if flat && closing && keys == #[#["─", "∅"]] then
         if output.isSome then Lean.Macro.throwErrorAt r "unexpected output on a direct halt"
         let ctor := Lean.mkIdentFrom ty (ty.getId ++ `__c0)
@@ -1102,9 +1108,12 @@ elab_rules : command
         let mut alias := none
         if let some args := output then
           let #[id] := args | Lean.Macro.throwErrorAt r "expected a single state alias"
-          if closing && firstAlias.any (·.getId == id.getId) && keys == initKeys then
-            Lean.Macro.throwErrorAt r implicitClosureError
           alias := some id
+        if closing && keys == initKeys then
+          unless alias.map (·.getId) == firstAlias.map (·.getId) do
+            Lean.Macro.throwErrorAt r "closing alias must match the initial alias"
+          -- The return refers to the initial alias, which is defined only once.
+          alias := none
         aliases := aliases.push alias
         outputs := outputs.push none
       else if let some args := output then
@@ -1153,7 +1162,8 @@ elab_rules : command
       let ref := if i == 0 then init0.raw else rows[i - 1]!.raw
       traceRows := traceRows.push (← Lean.withRef ref `(sugarTraceRow| $state:term $[as $obs:term]?))
     let flag := Lean.quote (if coupled then 1 else 0)
-    let dynVal ← `(sugarTrace% $ty ($kType) $flag:num [$traceRows,*] [$direct,*])
+    let repeats := Lean.quote (if repeatsStart then 1 else 0)
+    let dynVal ← `(sugarTrace% $ty ($kType) $flag:num $repeats:num [$traceRows,*] [$direct,*])
     let isPrivate :=
       !mods.raw[2].isNone && mods.raw[2][0].getKind == `Lean.Parser.Command.private
     let cycleCmd ← if isPrivate then
@@ -1221,7 +1231,7 @@ def asciiKey (i : Nat) : String :=
 open Lean in
 private def byteTerm (bits : Array Term) : MacroM Term := do
   let mut layer := bits
-  for ctor in [`Pair.mk, `Nibble.mk, `Byte.mk] do
+  for ctor in [`QPair.mk, `QNibble.mk, `QByte.mk] do
     let mut next := #[]
     for i in [:layer.size / 2] do
       next := next.push (← `($(mkIdent ctor) $(layer[2*i]!) $(layer[2*i+1]!)))
@@ -1234,9 +1244,9 @@ macro_rules
     let rows := (#[first] ++ more).push last
     unless table.getId == `ASCII && rows.size == 128 do
       Macro.throwErrorAt table "expected ASCII with exactly 128 rows"
-    let ty := mkIdent `Byte
+    let ty := mkIdent `QByte
     let mut cmds : Array Command := #[← `(command|
-      /-- Byte representation of an ASCII code point. -/
+      /-- Collapsed QByte representation of an ASCII code point. -/
       @[reducible] def $a : Sort 1 := $ty)]
     for row in rows, i in [:rows.size] do
       let key := row.raw[0]
@@ -1254,8 +1264,8 @@ macro_rules
         let high := bit[0].getAtomVal == "↑"
         unless high == i.testBit (7-j) do
           Macro.throwErrorAt bit s!"incorrect bit {7-j} for ASCII {label}"
-        bits := bits.push (mkIdentFrom bit (if high then `Bit.One else `Bit.Zero) : Term)
-        expected := expected.push (← if i.testBit (7-j) then `(N.start) else `(N.flip N.start))
+        bits := bits.push (mkIdentFrom bit (if high then `Qubit.One else `Qubit.Zero) : Term)
+        expected := expected.push (← if i.testBit (7-j) then `(N.positive) else `(N.Counter N.positive))
       let value ← byteTerm bits
       let canonical ← byteTerm expected
       cmds := cmds.push (← `(command|
@@ -1265,6 +1275,106 @@ macro_rules
         /-- The declared octet reduces to the binary expansion of its index. -/
         abbrev $proof : N.Equal $ty $id $canonical := N.refl $ty $id))
     return mkNullNode cmds
+
+open Lean in
+/-- Only the checked declaration name crosses the compiler boundary. -/
+initialize processes : SimplePersistentEnvExtension Name Unit ←
+  registerSimplePersistentEnvExtension { addEntryFn := fun _ _ => (), addImportedFn := fun _ => () }
+
+/-- A contiguous neutral segment, measured in characters. -/
+declare_syntax_cat sugarBars
+/-- Whitespace starts a new segment. -/
+syntax "─" (noWs "─")* : sugarBars
+
+/-- A single reversible transaction. The three compute directions are fixed. -/
+syntax (name := processRiver) (priority := high)
+  withPosition("dynamize " &"Process" (" as " ident)?
+    colGt "with" "↑" noWs ident (colGt "␣" colGt ident)* colGt "and" "↻"
+    colGt "then" sugarBars (colGt sugarBars)* colGt "and" "∅"
+    colGt "and" "↓" noWs ident (colGt "␣" colGt ident)* colGt "and" "↺") : command
+
+open Lean Elab Command in
+elab_rules : command
+  | `(dynamize Process $[as $aliasId:ident]?
+        with ↑$first:ident $[␣ $rest:ident]* and ↻
+        then $bar:sugarBars $bars:sugarBars* and ∅
+        and ↓$last:ident $[␣ $tail:ident]* and ↺) => do
+    let words := #[first] ++ rest
+    let output := #[last] ++ tail
+    unless words.map (·.getId) == output.map (·.getId) do
+      throwErrorAt last "Process output must match the input word for word"
+    let mut widths := #[]
+    let mut bytes : Array Ident := #[]
+    for word in words do
+      let text := word.getId.toString (escape := false)
+      if text.isEmpty || !text.toList.all (fun c => 33 ≤ c.toNat && c.toNat ≤ 126) then
+        throwErrorAt word "expected a printable ASCII word"
+      if bytes.isEmpty then
+        widths := #[text.length + 1]
+      else
+        widths := (widths.push 1).push text.length
+        bytes := bytes.push (mkIdentFrom word `ASCII.Space)
+      for c in text.toList do
+        bytes := bytes.push (mkIdentFrom word (Name.str `ASCII (asciiKey c.toNat)))
+    let segments := #[bar] ++ bars
+    unless segments.size == widths.size do
+      throwErrorAt bar "wrong number of neutral segments"
+    for segment in segments, width in widths do
+      unless segment.raw[1].getNumArgs + 1 == width do
+        throwErrorAt segment "wrong neutral width: expected {width} bars"
+    -- A locally shadowed name must never stand in for a verified table entry.
+    let env ← getEnv
+    for b in bytes do
+      let some idx := env.getModuleIdxFor? b.getId
+        | throwErrorAt b "expected a verified Standard.String.ASCII entry"
+      unless env.header.moduleNames[idx.toNat]! == `Standard.String.ASCII &&
+          env.getModuleIdxFor? (b.getId ++ `verified) == some idx &&
+          (← resolveGlobalConstNoOverload b) == b.getId do
+        throwErrorAt b "expected a verified Standard.String.ASCII entry"
+    let tag := String.intercalate "_" (words.toList.map fun w =>
+      sanitizeAtomTag (w.getId.toString (escape := false)))
+    let id := aliasId.getD (mkIdentFrom first (Name.str `Process s!"output_{tag}"))
+    let byte := mkIdent `QByte
+    let process := mkIdent `Process
+    let ctor := mkIdent `Process.mk
+    let mem := mkIdent `Memory.Propagating
+    let input := mkIdent `Compute.Input
+    let idle := mkIdent `Compute.Idle
+    let out := mkIdent `Compute.Output
+    let counter := mkIdent `QByte.counter
+    let mapBits := mkIdent `QByte.map
+    let cancel := mkIdent `QByte.cancel
+    let zero := mkIdent `QByte.idle
+    let sink ← `(∀ (_ : $byte), ∀ (_ : Sort 0), Sort 0)
+    let seqTy ← `(∀ (_ : $sink), ∀ (_ : Sort 0), Sort 0)
+    let sequence (transform : Ident → CommandElabM Term) : CommandElabM Term := do
+      let emit := mkIdent `emit
+      let stop := mkIdent `stop
+      let mut body : Term := stop
+      for b in bytes.reverse do
+        body ← `($emit $(← transform b) $body)
+      `(fun ($emit : $sink) => fun ($stop : Sort 0) => $body)
+    let positive ← sequence fun b => pure b
+    let neutral ← sequence fun _ => pure zero
+    let cancelled ← sequence fun b => `($cancel $b)
+    let negative ← sequence fun b => `($counter $b)
+    let restored ← sequence fun b => `($mapBits N.Counter ($counter $b))
+    -- Identity transport checks cancellation and reversal over the whole
+    -- Church sequence. Keep all three rows in the resulting continuation.
+    let k ← `(∀ (_ : $process), ∀ (_ : $seqTy), ∀ (_ : $process), ∀ (_ : $seqTy),
+      ∀ (_ : $process), ∀ (_ : $seqTy), Sort 0)
+    let cmd ← `(command|
+      /-- Kernel-checked reversible process, including the neutral crossing. -/
+      def $id : N.Product $k :=
+        N.closed N.Ternary (N.Counter $input) $out (N.refl N.Ternary $out) $k
+          (fun _ _ => N.closed N.Ternary (N.combine $input $out) $idle (N.refl N.Ternary $idle) $k
+          (fun _ _ => N.closed $seqTy $cancelled $neutral (N.refl $seqTy $neutral) $k
+          (fun _ _ => N.closed $seqTy $restored $positive (N.refl $seqTy $positive) $k
+          (fun _ _ => fun run => run ($ctor $mem $input) $positive
+            ($ctor $mem $idle) $neutral ($ctor $mem $out) $negative)))))
+    withMacroExpansion (← getRef) cmd (elabCommand cmd)
+    let key ← resolveGlobalConstNoOverload id
+    modifyEnv fun env => processes.addEntry env key
 
 /-- Vertical steps either repeat `with` or form a `then` sequence ending in `and`. -/
 declare_syntax_cat sugarVerticalSteps
@@ -1286,7 +1396,8 @@ elab_rules : command
         $[as $initialAlias:sugarDynAtom]? $[$steps:sugarVerticalSteps]?) => do
     let rows ← if let some steps := steps then
         match steps with
-        | `(sugarVerticalSteps| $[with $rows:sugarDynStepRow]*) => pure rows
+        | `(sugarVerticalSteps| $[with $_:sugarDynStepRow]*) =>
+          throwErrorAt steps "use `then` for each step and close the trace with `and`"
         | `(sugarVerticalSteps| $[then $rows:sugarDynStepRow]* and $last:sugarDynStepRow) =>
           pure (rows.push last)
         | _ => throwErrorAt steps "expected vertical `dynamize` steps"

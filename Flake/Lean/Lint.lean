@@ -40,10 +40,11 @@ open Lean Parser
 private def verifierFile := "Kernel/Verifier.lean"
 private def axesFile := "Kernel/N.lean"
 
-private def asciiFile := "Standard/ASCII.lean"
-private def standardFiles := ["Standard/Model.lean", "Standard/IO.lean",
-  "Standard/Byte.lean", "Standard/QByte.lean", asciiFile]
-private def defaultFiles := verifierFile :: axesFile :: standardFiles
+private def asciiFile := "Standard/String/ASCII.lean"
+private def processFile := "Standard/Process.lean"
+private def standardFiles := ["Standard/Model.lean", "Standard/IO.lean", processFile,
+  "Standard/QByte.lean", asciiFile]
+private def defaultFiles := verifierFile :: axesFile :: "Experimental/Hello.lean" :: standardFiles
 
 /-- Format a source position for diagnostics. -/
 private def fmtPos (ictx : InputContext) (stx : Syntax) : String :=
@@ -229,7 +230,7 @@ private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) 
   let mut errs := errs
   let k := stx.getKind
   if k == ``Command.namespace || k == ``Command.end || k == ``Command.moduleDoc ||
-      k == ``Sugar.encodeRiver then
+      k == ``Sugar.encodeRiver || k == ``Sugar.processRiver then
     return errs
   else if #[``Sugar.enumerateDecl, ``Sugar.enumerateRiver, ``Sugar.structureDecl,
       ``Sugar.structureRiver, ``Sugar.recurseDecl, ``Sugar.dynamizeDecl,
@@ -313,17 +314,25 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
       { module := `Sugar, isMeta := true, isExported := true }]
     if hdr.raw[0].isNone || imports != expected then
       errs := errs.push s!"{path}: expected `module`, `public import Verifier` and `public meta import Sugar`"
+  else if file == (← IO.FS.realPath (← resolvePath "Standard/QByte.lean")) then
+    unless !hdr.raw[0].isNone && imports == #[{ module := `N, isExported := true }] do
+      errs := errs.push s!"{path}: expected `module`, `prelude` and `public import N`"
   else if file == (← IO.FS.realPath (← resolvePath asciiFile)) then
-    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `Standard.Byte &&
+    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `Standard.QByte &&
         !imports[0]!.isMeta do
-      errs := errs.push s!"{path}: expected `prelude` followed by `import Standard.Byte`"
+      errs := errs.push s!"{path}: expected `prelude` followed by `import Standard.QByte`"
+  else if file == (← IO.FS.realPath (← resolvePath processFile)) then
+    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `Standard.IO &&
+        !imports[0]!.isMeta do
+      errs := errs.push s!"{path}: expected `prelude` followed by `import Standard.IO`"
   else if ← standardFiles.anyM fun f => do return file == (← IO.FS.realPath (← resolvePath f)) then
     unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `N && !imports[0]!.isMeta do
       errs := errs.push s!"{path}: expected `prelude` followed by `import N`"
   else if hdr.raw[0].isNone then
-    unless imports.size == 1 && #[`N, `Standard.Model, `Standard.IO,
-        `Standard.Byte, `Standard.QByte, `Standard.ASCII].contains imports[0]!.module do
-      errs := errs.push s!"{path}: expected a single import of `N` or an audited Standard module"
+    let allowed : Array Name := #[`N, `Standard.Model, `Standard.IO, `Standard.Process,
+      `Standard.QByte, `Standard.String.ASCII]
+    unless !imports.isEmpty && imports.all (fun i => !i.isMeta && allowed.contains i.module) do
+      errs := errs.push s!"{path}: expected imports of `N` or audited Standard modules"
   let pmctx := { env, options := {} }
   while true do
     let (stx, ps', msgs') := parseCommand ictx pmctx ps msgs

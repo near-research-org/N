@@ -254,3 +254,7 @@
 (sugar_byte key: (_) @constant)
 (sugar_byte "␣" @constant)
 (sugar_bit) @constant
+(sugar_dyn_atom "␣" @constant)
+[(sugar_signed_word) (sugar_bars)] @constant
+(sugar_dyn_step_tuple "and" @keyword)
+(sugar_dyn_init_tuple "and" @keyword)

@@ -1,11 +1,11 @@
 name = "N"
 srcDir = "../.."
-defaultTargets = ["N", "Standard", "nLint", "nCompile"]
+defaultTargets = ["N", "Standard", "Experimental", "nLint", "nCompile"]
 moreLeanArgs = ["--trust=0"]
 lintDriver = "nLint"
 
 testDriver = "nAudit"
-testDriverArgs = ["Verifier", "N", "Standard.Model", "Standard.IO", "Standard.Byte", "Standard.QByte", "Standard.ASCII"]
+testDriverArgs = ["Verifier", "N", "Standard.Model", "Standard.IO", "Standard.Process", "Standard.QByte", "Standard.String.ASCII", "Experimental.Hello"]
 
 [leanOptions]
 warningAsError = true
@@ -50,7 +50,7 @@ roots = ["N"]
 [[lean_lib]]
 name = "Standard"
 srcDir = "."
-roots = ["Standard.IO", "Standard.Model", "Standard.Byte", "Standard.QByte", "Standard.ASCII"]
+roots = ["Standard.IO", "Standard.Process", "Standard.Model", "Standard.QByte", "Standard.String.ASCII"]
 
 [[lean_exe]]
 name = "nCompile"
@@ -61,10 +61,14 @@ root = "Compiler"
 name = "nAudit"
 srcDir = "Flake/Lean"
 root = "Audit"
-needs = ["Standard", "axiomAudit/«axiom-audit»"]
+needs = ["Standard", "Experimental", "axiomAudit/«axiom-audit»"]
 
 [[lean_exe]]
 name = "nLint"
 srcDir = "Flake/Lean"
 root = "Lint"
 supportInterpreter = true
+
+[[lean_lib]]
+name = "Experimental"
+roots = ["Experimental.Hello"]

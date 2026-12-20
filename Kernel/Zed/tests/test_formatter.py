@@ -29,17 +29,23 @@ class FormatterTest(unittest.TestCase):
             "structure Buffer\n     with Memory  as ↓\n      and Compute as λ\n",
         )
 
+    def test_reversible_process(self):
+        source = (FORMATTER.parents[3] / "Experimental/Hello.lean").read_text()
+        self.check_format("\n".join(" ".join(line.split()) for line in source.split("\n")), source)
+
     def test_byte_rivers(self):
-        for module in ("Byte", "QByte", "ASCII"):
+        for module in ("QByte", "String/ASCII"):
             source = (FORMATTER.parents[3] / f"Standard/{module}.lean").read_text()
-            self.check_format("".join(line.lstrip(" ") for line in source.splitlines(True)), source)
+            declarations, sep, functions = source.partition("/-!")
+            self.check_format("".join(line.lstrip(" ") for line in declarations.splitlines(True))
+                              + sep + functions, source)
 
     def test_standard_snippets(self):
         snippets = json.loads((FORMATTER.parents[1] / "snippets/lean 4.json").read_text())
         by_prefix = {prefix: s["body"] for s in snippets.values() for prefix in s["prefix"]}
         for prefix, symbol in (("mu", "μ"), ("lambda", "λ"), ("reg", "ℛ"), ("calr", "ℛ"),
                                ("psi", "ψ"), ("psi2", "ψ₂"), ("psi4", "ψ₄"), ("psi8", "ψ₈"),
-                               ("bit", "𝒷"), ("byte", "𝔹"), ("ascii", "𝒜"), ("space", "␣")):
+                               ("bit", "ψ"), ("byte", "ψ₈"), ("ascii", "𝒜"), ("space", "␣")):
             self.assertEqual(by_prefix[prefix], [symbol])
 
     def test_kernel_files(self):

@@ -1,5 +1,5 @@
 prelude
-import Standard.Byte
+import Standard.QByte
 
 encode ASCII as 𝒜
   with NUL   as ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ -- 0x00
