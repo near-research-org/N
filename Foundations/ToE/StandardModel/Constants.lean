@@ -1,40 +1,53 @@
 module
 
 public import ToN.FTN
-public import ToE.Constants
 
 namespace ToE.StandardModel.Constants
 
 /-!
 # Standard Model constants
 
-Discrete structural constants of the Standard Model built from `ToE.Constants.tₚ`
-and `ToN.Anti.Prime.tick`: `Handedness` and `Color`.
+Foundational physical constants used by the Standard Model, derived directly from `ToN.FTN`:
+`tₚ`, `ℓₚ`, `ℏ`, `h`, `c`, `Eₚ`, `pₚ`, and `mₚ`.
 -/
 
-/-- Clockwise handedness: one forward quarter-turn (`+90°`, one step of `tₚ`). -/
-public protected def Handedness.clockwise : ToN.Prime → ToN.Prime :=
-  ToE.Constants.tₚ
+/-- Planck time (`tₚ`): one quarter-turn tick of a prime (`ToN.Prime.tick`). -/
+public protected def tₚ : ToN.Prime → ToN.Prime :=
+  ToN.Prime.tick
 
-/-- Counterclockwise handedness: one reverse quarter-turn (`-90°`, `ToN.Anti.Prime.tick`). -/
-public protected def Handedness.counterclockwise : ToN.Prime → ToN.Prime :=
-  ToN.Anti.Prime.tick
+/-- Planck length (`ℓₚ`): one quarter-turn spatial step across a prime (`ToN.Prime.tick`). -/
+public protected def ℓₚ : ToN.Prime → ToN.Prime :=
+  ToN.Prime.tick
 
-/-- Red color phase: zero quarter-turns of the four-tick `h` cycle. -/
-public protected def Color.red : ToN.Prime → ToN.Prime :=
-  fun (prime : ToN.Prime) => prime
+/-- Reduced Planck's constant (`ℏ`): one quarter-turn quantum of angular action (`tₚ`). -/
+public protected def ℏ : ToN.Prime → ToN.Prime :=
+  ToE.StandardModel.Constants.tₚ
 
-/-- Green color phase: one quarter-turn of the four-tick `h` cycle. -/
-public protected def Color.green : ToN.Prime → ToN.Prime :=
-  ToE.Constants.tₚ
+/-- Planck's constant (`h`): one full four-quarter-turn cycle of `ℏ`. -/
+public protected def h : ToN.Prime → ToN.Prime :=
+  fun (prime : ToN.Prime) =>
+    ToE.StandardModel.Constants.ℏ
+      (ToE.StandardModel.Constants.ℏ
+        (ToE.StandardModel.Constants.ℏ
+          (ToE.StandardModel.Constants.ℏ prime)))
 
-/-- Blue color phase: two quarter-turns of the four-tick `h` cycle. -/
-public protected def Color.blue : ToN.Prime → ToN.Prime :=
-  fun (prime : ToN.Prime) => Color.green (Color.green prime)
+/-- Speed of light (`c`): identifies one tick of `tₚ` with one step of `ℓₚ`. -/
+public protected def c : (ToN.Prime → ToN.Prime) → (ToN.Prime → ToN.Prime) :=
+  fun (step : ToN.Prime → ToN.Prime) => step
 
-/-- Colorless singlet (`white`, `black` in the antiparticle): three quarter-turns of the
-four-tick `h` cycle. -/
-public protected def Color.white : ToN.Prime → ToN.Prime :=
-  fun (prime : ToN.Prime) => Color.green (Color.blue prime)
+/-- Planck energy (`Eₚ`): one quarter-turn step applied per `tₚ`. -/
+public protected def Eₚ : (ToN.Prime → ToN.Prime) → ToN.Prime → ToN.Prime :=
+  fun (step : ToN.Prime → ToN.Prime) (prime : ToN.Prime) => step prime
+
+/-- Planck momentum (`pₚ`): momentum-energy equivalence via `Eₚ` and `c` (`E = p c`). -/
+public protected def pₚ : (ToN.Prime → ToN.Prime) → ToN.Prime → ToN.Prime :=
+  fun (step : ToN.Prime → ToN.Prime) (prime : ToN.Prime) =>
+    ToE.StandardModel.Constants.Eₚ (ToE.StandardModel.Constants.c step) prime
+
+/-- Planck mass (`mₚ`): bound energy-mass equivalence via `Eₚ` and `c²` (`E = m c²`). -/
+public protected def mₚ : (ToN.Prime → ToN.Prime) → ToN.Prime → ToN.Prime :=
+  fun (step : ToN.Prime → ToN.Prime) (prime : ToN.Prime) =>
+    ToE.StandardModel.Constants.Eₚ
+      (ToE.StandardModel.Constants.c (ToE.StandardModel.Constants.c step)) prime
 
 end ToE.StandardModel.Constants
