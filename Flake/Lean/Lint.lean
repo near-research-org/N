@@ -6,8 +6,8 @@ import Lean
 Custom `lintDriver` for `lake lint`. Parses Lean source files with Lean's own parser
 and rejects:
 1. Any `def` without an explicit `: <type>` return type signature.
-2. Any `inductive`, `structure`, `class`, `abbrev`, or `instance` declaration (use pure
-   functions with explicit `def` / `theorem` and explicit attributes only).
+2. Any `theorem`, `inductive`, `structure`, `class`, `abbrev`, or `instance` declaration
+   (use pure functions with explicit `def` and explicit modifiers only).
 3. Any parameterized `Type <level>` (use bare `Type` for `π = 1` or `Sort <level>` for ticks),
    bare `Sort`, or `_` universe hole.
 4. Any constant universe level `≥ 2` (such as `Sort 2`, `Sort 4`, `max ... 4`, or `.{2}`)
@@ -15,7 +15,7 @@ and rejects:
    variables (`𝒫 + 1`, `𝒫 + 4`, ...) are allowed.
 5. Any `noncomputable` declaration or section-level modifier (`public section`,
    `@[expose] section`, `noncomputable section`, `meta section`).
-6. Any `def`, `theorem`, `opaque`, or `axiom` without an explicit visibility modifier
+6. Any `def`, `opaque`, or `axiom` without an explicit visibility modifier
    (`public` or `private`).
 -/
 
@@ -91,11 +91,15 @@ private partial def walk (ictx : InputContext) (stx : Syntax) (errs : Array Stri
     let kindStr := if stx[0].getKind == ``Command.classTk then "class" else "structure"
     let name := stx[1][0].getId.toString
     errs := errs.push
-      s!"{fmtPos ictx stx}: `{kindStr}` `{name}` is forbidden; use pure functions (`def` / `theorem`) directly"
+      s!"{fmtPos ictx stx}: `{kindStr}` `{name}` is forbidden; use pure functions (`def`) directly"
   else if k == ``Command.inductive then
     let name := stx[1][0].getId.toString
     errs := errs.push
-      s!"{fmtPos ictx stx}: `inductive` `{name}` is forbidden; use pure functions (`def` / `theorem`) directly"
+      s!"{fmtPos ictx stx}: `inductive` `{name}` is forbidden; use pure functions (`def`) directly"
+  else if k == ``Command.theorem then
+    let name := stx[1][0].getId.toString
+    errs := errs.push
+      s!"{fmtPos ictx stx}: `theorem` `{name}` is forbidden; use explicit `def` directly"
   else if k == ``Command.abbrev then
     let name := stx[1][0].getId.toString
     errs := errs.push
@@ -113,13 +117,11 @@ private partial def walk (ictx : InputContext) (stx : Syntax) (errs : Array Stri
     let mods := stx[0]
     let decl := stx[1]
     let dk := decl.getKind
-    if dk == ``Command.definition || dk == ``Command.theorem ||
-        dk == ``Command.opaque || dk == ``Command.axiom then
+    if dk == ``Command.definition || dk == ``Command.opaque || dk == ``Command.axiom then
       if mods[2].isNone then
         let name := decl[1][0].getId.toString
         let kindStr :=
-          if dk == ``Command.theorem then "theorem"
-          else if dk == ``Command.definition then "def"
+          if dk == ``Command.definition then "def"
           else if dk == ``Command.opaque then "opaque"
           else "axiom"
         errs := errs.push
@@ -183,7 +185,7 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
     errs := walk ictx stx errs
   return errs
 
-/-- Entry point for `lake lint`: enforces pure explicit `def`/`theorem` and explicit universes. -/
+/-- Entry point for `lake lint`: enforces pure explicit `def` and explicit universes. -/
 def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   let env ← importModules #[] {}

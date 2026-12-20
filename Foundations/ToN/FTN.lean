@@ -10,23 +10,27 @@ namespace ToN
 "𝒩 is all that there is, from all that there can be"
 -/
 
-/-- Birth of a prime: every `Time : Prop` constructs the arrow `Time → Time`. -/
-public protected theorem Prime.birth (Time : Prop) : Time → Time :=
-  fun x => x
+/-- A prime lives in `Type` (`π = 1`) as a predicate on a quarter-turn oscillator
+(`Prop → Prop → Prop`), resolving to proof or contradiction in `Prop` (`0`). -/
+public protected def Prime : Type :=
+  (Prop → Prop → Prop) → Prop
 
-/-- Advance a prime by one quarter-turn in `Type` (`π = 1`): `(prev, cur) ↦ (cur, ¬prev)`.
-Two ticks reach contradiction (`0`); four ticks complete the full cycle. -/
-public protected def Prime.tick (prime : Prop → Prop → Prop) : Prop → Prop → Prop :=
-  fun prev cur => prime cur (∀ (Q : Prop), prev → Q)
+/-- Advance a prime by one quarter-turn (`(prev, cur) ↦ (cur, ¬prev)`).
+Two ticks reach its opposite (`0`); four ticks complete the full cycle. -/
+public protected def Prime.tick : ToN.Prime → ToN.Prime :=
+  fun (prime : ToN.Prime) (slot : Prop → Prop → Prop) =>
+    prime (fun (prev : Prop) (cur : Prop) =>
+      slot cur (∀ (Q : Prop), prev → Q))
 
-/-- A category over `Extent : Type` realizes a prime (`Prop → Prop → Prop`) at every slot
-in `Extent`, living directly in `Prop` (`0`) via `imax`. -/
-public protected def Category (Extent : Type) : Prop :=
-  ∀ (Q : Prop), ((Extent → Prop → Prop → Prop) → Q) → Q
-
-/-- Advance every prime in a category by one quarter-turn (`(prev, cur) ↦ (cur, ¬prev)`). -/
-public protected theorem Category.tick {Extent : Type} (category : ToN.Category Extent) :
-    ToN.Category Extent :=
-  fun Q prove => category Q (fun primes => prove (fun slot => Prime.tick (primes slot)))
+/-- Nest and interact two primes into one `ToN.Prime`.
+Equals stay aligned, opposites (`Prime.tick (Prime.tick p)`) neutralize to empty on both
+channels, neutral acts as identity, and `Prime.tick` distributes over `Prime.interact`
+definitionally. -/
+public protected def Prime.interact : ToN.Prime → ToN.Prime → ToN.Prime :=
+  fun (left : ToN.Prime) (right : ToN.Prime) (slot : Prop → Prop → Prop) =>
+    ∀ (Q : Prop),
+      (left slot → (Prime.tick (Prime.tick right) slot → ∀ (R : Prop), R) → Q) →
+      (right slot → (Prime.tick (Prime.tick left) slot → ∀ (R : Prop), R) → Q) →
+      Q
 
 end ToN
