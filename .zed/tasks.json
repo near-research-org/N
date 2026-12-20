@@ -1,0 +1,132 @@
+[
+  {
+    "label": "N: lake build",
+    "command": "docker",
+    "args": [
+      "exec",
+      "-w",
+      "/workspace/N/Flake/Lean",
+      "n-dev",
+      "env",
+      "-u",
+      "GIT_DIR",
+      "-u",
+      "GIT_WORK_TREE",
+      "lake",
+      "build"
+    ],
+    "reveal": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "N: lake lint",
+    "command": "docker",
+    "args": [
+      "exec",
+      "-w",
+      "/workspace/N/Flake/Lean",
+      "n-dev",
+      "env",
+      "-u",
+      "GIT_DIR",
+      "-u",
+      "GIT_WORK_TREE",
+      "lake",
+      "lint"
+    ],
+    "reveal": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "N: lake test (axiom audit)",
+    "command": "docker",
+    "args": [
+      "exec",
+      "-w",
+      "/workspace/N/Flake/Lean",
+      "n-dev",
+      "env",
+      "-u",
+      "GIT_DIR",
+      "-u",
+      "GIT_WORK_TREE",
+      "lake",
+      "test"
+    ],
+    "reveal": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "N: lake build + lint + test",
+    "command": "docker",
+    "args": [
+      "exec",
+      "-w",
+      "/workspace/N/Flake/Lean",
+      "n-dev",
+      "env",
+      "-u",
+      "GIT_DIR",
+      "-u",
+      "GIT_WORK_TREE",
+      "sh",
+      "-ec",
+      "lake build && lake lint && lake test"
+    ],
+    "reveal": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "N: lake build ToE",
+    "command": "docker",
+    "args": [
+      "exec",
+      "-w",
+      "/workspace/N/Flake/Lean",
+      "n-dev",
+      "env",
+      "-u",
+      "GIT_DIR",
+      "-u",
+      "GIT_WORK_TREE",
+      "lake",
+      "build",
+      "ToE"
+    ],
+    "reveal": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "N: test Zed integration",
+    "command": "/usr/bin/env",
+    "args": [
+      "-u",
+      "GIT_DIR",
+      "-u",
+      "GIT_WORK_TREE",
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-v",
+      "-s",
+      "Kernel/Zed/tests"
+    ],
+    "reveal": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "N: rebuild Zed sugar grammar",
+    "command": "Kernel/Zed/scripts/build-grammar-repo.sh",
+    "reveal": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  }
+]

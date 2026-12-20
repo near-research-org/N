@@ -1,4 +1,4 @@
-import Foundations.ToN.Kernel
+import ToN.N
 
 /-!
 # Deductions among the ZFC principles

@@ -1,12 +1,11 @@
 name = "N"
 srcDir = "../.."
-defaultTargets = ["ToN"]
+defaultTargets = ["ToN", "ToE"]
 moreLeanArgs = ["--trust=0"]
 lintDriver = "nLint"
 
-# Run after building ToN. An empty allowlist rejects even Lean's standard axioms.
-testDriver = "axiomAudit/«axiom-audit»"
-testDriverArgs = ["--root", "ToN", "--modules", "ToN.FTN", "--allow="]
+testDriver = "nAudit"
+testDriverArgs = ["ToN.Verifier", "ToN.N", "ToE.StandardModel"]
 
 [leanOptions]
 warningAsError = true
@@ -15,6 +14,7 @@ structure.strictResolutionOrder = true
 structureDiamondWarning = true
 simp.rfl.checkTransparency = true
 linter.all = true
+linter.defProp = true
 linter.extra = true
 linter.tacticCheckInstances = true
 linter.unusedVariables.analyzeTactics = true
@@ -23,19 +23,43 @@ linter.unusedVariables.analyzeTactics = true
 name = "axiomAudit"
 path = ".lake/packages/axiomAudit"
 
+# Lake matches source paths in reverse order. Prefer the specific libraries below.
+[[lean_lib]]
+name = "ProjectRoots"
+roots = ["Kernel", "«Standard Library»"]
+defaultFacets = []
+
+[[lean_lib]]
+name = "Verifier"
+srcDir = "Kernel"
+roots = ["ToN.Verifier"]
+# Verifier equality witnesses are transparent definitions.
+leanOptions = { linter.defProp = false }
+
+[[lean_lib]]
+name = "Sugar"
+srcDir = "Kernel"
+roots = ["ToN.Sugar"]
+
 [[lean_lib]]
 name = "ToN"
-srcDir = "Foundations"
-roots = ["ToN.FTN"]
+srcDir = "Kernel"
+roots = ["ToN.N"]
+
+[[lean_lib]]
+name = "ToE"
+srcDir = "Kernel"
+roots = ["ToE.StandardModel"]
+needs = ["nLint"]
+
+[[lean_exe]]
+name = "nAudit"
+srcDir = "Flake/Lean"
+root = "Audit"
+needs = ["ToE", "axiomAudit/«axiom-audit»"]
 
 [[lean_exe]]
 name = "nLint"
 srcDir = "Flake/Lean"
 root = "Lint"
 supportInterpreter = true
-
-# Keep work in progress available for explicit builds and imports.
-[[lean_lib]]
-name = "ProjectRoots"
-roots = ["Foundations", "«Standard Library»"]
-defaultFacets = []

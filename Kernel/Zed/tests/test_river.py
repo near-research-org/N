@@ -1,0 +1,232 @@
+"""Check formatted river programs against the built Lean modules in n-dev."""
+
+import pathlib
+import subprocess
+import sys
+import unittest
+
+
+FORMATTER = pathlib.Path(__file__).resolve().parents[1] / "bin/n-fmt.py"
+AXES = """prelude
+import ToN.N
+"""
+PRIMITIVE = AXES + """
+structure Primitive as ℙ
+    with Phase as θ
+    and Chirality as ε
+
+dynamize Primitive as ℙ:
+    with ↑ and ↻
+    with ─ and ↻
+    with ↓ and ↻
+    with ─ and ↻
+"""
+
+
+SPINS = AXES + """
+structure Spin as σ
+    with Polarization as θ
+    and Helicity as ε
+
+dynamize Spin as σ
+    with ↑ and ↻ as r
+    then ─ and ↻ as g
+    then ↓ and ↻ as b
+     and ─ and ↻ as w
+
+dynamize Spin as σ
+    with ─ and ∅ as H
+
+dynamize Spin as σ
+    with ↓ and ↺ as r̄
+    then ─ and ↺ as ḡ
+    then ↑ and ↺ as b̄
+     and ─ and ↺ as w̄
+
+structure Field as ℱ
+    with Electric as σ
+    and Magnetic as σ
+
+"""
+HALT = """dynamize Field as ℱ
+    with r and r̄
+     and ─ and ∅
+"""
+
+
+def compile_source(source):
+    formatted = subprocess.check_output([sys.executable, "-B", str(FORMATTER)],
+                                        input=source.encode())
+    workdir = "/workspace/N/Flake/Lean"
+    local = FORMATTER.parents[3] == pathlib.Path("/workspace/N") and pathlib.Path("/.dockerenv").exists()
+    prefix = [] if local else ["docker", "exec", "-i", "-w", workdir, "n-dev"]
+    return subprocess.run(
+        [*prefix, "env", "-u", "GIT_DIR", "-u", "GIT_WORK_TREE", "sh", "-ec",
+         """file=$(mktemp /tmp/RiverXXXXXX.lean)
+         trap 'rm -f "$file"' EXIT
+         cat > "$file"
+         lake env lean --trust=0 -DwarningAsError=true -DautoImplicit=false "$file"
+         lake lint -- "$file"
+         """],
+        cwd=workdir if local else None, input=formatted, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+
+
+class RiverTest(unittest.TestCase):
+    def test_imported_axes_as_terms(self):
+        result = compile_source(AXES + """
+private function positive : θ := ↑
+private function neutral : Polarity := ─
+private function negative : θ :=
+    (fun (_ : N.Equal θ (N.Counter (↑)) (↓)) => ↓) Polarity.Positivity.counter
+private function clockwise : ε := ↻
+private function stationary : Evolution :=
+    (fun (_ : N.Equal ε (N.Counter (∅)) (∅)) => ∅) Evolution.Staticwise.counter
+private function reverse : ε := ↺
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_module_client(self):
+        result = compile_source("module\n" + SPINS + HALT)
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_imported_state_metadata(self):
+        # w and g both display ─. Only w advances to r.
+        result = compile_source("""prelude
+import ToE.StandardModel
+
+dynamize Field as ℱ
+    with w and H
+    then r and H
+    then g and H
+     and b and H
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_named_cycle_and_halt(self):
+        result = compile_source(SPINS + """dynamize Field as γ
+    with r and r
+    then g and g
+    then b and b
+     and w and w
+
+""" + HALT + """
+private function verify : σ :=
+    (fun (_ : N.Equal σ r̄ (Spin.mk (↓) (↺))) => r̄) (N.refl σ r̄)
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_invalid_states(self):
+        for source, diagnostic in [
+            (SPINS.replace("    then ↓ and ↻ as b\n     and ─ and ↻ as w",
+                           "     and ↓ and ↻ as b"), "cycle is not closed"),
+            (SPINS.replace("     and ─ and ↻ as w", "    then ─ and ↻ as w\n     and ↑ and ↻ as r"),
+             "closure is implicit"),
+            (SPINS.replace("as H", "as H\n     and ─ and ∅ as H"), "closure is implicit"),
+            (SPINS.replace("then ─ and ↻ as g", "then ↓ and ↻ as g"), "expected one tick"),
+            (SPINS.replace("then ─ and ↻ as g", "then ─ and ↺ as g"), "expected one tick"),
+            (SPINS.replace("with ─ and ∅ as H", "with ─ and ↻ as H"), "requires static"),
+            (SPINS + "dynamize Field as ℱ\n    with r and r\n     and w and w", "expected one tick"),
+            (SPINS + "dynamize Field as ℱ\n    with r and r\n     and g and g", "cycle is not closed"),
+            (SPINS + HALT.replace("r and r̄", "r and r"), "do not cancel"),
+            (SPINS + HALT.replace("r and r̄", "r and b̄"), "do not cancel"),
+            (SPINS + HALT.replace("r and r̄", "r and b"), "do not cancel"),
+            (SPINS + HALT.replace("r and r̄", "r and r̄\n    then r and r"), "expected one tick"),
+            (SPINS + HALT.replace("─ and ∅", "g and g as ─ and ∅"), "expected one tick"),
+            (SPINS + HALT.replace("─ and ∅", "g and ḡ as ↑ and ∅"), "do not cancel"),
+            (SPINS + HALT.replace("r and r̄", "r and ↑"), "type mismatch"),
+            (SPINS + HALT.replace("─ and ∅", "g and g"), "expected one tick"),
+            (SPINS + HALT.replace("and ─ and ∅", "then g and g"), "error"),
+        ]:
+            with self.subTest(trace=source[-100:]):
+                result = compile_source(source)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(diagnostic, result.stdout.decode())
+
+    def test_dynamize_aliases(self):
+        result = compile_source(PRIMITIVE + """
+structure Field as ℱ
+    with Electric as ℙ
+    and Magnetic as ℙ
+
+dynamize Field as γ
+    with ↑ and ↻, ↑ and ↻
+    then ─ and ↻, ─ and ↻
+    then ↓ and ↻, ↓ and ↻
+     and ─ and ↻, ─ and ↻
+
+dynamize Field as ℱ
+    with ↑ and ↻, ↓ and ↺
+     and ─ and ↻, ─ and ↺ as ─ and ∅
+
+dynamize γ with ↓ and ↻, ↑ and ↺:
+    ─ and ↻, ─ and ↺ as ─ and ∅
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_conflicting_alias(self):
+        result = compile_source(PRIMITIVE + """
+dynamize Primitive as θ
+    with ↓ and ↺
+     and ─ and ∅
+""")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("does not refer to", result.stdout.decode())
+
+    def test_static_and_neutral_start(self):
+        result = compile_source(PRIMITIVE + """
+dynamize Primitive as ℙ
+    with ↑ and ∅ as P
+
+dynamize ℙ with ↓ and ∅:
+
+dynamize Primitive as ℙ
+    with ─ and ↺
+    then ↑ and ↺
+    then ─ and ↺
+     and ↓ and ↺
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_unverified_static_transition(self):
+        result = compile_source(PRIMITIVE + """
+dynamize Primitive as ℙ
+    with ↓ and ↺
+     and ─ and ∅
+""")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("expected one tick", result.stdout.decode())
+
+    def test_named_neutral_start(self):
+        result = compile_source(SPINS + """
+dynamize Field as ℱ
+    with w and H
+    then r and H
+    then g and H
+     and b and H
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_single_moving_state(self):
+        result = compile_source(PRIMITIVE.split("dynamize")[0] + "dynamize Primitive as ℙ\n    with ↑ and ↻ as r")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("requires static", result.stdout.decode())
+
+    def test_unclosed_enumeration(self):
+        result = compile_source(AXES + """
+enumerate OpenAxis as Ω
+    with First as A
+      or Second as B
+""")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unclosed `or` chain", result.stdout.decode())
+        self.assertIn("Close with `and`", result.stdout.decode())
+
+    def test_unclosed_trace(self):
+        result = compile_source(PRIMITIVE.rsplit("    with ─", 1)[0])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("cycle is not closed", result.stdout.decode())
+
+
+if __name__ == "__main__":
+    unittest.main()

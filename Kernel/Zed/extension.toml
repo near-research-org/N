@@ -1,0 +1,13 @@
+id = "n-lean4"
+name = "N Lean Sugar"
+version = "0.1.1"
+schema_version = 1
+description = "Local Lean 4 syntax highlighting and outline for Kernel/ToN/Sugar.lean."
+authors = ["Near / N"]
+repository = "https://github.com/Julian/tree-sitter-lean"
+
+languages = ["languages/lean4"]
+
+[grammars.lean_n]
+repository = "file:///Users/pedroantoniovillanuevajuarez/.cache/n-zed/tree-sitter-lean-n"
+rev = "n-sugar"

@@ -1,3 +1,3 @@
-import Foundations.ToN.Kernel
+import ToN.N
 
 123i5ζ

@@ -1,43 +1,47 @@
 import Lean
+import ToN.Sugar
 
 /-!
-# Custom linter for N
+# Custom zero-sugar allowlist linter for N
 
 Custom `lintDriver` for `lake lint`. Parses Lean source files with Lean's own parser
-and rejects:
-1. Any `def` without an explicit `: <type>` return type signature.
-2. Any `theorem`, `inductive`, `structure`, `class`, `abbrev`, or `instance` declaration
-   (use pure functions with explicit `def` and explicit modifiers only).
-3. Any parameterized `Type <level>` (use bare `Type` for `π = 1` or `Sort <level>` for ticks),
-   bare `Sort`, or `_` universe hole.
-4. Any constant universe level `≥ 2` (such as `Sort 2`, `Sort 4`, `max ... 4`, or `.{2}`)
-   or constant universe arithmetic (such as `0 + 1`). Only `0`, `1`, and offsets on universe
-   variables (`𝒫 + 1`, `𝒫 + 4`, ...) are allowed.
-5. Any `noncomputable` declaration or section-level modifier (`public section`,
-   `@[expose] section`, `noncomputable section`, `meta section`).
-6. Any `def`, `opaque`, or `axiom` without an explicit visibility modifier
-   (`public` or `private`).
-7. Any `prelude` header outside `Foundations/ToN/` and `Foundations/Lean/`.
+and enforces a strict kernel-only allowlist (default-deny for all Lean syntactic sugar):
+
+Header:
+- All files require `prelude`. Clients importing only `ToN.N` or `ToE.StandardModel` may omit `module`.
+- `ToN.Verifier` requires `module` and no imports.
+- `ToN.N` re-exports `ToN.Verifier` and the compile-time syntax from `ToN.Sugar`.
+
+Commands (allowlist only):
+- `namespace <id>`, `end <id>`, module doc comments (`/-! ... -/`).
+- `enumerate`, `structure`, `recurse`, and `dynamize` indented blocks, `type` (codomain must be
+  `Sort <level>`), and `function` (codomain must not be `Sort`), from `ToN.Sugar`, with explicit
+  `public` or `private` visibility on `type`/`function` declarations (optional on indented
+  `enumerate`/`structure`/`recurse`/`dynamize` blocks, optional `protected`, optional `@[expose]`
+  only), zero parameters before `:`, explicit `: <type>`, and `:= <term>` (raw `def`, `theorem`,
+  `inductive`, Lean `structure ... where`, `class`, `abbrev`, `instance`, `section`, `open`,
+  `variable`, `noncomputable`, `where`, `deriving` are all forbidden).
+- The verifier file `ToN.Verifier` alone may use `def` with the same explicit signature
+  and term restrictions as `type` and `function`.
+
+Terms (allowlist only):
+- Identifiers, macron-suffixed state names, axis glyphs and explicit universe instantiations (`ident.{...}`).
+- `Sort <level>` with explicit level (`0`, `1`, or universe variables/offsets; no `Prop`,
+  no `Type`, no bare `Sort`, no constant levels `≥ 2`, no constant arithmetic, no `_`).
+- Single-binder `∀ (<name|_> : <type>), <body>` (no `→`, no multi-binder `∀`, no implicit
+  binders).
+- Single-binder `fun (<name|_> : <type>) => <body>` (no multi-binder `fun`, no untyped
+  binders, no pattern-matching `fun`).
+- Function application and parentheses.
 -/
 
 open Lean Parser
 
+private def verifierFile := "Kernel/ToN/Verifier.lean"
+private def axesFile := "Kernel/ToN/N.lean"
+
 private def defaultFiles : List String :=
-  [ "Foundations/ToN/FTN.lean" ]
-
-/-- Return the final codomain of an arrow or forall type. -/
-private partial def codomain (stx : Syntax) : Syntax :=
-  match stx.getKind with
-  | ``Term.arrow => codomain (stx.getArg 2)
-  | ``Term.forall => codomain (stx.getArg 3)
-  | ``Term.depArrow => codomain (stx.getArg 2)
-  | _ => stx
-
-/-- Check whether a term syntax is an explicit universe (`Prop`, bare `Type`, or `Sort <level>`). -/
-private def isExplicitUniverse (stx : Syntax) : Bool :=
-  stx.getKind == ``Term.prop ||
-  (stx.getKind == ``Term.type && stx[1].isNone) ||
-  (stx.getKind == ``Term.sort && !stx[1].isNone)
+  [verifierFile, axesFile, "Kernel/ToE/StandardModel.lean"]
 
 /-- Format a source position for diagnostics. -/
 private def fmtPos (ictx : InputContext) (stx : Syntax) : String :=
@@ -81,77 +85,193 @@ private partial def checkLevel (ictx : InputContext) (stx : Syntax) (errs : Arra
   else if k == ``Parser.Level.max || k == ``Parser.Level.imax then
     for arg in stx[1].getArgs do
       errs := checkLevel ictx arg errs
+  else if k != `ident then
+    errs := errs.push s!"{fmtPos ictx stx}: disallowed universe level syntax `{k}`"
   return errs
 
-/-- Walk a syntax tree collecting lint violations. -/
-private partial def walk (ictx : InputContext) (stx : Syntax) (errs : Array String) :
+/-- Check whether a binder variable node is a plain identifier or `_`. -/
+private def isBinderVar (stx : Syntax) : Bool :=
+  stx.isIdent || stx.getKind == ``Term.hole
+
+/-- Strict allowlist check on a term syntax tree. -/
+private partial def checkTerm (ictx : InputContext) (stx : Syntax) (errs : Array String) :
     Array String := Id.run do
   let mut errs := errs
+  if stx.isIdent || #[``Sugar.glyphTerm, ``Sugar.barredTerm].contains stx.getKind then
+    return errs
   let k := stx.getKind
-  if k == ``Command.structure then
-    let kindStr := if stx[0].getKind == ``Command.classTk then "class" else "structure"
-    let name := stx[1][0].getId.toString
-    errs := errs.push
-      s!"{fmtPos ictx stx}: `{kindStr}` `{name}` is forbidden; use pure functions (`def`) directly"
-  else if k == ``Command.inductive then
-    let name := stx[1][0].getId.toString
-    errs := errs.push
-      s!"{fmtPos ictx stx}: `inductive` `{name}` is forbidden; use pure functions (`def`) directly"
-  else if k == ``Command.theorem then
-    let name := stx[1][0].getId.toString
-    errs := errs.push
-      s!"{fmtPos ictx stx}: `theorem` `{name}` is forbidden; use explicit `def` directly"
-  else if k == ``Command.abbrev then
-    let name := stx[1][0].getId.toString
-    errs := errs.push
-      s!"{fmtPos ictx stx}: `abbrev` `{name}` is forbidden; use `def` with explicit attributes (e.g. `@[reducible, expose] def`)"
-  else if k == ``Command.instance then
-    errs := errs.push
-      s!"{fmtPos ictx stx}: `instance` is forbidden; use `def` with explicit attributes directly"
-  else if k == ``Command.definition then
-    let name := stx[1][0].getId.toString
-    let optSig := stx[2]
-    let optTypeSpec := optSig[1]
-    if optTypeSpec.isNone then
-      errs := errs.push s!"{fmtPos ictx stx}: `def` `{name}` omits explicit `: <type>` signature"
-  else if k == ``Command.declaration then
-    let mods := stx[0]
-    let decl := stx[1]
-    let dk := decl.getKind
-    if dk == ``Command.definition || dk == ``Command.opaque || dk == ``Command.axiom then
-      if mods[2].isNone then
-        let name := decl[1][0].getId.toString
-        let kindStr :=
-          if dk == ``Command.definition then "def"
-          else if dk == ``Command.opaque then "opaque"
-          else "axiom"
-        errs := errs.push
-          s!"{fmtPos ictx decl}: `{kindStr}` `{name}` omits explicit visibility modifier (`public` or `private`)"
-  else if k == ``Command.noncomputable then
-    errs := errs.push s!"{fmtPos ictx stx}: `noncomputable` is forbidden; all constructions must be computable"
-  else if k == ``Command.sectionHeader then
-    if !stx[0].isNone then
-      errs := errs.push s!"{fmtPos ictx stx[0]}: `@[expose] section` is forbidden; declare modifiers explicitly on each declaration"
-    if !stx[1].isNone then
-      errs := errs.push s!"{fmtPos ictx stx[1]}: `public section` is forbidden; declare `public` or `private` explicitly on each declaration"
-    if !stx[2].isNone then
-      errs := errs.push s!"{fmtPos ictx stx[2]}: `noncomputable section` is forbidden; all constructions must be computable"
-    if !stx[3].isNone then
-      errs := errs.push s!"{fmtPos ictx stx[3]}: `meta section` is forbidden; declare modifiers explicitly on each declaration"
-  else if k == ``Term.type then
-    if !stx[1].isNone then
-      errs := errs.push
-        s!"{fmtPos ictx stx}: parameterized `Type <level>` is forbidden; use bare `Type` (`π = 1`) or `Sort <level>` for ticks"
-  else if k == ``Term.sort then
+  if k == ``Term.sort then
     if stx[1].isNone then
       errs := errs.push s!"{fmtPos ictx stx}: bare `Sort` omits explicit universe level"
     else
       errs := checkLevel ictx stx[1][0] errs
   else if k == ``Term.explicitUniv then
+    if !stx[0].isIdent then
+      errs := errs.push s!"{fmtPos ictx stx[0]}: expected identifier before explicit universe parameters"
     for lvl in stx[2].getSepArgs do
       errs := checkLevel ictx lvl errs
-  for arg in stx.getArgs do
-    errs := walk ictx arg errs
+  else if k == ``Term.paren then
+    errs := checkTerm ictx stx[1] errs
+  else if k == ``Term.app then
+    errs := checkTerm ictx stx[0] errs
+    for arg in stx[1].getArgs do
+      errs := checkTerm ictx arg errs
+  else if k == ``Term.forall then
+    let binders := stx[1].getArgs
+    if binders.size != 1 then
+      errs := errs.push
+        s!"{fmtPos ictx stx}: multi-binder `∀` is forbidden; nest single-binder `∀ (x : T), ...`"
+    else
+      let b := binders[0]!
+      if b.getKind != ``Term.explicitBinder then
+        errs := errs.push
+          s!"{fmtPos ictx b}: `∀` binder must be explicit `(x : T)` (found `{b.getKind}`)"
+      else
+        let vars := b[1].getArgs
+        if vars.size != 1 then
+          errs := errs.push
+            s!"{fmtPos ictx b}: grouped binder variables are forbidden; use one binder `(x : T)` per `∀`"
+        else if !isBinderVar vars[0]! then
+          errs := errs.push
+            s!"{fmtPos ictx vars[0]!}: `∀` binder name must be an identifier or `_`"
+        if b[2].isNone then
+          errs := errs.push
+            s!"{fmtPos ictx b}: `∀` binder omits explicit `: <type>`"
+        else
+          errs := checkTerm ictx b[2][1] errs
+        if !b[3].isNone then
+          errs := errs.push
+            s!"{fmtPos ictx b[3]}: default binder values are forbidden"
+    if !stx[2].isNone then
+      errs := errs.push
+        s!"{fmtPos ictx stx[2]}: bare `∀ x : T, ...` sugar is forbidden; use `∀ (x : T), ...`"
+    errs := checkTerm ictx stx[4] errs
+  else if k == ``Term.fun then
+    let bf := stx[1]
+    if bf.getKind != ``Term.basicFun then
+      errs := errs.push
+        s!"{fmtPos ictx stx}: pattern-matching `fun` is forbidden; use `fun (x : T) => ...`"
+    else
+      let binders := bf[0].getArgs
+      if binders.size != 1 then
+        errs := errs.push
+          s!"{fmtPos ictx stx}: multi-binder `fun` is forbidden; nest single-binder `fun (x : T) => ...`"
+      else
+        let b := binders[0]!
+        if b.getKind != ``Term.typeAscription then
+          errs := errs.push
+            s!"{fmtPos ictx b}: `fun` binder must be explicitly typed `(x : T)` (found `{b.getKind}`)"
+        else
+          if !isBinderVar b[1] then
+            errs := errs.push
+              s!"{fmtPos ictx b[1]}: `fun` binder name must be an identifier or `_`"
+          if b[3].isNone then
+            errs := errs.push
+              s!"{fmtPos ictx b}: `fun` binder omits explicit `: <type>`"
+          else
+            errs := checkTerm ictx b[3][0] errs
+      if !bf[1].isNone then
+        errs := errs.push
+          s!"{fmtPos ictx bf[1]}: return-type ascription on `fun` is forbidden"
+      errs := checkTerm ictx bf[3] errs
+  else if k == ``Term.arrow then
+    errs := errs.push
+      s!"{fmtPos ictx stx}: arrow sugar `→` is forbidden; use `∀ (_ : A), B`"
+  else if k == ``Term.prop then
+    errs := errs.push
+      s!"{fmtPos ictx stx}: `Prop` sugar is forbidden; use `Sort 0`"
+  else if k == ``Term.type then
+    errs := errs.push
+      s!"{fmtPos ictx stx}: `Type` sugar is forbidden; use `Sort 1`"
+  else
+    errs := errs.push
+      s!"{fmtPos ictx stx}: disallowed term syntax `{k}` (no sugar allowed)"
+  return errs
+
+/-- Validate declaration modifiers: only optional doc comment, optional `@[expose]`,
+mandatory (unless `requireVisibility := false`) `public` or `private`, and optional `protected`. -/
+private def checkDeclModifiers (ictx : InputContext) (mods : Syntax) (errs : Array String)
+    (requireVisibility : Bool := true) : Array String := Id.run do
+  let mut errs := errs
+  if !mods[1].isNone then
+    let attrs := mods[1][0][1].getSepArgs
+    for attr in attrs do
+      let kind := attr[0]
+      let body := attr[1]
+      if !kind[0].isNone then
+        errs := errs.push s!"{fmtPos ictx kind}: scoped/local attribute modifiers are forbidden"
+      if body.getKind != ``Attr.simple || body[0].getId != `expose || !body[1].isNone then
+        errs := errs.push
+          s!"{fmtPos ictx attr}: attribute `{attr.reprint.getD ""}` is forbidden; only `@[expose]` is allowed"
+  if requireVisibility && mods[2].isNone then
+    errs := errs.push
+      s!"{fmtPos ictx mods}: declaration omits explicit visibility modifier (`public` or `private`)"
+  if !mods[4].isNone then
+    errs := errs.push s!"{fmtPos ictx mods[4]}: `noncomputable` is forbidden"
+  if !mods[5].isNone then
+    errs := errs.push s!"{fmtPos ictx mods[5]}: `unsafe` is forbidden"
+  if !mods[6].isNone then
+    errs := errs.push s!"{fmtPos ictx mods[6]}: `partial`/`nonrec`/`meta` modifiers are forbidden"
+  return errs
+
+/-- Return the final codomain of a term after unwrapping `∀` binders and parentheses. -/
+private partial def codomain (stx : Syntax) : Syntax :=
+  match stx.getKind with
+  | ``Term.forall => codomain stx[4]
+  | ``Term.paren => codomain stx[1]
+  | _ => stx
+
+/-- Strict allowlist check on a top-level command. -/
+private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) (errs : Array String) :
+    Array String := Id.run do
+  let mut errs := errs
+  let k := stx.getKind
+  if k == ``Command.namespace || k == ``Command.end || k == ``Command.moduleDoc then
+    return errs
+  else if #[``Sugar.enumerateDecl, ``Sugar.enumerateRiver, ``Sugar.structureDecl,
+      ``Sugar.structureRiver, ``Sugar.recurseDecl, ``Sugar.dynamizeDecl,
+      ``Sugar.dynamizeRiver].contains k then
+    errs := checkDeclModifiers ictx stx[0] errs (requireVisibility := false)
+    if k == ``Sugar.enumerateRiver && stx.getArgs.back!.isNone then
+      errs := errs.push s!"{fmtPos ictx stx}: {Sugar.openRiverError}"
+    -- Both dynamize forms end in the optional step sequence. Catch literal
+    -- moving singletons here. Named phases and closure need elaboration.
+    if (k == ``Sugar.dynamizeRiver || k == ``Sugar.dynamizeDecl) &&
+        stx.getArgs.back!.getArgs.isEmpty then
+      if let some moving := stx.find? (fun s => s.isAtom && (s.getAtomVal == "↻" || s.getAtomVal == "↺")) then
+        errs := errs.push s!"{fmtPos ictx moving}: {Sugar.movingSingletonError}"
+  else if k == `Sugar.typeDecl then
+    let mods := stx[0]
+    let ty := stx[4]
+    let val := stx[6]
+    errs := checkDeclModifiers ictx mods errs
+    if (codomain ty).getKind != ``Term.sort then
+      errs := errs.push
+        s!"{fmtPos ictx ty}: `type` must declare a type returning `Sort <level>`; use `function` for values"
+    errs := checkTerm ictx ty errs
+    errs := checkTerm ictx val errs
+  else if k == `Sugar.functionDecl then
+    let mods := stx[0]
+    let ty := stx[4]
+    let val := stx[6]
+    errs := checkDeclModifiers ictx mods errs
+    if (codomain ty).getKind == ``Term.sort then
+      errs := errs.push
+        s!"{fmtPos ictx ty}: `function` must not return `Sort <level>`; use `type` to declare a type"
+    errs := checkTerm ictx ty errs
+    errs := checkTerm ictx val errs
+  else if k == ``Command.declaration then
+    if isKernel then
+      if let `($mods:declModifiers def $_:ident : $ty:term := $val:term) := stx then
+        errs := checkDeclModifiers ictx mods errs
+        errs := checkTerm ictx ty errs
+        return checkTerm ictx val errs
+    let decl := stx[1]
+    errs := errs.push
+      s!"{fmtPos ictx decl}: `{decl.getKind}` is forbidden; use `type` or `function` from `ToN.Sugar`"
+  else
+    errs := errs.push
+      s!"{fmtPos ictx stx}: disallowed command `{k}` (no sugar allowed)"
   return errs
 
 /-- Resolve a repo-relative path from either repo root or `Flake/Lean`. -/
@@ -163,12 +283,6 @@ private def resolvePath (rel : String) : IO System.FilePath := do
   if ← fromFlake.pathExists then
     return fromFlake
   return direct
-
-/-- Only files under `Foundations/ToN/` or `Foundations/Lean/` may use `prelude`. -/
-private def allowsPrelude (path : System.FilePath) : Bool :=
-  let s := s!"/{path.toString}"
-  (s.splitOn "/Foundations/ToN/").length > 1 ||
-  (s.splitOn "/Foundations/Lean/").length > 1
 
 /-- Lint one Lean source file using Lean's parser. -/
 private def lintFile (env : Environment) (path : System.FilePath) : IO (Array String) := do
@@ -182,10 +296,23 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
     for m in msgs.toList do
       errs := errs.push (← m.toString)
     return errs
-  let optPrelude := hdr.raw[1]
-  if !optPrelude.isNone && !allowsPrelude path then
-    errs := errs.push
-      s!"{fmtPos ictx optPrelude}: `prelude` is only allowed under `Foundations/ToN/` and `Foundations/Lean/`"
+  let file ← IO.FS.realPath path
+  let isVerifier := file == (← IO.FS.realPath (← resolvePath verifierFile))
+  let imports := Lean.Elab.HeaderSyntax.imports hdr false
+  if hdr.raw[1].isNone then
+    errs := errs.push s!"{path}: missing `prelude` header"
+  if isVerifier then
+    if hdr.raw[0].isNone || !imports.isEmpty then
+      errs := errs.push s!"{path}: verifier requires `module` and no imports"
+  else if file == (← IO.FS.realPath (← resolvePath axesFile)) then
+    let expected : Array Import := #[
+      { module := `ToN.Verifier, isExported := true },
+      { module := `ToN.Sugar, isMeta := true, isExported := true }]
+    if hdr.raw[0].isNone || imports != expected then
+      errs := errs.push s!"{path}: expected `module`, `public import ToN.Verifier` and `public meta import ToN.Sugar`"
+  else if hdr.raw[0].isNone then
+    unless imports.map (·.module) == #[`ToN.N] || imports.map (·.module) == #[`ToE.StandardModel] do
+      errs := errs.push s!"{path}: expected a single import of `ToN.N` or `ToE.StandardModel`"
   let pmctx := { env, options := {} }
   while true do
     let (stx, ps', msgs') := parseCommand ictx pmctx ps msgs
@@ -193,13 +320,18 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
     msgs := msgs'
     if isTerminalCommand stx then
       break
-    errs := walk ictx stx errs
+    errs := checkCommand isVerifier ictx stx errs
+  -- A recovered command can still have an allowed outer kind.
+  for m in msgs.toList do
+    if m.severity == .error then
+      errs := errs.push (← m.toString)
   return errs
 
-/-- Entry point for `lake lint`: enforces pure explicit `def` and explicit universes. -/
-def main (args : List String) : IO UInt32 := do
+/-- Entry point for `lake lint`: enforces zero-sugar kernel allowlist and mandatory `prelude`. -/
+unsafe def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
-  let env ← importModules #[] {}
+  enableInitializersExecution
+  let env ← importModules #[{ module := `ToN.Sugar, isMeta := true }] {} (loadExts := true)
   let targets := if args.isEmpty then defaultFiles else args
   let mut totalErrors : Nat := 0
   for raw in targets do

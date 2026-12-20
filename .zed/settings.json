@@ -1,0 +1,26 @@
+{
+  "languages": {
+    "Lean 4": {
+      "tab_size": 4,
+      "inlay_hints": { "enabled": false },
+      "semantic_tokens": "off",
+      "show_completions_on_input": true,
+      "document_folding_ranges": "on",
+      "format_on_save": "on",
+      "formatter": {
+        "external": {
+          "command": "/usr/bin/python3",
+          "arguments": ["-B", "Kernel/Zed/bin/n-fmt.py"]
+        }
+      }
+    }
+  },
+  "lsp": {
+    "lean4-lsp": {
+      "binary": {
+        "path": "/usr/bin/python3",
+        "arguments": ["-B", "Kernel/Zed/bin/lean-lsp-docker.py"]
+      }
+    }
+  }
+}

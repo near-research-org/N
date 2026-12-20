@@ -1,6 +1,6 @@
-import Foundations.ZFC.EmptySet
-import Foundations.ZFC.Pairing
-import Foundations.ZFC.Separation
+import Langlands.SetTheory.Hierarchy
+
+-- The ZFC constructions for EmptySet, Pairing and Separation are still missing.
 
 /-!
 # Propositions as subsets of one point

@@ -1,0 +1,1069 @@
+module
+
+import ToN.Verifier
+public meta import Lean.Elab.Term
+public meta import Lean.Elab.Command
+
+/-!
+# Custom syntax sugar for N
+
+Import `ToN.N` for the selectors and this syntax. The macros refer directly to
+the declarations in `ToN.Verifier` so Lean checks their names when building Sugar.
+-/
+
+namespace Sugar
+
+public meta section
+
+/-- Declare an explicit type (`def` whose codomain is `Sort <level>`). -/
+syntax (name := typeDecl) declModifiers "type " declId " : " term " := " term : command
+
+macro_rules
+  | `($mods:declModifiers type $id:declId : $ty:term := $val:term) =>
+    `($mods:declModifiers def $id : $ty := $val)
+
+/-- Declare an explicit function (`def` with zero pre-colon parameters). -/
+syntax (name := functionDecl) declModifiers "function " declId " : " term " := " term : command
+
+macro_rules
+  | `($mods:declModifiers function $id:declId : $ty:term := $val:term) =>
+    `($mods:declModifiers def $id : $ty := $val)
+
+/-- Symbolic variant glyph (balanced axes and legacy quarter turns). -/
+declare_syntax_cat sugarVariantSym
+
+/-- North (`+0°`) phase symbol. -/
+syntax "↑" : sugarVariantSym
+/-- Neutral polarity. -/
+syntax "─" : sugarVariantSym
+/-- Static evolution. -/
+syntax "∅" : sugarVariantSym
+/-- East (`+90°`) phase symbol. -/
+syntax "→" : sugarVariantSym
+/-- South (`+180°`) phase symbol. -/
+syntax "↓" : sugarVariantSym
+/-- West (`+270°`) phase symbol. -/
+syntax "←" : sugarVariantSym
+/-- Clockwise evolution symbol. -/
+syntax "↻" : sugarVariantSym
+/-- Anticlockwise evolution symbol. -/
+syntax "↺" : sugarVariantSym
+
+/-- Entry inside an `enumerate` block: `<VariantName> as <Sym>` or bare `<Sym>`. -/
+declare_syntax_cat sugarEnumEntry
+
+/-- A space or hyphen separates words within one entry. -/
+declare_syntax_cat sugarWord
+/-- Continuation word, with an optional hyphen. -/
+syntax "-"? ident : sugarWord
+
+/-- Named variant with a glyph alias. -/
+syntax withPosition(ident (colGt sugarWord)*) " as " sugarVariantSym : sugarEnumEntry
+/-- Named variant with a plain identifier alias. -/
+syntax withPosition(ident (colGt sugarWord)*) " as " ident : sugarEnumEntry
+/-- Bare symbol variant entry (`↑`). -/
+syntax sugarVariantSym : sugarEnumEntry
+
+/-- Field entry inside a `structure` block: `<FieldName> as <TypeSym>` or bare `<TypeSym>`. -/
+declare_syntax_cat sugarStructField
+
+/-- Named field entry (`Phase as θ` or multi-word `<Words> as θ`). -/
+syntax withPosition(ident (colGt sugarWord)*) " as " ident : sugarStructField
+/-- Unnamed field type entry (`θ`). -/
+syntax ident : sugarStructField
+
+/-- Coupling line inside a `recurse` block (`A ⇄ B`, `A ⇅ B`, or single `A`). -/
+declare_syntax_cat sugarCoupling
+
+/-- Bidirectional coupling (`A ⇄ B` or `A ⇅ B`) or single component (`A`). -/
+syntax ident (("⇄" <|> "⇅") ident)? : sugarCoupling
+
+/-- Atomic value in a `dynamize` header or step row (symbol glyph or identifier). -/
+declare_syntax_cat sugarDynAtom
+
+/-- Symbolic variant glyph atom. -/
+syntax sugarVariantSym : sugarDynAtom
+/-- Identifier atom. -/
+syntax ident : sugarDynAtom
+/-- Lean stops an identifier before U+0304. Require the mark to touch its base. -/
+syntax ident noWs "̄" : sugarDynAtom
+
+private def barredId (stx : Lean.Syntax) : Lean.Ident :=
+  Lean.mkIdentFrom stx (stx[0].getId.appendAfter "̄")
+
+/-- Refer to the same state in ordinary terms. -/
+syntax:max (name := barredTerm) ident noWs "̄" : term
+
+/-- Preserve the literal macron in the declaration name. -/
+@[macro barredTerm] def expandBarred : Lean.Macro := fun stx => pure (barredId stx)
+
+/-- Initial-state tuple in `dynamize ... with <v1> and <v2> ...`. -/
+declare_syntax_cat sugarDynInitTuple
+
+/-- `and`-separated initial tuple (`↑ and ↻`). -/
+-- A closing "and" is to the left of the first atom, even for a one-step halt.
+syntax withPosition(sugarDynAtom (colGt "and" colGt sugarDynAtom)*) : sugarDynInitTuple
+
+/-- A further header component can start with either comma spelling. -/
+declare_syntax_cat sugarDynSeparator
+/-- Accept both the concise comma and the original `, and with`. -/
+syntax "," ("and" "with")? : sugarDynSeparator
+
+/-- Row components and observations share the same tuple grammar. -/
+declare_syntax_cat sugarDynStepTuple
+/-- Keep both the optional conjunction and the following atom inside this row. -/
+syntax sugarDynAtom (colGt "and"? colGt sugarDynAtom)* : sugarDynStepTuple
+
+/-- A single indented row starts a new column scope. -/
+declare_syntax_cat sugarDynStepRow
+
+/-- A single state may name an alias. Coupled tuples may append an observation. -/
+syntax withPosition(
+  sugarDynStepTuple (colGt "," colGt sugarDynStepTuple)* (colGt " as " colGt sugarDynStepTuple)?
+) : sugarDynStepRow
+
+/-- Join words only within the current entry, preserving the first word's source position. -/
+private def entryName (first : Lean.Ident) (rest : Array (Lean.TSyntax `sugarWord)) : Lean.Ident :=
+  let joined := rest.foldl (fun acc word =>
+    acc ++ word.raw[1].getId.toString.capitalize) first.getId.toString
+  Lean.mkIdentFrom first (Lean.Name.mkSimple joined)
+
+/-- Axis glyphs can also be used directly in kernel terms such as `N.Counter ↑`. -/
+syntax:max (name := glyphTerm) (priority := high) ("↑" <|> "─" <|> "↓" <|> "↻" <|> "∅" <|> "↺") : term
+
+/-- Refer to the binding introduced by the enumeration. -/
+@[macro glyphTerm] def expandGlyph : Lean.Macro := fun stx =>
+  pure (Lean.mkIdentFrom stx (Lean.Name.mkSimple stx[0][0].getAtomVal))
+
+/-- Extract canonical string for a `sugarVariantSym` syntax node. -/
+private def variantSymStr (s : Lean.TSyntax `sugarVariantSym) : Lean.MacroM String :=
+  match s with
+  | `(sugarVariantSym| ─) => pure "─"
+  | `(sugarVariantSym| ∅) => pure "∅"
+  | `(sugarVariantSym| ↑) => pure "↑"
+  | `(sugarVariantSym| →) => pure "→"
+  | `(sugarVariantSym| ↓) => pure "↓"
+  | `(sugarVariantSym| ←) => pure "←"
+  | `(sugarVariantSym| ↻) => pure "↻"
+  | `(sugarVariantSym| ↺) => pure "↺"
+  | _ => Lean.Macro.throwError "unsupported symbolic variant"
+
+/-- Default English name for a symbolic variant when omitted. -/
+private def defaultVariantName (sym : String) (arity : Nat) : String :=
+  match sym with
+  | "─" => "Neutral"
+  | "∅" => "Staticwise"
+  | "↑" => "Up"
+  | "→" => "Right"
+  | "↓" => "Down"
+  | "←" => "Left"
+  | "↻" => "Clockwise"
+  | "↺" => if arity == 3 then "CounterClockwise" else "Anticlockwise"
+  | _ => "Variant"
+
+/-- Sanitize a symbol/identifier for deterministic internal `dynamize` declaration names. -/
+private def sanitizeAtomTag (s : String) : String :=
+  match s with
+  | "─" => "neutral"
+  | "∅" => "static"
+  | "↑" => "up"
+  | "→" => "right"
+  | "↓" => "down"
+  | "←" => "left"
+  | "↻" => "cw"
+  | "↺" => "ccw"
+  | other => s!"id{other.length}_{other}"
+
+/-- Resolve a `sugarDynAtom` into its Lean identifier and canonical comparison key. -/
+private def dynAtomToIdentAndKey (a : Lean.TSyntax `sugarDynAtom) :
+    Lean.MacroM (Lean.Ident × String) :=
+  match a with
+  | `(sugarDynAtom| $s:sugarVariantSym) => do
+    let sym ← variantSymStr s
+    pure (Lean.mkIdentFrom s (Lean.Name.mkSimple sym), sym)
+  | `(sugarDynAtom| $_:ident̄) =>
+    let id := barredId a
+    pure (id, id.getId.toString)
+  | `(sugarDynAtom| $id:ident) =>
+    pure (id, id.getId.toString)
+  | _ => Lean.Macro.throwError "expected symbolic variant or identifier in `dynamize`"
+
+open Lean Elab Command in
+/-- A plain import makes the kernel available only in private bodies. Keep the
+generated family local in this case. A public import permits public expansion. -/
+private def expandBlock (mods : TSyntax `Lean.Parser.Command.declModifiers)
+    (expand : TSyntax `Lean.Parser.Command.declModifiers → MacroM Syntax) : CommandElabM Unit := do
+  let exported := ((← getEnv).setExporting true).contains ``N.Product
+  let mods := if !exported && mods.raw[2].isNone then
+      ⟨mods.raw.setArg 2 (mkNullNode #[(Lean.Parser.Command.visibility.ofBool false).raw])⟩
+    else mods
+  let cmds ← liftMacroM (expand mods)
+  withMacroExpansion (← getRef) cmds (elabCommand cmds)
+
+/-- Helper: build the main `def <name> : Sort 1 := <body>` command from optional modifiers,
+defaulting omitted visibility to `@[expose] public` while preserving explicit modifiers
+and attaching a default doc comment when `linter.missingDocs` requires one. -/
+private def mkMainTypeCmd
+    (mods : Lean.TSyntax `Lean.Parser.Command.declModifiers)
+    (defaultDoc : Lean.TSyntax `Lean.Parser.Command.docComment)
+    (name : Lean.Ident)
+    (body : Lean.Term) : Lean.MacroM (Bool × Lean.Command) := do
+  let exposeTemplate ← `(command| @[expose] def _tmp : Sort 0 := Sort 0)
+  let exposeAttrsNode := exposeTemplate.raw[0][1]
+  let isPrivate :=
+    !mods.raw[2].isNone && mods.raw[2][0].getKind == `Lean.Parser.Command.private
+  let mainCmd : Lean.Command ←
+    if mods.raw[2].isNone then
+      if mods.raw[0].isNone then
+        `(command|
+          $defaultDoc:docComment
+          @[expose] public def $name : Sort 1 := $body)
+      else
+        let userDoc : Lean.TSyntax `Lean.Parser.Command.docComment := ⟨mods.raw[0][0]⟩
+        `(command|
+          $userDoc:docComment
+          @[expose] public def $name : Sort 1 := $body)
+    else
+      let mut raw := mods.raw
+      if raw[0].isNone && !isPrivate then
+        raw := raw.setArg 0 (Lean.mkNullNode #[defaultDoc.raw])
+      if raw[1].isNone && !isPrivate then
+        raw := raw.setArg 1 exposeAttrsNode
+      let effMods : Lean.TSyntax `Lean.Parser.Command.declModifiers := ⟨raw⟩
+      `(command| $effMods:declModifiers def $name : Sort 1 := $body)
+  return (isPrivate, mainCmd)
+
+/-- Give a new symbol the same type, constructor and coupled-state links
+whether introduced by a structure or by a vertical trace. -/
+private def productAlias (isPrivate : Bool) (a fullRef : Lean.Ident)
+    (components : Nat) : Lean.MacroM (Array Lean.Command) := do
+  let mut cmds := #[]
+  let fullMkRef := Lean.mkIdentFrom fullRef (fullRef.getId ++ `mk)
+  if isPrivate then
+    cmds := cmds.push <| ← `(command| @[reducible] def $a : Sort 1 := $fullRef)
+  else
+    cmds := cmds.push <|
+      ← `(command|
+        /-- Symbolic alias for a `Sort 1` type declaration. -/
+        @[expose, reducible] public def $a : Sort 1 := $fullRef)
+  let aliasMkId := Lean.mkIdentFrom a (a.getId ++ `mk)
+  if isPrivate then
+    cmds := cmds.push <| ← `(command| def $aliasMkId := $fullMkRef)
+  else
+    cmds := cmds.push <| ← `(command|
+      /-- Alias constructor in `Sort 1`. -/
+      @[expose] public def $aliasMkId := $fullMkRef)
+  for i in [:components] do
+    let cName := s!"__c{i}"
+    let aliasLinkId := Lean.mkIdentFrom a (Lean.Name.str a.getId cName)
+    let linkId := Lean.mkIdentFrom fullRef (Lean.Name.str fullRef.getId cName)
+    if isPrivate then
+      cmds := cmds.push <| ← `(command| def $aliasLinkId := $linkId)
+    else
+      cmds := cmds.push <| ← `(command|
+        /-- Alias component constructor binding for `dynamize` typechecking. -/
+        @[expose] public def $aliasLinkId := $linkId)
+  return cmds
+
+/-- Helper: emit a pure `Sort 1` continuation-product type
+`∀ (_ : ∀ (_ : T₁), ... ∀ (_ : Tₙ), Sort 0), Sort 0`, optional alias,
+constructor `<Name>.mk` (and `<Alias>.mk`), named field eliminators, and
+component constructor links for `recurse` / `dynamize`. -/
+private def mkContProductBlock
+    (mods : Lean.TSyntax `Lean.Parser.Command.declModifiers)
+    (defaultDoc : Lean.TSyntax `Lean.Parser.Command.docComment)
+    (name : Lean.Ident)
+    (aliasName : Option Lean.Ident)
+    (fields : Array (Option Lean.Ident × Lean.Ident))
+    (emitComponentConstructors : Bool := false) : Lean.MacroM Lean.Syntax := do
+  let fieldTypes := fields.map Prod.snd
+  -- Continuation argument type: `∀ (_ : T₁), ... ∀ (_ : Tₙ), Sort 0`
+  let mut kType : Lean.Term ← `(Sort 0)
+  for ty in fieldTypes.reverse do
+    kType ← `(∀ (_ : $ty), $kType)
+  let prodBody : Lean.Term ←
+    if let #[a, b] := fieldTypes then `(N.Pair $a $b)
+    else `(N.Product $kType)
+  let (isPrivate, mainCmd) ← mkMainTypeCmd mods defaultDoc name prodBody
+  let baseId := name.getId
+  let currNs ← Lean.Macro.getCurrNamespace
+  let fullRef : Lean.Ident := Lean.mkIdentFrom name (currNs ++ baseId)
+  let mkId : Lean.Ident := Lean.mkIdentFrom name (Lean.Name.str baseId "mk")
+  let mut cmds : Array Lean.Command := #[mainCmd]
+  -- `<Name>.mk : ∀ (_ : T₁), ... ∀ (_ : Tₙ), <Name>`
+  let mut mkType : Lean.Term := fullRef
+  for ty in fieldTypes.reverse do
+    mkType ← `(∀ (_ : $ty), $mkType)
+  let mkVal : Lean.Term ← do
+    if let #[a, b] := fieldTypes then
+      `(N.pair $a $b)
+    else
+      let kIdent := Lean.mkIdentFrom name `k
+      let mut varIdents : Array Lean.Ident := #[]
+      for i in [:fieldTypes.size] do
+        varIdents := varIdents.push (Lean.mkIdentFrom name (Lean.Name.mkSimple s!"x{i}"))
+      let mut appBody : Lean.Term := kIdent
+      for v in varIdents do
+        appBody ← `($appBody $v)
+      let mut mkVal : Lean.Term ← `(fun ($kIdent : $kType) => $appBody)
+      for i in [:fieldTypes.size] do
+        let idx := fieldTypes.size - 1 - i
+        let v := varIdents[idx]!
+        let ty := fieldTypes[idx]!
+        mkVal ← `(fun ($v : $ty) => $mkVal)
+      pure mkVal
+  if isPrivate then
+    cmds := cmds.push <| ← `(command| def $mkId : $mkType := $mkVal)
+  else
+    cmds := cmds.push <|
+      ← `(command|
+        /-- Continuation-product constructor in `Sort 1`. -/
+        @[expose] public def $mkId : $mkType := $mkVal)
+  -- Named field eliminators (`<Name>.<FieldName> : ∀ (_ : <Name>), ∀ (_ : ∀ (_ : Tᵢ), Sort 0), Sort 0`)
+  let pIdent := Lean.mkIdentFrom name `p
+  let fIdent := Lean.mkIdentFrom name `f
+  let vPick := Lean.mkIdentFrom name `v
+  for i in [:fields.size] do
+    let (mFieldName, fieldTy) := fields[i]!
+    if let some fname := mFieldName then
+      let projId : Lean.Ident := Lean.mkIdentFrom fname (Lean.Name.str baseId fname.getId.toString)
+      let projection : Lean.Term ← do
+        if let #[a, b] := fieldTypes then
+          if i == 0 then `(N.first $a $b) else `(N.second $a $b)
+        else
+          let mut innerBody : Lean.Term ← `($fIdent $vPick)
+          for j in [:fieldTypes.size] do
+            let idx := fieldTypes.size - 1 - j
+            let tj := fieldTypes[idx]!
+            if idx == i then
+              innerBody ← `(fun ($vPick : $tj) => $innerBody)
+            else
+              innerBody ← `(fun (_ : $tj) => $innerBody)
+          `(fun ($pIdent : $fullRef) => fun ($fIdent : N.Product $fieldTy) =>
+              $pIdent $innerBody)
+      let projType ← `(∀ (_ : $fullRef), N.Product (N.Product $fieldTy))
+      if isPrivate then
+        cmds := cmds.push <| ← `(command| def $projId : $projType := $projection)
+      else
+        cmds := cmds.push <| ← `(command|
+          /-- Continuation projection for a named field in `Sort 1`. -/
+          @[expose] public def $projId : $projType := $projection)
+  -- For `recurse`, link `<Name>.__c<i>` and `<Alias>.__c<i>` to each component's `.mk`
+  -- so multi-component `dynamize` typechecks every tuple genuinely against each component.
+  if emitComponentConstructors then
+    for i in [:fieldTypes.size] do
+      let cTy := fieldTypes[i]!
+      let cMkRef : Lean.Ident := Lean.mkIdentFrom cTy (Lean.Name.str cTy.getId "mk")
+      let cName := s!"__c{i}"
+      let linkId : Lean.Ident := Lean.mkIdentFrom name (Lean.Name.str baseId cName)
+      if isPrivate then
+        cmds := cmds.push <| ← `(command| def $linkId := $cMkRef)
+      else
+        cmds := cmds.push <|
+          ← `(command|
+            /-- Component constructor binding for `dynamize` typechecking. -/
+            @[expose] public def $linkId := $cMkRef)
+  if let some a := aliasName then
+    cmds := cmds ++ (← productAlias isPrivate a fullRef (if emitComponentConstructors then fields.size else 0))
+  return Lean.mkNullNode cmds
+
+/-- Resolve spaced, hyphenated and fused Counter prefixes after word joining. -/
+private def inverseRoot? (id : Lean.Ident) : Option String :=
+  let word := id.getId.toString
+  let affix := "Counter"
+  if word.startsWith affix && word.length > affix.length then
+    some (word.drop affix.length).toString.capitalize
+  else none
+
+/-- Factor a shared ending without assuming the root has a word boundary. -/
+private def sharedSuffix (words : Array String) : String := Id.run do
+  let mut suffix := words[0]!
+  for word in words do
+    for _ in [:suffix.length] do
+      if word.endsWith suffix then break
+      suffix := (suffix.drop 1).toString
+  return suffix
+
+/-- Validate recognizable morphological families before emitting selectors.
+Generic enumerations need no English vocabulary. Counter always names an
+earlier root, even outside a balanced family. -/
+private def checkMorphemes (axis : Lean.Ident) (ids : Array Lean.Ident)
+    (symbols : Array String) : Lean.MacroM Unit := do
+  let words := ids.map (·.getId.toString)
+  let n := ids.size
+  for i in [:n] do
+    if let some root := inverseRoot? ids[i]! then
+      let distance := if n == 2 then 1 else 2
+      unless #[2, 3, 4].contains n && i >= distance && words[i - distance]! == root do
+        Lean.Macro.throwErrorAt ids[i]!
+          s!"Counter inversion requires an earlier opposite named `{root}` in `{axis.getId}`"
+  if n != 3 then return
+  -- Joining words capitalizes internal boundaries. Compare morphemes without case.
+  let words := words.map String.toLower
+  let middle (w : String) := w.startsWith "neutral" || w.startsWith "static"
+  let active (w : String) := w.startsWith "posi" || w.startsWith "nega"
+  let inverted := (inverseRoot? ids[2]!).isSome
+  let signed := (words.filter active).size >= 2 || (words.any active && words.any middle)
+  for i in [:3] do
+    if middle words[i]! && i != 1 then
+      Lean.Macro.throwErrorAt ids[i]! "neutral/static morpheme must occupy the middle slot"
+    if #["─", "∅"].contains symbols[i]! && i != 1 then
+      Lean.Macro.throwErrorAt ids[i]! "neutral symbol must occupy the middle slot"
+  let directional := words.contains "clockwise" && words.any middle
+  if !signed && !inverted && !directional then return
+  unless middle words[1]! do
+    Lean.Macro.throwErrorAt ids[1]! "expected a Neutral or Static morpheme in the middle slot"
+  if directional && !inverted then
+    Lean.Macro.throwErrorAt ids[2]! "expected Counter-clockwise opposite Clockwise"
+  -- A recognized ending fixes the boundary even if a malformed neutral
+  -- copies the active stem (Neutral-tiv-ity). Otherwise infer the suffix.
+  let mut suffix := sharedSuffix words
+  for ending in #["ity", "wise"] do
+    if axis.getId.toString.toLower.endsWith ending || words.any (·.endsWith ending) then
+      for i in [:3] do
+        unless words[i]!.endsWith ending do
+          Lean.Macro.throwErrorAt ids[i]! s!"morpheme mismatch: expected shared axis suffix -{ending}"
+      suffix := ending
+  if signed then
+    unless words[0]!.startsWith "posi" && words[2]!.startsWith "nega" do
+      Lean.Macro.throwErrorAt axis "opposite morphemes must be Posi- then Nega- around the neutral slot"
+    let root (w : String) := (w.dropEnd suffix.length).toString
+    let stem := (root words[0]!).drop 4
+    unless stem == (root words[2]!).drop 4 &&
+        (stem.isEmpty || !(root words[1]!).endsWith stem.toString) do
+      Lean.Macro.throwErrorAt axis s!"opposites require the same active stem, absent from the neutral before -{suffix}"
+  for glyphs in #[#["↑", "─", "↓"], #["↻", "∅", "↺"]] do
+    if symbols.any glyphs.contains && symbols != glyphs then
+      Lean.Macro.throwErrorAt axis s!"balanced morphemes require symbols in order {glyphs}"
+
+/-- Enumerate named or bare selectors, checking inversion and balanced morphology. -/
+syntax (name := enumerateDecl)
+  withPosition(declModifiers "enumerate " ident (" as " ident)? ":" many1(colGt sugarEnumEntry)) : command
+
+elab_rules : command
+  | `($mods:declModifiers enumerate $name:ident $[as $aliasName:ident]? :
+        $entries:sugarEnumEntry*) => expandBlock mods fun mods => do
+    let mut parsed : Array (Lean.Ident × Lean.Syntax × String) := #[]
+    for e in entries do
+      match e with
+      | `(sugarEnumEntry| $v0:ident $vrest:sugarWord* as $sym:sugarVariantSym) =>
+        parsed := parsed.push (entryName v0 vrest, sym.raw, ← variantSymStr sym)
+      | `(sugarEnumEntry| $v0:ident $vrest:sugarWord* as $sym:ident) =>
+        parsed := parsed.push (entryName v0 vrest, sym.raw, sym.getId.toString)
+      | `(sugarEnumEntry| $sym:sugarVariantSym) =>
+        let s ← variantSymStr sym
+        let vname := Lean.mkIdentFrom sym (Lean.Name.mkSimple (defaultVariantName s entries.size))
+        parsed := parsed.push (vname, sym.raw, s)
+      | _ => Lean.Macro.throwError "invalid `enumerate` entry; expected `<Name> as <Sym>`"
+    let n := parsed.size
+    if n < 2 then
+      Lean.Macro.throwError "`enumerate` block must declare at least 2 variants"
+    checkMorphemes name (parsed.map Prod.fst) (parsed.map (·.2.2))
+    -- Build `n`-channel selector type in `Sort 1`: `∀ (_ : Sort 0), ... (n times) ..., Sort 0`
+    let mut body : Lean.Term ← `(Sort 0)
+    match n with
+    | 2 => body ← `(N.Binary)
+    | 3 => body ← `(N.Ternary)
+    | 4 => body ← `(N.Phase)
+    | _ =>
+      for _ in [:n] do
+        body ← `(∀ (_ : Sort 0), $body)
+    let defaultDoc ← `(docComment| /-- Symbolic enumeration type in `Sort 1`. -/)
+    let (isPrivate, mainCmd) ← mkMainTypeCmd mods defaultDoc name body
+    let baseId := name.getId
+    let currNs ← Lean.Macro.getCurrNamespace
+    let fullRef : Lean.Ident := Lean.mkIdentFrom name (currNs ++ baseId)
+    let mut cmds : Array Lean.Command := #[mainCmd]
+    if let some a := aliasName then
+      if isPrivate then
+        cmds := cmds.push <| ← `(command| @[reducible] def $a : Sort 1 := $fullRef)
+      else
+        cmds := cmds.push <|
+          ← `(command|
+            /-- Symbolic alias for an `enumerate` type. -/
+            @[expose, reducible] public def $a : Sort 1 := $fullRef)
+    let pickIdent := Lean.mkIdentFrom name `c
+    for i in [:n] do
+      let (vname, symStx, symStr) := parsed[i]!
+      let childId : Lean.Ident := Lean.mkIdentFrom vname (Lean.Name.str baseId vname.getId.toString)
+      let childFullRef : Lean.Ident :=
+        Lean.mkIdentFrom vname (Lean.Name.str (currNs ++ baseId) vname.getId.toString)
+      let childSymId : Lean.Ident := Lean.mkIdentFrom symStx (Lean.Name.str baseId symStr)
+      let topSymId : Lean.Ident := Lean.mkIdentFrom symStx (Lean.Name.mkSimple symStr)
+      let lam : Lean.Term ← do
+        if n == 3 then
+          if i == 0 then `(N.positive)
+          else if i == 1 then `(N.neutral)
+          else
+            let base := Lean.mkIdentFrom vname (currNs ++ baseId ++ parsed[0]!.1.getId)
+            `(N.Counter $base)
+        else if n == 2 then
+          if i == 0 then `(N.start) else `(N.flip N.start)
+        else if n == 4 then
+          if inverseRoot? vname |>.isSome then
+            let base := Lean.mkIdentFrom vname (currNs ++ baseId ++ parsed[i - 2]!.1.getId)
+            `(N.halfTurn $base)
+          else
+            let mut phase ← `(N.origin)
+            for _ in [:i] do
+              phase ← `(N.quarterTurn $phase)
+            pure phase
+        else
+          let mut lam : Lean.Term := pickIdent
+          for j in [:n] do
+            let idx := n - 1 - j
+            if idx == i then
+              lam ← `(fun ($pickIdent : Sort 0) => $lam)
+            else
+              lam ← `(fun (_ : Sort 0) => $lam)
+          pure lam
+      if isPrivate then
+        cmds := cmds.append #[
+          ← `(command| def $childId : $fullRef := $lam),
+          ← `(command| def $childSymId : $fullRef := $childFullRef),
+          ← `(command| def $topSymId : $fullRef := $childFullRef)
+        ]
+      else
+        cmds := cmds.append #[
+          ← `(command|
+            /-- Enumeration variant in `Sort 1`. -/
+            @[expose] public def $childId : $fullRef := $lam),
+          ← `(command|
+            /-- Namespaced symbolic variant alias in `Sort 1`. -/
+            @[expose] public def $childSymId : $fullRef := $childFullRef),
+          ← `(command|
+            /-- Symbolic variant binding in `Sort 1`. -/
+            @[expose] public def $topSymId : $fullRef := $childFullRef)
+        ]
+    -- Give each ternary variant a kernel-checked inversion identity.
+    if n == 3 then
+      for i in [:3] do
+        let src := parsed[i]!.1
+        let dst := parsed[2 - i]!.1
+        let x := Lean.mkIdentFrom src (currNs ++ baseId ++ src.getId)
+        let y := Lean.mkIdentFrom dst (currNs ++ baseId ++ dst.getId)
+        let id := Lean.mkIdentFrom src (baseId ++ src.getId ++ `counter)
+        let law ← `(N.Equal $fullRef (N.Counter $x) $y)
+        let proof ← `(N.refl $fullRef $y)
+        if isPrivate then
+          cmds := cmds.push (← `(command| abbrev $id : $law := $proof))
+        else
+          cmds := cmds.push (← `(command|
+            /-- Inversion of this selector, by reduction. -/
+            public abbrev $id : $law := $proof))
+    return Lean.mkNullNode cmds
+
+/-- Keep an open river parseable so both Lean and the syntax linter can
+diagnose the missing closing connector at the final variant. -/
+syntax (name := enumerateRiver)
+  withPosition(declModifiers "enumerate " ident (" as " ident)?
+    colGt "with" sugarEnumEntry (colGt "or" sugarEnumEntry)*
+    (colGt "and" sugarEnumEntry)?) : command
+
+/-- Conservation diagnostic shared with nLint. -/
+def openRiverError : String :=
+  "unclosed `or` chain: enumeration is mid-cycle. Close with `and` to halt at static zero-sum balance"
+
+macro_rules
+  | `($mods:declModifiers enumerate $name:ident $[as $aliasName:ident]?
+        with $first:sugarEnumEntry $[or $more:sugarEnumEntry]* $[and $last:sugarEnumEntry]?) => do
+    let some last := last
+      | Lean.Macro.throwErrorAt (more.back?.getD first) openRiverError
+    let entries := (#[first] ++ more).push last
+    `(command|
+      $mods:declModifiers enumerate $name:ident $[as $aliasName:ident]? :
+        $entries:sugarEnumEntry*)
+
+/-- Subsequent colon fields may retain the original bare line separator. -/
+declare_syntax_cat sugarNextField
+/-- A field following the first, optionally joined with `and`. -/
+syntax "and"? sugarStructField : sugarNextField
+
+/-- A product of structures inherits component constructors, including
+when the fields have names. A product of selectors is a plain state. -/
+private def expandStructure (mods : Lean.TSyntax `Lean.Parser.Command.declModifiers)
+    (name : Lean.Ident) (aliasName : Option Lean.Ident)
+    (fields : Array (Lean.TSyntax `sugarStructField)) : Lean.Elab.Command.CommandElabM Unit :=
+  expandBlock mods fun mods => do
+    let mut parsed : Array (Option Lean.Ident × Lean.Ident) := #[]
+    for f in fields do
+      match f with
+      | `(sugarStructField| $f0:ident $frest:sugarWord* as $fty:ident) =>
+        let fname := entryName f0 frest
+        parsed := parsed.push (some fname, fty)
+      | `(sugarStructField| $fty:ident) =>
+        parsed := parsed.push (none, fty)
+      | _ => Lean.Macro.throwError "invalid `structure` field; expected `<FieldName> as <Type>`"
+    let defaultDoc ← `(docComment| /-- Pure `Sort 1` continuation-product structure. -/)
+    let coupled ← parsed.allM fun (_, ty) => do
+      let ctors ← Lean.Macro.resolveGlobalName (ty.getId ++ `mk)
+      return ctors.any (fun (_, projections) => projections.isEmpty)
+    mkContProductBlock mods defaultDoc name aliasName parsed coupled
+
+/-- Colon product, including inline and multiline conjunctions. -/
+syntax (name := structureDecl) (priority := high)
+  withPosition(declModifiers "structure " ident (" as " ident)? ":"
+    colGt sugarStructField (colGt sugarNextField)*) : command
+
+/-- River product with an explicit conjunction between fields. -/
+syntax (name := structureRiver) (priority := high)
+  withPosition(declModifiers "structure " ident (" as " ident)?
+    colGt "with" sugarStructField many1(colGt "and" sugarStructField)) : command
+
+elab_rules : command
+  | `($mods:declModifiers structure $name:ident $[as $aliasName:ident]? :
+        $first:sugarStructField $rest:sugarNextField*) =>
+    expandStructure mods name aliasName (#[first] ++ rest.map fun f => ⟨f.raw[1]⟩)
+  | `($mods:declModifiers structure $name:ident $[as $aliasName:ident]?
+        with $first:sugarStructField $[and $rest:sugarStructField]*) =>
+    expandStructure mods name aliasName (#[first] ++ rest)
+
+/-- Indented `recurse <Name> [as <Alias>]:` block listing coupled components (`A ⇄ B`,
+`A ⇅ B`, or single type `A`). Expands to a pure `Sort 1` continuation product, optional
+alias, `<Name>.mk` / `<Alias>.mk`, and component constructor links for `dynamize`
+(zero `inductive`, zero `Sort 2`, zero axioms). -/
+syntax (name := recurseDecl)
+  withPosition(declModifiers "recurse " ident (" as " ident)? ":" many1(colGt sugarCoupling)) : command
+
+elab_rules : command
+  | `($mods:declModifiers recurse $name:ident $[as $aliasName:ident]? :
+        $couplings:sugarCoupling*) => expandBlock mods fun mods => do
+    let mut parsed : Array (Option Lean.Ident × Lean.Ident) := #[]
+    for c in couplings do
+      match c with
+      | `(sugarCoupling| $a:ident ⇄ $b:ident) =>
+        parsed := parsed.push (none, a) |>.push (none, b)
+      | `(sugarCoupling| $a:ident ⇅ $b:ident) =>
+        parsed := parsed.push (none, a) |>.push (none, b)
+      | `(sugarCoupling| $a:ident) =>
+        parsed := parsed.push (none, a)
+      | _ =>
+        Lean.Macro.throwError "invalid `recurse` coupling line; expected `A ⇄ B`, `A ⇅ B`, or `A`"
+    let defaultDoc ← `(docComment| /-- Pure `Sort 1` recursive coupling type. -/)
+    mkContProductBlock mods defaultDoc name aliasName parsed (emitComponentConstructors := true)
+
+-- Enumerations of equal size have definitionally equal selector encodings.
+-- Check names before unfolding selectors, allowing the generated reducible aliases.
+open Lean Elab Term Meta in
+/-- Elaborate a constructor tuple with the exact number and types of fields. -/
+elab "sugarTuple% " ctor:ident "[" args:ident,* "]" : term => do
+  let mut value ← elabTerm ctor none
+  let mut ty ← inferType value
+  for arg in args.getElems do
+    let .forallE _ field rest _ := ty
+      | throwErrorAt arg "`dynamize` tuple has too many values"
+    let v ← elabTerm arg none
+    let actual ← inferType v
+    unless ← withReducible (isDefEq actual field) do
+      throwErrorAt arg "`dynamize` type mismatch: {arg} has type {actual}, expected {field}"
+    value := mkApp value v
+    ty := rest.instantiate1 v
+  if ty.isForall then
+    throwErrorAt ctor "`dynamize` tuple has too few values"
+  return value
+
+/-- Internal typed trace row, optionally paired with an observation. -/
+declare_syntax_cat sugarTraceRow
+/-- The observation has already been assigned the first component's constructor. -/
+syntax term (" as " term)? : sugarTraceRow
+
+open Lean Elab Term Meta in
+/-- Recognize the evolution channel by type. Equal-size axes share
+a kernel encoding, so comparing only to N.neutral would also accept ─. -/
+private def isEvolution (channel : Expr) : TermElabM Bool := do
+  let [(sym, [])] ← resolveGlobalName (Name.mkSimple "∅") | return false
+  let staticValue := Lean.mkConst sym
+  let actual ← inferType channel
+  let expected ← inferType staticValue
+  unless ← withReducible (isDefEq actual expected) do return false
+  unless ← isDefEq staticValue (Lean.mkConst ``N.neutral) do return false
+  return true
+
+open Lean Elab Term Meta in
+/-- Lift the first visible polarity, retaining legacy four-phase selectors. -/
+private def initialPhase (p : Expr) : TermElabM Expr := do
+  let ty ← inferType p
+  if ← isDefEq ty (Lean.mkConst ``N.Phase) then return p
+  unless ← isDefEq ty (Lean.mkConst ``N.Ternary) do throwError "expected polarity"
+  return mkApp (Lean.mkConst ``N.initialPhase) p
+
+open Lean in
+/-- A named state remembers its phase even when the visible selector is neutral. -/
+structure NamedState where
+  /-- Elaborated polarity and evolution. -/
+  fields : Array Expr
+  /-- Full phase at the alias declaration. -/
+  phase : Expr
+
+open Lean in
+/-- Index state information by resolved declaration name. -/
+initialize stateAliases : SimplePersistentEnvExtension (Name × NamedState) (NameMap NamedState) ←
+  let add := fun (m : NameMap NamedState) (e : Name × NamedState) => m.insert e.1 e.2
+  registerSimplePersistentEnvExtension { addEntryFn := add, addImportedFn := mkStateFromImportedEntries add {} }
+
+open Lean Elab Command in
+/-- Recover the phase at this alias's offset from the checked initial row. -/
+elab "sugarRecord% " id:ident "[" start:term "]" offset:num : command => do
+  let n ← resolveGlobalConstNoOverload id
+  let .defnInfo info ← getConstInfo n | throwErrorAt id "expected a state definition"
+  let phase ← liftTermElabM do
+    let #[p, e] := (← Term.elabTerm start none).consumeMData.getAppArgs
+      | throwError "expected polarity and evolution"
+    let mut phase ← initialPhase p
+    for _ in [:offset.getNat] do
+      phase := mkApp2 (Lean.mkConst ``N.tick) e phase
+    return phase
+  let entry : NamedState := ⟨info.value.consumeMData.getAppArgs, phase⟩
+  modifyEnv fun env => stateAliases.addEntry env (n, entry)
+
+open Lean Elab Term Meta in
+/-- Check imported alias metadata against the actual state definition. -/
+private def stateFields (v : Expr) : TermElabM (Array Expr × Option Expr) := do
+  let some key := v.consumeMData.constName? | return (v.consumeMData.getAppArgs, none)
+  let some entry := (stateAliases.getState (← getEnv)).find? key
+    | throwError "unregistered state alias {v}"
+  let #[x, y] := entry.fields | throwError "expected polarity and evolution"
+  let pair := mkApp4 (Lean.mkConst ``N.pair) (← inferType x) (← inferType y) x y
+  unless ← isDefEq v pair do throwError "state metadata does not match {v}"
+  return (entry.fields, some entry.phase)
+
+open Lean Elab Term Meta in
+/-- Check an observation against the actual pair. A direct halt consumes the
+preceding pair and requires both sums to reduce to the middle selector. -/
+private def checkedHalt (prev obs : Expr) (direct : Bool) : TermElabM (Array Expr) := do
+  let #[a, b] := prev.consumeMData.getAppArgs | throwError "expected a pair of states"
+  let left := (← stateFields a).1
+  let right := (← stateFields b).1
+  let observed := obs.consumeMData.getAppArgs
+  unless observed.size == 2 do
+    throwError "expected polarity and evolution"
+  unless ← isEvolution observed[1]! do throwError "expected a static evolution"
+  let mut sums := #[]
+  for x in left, y in right, z in observed, i in [:2] do
+    let expected ← inferType z
+    -- Legacy four-phase observations have no ternary polarity sum.
+    if !direct && i == 0 && !(← isDefEq expected (Lean.mkConst ``N.Ternary)) then
+      continue
+    unless ← withReducible (#[x, y].allM fun v => do isDefEq (← inferType v) expected) do
+      throwError "incompatible axes in static halt"
+    let sum := mkApp2 (Lean.mkConst ``N.combine) x y
+    let neutral ← isDefEq z (Lean.mkConst ``N.neutral)
+    unless (neutral || (!direct && i == 0)) && (← isDefEq sum z) do
+      throwError "static halt rejected: {x} and {y} do not cancel to {z}"
+    if neutral then sums := sums.push sum
+  return sums
+
+/-- Shared diagnostic for a moving singleton in source and elaborated traces. -/
+def movingSingletonError : String :=
+  "a single `dynamize` row requires static evolution (∅)"
+
+private def implicitClosureError : String :=
+  "`dynamize` closure is implicit: do not repeat the first row"
+
+open Lean in
+/-- Each edge is checked by reduction and retained in the kernel witness. -/
+private structure TraceCheck where
+  axis : Expr
+  expected : Expr
+  actual : Expr
+
+open Lean Elab Term Meta in
+private def checkTick (expected actual : Expr) : TermElabM TraceCheck := do
+  unless ← isDefEq expected actual do
+    throwError "invalid `dynamize` step: expected one tick with unchanged evolution, got {actual}"
+  return ⟨← inferType expected, expected, actual⟩
+
+open Lean Elab Term Meta in
+/-- Track the full phase of each component. Only project to polarity when
+checking a visible row. Closure compares the phases themselves. -/
+elab "sugarTrace% " ty:ident k:term:max coupled:num "[" rows:sugarTraceRow,* "]" "[" direct:term,* "]" : term => do
+  let stateType ← elabType ty
+  let kType ← elabType k
+  let mut states := #[]
+  let mut checks : Array TraceCheck := #[]
+  let mut start := #[]
+  let mut next := #[]
+  let mut channels := #[]
+  let mut halted : Array Expr := #[]
+  let neutral := Lean.mkConst ``N.neutral
+  for row in rows.getElems do
+    let `(sugarTraceRow| $state:term $[as $output:term]?) := row
+      | throwErrorAt row "invalid trace row"
+    let value ← elabTermEnsuringType state stateType
+    let parts := if coupled.getNat == 0 then #[value] else value.consumeMData.getAppArgs
+    let initial := states.isEmpty
+    if !initial && (← next.zip start |>.allM fun (x, y) => isDefEq x y) then
+      throwErrorAt row implicitClosureError
+    unless halted.isEmpty do
+      throwErrorAt row "`dynamize` cannot continue after a static halt (∅)"
+    for part in parts, i in [:parts.size] do
+      let (fields, named) ← stateFields part
+      let #[p, e] := fields | throwErrorAt row "expected polarity and evolution"
+      if initial then
+        unless ← isEvolution e do
+          throwErrorAt row "expected an evolution channel"
+        start := start.push (← named.getDM (initialPhase p))
+        channels := channels.push e
+      else
+        checks := checks.push (← withRef row (checkTick channels[i]! e))
+      let phase := if initial then start[i]! else next[i]!
+      if let some actual := named then
+        checks := checks.push (← withRef row (checkTick phase actual))
+      let visible := if ← isDefEq (← inferType p) (Lean.mkConst ``N.Phase) then phase
+                     else mkApp (Lean.mkConst ``N.polarity) phase
+      checks := checks.push (← withRef row (checkTick visible p))
+    next := (if initial then start else next).zipWith
+      (fun phase e => mkApp2 (Lean.mkConst ``N.tick) e phase) channels
+    states := states.push value
+    if let some output := output then
+      let obs ← elabTerm output none
+      if let some channel := obs.consumeMData.getAppArgs.back? then
+        if (← isEvolution channel) && (← isDefEq channel neutral) then
+          halted ← withRef row (checkedHalt value obs false)
+    else if !initial && channels.size == 2 && parts.all (fun v => !v.isConst) then
+      -- An unannotated pair of explicit tuples observes their combined evolution.
+      let result := mkApp2 (Lean.mkConst ``N.combine) channels[0]! channels[1]!
+      if ← isDefEq result neutral then halted := #[result]
+  if let #[stop] := direct.getElems then
+    unless halted.isEmpty && !(← channels.allM (isDefEq · neutral)) do
+      throwErrorAt stop "`dynamize` cannot continue after a static halt (∅)"
+    halted ← withRef stop (checkedHalt states.back! (← elabTerm stop none) true)
+  if halted.isEmpty then
+    for phase in next, first in start do
+      unless ← isDefEq phase first do
+        if states.size == 1 then
+          throwErrorAt rows.getElems[0]! movingSingletonError
+        throwErrorAt rows.getElems.back! "`dynamize` cycle is not closed: the next tick must return to the first row"
+      checks := checks.push ⟨Lean.mkConst ``N.Phase, phase, first⟩
+    if ← channels.allM (isDefEq · neutral) then halted := channels
+  let mut trace ← withLocalDeclD `k kType fun f => mkLambdaFVars #[f] (mkAppN f states)
+  for channel in halted do
+    let proof := mkApp2 (Lean.mkConst ``N.refl) (Lean.mkConst ``N.Ternary) channel
+    trace := mkApp4 (Lean.mkConst ``N.halted) channel proof kType trace
+  for ⟨axis, x, y⟩ in checks do
+    let proof := mkApp2 (Lean.mkConst ``N.refl) axis x
+    let build := mkLambda `x .default axis (mkLambda `y .default axis trace)
+    trace := mkApp6 (Lean.mkConst ``N.closed) axis x y proof kType build
+  return trace
+
+/-- Trait-like `dynamize <Type> with <v1> and <v2> [, [and with] <v3> and <v4>]*:` block
+with indented step rows (`─ and ↻` or `→ ↻, → ↻`). A coupled row can append
+`as → ↻` to bind a typed observation as `output<i>` at zero-based row i.
+Single states may end in `as r` or `as r̄`. A pair of aliases supplies both
+fields directly, with an optional final `─ and ∅` checked against the preceding pair.
+
+Performs genuine compile-time verification:
+1. Typechecks every symbol in the `with ...` header and every step row against the
+   exact field/component types of `<Type>` (via `<Type>.mk` and `<Type>.__c<i>`).
+2. Checks each tick, including the implicit return, or verifies a static halt (∅).
+3. Emits a deterministic uniquely named zero-axiom `Sort 1` trace witness so multiple
+   `dynamize` blocks on different initial states never collide. -/
+syntax (name := dynamizeDecl)
+  withPosition(
+    declModifiers
+    "dynamize " ident
+    " with " sugarDynInitTuple
+    (sugarDynSeparator sugarDynInitTuple)* (" as " sugarDynAtom)?
+    ":"
+    many(colGt sugarDynStepRow)
+  ) : command
+
+elab_rules : command
+  | `($mods:declModifiers dynamize $ty:ident with $init0:sugarDynInitTuple $[$_:sugarDynSeparator $initRest:sugarDynInitTuple]* $[as $initialAlias:sugarDynAtom]? :
+        $rows:sugarDynStepRow*) => expandBlock mods fun mods => do
+    -- Parse initial tuples: `Array (Array (Ident × String))`
+    let parseInitTuple (t : Lean.TSyntax `sugarDynInitTuple) :
+        Lean.MacroM (Array (Lean.Ident × String)) :=
+      match t with
+      | `(sugarDynInitTuple| $head:sugarDynAtom $[and $tail:sugarDynAtom]*) =>
+        (#[head] ++ tail).mapM dynAtomToIdentAndKey
+      | _ => Lean.Macro.throwError "invalid `with ...` tuple in `dynamize`"
+    let mut initTuples : Array (Array (Lean.Ident × String)) := #[← parseInitTuple init0]
+    for ir in initRest do
+      initTuples := initTuples.push (← parseInitTuple ir)
+    let numComponents := initTuples.size
+    -- A unary recurse still wraps its component. The number of tuples supplied by
+    -- the caller cannot distinguish that case from a plain structure.
+    let hasComponent (i : Nat) : Lean.MacroM Bool := do
+      let links ← Lean.Macro.resolveGlobalName (Lean.Name.str ty.getId s!"__c{i}")
+      return links.any (fun (_, projections) => projections.isEmpty)
+    let coupled ← hasComponent 0
+    -- A single tuple of state symbols applies the outer constructor directly.
+    let flat := coupled && numComponents == 1 && (← hasComponent 1)
+    if initialAlias.isSome && coupled then
+      Lean.Macro.throwErrorAt init0 "only a single state can introduce a row alias"
+    if coupled && !flat then
+      if !(← hasComponent (numComponents - 1)) || (← hasComponent numComponents) then
+        Lean.Macro.throwErrorAt ty s!"`dynamize` component count mismatch: got {numComponents} tuple(s)"
+    else if numComponents != 1 then
+      Lean.Macro.throwErrorAt ty "`dynamize` expects one tuple for a structure"
+    let parseStepTuple (t : Lean.TSyntax `sugarDynStepTuple) :
+        Lean.MacroM (Array (Lean.Ident × String)) := do
+      -- Each repetition contains the optional conjunction followed by the value.
+      let atoms := #[t.raw[0]] ++ t.raw[1].getArgs.map (·[1])
+      atoms.mapM fun a => dynAtomToIdentAndKey ⟨a⟩
+    let parseStepRow (r : Lean.TSyntax `sugarDynStepRow) :
+        Lean.MacroM (Array (Array (Lean.Ident × String)) × Option (Array Lean.Ident)) :=
+      match r with
+      | `(sugarDynStepRow| $first:sugarDynStepTuple $[, $rest:sugarDynStepTuple]* $[as $out:sugarDynStepTuple]?) => do
+        let tuples ← (#[first] ++ rest).mapM parseStepTuple
+        let output ← out.mapM fun o => return (← parseStepTuple o).map Prod.fst
+        pure (tuples, output)
+      | _ => Lean.Macro.throwError "invalid step row in `dynamize`"
+    let mut stepRows : Array (Array (Array (Lean.Ident × String))) := #[]
+    let mut outputs : Array (Option Lean.Term) := #[none]
+    let initKeys := initTuples.map (·.map Prod.snd)
+    let firstAlias ← initialAlias.mapM fun a => return (← dynAtomToIdentAndKey a).1
+    let mut aliases := #[firstAlias]
+    let mut direct : Array Lean.Term := #[]
+    for r in rows, index in [:rows.size] do
+      let (parsedRow, output) ← parseStepRow r
+      let closing := index + 1 == rows.size
+      let keys := parsedRow.map (·.map Prod.snd)
+      if flat && closing && keys == #[#["─", "∅"]] then
+        if output.isSome then Lean.Macro.throwErrorAt r "unexpected output on a direct halt"
+        let ctor := Lean.mkIdentFrom ty (ty.getId ++ `__c0)
+        let args := parsedRow[0]!.map Prod.fst
+        direct := #[← `(sugarTuple% $ctor [$args,*])]
+        continue
+      if !coupled then
+        let mut alias := none
+        if let some args := output then
+          let #[id] := args | Lean.Macro.throwErrorAt r "expected a single state alias"
+          if closing && firstAlias.any (·.getId == id.getId) && keys == initKeys then
+            Lean.Macro.throwErrorAt r implicitClosureError
+          alias := some id
+        aliases := aliases.push alias
+        outputs := outputs.push none
+      else if let some args := output then
+        let ctor := Lean.mkIdentFrom ty (Lean.Name.str ty.getId "__c0")
+        outputs := outputs.push (some (← `(sugarTuple% $ctor [$args,*])))
+      else
+        outputs := outputs.push none
+      if parsedRow.size != numComponents then
+        Lean.Macro.throwErrorAt r
+          s!"`dynamize` step row has {parsedRow.size} component tuple(s), expected {numComponents}"
+      for i in [:numComponents] do
+        let expected := initTuples[i]!.size
+        if parsedRow[i]!.size != expected then
+          Lean.Macro.throwErrorAt r
+            s!"`dynamize` tuple {i + 1} has {parsedRow[i]!.size} values, expected {expected}"
+      stepRows := stepRows.push parsedRow
+    -- Build state term for one row (`<Type>.mk a0 a1 ...` for a structure, or
+    -- `<Type>.mk (<Type>.__c0 ...) (<Type>.__c1 ...) ...` for a recurse block).
+    let mkStateTerm (row : Array (Array (Lean.Ident × String))) : Lean.MacroM Lean.Term := do
+      let tyMk : Lean.Ident := Lean.mkIdentFrom ty (Lean.Name.str ty.getId "mk")
+      if !coupled || flat then
+        let args := row[0]!.map Prod.fst
+        `(sugarTuple% $tyMk [$args,*])
+      else
+        let mut t : Lean.Term := tyMk
+        for ci in [:numComponents] do
+          let cMk : Lean.Ident := Lean.mkIdentFrom ty (Lean.Name.str ty.getId s!"__c{ci}")
+          let args := row[ci]!.map Prod.fst
+          t ← `($t (sugarTuple% $cMk [$args,*]))
+        pure t
+    let mut stateTerms : Array Lean.Term := #[← mkStateTerm initTuples]
+    for row in stepRows do
+      stateTerms := stateTerms.push (← mkStateTerm row)
+    -- Deterministic unique declaration name from `<Type>` + initial state atoms.
+    let tagParts : List String := initKeys.toList.map fun tuple =>
+      String.intercalate "_" (tuple.toList.map sanitizeAtomTag)
+    let declSuffix := "dynamize_" ++ String.intercalate "__" tagParts
+    let declName : Lean.Ident := Lean.mkIdentFrom ty (Lean.Name.str ty.getId declSuffix)
+    -- Pure `Sort 1` continuation tuple checking every state term against `<Type>`.
+    let mut kType : Lean.Term ← `(Sort 0)
+    for _ in [:stateTerms.size] do
+      kType ← `(∀ (_ : $ty), $kType)
+    let dynType : Lean.Term ← `(N.Product $kType)
+    let mut traceRows := #[]
+    for state in stateTerms, obs in outputs, i in [:stateTerms.size] do
+      let ref := if i == 0 then init0.raw else rows[i - 1]!.raw
+      traceRows := traceRows.push (← Lean.withRef ref `(sugarTraceRow| $state:term $[as $obs:term]?))
+    let flag := Lean.quote (if coupled then 1 else 0)
+    let dynVal ← `(sugarTrace% $ty ($kType) $flag:num [$traceRows,*] [$direct,*])
+    let isPrivate :=
+      !mods.raw[2].isNone && mods.raw[2][0].getKind == `Lean.Parser.Command.private
+    let cycleCmd ← if isPrivate then
+      `(command| def $declName : $dynType := $dynVal)
+    else
+      `(command|
+        /-- Verified periodic or halted trace in `Sort 1`. -/
+        @[expose] public def $declName : $dynType := $dynVal)
+
+    -- Each optional observation uses the first component's constructor. Keep
+    -- its value under the trace name without changing the trace's arity.
+    let mut cmds : Array Lean.Command := #[cycleCmd]
+    for alias in aliases, value in stateTerms, i in [:aliases.size] do
+      let some id := alias | continue
+      if isPrivate then
+        cmds := cmds.push (← `(command| def $id : $ty := $value))
+      else
+        cmds := cmds.push (← `(command|
+          /-- Transparent state of a checked trace. -/
+          @[expose] public def $id : $ty := $value))
+      let start := stateTerms[0]!
+      let offset := Lean.quote i
+      cmds := cmds.push (← `(command| sugarRecord% $id [$start] $offset:num))
+    for i in [:stepRows.size] do
+      let some value := outputs[i + 1]! | continue
+      let id := Lean.mkIdentFrom ty (Lean.Name.str declName.getId s!"output{i}")
+      if isPrivate then
+        cmds := cmds.push (← `(command| def $id := $value))
+      else
+        cmds := cmds.push (← `(command|
+          /-- Observed component state of the coupled trace. -/
+          @[expose] public def $id := $value))
+    return Lean.mkNullNode cmds
+
+/-- Vertical steps either repeat `with` or form a `then` sequence ending in `and`. -/
+declare_syntax_cat sugarVerticalSteps
+/-- Each step repeats the initial connector. -/
+syntax many1(colGt "with" sugarDynStepRow) : sugarVerticalSteps
+/-- Explicitly mark the last step in a sequence. -/
+syntax many(colGt "then" sugarDynStepRow) colGt "and" sugarDynStepRow : sugarVerticalSteps
+
+/-- Vertical traces use the first row as input to the existing typed trace checker. -/
+syntax (name := dynamizeRiver)
+  withPosition(declModifiers "dynamize " ident (" as " ident)? ":"?
+    colGt "with" sugarDynInitTuple (sugarDynSeparator sugarDynInitTuple)*
+    (colGt " as " colGt sugarDynAtom)? (colGt sugarVerticalSteps)?) : command
+
+open Lean Elab Command in
+elab_rules : command
+  | `($mods:declModifiers dynamize $name:ident $[as $aliasName:ident]? $[:]?
+        with $first:sugarDynInitTuple $[$sep:sugarDynSeparator $rest:sugarDynInitTuple]*
+        $[as $initialAlias:sugarDynAtom]? $[$steps:sugarVerticalSteps]?) => do
+    let rows ← if let some steps := steps then
+        match steps with
+        | `(sugarVerticalSteps| $[with $rows:sugarDynStepRow]*) => pure rows
+        | `(sugarVerticalSteps| $[then $rows:sugarDynStepRow]* and $last:sugarDynStepRow) =>
+          pure (rows.push last)
+        | _ => throwErrorAt steps "expected vertical `dynamize` steps"
+      else pure #[]
+    if let some aliasId := aliasName then
+      if (← resolveGlobalName aliasId.getId).isEmpty then
+        -- Derive the arity from the declared product, never from unchecked input.
+        let components ← liftTermElabM do
+          if (← resolveGlobalName (name.getId ++ `__c0)).isEmpty then return 0
+          let ctor ← Term.elabTerm (mkIdentFrom name (name.getId ++ `mk)) none
+          return (← Meta.inferType ctor).getForallArity
+        expandBlock mods fun mods => do
+          let isPrivate := !mods.raw[2].isNone && mods.raw[2][0].getKind == `Lean.Parser.Command.private
+          return mkNullNode (← productAlias isPrivate aliasId name components)
+      else
+        liftTermElabM do
+          let expected ← Term.elabType name
+          let actual ← Term.elabType aliasId
+          unless ← Meta.withReducible (Meta.isDefEq expected actual) do
+            throwErrorAt aliasId "`dynamize` alias {aliasId} does not refer to {name}"
+    let ty := aliasName.getD name
+    let cmd ← `(command|
+      $mods:declModifiers dynamize $ty:ident with
+        $first:sugarDynInitTuple $[$sep:sugarDynSeparator $rest:sugarDynInitTuple]* $[as $initialAlias:sugarDynAtom]? :
+        $rows:sugarDynStepRow*)
+    withMacroExpansion (← getRef) cmd (elabCommand cmd)
+
+end
+
+end Sugar
