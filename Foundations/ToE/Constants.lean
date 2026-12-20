@@ -10,24 +10,28 @@ namespace ToE.Constants
 Foundational physical constants derived directly from `ToN.FTN`.
 -/
 
-/-- One tick of Planck time: one quarter-turn of a prime (`ToN.Prime.tick`). -/
-public protected def Planck.time : ToN.Prime → ToN.Prime :=
+/-- Planck time (`tₚ`): one quarter-turn tick of a prime (`ToN.Prime.tick`). -/
+public protected def tₚ : ToN.Prime → ToN.Prime :=
   ToN.Prime.tick
 
-/-- One step of Planck length: one quarter-turn step across a prime (`ToN.Prime.tick`). -/
-public protected def Planck.length : ToN.Prime → ToN.Prime :=
+/-- Planck length (`ℓₚ`): one quarter-turn spatial step across a prime (`ToN.Prime.tick`). -/
+public protected def ℓₚ : ToN.Prime → ToN.Prime :=
   ToN.Prime.tick
 
-/-- Planck's constant: one full four-quarter-turn cycle of a prime. -/
-public protected def Planck.h : ToN.Prime → ToN.Prime :=
+/-- Reduced Planck's constant (`ℏ`): one quarter-turn quantum of angular action (`ToE.Constants.tₚ`). -/
+public protected def ℏ : ToN.Prime → ToN.Prime :=
+  ToE.Constants.tₚ
+
+/-- Planck's constant (`h`): one full four-quarter-turn cycle of `ℏ`. -/
+public protected def h : ToN.Prime → ToN.Prime :=
   fun (prime : ToN.Prime) =>
-    Planck.time (Planck.time (Planck.time (Planck.time prime)))
+    ToE.Constants.ℏ (ToE.Constants.ℏ (ToE.Constants.ℏ (ToE.Constants.ℏ prime)))
 
-/-- Energy unit: one quarter-turn step applied per `Planck.time`. -/
-public protected def Planck.energy : (ToN.Prime → ToN.Prime) → ToN.Prime → ToN.Prime :=
+/-- Planck energy (`Eₚ`): one quarter-turn step applied per `tₚ`. -/
+public protected def Eₚ : (ToN.Prime → ToN.Prime) → ToN.Prime → ToN.Prime :=
   fun (step : ToN.Prime → ToN.Prime) (prime : ToN.Prime) => step prime
 
-/-- Speed of light: identifies one tick of `Planck.time` with one step of `Planck.length`. -/
+/-- Speed of light (`c`): identifies one tick of `tₚ` with one step of `ℓₚ`. -/
 public protected def c : (ToN.Prime → ToN.Prime) → (ToN.Prime → ToN.Prime) :=
   fun (step : ToN.Prime → ToN.Prime) => step
 

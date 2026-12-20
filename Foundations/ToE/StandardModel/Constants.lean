@@ -8,34 +8,32 @@ namespace ToE.StandardModel.Constants
 /-!
 # Standard Model constants
 
-Discrete structural constants of the Standard Model built directly from `ToE.Constants.Planck.time`:
-`Handedness` and `Color`.
+Discrete structural constants of the Standard Model built from `ToE.Constants.tₚ`
+and `ToN.Anti.Prime.tick`: `Handedness` and `Color`.
 -/
 
-/-- Clockwise handedness: one quarter-turn (`+90°`, one step of `Planck.time`). -/
+/-- Clockwise handedness: one forward quarter-turn (`+90°`, one step of `tₚ`). -/
 public protected def Handedness.clockwise : ToN.Prime → ToN.Prime :=
-  ToE.Constants.Planck.time
+  ToE.Constants.tₚ
 
-/-- Counterclockwise handedness: three quarter-turns (`-90°`, opposite rotation on the
-four-tick cycle). -/
+/-- Counterclockwise handedness: one reverse quarter-turn (`-90°`, `ToN.Anti.Prime.tick`). -/
 public protected def Handedness.counterclockwise : ToN.Prime → ToN.Prime :=
-  fun (prime : ToN.Prime) =>
-    Handedness.clockwise (Handedness.clockwise (Handedness.clockwise prime))
+  ToN.Anti.Prime.tick
 
-/-- Red color phase: zero quarter-turns of the four-tick `Planck.h` cycle. -/
+/-- Red color phase: zero quarter-turns of the four-tick `h` cycle. -/
 public protected def Color.red : ToN.Prime → ToN.Prime :=
   fun (prime : ToN.Prime) => prime
 
-/-- Green color phase: one quarter-turn of the four-tick `Planck.h` cycle. -/
+/-- Green color phase: one quarter-turn of the four-tick `h` cycle. -/
 public protected def Color.green : ToN.Prime → ToN.Prime :=
-  ToE.Constants.Planck.time
+  ToE.Constants.tₚ
 
-/-- Blue color phase: two quarter-turns of the four-tick `Planck.h` cycle. -/
+/-- Blue color phase: two quarter-turns of the four-tick `h` cycle. -/
 public protected def Color.blue : ToN.Prime → ToN.Prime :=
   fun (prime : ToN.Prime) => Color.green (Color.green prime)
 
 /-- Colorless singlet (`white`, `black` in the antiparticle): three quarter-turns of the
-four-tick `Planck.h` cycle. -/
+four-tick `h` cycle. -/
 public protected def Color.white : ToN.Prime → ToN.Prime :=
   fun (prime : ToN.Prime) => Color.green (Color.blue prime)
 
