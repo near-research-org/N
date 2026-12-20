@@ -1,36 +1,39 @@
 module
 
-public import N
+prelude
 
-/-!
-# Physical constants
+public import ToN.FTN
 
-Base layer for the Theory of Everything. Defines N's foundational constants directly
-from `N`: `Planck.time`, `Planck.length`, `Planck.h`, `Planck.energy` (one quarter-turn
-per tick), and the speed of light `c`.
--/
-
-@[expose] public section
+public section
 
 namespace ToE.Constants
 
-open N
+open ToN
 
-/-- First prime (`1`), one universe above `Sort 0`: one tick of Planck time. -/
-abbrev Planck.time : Sort 1 := Prime.{0} False
+/-!
+# Constants
 
-/-- First prime (`1`): one step of Planck length. -/
-abbrev Planck.length : Sort 1 := Prime.{0} False
+Foundational physical constants derived directly from `ToN.FTN`.
+-/
 
-/-- Planck's constant as the fourth prime (`Sort 4`), matching one full four-quarter-turn cycle. -/
-abbrev Planck.h : Sort 4 := Prime.{3} (Prime.{2} (Prime.{1} (Prime.{0} False)))
+/-- One tick of Planck time: one quarter-turn of a category (`Category.tick`). -/
+def Planck.time : Category → Category :=
+  Category.tick
 
-/-- N's energy unit: one quarter-turn (`Category.turn`) per tick of `Planck.time`. -/
-abbrev Planck.energy.{𝒩, 𝒦𝒾𝓇𝒶} {before : Sort 𝒩} {Extent : Sort 𝒦𝒾𝓇𝒶} :
-    Planck.time → Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent → Category.{𝒩, 𝒦𝒾𝓇𝒶} before Extent :=
-  fun _ category => category.turn
+/-- One step of Planck length: one quarter-turn step across a category (`Category.tick`). -/
+def Planck.length : Category → Category :=
+  Category.tick
 
-/-- Speed of light identifies one tick of `Planck.time` with one step of `Planck.length`. -/
-abbrev c : Planck.time → Planck.length := fun step => step
+/-- Planck's constant: one full four-quarter-turn cycle of a category. -/
+def Planck.h : Category → Category :=
+  fun category => category.tick.tick.tick.tick
+
+/-- Energy unit: one quarter-turn tick applied per `Planck.time`. -/
+def Planck.energy : (Category → Category) → Category → Category :=
+  fun tick category => tick category
+
+/-- Speed of light: identifies one tick of `Planck.time` with one step of `Planck.length`. -/
+def c : (Category → Category) → (Category → Category) :=
+  fun step => step
 
 end ToE.Constants
