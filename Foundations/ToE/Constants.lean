@@ -1,14 +1,8 @@
 module
 
-prelude
-
 public import ToN.FTN
 
-public section
-
 namespace ToE.Constants
-
-open ToN
 
 /-!
 # Constants
@@ -16,24 +10,25 @@ open ToN
 Foundational physical constants derived directly from `ToN.FTN`.
 -/
 
-/-- One tick of Planck time: one quarter-turn of a category (`Category.tick`). -/
-def Planck.time : Category → Category :=
-  Category.tick
+/-- One tick of Planck time: one quarter-turn of a prime (`ToN.Prime.tick`). -/
+public protected def Planck.time : ToN.Prime → ToN.Prime :=
+  ToN.Prime.tick
 
-/-- One step of Planck length: one quarter-turn step across a category (`Category.tick`). -/
-def Planck.length : Category → Category :=
-  Category.tick
+/-- One step of Planck length: one quarter-turn step across a prime (`ToN.Prime.tick`). -/
+public protected def Planck.length : ToN.Prime → ToN.Prime :=
+  ToN.Prime.tick
 
-/-- Planck's constant: one full four-quarter-turn cycle of a category. -/
-def Planck.h : Category → Category :=
-  fun category => category.tick.tick.tick.tick
+/-- Planck's constant: one full four-quarter-turn cycle of a prime. -/
+public protected def Planck.h : ToN.Prime → ToN.Prime :=
+  fun (prime : ToN.Prime) =>
+    Planck.time (Planck.time (Planck.time (Planck.time prime)))
 
-/-- Energy unit: one quarter-turn tick applied per `Planck.time`. -/
-def Planck.energy : (Category → Category) → Category → Category :=
-  fun tick category => tick category
+/-- Energy unit: one quarter-turn step applied per `Planck.time`. -/
+public protected def Planck.energy : (ToN.Prime → ToN.Prime) → ToN.Prime → ToN.Prime :=
+  fun (step : ToN.Prime → ToN.Prime) (prime : ToN.Prime) => step prime
 
 /-- Speed of light: identifies one tick of `Planck.time` with one step of `Planck.length`. -/
-def c : (Category → Category) → (Category → Category) :=
-  fun step => step
+public protected def c : (ToN.Prime → ToN.Prime) → (ToN.Prime → ToN.Prime) :=
+  fun (step : ToN.Prime → ToN.Prime) => step
 
 end ToE.Constants
