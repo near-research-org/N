@@ -11,8 +11,12 @@ namespace ToN
 -/
 
 /-- A prime lives in `Type` (`π = 1`) as a predicate on a quarter-turn oscillator
-(`Prop → Prop → Prop`), resolving to proof or contradiction in `Prop` (`0`). -/
-public protected def Prime : Type :=
+(`Prop → Prop → Prop`), resolving to proof or contradiction in `Prop` (`0`).
+
+`@[expose]` is required on `Prime` alone so downstream `module`s see that `Prime`
+returns `Prop` and stay consistent with Lean's erased codegen for `Prime.tick` and
+`Prime.interact` (without it, Lean 4.37 fails with `ToImpure` on callers). -/
+@[expose] public protected def Prime : Type :=
   (Prop → Prop → Prop) → Prop
 
 /-- Advance a prime by one quarter-turn (`(prev, cur) ↦ (cur, ¬prev)`).

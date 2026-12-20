@@ -17,6 +17,7 @@ and rejects:
    `@[expose] section`, `noncomputable section`, `meta section`).
 6. Any `def`, `opaque`, or `axiom` without an explicit visibility modifier
    (`public` or `private`).
+7. Any `prelude` header outside `Foundations/ToN/` and `Foundations/Lean/`.
 -/
 
 open Lean Parser
@@ -163,11 +164,17 @@ private def resolvePath (rel : String) : IO System.FilePath := do
     return fromFlake
   return direct
 
+/-- Only files under `Foundations/ToN/` or `Foundations/Lean/` may use `prelude`. -/
+private def allowsPrelude (path : System.FilePath) : Bool :=
+  let s := s!"/{path.toString}"
+  (s.splitOn "/Foundations/ToN/").length > 1 ||
+  (s.splitOn "/Foundations/Lean/").length > 1
+
 /-- Lint one Lean source file using Lean's parser. -/
 private def lintFile (env : Environment) (path : System.FilePath) : IO (Array String) := do
   let input ← IO.FS.readFile path
   let ictx := mkInputContext input path.toString
-  let (_, ps, msgs) ← parseHeader ictx
+  let (hdr, ps, msgs) ← parseHeader ictx
   let mut ps := ps
   let mut msgs := msgs
   let mut errs : Array String := #[]
@@ -175,6 +182,10 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
     for m in msgs.toList do
       errs := errs.push (← m.toString)
     return errs
+  let optPrelude := hdr.raw[1]
+  if !optPrelude.isNone && !allowsPrelude path then
+    errs := errs.push
+      s!"{fmtPos ictx optPrelude}: `prelude` is only allowed under `Foundations/ToN/` and `Foundations/Lean/`"
   let pmctx := { env, options := {} }
   while true do
     let (stx, ps', msgs') := parseCommand ictx pmctx ps msgs
