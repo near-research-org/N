@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-from test_river import SPINS
+from test_river import SPINS, STANDARD_IO
 
 ZED = pathlib.Path(__file__).resolve().parents[1]
 BRIDGE = ZED / "bin/lean-lsp-docker.py"
@@ -100,9 +100,12 @@ class DynamizeTest(unittest.TestCase):
         ])
 
     def test_workspace_files(self):
-        for name, end in (("ToN/Verifier.lean", 1), ("ToN/Sugar.lean", 4),
-                          ("ToN/N.lean", 3), ("ToE/StandardModel.lean", 1)):
-            path = ZED.parent / name
+        for name, end in (("Kernel/Verifier.lean", 1), ("Kernel/Sugar.lean", 4),
+                          ("Kernel/N.lean", 3), ("Kernel/Compiler.lean", 2),
+                          ("Standard/IO.lean", 1), ("Standard/Byte.lean", 1),
+                          ("Standard/QByte.lean", 1), ("Standard/ASCII.lean", 1),
+                          ("Standard/Model.lean", 1)):
+            path = ZED.parents[1] / name
             doc = {"uri": path.as_uri()}
             text = path.read_text()
             self.send(method="textDocument/didOpen", params={"textDocument": {
@@ -113,7 +116,7 @@ class DynamizeTest(unittest.TestCase):
             folds = self.request("textDocument/foldingRange", textDocument=doc)
             self.assertEqual([f for f in folds if f.get("kind") == "imports"],
                              [{"startLine": 0, "endLine": end, "kind": "imports"}], name)
-            if name == "ToE/StandardModel.lean":
+            if name == "Standard/Model.lean":
                 # Remove each Photon tail in the open buffer. The quick fix must
                 # restore the cycle or halt exactly, including column alignment.
                 self.send(method="textDocument/didClose", params={"textDocument": self.doc})
@@ -166,6 +169,14 @@ class DynamizeTest(unittest.TestCase):
         self.assertEqual(self.fill(source, source.count("\n")), expected)
         self.assertIsNone(bridge["cycle_edit"]("/- " + SPINS + "-/\ndynamize Field as γ\n    with r and r",
                                                 SPINS.count("\n") + 2))
+
+    def test_turnaround(self):
+        source = STANDARD_IO.read_text().rstrip()
+        initial = source.split("\n    then")[0]
+        self.assertEqual(self.fill(initial, initial.count("\n")), source)
+        self.assertEqual(self.fill(source, source.count("\n")), source)
+        wrong = initial.replace("↓ and ↻", "↑ and ↻")
+        self.assertIsNone(bridge["cycle_edit"](wrong, wrong.count("\n")))
 
     def test_fresh_vertical_single(self):
         source = "dynamize Primitive as  ℙ\n    with         ↑ and ↻"

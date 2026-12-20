@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Align enumerate, structure and dynamize blocks on stdin."""
+"""Align encode, enumerate, structure and dynamize blocks on stdin."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ PREFIX = r"(?P<indent>[ \t]*)(?:(?:@\[[^\]]*\]|public|private|protected)\s+)*"
 KEYWORD = r"(?P<keyword>enumerate|structure)"
 COLON_HEADER = re.compile(PREFIX + KEYWORD + r"\s+\S+(?:\s+as\s+\S+)?\s*:")
 RIVER_HEADER = re.compile(
-    PREFIX + KEYWORD + r"\s+(?P<name>\S+)\s+as\s+(?P<symbol>[^\s:]+)"
+    PREFIX + r"(?P<keyword>encode|enumerate|structure)\s+(?P<name>[^\s:]+)(?:\s+as\s+(?P<symbol>[^\s:]+))?"
 )
 # Stop at the first 'as' so a line containing several fields stays intact.
 FIELD = (
@@ -23,6 +23,9 @@ FIELD = (
 COLON_ENTRY = re.compile(r"(?P<indent>[ \t]+)" + FIELD)
 RIVER_ENTRY = re.compile(
     r"[ \t]*(?P<keyword>with|or|and)[ \t]+(?:" + FIELD + r"|(?P<bare>\S+))"
+)
+BYTE_ENTRY = re.compile(
+    r"[ \t]*(?P<keyword>with|or|and)\s+(?P<name>\S+)\s+as\s+(?P<symbol>[↑↓](?:\s+[↑↓]){7})"
 )
 DYNAMIZE_HEADER = re.compile(
     PREFIX + r"(?P<keyword>dynamize)\s+(?P<name>[^\s:]+)"
@@ -126,9 +129,9 @@ def format_source(text: str) -> str:
         if not code:
             continue
         if river_prefix is not None:
-            if entry := RIVER_ENTRY.fullmatch(code):
-                left = river_prefix + entry["keyword"].rjust(9) + " "
-                if entry["bare"]:
+            if entry := river_entry.fullmatch(code):
+                left = river_prefix + entry["keyword"].rjust(keyword_width) + " "
+                if entry.groupdict().get("bare"):
                     lines[i] = left + lines[i][entry.start("bare"):]
                 else:
                     entries.append((i, left + entry["name"], entry.start("symbol")))
@@ -148,9 +151,13 @@ def format_source(text: str) -> str:
         elif header := RIVER_HEADER.fullmatch(code):
             # Keep modifiers on the header only, reserving their columns below.
             prefix = code[:header.start("keyword")]
+            keyword_width = len(header["keyword"])
+            river_entry = BYTE_ENTRY if header["keyword"] == "encode" else RIVER_ENTRY
             river_prefix = re.sub(r"\S", " ", prefix)
             left = code[:header.end("keyword")] + " " + header["name"]
-            entries.append((i, left, header.start("symbol")))
+            # A structure can pin fields even without a header alias.
+            if header["symbol"]:
+                entries.append((i, left, header.start("symbol")))
         elif header := DYNAMIZE_HEADER.fullmatch(code):
             align_dynamize(lines, codes, i, header)
     align()

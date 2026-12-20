@@ -1,4 +1,4 @@
-import «Standard Library».Result
+import Standard.Result
 
 namespace N
 

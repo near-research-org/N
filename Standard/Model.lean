@@ -1,5 +1,5 @@
 prelude
-import ToN.N
+import N
 
 structure Spin         as σ
      with Polarization as θ

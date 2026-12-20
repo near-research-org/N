@@ -1,28 +1,34 @@
 # Zed Support for N (`Kernel/Zed`)
 
-Local Zed dev extension, Docker Lean LSP bridge, workspace tasks, and Unicode symbol snippets for N's custom Lean 4 syntax (`Kernel/ToN/Sugar.lean`) and containerized Lean 4.37.1 toolchain (`n-dev`).
+Local Zed dev extension, Docker Lean LSP bridge, workspace tasks, and Unicode symbol snippets for N's custom Lean 4 syntax (`Kernel/Sugar.lean`) and containerized Lean 4.37.1 toolchain (`n-dev`).
 
 ## Kernel modules
 
-`Kernel/ToN/Verifier.lean` starts with `module` and `prelude` and has no imports. It defines the selectors, phases, continuation products and equality witnesses in namespace `N` using only `Sort 0` and `Sort 1`.
+`Kernel/Verifier.lean` starts with `module` and `prelude` and has no imports. It defines the selectors, phases, continuation products and equality witnesses in namespace `N` using only `Sort 0` and `Sort 1`.
 
-`Kernel/ToN/Sugar.lean` imports the kernel for its compile-time commands and tracks state metadata. `Kernel/ToN/N.lean` declares Polarity and Evolution and re-exports the kernel and syntax with this header.
+`Kernel/Sugar.lean` imports the kernel for its compile-time commands and tracks state metadata. `Kernel/N.lean` declares Polarity and Evolution and re-exports the kernel and syntax with this header.
 
 ```lean
 module
 prelude
-public import ToN.Verifier
-public meta import ToN.Sugar
+public import Verifier
+public meta import Sugar
 ```
 
-`Kernel/ToE/StandardModel.lean` defines Spin, Field, Photon and the checked traces. Its entire header is
+`Standard/Model.lean` defines Spin, Field, Photon and the checked traces. Its entire header is
 
 ```lean
 prelude
-import ToN.N
+import N
 ```
 
-Lean 4.37.1 also accepts a `module` client of `ToN.N`. A file importing the non-module `ToE.StandardModel` must itself omit `module`.
+`Standard/IO.lean` uses the same header. Memory (`μ`) and Compute (`λ`) reuse the selector glyphs. In `structure Register as ℛ`, `Memory as ↓` pins the first field to `Memory.Ephemeral`. Each row checks that pin and advances Compute through `↻ ∅ ↺ ∅`. Both idle crossings belong to the orbit. The final tick returns to the starting phase implicitly.
+
+`Standard/Byte.lean` doubles Bit into Pair, Nibble and Byte. `Standard/QByte.lean` uses the same layout for ternary selectors. The high half comes first at every level.
+
+`Standard/ASCII.lean` imports `Standard.Byte`. The `encode ASCII as 𝒜` river names each character and supplies eight bits, most significant first. Use `␣` for `ASCII.Space` and escaped identifiers such as `«!»` for punctuation. Each entry produces a byte and a proof that it reduces to its code point. The C backend reads those nested constructors from the replayed module and checks all 128 bytes before emitting the table.
+
+Lean 4.37.1 also accepts a `module` client of `N`. A file importing the non-module `Standard.Model` must itself omit `module`.
 
 ## What's Included
 
@@ -48,23 +54,24 @@ Lean 4.37.1 also accepts a `module` client of `ToN.N`. A file importing the non-
    - Auto-indents immediately when pressing Enter after trailing `:` or `:=` on block and declaration headers (`config.toml` `increase_indent_pattern` + `indents.scm`).
 2. **Docker Lean LSP bridge (`Kernel/Zed/bin/lean-lsp-docker.py` + `.zed/settings.json`)**
    - Routes `lean4-lsp` for this workspace into `docker exec -i n-dev` (`Lean 4.37.1` + `Flake/Lean/.lake` volume) using `Problems.toml` (which requires both `N` and `mathlib`), rewriting `file://` URIs and paths bidirectionally between the macOS host and `/workspace/N`.
-   - `bin/lake-zed.sh` routes file workers to the same workspace. For Kernel files it expands the core Lake source root to its canonical Docker path in a temporary TOML file. This lets Lake match the modules and apply the `linter.defProp` exception only to `ToN.Verifier`. Both `ToN.N` and `ToE.StandardModel` run with `linter.defProp = true`.
+   - `bin/lake-zed.sh` routes file workers to the same workspace. For Kernel files and Standard files it expands the core Lake source root to its canonical Docker path in a temporary TOML file. This lets Lake match the modules and apply the `linter.defProp` exception only to `Verifier`. `N` and `Standard.{Model,IO,Byte,QByte,ASCII}` run with `linter.defProp = true`.
    - Seeds `/tmp/n-zoneinfo/UTC` inside `n-dev` with `TZDIR=/tmp/n-zoneinfo TZ=UTC` so Lean 4.37.1's watchdog does not crash on missing `/etc/localtime`.
    - Enables `"document_folding_ranges": "on"` for `"Lean 4"` in `.zed/settings.json` and replaces Lean's partial `imports` fold with an exact `0..last_header_line` (`kind: "imports"`) folding range for the complete header of each module.
    - Inlay hints are disabled. Coupled rows can show an explicit observation such as `as ─ and ∅`.
    - On a header or step, use **Cmd+.** and select **Dynamize: autofill cycle until closure or halt**. The edit regenerates steps from the header or first vertical row, retaining comments and explicit observations. It adds three rows for a cycle, one for direct cancellation, and offers no edit at a fixed point. It reads named successors from earlier closed blocks in the current buffer, including unsaved edits. It tracks both neutral crossings separately and uses a four-phase cycle for legacy arrows. Lean checks the resulting field types and closure or halt.
 3. **Unicode symbol snippets (`Kernel/Zed/snippets/lean 4.json`)**
    - Symlinked to `~/.config/zed/snippets/lean 4.json` (Zed resolves per-language snippets by lowercase language name: `"Lean 4"` -> `lean 4.json`).
+   - Use `mu` for `μ`, `lambda` for `λ`, and `reg` or `calr` for `ℛ`.
    - Use `sigma` or `spin` for `σ`, `field` or `calf` for `ℱ`, and `rbar`, `gbar`, `bbar`, `wbar` or the matching `anti` color names for barred states.
    - Use `electric` or `efield` for `ℰ`, `magnetic` or `bfield` for `ℬ`, `bbe` for `𝔼`, and `bbb` for `𝔹`.
    - Use `neutral`, `bar`, `mid` or `dash` for `─` and `static`, `empty`, `halt` or `zero` for `∅`.
    - Provides quick autocomplete prefixes: `polarity`/`theta` (`θ`), `eps`/`evolution`/`epsilon` (`ε`), `primitive`/`prime`/`bbp` (`ℙ`), `uni`/`universe`/`bbu` (`𝕌`), `photon`/`gamma` (`γ`), `interact`/`couple`/`lr`/`rl` (`⇄`), `vinteract`/`ud` (`⇅`), `leftrightarrow`/`iff` (`↔`), `updown` (`↕`), `up` (`↑`), `right` (`→`), `down` (`↓`), `left` (`←`), `cw`/`clockwise` (`↻`), `ccw`/`counterclockwise` (`↺`), `pi` (`π`), `tau` (`τ`), `hbar` (`ℏ`), `tp` (`tₚ`), `lp` (`ℓₚ`), `ep` (`Eₚ`), `pp` (`pₚ`), `mp` (`mₚ`), `forall` (`∀`).
 4. **Formatting and highlighting**
    - Vertical `dynamize` blocks align `with`, `then`, and `and` under the eight-character keyword. Single states align the left value under the end of the type name and the right value under its alias. Paired states align explicit observations across body rows.
-   - Open `N` as the worktree root. On save, Zed pipes the buffer through `Kernel/Zed/bin/n-fmt.py`. It right-aligns river connectors under the header keyword and aligns named entries in each enumeration and structure, including hyphenated and multi-word names. It skips the header using the same rules as the LSP bridge and treats the combining macron in barred states as zero-width.
+   - Open `N` as the worktree root. On save, Zed pipes the buffer through `Kernel/Zed/bin/n-fmt.py`. It right-aligns river connectors under the header keyword and aligns named entries in each encoding, enumeration and structure, including hyphenated and multi-word names. It skips the header using the same rules as the LSP bridge and treats the combining macron in barred states as zero-width.
    - The workspace sets Lean semantic tokens to `off` so Tree-sitter controls the colors. Lean diagnostics and navigation still use the language server.
 5. **Workspace tasks (`.zed/tasks.json`)**
-   - Ready-to-run Zed tasks (`task: spawn`) for `lake build`, `lake lint`, `lake test`, combined verification, `lake build ToE`, the Zed integration tests, and rebuilding the sugar grammar.
+   - Ready-to-run Zed tasks (`task: spawn`) for `lake build`, `lake lint`, `lake test`, combined verification, `lake build Standard`, the Zed integration tests, and rebuilding the sugar grammar.
 
 ## Checking rivers and the bridge
 
@@ -74,9 +81,28 @@ Run these commands from the repository root with `n-dev` running.
 docker exec -w /workspace/N/Flake/Lean n-dev env -u GIT_DIR -u GIT_WORK_TREE \
   sh -ec 'lake build && lake lint && lake test'
 env -u GIT_DIR -u GIT_WORK_TREE python3 -B -m unittest discover -v -s Kernel/Zed/tests
+# On the Zed host after building the grammar cache
+env -u GIT_DIR -u GIT_WORK_TREE python3 -B Kernel/Zed/tests/check_grammar.py -v
 ```
 
-`lake build` builds Verifier, Sugar, ToN, ToE and `nLint`. Both `lake lint` and `lake test` check `ToN.Verifier`, `ToN.N` and `ToE.StandardModel`. The test driver calls `axiom-audit --allow=` separately for each module because the auditor filters declarations by a single root. The Python suite checks formatting, valid and invalid traces, and imported state metadata. Its JSON-RPC harness opens all four files through the bridge, waits for Lean diagnostics, checks header folds, and restores both Photon traces with the Cmd+. code action in memory. The suite also runs directly in `n-dev` if Python 3 is available there.
+`lake build` builds `Verifier`, `Sugar`, `N`, all five audited Standard modules, `nLint` and `nCompile`. Both `lake lint` and `lake test` check `Verifier`, `N` and `Standard.{Model,IO,Byte,QByte,ASCII}`. The test driver calls `axiom-audit --allow=` separately for each module because the auditor filters declarations by a single root. The Python suite checks formatting, valid and invalid traces, and imported state metadata. Its JSON-RPC harness opens all nine files through the bridge, waits for Lean diagnostics, checks header folds, and restores both Photon traces with the Cmd+. code action in memory. The suite also runs directly in `n-dev` if Python 3 is available there.
+
+## Running a verified river as C11
+
+From `Flake/Lean` in a prepared Lake workspace, run the following commands. The Docker image supplies the auditor, Lean toolchain and Clang with libc headers.
+
+```sh
+lake build
+lake exe nCompile Standard.Model --out /tmp/standard_model.c
+lake exe nCompile Standard.IO --out /tmp/standard_io.c
+for program in /tmp/standard_model /tmp/standard_io; do
+  clang -std=c11 -O2 -Wall -Wextra -Werror "$program.c" -o "$program" && "$program"
+done
+```
+
+`Compiler` reads the built module and imported river metadata without running module initializers. It replays the verifier and river definitions in an empty Lean kernel before writing C. Run `lake build` again after source edits. As with Lean itself, use trusted build artifacts from the same toolchain.
+
+The executable runs the imported orbits followed by the local ones. A phase counter distinguishes the two neutral crossings. Each runner computes the next phase, compares all fields and phases against the witness, and checks the final return or static result. A mismatch writes the witness name to stderr and exits with status 1. The Python tests compile the emitted C with host Clang and exercise both successful traces and deliberately broken transitions.
 
 ## Balanced enumeration checks
 
@@ -86,14 +112,14 @@ Each ternary variant has a transparent `.counter` proof. For example, `Evolution
 
 ## Header Folding & Auto-Fold Note
 
-- The line 1 chevron folds lines 1–2 in `Verifier.lean` and `StandardModel.lean`, lines 1–4 in `N.lean`, and lines 1–5 in `Sugar.lean`.
+- The line 1 chevron folds lines 1–2 in `Verifier.lean`, `Model.lean` and `IO.lean`, lines 1–3 in `Compiler.lean`, lines 1–4 in `N.lean`, and lines 1–5 in `Sugar.lean`.
 - **Auto-folding on first open:** Zed does not currently have a native setting to auto-fold imports or header blocks on first file open (`auto_fold_dirs` applies only to the project/outline panels). However, Zed's default `"restore_on_file_reopen": true` automatically remembers your folded header per file once collapsed (`Cmd+Option+[` on line 1 or clicking the line 1 chevron).
 
 ## Why the grammar is patched
 
 Upstream `Julian/tree-sitter-lean` only accepts standard Lean declarations (`def`, `theorem`, `structure ... where`, etc.). When it encounters `enumerate Polarity as θ:`, `structure Primitive as ℙ:`, `recurse Photon as γ:`, or `public protected function ...`, the parser enters error recovery, drops custom keywords and names from the CST, and collapses the rest of the file into `(ERROR ...)` nodes.
 
-Extending `grammar.js` in `Kernel/Zed/grammar/patch_grammar.py` adds `enumerate_block`, `structure_block`, `recurse_block`, `dynamize_block`, and `choice('def', 'type', 'function')` on `def`, eliminating all parse errors while keeping `type`, `as`, and `function` valid as ordinary variable/parameter names in expressions.
+Extending `grammar.js` in `Kernel/Zed/grammar/patch_grammar.py` adds `encode_block`, `enumerate_block`, `structure_block`, `recurse_block`, `dynamize_block`, and `choice('def', 'type', 'function')` on `def`, eliminating all parse errors while keeping `type`, `as`, and `function` valid as ordinary variable/parameter names in expressions.
 
 ## Install / Reload in Zed
 
@@ -113,9 +139,9 @@ The local patched grammar repository (`~/.cache/n-zed/tree-sitter-lean-n`, branc
      ln -s "$PWD/Kernel/Zed/snippets/lean 4.json" "$HOME/.config/zed/snippets/lean 4.json"
      ```
 
-## Adding Future `Kernel/ToN/Sugar.lean` Syntax
+## Adding Future `Kernel/Sugar.lean` Syntax
 
-1. Add the syntax macro to `Kernel/ToN/Sugar.lean` and allow its syntax kind in `Flake/Lean/Lint.lean`, then rebuild with `lake build Sugar nLint` in `n-dev`.
+1. Add the syntax macro to `Kernel/Sugar.lean` and allow its syntax kind in `Flake/Lean/Lint.lean`, then rebuild with `lake build Sugar nLint` in `n-dev`.
 2. Update `Kernel/Zed/grammar/patch_grammar.py`, `Kernel/Zed/languages/lean4/highlights.scm`, `outline.scm`, and `indents.scm` (if needed).
 3. Only if the grammar changed, run `Kernel/Zed/scripts/build-grammar-repo.sh` (or the Zed task **`N: rebuild Zed sugar grammar`**).
 4. In Zed, run **`zed: install dev extension`** on `Kernel/Zed` (or **`zed: reload extensions`**).

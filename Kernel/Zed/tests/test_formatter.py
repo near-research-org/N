@@ -1,5 +1,6 @@
 """Regression tests for the stdin formatter."""
 
+import json
 import pathlib
 import subprocess
 import sys
@@ -19,14 +20,37 @@ class FormatterTest(unittest.TestCase):
         self.assertEqual(result, expected.encode())
         self.assertEqual(format_bytes(result), result)
 
+    def test_standard_io(self):
+        source = (FORMATTER.parents[3] / "Standard/IO.lean").read_text()
+        self.check_format(source, source)
+        self.check_format("\n".join(" ".join(line.split()) for line in source.split("\n")), source)
+        self.check_format(
+            "structure Buffer\nwith Memory as ↓\nand Compute as λ\n",
+            "structure Buffer\n     with Memory  as ↓\n      and Compute as λ\n",
+        )
+
+    def test_byte_rivers(self):
+        for module in ("Byte", "QByte", "ASCII"):
+            source = (FORMATTER.parents[3] / f"Standard/{module}.lean").read_text()
+            self.check_format("".join(line.lstrip(" ") for line in source.splitlines(True)), source)
+
+    def test_standard_snippets(self):
+        snippets = json.loads((FORMATTER.parents[1] / "snippets/lean 4.json").read_text())
+        by_prefix = {prefix: s["body"] for s in snippets.values() for prefix in s["prefix"]}
+        for prefix, symbol in (("mu", "μ"), ("lambda", "λ"), ("reg", "ℛ"), ("calr", "ℛ"),
+                               ("psi", "ψ"), ("psi2", "ψ₂"), ("psi4", "ψ₄"), ("psi8", "ψ₈"),
+                               ("bit", "𝒷"), ("byte", "𝔹"), ("ascii", "𝒜"), ("space", "␣")):
+            self.assertEqual(by_prefix[prefix], [symbol])
+
     def test_kernel_files(self):
-        for name in ("ToN/Verifier.lean", "ToN/Sugar.lean", "ToN/N.lean", "ToE/StandardModel.lean"):
+        for name in ("Kernel/Verifier.lean", "Kernel/Sugar.lean", "Kernel/N.lean",
+                     "Kernel/Compiler.lean", "Standard/Model.lean"):
             with self.subTest(name=name):
-                source = (FORMATTER.parents[2] / name).read_text()
+                source = (FORMATTER.parents[3] / name).read_text()
                 self.check_format(source, source)
 
     def test_enumerate_rivers(self):
-        header = "module\nprelude\npublic import ToN.Verifier\npublic meta import ToN.Sugar\n\n"
+        header = "module\nprelude\npublic import Verifier\npublic meta import Sugar\n\n"
         self.check_format(
             header + "enumerate Polarity as θ\n"
             "  with Positivity as ↑\n"
@@ -230,7 +254,7 @@ class FormatterTest(unittest.TestCase):
 
     def test_unchanged_forms(self):
         source = (
-            "prelude\nimport ToN.N\n\n"
+            "prelude\nimport N\n\n"
             "structure Photon as γ\n"
             "     with ℙ\n"
             "      and ℙ\n\n"

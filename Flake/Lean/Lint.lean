@@ -1,5 +1,5 @@
 import Lean
-import ToN.Sugar
+import Sugar
 
 /-!
 # Custom zero-sugar allowlist linter for N
@@ -8,20 +8,20 @@ Custom `lintDriver` for `lake lint`. Parses Lean source files with Lean's own pa
 and enforces a strict kernel-only allowlist (default-deny for all Lean syntactic sugar):
 
 Header:
-- All files require `prelude`. Clients importing only `ToN.N` or `ToE.StandardModel` may omit `module`.
-- `ToN.Verifier` requires `module` and no imports.
-- `ToN.N` re-exports `ToN.Verifier` and the compile-time syntax from `ToN.Sugar`.
+- All files require `prelude`. Clients importing only `N` or an audited Standard module may omit `module`.
+- `Verifier` requires `module` and no imports.
+- `N` re-exports `Verifier` and the compile-time syntax from `Sugar`.
 
 Commands (allowlist only):
 - `namespace <id>`, `end <id>`, module doc comments (`/-! ... -/`).
-- `enumerate`, `structure`, `recurse`, and `dynamize` indented blocks, `type` (codomain must be
-  `Sort <level>`), and `function` (codomain must not be `Sort`), from `ToN.Sugar`, with explicit
+- `encode` ASCII tables, `enumerate`, `structure`, `recurse`, and `dynamize` indented blocks, `type` (codomain must be
+  `Sort <level>`), and `function` (codomain must not be `Sort`), from `Sugar`, with explicit
   `public` or `private` visibility on `type`/`function` declarations (optional on indented
   `enumerate`/`structure`/`recurse`/`dynamize` blocks, optional `protected`, optional `@[expose]`
   only), zero parameters before `:`, explicit `: <type>`, and `:= <term>` (raw `def`, `theorem`,
   `inductive`, Lean `structure ... where`, `class`, `abbrev`, `instance`, `section`, `open`,
   `variable`, `noncomputable`, `where`, `deriving` are all forbidden).
-- The verifier file `ToN.Verifier` alone may use `def` with the same explicit signature
+- The verifier file `Verifier` alone may use `def` with the same explicit signature
   and term restrictions as `type` and `function`.
 
 Terms (allowlist only):
@@ -37,11 +37,13 @@ Terms (allowlist only):
 
 open Lean Parser
 
-private def verifierFile := "Kernel/ToN/Verifier.lean"
-private def axesFile := "Kernel/ToN/N.lean"
+private def verifierFile := "Kernel/Verifier.lean"
+private def axesFile := "Kernel/N.lean"
 
-private def defaultFiles : List String :=
-  [verifierFile, axesFile, "Kernel/ToE/StandardModel.lean"]
+private def asciiFile := "Standard/ASCII.lean"
+private def standardFiles := ["Standard/Model.lean", "Standard/IO.lean",
+  "Standard/Byte.lean", "Standard/QByte.lean", asciiFile]
+private def defaultFiles := verifierFile :: axesFile :: standardFiles
 
 /-- Format a source position for diagnostics. -/
 private def fmtPos (ictx : InputContext) (stx : Syntax) : String :=
@@ -226,7 +228,8 @@ private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) 
     Array String := Id.run do
   let mut errs := errs
   let k := stx.getKind
-  if k == ``Command.namespace || k == ``Command.end || k == ``Command.moduleDoc then
+  if k == ``Command.namespace || k == ``Command.end || k == ``Command.moduleDoc ||
+      k == ``Sugar.encodeRiver then
     return errs
   else if #[``Sugar.enumerateDecl, ``Sugar.enumerateRiver, ``Sugar.structureDecl,
       ``Sugar.structureRiver, ``Sugar.recurseDecl, ``Sugar.dynamizeDecl,
@@ -268,7 +271,7 @@ private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) 
         return checkTerm ictx val errs
     let decl := stx[1]
     errs := errs.push
-      s!"{fmtPos ictx decl}: `{decl.getKind}` is forbidden; use `type` or `function` from `ToN.Sugar`"
+      s!"{fmtPos ictx decl}: `{decl.getKind}` is forbidden; use `type` or `function` from `Sugar`"
   else
     errs := errs.push
       s!"{fmtPos ictx stx}: disallowed command `{k}` (no sugar allowed)"
@@ -306,13 +309,21 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
       errs := errs.push s!"{path}: verifier requires `module` and no imports"
   else if file == (← IO.FS.realPath (← resolvePath axesFile)) then
     let expected : Array Import := #[
-      { module := `ToN.Verifier, isExported := true },
-      { module := `ToN.Sugar, isMeta := true, isExported := true }]
+      { module := `Verifier, isExported := true },
+      { module := `Sugar, isMeta := true, isExported := true }]
     if hdr.raw[0].isNone || imports != expected then
-      errs := errs.push s!"{path}: expected `module`, `public import ToN.Verifier` and `public meta import ToN.Sugar`"
+      errs := errs.push s!"{path}: expected `module`, `public import Verifier` and `public meta import Sugar`"
+  else if file == (← IO.FS.realPath (← resolvePath asciiFile)) then
+    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `Standard.Byte &&
+        !imports[0]!.isMeta do
+      errs := errs.push s!"{path}: expected `prelude` followed by `import Standard.Byte`"
+  else if ← standardFiles.anyM fun f => do return file == (← IO.FS.realPath (← resolvePath f)) then
+    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `N && !imports[0]!.isMeta do
+      errs := errs.push s!"{path}: expected `prelude` followed by `import N`"
   else if hdr.raw[0].isNone then
-    unless imports.map (·.module) == #[`ToN.N] || imports.map (·.module) == #[`ToE.StandardModel] do
-      errs := errs.push s!"{path}: expected a single import of `ToN.N` or `ToE.StandardModel`"
+    unless imports.size == 1 && #[`N, `Standard.Model, `Standard.IO,
+        `Standard.Byte, `Standard.QByte, `Standard.ASCII].contains imports[0]!.module do
+      errs := errs.push s!"{path}: expected a single import of `N` or an audited Standard module"
   let pmctx := { env, options := {} }
   while true do
     let (stx, ps', msgs') := parseCommand ictx pmctx ps msgs
@@ -331,7 +342,7 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
 unsafe def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   enableInitializersExecution
-  let env ← importModules #[{ module := `ToN.Sugar, isMeta := true }] {} (loadExts := true)
+  let env ← importModules #[{ module := `Sugar, isMeta := true }] {} (loadExts := true)
   let targets := if args.isEmpty then defaultFiles else args
   let mut totalErrors : Nat := 0
   for raw in targets do

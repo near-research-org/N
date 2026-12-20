@@ -1,7 +1,7 @@
 module
 prelude
-public import ToN.Verifier
-public meta import ToN.Sugar
+public import Verifier
+public meta import Sugar
 
 enumerate Polarity   as θ
      with Positivity as ↑

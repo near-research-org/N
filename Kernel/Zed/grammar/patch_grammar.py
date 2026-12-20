@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch upstream tree-sitter-lean with N's Kernel/ToN/Sugar.lean syntax.
+"""Patch upstream tree-sitter-lean with N's Kernel/Sugar.lean syntax.
 
 Updates:
 1. Renames the grammar from `lean` to `lean_n` (and its external scanner symbol
@@ -13,7 +13,7 @@ Updates:
    (`_indent` / `_newline` / `_dedent`):
    - Colon-less enumerate/structure rivers and vertical dynamize rows (one with, optionally followed by steps)
    - `enumerate <Name> [as <Alias>]:` (`<Word>+ as <Sym>` or `<Sym>`)
-   - `structure <Name> [as <Alias>]:` (`<Word>+ as <TypeSym>` or `<TypeSym>`)
+   - `structure <Name> [as <Alias>]:` (`<Word>+ as <TypeSym|ValueGlyph>` or `<TypeSym>`)
    - `recurse <Name> [as <Alias>]:` (`A ⇄ B`, `A ⇅ B`, `A ↔ B`, `A ↕ B`, or `A`)
    - `dynamize <Type> with <v1> and <v2> [, [and with] <v3> and <v4>]*:` + step rows
 """
@@ -23,7 +23,7 @@ from __future__ import annotations
 import pathlib
 import sys
 
-# Add new `def`-like declaration keywords from Kernel/ToN/Sugar.lean here.
+# Add new `def`-like declaration keywords from Kernel/Sugar.lean here.
 # Also mirror them in `languages/lean4/highlights.scm` and `outline.scm`.
 DEF_SUGAR_KEYWORDS: list[str] = [
     "type",
@@ -48,6 +48,7 @@ def patch_grammar_js(repo_dir: pathlib.Path) -> None:
     old_decl_choice = "      choice(\n        $.def,"
     new_decl_choice = (
         "      choice(\n"
+        "        $.encode_block,\n"
         "        $.enumerate_block,\n"
         "        $.structure_block,\n"
         "        $.recurse_block,\n"
@@ -64,18 +65,20 @@ def patch_grammar_js(repo_dir: pathlib.Path) -> None:
     old_def = "    def: $ => prec.right(seq(\n      'def',"
     choices = ", ".join(repr(kw) for kw in ["def", *DEF_SUGAR_KEYWORDS])
     sugar_block_rules = (
-        "    /* N custom indented blocks (`Kernel/ToN/Sugar.lean`). */\n"
+        "    /* N custom indented blocks (`Kernel/Sugar.lean`). */\n"
         "    sugar_axis_term: _ => prec(-1, choice('↑', '↓', '─', '↻', '↺')),\n"
         "    sugar_variant: _ => choice('↑', '─', '↓', '↻', '∅', '↺', '→', '←'),\n"
         "    sugar_coupling_op: _ => choice('⇄', '⇅', '↔', '↕'),\n"
         "    sugar_name: $ => seq($.identifier, repeat(seq(optional('-'), $.identifier))),\n"
+        # λ is a Lean keyword outside the axis alias and field positions.
+        "    _sugar_axis: $ => choice($.identifier, alias('λ', $.identifier)),\n"
         "    sugar_enum_entry: $ => choice(\n"
         "      seq(field('variant_name', $.sugar_name), 'as', field('symbol', choice($.sugar_variant, $.identifier))),\n"
         "      field('symbol', $.sugar_variant),\n"
         "    ),\n"
         "    sugar_struct_field: $ => choice(\n"
-        "      seq(field('field_name', $.sugar_name), 'as', field('field_type', $.identifier)),\n"
-        "      field('field_type', $.identifier),\n"
+        "      seq(field('field_name', $.sugar_name), 'as', choice(field('field_type', $._sugar_axis), field('pin', $.sugar_variant))),\n"
+        "      field('field_type', $._sugar_axis),\n"
         "    ),\n"
         "    sugar_coupling: $ => seq(\n"
         "      field('left', $.identifier),\n"
@@ -94,9 +97,15 @@ def patch_grammar_js(repo_dir: pathlib.Path) -> None:
         "\n"
         # The right-aligned connectors have different indentation. Let them
         # delimit entries directly instead of pushing a new layout scope.
+        "    sugar_bit: _ => choice('↑', '↓'),\n"
+        "    sugar_byte: $ => seq(field('key', choice($.identifier, '␣')), 'as',\n"
+        "      ...Array(8).fill($.sugar_bit)),\n"
+        "    encode_block: $ => seq('encode', field('name', $.identifier),\n"
+        "      'as', field('alias', $.identifier), 'with', $.sugar_byte,\n"
+        "      repeat(seq('or', $.sugar_byte)), 'and', $.sugar_byte),\n"
         "    enumerate_block: $ => seq(\n"
         "      'enumerate', field('name', $.identifier),\n"
-        "      optional(seq('as', field('alias', $.identifier))),\n"
+        "      optional(seq('as', field('alias', $._sugar_axis))),\n"
         "      choice(\n"
         "        seq(':', $._indent, sep1($.sugar_enum_entry, $._newline), $._dedent),\n"
         "        seq('with', $.sugar_enum_entry, repeat(seq('or', $.sugar_enum_entry)),\n"
@@ -178,7 +187,7 @@ def main() -> None:
     patch_grammar_js(repo_dir)
     patch_scanner_c(repo_dir)
     print(
-        f"Patched {repo_dir} for grammar `lean_n` with enumerate/structure/recurse/dynamize + "
+        f"Patched {repo_dir} for grammar `lean_n` with encode/enumerate/structure/recurse/dynamize + "
         f"def-like keywords: {', '.join(DEF_SUGAR_KEYWORDS)}"
     )
 

@@ -12,4 +12,6 @@ def main (modules : List String) : IO UInt32 := do
     }
     let code ← child.wait
     if code != 0 then status := code
+  if status == 0 then
+    IO.println s!"n-audit: checked {modules.length} modules with an empty axiom allowlist."
   return status

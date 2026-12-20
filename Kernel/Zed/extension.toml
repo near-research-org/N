@@ -2,7 +2,7 @@ id = "n-lean4"
 name = "N Lean Sugar"
 version = "0.1.1"
 schema_version = 1
-description = "Local Lean 4 syntax highlighting and outline for Kernel/ToN/Sugar.lean."
+description = "Local Lean 4 syntax highlighting and outline for Kernel/Sugar.lean."
 authors = ["Near / N"]
 repository = "https://github.com/Julian/tree-sitter-lean"
 

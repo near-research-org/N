@@ -7,8 +7,9 @@ import unittest
 
 
 FORMATTER = pathlib.Path(__file__).resolve().parents[1] / "bin/n-fmt.py"
+STANDARD_IO = FORMATTER.parents[3] / "Standard/IO.lean"
 AXES = """prelude
-import ToN.N
+import N
 """
 PRIMITIVE = AXES + """
 structure Primitive as ℙ
@@ -73,6 +74,80 @@ def compile_source(source):
 
 
 class RiverTest(unittest.TestCase):
+    def test_ascii_errors(self):
+        source = STANDARD_IO.with_name("ASCII.lean").read_text()
+        for invalid, error in (
+            (source.replace("↓", "↑", 1), "incorrect bit"),
+            (source.replace("NUL", "US", 1), "expected NUL"),
+            (source.replace("↓", "─", 1), "unexpected token"),
+            (source.replace(source.splitlines(True)[5], ""), "exactly 128"),
+        ):
+            with self.subTest(error=error):
+                result = compile_source(invalid)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stdout.decode())
+
+    def test_register(self):
+        result = compile_source(STANDARD_IO.read_text() + """
+private function mk : ∀ (_ : Memory), ∀ (_ : Compute), ℛ := Register.mk
+private function mem : μ := Memory.Ephemeral
+private function input : Compute := Compute.Input
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_pinned_second_field(self):
+        source = AXES + """
+structure Turn as T
+    with Polarization as θ
+     and Evolution as ↻
+
+dynamize Turn as T
+    with ↑ and ↻
+    then ─ and ↻
+    then ↓ and ↻
+     and ─ and ↻
+"""
+        result = compile_source(source)
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+        result = compile_source(source.replace("and ↻", "and ↺"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("pinned field", result.stdout.decode())
+
+    def test_imported_pin(self):
+        source = """prelude
+import Standard.IO
+
+dynamize Register as Fresh
+    with ↓ and ↺
+    then ↓ and ∅
+    then ↓ and ↻
+     and ↓ and ∅
+"""
+        result = compile_source(source)
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+        result = compile_source(source.replace("↓", "↑"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("pinned field", result.stdout.decode())
+
+    def test_invalid_register(self):
+        head = STANDARD_IO.read_text().rsplit("    with ", 1)[0]
+        rows = ["with ↓ and ↻", "then ↓ and ∅", "then ↓ and ↺", "and ↓ and ∅"]
+        cases = [
+            (["with ↑ and ↻", *rows[1:]], "pinned field"),
+            ([rows[0], "then ↑ and ∅", *rows[2:]], "pinned field"),
+            ([*rows[:3], "and ─ and ∅"], "pinned field"),
+            ([rows[0], "then ↓ and ↺", *rows[2:]], "expected one tick"),
+            ([rows[0], "then ↓ and ∅", "and ↓ and ↺"], "cycle is not closed"),
+            ([*rows[:3], "then ↓ and ∅", "and ↓ and ↻"], "closure is implicit"),
+            (["with ↓ and ∅"], "complete turnaround cycle"),
+            (["with ↓ and ↻", "and ↓ and ∅"], "cycle is not closed"),
+        ]
+        for lines, diagnostic in cases:
+            with self.subTest(rows=lines):
+                result = compile_source(head + "".join("    " + row + "\n" for row in lines))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(diagnostic, result.stdout.decode())
+
     def test_imported_axes_as_terms(self):
         result = compile_source(AXES + """
 private function positive : θ := ↑
@@ -93,7 +168,7 @@ private function reverse : ε := ↺
     def test_imported_state_metadata(self):
         # w and g both display ─. Only w advances to r.
         result = compile_source("""prelude
-import ToE.StandardModel
+import Standard.Model
 
 dynamize Field as ℱ
     with w and H

@@ -57,6 +57,7 @@
 
 (declaration
   [
+    (encode_block)
     (enumerate_block)
     (structure_block)
     (recurse_block)

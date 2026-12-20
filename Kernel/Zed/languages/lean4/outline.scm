@@ -11,6 +11,12 @@
   name: (identifier) @name) @item
 
 (declaration
+  (encode_block
+    "encode" @context
+    name: (identifier) @name
+    ("as" @context alias: (identifier) @context)?)) @item
+
+(declaration
   (enumerate_block
     "enumerate" @context
     name: (identifier) @name

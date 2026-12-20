@@ -7,6 +7,19 @@ let
   };
   tools = with linux; [ bashInteractive coreutils gitMinimal gnused which bubblewrap ];
 
+  # Lean ships Clang and a linker sysroot, but only the compiler headers.
+  # Expose a standalone C driver without leanc's Lean runtime libraries.
+  nativeClang = runCommand "n-native-clang" {} ''
+    mkdir -p "$out/bin"
+    cat > "$out/bin/clang" <<'EOF'
+    #!/bin/sh
+    exec ${lean}/bin/clang --sysroot=${lean} -fuse-ld=lld \
+      -isystem ${lean}/include/clang -isystem ${linux.glibc.dev}/include \
+      -L${lean}/lib/glibc "$@" -lc_nonshared -Wl,--as-needed -l:ld.so
+    EOF
+    chmod +x "$out/bin/clang"
+  '';
+
   # Bubblewrap needs namespaces and mounts inside the disposable verifier.
   # Start from Moby's default seccomp profile and retain its other restrictions.
   defaultSeccomp = fetchurl {
@@ -49,7 +62,7 @@ let
       Labels."org.opencontainers.image.revision" = revision;
       User = "1000:1000";
       Env = [
-        "PATH=${lib.makeBinPath ([ lean ] ++ tools)}:/bin"
+        "PATH=${lib.makeBinPath ([ nativeClang lean ] ++ tools)}:/bin"
         "LD_LIBRARY_PATH=${lib.makeLibraryPath [ linux.glibc linux.stdenv.cc.cc.lib linux.zlib ]}"
         "LANG=C.UTF-8"
       ];

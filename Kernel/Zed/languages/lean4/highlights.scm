@@ -57,6 +57,7 @@
 ; Declaration names.
 (def name: (identifier) @function)
 (def "type" name: (identifier) @type)
+(encode_block name: (identifier) @type)
 (enumerate_block name: (identifier) @type)
 (sugar_name) @function
 (sugar_name (identifier) @function)
@@ -134,16 +135,18 @@
   "deriving" "where" "initialize" "builtin_initialize" "alias"
 ] @keyword
 
-; N custom declaration sugar (`Kernel/ToN/Sugar.lean`).
+; N custom declaration sugar (`Kernel/Sugar.lean`).
 ; Add new `def`-like declaration keywords here, in `outline.scm`, and in
 ; `Kernel/Zed/grammar/patch_grammar.py` (then re-run `scripts/build-grammar-repo.sh`).
 [
+  "encode"
   "enumerate"
   "recurse"
   "dynamize"
   "type"
   "function"
 ] @keyword
+(encode_block "as" @keyword)
 (enumerate_block "as" @keyword)
 (sugar_enum_entry "as" @keyword)
 (structure_block "as" @keyword)
@@ -184,6 +187,7 @@
 [
   "if" "then" "else" "match" "with"
 ] @keyword.conditional
+(encode_block ["with" "or" "and"] @keyword)
 (enumerate_block ["with" "or" "and"] @keyword)
 (structure_block ["with" "and"] @keyword)
 (dynamize_block ["with" "then" "and"] @keyword)
@@ -215,12 +219,13 @@
 (sugar_enum_entry symbol: (identifier) @constant)
 (sugar_coupling_op
   ["⇄" "⇅" "↔" "↕"] @operator)
+(encode_block alias: (identifier) @property)
 (enumerate_block alias: (identifier) @property)
 (structure_block alias: (identifier) @property)
 (recurse_block alias: (identifier) @property)
 (dynamize_block alias: (identifier) @property)
 ((identifier) @property
-  (#any-of? @property "θ" "ε" "σ" "ℱ" "ℙ" "γ" "ℰ" "ℬ" "𝔼" "𝔹" "𝕌"))
+  (#any-of? @property "θ" "ε" "μ" "λ" "ℛ" "σ" "ℱ" "ℙ" "γ" "ℰ" "ℬ" "𝔼" "𝔹" "𝕌"))
 
 ; Both a row alias and a reference to it are state values.
 (sugar_dyn_atom state: (identifier) @constant)
@@ -244,3 +249,8 @@
 [
   "`" "``" "'" "''" "\"" "s!\"" "m!\""
 ] @string
+
+(sugar_byte "as" @keyword)
+(sugar_byte key: (_) @constant)
+(sugar_byte "␣" @constant)
+(sugar_bit) @constant

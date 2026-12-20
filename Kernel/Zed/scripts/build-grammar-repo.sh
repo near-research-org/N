@@ -38,7 +38,7 @@ git -C "$GRAMMAR_REPO" config user.name "N Zed Grammar Builder"
 git -C "$GRAMMAR_REPO" config user.email "zed-grammar@local"
 git -C "$GRAMMAR_REPO" config uploadpack.allowReachableSHA1InWant true
 git -C "$GRAMMAR_REPO" add grammar.js src/scanner.c src/parser.c src/grammar.json src/node-types.json src/tree_sitter
-git -C "$GRAMMAR_REPO" commit -m "Apply N Kernel/ToN/Sugar.lean grammar extensions"
+git -C "$GRAMMAR_REPO" commit -m "Apply N Kernel/Sugar.lean grammar extensions"
 
 # Update `extension.toml` if $HOME differs across machines.
 EXPECTED_URL="file://$GRAMMAR_REPO"

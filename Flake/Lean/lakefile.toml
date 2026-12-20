@@ -1,11 +1,11 @@
 name = "N"
 srcDir = "../.."
-defaultTargets = ["ToN", "ToE"]
+defaultTargets = ["N", "Standard", "nLint", "nCompile"]
 moreLeanArgs = ["--trust=0"]
 lintDriver = "nLint"
 
 testDriver = "nAudit"
-testDriverArgs = ["ToN.Verifier", "ToN.N", "ToE.StandardModel"]
+testDriverArgs = ["Verifier", "N", "Standard.Model", "Standard.IO", "Standard.Byte", "Standard.QByte", "Standard.ASCII"]
 
 [leanOptions]
 warningAsError = true
@@ -23,40 +23,45 @@ linter.unusedVariables.analyzeTactics = true
 name = "axiomAudit"
 path = ".lake/packages/axiomAudit"
 
-# Lake matches source paths in reverse order. Prefer the specific libraries below.
+# Keep Kernel paths local for the server without building a second Kernel.* module tree.
 [[lean_lib]]
 name = "ProjectRoots"
-roots = ["Kernel", "«Standard Library»"]
+roots = ["Kernel"]
+globs = []
 defaultFacets = []
 
 [[lean_lib]]
 name = "Verifier"
 srcDir = "Kernel"
-roots = ["ToN.Verifier"]
+roots = ["Verifier"]
 # Verifier equality witnesses are transparent definitions.
 leanOptions = { linter.defProp = false }
 
 [[lean_lib]]
 name = "Sugar"
 srcDir = "Kernel"
-roots = ["ToN.Sugar"]
+roots = ["Sugar"]
 
 [[lean_lib]]
-name = "ToN"
+name = "N"
 srcDir = "Kernel"
-roots = ["ToN.N"]
+roots = ["N"]
 
 [[lean_lib]]
-name = "ToE"
+name = "Standard"
+srcDir = "."
+roots = ["Standard.IO", "Standard.Model", "Standard.Byte", "Standard.QByte", "Standard.ASCII"]
+
+[[lean_exe]]
+name = "nCompile"
 srcDir = "Kernel"
-roots = ["ToE.StandardModel"]
-needs = ["nLint"]
+root = "Compiler"
 
 [[lean_exe]]
 name = "nAudit"
 srcDir = "Flake/Lean"
 root = "Audit"
-needs = ["ToE", "axiomAudit/«axiom-audit»"]
+needs = ["Standard", "axiomAudit/«axiom-audit»"]
 
 [[lean_exe]]
 name = "nLint"

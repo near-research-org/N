@@ -1,4 +1,4 @@
-import ToN.N
+import N
 
 /-!
 # Deductions among the ZFC principles

@@ -2,12 +2,12 @@
 """Stdio JSON-RPC LSP bridge between host Zed and Lean 4 inside Docker (`n-dev`).
 
 Why this exists:
-- N's Lean 4.37.1 toolchain and `.lake` build artifacts (including `ToN/Verifier.olean`,
-  `ToN/Sugar.olean`, `ToN/N.olean`, `ToE/StandardModel.olean`, `axiomAudit`, and `mathlib`) live inside the `n-dev` Docker
+- N's Lean 4.37.1 toolchain and `.lake` build artifacts (including `Verifier.olean`,
+  `Sugar.olean`, `N.olean`, `Standard/Model.olean`, `Standard/IO.olean`, `axiomAudit`, and `mathlib`) live inside the `n-dev` Docker
   container at `/workspace/N/Flake/Lean/.lake` (Docker volume `n-workspace`).
 - Running `lake serve --` on the macOS host sees no root `lakefile.toml` or
   `lean-toolchain`, falls back to host elan's default toolchain, and fails with
-  `unknown module prefix 'ToN'` on `Kernel/ToN/N.lean`.
+  `unknown module prefix 'Verifier'` on `Kernel/N.lean`.
 - This wrapper launches `lean --server` under `lake env` inside `n-dev` via `docker exec -i`,
   rewrites `file://` URIs and filesystem paths bidirectionally between the host
   workspace root and `/workspace/N`, and ensures `textDocument/foldingRange`
@@ -21,7 +21,7 @@ Environment overrides (optional):
 - `N_CONTAINER_ROOT`: workspace root inside container (default: `/workspace/N`)
 - `N_HOST_ROOT`: workspace root on host (default: auto-detected from script path)
 - `N_LAKE_MODE`: `problems` (default; uses `Problems.toml`, which requires `N`
-  and `mathlib` so `Verifier`, `Sugar`, `ToN`, `ToE` and `Langlands` all work)
+  and `mathlib` so `Verifier`, `Sugar`, `N`, `Standard` and `Langlands` all work)
   or `core` (uses `Flake/Lean/lakefile.toml` only)
 """
 
@@ -131,7 +131,7 @@ def compute_header_fold_end_line(text: str) -> int | None:
 
 DYN_HEADER = re.compile(
     r"^([ \t]*)(?:(?:@\[[^\]]*\]|public|private|protected)\s+)*"
-    r"(?P<keyword>dynamize)\s+[^\s:]+(?:\s+with\s+(?P<initial>.+?)\s*:"
+    r"(?P<keyword>dynamize)\s+(?P<target>[^\s:]+)(?:\s+with\s+(?P<initial>.+?)\s*:"
     r"|(?:\s+as\s+[^\s:]+)?\s*:?)$"
 )
 COMPONENT = re.compile(r"([↑─↓→←])\s+(?:and\s+)?([↻∅↺])")
@@ -162,7 +162,14 @@ def combine(a: State, b: State) -> State:
     return axis(a[0], b[0], "─"), axis(a[1], b[1], "∅")
 
 
-def cycle(initial: list[State], legacy: bool) -> list[str]:
+def cycle(initial: list[State], legacy: bool, pin: str | None = None) -> list[str]:
+    if pin is not None:
+        if len(initial) != 1 or initial[0][0] != pin:
+            return []
+        # The two idle crossings are distinct phases of the free axis.
+        ring = "↻∅↺∅"
+        start = ring.index(initial[0][1])
+        return [f"{pin} and {ring[(start + i) % 4]}" for i in range(1, 4)]
     # Two different quarter-turns project to ─. Compare the internal positions
     # for closure so a start at neutral doesn't close after just two steps.
     ring = "↑→↓←" if legacy else "↑─↓─"
@@ -296,6 +303,18 @@ def blocks(code: list[str]):
             yield first, anchor, i, indent, initial, vertical, None
 
 
+def first_pin(code: list[str], first: int) -> str | None:
+    """Read a local structure's first field, including unsaved river edits."""
+    target = DYN_HEADER.fullmatch(code[first])["target"]
+    for i in range(first - 1, -1, -1):
+        header = re.fullmatch(r"\s*structure\s+(\S+?)(?:\s+as\s+([^\s:]+))?\s*:?", code[i])
+        if header and target in header.groups():
+            field = next((line for line in code[i + 1:first] if line), "")
+            match = re.fullmatch(r"\s*(?:with\s+)?.+?\s+as\s+([↑─↓])", field)
+            return match[1] if match else None
+    return None
+
+
 def cycle_edit(text: str, cursor: int) -> dict | None:
     lines = text.splitlines()
     code = list(code_lines(lines))
@@ -308,7 +327,7 @@ def cycle_edit(text: str, cursor: int) -> dict | None:
         legacy = any(re.fullmatch(r"\s+(?:.+\s+as\s+)?[→←]", line)
                      for line in code[:first]) or any(
             "→" in line or "←" in line for line in code[first:last + 1])
-        rows = named.copy() if named is not None else cycle(initial, legacy)
+        rows = named.copy() if named is not None else cycle(initial, legacy, first_pin(code, first))
         if not rows:
             return None
 

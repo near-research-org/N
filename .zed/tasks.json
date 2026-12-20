@@ -81,7 +81,7 @@
     "allow_concurrent_runs": false
   },
   {
-    "label": "N: lake build ToE",
+    "label": "N: lake build Standard",
     "command": "docker",
     "args": [
       "exec",
@@ -95,7 +95,7 @@
       "GIT_WORK_TREE",
       "lake",
       "build",
-      "ToE"
+      "Standard"
     ],
     "reveal": "always",
     "use_new_terminal": false,

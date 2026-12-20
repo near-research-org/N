@@ -16,6 +16,7 @@
 
 ; River headers can omit the colon. Anchor on the command keyword so
 ; each following connector stays at the same nesting depth.
+(encode_block "encode" @start) @indent
 (enumerate_block "enumerate" @start) @indent
 (structure_block "structure" @start) @indent
 (recurse_block ":" @start) @indent
