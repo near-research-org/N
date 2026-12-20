@@ -13,7 +13,10 @@ and rejects:
 4. Any constant universe level `≥ 2` (such as `Sort 2`, `Sort 4`, `max ... 4`, or `.{2}`)
    or constant universe arithmetic (such as `0 + 1`). Only `0`, `1`, and offsets on universe
    variables (`𝒫 + 1`, `𝒫 + 4`, ...) are allowed.
-5. Any `noncomputable` declaration or `noncomputable section`.
+5. Any `noncomputable` declaration or section-level modifier (`public section`,
+   `@[expose] section`, `noncomputable section`, `meta section`).
+6. Any `def`, `theorem`, `opaque`, or `axiom` without an explicit visibility modifier
+   (`public` or `private`).
 -/
 
 open Lean Parser
@@ -106,10 +109,32 @@ private partial def walk (ictx : InputContext) (stx : Syntax) (errs : Array Stri
     let optTypeSpec := optSig[1]
     if optTypeSpec.isNone then
       errs := errs.push s!"{fmtPos ictx stx}: `def` `{name}` omits explicit `: <type>` signature"
+  else if k == ``Command.declaration then
+    let mods := stx[0]
+    let decl := stx[1]
+    let dk := decl.getKind
+    if dk == ``Command.definition || dk == ``Command.theorem ||
+        dk == ``Command.opaque || dk == ``Command.axiom then
+      if mods[2].isNone then
+        let name := decl[1][0].getId.toString
+        let kindStr :=
+          if dk == ``Command.theorem then "theorem"
+          else if dk == ``Command.definition then "def"
+          else if dk == ``Command.opaque then "opaque"
+          else "axiom"
+        errs := errs.push
+          s!"{fmtPos ictx decl}: `{kindStr}` `{name}` omits explicit visibility modifier (`public` or `private`)"
   else if k == ``Command.noncomputable then
     errs := errs.push s!"{fmtPos ictx stx}: `noncomputable` is forbidden; all constructions must be computable"
-  else if k == ``Command.sectionHeader && !stx[2].isNone then
-    errs := errs.push s!"{fmtPos ictx stx[2]}: `noncomputable section` is forbidden; all constructions must be computable"
+  else if k == ``Command.sectionHeader then
+    if !stx[0].isNone then
+      errs := errs.push s!"{fmtPos ictx stx[0]}: `@[expose] section` is forbidden; declare modifiers explicitly on each declaration"
+    if !stx[1].isNone then
+      errs := errs.push s!"{fmtPos ictx stx[1]}: `public section` is forbidden; declare `public` or `private` explicitly on each declaration"
+    if !stx[2].isNone then
+      errs := errs.push s!"{fmtPos ictx stx[2]}: `noncomputable section` is forbidden; all constructions must be computable"
+    if !stx[3].isNone then
+      errs := errs.push s!"{fmtPos ictx stx[3]}: `meta section` is forbidden; declare modifiers explicitly on each declaration"
   else if k == ``Term.type then
     if !stx[1].isNone then
       errs := errs.push
