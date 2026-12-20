@@ -87,12 +87,35 @@ syntax "⁸" : sugarSup
 /-- Superscript 9. -/
 syntax "⁹" : sugarSup
 
+/-- Subscript digit suffix (`₀`–`₉`) for covariant tensor indices (`𝒯¹₀`, `𝒯⁰₁`, `𝒯¹₃`). -/
+declare_syntax_cat sugarSub
+/-- Subscript 0. -/
+syntax "₀" : sugarSub
+/-- Subscript 1. -/
+syntax "₁" : sugarSub
+/-- Subscript 2. -/
+syntax "₂" : sugarSub
+/-- Subscript 3. -/
+syntax "₃" : sugarSub
+/-- Subscript 4. -/
+syntax "₄" : sugarSub
+/-- Subscript 5. -/
+syntax "₅" : sugarSub
+/-- Subscript 6. -/
+syntax "₆" : sugarSub
+/-- Subscript 7. -/
+syntax "₇" : sugarSub
+/-- Subscript 8. -/
+syntax "₈" : sugarSub
+/-- Subscript 9. -/
+syntax "₉" : sugarSub
+
 /-- Axis aliases admit λ, ∇, ∫, Σ only in a type slot, leaving Lean's built-in syntax intact. -/
 declare_syntax_cat sugarAxis
 /-- Ordinary axis name. -/
 syntax ident : sugarAxis
-/-- Superscript-indexed axis name (`ℤ¹`, `ℤ²`, `ℤ⁴`, `ℤ⁸`, `Δ²`, `𝕊¹`). -/
-syntax ident (noWs sugarSup)+ : sugarAxis
+/-- Superscript-indexed axis name (`ℤ¹`, `ℤ²`, `Δ²`, `𝒯¹₀`, `𝒯¹₃`). -/
+syntax ident (noWs sugarSup)+ (noWs sugarSub)* : sugarAxis
 /-- Lambda as an axis name. -/
 syntax "λ" : sugarAxis
 /-- Nabla (backward difference / gradient) as an axis name, optionally superscripted (`∇`, `∇²`). -/
@@ -104,11 +127,14 @@ syntax "Σ" (noWs sugarSup)* : sugarAxis
 
 private def indexedName (stx : Lean.Syntax) : Lean.Name :=
   let base := if stx[0].isIdent then stx[0].getId else Lean.Name.mkSimple stx[0].getAtomVal
-  let suffix := stx[1].getArgs.foldl (fun acc s => acc ++ s[0].getAtomVal) ""
-  base.appendAfter suffix
+  let sup := stx[1].getArgs.foldl (fun acc s => acc ++ s[0].getAtomVal) ""
+  let sub := if stx.getNumArgs == 3 then
+      stx[2].getArgs.foldl (fun acc s => acc ++ s[0].getAtomVal) ""
+    else ""
+  base.appendAfter (sup ++ sub)
 
 private def axisId (axis : Lean.TSyntax `sugarAxis) : Lean.Ident :=
-  if axis.raw.getNumArgs == 2 then Lean.mkIdentFrom axis (indexedName axis)
+  if axis.raw.getNumArgs >= 2 then Lean.mkIdentFrom axis (indexedName axis)
   else if axis.raw[0].isIdent then ⟨axis.raw[0]⟩
   else Lean.mkIdentFrom axis (Lean.Name.mkSimple axis.raw[0].getAtomVal)
 

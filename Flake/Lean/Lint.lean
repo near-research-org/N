@@ -44,7 +44,7 @@ private def asciiFile := "Standard/String/ASCII.lean"
 private def processFile := "Standard/Process.lean"
 private def standardFiles := ["Standard/Model.lean", "Standard/IO.lean", processFile,
   "Standard/QByte.lean", asciiFile]
-private def defaultFiles := verifierFile :: axesFile :: "Langlands/Calculus.lean" :: "Langlands/Lattice.lean" :: "Langlands/Trigonometry.lean" :: "Experimental/Hello.lean" :: standardFiles
+private def defaultFiles := verifierFile :: axesFile :: "Langlands/Calculus.lean" :: "Langlands/Lattice.lean" :: "Langlands/Tensors.lean" :: "Langlands/Trigonometry.lean" :: "Experimental/Hello.lean" :: standardFiles
 
 /-- Format a source position for diagnostics. -/
 private def fmtPos (ictx : InputContext) (stx : Syntax) : String :=
@@ -330,7 +330,7 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
       errs := errs.push s!"{path}: expected `prelude` followed by `import N`"
   else if hdr.raw[0].isNone then
     let allowed : Array Name := #[`N, `Standard.Model, `Standard.IO, `Standard.Process,
-      `Standard.QByte, `Standard.String.ASCII, `Langlands.Lattice]
+      `Standard.QByte, `Standard.String.ASCII, `Langlands.Calculus, `Langlands.Lattice]
     unless !imports.isEmpty && imports.all (fun i => !i.isMeta && allowed.contains i.module) do
       errs := errs.push s!"{path}: expected imports of `N` or audited Standard modules"
   let pmctx := { env, options := {} }
