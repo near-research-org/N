@@ -614,17 +614,29 @@ private def expandEnumeration (mods : Lean.TSyntax `Lean.Parser.Command.declModi
     if n < 2 then
       Lean.Macro.throwError "`enumerate` block must declare at least 2 variants"
     let isNeutralSym (s : String) : Bool := #["─", "∅"].contains s
+    let isPosSym (s : String) : Bool := #["↑", "↻"].contains s
     if n == 3 && isNeutralSym parsed[1]!.2.2 then
       Lean.Macro.throwErrorAt parsed[2]!.1
         s!"incomplete cycle in `{name.getId}`: must return through `{parsed[1]!.1.getId} as {parsed[1]!.2.2}` to close the loop"
-    let cyclicBalanced := n == 4 && isNeutralSym parsed[1]!.2.2
+    let poleStart := n == 4 && isNeutralSym parsed[1]!.2.2
+    let neutralStart := n == 4 && isNeutralSym parsed[0]!.2.2
+    let cyclicBalanced := poleStart || neutralStart
+    let mut unique := parsed
     if cyclicBalanced then
       unless fromLoop do
         Lean.Macro.throwErrorAt name "balanced axes require a `dynamize` loop"
-      unless parsed[3]!.1.getId == parsed[1]!.1.getId && parsed[3]!.2.2 == parsed[1]!.2.2 do
-        Lean.Macro.throwErrorAt parsed[3]!.1
-          s!"unclosed cycle in `{name.getId}`: fourth entry must return through `{parsed[1]!.1.getId} as {parsed[1]!.2.2}`"
-    let unique := if cyclicBalanced then parsed.extract 0 3 else parsed
+      let (pA, mid, pB) ←
+        if poleStart then
+          unless parsed[3]!.1.getId == parsed[1]!.1.getId && parsed[3]!.2.2 == parsed[1]!.2.2 do
+            Lean.Macro.throwErrorAt parsed[3]!.1
+              s!"unclosed cycle in `{name.getId}`: fourth entry must return through `{parsed[1]!.1.getId} as {parsed[1]!.2.2}`"
+          pure (parsed[0]!, parsed[1]!, parsed[2]!)
+        else
+          unless parsed[2]!.1.getId == parsed[0]!.1.getId && parsed[2]!.2.2 == parsed[0]!.2.2 do
+            Lean.Macro.throwErrorAt parsed[2]!.1
+              s!"unclosed cycle in `{name.getId}`: third entry must return through `{parsed[0]!.1.getId} as {parsed[0]!.2.2}`"
+          pure (parsed[1]!, parsed[0]!, parsed[3]!)
+      unique := if isPosSym pB.2.2 && !isPosSym pA.2.2 then #[pB, mid, pA] else #[pA, mid, pB]
     let u := unique.size
     checkMorphemes name (unique.map Prod.fst) (unique.map (·.2.2))
     -- Build `u`-channel selector type in `Sort 1`: `∀ (_ : Sort 0), ... (u times) ..., Sort 0`
@@ -844,18 +856,29 @@ elab_rules : command
       let entries := #[first] ++ steps
       let aliasAxis? : Option (TSyntax `sugarAxis) := aliasName.map fun a => ⟨a.raw[0]⟩
       expandEnumeration mods name aliasAxis? entries true
-      if entries.size == 4 && #["─", "∅"].contains (← liftMacroM (enumEntryKey entries[1]!)).2 then
-        let mut fwd : Array (Name × String) := #[]
-        for e in entries.extract 0 3 do
-          let (vid, vsym) ← liftMacroM (enumEntryKey e)
-          fwd := fwd.push (vid.getId, vsym)
-        let aStr? := aliasIdent?.map (·.getId.getString!)
-        let ty := ns ++ (aliasIdent?.getD name).getId
-        modifyEnv fun env =>
-          let types := fwd.foldl (init := localAxisTypes.getState env) fun m (_, glyph) =>
-            m.insert (Name.str ns glyph) ty
-          forwardAxes.setState (localAxisTypes.setState env types)
-            ((forwardAxes.getState env).push (fullAxis, aStr?, fwd))
+      if entries.size == 4 then
+        let k0 ← liftMacroM (enumEntryKey entries[0]!)
+        let k1 ← liftMacroM (enumEntryKey entries[1]!)
+        let k2 ← liftMacroM (enumEntryKey entries[2]!)
+        let k3 ← liftMacroM (enumEntryKey entries[3]!)
+        let isNeutral (s : String) := #["─", "∅"].contains s
+        let isPos (s : String) := #["↑", "↻"].contains s
+        let canonical? : Option (Array (Name × String)) :=
+          if isNeutral k1.2 then
+            let (pA, mid, pB) := ((k0.1.getId, k0.2), (k1.1.getId, k1.2), (k2.1.getId, k2.2))
+            some (if isPos pB.2 && !isPos pA.2 then #[pB, mid, pA] else #[pA, mid, pB])
+          else if isNeutral k0.2 then
+            let (pA, mid, pB) := ((k1.1.getId, k1.2), (k0.1.getId, k0.2), (k3.1.getId, k3.2))
+            some (if isPos pB.2 && !isPos pA.2 then #[pB, mid, pA] else #[pA, mid, pB])
+          else none
+        if let some fwd := canonical? then
+          let aStr? := aliasIdent?.map (·.getId.getString!)
+          let ty := ns ++ (aliasIdent?.getD name).getId
+          modifyEnv fun env =>
+            let types := fwd.foldl (init := localAxisTypes.getState env) fun m (_, glyph) =>
+              m.insert (Name.str ns glyph) ty
+            forwardAxes.setState (localAxisTypes.setState env types)
+              ((forwardAxes.getState env).push (fullAxis, aStr?, fwd))
 
 /-- Enumerate river: `with <v1> or <v2> [or <v3>]*`. Keep a trailing `and`
 parseable so both Lean and the syntax linter diagnose the wrong connector cleanly. -/

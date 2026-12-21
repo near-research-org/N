@@ -30,7 +30,7 @@ export const FILES: readonly string[] = [
   'Langlands/Trigonometry.lean',
   'Langlands/Primes.lean',
   'Langlands/Lagrangian.lean',
-  'StandardModel/Constants.lean',
+  'StandardModel/Spin.lean',
   'StandardModel/Higgs.lean',
   'StandardModel/Photon.lean',
   'ComputerScience/IO.lean',

@@ -238,7 +238,7 @@ export function Editor({ studio }: { studio: Studio }) {
   const [active, setActive] = useState(-1)
   const text = doc.body
   const wheel = useLoopWheel(studio, source)
-  const markup = useMemo(() => ({ __html: parseSource(wheel.text, time, doc.axes).html }), [wheel.text, time, doc.axes])
+  const markup = useMemo(() => ({ __html: parseSource(wheel.text, time, doc.axes, gauge).html }), [wheel.text, time, doc.axes, gauge])
   const [issues, setIssues] = useState<ReturnType<typeof measureIssues>>([])
   const [completion, setCompletion] = useState<ReturnType<typeof symbolCompletion>>(null)
   const [selected, setSelected] = useState(0)

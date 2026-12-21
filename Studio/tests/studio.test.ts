@@ -20,7 +20,7 @@ const kernel = 'N/Primes.lean'
 const expected = [
   hello, 'Experimental/UNSAT.lean', 'Langlands/Tensors.lean', 'Langlands/Lattice.lean',
   'Langlands/Calculus.lean', 'Langlands/Trigonometry.lean', 'Langlands/Primes.lean',
-  'Langlands/Lagrangian.lean', 'StandardModel/Constants.lean', 'StandardModel/Higgs.lean',
+  'Langlands/Lagrangian.lean', 'StandardModel/Spin.lean', 'StandardModel/Higgs.lean',
   'StandardModel/Photon.lean', 'ComputerScience/IO.lean', 'ComputerScience/Process.lean',
   'ComputerScience/QByte.lean', 'ComputerScience/String/ASCII.lean', kernel,
 ]
@@ -280,7 +280,7 @@ test('Lean audits a rotated axis and both quarter turns of Prime with zero axiom
 
 test('rank mismatch and malformed indices produce Lean diagnostics', async () => {
   for (const [alias, expected] of [['γ₁¹', "Expected 'γ₂²'"], ['γ²₂', 'write time subscripts before'], ['γ₀²', 'zero rank index is forbidden']]) {
-    const code = 'prelude\nimport StandardModel.Constants\n\nstructure Photon as ' + alias + ' with σ and σ\n'
+    const code = 'prelude\nimport StandardModel.Spin\n\nstructure Photon as ' + alias + ' with σ and σ\n'
     const result = await api<VerifyResult>('verify', { code })
     assert.equal(result.ok, false)
     assert.equal(result.leanOk, false)
@@ -358,12 +358,12 @@ test('a trace with explicit input axes mints only the new type and keeps each in
     const { html, blocks } = parseSource(code, anti)
     assert.equal(blocks.at(-1)?.name, 'Prime')
     assert.equal(blocks.at(-1)?.symbol, 'ℙ')
-    assert.ok(html.replace(/<[^>]*>/g, '').includes('dynamize θ and ε as ' + (anti ? 'AntiPrime' : 'Prime') + ' as ℙ'))
+    assert.ok(html.replace(/<[^>]*>/g, '').includes('dynamize θ and ε as Prime as ℙ'))
     assert.deepEqual([...html.matchAll(/data-prism><span class="sym [^"]+">([^<]+)</g)].map(m => m[1]), ['ℙ', 'π'])
   }
 })
 
-test('file-wide symmetry flips all minted names, axes and coupled states without editing the source', () => {
+test('file-wide symmetry flips directions, auras and coupled states without renaming identifiers', () => {
   const code = [
     'dynamize Oak as α', ' loop High as ↑', ' then Still as ─', ' loop High as ↑',
     'dynamize Elm as β', ' loop West as ↻', ' then Halt as ∅', ' loop West as ↻',
@@ -373,12 +373,12 @@ test('file-wide symmetry flips all minted names, axes and coupled states without
   const original = parseSource(code)
   const flipped = parseSource(code, true)
   const plain = flipped.html.replace(/<[^>]*>/g, '')
-  assert.match(plain, /dynamize AntiOak as α loop AntiHigh as ↓ then AntiStill as ─/)
-  assert.match(plain, /dynamize AntiElm as β loop AntiWest as ↺/)
+  assert.match(plain, /dynamize Oak as α loop High as ↓ then Still as ─/)
+  assert.match(plain, /dynamize Elm as β loop West as ↺/)
   assert.doesNotMatch(flipped.html, /aura-fwd/)
   assert.doesNotMatch(original.html, /aura-anti/)
-  assert.match(plain, /structure AntiGrove as κ with AntiOak as α and AntiElm as β/)
-  assert.match(plain, /dynamize AntiGrove as κ loop ↓ and ↺ as τ/)
+  assert.match(plain, /structure Grove as κ with Oak as α and Elm as β/)
+  assert.match(plain, /dynamize Grove as κ loop ↓ and ↺ as τ/)
   assert.equal(flipped.html.match(/aura-anti" data-prism/g)?.length, 4)
   assert.equal(original.html.match(/aura-fwd" data-prism/g)?.length, 4)
   for (const { html } of [original, flipped]) {
@@ -388,7 +388,89 @@ test('file-wide symmetry flips all minted names, axes and coupled states without
   assert.deepEqual(original.blocks, flipped.blocks)
   assert.equal(parseSource(code).html, original.html)
   const comment = 'dynamize /- loop ↓ -/ Oak as α -- loop ↑'
-  assert.equal(parseSource(comment, true).html.replace(/<[^>]*>/g, ''), comment.replace('Oak', 'AntiOak'))
+  assert.equal(parseSource(comment, true).html.replace(/<[^>]*>/g, ''), comment)
+})
+
+test('real dual names and RGB/CMY/Gray gauge palettes swap truthfully across time and gauge', () => {
+  const primes = [
+    'dynamize Polarity   as θ',
+    '    loop Positivity as ↑',
+    '    then Neutrality as ─',
+    '    then Negativity as ↓',
+    '    then Neutrality as ─',
+    '    loop Positivity as ↑',
+    '',
+    'dynamize Evolution         as ε',
+    '    loop Clockwise         as ↻',
+    '    then Staticwise        as ∅',
+    '    then Counter-clockwise as ↺',
+    '    then Staticwise        as ∅',
+    '    loop Clockwise         as ↻',
+    '',
+    'dynamize θ and ε as Prime as ℙ',
+    '    loop ↑ and ∅ as Tau   as τ',
+    '    then ─ and ↻ as Iota  as ι',
+    '    then ↓ and ∅ as Pi    as π',
+    '    then ─ and ↺ as Iota  as ι',
+    '    loop ↑ and ∅ as Tau   as τ',
+  ].join('\n')
+  const pBack = parseSource(primes, 'backward').html.replace(/<[^>]*>/g, '')
+  assert.match(pBack, /loop Negativity as ↓/)
+  assert.match(pBack, /then Positivity as ↑/)
+  assert.match(pBack, /loop Counter-clockwise as ↺/)
+  assert.match(pBack, /then Clockwise\s+as ↻/)
+  assert.match(pBack, /loop ↓ and ∅ as Pi\s+as π/)
+  assert.match(pBack, /then ↑ and ∅ as Tau\s+as τ/)
+  const pStatic = parseSource(primes, 'static').html.replace(/<[^>]*>/g, '')
+  assert.match(pStatic, /loop Neutrality as ─/)
+  assert.doesNotMatch(pStatic, /Positivity|Negativity/)
+  assert.match(pStatic, /loop Staticwise as ∅/)
+  assert.doesNotMatch(pStatic, /Clockwise|Counter-clockwise/)
+
+  const spin = [
+    'dynamize Color as c',
+    '    loop Red   as ↑',
+    '    then White as ─',
+    '    then Blue  as ↓',
+    '    then White as ─',
+    '    loop Red   as ↑',
+    '',
+    'dynamize Helicity     as χ',
+    '    loop Right-handed as ↻',
+    '    then Zero         as ∅',
+    '    then Left-handed  as ↺',
+    '    then Zero         as ∅',
+    '    loop Right-handed as ↻',
+    '',
+    'dynamize c and χ as Spin  as σ',
+    '    loop ↑ and ∅ as Red   as r',
+    '    then ─ and ↻ as Green as g',
+    '    then ↓ and ∅ as Blue  as b',
+    '    then ─ and ↺ as White as w',
+    '    loop ↑ and ∅ as Red   as r',
+  ].join('\n')
+  const sGreen = parseSource(spin, 'forward', {}, 1).html.replace(/<[^>]*>/g, '')
+  assert.match(sGreen, /loop Green as ↑/)
+  assert.match(sGreen, /then White as ─/)
+  assert.match(sGreen, /then Red\s+as ↓/)
+  assert.match(sGreen, /loop ↑ and ∅ as Green as g/)
+  assert.match(sGreen, /then ─ and ↻ as Blue\s+as b/)
+  assert.match(sGreen, /then ↓ and ∅ as Red\s+as r/)
+  const sBackHtml = parseSource(spin, 'backward', {}, 0).html
+  const sBack = sBackHtml.replace(/<[^>]*>/g, '')
+  assert.deepEqual([...sBackHtml.matchAll(/data-prism><span class="sym [^"]+">([^<]+)</g)].map(m => m[1]), ['σ'])
+  assert.match(sBack, /loop Cyan\s+as ↓/)
+  assert.match(sBack, /then Black\s+as ─/)
+  assert.match(sBack, /then Yellow as ↑/)
+  assert.match(sBack, /loop Left-handed\s+as ↺/)
+  assert.match(sBack, /loop ↓ and ∅ as Cyan\s+as c/)
+  assert.match(sBack, /then ─ and ↺ as Magenta as m/)
+  assert.match(sBack, /then ↑ and ∅ as Yellow\s+as y/)
+  assert.match(sBack, /then ─ and ↻ as Black\s+as k/)
+  const sStatic = parseSource(spin, 'static', {}, 2).html.replace(/<[^>]*>/g, '')
+  assert.match(sStatic, /loop Gray\s+as ─/)
+  assert.match(sStatic, /loop Zero\s+as ∅/)
+  assert.match(sStatic, /loop ─ and ∅ as Gray as g/)
 })
 
 test('ranked aliases retain subscript and superscript text', () => {

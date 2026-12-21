@@ -1,5 +1,5 @@
 prelude
-import StandardModel.Constants
+import StandardModel.Spin
 
 structure Photon   as γ₂²
      with Electric as σ

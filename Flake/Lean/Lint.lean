@@ -45,7 +45,7 @@ private def processFile := "ComputerScience/Process.lean"
 private def higgsFile := "StandardModel/Higgs.lean"
 private def photonFile := "StandardModel/Photon.lean"
 private def computerScienceFiles := ["ComputerScience/IO.lean", processFile, "ComputerScience/QByte.lean", asciiFile]
-private def standardModelFiles := ["StandardModel/Constants.lean", higgsFile, photonFile]
+private def standardModelFiles := ["StandardModel/Spin.lean", higgsFile, photonFile]
 private def domainFiles := computerScienceFiles ++ standardModelFiles
 private def defaultFiles := [verifierFile, axesFile] ++ domainFiles ++
   ["Langlands/Tensors.lean", "Langlands/Lattice.lean", "Langlands/Calculus.lean",
@@ -335,16 +335,16 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
       errs := errs.push s!"{path}: expected `prelude` followed by `import ComputerScience.IO`"
   else if file == (← IO.FS.realPath (← resolvePath higgsFile)) ||
       file == (← IO.FS.realPath (← resolvePath photonFile)) then
-    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `StandardModel.Constants &&
+    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `StandardModel.Spin &&
         !imports[0]!.isMeta do
-      errs := errs.push s!"{path}: expected `prelude` followed by `import StandardModel.Constants`"
+      errs := errs.push s!"{path}: expected `prelude` followed by `import StandardModel.Spin`"
   else if ← domainFiles.anyM fun f => do return file == (← IO.FS.realPath (← resolvePath f)) then
     unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `N.Primes && !imports[0]!.isMeta do
       errs := errs.push s!"{path}: expected `prelude` followed by `import N.Primes`"
   else if hdr.raw[0].isNone then
     let allowed : Array Name := #[
       `N.Primes, `ComputerScience.IO, `ComputerScience.Process, `ComputerScience.QByte, `ComputerScience.String.ASCII,
-      `StandardModel.Constants, `StandardModel.Higgs, `StandardModel.Photon,
+      `StandardModel.Spin, `StandardModel.Higgs, `StandardModel.Photon,
       `Langlands.Tensors, `Langlands.Lattice, `Langlands.Calculus]
     unless !imports.isEmpty && imports.all (fun i => !i.isMeta && allowed.contains i.module) do
       errs := errs.push s!"{path}: expected imports of `N.Primes` or audited domain modules"

@@ -345,18 +345,18 @@
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--fwd-blue) 55%, transparent));
 }
 
-/* Anti Evolution: horizontal Cyan ↔ Black ↔ Magenta on true white */
+/* Anti Evolution: horizontal Magenta ↔ Black ↔ Yellow on true white */
 .anti-sym-time {
-  background-image: linear-gradient(90deg, var(--anti-cyan) 16%, var(--anti-mid) 50%, var(--anti-magenta) 84%);
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-cyan) 35%, transparent));
+  background-image: linear-gradient(90deg, var(--anti-magenta) 16%, var(--anti-mid) 50%, var(--anti-yellow) 84%);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-magenta) 35%, transparent));
 }
 .anti-time-neg {
-  background-image: linear-gradient(270deg, var(--anti-mid) 18%, var(--anti-cyan) 82%);
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-cyan) 35%, transparent));
+  background-image: linear-gradient(270deg, var(--anti-mid) 18%, var(--anti-magenta) 82%);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-magenta) 35%, transparent));
 }
 .anti-time-pos {
-  background-image: linear-gradient(90deg, var(--anti-mid) 18%, var(--anti-magenta) 82%);
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-magenta) 35%, transparent));
+  background-image: linear-gradient(90deg, var(--anti-mid) 18%, var(--anti-yellow) 82%);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-yellow) 35%, transparent));
 }
 
 /* Neutral equilibrium: pure White (forward) vs pure Black (anti), zero gradient */
@@ -566,6 +566,6 @@ button:not(:disabled) { cursor: pointer; touch-action: manipulation; }
 }
 
 #dock { display: none; }
-@media (width < 960px), (any-pointer: coarse) {
+@media (hover: none) and (pointer: coarse) {
   #dock { display: block; }
 }

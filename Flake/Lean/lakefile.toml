@@ -8,7 +8,7 @@ testDriver = "nAudit"
 testDriverArgs = [
   "Verifier", "N.Primes",
   "ComputerScience.IO", "ComputerScience.Process", "ComputerScience.QByte", "ComputerScience.String.ASCII",
-  "StandardModel.Constants", "StandardModel.Higgs", "StandardModel.Photon",
+  "StandardModel.Spin", "StandardModel.Higgs", "StandardModel.Photon",
   "Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian",
   "Experimental.Hello", "Experimental.UNSAT"
 ]
@@ -61,7 +61,7 @@ roots = ["ComputerScience.IO", "ComputerScience.Process", "ComputerScience.QByte
 [[lean_lib]]
 name = "StandardModel"
 srcDir = "."
-roots = ["StandardModel.Constants", "StandardModel.Higgs", "StandardModel.Photon"]
+roots = ["StandardModel.Spin", "StandardModel.Higgs", "StandardModel.Photon"]
 
 [[lean_lib]]
 name = "Langlands"

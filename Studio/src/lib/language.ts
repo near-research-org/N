@@ -115,8 +115,7 @@ function paintToken(
   const anti = mode === 'backward'
   if (RESERVED.has(raw)) return paint(raw, 'kw')
   if (minted) {
-    const name = anti && !raw.startsWith('Anti') ? 'Anti' + raw : raw
-    return paint(name, field ? 'blue minted' : 'type minted')
+    return paint(raw, field ? 'blue minted' : 'type minted')
   }
   const glyph = paintGlyph(raw, mode)
   if (glyph) return glyph
@@ -271,16 +270,168 @@ export type ColorGauge = 0 | 1 | 2
 export type TimeDirection = 'forward' | 'static' | 'backward'
 
 const staticGlyph: Record<string, string> = { '↑': '─', '↓': '─', '↻': '∅', '↺': '∅' }
+const FWD_RGB = ['Red', 'Green', 'Blue'] as const
+const FWD_RGB_SYM = ['r', 'g', 'b'] as const
+const ANTI_CMY = ['Cyan', 'Magenta', 'Yellow'] as const
+const ANTI_CMY_SYM = ['c', 'm', 'y'] as const
+
+function mapColorWord(word: string, mode: TimeDirection, gauge: ColorGauge): { name: string; sym: string } | null {
+  const rgbIdx = (FWD_RGB as readonly string[]).indexOf(word)
+  if (rgbIdx >= 0) {
+    if (mode === 'static') return { name: 'Gray', sym: 'g' }
+    const slot = (rgbIdx + gauge) % 3
+    return mode === 'backward'
+      ? { name: ANTI_CMY[slot], sym: ANTI_CMY_SYM[slot] }
+      : { name: FWD_RGB[slot], sym: FWD_RGB_SYM[slot] }
+  }
+  if (word === 'White') {
+    if (mode === 'static') return { name: 'Gray', sym: 'g' }
+    return mode === 'backward'
+      ? { name: 'Black', sym: 'k' }
+      : { name: 'White', sym: 'w' }
+  }
+  return null
+}
+
+function splitLineComment(line: string): [string, string] {
+  const idx = line.indexOf('--')
+  if (idx < 0) return [line, '']
+  const code = line.slice(0, idx).replace(/[ \t]+$/, '')
+  return [code, line.slice(code.length)]
+}
+
+function transformDisplay(code: string, blocks: ParsedBlock[], mode: TimeDirection, gauge: ColorGauge): string {
+  if (mode === 'forward' && gauge === 0) return code
+  const lines = code.split('\n')
+
+  for (const block of blocks) {
+    if (block.kind !== 'dynamize' || block.rows.length === 0) continue
+
+    if (block.rows.every(r => r.axisBranch)) {
+      const byGlyph = new Map<string, string>()
+      for (const r of block.rows) if (!byGlyph.has(r.right)) byGlyph.set(r.right, r.left)
+      const neutralName = byGlyph.get('─') ?? byGlyph.get('∅')
+
+      const updated: Array<{ lineIdx: number; left: string; sym: string; comment: string }> = []
+      let changed = false
+      for (const r of block.rows) {
+        const lineIdx = r.line - 1
+        const [body, comment] = splitLineComment(lines[lineIdx] ?? '')
+        const m = body.match(/^(\s*)(loop|then)(\s+)(.+?)\s+as\s+(\S+)$/u)
+        if (!m) continue
+        const [, indent, conn, , oldName, sym] = m
+        const colorMapped = mapColorWord(oldName, mode, gauge)
+        let newName = oldName
+        if (colorMapped) {
+          newName = colorMapped.name
+        } else if (mode === 'static') {
+          newName = neutralName ?? oldName
+        } else if (mode === 'backward') {
+          newName = byGlyph.get(opposite[sym] ?? sym) ?? oldName
+        }
+        if (newName !== oldName) changed = true
+        updated.push({ lineIdx, left: `${indent}${conn} ${newName}`, sym, comment })
+      }
+      if (!changed || updated.length === 0) continue
+
+      const hdrIdx = block.line - 1
+      const [hdrBody, hdrComment] = splitLineComment(lines[hdrIdx] ?? '')
+      const hdrMatch = hdrBody.match(/^(\s*(?:(?:public|private|protected)\s+)*dynamize\s+\S+)\s+as\s+(\S+)$/u)
+      const hdrLeft = hdrMatch ? hdrMatch[1] : ''
+      const maxLeft = Math.max(hdrLeft.length, ...updated.map(u => u.left.length))
+      if (hdrMatch) {
+        lines[hdrIdx] = `${hdrLeft}${' '.repeat(Math.max(1, maxLeft - hdrLeft.length + 1))}as ${hdrMatch[2]}${hdrComment}`
+      }
+      for (const u of updated) {
+        lines[u.lineIdx] = `${u.left}${' '.repeat(Math.max(1, maxLeft - u.left.length + 1))}as ${u.sym}${u.comment}`
+      }
+      continue
+    }
+
+    // Coupled trace block (e.g. Prime, Spin)
+    interface TraceRowEdit {
+      lineIdx: number
+      indent: string
+      conn: string
+      lhs: string
+      rhs: string
+      name?: string
+      sym?: string
+      comment: string
+    }
+    const parsedRows: TraceRowEdit[] = []
+    const byTuple = new Map<string, { name?: string; sym?: string }>()
+    for (const r of block.rows) {
+      const lineIdx = r.line - 1
+      const [body, comment] = splitLineComment(lines[lineIdx] ?? '')
+      const m = body.match(/^(\s*)(loop|then|with|and)\s+(\S+)\s+and\s+(\S+)(?:\s+as\s+(\S+))?(?:\s+as\s+(\S+))?$/u)
+      if (!m) continue
+      const [, indent, conn, lhs, rhs, a1, a2] = m
+      const name = a2 ? a1 : undefined
+      const sym = a2 ?? a1
+      const key = `${lhs}|${rhs}`
+      if (!byTuple.has(key) && (name || sym)) byTuple.set(key, { name, sym })
+      parsedRows.push({ lineIdx, indent, conn, lhs, rhs, name, sym, comment })
+    }
+    if (parsedRows.length === 0) continue
+
+    let changed = false
+    const nextRows = parsedRows.map(row => {
+      let nextName = row.name
+      let nextSym = row.sym
+      const colorMapped = row.name ? mapColorWord(row.name, mode, gauge) : null
+      if (colorMapped) {
+        nextName = colorMapped.name
+        if (row.sym) nextSym = colorMapped.sym
+      } else if (mode === 'backward') {
+        const flippedKey = `${opposite[row.lhs] ?? row.lhs}|${opposite[row.rhs] ?? row.rhs}`
+        const flipped = byTuple.get(flippedKey)
+        if (flipped) {
+          if (row.name && flipped.name) nextName = flipped.name
+          if (row.sym && flipped.sym) nextSym = flipped.sym
+        }
+      }
+      if (nextName !== row.name || nextSym !== row.sym) changed = true
+      return { ...row, name: nextName, sym: nextSym }
+    })
+    if (!changed) continue
+
+    const hdrIdx = block.line - 1
+    const [hdrBody, hdrComment] = splitLineComment(lines[hdrIdx] ?? '')
+    const hdrMatch = hdrBody.match(/^(\s*(?:(?:public|private|protected)\s+)*dynamize\s+.+?)\s+as\s+(\S+)$/u)
+    const rowLefts = nextRows.map(row =>
+      row.name
+        ? `${row.indent}${row.conn} ${row.lhs} and ${row.rhs} as ${row.name}`
+        : `${row.indent}${row.conn} ${row.lhs} and ${row.rhs}`,
+    )
+    const hdrLeft = hdrMatch ? hdrMatch[1] : ''
+    const maxLeft = Math.max(hdrLeft.length, ...rowLefts.map(s => s.length))
+    if (hdrMatch) {
+      lines[hdrIdx] = `${hdrLeft}${' '.repeat(Math.max(1, maxLeft - hdrLeft.length + 1))}as ${hdrMatch[2]}${hdrComment}`
+    }
+    nextRows.forEach((row, idx) => {
+      const left = rowLefts[idx]
+      lines[row.lineIdx] = row.sym
+        ? `${left}${' '.repeat(Math.max(1, maxLeft - left.length + 1))}as ${row.sym}${row.comment}`
+        : `${left}${row.comment}`
+    })
+  }
+
+  return lines.join('\n')
+}
 
 export function parseSource(
   code: string,
   time: TimeDirection | boolean = 'forward',
   imported: AxisIndex = {},
+  gauge: ColorGauge = 0,
 ) {
   const mode: TimeDirection = typeof time === 'boolean' ? (time ? 'backward' : 'forward') : time
-  const { parsedLines, blocks } = scan(code)
+  const { parsedLines: rawLines, blocks } = scan(code)
+  const viewCode = transformDisplay(code, blocks, mode, gauge)
+  const { parsedLines, blocks: viewBlocks } = viewCode === code ? { parsedLines: rawLines, blocks } : scan(viewCode)
   const axes = inferAxes(blocks, imported)
-  for (const block of blocks) {
+  for (const block of viewBlocks) {
     const rows = closedLoop(parsedLines, block)
     rows.forEach(({ index }, i) => {
       parsedLines[index].loopRow = i === 0 ? 'first' : i === rows.length - 1 ? 'last' : 'middle'
