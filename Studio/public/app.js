@@ -591,7 +591,8 @@ $('#file').onclick = async () => {
       }
       const b = document.createElement('button')
       b.classList.toggle('current', file?.path === item.path)
-      b.textContent = displayName(item.path) + (drafts.has(item.path) ? ' •' : '')
+      const label = urlForPath(item.path).split('/').slice(2).join(' / ')
+      b.textContent = label + (drafts.has(item.path) ? ' •' : '')
       if (item.readonly) b.insertAdjacentHTML('beforeend','<span>Read only</span>')
       b.onclick = () => openFile(item.path)
       $('#list').append(b)
@@ -691,9 +692,9 @@ const SYMBOL_GROUPS = [
     ['␣','space'], ['◌̄','overbar bar conjugate anti', '\u0304']
   ], true],
   ['N Standard', [
-    ['θ','theta polarity'], ['ε','epsilon evolution'], ['σ','sigma spin'], ['γ','gamma photon'],
+    ['θ','theta polarity'], ['ε','epsilon evolution'], ['σ','sigma spin'], ['𝒬','charge script q'], ['γ','gamma photon'],
     ['ℱ','field script f'], ['μ','mu memory'], ['λ','lambda compute'], ['ℛ','register script r'],
-    ['ψ','psi qubit'], ['ψ₂','qpair'], ['ψ₄','qnibble'], ['ψ₈','qbyte'], ['𝒜','ascii script a'],
+    ['ψ','psi qubit'], ['ψ²','qpair'], ['ψ⁴','qnibble'], ['ψ⁸','qbyte'], ['𝒜','ascii script a'],
     ['ω','omega wave'], ['𝕊','circle sphere s']
   ]],
   ['Greek', [
@@ -709,7 +710,7 @@ const SYMBOL_GROUPS = [
     ['ℍ','quaternion H'], ['ℙ','prime projective P'], ['𝕊','sphere circle S'], ['𝕋','torus T'], ['𝔽','field F'],
     ['𝒜','script A'], ['ℬ','script B'], ['𝒞','script C'], ['𝒟','script D'], ['ℰ','script E'], ['ℱ','script F'],
     ['𝒢','script G'], ['ℋ','script H'], ['ℒ','script L'], ['ℳ','script M'], ['𝒪','script O'], ['𝒫','script P'],
-    ['ℛ','script R'], ['𝒮','script S']
+    ['𝒬','script Q charge'], ['ℛ','script R'], ['𝒮','script S'], ['𝒯','script T tensor']
   ]],
   ['Operators & Logic', [
     ['±','plus minus'], ['×','times cross'], ['÷','div'], ['·','dot'], ['∘','compose circ'],

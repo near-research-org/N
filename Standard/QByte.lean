@@ -7,17 +7,17 @@ enumerate Qubit         as ψ
        or Superposition as ─
       and Zero          as ↓
 
-structure QPair as ψ₂
+structure QPair as ψ²
      with High  as ψ
       and Low   as ψ
 
-structure QNibble as ψ₄
-     with High    as ψ₂
-      and Low     as ψ₂
+structure QNibble as ψ⁴
+     with High    as ψ²
+      and Low     as ψ²
 
-structure QByte as ψ₈
-     with High  as ψ₄
-      and Low   as ψ₄
+structure QByte as ψ⁸
+     with High  as ψ⁴
+      and Low   as ψ⁴
 
 /-! Lift a selector operation through each high/low continuation pair. -/
 @[expose] public function QByte.mapHalves :
@@ -26,14 +26,14 @@ structure QByte as ψ₈
     fun (k : ∀ (_ : A), ∀ (_ : A), Sort 0) =>
     x (fun (a : A) => fun (b : A) => k (f a) (f b))
 
-@[expose] public function QByte.map : ∀ (_ : ∀ (_ : ψ), ψ), ∀ (_ : ψ₈), ψ₈ :=
-    fun (f : ∀ (_ : ψ), ψ) => QByte.mapHalves ψ₄ (QByte.mapHalves ψ₂ (QByte.mapHalves ψ f))
+@[expose] public function QByte.map : ∀ (_ : ∀ (_ : ψ), ψ), ∀ (_ : ψ⁸), ψ⁸ :=
+    fun (f : ∀ (_ : ψ), ψ) => QByte.mapHalves ψ⁴ (QByte.mapHalves ψ² (QByte.mapHalves ψ f))
 
-@[expose] public function QByte.counter : ∀ (_ : ψ₈), ψ₈ := QByte.map N.Counter
+@[expose] public function QByte.counter : ∀ (_ : ψ⁸), ψ⁸ := QByte.map N.Counter
 
-@[expose] public function QByte.cancel : ∀ (_ : ψ₈), ψ₈ :=
+@[expose] public function QByte.cancel : ∀ (_ : ψ⁸), ψ⁸ :=
     QByte.map (fun (q : ψ) => N.combine q (N.Counter q))
 
-@[expose] public function QByte.idle : ψ₈ :=
-    (fun (p : ψ₂) => QByte.mk (QNibble.mk p p) (QNibble.mk p p))
+@[expose] public function QByte.idle : ψ⁸ :=
+    (fun (p : ψ²) => QByte.mk (QNibble.mk p p) (QNibble.mk p p))
         (QPair.mk Qubit.Superposition Qubit.Superposition)

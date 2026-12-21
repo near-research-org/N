@@ -8,10 +8,14 @@ import unittest
 
 WORK = Path("/workspace/N/Flake/Lean")
 LOCAL = Path(__file__).resolve().parents[3] == WORK.parents[1] and Path("/.dockerenv").exists()
-MODEL = """Spin: r(↑ ↻) → g(─ ↻) → b(↓ ↻) → w(─ ↻) → r(↑ ↻) → closed
+CONSTANTS = """Spin: r(↑ ↻) → g(─ ↻) → b(↓ ↻) → w(─ ↻) → r(↑ ↻) → closed
 Spin: r̄(↓ ↺) → ḡ(─ ↺) → b̄(↑ ↺) → w̄(─ ↺) → r̄(↓ ↺) → closed
-Spin: H(─ ∅) → ∅
-Photon: r(↑ ↻) + r(↑ ↻) → g(─ ↻) + g(─ ↻) → b(↓ ↻) + b(↓ ↻) → w(─ ↻) + w(─ ↻) → r(↑ ↻) + r(↑ ↻) → closed
+Action: h(↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → h(↑ ↻) → closed
+Action: h̄(↓ ↺) → (─ ↺) → (↑ ↺) → (─ ↺) → h̄(↓ ↺) → closed
+"""
+HIGGS = """Higgs: H(─ ∅) → ∅
+"""
+PHOTON = """Photon: r(↑ ↻) + r(↑ ↻) → g(─ ↻) + g(─ ↻) → b(↓ ↻) + b(↓ ↻) → w(─ ↻) + w(─ ↻) → r(↑ ↻) + r(↑ ↻) → closed
 Photon: r̄(↓ ↺) + r̄(↓ ↺) → ḡ(─ ↺) + ḡ(─ ↺) → b̄(↑ ↺) + b̄(↑ ↺) → w̄(─ ↺) + w̄(─ ↺) → r̄(↓ ↺) + r̄(↓ ↺) → closed
 Photon: r(↑ ↻) + r̄(↓ ↺) → (─ ∅)
 """
@@ -130,27 +134,27 @@ import N
 structure Foo as ℤ
     with Axis as θ
 
-structure Foo as ℤ²
+structure Foo as ℤ¹₁
     with Phase as θ
      and Direction as ε
 
-structure Foo as ℤ³
-    with Left as ℤ²
-     and Right as ℤ²
+structure Foo as ℤ²₂
+    with Left as ℤ¹₁
+     and Right as ℤ¹₁
 
-structure Foo as ℤ⁴
-    with Inner as ℤ²
+structure Foo as W¹₁
+    with Inner as ℤ¹₁
 """
         code = compile_source("""prelude
 import Family
 
-dynamize Foo as ℤ²
+dynamize Foo as ℤ¹₁
     with ↑ and ∅
 
-dynamize Foo as ℤ³
+dynamize Foo as ℤ²₂
     with ↑ and ∅, ↓ and ∅
 
-dynamize Foo as ℤ⁴
+dynamize Foo as W¹₁
     with ↑ and ↻
     then ─ and ↻
     then ↓ and ↻
@@ -159,12 +163,14 @@ dynamize Foo as ℤ⁴
         self.assertIn("typedef struct {\n    N_Polarity f_Axis;\n} N_Foo;", code)
         result = execute(code)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, "ℤ²: (↑ ∅) → ∅\nℤ³: (↑ ∅) + (↓ ∅) → ∅\n"
-                         "ℤ⁴: (↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → (↑ ↻) → closed\n"
-                         "ℤ⁴: (↓ ↺) → (─ ↺) → (↑ ↺) → (─ ↺) → (↓ ↺) → closed\n")
+        self.assertEqual(result.stdout, "ℤ¹₁: (↑ ∅) → ∅\nℤ²₂: (↑ ∅) + (↓ ∅) → ∅\n"
+                         "W¹₁: (↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → (↑ ↻) → closed\n"
+                         "W¹₁: (↓ ↺) → (─ ↺) → (↑ ↺) → (─ ↺) → (↓ ↺) → closed\n")
 
     def test_native_traces(self):
-        for module, stdout in (("N", ""), ("Standard.IO", REGISTER), ("Standard.Model", MODEL)):
+        for module, stdout in (("N", ""), ("Standard.IO", REGISTER),
+                               ("Standard.Model.Constants", CONSTANTS),
+                               ("Standard.Model.Higgs", HIGGS), ("Standard.Model.Photon", PHOTON)):
             with self.subTest(module=module):
                 result = execute(emit(module))
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -233,13 +239,13 @@ enumerate Flow as ∇
      and Receive as ↺
 
 structure Channel as C with Slot as β
-structure Channel as C² with Slot as β and Direction as ∇
+structure Channel as C¹₁ with Slot as β and Direction as ∇
 """
         code = compile_source("""prelude
 import Family
 import Standard.String.ASCII
 
-dynamize Channel as C²
+dynamize Channel as C¹₁
     with ↑Cross ␣ over and ↻
     then ────── ─ ──── and ∅
      and ↓Cross ␣ over and ↺
@@ -251,7 +257,7 @@ dynamize Channel as C²
 
     def test_local_trace_with_imported_names(self):
         result = execute(compile_source("""prelude
-import Standard.Model
+import Standard.Model.Photon
 
 dynamize Field as ℱ
     with r and r̄
@@ -275,13 +281,13 @@ dynamize Field as ℱ
 
     def test_runtime_guards(self):
         register = emit("Standard.IO")
-        model = emit("Standard.Model")
+        photon = emit("Standard.Model.Photon")
         for code, before, after in (
             (register, "s.phase + 4 + 1", "s.phase + 4 + 2"),
             # Leave the first three ticks intact and break only the return.
             (register, "s.phase + 4 + 1", "s.phase + 4 + (s.phase == 3 ? 0 : 1)"),
             (register, "{ N_Memory_Ephemeral,", "{ N_Memory_Durable,"),
-            (model, "int sum = x + y;", "int sum = x - y;"),
+            (photon, "int sum = x + y;", "int sum = x - y;"),
         ):
             with self.subTest(fault=after):
                 self.assertIn(before, code)

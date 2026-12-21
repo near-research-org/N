@@ -42,7 +42,9 @@ private def axesFile := "Kernel/N.lean"
 
 private def asciiFile := "Standard/String/ASCII.lean"
 private def processFile := "Standard/Process.lean"
-private def standardFiles := ["Standard/Model.lean", "Standard/IO.lean", processFile,
+private def higgsFile := "Standard/Model/Higgs.lean"
+private def photonFile := "Standard/Model/Photon.lean"
+private def standardFiles := ["Standard/Model/Constants.lean", higgsFile, photonFile, "Standard/IO.lean", processFile,
   "Standard/QByte.lean", asciiFile]
 private def defaultFiles := verifierFile :: axesFile :: "Langlands/Calculus.lean" :: "Langlands/Lattice.lean" :: "Langlands/Primes.lean" :: "Langlands/Tensors.lean" :: "Langlands/Trigonometry.lean" :: "Experimental/Hello.lean" :: standardFiles
 
@@ -325,11 +327,16 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
     unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `Standard.IO &&
         !imports[0]!.isMeta do
       errs := errs.push s!"{path}: expected `prelude` followed by `import Standard.IO`"
+  else if file == (← IO.FS.realPath (← resolvePath higgsFile)) ||
+      file == (← IO.FS.realPath (← resolvePath photonFile)) then
+    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `Standard.Model.Constants &&
+        !imports[0]!.isMeta do
+      errs := errs.push s!"{path}: expected `prelude` followed by `import Standard.Model.Constants`"
   else if ← standardFiles.anyM fun f => do return file == (← IO.FS.realPath (← resolvePath f)) then
     unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `N && !imports[0]!.isMeta do
       errs := errs.push s!"{path}: expected `prelude` followed by `import N`"
   else if hdr.raw[0].isNone then
-    let allowed : Array Name := #[`N, `Standard.Model, `Standard.IO, `Standard.Process,
+    let allowed : Array Name := #[`N, `Standard.Model.Constants, `Standard.Model.Higgs, `Standard.Model.Photon, `Standard.IO, `Standard.Process,
       `Standard.QByte, `Standard.String.ASCII, `Langlands.Calculus, `Langlands.Lattice]
     unless !imports.isEmpty && imports.all (fun i => !i.isMeta && allowed.contains i.module) do
       errs := errs.push s!"{path}: expected imports of `N` or audited Standard modules"

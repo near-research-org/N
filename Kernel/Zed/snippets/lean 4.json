@@ -4,20 +4,20 @@
     "body": ["ψ"],
     "description": "Qubit (ψ)"
   },
-  "N: QPair (ψ₂)": {
+  "N: QPair (ψ²)": {
     "prefix": ["psi2", "qpair"],
-    "body": ["ψ₂"],
-    "description": "QPair (ψ₂)"
+    "body": ["ψ²"],
+    "description": "QPair (ψ²)"
   },
-  "N: QNibble (ψ₄)": {
+  "N: QNibble (ψ⁴)": {
     "prefix": ["psi4", "qnibble", "nibble"],
-    "body": ["ψ₄"],
-    "description": "QNibble (ψ₄)"
+    "body": ["ψ⁴"],
+    "description": "QNibble (ψ⁴)"
   },
-  "N: QByte (ψ₈)": {
+  "N: QByte (ψ⁸)": {
     "prefix": ["psi8", "qbyte", "byte"],
-    "body": ["ψ₈"],
-    "description": "QByte (ψ₈)"
+    "body": ["ψ⁸"],
+    "description": "QByte (ψ⁸)"
   },
   "N: ASCII (𝒜)": {
     "prefix": ["ascii", "cala"],

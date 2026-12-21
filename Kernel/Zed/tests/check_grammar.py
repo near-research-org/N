@@ -78,7 +78,7 @@ class IOGrammarTest(unittest.TestCase):
         self.assertEqual(tree.count("(sugar_dyn_step_row"), 3)
 
     def test_model_and_process_declaration(self):
-        for name in ("Model", "Process"):
+        for name in ("Model/Constants", "Model/Higgs", "Model/Photon", "Process"):
             tree = tree_sitter("parse", "--no-ranges", source=SOURCE.parent / f"{name}.lean")
             self.assertNotRegex(tree, r"\b(ERROR|MISSING)\b")
 

@@ -17,8 +17,8 @@ enumerate Nabla    as ∇
        or Static   as ∅
       and Backward as ↺
 
--- Laplacian (∇²): second spatial difference used in waves, heat, and Navier-Stokes.
-structure Nabla  as ∇²
+-- Laplacian (∇₂): second spatial difference used in waves, heat, and Navier-Stokes.
+structure Nabla  as ∇₂
      with First  as ∇
       and Second as ∇
 
@@ -31,11 +31,11 @@ structure Summation  as Σ
 dynamize Summation as  Σ
     with         ─ and ∅ as 0
 
--- 2D surface summation (Σ², discrete Stokes) and 3D volume summation (Σ³, divergence).
-structure Summation as Σ²
+-- 2D surface summation (Σ²₂, discrete Stokes) and 3D volume summation (Σ³₃, divergence).
+structure Summation as Σ²₂
      with Outer     as Σ
       and Inner     as Σ
 
-structure Summation as Σ³
-     with Surface   as Σ²
+structure Summation as Σ³₃
+     with Surface   as Σ²₂
       and Depth     as Σ

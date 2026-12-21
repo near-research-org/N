@@ -118,17 +118,24 @@ syntax ident : sugarAxis
 syntax ident (noWs sugarSup)+ (noWs sugarSub)* : sugarAxis
 /-- Lambda as an axis name. -/
 syntax "λ" : sugarAxis
-/-- Nabla (backward difference / gradient) as an axis name, optionally superscripted (`∇`, `∇²`). -/
-syntax "∇" (noWs sugarSup)* : sugarAxis
+/-- Nabla with optional upper and lower indices (`∇`, `∇₂`, `∇⁰₂`). -/
+syntax "∇" (noWs sugarSup)* (noWs sugarSub)* : sugarAxis
 /-- Integral as an axis name. -/
 syntax "∫" : sugarAxis
-/-- Summation as an axis name, optionally superscripted (`Σ`, `Σ²`, `Σ³`). -/
-syntax "Σ" (noWs sugarSup)* : sugarAxis
+/-- Summation with optional upper and lower indices (`Σ`, `Σ²₂`, `Σ³₃`). -/
+syntax "Σ" (noWs sugarSup)* (noWs sugarSub)* : sugarAxis
+
+/-- Preserve out-of-order indices so the rank checker can diagnose them. -/
+syntax (priority := low) ident (noWs (sugarSup <|> sugarSub))+ : sugarAxis
+/-- Recover malformed nabla indices for the same diagnostic. -/
+syntax (priority := low) "∇" (noWs (sugarSup <|> sugarSub))+ : sugarAxis
+/-- Recover malformed summation indices for the same diagnostic. -/
+syntax (priority := low) "Σ" (noWs (sugarSup <|> sugarSub))+ : sugarAxis
 
 private def indexedName (stx : Lean.Syntax) : Lean.Name :=
   let base := if stx[0].isIdent then stx[0].getId else Lean.Name.mkSimple stx[0].getAtomVal
   let sup := stx[1].getArgs.foldl (fun acc s => acc ++ s[0].getAtomVal) ""
-  let sub := if stx.getNumArgs == 3 then
+  let sub := if stx.getNumArgs >= 3 then
       stx[2].getArgs.foldl (fun acc s => acc ++ s[0].getAtomVal) ""
     else ""
   base.appendAfter (sup ++ sub)
@@ -139,12 +146,12 @@ private def axisId (axis : Lean.TSyntax `sugarAxis) : Lean.Ident :=
   else Lean.mkIdentFrom axis (Lean.Name.mkSimple axis.raw[0].getAtomVal)
 
 /-- Use an indexed symbol or a member such as `ℤ².mk` directly in a term. -/
-syntax:max (name := indexedTerm) ident (noWs sugarSup)+ (noWs "." noWs ident)? : term
+syntax:max (name := indexedTerm) ident (noWs sugarSup)+ (noWs sugarSub)* (noWs "." noWs ident)? : term
 
-/-- Keep the superscripts in the same name component as the base symbol. -/
+/-- Keep both indices in the same name component as the base symbol. -/
 @[macro indexedTerm] def expandIndexed : Lean.Macro := fun stx => do
   let name := indexedName stx
-  let id := if stx[2].isNone then name else name ++ stx[2][1].getId
+  let id := if stx[3].isNone then name else name ++ stx[3][1].getId
   return Lean.mkIdentFrom stx id
 
 /-- Field entry inside a `structure` block: `<FieldName> as <TypeSym>` or bare `<TypeSym>`. -/
@@ -719,10 +726,53 @@ private initialize structureFamilies : SimplePersistentEnvExtension (Name × Nam
   let add := fun (m : NameMap Name) e => m.insert e.1 e.2
   registerSimplePersistentEnvExtension { addEntryFn := add, addImportedFn := mkStateFromImportedEntries add {} }
 
+open Lean in
+/-- Cache each product's free (θ, ε) counts, including products with bare aliases. -/
+private initialize productRanks : SimplePersistentEnvExtension (Name × Nat × Nat)
+    (NameMap (Nat × Nat)) ←
+  let add := fun (m : NameMap (Nat × Nat)) e => m.insert e.1 e.2
+  registerSimplePersistentEnvExtension { addEntryFn := add, addImportedFn := mkStateFromImportedEntries add {} }
+
+open Lean in
+private def freeRank (env : Environment) (layout : Array FieldInfo) : Nat × Nat :=
+  let ranks := productRanks.getState env
+  let selectors := axes.getState env
+  layout.foldl (init := (0, 0)) fun (mem, time) field =>
+    if field.pin.isSome then (mem, time)
+    else
+      match selectors.find? field.owner with
+      | some #[(_, "↑"), (_, "─"), (_, "↓")] => (mem + 1, time)
+      | some #[(_, "↻"), (_, "∅"), (_, "↺")] => (mem, time + 1)
+      | _ =>
+        let (p, q) := ranks.getD field.owner (0, 0)
+        (mem + p, time + q)
+
 open Lean Elab Command in
-private def recordProduct (name : Ident) (fields : Array (Option Ident × Ident))
-    (pins : Array (Option Name)) : CommandElabM Unit := do
-  let key ← resolveGlobalConstNoOverload name
+private def checkRank (symbol : Ident) (rank : Nat × Nat) : CommandElabM Unit := do
+  -- Lean can lex subscript digits into the base identifier itself.
+  let alias := symbol.getId.eraseMacroScopes.getString!
+  let upper := "⁰¹²³⁴⁵⁶⁷⁸⁹".toList
+  let lower := "₀₁₂₃₄₅₆₇₈₉".toList
+  let digits := alias.toList.reverse.takeWhile fun c => upper.contains c || lower.contains c
+  if digits.isEmpty then return
+  let mut mem := 0
+  let mut time := 0
+  let mut seenLower := false
+  for c in digits.reverse do
+    if let some d := upper.idxOf? c then
+      if seenLower then
+        throwErrorAt symbol "malformed rank for '{alias}': write memory superscripts before time subscripts"
+      mem := mem * 10 + d
+    else
+      seenLower := true
+      time := time * 10 + lower.idxOf c
+  unless rank == (mem, time) do
+    throwErrorAt symbol "rank mismatch for '{alias}': structure has {rank.1} memory (θ) and {rank.2} time (ε) free slots, \
+      but the alias specifies ({mem}, {time}). Use superscript {rank.1} and subscript {rank.2}"
+
+open Lean Elab Command in
+private def resolveLayout (fields : Array (Option Ident × Ident))
+    (pins : Array (Option Name)) : CommandElabM (Array FieldInfo) := do
   let mut layout := #[]
   for (label, ty) in fields, i in [:fields.size] do
     let owner ← liftTermElabM do
@@ -730,7 +780,12 @@ private def recordProduct (name : Ident) (fields : Array (Option Ident × Ident)
       return (← Meta.withReducible (Meta.whnf t)).constName?.getD (t.constName?.getD ty.getId)
     let field := label.map (·.getId.toString) |>.getD s!"field{i}"
     layout := layout.push (FieldInfo.mk field owner (pins[i]?.join))
-  modifyEnv fun env => products.addEntry env (key, layout)
+  return layout
+
+open Lean Elab Command in
+private def recordProduct (name : Ident) (layout : Array FieldInfo) (rank : Nat × Nat) : CommandElabM Unit := do
+  let key ← resolveGlobalConstNoOverload name
+  modifyEnv fun env => productRanks.addEntry (products.addEntry env (key, layout)) (key, rank)
 
 open Lean Elab Command in
 /-- A product of structures inherits component constructors. A value glyph
@@ -746,7 +801,7 @@ private def expandStructure (mods : TSyntax `Lean.Parser.Command.declModifiers)
   let env ← getEnv
   let family := ns ++ name.getId
   let overloaded := env.contains family || env.contains (mkPrivateName env family)
-  let (owner, aliasName) := if overloaded then (symbol, none) else (name, aliasName)
+  let (owner, newAlias) := if overloaded then (symbol, none) else (name, aliasName)
   let mut parsed : Array (Option Ident × Ident) := #[]
   let mut pins := #[]
   for f in fields do
@@ -767,13 +822,16 @@ private def expandStructure (mods : TSyntax `Lean.Parser.Command.declModifiers)
       parsed := parsed.push (none, axisId fty)
     | _ => throwErrorAt f "invalid structure field"
     pins := pins.push pin
+  let layout ← resolveLayout parsed pins
+  let rank := freeRank env layout
+  if let some a := aliasName then checkRank a rank
   expandBlock mods fun mods => do
     let defaultDoc ← `(docComment| /-- Pure `Sort 1` continuation-product structure. -/)
     let coupled ← parsed.allM fun (_, ty) => do
       let ctors ← Lean.Macro.resolveGlobalName (ty.getId ++ `mk)
       return ctors.any (fun (_, projections) => projections.isEmpty)
-    mkContProductBlock mods defaultDoc owner aliasName parsed coupled
-  recordProduct owner parsed pins
+    mkContProductBlock mods defaultDoc owner newAlias parsed coupled
+  recordProduct owner layout rank
   if overloaded then
     let key ← resolveGlobalConstNoOverload owner
     let original ← resolveGlobalConstNoOverload name
@@ -821,7 +879,8 @@ elab_rules : command
     expandBlock mods fun mods => do
       let defaultDoc ← `(docComment| /-- Pure `Sort 1` recursive coupling type. -/)
       mkContProductBlock mods defaultDoc name aliasName parsed (emitComponentConstructors := true)
-    recordProduct name parsed #[]
+    let layout ← resolveLayout parsed #[]
+    recordProduct name layout (freeRank (← Lean.getEnv) layout)
 
 -- Enumerations of equal size have definitionally equal selector encodings.
 -- Check names before unfolding selectors, allowing the generated reducible aliases.

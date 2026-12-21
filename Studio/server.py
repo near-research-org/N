@@ -25,7 +25,8 @@ LEAN = ROOT / 'Flake/Lean'
 TEMP = LEAN / '.lake/studio-scratch'
 SCRATCH = STUDIO / 'scratch'
 KERNEL = 'Kernel/N.lean'
-FILES = ('Experimental/Hello.lean', 'Langlands/Calculus.lean', 'Langlands/Lattice.lean', 'Langlands/Primes.lean', 'Langlands/Tensors.lean', 'Langlands/Trigonometry.lean', 'Standard/Model.lean',
+FILES = ('Experimental/Hello.lean', 'Langlands/Calculus.lean', 'Langlands/Lattice.lean', 'Langlands/Primes.lean', 'Langlands/Tensors.lean', 'Langlands/Trigonometry.lean',
+         'Standard/Model/Constants.lean', 'Standard/Model/Higgs.lean', 'Standard/Model/Photon.lean',
          'Standard/IO.lean', 'Standard/Process.lean', 'Standard/QByte.lean',
          'Standard/String/ASCII.lean', KERNEL)
 NAME = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,63}\.lean')

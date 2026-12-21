@@ -82,6 +82,7 @@ private function opening : Prime :=
     (fun (_ : N.Equal Prime ℙ (Prime.mk (↑) (↻))) => ℙ) (N.refl Prime ℙ)
 private function opposite : Prime :=
     (fun (_ : N.Equal Prime ℙ̄ (Prime.mk (↓) (↺))) => ℙ̄) (N.refl Prime ℙ̄)
+private function composite : ζ²₂ := ζ²₂.mk ℙ ℙ̄
 """, audit=True)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
         self.assertIn("all within the allowlist []", result.stdout.decode())
@@ -123,8 +124,10 @@ end Inner
                 self.assertIn("N.Counter", result.stdout.decode())
 
     def test_imported_rotated_dual(self):
-        result = compile_source("""prelude
-import Standard.Model
+        for module in ("Standard.Model.Constants", "Standard.Model.Photon"):
+            with self.subTest(module=module):
+                result = compile_source(f"""prelude
+import {module}
 
 dynamize Spin
     with ─ and ↺
@@ -132,8 +135,9 @@ dynamize Spin
     then ─ and ↺
      and ↓ and ↺
 """)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("redundant dual orbit", result.stdout.decode())
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("redundant dual orbit: already deduced automatically "
+                              "from the forward orbit via N.Counter", result.stdout.decode())
 
     def test_literal_bar_cannot_override_counter(self):
         result = compile_source(SPINS + """
@@ -163,6 +167,73 @@ end Inner
                 self.assertIn("barred alias is deduced automatically from its base name via N.Counter",
                               result.stdout.decode())
 
+    def test_free_axis_ranks(self):
+        result = compile_source(AXES + """
+structure Sample as X⁰ with Origin as ─
+structure Sample as X⁰₀ with Vacuum as ↓ and Pause as ∅
+structure Sample as X² with θ and θ
+structure Sample as X₂ with ε and ε
+structure Sample as X¹₃:
+    Memory as θ
+    First as ε
+    Rest as X₂
+    Fixed as X⁰₀
+
+structure Gradient as ∇⁰₂ with X₂
+structure Total as Σ¹₃ with θ and ε and ∇⁰₂
+private function pair : X₂ := X₂.mk (↻) (↺)
+private function sample : X¹₃ := X¹₃.mk (↑) (∅) pair (X⁰₀.mk (↓) (∅))
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_imported_free_axis_ranks(self):
+        result = compile_source("""prelude
+import Langlands.Lattice
+import Langlands.Calculus
+import Standard.Model.Photon
+import Standard.IO
+import Standard.QByte
+
+structure Bytes as B¹⁴ with QPair and ψ⁴ and QByte
+structure Timed as T₁₀ with ∇₂ and ∇₂ and ∇₂ and ∇₂ and Register and λ
+structure Mixed as M⁵₅ with Photon and Σ³₃
+structure Tensor as 𝒯¹₃ with ℤ and ∇ and ∇ and ∇
+structure Nested as Y²⁰₁₁ with B¹⁴ and M⁵₅ and 𝒯¹₃ and ∇₂ and ℛ
+structure Charged as Z³₂ with Charge and γ
+private function tensor : 𝒯¹₃ := 𝒯¹₃.mk (ℤ.mk (↑)) (↻) (∅) (↺)
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+
+    def test_rank_mismatches(self):
+        for alias, fields, mem, time in (
+            ("ψ₂", "θ and θ", 2, 0),
+            ("∇²", "ε and ε", 0, 2),
+            ("γ¹₁", "σ and Spin", 2, 2),
+            ("X¹₀", "Origin as ─", 0, 0),
+            ("X⁰", "ε", 0, 1),
+            ("X²", "θ and θ and ε", 2, 1),
+            ("X₂", "θ and ε and ε", 1, 2),
+        ):
+            with self.subTest(alias=alias):
+                result = compile_source(f"""prelude
+import Standard.Model.Constants
+
+structure Sample as X with θ
+structure Sample as {alias} with {fields}
+""")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"rank mismatch for '{alias}': structure has {mem} memory (θ) "
+                              f"and {time} time (ε) free slots", result.stdout.decode())
+                self.assertIn(f"superscript {mem} and subscript {time}", result.stdout.decode())
+
+    def test_rank_digit_order(self):
+        for alias in ("X₁¹", "X¹₀¹", "∇₂⁰", "Σ₁¹"):
+            with self.subTest(alias=alias):
+                result = compile_source(AXES + f"structure Sample as {alias} with θ and ε\n")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"malformed rank for '{alias}': write memory superscripts "
+                              "before time subscripts", result.stdout.decode())
+
     def test_structure_overloads(self):
         source = AXES + """
 structure Foo as ℤ
@@ -186,11 +257,11 @@ private function base : N.Product (N.Product ℤ) := ℤ².Base pair
 
     def test_unrelated_overload(self):
         source = SPINS + """
-structure Field as ℱ²
+structure Field as ℱ¹₁
     with Phase as θ
      and Direction as ε
 """
-        for alias in ("ℱ", "ℱ²"):
+        for alias in ("ℱ", "ℱ¹₁"):
             with self.subTest(alias=alias):
                 result = compile_source(source + f"\ndynamize Spin as {alias}\n    with ↑ and ∅\n")
                 self.assertNotEqual(result.returncode, 0)
@@ -393,13 +464,16 @@ private function reverse : ε := ↺
     def test_imported_state_metadata(self):
         # w and g both display ─. Only w advances to r.
         result = compile_source("""prelude
-import Standard.Model
+import Standard.Model.Photon
+
+dynamize Spin as σ
+    with ─ and ∅ as idle
 
 dynamize Field as ℱ
-    with w and H
-    then r and H
-    then g and H
-     and b and H
+    with w and idle
+    then r and idle
+    then g and idle
+     and b and idle
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
 

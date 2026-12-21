@@ -3,7 +3,9 @@
 
 Why this exists:
 - N's Lean 4.37.1 toolchain and `.lake` build artifacts (including `Verifier.olean`,
-  `Sugar.olean`, `N.olean`, `Standard/Model.olean`, `Standard/IO.olean`, `axiomAudit`, and `mathlib`) live inside the `n-dev` Docker
+  `Sugar.olean`, `N.olean`, `Standard/Model/Constants.olean`, `Standard/Model/Higgs.olean`,
+  `Standard/Model/Photon.olean`,
+  `Standard/IO.olean`, `axiomAudit`, and `mathlib`) live inside the `n-dev` Docker
   container at `/workspace/N/Flake/Lean/.lake` (Docker volume `n-workspace`).
 - Running `lake serve --` on the macOS host sees no root `lakefile.toml` or
   `lean-toolchain`, falls back to host elan's default toolchain, and fails with
@@ -264,9 +266,8 @@ def named_cycle(start: tuple[str, str], transitions: Transitions) -> list[str]:
         rows.append(f"{left} and {right}")
 
 
-def blocks(code: list[str]):
+def dynamize_blocks(code: list[str]):
     """Find well-formed headers without requiring a complete Lean document."""
-    transitions: Transitions = {}
     i = 0
     while i < len(code):
         header = DYN_HEADER.fullmatch(code[i])
@@ -277,6 +278,12 @@ def blocks(code: list[str]):
         indent = header[1]
         while i < len(code) and (not code[i] or code[i].startswith((indent + " ", indent + "\t"))):
             i += 1
+        yield header, first, i
+
+
+def blocks(code: list[str], transitions: Transitions):
+    for header, first, i in dynamize_blocks(code):
+        indent = header[1]
         # Infer the component count from the input tuples. This works equally
         # for named/anonymous structure fields, recurse and imported aliases.
         vertical = header["initial"] is None
@@ -320,10 +327,10 @@ def first_pin(code: list[str], first: int) -> str | None:
     return None
 
 
-def cycle_edit(text: str, cursor: int) -> dict | None:
+def cycle_edit(text: str, cursor: int, imported: Transitions | None = None) -> dict | None:
     lines = text.splitlines()
     code = list(code_lines(lines))
-    for first, anchor, stop, indent, initial, vertical, named in blocks(code):
+    for first, anchor, stop, indent, initial, vertical, named in blocks(code, imported or {}):
         if not first <= cursor < stop:
             continue
         last = max(i for i in range(first, stop) if code[i])
@@ -389,7 +396,7 @@ def cycle_edit(text: str, cursor: int) -> dict | None:
     return None
 
 
-def code_actions(text: str, params: dict) -> list[dict]:
+def code_actions(text: str, params: dict, imported: Transitions) -> list[dict]:
     only = params.get("context", {}).get("only")
     kind = "quickfix"
     if only and kind not in only:
@@ -397,7 +404,7 @@ def code_actions(text: str, params: dict) -> list[dict]:
             return []
         kind = "refactor"
     cursor = params.get("range", {}).get("start", {}).get("line", -1)
-    edit = cycle_edit(text, cursor)
+    edit = cycle_edit(text, cursor, imported)
     if edit is None:
         return []
     uri = params["textDocument"]["uri"]
@@ -465,6 +472,23 @@ class BridgeState:
                 return None
         return None
 
+    def _imported_transitions(self, text: str) -> Transitions:
+        """Read named cycles from direct Standard imports, preferring open buffers."""
+        transitions: Transitions = {}
+        code = list(code_lines(text.splitlines()))
+        for line in code[:header_line_count(code)]:
+            match = re.fullmatch(r"import\s+(Standard(?:\.\w+)+)", line.strip())
+            if not match:
+                continue
+            path = pathlib.Path(self.host_root, *match[1].split(".")).with_suffix(".lean")
+            source = self._get_doc_text(path.as_uri())
+            if source:
+                lines = list(code_lines(source.splitlines()))
+                for header, first, stop in dynamize_blocks(lines):
+                    if header["initial"] is None:
+                        record_cycle(lines[first + 1:stop], transitions)
+        return transitions
+
     def on_server_message(self, obj: Any) -> Any:
         if not isinstance(obj, dict) or "id" not in obj or "method" in obj:
             return obj
@@ -496,7 +520,7 @@ class BridgeState:
                 with self.lock:
                     current = self.docs.get(uri)
                 if current == snapshot:
-                    local = code_actions(snapshot, params)
+                    local = code_actions(snapshot, params, self._imported_transitions(snapshot))
             obj["result"] = [*local, *existing]
             return obj
         if host_uri is None or "result" not in obj:

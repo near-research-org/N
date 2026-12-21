@@ -16,7 +16,8 @@ ROOT = STUDIO.parent
 TEMP = ROOT / 'Flake/Lean/.lake/studio-scratch'
 HELLO = 'Experimental/Hello.lean'
 TRIG = 'Langlands/Trigonometry.lean'
-EXPECTED = [HELLO, 'Langlands/Calculus.lean', 'Langlands/Lattice.lean', 'Langlands/Primes.lean', 'Langlands/Tensors.lean', TRIG, 'Standard/Model.lean', 'Standard/IO.lean', 'Standard/Process.lean',
+EXPECTED = [HELLO, 'Langlands/Calculus.lean', 'Langlands/Lattice.lean', 'Langlands/Primes.lean', 'Langlands/Tensors.lean', TRIG,
+            'Standard/Model/Constants.lean', 'Standard/Model/Higgs.lean', 'Standard/Model/Photon.lean', 'Standard/IO.lean', 'Standard/Process.lean',
             'Standard/QByte.lean', 'Standard/String/ASCII.lean', 'Kernel/N.lean']
 
 

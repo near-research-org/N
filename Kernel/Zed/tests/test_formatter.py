@@ -52,13 +52,14 @@ class FormatterTest(unittest.TestCase):
         snippets = json.loads((FORMATTER.parents[1] / "snippets/lean 4.json").read_text())
         by_prefix = {prefix: s["body"] for s in snippets.values() for prefix in s["prefix"]}
         for prefix, symbol in (("mu", "μ"), ("lambda", "λ"), ("reg", "ℛ"), ("calr", "ℛ"),
-                               ("psi", "ψ"), ("psi2", "ψ₂"), ("psi4", "ψ₄"), ("psi8", "ψ₈"),
-                               ("bit", "ψ"), ("byte", "ψ₈"), ("ascii", "𝒜"), ("space", "␣")):
+                               ("psi", "ψ"), ("psi2", "ψ²"), ("psi4", "ψ⁴"), ("psi8", "ψ⁸"),
+                               ("bit", "ψ"), ("byte", "ψ⁸"), ("ascii", "𝒜"), ("space", "␣")):
             self.assertEqual(by_prefix[prefix], [symbol])
 
     def test_kernel_files(self):
         for name in ("Kernel/Verifier.lean", "Kernel/Sugar.lean", "Kernel/N.lean",
-                     "Kernel/Compiler.lean", "Standard/Model.lean"):
+                     "Kernel/Compiler.lean", "Standard/Model/Constants.lean",
+                     "Standard/Model/Higgs.lean", "Standard/Model/Photon.lean"):
             with self.subTest(name=name):
                 source = (FORMATTER.parents[3] / name).read_text()
                 self.check_format(source, source)

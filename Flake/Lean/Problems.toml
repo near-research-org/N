@@ -1,6 +1,6 @@
 # Keep the Mathlib manifest and downloads in the Docker volume.
 # With a custom Git directory, clear GIT_DIR and GIT_WORK_TREE for Lake.
-# N supplies Verifier, Sugar, N, Standard.{Model,IO,Process,QByte,String.ASCII}, Langlands.Trigonometry to the language server.
+# N supplies Verifier, Sugar, N, Standard.{Model.Constants,Model.Higgs,Model.Photon,IO,Process,QByte,String.ASCII}, Langlands.Trigonometry to the language server.
 name = "Problems"
 srcDir = "../../.."
 packagesDir = "packages"

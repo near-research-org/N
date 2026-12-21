@@ -1,13 +1,13 @@
 export const keywords = 'enumerate structure dynamize with then or and as prelude import'.split(' ')
 const reserved = new Set([...keywords, 'module', 'public', 'meta', 'encode', 'function', 'recurse', 'type'])
-const symbols = new Set('θ ε σ γ ℱ μ λ ℛ ψ ψ₂ ψ₄ ψ₈ 𝒜 ω 𝕊 Δ ∇ ∫ Σ'.split(' '))
+const symbols = new Set('θ ε σ γ ℱ μ λ ℛ ψ ψ² ψ⁴ ψ⁸ 𝒜 ω 𝕊 Δ ∇ ∫ Σ'.split(' '))
 const escape = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 export {escape}
 const paint = (s, cls) => cls ? `<span class="${cls}">${escape(s)}</span>` : escape(s)
 
 function color(token, kind, field) {
   if (reserved.has(token)) return 'kw'
-  if (symbols.has(token) || token.includes('\u0304') || /^[\p{Script=Greek}\u2100-\u214F\u2200-\u22FF\u{1D400}-\u{1D7FF}][₀-₉⁰-⁹⁺⁻ⁿⁱᵢ]*$/u.test(token)) return 'sym'
+  if (symbols.has(token) || token.includes('\u0304') || /^[\p{Script=Greek}\u2100-\u214F\u2200-\u22FF\u{1D400}-\u{1D7FF}][₀-₉⁰¹²³⁴-⁹⁺⁻ⁿⁱᵢ]*$/u.test(token)) return 'sym'
   if (field) return 'blue'
   if (kind === 'dynamize' || /^[↑─↓↻∅↺␣]+$/u.test(token)) return 'val'
   if (/^\p{Lu}/u.test(token)) return 'type'

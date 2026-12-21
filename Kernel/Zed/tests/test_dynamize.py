@@ -105,7 +105,9 @@ class DynamizeTest(unittest.TestCase):
                           ("Standard/IO.lean", 1), ("Standard/Process.lean", 1),
                           ("Langlands/Lattice.lean", 1), ("Langlands/Trigonometry.lean", 1),
                           ("Standard/QByte.lean", 2), ("Standard/String/ASCII.lean", 1),
-                          ("Experimental/Hello.lean", 2), ("Standard/Model.lean", 1)):
+                          ("Experimental/Hello.lean", 2),
+                          ("Standard/Model/Constants.lean", 1), ("Standard/Model/Higgs.lean", 1),
+                          ("Standard/Model/Photon.lean", 1)):
             path = ZED.parents[1] / name
             doc = {"uri": path.as_uri()}
             text = path.read_text()
@@ -117,7 +119,7 @@ class DynamizeTest(unittest.TestCase):
             folds = self.request("textDocument/foldingRange", textDocument=doc)
             self.assertEqual([f for f in folds if f.get("kind") == "imports"],
                              [{"startLine": 0, "endLine": end, "kind": "imports"}], name)
-            if name == "Standard/Model.lean":
+            if name == "Standard/Model/Photon.lean":
                 # Remove each Photon tail in the open buffer. The quick fix must
                 # restore the cycle or halt exactly, including column alignment.
                 self.send(method="textDocument/didClose", params={"textDocument": self.doc})

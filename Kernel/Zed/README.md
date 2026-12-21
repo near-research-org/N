@@ -15,16 +15,20 @@ public import Verifier
 public meta import Sugar
 ```
 
-`Standard/Model.lean` defines Spin, Field, Photon and the checked traces. Its entire header is
+An indexed `structure` alias counts free Memory (`θ`) slots in superscript and free Time (`ε`) slots in subscript. Nested products add their counts and pinned fields contribute zero. An omitted index means zero, so `ψ²` has two Memory slots and `∇₂` has two Time slots. Write both indices in that order for mixed products such as `Σ²₂`. A bare alias leaves the rank unconstrained.
+
+`Standard/Model/Constants.lean` defines the shared Standard Model constants (`Charge`, `Helicity`, `Spin`, `Field`, and Planck units `ℓ¹₀`, `t⁰₁`, `c¹₁`, `ℏ¹₁`/`h`, `E¹₁`, `p¹₁`, `m¹₁`). It starts with
 
 ```lean
 prelude
 import N
 ```
 
-`Standard/IO.lean` uses the same header. Memory (`μ`) and Compute (`λ`) reuse the selector glyphs. In `structure Register as ℛ`, `Memory as ↓` pins the first field to `Memory.Ephemeral`. Each row checks that pin and advances Compute through `↻ ∅ ↺ ∅`. The last tick returns to `↻`.
+`Standard/Model/Higgs.lean` and `Standard/Model/Photon.lean` start with `prelude` and `import Standard.Model.Constants`. Higgs defines the pinned scalar (`ℋ⁰₀`) and static Higgs state `H`; Photon defines `γ` and checks the photon cycle and cancellation using the imported Spin states.
 
-`Standard/QByte.lean` groups ternary selectors into QPair, QNibble and QByte (`ψ₈`), high half first. Its `module` header publicly imports `N`. The bitwise operations lift `N.Counter` and `N.combine` through each pair.
+`Standard/IO.lean` uses the same header as Spin. Memory (`μ`) and Compute (`λ`) reuse the selector glyphs. In `structure Register as ℛ`, `Memory as ↓` pins the first field to `Memory.Ephemeral`. Each row checks that pin and advances Compute through `↻ ∅ ↺ ∅`. The last tick returns to `↻`.
+
+`Standard/QByte.lean` groups ternary selectors into QPair (`ψ²`), QNibble (`ψ⁴`) and QByte (`ψ⁸`), high half first. Its `module` header publicly imports `N`. The bitwise operations lift `N.Counter` and `N.combine` through each pair.
 
 `Standard/String/ASCII.lean` imports `Standard.QByte`. The `encode ASCII as 𝒜` river names each character and supplies eight collapsed qubits (`↑` or `↓`), most significant first. Use `␣` for `ASCII.Space` and escaped identifiers such as `«!»` for punctuation. Each entry produces a QByte and a proof that it reduces to its code point. The C backend reads those nested constructors from the replayed module and checks all 128 bytes before emitting the table.
 
@@ -41,7 +45,7 @@ Any two-field structure with a polarity axis (`↑ ─ ↓`) followed by an unpi
 
 The words must match exactly. The first neutral segment includes the arrow column, each `␣` takes a single bar, and each later segment matches its word. The arrow is a direction marker. Only payload characters and spaces occupy QBytes. Kernel equality witnesses check cancellation to eight neutral qubits per character and recovery of the positive sequence by inverting the dual.
 
-Lean 4.37.1 also accepts a `module` client of `N`. A file importing the non-module `Standard.Model` must itself omit `module`.
+Lean 4.37.1 also accepts a `module` client of `N`. A file importing `Standard.Model.Constants`, `Standard.Model.Higgs`, or `Standard.Model.Photon` must itself omit `module`.
 
 ## What's Included
 
@@ -68,11 +72,11 @@ Lean 4.37.1 also accepts a `module` client of `N`. A file importing the non-modu
    - Auto-indents immediately when pressing Enter after trailing `:` or `:=` on block and declaration headers (`config.toml` `increase_indent_pattern` + `indents.scm`).
 2. **Docker Lean LSP bridge (`Kernel/Zed/bin/lean-lsp-docker.py` + `.zed/settings.json`)**
    - Routes `lean4-lsp` for this workspace into `docker exec -i n-dev` (`Lean 4.37.1` + `Flake/Lean/.lake` volume) using `Problems.toml` (which requires both `N` and `mathlib`), rewriting `file://` URIs and paths bidirectionally between the macOS host and `/workspace/N`.
-   - `bin/lake-zed.sh` routes file workers to the same workspace. For Kernel files and Standard files it expands the core Lake source root to its canonical Docker path in a temporary TOML file. This lets Lake match the modules and apply the `linter.defProp` exception only to `Verifier`. `N` and `Standard.{Model,IO,Process,QByte,String.ASCII}` run with `linter.defProp = true`.
+   - `bin/lake-zed.sh` routes file workers to the same workspace. For Kernel files and Standard files it expands the core Lake source root to its canonical Docker path in a temporary TOML file. This lets Lake match the modules and apply the `linter.defProp` exception only to `Verifier`. `N` and `Standard.{Model.Higgs,Model.Spin,Model.QED,IO,Process,QByte,String.ASCII}` run with `linter.defProp = true`.
    - Seeds `/tmp/n-zoneinfo/UTC` inside `n-dev` with `TZDIR=/tmp/n-zoneinfo TZ=UTC` so Lean 4.37.1's watchdog does not crash on missing `/etc/localtime`.
    - Enables `"document_folding_ranges": "on"` for `"Lean 4"` in `.zed/settings.json` and replaces Lean's partial `imports` fold with an exact `0..last_header_line` (`kind: "imports"`) folding range for the complete header of each module.
    - Inlay hints are disabled. Coupled rows can show an explicit observation such as `as ─ and ∅`.
-   - On a header or step, use **Cmd+.** and select **Dynamize: autofill cycle until closure or halt**. The edit regenerates steps from the header or first vertical row, retaining comments and explicit observations. It adds three rows for a four-phase cycle or one for direct cancellation, and offers no edit at a fixed point. It reads named successors from earlier closed blocks in the current buffer, including unsaved edits. It tracks both neutral crossings separately and uses a four-phase cycle for legacy arrows. Lean checks the resulting field types and closure or halt.
+   - On a header or step, use **Cmd+.** and select **Dynamize: autofill cycle until closure or halt**. The edit regenerates steps from the header or first vertical row, retaining comments and explicit observations. It adds three rows for a four-phase cycle or one for direct cancellation, and offers no edit at a fixed point. It reads named successors from earlier closed blocks in the current buffer and directly imported Standard files. Open buffers take precedence over saved files. It tracks both neutral crossings separately and uses a four-phase cycle for legacy arrows. Lean checks the resulting field types and closure or halt.
 3. **Unicode symbol snippets (`Kernel/Zed/snippets/lean 4.json`)**
    - Symlinked to `~/.config/zed/snippets/lean 4.json` (Zed resolves per-language snippets by lowercase language name: `"Lean 4"` -> `lean 4.json`).
    - Use `mu` for `μ`, `lambda` for `λ`, and `reg` or `calr` for `ℛ`.
@@ -96,10 +100,10 @@ docker exec -w /workspace/N/Flake/Lean n-dev env -u GIT_DIR -u GIT_WORK_TREE \
   sh -ec 'lake build && lake lint && lake test'
 env -u GIT_DIR -u GIT_WORK_TREE python3 -B -m unittest discover -v -s Kernel/Zed/tests
 # On the Zed host after building the grammar cache
-env -u GIT_DIR -u GIT_WORK_TREE python3 -B Kernel/Zed/tests/check_grammar.py -v
+env -u GIT_DIR -u GIT_WORK_TREE python3 -B Kernel/Zed/grammar/check_grammar.py -v
 ```
 
-`lake build` builds `Verifier`, `Sugar`, `N`, all five audited Standard modules, `Langlands.Lattice`, `Langlands.Trigonometry`, `Experimental.Hello`, `nLint` and `nCompile`. Both `lake lint` and `lake test` check `Verifier`, `N`, `Langlands.Lattice`, `Langlands.Trigonometry`, `Experimental.Hello` and `Standard.{Model,IO,Process,QByte,String.ASCII}`. The test driver calls `axiom-audit --allow=` separately for each module because the auditor filters declarations by a single root. The Python suite checks formatting, valid and invalid traces, and imported state metadata. Its JSON-RPC harness opens all twelve files through the bridge, waits for Lean diagnostics, checks header folds, and restores both Photon traces with the Cmd+. code action in memory. The suite also runs directly in `n-dev` if Python 3 is available there.
+`lake build` builds the kernel, Standard, Langlands, Experimental, `nLint` and `nCompile`. Both `lake lint` and `lake test` check 15 modules including `Verifier`, `N`, all seven Standard modules, all five Langlands modules and `Experimental.Hello`. The test driver calls `axiom-audit --allow=` separately for each module because the auditor filters declarations by a single root. The Python suite checks formatting, indexed structure ranks, valid and invalid traces, and imported state metadata. Its JSON-RPC harness opens 13 workspace files through the bridge, waits for Lean diagnostics, checks header folds, and restores both Photon traces with the Cmd+. code action in memory. The suite also runs directly in `n-dev` if Python 3 is available there.
 
 ## Running a verified river as C11
 
@@ -108,16 +112,18 @@ From `Flake/Lean` in a prepared Lake workspace, run the following commands. The 
 ```sh
 lake build
 lake exe nCompile Experimental.Hello --out /tmp/hello.c
-lake exe nCompile Standard.Model --out /tmp/standard_model.c
+lake exe nCompile Standard.Model.Constants --out /tmp/constants.c
+lake exe nCompile Standard.Model.Higgs --out /tmp/higgs.c
+lake exe nCompile Standard.Model.Photon --out /tmp/photon.c
 lake exe nCompile Standard.IO --out /tmp/standard_io.c
-for program in /tmp/standard_model /tmp/standard_io /tmp/hello; do
+for program in /tmp/constants /tmp/higgs /tmp/photon /tmp/standard_io /tmp/hello; do
   clang -std=c11 -O2 -Wall -Wextra -Werror "$program.c" -o "$program" && "$program"
 done
 ```
 
 `Compiler` reads the built module and imported river metadata without running module initializers. It replays the verifier and river definitions in an empty Lean kernel before writing C. Run `lake build` again after source edits. As with Lean itself, use trusted build artifacts from the same toolchain.
 
-Only traces and reversible transactions defined by the target module run. Imported definitions remain available for checking and resolving state names. For Hello, C checks each positive, neutral and dual qubit and reconstructs the output from the dual before writing exactly `Hello world` to stdout. A phase counter distinguishes the two neutral crossings. Each runner computes the next phase, compares all fields and phases against the witness, and checks the final return or static result. A mismatch writes the witness name to stderr and exits with status 1. The Python tests compile the emitted C with host Clang and exercise both successful traces and deliberately broken transitions.
+Only traces and reversible transactions defined by the target module run. Spin prints its forward and counter traces. Higgs prints the static trace. QED prints only the three Photon traces. Imported definitions remain available for checking and resolving state names. For Hello, C checks each positive, neutral and dual qubit and reconstructs the output from the dual before writing exactly `Hello world` to stdout. A phase counter distinguishes the two neutral crossings. Each runner computes the next phase, compares all fields and phases against the witness, and checks the final return or static result. A mismatch writes the witness name to stderr and exits with status 1. The Python tests compile the emitted C with host Clang and exercise both successful traces and deliberately broken transitions.
 
 ## Balanced enumeration checks
 
@@ -127,7 +133,7 @@ Each ternary variant has a transparent `.counter` proof. For example, `Evolution
 
 ## Header Folding & Auto-Fold Note
 
-- The line 1 chevron folds lines 1–2 in `Verifier.lean`, `Model.lean` and `IO.lean`, lines 1–3 in `Compiler.lean`, `QByte.lean` and `Hello.lean`, lines 1–4 in `N.lean`, and lines 1–5 in `Sugar.lean`.
+- The line 1 chevron folds lines 1–2 in `Verifier.lean`, `Spin.lean`, `QED.lean` and `IO.lean`, lines 1–3 in `Compiler.lean`, `QByte.lean` and `Hello.lean`, lines 1–4 in `N.lean`, and lines 1–5 in `Sugar.lean`.
 - **Auto-folding on first open:** Zed does not currently have a native setting to auto-fold imports or header blocks on first file open (`auto_fold_dirs` applies only to the project/outline panels). However, Zed's default `"restore_on_file_reopen": true` automatically remembers your folded header per file once collapsed (`Cmd+Option+[` on line 1 or clicking the line 1 chevron).
 
 ## Why the grammar is patched
