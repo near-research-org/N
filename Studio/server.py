@@ -24,14 +24,18 @@ ROOT = STUDIO.parent
 LEAN = ROOT / 'Flake/Lean'
 TEMP = LEAN / '.lake/studio-scratch'
 SCRATCH = STUDIO / 'scratch'
-KERNEL = 'Kernel/N.lean'
-FILES = ('Experimental/Hello.lean', 'Langlands/Calculus.lean', 'Langlands/Lattice.lean', 'Langlands/Primes.lean', 'Langlands/Tensors.lean', 'Langlands/Trigonometry.lean',
-         'Standard/Model/Constants.lean', 'Standard/Model/Higgs.lean', 'Standard/Model/Photon.lean',
-         'Standard/IO.lean', 'Standard/Process.lean', 'Standard/QByte.lean',
-         'Standard/String/ASCII.lean', KERNEL)
+KERNEL = 'N/Primes.lean'
+FILES = (
+    'Experimental/Hello.lean', 'Experimental/UNSAT.lean',
+    'Langlands/Tensors.lean', 'Langlands/Lattice.lean', 'Langlands/Calculus.lean',
+    'Langlands/Trigonometry.lean', 'Langlands/Primes.lean', 'Langlands/Lagrangian.lean',
+    'StandardModel/Constants.lean', 'StandardModel/Higgs.lean', 'StandardModel/Photon.lean',
+    'ComputerScience/IO.lean', 'ComputerScience/Process.lean', 'ComputerScience/QByte.lean',
+    'ComputerScience/String/ASCII.lean', KERNEL,
+)
 NAME = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,63}\.lean')
 STARTER = """prelude
-import N
+import N.Primes
 
 structure Wave      as σ
      with Amplitude as θ
@@ -345,10 +349,10 @@ def verify(code, submit, stem, prefix):
     if not kernel:
         if module:
             client = code[:start] + re.sub(
-                r'^(module\s+prelude\s+)(?:public\s+)?import\s+N\b',
-                lambda m: m[1].replace('module', '      ') + 'import N', code[start:], count=1)
+                r'^(module\s+prelude\s+)(?:public\s+)?import\s+N\.Primes\b',
+                lambda m: m[1].replace('module', '      ') + 'import N.Primes', code[start:], count=1)
             if client == code:
-                result['diagnostics'] = [diagnostic('Expected a module with prelude and import N')]
+                result['diagnostics'] = [diagnostic('Expected a module with prelude and import N.Primes')]
                 result['lintErrors'] = [result['diagnostics'][0]['message']]
                 return result
             submit(client)
@@ -535,7 +539,7 @@ class Handler(BaseHTTPRequestHandler):
             source(body['path'])
         with JOBS:
             if route == '/api/format':
-                fmt = command(['python3', '-B', str(ROOT / 'Kernel/Zed/bin/n-fmt.py')], 5, input=code)
+                fmt = command(['python3', '-B', str(ROOT / 'N/Zed/bin/n-fmt.py')], 5, input=code)
                 return dict(ok=False, error=messages(fmt), code=code) if fmt.returncode else dict(ok=True, code=fmt.stdout)
             return pipeline(code, route == '/api/run')
 

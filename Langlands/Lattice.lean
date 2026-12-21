@@ -1,11 +1,8 @@
 prelude
-import N
-
-structure Integers as ℤ⁰
-     with Origin   as ─
+import Langlands.Tensors
 
 structure Integers as ℤ
-     with Axis     as θ
+     with Axis     as 𝒰
 
 structure Integers as ℤ²
      with Base     as ℤ

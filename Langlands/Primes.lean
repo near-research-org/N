@@ -1,41 +1,27 @@
 prelude
-import N
+import Langlands.Tensors
 
-structure Prime
-     with Memory as θ
-      and Time   as ε
-
-dynamize Prime as  ℙ
-    with     ↑ and ↻
-    then     ─ and ↻
-    then     ↓ and ↻
-     and     ─ and ↻
-
-dynamize Prime
-    with     ─ and ∅
-
-structure Composite as ζ¹₀
+structure Composite as ζ¹
      with Memory    as θ
 
-structure Composite as ζ⁰₁
+structure Composite as ζ₁
      with Time      as ε
 
-structure Composite as ζ¹₁
-     with Memory    as θ
-      and Time      as ε
+structure Composite as ζ₁¹
+     with Factor    as ℙ
 
-structure Composite as ζ²₀
+structure Composite as ζ²
      with First     as θ
       and Second    as θ
 
-structure Composite as ζ⁰₂
+structure Composite as ζ₂
      with First     as ε
       and Second    as ε
 
-structure Composite as ζ²₂
-     with First     as Prime
-      and Second    as Prime
+structure Composite as ζ₂²
+     with First     as ℙ
+      and Second    as ℙ
 
-dynamize Composite as  ζ²₂
-    with         ℙ and ℙ̄
+dynamize Composite as  ζ₂²
+    with         π and π̄
      and         ─ and ∅

@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import re
 import signal
 import subprocess
 import sys
@@ -16,9 +17,14 @@ ROOT = STUDIO.parent
 TEMP = ROOT / 'Flake/Lean/.lake/studio-scratch'
 HELLO = 'Experimental/Hello.lean'
 TRIG = 'Langlands/Trigonometry.lean'
-EXPECTED = [HELLO, 'Langlands/Calculus.lean', 'Langlands/Lattice.lean', 'Langlands/Primes.lean', 'Langlands/Tensors.lean', TRIG,
-            'Standard/Model/Constants.lean', 'Standard/Model/Higgs.lean', 'Standard/Model/Photon.lean', 'Standard/IO.lean', 'Standard/Process.lean',
-            'Standard/QByte.lean', 'Standard/String/ASCII.lean', 'Kernel/N.lean']
+EXPECTED = [
+    HELLO, 'Experimental/UNSAT.lean',
+    'Langlands/Tensors.lean', 'Langlands/Lattice.lean', 'Langlands/Calculus.lean',
+    TRIG, 'Langlands/Primes.lean', 'Langlands/Lagrangian.lean',
+    'StandardModel/Constants.lean', 'StandardModel/Higgs.lean', 'StandardModel/Photon.lean',
+    'ComputerScience/IO.lean', 'ComputerScience/Process.lean', 'ComputerScience/QByte.lean',
+    'ComputerScience/String/ASCII.lean', 'N/Primes.lean',
+]
 
 
 def snapshot():
@@ -92,15 +98,20 @@ class StudioTests(unittest.TestCase):
         self.assertEqual([f['path'] for f in files if f['group'] != 'Scratch'], EXPECTED)
         for path in EXPECTED:
             self.assertEqual(self.file(path), dict(path=path, content=(ROOT / path).read_text(),
-                                                   readonly=path == 'Kernel/N.lean'))
-        for path in ['../Flake/Git/config', 'Studio/scratch/../../Kernel/N.lean',
-                     'Kernel/Verifier.lean', '/etc/passwd', 'Studio/scratch/.lean']:
+                                                   readonly=path == 'N/Primes.lean'))
+        for path in ['../Flake/Git/config', 'Studio/scratch/../../N/Primes.lean',
+                     'N/Verifier.lean', '/etc/passwd', 'Studio/scratch/.lean']:
             self.file(path, 403)
             self.request('/api/save', dict(path=path, content='denied'), 403)
-        self.request('/api/save', dict(path='Kernel/N.lean', content='denied'), 403)
+        self.request('/api/save', dict(path='N/Primes.lean', content='denied'), 403)
         self.request('/api/new', dict(name='../Bad'), 400)
         self.request('/api/format', dict(code=''), 403, Origin='https://example.org')
         self.request('/../server.py', status=403)
+
+    def test_domain_routes(self):
+        for route in ['/ComputerScience/IO', '/ComputerScience/String/ASCII', '/StandardModel/Constants']:
+            with self.subTest(route=route):
+                self.assertIn(b'N Studio', self.request(route))
 
     def test_scratch(self):
         name = 'Test' + uuid4().hex
@@ -108,7 +119,7 @@ class StudioTests(unittest.TestCase):
         new = self.request('/api/new', dict(name=name))
         self.addCleanup((ROOT / path).unlink, missing_ok=True)
         self.assertEqual(new['path'], path)
-        self.assertTrue(new['content'].startswith('prelude\nimport N\n'))
+        self.assertTrue(new['content'].startswith('prelude\nimport N.Primes\n'))
         self.assertEqual(new['content'].count(' as cos\n'), 1)
         self.verified('verify', path)
         self.assertIn(path, [entry['path'] for entry in self.request('/api/files')])
@@ -118,13 +129,13 @@ class StudioTests(unittest.TestCase):
         self.request('/api/save', dict(path=path, content=updated, original=new['content']))
         self.assertEqual(self.file(path)['content'], updated)
         link = STUDIO / 'scratch' / ('Link' + name + '.lean')
-        link.symlink_to(ROOT / 'Kernel/N.lean')
+        link.symlink_to(ROOT / 'N/Primes.lean')
         self.addCleanup(link.unlink)
         self.file(str(link.relative_to(ROOT)), 403)
 
     def test_format(self):
         messy = """prelude
-import N
+import N.Primes
 
 dynamize Wave as σ
 with ↑ and ↻ as cos
@@ -135,7 +146,7 @@ and ─ and ↻ as sin'
         result = self.request('/api/format', dict(code=messy))
         self.assertTrue(result['ok'])
         self.assertEqual(result['code'], """prelude
-import N
+import N.Primes
 
 dynamize Wave as  σ
     with    ↑ and ↻ as cos
@@ -157,8 +168,37 @@ dynamize Wave as  σ
             with self.subTest(path=path):
                 self.verified('verify', path)
 
+    def test_rank_symbols(self):
+        aliases = ['γ₂²', 'ℱ₂²', '𝕊₂²', 'Σ₂²', 'Σ₃³', '∇₂', '𝒯₃¹', 'ζ₂²']
+        app = self.request('/app.js').decode()
+        for alias in aliases:
+            self.assertIn(f"['{alias}',", app)
+        aliases += ['ℤ¹⁰', 'ℤ²⁰', 'X₁₀²⁰']
+        script = """
+import {parse} from './public/language.js'
+const names = JSON.parse(process.argv[1])
+const {blocks, html} = parse(names.map(name => 'structure Sample as ' + name).join('\\n'))
+console.log(JSON.stringify([blocks.map(b => b.symbol), html]))
+"""
+        blocks, html = json.loads(subprocess.check_output(
+            ['node', '--input-type=module', '-e', script, json.dumps(aliases)], cwd=STUDIO, text=True))
+        self.assertEqual(blocks, aliases)
+        for alias in aliases:
+            self.assertIn('<span class="sym ', html)
+            plain = re.sub(r'<[^>]+>', '', html)
+            self.assertIn(alias, plain)
+
+    def test_rank_diagnostics(self):
+        for alias, message in [('γ', "Expected 'γ₂²'"), ('γ²₂', 'write time subscripts before'),
+                               ('γ₀²', 'zero rank index is forbidden')]:
+            with self.subTest(alias=alias):
+                code = f'prelude\nimport StandardModel.Constants\n\nstructure Photon as {alias} with σ and σ\n'
+                result = self.request('/api/verify', dict(code=code))
+                self.assertFalse(result['leanOk'])
+                self.assertIn(message, result['diagnostics'][0]['message'])
+
     def test_invalid(self):
-        broken = 'prelude\nimport N\n\nenumerate Broken\n with Red as ↑\n or Blue as ↓\n'
+        broken = 'prelude\nimport N.Primes\n\nenumerate Broken\n with Red as ↑\n and Blue as ↓\n'
         mismatch = self.file(HELLO)['content'].replace('↓Hello', '↓Hallo')
         for code, lint, line in [(broken, False, 4), (mismatch, True, 8)]:
             result = self.request('/api/verify', dict(code=code))
@@ -175,7 +215,7 @@ dynamize Wave as  σ
         self.assertIsNone(result['exitCode'])
 
     def test_lint_gate(self):
-        for header in ['prelude\nimport N', '/- Header -/\nmodule\nprelude\npublic import N']:
+        for header in ['prelude\nimport N.Primes', '/- Header -/\nmodule\nprelude\npublic import N.Primes']:
             result = self.request('/api/run', dict(code=header + '\n#check N\n'))
             self.assertFalse(result['lintOk'])
             self.assertFalse(result['leanOk'])

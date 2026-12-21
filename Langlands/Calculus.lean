@@ -1,11 +1,11 @@
 prelude
-import N
+import Langlands.Tensors
 
 -- Finite (discrete) calculus: forward difference (Δ), gradient/step (∇), and summation (Σ).
 enumerate Derivative as Δ
      with Increasing as ↑
        or Stationary as ─
-      and Decreasing as ↓
+       or Decreasing as ↓
 
 -- Second discrete derivative / curvature (Δ²).
 structure Derivative as Δ²
@@ -15,7 +15,7 @@ structure Derivative as Δ²
 enumerate Nabla    as ∇
      with Forward  as ↻
        or Static   as ∅
-      and Backward as ↺
+       or Backward as ↺
 
 -- Laplacian (∇₂): second spatial difference used in waves, heat, and Navier-Stokes.
 structure Nabla  as ∇₂
@@ -31,11 +31,11 @@ structure Summation  as Σ
 dynamize Summation as  Σ
     with         ─ and ∅ as 0
 
--- 2D surface summation (Σ²₂, discrete Stokes) and 3D volume summation (Σ³₃, divergence).
-structure Summation as Σ²₂
+-- 2D surface summation (Σ₂², discrete Stokes) and 3D volume summation (Σ₃³, divergence).
+structure Summation as Σ₂²
      with Outer     as Σ
       and Inner     as Σ
 
-structure Summation as Σ³₃
-     with Surface   as Σ²₂
+structure Summation as Σ₃³
+     with Surface   as Σ₂²
       and Depth     as Σ

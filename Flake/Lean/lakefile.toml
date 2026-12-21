@@ -1,11 +1,17 @@
 name = "N"
 srcDir = "../.."
-defaultTargets = ["N", "Standard", "Langlands", "Experimental", "nLint", "nCompile"]
+defaultTargets = ["N", "ComputerScience", "StandardModel", "Langlands", "Experimental", "nLint", "nCompile"]
 moreLeanArgs = ["--trust=0"]
 lintDriver = "nLint"
 
 testDriver = "nAudit"
-testDriverArgs = ["Verifier", "N", "Standard.Model.Constants", "Standard.Model.Higgs", "Standard.Model.Photon", "Standard.IO", "Standard.Process", "Standard.QByte", "Standard.String.ASCII", "Langlands.Calculus", "Langlands.Lattice", "Langlands.Primes", "Langlands.Tensors", "Langlands.Trigonometry", "Experimental.Hello"]
+testDriverArgs = [
+  "Verifier", "N.Primes",
+  "ComputerScience.IO", "ComputerScience.Process", "ComputerScience.QByte", "ComputerScience.String.ASCII",
+  "StandardModel.Constants", "StandardModel.Higgs", "StandardModel.Photon",
+  "Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian",
+  "Experimental.Hello", "Experimental.UNSAT"
+]
 
 [leanOptions]
 warningAsError = true
@@ -23,50 +29,55 @@ linter.unusedVariables.analyzeTactics = true
 name = "axiomAudit"
 path = ".lake/packages/axiomAudit"
 
-# Keep Kernel paths local for the server without building a second Kernel.* module tree.
+# Keep N paths local for the server without building a second N.* module tree for Verifier/Sugar/Compiler.
 [[lean_lib]]
 name = "ProjectRoots"
-roots = ["Kernel"]
+roots = ["N"]
 globs = []
 defaultFacets = []
 
 [[lean_lib]]
 name = "Verifier"
-srcDir = "Kernel"
+srcDir = "N"
 roots = ["Verifier"]
 # Verifier equality witnesses are transparent definitions.
 leanOptions = { linter.defProp = false }
 
 [[lean_lib]]
 name = "Sugar"
-srcDir = "Kernel"
+srcDir = "N"
 roots = ["Sugar"]
 
 [[lean_lib]]
 name = "N"
-srcDir = "Kernel"
-roots = ["N"]
+srcDir = "."
+roots = ["N.Primes"]
 
 [[lean_lib]]
-name = "Standard"
+name = "ComputerScience"
 srcDir = "."
-roots = ["Standard.IO", "Standard.Process", "Standard.Model.Constants", "Standard.Model.Higgs", "Standard.Model.Photon", "Standard.QByte", "Standard.String.ASCII"]
+roots = ["ComputerScience.IO", "ComputerScience.Process", "ComputerScience.QByte", "ComputerScience.String.ASCII"]
+
+[[lean_lib]]
+name = "StandardModel"
+srcDir = "."
+roots = ["StandardModel.Constants", "StandardModel.Higgs", "StandardModel.Photon"]
 
 [[lean_lib]]
 name = "Langlands"
 srcDir = "."
-roots = ["Langlands.Calculus", "Langlands.Lattice", "Langlands.Primes", "Langlands.Tensors", "Langlands.Trigonometry"]
+roots = ["Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian"]
 
 [[lean_exe]]
 name = "nCompile"
-srcDir = "Kernel"
+srcDir = "N"
 root = "Compiler"
 
 [[lean_exe]]
 name = "nAudit"
 srcDir = "Flake/Lean"
 root = "Audit"
-needs = ["Standard", "Experimental", "axiomAudit/«axiom-audit»"]
+needs = ["ComputerScience", "StandardModel", "Langlands", "Experimental", "axiomAudit/«axiom-audit»"]
 
 [[lean_exe]]
 name = "nLint"
@@ -76,4 +87,4 @@ supportInterpreter = true
 
 [[lean_lib]]
 name = "Experimental"
-roots = ["Experimental.Hello"]
+roots = ["Experimental.Hello", "Experimental.UNSAT"]

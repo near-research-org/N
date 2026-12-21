@@ -8,7 +8,7 @@ Custom `lintDriver` for `lake lint`. Parses Lean source files with Lean's own pa
 and enforces a strict kernel-only allowlist (default-deny for all Lean syntactic sugar):
 
 Header:
-- All files require `prelude`. Clients importing only `N` or an audited Standard module may omit `module`.
+- All files require `prelude`. Clients importing only `N` or an audited domain module may omit `module`.
 - `Verifier` requires `module` and no imports.
 - `N` re-exports `Verifier` and the compile-time syntax from `Sugar`.
 
@@ -37,16 +37,20 @@ Terms (allowlist only):
 
 open Lean Parser
 
-private def verifierFile := "Kernel/Verifier.lean"
-private def axesFile := "Kernel/N.lean"
+private def verifierFile := "N/Verifier.lean"
+private def axesFile := "N/Primes.lean"
 
-private def asciiFile := "Standard/String/ASCII.lean"
-private def processFile := "Standard/Process.lean"
-private def higgsFile := "Standard/Model/Higgs.lean"
-private def photonFile := "Standard/Model/Photon.lean"
-private def standardFiles := ["Standard/Model/Constants.lean", higgsFile, photonFile, "Standard/IO.lean", processFile,
-  "Standard/QByte.lean", asciiFile]
-private def defaultFiles := verifierFile :: axesFile :: "Langlands/Calculus.lean" :: "Langlands/Lattice.lean" :: "Langlands/Primes.lean" :: "Langlands/Tensors.lean" :: "Langlands/Trigonometry.lean" :: "Experimental/Hello.lean" :: standardFiles
+private def asciiFile := "ComputerScience/String/ASCII.lean"
+private def processFile := "ComputerScience/Process.lean"
+private def higgsFile := "StandardModel/Higgs.lean"
+private def photonFile := "StandardModel/Photon.lean"
+private def computerScienceFiles := ["ComputerScience/IO.lean", processFile, "ComputerScience/QByte.lean", asciiFile]
+private def standardModelFiles := ["StandardModel/Constants.lean", higgsFile, photonFile]
+private def domainFiles := computerScienceFiles ++ standardModelFiles
+private def defaultFiles := [verifierFile, axesFile] ++ domainFiles ++
+  ["Langlands/Tensors.lean", "Langlands/Lattice.lean", "Langlands/Calculus.lean",
+   "Langlands/Trigonometry.lean", "Langlands/Primes.lean", "Langlands/Lagrangian.lean",
+   "Experimental/Hello.lean", "Experimental/UNSAT.lean"]
 
 /-- Format a source position for diagnostics. -/
 private def fmtPos (ictx : InputContext) (stx : Syntax) : String :=
@@ -238,8 +242,8 @@ private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) 
       ``Sugar.structureRiver, ``Sugar.recurseDecl, ``Sugar.dynamizeDecl,
       ``Sugar.dynamizeRiver].contains k then
     errs := checkDeclModifiers ictx stx[0] errs (requireVisibility := false)
-    if k == ``Sugar.enumerateRiver && stx.getArgs.back!.isNone then
-      errs := errs.push s!"{fmtPos ictx stx}: {Sugar.openRiverError}"
+    if k == ``Sugar.enumerateRiver && !stx.getArgs.back!.isNone then
+      errs := errs.push s!"{fmtPos ictx stx}: {Sugar.enumAndError}"
     -- Both dynamize forms end in the optional step sequence. Catch literal
     -- moving singletons here. Named phases and closure need elaboration.
     if (k == ``Sugar.dynamizeRiver || k == ``Sugar.dynamizeDecl) &&
@@ -316,30 +320,32 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
       { module := `Sugar, isMeta := true, isExported := true }]
     if hdr.raw[0].isNone || imports != expected then
       errs := errs.push s!"{path}: expected `module`, `public import Verifier` and `public meta import Sugar`"
-  else if file == (← IO.FS.realPath (← resolvePath "Standard/QByte.lean")) then
-    unless !hdr.raw[0].isNone && imports == #[{ module := `N, isExported := true }] do
-      errs := errs.push s!"{path}: expected `module`, `prelude` and `public import N`"
+  else if file == (← IO.FS.realPath (← resolvePath "ComputerScience/QByte.lean")) then
+    unless !hdr.raw[0].isNone && imports == #[{ module := `N.Primes, isExported := true }] do
+      errs := errs.push s!"{path}: expected `module`, `prelude` and `public import N.Primes`"
   else if file == (← IO.FS.realPath (← resolvePath asciiFile)) then
-    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `Standard.QByte &&
+    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `ComputerScience.QByte &&
         !imports[0]!.isMeta do
-      errs := errs.push s!"{path}: expected `prelude` followed by `import Standard.QByte`"
+      errs := errs.push s!"{path}: expected `prelude` followed by `import ComputerScience.QByte`"
   else if file == (← IO.FS.realPath (← resolvePath processFile)) then
-    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `Standard.IO &&
+    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `ComputerScience.IO &&
         !imports[0]!.isMeta do
-      errs := errs.push s!"{path}: expected `prelude` followed by `import Standard.IO`"
+      errs := errs.push s!"{path}: expected `prelude` followed by `import ComputerScience.IO`"
   else if file == (← IO.FS.realPath (← resolvePath higgsFile)) ||
       file == (← IO.FS.realPath (← resolvePath photonFile)) then
-    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `Standard.Model.Constants &&
+    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `StandardModel.Constants &&
         !imports[0]!.isMeta do
-      errs := errs.push s!"{path}: expected `prelude` followed by `import Standard.Model.Constants`"
-  else if ← standardFiles.anyM fun f => do return file == (← IO.FS.realPath (← resolvePath f)) then
-    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `N && !imports[0]!.isMeta do
-      errs := errs.push s!"{path}: expected `prelude` followed by `import N`"
+      errs := errs.push s!"{path}: expected `prelude` followed by `import StandardModel.Constants`"
+  else if ← domainFiles.anyM fun f => do return file == (← IO.FS.realPath (← resolvePath f)) then
+    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `N.Primes && !imports[0]!.isMeta do
+      errs := errs.push s!"{path}: expected `prelude` followed by `import N.Primes`"
   else if hdr.raw[0].isNone then
-    let allowed : Array Name := #[`N, `Standard.Model.Constants, `Standard.Model.Higgs, `Standard.Model.Photon, `Standard.IO, `Standard.Process,
-      `Standard.QByte, `Standard.String.ASCII, `Langlands.Calculus, `Langlands.Lattice]
+    let allowed : Array Name := #[
+      `N.Primes, `ComputerScience.IO, `ComputerScience.Process, `ComputerScience.QByte, `ComputerScience.String.ASCII,
+      `StandardModel.Constants, `StandardModel.Higgs, `StandardModel.Photon,
+      `Langlands.Tensors, `Langlands.Lattice, `Langlands.Calculus]
     unless !imports.isEmpty && imports.all (fun i => !i.isMeta && allowed.contains i.module) do
-      errs := errs.push s!"{path}: expected imports of `N` or audited Standard modules"
+      errs := errs.push s!"{path}: expected imports of `N.Primes` or audited domain modules"
   let pmctx := { env, options := {} }
   while true do
     let (stx, ps', msgs') := parseCommand ictx pmctx ps msgs

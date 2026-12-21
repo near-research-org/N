@@ -67,12 +67,13 @@ main,#workspace {display:flex; flex-direction:column; min-height:0; min-width:0;
   min-height:100%; background:var(--paper); color:#5c6370; text-align:right; user-select:none; -webkit-user-select:none}
 #gutter div div {position:relative; padding:0 22px 0 12px; min-width:3.6ch}
 #gutter .issue::before {content:''; position:absolute; left:3px; top:42%; width:5px; height:5px; border-radius:100%; background:var(--red)}
-#gutter .fracture-btn {position:absolute; right:1px; width:20px; height:20px; min-height:0; padding:0; border-radius:4px;
-  background:url('/fracture.svg') center/16px 13px no-repeat; opacity:.72; transition:opacity .12s, background-color .12s}
-#gutter .fracture-btn.seam {bottom:-10px; z-index:3}
+#gutter .fracture-btn {position:absolute; right:2px; width:18px; height:18px; min-height:0; padding:0; border-radius:4px;
+  background:url('/fracture.svg') center/14px 12px no-repeat; opacity:0; transition:opacity .15s, background-color .15s, filter .15s}
+#gutter div:hover .fracture-btn, #gutter .fracture-btn:focus-visible {opacity:.85; filter:drop-shadow(0 0 4px rgba(196,212,235,.45))}
+#gutter .fracture-btn.seam {bottom:-9px; z-index:3}
 #gutter .fracture-btn.axis {top:50%; transform:translateY(-50%); z-index:3}
-#gutter .fracture-btn.folded {opacity:1; background-color:#6eb4bf22; box-shadow:0 0 0 1px #6eb4bf48}
-#gutter .fracture-btn:active {opacity:1; background-color:#6eb4bf33}
+#gutter .fracture-btn.folded {opacity:.95; background-color:rgba(196,212,235,.14); box-shadow:0 0 0 1px rgba(196,212,235,.35); filter:drop-shadow(0 0 5px rgba(196,212,235,.45))}
+#gutter .fracture-btn:active {opacity:1; background-color:rgba(196,212,235,.22)}
 #source {position:relative; flex:1 0 max-content; align-self:flex-start; min-height:100%; min-width:0}
 pre,code {margin:0; font-family:var(--mono)}
 #source pre,#source code,#code,#gutter {font:inherit; line-height:var(--line); font-variant-ligatures:none; font-kerning:none;
@@ -82,14 +83,45 @@ pre,code {margin:0; font-family:var(--mono)}
   overflow:hidden; color:transparent; -webkit-text-fill-color:transparent; caret-color:var(--text); appearance:none}
 #code::selection {background:#73ade944}
 #ink>span {display:block; min-height:1lh; position:relative}
-#ink>span.fracture-seam {box-shadow:inset 0 -1px 0 #6eb4bf28}
-#ink>span.fracture-seam.folded {box-shadow:inset 0 -1.5px 0 #6eb4bf66}
-#ink>span.fracture-axis {background:linear-gradient(transparent calc(50% - .5px), #6eb4bf20 calc(50% - .5px), #6eb4bf20 calc(50% + .5px), transparent calc(50% + .5px))}
-#ink>span.fracture-axis.folded {background:linear-gradient(transparent calc(50% - .75px), #6eb4bf48 calc(50% - .75px), #6eb4bf48 calc(50% + .75px), transparent calc(50% + .75px))}
+#ink>span.fracture-seam.folded {background:linear-gradient(180deg, transparent calc(100% - 1.5px), rgba(196,212,235,.45) 100%)}
+#ink>span.fracture-axis.folded {background:linear-gradient(180deg, transparent calc(50% - 1px), rgba(196,212,235,.42) 50%, transparent calc(50% + 1px))}
+#ink>span.mirror-anti {
+  background:linear-gradient(180deg, rgba(185,204,230,.065) 0%, rgba(185,204,230,.018) 100%);
+  opacity:.74;
+  filter:blur(.4px) saturate(.9);
+}
 .kw {color:var(--purple)}
 .type {color:var(--cyan)}
 .sym {color:var(--coral)}
+.sym-mem {color:#f3c875; text-shadow:0 0 10px rgba(243,200,117,.38)}
+.sym-time {color:#f27d88; text-shadow:0 0 10px rgba(242,125,136,.38)}
+.sym-both {color:#f3a47e}
+.sym-both>.sym-base, .sym-both:not(:has(.sym-base)) {
+  background:linear-gradient(180deg, #ffd98a 12%, #f4a27e 52%, #f27587 88%);
+  -webkit-background-clip:text; background-clip:text;
+  color:transparent; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 7px rgba(244,162,126,.42));
+}
+.sym-sub {color:#f27d88; text-shadow:0 0 8px rgba(242,125,136,.42)}
+.sym-sup {color:#f3c875; text-shadow:0 0 8px rgba(243,200,117,.42)}
+.sym-state {
+  background:linear-gradient(180deg, #ffe09a 15%, #f2848f 85%);
+  -webkit-background-clip:text; background-clip:text;
+  color:transparent; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 8px rgba(244,168,128,.45));
+}
+.sym-dual {
+  background:linear-gradient(180deg, #f2848f 15%, #ffe09a 85%);
+  -webkit-background-clip:text; background-clip:text;
+  color:transparent; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 8px rgba(242,132,143,.45));
+}
 .val {color:var(--gold)}
+.val-mem-pos {color:#ffd98a; text-shadow:0 0 8px rgba(255,217,138,.36)}
+.val-mem-neg {color:#d49857; text-shadow:0 0 6px rgba(212,152,87,.24)}
+.val-time-pos {color:#ff8f99; text-shadow:0 0 8px rgba(255,143,153,.36)}
+.val-time-neg {color:#c76374; text-shadow:0 0 6px rgba(199,99,116,.24)}
+.val-neutral {color:#aeb7c6; text-shadow:0 0 6px rgba(174,183,198,.22)}
 .comment {color:#6c7689; font-style:italic}
 #errors {border-top:1px solid #e06c7544; max-height:24%; overflow:auto; background:#e06c750b; flex:none}
 #errors button {display:block; font:12px/1.5 var(--mono); text-align:left; padding:9px 12px;

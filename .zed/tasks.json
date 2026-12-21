@@ -81,7 +81,7 @@
     "allow_concurrent_runs": false
   },
   {
-    "label": "N: lake build Standard",
+    "label": "N: lake build ComputerScience StandardModel",
     "command": "docker",
     "args": [
       "exec",
@@ -95,7 +95,8 @@
       "GIT_WORK_TREE",
       "lake",
       "build",
-      "Standard"
+      "ComputerScience",
+      "StandardModel"
     ],
     "reveal": "always",
     "use_new_terminal": false,
@@ -116,7 +117,7 @@
       "discover",
       "-v",
       "-s",
-      "Kernel/Zed/tests"
+      "N/Zed/tests"
     ],
     "reveal": "always",
     "use_new_terminal": false,
@@ -124,7 +125,7 @@
   },
   {
     "label": "N: rebuild Zed sugar grammar",
-    "command": "Kernel/Zed/scripts/build-grammar-repo.sh",
+    "command": "N/Zed/scripts/build-grammar-repo.sh",
     "reveal": "always",
     "use_new_terminal": false,
     "allow_concurrent_runs": false

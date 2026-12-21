@@ -1,6 +1,6 @@
 prelude
-import Standard.Process
-import Standard.String.ASCII
+import ComputerScience.Process
+import ComputerScience.String.ASCII
 
 dynamize Process
     with ↑Hello ␣ world and ↻

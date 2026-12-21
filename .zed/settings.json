@@ -10,7 +10,7 @@
       "formatter": {
         "external": {
           "command": "/usr/bin/python3",
-          "arguments": ["-B", "Kernel/Zed/bin/n-fmt.py"]
+          "arguments": ["-B", "N/Zed/bin/n-fmt.py"]
         }
       }
     }
@@ -19,7 +19,7 @@
     "lean4-lsp": {
       "binary": {
         "path": "/usr/bin/python3",
-        "arguments": ["-B", "Kernel/Zed/bin/lean-lsp-docker.py"]
+        "arguments": ["-B", "N/Zed/bin/lean-lsp-docker.py"]
       }
     }
   }

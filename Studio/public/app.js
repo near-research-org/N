@@ -13,6 +13,12 @@ function displayName(path) {
   return path.split('/').at(-1).replace(/\.lean$/, '')
 }
 
+function domainLabel(name) {
+  if (name === 'ComputerScience') return 'Computer Science'
+  if (name === 'StandardModel') return 'Standard Model'
+  return name
+}
+
 function urlForPath(path) {
   if (path.startsWith('Studio/scratch/')) return '/Scratch/' + path.slice(15).replace(/\.lean$/, '')
   return '/' + path.replace(/\.lean$/, '')
@@ -57,7 +63,7 @@ function matchFolds(lines) {
   let header = ''
   for (let i = 0; i < lines.length; i++) {
     const t = lines[i].trim()
-    if (/^(?:(?:public|private|protected)\s+)*dynamize\b/.test(t)) header = lines[i]
+    if (/^(?:(?:public|private|protected)\s+)*(?:enumerate|structure|dynamize|encode)\b/.test(t)) header = lines[i]
     for (let f = 0; f < activeFolds.length; f++) {
       if (used.has(f)) continue
       const fold = activeFolds[f]
@@ -375,24 +381,22 @@ function report(result, openDrawer = false) {
 
 function detectFractures(blocks, lines) {
   const handles = new Map()
+  const mirrors = new Set()
   const foldedMap = matchFolds(lines)
   for (const [idx, fold] of foldedMap) {
     handles.set(idx, {kind: fold.kind, folded: true, fold, lineIdx: idx})
   }
   for (const b of blocks) {
-    if (b.kind !== 'dynamize' || b.rows.length < 3) continue
     const len = b.rows.length
-    const first = b.rows[0], last = b.rows.at(-1)
+    if (len < 2) continue
+    const last = b.rows.at(-1)
     let kind, anchor
-    if (len >= 4 && len % 2 === 0) {
+    if (len % 2 === 0) {
       kind = 'seam'
       anchor = b.rows[len / 2 - 1]
     } else {
-      const mid = b.rows[(len - 1) / 2]
-      const opposite = (first.right === '↻' && last.right === '↺') || (first.right === '↺' && last.right === '↻')
-      if (mid.right !== '∅' || !opposite) continue
       kind = 'axis'
-      anchor = mid
+      anchor = b.rows[(len - 1) / 2]
     }
     const anchorIdx = anchor.line - 1
     if (!handles.has(anchorIdx)) {
@@ -400,9 +404,10 @@ function detectFractures(blocks, lines) {
         kind, folded: false, lineIdx: anchorIdx, endIdx: last.line - 1,
         headerLine: lines[b.line - 1] ?? '', anchorLine: lines[anchorIdx] ?? ''
       })
+      for (let m = anchorIdx + 1; m <= last.line - 1; m++) mirrors.add(m)
     }
   }
-  return handles
+  return {handles, mirrors}
 }
 
 function toggleFracture(spec) {
@@ -493,7 +498,7 @@ function renderEditor() {
   const {html, blocks} = parse(displayText)
   ink.innerHTML = html
   const foldedMap = matchFolds(lines)
-  const handles = detectFractures(blocks, lines)
+  const {handles, mirrors} = detectFractures(blocks, lines)
   displayToFileLine = []
   gutter.replaceChildren()
   let fileLine = preambleLines + 1
@@ -501,6 +506,7 @@ function renderEditor() {
     displayToFileLine.push(fileLine)
     const numEl = document.createElement('div')
     numEl.textContent = String(fileLine)
+    if (mirrors.has(i)) ink.children[i].classList.add('mirror-anti')
     const spec = handles.get(i)
     if (spec) {
       ink.children[i].classList.add(spec.kind === 'seam' ? 'fracture-seam' : 'fracture-axis')
@@ -556,7 +562,7 @@ async function openFile(path, loaded, push = true) {
     lastFormatted = ''
     const parts = urlForPath(path).slice(1).split('/')
     const leaf = parts.pop()
-    const dir = parts.join(' / ')
+    const dir = parts.map(domainLabel).join(' / ')
     $('#crumb').innerHTML = (dir ? `<span class="dir">${esc(dir)}</span><span class="sep">/</span>` : '') + `<span class="leaf">${esc(leaf)}</span>`
     $('#location').textContent = path + (file.readonly ? ' · Read only' : '')
     document.title = leaf + ' · N Studio'
@@ -586,7 +592,7 @@ $('#file').onclick = async () => {
       if (item.group !== group) {
         group = item.group
         const heading = document.createElement('small')
-        heading.textContent = group
+        heading.textContent = domainLabel(group)
         $('#list').append(heading)
       }
       const b = document.createElement('button')
@@ -691,11 +697,24 @@ const SYMBOL_GROUPS = [
     ['↻','cw clockwise forward input'], ['∅','empty static idle halt'], ['↺','ccw counter back output'],
     ['␣','space'], ['◌̄','overbar bar conjugate anti', '\u0304']
   ], true],
-  ['N Standard', [
-    ['θ','theta polarity'], ['ε','epsilon evolution'], ['σ','sigma spin'], ['𝒬','charge script q'], ['γ','gamma photon'],
-    ['ℱ','field script f'], ['μ','mu memory'], ['λ','lambda compute'], ['ℛ','register script r'],
-    ['ψ','psi qubit'], ['ψ²','qpair'], ['ψ⁴','qnibble'], ['ψ⁸','qbyte'], ['𝒜','ascii script a'],
-    ['ω','omega wave'], ['𝕊','circle sphere s']
+  ['N', [
+    ['θ','theta polarity'], ['ε','epsilon evolution'], ['ℙ','prime'], ['π','prime wave'], ['π̄','counter prime']
+  ]],
+  ['Computer Science', [
+    ['μ','mu memory'], ['λ','lambda compute'], ['ℛ','register script r'],
+    ['ψ','psi qubit'], ['ψ²','qpair'], ['ψ⁴','qnibble'], ['ψ⁸','qbyte'], ['𝒜','ascii script a']
+  ]],
+  ['Standard Model', [
+    ['q','charge'], ['χ','chi helicity'], ['σ','sigma spin wave'],
+    ['γ₂²','gamma photon'], ['ℱ₂²','field formula'], ['ℋ','Higgs'],
+    ['ℓ','length'], ['t','time'], ['c','light'], ['ℏ','action'], ['E','energy'], ['p','momentum'], ['m','mass']
+  ]],
+  ['N Ranks · Time below, Memory above', [
+    ['𝒰','contravariant'], ['𝒟','covariant'],
+    ['𝒯₁','tensor covector'], ['𝒯¹','tensor vector'], ['𝒯₁¹','tensor operator'],
+    ['𝒯₂','tensor metric'], ['𝒯²','tensor bivector'], ['𝒯₃¹','tensor curvature'],
+    ['Δ²','derivative'], ['∇₂','nabla laplacian'], ['Σ','summation'], ['Σ₂²','surface sum'], ['Σ₃³','volume sum'],
+    ['ζ₂²','zeta composite'], ['𝕊₂²','circle'], ['𝒱₂²','variation']
   ]],
   ['Greek', [
     ['α','alpha'], ['β','beta'], ['γ','gamma'], ['δ','delta'], ['ε','epsilon'], ['ζ','zeta'],
@@ -707,7 +726,7 @@ const SYMBOL_GROUPS = [
   ]],
   ['Spaces & Script', [
     ['ℕ','natural N'], ['ℤ','integer Z'], ['ℚ','rational Q'], ['ℝ','real R'], ['ℂ','complex C'],
-    ['ℍ','quaternion H'], ['ℙ','prime projective P'], ['𝕊','sphere circle S'], ['𝕋','torus T'], ['𝔽','field F'],
+    ['ℍ','quaternion H'], ['𝕊','sphere circle S'], ['𝕋','torus T'], ['𝔽','field F'],
     ['𝒜','script A'], ['ℬ','script B'], ['𝒞','script C'], ['𝒟','script D'], ['ℰ','script E'], ['ℱ','script F'],
     ['𝒢','script G'], ['ℋ','script H'], ['ℒ','script L'], ['ℳ','script M'], ['𝒪','script O'], ['𝒫','script P'],
     ['𝒬','script Q charge'], ['ℛ','script R'], ['𝒮','script S'], ['𝒯','script T tensor']
@@ -722,9 +741,10 @@ const SYMBOL_GROUPS = [
     ['⊆','subseteq'], ['∪','union'], ['∩','inter'], ['⊥','bot perp'], ['⊤','top'], ['⊢','turnstile']
   ]],
   ['Sub & Super', [
-    ['₀','sub 0'], ['₁','sub 1'], ['₂','sub 2'], ['₃','sub 3'], ['₄','sub 4'],
+    ['₀','sub 0 after a nonzero digit'], ['₁','sub 1'], ['₂','sub 2'], ['₃','sub 3'], ['₄','sub 4'],
     ['₅','sub 5'], ['₆','sub 6'], ['₇','sub 7'], ['₈','sub 8'], ['₉','sub 9'],
-    ['⁰','sup 0'], ['¹','sup 1'], ['²','sup 2'], ['³','sup 3'], ['⁴','sup 4'],
+    ['⁰','sup 0 after a nonzero digit'], ['¹','sup 1'], ['²','sup 2'], ['³','sup 3'], ['⁴','sup 4'],
+    ['⁵','sup 5'], ['⁶','sup 6'], ['⁷','sup 7'], ['⁸','sup 8'], ['⁹','sup 9'],
     ['⁺','sup plus'], ['⁻','sup minus'], ['ⁿ','sup n'], ['ⁱ','sup i'], ['⁻¹','inverse']
   ]]
 ]
@@ -759,7 +779,7 @@ function renderSymbolGrid(query = '') {
 
 $('#symbol-search').oninput = e => renderSymbolGrid(e.target.value)
 
-const glyphs = '↑ ─ ↓ ↻ ∅ ↺ ␣ ◌̄ θ ε σ γ ℱ μ λ ℛ ψ ω 𝕊'.split(' ')
+const glyphs = '↑ ─ ↓ ↻ ∅ ↺ ␣ ◌̄ θ ε σ γ₂² ℱ₂² μ λ ℛ ψ ζ₂² 𝕊₂²'.split(' ')
 for (const tokens of [glyphs, keywords.filter(k => k !== 'prelude' && k !== 'import')]) {
   const row = document.createElement('div')
   if (tokens === glyphs) {
