@@ -2,10 +2,19 @@ prelude
 import N.Primes
 
 -- One 3-SAT clause: a ternary choice picking which of 3 literals tries to hold.
-enumerate Clause as 𝒞
-     with First  as ↑
-       or Second as ─
-       or Third  as ↓
+dynamize Clause as 𝒞
+    loop First  as ↑
+    then Second as ─
+    then Third  as ↓
+    then Second as ─
+    loop First  as ↑
+
+dynamize Clause as 𝒞̄
+    loop Third  as ↓
+    then Second as ─
+    then First  as ↑
+    then Second as ─
+    loop Third  as ↓
 
 -- A clause paired with Time (ε) so it can be evaluated: rank (1, 1).
 structure Choice as 𝒮
@@ -14,10 +23,18 @@ structure Choice as 𝒮
 
 -- Sweeping through the 3 choices over Time gives a 4-tick wave (x, p, z, w) and its duals.
 dynamize Choice as  𝒮
-    with      ↑ and ↻ as x
+    loop      ↑ and ↻ as x
     then      ─ and ↻ as p
     then      ↓ and ↻ as z
-     and      ─ and ↻ as w
+    then      ─ and ↻ as w
+    loop      ↑ and ↻ as x
+
+dynamize Choice as  𝒮
+    loop      ↓ and ↺ as x̄
+    then      ─ and ↺ as p̄
+    then      ↑ and ↺ as z̄
+    then      ─ and ↺ as w̄
+    loop      ↓ and ↺ as x̄
 
 -- A 2-clause formula where every choice of ClauseA meets its opposite in ClauseB.
 structure Formula as ℱ₂²

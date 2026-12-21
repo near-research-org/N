@@ -2,10 +2,19 @@ module
 prelude
 public import N.Primes
 
-enumerate Qubit         as ψ
-     with One           as ↑
-       or Superposition as ─
-       or Zero          as ↓
+dynamize Qubit         as ψ
+    loop One           as ↑
+    then Superposition as ─
+    then Zero          as ↓
+    then Superposition as ─
+    loop One           as ↑
+
+dynamize Qubit         as ψ̄
+    loop Zero          as ↓
+    then Superposition as ─
+    then One           as ↑
+    then Superposition as ─
+    loop Zero          as ↓
 
 structure QPair as ψ²
      with High  as ψ

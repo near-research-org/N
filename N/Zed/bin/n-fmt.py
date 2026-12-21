@@ -24,19 +24,23 @@ COLON_ENTRY = re.compile(r"(?P<indent>[ \t]+)" + FIELD)
 RIVER_ENTRY = re.compile(
     r"[ \t]*(?P<keyword>with|or|and)[ \t]+(?:" + FIELD + r"|(?P<bare>\S+))"
 )
+AXIS_ENTRY = re.compile(
+    r"[ \t]*(?P<keyword>loop|then)[ \t]+(?:" + FIELD + r"|(?P<bare>\S+))"
+)
 BYTE_ENTRY = re.compile(
     r"[ \t]*(?P<keyword>with|or|and)\s+(?P<name>\S+)\s+as\s+(?P<symbol>[↑↓](?:\s+[↑↓]){7})"
 )
 DYNAMIZE_HEADER = re.compile(
-    PREFIX + r"(?P<keyword>dynamize)\s+(?P<name>[^\s:]+)"
+    PREFIX + r"(?P<keyword>dynamize)\s+"
+    r"(?:(?P<axis1>[^\s:]+)\s+and\s+(?P<axis2>[^\s:]+)\s+as\s+)?(?P<name>[^\s:]+)"
     r"(?:\s+as\s+(?P<symbol>[^\s:]+))?(?P<colon>\s*:)?"
 )
 DYNAMIZE_ENTRY = re.compile(
-    r"\s*(?P<keyword>with|then|and)\s+"
+    r"\s*(?P<keyword>with|loop|then|and)\s+"
     r"(?P<lhs>─+(?:\s+─+)*|[^\s,]+(?:\s+␣\s+[^\s,]+)*)\s+and\s+(?P<rhs>[^\s,]+)"
     r"(?:\s*,\s*(?P<second>[^\s,]+\s+and\s+[^\s,]+)"
     r"(?:\s+as\s+(?P<result>[^\s,]+(?:\s+(?:and\s+)?[^\s,]+)?))?"
-    r"|\s+as\s+(?P<alias>[^\s,]+))?"
+    r"|\s+as\s+(?:(?P<label>[^\s,]+)\s+as\s+)?(?P<alias>[^\s,]+))?"
 )
 
 
@@ -60,12 +64,12 @@ def align_dynamize(
         row = DYNAMIZE_ENTRY.fullmatch(code)
         if not row:
             # Leave mixed inline/vertical blocks intact.
-            if code.split(maxsplit=1)[0] in ("with", "then", "and"):
+            if code.split(maxsplit=1)[0] in ("with", "loop", "then", "and"):
                 return
             break
         rows.append((i, row))
 
-    if not rows or rows[0][1]["keyword"] != "with":
+    if not rows or rows[0][1]["keyword"] not in ("with", "loop"):
         return
     first = rows[0][1]
     # A static row is complete on its own, even under a colon header.
@@ -78,6 +82,10 @@ def align_dynamize(
     prefix = re.sub(r"\S", " ", codes[start][:header.start("keyword")])
     keyword_width = display_width(header["keyword"])
     name = header["name"]
+    if header["axis1"]:
+        if paired or first["keyword"] != "loop" or not header["symbol"]:
+            return
+        name = header["axis1"]
     if not paired and first["lhs"].startswith("↑") and len(first["lhs"]) > 1:
         for i, row in rows:
             left = prefix + row["keyword"].rjust(keyword_width) + " " + " ".join(row["lhs"].split())
@@ -96,15 +104,26 @@ def align_dynamize(
         separator = " as "
     else:
         width = max(display_width(name), max(display_width(row["lhs"]) for _, row in rows))
-        right_width = max(display_width(row["rhs"]) for _, row in rows)
-        name += padding(name, width)
-        # Align the alias with the right operand in the four-column river.
-        separator = " as " + padding("as", display_width("and"))
+        right_width = max(display_width(header["axis2"] or ""),
+                          *(display_width(row["rhs"]) for _, row in rows))
+        label_width = max(display_width(header["name"] if header["axis1"] else ""),
+                          *(display_width(row["label"] or "") for _, row in rows))
+        if header["axis1"]:
+            right = header["axis2"]
+            name = (padding(name, width) + name + " and " + right + padding(right, right_width)
+                    + " as " + header["name"] + padding(header["name"], label_width))
+            separator = " as "
+        else:
+            name += padding(name, width)
+            separator = " as " + padding("as", display_width("and"))
         for i, row in rows:
             left = prefix + row["keyword"].rjust(keyword_width) + " " + padding(row["lhs"], width) + row["lhs"]
             right = row["rhs"]
             if row["alias"]:
-                right += padding(right, right_width) + " as " + row["alias"]
+                right += padding(right, right_width) + " as "
+                if label := row["label"]:
+                    right += label + padding(label, label_width) + " as "
+                right += row["alias"]
             lines[i] = left + " and " + right + lines[i][row.end():]
     if header["symbol"]:
         lines[start] = (
@@ -164,7 +183,17 @@ def format_source(text: str) -> str:
             if header["symbol"]:
                 entries.append((i, left, header.start("symbol")))
         elif header := DYNAMIZE_HEADER.fullmatch(code):
-            align_dynamize(lines, codes, i, header)
+            first = next((row for row in codes[i + 1:] if row), "")
+            axis = AXIS_ENTRY.fullmatch(first)
+            if not header["axis1"] and axis and axis["keyword"] == "loop":
+                keyword_width = len(header["keyword"])
+                river_prefix = re.sub(r"\S", " ", code[:header.start("keyword")])
+                river_entry = AXIS_ENTRY
+                if header["symbol"]:
+                    left = code[:header.end("keyword")] + " " + header["name"]
+                    entries.append((i, left, header.start("symbol")))
+            else:
+                align_dynamize(lines, codes, i, header)
     align()
     return "".join(lines)
 

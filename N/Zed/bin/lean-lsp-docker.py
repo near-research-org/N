@@ -164,13 +164,15 @@ def combine(a: State, b: State) -> State:
     return axis(a[0], b[0], "─"), axis(a[1], b[1], "∅")
 
 
-def cycle(initial: list[State], legacy: bool, pin: str | None = None) -> list[str]:
+def cycle(initial: list[State], legacy: bool, pin: str | None = None, counter: bool = False) -> list[str]:
     if pin is not None:
         if len(initial) != 1 or initial[0][0] != pin:
             return []
         # The two idle crossings are distinct phases of the free axis.
         ring = "↻∅↺∅"
         start = ring.index(initial[0][1])
+        if counter and initial[0][1] == "∅":
+            start += 2
         return [f"{pin} and {ring[(start + i) % 4]}" for i in range(1, len(ring))]
     # Two different quarter-turns project to ─. Compare the internal positions
     # for closure so a start at neutral doesn't close after just two steps.
@@ -200,7 +202,7 @@ def position(line: int, prefix: str) -> dict[str, int]:
     return {"line": line, "character": len(prefix.encode("utf-16-le")) // 2}
 
 
-VERTICAL_ROW = re.compile(r"\s+(with|then|and)\s+(.+)")
+VERTICAL_ROW = re.compile(r"\s+(with|loop|then|and)\s+(.+)")
 
 
 def row_content(line: str, vertical: bool) -> str:
@@ -229,26 +231,36 @@ def record_cycle(lines: list[str], transitions: Transitions) -> None:
         if not match or (entries and entries[-1][0] == "and"):
             return
         entries.append((row[1], match[3], (match[1], match[2])))
-    if not entries or entries[0][0] != "with":
+    if not entries:
+        return
+    kinds = [kind for kind, _, _ in entries]
+    if kinds == ["loop", "then", "then", "then", "loop"]:
+        if entries[-1] != entries[0]:
+            return
+        entries.pop()
+    elif kinds not in (["with"], ["with", "then", "then", "and"]):
         return
     states = [state for _, _, state in entries]
     if states[0][1] == "∅":
         if len(entries) != 1:
             return
     else:
-        if [kind for kind, _, _ in entries] != ["with", "then", "then", "and"]:
+        if len(entries) != 4:
             return
         expected = cycle([states[0]], any(p in "→←" for p, _ in states))
         if expected != [f"{p} and {e}" for p, e in states[1:]]:
             return
     names = [name for _, name, _ in entries]
-    if len(set(names)) != len(names) or any(name.endswith("̄") or name in transitions for name in names):
+    if len(set(names)) != len(names) or any(name in transitions for name in names):
         return
+    # A barred state is available only after its own checked source row.
+    for _, name, (p, e) in entries:
+        if name.endswith("̄"):
+            base = transitions.get(name[:-1])
+            if not base or base[0] != (p.translate(COUNTER), e.translate(COUNTER)):
+                return
     for (_, name, state), (_, successor, _) in zip(entries, entries[1:] + entries[:1]):
         transitions[name] = state, successor
-        if not any(p in "→←" for p, _ in states):
-            p, e = state
-            transitions[name + "̄"] = (p.translate(COUNTER), e.translate(COUNTER)), successor + "̄"
 
 
 def named_cycle(start: tuple[str, str], transitions: Transitions) -> list[str]:
@@ -294,7 +306,7 @@ def blocks(code: list[str], transitions: Transitions):
             if anchor == i:
                 continue
             row = VERTICAL_ROW.fullmatch(code[anchor])
-            if not row or row[1] != "with":
+            if not row or row[1] not in ("with", "loop"):
                 continue
             indent = re.sub(r"\S", " ", code[first][:header.start("keyword")])
             source = row[2]
@@ -315,7 +327,7 @@ def blocks(code: list[str], transitions: Transitions):
             yield first, anchor, i, indent, initial, vertical, None
 
 
-def first_pin(code: list[str], first: int) -> str | None:
+def first_pin(code: list[str], first: int) -> tuple[str | None, bool]:
     """Read a local structure's first field, including unsaved river edits."""
     target = DYN_HEADER.fullmatch(code[first])["target"]
     for i in range(first - 1, -1, -1):
@@ -323,8 +335,19 @@ def first_pin(code: list[str], first: int) -> str | None:
         if header and target in header.groups():
             field = next((line for line in code[i + 1:first] if line), "")
             match = re.fullmatch(r"\s*(?:with\s+)?.+?\s+as\s+([↑─↓])", field)
-            return match[1] if match else None
-    return None
+            if not match:
+                return None, False
+            pin = match[1]
+            # An explicit return block follows the completed pinned cycle.
+            prior = code[i + 1:first]
+            for previous, start, stop in dynamize_blocks(prior):
+                if previous["target"] != target:
+                    continue
+                rows = [line.split() for line in prior[start + 1:stop] if line]
+                if len(rows) == 5 and rows[0][:2] == ["loop", pin] and rows[-1] == rows[0]:
+                    return pin.translate(COUNTER), True
+            return pin, False
+    return None, False
 
 
 def cycle_edit(text: str, cursor: int, imported: Transitions | None = None) -> dict | None:
@@ -339,7 +362,7 @@ def cycle_edit(text: str, cursor: int, imported: Transitions | None = None) -> d
         legacy = any(re.fullmatch(r"\s+(?:.+\s+as\s+)?[→←]", line)
                      for line in code[:first]) or any(
             "→" in line or "←" in line for line in code[first:last + 1])
-        rows = named.copy() if named is not None else cycle(initial, legacy, first_pin(code, first))
+        rows = named.copy() if named is not None else cycle(initial, legacy, *first_pin(code, first))
         if not rows:
             return None
 
@@ -356,7 +379,14 @@ def cycle_edit(text: str, cursor: int, imported: Transitions | None = None) -> d
             # Preserve the single state's value column, including the padding
             # beneath a long type name. Pairs always start just after "with ".
             gap = code[anchor][first_row.end(1):first_row.start(2)] if len(initial) <= 1 else " "
-            prefix = indent + "    with" + gap
+            # Halt rows retain with/and. A moving trace repeats the opening
+            # tuple and its alias after the three intermediate ticks.
+            halt = rows[-1] == "─ and ∅" or any(
+                " as " in row and row.endswith("∅") for row in rows + code[anchor + 1:last + 1])
+            loop = not halt
+            if loop:
+                rows.append(first_row[2])
+            prefix = indent + ("    loop" if loop else "    with") + gap
             if lines[anchor][:first_row.start(2)] != prefix:
                 start = position(anchor, "")
                 body.append(prefix + lines[anchor][first_row.start(2):])
@@ -364,7 +394,8 @@ def cycle_edit(text: str, cursor: int, imported: Transitions | None = None) -> d
         def step(row: str, closing: bool) -> str:
             if not vertical:
                 return indent + "    " + row
-            return indent + ("     and" if closing else "    then") + gap + row
+            end = "    loop" if loop else "     and"
+            return indent + (end if closing else "    then") + gap + row
 
         for i in range(anchor + 1, last + 1):
             if not code[i]:

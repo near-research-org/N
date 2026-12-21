@@ -1,15 +1,33 @@
 prelude
 import N.Primes
 
-enumerate Contravariant as 𝒰
-     with Positive      as ↑
-       or Neutral       as ─
-       or Negative      as ↓
+dynamize Contravariant as 𝒰
+    loop Positive      as ↑
+    then Neutral       as ─
+    then Negative      as ↓
+    then Neutral       as ─
+    loop Positive      as ↑
 
-enumerate Covariant as 𝒟
-     with Forward   as ↻
-       or Static    as ∅
-       or Backward  as ↺
+dynamize Contravariant as 𝒰̄
+    loop Negative      as ↓
+    then Neutral       as ─
+    then Positive      as ↑
+    then Neutral       as ─
+    loop Negative      as ↓
+
+dynamize Covariant as 𝒟
+    loop Forward   as ↻
+    then Static    as ∅
+    then Backward  as ↺
+    then Static    as ∅
+    loop Forward   as ↻
+
+dynamize Covariant as 𝒟̄
+    loop Backward  as ↺
+    then Static    as ∅
+    then Forward   as ↻
+    then Static    as ∅
+    loop Backward  as ↺
 
 -- In X_q^p the Time subscript q counts covariant slots (𝒟) first.
 -- The Memory superscript p counts contravariant slots (𝒰) second.

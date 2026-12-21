@@ -18,10 +18,18 @@ structure Primitive as 𝒫
     and Chirality as ε
 
 dynamize Primitive as 𝒫:
-    with ↑ and ↻
+    loop ↑ and ↻
     then ─ and ↻
     then ↓ and ↻
-     and ─ and ↻
+    then ─ and ↻
+    loop ↑ and ↻
+
+dynamize Primitive as 𝒫:
+    loop ↓ and ↺
+    then ─ and ↺
+    then ↑ and ↺
+    then ─ and ↺
+    loop ↓ and ↺
 """
 
 
@@ -31,10 +39,18 @@ structure Spin as σ
     and Helicity as ε
 
 dynamize Spin as σ
-    with ↑ and ↻ as r
+    loop ↑ and ↻ as r
     then ─ and ↻ as g
     then ↓ and ↻ as b
-     and ─ and ↻ as w
+    then ─ and ↻ as w
+    loop ↑ and ↻ as r
+
+dynamize Spin as σ
+    loop ↓ and ↺ as r̄
+    then ─ and ↺ as ḡ
+    then ↑ and ↺ as b̄
+    then ─ and ↺ as w̄
+    loop ↓ and ↺ as r̄
 
 dynamize Spin as σ
     with ─ and ∅ as H
@@ -76,13 +92,13 @@ def compile_source(source, *, audit=False):
 class RiverTest(unittest.TestCase):
     def test_orbit_counter(self):
         source = PRIMES.read_text()
-        self.assertEqual(source.count("ℙ̄"), 1)
+        self.assertEqual(source.count("π̄"), 1)
         result = compile_source(source + """
 private function opening : Prime :=
-    (fun (_ : N.Equal Prime ℙ (Prime.mk (↑) (↻))) => ℙ) (N.refl Prime ℙ)
+    (fun (_ : N.Equal Prime π (Prime.mk (↑) (↻))) => π) (N.refl Prime π)
 private function opposite : Prime :=
-    (fun (_ : N.Equal Prime ℙ̄ (Prime.mk (↓) (↺))) => ℙ̄) (N.refl Prime ℙ̄)
-private function composite : ζ₂² := ζ₂².mk ℙ ℙ̄
+    (fun (_ : N.Equal Prime π̄ (Prime.mk (↓) (↺))) => π̄) (N.refl Prime π̄)
+private function composite : ζ₂² := ζ₂².mk π π̄
 """, audit=True)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
         self.assertIn("all within the allowlist []", result.stdout.decode())
@@ -92,12 +108,12 @@ private function composite : ζ₂² := ζ₂².mk ℙ ℙ̄
             with self.subTest(header=header):
                 result = compile_source(header + """
 public function pair : N.Pair Prime Prime :=
-    (fun (k : ∀ (_ : Prime), ∀ (_ : Prime), Sort 0) => k ℙ ℙ̄)
+    (fun (k : ∀ (_ : Prime), ∀ (_ : Prime), Sort 0) => k π π̄)
 """, audit=True)
                 self.assertEqual(result.returncode, 0, result.stdout.decode())
 
     def test_unknown_counter(self):
-        result = compile_source(PRIMES.read_text().replace("ℙ̄", "unknown̄"))
+        result = compile_source(PRIMES.read_text().replace("π̄", "unknown̄"))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("unknown identifier", result.stdout.decode().lower())
         self.assertIn("unknown̄", result.stdout.decode())
@@ -109,6 +125,9 @@ namespace Inner
 dynamize Spin as H
     with ↓ and ∅
 
+dynamize Spin as H̄
+    with ↑ and ∅
+
 private function localState : σ :=
     (fun (_ : N.Equal σ H̄ (Spin.mk (↑) (∅))) => H̄) (N.refl σ H̄)
 
@@ -116,21 +135,46 @@ end Inner
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
 
-    def test_redundant_dual_orbit(self):
-        forward = PRIMITIVE[PRIMITIVE.index("dynamize"):]
-        reverse = """dynamize Primitive
-    with ↓ and ↺
-    then ─ and ↺
-    then ↑ and ↺
-     and ─ and ↺
-"""
-        prefix = PRIMITIVE.split("dynamize")[0]
+    def test_required_duals(self):
+        axis = COMPUTER_IO.read_text().split("dynamize Memory", 2)
+        forward = axis[0] + "dynamize Memory" + axis[1]
+        orbit = PRIMITIVE.rsplit("dynamize", 1)[0]
+        for source, diagnostic in (
+            (forward, "missing explicit dual for `Memory`"),
+            (orbit, "missing explicit dual orbit for `Primitive`"),
+            (forward.rsplit("    loop", 1)[0], "unclosed `loop`"),
+            (orbit.rsplit("    loop", 1)[0], "unclosed `loop`"),
+            (COMPUTER_IO.read_text().replace("μ̄", "κ̄"), "anti-axis alias must be"),
+            (COMPUTER_IO.read_text().replace("then Durable", "then Ephemeral"), "invalid anti-cycle"),
+            (SPINS.replace("as r̄", "as temp").replace("as b̄", "as r̄").replace("as temp", "as b̄"),
+             "does not match N.Counter"),
+            (SPINS.replace("as ḡ", "as temp").replace("as w̄", "as ḡ").replace("as temp", "as w̄"),
+             "wrong neutral crossing"),
+            (COMPUTER_IO.read_text().replace("then        ↑ and ∅", "then        ↓ and ∅"),
+             "pinned field"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                result = compile_source(source)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(diagnostic, result.stdout.decode())
+
+    def test_balanced_enumeration_cannot_skip_duals(self):
+        result = compile_source(AXES + """
+enumerate Unpaired
+    with High as ↑
+      or Mid as ─
+      or Low as ↓
+      or Mid as ─
+""")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("balanced axes require", result.stdout.decode())
+
+    def test_explicit_dual_in_either_order(self):
+        prefix, forward, reverse = PRIMITIVE.split("dynamize")
         for first, second in [(forward, reverse), (reverse, forward)]:
             with self.subTest(first=first):
-                result = compile_source(prefix + first + "\n" + second)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn("redundant dual orbit: already deduced automatically", result.stdout.decode())
-                self.assertIn("N.Counter", result.stdout.decode())
+                result = compile_source(prefix + "dynamize" + first + "\ndynamize" + second)
+                self.assertEqual(result.returncode, 0, result.stdout.decode())
 
     def test_imported_rotated_dual(self):
         for module in ("StandardModel.Constants", "StandardModel.Photon"):
@@ -139,14 +183,14 @@ end Inner
 import {module}
 
 dynamize Spin
-    with ─ and ↺
+    loop ─ and ↺
     then ↑ and ↺
     then ─ and ↺
-     and ↓ and ↺
+    then ↓ and ↺
+    loop ─ and ↺
 """)
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("redundant dual orbit: already deduced automatically "
-                              "from the forward orbit via N.Counter", result.stdout.decode())
+                self.assertIn("duplicate orbit", result.stdout.decode())
 
     def test_literal_bar_cannot_override_counter(self):
         result = compile_source(SPINS + """
@@ -167,13 +211,13 @@ end Inner
             SPINS.replace("as b\n", "as cos̄\n"),
             SPINS.replace("as w\n", "as w̄\n"),
             SPINS.replace("as H\n", "as 1̄\n"),
-            AXES + "dynamize Prime as ℙ̄ with ↑ and ∅\n",
+            AXES + "dynamize Prime as x̄ with ↑ and ∅\n",
             PRIMITIVE.split("dynamize")[0] + "dynamize Primitive with ↑ and ∅ as x̄:\n",
         ):
             with self.subTest(source=source):
                 result = compile_source(source)
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("barred alias is deduced automatically from its base name via N.Counter",
+                self.assertIn("declared before its forward state",
                               result.stdout.decode())
 
     def test_free_axis_ranks(self):
@@ -229,11 +273,6 @@ private function tensor : 𝒯₃¹ := 𝒯₃¹.mk (↑) (↻) (∅) (↺)
             ("X¹", "σ", 1, 1, "X₁¹"),
             ("X₁", "σ", 1, 1, "X₁¹"),
             ("X₁³", "σ and ε and ε", 3, 1, "X₃¹"),
-            ("γ", "σ and Spin", 2, 2, "γ₂²"),
-            ("X", "θ and θ", 0, 2, "X²"),
-            ("X", "ε and ε", 2, 0, "X₂"),
-            ("X", "σ and ε", 2, 1, "X₂¹"),
-            ("X", "σ and θ", 1, 2, "X₁²"),
         ):
             with self.subTest(alias=alias, fields=fields):
                 result = compile_source(f"""prelude
@@ -246,6 +285,15 @@ structure Sample as {alias} with {fields}
                 self.assertIn(f"rank mismatch for '{alias}': structure has {time} time (ε) "
                               f"and {mem} memory (θ) free slots. Expected '{expected}' (X_q^p)",
                               result.stdout.decode())
+
+        # Bare aliases remain valid for any non-empty rank (rank tracked implicitly in the kernel).
+        result = compile_source("""prelude
+import StandardModel.Constants
+
+structure BarePhoton as γ with σ and Spin
+structure BarePair as X with θ and θ
+""")
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
 
     def test_zero_indices(self):
         for alias in ("ℤ⁰", "X₀", "X₀⁰", "𝒯⁰₀", "ℋ⁰", "X₀¹", "X₁⁰", "∇₀", "Σ₁⁰", "X⁰¹", "X₀₁"):
@@ -443,10 +491,18 @@ structure Turn as T
      and Evolution as ↻
 
 dynamize Turn as T
-    with ↑ and ↻
+    loop ↑ and ↻
     then ─ and ↻
     then ↓ and ↻
-     and ─ and ↻
+    then ─ and ↻
+    loop ↑ and ↻
+
+dynamize Turn as T
+    loop ↓ and ↺
+    then ─ and ↺
+    then ↑ and ↺
+    then ─ and ↺
+    loop ↓ and ↺
 """
         result = compile_source(source)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
@@ -455,23 +511,24 @@ dynamize Turn as T
         self.assertIn("pinned field", result.stdout.decode())
 
     def test_imported_pin(self):
+        # Register already exports both orbits. A new block in a client
+        # cannot claim the inverse pin without a local pending dual.
         source = """prelude
 import ComputerScience.IO
 
 dynamize Register as Fresh
-    with ↓ and ↺
-    then ↓ and ∅
-    then ↓ and ↻
-     and ↓ and ∅
+    loop ↑ and ↻
+    then ↑ and ∅
+    then ↑ and ↺
+    then ↑ and ∅
+    loop ↑ and ↻
 """
         result = compile_source(source)
-        self.assertEqual(result.returncode, 0, result.stdout.decode())
-        result = compile_source(source.replace("↓", "↑"))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("pinned field", result.stdout.decode())
 
     def test_invalid_register(self):
-        head = COMPUTER_IO.read_text().rsplit("    with ", 1)[0]
+        head = COMPUTER_IO.read_text().split("dynamize Register")[0] + "dynamize Register as ℛ\n"
         rows = ["with ↓ and ↻", "then ↓ and ∅", "then ↓ and ↺", "and ↓ and ∅"]
         cases = [
             (["with ↑ and ↻", *rows[1:]], "pinned field"),
@@ -492,6 +549,7 @@ dynamize Register as Fresh
     def test_imported_axes_as_terms(self):
         result = compile_source(AXES + """
 private function positive : θ := ↑
+private function inverted : θ̄ := ↓
 private function neutral : Polarity := ─
 private function negative : θ :=
     (fun (_ : N.Equal θ (N.Counter (↑)) (↓)) => ↓) Polarity.Positivity.counter
@@ -515,19 +573,35 @@ dynamize Spin as σ
     with ─ and ∅ as idle
 
 dynamize Field as ℱ₂²
-    with w and idle
+    loop w and idle
     then r and idle
     then g and idle
-     and b and idle
+    then b and idle
+    loop w and idle
+
+dynamize Field as ℱ₂²
+    loop w̄ and idle
+    then r̄ and idle
+    then ḡ and idle
+    then b̄ and idle
+    loop w̄ and idle
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
 
     def test_named_cycle_and_halt(self):
         result = compile_source(SPINS + """dynamize Field as γ₂²
-    with r and r
+    loop r and r
     then g and g
     then b and b
-     and w and w
+    then w and w
+    loop r and r
+
+dynamize Field as γ₂²
+    loop r̄ and r̄
+    then ḡ and ḡ
+    then b̄ and b̄
+    then w̄ and w̄
+    loop r̄ and r̄
 
 """ + HALT + """
 private function verify : σ :=
@@ -538,11 +612,11 @@ private function verify : σ :=
 
     def test_invalid_states(self):
         for source, diagnostic in [
-            (SPINS.replace("    then ↓ and ↻ as b\n     and ─ and ↻ as w",
-                           "     and ↓ and ↻ as b"), "cycle is not closed"),
-            (SPINS.replace("     and ─ and ↻ as w",
-                           "    then ─ and ↻ as w\n     and ↑ and ↻ as r"), "after cycle closure"),
-            (SPINS.replace("and ─ and ↻ as w", "and ↓ and ↻ as w"), "expected one tick"),
+            (SPINS.replace("    then ↓ and ↻ as b\n    then ─ and ↻ as w",
+                           "    then ↓ and ↻ as b"), "cycle is not closed"),
+            (SPINS.replace("    then ─ and ↻ as w",
+                           "    then ─ and ↻ as w\n    then ↑ and ↻"), "after cycle closure"),
+            (SPINS.replace("then ─ and ↻ as w", "then ↓ and ↻ as w"), "expected one tick"),
             (SPINS.replace("as H", "as H\n     and ─ and ∅ as H"), "static fixed point"),
             (SPINS.replace("then ─ and ↻ as g", "then ↓ and ↻ as g"), "expected one tick"),
             (SPINS.replace("then ─ and ↻ as g", "then ─ and ↺ as g"), "expected one tick"),
@@ -573,10 +647,18 @@ structure Field as ℱ₂²
     and Magnetic as 𝒫
 
 dynamize Field as γ₂²
-    with ↑ and ↻, ↑ and ↻
+    loop ↑ and ↻, ↑ and ↻
     then ─ and ↻, ─ and ↻
     then ↓ and ↻, ↓ and ↻
-     and ─ and ↻, ─ and ↻
+    then ─ and ↻, ─ and ↻
+    loop ↑ and ↻, ↑ and ↻
+
+dynamize Field as γ₂²
+    loop ↓ and ↺, ↓ and ↺
+    then ─ and ↺, ─ and ↺
+    then ↑ and ↺, ↑ and ↺
+    then ─ and ↺, ─ and ↺
+    loop ↓ and ↺, ↓ and ↺
 
 dynamize Field as ℱ₂²
     with ↑ and ↻, ↓ and ↺
@@ -604,15 +686,23 @@ dynamize Primitive as 𝒫
 dynamize 𝒫 with ↓ and ∅:
 
 dynamize Primitive as 𝒫
-    with ─ and ↺
+    loop ─ and ↺
     then ↑ and ↺
     then ─ and ↺
-     and ↓ and ↺
+    then ↓ and ↺
+    loop ─ and ↺
+
+dynamize Primitive as 𝒫
+    loop ─ and ↻
+    then ↓ and ↻
+    then ─ and ↻
+    then ↑ and ↻
+    loop ─ and ↻
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
 
     def test_unverified_static_transition(self):
-        result = compile_source(PRIMITIVE + """
+        result = compile_source(PRIMITIVE.split("dynamize")[0] + """
 dynamize Primitive as 𝒫
     with ↓ and ↺
      and ─ and ∅
@@ -623,10 +713,18 @@ dynamize Primitive as 𝒫
     def test_named_neutral_start(self):
         result = compile_source(SPINS + """
 dynamize Field as ℱ₂²
-    with w and H
+    loop w and H
     then r and H
     then g and H
-     and b and H
+    then b and H
+    loop w and H
+
+dynamize Field as ℱ₂²
+    loop w̄ and H
+    then r̄ and H
+    then ḡ and H
+    then b̄ and H
+    loop w̄ and H
 """)
         self.assertEqual(result.returncode, 0, result.stdout.decode())
 
@@ -646,7 +744,7 @@ enumerate BadAxis as Ω
         self.assertIn("use `or` for every variant in `enumerate`", result.stdout.decode())
 
     def test_unclosed_trace(self):
-        result = compile_source(PRIMITIVE.replace("    then ↓ and ↻\n     and ─ and ↻", "     and ↓ and ↻"))
+        result = compile_source(PRIMITIVE.replace("    then ─ and ↻\n    loop ↑", "    loop ↑"))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("cycle is not closed", result.stdout.decode())
 

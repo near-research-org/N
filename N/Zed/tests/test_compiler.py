@@ -8,10 +8,10 @@ import unittest
 
 WORK = Path("/workspace/N/Flake/Lean")
 LOCAL = Path(__file__).resolve().parents[3] == WORK.parents[1] and Path("/.dockerenv").exists()
-PRIME = """Prime: ℙ(↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → ℙ(↑ ↻) → closed
-Prime: ℙ̄(↓ ↺) → (─ ↺) → (↑ ↺) → (─ ↺) → ℙ̄(↓ ↺) → closed
+PRIME = """Prime: π(↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → π(↑ ↻) → closed
+Prime: π̄(↓ ↺) → (─ ↺) → (↑ ↺) → (─ ↺) → π̄(↓ ↺) → closed
 """
-COMPOSITE = "ζ₂²: ℙ(↑ ↻) + ℙ̄(↓ ↺) → (─ ∅)\n"
+COMPOSITE = "ζ₂²: π(↑ ↻) + π̄(↓ ↺) → (─ ∅)\n"
 CONSTANTS = """Spin: r(↑ ↻) → g(─ ↻) → b(↓ ↻) → w(─ ↻) → r(↑ ↻) → closed
 Spin: r̄(↓ ↺) → ḡ(─ ↺) → b̄(↑ ↺) → w̄(─ ↺) → r̄(↓ ↺) → closed
 Action: h(↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → h(↑ ↻) → closed
@@ -84,30 +84,48 @@ def execute(code):
 
 class CompilerTest(unittest.TestCase):
     def test_reverse_first_and_pinned_duals(self):
-        result = execute(compile_source("""prelude
+        family = """prelude
 import N.Primes
 
 structure Clock with Position as θ and Evolution as ↺
+structure Dial with Polarity as ↓ and Rotation as ε
+"""
+        result = execute(compile_source("""prelude
+import Family
 
 dynamize Clock as tick
-    with ↓ and ↺
+    loop ↓ and ↺
     then ─ and ↺
     then ↑ and ↺
-     and ─ and ↺
+    then ─ and ↺
+    loop ↓ and ↺
 
-structure Dial with Polarity as ↓ and Rotation as ε
+dynamize Clock as tick̄
+    loop ↑ and ↻
+    then ─ and ↻
+    then ↓ and ↻
+    then ─ and ↻
+    loop ↑ and ↻
 
-dynamize Dial
-    with ↓ and ∅
+dynamize Dial as idle
+    loop ↓ and ∅
     then ↓ and ↺
     then ↓ and ∅
-     and ↓ and ↻
-"""))
+    then ↓ and ↻
+    loop ↓ and ∅
+
+dynamize Dial as idlē
+    loop ↑ and ∅
+    then ↑ and ↻
+    then ↑ and ∅
+    then ↑ and ↺
+    loop ↑ and ∅
+""", dependency=family))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, """Clock: tick(↓ ↺) → (─ ↺) → (↑ ↺) → (─ ↺) → tick(↓ ↺) → closed
 Clock: tick̄(↑ ↻) → (─ ↻) → (↓ ↻) → (─ ↻) → tick̄(↑ ↻) → closed
-Dial: (↓ ∅) → (↓ ↺) → (↓ ∅) → (↓ ↻) → (↓ ∅) → closed
-Dial: (↑ ∅) → (↑ ↻) → (↑ ∅) → (↑ ↺) → (↑ ∅) → closed
+Dial: idle(↓ ∅) → (↓ ↺) → (↓ ∅) → (↓ ↻) → idle(↓ ∅) → closed
+Dial: idlē(↑ ∅) → (↑ ↻) → (↑ ∅) → (↑ ↺) → idlē(↑ ∅) → closed
 """)
 
     def test_imported_counter_phases(self):
@@ -117,10 +135,18 @@ import N.Primes
 structure Spin as σ with X as θ and Y as ε
 
 dynamize Spin as σ
-    with ↑ and ↻ as r
+    loop ↑ and ↻ as r
     then ─ and ↻ as g
     then ↓ and ↻ as b
-     and ─ and ↻ as w
+    then ─ and ↻ as w
+    loop ↑ and ↻ as r
+
+dynamize Spin as σ
+    loop ↓ and ↺ as r̄
+    then ─ and ↺ as ḡ
+    then ↑ and ↺ as b̄
+    then ─ and ↺ as w̄
+    loop ↓ and ↺ as r̄
 """
         result = execute(compile_source("""prelude
 import Family
@@ -128,10 +154,18 @@ import Family
 structure Pair with A as σ and B as σ
 
 dynamize Pair
-    with w and w̄
+    loop w and w̄
     then r and r̄
     then g and ḡ
-     and b and b̄
+    then b and b̄
+    loop w and w̄
+
+dynamize Pair
+    loop w̄ and w
+    then r̄ and r
+    then ḡ and g
+    then b̄ and b
+    loop w̄ and w
 """, dependency=family))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "Pair: w(─ ↻) + w̄(─ ↺) → r(↑ ↻) + r̄(↓ ↺) → "
@@ -167,10 +201,18 @@ dynamize Foo as ℤ₂²
     with ↑ and ∅, ↓ and ∅
 
 dynamize Foo as W₁¹
-    with ↑ and ↻
+    loop ↑ and ↻
     then ─ and ↻
     then ↓ and ↻
-     and ─ and ↻
+    then ─ and ↻
+    loop ↑ and ↻
+
+dynamize Foo as W₁¹
+    loop ↓ and ↺
+    then ─ and ↺
+    then ↑ and ↺
+    then ─ and ↺
+    loop ↓ and ↺
 """, dependency=family)
         self.assertIn("typedef struct {\n    N_Polarity f_Axis;\n} N_Foo;", code)
         result = execute(code)
@@ -242,15 +284,33 @@ dynamize Tape
         family = """prelude
 import N.Primes
 
-enumerate Buffer as β
-    with Full as ↑
-      or Free as ─
-      or Empty as ↓
+dynamize Buffer as β
+    loop Full as ↑
+    then Free as ─
+    then Empty as ↓
+    then Free as ─
+    loop Full as ↑
 
-enumerate Flow as ∇
-    with Send as ↻
-      or Wait as ∅
-      or Receive as ↺
+dynamize Buffer as β̄
+    loop Empty as ↓
+    then Free as ─
+    then Full as ↑
+    then Free as ─
+    loop Empty as ↓
+
+dynamize Flow as ∇
+    loop Send as ↻
+    then Wait as ∅
+    then Receive as ↺
+    then Wait as ∅
+    loop Send as ↻
+
+dynamize Flow as ∇̄
+    loop Receive as ↺
+    then Wait as ∅
+    then Send as ↻
+    then Wait as ∅
+    loop Receive as ↺
 
 structure Channel as C with Slot as β
 structure Channel as C₁¹ with Slot as β and Direction as ∇

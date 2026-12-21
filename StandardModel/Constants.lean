@@ -2,15 +2,33 @@ prelude
 import N.Primes
 
 -- Fundamental quantum numbers shared across every Standard Model particle.
-enumerate Charge   as q
-     with Positive as ↑
-       or Neutral  as ─
-       or Negative as ↓
+dynamize Charge   as q
+    loop Positive as ↑
+    then Neutral  as ─
+    then Negative as ↓
+    then Neutral  as ─
+    loop Positive as ↑
 
-enumerate Helicity as χ
-     with Right    as ↻
-       or Zero     as ∅
-       or Left     as ↺
+dynamize Charge   as q̄
+    loop Negative as ↓
+    then Neutral  as ─
+    then Positive as ↑
+    then Neutral  as ─
+    loop Negative as ↓
+
+dynamize Helicity as χ
+    loop Right    as ↻
+    then Zero     as ∅
+    then Left     as ↺
+    then Zero     as ∅
+    loop Right    as ↻
+
+dynamize Helicity as χ̄
+    loop Left     as ↺
+    then Zero     as ∅
+    then Right    as ↻
+    then Zero     as ∅
+    loop Left     as ↺
 
 -- Spin carrier (σ) and electromagnetic field tensor (ℱ₂²).
 structure Spin     as σ
@@ -18,10 +36,18 @@ structure Spin     as σ
       and Helicity as χ
 
 dynamize Spin as  σ
-    with    ↑ and ↻ as r
+    loop    ↑ and ↻ as r
     then    ─ and ↻ as g
     then    ↓ and ↻ as b
-     and    ─ and ↻ as w
+    then    ─ and ↻ as w
+    loop    ↑ and ↻ as r
+
+dynamize Spin as  σ
+    loop    ↓ and ↺ as r̄
+    then    ─ and ↺ as ḡ
+    then    ↑ and ↺ as b̄
+    then    ─ and ↺ as w̄
+    loop    ↓ and ↺ as r̄
 
 structure Field    as ℱ₂²
      with Electric as σ
@@ -45,10 +71,18 @@ structure Action as ℏ
       and Time   as ε
 
 dynamize Action as  h
-    with      ↑ and ↻
+    loop      ↑ and ↻
     then      ─ and ↻
     then      ↓ and ↻
-     and      ─ and ↻
+    then      ─ and ↻
+    loop      ↑ and ↻
+
+dynamize Action as  h̄
+    loop      ↓ and ↺
+    then      ─ and ↺
+    then      ↑ and ↺
+    then      ─ and ↺
+    loop      ↓ and ↺
 
 -- Planck energy (Eₚ), momentum (pₚ = Eₚ / c), and rest mass (mₚ = Eₚ / c²).
 structure Energy as E

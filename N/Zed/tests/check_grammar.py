@@ -57,7 +57,9 @@ class IOGrammarTest(unittest.TestCase):
         tree = tree_sitter("parse", "--no-ranges")
         self.assertNotRegex(tree, r"\b(ERROR|MISSING)\b")
         self.assertIn("pin: (sugar_variant)", tree)
-        self.assertEqual(tree.count("(sugar_dyn_step_row"), 4)
+        self.assertEqual(tree.count("(sugar_enum_entry"), 20)
+        self.assertEqual(tree.count("(sugar_dyn_step_row"), 10)
+        self.assertEqual(tree.count("(dynamize_block"), 6)
 
     def test_process(self):
         source = ZED.parents[1] / "Experimental/Hello.lean"
@@ -119,14 +121,15 @@ class IOGrammarTest(unittest.TestCase):
         # For identical ranges, Zed uses the last capture.
         styles = {}
         for style, line, column, glyph in re.findall(
-            r"capture: \d+ - ([\w.]+), start: \((\d+), (\d+)\), .*?text: `(.)`", captures
+            r"capture: \d+ - ([\w.]+), start: \((\d+), (\d+)\), .*?text: `([^`]+)`", captures
         ):
             styles[int(line), int(column), glyph] = style
         for line, row in enumerate(SOURCE.read_text().splitlines()):
-            for match in re.finditer("[μλℛ↑─↓↻∅↺]", row):
+            for match in re.finditer("[μλℛ]̄?|[↑─↓↻∅↺]|loop|then", row):
                 column = len(row[:match.start()].encode())
                 key = line, column, match[0]
-                expected = "property" if match[0] in "μλℛ" else "constant"
+                expected = ("keyword" if match[0] in ("loop", "then") else
+                            "property" if match[0][0] in "μλℛ" else "constant")
                 self.assertEqual(styles.get(key), expected, key)
 
 

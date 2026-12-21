@@ -2,20 +2,38 @@ prelude
 import Langlands.Tensors
 
 -- Finite (discrete) calculus: forward difference (Δ), gradient/step (∇), and summation (Σ).
-enumerate Derivative as Δ
-     with Increasing as ↑
-       or Stationary as ─
-       or Decreasing as ↓
+dynamize Derivative as Δ
+    loop Increasing as ↑
+    then Stationary as ─
+    then Decreasing as ↓
+    then Stationary as ─
+    loop Increasing as ↑
+
+dynamize Derivative as Δ̄
+    loop Decreasing as ↓
+    then Stationary as ─
+    then Increasing as ↑
+    then Stationary as ─
+    loop Decreasing as ↓
 
 -- Second discrete derivative / curvature (Δ²).
 structure Derivative as Δ²
      with First      as Δ
       and Second     as Δ
 
-enumerate Nabla    as ∇
-     with Forward  as ↻
-       or Static   as ∅
-       or Backward as ↺
+dynamize Nabla    as ∇
+    loop Forward  as ↻
+    then Static   as ∅
+    then Backward as ↺
+    then Static   as ∅
+    loop Forward  as ↻
+
+dynamize Nabla    as ∇̄
+    loop Backward as ↺
+    then Static   as ∅
+    then Forward  as ↻
+    then Static   as ∅
+    loop Backward as ↺
 
 -- Laplacian (∇₂): second spatial difference used in waves, heat, and Navier-Stokes.
 structure Nabla  as ∇₂

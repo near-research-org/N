@@ -123,4 +123,22 @@ namespace N
   fun (e : Ternary) => fun (_ : Equal Ternary e neutral) =>
     fun (K : Sort 1) => fun (trace : Product K) => trace
 
+/-- Verify a four-step cyclic traversal of a balanced ternary axis from a starting phase. -/
+@[expose] public def cycle :
+    ∀ (start : Phase),
+    ∀ (s0 : Ternary), ∀ (_ : Equal Ternary (polarity start) s0),
+    ∀ (s1 : Ternary), ∀ (_ : Equal Ternary (polarity (quarterTurn start)) s1),
+    ∀ (s2 : Ternary), ∀ (_ : Equal Ternary (polarity (quarterTurn (quarterTurn start))) s2),
+    ∀ (s3 : Ternary), ∀ (_ : Equal Ternary (polarity (quarterTurn (quarterTurn (quarterTurn start)))) s3),
+    ∀ (s4 : Ternary), ∀ (_ : Equal Ternary (polarity (quarterTurn (quarterTurn (quarterTurn (quarterTurn start))))) s4),
+    ∀ (_ : Equal Ternary s4 s0),
+    Equal Phase (quarterTurn (quarterTurn (quarterTurn (quarterTurn start)))) start :=
+  fun (start : Phase) =>
+  fun (s0 : Ternary) => fun (_ : Equal Ternary (polarity start) s0) =>
+  fun (s1 : Ternary) => fun (_ : Equal Ternary (polarity (quarterTurn start)) s1) =>
+  fun (s2 : Ternary) => fun (_ : Equal Ternary (polarity (quarterTurn (quarterTurn start))) s2) =>
+  fun (s3 : Ternary) => fun (_ : Equal Ternary (polarity (quarterTurn (quarterTurn (quarterTurn start)))) s3) =>
+  fun (s4 : Ternary) => fun (_ : Equal Ternary (polarity (quarterTurn (quarterTurn (quarterTurn (quarterTurn start))))) s4) =>
+  fun (_ : Equal Ternary s4 s0) => refl Phase start
+
 end N

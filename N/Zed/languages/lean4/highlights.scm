@@ -190,7 +190,7 @@
 (encode_block ["with" "or" "and"] @keyword)
 (enumerate_block ["with" "or" "and"] @keyword)
 (structure_block ["with" "and"] @keyword)
-(dynamize_block ["with" "then" "and"] @keyword)
+(dynamize_block ["with" "loop" "then" "and"] @keyword)
 
 [
   "forall" "exists" "∀" "∃" "Π" "Σ" "Σ'"

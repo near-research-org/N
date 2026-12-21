@@ -38,10 +38,18 @@ structure Path  as 𝒫
       and Step  as ∇
 
 dynamize Path as  𝒫
-    with    ↑ and ↻ as p
+    loop    ↑ and ↻ as p
     then    ─ and ↻
     then    ↓ and ↻
-     and    ─ and ↻
+    then    ─ and ↻
+    loop    ↑ and ↻ as p
+
+dynamize Path as  𝒫
+    loop    ↓ and ↺ as p̄
+    then    ─ and ↺
+    then    ↑ and ↺
+    then    ─ and ↺
+    loop    ↓ and ↺ as p̄
 
 structure Variation as 𝒱₂²
      with Forward   as 𝒫

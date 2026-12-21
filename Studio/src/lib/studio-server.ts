@@ -1,0 +1,630 @@
+import { indexSource, type AxisIndex } from './language'
+import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs'
+import fsp from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import type { Diagnostic, FileEntry, HealthResponse, VerifyResult } from './types'
+
+function resolveRoot(): string {
+  const cwd = process.cwd()
+  if (fs.existsSync(path.join(cwd, 'N/Primes.lean'))) return cwd
+  const parent = path.resolve(cwd, '..')
+  if (fs.existsSync(path.join(parent, 'N/Primes.lean'))) return parent
+  return parent
+}
+
+export const ROOT = resolveRoot()
+export const STUDIO = path.join(ROOT, 'Studio')
+export const TEMP = path.join(STUDIO, '.studio-scratch')
+export const SCRATCH = path.join(STUDIO, 'scratch')
+export const KERNEL = 'N/Primes.lean'
+
+export const FILES: readonly string[] = [
+  'Experimental/Hello.lean',
+  'Experimental/UNSAT.lean',
+  'Langlands/Tensors.lean',
+  'Langlands/Lattice.lean',
+  'Langlands/Calculus.lean',
+  'Langlands/Trigonometry.lean',
+  'Langlands/Primes.lean',
+  'Langlands/Lagrangian.lean',
+  'StandardModel/Constants.lean',
+  'StandardModel/Higgs.lean',
+  'StandardModel/Photon.lean',
+  'ComputerScience/IO.lean',
+  'ComputerScience/Process.lean',
+  'ComputerScience/QByte.lean',
+  'ComputerScience/String/ASCII.lean',
+  KERNEL,
+]
+
+export const FILE_SET = new Set<string>(FILES)
+export const SCRATCH_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}\.lean$/
+
+export const STARTER = `prelude
+import N.Primes
+
+structure Wave      as σ
+     with Amplitude as θ
+      and Rotation  as ε
+
+dynamize Wave as  σ
+    loop    ↑ and ↻ as cos
+    then    ─ and ↻ as sin
+    then    ↓ and ↻ as cos'
+    then    ─ and ↻ as sin'
+    loop    ↑ and ↻ as cos
+`
+
+const CONTAINER_ARGS = [
+  'exec', '-w', '/workspace/N/Flake/Lean', 'n-dev',
+  'env', '-u', 'GIT_DIR', '-u', 'GIT_WORK_TREE',
+]
+const DOCKER_ENV_ARGS = [...CONTAINER_ARGS, 'lake', 'env']
+
+const LEAN_FLAGS = [
+  '--trust=0',
+  '-DwarningAsError=true',
+  '-DautoImplicit=false',
+  '-Dstructure.strictResolutionOrder=true',
+  '-DstructureDiamondWarning=true',
+  '-Dsimp.rfl.checkTransparency=true',
+  '-Dlinter.all=true',
+  '-Dlinter.defProp=true',
+  '-Dlinter.extra=true',
+  '-Dlinter.tacticCheckInstances=true',
+  '-Dlinter.unusedVariables.analyzeTactics=true',
+]
+
+export class StudioHttpError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+export function requireCondition(condition: unknown, status = 403, message = 'Forbidden path'): asserts condition {
+  if (!condition) throw new StudioHttpError(status, message)
+}
+
+function allowedHosts(): Set<string> {
+  const fromEnv = (process.env.STUDIO_ALLOWED_HOSTS ?? 'pedroavj.com,pedros-mac-mini-1.tail90fb4c.ts.net,100.105.208.2')
+    .split(',')
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean)
+  return new Set([
+    'localhost',
+    '127.0.0.1',
+    '[::1]',
+    os.hostname().toLowerCase(),
+    ...fromEnv,
+  ])
+}
+
+function extractHostname(hostHeader: string): string {
+  if (!/^(?:[a-z0-9.-]+|\[::1\])(?::\d+)?$/i.test(hostHeader)) return ''
+  try {
+    return new URL(`http://${hostHeader}`).hostname.toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
+export function assertTrustedRequest(req: Request): void {
+  const trusted = allowedHosts()
+  const host = req.headers.get('host') ?? ''
+  const hostname = extractHostname(host)
+  requireCondition(hostname && trusted.has(hostname), 403, 'Invalid host')
+  const origin = req.headers.get('origin')
+  if (origin) {
+    let parsed: URL
+    try {
+      parsed = new URL(origin)
+    } catch {
+      throw new StudioHttpError(403, 'Invalid origin')
+    }
+    requireCondition(
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') && trusted.has(parsed.hostname.toLowerCase()),
+      403,
+      'Invalid origin',
+    )
+  }
+}
+
+export function jailedPath(target: string): string {
+  const resolved = path.resolve(target)
+  requireCondition(resolved === target, 403, 'Forbidden path')
+  if (fs.existsSync(target)) {
+    const st = fs.lstatSync(target)
+    requireCondition(!st.isSymbolicLink(), 403, 'Forbidden path')
+    const real = fs.realpathSync(target)
+    requireCondition(real === resolved, 403, 'Forbidden path')
+  }
+  return resolved
+}
+
+export function resolveSourcePath(relPath: unknown, write = false): string {
+  requireCondition(typeof relPath === 'string' && !relPath.includes('\0'), 403, 'Forbidden path')
+  if (FILE_SET.has(relPath)) {
+    requireCondition(!write || relPath !== KERNEL, 403, 'Forbidden path')
+  } else {
+    requireCondition(
+      relPath.startsWith('Studio/scratch/') && SCRATCH_NAME.test(relPath.slice('Studio/scratch/'.length)),
+      403,
+      'Forbidden path',
+    )
+  }
+  // Workspace files are live inputs, never deployment assets.
+  const target = jailedPath(path.join(/* turbopackIgnore: true */ ROOT, relPath))
+  if (fs.existsSync(target)) {
+    const st = fs.lstatSync(target)
+    requireCondition(st.isFile() && st.nlink === 1, 403, 'Forbidden path')
+  }
+  return target
+}
+
+export function listFiles(): FileEntry[] {
+  const paths = [...FILES]
+  if (fs.existsSync(SCRATCH)) {
+    const scratchDir = jailedPath(SCRATCH)
+    if (fs.lstatSync(scratchDir).isDirectory()) {
+      const entries = fs.readdirSync(scratchDir).sort()
+      for (const name of entries) {
+        if (!SCRATCH_NAME.test(name)) continue
+        const full = path.join(scratchDir, name)
+        const st = fs.lstatSync(full)
+        if (!st.isSymbolicLink() && st.isFile() && st.nlink === 1) {
+          paths.push(`Studio/scratch/${name}`)
+        }
+      }
+    }
+  }
+  return paths.map(p => ({
+    path: p,
+    name: path.basename(p),
+    readonly: p === KERNEL,
+    group: p.startsWith('Studio/') ? 'Scratch' : p.split('/')[0],
+  }))
+}
+
+export function readStringField(body: Record<string, unknown>, key: string, fallback?: string): string {
+  const value = key in body ? body[key] : fallback
+  requireCondition(typeof value === 'string' && !value.includes('\0'), 400, `Invalid ${key}`)
+  return value
+}
+
+// Serialized write mutex + bounded job semaphore
+let writeChain: Promise<void> = Promise.resolve()
+
+async function withWriteLock<T>(fn: () => Promise<T>): Promise<T> {
+  const prev = writeChain
+  let release!: () => void
+  writeChain = new Promise<void>(resolve => { release = resolve })
+  await prev
+  try {
+    return await fn()
+  } finally {
+    release()
+  }
+}
+
+class Semaphore {
+  private permits: number
+  private queue: Array<() => void> = []
+  constructor(permits: number) {
+    this.permits = permits
+  }
+  async acquire(): Promise<void> {
+    if (this.permits > 0) {
+      this.permits--
+      return
+    }
+    await new Promise<void>(resolve => this.queue.push(resolve))
+  }
+  release(): void {
+    const next = this.queue.shift()
+    if (next) next()
+    else this.permits++
+  }
+}
+
+const JOB_SEMAPHORE = new Semaphore(3)
+
+export async function withJobSlot<T>(fn: () => Promise<T>): Promise<T> {
+  await JOB_SEMAPHORE.acquire()
+  try {
+    return await fn()
+  } finally {
+    JOB_SEMAPHORE.release()
+  }
+}
+
+export async function writeSourceFile(
+  body: Record<string, unknown>,
+  createNew: boolean,
+): Promise<{ ok: true; path: string; content: string; readonly: false }> {
+  let relPath: string
+  let content: string
+  if (createNew) {
+    let name = readStringField(body, 'name')
+    if (!name.endsWith('.lean')) name += '.lean'
+    requireCondition(SCRATCH_NAME.test(name), 400, 'Use a letter followed by letters, digits or underscores.')
+    relPath = `Studio/scratch/${name}`
+    content = readStringField(body, 'template', STARTER)
+  } else {
+    relPath = readStringField(body, 'path')
+    content = readStringField(body, 'content')
+  }
+
+  return withWriteLock(async () => {
+    const target = resolveSourcePath(relPath, true)
+    if (path.dirname(target) === SCRATCH) {
+      await fsp.mkdir(SCRATCH, { recursive: true })
+      jailedPath(SCRATCH)
+    }
+    if (createNew) {
+      try {
+        await fsp.writeFile(target, content, { encoding: 'utf-8', flag: 'wx' })
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'EEXIST') {
+          throw new StudioHttpError(409, 'File already exists')
+        }
+        throw err
+      }
+    } else {
+      requireCondition(fs.existsSync(target) || path.dirname(target) === SCRATCH, 404, 'Missing source')
+      if ('original' in body) {
+        const current = await fsp.readFile(target, 'utf-8')
+        if (current !== body.original) {
+          throw new StudioHttpError(409, 'File changed on disk. Reload before saving.')
+        }
+      }
+      const tmp = path.join(STUDIO, `.save-${randomUUID().replaceAll('-', '')}`)
+      try {
+        await fsp.writeFile(tmp, content, { encoding: 'utf-8', flag: 'wx' })
+        await fsp.rename(tmp, target)
+      } finally {
+        await fsp.unlink(tmp).catch(() => {})
+      }
+    }
+    return { ok: true, path: relPath, content, readonly: false }
+  })
+}
+
+export interface CommandResult {
+  returncode: number
+  stdout: string
+  stderr: string
+}
+
+export async function runCommand(
+  cmd: string,
+  args: readonly string[],
+  options: { timeoutMs?: number; input?: string; cwd?: string; env?: NodeJS.ProcessEnv } = {},
+): Promise<CommandResult> {
+  const timeoutMs = options.timeoutMs ?? 20_000
+  return new Promise<CommandResult>(resolve => {
+    let stdout = ''
+    let stderr = ''
+    let settled = false
+    const finish = (returncode: number, extraStderr = '') => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve({ returncode, stdout, stderr: extraStderr ? (stderr ? `${stderr}\n${extraStderr}` : extraStderr) : stderr })
+    }
+
+    let timer: ReturnType<typeof setTimeout>
+    let child
+    try {
+      child = spawn(cmd, [...args], {
+        shell: false,
+        cwd: options.cwd,
+        env: options.env ?? process.env,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+    } catch (err) {
+      finish(127, String(err))
+      return
+    }
+
+    timer = setTimeout(() => {
+      try { child.kill('SIGKILL') } catch {}
+      finish(124, `Timed out after ${Math.round(timeoutMs / 1000)} seconds`)
+    }, timeoutMs)
+
+    child.stdout.setEncoding('utf-8')
+    child.stderr.setEncoding('utf-8')
+    child.stdout.on('data', (chunk: string) => { stdout += chunk })
+    child.stderr.on('data', (chunk: string) => { stderr += chunk })
+    child.on('error', err => finish(127, err.message))
+    child.on('close', code => finish(code ?? 1))
+
+    if (options.input !== undefined) {
+      child.stdin.write(options.input, 'utf-8')
+    }
+    child.stdin.end()
+  })
+}
+
+function cleanMessages(proc: CommandResult): string {
+  const output = [proc.stdout, proc.stderr].filter(Boolean).join('\n').trim()
+  return output.replace(/\/workspace\/N\/Studio\/\.studio-scratch\/[a-f0-9]{32}\//g, '')
+}
+
+function makeDiagnostic(
+  message: string,
+  line = 1,
+  col = 0,
+  severity: Diagnostic['severity'] = 'error',
+): Diagnostic {
+  return { line, col, severity, message: message.trim() }
+}
+
+function parseDiagnostics(output: string): Diagnostic[] {
+  const items: Diagnostic[] = []
+  for (const line of output.split(/\r?\n/)) {
+    if (line.startsWith('n-lint:')) continue
+    const m = line.match(/^StudioScratch\.lean:(?:(\d+):(\d+):)?\s*(?:(error|warning|info)(?:\([^)]*\))?:\s*)?(.*)/)
+    if (m) {
+      const [, row, col, level, msg] = m
+      items.push(
+        makeDiagnostic(
+          msg,
+          row ? Number.parseInt(row, 10) : 1,
+          col ? Number.parseInt(col, 10) : 0,
+          (level as Diagnostic['severity']) || 'error',
+        ),
+      )
+    } else if (items.length > 0) {
+      items[items.length - 1].message += '\n' + line
+    }
+  }
+  return items.length > 0 ? items : [makeDiagnostic(output || 'Tool failed without diagnostics')]
+}
+
+function headerStart(code: string): number {
+  let pos = 0
+  let depth = 0
+  while (pos < code.length) {
+    if (code.startsWith('/-', pos)) {
+      depth++
+      pos += 2
+    } else if (depth > 0 && code.startsWith('-/', pos)) {
+      depth--
+      pos += 2
+    } else if (depth > 0 || /\s/.test(code[pos]) || code[pos] === '\ufeff') {
+      pos++
+    } else if (code.startsWith('--', pos)) {
+      const nl = code.indexOf('\n', pos)
+      if (nl < 0) return code.length
+      pos = nl + 1
+    } else {
+      break
+    }
+  }
+  return pos
+}
+
+export async function getHealth(): Promise<HealthResponse> {
+  const proc = await runCommand('docker', [...DOCKER_ENV_ARGS, 'lean', '--version'], { timeoutMs: 5000 })
+  return {
+    ok: proc.returncode === 0,
+    container: 'n-dev',
+    leanToolchain: proc.stdout.trim(),
+  }
+}
+
+export async function runPipeline(code: string, executeNative: boolean): Promise<VerifyResult> {
+  const started = performance.now()
+  const token = randomUUID().replaceAll('-', '')
+  requireCondition(/^[a-f0-9]{32}$/.test(token), 500, 'Invalid scratch token')
+  await fsp.mkdir(TEMP, { recursive: true })
+  const tempRoot = jailedPath(TEMP)
+  const work = path.join(tempRoot, token)
+  // Studio is bind-mounted in n-dev. Keep Lean and native build outputs in one job directory.
+  const rel = `/workspace/N/Studio/.studio-scratch/${token}`
+  await fsp.mkdir(work)
+  try {
+    const stem = `${rel}/StudioScratch`
+    const submit = (text: string) => fsp.writeFile(path.join(work, 'StudioScratch.lean'), text, 'utf-8')
+    await submit(code)
+    const prefix = `LEAN_PATH="${rel}:\${LEAN_PATH:-}" exec `
+    const result = await verifyCode(code, submit, stem, prefix)
+    result.elapsedMs = Math.round(performance.now() - started)
+
+    if (executeNative) {
+      result.runOk = false
+      result.rawStdout = ''
+      result.stdout = ''
+      result.stderr = ''
+      result.exitCode = null
+      result.cCode = ''
+      result.compileError = ''
+      if (result.ok) {
+        await executeC11(result, work, rel, prefix)
+      }
+      result.runElapsedMs = Math.round(performance.now() - started)
+    }
+    return result
+  } finally {
+    await fsp.rm(work, { recursive: true, force: true })
+  }
+}
+
+async function verifyCode(
+  code: string,
+  submit: (text: string) => Promise<void>,
+  stem: string,
+  prefix: string,
+): Promise<VerifyResult> {
+  const result: VerifyResult = {
+    ok: false,
+    lintOk: false,
+    lintErrors: [],
+    leanOk: false,
+    diagnostics: [],
+    auditOk: false,
+    auditSummary: '',
+    axiomsUsed: null,
+    declarationsAudited: null,
+    elapsedMs: 0,
+  }
+
+  const start = headerStart(code)
+  const isModule = /^module\b/.test(code.slice(start))
+  const kernelPath = resolveSourcePath(KERNEL)
+  const isKernel = isModule && code === fs.readFileSync(kernelPath, 'utf-8')
+  if (isModule) {
+    result.lintNote = isKernel ? 'nLint skipped for kernel module' : 'Module header skipped'
+  }
+
+  if (!isKernel) {
+    if (isModule) {
+      const rest = code.slice(start)
+      const rewritten = rest.replace(
+        /^(module\s+prelude\s+)(?:public\s+)?import\s+N\.Primes\b/,
+        (_, p1: string) => p1.replace('module', '      ') + 'import N.Primes',
+      )
+      const client = code.slice(0, start) + rewritten
+      if (client === code) {
+        result.diagnostics = [makeDiagnostic('Expected a module with prelude and import N.Primes')]
+        result.lintErrors = [result.diagnostics[0].message]
+        return result
+      }
+      await submit(client)
+    }
+    const lint = await runCommand('docker', [...DOCKER_ENV_ARGS, '.lake/build/bin/nLint', `${stem}.lean`])
+    if (lint.returncode !== 0) {
+      result.diagnostics = parseDiagnostics(cleanMessages(lint))
+      result.lintErrors = result.diagnostics.map(d => d.message)
+      return result
+    }
+    if (isModule) {
+      await submit(code)
+    }
+  }
+  result.lintOk = true
+
+  const check = await runCommand('docker', [
+    ...DOCKER_ENV_ARGS, 'lean', ...LEAN_FLAGS, `--root=${path.posix.dirname(stem)}`, '-o', `${stem}.olean`, `${stem}.lean`,
+  ])
+  if (check.returncode !== 0) {
+    result.diagnostics = parseDiagnostics(cleanMessages(check))
+    return result
+  }
+  result.leanOk = true
+
+  const audit = await runCommand('docker', [
+    ...DOCKER_ENV_ARGS, 'sh', '-c',
+    `${prefix}axiom-audit --root StudioScratch --modules StudioScratch --allow=`,
+  ])
+  const summary = cleanMessages(audit)
+  result.auditSummary = summary
+  const countMatch = summary.match(/audited (\d+) declaration/)
+  if (countMatch) {
+    result.declarationsAudited = Number.parseInt(countMatch[1], 10)
+  }
+  if (audit.returncode === 0 && countMatch && Number.parseInt(countMatch[1], 10) > 0 && summary.includes('allowlist []')) {
+    result.ok = true
+    result.auditOk = true
+    result.axiomsUsed = 0
+  } else {
+    const violations = [...summary.matchAll(/→ \[([^\]]+)\]/g)]
+    if (violations.length > 0) {
+      const axioms = new Set<string>()
+      for (const v of violations) {
+        for (const a of v[1].split(',')) {
+          const trimmed = a.trim()
+          if (trimmed) axioms.add(trimmed)
+        }
+      }
+      result.axiomsUsed = axioms.size
+    }
+    result.diagnostics = [makeDiagnostic(summary || 'Audit failed')]
+  }
+  return result
+}
+
+async function executeC11(
+  result: VerifyResult,
+  work: string,
+  rel: string,
+  prefix: string,
+): Promise<void> {
+  const emit = await runCommand('docker', [
+    ...DOCKER_ENV_ARGS, 'sh', '-c',
+    `${prefix}.lake/build/bin/nCompile StudioScratch --out ${rel}/out.c`,
+  ])
+  if (emit.returncode !== 0) {
+    result.compileError = cleanMessages(emit)
+    return
+  }
+  const cFile = path.join(work, 'out.c')
+  result.cCode = await fsp.readFile(jailedPath(cFile), 'utf-8')
+
+  const build = await runCommand(
+    '/usr/bin/clang',
+    ['-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-o', 'out.bin', 'out.c'],
+    { timeoutMs: 10_000, cwd: work, env: { ...process.env, TMPDIR: work } },
+  )
+  if (build.returncode !== 0) {
+    result.compileError = cleanMessages(build)
+    return
+  }
+
+  const binPath = jailedPath(path.join(work, 'out.bin'))
+  const proc = await runCommand(binPath, [], { timeoutMs: 2000, cwd: work, env: { NODE_ENV: 'production' } })
+  let stdout = proc.stdout
+  if (stdout && !stdout.endsWith('\n')) stdout += '\n'
+  result.runOk = proc.returncode === 0
+  result.rawStdout = proc.stdout
+  result.stdout = stdout
+  result.stderr = proc.stderr
+  result.exitCode = proc.returncode
+}
+
+export async function parseJsonBody(req: Request): Promise<Record<string, unknown>> {
+  const ct = (req.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+  requireCondition(ct === 'application/json', 415, 'Send JSON')
+  const raw = await req.text()
+  requireCondition(raw.length > 0 && raw.length <= 1_048_576, 413, 'Invalid request size')
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    throw new StudioHttpError(400, 'Invalid JSON')
+  }
+  requireCondition(parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed), 400, 'Expected an object')
+  return parsed as Record<string, unknown>
+}
+
+export function errorResponse(err: unknown): Response {
+  if (err instanceof StudioHttpError) {
+    return Response.json({ error: err.message }, { status: err.status, headers: { 'Cache-Control': 'no-store' } })
+  }
+  const code = (err as NodeJS.ErrnoException)?.code
+  if (code === 'ENOENT') {
+    return Response.json({ error: 'File not found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } })
+  }
+  if (code === 'EEXIST') {
+    return Response.json({ error: 'File already exists' }, { status: 409, headers: { 'Cache-Control': 'no-store' } })
+  }
+  return Response.json({ error: 'Local file or tool unavailable' }, { status: 500, headers: { 'Cache-Control': 'no-store' } })
+}
+
+// Resolve only allowlisted imports, without sending imported source text to the client.
+export function importedAxes(code: string, seen = new Set<string>()): AxisIndex {
+  let axes: AxisIndex = {}
+  for (const [, name] of code.matchAll(/^\s*(?:public\s+)?(?:meta\s+)?import\s+(\S+)/gm)) {
+    const rel = name.replaceAll('.', '/') + '.lean'
+    if (!FILE_SET.has(rel) || seen.has(rel)) continue
+    seen.add(rel)
+    const imported = fs.readFileSync(resolveSourcePath(rel), 'utf8')
+    axes = indexSource(imported, { ...axes, ...importedAxes(imported, seen) })
+  }
+  return axes
+}

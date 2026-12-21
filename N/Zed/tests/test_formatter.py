@@ -68,28 +68,18 @@ class FormatterTest(unittest.TestCase):
                 source = (FORMATTER.parents[3] / name).read_text()
                 self.check_format(source, source)
 
-    def test_enumerate_rivers(self):
-        header = "module\nprelude\npublic import Verifier\npublic meta import Sugar\n\n"
-        self.check_format(
-            header + "enumerate Polarity as θ\n"
-            "  with Positivity as ↑\n"
-            "or Neutrality  as  ─\n"
-            "  or Negativity as ↓\n"
-            "\n"
-            "enumerate  Evolution as ε\n"
-            "with Clockwise as ↻\n"
-            "     or   Staticwise as ∅\n"
-            "or Counter-clockwise as ↺\n",
-            header + "enumerate Polarity   as θ\n"
-            "     with Positivity as ↑\n"
-            "       or Neutrality as ─\n"
-            "       or Negativity as ↓\n"
-            "\n"
-            "enumerate Evolution         as ε\n"
-            "     with Clockwise         as ↻\n"
-            "       or Staticwise        as ∅\n"
-            "       or Counter-clockwise as ↺\n",
-        )
+    def test_explicit_loops(self):
+        for module in ("N/Primes", "StandardModel/Constants", "StandardModel/Photon",
+                       "Langlands/Trigonometry"):
+            with self.subTest(module=module):
+                expected = (FORMATTER.parents[3] / f"{module}.lean").read_text()
+                messy = "\n".join(" ".join(line.split()) if not line.startswith("--") else line
+                                  for line in expected.split("\n"))
+                self.check_format(messy, expected)
+
+    def test_binary_enumeration(self):
+        self.check_format("enumerate Bit as β\nwith On as ↑\nor Off as ↓\n",
+                          "enumerate Bit as β\n     with On  as ↑\n       or Off as ↓\n")
 
     def test_single_field_structure(self):
         self.check_format(

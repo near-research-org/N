@@ -1,0 +1,27 @@
+import {
+  assertTrustedRequest,
+  errorResponse,
+  parseJsonBody,
+  readStringField,
+  resolveSourcePath,
+  runPipeline,
+  withJobSlot,
+} from '@/lib/studio-server'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+export async function POST(req: Request): Promise<Response> {
+  try {
+    assertTrustedRequest(req)
+    const body = await parseJsonBody(req)
+    const code = readStringField(body, 'code')
+    if ('path' in body) {
+      resolveSourcePath(body.path, false)
+    }
+    const result = await withJobSlot(() => runPipeline(code, true))
+    return Response.json(result, { headers: { 'Cache-Control': 'no-store' } })
+  } catch (err) {
+    return errorResponse(err)
+  }
+}

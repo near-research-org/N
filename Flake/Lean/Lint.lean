@@ -240,10 +240,12 @@ private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) 
     return errs
   else if #[``Sugar.enumerateDecl, ``Sugar.enumerateRiver, ``Sugar.structureDecl,
       ``Sugar.structureRiver, ``Sugar.recurseDecl, ``Sugar.dynamizeDecl,
-      ``Sugar.dynamizeRiver].contains k then
+      ``Sugar.dynamizeRiver, ``Sugar.dynamizeLoop, ``Sugar.dynamizeTraceLoop].contains k then
     errs := checkDeclModifiers ictx stx[0] errs (requireVisibility := false)
     if k == ``Sugar.enumerateRiver && !stx.getArgs.back!.isNone then
       errs := errs.push s!"{fmtPos ictx stx}: {Sugar.enumAndError}"
+    if (k == ``Sugar.dynamizeLoop || k == ``Sugar.dynamizeTraceLoop) && stx.getArgs.back!.isNone then
+      errs := errs.push s!"{fmtPos ictx stx}: {Sugar.unclosedLoopError}"
     -- Both dynamize forms end in the optional step sequence. Catch literal
     -- moving singletons here. Named phases and closure need elaboration.
     if (k == ``Sugar.dynamizeRiver || k == ``Sugar.dynamizeDecl) &&

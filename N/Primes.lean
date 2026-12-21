@@ -3,22 +3,23 @@ prelude
 public import Verifier
 public meta import Sugar
 
-enumerate Polarity   as θ
-     with Positivity as ↑
-       or Neutrality as ─
-       or Negativity as ↓
+dynamize Polarity   as θ
+    loop Positivity as ↑
+    then Neutrality as ─
+    then Negativity as ↓
+    then Neutrality as ─
+    loop Positivity as ↑
 
-enumerate Evolution         as ε
-     with Clockwise         as ↻
-       or Staticwise        as ∅
-       or Counter-clockwise as ↺
+dynamize Evolution         as ε
+    loop Clockwise         as ↻
+    then Staticwise        as ∅
+    then Counter-clockwise as ↺
+    then Staticwise        as ∅
+    loop Clockwise         as ↻
 
-structure Prime     as ℙ
-     with Polarity  as θ
-      and Evolution as ε
-
-dynamize Prime as  ℙ
-    with     ↑ and ↻ as π
-    then     ─ and ↻
-    then     ↓ and ↻
-     and     ─ and ↻
+dynamize θ and ε as Prime as ℙ
+    loop ↑ and ∅ as Tau   as τ
+    then ─ and ↻ as Iota  as ι
+    then ↓ and ∅ as Pi    as π
+    then ─ and ↺ as Iota  as ι
+    loop ↑ and ∅ as Tau   as τ

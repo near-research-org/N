@@ -11,6 +11,7 @@ Updates:
    and parameter names in terms.
 3. Uses explicit connectors for rivers (whose columns vary) and the layout scanner
    (`_indent` / `_newline` / `_dedent`):
+   - Explicit axis and trace loops with barred header aliases
    - Colon-less enumerate/structure rivers and vertical dynamize rows (one with, optionally followed by steps)
    - `enumerate <Name> [as <Alias>]:` (`<Word>+ as <Sym>` or `<Sym>`)
    - `structure <Name> [as <Alias>]:` (`<Word>+ as <TypeSym|ValueGlyph>` or `<TypeSym>`)
@@ -45,6 +46,8 @@ def patch_grammar_js(repo_dir: pathlib.Path) -> None:
 
     # Inline structure fields overlap native Lean result types until "and".
     src = src.replace("  conflicts: $ => [", """  conflicts: $ => [
+    [$.sugar_enum_entry, $.sugar_dyn_atom],
+    [$.sugar_name, $.sugar_dyn_atom],
     [$.sugar_name, $._term_atom],""", 1)
 
     old_decl_choice = "      choice(\n        $.def,"
@@ -73,8 +76,8 @@ def patch_grammar_js(repo_dir: pathlib.Path) -> None:
         "    sugar_coupling_op: _ => choice('⇄', '⇅', '↔', '↕'),\n"
         "    sugar_name: $ => seq($.identifier, repeat(seq(optional('-'), $.identifier))),\n"
         # Keep reserved symbols local to axis positions. Lean diagnoses invalid ranks.
-        "    _sugar_axis: $ => choice($.identifier, alias('λ', $.identifier), alias('∫', $.identifier),\n"
-        "      alias(/[∇Σ][₀-₉⁰¹²³⁴-⁹]*/, $.identifier)),\n"
+        "    _sugar_axis: $ => choice($.identifier, alias(/[λ∫]̄?/, $.identifier),\n"
+        "      alias(/[∇Σ][₀-₉⁰¹²³⁴-⁹]*̄?/, $.identifier)),\n"
         "    sugar_enum_entry: $ => choice(\n"
         "      seq(field('variant_name', $.sugar_name), 'as', field('symbol', choice($.sugar_variant, $.identifier))),\n"
         "      field('symbol', $.sugar_variant),\n"
@@ -146,6 +149,12 @@ def patch_grammar_js(repo_dir: pathlib.Path) -> None:
         "            repeat(seq(',', optional(seq('and', 'with')), $.sugar_dyn_init_tuple)),\n"
         "            optional(seq('as', $.sugar_dyn_atom)),\n"
         "            ':', optional(seq($._indent, sep1($.sugar_dyn_step_row, $._newline), $._dedent))),\n"
+        "        seq(optional(seq('as', field('alias', $._sugar_axis))), optional(':'),\n"
+        "            $._indent, 'loop', choice(\n"
+        "              seq($.sugar_enum_entry, repeat(seq($._newline, 'then', $.sugar_enum_entry)),\n"
+        "                  $._newline, 'loop', $.sugar_enum_entry),\n"
+        "              seq($.sugar_dyn_step_row, repeat(seq($._newline, 'then', $.sugar_dyn_step_row)),\n"
+        "                  $._newline, 'loop', $.sugar_dyn_step_row)), $._dedent),\n"
         "        seq(optional(seq('as', field('alias', $._sugar_axis))), optional(':'),\n"
         "            $._indent, 'with', $.sugar_dyn_step_row,\n"
         "            optional(choice(repeat1(seq($._newline, 'with', $.sugar_dyn_step_row)),\n"
