@@ -16,14 +16,13 @@ import {
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const VALID_TARGETS = new Set(['wasm', 'wgsl', 'webgpu', 'c', 'metal', 'qasm'])
+const VALID_TARGETS = new Set(['wasm', 'wgsl', 'webgpu', 'c', 'metal'])
 const CONTENT_TYPES: Record<string, string> = {
   wasm: 'application/wasm',
   wgsl: 'text/plain; charset=utf-8',
   webgpu: 'text/plain; charset=utf-8',
   c: 'text/plain; charset=utf-8',
   metal: 'text/plain; charset=utf-8',
-  qasm: 'text/plain; charset=utf-8',
 }
 
 interface CacheEntry {

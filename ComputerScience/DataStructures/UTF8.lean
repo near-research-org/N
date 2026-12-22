@@ -1,6 +1,6 @@
 prelude
 import ComputerScience.UTM
-import ComputerScience.QByte
+import ComputerScience.DataStructures.QByte
 
 dynamize ByteRole     as β¹
     with Lead         as ↑

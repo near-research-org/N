@@ -52,15 +52,15 @@ dynamize c¹ and φ₁ as Pixel     and π₁¹
 dynamize c¹ and φ₁ as Pixel     and π₁¹
     with ─  and ∅  as Midtone   and m
 
-dynamize π₁¹ and π₁¹ as Screen and 𝒮₂²
-    with H   and t   as Front  and fr
-      or t   and S   as Blend  and bl
-     and S   and d   as Back   and bk
+dynamize π₁¹ and π₁¹ as Display and 𝒟₂²
+    with H   and t   as Front   and fr
+      or t   and S   as Blend   and bl
+     and S   and d   as Back    and bk
 
-dynamize π₁¹ and π₁¹ as Screen and 𝒮₂²
-    with S   and d   as Back   and bk
-      or d   and H   as Swap   and sw
-     and H   and t   as Front  and fr
+dynamize π₁¹ and π₁¹ as Display and 𝒟₂²
+    with S   and d   as Back    and bk
+      or d   and H   as Swap    and sw
+     and H   and t   as Front   and fr
 
-dynamize π₁¹ and π₁¹ as Screen and 𝒮₂²
-    with m   and m   as Blank  and bn
+dynamize π₁¹ and π₁¹ as Display and 𝒟₂²
+    with m   and m   as Blank   and bn

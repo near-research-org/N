@@ -213,7 +213,7 @@ export function getRuntimeKernel(): NRuntimeKernel | null {
   return activeRuntimeKernel
 }
 
-export function loadNRuntimeKernel(url = '/api/compile?module=ComputerScience.Runtime&target=wasm'): Promise<NRuntimeKernel> {
+export function loadNRuntimeKernel(url = '/api/compile?module=ComputerScience.DataStructures.Runtime&target=wasm'): Promise<NRuntimeKernel> {
   if (!cachedRuntimeKernel) {
     cachedRuntimeKernel = loadNWasm(url)
       .then(wasm => {
@@ -299,7 +299,7 @@ export function getUIKernel(): NUIKernel | null {
   return activeUIKernel
 }
 
-export function loadNUIKernel(url = '/api/compile?module=ComputerScience.UI&target=wasm'): Promise<NUIKernel> {
+export function loadNUIKernel(url = '/api/compile?module=ComputerScience.DataStructures.UI&target=wasm'): Promise<NUIKernel> {
   if (!cachedUIKernel) {
     cachedUIKernel = loadNWasm(url)
       .then(wasm => {

@@ -1,6 +1,6 @@
 prelude
 import ComputerScience.UTM
-import ComputerScience.Runtime
+import ComputerScience.DataStructures.Runtime
 import Math.Information
 import Economics.Capital
 
